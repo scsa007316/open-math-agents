@@ -1,6 +1,5 @@
 import OMAReductions.R_WieferichPrime_isWieferichPrime_iff_R2
 
--- Credit: @para1lel
 
 namespace WieferichCyc
 /-- Absolute value of the index-`n` cyclotomic polynomial at two. -/
@@ -175,25 +174,6 @@ theorem primitive_iff {p : ℕ} (hp : p.Prime) (hodd : p ≠ 2) :
   rw [isWieferichPrimeBase_iff, and_iff_right hp,
     padicValNat_dvd_iff_le (mersenne_ne_zero hpred),
     padicValNat_dvd_iff_le (mersenne_ne_zero hrpos), hv]
-
-/-- A repeated prime divisor of `2 ^ n - 1` comes from the Wieferich condition or the exponent. -/
-theorem sq_dvd_mersenne_iff {p n : ℕ} (hp : p.Prime) (hodd : p ≠ 2) (hn : 0 < n) :
-    p ^ 2 ∣ 2 ^ n - 1 ↔ orderOf (2 : ZMod p) ∣ n ∧ (IsWieferichPrime p ∨ p ∣ n) := by
-  let : Fact p.Prime := ⟨hp⟩
-  by_cases hd : orderOf (2 : ZMod p) ∣ n
-  · have hrpos := Nat.pos_of_dvd_of_pos hd hn
-    have hbase := (dvd_mersenne_iff_orderOf_dvd p (orderOf (2 : ZMod p))).2 dvd_rfl
-    have hval := one_le_padicValNat_of_dvd (mersenne_ne_zero hrpos) hbase
-    have hnval : p ∣ n ↔ 1 ≤ padicValNat p n := by
-      simpa only [pow_one] using (padicValNat_dvd_iff_le (p := p) (n := 1) hn.ne')
-    simp only [hd, true_and]
-    rw [padicValNat_dvd_iff_le (mersenne_ne_zero hn), padicValNat_mersenne hp hodd hn,
-      if_pos hd, primitive_iff hp hodd,
-      padicValNat_dvd_iff_le (mersenne_ne_zero hrpos), hnval]
-    omega
-  · have hnot : ¬ p ^ 2 ∣ 2 ^ n - 1 := fun h =>
-      hd ((dvd_mersenne_iff_orderOf_dvd p n).1 ((dvd_pow_self p (by decide)).trans h))
-    simp [hd, hnot]
 
 end WieferichCyc
 

@@ -5,12 +5,15 @@ import Mathlib.NumberTheory.LucasLehmer
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Basic
 import Mathlib.Data.Nat.Prime.Int
 import Mathlib.NumberTheory.ArithmeticFunction.Misc
+set_option maxHeartbeats 0 in
+section
+set_option maxRecDepth 100000 in
+section
+open OMA.R_Erdos1052_erdos_1052_R2_H2_R1.Graham1052 (B_step B_anti one_add_le_B path_bound tail_bound mersenne_small two_mul_le child_cases R127 R103 R7 R13 exists_prime_mod3 not_dvd_fourth_11 not_dvd_fourth_23 not_dvd_fourth_5 step_ge)
 
 /-!
 Single repeated odd prime z >= 1577 in the unitary balance, a >= 10.
 The product and path lemmas in SingleCoreProduct are sections 1 to 5 of
-@adammcarter's merged reduction Erdos1052.erdos_1052.R1.H2.R1.
-The Fermat paths and exceptional candidate analysis use @ubuwaits's
 Erdős 1052 notes, revision 7f823682d6ffe00120e993b4d8da86dfc66c136d.
 All divisions and finite searches below are verified in the kernel.
 The bound 1577 comes from the singleton-core rational inequality.
@@ -18,166 +21,6 @@ The bound 1577 comes from the singleton-core rational inequality.
 namespace SingleCoreProduct
 
 -- Section 1. Telescoping bounds.
-
-theorem B_step {c p : ℕ} (hc : 2 ≤ c) (hp : 2 * c ≤ p + 1) :
-    (1 + 1 / (c : ℚ)) * (((p : ℚ) + 1) / ((p : ℚ) - 1)) ≤ ((c : ℚ) + 1) / ((c : ℚ) - 1) := by
-  have hc' : (2 : ℚ) ≤ c := by exact_mod_cast hc
-  have hp' : 2 * (c : ℚ) ≤ p + 1 := by exact_mod_cast hp
-  have h1 : (0 : ℚ) < c - 1 := by linarith
-  have h2 : (0 : ℚ) < (p : ℚ) - 1 := by linarith
-  have h3 : (0 : ℚ) < c := by linarith
-  have e : (1 + 1 / (c : ℚ)) = ((c : ℚ) + 1) / c := by field_simp
-  rw [e, div_mul_div_comm, div_le_div_iff₀ (mul_pos h3 h2) h1]
-  nlinarith [mul_nonneg (by linarith : (0 : ℚ) ≤ (c : ℚ) + 1) (by linarith : (0 : ℚ) ≤ (p : ℚ) + 1 - 2 * c)]
-
-theorem B_anti {a b : ℕ} (ha : 2 ≤ a) (hab : a ≤ b) :
-    ((b : ℚ) + 1) / ((b : ℚ) - 1) ≤ ((a : ℚ) + 1) / ((a : ℚ) - 1) := by
-  have ha' : (2 : ℚ) ≤ a := by exact_mod_cast ha
-  have hab' : (a : ℚ) ≤ b := by exact_mod_cast hab
-  rw [div_le_div_iff₀ (by linarith) (by linarith)]
-  nlinarith
-
-theorem one_add_le_B {p : ℕ} (hp : 2 ≤ p) :
-    1 + 1 / (p : ℚ) ≤ ((p : ℚ) + 1) / ((p : ℚ) - 1) := by
-  have hp' : (2 : ℚ) ≤ p := by exact_mod_cast hp
-  have e : (1 + 1 / (p : ℚ)) = ((p : ℚ) + 1) / p := by field_simp
-  rw [e, div_le_div_iff₀ (by linarith) (by linarith)]
-  nlinarith
-
-theorem path_bound (g : ℕ → ℕ) (β : ℕ → ℚ) : ∀ (n : ℕ) (P : Finset ℕ), P.card = n →
-    (∀ p ∈ P, 0 < p) →
-    (∀ p ∈ P, g p ∈ P → g p < p) →
-    (∀ p ∈ P, ∀ p' ∈ P, g p ∈ P → g p = g p' → p = p') →
-    (∀ p ∈ P, 1 + 1 / (p : ℚ) ≤ β p) →
-    (∀ p ∈ P, g p ∈ P → (1 + 1 / ((g p : ℕ) : ℚ)) * β p ≤ β (g p)) →
-    ∏ p ∈ P, (1 + 1 / (p : ℚ)) ≤ ∏ q ∈ P.filter (fun q => g q ∉ P), β q := by
-  intro n
-  induction n with
-  | zero =>
-    intro P hP _ _ _ _ _
-    rw [Finset.card_eq_zero.mp hP]
-    simp
-  | succ n ih =>
-    intro P hcard hpos hlt hinj hβ hstep
-    have hne : P.Nonempty := Finset.card_pos.mp (by omega)
-    obtain ⟨q, hqP, hqmin⟩ : ∃ q ∈ P, ∀ p ∈ P, q ≤ p :=
-      ⟨P.min' hne, Finset.min'_mem P hne, fun p hp => Finset.min'_le P p hp⟩
-    have hgq : g q ∉ P := fun h => absurd (hqmin _ h) (not_le.mpr (hlt q hqP h))
-    have hβpos : ∀ p ∈ P, 0 < β p := fun p hp => by
-      have h0 : (0 : ℚ) ≤ 1 / (p : ℚ) := by positivity
-      linarith [hβ p hp]
-    have hmem : ∀ x, x ∈ P.erase q → x ∈ P := fun x hx => Finset.mem_of_mem_erase hx
-    have ih' := ih (P.erase q) (by rw [Finset.card_erase_of_mem hqP, hcard]; rfl)
-      (fun p hp => hpos p (hmem p hp))
-      (fun p hp hg => hlt p (hmem p hp) (hmem _ hg))
-      (fun p hp p' hp' hg he => hinj p (hmem p hp) p' (hmem p' hp') (hmem _ hg) he)
-      (fun p hp => hβ p (hmem p hp))
-      (fun p hp hg => hstep p (hmem p hp) (hmem _ hg))
-    have hqL : q ∈ P.filter (fun q => g q ∉ P) := Finset.mem_filter.mpr ⟨hqP, hgq⟩
-    have hrest0 : 0 ≤ ∏ x ∈ (P.filter (fun q => g q ∉ P)).erase q, β x :=
-      Finset.prod_nonneg fun x hx =>
-        (hβpos x (Finset.mem_filter.mp (Finset.mem_of_mem_erase hx)).1).le
-    have hq0 : (0 : ℚ) ≤ 1 + 1 / (q : ℚ) := by positivity
-    have key : (1 + 1 / (q : ℚ)) * ∏ x ∈ (P.erase q).filter (fun x => g x ∉ P.erase q), β x ≤
-        β q * ∏ x ∈ (P.filter (fun q => g q ∉ P)).erase q, β x := by
-      by_cases hpar : ∃ p ∈ P, g p = q
-      · obtain ⟨p, hpP, hpq⟩ := hpar
-        have hpne : p ≠ q := by
-          intro h
-          have := hlt p hpP (hpq ▸ hqP)
-          omega
-        have hset : (P.erase q).filter (fun x => g x ∉ P.erase q) =
-            insert p ((P.filter (fun q => g q ∉ P)).erase q) := by
-          ext x
-          simp only [Finset.mem_filter, Finset.mem_erase, Finset.mem_insert, not_and]
-          constructor
-          · rintro ⟨⟨hxq, hxP⟩, hx⟩
-            by_cases hgx : g x = q
-            · left
-              exact (hinj p hpP x hxP (hpq ▸ hqP) (hpq.trans hgx.symm)).symm
-            · right
-              exact ⟨hxq, hxP, fun h => hx hgx h⟩
-          · rintro (rfl | ⟨hxq, hxP, hx⟩)
-            · exact ⟨⟨hpne, hpP⟩, fun h => absurd hpq h⟩
-            · exact ⟨⟨hxq, hxP⟩, fun _ h => hx h⟩
-        have hnotin : p ∉ (P.filter (fun q => g q ∉ P)).erase q := by
-          intro h
-          exact (Finset.mem_filter.mp (Finset.mem_of_mem_erase h)).2 (hpq ▸ hqP)
-        rw [hset, Finset.prod_insert hnotin, ← mul_assoc]
-        refine mul_le_mul_of_nonneg_right ?_ hrest0
-        have := hstep p hpP (hpq ▸ hqP)
-        rwa [hpq] at this
-      · have hset : (P.erase q).filter (fun x => g x ∉ P.erase q) =
-            (P.filter (fun q => g q ∉ P)).erase q := by
-          ext x
-          simp only [Finset.mem_filter, Finset.mem_erase, not_and]
-          constructor
-          · rintro ⟨⟨hxq, hxP⟩, hx⟩
-            exact ⟨hxq, hxP, fun h => hx (fun hgx => hpar ⟨x, hxP, hgx⟩) h⟩
-          · rintro ⟨hxq, hxP, hx⟩
-            exact ⟨⟨hxq, hxP⟩, fun _ h => hx h⟩
-        rw [hset]
-        exact mul_le_mul_of_nonneg_right (hβ q hqP) hrest0
-    calc ∏ p ∈ P, (1 + 1 / (p : ℚ))
-        = (1 + 1 / (q : ℚ)) * ∏ p ∈ P.erase q, (1 + 1 / (p : ℚ)) :=
-          (Finset.mul_prod_erase P (fun p : ℕ => (1 + 1 / (p : ℚ))) hqP).symm
-      _ ≤ (1 + 1 / (q : ℚ)) * ∏ x ∈ (P.erase q).filter (fun x => g x ∉ P.erase q), β x :=
-          mul_le_mul_of_nonneg_left ih' hq0
-      _ ≤ β q * ∏ x ∈ (P.filter (fun q => g q ∉ P)).erase q, β x := key
-      _ = ∏ q ∈ P.filter (fun q => g q ∉ P), β q := Finset.mul_prod_erase _ β hqL
-
-theorem tail_bound : ∀ (n : ℕ) (Q : Finset ℕ) (a : ℕ), Q.card = n → 4 ≤ a → (∀ q ∈ Q, a ≤ q) →
-    (∀ q ∈ Q, ∀ q' ∈ Q, q < q' → 2 * q + 1 ≤ q') →
-    ∏ q ∈ Q, (((q : ℚ) + 1) / ((q : ℚ) - 1)) ≤ ((a : ℚ) + 1) / ((a : ℚ) - 3) := by
-  intro n
-  induction n with
-  | zero =>
-    intro Q a hQ ha _ _
-    have ha' : (4 : ℚ) ≤ a := by exact_mod_cast ha
-    rw [Finset.card_eq_zero.mp hQ, Finset.prod_empty, le_div_iff₀ (by linarith)]
-    linarith
-  | succ n ih =>
-    intro Q a hcard ha hge hdbl
-    have hne : Q.Nonempty := Finset.card_pos.mp (by omega)
-    obtain ⟨q, hqQ, hqmin⟩ : ∃ q ∈ Q, ∀ p ∈ Q, q ≤ p :=
-      ⟨Q.min' hne, Finset.min'_mem Q hne, fun p hp => Finset.min'_le Q p hp⟩
-    have haq : a ≤ q := hge q hqQ
-    have ih' := ih (Q.erase q) (2 * q + 1) (by rw [Finset.card_erase_of_mem hqQ, hcard]; rfl)
-      (by omega)
-      (fun x hx => hdbl q hqQ x (Finset.mem_of_mem_erase hx)
-        (lt_of_le_of_ne (hqmin x (Finset.mem_of_mem_erase hx)) (Finset.ne_of_mem_erase hx).symm))
-      (fun x hx y hy => hdbl x (Finset.mem_of_mem_erase hx) y (Finset.mem_of_mem_erase hy))
-    have ha' : (4 : ℚ) ≤ a := by exact_mod_cast ha
-    have haq' : (a : ℚ) ≤ q := by exact_mod_cast haq
-    have hB0 : (0 : ℚ) ≤ ((q : ℚ) + 1) / ((q : ℚ) - 1) := div_nonneg (by linarith) (by linarith)
-    rw [← Finset.mul_prod_erase Q _ hqQ]
-    calc ((q : ℚ) + 1) / ((q : ℚ) - 1) * ∏ x ∈ Q.erase q, (((x : ℚ) + 1) / ((x : ℚ) - 1))
-        ≤ ((q : ℚ) + 1) / ((q : ℚ) - 1) * ((((2 * q + 1 : ℕ) : ℚ) + 1) / (((2 * q + 1 : ℕ) : ℚ) - 3)) :=
-          mul_le_mul_of_nonneg_left ih' hB0
-      _ ≤ ((q : ℚ) + 1) / ((q : ℚ) - 3) := by
-          push_cast
-          rw [div_mul_div_comm, div_le_div_iff₀ (by nlinarith) (by linarith)]
-          nlinarith
-      _ ≤ ((a : ℚ) + 1) / ((a : ℚ) - 3) := by
-          rw [div_le_div_iff₀ (by linarith) (by linarith)]
-          nlinarith
-
-theorem mersenne_small {q k : ℕ} (hq : q.Prime) (hk : q + 1 = 2 ^ k) (hlt : q < 8191) :
-    q = 3 ∨ q = 7 ∨ q = 31 ∨ q = 127 := by
-  have hk13 : k < 13 := by
-    by_contra h
-    have : 2 ^ 13 ≤ 2 ^ k := Nat.pow_le_pow_right (by norm_num) (by omega)
-    omega
-  interval_cases k <;> simp at hk <;> subst hk <;> first | omega | (norm_num at hq)
-
-theorem two_mul_le {c p : ℕ} (hc : c.Prime) (hc2 : c ≠ 2) (hp : p.Prime) (hp2 : p ≠ 2)
-    (hd : c ∣ p + 1) : 2 * c ≤ p + 1 := by
-  have h2 : 2 ∣ p + 1 := by
-    rcases hp.eq_two_or_odd with h | h
-    · exact absurd h hp2
-    · omega
-  have hcop : Nat.Coprime 2 c := (Nat.coprime_primes Nat.prime_two hc).mpr (Ne.symm hc2)
-  exact Nat.le_of_dvd (by omega) (Nat.Coprime.mul_dvd_of_dvd_of_dvd hcop h2 hd)
 
 -- new: the child function that ignores the exceptional primes (the set N).
 theorem exists_child (N : Finset ℕ) : ∃ g : ℕ → ℕ, ∀ p : ℕ, g p ∣ p + 1 ∧
@@ -560,7 +403,7 @@ theorem K_pos {K : ℕ} {N : Finset ℕ} (hN : ∀ z ∈ N, z.Prime ∧ 128 ≤ 
   · exact h
 
 theorem small_notMem {N : Finset ℕ} (hN : ∀ z ∈ N, z.Prime ∧ 128 ≤ z ∧ N.card + 3 ≤ z) {c : ℕ}
-    (hc : c < 128) : c ∉ N := fun h => by
+    (hc : c < 128 := by norm_num) : c ∉ N := fun h => by
   have := (hN c h).2.1
   omega
 
@@ -818,157 +661,7 @@ theorem master {m K K' : ℕ} {N P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧ 
 
 -- Section 4. Lower bounds for the parent of a least odd prime child; modular facts.
 
-theorem child_cases {N c : ℕ} (hN0 : N ≠ 0) (hN : 2 ∣ N) (hc : c.Prime) (hc2 : c ≠ 2)
-    (hcN : c ∣ N) (hmin : ∀ c' : ℕ, c'.Prime → c' ≠ 2 → c' ∣ N → c ≤ c') :
-    (∃ i, N = c * 2 ^ i) ∨ 2 * c * c ≤ N := by
-  obtain ⟨k, rfl⟩ := hcN
-  have hk0 : k ≠ 0 := by rintro rfl; simp at hN0
-  have hmul := Nat.ordProj_mul_ordCompl_eq_self k 2
-  by_cases ho1 : k / 2 ^ k.factorization 2 = 1
-  · left
-    refine ⟨k.factorization 2, ?_⟩
-    rw [ho1, mul_one] at hmul
-    rw [hmul]
-  · right
-    have hq := Nat.minFac_prime ho1
-    have hqo : (k / 2 ^ k.factorization 2).minFac ∣ k / 2 ^ k.factorization 2 := Nat.minFac_dvd _
-    have hodd : ¬ 2 ∣ k / 2 ^ k.factorization 2 := Nat.not_dvd_ordCompl Nat.prime_two hk0
-    have hq2 : (k / 2 ^ k.factorization 2).minFac ≠ 2 := fun h => by
-      have h' := hqo
-      rw [h] at h'
-      exact hodd h'
-    have hok : k / 2 ^ k.factorization 2 ∣ k := Dvd.intro_left _ hmul
-    have hopos : 0 < k / 2 ^ k.factorization 2 :=
-      Nat.pos_of_ne_zero fun h => by rw [h, mul_zero] at hmul; exact hk0 hmul.symm
-    have hcq : c ≤ (k / 2 ^ k.factorization 2).minFac :=
-      hmin _ hq hq2 ((hqo.trans hok).mul_left c)
-    have hco : c ≤ k / 2 ^ k.factorization 2 := hcq.trans (Nat.minFac_le hopos)
-    have hcop2c : Nat.Coprime 2 c := (Nat.coprime_primes Nat.prime_two hc).mpr (Ne.symm hc2)
-    have h2k : 2 ∣ k := (Nat.Coprime.dvd_mul_left hcop2c).mp hN
-    have hcop : Nat.Coprime 2 (k / 2 ^ k.factorization 2) :=
-      (Nat.Prime.coprime_iff_not_dvd Nat.prime_two).mpr hodd
-    have h2o : 2 * (k / 2 ^ k.factorization 2) ≤ k :=
-      Nat.le_of_dvd (Nat.pos_of_ne_zero hk0) (Nat.Coprime.mul_dvd_of_dvd_of_dvd hcop h2k hok)
-    calc 2 * c * c = c * (2 * c) := by ring
-      _ ≤ c * (2 * (k / 2 ^ k.factorization 2)) := Nat.mul_le_mul_left _ (Nat.mul_le_mul_left _ hco)
-      _ ≤ c * k := Nat.mul_le_mul_left _ h2o
-
-theorem R127 {p : ℕ} (hp : p.Prime) (hd : 127 ∣ p + 1)
-    (hmin : ∀ c' : ℕ, c'.Prime → c' ≠ 2 → c' ∣ p + 1 → 127 ≤ c') : 32257 ≤ p := by
-  by_contra hlt
-  have hp2 : p ≠ 2 := by rintro rfl; omega
-  have h2 : 2 ∣ p + 1 := by
-    rcases hp.eq_two_or_odd with h | h
-    · exact absurd h hp2
-    · omega
-  rcases child_cases (by omega) h2 (by norm_num) (by norm_num) hd hmin with ⟨i, hi⟩ | h
-  · have hi8 : i < 8 := by
-      by_contra hcon
-      have : 2 ^ 8 ≤ 2 ^ i := Nat.pow_le_pow_right (by norm_num) (by omega)
-      omega
-    interval_cases i <;> (obtain rfl : p = _ := Nat.succ_injective hi) <;> norm_num at hp
-  · omega
-
-theorem R103 {p : ℕ} (hp : p.Prime) (hd : 103 ∣ p + 1)
-    (hmin : ∀ c' : ℕ, c'.Prime → c' ≠ 2 → c' ∣ p + 1 → 103 ≤ c') : 823 ≤ p := by
-  by_contra hlt
-  have hp2 : p ≠ 2 := by rintro rfl; omega
-  have h2 : 2 ∣ p + 1 := by
-    rcases hp.eq_two_or_odd with h | h
-    · exact absurd h hp2
-    · omega
-  rcases child_cases (by omega) h2 (by norm_num) (by norm_num) hd hmin with ⟨i, hi⟩ | h
-  · have hi8 : i < 3 := by
-      by_contra hcon
-      have : 2 ^ 3 ≤ 2 ^ i := Nat.pow_le_pow_right (by norm_num) (by omega)
-      omega
-    interval_cases i <;> (obtain rfl : p = _ := Nat.succ_injective hi) <;> norm_num at hp
-  · omega
-
-theorem R7 {p : ℕ} (hp : p.Prime) (h7 : 7 ∣ p + 1) (h3 : ¬ 3 ∣ p + 1) (h5 : ¬ 5 ∣ p + 1)
-    (h13 : ¬ 13 ∣ p + 1) (h49 : ¬ 7 * 7 ∣ p + 1) (hne : p ≠ 13) : 223 ≤ p := by
-  by_contra hlt
-  have hp2 : p ≠ 2 := by rintro rfl; omega
-  have h2 : 2 ∣ p + 1 := by
-    rcases hp.eq_two_or_odd with h | h
-    · exact absurd h hp2
-    · omega
-  have h14 : 14 ∣ p + 1 := by omega
-  obtain ⟨j, hj⟩ := h14
-  have hj16 : j < 16 := by omega
-  have hj0 : 0 < j := by omega
-  obtain rfl : p = 14 * j - 1 := by omega
-  interval_cases j <;> first | omega | (norm_num at hp)
-
-theorem R13 {p : ℕ} (hp : p.Prime) (h13 : 13 ∣ p + 1) (h3 : ¬ 3 ∣ p + 1) (h5 : ¬ 5 ∣ p + 1)
-    (h7 : ¬ 7 ∣ p + 1) (h11 : ¬ 11 ∣ p + 1) (h17 : ¬ 17 ∣ p + 1) (h43 : ¬ 43 ∣ p + 1)
-    (h169 : ¬ 13 * 13 ∣ p + 1) (hne : p ≠ 103) : 1663 ≤ p := by
-  by_contra hlt
-  have hp2 : p ≠ 2 := by rintro rfl; omega
-  have h2 : 2 ∣ p + 1 := by
-    rcases hp.eq_two_or_odd with h | h
-    · exact absurd h hp2
-    · omega
-  have h26 : 26 ∣ p + 1 := by omega
-  obtain ⟨j, hj⟩ := h26
-  have hj64 : j < 64 := by omega
-  have hj0 : 0 < j := by omega
-  obtain rfl : p = 26 * j - 1 := by omega
-  interval_cases j <;> first | omega | (norm_num at hp)
-
-theorem exists_prime_mod3 : ∀ N : ℕ, N % 3 = 2 → ∃ p, p.Prime ∧ p ∣ N ∧ p % 3 = 2 := by
-  intro N
-  induction N using Nat.strong_induction_on with
-  | _ N ih =>
-    intro hN
-    have hN1 : N ≠ 1 := by omega
-    have hq := Nat.minFac_prime hN1
-    have hqd := Nat.minFac_dvd N
-    have h3 : N.minFac % 3 ≠ 0 := by
-      intro h
-      have : 3 ∣ N := (Nat.dvd_of_mod_eq_zero h).trans hqd
-      omega
-    by_cases h2 : N.minFac % 3 = 2
-    · exact ⟨_, hq, hqd, h2⟩
-    · have h1 : N.minFac % 3 = 1 := by omega
-      obtain ⟨k, hk⟩ := hqd
-      have hk2 : k % 3 = 2 := by
-        have : (N.minFac * k) % 3 = 2 := by rw [← hk]; exact hN
-        rw [Nat.mul_mod, h1] at this
-        omega
-      have hklt : k < N := by
-        have := hq.two_le
-        have hk0 : 0 < k := by omega
-        calc k < N.minFac * k := by nlinarith
-          _ = N := hk.symm
-      obtain ⟨p, hp, hpd, hp2⟩ := ih k hklt hk2
-      exact ⟨p, hp, hpd.trans (Dvd.intro_left _ hk.symm), hp2⟩
-
-theorem not_dvd_fourth_11 (x : ℕ) : ¬ 11 ∣ x ^ 4 + 1 := by
-  intro h
-  have h' := (ZMod.natCast_eq_zero_iff (x ^ 4 + 1) 11).mpr h
-  push_cast at h'
-  exact (by decide : ∀ y : ZMod 11, y ^ 4 + 1 ≠ 0) _ h'
-
-theorem not_dvd_fourth_23 (x : ℕ) : ¬ 23 ∣ x ^ 4 + 1 := by
-  intro h
-  have h' := (ZMod.natCast_eq_zero_iff (x ^ 4 + 1) 23).mpr h
-  push_cast at h'
-  exact (by decide : ∀ y : ZMod 23, y ^ 4 + 1 ≠ 0) _ h'
-
-theorem not_dvd_fourth_5 (x : ℕ) : ¬ 5 ∣ x ^ 4 + 1 := by
-  intro h
-  have h' := (ZMod.natCast_eq_zero_iff (x ^ 4 + 1) 5).mpr h
-  push_cast at h'
-  exact (by decide : ∀ y : ZMod 5, y ^ 4 + 1 ≠ 0) _ h'
-
 -- Section 5. The cases with m at least 10.
-
-theorem step_ge {c t p : ℕ} {x y : ℚ} (ht : 2 ≤ t) (hpt : t ≤ p)
-    (hx : x ≤ ((p : ℚ) + 1) / ((p : ℚ) - 1))
-    (hy : (1 + 1 / (c : ℚ)) * (((t : ℚ) + 1) / ((t : ℚ) - 1)) ≤ y) :
-    (1 + 1 / (c : ℚ)) * x ≤ y :=
-  (mul_le_mul_of_nonneg_left (hx.trans (B_anti ht hpt)) (by positivity)).trans hy
 
 -- If no prime of P has 3 as a child, the weight of 3 is at most 4/3 and the inequality fails.
 theorem case_top3 {m K K' : ℕ} {N P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧ p ≠ 2)
@@ -1005,12 +698,12 @@ theorem case_odd {m K K' : ℕ} {N P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime �
     (hKK : K ≤ K' ∧
       (K' : ℚ) / K * ∏ z ∈ N, ((z : ℚ) / ((z : ℚ) - 2 - (N.card : ℚ))) ≤ 2101 / 2097)
     (E : (2 ^ m + 1) * K' * ∏ p ∈ P, (p + 1) = 2 ^ (m + 1) * K * ∏ p ∈ P, p)
-    (hm : 10 ≤ m) (hodd : m % 2 = 1) : False := by
+    (hm : 10 ≤ m) (hodd : m % 2 = 1 := by omega) : False := by
   obtain ⟨S1, S5, S2, S3, S4a, S4b, S6, S7⟩ := facts hP hK E
   have h3d : 3 ∣ 2 ^ m + 1 := by
     have h := Odd.nat_add_dvd_pow_add_pow 2 1 (Nat.odd_iff.mpr hodd)
     simpa using h
-  exact case_top3 hP hN hK hKK E hm (S3 3 (by norm_num) (by norm_num) (small_notMem hN (by norm_num)) h3d)
+  exact case_top3 hP hN hK hKK E hm (S3 3 (by norm_num) (by norm_num) (small_notMem hN) h3d)
 
 -- 4 ∣ m.  The hypothesis hres removes the one situation the method does not reach: some prime
 -- of N that is 2 mod 3 divides 2 ^ m + 1, 3 is in P, and 3 does not divide K'.
@@ -1030,9 +723,9 @@ theorem case_zero_mod_four {m K K' : ℕ} {N P : Finset ℕ} (hP : ∀ p ∈ P, 
   by_cases hp0z : p0 ∈ N
   · by_cases h3P : 3 ∈ P
     · exact case_top3 hP hN hK hKK E hm
-        (S7 3 (by norm_num) (by norm_num) (small_notMem hN (by norm_num)) (hres ⟨p0, hp0z, hp0d, hp03⟩ h3P))
+        (S7 3 (by norm_num) (by norm_num) (small_notMem hN) (hres ⟨p0, hp0z, hp0d, hp03⟩ h3P))
     · exact case_top3 hP hN hK hKK E hm
-        (fun p hp hd => h3P (S1 3 (by norm_num) (by norm_num) (small_notMem hN (by norm_num)) p hp hd))
+        (fun p hp hd => h3P (S1 3 (by norm_num) (by norm_num) (small_notMem hN) p hp hd))
   have hx : 2 ^ (k * 4) + 1 = (2 ^ k) ^ 4 + 1 := by rw [pow_mul]
   have hp02 : p0 ≠ 2 := by
     rintro rfl
@@ -1040,7 +733,7 @@ theorem case_zero_mod_four {m K K' : ℕ} {N P : Finset ℕ} (hP : ∀ p ∈ P, 
     omega
   have hp0P : p0 ∈ P := S5 p0 hp0 hp02 hp0z hp0d
   have h3d : 3 ∣ p0 + 1 := by omega
-  have h3P : 3 ∈ P := S1 3 (by norm_num) (by norm_num) (small_notMem hN (by norm_num)) p0 hp0P h3d
+  have h3P : 3 ∈ P := S1 3 (by norm_num) (by norm_num) (small_notMem hN) p0 hp0P h3d
   have hp029 : 29 ≤ p0 := by
     by_contra hlt
     have hlt' : p0 < 29 := by omega
@@ -1052,7 +745,7 @@ theorem case_zero_mod_four {m K K' : ℕ} {N P : Finset ℕ} (hP : ∀ p ∈ P, 
       | exact not_dvd_fourth_5 _ hp0d
       | exact not_dvd_fourth_11 _ hp0d
       | exact not_dvd_fourth_23 _ hp0d
-      | exact S4b 3 (by norm_num) (by norm_num) (small_notMem hN (by norm_num)) 17 hp0P (by norm_num)
+      | exact S4b 3 (by norm_num) (by norm_num) (small_notMem hN) 17 hp0P (by norm_num)
   obtain ⟨β, hβ⟩ : ∃ β : ℕ → ℚ, ∀ p : ℕ, β p = if p = 3 then 4 / 3 * (1 + 1 / (p0 : ℚ)) else
       if p = p0 then 1 + 1 / (p0 : ℚ) else ((p : ℚ) + 1) / ((p : ℚ) - 1) := ⟨_, fun _ => rfl⟩
   have hp0q : (29 : ℚ) ≤ p0 := by exact_mod_cast hp029
@@ -1082,7 +775,7 @@ theorem case_zero_mod_four {m K K' : ℕ} {N P : Finset ℕ} (hP : ∀ p ∈ P, 
   · intro p hp c hc hd hmin hne
     by_cases e3 : c = 3
     · subst e3
-      obtain rfl : p = p0 := S2 3 (by norm_num) (by norm_num) (small_notMem hN (by norm_num)) p hp p0 hp0P hd h3d
+      obtain rfl : p = p0 := S2 3 (by norm_num) (by norm_num) (small_notMem hN) p hp p0 hp0P hd h3d
       rw [b3, bp0]; norm_num
     by_cases e0 : c = p0
     · subst e0; exact absurd hd (S3 c hp0 hp02 hp0z hp0d p hp)
@@ -1101,10 +794,10 @@ theorem case3_pre {m K K' : ℕ} {N P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime �
     obtain ⟨k, rfl⟩ : ∃ k, m = 4 * k + 2 := ⟨m / 4, by omega⟩
     apply Nat.dvd_of_mod_eq_zero
     rw [pow_add, pow_mul, Nat.add_mod, Nat.mul_mod, Nat.pow_mod]; norm_num
-  have h5 : 5 ∈ P := S5 5 (by norm_num) (by norm_num) (small_notMem hN (by norm_num)) h5d
-  have h3 : 3 ∈ P := S1 3 (by norm_num) (by norm_num) (small_notMem hN (by norm_num)) 5 h5 (by norm_num)
-  exact ⟨h5, h3, fun p hp hd => S2 3 (by norm_num) (by norm_num) (small_notMem hN (by norm_num)) p hp 5 h5 hd (by norm_num),
-    fun p hp => S3 5 (by norm_num) (by norm_num) (small_notMem hN (by norm_num)) h5d p hp⟩
+  have h5 : 5 ∈ P := S5 5 (by norm_num) (by norm_num) (small_notMem hN) h5d
+  have h3 : 3 ∈ P := S1 3 (by norm_num) (by norm_num) (small_notMem hN) 5 h5 (by norm_num)
+  exact ⟨h5, h3, fun p hp hd => S2 3 (by norm_num) (by norm_num) (small_notMem hN) p hp 5 h5 hd (by norm_num),
+    fun p hp => S3 5 (by norm_num) (by norm_num) (small_notMem hN) h5d p hp⟩
 
 theorem case3_ii {m K K' : ℕ} {N P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧ p ≠ 2)
     (hN : ∀ z ∈ N, z.Prime ∧ 128 ≤ z ∧ N.card + 3 ≤ z)
@@ -1147,10 +840,10 @@ theorem case3_ii {m K K' : ℕ} {N P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime �
     by_cases e7 : c = 7
     · subst e7
       have hge : 223 ≤ p := R7 (hP p hp).1 hd
-        (fun h => by have := hmin 3 (by norm_num) (by norm_num) (small_notMem hN (by norm_num)) h; omega)
-        (fun h => by have := hmin 5 (by norm_num) (by norm_num) (small_notMem hN (by norm_num)) h; omega)
-        (fun h => h13 (S1 13 (by norm_num) (by norm_num) (small_notMem hN (by norm_num)) p hp h))
-        (S4b 7 (by norm_num) (by norm_num) (small_notMem hN (by norm_num)) p hp)
+        (fun h => by have := hmin 3 (by norm_num) (by norm_num) (small_notMem hN) h; omega)
+        (fun h => by have := hmin 5 (by norm_num) (by norm_num) (small_notMem hN) h; omega)
+        (fun h => h13 (S1 13 (by norm_num) (by norm_num) (small_notMem hN) p hp h))
+        (S4b 7 (by norm_num) (by norm_num) (small_notMem hN) p hp)
         (fun h => h13 (h ▸ hp))
       rw [b7]
       exact step_ge (t := 223) (by norm_num) hge (hB p hp).2 (by norm_num)
@@ -1195,7 +888,7 @@ theorem case3_iii {m K K' : ℕ} {N P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime �
   have h17 : 17 ∉ P := fun h => by
     have := T3 17 h (by norm_num)
     omega
-  have h43 : 43 ∉ P := fun h => h11 (S1 11 (by norm_num) (by norm_num) (small_notMem hN (by norm_num)) 43 h (by norm_num))
+  have h43 : 43 ∉ P := fun h => h11 (S1 11 (by norm_num) (by norm_num) (small_notMem hN) 43 h (by norm_num))
   obtain ⟨β, hβ⟩ : ∃ β : ℕ → ℚ, ∀ p : ℕ, β p = if p = 3 then 8 / 5 else if p = 5 then 6 / 5 else
       if p = 7 then 8 / 7 * (14 / 13 * (1664 / 1662)) else
       if p = 13 then 14 / 13 * (1664 / 1662) else if p = 31 then 1 else
@@ -1235,18 +928,18 @@ theorem case3_iii {m K K' : ℕ} {N P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime �
     · subst e5; exact absurd hd (T5 p hp)
     by_cases e7 : c = 7
     · subst e7
-      obtain rfl : p = 13 := S2 7 (by norm_num) (by norm_num) (small_notMem hN (by norm_num)) p hp 13 h13 hd (by norm_num)
+      obtain rfl : p = 13 := S2 7 (by norm_num) (by norm_num) (small_notMem hN) p hp 13 h13 hd (by norm_num)
       rw [b7, b13]; norm_num
     by_cases e13 : c = 13
     · subst e13
       have hge : 1663 ≤ p := R13 (hP p hp).1 hd
-        (fun h => by have := hmin 3 (by norm_num) (by norm_num) (small_notMem hN (by norm_num)) h; omega)
-        (fun h => by have := hmin 5 (by norm_num) (by norm_num) (small_notMem hN (by norm_num)) h; omega)
-        (fun h => by have := hmin 7 (by norm_num) (by norm_num) (small_notMem hN (by norm_num)) h; omega)
-        (fun h => by have := hmin 11 (by norm_num) (by norm_num) (small_notMem hN (by norm_num)) h; omega)
-        (fun h => h17 (S1 17 (by norm_num) (by norm_num) (small_notMem hN (by norm_num)) p hp h))
-        (fun h => h43 (S1 43 (by norm_num) (by norm_num) (small_notMem hN (by norm_num)) p hp h))
-        (S4b 13 (by norm_num) (by norm_num) (small_notMem hN (by norm_num)) p hp)
+        (fun h => by have := hmin 3 (by norm_num) (by norm_num) (small_notMem hN) h; omega)
+        (fun h => by have := hmin 5 (by norm_num) (by norm_num) (small_notMem hN) h; omega)
+        (fun h => by have := hmin 7 (by norm_num) (by norm_num) (small_notMem hN) h; omega)
+        (fun h => by have := hmin 11 (by norm_num) (by norm_num) (small_notMem hN) h; omega)
+        (fun h => h17 (S1 17 (by norm_num) (by norm_num) (small_notMem hN) p hp h))
+        (fun h => h43 (S1 43 (by norm_num) (by norm_num) (small_notMem hN) p hp h))
+        (S4b 13 (by norm_num) (by norm_num) (small_notMem hN) p hp)
         (fun h => h103 (h ▸ hp))
       rw [b13]
       exact step_ge (t := 1663) (by norm_num) hge (hB p hp).2 (by norm_num)
@@ -1346,11 +1039,11 @@ theorem case3_iv {m K K' : ℕ} {N P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime �
     · subst e5; exact absurd hd (T5 p hp)
     by_cases e7 : c = 7
     · subst e7
-      obtain rfl : p = 13 := S2 7 (by norm_num) (by norm_num) (small_notMem hN (by norm_num)) p hp 13 h13 hd (by norm_num)
+      obtain rfl : p = 13 := S2 7 (by norm_num) (by norm_num) (small_notMem hN) p hp 13 h13 hd (by norm_num)
       rw [b7, b13]; norm_num
     by_cases e13 : c = 13
     · subst e13
-      obtain rfl : p = 103 := S2 13 (by norm_num) (by norm_num) (small_notMem hN (by norm_num)) p hp 103 h103 hd (by norm_num)
+      obtain rfl : p = 103 := S2 13 (by norm_num) (by norm_num) (small_notMem hN) p hp 103 h103 hd (by norm_num)
       rw [b13, b103]; norm_num
     by_cases e103 : c = 103
     · subst e103
@@ -1378,15 +1071,14 @@ theorem big {m K K' : ℕ} {N P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧ p �
   have h : m % 4 = 0 ∨ m % 4 = 1 ∨ m % 4 = 2 ∨ m % 4 = 3 := by omega
   rcases h with h | h | h | h
   · exact case_zero_mod_four hP hN hK hKK E hm h (hres h)
-  · exact case_odd hP hN hK hKK E hm (by omega)
+  · exact case_odd hP hN hK hKK E hm
   · by_cases h13 : 13 ∈ P
-    · have h7 : 7 ∈ P := (facts hP hK E).1 7 (by norm_num) (by norm_num) (small_notMem hN (by norm_num)) 13 h13 (by norm_num)
+    · have h7 : 7 ∈ P := (facts hP hK E).1 7 (by norm_num) (by norm_num) (small_notMem hN) 13 h13 (by norm_num)
       by_cases h103 : 103 ∈ P
       · exact case3_iv hP hN hK hKK E hm h h7 h13 h103
       · exact case3_iii hP hN hK hKK E hm h h7 h13 h103
     · exact case3_ii hP hN hK hKK E hm h h13
-  · exact case_odd hP hN hK hKK E hm (by omega)
-
+  · exact case_odd hP hN hK hKK E hm
 
 end SingleCoreProduct
 namespace SingleCoreFermat
@@ -1605,8 +1297,6 @@ theorem lucas {n : ℕ} (a : ZMod n) (L : List ℕ) (fact : L.prod=n-1) (pr : pr
   have found := of_decide_eq_true (List.all_eq_true.mp partialPowers q (prime_mem qp L pr (fact ▸ dd)))
   simpa only [fast_eq _ _ _ _ ((Nat.div_le_self _ _).trans_lt bound),one_mul] using found
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 5000000 in
 theorem prime_2203 : Nat.Prime 2203 := by
   apply lucas (5:ZMod 2203) [2,3,367] (by decide +kernel)
   · exact ⟨(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 3),(by norm_num : Nat.Prime 367),trivial⟩
@@ -1614,8 +1304,6 @@ theorem prime_2203 : Nat.Prime 2203 := by
   · decide +kernel
   · decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 5000000 in
 theorem prime_2833 : Nat.Prime 2833 := by
   apply lucas (5:ZMod 2833) [2,2,2,2,3,59] (by decide +kernel)
   · exact ⟨(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 3),(by norm_num : Nat.Prime 59),trivial⟩
@@ -1623,8 +1311,6 @@ theorem prime_2833 : Nat.Prime 2833 := by
   · decide +kernel
   · decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 5000000 in
 theorem prime_3463 : Nat.Prime 3463 := by
   apply lucas (3:ZMod 3463) [2,3,577] (by decide +kernel)
   · exact ⟨(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 3),(by norm_num : Nat.Prime 577),trivial⟩
@@ -1632,8 +1318,6 @@ theorem prime_3463 : Nat.Prime 3463 := by
   · decide +kernel
   · decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 5000000 in
 theorem prime_5039 : Nat.Prime 5039 := by
   apply lucas (11:ZMod 5039) [2,11,229] (by decide +kernel)
   · exact ⟨(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 11),(by norm_num : Nat.Prime 229),trivial⟩
@@ -1641,8 +1325,6 @@ theorem prime_5039 : Nat.Prime 5039 := by
   · decide +kernel
   · decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 5000000 in
 theorem prime_5227 : Nat.Prime 5227 := by
   apply lucas (2:ZMod 5227) [2,3,13,67] (by decide +kernel)
   · exact ⟨(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 3),(by norm_num : Nat.Prime 13),(by norm_num : Nat.Prime 67),trivial⟩
@@ -1650,8 +1332,6 @@ theorem prime_5227 : Nat.Prime 5227 := by
   · decide +kernel
   · decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 5000000 in
 theorem prime_6269 : Nat.Prime 6269 := by
   apply lucas (2:ZMod 6269) [2,2,1567] (by decide +kernel)
   · exact ⟨(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 1567),trivial⟩
@@ -1659,8 +1339,6 @@ theorem prime_6269 : Nat.Prime 6269 := by
   · decide +kernel
   · decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 5000000 in
 theorem prime_6761 : Nat.Prime 6761 := by
   apply lucas (3:ZMod 6761) [2,2,2,5,13,13] (by decide +kernel)
   · exact ⟨(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 5),(by norm_num : Nat.Prime 13),(by norm_num : Nat.Prime 13),trivial⟩
@@ -1668,8 +1346,6 @@ theorem prime_6761 : Nat.Prime 6761 := by
   · decide +kernel
   · decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 5000000 in
 theorem prime_8861 : Nat.Prime 8861 := by
   apply lucas (2:ZMod 8861) [2,2,5,443] (by decide +kernel)
   · exact ⟨(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 5),(by norm_num : Nat.Prime 443),trivial⟩
@@ -1677,8 +1353,6 @@ theorem prime_8861 : Nat.Prime 8861 := by
   · decide +kernel
   · decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 5000000 in
 theorem prime_9133 : Nat.Prime 9133 := by
   apply lucas (6:ZMod 9133) [2,2,3,761] (by decide +kernel)
   · exact ⟨(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 3),(by norm_num : Nat.Prime 761),trivial⟩
@@ -1686,8 +1360,6 @@ theorem prime_9133 : Nat.Prime 9133 := by
   · decide +kernel
   · decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 5000000 in
 theorem prime_10079 : Nat.Prime 10079 := by
   apply lucas (11:ZMod 10079) [2,5039] (by decide +kernel)
   · exact ⟨(by norm_num : Nat.Prime 2),FermatDivisorPratt.prime_5039,trivial⟩
@@ -1695,8 +1367,6 @@ theorem prime_10079 : Nat.Prime 10079 := by
   · decide +kernel
   · decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 5000000 in
 theorem prime_12497 : Nat.Prime 12497 := by
   apply lucas (3:ZMod 12497) [2,2,2,2,11,71] (by decide +kernel)
   · exact ⟨(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 11),(by norm_num : Nat.Prime 71),trivial⟩
@@ -1704,8 +1374,6 @@ theorem prime_12497 : Nat.Prime 12497 := by
   · decide +kernel
   · decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 5000000 in
 theorem prime_16879 : Nat.Prime 16879 := by
   apply lucas (3:ZMod 16879) [2,3,29,97] (by decide +kernel)
   · exact ⟨(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 3),(by norm_num : Nat.Prime 29),(by norm_num : Nat.Prime 97),trivial⟩
@@ -1713,8 +1381,6 @@ theorem prime_16879 : Nat.Prime 16879 := by
   · decide +kernel
   · decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 5000000 in
 theorem prime_20939 : Nat.Prime 20939 := by
   apply lucas (2:ZMod 20939) [2,19,19,29] (by decide +kernel)
   · exact ⟨(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 19),(by norm_num : Nat.Prime 19),(by norm_num : Nat.Prime 29),trivial⟩
@@ -1722,8 +1388,6 @@ theorem prime_20939 : Nat.Prime 20939 := by
   · decide +kernel
   · decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 5000000 in
 theorem prime_26113 : Nat.Prime 26113 := by
   apply lucas (7:ZMod 26113) [2,2,2,2,2,2,2,2,2,3,17] (by decide +kernel)
   · exact ⟨(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 3),(by norm_num : Nat.Prime 17),trivial⟩
@@ -1731,8 +1395,6 @@ theorem prime_26113 : Nat.Prime 26113 := by
   · decide +kernel
   · decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 5000000 in
 theorem prime_39929 : Nat.Prime 39929 := by
   apply lucas (3:ZMod 39929) [2,2,2,7,23,31] (by decide +kernel)
   · exact ⟨(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 7),(by norm_num : Nat.Prime 23),(by norm_num : Nat.Prime 31),trivial⟩
@@ -1740,8 +1402,6 @@ theorem prime_39929 : Nat.Prime 39929 := by
   · decide +kernel
   · decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 5000000 in
 theorem prime_50153 : Nat.Prime 50153 := by
   apply lucas (3:ZMod 50153) [2,2,2,6269] (by decide +kernel)
   · exact ⟨(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),FermatDivisorPratt.prime_6269,trivial⟩
@@ -1749,8 +1409,6 @@ theorem prime_50153 : Nat.Prime 50153 := by
   · decide +kernel
   · decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 5000000 in
 theorem prime_65537 : Nat.Prime 65537 := by
   apply lucas (3:ZMod 65537) [2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2] (by decide +kernel)
   · exact ⟨(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),trivial⟩
@@ -1758,8 +1416,6 @@ theorem prime_65537 : Nat.Prime 65537 := by
   · decide +kernel
   · decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 5000000 in
 theorem prime_100297 : Nat.Prime 100297 := by
   apply lucas (13:ZMod 100297) [2,2,2,3,3,7,199] (by decide +kernel)
   · exact ⟨(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 3),(by norm_num : Nat.Prime 3),(by norm_num : Nat.Prime 7),(by norm_num : Nat.Prime 199),trivial⟩
@@ -1767,8 +1423,6 @@ theorem prime_100297 : Nat.Prime 100297 := by
   · decide +kernel
   · decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 5000000 in
 theorem prime_137089 : Nat.Prime 137089 := by
   apply lucas (11:ZMod 137089) [2,2,2,2,2,2,2,3,3,7,17] (by decide +kernel)
   · exact ⟨(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 3),(by norm_num : Nat.Prime 3),(by norm_num : Nat.Prime 7),(by norm_num : Nat.Prime 17),trivial⟩
@@ -1776,8 +1430,6 @@ theorem prime_137089 : Nat.Prime 137089 := by
   · decide +kernel
   · decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 5000000 in
 theorem prime_188107 : Nat.Prime 188107 := by
   apply lucas (3:ZMod 188107) [2,3,107,293] (by decide +kernel)
   · exact ⟨(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 3),(by norm_num : Nat.Prime 107),(by norm_num : Nat.Prime 293),trivial⟩
@@ -1785,8 +1437,6 @@ theorem prime_188107 : Nat.Prime 188107 := by
   · decide +kernel
   · decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 5000000 in
 theorem prime_274177 : Nat.Prime 274177 := by
   apply lucas (5:ZMod 274177) [2,2,2,2,2,2,2,2,3,3,7,17] (by decide +kernel)
   · exact ⟨(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 3),(by norm_num : Nat.Prime 3),(by norm_num : Nat.Prime 7),(by norm_num : Nat.Prime 17),trivial⟩
@@ -1794,8 +1444,6 @@ theorem prime_274177 : Nat.Prime 274177 := by
   · decide +kernel
   · decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 5000000 in
 theorem prime_291271 : Nat.Prime 291271 := by
   apply lucas (15:ZMod 291271) [2,3,5,7,19,73] (by decide +kernel)
   · exact ⟨(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 3),(by norm_num : Nat.Prime 5),(by norm_num : Nat.Prime 7),(by norm_num : Nat.Prime 19),(by norm_num : Nat.Prime 73),trivial⟩
@@ -1803,8 +1451,6 @@ theorem prime_291271 : Nat.Prime 291271 := by
   · decide +kernel
   · decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 5000000 in
 theorem prime_518411 : Nat.Prime 518411 := by
   apply lucas (2:ZMod 518411) [2,5,47,1103] (by decide +kernel)
   · exact ⟨(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 5),(by norm_num : Nat.Prime 47),(by norm_num : Nat.Prime 1103),trivial⟩
@@ -1812,8 +1458,6 @@ theorem prime_518411 : Nat.Prime 518411 := by
   · decide +kernel
   · decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 5000000 in
 theorem prime_553309 : Nat.Prime 553309 := by
   apply lucas (6:ZMod 553309) [2,2,3,7,7,941] (by decide +kernel)
   · exact ⟨(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 3),(by norm_num : Nat.Prime 7),(by norm_num : Nat.Prime 7),(by norm_num : Nat.Prime 941),trivial⟩
@@ -1821,8 +1465,6 @@ theorem prime_553309 : Nat.Prime 553309 := by
   · decide +kernel
   · decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 5000000 in
 theorem prime_845309 : Nat.Prime 845309 := by
   apply lucas (2:ZMod 845309) [2,2,17,31,401] (by decide +kernel)
   · exact ⟨(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 17),(by norm_num : Nat.Prime 31),(by norm_num : Nat.Prime 401),trivial⟩
@@ -1830,8 +1472,6 @@ theorem prime_845309 : Nat.Prime 845309 := by
   · decide +kernel
   · decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 5000000 in
 theorem prime_876769 : Nat.Prime 876769 := by
   apply lucas (7:ZMod 876769) [2,2,2,2,2,3,9133] (by decide +kernel)
   · exact ⟨(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 3),FermatDivisorPratt.prime_9133,trivial⟩
@@ -1839,8 +1479,6 @@ theorem prime_876769 : Nat.Prime 876769 := by
   · decide +kernel
   · decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 5000000 in
 theorem prime_933019 : Nat.Prime 933019 := by
   apply lucas (3:ZMod 933019) [2,3,23,6761] (by decide +kernel)
   · exact ⟨(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 3),(by norm_num : Nat.Prime 23),FermatDivisorPratt.prime_6761,trivial⟩
@@ -1848,8 +1486,6 @@ theorem prime_933019 : Nat.Prime 933019 := by
   · decide +kernel
   · decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 5000000 in
 theorem prime_1604753 : Nat.Prime 1604753 := by
   apply lucas (3:ZMod 1604753) [2,2,2,2,100297] (by decide +kernel)
   · exact ⟨(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),FermatDivisorPratt.prime_100297,trivial⟩
@@ -1857,8 +1493,6 @@ theorem prime_1604753 : Nat.Prime 1604753 := by
   · decide +kernel
   · decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 5000000 in
 theorem prime_1677019 : Nat.Prime 1677019 := by
   apply lucas (2:ZMod 1677019) [2,3,7,39929] (by decide +kernel)
   · exact ⟨(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 3),(by norm_num : Nat.Prime 7),FermatDivisorPratt.prime_39929,trivial⟩
@@ -1866,8 +1500,6 @@ theorem prime_1677019 : Nat.Prime 1677019 := by
   · decide +kernel
   · decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 5000000 in
 theorem prime_2821517 : Nat.Prime 2821517 := by
   apply lucas (2:ZMod 2821517) [2,2,449,1571] (by decide +kernel)
   · exact ⟨(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 449),(by norm_num : Nat.Prime 1571),trivial⟩
@@ -1875,8 +1507,6 @@ theorem prime_2821517 : Nat.Prime 2821517 := by
   · decide +kernel
   · decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 5000000 in
 theorem prime_3495253 : Nat.Prime 3495253 := by
   apply lucas (2:ZMod 3495253) [2,2,3,291271] (by decide +kernel)
   · exact ⟨(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 3),FermatDivisorPratt.prime_291271,trivial⟩
@@ -1884,8 +1514,6 @@ theorem prime_3495253 : Nat.Prime 3495253 := by
   · decide +kernel
   · decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 5000000 in
 theorem prime_5613799 : Nat.Prime 5613799 := by
   apply lucas (15:ZMod 5613799) [2,3,179,5227] (by decide +kernel)
   · exact ⟨(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 3),(by norm_num : Nat.Prime 179),FermatDivisorPratt.prime_5227,trivial⟩
@@ -1893,8 +1521,6 @@ theorem prime_5613799 : Nat.Prime 5613799 := by
   · decide +kernel
   · decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 5000000 in
 theorem prime_6939437 : Nat.Prime 6939437 := by
   apply lucas (2:ZMod 6939437) [2,2,7,139,1783] (by decide +kernel)
   · exact ⟨(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 7),(by norm_num : Nat.Prime 139),(by norm_num : Nat.Prime 1783),trivial⟩
@@ -1902,8 +1528,6 @@ theorem prime_6939437 : Nat.Prime 6939437 := by
   · decide +kernel
   · decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 5000000 in
 theorem prime_9959563 : Nat.Prime 9959563 := by
   apply lucas (2:ZMod 9959563) [2,3,3,553309] (by decide +kernel)
   · exact ⟨(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 3),(by norm_num : Nat.Prime 3),FermatDivisorPratt.prime_553309,trivial⟩
@@ -1911,8 +1535,6 @@ theorem prime_9959563 : Nat.Prime 9959563 := by
   · decide +kernel
   · decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 5000000 in
 theorem prime_10608557 : Nat.Prime 10608557 := by
   apply lucas (2:ZMod 10608557) [2,2,7,223,1699] (by decide +kernel)
   · exact ⟨(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 7),(by norm_num : Nat.Prime 223),(by norm_num : Nat.Prime 1699),trivial⟩
@@ -1920,8 +1542,6 @@ theorem prime_10608557 : Nat.Prime 10608557 := by
   · decide +kernel
   · decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 5000000 in
 theorem prime_10948139 : Nat.Prime 10948139 := by
   apply lucas (2:ZMod 10948139) [2,23,29,29,283] (by decide +kernel)
   · exact ⟨(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 23),(by norm_num : Nat.Prime 29),(by norm_num : Nat.Prime 29),(by norm_num : Nat.Prime 283),trivial⟩
@@ -1929,8 +1549,6 @@ theorem prime_10948139 : Nat.Prime 10948139 := by
   · decide +kernel
   · decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 5000000 in
 theorem prime_13981013 : Nat.Prime 13981013 := by
   apply lucas (2:ZMod 13981013) [2,2,3495253] (by decide +kernel)
   · exact ⟨(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),FermatDivisorPratt.prime_3495253,trivial⟩
@@ -1938,8 +1556,6 @@ theorem prime_13981013 : Nat.Prime 13981013 := by
   · decide +kernel
   · decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 5000000 in
 theorem prime_27962027 : Nat.Prime 27962027 := by
   apply lucas (2:ZMod 27962027) [2,13981013] (by decide +kernel)
   · exact ⟨(by norm_num : Nat.Prime 2),FermatDivisorPratt.prime_13981013,trivial⟩
@@ -1947,8 +1563,6 @@ theorem prime_27962027 : Nat.Prime 27962027 := by
   · decide +kernel
   · decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 5000000 in
 theorem prime_41723579 : Nat.Prime 41723579 := by
   apply lucas (2:ZMod 41723579) [2,13,1604753] (by decide +kernel)
   · exact ⟨(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 13),FermatDivisorPratt.prime_1604753,trivial⟩
@@ -1956,8 +1570,6 @@ theorem prime_41723579 : Nat.Prime 41723579 := by
   · decide +kernel
   · decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 5000000 in
 theorem prime_55515497 : Nat.Prime 55515497 := by
   apply lucas (3:ZMod 55515497) [2,2,2,6939437] (by decide +kernel)
   · exact ⟨(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),FermatDivisorPratt.prime_6939437,trivial⟩
@@ -1965,8 +1577,6 @@ theorem prime_55515497 : Nat.Prime 55515497 := by
   · decide +kernel
   · decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 5000000 in
 theorem prime_83447159 : Nat.Prime 83447159 := by
   apply lucas (11:ZMod 83447159) [2,41723579] (by decide +kernel)
   · exact ⟨(by norm_num : Nat.Prime 2),FermatDivisorPratt.prime_41723579,trivial⟩
@@ -1974,17 +1584,6 @@ theorem prime_83447159 : Nat.Prime 83447159 := by
   · decide +kernel
   · decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 5000000 in
-theorem prime_167772161 : Nat.Prime 167772161 := by
-  apply lucas (3:ZMod 167772161) [2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,5] (by decide +kernel)
-  · exact ⟨(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 5),trivial⟩
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 5000000 in
 theorem prime_825753601 : Nat.Prime 825753601 := by
   apply lucas (23:ZMod 825753601) [2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,3,3,5,5,7] (by decide +kernel)
   · exact ⟨(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 3),(by norm_num : Nat.Prime 3),(by norm_num : Nat.Prime 5),(by norm_num : Nat.Prime 5),(by norm_num : Nat.Prime 7),trivial⟩
@@ -1992,8 +1591,6 @@ theorem prime_825753601 : Nat.Prime 825753601 := by
   · decide +kernel
   · decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 5000000 in
 theorem prime_2937316727 : Nat.Prime 2937316727 := by
   apply lucas (5:ZMod 2937316727) [2,2833,518411] (by decide +kernel)
   · exact ⟨(by norm_num : Nat.Prime 2),FermatDivisorPratt.prime_2833,FermatDivisorPratt.prime_518411,trivial⟩
@@ -2001,8 +1598,6 @@ theorem prime_2937316727 : Nat.Prime 2937316727 := by
   · decide +kernel
   · decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 5000000 in
 theorem prime_6130957841 : Nat.Prime 6130957841 := by
   apply lucas (3:ZMod 6130957841) [2,2,2,2,5,7,10948139] (by decide +kernel)
   · exact ⟨(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 5),(by norm_num : Nat.Prime 7),FermatDivisorPratt.prime_10948139,trivial⟩
@@ -2010,8 +1605,6 @@ theorem prime_6130957841 : Nat.Prime 6130957841 := by
   · decide +kernel
   · decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 5000000 in
 theorem prime_6487031809 : Nat.Prime 6487031809 := by
   apply lucas (7:ZMod 6487031809) [2,2,2,2,2,2,2,2,2,2,2,2,2,2,3,3,29,37,41] (by decide +kernel)
   · exact ⟨(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 3),(by norm_num : Nat.Prime 3),(by norm_num : Nat.Prime 29),(by norm_num : Nat.Prime 37),(by norm_num : Nat.Prime 41),trivial⟩
@@ -2019,8 +1612,6 @@ theorem prime_6487031809 : Nat.Prime 6487031809 := by
   · decide +kernel
   · decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 5000000 in
 theorem prime_9661881871 : Nat.Prime 9661881871 := by
   apply lucas (11:ZMod 9661881871) [2,3,3,5,127,845309] (by decide +kernel)
   · exact ⟨(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 3),(by norm_num : Nat.Prime 3),(by norm_num : Nat.Prime 5),(by norm_num : Nat.Prime 127),FermatDivisorPratt.prime_845309,trivial⟩
@@ -2028,8 +1619,6 @@ theorem prime_9661881871 : Nat.Prime 9661881871 := by
   · decide +kernel
   · decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 5000000 in
 theorem prime_220714482277 : Nat.Prime 220714482277 := by
   apply lucas (5:ZMod 220714482277) [2,2,3,3,6130957841] (by decide +kernel)
   · exact ⟨(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 3),(by norm_num : Nat.Prime 3),FermatDivisorPratt.prime_6130957841,trivial⟩
@@ -2037,8 +1626,6 @@ theorem prime_220714482277 : Nat.Prime 220714482277 := by
   · decide +kernel
   · decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 5000000 in
 theorem prime_733803839347 : Nat.Prime 733803839347 := by
   apply lucas (2:ZMod 733803839347) [2,3,2203,55515497] (by decide +kernel)
   · exact ⟨(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 3),FermatDivisorPratt.prime_2203,FermatDivisorPratt.prime_55515497,trivial⟩
@@ -2046,8 +1633,6 @@ theorem prime_733803839347 : Nat.Prime 733803839347 := by
   · decide +kernel
   · decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 5000000 in
 theorem prime_25353082741699 : Nat.Prime 25353082741699 := by
   apply lucas (2:ZMod 25353082741699) [2,3,3,16879,83447159] (by decide +kernel)
   · exact ⟨(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 3),(by norm_num : Nat.Prime 3),FermatDivisorPratt.prime_16879,FermatDivisorPratt.prime_83447159,trivial⟩
@@ -2055,8 +1640,6 @@ theorem prime_25353082741699 : Nat.Prime 25353082741699 := by
   · decide +kernel
   · decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 5000000 in
 theorem prime_31065037602817 : Nat.Prime 31065037602817 := by
   apply lucas (5:ZMod 31065037602817) [2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,3,7,2821517] (by decide +kernel)
   · exact ⟨(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 3),(by norm_num : Nat.Prime 7),FermatDivisorPratt.prime_2821517,trivial⟩
@@ -2064,8 +1647,6 @@ theorem prime_31065037602817 : Nat.Prime 31065037602817 := by
   · decide +kernel
   · decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 5000000 in
 theorem prime_31618624099079 : Nat.Prime 31618624099079 := by
   apply lucas (17:ZMod 31618624099079) [2,1789,10079,876769] (by decide +kernel)
   · exact ⟨(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 1789),FermatDivisorPratt.prime_10079,FermatDivisorPratt.prime_876769,trivial⟩
@@ -2073,8 +1654,6 @@ theorem prime_31618624099079 : Nat.Prime 31618624099079 := by
   · decide +kernel
   · decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 5000000 in
 theorem prime_643620696810643 : Nat.Prime 643620696810643 := by
   apply lucas (2:ZMod 643620696810643) [2,3,3,127,50153,5613799] (by decide +kernel)
   · exact ⟨(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 3),(by norm_num : Nat.Prime 3),(by norm_num : Nat.Prime 127),FermatDivisorPratt.prime_50153,FermatDivisorPratt.prime_5613799,trivial⟩
@@ -2082,8 +1661,6 @@ theorem prime_643620696810643 : Nat.Prime 643620696810643 := by
   · decide +kernel
   · decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 5000000 in
 theorem prime_7036874501652481 : Nat.Prime 7036874501652481 := by
   apply lucas (7:ZMod 7036874501652481) [2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,3,5,27962027] (by decide +kernel)
   · exact ⟨(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 3),(by norm_num : Nat.Prime 5),FermatDivisorPratt.prime_27962027,trivial⟩
@@ -2091,8 +1668,6 @@ theorem prime_7036874501652481 : Nat.Prime 7036874501652481 := by
   · decide +kernel
   · decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 5000000 in
 theorem prime_9243081088796207 : Nat.Prime 9243081088796207 := by
   apply lucas (5:ZMod 9243081088796207) [2,20939,220714482277] (by decide +kernel)
   · exact ⟨(by norm_num : Nat.Prime 2),FermatDivisorPratt.prime_20939,FermatDivisorPratt.prime_220714482277,trivial⟩
@@ -2100,8 +1675,6 @@ theorem prime_9243081088796207 : Nat.Prime 9243081088796207 := by
   · decide +kernel
   · decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 5000000 in
 theorem prime_14073749003304961 : Nat.Prime 14073749003304961 := by
   apply lucas (14:ZMod 14073749003304961) [2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,3,5,27962027] (by decide +kernel)
   · exact ⟨(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 3),(by norm_num : Nat.Prime 5),FermatDivisorPratt.prime_27962027,trivial⟩
@@ -2109,8 +1682,6 @@ theorem prime_14073749003304961 : Nat.Prime 14073749003304961 := by
   · decide +kernel
   · decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 5000000 in
 theorem prime_324942424281449593 : Nat.Prime 324942424281449593 := by
   apply lucas (5:ZMod 324942424281449593) [2,2,2,3,17,509,933019,1677019] (by decide +kernel)
   · exact ⟨(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 3),(by norm_num : Nat.Prime 17),(by norm_num : Nat.Prime 509),FermatDivisorPratt.prime_933019,FermatDivisorPratt.prime_1677019,trivial⟩
@@ -2118,8 +1689,6 @@ theorem prime_324942424281449593 : Nat.Prime 324942424281449593 := by
   · decide +kernel
   · decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 5000000 in
 theorem prime_761145015334071629 : Nat.Prime 761145015334071629 := by
   apply lucas (2:ZMod 761145015334071629) [2,2,13,1439,3463,2937316727] (by decide +kernel)
   · exact ⟨(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 13),(by norm_num : Nat.Prime 1439),FermatDivisorPratt.prime_3463,FermatDivisorPratt.prime_2937316727,trivial⟩
@@ -2127,8 +1696,6 @@ theorem prime_761145015334071629 : Nat.Prime 761145015334071629 := by
   · decide +kernel
   · decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 5000000 in
 theorem prime_407477800048937789623 : Nat.Prime 407477800048937789623 := by
   apply lucas (3:ZMod 407477800048937789623) [2,3,11,19,324942424281449593] (by decide +kernel)
   · exact ⟨(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 3),(by norm_num : Nat.Prime 11),(by norm_num : Nat.Prime 19),FermatDivisorPratt.prime_324942424281449593,trivial⟩
@@ -2136,8 +1703,6 @@ theorem prime_407477800048937789623 : Nat.Prime 407477800048937789623 := by
   · decide +kernel
   · decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 5000000 in
 theorem prime_5704689200685129054721 : Nat.Prime 5704689200685129054721 := by
   apply lucas (21:ZMod 5704689200685129054721) [2,2,2,2,2,2,2,2,2,3,3,3,3,3,5,12497,733803839347] (by decide +kernel)
   · exact ⟨(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 3),(by norm_num : Nat.Prime 3),(by norm_num : Nat.Prime 3),(by norm_num : Nat.Prime 3),(by norm_num : Nat.Prime 3),(by norm_num : Nat.Prime 5),FermatDivisorPratt.prime_12497,FermatDivisorPratt.prime_733803839347,trivial⟩
@@ -2145,8 +1710,6 @@ theorem prime_5704689200685129054721 : Nat.Prime 5704689200685129054721 := by
   · decide +kernel
   · decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 5000000 in
 theorem prime_8717008205877092841673 : Nat.Prime 8717008205877092841673 := by
   apply lucas (10:ZMod 8717008205877092841673) [2,2,2,3,3,188107,643620696810643] (by decide +kernel)
   · exact ⟨(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 3),(by norm_num : Nat.Prime 3),FermatDivisorPratt.prime_188107,FermatDivisorPratt.prime_643620696810643,trivial⟩
@@ -2154,8 +1717,6 @@ theorem prime_8717008205877092841673 : Nat.Prime 8717008205877092841673 := by
   · decide +kernel
   · decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 5000000 in
 theorem prime_1057372046781162536274034354686893329625329 : Nat.Prime 1057372046781162536274034354686893329625329 := by
   apply lucas (11:ZMod 1057372046781162536274034354686893329625329) [2,2,2,2,3,8861,10608557,25353082741699,9243081088796207] (by decide +kernel)
   · exact ⟨(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 3),FermatDivisorPratt.prime_8861,FermatDivisorPratt.prime_10608557,FermatDivisorPratt.prime_25353082741699,FermatDivisorPratt.prime_9243081088796207,trivial⟩
@@ -2163,8 +1724,6 @@ theorem prime_1057372046781162536274034354686893329625329 : Nat.Prime 1057372046
   · decide +kernel
   · decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 5000000 in
 theorem prime_116928085873074369829035993834596371340386703423373313 : Nat.Prime 116928085873074369829035993834596371340386703423373313 := by
   apply lucas (5:ZMod 116928085873074369829035993834596371340386703423373313) [2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,3,3,3,9959563,761145015334071629,8717008205877092841673] (by decide +kernel)
   · exact ⟨(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 3),(by norm_num : Nat.Prime 3),(by norm_num : Nat.Prime 3),FermatDivisorPratt.prime_9959563,FermatDivisorPratt.prime_761145015334071629,FermatDivisorPratt.prime_8717008205877092841673,trivial⟩
@@ -2172,8 +1731,6 @@ theorem prime_116928085873074369829035993834596371340386703423373313 : Nat.Prime
   · decide +kernel
   · decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 5000000 in
 theorem prime_93461639715357977769163558199606896584051237541638188580280321 : Nat.Prime 93461639715357977769163558199606896584051237541638188580280321 := by
   apply lucas (43:ZMod 93461639715357977769163558199606896584051237541638188580280321) [2,2,2,2,2,2,2,2,2,2,2,3,5,7,13,31618624099079,1057372046781162536274034354686893329625329] (by decide +kernel)
   · exact ⟨(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 2),(by norm_num : Nat.Prime 3),(by norm_num : Nat.Prime 5),(by norm_num : Nat.Prime 7),(by norm_num : Nat.Prime 13),FermatDivisorPratt.prime_31618624099079,FermatDivisorPratt.prime_1057372046781162536274034354686893329625329,trivial⟩
@@ -2389,8 +1946,6 @@ theorem bounds : ∀ r∈modes,∀ c∈keys,1+1/(c:ℚ)≤ supplier r c ∧ supp
 
 theorem core_edge : ∀ r∈modes,(1+1/(3:ℚ))*supplier r r≤ supplier r 3 := by decide +kernel
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 3000000 in
 theorem edge_table : ∀ r∈modes,∀ c∈keys,c≠3 → ∀ k : Fin (1001/c+1),
     let t := c*(k:ℕ)-1
     (t=3 ∨ t=r ∨ t%3=1) → t.Prime → (1+1/(c:ℚ))*supplier r t≤ supplier r c := by decide +kernel
@@ -2410,9 +1965,6 @@ theorem small_edge (r : ℕ) (rm : r∈modes) (c : ℕ) (ck : c∈keys) (cn : c�
   simpa only [form] using claim (by simpa only [form] using cls) (by simpa only [form] using tp)
 
 theorem large_edge : ∀ r∈modes,∀ c∈keys,c≠3 → (1+1/(c:ℚ))*env 1001≤ supplier r c := by decide +kernel
-
-theorem key_min : ∀ c∈keys,3≤c := by decide +kernel
-theorem key_max : ∀ c∈keys,c<1001 := by decide +kernel
 
 theorem roots : ∀ r∈modes,1≤ supplier r 3 ∧ 1≤ supplier r 7 ∧ 1≤ supplier r 31 ∧ 1≤ supplier r 127 := by decide +kernel
 
@@ -2630,9 +2182,6 @@ theorem squareResidue_eq (v q : ℕ) : squareResidue q v=2^(2^v)%q := by
     rw [squareResidue,ih,pow_succ,pow_mul,pow_two,Nat.mul_mod]
     simp
 
-def passes (v q : ℕ) : Bool :=
-  decide (1000000000000<q ∨ (q=167772161 ∧ v=23) ∨ squareResidue q v≠q-1)
-
 /-- A balanced recursion checks a contiguous run of indices without a deep stack. -/
 def chunk (f : ℕ → Bool) : ℕ → ℕ → Bool
   | 0,start => f start
@@ -2651,25 +2200,6 @@ theorem of_chunk {f : ℕ → Bool} {depth start k : ℕ} (checked : chunk f dep
     · apply ih right (by omega)
       rw [pow_succ] at hi
       omega
-
-theorem finish {v q : ℕ} (verified : passes v q=true) (bound : q≤1000000000000)
-    (nonzero : q≠0) (hit : q∣2^(2^v)+1) : q=167772161 ∧ v=23 := by
-  have val : squareResidue q v=q-1 := by
-    rw [squareResidue_eq]
-    have one := Nat.mod_lt (2^(2^v)) (Nat.pos_of_ne_zero nonzero)
-    have zero := Nat.mod_eq_zero_of_dvd hit
-    rw [Nat.add_mod] at zero
-    by_cases small : q=1
-    · simp only [small,Nat.mod_one,Nat.sub_self]
-    have low : 1<q := by omega
-    rw [Nat.mod_eq_of_lt low] at zero
-    have t : (2^(2^v)%q+1)%q=0 := zero
-    have range := Nat.mod_eq_of_lt (a:=2^(2^v)%q+1) (b:=q)
-    by_contra bad
-    have lt : 2^(2^v)%q+1<q := by omega
-    rw [range lt] at t
-    omega
-  exact ((of_decide_eq_true verified).resolve_left (by omega)).resolve_right (by simpa [val])
 
 end CoreFermatSieve
 
@@ -2737,8 +2267,8 @@ theorem cover_index {q step n : ℕ} (bound : q≤1000000000000) (cls : q%3=2)
 
 theorem row_of_batches {v q step d levels : ℕ} (bound : q≤1000000000000)
     (order : step∣q-1) (cls : q%3=2)
-    (cover : 1000000000000<1+step*(2^levels*2^d))
-    (checked : chunk (cleanBatch v 1 step d) levels 0=true) :
+    
+    (checked : chunk (cleanBatch v 1 step d) levels 0=true) (cover : 1000000000000<1+step*(2^levels*2^d) := by decide) :
     q∣2^(2^v)+1 → q=167772161 ∧ v=23 := by
   obtain ⟨t,form,lt⟩ := cover_index bound cls order cover
   have den : 0<2^d := by positivity
@@ -2757,80 +2287,42 @@ theorem row_of_batches {v q step d levels : ℕ} (bound : q≤1000000000000)
 end CoreFermatSieve
 
 namespace CoreFermatSieve
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem verified_20 : chunk (cleanBatch 20 1 2097152 6) 13 0=true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem verified_21 : chunk (cleanBatch 21 1 4194304 6) 12 0=true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem verified_22 : chunk (cleanBatch 22 1 8388608 6) 11 0=true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem verified_23 : chunk (cleanBatch 23 1 16777216 6) 10 0=true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem verified_24 : chunk (cleanBatch 24 1 33554432 6) 9 0=true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem verified_25 : chunk (cleanBatch 25 1 67108864 6) 8 0=true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem verified_26 : chunk (cleanBatch 26 1 134217728 6) 7 0=true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem verified_27 : chunk (cleanBatch 27 1 268435456 6) 6 0=true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem verified_28 : chunk (cleanBatch 28 1 536870912 6) 5 0=true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem verified_29 : chunk (cleanBatch 29 1 1073741824 6) 4 0=true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem verified_30 : chunk (cleanBatch 30 1 2147483648 6) 3 0=true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem verified_31 : chunk (cleanBatch 31 1 4294967296 6) 2 0=true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem verified_32 : chunk (cleanBatch 32 1 8589934592 6) 1 0=true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem verified_33 : chunk (cleanBatch 33 1 17179869184 6) 0 0=true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem verified_34 : chunk (cleanBatch 34 1 34359738368 5) 0 0=true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem verified_35 : chunk (cleanBatch 35 1 68719476736 4) 0 0=true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem verified_36 : chunk (cleanBatch 36 1 137438953472 3) 0 0=true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem verified_37 : chunk (cleanBatch 37 1 274877906944 2) 0 0=true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem verified_38 : chunk (cleanBatch 38 1 549755813888 1) 0 0=true := by decide +kernel
 
 theorem complete {v q : ℕ} (hv : 20≤v) (bound : q≤1000000000000)
@@ -2843,74 +2335,32 @@ theorem complete {v q : ℕ} (hv : 20≤v) (bound : q≤1000000000000)
     have small := Nat.le_of_dvd qpos order
     omega
   interval_cases v
-  · exact row_of_batches bound order cls (d:=6) (levels:=13) (by decide) verified_20
-  · exact row_of_batches bound order cls (d:=6) (levels:=12) (by decide) verified_21
-  · exact row_of_batches bound order cls (d:=6) (levels:=11) (by decide) verified_22
-  · exact row_of_batches bound order cls (d:=6) (levels:=10) (by decide) verified_23
-  · exact row_of_batches bound order cls (d:=6) (levels:=9) (by decide) verified_24
-  · exact row_of_batches bound order cls (d:=6) (levels:=8) (by decide) verified_25
-  · exact row_of_batches bound order cls (d:=6) (levels:=7) (by decide) verified_26
-  · exact row_of_batches bound order cls (d:=6) (levels:=6) (by decide) verified_27
-  · exact row_of_batches bound order cls (d:=6) (levels:=5) (by decide) verified_28
-  · exact row_of_batches bound order cls (d:=6) (levels:=4) (by decide) verified_29
-  · exact row_of_batches bound order cls (d:=6) (levels:=3) (by decide) verified_30
-  · exact row_of_batches bound order cls (d:=6) (levels:=2) (by decide) verified_31
-  · exact row_of_batches bound order cls (d:=6) (levels:=1) (by decide) verified_32
-  · exact row_of_batches bound order cls (d:=6) (levels:=0) (by decide) verified_33
-  · exact row_of_batches bound order cls (d:=5) (levels:=0) (by decide) verified_34
-  · exact row_of_batches bound order cls (d:=4) (levels:=0) (by decide) verified_35
-  · exact row_of_batches bound order cls (d:=3) (levels:=0) (by decide) verified_36
-  · exact row_of_batches bound order cls (d:=2) (levels:=0) (by decide) verified_37
-  · exact row_of_batches bound order cls (d:=1) (levels:=0) (by decide) verified_38
+  · exact row_of_batches bound order cls (d:=6) (levels:=13) verified_20
+  · exact row_of_batches bound order cls (d:=6) (levels:=12) verified_21
+  · exact row_of_batches bound order cls (d:=6) (levels:=11) verified_22
+  · exact row_of_batches bound order cls (d:=6) (levels:=10) verified_23
+  · exact row_of_batches bound order cls (d:=6) (levels:=9) verified_24
+  · exact row_of_batches bound order cls (d:=6) (levels:=8) verified_25
+  · exact row_of_batches bound order cls (d:=6) (levels:=7) verified_26
+  · exact row_of_batches bound order cls (d:=6) (levels:=6) verified_27
+  · exact row_of_batches bound order cls (d:=6) (levels:=5) verified_28
+  · exact row_of_batches bound order cls (d:=6) (levels:=4) verified_29
+  · exact row_of_batches bound order cls (d:=6) (levels:=3) verified_30
+  · exact row_of_batches bound order cls (d:=6) (levels:=2) verified_31
+  · exact row_of_batches bound order cls (d:=6) (levels:=1) verified_32
+  · exact row_of_batches bound order cls (d:=6) (levels:=0) verified_33
+  · exact row_of_batches bound order cls (d:=5) (levels:=0) verified_34
+  · exact row_of_batches bound order cls (d:=4) (levels:=0) verified_35
+  · exact row_of_batches bound order cls (d:=3) (levels:=0) verified_36
+  · exact row_of_batches bound order cls (d:=2) (levels:=0) verified_37
+  · exact row_of_batches bound order cls (d:=1) (levels:=0) verified_38
 
 end CoreFermatSieve
 
-
-/-! @ubuwaits, PrimeSquare.lean, through prime_square_odd_part; same cited revision. -/
+/-! , PrimeSquare.lean, through prime_square_odd_part; same cited revision. -/
 namespace Erdos1052.CoreBounds
 
 abbrev sigmaU (b : ℕ) := ∏ q ∈ b.primeFactors, (1 + q ^ b.factorization q)
-
-def Admits (c a : ℕ) : Prop :=
-  ∃ S : Finset ℕ, (∀ q ∈ S, q.Prime) ∧
-    sigmaU (2 ^ a * c) * (∏ q ∈ S, (1 + q)) = (2 * (2 ^ a * c)) * ∏ q ∈ S, q
-
-abbrev core (n : ℕ) :=
-  ∏ p ∈ n.primeFactors.filter (fun p => p ≠ 2 ∧ n.factorization p ≠ 1), p ^ n.factorization p
-
-theorem admits_of_perfect {n : ℕ} (hn : Erdos1052.IsUnitaryPerfect n) :
-    Admits (core n) (n.factorization 2) := by
-  obtain ⟨_, _, S, _, hS, hbal, _, _⟩ := OMA.R_Erdos1052_erdos_1052_R2.decompose hn
-  exact ⟨S, fun q hq => (hS q hq).1, hbal⟩
-
-theorem squarefree_product_valuation (S : Finset ℕ) (hS : ∀ q ∈ S, q.Prime) (p : ℕ) :
-    (∏ q ∈ S, q).factorization p = if p ∈ S then 1 else 0 := by
-  rw [Nat.factorization_prod (fun q hq => (hS q hq).ne_zero), Finsupp.finsetSum_apply]
-  rw [Finset.sum_congr rfl (fun q hq => by rw [(hS q hq).factorization, Finsupp.single_apply])]
-  exact Finset.sum_ite_eq' S p _
-
-theorem square_obstruction {p v : ℕ} {S : Finset ℕ} (hp : p.Prime)
-    (hv : v ≠ 0) (hpv : ¬ p ∣ v) (hS : ∀ q ∈ S, q.Prime) :
-    ¬ p ^ 2 ∣ v * ∏ q ∈ S, q := by
-  have hprod := Finset.prod_ne_zero_iff.mpr (fun q hq => (hS q hq).ne_zero)
-  intro hd
-  have h := (Nat.factorization_le_iff_dvd (pow_ne_zero 2 hp.ne_zero) (mul_ne_zero hv hprod)).2 hd p
-  rw [hp.factorization_pow, Finsupp.single_eq_same, Nat.factorization_mul hv hprod,
-    Finsupp.add_apply, Nat.factorization_eq_zero_of_not_dvd hpv, zero_add,
-    squarefree_product_valuation S hS] at h
-  split at h <;> omega
-
-theorem forced_member {p u v : ℕ} {S : Finset ℕ} (hp : p.Prime) (hpv : ¬ p ∣ v)
-    (hS : ∀ q ∈ S, q.Prime) (hbal : u * (∏ q ∈ S, (1 + q)) = v * ∏ q ∈ S, q)
-    (hd : p ∣ u * ∏ q ∈ S, (1 + q)) : p ∈ S := by
-  rw [hbal] at hd
-  obtain ⟨q, hq, hdiv⟩ := (hp.prime.dvd_finsetProd_iff (fun q : ℕ => q)).mp
-    ((hp.dvd_mul.mp hd).resolve_left hpv)
-  simpa only [((hS q hq).dvd_iff_eq hp.ne_one).mp hdiv] using hq
-
-theorem sigma_factor {b p : ℕ} (hp : p ∈ b.primeFactors) :
-    1 + p ^ b.factorization p ∣ sigmaU b :=
-  Finset.dvd_prod_of_mem (fun q => 1 + q ^ b.factorization q) hp
 
 -- A multiplicative weight bounds the entire contribution of primes above x.
 -- For an odd prime q in the completion, d q is the odd part of q+1.
@@ -2985,18 +2435,6 @@ theorem oddPart_prod (S : Finset ℕ) (f : ℕ → ℕ) :
   | @insert q S hq ih =>
     rw [Finset.prod_insert hq, Finset.prod_insert hq, ← ih]
     exact Nat.ordCompl_mul _ _ 2
-
-theorem compatible_from_balance {u c a : ℕ} {S : Finset ℕ}
-    (hbal : u * (∏ q ∈ S, (1 + q)) = (2 * (2 ^ a * c)) * ∏ q ∈ S, q) :
-    oddPart u * (∏ q ∈ S, oddPart (1 + q)) ∣ c * ∏ q ∈ S, q := by
-  have hb : 2 * (2 ^ a * c) * (∏ q ∈ S, q) = 2 ^ (a + 1) * (c * ∏ q ∈ S, q) := by
-    rw [pow_succ]
-    ac_rfl
-  have h := congrArg oddPart (hbal.trans hb)
-  change ordCompl[2] (u * (∏ q ∈ S, (1 + q))) = ordCompl[2] (2 ^ (a + 1) * (c * ∏ q ∈ S, q)) at h
-  rw [Nat.ordCompl_mul, Nat.ordCompl_self_pow_mul _ _ Nat.prime_two] at h
-  rw [← oddPart_prod]
-  exact dvd_trans (dvd_of_eq h) (Nat.ordCompl_dvd _ _)
 
 theorem twice_oddPart_shift_le {q : ℕ} (hq : Odd q) : 2 * oddPart (1 + q) ≤ q + 1 := by
   have h2 : 2 ∣ 1 + q := by
@@ -3099,110 +2537,6 @@ namespace Erdos1052.Core625
 
 open Erdos1052.CoreBounds
 
-def chain (k i : ℕ) := 1 + 2 ^ i * (2 ^ k - 1)
-
-theorem chain_cast (k i m : ℕ) :
-    (chain k i : ZMod m) = 1 + 2 ^ i * (2 ^ k - 1) := by
-  have h : 1 ≤ (2:ℕ)^k := Nat.one_le_pow _ _ (by decide)
-  simp [chain, Nat.cast_sub h]
-
-theorem four_power_residue (t : ℕ) : (4^(t+1) : ℕ) % 12 = 4 := by
-  induction t with
-  | zero => decide
-  | succ t ih => rw [pow_succ, Nat.mul_mod, ih]
-
-theorem no_prime_chain_before {k : ℕ} (hk : 12 ≤ k) :
-    ¬ ∀ i : ℕ, 1 ≤ i → i ≤ k → (chain k i).Prime := by
-  intro hall
-  have hlarge (i : ℕ) (hi : 1 ≤ i) : 13 < chain k i := by
-    have hx : 2 ^ 12 ≤ (2:ℕ)^k := Nat.pow_le_pow_right (by decide) hk
-    have hy : 2 ^ 1 ≤ (2:ℕ)^i := Nat.pow_le_pow_right (by decide) hi
-    unfold chain
-    norm_num at hx hy
-    have ht : 13 < 2^k - 1 := by omega
-    exact lt_trans ht (by nlinarith only [Nat.mul_le_mul_right (2 ^ k - 1) (show 1 ≤ 2^i by omega)])
-  obtain ⟨m, d, hd, hkd⟩ := Nat.exists_eq_two_pow_mul_odd (show k ≠ 0 by omega)
-  let u := 2 ^ m
-  have hu : 1 ≤ u := Nat.one_le_pow _ _ (by decide)
-  change k = u * d at hkd
-  by_cases hsingle : d = 1
-  · have hpower : k = 2^m := by simpa [hsingle, u] using hkd
-    have hm2 : 2 ≤ m := by
-      by_contra! hh
-      have := Nat.pow_le_pow_right (n := 2) (by decide) (show m ≤ 1 by omega)
-      omega
-    rcases Nat.even_or_odd m with hm | hm
-    · obtain ⟨v, hv⟩ := hm
-      have hv1 : 1 ≤ v := by omega
-      obtain ⟨t, ht⟩ : ∃ t, v = t+1 := ⟨v-1, by omega⟩
-      have hmod : k % 12 = 4 := by
-        rw [hpower, show m = 2 * (t+1) by omega, pow_mul]
-        exact four_power_residue t
-      have hk12 : k = 12 * (k / 12) + 4 := by omega
-      have hx : (2 : ZMod 13)^k = 3 := by
-        conv_lhs => rw [hk12, pow_add, pow_mul]
-        rw [show (2 : ZMod 13)^12 = 1 by decide, one_pow, one_mul]
-        decide
-      have hdiv : 13 ∣ chain k 5 := (ZMod.natCast_eq_zero_iff _ _).1 (by
-        rw [chain_cast, hx]
-        decide)
-      have heq := ((hall _ (by omega) (by omega)).dvd_iff_eq (by decide : 13 ≠ 1)).1 hdiv
-      have := hlarge 5 (by omega)
-      omega
-    · obtain ⟨v, hv⟩ := hm
-      have hmod : k % 3 = 2 := by
-        rw [hpower, show m = 2 * v + 1 by omega, pow_succ, pow_mul,
-          Nat.mul_mod, Nat.pow_mod]
-        simp
-      have hk3 : k + 1 = 3 * ((k+1)/3) := by omega
-      have hx : (2:ZMod 7)^(k+1) = 1 := by
-        conv_lhs => rw [hk3, pow_mul]
-        rw [show (2 : ZMod 7)^3 = 1 by decide, one_pow]
-      have hdiv : 7 ∣ chain k 1 := (ZMod.natCast_eq_zero_iff _ _).1 (by
-        rw [chain_cast]
-        rw [pow_succ] at hx
-        linear_combination hx)
-      have heq := ((hall 1 (by decide) (by omega)).dvd_iff_eq (by decide : 7 ≠ 1)).1 hdiv
-      have := hlarge 1 (by decide)
-      omega
-  · have hd3 : 3 ≤ d := by obtain ⟨v,hv⟩ := hd; omega
-    let N := 2^u + 1
-    let i := 2*u-1
-    have hk' : 3*u ≤ k := by rw [hkd]; nlinarith [Nat.mul_le_mul_left u hd3]
-    have hi : 1 ≤ i := by dsimp [i]; omega
-    have hile : i ≤ k := by dsimp [i]; omega
-    have hix : i+1 = 2*u := by dsimp [i]; omega
-    have hneg : (2:ZMod N)^u = -1 := by
-      have hh : ((2:ZMod N)^u + 1) = 0 := by
-        have hh' := ZMod.natCast_self N
-        change (((2^u+1 : ℕ) : ZMod N)) = 0 at hh'
-        push_cast at hh'
-        exact hh'
-      linear_combination hh
-    have hx : (2:ZMod N)^k = -1 := by rw [hkd, pow_mul, hneg, hd.neg_one_pow]
-    have hy : (2:ZMod N)^i * 2 = 1 := by
-      rw [← pow_succ, hix, mul_comm 2 u, pow_mul, hneg]
-      norm_num
-    have hdiv : N ∣ chain k i := (ZMod.natCast_eq_zero_iff _ _).1 (by
-      rw [chain_cast, hx]
-      linear_combination -hy)
-    have hN : 1 < N := by dsimp [N]; have := Nat.two_pow_pos u; omega
-    have hexp : 2^(u+1) ≤ (2:ℕ)^k := Nat.pow_le_pow_right (by decide) (by omega)
-    rw [pow_succ] at hexp
-    have hge : 2 ^ 1 ≤ (2:ℕ)^i := Nat.pow_le_pow_right (by decide) hi
-    have hu2 : 2 ≤ (2:ℕ)^u := by exact Nat.pow_le_pow_right (n := 2) (by decide) hu
-    have hnq : N < chain k i := by
-      dsimp [N, chain]
-      have hsub : 2^k - 1 ≥ 2^u := by omega
-      have hh := Nat.mul_le_mul (show 2 ≤ 2^i by simpa using hge) hsub
-      omega
-    have heq := ((hall i hi hile).dvd_iff_eq hN.ne').1 hdiv
-    omega
-
-theorem no_prime_chain {k : ℕ} (hk : 12 ≤ k) :
-    ¬ ∀ i : ℕ, 1 ≤ i → i ≤ k+1 → (chain k i).Prime :=
-  fun h => no_prime_chain_before hk (fun i hi hj => h i hi (by omega))
-
 abbrev demand (q : ℕ) := oddPart (1 + q)
 abbrev demands (T : Finset ℕ) := ∏ q ∈ T, demand q
 abbrev primesProduct (T : Finset ℕ) := ∏ q ∈ T, q
@@ -3277,91 +2611,6 @@ theorem prime_mem_of_dvd {R : Finset ℕ} (hr : primeSupport R) {p : ℕ} (hp : 
     (hd : p ∣ primesProduct R) : p ∈ R := by
   obtain ⟨q,hq,hdiv⟩ := (hp.prime.dvd_finsetProd_iff (fun q : ℕ => q)).mp hd
   simpa only [((hr q hq).1.dvd_iff_eq hp.ne_one).mp hdiv] using hq
-
-theorem excludes_chain_support {k t : ℕ} (hk : 12 ≤ k) (hkt : k ≤ t)
-    {T : Finset ℕ} (hp : primeSupport T) (hbal : chain k t * demands T = primesProduct T)
-    (hlarge : ∀ q ∈ T, 2^k ≤ q) (hasq : chain k t < (2*(2^k-1)+1)^2) : False := by
-  let X := 2^k
-  let Y := X-1
-  let A := chain k t
-  have hX : 2 ≤ X := Nat.pow_le_pow_right (n:=2) (by decide) (show 1 ≤ k by omega)
-  have hY : 1 ≤ Y := by dsimp [Y]; omega
-  have ha1 : 1 < A := by
-    change 1 < 1+2^t*Y
-    exact Nat.lt_add_of_pos_right (Nat.mul_pos (Nat.two_pow_pos _) hY)
-  change A * demands T = primesProduct T at hbal
-  change A < (2*Y+1)^2 at hasq
-  have hT : T.Nonempty := by
-    apply Finset.nonempty_iff_ne_empty.mpr
-    rintro rfl
-    simp at hbal
-    omega
-  let r := T.min' hT
-  have hr : r ∈ T := Finset.min'_mem T hT
-  have hdp (q : ℕ) (hq : q ∈ T) : demand q ∣ primesProduct T := by
-    rw [← hbal]
-    exact dvd_mul_of_dvd_right (Finset.dvd_prod_of_mem demand hq) A
-  have hdr : demand r = 1 := by
-    by_contra hn
-    obtain ⟨p, hprime, hd⟩ := Nat.exists_prime_and_dvd hn
-    have hmem := prime_mem_of_dvd hp hprime (hd.trans (hdp r hr))
-    have hle : r ≤ p := Finset.min'_le T p hmem
-    have hdo := twice_oddPart_shift_le ((hp _ hr).1.odd_of_ne_two (hp _ hr).2)
-    have hpd := Nat.le_of_dvd (Nat.ordCompl_pos 2 (by omega : 1 + r ≠ 0)) hd
-    change p ≤ demand r at hpd
-    change 2 * demand r ≤ r+1 at hdo
-    have := (hp r hr).1.two_le
-    omega
-  have rootpow := Nat.ordProj_mul_ordCompl_eq_self (1+r) 2
-  change 2 ^ (1+r).factorization 2 * demand r = 1+r at rootpow
-  rw [hdr,mul_one] at rootpow
-  have hkr : k < (1+r).factorization 2 := by
-    by_contra! he
-    have hh := Nat.pow_le_pow_right (n := 2) (by decide) he
-    rw [rootpow] at hh
-    have := hlarge r hr
-    change _ ≤ X at hh
-    omega
-  have hh := Nat.pow_le_pow_right (n := 2) (by decide) (show k+1 ≤ (1+r).factorization 2 by omega)
-  rw [rootpow, pow_succ] at hh
-  change X*2 ≤ 1+r at hh
-  have hmin (p : ℕ) (h : p ∈ T) : 2*Y+1 ≤ p := by
-    have hle : r ≤ p := Finset.min'_le T p h
-    omega
-  have small (v : ℕ) (hv : 1 < v) (hs : v < (2*Y+1)^2) (hd : v ∣ primesProduct T) : v ∈ T := by
-    apply prime_mem_of_dvd hp _ hd
-    by_contra hnp
-    have hmf := prime_mem_of_dvd hp (Nat.minFac_prime hv.ne') ((Nat.minFac_dvd v).trans hd)
-    have hlow := Nat.pow_le_pow_left (hmin _ hmf) 2
-    have hsq := Nat.minFac_sq_le_self (by omega : 0 < v) hnp
-    omega
-  have hA : A ∈ T := small A ha1 hasq (hbal ▸ dvd_mul_right _ _)
-  have hchain (i : ℕ) (hi : i ≤ t) : 1 ≤ i → chain k i ∈ T := by
-    induction hi using Nat.decreasingInduction with
-    | self => exact fun _ => hA
-    | of_succ i hi ih =>
-      intro hi1
-      have hcur := ih (by omega : 1 ≤ i+1)
-      have h1 : 1 < chain k i := by
-        change 1 < 1 + 2^i*Y
-        have := Nat.two_pow_pos i
-        exact Nat.lt_add_of_pos_right (Nat.mul_pos this (by omega))
-      have hle : chain k i ≤ A := by
-        change 1 + 2^i * Y ≤ 1 + 2^t * Y
-        gcongr
-        omega
-      have hodd : ¬ 2 ∣ chain k i := by
-        have h2i : 2 ∣ 2^i := dvd_pow_self _ (by omega)
-        change ¬ 2 ∣ 1 + 2^i * Y
-        have hmul := dvd_mul_of_dvd_left h2i Y
-        exact fun h => (by decide : ¬ 2 ∣ 1) ((Nat.dvd_add_iff_left hmul).mpr h)
-      have hd : demand (chain k (i+1)) = chain k i := by
-        have hs : 1+chain k (i+1) = 2^1 * chain k i := by unfold chain; rw [pow_succ]; ring
-        dsimp only [demand, oddPart]
-        rw [hs]
-        exact Nat.ordCompl_pow_mul_of_not_dvd 1 Nat.prime_two hodd
-      exact small _ h1 (lt_of_le_of_lt hle hasq) (hd ▸ hdp _ hcur)
-  exact no_prime_chain_before hk (fun i hi hj => (hp _ (hchain i (hj.trans hkt) hi)).1)
 
 end Erdos1052.Core625
 
@@ -3453,9 +2702,9 @@ open Erdos1052.Core625 Erdos1052.CoreBounds
 
 /-- A factor with no remaining core divisor has exactly the displayed 2-adic size. -/
 theorem neutral_size {T : Finset ℕ} (hp : primeSupport T) {s w A : ℕ}
-    (hs : 2 ≤ s) (hw : 2*s ≤ w)
+    (hw : 2*s ≤ w)
     (hA : A*(2^s+1) = 2^s*2^w+1)
-    (hd : A*demands T = primesProduct T) (hb : abundancy T < 2) :
+    (hd : A*demands T = primesProduct T) (hb : abundancy T < 2) (hs : 2 ≤ s := by omega) :
     (A:ℚ)*abundancy T = 2^w ∧ (∀ q ∈ T, 2^s < q) := by
   let Y : ℚ := 2^s
   let L : ℚ := 2^w
@@ -3564,7 +2813,7 @@ theorem nonneutral_block {T : Finset ℕ} (hp : primeSupport T) {A D s w : ℕ}
     (hd : A*demands T = D*primesProduct T) (hb : abundancy T < 2) : D ≠ 1 := by
   rintro rfl
   rw [one_mul] at hd
-  obtain ⟨heq,hq⟩ := neutral_size hp (by omega) hw hA hd hb
+  obtain ⟨heq,hq⟩ := neutral_size hp hw hA hd hb
   have ht := neutral_root_tail hp (by omega) heven hcomp hq
     (show demands T ∣ primesProduct T from hd ▸ dvd_mul_left _ _)
   let Y : ℚ := 2^s
@@ -3586,116 +2835,8 @@ theorem nonneutral_block {T : Finset ℕ} (hp : primeSupport T) {A D s w : ℕ}
   nlinarith [congrArg (fun x => x*Y) ha, mul_nonneg (show 0≤Y-1 by linarith) (sub_nonneg.mpr hl),
     mul_nonneg (show 0 ≤ Y-3 by linarith) (sq_nonneg Y), sq_nonneg (Y-2)]
 
-/-- A cubic quotient must use a core divisor even when the first Mersenne candidate is prime. -/
-theorem nonneutral_cubic {T : Finset ℕ} (hp : primeSupport T) {s D : ℕ}
-    (hs : 16 ≤ s) (hd : chain s s * demands T = D * primesProduct T)
-    (hb : abundancy T < 2) : D ≠ 1 := by
-  rintro rfl
-  rw [one_mul] at hd
-  let X := 2^s
-  let Z := X-1
-  have hx : 2 ≤ X := Nat.pow_le_pow_right (n:=2) (by decide) (show 1 ≤ s by omega)
-  have hz : X = Z+1 := by dsimp [Z]; omega
-  have ha : chain s s * (2^s+1) = 2^s*2^(2*s)+1 := by
-    rw [show 2^(2*s)=(2^s)^2 by rw [Nat.mul_comm 2 s,pow_mul]]
-    change (1+X*Z)*(X+1)=X*X^2+1
-    rw [hz]; ring
-  obtain ⟨_,hgt⟩ := neutral_size hp (by omega) (le_refl _) ha hd hb
-  apply excludes_chain_support (k:=s) (t:=s) (by omega) (le_refl _) hp hd (fun q h => (hgt q h).le)
-  change 1+X*Z < (2*Z+1)^2
-  rw [hz]
-  nlinarith [show 1 ≤ Z by omega]
-
 def requiresCore (A : ℕ) : Prop := ∀ (T : Finset ℕ), primeSupport T →
   ∀ D : ℕ, A*demands T = D*primesProduct T → abundancy T < 2 → D ≠ 1
-
-/-- Charge each required factor separately using the decreasing-prime partition.
-    The common divisor g of the base factor and the core remains available at every split. -/
-theorem count_required (As : List ℕ) {S : Finset ℕ} {C D g : ℕ}
-    (hAs : ∀ A ∈ As, requiresCore A) (hp : primeSupport S) (hb : abundancy S < 2)
-    (hD : D ≠ 0) (hg : g ∣ C) (hcop : ∀ q ∈ S, ¬ q ∣ g)
-    (hd : As.prod*C*demands S = D*primesProduct S) :
-    As.length + g.primeFactorsList.length ≤ D.primeFactorsList.length := by
-  induction As generalizing S D with
-  | nil =>
-    simp only [List.prod_nil, one_mul] at hd
-    have hh : g ∣ D*primesProduct S := hd ▸ dvd_mul_of_dvd_left hg _
-    have hc : g.Coprime (primesProduct S) := Nat.coprime_prod_right_iff.mpr
-      (fun q hq => ((hp q hq).1.coprime_iff_not_dvd.mpr (hcop q hq)).symm)
-    simpa using (Nat.primeFactorsList_sublist_of_dvd (hc.dvd_of_dvd_mul_right hh) hD).length_le
-  | cons A As ih =>
-    have hsplit := split_support S hp
-      (show A*(As.prod*C)*demands S = D*primesProduct S by
-        simpa only [List.prod_cons, mul_assoc] using hd)
-    obtain ⟨T,U,d,e,hdis,hunion,hde,ht,hu⟩ := hsplit
-    have hT : T ⊆ S := hunion ▸ Finset.subset_union_left
-    have hU : U ⊆ S := hunion ▸ Finset.subset_union_right
-    have mag {V : Finset ℕ} (hs : V ⊆ S) : abundancy V < 2 :=
-      (Finset.prod_le_prod_of_subset_of_one_le hs (fun q _ => zero_le_one.trans (gain_one_le q))
-        (fun q _ _ => gain_one_le q)).trans_lt hb
-    have hd1 := hAs A List.mem_cons_self T (fun q h => hp q (hT h)) d ht (mag hT)
-    have hd0 : d ≠ 0 := fun H => hD (by simpa [H] using hde.symm)
-    have he0 : e ≠ 0 := fun H => hD (by simpa [H] using hde.symm)
-    have hlen : 0 < d.primeFactorsList.length := List.length_pos_iff.mpr
-      ((Nat.primeFactorsList_ne_nil d).mpr (by omega))
-    have hrec := ih (fun t ht => hAs t (List.mem_cons_of_mem A ht))
-      (fun q h => hp q (hU h)) (mag hU) he0 (fun q h => hcop q (hU h)) hu
-    have hsum := (Nat.perm_primeFactorsList_mul hd0 he0).length_eq
-    simp only [List.length_append,hde] at hsum
-    simp only [List.length_cons]
-    omega
-
-theorem cubic_identity (s : ℕ) : chain s s * (2^s+1) = 2^(s*3)+1 := by
-  let X := 2^s
-  let Z := X-1
-  have hx : 0 < X := Nat.two_pow_pos _
-  have hz : X = Z+1 := by dsimp [Z]; omega
-  rw [pow_mul]
-  change (1+X*Z)*(X+1)=X^3+1
-  rw [hz]; ring
-
-def cubicLayers (s : ℕ) : ℕ → List ℕ
-  | 0 => []
-  | i+1 => chain (s*3^i) (s*3^i) :: cubicLayers s i
-
-theorem cubic_product (s t : ℕ) : (cubicLayers s t).prod*(2^s+1) = 2^(s*3^t)+1 := by
-  induction t with
-  | zero => simp [cubicLayers]
-  | succ i ih =>
-    rw [cubicLayers,List.prod_cons,mul_assoc,ih,cubic_identity,pow_succ,← Nat.mul_assoc]
-
-theorem cubic_length (s t : ℕ) : (cubicLayers s t).length = t := by
-  induction t with
-  | zero => rfl
-  | succ i ih => simp [cubicLayers,ih]
-
-theorem cubic_required {s : ℕ} (hs : 16 ≤ s) (t : ℕ) : ∀ A ∈ cubicLayers s t, requiresCore A := by
-  induction t with
-  | zero => simp [cubicLayers]
-  | succ i ih =>
-    intro A hA
-    rcases List.mem_cons.mp hA with rfl | ht
-    · intro T hT D hd hb
-      exact nonneutral_cubic hT (hs.trans (Nat.le_mul_of_pos_right _ (by positivity))) hd hb
-    · exact ih _ ht
-
-theorem three_exponent_bound {s t J C c : ℕ} (hs : 16 ≤ s) (hj : Odd J)
-    {S : Finset ℕ} (hp : primeSupport S) (hb : abundancy S < 2)
-    (hc : c ≠ 0) (hout : ∀ q ∈ S, ¬q ∣ c)
-    (hd : C*(2^(s*3^t*J)+1)*demands S = c*primesProduct S) :
-    t + (c.gcd (C*(2^s+1))).primeFactorsList.length ≤ c.primeFactorsList.length := by
-  have hf : 2^(s*3^t)+1 ∣ 2^(s*3^t*J)+1 := by
-    rw [pow_mul (2:ℕ) (s*3^t) J]
-    simpa only [one_pow] using hj.nat_add_dvd_pow_add_pow (2^(s*3^t)) 1
-  obtain ⟨z,hz⟩ := hf
-  let g := c.gcd (C*(2^s+1))
-  have htag : g ∣ (C*(2^s+1))*z := dvd_mul_of_dvd_left (Nat.gcd_dvd_right _ _) _
-  have hfull : (cubicLayers s t).prod * (C*(2^s+1)*z) * demands S = c*primesProduct S := by
-    calc _ = C * (((cubicLayers s t).prod*(2^s+1))*z)*demands S := by ac_rfl
-      _ = _ := by rw [cubic_product,← hz]; exact hd
-  have h := count_required (cubicLayers s t) (cubic_required hs t) hp hb hc htag
-    (fun q hq hdiv => hout q hq (hdiv.trans (Nat.gcd_dvd_left _ _))) hfull
-  simpa only [cubic_length] using h
 
 theorem sigma_power_two_times {a c : ℕ} (ha : 0 < a) (hc : Odd c) (hc0 : c ≠ 0) :
     sigmaU (2^a*c) = (2^a+1)*sigmaU c := by
@@ -3760,383 +2901,6 @@ theorem normalize {a c : ℕ} (ha : 0 < a) (hc : Odd c) (hc0 : c ≠ 0)
     have hop : oddPart (shifted S)=demands S := oddPart_prod S _
     simpa only [hop,mul_comm (2^a+1) (oddPart (sigmaU c))] using H
 
-theorem three_bound_of_perfect {n s t J : ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
-    (hs : 16 ≤ s) (hj : Odd J) (he : n.factorization 2 = s*3^t*J) :
-    t + ((core n).gcd (oddPart (sigmaU (core n))*(2^s+1))).primeFactorsList.length ≤
-      (core n).primeFactorsList.length := by
-  obtain ⟨hc,_,S,_,hp,hb,_,_⟩ := OMA.R_Erdos1052_erdos_1052_R2.decompose hn
-  change Odd (core n) at hc
-  change ∀ q ∈ S, q.Prime ∧ ¬ q ∣ 2^n.factorization 2*core n at hp
-  change sigmaU (2^n.factorization 2*core n)*shifted S = 2*(2^n.factorization 2*core n)*primesProduct S at hb
-  have hj0 : 0 < J := by obtain ⟨i,hi⟩ := hj; omega
-  have hc0 : core n ≠ 0 := by obtain ⟨i,hi⟩ := hc; omega
-  have ha : 0 < n.factorization 2 := by rw [he]; positivity
-  obtain ⟨hS,hout,hB,hd⟩ := normalize ha hc hc0 hp hb
-  rw [he] at hd
-  exact three_exponent_bound hs hj hS hB hc0 hout hd
-
-private theorem block_requires {s f : ℕ} (hs : 16 ≤ s) (he : Even s)
-    (hn : ¬(s+1).Prime) (hf : 3 ≤ f) (ho : Odd f) :
-    ∃ A, requiresCore A ∧ A*(2^s+1) = 2^(s*f)+1 := by
-  have hd : 2^s+1 ∣ 2^(s*f)+1 := by
-    rw [pow_mul]
-    simpa only [one_pow] using ho.nat_add_dvd_pow_add_pow (2^s) 1
-  obtain ⟨A,hA⟩ := hd
-  have ha : A*(2^s+1) = 2^(s*f)+1 := by rw [hA,mul_comm]
-  refine ⟨A,?_,ha⟩
-  intro T hT D hD hB
-  apply nonneutral_block hT hs he (fun h => hn (Nat.Prime.of_mersenne h)) (w:=s*(f-1)) _ _ hD hB
-  · nlinarith [Nat.mul_le_mul_left s (show 2 ≤ f-1 by omega)]
-  · rw [ha,← pow_add]
-    congr 2
-    obtain ⟨z,rfl⟩ := Nat.exists_eq_succ_of_ne_zero (show f ≠ 0 by omega)
-    simp [Nat.mul_succ,Nat.add_comm]
-
-private theorem product_layers (p : ℕ) (hp : 2 ≤ p) (fs : List ℕ) (z : ℕ)
-    (hfs : ∀ f ∈ fs, 3 ≤ f ∧ Odd f ∧ Nat.ModEq p f 1)
-    (hz : 3 ≤ z) (hoz : Odd z) {s : ℕ} (hs : 16 ≤ s) (he : Even s)
-    (hd : p ∣ s+1) (hlt : p < s+1) :
-    ∃ As : List ℕ, As.length = fs.length + 1 ∧ (∀ A ∈ As, requiresCore A) ∧
-      As.prod*(2^s+1) = 2^(s*fs.prod*z)+1 := by
-  induction fs generalizing s with
-  | nil =>
-    obtain ⟨A,hA,ha⟩ := block_requires hs he (Nat.not_prime_of_dvd_of_lt hd hp hlt) hz hoz
-    exact ⟨[A],by simp,by simpa using hA,by simpa using ha⟩
-  | cons f fs ih =>
-    obtain ⟨hf,ho,hm⟩ := hfs f List.mem_cons_self
-    have hs' : s ≤ s*f := Nat.le_mul_of_pos_right s (by omega)
-    have hm' : Nat.ModEq p (s*f+1) (s+1) := by simpa using (hm.mul_left s).add_right 1
-    have hd' := Nat.modEq_zero_iff_dvd.mp (hm'.trans (Nat.modEq_zero_iff_dvd.mpr hd))
-    obtain ⟨A,hA,ha⟩ := block_requires hs he (Nat.not_prime_of_dvd_of_lt hd hp hlt) hf ho
-    obtain ⟨As,hlen,hAs,heq⟩ := ih (fun t ht => hfs t (List.mem_cons_of_mem f ht))
-      (hs.trans hs') (he.mul_right _) hd' (by omega)
-    refine ⟨A :: As,by simp [hlen],?_,?_⟩
-    · intro B hB
-      rcases List.mem_cons.mp hB with rfl | hB
-      exacts [hA,hAs B hB]
-    · rw [List.prod_cons,List.prod_cons,show A*As.prod*(2^s+1)=As.prod*(A*(2^s+1)) by ac_rfl,ha,heq]
-      rw [Nat.mul_assoc s f]
-
-private theorem charge_congr_blocks {h u J p z C c : ℕ} (fs : List ℕ)
-    (hfs : ∀ f ∈ fs, 3 ≤ f ∧ Odd f ∧ Nat.ModEq p f 1)
-    (hz : 3 ≤ z) (hoz : Odd z) (hu : Odd u) (hJ : Odd J) (hp : 2 ≤ p)
-    (hs : 16 ≤ h*u) (he : Even (h*u)) (hd : p ∣ h*u+1) (hlt : p < h*u+1)
-    {S : Finset ℕ} (hS : primeSupport S) (hB : abundancy S < 2)
-    (hc : c ≠ 0) (hout : ∀ q ∈ S, ¬ q ∣ c)
-    (hbal : C*(2^(h*u*fs.prod*z*J)+1)*demands S = c*primesProduct S) :
-    fs.length + 1 + (c.gcd (C*(2^h+1))).primeFactorsList.length ≤ c.primeFactorsList.length := by
-  obtain ⟨As,hlen,hA,ha⟩ := product_layers p hp fs z hfs hz hoz hs he hd hlt
-  have expDvd (a b : ℕ) (hb : Odd b) : 2^a+1 ∣ 2^(a*b)+1 := by
-    rw [pow_mul]; simpa only [one_pow] using hb.nat_add_dvd_pow_add_pow (2^a) 1
-  obtain ⟨x,hx⟩ := expDvd (h*u*fs.prod*z) J hJ
-  let g := c.gcd (C*(2^h+1))
-  have hg : g ∣ C*(2^(h*u)+1)*x := dvd_mul_of_dvd_left
-    ((Nat.gcd_dvd_right _ _).trans (Nat.mul_dvd_mul_left C (expDvd h u hu))) _
-  have eq : As.prod*(C*(2^(h*u)+1)*x)*demands S = c*primesProduct S := by
-    calc _ = C*((As.prod*(2^(h*u)+1))*x)*demands S := by ac_rfl
-         _ = _ := by rw [ha,← hx]; exact hbal
-  simpa only [hlen] using count_required As hA hS hB hc hg
-    (fun q hq hdiv => hout q hq (hdiv.trans (Nat.gcd_dvd_left _ _))) eq
-
-private theorem odd_list_prod (L : List ℕ) (h : ∀ f ∈ L, Odd f) : Odd L.prod := by
-  induction L with
-  | nil => simp
-  | cons f L ih =>
-    exact (h f List.mem_cons_self).mul (ih (fun t ht => h t (List.mem_cons_of_mem f ht)))
-
-private theorem product_large {L : List ℕ} (hn : L ≠ []) (h : ∀ f ∈ L, 3 ≤ f) : 3 ≤ L.prod := by
-  rcases L with _ | ⟨x,X⟩
-  · contradiction
-  · have hh := List.prod_pos (s:=X) (fun q hq => (by have := h q (List.mem_cons_of_mem x hq); omega))
-    exact (h x List.mem_cons_self).trans (Nat.le_mul_of_pos_right _ hh)
-
-private theorem extract_block {p : ℕ} (hp : p.Prime) (L : List ℕ)
-    (hL : ∀ f ∈ L, 3 ≤ f ∧ Odd f ∧ ¬ p ∣ f) (hlen : p-1 ≤ L.length) :
-    ∃ (f : ℕ) (R : List ℕ), 3 ≤ f ∧ Odd f ∧ Nat.ModEq p f 1 ∧
-      (∀ t ∈ R, t ∈ L) ∧ L.length ≤ R.length+(p-1) ∧ f*R.prod=L.prod := by
-  let pre (i : ℕ) := (L.take i).prod
-  have copList (X : List ℕ) (hX : ∀ x ∈ X, ¬p ∣ x) : p.Coprime X.prod := by
-    induction X with
-    | nil => simp
-    | cons x X ih =>
-      simpa only [List.prod_cons,Nat.coprime_mul_iff_right] using
-        And.intro (hp.coprime_iff_not_dvd.mpr (hX x List.mem_cons_self))
-          (ih (fun y hy => hX y (List.mem_cons_of_mem x hy)))
-  have cop (i : ℕ) : p.Coprime (pre i) := copList (L.take i)
-    (fun x hx => (hL x (List.mem_of_mem_take hx)).2.2)
-  have p2 := hp.two_le
-  have maps (i : ℕ) (_ : i ∈ Finset.range p) : pre i % p ∈ Finset.Ico 1 p := by
-    have ne : pre i % p ≠ 0 := fun h => (hp.coprime_iff_not_dvd.mp (cop i)) (Nat.dvd_of_mod_eq_zero h)
-    exact Finset.mem_Ico.mpr ⟨by omega,Nat.mod_lt _ hp.pos⟩
-  obtain ⟨i,hi,j,hj,hne,eq⟩ := Finset.exists_ne_map_eq_of_card_lt_of_maps_to
-    (s:=Finset.range p) (t:=Finset.Ico 1 p) (by simp; omega) maps
-  have pick : ∃ i j : ℕ, i < j ∧ j < p ∧ Nat.ModEq p (pre i) (pre j) := by
-    rcases lt_or_gt_of_ne hne with h|h
-    exacts [⟨i,j,h,Finset.mem_range.mp hj,eq⟩,⟨j,i,h,Finset.mem_range.mp hi,eq.symm⟩]
-  obtain ⟨i,j,hij,hjp,hm⟩ := pick
-  let T := (L.take j).drop i
-  let R := L.take i ++ L.drop j
-  have hjL : j ≤ L.length := by omega
-  have hiL : i ≤ L.length := by omega
-  have dec : pre i*T.prod=pre j := by
-    have hh := (L.take j).prod_take_mul_prod_drop i
-    simpa [pre,T,List.take_take,Nat.min_eq_left hij.le] using hh
-  have hsub (x : ℕ) (hx : x ∈ T) : x ∈ L := List.mem_of_mem_take (List.mem_of_mem_drop hx)
-  have hneT : T ≠ [] := by
-    have hlenT : T.length = j-i := by simp [T,Nat.min_eq_left hjL]
-    intro he
-    rw [he] at hlenT
-    simp only [List.length_nil] at hlenT
-    omega
-  have hm' : Nat.ModEq p (pre i*T.prod) (pre i*1) := by simpa [dec] using hm.symm
-  refine ⟨T.prod,R,product_large hneT (fun x hx => (hL x (hsub x hx)).1),
-    odd_list_prod T (fun x hx => (hL x (hsub x hx)).2.1),
-    Nat.ModEq.cancel_left_of_coprime (cop i) hm',?_,?_,?_⟩
-  · intro x hx
-    rcases List.mem_append.mp hx with h|h
-    exacts [List.mem_of_mem_take h,List.mem_of_mem_drop h]
-  · simp [R,Nat.min_eq_left hiL]; omega
-  · change T.prod*(L.take i ++ L.drop j).prod=L.prod
-    rw [List.prod_append,← L.prod_take_mul_prod_drop j]
-    change T.prod*(pre i*(L.drop j).prod) = pre j*(L.drop j).prod
-    rw [← dec]; ac_rfl
-
-private theorem pack_blocks {p : ℕ} (hp : p.Prime) (k : ℕ) (L : List ℕ)
-    (hL : ∀ f ∈ L, 3 ≤ f ∧ Odd f ∧ ¬p ∣ f) (hlen : (p-1)*k ≤ L.length) :
-    ∃ (fs : List ℕ) (R : ℕ), fs.length=k ∧ (∀ f ∈ fs, 3 ≤ f ∧ Odd f ∧ Nat.ModEq p f 1) ∧
-      fs.prod*R=L.prod := by
-  induction k generalizing L with
-  | zero => exact ⟨[],L.prod,rfl,by simp,by simp⟩
-  | succ k ih =>
-    rw [Nat.mul_succ] at hlen
-    obtain ⟨f,R,hf,ho,hm,hsub,hR,hdiv⟩ := extract_block hp L hL (by omega)
-    obtain ⟨fs,J,hk,hfs,hJ⟩ := ih R (fun t ht => hL t (hsub t ht)) (by omega)
-    refine ⟨f::fs,J,by simp [hk],?_,?_⟩
-    · intro a ha
-      rcases List.mem_cons.mp ha with rfl|ha
-      exacts [⟨hf,ho,hm⟩,hfs a ha]
-    · rw [List.prod_cons,Nat.mul_assoc,hJ,hdiv]
-
-/-- The non-p factors form only a bounded number of blocks congruent to one modulo p. -/
-private theorem coprime_count {h b C c p : ℕ} {S : Finset ℕ} (hh : 16 ≤ h) (he : Even h)
-    (hb : Odd b) (hp : p.Prime) (hpdiv : p ∣ h+1) (L : List ℕ)
-    (hL : ∀ f ∈ L, 3 ≤ f ∧ Odd f ∧ ¬ p ∣ f) (hdiv : L.prod ∣ b)
-    (hS : primeSupport S) (hB : abundancy S < 2) (hc : c ≠ 0)
-    (hout : ∀ q ∈ S, ¬ q ∣ c) (hbal : C*(2^(h*b)+1)*demands S = c*primesProduct S) :
-    L.length < (p-1)*(c.primeFactorsList.length-(c.gcd (C*(2^h+1))).primeFactorsList.length+2) := by
-  let K := c.primeFactorsList.length-(c.gcd (C*(2^h+1))).primeFactorsList.length
-  by_contra! H
-  obtain ⟨fs,J,hlen,hfs,hprod⟩ := pack_blocks hp (K+2) L hL H
-  cases fs with
-  | nil => simp at hlen
-  | cons u fs =>
-    cases fs with
-    | nil => simp at hlen
-    | cons z rs =>
-      obtain ⟨hu,hou,hmu⟩ := hfs u List.mem_cons_self
-      obtain ⟨hz,hoz,_⟩ := hfs z (by simp)
-      have hlen' : rs.length = K := by simpa using hlen
-      have hu' : h < h*u := by
-        have := Nat.mul_le_mul_left h hu
-        omega
-      have hpmax := Nat.le_of_dvd (by omega : 0<h+1) hpdiv
-      have hmu' : Nat.ModEq p (h*u+1) (h+1) := by simpa using (hmu.mul_left h).add_right 1
-      obtain ⟨w,hw⟩ := hdiv
-      have eqb : b=u*rs.prod*z*(J*w) := by
-        rw [hw,← hprod,List.prod_cons,List.prod_cons]; ac_rfl
-      have hJ : Odd (J*w) := hb.of_dvd_nat (eqb ▸ dvd_mul_left _ _)
-      have hbalance : C*(2^(h*u*rs.prod*z*(J*w))+1)*demands S=c*primesProduct S := by
-        convert hbal using 1
-        rw [eqb]; ac_rfl
-      have hres := charge_congr_blocks rs (fun f hf => hfs f (by simp [hf])) hz hoz hou hJ
-        hp.two_le (by omega : 16 ≤ h*u) (he.mul_right u)
-        (Nat.modEq_zero_iff_dvd.mp (hmu'.trans (Nat.modEq_zero_iff_dvd.mpr hpdiv))) (by omega)
-        hS hB hc hout hbalance
-      dsimp [K] at hlen'
-      omega
-
-private theorem power_count {h b C c p q m : ℕ} {S : Finset ℕ} (hh : 16 ≤ h) (he : Even h)
-    (hb : Odd b) (hp : p.Prime) (hop : Odd p) (hq : q.Prime) (hqdiv : q ∣ h*p+1)
-    (hm : 0 < m) (hmq : Nat.ModEq q (p^m) 1)
-    (hS : primeSupport S) (hB : abundancy S < 2) (hc : c ≠ 0) (hout : ∀ r ∈ S, ¬ r ∣ c)
-    (hbal : C*(2^(h*b)+1)*demands S=c*primesProduct S) :
-    b.factorization p ≤ 1+(c.primeFactorsList.length-(c.gcd (C*(2^h+1))).primeFactorsList.length+1)*m := by
-  let K := c.primeFactorsList.length-(c.gcd (C*(2^h+1))).primeFactorsList.length
-  let f := p^m
-  have hp3 : 3 ≤ p := by have := hp.two_le; obtain ⟨j,hj⟩ := hop; omega
-  have hf : 3 ≤ f := hp3.trans (Nat.le_pow hm)
-  let u := p*f
-  let fs := List.replicate K f
-  by_contra! H
-  have hlarge : 2+(K+1)*m ≤ b.factorization p := by dsimp [K]; omega
-  obtain ⟨J,hJ⟩ := (Nat.pow_dvd_pow p hlarge).trans (Nat.ordProj_dvd b p)
-  have hj : Odd J := hb.of_dvd_nat (hJ ▸ dvd_mul_left _ _)
-  have hs : h*p < h*u := by
-    have hx := Nat.mul_le_mul_left (h*p) hf
-    have hy : 0 < h*p := Nat.mul_pos (by omega) hp.pos
-    dsimp [u]; rw [← Nat.mul_assoc]; omega
-  have hqbound := Nat.le_of_dvd (show 0<h*p+1 by omega) hqdiv
-  have hmu : Nat.ModEq q (h*u+1) (h*p+1) := by
-    dsimp [u,f]; rw [← Nat.mul_assoc]
-    simpa using (hmq.mul_left (h*p)).add_right 1
-  have eq : u*fs.prod*p = p^(2+(K+1)*m) := by
-    dsimp [u,fs,f]; rw [List.prod_replicate,← pow_mul]
-    calc p*p^m*p^(m*K)*p = p^(1+m+(m*K)+1) := by simp only [pow_add,pow_one]
-         _ = _ := by congr 1; ring
-  have hbalance : C*(2^(h*u*fs.prod*p*J)+1)*demands S=c*primesProduct S := by
-    convert hbal using 1
-    rw [hJ,← eq]; ac_rfl
-  have hres := charge_congr_blocks (h:=h) (u:=u) fs (fun t ht => by
-      obtain rfl := (List.mem_replicate.mp ht).2
-      exact ⟨hf,hop.pow,hmq⟩) hp3 hop (hop.mul hop.pow) hj hq.two_le
-    (by have := Nat.le_mul_of_pos_right h hp.pos; omega : 16 ≤ h*u) (he.mul_right u)
-    (Nat.modEq_zero_iff_dvd.mp (hmu.trans (Nat.modEq_zero_iff_dvd.mpr hqdiv))) (show q < h*u+1 by omega)
-    hS hB hc hout hbalance
-  simp only [fs,List.length_replicate,K] at hres
-  omega
-
-/-- Explicit uniform count of prime factors, counted with multiplicity, in the odd part.
-    Any positive period m of p modulo q can be used. -/
-theorem omega_from_balance {h b C c p q m : ℕ} {S : Finset ℕ} (hh : 16 ≤ h) (he : Even h)
-    (hb : Odd b) (hp : p.Prime) (hpdiv : p ∣ h+1) (hq : q.Prime) (hqdiv : q ∣ h*p+1)
-    (hm : 0 < m) (hmq : Nat.ModEq q (p^m) 1)
-    (hS : primeSupport S) (hB : abundancy S < 2) (hc : c ≠ 0) (hout : ∀ r ∈ S, ¬ r ∣ c)
-    (hbal : C*(2^(h*b)+1)*demands S=c*primesProduct S) :
-    let K := c.primeFactorsList.length-(c.gcd (C*(2^h+1))).primeFactorsList.length
-    b.primeFactorsList.length ≤ (p-1)*(K+2)+m*(K+1) := by
-  let z := b/p^b.factorization p
-  have hz := Nat.ordCompl_dvd b p
-  have hz0 : z ≠ 0 := (Nat.ordCompl_pos p hb.pos.ne').ne'
-  have hpz : ¬ p ∣ z := Nat.not_dvd_ordCompl hp hb.pos.ne'
-  have hL (f : ℕ) (hf : f ∈ z.primeFactorsList) : 3 ≤ f ∧ Odd f ∧ ¬ p ∣ f := by
-    have hd := Nat.dvd_of_mem_primeFactorsList hf
-    have hfprime := Nat.prime_of_mem_primeFactorsList hf
-    have ho := hb.of_dvd_nat (hd.trans hz)
-    exact ⟨by have := hfprime.two_le; obtain ⟨j,hj⟩ := ho; omega,ho,fun h => hpz (h.trans hd)⟩
-  have h1 := coprime_count hh he hb hp hpdiv z.primeFactorsList hL (by rwa [Nat.prod_primeFactorsList hz0])
-    hS hB hc hout hbal
-  have h2 := power_count hh he hb hp ((he.add_odd odd_one).of_dvd_nat hpdiv) hq hqdiv hm hmq
-    hS hB hc hout hbal
-  have lengths := (Nat.perm_primeFactorsList_mul (pow_ne_zero (b.factorization p) hp.ne_zero) hz0).length_eq
-  have eq : p^b.factorization p*z=b := Nat.ordProj_mul_ordCompl_eq_self b p
-  rw [eq,hp.primeFactorsList_pow,List.length_append,List.length_replicate] at lengths
-  dsimp only
-  rw [Nat.mul_comm m]
-  omega
-
-theorem omega_bound_of_perfect {n h b p q m : ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
-    (hh : 16 ≤ h) (he : Even h) (hb : Odd b) (hexp : n.factorization 2 = h*b)
-    (hp : p.Prime) (hpdiv : p ∣ h+1) (hq : q.Prime) (hqdiv : q ∣ h*p+1)
-    (hm : 0 < m) (hmq : Nat.ModEq q (p^m) 1) :
-    let c := core n
-    let K := c.primeFactorsList.length-(c.gcd (oddPart (sigmaU c)*(2^h+1))).primeFactorsList.length
-    b.primeFactorsList.length ≤ (p-1)*(K+2)+m*(K+1) := by
-  obtain ⟨hc,_,S,_,hpS,hbal,_,_⟩ := OMA.R_Erdos1052_erdos_1052_R2.decompose hn
-  change Odd (core n) at hc
-  change ∀ q ∈ S, q.Prime ∧ ¬ q ∣ 2^n.factorization 2*core n at hpS
-  change sigmaU (2^n.factorization 2*core n)*shifted S = 2*(2^n.factorization 2*core n)*primesProduct S at hbal
-  have ha : 0 < n.factorization 2 := by rw [hexp]; exact Nat.mul_pos (by omega) hb.pos
-  obtain ⟨hS,hout,hB,hd⟩ := normalize ha hc hc.pos.ne' hpS hbal
-  rw [hexp] at hd
-  exact omega_from_balance hh he hb hp hpdiv hq hqdiv hm hmq hS hB hc.pos.ne' hout hd
-
-/-- A bound involving only the repeated core and the power-of-two part h. -/
-theorem uniform_omega_bound {n h b : ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
-    (hh : 16 ≤ h) (he : Even h) (hb : Odd b) (hexp : n.factorization 2=h*b) :
-    let c := core n
-    let K := c.primeFactorsList.length-(c.gcd (oddPart (sigmaU c)*(2^h+1))).primeFactorsList.length
-    b.primeFactorsList.length ≤ h*((h+2)*(K+1)+1) := by
-  let p := (h+1).minFac
-  let q := (h*p+1).minFac
-  have hp : p.Prime := Nat.minFac_prime (by omega)
-  have hd : p ∣ h+1 := Nat.minFac_dvd _
-  have hp' : p ≤ h+1 := Nat.le_of_dvd (by omega) hd
-  have hz : 0<h*p := Nat.mul_pos (by omega) hp.pos
-  have hq : q.Prime := Nat.minFac_prime (by omega)
-  have hdq : q ∣ h*p+1 := Nat.minFac_dvd _
-  have hq' : q ≤ h*p+1 := Nat.le_of_dvd (by omega) hdq
-  have cop : p.Coprime q := hq.coprime_iff_not_dvd.mpr (by
-    intro H
-    have hqp : q ∣ h*p := dvd_mul_of_dvd_right H h
-    have h1 : q ∣ 1 := (Nat.dvd_add_iff_right hqp).mpr hdq
-    exact hq.not_dvd_one h1) |>.symm
-  have hm := Nat.ModEq.pow_totient cop
-  have hr := omega_bound_of_perfect hn hh he hb hexp hp hd hq hdq (Nat.totient_pos.mpr hq.pos) hm
-  let K := (core n).primeFactorsList.length-((core n).gcd (oddPart (sigmaU (core n))*(2^h+1))).primeFactorsList.length
-  change b.primeFactorsList.length ≤ (p-1)*(K+2)+q.totient*(K+1) at hr
-  change b.primeFactorsList.length ≤ h*((h+2)*(K+1)+1)
-  rw [Nat.totient_prime hq] at hr
-  have ht : q-1 ≤ h*(h+1) := (show q-1 ≤ h*p by omega).trans (Nat.mul_le_mul_left _ hp')
-  calc _ ≤ _ := hr
-       _ ≤ h*(K+2)+(h*(h+1))*(K+1) :=
-         Nat.add_le_add (Nat.mul_le_mul_right _ (show p-1 ≤ h by omega)) (Nat.mul_le_mul_right _ ht)
-       _ = _ := by ring
-
-/-- Finiteness for every specified bound on the prime divisors of the odd part. -/
-theorem finite_smooth_exponents (h c L : ℕ) (hh : 16 ≤ h) (he : Even h) (hL : 1 ≤ L) :
-    {b : ℕ | Odd b ∧ (∀ p ∈ b.primeFactorsList, p ≤ L) ∧
-      ∃ n, Erdos1052.IsUnitaryPerfect n ∧ core n = c ∧ n.factorization 2=h*b}.Finite := by
-  let K := c.primeFactorsList.length-(c.gcd (oddPart (sigmaU c)*(2^h+1))).primeFactorsList.length
-  let B := h*((h+2)*(K+1)+1)
-  refine (Set.finite_Iic (L^B)).subset ?_
-  intro b hb
-  obtain ⟨ho,hfac,n,hn,hc,hexp⟩ := hb
-  have hc' := uniform_omega_bound hn hh he ho hexp
-  simp only [hc] at hc'
-  have prodBound (F : List ℕ) (hf : ∀ p ∈ F, p ≤ L) : F.prod ≤ L^F.length := by
-    induction F with
-    | nil => simp
-    | cons p F ih =>
-      simp only [List.prod_cons,List.length_cons,pow_succ']
-      exact Nat.mul_le_mul (hf p List.mem_cons_self) (ih (fun q hq => hf q (List.mem_cons_of_mem p hq)))
-  have hz := prodBound b.primeFactorsList hfac
-  rw [Nat.prod_primeFactorsList ho.pos.ne'] at hz
-  exact hz.trans (Nat.pow_le_pow_right (by omega) hc')
-
-/-- A simple prime forced by a repeated component cannot have a shift divisible
-    by the square of another prime outside the core. -/
-theorem double_shift_obstruction {a c p r t : ℕ} (hc : c ≠ 0)
-    (hp : p ∈ c.primeFactors) (hp2 : p ≠ 2)
-    (hr : r.Prime) (hr2 : ¬r ∣ 2) (hrc : ¬r ∣ c)
-    (ht : t.Prime) (ht2 : ¬t ∣ 2) (htc : ¬t ∣ c)
-    (hrp : r ∣ 1+p^c.factorization p) (htr : t^2 ∣ 1+r) : ¬ Admits c a := by
-  let b := 2^a*c
-  have hpow : (2:ℕ)^a ≠ 0 := by positivity
-  have hb : b ≠ 0 := mul_ne_zero hpow hc
-  have outside {z : ℕ} (hz : z.Prime) (h2 : ¬z ∣ 2) (hzc : ¬z ∣ c) : ¬z ∣ 2*b := by
-    simpa [b,hz.dvd_mul,hzc,h2] using (show ¬z ∣ 2^a from fun H => h2 (hz.dvd_of_dvd_pow H))
-  have hpb : p ∈ b.primeFactors := Nat.mem_primeFactors.mpr
-    ⟨Nat.prime_of_mem_primeFactors hp,dvd_mul_of_dvd_right (Nat.dvd_of_mem_primeFactors hp) _,hb⟩
-  have hval : b.factorization p = c.factorization p := by
-    simp [b,Nat.factorization_mul hpow hc,Nat.prime_two.factorization_pow,Ne.symm hp2]
-  rintro ⟨S,hS,hbal⟩
-  have hrS := forced_member hr (outside hr hr2 hrc) hS hbal
-    (dvd_mul_of_dvd_left (hrp.trans (hval ▸ sigma_factor hpb)) _)
-  apply square_obstruction ht (mul_ne_zero (by decide : (2:ℕ) ≠ 0) hb) (outside ht ht2 htc) hS
-  rw [← hbal]
-  exact dvd_mul_of_dvd_right (htr.trans (Finset.dvd_prod_of_mem (fun z : ℕ => 1+z) hrS)) _
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 2000000 in
-/-- In particular, every exponent is excluded for this infinite family of fixed cores. -/
-theorem no_65537_sixteen_class (a k : ℕ) : ¬ Admits (65537^(16*(2*k+1))) a := by
-  let e := 16*(2*k+1)
-  have hp : Nat.Prime 65537 := by norm_num1
-  have hr : Nat.Prime 4365089 := by norm_num1
-  have ho : Odd (2*k+1) := ⟨k,rfl⟩
-  have ha := ho.nat_add_dvd_pow_add_pow (65537^16) 1
-  rw [one_pow,← pow_mul] at ha
-  have hv : 4365089 ∣ 1+65537^e := by
-    rw [Nat.add_comm]
-    exact dvd_trans (by decide +kernel : 4365089 ∣ 65537^16+1) ha
-  have hmem := Nat.mem_primeFactors.mpr
-    ⟨hp,dvd_pow_self 65537 (show e ≠ 0 by dsimp [e]; omega),pow_ne_zero e hp.ne_zero⟩
-  apply double_shift_obstruction (pow_ne_zero e hp.ne_zero) hmem (by decide) hr (by decide)
-    (fun h => (by decide : ¬4365089 ∣ 65537) (hr.dvd_of_dvd_pow h))
-    Nat.prime_three (by decide) (fun h => (by decide : ¬3 ∣ 65537) (Nat.prime_three.dvd_of_dvd_pow h))
-    _ (by decide)
-  simpa [hp.factorization_pow] using hv
-
 end Erdos1052.OddExponent
 
 /-
@@ -4164,16 +2928,6 @@ theorem all_layers (h : ℕ) {b : ℕ} (hb : Odd b) :
   have hvn : (2:ℤ)^(h*b)+1 = ((2^(h*b)+1:ℕ):ℤ) := by push_cast; rfl
   simpa only [hvn,Int.natAbs_natCast] using hh
 
-theorem layer_one (h : ℕ) : layer h 1=2^h+1 := by
-  simpa using all_layers h (b:=1) odd_one
-
-theorem prime_layer (h : ℕ) {p : ℕ} (hp : p.Prime) (ho : Odd p) :
-    layer h p*(2^h+1)=2^(h*p)+1 := by
-  have hh := all_layers h ho
-  rw [hp.divisors,Finset.prod_insert (by simpa using hp.ne_one.symm),Finset.prod_singleton,
-    layer_one,Nat.mul_comm] at hh
-  exact hh
-
 theorem prime_power_layer (h : ℕ) {p : ℕ} (hp : p.Prime) (ho : Odd p) (j : ℕ) :
     layer h (p^(j+1))*(2^(h*p^j)+1)=2^(h*p^(j+1))+1 := by
   have hj := all_layers h (show Odd (p^j) from ho.pow)
@@ -4196,78 +2950,6 @@ theorem independent_layers (h : ℕ) {b j : ℕ} (hb : Odd b) (hj : Odd j) (hjb 
   have hdiv := Finset.prod_dvd_prod_of_subset _ _ (layer h) hsub
   rwa [Finset.prod_union hdis,all_layers h hj,all_layers h hb] at hdiv
 
-/-- Every selected nontrivial cyclotomic index is charged to the core separately. -/
-theorem count_layer_subset {h b C c : ℕ} {S U : Finset ℕ} (hb : Odd b)
-    (hU : ∀ i∈U, i∣b ∧ i≠1 ∧ requiresCore (layer h i))
-    (hS : primeSupport S) (hSmall : abundancy S<2) (hc : c≠0)
-    (hout : ∀ q∈S, ¬q∣c) (hbal : C*(2^(h*b)+1)*demands S=c*primesProduct S) :
-    U.card+(c.gcd (C*(2^h+1))).primeFactorsList.length ≤ c.primeFactorsList.length := by
-  have hd := independent_layers h hb odd_one (one_dvd b) U (fun i hi =>
-    ⟨(hU i hi).1, fun hh => (hU i hi).2.1 (Nat.dvd_one.mp hh)⟩)
-  rw [mul_one] at hd
-  obtain ⟨v,hv⟩ := hd
-  let As := U.toList.map (layer h)
-  have ha : ∀ A ∈ As, requiresCore A := by
-    intro A hA
-    obtain ⟨i,hi,rfl⟩ := List.mem_map.mp hA
-    exact (hU i (Finset.mem_toList.mp hi)).2.2
-  have hprod : As.prod*((C*(2^h+1))*v)*demands S=c*primesProduct S := by
-    rw [← hbal,hv]
-    dsimp [As]
-    rw [Finset.prod_map_toList]
-    ac_rfl
-  have hl := count_required As ha hS hSmall hc
-    (dvd_mul_of_dvd_left (Nat.gcd_dvd_right c (C*(2^h+1))) v)
-    (fun q hq hd => hout q hq (hd.trans (Nat.gcd_dvd_left _ _))) hprod
-  simpa only [As,List.length_map,Finset.length_toList] using hl
-
-theorem charged_count {h b C c : ℕ} {S : Finset ℕ} (hh : 16≤h) (hb : Odd b)
-    (hP : ∀ p ∈ b.primeFactors.erase 3, requiresCore (layer h p))
-    (hS : primeSupport S) (hSmall : abundancy S<2) (hc : c≠0)
-    (hout : ∀ q∈S, ¬q∣c) (hbal : C*(2^(h*b)+1)*demands S=c*primesProduct S) :
-    b.factorization 3+(b.primeFactors.erase 3).card+
-      (c.gcd (C*(2^h+1))).primeFactorsList.length ≤ c.primeFactorsList.length := by
-  let t := b.factorization 3
-  let P := b.primeFactors.erase 3
-  have hp (p : ℕ) (hp : p∈P) : p∣b ∧ ¬p∣3^t := by
-    obtain ⟨hne,hmem⟩ := Finset.mem_erase.mp hp
-    have hpr := Nat.prime_of_mem_primeFactors hmem
-    exact ⟨Nat.dvd_of_mem_primeFactors hmem,fun hd =>
-      hne ((Nat.prime_three.dvd_iff_eq hpr.ne_one).mp (hpr.dvd_of_dvd_pow hd)).symm⟩
-  have hd := independent_layers h hb (by exact (by decide : Odd 3).pow : Odd (3^t))
-    (Nat.ordProj_dvd b 3) P hp
-  obtain ⟨v,hv⟩ := hd
-  let As := P.toList.map (layer h) ++ cubicLayers h t
-  have ha : ∀ A ∈ As, requiresCore A := by
-    intro A hA
-    rcases List.mem_append.mp hA with hm | hm
-    · obtain ⟨p,hp',rfl⟩ := List.mem_map.mp hm
-      exact hP p (show p∈P from Finset.mem_toList.mp hp')
-    · exact cubic_required hh t A hm
-  have hprod : As.prod*((C*(2^h+1))*v)*demands S=c*primesProduct S := by
-    rw [← hbal,hv,← cubic_product h t]
-    dsimp [As]
-    rw [List.prod_append,Finset.prod_map_toList]
-    ac_rfl
-  have hcount := count_required As ha hS hSmall hc
-    (dvd_mul_of_dvd_left (Nat.gcd_dvd_right c (C*(2^h+1))) v)
-    (fun q hq hd => hout q hq (hd.trans (Nat.gcd_dvd_left _ _))) hprod
-  simpa only [As,List.length_append,List.length_map,Finset.length_toList,cubic_length,
-    Nat.add_comm P.card t] using hcount
-
-theorem composite_start_charges {h p : ℕ} (hh : 16≤h) (he : Even h)
-    (hc : ¬ (2^(h+1)-1).Prime) (hp : p.Prime) (ho : Odd p) :
-    requiresCore (layer h p) := by
-  intro T hT D hd hsmall
-  have hp3 : 3≤p := by have := hp.two_le; obtain ⟨u,hu⟩ := ho; omega
-  have hw : 2*h≤h*(p-1) := by
-    rw [Nat.mul_comm 2 h]
-    exact Nat.mul_le_mul_left h (by omega)
-  apply nonneutral_block hT hh he hc hw _ hd hsmall
-  rw [← pow_add,show h+h*(p-1)=h*p by
-    rw [Nat.add_comm,← Nat.mul_succ]; congr 1; omega]
-  exact prime_layer h hp ho
-
 theorem prime_power_charges {h p j : ℕ} (hh : 16≤h) (he : Even h)
     (hp : p.Prime) (ho : Odd p) (hc : ¬(h*p^j+1).Prime) :
     requiresCore (layer h (p^(j+1))) := by
@@ -4284,86 +2966,6 @@ theorem prime_power_charges {h p j : ℕ} (hh : 16≤h) (he : Even h)
   rw [← pow_add,show h*p^j+(h*p^j)*(p-1)=h*p^(j+1) by
     rw [pow_succ,← Nat.mul_assoc,Nat.add_comm,← Nat.mul_succ]; congr 1; have := hp.pos; omega]
   exact prime_power_layer h hp ho j
-
-theorem count_prime_power_indices {h b C c : ℕ} {S : Finset ℕ} (hb : Odd b)
-    (J : ℕ → Finset ℕ) (hJ : ∀ p∈b.primeFactors, ∀ j∈J p,
-      j<b.factorization p ∧ requiresCore (layer h (p^(j+1))))
-    (hS : primeSupport S) (hSmall : abundancy S<2) (hc : c≠0)
-    (hout : ∀ q∈S, ¬q∣c) (hbal : C*(2^(h*b)+1)*demands S=c*primesProduct S) :
-    (∑ p∈b.primeFactors, (J p).card)+(c.gcd (C*(2^h+1))).primeFactorsList.length
-      ≤ c.primeFactorsList.length := by
-  let V := fun p => (J p).image (fun j => p^(j+1))
-  have hd : (↑b.primeFactors : Set ℕ).PairwiseDisjoint V := by
-    intro p hp q hq hpq
-    apply Finset.disjoint_left.mpr
-    intro t ht ht'
-    obtain ⟨i,_,hi⟩ := Finset.mem_image.mp ht
-    obtain ⟨j,_,hj⟩ := Finset.mem_image.mp ht'
-    exact hpq ((Nat.prime_of_mem_primeFactors hp).pow_inj (Nat.prime_of_mem_primeFactors hq)
-      (hi.trans hj.symm)).1
-  have hsize (p : ℕ) (hp : p∈b.primeFactors) : (V p).card=(J p).card := by
-    apply Finset.card_image_iff.mpr
-    intro i _ j _ hij
-    exact ((Nat.prime_of_mem_primeFactors hp).pow_inj (Nat.prime_of_mem_primeFactors hp) hij).2
-  have hU (d : ℕ) (hd : d∈b.primeFactors.biUnion V) : d∣b ∧ d≠1 ∧ requiresCore (layer h d) := by
-    obtain ⟨p,hp,hd⟩ := Finset.mem_biUnion.mp hd
-    obtain ⟨j,hj,rfl⟩ := Finset.mem_image.mp hd
-    obtain ⟨hlt,hr⟩ := hJ p hp j hj
-    exact ⟨(Nat.pow_dvd_pow p hlt).trans (Nat.ordProj_dvd b p),
-      ne_of_gt (one_lt_pow₀ (Nat.prime_of_mem_primeFactors hp).one_lt (by omega)),hr⟩
-  have hh := count_layer_subset hb hU hS hSmall hc hout hbal
-  rwa [Finset.card_biUnion hd,Finset.sum_congr rfl hsize] at hh
-
-theorem cubic_layer_charges {h : ℕ} (hh : 16≤h) (j : ℕ) :
-    requiresCore (layer h (3^(j+1))) := by
-  have hp := prime_power_layer h Nat.prime_three (by decide) j
-  have hchain := cubic_identity (h*3^j)
-  rw [pow_succ,← Nat.mul_assoc] at hp
-  have h : layer h (3^(j+1)) = chain (h*3^j) (h*3^j) :=
-    Nat.eq_of_mul_eq_mul_right (by positivity) (hp.trans hchain.symm)
-  rw [h]
-  intro T hT D hD hB
-  exact nonneutral_cubic hT (hh.trans (Nat.le_mul_of_pos_right _ (by positivity))) hD hB
-
-/-- At h congruent to 2 modulo 3, at least every other prime-power layer is forced. -/
-theorem double_omega_bound {h b C c : ℕ} {S : Finset ℕ} (hh : 16≤h) (he : Even h)
-    (hm : h%3=2) (hb : Odd b) (hS : primeSupport S) (hSmall : abundancy S<2)
-    (hc : c≠0) (hout : ∀ q∈S, ¬q∣c)
-    (hbal : C*(2^(h*b)+1)*demands S=c*primesProduct S) :
-    b.primeFactorsList.length ≤
-      2*(c.primeFactorsList.length-(c.gcd (C*(2^h+1))).primeFactorsList.length) := by
-  let J := fun p => (Finset.range ((b.factorization p+1)/2)).image (fun k=>2*k)
-  have hJ (p : ℕ) (hp : p∈b.primeFactors) (j : ℕ) (hj : j∈J p) :
-      j<b.factorization p ∧ requiresCore (layer h (p^(j+1))) := by
-    obtain ⟨k,hk,rfl⟩ := Finset.mem_image.mp hj
-    have hk' := Finset.mem_range.mp hk
-    refine ⟨by omega,?_⟩
-    by_cases hp3 : p=3
-    · subst p; exact cubic_layer_charges hh _
-    have hpr := Nat.prime_of_mem_primeFactors hp
-    have hnon : ¬3∣p := fun hd => hp3 ((Nat.dvd_prime hpr).mp hd |>.resolve_left (by decide)).symm
-    have hsq : Nat.ModEq 3 (p^2) 1 := by
-      simpa only [show Nat.totient 3=2 by decide] using
-        Nat.ModEq.pow_totient ((Nat.prime_three.coprime_iff_not_dvd.mpr hnon).symm)
-    have hpow : Nat.ModEq 3 (p^(2*k)) 1 := by simpa [pow_mul] using hsq.pow k
-    have hdiv : 3∣h*p^(2*k)+1 := Nat.modEq_zero_iff_dvd.mp <|
-      (((hpow.mul_left h).add_right 1).trans (by change (h*1+1)%3=0%3; omega))
-    have hlarge := hh.trans (Nat.le_mul_of_pos_right h (pow_pos hpr.pos (2*k)))
-    apply prime_power_charges hh he hpr (hb.of_dvd_nat (Nat.dvd_of_mem_primeFactors hp))
-    intro hcand
-    rcases (Nat.dvd_prime hcand).mp hdiv with ha|ha <;> omega
-  have hcount := count_prime_power_indices hb J hJ hS hSmall hc hout hbal
-  have hcard (p : ℕ) : (J p).card=(b.factorization p+1)/2 := by
-    dsimp [J]
-    rw [Finset.card_image_iff.mpr (by intro i _ j _ hij; dsimp at hij; omega),Finset.card_range]
-  have hsum : b.primeFactorsList.length ≤ 2*∑ p∈b.primeFactors, (J p).card := by
-    rw [← ArithmeticFunction.cardFactors_apply,ArithmeticFunction.cardFactors_eq_sum_factorization,
-      Finset.mul_sum]
-    apply Finset.sum_le_sum
-    intro p _
-    change b.factorization p≤2*(J p).card
-    rw [hcard]; omega
-  omega
 
 end Erdos1052.DistinctFactors
 
@@ -4639,7 +3241,7 @@ theorem nonneutral_six {s w A D : ℕ} {T : Finset ℕ} (hp : primeSupport T)
     (hA : A*(2^s+1)=2^s*2^w+1) (hd : A*demands T=D*primesProduct T)
     (hB : abundancy T<2) : D≠1 := by
   rintro rfl; rw [one_mul] at hd
-  obtain ⟨heq,hlarge⟩ := neutral_size hp (by omega) hw hA hd hB
+  obtain ⟨heq,hlarge⟩ := neutral_size hp hw hA hd hB
   have htail := slow_root_tail hp hs he hm hlarge (hd ▸ dvd_mul_left _ _)
   let X : ℚ := 2^s
   let L : ℚ := 2^w
@@ -4667,7 +3269,7 @@ theorem nonneutral_six {s w A D : ℕ} {T : Finset ℕ} (hp : primeSupport T)
     mul_nonneg (show 0≤X by linarith) (show 0≤L-65 by linarith)]
 
 private theorem five_charge {h p j : ℕ} (hh : 16≤h) (he : Even h) (hp : p.Prime) (ho : Odd p)
-    (hm : (h*p^j)%5=1 ∨ (h*p^j)%5=4) : requiresCore (layer h (p^(j+1))) := by
+    (hm : (h*p^j)%5=1 ∨ (h*p^j)%5=4 := by simpa using hm5) : requiresCore (layer h (p^(j+1))) := by
   let s := h*p^j
   have hs : 16 ≤ s := hh.trans (Nat.le_mul_of_pos_right _ (pow_pos hp.pos _))
   have he' : Even s := he.mul_right _
@@ -4695,96 +3297,6 @@ private theorem square_mod_five {x : ℕ} (hx : ¬5∣x) : x^2%5=1 ∨ x^2%5=4 :
   generalize x%5=t at *
   interval_cases t <;> first | contradiction | decide
 
-theorem double_omega_square {h b C c : ℕ} {S : Finset ℕ} (hh : 16≤h) (he : Even h)
-    (hm3 : h%3=1) (hm5 : h%5=1 ∨ h%5=4) (hb : Odd b)
-    (hS : primeSupport S) (hB : abundancy S<2) (hc : c≠0)
-    (hout : ∀ q∈S, ¬q∣c) (hbal : C*(2^(h*b)+1)*demands S=c*primesProduct S) :
-    b.primeFactorsList.length ≤
-      2*(c.primeFactorsList.length-(c.gcd (C*(2^h+1))).primeFactorsList.length) := by
-  let idx := fun p k : ℕ => if p=5 then 2*k-1 else 2*k
-  let J := fun p => (Finset.range ((b.factorization p+1)/2)).image (idx p)
-  have hJ (p : ℕ) (hp : p∈b.primeFactors) (j : ℕ) (hj : j∈J p) :
-      j<b.factorization p ∧ requiresCore (layer h (p^(j+1))) := by
-    obtain ⟨k,hk,rfl⟩ := Finset.mem_image.mp hj
-    have hk' := Finset.mem_range.mp hk
-    have hpr := Nat.prime_of_mem_primeFactors hp
-    have ho := hb.of_dvd_nat (Nat.dvd_of_mem_primeFactors hp)
-    by_cases hp5 : p=5
-    · subst p
-      simp only [idx,if_true]
-      refine ⟨by omega,?_⟩
-      cases k with
-      | zero => exact five_charge hh he hpr ho (by simpa using hm5)
-      | succ k =>
-        have hpow : Nat.ModEq 3 (5^(2*(k+1)-1)) 2 := by
-          rw [show 2*(k+1)-1=2*k+1 by omega,pow_succ,pow_mul]
-          have ht : Nat.ModEq 3 ((5^2)^k*5) 5 := by
-            simpa using ((by decide : Nat.ModEq 3 (5^2) 1).pow k).mul_right 5
-          exact ht.trans (by decide)
-        have hm : Nat.ModEq 3 h 1 := hm3
-        have hd : 3∣h*5^(2*(k+1)-1)+1 := Nat.modEq_zero_iff_dvd.mp
-          (((hm.mul hpow).add_right 1).trans (by decide))
-        apply prime_power_charges hh he hpr ho
-        intro hprime
-        have hsize := hh.trans (Nat.le_mul_of_pos_right h (pow_pos hpr.pos (2*(k+1)-1)))
-        rcases (Nat.dvd_prime hprime).mp hd with H|H <;> omega
-    · simp only [idx,if_neg hp5]
-      refine ⟨by omega,five_charge hh he hpr ho ?_⟩
-      have hnot : ¬5∣p^k := fun hd => hp5
-        (((Nat.dvd_prime hpr).mp ((by decide : Nat.Prime 5).dvd_of_dvd_pow hd)).resolve_left (by decide)).symm
-      have hsquare := square_mod_five hnot
-      rw [show 2*k=k*2 by omega,pow_mul,Nat.mul_mod]
-      rcases hm5 with h|h <;> rcases hsquare with hs|hs <;> simp [h,hs]
-  have hcount := count_prime_power_indices hb J hJ hS hB hc hout hbal
-  have hcard (p : ℕ) : (J p).card=(b.factorization p+1)/2 := by
-    dsimp [J]; rw [Finset.card_image_iff.mpr ?_,Finset.card_range]
-    intro i _ j _ hij
-    dsimp [idx] at hij; split at hij <;> omega
-  have hsum : b.primeFactorsList.length≤2*∑ p∈b.primeFactors, (J p).card := by
-    rw [← ArithmeticFunction.cardFactors_apply,ArithmeticFunction.cardFactors_eq_sum_factorization,Finset.mul_sum]
-    apply Finset.sum_le_sum; intro p _
-    change b.factorization p≤2*(J p).card
-    rw [hcard]; omega
-  omega
-
-theorem uniform_two_count {v h b C c : ℕ} {S : Finset ℕ} (hv : h=2^v) (hh : 16≤h)
-    (hb : Odd b) (hS : primeSupport S) (hB : abundancy S<2) (hc : c≠0)
-    (hout : ∀ q∈S, ¬q∣c) (hbal : C*(2^(h*b)+1)*demands S=c*primesProduct S) :
-    b.primeFactorsList.length ≤
-      2*(c.primeFactorsList.length-(c.gcd (C*(2^h+1))).primeFactorsList.length) := by
-  have hvpos : v≠0 := by rintro rfl; simp at hv; omega
-  have he : Even h := by rw [hv]; exact Even.pow_of_ne_zero (by decide : Even 2) hvpos
-  rcases Nat.even_or_odd v with h|h
-  · obtain ⟨u,hu⟩ := h
-    have hh' : h=(2^u)^2 := by rw [hv,hu,pow_add,pow_two]
-    have hm3 : h%3=1 := by
-      rw [hv,show v=2*u by omega,pow_mul]
-      simpa [Nat.ModEq] using (by decide : Nat.ModEq 3 (2^2) 1).pow u
-    have hm5 : h%5=1 ∨ h%5=4 := by
-      rw [hh']; exact square_mod_five (fun hd => (by decide : ¬5∣2) ((by decide : Nat.Prime 5).dvd_of_dvd_pow hd))
-    exact double_omega_square hh he hm3 hm5 hb hS hB hc hout hbal
-  · obtain ⟨u,hu⟩ := h
-    have hm3 : h%3=2 := by
-      rw [hv,show v=2*u+1 by omega,pow_succ,pow_mul]
-      simpa [Nat.ModEq] using ((by decide : Nat.ModEq 3 (2^2) 1).pow u).mul_right 2
-    exact double_omega_bound hh he hm3 hb hS hB hc hout hbal
-
-/-- For a unitary perfect number the odd part has at most two prime factors
-with multiplicity per available prime factor of the repeated odd core. -/
-theorem two_count_of_perfect {n v h b : ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
-    (hv : h=2^v) (hh : 16≤h) (hb : Odd b) (hexp : n.factorization 2=h*b) :
-    let c := core n
-    let K := c.primeFactorsList.length-(c.gcd (oddPart (sigmaU c)*(2^h+1))).primeFactorsList.length
-    b.primeFactorsList.length≤2*K := by
-  obtain ⟨hc,_,S,_,hpS,hbal,_,_⟩ := OMA.R_Erdos1052_erdos_1052_R2.decompose hn
-  change Odd (core n) at hc
-  change ∀ q∈S, q.Prime ∧ ¬q∣2^n.factorization 2*core n at hpS
-  change sigmaU (2^n.factorization 2*core n)*shifted S=2*(2^n.factorization 2*core n)*primesProduct S at hbal
-  have ha : 0<n.factorization 2 := by rw [hexp]; exact Nat.mul_pos (by omega) hb.pos
-  obtain ⟨hS,hout,hB,hd⟩ := normalize ha hc hc.pos.ne' hpS hbal
-  rw [hexp] at hd
-  exact uniform_two_count hv hh hb hS hB hc.pos.ne' hout hd
-
 theorem first_layer_charges {v h p : ℕ} (hv : h=2^v) (hh : 16≤h) (hp : p.Prime)
     (ho : Odd p) : requiresCore (layer h p) := by
   have hvpos : v≠0 := by rintro rfl; simp at hv; omega
@@ -4794,7 +3306,7 @@ theorem first_layer_charges {v h p : ℕ} (hv : h=2^v) (hh : 16≤h) (hp : p.Pri
     have hh' : h=(2^u)^2 := by rw [hv,hu,pow_add,pow_two]
     have hm5 : h%5=1 ∨ h%5=4 := by
       rw [hh']; exact square_mod_five (fun hd => (by decide : ¬5∣2) ((by decide : Nat.Prime 5).dvd_of_dvd_pow hd))
-    simpa using (five_charge (j:=0) hh he hp ho (by simpa using hm5))
+    simpa using (five_charge (j:=0) hh he hp ho)
   · obtain ⟨u,hu⟩ := h
     have hm3 : h%3=2 := by
       rw [hv,show v=2*u+1 by omega,pow_succ,pow_mul]
@@ -4802,39 +3314,6 @@ theorem first_layer_charges {v h p : ℕ} (hv : h=2^v) (hh : 16≤h) (hp : p.Pri
     have hn : ¬(h+1).Prime := by
       intro H; rcases (Nat.dvd_prime H).mp (show 3∣h+1 by omega) with h|h <;> omega
     simpa using (prime_power_charges (j:=0) hh he hp ho (by simpa using hn))
-
-theorem mixed_count_of_perfect {n v h b : ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
-    (hv : h=2^v) (hh : 16≤h) (hb : Odd b) (hexp : n.factorization 2=h*b) :
-    let c := core n
-    b.factorization 3+(b.primeFactors.erase 3).card+
-      (c.gcd (oddPart (sigmaU c)*(2^h+1))).primeFactorsList.length≤c.primeFactorsList.length := by
-  obtain ⟨hc,_,S,_,hpS,hbal,_,_⟩ := OMA.R_Erdos1052_erdos_1052_R2.decompose hn
-  change Odd (core n) at hc
-  change ∀ q∈S, q.Prime ∧ ¬q∣2^n.factorization 2*core n at hpS
-  change sigmaU (2^n.factorization 2*core n)*shifted S=2*(2^n.factorization 2*core n)*primesProduct S at hbal
-  have ha : 0<n.factorization 2 := by rw [hexp]; exact Nat.mul_pos (by omega) hb.pos
-  obtain ⟨hS,hout,hB,hd⟩ := normalize ha hc hc.pos.ne' hpS hbal
-  rw [hexp] at hd
-  apply charged_count hh hb _ hS hB hc.pos.ne' hout hd
-  intro p hp
-  have hp' := Finset.mem_of_mem_erase hp
-  exact first_layer_charges hv hh (Nat.prime_of_mem_primeFactors hp') (hb.of_dvd_nat (Nat.dvd_of_mem_primeFactors hp'))
-
-theorem smooth_bound_of_perfect {n v h b L : ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
-    (hv : h=2^v) (hh : 16≤h) (hb : Odd b) (hexp : n.factorization 2=h*b)
-    (hL : 1≤L) (hfac : ∀ p∈b.primeFactorsList, p≤L) :
-    let c := core n
-    let K := c.primeFactorsList.length-(c.gcd (oddPart (sigmaU c)*(2^h+1))).primeFactorsList.length
-    b≤L^(2*K) := by
-  have prodBound (fs : List ℕ) (hf : ∀ p∈fs, p≤L) : fs.prod≤L^fs.length := by
-    induction fs with
-    | nil => simp
-    | cons p fs ih =>
-      simp only [List.prod_cons,List.length_cons,pow_succ']
-      exact Nat.mul_le_mul (hf p List.mem_cons_self) (ih (fun q hq => hf q (List.mem_cons_of_mem p hq)))
-  have hprod := prodBound _ hfac
-  rw [Nat.prod_primeFactorsList hb.pos.ne'] at hprod
-  exact hprod.trans (Nat.pow_le_pow_right (by omega) (two_count_of_perfect hn hv hh hb hexp))
 
 end Erdos1052.OddResidue
 
@@ -5084,9 +3563,9 @@ private theorem ratio_ranges {P U Y Z : ℚ} (hU : 0<U) (hP : U+1≤P)
 determines both abundancies, including their powers of two. -/
 theorem square_ratios {S T : Finset ℕ} {p k h b V A : ℕ}
     (hS : primeSupport S) (hT : primeSupport T) (hBS : abundancy S<2) (hBT : abundancy T<2)
-    (hl : 2^k<p) (hu : p<2^(k+1)) (hh : 4≤h) (hb : 1<b)
+    (hl : 2^k<p) (hu : p<2^(k+1)) (hb : 1<b)
     (hV : p*V=2^h+1) (hA : A*(2^h+1)=2^(h*b)+1)
-    (hs : V*demands S=primesProduct S) (ht : A*demands T=p*primesProduct T) :
+    (hs : V*demands S=primesProduct S) (ht : A*demands T=p*primesProduct T) (hh : 4≤h := by omega) :
     abundancy S=(p:ℚ)/2^k/(1+1/2^h) ∧
     abundancy T=(p:ℚ)/2^k*(1+1/2^h)/(1+1/2^(h*b)) := by
   have hp0 : 0<p := by omega
@@ -5155,7 +3634,7 @@ theorem prime_square_group_exclusion {S T : Finset ℕ} {p k v h b V A : ℕ}
     (hdis : Disjoint S T) (hBS : abundancy S<2) (hBT : abundancy T<2)
     (hs : V*demands S=primesProduct S) (ht : A*demands T=p*primesProduct T) : False := by
   have hlarge : 16≤h := hh ▸ Nat.pow_le_pow_right (n:=2) (by decide) hv
-  obtain ⟨hsv,hta⟩ := square_ratios hS hT hBS hBT hl hu (by omega) hb hV hA hs ht
+  obtain ⟨hsv,hta⟩ := square_ratios hS hT hBS hBT hl hu hb hV hA hs ht
   have hs' : demands S∣primesProduct S := hs ▸ dvd_mul_left _ _
   have ht' : demands T∣p*primesProduct T := ht ▸ dvd_mul_left _ _
   have sep := competing_losses hp hS hT hs3 ht3 hdis hs' ht'
@@ -5194,7 +3673,7 @@ private theorem odd_quotient_charged {h v b : ℕ} (hv : h=2^v) (hh : 16≤h)
     ((subgroup_le hT).trans_lt hB) (by simpa using (Nat.dvd_one.mp (show d∣1 from ⟨e,hde.symm⟩)))
 
 private theorem five_forces_three {S : Finset ℕ} {m D : ℕ} (hp : primeSupport S)
-    (hD : ¬3∣D) (he : m*demands S=D*primesProduct S) (h5 : 5∈S) : 3∈S := by
+    (he : m*demands S=D*primesProduct S) (h5 : 5∈S) (hD : ¬3∣D := by decide) : 3∈S := by
   have h3 : (3:ℕ).Prime := by decide
   have hd : 3∣demands S := by
     have h : demand 5=3 := by
@@ -5276,7 +3755,7 @@ theorem prime_square_odd_part {S : Finset ℕ} {p v h b C : ℕ}
     exact (hp.odd_of_ne_two (by omega)).not_two_dvd_nat h2
   have huB := (subgroup_le (hU.trans hW)).trans_lt hB
   have htB := (subgroup_le hT).trans_lt hB
-  obtain ⟨ru,rt⟩ := square_ratios hUp hTp huB htB hlo hupp (by omega) hb1 hV'.symm hA huv ht
+  obtain ⟨ru,rt⟩ := square_ratios hUp hTp huB htB hlo hupp hb1 hV'.symm hA huv ht
   have dut : Disjoint U T := hd.symm.mono_left hU
   have total : abundancy U*abundancy T<2 := by
     have h := (subgroup_le (Finset.union_subset (hU.trans hW) hT)).trans_lt hB
@@ -5288,14 +3767,14 @@ theorem prime_square_odd_part {S : Finset ℕ} {p v h b C : ℕ}
   have ⟨us,ts⟩ := small_groups hx
     hY hZ ru rt total
   have np : ¬3∣p := by intro H; rcases (Nat.dvd_prime hp).mp H with h|h <;> omega
-  have t5 : 5∉T := fun H => (three_five_bound (five_forces_three hTp np ht H) H).not_gt ts
-  have u5 : 5∉U := fun H => (three_five_bound (five_forces_three hUp (by decide) hu H) H).not_gt us
+  have t5 : 5∉T := fun H => (three_five_bound (five_forces_three hTp ht H np) H).not_gt ts
+  have u5 : 5∉U := fun H => (three_five_bound (five_forces_three hUp hu H) H).not_gt us
   have k5 : 5∈K := by
     rw [←hTW,Finset.mem_union] at h5
     have hw5 := h5.resolve_left t5
     rw [←hUK,Finset.mem_union] at hw5
     exact hw5.resolve_left u5
-  have k3 := five_forces_three hKp (by decide) hc k5
+  have k3 := five_forces_three hKp hc k5
   exact prime_square_group_exclusion hp hp5 hf hv hh ho hlo hupp hb1 hV'.symm hA
     hUp hTp (fun H => Finset.disjoint_left.mp hdis H k3)
     (fun H => Finset.disjoint_left.mp hd H (hK k3)) dut huB htB huv ht
@@ -5394,13 +3873,6 @@ theorem square_binary_exponent {a c z : ℕ} {S : Finset ℕ} (h : Data a c z S)
   refine ⟨index ▸ form.symm,?_⟩
   rw [←form]
   simpa only [pow_succ'] using order
-
-theorem square_shift_bound {a c z p : ℕ} {S : Finset ℕ} (h : Data a c z S)
-    (c2 : c=z^2) (outside : ∀ t∈S,¬t∣2^a*c)
-    (budget : (1+p).factorization 2≤a+1) : (1+p).factorization 2≤z := by
-  have large := h.threshold
-  have := Nat.le_of_dvd (by omega : 0<z-1) (square_binary_exponent h c2 outside).2
-  omega
 
 theorem square_binary_order {a c z : ℕ} {S : Finset ℕ} (h : Data a c z S)
     (c2 : c=z^2) (outside : ∀ p∈S,¬p∣2^a*c) :

@@ -30,93 +30,6 @@ theorem maxCard_monotone (k : ℕ) : Monotone (maxCard k) := by
   rintro _ ⟨S, hS, hfree, rfl⟩
   exact card_le_maxCard (hS.trans (Finset.Icc_subset_Icc_right hMN)) hfree
 
-theorem isAPOfLength_translate {t : Set ℕ} {k : ℕ} (ht : t.IsAPOfLength k) (M : ℕ) :
-    ((fun x : ℕ ↦ M + x) '' t).IsAPOfLength k := by
-  obtain ⟨a, d, hc, ht⟩ := ht
-  refine ⟨M + a, d, ?_, ?_⟩
-  · have hi : Function.Injective (fun x : ℕ ↦ M + x) := fun _ _ h ↦ Nat.add_left_cancel h
-    simpa only [ENat.card_coe_set_eq, hi.encard_image] using hc
-  · rw [ht]
-    ext x
-    constructor
-    · rintro ⟨_, ⟨i, hi, rfl⟩, rfl⟩
-      exact ⟨i, hi, by simp [Nat.add_assoc]⟩
-    · rintro ⟨i, hi, rfl⟩
-      exact ⟨a + i • d, ⟨i, hi, rfl⟩, by simp [Nat.add_assoc]⟩
-
-theorem maxCard_add_le (k M N : ℕ) :
-    maxCard k (M + N) ≤ maxCard k M + maxCard k N := by
-  classical
-  apply csSup_le'
-  rintro _ ⟨S, hS, hfree, rfl⟩
-  let L := S.filter fun x ↦ x ≤ M
-  let R := S.filter fun x ↦ ¬ x ≤ M
-  let T := R.image fun x ↦ x - M
-  have hL : L.card ≤ maxCard k M := by
-    apply card_le_maxCard
-    · intro x hx
-      obtain ⟨hxS, hxM⟩ := Finset.mem_filter.mp hx
-      exact Finset.mem_Icc.mpr ⟨(Finset.mem_Icc.mp (hS hxS)).1, hxM⟩
-    · intro t ht h
-      apply hfree t _ h
-      exact ht.trans (fun _ hx ↦ (Finset.mem_filter.mp hx).1)
-  have hT : T.card ≤ maxCard k N := by
-    apply card_le_maxCard
-    · intro x hx
-      obtain ⟨y, hy, rfl⟩ := Finset.mem_image.mp hx
-      obtain ⟨hyS, hyM⟩ := Finset.mem_filter.mp hy
-      have hyMN := (Finset.mem_Icc.mp (hS hyS)).2
-      exact Finset.mem_Icc.mpr ⟨by omega, by omega⟩
-    · intro t ht h
-      apply hfree ((fun x : ℕ ↦ M + x) '' t) _ (isAPOfLength_translate h M)
-      rintro _ ⟨x, hx, rfl⟩
-      obtain ⟨y, hy, rfl⟩ := Finset.mem_image.mp (ht hx)
-      obtain ⟨hyS, hyM⟩ := Finset.mem_filter.mp hy
-      change M + (y - M) ∈ S
-      rwa [Nat.add_sub_of_le (by omega : M ≤ y)]
-  have hRT : T.card = R.card := by
-    apply Finset.card_image_of_injOn
-    intro x hx y hy h
-    have hxM := (Finset.mem_filter.mp hx).2
-    have hyM := (Finset.mem_filter.mp hy).2
-    change x - M = y - M at h
-    omega
-  have hLR : L.card + R.card = S.card := Finset.card_filter_add_card_filter_not _
-  omega
-
-theorem maxCard_zero (k : ℕ) : maxCard k 0 = 0 := by
-  apply Nat.eq_zero_of_le_zero
-  apply csSup_le'
-  rintro _ ⟨S, hS, _, rfl⟩
-  have : S = ∅ := Finset.subset_empty.mp (by simpa using hS)
-  simp [this]
-
-theorem maxCard_mul_le (k N q : ℕ) : maxCard k (q * N) ≤ q * maxCard k N := by
-  induction q with
-  | zero => simp [maxCard_zero]
-  | succ q ih =>
-    rw [Nat.succ_mul, Nat.succ_mul]
-    exact (maxCard_add_le k (q * N) N).trans (Nat.add_le_add_right ih _)
-
-theorem density_almost_decreasing (k : ℕ) {M N : ℕ} (hMN : M ≤ N) :
-    maxCard k N * M ≤ 2 * (maxCard k M * N) := by
-  rcases Nat.eq_zero_or_pos M with rfl | hM
-  · simp
-  have hNq : N ≤ (N / M + 1) * M := by
-    have := Nat.lt_div_mul_add (a := N) hM
-    rw [add_mul, one_mul]
-    omega
-  have hqM : (N / M + 1) * M ≤ 2 * N := by
-    have := Nat.div_mul_le_self N M
-    rw [add_mul, one_mul]
-    omega
-  have h1 := (maxCard_monotone k hNq).trans (maxCard_mul_le k M (N / M + 1))
-  calc maxCard k N * M
-      ≤ ((N / M + 1) * maxCard k M) * M := Nat.mul_le_mul_right _ h1
-    _ = maxCard k M * ((N / M + 1) * M) := by ring
-    _ ≤ maxCard k M * (2 * N) := Nat.mul_le_mul_left _ hqM
-    _ = 2 * (maxCard k M * N) := by ring
-
 theorem free_of_noAP {V : Finset ℕ} {k : ℕ} (hk : 1 < k)
     (hno : ¬ ∃ a d : ℕ, 0 < d ∧ ∀ i < k, a + i * d ∈ V) :
     (V : Set ℕ).IsAPOfLengthFree k := by
@@ -139,29 +52,6 @@ theorem free_of_noAP {V : Finset ℕ} {k : ℕ} (hk : 1 < k)
     rw [hs] at hcard
     exact hk'.ne (by simpa using hcard)
   exact (hno ⟨a, d, hd, fun i hi => hsub (hmem i hi)⟩).elim
-
-/-- A subset of `[0, N)` with no explicit `k`-progression has at most `r_k(N)` elements. -/
-theorem range_card_le {k N : ℕ} (hk : 1 < k) {S : Finset ℕ} (hS : S ⊆ Finset.range N)
-    (hno : ¬ ∃ b s : ℕ, 0 < s ∧ ∀ i < k, b + i * s ∈ S) :
-    S.card ≤ maxCard k N := by
-  classical
-  have hcard : (S.image (· + 1)).card = S.card :=
-    Finset.card_image_of_injective _ (fun x y h => by simpa using h)
-  rw [← hcard]
-  apply card_le_maxCard
-  · intro y hy
-    obtain ⟨x, hx, rfl⟩ := Finset.mem_image.mp hy
-    have := Finset.mem_range.mp (hS hx)
-    exact Finset.mem_Icc.mpr ⟨by omega, by omega⟩
-  · apply free_of_noAP hk
-    rintro ⟨a, d, hd, hall⟩
-    apply hno
-    obtain ⟨x0, -, h0⟩ := Finset.mem_image.mp (hall 0 (by omega))
-    refine ⟨a - 1, d, hd, fun i hi => ?_⟩
-    obtain ⟨x, hx, h⟩ := Finset.mem_image.mp (hall i hi)
-    have e : a - 1 + i * d = x := by simp only [zero_mul, add_zero] at h0; omega
-    rw [e]
-    exact hx
 
 /-- Windows of a progression-free subset of `ZMod n`: the elements `x` with
 `(x - t).val < M`, shifted to `[1, M]`, form a progression-free set when `M ≤ n`. -/
@@ -221,55 +111,6 @@ theorem zmod_card_le {n k : ℕ} [NeZero n] (hk : 2 ≤ k) (E : Finset (ZMod n))
   have hf : E.filter (fun x => (x - 0).val < n) = E :=
     Finset.filter_true_of_mem (fun x _ => by simpa using ZMod.val_lt x)
   rwa [hf] at h
-
-/-- For `M ≤ n`, exactly `M` translates `t` put a given point into the window `[t, t + M)`. -/
-theorem window_count {n M : ℕ} [NeZero n] (hMn : M ≤ n) (x : ZMod n) :
-    (Finset.univ.filter (fun t : ZMod n => (x - t).val < M)).card = M := by
-  classical
-  have hset : Finset.univ.filter (fun t : ZMod n => (x - t).val < M) =
-      (Finset.range M).image (fun j : ℕ => x - (j : ZMod n)) := by
-    ext t
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image,
-      Finset.mem_range]
-    constructor
-    · intro h
-      exact ⟨(x - t).val, h, by rw [ZMod.natCast_zmod_val]; ring⟩
-    · rintro ⟨j, hj, rfl⟩
-      have : x - (x - (j : ZMod n)) = (j : ZMod n) := by ring
-      rw [this, ZMod.val_natCast, Nat.mod_eq_of_lt (by omega)]
-      exact hj
-  rw [hset, Finset.card_image_of_injOn, Finset.card_range]
-  intro i hi j hj h
-  have hi' := Finset.mem_range.mp hi
-  have hj' := Finset.mem_range.mp hj
-  have h' : (i : ZMod n) = (j : ZMod n) := by
-    have := congrArg (fun y => x - y) h
-    simpa using this
-  have hv := congrArg ZMod.val h'
-  rwa [ZMod.val_natCast, ZMod.val_natCast, Nat.mod_eq_of_lt (by omega),
-    Nat.mod_eq_of_lt (by omega)] at hv
-
-/-- Cyclic window averaging: `M * |E| ≤ n * r_k(M)` for a progression-free `E ⊆ ZMod n`. -/
-theorem zmod_average {n k M : ℕ} [NeZero n] (hk : 2 ≤ k) (hMn : M ≤ n) (E : Finset (ZMod n))
-    (hE : ¬ ∃ a d : ZMod n, d ≠ 0 ∧ ∀ i : ℕ, i < k → a + (i : ZMod n) * d ∈ E) :
-    M * E.card ≤ n * maxCard k M := by
-  classical
-  have hsum : ∑ t : ZMod n, (E.filter (fun x => (x - t).val < M)).card = M * E.card := by
-    have h1 : ∀ x ∈ E, ∑ t : ZMod n, (if (x - t).val < M then 1 else 0) = M := by
-      intro x _
-      rw [← Finset.card_filter]
-      exact window_count hMn x
-    calc ∑ t : ZMod n, (E.filter (fun x => (x - t).val < M)).card
-        = ∑ t : ZMod n, ∑ x ∈ E, (if (x - t).val < M then 1 else 0) := by
-          simp only [Finset.card_filter]
-      _ = ∑ x ∈ E, ∑ t : ZMod n, (if (x - t).val < M then 1 else 0) := Finset.sum_comm
-      _ = ∑ x ∈ E, M := Finset.sum_congr rfl h1
-      _ = M * E.card := by rw [Finset.sum_const, smul_eq_mul, mul_comm]
-  have hle : ∑ t : ZMod n, (E.filter (fun x => (x - t).val < M)).card ≤
-      ∑ _t : ZMod n, maxCard k M :=
-    Finset.sum_le_sum (fun t _ => zmod_window_card_le hk hMn E hE t)
-  rw [hsum] at hle
-  simpa [Finset.sum_const, Finset.card_univ, ZMod.card, smul_eq_mul] using hle
 
 end OMA.GK4E142
 

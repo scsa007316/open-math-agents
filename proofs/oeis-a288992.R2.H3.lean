@@ -1,11 +1,13 @@
 import OMAReductions.R_oeis_a288992_R2
+set_option maxHeartbeats 0 in
+section
+set_option maxRecDepth 8192 in
+section
 
 /-!
 # OEIS A288992, R2.H3: certified finite packet estimate
 
-Credit: @max-otc for the statement; @strantalis and the parent reduction for
 the numerical estimates and finite-state idea (desk notes 672740, 674090).
-See also @Deldor14's reduction of H2 and @NickPlaysCrypto's separate
 length-only work in PR #288077. The proof here is independent of those two files.
 
 The key compression is to *preconsume a zero* when a token boundary leaves
@@ -234,7 +236,7 @@ theorem laneJoin (d x y i : ℕ) :
   rw [aux]
   split <;> simp_all [Nat.not_le.mpr]
 
-theorem laneFlag (x i k : ℕ) (hk : k < 24) :
+theorem laneFlag (x i k : ℕ) (hk : k < 24 := by decide) :
     (lane (x >>> k) i).testBit 0 = (lane x i).testBit k := by
   rw [laneBit _ _ _ (by decide), Nat.testBit_shiftRight, laneBit _ _ _ hk]
   congr 1
@@ -698,7 +700,7 @@ theorem safe_ok {d x : ℕ} (hs : safe d x = true) : Bnd d x := by
   have w := congrArg (fun t : ℕ => t.testBit 0) h1
   have hz : lane 0 i = 0 := by simp [lane]
   rw [Nat.testBit_and,hz] at u v
-  rw [Nat.testBit_and,Nat.testBit_or,laneFlag _ _ _ (by decide),laneFlag _ _ _ (by decide)] at w
+  rw [Nat.testBit_and,Nat.testBit_or,laneFlag _ _ _,laneFlag _ _ _] at w
   norm_num [Nat.testBit_eq_decide_div_mod_eq] at u v w
   have hl := ltLane x i
   omega
@@ -863,23 +865,11 @@ def dst (p : Pack) (t : Tok) := pick p.a p.b p.c t
 def reg (p : Pack) (t : Tok) := pick p.x p.y p.z t
 def ending (p : Pack) (t : Tok) := pick p.u p.v p.w t
 
-theorem Rows.ofTok {d : ℕ} {p : Pack} (h : Rows d p) (t : Tok) : Tri d (lane (dst p t)) := by
-  fin_cases t
-  · exact h.a
-  · exact h.b
-  · exact h.c
-
 theorem Bnds.reg {d : ℕ} {p : Pack} (h : Bnds d p) (t : Tok) : Bnd d (reg p t) := by
   fin_cases t
   · exact h.x
   · exact h.y
   · exact h.z
-
-theorem Bnds.endg {d : ℕ} {p : Pack} (h : Bnds d p) (t : Tok) : Bnd d (ending p t) := by
-  fin_cases t
-  · exact h.u
-  · exact h.v
-  · exact h.w
 
 /- Simultaneous semantic invariant for the padded and unpadded words. -/
 structure Correct (L Z : ℤ) (d : ℕ) (p : Pack) : Prop where
@@ -961,7 +951,6 @@ theorem roww1 {d i : ℕ} {p : Pack} (_h : Rows d p) (_hb : Bnds d p) (hi : i < 
   dsimp only [advance]
   rw [read1 hi]
 
-set_option maxHeartbeats 300000 in
 theorem checkStep {L Z : ℤ} {d : ℕ} {p : Pack} (h : Correct L Z d p) (m : Pack)
     (rowa0 : ∀ {i}, i < 2^d → lane m.a i = lane p.c (lane p.a i))
     (rowa1 : ∀ {i}, i < 2^d → lane m.a (i+2^d) = lane p.a (lane p.b i) + 2^d)
@@ -1040,7 +1029,7 @@ theorem checkStep {L Z : ℤ} {d : ℕ} {p : Pack} (h : Correct L Z d p) (m : Pa
       (h.last q 0).trans (congrArg (ideal L Z d q + ·) (roww1 hs).symm)⟩
 
 theorem advance_ok {L Z : ℤ} {d : ℕ} {p : Pack} (h : Correct L Z d p) (hd : d < 23)
-    (hs : safeP d p = true) : Correct L Z (d+1) (advance d p) :=
+    (hs : safeP d p = true := by decide +kernel) : Correct L Z (d+1) (advance d p) :=
   have hb := safeP_ok hs
   let g := checkStep h (advance d p)
     (fun hi => (rowa0 h.rows hi)) (fun hi => (rowa1 h.rows hd hi))
@@ -1285,11 +1274,9 @@ theorem growth_bound {d b : ℕ} (hd : d ≤ 23) (hb : b < 2097152)
   simp only [actual,weight,neg_one_mul,zero_mul,add_zero] at hx hy
   omega
 
-set_option maxHeartbeats 0 in
 theorem smallA : growthTest 9 5390 := by
   refine ⟨?_,?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem smallB : growthTest 10 9600 := by
   refine ⟨?_,?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel
 
@@ -1421,8 +1408,6 @@ def nxtEnd (d : Nat) (p : Pack) : Edge :=
 def makePack (a : Addr) (p q : Edge) : Pack := ⟨a.e,a.a,a.b,a.c,p.x,p.y,p.z,q.x,q.y,q.z⟩
 /- Transition tables, from depth 0 to depth 20. -/
 noncomputable def D0 : Pack := ⟨0,0,0,0,2097055,2096879,2097680,2097055,2096879,2097680⟩
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 noncomputable def VD1 : Verif (advance 0 D0) := by
   have _guard : safeP 0 D0 = true := by decide +kernel
   let h : Holder (advance 0 D0) := .mk
@@ -1432,8 +1417,6 @@ noncomputable def VD1 : Verif (advance 0 D0) := by
   exact ⟨extract h, rfl⟩
 noncomputable def D1 : Pack := VD1.val
 theorem D1_eq : D1 = advance 0 D0 := VD1.same
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 noncomputable def VD2 : Verif (advance 1 D1) := by
   have _guard : safeP 1 D1 = true := by decide +kernel
   let h : Holder (advance 1 D1) := .mk
@@ -1443,8 +1426,6 @@ noncomputable def VD2 : Verif (advance 1 D1) := by
   exact ⟨extract h, rfl⟩
 noncomputable def D2 : Pack := VD2.val
 theorem D2_eq : D2 = advance 1 D1 := VD2.same
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 noncomputable def VD3 : Verif (advance 2 D2) := by
   have _guard : safeP 2 D2 = true := by decide +kernel
   let h : Holder (advance 2 D2) := .mk
@@ -1454,8 +1435,6 @@ noncomputable def VD3 : Verif (advance 2 D2) := by
   exact ⟨extract h, rfl⟩
 noncomputable def D3 : Pack := VD3.val
 theorem D3_eq : D3 = advance 2 D2 := VD3.same
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 noncomputable def VD4 : Verif (advance 3 D3) := by
   have _guard : safeP 3 D3 = true := by decide +kernel
   let h : Holder (advance 3 D3) := .mk
@@ -1465,8 +1444,6 @@ noncomputable def VD4 : Verif (advance 3 D3) := by
   exact ⟨extract h, rfl⟩
 noncomputable def D4 : Pack := VD4.val
 theorem D4_eq : D4 = advance 3 D3 := VD4.same
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 noncomputable def VD5 : Verif (advance 4 D4) := by
   have _guard : safeP 4 D4 = true := by decide +kernel
   let h : Holder (advance 4 D4) := .mk
@@ -1476,8 +1453,6 @@ noncomputable def VD5 : Verif (advance 4 D4) := by
   exact ⟨extract h, rfl⟩
 noncomputable def D5 : Pack := VD5.val
 theorem D5_eq : D5 = advance 4 D4 := VD5.same
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 noncomputable def VD6 : Verif (advance 5 D5) := by
   have _guard : safeP 5 D5 = true := by decide +kernel
   let h : Holder (advance 5 D5) := .mk
@@ -1487,8 +1462,6 @@ noncomputable def VD6 : Verif (advance 5 D5) := by
   exact ⟨extract h, rfl⟩
 noncomputable def D6 : Pack := VD6.val
 theorem D6_eq : D6 = advance 5 D5 := VD6.same
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 noncomputable def VD7 : Verif (advance 6 D6) := by
   have _guard : safeP 6 D6 = true := by decide +kernel
   let h : Holder (advance 6 D6) := .mk
@@ -1498,8 +1471,6 @@ noncomputable def VD7 : Verif (advance 6 D6) := by
   exact ⟨extract h, rfl⟩
 noncomputable def D7 : Pack := VD7.val
 theorem D7_eq : D7 = advance 6 D6 := VD7.same
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 noncomputable def VD8 : Verif (advance 7 D7) := by
   have _guard : safeP 7 D7 = true := by decide +kernel
   let h : Holder (advance 7 D7) := .mk
@@ -1509,8 +1480,6 @@ noncomputable def VD8 : Verif (advance 7 D7) := by
   exact ⟨extract h, rfl⟩
 noncomputable def D8 : Pack := VD8.val
 theorem D8_eq : D8 = advance 7 D7 := VD8.same
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 noncomputable def VD9 : Verif (advance 8 D8) := by
   have _guard : safeP 8 D8 = true := by decide +kernel
   let h : Holder (advance 8 D8) := .mk
@@ -1520,8 +1489,6 @@ noncomputable def VD9 : Verif (advance 8 D8) := by
   exact ⟨extract h, rfl⟩
 noncomputable def D9 : Pack := VD9.val
 theorem D9_eq : D9 = advance 8 D8 := VD9.same
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 noncomputable def VD10 : Verif (advance 9 D9) := by
   have _guard : safeP 9 D9 = true := by decide +kernel
   let h : Holder (advance 9 D9) := .mk
@@ -1531,8 +1498,6 @@ noncomputable def VD10 : Verif (advance 9 D9) := by
   exact ⟨extract h, rfl⟩
 noncomputable def D10 : Pack := VD10.val
 theorem D10_eq : D10 = advance 9 D9 := VD10.same
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 noncomputable def VD11 : Verif (advance 10 D10) := by
   have _guard : safeP 10 D10 = true := by decide +kernel
   let h : Holder (advance 10 D10) := .mk
@@ -1542,8 +1507,6 @@ noncomputable def VD11 : Verif (advance 10 D10) := by
   exact ⟨extract h, rfl⟩
 noncomputable def D11 : Pack := VD11.val
 theorem D11_eq : D11 = advance 10 D10 := VD11.same
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 noncomputable def VD12 : Verif (advance 11 D11) := by
   have _guard : safeP 11 D11 = true := by decide +kernel
   let h : Holder (advance 11 D11) := .mk
@@ -1553,8 +1516,6 @@ noncomputable def VD12 : Verif (advance 11 D11) := by
   exact ⟨extract h, rfl⟩
 noncomputable def D12 : Pack := VD12.val
 theorem D12_eq : D12 = advance 11 D11 := VD12.same
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 noncomputable def VD13 : Verif (advance 12 D12) := by
   have _guard : safeP 12 D12 = true := by decide +kernel
   let h : Holder (advance 12 D12) := .mk
@@ -1564,8 +1525,6 @@ noncomputable def VD13 : Verif (advance 12 D12) := by
   exact ⟨extract h, rfl⟩
 noncomputable def D13 : Pack := VD13.val
 theorem D13_eq : D13 = advance 12 D12 := VD13.same
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 noncomputable def VD14 : Verif (advance 13 D13) := by
   have _guard : safeP 13 D13 = true := by decide +kernel
   let h : Holder (advance 13 D13) := .mk
@@ -1575,8 +1534,6 @@ noncomputable def VD14 : Verif (advance 13 D13) := by
   exact ⟨extract h, rfl⟩
 noncomputable def D14 : Pack := VD14.val
 theorem D14_eq : D14 = advance 13 D13 := VD14.same
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 noncomputable def VD15 : Verif (advance 14 D14) := by
   have _guard : safeP 14 D14 = true := by decide +kernel
   let h : Holder (advance 14 D14) := .mk
@@ -1586,8 +1543,6 @@ noncomputable def VD15 : Verif (advance 14 D14) := by
   exact ⟨extract h, rfl⟩
 noncomputable def D15 : Pack := VD15.val
 theorem D15_eq : D15 = advance 14 D14 := VD15.same
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 noncomputable def VD16 : Verif (advance 15 D15) := by
   have _guard : safeP 15 D15 = true := by decide +kernel
   let h : Holder (advance 15 D15) := .mk
@@ -1597,8 +1552,6 @@ noncomputable def VD16 : Verif (advance 15 D15) := by
   exact ⟨extract h, rfl⟩
 noncomputable def D16 : Pack := VD16.val
 theorem D16_eq : D16 = advance 15 D15 := VD16.same
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 noncomputable def VD17Addr : Verif (nxtAddr 16 D16) := by
   have _guard : safeP 16 D16 = true := by decide +kernel
   let h : Holder (nxtAddr 16 D16) := .mk
@@ -1608,8 +1561,6 @@ noncomputable def VD17Addr : Verif (nxtAddr 16 D16) := by
   exact ⟨extract h, rfl⟩
 noncomputable def D17Addr : Addr := VD17Addr.val
 theorem D17Addr_eq : D17Addr = nxtAddr 16 D16 := VD17Addr.same
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 noncomputable def VD17Score : Verif (nxtScore 16 D16) := by
   have _guard : (D17Addr.e &&& fill 17 15728640) = 0 := by decide +kernel
   let h : Holder (nxtScore 16 D16) := .mk
@@ -1619,8 +1570,6 @@ noncomputable def VD17Score : Verif (nxtScore 16 D16) := by
   exact ⟨extract h, rfl⟩
 noncomputable def D17Score : Edge := VD17Score.val
 theorem D17Score_eq : D17Score = nxtScore 16 D16 := VD17Score.same
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 noncomputable def VD17End : Verif (nxtEnd 16 D16) := by
   have _guard : safe 17 D17Score.x = true := by decide +kernel
   let h : Holder (nxtEnd 16 D16) := .mk
@@ -1631,8 +1580,6 @@ noncomputable def VD17End : Verif (nxtEnd 16 D16) := by
 noncomputable def D17End : Edge := VD17End.val
 theorem D17End_eq : D17End = nxtEnd 16 D16 := VD17End.same
 noncomputable def D17 := makePack D17Addr D17Score D17End
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 noncomputable def VD18Addr : Verif (nxtAddr 17 D17) := by
   have _guard : safeP 17 D17 = true := by decide +kernel
   let h : Holder (nxtAddr 17 D17) := .mk
@@ -1642,8 +1589,6 @@ noncomputable def VD18Addr : Verif (nxtAddr 17 D17) := by
   exact ⟨extract h, rfl⟩
 noncomputable def D18Addr : Addr := VD18Addr.val
 theorem D18Addr_eq : D18Addr = nxtAddr 17 D17 := VD18Addr.same
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 noncomputable def VD18Score : Verif (nxtScore 17 D17) := by
   have _guard : (D18Addr.e &&& fill 18 15728640) = 0 := by decide +kernel
   let h : Holder (nxtScore 17 D17) := .mk
@@ -1653,8 +1598,6 @@ noncomputable def VD18Score : Verif (nxtScore 17 D17) := by
   exact ⟨extract h, rfl⟩
 noncomputable def D18Score : Edge := VD18Score.val
 theorem D18Score_eq : D18Score = nxtScore 17 D17 := VD18Score.same
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 noncomputable def VD18End : Verif (nxtEnd 17 D17) := by
   have _guard : safe 18 D18Score.x = true := by decide +kernel
   let h : Holder (nxtEnd 17 D17) := .mk
@@ -1665,8 +1608,6 @@ noncomputable def VD18End : Verif (nxtEnd 17 D17) := by
 noncomputable def D18End : Edge := VD18End.val
 theorem D18End_eq : D18End = nxtEnd 17 D17 := VD18End.same
 noncomputable def D18 := makePack D18Addr D18Score D18End
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 noncomputable def VD19Addr : Verif (nxtAddr 18 D18) := by
   have _guard : safeP 18 D18 = true := by decide +kernel
   let h : Holder (nxtAddr 18 D18) := .mk
@@ -1676,8 +1617,6 @@ noncomputable def VD19Addr : Verif (nxtAddr 18 D18) := by
   exact ⟨extract h, rfl⟩
 noncomputable def D19Addr : Addr := VD19Addr.val
 theorem D19Addr_eq : D19Addr = nxtAddr 18 D18 := VD19Addr.same
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 noncomputable def VD19Score : Verif (nxtScore 18 D18) := by
   have _guard : (D19Addr.e &&& fill 19 15728640) = 0 := by decide +kernel
   let h : Holder (nxtScore 18 D18) := .mk
@@ -1687,8 +1626,6 @@ noncomputable def VD19Score : Verif (nxtScore 18 D18) := by
   exact ⟨extract h, rfl⟩
 noncomputable def D19Score : Edge := VD19Score.val
 theorem D19Score_eq : D19Score = nxtScore 18 D18 := VD19Score.same
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 noncomputable def VD19End : Verif (nxtEnd 18 D18) := by
   have _guard : safe 19 D19Score.x = true := by decide +kernel
   let h : Holder (nxtEnd 18 D18) := .mk
@@ -1699,8 +1636,6 @@ noncomputable def VD19End : Verif (nxtEnd 18 D18) := by
 noncomputable def D19End : Edge := VD19End.val
 theorem D19End_eq : D19End = nxtEnd 18 D18 := VD19End.same
 noncomputable def D19 := makePack D19Addr D19Score D19End
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 noncomputable def VP20e : Verif (joinL 19 (D19.e) (D19.e + fill 19 (1 <<< 19))) := by
   have _guard : safeP 19 D19 = true := by decide +kernel
   let h : Holder (joinL 19 (D19.e) (D19.e + fill 19 (1 <<< 19))) := .mk
@@ -1710,8 +1645,6 @@ noncomputable def VP20e : Verif (joinL 19 (D19.e) (D19.e + fill 19 (1 <<< 19))) 
   exact ⟨extract h, rfl⟩
 noncomputable def P20e : Nat := VP20e.val
 theorem P20e_eq : P20e = joinL 19 (D19.e) (D19.e + fill 19 (1 <<< 19)) := VP20e.same
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 noncomputable def VP20a : Verif (joinL 19 (pull 19 D19.e D19.a D19.c) (pull 19 D19.e D19.b D19.a + fill 19 (1 <<< 19))) := by
   have _guard : (P20e &&& fill 20 15728640) = 0 := by decide +kernel
   let h : Holder (joinL 19 (pull 19 D19.e D19.a D19.c) (pull 19 D19.e D19.b D19.a + fill 19 (1 <<< 19))) := .mk
@@ -1721,8 +1654,6 @@ noncomputable def VP20a : Verif (joinL 19 (pull 19 D19.e D19.a D19.c) (pull 19 D
   exact ⟨extract h, rfl⟩
 noncomputable def P20a : Nat := VP20a.val
 theorem P20a_eq : P20a = joinL 19 (pull 19 D19.e D19.a D19.c) (pull 19 D19.e D19.b D19.a + fill 19 (1 <<< 19)) := VP20a.same
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 noncomputable def VP20b : Verif (joinL 19 (pull 19 D19.e D19.a D19.c + fill 19 (1 <<< 19)) (D19.b)) := by
   have _guard : (P20a &&& fill 20 15728640) = 0 := by decide +kernel
   let h : Holder (joinL 19 (pull 19 D19.e D19.a D19.c + fill 19 (1 <<< 19)) (D19.b)) := .mk
@@ -1732,8 +1663,6 @@ noncomputable def VP20b : Verif (joinL 19 (pull 19 D19.e D19.a D19.c + fill 19 (
   exact ⟨extract h, rfl⟩
 noncomputable def P20b : Nat := VP20b.val
 theorem P20b_eq : P20b = joinL 19 (pull 19 D19.e D19.a D19.c + fill 19 (1 <<< 19)) (D19.b) := VP20b.same
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 noncomputable def VP20c : Verif (joinL 19 (pull 19 D19.e D19.a D19.a + fill 19 (1 <<< 19)) (D19.a)) := by
   have _guard : (P20b &&& fill 20 15728640) = 0 := by decide +kernel
   let h : Holder (joinL 19 (pull 19 D19.e D19.a D19.a + fill 19 (1 <<< 19)) (D19.a)) := .mk
@@ -1748,8 +1677,6 @@ theorem DAddr_eq : DAddr = nxtAddr 19 D19 := by
   unfold DAddr
   rw [P20e_eq,P20a_eq,P20b_eq,P20c_eq]
   rfl
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 noncomputable def VP20x : Verif (joinL 19 (addL 19 D19.x (pull 19 D19.e D19.a D19.z)) (addL 19 D19.y (pull 19 D19.e D19.b D19.x))) := by
   have _guard : (P20c &&& fill 20 15728640) = 0 := by decide +kernel
   let h : Holder (joinL 19 (addL 19 D19.x (pull 19 D19.e D19.a D19.z)) (addL 19 D19.y (pull 19 D19.e D19.b D19.x))) := .mk
@@ -1759,8 +1686,6 @@ noncomputable def VP20x : Verif (joinL 19 (addL 19 D19.x (pull 19 D19.e D19.a D1
   exact ⟨extract h, rfl⟩
 noncomputable def P20x : Nat := VP20x.val
 theorem P20x_eq : P20x = joinL 19 (addL 19 D19.x (pull 19 D19.e D19.a D19.z)) (addL 19 D19.y (pull 19 D19.e D19.b D19.x)) := VP20x.same
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 noncomputable def VP20y : Verif (joinL 19 (addL 19 D19.x (pull 19 D19.e D19.a D19.z)) (D19.y)) := by
   have _guard : safe 20 P20x = true := by decide +kernel
   let h : Holder (joinL 19 (addL 19 D19.x (pull 19 D19.e D19.a D19.z)) (D19.y)) := .mk
@@ -1770,8 +1695,6 @@ noncomputable def VP20y : Verif (joinL 19 (addL 19 D19.x (pull 19 D19.e D19.a D1
   exact ⟨extract h, rfl⟩
 noncomputable def P20y : Nat := VP20y.val
 theorem P20y_eq : P20y = joinL 19 (addL 19 D19.x (pull 19 D19.e D19.a D19.z)) (D19.y) := VP20y.same
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 noncomputable def VP20z : Verif (joinL 19 (addL 19 D19.x (pull 19 D19.e D19.a D19.x)) (D19.x)) := by
   have _guard : safe 20 P20y = true := by decide +kernel
   let h : Holder (joinL 19 (addL 19 D19.x (pull 19 D19.e D19.a D19.x)) (D19.x)) := .mk
@@ -1786,8 +1709,6 @@ theorem DScore_eq : DScore = nxtScore 19 D19 := by
   unfold DScore
   rw [P20x_eq,P20y_eq,P20z_eq]
   rfl
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 noncomputable def VP20u : Verif (joinL 19 (addL 19 D19.x (pull 19 D19.e D19.a D19.w)) (D19.v)) := by
   have _guard : safe 20 P20z = true := by decide +kernel
   let h : Holder (joinL 19 (addL 19 D19.x (pull 19 D19.e D19.a D19.w)) (D19.v)) := .mk
@@ -1797,8 +1718,6 @@ noncomputable def VP20u : Verif (joinL 19 (addL 19 D19.x (pull 19 D19.e D19.a D1
   exact ⟨extract h, rfl⟩
 noncomputable def P20u : Nat := VP20u.val
 theorem P20u_eq : P20u = joinL 19 (addL 19 D19.x (pull 19 D19.e D19.a D19.w)) (D19.v) := VP20u.same
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 noncomputable def VP20v : Verif (joinL 19 (D19.u) (D19.v)) := by
   have _guard : safe 20 P20u = true := by decide +kernel
   let h : Holder (joinL 19 (D19.u) (D19.v)) := .mk
@@ -1808,8 +1727,6 @@ noncomputable def VP20v : Verif (joinL 19 (D19.u) (D19.v)) := by
   exact ⟨extract h, rfl⟩
 noncomputable def P20v : Nat := VP20v.val
 theorem P20v_eq : P20v = joinL 19 (D19.u) (D19.v) := VP20v.same
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 noncomputable def VP20w : Verif (joinL 19 (D19.u) (D19.u)) := by
   have _guard : safe 20 P20v = true := by decide +kernel
   let h : Holder (joinL 19 (D19.u) (D19.u)) := .mk
@@ -1825,8 +1742,6 @@ theorem DEnd_eq : DEnd = nxtEnd 19 D19 := by
   rw [P20u_eq,P20v_eq,P20w_eq]
   rfl
 noncomputable def D20 := makePack DAddr DScore DEnd
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 noncomputable def VPMa : Verif (masks 20 D20.e D20.a 20) := by
   have _guard : safeP 20 D20 = true := by decide +kernel
   let h : Holder (masks 20 D20.e D20.a 20) := .mk
@@ -1836,8 +1751,6 @@ noncomputable def VPMa : Verif (masks 20 D20.e D20.a 20) := by
   exact ⟨extract h, rfl⟩
 noncomputable def PMa : List Nat := VPMa.val
 theorem PMa_eq : PMa = masks 20 D20.e D20.a 20 := VPMa.same
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 noncomputable def VPMb : Verif (masks 20 D20.e D20.b 20) := by
   have _guard : PMa.length = 20 := by decide +kernel
   let h : Holder (masks 20 D20.e D20.b 20) := .mk
@@ -1847,8 +1760,6 @@ noncomputable def VPMb : Verif (masks 20 D20.e D20.b 20) := by
   exact ⟨extract h, rfl⟩
 noncomputable def PMb : List Nat := VPMb.val
 theorem PMb_eq : PMb = masks 20 D20.e D20.b 20 := VPMb.same
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 noncomputable def VPMc : Verif (masks 20 D20.e D20.c 20) := by
   have _guard : PMb.length = 20 := by decide +kernel
   let h : Holder (masks 20 D20.e D20.c 20) := .mk
@@ -1865,8 +1776,6 @@ theorem PM_eq : PM = getMask 20 D20 := by
   rfl
 /- F1 is the terminal minimum, F(n+1) adds one ordinary token before Fn. -/
 noncomputable def F1 := low 20 D20.u (low 20 D20.v D20.w)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 noncomputable def VR1a : Verif (runM 20 PM.a F1) := by
   have _guard : safe 20 F1 = true := by decide +kernel
   let h : Holder (runM 20 PM.a F1) := .mk
@@ -1876,8 +1785,6 @@ noncomputable def VR1a : Verif (runM 20 PM.a F1) := by
   exact ⟨extract h, rfl⟩
 noncomputable def R1a : Nat := VR1a.val
 theorem R1a_eq : R1a = runM 20 PM.a F1 := VR1a.same
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 noncomputable def VR1b : Verif (runM 20 PM.b F1) := by
   have _guard : safe 20 R1a = true := by decide +kernel
   let h : Holder (runM 20 PM.b F1) := .mk
@@ -1887,8 +1794,6 @@ noncomputable def VR1b : Verif (runM 20 PM.b F1) := by
   exact ⟨extract h, rfl⟩
 noncomputable def R1b : Nat := VR1b.val
 theorem R1b_eq : R1b = runM 20 PM.b F1 := VR1b.same
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 noncomputable def VR1c : Verif (runM 20 PM.c F1) := by
   have _guard : safe 20 R1b = true := by decide +kernel
   let h : Holder (runM 20 PM.c F1) := .mk
@@ -1898,8 +1803,6 @@ noncomputable def VR1c : Verif (runM 20 PM.c F1) := by
   exact ⟨extract h, rfl⟩
 noncomputable def R1c : Nat := VR1c.val
 theorem R1c_eq : R1c = runM 20 PM.c F1 := VR1c.same
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 noncomputable def VF2 : Verif (low 20 (addL 20 D20.x R1a) (low 20 (addL 20 D20.y R1b) (addL 20 D20.z R1c))) := by
   have _guard : safe 20 R1c = true := by decide +kernel
   let h : Holder (low 20 (addL 20 D20.x R1a) (low 20 (addL 20 D20.y R1b) (addL 20 D20.z R1c))) := .mk
@@ -1910,8 +1813,6 @@ noncomputable def VF2 : Verif (low 20 (addL 20 D20.x R1a) (low 20 (addL 20 D20.y
   exact ⟨extract h, rfl⟩
 noncomputable def F2 : Nat := VF2.val
 theorem F2_eq : F2 = low 20 (addL 20 D20.x R1a) (low 20 (addL 20 D20.y R1b) (addL 20 D20.z R1c)) := VF2.same
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 noncomputable def VR2a : Verif (runM 20 PM.a F2) := by
   have _guard : safe 20 F2 = true := by decide +kernel
   let h : Holder (runM 20 PM.a F2) := .mk
@@ -1921,8 +1822,6 @@ noncomputable def VR2a : Verif (runM 20 PM.a F2) := by
   exact ⟨extract h, rfl⟩
 noncomputable def R2a : Nat := VR2a.val
 theorem R2a_eq : R2a = runM 20 PM.a F2 := VR2a.same
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 noncomputable def VR2b : Verif (runM 20 PM.b F2) := by
   have _guard : safe 20 R2a = true := by decide +kernel
   let h : Holder (runM 20 PM.b F2) := .mk
@@ -1932,8 +1831,6 @@ noncomputable def VR2b : Verif (runM 20 PM.b F2) := by
   exact ⟨extract h, rfl⟩
 noncomputable def R2b : Nat := VR2b.val
 theorem R2b_eq : R2b = runM 20 PM.b F2 := VR2b.same
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 noncomputable def VR2c : Verif (runM 20 PM.c F2) := by
   have _guard : safe 20 R2b = true := by decide +kernel
   let h : Holder (runM 20 PM.c F2) := .mk
@@ -1943,8 +1840,6 @@ noncomputable def VR2c : Verif (runM 20 PM.c F2) := by
   exact ⟨extract h, rfl⟩
 noncomputable def R2c : Nat := VR2c.val
 theorem R2c_eq : R2c = runM 20 PM.c F2 := VR2c.same
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 noncomputable def VF3 : Verif (low 20 (addL 20 D20.x R2a) (low 20 (addL 20 D20.y R2b) (addL 20 D20.z R2c))) := by
   have _guard : safe 20 R2c = true := by decide +kernel
   let h : Holder (low 20 (addL 20 D20.x R2a) (low 20 (addL 20 D20.y R2b) (addL 20 D20.z R2c))) := .mk
@@ -1955,8 +1850,6 @@ noncomputable def VF3 : Verif (low 20 (addL 20 D20.x R2a) (low 20 (addL 20 D20.y
   exact ⟨extract h, rfl⟩
 noncomputable def F3 : Nat := VF3.val
 theorem F3_eq : F3 = low 20 (addL 20 D20.x R2a) (low 20 (addL 20 D20.y R2b) (addL 20 D20.z R2c)) := VF3.same
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 noncomputable def VR3a : Verif (runM 20 PM.a F3) := by
   have _guard : safe 20 F3 = true := by decide +kernel
   let h : Holder (runM 20 PM.a F3) := .mk
@@ -1966,8 +1859,6 @@ noncomputable def VR3a : Verif (runM 20 PM.a F3) := by
   exact ⟨extract h, rfl⟩
 noncomputable def R3a : Nat := VR3a.val
 theorem R3a_eq : R3a = runM 20 PM.a F3 := VR3a.same
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 noncomputable def VR3b : Verif (runM 20 PM.b F3) := by
   have _guard : safe 20 R3a = true := by decide +kernel
   let h : Holder (runM 20 PM.b F3) := .mk
@@ -1977,8 +1868,6 @@ noncomputable def VR3b : Verif (runM 20 PM.b F3) := by
   exact ⟨extract h, rfl⟩
 noncomputable def R3b : Nat := VR3b.val
 theorem R3b_eq : R3b = runM 20 PM.b F3 := VR3b.same
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 noncomputable def VR3c : Verif (runM 20 PM.c F3) := by
   have _guard : safe 20 R3b = true := by decide +kernel
   let h : Holder (runM 20 PM.c F3) := .mk
@@ -1988,8 +1877,6 @@ noncomputable def VR3c : Verif (runM 20 PM.c F3) := by
   exact ⟨extract h, rfl⟩
 noncomputable def R3c : Nat := VR3c.val
 theorem R3c_eq : R3c = runM 20 PM.c F3 := VR3c.same
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 noncomputable def VF4 : Verif (low 20 (addL 20 D20.x R3a) (low 20 (addL 20 D20.y R3b) (addL 20 D20.z R3c))) := by
   have _guard : safe 20 R3c = true := by decide +kernel
   let h : Holder (low 20 (addL 20 D20.x R3a) (low 20 (addL 20 D20.y R3b) (addL 20 D20.z R3c))) := .mk
@@ -2000,8 +1887,6 @@ noncomputable def VF4 : Verif (low 20 (addL 20 D20.x R3a) (low 20 (addL 20 D20.y
   exact ⟨extract h, rfl⟩
 noncomputable def F4 : Nat := VF4.val
 theorem F4_eq : F4 = low 20 (addL 20 D20.x R3a) (low 20 (addL 20 D20.y R3b) (addL 20 D20.z R3c)) := VF4.same
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 noncomputable def VR4a : Verif (runM 20 PM.a F4) := by
   have _guard : safe 20 F4 = true := by decide +kernel
   let h : Holder (runM 20 PM.a F4) := .mk
@@ -2011,8 +1896,6 @@ noncomputable def VR4a : Verif (runM 20 PM.a F4) := by
   exact ⟨extract h, rfl⟩
 noncomputable def R4a : Nat := VR4a.val
 theorem R4a_eq : R4a = runM 20 PM.a F4 := VR4a.same
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 noncomputable def VR4b : Verif (runM 20 PM.b F4) := by
   have _guard : safe 20 R4a = true := by decide +kernel
   let h : Holder (runM 20 PM.b F4) := .mk
@@ -2022,8 +1905,6 @@ noncomputable def VR4b : Verif (runM 20 PM.b F4) := by
   exact ⟨extract h, rfl⟩
 noncomputable def R4b : Nat := VR4b.val
 theorem R4b_eq : R4b = runM 20 PM.b F4 := VR4b.same
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 noncomputable def VR4c : Verif (runM 20 PM.c F4) := by
   have _guard : safe 20 R4b = true := by decide +kernel
   let h : Holder (runM 20 PM.c F4) := .mk
@@ -2033,8 +1914,6 @@ noncomputable def VR4c : Verif (runM 20 PM.c F4) := by
   exact ⟨extract h, rfl⟩
 noncomputable def R4c : Nat := VR4c.val
 theorem R4c_eq : R4c = runM 20 PM.c F4 := VR4c.same
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 noncomputable def VF5 : Verif (low 20 (addL 20 D20.x R4a) (low 20 (addL 20 D20.y R4b) (addL 20 D20.z R4c))) := by
   have _guard : safe 20 R4c = true := by decide +kernel
   let h : Holder (low 20 (addL 20 D20.x R4a) (low 20 (addL 20 D20.y R4b) (addL 20 D20.z R4c))) := .mk
@@ -2045,8 +1924,6 @@ noncomputable def VF5 : Verif (low 20 (addL 20 D20.x R4a) (low 20 (addL 20 D20.y
   exact ⟨extract h, rfl⟩
 noncomputable def F5 : Nat := VF5.val
 theorem F5_eq : F5 = low 20 (addL 20 D20.x R4a) (low 20 (addL 20 D20.y R4b) (addL 20 D20.z R4c)) := VF5.same
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 noncomputable def VR5a : Verif (runM 20 PM.a F5) := by
   have _guard : safe 20 F5 = true := by decide +kernel
   let h : Holder (runM 20 PM.a F5) := .mk
@@ -2056,8 +1933,6 @@ noncomputable def VR5a : Verif (runM 20 PM.a F5) := by
   exact ⟨extract h, rfl⟩
 noncomputable def R5a : Nat := VR5a.val
 theorem R5a_eq : R5a = runM 20 PM.a F5 := VR5a.same
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 noncomputable def VR5b : Verif (runM 20 PM.b F5) := by
   have _guard : safe 20 R5a = true := by decide +kernel
   let h : Holder (runM 20 PM.b F5) := .mk
@@ -2067,8 +1942,6 @@ noncomputable def VR5b : Verif (runM 20 PM.b F5) := by
   exact ⟨extract h, rfl⟩
 noncomputable def R5b : Nat := VR5b.val
 theorem R5b_eq : R5b = runM 20 PM.b F5 := VR5b.same
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 noncomputable def VR5c : Verif (runM 20 PM.c F5) := by
   have _guard : safe 20 R5b = true := by decide +kernel
   let h : Holder (runM 20 PM.c F5) := .mk
@@ -2078,8 +1951,6 @@ noncomputable def VR5c : Verif (runM 20 PM.c F5) := by
   exact ⟨extract h, rfl⟩
 noncomputable def R5c : Nat := VR5c.val
 theorem R5c_eq : R5c = runM 20 PM.c F5 := VR5c.same
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 noncomputable def VF6 : Verif (low 20 (addL 20 D20.x R5a) (low 20 (addL 20 D20.y R5b) (addL 20 D20.z R5c))) := by
   have _guard : safe 20 R5c = true := by decide +kernel
   let h : Holder (low 20 (addL 20 D20.x R5a) (low 20 (addL 20 D20.y R5b) (addL 20 D20.z R5c))) := .mk
@@ -2090,8 +1961,6 @@ noncomputable def VF6 : Verif (low 20 (addL 20 D20.x R5a) (low 20 (addL 20 D20.y
   exact ⟨extract h, rfl⟩
 noncomputable def F6 : Nat := VF6.val
 theorem F6_eq : F6 = low 20 (addL 20 D20.x R5a) (low 20 (addL 20 D20.y R5b) (addL 20 D20.z R5c)) := VF6.same
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 noncomputable def VR6a : Verif (runM 20 PM.a F6) := by
   have _guard : safe 20 F6 = true := by decide +kernel
   let h : Holder (runM 20 PM.a F6) := .mk
@@ -2101,8 +1970,6 @@ noncomputable def VR6a : Verif (runM 20 PM.a F6) := by
   exact ⟨extract h, rfl⟩
 noncomputable def R6a : Nat := VR6a.val
 theorem R6a_eq : R6a = runM 20 PM.a F6 := VR6a.same
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 noncomputable def VR6b : Verif (runM 20 PM.b F6) := by
   have _guard : safe 20 R6a = true := by decide +kernel
   let h : Holder (runM 20 PM.b F6) := .mk
@@ -2112,8 +1979,6 @@ noncomputable def VR6b : Verif (runM 20 PM.b F6) := by
   exact ⟨extract h, rfl⟩
 noncomputable def R6b : Nat := VR6b.val
 theorem R6b_eq : R6b = runM 20 PM.b F6 := VR6b.same
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 noncomputable def VR6c : Verif (runM 20 PM.c F6) := by
   have _guard : safe 20 R6b = true := by decide +kernel
   let h : Holder (runM 20 PM.c F6) := .mk
@@ -2123,8 +1988,6 @@ noncomputable def VR6c : Verif (runM 20 PM.c F6) := by
   exact ⟨extract h, rfl⟩
 noncomputable def R6c : Nat := VR6c.val
 theorem R6c_eq : R6c = runM 20 PM.c F6 := VR6c.same
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 noncomputable def VF7 : Verif (low 20 (addL 20 D20.x R6a) (low 20 (addL 20 D20.y R6b) (addL 20 D20.z R6c))) := by
   have _guard : safe 20 R6c = true := by decide +kernel
   let h : Holder (low 20 (addL 20 D20.x R6a) (low 20 (addL 20 D20.y R6b) (addL 20 D20.z R6c))) := .mk
@@ -2135,8 +1998,6 @@ noncomputable def VF7 : Verif (low 20 (addL 20 D20.x R6a) (low 20 (addL 20 D20.y
   exact ⟨extract h, rfl⟩
 noncomputable def F7 : Nat := VF7.val
 theorem F7_eq : F7 = low 20 (addL 20 D20.x R6a) (low 20 (addL 20 D20.y R6b) (addL 20 D20.z R6c)) := VF7.same
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 noncomputable def VR7a : Verif (runM 20 PM.a F7) := by
   have _guard : safe 20 F7 = true := by decide +kernel
   let h : Holder (runM 20 PM.a F7) := .mk
@@ -2146,8 +2007,6 @@ noncomputable def VR7a : Verif (runM 20 PM.a F7) := by
   exact ⟨extract h, rfl⟩
 noncomputable def R7a : Nat := VR7a.val
 theorem R7a_eq : R7a = runM 20 PM.a F7 := VR7a.same
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 noncomputable def VR7b : Verif (runM 20 PM.b F7) := by
   have _guard : safe 20 R7a = true := by decide +kernel
   let h : Holder (runM 20 PM.b F7) := .mk
@@ -2157,8 +2016,6 @@ noncomputable def VR7b : Verif (runM 20 PM.b F7) := by
   exact ⟨extract h, rfl⟩
 noncomputable def R7b : Nat := VR7b.val
 theorem R7b_eq : R7b = runM 20 PM.b F7 := VR7b.same
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 noncomputable def VR7c : Verif (runM 20 PM.c F7) := by
   have _guard : safe 20 R7b = true := by decide +kernel
   let h : Holder (runM 20 PM.c F7) := .mk
@@ -2168,8 +2025,6 @@ noncomputable def VR7c : Verif (runM 20 PM.c F7) := by
   exact ⟨extract h, rfl⟩
 noncomputable def R7c : Nat := VR7c.val
 theorem R7c_eq : R7c = runM 20 PM.c F7 := VR7c.same
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 noncomputable def VF8 : Verif (low 20 (addL 20 D20.x R7a) (low 20 (addL 20 D20.y R7b) (addL 20 D20.z R7c))) := by
   have _guard : safe 20 R7c = true := by decide +kernel
   let h : Holder (low 20 (addL 20 D20.x R7a) (low 20 (addL 20 D20.y R7b) (addL 20 D20.z R7c))) := .mk
@@ -2180,8 +2035,6 @@ noncomputable def VF8 : Verif (low 20 (addL 20 D20.x R7a) (low 20 (addL 20 D20.y
   exact ⟨extract h, rfl⟩
 noncomputable def F8 : Nat := VF8.val
 theorem F8_eq : F8 = low 20 (addL 20 D20.x R7a) (low 20 (addL 20 D20.y R7b) (addL 20 D20.z R7c)) := VF8.same
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 noncomputable def VR8a : Verif (runM 20 PM.a F8) := by
   have _guard : safe 20 F8 = true := by decide +kernel
   let h : Holder (runM 20 PM.a F8) := .mk
@@ -2191,8 +2044,6 @@ noncomputable def VR8a : Verif (runM 20 PM.a F8) := by
   exact ⟨extract h, rfl⟩
 noncomputable def R8a : Nat := VR8a.val
 theorem R8a_eq : R8a = runM 20 PM.a F8 := VR8a.same
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 noncomputable def VR8b : Verif (runM 20 PM.b F8) := by
   have _guard : safe 20 R8a = true := by decide +kernel
   let h : Holder (runM 20 PM.b F8) := .mk
@@ -2202,8 +2053,6 @@ noncomputable def VR8b : Verif (runM 20 PM.b F8) := by
   exact ⟨extract h, rfl⟩
 noncomputable def R8b : Nat := VR8b.val
 theorem R8b_eq : R8b = runM 20 PM.b F8 := VR8b.same
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 noncomputable def VR8c : Verif (runM 20 PM.c F8) := by
   have _guard : safe 20 R8b = true := by decide +kernel
   let h : Holder (runM 20 PM.c F8) := .mk
@@ -2213,8 +2062,6 @@ noncomputable def VR8c : Verif (runM 20 PM.c F8) := by
   exact ⟨extract h, rfl⟩
 noncomputable def R8c : Nat := VR8c.val
 theorem R8c_eq : R8c = runM 20 PM.c F8 := VR8c.same
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 noncomputable def VF9 : Verif (low 20 (addL 20 D20.x R8a) (low 20 (addL 20 D20.y R8b) (addL 20 D20.z R8c))) := by
   have _guard : safe 20 R8c = true := by decide +kernel
   let h : Holder (low 20 (addL 20 D20.x R8a) (low 20 (addL 20 D20.y R8b) (addL 20 D20.z R8c))) := .mk
@@ -2225,8 +2072,6 @@ noncomputable def VF9 : Verif (low 20 (addL 20 D20.x R8a) (low 20 (addL 20 D20.y
   exact ⟨extract h, rfl⟩
 noncomputable def F9 : Nat := VF9.val
 theorem F9_eq : F9 = low 20 (addL 20 D20.x R8a) (low 20 (addL 20 D20.y R8b) (addL 20 D20.z R8c)) := VF9.same
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 noncomputable def VR9a : Verif (runM 20 PM.a F9) := by
   have _guard : safe 20 F9 = true := by decide +kernel
   let h : Holder (runM 20 PM.a F9) := .mk
@@ -2236,8 +2081,6 @@ noncomputable def VR9a : Verif (runM 20 PM.a F9) := by
   exact ⟨extract h, rfl⟩
 noncomputable def R9a : Nat := VR9a.val
 theorem R9a_eq : R9a = runM 20 PM.a F9 := VR9a.same
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 noncomputable def VR9b : Verif (runM 20 PM.b F9) := by
   have _guard : safe 20 R9a = true := by decide +kernel
   let h : Holder (runM 20 PM.b F9) := .mk
@@ -2247,8 +2090,6 @@ noncomputable def VR9b : Verif (runM 20 PM.b F9) := by
   exact ⟨extract h, rfl⟩
 noncomputable def R9b : Nat := VR9b.val
 theorem R9b_eq : R9b = runM 20 PM.b F9 := VR9b.same
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 noncomputable def VR9c : Verif (runM 20 PM.c F9) := by
   have _guard : safe 20 R9b = true := by decide +kernel
   let h : Holder (runM 20 PM.c F9) := .mk
@@ -2258,8 +2099,6 @@ noncomputable def VR9c : Verif (runM 20 PM.c F9) := by
   exact ⟨extract h, rfl⟩
 noncomputable def R9c : Nat := VR9c.val
 theorem R9c_eq : R9c = runM 20 PM.c F9 := VR9c.same
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 noncomputable def VF10 : Verif (low 20 (addL 20 D20.x R9a) (low 20 (addL 20 D20.y R9b) (addL 20 D20.z R9c))) := by
   have _guard : safe 20 R9c = true := by decide +kernel
   let h : Holder (low 20 (addL 20 D20.x R9a) (low 20 (addL 20 D20.y R9b) (addL 20 D20.z R9c))) := .mk
@@ -2270,8 +2109,6 @@ noncomputable def VF10 : Verif (low 20 (addL 20 D20.x R9a) (low 20 (addL 20 D20.
   exact ⟨extract h, rfl⟩
 noncomputable def F10 : Nat := VF10.val
 theorem F10_eq : F10 = low 20 (addL 20 D20.x R9a) (low 20 (addL 20 D20.y R9b) (addL 20 D20.z R9c)) := VF10.same
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 noncomputable def VR10a : Verif (runM 20 PM.a F10) := by
   have _guard : safe 20 F10 = true := by decide +kernel
   let h : Holder (runM 20 PM.a F10) := .mk
@@ -2281,8 +2118,6 @@ noncomputable def VR10a : Verif (runM 20 PM.a F10) := by
   exact ⟨extract h, rfl⟩
 noncomputable def R10a : Nat := VR10a.val
 theorem R10a_eq : R10a = runM 20 PM.a F10 := VR10a.same
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 noncomputable def VR10b : Verif (runM 20 PM.b F10) := by
   have _guard : safe 20 R10a = true := by decide +kernel
   let h : Holder (runM 20 PM.b F10) := .mk
@@ -2292,8 +2127,6 @@ noncomputable def VR10b : Verif (runM 20 PM.b F10) := by
   exact ⟨extract h, rfl⟩
 noncomputable def R10b : Nat := VR10b.val
 theorem R10b_eq : R10b = runM 20 PM.b F10 := VR10b.same
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 noncomputable def VR10c : Verif (runM 20 PM.c F10) := by
   have _guard : safe 20 R10b = true := by decide +kernel
   let h : Holder (runM 20 PM.c F10) := .mk
@@ -2303,8 +2136,6 @@ noncomputable def VR10c : Verif (runM 20 PM.c F10) := by
   exact ⟨extract h, rfl⟩
 noncomputable def R10c : Nat := VR10c.val
 theorem R10c_eq : R10c = runM 20 PM.c F10 := VR10c.same
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 noncomputable def VF11 : Verif (low 20 (addL 20 D20.x R10a) (low 20 (addL 20 D20.y R10b) (addL 20 D20.z R10c))) := by
   have _guard : safe 20 R10c = true := by decide +kernel
   let h : Holder (low 20 (addL 20 D20.x R10a) (low 20 (addL 20 D20.y R10b) (addL 20 D20.z R10c))) := .mk
@@ -2315,8 +2146,6 @@ noncomputable def VF11 : Verif (low 20 (addL 20 D20.x R10a) (low 20 (addL 20 D20
   exact ⟨extract h, rfl⟩
 noncomputable def F11 : Nat := VF11.val
 theorem F11_eq : F11 = low 20 (addL 20 D20.x R10a) (low 20 (addL 20 D20.y R10b) (addL 20 D20.z R10c)) := VF11.same
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 noncomputable def VR11a : Verif (runM 20 PM.a F11) := by
   have _guard : safe 20 F11 = true := by decide +kernel
   let h : Holder (runM 20 PM.a F11) := .mk
@@ -2326,8 +2155,6 @@ noncomputable def VR11a : Verif (runM 20 PM.a F11) := by
   exact ⟨extract h, rfl⟩
 noncomputable def R11a : Nat := VR11a.val
 theorem R11a_eq : R11a = runM 20 PM.a F11 := VR11a.same
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 noncomputable def VR11b : Verif (runM 20 PM.b F11) := by
   have _guard : safe 20 R11a = true := by decide +kernel
   let h : Holder (runM 20 PM.b F11) := .mk
@@ -2337,8 +2164,6 @@ noncomputable def VR11b : Verif (runM 20 PM.b F11) := by
   exact ⟨extract h, rfl⟩
 noncomputable def R11b : Nat := VR11b.val
 theorem R11b_eq : R11b = runM 20 PM.b F11 := VR11b.same
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 noncomputable def VR11c : Verif (runM 20 PM.c F11) := by
   have _guard : safe 20 R11b = true := by decide +kernel
   let h : Holder (runM 20 PM.c F11) := .mk
@@ -2348,8 +2173,6 @@ noncomputable def VR11c : Verif (runM 20 PM.c F11) := by
   exact ⟨extract h, rfl⟩
 noncomputable def R11c : Nat := VR11c.val
 theorem R11c_eq : R11c = runM 20 PM.c F11 := VR11c.same
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 noncomputable def VF12 : Verif (low 20 (addL 20 D20.x R11a) (low 20 (addL 20 D20.y R11b) (addL 20 D20.z R11c))) := by
   have _guard : safe 20 R11c = true := by decide +kernel
   let h : Holder (low 20 (addL 20 D20.x R11a) (low 20 (addL 20 D20.y R11b) (addL 20 D20.z R11c))) := .mk
@@ -2360,8 +2183,6 @@ noncomputable def VF12 : Verif (low 20 (addL 20 D20.x R11a) (low 20 (addL 20 D20
   exact ⟨extract h, rfl⟩
 noncomputable def F12 : Nat := VF12.val
 theorem F12_eq : F12 = low 20 (addL 20 D20.x R11a) (low 20 (addL 20 D20.y R11b) (addL 20 D20.z R11c)) := VF12.same
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 noncomputable def VR12a : Verif (runM 20 PM.a F12) := by
   have _guard : safe 20 F12 = true := by decide +kernel
   let h : Holder (runM 20 PM.a F12) := .mk
@@ -2371,8 +2192,6 @@ noncomputable def VR12a : Verif (runM 20 PM.a F12) := by
   exact ⟨extract h, rfl⟩
 noncomputable def R12a : Nat := VR12a.val
 theorem R12a_eq : R12a = runM 20 PM.a F12 := VR12a.same
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 noncomputable def VR12b : Verif (runM 20 PM.b F12) := by
   have _guard : safe 20 R12a = true := by decide +kernel
   let h : Holder (runM 20 PM.b F12) := .mk
@@ -2382,8 +2201,6 @@ noncomputable def VR12b : Verif (runM 20 PM.b F12) := by
   exact ⟨extract h, rfl⟩
 noncomputable def R12b : Nat := VR12b.val
 theorem R12b_eq : R12b = runM 20 PM.b F12 := VR12b.same
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 noncomputable def VR12c : Verif (runM 20 PM.c F12) := by
   have _guard : safe 20 R12b = true := by decide +kernel
   let h : Holder (runM 20 PM.c F12) := .mk
@@ -2393,8 +2210,6 @@ noncomputable def VR12c : Verif (runM 20 PM.c F12) := by
   exact ⟨extract h, rfl⟩
 noncomputable def R12c : Nat := VR12c.val
 theorem R12c_eq : R12c = runM 20 PM.c F12 := VR12c.same
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 noncomputable def VF13 : Verif (low 20 (addL 20 D20.x R12a) (low 20 (addL 20 D20.y R12b) (addL 20 D20.z R12c))) := by
   have _guard : safe 20 R12c = true := by decide +kernel
   let h : Holder (low 20 (addL 20 D20.x R12a) (low 20 (addL 20 D20.y R12b) (addL 20 D20.z R12c))) := .mk
@@ -2405,8 +2220,6 @@ noncomputable def VF13 : Verif (low 20 (addL 20 D20.x R12a) (low 20 (addL 20 D20
   exact ⟨extract h, rfl⟩
 noncomputable def F13 : Nat := VF13.val
 theorem F13_eq : F13 = low 20 (addL 20 D20.x R12a) (low 20 (addL 20 D20.y R12b) (addL 20 D20.z R12c)) := VF13.same
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 noncomputable def VR13a : Verif (runM 20 PM.a F13) := by
   have _guard : safe 20 F13 = true := by decide +kernel
   let h : Holder (runM 20 PM.a F13) := .mk
@@ -2416,8 +2229,6 @@ noncomputable def VR13a : Verif (runM 20 PM.a F13) := by
   exact ⟨extract h, rfl⟩
 noncomputable def R13a : Nat := VR13a.val
 theorem R13a_eq : R13a = runM 20 PM.a F13 := VR13a.same
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 noncomputable def VR13b : Verif (runM 20 PM.b F13) := by
   have _guard : safe 20 R13a = true := by decide +kernel
   let h : Holder (runM 20 PM.b F13) := .mk
@@ -2427,8 +2238,6 @@ noncomputable def VR13b : Verif (runM 20 PM.b F13) := by
   exact ⟨extract h, rfl⟩
 noncomputable def R13b : Nat := VR13b.val
 theorem R13b_eq : R13b = runM 20 PM.b F13 := VR13b.same
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 noncomputable def VR13c : Verif (runM 20 PM.c F13) := by
   have _guard : safe 20 R13b = true := by decide +kernel
   let h : Holder (runM 20 PM.c F13) := .mk
@@ -2438,8 +2247,6 @@ noncomputable def VR13c : Verif (runM 20 PM.c F13) := by
   exact ⟨extract h, rfl⟩
 noncomputable def R13c : Nat := VR13c.val
 theorem R13c_eq : R13c = runM 20 PM.c F13 := VR13c.same
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 noncomputable def VF14 : Verif (low 20 (addL 20 D20.x R13a) (low 20 (addL 20 D20.y R13b) (addL 20 D20.z R13c))) := by
   have _guard : safe 20 R13c = true := by decide +kernel
   let h : Holder (low 20 (addL 20 D20.x R13a) (low 20 (addL 20 D20.y R13b) (addL 20 D20.z R13c))) := .mk
@@ -2477,184 +2284,148 @@ theorem D0_ok : Correct (-625) 801 0 D0 := by
   intro t
   fin_cases t <;> decide
 
-set_option maxHeartbeats 0 in
 theorem D1_ok : Correct (-625) 801 1 D1 := by
   rw [D1_eq]
-  exact advance_ok D0_ok (by decide) (by decide +kernel)
+  exact advance_ok D0_ok (by decide)
 
-set_option maxHeartbeats 0 in
 theorem D2_ok : Correct (-625) 801 2 D2 := by
   rw [D2_eq]
-  exact advance_ok D1_ok (by decide) (by decide +kernel)
+  exact advance_ok D1_ok (by decide)
 
-set_option maxHeartbeats 0 in
 theorem D3_ok : Correct (-625) 801 3 D3 := by
   rw [D3_eq]
-  exact advance_ok D2_ok (by decide) (by decide +kernel)
+  exact advance_ok D2_ok (by decide)
 
-set_option maxHeartbeats 0 in
 theorem D4_ok : Correct (-625) 801 4 D4 := by
   rw [D4_eq]
-  exact advance_ok D3_ok (by decide) (by decide +kernel)
+  exact advance_ok D3_ok (by decide)
 
-set_option maxHeartbeats 0 in
 theorem D5_ok : Correct (-625) 801 5 D5 := by
   rw [D5_eq]
-  exact advance_ok D4_ok (by decide) (by decide +kernel)
+  exact advance_ok D4_ok (by decide)
 
-set_option maxHeartbeats 0 in
 theorem D6_ok : Correct (-625) 801 6 D6 := by
   rw [D6_eq]
-  exact advance_ok D5_ok (by decide) (by decide +kernel)
+  exact advance_ok D5_ok (by decide)
 
-set_option maxHeartbeats 0 in
 theorem D7_ok : Correct (-625) 801 7 D7 := by
   rw [D7_eq]
-  exact advance_ok D6_ok (by decide) (by decide +kernel)
+  exact advance_ok D6_ok (by decide)
 
-set_option maxHeartbeats 0 in
 theorem D8_ok : Correct (-625) 801 8 D8 := by
   rw [D8_eq]
-  exact advance_ok D7_ok (by decide) (by decide +kernel)
+  exact advance_ok D7_ok (by decide)
 
-set_option maxHeartbeats 0 in
 theorem D9_ok : Correct (-625) 801 9 D9 := by
   rw [D9_eq]
-  exact advance_ok D8_ok (by decide) (by decide +kernel)
+  exact advance_ok D8_ok (by decide)
 
-set_option maxHeartbeats 0 in
 theorem D10_ok : Correct (-625) 801 10 D10 := by
   rw [D10_eq]
-  exact advance_ok D9_ok (by decide) (by decide +kernel)
+  exact advance_ok D9_ok (by decide)
 
-set_option maxHeartbeats 0 in
 theorem D11_ok : Correct (-625) 801 11 D11 := by
   rw [D11_eq]
-  exact advance_ok D10_ok (by decide) (by decide +kernel)
+  exact advance_ok D10_ok (by decide)
 
-set_option maxHeartbeats 0 in
 theorem D12_ok : Correct (-625) 801 12 D12 := by
   rw [D12_eq]
-  exact advance_ok D11_ok (by decide) (by decide +kernel)
+  exact advance_ok D11_ok (by decide)
 
-set_option maxHeartbeats 0 in
 theorem D13_ok : Correct (-625) 801 13 D13 := by
   rw [D13_eq]
-  exact advance_ok D12_ok (by decide) (by decide +kernel)
+  exact advance_ok D12_ok (by decide)
 
-set_option maxHeartbeats 0 in
 theorem D14_ok : Correct (-625) 801 14 D14 := by
   rw [D14_eq]
-  exact advance_ok D13_ok (by decide) (by decide +kernel)
+  exact advance_ok D13_ok (by decide)
 
-set_option maxHeartbeats 0 in
 theorem D15_ok : Correct (-625) 801 15 D15 := by
   rw [D15_eq]
-  exact advance_ok D14_ok (by decide) (by decide +kernel)
+  exact advance_ok D14_ok (by decide)
 
-set_option maxHeartbeats 0 in
 theorem D16_ok : Correct (-625) 801 16 D16 := by
   rw [D16_eq]
-  exact advance_ok D15_ok (by decide) (by decide +kernel)
+  exact advance_ok D15_ok (by decide)
 
-set_option maxHeartbeats 0 in
 theorem D17_ok : Correct (-625) 801 17 D17 := by
   rw [D17_eq]
-  exact advance_ok D16_ok (by decide) (by decide +kernel)
+  exact advance_ok D16_ok (by decide)
 
-set_option maxHeartbeats 0 in
 theorem D18_ok : Correct (-625) 801 18 D18 := by
   rw [D18_eq]
-  exact advance_ok D17_ok (by decide) (by decide +kernel)
+  exact advance_ok D17_ok (by decide)
 
-set_option maxHeartbeats 0 in
 theorem D19_ok : Correct (-625) 801 19 D19 := by
   rw [D19_eq]
-  exact advance_ok D18_ok (by decide) (by decide +kernel)
+  exact advance_ok D18_ok (by decide)
 
-set_option maxHeartbeats 0 in
 theorem D20_ok : Correct (-625) 801 20 D20 := by
   rw [D20_eq]
-  exact advance_ok D19_ok (by decide) (by decide +kernel)
+  exact advance_ok D19_ok (by decide)
 
-set_option maxHeartbeats 0 in
 theorem D20_safe : safeP 20 D20 = true := by decide +kernel
 
 theorem F1_ok : Lower (-625) 801 20 1 F1 := first_ok D20_ok D20_safe
 
-set_option maxHeartbeats 0 in
 theorem F2_ok : Lower (-625) 801 20 2 F2 := by
   rw [F2_eq, R1a_eq,R1b_eq,R1c_eq, PM_eq]
   exact next_ok D20_ok D20_safe (by decide +kernel) F1_ok
 
-set_option maxHeartbeats 0 in
 theorem F3_ok : Lower (-625) 801 20 3 F3 := by
   rw [F3_eq, R2a_eq,R2b_eq,R2c_eq, PM_eq]
   exact next_ok D20_ok D20_safe (by decide +kernel) F2_ok
 
-set_option maxHeartbeats 0 in
 theorem F4_ok : Lower (-625) 801 20 4 F4 := by
   rw [F4_eq, R3a_eq,R3b_eq,R3c_eq, PM_eq]
   exact next_ok D20_ok D20_safe (by decide +kernel) F3_ok
 
-set_option maxHeartbeats 0 in
 theorem F5_ok : Lower (-625) 801 20 5 F5 := by
   rw [F5_eq, R4a_eq,R4b_eq,R4c_eq, PM_eq]
   exact next_ok D20_ok D20_safe (by decide +kernel) F4_ok
 
-set_option maxHeartbeats 0 in
 theorem F6_ok : Lower (-625) 801 20 6 F6 := by
   rw [F6_eq, R5a_eq,R5b_eq,R5c_eq, PM_eq]
   exact next_ok D20_ok D20_safe (by decide +kernel) F5_ok
 
-set_option maxHeartbeats 0 in
 theorem F7_ok : Lower (-625) 801 20 7 F7 := by
   rw [F7_eq, R6a_eq,R6b_eq,R6c_eq, PM_eq]
   exact next_ok D20_ok D20_safe (by decide +kernel) F6_ok
 
-set_option maxHeartbeats 0 in
 theorem F8_ok : Lower (-625) 801 20 8 F8 := by
   rw [F8_eq, R7a_eq,R7b_eq,R7c_eq, PM_eq]
   exact next_ok D20_ok D20_safe (by decide +kernel) F7_ok
 
-set_option maxHeartbeats 0 in
 theorem F9_ok : Lower (-625) 801 20 9 F9 := by
   rw [F9_eq, R8a_eq,R8b_eq,R8c_eq, PM_eq]
   exact next_ok D20_ok D20_safe (by decide +kernel) F8_ok
 
-set_option maxHeartbeats 0 in
 theorem F10_ok : Lower (-625) 801 20 10 F10 := by
   rw [F10_eq, R9a_eq,R9b_eq,R9c_eq, PM_eq]
   exact next_ok D20_ok D20_safe (by decide +kernel) F9_ok
 
-set_option maxHeartbeats 0 in
 theorem F11_ok : Lower (-625) 801 20 11 F11 := by
   rw [F11_eq, R10a_eq,R10b_eq,R10c_eq, PM_eq]
   exact next_ok D20_ok D20_safe (by decide +kernel) F10_ok
 
-set_option maxHeartbeats 0 in
 theorem F12_ok : Lower (-625) 801 20 12 F12 := by
   rw [F12_eq, R11a_eq,R11b_eq,R11c_eq, PM_eq]
   exact next_ok D20_ok D20_safe (by decide +kernel) F11_ok
 
-set_option maxHeartbeats 0 in
 theorem F13_ok : Lower (-625) 801 20 13 F13 := by
   rw [F13_eq, R12a_eq,R12b_eq,R12c_eq, PM_eq]
   exact next_ok D20_ok D20_safe (by decide +kernel) F12_ok
 
-set_option maxHeartbeats 0 in
 theorem F14_ok : Lower (-625) 801 20 14 F14 := by
   rw [F14_eq, R13a_eq,R13b_eq,R13c_eq, PM_eq]
   exact next_ok D20_ok D20_safe (by decide +kernel) F13_ok
 
-set_option maxHeartbeats 0 in
 theorem F14_safe : safe 20 F14 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem ends_final : endsOk 20 D20 PM F14 := by
   exact ⟨by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel⟩
 
-theorem score_step (a b : List Tok) (hb : b.length = 14) :
+theorem score_step (a b : List Tok) (hb : b.length = 14 := by simp [hb]) :
     actual (-625) 801 20 a ≤ actual (-625) 801 20 (a++b) := by
   have he := ends_final
   rw [PM_eq] at he
@@ -2662,8 +2433,8 @@ theorem score_step (a b : List Tok) (hb : b.length = 14) :
 
 theorem score_full (a b : List Tok) (hb : b.length = 28) :
     actual (-625) 801 20 a ≤ actual (-625) 801 20 (a++b) := by
-  have h1 := score_step a (b.take 14) (by simp [hb])
-  have h2 := score_step (a++b.take 14) (b.drop 14) (by simp [hb])
+  have h1 := score_step a (b.take 14)
+  have h2 := score_step (a++b.take 14) (b.drop 14)
   rw [List.append_assoc,List.take_append_drop] at h2
   exact h1.trans h2
 

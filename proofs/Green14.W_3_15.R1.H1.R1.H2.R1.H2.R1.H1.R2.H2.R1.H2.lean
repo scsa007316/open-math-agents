@@ -1,5 +1,9 @@
 import OMAReductions.R_Green14_W_3_15_R1_H1_R1_H2_R1_H2_R1_H1_R2_H2_R1
 import Mathlib
+set_option maxHeartbeats 0 in
+section
+set_option maxRecDepth 30000 in
+section
 
 /-! The bitmask invariants and arithmetic-progression recognition are adapted
 from the merged W(3,15) midpoint checker (blob d19132d916ee88e240cc7943725ae4491ee4f6f7).
@@ -96,7 +100,7 @@ private def NoBlueRuns (c : Nat → Bool) : Prop :=
 
 private def no_red_middle {c : Nat → Bool} (h : NoRedTriples c)
     {p q r : Nat} (hp : HasRed c p) (hq : HasRed c q) (hr : HasRed c r)
-    (he : p + q = 2*r) (hne : p ≠ q) : False := by
+    (hne : p ≠ q := by intro he; omega) (he : p + q = 2*r := by omega) : False := by
   rcases lt_or_gt_of_ne hne with hlt | hgt
   · have mid : p + (r-p) = r := by omega
     have last : p + 2*(r-p) = q := by omega
@@ -129,19 +133,19 @@ private def avoid_correct {s : State} {c : Nat → Bool} {p q : Nat}
   · obtain ⟨r, hr, hidx⟩ := valid.reflect _ hmark
     have hrlt := hr.1
     simp only [board, stride] at hidx hbound hrlt
-    exact no_red_middle h hq hr hp (by omega) (by intro he; omega)
+    exact no_red_middle h hq hr hp
   · obtain ⟨r, hr, hidx⟩ := valid.double _ hmark
     simp only [stride] at hidx
-    exact no_red_middle h hp hq hr (by omega) hne
+    exact no_red_middle h hp hq hr hne
   · split at hmark
     · rename_i hpEven
       obtain ⟨r, hr, hrEven, hidx⟩ := valid.even _ hmark
       simp only [stride] at hidx hbound
-      exact no_red_middle h hp hr hq (by omega) (by intro he; omega)
+      exact no_red_middle h hp hr hq
     · rename_i hpOdd
       obtain ⟨r, hr, hrOdd, hidx⟩ := valid.odd _ hmark
       simp only [stride] at hidx hbound
-      exact no_red_middle h hp hr hq (by omega) (by intro he; omega)
+      exact no_red_middle h hp hr hq
 
 private def erase_compatible {s : State} {c : Nat → Bool} {p : Nat}
     (valid : Compatible s c) (hp : ¬ HasRed c p) : Compatible (erase s p) c := by
@@ -387,7 +391,7 @@ private def nextAction_sound (s : State) (i : Nat) (c : Nat → Bool)
 private def check (n : Nat) (s : State) (i : Nat) : Bool := checkWith nextAction n s i
 
 private def check_sound (n : Nat) (s : State) (i : Nat)
-    (ok : check n s i = true) : Closed s :=
+    (ok : check n s i = true := by decide +kernel) : Closed s :=
   checkWith_sound nextAction nextAction_sound n s i ok
 
 private def splitClosed (s : State) (p : Nat)
@@ -398,19 +402,12 @@ private def splitClosed (s : State) (p : Nat)
   · exact second c hr hb (erase_compatible hc hp)
 
 private def forceClosed (s : State) (a d p : Nat)
-    (cert : rawAction s (some (a,d)) 0 false = .forced a d p)
-    (next : Closed (choose s p)) : Closed s := by
+    
+    (next : Closed (choose s p)) (cert : rawAction s (some (a,d)) 0 false = .forced a d p := by decide +kernel) : Closed s := by
   intro c hr hb hc
   have h := raw_sound s (some (a,d)) 0 false c hc hb
   have hp : HasRed c p := by simpa [cert,Action.Sound] using h
   exact next c hr hb (choose_compatible hc hr hp)
-
-private def conflictClosed (s : State) (a d : Nat)
-    (cert : rawAction s (some (a,d)) 0 false = .conflict a d) : Closed s := by
-  intro c _ hb hc
-  have h := raw_sound s (some (a,d)) 0 false c hc hb
-  simpa [cert,Action.Sound] using h
-
 
 private def prefix0 : State := initial
 
@@ -1224,20 +1221,14 @@ private def s399 : State := erase s397 107
 
 private def s400 : State := erase s396 73
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c400 : Closed s400 :=
-  check_sound 218 s400 23550 (by decide +kernel)
+  check_sound 218 s400 23550
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c399 : Closed s399 :=
-  check_sound 218 s399 47100 (by decide +kernel)
+  check_sound 218 s399 47100
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c398 : Closed s398 :=
-  check_sound 218 s398 47099 (by decide +kernel)
+  check_sound 218 s398 47099
 
 private def c397 : Closed s397 :=
   splitClosed s397 107 c398 c399
@@ -1246,30 +1237,22 @@ private def c396 : Closed s396 :=
   splitClosed s396 73 c397 c400
 
 private def c395 : Closed s395 :=
-  forceClosed s395 81 4 133 (by decide +kernel) c396
+  forceClosed s395 81 4 133 c396
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c394 : Closed s394 :=
-  check_sound 218 s394 94198 (by decide +kernel)
+  check_sound 218 s394 94198
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c393 : Closed s393 :=
-  check_sound 218 s393 94197 (by decide +kernel)
+  check_sound 218 s393 94197
 
 private def c392 : Closed s392 :=
   splitClosed s392 107 c393 c394
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c391 : Closed s391 :=
-  check_sound 218 s391 94196 (by decide +kernel)
+  check_sound 218 s391 94196
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c390 : Closed s390 :=
-  check_sound 218 s390 94195 (by decide +kernel)
+  check_sound 218 s390 94195
 
 private def c389 : Closed s389 :=
   splitClosed s389 73 c390 c391
@@ -1277,20 +1260,14 @@ private def c389 : Closed s389 :=
 private def c388 : Closed s388 :=
   splitClosed s388 103 c389 c392
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c387 : Closed s387 :=
-  check_sound 218 s387 47096 (by decide +kernel)
+  check_sound 218 s387 47096
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c386 : Closed s386 :=
-  check_sound 218 s386 94192 (by decide +kernel)
+  check_sound 218 s386 94192
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c385 : Closed s385 :=
-  check_sound 218 s385 94191 (by decide +kernel)
+  check_sound 218 s385 94191
 
 private def c384 : Closed s384 :=
   splitClosed s384 96 c385 c386
@@ -1304,34 +1281,26 @@ private def c382 : Closed s382 :=
 private def c381 : Closed s381 :=
   splitClosed s381 125 c382 c395
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c380 : Closed s380 :=
-  check_sound 218 s380 47094 (by decide +kernel)
+  check_sound 218 s380 47094
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c379 : Closed s379 :=
-  check_sound 218 s379 47093 (by decide +kernel)
+  check_sound 218 s379 47093
 
 private def c378 : Closed s378 :=
   splitClosed s378 77 c379 c380
 
 private def c377 : Closed s377 :=
-  forceClosed s377 89 2 115 (by decide +kernel) c378
+  forceClosed s377 89 2 115 c378
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c376 : Closed s376 :=
-  check_sound 218 s376 23545 (by decide +kernel)
+  check_sound 218 s376 23545
 
 private def c375 : Closed s375 :=
   splitClosed s375 107 c376 c377
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c374 : Closed s374 :=
-  check_sound 218 s374 11771 (by decide +kernel)
+  check_sound 218 s374 11771
 
 private def c373 : Closed s373 :=
   splitClosed s373 99 c374 c375
@@ -1339,41 +1308,29 @@ private def c373 : Closed s373 :=
 private def c372 : Closed s372 :=
   splitClosed s372 121 c373 c381
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c371 : Closed s371 :=
-  check_sound 218 s371 23542 (by decide +kernel)
+  check_sound 218 s371 23542
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c370 : Closed s370 :=
-  check_sound 218 s370 23541 (by decide +kernel)
+  check_sound 218 s370 23541
 
 private def c369 : Closed s369 :=
   splitClosed s369 77 c370 c371
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c368 : Closed s368 :=
-  check_sound 218 s368 11769 (by decide +kernel)
+  check_sound 218 s368 11769
 
 private def c367 : Closed s367 :=
   splitClosed s367 73 c368 c369
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c366 : Closed s366 :=
-  check_sound 218 s366 11768 (by decide +kernel)
+  check_sound 218 s366 11768
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c365 : Closed s365 :=
-  check_sound 218 s365 23536 (by decide +kernel)
+  check_sound 218 s365 23536
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c364 : Closed s364 :=
-  check_sound 218 s364 23535 (by decide +kernel)
+  check_sound 218 s364 23535
 
 private def c363 : Closed s363 :=
   splitClosed s363 48 c364 c365
@@ -1387,28 +1344,20 @@ private def c361 : Closed s361 :=
 private def c360 : Closed s360 :=
   splitClosed s360 117 c361 c372
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c359 : Closed s359 :=
-  check_sound 218 s359 376574 (by decide +kernel)
+  check_sound 218 s359 376574
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c358 : Closed s358 :=
-  check_sound 218 s358 376573 (by decide +kernel)
+  check_sound 218 s358 376573
 
 private def c357 : Closed s357 :=
   splitClosed s357 21 c358 c359
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c356 : Closed s356 :=
-  check_sound 218 s356 376572 (by decide +kernel)
+  check_sound 218 s356 376572
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c355 : Closed s355 :=
-  check_sound 218 s355 376571 (by decide +kernel)
+  check_sound 218 s355 376571
 
 private def c354 : Closed s354 :=
   splitClosed s354 125 c355 c356
@@ -1416,34 +1365,26 @@ private def c354 : Closed s354 :=
 private def c353 : Closed s353 :=
   splitClosed s353 45 c354 c357
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c352 : Closed s352 :=
-  check_sound 218 s352 94141 (by decide +kernel)
+  check_sound 218 s352 94141
 
 private def c351 : Closed s351 :=
   splitClosed s351 117 c352 c353
 
 private def c350 : Closed s350 :=
-  forceClosed s350 53 4 73 (by decide +kernel) c351
+  forceClosed s350 53 4 73 c351
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c349 : Closed s349 :=
-  check_sound 218 s349 188282 (by decide +kernel)
+  check_sound 218 s349 188282
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c348 : Closed s348 :=
-  check_sound 218 s348 188281 (by decide +kernel)
+  check_sound 218 s348 188281
 
 private def c347 : Closed s347 :=
   splitClosed s347 94 c348 c349
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c346 : Closed s346 :=
-  check_sound 218 s346 94139 (by decide +kernel)
+  check_sound 218 s346 94139
 
 private def c345 : Closed s345 :=
   splitClosed s345 96 c346 c347
@@ -1451,31 +1392,23 @@ private def c345 : Closed s345 :=
 private def c344 : Closed s344 :=
   splitClosed s344 77 c345 c350
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c343 : Closed s343 :=
-  check_sound 218 s343 188278 (by decide +kernel)
+  check_sound 218 s343 188278
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c342 : Closed s342 :=
-  check_sound 218 s342 188277 (by decide +kernel)
+  check_sound 218 s342 188277
 
 private def c341 : Closed s341 :=
   splitClosed s341 98 c342 c343
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c340 : Closed s340 :=
-  check_sound 218 s340 94137 (by decide +kernel)
+  check_sound 218 s340 94137
 
 private def c339 : Closed s339 :=
   splitClosed s339 94 c340 c341
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c338 : Closed s338 :=
-  check_sound 218 s338 47067 (by decide +kernel)
+  check_sound 218 s338 47067
 
 private def c337 : Closed s337 :=
   splitClosed s337 96 c338 c339
@@ -1483,39 +1416,29 @@ private def c337 : Closed s337 :=
 private def c336 : Closed s336 :=
   splitClosed s336 69 c337 c344
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c335 : Closed s335 :=
-  check_sound 218 s335 188270 (by decide +kernel)
+  check_sound 218 s335 188270
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c334 : Closed s334 :=
-  check_sound 218 s334 188269 (by decide +kernel)
+  check_sound 218 s334 188269
 
 private def c333 : Closed s333 :=
   splitClosed s333 96 c334 c335
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c332 : Closed s332 :=
-  check_sound 218 s332 94133 (by decide +kernel)
+  check_sound 218 s332 94133
 
 private def c331 : Closed s331 :=
   splitClosed s331 86 c332 c333
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c330 : Closed s330 :=
-  check_sound 218 s330 47065 (by decide +kernel)
+  check_sound 218 s330 47065
 
 private def c329 : Closed s329 :=
   splitClosed s329 51 c330 c331
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c328 : Closed s328 :=
-  check_sound 218 s328 23531 (by decide +kernel)
+  check_sound 218 s328 23531
 
 private def c327 : Closed s327 :=
   splitClosed s327 71 c328 c329
@@ -1523,55 +1446,41 @@ private def c327 : Closed s327 :=
 private def c326 : Closed s326 :=
   splitClosed s326 65 c327 c336
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c325 : Closed s325 :=
-  check_sound 218 s325 376510 (by decide +kernel)
+  check_sound 218 s325 376510
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c324 : Closed s324 :=
-  check_sound 218 s324 376509 (by decide +kernel)
+  check_sound 218 s324 376509
 
 private def c323 : Closed s323 :=
   splitClosed s323 98 c324 c325
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c322 : Closed s322 :=
-  check_sound 218 s322 188253 (by decide +kernel)
+  check_sound 218 s322 188253
 
 private def c321 : Closed s321 :=
   splitClosed s321 96 c322 c323
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c320 : Closed s320 :=
-  check_sound 218 s320 94125 (by decide +kernel)
+  check_sound 218 s320 94125
 
 private def c319 : Closed s319 :=
   splitClosed s319 95 c320 c321
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c318 : Closed s318 :=
-  check_sound 218 s318 47061 (by decide +kernel)
+  check_sound 218 s318 47061
 
 private def c317 : Closed s317 :=
   splitClosed s317 99 c318 c319
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c316 : Closed s316 :=
-  check_sound 218 s316 23529 (by decide +kernel)
+  check_sound 218 s316 23529
 
 private def c315 : Closed s315 :=
   splitClosed s315 94 c316 c317
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c314 : Closed s314 :=
-  check_sound 218 s314 11763 (by decide +kernel)
+  check_sound 218 s314 11763
 
 private def c313 : Closed s313 :=
   splitClosed s313 92 c314 c315
@@ -1579,39 +1488,29 @@ private def c313 : Closed s313 :=
 private def c312 : Closed s312 :=
   splitClosed s312 57 c313 c326
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c311 : Closed s311 :=
-  check_sound 218 s311 47054 (by decide +kernel)
+  check_sound 218 s311 47054
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c310 : Closed s310 :=
-  check_sound 218 s310 47053 (by decide +kernel)
+  check_sound 218 s310 47053
 
 private def c309 : Closed s309 :=
   splitClosed s309 99 c310 c311
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c308 : Closed s308 :=
-  check_sound 218 s308 23525 (by decide +kernel)
+  check_sound 218 s308 23525
 
 private def c307 : Closed s307 :=
   splitClosed s307 98 c308 c309
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c306 : Closed s306 :=
-  check_sound 218 s306 11761 (by decide +kernel)
+  check_sound 218 s306 11761
 
 private def c305 : Closed s305 :=
   splitClosed s305 94 c306 c307
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c304 : Closed s304 :=
-  check_sound 218 s304 5879 (by decide +kernel)
+  check_sound 218 s304 5879
 
 private def c303 : Closed s303 :=
   splitClosed s303 96 c304 c305
@@ -1622,20 +1521,14 @@ private def c302 : Closed s302 :=
 private def c301 : Closed s301 :=
   splitClosed s301 113 c302 c360
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c300 : Closed s300 :=
-  check_sound 218 s300 11758 (by decide +kernel)
+  check_sound 218 s300 11758
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c299 : Closed s299 :=
-  check_sound 218 s299 23516 (by decide +kernel)
+  check_sound 218 s299 23516
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c298 : Closed s298 :=
-  check_sound 218 s298 23515 (by decide +kernel)
+  check_sound 218 s298 23515
 
 private def c297 : Closed s297 :=
   splitClosed s297 86 c298 c299
@@ -1643,39 +1536,29 @@ private def c297 : Closed s297 :=
 private def c296 : Closed s296 :=
   splitClosed s296 94 c297 c300
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c295 : Closed s295 :=
-  check_sound 218 s295 5877 (by decide +kernel)
+  check_sound 218 s295 5877
 
 private def c294 : Closed s294 :=
   splitClosed s294 90 c295 c296
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c293 : Closed s293 :=
-  check_sound 218 s293 2937 (by decide +kernel)
+  check_sound 218 s293 2937
 
 private def c292 : Closed s292 :=
   splitClosed s292 95 c293 c294
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c291 : Closed s291 :=
-  check_sound 218 s291 5874 (by decide +kernel)
+  check_sound 218 s291 5874
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c290 : Closed s290 :=
-  check_sound 218 s290 5873 (by decide +kernel)
+  check_sound 218 s290 5873
 
 private def c289 : Closed s289 :=
   splitClosed s289 106 c290 c291
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c288 : Closed s288 :=
-  check_sound 218 s288 2935 (by decide +kernel)
+  check_sound 218 s288 2935
 
 private def c287 : Closed s287 :=
   splitClosed s287 86 c288 c289
@@ -1686,20 +1569,14 @@ private def c286 : Closed s286 :=
 private def c285 : Closed s285 :=
   splitClosed s285 105 c286 c301
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c284 : Closed s284 :=
-  check_sound 218 s284 93950 (by decide +kernel)
+  check_sound 218 s284 93950
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c283 : Closed s283 :=
-  check_sound 218 s283 187900 (by decide +kernel)
+  check_sound 218 s283 187900
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c282 : Closed s282 :=
-  check_sound 218 s282 187899 (by decide +kernel)
+  check_sound 218 s282 187899
 
 private def c281 : Closed s281 :=
   splitClosed s281 65 c282 c283
@@ -1708,25 +1585,19 @@ private def c280 : Closed s280 :=
   splitClosed s280 55 c281 c284
 
 private def c279 : Closed s279 :=
-  forceClosed s279 58 3 88 (by decide +kernel) c280
+  forceClosed s279 58 3 88 c280
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c278 : Closed s278 :=
-  check_sound 218 s278 187898 (by decide +kernel)
+  check_sound 218 s278 187898
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c277 : Closed s277 :=
-  check_sound 218 s277 187897 (by decide +kernel)
+  check_sound 218 s277 187897
 
 private def c276 : Closed s276 :=
   splitClosed s276 49 c277 c278
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c275 : Closed s275 :=
-  check_sound 218 s275 93947 (by decide +kernel)
+  check_sound 218 s275 93947
 
 private def c274 : Closed s274 :=
   splitClosed s274 55 c275 c276
@@ -1734,15 +1605,11 @@ private def c274 : Closed s274 :=
 private def c273 : Closed s273 :=
   splitClosed s273 82 c274 c279
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c272 : Closed s272 :=
-  check_sound 218 s272 46972 (by decide +kernel)
+  check_sound 218 s272 46972
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c271 : Closed s271 :=
-  check_sound 218 s271 46971 (by decide +kernel)
+  check_sound 218 s271 46971
 
 private def c270 : Closed s270 :=
   splitClosed s270 121 c271 c272
@@ -1750,36 +1617,26 @@ private def c270 : Closed s270 :=
 private def c269 : Closed s269 :=
   splitClosed s269 76 c270 c273
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c268 : Closed s268 :=
-  check_sound 218 s268 187886 (by decide +kernel)
+  check_sound 218 s268 187886
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c267 : Closed s267 :=
-  check_sound 218 s267 187885 (by decide +kernel)
+  check_sound 218 s267 187885
 
 private def c266 : Closed s266 :=
   splitClosed s266 43 c267 c268
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c265 : Closed s265 :=
-  check_sound 218 s265 93941 (by decide +kernel)
+  check_sound 218 s265 93941
 
 private def c264 : Closed s264 :=
   splitClosed s264 49 c265 c266
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c263 : Closed s263 :=
-  check_sound 218 s263 93940 (by decide +kernel)
+  check_sound 218 s263 93940
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c262 : Closed s262 :=
-  check_sound 218 s262 93939 (by decide +kernel)
+  check_sound 218 s262 93939
 
 private def c261 : Closed s261 :=
   splitClosed s261 139 c262 c263
@@ -1787,10 +1644,8 @@ private def c261 : Closed s261 :=
 private def c260 : Closed s260 :=
   splitClosed s260 55 c261 c264
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c259 : Closed s259 :=
-  check_sound 218 s259 23483 (by decide +kernel)
+  check_sound 218 s259 23483
 
 private def c258 : Closed s258 :=
   splitClosed s258 103 c259 c260
@@ -1798,39 +1653,29 @@ private def c258 : Closed s258 :=
 private def c257 : Closed s257 :=
   splitClosed s257 70 c258 c269
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c256 : Closed s256 :=
-  check_sound 218 s256 93934 (by decide +kernel)
+  check_sound 218 s256 93934
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c255 : Closed s255 :=
-  check_sound 218 s255 93933 (by decide +kernel)
+  check_sound 218 s255 93933
 
 private def c254 : Closed s254 :=
   splitClosed s254 63 c255 c256
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c253 : Closed s253 :=
-  check_sound 218 s253 46965 (by decide +kernel)
+  check_sound 218 s253 46965
 
 private def c252 : Closed s252 :=
   splitClosed s252 59 c253 c254
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c251 : Closed s251 :=
-  check_sound 218 s251 23481 (by decide +kernel)
+  check_sound 218 s251 23481
 
 private def c250 : Closed s250 :=
   splitClosed s250 60 c251 c252
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c249 : Closed s249 :=
-  check_sound 218 s249 11739 (by decide +kernel)
+  check_sound 218 s249 11739
 
 private def c248 : Closed s248 :=
   splitClosed s248 65 c249 c250
@@ -1838,60 +1683,44 @@ private def c248 : Closed s248 :=
 private def c247 : Closed s247 :=
   splitClosed s247 79 c248 c257
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c246 : Closed s246 :=
-  check_sound 218 s246 93918 (by decide +kernel)
+  check_sound 218 s246 93918
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c245 : Closed s245 :=
-  check_sound 218 s245 93917 (by decide +kernel)
+  check_sound 218 s245 93917
 
 private def c244 : Closed s244 :=
   splitClosed s244 53 c245 c246
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c243 : Closed s243 :=
-  check_sound 218 s243 46957 (by decide +kernel)
+  check_sound 218 s243 46957
 
 private def c242 : Closed s242 :=
   splitClosed s242 57 c243 c244
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c241 : Closed s241 :=
-  check_sound 218 s241 23477 (by decide +kernel)
+  check_sound 218 s241 23477
 
 private def c240 : Closed s240 :=
   splitClosed s240 49 c241 c242
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c239 : Closed s239 :=
-  check_sound 218 s239 93910 (by decide +kernel)
+  check_sound 218 s239 93910
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c238 : Closed s238 :=
-  check_sound 218 s238 93909 (by decide +kernel)
+  check_sound 218 s238 93909
 
 private def c237 : Closed s237 :=
   splitClosed s237 114 c238 c239
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c236 : Closed s236 :=
-  check_sound 218 s236 46953 (by decide +kernel)
+  check_sound 218 s236 46953
 
 private def c235 : Closed s235 :=
   splitClosed s235 79 c236 c237
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c234 : Closed s234 :=
-  check_sound 218 s234 23475 (by decide +kernel)
+  check_sound 218 s234 23475
 
 private def c233 : Closed s233 :=
   splitClosed s233 121 c234 c235
@@ -1899,23 +1728,17 @@ private def c233 : Closed s233 :=
 private def c232 : Closed s232 :=
   splitClosed s232 41 c233 c240
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c231 : Closed s231 :=
-  check_sound 218 s231 23474 (by decide +kernel)
+  check_sound 218 s231 23474
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c230 : Closed s230 :=
-  check_sound 218 s230 23473 (by decide +kernel)
+  check_sound 218 s230 23473
 
 private def c229 : Closed s229 :=
   splitClosed s229 51 c230 c231
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c228 : Closed s228 :=
-  check_sound 218 s228 11735 (by decide +kernel)
+  check_sound 218 s228 11735
 
 private def c227 : Closed s227 :=
   splitClosed s227 139 c228 c229
@@ -1926,36 +1749,26 @@ private def c226 : Closed s226 :=
 private def c225 : Closed s225 :=
   splitClosed s225 67 c226 c247
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c224 : Closed s224 :=
-  check_sound 218 s224 23470 (by decide +kernel)
+  check_sound 218 s224 23470
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c223 : Closed s223 :=
-  check_sound 218 s223 23469 (by decide +kernel)
+  check_sound 218 s223 23469
 
 private def c222 : Closed s222 :=
   splitClosed s222 34 c223 c224
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c221 : Closed s221 :=
-  check_sound 218 s221 11733 (by decide +kernel)
+  check_sound 218 s221 11733
 
 private def c220 : Closed s220 :=
   splitClosed s220 48 c221 c222
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c219 : Closed s219 :=
-  check_sound 218 s219 11732 (by decide +kernel)
+  check_sound 218 s219 11732
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c218 : Closed s218 :=
-  check_sound 218 s218 11731 (by decide +kernel)
+  check_sound 218 s218 11731
 
 private def c217 : Closed s217 :=
   splitClosed s217 26 c218 c219
@@ -1963,10 +1776,8 @@ private def c217 : Closed s217 :=
 private def c216 : Closed s216 :=
   splitClosed s216 55 c217 c220
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c215 : Closed s215 :=
-  check_sound 218 s215 2931 (by decide +kernel)
+  check_sound 218 s215 2931
 
 private def c214 : Closed s214 :=
   splitClosed s214 76 c215 c216
@@ -1974,36 +1785,26 @@ private def c214 : Closed s214 :=
 private def c213 : Closed s213 :=
   splitClosed s213 64 c214 c225
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c212 : Closed s212 :=
-  check_sound 218 s212 93822 (by decide +kernel)
+  check_sound 218 s212 93822
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c211 : Closed s211 :=
-  check_sound 218 s211 93821 (by decide +kernel)
+  check_sound 218 s211 93821
 
 private def c210 : Closed s210 :=
   splitClosed s210 82 c211 c212
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c209 : Closed s209 :=
-  check_sound 218 s209 46909 (by decide +kernel)
+  check_sound 218 s209 46909
 
 private def c208 : Closed s208 :=
   splitClosed s208 76 c209 c210
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c207 : Closed s207 :=
-  check_sound 218 s207 46908 (by decide +kernel)
+  check_sound 218 s207 46908
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c206 : Closed s206 :=
-  check_sound 218 s206 46907 (by decide +kernel)
+  check_sound 218 s206 46907
 
 private def c205 : Closed s205 :=
   splitClosed s205 55 c206 c207
@@ -2011,23 +1812,17 @@ private def c205 : Closed s205 :=
 private def c204 : Closed s204 :=
   splitClosed s204 70 c205 c208
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c203 : Closed s203 :=
-  check_sound 218 s203 11725 (by decide +kernel)
+  check_sound 218 s203 11725
 
 private def c202 : Closed s202 :=
   splitClosed s202 103 c203 c204
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c201 : Closed s201 :=
-  check_sound 218 s201 11724 (by decide +kernel)
+  check_sound 218 s201 11724
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c200 : Closed s200 :=
-  check_sound 218 s200 11723 (by decide +kernel)
+  check_sound 218 s200 11723
 
 private def c199 : Closed s199 :=
   splitClosed s199 65 c200 c201
@@ -2035,23 +1830,17 @@ private def c199 : Closed s199 :=
 private def c198 : Closed s198 :=
   splitClosed s198 79 c199 c202
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c197 : Closed s197 :=
-  check_sound 218 s197 11722 (by decide +kernel)
+  check_sound 218 s197 11722
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c196 : Closed s196 :=
-  check_sound 218 s196 11721 (by decide +kernel)
+  check_sound 218 s196 11721
 
 private def c195 : Closed s195 :=
   splitClosed s195 57 c196 c197
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c194 : Closed s194 :=
-  check_sound 218 s194 5859 (by decide +kernel)
+  check_sound 218 s194 5859
 
 private def c193 : Closed s193 :=
   splitClosed s193 41 c194 c195
@@ -2059,10 +1848,8 @@ private def c193 : Closed s193 :=
 private def c192 : Closed s192 :=
   splitClosed s192 67 c193 c198
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c191 : Closed s191 :=
-  check_sound 218 s191 1463 (by decide +kernel)
+  check_sound 218 s191 1463
 
 private def c190 : Closed s190 :=
   splitClosed s190 64 c191 c192
@@ -2073,52 +1860,38 @@ private def c189 : Closed s189 :=
 private def c188 : Closed s188 :=
   splitClosed s188 101 c189 c285
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c187 : Closed s187 :=
-  check_sound 218 s187 2926 (by decide +kernel)
+  check_sound 218 s187 2926
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c186 : Closed s186 :=
-  check_sound 218 s186 2925 (by decide +kernel)
+  check_sound 218 s186 2925
 
 private def c185 : Closed s185 :=
   splitClosed s185 98 c186 c187
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c184 : Closed s184 :=
-  check_sound 218 s184 23406 (by decide +kernel)
+  check_sound 218 s184 23406
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c183 : Closed s183 :=
-  check_sound 218 s183 23405 (by decide +kernel)
+  check_sound 218 s183 23405
 
 private def c182 : Closed s182 :=
   splitClosed s182 56 c183 c184
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c181 : Closed s181 :=
-  check_sound 218 s181 11701 (by decide +kernel)
+  check_sound 218 s181 11701
 
 private def c180 : Closed s180 :=
   splitClosed s180 96 c181 c182
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c179 : Closed s179 :=
-  check_sound 218 s179 5849 (by decide +kernel)
+  check_sound 218 s179 5849
 
 private def c178 : Closed s178 :=
   splitClosed s178 76 c179 c180
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c177 : Closed s177 :=
-  check_sound 218 s177 2923 (by decide +kernel)
+  check_sound 218 s177 2923
 
 private def c176 : Closed s176 :=
   splitClosed s176 71 c177 c178
@@ -2126,15 +1899,11 @@ private def c176 : Closed s176 :=
 private def c175 : Closed s175 :=
   splitClosed s175 113 c176 c185
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c174 : Closed s174 :=
-  check_sound 218 s174 1460 (by decide +kernel)
+  check_sound 218 s174 1460
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c173 : Closed s173 :=
-  check_sound 218 s173 1459 (by decide +kernel)
+  check_sound 218 s173 1459
 
 private def c172 : Closed s172 :=
   splitClosed s172 76 c173 c174
@@ -2142,23 +1911,17 @@ private def c172 : Closed s172 :=
 private def c171 : Closed s171 :=
   splitClosed s171 95 c172 c175
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c170 : Closed s170 :=
-  check_sound 218 s170 1458 (by decide +kernel)
+  check_sound 218 s170 1458
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c169 : Closed s169 :=
-  check_sound 218 s169 1457 (by decide +kernel)
+  check_sound 218 s169 1457
 
 private def c168 : Closed s168 :=
   splitClosed s168 117 c169 c170
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c167 : Closed s167 :=
-  check_sound 218 s167 727 (by decide +kernel)
+  check_sound 218 s167 727
 
 private def c166 : Closed s166 :=
   splitClosed s166 125 c167 c168
@@ -2169,28 +1932,20 @@ private def c165 : Closed s165 :=
 private def c164 : Closed s164 :=
   splitClosed s164 97 c165 c188
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c163 : Closed s163 :=
-  check_sound 218 s163 23294 (by decide +kernel)
+  check_sound 218 s163 23294
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c162 : Closed s162 :=
-  check_sound 218 s162 93178 (by decide +kernel)
+  check_sound 218 s162 93178
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c161 : Closed s161 :=
-  check_sound 218 s161 93177 (by decide +kernel)
+  check_sound 218 s161 93177
 
 private def c160 : Closed s160 :=
   splitClosed s160 101 c161 c162
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c159 : Closed s159 :=
-  check_sound 218 s159 46587 (by decide +kernel)
+  check_sound 218 s159 46587
 
 private def c158 : Closed s158 :=
   splitClosed s158 105 c159 c160
@@ -2198,23 +1953,17 @@ private def c158 : Closed s158 :=
 private def c157 : Closed s157 :=
   splitClosed s157 131 c158 c163
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c156 : Closed s156 :=
-  check_sound 218 s156 46586 (by decide +kernel)
+  check_sound 218 s156 46586
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c155 : Closed s155 :=
-  check_sound 218 s155 46585 (by decide +kernel)
+  check_sound 218 s155 46585
 
 private def c154 : Closed s154 :=
   splitClosed s154 97 c155 c156
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c153 : Closed s153 :=
-  check_sound 218 s153 23291 (by decide +kernel)
+  check_sound 218 s153 23291
 
 private def c152 : Closed s152 :=
   splitClosed s152 103 c153 c154
@@ -2222,39 +1971,29 @@ private def c152 : Closed s152 :=
 private def c151 : Closed s151 :=
   splitClosed s151 125 c152 c157
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c150 : Closed s150 :=
-  check_sound 218 s150 5821 (by decide +kernel)
+  check_sound 218 s150 5821
 
 private def c149 : Closed s149 :=
   splitClosed s149 123 c150 c151
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c148 : Closed s148 :=
-  check_sound 218 s148 2909 (by decide +kernel)
+  check_sound 218 s148 2909
 
 private def c147 : Closed s147 :=
   splitClosed s147 121 c148 c149
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c146 : Closed s146 :=
-  check_sound 218 s146 5818 (by decide +kernel)
+  check_sound 218 s146 5818
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c145 : Closed s145 :=
-  check_sound 218 s145 5817 (by decide +kernel)
+  check_sound 218 s145 5817
 
 private def c144 : Closed s144 :=
   splitClosed s144 133 c145 c146
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c143 : Closed s143 :=
-  check_sound 218 s143 2907 (by decide +kernel)
+  check_sound 218 s143 2907
 
 private def c142 : Closed s142 :=
   splitClosed s142 121 c143 c144
@@ -2262,23 +2001,17 @@ private def c142 : Closed s142 :=
 private def c141 : Closed s141 :=
   splitClosed s141 119 c142 c147
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c140 : Closed s140 :=
-  check_sound 218 s140 2906 (by decide +kernel)
+  check_sound 218 s140 2906
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c139 : Closed s139 :=
-  check_sound 218 s139 2905 (by decide +kernel)
+  check_sound 218 s139 2905
 
 private def c138 : Closed s138 :=
   splitClosed s138 131 c139 c140
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c137 : Closed s137 :=
-  check_sound 218 s137 1451 (by decide +kernel)
+  check_sound 218 s137 1451
 
 private def c136 : Closed s136 :=
   splitClosed s136 139 c137 c138
@@ -2286,39 +2019,29 @@ private def c136 : Closed s136 :=
 private def c135 : Closed s135 :=
   splitClosed s135 117 c136 c141
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c134 : Closed s134 :=
-  check_sound 218 s134 5806 (by decide +kernel)
+  check_sound 218 s134 5806
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c133 : Closed s133 :=
-  check_sound 218 s133 5805 (by decide +kernel)
+  check_sound 218 s133 5805
 
 private def c132 : Closed s132 :=
   splitClosed s132 131 c133 c134
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c131 : Closed s131 :=
-  check_sound 218 s131 2901 (by decide +kernel)
+  check_sound 218 s131 2901
 
 private def c130 : Closed s130 :=
   splitClosed s130 125 c131 c132
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c129 : Closed s129 :=
-  check_sound 218 s129 1449 (by decide +kernel)
+  check_sound 218 s129 1449
 
 private def c128 : Closed s128 :=
   splitClosed s128 119 c129 c130
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c127 : Closed s127 :=
-  check_sound 218 s127 723 (by decide +kernel)
+  check_sound 218 s127 723
 
 private def c126 : Closed s126 :=
   splitClosed s126 134 c127 c128
@@ -2326,36 +2049,26 @@ private def c126 : Closed s126 :=
 private def c125 : Closed s125 :=
   splitClosed s125 115 c126 c135
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c124 : Closed s124 :=
-  check_sound 218 s124 5790 (by decide +kernel)
+  check_sound 218 s124 5790
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c123 : Closed s123 :=
-  check_sound 218 s123 5789 (by decide +kernel)
+  check_sound 218 s123 5789
 
 private def c122 : Closed s122 :=
   splitClosed s122 97 c123 c124
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c121 : Closed s121 :=
-  check_sound 218 s121 2893 (by decide +kernel)
+  check_sound 218 s121 2893
 
 private def c120 : Closed s120 :=
   splitClosed s120 79 c121 c122
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c119 : Closed s119 :=
-  check_sound 218 s119 2892 (by decide +kernel)
+  check_sound 218 s119 2892
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c118 : Closed s118 :=
-  check_sound 218 s118 2891 (by decide +kernel)
+  check_sound 218 s118 2891
 
 private def c117 : Closed s117 :=
   splitClosed s117 60 c118 c119
@@ -2363,18 +2076,14 @@ private def c117 : Closed s117 :=
 private def c116 : Closed s116 :=
   splitClosed s116 73 c117 c120
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c115 : Closed s115 :=
-  check_sound 218 s115 721 (by decide +kernel)
+  check_sound 218 s115 721
 
 private def c114 : Closed s114 :=
   splitClosed s114 67 c115 c116
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c113 : Closed s113 :=
-  check_sound 218 s113 359 (by decide +kernel)
+  check_sound 218 s113 359
 
 private def c112 : Closed s112 :=
   splitClosed s112 64 c113 c114
@@ -2385,33 +2094,23 @@ private def c111 : Closed s111 :=
 private def c110 : Closed s110 :=
   splitClosed s110 89 c111 c164
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c109 : Closed s109 :=
-  check_sound 218 s109 11518 (by decide +kernel)
+  check_sound 218 s109 11518
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c108 : Closed s108 :=
-  check_sound 218 s108 23036 (by decide +kernel)
+  check_sound 218 s108 23036
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c107 : Closed s107 :=
-  check_sound 218 s107 92146 (by decide +kernel)
+  check_sound 218 s107 92146
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c106 : Closed s106 :=
-  check_sound 218 s106 92145 (by decide +kernel)
+  check_sound 218 s106 92145
 
 private def c105 : Closed s105 :=
   splitClosed s105 65 c106 c107
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c104 : Closed s104 :=
-  check_sound 218 s104 46071 (by decide +kernel)
+  check_sound 218 s104 46071
 
 private def c103 : Closed s103 :=
   splitClosed s103 60 c104 c105
@@ -2422,31 +2121,23 @@ private def c102 : Closed s102 :=
 private def c101 : Closed s101 :=
   splitClosed s101 94 c102 c109
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c100 : Closed s100 :=
-  check_sound 218 s100 5757 (by decide +kernel)
+  check_sound 218 s100 5757
 
 private def c99 : Closed s99 :=
   splitClosed s99 82 c100 c101
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c98 : Closed s98 :=
-  check_sound 218 s98 11514 (by decide +kernel)
+  check_sound 218 s98 11514
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c97 : Closed s97 :=
-  check_sound 218 s97 11513 (by decide +kernel)
+  check_sound 218 s97 11513
 
 private def c96 : Closed s96 :=
   splitClosed s96 65 c97 c98
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c95 : Closed s95 :=
-  check_sound 218 s95 5755 (by decide +kernel)
+  check_sound 218 s95 5755
 
 private def c94 : Closed s94 :=
   splitClosed s94 60 c95 c96
@@ -2454,52 +2145,38 @@ private def c94 : Closed s94 :=
 private def c93 : Closed s93 :=
   splitClosed s93 79 c94 c99
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c92 : Closed s92 :=
-  check_sound 218 s92 1437 (by decide +kernel)
+  check_sound 218 s92 1437
 
 private def c91 : Closed s91 :=
   splitClosed s91 76 c92 c93
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c90 : Closed s90 :=
-  check_sound 218 s90 717 (by decide +kernel)
+  check_sound 218 s90 717
 
 private def c89 : Closed s89 :=
   splitClosed s89 73 c90 c91
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c88 : Closed s88 :=
-  check_sound 218 s88 5742 (by decide +kernel)
+  check_sound 218 s88 5742
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c87 : Closed s87 :=
-  check_sound 218 s87 5741 (by decide +kernel)
+  check_sound 218 s87 5741
 
 private def c86 : Closed s86 :=
   splitClosed s86 57 c87 c88
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c85 : Closed s85 :=
-  check_sound 218 s85 2869 (by decide +kernel)
+  check_sound 218 s85 2869
 
 private def c84 : Closed s84 :=
   splitClosed s84 60 c85 c86
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c83 : Closed s83 :=
-  check_sound 218 s83 2868 (by decide +kernel)
+  check_sound 218 s83 2868
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c82 : Closed s82 :=
-  check_sound 218 s82 2867 (by decide +kernel)
+  check_sound 218 s82 2867
 
 private def c81 : Closed s81 :=
   splitClosed s81 37 c82 c83
@@ -2507,10 +2184,8 @@ private def c81 : Closed s81 :=
 private def c80 : Closed s80 :=
   splitClosed s80 56 c81 c84
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c79 : Closed s79 :=
-  check_sound 218 s79 715 (by decide +kernel)
+  check_sound 218 s79 715
 
 private def c78 : Closed s78 :=
   splitClosed s78 55 c79 c80
@@ -2518,20 +2193,14 @@ private def c78 : Closed s78 :=
 private def c77 : Closed s77 :=
   splitClosed s77 70 c78 c89
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c76 : Closed s76 :=
-  check_sound 218 s76 22910 (by decide +kernel)
+  check_sound 218 s76 22910
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c75 : Closed s75 :=
-  check_sound 218 s75 45820 (by decide +kernel)
+  check_sound 218 s75 45820
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c74 : Closed s74 :=
-  check_sound 218 s74 45819 (by decide +kernel)
+  check_sound 218 s74 45819
 
 private def c73 : Closed s73 :=
   splitClosed s73 46 c74 c75
@@ -2539,31 +2208,23 @@ private def c73 : Closed s73 :=
 private def c72 : Closed s72 :=
   splitClosed s72 90 c73 c76
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c71 : Closed s71 :=
-  check_sound 218 s71 11453 (by decide +kernel)
+  check_sound 218 s71 11453
 
 private def c70 : Closed s70 :=
   splitClosed s70 76 c71 c72
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c69 : Closed s69 :=
-  check_sound 218 s69 22906 (by decide +kernel)
+  check_sound 218 s69 22906
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c68 : Closed s68 :=
-  check_sound 218 s68 22905 (by decide +kernel)
+  check_sound 218 s68 22905
 
 private def c67 : Closed s67 :=
   splitClosed s67 44 c68 c69
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c66 : Closed s66 :=
-  check_sound 218 s66 11451 (by decide +kernel)
+  check_sound 218 s66 11451
 
 private def c65 : Closed s65 :=
   splitClosed s65 38 c66 c67
@@ -2571,15 +2232,11 @@ private def c65 : Closed s65 :=
 private def c64 : Closed s64 :=
   splitClosed s64 55 c65 c70
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c63 : Closed s63 :=
-  check_sound 218 s63 5724 (by decide +kernel)
+  check_sound 218 s63 5724
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c62 : Closed s62 :=
-  check_sound 218 s62 5723 (by decide +kernel)
+  check_sound 218 s62 5723
 
 private def c61 : Closed s61 :=
   splitClosed s61 102 c62 c63
@@ -2587,23 +2244,17 @@ private def c61 : Closed s61 :=
 private def c60 : Closed s60 :=
   splitClosed s60 48 c61 c64
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c59 : Closed s59 :=
-  check_sound 218 s59 5722 (by decide +kernel)
+  check_sound 218 s59 5722
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c58 : Closed s58 :=
-  check_sound 218 s58 5721 (by decide +kernel)
+  check_sound 218 s58 5721
 
 private def c57 : Closed s57 :=
   splitClosed s57 79 c58 c59
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c56 : Closed s56 :=
-  check_sound 218 s56 2859 (by decide +kernel)
+  check_sound 218 s56 2859
 
 private def c55 : Closed s55 :=
   splitClosed s55 72 c56 c57
@@ -2611,44 +2262,32 @@ private def c55 : Closed s55 :=
 private def c54 : Closed s54 :=
   splitClosed s54 34 c55 c60
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c53 : Closed s53 :=
-  check_sound 218 s53 713 (by decide +kernel)
+  check_sound 218 s53 713
 
 private def c52 : Closed s52 :=
   splitClosed s52 27 c53 c54
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c51 : Closed s51 :=
-  check_sound 218 s51 22846 (by decide +kernel)
+  check_sound 218 s51 22846
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c50 : Closed s50 :=
-  check_sound 218 s50 22845 (by decide +kernel)
+  check_sound 218 s50 22845
 
 private def c49 : Closed s49 :=
   splitClosed s49 90 c50 c51
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c48 : Closed s48 :=
-  check_sound 218 s48 11421 (by decide +kernel)
+  check_sound 218 s48 11421
 
 private def c47 : Closed s47 :=
   splitClosed s47 76 c48 c49
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c46 : Closed s46 :=
-  check_sound 218 s46 11420 (by decide +kernel)
+  check_sound 218 s46 11420
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c45 : Closed s45 :=
-  check_sound 218 s45 11419 (by decide +kernel)
+  check_sound 218 s45 11419
 
 private def c44 : Closed s44 :=
   splitClosed s44 38 c45 c46
@@ -2656,26 +2295,20 @@ private def c44 : Closed s44 :=
 private def c43 : Closed s43 :=
   splitClosed s43 55 c44 c47
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c42 : Closed s42 :=
-  check_sound 218 s42 2853 (by decide +kernel)
+  check_sound 218 s42 2853
 
 private def c41 : Closed s41 :=
   splitClosed s41 48 c42 c43
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c40 : Closed s40 :=
-  check_sound 218 s40 1425 (by decide +kernel)
+  check_sound 218 s40 1425
 
 private def c39 : Closed s39 :=
   splitClosed s39 34 c40 c41
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c38 : Closed s38 :=
-  check_sound 218 s38 711 (by decide +kernel)
+  check_sound 218 s38 711
 
 private def c37 : Closed s37 :=
   splitClosed s37 27 c38 c39
@@ -2686,36 +2319,26 @@ private def c36 : Closed s36 :=
 private def c35 : Closed s35 :=
   splitClosed s35 64 c36 c77
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c34 : Closed s34 :=
-  check_sound 218 s34 2846 (by decide +kernel)
+  check_sound 218 s34 2846
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c33 : Closed s33 :=
-  check_sound 218 s33 2845 (by decide +kernel)
+  check_sound 218 s33 2845
 
 private def c32 : Closed s32 :=
   splitClosed s32 70 c33 c34
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c31 : Closed s31 :=
-  check_sound 218 s31 5690 (by decide +kernel)
+  check_sound 218 s31 5690
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c30 : Closed s30 :=
-  check_sound 218 s30 5689 (by decide +kernel)
+  check_sound 218 s30 5689
 
 private def c29 : Closed s29 :=
   splitClosed s29 57 c30 c31
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c28 : Closed s28 :=
-  check_sound 218 s28 2843 (by decide +kernel)
+  check_sound 218 s28 2843
 
 private def c27 : Closed s27 :=
   splitClosed s27 48 c28 c29
@@ -2723,39 +2346,29 @@ private def c27 : Closed s27 :=
 private def c26 : Closed s26 :=
   splitClosed s26 60 c27 c32
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c25 : Closed s25 :=
-  check_sound 218 s25 11374 (by decide +kernel)
+  check_sound 218 s25 11374
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c24 : Closed s24 :=
-  check_sound 218 s24 11373 (by decide +kernel)
+  check_sound 218 s24 11373
 
 private def c23 : Closed s23 :=
   splitClosed s23 89 c24 c25
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c22 : Closed s22 :=
-  check_sound 218 s22 5685 (by decide +kernel)
+  check_sound 218 s22 5685
 
 private def c21 : Closed s21 :=
   splitClosed s21 80 c22 c23
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c20 : Closed s20 :=
-  check_sound 218 s20 2841 (by decide +kernel)
+  check_sound 218 s20 2841
 
 private def c19 : Closed s19 :=
   splitClosed s19 53 c20 c21
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c18 : Closed s18 :=
-  check_sound 218 s18 1419 (by decide +kernel)
+  check_sound 218 s18 1419
 
 private def c17 : Closed s17 :=
   splitClosed s17 44 c18 c19
@@ -2763,23 +2376,17 @@ private def c17 : Closed s17 :=
 private def c16 : Closed s16 :=
   splitClosed s16 55 c17 c26
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c15 : Closed s15 :=
-  check_sound 218 s15 1418 (by decide +kernel)
+  check_sound 218 s15 1418
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c14 : Closed s14 :=
-  check_sound 218 s14 1417 (by decide +kernel)
+  check_sound 218 s14 1417
 
 private def c13 : Closed s13 :=
   splitClosed s13 82 c14 c15
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c12 : Closed s12 :=
-  check_sound 218 s12 707 (by decide +kernel)
+  check_sound 218 s12 707
 
 private def c11 : Closed s11 :=
   splitClosed s11 68 c12 c13
@@ -2787,31 +2394,23 @@ private def c11 : Closed s11 :=
 private def c10 : Closed s10 :=
   splitClosed s10 45 c11 c16
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c9 : Closed s9 :=
-  check_sound 218 s9 1414 (by decide +kernel)
+  check_sound 218 s9 1414
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c8 : Closed s8 :=
-  check_sound 218 s8 1413 (by decide +kernel)
+  check_sound 218 s8 1413
 
 private def c7 : Closed s7 :=
   splitClosed s7 94 c8 c9
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c6 : Closed s6 :=
-  check_sound 218 s6 705 (by decide +kernel)
+  check_sound 218 s6 705
 
 private def c5 : Closed s5 :=
   splitClosed s5 78 c6 c7
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 30000 in
 private def c4 : Closed s4 :=
-  check_sound 218 s4 351 (by decide +kernel)
+  check_sound 218 s4 351
 
 private def c3 : Closed s3 :=
   splitClosed s3 70 c4 c5
@@ -2959,8 +2558,6 @@ def endpointCase :
         rw [hc _ (by omega), show 217 - (2 - 0) * d = a + 0 * d by omega]; exact h0
       · show r (Fin.ofNat 217 (217 - (2 - 1) * d)) = true
         rw [hc _ (by omega), show 217 - (2 - 1) * d = a + 1 * d by omega]; exact h1
-
-
 
 end OMA.W315Gap112Heap21
 theorem OMA.solution : OMA.R_Green14_W_3_15_R1_H1_R1_H2_R1_H2_R1_H1_R2_H2_R1.H2 := OMA.W315Gap112Heap21.endpointCase

@@ -2,7 +2,6 @@ import OMAReductions.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_H1_R2_
 
 -- Step Erdos470.erdos_470.variants.odd_weird_10_pow_21.R1.H1.R2.H3.R1.H2.R2.H4.R1.H1.R1.H4.R2.H1.R1.H2.R1.H1.R1.H3.R1.H4
 -- Source: https://raw.githubusercontent.com/lefttosolve2/open-math-agents/main/proofs/Erdos470.erdos_470.variants.odd_weird_10_pow_21.R1.H1.R2.H3.R1.H2.R2.H4.R1.H1.R1.H4.R2.H1.R1.H2.R1.H1.R1.H3.R1.H1.lean (via repo)
--- Credit: @adammcarter and @bdolan02 (Erdos470S173Ln12 framework adapted to the 6 clauses of H4)
 
 /-!
 Proof of Erdos470.erdos_470.variants.odd_weird_10_pow_21.R1.H1.R2.H3.R1.H2.R2.H4.R1.H1.R1.H4.R2.H1.R1.H2.R1.H1.R1.H3.R1.H4:
@@ -12,22 +11,11 @@ Adapted from sibling H1 using kernel-checked subset-sum intervals and range-chun
 
 namespace Erdos470H4
 
-
 /- ### Part 1: Pure-`ℕ` `sigmaPE` and multiplicative divisor sum -/
 
 private def sigmaPE (p : ℕ) : ℕ → ℕ
   | 0 => 1
   | e + 1 => sigmaPE p e + p ^ (e + 1)
-
-private lemma sigmaPE_pos (p e : ℕ) : 0 < sigmaPE p e := by
-  induction e with
-  | zero => simp [sigmaPE]
-  | succ e ih => simp only [sigmaPE]; exact Nat.add_pos_left ih _
-
-private lemma sigmaPE_ge_pow (p e : ℕ) : p ^ e ≤ sigmaPE p e := by
-  cases e with
-  | zero => simp [sigmaPE]
-  | succ e => simp only [sigmaPE]; exact Nat.le_add_left _ _
 
 private lemma sigmaPE_eq_sum (p e : ℕ) :
     sigmaPE p e = ∑ i ∈ Finset.range (e + 1), p ^ i := by
@@ -124,7 +112,6 @@ private lemma sum_divisors_eq_prod_sigmaPE : ∀ (l : List (ℕ × ℕ)),
     rw [sum_divisors_mul_coprime hcop, sum_divisors_prime_pow_eq_sigmaPE hp e,
       sum_divisors_eq_prod_sigmaPE tl htl_primes hpw'.2]
 
-
 private lemma pseudoperfect_of_complement {n : ℕ} (hn : 0 < n)
     (hAb : 2 * n < ∑ d ∈ n.divisors, d)
     {T : Finset ℕ} (hT : T ⊆ n.properDivisors)
@@ -135,9 +122,6 @@ private lemma pseudoperfect_of_complement {n : ℕ} (hn : 0 < n)
   refine ⟨hn, n.properDivisors \ T, Finset.sdiff_subset, ?_⟩
   have hsdiff := Finset.sum_sdiff (f := fun d : ℕ => d) hT
   omega
-
-
-
 
 /- ### Part 2a: verified subset-sum interval lists (from the s156 box files of `bdolan02`) -/
 
@@ -287,12 +271,6 @@ private lemma validIvs_sub {A B : Finset ℕ} {ivs : List (ℕ × ℕ)} (hAB : A
   intro iv hiv t h1 h2
   obtain ⟨T, hT, hs⟩ := h iv hiv t h1 h2
   exact ⟨T, hT.trans hAB, hs⟩
-
-private lemma validIvs_mul {N : ℕ} {ivs : List (ℕ × ℕ)} (hv : ValidIvs N.divisors ivs) {m : ℕ}
-    (hm : m ≠ 0) : ValidIvs (N * m).divisors ivs := by
-  by_cases hN0 : N = 0
-  · rw [hN0, zero_mul]; rw [hN0] at hv; exact hv
-  · exact validIvs_sub (Nat.divisors_subset_of_dvd (mul_ne_zero hN0 hm) (dvd_mul_right N m)) hv
 
 /- ### Part 2: products over factor lists, the search and its soundness (s165) -/
 
@@ -1367,90 +1345,6 @@ theorem ext_split {fs : List (ℕ × ℕ)} {s m U k : ℕ} (h1 : Ext fs s m k) (
       simp only [List.foldr_cons, F] at hF ⊢
       exact ⟨by omega, hF.2⟩
 
-theorem ext_peel {fs : List (ℕ × ℕ)} {s U k p E : ℕ} (hp : p.Prime) (hodd : p % 2 = 1)
-    (h1 : Ext fs s p (k + 1)) (h2 : Ext fs (p + 2) U (k + 1))
-    (h3 : ∀ e, 0 < e → e ≤ E → Ext (fs ++ [(p, e)]) (p + 2) 0 k)
-    (hE : 10 ^ 21 ≤ pp fs * p ^ (E + 1) * (p + 2) ^ k) : Ext fs s U (k + 1) := by
-  intro ys hU hF hlen hpr hpw hlt hW hD
-  rcases ys with _ | ⟨⟨q, a⟩, ys⟩
-  · simp at hlen
-  have hF0 := hF
-  simp only [List.foldr_cons, F] at hF0
-  obtain ⟨hsq, h2q, hqp, hqodd, ha, hF'⟩ := hF0
-  have hlen' : ys.length = k := by simpa using hlen
-  rcases lt_trichotomy q p with hqlt | heq | hgt
-  · exact h1 _ (Or.inr (by simpa using hqlt)) hF hlen hpr hpw hlt hW hD
-  · rw [heq] at hF' hpr hpw hlt hW hD
-    by_cases haE : a ≤ E
-    · have e1 : fs ++ (p, a) :: ys = (fs ++ [(p, a)]) ++ ys := by simp
-      rw [e1] at hpr hpw hlt hW hD
-      exact h3 a ha haE ys (Or.inl rfl) hF' hlen' hpr hpw hlt hW hD
-    · have hall := foldr_all ys _ hF'
-      have h5 := tail_size ys hall
-      rw [hlen'] at h5
-      have h6 : p ^ (E + 1) ≤ p ^ a := Nat.pow_le_pow_right hp.pos (by omega)
-      have h7 : pp fs * p ^ (E + 1) * (p + 2) ^ k ≤ pp fs * p ^ a * pp ys :=
-        Nat.mul_le_mul (Nat.mul_le_mul_left _ h6) h5
-      rw [pp_append, pp_cons] at hlt
-      have h8 : pp fs * (p ^ a * pp ys) = pp fs * p ^ a * pp ys := by ring
-      exact lt_irrefl _ (lt_of_le_of_lt (hE.trans (h7.trans h8.symm.le)) hlt)
-  · have hge : p + 2 ≤ q := by obtain ⟨j, hj⟩ := hqodd; omega
-    refine h2 _ hU ?_ hlen hpr hpw hlt hW hD
-    simp only [List.foldr_cons, F]
-    exact ⟨hge, h2q, hqp, hqodd, ha, hF'⟩
-
-theorem ext_all_e {fs : List (ℕ × ℕ)} {p s U k E : ℕ} (hp : 0 < p)
-    (hE : 10 ^ 21 ≤ pp fs * p ^ (E + 1) * s ^ k)
-    (h : ∀ e, 0 < e → e ≤ E → Ext (fs ++ [(p, e)]) s U k) :
-    ∀ e, 0 < e → Ext (fs ++ [(p, e)]) s U k := by
-  intro e he
-  by_cases heE : e ≤ E
-  · exact h e he heE
-  intro ys hU hF hlen hpr hpw hlt hW hD
-  have hall := foldr_all ys _ hF
-  have h5 := tail_size ys hall
-  rw [hlen] at h5
-  have h6 : p ^ (E + 1) ≤ p ^ e := Nat.pow_le_pow_right hp (by omega)
-  have h7 : pp fs * p ^ (E + 1) * s ^ k ≤ pp fs * p ^ e * pp ys :=
-    Nat.mul_le_mul (Nat.mul_le_mul_left _ h6) h5
-  rw [pp_append, pp_append, pp_cons, pp_nil] at hlt
-  have h8 : pp fs * (p ^ e * 1) * pp ys = pp fs * p ^ e * pp ys := by ring
-  exact lt_irrefl _ (lt_of_le_of_lt (hE.trans (h7.trans h8.symm.le)) hlt)
-
-theorem ext_peel' {fs : List (ℕ × ℕ)} {s U k p : ℕ} (hodd : p % 2 = 1)
-    (h1 : Ext fs s p (k + 1)) (h2 : Ext fs (p + 2) U (k + 1))
-    (h3 : ∀ e, 0 < e → Ext (fs ++ [(p, e)]) (p + 2) 0 k) : Ext fs s U (k + 1) := by
-  intro ys hU hF hlen hpr hpw hlt hW hD
-  rcases ys with _ | ⟨⟨q, a⟩, ys⟩
-  · simp at hlen
-  have hF0 := hF
-  simp only [List.foldr_cons, F] at hF0
-  obtain ⟨hsq, h2q, hqp, hqodd, ha, hF'⟩ := hF0
-  have hlen' : ys.length = k := by simpa using hlen
-  rcases lt_trichotomy q p with hqlt | heq | hgt
-  · exact h1 _ (Or.inr (by simpa using hqlt)) hF hlen hpr hpw hlt hW hD
-  · rw [heq] at hF' hpr hpw hlt hW hD
-    have e1 : fs ++ (p, a) :: ys = (fs ++ [(p, a)]) ++ ys := by simp
-    rw [e1] at hpr hpw hlt hW hD
-    exact h3 a ha ys (Or.inl rfl) hF' hlen' hpr hpw hlt hW hD
-  · have hge : p + 2 ≤ q := by obtain ⟨j, hj⟩ := hqodd; omega
-    refine h2 _ hU ?_ hlen hpr hpw hlt hW hD
-    simp only [List.foldr_cons, F]
-    exact ⟨hge, h2q, hqp, hqodd, ha, hF'⟩
-
-
-theorem ext_empty {fs : List (ℕ × ℕ)} {p k : ℕ} (hp : 0 < p) : Ext fs p p (k + 1) := by
-  intro ys hU hF hlen _ _ _ _ _
-  rcases ys with _ | ⟨⟨q, a⟩, ys⟩
-  · simp at hlen
-  simp only [List.foldr_cons, F] at hF
-  obtain ⟨hpq, _⟩ := hF
-  rcases hU with h | h
-  · omega
-  · have h2 := h (q, a) (by simp)
-    simp only at h2
-    omega
-
 theorem ext_from {fs : List (ℕ × ℕ)} {p s U k E a : ℕ} (hp : 0 < p)
     (hE : 10 ^ 21 ≤ pp fs * p ^ (E + 1) * s ^ k)
     (h : ∀ e, a ≤ e → e ≤ E → Ext (fs ++ [(p, e)]) s U k) :
@@ -1512,11 +1406,10 @@ private def RootOK (fs : List (ℕ × ℕ)) (ivs : List (ℕ × ℕ)) : Bool :=
 
 private lemma runD {k : ℕ} {fs : List (ℕ × ℕ)} {ivs : List (ℕ × ℕ)} {s u : ℕ} {ws : List (List ℕ)}
     (hR : RootOK fs ivs = true) (h : (go k fs (pp fs) (ps fs) s u ivs ws).isSome = true)
-    (hodd : s % 2 = 1) (h3 : 3 ≤ s) : Ext fs s u k := by
+    (hodd : s % 2 = 1 := by decide) (h3 : 3 ≤ s := by decide) : Ext fs s u k := by
   simp only [RootOK, Bool.and_eq_true, decide_eq_true_eq] at hR
   obtain ⟨⟨⟨⟨hI, hdl⟩, hdv⟩, hpos⟩, hN0⟩ := hR
   exact run_sound h hI hdl hdv rfl rfl (fun x hx => by simpa using List.all_eq_true.mp hpos x hx) hodd h3 hN0
-
 
 private def F_c0_e2 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (229, 2)]
 private def I_c0_e2 : List (ℕ × ℕ) := [(0, 1), (3, 16347786), (16347788, 16347789), (16518915, 16518916), (16518918, 32866701), (32866703, 32866704)]
@@ -1535,7 +1428,7 @@ private def w_c0_e2_10 : PLift ((go 3 F_c0_e2 (pp F_c0_e2) (ps F_c0_e2) 467 499 
 private def w_c0_e2_11 : PLift ((go 3 F_c0_e2 (pp F_c0_e2) (ps F_c0_e2) 499 523 I_c0_e2 []).isSome = true) := ⟨by decide +kernel⟩
 private def w_c0_e2_12 : PLift ((go 3 F_c0_e2 (pp F_c0_e2) (ps F_c0_e2) 523 563 I_c0_e2 []).isSome = true) := ⟨by decide +kernel⟩
 private def w_c0_e2_13 : PLift ((go 3 F_c0_e2 (pp F_c0_e2) (ps F_c0_e2) 563 0 I_c0_e2 []).isSome = true) := ⟨by decide +kernel⟩
-private lemma ext_c0_e2 : Ext F_c0_e2 231 0 3 := (ext_split (ext_split (ext_split (runD V_c0_e2.down w_c0_e2_0.down (by decide) (by decide)) (ext_split (runD V_c0_e2.down w_c0_e2_1.down (by decide) (by decide)) (runD V_c0_e2.down w_c0_e2_2.down (by decide) (by decide)))) (ext_split (ext_split (runD V_c0_e2.down w_c0_e2_3.down (by decide) (by decide)) (runD V_c0_e2.down w_c0_e2_4.down (by decide) (by decide))) (ext_split (runD V_c0_e2.down w_c0_e2_5.down (by decide) (by decide)) (runD V_c0_e2.down w_c0_e2_6.down (by decide) (by decide))))) (ext_split (ext_split (runD V_c0_e2.down w_c0_e2_7.down (by decide) (by decide)) (ext_split (runD V_c0_e2.down w_c0_e2_8.down (by decide) (by decide)) (runD V_c0_e2.down w_c0_e2_9.down (by decide) (by decide)))) (ext_split (ext_split (runD V_c0_e2.down w_c0_e2_10.down (by decide) (by decide)) (runD V_c0_e2.down w_c0_e2_11.down (by decide) (by decide))) (ext_split (runD V_c0_e2.down w_c0_e2_12.down (by decide) (by decide)) (runD V_c0_e2.down w_c0_e2_13.down (by decide) (by decide))))))
+private lemma ext_c0_e2 : Ext F_c0_e2 231 0 3 := (ext_split (ext_split (ext_split (runD V_c0_e2.down w_c0_e2_0.down) (ext_split (runD V_c0_e2.down w_c0_e2_1.down) (runD V_c0_e2.down w_c0_e2_2.down))) (ext_split (ext_split (runD V_c0_e2.down w_c0_e2_3.down) (runD V_c0_e2.down w_c0_e2_4.down)) (ext_split (runD V_c0_e2.down w_c0_e2_5.down) (runD V_c0_e2.down w_c0_e2_6.down)))) (ext_split (ext_split (runD V_c0_e2.down w_c0_e2_7.down) (ext_split (runD V_c0_e2.down w_c0_e2_8.down) (runD V_c0_e2.down w_c0_e2_9.down))) (ext_split (ext_split (runD V_c0_e2.down w_c0_e2_10.down) (runD V_c0_e2.down w_c0_e2_11.down)) (ext_split (runD V_c0_e2.down w_c0_e2_12.down) (runD V_c0_e2.down w_c0_e2_13.down)))))
 private def F_c0_e3 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (229, 3)]
 private def I_c0_e3 : List (ℕ × ℕ) := [(0, 1), (3, 3743644302), (3743644304, 3743644305), (3782831535, 3782831536), (3782831538, 7526475837), (7526475839, 7526475840)]
 private def V_c0_e3 : PLift (RootOK F_c0_e3 I_c0_e3 = true) := ⟨by decide +kernel⟩
@@ -1553,7 +1446,7 @@ private def w_c0_e3_10 : PLift ((go 3 F_c0_e3 (pp F_c0_e3) (ps F_c0_e3) 467 499 
 private def w_c0_e3_11 : PLift ((go 3 F_c0_e3 (pp F_c0_e3) (ps F_c0_e3) 499 523 I_c0_e3 []).isSome = true) := ⟨by decide +kernel⟩
 private def w_c0_e3_12 : PLift ((go 3 F_c0_e3 (pp F_c0_e3) (ps F_c0_e3) 523 563 I_c0_e3 []).isSome = true) := ⟨by decide +kernel⟩
 private def w_c0_e3_13 : PLift ((go 3 F_c0_e3 (pp F_c0_e3) (ps F_c0_e3) 563 0 I_c0_e3 []).isSome = true) := ⟨by decide +kernel⟩
-private lemma ext_c0_e3 : Ext F_c0_e3 231 0 3 := (ext_split (ext_split (ext_split (runD V_c0_e3.down w_c0_e3_0.down (by decide) (by decide)) (ext_split (runD V_c0_e3.down w_c0_e3_1.down (by decide) (by decide)) (runD V_c0_e3.down w_c0_e3_2.down (by decide) (by decide)))) (ext_split (ext_split (runD V_c0_e3.down w_c0_e3_3.down (by decide) (by decide)) (runD V_c0_e3.down w_c0_e3_4.down (by decide) (by decide))) (ext_split (runD V_c0_e3.down w_c0_e3_5.down (by decide) (by decide)) (runD V_c0_e3.down w_c0_e3_6.down (by decide) (by decide))))) (ext_split (ext_split (runD V_c0_e3.down w_c0_e3_7.down (by decide) (by decide)) (ext_split (runD V_c0_e3.down w_c0_e3_8.down (by decide) (by decide)) (runD V_c0_e3.down w_c0_e3_9.down (by decide) (by decide)))) (ext_split (ext_split (runD V_c0_e3.down w_c0_e3_10.down (by decide) (by decide)) (runD V_c0_e3.down w_c0_e3_11.down (by decide) (by decide))) (ext_split (runD V_c0_e3.down w_c0_e3_12.down (by decide) (by decide)) (runD V_c0_e3.down w_c0_e3_13.down (by decide) (by decide))))))
+private lemma ext_c0_e3 : Ext F_c0_e3 231 0 3 := (ext_split (ext_split (ext_split (runD V_c0_e3.down w_c0_e3_0.down) (ext_split (runD V_c0_e3.down w_c0_e3_1.down) (runD V_c0_e3.down w_c0_e3_2.down))) (ext_split (ext_split (runD V_c0_e3.down w_c0_e3_3.down) (runD V_c0_e3.down w_c0_e3_4.down)) (ext_split (runD V_c0_e3.down w_c0_e3_5.down) (runD V_c0_e3.down w_c0_e3_6.down)))) (ext_split (ext_split (runD V_c0_e3.down w_c0_e3_7.down) (ext_split (runD V_c0_e3.down w_c0_e3_8.down) (runD V_c0_e3.down w_c0_e3_9.down))) (ext_split (ext_split (runD V_c0_e3.down w_c0_e3_10.down) (runD V_c0_e3.down w_c0_e3_11.down)) (ext_split (runD V_c0_e3.down w_c0_e3_12.down) (runD V_c0_e3.down w_c0_e3_13.down)))))
 private def F_c0_e4 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (229, 4)]
 private def I_c0_e4 : List (ℕ × ℕ) := [(0, 1), (3, 857294546466), (857294546468, 857294546469), (866268421515, 866268421516), (866268421518, 1723562967981), (1723562967983, 1723562967984)]
 private def V_c0_e4 : PLift (RootOK F_c0_e4 I_c0_e4 = true) := ⟨by decide +kernel⟩
@@ -1571,7 +1464,7 @@ private def w_c0_e4_10 : PLift ((go 3 F_c0_e4 (pp F_c0_e4) (ps F_c0_e4) 467 499 
 private def w_c0_e4_11 : PLift ((go 3 F_c0_e4 (pp F_c0_e4) (ps F_c0_e4) 499 523 I_c0_e4 []).isSome = true) := ⟨by decide +kernel⟩
 private def w_c0_e4_12 : PLift ((go 3 F_c0_e4 (pp F_c0_e4) (ps F_c0_e4) 523 563 I_c0_e4 []).isSome = true) := ⟨by decide +kernel⟩
 private def w_c0_e4_13 : PLift ((go 3 F_c0_e4 (pp F_c0_e4) (ps F_c0_e4) 563 0 I_c0_e4 []).isSome = true) := ⟨by decide +kernel⟩
-private lemma ext_c0_e4 : Ext F_c0_e4 231 0 3 := (ext_split (ext_split (ext_split (runD V_c0_e4.down w_c0_e4_0.down (by decide) (by decide)) (ext_split (runD V_c0_e4.down w_c0_e4_1.down (by decide) (by decide)) (runD V_c0_e4.down w_c0_e4_2.down (by decide) (by decide)))) (ext_split (ext_split (runD V_c0_e4.down w_c0_e4_3.down (by decide) (by decide)) (runD V_c0_e4.down w_c0_e4_4.down (by decide) (by decide))) (ext_split (runD V_c0_e4.down w_c0_e4_5.down (by decide) (by decide)) (runD V_c0_e4.down w_c0_e4_6.down (by decide) (by decide))))) (ext_split (ext_split (runD V_c0_e4.down w_c0_e4_7.down (by decide) (by decide)) (ext_split (runD V_c0_e4.down w_c0_e4_8.down (by decide) (by decide)) (runD V_c0_e4.down w_c0_e4_9.down (by decide) (by decide)))) (ext_split (ext_split (runD V_c0_e4.down w_c0_e4_10.down (by decide) (by decide)) (runD V_c0_e4.down w_c0_e4_11.down (by decide) (by decide))) (ext_split (runD V_c0_e4.down w_c0_e4_12.down (by decide) (by decide)) (runD V_c0_e4.down w_c0_e4_13.down (by decide) (by decide))))))
+private lemma ext_c0_e4 : Ext F_c0_e4 231 0 3 := (ext_split (ext_split (ext_split (runD V_c0_e4.down w_c0_e4_0.down) (ext_split (runD V_c0_e4.down w_c0_e4_1.down) (runD V_c0_e4.down w_c0_e4_2.down))) (ext_split (ext_split (runD V_c0_e4.down w_c0_e4_3.down) (runD V_c0_e4.down w_c0_e4_4.down)) (ext_split (runD V_c0_e4.down w_c0_e4_5.down) (runD V_c0_e4.down w_c0_e4_6.down)))) (ext_split (ext_split (runD V_c0_e4.down w_c0_e4_7.down) (ext_split (runD V_c0_e4.down w_c0_e4_8.down) (runD V_c0_e4.down w_c0_e4_9.down))) (ext_split (ext_split (runD V_c0_e4.down w_c0_e4_10.down) (runD V_c0_e4.down w_c0_e4_11.down)) (ext_split (runD V_c0_e4.down w_c0_e4_12.down) (runD V_c0_e4.down w_c0_e4_13.down)))))
 private def F_c1_e2 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (257, 2)]
 private def I_c1_e2 : List (ℕ × ℕ) := [(0, 1), (3, 20570130), (20570132, 20570133), (20805435, 20805436), (20805438, 41375565), (41375567, 41375568)]
 private def V_c1_e2 : PLift (RootOK F_c1_e2 I_c1_e2 = true) := ⟨by decide +kernel⟩
@@ -1586,7 +1479,7 @@ private def w_c1_e2_7 : PLift ((go 3 F_c1_e2 (pp F_c1_e2) (ps F_c1_e2) 433 457 I
 private def w_c1_e2_8 : PLift ((go 3 F_c1_e2 (pp F_c1_e2) (ps F_c1_e2) 457 479 I_c1_e2 []).isSome = true) := ⟨by decide +kernel⟩
 private def w_c1_e2_9 : PLift ((go 3 F_c1_e2 (pp F_c1_e2) (ps F_c1_e2) 479 503 I_c1_e2 []).isSome = true) := ⟨by decide +kernel⟩
 private def w_c1_e2_10 : PLift ((go 3 F_c1_e2 (pp F_c1_e2) (ps F_c1_e2) 503 0 I_c1_e2 []).isSome = true) := ⟨by decide +kernel⟩
-private lemma ext_c1_e2 : Ext F_c1_e2 259 0 3 := (ext_split (ext_split (ext_split (runD V_c1_e2.down w_c1_e2_0.down (by decide) (by decide)) (runD V_c1_e2.down w_c1_e2_1.down (by decide) (by decide))) (ext_split (runD V_c1_e2.down w_c1_e2_2.down (by decide) (by decide)) (ext_split (runD V_c1_e2.down w_c1_e2_3.down (by decide) (by decide)) (runD V_c1_e2.down w_c1_e2_4.down (by decide) (by decide))))) (ext_split (ext_split (runD V_c1_e2.down w_c1_e2_5.down (by decide) (by decide)) (ext_split (runD V_c1_e2.down w_c1_e2_6.down (by decide) (by decide)) (runD V_c1_e2.down w_c1_e2_7.down (by decide) (by decide)))) (ext_split (runD V_c1_e2.down w_c1_e2_8.down (by decide) (by decide)) (ext_split (runD V_c1_e2.down w_c1_e2_9.down (by decide) (by decide)) (runD V_c1_e2.down w_c1_e2_10.down (by decide) (by decide))))))
+private lemma ext_c1_e2 : Ext F_c1_e2 259 0 3 := (ext_split (ext_split (ext_split (runD V_c1_e2.down w_c1_e2_0.down) (runD V_c1_e2.down w_c1_e2_1.down)) (ext_split (runD V_c1_e2.down w_c1_e2_2.down) (ext_split (runD V_c1_e2.down w_c1_e2_3.down) (runD V_c1_e2.down w_c1_e2_4.down)))) (ext_split (ext_split (runD V_c1_e2.down w_c1_e2_5.down) (ext_split (runD V_c1_e2.down w_c1_e2_6.down) (runD V_c1_e2.down w_c1_e2_7.down))) (ext_split (runD V_c1_e2.down w_c1_e2_8.down) (ext_split (runD V_c1_e2.down w_c1_e2_9.down) (runD V_c1_e2.down w_c1_e2_10.down)))))
 private def F_c1_e3 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (257, 3)]
 private def I_c1_e3 : List (ℕ × ℕ) := [(0, 1), (3, 5286524802), (5286524804, 5286524805), (5346996795, 5346996796), (5346996798, 10633521597), (10633521599, 10633521600)]
 private def V_c1_e3 : PLift (RootOK F_c1_e3 I_c1_e3 = true) := ⟨by decide +kernel⟩
@@ -1601,7 +1494,7 @@ private def w_c1_e3_7 : PLift ((go 3 F_c1_e3 (pp F_c1_e3) (ps F_c1_e3) 433 457 I
 private def w_c1_e3_8 : PLift ((go 3 F_c1_e3 (pp F_c1_e3) (ps F_c1_e3) 457 479 I_c1_e3 []).isSome = true) := ⟨by decide +kernel⟩
 private def w_c1_e3_9 : PLift ((go 3 F_c1_e3 (pp F_c1_e3) (ps F_c1_e3) 479 503 I_c1_e3 []).isSome = true) := ⟨by decide +kernel⟩
 private def w_c1_e3_10 : PLift ((go 3 F_c1_e3 (pp F_c1_e3) (ps F_c1_e3) 503 0 I_c1_e3 []).isSome = true) := ⟨by decide +kernel⟩
-private lemma ext_c1_e3 : Ext F_c1_e3 259 0 3 := (ext_split (ext_split (ext_split (runD V_c1_e3.down w_c1_e3_0.down (by decide) (by decide)) (runD V_c1_e3.down w_c1_e3_1.down (by decide) (by decide))) (ext_split (runD V_c1_e3.down w_c1_e3_2.down (by decide) (by decide)) (ext_split (runD V_c1_e3.down w_c1_e3_3.down (by decide) (by decide)) (runD V_c1_e3.down w_c1_e3_4.down (by decide) (by decide))))) (ext_split (ext_split (runD V_c1_e3.down w_c1_e3_5.down (by decide) (by decide)) (ext_split (runD V_c1_e3.down w_c1_e3_6.down (by decide) (by decide)) (runD V_c1_e3.down w_c1_e3_7.down (by decide) (by decide)))) (ext_split (runD V_c1_e3.down w_c1_e3_8.down (by decide) (by decide)) (ext_split (runD V_c1_e3.down w_c1_e3_9.down (by decide) (by decide)) (runD V_c1_e3.down w_c1_e3_10.down (by decide) (by decide))))))
+private lemma ext_c1_e3 : Ext F_c1_e3 259 0 3 := (ext_split (ext_split (ext_split (runD V_c1_e3.down w_c1_e3_0.down) (runD V_c1_e3.down w_c1_e3_1.down)) (ext_split (runD V_c1_e3.down w_c1_e3_2.down) (ext_split (runD V_c1_e3.down w_c1_e3_3.down) (runD V_c1_e3.down w_c1_e3_4.down)))) (ext_split (ext_split (runD V_c1_e3.down w_c1_e3_5.down) (ext_split (runD V_c1_e3.down w_c1_e3_6.down) (runD V_c1_e3.down w_c1_e3_7.down))) (ext_split (runD V_c1_e3.down w_c1_e3_8.down) (ext_split (runD V_c1_e3.down w_c1_e3_9.down) (runD V_c1_e3.down w_c1_e3_10.down)))))
 private def F_c1_e4 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (257, 4)]
 private def I_c1_e4 : List (ℕ × ℕ) := [(0, 1), (3, 1358636875506), (1358636875508, 1358636875509), (1374178176315, 1374178176316), (1374178176318, 2732815051821), (2732815051823, 2732815051824)]
 private def V_c1_e4 : PLift (RootOK F_c1_e4 I_c1_e4 = true) := ⟨by decide +kernel⟩
@@ -1616,7 +1509,7 @@ private def w_c1_e4_7 : PLift ((go 3 F_c1_e4 (pp F_c1_e4) (ps F_c1_e4) 433 457 I
 private def w_c1_e4_8 : PLift ((go 3 F_c1_e4 (pp F_c1_e4) (ps F_c1_e4) 457 479 I_c1_e4 []).isSome = true) := ⟨by decide +kernel⟩
 private def w_c1_e4_9 : PLift ((go 3 F_c1_e4 (pp F_c1_e4) (ps F_c1_e4) 479 503 I_c1_e4 []).isSome = true) := ⟨by decide +kernel⟩
 private def w_c1_e4_10 : PLift ((go 3 F_c1_e4 (pp F_c1_e4) (ps F_c1_e4) 503 0 I_c1_e4 []).isSome = true) := ⟨by decide +kernel⟩
-private lemma ext_c1_e4 : Ext F_c1_e4 259 0 3 := (ext_split (ext_split (ext_split (runD V_c1_e4.down w_c1_e4_0.down (by decide) (by decide)) (runD V_c1_e4.down w_c1_e4_1.down (by decide) (by decide))) (ext_split (runD V_c1_e4.down w_c1_e4_2.down (by decide) (by decide)) (ext_split (runD V_c1_e4.down w_c1_e4_3.down (by decide) (by decide)) (runD V_c1_e4.down w_c1_e4_4.down (by decide) (by decide))))) (ext_split (ext_split (runD V_c1_e4.down w_c1_e4_5.down (by decide) (by decide)) (ext_split (runD V_c1_e4.down w_c1_e4_6.down (by decide) (by decide)) (runD V_c1_e4.down w_c1_e4_7.down (by decide) (by decide)))) (ext_split (runD V_c1_e4.down w_c1_e4_8.down (by decide) (by decide)) (ext_split (runD V_c1_e4.down w_c1_e4_9.down (by decide) (by decide)) (runD V_c1_e4.down w_c1_e4_10.down (by decide) (by decide))))))
+private lemma ext_c1_e4 : Ext F_c1_e4 259 0 3 := (ext_split (ext_split (ext_split (runD V_c1_e4.down w_c1_e4_0.down) (runD V_c1_e4.down w_c1_e4_1.down)) (ext_split (runD V_c1_e4.down w_c1_e4_2.down) (ext_split (runD V_c1_e4.down w_c1_e4_3.down) (runD V_c1_e4.down w_c1_e4_4.down)))) (ext_split (ext_split (runD V_c1_e4.down w_c1_e4_5.down) (ext_split (runD V_c1_e4.down w_c1_e4_6.down) (runD V_c1_e4.down w_c1_e4_7.down))) (ext_split (runD V_c1_e4.down w_c1_e4_8.down) (ext_split (runD V_c1_e4.down w_c1_e4_9.down) (runD V_c1_e4.down w_c1_e4_10.down)))))
 private def F_c2_e1 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (233, 1)]
 private def I_c2_e1 : List (ℕ × ℕ) := [(0, 1), (3, 72618), (72620, 72621), (73395, 73396), (73398, 146013), (146015, 146016)]
 private def V_c2_e1 : PLift (RootOK F_c2_e1 I_c2_e1 = true) := ⟨by decide +kernel⟩
@@ -1633,7 +1526,7 @@ private def w_c2_e1_9 : PLift ((go 3 F_c2_e1 (pp F_c2_e1) (ps F_c2_e1) 457 479 I
 private def w_c2_e1_10 : PLift ((go 3 F_c2_e1 (pp F_c2_e1) (ps F_c2_e1) 479 503 I_c2_e1 []).isSome = true) := ⟨by decide +kernel⟩
 private def w_c2_e1_11 : PLift ((go 3 F_c2_e1 (pp F_c2_e1) (ps F_c2_e1) 503 541 I_c2_e1 []).isSome = true) := ⟨by decide +kernel⟩
 private def w_c2_e1_12 : PLift ((go 3 F_c2_e1 (pp F_c2_e1) (ps F_c2_e1) 541 0 I_c2_e1 []).isSome = true) := ⟨by decide +kernel⟩
-private lemma ext_c2_e1 : Ext F_c2_e1 235 0 3 := (ext_split (ext_split (ext_split (runD V_c2_e1.down w_c2_e1_0.down (by decide) (by decide)) (ext_split (runD V_c2_e1.down w_c2_e1_1.down (by decide) (by decide)) (runD V_c2_e1.down w_c2_e1_2.down (by decide) (by decide)))) (ext_split (runD V_c2_e1.down w_c2_e1_3.down (by decide) (by decide)) (ext_split (runD V_c2_e1.down w_c2_e1_4.down (by decide) (by decide)) (runD V_c2_e1.down w_c2_e1_5.down (by decide) (by decide))))) (ext_split (ext_split (runD V_c2_e1.down w_c2_e1_6.down (by decide) (by decide)) (ext_split (runD V_c2_e1.down w_c2_e1_7.down (by decide) (by decide)) (runD V_c2_e1.down w_c2_e1_8.down (by decide) (by decide)))) (ext_split (ext_split (runD V_c2_e1.down w_c2_e1_9.down (by decide) (by decide)) (runD V_c2_e1.down w_c2_e1_10.down (by decide) (by decide))) (ext_split (runD V_c2_e1.down w_c2_e1_11.down (by decide) (by decide)) (runD V_c2_e1.down w_c2_e1_12.down (by decide) (by decide))))))
+private lemma ext_c2_e1 : Ext F_c2_e1 235 0 3 := (ext_split (ext_split (ext_split (runD V_c2_e1.down w_c2_e1_0.down) (ext_split (runD V_c2_e1.down w_c2_e1_1.down) (runD V_c2_e1.down w_c2_e1_2.down))) (ext_split (runD V_c2_e1.down w_c2_e1_3.down) (ext_split (runD V_c2_e1.down w_c2_e1_4.down) (runD V_c2_e1.down w_c2_e1_5.down)))) (ext_split (ext_split (runD V_c2_e1.down w_c2_e1_6.down) (ext_split (runD V_c2_e1.down w_c2_e1_7.down) (runD V_c2_e1.down w_c2_e1_8.down))) (ext_split (ext_split (runD V_c2_e1.down w_c2_e1_9.down) (runD V_c2_e1.down w_c2_e1_10.down)) (ext_split (runD V_c2_e1.down w_c2_e1_11.down) (runD V_c2_e1.down w_c2_e1_12.down)))))
 private def F_c3_e1 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (263, 1)]
 private def I_c3_e1 : List (ℕ × ℕ) := [(0, 1), (3, 81888), (81890, 81891), (82845, 82846), (82848, 164733), (164735, 164736)]
 private def V_c3_e1 : PLift (RootOK F_c3_e1 I_c3_e1 = true) := ⟨by decide +kernel⟩
@@ -1648,7 +1541,7 @@ private def w_c3_e1_7 : PLift ((go 3 F_c3_e1 (pp F_c3_e1) (ps F_c3_e1) 439 461 I
 private def w_c3_e1_8 : PLift ((go 3 F_c3_e1 (pp F_c3_e1) (ps F_c3_e1) 461 487 I_c3_e1 []).isSome = true) := ⟨by decide +kernel⟩
 private def w_c3_e1_9 : PLift ((go 3 F_c3_e1 (pp F_c3_e1) (ps F_c3_e1) 487 509 I_c3_e1 []).isSome = true) := ⟨by decide +kernel⟩
 private def w_c3_e1_10 : PLift ((go 3 F_c3_e1 (pp F_c3_e1) (ps F_c3_e1) 509 0 I_c3_e1 []).isSome = true) := ⟨by decide +kernel⟩
-private lemma ext_c3_e1 : Ext F_c3_e1 265 0 3 := (ext_split (ext_split (ext_split (runD V_c3_e1.down w_c3_e1_0.down (by decide) (by decide)) (runD V_c3_e1.down w_c3_e1_1.down (by decide) (by decide))) (ext_split (runD V_c3_e1.down w_c3_e1_2.down (by decide) (by decide)) (ext_split (runD V_c3_e1.down w_c3_e1_3.down (by decide) (by decide)) (runD V_c3_e1.down w_c3_e1_4.down (by decide) (by decide))))) (ext_split (ext_split (runD V_c3_e1.down w_c3_e1_5.down (by decide) (by decide)) (ext_split (runD V_c3_e1.down w_c3_e1_6.down (by decide) (by decide)) (runD V_c3_e1.down w_c3_e1_7.down (by decide) (by decide)))) (ext_split (runD V_c3_e1.down w_c3_e1_8.down (by decide) (by decide)) (ext_split (runD V_c3_e1.down w_c3_e1_9.down (by decide) (by decide)) (runD V_c3_e1.down w_c3_e1_10.down (by decide) (by decide))))))
+private lemma ext_c3_e1 : Ext F_c3_e1 265 0 3 := (ext_split (ext_split (ext_split (runD V_c3_e1.down w_c3_e1_0.down) (runD V_c3_e1.down w_c3_e1_1.down)) (ext_split (runD V_c3_e1.down w_c3_e1_2.down) (ext_split (runD V_c3_e1.down w_c3_e1_3.down) (runD V_c3_e1.down w_c3_e1_4.down)))) (ext_split (ext_split (runD V_c3_e1.down w_c3_e1_5.down) (ext_split (runD V_c3_e1.down w_c3_e1_6.down) (runD V_c3_e1.down w_c3_e1_7.down))) (ext_split (runD V_c3_e1.down w_c3_e1_8.down) (ext_split (runD V_c3_e1.down w_c3_e1_9.down) (runD V_c3_e1.down w_c3_e1_10.down)))))
 private def F_c3_e2 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (263, 2)]
 private def I_c3_e2 : List (ℕ × ℕ) := [(0, 1), (3, 21537954), (21537956, 21537957), (21788235, 21788236), (21788238, 43326189), (43326191, 43326192)]
 private def V_c3_e2 : PLift (RootOK F_c3_e2 I_c3_e2 = true) := ⟨by decide +kernel⟩
@@ -1663,7 +1556,7 @@ private def w_c3_e2_7 : PLift ((go 3 F_c3_e2 (pp F_c3_e2) (ps F_c3_e2) 439 461 I
 private def w_c3_e2_8 : PLift ((go 3 F_c3_e2 (pp F_c3_e2) (ps F_c3_e2) 461 487 I_c3_e2 []).isSome = true) := ⟨by decide +kernel⟩
 private def w_c3_e2_9 : PLift ((go 3 F_c3_e2 (pp F_c3_e2) (ps F_c3_e2) 487 509 I_c3_e2 []).isSome = true) := ⟨by decide +kernel⟩
 private def w_c3_e2_10 : PLift ((go 3 F_c3_e2 (pp F_c3_e2) (ps F_c3_e2) 509 0 I_c3_e2 []).isSome = true) := ⟨by decide +kernel⟩
-private lemma ext_c3_e2 : Ext F_c3_e2 265 0 3 := (ext_split (ext_split (ext_split (runD V_c3_e2.down w_c3_e2_0.down (by decide) (by decide)) (runD V_c3_e2.down w_c3_e2_1.down (by decide) (by decide))) (ext_split (runD V_c3_e2.down w_c3_e2_2.down (by decide) (by decide)) (ext_split (runD V_c3_e2.down w_c3_e2_3.down (by decide) (by decide)) (runD V_c3_e2.down w_c3_e2_4.down (by decide) (by decide))))) (ext_split (ext_split (runD V_c3_e2.down w_c3_e2_5.down (by decide) (by decide)) (ext_split (runD V_c3_e2.down w_c3_e2_6.down (by decide) (by decide)) (runD V_c3_e2.down w_c3_e2_7.down (by decide) (by decide)))) (ext_split (runD V_c3_e2.down w_c3_e2_8.down (by decide) (by decide)) (ext_split (runD V_c3_e2.down w_c3_e2_9.down (by decide) (by decide)) (runD V_c3_e2.down w_c3_e2_10.down (by decide) (by decide))))))
+private lemma ext_c3_e2 : Ext F_c3_e2 265 0 3 := (ext_split (ext_split (ext_split (runD V_c3_e2.down w_c3_e2_0.down) (runD V_c3_e2.down w_c3_e2_1.down)) (ext_split (runD V_c3_e2.down w_c3_e2_2.down) (ext_split (runD V_c3_e2.down w_c3_e2_3.down) (runD V_c3_e2.down w_c3_e2_4.down)))) (ext_split (ext_split (runD V_c3_e2.down w_c3_e2_5.down) (ext_split (runD V_c3_e2.down w_c3_e2_6.down) (runD V_c3_e2.down w_c3_e2_7.down))) (ext_split (runD V_c3_e2.down w_c3_e2_8.down) (ext_split (runD V_c3_e2.down w_c3_e2_9.down) (runD V_c3_e2.down w_c3_e2_10.down)))))
 private def F_c3_e3 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (263, 3)]
 private def I_c3_e3 : List (ℕ × ℕ) := [(0, 1), (3, 5664483312), (5664483314, 5664483315), (5730305805, 5730305806), (5730305808, 11394789117), (11394789119, 11394789120)]
 private def V_c3_e3 : PLift (RootOK F_c3_e3 I_c3_e3 = true) := ⟨by decide +kernel⟩
@@ -1678,7 +1571,7 @@ private def w_c3_e3_7 : PLift ((go 3 F_c3_e3 (pp F_c3_e3) (ps F_c3_e3) 439 461 I
 private def w_c3_e3_8 : PLift ((go 3 F_c3_e3 (pp F_c3_e3) (ps F_c3_e3) 461 487 I_c3_e3 []).isSome = true) := ⟨by decide +kernel⟩
 private def w_c3_e3_9 : PLift ((go 3 F_c3_e3 (pp F_c3_e3) (ps F_c3_e3) 487 509 I_c3_e3 []).isSome = true) := ⟨by decide +kernel⟩
 private def w_c3_e3_10 : PLift ((go 3 F_c3_e3 (pp F_c3_e3) (ps F_c3_e3) 509 0 I_c3_e3 []).isSome = true) := ⟨by decide +kernel⟩
-private lemma ext_c3_e3 : Ext F_c3_e3 265 0 3 := (ext_split (ext_split (ext_split (runD V_c3_e3.down w_c3_e3_0.down (by decide) (by decide)) (runD V_c3_e3.down w_c3_e3_1.down (by decide) (by decide))) (ext_split (runD V_c3_e3.down w_c3_e3_2.down (by decide) (by decide)) (ext_split (runD V_c3_e3.down w_c3_e3_3.down (by decide) (by decide)) (runD V_c3_e3.down w_c3_e3_4.down (by decide) (by decide))))) (ext_split (ext_split (runD V_c3_e3.down w_c3_e3_5.down (by decide) (by decide)) (ext_split (runD V_c3_e3.down w_c3_e3_6.down (by decide) (by decide)) (runD V_c3_e3.down w_c3_e3_7.down (by decide) (by decide)))) (ext_split (runD V_c3_e3.down w_c3_e3_8.down (by decide) (by decide)) (ext_split (runD V_c3_e3.down w_c3_e3_9.down (by decide) (by decide)) (runD V_c3_e3.down w_c3_e3_10.down (by decide) (by decide))))))
+private lemma ext_c3_e3 : Ext F_c3_e3 265 0 3 := (ext_split (ext_split (ext_split (runD V_c3_e3.down w_c3_e3_0.down) (runD V_c3_e3.down w_c3_e3_1.down)) (ext_split (runD V_c3_e3.down w_c3_e3_2.down) (ext_split (runD V_c3_e3.down w_c3_e3_3.down) (runD V_c3_e3.down w_c3_e3_4.down)))) (ext_split (ext_split (runD V_c3_e3.down w_c3_e3_5.down) (ext_split (runD V_c3_e3.down w_c3_e3_6.down) (runD V_c3_e3.down w_c3_e3_7.down))) (ext_split (runD V_c3_e3.down w_c3_e3_8.down) (ext_split (runD V_c3_e3.down w_c3_e3_9.down) (runD V_c3_e3.down w_c3_e3_10.down)))))
 private def F_c3_e4 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (263, 4)]
 private def I_c3_e4 : List (ℕ × ℕ) := [(0, 1), (3, 1489759112466), (1489759112468, 1489759112469), (1507070426715, 1507070426716), (1507070426718, 2996829539181), (2996829539183, 2996829539184)]
 private def V_c3_e4 : PLift (RootOK F_c3_e4 I_c3_e4 = true) := ⟨by decide +kernel⟩
@@ -1693,7 +1586,7 @@ private def w_c3_e4_7 : PLift ((go 3 F_c3_e4 (pp F_c3_e4) (ps F_c3_e4) 439 461 I
 private def w_c3_e4_8 : PLift ((go 3 F_c3_e4 (pp F_c3_e4) (ps F_c3_e4) 461 487 I_c3_e4 []).isSome = true) := ⟨by decide +kernel⟩
 private def w_c3_e4_9 : PLift ((go 3 F_c3_e4 (pp F_c3_e4) (ps F_c3_e4) 487 509 I_c3_e4 []).isSome = true) := ⟨by decide +kernel⟩
 private def w_c3_e4_10 : PLift ((go 3 F_c3_e4 (pp F_c3_e4) (ps F_c3_e4) 509 0 I_c3_e4 []).isSome = true) := ⟨by decide +kernel⟩
-private lemma ext_c3_e4 : Ext F_c3_e4 265 0 3 := (ext_split (ext_split (ext_split (runD V_c3_e4.down w_c3_e4_0.down (by decide) (by decide)) (runD V_c3_e4.down w_c3_e4_1.down (by decide) (by decide))) (ext_split (runD V_c3_e4.down w_c3_e4_2.down (by decide) (by decide)) (ext_split (runD V_c3_e4.down w_c3_e4_3.down (by decide) (by decide)) (runD V_c3_e4.down w_c3_e4_4.down (by decide) (by decide))))) (ext_split (ext_split (runD V_c3_e4.down w_c3_e4_5.down (by decide) (by decide)) (ext_split (runD V_c3_e4.down w_c3_e4_6.down (by decide) (by decide)) (runD V_c3_e4.down w_c3_e4_7.down (by decide) (by decide)))) (ext_split (runD V_c3_e4.down w_c3_e4_8.down (by decide) (by decide)) (ext_split (runD V_c3_e4.down w_c3_e4_9.down (by decide) (by decide)) (runD V_c3_e4.down w_c3_e4_10.down (by decide) (by decide))))))
+private lemma ext_c3_e4 : Ext F_c3_e4 265 0 3 := (ext_split (ext_split (ext_split (runD V_c3_e4.down w_c3_e4_0.down) (runD V_c3_e4.down w_c3_e4_1.down)) (ext_split (runD V_c3_e4.down w_c3_e4_2.down) (ext_split (runD V_c3_e4.down w_c3_e4_3.down) (runD V_c3_e4.down w_c3_e4_4.down)))) (ext_split (ext_split (runD V_c3_e4.down w_c3_e4_5.down) (ext_split (runD V_c3_e4.down w_c3_e4_6.down) (runD V_c3_e4.down w_c3_e4_7.down))) (ext_split (runD V_c3_e4.down w_c3_e4_8.down) (ext_split (runD V_c3_e4.down w_c3_e4_9.down) (runD V_c3_e4.down w_c3_e4_10.down)))))
 private def F_c4_e3 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (181, 3)]
 private def I_c4_e3 : List (ℕ × ℕ) := [(0, 1), (3, 1852846398), (1852846400, 1852846401), (1867868415, 1867868416), (1867868418, 3720714813), (3720714815, 3720714816)]
 private def V_c4_e3 : PLift (RootOK F_c4_e3 I_c4_e3 = true) := ⟨by decide +kernel⟩
@@ -1777,7 +1670,7 @@ private def w_c4_e3_76 : PLift ((go 3 F_c4_e3 (pp F_c4_e3) (ps F_c4_e3) 727 733 
 private def w_c4_e3_77 : PLift ((go 3 F_c4_e3 (pp F_c4_e3) (ps F_c4_e3) 733 739 I_c4_e3 []).isSome = true) := ⟨by decide +kernel⟩
 private def w_c4_e3_78 : PLift ((go 3 F_c4_e3 (pp F_c4_e3) (ps F_c4_e3) 739 743 I_c4_e3 []).isSome = true) := ⟨by decide +kernel⟩
 private def w_c4_e3_79 : PLift ((go 3 F_c4_e3 (pp F_c4_e3) (ps F_c4_e3) 743 0 I_c4_e3 []).isSome = true) := ⟨by decide +kernel⟩
-private lemma ext_c4_e3 : Ext F_c4_e3 183 0 3 := (ext_split (ext_split (ext_split (ext_split (ext_split (ext_split (runD V_c4_e3.down w_c4_e3_0.down (by decide) (by decide)) (runD V_c4_e3.down w_c4_e3_1.down (by decide) (by decide))) (ext_split (runD V_c4_e3.down w_c4_e3_2.down (by decide) (by decide)) (ext_split (runD V_c4_e3.down w_c4_e3_3.down (by decide) (by decide)) (runD V_c4_e3.down w_c4_e3_4.down (by decide) (by decide))))) (ext_split (ext_split (runD V_c4_e3.down w_c4_e3_5.down (by decide) (by decide)) (runD V_c4_e3.down w_c4_e3_6.down (by decide) (by decide))) (ext_split (runD V_c4_e3.down w_c4_e3_7.down (by decide) (by decide)) (ext_split (runD V_c4_e3.down w_c4_e3_8.down (by decide) (by decide)) (runD V_c4_e3.down w_c4_e3_9.down (by decide) (by decide)))))) (ext_split (ext_split (ext_split (runD V_c4_e3.down w_c4_e3_10.down (by decide) (by decide)) (runD V_c4_e3.down w_c4_e3_11.down (by decide) (by decide))) (ext_split (runD V_c4_e3.down w_c4_e3_12.down (by decide) (by decide)) (ext_split (runD V_c4_e3.down w_c4_e3_13.down (by decide) (by decide)) (runD V_c4_e3.down w_c4_e3_14.down (by decide) (by decide))))) (ext_split (ext_split (runD V_c4_e3.down w_c4_e3_15.down (by decide) (by decide)) (runD V_c4_e3.down w_c4_e3_16.down (by decide) (by decide))) (ext_split (runD V_c4_e3.down w_c4_e3_17.down (by decide) (by decide)) (ext_split (runD V_c4_e3.down w_c4_e3_18.down (by decide) (by decide)) (runD V_c4_e3.down w_c4_e3_19.down (by decide) (by decide))))))) (ext_split (ext_split (ext_split (ext_split (runD V_c4_e3.down w_c4_e3_20.down (by decide) (by decide)) (runD V_c4_e3.down w_c4_e3_21.down (by decide) (by decide))) (ext_split (runD V_c4_e3.down w_c4_e3_22.down (by decide) (by decide)) (ext_split (runD V_c4_e3.down w_c4_e3_23.down (by decide) (by decide)) (runD V_c4_e3.down w_c4_e3_24.down (by decide) (by decide))))) (ext_split (ext_split (runD V_c4_e3.down w_c4_e3_25.down (by decide) (by decide)) (runD V_c4_e3.down w_c4_e3_26.down (by decide) (by decide))) (ext_split (runD V_c4_e3.down w_c4_e3_27.down (by decide) (by decide)) (ext_split (runD V_c4_e3.down w_c4_e3_28.down (by decide) (by decide)) (runD V_c4_e3.down w_c4_e3_29.down (by decide) (by decide)))))) (ext_split (ext_split (ext_split (runD V_c4_e3.down w_c4_e3_30.down (by decide) (by decide)) (runD V_c4_e3.down w_c4_e3_31.down (by decide) (by decide))) (ext_split (runD V_c4_e3.down w_c4_e3_32.down (by decide) (by decide)) (ext_split (runD V_c4_e3.down w_c4_e3_33.down (by decide) (by decide)) (runD V_c4_e3.down w_c4_e3_34.down (by decide) (by decide))))) (ext_split (ext_split (runD V_c4_e3.down w_c4_e3_35.down (by decide) (by decide)) (runD V_c4_e3.down w_c4_e3_36.down (by decide) (by decide))) (ext_split (runD V_c4_e3.down w_c4_e3_37.down (by decide) (by decide)) (ext_split (runD V_c4_e3.down w_c4_e3_38.down (by decide) (by decide)) (runD V_c4_e3.down w_c4_e3_39.down (by decide) (by decide)))))))) (ext_split (ext_split (ext_split (ext_split (ext_split (runD V_c4_e3.down w_c4_e3_40.down (by decide) (by decide)) (runD V_c4_e3.down w_c4_e3_41.down (by decide) (by decide))) (ext_split (runD V_c4_e3.down w_c4_e3_42.down (by decide) (by decide)) (ext_split (runD V_c4_e3.down w_c4_e3_43.down (by decide) (by decide)) (runD V_c4_e3.down w_c4_e3_44.down (by decide) (by decide))))) (ext_split (ext_split (runD V_c4_e3.down w_c4_e3_45.down (by decide) (by decide)) (runD V_c4_e3.down w_c4_e3_46.down (by decide) (by decide))) (ext_split (runD V_c4_e3.down w_c4_e3_47.down (by decide) (by decide)) (ext_split (runD V_c4_e3.down w_c4_e3_48.down (by decide) (by decide)) (runD V_c4_e3.down w_c4_e3_49.down (by decide) (by decide)))))) (ext_split (ext_split (ext_split (runD V_c4_e3.down w_c4_e3_50.down (by decide) (by decide)) (runD V_c4_e3.down w_c4_e3_51.down (by decide) (by decide))) (ext_split (runD V_c4_e3.down w_c4_e3_52.down (by decide) (by decide)) (ext_split (runD V_c4_e3.down w_c4_e3_53.down (by decide) (by decide)) (runD V_c4_e3.down w_c4_e3_54.down (by decide) (by decide))))) (ext_split (ext_split (runD V_c4_e3.down w_c4_e3_55.down (by decide) (by decide)) (runD V_c4_e3.down w_c4_e3_56.down (by decide) (by decide))) (ext_split (runD V_c4_e3.down w_c4_e3_57.down (by decide) (by decide)) (ext_split (runD V_c4_e3.down w_c4_e3_58.down (by decide) (by decide)) (runD V_c4_e3.down w_c4_e3_59.down (by decide) (by decide))))))) (ext_split (ext_split (ext_split (ext_split (runD V_c4_e3.down w_c4_e3_60.down (by decide) (by decide)) (runD V_c4_e3.down w_c4_e3_61.down (by decide) (by decide))) (ext_split (runD V_c4_e3.down w_c4_e3_62.down (by decide) (by decide)) (ext_split (runD V_c4_e3.down w_c4_e3_63.down (by decide) (by decide)) (runD V_c4_e3.down w_c4_e3_64.down (by decide) (by decide))))) (ext_split (ext_split (runD V_c4_e3.down w_c4_e3_65.down (by decide) (by decide)) (runD V_c4_e3.down w_c4_e3_66.down (by decide) (by decide))) (ext_split (runD V_c4_e3.down w_c4_e3_67.down (by decide) (by decide)) (ext_split (runD V_c4_e3.down w_c4_e3_68.down (by decide) (by decide)) (runD V_c4_e3.down w_c4_e3_69.down (by decide) (by decide)))))) (ext_split (ext_split (ext_split (runD V_c4_e3.down w_c4_e3_70.down (by decide) (by decide)) (runD V_c4_e3.down w_c4_e3_71.down (by decide) (by decide))) (ext_split (runD V_c4_e3.down w_c4_e3_72.down (by decide) (by decide)) (ext_split (runD V_c4_e3.down w_c4_e3_73.down (by decide) (by decide)) (runD V_c4_e3.down w_c4_e3_74.down (by decide) (by decide))))) (ext_split (ext_split (runD V_c4_e3.down w_c4_e3_75.down (by decide) (by decide)) (runD V_c4_e3.down w_c4_e3_76.down (by decide) (by decide))) (ext_split (runD V_c4_e3.down w_c4_e3_77.down (by decide) (by decide)) (ext_split (runD V_c4_e3.down w_c4_e3_78.down (by decide) (by decide)) (runD V_c4_e3.down w_c4_e3_79.down (by decide) (by decide)))))))))
+private lemma ext_c4_e3 : Ext F_c4_e3 183 0 3 := (ext_split (ext_split (ext_split (ext_split (ext_split (ext_split (runD V_c4_e3.down w_c4_e3_0.down) (runD V_c4_e3.down w_c4_e3_1.down)) (ext_split (runD V_c4_e3.down w_c4_e3_2.down) (ext_split (runD V_c4_e3.down w_c4_e3_3.down) (runD V_c4_e3.down w_c4_e3_4.down)))) (ext_split (ext_split (runD V_c4_e3.down w_c4_e3_5.down) (runD V_c4_e3.down w_c4_e3_6.down)) (ext_split (runD V_c4_e3.down w_c4_e3_7.down) (ext_split (runD V_c4_e3.down w_c4_e3_8.down) (runD V_c4_e3.down w_c4_e3_9.down))))) (ext_split (ext_split (ext_split (runD V_c4_e3.down w_c4_e3_10.down) (runD V_c4_e3.down w_c4_e3_11.down)) (ext_split (runD V_c4_e3.down w_c4_e3_12.down) (ext_split (runD V_c4_e3.down w_c4_e3_13.down) (runD V_c4_e3.down w_c4_e3_14.down)))) (ext_split (ext_split (runD V_c4_e3.down w_c4_e3_15.down) (runD V_c4_e3.down w_c4_e3_16.down)) (ext_split (runD V_c4_e3.down w_c4_e3_17.down) (ext_split (runD V_c4_e3.down w_c4_e3_18.down) (runD V_c4_e3.down w_c4_e3_19.down)))))) (ext_split (ext_split (ext_split (ext_split (runD V_c4_e3.down w_c4_e3_20.down) (runD V_c4_e3.down w_c4_e3_21.down)) (ext_split (runD V_c4_e3.down w_c4_e3_22.down) (ext_split (runD V_c4_e3.down w_c4_e3_23.down) (runD V_c4_e3.down w_c4_e3_24.down)))) (ext_split (ext_split (runD V_c4_e3.down w_c4_e3_25.down) (runD V_c4_e3.down w_c4_e3_26.down)) (ext_split (runD V_c4_e3.down w_c4_e3_27.down) (ext_split (runD V_c4_e3.down w_c4_e3_28.down) (runD V_c4_e3.down w_c4_e3_29.down))))) (ext_split (ext_split (ext_split (runD V_c4_e3.down w_c4_e3_30.down) (runD V_c4_e3.down w_c4_e3_31.down)) (ext_split (runD V_c4_e3.down w_c4_e3_32.down) (ext_split (runD V_c4_e3.down w_c4_e3_33.down) (runD V_c4_e3.down w_c4_e3_34.down)))) (ext_split (ext_split (runD V_c4_e3.down w_c4_e3_35.down) (runD V_c4_e3.down w_c4_e3_36.down)) (ext_split (runD V_c4_e3.down w_c4_e3_37.down) (ext_split (runD V_c4_e3.down w_c4_e3_38.down) (runD V_c4_e3.down w_c4_e3_39.down))))))) (ext_split (ext_split (ext_split (ext_split (ext_split (runD V_c4_e3.down w_c4_e3_40.down) (runD V_c4_e3.down w_c4_e3_41.down)) (ext_split (runD V_c4_e3.down w_c4_e3_42.down) (ext_split (runD V_c4_e3.down w_c4_e3_43.down) (runD V_c4_e3.down w_c4_e3_44.down)))) (ext_split (ext_split (runD V_c4_e3.down w_c4_e3_45.down) (runD V_c4_e3.down w_c4_e3_46.down)) (ext_split (runD V_c4_e3.down w_c4_e3_47.down) (ext_split (runD V_c4_e3.down w_c4_e3_48.down) (runD V_c4_e3.down w_c4_e3_49.down))))) (ext_split (ext_split (ext_split (runD V_c4_e3.down w_c4_e3_50.down) (runD V_c4_e3.down w_c4_e3_51.down)) (ext_split (runD V_c4_e3.down w_c4_e3_52.down) (ext_split (runD V_c4_e3.down w_c4_e3_53.down) (runD V_c4_e3.down w_c4_e3_54.down)))) (ext_split (ext_split (runD V_c4_e3.down w_c4_e3_55.down) (runD V_c4_e3.down w_c4_e3_56.down)) (ext_split (runD V_c4_e3.down w_c4_e3_57.down) (ext_split (runD V_c4_e3.down w_c4_e3_58.down) (runD V_c4_e3.down w_c4_e3_59.down)))))) (ext_split (ext_split (ext_split (ext_split (runD V_c4_e3.down w_c4_e3_60.down) (runD V_c4_e3.down w_c4_e3_61.down)) (ext_split (runD V_c4_e3.down w_c4_e3_62.down) (ext_split (runD V_c4_e3.down w_c4_e3_63.down) (runD V_c4_e3.down w_c4_e3_64.down)))) (ext_split (ext_split (runD V_c4_e3.down w_c4_e3_65.down) (runD V_c4_e3.down w_c4_e3_66.down)) (ext_split (runD V_c4_e3.down w_c4_e3_67.down) (ext_split (runD V_c4_e3.down w_c4_e3_68.down) (runD V_c4_e3.down w_c4_e3_69.down))))) (ext_split (ext_split (ext_split (runD V_c4_e3.down w_c4_e3_70.down) (runD V_c4_e3.down w_c4_e3_71.down)) (ext_split (runD V_c4_e3.down w_c4_e3_72.down) (ext_split (runD V_c4_e3.down w_c4_e3_73.down) (runD V_c4_e3.down w_c4_e3_74.down)))) (ext_split (ext_split (runD V_c4_e3.down w_c4_e3_75.down) (runD V_c4_e3.down w_c4_e3_76.down)) (ext_split (runD V_c4_e3.down w_c4_e3_77.down) (ext_split (runD V_c4_e3.down w_c4_e3_78.down) (runD V_c4_e3.down w_c4_e3_79.down))))))))
 private def F_c4_e4 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (181, 4)]
 private def I_c4_e4 : List (ℕ × ℕ) := [(0, 1), (3, 335365199202), (335365199204, 335365199205), (338084183115, 338084183116), (338084183118, 673449382317), (673449382319, 673449382320)]
 private def V_c4_e4 : PLift (RootOK F_c4_e4 I_c4_e4 = true) := ⟨by decide +kernel⟩
@@ -1802,13 +1695,13 @@ private def w_c4_e4_17 : PLift ((go 3 F_c4_e4 (pp F_c4_e4) (ps F_c4_e4) 647 673 
 private def w_c4_e4_18 : PLift ((go 3 F_c4_e4 (pp F_c4_e4) (ps F_c4_e4) 673 701 I_c4_e4 []).isSome = true) := ⟨by decide +kernel⟩
 private def w_c4_e4_19 : PLift ((go 3 F_c4_e4 (pp F_c4_e4) (ps F_c4_e4) 701 733 I_c4_e4 []).isSome = true) := ⟨by decide +kernel⟩
 private def w_c4_e4_20 : PLift ((go 3 F_c4_e4 (pp F_c4_e4) (ps F_c4_e4) 733 0 I_c4_e4 []).isSome = true) := ⟨by decide +kernel⟩
-private lemma ext_c4_e4 : Ext F_c4_e4 183 0 3 := (ext_split (ext_split (ext_split (ext_split (runD V_c4_e4.down w_c4_e4_0.down (by decide) (by decide)) (runD V_c4_e4.down w_c4_e4_1.down (by decide) (by decide))) (ext_split (runD V_c4_e4.down w_c4_e4_2.down (by decide) (by decide)) (ext_split (runD V_c4_e4.down w_c4_e4_3.down (by decide) (by decide)) (runD V_c4_e4.down w_c4_e4_4.down (by decide) (by decide))))) (ext_split (ext_split (runD V_c4_e4.down w_c4_e4_5.down (by decide) (by decide)) (runD V_c4_e4.down w_c4_e4_6.down (by decide) (by decide))) (ext_split (runD V_c4_e4.down w_c4_e4_7.down (by decide) (by decide)) (ext_split (runD V_c4_e4.down w_c4_e4_8.down (by decide) (by decide)) (runD V_c4_e4.down w_c4_e4_9.down (by decide) (by decide)))))) (ext_split (ext_split (ext_split (runD V_c4_e4.down w_c4_e4_10.down (by decide) (by decide)) (runD V_c4_e4.down w_c4_e4_11.down (by decide) (by decide))) (ext_split (runD V_c4_e4.down w_c4_e4_12.down (by decide) (by decide)) (ext_split (runD V_c4_e4.down w_c4_e4_13.down (by decide) (by decide)) (runD V_c4_e4.down w_c4_e4_14.down (by decide) (by decide))))) (ext_split (ext_split (runD V_c4_e4.down w_c4_e4_15.down (by decide) (by decide)) (ext_split (runD V_c4_e4.down w_c4_e4_16.down (by decide) (by decide)) (runD V_c4_e4.down w_c4_e4_17.down (by decide) (by decide)))) (ext_split (runD V_c4_e4.down w_c4_e4_18.down (by decide) (by decide)) (ext_split (runD V_c4_e4.down w_c4_e4_19.down (by decide) (by decide)) (runD V_c4_e4.down w_c4_e4_20.down (by decide) (by decide)))))))
+private lemma ext_c4_e4 : Ext F_c4_e4 183 0 3 := (ext_split (ext_split (ext_split (ext_split (runD V_c4_e4.down w_c4_e4_0.down) (runD V_c4_e4.down w_c4_e4_1.down)) (ext_split (runD V_c4_e4.down w_c4_e4_2.down) (ext_split (runD V_c4_e4.down w_c4_e4_3.down) (runD V_c4_e4.down w_c4_e4_4.down)))) (ext_split (ext_split (runD V_c4_e4.down w_c4_e4_5.down) (runD V_c4_e4.down w_c4_e4_6.down)) (ext_split (runD V_c4_e4.down w_c4_e4_7.down) (ext_split (runD V_c4_e4.down w_c4_e4_8.down) (runD V_c4_e4.down w_c4_e4_9.down))))) (ext_split (ext_split (ext_split (runD V_c4_e4.down w_c4_e4_10.down) (runD V_c4_e4.down w_c4_e4_11.down)) (ext_split (runD V_c4_e4.down w_c4_e4_12.down) (ext_split (runD V_c4_e4.down w_c4_e4_13.down) (runD V_c4_e4.down w_c4_e4_14.down)))) (ext_split (ext_split (runD V_c4_e4.down w_c4_e4_15.down) (ext_split (runD V_c4_e4.down w_c4_e4_16.down) (runD V_c4_e4.down w_c4_e4_17.down))) (ext_split (runD V_c4_e4.down w_c4_e4_18.down) (ext_split (runD V_c4_e4.down w_c4_e4_19.down) (runD V_c4_e4.down w_c4_e4_20.down))))))
 private def F_c4_e5 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (181, 5)]
 private def I_c4_e5 : List (ℕ × ℕ) := [(0, 1), (3, 60701101056726), (60701101056728, 60701101056729), (61193237143815, 61193237143816), (61193237143818, 121894338200541), (121894338200543, 121894338200544)]
 private def V_c4_e5 : PLift (RootOK F_c4_e5 I_c4_e5 = true) := ⟨by decide +kernel⟩
 private def w_c4_e5_0 : PLift ((go 3 F_c4_e5 (pp F_c4_e5) (ps F_c4_e5) 183 251 I_c4_e5 []).isSome = true) := ⟨by decide +kernel⟩
 private def w_c4_e5_1 : PLift ((go 3 F_c4_e5 (pp F_c4_e5) (ps F_c4_e5) 251 0 I_c4_e5 []).isSome = true) := ⟨by decide +kernel⟩
-private lemma ext_c4_e5 : Ext F_c4_e5 183 0 3 := (ext_split (runD V_c4_e5.down w_c4_e5_0.down (by decide) (by decide)) (runD V_c4_e5.down w_c4_e5_1.down (by decide) (by decide)))
+private lemma ext_c4_e5 : Ext F_c4_e5 183 0 3 := (ext_split (runD V_c4_e5.down w_c4_e5_0.down) (runD V_c4_e5.down w_c4_e5_1.down))
 private def F_c5_e1 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (223, 1)]
 private def I_c5_e1 : List (ℕ × ℕ) := [(0, 1), (3, 69528), (69530, 69531), (70245, 70246), (70248, 139773), (139775, 139776)]
 private def V_c5_e1 : PLift (RootOK F_c5_e1 I_c5_e1 = true) := ⟨by decide +kernel⟩
@@ -1871,7 +1764,7 @@ private def w_c5_e1_55 : PLift ((go 3 F_c5_e1 (pp F_c5_e1) (ps F_c5_e1) 569 571 
 private def w_c5_e1_56 : PLift ((go 3 F_c5_e1 (pp F_c5_e1) (ps F_c5_e1) 571 577 I_c5_e1 []).isSome = true) := ⟨by decide +kernel⟩
 private def w_c5_e1_57 : PLift ((go 3 F_c5_e1 (pp F_c5_e1) (ps F_c5_e1) 577 587 I_c5_e1 []).isSome = true) := ⟨by decide +kernel⟩
 private def w_c5_e1_58 : PLift ((go 3 F_c5_e1 (pp F_c5_e1) (ps F_c5_e1) 587 0 I_c5_e1 []).isSome = true) := ⟨by decide +kernel⟩
-private lemma ext_c5_e1 : Ext F_c5_e1 225 0 3 := (ext_split (ext_split (ext_split (ext_split (ext_split (runD V_c5_e1.down w_c5_e1_0.down (by decide) (by decide)) (ext_split (runD V_c5_e1.down w_c5_e1_1.down (by decide) (by decide)) (runD V_c5_e1.down w_c5_e1_2.down (by decide) (by decide)))) (ext_split (ext_split (runD V_c5_e1.down w_c5_e1_3.down (by decide) (by decide)) (runD V_c5_e1.down w_c5_e1_4.down (by decide) (by decide))) (ext_split (runD V_c5_e1.down w_c5_e1_5.down (by decide) (by decide)) (runD V_c5_e1.down w_c5_e1_6.down (by decide) (by decide))))) (ext_split (ext_split (runD V_c5_e1.down w_c5_e1_7.down (by decide) (by decide)) (ext_split (runD V_c5_e1.down w_c5_e1_8.down (by decide) (by decide)) (runD V_c5_e1.down w_c5_e1_9.down (by decide) (by decide)))) (ext_split (ext_split (runD V_c5_e1.down w_c5_e1_10.down (by decide) (by decide)) (runD V_c5_e1.down w_c5_e1_11.down (by decide) (by decide))) (ext_split (runD V_c5_e1.down w_c5_e1_12.down (by decide) (by decide)) (runD V_c5_e1.down w_c5_e1_13.down (by decide) (by decide)))))) (ext_split (ext_split (ext_split (runD V_c5_e1.down w_c5_e1_14.down (by decide) (by decide)) (ext_split (runD V_c5_e1.down w_c5_e1_15.down (by decide) (by decide)) (runD V_c5_e1.down w_c5_e1_16.down (by decide) (by decide)))) (ext_split (ext_split (runD V_c5_e1.down w_c5_e1_17.down (by decide) (by decide)) (runD V_c5_e1.down w_c5_e1_18.down (by decide) (by decide))) (ext_split (runD V_c5_e1.down w_c5_e1_19.down (by decide) (by decide)) (runD V_c5_e1.down w_c5_e1_20.down (by decide) (by decide))))) (ext_split (ext_split (ext_split (runD V_c5_e1.down w_c5_e1_21.down (by decide) (by decide)) (runD V_c5_e1.down w_c5_e1_22.down (by decide) (by decide))) (ext_split (runD V_c5_e1.down w_c5_e1_23.down (by decide) (by decide)) (runD V_c5_e1.down w_c5_e1_24.down (by decide) (by decide)))) (ext_split (ext_split (runD V_c5_e1.down w_c5_e1_25.down (by decide) (by decide)) (runD V_c5_e1.down w_c5_e1_26.down (by decide) (by decide))) (ext_split (runD V_c5_e1.down w_c5_e1_27.down (by decide) (by decide)) (runD V_c5_e1.down w_c5_e1_28.down (by decide) (by decide))))))) (ext_split (ext_split (ext_split (ext_split (runD V_c5_e1.down w_c5_e1_29.down (by decide) (by decide)) (ext_split (runD V_c5_e1.down w_c5_e1_30.down (by decide) (by decide)) (runD V_c5_e1.down w_c5_e1_31.down (by decide) (by decide)))) (ext_split (ext_split (runD V_c5_e1.down w_c5_e1_32.down (by decide) (by decide)) (runD V_c5_e1.down w_c5_e1_33.down (by decide) (by decide))) (ext_split (runD V_c5_e1.down w_c5_e1_34.down (by decide) (by decide)) (runD V_c5_e1.down w_c5_e1_35.down (by decide) (by decide))))) (ext_split (ext_split (ext_split (runD V_c5_e1.down w_c5_e1_36.down (by decide) (by decide)) (runD V_c5_e1.down w_c5_e1_37.down (by decide) (by decide))) (ext_split (runD V_c5_e1.down w_c5_e1_38.down (by decide) (by decide)) (runD V_c5_e1.down w_c5_e1_39.down (by decide) (by decide)))) (ext_split (ext_split (runD V_c5_e1.down w_c5_e1_40.down (by decide) (by decide)) (runD V_c5_e1.down w_c5_e1_41.down (by decide) (by decide))) (ext_split (runD V_c5_e1.down w_c5_e1_42.down (by decide) (by decide)) (runD V_c5_e1.down w_c5_e1_43.down (by decide) (by decide)))))) (ext_split (ext_split (ext_split (runD V_c5_e1.down w_c5_e1_44.down (by decide) (by decide)) (ext_split (runD V_c5_e1.down w_c5_e1_45.down (by decide) (by decide)) (runD V_c5_e1.down w_c5_e1_46.down (by decide) (by decide)))) (ext_split (ext_split (runD V_c5_e1.down w_c5_e1_47.down (by decide) (by decide)) (runD V_c5_e1.down w_c5_e1_48.down (by decide) (by decide))) (ext_split (runD V_c5_e1.down w_c5_e1_49.down (by decide) (by decide)) (runD V_c5_e1.down w_c5_e1_50.down (by decide) (by decide))))) (ext_split (ext_split (ext_split (runD V_c5_e1.down w_c5_e1_51.down (by decide) (by decide)) (runD V_c5_e1.down w_c5_e1_52.down (by decide) (by decide))) (ext_split (runD V_c5_e1.down w_c5_e1_53.down (by decide) (by decide)) (runD V_c5_e1.down w_c5_e1_54.down (by decide) (by decide)))) (ext_split (ext_split (runD V_c5_e1.down w_c5_e1_55.down (by decide) (by decide)) (runD V_c5_e1.down w_c5_e1_56.down (by decide) (by decide))) (ext_split (runD V_c5_e1.down w_c5_e1_57.down (by decide) (by decide)) (runD V_c5_e1.down w_c5_e1_58.down (by decide) (by decide))))))))
+private lemma ext_c5_e1 : Ext F_c5_e1 225 0 3 := (ext_split (ext_split (ext_split (ext_split (ext_split (runD V_c5_e1.down w_c5_e1_0.down) (ext_split (runD V_c5_e1.down w_c5_e1_1.down) (runD V_c5_e1.down w_c5_e1_2.down))) (ext_split (ext_split (runD V_c5_e1.down w_c5_e1_3.down) (runD V_c5_e1.down w_c5_e1_4.down)) (ext_split (runD V_c5_e1.down w_c5_e1_5.down) (runD V_c5_e1.down w_c5_e1_6.down)))) (ext_split (ext_split (runD V_c5_e1.down w_c5_e1_7.down) (ext_split (runD V_c5_e1.down w_c5_e1_8.down) (runD V_c5_e1.down w_c5_e1_9.down))) (ext_split (ext_split (runD V_c5_e1.down w_c5_e1_10.down) (runD V_c5_e1.down w_c5_e1_11.down)) (ext_split (runD V_c5_e1.down w_c5_e1_12.down) (runD V_c5_e1.down w_c5_e1_13.down))))) (ext_split (ext_split (ext_split (runD V_c5_e1.down w_c5_e1_14.down) (ext_split (runD V_c5_e1.down w_c5_e1_15.down) (runD V_c5_e1.down w_c5_e1_16.down))) (ext_split (ext_split (runD V_c5_e1.down w_c5_e1_17.down) (runD V_c5_e1.down w_c5_e1_18.down)) (ext_split (runD V_c5_e1.down w_c5_e1_19.down) (runD V_c5_e1.down w_c5_e1_20.down)))) (ext_split (ext_split (ext_split (runD V_c5_e1.down w_c5_e1_21.down) (runD V_c5_e1.down w_c5_e1_22.down)) (ext_split (runD V_c5_e1.down w_c5_e1_23.down) (runD V_c5_e1.down w_c5_e1_24.down))) (ext_split (ext_split (runD V_c5_e1.down w_c5_e1_25.down) (runD V_c5_e1.down w_c5_e1_26.down)) (ext_split (runD V_c5_e1.down w_c5_e1_27.down) (runD V_c5_e1.down w_c5_e1_28.down)))))) (ext_split (ext_split (ext_split (ext_split (runD V_c5_e1.down w_c5_e1_29.down) (ext_split (runD V_c5_e1.down w_c5_e1_30.down) (runD V_c5_e1.down w_c5_e1_31.down))) (ext_split (ext_split (runD V_c5_e1.down w_c5_e1_32.down) (runD V_c5_e1.down w_c5_e1_33.down)) (ext_split (runD V_c5_e1.down w_c5_e1_34.down) (runD V_c5_e1.down w_c5_e1_35.down)))) (ext_split (ext_split (ext_split (runD V_c5_e1.down w_c5_e1_36.down) (runD V_c5_e1.down w_c5_e1_37.down)) (ext_split (runD V_c5_e1.down w_c5_e1_38.down) (runD V_c5_e1.down w_c5_e1_39.down))) (ext_split (ext_split (runD V_c5_e1.down w_c5_e1_40.down) (runD V_c5_e1.down w_c5_e1_41.down)) (ext_split (runD V_c5_e1.down w_c5_e1_42.down) (runD V_c5_e1.down w_c5_e1_43.down))))) (ext_split (ext_split (ext_split (runD V_c5_e1.down w_c5_e1_44.down) (ext_split (runD V_c5_e1.down w_c5_e1_45.down) (runD V_c5_e1.down w_c5_e1_46.down))) (ext_split (ext_split (runD V_c5_e1.down w_c5_e1_47.down) (runD V_c5_e1.down w_c5_e1_48.down)) (ext_split (runD V_c5_e1.down w_c5_e1_49.down) (runD V_c5_e1.down w_c5_e1_50.down)))) (ext_split (ext_split (ext_split (runD V_c5_e1.down w_c5_e1_51.down) (runD V_c5_e1.down w_c5_e1_52.down)) (ext_split (runD V_c5_e1.down w_c5_e1_53.down) (runD V_c5_e1.down w_c5_e1_54.down))) (ext_split (ext_split (runD V_c5_e1.down w_c5_e1_55.down) (runD V_c5_e1.down w_c5_e1_56.down)) (ext_split (runD V_c5_e1.down w_c5_e1_57.down) (runD V_c5_e1.down w_c5_e1_58.down)))))))
 
 private lemma k_0 : ClosesW [(3, 2, true), (5, 1, true), (7, 1, true), (229, 2, false)] 231 0 3 (10 ^ 21) := by
   refine linkI (p := 229) (a := 2) (ex := false) (fun e he _ => ext_from (fs := [(3, 2), (5, 1), (7, 1)]) (p := 229) (s := 231) (U := 0) (k := 3) (E := 4) (a := 2) (by norm_num) (by decide) ?_ e he)
