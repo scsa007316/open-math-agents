@@ -1,5 +1,7 @@
 import OMAReductions.R_oeis_a352259_R1
 import Mathlib
+open Nat (mod_lt)
+open List
 
 private def mask63 : ℕ := 288872697407275667
 private def mask65 : ℕ := 20863489977805260307
@@ -17,10 +19,10 @@ private def passesSquare (d : ℕ) : Bool :=
 private theorem square_passes (x : ℕ) : passesSquare (x * x) = true := by
   have h63 : mask63.testBit ((x * x) % 63) = true := by
     rw [Nat.mul_mod]
-    exact residue63 ⟨x % 63, Nat.mod_lt _ (by decide)⟩
+    exact residue63 ⟨x % 63, mod_lt _ (by decide)⟩
   have h65 : mask65.testBit ((x * x) % 65) = true := by
     rw [Nat.mul_mod]
-    exact residue65 ⟨x % 65, Nat.mod_lt _ (by decide)⟩
+    exact residue65 ⟨x % 65, mod_lt _ (by decide)⟩
   simp [passesSquare, Nat.sqrt_eq, h63, h65]
 
 private def base (y z : ℕ) : ℕ := 2 * y ^ 2 + 3 * z ^ 2
@@ -33,22 +35,22 @@ private def noRoots (n y z : ℕ) : Bool :=
        else !passesSquare ((y * z) ^ 2 + 4 * (n - base y z - 1)))
 
 private def block (n q : ℕ) : Bool :=
-  (List.range 16).all fun r =>
-    (List.range ((n / 3).sqrt + 1)).all fun z =>
+  (range 16).all fun r =>
+    (range ((n / 3).sqrt + 1)).all fun z =>
       noRoots n (q * 16 + r) z
 
 private theorem excluded (n : ℕ)
     (cert : ∀ q : ℕ, q ≤ (n / 2).sqrt / 16 → block n q = true) :
     ¬ ∃ w x y z : ℕ, w ≤ 1 ∧ w + x^2 + 2*y^2 + 3*z^2 + x*y*z = n := by
   rintro ⟨w, x, y, z, hw, hs⟩
-  have hy : y ≤ (n / 2).sqrt := Nat.le_sqrt'.mpr
+  have hy : y ≤ (n / 2).sqrt := Nat.le_sqrt'.2
     ((Nat.le_div_iff_mul_le (by decide)).2 (by omega))
-  have hz : z ≤ (n / 3).sqrt := Nat.le_sqrt'.mpr
+  have hz : z ≤ (n / 3).sqrt := Nat.le_sqrt'.2
     ((Nat.le_div_iff_mul_le (by decide)).2 (by omega))
   have covered := cert (y / 16) (Nat.div_le_div_right hy)
-  have one := List.all_eq_true.mp covered (y % 16)
-    (List.mem_range.mpr (Nat.mod_lt _ (by decide)))
-  have two := List.all_eq_true.mp one z (List.mem_range.mpr (by omega))
+  have one := all_eq_true.1 covered (y % 16)
+    (mem_range.2 (mod_lt _ (by decide)))
+  have two := all_eq_true.1 one z (mem_range.2 (by omega))
   have index : y / 16 * 16 + y % 16 = y := by omega
   rw [index] at two
   have hd : n - base y z = w + (x^2 + x*y*z) := by
@@ -70,71 +72,74 @@ private theorem excluded (n : ℕ)
     rw [if_neg he, e, algebra, square_passes] at two
     exact Bool.false_ne_true two.2
 
-private theorem check106_0 : block 106 0 = true := by decide +kernel
+theorem ckd1 (ν0 : _) (ν1 : _) (h : block ν0 ν1 = true := by decide +kernel) :
+    block ν0 ν1 = true := h
 
-private theorem check744_0 : block 744 0 = true := by decide +kernel
+private def check106_0 := ckd1 106 0
 
-private theorem check744_1 : block 744 1 = true := by decide +kernel
+private def check744_0 := ckd1 744 0
 
-private theorem check5469_0 : block 5469 0 = true := by decide +kernel
+private def check744_1 := ckd1 744 1
 
-private theorem check5469_1 : block 5469 1 = true := by decide +kernel
+private def check5469_0 := ckd1 5469 0
 
-private theorem check5469_2 : block 5469 2 = true := by decide +kernel
+private def check5469_1 := ckd1 5469 1
 
-private theorem check5469_3 : block 5469 3 = true := by decide +kernel
+private def check5469_2 := ckd1 5469 2
 
-private theorem check331269_0 : block 331269 0 = true := by decide +kernel
+private def check5469_3 := ckd1 5469 3
 
-private theorem check331269_1 : block 331269 1 = true := by decide +kernel
+private def check331269_0 := ckd1 331269 0
 
-private theorem check331269_2 : block 331269 2 = true := by decide +kernel
+private def check331269_1 := ckd1 331269 1
 
-private theorem check331269_3 : block 331269 3 = true := by decide +kernel
+private def check331269_2 := ckd1 331269 2
 
-private theorem check331269_4 : block 331269 4 = true := by decide +kernel
+private def check331269_3 := ckd1 331269 3
 
-private theorem check331269_5 : block 331269 5 = true := by decide +kernel
+private def check331269_4 := ckd1 331269 4
 
-private theorem check331269_6 : block 331269 6 = true := by decide +kernel
+private def check331269_5 := ckd1 331269 5
 
-private theorem check331269_7 : block 331269 7 = true := by decide +kernel
+private def check331269_6 := ckd1 331269 6
 
-private theorem check331269_8 : block 331269 8 = true := by decide +kernel
+private def check331269_7 := ckd1 331269 7
 
-private theorem check331269_9 : block 331269 9 = true := by decide +kernel
+private def check331269_8 := ckd1 331269 8
 
-private theorem check331269_10 : block 331269 10 = true := by decide +kernel
+private def check331269_9 := ckd1 331269 9
 
-private theorem check331269_11 : block 331269 11 = true := by decide +kernel
+private def check331269_10 := ckd1 331269 10
 
-private theorem check331269_12 : block 331269 12 = true := by decide +kernel
+private def check331269_11 := ckd1 331269 11
 
-private theorem check331269_13 : block 331269 13 = true := by decide +kernel
+private def check331269_12 := ckd1 331269 12
 
-private theorem check331269_14 : block 331269 14 = true := by decide +kernel
+private def check331269_13 := ckd1 331269 13
 
-private theorem check331269_15 : block 331269 15 = true := by decide +kernel
+private def check331269_14 := ckd1 331269 14
 
-private theorem check331269_16 : block 331269 16 = true := by decide +kernel
+private def check331269_15 := ckd1 331269 15
 
-private theorem check331269_17 : block 331269 17 = true := by decide +kernel
+private def check331269_16 := ckd1 331269 16
 
-private theorem check331269_18 : block 331269 18 = true := by decide +kernel
+private def check331269_17 := ckd1 331269 17
 
-private theorem check331269_19 : block 331269 19 = true := by decide +kernel
+private def check331269_18 := ckd1 331269 18
 
-private theorem check331269_20 : block 331269 20 = true := by decide +kernel
+private def check331269_19 := ckd1 331269 19
 
-private theorem check331269_21 : block 331269 21 = true := by decide +kernel
+private def check331269_20 := ckd1 331269 20
 
-private theorem check331269_22 : block 331269 22 = true := by decide +kernel
+private def check331269_21 := ckd1 331269 21
 
-private theorem check331269_23 : block 331269 23 = true := by decide +kernel
+private def check331269_22 := ckd1 331269 22
 
-private theorem check331269_24 : block 331269 24 = true := by decide +kernel
+private def check331269_23 := ckd1 331269 23
 
-private theorem check331269_25 : block 331269 25 = true := by decide +kernel
+private def check331269_24 := ckd1 331269 24
+
+private def check331269_25 := ckd1 331269 25
 
 private theorem all106 (q : ℕ) (hq : q ≤ (106 / 2).sqrt / 16) : block 106 q = true := by
   have bound : (106 / 2 : ℕ).sqrt / 16 = 0 := by decide +kernel

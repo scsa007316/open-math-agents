@@ -1,4 +1,5 @@
 import OMAStatements.S_oeis_a332918
+open List (sum_cons sum_nil)
 namespace BinaryBalls
 open OMA.S_oeis_a332918 PowerSeries
 private def masks : Array ℕ := #[1,273,530,290,545,4369,8786,9506,6817,5202,10308,9636,6786,5442,10836,9348,6306,5457,10770,8610,4641,13394,14978,13634,14498,13649,10834,9634,15009,9380,14466,8260,8,1160,10244,13636,10840,9352,14500,13378,9604,10820,13396,10312,9640,14980,9220,2120,8324,10324,13380,10328,8328,12452,136,8196,0,9224,2112,1032,10760,14340,13400,10304,9632,14984,12356,8280,13572,10824,14468,10248,9608,14852,8360,12420,8264,1152,13640,10832,9344,14504,13316,9480,2056,72,12372,9384,12292,12376,8256,9376,14472,8200,64,2048,10240,13320,9472,14856,8352,12424,13632,14496,13384,9600,1024,13576,10816,9216,12360,8272,8320,12456,128,10752,14344,13392,14976,10320,8192,13376,12448,12296,13568,14336,12352,14464,14848,12368,12416,13312,12288]
@@ -43,31 +44,10 @@ private lemma check120 : ∀ i : Fin 12, checks (120+i) := by decide +kernel
 set_option maxRecDepth 4096 in
 private lemma check132 : ∀ i : Fin 1, checks (132+i) := by decide +kernel
 private theorem checked (i : ℕ) (h : i < 133) : checks i := by
-  by_cases h0 : i < 12
-  · simpa only [show 0+(i-0)=i by omega] using check0 ⟨i-0,by omega⟩
-  by_cases h12 : i < 24
-  · simpa only [show 12+(i-12)=i by omega] using check12 ⟨i-12,by omega⟩
-  by_cases h24 : i < 36
-  · simpa only [show 24+(i-24)=i by omega] using check24 ⟨i-24,by omega⟩
-  by_cases h36 : i < 48
-  · simpa only [show 36+(i-36)=i by omega] using check36 ⟨i-36,by omega⟩
-  by_cases h48 : i < 60
-  · simpa only [show 48+(i-48)=i by omega] using check48 ⟨i-48,by omega⟩
-  by_cases h60 : i < 72
-  · simpa only [show 60+(i-60)=i by omega] using check60 ⟨i-60,by omega⟩
-  by_cases h72 : i < 84
-  · simpa only [show 72+(i-72)=i by omega] using check72 ⟨i-72,by omega⟩
-  by_cases h84 : i < 96
-  · simpa only [show 84+(i-84)=i by omega] using check84 ⟨i-84,by omega⟩
-  by_cases h96 : i < 108
-  · simpa only [show 96+(i-96)=i by omega] using check96 ⟨i-96,by omega⟩
-  by_cases h108 : i < 120
-  · simpa only [show 108+(i-108)=i by omega] using check108 ⟨i-108,by omega⟩
-  by_cases h120 : i < 132
-  · simpa only [show 120+(i-120)=i by omega] using check120 ⟨i-120,by omega⟩
-  by_cases h132 : i < 133
-  · simpa only [show 132+(i-132)=i by omega] using check132 ⟨i-132,by omega⟩
-  omega
+  obtain ⟨q, r, hr, rfl⟩ : ∃ q r, r < 12 ∧ i = 12 * q + r := ⟨i / 12, i % 12, by omega, by omega⟩
+  have : q < 12 := by omega
+  interval_cases q
+  exacts [check0 ⟨r, hr⟩, check12 ⟨r, hr⟩, check24 ⟨r, hr⟩, check36 ⟨r, hr⟩, check48 ⟨r, hr⟩, check60 ⟨r, hr⟩, check72 ⟨r, hr⟩, check84 ⟨r, hr⟩, check96 ⟨r, hr⟩, check108 ⟨r, hr⟩, check120 ⟨r, hr⟩, check132 ⟨r, by omega⟩]
 private lemma aggregate (n i : ℕ) (hi : i < 133) :
     count n (mask i) = agg n (cls i) := by
   induction n generalizing i with
@@ -79,9 +59,9 @@ private lemma aggregate (n i : ℕ) (hi : i < 133) :
       change target i k < 133 ∧ mask (target i k)=_ at E
       rw [← E.2]; exact ih _ E.1
     have p := ((checked i hi).2.2.map (agg n)).sum_eq
-    simp only [four,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil,add_zero] at p
+    simp only [four,List.map_cons,List.map_nil,sum_cons,sum_nil,add_zero] at p
     rw [count,h 0 (by decide),h 1 (by decide),h 2 (by decide),h 3 (by decide)]
-    simp only [agg,four,List.sum_cons,List.sum_nil,add_zero]
+    simp only [agg,four,sum_cons,sum_nil,add_zero]
     simpa only [add_assoc] using p
 private def P (h : ℕ) (n : ℚ) : ℚ :=
   match h with
@@ -252,7 +232,7 @@ private lemma value16 : a 16=1594 := by rw [a,if_neg (by decide),exact_mean _ (b
 private theorem generating : (1-X)^4*(1+X)*(1+X^2)*series = X^3*(8-8*X+5*X^2+4*X^3-5*X^4+
     13*X^5-3*X^6+2*X^7-X^8+3*X^10-4*X^11+3*X^12-X^13) := by
   have E : series-C 3*(X^1*series)+C 3*(X^2*series)-(X^3*series)-(X^4*series)+C 3*(X^5*series)-C 3*(X^6*series)+(X^7*series) = C 8*X^3-C 8*X^4+C 5*X^5+C 4*X^6-C 5*X^7+C 13*X^8-C 3*X^9+C 2*X^10-X^11+C 3*X^13-C 4*X^14+C 3*X^15-X^16 := by
-    apply PowerSeries.ext
+    apply ext
     intro n
     simp only [map_sub,map_add,coeff_C_mul,coeff_X_pow_mul',coeff_X_pow,series,coeff_mk]
     by_cases h : 17≤n

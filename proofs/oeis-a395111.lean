@@ -1,5 +1,6 @@
 import OMAStatements.S_oeis_a395111
 import Mathlib.NumberTheory.Bertrand
+open Set
 open OMA.S_oeis_a395111
 namespace O
 
@@ -16,16 +17,16 @@ lemma a {n p : ℕ} (hp : p.Prime) : squareWays (p-1) n ≤ squareWays p (n+p) :
   simp [squareWays, hp.squarefree]
 
 set_option maxRecDepth 16000 in
+section
 set_option maxHeartbeats 6000000 in
+section
 lemma w : A 44 = 53 := by decide +kernel
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 6000000 in
 lemma s : ∀ n : Fin 33, B n ≠ 53 := by decide +kernel
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 6000000 in
 lemma b : ∀ j : Fin 38, 54 ≤ squareWays 18 (33+j.val) := by decide +kernel
+end
+end
 
 lemma y (n : ℕ) (hn : 33 ≤ n) : 54 ≤ squareWays (max 18 (n-33)) n := by
   induction n using Nat.strong_induction_on with
@@ -51,11 +52,11 @@ theorem x (n : ℕ) : B n ≠ 53 := by
     change 54 ≤ squareWays n n at hh
     exact Nat.ne_of_gt hh
 
-theorem d : ¬ (Set.range A = Set.range B ∧
+theorem d : ¬ (range A = range B ∧
     Tendsto (fun N : ℕ => ((((Finset.range N).filter (fun n => A n = 1)).card : ℕ) : ℝ) / N)
       atTop (𝓝 0)) := by
   rintro ⟨he,_⟩
-  have h : 53 ∈ Set.range A := ⟨44,w⟩
+  have h : 53 ∈ range A := ⟨44,w⟩
   rw [he] at h
   obtain ⟨n,h⟩ := h
   exact x n h

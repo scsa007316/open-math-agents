@@ -1,5 +1,7 @@
 import OMAReductions.R_oeis_a078611_R2_H1_R1
 import Mathlib
+open Bool (and_eq_true)
+open List (range)
 
 namespace N3A078611H3
 
@@ -23,7 +25,7 @@ theorem nd_true (k : ℕ) : ∀ f d, nd k d f = true →
     · exfalso
       have : d * d ≤ e * e := Nat.mul_le_mul hde hde
       omega
-    · rw [if_neg hc, Bool.and_eq_true, decide_eq_true_eq] at h
+    · rw [if_neg hc, and_eq_true, decide_eq_true_eq] at h
       rcases Nat.lt_or_ge d e with hlt | hge
       · exact ih (d + 1) h.2 e hlt hek
       · have hd : e = d := by omega
@@ -33,7 +35,7 @@ theorem nd_true (k : ℕ) : ∀ f d, nd k d f = true →
 def isP (k : ℕ) : Bool := decide (2 ≤ k) && nd k 2 2000
 
 theorem isP_prime {k : ℕ} (h : isP k = true) : k.Prime := by
-  rw [isP, Bool.and_eq_true, decide_eq_true_eq] at h
+  rw [isP, and_eq_true, decide_eq_true_eq] at h
   obtain ⟨h1, h2⟩ := h
   by_contra hp
   have hm := Nat.minFac_prime (show k ≠ 1 by omega)
@@ -43,19 +45,19 @@ theorem isP_prime {k : ℕ} (h : isP k = true) : k.Prime := by
     (Nat.mod_eq_zero_of_dvd (Nat.minFac_dvd k))
 
 def hasF (k : ℕ) : Bool :=
-  (List.range 4000).any (fun d => decide (2 ≤ d) && decide (d < k) && decide (k % d = 0))
+  (range 4000).any (fun d => decide (2 ≤ d) && decide (d < k) && decide (k % d = 0))
 
 theorem hasF_spec {k : ℕ} (h : hasF k = true) : ¬ k.Prime := by
   intro hk
   rw [hasF, List.any_eq_true] at h
   obtain ⟨d, -, hd⟩ := h
-  simp only [Bool.and_eq_true, decide_eq_true_eq] at hd
+  simp only [and_eq_true, decide_eq_true_eq] at hd
   obtain ⟨⟨h2, hlt⟩, hmod⟩ := hd
   rcases hk.eq_one_or_self_of_dvd d (Nat.dvd_of_mod_eq_zero hmod) with h | h <;> omega
 
 def good (p : ℕ) : Bool :=
   decide (p % 4 ≠ 1) || hasF p ||
-    (List.range 280).any (fun k => decide (0 < k) && decide (k < p) && isP (p - k) && isP (p + k))
+    (range 280).any (fun k => decide (0 < k) && decide (k < p) && isP (p - k) && isP (p + k))
 
 theorem good_spec {p : ℕ} (h : good p = true) : p % 4 ≠ 1 ∨ ¬ p.Prime ∨
     ∃ k : ℕ, 0 < k ∧ k < p ∧ (p - k).Prime ∧ (p + k).Prime := by
@@ -63,7 +65,7 @@ theorem good_spec {p : ℕ} (h : good p = true) : p % 4 ≠ 1 ∨ ¬ p.Prime ∨
   rcases h with (h | h) | ⟨k, -, hk⟩
   · exact Or.inl (of_decide_eq_true h)
   · exact Or.inr (Or.inl (hasF_spec h))
-  · simp only [Bool.and_eq_true, decide_eq_true_eq] at hk
+  · simp only [and_eq_true, decide_eq_true_eq] at hk
     obtain ⟨⟨⟨h1, h2⟩, h3⟩, h4⟩ := hk
     exact Or.inr (Or.inr ⟨k, h1, h2, isP_prime h3, isP_prime h4⟩)
 
@@ -77,30 +79,33 @@ theorem allGood_spec : ∀ l a, allGood a l = true → ∀ n, a ≤ n → n < a 
   | zero => intro a _ n h1 h2; omega
   | succ l ih =>
     intro a h n h1 h2
-    rw [allGood, Bool.and_eq_true] at h
+    rw [allGood, and_eq_true] at h
     rcases Nat.eq_or_lt_of_le h1 with he | hlt
     · rw [← he]; exact h.1
     · exact ih (a + 1) h.2 n hlt (by omega)
 
-theorem c0 : allGood 6001 300 = true := by decide +kernel
+theorem ckd1 (ν0 : _) (h : allGood ν0 300 = true := by decide +kernel) :
+    allGood ν0 300 = true := h
 
-theorem c1 : allGood 6301 300 = true := by decide +kernel
+def c0 := ckd1 6001
 
-theorem c2 : allGood 6601 300 = true := by decide +kernel
+def c1 := ckd1 6301
 
-theorem c3 : allGood 6901 300 = true := by decide +kernel
+def c2 := ckd1 6601
 
-theorem c4 : allGood 7201 300 = true := by decide +kernel
+def c3 := ckd1 6901
 
-theorem c5 : allGood 7501 300 = true := by decide +kernel
+def c4 := ckd1 7201
 
-theorem c6 : allGood 7801 300 = true := by decide +kernel
+def c5 := ckd1 7501
 
-theorem c7 : allGood 8101 300 = true := by decide +kernel
+def c6 := ckd1 7801
 
-theorem c8 : allGood 8401 300 = true := by decide +kernel
+def c7 := ckd1 8101
 
-theorem c9 : allGood 8701 300 = true := by decide +kernel
+def c8 := ckd1 8401
+
+def c9 := ckd1 8701
 
 theorem all : ∀ n, 6001 ≤ n → n ≤ 9000 → good n = true := by
   intro n h1 h2

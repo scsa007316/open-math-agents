@@ -1,5 +1,6 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1_H4_R1_H4_R1_H2_R3_H2_R1_H1_R1
 import Mathlib.NumberTheory.LucasPrimality
+open List (mem_cons not_mem_nil)
 
 /-! Two distinct simple prime components force a second copy of the same odd prime.
 The shift and two-component product lemmas are from jannces in reduction 75606.
@@ -38,30 +39,33 @@ lemma prime_certificate (n a : ℕ) (L : List (ℕ×ℕ×ℕ))
   apply lucas_primality n (a:ZMod n) (by simpa only [Nat.cast_one] using eval_power full)
   intro q hq hd
   rw [←prod] at hd
-  obtain ⟨y,hy,hdy⟩ := (Prime.dvd_prod_iff hq.prime).mp hd
-  obtain ⟨c,hc,he⟩ := List.mem_map.mp hy
+  obtain ⟨y,hy,hdy⟩ := (Prime.dvd_prod_iff hq.prime).1 hd
+  obtain ⟨c,hc,he⟩ := List.mem_map.1 hy
   subst y
-  have eq := (Nat.prime_dvd_prime_iff_eq hq (ps c hc)).mp (hq.dvd_of_dvd_pow hdy)
+  have eq := (Nat.prime_dvd_prime_iff_eq hq (ps c hc)).1 (hq.dvd_of_dvd_pow hdy)
   subst q
   obtain ⟨trace,diff⟩ := every c hc
   rw [eval_power trace]
   intro eq
   apply diff
-  exact (ZMod.natCast_eq_natCast_iff _ _ _).mp (by simpa using eq)
-lemma cert_2 : Nat.Prime 2 := by norm_num
-lemma cert_3 : Nat.Prime 3 := by norm_num
-lemma cert_7 : Nat.Prime 7 := by norm_num
-lemma cert_3697 : Nat.Prime 3697 := by norm_num
-lemma cert_4192399 : Nat.Prime 4192399 := by norm_num
-lemma cert_167 : Nat.Prime 167 := by norm_num
-lemma cert_443 : Nat.Prime 443 := by norm_num
-lemma cert_11197 : Nat.Prime 11197 := by norm_num
-lemma cert_42751 : Nat.Prime 42751 := by norm_num
+  exact (ZMod.natCast_eq_natCast_iff _ _ _).1 (by simpa using eq)
+theorem ckd1 (ν0 : _) (h : Nat.Prime ν0 := by norm_num) :
+    Nat.Prime ν0 := h
+
+def cert_2 := ckd1 2
+def cert_3 := ckd1 3
+def cert_7 := ckd1 7
+def cert_3697 := ckd1 3697
+def cert_4192399 := ckd1 4192399
+def cert_167 := ckd1 167
+def cert_443 := ckd1 443
+def cert_11197 := ckd1 11197
+def cert_42751 := ckd1 42751
 set_option maxRecDepth 16000 in
 lemma cert_212480658612043 : Nat.Prime 212480658612043 := by
   apply prime_certificate 212480658612043 5 [(2,1,212480658612042),(3,1,55114146269250),(167,1,119045787643629),(443,1,5546413964721),(11197,1,154413000536194),(42751,1,60564608744440)] (by decide +kernel) ?_ (by decide +kernel) (by decide +kernel)
   intro u hu
-  simp only [List.mem_cons,List.not_mem_nil,or_false] at hu
+  simp only [mem_cons,not_mem_nil,or_false] at hu
   rcases hu with rfl|rfl|rfl|rfl|rfl|rfl
   · exact cert_2
   · exact cert_3
@@ -69,26 +73,26 @@ lemma cert_212480658612043 : Nat.Prime 212480658612043 := by
   · exact cert_443
   · exact cert_11197
   · exact cert_42751
-lemma cert_5 : Nat.Prime 5 := by norm_num
-lemma cert_13 : Nat.Prime 13 := by norm_num
-lemma cert_19 : Nat.Prime 19 := by norm_num
-lemma cert_37 : Nat.Prime 37 := by norm_num
-lemma cert_73 : Nat.Prime 73 := by norm_num
-lemma cert_97 : Nat.Prime 97 := by norm_num
-lemma cert_109 : Nat.Prime 109 := by norm_num
-lemma cert_241 : Nat.Prime 241 := by norm_num
-lemma cert_257 : Nat.Prime 257 := by norm_num
-lemma cert_433 : Nat.Prime 433 := by norm_num
-lemma cert_577 : Nat.Prime 577 := by norm_num
-lemma cert_673 : Nat.Prime 673 := by norm_num
-lemma cert_38737 : Nat.Prime 38737 := by norm_num
-lemma cert_1091 : Nat.Prime 1091 := by norm_num
-lemma cert_28751 : Nat.Prime 28751 := by norm_num
+def cert_5 := ckd1 5
+def cert_13 := ckd1 13
+def cert_19 := ckd1 19
+def cert_37 := ckd1 37
+def cert_73 := ckd1 73
+def cert_97 := ckd1 97
+def cert_109 := ckd1 109
+def cert_241 := ckd1 241
+def cert_257 := ckd1 257
+def cert_433 := ckd1 433
+def cert_577 := ckd1 577
+def cert_673 := ckd1 673
+def cert_38737 := ckd1 38737
+def cert_1091 := ckd1 1091
+def cert_28751 := ckd1 28751
 set_option maxRecDepth 16000 in
 lemma cert_487824887233 : Nat.Prime 487824887233 := by
   apply prime_certificate 487824887233 5 [(2,6,487824887232),(3,5,487808110017),(1091,1,416102338830),(28751,1,455985488374)] (by decide +kernel) ?_ (by decide +kernel) (by decide +kernel)
   intro u hu
-  simp only [List.mem_cons,List.not_mem_nil,or_false] at hu
+  simp only [mem_cons,not_mem_nil,or_false] at hu
   rcases hu with rfl|rfl|rfl|rfl
   · exact cert_2
   · exact cert_3
@@ -98,7 +102,7 @@ set_option maxRecDepth 16000 in
 lemma cert_20988936657440586486151264256610222593863921 : Nat.Prime 20988936657440586486151264256610222593863921 := by
   apply prime_certificate 20988936657440586486151264256610222593863921 17 [(2,4,20988936657440586486151264256610222593863920),(3,3,7920938469487222010241041770462202339453515),(5,1,14891142251128800403435317645829282867637391),(7,1,10997568074433174947756193752723073120083103),(13,1,13873559622079669176898401003754281559750131),(19,1,1442739611923739593329097228196359627367645),(37,1,281474976710656),(73,1,10965435924437416214585862318667021319422579),(97,1,16731003607909342756877052269575691584939931),(109,1,16105268146835462263504226839462064712776848),(241,1,13391138121565710102619447529507705871239320),(257,1,18838610500145205296884146894616480198225096),(433,1,11533324766679953745625232445835621367892113),(577,1,7648367024257701528395809381751652164763997),(673,1,12162322699511857256811179327299344583174534),(38737,1,16074248300848647125039438012333307408552295),(487824887233,1,18241056990718302638725719682948784540200111)] (by decide +kernel) ?_ (by decide +kernel) (by decide +kernel)
   intro u hu
-  simp only [List.mem_cons,List.not_mem_nil,or_false] at hu
+  simp only [mem_cons,not_mem_nil,or_false] at hu
   rcases hu with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
   · exact cert_2
   · exact cert_3

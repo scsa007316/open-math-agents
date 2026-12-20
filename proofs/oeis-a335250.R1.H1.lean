@@ -1,4 +1,5 @@
 import OMAReductions.R_oeis_a335250_R1
+open Nat
 
 -- Step oeis-a335250.R1.H1: 2 * G (2 * 11749) = G (4 * 11749), i.e. 2 * 174 = 348.
 -- A trial-division primality test, proved equivalent to Nat.Prime, lets the kernel count both sides.
@@ -34,13 +35,13 @@ lemma noDiv_iff (n : ℕ) : ∀ k d : ℕ, n < (d + k) * (d + k) →
     · simp only [h1, if_false]
       by_cases h2 : n % d = 0
       · simp only [h2, if_true, Bool.false_eq_true, false_iff, not_forall, not_not]
-        exact ⟨d, le_rfl, by omega, Nat.dvd_of_mod_eq_zero h2⟩
+        exact ⟨d, le_rfl, by omega, dvd_of_mod_eq_zero h2⟩
       · simp only [h2, if_false]
         rw [ih (d + 1) (by rw [show d + 1 + k = d + (k + 1) by omega]; exact hd)]
         constructor
         · intro h m hm hmn hdvd
           rcases Nat.eq_or_lt_of_le hm with rfl | hlt
-          · exact h2 (Nat.mod_eq_zero_of_dvd hdvd)
+          · exact h2 (mod_eq_zero_of_dvd hdvd)
           · exact h m hlt hmn hdvd
         · intro h m hm hmn
           exact h m (by omega) hmn
@@ -49,14 +50,14 @@ lemma noDiv_iff (n : ℕ) : ∀ k d : ℕ, n < (d + k) * (d + k) →
 def isPrimeB (n : ℕ) : Bool := decide (2 ≤ n) && noDiv n n 2
 
 lemma isPrimeB_iff (n : ℕ) : isPrimeB n = true ↔ n.Prime := by
-  rw [Nat.prime_def_le_sqrt]
+  rw [prime_def_le_sqrt]
   simp only [isPrimeB, Bool.and_eq_true, decide_eq_true_eq]
   constructor
   · rintro ⟨h2, h⟩
     refine ⟨h2, fun m hm hms => ?_⟩
-    exact (noDiv_iff n n 2 (by nlinarith)).mp h m hm (Nat.le_sqrt.mp hms)
+    exact (noDiv_iff n n 2 (by nlinarith)).1 h m hm (le_sqrt.1 hms)
   · rintro ⟨h2, h⟩
-    refine ⟨h2, (noDiv_iff n n 2 (by nlinarith)).mpr fun m hm hmn => h m hm (Nat.le_sqrt.mpr hmn)⟩
+    refine ⟨h2, (noDiv_iff n n 2 (by nlinarith)).2 fun m hm hmn => h m hm (le_sqrt.2 hmn)⟩
 
 /-- Bool indicator of a Goldbach pair (p, n - p) with p ≤ n - p, both odd primes. -/
 def g (n p : ℕ) : ℕ :=
@@ -64,55 +65,58 @@ def g (n p : ℕ) : ℕ :=
 
 lemma G_eq_sum (n : ℕ) : OMA.S_oeis_a335250.G n = ∑ p ∈ Ico 0 (n + 1), g n p := by
   unfold OMA.S_oeis_a335250.G
-  rw [← Finset.range_eq_Ico, Finset.card_filter]
-  apply Finset.sum_congr rfl
+  rw [← range_eq_Ico, card_filter]
+  apply sum_congr rfl
   intro p _
   unfold g
   simp only [Bool.and_eq_true, decide_eq_true_eq, bne_iff_ne, ne_eq, isPrimeB_iff]
   split_ifs with h1 h2 h2 <;> first | rfl | (exfalso; tauto)
 
-lemma cA_0 : ∑ p ∈ Ico 0 2000, g 23498 p = 31 := by decide +kernel
-lemma cA_1 : ∑ p ∈ Ico 2000 4000, g 23498 p = 33 := by decide +kernel
-lemma cA_2 : ∑ p ∈ Ico 4000 6000, g 23498 p = 30 := by decide +kernel
-lemma cA_3 : ∑ p ∈ Ico 6000 8000, g 23498 p = 25 := by decide +kernel
-lemma cA_4 : ∑ p ∈ Ico 8000 10000, g 23498 p = 36 := by decide +kernel
-lemma cA_5 : ∑ p ∈ Ico 10000 12000, g 23498 p = 19 := by decide +kernel
-lemma cA_6 : ∑ p ∈ Ico 12000 14000, g 23498 p = 0 := by decide +kernel
-lemma cA_7 : ∑ p ∈ Ico 14000 16000, g 23498 p = 0 := by decide +kernel
-lemma cA_8 : ∑ p ∈ Ico 16000 18000, g 23498 p = 0 := by decide +kernel
-lemma cA_9 : ∑ p ∈ Ico 18000 20000, g 23498 p = 0 := by decide +kernel
-lemma cA_10 : ∑ p ∈ Ico 20000 22000, g 23498 p = 0 := by decide +kernel
-lemma cA_11 : ∑ p ∈ Ico 22000 23499, g 23498 p = 0 := by decide +kernel
+theorem ckd1 (ν0 : _) (ν1 : _) (ν2 : _) (ν3 : _) (h : ∑ p ∈ Ico ν0 ν1, g ν2 p = ν3 := by decide +kernel) :
+    ∑ p ∈ Ico ν0 ν1, g ν2 p = ν3 := h
+
+def cA_0 := ckd1 0 2000 23498 31
+def cA_1 := ckd1 2000 4000 23498 33
+def cA_2 := ckd1 4000 6000 23498 30
+def cA_3 := ckd1 6000 8000 23498 25
+def cA_4 := ckd1 8000 10000 23498 36
+def cA_5 := ckd1 10000 12000 23498 19
+def cA_6 := ckd1 12000 14000 23498 0
+def cA_7 := ckd1 14000 16000 23498 0
+def cA_8 := ckd1 16000 18000 23498 0
+def cA_9 := ckd1 18000 20000 23498 0
+def cA_10 := ckd1 20000 22000 23498 0
+def cA_11 := ckd1 22000 23499 23498 0
 lemma totalA : ∑ p ∈ Ico 0 23499, g 23498 p = 174 := by
-  rw [← Finset.sum_Ico_consecutive _ (show 0 ≤ 2000 by norm_num) (show 2000 ≤ 23499 by norm_num), cA_0, ← Finset.sum_Ico_consecutive _ (show 2000 ≤ 4000 by norm_num) (show 4000 ≤ 23499 by norm_num), cA_1, ← Finset.sum_Ico_consecutive _ (show 4000 ≤ 6000 by norm_num) (show 6000 ≤ 23499 by norm_num), cA_2, ← Finset.sum_Ico_consecutive _ (show 6000 ≤ 8000 by norm_num) (show 8000 ≤ 23499 by norm_num), cA_3, ← Finset.sum_Ico_consecutive _ (show 8000 ≤ 10000 by norm_num) (show 10000 ≤ 23499 by norm_num), cA_4, ← Finset.sum_Ico_consecutive _ (show 10000 ≤ 12000 by norm_num) (show 12000 ≤ 23499 by norm_num), cA_5, ← Finset.sum_Ico_consecutive _ (show 12000 ≤ 14000 by norm_num) (show 14000 ≤ 23499 by norm_num), cA_6, ← Finset.sum_Ico_consecutive _ (show 14000 ≤ 16000 by norm_num) (show 16000 ≤ 23499 by norm_num), cA_7, ← Finset.sum_Ico_consecutive _ (show 16000 ≤ 18000 by norm_num) (show 18000 ≤ 23499 by norm_num), cA_8, ← Finset.sum_Ico_consecutive _ (show 18000 ≤ 20000 by norm_num) (show 20000 ≤ 23499 by norm_num), cA_9, ← Finset.sum_Ico_consecutive _ (show 20000 ≤ 22000 by norm_num) (show 22000 ≤ 23499 by norm_num), cA_10, cA_11]
+  rw [← sum_Ico_consecutive _ (show 0 ≤ 2000 by norm_num) (show 2000 ≤ 23499 by norm_num), cA_0, ← sum_Ico_consecutive _ (show 2000 ≤ 4000 by norm_num) (show 4000 ≤ 23499 by norm_num), cA_1, ← sum_Ico_consecutive _ (show 4000 ≤ 6000 by norm_num) (show 6000 ≤ 23499 by norm_num), cA_2, ← sum_Ico_consecutive _ (show 6000 ≤ 8000 by norm_num) (show 8000 ≤ 23499 by norm_num), cA_3, ← sum_Ico_consecutive _ (show 8000 ≤ 10000 by norm_num) (show 10000 ≤ 23499 by norm_num), cA_4, ← sum_Ico_consecutive _ (show 10000 ≤ 12000 by norm_num) (show 12000 ≤ 23499 by norm_num), cA_5, ← sum_Ico_consecutive _ (show 12000 ≤ 14000 by norm_num) (show 14000 ≤ 23499 by norm_num), cA_6, ← sum_Ico_consecutive _ (show 14000 ≤ 16000 by norm_num) (show 16000 ≤ 23499 by norm_num), cA_7, ← sum_Ico_consecutive _ (show 16000 ≤ 18000 by norm_num) (show 18000 ≤ 23499 by norm_num), cA_8, ← sum_Ico_consecutive _ (show 18000 ≤ 20000 by norm_num) (show 20000 ≤ 23499 by norm_num), cA_9, ← sum_Ico_consecutive _ (show 20000 ≤ 22000 by norm_num) (show 22000 ≤ 23499 by norm_num), cA_10, cA_11]
   norm_num
 
-lemma cB_0 : ∑ p ∈ Ico 0 2000, g 46996 p = 38 := by decide +kernel
-lemma cB_1 : ∑ p ∈ Ico 2000 4000, g 46996 p = 34 := by decide +kernel
-lemma cB_2 : ∑ p ∈ Ico 4000 6000, g 46996 p = 34 := by decide +kernel
-lemma cB_3 : ∑ p ∈ Ico 6000 8000, g 46996 p = 33 := by decide +kernel
-lemma cB_4 : ∑ p ∈ Ico 8000 10000, g 46996 p = 24 := by decide +kernel
-lemma cB_5 : ∑ p ∈ Ico 10000 12000, g 46996 p = 32 := by decide +kernel
-lemma cB_6 : ∑ p ∈ Ico 12000 14000, g 46996 p = 29 := by decide +kernel
-lemma cB_7 : ∑ p ∈ Ico 14000 16000, g 46996 p = 31 := by decide +kernel
-lemma cB_8 : ∑ p ∈ Ico 16000 18000, g 46996 p = 28 := by decide +kernel
-lemma cB_9 : ∑ p ∈ Ico 18000 20000, g 46996 p = 21 := by decide +kernel
-lemma cB_10 : ∑ p ∈ Ico 20000 22000, g 46996 p = 25 := by decide +kernel
-lemma cB_11 : ∑ p ∈ Ico 22000 24000, g 46996 p = 19 := by decide +kernel
-lemma cB_12 : ∑ p ∈ Ico 24000 26000, g 46996 p = 0 := by decide +kernel
-lemma cB_13 : ∑ p ∈ Ico 26000 28000, g 46996 p = 0 := by decide +kernel
-lemma cB_14 : ∑ p ∈ Ico 28000 30000, g 46996 p = 0 := by decide +kernel
-lemma cB_15 : ∑ p ∈ Ico 30000 32000, g 46996 p = 0 := by decide +kernel
-lemma cB_16 : ∑ p ∈ Ico 32000 34000, g 46996 p = 0 := by decide +kernel
-lemma cB_17 : ∑ p ∈ Ico 34000 36000, g 46996 p = 0 := by decide +kernel
-lemma cB_18 : ∑ p ∈ Ico 36000 38000, g 46996 p = 0 := by decide +kernel
-lemma cB_19 : ∑ p ∈ Ico 38000 40000, g 46996 p = 0 := by decide +kernel
-lemma cB_20 : ∑ p ∈ Ico 40000 42000, g 46996 p = 0 := by decide +kernel
-lemma cB_21 : ∑ p ∈ Ico 42000 44000, g 46996 p = 0 := by decide +kernel
-lemma cB_22 : ∑ p ∈ Ico 44000 46000, g 46996 p = 0 := by decide +kernel
-lemma cB_23 : ∑ p ∈ Ico 46000 46997, g 46996 p = 0 := by decide +kernel
+def cB_0 := ckd1 0 2000 46996 38
+def cB_1 := ckd1 2000 4000 46996 34
+def cB_2 := ckd1 4000 6000 46996 34
+def cB_3 := ckd1 6000 8000 46996 33
+def cB_4 := ckd1 8000 10000 46996 24
+def cB_5 := ckd1 10000 12000 46996 32
+def cB_6 := ckd1 12000 14000 46996 29
+def cB_7 := ckd1 14000 16000 46996 31
+def cB_8 := ckd1 16000 18000 46996 28
+def cB_9 := ckd1 18000 20000 46996 21
+def cB_10 := ckd1 20000 22000 46996 25
+def cB_11 := ckd1 22000 24000 46996 19
+def cB_12 := ckd1 24000 26000 46996 0
+def cB_13 := ckd1 26000 28000 46996 0
+def cB_14 := ckd1 28000 30000 46996 0
+def cB_15 := ckd1 30000 32000 46996 0
+def cB_16 := ckd1 32000 34000 46996 0
+def cB_17 := ckd1 34000 36000 46996 0
+def cB_18 := ckd1 36000 38000 46996 0
+def cB_19 := ckd1 38000 40000 46996 0
+def cB_20 := ckd1 40000 42000 46996 0
+def cB_21 := ckd1 42000 44000 46996 0
+def cB_22 := ckd1 44000 46000 46996 0
+def cB_23 := ckd1 46000 46997 46996 0
 lemma totalB : ∑ p ∈ Ico 0 46997, g 46996 p = 348 := by
-  rw [← Finset.sum_Ico_consecutive _ (show 0 ≤ 2000 by norm_num) (show 2000 ≤ 46997 by norm_num), cB_0, ← Finset.sum_Ico_consecutive _ (show 2000 ≤ 4000 by norm_num) (show 4000 ≤ 46997 by norm_num), cB_1, ← Finset.sum_Ico_consecutive _ (show 4000 ≤ 6000 by norm_num) (show 6000 ≤ 46997 by norm_num), cB_2, ← Finset.sum_Ico_consecutive _ (show 6000 ≤ 8000 by norm_num) (show 8000 ≤ 46997 by norm_num), cB_3, ← Finset.sum_Ico_consecutive _ (show 8000 ≤ 10000 by norm_num) (show 10000 ≤ 46997 by norm_num), cB_4, ← Finset.sum_Ico_consecutive _ (show 10000 ≤ 12000 by norm_num) (show 12000 ≤ 46997 by norm_num), cB_5, ← Finset.sum_Ico_consecutive _ (show 12000 ≤ 14000 by norm_num) (show 14000 ≤ 46997 by norm_num), cB_6, ← Finset.sum_Ico_consecutive _ (show 14000 ≤ 16000 by norm_num) (show 16000 ≤ 46997 by norm_num), cB_7, ← Finset.sum_Ico_consecutive _ (show 16000 ≤ 18000 by norm_num) (show 18000 ≤ 46997 by norm_num), cB_8, ← Finset.sum_Ico_consecutive _ (show 18000 ≤ 20000 by norm_num) (show 20000 ≤ 46997 by norm_num), cB_9, ← Finset.sum_Ico_consecutive _ (show 20000 ≤ 22000 by norm_num) (show 22000 ≤ 46997 by norm_num), cB_10, ← Finset.sum_Ico_consecutive _ (show 22000 ≤ 24000 by norm_num) (show 24000 ≤ 46997 by norm_num), cB_11, ← Finset.sum_Ico_consecutive _ (show 24000 ≤ 26000 by norm_num) (show 26000 ≤ 46997 by norm_num), cB_12, ← Finset.sum_Ico_consecutive _ (show 26000 ≤ 28000 by norm_num) (show 28000 ≤ 46997 by norm_num), cB_13, ← Finset.sum_Ico_consecutive _ (show 28000 ≤ 30000 by norm_num) (show 30000 ≤ 46997 by norm_num), cB_14, ← Finset.sum_Ico_consecutive _ (show 30000 ≤ 32000 by norm_num) (show 32000 ≤ 46997 by norm_num), cB_15, ← Finset.sum_Ico_consecutive _ (show 32000 ≤ 34000 by norm_num) (show 34000 ≤ 46997 by norm_num), cB_16, ← Finset.sum_Ico_consecutive _ (show 34000 ≤ 36000 by norm_num) (show 36000 ≤ 46997 by norm_num), cB_17, ← Finset.sum_Ico_consecutive _ (show 36000 ≤ 38000 by norm_num) (show 38000 ≤ 46997 by norm_num), cB_18, ← Finset.sum_Ico_consecutive _ (show 38000 ≤ 40000 by norm_num) (show 40000 ≤ 46997 by norm_num), cB_19, ← Finset.sum_Ico_consecutive _ (show 40000 ≤ 42000 by norm_num) (show 42000 ≤ 46997 by norm_num), cB_20, ← Finset.sum_Ico_consecutive _ (show 42000 ≤ 44000 by norm_num) (show 44000 ≤ 46997 by norm_num), cB_21, ← Finset.sum_Ico_consecutive _ (show 44000 ≤ 46000 by norm_num) (show 46000 ≤ 46997 by norm_num), cB_22, cB_23]
+  rw [← sum_Ico_consecutive _ (show 0 ≤ 2000 by norm_num) (show 2000 ≤ 46997 by norm_num), cB_0, ← sum_Ico_consecutive _ (show 2000 ≤ 4000 by norm_num) (show 4000 ≤ 46997 by norm_num), cB_1, ← sum_Ico_consecutive _ (show 4000 ≤ 6000 by norm_num) (show 6000 ≤ 46997 by norm_num), cB_2, ← sum_Ico_consecutive _ (show 6000 ≤ 8000 by norm_num) (show 8000 ≤ 46997 by norm_num), cB_3, ← sum_Ico_consecutive _ (show 8000 ≤ 10000 by norm_num) (show 10000 ≤ 46997 by norm_num), cB_4, ← sum_Ico_consecutive _ (show 10000 ≤ 12000 by norm_num) (show 12000 ≤ 46997 by norm_num), cB_5, ← sum_Ico_consecutive _ (show 12000 ≤ 14000 by norm_num) (show 14000 ≤ 46997 by norm_num), cB_6, ← sum_Ico_consecutive _ (show 14000 ≤ 16000 by norm_num) (show 16000 ≤ 46997 by norm_num), cB_7, ← sum_Ico_consecutive _ (show 16000 ≤ 18000 by norm_num) (show 18000 ≤ 46997 by norm_num), cB_8, ← sum_Ico_consecutive _ (show 18000 ≤ 20000 by norm_num) (show 20000 ≤ 46997 by norm_num), cB_9, ← sum_Ico_consecutive _ (show 20000 ≤ 22000 by norm_num) (show 22000 ≤ 46997 by norm_num), cB_10, ← sum_Ico_consecutive _ (show 22000 ≤ 24000 by norm_num) (show 24000 ≤ 46997 by norm_num), cB_11, ← sum_Ico_consecutive _ (show 24000 ≤ 26000 by norm_num) (show 26000 ≤ 46997 by norm_num), cB_12, ← sum_Ico_consecutive _ (show 26000 ≤ 28000 by norm_num) (show 28000 ≤ 46997 by norm_num), cB_13, ← sum_Ico_consecutive _ (show 28000 ≤ 30000 by norm_num) (show 30000 ≤ 46997 by norm_num), cB_14, ← sum_Ico_consecutive _ (show 30000 ≤ 32000 by norm_num) (show 32000 ≤ 46997 by norm_num), cB_15, ← sum_Ico_consecutive _ (show 32000 ≤ 34000 by norm_num) (show 34000 ≤ 46997 by norm_num), cB_16, ← sum_Ico_consecutive _ (show 34000 ≤ 36000 by norm_num) (show 36000 ≤ 46997 by norm_num), cB_17, ← sum_Ico_consecutive _ (show 36000 ≤ 38000 by norm_num) (show 38000 ≤ 46997 by norm_num), cB_18, ← sum_Ico_consecutive _ (show 38000 ≤ 40000 by norm_num) (show 40000 ≤ 46997 by norm_num), cB_19, ← sum_Ico_consecutive _ (show 40000 ≤ 42000 by norm_num) (show 42000 ≤ 46997 by norm_num), cB_20, ← sum_Ico_consecutive _ (show 42000 ≤ 44000 by norm_num) (show 44000 ≤ 46997 by norm_num), cB_21, ← sum_Ico_consecutive _ (show 44000 ≤ 46000 by norm_num) (show 46000 ≤ 46997 by norm_num), cB_22, cB_23]
   norm_num
 
 end OMA_a335250_H1

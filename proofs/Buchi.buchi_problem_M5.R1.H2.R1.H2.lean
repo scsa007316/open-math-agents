@@ -8,7 +8,6 @@ nonnegative integers whose squares have constant second difference `2`.
 -/
 
 -- Step Buchi.buchi_problem_M5.R1.H2.R1.H2: hypothesis H2 of reduction Buchi.buchi_problem_M5.R1.H2.R1
--- Credit: @tomduenas
 
 namespace BuchiH2Proof
 
@@ -101,7 +100,7 @@ private lemma checkK_sound (t : ℕ) :
     simp only [hk0_bound, ↓reduceIte] at hck
     by_cases hbad : badPair t k0 = true
     · simp [hbad] at hck
-    · have hbad' : badPair t k0 = false := Bool.eq_false_iff.mpr hbad
+    · have hbad' : badPair t k0 = false := Bool.eq_false_iff.2 hbad
       simp only [hbad', Bool.false_eq_true, ↓reduceIte] at hck
       by_cases heq : k = k0
       · subst heq; exact hbad'
@@ -145,24 +144,15 @@ private lemma chunk14 : checkRange 417 32 = true := by decide
 private lemma chunk15 : checkRange 449 32 = true := by decide
 private lemma chunk16 : checkRange 481 31 = true := by decide
 
+private lemma cs {lo c t : ℕ} (h : checkRange lo c = true) (h1 : lo ≤ t := by omega)
+    (h2 : t < lo + c := by omega) : checkK t 105 1 = true := checkRange_sound c lo t h h1 h2
+
 private lemma all_checkK (t : ℕ) (ht1 : 1 ≤ t) (ht511 : t ≤ 511) :
     checkK t 105 1 = true := by
-  by_cases h01 : t < 33; · exact checkRange_sound 32 1 t chunk01 (by omega) (by omega)
-  by_cases h02 : t < 65; · exact checkRange_sound 32 33 t chunk02 (by omega) (by omega)
-  by_cases h03 : t < 97; · exact checkRange_sound 32 65 t chunk03 (by omega) (by omega)
-  by_cases h04 : t < 129; · exact checkRange_sound 32 97 t chunk04 (by omega) (by omega)
-  by_cases h05 : t < 161; · exact checkRange_sound 32 129 t chunk05 (by omega) (by omega)
-  by_cases h06 : t < 193; · exact checkRange_sound 32 161 t chunk06 (by omega) (by omega)
-  by_cases h07 : t < 225; · exact checkRange_sound 32 193 t chunk07 (by omega) (by omega)
-  by_cases h08 : t < 257; · exact checkRange_sound 32 225 t chunk08 (by omega) (by omega)
-  by_cases h09 : t < 289; · exact checkRange_sound 32 257 t chunk09 (by omega) (by omega)
-  by_cases h10 : t < 321; · exact checkRange_sound 32 289 t chunk10 (by omega) (by omega)
-  by_cases h11 : t < 353; · exact checkRange_sound 32 321 t chunk11 (by omega) (by omega)
-  by_cases h12 : t < 385; · exact checkRange_sound 32 353 t chunk12 (by omega) (by omega)
-  by_cases h13 : t < 417; · exact checkRange_sound 32 385 t chunk13 (by omega) (by omega)
-  by_cases h14 : t < 449; · exact checkRange_sound 32 417 t chunk14 (by omega) (by omega)
-  by_cases h15 : t < 481; · exact checkRange_sound 32 449 t chunk15 (by omega) (by omega)
-  exact checkRange_sound 31 481 t chunk16 (by omega) (by omega)
+  obtain ⟨q, r, hr, rfl⟩ : ∃ q r, r < 32 ∧ t = 32 * q + r + 1 := ⟨(t - 1) / 32, (t - 1) % 32, by omega, by omega⟩
+  have : q < 16 := by omega
+  interval_cases q
+  exacts [cs chunk01, cs chunk02, cs chunk03, cs chunk04, cs chunk05, cs chunk06, cs chunk07, cs chunk08, cs chunk09, cs chunk10, cs chunk11, cs chunk12, cs chunk13, cs chunk14, cs chunk15, cs chunk16]
 
 private lemma not_badPair_of_bounds {t k : ℕ} (ht1 : 1 ≤ t) (ht511 : t ≤ 511)
     (hk1 : 1 ≤ k) (hbound : k * (10 * k + 4 * (2 * t + 1)) < 2 * t * (t + 1)) :

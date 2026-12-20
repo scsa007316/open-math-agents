@@ -102,6 +102,12 @@ theorem step (p : ℕ) (r : List ℕ) (t : ℕ) (h1 : ex r 5 (t - p ^ 4) = false
   rw [ex_cons, h2, Bool.or_false]
   cases Nat.blt (6 * p ^ 4) t <;> cases Nat.ble (p ^ 4) t <;> simp [h1]
 
+theorem st {n : ℕ} (h1 : ex (L.drop (n + 1)) 5 (340250525046 - (L.drop n).head! ^ 4) = false)
+    (h2 : ex (L.drop (n + 1)) 6 340250525046 = false)
+    (hx : L.drop n = (L.drop n).head! :: L.drop (n + 1) := by rfl) : ex (L.drop n) 6 340250525046 = false := by
+  rw [hx]
+  exact step _ _ _ h1 h2
+
 theorem b0 : ex (L.drop 1) 5 (340250525046 - 761 ^ 4) = false := by decide +kernel
 
 theorem b1 : ex (L.drop 2) 5 (340250525046 - 757 ^ 4) = false := by decide +kernel
@@ -194,185 +200,95 @@ theorem b44 : ex (L.drop 45) 5 (340250525046 - 467 ^ 4) = false := by decide +ke
 
 theorem c45 : ex (L.drop 45) 6 340250525046 = false := by decide +kernel
 
-theorem c44 : ex (L.drop 44) 6 340250525046 = false := by
-  rw [show L.drop 44 = 467 :: L.drop 45 from rfl]
-  exact step 467 _ _ b44 c45
+theorem c44 : ex (L.drop 44) 6 340250525046 = false := st b44 c45
 
-theorem c43 : ex (L.drop 43) 6 340250525046 = false := by
-  rw [show L.drop 43 = 479 :: L.drop 44 from rfl]
-  exact step 479 _ _ b43 c44
+theorem c43 : ex (L.drop 43) 6 340250525046 = false := st b43 c44
 
-theorem c42 : ex (L.drop 42) 6 340250525046 = false := by
-  rw [show L.drop 42 = 487 :: L.drop 43 from rfl]
-  exact step 487 _ _ b42 c43
+theorem c42 : ex (L.drop 42) 6 340250525046 = false := st b42 c43
 
-theorem c41 : ex (L.drop 41) 6 340250525046 = false := by
-  rw [show L.drop 41 = 491 :: L.drop 42 from rfl]
-  exact step 491 _ _ b41 c42
+theorem c41 : ex (L.drop 41) 6 340250525046 = false := st b41 c42
 
-theorem c40 : ex (L.drop 40) 6 340250525046 = false := by
-  rw [show L.drop 40 = 499 :: L.drop 41 from rfl]
-  exact step 499 _ _ b40 c41
+theorem c40 : ex (L.drop 40) 6 340250525046 = false := st b40 c41
 
-theorem c39 : ex (L.drop 39) 6 340250525046 = false := by
-  rw [show L.drop 39 = 503 :: L.drop 40 from rfl]
-  exact step 503 _ _ b39 c40
+theorem c39 : ex (L.drop 39) 6 340250525046 = false := st b39 c40
 
-theorem c38 : ex (L.drop 38) 6 340250525046 = false := by
-  rw [show L.drop 38 = 509 :: L.drop 39 from rfl]
-  exact step 509 _ _ b38 c39
+theorem c38 : ex (L.drop 38) 6 340250525046 = false := st b38 c39
 
-theorem c37 : ex (L.drop 37) 6 340250525046 = false := by
-  rw [show L.drop 37 = 521 :: L.drop 38 from rfl]
-  exact step 521 _ _ b37 c38
+theorem c37 : ex (L.drop 37) 6 340250525046 = false := st b37 c38
 
-theorem c36 : ex (L.drop 36) 6 340250525046 = false := by
-  rw [show L.drop 36 = 523 :: L.drop 37 from rfl]
-  exact step 523 _ _ b36 c37
+theorem c36 : ex (L.drop 36) 6 340250525046 = false := st b36 c37
 
-theorem c35 : ex (L.drop 35) 6 340250525046 = false := by
-  rw [show L.drop 35 = 541 :: L.drop 36 from rfl]
-  exact step 541 _ _ b35 c36
+theorem c35 : ex (L.drop 35) 6 340250525046 = false := st b35 c36
 
-theorem c34 : ex (L.drop 34) 6 340250525046 = false := by
-  rw [show L.drop 34 = 547 :: L.drop 35 from rfl]
-  exact step 547 _ _ b34 c35
+theorem c34 : ex (L.drop 34) 6 340250525046 = false := st b34 c35
 
-theorem c33 : ex (L.drop 33) 6 340250525046 = false := by
-  rw [show L.drop 33 = 557 :: L.drop 34 from rfl]
-  exact step 557 _ _ b33 c34
+theorem c33 : ex (L.drop 33) 6 340250525046 = false := st b33 c34
 
-theorem c32 : ex (L.drop 32) 6 340250525046 = false := by
-  rw [show L.drop 32 = 563 :: L.drop 33 from rfl]
-  exact step 563 _ _ b32 c33
+theorem c32 : ex (L.drop 32) 6 340250525046 = false := st b32 c33
 
-theorem c31 : ex (L.drop 31) 6 340250525046 = false := by
-  rw [show L.drop 31 = 569 :: L.drop 32 from rfl]
-  exact step 569 _ _ b31 c32
+theorem c31 : ex (L.drop 31) 6 340250525046 = false := st b31 c32
 
-theorem c30 : ex (L.drop 30) 6 340250525046 = false := by
-  rw [show L.drop 30 = 571 :: L.drop 31 from rfl]
-  exact step 571 _ _ b30 c31
+theorem c30 : ex (L.drop 30) 6 340250525046 = false := st b30 c31
 
-theorem c29 : ex (L.drop 29) 6 340250525046 = false := by
-  rw [show L.drop 29 = 577 :: L.drop 30 from rfl]
-  exact step 577 _ _ b29 c30
+theorem c29 : ex (L.drop 29) 6 340250525046 = false := st b29 c30
 
-theorem c28 : ex (L.drop 28) 6 340250525046 = false := by
-  rw [show L.drop 28 = 587 :: L.drop 29 from rfl]
-  exact step 587 _ _ b28 c29
+theorem c28 : ex (L.drop 28) 6 340250525046 = false := st b28 c29
 
-theorem c27 : ex (L.drop 27) 6 340250525046 = false := by
-  rw [show L.drop 27 = 593 :: L.drop 28 from rfl]
-  exact step 593 _ _ b27 c28
+theorem c27 : ex (L.drop 27) 6 340250525046 = false := st b27 c28
 
-theorem c26 : ex (L.drop 26) 6 340250525046 = false := by
-  rw [show L.drop 26 = 599 :: L.drop 27 from rfl]
-  exact step 599 _ _ b26 c27
+theorem c26 : ex (L.drop 26) 6 340250525046 = false := st b26 c27
 
-theorem c25 : ex (L.drop 25) 6 340250525046 = false := by
-  rw [show L.drop 25 = 601 :: L.drop 26 from rfl]
-  exact step 601 _ _ b25 c26
+theorem c25 : ex (L.drop 25) 6 340250525046 = false := st b25 c26
 
-theorem c24 : ex (L.drop 24) 6 340250525046 = false := by
-  rw [show L.drop 24 = 607 :: L.drop 25 from rfl]
-  exact step 607 _ _ b24 c25
+theorem c24 : ex (L.drop 24) 6 340250525046 = false := st b24 c25
 
-theorem c23 : ex (L.drop 23) 6 340250525046 = false := by
-  rw [show L.drop 23 = 613 :: L.drop 24 from rfl]
-  exact step 613 _ _ b23 c24
+theorem c23 : ex (L.drop 23) 6 340250525046 = false := st b23 c24
 
-theorem c22 : ex (L.drop 22) 6 340250525046 = false := by
-  rw [show L.drop 22 = 617 :: L.drop 23 from rfl]
-  exact step 617 _ _ b22 c23
+theorem c22 : ex (L.drop 22) 6 340250525046 = false := st b22 c23
 
-theorem c21 : ex (L.drop 21) 6 340250525046 = false := by
-  rw [show L.drop 21 = 619 :: L.drop 22 from rfl]
-  exact step 619 _ _ b21 c22
+theorem c21 : ex (L.drop 21) 6 340250525046 = false := st b21 c22
 
-theorem c20 : ex (L.drop 20) 6 340250525046 = false := by
-  rw [show L.drop 20 = 631 :: L.drop 21 from rfl]
-  exact step 631 _ _ b20 c21
+theorem c20 : ex (L.drop 20) 6 340250525046 = false := st b20 c21
 
-theorem c19 : ex (L.drop 19) 6 340250525046 = false := by
-  rw [show L.drop 19 = 641 :: L.drop 20 from rfl]
-  exact step 641 _ _ b19 c20
+theorem c19 : ex (L.drop 19) 6 340250525046 = false := st b19 c20
 
-theorem c18 : ex (L.drop 18) 6 340250525046 = false := by
-  rw [show L.drop 18 = 643 :: L.drop 19 from rfl]
-  exact step 643 _ _ b18 c19
+theorem c18 : ex (L.drop 18) 6 340250525046 = false := st b18 c19
 
-theorem c17 : ex (L.drop 17) 6 340250525046 = false := by
-  rw [show L.drop 17 = 647 :: L.drop 18 from rfl]
-  exact step 647 _ _ b17 c18
+theorem c17 : ex (L.drop 17) 6 340250525046 = false := st b17 c18
 
-theorem c16 : ex (L.drop 16) 6 340250525046 = false := by
-  rw [show L.drop 16 = 653 :: L.drop 17 from rfl]
-  exact step 653 _ _ b16 c17
+theorem c16 : ex (L.drop 16) 6 340250525046 = false := st b16 c17
 
-theorem c15 : ex (L.drop 15) 6 340250525046 = false := by
-  rw [show L.drop 15 = 659 :: L.drop 16 from rfl]
-  exact step 659 _ _ b15 c16
+theorem c15 : ex (L.drop 15) 6 340250525046 = false := st b15 c16
 
-theorem c14 : ex (L.drop 14) 6 340250525046 = false := by
-  rw [show L.drop 14 = 661 :: L.drop 15 from rfl]
-  exact step 661 _ _ b14 c15
+theorem c14 : ex (L.drop 14) 6 340250525046 = false := st b14 c15
 
-theorem c13 : ex (L.drop 13) 6 340250525046 = false := by
-  rw [show L.drop 13 = 673 :: L.drop 14 from rfl]
-  exact step 673 _ _ b13 c14
+theorem c13 : ex (L.drop 13) 6 340250525046 = false := st b13 c14
 
-theorem c12 : ex (L.drop 12) 6 340250525046 = false := by
-  rw [show L.drop 12 = 677 :: L.drop 13 from rfl]
-  exact step 677 _ _ b12 c13
+theorem c12 : ex (L.drop 12) 6 340250525046 = false := st b12 c13
 
-theorem c11 : ex (L.drop 11) 6 340250525046 = false := by
-  rw [show L.drop 11 = 683 :: L.drop 12 from rfl]
-  exact step 683 _ _ b11 c12
+theorem c11 : ex (L.drop 11) 6 340250525046 = false := st b11 c12
 
-theorem c10 : ex (L.drop 10) 6 340250525046 = false := by
-  rw [show L.drop 10 = 691 :: L.drop 11 from rfl]
-  exact step 691 _ _ b10 c11
+theorem c10 : ex (L.drop 10) 6 340250525046 = false := st b10 c11
 
-theorem c9 : ex (L.drop 9) 6 340250525046 = false := by
-  rw [show L.drop 9 = 701 :: L.drop 10 from rfl]
-  exact step 701 _ _ b9 c10
+theorem c9 : ex (L.drop 9) 6 340250525046 = false := st b9 c10
 
-theorem c8 : ex (L.drop 8) 6 340250525046 = false := by
-  rw [show L.drop 8 = 709 :: L.drop 9 from rfl]
-  exact step 709 _ _ b8 c9
+theorem c8 : ex (L.drop 8) 6 340250525046 = false := st b8 c9
 
-theorem c7 : ex (L.drop 7) 6 340250525046 = false := by
-  rw [show L.drop 7 = 719 :: L.drop 8 from rfl]
-  exact step 719 _ _ b7 c8
+theorem c7 : ex (L.drop 7) 6 340250525046 = false := st b7 c8
 
-theorem c6 : ex (L.drop 6) 6 340250525046 = false := by
-  rw [show L.drop 6 = 727 :: L.drop 7 from rfl]
-  exact step 727 _ _ b6 c7
+theorem c6 : ex (L.drop 6) 6 340250525046 = false := st b6 c7
 
-theorem c5 : ex (L.drop 5) 6 340250525046 = false := by
-  rw [show L.drop 5 = 733 :: L.drop 6 from rfl]
-  exact step 733 _ _ b5 c6
+theorem c5 : ex (L.drop 5) 6 340250525046 = false := st b5 c6
 
-theorem c4 : ex (L.drop 4) 6 340250525046 = false := by
-  rw [show L.drop 4 = 739 :: L.drop 5 from rfl]
-  exact step 739 _ _ b4 c5
+theorem c4 : ex (L.drop 4) 6 340250525046 = false := st b4 c5
 
-theorem c3 : ex (L.drop 3) 6 340250525046 = false := by
-  rw [show L.drop 3 = 743 :: L.drop 4 from rfl]
-  exact step 743 _ _ b3 c4
+theorem c3 : ex (L.drop 3) 6 340250525046 = false := st b3 c4
 
-theorem c2 : ex (L.drop 2) 6 340250525046 = false := by
-  rw [show L.drop 2 = 751 :: L.drop 3 from rfl]
-  exact step 751 _ _ b2 c3
+theorem c2 : ex (L.drop 2) 6 340250525046 = false := st b2 c3
 
-theorem c1 : ex (L.drop 1) 6 340250525046 = false := by
-  rw [show L.drop 1 = 757 :: L.drop 2 from rfl]
-  exact step 757 _ _ b1 c2
+theorem c1 : ex (L.drop 1) 6 340250525046 = false := st b1 c2
 
-theorem c0 : ex (L.drop 0) 6 340250525046 = false := by
-  rw [show L.drop 0 = 761 :: L.drop 1 from rfl]
-  exact step 761 _ _ b0 c1
+theorem c0 : ex (L.drop 0) 6 340250525046 = false := st b0 c1
 
 theorem pwL : L.Pairwise (· > ·) := by decide +kernel
 

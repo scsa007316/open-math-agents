@@ -1,5 +1,7 @@
 import OMAReductions.R_oeis_a002145_R2_H2_R2
 import Mathlib
+open Bool (and_eq_true)
+open Nat (beq beq_eq ble ble_eq blt rec)
 
 /-! Finite check for e below 2^18: for each e = 2 mod 4 with 66 <= e, one of sixty small
 primes r = 1 mod 4 leaves a prime e - r. Primality is certified by a Bool trial-division
@@ -9,13 +11,13 @@ namespace OMA.A002145H1
 
 /-- Trial division by d, d+2, d+4, ... while d*d <= n; false when fuel runs out. -/
 noncomputable def nd (n : ℕ) (f : ℕ) : ℕ → Bool :=
-  Nat.rec (fun _ => false)
-    (fun _ ih d => Nat.blt n (d*d) || (!(Nat.beq (n % d) 0) && ih (d+2))) f
+  rec (fun _ => false)
+    (fun _ ih d => blt n (d*d) || (!(beq (n % d) 0) && ih (d+2))) f
 
 theorem nd_succ (n f d : ℕ) :
-    nd n (f+1) d = (Nat.blt n (d*d) || (!(Nat.beq (n % d) 0) && nd n f (d+2))) := rfl
+    nd n (f+1) d = (blt n (d*d) || (!(beq (n % d) 0) && nd n f (d+2))) := rfl
 
-noncomputable def isP (n : ℕ) : Bool := Nat.ble 3 n && Nat.beq (n % 2) 1 && nd n 260 3
+noncomputable def isP (n : ℕ) : Bool := ble 3 n && beq (n % 2) 1 && nd n 260 3
 
 theorem nd_sound (n : ℕ) (hn : n % 2 = 1) :
     ∀ f d, d % 2 = 1 → nd n f d = true → ∀ m, d ≤ m → m * m ≤ n → ¬ m ∣ n := by
@@ -40,7 +42,7 @@ theorem nd_sound (n : ℕ) (hn : n % 2 = 1) :
       · exact ih (d+2) (by omega) h2 m hge hmn hdiv
 
 theorem isP_sound (n : ℕ) (h : isP n = true) : n.Prime := by
-  simp only [isP, Bool.and_eq_true, Nat.ble_eq, Nat.beq_eq] at h
+  simp only [isP, and_eq_true, ble_eq, beq_eq] at h
   obtain ⟨⟨h3, hodd⟩, hnd⟩ := h
   by_contra hnp
   have hmp : n.minFac.Prime := Nat.minFac_prime (by omega)
@@ -70,10 +72,10 @@ theorem gcd_sound (q : ℕ) (h2 : 2 ≤ q) (hq : q < 262144) (hg : Nat.gcd q F =
 
 /-- Fast test: a gcd with 511! for large q, trial division for small q. -/
 noncomputable def isQ (q : ℕ) : Bool :=
-  (Nat.ble 2 q && Nat.blt q 262144 && Nat.beq (Nat.gcd q F) 1) || (Nat.blt q 1024 && isP q)
+  (ble 2 q && blt q 262144 && beq (Nat.gcd q F) 1) || (blt q 1024 && isP q)
 
 theorem isQ_sound (q : ℕ) (h : isQ q = true) : q.Prime := by
-  simp only [isQ, Bool.or_eq_true, Bool.and_eq_true, Nat.ble_eq, Nat.blt_eq, Nat.beq_eq] at h
+  simp only [isQ, Bool.or_eq_true, and_eq_true, ble_eq, Nat.blt_eq, beq_eq] at h
   rcases h with ⟨⟨h2, hq⟩, hg⟩ | ⟨-, hp⟩
   · exact gcd_sound q h2 hq hg
   · exact isP_sound q hp
@@ -81,17 +83,17 @@ theorem isQ_sound (q : ℕ) (h : isQ q = true) : q.Prime := by
 def rs : List ℕ := [5, 13, 17, 37, 29, 61, 41, 53, 73, 97, 89, 109, 101, 157, 113, 181, 137, 193, 229, 149, 241, 173, 277, 197, 313, 233, 337, 349, 257, 269, 373, 281, 409, 397, 293, 421, 317, 433, 541, 353, 389, 401, 457, 449, 461, 613, 577, 601, 661, 757, 769, 829, 521, 617, 641, 653, 673, 733, 773, 853]
 
 noncomputable def ok (e : ℕ) : Bool :=
-  rs.any fun r => Nat.ble r e && Nat.beq (r % 4) 1 && isQ r && isQ (e - r)
+  rs.any fun r => ble r e && beq (r % 4) 1 && isQ r && isQ (e - r)
 
 theorem ok_sound (e : ℕ) (h : ok e = true) :
     ∃ r ≤ e, r.Prime ∧ r % 4 = 1 ∧ (e - r).Prime := by
-  simp only [ok, List.any_eq_true, Bool.and_eq_true, Nat.ble_eq, Nat.beq_eq] at h
+  simp only [ok, List.any_eq_true, and_eq_true, ble_eq, beq_eq] at h
   obtain ⟨r, -, ⟨⟨⟨hle, hmod⟩, hr⟩, her⟩⟩ := h
   exact ⟨r, hle, isQ_sound r hr, hmod, isQ_sound _ her⟩
 
 /-- chk k a checks the 2^k values a, a+4, ..., by halving. -/
 noncomputable def chk (k : ℕ) : ℕ → Bool :=
-  Nat.rec (fun e => Nat.ble 262144 e || ok e)
+  rec (fun e => ble 262144 e || ok e)
     (fun k ih e => ih e && ih (e + 4 * 2^k)) k
 
 theorem chk_sound : ∀ k a, chk k a = true →
@@ -102,34 +104,37 @@ theorem chk_sound : ∀ k a, chk k a = true →
     intro a h j hj
     have : j = 0 := by simpa using hj
     subst this
-    have h' : (Nat.ble 262144 a || ok a) = true := h
+    have h' : (ble 262144 a || ok a) = true := h
     simpa using h'
   | succ k ih =>
     intro a h j hj
     have h' : (chk k a && chk k (a + 4 * 2^k)) = true := h
-    simp only [Bool.and_eq_true] at h'
+    simp only [and_eq_true] at h'
     rcases Nat.lt_or_ge j (2^k) with hlt | hge
     · exact ih a h'.1 j hlt
     · have := ih (a + 4 * 2^k) h'.2 (j - 2^k) (by rw [pow_succ] at hj; omega)
       have e1 : a + 4 * 2 ^ k + 4 * (j - 2 ^ k) = a + 4 * j := by omega
       rwa [e1] at this
 
-theorem b0 : chk 12 (66 + 16384 * 0) = true := by decide +kernel
-theorem b1 : chk 12 (66 + 16384 * 1) = true := by decide +kernel
-theorem b2 : chk 12 (66 + 16384 * 2) = true := by decide +kernel
-theorem b3 : chk 12 (66 + 16384 * 3) = true := by decide +kernel
-theorem b4 : chk 12 (66 + 16384 * 4) = true := by decide +kernel
-theorem b5 : chk 12 (66 + 16384 * 5) = true := by decide +kernel
-theorem b6 : chk 12 (66 + 16384 * 6) = true := by decide +kernel
-theorem b7 : chk 12 (66 + 16384 * 7) = true := by decide +kernel
-theorem b8 : chk 12 (66 + 16384 * 8) = true := by decide +kernel
-theorem b9 : chk 12 (66 + 16384 * 9) = true := by decide +kernel
-theorem b10 : chk 12 (66 + 16384 * 10) = true := by decide +kernel
-theorem b11 : chk 12 (66 + 16384 * 11) = true := by decide +kernel
-theorem b12 : chk 12 (66 + 16384 * 12) = true := by decide +kernel
-theorem b13 : chk 12 (66 + 16384 * 13) = true := by decide +kernel
-theorem b14 : chk 12 (66 + 16384 * 14) = true := by decide +kernel
-theorem b15 : chk 12 (66 + 16384 * 15) = true := by decide +kernel
+theorem ckd1 (ν3 : _) (h : chk 12 (66 + 16384 * ν3) = true := by decide +kernel) :
+    chk 12 (66 + 16384 * ν3) = true := h
+
+def b0 := ckd1 0
+def b1 := ckd1 1
+def b2 := ckd1 2
+def b3 := ckd1 3
+def b4 := ckd1 4
+def b5 := ckd1 5
+def b6 := ckd1 6
+def b7 := ckd1 7
+def b8 := ckd1 8
+def b9 := ckd1 9
+def b10 := ckd1 10
+def b11 := ckd1 11
+def b12 := ckd1 12
+def b13 := ckd1 13
+def b14 := ckd1 14
+def b15 := ckd1 15
 
 theorem blocks_ok : ∀ i, i < 16 → chk 12 (66 + 16384 * i) = true
   | 0, _ => b0
