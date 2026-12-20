@@ -24,7 +24,7 @@ private lemma choose_pred_le (r s : ℕ) (hr : 1 ≤ r) :
 
 /-- Hockey-stick identity in the form `∑_{u < n} C(a + u, k) = C(a + n, k + 1) - C(a, k + 1)`. -/
 private lemma hockey_stick (a k n : ℕ) :
-    ∑ u ∈ Finset.range n, (a + u).choose k + a.choose (k + 1) = (a + n).choose (k + 1) := by
+    ∑ u ∈ range n, (a + u).choose k + a.choose (k + 1) = (a + n).choose (k + 1) := by
   induction n with
   | zero => simp
   | succ n ih =>
@@ -34,7 +34,7 @@ private lemma hockey_stick (a k n : ℕ) :
 /-- Diagonal hockey-stick: `∑_{r < n} C(a + r, r) = C(a + n, n - 1)` for `n ≥ 1`,
 or equivalently `∑_{r ∈ range (K + 1)} C(a + r, r) = C(a + K + 1, K)`. -/
 private lemma diag_hockey_stick (a K : ℕ) :
-    ∑ r ∈ Finset.range (K + 1), (a + r).choose r = (a + K + 1).choose K := by
+    ∑ r ∈ range (K + 1), (a + r).choose r = (a + K + 1).choose K := by
   induction K with
   | zero => simp
   | succ K ih =>
@@ -45,16 +45,16 @@ private lemma diag_hockey_stick (a K : ℕ) :
 private lemma G_succ (L s : ℕ) :
     G (L + 1) s = ∑ u ∈ Finset.Icc 1 (s + 1), G L u := by
   have hIcc : ∑ u ∈ Finset.Icc 1 (s + 1), G L u =
-      ∑ u ∈ Finset.range (s + 1), G L (u + 1) := by
-    have hset : Finset.Icc 1 (s + 1) = (Finset.range (s + 1)).image (· + 1) := by
-      ext x; simp only [Finset.mem_Icc, Finset.mem_image, Finset.mem_range]
+      ∑ u ∈ range (s + 1), G L (u + 1) := by
+    have hset : Finset.Icc 1 (s + 1) = (range (s + 1)).image (· + 1) := by
+      ext x; simp only [mem_Icc, mem_image, mem_range]
       exact ⟨fun ⟨h1, h2⟩ => ⟨x - 1, by omega, by omega⟩, fun ⟨u, hu, h⟩ => by omega⟩
-    rw [hset, Finset.sum_image (fun _ _ _ _ h => by omega)]
+    rw [hset, sum_image (fun _ _ _ _ h => by omega)]
   rw [hIcc]
   cases L with
   | zero =>
     simp only [G, one_ne_zero, ↓reduceIte, Nat.zero_add, mul_one, Nat.sub_self,
-        Nat.choose_one_right, Nat.choose_zero_right, Finset.sum_const, Finset.card_range,
+        Nat.choose_one_right, Nat.choose_zero_right, sum_const, card_range,
         smul_eq_mul]
     omega
   | succ L =>
@@ -62,25 +62,25 @@ private lemma G_succ (L s : ℕ) :
         (2 * (L + 1) + (u + 1)).choose (L + 1) := fun u => by
       simp only [G, Nat.succ_ne_zero, ↓reduceIte, Nat.add_sub_cancel]
       exact Nat.sub_add_cancel (choose_pred_le (L + 1) (u + 1) (by omega))
-    have hsum_add : ∑ u ∈ Finset.range (s + 1), G (L + 1) (u + 1) +
-        ∑ u ∈ Finset.range (s + 1), (2 * (L + 1) + (u + 1)).choose L =
-        ∑ u ∈ Finset.range (s + 1), (2 * (L + 1) + (u + 1)).choose (L + 1) := by
-      rw [← Finset.sum_add_distrib]
-      exact Finset.sum_congr rfl fun u _ => hG_step u
-    have hhs1 : ∑ u ∈ Finset.range (s + 1), (2 * (L + 1) + (u + 1)).choose (L + 1) +
+    have hsum_add : ∑ u ∈ range (s + 1), G (L + 1) (u + 1) +
+        ∑ u ∈ range (s + 1), (2 * (L + 1) + (u + 1)).choose L =
+        ∑ u ∈ range (s + 1), (2 * (L + 1) + (u + 1)).choose (L + 1) := by
+      rw [← sum_add_distrib]
+      exact sum_congr rfl fun u _ => hG_step u
+    have hhs1 : ∑ u ∈ range (s + 1), (2 * (L + 1) + (u + 1)).choose (L + 1) +
         (2 * L + 3).choose (L + 2) = (2 * L + 4 + s).choose (L + 2) := by
       have := hockey_stick (2 * L + 3) (L + 1) (s + 1)
       convert this using 1
       · congr 1
-        refine Finset.sum_congr rfl fun u _ => ?_
+        refine sum_congr rfl fun u _ => ?_
         congr 1; omega
       · congr 1; omega
-    have hhs2 : ∑ u ∈ Finset.range (s + 1), (2 * (L + 1) + (u + 1)).choose L +
+    have hhs2 : ∑ u ∈ range (s + 1), (2 * (L + 1) + (u + 1)).choose L +
         (2 * L + 3).choose (L + 1) = (2 * L + 4 + s).choose (L + 1) := by
       have := hockey_stick (2 * L + 3) L (s + 1)
       convert this using 1
       · congr 1
-        refine Finset.sum_congr rfl fun u _ => ?_
+        refine sum_congr rfl fun u _ => ?_
         congr 1; omega
       · congr 1; omega
     have hsym : (2 * L + 3).choose (L + 2) = (2 * L + 3).choose (L + 1) := by
@@ -99,9 +99,9 @@ private lemma G_succ (L s : ℕ) :
 /-- Weighted ballot identity for `A(n)`:
 `∑_{m ∈ range j} m * (C(j - 1 + m, m) - C(j - 1 + m, m - 1)) = C(2j, j - 2)` for `j ≥ 2`. -/
 private lemma A_ballot_sum (j : ℕ) (hj : 2 ≤ j) :
-    ∑ m ∈ Finset.range j, m * G m (j - 1 - m) = (2 * j).choose (j - 2) := by
+    ∑ m ∈ range j, m * G m (j - 1 - m) = (2 * j).choose (j - 2) := by
   -- Define partial sums `P k = ∑_{r ≤ k} G r (j - 1 - r) = C(j + k, k) - C(j + k, k - 1)` for `k < j`.
-  have hP : ∀ k < j, ∑ r ∈ Finset.range (k + 1), G r (j - 1 - r) =
+  have hP : ∀ k < j, ∑ r ∈ range (k + 1), G r (j - 1 - r) =
       (j + k).choose k - (if k = 0 then 0 else (j + k).choose (k - 1)) := by
     intro k hk
     induction k with
@@ -135,43 +135,43 @@ private lemma A_ballot_sum (j : ℕ) (hj : 2 ≤ j) :
           rw [show j + (k + 1 + 1) = (j + (k + 1)) + 1 by omega, Nat.choose_succ_succ]
         omega
   -- Summation by parts: `∑_{m < j} m * g_m + ∑_{k < j - 1} P_k = (j - 1) * P_{j - 1}`
-  have hsbp : ∑ m ∈ Finset.range j, m * G m (j - 1 - m) +
-      ∑ k ∈ Finset.range (j - 1), ∑ r ∈ Finset.range (k + 1), G r (j - 1 - r) =
-      (j - 1) * ∑ r ∈ Finset.range j, G r (j - 1 - r) := by
-    have hsw : ∑ k ∈ Finset.range (j - 1), ∑ r ∈ Finset.range (k + 1), G r (j - 1 - r) =
-        ∑ r ∈ Finset.range (j - 1), (j - 1 - r) * G r (j - 1 - r) := by
-      have h1 : ∀ k ∈ Finset.range (j - 1),
-          ∑ r ∈ Finset.range (k + 1), G r (j - 1 - r) =
-          ∑ r ∈ Finset.range (j - 1), if r ≤ k then G r (j - 1 - r) else 0 := by
+  have hsbp : ∑ m ∈ range j, m * G m (j - 1 - m) +
+      ∑ k ∈ range (j - 1), ∑ r ∈ range (k + 1), G r (j - 1 - r) =
+      (j - 1) * ∑ r ∈ range j, G r (j - 1 - r) := by
+    have hsw : ∑ k ∈ range (j - 1), ∑ r ∈ range (k + 1), G r (j - 1 - r) =
+        ∑ r ∈ range (j - 1), (j - 1 - r) * G r (j - 1 - r) := by
+      have h1 : ∀ k ∈ range (j - 1),
+          ∑ r ∈ range (k + 1), G r (j - 1 - r) =
+          ∑ r ∈ range (j - 1), if r ≤ k then G r (j - 1 - r) else 0 := by
         intro k hk
-        rw [Finset.mem_range] at hk
-        rw [← Finset.sum_filter]
-        refine Finset.sum_congr ?_ (fun _ _ => rfl)
-        ext r; simp only [Finset.mem_range, Finset.mem_filter]; omega
-      rw [Finset.sum_congr rfl h1, Finset.sum_comm]
-      refine Finset.sum_congr rfl fun r hr => ?_
-      rw [Finset.mem_range] at hr
-      rw [Finset.sum_ite, Finset.sum_const_zero, add_zero, Finset.sum_const, smul_eq_mul]
+        rw [mem_range] at hk
+        rw [← sum_filter]
+        refine sum_congr ?_ (fun _ _ => rfl)
+        ext r; simp only [mem_range, mem_filter]; omega
+      rw [sum_congr rfl h1, sum_comm]
+      refine sum_congr rfl fun r hr => ?_
+      rw [mem_range] at hr
+      rw [sum_ite, sum_const_zero, add_zero, sum_const, smul_eq_mul]
       congr 1
-      have : ((Finset.range (j - 1)).filter (fun k => r ≤ k)) = Finset.Ico r (j - 1) := by
-        ext k; simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_Ico]; omega
+      have : ((range (j - 1)).filter (fun k => r ≤ k)) = Finset.Ico r (j - 1) := by
+        ext k; simp only [mem_filter, mem_range, mem_Ico]; omega
       rw [this, Nat.card_Ico]
     rw [hsw]
-    have hsplit : ∑ m ∈ Finset.range j, m * G m (j - 1 - m) =
-        ∑ m ∈ Finset.range (j - 1), m * G m (j - 1 - m) + (j - 1) * G (j - 1) (j - 1 - (j - 1)) := by
-      conv_lhs => rw [show Finset.range j = Finset.range ((j - 1) + 1) by congr 1; omega]
+    have hsplit : ∑ m ∈ range j, m * G m (j - 1 - m) =
+        ∑ m ∈ range (j - 1), m * G m (j - 1 - m) + (j - 1) * G (j - 1) (j - 1 - (j - 1)) := by
+      conv_lhs => rw [show range j = range ((j - 1) + 1) by congr 1; omega]
       rw [Finset.sum_range_succ]
-    have hsplitR : ∑ r ∈ Finset.range j, G r (j - 1 - r) =
-        ∑ r ∈ Finset.range (j - 1), G r (j - 1 - r) + G (j - 1) (j - 1 - (j - 1)) := by
-      conv_lhs => rw [show Finset.range j = Finset.range ((j - 1) + 1) by congr 1; omega]
+    have hsplitR : ∑ r ∈ range j, G r (j - 1 - r) =
+        ∑ r ∈ range (j - 1), G r (j - 1 - r) + G (j - 1) (j - 1 - (j - 1)) := by
+      conv_lhs => rw [show range j = range ((j - 1) + 1) by congr 1; omega]
       rw [Finset.sum_range_succ]
-    rw [hsplit, hsplitR, mul_add, add_right_comm, ← Finset.sum_add_distrib, Finset.mul_sum]
+    rw [hsplit, hsplitR, mul_add, add_right_comm, ← sum_add_distrib, mul_sum]
     congr 1
-    refine Finset.sum_congr rfl fun r hr => ?_
-    rw [Finset.mem_range] at hr
+    refine sum_congr rfl fun r hr => ?_
+    rw [mem_range] at hr
     rw [← add_mul, show r + (j - 1 - r) = j - 1 by omega]
   -- Evaluate `P_{j - 1}`
-  have hPlast : ∑ r ∈ Finset.range j, G r (j - 1 - r) =
+  have hPlast : ∑ r ∈ range j, G r (j - 1 - r) =
       (2 * j - 1).choose (j - 1) - (2 * j - 1).choose (j - 2) := by
     have h := hP (j - 1) (by omega)
     rw [show j - 1 + 1 = j by omega, show j + (j - 1) = 2 * j - 1 by omega] at h
@@ -179,13 +179,13 @@ private lemma A_ballot_sum (j : ℕ) (hj : 2 ≤ j) :
     rw [if_neg hne, show j - 1 - 1 = j - 2 by omega] at h
     exact h
   -- Evaluate `∑_{k < j - 1} P_k`
-  have hsumP : ∑ k ∈ Finset.range (j - 1), ∑ r ∈ Finset.range (k + 1), G r (j - 1 - r) =
+  have hsumP : ∑ k ∈ range (j - 1), ∑ r ∈ range (k + 1), G r (j - 1 - r) =
       (2 * j - 1).choose (j - 2) - (if j = 2 then 0 else (2 * j - 1).choose (j - 3)) := by
-    have hsub : ∀ k ∈ Finset.range (j - 1),
-        (∑ r ∈ Finset.range (k + 1), G r (j - 1 - r)) +
+    have hsub : ∀ k ∈ range (j - 1),
+        (∑ r ∈ range (k + 1), G r (j - 1 - r)) +
         (if k = 0 then 0 else (j + k).choose (k - 1)) = (j + k).choose k := by
       intro k hk
-      rw [Finset.mem_range] at hk
+      rw [mem_range] at hk
       rw [hP k (by omega)]
       split_ifs with hk0
       · simp
@@ -193,27 +193,27 @@ private lemma A_ballot_sum (j : ℕ) (hj : 2 ≤ j) :
         have h1 := choose_pred_le k (j - k) (by omega)
         have heq : 2 * k + (j - k) = j + k := by omega
         simpa [heq] using h1
-    have htot : ∑ k ∈ Finset.range (j - 1), (∑ r ∈ Finset.range (k + 1), G r (j - 1 - r)) +
-        ∑ k ∈ Finset.range (j - 1), (if k = 0 then 0 else (j + k).choose (k - 1)) =
-        ∑ k ∈ Finset.range (j - 1), (j + k).choose k := by
-      rw [← Finset.sum_add_distrib]
-      exact Finset.sum_congr rfl hsub
-    have hR : ∑ k ∈ Finset.range (j - 1), (j + k).choose k = (2 * j - 1).choose (j - 2) := by
+    have htot : ∑ k ∈ range (j - 1), (∑ r ∈ range (k + 1), G r (j - 1 - r)) +
+        ∑ k ∈ range (j - 1), (if k = 0 then 0 else (j + k).choose (k - 1)) =
+        ∑ k ∈ range (j - 1), (j + k).choose k := by
+      rw [← sum_add_distrib]
+      exact sum_congr rfl hsub
+    have hR : ∑ k ∈ range (j - 1), (j + k).choose k = (2 * j - 1).choose (j - 2) := by
       have := diag_hockey_stick j (j - 2)
       rw [show j - 2 + 1 = j - 1 by omega, show j + (j - 2) + 1 = 2 * j - 1 by omega] at this
       exact this
-    have hL2 : ∑ k ∈ Finset.range (j - 1), (if k = 0 then 0 else (j + k).choose (k - 1)) =
+    have hL2 : ∑ k ∈ range (j - 1), (if k = 0 then 0 else (j + k).choose (k - 1)) =
         if j = 2 then 0 else (2 * j - 1).choose (j - 3) := by
       by_cases hj2 : j = 2
       · subst hj2; simp
       · rw [if_neg hj2]
         have h1 : j - 1 = (j - 2) + 1 := by omega
-        rw [h1, Finset.sum_range_succ']
+        rw [h1, sum_range_succ']
         simp only [↓reduceIte, add_zero, Nat.succ_ne_zero, Nat.add_sub_cancel]
         have := diag_hockey_stick (j + 1) (j - 3)
         rw [show j - 3 + 1 = j - 2 by omega, show j + 1 + (j - 3) + 1 = 2 * j - 1 by omega] at this
         convert this using 1
-        refine Finset.sum_congr rfl fun u _ => ?_
+        refine sum_congr rfl fun u _ => ?_
         congr 1; omega
     rw [hR, hL2] at htot
     omega
@@ -251,56 +251,56 @@ private lemma A_ballot_sum (j : ℕ) (hj : 2 ≤ j) :
 
 /-- Power-of-two binomial sum: `∑_{r ≤ b} 2^{b - r} * C(a + r, r) = ∑_{j ≤ b} C(a + b + 1, j)`. -/
 private lemma two_pow_choose_sum (a b : ℕ) :
-    ∑ r ∈ Finset.range (b + 1), 2 ^ (b - r) * (a + r).choose r =
-      ∑ j ∈ Finset.range (b + 1), (a + b + 1).choose j := by
+    ∑ r ∈ range (b + 1), 2 ^ (b - r) * (a + r).choose r =
+      ∑ j ∈ range (b + 1), (a + b + 1).choose j := by
   induction b with
   | zero => simp
   | succ b ih =>
-    have hL : ∑ r ∈ Finset.range (b + 2), 2 ^ (b + 1 - r) * (a + r).choose r =
-        2 * ∑ r ∈ Finset.range (b + 1), 2 ^ (b - r) * (a + r).choose r +
+    have hL : ∑ r ∈ range (b + 2), 2 ^ (b + 1 - r) * (a + r).choose r =
+        2 * ∑ r ∈ range (b + 1), 2 ^ (b - r) * (a + r).choose r +
         (a + b + 1).choose (b + 1) := by
-      rw [Finset.sum_range_succ, Nat.sub_self, pow_zero, one_mul, Finset.mul_sum]
+      rw [Finset.sum_range_succ, Nat.sub_self, pow_zero, one_mul, mul_sum]
       congr 1
-      refine Finset.sum_congr rfl fun r hr => ?_
-      rw [Finset.mem_range] at hr
+      refine sum_congr rfl fun r hr => ?_
+      rw [mem_range] at hr
       rw [← mul_assoc, show b + 1 - r = (b - r) + 1 by omega, pow_succ']
     rw [hL, ih]
     set n := a + b + 1
-    have hR' : ∑ j ∈ Finset.range (b + 2), (n + 1).choose j =
-        ∑ j ∈ Finset.range (b + 1), (n.choose j + n.choose (j + 1)) + n.choose 0 := by
-      rw [Finset.sum_range_succ', Nat.choose_zero_right, Nat.choose_zero_right]
-      exact congrArg (· + 1) (Finset.sum_congr rfl fun j _ => Nat.choose_succ_succ n j)
-    rw [show a + (b + 1) + 1 = n + 1 by omega, hR', Finset.sum_add_distrib]
-    have hshift : ∑ j ∈ Finset.range (b + 1), n.choose (j + 1) + n.choose 0 =
-        ∑ j ∈ Finset.range (b + 1), n.choose j + n.choose (b + 1) := by
-      rw [← Finset.sum_range_succ' (fun j => n.choose j) (b + 1), Finset.sum_range_succ]
+    have hR' : ∑ j ∈ range (b + 2), (n + 1).choose j =
+        ∑ j ∈ range (b + 1), (n.choose j + n.choose (j + 1)) + n.choose 0 := by
+      rw [sum_range_succ', Nat.choose_zero_right, Nat.choose_zero_right]
+      exact congrArg (· + 1) (sum_congr rfl fun j _ => Nat.choose_succ_succ n j)
+    rw [show a + (b + 1) + 1 = n + 1 by omega, hR', sum_add_distrib]
+    have hshift : ∑ j ∈ range (b + 1), n.choose (j + 1) + n.choose 0 =
+        ∑ j ∈ range (b + 1), n.choose j + n.choose (b + 1) := by
+      rw [← sum_range_succ' (fun j => n.choose j) (b + 1), Finset.sum_range_succ]
     omega
 
 /-- Key telescoping identity for `B(n)`:
 `∑_{r ≤ m - 2} (2^{m - 1 - r} - 1) * G r (m - r) = C(2m, m - 2)` for `m ≥ 2`. -/
 private lemma B_ballot_sum (m : ℕ) (hm : 2 ≤ m) :
-    ∑ r ∈ Finset.range (m - 1), (2 ^ (m - 1 - r) - 1) * G r (m - r) = (2 * m).choose (m - 2) := by
+    ∑ r ∈ range (m - 1), (2 ^ (m - 1 - r) - 1) * G r (m - r) = (2 * m).choose (m - 2) := by
   set b := m - 2 with hb_def
   have hb1 : b + 1 = m - 1 := by omega
   rw [← hb1]
   -- Split `(2^{b + 1 - r} - 1) * G r (m - r)` into `2 * 2^{b - r} * G - G`
-  have hsplit : ∑ r ∈ Finset.range (b + 1), (2 ^ (b + 1 - r) - 1) * G r (m - r) +
-      ∑ r ∈ Finset.range (b + 1), G r (m - r) =
-      2 * ∑ r ∈ Finset.range (b + 1), 2 ^ (b - r) * G r (m - r) := by
-    rw [← Finset.sum_add_distrib, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun r hr => ?_
-    rw [Finset.mem_range] at hr
+  have hsplit : ∑ r ∈ range (b + 1), (2 ^ (b + 1 - r) - 1) * G r (m - r) +
+      ∑ r ∈ range (b + 1), G r (m - r) =
+      2 * ∑ r ∈ range (b + 1), 2 ^ (b - r) * G r (m - r) := by
+    rw [← sum_add_distrib, mul_sum]
+    refine sum_congr rfl fun r hr => ?_
+    rw [mem_range] at hr
     have hpow : 2 ^ (b + 1 - r) = 2 * 2 ^ (b - r) := by
       rw [show b + 1 - r = (b - r) + 1 by omega, pow_succ']
     have hpos : 1 ≤ 2 ^ (b + 1 - r) := Nat.one_le_pow _ _ (by decide)
     rw [Nat.sub_mul, one_mul, Nat.sub_add_cancel (Nat.le_mul_of_pos_left _ hpos), hpow, mul_assoc]
   -- 1. Evaluate `∑_{r ≤ b} G r (m - r) = C(2m - 1, m - 2) - C(2m - 1, m - 3)` (with 0 when `m = 2`)
-  have hsumG : ∑ r ∈ Finset.range (b + 1), G r (m - r) =
+  have hsumG : ∑ r ∈ range (b + 1), G r (m - r) =
       (2 * m - 1).choose b - (if b = 0 then 0 else (2 * m - 1).choose (b - 1)) := by
-    have hstep : ∀ r ∈ Finset.range (b + 1),
+    have hstep : ∀ r ∈ range (b + 1),
         G r (m - r) + (if r = 0 then 0 else (m + r).choose (r - 1)) = (m + r).choose r := by
       intro r hr
-      rw [Finset.mem_range] at hr
+      rw [mem_range] at hr
       cases r with
       | zero => simp [G]
       | succ r =>
@@ -309,35 +309,35 @@ private lemma B_ballot_sum (m : ℕ) (hm : 2 ≤ m) :
         have heq : 2 * (r + 1) + (m - (r + 1)) = m + (r + 1) := by omega
         rw [heq] at hle ⊢
         exact Nat.sub_add_cancel hle
-    have htot : ∑ r ∈ Finset.range (b + 1), G r (m - r) +
-        ∑ r ∈ Finset.range (b + 1), (if r = 0 then 0 else (m + r).choose (r - 1)) =
-        ∑ r ∈ Finset.range (b + 1), (m + r).choose r := by
-      rw [← Finset.sum_add_distrib]
-      exact Finset.sum_congr rfl hstep
+    have htot : ∑ r ∈ range (b + 1), G r (m - r) +
+        ∑ r ∈ range (b + 1), (if r = 0 then 0 else (m + r).choose (r - 1)) =
+        ∑ r ∈ range (b + 1), (m + r).choose r := by
+      rw [← sum_add_distrib]
+      exact sum_congr rfl hstep
     have hR := diag_hockey_stick m b
     rw [show m + b + 1 = 2 * m - 1 by omega] at hR
-    have hL2 : ∑ r ∈ Finset.range (b + 1), (if r = 0 then 0 else (m + r).choose (r - 1)) =
+    have hL2 : ∑ r ∈ range (b + 1), (if r = 0 then 0 else (m + r).choose (r - 1)) =
         if b = 0 then 0 else (2 * m - 1).choose (b - 1) := by
       cases hb : b with
       | zero => simp
       | succ b' =>
         simp only [Nat.succ_ne_zero, ↓reduceIte, Nat.add_sub_cancel]
-        rw [Finset.sum_range_succ']
+        rw [sum_range_succ']
         simp only [↓reduceIte, add_zero, Nat.succ_ne_zero, Nat.add_sub_cancel]
         have h := diag_hockey_stick (m + 1) b'
         rw [show m + 1 + b' + 1 = 2 * m - 1 by omega] at h
         convert h using 1
-        refine Finset.sum_congr rfl fun u _ => ?_
+        refine sum_congr rfl fun u _ => ?_
         congr 1; omega
     rw [hR, hL2] at htot
     omega
   -- 2. Evaluate `∑_{r ≤ b} 2^{b - r} * G r (m - r) = C(2m - 1, b)` using `two_pow_choose_sum`!
-  have hsum2G : ∑ r ∈ Finset.range (b + 1), 2 ^ (b - r) * G r (m - r) = (2 * m - 1).choose b := by
-    have hstep : ∀ r ∈ Finset.range (b + 1),
+  have hsum2G : ∑ r ∈ range (b + 1), 2 ^ (b - r) * G r (m - r) = (2 * m - 1).choose b := by
+    have hstep : ∀ r ∈ range (b + 1),
         2 ^ (b - r) * G r (m - r) + (if r = 0 then 0 else 2 ^ (b - r) * (m + r).choose (r - 1)) =
         2 ^ (b - r) * (m + r).choose r := by
       intro r hr
-      rw [Finset.mem_range] at hr
+      rw [mem_range] at hr
       cases r with
       | zero => simp [G]
       | succ r =>
@@ -348,29 +348,29 @@ private lemma B_ballot_sum (m : ℕ) (hm : 2 ≤ m) :
           simpa [heq] using h1
         rw [show 2 * (r + 1) + (m - (r + 1)) = m + (r + 1) by omega,
             Nat.mul_sub_left_distrib, Nat.sub_add_cancel (Nat.mul_le_mul_left _ hle)]
-    have htot : ∑ r ∈ Finset.range (b + 1), 2 ^ (b - r) * G r (m - r) +
-        ∑ r ∈ Finset.range (b + 1), (if r = 0 then 0 else 2 ^ (b - r) * (m + r).choose (r - 1)) =
-        ∑ r ∈ Finset.range (b + 1), 2 ^ (b - r) * (m + r).choose r := by
-      rw [← Finset.sum_add_distrib]
-      exact Finset.sum_congr rfl hstep
+    have htot : ∑ r ∈ range (b + 1), 2 ^ (b - r) * G r (m - r) +
+        ∑ r ∈ range (b + 1), (if r = 0 then 0 else 2 ^ (b - r) * (m + r).choose (r - 1)) =
+        ∑ r ∈ range (b + 1), 2 ^ (b - r) * (m + r).choose r := by
+      rw [← sum_add_distrib]
+      exact sum_congr rfl hstep
     rw [two_pow_choose_sum m b, show m + b + 1 = 2 * m - 1 by omega] at htot
     cases hb : b with
     | zero =>
       rw [hb] at htot
-      simp only [zero_add, Finset.sum_range_one, Nat.sub_self, pow_zero, one_mul, ↓reduceIte,
+      simp only [zero_add, sum_range_one, Nat.sub_self, pow_zero, one_mul, ↓reduceIte,
           add_zero, Nat.choose_zero_right] at htot ⊢
       exact htot
     | succ b' =>
       rw [hb] at htot
-      have hL2 : ∑ r ∈ Finset.range (b' + 2),
+      have hL2 : ∑ r ∈ range (b' + 2),
             (if r = 0 then 0 else 2 ^ (b' + 1 - r) * (m + r).choose (r - 1)) =
-          ∑ j ∈ Finset.range (b' + 1), (2 * m - 1).choose j := by
-        rw [Finset.sum_range_succ']
+          ∑ j ∈ range (b' + 1), (2 * m - 1).choose j := by
+        rw [sum_range_succ']
         simp only [↓reduceIte, add_zero, Nat.succ_ne_zero, Nat.add_sub_cancel]
         have h := two_pow_choose_sum (m + 1) b'
         rw [show m + 1 + b' + 1 = 2 * m - 1 by omega] at h
         convert h using 1
-        refine Finset.sum_congr rfl fun u _ => ?_
+        refine sum_congr rfl fun u _ => ?_
         congr 1
         · congr 1; omega
         · congr 1; omega
@@ -395,20 +395,20 @@ private lemma B_ballot_sum (m : ℕ) (hm : 2 ≤ m) :
 
 /-- Weakly increasing sequences `f : Fin L → ℕ` with `f i ≤ i + s`. -/
 private def IncBounded (L s : ℕ) : Finset (Fin L → ℕ) :=
-  (Fintype.piFinset fun i : Fin L => Finset.range (i.val + s + 1)).filter Monotone
+  (Fintype.piFinset fun i : Fin L => range (i.val + s + 1)).filter Monotone
 
 private lemma mem_IncBounded {L s : ℕ} {f : Fin L → ℕ} :
     f ∈ IncBounded L s ↔ Monotone f ∧ ∀ i : Fin L, f i ≤ i.val + s := by
-  simp only [IncBounded, Finset.mem_filter, Fintype.mem_piFinset, Finset.mem_range, Nat.lt_succ_iff]
+  simp only [IncBounded, mem_filter, Fintype.mem_piFinset, mem_range, Nat.lt_succ_iff]
   exact ⟨fun ⟨h1, h2⟩ => ⟨h2, h1⟩, fun ⟨h1, h2⟩ => ⟨h2, h1⟩⟩
 
 private lemma IncBounded_card (L s : ℕ) : (IncBounded L s).card = G L s := by
   induction L generalizing s with
   | zero =>
     have h1 : IncBounded 0 s = {Fin.elim0} := by
-      ext f; simp only [mem_IncBounded, Finset.mem_singleton]
+      ext f; simp only [mem_IncBounded, mem_singleton]
       exact ⟨fun _ => Subsingleton.elim _ _, fun h => h ▸ ⟨fun i => Fin.elim0 i, fun i => Fin.elim0 i⟩⟩
-    rw [h1, Finset.card_singleton]
+    rw [h1, card_singleton]
     rfl
   | succ L ih =>
     rw [G_succ]
@@ -417,18 +417,18 @@ private lemma IncBounded_card (L s : ℕ) : (IncBounded L s).card = G L s := by
       intro f hf
       have h0 := (mem_IncBounded.mp hf).2 0
       simp only [Fin.val_zero, zero_add] at h0
-      rw [Finset.mem_Icc]; omega
-    rw [Finset.card_eq_sum_card_fiberwise hmaps]
-    refine Finset.sum_congr rfl fun u hu => ?_
-    rw [Finset.mem_Icc] at hu
+      rw [mem_Icc]; omega
+    rw [card_eq_sum_card_fiberwise hmaps]
+    refine sum_congr rfl fun u hu => ?_
+    rw [mem_Icc] at hu
     rw [← ih u]
     -- Bijection between `{f ∈ IncBounded (L + 1) s | s + 1 - f 0 = u}` and `IncBounded L u`
     let v := s + 1 - u
     have hv_le : v ≤ s := by omega
     have hu_eq : s + 1 - v = u := by omega
-    apply Finset.card_bij (fun f _ i => f i.succ - v)
+    apply card_bij (fun f _ i => f i.succ - v)
     · intro f hf
-      simp only [Finset.mem_filter, mem_IncBounded] at hf
+      simp only [mem_filter, mem_IncBounded] at hf
       rcases hf with ⟨⟨hmono, hbd⟩, hfu⟩
       have hf0 : f 0 = v := by
         have h0 := hbd 0; simp only [Fin.val_zero, zero_add] at h0; omega
@@ -438,7 +438,7 @@ private lemma IncBounded_card (L s : ℕ) : (IncBounded L s).card = G L s := by
       simp only [Fin.val_succ] at h1
       omega
     · intro f₁ h₁ f₂ h₂ heq
-      simp only [Finset.mem_filter, mem_IncBounded] at h₁ h₂
+      simp only [mem_filter, mem_IncBounded] at h₁ h₂
       have hf10 : f₁ 0 = v := by
         have h0 := h₁.1.2 0; simp only [Fin.val_zero, zero_add] at h0; omega
       have hf20 : f₂ 0 = v := by
@@ -455,7 +455,7 @@ private lemma IncBounded_card (L s : ℕ) : (IncBounded L s).card = G L s := by
       rw [mem_IncBounded] at hg
       let f : Fin (L + 1) → ℕ := Fin.cons v (fun i => v + g i)
       refine ⟨f, ?_, ?_⟩
-      · simp only [Finset.mem_filter, mem_IncBounded]
+      · simp only [mem_filter, mem_IncBounded]
         refine ⟨⟨?_, ?_⟩, by simp [f, hu_eq]⟩
         · intro i j hij
           cases i using Fin.cases with
@@ -491,7 +491,7 @@ private lemma IncBounded_last_card (j : ℕ) (hj : 1 ≤ j) (m : ℕ) (hm : m < 
       have hm0 : m = 0 := by omega
       subst hm0
       have h1 : ((IncBounded 1 0).filter fun f => f ⟨0, by omega⟩ = 0) = IncBounded 1 0 := by
-        ext f; simp only [Finset.mem_filter, mem_IncBounded, and_iff_left_iff_imp]
+        ext f; simp only [mem_filter, mem_IncBounded, and_iff_left_iff_imp]
         intro ⟨_, hbd⟩; have := hbd ⟨0, by omega⟩; dsimp only at this; omega
       rw [h1, IncBounded_card]; rfl
     | succ j =>
@@ -499,14 +499,14 @@ private lemma IncBounded_last_card (j : ℕ) (hj : 1 ≤ j) (m : ℕ) (hm : m < 
       -- with `f' j ≤ min m j`.
       have hbij : ((IncBounded (j + 2) 0).filter fun f => f ⟨j + 1, by omega⟩ = m).card =
           ((IncBounded (j + 1) 0).filter fun g => g ⟨j, by omega⟩ ≤ m).card := by
-        apply Finset.card_bij (fun f _ i => f i.castSucc)
+        apply card_bij (fun f _ i => f i.castSucc)
         · intro f hf
-          simp only [Finset.mem_filter, mem_IncBounded] at hf ⊢
+          simp only [mem_filter, mem_IncBounded] at hf ⊢
           refine ⟨⟨fun a b hab => hf.1.1 (Fin.castSucc_le_castSucc_iff.mpr hab), fun i => hf.1.2 i.castSucc⟩, ?_⟩
           have hle : f ⟨j, by omega⟩ ≤ f ⟨j + 1, by omega⟩ := hf.1.1 (by simp [Fin.le_def])
           simpa [hf.2] using hle
         · intro f₁ h₁ f₂ h₂ heq
-          simp only [Finset.mem_filter] at h₁ h₂
+          simp only [mem_filter] at h₁ h₂
           funext i
           by_cases hi : i.val < j + 1
           · exact congrFun heq ⟨i.val, hi⟩
@@ -514,10 +514,10 @@ private lemma IncBounded_last_card (j : ℕ) (hj : 1 ≤ j) (m : ℕ) (hm : m < 
             have : i = ⟨j + 1, by omega⟩ := Fin.ext (by dsimp only; omega)
             rw [this, h₁.2, h₂.2]
         · intro g hg
-          simp only [Finset.mem_filter, mem_IncBounded] at hg
+          simp only [mem_filter, mem_IncBounded] at hg
           let f : Fin (j + 2) → ℕ := Fin.snoc g m
           refine ⟨f, ?_, ?_⟩
-          · simp only [Finset.mem_filter, mem_IncBounded]
+          · simp only [mem_filter, mem_IncBounded]
             refine ⟨⟨?_, ?_⟩, ?_⟩
             · intro a b hab
               by_cases hb : b.val < j + 1
@@ -552,35 +552,35 @@ private lemma IncBounded_last_card (j : ℕ) (hj : 1 ≤ j) (m : ℕ) (hm : m < 
       -- Partition `{g ∈ IncBounded (j + 1) 0 | g j ≤ m}` by `r = g j ∈ range (min (m + 1) (j + 1))`
       let K := min m j
       have hmaps : ∀ g ∈ ((IncBounded (j + 1) 0).filter fun g => g ⟨j, by omega⟩ ≤ m),
-          g ⟨j, by omega⟩ ∈ Finset.range (K + 1) := by
+          g ⟨j, by omega⟩ ∈ range (K + 1) := by
         intro g hg
-        simp only [Finset.mem_filter, mem_IncBounded] at hg
+        simp only [mem_filter, mem_IncBounded] at hg
         have hbd := hg.1.2 ⟨j, by omega⟩
         dsimp only at hbd
-        rw [Finset.mem_range]; omega
-      rw [Finset.card_eq_sum_card_fiberwise hmaps]
-      have hfib : ∀ r ∈ Finset.range (K + 1),
+        rw [mem_range]; omega
+      rw [card_eq_sum_card_fiberwise hmaps]
+      have hfib : ∀ r ∈ range (K + 1),
           ({g ∈ (IncBounded (j + 1) 0).filter (fun g => g ⟨j, by omega⟩ ≤ m) |
             g ⟨j, by omega⟩ = r}).card = G r (j - r) := by
         intro r hr
-        rw [Finset.mem_range] at hr
+        rw [mem_range] at hr
         have hEq : ({g ∈ (IncBounded (j + 1) 0).filter (fun g => g ⟨j, by omega⟩ ≤ m) |
             g ⟨j, by omega⟩ = r}) =
             (IncBounded (j + 1) 0).filter (fun g => g ⟨j, by omega⟩ = r) := by
           have hKm : K ≤ m := Nat.min_le_left m j
-          ext g; simp only [Finset.mem_filter]
+          ext g; simp only [mem_filter]
           exact ⟨fun ⟨⟨h1, _⟩, h2⟩ => ⟨h1, h2⟩, fun ⟨h1, h2⟩ => ⟨⟨h1, by omega⟩, h2⟩⟩
         rw [hEq]
         simpa using ih (by omega) r (by omega)
-      rw [Finset.sum_congr rfl hfib]
+      rw [sum_congr rfl hfib]
       -- Now evaluate `∑_{r ≤ K} G r (j - r)`!
-      have hsumG : ∀ k ≤ j, ∑ r ∈ Finset.range (k + 1), G r (j - r) =
+      have hsumG : ∀ k ≤ j, ∑ r ∈ range (k + 1), G r (j - r) =
           (j + 1 + k).choose k - (if k = 0 then 0 else (j + 1 + k).choose (k - 1)) := by
         intro k hk
-        have hstep : ∀ r ∈ Finset.range (k + 1),
+        have hstep : ∀ r ∈ range (k + 1),
             G r (j - r) + (if r = 0 then 0 else (j + r).choose (r - 1)) = (j + r).choose r := by
           intro r hr
-          rw [Finset.mem_range] at hr
+          rw [mem_range] at hr
           cases r with
           | zero => simp [G]
           | succ r =>
@@ -589,23 +589,23 @@ private lemma IncBounded_last_card (j : ℕ) (hj : 1 ≤ j) (m : ℕ) (hm : m < 
             have heq : 2 * (r + 1) + (j - (r + 1)) = j + (r + 1) := by omega
             rw [heq] at hle ⊢
             exact Nat.sub_add_cancel hle
-        have htot : ∑ r ∈ Finset.range (k + 1), G r (j - r) +
-            ∑ r ∈ Finset.range (k + 1), (if r = 0 then 0 else (j + r).choose (r - 1)) =
-            ∑ r ∈ Finset.range (k + 1), (j + r).choose r := by
-          rw [← Finset.sum_add_distrib]
-          exact Finset.sum_congr rfl hstep
+        have htot : ∑ r ∈ range (k + 1), G r (j - r) +
+            ∑ r ∈ range (k + 1), (if r = 0 then 0 else (j + r).choose (r - 1)) =
+            ∑ r ∈ range (k + 1), (j + r).choose r := by
+          rw [← sum_add_distrib]
+          exact sum_congr rfl hstep
         have hR := diag_hockey_stick j k
-        have hL2 : ∑ r ∈ Finset.range (k + 1), (if r = 0 then 0 else (j + r).choose (r - 1)) =
+        have hL2 : ∑ r ∈ range (k + 1), (if r = 0 then 0 else (j + r).choose (r - 1)) =
             if k = 0 then 0 else (j + 1 + k).choose (k - 1) := by
           cases k with
           | zero => simp
           | succ k' =>
             simp only [Nat.succ_ne_zero, ↓reduceIte, Nat.add_sub_cancel]
-            rw [Finset.sum_range_succ']
+            rw [sum_range_succ']
             simp only [↓reduceIte, add_zero, Nat.succ_ne_zero, Nat.add_sub_cancel]
             have h := diag_hockey_stick (j + 1) k'
             rw [show j + 1 + (k' + 1) = j + 1 + k' + 1 by omega, ← h]
-            exact Finset.sum_congr rfl fun u _ => by congr 1; omega
+            exact sum_congr rfl fun u _ => by congr 1; omega
         rw [hR, hL2] at htot
         rw [show j + k + 1 = j + 1 + k by omega] at htot
         omega
@@ -650,8 +650,8 @@ private lemma a_formula (n : ℕ) :
   let NonIncA := Aset.filter fun e => ¬ Monotone e
   have hpart : Aset = IncBounded n 0 ∪ NonIncA := by
     ext e
-    simp only [Aset, NonIncA, Finset.mem_union, Finset.mem_filter, mem_IncBounded,
-        invSeq, Fintype.mem_piFinset, Finset.mem_range, Nat.lt_succ_iff, add_zero]
+    simp only [Aset, NonIncA, mem_union, mem_filter, mem_IncBounded,
+        invSeq, Fintype.mem_piFinset, mem_range, Nat.lt_succ_iff, add_zero]
     constructor
     · rintro ⟨hbd, hav⟩
       by_cases hm : Monotone e
@@ -663,11 +663,11 @@ private lemma a_formula (n : ℕ) :
         exact absurd hlt (not_lt_of_ge (hm (le_of_lt hij)))
       · exact ⟨hbd, hav⟩
   have hdisj : Disjoint (IncBounded n 0) NonIncA := by
-    rw [Finset.disjoint_left]
+    rw [disjoint_left]
     intro e h1 h2
-    exact (Finset.mem_filter.mp h2).2 (mem_IncBounded.mp h1).1
+    exact (mem_filter.mp h2).2 (mem_IncBounded.mp h1).1
   change Aset.card = _
-  rw [hpart, Finset.card_union_of_disjoint hdisj]
+  rw [hpart, card_union_of_disjoint hdisj]
   congr 1
   -- Show `NonIncA.card = ∑ j ∈ Ico 2 n, (2 * j).choose (j - 2)`
   -- Every `e ∈ NonIncA` has a unique first descent `j ∈ Ico 2 n`, a prefix `w ∈ IncBounded j 0`,
@@ -675,37 +675,37 @@ private lemma a_formula (n : ℕ) :
   let lastVal (j : ℕ) (w : Fin j → ℕ) : ℕ := if h : 0 < j then w ⟨j - 1, by omega⟩ else 0
   let DomA : Finset ((j : ℕ) × ((w : Fin j → ℕ) × ℕ)) :=
     (Finset.Ico 2 n).sigma fun j =>
-      (IncBounded j 0).sigma fun w => Finset.range (lastVal j w)
+      (IncBounded j 0).sigma fun w => range (lastVal j w)
   have hDomA_card : DomA.card = ∑ j ∈ Finset.Ico 2 n, (2 * j).choose (j - 2) := by
-    simp only [DomA, Finset.card_sigma, Finset.card_range]
-    refine Finset.sum_congr rfl fun j hj => ?_
-    rw [Finset.mem_Ico] at hj
+    simp only [DomA, card_sigma, card_range]
+    refine sum_congr rfl fun j hj => ?_
+    rw [mem_Ico] at hj
     have hlv : ∀ w ∈ IncBounded j 0, lastVal j w = w ⟨j - 1, by omega⟩ := fun w _ =>
       dif_pos (by omega)
-    rw [Finset.sum_congr rfl hlv]
-    have hmaps : ∀ w ∈ IncBounded j 0, w ⟨j - 1, by omega⟩ ∈ Finset.range j := fun w hw => by
+    rw [sum_congr rfl hlv]
+    have hmaps : ∀ w ∈ IncBounded j 0, w ⟨j - 1, by omega⟩ ∈ range j := fun w hw => by
       have := (mem_IncBounded.mp hw).2 ⟨j - 1, by omega⟩
-      rw [Finset.mem_range]; omega
-    rw [← Finset.sum_fiberwise_of_maps_to hmaps]
-    have hfib : ∀ m ∈ Finset.range j,
+      rw [mem_range]; omega
+    rw [← sum_fiberwise_of_maps_to hmaps]
+    have hfib : ∀ m ∈ range j,
         ∑ w ∈ (IncBounded j 0).filter (fun w => w ⟨j - 1, by omega⟩ = m), w ⟨j - 1, by omega⟩ =
         m * G m (j - 1 - m) := by
       intro m hm
-      rw [Finset.mem_range] at hm
-      rw [Finset.sum_congr rfl (fun w hw => (Finset.mem_filter.mp hw).2),
-          Finset.sum_const, smul_eq_mul, mul_comm, IncBounded_last_card j (by omega) m hm]
-    rw [Finset.sum_congr rfl hfib]
+      rw [mem_range] at hm
+      rw [sum_congr rfl (fun w hw => (mem_filter.mp hw).2),
+          sum_const, smul_eq_mul, mul_comm, IncBounded_last_card j (by omega) m hm]
+    rw [sum_congr rfl hfib]
     exact A_ballot_sum j hj.1
   rw [← hDomA_card]
   symm
   let mkA : ((j : ℕ) × ((w : Fin j → ℕ) × ℕ)) → (Fin n → ℕ) := fun ⟨j, ⟨w, v⟩⟩ i =>
     if h : i.val < j then w ⟨i.val, h⟩ else v
-  apply Finset.card_bij (fun p _ => mkA p)
+  apply card_bij (fun p _ => mkA p)
   · rintro ⟨j, ⟨w, v⟩⟩ hp
-    simp only [DomA, Finset.mem_sigma, Finset.mem_Ico, mem_IncBounded, Finset.mem_range] at hp
+    simp only [DomA, mem_sigma, mem_Ico, mem_IncBounded, mem_range] at hp
     rcases hp with ⟨⟨hj2, hjn⟩, ⟨hwm, hwb⟩, hvlt⟩
     rw [show lastVal j w = w ⟨j - 1, by omega⟩ from dif_pos (by omega)] at hvlt
-    simp only [NonIncA, Aset, Finset.mem_filter, invSeq, Fintype.mem_piFinset, Finset.mem_range,
+    simp only [NonIncA, Aset, mem_filter, invSeq, Fintype.mem_piFinset, mem_range,
         Nat.lt_succ_iff]
     refine ⟨⟨?_, ?_⟩, ?_⟩
     · intro i
@@ -728,7 +728,7 @@ private lemma a_formula (n : ℕ) :
       rw [dif_pos (by omega), dif_neg (by omega)] at h1
       omega
   · rintro ⟨j₁, ⟨w₁, v₁⟩⟩ h₁ ⟨j₂, ⟨w₂, v₂⟩⟩ h₂ heq
-    simp only [DomA, Finset.mem_sigma, Finset.mem_Ico, mem_IncBounded, Finset.mem_range] at h₁ h₂
+    simp only [DomA, mem_sigma, mem_Ico, mem_IncBounded, mem_range] at h₁ h₂
     rcases h₁ with ⟨⟨hj12, hj1n⟩, ⟨hwm1, _⟩, hv1⟩
     rcases h₂ with ⟨⟨hj22, hj2n⟩, ⟨hwm2, _⟩, hv2⟩
     rw [show lastVal j₁ w₁ = w₁ ⟨j₁ - 1, by omega⟩ from dif_pos (by omega)] at hv1
@@ -764,7 +764,7 @@ private lemma a_formula (n : ℕ) :
       exact e
     subst hw_eq; subst hv_eq; rfl
   · intro e he
-    simp only [NonIncA, Aset, Finset.mem_filter, invSeq, Fintype.mem_piFinset, Finset.mem_range,
+    simp only [NonIncA, Aset, mem_filter, invSeq, Fintype.mem_piFinset, mem_range,
         Nat.lt_succ_iff] at he
     rcases he with ⟨⟨hbd, hav⟩, hnotm⟩
     -- Find the least index `j : ℕ` with `j < n` and `∃ i < j, e j < e i`
@@ -811,7 +811,7 @@ private lemma a_formula (n : ℕ) :
         exact hav ⟨i₀, ⟨j, hjn⟩, k, hi0_lt, hlt, hi0_desc, Ne.symm hne⟩
       · congr 1; exact Fin.ext heq.symm
     refine ⟨⟨j, ⟨w, e ⟨j, hjn⟩⟩⟩, ?_, ?_⟩
-    · simp only [DomA, Finset.mem_sigma, Finset.mem_Ico, mem_IncBounded, Finset.mem_range]
+    · simp only [DomA, mem_sigma, mem_Ico, mem_IncBounded, mem_range]
       refine ⟨⟨hj2, hjn⟩, ⟨hwm, hwb⟩, ?_⟩
       rwa [show lastVal j w = w ⟨j - 1, by omega⟩ from dif_pos (by omega)]
     · funext i
@@ -828,8 +828,8 @@ private lemma b_formula (n : ℕ) :
   let NonIncB := Bset.filter fun e => ¬ Monotone e
   have hpart : Bset = IncBounded n 0 ∪ NonIncB := by
     ext e
-    simp only [Bset, NonIncB, Finset.mem_union, Finset.mem_filter, mem_IncBounded,
-        invSeq, Fintype.mem_piFinset, Finset.mem_range, Nat.lt_succ_iff, add_zero]
+    simp only [Bset, NonIncB, mem_union, mem_filter, mem_IncBounded,
+        invSeq, Fintype.mem_piFinset, mem_range, Nat.lt_succ_iff, add_zero]
     constructor
     · rintro ⟨hbd, hav⟩
       by_cases hm : Monotone e
@@ -841,11 +841,11 @@ private lemma b_formula (n : ℕ) :
         exact absurd hlt (not_lt_of_ge (hm (le_of_lt hjk)))
       · exact ⟨hbd, hav⟩
   have hdisj : Disjoint (IncBounded n 0) NonIncB := by
-    rw [Finset.disjoint_left]
+    rw [disjoint_left]
     intro e h1 h2
-    exact (Finset.mem_filter.mp h2).2 (mem_IncBounded.mp h1).1
+    exact (mem_filter.mp h2).2 (mem_IncBounded.mp h1).1
   change Bset.card = _
-  rw [hpart, Finset.card_union_of_disjoint hdisj]
+  rw [hpart, card_union_of_disjoint hdisj]
   congr 1
   -- Biject `NonIncB` with tuples `(k, M, P, f)` where:
   -- `k ∈ Ico 2 n`, `M ∈ Ico 1 k`, `P ∈ (Ico M k).powerset.filter Nonempty`, `f ∈ IncBounded (n - 1 - k) (k + 1 - M)`
@@ -860,18 +860,18 @@ private lemma b_formula (n : ℕ) :
         if i.val < k then (if i.val ∈ P then M else 0)
         else if h : k < i.val then M + f ⟨i.val - k - 1, by omega⟩
         else 0
-    apply Finset.card_bij (fun p _ => mkB p)
+    apply card_bij (fun p _ => mkB p)
     · rintro ⟨k, M, P, f⟩ hp
-      simp only [DomB, Finset.mem_sigma, Finset.mem_Ico, Finset.mem_product, Finset.mem_filter,
-          Finset.mem_powerset, mem_IncBounded] at hp
+      simp only [DomB, mem_sigma, mem_Ico, mem_product, mem_filter,
+          mem_powerset, mem_IncBounded] at hp
       rcases hp with ⟨⟨hk2, hkn⟩, ⟨hM1, hMk⟩, ⟨hPsub, hPne⟩, hfm, hfb⟩
-      simp only [NonIncB, Bset, Finset.mem_filter, invSeq, Fintype.mem_piFinset, Finset.mem_range,
+      simp only [NonIncB, Bset, mem_filter, invSeq, Fintype.mem_piFinset, mem_range,
           Nat.lt_succ_iff]
       refine ⟨⟨?_, ?_⟩, ?_⟩
       · intro i
         dsimp only [mkB]
         split_ifs with hi1 hiP hi2
-        · have := Finset.mem_Ico.mp (hPsub hiP); omega
+        · have := mem_Ico.mp (hPsub hiP); omega
         · omega
         · have := hfb ⟨i.val - k - 1, by omega⟩; dsimp only at this; omega
         · omega
@@ -902,14 +902,14 @@ private lemma b_formula (n : ℕ) :
           rcases hval0M c hcle with hc | hc <;> omega
       · intro hmono
         rcases hPne with ⟨t₀, ht₀⟩
-        have ht₀_b := Finset.mem_Ico.mp (hPsub ht₀)
+        have ht₀_b := mem_Ico.mp (hPsub ht₀)
         have hle := hmono (show (⟨t₀, by omega⟩ : Fin n) ≤ ⟨k, hkn⟩ by simp [Fin.le_def]; omega)
         dsimp only [mkB] at hle
         rw [if_pos ht₀_b.2, if_pos ht₀, if_neg (by omega : ¬ k < k), dif_neg (by omega : ¬ k < k)] at hle
         omega
     · rintro ⟨k₁, M₁, P₁, f₁⟩ h₁ ⟨k₂, M₂, P₂, f₂⟩ h₂ heq
-      simp only [DomB, Finset.mem_sigma, Finset.mem_Ico, Finset.mem_product, Finset.mem_filter,
-          Finset.mem_powerset, mem_IncBounded] at h₁ h₂
+      simp only [DomB, mem_sigma, mem_Ico, mem_product, mem_filter,
+          mem_powerset, mem_IncBounded] at h₁ h₂
       rcases h₁ with ⟨⟨hk12, hk1n⟩, ⟨hM11, hM1k⟩, ⟨hP1sub, hP1ne⟩, hfm1, _⟩
       rcases h₂ with ⟨⟨hk22, hk2n⟩, ⟨hM21, hM2k⟩, ⟨hP2sub, hP2ne⟩, hfm2, _⟩
       -- Characterization of `k`: `k` is the maximum index `c` with `∃ b < c, e c < e b`!
@@ -930,13 +930,13 @@ private lemma b_formula (n : ℕ) :
         omega
       have hdrop1 : ∃ b : Fin n, b < ⟨k₁, hk1n⟩ ∧ mkB ⟨k₁, M₁, P₁, f₁⟩ ⟨k₁, hk1n⟩ < mkB ⟨k₁, M₁, P₁, f₁⟩ b := by
         rcases hP1ne with ⟨t₀, ht₀⟩
-        have ht₀_b := Finset.mem_Ico.mp (hP1sub ht₀)
+        have ht₀_b := mem_Ico.mp (hP1sub ht₀)
         refine ⟨⟨t₀, by omega⟩, ht₀_b.2, ?_⟩
         dsimp only [mkB]
         rw [if_pos ht₀_b.2, if_pos ht₀, if_neg (by omega), dif_neg (by omega)]; omega
       have hdrop2 : ∃ b : Fin n, b < ⟨k₂, hk2n⟩ ∧ mkB ⟨k₂, M₂, P₂, f₂⟩ ⟨k₂, hk2n⟩ < mkB ⟨k₂, M₂, P₂, f₂⟩ b := by
         rcases hP2ne with ⟨t₀, ht₀⟩
-        have ht₀_b := Finset.mem_Ico.mp (hP2sub ht₀)
+        have ht₀_b := mem_Ico.mp (hP2sub ht₀)
         refine ⟨⟨t₀, by omega⟩, ht₀_b.2, ?_⟩
         dsimp only [mkB]
         rw [if_pos ht₀_b.2, if_pos ht₀, if_neg (by omega), dif_neg (by omega)]; omega
@@ -946,7 +946,7 @@ private lemma b_formula (n : ℕ) :
       subst hk_eq
       have hM_eq : M₁ = M₂ := by
         rcases hP1ne with ⟨t₀, ht₀⟩
-        have ht₀_b := Finset.mem_Ico.mp (hP1sub ht₀)
+        have ht₀_b := mem_Ico.mp (hP1sub ht₀)
         have e := congrFun heq ⟨t₀, by omega⟩
         dsimp only [mkB] at e
         rw [if_pos ht₀_b.2, if_pos ht₀, if_pos ht₀_b.2] at e
@@ -957,14 +957,14 @@ private lemma b_formula (n : ℕ) :
       have hP_eq : P₁ = P₂ := by
         ext t
         constructor <;> intro ht
-        · have ht_b := Finset.mem_Ico.mp (hP1sub ht)
+        · have ht_b := mem_Ico.mp (hP1sub ht)
           have e := congrFun heq ⟨t, by omega⟩
           dsimp only [mkB] at e
           rw [if_pos ht_b.2, if_pos ht, if_pos ht_b.2] at e
           split_ifs at e with h2
           · exact h2
           · omega
-        · have ht_b := Finset.mem_Ico.mp (hP2sub ht)
+        · have ht_b := mem_Ico.mp (hP2sub ht)
           have e := congrFun heq ⟨t, by omega⟩
           dsimp only [mkB] at e
           rw [if_pos ht_b.2, if_pos ht_b.2, if_pos ht] at e
@@ -982,25 +982,25 @@ private lemma b_formula (n : ℕ) :
         omega
       subst hf_eq; rfl
     · intro e he
-      simp only [NonIncB, Bset, Finset.mem_filter, invSeq, Fintype.mem_piFinset, Finset.mem_range,
+      simp only [NonIncB, Bset, mem_filter, invSeq, Fintype.mem_piFinset, mem_range,
           Nat.lt_succ_iff] at he
       rcases he with ⟨⟨hbd, hav⟩, hnotm⟩
       -- Let `D` be the nonempty finset of indices `c : Fin n` with `∃ b < c, e c < e b`
-      let D : Finset (Fin n) := Finset.univ.filter fun c => ∃ b : Fin n, b < c ∧ e c < e b
+      let D : Finset (Fin n) := univ.filter fun c => ∃ b : Fin n, b < c ∧ e c < e b
       have hDne : D.Nonempty := by
         by_contra hemp
-        rw [Finset.not_nonempty_iff_eq_empty] at hemp
+        rw [not_nonempty_iff_eq_empty] at hemp
         apply hnotm; intro a b hab
         rcases lt_or_eq_of_le hab with hlt | rfl
         · by_contra hgt; push Not at hgt
-          have : b ∈ D := Finset.mem_filter.mpr ⟨Finset.mem_univ _, a, hlt, hgt⟩
-          rw [hemp] at this; exact Finset.notMem_empty _ this
+          have : b ∈ D := mem_filter.mpr ⟨mem_univ _, a, hlt, hgt⟩
+          rw [hemp] at this; exact notMem_empty _ this
         · exact le_rfl
       let c_max : Fin n := D.max' hDne
-      have hc_mem : c_max ∈ D := Finset.max'_mem D hDne
+      have hc_mem : c_max ∈ D := max'_mem D hDne
       have hc_max : ∀ c : Fin n, (∃ b : Fin n, b < c ∧ e c < e b) → c ≤ c_max := fun c hc =>
-        Finset.le_max' D c (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hc⟩)
-      rcases (Finset.mem_filter.mp hc_mem).2 with ⟨b₀, hb0_lt, hb0_desc⟩
+        le_max' D c (mem_filter.mpr ⟨mem_univ _, hc⟩)
+      rcases (mem_filter.mp hc_mem).2 with ⟨b₀, hb0_lt, hb0_desc⟩
       let k := c_max.val
       have hkn : k < n := c_max.isLt
       have he0 : e ⟨0, by omega⟩ = 0 := by have := hbd ⟨0, by omega⟩; dsimp only at this; omega
@@ -1037,9 +1037,9 @@ private lemma b_formula (n : ℕ) :
       -- Define `P = {t ∈ Ico M k | e ⟨t, _⟩ = M}`
       let P : Finset ℕ := (Finset.Ico M k).filter fun t =>
         if h : t < n then e ⟨t, h⟩ = M else False
-      have hPsub : P ⊆ Finset.Ico M k := Finset.filter_subset _ _
-      have hPne : P.Nonempty := ⟨b₀.val, Finset.mem_filter.mpr
-        ⟨Finset.mem_Ico.mpr ⟨hbd b₀, hb0_lt⟩, by rw [dif_pos b₀.isLt]⟩⟩
+      have hPsub : P ⊆ Finset.Ico M k := filter_subset _ _
+      have hPne : P.Nonempty := ⟨b₀.val, mem_filter.mpr
+        ⟨mem_Ico.mpr ⟨hbd b₀, hb0_lt⟩, by rw [dif_pos b₀.isLt]⟩⟩
       -- For `t > k`, `M ≤ e t` and `e` is monotone on `t > k`!
       have htail_ge : ∀ t : Fin n, k < t.val → M ≤ e t := by
         intro t ht
@@ -1064,18 +1064,18 @@ private lemma b_formula (n : ℕ) :
         have := hbd ⟨k + 1 + i.val, by omega⟩
         dsimp only [f] at *; omega
       refine ⟨⟨k, M, P, f⟩, ?_, ?_⟩
-      · simp only [DomB, Finset.mem_sigma, Finset.mem_Ico, Finset.mem_product, Finset.mem_filter,
-            Finset.mem_powerset]
+      · simp only [DomB, mem_sigma, mem_Ico, mem_product, mem_filter,
+            mem_powerset]
         exact ⟨⟨hk2, hkn⟩, ⟨hM1, hMk⟩, ⟨hPsub, hPne⟩, hf_mem⟩
       · funext i
         dsimp only [mkB]
         split_ifs with hi1 hiP hi2
-        · simp only [P, Finset.mem_filter, dif_pos i.isLt] at hiP
+        · simp only [P, mem_filter, dif_pos i.isLt] at hiP
           exact hiP.2.symm
         · rcases hpre0M i hi1 with h0 | hM
           · exact h0.symm
           · exfalso; apply hiP
-            simp only [P, Finset.mem_filter, Finset.mem_Ico, dif_pos i.isLt]
+            simp only [P, mem_filter, mem_Ico, dif_pos i.isLt]
             exact ⟨⟨hM ▸ hbd i, hi1⟩, hM⟩
         · dsimp only [f]
           have heq_i : (⟨k + 1 + (i.val - k - 1), by omega⟩ : Fin n) = i := Fin.ext (by dsimp only; omega)
@@ -1087,30 +1087,30 @@ private lemma b_formula (n : ℕ) :
   -- Evaluate `DomB.card` in terms of `G` and match `∑ j ∈ Ico 2 n, (2 * j).choose (j - 2)`!
   have hDomB_sum : DomB.card =
       ∑ k ∈ Finset.Ico 2 n, ∑ M ∈ Finset.Ico 1 k, (2 ^ (k - M) - 1) * G (n - 1 - k) (k + 1 - M) := by
-    simp only [DomB, Finset.card_sigma, Finset.card_product, IncBounded_card]
-    refine Finset.sum_congr rfl fun k _ => Finset.sum_congr rfl fun M _ => ?_
+    simp only [DomB, card_sigma, card_product, IncBounded_card]
+    refine sum_congr rfl fun k _ => sum_congr rfl fun M _ => ?_
     congr 1
     have hpow : ((Finset.Ico M k).powerset.filter Finset.Nonempty).card =
         (Finset.Ico M k).powerset.card - 1 := by
       have hsplit : (Finset.Ico M k).powerset =
           ((Finset.Ico M k).powerset.filter Finset.Nonempty) ∪ {∅} := by
         ext s
-        simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_singleton, Finset.mem_powerset]
+        simp only [mem_union, mem_filter, mem_singleton, mem_powerset]
         constructor
         · intro hs
           by_cases hne : s.Nonempty
           · exact Or.inl ⟨hs, hne⟩
-          · exact Or.inr (Finset.not_nonempty_iff_eq_empty.mp hne)
+          · exact Or.inr (not_nonempty_iff_eq_empty.mp hne)
         · rintro (⟨hs, _⟩ | rfl)
           · exact hs
-          · exact Finset.empty_subset _
+          · exact empty_subset _
       have hd : Disjoint ((Finset.Ico M k).powerset.filter Finset.Nonempty) {∅} := by
-        rw [Finset.disjoint_singleton_right]
-        intro h; exact Finset.not_nonempty_empty (Finset.mem_filter.mp h).2
-      have hc := congrArg Finset.card hsplit
-      rw [Finset.card_union_of_disjoint hd, Finset.card_singleton] at hc
+        rw [disjoint_singleton_right]
+        intro h; exact Finset.not_nonempty_empty (mem_filter.mp h).2
+      have hc := congrArg card hsplit
+      rw [card_union_of_disjoint hd, card_singleton] at hc
       omega
-    rw [hpow, Finset.card_powerset, Nat.card_Ico]
+    rw [hpow, card_powerset, Nat.card_Ico]
   rw [hDomB_sum]
   -- Reindex by `r = n - 1 - k` and `t = k - M`:
   -- `∑_{k ∈ Ico 2 n} ∑_{M ∈ Ico 1 k} (2^(k-M) - 1) * G (n - 1 - k) (k + 1 - M)`
@@ -1118,29 +1118,29 @@ private lemma b_formula (n : ℕ) :
   -- Prove this equals `∑ j ∈ Ico 2 n, (2 * j).choose (j - 2)` by induction on `n`!
   have hreidx : ∀ N : ℕ,
       ∑ k ∈ Finset.Ico 2 N, ∑ M ∈ Finset.Ico 1 k, (2 ^ (k - M) - 1) * G (N - 1 - k) (k + 1 - M) =
-      ∑ r ∈ Finset.range (N - 2), ∑ t ∈ Finset.Ico 1 (N - 1 - r), (2 ^ t - 1) * G r (t + 1) := by
+      ∑ r ∈ range (N - 2), ∑ t ∈ Finset.Ico 1 (N - 1 - r), (2 ^ t - 1) * G r (t + 1) := by
     intro N
     by_cases hN : N ≤ 2
     · have h1 : Finset.Ico 2 N = ∅ := Finset.Ico_eq_empty (by omega)
-      have h2 : Finset.range (N - 2) = ∅ := by rw [show N - 2 = 0 by omega]; rfl
+      have h2 : range (N - 2) = ∅ := by rw [show N - 2 = 0 by omega]; rfl
       rw [h1, h2]; simp
-    · apply Finset.sum_nbij (fun k => N - 1 - k)
-      · intro k hk; rw [Finset.mem_Ico] at hk; rw [Finset.mem_range]; omega
+    · apply sum_nbij (fun k => N - 1 - k)
+      · intro k hk; rw [mem_Ico] at hk; rw [mem_range]; omega
       · intro k₁ h₁ k₂ h₂ heq
-        simp only [Finset.mem_coe, Finset.mem_Ico] at h₁ h₂; dsimp only at heq; omega
+        simp only [mem_coe, mem_Ico] at h₁ h₂; dsimp only at heq; omega
       · intro r hr
-        simp only [Finset.mem_coe, Finset.mem_range] at hr
-        exact ⟨N - 1 - r, Finset.mem_coe.mpr (Finset.mem_Ico.mpr ⟨by omega, by omega⟩), by dsimp only; omega⟩
+        simp only [mem_coe, mem_range] at hr
+        exact ⟨N - 1 - r, mem_coe.mpr (mem_Ico.mpr ⟨by omega, by omega⟩), by dsimp only; omega⟩
       · intro k hk
-        rw [Finset.mem_Ico] at hk
-        apply Finset.sum_nbij (fun M => k - M)
-        · intro M hM; rw [Finset.mem_Ico] at hM ⊢; omega
+        rw [mem_Ico] at hk
+        apply sum_nbij (fun M => k - M)
+        · intro M hM; rw [mem_Ico] at hM ⊢; omega
         · intro M₁ h₁ M₂ h₂ heq
-          simp only [Finset.mem_coe, Finset.mem_Ico] at h₁ h₂; dsimp only at heq; omega
+          simp only [mem_coe, mem_Ico] at h₁ h₂; dsimp only at heq; omega
         · intro t ht
-          simp only [Finset.mem_coe, Finset.mem_Ico] at ht
-          exact ⟨k - t, Finset.mem_coe.mpr (Finset.mem_Ico.mpr ⟨by omega, by omega⟩), by dsimp only; omega⟩
-        · intro M hM; rw [Finset.mem_Ico] at hM
+          simp only [mem_coe, mem_Ico] at ht
+          exact ⟨k - t, mem_coe.mpr (mem_Ico.mpr ⟨by omega, by omega⟩), by dsimp only; omega⟩
+        · intro M hM; rw [mem_Ico] at hM
           rw [show k + 1 - M = k - M + 1 by omega]
   rw [hreidx n]
   clear hDomB_eq hDomB_sum hreidx DomB NonIncB Bset hpart hdisj
@@ -1153,33 +1153,33 @@ private lemma b_formula (n : ℕ) :
       rw [h1, h2]; simp
     · push Not at hn
       have hIco : Finset.Ico 2 (n + 1) = insert n (Finset.Ico 2 n) := by
-        ext j; simp only [Finset.mem_Ico, Finset.mem_insert]; omega
-      rw [hIco, Finset.sum_insert (by simp), ← ih]
-      have hLHS : ∑ r ∈ Finset.range (n + 1 - 2), ∑ t ∈ Finset.Ico 1 (n + 1 - 1 - r), (2 ^ t - 1) * G r (t + 1) =
-          ∑ r ∈ Finset.range (n - 2), ∑ t ∈ Finset.Ico 1 (n - 1 - r), (2 ^ t - 1) * G r (t + 1) +
-          ∑ r ∈ Finset.range (n - 1), (2 ^ (n - 1 - r) - 1) * G r (n - r) := by
+        ext j; simp only [mem_Ico, mem_insert]; omega
+      rw [hIco, sum_insert (by simp), ← ih]
+      have hLHS : ∑ r ∈ range (n + 1 - 2), ∑ t ∈ Finset.Ico 1 (n + 1 - 1 - r), (2 ^ t - 1) * G r (t + 1) =
+          ∑ r ∈ range (n - 2), ∑ t ∈ Finset.Ico 1 (n - 1 - r), (2 ^ t - 1) * G r (t + 1) +
+          ∑ r ∈ range (n - 1), (2 ^ (n - 1 - r) - 1) * G r (n - r) := by
         rw [show n + 1 - 2 = (n - 2) + 1 by omega, Finset.sum_range_succ,
             show n + 1 - 1 - (n - 2) = 2 by omega]
         have hlast : ∑ t ∈ Finset.Ico 1 2, (2 ^ t - 1) * G (n - 2) (t + 1) =
             (2 ^ (n - 1 - (n - 2)) - 1) * G (n - 2) (n - (n - 2)) := by
           have : Finset.Ico 1 2 = {1} := by decide
-          rw [this, Finset.sum_singleton, show n - 1 - (n - 2) = 1 by omega, show n - (n - 2) = 2 by omega]
+          rw [this, sum_singleton, show n - 1 - (n - 2) = 1 by omega, show n - (n - 2) = 2 by omega]
         rw [hlast]
-        have hstep : ∀ r ∈ Finset.range (n - 2),
+        have hstep : ∀ r ∈ range (n - 2),
             ∑ t ∈ Finset.Ico 1 (n + 1 - 1 - r), (2 ^ t - 1) * G r (t + 1) =
             ∑ t ∈ Finset.Ico 1 (n - 1 - r), (2 ^ t - 1) * G r (t + 1) +
             (2 ^ (n - 1 - r) - 1) * G r (n - r) := by
           intro r hr
-          rw [Finset.mem_range] at hr
+          rw [mem_range] at hr
           have hI : Finset.Ico 1 (n + 1 - 1 - r) = insert (n - 1 - r) (Finset.Ico 1 (n - 1 - r)) := by
-            ext t; simp only [Finset.mem_Ico, Finset.mem_insert]; omega
-          rw [hI, Finset.sum_insert (by simp), add_comm, show n - 1 - r + 1 = n - r by omega]
-        rw [Finset.sum_congr rfl hstep, Finset.sum_add_distrib, add_assoc]
+            ext t; simp only [mem_Ico, mem_insert]; omega
+          rw [hI, sum_insert (by simp), add_comm, show n - 1 - r + 1 = n - r by omega]
+        rw [sum_congr rfl hstep, sum_add_distrib, add_assoc]
         congr 1
-        have hsplitR : ∑ r ∈ Finset.range (n - 1), (2 ^ (n - 1 - r) - 1) * G r (n - r) =
-            ∑ r ∈ Finset.range (n - 2), (2 ^ (n - 1 - r) - 1) * G r (n - r) +
+        have hsplitR : ∑ r ∈ range (n - 1), (2 ^ (n - 1 - r) - 1) * G r (n - r) =
+            ∑ r ∈ range (n - 2), (2 ^ (n - 1 - r) - 1) * G r (n - r) +
             (2 ^ (n - 1 - (n - 2)) - 1) * G (n - 2) (n - (n - 2)) := by
-          conv_lhs => rw [show Finset.range (n - 1) = Finset.range ((n - 2) + 1) by congr 1; omega]
+          conv_lhs => rw [show range (n - 1) = range ((n - 2) + 1) by congr 1; omega]
           rw [Finset.sum_range_succ]
         exact hsplitR.symm
       rw [hLHS, B_ballot_sum n hn, add_comm]

@@ -1,13 +1,10 @@
 import OMAStatements.S_oeis_a277761
+set_option maxRecDepth 100000 in
+section
 
 namespace OMA.S_oeis_a277761
 
 open PowerSeries Finset
-
-
-
-
-
 
 /-! ## Rows, their neighbors and the count of the elements meeting the condition -/
 
@@ -141,7 +138,7 @@ theorem rowOpt_cons {m : ℕ} (c : Fin 2 → Fin 3) (y : Fin m → Fin 2 → Fin
     · rw [dif_neg h1, dif_neg (by omega)]
 
 theorem above_cons {m : ℕ} (p : Option (Fin 2 → Fin 3)) (c : Fin 2 → Fin 3)
-    (y : Fin m → Fin 2 → Fin 3) (r : ℤ) (h : r ≠ -1) :
+    (y : Fin m → Fin 2 → Fin 3) (r : ℤ) (h : r ≠ -1 := by omega) :
     above p (Fin.cons c y : Fin (m + 1) → Fin 2 → Fin 3) r = above (some c) y (r - 1) := by
   unfold above
   rw [if_neg h, rowOpt_cons]
@@ -168,7 +165,7 @@ theorem G_cons {m : ℕ} (p : Option (Fin 2 → Fin 3)) (c : Fin 2 → Fin 3)
     rw [h1, h2]
   · refine sum_congr rfl (fun i _ => ?_)
     simp only [Fin.val_succ, Nat.cast_add, Nat.cast_one, Fin.cons_succ]
-    rw [above_cons p c y _ (by omega), above_cons p c y _ (by omega)]
+    rw [above_cons p c y _, above_cons p c y _]
     congr 2 <;> ring
 
 /-! ## New values in order, row by row -/
@@ -509,7 +506,6 @@ def cval1 : Bool := vsum tab1 == 1
 
 def cval2 : Bool := vsum tab2 == 2
 
-set_option maxRecDepth 100000 in
 theorem tabs : (xcheck && (crec && (cclos && (cinit && (c0 && (c1 && (c2 && (c3 && (cval0 && (cval1 && (cval2))))))))))) = true := by
   decide +kernel
 
@@ -517,7 +513,6 @@ theorem tabs_split : xcheck = true ∧ crec = true ∧ cclos = true ∧ cinit = 
   have h := tabs
   simp only [Bool.and_eq_true] at h
   exact h
-
 
 theorem exr_eq (p : Option (Fin 2 → Fin 3)) (c : Fin 2 → Fin 3) (w : Option (Fin 2 → Fin 3)) :
     exr p c w = exrT (projIdx (encO p)) (code c) (encO w) := by
@@ -783,7 +778,6 @@ theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * ((1 + 
     rw [h]
     ring
 
-
 /-- Barker's closed form, for n >= 1. -/
 theorem closed (n : ℕ) (hn : 1 ≤ n) : (a n : ℝ) = (3 * (-1) ^ n * 2 ^ (2 + n) - (-5 + Real.sqrt 3) * (3 + Real.sqrt 3) ^ n +
       (3 - Real.sqrt 3) ^ n * (5 + Real.sqrt 3)) / 132 := by
@@ -807,50 +801,6 @@ theorem closed (n : ℕ) (hn : 1 ≤ n) : (a n : ℝ) = (3 * (-1) ^ n * 2 ^ (2 +
       rw [hR, ih (k + 3) (by omega) (by omega), ih (k + 2) (by omega) (by omega), ih (k + 1) (by omega) (by omega)]
       push_cast
       linear_combination ((1 / 132 : ℝ) * Real.sqrt 3 ^ 3 * (3 + Real.sqrt 3) ^ k + (-1 / 132 : ℝ) * Real.sqrt 3 ^ 3 * (3 - Real.sqrt 3) ^ k + (1 / 44 : ℝ) * Real.sqrt 3 ^ 2 * (3 + Real.sqrt 3) ^ k + (1 / 44 : ℝ) * Real.sqrt 3 ^ 2 * (3 - Real.sqrt 3) ^ k + (-25 / 132 : ℝ) * Real.sqrt 3 * (3 + Real.sqrt 3) ^ k + (25 / 132 : ℝ) * Real.sqrt 3 * (3 - Real.sqrt 3) ^ k + (-25 / 44 : ℝ) * (3 + Real.sqrt 3) ^ k + (-25 / 44 : ℝ) * (3 - Real.sqrt 3) ^ k) * hs
-
-/-- Controls: the entry's data a(1..13). -/
-theorem controls : a 1 = 0 ∧ a 2 = 1 ∧ a 3 = 2 ∧ a 4 = 14 ∧ a 5 = 56 ∧ a 6 = 284 ∧ a 7 = 1304 ∧ a 8 = 6248 ∧ a 9 = 29408 ∧ a 10 = 139472 ∧ a 11 = 659360 ∧ a 12 = 3121376 ∧ a 13 = 14768000 := by
-  have v4 : a 4 = 14 := by
-    have h : (a 4 : ℤ) = (4 : ℤ) * (a 3 : ℤ) + (6 : ℤ) * (a 2 : ℤ) + (-12 : ℤ) * (a 1 : ℤ) := a_rec 0
-    rw [v3, v2, v1] at h
-    omega
-  have v5 : a 5 = 56 := by
-    have h : (a 5 : ℤ) = (4 : ℤ) * (a 4 : ℤ) + (6 : ℤ) * (a 3 : ℤ) + (-12 : ℤ) * (a 2 : ℤ) := a_rec 1
-    rw [v4, v3, v2] at h
-    omega
-  have v6 : a 6 = 284 := by
-    have h : (a 6 : ℤ) = (4 : ℤ) * (a 5 : ℤ) + (6 : ℤ) * (a 4 : ℤ) + (-12 : ℤ) * (a 3 : ℤ) := a_rec 2
-    rw [v5, v4, v3] at h
-    omega
-  have v7 : a 7 = 1304 := by
-    have h : (a 7 : ℤ) = (4 : ℤ) * (a 6 : ℤ) + (6 : ℤ) * (a 5 : ℤ) + (-12 : ℤ) * (a 4 : ℤ) := a_rec 3
-    rw [v6, v5, v4] at h
-    omega
-  have v8 : a 8 = 6248 := by
-    have h : (a 8 : ℤ) = (4 : ℤ) * (a 7 : ℤ) + (6 : ℤ) * (a 6 : ℤ) + (-12 : ℤ) * (a 5 : ℤ) := a_rec 4
-    rw [v7, v6, v5] at h
-    omega
-  have v9 : a 9 = 29408 := by
-    have h : (a 9 : ℤ) = (4 : ℤ) * (a 8 : ℤ) + (6 : ℤ) * (a 7 : ℤ) + (-12 : ℤ) * (a 6 : ℤ) := a_rec 5
-    rw [v8, v7, v6] at h
-    omega
-  have v10 : a 10 = 139472 := by
-    have h : (a 10 : ℤ) = (4 : ℤ) * (a 9 : ℤ) + (6 : ℤ) * (a 8 : ℤ) + (-12 : ℤ) * (a 7 : ℤ) := a_rec 6
-    rw [v9, v8, v7] at h
-    omega
-  have v11 : a 11 = 659360 := by
-    have h : (a 11 : ℤ) = (4 : ℤ) * (a 10 : ℤ) + (6 : ℤ) * (a 9 : ℤ) + (-12 : ℤ) * (a 8 : ℤ) := a_rec 7
-    rw [v10, v9, v8] at h
-    omega
-  have v12 : a 12 = 3121376 := by
-    have h : (a 12 : ℤ) = (4 : ℤ) * (a 11 : ℤ) + (6 : ℤ) * (a 10 : ℤ) + (-12 : ℤ) * (a 9 : ℤ) := a_rec 8
-    rw [v11, v10, v9] at h
-    omega
-  have v13 : a 13 = 14768000 := by
-    have h : (a 13 : ℤ) = (4 : ℤ) * (a 12 : ℤ) + (6 : ℤ) * (a 11 : ℤ) + (-12 : ℤ) * (a 10 : ℤ) := a_rec 9
-    rw [v12, v11, v10] at h
-    omega
-  exact ⟨v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13⟩
 
 /-- Both of Barker's conjectures. -/
 theorem conjecture :

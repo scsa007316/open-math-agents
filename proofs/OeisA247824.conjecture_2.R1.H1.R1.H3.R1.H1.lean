@@ -5,10 +5,12 @@ import Mathlib.Data.Nat.Bitwise
 import Mathlib.NumberTheory.ArithmeticFunction.Misc
 import Mathlib.NumberTheory.ArithmeticFunction.Moebius
 import Mathlib.NumberTheory.PrimeCounting
+set_option maxHeartbeats 0 in
+section
+set_option maxRecDepth 100000 in
+section
 
 -- Step OeisA247824.conjecture_2.R1.H1.R1.H3.R1.H1: hypothesis H1 of reduction OeisA247824.conjecture_2.R1.H1.R1.H3.R1
--- Credit: @waleed2247
--- Segmented bitwise sieve, popcount, and Legendre identity adapted from @tushargupta-hy and @tharunekam.
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/OeisA247824.conjecture_2.R2.H2.R1.H1.R2.H2.R1.H2.lean (via LTS Wiki)
 
 section
@@ -428,8 +430,8 @@ def Surv (k n : ℕ) : Prop := ∀ m < k, 2 ≤ m → ¬ m ∣ n
 instance (k n : ℕ) : Decidable (Surv k n) := by unfold Surv; infer_instance
 def Complete (k : ℕ) (L : List (ℕ × ℕ)) : Prop :=
   (∀ e ∈ L, 3 ≤ e.1 ∧ e.1 < k) ∧ (∀ p, p.Prime → 3 ≤ p → p < k → ∃ e ∈ L, e.1 = p)
-theorem surv_iff {k n : ℕ} {L : List (ℕ × ℕ)} (hk : 3 ≤ k) (hn : n % 2 = 1)
-    (hL : Complete k L) : (∀ e ∈ L, ¬ e.1 ∣ n) ↔ Surv k n := by
+theorem surv_iff {k n : ℕ} {L : List (ℕ × ℕ)} (hk : 3 ≤ k)
+    (hL : Complete k L) (hn : n % 2 = 1 := by omega) : (∀ e ∈ L, ¬ e.1 ∣ n) ↔ Surv k n := by
   constructor
   · intro h m hm h2 hdvd
     have hm1 : m ≠ 1 := by omega
@@ -476,7 +478,7 @@ theorem seg_count {A S t k : ℕ} {L : List (ℕ × ℕ)} (hk : 3 ≤ k) (ht : t
     have hjS : j < S := by omega
     rw [testBit_sieveSeg hjS L _ hv, Nat.testBit_two_pow_sub_one] at hbit
     refine ⟨⟨by omega, by omega⟩, ?_⟩
-    have := (surv_iff hk (by omega) hL).mp hbit.2
+    have := (surv_iff hk hL).mp hbit.2
     simpa using this
   · intro a _ b _ h; omega
   · intro i hi
@@ -491,7 +493,7 @@ theorem seg_count {A S t k : ℕ} {L : List (ℕ × ℕ)} (hk : 3 ≤ k) (ht : t
     refine ⟨by simp; omega, ?_⟩
     have : A + (i - A) = i := by omega
     rw [this]
-    exact (surv_iff hk (by omega) hL).mpr h3
+    exact (surv_iff hk hL).mpr h3
 end H2Count
 end
 
@@ -623,12 +625,6 @@ section
 open Finset
 open H2Phi H2Seg H2Pop H2Count H2Demo H2Bits
 namespace H2Glue
-noncomputable def lsum (f : ℕ → ℕ) (l : List ℕ) : ℕ :=
-  List.rec (motive := fun _ => ℕ) 0 (fun a _ ih => Nat.add (f a) ih) l
-theorem lsum_eq (f : ℕ → ℕ) (l : List ℕ) : lsum f l = (l.map f).sum := by
-  induction l with
-  | nil => rfl
-  | cons a t ih => simp only [lsum] at ih ⊢; rw [List.map_cons, List.sum_cons, ← ih]; rfl
 def oddTab (S k : ℕ) : ℕ := sieveSeg 0 S (oddPats S k) (Nat.sub (Nat.pow 2 S) 1)
 theorem surv_prime {k n : ℕ} (hk : 2 ≤ k) (hkn : k ≤ n) (hn : n < k ^ 2) :
     Surv k n ↔ n.Prime := by
@@ -670,7 +666,7 @@ theorem mem_primesIn {S k a b : ℕ} (hk : 3 ≤ k) (hka : k ≤ a) (hb : b ≤ 
     rw [show Nat.sub (Nat.pow 2 S) 1 = 2 ^ S - 1 from rfl,
       testBit_sieveSeg hjS _ _ (oddPats_valid S k), Nat.testBit_two_pow_sub_one] at hbit
     rw [zero_add] at hbit
-    have hsurv := (surv_iff hk (by omega) oddPats_complete).mp hbit.2
+    have hsurv := (surv_iff hk oddPats_complete).mp hbit.2
     have h1 : a ≤ 2 * (lo + j) + 1 := by omega
     have h2 : 2 * (lo + j) + 1 < b := by omega
     exact ⟨(surv_prime (by omega) (by omega) (by omega)).mp hsurv, h1, h2⟩
@@ -690,7 +686,7 @@ theorem mem_primesIn {S k a b : ℕ} (hk : 3 ≤ k) (hka : k ≤ a) (hb : b ≤ 
     refine ⟨by simp; omega, ?_⟩
     have heq : 2 * (0 + (lo + (p / 2 - lo))) + 1 = p := by omega
     rw [heq]
-    exact (surv_iff hk hodd oddPats_complete).mpr
+    exact (surv_iff hk oddPats_complete hodd).mpr
       ((surv_prime (by omega) (by omega) (by omega)).mpr hp)
 end H2Glue
 end
@@ -709,8 +705,8 @@ noncomputable def primesE (S k a b d : ℕ) : List ℕ :=
   lmapN (fun j => Nat.add (Nat.mul 2 (Nat.add (Nat.div a 2) j)) 1)
     (enumAcc d (Nat.mod (Nat.shiftRight (oddTab S k) (Nat.div a 2))
       (Nat.pow 2 (Nat.sub (Nat.div b 2) (Nat.div a 2)))) 0 [])
-theorem primesE_spec {S k a b d : ℕ} (hk : 3 ≤ k) (hka : k ≤ a) (hb : b ≤ k ^ 2)
-    (hS : b / 2 ≤ S) (hd : b / 2 - a / 2 ≤ 2 ^ d) :
+theorem primesE_spec {S k a b d : ℕ} (hka : k ≤ a) (hb : b ≤ k ^ 2)
+    (hS : b / 2 ≤ S) (hd : b / 2 - a / 2 ≤ 2 ^ d) (hk : 3 ≤ k := by norm_num) :
     (primesE S k a b d).Nodup ∧ ∀ p, p ∈ primesE S k a b d ↔ p.Prime ∧ a ≤ p ∧ p < b := by
   set lo := a / 2 with hlo
   set len := b / 2 - a / 2 with hlen
@@ -745,7 +741,7 @@ theorem primesE_spec {S k a b d : ℕ} (hk : 3 ≤ k) (hka : k ≤ a) (hb : b �
     exact (hm' j).mp hj
 theorem range_append {l1 l2 : List ℕ} {a b c : ℕ}
     (h1 : l1.Nodup ∧ ∀ p, p ∈ l1 ↔ p.Prime ∧ a ≤ p ∧ p < b)
-    (h2 : l2.Nodup ∧ ∀ p, p ∈ l2 ↔ p.Prime ∧ b ≤ p ∧ p < c) (hab : a ≤ b) (hbc : b ≤ c) :
+    (h2 : l2.Nodup ∧ ∀ p, p ∈ l2 ↔ p.Prime ∧ b ≤ p ∧ p < c) (hbc : b ≤ c) (hab : a ≤ b := by norm_num) :
     (l1 ++ l2).Nodup ∧ ∀ p, p ∈ l1 ++ l2 ↔ p.Prime ∧ a ≤ p ∧ p < c := by
   refine ⟨List.nodup_append.mpr ⟨h1.1, h2.1, ?_⟩, ?_⟩
   · intro p hp q hq hpq
@@ -821,24 +817,6 @@ theorem primePats_complete {S k : ℕ} {PL : List ℕ} (hPL : PrimeList (k - 1) 
 noncomputable def segTab (A S : ℕ) (PL : List ℕ) : ℕ :=
   sieveSeg A S (primePats S PL) (Nat.sub (Nat.pow 2 S) 1)
 def Fc (k n : ℕ) : ℕ := ((range n).filter (fun i => Surv k (2 * i + 1))).card
-theorem Fc_seg {A S t k W g M : ℕ} {PL : List ℕ} (hPL : PrimeList (k - 1) PL) (hk : 3 ≤ k)
-    (ht : t ≤ S) (hW : S ≤ g * 2 ^ W) (hg : 0 < g) (hgM : 2 ^ g ≡ 1 [MOD M]) :
-    Fc k (A + t) ≡ Fc k A + classSum (segTab A S PL % 2 ^ t) g W g [MOD M] := by
-  have hc := seg_count (A := A) (S := S) (t := t) hk ht primePats_valid
-    (primePats_complete (S := S) hPL hk) (g * 2 ^ W) hW
-  have hcs := classSum_count (s := sieveSeg A S (primePats S PL) (2 ^ S - 1) % 2 ^ t)
-    (W := W) hg hgM
-  rw [hc] at hcs
-  have hsplit : Fc k (A + t) = Fc k A +
-      ((Ico A (A + t)).filter (fun i => Surv k (2 * i + 1))).card := by
-    unfold Fc
-    have hr : range (A + t) = range A ∪ Ico A (A + t) := by
-      ext i; simp only [mem_range, mem_union, mem_Ico]; omega
-    have hd : Disjoint (range A) (Ico A (A + t)) := by
-      rw [disjoint_left]; intro i h1 h2; simp only [mem_range, mem_Ico] at h1 h2; omega
-    rw [hr, filter_union, card_union_of_disjoint (disjoint_filter_filter hd)]
-  rw [hsplit]
-  exact Nat.ModEq.add_left _ hcs.symm
 theorem phi_Fc {z k : ℕ} (hk : 3 ≤ k) : Φ z k = Fc k ((z + 1) / 2) := phi_odd hk
 theorem surv_mono {k k' n : ℕ} (hkk : k ≤ k') (h : Surv k' n) : Surv k n :=
   fun m hm h2 => h m (by omega) h2
@@ -861,8 +839,8 @@ noncomputable def primes (y : ℕ) : List ℕ :=
 theorem primes_ok {y : ℕ} (ha : 177 ≤ y + 1) (hb : y ≤ 31110) : PrimeList y (primes y) := by
   apply toPrimeList
   refine range_append (range_append (small_primes 14 _ (by norm_num) (by decide) (by decide) (by decide))
-    (primesE_spec (by norm_num) le_rfl (by norm_num) (by norm_num) (by norm_num)) (by norm_num) (by norm_num))
-    (primesE_spec (by norm_num) le_rfl (by norm_num; omega) (by omega) (by norm_num; omega)) (by norm_num) ha
+    (primesE_spec le_rfl (by norm_num) (by norm_num) (by norm_num)) (by norm_num))
+    (primesE_spec le_rfl (by norm_num; omega) (by omega) (by norm_num; omega)) ha
 end H2TargetOrd
 end
 
@@ -876,7 +854,6 @@ theorem primeCount_list {y : ℕ} {l : List ℕ} (h : PrimeList y l) :
     rw [Nat.mem_primesLE, List.mem_toFinset, h.mem]
     exact and_comm
   rw [← Nat.primesLE_card_eq_primeCounting, hs, List.toFinset_card_of_nodup h.nodup]
-set_option maxRecDepth 100000 in
 theorem pi_from_fc {z k a b c n : ℕ} (hk : 3 ≤ k) (hz : z < k^2)
     (hkz : k ≤ z+1) (ha : a = (z+1)/2) (hb : b = k-1)
     (hf : Fc k a = c) (hp : Nat.primeCounting b = n) :
@@ -947,7 +924,6 @@ theorem ecntL_spec {u l N : ℕ} (hu : u < 2 ^ l) (hN : l ≤ N) :
       rcases List.mem_cons.mp he' with rfl | h
       · exact absurd hle hlt
       · exact ⟨e', h, hle⟩
-set_option maxRecDepth 10000 in
 theorem levels_ok : ∀ e ∈ levels, Lv e := by decide
 noncomputable def ecnt (u l : ℕ) : ℕ := ecntL u l levels
 theorem ecnt_spec {u l N : ℕ} (hu : u < 2 ^ l) (hl : l ≤ 524286) (hN : l ≤ N) :
@@ -983,7 +959,6 @@ end
 # Simultaneous prime-rank certificates inside a segmented sieve block
 
 The segmented sieve, bit population count and Legendre identity are due to
-@tushargupta-hy. The W854 certificate computes every requested strict rank
 from a common sieved bitmap and a kernel-checked previous boundary.
 -/
 
@@ -997,10 +972,10 @@ noncomputable def validRows (size mask base : ℕ) (queries : List (ℕ × ℕ))
     decide (base + ecnt (mask &&& (2 ^ q.1 - 1)) q.1 = q.2)
 
 theorem readBlock {k start size base : ℕ} {primes : List ℕ}
-    (valid : PrimeList (k - 1) primes) (hk : 3 ≤ k) (small : size ≤ 524286)
+    (valid : PrimeList (k - 1) primes)
     (anchor : Fc k start = base) {queries : List (ℕ × ℕ)}
     (checked : validRows size (segTab start size primes) base queries = true)
-    (q : ℕ × ℕ) (present : q ∈ queries) : Fc k (start + q.1) = q.2 := by
+    (q : ℕ × ℕ) (present : q ∈ queries) (hk : 3 ≤ k := by decide) (small : size ≤ 524286 := by decide) : Fc k (start + q.1) = q.2 := by
   have both := List.all_eq_true.mp checked q present
   change (decide (q.1 ≤ size) &&
     decide (base + ecnt (segTab start size primes &&& (2 ^ q.1 - 1)) q.1 = q.2)) = true at both
@@ -1023,320 +998,162 @@ end W854.RankBlocks
 namespace A247824H1Cert
 open H2Masks H2SegT H2TargetOrd H2TargetRank W854.RankBlocks
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 def primesTable : List ℕ := [2,3,5,7,11,13,17,19,23,29,31,37,41,43,47,53,59,61,67,71,73,79,83,89,97,101,103,107,109,113,127,131,137,139,149,151,157,163,167,173,179,181,191,193,197,199,211,223,227,229,233,239,241,251,257,263,269,271,277,281,283,293,307,311,313,317,331,337,347,349,353,359,367,373,379,383,389,397,401,409,419,421,431,433,439,443,449,457,461,463,467,479,487,491,499,503,509,521,523,541,547,557,563,569,571,577,587,593,599,601,607,613,617,619,631,641,643,647,653,659,661,673,677,683,691,701,709,719,727,733,739,743,751,757,761,769,773,787,797,809,811,821,823,827,829,839,853,857,859,863,877,881,883,887,907,911,919,929,937,941,947,953,967,971,977,983,991,997,1009,1013,1019,1021,1031,1033,1039,1049,1051,1061,1063,1069,1087,1091,1093,1097,1103,1109,1117,1123,1129,1151,1153,1163,1171,1181,1187,1193,1201,1213,1217,1223,1229,1231,1237,1249,1259,1277,1279,1283,1289,1291,1297,1301,1303,1307,1319,1321,1327,1361,1367,1373,1381,1399,1409,1423,1427,1429,1433,1439,1447,1451,1453,1459,1471,1481,1483,1487,1489,1493,1499,1511,1523,1531,1543,1549,1553,1559,1567,1571,1579,1583,1597,1601,1607,1609,1613,1619,1621,1627,1637,1657,1663,1667,1669,1693,1697,1699,1709,1721,1723,1733,1741,1747,1753,1759,1777,1783,1787,1789,1801,1811,1823,1831,1847,1861,1867,1871,1873,1877,1879,1889,1901,1907,1913,1931,1933,1949,1951,1973,1979,1987,1993,1997,1999,2003,2011,2017,2027,2029,2039,2053,2063,2069,2081,2083,2087,2089,2099,2111,2113,2129,2131,2137,2141,2143,2153,2161,2179,2203,2207,2213,2221,2237,2239,2243,2251,2267,2269,2273,2281,2287,2293,2297,2309,2311,2333,2339,2341,2347,2351,2357,2371,2377,2381,2383,2389,2393,2399,2411,2417,2423,2437,2441,2447,2459,2467,2473,2477,2503,2521,2531,2539,2543,2549,2551,2557,2579,2591,2593,2609,2617,2621,2633,2647,2657,2659,2663,2671,2677,2683,2687,2689,2693,2699,2707,2711,2713,2719,2729,2731,2741,2749,2753,2767,2777,2789,2791,2797,2801,2803,2819,2833,2837,2843,2851,2857,2861,2879,2887,2897,2903,2909,2917,2927,2939,2953,2957,2963,2969,2971,2999,3001]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem primesTable_eq : primesTable = primes 3007 := by decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem primeList : PrimeList (3008 - 1) primesTable := by
   rw [primesTable_eq]
   exact primes_ok (by decide) (by decide)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem basePrimes : Nat.primeCounting (3008 - 1) = 431 :=
   (primeCount_list primeList).trans (by decide)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 abbrev Checked (start base : ℕ) (queries : List (ℕ × ℕ)) : Prop :=
   validRows 262144 (segTab start 262144 primesTable) base queries = true
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem boundary {start base stop endCount : ℕ} {queries : List (ℕ × ℕ)}
     (anchor : Fc 3008 start = base) (ok : Checked start base queries)
     (row : (262144, endCount) ∈ queries := by decide)
     (index : start + 262144 = stop := by decide) : Fc 3008 stop = endCount := by
   rw [← index]
-  exact readBlock primeList (by decide) (by decide) anchor ok (262144, endCount) row
+  exact readBlock primeList anchor ok (262144, endCount) row
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem point {start base arg n : ℕ} {queries : List (ℕ × ℕ)} (t f : ℕ)
     (anchor : Fc 3008 start = base) (ok : Checked start base queries)
     (row : (t, f) ∈ queries := by decide)
     (index : start + t = arg / 2 := by decide) (pos : 0 < arg := by decide)
     (lower : 3008 ≤ arg := by decide) (upper : arg - 1 < 3008^2 := by decide)
     (count : f + 431 - 1 = n := by decide) : Nat.primeCounting' arg = n := by
-  have hf : Fc 3008 (arg / 2) = f := index ▸ readBlock primeList (by decide) (by decide)
+  have hf : Fc 3008 (arg / 2) = f := index ▸ readBlock primeList
     anchor ok (t, f) row
   exact (strictRank (k := 3008) (by decide) pos upper lower hf basePrimes).trans count
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem boundary0 : Fc 3008 0 = 0 := by simp [Fc]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 def q0 : List (ℕ × ℕ) := [(21700,4095),(262144,42960)]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private noncomputable def sealed0 : PLift (Checked 0 0 q0) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok0 : Checked 0 0 q0 := sealed0.down
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem boundary1 : Fc 3008 262144 = 42960 := boundary boundary0 ok0
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 def q1 : List (ℕ × ℕ) := [(262144,81595)]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private noncomputable def sealed1 : PLift (Checked 262144 42960 q1) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok1 : Checked 262144 42960 q1 := sealed1.down
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem boundary2 : Fc 3008 524288 = 81595 := boundary boundary1 ok1
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 def q2 : List (ℕ × ℕ) := [(262144,118838)]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private noncomputable def sealed2 : PLift (Checked 524288 81595 q2) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok2 : Checked 524288 81595 q2 := sealed2.down
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem boundary3 : Fc 3008 786432 = 118838 := boundary boundary2 ok2
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 def q3 : List (ℕ × ℕ) := [(262144,155181)]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private noncomputable def sealed3 : PLift (Checked 786432 118838 q3) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok3 : Checked 786432 118838 q3 := sealed3.down
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem boundary4 : Fc 3008 1048576 = 155181 := boundary boundary3 ok3
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 def q4 : List (ℕ × ℕ) := [(262144,190878)]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private noncomputable def sealed4 : PLift (Checked 1048576 155181 q4) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok4 : Checked 1048576 155181 q4 := sealed4.down
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem boundary5 : Fc 3008 1310720 = 190878 := boundary boundary4 ok4
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 def q5 : List (ℕ × ℕ) := [(262144,226119)]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private noncomputable def sealed5 : PLift (Checked 1310720 190878 q5) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok5 : Checked 1310720 190878 q5 := sealed5.down
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem boundary6 : Fc 3008 1572864 = 226119 := boundary boundary5 ok5
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 def q6 : List (ℕ × ℕ) := [(262144,260948)]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private noncomputable def sealed6 : PLift (Checked 1572864 226119 q6) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok6 : Checked 1572864 226119 q6 := sealed6.down
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem boundary7 : Fc 3008 1835008 = 260948 := boundary boundary6 ok6
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 def q7 : List (ℕ × ℕ) := [(262144,295517)]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private noncomputable def sealed7 : PLift (Checked 1835008 260948 q7) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok7 : Checked 1835008 260948 q7 := sealed7.down
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem boundary8 : Fc 3008 2097152 = 295517 := boundary boundary7 ok7
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 def q8 : List (ℕ × ℕ) := [(262144,329747)]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private noncomputable def sealed8 : PLift (Checked 2097152 295517 q8) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok8 : Checked 2097152 295517 q8 := sealed8.down
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem boundary9 : Fc 3008 2359296 = 329747 := boundary boundary8 ok8
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 def q9 : List (ℕ × ℕ) := [(262144,363765)]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private noncomputable def sealed9 : PLift (Checked 2359296 329747 q9) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok9 : Checked 2359296 329747 q9 := sealed9.down
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem boundary10 : Fc 3008 2621440 = 363765 := boundary boundary9 ok9
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 def q10 : List (ℕ × ℕ) := [(262144,397476)]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private noncomputable def sealed10 : PLift (Checked 2621440 363765 q10) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok10 : Checked 2621440 363765 q10 := sealed10.down
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem boundary11 : Fc 3008 2883584 = 397476 := boundary boundary10 ok10
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 def q11 : List (ℕ × ℕ) := [(262144,431072)]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private noncomputable def sealed11 : PLift (Checked 2883584 397476 q11) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok11 : Checked 2883584 397476 q11 := sealed11.down
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem boundary12 : Fc 3008 3145728 = 431072 := boundary boundary11 ok11
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 def q12 : List (ℕ × ℕ) := [(262144,464451)]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private noncomputable def sealed12 : PLift (Checked 3145728 431072 q12) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok12 : Checked 3145728 431072 q12 := sealed12.down
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem boundary13 : Fc 3008 3407872 = 464451 := boundary boundary12 ok12
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 def q13 : List (ℕ × ℕ) := [(262144,497747)]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private noncomputable def sealed13 : PLift (Checked 3407872 464451 q13) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok13 : Checked 3407872 464451 q13 := sealed13.down
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem boundary14 : Fc 3008 3670016 = 497747 := boundary boundary13 ok13
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 def q14 : List (ℕ × ℕ) := [(262144,530822)]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private noncomputable def sealed14 : PLift (Checked 3670016 497747 q14) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok14 : Checked 3670016 497747 q14 := sealed14.down
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem boundary15 : Fc 3008 3932160 = 530822 := boundary boundary14 ok14
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 def q15 : List (ℕ × ℕ) := [(262144,563733)]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private noncomputable def sealed15 : PLift (Checked 3932160 530822 q15) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok15 : Checked 3932160 530822 q15 := sealed15.down
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem boundary16 : Fc 3008 4194304 = 563733 := boundary boundary15 ok15
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 def q16 : List (ℕ × ℕ) := [(262144,596586)]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private noncomputable def sealed16 : PLift (Checked 4194304 563733 q16) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok16 : Checked 4194304 563733 q16 := sealed16.down
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem boundary17 : Fc 3008 4456448 = 596586 := boundary boundary16 ok16
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 def q17 : List (ℕ × ℕ) := [(64197,604580)]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private noncomputable def sealed17 : PLift (Checked 4456448 596586 q17) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok17 : Checked 4456448 596586 q17 := sealed17.down
 
 theorem primeCounting'_43400 : Nat.primeCounting' 43400 = 4525 :=

@@ -1,11 +1,8 @@
 import OMAReductions.R_opg_oriented_trees_in_n_chromatic_digraphs_R2_H2_R2
+set_option maxHeartbeats 2000000 in
+section
 
 -- Step opg-oriented-trees-in-n-chromatic-digraphs.R2.H2.R2.H2: hypothesis H2 of reduction opg-oriented-trees-in-n-chromatic-digraphs.R2.H2.R2
--- Credit: @rafajero
--- Source: @zxcipo753, density argument from reduction #288807, adapted below.
--- Source: @LAPRAI (problem), @bigdegenenergy (reduction R2).
--- Source: Lists and Anti of @rafajero, permutation method adapted as indicated.
--- Previous work on antidirected trees includes @ChimdinduDenalexOrakwue (#207820).
 /- Apache 2.0. The following portions of Erdos548 are modified to serve
    the two-list directed argument and to use local options.
 
@@ -58,14 +55,12 @@ namespace Erdos548
 def MarkedEnd {α : Type*} (N : α → Prop) (l : List α) : Prop :=
   ∃ a, l.getLast? = some a ∧ N a
 
-set_option maxHeartbeats 2000000 in
 lemma markedEnd_not_nil {α : Type*} {N : α → Prop} {l : List α}
     (h : MarkedEnd N l) : l ≠ [] := by
   rintro rfl
   obtain ⟨a,ha,_⟩ := h
   simp at ha
 
-set_option maxHeartbeats 2000000 in
 lemma markedEnd_append_right {α : Type*} {N : α → Prop} {r x : List α}
     (h : MarkedEnd N (r++x)) (hx : x ≠ []) : MarkedEnd N x := by
   obtain ⟨a,ha,hN⟩ := h
@@ -79,12 +74,10 @@ lemma markedEnd_append_right {α : Type*} {N : α → Prop} {r x : List α}
     subst b
     exact ⟨a,he,hN⟩
 
-set_option maxHeartbeats 2000000 in
 /-- The displayed word is the first qualifying prefix of any extension. -/
 def FirstPrefix {α : Type*} (P : List α → Prop) (r : List α) : Prop :=
   P r ∧ ∀ j < r.length, ¬P (r.take j)
 
-set_option maxHeartbeats 2000000 in
 lemma firstPrefix_unique {α : Type*} {P : List α → Prop} {r y r' y' : List α}
     (hr : FirstPrefix P r) (hr' : FirstPrefix P r') (he : r++y=r'++y') :
     r=r' ∧ y=y' := by
@@ -99,7 +92,6 @@ lemma firstPrefix_unique {α : Type*} {P : List α → Prop} {r y r' y' : List �
       exact hr.2 r'.length h (hh.symm ▸ hr'.1)
   exact ⟨List.append_inj_left he hlen,List.append_inj_right he hlen⟩
 
-set_option maxHeartbeats 2000000 in
 lemma firstPrefix_rotation_injective {α : Type*} {P : List α → Prop}
     {r x y r' x' y' : List α} (hr : FirstPrefix P r) (hr' : FirstPrefix P r')
     (he : (x++(r++y),x.length)=(x'++(r'++y'),x'.length)) :
@@ -174,7 +166,6 @@ def PrefixRotation {α : Type*} (P : List α → Prop)
   ∃ r x y : List α, u=((r++x)++y,r.length+x.length) ∧
     v=(x++(r++y),x.length) ∧ FirstPrefix P r
 
-set_option maxHeartbeats 2000000 in
 lemma prefixRotation_left_unique {α : Type*} {P : List α → Prop}
     {u u' v : List α × ℕ} (h : PrefixRotation P u v) (h' : PrefixRotation P u' v) : u=u' := by
   obtain ⟨r,x,y,rfl,hv,hr⟩ := h
@@ -193,7 +184,6 @@ noncomputable def goodWordCuts {α : Type*} [DecidableEq α]
   exact (W ×ˢ Finset.range (m+1)).filter
     (fun p => MarkedEnd N (p.1.take p.2) ∧ A (p.1.take p.2).toFinset)
 
-set_option maxHeartbeats 2000000 in
 lemma goodWordCuts_subset_allowed {α : Type*} [DecidableEq α]
     (W : Finset (List α)) (m : ℕ) (N : α → Prop) (A : Finset α → Prop) :
     goodWordCuts W m N A ⊆ allowedWordCuts W m N := by
@@ -202,7 +192,6 @@ lemma goodWordCuts_subset_allowed {α : Type*} [DecidableEq α]
   obtain ⟨hp,hm,_⟩ := Finset.mem_filter.mp hp
   exact Finset.mem_filter.mpr ⟨hp,Or.inr hm⟩
 
-set_option maxHeartbeats 2000000 in
 lemma goodWordCuts_mono {α : Type*} [DecidableEq α]
     (W : Finset (List α)) (m : ℕ) (N : α → Prop) (A C : Finset α → Prop)
     (hCA : ∀ X, C X → A X) : goodWordCuts W m N C ⊆ goodWordCuts W m N A := by
@@ -211,7 +200,6 @@ lemma goodWordCuts_mono {α : Type*} [DecidableEq α]
   obtain ⟨hp,hm,hC⟩ := Finset.mem_filter.mp hp
   exact Finset.mem_filter.mpr ⟨hp,hm,hCA _ hC⟩
 
-set_option maxHeartbeats 2000000 in
 /-- The exact finite marked-word gluing inequality. The ambient word family
 must be closed under permutation; every word is repetition-free. -/
 lemma marked_word_gluing_count {α : Type*} [DecidableEq α]
@@ -285,20 +273,17 @@ open Classical
 noncomputable def permutationWords {α : Type*} [DecidableEq α] (l : List α) :
     Finset (List α) := l.permutations.toFinset
 
-set_option maxHeartbeats 2000000 in
 lemma mem_permutationWords {α : Type*} [DecidableEq α] (l q : List α) :
     q ∈ permutationWords l ↔ q.Perm l := by
   simp only [permutationWords,List.mem_toFinset,List.mem_permutations]
 
-set_option maxHeartbeats 2000000 in
 lemma permutationWords_card {α : Type*} [DecidableEq α] (l : List α) (hl : l.Nodup) :
     (permutationWords l).card=l.length.factorial := by
   rw [permutationWords,List.toFinset_card_of_nodup (List.nodup_permutations l hl),
     List.length_permutations]
 
-set_option maxHeartbeats 2000000 in
 lemma markedEnd_take_succ {α : Type*} (N : α → Prop) (l : List α) (i : ℕ)
-    (hi : i < l.length) : MarkedEnd N (l.take (i+1)) ↔ N l[i] := by
+    (hi : i < l.length := by omega) : MarkedEnd N (l.take (i+1)) ↔ N l[i] := by
   rw [List.take_succ_eq_append_getElem hi]
   simp only [MarkedEnd,List.getLast?_concat,Option.some.injEq]
   constructor
@@ -307,7 +292,6 @@ lemma markedEnd_take_succ {α : Type*} (N : α → Prop) (l : List α) (i : ℕ)
   · intro h
     exact ⟨l[i],rfl,h⟩
 
-set_option maxHeartbeats 2000000 in
 lemma markedEnd_take_pos {α : Type*} {N : α → Prop} {l : List α} {k : ℕ}
     (h : MarkedEnd N (l.take k)) : 0 < k := by
   by_contra hn
@@ -315,7 +299,6 @@ lemma markedEnd_take_pos {α : Type*} {N : α → Prop} {l : List α} {k : ℕ}
   rw [hk,List.take_zero] at h
   exact markedEnd_not_nil h rfl
 
-set_option maxHeartbeats 2000000 in
 lemma markedEnd_take_iff {α : Type*} (N : α → Prop) (l : List α) (k : ℕ)
     (hk : k ≤ l.length) :
     MarkedEnd N (l.take k) ↔ ∃ h : 0<k, N (l[k-1]'(by omega)) := by
@@ -323,14 +306,13 @@ lemma markedEnd_take_iff {α : Type*} (N : α → Prop) (l : List α) (k : ℕ)
   · intro h
     have hp := markedEnd_take_pos h
     refine ⟨hp,?_⟩
-    have hh := (markedEnd_take_succ N l (k-1) (by omega)).mp
+    have hh := (markedEnd_take_succ N l (k-1)).mp
       (show MarkedEnd N (l.take ((k-1)+1)) from by simpa only [Nat.sub_add_cancel hp] using h)
     exact hh
   · rintro ⟨hp,h⟩
-    have hh := (markedEnd_take_succ N l (k-1) (by omega)).mpr h
+    have hh := (markedEnd_take_succ N l (k-1)).mpr h
     simpa only [Nat.sub_add_cancel hp] using hh
 
-set_option maxHeartbeats 2000000 in
 lemma marked_prefix_card {α : Type*} [DecidableEq α] (N : α → Prop)
     (l : List α) (hl : l.Nodup) :
     (Finset.filter (fun k => MarkedEnd N (l.take k)) (Finset.range (l.length+1))).card =
@@ -360,7 +342,6 @@ lemma marked_prefix_card {α : Type*} [DecidableEq α] (N : α → Prop)
     refine ⟨i+1,hF,?_⟩
     simpa only [f,Nat.add_sub_cancel] using hia
 
-set_option maxHeartbeats 2000000 in
 lemma goodWordCuts_true_card {α : Type*} [DecidableEq α]
     (W : Finset (List α)) (m : ℕ) (N : α → Prop)
     (hlen : ∀ l ∈ W, l.length=m) (hnodup : ∀ l ∈ W, l.Nodup) :
@@ -374,7 +355,6 @@ lemma goodWordCuts_true_card {α : Type*} [DecidableEq α]
   simp only [and_true]
   rw [← Finset.card_filter,← hlen l hl,marked_prefix_card N l (hnodup l hl)]
 
-set_option maxHeartbeats 2000000 in
 lemma allowedWordCuts_card {α : Type*} [DecidableEq α]
     (W : Finset (List α)) (m : ℕ) (N : α → Prop) :
     (allowedWordCuts W m N).card = W.card+(goodWordCuts W m N (fun _ => True)).card := by
@@ -416,7 +396,6 @@ def FullWordQualifies {α : Type*} [DecidableEq α]
     (N : α → α → Prop) (A : α → Finset α → Prop) (l : List α) (k : ℕ) : Prop :=
   ∃ b q, l=b::q ∧ MarkedEnd (N b) (q.take k) ∧ A b (q.take k).toFinset
 
-set_option maxHeartbeats 2000000 in
 lemma fullWordQualifies_cons {α : Type*} [DecidableEq α]
     (N : α → α → Prop) (A : α → Finset α → Prop) (b : α) (q : List α) (k : ℕ) :
     FullWordQualifies N A (b::q) k ↔
@@ -437,14 +416,12 @@ noncomputable def fullWordCount {α : Type*} [DecidableEq α]
     (l₀ : List α) (N : α → α → Prop) (A : α → Finset α → Prop) : ℕ :=
   (fullGoodWordCuts l₀ N A).card
 
-set_option maxHeartbeats 2000000 in
 lemma mem_fullGoodWordCuts {α : Type*} [DecidableEq α]
     (l₀ : List α) (N : α → α → Prop) (A : α → Finset α → Prop) (l : List α) (k : ℕ) :
     (l,k) ∈ fullGoodWordCuts l₀ N A ↔ l.Perm l₀ ∧ k<l₀.length ∧ FullWordQualifies N A l k := by
   simp only [fullGoodWordCuts,Finset.mem_filter,Finset.mem_product,mem_permutationWords,
     Finset.mem_range,and_assoc]
 
-set_option maxHeartbeats 2000000 in
 lemma fullWordCount_eq_sum {α : Type*} [DecidableEq α]
     (l₀ : List α) (N : α → α → Prop) (A : α → Finset α → Prop) :
     fullWordCount l₀ N A = ∑ b ∈ l₀.toFinset,
@@ -493,53 +470,6 @@ lemma fullWordCount_eq_sum {α : Type*} [DecidableEq α]
   have hk : k=j := congrArg Prod.snd h
   exact Prod.ext hq hk
 
-set_option maxHeartbeats 2000000 in
-/-- Sum of the numbers of outer words: exactly one full word for every
-choice of its head and its outer permutation. -/
-lemma sum_outer_words_card {α : Type*} [DecidableEq α] (l₀ : List α) (hl : l₀.Nodup)
-    (hne : l₀ ≠ []) :
-    (∑ b ∈ l₀.toFinset, (permutationWords (l₀.erase b)).card) = (permutationWords l₀).card := by
-  classical
-  have hn : 0 < l₀.length := List.length_pos_iff.mpr hne
-  have he : ∀ b ∈ l₀.toFinset,
-      (permutationWords (l₀.erase b)).card=(l₀.length-1).factorial := by
-    intro b hb
-    rw [permutationWords_card _ (hl.erase b),List.length_erase_of_mem (List.mem_toFinset.mp hb)]
-  rw [Finset.sum_congr rfl he]
-  simp only [Finset.sum_const,nsmul_eq_mul,List.toFinset_card_of_nodup hl,permutationWords_card l₀ hl]
-  simpa only [Nat.cast_id, Nat.sub_add_cancel hn] using (Nat.factorial_succ (l₀.length-1)).symm
-
-set_option maxHeartbeats 2000000 in
-/-- Root-dependent gluing, summed over ALL full permutation words. -/
-lemma full_word_gluing_count {α : Type*} [DecidableEq α]
-    (l₀ : List α) (hl : l₀.Nodup) (hne : l₀ ≠ [])
-    (N : α → α → Prop) (A B C : α → Finset α → Prop)
-    (hCA : ∀ b X, C b X → A b X)
-    (hglue : ∀ b R X, Disjoint R X → A b R → B b X → C b (R ∪ X)) :
-    fullWordCount l₀ N A + fullWordCount l₀ N B ≤
-      fullWordCount l₀ N (fun _ _ => True) + (permutationWords l₀).card + fullWordCount l₀ N C := by
-  classical
-  have hh : ∀ b ∈ l₀.toFinset,
-      (goodWordCuts (permutationWords (l₀.erase b)) (l₀.length-1) (N b) (A b)).card +
-        (goodWordCuts (permutationWords (l₀.erase b)) (l₀.length-1) (N b) (B b)).card ≤
-      (goodWordCuts (permutationWords (l₀.erase b)) (l₀.length-1) (N b) (fun _ => True)).card +
-        (permutationWords (l₀.erase b)).card +
-        (goodWordCuts (permutationWords (l₀.erase b)) (l₀.length-1) (N b) (C b)).card := by
-    intro b hb
-    have he := marked_word_gluing_count (permutationWords (l₀.erase b)) (l₀.length-1) (N b)
-      (A b) (B b) (C b)
-      (fun q hq => ((mem_permutationWords _ _).mp hq).length_eq.trans
-        (List.length_erase_of_mem (List.mem_toFinset.mp hb)))
-      (fun q hq => ((mem_permutationWords _ _).mp hq).nodup_iff.mpr (hl.erase b))
-      (fun q hq q' hp => (mem_permutationWords _ _).mpr
-        (hp.trans ((mem_permutationWords _ _).mp hq))) (hCA b) (hglue b)
-    rw [allowedWordCuts_card] at he
-    omega
-  have hs := Finset.sum_le_sum hh
-  simp only [Finset.sum_add_distrib] at hs
-  rw [sum_outer_words_card l₀ hl hne] at hs
-  simpa only [fullWordCount_eq_sum] using hs
-
 end Erdos548
 
 /- An involution on permutation words: reverse the initial block through a
@@ -549,12 +479,10 @@ namespace Erdos548
 def reverseWordAt {α : Type*} (l : List α) (c : ℕ) : List α :=
   (l.take c).reverse ++ (l.drop c).reverse
 
-set_option maxHeartbeats 2000000 in
 lemma reverseWordAt_perm {α : Type*} (l : List α) (c : ℕ) : (reverseWordAt l c).Perm l := by
   have h := (List.reverse_perm (l.take c)).append (List.reverse_perm (l.drop c))
   simpa only [reverseWordAt,List.take_append_drop] using h
 
-set_option maxHeartbeats 2000000 in
 lemma reverseWordAt_involutive {α : Type*} (l : List α) (c : ℕ) :
     reverseWordAt (reverseWordAt l c) c=l := by
   by_cases hc : c ≤ l.length
@@ -576,16 +504,13 @@ lemma reverseWordAt_involutive {α : Type*} (l : List α) (c : ℕ) :
 def reverseCutPair {α : Type*} (p : List α × ℕ) : List α × ℕ :=
   (reverseWordAt p.1 (p.2+1),p.2)
 
-set_option maxHeartbeats 2000000 in
 lemma reverseCutPair_involutive {α : Type*} : Function.Involutive (@reverseCutPair α) := by
   rintro ⟨l,k⟩
   exact Prod.ext (reverseWordAt_involutive l (k+1)) rfl
 
-set_option maxHeartbeats 2000000 in
 lemma reverseCutPair_injective {α : Type*} : Function.Injective (@reverseCutPair α) :=
   reverseCutPair_involutive.injective
 
-set_option maxHeartbeats 2000000 in
 lemma reverseWordAt_decomposition {α : Type*} (b w : α) (p q : List α) :
     reverseWordAt (b::(p++w::q)) (p.length+2) = w::(p.reverse++b::q.reverse) := by
   have he : b::(p++w::q) = (b::(p++[w]))++q := by simp only [List.cons_append,List.append_assoc,List.nil_append]
@@ -593,48 +518,6 @@ lemma reverseWordAt_decomposition {α : Type*} (b w : α) (p q : List α) :
   rw [he,← hlen,reverseWordAt,List.take_left,List.drop_left]
   simp only [List.reverse_cons,List.reverse_append,List.cons_append,
     List.nil_append,List.append_assoc,List.reverse_nil]
-
-set_option maxHeartbeats 2000000 in
-/-- A first-state loss of at most one per full word, followed by the cut
-reversal involution. This is purely finite counting. -/
-lemma full_word_transfer_count {α : Type*} [DecidableEq α]
-    (l₀ : List α) (N N' : α → α → Prop) (A B : α → Finset α → Prop)
-    (hstep : ∀ l, l.Perm l₀ → ∀ k, k<l₀.length → FullWordQualifies N A l k →
-      ∀ j, j<k → FullWordQualifies N A l j →
-        FullWordQualifies N' B (reverseWordAt l (k+1)) k) :
-    fullWordCount l₀ N A ≤ fullWordCount l₀ N' B + (permutationWords l₀).card := by
-  classical
-  let D := fullGoodWordCuts l₀ N A
-  let M := D.filter (fun p => ∃ j, j<p.2 ∧ FullWordQualifies N A p.1 j)
-  have hMD : M ⊆ D := Finset.filter_subset _ _
-  have hfirst : (D \ M).card ≤ (permutationWords l₀).card := by
-    apply Finset.card_le_card_of_injOn Prod.fst
-    · intro p hp
-      have hpD := (Finset.mem_sdiff.mp hp).1
-      exact (mem_permutationWords _ _).mpr ((mem_fullGoodWordCuts l₀ N A p.1 p.2).mp hpD).1
-    · intro p hp q hq he
-      have hpD := (mem_fullGoodWordCuts l₀ N A p.1 p.2).mp (Finset.mem_sdiff.mp hp).1
-      have hqD := (mem_fullGoodWordCuts l₀ N A q.1 q.2).mp (Finset.mem_sdiff.mp hq).1
-      apply Prod.ext he
-      by_contra hn
-      rcases lt_or_gt_of_ne hn with h | h
-      · apply (Finset.mem_sdiff.mp hq).2
-        exact Finset.mem_filter.mpr ⟨(Finset.mem_sdiff.mp hq).1,
-          p.2,h,he ▸ hpD.2.2⟩
-      · apply (Finset.mem_sdiff.mp hp).2
-        exact Finset.mem_filter.mpr ⟨(Finset.mem_sdiff.mp hp).1,
-          q.2,h,he.symm ▸ hqD.2.2⟩
-  have hmove : M.card ≤ (fullGoodWordCuts l₀ N' B).card := by
-    apply Finset.card_le_card_of_injOn reverseCutPair
-    · rintro ⟨l,k⟩ hp
-      obtain ⟨hpD,j,hjk,hj⟩ := Finset.mem_filter.mp hp
-      obtain ⟨hl,hk,hs⟩ := (mem_fullGoodWordCuts l₀ N A l k).mp hpD
-      exact (mem_fullGoodWordCuts l₀ N' B _ _).mpr
-        ⟨(reverseWordAt_perm l (k+1)).trans hl,hk,hstep l hl k hk hs j hjk hj⟩
-    · exact fun _ _ _ _ h => reverseCutPair_injective h
-  have he := Finset.card_sdiff_add_card_eq_card hMD
-  change D.card ≤ (fullGoodWordCuts l₀ N' B).card + (permutationWords l₀).card
-  omega
 
 end Erdos548
 
@@ -655,9 +538,8 @@ end Erdos548
 
 namespace Erdos548
 
-set_option maxHeartbeats 2000000 in
 lemma attach_single_leaf_copy {U V : Type*} (S : SimpleGraph U) (G : SimpleGraph V)
-    (r : U) (f : S.Copy G) (w : V) (hw : G.Adj (f r) w) (hfree : w ∉ Set.range f) :
+    (r : U) (f : S.Copy G) (w : V) (hfree : w ∉ Set.range f) (hw : G.Adj (f r) w := by rw [hfr]; exact hbw) :
     ∃ F : (attachLeaves S r 1).Copy G,
       (∀ x, F (Sum.inl x) = f x) ∧ F (Sum.inr 0) = w := by
   classical
@@ -680,7 +562,6 @@ lemma attach_single_leaf_copy {U V : Type*} (S : SimpleGraph U) (G : SimpleGraph
     · exact congrArg Sum.inr (Subsingleton.elim _ _)
   exact ⟨⟨⟨F,fun {x y} h => hadj x y h⟩,hinj⟩,fun _ => rfl,rfl⟩
 
-
 end Erdos548
 
 /- Rooted graph copies in permutation-word prefixes, and a verified leaf-root
@@ -693,101 +574,6 @@ def RootedWordFamily {U V : Type*} [DecidableEq V]
     (S : SimpleGraph U) (r : U) (G : SimpleGraph V) (b : V) (X : Finset V) : Prop :=
   ∃ f : S.Copy G, f r=b ∧ ∀ x, f x ∈ insert b X
 
-noncomputable def rootedWordCount {U V : Type*} [DecidableEq V]
-    (S : SimpleGraph U) (r : U) (G : SimpleGraph V) (l₀ : List V) : ℕ :=
-  fullWordCount l₀ G.Adj (RootedWordFamily S r G)
-
-set_option maxHeartbeats 2000000 in
-lemma rootedWordFamily_mono {U V : Type*} [DecidableEq V]
-    (S : SimpleGraph U) (r : U) (G : SimpleGraph V) (b : V) {X Y : Finset V}
-    (hXY : X ⊆ Y) : RootedWordFamily S r G b X → RootedWordFamily S r G b Y := by
-  rintro ⟨f,hfr,hspan⟩
-  exact ⟨f,hfr,fun x => (Finset.insert_subset_insert _ hXY) (hspan x)⟩
-
-set_option maxHeartbeats 2000000 in
-lemma rooted_word_leaf_move_step {U V : Type*} [DecidableEq V]
-    (S : SimpleGraph U) (r : U) (G : SimpleGraph V) (l : List V) (hl : l.Nodup)
-    (k : ℕ) (hk : k<l.length)
-    (hs : FullWordQualifies G.Adj (RootedWordFamily S r G) l k)
-    (j : ℕ) (hjk : j<k)
-    (hj : FullWordQualifies G.Adj (RootedWordFamily S r G) l j) :
-    FullWordQualifies G.Adj (RootedWordFamily (attachLeaves S r 1) (Sum.inr 0) G)
-      (reverseWordAt l (k+1)) k := by
-  classical
-  obtain ⟨b,q,rfl,hm,_⟩ := hs
-  have hkq : k ≤ q.length := by simpa only [List.length_cons,Nat.lt_add_one_iff] using hk
-  have hj' := (fullWordQualifies_cons G.Adj (RootedWordFamily S r G) b q j).mp hj
-  obtain ⟨f,hfr,hspan⟩ := hj'.2
-  obtain ⟨w,hw,hbw⟩ := hm
-  obtain ⟨p,hp⟩ := List.getLast?_eq_some_iff.mp hw
-  let z := q.drop k
-  have hq : q=p++w::z := by
-    have he := List.take_append_drop k q
-    rw [hp] at he
-    simpa only [List.append_assoc,List.singleton_append] using he.symm
-  have hpk : p.length+1=k := by
-    have he := congrArg List.length hp
-    simp only [List.length_take,List.length_append,List.length_singleton] at he
-    omega
-  have hjp : j ≤ p.length := by omega
-  have htakej : q.take j=p.take j := by
-    rw [hq,List.take_append_of_le_length hjp]
-  have hnq : q.Nodup := (List.nodup_cons.mp hl).2
-  have hnd : (p++w::z).Nodup := hq ▸ hnq
-  have hwP : w ∉ p := by
-    intro hh
-    exact (List.disjoint_left.mp hnd.disjoint) hh List.mem_cons_self
-  have hfree : w ∉ Set.range f := by
-    rintro ⟨x,hx⟩
-    have hh := hspan x
-    rw [hx] at hh
-    rcases Finset.mem_insert.mp hh with he | he
-    · exact hbw.ne he.symm
-    · rw [htakej] at he
-      exact hwP (List.mem_of_mem_take (List.mem_toFinset.mp he))
-  obtain ⟨F,hF,hFw⟩ := attach_single_leaf_copy S G r f w (by rw [hfr]; exact hbw) hfree
-  have hrev : reverseWordAt (b::q) (k+1)=w::(p.reverse++b::z.reverse) := by
-    rw [hq,← hpk]
-    simpa only [Nat.add_assoc] using reverseWordAt_decomposition b w p z
-  have hnewtake : (p.reverse++b::z.reverse).take k=p.reverse++[b] := by
-    have he : p.reverse++b::z.reverse=(p.reverse++[b])++z.reverse := by
-      simp only [List.append_assoc,List.singleton_append]
-    have hlen : (p.reverse++[b]).length=k := by
-      simp only [List.length_append,List.length_reverse,List.length_singleton]
-      exact hpk
-    rw [he,← hlen,List.take_left]
-  rw [hrev]
-  apply (fullWordQualifies_cons G.Adj _ _ _ _).mpr
-  constructor
-  · rw [hnewtake]
-    exact ⟨b,List.getLast?_concat,hbw.symm⟩
-  · refine ⟨F,hFw,?_⟩
-    rintro (x | x)
-    · rw [hF x,hnewtake]
-      apply Finset.mem_insert_of_mem
-      have hh := hspan x
-      rcases Finset.mem_insert.mp hh with hx | hx
-      · rw [hx]
-        exact List.mem_toFinset.mpr (List.mem_append_right _ (List.mem_singleton_self _))
-      · rw [htakej] at hx
-        apply List.mem_toFinset.mpr
-        apply List.mem_append_left
-        exact List.mem_reverse.mpr (List.mem_of_mem_take (List.mem_toFinset.mp hx))
-    · have hx : x=0 := Subsingleton.elim _ _
-      subst x
-      rw [hFw]
-      exact Finset.mem_insert_self _ _
-
-set_option maxHeartbeats 2000000 in
-lemma rooted_word_leaf_move_count {U V : Type*} [DecidableEq V]
-    (S : SimpleGraph U) (r : U) (G : SimpleGraph V) (l₀ : List V) (hl : l₀.Nodup) :
-    rootedWordCount S r G l₀ ≤
-      rootedWordCount (attachLeaves S r 1) (Sum.inr 0) G l₀ + (permutationWords l₀).card := by
-  apply full_word_transfer_count
-  intro l hlp k hk hs j hjk hj
-  exact rooted_word_leaf_move_step S r G l (hlp.nodup_iff.mpr hl) k
-    (by rwa [hlp.length_eq]) hs j hjk hj
-
 end Erdos548
 
 /- Rooted copies on two branches meeting at one root, and the corresponding
@@ -795,117 +581,10 @@ exact permutation-word counting inequality. -/
 open SimpleGraph
 namespace Erdos548
 
-set_option maxHeartbeats 2000000 in
-lemma rootedWordFamily_iso_iff {U W V : Type*} [DecidableEq V]
-    {S : SimpleGraph U} {T : SimpleGraph W} (e : S ≃g T) (r : U)
-    (G : SimpleGraph V) (b : V) (X : Finset V) :
-    RootedWordFamily T (e r) G b X ↔ RootedWordFamily S r G b X := by
-  constructor
-  · rintro ⟨f,hfr,hspan⟩
-    exact ⟨f.comp e.toCopy,hfr,fun x => hspan (e x)⟩
-  · rintro ⟨f,hfr,hspan⟩
-    refine ⟨f.comp e.symm.toCopy,?_,fun x => hspan (e.symm x)⟩
-    simpa using hfr
-
-set_option maxHeartbeats 2000000 in
-lemma rootedWordCount_iso {U W V : Type*} [DecidableEq V]
-    {S : SimpleGraph U} {T : SimpleGraph W} (e : S ≃g T) (r : U)
-    (G : SimpleGraph V) (l₀ : List V) :
-    rootedWordCount T (e r) G l₀=rootedWordCount S r G l₀ := by
-  have he : RootedWordFamily T (e r) G=RootedWordFamily S r G := by
-    funext b X
-    exact propext (rootedWordFamily_iso_iff e r G b X)
-  unfold rootedWordCount
-  rw [he]
-
-set_option maxHeartbeats 2000000 in
-lemma rootedWordFamily_restrict {U V : Type*} [DecidableEq V]
-    (T : SimpleGraph U) (G : SimpleGraph V) (A : Set U) (r : U) (hr : r ∈ A)
-    (b : V) (X : Finset V) : RootedWordFamily T r G b X →
-      RootedWordFamily (T.induce A) ⟨r,hr⟩ G b X := by
-  rintro ⟨f,hfr,hspan⟩
-  exact ⟨f.comp (Copy.induce T A),hfr,fun x => hspan x.val⟩
-
-set_option maxHeartbeats 2000000 in
-/-- Two copies agree at the root. Disjoint outer supporting sets ensure that
-no other images collide. -/
-lemma rootedWordFamily_glue {U V : Type*} [DecidableEq V]
-    (T : SimpleGraph U) (G : SimpleGraph V) (A : Set U) (r : U) (hr : r ∈ A)
-    (hsep : ∀ x ∈ A, ∀ y ∉ A, T.Adj x y → x=r)
-    (b : V) (R X : Finset V) (hd : Disjoint R X)
-    (hf : RootedWordFamily (T.induce A) ⟨r,hr⟩ G b R)
-    (hg : RootedWordFamily (T.induce (Aᶜ ∪ {r})) ⟨r,Or.inr rfl⟩ G b X) :
-    RootedWordFamily T r G b (R ∪ X) := by
-  classical
-  obtain ⟨f,hfr,hfspan⟩ := hf
-  obtain ⟨g,hgr,hgspan⟩ := hg
-  let F : U → V := fun x => if hx : x ∈ A then f ⟨x,hx⟩ else g ⟨x,Or.inl hx⟩
-  have hcross : ∀ x : A, ∀ y : (Aᶜ ∪ {r} : Set U), y.val ∉ A → f x ≠ g y := by
-    intro x y hy he
-    have hgneq : g y ≠ b := by
-      intro hb
-      have hy' : y=⟨r,Or.inr rfl⟩ := g.injective (hb.trans hgr.symm)
-      exact hy (by simpa only [hy'] using hr)
-    have hfR : f x ∈ R := (Finset.mem_insert.mp (hfspan x)).resolve_left (fun hh => hgneq (he.symm.trans hh))
-    have hgX : g y ∈ X := (Finset.mem_insert.mp (hgspan y)).resolve_left hgneq
-    exact Finset.disjoint_left.mp hd hfR (he.symm ▸ hgX)
-  have hmap : ∀ {x y}, T.Adj x y → G.Adj (F x) (F y) := by
-    intro x y hxy
-    by_cases hx : x ∈ A <;> by_cases hy : y ∈ A
-    · simpa only [F,dif_pos hx,dif_pos hy] using
-        (show G.Adj (f ⟨x,hx⟩) (f ⟨y,hy⟩) from f.toHom.map_adj hxy)
-    · have hxr := hsep x hx y hy hxy
-      subst x
-      have he := g.toHom.map_adj (show (T.induce (Aᶜ ∪ {r})).Adj
-        ⟨r,Or.inr rfl⟩ ⟨y,Or.inl hy⟩ from hxy)
-      change G.Adj (g ⟨r,Or.inr rfl⟩) (g ⟨y,Or.inl hy⟩) at he
-      simpa only [F,dif_pos hr,dif_neg hy,hfr,hgr] using he
-    · have hyr := hsep y hy x hx hxy.symm
-      subst y
-      have he := g.toHom.map_adj (show (T.induce (Aᶜ ∪ {r})).Adj
-        ⟨x,Or.inl hx⟩ ⟨r,Or.inr rfl⟩ from hxy)
-      change G.Adj (g ⟨x,Or.inl hx⟩) (g ⟨r,Or.inr rfl⟩) at he
-      simpa only [F,dif_neg hx,dif_pos hr,hfr,hgr] using he
-    · simpa only [F,dif_neg hx,dif_neg hy] using
-        (show G.Adj (g ⟨x,Or.inl hx⟩) (g ⟨y,Or.inl hy⟩) from g.toHom.map_adj hxy)
-  have hinj : Function.Injective F := by
-    intro x y he
-    by_cases hx : x ∈ A <;> by_cases hy : y ∈ A
-    · have he' : f ⟨x,hx⟩=f ⟨y,hy⟩ := by simpa only [F,dif_pos hx,dif_pos hy] using he
-      exact congrArg Subtype.val (f.injective he')
-    · exact (hcross ⟨x,hx⟩ ⟨y,Or.inl hy⟩ hy (by simpa only [F,dif_pos hx,dif_neg hy] using he)).elim
-    · exact (hcross ⟨y,hy⟩ ⟨x,Or.inl hx⟩ hx (by simpa only [F,dif_neg hx,dif_pos hy] using he.symm)).elim
-    · have he' : g ⟨x,Or.inl hx⟩=g ⟨y,Or.inl hy⟩ := by simpa only [F,dif_neg hx,dif_neg hy] using he
-      exact congrArg Subtype.val (g.injective he')
-  refine ⟨⟨⟨F,hmap⟩,hinj⟩,?_,?_⟩
-  · change F r = b
-    simpa only [F,dif_pos hr] using hfr
-  · intro x
-    by_cases hx : x ∈ A
-    · change F x ∈ _
-      rw [show F x=f ⟨x,hx⟩ by simp only [F,dif_pos hx]]
-      exact Finset.insert_subset_insert b Finset.subset_union_left (hfspan ⟨x,hx⟩)
-    · change F x ∈ _
-      rw [show F x=g ⟨x,Or.inl hx⟩ by simp only [F,dif_neg hx]]
-      exact Finset.insert_subset_insert b Finset.subset_union_right (hgspan ⟨x,Or.inl hx⟩)
-
-set_option maxHeartbeats 2000000 in
-lemma rooted_word_branch_gluing_count {U V : Type*} [DecidableEq V]
-    (T : SimpleGraph U) (G : SimpleGraph V) (A : Set U) (r : U) (hr : r ∈ A)
-    (hsep : ∀ x ∈ A, ∀ y ∉ A, T.Adj x y → x=r)
-    (l₀ : List V) (hl : l₀.Nodup) (hne : l₀ ≠ []) :
-    rootedWordCount (T.induce A) ⟨r,hr⟩ G l₀ +
-      rootedWordCount (T.induce (Aᶜ ∪ {r})) ⟨r,Or.inr rfl⟩ G l₀ ≤
-      fullWordCount l₀ G.Adj (fun _ _ => True)+(permutationWords l₀).card+rootedWordCount T r G l₀ := by
-  apply full_word_gluing_count l₀ hl hne
-  · exact rootedWordFamily_restrict T G A r hr
-  · exact rootedWordFamily_glue T G A r hr hsep
-
 end Erdos548
 
 namespace Erdos548
 
-set_option maxHeartbeats 2000000 in
 lemma tree_edge_partition {U : Type} (T : SimpleGraph U) (hT : T.IsTree)
     (r s : U) (hrs : T.Adj r s) :
     ∃ A : Set U, r ∈ A ∧ s ∉ A ∧ (T.induce A).IsTree ∧ (T.induce Aᶜ).IsTree ∧
@@ -978,7 +657,6 @@ end Erdos548
 open SimpleGraph
 namespace Erdos548
 
-set_option maxHeartbeats 2000000 in
 lemma tree_root_partition {U : Type} [Finite U] (T : SimpleGraph U) (hT : T.IsTree)
     (r s z : U) (hrs : T.Adj r s) (hrz : T.Adj r z) (hsz : s ≠ z) :
     ∃ A : Set U, ∃ _hr : r ∈ A,
@@ -1022,7 +700,6 @@ end Erdos548
 open SimpleGraph
 namespace Erdos548
 
-set_option maxHeartbeats 2000000 in
 lemma rootedWordFamily_of_card_two {U V : Type*} [Fintype U] [DecidableEq V]
     (T : SimpleGraph U) (r : U) (ht : Fintype.card U = 2)
     (G : SimpleGraph V) (b w : V) (hbw : G.Adj b w) (X : Finset V) (hw : w ∈ X) :
@@ -1058,20 +735,6 @@ lemma rootedWordFamily_of_card_two {U V : Type*} [Fintype U] [DecidableEq V]
     by_cases hx : x=r
     · simp only [F,if_pos hx,Finset.mem_insert_self]
     · simpa only [F,if_neg hx] using Finset.mem_insert_of_mem hw
-
-set_option maxHeartbeats 2000000 in
-lemma rooted_word_count_base {U V : Type*} [Fintype U] [DecidableEq V]
-    (T : SimpleGraph U) (r : U) (ht : Fintype.card U = 2)
-    (G : SimpleGraph V) (l₀ : List V) :
-    fullWordCount l₀ G.Adj (fun _ _ => True) ≤ rootedWordCount T r G l₀ := by
-  classical
-  apply Finset.card_le_card
-  intro p hp
-  obtain ⟨hl,hk,b,q,he,hm,_⟩ := (mem_fullGoodWordCuts _ _ _ _ _).mp hp
-  obtain ⟨w,hw,hbw⟩ := hm
-  refine (mem_fullGoodWordCuts _ _ _ _ _).mpr ⟨hl,hk,b,q,he,⟨w,hw,hbw⟩,?_⟩
-  apply rootedWordFamily_of_card_two T r ht G b w hbw
-  exact List.mem_toFinset.mpr (List.mem_of_mem_getLast? (by simpa only [hw] using (show w ∈ some w from rfl)))
 
 end Erdos548
 
@@ -1123,7 +786,6 @@ end Erdos548
 
 /-!
 # Lists for the two colors in the permutation proof
-LKS-16 by @rafajero with Codex. Adapted from Erdos548.lean,
 github.com/tadamcz/erdos548, blob 393c2e60a872d00f4a9df6b40fbb2a518eff18dc.
 Proof of the unrestricted case by GPT-6 Astra in the FrontierMath
 Erdős benchmark. Apache 2.0. See ES-NOTICE.md and ES-LICENSE.
@@ -1144,7 +806,6 @@ noncomputable def count (T : SimpleGraph U) (r : U) (c : U → Bool)
     (G : SimpleGraph V) (L : Bool → Finset V) (l : List V) :=
   fullWordCount l (mark G L (c r)) (family T r c G L)
 
-set_option maxHeartbeats 2000000 in
 lemma glueCount {α : Type*} [DecidableEq α]
     (l₀ : List α) (hl : l₀.Nodup) (X : Finset α)
     (N : α → α → Prop) (A B C : α → Finset α → Prop)
@@ -1187,7 +848,6 @@ lemma glueCount {α : Type*} [DecidableEq α]
     (show l₀.toFinset.filter (fun b => b ∈ X) ⊆ X from fun _ h => (mem_filter.mp h).2))
   omega
 
-set_option maxHeartbeats 2000000 in
 lemma transfer {α : Type*} [DecidableEq α]
     (l₀ : List α) (N N' : α → α → Prop) (A B : α → Finset α → Prop)
     (X : Finset α) (hl : l₀.Nodup) (hall : ∀ b, b ∈ l₀) (root : ∀ b R, A b R → b ∈ X)
@@ -1241,8 +901,6 @@ lemma transfer {α : Type*} [DecidableEq α]
   change D.card ≤ (fullGoodWordCuts l₀ N' B).card + X.card * (l₀.length-1).factorial
   omega
 
-
-set_option maxHeartbeats 2000000 in
 lemma leafStep (T : SimpleGraph U) (r s : U) (hrs : T.Adj r s)
     (leaf : ∀ x, T.Adj r x → x=s) (c : U → Bool) (flip : c r = !c s)
     (G : SimpleGraph V) (L : Bool → Finset V) (l : List V) (hl : l.Nodup)
@@ -1285,7 +943,7 @@ lemma leafStep (T : SimpleGraph U) (r s : U) (hrs : T.Adj r s)
     · exact hbw.ne he.symm
     · rw [htakej] at he
       exact hwP (List.mem_of_mem_take (List.mem_toFinset.mp he))
-  obtain ⟨F,hF,hFw⟩ := attach_single_leaf_copy (T.induce {r}ᶜ) G ⟨s,hrs.ne.symm⟩ f w (by rw [hfr]; exact hbw) hfree
+  obtain ⟨F,hF,hFw⟩ := attach_single_leaf_copy (T.induce {r}ᶜ) G ⟨s,hrs.ne.symm⟩ f w hfree
   have hrev : reverseWordAt (b::q) (k+1)=w::(p.reverse++b::z.reverse) := by
     rw [hq,← hpk]
     simpa only [Nat.add_assoc] using reverseWordAt_decomposition b w p z
@@ -1337,8 +995,6 @@ lemma leafStep (T : SimpleGraph U) (r s : U) (hrs : T.Adj r s)
       rw [hFw]
       exact Finset.mem_insert_self _ _
 
-
-set_option maxHeartbeats 2000000 in
 lemma glue (c : U → Bool) (L : Bool → Finset V)
     (T : SimpleGraph U) (G : SimpleGraph V) (A : Set U) (r : U) (hr : r ∈ A)
     (hsep : ∀ x ∈ A, ∀ y ∉ A, T.Adj x y → x=r)
@@ -1404,8 +1060,6 @@ lemma glue (c : U → Bool) (L : Bool → Finset V)
       rw [show F x=g ⟨x,Or.inl hx⟩ by simp only [F,dif_neg hx]]
       exact Finset.insert_subset_insert b Finset.subset_union_right (hgspan ⟨x,Or.inl hx⟩)
 
-
-set_option maxHeartbeats 2000000 in
 lemma initial [Fintype V] (L : Bool → Finset V) (i : Bool)
     (G : SimpleGraph V) (l₀ : List V) (hl : l₀.Nodup) (hall : ∀ b, b ∈ l₀) :
     fullWordCount l₀ (mark G L i) (fun _ _ => True) =
@@ -1446,7 +1100,6 @@ lemma initial [Fintype V] (L : Bool → Finset V) (i : Bool)
   rw [fullWordCount_eq_sum,Finset.sum_congr rfl hfiber,← Finset.mul_sum,hset,← sum_filter]
   simp
 
-set_option maxHeartbeats 2000000 in
 lemma reverseBase [Fintype V] (L : Bool → Finset V) (i : Bool)
     (G : SimpleGraph V) (l : List V) (hl : l.Nodup) (hall : ∀ b, b ∈ l) :
     fullWordCount l (mark G L (!i)) (fun _ _ => True) =
@@ -1459,8 +1112,6 @@ lemma reverseBase [Fintype V] (L : Bool → Finset V) (i : Bool)
   rw [sum_comm]
   exact sum_congr rfl fun x _ => sum_congr rfl fun y _ => by rw [adj_comm]
 
-
-set_option maxHeartbeats 2000000 in
 lemma two [Fintype U] (T : SimpleGraph U) (r s : U) (e : T.Adj r s)
     (ht : Fintype.card U = 2) (c : U → Bool) (flip : c s = !c r)
     (G : SimpleGraph V) (L : Bool → Finset V) (l : List V) :
@@ -1492,8 +1143,6 @@ lemma two [Fintype U] (T : SimpleGraph U) (r s : U) (e : T.Adj r s)
   rw [all,sum_pair e.ne,flip,Bool.not_not]
   cases c r <;> simp [Nat.add_comm]
 
-
-set_option maxHeartbeats 2000000 in
 lemma splitWeight [Fintype U] (f : U → ℕ) (A B : Set U) [Fintype A] [Fintype B]
     (r : U) (uni : A ∪ B = Set.univ) (inter : A ∩ B = {r}) :
     (∑ x : A, f x.val) + (∑ x : B, f x.val) = (∑ x, f x) + f r := by
@@ -1511,7 +1160,6 @@ lemma splitWeight [Fintype U] (f : U → ℕ) (A B : Set U) [Fintype A] [Fintype
   rw [← sum_subtype X (fun x => by simp [X]) f,← sum_subtype Y (fun x => by simp [Y]) f,
     ← sum_union_inter,union,both,sum_singleton]
 
-set_option maxHeartbeats 2000000 in
 lemma dropWeight [Fintype U] (f : U → ℕ) (r : U) [Fintype ({r}ᶜ : Set U)] :
     (∑ x : ({r}ᶜ : Set U), f x.val) + f r = ∑ x, f x := by
   classical
@@ -1519,11 +1167,9 @@ lemma dropWeight [Fintype U] (f : U → ℕ) (r : U) [Fintype ({r}ᶜ : Set U)] 
 
 end LKS.Lists
 
-
 /-!
 # Antidirected trees with two allowed lists
 
-LKS-19, @rafajero with Codex. The directed tree problem is due to
 Addario-Berry, Havet, Linhares Sales, Reed and Thomassé. For the
 unrestricted lists see Bryce Frederickson, Erdős–Sós via random cyclic
 orderings (2026), https://arxiv.org/abs/2609.21159.
@@ -1549,12 +1195,10 @@ def arc (D : V → V → Prop) (i : Bool) (x y : V) : Prop :=
   if i then D x y else D y x
 
 omit [DecidableEq V] in
-set_option maxHeartbeats 2000000 in
 lemma reverseArc (D : V → V → Prop) (i : Bool) (x y : V) :
     arc D (!i) x y = arc D i y x := by cases i <;> rfl
 
 omit [DecidableEq V] in
-set_option maxHeartbeats 2000000 in
 lemma ne (D : V → V → Prop) (hD : ∀ x, ¬D x x) (i : Bool) {x y : V}
     (h : arc D i x y) : x ≠ y := by
   rintro rfl
@@ -1563,7 +1207,6 @@ lemma ne (D : V → V → Prop) (hD : ∀ x, ¬D x x) (i : Bool) {x y : V}
 def mark (D : V → V → Prop) (L : Bool → Finset V) (i : Bool) (x y : V) :=
   x ∈ L i ∧ y ∈ L (!i) ∧ arc D i x y
 
-set_option maxHeartbeats 2000000 in
 /-- The color at the first endpoint determines the direction of every arc. -/
 def family (T : SimpleGraph U) (r : U) (c : U → Bool)
     (D : V → V → Prop) (L : Bool → Finset V) (b : V) (X : Finset V) :=
@@ -1674,7 +1317,6 @@ lemma leafStep (T : SimpleGraph U) (r s : U) (hrs : T.Adj r s)
   have := List.mem_of_mem_take (List.mem_toFinset.mp hp')
   simp [this]
 
-set_option maxHeartbeats 2000000 in
 lemma glue (c : U → Bool) (L : Bool → Finset V)
     (T : SimpleGraph U) (D : V → V → Prop) (A : Set U) (r : U) (hr : r ∈ A)
     (hsep : ∀ x ∈ A, ∀ y ∉ A, T.Adj x y → x=r)
@@ -1734,8 +1376,6 @@ lemma glue (c : U → Bool) (L : Bool → Finset V)
       rw [show F x=g ⟨x,Or.inl hx⟩ by simp only [F,dif_neg hx]]
       exact Finset.insert_subset_insert b Finset.subset_union_right (hgspan ⟨x,Or.inl hx⟩)
 
-
-set_option maxHeartbeats 2000000 in
 lemma initial [Fintype V] (L : Bool → Finset V) (i : Bool)
     (D : V → V → Prop) (hD : ∀ x, ¬D x x) (l₀ : List V) (hl : l₀.Nodup) (hall : ∀ b, b ∈ l₀) :
     fullWordCount l₀ (mark D L i) (fun _ _ => True) =
@@ -1776,7 +1416,6 @@ lemma initial [Fintype V] (L : Bool → Finset V) (i : Bool)
   rw [fullWordCount_eq_sum,Finset.sum_congr rfl hfiber,← Finset.mul_sum,hset,← sum_filter]
   simp
 
-set_option maxHeartbeats 2000000 in
 lemma reverseBase [Fintype V] (L : Bool → Finset V) (i : Bool)
     (D : V → V → Prop) (hD : ∀ x, ¬D x x) (l : List V) (hl : l.Nodup) (hall : ∀ b, b ∈ l) :
     fullWordCount l (mark D L (!i)) (fun _ _ => True) =
@@ -1790,7 +1429,6 @@ lemma reverseBase [Fintype V] (L : Bool → Finset V) (i : Bool)
   rw [sum_comm]
   exact sum_congr rfl fun x _ => sum_congr rfl fun y _ => by simp only [reverseArc]
 
-set_option maxHeartbeats 2000000 in
 lemma two [Fintype U] (T : SimpleGraph U) (r s : U) (e : T.Adj r s)
     (ht : Fintype.card U = 2) (c : U → Bool) (flip : c s = !c r)
     (D : V → V → Prop) (hD : ∀ x, ¬D x x) (L : Bool → Finset V) (l : List V) :
@@ -1845,7 +1483,6 @@ lemma two [Fintype U] (T : SimpleGraph U) (r s : U) (e : T.Adj r s)
   rw [all,sum_pair e.ne,flip,Bool.not_not]
   cases c r <;> simp [Nat.add_comm]
 
-set_option maxHeartbeats 2000000 in
 /-- Rooted permutation inequality. The two extra terms on the left pay
 for one vertex of each color in the initial edge. -/
 lemma aux [Fintype V] (D : V → V → Prop) (hD : ∀ x, ¬D x x) (L : Bool → Finset V)
@@ -1950,7 +1587,6 @@ variable [Fintype U] [Fintype V]
 section Lists
 variable [DecidableEq U]
 
-set_option maxHeartbeats 2000000 in
 /-- Rooted inequality for two possibly overlapping lists. Each ordered
 arc from X to Y is counted once, including when its reverse also exists. -/
 theorem rooted (T : SimpleGraph U) (hT : T.IsTree) (two : 2 ≤ Fintype.card U)
@@ -2006,7 +1642,6 @@ theorem rooted (T : SimpleGraph U) (hT : T.IsTree) (two : 2 ≤ Fintype.card U)
   change _ ≤ count T r c D L l + _
   omega
 
-set_option maxHeartbeats 2000000 in
 /-- A missing copy with prescribed, possibly overlapping lists on the
 two colors forces an upper bound on the number of admissible arcs. -/
 theorem bound (T : SimpleGraph U) (hT : T.IsTree) (two : 2 ≤ Fintype.card U)

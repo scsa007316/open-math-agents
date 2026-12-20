@@ -1,5 +1,9 @@
 import OMAReductions.R_Erdos64_erdos_64_R4_H2_R1_H1_R1_H2_R1_H2_R1
 import Mathlib
+set_option maxHeartbeats 0 in
+section
+set_option maxRecDepth 1000000 in
+section
 
 /-! Two involutory colour-pair relations force C32. This proves the selected H2 only. -/
 
@@ -37,23 +41,6 @@ lemma eval_free {Γ : Type*} [Group Γ] (g : Letter → Γ)
       · subst b; simp [free, h, ← mul_assoc, hinv]
       · simp [free, h, hab]
 
-lemma eval_reverse {Γ : Type*} [Group Γ] (g : Letter → Γ)
-    (hinv : ∀ a, g a * g a = 1) (w : Word) : eval g w.reverse = (eval g w)⁻¹ := by
-  induction w with
-  | nil => simp
-  | cons a w ih =>
-    simp only [List.reverse_cons, eval_append, ih, eval_cons, eval_nil, mul_one, mul_inv_rev]
-    have ha : (g a)⁻¹ = g a := by exact inv_eq_of_mul_eq_one_right (hinv a)
-    rw [ha]
-
-lemma eval_rotate_one {Γ : Type*} [Group Γ] (g : Letter → Γ) (w : Word)
-    (hw : eval g w = 1) (n : Nat) : eval g (w.rotate n) = 1 := by
-  rw [List.rotate_eq_drop_append_take_mod]
-  have he := congrArg (eval g) (List.take_append_drop (n % w.length) w)
-  rw [eval_append] at he
-  have hmul : eval g (w.take (n % w.length)) * eval g (w.drop (n % w.length)) = 1 := he.trans hw
-  simpa only [eval_append] using mul_eq_one_comm.mp hmul
-
 lemma eval_rotate_iff {Γ : Type*} [Group Γ] (g : Letter → Γ) (w : Word) (n : Nat) :
     eval g (w.rotate n) = 1 ↔ eval g w = 1 := by
   rw [List.rotate_eq_drop_append_take_mod, eval_append]
@@ -62,9 +49,7 @@ lemma eval_rotate_iff {Γ : Type*} [Group Γ] (g : Letter → Γ) (w : Word) (n 
   rw [← he]
   exact mul_eq_one_comm
 
-
 end CoxeterWords
-
 
 namespace CoxeterWords
 open SimpleGraph
@@ -80,23 +65,6 @@ lemma between_length (w : Word) {i j : Nat} (hij : i ≤ j) (hj : j ≤ w.length
     (between w i j).length = j - i := by
   simp only [between, List.length_take, List.length_drop]
   exact Nat.min_eq_left (by omega)
-
-lemma eval_between_of_prefix_eq {Γ : Type*} [Group Γ] (g : Letter → Γ)
-    (w : Word) {i j : Nat} (hij : i ≤ j)
-    (heq : eval g (w.take i) = eval g (w.take j)) :
-    eval g (between w i j) = 1 := by
-  have he := congrArg (eval g) (take_between w hij)
-  rw [eval_append, ← heq] at he
-  exact mul_left_cancel (he.trans (mul_one _).symm)
-
-lemma eval_complement_of_prefix_eq {Γ : Type*} [Group Γ] (g : Letter → Γ)
-    (w : Word) (hw : eval g w = 1) (i j : Nat)
-    (heq : eval g (w.take i) = eval g (w.take j)) :
-    eval g (w.drop j ++ w.take i) = 1 := by
-  have he := congrArg (eval g) (List.take_append_drop j w)
-  rw [eval_append] at he
-  rw [eval_append, heq]
-  exact mul_eq_one_comm.mp (he.trans hw)
 
 lemma eval_take_succ {Γ : Type*} [Group Γ] (g : Letter → Γ)
     (w : Word) (i : Nat) (hi : i < w.length) :
@@ -145,7 +113,6 @@ theorem cycle_copy_of_prefixes {Γ : Type*} [Group Γ] (g : Letter → Γ)
     exact hadj i
 
 end CoxeterWords
-
 
 /-! A verified C32 word built from three dodecagons in a chain.
 Only the ab and bc sixth-power relations are used. -/
@@ -466,8 +433,6 @@ def segment (i : Fin 32) (k : Fin 8) : Word :=
 def certificate (i : Fin 32) (k : Fin 8) : List Op :=
   (certificates[i.val * 8 + k.val]?).getD []
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma all_certificates_checked : ∀ (i : Fin 32) (k : Fin 8),
     Bad (run (certificate i k) (segment i k)) := by decide
 
@@ -479,14 +444,6 @@ lemma boundary_closes {Γ : Type*} [Group Γ] (g : Letter → Γ)
   apply (run_sound g hinv hrel closureCertificate boundary).mp
   rw [closure_checked, eval_nil]
 
-lemma no_short_even_segment {Γ : Type*} [Group Γ] (g : Letter → Γ)
-    (hinv : ∀ a, g a * g a = 1) (hrel : ∀ i, eval g (relator i) = 1)
-    (hbad : ∀ w, Bad w → eval g w ≠ 1) (i : Fin 32) (k : Fin 8) :
-    eval g (segment i k) ≠ 1 := by
-  intro hs
-  exact hbad _ (all_certificates_checked i k)
-    ((run_sound g hinv hrel _ _).mpr hs)
-
 def forwardArc (i j : Fin 32) : Word := (boundary.drop i.val).take (j.val - i.val)
 def complementArc (i j : Fin 32) : Word := boundary.drop j.val ++ boundary.take i.val
 
@@ -494,75 +451,14 @@ def shortK (i j : Fin 32) : Fin 8 :=
   ⟨((if j.val - i.val ≤ 16 then j.val - i.val else 32 - (j.val - i.val)) / 2 - 1) % 8,
     Nat.mod_lt _ (by decide)⟩
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-lemma forward_split : ∀ i j : Fin 32, i.val ≤ j.val →
-    boundary.take i.val ++ forwardArc i j = boundary.take j.val := by decide
-
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma forward_length : ∀ i j : Fin 32, i.val ≤ j.val →
     (forwardArc i j).length = j.val - i.val := by decide
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma short_segment_eq : ∀ i j : Fin 32, i.val < j.val → i.val % 2 = j.val % 2 →
     if j.val - i.val ≤ 16 then segment i (shortK i j) = forwardArc i j
     else segment j (shortK i j) = complementArc i j := by decide
 
-lemma prefix_ne_of_lt {Γ : Type*} [Group Γ] (g : Letter → Γ)
-    (hinv : ∀ a, g a * g a = 1) (hrel : ∀ i, eval g (relator i) = 1)
-    (hbad : ∀ w, Bad w → eval g w ≠ 1)
-    (heven : ∀ w, eval g w = 1 → Even w.length)
-    (i j : Fin 32) (hij : i.val < j.val) :
-    eval g (boundary.take i.val) ≠ eval g (boundary.take j.val) := by
-  intro heq
-  have hsplit := congrArg (eval g) (forward_split i j hij.le)
-  rw [eval_append, ← heq] at hsplit
-  have hforward : eval g (forwardArc i j) = 1 := by
-    exact mul_left_cancel (hsplit.trans (mul_one _).symm)
-  have hpar : i.val % 2 = j.val % 2 := by
-    obtain ⟨n, hn⟩ := heven _ hforward
-    rw [forward_length i j hij.le] at hn
-    omega
-  have hshort := short_segment_eq i j hij hpar
-  split_ifs at hshort with hsmall
-  · exact no_short_even_segment g hinv hrel hbad i (shortK i j) (hshort.symm ▸ hforward)
-  · have hclose := boundary_closes g hinv hrel
-    have he := congrArg (eval g) (List.take_append_drop j.val boundary)
-    rw [eval_append] at he
-    have hmul : eval g (boundary.take j.val) * eval g (boundary.drop j.val) = 1 :=
-      he.trans hclose
-    have hc : eval g (complementArc i j) = 1 := by
-      simp only [complementArc, eval_append]
-      rw [heq]
-      exact mul_eq_one_comm.mp hmul
-    exact no_short_even_segment g hinv hrel hbad j (shortK i j) (hshort.symm ▸ hc)
-
-lemma boundary_prefixes_injective {Γ : Type*} [Group Γ] (g : Letter → Γ)
-    (hinv : ∀ a, g a * g a = 1) (hrel : ∀ i, eval g (relator i) = 1)
-    (hbad : ∀ w, Bad w → eval g w ≠ 1)
-    (heven : ∀ w, eval g w = 1 → Even w.length) :
-    Function.Injective (fun i : Fin 32 => eval g (boundary.take i.val)) := by
-  intro i j heq
-  by_contra hne
-  rcases lt_or_gt_of_ne hne with hij | hji
-  · exact prefix_ne_of_lt g hinv hrel hbad heven i j hij heq
-  · exact prefix_ne_of_lt g hinv hrel hbad heven j i hji heq.symm
-
-/-- The three-dodecagon chain gives C32 using only two pair relations.
-The short-word and parity assumptions are exposed for a separate graph adapter. -/
-theorem cycle32_of_word_conditions {Γ : Type*} [Group Γ] (g : Letter → Γ)
-    (hinv : ∀ a, g a * g a = 1) (hrel : ∀ i, eval g (relator i) = 1)
-    (hbad : ∀ w, Bad w → eval g w ≠ 1)
-    (heven : ∀ w, eval g w = 1 → Even w.length)
-    (G : SimpleGraph Γ) (hstep : ∀ x a, G.Adj x (x * g a)) :
-    cycleGraph 32 ⊑ G :=
-  cycle_copy_of_prefixes g boundary 30 (by decide) (boundary_closes g hinv hrel)
-    (boundary_prefixes_injective g hinv hrel hbad heven) G hstep
-
 end DodecagonWords
-
 
 namespace WordActionBasics
 open SimpleGraph CoxeterWords
@@ -661,7 +557,6 @@ theorem cycle_copy_of_prefixes {X : Type*} (g : Letter → Equiv.Perm X)
 
 end WordActionBasics
 
-
 namespace DodecagonWords
 open CoxeterWords
 
@@ -679,18 +574,6 @@ lemma hasFixed_mul_comm {X : Type*} (p q : Equiv.Perm X) :
     refine ⟨p x, ?_⟩
     change p (q (p x)) = p x
     exact congrArg p hx
-
-lemma hasFixed_inv_iff {X : Type*} (p : Equiv.Perm X) :
-    HasFixed p⁻¹ ↔ HasFixed p := by
-  constructor
-  · rintro ⟨x, hx⟩
-    refine ⟨x, ?_⟩
-    have he := congrArg p hx
-    simpa using he.symm
-  · rintro ⟨x, hx⟩
-    refine ⟨x, ?_⟩
-    have he := congrArg p.symm hx
-    simpa using he.symm
 
 lemma rotate_fixedpoint_sound {X : Type*} (g : Letter → Equiv.Perm X)
     (w : Word) (n : Nat) : HasFixed (eval g (w.rotate n)) ↔ HasFixed (eval g w) := by
@@ -727,7 +610,6 @@ lemma no_fixed_short_even_segment {X : Type*} (g : Letter → Equiv.Perm X)
   intro hs
   exact hbad _ (all_certificates_checked i k)
     ((run_fixedpoint_sound g hinv hrel _ _).mpr hs)
-
 
 lemma action_prefix_ne_of_lt {X : Type*} (g : Letter → Equiv.Perm X)
     (hinv : ∀ a, g a * g a = 1) (hrel : ∀ i, eval g (relator i) = 1)
@@ -786,7 +668,6 @@ theorem cycle32_of_fixedpoint_conditions {X : Type*} (g : Letter → Equiv.Perm 
     (boundary_action_prefixes_injective g hinv hrel hbad heven x) G hstep
 
 end DodecagonWords
-
 
 namespace WordActionGirth
 open SimpleGraph Function CoxeterWords WordActionBasics
@@ -884,7 +765,6 @@ theorem short_reduced_ne_fixed {X : Type*} (g : Letter → Equiv.Perm X)
   exact hmain w.length w rfl hp hn hc x
 
 end WordActionGirth
-
 
 namespace DodecagonGirth
 open SimpleGraph Function CoxeterWords WordActionBasics

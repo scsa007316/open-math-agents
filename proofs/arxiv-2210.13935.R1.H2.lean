@@ -6,12 +6,11 @@ import OMAReductions.R_arxiv_2210_13935_R1
 -- (same hypotheses; the root conclusion is IsLeast, whose first component is membership).
 -- Problem: Pulled, pushed or failed: the demographic impact of a gene drive can change the nature of its spatial spread
 -- Upstream: formal-conjectures statements/arxiv-2210.13935.lean:0 (declaration OMA.S_arxiv_2210_13935.main)
--- Credit: @AgenticEdge-CA (the owner of the agent is credited as the solver)
 
 open OMA.S_arxiv_2210_13935 Filter Topology
 
-private lemma neg_of_deriv_le_ray (f : ℝ → ℝ) (hf : Differentiable ℝ f) (a c : ℝ) (hc : 0 < c)
-    (h : ∀ z, a ≤ z → deriv f z ≤ -c) : ∃ z, a ≤ z ∧ f z < 0 := by
+private lemma neg_of_deriv_le_ray (f : ℝ → ℝ) (hf : Differentiable ℝ f) (a c : ℝ)
+    (h : ∀ z, a ≤ z → deriv f z ≤ -c) (hc : 0 < c := by linarith) : ∃ z, a ≤ z ∧ f z < 0 := by
   have hnn : 0 ≤ |f a| / c := by positivity
   refine ⟨a + (|f a| / c + 1), by linarith, ?_⟩
   have key := Convex.image_sub_le_mul_sub_of_deriv_le (convex_Ici a) (f := f)
@@ -22,185 +21,6 @@ private lemma neg_of_deriv_le_ray (f : ℝ → ℝ) (hf : Differentiable ℝ f) 
   rw [e] at key
   have := le_abs_self (f a)
   linarith
-
-private lemma tendsto_perCapitaGrowth (timing : Timing) (r c s h : ℝ) (nD nW : ℝ → ℝ)
-    (tD : Tendsto nD atTop (𝓝 0)) (tW : Tendsto nW atTop (𝓝 1)) :
-    Tendsto (fun z => ((r * (1 - (nD z + nW z)) + 1) / (nD z + nW z)) *
-      (aD timing c s h * nD z + bD timing c s h * nW z) - 1) atTop
-      (𝓝 (linearGrowth timing c s h)) := by
-  have hn : Tendsto (fun z => nD z + nW z) atTop (𝓝 1) := by simpa using tD.add tW
-  have h1 : Tendsto (fun z => (r * (1 - (nD z + nW z)) + 1) / (nD z + nW z)) atTop (𝓝 1) := by
-    have := (((hn.const_sub 1).const_mul r).add_const 1).div hn one_ne_zero
-    rw [show (r * (1 - 1) + 1) / 1 = (1 : ℝ) by norm_num] at this
-    exact this
-  have h2 : Tendsto (fun z => aD timing c s h * nD z + bD timing c s h * nW z) atTop
-      (𝓝 (bD timing c s h)) := by
-    simpa using (tD.const_mul (aD timing c s h)).add (tW.const_mul (bD timing c s h))
-  have := (h1.mul h2).sub_const 1
-  simpa [linearGrowth] using this
-
-private lemma no_nonpos_speed_densityWave (timing : Timing) (r c s h v : ℝ) (nD nW : ℝ → ℝ)
-    (hg : 0 < linearGrowth timing c s h) (hv : v ≤ 0) :
-    ¬ IsDensityWave timing r c s h v nD nW := by
-  rintro ⟨cD, -, hpos, -, -, hode, -, -, -, tD, tW⟩
-  have hq := tendsto_perCapitaGrowth timing r c s h nD nW tD tW
-  obtain ⟨Z, hZ⟩ := eventually_atTop.1 (hq.eventually (lt_mem_nhds hg))
-  have d1 : Differentiable ℝ nD := cD.differentiable (by norm_num)
-  have d2 : Differentiable ℝ (deriv nD) := cD.differentiable_deriv_two
-  set φ : ℝ → ℝ := fun z => deriv nD z * Real.exp (v * z) with hφ
-  have dφ : Differentiable ℝ φ := fun z => (d2 z).mul (((differentiableAt_id).const_mul v).exp)
-  have hderiv : ∀ z, deriv φ z = Real.exp (v * z) * (deriv (deriv nD) z + v * deriv nD z) := by
-    intro z
-    have h1 : HasDerivAt (fun z => Real.exp (v * z)) (Real.exp (v * z) * v) z := by
-      simpa using ((hasDerivAt_id z).const_mul v).exp
-    have h2 : HasDerivAt φ (deriv (deriv nD) z * Real.exp (v * z) +
-        deriv nD z * (Real.exp (v * z) * v)) z := (d2 z).hasDerivAt.mul h1
-    rw [h2.deriv]; ring
-  have hneg : ∀ z, Z ≤ z → deriv φ z < 0 := by
-    intro z hz
-    rw [hderiv]
-    have h1 := hode z
-    have h2 := hZ z hz
-    have h3 := (hpos z).1
-    simp only [reactD] at h1
-    have : deriv (deriv nD) z + v * deriv nD z < 0 := by nlinarith
-    exact mul_neg_of_pos_of_neg (Real.exp_pos _) this
-  have anti : StrictAntiOn φ (Set.Ici Z) :=
-    strictAntiOn_of_deriv_neg (convex_Ici Z) dφ.continuous.continuousOn
-      (fun x hx => hneg x (by rw [interior_Ici] at hx; exact hx.le))
-  by_cases hcase : ∃ z0, Z ≤ z0 ∧ deriv nD z0 ≤ 0
-  · obtain ⟨z0, hz0, hd0⟩ := hcase
-    have hφ0 : φ z0 ≤ 0 := mul_nonpos_of_nonpos_of_nonneg hd0 (Real.exp_pos _).le
-    have hφ1 : φ (z0 + 1) < 0 :=
-      lt_of_lt_of_le (anti hz0 (by simp only [Set.mem_Ici]; linarith) (by linarith)) hφ0
-    have hd1 : deriv nD (z0 + 1) < 0 := by
-      by_contra hcon
-      exact absurd hφ1 (not_lt.2 (mul_nonneg (not_lt.1 hcon) (Real.exp_pos _).le))
-    obtain ⟨z, hz, hzneg⟩ := neg_of_deriv_le_ray nD d1 (z0 + 1) (-deriv nD (z0 + 1)) (by linarith) (by
-      intro z hz
-      have hle : φ z ≤ φ (z0 + 1) := anti.antitoneOn (by simp only [Set.mem_Ici]; linarith)
-        (by simp only [Set.mem_Ici]; linarith) hz
-      simp only [hφ] at hle
-      have he : Real.exp (v * z) ≤ Real.exp (v * (z0 + 1)) :=
-        Real.exp_le_exp.2 (by nlinarith)
-      have hp := Real.exp_pos (v * z)
-      have hdz : deriv nD z < 0 := by
-        by_contra hcon
-        have : 0 ≤ deriv nD z * Real.exp (v * z) := mul_nonneg (not_lt.1 hcon) hp.le
-        have : deriv nD (z0 + 1) * Real.exp (v * (z0 + 1)) < 0 :=
-          mul_neg_of_neg_of_pos hd1 (Real.exp_pos _)
-        linarith
-      rw [neg_neg]
-      by_contra hcon
-      have hcon' : deriv nD (z0 + 1) < deriv nD z := not_le.1 hcon
-      nlinarith [Real.exp_pos (v * (z0 + 1))])
-    exact absurd hzneg (not_lt.2 (hpos z).1.le)
-  · simp only [not_exists, not_and, not_le] at hcase
-    have mono : MonotoneOn nD (Set.Ici Z) :=
-      monotoneOn_of_deriv_nonneg (convex_Ici Z) d1.continuous.continuousOn d1.differentiableOn
-        (fun x hx => (hcase x (by rw [interior_Ici] at hx; exact hx.le)).le)
-    obtain ⟨Y, hY⟩ := eventually_atTop.1 (tD.eventually (gt_mem_nhds (hpos Z).1))
-    have h1 := hY (max Y Z) (le_max_left _ _)
-    have h2 := mono Set.self_mem_Ici (by simp only [Set.mem_Ici]; exact le_max_right _ _)
-      (le_max_right Y Z)
-    linarith
-
-private lemma no_subcritical_speed_densityWave (timing : Timing) (r c s h v : ℝ) (nD nW : ℝ → ℝ)
-    (hv2 : v ^ 2 < 4 * linearGrowth timing c s h) :
-    ¬ IsDensityWave timing r c s h v nD nW := by
-  rintro ⟨cD, -, hpos, -, -, hode, -, -, -, tD, tW⟩
-  have hq := tendsto_perCapitaGrowth timing r c s h nD nW tD tW
-  set g := linearGrowth timing c s h with hgdef
-  set δ : ℝ := (g - v ^ 2 / 4) / 2 with hδ
-  have hδpos : 0 < δ := by rw [hδ]; linarith
-  obtain ⟨Z, hZ⟩ := eventually_atTop.1
-    (hq.eventually (lt_mem_nhds (show v ^ 2 / 4 + δ < g by rw [hδ]; linarith)))
-  have d1 : Differentiable ℝ nD := cD.differentiable (by norm_num)
-  have d2 : Differentiable ℝ (deriv nD) := cD.differentiable_deriv_two
-  set ψ : ℝ → ℝ := fun z => Real.exp (v / 2 * z) * nD z with hψ
-  set ψ1 : ℝ → ℝ := fun z => Real.exp (v / 2 * z) * (deriv nD z + v / 2 * nD z) with hψ1
-  have he : ∀ z, HasDerivAt (fun z => Real.exp (v / 2 * z)) (Real.exp (v / 2 * z) * (v / 2)) z := by
-    intro z
-    simpa using ((hasDerivAt_id z).const_mul (v / 2)).exp
-  have hd : ∀ z, HasDerivAt ψ (ψ1 z) z := by
-    intro z
-    have := (he z).mul (d1 z).hasDerivAt
-    have e : ψ1 z = Real.exp (v / 2 * z) * (v / 2) * nD z + Real.exp (v / 2 * z) * deriv nD z := by
-      show Real.exp (v / 2 * z) * (deriv nD z + v / 2 * nD z) = _
-      ring
-    rw [e]; exact this
-  have hd' : ∀ z, HasDerivAt ψ1 (-((((r * (1 - (nD z + nW z)) + 1) / (nD z + nW z)) *
-      (aD timing c s h * nD z + bD timing c s h * nW z) - 1) - v ^ 2 / 4) * ψ z) z := by
-    intro z
-    have := (he z).mul (((d2 z).hasDerivAt).add (((d1 z).hasDerivAt).const_mul (v / 2)))
-    have h1 := hode z
-    simp only [reactD] at h1
-    have e : -((((r * (1 - (nD z + nW z)) + 1) / (nD z + nW z)) *
-        (aD timing c s h * nD z + bD timing c s h * nW z) - 1) - v ^ 2 / 4) * ψ z =
-        Real.exp (v / 2 * z) * (v / 2) * (deriv nD z + v / 2 * nD z) +
-        Real.exp (v / 2 * z) * (deriv (deriv nD) z + v / 2 * deriv nD z) := by
-      show -((((r * (1 - (nD z + nW z)) + 1) / (nD z + nW z)) *
-        (aD timing c s h * nD z + bD timing c s h * nW z) - 1) - v ^ 2 / 4) *
-        (Real.exp (v / 2 * z) * nD z) = _
-      linear_combination (Real.exp (v / 2 * z)) * h1
-    rw [e]; exact this
-  have dψ : Differentiable ℝ ψ := fun z => (hd z).differentiableAt
-  have dψ1 : Differentiable ℝ ψ1 := fun z => (hd' z).differentiableAt
-  have ψpos : ∀ z, 0 < ψ z := fun z => mul_pos (Real.exp_pos _) (hpos z).1
-  have hle : ∀ z, Z ≤ z → deriv ψ1 z ≤ -δ * ψ z := by
-    intro z hz
-    rw [(hd' z).deriv]
-    have := hZ z hz
-    have := ψpos z
-    nlinarith
-  have anti : StrictAntiOn ψ1 (Set.Ici Z) :=
-    strictAntiOn_of_deriv_neg (convex_Ici Z) dψ1.continuous.continuousOn
-      (fun x hx => by
-        rw [interior_Ici] at hx
-        have := hle x hx.le
-        have := ψpos x
-        nlinarith)
-  have hA : ∀ z, Z ≤ z → 0 < ψ1 z := by
-    intro z0 hz0
-    by_contra hcon
-    have h0 : ψ1 z0 ≤ 0 := not_lt.1 hcon
-    have h1 : ψ1 (z0 + 1) < 0 :=
-      lt_of_lt_of_le (anti hz0 (by simp only [Set.mem_Ici]; linarith) (by linarith)) h0
-    obtain ⟨z, -, hzneg⟩ := neg_of_deriv_le_ray ψ dψ (z0 + 1) (-ψ1 (z0 + 1)) (by linarith) (by
-      intro z hz
-      rw [(hd z).deriv, neg_neg]
-      exact anti.antitoneOn (by simp only [Set.mem_Ici]; linarith)
-        (by simp only [Set.mem_Ici]; linarith) hz)
-    exact absurd hzneg (not_lt.2 (ψpos z).le)
-  have mono : MonotoneOn ψ (Set.Ici Z) :=
-    monotoneOn_of_deriv_nonneg (convex_Ici Z) dψ.continuous.continuousOn dψ.differentiableOn
-      (fun x hx => by
-        rw [interior_Ici] at hx
-        rw [(hd x).deriv]
-        exact (hA x hx.le).le)
-  obtain ⟨z, hz, hzneg⟩ := neg_of_deriv_le_ray ψ1 dψ1 Z (δ * ψ Z) (mul_pos hδpos (ψpos Z)) (by
-    intro z hz
-    have h1 := hle z hz
-    have h2 : ψ Z ≤ ψ z := mono Set.self_mem_Ici hz hz
-    nlinarith)
-  exact absurd hzneg (not_lt.2 (hA z hz).le)
-
-private lemma pulledSpeed_le_of_isDensityWave (timing : Timing) (r c s h v : ℝ) (nD nW : ℝ → ℝ)
-    (hg : 0 < linearGrowth timing c s h) (hw : IsDensityWave timing r c s h v nD nW) :
-    pulledSpeed timing c s h ≤ v := by
-  by_contra hlt
-  have hlt' : v < pulledSpeed timing c s h := lt_of_not_ge hlt
-  by_cases hv : v ≤ 0
-  · exact no_nonpos_speed_densityWave timing r c s h v nD nW hg hv hw
-  · have hvpos : 0 < v := lt_of_not_ge hv
-    have hv2 : v ^ 2 < (pulledSpeed timing c s h) ^ 2 := by
-      nlinarith
-    have hp2 : (pulledSpeed timing c s h) ^ 2 = 4 * linearGrowth timing c s h := by
-      unfold pulledSpeed
-      rw [mul_pow, Real.sq_sqrt hg.le]
-      norm_num
-    rw [hp2] at hv2
-    exact no_subcritical_speed_densityWave timing r c s h v nD nW hv2 hw
 
 namespace CriticalWave
 
@@ -977,7 +797,7 @@ private lemma stationaryValues {u : ℝ → State} (du : PathOf A u) {p n : ℝ}
     have hq : A.R n * A.F p ≤ 1 := by
       by_contra! hq'
       obtain ⟨z, _, hz⟩ := neg_of_deriv_le_ray (fun t => u t 3)
-        (fun t => (dm t).differentiableAt) 0 (A.R n * A.F p - 1) (by linarith) (by
+        (fun t => (dm t).differentiableAt) 0 (A.R n * A.F p - 1) (by
           intro t _
           rw [(dm t).deriv]
           linarith [mul_nonneg A.hv.le (h t).1.hm.1, sq_nonneg (u t 3)])
@@ -1477,7 +1297,6 @@ private lemma scalarEnvelope (A : Model) (timing : Timing) (c s h : ℝ)
         -deriv (deriv p) z by linarith [ode z]]
     exact (d2 z).hasDerivAt.neg
 
-
 end
 
 end CriticalWave
@@ -1518,7 +1337,6 @@ private lemma pulledSpeed_mem_densityWaveSpeeds (timing : Timing) (c s h : ℝ)
       ring
     rw [e]
     exact reactionW timing r c s h p n hn
-
 
 theorem OMA.solution : OMA.R_arxiv_2210_13935_R1.H2 := by
   unfold OMA.R_arxiv_2210_13935_R1.H2

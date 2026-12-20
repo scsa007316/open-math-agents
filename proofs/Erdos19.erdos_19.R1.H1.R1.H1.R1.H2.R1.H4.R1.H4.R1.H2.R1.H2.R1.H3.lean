@@ -1,4 +1,8 @@
 import OMAReductions.R_Erdos19_erdos_19_R1_H1_R1_H1_R1_H2_R1_H4_R1_H4_R1_H2_R1_H2_R1
+set_option maxHeartbeats 0 in
+section
+set_option maxRecDepth 32768 in
+section
 
 /-! Degree-nine absorption through three incident pairs at all but one high vertex. -/
 
@@ -385,185 +389,130 @@ private lemma batch_mem {n : Nat} {ss : List (List Nat)} {ws : List Nat}
       · exact ⟨w, hb'.1⟩
       · exact ih hb'.2 hs
 
-set_option maxRecDepth 16384 in
 private def w4_0 : List Nat := [
 ]
-set_option maxRecDepth 16384 in
 private def w4_1 : List Nat := [
 ]
-set_option maxRecDepth 16384 in
 private def w4_2 : List Nat := [
 ]
-set_option maxRecDepth 16384 in
 private def w4_3 : List Nat := [
   0x221a89325325b
 ]
-set_option maxRecDepth 16384 in
 private def w4_4 : List Nat := [
 ]
-set_option maxRecDepth 16384 in
 private def w4_5 : List Nat := [
 ]
-set_option maxRecDepth 16384 in
 private def w4_6 : List Nat := [
 ]
-set_option maxRecDepth 16384 in
 private def w4_7 : List Nat := [
 ]
-set_option maxRecDepth 16384 in
 private def w4_8 : List Nat := [
 ]
-set_option maxRecDepth 16384 in
 private def w4_9 : List Nat := [
 ]
-set_option maxRecDepth 16384 in
 private def w4_10 : List Nat := [
 ]
-set_option maxRecDepth 16384 in
 private def w4_11 : List Nat := [
 ]
-set_option maxRecDepth 16384 in
 private def w4_12 : List Nat := [
 ]
-set_option maxRecDepth 16384 in
 private def w4_13 : List Nat := [
 ]
-set_option maxRecDepth 16384 in
 private def w4_14 : List Nat := [
 ]
-set_option maxRecDepth 16384 in
 private def w5_0 : List Nat := [
   0x349429a2c98c441b
 ]
-set_option maxRecDepth 16384 in
 private def w5_1 : List Nat := [
 ]
-set_option maxRecDepth 16384 in
 private def w5_2 : List Nat := [
 ]
-set_option maxRecDepth 16384 in
 private def w5_3 : List Nat := [
   0x385b49951988b712,0x385b49951988b712
 ]
-set_option maxRecDepth 16384 in
 private def w5_4 : List Nat := [
 ]
-set_option maxRecDepth 16384 in
 private def w5_5 : List Nat := [
 ]
-set_option maxRecDepth 16384 in
 private def w5_6 : List Nat := [
   0x2c98c421a5126e24e4,0x16434235126e24e1,0x4848d971a893709,0x8434d971a893709,0x16434235126e22e1
 ]
-set_option maxRecDepth 16384 in
 private def w5_7 : List Nat := [
 ]
-set_option maxRecDepth 16384 in
 private def w5_8 : List Nat := [
 ]
-set_option maxRecDepth 16384 in
 private def w5_9 : List Nat := [
   0x26546612d0883712,0x50a48b4631106dc909,0x4ca48c25a1106dc709,0x48a90c2520d08dc4db,0x264c2520d08dc4db,0x244b26310869c4db
 ]
-set_option maxRecDepth 16384 in
 private def w5_10 : List Nat := [
   0x249325b3108434e3
 ]
-set_option maxRecDepth 16384 in
 private def w5_11 : List Nat := [
 ]
-set_option maxRecDepth 16384 in
 private def w5_12 : List Nat := [
   0x68b9142922d18c441b,0x36542922d18c441b,0x34532a330968441b
 ]
-set_option maxRecDepth 16384 in
 private def w5_13 : List Nat := [
 ]
-set_option maxRecDepth 16384 in
 private def w5_14 : List Nat := [
 ]
-set_option maxRecDepth 16384 in
 private def w6_0 : List Nat := [
   0x1d2e24d2b4c66c158923312,0x1c2ea54a88c66c158923312
 ]
-set_option maxRecDepth 16384 in
 private def w6_1 : List Nat := [
 ]
-set_option maxRecDepth 16384 in
 private def w6_2 : List Nat := [
 ]
-set_option maxRecDepth 16384 in
 private def w6_3 : List Nat := [
   0x84541b51ab0d6648cc49d2e2,0x84541b51ab0d6648cc49d2e2,0x422a0dba5c4a3561acc912,0x422a0dba5c4a3561acc912,0x322215b85b4a94d9a8c712,0x422a51ab0d6648cc49d2e2
 ]
-set_option maxRecDepth 16384 in
 private def w6_4 : List Nat := [
 ]
-set_option maxRecDepth 16384 in
 private def w6_5 : List Nat := [
 ]
-set_option maxRecDepth 16384 in
 private def w6_6 : List Nat := [
   0x211506e331274b8956a4,0x211506e331274b8956a4,0x9118b2331274b8956a4,0x144c46c108a836ab5246624e9,0x164c46b108a836a3563a5c912,0x164c46b108a836a3563a5c912,
   0x5931084342b5528e24e9,0x164a46d1488836e3762ad4909,0xc26a1488836e3762ad4909,0xb2621086856e96daa94709,0x612d0a444e3762ad4909,0xd8621086856aa51ba5c911,
   0x622d884342b5528dd311
 ]
-set_option maxRecDepth 16384 in
 private def w6_7 : List Nat := [
   0xc26a118b2331274b8956a4
 ]
-set_option maxRecDepth 16384 in
 private def w6_8 : List Nat := [
 ]
-set_option maxRecDepth 16384 in
 private def w6_9 : List Nat := [
   0x24554a430968d6291106e3312,0x26554a330968d6291106e24ed,0x26554a330968d6291106e24ec,0x132aa51984b46b148883712,0x61291b052220dbadc909,0x61291b052220dbadc909,
   0x1429a2c9a8c6291106dd709,0x61291b0521a11badc909,0x26554a330968d6290d88a22ec,0x132aa51984b46b148883711,0x26554a330948d8291106dd6e4,0x26554a330948d8291106dd6e4,
   0x1329230968d6291106dd4e3,0x132aa30948d8290d08dd6e4,0x9930968d6291106dd4e3
 ]
-set_option maxRecDepth 16384 in
 private def w6_10 : List Nat := [
   0x132aa291b0c2230d0a5d6e4,0x995116cc26a118a434eb,0x132aa30948d8290d08dd6e4
 ]
-set_option maxRecDepth 16384 in
 private def w6_11 : List Nat := [
   0x995528cc25a358a4441b
 ]
-set_option maxRecDepth 16384 in
 private def w6_12 : List Nat := [
   0x995528cc25a358a4441b,0x995528cc25a358a4441b,0x995528cc25a358a4441b,0x99512acc252360a43423,0x995528cc25a358a4441b
 ]
-set_option maxRecDepth 16384 in
 private def w6_13 : List Nat := [
   0x99512acc252360a43423
 ]
-set_option maxRecDepth 16384 in
-private def w6_14 : List Nat := [
-  0x995528cc25a358a4441b
-]
-set_option maxRecDepth 16384 in
 private def w7_0 : List Nat := [
   0xa94d2d4e263360a866249146de4eb,0xa94d2d4e263360a866249146de4eb,0x2a544b43898cd832158923312,0x2a544b43898cd832158923312,0x2a544b43898cd832158923312,0xb14d2b4c273360a846349146de4eb
 ]
-set_option maxRecDepth 16384 in
 private def w7_1 : List Nat := [
 ]
-set_option maxRecDepth 16384 in
 private def w7_2 : List Nat := [
 ]
-set_option maxRecDepth 16384 in
 private def w7_3 : List Nat := [
   0x18888586a39992431b793ad68ad,0x18888586a39992431b793ad68ad,0x188a84662399b2431b793ad68ad,0x152a35a1c8d6649146de2ea,0x162a3561a8e664793b63312,0x162a3561a8e664793b63312,
   0x152a35a1c8d66478baa3312,0x1d2e27a2c546ac391acc912,0x1d2e27a2c546ac391acc912,0x1d2e27a2c546ac391acc912,0x1d2e27a2c536ad3918cd912,0x162a3561a8c873793b63312,
   0x152a35a1c8d66478baa3312,0x188a84662399b2431b793ad68ad
 ]
-set_option maxRecDepth 16384 in
 private def w7_4 : List Nat := [
 ]
-set_option maxRecDepth 16384 in
 private def w7_5 : List Nat := [
 ]
-set_option maxRecDepth 16384 in
 private def w7_6 : List Nat := [
   0x34968ea31118b2451b793ad68ad,0x34968e63215892451b5a2b5e2ea,0x3898cd83215891d4f55a2b63312,0x3898cd83215891d4f55a2b63312,0x3498ce83215891e2ea59ab23312,0x38990d62a118d1e4ed59ab23312,
   0x3498ce83215891e2ea59ab23312,0x34968ea2a118d164ab5248a36f1,0x54231a2c956a48cc49e2ed,0x54231a2c956a48cc49e2ed,0x311ccd82a118d164ab5246624f1,0x34988e631118b164ab523d1db12,
@@ -571,53 +520,41 @@ private def w7_6 : List Nat := [
   0x541b1abc5c6ec592ad4909,0x52221a3c5c6ec592ad4909,0x442b1a3c5b6ed5928d5909,0x52221a3c5c6ec592ad4909,0x38988d61b1a8a958a3593d1db11,0x34988e624190ad68aa51bc5d911,
   0x38988d62a0d8d564a3563d1db11,0x188e66c1508c68b255a9232f1
 ]
-set_option maxRecDepth 16384 in
 private def w7_7 : List Nat := [
   0x36944e8350d0ade2ea59ab23312,0x3498ce83215891e2ea59ab23312
 ]
-set_option maxRecDepth 16384 in
 private def w7_8 : List Nat := [
 ]
-set_option maxRecDepth 16384 in
 private def w7_9 : List Nat := [
   0x2a534b53898cd83215892451b,0x58a6d5a6a319d0642b1246624f5,0x2c544ac3518ce832158923312,0x54a896671319b0642b123d1db12,0x54a896671319b0642b123d1db12,0x2a544b33898cd8321589224f4,
   0x54a8966713516c6423163d1db12,0x2c544ac3518ce832158923312,0x58a8d586a2d9d4642b123d1db09,0x58a8d586a2d9d4642b123d1db09,0x58a89366a319d0642b123cdd909,0x58a89566a2d9d46423163d1db09,
   0x2c5446a319d0642b123cdd909,0x58a89565b3a9a85823193d1db11,0x2c544ab321a8e62c1908de911,0x58a89566a2d9d46423163d1db11,0x54a8966712d9b454231a3c9d6e4,0x54a8966712d9b454231a3c9d6e4,
   0x54a696671311b054231a3c9d6e4,0x54a696671311ac541b1abc9c6ec,0x54a696671311b054231a3c9d6e4,0x54a696671311ac541b1abc9c6ec,0x2a56671311b054231a3c9d6e4
 ]
-set_option maxRecDepth 16384 in
 private def w7_10 : List Nat := [
   0x2c544ac3518ce832158923312,0x2ad32b239984d42c110c5e8ed,0x2ad42b2321c4d43414889e6ec,0x2ad42b2399a4b431110b1e8ed,0x2a544b4389a8c63215891e6ec
 ]
-set_option maxRecDepth 16384 in
 private def w7_11 : List Nat := [
   0x134a1559a4c473188a846f4
 ]
-set_option maxRecDepth 16384 in
 private def w7_12 : List Nat := [
   0x74b89e6b14dab4d4633a0c85624,0x74b89e6b14dab4d4633a0c85624,0x74b69e6b1512b0d4633a0c85624,0x74b69e6b1512acd45b3a8c8462c,0x74b69e6b1512b0d4633a0c85624,0x74b69e6b1512acd45b3a8c8462c,
   0x3a5e6b1512b0d4633a0c85624
 ]
-set_option maxRecDepth 16384 in
 private def w7_13 : List Nat := [
   0x74b69e6b1512b0d4633a0c85624
 ]
-set_option maxRecDepth 16384 in
 private def w7_14 : List Nat := [
 ]
-set_option maxRecDepth 16384 in
 private def w8_0 : List Nat := [
   0x1d8b06b298d48de2fa6dae564ad,0x1d8b06b298d48de2fa6dae564ad,0x1d8906d298d48de2fa6dae554b5,0x172b2561acf8751d8d05b299146df4f3,0x162ba521ccd87d1d8d05af9793ae451b,0x162ba521ccd87d1d8d05af9793ae451b,
   0x162ba521ccd87d1d8d05af9793ae451b,0x1f2f275ae948b6399b0fa3b1a0b63312,0x1f2f275ae948b6399b0fa3b1a0b63312,0x1f2f275aa978b5399b0fa3b1a0b63312,0x1f2f275aa968bd39990fc3b160d63312,0x1629a5f1ccd87d1d8b468f9793ae451b,
   0x162aa5e1ccd87d1d8d05af9793ae451b,0x198b07b2989491e2da7dae554b5
 ]
-set_option maxRecDepth 16384 in
 private def w8_1 : List Nat := [
 ]
-set_option maxRecDepth 16384 in
 private def w8_2 : List Nat := [
 ]
-set_option maxRecDepth 16384 in
 private def w8_3 : List Nat := [
   0x94c6a46f17d36d72aa5a9ece86d,0x94c6a46f17d36d72aa5a9ece86d,0x94c6a46f17d36d72a25b1ecd875,0x94c6a46f1693f172a25b1ecd875,0xc4742b121ecd87594c6a46f97936d7ab6,0xc454231e1ecd87594c8a36b95a2b5f4f3,
   0xa464231e1ecd87578be9d6b95a2b6451b,0xa464231e1ecd87578be9d6b95a2b6451b,0xa464231e1ecd87578be9d6b95a2b6451b,0x8434331f1ecd87578be9d6b956ad2451b,0xa464231e1ecd87578be9d6b95a2b6451b,0xc4742b122cd58bd3d9d0db299146df2f2,
@@ -626,14 +563,11 @@ private def w8_3 : List Nat := [
   0x6222158f1f2ea7a2cd48be3d9b0eb12,0x6222158f1f2ea7aacd58bd3d9d0db12,0xc434231f2d556bc3e9b0e6f9793b63312,0xc454241dad556bc3e9ccd8f9793b63312,0xc4442b1e2cd58bd3d990ecf9753d63312,0x6222158f166ac5e9ece86d90c69f2f2,
   0x847c1a199c8c67c78badf4b956ad2451b,0xa464231e1ecd87578be9d6b95a2b6451b
 ]
-set_option maxRecDepth 16384 in
 private def w8_4 : List Nat := [
   0x94c6a46f1693f172a25b1ecd875
 ]
-set_option maxRecDepth 16384 in
 private def w8_5 : List Nat := [
 ]
-set_option maxRecDepth 16384 in
 private def w8_6 : List Nat := [
   0x188e8562494c6a46f97936d7ab6,0x1c4d4633e0e4642b124a6451b7d3cd7ab6,0x184b47b3b0c47423163e5e4eb9146d78b5,0x1a4b4733e8c47423163e5e4eb9146d78b5,0x188e8562494c8a36bb5a2b5f2f2,0x1c4d4633e0e4642b122ed68ad9146df4f6,
   0x1c4d4633e0e4642b122ed68ad9146df4f6,0x1a4b4733e8c4742b122ed68ad9146df2f2,0x188e856247cba9eabb5a2b63312,0x188e856247cba9eabb5a2b63312,0x188e856247cba9eabb5a2b63312,0x188e856247cb89ecbb562d63312,
@@ -644,14 +578,11 @@ private def w8_6 : List Nat := [
   0x1c4d4633e0e4642b123cdd8fd5dad15b09,0x1c4c46b3e0e454231a3cdc8fe5dab16b09,0x1c4c46b3e0e4541b1abcdd8fd5dad15b09,0x1c4c46b3e0e454231a3cdc8fe5dab16b09,0xe26a3e0e4342b1abcdd8fd5dad15b09,0xd25a399f4623a118b176b456c8a36f9,
   0x124b6753f0c47823152f556b27cbd1db11,0x1a4b6753d0c47823152f564ab7cbd1db11,0x1a4c8723d8c4782215ae946b67cbb1eb11,0x1a4e45b3e8c454231e2ed58b57cbd1db11,0xd263391f06224150ed74b3563e5eb19
 ]
-set_option maxRecDepth 16384 in
 private def w8_7 : List Nat := [
   0x18cd8713d0cc7c19112ed5ab490c69f2f2,0x1acb27a3a8cc52221e2ed68ad90c69f2f2,0x120f822327aba9f2bd562ce3312,0x168c4343b7abe5d4bd59ab23312,0x188e856247cb89ecbb562d63312,0x164d4733e8c4442b1e2ed68ad90c69f2f2
 ]
-set_option maxRecDepth 16384 in
 private def w8_8 : List Nat := [
 ]
-set_option maxRecDepth 16384 in
 private def w8_9 : List Nat := [
   0x28554bb5a1c4f463360e4642b124a6451b,0x2a534bb5a9c4f463360e4642b1248a36fe,0x1529a5dad4e27a319b0723215892451b,0x389e8c66c1c8c856248cc49faf6,0x389e8c66c1c8c856248cc49faf6,0x2a544bb5a1c4f463360e4642b1246624fd,
   0x389e8c66c1c8c856248cc49faf6,0x152925e2d4e25a3d9b47232118b2451b,0x2a544bb5a1c4f463360e4642b123f5ed12,0x2a544bb5a1c4f463360e4642b123f5ed12,0x2a544bb5a1c4f463360e4642b123f1eb12,0x2a544bb5a1c4f463360e4642b123f5ed12,
@@ -661,251 +592,96 @@ private def w8_9 : List Nat := [
   0x2a544b35e1c4f463360e4642b123ede8ed,0x2a544b35e1c4f463360e4642b123ede8ed,0x2a534b35e9c4d4633e0e4642b123edd8f5,0x2a544b35e1c4d45b3e8e46423163ede8ed,0x2a534b35e9c4d4633e0e4642b123edd8f5,0x2a524bc5a9c4b46b3e8e44433163ede8ed,
   0x2a544b35e1c4d45b3e8e46423163ede8ed
 ]
-set_option maxRecDepth 16384 in
 private def w8_10 : List Nat := [
   0x29162aa5d9b4a27a3a0d4721a15c6624fd,0x389e8c66c1c8c856248cc49faf6,0x24534b55f148b27d3b0cc782214bede8ed,0x24958b55c9acb47d388cc782214bede8ed,0x28d34b95b1ace8613d0cc7829113edd8f5,0x28d52b25e1ace25a3e8cc7222163ede8ed,
   0x2a534b35e9c4d4633e0e4642b123edd8f5,0x2a524bc5a9c4b46b3e8e44433163ede8ed
 ]
-set_option maxRecDepth 16384 in
 private def w8_11 : List Nat := [
   0x136bd54ac8d862389ec68231c8a9f8f5,0x136bd54ac8d862389ec68231c8a9f8f5
 ]
-set_option maxRecDepth 16384 in
 private def w8_12 : List Nat := [
   0x54a8976b4389e8c66c1c8c85624,0x54a8976b4389e8c66c1c8c85624,0x54a8976b4389e8c66c1c8c85624,0x54a8976b4389e8c66c1c8c85624,0x54a8976b4389e8b66d1c8c8462c,0x54a8976b4389e8c66c1c8c85624,
   0x54a4978b538968f66d1c888662c,0x54a8976b4389e8b66d1c8c8462c
 ]
-set_option maxRecDepth 16384 in
 private def w8_13 : List Nat := [
   0x54a8976b4389e8c66c1c8c85624,0x54a4978b538968f66d1c888662c
 ]
-set_option maxRecDepth 16384 in
 private def w8_14 : List Nat := [
 ]
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ok4_0 : batch 4 (keys 4 0) w4_0 = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ok4_1 : batch 4 (keys 4 1) w4_1 = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ok4_2 : batch 4 (keys 4 2) w4_2 = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ok4_3 : batch 4 (keys 4 3) w4_3 = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ok4_4 : batch 4 (keys 4 4) w4_4 = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ok4_5 : batch 4 (keys 4 5) w4_5 = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ok4_6 : batch 4 (keys 4 6) w4_6 = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ok4_7 : batch 4 (keys 4 7) w4_7 = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ok4_8 : batch 4 (keys 4 8) w4_8 = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ok4_9 : batch 4 (keys 4 9) w4_9 = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ok4_10 : batch 4 (keys 4 10) w4_10 = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ok4_11 : batch 4 (keys 4 11) w4_11 = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ok4_12 : batch 4 (keys 4 12) w4_12 = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ok4_13 : batch 4 (keys 4 13) w4_13 = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ok4_14 : batch 4 (keys 4 14) w4_14 = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ok5_0 : batch 5 (keys 5 0) w5_0 = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ok5_1 : batch 5 (keys 5 1) w5_1 = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ok5_2 : batch 5 (keys 5 2) w5_2 = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ok5_3 : batch 5 (keys 5 3) w5_3 = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ok5_4 : batch 5 (keys 5 4) w5_4 = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ok5_5 : batch 5 (keys 5 5) w5_5 = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ok5_6 : batch 5 (keys 5 6) w5_6 = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ok5_7 : batch 5 (keys 5 7) w5_7 = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ok5_8 : batch 5 (keys 5 8) w5_8 = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ok5_9 : batch 5 (keys 5 9) w5_9 = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ok5_10 : batch 5 (keys 5 10) w5_10 = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ok5_11 : batch 5 (keys 5 11) w5_11 = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ok5_12 : batch 5 (keys 5 12) w5_12 = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ok5_13 : batch 5 (keys 5 13) w5_13 = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ok5_14 : batch 5 (keys 5 14) w5_14 = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ok6_0 : batch 6 (keys 6 0) w6_0 = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ok6_1 : batch 6 (keys 6 1) w6_1 = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ok6_2 : batch 6 (keys 6 2) w6_2 = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ok6_3 : batch 6 (keys 6 3) w6_3 = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ok6_4 : batch 6 (keys 6 4) w6_4 = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ok6_5 : batch 6 (keys 6 5) w6_5 = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ok6_6 : batch 6 (keys 6 6) w6_6 = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ok6_7 : batch 6 (keys 6 7) w6_7 = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ok6_8 : batch 6 (keys 6 8) w6_8 = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ok6_9 : batch 6 (keys 6 9) w6_9 = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ok6_10 : batch 6 (keys 6 10) w6_10 = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ok6_11 : batch 6 (keys 6 11) w6_11 = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ok6_12 : batch 6 (keys 6 12) w6_12 = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ok6_13 : batch 6 (keys 6 13) w6_13 = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
-private theorem ok6_14 : batch 6 (keys 6 14) w6_14 = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
+private theorem ok6_14 : batch 6 (keys 6 14) w6_11 = true := by decide +kernel
 private theorem ok7_0 : batch 7 (keys 7 0) w7_0 = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ok7_1 : batch 7 (keys 7 1) w7_1 = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ok7_2 : batch 7 (keys 7 2) w7_2 = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ok7_3 : batch 7 (keys 7 3) w7_3 = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ok7_4 : batch 7 (keys 7 4) w7_4 = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ok7_5 : batch 7 (keys 7 5) w7_5 = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ok7_6 : batch 7 (keys 7 6) w7_6 = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ok7_7 : batch 7 (keys 7 7) w7_7 = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ok7_8 : batch 7 (keys 7 8) w7_8 = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ok7_9 : batch 7 (keys 7 9) w7_9 = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ok7_10 : batch 7 (keys 7 10) w7_10 = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ok7_11 : batch 7 (keys 7 11) w7_11 = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ok7_12 : batch 7 (keys 7 12) w7_12 = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ok7_13 : batch 7 (keys 7 13) w7_13 = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ok7_14 : batch 7 (keys 7 14) w7_14 = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ok8_0 : batch 8 (keys 8 0) w8_0 = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ok8_1 : batch 8 (keys 8 1) w8_1 = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ok8_2 : batch 8 (keys 8 2) w8_2 = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ok8_3 : batch 8 (keys 8 3) w8_3 = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ok8_4 : batch 8 (keys 8 4) w8_4 = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ok8_5 : batch 8 (keys 8 5) w8_5 = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ok8_6 : batch 8 (keys 8 6) w8_6 = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ok8_7 : batch 8 (keys 8 7) w8_7 = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ok8_8 : batch 8 (keys 8 8) w8_8 = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ok8_9 : batch 8 (keys 8 9) w8_9 = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ok8_10 : batch 8 (keys 8 10) w8_10 = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ok8_11 : batch 8 (keys 8 11) w8_11 = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ok8_12 : batch 8 (keys 8 12) w8_12 = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ok8_13 : batch 8 (keys 8 13) w8_13 = true := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ok8_14 : batch 8 (keys 8 14) w8_14 = true := by decide +kernel
 private theorem wide_table {n k : Nat} (hn : 4 ≤ n ∧ n ≤ 8) (hk : k < 15)
     {s : List Nat} (hs : s ∈ keys n k) : ∃ w, check n s w = true := by
@@ -1045,13 +821,10 @@ private lemma check_seed {L : Space} {c : Paint L} {n : Nat} {s : List Nat} {w :
         simpa only [F, mem_insert, mem_singleton] using h
       rcases h₁ with h₁ | h₁
       · exact hf _ (by omega) _ (by omega) h₁
-      rcases h₂ with h₂ | h₂
-      · have h1 := hf _ (by omega) _ (by omega) h₁
+      rcases h₂ with h₂ | h₂ <;> (
+        have h1 := hf _ (by omega) _ (by omega) h₁
         have h2 := hf _ (by omega) _ (by omega) h₂
-        omega
-      · have h1 := hf _ (by omega) _ (by omega) h₁
-        have h2 := hf _ (by omega) _ (by omega) h₂
-        omega
+        omega)
     have hey : ey e = ey j := by
       have h : f (ey e) ∈ F j := heq ▸ mem_insert_of_mem (mem_singleton_self _)
       rcases (show f (ey e) = f (ex j) ∨ f (ey e) = f (ey j) by

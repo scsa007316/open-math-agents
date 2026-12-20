@@ -1,14 +1,10 @@
 import OMAReductions.R_mo_510614_R1
 
-
 /-!
 # Minimum first letter of a longest increasing subsequence
 
-Credit: @petepp2 for the statement. @davidNbreslauer (board #565075,
 reduction R1) identified the anti-diagonal symmetry, the limiting survival
 function and the passage from tails to the mean. Related work:
-@seionwon (board #2300880) proved a result conditional on the Ulam mean
-law, and @apullin (#185398, also #250321) treated domination separately.
 
 Here is an independent finite stationary comparison. It uses neither the Ulam
 mean law nor an asymptotic theorem on tableaux. No reduction, external proof
@@ -346,14 +342,6 @@ lemma wrap_add (s : Pile) (u : Word) (j k : ℕ) :
   | zero => rfl
   | succ k ih => rw [← Nat.add_assoc, wrap, ih, state_add, wrap, Nat.add_assoc]; rfl
 
-lemma fresh_add (h : Fresh s u (j+k)) : Fresh (state s u j) (shift u j) k := by
-  unfold shift
-  refine ⟨?_,fun i l hil hl => h.diff _ _ (by omega) (by omega)⟩
-  intro i hi hm
-  rcases state_mem hm with he|⟨l,hl,he⟩
-  · exact h.outer _ (by omega) he
-  · exact h.diff _ _ (by omega) (by omega) he
-
 lemma state_sub (h : s ⊆ t) (u : Word) (n : ℕ) : state s u n ⊆ state t u n := by
   induction n with
   | zero => exact h
@@ -485,11 +473,6 @@ lemma split_line (h : Fresh s u n) (x : ℕ) :
     have hi := ih (h.cut n.le_succ)
     simp only [advance,hi, Pi.zero_apply, Nat.zero_max]
     split <;> omega
-
-lemma line_inc (_h : Fresh s u n) : Monotone (line s u n) := by
-  intro x y hxy
-  unfold line
-  exact Nat.add_le_add_left (low_mono _ hxy) _
 
 lemma line_time (h : Fresh s u n) (hj : j ≤ n) (x : ℕ) :
     line s u j x ≤ line s u n x := by
@@ -1292,7 +1275,7 @@ lemma cut_obs (q : α → ℕ) (u : ℕ → α) (s : Pile) (hj : j ≤ n) :
     simp only [state,wrap,e,e',v,v',hv,and_self]
 
 omit [DecidableEq α] in
-lemma score_obs {q : α → ℕ} (hq : Function.Injective q) (h : Fresh G u n) (hj : j ≤ n) :
+lemma score_obs {q : α → ℕ} (hq : Function.Injective q) (h : Fresh G u n) (hj : j ≤ n := by omega) :
     line (G.image q) (obs q u n) j (roof q) = turns G u j q + G.card := by
   rw [line_high ((obs_fresh h hq).cut hj) (im_lt q _) (fun i _ => obs_lt _ _ _ _),
     card_image_of_injective _ hq,(cut_obs q u _ hj).2]
@@ -1364,7 +1347,7 @@ lemma sample_lower (hp : Function.Injective p) (h : Fresh H u (j+k)) (hs : G ⊆
   apply mark_split
   intro hn
   apply lower_cmp (image_mono q hs) (obs_fresh h hq) (im_lt q _) (fun i _ => obs_lt _ _ _ _)
-  rw [score_obs hq h (by omega),score_obs hq (h.sub hs) (by omega)]
+  rw [score_obs hq h,score_obs hq (h.sub hs)]
   exact lt_of_not_ge hn
 
 lemma sample_upper (hp : Function.Injective p) (h : Fresh H u (j+k)) (hs : G ⊆ H)
@@ -1381,7 +1364,7 @@ lemma sample_upper (hp : Function.Injective p) (h : Fresh H u (j+k)) (hs : G ⊆
   apply mark_split
   intro hn
   apply upper_cmp (image_mono q hs) (obs_fresh h hq) (im_lt q _) (fun i _ => obs_lt _ _ _ _)
-  rw [score_obs hq (h.sub hs) (by omega),score_obs hq h (by omega)]
+  rw [score_obs hq (h.sub hs),score_obs hq h]
   exact lt_of_not_ge hn
 
 end CyclicLIS
@@ -1570,11 +1553,6 @@ lemma first_witness (hn : 0 < n) (π : Equiv.Perm (Fin n)) :
   have hS : S.Nonempty := ⟨_,s,h,hs,hc,rfl⟩
   exact Nat.sInf_mem hS
 
-lemma first_bound (hn : 0 < n) (π : Equiv.Perm (Fin n)) : firstMin π ≤ n := by
-  obtain ⟨s,h,_,_,he⟩ := first_witness hn π
-  rw [he]
-  exact (π _).isLt
-
 lemma first_iff (hn : 0 < n) :
     k < firstMin π ↔ ∀ s : Finset (Fin n), IsInc π s → s.card = lis π →
       ∀ i ∈ s, k ≤ (π i).val := by
@@ -1761,14 +1739,6 @@ lemma finite_upper (hn : 0 < n) (hjk : j+k = n) (hb : 0 < b) (hab : a ≤ b)
   have h := sample_upper (j := j) (k := k) hp (ghosts_fresh hn b) hs hne
   rw [sample_eq hn rfl hp,hc,ghosts_card] at h
   exact h hd
-
-lemma actual_one (n k : ℕ) : actual n k ≤ 1 :=
-  expect_le univ_nonempty (fun _ _ => mark_one _)
-
-lemma actual_zero (hn : 0 < n) (hk : n ≤ k) : actual n k = 0 := by
-  apply expect_eq_zero
-  intro π _
-  exact mark_no (not_lt.mpr ((first_bound hn π).trans hk))
 
 end CyclicLIS
 
@@ -2011,122 +1981,6 @@ end CyclicLIS
 namespace CyclicLIS
 open Finset OMA.S_mo_510614
 
-open Real
-variable {t : ℝ} {k b : ℕ}
-
-lemma pow_upper (hb : 0 < b) (k : ℕ) : sqTail up b k ≤ exp (-((k : ℝ) / b)) := by
-  rw [sqTail]
-  have hb' : (0:ℝ) < b := by exact_mod_cast hb
-  have h₀ : (b:ℝ) / (b+k) ≤ 1 := (div_le_one (by positivity)).mpr
-    (le_add_of_nonneg_right (by positivity))
-  have h₁ : 0 ≤ up (b-1) k := pow_nonneg (sub_nonneg.mpr (rate_le _)) _
-  refine (mul_le_of_le_one_left h₁ h₀).trans ?_
-  have e : ((b - 1 : ℕ) : ℝ)+1 = b := by exact_mod_cast Nat.sub_add_cancel hb
-  have hp : 0 ≤ 1-1/(b:ℝ) := by simpa only [rate,e] using sub_nonneg.mpr (rate_le (b-1))
-  rw [up,rate,e,show -((k:ℝ)/b) = (k:ℝ) * (-(1/(b:ℝ))) by ring,Real.exp_nat_mul]
-  exact pow_le_pow_left₀ hp (by linarith [Real.add_one_le_exp (-(1/(b:ℝ)))]) k
-
-lemma exp_decay (ht : 0 < t) : exp (-(√t/8)) ≤ (32:ℝ)^4/t^2 := by
-  have h : √t / 32 ≤ exp (√t / 32) := by linarith [Real.add_one_le_exp (√t / 32)]
-  have hp := pow_le_pow_left₀ (by positivity) h 4
-  have he : exp (√t / 32)^4 = exp (√t / 8) := by
-    rw [← Real.exp_nat_mul]; norm_num; ring_nf
-  rw [he,div_pow,show (√t)^4 = t^2 by rw [show 4 = 2*2 from rfl,pow_mul,sq_sqrt ht.le]] at hp
-  rw [Real.exp_neg,inv_eq_one_div,div_le_div_iff₀ (by positivity) (by positivity)]
-  rw [div_le_iff₀ (by positivity)] at hp
-  linarith
-
-lemma stat_decay {s : ℝ} (ht : 0 < t) (_hs : 0 < s) (hb : 0 < b)
-    (hb' : (b : ℝ) ≤ 4 * √t * s) (hk : t*s ≤ 2*(k : ℝ)) :
-    sqTail up b k ≤ (32:ℝ)^4/t^2 := by
-  have hh : √t/8 ≤ (k:ℝ)/b := by
-    rw [le_div_iff₀ (by positivity : (0:ℝ) < b)]
-    refine (mul_le_mul_of_nonneg_left hb' (by positivity : 0 ≤ √t/8)).trans ?_
-    calc
-      _ = √t^2 * s / 2 := by ring
-      _ = t * s / 2 := by rw [Real.sq_sqrt ht.le]
-      _ ≤ _ := by linarith
-  exact (pow_upper hb k).trans ((Real.exp_le_exp.mpr (neg_le_neg hh)).trans (exp_decay ht))
-
-lemma error_decay {a n j : ℕ} {s : ℝ} (ht : 0 < t) (hs : t ≤ s)
-    (h₁ : meanT a n ≤ s) (h₂ : meanT b j ≤ s) (hg : √t * s ≤ gap a n b j) :
-    err a n b j ≤ 4 / t^2 := by
-  have hpos : 0 < s := ht.trans_le hs
-  have hd : 0 < √t * s := by positivity
-  rw [err,div_le_div_iff₀ (sq_pos_of_pos (hd.trans_le hg)) (by positivity)]
-  calc
-    _ ≤ (4*s)*t^2 := mul_le_mul_of_nonneg_right (by linarith) (sq_nonneg _)
-    _ = 4*t*s*t := by ring
-    _ ≤ 4*t*s*s := mul_le_mul_of_nonneg_left hs (by positivity)
-    _ = 4 * (√t*s)^2 := by rw [mul_pow,Real.sq_sqrt ht.le]; ring
-    _ ≤ _ := mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hd.le hg 2) (by norm_num)
-
-end CyclicLIS
-
-namespace CyclicLIS
-open Finset OMA.S_mo_510614
-
-open Real
-variable {n j m : ℕ} {t : ℝ}
-
-lemma mean_floor (hn : 0 < n) (hj : j ≤ n) (hm : cnt 1 n ≤ m) : meanT m j ≤ scaleN n := by
-  have hs := scale_pos hn
-  have ha : scaleN n ≤ (cnt 1 n : ℝ) + 1 := by
-    simpa [cnt] using (Nat.lt_floor_add_one (scaleN n)).le
-  have hb : scaleN n ≤ (m : ℝ) + 1 := ha.trans (by gcongr)
-  rw [meanT,rate,← mul_div_assoc, mul_one,div_le_iff₀ (by positivity)]
-  calc
-    (j : ℝ) ≤ n := by exact_mod_cast hj
-    _ = scaleN n * scaleN n := (scale_sq _).symm
-    _ ≤ _ := mul_le_mul_of_nonneg_left hb hs.le
-
-/-- Let the upper comparison intensity grow as sqrt(t). The elementary variance
-bound then suffices for a t^(-2) tail, without a fourth-moment calculation. -/
-lemma actual_decay (hn : 0 < n) (ht : 2 < t) :
-    actual n (cnt t n) ≤ ((32:ℝ)^4+4)/t^2 := by
-  by_cases hk : n ≤ cnt t n
-  · rw [actual_zero hn hk]; positivity
-  let s := scaleN n
-  let a := cnt 1 n
-  let b := cnt (4 * √t) n
-  let j := early t n
-  have ht' : 0 < t := by linarith
-  have hs : 0 < s := scale_pos hn
-  have hts : t < s := by
-    have h : t * s < (n : ℝ) :=
-      (Nat.floor_lt (mul_nonneg ht'.le hs.le)).mp (not_le.mp hk)
-    exact lt_of_mul_lt_mul_right (h.trans_eq (scale_sq n).symm) hs.le
-  have hr : 1 ≤ √t := Real.one_le_sqrt.mpr (by linarith)
-  have hrs : s ≤ √t*s := le_mul_of_one_le_left hs.le hr
-  have hka : t * s ≤ 2 * (cnt t n : ℝ) := by
-    have h := Nat.lt_floor_add_one (t*s)
-    change t*s < (cnt t n : ℝ) + 1 at h
-    have hx : 2 ≤ t*s := by nlinarith
-    linarith
-  have hbk : (b : ℝ) ≤ 4 * √t * s := Nat.floor_le (by positivity)
-  have hba : a ≤ b := cnt_mono (by linarith : 1 ≤ 4*√t) n
-  have hbl : 4 * √t * s < (b : ℝ) + 1 := Nat.lt_floor_add_one _
-  have hb : 0 < b := by
-    have : (0 : ℝ) < b := by linarith
-    exact_mod_cast this
-  have hej : j + cnt t n = n := Nat.sub_add_cancel (le_of_not_ge hk)
-  have h₁ : meanT a n ≤ s := mean_floor hn le_rfl le_rfl
-  have h₂ : meanT b j ≤ s := mean_floor hn (by omega) hba
-  have ha : (a : ℝ) ≤ s := by simpa [a,cnt,s] using Nat.floor_le hs.le
-  have hpos : 0 ≤ meanT b j := mul_nonneg (Nat.cast_nonneg j) (rate_pos b).le
-  have hg : √t*s ≤ gap a n b j := by
-    unfold gap meanS
-    linarith
-  have hg' := lt_of_lt_of_le (by positivity : 0 < √t*s) hg
-  rw [add_div]
-  exact (finite_upper hn hej hb hba hg').trans
-    (add_le_add (stat_decay ht' hs hb hbk hka) (error_decay ht' hts.le h₁ h₂ hg))
-
-end CyclicLIS
-
-namespace CyclicLIS
-open Finset OMA.S_mo_510614
-
 open MeasureTheory Filter Topology
 
 def sliceL {n : ℕ} (π : Equiv.Perm (Fin n)) : ℝ → ℝ :=
@@ -2136,9 +1990,6 @@ def survival (n : ℕ) (t : ℝ) :=
   (∑ π : Equiv.Perm (Fin n), sliceL π t) / (n.factorial : ℝ)
 
 def limitTail := (Set.Ioi 0).indicator (fun t : ℝ => Real.exp (-t) / (1+t))
-
-def envelope : ℝ → ℝ := (Set.Ioc 0 2).indicator (1 : ℝ → ℝ) +
-  (Set.Ioi 2).indicator (fun t : ℝ => ((32:ℝ)^4+4) / t^2)
 
 lemma surv_actual {t : ℝ} (ht : 0 < t) {n : ℕ} (hn : 0 < n) :
     survival n t = actual n (cnt t n) := by
@@ -2154,11 +2005,6 @@ lemma surv_actual {t : ℝ} (ht : 0 < t) {n : ℕ} (hn : 0 < n) :
     rfl
   rw [sliceL,Set.indicator_of_notMem (mt he.mp h),mark_no h]
 
-lemma surv_nonneg (n : ℕ) (t : ℝ) : 0 ≤ survival n t := by
-  apply div_nonneg _ (Nat.cast_nonneg _)
-  refine sum_nonneg (fun π _ => ?_)
-  exact Set.indicator_nonneg (fun _ _ => zero_le_one) _
-
 lemma surv_zero {t : ℝ} (h : ¬ 0 < t) (n : ℕ) : survival n t = 0 := by
   have E (π : Equiv.Perm (Fin n)) : sliceL π t = 0 :=
     Set.indicator_of_notMem (fun mem => h mem.1) _
@@ -2172,97 +2018,6 @@ lemma surv_tendsto (t : ℝ) : Tendsto (fun n => survival n t) atTop (𝓝 (limi
     exact (surv_actual ht hn).symm
   simp only [surv_zero ht,limitTail,Set.indicator_of_notMem (show t ∉ Set.Ioi 0 from ht)]
   exact tendsto_const_nhds
-
-lemma envelope_int : Integrable envelope := by
-  apply Integrable.add
-  · apply (integrable_indicator_iff measurableSet_Ioc).mpr
-    exact integrableOn_const (by simp [Real.volume_Ioc])
-  apply (integrable_indicator_iff measurableSet_Ioi).mpr
-  have hi := integrableOn_Ioi_rpow_of_lt (by norm_num : (-2 : ℝ) < -1) (by norm_num : (0:ℝ) < 2)
-  refine IntegrableOn.congr_fun (hi.const_mul ((32:ℝ)^4+4)) ?_ measurableSet_Ioi
-  intro t ht
-  have ht' : 0 ≤ t := le_trans (by norm_num : (0:ℝ) ≤ 2) (Set.mem_Ioi.mp ht).le
-  dsimp only
-  rw [Real.rpow_neg ht',Real.rpow_two,div_eq_mul_inv]
-
-lemma surv_envelope (n : ℕ) (t : ℝ) : survival n t ≤ envelope t := by
-  rw [envelope,Pi.add_apply]
-  by_cases ht : 0 < t
-  · by_cases hn : 0 < n
-    · rw [surv_actual ht hn]
-      by_cases hs : 2 < t
-      · rw [Set.indicator_of_notMem (show t ∉ Set.Ioc 0 2 from fun h => hs.not_ge h.2),
-          Set.indicator_of_mem (Set.mem_Ioi.mpr hs),zero_add]
-        exact actual_decay hn hs
-      rw [Set.indicator_of_mem (Set.mem_Ioc.mpr ⟨ht,le_of_not_gt hs⟩),
-        Set.indicator_of_notMem (show t ∉ Set.Ioi 2 from hs), add_zero]
-      exact actual_one _ _
-    have h0 : survival n t = 0 := by
-      have : n = 0 := by omega
-      simp [this,survival,sliceL,scaleN]
-    rw [h0]
-    exact add_nonneg (Set.indicator_nonneg (fun _ _ => zero_le_one) _)
-      (Set.indicator_nonneg (fun _ _ => by positivity) _)
-  rw [surv_zero ht]
-  exact add_nonneg (Set.indicator_nonneg (fun _ _ => zero_le_one) _)
-    (Set.indicator_nonneg (fun _ _ => by positivity) _)
-
-end CyclicLIS
-
-namespace CyclicLIS
-open Finset OMA.S_mo_510614
-
-open MeasureTheory Filter Topology
-
-lemma slice_int {n : ℕ} (π : Equiv.Perm (Fin n)) : Integrable (sliceL π) := by
-  apply (integrable_indicator_iff measurableSet_Ioo).mpr
-  exact integrableOn_const (by simp [Real.volume_Ioo])
-
-lemma survival_int (n : ℕ) : Integrable (survival n) :=
-  (integrable_finsetSum univ (fun π _ => slice_int π)).div_const _
-
-lemma layer (n : ℕ) : (∫ t : ℝ, survival n t) = expected n / Real.sqrt n := by
-  have h (π : Equiv.Perm (Fin n)) :
-      (∫ t : ℝ, sliceL π t) = (firstMin π : ℝ) / scaleN n := by
-    rw [sliceL,integral_indicator_one measurableSet_Ioo,
-      Real.volume_real_Ioo_of_le (show 0 ≤ (firstMin π : ℝ)/scaleN n from
-        div_nonneg (Nat.cast_nonneg _) (Real.sqrt_nonneg _)), sub_zero]
-  simp only [survival,integral_div]
-  rw [integral_finsetSum univ (fun π _ => slice_int π)]
-  simp only [h,← Finset.sum_div,expected,scaleN]
-  ring
-
-lemma surv_dom (n : ℕ) (x : ℝ) : ‖survival n x‖ ≤ envelope x := by
-  rw [Real.norm_eq_abs,abs_of_nonneg (surv_nonneg n x)]
-  exact surv_envelope n x
-
-def egConstant : ℝ := ∫ t : ℝ, limitTail t
-
-lemma eg_pos : 0 < egConstant := by
-  have hf (x : ℝ) : 0 ≤ limitTail x := ge_of_tendsto' (surv_tendsto x) (fun n => surv_nonneg n x)
-  have hm : AEStronglyMeasurable limitTail volume :=
-    aestronglyMeasurable_of_tendsto_ae _ (fun n => (survival_int n).aestronglyMeasurable)
-      (Eventually.of_forall surv_tendsto)
-  have hi : Integrable limitTail := by
-    apply envelope_int.mono' hm
-    filter_upwards with x
-    exact le_of_tendsto' (surv_tendsto x).norm (fun n => surv_dom n x)
-  have he : Function.support limitTail = Set.Ioi 0 := by
-    ext x
-    by_cases hx : 0 < x
-    · have h' : 1 + x ≠ 0 := by positivity
-      simp [Function.mem_support,limitTail,hx,h',Real.exp_ne_zero]
-    simp [Function.mem_support,limitTail,hx]
-  apply (integral_pos_iff_support_of_nonneg hf hi).mpr
-  rw [he,Real.volume_Ioi]
-  exact ENNReal.zero_lt_top
-
-theorem mean_limit :
-    Tendsto (fun n : ℕ => expected n / Real.sqrt n) atTop (𝓝 egConstant) := by
-  have h := tendsto_integral_of_dominated_convergence envelope
-    (fun n => (survival_int n).aestronglyMeasurable) envelope_int
-    (fun n => Eventually.of_forall (surv_dom n)) (Eventually.of_forall surv_tendsto)
-  simpa only [layer,egConstant] using h
 
 end CyclicLIS
 

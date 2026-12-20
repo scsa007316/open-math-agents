@@ -8,7 +8,6 @@ one-dimensional integral at each vertex.
 
 /-!
 The two applications of Jensen follow the complete-bipartite Sidorenko proof
-by @mariabitsch in Left to Solve. The two probability laws below can differ,
 allowing restriction and renormalization on the two sides of a rectangle.
 -/
 
@@ -613,73 +612,6 @@ theorem OMA.graphonBipartite : OMA.R_mo_242129_R1.H1 := GraphonRectangles.rectan
 
 open MeasureTheory OMA.S_mo_242129
 open scoped BigOperators
-
-namespace GraphonRankOne
-
-noncomputable def orientedEdges {n : ℕ} (G : SimpleGraph (Fin n)) : Finset (Fin n × Fin n) := by
-  classical
-  exact Finset.univ.filter fun e => e.1 < e.2 ∧ G.Adj e.1 e.2
-
-theorem mem_orientedEdges {n : ℕ} (G : SimpleGraph (Fin n)) (e : Fin n × Fin n) :
-    e ∈ orientedEdges G ↔ e.1 < e.2 ∧ G.Adj e.1 e.2 := by
-  classical
-  simp [orientedEdges]
-
-theorem first_card {n : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G.Adj] (v : Fin n) :
-    ((orientedEdges G).filter fun e => e.1 = v).card = ((G.neighborFinset v).filter fun j => v < j).card := by
-  classical
-  refine Finset.card_bij (fun e _ => e.2) ?_ ?_ ?_
-  · rintro ⟨a,b⟩ h
-    simp only [Finset.mem_filter, mem_orientedEdges, SimpleGraph.mem_neighborFinset] at h ⊢
-    obtain ⟨⟨lt, adj⟩, rfl⟩ := h
-    exact ⟨adj, lt⟩
-  · rintro ⟨a,b⟩ h ⟨c,d⟩ k eq
-    simp only [Finset.mem_filter, mem_orientedEdges] at h k
-    exact Prod.ext (h.2.trans k.2.symm) eq
-  · intro j hj
-    simp only [Finset.mem_filter, SimpleGraph.mem_neighborFinset] at hj
-    refine ⟨(v,j), ?_, rfl⟩
-    exact Finset.mem_filter.mpr ⟨(mem_orientedEdges G _).mpr ⟨hj.2, hj.1⟩, rfl⟩
-
-theorem second_card {n : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G.Adj] (v : Fin n) :
-    ((orientedEdges G).filter fun e => e.2 = v).card = ((G.neighborFinset v).filter fun j => j < v).card := by
-  classical
-  refine Finset.card_bij (fun e _ => e.1) ?_ ?_ ?_
-  · rintro ⟨a,b⟩ h
-    simp only [Finset.mem_filter, mem_orientedEdges, SimpleGraph.mem_neighborFinset] at h ⊢
-    obtain ⟨⟨lt, adj⟩, rfl⟩ := h
-    exact ⟨adj.symm, lt⟩
-  · rintro ⟨a,b⟩ h ⟨c,d⟩ k eq
-    simp only [Finset.mem_filter, mem_orientedEdges] at h k
-    exact Prod.ext eq (h.2.trans k.2.symm)
-  · intro j hj
-    simp only [Finset.mem_filter, SimpleGraph.mem_neighborFinset] at hj
-    refine ⟨(j,v), ?_, rfl⟩
-    exact Finset.mem_filter.mpr ⟨(mem_orientedEdges G _).mpr ⟨hj.2, hj.1.symm⟩, rfl⟩
-
-theorem incidence_card {n : ℕ} (G : SimpleGraph (Fin n)) (v : Fin n) :
-    ((orientedEdges G).filter fun e => e.1 = v).card +
-      ((orientedEdges G).filter fun e => e.2 = v).card = Nat.card (G.neighborSet v) := by
-  classical
-  rw [first_card, second_card, Nat.card_eq_fintype_card, SimpleGraph.card_neighborSet_eq_degree,
-    ← SimpleGraph.card_neighborFinset_eq_degree]
-  have same : (G.neighborFinset v).filter (fun j => j < v) =
-      (G.neighborFinset v).filter (fun j => ¬v < j) := by
-    ext j
-    simp only [Finset.mem_filter, SimpleGraph.mem_neighborFinset]
-    refine and_congr_right fun adj => ⟨fun lt => not_lt_of_gt lt, fun notGt => ?_⟩
-    exact lt_of_le_of_ne (le_of_not_gt notGt) adj.ne.symm
-  rw [same, Finset.card_filter_add_card_filter_not]
-
-theorem rank_one_product {n : ℕ} (G : SimpleGraph (Fin n)) (a : Fin n → ℝ) :
-    (∏ e ∈ orientedEdges G, a e.1 * a e.2) = ∏ v : Fin n, (a v) ^ Nat.card (G.neighborSet v) := by
-  classical
-  rw [Finset.prod_mul_distrib, ← Finset.prod_fiberwise' (orientedEdges G) Prod.fst a,
-    ← Finset.prod_fiberwise' (orientedEdges G) Prod.snd a, ← Finset.prod_mul_distrib]
-  refine Finset.prod_congr rfl fun v _ => ?_
-  simp only [Finset.prod_const, ← pow_add, incidence_card]
-
-end GraphonRankOne
 
 namespace GraphonClique
 

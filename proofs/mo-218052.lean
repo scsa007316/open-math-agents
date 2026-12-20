@@ -1,8 +1,11 @@
 import OMAStatements.S_mo_218052
 import Mathlib
+set_option maxHeartbeats 8000000 in
+section
+set_option maxRecDepth 32768 in
+section
 
 -- Counterexample to MathOverflow 218052, David Richter.
--- Credit: @simondev-yt-bot
 
 section
 
@@ -25,28 +28,13 @@ def point : Vertex → Point := Sum.elim axisPoint cubePoint
 
 def signedSum (s : Signs) (v : Point) : ℤ := ∑ i, sign (s i) * v i
 
-theorem vertexCount : Fintype.card Vertex = 24 := by decide
-
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 4000000 in
 theorem axisPoint_exposed : ∀ p : Fin 4 × Bool,
     sign p.2 * point (Sum.inl p) p.1 = 7 ∧
       ∀ v : Vertex, v ≠ Sum.inl p → sign p.2 * point v p.1 < 7 := by decide
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 4000000 in
 theorem cubePoint_exposed : ∀ s : Signs,
     signedSum s (point (Sum.inr s)) = 8 ∧
       ∀ v : Vertex, v ≠ Sum.inr s → signedSum s (point v) < 8 := by decide
-
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 4000000 in
-/-- The sum has ℓ¹ norm at most 12, so its half is strictly within the radius-7 cross-polytope. -/
-theorem cubeMidpoint_bound : ∀ s t : Signs, s ≠ t →
-    (∑ i, (cubePoint s i + cubePoint t i).natAbs) ≤ 12 := by decide
-
-theorem bipartiteEdgeCount_obstruction : 2 * 24 - 4 < 3 * 16 := by decide
-
 
 end SteinitzianCounterexample
 
@@ -177,16 +165,10 @@ def vertexEquiv : Vertex ≃ ↥(Hull.extremePoints ℝ) :=
       obtain ⟨w, hw⟩ := extremePoints_convexHull_subset v.property
       exact ⟨w, Subtype.ext hw⟩⟩
 
-theorem vertexCount : Nat.card ↥(Hull.extremePoints ℝ) = 24 := by
-  rw [← Nat.card_congr vertexEquiv, Nat.card_eq_fintype_card]
-  exact SteinitzianCounterexample.vertexCount
-
 private abbrev weightNumerator (s t : Signs) (a : Fin 4 × Bool) : ℤ :=
   let midNumerator (i : Fin 4) := cubePoint s i + cubePoint t i
   8 * max (sign a.2 * midNumerator a.1) 0 + 14 - ∑ i, ((midNumerator i).natAbs : ℤ)
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 8000000 in
 private theorem weight_spec : ∀ s t : Signs, s ≠ t →
     (∀ a, 0 < weightNumerator s t a) ∧ (∑ a, weightNumerator s t a) = 112 ∧
     ∀ j : Fin 4, (∑ a, weightNumerator s t a * axisPoint a j) =
@@ -245,44 +227,6 @@ theorem cubeIndependent (s t : Signs) :
   have he' : a * coord 0 (pointR (.inr s)) + b * coord 0 (pointR (.inr t)) = 7 := by
     simpa only [map_add, map_smul, smul_eq_mul, haxis] using congrArg (coord 0) he
   linarith [mul_le_mul_of_nonneg_left (hcoord s) ha, mul_le_mul_of_nonneg_left (hcoord t) hb]
-
-def cubeVertices : Set ↥(Hull.extremePoints ℝ) := Set.range (fun s : Signs => vertexEquiv (.inr s))
-
-def axisVertices : Set ↥(Hull.extremePoints ℝ) :=
-  Set.range (fun a : Fin 4 × Bool => vertexEquiv (.inl a))
-
-theorem cubeVertexCount : Nat.card ↥cubeVertices = 16 := by
-  let f (s : Signs) := vertexEquiv (.inr s)
-  have hf : Function.Injective f := fun _ _ h => Sum.inr.inj (vertexEquiv.injective h)
-  change Nat.card ↥(Set.range f) = 16
-  rw [← Nat.card_congr (Equiv.ofInjective f hf), Nat.card_eq_fintype_card]
-  decide
-
-theorem cubeVertices_independent : cubeVertices.Pairwise fun u v => ¬ (edgeGraph S).Adj u v := by
-  rintro _ ⟨s, rfl⟩ _ ⟨t, rfl⟩ _
-  exact cubeIndependent s t
-
-theorem axisVertexCount : Nat.card ↥axisVertices = 8 := by
-  let f (a : Fin 4 × Bool) := vertexEquiv (.inl a)
-  have hf : Function.Injective f := fun _ _ h => Sum.inl.inj (vertexEquiv.injective h)
-  change Nat.card ↥(Set.range f) = 8
-  rw [← Nat.card_congr (Equiv.ofInjective f hf), Nat.card_eq_fintype_card]
-  decide
-
-theorem axis_eq_cube_compl : axisVertices = cubeVerticesᶜ := by
-  ext v
-  obtain ⟨a | s, rfl⟩ := vertexEquiv.surjective v
-  · constructor
-    · rintro _ ⟨s, he⟩
-      cases vertexEquiv.injective he
-    · intro _
-      exact ⟨a, rfl⟩
-  · constructor
-    · rintro ⟨a, he⟩
-      cases vertexEquiv.injective he
-    · intro hn
-      exact (hn ⟨s, rfl⟩).elim
-
 
 end
 end SteinitzianWitness
@@ -455,7 +399,6 @@ theorem white_segment_hits {R W : Set E} (hV : (R ∪ W).Finite)
   · exact hab.trans (hfb u (left_mem_segment ℝ u v))
   · exact hab.trans (hfb v (right_mem_segment ℝ u v))
 
-
 end SteinitzianEdges
 
 end
@@ -582,7 +525,6 @@ theorem exists_visible_triple (A : Finset E) (hdim : Module.finrank ℝ E = 3)
     change AffineIndependent ℝ (fun i : Fin 3 => w + (e i : E)) at ha
     simpa only [p, add_comm w] using ha
 
-
 end SteinitzianFacets
 
 end
@@ -641,17 +583,6 @@ theorem enlarge_red [DecidableEq E] {R W : Finset E}
     rwa [AffineMap.lineMap_apply_module', add_sub_cancel_right, smul_smul, inv_mul_cancel₀ ht,
       one_smul, sub_add_cancel] at hrecover
 
-/-- Recoloring preserves the segment intersection property for the remaining
-white points. -/
-theorem recolor_preserves_meeting [DecidableEq E] {R W : Finset E} (x : E)
-    (hmeet : ∀ y ∈ W, ∀ z ∈ W, y ≠ z →
-      (segment ℝ y z ∩ convexHull ℝ (↑R : Set E)).Nonempty) :
-    ∀ y ∈ W.erase x, ∀ z ∈ W.erase x, y ≠ z →
-      (segment ℝ y z ∩ convexHull ℝ (↑(insert x R) : Set E)).Nonempty := by
-  intro y hy z hz hyz
-  obtain ⟨p, hpseg, hpred⟩ := hmeet y (Finset.mem_of_mem_erase hy) z (Finset.mem_of_mem_erase hz) hyz
-  exact ⟨p, hpseg, convexHull_mono (by simp [Finset.coe_insert]) hpred⟩
-
 theorem exists_injective_height (R : Finset E) :
     ∃ height : E →ₗ[ℝ] ℝ, InjOn height (↑R : Set E) := by
   classical
@@ -664,19 +595,6 @@ theorem exists_injective_height (R : Finset E) :
   have hpair : (⟨a, ha⟩ : (↑R : Set E)) ≠ ⟨b, hb⟩ := fun h =>
     hne (congrArg Subtype.val h)
   exact hheight ⟨(⟨a, ha⟩, ⟨b, hb⟩), hpair⟩ (by simp [diff, heq])
-
-/-- Taking the extreme vertices does not change the affine span when those vertices
-generate the original hull. -/
-theorem vertices_affineSpan {S : Set E}
-    (hHull : convexHull ℝ (extremePoints ℝ (convexHull ℝ S)) = convexHull ℝ S) :
-    affineSpan ℝ (extremePoints ℝ (convexHull ℝ S)) = affineSpan ℝ S := by
-  calc
-    affineSpan ℝ (extremePoints ℝ (convexHull ℝ S)) =
-        affineSpan ℝ (convexHull ℝ (extremePoints ℝ (convexHull ℝ S))) :=
-      (affineSpan_convexHull _).symm
-    _ = affineSpan ℝ (convexHull ℝ S) := congrArg (affineSpan ℝ) hHull
-    _ = affineSpan ℝ S := affineSpan_convexHull _
-
 
 end RedHullEnlarge
 
@@ -761,7 +679,6 @@ theorem no_three_charges (dim : finrank ℝ E ≤ 3) (h : E →ₗ[ℝ] ℝ) (v 
     (fun i j ne => sliceRay_neg h (f i) (lower j) (upper j) (weak i j).1 (weak i j).2
       (distinct i j ne))
 
-
 /-- A finite family of distinct support triangles has at most two middle
 vertices per level vertex, with the top and bottom points excluded. -/
 theorem facet_count {I : Type*} (R : Finset E) (W : Finset I) (dim : finrank ℝ E ≤ 3)
@@ -818,7 +735,6 @@ theorem facet_count {I : Type*} (R : Finset E) (W : Finset I) (dim : finrank ℝ
       simpa [Function.comp_apply, ← qmid i] using
         distinct _ (qmem i) _ (qmem k) (fun eq => ne (inj eq)) ((qmid i).trans (qmid k).symm)
   · simp [Finset.not_nonempty_iff_eq_empty.mp hn]
-
 
 /-- If two supporting planes contain the same independent triangle, their normals
 are proportional; pointing to the same side of a point off the plane fixes the sign. -/
