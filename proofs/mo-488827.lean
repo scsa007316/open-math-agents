@@ -1,4 +1,5 @@
 import OMAStatements.S_mo_488827
+open Finsupp (single)
 
 open MvPolynomial
 open OMA.S_mo_488827
@@ -10,8 +11,8 @@ private lemma pderiv_comm_local (i j : Fin 4) (f : MvPolynomial (Fin 4) ℝ) :
     by_cases hij : i = j
     · subst hij; rfl
     · simp only [pderiv_monomial]
-      have hsub : m - Finsupp.single j 1 - Finsupp.single i 1 =
-                  m - Finsupp.single i 1 - Finsupp.single j 1 := by
+      have hsub : m - single j 1 - single i 1 =
+                  m - single i 1 - single j 1 := by
         ext k; exact tsub_right_comm
       rw [hsub]
       congr 1
@@ -66,12 +67,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_488827.main := by
       simp [Fin.sum_univ_four] at h00 h01 h10 h11
       intro i
       fin_cases i <;> simp_all
-    · ext i j; fin_cases i <;> fin_cases j <;> simp
-    · ext i j; fin_cases i <;> fin_cases j <;> simp
-    · ext i j; fin_cases i <;> fin_cases j <;> simp
-    · ext i j; fin_cases i <;> fin_cases j <;> simp
-    · ext i j; fin_cases i <;> fin_cases j <;> simp
-    · ext i j; fin_cases i <;> fin_cases j <;> simp
+    all_goals ext i j; fin_cases i <;> fin_cases j <;> simp
   · intro f g
     unfold sklyaninBracket
     ring

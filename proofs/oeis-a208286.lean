@@ -103,17 +103,17 @@ private theorem horiz_windows (u : Row) :
   constructor
   · intro h j hj
     interval_cases j
-    · exact (horiz_bits (u 0) (u 1) (u 2)).mpr h.1
-    · exact (horiz_bits (u 1) (u 2) (u 3)).mpr h.2.1
-    · exact (horiz_bits (u 2) (u 3) (u 4)).mpr h.2.2.1
-    · exact (horiz_bits (u 3) (u 4) (u 5)).mpr h.2.2.2.1
-    · exact (horiz_bits (u 4) (u 5) (u 6)).mpr h.2.2.2.2
+    · exact (horiz_bits (u 0) (u 1) (u 2)).2 h.1
+    · exact (horiz_bits (u 1) (u 2) (u 3)).2 h.2.1
+    · exact (horiz_bits (u 2) (u 3) (u 4)).2 h.2.2.1
+    · exact (horiz_bits (u 3) (u 4) (u 5)).2 h.2.2.2.1
+    · exact (horiz_bits (u 4) (u 5) (u 6)).2 h.2.2.2.2
   · intro h
-    exact ⟨(horiz_bits (u 0) (u 1) (u 2)).mp (h 0 (by decide)),
-      (horiz_bits (u 1) (u 2) (u 3)).mp (h 1 (by decide)),
-      (horiz_bits (u 2) (u 3) (u 4)).mp (h 2 (by decide)),
-      (horiz_bits (u 3) (u 4) (u 5)).mp (h 3 (by decide)),
-      (horiz_bits (u 4) (u 5) (u 6)).mp (h 4 (by decide))⟩
+    exact ⟨(horiz_bits (u 0) (u 1) (u 2)).1 (h 0 (by decide)),
+      (horiz_bits (u 1) (u 2) (u 3)).1 (h 1 (by decide)),
+      (horiz_bits (u 2) (u 3) (u 4)).1 (h 2 (by decide)),
+      (horiz_bits (u 3) (u 4) (u 5)).1 (h 3 (by decide)),
+      (horiz_bits (u 4) (u 5) (u 6)).1 (h 4 (by decide))⟩
 
 private theorem vert_windows (u v w : Row) :
     vert u v w = true ↔ ∀ j < 7,
@@ -123,9 +123,9 @@ private theorem vert_windows (u v w : Row) :
   constructor
   · intro h j hj
     simpa only [rowValue, dif_pos hj] using
-      (vert_bits (u ⟨j,hj⟩) (v ⟨j,hj⟩) (w ⟨j,hj⟩)).mpr (h ⟨j,hj⟩)
+      (vert_bits (u ⟨j,hj⟩) (v ⟨j,hj⟩) (w ⟨j,hj⟩)).2 (h ⟨j,hj⟩)
   · intro h j
-    apply (vert_bits (u j) (v j) (w j)).mp
+    apply (vert_bits (u j) (v j) (w j)).1
     simpa only [rowValue, dif_pos j.isLt] using h j.val j.isLt
 
 private theorem avoids_windows {r : ℕ} (x : Fin r → Row) :
@@ -138,22 +138,22 @@ private theorem avoids_windows {r : ℕ} (x : Fin r → Row) :
   · rintro ⟨hh,hv⟩
     constructor
     · intro i
-      apply (horiz_windows _).mpr
+      apply (horiz_windows _).2
       simpa only [get_rowValue x i.isLt] using hh i.val i.isLt
     · intro i hi
-      apply (vert_windows _ _ _).mpr
+      apply (vert_windows _ _ _).2
       simpa only [get_rowValue x (show i < r by omega),
         get_rowValue x (show i+1 < r by omega), get_rowValue x hi] using
         hv i (by omega)
   · rintro ⟨hh,hv⟩
     constructor
     · intro i hi
-      simpa only [get_rowValue x hi] using (horiz_windows _).mp (hh ⟨i,hi⟩)
+      simpa only [get_rowValue x hi] using (horiz_windows _).1 (hh ⟨i,hi⟩)
     · intro i hi
       have h2 : i+2 < r := by omega
       simpa only [get_rowValue x (show i < r by omega),
         get_rowValue x (show i+1 < r by omega), get_rowValue x h2] using
-        (vert_windows _ _ _).mp (hv i h2)
+        (vert_windows _ _ _).1 (hv i h2)
 
 theorem avoids_cons {t : ℕ} (u : Row) (x : Fin (t+2) → Row) :
     avoids (Fin.cons u x) = true ↔
@@ -174,7 +174,7 @@ theorem avoids_cons {t : ℕ} (u : Row) (x : Fin (t+2) → Row) :
       exact hv (i+1) (by omega)
   · rintro ⟨hu, ht, hh, hv⟩
     constructor
-    · exact Fin.forall_fin_succ.mpr ⟨hu,hh⟩
+    · exact Fin.forall_fin_succ.2 ⟨hu,hh⟩
     · rintro (_|i) hi
       · exact ht
       · exact hv i (by omega)
@@ -290,8 +290,8 @@ theorem encoded_rows :
   have hc : (univ.filter (fun r : Row => horiz r=true)).card=42 := by decide +kernel
   apply eq_of_subset_of_card_le
   · intro r hr
-    obtain ⟨i,_,rfl⟩ := mem_image.mp hr
-    exact mem_filter.mpr ⟨mem_univ _,bits_valid i⟩
+    obtain ⟨i,_,rfl⟩ := mem_image.1 hr
+    exact mem_filter.2 ⟨mem_univ _,bits_valid i⟩
   · rw [hc,card_image_of_injective _ bits_injective,card_univ,Fintype.card_fin]
 
 theorem sum_encoded (f : Row → ℤ) (vanish : ∀ r, horiz r≠true → f r=0) :
@@ -303,7 +303,7 @@ theorem sum_encoded (f : Row → ℤ) (vanish : ∀ r, horiz r≠true → f r=0)
       intro r _ hr
       apply vanish
       intro h
-      exact hr (encoded_rows ▸ mem_filter.mpr ⟨mem_univ _,h⟩)
+      exact hr (encoded_rows ▸ mem_filter.2 ⟨mem_univ _,h⟩)
     _ = _ := sum_image (fun _ _ _ _ h => bits_injective h)
 
 theorem invalid_state (t : ℕ) (u v : Row) (h : horiz u≠true ∨ horiz v≠true) : D t u v=0 := by
@@ -433,131 +433,94 @@ private def outgoing : Array (List ℕ) := #[
 
 private def grouped (c : ℕ) : List ℕ := outgoing[c]?.getD []
 
-private theorem edges_0 : ∀ j : Small,
-    (rowTags 0 j).insertionSort (· ≤ ·) = grouped (kind 0 j) := by decide +kernel
+theorem ckd1 (ν0 : _) (ν1 : _) (h : ∀ j : Small,
+    (rowTags ν0 j).insertionSort (· ≤ ·) = grouped (kind ν1 j) := by decide +kernel) :
+    ∀ j : Small,
+    (rowTags ν0 j).insertionSort (· ≤ ·) = grouped (kind ν1 j) := h
 
-private theorem edges_1 : ∀ j : Small,
-    (rowTags 1 j).insertionSort (· ≤ ·) = grouped (kind 1 j) := by decide +kernel
+private def edges_0 := ckd1 0 0
 
-private theorem edges_2 : ∀ j : Small,
-    (rowTags 2 j).insertionSort (· ≤ ·) = grouped (kind 2 j) := by decide +kernel
+private def edges_1 := ckd1 1 1
 
-private theorem edges_3 : ∀ j : Small,
-    (rowTags 3 j).insertionSort (· ≤ ·) = grouped (kind 3 j) := by decide +kernel
+private def edges_2 := ckd1 2 2
 
-private theorem edges_4 : ∀ j : Small,
-    (rowTags 4 j).insertionSort (· ≤ ·) = grouped (kind 4 j) := by decide +kernel
+private def edges_3 := ckd1 3 3
 
-private theorem edges_5 : ∀ j : Small,
-    (rowTags 5 j).insertionSort (· ≤ ·) = grouped (kind 5 j) := by decide +kernel
+private def edges_4 := ckd1 4 4
 
-private theorem edges_6 : ∀ j : Small,
-    (rowTags 6 j).insertionSort (· ≤ ·) = grouped (kind 6 j) := by decide +kernel
+private def edges_5 := ckd1 5 5
 
-private theorem edges_7 : ∀ j : Small,
-    (rowTags 7 j).insertionSort (· ≤ ·) = grouped (kind 7 j) := by decide +kernel
+private def edges_6 := ckd1 6 6
 
-private theorem edges_8 : ∀ j : Small,
-    (rowTags 8 j).insertionSort (· ≤ ·) = grouped (kind 8 j) := by decide +kernel
+private def edges_7 := ckd1 7 7
 
-private theorem edges_9 : ∀ j : Small,
-    (rowTags 9 j).insertionSort (· ≤ ·) = grouped (kind 9 j) := by decide +kernel
+private def edges_8 := ckd1 8 8
 
-private theorem edges_10 : ∀ j : Small,
-    (rowTags 10 j).insertionSort (· ≤ ·) = grouped (kind 10 j) := by decide +kernel
+private def edges_9 := ckd1 9 9
 
-private theorem edges_11 : ∀ j : Small,
-    (rowTags 11 j).insertionSort (· ≤ ·) = grouped (kind 11 j) := by decide +kernel
+private def edges_10 := ckd1 10 10
 
-private theorem edges_12 : ∀ j : Small,
-    (rowTags 12 j).insertionSort (· ≤ ·) = grouped (kind 12 j) := by decide +kernel
+private def edges_11 := ckd1 11 11
 
-private theorem edges_13 : ∀ j : Small,
-    (rowTags 13 j).insertionSort (· ≤ ·) = grouped (kind 13 j) := by decide +kernel
+private def edges_12 := ckd1 12 12
 
-private theorem edges_14 : ∀ j : Small,
-    (rowTags 14 j).insertionSort (· ≤ ·) = grouped (kind 14 j) := by decide +kernel
+private def edges_13 := ckd1 13 13
 
-private theorem edges_15 : ∀ j : Small,
-    (rowTags 15 j).insertionSort (· ≤ ·) = grouped (kind 15 j) := by decide +kernel
+private def edges_14 := ckd1 14 14
 
-private theorem edges_16 : ∀ j : Small,
-    (rowTags 16 j).insertionSort (· ≤ ·) = grouped (kind 16 j) := by decide +kernel
+private def edges_15 := ckd1 15 15
 
-private theorem edges_17 : ∀ j : Small,
-    (rowTags 17 j).insertionSort (· ≤ ·) = grouped (kind 17 j) := by decide +kernel
+private def edges_16 := ckd1 16 16
 
-private theorem edges_18 : ∀ j : Small,
-    (rowTags 18 j).insertionSort (· ≤ ·) = grouped (kind 18 j) := by decide +kernel
+private def edges_17 := ckd1 17 17
 
-private theorem edges_19 : ∀ j : Small,
-    (rowTags 19 j).insertionSort (· ≤ ·) = grouped (kind 19 j) := by decide +kernel
+private def edges_18 := ckd1 18 18
 
-private theorem edges_20 : ∀ j : Small,
-    (rowTags 20 j).insertionSort (· ≤ ·) = grouped (kind 20 j) := by decide +kernel
+private def edges_19 := ckd1 19 19
 
-private theorem edges_21 : ∀ j : Small,
-    (rowTags 21 j).insertionSort (· ≤ ·) = grouped (kind 21 j) := by decide +kernel
+private def edges_20 := ckd1 20 20
 
-private theorem edges_22 : ∀ j : Small,
-    (rowTags 22 j).insertionSort (· ≤ ·) = grouped (kind 22 j) := by decide +kernel
+private def edges_21 := ckd1 21 21
 
-private theorem edges_23 : ∀ j : Small,
-    (rowTags 23 j).insertionSort (· ≤ ·) = grouped (kind 23 j) := by decide +kernel
+private def edges_22 := ckd1 22 22
 
-private theorem edges_24 : ∀ j : Small,
-    (rowTags 24 j).insertionSort (· ≤ ·) = grouped (kind 24 j) := by decide +kernel
+private def edges_23 := ckd1 23 23
 
-private theorem edges_25 : ∀ j : Small,
-    (rowTags 25 j).insertionSort (· ≤ ·) = grouped (kind 25 j) := by decide +kernel
+private def edges_24 := ckd1 24 24
 
-private theorem edges_26 : ∀ j : Small,
-    (rowTags 26 j).insertionSort (· ≤ ·) = grouped (kind 26 j) := by decide +kernel
+private def edges_25 := ckd1 25 25
 
-private theorem edges_27 : ∀ j : Small,
-    (rowTags 27 j).insertionSort (· ≤ ·) = grouped (kind 27 j) := by decide +kernel
+private def edges_26 := ckd1 26 26
 
-private theorem edges_28 : ∀ j : Small,
-    (rowTags 28 j).insertionSort (· ≤ ·) = grouped (kind 28 j) := by decide +kernel
+private def edges_27 := ckd1 27 27
 
-private theorem edges_29 : ∀ j : Small,
-    (rowTags 29 j).insertionSort (· ≤ ·) = grouped (kind 29 j) := by decide +kernel
+private def edges_28 := ckd1 28 28
 
-private theorem edges_30 : ∀ j : Small,
-    (rowTags 30 j).insertionSort (· ≤ ·) = grouped (kind 30 j) := by decide +kernel
+private def edges_29 := ckd1 29 29
 
-private theorem edges_31 : ∀ j : Small,
-    (rowTags 31 j).insertionSort (· ≤ ·) = grouped (kind 31 j) := by decide +kernel
+private def edges_30 := ckd1 30 30
 
-private theorem edges_32 : ∀ j : Small,
-    (rowTags 32 j).insertionSort (· ≤ ·) = grouped (kind 32 j) := by decide +kernel
+private def edges_31 := ckd1 31 31
 
-private theorem edges_33 : ∀ j : Small,
-    (rowTags 33 j).insertionSort (· ≤ ·) = grouped (kind 33 j) := by decide +kernel
+private def edges_32 := ckd1 32 32
 
-private theorem edges_34 : ∀ j : Small,
-    (rowTags 34 j).insertionSort (· ≤ ·) = grouped (kind 34 j) := by decide +kernel
+private def edges_33 := ckd1 33 33
 
-private theorem edges_35 : ∀ j : Small,
-    (rowTags 35 j).insertionSort (· ≤ ·) = grouped (kind 35 j) := by decide +kernel
+private def edges_34 := ckd1 34 34
 
-private theorem edges_36 : ∀ j : Small,
-    (rowTags 36 j).insertionSort (· ≤ ·) = grouped (kind 36 j) := by decide +kernel
+private def edges_35 := ckd1 35 35
 
-private theorem edges_37 : ∀ j : Small,
-    (rowTags 37 j).insertionSort (· ≤ ·) = grouped (kind 37 j) := by decide +kernel
+private def edges_36 := ckd1 36 36
 
-private theorem edges_38 : ∀ j : Small,
-    (rowTags 38 j).insertionSort (· ≤ ·) = grouped (kind 38 j) := by decide +kernel
+private def edges_37 := ckd1 37 37
 
-private theorem edges_39 : ∀ j : Small,
-    (rowTags 39 j).insertionSort (· ≤ ·) = grouped (kind 39 j) := by decide +kernel
+private def edges_38 := ckd1 38 38
 
-private theorem edges_40 : ∀ j : Small,
-    (rowTags 40 j).insertionSort (· ≤ ·) = grouped (kind 40 j) := by decide +kernel
+private def edges_39 := ckd1 39 39
 
-private theorem edges_41 : ∀ j : Small,
-    (rowTags 41 j).insertionSort (· ≤ ·) = grouped (kind 41 j) := by decide +kernel
+private def edges_40 := ckd1 40 40
+
+private def edges_41 := ckd1 41 41
 
 private theorem allEdges (i j : Small) :
     (rowTags i j).Perm (grouped (kind i j)) := by

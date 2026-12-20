@@ -1,5 +1,7 @@
 import OMAStatements.S_oeis_a187175
 import Mathlib
+open Set (mem_setOf_eq)
+open Finset (Ico card_filter coe_filter mem_filter mem_univ sum_mul univ)
 
 open OMA.S_oeis_a187175 PowerSeries
 
@@ -79,11 +81,11 @@ theorem pt_jm {n : ℕ} (hn : 0 < n) (m : Fin 4 → Fin 4) (s : Fin n × Fin n) 
 
 open Classical in
 theorem card_eq (n : ℕ) (hn : 0 < n) :
-    (Finset.univ.filter (fun f : Fin 5 → Fin n × Fin n => IsTour n f)).card =
-      (Finset.univ.filter (fun ms : (Fin 4 → Fin 4) × (Fin n × Fin n) => valid ms.1 ∧ inB n ms.1 ms.2)).card := by
+    (univ.filter (fun f : Fin 5 → Fin n × Fin n => IsTour n f)).card =
+      (univ.filter (fun ms : (Fin 4 → Fin 4) × (Fin n × Fin n) => valid ms.1 ∧ inB n ms.1 ms.2)).card := by
   apply Finset.card_nbij' (fun f => (mv f, f 0)) (jm hn)
   · intro f hf
-    simp only [Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_setOf_eq] at hf ⊢
+    simp only [coe_filter, mem_univ, true_and, mem_setOf_eq] at hf ⊢
     have hw := walk f hf
     refine ⟨fun i j hij => hf.1 (pt_inj ?_), fun i => ?_⟩
     · rw [hw i, hw j, hij]
@@ -91,7 +93,7 @@ theorem card_eq (n : ℕ) (hn : 0 < n) :
       simp only [pt]
       omega
   · rintro ⟨m, s⟩ hms
-    simp only [Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_setOf_eq] at hms ⊢
+    simp only [coe_filter, mem_univ, true_and, mem_setOf_eq] at hms ⊢
     obtain ⟨hv, hb⟩ := hms
     refine ⟨fun i j hij => hv ?_, fun i => ?_⟩
     · have := congrArg pt hij
@@ -108,14 +110,14 @@ theorem card_eq (n : ℕ) (hn : 0 < n) :
       rw [e]
       exact move_D _
   · intro f hf
-    simp only [Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_setOf_eq] at hf
+    simp only [coe_filter, mem_univ, true_and, mem_setOf_eq] at hf
     have hw := walk f hf
     funext i
     apply pt_inj
     have hb : inB n (mv f) (f 0) := fun i => by rw [← hw i]; simp only [pt]; omega
     rw [pt_jm hn _ _ hb, hw i]
   · rintro ⟨m, s⟩ hms
-    simp only [Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_setOf_eq] at hms
+    simp only [coe_filter, mem_univ, true_and, mem_setOf_eq] at hms
     obtain ⟨hv, hb⟩ := hms
     have h0 : jm hn (m, s) 0 = s := by
       apply pt_inj
@@ -143,14 +145,14 @@ theorem cond_iff (n : ℕ) (v : Fin 5 → ℤ) (x : ℤ) :
     fin_cases i <;> simp <;> omega
 
 theorem cnt (n : ℕ) (v : Fin 5 → ℤ) (h0 : v 0 = 0) :
-    (Finset.univ.filter (fun x : Fin n => ∀ i, 0 ≤ ((x : ℕ) : ℤ) + v i ∧ ((x : ℕ) : ℤ) + v i < n)).card =
+    (univ.filter (fun x : Fin n => ∀ i, 0 ≤ ((x : ℕ) : ℤ) + v i ∧ ((x : ℕ) : ℤ) + v i < n)).card =
       n - (hi v - lo v).toNat := by
   have hl : lo v ≤ 0 := by simp only [lo]; rw [h0]; omega
   have hh : 0 ≤ hi v := by simp only [hi]; rw [h0]; omega
-  have e : (Finset.univ.filter (fun x : Fin n => ∀ i, 0 ≤ ((x : ℕ) : ℤ) + v i ∧ ((x : ℕ) : ℤ) + v i < n)).map
-      Fin.valEmbedding = Finset.Ico (-lo v).toNat (n - (hi v).toNat) := by
+  have e : (univ.filter (fun x : Fin n => ∀ i, 0 ≤ ((x : ℕ) : ℤ) + v i ∧ ((x : ℕ) : ℤ) + v i < n)).map
+      Fin.valEmbedding = Ico (-lo v).toNat (n - (hi v).toNat) := by
     ext y
-    simp only [Finset.mem_map, Finset.mem_filter, Finset.mem_univ, true_and, Fin.valEmbedding_apply,
+    simp only [Finset.mem_map, mem_filter, mem_univ, true_and, Fin.valEmbedding_apply,
       Finset.mem_Ico, cond_iff]
     constructor
     · rintro ⟨x, hx, rfl⟩
@@ -172,17 +174,17 @@ theorem a_eq (n : ℕ) : a n = ∑ m : Fin 4 → Fin 4, if valid m then (n - sx 
       exact (f 0).1.elim0
     simp [a]
   unfold a
-  rw [Nat.card_eq_fintype_card, Fintype.card_subtype, card_eq n hn, Finset.card_filter,
+  rw [Nat.card_eq_fintype_card, Fintype.card_subtype, card_eq n hn, card_filter,
     Fintype.sum_prod_type]
   refine Finset.sum_congr rfl fun m _ => ?_
   by_cases hv : valid m
   · simp only [hv, true_and, if_true]
-    rw [← Finset.card_filter]
-    have e : (Finset.univ.filter (fun s : Fin n × Fin n => inB n m s)) =
-        (Finset.univ.filter (fun x : Fin n => ∀ i, 0 ≤ ((x : ℕ) : ℤ) + (P m i).1 ∧ ((x : ℕ) : ℤ) + (P m i).1 < n)) ×ˢ
-        (Finset.univ.filter (fun y : Fin n => ∀ i, 0 ≤ ((y : ℕ) : ℤ) + (P m i).2 ∧ ((y : ℕ) : ℤ) + (P m i).2 < n)) := by
+    rw [← card_filter]
+    have e : (univ.filter (fun s : Fin n × Fin n => inB n m s)) =
+        (univ.filter (fun x : Fin n => ∀ i, 0 ≤ ((x : ℕ) : ℤ) + (P m i).1 ∧ ((x : ℕ) : ℤ) + (P m i).1 < n)) ×ˢ
+        (univ.filter (fun y : Fin n => ∀ i, 0 ≤ ((y : ℕ) : ℤ) + (P m i).2 ∧ ((y : ℕ) : ℤ) + (P m i).2 < n)) := by
       ext ⟨x, y⟩
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_product]
+      simp only [mem_filter, mem_univ, true_and, Finset.mem_product]
       show inB n m (x, y) ↔ _
       unfold inB
       simp only [pt, Prod.fst_add, Prod.snd_add]
@@ -219,7 +221,7 @@ theorem P187175.hpoly (n : ℕ) (hn : 8 ≤ n) : (a n : ℤ) = 100 * n ^ 2 - 920
       ring
     · simp
   simp only [h]
-  rw [Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.sum_mul, ← Finset.sum_mul]
+  rw [Finset.sum_add_distrib, Finset.sum_sub_distrib, ← sum_mul, ← sum_mul]
   convert congrArg (fun z : ℤ × ℤ × ℤ => z.1 * (n : ℤ) ^ 2 - z.2.1 * n + z.2.2)
     (show ((∑ m : Fin 4 → Fin 4, if valid m then (1 : ℤ) else 0),
       (∑ m : Fin 4 → Fin 4, if valid m then ((sx m + sy m : ℕ) : ℤ) else 0),
@@ -250,8 +252,8 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a187175.main := by
   have v9 : (a 9 : ℚ) = 1804 := by rw [hA 8 9 rfl (by norm_num)]; norm_num [F]
   have v10 : (a 10 : ℚ) = 2784 := by rw [hA 9 10 rfl (by norm_num)]; norm_num [F]
   refine ⟨fun n hn => hpoly n (by omega), ?_⟩
-  · have hL : ((PowerSeries.mk (fun n => (a n : ℚ))) * (1 - X) ^ 3 : PowerSeries ℚ) =
-        (PowerSeries.mk (fun n => (a n : ℚ))) - C (3 : ℚ) * ((PowerSeries.mk (fun n => (a n : ℚ))) * X ^ 1) + C (3 : ℚ) * ((PowerSeries.mk (fun n => (a n : ℚ))) * X ^ 2) - ((PowerSeries.mk (fun n => (a n : ℚ))) * X ^ 3) := by
+  · have hL : ((mk (fun n => (a n : ℚ))) * (1 - X) ^ 3 : PowerSeries ℚ) =
+        (mk (fun n => (a n : ℚ))) - C (3 : ℚ) * ((mk (fun n => (a n : ℚ))) * X ^ 1) + C (3 : ℚ) * ((mk (fun n => (a n : ℚ))) * X ^ 2) - ((mk (fun n => (a n : ℚ))) * X ^ 3) := by
       (try simp only [map_ofNat]) <;> ring
     have hR : (4 * X ^ 5 * (2 - X) * (2 + 12 * X + 18 * X ^ 2 + 15 * X ^ 3 + 3 * X ^ 4) : PowerSeries ℚ) = C (16 : ℚ) * X ^ 5 + C (88 : ℚ) * X ^ 6 + C (96 : ℚ) * X ^ 7 + C (48 : ℚ) * X ^ 8 - C (36 : ℚ) * X ^ 9 - C (12 : ℚ) * X ^ 10 := by
       (try simp only [map_ofNat, pow_one]) <;> ring
@@ -260,17 +262,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a187175.main := by
     simp only [map_sub, map_add, map_neg, coeff_mul_X_pow', coeff_C_mul, coeff_mk,
       coeff_C_mul_X_pow, coeff_X_pow, coeff_one, coeff_C]
     rcases n with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | n
-    · norm_num [v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10]
-    · norm_num [v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10]
-    · norm_num [v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10]
-    · norm_num [v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10]
-    · norm_num [v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10]
-    · norm_num [v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10]
-    · norm_num [v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10]
-    · norm_num [v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10]
-    · norm_num [v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10]
-    · norm_num [v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10]
-    · norm_num [v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10]
+    iterate 11 norm_num [v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10]
     · simp only [show n + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 = n + 11 by omega]
       have e : ∀ k : ℕ, k ≤ 10 → (n + 11 = k) = False := fun k hk => by
         simp only [eq_iff_iff, iff_false]; omega

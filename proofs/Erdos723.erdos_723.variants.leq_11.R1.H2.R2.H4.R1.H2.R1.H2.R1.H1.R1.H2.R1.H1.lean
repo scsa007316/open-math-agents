@@ -15,6 +15,9 @@ import Mathlib.Data.Nat.Choose.Basic
 import Mathlib.Logic.Equiv.Fin.Basic
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.IntervalCases
+open Fintype (card_coe)
+open List (all_eq_true mem_toFinset toFinset)
+open Nat (mod_lt)
 
 /-! Classify the marked supports with one triple by explicit relabeling witnesses. -/
 
@@ -43,8 +46,8 @@ lemma injective_shared (C : Columns)
   intro p hp q hq same
   by_contra different
   have small := overlap p q different
-  rw [same,Finset.inter_self] at small
-  have many := (Finset.mem_filter.mp (Finset.mem_coe.mp hq)).2
+  rw [same,inter_self] at small
+  have many := (mem_filter.1 (mem_coe.1 hq)).2
   omega
 
 lemma high_fiber (C : Columns)
@@ -53,24 +56,24 @@ lemma high_fiber (C : Columns)
     (fiber C s).card = if s ∈ layout C then 1 else 0 := by
   by_cases yes : s ∈ layout C
   · rw [if_pos yes]
-    obtain ⟨p,hp,eq⟩ := Finset.mem_image.mp yes
-    apply Finset.card_eq_one.mpr
+    obtain ⟨p,hp,eq⟩ := mem_image.1 yes
+    apply card_eq_one.2
     refine ⟨p,?_⟩
     ext q
-    rw [mem_fiber,Finset.mem_singleton]
+    rw [mem_fiber,mem_singleton]
     constructor
     · intro hs
-      have hq : q ∈ shared C := Finset.mem_filter.mpr ⟨Finset.mem_univ _,hs.symm ▸ many⟩
+      have hq : q ∈ shared C := mem_filter.2 ⟨mem_univ _,hs.symm ▸ many⟩
       exact injective_shared C overlap hq hp (hs.trans eq.symm)
     · rintro rfl
       exact eq
   · rw [if_neg yes]
-    apply Finset.card_eq_zero.mpr
-    apply Finset.eq_empty_of_forall_notMem
+    apply card_eq_zero.2
+    apply eq_empty_of_forall_notMem
     intro p hp
-    have hs := (mem_fiber C s p).mp hp
-    have here : p ∈ shared C := Finset.mem_filter.mpr ⟨Finset.mem_univ _,hs.symm ▸ many⟩
-    exact yes (hs ▸ Finset.mem_image_of_mem C here)
+    have hs := (mem_fiber C s p).1 hp
+    have here : p ∈ shared C := mem_filter.2 ⟨mem_univ _,hs.symm ▸ many⟩
+    exact yes (hs ▸ mem_image_of_mem C here)
 
 lemma single_fiber (C : Columns)
     (overlap : ∀ p q, p ≠ q → (C p ∩ C q).card ≤ 1)
@@ -82,53 +85,53 @@ lemma single_fiber (C : Columns)
     ext s
     constructor
     · rintro hs
-      obtain ⟨p,hp,rfl⟩ := Finset.mem_image.mp hs
-      obtain ⟨sharedp,one⟩ := Finset.mem_filter.mp hp
-      exact Finset.mem_filter.mpr ⟨Finset.mem_image_of_mem _ sharedp,one⟩
+      obtain ⟨p,hp,rfl⟩ := mem_image.1 hs
+      obtain ⟨sharedp,one⟩ := mem_filter.1 hp
+      exact mem_filter.2 ⟨mem_image_of_mem _ sharedp,one⟩
     · rintro hs
-      obtain ⟨in_layout,one⟩ := Finset.mem_filter.mp hs
-      obtain ⟨p,hp,rfl⟩ := Finset.mem_image.mp in_layout
-      exact Finset.mem_image.mpr ⟨p,Finset.mem_filter.mpr ⟨hp,one⟩,rfl⟩
+      obtain ⟨in_layout,one⟩ := mem_filter.1 hs
+      obtain ⟨p,hp,rfl⟩ := mem_image.1 in_layout
+      exact mem_image.2 ⟨p,mem_filter.2 ⟨hp,one⟩,rfl⟩
   have inj : (high : Set (Fin 19)).InjOn C := by
     intro p hp q hq same
-    exact injective_shared C overlap (Finset.filter_subset _ _ hp) (Finset.filter_subset _ _ hq) same
-  have high_count := Finset.card_image_of_injOn inj
+    exact injective_shared C overlap (filter_subset _ _ hp) (filter_subset _ _ hq) same
+  have high_count := card_image_of_injOn inj
   rw [image_high] at high_count
   have apart : Disjoint (fiber C {a}) high := by
-    rw [Finset.disjoint_left]
+    rw [disjoint_left]
     intro p hf hp
-    have hs := (mem_fiber C {a} p).mp hf
-    have many := (Finset.mem_filter.mp ((Finset.mem_filter.mp hp).1)).2
-    rw [hs,Finset.card_singleton] at many
+    have hs := (mem_fiber C {a} p).1 hf
+    have many := (mem_filter.1 ((mem_filter.1 hp).1)).2
+    rw [hs,card_singleton] at many
     omega
   have cover : fiber C {a} ∪ high = Finset.univ.filter fun p => a ∈ C p := by
     ext p
-    rw [Finset.mem_union, mem_fiber]
+    rw [mem_union, mem_fiber]
     have hit : p ∈ (Finset.univ.filter fun p => a ∈ C p) ↔ a ∈ C p := by simp
     rw [hit]
     constructor
     · rintro (one | above)
       · rw [one]
         simp
-      · exact (Finset.mem_filter.mp above).2
+      · exact (mem_filter.1 above).2
     · intro on_a
       by_cases many : 2 ≤ (C p).card
-      · exact Or.inr (Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ p,many⟩,on_a⟩)
+      · exact Or.inr (mem_filter.2 ⟨mem_filter.2 ⟨mem_univ p,many⟩,on_a⟩)
       · apply Or.inl
         symm
-        apply Finset.eq_of_subset_of_card_le ((Finset.singleton_subset_iff).mpr on_a)
-        rw [Finset.card_singleton]
+        apply eq_of_subset_of_card_le ((singleton_subset_iff).2 on_a)
+        rw [card_singleton]
         omega
-  rw [high_count,← Finset.card_union_of_disjoint apart,cover]
+  rw [high_count,← card_union_of_disjoint apart,cover]
 
 lemma sum_fibers (C : Columns) : (∑ s : Finset (Fin 6), (fiber C s).card) = 19 := by
   calc
     _ = ∑ s : Finset (Fin 6), ∑ p : Fin 19, if C p = s then (1 : Nat) else 0 := by
-      apply Finset.sum_congr rfl
+      apply sum_congr rfl
       intro s _
-      rw [← Finset.sum_filter]
+      rw [← sum_filter]
       simp [fiber]
-    _ = ∑ p : Fin 19, ∑ s : Finset (Fin 6), if C p = s then (1 : Nat) else 0 := Finset.sum_comm
+    _ = ∑ p : Fin 19, ∑ s : Finset (Fin 6), if C p = s then (1 : Nat) else 0 := sum_comm
     _ = 19 := by simp [eq_comm]
 
 theorem relabel_columns (C D : Columns)
@@ -142,8 +145,8 @@ theorem relabel_columns (C D : Columns)
   have counts_ne (s : Finset (Fin 6)) (nonzero : s ≠ ∅) : (fiber C s).card = (fiber D s).card := by
     by_cases large : 2 ≤ s.card
     · rw [high_fiber C c_overlap s large,high_fiber D d_overlap s large,same]
-    · have pos : 0 < s.card := Finset.card_pos.mpr (Finset.nonempty_iff_ne_empty.mpr nonzero)
-      obtain ⟨a,rfl⟩ := Finset.card_eq_one.mp (by omega : s.card = 1)
+    · have pos : 0 < s.card := card_pos.2 (nonempty_iff_ne_empty.2 nonzero)
+      obtain ⟨a,rfl⟩ := card_eq_one.1 (by omega : s.card = 1)
       have left := single_fiber C c_overlap a
       have right := single_fiber D d_overlap a
       rw [same,c_row] at left
@@ -154,18 +157,18 @@ theorem relabel_columns (C D : Columns)
     · subst s
       let nonempty := (Finset.univ : Finset (Finset (Fin 6))).erase ∅
       have agree : (∑ s ∈ nonempty, (fiber C s).card) = ∑ s ∈ nonempty, (fiber D s).card := by
-        apply Finset.sum_congr rfl
+        apply sum_congr rfl
         intro s hs
-        exact counts_ne s (Finset.ne_of_mem_erase hs)
-      have hc := Finset.sum_erase_add Finset.univ (fun s => (fiber C s).card) (Finset.mem_univ ∅)
-      have hd := Finset.sum_erase_add Finset.univ (fun s => (fiber D s).card) (Finset.mem_univ ∅)
+        exact counts_ne s (ne_of_mem_erase hs)
+      have hc := sum_erase_add Finset.univ (fun s => (fiber C s).card) (mem_univ ∅)
+      have hd := sum_erase_add Finset.univ (fun s => (fiber D s).card) (mem_univ ∅)
       rw [sum_fibers] at hc hd
       change (∑ s ∈ nonempty, (fiber C s).card) + (fiber C ∅).card = 19 at hc
       change (∑ s ∈ nonempty, (fiber D s).card) + (fiber D ∅).card = 19 at hd
       omega
     · exact counts_ne s zero
   let match_card (s : Finset (Fin 6)) : Fintype.card ↥(fiber C s) = Fintype.card ↥(fiber D s) := by
-    rw [Fintype.card_coe,Fintype.card_coe,all_counts]
+    rw [card_coe,card_coe,all_counts]
   let fibers (s : Finset (Fin 6)) : ↥(fiber C s) ≃ ↥(fiber D s) :=
     (Fintype.equivOfCardEq (match_card s))
   let as_fiber (W : Columns) (s : Finset (Fin 6)) : {p // W p = s} ≃ ↥(fiber W s) :=
@@ -189,7 +192,7 @@ lemma row_bounds_after_permutation (C : Columns)
   have same : (Finset.univ.filter fun p => a ∈ moveRows C e p) =
       Finset.univ.filter fun p => e.symm a ∈ C p := by
     ext p
-    simp only [moveRows,Finset.mem_filter,Finset.mem_map_equiv]
+    simp only [moveRows,mem_filter,mem_map_equiv]
   rw [same,rows]
 
 lemma overlap_after_permutation (C : Columns)
@@ -198,17 +201,17 @@ lemma overlap_after_permutation (C : Columns)
     (moveRows C e p ∩ moveRows C e q).card ≤ 1 := by
   have same : moveRows C e p ∩ moveRows C e q = (C p ∩ C q).map e.toEmbedding := by
     ext a
-    simp only [moveRows,Finset.mem_inter,Finset.mem_map_equiv]
-  rw [same,Finset.card_map]
+    simp only [moveRows,mem_inter,mem_map_equiv]
+  rw [same,card_map]
   exact pairwise p q ne
 
 lemma layout_after_permutation (C : Columns) (e : Equiv.Perm (Fin 6)) :
     layout (moveRows C e) = (layout C).image (Finset.map e.toEmbedding) := by
   have same : shared (moveRows C e) = shared C := by
     ext p
-    simp only [shared,Finset.mem_filter,moveRows,Finset.card_map]
+    simp only [shared,mem_filter,moveRows,card_map]
   unfold layout
-  rw [same,Finset.image_image]
+  rw [same,image_image]
   rfl
 
 end WeightNineteenSupportRelabel
@@ -221,9 +224,9 @@ private abbrev Support := Finset (Fin 6)
 private abbrev Family := Finset Support
 
 def codeMap (code : Nat) (a : Fin 6) : Fin 6 :=
-  ⟨((code >>> (3*a.val)) &&& 7) % 6, Nat.mod_lt _ (by decide)⟩
+  ⟨((code >>> (3*a.val)) &&& 7) % 6, mod_lt _ (by decide)⟩
 
-def move (code : Nat) (F : Family) : Family := F.image (Finset.image (codeMap code))
+def move (code : Nat) (F : Family) : Family := F.image (image (codeMap code))
 
 inductive Witness where
   | leaf (code : Nat)
@@ -234,15 +237,15 @@ def lookup (key : Nat) : Witness → Nat
   | .fork bound lo hi => if key < bound then lookup key lo else lookup key hi
 lemma image_of_injective {X Y : Type} [DecidableEq Y] (f : X ↪ Y)
     [DecidableEq X] (A : Finset X) : A.image f = A.map f := by
-  exact (Finset.map_eq_image _ _).symm
+  exact (map_eq_image _ _).symm
 
 lemma moved_family (code : Nat) (injective : Function.Injective (codeMap code)) :
     ∃ e : Equiv.Perm (Fin 6), ∀ F : Family,
       move code F = F.image (Finset.map e.toEmbedding) := by
-  let e := Equiv.ofBijective (codeMap code) ((Finite.injective_iff_bijective).mp injective)
+  let e := Equiv.ofBijective (codeMap code) ((Finite.injective_iff_bijective).1 injective)
   refine ⟨e,?_⟩
   intro F
-  apply Finset.image_congr
+  apply image_congr
   intro S _
   exact image_of_injective e.toEmbedding S
 
@@ -252,9 +255,9 @@ lemma first_triple_map (S : Support) (size : S.card = 3) :
   let t := Finset.univ \ S
   have card_t : t.card = 3 := by
     change (Finset.univ \ S).card = 3
-    rw [Finset.card_sdiff_of_subset (Finset.subset_univ S),Finset.card_univ,Fintype.card_fin,size]
-  let left : Fin 3 ≃ ↥S := (Fintype.equivFinOfCardEq (by rwa [Fintype.card_coe])).symm
-  let right : Fin 3 ≃ ↥t := (Fintype.equivFinOfCardEq (by rwa [Fintype.card_coe])).symm
+    rw [card_sdiff_of_subset (subset_univ S),card_univ,Fintype.card_fin,size]
+  let left : Fin 3 ≃ ↥S := (Fintype.equivFinOfCardEq (by rwa [card_coe])).symm
+  let right : Fin 3 ≃ ↥t := (Fintype.equivFinOfCardEq (by rwa [card_coe])).symm
   let asComplement : ↥t ≃ {i // i ∉ S} :=
     Equiv.subtypeEquivProp (funext fun i => propext (by simp [t]))
   let pack := (Equiv.sumCongr left (right.trans asComplement)).trans (Equiv.sumCompl (· ∈ S))
@@ -270,7 +273,7 @@ lemma first_triple_map (S : Support) (size : S.card = 3) :
       exact ⟨fun _ => a.isLt, fun _ => ya.symm ▸ (left a).property⟩
     | inr a =>
       have ya : y = (right a).val := yz.symm.trans (by rw [found]; rfl)
-      have absent : y ∉ S := fun yes => (Finset.mem_sdiff.mp (right a).property).2 (ya ▸ yes)
+      have absent : y ∉ S := fun yes => (mem_sdiff.1 (right a).property).2 (ya ▸ yes)
       have large : ¬ (fromSum (.inr a)).val < 3 := by
         change ¬ (3 + a.val) < 3
         omega
@@ -278,22 +281,22 @@ lemma first_triple_map (S : Support) (size : S.card = 3) :
   have known : ∀ y : Fin 6, y.val < 3 ↔ y ∈ ({0,1,2} : Support) := by decide +kernel
   refine ⟨e,?_⟩
   ext y
-  rw [Finset.mem_map_equiv,form,e.apply_symm_apply,known]
+  rw [mem_map_equiv,form,e.apply_symm_apply,known]
 
 lemma map_support_overlap (e : Equiv.Perm (Fin 6)) (S U : Support) :
     (S.map e.toEmbedding ∩ U.map e.toEmbedding).card = (S ∩ U).card := by
   have both : S.map e.toEmbedding ∩ U.map e.toEmbedding = (S ∩ U).map e.toEmbedding := by
     ext a
-    simp only [Finset.mem_inter,Finset.mem_map_equiv]
-  simp only [both,Finset.card_map]
+    simp only [mem_inter,mem_map_equiv]
+  simp only [both,card_map]
 
 lemma compose_moves (e f : Equiv.Perm (Fin 6)) (F : Family) :
     (F.image (Finset.map e.toEmbedding)).image (Finset.map f.toEmbedding) =
       F.image (Finset.map (e.trans f).toEmbedding) := by
-  rw [Finset.image_image]
-  apply Finset.image_congr
+  rw [image_image]
+  apply image_congr
   intro S _
-  rw [Function.comp_apply,Finset.map_map]
+  rw [Function.comp_apply,map_map]
   rfl
 
 
@@ -321,7 +324,7 @@ private def concrete (i : Fin 18) (p : Fin 19) : Finset (Fin 6) :=
 private def forbiddenMasks : List (List Nat) := [[3, 5, 6, 9, 10, 12, 17, 18, 33, 34, 52], [3, 5, 6, 9, 10, 12, 17, 18, 33, 52], [3, 5, 6, 9, 10, 17, 18, 28, 33, 34], [3, 5, 6, 9, 10, 17, 18, 28, 33, 36], [3, 5, 6, 9, 10, 17, 18, 33, 36, 56], [3, 5, 6, 9, 10, 20, 24, 36, 40, 49]]
 
 private def forbiddenFamily (i : Fin 6) : Family :=
-  (([[[0, 1], [0, 2], [1, 2], [0, 3], [1, 3], [2, 3], [0, 4], [1, 4], [0, 5], [1, 5], [2, 4, 5]], [[0, 1], [0, 2], [1, 2], [0, 3], [1, 3], [2, 3], [0, 4], [1, 4], [0, 5], [2, 4, 5]], [[0, 1], [0, 2], [1, 2], [0, 3], [1, 3], [0, 4], [1, 4], [2, 3, 4], [0, 5], [1, 5]], [[0, 1], [0, 2], [1, 2], [0, 3], [1, 3], [0, 4], [1, 4], [2, 3, 4], [0, 5], [2, 5]], [[0, 1], [0, 2], [1, 2], [0, 3], [1, 3], [0, 4], [1, 4], [0, 5], [2, 5], [3, 4, 5]], [[0, 1], [0, 2], [1, 2], [0, 3], [1, 3], [2, 4], [3, 4], [2, 5], [3, 5], [0, 4, 5]]] : List (List (List (Fin 6))))[i.val]!.map List.toFinset).toFinset
+  (([[[0, 1], [0, 2], [1, 2], [0, 3], [1, 3], [2, 3], [0, 4], [1, 4], [0, 5], [1, 5], [2, 4, 5]], [[0, 1], [0, 2], [1, 2], [0, 3], [1, 3], [2, 3], [0, 4], [1, 4], [0, 5], [2, 4, 5]], [[0, 1], [0, 2], [1, 2], [0, 3], [1, 3], [0, 4], [1, 4], [2, 3, 4], [0, 5], [1, 5]], [[0, 1], [0, 2], [1, 2], [0, 3], [1, 3], [0, 4], [1, 4], [2, 3, 4], [0, 5], [2, 5]], [[0, 1], [0, 2], [1, 2], [0, 3], [1, 3], [0, 4], [1, 4], [0, 5], [2, 5], [3, 4, 5]], [[0, 1], [0, 2], [1, 2], [0, 3], [1, 3], [2, 4], [3, 4], [2, 5], [3, 5], [0, 4, 5]]] : List (List (List (Fin 6))))[i.val]!.map toFinset).toFinset
 
 private def orbitFamily (i : Fin 24) : Family :=
   if h : i.val < 6 then forbiddenFamily ⟨i.val, h⟩
@@ -337,7 +340,7 @@ private def table : Witness := (.fork 0x1010601060680 (.fork 0x1000601161280 (.f
 
 private def entry (P : Family) : Nat := lookup (familyMask (insert anchor P)) table
 
-private def orbit (w : Nat) : Fin 24 := ⟨w % 24, Nat.mod_lt _ (by decide)⟩
+private def orbit (w : Nat) : Fin 24 := ⟨w % 24, mod_lt _ (by decide)⟩
 
 private def certified (P : Family) : Prop :=
   let w := entry P
@@ -349,32 +352,32 @@ private instance (P : Family) : Decidable (certified P) := by
   infer_instance
 
 private def admissibleList : List Support :=
-  ([[0, 3], [0, 4], [0, 5], [1, 3], [1, 4], [1, 5], [2, 3], [2, 4], [2, 5], [3, 4], [3, 5], [4, 5]] : List (List (Fin 6))).map List.toFinset
+  ([[0, 3], [0, 4], [0, 5], [1, 3], [1, 4], [1, 5], [2, 3], [2, 4], [2, 5], [3, 4], [3, 5], [4, 5]] : List (List (Fin 6))).map toFinset
 
 private lemma admissibleList_exact : admissibleList.toFinset = admissible := by decide +kernel
 private lemma admissibleList_nodup : admissibleList.Nodup := by decide +kernel
 
-private def candidates (n : Nat) : List Family := (List.sublistsLen n admissibleList).map List.toFinset
+private def candidates (n : Nat) : List Family := (List.sublistsLen n admissibleList).map toFinset
 
 private lemma mem_candidates (P : Family) (n : Nat) (fits : P ∈ admissible.powersetCard n) :
     P ∈ candidates n := by
-  obtain ⟨subset, card⟩ := Finset.mem_powersetCard.mp fits
+  obtain ⟨subset, card⟩ := mem_powersetCard.1 fits
   let chosen := admissibleList.filter fun U => decide (U ∈ P)
   have listed : chosen.toFinset = P := by
     ext U
     constructor
     · intro hU
-      exact of_decide_eq_true (List.mem_filter.mp (List.mem_toFinset.mp hU)).2
+      exact of_decide_eq_true (List.mem_filter.1 (mem_toFinset.1 hU)).2
     · intro hU
       have member : U ∈ admissibleList := by
-        apply List.mem_toFinset.mp
+        apply mem_toFinset.1
         rw [admissibleList_exact]
         exact subset hU
-      exact List.mem_toFinset.mpr (List.mem_filter.mpr ⟨member, decide_eq_true hU⟩)
+      exact mem_toFinset.2 (List.mem_filter.2 ⟨member, decide_eq_true hU⟩)
   have nodup : chosen.Nodup := List.Nodup.filter _ admissibleList_nodup
   have length : chosen.length = n := by
     rw [← List.toFinset_card_of_nodup nodup, listed, card]
-  exact List.mem_map.mpr ⟨chosen, List.mem_sublistsLen.mpr ⟨List.filter_sublist, length⟩, listed⟩
+  exact List.mem_map.2 ⟨chosen, List.mem_sublistsLen.2 ⟨List.filter_sublist, length⟩, listed⟩
 
 private lemma candidate_length (n : Nat) : (candidates n).length = (12 : Nat).choose n := by
   rw [candidates, List.length_map, List.length_sublistsLen, show admissibleList.length = 12 by rfl]
@@ -388,60 +391,63 @@ private lemma forbidden_exact : ∀ i : Fin 6,
 private lemma all_of_chunks {α : Type} (xs : List α) (good : α → Bool) (n : Nat)
     (cover : xs.length ≤ 16 * n)
     (check : ∀ j < n, (((xs.drop (16*j)).take 16).all good) = true) : xs.all good = true := by
-  apply List.all_eq_true.mpr
+  apply all_eq_true.2
   intro a occurs
-  obtain ⟨i, hi⟩ := List.mem_iff_getElem?.mp occurs
-  have inList := (List.getElem?_eq_some_iff.mp hi).choose
+  obtain ⟨i, hi⟩ := List.mem_iff_getElem?.1 occurs
+  have inList := (List.getElem?_eq_some_iff.1 hi).choose
   have block : i / 16 < n := by omega
-  have remainder : i % 16 < 16 := Nat.mod_lt _ (by decide)
+  have remainder : i % 16 < 16 := mod_lt _ (by decide)
   have there : (((xs.drop (16*(i/16))).take 16)[i % 16]?) = some a := by
     rw [List.getElem?_take_of_lt remainder, List.getElem?_drop]
     have index : 16 * (i / 16) + i % 16 = i := by omega
     rwa [index]
-  exact List.all_eq_true.mp (check (i / 16) block) _ (List.mem_iff_getElem?.mpr ⟨_, there⟩)
+  exact all_eq_true.1 (check (i / 16) block) _ (List.mem_iff_getElem?.2 ⟨_, there⟩)
 
 
-private lemma chunk_9_0 : chunkChecked 9 0 = true := by decide +kernel
+theorem ckd1 (ν0 : _) (ν1 : _) (h : chunkChecked ν0 ν1 = true := by decide +kernel) :
+    chunkChecked ν0 ν1 = true := h
 
-private lemma chunk_9_1 : chunkChecked 9 1 = true := by decide +kernel
+private def chunk_9_0 := ckd1 9 0
 
-private lemma chunk_9_2 : chunkChecked 9 2 = true := by decide +kernel
+private def chunk_9_1 := ckd1 9 1
 
-private lemma chunk_9_3 : chunkChecked 9 3 = true := by decide +kernel
+private def chunk_9_2 := ckd1 9 2
 
-private lemma chunk_9_4 : chunkChecked 9 4 = true := by decide +kernel
+private def chunk_9_3 := ckd1 9 3
 
-private lemma chunk_9_5 : chunkChecked 9 5 = true := by decide +kernel
+private def chunk_9_4 := ckd1 9 4
 
-private lemma chunk_9_6 : chunkChecked 9 6 = true := by decide +kernel
+private def chunk_9_5 := ckd1 9 5
 
-private lemma chunk_9_7 : chunkChecked 9 7 = true := by decide +kernel
+private def chunk_9_6 := ckd1 9 6
 
-private lemma chunk_9_8 : chunkChecked 9 8 = true := by decide +kernel
+private def chunk_9_7 := ckd1 9 7
 
-private lemma chunk_9_9 : chunkChecked 9 9 = true := by decide +kernel
+private def chunk_9_8 := ckd1 9 8
 
-private lemma chunk_9_10 : chunkChecked 9 10 = true := by decide +kernel
+private def chunk_9_9 := ckd1 9 9
 
-private lemma chunk_9_11 : chunkChecked 9 11 = true := by decide +kernel
+private def chunk_9_10 := ckd1 9 10
 
-private lemma chunk_9_12 : chunkChecked 9 12 = true := by decide +kernel
+private def chunk_9_11 := ckd1 9 11
 
-private lemma chunk_9_13 : chunkChecked 9 13 = true := by decide +kernel
+private def chunk_9_12 := ckd1 9 12
 
-private lemma chunk_10_0 : chunkChecked 10 0 = true := by decide +kernel
+private def chunk_9_13 := ckd1 9 13
 
-private lemma chunk_10_1 : chunkChecked 10 1 = true := by decide +kernel
+private def chunk_10_0 := ckd1 10 0
 
-private lemma chunk_10_2 : chunkChecked 10 2 = true := by decide +kernel
+private def chunk_10_1 := ckd1 10 1
 
-private lemma chunk_10_3 : chunkChecked 10 3 = true := by decide +kernel
+private def chunk_10_2 := ckd1 10 2
 
-private lemma chunk_10_4 : chunkChecked 10 4 = true := by decide +kernel
+private def chunk_10_3 := ckd1 10 3
 
-private lemma chunk_11_0 : chunkChecked 11 0 = true := by decide +kernel
+private def chunk_10_4 := ckd1 10 4
 
-private lemma chunk_12_0 : chunkChecked 12 0 = true := by decide +kernel
+private def chunk_11_0 := ckd1 11 0
+
+private def chunk_12_0 := ckd1 12 0
 
 private lemma all_9 : (candidates 9).all (fun P => decide (certified P)) = true := by
   apply all_of_chunks _ _ 14
@@ -496,113 +502,87 @@ private lemma all_12 : (candidates 12).all (fun P => decide (certified P)) = tru
   interval_cases j
   · exact chunk_12_0
 
-private lemma rows_0 : ∀ a : Fin 6,
-    (univ.filter fun p => a ∈ concrete 0 p).card = 5 := by decide +kernel
+theorem ckd2 (ν1 : _) (h : ∀ a : Fin 6,
+    (univ.filter fun p => a ∈ concrete ν1 p).card = 5 := by decide +kernel) :
+    ∀ a : Fin 6,
+    (univ.filter fun p => a ∈ concrete ν1 p).card = 5 := h
 
-private lemma overlap_0 : ∀ p q : Fin 19, p ≠ q →
-    (concrete 0 p ∩ concrete 0 q).card ≤ 1 := by decide +kernel
+private def rows_0 := ckd2 0
 
-private lemma rows_1 : ∀ a : Fin 6,
-    (univ.filter fun p => a ∈ concrete 1 p).card = 5 := by decide +kernel
+theorem ckd3 (ν1 : _) (ν2 : _) (h : ∀ p q : Fin 19, p ≠ q →
+    (concrete ν1 p ∩ concrete ν2 q).card ≤ 1 := by decide +kernel) :
+    ∀ p q : Fin 19, p ≠ q →
+    (concrete ν1 p ∩ concrete ν2 q).card ≤ 1 := h
 
-private lemma overlap_1 : ∀ p q : Fin 19, p ≠ q →
-    (concrete 1 p ∩ concrete 1 q).card ≤ 1 := by decide +kernel
+private def overlap_0 := ckd3 0 0
 
-private lemma rows_2 : ∀ a : Fin 6,
-    (univ.filter fun p => a ∈ concrete 2 p).card = 5 := by decide +kernel
+private def rows_1 := ckd2 1
 
-private lemma overlap_2 : ∀ p q : Fin 19, p ≠ q →
-    (concrete 2 p ∩ concrete 2 q).card ≤ 1 := by decide +kernel
+private def overlap_1 := ckd3 1 1
 
-private lemma rows_3 : ∀ a : Fin 6,
-    (univ.filter fun p => a ∈ concrete 3 p).card = 5 := by decide +kernel
+private def rows_2 := ckd2 2
 
-private lemma overlap_3 : ∀ p q : Fin 19, p ≠ q →
-    (concrete 3 p ∩ concrete 3 q).card ≤ 1 := by decide +kernel
+private def overlap_2 := ckd3 2 2
 
-private lemma rows_4 : ∀ a : Fin 6,
-    (univ.filter fun p => a ∈ concrete 4 p).card = 5 := by decide +kernel
+private def rows_3 := ckd2 3
 
-private lemma overlap_4 : ∀ p q : Fin 19, p ≠ q →
-    (concrete 4 p ∩ concrete 4 q).card ≤ 1 := by decide +kernel
+private def overlap_3 := ckd3 3 3
 
-private lemma rows_5 : ∀ a : Fin 6,
-    (univ.filter fun p => a ∈ concrete 5 p).card = 5 := by decide +kernel
+private def rows_4 := ckd2 4
 
-private lemma overlap_5 : ∀ p q : Fin 19, p ≠ q →
-    (concrete 5 p ∩ concrete 5 q).card ≤ 1 := by decide +kernel
+private def overlap_4 := ckd3 4 4
 
-private lemma rows_6 : ∀ a : Fin 6,
-    (univ.filter fun p => a ∈ concrete 6 p).card = 5 := by decide +kernel
+private def rows_5 := ckd2 5
 
-private lemma overlap_6 : ∀ p q : Fin 19, p ≠ q →
-    (concrete 6 p ∩ concrete 6 q).card ≤ 1 := by decide +kernel
+private def overlap_5 := ckd3 5 5
 
-private lemma rows_7 : ∀ a : Fin 6,
-    (univ.filter fun p => a ∈ concrete 7 p).card = 5 := by decide +kernel
+private def rows_6 := ckd2 6
 
-private lemma overlap_7 : ∀ p q : Fin 19, p ≠ q →
-    (concrete 7 p ∩ concrete 7 q).card ≤ 1 := by decide +kernel
+private def overlap_6 := ckd3 6 6
 
-private lemma rows_8 : ∀ a : Fin 6,
-    (univ.filter fun p => a ∈ concrete 8 p).card = 5 := by decide +kernel
+private def rows_7 := ckd2 7
 
-private lemma overlap_8 : ∀ p q : Fin 19, p ≠ q →
-    (concrete 8 p ∩ concrete 8 q).card ≤ 1 := by decide +kernel
+private def overlap_7 := ckd3 7 7
 
-private lemma rows_9 : ∀ a : Fin 6,
-    (univ.filter fun p => a ∈ concrete 9 p).card = 5 := by decide +kernel
+private def rows_8 := ckd2 8
 
-private lemma overlap_9 : ∀ p q : Fin 19, p ≠ q →
-    (concrete 9 p ∩ concrete 9 q).card ≤ 1 := by decide +kernel
+private def overlap_8 := ckd3 8 8
 
-private lemma rows_10 : ∀ a : Fin 6,
-    (univ.filter fun p => a ∈ concrete 10 p).card = 5 := by decide +kernel
+private def rows_9 := ckd2 9
 
-private lemma overlap_10 : ∀ p q : Fin 19, p ≠ q →
-    (concrete 10 p ∩ concrete 10 q).card ≤ 1 := by decide +kernel
+private def overlap_9 := ckd3 9 9
 
-private lemma rows_11 : ∀ a : Fin 6,
-    (univ.filter fun p => a ∈ concrete 11 p).card = 5 := by decide +kernel
+private def rows_10 := ckd2 10
 
-private lemma overlap_11 : ∀ p q : Fin 19, p ≠ q →
-    (concrete 11 p ∩ concrete 11 q).card ≤ 1 := by decide +kernel
+private def overlap_10 := ckd3 10 10
 
-private lemma rows_12 : ∀ a : Fin 6,
-    (univ.filter fun p => a ∈ concrete 12 p).card = 5 := by decide +kernel
+private def rows_11 := ckd2 11
 
-private lemma overlap_12 : ∀ p q : Fin 19, p ≠ q →
-    (concrete 12 p ∩ concrete 12 q).card ≤ 1 := by decide +kernel
+private def overlap_11 := ckd3 11 11
 
-private lemma rows_13 : ∀ a : Fin 6,
-    (univ.filter fun p => a ∈ concrete 13 p).card = 5 := by decide +kernel
+private def rows_12 := ckd2 12
 
-private lemma overlap_13 : ∀ p q : Fin 19, p ≠ q →
-    (concrete 13 p ∩ concrete 13 q).card ≤ 1 := by decide +kernel
+private def overlap_12 := ckd3 12 12
 
-private lemma rows_14 : ∀ a : Fin 6,
-    (univ.filter fun p => a ∈ concrete 14 p).card = 5 := by decide +kernel
+private def rows_13 := ckd2 13
 
-private lemma overlap_14 : ∀ p q : Fin 19, p ≠ q →
-    (concrete 14 p ∩ concrete 14 q).card ≤ 1 := by decide +kernel
+private def overlap_13 := ckd3 13 13
 
-private lemma rows_15 : ∀ a : Fin 6,
-    (univ.filter fun p => a ∈ concrete 15 p).card = 5 := by decide +kernel
+private def rows_14 := ckd2 14
 
-private lemma overlap_15 : ∀ p q : Fin 19, p ≠ q →
-    (concrete 15 p ∩ concrete 15 q).card ≤ 1 := by decide +kernel
+private def overlap_14 := ckd3 14 14
 
-private lemma rows_16 : ∀ a : Fin 6,
-    (univ.filter fun p => a ∈ concrete 16 p).card = 5 := by decide +kernel
+private def rows_15 := ckd2 15
 
-private lemma overlap_16 : ∀ p q : Fin 19, p ≠ q →
-    (concrete 16 p ∩ concrete 16 q).card ≤ 1 := by decide +kernel
+private def overlap_15 := ckd3 15 15
 
-private lemma rows_17 : ∀ a : Fin 6,
-    (univ.filter fun p => a ∈ concrete 17 p).card = 5 := by decide +kernel
+private def rows_16 := ckd2 16
 
-private lemma overlap_17 : ∀ p q : Fin 19, p ≠ q →
-    (concrete 17 p ∩ concrete 17 q).card ≤ 1 := by decide +kernel
+private def overlap_16 := ckd3 16 16
+
+private def rows_17 := ckd2 17
+
+private def overlap_17 := ckd3 17 17
 
 private lemma concrete_rows (i : Fin 18) : ∀ a : Fin 6, (univ.filter fun p => a ∈ concrete i p).card = 5 := by
   fin_cases i
@@ -654,7 +634,7 @@ private lemma certified_choice (P : Family) (n : Nat)
     · exact all_10
     · exact all_11
     · exact all_12
-  exact of_decide_eq_true (List.all_eq_true.mp all P (mem_candidates P n fits))
+  exact of_decide_eq_true (all_eq_true.1 all P (mem_candidates P n fits))
 
 theorem OMA.solution : OMA.R_Erdos723_erdos_723_variants_leq_11_R1_H2_R2_H4_R1_H2_R1_H2_R1_H1_R1_H2_R1.H1 := by
   classical
@@ -666,53 +646,53 @@ theorem OMA.solution : OMA.R_Erdos723_erdos_723_variants_leq_11_R1_H2_R2_H4_R1_H
   let F := layout C
   let P := F.filter fun T => T.card = 2
   have sizes (T : Support) (ht : T ∈ F) : 2 ≤ T.card ∧ T.card ≤ 3 := by
-    obtain ⟨p, hp, rfl⟩ := Finset.mem_image.mp ht
-    exact ⟨(Finset.mem_filter.mp hp).2, atMost p⟩
+    obtain ⟨p, hp, rfl⟩ := mem_image.1 ht
+    exact ⟨(mem_filter.1 hp).2, atMost p⟩
   have linear (T U : Support) (ht : T ∈ F) (hu : U ∈ F) (ne : T ≠ U) : (T ∩ U).card ≤ 1 := by
-    obtain ⟨p, _, rfl⟩ := Finset.mem_image.mp ht
-    obtain ⟨q, _, rfl⟩ := Finset.mem_image.mp hu
+    obtain ⟨p, _, rfl⟩ := mem_image.1 ht
+    obtain ⟨q, _, rfl⟩ := mem_image.1 hu
     exact overlap p q (fun eq => ne (congrArg C eq))
   change (F.filter fun T => T.card = 3).card = 1 at oneTriple
-  obtain ⟨T, unique⟩ := Finset.card_eq_one.mp oneTriple
+  obtain ⟨T, unique⟩ := card_eq_one.1 oneTriple
   have tMem : T ∈ F.filter (fun U => U.card = 3) := by rw [unique]; simp
-  have tSize := (Finset.mem_filter.mp tMem).2
+  have tSize := (mem_filter.1 tMem).2
   have full : F = insert T P := by
     ext U
-    rw [Finset.mem_insert]
+    rw [mem_insert]
     constructor
     · intro hu
       have size := sizes U hu
       by_cases two : U.card = 2
-      · exact Or.inr (Finset.mem_filter.mpr ⟨hu, two⟩)
+      · exact Or.inr (mem_filter.2 ⟨hu, two⟩)
       · have three : U.card = 3 := by omega
-        have member : U ∈ F.filter (fun V => V.card = 3) := Finset.mem_filter.mpr ⟨hu, three⟩
+        have member : U ∈ F.filter (fun V => V.card = 3) := mem_filter.2 ⟨hu, three⟩
         rw [unique] at member
-        exact Or.inl (Finset.mem_singleton.mp member)
+        exact Or.inl (mem_singleton.1 member)
     · rintro (rfl | hu)
-      · exact (Finset.mem_filter.mp tMem).1
-      · exact (Finset.mem_filter.mp hu).1
+      · exact (mem_filter.1 tMem).1
+      · exact (mem_filter.1 hu).1
   obtain ⟨e₀, fixed⟩ := first_triple_map T tSize
   change T.map e₀.toEmbedding = anchor at fixed
   let P₀ := P.image (Finset.map e₀.toEmbedding)
   have pAllowed : P₀ ⊆ admissible := by
     rintro U hu
-    obtain ⟨V, hv, rfl⟩ := Finset.mem_image.mp hu
-    obtain ⟨vIn, vSize⟩ := Finset.mem_filter.mp hv
-    apply Finset.mem_sdiff.mpr
-    refine ⟨Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, (Finset.card_map _).trans vSize⟩, ?_⟩
+    obtain ⟨V, hv, rfl⟩ := mem_image.1 hu
+    obtain ⟨vIn, vSize⟩ := mem_filter.1 hv
+    apply mem_sdiff.2
+    refine ⟨mem_powersetCard.2 ⟨subset_univ _, (card_map _).trans vSize⟩, ?_⟩
     intro contained
-    have sub := (Finset.mem_powersetCard.mp contained).1
+    have sub := (mem_powersetCard.1 contained).1
     rw [← fixed] at sub
-    have original : V ⊆ T := Finset.map_subset_map.mp sub
+    have original : V ⊆ T := map_subset_map.1 sub
     have ne : V ≠ T := fun eq => by rw [eq] at vSize; omega
-    have small := linear V T vIn (Finset.mem_filter.mp tMem).1 ne
-    rw [Finset.inter_eq_left.mpr original, vSize] at small
+    have small := linear V T vIn (mem_filter.1 tMem).1 ne
+    rw [inter_eq_left.2 original, vSize] at small
     omega
-  have sizesMatch : P₀.card = P.card := Finset.card_image_of_injective P (Finset.map_injective _)
+  have sizesMatch : P₀.card = P.card := card_image_of_injective P (map_injective _)
   change 9 ≤ P.card at lower
   change P.card ≤ 12 at upper
   have eligible : P₀ ∈ admissible.powersetCard P.card :=
-    Finset.mem_powersetCard.mpr ⟨pAllowed, sizesMatch⟩
+    mem_powersetCard.2 ⟨pAllowed, sizesMatch⟩
   let word := entry P₀
   let i₀ : Fin 24 := orbit word
   have checked := certified_choice P₀ P.card eligible lower upper
@@ -721,7 +701,7 @@ theorem OMA.solution : OMA.R_Erdos723_erdos_723_variants_leq_11_R1_H2_R2_H4_R1_H
   obtain ⟨e₁, represented⟩ := moved_family (word / 24) (fun _ _ => checked.1 _ _)
   let e := e₀.trans e₁
   have anchored : F.image (Finset.map e₀.toEmbedding) = insert anchor P₀ := by
-    rw [full, Finset.image_insert, fixed]
+    rw [full, image_insert, fixed]
   have moved : F.image (Finset.map e.toEmbedding) = orbitFamily i₀ := by
     change F.image (Finset.map (e₀.trans e₁).toEmbedding) = orbitFamily i₀
     rw [← compose_moves e₀ e₁, anchored, ← represented]
@@ -736,7 +716,7 @@ theorem OMA.solution : OMA.R_Erdos723_erdos_723_variants_leq_11_R1_H2_R2_H4_R1_H
     change F.image (fun X => supportMask (X.map e.toEmbedding)) = (forbiddenMasks[j.val]!).toFinset
     have masks : (F.image (Finset.map e.toEmbedding)).image supportMask =
         (forbiddenMasks[j.val]!).toFinset := by rw [bad, forbidden_exact]
-    rw [Finset.image_image] at masks
+    rw [image_image] at masks
     exact masks
   · let i : Fin 18 := ⟨i₀.val - 6, by omega⟩
     have same : layout (moveRows C e) = layout (concrete i) := by

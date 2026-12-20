@@ -1,5 +1,7 @@
 import OMAStatements.S_arxiv_2608_20875
 import Mathlib
+open Int (cast_mul cast_sum)
+open Finset
 
 namespace OMA.P_arxiv_2608_20875
 
@@ -151,13 +153,13 @@ private lemma B_symm_basis (S : Matrix (Fin 7) (Fin 7) ℝ) (hS : S.transpose = 
       ((symPair k = (i, j)) ∨ (symPair k = (j, i))) := by
     decide
   obtain ⟨k, hk, hpair⟩ := huniq i j
-  rw [Finset.sum_eq_single k]
+  rw [sum_eq_single k]
   · rw [hk k, if_pos rfl, Int.cast_one, mul_one]
     rcases hpair with h1 | h2
     · rw [h1]
     · rw [h2]; exact congrFun (congrFun hS j) i
   · intro k' _ hne; rw [hk k', if_neg hne, Int.cast_zero, mul_zero]
-  · intro h; exact absurd (Finset.mem_univ k) h
+  · intro h; exact absurd (mem_univ k) h
 
 private lemma B_orth (a b : Fin 28) :
     (∑ i : Fin 7, ∑ j : Fin 7, B_int a i j * B_int b i j) = if a = b then W_int a else 0 := by
@@ -173,31 +175,31 @@ private lemma lyap_sym_expand (S : Matrix (Fin 7) (Fin 7) ℝ) (hS : S.transpose
   have h1 : (∑ m : Fin 7, A_real i m * S m j) =
       ∑ k : Fin 28, s k * (∑ m : Fin 7, (A_int i m : ℝ) * (B_int k m j : ℝ)) := by
     trans ∑ m : Fin 7, ∑ k : Fin 28, A_real i m * (s k * (B_int k m j : ℝ))
-    · refine Finset.sum_congr rfl fun m _ => ?_
-      rw [B_symm_basis S hS m j, Finset.mul_sum]
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun k _ => ?_
-    rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl fun m _ => ?_
+    · refine sum_congr rfl fun m _ => ?_
+      rw [B_symm_basis S hS m j, mul_sum]
+    rw [sum_comm]
+    refine sum_congr rfl fun k _ => ?_
+    rw [mul_sum]
+    refine sum_congr rfl fun m _ => ?_
     change (A_int i m : ℝ) * (s k * (B_int k m j : ℝ)) = s k * ((A_int i m : ℝ) * (B_int k m j : ℝ))
     ring
   have h2 : (∑ m : Fin 7, S i m * A_real j m) =
       ∑ k : Fin 28, s k * (∑ m : Fin 7, (B_int k i m : ℝ) * (A_int j m : ℝ)) := by
     trans ∑ m : Fin 7, ∑ k : Fin 28, s k * (B_int k i m : ℝ) * A_real j m
-    · refine Finset.sum_congr rfl fun m _ => ?_
-      rw [B_symm_basis S hS i m, Finset.sum_mul]
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun k _ => ?_
-    rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl fun m _ => ?_
+    · refine sum_congr rfl fun m _ => ?_
+      rw [B_symm_basis S hS i m, sum_mul]
+    rw [sum_comm]
+    refine sum_congr rfl fun k _ => ?_
+    rw [mul_sum]
+    refine sum_congr rfl fun m _ => ?_
     change s k * (B_int k i m : ℝ) * (A_int j m : ℝ) = s k * ((B_int k i m : ℝ) * (A_int j m : ℝ))
     ring
-  rw [h1, h2, ← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun k _ => ?_
+  rw [h1, h2, ← sum_add_distrib]
+  refine sum_congr rfl fun k _ => ?_
   rw [← mul_add]
   congr 1
   have hL := lyap_B_eq_L k i j
-  have hL' : ((lyap_int A_int (B_int k) i j : ℤ) : ℝ) = (L_int k i j : ℝ) := by exact_mod_cast hL
+  have hL' : ((lyap_int A_int (B_int k) i j : ℤ) : ℝ) = (L_int k i j : ℝ) := mod_cast hL
   rw [← hL']
   unfold lyap_int
   push_cast
@@ -208,12 +210,12 @@ private lemma sum_7_7_28_28 (f : Fin 7 → Fin 7 → Fin 28 → Fin 28 → ℝ) 
       ∑ a : Fin 28, ∑ b : Fin 28, ∑ i : Fin 7, ∑ j : Fin 7, f i j a b := by
   calc (∑ i : Fin 7, ∑ j : Fin 7, ∑ a : Fin 28, ∑ b : Fin 28, f i j a b)
       = ∑ i : Fin 7, ∑ a : Fin 28, ∑ j : Fin 7, ∑ b : Fin 28, f i j a b := by
-        refine Finset.sum_congr rfl fun i _ => Finset.sum_comm
-    _ = ∑ a : Fin 28, ∑ i : Fin 7, ∑ j : Fin 7, ∑ b : Fin 28, f i j a b := Finset.sum_comm
+        refine sum_congr rfl fun i _ => sum_comm
+    _ = ∑ a : Fin 28, ∑ i : Fin 7, ∑ j : Fin 7, ∑ b : Fin 28, f i j a b := sum_comm
     _ = ∑ a : Fin 28, ∑ i : Fin 7, ∑ b : Fin 28, ∑ j : Fin 7, f i j a b := by
-        refine Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun i _ => Finset.sum_comm
+        refine sum_congr rfl fun a _ => sum_congr rfl fun i _ => sum_comm
     _ = ∑ a : Fin 28, ∑ b : Fin 28, ∑ i : Fin 7, ∑ j : Fin 7, f i j a b := by
-        refine Finset.sum_congr rfl fun a _ => Finset.sum_comm
+        refine sum_congr rfl fun a _ => sum_comm
 
 private lemma frobSq_sym_eq (S : Matrix (Fin 7) (Fin 7) ℝ) (hS : S.transpose = S) :
     frobSq S = ∑ a : Fin 28, (W_int a : ℝ) * (S (symPair a).1 (symPair a).2) ^ 2 := by
@@ -222,27 +224,27 @@ private lemma frobSq_sym_eq (S : Matrix (Fin 7) (Fin 7) ℝ) (hS : S.transpose =
   calc ∑ i : Fin 7, ∑ j : Fin 7, (S i j) ^ 2
       = ∑ i : Fin 7, ∑ j : Fin 7,
           (∑ a : Fin 28, s a * (B_int a i j : ℝ)) * (∑ b : Fin 28, s b * (B_int b i j : ℝ)) := by
-        refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
+        refine sum_congr rfl fun i _ => sum_congr rfl fun j _ => ?_
         rw [sq, ← B_symm_basis S hS i j]
     _ = ∑ a : Fin 28, ∑ b : Fin 28,
           s a * s b * (∑ i : Fin 7, ∑ j : Fin 7, (B_int a i j : ℝ) * (B_int b i j : ℝ)) := by
-        simp_rw [Finset.sum_mul, Finset.mul_sum]
+        simp_rw [sum_mul, mul_sum]
         rw [sum_7_7_28_28]
-        refine Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ => ?_
-        refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by ring
+        refine sum_congr rfl fun a _ => sum_congr rfl fun b _ => ?_
+        refine sum_congr rfl fun i _ => sum_congr rfl fun j _ => by ring
     _ = ∑ a : Fin 28, (W_int a : ℝ) * (s a) ^ 2 := by
-        refine Finset.sum_congr rfl fun a _ => ?_
-        rw [Finset.sum_eq_single a]
+        refine sum_congr rfl fun a _ => ?_
+        rw [sum_eq_single a]
         · have ho : ((∑ i : Fin 7, ∑ j : Fin 7, B_int a i j * B_int a i j : ℤ) : ℝ) =
               ((if a = a then W_int a else 0 : ℤ) : ℝ) := by exact_mod_cast B_orth a a
-          simp only [↓reduceIte, Int.cast_sum, Int.cast_mul] at ho
+          simp only [↓reduceIte, cast_sum, cast_mul] at ho
           rw [ho]; ring
         · intro b _ hba
           have ho : ((∑ i : Fin 7, ∑ j : Fin 7, B_int a i j * B_int b i j : ℤ) : ℝ) =
               ((if a = b then W_int a else 0 : ℤ) : ℝ) := by exact_mod_cast B_orth a b
-          simp only [hba.symm, ↓reduceIte, Int.cast_zero, Int.cast_sum, Int.cast_mul] at ho
+          simp only [hba.symm, ↓reduceIte, Int.cast_zero, cast_sum, cast_mul] at ho
           rw [ho, mul_zero]
-        · intro h; exact absurd (Finset.mem_univ a) h
+        · intro h; exact absurd (mem_univ a) h
 
 private lemma frobSq_lyap_sym_eq (S : Matrix (Fin 7) (Fin 7) ℝ) (hS : S.transpose = S) :
     frobSq (lyap A_real S) =
@@ -253,52 +255,55 @@ private lemma frobSq_lyap_sym_eq (S : Matrix (Fin 7) (Fin 7) ℝ) (hS : S.transp
   calc ∑ i : Fin 7, ∑ j : Fin 7, (lyap A_real S i j) ^ 2
       = ∑ i : Fin 7, ∑ j : Fin 7,
           (∑ a : Fin 28, s a * (L_int a i j : ℝ)) * (∑ b : Fin 28, s b * (L_int b i j : ℝ)) := by
-        refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
+        refine sum_congr rfl fun i _ => sum_congr rfl fun j _ => ?_
         rw [sq, ← lyap_sym_expand S hS i j]
     _ = ∑ a : Fin 28, ∑ b : Fin 28,
           (∑ i : Fin 7, ∑ j : Fin 7, (L_int a i j : ℝ) * (L_int b i j : ℝ)) * s a * s b := by
-        simp_rw [Finset.sum_mul, Finset.mul_sum]
+        simp_rw [sum_mul, mul_sum]
         rw [sum_7_7_28_28]
-        refine Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ => ?_
-        refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by ring
+        refine sum_congr rfl fun a _ => sum_congr rfl fun b _ => ?_
+        refine sum_congr rfl fun i _ => sum_congr rfl fun j _ => by ring
     _ = ∑ a : Fin 28, ∑ b : Fin 28, (G_int a b : ℝ) * s a * s b := by
-        refine Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ => ?_
+        refine sum_congr rfl fun a _ => sum_congr rfl fun b _ => ?_
         congr 2
         unfold G_int
         push_cast
         rfl
 
-private lemma dd_row_0 : (∑ b ∈ Finset.univ.erase (0 : Fin 28), |E_int 0 b|) ≤ E_int 0 0 := by decide
-private lemma dd_row_1 : (∑ b ∈ Finset.univ.erase (1 : Fin 28), |E_int 1 b|) ≤ E_int 1 1 := by decide
-private lemma dd_row_2 : (∑ b ∈ Finset.univ.erase (2 : Fin 28), |E_int 2 b|) ≤ E_int 2 2 := by decide
-private lemma dd_row_3 : (∑ b ∈ Finset.univ.erase (3 : Fin 28), |E_int 3 b|) ≤ E_int 3 3 := by decide
-private lemma dd_row_4 : (∑ b ∈ Finset.univ.erase (4 : Fin 28), |E_int 4 b|) ≤ E_int 4 4 := by decide
-private lemma dd_row_5 : (∑ b ∈ Finset.univ.erase (5 : Fin 28), |E_int 5 b|) ≤ E_int 5 5 := by decide
-private lemma dd_row_6 : (∑ b ∈ Finset.univ.erase (6 : Fin 28), |E_int 6 b|) ≤ E_int 6 6 := by decide
-private lemma dd_row_7 : (∑ b ∈ Finset.univ.erase (7 : Fin 28), |E_int 7 b|) ≤ E_int 7 7 := by decide
-private lemma dd_row_8 : (∑ b ∈ Finset.univ.erase (8 : Fin 28), |E_int 8 b|) ≤ E_int 8 8 := by decide
-private lemma dd_row_9 : (∑ b ∈ Finset.univ.erase (9 : Fin 28), |E_int 9 b|) ≤ E_int 9 9 := by decide
-private lemma dd_row_10 : (∑ b ∈ Finset.univ.erase (10 : Fin 28), |E_int 10 b|) ≤ E_int 10 10 := by decide
-private lemma dd_row_11 : (∑ b ∈ Finset.univ.erase (11 : Fin 28), |E_int 11 b|) ≤ E_int 11 11 := by decide
-private lemma dd_row_12 : (∑ b ∈ Finset.univ.erase (12 : Fin 28), |E_int 12 b|) ≤ E_int 12 12 := by decide
-private lemma dd_row_13 : (∑ b ∈ Finset.univ.erase (13 : Fin 28), |E_int 13 b|) ≤ E_int 13 13 := by decide
-private lemma dd_row_14 : (∑ b ∈ Finset.univ.erase (14 : Fin 28), |E_int 14 b|) ≤ E_int 14 14 := by decide
-private lemma dd_row_15 : (∑ b ∈ Finset.univ.erase (15 : Fin 28), |E_int 15 b|) ≤ E_int 15 15 := by decide
-private lemma dd_row_16 : (∑ b ∈ Finset.univ.erase (16 : Fin 28), |E_int 16 b|) ≤ E_int 16 16 := by decide
-private lemma dd_row_17 : (∑ b ∈ Finset.univ.erase (17 : Fin 28), |E_int 17 b|) ≤ E_int 17 17 := by decide
-private lemma dd_row_18 : (∑ b ∈ Finset.univ.erase (18 : Fin 28), |E_int 18 b|) ≤ E_int 18 18 := by decide
-private lemma dd_row_19 : (∑ b ∈ Finset.univ.erase (19 : Fin 28), |E_int 19 b|) ≤ E_int 19 19 := by decide
-private lemma dd_row_20 : (∑ b ∈ Finset.univ.erase (20 : Fin 28), |E_int 20 b|) ≤ E_int 20 20 := by decide
-private lemma dd_row_21 : (∑ b ∈ Finset.univ.erase (21 : Fin 28), |E_int 21 b|) ≤ E_int 21 21 := by decide
-private lemma dd_row_22 : (∑ b ∈ Finset.univ.erase (22 : Fin 28), |E_int 22 b|) ≤ E_int 22 22 := by decide
-private lemma dd_row_23 : (∑ b ∈ Finset.univ.erase (23 : Fin 28), |E_int 23 b|) ≤ E_int 23 23 := by decide
-private lemma dd_row_24 : (∑ b ∈ Finset.univ.erase (24 : Fin 28), |E_int 24 b|) ≤ E_int 24 24 := by decide
-private lemma dd_row_25 : (∑ b ∈ Finset.univ.erase (25 : Fin 28), |E_int 25 b|) ≤ E_int 25 25 := by decide
-private lemma dd_row_26 : (∑ b ∈ Finset.univ.erase (26 : Fin 28), |E_int 26 b|) ≤ E_int 26 26 := by decide
-private lemma dd_row_27 : (∑ b ∈ Finset.univ.erase (27 : Fin 28), |E_int 27 b|) ≤ E_int 27 27 := by decide
+theorem ckd1 (ν0 : _) (ν2 : _) (ν3 : _) (ν4 : _) (h : (∑ b ∈ univ.erase (ν0 : Fin 28), |E_int ν2 b|) ≤ E_int ν3 ν4 := by decide) :
+    (∑ b ∈ univ.erase (ν0 : Fin 28), |E_int ν2 b|) ≤ E_int ν3 ν4 := h
+
+private def dd_row_0 := ckd1 0 0 0 0
+private def dd_row_1 := ckd1 1 1 1 1
+private def dd_row_2 := ckd1 2 2 2 2
+private def dd_row_3 := ckd1 3 3 3 3
+private def dd_row_4 := ckd1 4 4 4 4
+private def dd_row_5 := ckd1 5 5 5 5
+private def dd_row_6 := ckd1 6 6 6 6
+private def dd_row_7 := ckd1 7 7 7 7
+private def dd_row_8 := ckd1 8 8 8 8
+private def dd_row_9 := ckd1 9 9 9 9
+private def dd_row_10 := ckd1 10 10 10 10
+private def dd_row_11 := ckd1 11 11 11 11
+private def dd_row_12 := ckd1 12 12 12 12
+private def dd_row_13 := ckd1 13 13 13 13
+private def dd_row_14 := ckd1 14 14 14 14
+private def dd_row_15 := ckd1 15 15 15 15
+private def dd_row_16 := ckd1 16 16 16 16
+private def dd_row_17 := ckd1 17 17 17 17
+private def dd_row_18 := ckd1 18 18 18 18
+private def dd_row_19 := ckd1 19 19 19 19
+private def dd_row_20 := ckd1 20 20 20 20
+private def dd_row_21 := ckd1 21 21 21 21
+private def dd_row_22 := ckd1 22 22 22 22
+private def dd_row_23 := ckd1 23 23 23 23
+private def dd_row_24 := ckd1 24 24 24 24
+private def dd_row_25 := ckd1 25 25 25 25
+private def dd_row_26 := ckd1 26 26 26 26
+private def dd_row_27 := ckd1 27 27 27 27
 
 private lemma E_int_dd (a : Fin 28) :
-    (∑ b ∈ Finset.univ.erase a, |E_int a b|) ≤ E_int a a := by
+    (∑ b ∈ univ.erase a, |E_int a b|) ≤ E_int a a := by
   match a with
   | ⟨0, _⟩ => exact dd_row_0
   | ⟨1, _⟩ => exact dd_row_1
@@ -338,9 +343,9 @@ private lemma E_int_symm (a b : Fin 28) : E_int a b = E_int b a := by
     · have h' : b ≠ a := Ne.symm h; simp [h, h']
   have h2 : (∑ i : Fin 7, ∑ j : Fin 7, L_int a i j * L_int b i j) =
       ∑ i : Fin 7, ∑ j : Fin 7, L_int b i j * L_int a i j := by
-    refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => mul_comm _ _
+    refine sum_congr rfl fun i _ => sum_congr rfl fun j _ => mul_comm _ _
   have h3 : (∑ k : Fin 28, R_int k a * R_int k b) = ∑ k : Fin 28, R_int k b * R_int k a := by
-    refine Finset.sum_congr rfl fun k _ => mul_comm _ _
+    refine sum_congr rfl fun k _ => mul_comm _ _
   rw [h1, h2, h3]
 
 private lemma quad_E_nonneg (s : Fin 28 → ℝ) :
@@ -364,33 +369,33 @@ private lemma quad_E_nonneg (s : Fin 28 → ℝ) :
     have hsplit :
         2 * ∑ a : Fin 28, ∑ b : Fin 28, (E_int a b : ℝ) * s a * s b =
           ∑ a : Fin 28, (2 * (E_int a a : ℝ) * (s a) ^ 2 +
-            ∑ b ∈ Finset.univ.erase a, 2 * ((E_int a b : ℝ) * s a * s b)) := by
-      rw [Finset.mul_sum]
-      refine Finset.sum_congr rfl fun a _ => ?_
-      rw [← Finset.add_sum_erase _ _ (Finset.mem_univ a), mul_add, Finset.mul_sum]
+            ∑ b ∈ univ.erase a, 2 * ((E_int a b : ℝ) * s a * s b)) := by
+      rw [mul_sum]
+      refine sum_congr rfl fun a _ => ?_
+      rw [← add_sum_erase _ _ (mem_univ a), mul_add, mul_sum]
       congr 1; ring
     rw [hsplit]
     have hge :
         ∑ a : Fin 28, (2 * (E_int a a : ℝ) * (s a) ^ 2 +
-          ∑ b ∈ Finset.univ.erase a, -(|(E_int a b : ℝ)| * ((s a) ^ 2 + (s b) ^ 2))) ≤
+          ∑ b ∈ univ.erase a, -(|(E_int a b : ℝ)| * ((s a) ^ 2 + (s b) ^ 2))) ≤
         ∑ a : Fin 28, (2 * (E_int a a : ℝ) * (s a) ^ 2 +
-          ∑ b ∈ Finset.univ.erase a, 2 * ((E_int a b : ℝ) * s a * s b)) := by
-      refine Finset.sum_le_sum fun a _ => add_le_add le_rfl ?_
-      refine Finset.sum_le_sum fun b hb => hpair a b (Finset.ne_of_mem_erase hb).symm
+          ∑ b ∈ univ.erase a, 2 * ((E_int a b : ℝ) * s a * s b)) := by
+      refine sum_le_sum fun a _ => add_le_add le_rfl ?_
+      refine sum_le_sum fun b hb => hpair a b (ne_of_mem_erase hb).symm
     refine le_trans ?_ hge
     -- Show the lower bound equals `2 * ∑ a, (E a a - ∑_{b ≠ a} |E a b|) * (s a)^2 ≥ 0`
     have hsum_symm :
-        (∑ a : Fin 28, ∑ b ∈ Finset.univ.erase a, |(E_int a b : ℝ)| * (s b) ^ 2) =
-        (∑ a : Fin 28, ∑ b ∈ Finset.univ.erase a, |(E_int a b : ℝ)| * (s a) ^ 2) := by
+        (∑ a : Fin 28, ∑ b ∈ univ.erase a, |(E_int a b : ℝ)| * (s b) ^ 2) =
+        (∑ a : Fin 28, ∑ b ∈ univ.erase a, |(E_int a b : ℝ)| * (s a) ^ 2) := by
       have hrewrite : ∀ f : Fin 28 → Fin 28 → ℝ,
-          (∑ a : Fin 28, ∑ b ∈ Finset.univ.erase a, f a b) =
+          (∑ a : Fin 28, ∑ b ∈ univ.erase a, f a b) =
           ∑ a : Fin 28, ∑ b : Fin 28, if a = b then 0 else f a b := by
         intro f
-        refine Finset.sum_congr rfl fun a _ => ?_
-        rw [← Finset.add_sum_erase _ _ (Finset.mem_univ a), if_pos rfl, zero_add]
-        refine Finset.sum_congr rfl fun b hb => (if_neg (Finset.ne_of_mem_erase hb).symm).symm
-      rw [hrewrite, hrewrite, Finset.sum_comm]
-      refine Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ => ?_
+        refine sum_congr rfl fun a _ => ?_
+        rw [← add_sum_erase _ _ (mem_univ a), if_pos rfl, zero_add]
+        refine sum_congr rfl fun b hb => (if_neg (ne_of_mem_erase hb).symm).symm
+      rw [hrewrite, hrewrite, sum_comm]
+      refine sum_congr rfl fun a _ => sum_congr rfl fun b _ => ?_
       by_cases h : a = b
       · subst h; simp
       · have h' : b ≠ a := Ne.symm h
@@ -398,20 +403,20 @@ private lemma quad_E_nonneg (s : Fin 28 → ℝ) :
         rw [E_int_symm b a]
     have hlow :
         ∑ a : Fin 28, (2 * (E_int a a : ℝ) * (s a) ^ 2 +
-          ∑ b ∈ Finset.univ.erase a, -(|(E_int a b : ℝ)| * ((s a) ^ 2 + (s b) ^ 2))) =
-        2 * ∑ a : Fin 28, ((E_int a a : ℝ) - ∑ b ∈ Finset.univ.erase a, |(E_int a b : ℝ)|) * (s a) ^ 2 := by
-      rw [Finset.mul_sum]
-      simp_rw [mul_add, neg_add, Finset.sum_add_distrib, Finset.sum_neg_distrib]
+          ∑ b ∈ univ.erase a, -(|(E_int a b : ℝ)| * ((s a) ^ 2 + (s b) ^ 2))) =
+        2 * ∑ a : Fin 28, ((E_int a a : ℝ) - ∑ b ∈ univ.erase a, |(E_int a b : ℝ)|) * (s a) ^ 2 := by
+      rw [mul_sum]
+      simp_rw [mul_add, neg_add, sum_add_distrib, sum_neg_distrib]
       rw [hsum_symm]
-      simp_rw [← Finset.sum_neg_distrib, ← Finset.sum_add_distrib]
-      refine Finset.sum_congr rfl fun a _ => ?_
-      rw [Finset.sum_add_distrib, Finset.sum_neg_distrib, ← Finset.sum_mul]
+      simp_rw [← sum_neg_distrib, ← sum_add_distrib]
+      refine sum_congr rfl fun a _ => ?_
+      rw [sum_add_distrib, sum_neg_distrib, ← sum_mul]
       ring
     rw [hlow]
-    refine mul_nonneg (by norm_num) (Finset.sum_nonneg fun a _ => mul_nonneg ?_ (sq_nonneg _))
-    have hdd : ((∑ b ∈ Finset.univ.erase a, |E_int a b| : ℤ) : ℝ) ≤ (E_int a a : ℝ) := by
+    refine mul_nonneg (by norm_num) (sum_nonneg fun a _ => mul_nonneg ?_ (sq_nonneg _))
+    have hdd : ((∑ b ∈ univ.erase a, |E_int a b| : ℤ) : ℝ) ≤ (E_int a a : ℝ) := by
       exact_mod_cast E_int_dd a
-    simp only [Int.cast_sum, Int.cast_abs] at hdd
+    simp only [cast_sum, Int.cast_abs] at hdd
     linarith
   linarith
 
@@ -429,16 +434,16 @@ lemma sym_le_sep (S : Matrix (Fin 7) (Fin 7) ℝ) (hS : S.transpose = S) :
         (∑ a : Fin 28, ∑ b : Fin 28, (E_int a b : ℝ) * s a * s b) := by
     have hM : (t_sep : ℝ) * frobSq S - frobSq (lyap A_real S) =
         ∑ a : Fin 28, ∑ b : Fin 28, (M_int a b : ℝ) * s a * s b := by
-      rw [frobSq_sym_eq S hS, frobSq_lyap_sym_eq S hS, Finset.mul_sum, ← Finset.sum_sub_distrib]
-      refine Finset.sum_congr rfl fun a _ => ?_
+      rw [frobSq_sym_eq S hS, frobSq_lyap_sym_eq S hS, mul_sum, ← sum_sub_distrib]
+      refine sum_congr rfl fun a _ => ?_
       have hdiag : (t_sep : ℝ) * ((W_int a : ℝ) * (s a) ^ 2) =
           ∑ b : Fin 28, ((if a = b then t_sep * W_int a else 0 : ℤ) : ℝ) * s a * s b := by
-        rw [Finset.sum_eq_single a]
-        · simp only [↓reduceIte, Int.cast_mul]; ring
+        rw [sum_eq_single a]
+        · simp only [↓reduceIte, cast_mul]; ring
         · intro b _ hba; simp [hba.symm]
-        · intro h; exact absurd (Finset.mem_univ a) h
-      rw [hdiag, ← Finset.sum_sub_distrib]
-      refine Finset.sum_congr rfl fun b _ => ?_
+        · intro h; exact absurd (mem_univ a) h
+      rw [hdiag, ← sum_sub_distrib]
+      refine sum_congr rfl fun b _ => ?_
       unfold M_int
       push_cast
       ring
@@ -449,39 +454,39 @@ lemma sym_le_sep (S : Matrix (Fin 7) (Fin 7) ℝ) (hS : S.transpose = S) :
       calc ∑ k : Fin 28, (∑ a : Fin 28, (R_int k a : ℝ) * s a) ^ 2
           = ∑ k : Fin 28, ∑ a : Fin 28, ∑ b : Fin 28,
               (R_int k a : ℝ) * (R_int k b : ℝ) * s a * s b := by
-            refine Finset.sum_congr rfl fun k _ => ?_
-            rw [sq, Finset.sum_mul]
-            refine Finset.sum_congr rfl fun a _ => ?_
-            rw [Finset.mul_sum]
-            refine Finset.sum_congr rfl fun b _ => by ring
+            refine sum_congr rfl fun k _ => ?_
+            rw [sq, sum_mul]
+            refine sum_congr rfl fun a _ => ?_
+            rw [mul_sum]
+            refine sum_congr rfl fun b _ => by ring
         _ = ∑ a : Fin 28, ∑ b : Fin 28, ∑ k : Fin 28,
               (R_int k a : ℝ) * (R_int k b : ℝ) * s a * s b := by
-            rw [Finset.sum_comm]
-            refine Finset.sum_congr rfl fun a _ => Finset.sum_comm
+            rw [sum_comm]
+            refine sum_congr rfl fun a _ => sum_comm
         _ = _ := by
-            refine Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ => ?_
-            simp_rw [Finset.sum_mul]
-    rw [hR, ← Finset.sum_add_distrib, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun a _ => ?_
-    rw [← Finset.sum_add_distrib, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun b _ => ?_
+            refine sum_congr rfl fun a _ => sum_congr rfl fun b _ => ?_
+            simp_rw [sum_mul]
+    rw [hR, ← sum_add_distrib, mul_sum]
+    refine sum_congr rfl fun a _ => ?_
+    rw [← sum_add_distrib, mul_sum]
+    refine sum_congr rfl fun b _ => ?_
     unfold E_int
     push_cast
     ring
   rw [hid]
-  exact add_nonneg (Finset.sum_nonneg fun k _ => sq_nonneg _) (quad_E_nonneg s)
+  exact add_nonneg (sum_nonneg fun k _ => sq_nonneg _) (quad_E_nonneg s)
 
 lemma K_strict_gt : (t_sep : ℝ) * frobSq K_real < frobSq (lyap A_real K_real) := by
   have hK : frobSq K_real = (frobSq_int K_int : ℝ) := by
     unfold frobSq frobSq_int K_real
     push_cast
-    refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
+    refine sum_congr rfl fun i _ => sum_congr rfl fun j _ => ?_
     change ((K_int i j : ℝ)) ^ 2 = (K_int i j : ℝ) * (K_int i j : ℝ)
     rw [sq]
   have hLK : frobSq (lyap A_real K_real) = (frobSq_int (lyap_int A_int K_int) : ℝ) := by
     unfold frobSq frobSq_int
     push_cast
-    refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
+    refine sum_congr rfl fun i _ => sum_congr rfl fun j _ => ?_
     have hij : lyap A_real K_real i j = (lyap_int A_int K_int i j : ℝ) := by
       unfold lyap lyap_int A_real K_real
       simp only [Matrix.add_apply, Matrix.mul_apply, Matrix.transpose_apply, Matrix.of_apply]
@@ -494,14 +499,14 @@ lemma K_strict_gt : (t_sep : ℝ) * frobSq K_real < frobSq (lyap A_real K_real) 
 lemma frobSq_pos_of_ne_zero {n : ℕ} {S : Matrix (Fin n) (Fin n) ℝ} (h : frobSq S ≠ 0) :
     0 < frobSq S := by
   have hge : 0 ≤ frobSq S :=
-    Finset.sum_nonneg fun i _ => Finset.sum_nonneg fun j _ => sq_nonneg _
+    sum_nonneg fun i _ => sum_nonneg fun j _ => sq_nonneg _
   exact lt_of_le_of_ne hge (Ne.symm h)
 
 lemma K_frob_real_pos : 0 < frobSq K_real := by
   have hK : frobSq K_real = (frobSq_int K_int : ℝ) := by
     unfold frobSq frobSq_int K_real
     push_cast
-    refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by
+    refine sum_congr rfl fun i _ => sum_congr rfl fun j _ => by
       change ((K_int i j : ℝ)) ^ 2 = _; rw [sq]
   rw [hK]
   exact_mod_cast K_frob_pos

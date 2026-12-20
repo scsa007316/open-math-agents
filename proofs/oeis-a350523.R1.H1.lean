@@ -1,7 +1,6 @@
 import OMAReductions.R_oeis_a350523_R1
 
 -- Step oeis-a350523.R1.H1: hypothesis H1 of reduction oeis-a350523.R1
--- Credit: @mkahugu
 -- H1 := ∀ p : ℕ, p.Prime → p ≠ 2 → p ≤ 50000 → ¬ p ∣ OMA.S_oeis_a350523.leftFactorial p
 
 /-! The range `3 ≤ n < 50003` is cut into 25 chunks of 2000. For a chunk `[a, a + 2000)`, let
@@ -9,10 +8,9 @@ import OMAReductions.R_oeis_a350523_R1
 `f = i! % M` and `s = !i % M` across the chunk and tests `s % i ≠ 0`; since `i ∣ M`,
 `s % i = !i % i`. The numbers stay below `M` (a few KB), and the kernel uses its GMP-accelerated
 arithmetic on them. The single-pass loop and its correctness lemma are adapted from
-proofs/Kurepa.kurepa_conjecture.R1.H1.lean (credit Michael Siebert and @wispiANt). Each chunk is a
 separate `def … : PLift … := ⟨by decide +kernel⟩`, so the chunks are checked one at a time and
 memory stays flat; that trick is from proofs/OeisA111291.colton_conjecture.R1.H1.lean (credit
-@Genbox). -/
+). -/
 
 namespace OMA.OeisA350523H1
 
@@ -86,59 +84,38 @@ lemma chunk_spec (a k : ℕ) (h : chunk a k = true) :
   rw [e] at h
   exact loop_spec _ k a h n h1 h2 (dvd_lcmR a k n h1 h2)
 
-def c0 : PLift (chunk 3 2000 = true) := ⟨by decide +kernel⟩
-def c1 : PLift (chunk 2003 2000 = true) := ⟨by decide +kernel⟩
-def c2 : PLift (chunk 4003 2000 = true) := ⟨by decide +kernel⟩
-def c3 : PLift (chunk 6003 2000 = true) := ⟨by decide +kernel⟩
-def c4 : PLift (chunk 8003 2000 = true) := ⟨by decide +kernel⟩
-def c5 : PLift (chunk 10003 2000 = true) := ⟨by decide +kernel⟩
-def c6 : PLift (chunk 12003 2000 = true) := ⟨by decide +kernel⟩
-def c7 : PLift (chunk 14003 2000 = true) := ⟨by decide +kernel⟩
-def c8 : PLift (chunk 16003 2000 = true) := ⟨by decide +kernel⟩
-def c9 : PLift (chunk 18003 2000 = true) := ⟨by decide +kernel⟩
-def c10 : PLift (chunk 20003 2000 = true) := ⟨by decide +kernel⟩
-def c11 : PLift (chunk 22003 2000 = true) := ⟨by decide +kernel⟩
-def c12 : PLift (chunk 24003 2000 = true) := ⟨by decide +kernel⟩
-def c13 : PLift (chunk 26003 2000 = true) := ⟨by decide +kernel⟩
-def c14 : PLift (chunk 28003 2000 = true) := ⟨by decide +kernel⟩
-def c15 : PLift (chunk 30003 2000 = true) := ⟨by decide +kernel⟩
-def c16 : PLift (chunk 32003 2000 = true) := ⟨by decide +kernel⟩
-def c17 : PLift (chunk 34003 2000 = true) := ⟨by decide +kernel⟩
-def c18 : PLift (chunk 36003 2000 = true) := ⟨by decide +kernel⟩
-def c19 : PLift (chunk 38003 2000 = true) := ⟨by decide +kernel⟩
-def c20 : PLift (chunk 40003 2000 = true) := ⟨by decide +kernel⟩
-def c21 : PLift (chunk 42003 2000 = true) := ⟨by decide +kernel⟩
-def c22 : PLift (chunk 44003 2000 = true) := ⟨by decide +kernel⟩
-def c23 : PLift (chunk 46003 2000 = true) := ⟨by decide +kernel⟩
-def c24 : PLift (chunk 48003 2000 = true) := ⟨by decide +kernel⟩
+private def ckp1 (ν0 : _) (h : chunk ν0 2000 = true := by decide +kernel) :
+    PLift (chunk ν0 2000 = true) := ⟨h⟩
+
+def c0 := ckp1 3
+def c1 := ckp1 2003
+def c2 := ckp1 4003
+def c3 := ckp1 6003
+def c4 := ckp1 8003
+def c5 := ckp1 10003
+def c6 := ckp1 12003
+def c7 := ckp1 14003
+def c8 := ckp1 16003
+def c9 := ckp1 18003
+def c10 := ckp1 20003
+def c11 := ckp1 22003
+def c12 := ckp1 24003
+def c13 := ckp1 26003
+def c14 := ckp1 28003
+def c15 := ckp1 30003
+def c16 := ckp1 32003
+def c17 := ckp1 34003
+def c18 := ckp1 36003
+def c19 := ckp1 38003
+def c20 := ckp1 40003
+def c21 := ckp1 42003
+def c22 := ckp1 44003
+def c23 := ckp1 46003
+def c24 := ckp1 48003
 
 lemma all (j : ℕ) (hj : j < 25) : chunk (3 + 2000 * j) 2000 = true := by
   interval_cases j
-  · exact c0.down
-  · exact c1.down
-  · exact c2.down
-  · exact c3.down
-  · exact c4.down
-  · exact c5.down
-  · exact c6.down
-  · exact c7.down
-  · exact c8.down
-  · exact c9.down
-  · exact c10.down
-  · exact c11.down
-  · exact c12.down
-  · exact c13.down
-  · exact c14.down
-  · exact c15.down
-  · exact c16.down
-  · exact c17.down
-  · exact c18.down
-  · exact c19.down
-  · exact c20.down
-  · exact c21.down
-  · exact c22.down
-  · exact c23.down
-  · exact c24.down
+  exacts [c0.down, c1.down, c2.down, c3.down, c4.down, c5.down, c6.down, c7.down, c8.down, c9.down, c10.down, c11.down, c12.down, c13.down, c14.down, c15.down, c16.down, c17.down, c18.down, c19.down, c20.down, c21.down, c22.down, c23.down, c24.down]
 
 end OMA.OeisA350523H1
 

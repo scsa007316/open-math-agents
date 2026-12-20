@@ -61,7 +61,7 @@ theorem eligible_of_prime {p : ℕ} (hp : p.Prime) (h7 : 7 ≤ p) (h6 : p%6=1) (
   · exact Or.inl e
   · right
     intro h0
-    have h := (Nat.dvd_prime hp).mp (Nat.dvd_of_mod_eq_zero h0)
+    have h := (Nat.dvd_prime hp).1 (Nat.dvd_of_mod_eq_zero h0)
     omega
 
 theorem weight_large {p : ℕ} (h : 200<p) : weight p=((p:ℚ)+1)/((p:ℚ)-1) := by
@@ -129,23 +129,23 @@ theorem geometric_sum {x : ℚ} (hx : 0 ≤ x) (hlt : x < 1) (n : ℕ) :
   induction n with
   | zero =>
     intro s a h _
-    rw [Finset.card_eq_zero.mp h]
+    rw [card_eq_zero.1 h]
     simpa using div_nonneg (pow_nonneg hx a) (by linarith : 0 ≤ 1-x)
   | succ n ih =>
     intro s a h ha
-    have ne : s.Nonempty := Finset.card_pos.mp (by omega)
+    have ne : s.Nonempty := card_pos.1 (by omega)
     let m := s.min' ne
     have hm := s.min'_mem ne
     have ham : a ≤ m := ha m hm
-    have rest := ih (s.erase m) (m+1) (by rw [Finset.card_erase_of_mem hm,h]; rfl) (by
+    have rest := ih (s.erase m) (m+1) (by rw [card_erase_of_mem hm,h]; rfl) (by
       intro i hi
-      have hl : m ≤ i := s.min'_le _ (Finset.mem_of_mem_erase hi)
-      have hne := Finset.ne_of_mem_erase hi
+      have hl : m ≤ i := s.min'_le _ (mem_of_mem_erase hi)
+      have hne := ne_of_mem_erase hi
       omega)
-    rw [←Finset.add_sum_erase _ _ hm]
+    rw [←add_sum_erase _ _ hm]
     calc
       _ ≤ x^m+x^(m+1)/(1-x) := add_le_add le_rfl rest
-      _ = x^m/(1-x) := by rw [pow_succ]; field_simp [ne_of_gt (sub_pos.mpr hlt)] <;> ring
+      _ = x^m/(1-x) := by rw [pow_succ]; field_simp [ne_of_gt (sub_pos.2 hlt)] <;> ring
       _ ≤ _ := div_le_div_of_nonneg_right (pow_le_pow_of_le_one hx hlt.le ham) (by linarith)
 
 theorem triple_sum (F : Finset (ℕ×ℕ×ℕ)) {a b c : ℕ}
@@ -157,26 +157,26 @@ theorem triple_sum (F : Finset (ℕ×ℕ×ℕ)) {a b c : ℕ}
   let Z := F.image (fun t => t.2.2)
   have cover : F ⊆ X ×ˢ (Y ×ˢ Z) := by
     intro t ht
-    exact Finset.mem_product.mpr ⟨Finset.mem_image_of_mem _ ht,
-      Finset.mem_product.mpr ⟨Finset.mem_image_of_mem _ ht,Finset.mem_image_of_mem _ ht⟩⟩
+    exact mem_product.2 ⟨mem_image_of_mem _ ht,
+      mem_product.2 ⟨mem_image_of_mem _ ht,mem_image_of_mem _ ht⟩⟩
   have x := geometric_sum (x:=(1/2:ℚ)) (by norm_num) (by norm_num) X.card X a rfl (by
     intro i hi
-    obtain ⟨t,ht,rfl⟩ := Finset.mem_image.mp hi
+    obtain ⟨t,ht,rfl⟩ := mem_image.1 hi
     exact (lo t ht).1)
   have y := geometric_sum (x:=(1/7:ℚ)) (by norm_num) (by norm_num) Y.card Y b rfl (by
     intro i hi
-    obtain ⟨t,ht,rfl⟩ := Finset.mem_image.mp hi
+    obtain ⟨t,ht,rfl⟩ := mem_image.1 hi
     exact (lo t ht).2.1)
   have z := geometric_sum (x:=(1/7:ℚ)) (by norm_num) (by norm_num) Z.card Z c rfl (by
     intro i hi
-    obtain ⟨t,ht,rfl⟩ := Finset.mem_image.mp hi
+    obtain ⟨t,ht,rfl⟩ := mem_image.1 hi
     exact (lo t ht).2.2)
   calc
     _ ≤ ∑ t∈X ×ˢ (Y ×ˢ Z), (1/2:ℚ)^t.1*(1/7:ℚ)^t.2.1*(1/7:ℚ)^t.2.2 :=
-      Finset.sum_le_sum_of_subset_of_nonneg cover (fun _ _ _ => by positivity)
+      sum_le_sum_of_subset_of_nonneg cover (fun _ _ _ => by positivity)
     _ = (∑ i∈X,(1/2:ℚ)^i)*(∑ j∈Y,(1/7:ℚ)^j)*(∑ k∈Z,(1/7:ℚ)^k) := by
-      rw [mul_assoc, Finset.sum_mul_sum Y Z, Finset.sum_mul]
-      simp only [Finset.sum_product, Finset.mul_sum, mul_assoc]
+      rw [mul_assoc, sum_mul_sum Y Z, sum_mul]
+      simp only [sum_product, mul_sum, mul_assoc]
     _ ≤ _ := by gcongr
 
 /-- A uniform majorant for the union of the three coordinate tails. -/
@@ -188,12 +188,12 @@ theorem outside_sum (F : Finset (ℕ×ℕ×ℕ))
   let X := F.filter fun t => 12≤t.1
   let Y := F.filter fun t => 5≤t.2.1
   let Z := F.filter fun t => 5≤t.2.2
-  have x := triple_sum X (a:=12) (b:=0) (c:=0) (fun _ ht => ⟨(Finset.mem_filter.mp ht).2, Nat.zero_le _, Nat.zero_le _⟩)
-  have y := triple_sum Y (a:=0) (b:=5) (c:=0) (fun _ ht => ⟨Nat.zero_le _, (Finset.mem_filter.mp ht).2, Nat.zero_le _⟩)
-  have z := triple_sum Z (a:=0) (b:=0) (c:=5) (fun _ ht => ⟨Nat.zero_le _, Nat.zero_le _, (Finset.mem_filter.mp ht).2⟩)
+  have x := triple_sum X (a:=12) (b:=0) (c:=0) (fun _ ht => ⟨(mem_filter.1 ht).2, Nat.zero_le _, Nat.zero_le _⟩)
+  have y := triple_sum Y (a:=0) (b:=5) (c:=0) (fun _ ht => ⟨Nat.zero_le _, (mem_filter.1 ht).2, Nat.zero_le _⟩)
+  have z := triple_sum Z (a:=0) (b:=0) (c:=5) (fun _ ht => ⟨Nat.zero_le _, Nat.zero_le _, (mem_filter.1 ht).2⟩)
   have cover : ∑ t∈F, f t ≤ (∑ t∈X,f t)+(∑ t∈Y,f t)+(∑ t∈Z,f t) := by
-    simp only [X,Y,Z,Finset.sum_filter,←Finset.sum_add_distrib]
-    apply Finset.sum_le_sum
+    simp only [X,Y,Z,sum_filter,←sum_add_distrib]
+    apply sum_le_sum
     intro t ht
     have ho := outside t ht
     have hn : 0≤f t := by dsimp [f]; positivity
@@ -211,232 +211,235 @@ theorem prod_bound_by_sum {ι : Type*} (F : Finset ι) (x : ι → ℚ)
     | empty => simp
     | @insert t G ht ih =>
       intro hg
-      have g : G ⊆ F := (Finset.subset_insert _ _).trans hg
-      have v := hx t (hg (Finset.mem_insert_self ..))
-      have s : 0≤ ∑ i∈G,x i := Finset.sum_nonneg fun i hi => hx i (g hi)
-      have pos : 0 ≤ ∏ i∈G,(1+x i) := Finset.prod_nonneg fun i hi => by have := hx i (g hi); linarith
+      have g : G ⊆ F := (subset_insert _ _).trans hg
+      have v := hx t (hg (mem_insert_self ..))
+      have s : 0≤ ∑ i∈G,x i := sum_nonneg fun i hi => hx i (g hi)
+      have pos : 0 ≤ ∏ i∈G,(1+x i) := prod_nonneg fun i hi => by have := hx i (g hi); linarith
       have step : (1-(x t+∑ i∈G,x i))*(1+x t) ≤ 1-∑ i∈G,x i := by nlinarith [mul_nonneg v s,sq_nonneg (x t)]
-      rw [Finset.sum_insert ht,Finset.prod_insert ht,←mul_assoc]
+      rw [sum_insert ht,prod_insert ht,←mul_assoc]
       exact (mul_le_mul_of_nonneg_right step pos).trans (ih g)
-  have pos : 0≤∏ i∈F,(1+x i) := Finset.prod_nonneg fun i hi => by have := hx i hi; linarith
-  apply (le_div_iff₀ (by linarith : 0<1-C)).mpr
+  have pos : 0≤∏ i∈F,(1+x i) := prod_nonneg fun i hi => by have := hx i hi; linarith
+  apply (le_div_iff₀ (by linarith : 0<1-C)).2
   rw [mul_comm]
   exact (mul_le_mul_of_nonneg_right (by linarith) pos).trans (main F (Finset.Subset.refl F))
 
 
 open Finset
 
-theorem bound_7_11 : finiteBound 7 11 < 2 := by decide +kernel
+theorem ckd1 (ν0 : _) (ν1 : _) (h : finiteBound ν0 ν1 < 2 := by decide +kernel) :
+    finiteBound ν0 ν1 < 2 := h
 
-theorem bound_7_13 : finiteBound 7 13 < 2 := by decide +kernel
+def bound_7_11 := ckd1 7 11
 
-theorem bound_7_17 : finiteBound 7 17 < 2 := by decide +kernel
+def bound_7_13 := ckd1 7 13
 
-theorem bound_7_19 : finiteBound 7 19 < 2 := by decide +kernel
+def bound_7_17 := ckd1 7 17
 
-theorem bound_7_23 : finiteBound 7 23 < 2 := by decide +kernel
+def bound_7_19 := ckd1 7 19
 
-theorem bound_7_29 : finiteBound 7 29 < 2 := by decide +kernel
+def bound_7_23 := ckd1 7 23
 
-theorem bound_7_31 : finiteBound 7 31 < 2 := by decide +kernel
+def bound_7_29 := ckd1 7 29
 
-theorem bound_7_37 : finiteBound 7 37 < 2 := by decide +kernel
+def bound_7_31 := ckd1 7 31
 
-theorem bound_7_41 : finiteBound 7 41 < 2 := by decide +kernel
+def bound_7_37 := ckd1 7 37
 
-theorem bound_7_43 : finiteBound 7 43 < 2 := by decide +kernel
+def bound_7_41 := ckd1 7 41
 
-theorem bound_7_47 : finiteBound 7 47 < 2 := by decide +kernel
+def bound_7_43 := ckd1 7 43
 
-theorem bound_7_53 : finiteBound 7 53 < 2 := by decide +kernel
+def bound_7_47 := ckd1 7 47
 
-theorem bound_7_59 : finiteBound 7 59 < 2 := by decide +kernel
+def bound_7_53 := ckd1 7 53
 
-theorem bound_7_61 : finiteBound 7 61 < 2 := by decide +kernel
+def bound_7_59 := ckd1 7 59
 
-theorem bound_11_13 : finiteBound 11 13 < 2 := by decide +kernel
+def bound_7_61 := ckd1 7 61
 
-theorem bound_11_17 : finiteBound 11 17 < 2 := by decide +kernel
+def bound_11_13 := ckd1 11 13
 
-theorem bound_11_19 : finiteBound 11 19 < 2 := by decide +kernel
+def bound_11_17 := ckd1 11 17
 
-theorem bound_11_23 : finiteBound 11 23 < 2 := by decide +kernel
+def bound_11_19 := ckd1 11 19
 
-theorem bound_11_29 : finiteBound 11 29 < 2 := by decide +kernel
+def bound_11_23 := ckd1 11 23
 
-theorem bound_11_31 : finiteBound 11 31 < 2 := by decide +kernel
+def bound_11_29 := ckd1 11 29
 
-theorem bound_11_37 : finiteBound 11 37 < 2 := by decide +kernel
+def bound_11_31 := ckd1 11 31
 
-theorem bound_11_41 : finiteBound 11 41 < 2 := by decide +kernel
+def bound_11_37 := ckd1 11 37
 
-theorem bound_11_43 : finiteBound 11 43 < 2 := by decide +kernel
+def bound_11_41 := ckd1 11 41
 
-theorem bound_11_47 : finiteBound 11 47 < 2 := by decide +kernel
+def bound_11_43 := ckd1 11 43
 
-theorem bound_11_53 : finiteBound 11 53 < 2 := by decide +kernel
+def bound_11_47 := ckd1 11 47
 
-theorem bound_11_59 : finiteBound 11 59 < 2 := by decide +kernel
+def bound_11_53 := ckd1 11 53
 
-theorem bound_11_61 : finiteBound 11 61 < 2 := by decide +kernel
+def bound_11_59 := ckd1 11 59
 
-theorem bound_13_17 : finiteBound 13 17 < 2 := by decide +kernel
+def bound_11_61 := ckd1 11 61
 
-theorem bound_13_19 : finiteBound 13 19 < 2 := by decide +kernel
+def bound_13_17 := ckd1 13 17
 
-theorem bound_13_23 : finiteBound 13 23 < 2 := by decide +kernel
+def bound_13_19 := ckd1 13 19
 
-theorem bound_13_29 : finiteBound 13 29 < 2 := by decide +kernel
+def bound_13_23 := ckd1 13 23
 
-theorem bound_13_31 : finiteBound 13 31 < 2 := by decide +kernel
+def bound_13_29 := ckd1 13 29
 
-theorem bound_13_37 : finiteBound 13 37 < 2 := by decide +kernel
+def bound_13_31 := ckd1 13 31
 
-theorem bound_13_41 : finiteBound 13 41 < 2 := by decide +kernel
+def bound_13_37 := ckd1 13 37
 
-theorem bound_13_43 : finiteBound 13 43 < 2 := by decide +kernel
+def bound_13_41 := ckd1 13 41
 
-theorem bound_13_47 : finiteBound 13 47 < 2 := by decide +kernel
+def bound_13_43 := ckd1 13 43
 
-theorem bound_13_53 : finiteBound 13 53 < 2 := by decide +kernel
+def bound_13_47 := ckd1 13 47
 
-theorem bound_13_59 : finiteBound 13 59 < 2 := by decide +kernel
+def bound_13_53 := ckd1 13 53
 
-theorem bound_13_61 : finiteBound 13 61 < 2 := by decide +kernel
+def bound_13_59 := ckd1 13 59
 
-theorem bound_17_19 : finiteBound 17 19 < 2 := by decide +kernel
+def bound_13_61 := ckd1 13 61
 
-theorem bound_17_23 : finiteBound 17 23 < 2 := by decide +kernel
+def bound_17_19 := ckd1 17 19
 
-theorem bound_17_29 : finiteBound 17 29 < 2 := by decide +kernel
+def bound_17_23 := ckd1 17 23
 
-theorem bound_17_31 : finiteBound 17 31 < 2 := by decide +kernel
+def bound_17_29 := ckd1 17 29
 
-theorem bound_17_37 : finiteBound 17 37 < 2 := by decide +kernel
+def bound_17_31 := ckd1 17 31
 
-theorem bound_17_41 : finiteBound 17 41 < 2 := by decide +kernel
+def bound_17_37 := ckd1 17 37
 
-theorem bound_17_43 : finiteBound 17 43 < 2 := by decide +kernel
+def bound_17_41 := ckd1 17 41
 
-theorem bound_17_47 : finiteBound 17 47 < 2 := by decide +kernel
+def bound_17_43 := ckd1 17 43
 
-theorem bound_17_53 : finiteBound 17 53 < 2 := by decide +kernel
+def bound_17_47 := ckd1 17 47
 
-theorem bound_17_59 : finiteBound 17 59 < 2 := by decide +kernel
+def bound_17_53 := ckd1 17 53
 
-theorem bound_17_61 : finiteBound 17 61 < 2 := by decide +kernel
+def bound_17_59 := ckd1 17 59
 
-theorem bound_19_23 : finiteBound 19 23 < 2 := by decide +kernel
+def bound_17_61 := ckd1 17 61
 
-theorem bound_19_29 : finiteBound 19 29 < 2 := by decide +kernel
+def bound_19_23 := ckd1 19 23
 
-theorem bound_19_31 : finiteBound 19 31 < 2 := by decide +kernel
+def bound_19_29 := ckd1 19 29
 
-theorem bound_19_37 : finiteBound 19 37 < 2 := by decide +kernel
+def bound_19_31 := ckd1 19 31
 
-theorem bound_19_41 : finiteBound 19 41 < 2 := by decide +kernel
+def bound_19_37 := ckd1 19 37
 
-theorem bound_19_43 : finiteBound 19 43 < 2 := by decide +kernel
+def bound_19_41 := ckd1 19 41
 
-theorem bound_19_47 : finiteBound 19 47 < 2 := by decide +kernel
+def bound_19_43 := ckd1 19 43
 
-theorem bound_19_53 : finiteBound 19 53 < 2 := by decide +kernel
+def bound_19_47 := ckd1 19 47
 
-theorem bound_19_59 : finiteBound 19 59 < 2 := by decide +kernel
+def bound_19_53 := ckd1 19 53
 
-theorem bound_19_61 : finiteBound 19 61 < 2 := by decide +kernel
+def bound_19_59 := ckd1 19 59
 
-theorem bound_23_29 : finiteBound 23 29 < 2 := by decide +kernel
+def bound_19_61 := ckd1 19 61
 
-theorem bound_23_31 : finiteBound 23 31 < 2 := by decide +kernel
+def bound_23_29 := ckd1 23 29
 
-theorem bound_23_37 : finiteBound 23 37 < 2 := by decide +kernel
+def bound_23_31 := ckd1 23 31
 
-theorem bound_23_41 : finiteBound 23 41 < 2 := by decide +kernel
+def bound_23_37 := ckd1 23 37
 
-theorem bound_23_43 : finiteBound 23 43 < 2 := by decide +kernel
+def bound_23_41 := ckd1 23 41
 
-theorem bound_23_47 : finiteBound 23 47 < 2 := by decide +kernel
+def bound_23_43 := ckd1 23 43
 
-theorem bound_23_53 : finiteBound 23 53 < 2 := by decide +kernel
+def bound_23_47 := ckd1 23 47
 
-theorem bound_23_59 : finiteBound 23 59 < 2 := by decide +kernel
+def bound_23_53 := ckd1 23 53
 
-theorem bound_23_61 : finiteBound 23 61 < 2 := by decide +kernel
+def bound_23_59 := ckd1 23 59
 
-theorem bound_29_31 : finiteBound 29 31 < 2 := by decide +kernel
+def bound_23_61 := ckd1 23 61
 
-theorem bound_29_37 : finiteBound 29 37 < 2 := by decide +kernel
+def bound_29_31 := ckd1 29 31
 
-theorem bound_29_41 : finiteBound 29 41 < 2 := by decide +kernel
+def bound_29_37 := ckd1 29 37
 
-theorem bound_29_43 : finiteBound 29 43 < 2 := by decide +kernel
+def bound_29_41 := ckd1 29 41
 
-theorem bound_29_47 : finiteBound 29 47 < 2 := by decide +kernel
+def bound_29_43 := ckd1 29 43
 
-theorem bound_29_53 : finiteBound 29 53 < 2 := by decide +kernel
+def bound_29_47 := ckd1 29 47
 
-theorem bound_29_59 : finiteBound 29 59 < 2 := by decide +kernel
+def bound_29_53 := ckd1 29 53
 
-theorem bound_29_61 : finiteBound 29 61 < 2 := by decide +kernel
+def bound_29_59 := ckd1 29 59
 
-theorem bound_31_37 : finiteBound 31 37 < 2 := by decide +kernel
+def bound_29_61 := ckd1 29 61
 
-theorem bound_31_41 : finiteBound 31 41 < 2 := by decide +kernel
+def bound_31_37 := ckd1 31 37
 
-theorem bound_31_43 : finiteBound 31 43 < 2 := by decide +kernel
+def bound_31_41 := ckd1 31 41
 
-theorem bound_31_47 : finiteBound 31 47 < 2 := by decide +kernel
+def bound_31_43 := ckd1 31 43
 
-theorem bound_31_53 : finiteBound 31 53 < 2 := by decide +kernel
+def bound_31_47 := ckd1 31 47
 
-theorem bound_31_59 : finiteBound 31 59 < 2 := by decide +kernel
+def bound_31_53 := ckd1 31 53
 
-theorem bound_31_61 : finiteBound 31 61 < 2 := by decide +kernel
+def bound_31_59 := ckd1 31 59
 
-theorem bound_37_41 : finiteBound 37 41 < 2 := by decide +kernel
+def bound_31_61 := ckd1 31 61
 
-theorem bound_37_43 : finiteBound 37 43 < 2 := by decide +kernel
+def bound_37_41 := ckd1 37 41
 
-theorem bound_37_47 : finiteBound 37 47 < 2 := by decide +kernel
+def bound_37_43 := ckd1 37 43
 
-theorem bound_37_53 : finiteBound 37 53 < 2 := by decide +kernel
+def bound_37_47 := ckd1 37 47
 
-theorem bound_37_59 : finiteBound 37 59 < 2 := by decide +kernel
+def bound_37_53 := ckd1 37 53
 
-theorem bound_37_61 : finiteBound 37 61 < 2 := by decide +kernel
+def bound_37_59 := ckd1 37 59
 
-theorem bound_41_43 : finiteBound 41 43 < 2 := by decide +kernel
+def bound_37_61 := ckd1 37 61
 
-theorem bound_41_47 : finiteBound 41 47 < 2 := by decide +kernel
+def bound_41_43 := ckd1 41 43
 
-theorem bound_41_53 : finiteBound 41 53 < 2 := by decide +kernel
+def bound_41_47 := ckd1 41 47
 
-theorem bound_41_59 : finiteBound 41 59 < 2 := by decide +kernel
+def bound_41_53 := ckd1 41 53
 
-theorem bound_41_61 : finiteBound 41 61 < 2 := by decide +kernel
+def bound_41_59 := ckd1 41 59
 
-theorem bound_43_47 : finiteBound 43 47 < 2 := by decide +kernel
+def bound_41_61 := ckd1 41 61
 
-theorem bound_43_53 : finiteBound 43 53 < 2 := by decide +kernel
+def bound_43_47 := ckd1 43 47
 
-theorem bound_43_59 : finiteBound 43 59 < 2 := by decide +kernel
+def bound_43_53 := ckd1 43 53
 
-theorem bound_43_61 : finiteBound 43 61 < 2 := by decide +kernel
+def bound_43_59 := ckd1 43 59
 
-theorem bound_47_53 : finiteBound 47 53 < 2 := by decide +kernel
+def bound_43_61 := ckd1 43 61
 
-theorem bound_47_59 : finiteBound 47 59 < 2 := by decide +kernel
+def bound_47_53 := ckd1 47 53
 
-theorem bound_47_61 : finiteBound 47 61 < 2 := by decide +kernel
+def bound_47_59 := ckd1 47 59
 
-theorem bound_53_59 : finiteBound 53 59 < 2 := by decide +kernel
+def bound_47_61 := ckd1 47 61
 
-theorem bound_53_61 : finiteBound 53 61 < 2 := by decide +kernel
+def bound_53_59 := ckd1 53 59
 
-theorem bound_59_61 : finiteBound 59 61 < 2 := by decide +kernel
+def bound_53_61 := ckd1 53 61
 
-theorem bound_61_61 : finiteBound 61 61 < 2 := by decide +kernel
+def bound_59_61 := ckd1 59 61
+
+def bound_61_61 := ckd1 61 61
 
 theorem clipped_cases (r : ℕ) (hp : r.Prime) (hr : 7 ≤ r) : min r 61 ∈ ([7,11,13,17,19,23,29,31,37,41,43,47,53,59,61] : List ℕ) := by
   by_cases h : 61 ≤ r
@@ -483,8 +486,8 @@ theorem one_le_cap (R Z : ℕ) (hr : 7 ≤ R) (hz : 7 ≤ Z) (t : ℕ×ℕ×ℕ)
   split
   next h =>
     have big := mass_large hr hz h
-    have b : (4:ℚ) ≤ (2^(i+1)*R^j*Z^k : ℕ) := by exact_mod_cast big
-    apply (le_div_iff₀ (by linarith)).mpr
+    have b : (4:ℚ) ≤ (2^(i+1)*R^j*Z^k : ℕ) := mod_cast big
+    apply (le_div_iff₀ (by linarith)).2
     linarith
   split
   next h =>
@@ -534,10 +537,10 @@ theorem tail_root {p r z : ℕ} (hr : 7 ≤ r) (hz : r<z) (hp : 7≤p) (el : eli
     weight p ≤ 1+2*((1/2:ℚ)^t.1*(1/7:ℚ)^t.2.1*(1/7:ℚ)^t.2.2) := by
   rcases t with ⟨i,j,k⟩
   dsimp only at *
-  have pq : (7:ℚ)≤p := by exact_mod_cast hp
-  have qr : (7:ℚ)≤r := by exact_mod_cast hr
+  have pq : (7:ℚ)≤p := mod_cast hp
+  have qr : (7:ℚ)≤r := mod_cast hr
   have qz : (7:ℚ)≤z := by exact_mod_cast (show 7≤z by omega)
-  have hh : (p:ℚ)+1=2^(i+1)*(r:ℚ)^j*(z:ℚ)^k := by exact_mod_cast h
+  have hh : (p:ℚ)+1=2^(i+1)*(r:ℚ)^j*(z:ℚ)^k := mod_cast h
   calc
     weight p ≤ ((p:ℚ)+1)/((p:ℚ)-1) := (weight_bounds el).2
     _ ≤ 1+4/((p:ℚ)+1) := by
@@ -571,14 +574,14 @@ theorem roots_bound {r z : ℕ} (hr : 7 ≤ r) (hz : r < z) (L : Finset ℕ)
   have copy {p} (hp : p∈L) : M (g p)-1=p := by have := form p hp; omega
   have bij : (∏ p∈L, weight p) = ∏ t∈T, w t := by
     dsimp only [T]
-    rw [Finset.prod_image (by
+    rw [prod_image (by
       intro p hp q hq e
       have h := form p hp
       rw [e,←form q hq] at h
       omega)]
-    exact Finset.prod_congr rfl (fun p hp => by simp [w,copy hp])
+    exact prod_congr rfl (fun p hp => by simp [w,copy hp])
   have tab {t} (ht : t∈T) : 0≤w t ∧ w t≤C t ∧ w t≤1+x t := by
-    obtain ⟨p,hp,rfl⟩ := Finset.mem_image.mp ht
+    obtain ⟨p,hp,rfl⟩ := mem_image.1 ht
     obtain ⟨pp,pb,pm,pf,pr,pz,_⟩ := roots p hp
     have el := eligible_of_prime pp pb pm pf
     simp only [w,copy hp]
@@ -588,28 +591,28 @@ theorem roots_bound {r z : ℕ} (hr : 7 ≤ r) (hz : r < z) (L : Finset ℕ)
   have cpos (t) : 1≤C t := one_le_cap _ _ (by omega) (by omega) t
   have ib : (∏ t∈inside,w t) ≤ ∏ t∈box,C t := by
     calc
-      _ ≤ ∏ t∈inside,C t := Finset.prod_le_prod (fun t ht => (tab (mem_filter.mp ht).1).1)
-        (fun t ht => (tab (mem_filter.mp ht).1).2.1)
-      _ ≤ _ := Finset.prod_le_prod_of_subset_of_one_le (fun t ht => (mem_filter.mp ht).2)
+      _ ≤ ∏ t∈inside,C t := prod_le_prod (fun t ht => (tab (mem_filter.1 ht).1).1)
+        (fun t ht => (tab (mem_filter.1 ht).1).2.1)
+      _ ≤ _ := prod_le_prod_of_subset_of_one_le (fun t ht => (mem_filter.1 ht).2)
         (fun t _ => zero_le_one.trans (cpos t)) (fun t _ _ => cpos t)
   have om := outside_sum outside (by
     intro t ht
-    have hh := (mem_filter.mp ht).2
-    simp only [box,Finset.mem_product,Finset.mem_range,not_and_or,not_lt] at hh
+    have hh := (mem_filter.1 ht).2
+    simp only [box,mem_product,mem_range,not_and_or,not_lt] at hh
     tauto)
   have sm : ∑ t∈outside,x t ≤ tailMass := by
     dsimp [x,tailMass]
-    rw [← Finset.mul_sum]
+    rw [← mul_sum]
     linarith
   have ob : (∏ t∈outside,w t) ≤ 1/(1-tailMass) := by
     calc
-      _ ≤ ∏ t∈outside,(1+x t) := Finset.prod_le_prod (fun t ht => (tab (mem_filter.mp ht).1).1)
-        (fun t ht => (tab (mem_filter.mp ht).1).2.2)
+      _ ≤ ∏ t∈outside,(1+x t) := prod_le_prod (fun t ht => (tab (mem_filter.1 ht).1).1)
+        (fun t ht => (tab (mem_filter.1 ht).1).2.2)
       _ ≤ _ := prod_bound_by_sum outside x (fun _ _ => by dsimp [x]; positivity) sm (by norm_num [tailMass])
-  rw [bij,← Finset.prod_filter_mul_prod_filter_not T (fun t => t∈box) w]
+  rw [bij,← prod_filter_mul_prod_filter_not T (fun t => t∈box) w]
   have hprod := mul_le_mul ib ob
-    (Finset.prod_nonneg (fun t ht => (tab (mem_filter.mp ht).1).1))
-    (Finset.prod_nonneg (fun t _ => zero_le_one.trans (cpos t)))
+    (prod_nonneg (fun t ht => (tab (mem_filter.1 ht).1).1))
+    (prod_nonneg (fun t _ => zero_le_one.trans (cpos t)))
   simpa only [one_div,div_eq_mul_inv,one_mul] using hprod
 
 theorem certificate_bound {r z : ℕ} (rp : r.Prime) (zp : z.Prime) (hr : 7≤r) (hz : r<z)
@@ -626,7 +629,7 @@ theorem certificate_bound {r z : ℕ} (rp : r.Prime) (zp : z.Prime) (hr : 7≤r)
   have zz : (Z:ℚ)≤z := by exact_mod_cast min_le_left z 61
   have wr : 1+1/(r:ℚ)^2 ≤ 1+1/(R:ℚ)^2 := by gcongr
   have wz : 1+1/(z:ℚ)^2 ≤ 1+1/(Z:ℚ)^2 := by gcongr
-  have lp : 0≤∏ p∈L,weight p := Finset.prod_nonneg fun p hp => by
+  have lp : 0≤∏ p∈L,weight p := prod_nonneg fun p hp => by
     obtain ⟨pp,pb,pm,pf,_⟩ := roots p hp
     exact le_trans (by positivity : 0≤1+1/(p:ℚ)) (weight_bounds (eligible_of_prime pp pb pm pf)).1
   apply lt_of_le_of_lt _ fb

@@ -1,5 +1,9 @@
 import OMAReductions.R_oeis_a320574_R1_H2_R1_H2_R1_H2_R1_H1_R1
 import Mathlib
+open Fin (rev revPerm val_rev)
+open List (getElem_map getElem_range length_map length_range)
+open Nat (testBit_or)
+open Finset (mem_filter mem_image mem_univ univ)
 
 -- Step oeis-a320574.R1.H2.R1.H2.R1.H2.R1.H1.R1.H1: hypothesis H1 of reduction oeis-a320574.R1.H2.R1.H2.R1.H2.R1.H1.R1
 -- Odd boards n = 7, 9, 11, 13: a centrally symmetric permutation is fixed by its first n/2 values.
@@ -74,14 +78,14 @@ lemma rowMask_mono (i a : ℕ) : ∀ (l : List ℕ) (j acc d : ℕ), acc.testBit
   | [], _, _, _, h => h
   | b :: rest, j, acc, d, h => by
     rw [rowMask]
-    exact rowMask_mono i a rest (j + 1) _ d (by simp [Nat.testBit_or, h])
+    exact rowMask_mono i a rest (j + 1) _ d (by simp [testBit_or, h])
 
 lemma rowMask_hit (i a : ℕ) : ∀ (l : List ℕ) (j acc q : ℕ), q < l.length →
     (rowMask i a j l acc).testBit (dq i (j + q) a (l.getD q 0)) = true
   | [], _, _, _, h => by simp at h
   | b :: rest, j, acc, 0, _ => by
     rw [rowMask]
-    exact rowMask_mono i a rest (j + 1) _ _ (by simp [Nat.testBit_or, testBit_one_shl])
+    exact rowMask_mono i a rest (j + 1) _ _ (by simp [testBit_or, testBit_one_shl])
   | b :: rest, j, acc, q + 1, h => by
     rw [rowMask]
     have := rowMask_hit i a rest (j + 1) (acc ||| 1 <<< dq i j a b) q
@@ -151,14 +155,14 @@ lemma collect_spec (m : ℕ) : ∀ (l : List ℕ) (seen : ℕ) (acc : List ℕ),
         exact Bool.false_ne_true this
       have hs' : ∀ e ∈ d :: acc, (seen ||| 1 <<< d).testBit e = true := by
         intro e he
-        rw [Nat.testBit_or]
-        rcases List.mem_cons.mp he with rfl | he
+        rw [testBit_or]
+        rcases List.mem_cons.1 he with rfl | he
         · simp [testBit_one_shl]
         · simp [hs e he]
       obtain ⟨h1, h2⟩ := collect_spec m l _ _ hn' hs'
       refine ⟨h1, fun e he => ?_⟩
       rcases h2 e he with h | ⟨h, h'⟩
-      · rcases List.mem_cons.mp h with rfl | h
+      · rcases List.mem_cons.1 h with rfl | h
         · exact Or.inr ⟨List.mem_cons_self .., hm⟩
         · exact Or.inl h
       · exact Or.inr ⟨List.mem_cons_of_mem _ h, h'⟩
@@ -184,30 +188,30 @@ section perm
 variable {n : ℕ}
 
 def colors (τ : Equiv.Perm (Fin n)) : Finset ℤ :=
-  (Finset.univ.filter (fun p : Fin n × Fin n => p.1 < p.2)).image
+  (univ.filter (fun p : Fin n × Fin n => p.1 < p.2)).image
     (fun p => ((p.1 : ℤ) - p.2) ^ 2 + ((τ p.1 : ℤ) - τ p.2) ^ 2)
 
 lemma mem_colors (τ : Equiv.Perm (Fin n)) (i j : ℕ) (hi : i < n) (hj : j < n) (hij : i ≠ j) :
     ((dq i j (τ ⟨i, hi⟩).val (τ ⟨j, hj⟩).val : ℕ) : ℤ) ∈ colors τ := by
   unfold colors
-  rw [Finset.mem_image]
+  rw [mem_image]
   rcases lt_or_gt_of_ne hij with h | h
   · refine ⟨(⟨i, hi⟩, ⟨j, hj⟩), ?_, ?_⟩
-    · simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-      exact Fin.mk_lt_mk.mpr h
+    · simp only [mem_filter, mem_univ, true_and]
+      exact Fin.mk_lt_mk.2 h
     · rw [cast_dq]
   · refine ⟨(⟨j, hj⟩, ⟨i, hi⟩), ?_, ?_⟩
-    · simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-      exact Fin.mk_lt_mk.mpr h
+    · simp only [mem_filter, mem_univ, true_and]
+      exact Fin.mk_lt_mk.2 h
     · rw [dq_comm, cast_dq]
 
 lemma not_mem_colors (σ : Equiv.Perm (Fin n)) (s : List ℕ)
     (hs : ∀ i (h : i < n), s.getD i 0 = (σ ⟨i, h⟩).val) (hlen : s.length = n) (d : ℕ)
     (hd : (maskL 0 s 0).testBit d = false) : (d : ℤ) ∉ colors σ := by
   unfold colors
-  rw [Finset.mem_image]
+  rw [mem_image]
   rintro ⟨⟨p, q⟩, hpq, he⟩
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and, Fin.lt_def] at hpq
+  simp only [mem_filter, mem_univ, true_and, Fin.lt_def] at hpq
   have hit := maskL_hit s 0 0 p.val q.val hpq (by rw [hlen]; exact q.isLt)
   rw [hs p.val p.isLt, hs q.val q.isLt] at hit
   simp only [zero_add, Fin.eta] at hit
@@ -234,7 +238,7 @@ lemma leaf_sound (σ : Equiv.Perm (Fin n)) (s : List ℕ)
     rcases hi with hi | hi <;> rcases hr with hr | hr <;>
       · have := congrArg Fin.val hi
         have := congrArg Fin.val hr
-        simp only [Fin.val_rev] at *
+        simp only [val_rev] at *
         omega
   · set τ := σ * Equiv.swap (⟨x, hx⟩ : Fin n) ⟨y, hy⟩
     have hg : ∀ i (hi : i < n), gS s x y i = (τ ⟨i, hi⟩).val := by
@@ -256,21 +260,21 @@ lemma leaf_sound (σ : Equiv.Perm (Fin n)) (s : List ℕ)
     have htg : ∀ i (hi : i < n), t.getD i 0 = (τ ⟨i, hi⟩).val := by
       intro i hi
       rw [List.getD_eq_getElem _ _ (by rw [htlen]; exact hi)]
-      simp only [t, tL, List.getElem_map, List.getElem_range]
+      simp only [t, tL, getElem_map, getElem_range]
       exact hg i hi
     set L := rowD x (t.getD x 0) 0 t ++ rowD y (t.getD y 0) 0 t
     set N := collect (maskL 0 s 0) L 0 []
     obtain ⟨hnd, hmem⟩ := collect_spec (maskL 0 s 0) L 0 [] List.nodup_nil (by simp)
     have hsub : N.toFinset.image (fun d : ℕ => (d : ℤ)) ⊆ colors τ \ colors σ := by
       intro z hz
-      rw [Finset.mem_image] at hz
+      rw [mem_image] at hz
       obtain ⟨d, hd, rfl⟩ := hz
       rw [List.mem_toFinset] at hd
       rcases hmem d hd with h | ⟨hd1, hd2⟩
       · simp at h
       rw [Finset.mem_sdiff]
       refine ⟨?_, not_mem_colors σ s hs hlen d hd2⟩
-      rcases List.mem_append.mp hd1 with hd1 | hd1
+      rcases List.mem_append.1 hd1 with hd1 | hd1
       · obtain ⟨q, hq, hqx, rfl⟩ := rowD_mem x _ t 0 d hd1
         rw [zero_add] at hqx ⊢
         rw [htlen] at hq
@@ -301,7 +305,7 @@ lemma enum_sound (n : ℕ) : ∀ (L pre : List ℕ), enumB n L.length pre = true
   | v :: L, pre, h, hok => by
     obtain ⟨hv, hc, hrest⟩ := hok
     rw [List.length_cons, enumB, List.all_eq_true] at h
-    have h2 := h v (List.mem_range.mpr hv)
+    have h2 := h v (List.mem_range.2 hv)
     rw [hc, Bool.false_or] at h2
     have := enum_sound n L (pre ++ [v]) h2 hrest
     simpa using this
@@ -322,22 +326,22 @@ lemma fσ_inj (i j : ℕ) (hi : i < n) (hj : j < n) (h : fσ σ i = fσ σ j) : 
   have := σ.injective (Fin.ext h)
   simpa using this
 
-lemma fσ_sym (hσ : Fin.revPerm * σ * Fin.revPerm = σ) (i : ℕ) (hi : i < n) :
+lemma fσ_sym (hσ : revPerm * σ * revPerm = σ) (i : ℕ) (hi : i < n) :
     fσ σ (n - 1 - i) = n - 1 - fσ σ i := by
-  have e := DFunLike.congr_fun hσ (Fin.rev ⟨i, hi⟩)
-  change (σ (Fin.rev ⟨i, hi⟩).rev).rev = σ (Fin.rev ⟨i, hi⟩) at e
+  have e := DFunLike.congr_fun hσ (rev ⟨i, hi⟩)
+  change (σ (rev ⟨i, hi⟩).rev).rev = σ (rev ⟨i, hi⟩) at e
   rw [Fin.rev_rev] at e
   have e2 := congrArg Fin.val e
-  simp only [Fin.val_rev] at e2
+  simp only [val_rev] at e2
   have h1 : n - 1 - i < n := by omega
   simp only [fσ, hi, h1, dite_true]
-  have : (Fin.rev (⟨i, hi⟩ : Fin n)) = ⟨n - 1 - i, h1⟩ := by
-    ext; simp only [Fin.val_rev]; omega
+  have : (rev (⟨i, hi⟩ : Fin n)) = ⟨n - 1 - i, h1⟩ := by
+    ext; simp only [val_rev]; omega
   rw [this] at e2
   have := (σ ⟨i, hi⟩).isLt
   omega
 
-lemma ok_sigma (hσ : Fin.revPerm * σ * Fin.revPerm = σ) (k : ℕ) (hn : n = 2 * k + 1) :
+lemma ok_sigma (hσ : revPerm * σ * revPerm = σ) (k : ℕ) (hn : n = 2 * k + 1) :
     ∀ b a, a + b = k → okExt n ((List.range a).map (fσ σ)) ((List.range' a b).map (fσ σ))
   | 0, _, _ => by simp [okExt]
   | b + 1, a, hab => by
@@ -367,7 +371,7 @@ lemma ok_sigma (hσ : Fin.revPerm * σ * Fin.revPerm = σ) (k : ℕ) (hn : n = 2
     · have := ok_sigma hσ k hn b (a + 1) (by omega)
       rwa [List.range_succ, List.map_append] at this
 
-lemma full_eq (hσ : Fin.revPerm * σ * Fin.revPerm = σ) (k : ℕ) (hn : n = 2 * k + 1) :
+lemma full_eq (hσ : revPerm * σ * revPerm = σ) (k : ℕ) (hn : n = 2 * k + 1) :
     full n ((List.range k).map (fσ σ)) = (List.range n).map (fσ σ) := by
   have hmod : n % 2 = 1 := by omega
   have hdiv : n / 2 = k := by omega
@@ -376,29 +380,29 @@ lemma full_eq (hσ : Fin.revPerm * σ * Fin.revPerm = σ) (k : ℕ) (hn : n = 2 
   apply List.ext_getElem
   · simp; omega
   · intro i h1 h2
-    simp only [List.length_map, List.length_range] at h2
-    rw [List.getElem_map, List.getElem_range]
+    simp only [length_map, length_range] at h2
+    rw [getElem_map, getElem_range]
     by_cases hik : i < k
     · rw [List.getElem_append_left (by simp; omega), List.getElem_append_left (by simp; omega)]
       simp
     · by_cases hik2 : i = k
       · subst hik2
         rw [List.getElem_append_left (by simp), List.getElem_append_right (by simp)]
-        simp only [List.length_map, List.length_range, Nat.sub_self, List.getElem_singleton]
+        simp only [length_map, length_range, Nat.sub_self, List.getElem_singleton]
         have hs := fσ_sym hσ i (by omega)
         have hlt := fσ_lt (σ := σ) i (by omega)
         rw [show n - 1 - i = i by omega] at hs
         omega
       · rw [List.getElem_append_right (by simp; omega)]
-        simp only [List.length_append, List.length_map, List.length_range, List.length_singleton,
-          List.getElem_reverse, List.getElem_map, List.getElem_range]
+        simp only [List.length_append, length_map, length_range, List.length_singleton,
+          List.getElem_reverse, getElem_map, getElem_range]
         have hs := fσ_sym hσ i (by omega)
         have hlt := fσ_lt (σ := σ) i (by omega)
         rw [show k - 1 - (i - (k + 1)) = n - 1 - i by omega, hs]
         omega
 
 theorem solve (k : ℕ) (hn : n = 2 * k + 1) (hE : enumB n k [] = true)
-    (hσ : Fin.revPerm * σ * Fin.revPerm = σ) :
+    (hσ : revPerm * σ * revPerm = σ) :
     ∃ x y : Fin n, x ≠ y ∧
       (∀ i : Fin n, (i = x ∨ i = y) → ¬ (i.rev = x ∨ i.rev = y)) ∧
       4 ≤ (colors (σ * Equiv.swap x y) \ colors σ).card := by
@@ -431,25 +435,28 @@ theorem e7_top : enumB 7 3 [] = true := by decide +kernel
 
 theorem e9_top : enumB 9 4 [] = true := by decide +kernel
 
-theorem e11_0 : enumB 11 4 [0] = true := by decide +kernel
+theorem ckd1 (ν2 : _) (h : enumB 11 4 [ν2] = true := by decide +kernel) :
+    enumB 11 4 [ν2] = true := h
 
-theorem e11_1 : enumB 11 4 [1] = true := by decide +kernel
+def e11_0 := ckd1 0
 
-theorem e11_2 : enumB 11 4 [2] = true := by decide +kernel
+def e11_1 := ckd1 1
 
-theorem e11_3 : enumB 11 4 [3] = true := by decide +kernel
+def e11_2 := ckd1 2
 
-theorem e11_4 : enumB 11 4 [4] = true := by decide +kernel
+def e11_3 := ckd1 3
 
-theorem e11_6 : enumB 11 4 [6] = true := by decide +kernel
+def e11_4 := ckd1 4
 
-theorem e11_7 : enumB 11 4 [7] = true := by decide +kernel
+def e11_6 := ckd1 6
 
-theorem e11_8 : enumB 11 4 [8] = true := by decide +kernel
+def e11_7 := ckd1 7
 
-theorem e11_9 : enumB 11 4 [9] = true := by decide +kernel
+def e11_8 := ckd1 8
 
-theorem e11_10 : enumB 11 4 [10] = true := by decide +kernel
+def e11_9 := ckd1 9
+
+def e11_10 := ckd1 10
 
 theorem e11_top : enumB 11 5 [] = true := by
   apply level
@@ -467,245 +474,248 @@ theorem e11_top : enumB 11 5 [] = true := by
   · exact e11_9
   · exact e11_10
 
-theorem e13_0_1 : enumB 13 4 [0, 1] = true := by decide +kernel
+theorem ckd2 (ν2 : _) (ν3 : _) (h : enumB 13 4 [ν2, ν3] = true := by decide +kernel) :
+    enumB 13 4 [ν2, ν3] = true := h
 
-theorem e13_0_2 : enumB 13 4 [0, 2] = true := by decide +kernel
+def e13_0_1 := ckd2 0 1
 
-theorem e13_0_3 : enumB 13 4 [0, 3] = true := by decide +kernel
+def e13_0_2 := ckd2 0 2
 
-theorem e13_0_4 : enumB 13 4 [0, 4] = true := by decide +kernel
+def e13_0_3 := ckd2 0 3
 
-theorem e13_0_5 : enumB 13 4 [0, 5] = true := by decide +kernel
+def e13_0_4 := ckd2 0 4
 
-theorem e13_0_7 : enumB 13 4 [0, 7] = true := by decide +kernel
+def e13_0_5 := ckd2 0 5
 
-theorem e13_0_8 : enumB 13 4 [0, 8] = true := by decide +kernel
+def e13_0_7 := ckd2 0 7
 
-theorem e13_0_9 : enumB 13 4 [0, 9] = true := by decide +kernel
+def e13_0_8 := ckd2 0 8
 
-theorem e13_0_10 : enumB 13 4 [0, 10] = true := by decide +kernel
+def e13_0_9 := ckd2 0 9
 
-theorem e13_0_11 : enumB 13 4 [0, 11] = true := by decide +kernel
+def e13_0_10 := ckd2 0 10
 
-theorem e13_1_0 : enumB 13 4 [1, 0] = true := by decide +kernel
+def e13_0_11 := ckd2 0 11
 
-theorem e13_1_2 : enumB 13 4 [1, 2] = true := by decide +kernel
+def e13_1_0 := ckd2 1 0
 
-theorem e13_1_3 : enumB 13 4 [1, 3] = true := by decide +kernel
+def e13_1_2 := ckd2 1 2
 
-theorem e13_1_4 : enumB 13 4 [1, 4] = true := by decide +kernel
+def e13_1_3 := ckd2 1 3
 
-theorem e13_1_5 : enumB 13 4 [1, 5] = true := by decide +kernel
+def e13_1_4 := ckd2 1 4
 
-theorem e13_1_7 : enumB 13 4 [1, 7] = true := by decide +kernel
+def e13_1_5 := ckd2 1 5
 
-theorem e13_1_8 : enumB 13 4 [1, 8] = true := by decide +kernel
+def e13_1_7 := ckd2 1 7
 
-theorem e13_1_9 : enumB 13 4 [1, 9] = true := by decide +kernel
+def e13_1_8 := ckd2 1 8
 
-theorem e13_1_10 : enumB 13 4 [1, 10] = true := by decide +kernel
+def e13_1_9 := ckd2 1 9
 
-theorem e13_1_12 : enumB 13 4 [1, 12] = true := by decide +kernel
+def e13_1_10 := ckd2 1 10
 
-theorem e13_2_0 : enumB 13 4 [2, 0] = true := by decide +kernel
+def e13_1_12 := ckd2 1 12
 
-theorem e13_2_1 : enumB 13 4 [2, 1] = true := by decide +kernel
+def e13_2_0 := ckd2 2 0
 
-theorem e13_2_3 : enumB 13 4 [2, 3] = true := by decide +kernel
+def e13_2_1 := ckd2 2 1
 
-theorem e13_2_4 : enumB 13 4 [2, 4] = true := by decide +kernel
+def e13_2_3 := ckd2 2 3
 
-theorem e13_2_5 : enumB 13 4 [2, 5] = true := by decide +kernel
+def e13_2_4 := ckd2 2 4
 
-theorem e13_2_7 : enumB 13 4 [2, 7] = true := by decide +kernel
+def e13_2_5 := ckd2 2 5
 
-theorem e13_2_8 : enumB 13 4 [2, 8] = true := by decide +kernel
+def e13_2_7 := ckd2 2 7
 
-theorem e13_2_9 : enumB 13 4 [2, 9] = true := by decide +kernel
+def e13_2_8 := ckd2 2 8
 
-theorem e13_2_11 : enumB 13 4 [2, 11] = true := by decide +kernel
+def e13_2_9 := ckd2 2 9
 
-theorem e13_2_12 : enumB 13 4 [2, 12] = true := by decide +kernel
+def e13_2_11 := ckd2 2 11
 
-theorem e13_3_0 : enumB 13 4 [3, 0] = true := by decide +kernel
+def e13_2_12 := ckd2 2 12
 
-theorem e13_3_1 : enumB 13 4 [3, 1] = true := by decide +kernel
+def e13_3_0 := ckd2 3 0
 
-theorem e13_3_2 : enumB 13 4 [3, 2] = true := by decide +kernel
+def e13_3_1 := ckd2 3 1
 
-theorem e13_3_4 : enumB 13 4 [3, 4] = true := by decide +kernel
+def e13_3_2 := ckd2 3 2
 
-theorem e13_3_5 : enumB 13 4 [3, 5] = true := by decide +kernel
+def e13_3_4 := ckd2 3 4
 
-theorem e13_3_7 : enumB 13 4 [3, 7] = true := by decide +kernel
+def e13_3_5 := ckd2 3 5
 
-theorem e13_3_8 : enumB 13 4 [3, 8] = true := by decide +kernel
+def e13_3_7 := ckd2 3 7
 
-theorem e13_3_10 : enumB 13 4 [3, 10] = true := by decide +kernel
+def e13_3_8 := ckd2 3 8
 
-theorem e13_3_11 : enumB 13 4 [3, 11] = true := by decide +kernel
+def e13_3_10 := ckd2 3 10
 
-theorem e13_3_12 : enumB 13 4 [3, 12] = true := by decide +kernel
+def e13_3_11 := ckd2 3 11
 
-theorem e13_4_0 : enumB 13 4 [4, 0] = true := by decide +kernel
+def e13_3_12 := ckd2 3 12
 
-theorem e13_4_1 : enumB 13 4 [4, 1] = true := by decide +kernel
+def e13_4_0 := ckd2 4 0
 
-theorem e13_4_2 : enumB 13 4 [4, 2] = true := by decide +kernel
+def e13_4_1 := ckd2 4 1
 
-theorem e13_4_3 : enumB 13 4 [4, 3] = true := by decide +kernel
+def e13_4_2 := ckd2 4 2
 
-theorem e13_4_5 : enumB 13 4 [4, 5] = true := by decide +kernel
+def e13_4_3 := ckd2 4 3
 
-theorem e13_4_7 : enumB 13 4 [4, 7] = true := by decide +kernel
+def e13_4_5 := ckd2 4 5
 
-theorem e13_4_9 : enumB 13 4 [4, 9] = true := by decide +kernel
+def e13_4_7 := ckd2 4 7
 
-theorem e13_4_10 : enumB 13 4 [4, 10] = true := by decide +kernel
+def e13_4_9 := ckd2 4 9
 
-theorem e13_4_11 : enumB 13 4 [4, 11] = true := by decide +kernel
+def e13_4_10 := ckd2 4 10
 
-theorem e13_4_12 : enumB 13 4 [4, 12] = true := by decide +kernel
+def e13_4_11 := ckd2 4 11
 
-theorem e13_5_0 : enumB 13 4 [5, 0] = true := by decide +kernel
+def e13_4_12 := ckd2 4 12
 
-theorem e13_5_1 : enumB 13 4 [5, 1] = true := by decide +kernel
+def e13_5_0 := ckd2 5 0
 
-theorem e13_5_2 : enumB 13 4 [5, 2] = true := by decide +kernel
+def e13_5_1 := ckd2 5 1
 
-theorem e13_5_3 : enumB 13 4 [5, 3] = true := by decide +kernel
+def e13_5_2 := ckd2 5 2
 
-theorem e13_5_4 : enumB 13 4 [5, 4] = true := by decide +kernel
+def e13_5_3 := ckd2 5 3
 
-theorem e13_5_8 : enumB 13 4 [5, 8] = true := by decide +kernel
+def e13_5_4 := ckd2 5 4
 
-theorem e13_5_9 : enumB 13 4 [5, 9] = true := by decide +kernel
+def e13_5_8 := ckd2 5 8
 
-theorem e13_5_10 : enumB 13 4 [5, 10] = true := by decide +kernel
+def e13_5_9 := ckd2 5 9
 
-theorem e13_5_11 : enumB 13 4 [5, 11] = true := by decide +kernel
+def e13_5_10 := ckd2 5 10
 
-theorem e13_5_12 : enumB 13 4 [5, 12] = true := by decide +kernel
+def e13_5_11 := ckd2 5 11
 
-theorem e13_7_0 : enumB 13 4 [7, 0] = true := by decide +kernel
+def e13_5_12 := ckd2 5 12
 
-theorem e13_7_1 : enumB 13 4 [7, 1] = true := by decide +kernel
+def e13_7_0 := ckd2 7 0
 
-theorem e13_7_2 : enumB 13 4 [7, 2] = true := by decide +kernel
+def e13_7_1 := ckd2 7 1
 
-theorem e13_7_3 : enumB 13 4 [7, 3] = true := by decide +kernel
+def e13_7_2 := ckd2 7 2
 
-theorem e13_7_4 : enumB 13 4 [7, 4] = true := by decide +kernel
+def e13_7_3 := ckd2 7 3
 
-theorem e13_7_8 : enumB 13 4 [7, 8] = true := by decide +kernel
+def e13_7_4 := ckd2 7 4
 
-theorem e13_7_9 : enumB 13 4 [7, 9] = true := by decide +kernel
+def e13_7_8 := ckd2 7 8
 
-theorem e13_7_10 : enumB 13 4 [7, 10] = true := by decide +kernel
+def e13_7_9 := ckd2 7 9
 
-theorem e13_7_11 : enumB 13 4 [7, 11] = true := by decide +kernel
+def e13_7_10 := ckd2 7 10
 
-theorem e13_7_12 : enumB 13 4 [7, 12] = true := by decide +kernel
+def e13_7_11 := ckd2 7 11
 
-theorem e13_8_0 : enumB 13 4 [8, 0] = true := by decide +kernel
+def e13_7_12 := ckd2 7 12
 
-theorem e13_8_1 : enumB 13 4 [8, 1] = true := by decide +kernel
+def e13_8_0 := ckd2 8 0
 
-theorem e13_8_2 : enumB 13 4 [8, 2] = true := by decide +kernel
+def e13_8_1 := ckd2 8 1
 
-theorem e13_8_3 : enumB 13 4 [8, 3] = true := by decide +kernel
+def e13_8_2 := ckd2 8 2
 
-theorem e13_8_5 : enumB 13 4 [8, 5] = true := by decide +kernel
+def e13_8_3 := ckd2 8 3
 
-theorem e13_8_7 : enumB 13 4 [8, 7] = true := by decide +kernel
+def e13_8_5 := ckd2 8 5
 
-theorem e13_8_9 : enumB 13 4 [8, 9] = true := by decide +kernel
+def e13_8_7 := ckd2 8 7
 
-theorem e13_8_10 : enumB 13 4 [8, 10] = true := by decide +kernel
+def e13_8_9 := ckd2 8 9
 
-theorem e13_8_11 : enumB 13 4 [8, 11] = true := by decide +kernel
+def e13_8_10 := ckd2 8 10
 
-theorem e13_8_12 : enumB 13 4 [8, 12] = true := by decide +kernel
+def e13_8_11 := ckd2 8 11
 
-theorem e13_9_0 : enumB 13 4 [9, 0] = true := by decide +kernel
+def e13_8_12 := ckd2 8 12
 
-theorem e13_9_1 : enumB 13 4 [9, 1] = true := by decide +kernel
+def e13_9_0 := ckd2 9 0
 
-theorem e13_9_2 : enumB 13 4 [9, 2] = true := by decide +kernel
+def e13_9_1 := ckd2 9 1
 
-theorem e13_9_4 : enumB 13 4 [9, 4] = true := by decide +kernel
+def e13_9_2 := ckd2 9 2
 
-theorem e13_9_5 : enumB 13 4 [9, 5] = true := by decide +kernel
+def e13_9_4 := ckd2 9 4
 
-theorem e13_9_7 : enumB 13 4 [9, 7] = true := by decide +kernel
+def e13_9_5 := ckd2 9 5
 
-theorem e13_9_8 : enumB 13 4 [9, 8] = true := by decide +kernel
+def e13_9_7 := ckd2 9 7
 
-theorem e13_9_10 : enumB 13 4 [9, 10] = true := by decide +kernel
+def e13_9_8 := ckd2 9 8
 
-theorem e13_9_11 : enumB 13 4 [9, 11] = true := by decide +kernel
+def e13_9_10 := ckd2 9 10
 
-theorem e13_9_12 : enumB 13 4 [9, 12] = true := by decide +kernel
+def e13_9_11 := ckd2 9 11
 
-theorem e13_10_0 : enumB 13 4 [10, 0] = true := by decide +kernel
+def e13_9_12 := ckd2 9 12
 
-theorem e13_10_1 : enumB 13 4 [10, 1] = true := by decide +kernel
+def e13_10_0 := ckd2 10 0
 
-theorem e13_10_3 : enumB 13 4 [10, 3] = true := by decide +kernel
+def e13_10_1 := ckd2 10 1
 
-theorem e13_10_4 : enumB 13 4 [10, 4] = true := by decide +kernel
+def e13_10_3 := ckd2 10 3
 
-theorem e13_10_5 : enumB 13 4 [10, 5] = true := by decide +kernel
+def e13_10_4 := ckd2 10 4
 
-theorem e13_10_7 : enumB 13 4 [10, 7] = true := by decide +kernel
+def e13_10_5 := ckd2 10 5
 
-theorem e13_10_8 : enumB 13 4 [10, 8] = true := by decide +kernel
+def e13_10_7 := ckd2 10 7
 
-theorem e13_10_9 : enumB 13 4 [10, 9] = true := by decide +kernel
+def e13_10_8 := ckd2 10 8
 
-theorem e13_10_11 : enumB 13 4 [10, 11] = true := by decide +kernel
+def e13_10_9 := ckd2 10 9
 
-theorem e13_10_12 : enumB 13 4 [10, 12] = true := by decide +kernel
+def e13_10_11 := ckd2 10 11
 
-theorem e13_11_0 : enumB 13 4 [11, 0] = true := by decide +kernel
+def e13_10_12 := ckd2 10 12
 
-theorem e13_11_2 : enumB 13 4 [11, 2] = true := by decide +kernel
+def e13_11_0 := ckd2 11 0
 
-theorem e13_11_3 : enumB 13 4 [11, 3] = true := by decide +kernel
+def e13_11_2 := ckd2 11 2
 
-theorem e13_11_4 : enumB 13 4 [11, 4] = true := by decide +kernel
+def e13_11_3 := ckd2 11 3
 
-theorem e13_11_5 : enumB 13 4 [11, 5] = true := by decide +kernel
+def e13_11_4 := ckd2 11 4
 
-theorem e13_11_7 : enumB 13 4 [11, 7] = true := by decide +kernel
+def e13_11_5 := ckd2 11 5
 
-theorem e13_11_8 : enumB 13 4 [11, 8] = true := by decide +kernel
+def e13_11_7 := ckd2 11 7
 
-theorem e13_11_9 : enumB 13 4 [11, 9] = true := by decide +kernel
+def e13_11_8 := ckd2 11 8
 
-theorem e13_11_10 : enumB 13 4 [11, 10] = true := by decide +kernel
+def e13_11_9 := ckd2 11 9
 
-theorem e13_11_12 : enumB 13 4 [11, 12] = true := by decide +kernel
+def e13_11_10 := ckd2 11 10
 
-theorem e13_12_1 : enumB 13 4 [12, 1] = true := by decide +kernel
+def e13_11_12 := ckd2 11 12
 
-theorem e13_12_2 : enumB 13 4 [12, 2] = true := by decide +kernel
+def e13_12_1 := ckd2 12 1
 
-theorem e13_12_3 : enumB 13 4 [12, 3] = true := by decide +kernel
+def e13_12_2 := ckd2 12 2
 
-theorem e13_12_4 : enumB 13 4 [12, 4] = true := by decide +kernel
+def e13_12_3 := ckd2 12 3
 
-theorem e13_12_5 : enumB 13 4 [12, 5] = true := by decide +kernel
+def e13_12_4 := ckd2 12 4
 
-theorem e13_12_7 : enumB 13 4 [12, 7] = true := by decide +kernel
+def e13_12_5 := ckd2 12 5
 
-theorem e13_12_8 : enumB 13 4 [12, 8] = true := by decide +kernel
+def e13_12_7 := ckd2 12 7
 
-theorem e13_12_9 : enumB 13 4 [12, 9] = true := by decide +kernel
+def e13_12_8 := ckd2 12 8
 
-theorem e13_12_10 : enumB 13 4 [12, 10] = true := by decide +kernel
+def e13_12_9 := ckd2 12 9
 
-theorem e13_12_11 : enumB 13 4 [12, 11] = true := by decide +kernel
+def e13_12_10 := ckd2 12 10
+
+def e13_12_11 := ckd2 12 11
 
 theorem e13_0 : enumB 13 5 [0] = true := by
   apply level

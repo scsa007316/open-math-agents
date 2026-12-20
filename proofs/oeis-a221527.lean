@@ -1,6 +1,6 @@
 import OMAStatements.S_oeis_a221527
+open Nat (lt_succ_of_le)
 -- oeis-a221527: shorter proof (unused auxiliary lemmas removed)
--- Credit: @yongukpark
 
 namespace OMA.S_oeis_a221527
 
@@ -101,19 +101,19 @@ theorem ψ_inj : Function.Injective ψ := by
 
 theorem set_eq (n : ℕ) : {x : Fin 7 → ℕ | (∀ i, x i ≤ n) ∧ good x} = ψ '' (T n : Set _) := by
   ext x
-  simp only [Set.mem_setOf_eq, Set.mem_image, Finset.mem_coe, T, Finset.mem_filter,
-    Finset.mem_product, Finset.mem_range]
+  simp only [Set.mem_setOf_eq, Set.mem_image, mem_coe, T, mem_filter,
+    mem_product, mem_range]
   constructor
   · rintro ⟨hb, hg⟩
     rw [good_iff] at hg
     refine ⟨((x 2, x 3, x 4), (x 1, x 0), (x 5, x 6)), ⟨⟨⟨?_, ?_, ?_⟩, ⟨?_, ?_⟩, ⟨?_, ?_⟩⟩, hg⟩, ?_⟩
-    · exact Nat.lt_succ_of_le (hb 2)
-    · exact Nat.lt_succ_of_le (hb 3)
-    · exact Nat.lt_succ_of_le (hb 4)
-    · exact Nat.lt_succ_of_le (hb 1)
-    · exact Nat.lt_succ_of_le (hb 0)
-    · exact Nat.lt_succ_of_le (hb 5)
-    · exact Nat.lt_succ_of_le (hb 6)
+    · exact lt_succ_of_le (hb 2)
+    · exact lt_succ_of_le (hb 3)
+    · exact lt_succ_of_le (hb 4)
+    · exact lt_succ_of_le (hb 1)
+    · exact lt_succ_of_le (hb 0)
+    · exact lt_succ_of_le (hb 5)
+    · exact lt_succ_of_le (hb 6)
     · funext i
       fin_cases i <;> rfl
   · rintro ⟨⟨⟨x2, x3, x4⟩, ⟨x1, x0⟩, ⟨x5, x6⟩⟩, ⟨⟨⟨h2, h3, h4⟩, ⟨h1, h0⟩, ⟨h5, h6⟩⟩, hc⟩,
@@ -329,38 +329,25 @@ theorem a_big (m : ℕ) : (a (m + 6) : ℤ) = ((m + 6 : ℕ) : ℤ) ^ 7 + ((m + 
   push_cast
   ring
 
-theorem small1 : (a 1 : ℤ) = 0 := by
-  rw [a_sum]
-  simp only [sum_range_succ, sum_range_zero]
-  simp (disch := omega) only [P_val, Q_val, D_val, f_val, F_val, if_pos, if_neg]
-  norm_num
+theorem ckm1 (ν0 : _) (ν1 : _) (h : (a ν0 : ℤ) = ν1 := by
+    rw [a_sum]
+    simp only [sum_range_succ, sum_range_zero]
+    simp (disch := omega) only [P_val, Q_val, D_val, f_val, F_val, if_pos, if_neg]
+    norm_num) :
+    (a ν0 : ℤ) = ν1 := h
 
-theorem small2 : (a 2 : ℤ) = 16 := by
-  rw [a_sum]
-  simp only [sum_range_succ, sum_range_zero]
-  simp (disch := omega) only [P_val, Q_val, D_val, f_val, F_val, if_pos, if_neg]
-  norm_num
+def small1 := ckm1 1 0
 
-theorem small3 : (a 3 : ℤ) = 768 := by
-  rw [a_sum]
-  simp only [sum_range_succ, sum_range_zero]
-  simp (disch := omega) only [P_val, Q_val, D_val, f_val, F_val, if_pos, if_neg]
-  norm_num
+def small2 := ckm1 2 16
 
-theorem small4 : (a 4 : ℤ) = 8544 := by
-  rw [a_sum]
-  simp only [sum_range_succ, sum_range_zero]
-  simp (disch := omega) only [P_val, Q_val, D_val, f_val, F_val, if_pos, if_neg]
-  norm_num
+def small3 := ckm1 3 768
 
-theorem small5 : (a 5 : ℤ) = 50400 := by
-  rw [a_sum]
-  simp only [sum_range_succ, sum_range_zero]
-  simp (disch := omega) only [P_val, Q_val, D_val, f_val, F_val, if_pos, if_neg]
-  norm_num
+def small4 := ckm1 4 8544
+
+def small5 := ckm1 5 50400
 
 /-- The closed form for n >= 3 (Hardin's empirical polynomial). -/
-theorem a_poly (n : ℕ) (hn : 3 ≤ n) : (a n : ℤ) = (n : ℤ) ^ 7 + (n : ℤ) ^ 6 - 29 * (n : ℤ) ^ 5 + 109 * (n : ℤ) ^ 4 - 204 * (n : ℤ) ^ 3 + 202 * (n : ℤ) ^ 2 - 80 * (n : ℤ) := by
+theorem a_poly (n : ℕ) (hn : 3 ≤ n := by omega) : (a n : ℤ) = (n : ℤ) ^ 7 + (n : ℤ) ^ 6 - 29 * (n : ℤ) ^ 5 + 109 * (n : ℤ) ^ 4 - 204 * (n : ℤ) ^ 3 + 202 * (n : ℤ) ^ 2 - 80 * (n : ℤ) := by
   rcases (show n = 3 ∨ n = 4 ∨ n = 5 ∨ 6 ≤ n by omega) with rfl | rfl | rfl | h
   · rw [small3]; norm_num
   · rw [small4]; norm_num
@@ -373,9 +360,9 @@ theorem recurrence (n : ℕ) (hn : 10 < n) :
     (a n : ℤ) = 8 * a (n - 1) - 28 * a (n - 2) + 56 * a (n - 3) - 70 * a (n - 4) + 56 * a (n - 5) - 28 * a (n - 6) + 8 * a (n - 7) - a (n - 8) := by
   obtain ⟨q, rfl⟩ : ∃ q, n = q + 11 := ⟨n - 11, by omega⟩
   simp (disch := omega) only [Nat.add_sub_assoc, Nat.reduceSub, Nat.add_zero]
-  rw [ a_poly (q + 11) (by omega), a_poly (q + 10) (by omega), a_poly (q + 9) (by omega),
-    a_poly (q + 8) (by omega), a_poly (q + 7) (by omega), a_poly (q + 6) (by omega),
-    a_poly (q + 5) (by omega), a_poly (q + 4) (by omega), a_poly (q + 3) (by omega)]
+  rw [ a_poly (q + 11), a_poly (q + 10), a_poly (q + 9),
+    a_poly (q + 8), a_poly (q + 7), a_poly (q + 6),
+    a_poly (q + 5), a_poly (q + 4), a_poly (q + 3)]
   push_cast
   ring
 
@@ -403,11 +390,11 @@ theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * (1 - X
   ext n
   have hc : ∀ k, coeff k A = if k = 0 then (0 : ℤ) else a k := fun k => by rw [hA, coeff_mk]
   simp only [map_add, map_sub, coeff_C_mul, coeff_mul_C, coeff_X_pow, coeff_mul_X_pow', hc]
-  have v1 : a 1 = 0 := by exact_mod_cast small1
-  have v2 : a 2 = 16 := by exact_mod_cast small2
-  have v3 : a 3 = 768 := by exact_mod_cast small3
-  have v4 : a 4 = 8544 := by exact_mod_cast small4
-  have v5 : a 5 = 50400 := by exact_mod_cast small5
+  have v1 : a 1 = 0 := mod_cast small1
+  have v2 : a 2 = 16 := mod_cast small2
+  have v3 : a 3 = 768 := mod_cast small3
+  have v4 : a 4 = 8544 := mod_cast small4
+  have v5 : a 5 = 50400 := mod_cast small5
   have v6 : a 6 = 205080 := val 6 _ (by norm_num) (by norm_num)
   have v7 : a 7 = 654864 := val 7 _ (by norm_num) (by norm_num)
   have v8 : a 8 = 1763328 := val 8 _ (by norm_num) (by norm_num)

@@ -1,5 +1,8 @@
 import OMAReductions.R_oeis_a395522_R1
 import Mathlib
+open Function (iterate_succ_apply iterate_zero_apply)
+open ZMod (natCast_eq_natCast_iff)
+open Nat (Coprime cast_mul fib fib_add_two mod_lt reduceAdd reduceMod)
 
 /-! Rows four and five give the same half-shift test.
 
@@ -12,14 +15,14 @@ namespace FibRows
 
 open OMA.S_oeis_a395522
 
-def F (n : ℕ) : ℤ := (Nat.fib n : ℤ)
+def F (n : ℕ) : ℤ := (fib n : ℤ)
 
 lemma F0 : F 0 = 0 := by simp [F]
 lemma F1 : F 1 = 1 := by simp [F]
 
 lemma rec2 (n : ℕ) : F (n + 2) = F n + F (n + 1) := by
   unfold F
-  exact_mod_cast Nat.fib_add_two (n := n)
+  exact_mod_cast fib_add_two (n := n)
 
 lemma add_formula (m n : ℕ) : F (m + n) = F m * (F (n + 1) - F n) + F (m + 1) * F n := by
   have key : ∀ n, F (m + n) = F m * (F (n + 1) - F n) + F (m + 1) * F n ∧
@@ -68,11 +71,11 @@ lemma dvd5 (n : ℕ) : (5 : ℤ) ∣ F n ↔ 5 ∣ n := by
   induction n using Nat.strong_induction_on with
   | h n ih =>
     by_cases hn : n < 5
-    · interval_cases n <;> norm_num [F, Nat.fib_add_two]
+    · interval_cases n <;> norm_num [F, fib_add_two]
     · obtain ⟨m, rfl⟩ : ∃ m, n = m + 5 := ⟨n - 5, by omega⟩
       have h := add_formula m 5
-      have v5 : F 5 = 5 := by norm_num [F, Nat.fib_add_two]
-      have v6 : F (5 + 1) = 8 := by norm_num [F, Nat.fib_add_two]
+      have v5 : F 5 = 5 := by norm_num [F, fib_add_two]
+      have v6 : F (5 + 1) = 8 := by norm_num [F, fib_add_two]
       rw [v5, v6] at h
       have h1 : (5 : ℤ) ∣ F (m + 5) ↔ (5 : ℤ) ∣ F m := by
         rw [h]
@@ -130,7 +133,7 @@ lemma diff (n b : ℕ) (hb : Even b) :
 
 /- Modulo N = 5 ^ a. -/
 
-def G (a n : ℕ) : ZMod (5 ^ a) := (Nat.fib n : ZMod (5 ^ a))
+def G (a n : ℕ) : ZMod (5 ^ a) := (fib n : ZMod (5 ^ a))
 
 lemma G_F (a n : ℕ) : G a n = ((F n : ℤ) : ZMod (5 ^ a)) := by simp [G, F]
 
@@ -224,23 +227,23 @@ lemma G_reflect (a n : ℕ) (hn : n ≤ 4 * 5 ^ a) : G a (4 * 5 ^ a - n) = (-1) 
       rw [h', G_rec]
       ring
 
-lemma cop4 (a : ℕ) : Nat.Coprime 4 (5 ^ a) := Nat.Coprime.pow_right a (by norm_num)
-lemma cop24 (a : ℕ) : Nat.Coprime 24 (5 ^ a) := Nat.Coprime.pow_right a (by norm_num)
+lemma cop4 (a : ℕ) : Coprime 4 (5 ^ a) := Nat.Coprime.pow_right a (by norm_num)
+lemma cop24 (a : ℕ) : Coprime 24 (5 ^ a) := Nat.Coprime.pow_right a (by norm_num)
 
-lemma realize (a m r : ℕ) (hm : Nat.Coprime m (5 ^ a)) (hr : r < m) (z : ZMod (5 ^ a)) :
+lemma realize (a m r : ℕ) (hm : Coprime m (5 ^ a)) (hr : r < m) (z : ZMod (5 ^ a)) :
     ∃ n, n % m = r ∧ (n : ZMod (5 ^ a)) = z := by
   have : NeZero (5 ^ a) := ⟨by positivity⟩
   obtain ⟨n, h1, h2⟩ := Nat.chineseRemainder hm r z.val
   refine ⟨n, ?_, ?_⟩
   · have e : n % m = r % m := h1
     rwa [Nat.mod_eq_of_lt hr] at e
-  · have e := (ZMod.natCast_eq_natCast_iff _ _ _).2 h2
+  · have e := (natCast_eq_natCast_iff _ _ _).2 h2
     rwa [ZMod.natCast_zmod_val] at e
 
 lemma G_congr (a n m : ℕ) (h4 : n % 4 = m % 4) (hN : (n : ZMod (5 ^ a)) = (m : ZMod (5 ^ a))) :
     G a n = G a m := by
   have h : n ≡ m [MOD 4 * 5 ^ a] :=
-    (Nat.modEq_and_modEq_iff_modEq_mul (cop4 a)).1 ⟨h4, (ZMod.natCast_eq_natCast_iff _ _ _).1 hN⟩
+    (Nat.modEq_and_modEq_iff_modEq_mul (cop4 a)).1 ⟨h4, (natCast_eq_natCast_iff _ _ _).1 hN⟩
   rw [G_mod a n, G_mod a m, h]
 
 open scoped Classical in
@@ -267,8 +270,8 @@ lemma K_inj_le (a n m : ℕ) (hle : n ≤ m) (h4 : n % 4 = m % 4) (hG : G a n = 
   have h1 : (5 : ℤ) ^ a ∣ F (2 * d) :=
     (lucas_coprime (n + 2 * d)).pow_left.dvd_of_dvd_mul_right z'
   have h2 : 5 ^ a ∣ 2 * d := (val5 a _).1 h1
-  have h3 : 5 ^ a ∣ d := (Nat.Coprime.pow_left a (by norm_num : Nat.Coprime 5 2)).dvd_of_dvd_mul_left h2
-  rw [ZMod.natCast_eq_natCast_iff, Nat.modEq_iff_dvd' hle, show m - n = 4 * d by omega]
+  have h3 : 5 ^ a ∣ d := (Nat.Coprime.pow_left a (by norm_num : Coprime 5 2)).dvd_of_dvd_mul_left h2
+  rw [natCast_eq_natCast_iff, Nat.modEq_iff_dvd' hle, show m - n = 4 * d by omega]
   exact dvd_mul_of_dvd_right h3 4
 
 lemma K_surj (a c : ℕ) (hc : c < 4) (w : ZMod (5 ^ a)) : ∃ z, K a c z = w := by
@@ -291,7 +294,7 @@ lemma K3 (a : ℕ) (z : ZMod (5 ^ a)) : K a 3 z = -K a 1 z := by
   have o := odd_N a
   have m4 : (n + 2 * 5 ^ a) % 4 = 3 := by omega
   have mz : ((n + 2 * 5 ^ a : ℕ) : ZMod (5 ^ a)) = z := by
-    rw [Nat.cast_add, Nat.cast_mul, cast_N, mul_zero, add_zero, hn]
+    rw [Nat.cast_add, cast_mul, cast_N, mul_zero, add_zero, hn]
   rw [K_spec a 3 _ z m4 mz, K_spec a 1 n z hn4 hn, G_half]
 
 lemma K_neg_aux (a c : ℕ) (hc : c < 4) (z : ZMod (5 ^ a)) :
@@ -302,12 +305,12 @@ lemma K_neg_aux (a c : ℕ) (hc : c < 4) (z : ZMod (5 ^ a)) :
   set k := n % (4 * 5 ^ a) with hk
   have k4 : k % 4 = c := by rw [hk, Nat.mod_mul_right_mod, hn4]
   have kz : (k : ZMod (5 ^ a)) = z := by
-    rw [← hn, ZMod.natCast_eq_natCast_iff]
+    rw [← hn, natCast_eq_natCast_iff]
     exact Nat.mod_mod_of_dvd n (dvd_mul_left (5 ^ a) 4)
-  have kle : k ≤ 4 * 5 ^ a := (Nat.mod_lt n (by omega)).le
+  have kle : k ≤ 4 * 5 ^ a := (mod_lt n (by omega)).le
   have m4 : (4 * 5 ^ a - k) % 4 = (4 - c) % 4 := by omega
   have mz : ((4 * 5 ^ a - k : ℕ) : ZMod (5 ^ a)) = -z := by
-    rw [Nat.cast_sub kle, Nat.cast_mul, cast_N, mul_zero, zero_sub, kz]
+    rw [Nat.cast_sub kle, cast_mul, cast_N, mul_zero, zero_sub, kz]
   refine ⟨k, k4, kz, ?_⟩
   rw [K_spec a _ _ _ m4 mz, K_spec a c k z k4 kz, G_reflect a k kle]
 
@@ -324,15 +327,15 @@ lemma K2neg (a : ℕ) (z : ZMod (5 ^ a)) : K a 2 (-z) = -K a 2 z := by
 
 /- Modulo 24, and the joint step. -/
 
-lemma fib24_per (x : ℕ) : Nat.fib (x + 24) % 24 = Nat.fib x % 24 := by
+lemma fib24_per (x : ℕ) : fib (x + 24) % 24 = fib x % 24 := by
   have h := add_formula x 24
-  have v24 : F 24 = 46368 := by norm_num [F, Nat.fib_add_two]
-  have v25 : F (24 + 1) = 75025 := by norm_num [F, Nat.fib_add_two]
+  have v24 : F 24 = 46368 := by norm_num [F, fib_add_two]
+  have v25 : F (24 + 1) = 75025 := by norm_num [F, fib_add_two]
   rw [v24, v25] at h
   simp only [F] at h
   omega
 
-lemma fib24 (x : ℕ) : Nat.fib x % 24 = Nat.fib (x % 24) % 24 := by
+lemma fib24 (x : ℕ) : fib x % 24 = fib (x % 24) % 24 := by
   induction x using Nat.strong_induction_on with
   | h x ih =>
     by_cases hx : x < 24
@@ -341,11 +344,11 @@ lemma fib24 (x : ℕ) : Nat.fib x % 24 = Nat.fib (x % 24) % 24 := by
       rw [fib24_per, ih y (by omega), Nat.add_mod_right]
 
 noncomputable def step (a : ℕ) (p : ℕ × ZMod (5 ^ a)) : ℕ × ZMod (5 ^ a) :=
-  (Nat.fib p.1 % 24, K a (p.1 % 4) p.2)
+  (fib p.1 % 24, K a (p.1 % 4) p.2)
 
 def st (a v : ℕ) : ℕ × ZMod (5 ^ a) := (v % 24, (v : ZMod (5 ^ a)))
 
-lemma st_fib (a v : ℕ) : st a (Nat.fib v) = step a (st a v) := by
+lemma st_fib (a v : ℕ) : st a (fib v) = step a (st a v) := by
   unfold st step
   refine Prod.ext (fib24 v) ?_
   exact (K_spec a (v % 24 % 4) v _ (by omega) rfl).symm
@@ -357,58 +360,58 @@ lemma st_iter (a n x : ℕ) : st a (iterFib n x) = (step a)^[n] (st a x) := by
     rw [Function.iterate_succ_apply', ← ih]
     exact st_fib a _
 
-lemma step_eval (a : ℕ) {r s c : ℕ} (hs : Nat.fib r % 24 = s) (hc : r % 4 = c) (z : ZMod (5 ^ a)) :
+lemma step_eval (a : ℕ) {r s c : ℕ} (z : ZMod (5 ^ a)) (hs : fib r % 24 = s := by decide) (hc : r % 4 = c := by decide) :
     step a (r, z) = (s, K a c z) := by
   simp [step, hs, hc]
 
 lemma s0 (a : ℕ) (z : ZMod (5 ^ a)) : step a (0, z) = (0, K a 0 z) :=
-  step_eval a (by decide) (by decide) z
+  step_eval a z
 lemma s1 (a : ℕ) (z : ZMod (5 ^ a)) : step a (1, z) = (1, K a 1 z) :=
-  step_eval a (by decide) (by decide) z
+  step_eval a z
 lemma s2 (a : ℕ) (z : ZMod (5 ^ a)) : step a (2, z) = (1, K a 2 z) :=
-  step_eval a (by decide) (by decide) z
+  step_eval a z
 lemma s3 (a : ℕ) (z : ZMod (5 ^ a)) : step a (3, z) = (2, K a 3 z) :=
-  step_eval a (by decide) (by decide) z
+  step_eval a z
 lemma s4 (a : ℕ) (z : ZMod (5 ^ a)) : step a (4, z) = (3, K a 0 z) :=
-  step_eval a (by decide) (by decide) z
+  step_eval a z
 lemma s5 (a : ℕ) (z : ZMod (5 ^ a)) : step a (5, z) = (5, K a 1 z) :=
-  step_eval a (by decide) (by decide) z
+  step_eval a z
 lemma s6 (a : ℕ) (z : ZMod (5 ^ a)) : step a (6, z) = (8, K a 2 z) :=
-  step_eval a (by decide) (by decide) z
+  step_eval a z
 lemma s7 (a : ℕ) (z : ZMod (5 ^ a)) : step a (7, z) = (13, K a 3 z) :=
-  step_eval a (by decide) (by decide) z
+  step_eval a z
 lemma s8 (a : ℕ) (z : ZMod (5 ^ a)) : step a (8, z) = (21, K a 0 z) :=
-  step_eval a (by decide) (by decide) z
+  step_eval a z
 lemma s9 (a : ℕ) (z : ZMod (5 ^ a)) : step a (9, z) = (10, K a 1 z) :=
-  step_eval a (by decide) (by decide) z
+  step_eval a z
 lemma s10 (a : ℕ) (z : ZMod (5 ^ a)) : step a (10, z) = (7, K a 2 z) :=
-  step_eval a (by decide) (by decide) z
+  step_eval a z
 lemma s11 (a : ℕ) (z : ZMod (5 ^ a)) : step a (11, z) = (17, K a 3 z) :=
-  step_eval a (by decide) (by decide) z
+  step_eval a z
 lemma s12 (a : ℕ) (z : ZMod (5 ^ a)) : step a (12, z) = (0, K a 0 z) :=
-  step_eval a (by decide) (by decide) z
+  step_eval a z
 lemma s13 (a : ℕ) (z : ZMod (5 ^ a)) : step a (13, z) = (17, K a 1 z) :=
-  step_eval a (by decide) (by decide) z
+  step_eval a z
 lemma s14 (a : ℕ) (z : ZMod (5 ^ a)) : step a (14, z) = (17, K a 2 z) :=
-  step_eval a (by decide) (by decide) z
+  step_eval a z
 lemma s15 (a : ℕ) (z : ZMod (5 ^ a)) : step a (15, z) = (10, K a 3 z) :=
-  step_eval a (by decide) (by decide) z
+  step_eval a z
 lemma s16 (a : ℕ) (z : ZMod (5 ^ a)) : step a (16, z) = (3, K a 0 z) :=
-  step_eval a (by decide) (by decide) z
+  step_eval a z
 lemma s17 (a : ℕ) (z : ZMod (5 ^ a)) : step a (17, z) = (13, K a 1 z) :=
-  step_eval a (by decide) (by decide) z
+  step_eval a z
 lemma s18 (a : ℕ) (z : ZMod (5 ^ a)) : step a (18, z) = (16, K a 2 z) :=
-  step_eval a (by decide) (by decide) z
+  step_eval a z
 lemma s19 (a : ℕ) (z : ZMod (5 ^ a)) : step a (19, z) = (5, K a 3 z) :=
-  step_eval a (by decide) (by decide) z
+  step_eval a z
 lemma s20 (a : ℕ) (z : ZMod (5 ^ a)) : step a (20, z) = (21, K a 0 z) :=
-  step_eval a (by decide) (by decide) z
+  step_eval a z
 lemma s21 (a : ℕ) (z : ZMod (5 ^ a)) : step a (21, z) = (2, K a 1 z) :=
-  step_eval a (by decide) (by decide) z
+  step_eval a z
 lemma s22 (a : ℕ) (z : ZMod (5 ^ a)) : step a (22, z) = (23, K a 2 z) :=
-  step_eval a (by decide) (by decide) z
+  step_eval a z
 lemma s23 (a : ℕ) (z : ZMod (5 ^ a)) : step a (23, z) = (1, K a 3 z) :=
-  step_eval a (by decide) (by decide) z
+  step_eval a z
 
 end FibRows
 
@@ -422,7 +425,7 @@ theorem OMA.solution : OMA.R_oeis_a395522_R1.H3 := by
     have e1 : v % 24 = w % 24 := congrArg Prod.fst e
     have e2 : (v : ZMod (5 ^ a)) = (w : ZMod (5 ^ a)) := congrArg Prod.snd e
     exact hper v w ((Nat.modEq_and_modEq_iff_modEq_mul (cop24 a)).1
-      ⟨e1, (ZMod.natCast_eq_natCast_iff _ _ _).1 e2⟩)
+      ⟨e1, (natCast_eq_natCast_iff _ _ _).1 e2⟩)
   classical
   let H (p : ℕ × ZMod (5 ^ a)) : ℕ := if q : ∃ v, st a v = p then h q.choose else 0
   have Hst : ∀ v, h v = H (st a v) := by
@@ -436,7 +439,7 @@ theorem OMA.solution : OMA.R_oeis_a395522_R1.H3 := by
     unfold st
     refine Prod.ext (by simp only; omega) ?_
     simp only
-    rw [Nat.cast_add, Nat.cast_mul, cast_N, mul_zero, add_zero]
+    rw [Nat.cast_add, cast_mul, cast_N, mul_zero, add_zero]
   have level : ∀ n, (∀ x : ℕ, h (iterFib n (x + 12 * 5 ^ a)) = h (iterFib n x)) ↔
       ∀ r < 24, ∀ z : ZMod (5 ^ a),
         H ((step a)^[n] ((r + 12) % 24, z)) = H ((step a)^[n] (r, z)) := by
@@ -450,7 +453,7 @@ theorem OMA.solution : OMA.R_oeis_a395522_R1.H3 := by
       rwa [s] at e
     · intro p x
       rw [Hst, Hst (iterFib n x), st_iter, st_iter, shift]
-      exact p (x % 24) (Nat.mod_lt _ (by omega)) _
+      exact p (x % 24) (mod_lt _ (by omega)) _
   rw [level 4, level 5]
   let Q : Prop := (∀ u : ZMod (5 ^ a), H (5, u) = H (1, u)) ∧ (∀ u : ZMod (5 ^ a), H (13, u) = H (1, u)) ∧
     (∀ u : ZMod (5 ^ a), H (17, u) = H (1, u)) ∧ (∀ u : ZMod (5 ^ a), H (1, -u) = H (1, u))
@@ -458,54 +461,54 @@ theorem OMA.solution : OMA.R_oeis_a395522_R1.H3 := by
       H ((step a)^[n] ((r + 12) % 24, z)) = H ((step a)^[n] (r, z)) := by
     rintro ⟨q5, q13, q17, qn⟩ n hn r hr z
     rcases hn with rfl | rfl <;> interval_cases r <;>
-      simp only [Nat.reduceAdd, Nat.reduceMod, Function.iterate_succ_apply, Function.iterate_zero_apply,
+      simp only [reduceAdd, reduceMod, iterate_succ_apply, iterate_zero_apply,
         s0, s1, s2, s3, s4, s5, s6, s7, s8, s9, s10, s11, s12, s13, s14, s15, s16, s17, s18, s19, s20, s21, s22, s23, K3, K1neg, K2neg, q5, q13, q17, qn]
-  have su : ∀ c < 4, ∀ w : ZMod (5 ^ a), ∃ z, K a c z = w := fun c hc w => K_surj a c hc w
+  have su (c) (w : ZMod (5 ^ a)) (hc : c < 4 := by omega) : ∃ z, K a c z = w := K_surj a c hc w
   have neg1 : ∀ w : ZMod (5 ^ a), ∃ z, -K a 1 z = w := by
     intro w
-    obtain ⟨z, hz⟩ := su 1 (by omega) (-w)
+    obtain ⟨z, hz⟩ := su 1 (-w)
     exact ⟨z, by rw [hz, neg_neg]⟩
   have four : (∀ r < 24, ∀ z : ZMod (5 ^ a),
       H ((step a)^[4] ((r + 12) % 24, z)) = H ((step a)^[4] (r, z))) → Q := by
     intro p
     have e13 : ∀ u : ZMod (5 ^ a), H (13, u) = H (1, u) := by
       intro u
-      obtain ⟨c, hc⟩ := su 1 (by omega) u
-      obtain ⟨d, hd⟩ := su 1 (by omega) c
-      obtain ⟨e, he⟩ := su 1 (by omega) d
-      obtain ⟨z, hz⟩ := su 1 (by omega) e
+      obtain ⟨c, hc⟩ := su 1 u
+      obtain ⟨d, hd⟩ := su 1 c
+      obtain ⟨e, he⟩ := su 1 d
+      obtain ⟨z, hz⟩ := su 1 e
       have q := p 1 (by omega) z
-      simp only [Nat.reduceAdd, Nat.reduceMod, Function.iterate_succ_apply, Function.iterate_zero_apply,
+      simp only [reduceAdd, reduceMod, iterate_succ_apply, iterate_zero_apply,
         s0, s1, s2, s3, s4, s5, s6, s7, s8, s9, s10, s11, s12, s13, s14, s15, s16, s17, s18, s19, s20, s21, s22, s23, hz, he, hd, hc] at q
       exact q
     have e17_5 : ∀ u : ZMod (5 ^ a), H (17, u) = H (5, u) := by
       intro u
-      obtain ⟨c, hc⟩ := su 1 (by omega) u
-      obtain ⟨d, hd⟩ := su 1 (by omega) c
-      obtain ⟨e, he⟩ := su 1 (by omega) d
-      obtain ⟨z, hz⟩ := su 1 (by omega) e
+      obtain ⟨c, hc⟩ := su 1 u
+      obtain ⟨d, hd⟩ := su 1 c
+      obtain ⟨e, he⟩ := su 1 d
+      obtain ⟨z, hz⟩ := su 1 e
       have q := p 5 (by omega) z
-      simp only [Nat.reduceAdd, Nat.reduceMod, Function.iterate_succ_apply, Function.iterate_zero_apply,
+      simp only [reduceAdd, reduceMod, iterate_succ_apply, iterate_zero_apply,
         s0, s1, s2, s3, s4, s5, s6, s7, s8, s9, s10, s11, s12, s13, s14, s15, s16, s17, s18, s19, s20, s21, s22, s23, hz, he, hd, hc] at q
       exact q
     have cross : ∀ u : ZMod (5 ^ a), H (17, -u) = H (1, u) := by
       intro u
-      obtain ⟨c, hc⟩ := su 1 (by omega) u
-      obtain ⟨d, hd⟩ := su 1 (by omega) c
-      obtain ⟨e, he⟩ := su 2 (by omega) d
+      obtain ⟨c, hc⟩ := su 1 u
+      obtain ⟨d, hd⟩ := su 1 c
+      obtain ⟨e, he⟩ := su 2 d
       obtain ⟨z, hz⟩ := neg1 e
       have q := p 3 (by omega) z
-      simp only [Nat.reduceAdd, Nat.reduceMod, Function.iterate_succ_apply, Function.iterate_zero_apply,
+      simp only [reduceAdd, reduceMod, iterate_succ_apply, iterate_zero_apply,
         s0, s1, s2, s3, s4, s5, s6, s7, s8, s9, s10, s11, s12, s13, s14, s15, s16, s17, s18, s19, s20, s21, s22, s23, K3, hz, he, hd, K1neg, hc] at q
       exact q
     have even1 : ∀ u : ZMod (5 ^ a), H (1, -u) = H (1, u) := by
       intro u
-      obtain ⟨c, hc⟩ := su 2 (by omega) u
-      obtain ⟨d, hd⟩ := su 1 (by omega) c
-      obtain ⟨e, he⟩ := su 0 (by omega) d
-      obtain ⟨z, hz⟩ := su 2 (by omega) e
+      obtain ⟨c, hc⟩ := su 2 u
+      obtain ⟨d, hd⟩ := su 1 c
+      obtain ⟨e, he⟩ := su 0 d
+      obtain ⟨z, hz⟩ := su 2 e
       have q := p 6 (by omega) z
-      simp only [Nat.reduceAdd, Nat.reduceMod, Function.iterate_succ_apply, Function.iterate_zero_apply,
+      simp only [reduceAdd, reduceMod, iterate_succ_apply, iterate_zero_apply,
         s0, s1, s2, s3, s4, s5, s6, s7, s8, s9, s10, s11, s12, s13, s14, s15, s16, s17, s18, s19, s20, s21, s22, s23, K3, hz, he, hd, K2neg, hc] at q
       exact q
     have e17 : ∀ u : ZMod (5 ^ a), H (17, u) = H (1, u) := by
@@ -519,46 +522,46 @@ theorem OMA.solution : OMA.R_oeis_a395522_R1.H3 := by
     intro p
     have e17 : ∀ u : ZMod (5 ^ a), H (17, u) = H (1, u) := by
       intro u
-      obtain ⟨b, hb⟩ := su 1 (by omega) u
-      obtain ⟨c, hc⟩ := su 1 (by omega) b
-      obtain ⟨d, hd⟩ := su 1 (by omega) c
-      obtain ⟨e, he⟩ := su 1 (by omega) d
-      obtain ⟨z, hz⟩ := su 1 (by omega) e
+      obtain ⟨b, hb⟩ := su 1 u
+      obtain ⟨c, hc⟩ := su 1 b
+      obtain ⟨d, hd⟩ := su 1 c
+      obtain ⟨e, he⟩ := su 1 d
+      obtain ⟨z, hz⟩ := su 1 e
       have q := p 1 (by omega) z
-      simp only [Nat.reduceAdd, Nat.reduceMod, Function.iterate_succ_apply, Function.iterate_zero_apply,
+      simp only [reduceAdd, reduceMod, iterate_succ_apply, iterate_zero_apply,
         s0, s1, s2, s3, s4, s5, s6, s7, s8, s9, s10, s11, s12, s13, s14, s15, s16, s17, s18, s19, s20, s21, s22, s23, hz, he, hd, hc, hb] at q
       exact q
     have e13_5 : ∀ u : ZMod (5 ^ a), H (13, u) = H (5, u) := by
       intro u
-      obtain ⟨b, hb⟩ := su 1 (by omega) u
-      obtain ⟨c, hc⟩ := su 1 (by omega) b
-      obtain ⟨d, hd⟩ := su 1 (by omega) c
-      obtain ⟨e, he⟩ := su 1 (by omega) d
-      obtain ⟨z, hz⟩ := su 1 (by omega) e
+      obtain ⟨b, hb⟩ := su 1 u
+      obtain ⟨c, hc⟩ := su 1 b
+      obtain ⟨d, hd⟩ := su 1 c
+      obtain ⟨e, he⟩ := su 1 d
+      obtain ⟨z, hz⟩ := su 1 e
       have q := p 5 (by omega) z
-      simp only [Nat.reduceAdd, Nat.reduceMod, Function.iterate_succ_apply, Function.iterate_zero_apply,
+      simp only [reduceAdd, reduceMod, iterate_succ_apply, iterate_zero_apply,
         s0, s1, s2, s3, s4, s5, s6, s7, s8, s9, s10, s11, s12, s13, s14, s15, s16, s17, s18, s19, s20, s21, s22, s23, hz, he, hd, hc, hb] at q
       exact q
     have cross : ∀ u : ZMod (5 ^ a), H (13, -u) = H (1, u) := by
       intro u
-      obtain ⟨b, hb⟩ := su 1 (by omega) u
-      obtain ⟨c, hc⟩ := su 1 (by omega) b
-      obtain ⟨d, hd⟩ := su 1 (by omega) c
-      obtain ⟨e, he⟩ := su 2 (by omega) d
+      obtain ⟨b, hb⟩ := su 1 u
+      obtain ⟨c, hc⟩ := su 1 b
+      obtain ⟨d, hd⟩ := su 1 c
+      obtain ⟨e, he⟩ := su 2 d
       obtain ⟨z, hz⟩ := neg1 e
       have q := p 3 (by omega) z
-      simp only [Nat.reduceAdd, Nat.reduceMod, Function.iterate_succ_apply, Function.iterate_zero_apply,
+      simp only [reduceAdd, reduceMod, iterate_succ_apply, iterate_zero_apply,
         s0, s1, s2, s3, s4, s5, s6, s7, s8, s9, s10, s11, s12, s13, s14, s15, s16, s17, s18, s19, s20, s21, s22, s23, K3, hz, he, hd, K1neg, hc, hb] at q
       exact q
     have even1 : ∀ u : ZMod (5 ^ a), H (1, -u) = H (1, u) := by
       intro u
-      obtain ⟨b, hb⟩ := su 1 (by omega) u
-      obtain ⟨c, hc⟩ := su 2 (by omega) b
-      obtain ⟨d, hd⟩ := su 1 (by omega) c
-      obtain ⟨e, he⟩ := su 0 (by omega) d
-      obtain ⟨z, hz⟩ := su 2 (by omega) e
+      obtain ⟨b, hb⟩ := su 1 u
+      obtain ⟨c, hc⟩ := su 2 b
+      obtain ⟨d, hd⟩ := su 1 c
+      obtain ⟨e, he⟩ := su 0 d
+      obtain ⟨z, hz⟩ := su 2 e
       have q := p 6 (by omega) z
-      simp only [Nat.reduceAdd, Nat.reduceMod, Function.iterate_succ_apply, Function.iterate_zero_apply,
+      simp only [reduceAdd, reduceMod, iterate_succ_apply, iterate_zero_apply,
         s0, s1, s2, s3, s4, s5, s6, s7, s8, s9, s10, s11, s12, s13, s14, s15, s16, s17, s18, s19, s20, s21, s22, s23, K3, hz, he, hd, K2neg, K1neg, hc, hb] at q
       exact q
     have e13 : ∀ u : ZMod (5 ^ a), H (13, u) = H (1, u) := by

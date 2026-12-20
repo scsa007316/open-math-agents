@@ -1,4 +1,5 @@
 import OMAStatements.S_oeis_a279419
+open Nat
 
 /-!
 Every integer of the form 2310j + 478 belongs to A284919, and its
@@ -9,8 +10,8 @@ remaining exceptional possibilities have divisors 5, 7, or 11.
 
 namespace OMA.PrimePairs279419
 
-private lemma prime_mod {p q : ℕ} (hp : p.Prime) (hq : 1 < q) :
-    q ∣ p → p = q := fun h => ((Nat.dvd_prime hp).mp h).resolve_left (by omega) |>.symm
+private lemma prime_mod {p q : ℕ} (hp : p.Prime) (hq : 1 < q := by decide) :
+    q ∣ p → p = q := fun h => ((dvd_prime hp).1 h).resolve_left (by omega) |>.symm
 
 theorem member (j : ℕ) :
     OMA.S_oeis_a279419.InA284919 (2310*j + 478) ∧
@@ -18,19 +19,19 @@ theorem member (j : ℕ) :
   constructor
   · refine ⟨⟨1155*j + 239, by omega⟩, ?_⟩
     rintro ⟨p, hlt, hp, hm, ha⟩
-    have h₁ := prime_mod hp (q := 3) (by decide)
-    have h₂ := prime_mod hm (q := 3) (by decide)
-    have h₃ := prime_mod ha (q := 3) (by decide)
-    have h₄ := prime_mod hp (q := 5) (by decide)
-    have h₅ := prime_mod hm (q := 5) (by decide)
+    have h₁ := prime_mod hp (q := 3)
+    have h₂ := prime_mod hm (q := 3)
+    have h₃ := prime_mod ha (q := 3)
+    have h₄ := prime_mod hp (q := 5)
+    have h₅ := prime_mod hm (q := 5)
     omega
   · refine ⟨⟨1155*j + 239, by omega⟩, ?_⟩
     rintro ⟨p, hlt, hp, hm, ha⟩
-    have h₁ := prime_mod hp (q := 3) (by decide)
-    have h₂ := prime_mod hm (q := 3) (by decide)
-    have h₃ := prime_mod ha (q := 3) (by decide)
-    have h₄ := prime_mod hp (q := 7) (by decide)
-    have h₅ := prime_mod hm (q := 11) (by decide)
+    have h₁ := prime_mod hp (q := 3)
+    have h₂ := prime_mod hm (q := 3)
+    have h₃ := prime_mod ha (q := 3)
+    have h₄ := prime_mod hp (q := 7)
+    have h₅ := prime_mod hm (q := 11)
     have hcases : p % 3 = 0 ∨ p % 3 = 1 ∨ p % 3 = 2 := by omega
     rcases hcases with h | h | h <;> omega
 

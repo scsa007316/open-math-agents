@@ -1,22 +1,21 @@
 import OMAReductions.R_SnakeInBox_snake_small_dimensions_R1_H2_R1
 import Mathlib
+open Bool (and_eq_true_iff eq_false_iff)
+open List (all_eq_true all_nil any_eq_true mem_flatMap)
+open Nat (mod_lt testBit_or)
 
 /-! A sharp bound on two induced Q6 paths with a common start and otherwise
 disjoint vertices. The checked Q6 upper bound and symmetry search were originally
-proved by @marcusbuffett (PR #3682), with the shorter accepted version from
-@AuraFamerCode (PR #31840). Their walk arguments credit @dk8827.
 The disjoint-pair verifier and sharp sum argument extend that work. -/
 
 
 section
 /-! Six-dimensional cap from the accepted SnakeInBox small-dimensions H1 proof.
-The implementation and first-use normalization are due to @marcusbuffett (project PR #3682)
-and @AuraFamerCode (project PR #31840). Their original proof credits @dk8827 for
 induced-path tail and endpoint arguments. The theorem below retains their verifier.
 
 Decode induced paths by introducing new axes in order of first use. A coordinate
 permutation fixing the previously used axes leaves the whole path history unchanged.
-The induced-path tail and endpoint arguments adapt @dk8827. -/
+The induced-path tail and endpoint arguments adapt . -/
 namespace SixSnake
 open SimpleGraph Finset symmDiff SnakeInBox
 
@@ -24,9 +23,9 @@ variable {V : Type} {G : SimpleGraph V}
 
 private theorem no_neighbors_of_not_mem {a b x : V} (p : G.Walk a b)
     (hx : x ∉ p.support) : p.toSubgraph.neighborSet x = ∅ := by
-  apply Set.eq_empty_iff_forall_notMem.mpr
+  apply Set.eq_empty_iff_forall_notMem.2
   intro y hy
-  exact hx (p.mem_verts_toSubgraph.mp (p.toSubgraph.edge_vert hy))
+  exact hx (p.mem_verts_toSubgraph.1 (p.toSubgraph.edge_vert hy))
 
 private theorem start_neighbors {a b : V} (p : G.Walk a b) (hp : p.IsPath) :
     p.toSubgraph.neighborSet a = if p.Nil then ∅ else {p.snd} := by
@@ -39,20 +38,20 @@ private theorem start_neighbors {a b : V} (p : G.Walk a b) (hp : p.IsPath) :
 private theorem tail_induced {a b c : V} (h : G.Adj a b) (p : G.Walk b c)
     (hp : (Walk.cons h p).IsPath) (hi : (Walk.cons h p).toSubgraph.IsInduced) :
     p.toSubgraph.IsInduced := by
-  have ha := ((Walk.cons_isPath_iff h p).mp hp).2
+  have ha := ((Walk.cons_isPath_iff h p).1 hp).2
   intro x hx y hy hxy
   have hfull : (Walk.cons h p).toSubgraph.Adj x y :=
-    hi ((Walk.cons h p).mem_verts_toSubgraph.mpr (by simp [p.mem_verts_toSubgraph.mp hx]))
-      ((Walk.cons h p).mem_verts_toSubgraph.mpr (by simp [p.mem_verts_toSubgraph.mp hy])) hxy
+    hi ((Walk.cons h p).mem_verts_toSubgraph.2 (by simp [p.mem_verts_toSubgraph.1 hx]))
+      ((Walk.cons h p).mem_verts_toSubgraph.2 (by simp [p.mem_verts_toSubgraph.1 hy])) hxy
   rw [Walk.toSubgraph, Subgraph.sup_adj] at hfull
   refine hfull.resolve_left ?_
-  have hxa : x ≠ a := fun e => ha (e ▸ p.mem_verts_toSubgraph.mp hx)
-  have hya : y ≠ a := fun e => ha (e ▸ p.mem_verts_toSubgraph.mp hy)
+  have hxa : x ≠ a := fun e => ha (e ▸ p.mem_verts_toSubgraph.1 hx)
+  have hya : y ≠ a := fun e => ha (e ▸ p.mem_verts_toSubgraph.1 hy)
   simp [subgraphOfAdj_adj, Sym2.eq, hxa.symm, hya.symm]
 
 private theorem cube_adj {n : ℕ} (a b : Finset (Fin n)) :
     (SnakeInBox.Hypercube n).Adj a b ↔ (a ∆ b).card = 1 := by
-  rw [SnakeInBox.Hypercube, SimpleGraph.fromRel_adj, symmDiff_comm b a, or_self]
+  rw [SnakeInBox.Hypercube, fromRel_adj, symmDiff_comm b a, or_self]
   refine ⟨And.right, fun h => ⟨?_, h⟩⟩
   rintro rfl
   simp at h
@@ -66,14 +65,14 @@ private theorem flipCode : ∀ (v : Vtx) (i : Fin 6),
     code (v ∆ {i}) = code v ^^^ (2^i.val) := by decide +kernel
 
 private theorem codeInj : Function.Injective code := by
-  have decode : ∀ x : Vtx, Finset.univ.filter (fun i : Fin 6 => (code x).testBit i.val) = x := by
+  have decode : ∀ x : Vtx, univ.filter (fun i : Fin 6 => (code x).testBit i.val) = x := by
     decide +kernel
   intro x y h
   rw [← decode x, ← decode y, h]
 
 private theorem starSpec (x y : ℕ) : (star x).testBit y = true ↔
     x = y ∨ ∃ i : Fin 6, x ^^^ 2^i.val = y := by
-  simp [star,Nat.testBit_or,Nat.shiftLeft_eq,Nat.testBit_two_pow,Fin.exists_fin_succ,or_assoc]
+  simp [star,testBit_or,Nat.shiftLeft_eq,Nat.testBit_two_pow,Fin.exists_fin_succ,or_assoc]
 
 private theorem blocks (x y : Vtx) : (star (code x)).testBit (code y) = true ↔
     x = y ∨ (x ∆ y).card = 1 := by
@@ -86,7 +85,7 @@ private theorem blocks (x y : Vtx) : (star (code x)).testBit (code y) = true ↔
       simp
   · rintro (rfl | h)
     · exact Or.inl rfl
-    · obtain ⟨i,hi⟩ := Finset.card_eq_one.mp h
+    · obtain ⟨i,hi⟩ := card_eq_one.1 h
       refine Or.inr ⟨i,?_⟩
       rw [← flipCode,← hi,symmDiff_symmDiff_cancel_left]
 
@@ -98,18 +97,18 @@ private structure Frame where
 
 private theorem mapDiff (e : Equiv.Perm (Fin 6)) (x y : Vtx) :
     (x ∆ y).map e.toEmbedding = x.map e.toEmbedding ∆ y.map e.toEmbedding := by
-  simp only [Finset.symmDiff_def, Finset.map_union, Finset.map_sdiff]
+  simp only [Finset.symmDiff_def, map_union, Finset.map_sdiff]
 
 private def changeFrame (e : Equiv.Perm (Fin 6)) (f : Frame) : Frame where
   f := f.f.trans ⟨Finset.map e.toEmbedding, Finset.map_injective _⟩
   dist x y := by
     change ((f.f x).map _ ∆ (f.f y).map _).card = _
-    rw [← mapDiff, Finset.card_map, f.dist]
+    rw [← mapDiff, card_map, f.dist]
 
 private theorem normalize (f : Frame) {u : ℕ} {a b : Vtx} (h : (Hypercube 6).Adj a b) :
     ∃ (g : Frame) (i : Fin 6), i.val ≤ u ∧
     (∀ z, Small u (f.f z) → g.f z = f.f z) ∧ g.f b = g.f a ∆ {i} := by
-  obtain ⟨j,hj⟩ := card_eq_one.mp ((f.dist a b).trans ((cube_adj _ _).mp h))
+  obtain ⟨j,hj⟩ := card_eq_one.1 ((f.dist a b).trans ((cube_adj _ _).1 h))
   have hb : f.f b = f.f a ∆ {j} := by rw [← hj, symmDiff_symmDiff_cancel_left]
   by_cases hjlt : j.val ≤ u
   · exact ⟨f,j,hjlt,fun _ _ => rfl,hb⟩
@@ -126,13 +125,13 @@ private theorem normalize (f : Frame) {u : ℕ} {a b : Vtx} (h : (Hypercube 6).A
         (by intro eq; subst t; change u < u at this; omega)
     constructor
     · intro ht
-      obtain ⟨t,ht,he⟩ := Finset.mem_map.mp ht
+      obtain ⟨t,ht,he⟩ := mem_map.1 ht
       change e t = c at he
       rwa [← he, fixed t ht]
     · intro ht
-      exact Finset.mem_map.mpr ⟨c,ht,fixed c ht⟩
+      exact mem_map.2 ⟨c,ht,fixed c ht⟩
   · change (f.f b).map e.toEmbedding = (f.f a).map e.toEmbedding ∆ {i}
-    rw [hb,mapDiff,Finset.map_singleton]
+    rw [hb,mapDiff,map_singleton]
     simp [e]
 
 private def history (f : Frame) : List Vtx → ℕ
@@ -152,13 +151,13 @@ private theorem clear (f : Frame) {hs : List Vtx} {x : Vtx}
   induction hs with
   | nil => simp [history]
   | cons z hs ih =>
-    rw [history,Nat.testBit_or,ih (fun y hy => hc y (by simp [hy])),Bool.false_or]
-    apply Bool.eq_false_iff.mpr
+    rw [history,testBit_or,ih (fun y hy => hc y (by simp [hy])),Bool.false_or]
+    apply eq_false_iff.2
     intro ht
-    rcases (blocks _ _).mp ht with he | ha
+    rcases (blocks _ _).1 ht with he | ha
     · exact (hc z (by simp)).1 (f.f.injective he)
     · rw [f.dist] at ha
-      exact (hc z (by simp)).2 ((cube_adj _ _).mpr ha)
+      exact (hc z (by simp)).2 ((cube_adj _ _).2 ha)
 
 -- Number of introduced coordinate axes, current vertex, and closed neighborhoods of past vertices.
 private abbrev State := ℕ × ℕ × ℕ
@@ -173,23 +172,23 @@ private def freeBytes : ℕ → ℕ → ℕ
   | k+1,b => freeByte b + freeBytes k (b >>> 8)
 
 private theorem byteCount (b : ℕ) :
-    freeByte b = ∑ i ∈ Finset.range 8, if b.testBit i then 0 else 1 := by
-  have tab : ∀ v : Fin 256, freeByte v.val = ∑ i ∈ Finset.range 8,
+    freeByte b = ∑ i ∈ range 8, if b.testBit i then 0 else 1 := by
+  have tab : ∀ v : Fin 256, freeByte v.val = ∑ i ∈ range 8,
       if v.val.testBit i then 0 else 1 := by decide +kernel
-  let v : Fin 256 := ⟨b%256,Nat.mod_lt _ (by decide)⟩
+  let v : Fin 256 := ⟨b%256,mod_lt _ (by decide)⟩
   calc
     freeByte b = freeByte v.val := by simp [freeByte,v]
-    _ = _ := (tab v).trans (Finset.sum_congr rfl (by
+    _ = _ := (tab v).trans (sum_congr rfl (by
       intro i hi
       change (if (b % 2^8).testBit i then _ else _) = _
-      rw [Nat.testBit_mod_two_pow b 8 i]; simp [Finset.mem_range.mp hi]))
+      rw [Nat.testBit_mod_two_pow b 8 i]; simp [mem_range.1 hi]))
 
 private theorem freeCount (k b : ℕ) : freeBytes k b =
-    ∑ i ∈ Finset.range (8*k), if b.testBit i then 0 else 1 := by
+    ∑ i ∈ range (8*k), if b.testBit i then 0 else 1 := by
   induction k generalizing b with
   | zero => simp [freeBytes]
   | succ k ih =>
-    rw [Nat.mul_succ, Nat.add_comm (8*k), Finset.sum_range_add, freeBytes, byteCount, ih]
+    rw [Nat.mul_succ, Nat.add_comm (8*k), sum_range_add, freeBytes, byteCount, ih]
     simp only [Nat.testBit_shiftRight]
 
 private theorem fits {a b : Vtx} (p : (Hypercube 6).Walk a b) (hp : p.IsPath)
@@ -199,19 +198,19 @@ private theorem fits {a b : Vtx} (p : (Hypercube 6).Walk a b) (hp : p.IsPath)
   have limit : ∀ x : Vtx, code x < 64 := by decide +kernel
   let E := p.support.toFinset.erase a
   have hcard : E.card = p.length := by
-    simp [E,Finset.card_erase_of_mem, List.toFinset_card_of_nodup hp.support_nodup]
-  let A := (Finset.range 64).filter (fun i => (history f hs).testBit i = false)
+    simp [E,card_erase_of_mem, List.toFinset_card_of_nodup hp.support_nodup]
+  let A := (range 64).filter (fun i => (history f hs).testBit i = false)
   have sub : E.image (fun v => code (f.f v)) ⊆ A := by
     intro y hy
-    obtain ⟨v,hv,rfl⟩ := Finset.mem_image.mp hy
-    obtain ⟨hne,hm⟩ := Finset.mem_erase.mp hv
-    exact Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (limit _), clear f (hc v (List.mem_toFinset.mp hm) hne)⟩
-  have hh := Finset.card_le_card sub
-  rw [Finset.card_image_of_injective _ (fun _ _ he => f.f.injective (codeInj he)),hcard] at hh
+    obtain ⟨v,hv,rfl⟩ := mem_image.1 hy
+    obtain ⟨hne,hm⟩ := mem_erase.1 hv
+    exact mem_filter.2 ⟨mem_range.2 (limit _), clear f (hc v (List.mem_toFinset.1 hm) hne)⟩
+  have hh := card_le_card sub
+  rw [card_image_of_injective _ (fun _ _ he => f.f.injective (codeInj he)),hcard] at hh
   convert hh using 1
   rw [freeCount]
-  simp only [A, Finset.card_filter]
-  apply Finset.sum_congr rfl
+  simp only [A, card_filter]
+  apply sum_congr rfl
   intro i _
   cases (history f hs).testBit i <;> decide
 
@@ -230,7 +229,7 @@ private theorem complete {k : ℕ} {a b : Vtx} (p : (Hypercube 6).Walk a b)
     cases p with
     | nil => simp at hk
     | @cons a b c h p =>
-      obtain ⟨hpath, ha⟩ := (Walk.cons_isPath_iff h p).mp hp
+      obtain ⟨hpath, ha⟩ := (Walk.cons_isPath_iff h p).1 hp
       obtain ⟨g,i,hidx,hfix,hflip⟩ := normalize f (u := u) h
       have he (z) (hz : z ∈ a::hs) := hfix z (hu z hz)
       have hstart := he a (by simp)
@@ -240,35 +239,35 @@ private theorem complete {k : ℕ} {a b : Vtx} (p : (Hypercube 6).Walk a b)
       have htail : ∀ x ∈ p.support, x ≠ b → ∀ z ∈ a::hs, z ≠ x ∧ ¬(Hypercube 6).Adj z x := by
         intro x hx hxb z hz
         have hxa : x ≠ a := fun e => ha (e ▸ hx)
-        rcases List.mem_cons.mp hz with hz | hz
+        rcases List.mem_cons.1 hz with hz | hz
         · subst z
           refine ⟨hxa.symm,?_⟩
           intro hax
           have hf := hi (Walk.start_mem_verts_toSubgraph (Walk.cons h p))
-            ((Walk.cons h p).mem_verts_toSubgraph.mpr (by simp [hx])) hax
+            ((Walk.cons h p).mem_verts_toSubgraph.2 (by simp [hx])) hax
           change x ∈ (Walk.cons h p).toSubgraph.neighborSet a at hf
           rw [start_neighbors _ hp] at hf
           exact hxb (by simpa using hf)
         · exact hc x (by simp [hx]) hxa z hz
-      apply Bool.and_eq_true_iff.mpr
+      apply and_eq_true_iff.2
       refine ⟨decide_eq_true ?_, ?_⟩
       · have bound := fits p hpath g (a::hs) htail
         simp only [history,hhist,hstart] at bound
         exact (show k ≤ p.length by simpa using hk).trans bound
-      apply List.any_eq_true.mpr
+      apply any_eq_true.2
       refine ⟨(max u (i.val+1), code (g.f b), history g (a::hs)),?_,?_⟩
-      · apply List.mem_filterMap.mpr
-        refine ⟨i.val, List.mem_range.mpr (lt_min i.isLt (by omega)),?_⟩
+      · apply List.mem_filterMap.2
+        refine ⟨i.val, List.mem_range.2 (lt_min i.isLt (by omega)),?_⟩
         simp only [←hcode, ←hhist, safe, Bool.false_eq_true, if_false, history, hstart]
       apply ih p hpath (tail_induced h p hp hi) (by simpa using hk)
       · intro z hz t ht
-        rcases List.mem_cons.mp hz with hz | hz
+        rcases List.mem_cons.1 hz with hz | hz
         · subst z
           rw [hflip] at ht
-          rcases Finset.mem_union.mp (Finset.symmDiff_subset_union ht) with ht | ht
+          rcases mem_union.1 (symmDiff_subset_union ht) with ht | ht
           · rw [hstart] at ht
             exact (hu a (by simp) t ht).trans_le (le_max_left ..)
-          · have := Finset.mem_singleton.mp ht
+          · have := mem_singleton.1 ht
             subst t
             exact (Nat.lt_succ_self _).trans_le (le_max_right ..)
         · rw [he z hz] at ht
@@ -284,9 +283,9 @@ private theorem cut (h d : ℕ) (s : State) (hp : dfs (d+h) s = true) :
   induction h generalizing s with
   | zero => exact ⟨s,by simp [fringe],hp⟩
   | succ h ih =>
-    obtain ⟨v,hv,hh⟩ := List.any_eq_true.mp (Bool.and_eq_true_iff.mp hp).2
+    obtain ⟨v,hv,hh⟩ := any_eq_true.1 (and_eq_true_iff.1 hp).2
     obtain ⟨t,ht,hd⟩ := ih v hh
-    exact ⟨t,List.mem_flatMap.mpr ⟨v,hv,ht⟩,hd⟩
+    exact ⟨t,mem_flatMap.2 ⟨v,hv,ht⟩,hd⟩
 
 -- Partition the eight-edge frontier into groups of four. The coverage equality
 -- and all depth-19 searches are computed by the kernel.
@@ -294,48 +293,51 @@ private def rootState : State := (0,0,0)
 private def group (i : ℕ) := (((fringe 8 rootState).drop (4*i)).take 4)
 private def passed (i : ℕ) := (group i).all fun t => !(dfs 19 t)
 
-private theorem group0 : passed 0 = true := by decide +kernel
-private theorem group1 : passed 1 = true := by decide +kernel
-private theorem group2 : passed 2 = true := by decide +kernel
-private theorem group3 : passed 3 = true := by decide +kernel
-private theorem group4 : passed 4 = true := by decide +kernel
-private theorem group5 : passed 5 = true := by decide +kernel
-private theorem group6 : passed 6 = true := by decide +kernel
-private theorem group7 : passed 7 = true := by decide +kernel
-private theorem group8 : passed 8 = true := by decide +kernel
-private theorem group9 : passed 9 = true := by decide +kernel
-private theorem group10 : passed 10 = true := by decide +kernel
-private theorem group11 : passed 11 = true := by decide +kernel
-private theorem group12 : passed 12 = true := by decide +kernel
-private theorem group13 : passed 13 = true := by decide +kernel
-private theorem group14 : passed 14 = true := by decide +kernel
-private theorem group15 : passed 15 = true := by decide +kernel
-private theorem group16 : passed 16 = true := by decide +kernel
-private theorem group17 : passed 17 = true := by decide +kernel
-private theorem group18 : passed 18 = true := by decide +kernel
-private theorem group19 : passed 19 = true := by decide +kernel
-private theorem group20 : passed 20 = true := by decide +kernel
-private theorem group21 : passed 21 = true := by decide +kernel
-private theorem group22 : passed 22 = true := by decide +kernel
-private theorem group23 : passed 23 = true := by decide +kernel
-private theorem group24 : passed 24 = true := by decide +kernel
-private theorem group25 : passed 25 = true := by decide +kernel
-private theorem group26 : passed 26 = true := by decide +kernel
-private theorem group27 : passed 27 = true := by decide +kernel
-private theorem group28 : passed 28 = true := by decide +kernel
+theorem ckd1 (ν0 : _) (h : passed ν0 = true := by decide +kernel) :
+    passed ν0 = true := h
+
+private def group0 := ckd1 0
+private def group1 := ckd1 1
+private def group2 := ckd1 2
+private def group3 := ckd1 3
+private def group4 := ckd1 4
+private def group5 := ckd1 5
+private def group6 := ckd1 6
+private def group7 := ckd1 7
+private def group8 := ckd1 8
+private def group9 := ckd1 9
+private def group10 := ckd1 10
+private def group11 := ckd1 11
+private def group12 := ckd1 12
+private def group13 := ckd1 13
+private def group14 := ckd1 14
+private def group15 := ckd1 15
+private def group16 := ckd1 16
+private def group17 := ckd1 17
+private def group18 := ckd1 18
+private def group19 := ckd1 19
+private def group20 := ckd1 20
+private def group21 := ckd1 21
+private def group22 := ckd1 22
+private def group23 := ckd1 23
+private def group24 := ckd1 24
+private def group25 := ckd1 25
+private def group26 := ckd1 26
+private def group27 := ckd1 27
+private def group28 := ckd1 28
 private theorem checked : dfs 27 (0,0,0) = false := by
   have cover : fringe 8 rootState = (List.range 29).flatMap group := by decide +kernel
   have all : (List.range 29).all passed = true := by
     have hr : List.range 29 = [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28] := by decide
     rw [hr]
-    simp only [List.all_cons,List.all_nil,group0,group1,group2,group3,group4,group5,group6,group7,group8,group9,group10,group11,group12,group13,group14,group15,group16,group17,group18,group19,group20,group21,group22,group23,group24,group25,group26,group27,group28,Bool.true_and]
-  apply Bool.eq_false_iff.mpr
+    simp only [List.all_cons,all_nil,group0,group1,group2,group3,group4,group5,group6,group7,group8,group9,group10,group11,group12,group13,group14,group15,group16,group17,group18,group19,group20,group21,group22,group23,group24,group25,group26,group27,group28,Bool.true_and]
+  apply eq_false_iff.2
   intro hh
   obtain ⟨t,ht,hd⟩ := cut 8 19 rootState hh
   rw [cover] at ht
-  obtain ⟨i,hi,hit⟩ := List.mem_flatMap.mp ht
-  have ok := List.all_eq_true.mp all i hi
-  simpa [hd] using List.all_eq_true.mp ok t hit
+  obtain ⟨i,hi,hit⟩ := mem_flatMap.1 ht
+  have ok := all_eq_true.1 all i hi
+  simpa [hd] using List.all_eq_true.1 ok t hit
 
 end SixSnake
 
@@ -345,7 +347,7 @@ theorem SnakePair.six_cap : OMA.R_SnakeInBox_snake_small_dimensions_R1.H1 := by
   apply csSup_le'
   rintro k ⟨S,hi,a,b,p,hp,rfl,rfl⟩
   by_contra! h
-  let f : Frame := ⟨⟨fun x => x ∆ a, fun _ _ => symmDiff_left_inj.mp⟩,fun x y => by
+  let f : Frame := ⟨⟨fun x => x ∆ a, fun _ _ => symmDiff_left_inj.1⟩,fun x y => by
     change ((x ∆ a) ∆ (y ∆ a)).card = _
     rw [← symmDiff_assoc, symmDiff_right_comm x a y, symmDiff_symmDiff_cancel_right]⟩
   have hf := complete p hp hi (show 27 ≤ p.length by omega) f 0 [] (by
@@ -360,7 +362,7 @@ end
 
 /-! Decode induced paths by introducing new axes in order of first use. A coordinate
 permutation fixing the previously used axes leaves the whole path history unchanged.
-The six-dimensional coding and symmetry lemmas are adapted from @marcusbuffett (project PR #3682) and @AuraFamerCode (#31840). The induced-path tail and endpoint arguments adapt @dk8827. -/
+The six-dimensional coding and symmetry lemmas are adapted from  (project PR #3682) and  (#31840). The induced-path tail and endpoint arguments adapt . -/
 namespace SnakePair
 open SimpleGraph Finset symmDiff SnakeInBox
 
@@ -368,9 +370,9 @@ variable {V : Type} {G : SimpleGraph V}
 
 theorem no_neighbors_of_not_mem {a b x : V} (p : G.Walk a b)
     (hx : x ∉ p.support) : p.toSubgraph.neighborSet x = ∅ := by
-  apply Set.eq_empty_iff_forall_notMem.mpr
+  apply Set.eq_empty_iff_forall_notMem.2
   intro y hy
-  exact hx (p.mem_verts_toSubgraph.mp (p.toSubgraph.edge_vert hy))
+  exact hx (p.mem_verts_toSubgraph.1 (p.toSubgraph.edge_vert hy))
 
 theorem start_neighbors {a b : V} (p : G.Walk a b) (hp : p.IsPath) :
     p.toSubgraph.neighborSet a = if p.Nil then ∅ else {p.snd} := by
@@ -383,20 +385,20 @@ theorem start_neighbors {a b : V} (p : G.Walk a b) (hp : p.IsPath) :
 theorem tail_induced {a b c : V} (h : G.Adj a b) (p : G.Walk b c)
     (hp : (Walk.cons h p).IsPath) (hi : (Walk.cons h p).toSubgraph.IsInduced) :
     p.toSubgraph.IsInduced := by
-  have ha := ((Walk.cons_isPath_iff h p).mp hp).2
+  have ha := ((Walk.cons_isPath_iff h p).1 hp).2
   intro x hx y hy hxy
   have hfull : (Walk.cons h p).toSubgraph.Adj x y :=
-    hi ((Walk.cons h p).mem_verts_toSubgraph.mpr (by simp [p.mem_verts_toSubgraph.mp hx]))
-      ((Walk.cons h p).mem_verts_toSubgraph.mpr (by simp [p.mem_verts_toSubgraph.mp hy])) hxy
+    hi ((Walk.cons h p).mem_verts_toSubgraph.2 (by simp [p.mem_verts_toSubgraph.1 hx]))
+      ((Walk.cons h p).mem_verts_toSubgraph.2 (by simp [p.mem_verts_toSubgraph.1 hy])) hxy
   rw [Walk.toSubgraph, Subgraph.sup_adj] at hfull
   refine hfull.resolve_left ?_
-  have hxa : x ≠ a := fun e => ha (e ▸ p.mem_verts_toSubgraph.mp hx)
-  have hya : y ≠ a := fun e => ha (e ▸ p.mem_verts_toSubgraph.mp hy)
+  have hxa : x ≠ a := fun e => ha (e ▸ p.mem_verts_toSubgraph.1 hx)
+  have hya : y ≠ a := fun e => ha (e ▸ p.mem_verts_toSubgraph.1 hy)
   simp [subgraphOfAdj_adj, Sym2.eq, hxa.symm, hya.symm]
 
 theorem cube_adj {n : ℕ} (a b : Finset (Fin n)) :
     (SnakeInBox.Hypercube n).Adj a b ↔ (a ∆ b).card = 1 := by
-  rw [SnakeInBox.Hypercube, SimpleGraph.fromRel_adj, symmDiff_comm b a, or_self]
+  rw [SnakeInBox.Hypercube, fromRel_adj, symmDiff_comm b a, or_self]
   refine ⟨And.right, fun h => ⟨?_, h⟩⟩
   rintro rfl
   simp at h
@@ -410,14 +412,14 @@ theorem flipCode : ∀ (v : Vtx) (i : Fin 6),
     code (v ∆ {i}) = code v ^^^ (2^i.val) := by decide +kernel
 
 theorem codeInj : Function.Injective code := by
-  have decode : ∀ x : Vtx, Finset.univ.filter (fun i : Fin 6 => (code x).testBit i.val) = x := by
+  have decode : ∀ x : Vtx, univ.filter (fun i : Fin 6 => (code x).testBit i.val) = x := by
     decide +kernel
   intro x y h
   rw [← decode x, ← decode y, h]
 
 theorem starSpec (x y : ℕ) : (star x).testBit y = true ↔
     x = y ∨ ∃ i : Fin 6, x ^^^ 2^i.val = y := by
-  simp [star,Nat.testBit_or,Nat.shiftLeft_eq,Nat.testBit_two_pow,Fin.exists_fin_succ,or_assoc]
+  simp [star,testBit_or,Nat.shiftLeft_eq,Nat.testBit_two_pow,Fin.exists_fin_succ,or_assoc]
 
 theorem blocks (x y : Vtx) : (star (code x)).testBit (code y) = true ↔
     x = y ∨ (x ∆ y).card = 1 := by
@@ -430,7 +432,7 @@ theorem blocks (x y : Vtx) : (star (code x)).testBit (code y) = true ↔
       simp
   · rintro (rfl | h)
     · exact Or.inl rfl
-    · obtain ⟨i,hi⟩ := Finset.card_eq_one.mp h
+    · obtain ⟨i,hi⟩ := card_eq_one.1 h
       refine Or.inr ⟨i,?_⟩
       rw [← flipCode,← hi,symmDiff_symmDiff_cancel_left]
 
@@ -442,18 +444,18 @@ structure Frame where
 
 theorem mapDiff (e : Equiv.Perm (Fin 6)) (x y : Vtx) :
     (x ∆ y).map e.toEmbedding = x.map e.toEmbedding ∆ y.map e.toEmbedding := by
-  simp only [Finset.symmDiff_def, Finset.map_union, Finset.map_sdiff]
+  simp only [Finset.symmDiff_def, map_union, Finset.map_sdiff]
 
 def changeFrame (e : Equiv.Perm (Fin 6)) (f : Frame) : Frame where
   f := f.f.trans ⟨Finset.map e.toEmbedding, Finset.map_injective _⟩
   dist x y := by
     change ((f.f x).map _ ∆ (f.f y).map _).card = _
-    rw [← mapDiff, Finset.card_map, f.dist]
+    rw [← mapDiff, card_map, f.dist]
 
 theorem normalize (f : Frame) {u : ℕ} {a b : Vtx} (h : (Hypercube 6).Adj a b) :
     ∃ (g : Frame) (i : Fin 6), i.val ≤ u ∧
     (∀ z, Small u (f.f z) → g.f z = f.f z) ∧ g.f b = g.f a ∆ {i} := by
-  obtain ⟨j,hj⟩ := card_eq_one.mp ((f.dist a b).trans ((cube_adj _ _).mp h))
+  obtain ⟨j,hj⟩ := card_eq_one.1 ((f.dist a b).trans ((cube_adj _ _).1 h))
   have hb : f.f b = f.f a ∆ {j} := by rw [← hj, symmDiff_symmDiff_cancel_left]
   by_cases hjlt : j.val ≤ u
   · exact ⟨f,j,hjlt,fun _ _ => rfl,hb⟩
@@ -470,13 +472,13 @@ theorem normalize (f : Frame) {u : ℕ} {a b : Vtx} (h : (Hypercube 6).Adj a b) 
         (by intro eq; subst t; change u < u at this; omega)
     constructor
     · intro ht
-      obtain ⟨t,ht,he⟩ := Finset.mem_map.mp ht
+      obtain ⟨t,ht,he⟩ := mem_map.1 ht
       change e t = c at he
       rwa [← he, fixed t ht]
     · intro ht
-      exact Finset.mem_map.mpr ⟨c,ht,fixed c ht⟩
+      exact mem_map.2 ⟨c,ht,fixed c ht⟩
   · change (f.f b).map e.toEmbedding = (f.f a).map e.toEmbedding ∆ {i}
-    rw [hb,mapDiff,Finset.map_singleton]
+    rw [hb,mapDiff,map_singleton]
     simp [e]
 
 def history (f : Frame) : List Vtx → ℕ
@@ -496,13 +498,13 @@ theorem clear (f : Frame) {hs : List Vtx} {x : Vtx}
   induction hs with
   | nil => simp [history]
   | cons z hs ih =>
-    rw [history,Nat.testBit_or,ih (fun y hy => hc y (by simp [hy])),Bool.false_or]
-    apply Bool.eq_false_iff.mpr
+    rw [history,testBit_or,ih (fun y hy => hc y (by simp [hy])),Bool.false_or]
+    apply eq_false_iff.2
     intro ht
-    rcases (blocks _ _).mp ht with he | ha
+    rcases (blocks _ _).1 ht with he | ha
     · exact (hc z (by simp)).1 (f.f.injective he)
     · rw [f.dist] at ha
-      exact (hc z (by simp)).2 ((cube_adj _ _).mpr ha)
+      exact (hc z (by simp)).2 ((cube_adj _ _).2 ha)
 
 -- Number of introduced coordinate axes, current vertex, and closed neighborhoods of past vertices.
 abbrev State := ℕ × ℕ × ℕ
@@ -517,23 +519,23 @@ def freeBytes : ℕ → ℕ → ℕ
   | k+1,b => freeByte b + freeBytes k (b >>> 8)
 
 theorem byteCount (b : ℕ) :
-    freeByte b = ∑ i ∈ Finset.range 8, if b.testBit i then 0 else 1 := by
-  have tab : ∀ v : Fin 256, freeByte v.val = ∑ i ∈ Finset.range 8,
+    freeByte b = ∑ i ∈ range 8, if b.testBit i then 0 else 1 := by
+  have tab : ∀ v : Fin 256, freeByte v.val = ∑ i ∈ range 8,
       if v.val.testBit i then 0 else 1 := by decide +kernel
-  let v : Fin 256 := ⟨b%256,Nat.mod_lt _ (by decide)⟩
+  let v : Fin 256 := ⟨b%256,mod_lt _ (by decide)⟩
   calc
     freeByte b = freeByte v.val := by simp [freeByte,v]
-    _ = _ := (tab v).trans (Finset.sum_congr rfl (by
+    _ = _ := (tab v).trans (sum_congr rfl (by
       intro i hi
       change (if (b % 2^8).testBit i then _ else _) = _
-      rw [Nat.testBit_mod_two_pow b 8 i]; simp [Finset.mem_range.mp hi]))
+      rw [Nat.testBit_mod_two_pow b 8 i]; simp [mem_range.1 hi]))
 
 theorem freeCount (k b : ℕ) : freeBytes k b =
-    ∑ i ∈ Finset.range (8*k), if b.testBit i then 0 else 1 := by
+    ∑ i ∈ range (8*k), if b.testBit i then 0 else 1 := by
   induction k generalizing b with
   | zero => simp [freeBytes]
   | succ k ih =>
-    rw [Nat.mul_succ, Nat.add_comm (8*k), Finset.sum_range_add, freeBytes, byteCount, ih]
+    rw [Nat.mul_succ, Nat.add_comm (8*k), sum_range_add, freeBytes, byteCount, ih]
     simp only [Nat.testBit_shiftRight]
 
 
@@ -546,7 +548,7 @@ theorem seen_spec (f : Frame) (z : Vtx) (vs : List Vtx) :
   induction vs with
   | nil => simp [seen]
   | cons x xs ih =>
-    simp only [seen, Nat.testBit_or, Bool.or_eq_true, Nat.shiftLeft_eq, one_mul,
+    simp only [seen, testBit_or, Bool.or_eq_true, Nat.shiftLeft_eq, one_mul,
       Nat.testBit_two_pow, decide_eq_true_eq, ih, codeInj.eq_iff, f.f.injective.eq_iff,
       List.mem_cons]
     tauto
@@ -573,19 +575,19 @@ theorem fitMask {a b : Vtx} (p : (Hypercube 6).Walk a b) (hp : p.IsPath)
   have limit : ∀ x : Vtx, code x < 64 := by decide +kernel
   let E := p.support.toFinset.erase a
   have hcard : E.card = p.length := by
-    simp [E,Finset.card_erase_of_mem, List.toFinset_card_of_nodup hp.support_nodup]
-  let A := (Finset.range 64).filter (fun i => mask.testBit i = false)
+    simp [E,card_erase_of_mem, List.toFinset_card_of_nodup hp.support_nodup]
+  let A := (range 64).filter (fun i => mask.testBit i = false)
   have sub : E.image (fun v => code (f.f v)) ⊆ A := by
     intro y hy
-    obtain ⟨v,hv,rfl⟩ := Finset.mem_image.mp hy
-    obtain ⟨hne,hm⟩ := Finset.mem_erase.mp hv
-    exact Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (limit _), hc v (List.mem_toFinset.mp hm) hne⟩
-  have hh := Finset.card_le_card sub
-  rw [Finset.card_image_of_injective _ (fun _ _ he => f.f.injective (codeInj he)),hcard] at hh
+    obtain ⟨v,hv,rfl⟩ := mem_image.1 hy
+    obtain ⟨hne,hm⟩ := mem_erase.1 hv
+    exact mem_filter.2 ⟨mem_range.2 (limit _), hc v (List.mem_toFinset.1 hm) hne⟩
+  have hh := card_le_card sub
+  rw [card_image_of_injective _ (fun _ _ he => f.f.injective (codeInj he)),hcard] at hh
   convert hh using 1
   rw [freeCount]
-  simp only [A, Finset.card_filter]
-  apply Finset.sum_congr rfl
+  simp only [A, card_filter]
+  apply sum_congr rfl
   intro i hi
   cases mask.testBit i <;> decide
 
@@ -614,7 +616,7 @@ theorem scan_complete {k : ℕ} {a b : Vtx} (p : (Hypercube 6).Walk a b)
     cases p with
     | nil => simp at hk
     | @cons a b c h p =>
-      obtain ⟨hp',ha⟩ := (Walk.cons_isPath_iff h p).mp hp
+      obtain ⟨hp',ha⟩ := (Walk.cons_isPath_iff h p).1 hp
       obtain ⟨g,i,hiu,hfix,hflip⟩ := normalize f (u:=u) h
       have same (z) (hz : z ∈ a::(hs ++ outside)) := hfix z (hu z hz)
       have hs' (z) (hz : z ∈ hs) := same z (by simp [hz])
@@ -624,16 +626,16 @@ theorem scan_complete {k : ℕ} {a b : Vtx} (p : (Hypercube 6).Walk a b)
       have vis := seen_congr g f hs hs'
       have hcode : code (g.f b) = code (f.f a) ^^^ 2^i.val := by rw [hflip,flipCode,hstart]
       have noOutside (z : Vtx) (hz : z ∉ outside) : (seen g outside).testBit (code (g.f z)) = false :=
-        Bool.eq_false_iff.mpr (fun e => hz ((seen_spec _ _ _).mp e))
+        eq_false_iff.2 (fun e => hz ((seen_spec _ _ _).1 e))
       have hta : ∀ x ∈ p.support, x ≠ b → ∀ z ∈ a::hs, z ≠ x ∧ ¬(Hypercube 6).Adj z x := by
         intro x hmem hxb z hz
         have hxa : x ≠ a := fun e => ha (e ▸ hmem)
-        rcases List.mem_cons.mp hz with hz | hz
+        rcases List.mem_cons.1 hz with hz | hz
         · subst z
           refine ⟨hxa.symm,?_⟩
           intro hadj
           have hf := hi (Walk.start_mem_verts_toSubgraph (Walk.cons h p))
-            ((Walk.cons h p).mem_verts_toSubgraph.mpr (by simp [hmem])) hadj
+            ((Walk.cons h p).mem_verts_toSubgraph.2 (by simp [hmem])) hadj
           change x ∈ (Walk.cons h p).toSubgraph.neighborSet a at hf
           rw [start_neighbors _ hp] at hf
           exact hxb (by simpa using hf)
@@ -642,33 +644,33 @@ theorem scan_complete {k : ℕ} {a b : Vtx} (p : (Hypercube 6).Walk a b)
         hx x (by simp [hxm]) (fun e => ha (e ▸ hxm))
       have safe := clear g (hc b (by simp) h.ne.symm)
       have safe' : (history g hs ||| seen g outside).testBit (code (g.f b)) = false := by
-        simp [Nat.testBit_or,safe,noOutside b (hxo b (by simp))]
+        simp [testBit_or,safe,noOutside b (hxo b (by simp))]
       have state : history g (a::hs) ||| seen g outside =
           (history f hs ||| seen f outside) ||| star (code (f.f a)) := by
         simp only [history,hist,hout,hstart]
         ac_rfl
       have hk' : k = p.length := by simpa using hk
-      apply Bool.and_eq_true_iff.mpr
+      apply and_eq_true_iff.2
       constructor
       · apply decide_eq_true
         have ht := fitMask p hp' g (history g (a::hs) ||| seen g outside) (by
           intro x hxm hxb
-          simp [Nat.testBit_or, clear g (hta x hxm hxb),noOutside x (hxo x hxm)])
+          simp [testBit_or, clear g (hta x hxm hxb),noOutside x (hxo x hxm)])
         simpa only [state, hk'] using ht
-      · apply List.any_eq_true.mpr
+      · apply any_eq_true.2
         refine ⟨(max u (i.val+1),code (g.f b),history g (a::hs) ||| seen g outside),?_,?_⟩
-        · apply List.mem_filterMap.mpr
-          refine ⟨i.val,List.mem_range.mpr (lt_min i.isLt (by omega)),?_⟩
+        · apply List.mem_filterMap.2
+          refine ⟨i.val,List.mem_range.2 (lt_min i.isLt (by omega)),?_⟩
           rw [hist,hout] at safe'
           simp only [← hcode,safe',Bool.false_eq_true,if_false,state]
         · have hnext := ih p hp' (tail_induced h p hp hi) hk' g (max u (i.val+1)) (a::hs) (by
             intro z hz t ht
-            rcases List.mem_cons.mp hz with rfl | hz
+            rcases List.mem_cons.1 hz with rfl | hz
             · rw [hflip] at ht
-              rcases Finset.mem_union.mp (Finset.symmDiff_subset_union ht) with ht | ht
+              rcases mem_union.1 (symmDiff_subset_union ht) with ht | ht
               · rw [hstart] at ht
                 exact (hu a (by simp) t ht).trans_le (le_max_left ..)
-              · have := Finset.mem_singleton.mp ht
+              · have := mem_singleton.1 ht
                 subst t
                 exact (Nat.lt_succ_self _).trans_le (le_max_right ..)
             · have hz' : z ∈ a :: (hs ++ outside) := by simpa using hz
@@ -678,7 +680,7 @@ theorem scan_complete {k : ℕ} {a b : Vtx} (p : (Hypercube 6).Walk a b)
             have he (z) (hz : z ∈ a::hs) : fr.f z = f.f z := by
               rw [hfr z (by simp [hz])]
               apply same
-              rcases List.mem_cons.mp hz with h | h
+              rcases List.mem_cons.1 hz with h | h
               · simp [h]
               · simp [h]
             have endok := hl fr he
@@ -705,9 +707,9 @@ theorem frontier_complete (leaf : Nat → Bool) (k h : ℕ) (p : Position)
   | zero => exact ⟨p,by simp [frontier],hh⟩
   | succ h ih =>
     rw [Nat.add_succ,scan,Bool.and_eq_true] at hh
-    obtain ⟨s,hs,hscan⟩ := List.any_eq_true.mp hh.2
+    obtain ⟨s,hs,hscan⟩ := any_eq_true.1 hh.2
     obtain ⟨q,hq,hq'⟩ := ih (s,p.2 ||| (1 <<< p.1.2.1)) hscan
-    refine ⟨q,List.mem_flatMap.mpr ⟨_,List.mem_map.mpr ⟨_,hs,rfl⟩,hq⟩,hq'⟩
+    refine ⟨q,mem_flatMap.2 ⟨_,List.mem_map.2 ⟨_,hs,rfl⟩,hq⟩,hq'⟩
 
 def top : Position := ((0,0,0),0)
 def batch (i : ℕ) := ((frontier 8 top).drop (4*i)).take 4
@@ -726,7 +728,7 @@ private def RootedPair (u v : ℕ) : Prop :=
     p.length = u ∧ q.length = v ∧ ∀ x ∈ p.support, x ∈ q.support → x = s
 
 def translation (s : Vtx) : Frame where
-  f := ⟨fun x => x ∆ s, fun _ _ => symmDiff_left_inj.mp⟩
+  f := ⟨fun x => x ∆ s, fun _ _ => symmDiff_left_inj.1⟩
   dist x y := by
     change ((x ∆ s) ∆ (y ∆ s)).card = _
     rw [← symmDiff_assoc, symmDiff_right_comm x s y, symmDiff_symmDiff_cancel_right]
@@ -758,15 +760,15 @@ private theorem no_pair_of_batches (cert : ∀ i ∈ List.range 29, safeBatch i 
   · intro hp
     obtain ⟨q,hq,hscan⟩ := frontier_complete (alternate 24) 18 8 top (pair_detected hp)
     rw [cover] at hq
-    obtain ⟨i,hi,hin⟩ := List.mem_flatMap.mp hq
-    have hc := List.all_eq_true.mp (cert i hi) q hin
-    simpa [hscan] using (Bool.and_eq_true_iff.mp hc).1
+    obtain ⟨i,hi,hin⟩ := mem_flatMap.1 hq
+    have hc := all_eq_true.1 (cert i hi) q hin
+    simpa [hscan] using (and_eq_true_iff.1 hc).1
   · intro hp
     obtain ⟨q,hq,hscan⟩ := frontier_complete (alternate 25) 17 8 top (pair_detected hp)
     rw [cover] at hq
-    obtain ⟨i,hi,hin⟩ := List.mem_flatMap.mp hq
-    have hc := List.all_eq_true.mp (cert i hi) q hin
-    simpa [hscan] using (Bool.and_eq_true_iff.mp hc).2
+    obtain ⟨i,hi,hin⟩ := mem_flatMap.1 hq
+    have hc := all_eq_true.1 (cert i hi) q hin
+    simpa [hscan] using (and_eq_true_iff.1 hc).2
 
 
 private theorem trim {u v i j : ℕ} (h : RootedPair u v) (hi : i ≤ u) (hj : j ≤ v) :
@@ -809,100 +811,103 @@ end SnakePair
 
 
 namespace SnakePair
-set_option maxHeartbeats 0 in
-private theorem allGroup0 : safeBatch 0 = true := by decide +kernel
+theorem ckd2 (ν0 : _) (h : safeBatch ν0 = true := by decide +kernel) :
+    safeBatch ν0 = true := h
 
 set_option maxHeartbeats 0 in
-private theorem allGroup1 : safeBatch 1 = true := by decide +kernel
+private def allGroup0 := ckd2 0
 
 set_option maxHeartbeats 0 in
-private theorem allGroup2 : safeBatch 2 = true := by decide +kernel
+private def allGroup1 := ckd2 1
 
 set_option maxHeartbeats 0 in
-private theorem allGroup3 : safeBatch 3 = true := by decide +kernel
+private def allGroup2 := ckd2 2
 
 set_option maxHeartbeats 0 in
-private theorem allGroup4 : safeBatch 4 = true := by decide +kernel
+private def allGroup3 := ckd2 3
 
 set_option maxHeartbeats 0 in
-private theorem allGroup5 : safeBatch 5 = true := by decide +kernel
+private def allGroup4 := ckd2 4
 
 set_option maxHeartbeats 0 in
-private theorem allGroup6 : safeBatch 6 = true := by decide +kernel
+private def allGroup5 := ckd2 5
 
 set_option maxHeartbeats 0 in
-private theorem allGroup7 : safeBatch 7 = true := by decide +kernel
+private def allGroup6 := ckd2 6
 
 set_option maxHeartbeats 0 in
-private theorem allGroup8 : safeBatch 8 = true := by decide +kernel
+private def allGroup7 := ckd2 7
 
 set_option maxHeartbeats 0 in
-private theorem allGroup9 : safeBatch 9 = true := by decide +kernel
+private def allGroup8 := ckd2 8
 
 set_option maxHeartbeats 0 in
-private theorem allGroup10 : safeBatch 10 = true := by decide +kernel
+private def allGroup9 := ckd2 9
 
 set_option maxHeartbeats 0 in
-private theorem allGroup11 : safeBatch 11 = true := by decide +kernel
+private def allGroup10 := ckd2 10
 
 set_option maxHeartbeats 0 in
-private theorem allGroup12 : safeBatch 12 = true := by decide +kernel
+private def allGroup11 := ckd2 11
 
 set_option maxHeartbeats 0 in
-private theorem allGroup13 : safeBatch 13 = true := by decide +kernel
+private def allGroup12 := ckd2 12
 
 set_option maxHeartbeats 0 in
-private theorem allGroup14 : safeBatch 14 = true := by decide +kernel
+private def allGroup13 := ckd2 13
 
 set_option maxHeartbeats 0 in
-private theorem allGroup15 : safeBatch 15 = true := by decide +kernel
+private def allGroup14 := ckd2 14
 
 set_option maxHeartbeats 0 in
-private theorem allGroup16 : safeBatch 16 = true := by decide +kernel
+private def allGroup15 := ckd2 15
 
 set_option maxHeartbeats 0 in
-private theorem allGroup17 : safeBatch 17 = true := by decide +kernel
+private def allGroup16 := ckd2 16
 
 set_option maxHeartbeats 0 in
-private theorem allGroup18 : safeBatch 18 = true := by decide +kernel
+private def allGroup17 := ckd2 17
 
 set_option maxHeartbeats 0 in
-private theorem allGroup19 : safeBatch 19 = true := by decide +kernel
+private def allGroup18 := ckd2 18
 
 set_option maxHeartbeats 0 in
-private theorem allGroup20 : safeBatch 20 = true := by decide +kernel
+private def allGroup19 := ckd2 19
 
 set_option maxHeartbeats 0 in
-private theorem allGroup21 : safeBatch 21 = true := by decide +kernel
+private def allGroup20 := ckd2 20
 
 set_option maxHeartbeats 0 in
-private theorem allGroup22 : safeBatch 22 = true := by decide +kernel
+private def allGroup21 := ckd2 21
 
 set_option maxHeartbeats 0 in
-private theorem allGroup23 : safeBatch 23 = true := by decide +kernel
+private def allGroup22 := ckd2 22
 
 set_option maxHeartbeats 0 in
-private theorem allGroup24 : safeBatch 24 = true := by decide +kernel
+private def allGroup23 := ckd2 23
 
 set_option maxHeartbeats 0 in
-private theorem allGroup25 : safeBatch 25 = true := by decide +kernel
+private def allGroup24 := ckd2 24
 
 set_option maxHeartbeats 0 in
-private theorem allGroup26 : safeBatch 26 = true := by decide +kernel
+private def allGroup25 := ckd2 25
 
 set_option maxHeartbeats 0 in
-private theorem allGroup27 : safeBatch 27 = true := by decide +kernel
+private def allGroup26 := ckd2 26
 
 set_option maxHeartbeats 0 in
-private theorem allGroup28 : safeBatch 28 = true := by decide +kernel
+private def allGroup27 := ckd2 27
+
+set_option maxHeartbeats 0 in
+private def allGroup28 := ckd2 28
 end SnakePair
 
 namespace SnakePair
 private theorem certificates : ∀ i ∈ List.range 29, safeBatch i = true := by
-  apply List.all_eq_true.mp
+  apply all_eq_true.1
   have nums : List.range 29 = [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28] := by decide
   rw [nums]
-  simp only [List.all_cons,List.all_nil,allGroup0,allGroup1,allGroup2,allGroup3,allGroup4,allGroup5,allGroup6,allGroup7,allGroup8,allGroup9,allGroup10,allGroup11,allGroup12,allGroup13,allGroup14,allGroup15,allGroup16,allGroup17,allGroup18,allGroup19,allGroup20,allGroup21,allGroup22,allGroup23,allGroup24,allGroup25,allGroup26,allGroup27,allGroup28,Bool.true_and]
+  simp only [List.all_cons,all_nil,allGroup0,allGroup1,allGroup2,allGroup3,allGroup4,allGroup5,allGroup6,allGroup7,allGroup8,allGroup9,allGroup10,allGroup11,allGroup12,allGroup13,allGroup14,allGroup15,allGroup16,allGroup17,allGroup18,allGroup19,allGroup20,allGroup21,allGroup22,allGroup23,allGroup24,allGroup25,allGroup26,allGroup27,allGroup28,Bool.true_and]
 end SnakePair
 
 theorem OMA.solution : OMA.R_SnakeInBox_snake_small_dimensions_R1_H2_R1.H1 :=

@@ -1,4 +1,6 @@
 import OMAStatements.S_oeis_a123929
+open Set (InjOn)
+open Nat (count lt_succ_self)
 
 namespace OMA.S_oeis_a123929
 open Finset
@@ -8,13 +10,13 @@ theorem scan_bounds (n : ℕ) :
   | zero => simp [scan]
   | succ n ih =>
     have upa (q : ℕ) (h : q∈(scan n).atoms) : 2 ≤ q ∧ q < n+1 :=
-      ⟨(ih.1 q h).1, (ih.1 q h).2.trans (Nat.lt_succ_self n)⟩
+      ⟨(ih.1 q h).1, (ih.1 q h).2.trans (lt_succ_self n)⟩
     have ups (q : ℕ) (h : q∈(scan n).skips) : 2 ≤ q ∧ q < n+1 :=
-      ⟨(ih.2 q h).1, (ih.2 q h).2.trans (Nat.lt_succ_self n)⟩
+      ⟨(ih.2 q h).1, (ih.2 q h).2.trans (lt_succ_self n)⟩
     rw [scan,advance]
     split_ifs with he hb
-    · exact ⟨fun q h => (mem_insert.mp h).elim (fun eq => by subst q;exact ⟨he.1,Nat.lt_succ_self n⟩) (upa q),ups⟩
-    · exact ⟨upa,fun q h => (mem_insert.mp h).elim (fun eq => by subst q;exact ⟨he.1,Nat.lt_succ_self n⟩) (ups q)⟩
+    · exact ⟨fun q h => (mem_insert.1 h).elim (fun eq => by subst q;exact ⟨he.1,lt_succ_self n⟩) (upa q),ups⟩
+    · exact ⟨upa,fun q h => (mem_insert.1 h).elim (fun eq => by subst q;exact ⟨he.1,lt_succ_self n⟩) (ups q)⟩
     · exact ⟨upa,ups⟩
 
 theorem past {m j : ℕ} (hj : j < m) :
@@ -52,23 +54,16 @@ theorem pair_eligible {p q : ℕ} (hp : p.Prime) (hq : q.Prime) (ap : ¬Atom p) 
   refine ⟨by nlinarith [hp.two_le,hq.two_le],?_⟩
   intro a ha hd
   obtain ⟨h2,lt⟩ := (scan_bounds (p*q)).1 a ha
-  have aa := (old_atom lt).mp ha
-  obtain ⟨x,y,hx,hy,rfl⟩ := (Nat.dvd_mul.mp hd)
-  rcases (Nat.dvd_prime hp).mp hx with rfl|rfl <;> rcases (Nat.dvd_prime hq).mp hy with rfl|rfl <;>
+  have aa := (old_atom lt).1 ha
+  obtain ⟨x,y,hx,hy,rfl⟩ := (Nat.dvd_mul.1 hd)
+  rcases (Nat.dvd_prime hp).1 hx with rfl|rfl <;> rcases (Nat.dvd_prime hq).1 hy with rfl|rfl <;>
     simp_all
 
-end OMA.S_oeis_a123929
-
-
-namespace OMA.S_oeis_a123929
 open Finset Filter
 
 
 
 
-end OMA.S_oeis_a123929
-
-namespace OMA.S_oeis_a123929
 open Finset
 noncomputable def mass (s : Finset ℕ) : ℝ := ∑ j∈s, (j:ℝ)⁻¹
 
@@ -114,8 +109,8 @@ theorem primes_split (n : ℕ) : mass n.primesBelow ≤ mass (scan n).atoms+mass
   let sel := n.primesBelow.filter Atom
   have sub : sel ⊆ (scan n).atoms := by
     intro j hj
-    obtain ⟨h,atj⟩ := mem_filter.mp hj
-    exact (old_atom (Nat.mem_primesBelow.mp h).1).mpr atj
+    obtain ⟨h,atj⟩ := mem_filter.1 hj
+    exact (old_atom (Nat.mem_primesBelow.1 h).1).2 atj
   have s := mass_mono sub
   have eq : mass sel+mass (skipPrimes n)=mass n.primesBelow :=
     sum_filter_add_sum_filter_not _ _ _
@@ -128,23 +123,23 @@ theorem semiprime_mass (n : ℕ) :
   let s := skipPrimes n
   let e := (scan (n*n+1)).atoms∪(scan (n*n+1)).skips
   let d := s ×ˢ s
-  have inj : Set.InjOn tag (d:Set (ℕ×ℕ)) := by
+  have inj : InjOn tag (d:Set (ℕ×ℕ)) := by
     rintro ⟨a,b⟩ ab ⟨c,d'⟩ cd eq
-    obtain ⟨a0,b0⟩ := mem_product.mp ab
-    obtain ⟨c0,d0⟩ := mem_product.mp cd
-    have ap := (skip_spec.mp a0).2.1
-    have bp := (skip_spec.mp b0).2.1
-    have cp := (skip_spec.mp c0).2.1
-    have dp := (skip_spec.mp d0).2.1
+    obtain ⟨a0,b0⟩ := mem_product.1 ab
+    obtain ⟨c0,d0⟩ := mem_product.1 cd
+    have ap := (skip_spec.1 a0).2.1
+    have bp := (skip_spec.1 b0).2.1
+    have cp := (skip_spec.1 c0).2.1
+    have dp := (skip_spec.1 d0).2.1
     have same : a*b=c*d' := congrArg Prod.snd eq
     have ord : a≤b ↔ c≤d' := by simpa [tag] using congrArg Prod.fst eq
-    have ad := ap.dvd_mul.mp (same ▸ dvd_mul_right a b : a∣c*d')
+    have ad := ap.dvd_mul.1 (same ▸ dvd_mul_right a b : a∣c*d')
     rcases ad with ach|adh
-    · have ac : a=c := (Nat.prime_dvd_prime_iff_eq ap cp).mp ach
+    · have ac : a=c := (Nat.prime_dvd_prime_iff_eq ap cp).1 ach
       subst c
       have bd := Nat.eq_of_mul_eq_mul_left ap.pos same
       exact Prod.ext rfl bd
-    · have ad : a=d' := (Nat.prime_dvd_prime_iff_eq ap dp).mp adh
+    · have ad : a=d' := (Nat.prime_dvd_prime_iff_eq ap dp).1 adh
       subst d'
       rw [mul_comm c a] at same
       have bc := Nat.eq_of_mul_eq_mul_left ap.pos same
@@ -152,20 +147,17 @@ theorem semiprime_mass (n : ℕ) :
       have h : a=b := by omega
       simp [h]
   have subs : d.image tag ⊆ (univ:Finset Bool) ×ˢ e := by
-    rintro z hz;obtain ⟨⟨a,b⟩,h,rfl⟩ := mem_image.mp hz
-    obtain ⟨aa,bb⟩ := mem_product.mp h
-    obtain ⟨an,ap,ax⟩ := skip_spec.mp aa
-    obtain ⟨bn,bp,bx⟩ := skip_spec.mp bb
-    exact mem_product.mpr ⟨mem_univ _,(eligible_mem (Nat.lt_succ_of_le (Nat.mul_le_mul an.le bn.le))).mpr
+    rintro z hz;obtain ⟨⟨a,b⟩,h,rfl⟩ := mem_image.1 hz
+    obtain ⟨aa,bb⟩ := mem_product.1 h
+    obtain ⟨an,ap,ax⟩ := skip_spec.1 aa
+    obtain ⟨bn,bp,bx⟩ := skip_spec.1 bb
+    exact mem_product.2 ⟨mem_univ _,(eligible_mem (Nat.lt_succ_of_le (Nat.mul_le_mul an.le bn.le))).2
       (pair_eligible ap bp ax bx)⟩
   have h := sum_le_sum_of_subset_of_nonneg (f:=fun z:Bool×ℕ => (z.2:ℝ)⁻¹) subs
     (fun _ _ _ => by positivity)
   rw [sum_image inj,sum_product,sum_product] at h
   simpa [mass,s,d,e,tag,mul_inv_rev,← mul_sum,← sum_mul,pow_two,two_mul,add_comm] using h
 
-end OMA.S_oeis_a123929
-
-namespace OMA.S_oeis_a123929
 open Real Finset
 
 theorem log_tangent {x y : ℝ} (hx : 0<x) (hy : 0<y) : (y-x)/y ≤ log y-log x := by
@@ -193,28 +185,25 @@ theorem loglog_posmono {u v : ℕ} (hu:2 ≤ u) (huv:u≤v) :
   apply log_le_log (log_pos h)
   exact log_le_log (by positivity) (by exact_mod_cast huv)
 
-end OMA.S_oeis_a123929
-
-namespace OMA.S_oeis_a123929
 open Finset Real
 
 theorem atom_rank {n j:ℕ} (hj : j∈(scan n).atoms) :
-    atom (Nat.count Atom j+1)= j := by
+    atom (count Atom j+1)= j := by
   simp only [atom,Nat.add_sub_cancel]
-  exact Nat.nth_count ((old_atom ((scan_bounds n).1 j hj).2).mp hj)
+  exact Nat.nth_count ((old_atom ((scan_bounds n).1 j hj).2).1 hj)
 
 theorem mass_rank (n : ℕ) : mass (scan n).atoms ≤ ∑i∈range n,((atom (i+1):ℕ):ℝ)⁻¹ := by
   let s := (scan n).atoms
-  let idx := Nat.count Atom
+  let idx := count Atom
   let w := fun i : ℕ => ((atom (i+1):ℕ):ℝ)⁻¹
-  have inj : Set.InjOn idx (s:Set ℕ) := by
+  have inj : InjOn idx (s:Set ℕ) := by
     intro i hi j hj eq
     have hh := congrArg (fun k:ℕ => atom (k+1)) eq
-    change atom (Nat.count Atom i+1)=atom (Nat.count Atom j+1) at hh
+    change atom (count Atom i+1)=atom (count Atom j+1) at hh
     rwa [atom_rank hi,atom_rank hj] at hh
   have sub : s.image idx ⊆ range n := by
-    rintro i hi;obtain ⟨j,hj,rfl⟩ := mem_image.mp hi
-    exact mem_range.mpr ((Nat.count_le (p:=Atom)).trans_lt ((scan_bounds n).1 j hj).2)
+    rintro i hi;obtain ⟨j,hj,rfl⟩ := mem_image.1 hi
+    exact mem_range.2 ((Nat.count_le (p:=Atom)).trans_lt ((scan_bounds n).1 j hj).2)
   have h := sum_le_sum_of_subset_of_nonneg (f:=w) sub (fun _ _ _ => by dsimp [w];positivity)
   rw [sum_image inj] at h
   change mass s ≤ _
@@ -223,13 +212,13 @@ theorem mass_rank (n : ℕ) : mass (scan n).atoms ≤ ∑i∈range n,((atom (i+1
            dsimp only [w,idx];rw [atom_rank hj]
        _ ≤ _ := h
 
-theorem mass_upper {c : ℝ} (hc : 0<c) (h : ∀ᶠ n:ℕ in Filter.atTop,
+theorem mass_upper {c : ℝ} (hc : 0<c) (h : ∀ᶠ n:ℕ in atTop,
     c*(n:ℝ)*log n ≤ atom n) :
-    ∃ C:ℝ, ∀ᶠ n:ℕ in Filter.atTop, mass (scan n).atoms ≤ C+c⁻¹*log (log n) := by
-  obtain ⟨K,hK⟩ := Filter.eventually_atTop.mp h
+    ∃ C:ℝ, ∀ᶠ n:ℕ in atTop, mass (scan n).atoms ≤ C+c⁻¹*log (log n) := by
+  obtain ⟨K,hK⟩ := eventually_atTop.1 h
   let k := max K 2
   let S := fun n:ℕ => ∑i∈range n, ((atom (i+1):ℕ):ℝ)⁻¹
-  refine ⟨S k-c⁻¹*log (log k),Filter.eventually_atTop.mpr ⟨k,?_⟩⟩
+  refine ⟨S k-c⁻¹*log (log k),eventually_atTop.2 ⟨k,?_⟩⟩
   intro n hn
   apply (mass_rank n).trans
   change S n ≤ _
@@ -243,16 +232,13 @@ theorem mass_upper {c : ℝ} (hc : 0<c) (h : ∀ᶠ n:ℕ in Filter.atTop,
     have low := hK (n+1) (by have := (le_max_left K 2).trans hn;omega)
     simp only [Nat.cast_add_one] at low
     have inv := inv_anti₀ hp low
-    have step := mul_le_mul_of_nonneg_left (loglog_step n h2) (inv_nonneg.mpr hc.le)
+    have step := mul_le_mul_of_nonneg_left (loglog_step n h2) (inv_nonneg.2 hc.le)
     have eq : (c*((n:ℝ)+1)*log ((n:ℝ)+1))⁻¹ = c⁻¹*(1/(((n:ℝ)+1)*log ((n:ℝ)+1))) := by simp [one_div,mul_inv_rev,mul_assoc,mul_comm,mul_left_comm]
     rw [eq] at inv
     have e : S (n+1)=S n+((atom (n+1):ℕ):ℝ)⁻¹ := sum_range_succ _ _
     rw [e,Nat.cast_add_one]
     linarith [inv.trans step]
 
-end OMA.S_oeis_a123929
-
-namespace OMA.S_oeis_a123929
 open Filter Real Finset
 
 theorem loglog_square (n:ℕ) (hn:2≤n) :
@@ -260,7 +246,7 @@ theorem loglog_square (n:ℕ) (hn:2≤n) :
   have hpos : 0<log (n:ℝ) := log_pos (by exact_mod_cast (by omega : 1<n))
   have hm : n*n+1 ≤ n^3 := by nlinarith [Nat.mul_le_mul_left (n*n) hn,show 1≤n*n by nlinarith]
   calc _ ≤ log (log ((n^3:ℕ):ℝ)) := loglog_posmono (by nlinarith) hm
-       _ = _ := by simp only [Nat.cast_pow,Real.log_pow];rw [Real.log_mul (by norm_num) hpos.ne'];ring
+       _ = _ := by simp only [Nat.cast_pow,log_pow];rw [log_mul (by norm_num) hpos.ne'];ring
 
 theorem obstruction_of_euler (D:ℝ)
     (euler : ∀ᶠ n:ℕ in atTop, log (log (n:ℝ))-D ≤ mass n.primesBelow)
@@ -269,15 +255,15 @@ theorem obstruction_of_euler (D:ℝ)
   intro M
   by_contra! bad
   have cpos : 0<c := by linarith
-  have hx := eventually_atTop.mpr ⟨M,bad⟩
+  have hx := eventually_atTop.2 ⟨M,bad⟩
   obtain ⟨C,hC⟩ := mass_upper cpos hx
-  obtain ⟨K,hK⟩ := eventually_atTop.mp hC
+  obtain ⟨K,hK⟩ := eventually_atTop.1 hC
   let k : ℝ := c⁻¹
   let d := 1-k
-  have kp : 0<k := inv_pos.mpr cpos
+  have kp : 0<k := inv_pos.2 cpos
   have dp : 0<d := by
     change 0<1-c⁻¹
-    have h := (inv_lt_one₀ cpos).mpr hc
+    have h := (inv_lt_one₀ cpos).2 hc
     linarith
   let B := (4*k+1)/d
   have bp : 0<B := div_pos (by linarith) dp
@@ -294,7 +280,7 @@ theorem obstruction_of_euler (D:ℝ)
   have pls := primes_split n
   have lower : d*t-C-D≤z := by dsimp [d,k,t,z];linarith
   have ge : B ≤ z := by
-    have ht := (div_le_iff₀ dp).mp h1
+    have ht := (div_le_iff₀ dp).1 h1
     change B+C+D ≤ t*d at ht
     nlinarith [lower]
   have qs := semiprime_mass n
@@ -311,9 +297,6 @@ theorem obstruction_of_euler (D:ℝ)
   change B*(C+D)+4*C+4*k*log 3+3 ≤ t at h2
   nlinarith [congrArg (fun x:ℝ => x*t) bd]
 
-end OMA.S_oeis_a123929
-
-namespace OMA.S_oeis_a123929
 open Real Filter
 
 
@@ -324,39 +307,27 @@ theorem exclude_rate {c : ℝ} (hc : 1<c) (ob : ∀d:ℝ, 1<d → ∀M:ℕ, ∃n
   let d := (c+1)/2
   have lo : 1<d := by dsimp [d];linarith
   have hi : d<c := by dsimp [d];linarith
-  obtain ⟨K,hK⟩ := eventually_atTop.mp (h.eventually_const_lt hi)
+  obtain ⟨K,hK⟩ := eventually_atTop.1 (h.eventually_const_lt hi)
   obtain ⟨n,hn,err⟩ := ob d lo (max 2 K)
   have nn : 2 ≤ n := (le_max_left 2 K).trans hn
   have kn := hK n ((le_max_right 2 K).trans hn)
   have on : (1:ℝ)<n := by exact_mod_cast (by omega : 1<n)
   have pos := mul_pos (lt_trans zero_lt_one on) (log_pos on)
-  have rr := (lt_div_iff₀ pos).mp kn
+  have rr := (lt_div_iff₀ pos).1 kn
   linarith only [rr,err]
 
-end OMA.S_oeis_a123929
-
-namespace OMA.S_oeis_a123929
 open Filter Real
 
 
 
-end OMA.S_oeis_a123929
-
-namespace OMA.S_oeis_a123929
 open Filter Real
 
-end OMA.S_oeis_a123929
-
-namespace OMA.S_oeis_a123929
 open Finset
 
 
 
 
 
-end OMA.S_oeis_a123929
-
-namespace OMA.S_oeis_a123929
 open Finset Real
 
 private noncomputable def recip : ℕ →* ℝ where
@@ -365,7 +336,7 @@ private noncomputable def recip : ℕ →* ℝ where
   map_mul' a b := by simp [mul_comm]
 private theorem recip_unit {p:ℕ} (h:p.Prime) : ‖recip p‖<1 := by
   change ‖(p:ℝ)⁻¹‖<1
-  rw [Real.norm_eq_abs,abs_of_nonneg (by positivity),inv_lt_one₀ (by exact_mod_cast h.pos)]
+  rw [norm_eq_abs,abs_of_nonneg (by positivity),inv_lt_one₀ (by exact_mod_cast h.pos)]
   exact_mod_cast h.one_lt
 
 theorem factored_upper (S P : Finset ℕ) (hp : ∀q∈P,q.Prime)
@@ -374,41 +345,35 @@ theorem factored_upper (S P : Finset ℕ) (hp : ∀q∈P,q.Prime)
   classical
   have e := (EulerProduct.summable_and_hasSum_factoredNumbers_prod_filter_prime_geometric
     (f:=recip) (fun h => recip_unit h) P).2
-  have filter : P.filter Nat.Prime=P := filter_eq_self.mpr hp
+  have filter : P.filter Nat.Prime=P := filter_eq_self.2 hp
   rw [filter] at e
   let ι : (↥S) ↪ Nat.factoredNumbers P :=
     ⟨fun k => ⟨k.val,hh k.val k.property⟩,fun a b h => Subtype.ext (congrArg (fun z:Nat.factoredNumbers P => z.val) h)⟩
   have u := e.summable.sum_le_tsum (Finset.univ.map ι) (fun _ _ => by change 0 ≤ (_:ℝ)⁻¹;positivity)
   rw [e.tsum_eq,sum_map] at u
   change (∑ k:↥S,(k.val:ℝ)⁻¹) ≤ ∏ q∈P,(1-(q:ℝ)⁻¹)⁻¹ at u
-  simpa [mass, ← Finset.sum_attach S (fun k => (k:ℝ)⁻¹)] using u
+  simpa [mass, ← sum_attach S (fun k => (k:ℝ)⁻¹)] using u
 
 
-end OMA.S_oeis_a123929
-
-namespace OMA.S_oeis_a123929
 open Filter Real
 
-end OMA.S_oeis_a123929
-
-namespace OMA.S_oeis_a123929
 open Real Finset Filter
 
 /-- A finite Euler product gives a one-sided form of Mertens' estimate. -/
 theorem euler_estimate : ∃ D:ℝ, ∀ᶠ n:ℕ in atTop,
     log (log (n:ℝ))-D ≤ mass n.primesBelow := by
   let sq (n:ℕ) : ℝ := ((n:ℝ)^2)⁻¹
-  have summ : Summable sq := Real.summable_nat_pow_inv.mpr (by decide : 1<2)
+  have summ : Summable sq := summable_nat_pow_inv.2 (by decide : 1<2)
   refine ⟨2*(∑' n:ℕ,sq n),?_⟩
   filter_upwards [eventually_ge_atTop 2] with n hn
   let P := n.primesBelow
   have fac := factored_upper (Icc 1 (n-1)) P (fun p hp => Nat.prime_of_mem_primesBelow hp)
     (by
       intro k hk
-      obtain ⟨kp,kn⟩ := mem_Icc.mp hk
-      refine Nat.mem_factoredNumbers_iff_forall_le.mpr ⟨by omega,?_⟩
+      obtain ⟨kp,kn⟩ := mem_Icc.1 hk
+      refine Nat.mem_factoredNumbers_iff_forall_le.2 ⟨by omega,?_⟩
       intro p pk pp _
-      exact Nat.mem_primesBelow.mpr ⟨by omega,pp⟩)
+      exact Nat.mem_primesBelow.2 ⟨by omega,pp⟩)
   have ha := log_add_one_le_harmonic (n-1)
   rw [show n-1+1=n by omega,harmonic_eq_sum_Icc] at ha
   simp only [Rat.cast_sum,Rat.cast_inv,Rat.cast_natCast] at ha
@@ -422,21 +387,18 @@ theorem euler_estimate : ∃ D:ℝ, ∀ᶠ n:ℕ in atTop,
   have per (p:ℕ) (ph:p∈P) : log (1-(p:ℝ)⁻¹)⁻¹ ≤ (p:ℝ)⁻¹+2*sq p := by
     have d : (0:ℝ)<p-1 := by linarith [pr ph]
     have pn : (0:ℝ)<p := by linarith
-    apply (log_le_sub_one_of_pos (inv_pos.mpr (pos ph))).trans
+    apply (log_le_sub_one_of_pos (inv_pos.2 (pos ph))).trans
     rw [show (1-(p:ℝ)⁻¹)⁻¹-1=1/((p:ℝ)-1) by field_simp [pn.ne',d.ne'];ring]
     dsimp only [sq]
-    apply sub_le_iff_le_add'.mp
+    apply sub_le_iff_le_add'.1
     rw [show 1/((p:ℝ)-1)-(p:ℝ)⁻¹=1/((p:ℝ)*(p-1)) by field_simp [pn.ne',d.ne'];ring]
     rw [← div_eq_mul_inv,div_le_div_iff₀ (mul_pos pn d) (sq_pos_of_pos pn)]
-    nlinarith [mul_nonneg pn.le (sub_nonneg.mpr (pr ph))]
+    nlinarith [mul_nonneg pn.le (sub_nonneg.2 (pr ph))]
   have bound := lhs.trans (sum_le_sum per)
   rw [sum_add_distrib,←mul_sum] at bound
   have tail := summ.sum_le_tsum P (fun p _ => show 0≤((p:ℝ)^2)⁻¹ by positivity)
   change _ ≤ ∑ p∈P,(p:ℝ)⁻¹
   linarith
-end OMA.S_oeis_a123929
-
-namespace OMA.S_oeis_a123929
 open Filter Real
 
 /-- Every coefficient above 1 is undershot infinitely often. -/

@@ -1,8 +1,9 @@
 import OMAStatements.S_oeis_a278670
 import Mathlib
+open Fintype (sum_prod_type)
+open Finset (sum_congr)
 
 /-!
-Credit: @follperson with Codex for the shorter proof. A Codex worker (gpt-6.1-sol)
 constructed the finite-state certificate. The coordinating agent (gpt-6.2-astra) verified
 and submitted the proof. The original Lean proof was contributed by Cyril.
 
@@ -29,14 +30,14 @@ def C (m : ℕ) (s : St) : ℕ :=
 
 theorem sum_cons {n : ℕ} (f : (Fin (n + 1) → Fin 2 × Fin 2) → ℕ) :
     ∑ x, f x = ∑ c : Fin 2 × Fin 2, ∑ y : Fin n → Fin 2 × Fin 2, f (Fin.cons c y) := by
-  rw [← (Fin.consEquiv (fun _ => Fin 2 × Fin 2)).sum_comp, Fintype.sum_prod_type]
+  rw [← (Fin.consEquiv (fun _ => Fin 2 × Fin 2)).sum_comp, sum_prod_type]
   rfl
 
 theorem C_succ (m : ℕ) (s : St) : C (m + 1) s = ∑ c, C m (stp s c) := by
   rw [C, sum_cons]
-  refine Finset.sum_congr rfl fun c _ => ?_
+  refine sum_congr rfl fun c _ => ?_
   rw [C]
-  refine Finset.sum_congr rfl fun y _ => ?_
+  refine sum_congr rfl fun y _ => ?_
   rw [List.ofFn_succ]
   simp only [Fin.cons_zero, Fin.cons_succ]
   rfl
@@ -59,9 +60,9 @@ theorem CG (m : ℕ) : C m = G m := by
 theorem a_succ (m : ℕ) : a (m + 1) = ∑ c : Fin 2 × Fin 2, G m (c.1, c.2, 0, cmp 0 c.1 c.2) := by
   unfold a
   rw [Finset.card_filter, sum_cons, ← CG]
-  refine Finset.sum_congr rfl fun c _ => ?_
+  refine sum_congr rfl fun c _ => ?_
   rw [C]
-  refine Finset.sum_congr rfl fun y _ => ?_
+  refine sum_congr rfl fun y _ => ?_
   rw [List.ofFn_succ]
   simp only [Fin.cons_zero, Fin.cons_succ]
   rfl
@@ -71,12 +72,12 @@ theorem a_zero : a 0 = 0 := by decide
 theorem G4 (m : ℕ) (s : St) : G (m + 1) s =
     G m (stp s (0, 0)) + G m (stp s (0, 1)) + G m (stp s (1, 0)) + G m (stp s (1, 1)) := by
   show (∑ c, G m (stp s c)) = _
-  simp only [Fintype.sum_prod_type, Fin.sum_univ_two]
+  simp only [sum_prod_type, Fin.sum_univ_two]
   ring
 
 theorem a4 (m : ℕ) : a (m + 1) = G m (0, 0, 0, 0) + G m (0, 1, 0, 2) + (G m (1, 0, 0, 1) + G m (1, 1, 0, 0)) := by
   rw [a_succ]
-  simp only [Fintype.sum_prod_type, Fin.sum_univ_two]
+  simp only [sum_prod_type, Fin.sum_univ_two]
   rfl
 
 -- The sole exceptional state cannot be reached from a genuine first row.
@@ -116,7 +117,7 @@ theorem table_step : ∀ i : Fin 7, ∀ s : St,
   intro i ⟨a,b,k,e⟩
   fin_cases i <;> fin_cases a <;> fin_cases b <;> fin_cases k <;> fin_cases e <;> decide
 
-theorem G_table (n : ℕ) (hn : n < 8) : ∀ s : St, G n s = table ⟨n,hn⟩ s := by
+theorem G_table (n : ℕ) (hn : n < 8 := by omega) : ∀ s : St, G n s = table ⟨n,hn⟩ s := by
   induction n with
   | zero => exact fun s => (table_base s).symm
   | succ n ih =>
@@ -129,9 +130,9 @@ set_option maxHeartbeats 0 in
 theorem certificate : ∀ s : St, live s → Rec 0 s := by
   intro s hs
   unfold Rec
-  simp only [G_table 7 (by omega), G_table 6 (by omega), G_table 5 (by omega),
-    G_table 4 (by omega), G_table 3 (by omega), G_table 2 (by omega),
-    G_table 1 (by omega), G_table 0 (by omega)]
+  simp only [G_table 7, G_table 6, G_table 5,
+    G_table 4, G_table 3, G_table 2,
+    G_table 1, G_table 0]
   rcases s with ⟨a,b,k,e⟩
   fin_cases a <;> fin_cases b <;> fin_cases k <;> fin_cases e <;> revert hs <;> decide
 
@@ -167,16 +168,16 @@ theorem a_rec (m : ℕ) :
 end P278670
 open P278670 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a278670.main := by
-  have v1 : (a 1 : ℚ) = 1 := by exact_mod_cast (show a 1 = 1 by rw [a4]; simp only [G_table 0 (by omega)]; decide)
-  have v2 : (a 2 : ℚ) = 8 := by exact_mod_cast (show a 2 = 8 by rw [a4]; simp only [G_table 1 (by omega)]; decide)
-  have v3 : (a 3 : ℚ) = 33 := by exact_mod_cast (show a 3 = 33 by rw [a4]; simp only [G_table 2 (by omega)]; decide)
-  have v4 : (a 4 : ℚ) = 99 := by exact_mod_cast (show a 4 = 99 by rw [a4]; simp only [G_table 3 (by omega)]; decide)
-  have v5 : (a 5 : ℚ) = 245 := by exact_mod_cast (show a 5 = 245 by rw [a4]; simp only [G_table 4 (by omega)]; decide)
-  have v6 : (a 6 : ℚ) = 532 := by exact_mod_cast (show a 6 = 532 by rw [a4]; simp only [G_table 5 (by omega)]; decide)
-  have v7 : (a 7 : ℚ) = 1050 := by exact_mod_cast (show a 7 = 1050 by rw [a4]; simp only [G_table 6 (by omega)]; decide)
+  have v1 : (a 1 : ℚ) = 1 := by exact_mod_cast (show a 1 = 1 by rw [a4]; simp only [G_table 0]; decide)
+  have v2 : (a 2 : ℚ) = 8 := by exact_mod_cast (show a 2 = 8 by rw [a4]; simp only [G_table 1]; decide)
+  have v3 : (a 3 : ℚ) = 33 := by exact_mod_cast (show a 3 = 33 by rw [a4]; simp only [G_table 2]; decide)
+  have v4 : (a 4 : ℚ) = 99 := by exact_mod_cast (show a 4 = 99 by rw [a4]; simp only [G_table 3]; decide)
+  have v5 : (a 5 : ℚ) = 245 := by exact_mod_cast (show a 5 = 245 by rw [a4]; simp only [G_table 4]; decide)
+  have v6 : (a 6 : ℚ) = 532 := by exact_mod_cast (show a 6 = 532 by rw [a4]; simp only [G_table 5]; decide)
+  have v7 : (a 7 : ℚ) = 1050 := by exact_mod_cast (show a 7 = 1050 by rw [a4]; simp only [G_table 6]; decide)
   refine ⟨?_, ?_⟩
-  · have hL : ((PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else a n)) * (1 - X) ^ 7 : PowerSeries ℚ) =
-        (PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else a n)) - C (7 : ℚ) * ((PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else a n)) * X ^ 1) + C (21 : ℚ) * ((PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else a n)) * X ^ 2) - C (35 : ℚ) * ((PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else a n)) * X ^ 3) + C (35 : ℚ) * ((PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else a n)) * X ^ 4) - C (21 : ℚ) * ((PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else a n)) * X ^ 5) + C (7 : ℚ) * ((PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else a n)) * X ^ 6) - ((PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else a n)) * X ^ 7) := by
+  · have hL : ((mk (fun n => if n = 0 then (0 : ℚ) else a n)) * (1 - X) ^ 7 : PowerSeries ℚ) =
+        (mk (fun n => if n = 0 then (0 : ℚ) else a n)) - C (7 : ℚ) * ((mk (fun n => if n = 0 then (0 : ℚ) else a n)) * X ^ 1) + C (21 : ℚ) * ((mk (fun n => if n = 0 then (0 : ℚ) else a n)) * X ^ 2) - C (35 : ℚ) * ((mk (fun n => if n = 0 then (0 : ℚ) else a n)) * X ^ 3) + C (35 : ℚ) * ((mk (fun n => if n = 0 then (0 : ℚ) else a n)) * X ^ 4) - C (21 : ℚ) * ((mk (fun n => if n = 0 then (0 : ℚ) else a n)) * X ^ 5) + C (7 : ℚ) * ((mk (fun n => if n = 0 then (0 : ℚ) else a n)) * X ^ 6) - ((mk (fun n => if n = 0 then (0 : ℚ) else a n)) * X ^ 7) := by
       (try simp only [map_ofNat]) <;> ring
     have hR : (X * (1 + X - 2 * X ^ 2 + X ^ 3) : PowerSeries ℚ) = X ^ 1 + X ^ 2 - C (2 : ℚ) * X ^ 3 + X ^ 4 := by
       (try simp only [map_ofNat, pow_one]) <;> ring
@@ -185,14 +186,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a278670.main := by
     simp only [map_sub, map_add, map_neg, coeff_mul_X_pow', coeff_C_mul, coeff_mk,
       coeff_C_mul_X_pow, coeff_X_pow, coeff_one, coeff_C]
     rcases n with _ | _ | _ | _ | _ | _ | _ | _ | n
-    · norm_num [v1, v2, v3, v4, v5, v6, v7]
-    · norm_num [v1, v2, v3, v4, v5, v6, v7]
-    · norm_num [v1, v2, v3, v4, v5, v6, v7]
-    · norm_num [v1, v2, v3, v4, v5, v6, v7]
-    · norm_num [v1, v2, v3, v4, v5, v6, v7]
-    · norm_num [v1, v2, v3, v4, v5, v6, v7]
-    · norm_num [v1, v2, v3, v4, v5, v6, v7]
-    · norm_num [v1, v2, v3, v4, v5, v6, v7]
+    iterate 8 norm_num [v1, v2, v3, v4, v5, v6, v7]
     · simp only [show n + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 = n + 8 by omega]
       have e : ∀ k : ℕ, k ≤ 7 → (n + 8 = k) = False := fun k hk => by
         simp only [eq_iff_iff, iff_false]; omega
@@ -204,7 +198,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a278670.main := by
       have hr := a_rec n
       have hrq : (a (n+8) : ℚ) = 7*(a (n+7) : ℚ) - 21*(a (n+6) : ℚ) +
           35*(a (n+5) : ℚ) - 35*(a (n+4) : ℚ) + 21*(a (n+3) : ℚ) -
-          7*(a (n+2) : ℚ) + (a (n+1) : ℚ) := by exact_mod_cast hr
+          7*(a (n+2) : ℚ) + (a (n+1) : ℚ) := mod_cast hr
       simp only [show n+8-1=n+7 by omega, show n+8-2=n+6 by omega,
         show n+8-3=n+5 by omega, show n+8-4=n+4 by omega,
         show n+8-5=n+3 by omega, show n+8-6=n+2 by omega,

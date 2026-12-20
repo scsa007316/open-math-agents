@@ -1,22 +1,25 @@
 import OMAReductions.R_oeis_a236831_R1
 import Mathlib
+open Bool (and_eq_true)
+open List (all_eq_true range range')
+open Nat (count sqrt)
 
 namespace OMA.R_oeis_a236831_R1_H1Aux
 open OMA.S_oeis_a236831
 
 def pb (n : ℕ) : Bool :=
-  decide (2 ≤ n) && (List.range 95).all (fun d => decide (d < 2) || decide (n ≤ d) || (n % d != 0))
+  decide (2 ≤ n) && (range 95).all (fun d => decide (d < 2) || decide (n ≤ d) || (n % d != 0))
 
 lemma pb_iff (n : ℕ) (hn : n < 9025) : pb n = true ↔ n.Prime := by
   unfold pb
-  simp only [Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, List.mem_range, Bool.or_eq_true,
+  simp only [and_eq_true, decide_eq_true_eq, all_eq_true, List.mem_range, Bool.or_eq_true,
     bne_iff_ne, ne_eq]
   constructor
   · rintro ⟨h2, h⟩
     rw [Nat.prime_def_le_sqrt]
     refine ⟨h2, fun m hm hms hd => ?_⟩
-    have h1 : Nat.sqrt n < 95 := by rw [Nat.sqrt_lt']; omega
-    have h3 : Nat.sqrt n < n := Nat.sqrt_lt_self (by omega)
+    have h1 : sqrt n < 95 := by rw [Nat.sqrt_lt']; omega
+    have h3 : sqrt n < n := Nat.sqrt_lt_self (by omega)
     rcases h m (by omega) with (h4 | h4) | h4
     · omega
     · omega
@@ -37,207 +40,127 @@ def Qs : List ℕ := [3, 4, 5, 12, 7, 8, 3, 10, 5, 6, 13, 8, 9, 10, 17, 18, 13, 
 
 def bodyL (i : ℕ) : Bool :=
   decide (L.getD i 0 < L.getD (i + 1) 0) && decide (L.getD (i + 1) 0 < 6000) && pb (L.getD (i + 1) 0) &&
-  (List.range (L.getD (i + 1) 0 - L.getD i 0 - 1)).all fun k => !pb (L.getD i 0 + 1 + k)
+  (range (L.getD (i + 1) 0 - L.getD i 0 - 1)).all fun k => !pb (L.getD i 0 + 1 + k)
 
 def bodyQ (i : ℕ) : Bool :=
   decide (0 < Qs.getD i 0) && decide (Qs.getD i 0 < 751) && decide (Qs.getD i 0 < i + 14) &&
   pb (i + 14 - Qs.getD i 0) && pb (i + 14 - Qs.getD i 0 + 2) &&
     pb (i + 14 - Qs.getD i 0 + L.getD (Qs.getD i 0 - 1) 0 + 1)
 
-lemma chunk (f : ℕ → Bool) (a l i : ℕ) (h : (List.range' a l).all f = true) (h1 : a ≤ i) (h2 : i < a + l) :
+lemma chunk (f : ℕ → Bool) (a l i : ℕ) (h : (range' a l).all f = true) (h1 : a ≤ i := by omega) (h2 : i < a + l := by omega) :
     f i = true := by
-  simp only [List.all_eq_true, List.mem_range'] at h
+  simp only [all_eq_true, List.mem_range'] at h
   obtain e := h (a + (i - a)) ⟨i - a, by omega, by omega⟩
   rwa [show a + (i - a) = i by omega] at e
 
-lemma L0 : (List.range' 0 50).all bodyL = true := by decide +kernel
+lemma L0 : (range' 0 50).all bodyL = true := by decide +kernel
 
-lemma L50 : (List.range' 50 50).all bodyL = true := by decide +kernel
+lemma L50 : (range' 50 50).all bodyL = true := by decide +kernel
 
-lemma L100 : (List.range' 100 50).all bodyL = true := by decide +kernel
+lemma L100 : (range' 100 50).all bodyL = true := by decide +kernel
 
-lemma L150 : (List.range' 150 50).all bodyL = true := by decide +kernel
+lemma L150 : (range' 150 50).all bodyL = true := by decide +kernel
 
-lemma L200 : (List.range' 200 50).all bodyL = true := by decide +kernel
+lemma L200 : (range' 200 50).all bodyL = true := by decide +kernel
 
-lemma L250 : (List.range' 250 50).all bodyL = true := by decide +kernel
+lemma L250 : (range' 250 50).all bodyL = true := by decide +kernel
 
-lemma L300 : (List.range' 300 50).all bodyL = true := by decide +kernel
+lemma L300 : (range' 300 50).all bodyL = true := by decide +kernel
 
-lemma L350 : (List.range' 350 50).all bodyL = true := by decide +kernel
+lemma L350 : (range' 350 50).all bodyL = true := by decide +kernel
 
-lemma L400 : (List.range' 400 50).all bodyL = true := by decide +kernel
+lemma L400 : (range' 400 50).all bodyL = true := by decide +kernel
 
-lemma L450 : (List.range' 450 50).all bodyL = true := by decide +kernel
+lemma L450 : (range' 450 50).all bodyL = true := by decide +kernel
 
-lemma L500 : (List.range' 500 50).all bodyL = true := by decide +kernel
+lemma L500 : (range' 500 50).all bodyL = true := by decide +kernel
 
-lemma L550 : (List.range' 550 50).all bodyL = true := by decide +kernel
+lemma L550 : (range' 550 50).all bodyL = true := by decide +kernel
 
-lemma L600 : (List.range' 600 50).all bodyL = true := by decide +kernel
+lemma L600 : (range' 600 50).all bodyL = true := by decide +kernel
 
-lemma L650 : (List.range' 650 50).all bodyL = true := by decide +kernel
+lemma L650 : (range' 650 50).all bodyL = true := by decide +kernel
 
-lemma L700 : (List.range' 700 49).all bodyL = true := by decide +kernel
+lemma L700 : (range' 700 49).all bodyL = true := by decide +kernel
 
 lemma L_ok' (i : ℕ) (hi : i < 749) : bodyL i = true := by
-  by_cases c0 : i < 50
-  · exact chunk _ 0 50 i L0 (by omega) (by omega)
-  by_cases c50 : i < 100
-  · exact chunk _ 50 50 i L50 (by omega) (by omega)
-  by_cases c100 : i < 150
-  · exact chunk _ 100 50 i L100 (by omega) (by omega)
-  by_cases c150 : i < 200
-  · exact chunk _ 150 50 i L150 (by omega) (by omega)
-  by_cases c200 : i < 250
-  · exact chunk _ 200 50 i L200 (by omega) (by omega)
-  by_cases c250 : i < 300
-  · exact chunk _ 250 50 i L250 (by omega) (by omega)
-  by_cases c300 : i < 350
-  · exact chunk _ 300 50 i L300 (by omega) (by omega)
-  by_cases c350 : i < 400
-  · exact chunk _ 350 50 i L350 (by omega) (by omega)
-  by_cases c400 : i < 450
-  · exact chunk _ 400 50 i L400 (by omega) (by omega)
-  by_cases c450 : i < 500
-  · exact chunk _ 450 50 i L450 (by omega) (by omega)
-  by_cases c500 : i < 550
-  · exact chunk _ 500 50 i L500 (by omega) (by omega)
-  by_cases c550 : i < 600
-  · exact chunk _ 550 50 i L550 (by omega) (by omega)
-  by_cases c600 : i < 650
-  · exact chunk _ 600 50 i L600 (by omega) (by omega)
-  by_cases c650 : i < 700
-  · exact chunk _ 650 50 i L650 (by omega) (by omega)
-  exact chunk _ 700 49 i L700 (by omega) (by omega)
+  obtain ⟨q, r, hr, rfl⟩ : ∃ q r, r < 50 ∧ i = 50 * q + r := ⟨i / 50, i % 50, by omega, by omega⟩
+  have : q < 15 := by omega
+  interval_cases q
+  exacts [chunk _ 0 50 _ L0, chunk _ 50 50 _ L50, chunk _ 100 50 _ L100, chunk _ 150 50 _ L150, chunk _ 200 50 _ L200, chunk _ 250 50 _ L250, chunk _ 300 50 _ L300, chunk _ 350 50 _ L350, chunk _ 400 50 _ L400, chunk _ 450 50 _ L450, chunk _ 500 50 _ L500, chunk _ 550 50 _ L550, chunk _ 600 50 _ L600, chunk _ 650 50 _ L650, chunk _ 700 49 _ L700]
 
-lemma Q0 : (List.range' 0 100).all bodyQ = true := by decide +kernel
+lemma Q0 : (range' 0 100).all bodyQ = true := by decide +kernel
 
-lemma Q100 : (List.range' 100 100).all bodyQ = true := by decide +kernel
+lemma Q100 : (range' 100 100).all bodyQ = true := by decide +kernel
 
-lemma Q200 : (List.range' 200 100).all bodyQ = true := by decide +kernel
+lemma Q200 : (range' 200 100).all bodyQ = true := by decide +kernel
 
-lemma Q300 : (List.range' 300 100).all bodyQ = true := by decide +kernel
+lemma Q300 : (range' 300 100).all bodyQ = true := by decide +kernel
 
-lemma Q400 : (List.range' 400 100).all bodyQ = true := by decide +kernel
+lemma Q400 : (range' 400 100).all bodyQ = true := by decide +kernel
 
-lemma Q500 : (List.range' 500 100).all bodyQ = true := by decide +kernel
+lemma Q500 : (range' 500 100).all bodyQ = true := by decide +kernel
 
-lemma Q600 : (List.range' 600 100).all bodyQ = true := by decide +kernel
+lemma Q600 : (range' 600 100).all bodyQ = true := by decide +kernel
 
-lemma Q700 : (List.range' 700 100).all bodyQ = true := by decide +kernel
+lemma Q700 : (range' 700 100).all bodyQ = true := by decide +kernel
 
-lemma Q800 : (List.range' 800 100).all bodyQ = true := by decide +kernel
+lemma Q800 : (range' 800 100).all bodyQ = true := by decide +kernel
 
-lemma Q900 : (List.range' 900 100).all bodyQ = true := by decide +kernel
+lemma Q900 : (range' 900 100).all bodyQ = true := by decide +kernel
 
-lemma Q1000 : (List.range' 1000 100).all bodyQ = true := by decide +kernel
+lemma Q1000 : (range' 1000 100).all bodyQ = true := by decide +kernel
 
-lemma Q1100 : (List.range' 1100 100).all bodyQ = true := by decide +kernel
+lemma Q1100 : (range' 1100 100).all bodyQ = true := by decide +kernel
 
-lemma Q1200 : (List.range' 1200 100).all bodyQ = true := by decide +kernel
+lemma Q1200 : (range' 1200 100).all bodyQ = true := by decide +kernel
 
-lemma Q1300 : (List.range' 1300 100).all bodyQ = true := by decide +kernel
+lemma Q1300 : (range' 1300 100).all bodyQ = true := by decide +kernel
 
-lemma Q1400 : (List.range' 1400 100).all bodyQ = true := by decide +kernel
+lemma Q1400 : (range' 1400 100).all bodyQ = true := by decide +kernel
 
-lemma Q1500 : (List.range' 1500 100).all bodyQ = true := by decide +kernel
+lemma Q1500 : (range' 1500 100).all bodyQ = true := by decide +kernel
 
-lemma Q1600 : (List.range' 1600 100).all bodyQ = true := by decide +kernel
+lemma Q1600 : (range' 1600 100).all bodyQ = true := by decide +kernel
 
-lemma Q1700 : (List.range' 1700 100).all bodyQ = true := by decide +kernel
+lemma Q1700 : (range' 1700 100).all bodyQ = true := by decide +kernel
 
-lemma Q1800 : (List.range' 1800 100).all bodyQ = true := by decide +kernel
+lemma Q1800 : (range' 1800 100).all bodyQ = true := by decide +kernel
 
-lemma Q1900 : (List.range' 1900 100).all bodyQ = true := by decide +kernel
+lemma Q1900 : (range' 1900 100).all bodyQ = true := by decide +kernel
 
-lemma Q2000 : (List.range' 2000 100).all bodyQ = true := by decide +kernel
+lemma Q2000 : (range' 2000 100).all bodyQ = true := by decide +kernel
 
-lemma Q2100 : (List.range' 2100 100).all bodyQ = true := by decide +kernel
+lemma Q2100 : (range' 2100 100).all bodyQ = true := by decide +kernel
 
-lemma Q2200 : (List.range' 2200 100).all bodyQ = true := by decide +kernel
+lemma Q2200 : (range' 2200 100).all bodyQ = true := by decide +kernel
 
-lemma Q2300 : (List.range' 2300 100).all bodyQ = true := by decide +kernel
+lemma Q2300 : (range' 2300 100).all bodyQ = true := by decide +kernel
 
-lemma Q2400 : (List.range' 2400 100).all bodyQ = true := by decide +kernel
+lemma Q2400 : (range' 2400 100).all bodyQ = true := by decide +kernel
 
-lemma Q2500 : (List.range' 2500 100).all bodyQ = true := by decide +kernel
+lemma Q2500 : (range' 2500 100).all bodyQ = true := by decide +kernel
 
-lemma Q2600 : (List.range' 2600 100).all bodyQ = true := by decide +kernel
+lemma Q2600 : (range' 2600 100).all bodyQ = true := by decide +kernel
 
-lemma Q2700 : (List.range' 2700 100).all bodyQ = true := by decide +kernel
+lemma Q2700 : (range' 2700 100).all bodyQ = true := by decide +kernel
 
-lemma Q2800 : (List.range' 2800 100).all bodyQ = true := by decide +kernel
+lemma Q2800 : (range' 2800 100).all bodyQ = true := by decide +kernel
 
-lemma Q2900 : (List.range' 2900 87).all bodyQ = true := by decide +kernel
+lemma Q2900 : (range' 2900 87).all bodyQ = true := by decide +kernel
 
 lemma Q_ok' (i : ℕ) (hi : i < 2987) : bodyQ i = true := by
-  by_cases c0 : i < 100
-  · exact chunk _ 0 100 i Q0 (by omega) (by omega)
-  by_cases c100 : i < 200
-  · exact chunk _ 100 100 i Q100 (by omega) (by omega)
-  by_cases c200 : i < 300
-  · exact chunk _ 200 100 i Q200 (by omega) (by omega)
-  by_cases c300 : i < 400
-  · exact chunk _ 300 100 i Q300 (by omega) (by omega)
-  by_cases c400 : i < 500
-  · exact chunk _ 400 100 i Q400 (by omega) (by omega)
-  by_cases c500 : i < 600
-  · exact chunk _ 500 100 i Q500 (by omega) (by omega)
-  by_cases c600 : i < 700
-  · exact chunk _ 600 100 i Q600 (by omega) (by omega)
-  by_cases c700 : i < 800
-  · exact chunk _ 700 100 i Q700 (by omega) (by omega)
-  by_cases c800 : i < 900
-  · exact chunk _ 800 100 i Q800 (by omega) (by omega)
-  by_cases c900 : i < 1000
-  · exact chunk _ 900 100 i Q900 (by omega) (by omega)
-  by_cases c1000 : i < 1100
-  · exact chunk _ 1000 100 i Q1000 (by omega) (by omega)
-  by_cases c1100 : i < 1200
-  · exact chunk _ 1100 100 i Q1100 (by omega) (by omega)
-  by_cases c1200 : i < 1300
-  · exact chunk _ 1200 100 i Q1200 (by omega) (by omega)
-  by_cases c1300 : i < 1400
-  · exact chunk _ 1300 100 i Q1300 (by omega) (by omega)
-  by_cases c1400 : i < 1500
-  · exact chunk _ 1400 100 i Q1400 (by omega) (by omega)
-  by_cases c1500 : i < 1600
-  · exact chunk _ 1500 100 i Q1500 (by omega) (by omega)
-  by_cases c1600 : i < 1700
-  · exact chunk _ 1600 100 i Q1600 (by omega) (by omega)
-  by_cases c1700 : i < 1800
-  · exact chunk _ 1700 100 i Q1700 (by omega) (by omega)
-  by_cases c1800 : i < 1900
-  · exact chunk _ 1800 100 i Q1800 (by omega) (by omega)
-  by_cases c1900 : i < 2000
-  · exact chunk _ 1900 100 i Q1900 (by omega) (by omega)
-  by_cases c2000 : i < 2100
-  · exact chunk _ 2000 100 i Q2000 (by omega) (by omega)
-  by_cases c2100 : i < 2200
-  · exact chunk _ 2100 100 i Q2100 (by omega) (by omega)
-  by_cases c2200 : i < 2300
-  · exact chunk _ 2200 100 i Q2200 (by omega) (by omega)
-  by_cases c2300 : i < 2400
-  · exact chunk _ 2300 100 i Q2300 (by omega) (by omega)
-  by_cases c2400 : i < 2500
-  · exact chunk _ 2400 100 i Q2400 (by omega) (by omega)
-  by_cases c2500 : i < 2600
-  · exact chunk _ 2500 100 i Q2500 (by omega) (by omega)
-  by_cases c2600 : i < 2700
-  · exact chunk _ 2600 100 i Q2600 (by omega) (by omega)
-  by_cases c2700 : i < 2800
-  · exact chunk _ 2700 100 i Q2700 (by omega) (by omega)
-  by_cases c2800 : i < 2900
-  · exact chunk _ 2800 100 i Q2800 (by omega) (by omega)
-  exact chunk _ 2900 87 i Q2900 (by omega) (by omega)
+  obtain ⟨q, r, hr, rfl⟩ : ∃ q r, r < 100 ∧ i = 100 * q + r := ⟨i / 100, i % 100, by omega, by omega⟩
+  have : q < 30 := by omega
+  interval_cases q
+  exacts [chunk _ 0 100 _ Q0, chunk _ 100 100 _ Q100, chunk _ 200 100 _ Q200, chunk _ 300 100 _ Q300, chunk _ 400 100 _ Q400, chunk _ 500 100 _ Q500, chunk _ 600 100 _ Q600, chunk _ 700 100 _ Q700, chunk _ 800 100 _ Q800, chunk _ 900 100 _ Q900, chunk _ 1000 100 _ Q1000, chunk _ 1100 100 _ Q1100, chunk _ 1200 100 _ Q1200, chunk _ 1300 100 _ Q1300, chunk _ 1400 100 _ Q1400, chunk _ 1500 100 _ Q1500, chunk _ 1600 100 _ Q1600, chunk _ 1700 100 _ Q1700, chunk _ 1800 100 _ Q1800, chunk _ 1900 100 _ Q1900, chunk _ 2000 100 _ Q2000, chunk _ 2100 100 _ Q2100, chunk _ 2200 100 _ Q2200, chunk _ 2300 100 _ Q2300, chunk _ 2400 100 _ Q2400, chunk _ 2500 100 _ Q2500, chunk _ 2600 100 _ Q2600, chunk _ 2700 100 _ Q2700, chunk _ 2800 100 _ Q2800, chunk _ 2900 87 _ Q2900]
 
 lemma L_step : ∀ i < 749, L.getD i 0 < L.getD (i + 1) 0 ∧ L.getD (i + 1) 0 < 6000 ∧ (L.getD (i + 1) 0).Prime ∧
     ∀ k < L.getD (i + 1) 0 - L.getD i 0 - 1, ¬ (L.getD i 0 + 1 + k).Prime := by
   intro i hi
   have h := L_ok' i hi
   unfold bodyL at h
-  simp only [List.all_eq_true, List.mem_range, Bool.and_eq_true, decide_eq_true_eq, Bool.not_eq_true'] at h
+  simp only [all_eq_true, List.mem_range, and_eq_true, decide_eq_true_eq, Bool.not_eq_true'] at h
   obtain ⟨⟨⟨h1, h2⟩, h3⟩, h4⟩ := h
   refine ⟨h1, h2, (pb_iff _ (by omega)).1 h3, fun k hk hp => ?_⟩
   have := h4 k hk
@@ -254,7 +177,7 @@ lemma L_lt : ∀ i < 750, L.getD i 0 < 6000 := by
 lemma L_zero : (L.getD 0 0).Prime := by
   rw [← pb_iff _ (by have := L_lt 0 (by omega); omega)]; decide +kernel
 
-lemma L_ok : ∀ i < 750, (L.getD i 0).Prime ∧ Nat.count Nat.Prime (L.getD i 0) = i := by
+lemma L_ok : ∀ i < 750, (L.getD i 0).Prime ∧ count Nat.Prime (L.getD i 0) = i := by
   intro i
   induction i with
   | zero => intro _; exact ⟨L_zero, by decide +kernel⟩
@@ -264,8 +187,8 @@ lemma L_ok : ∀ i < 750, (L.getD i 0).Prime ∧ Nat.count Nat.Prime (L.getD i 0
     obtain ⟨hlt, -, hp2, hgap⟩ := L_step i (by omega)
     refine ⟨hp2, ?_⟩
     have e : L.getD (i + 1) 0 = (L.getD i 0 + 1) + (L.getD (i + 1) 0 - L.getD i 0 - 1) := by omega
-    have h0 : Nat.count (fun k => Nat.Prime (L.getD i 0 + 1 + k)) (L.getD (i + 1) 0 - L.getD i 0 - 1) = 0 :=
-      Nat.count_iff_forall_not.mpr hgap
+    have h0 : count (fun k => Nat.Prime (L.getD i 0 + 1 + k)) (L.getD (i + 1) 0 - L.getD i 0 - 1) = 0 :=
+      Nat.count_iff_forall_not.2 hgap
     rw [e, Nat.count_add, Nat.count_succ, hc, if_pos hp, h0]
 
 lemma prime_eq (q : ℕ) (h1 : 0 < q) (h2 : q ≤ 750) : prime q = L.getD (q - 1) 0 := by
@@ -280,7 +203,7 @@ lemma Q_ok : ∀ i < 2987, ∃ q < 751, 0 < q ∧ q < i + 14 ∧ (i + 14 - q).Pr
   intro i hi
   have h := Q_ok' i hi
   unfold bodyQ at h
-  simp only [Bool.and_eq_true, decide_eq_true_eq] at h
+  simp only [and_eq_true, decide_eq_true_eq] at h
   obtain ⟨⟨⟨⟨⟨h1, hq⟩, h2⟩, h3⟩, h4⟩, h5⟩ := h
   generalize Qs.getD i 0 = q at *
   have a := L_lt (q - 1) (by omega)

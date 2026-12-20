@@ -1,4 +1,6 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1_H4_R1_H2_R1_H2_R2_H2_R1_H2_R1
+open List (all_eq_true any_eq_true)
+open Finset
 
 /-! The shared supplier of 613 and 967 is incompatible with unitary balance. -/
 
@@ -64,17 +66,17 @@ private theorem gap {c p K lo : ℕ} (xs ds fs : List ℕ)
   obtain ⟨m,eq⟩ := hd
   have em : c*m-1=p := by omega
   by_cases h : m<K
-  · have ht := of_decide_eq_true (List.all_eq_true.mp table m (List.mem_range.mpr h))
+  · have ht := of_decide_eq_true (all_eq_true.1 table m (List.mem_range.2 h))
     rw [em] at ht
     rcases ht with h|h|h|h|h
     · omega
     · contradiction
     · exact Or.inl h
-    · obtain ⟨d,hm',dv⟩ := List.any_eq_true.mp h
+    · obtain ⟨d,hm',dv⟩ := any_eq_true.1 h
       obtain ⟨dp,d2,d11,lt⟩ := good d hm'
       have dd : d ∣ p+1 := eq ▸ (of_decide_eq_true dv).trans (dvd_mul_left m c)
       exact (not_le_of_gt lt (hm d dp d2 (by simpa using d11) dd)).elim
-    · obtain ⟨d,_,cert⟩ := List.any_eq_true.mp h
+    · obtain ⟨d,_,cert⟩ := any_eq_true.1 h
       obtain ⟨h1,h2,h3⟩ := of_decide_eq_true cert
       exact (Nat.not_prime_of_dvd_of_ne h3 (by omega) (by omega) hp).elim
   · have hh := Nat.mul_le_mul_left c (Nat.le_of_not_gt h)
@@ -94,138 +96,104 @@ private theorem up_gen {p : ℕ} (c K lo : ℕ) (xs ds fs : List ℕ)
     (1+1/(c:ℚ))*W p ≤ W c := by
   have g := gap (c:=c) (K:=K) (lo:=lo) xs ds fs good table hp lb hn hd hm
   rcases g with h|h
-  · exact of_decide_eq_true (List.all_eq_true.mp hex p h)
+  · exact of_decide_eq_true (all_eq_true.1 hex p h)
   · have z := (bounds hp).2.trans (B_anti (a:=c*K-1) hca h)
     exact (mul_le_mul_of_nonneg_left z (by positivity : (0:ℚ) ≤ 1+1/(c:ℚ))).trans hfin
 
 set_option maxRecDepth 20000 in
+section
 set_option maxHeartbeats 3000000 in
+section
 private theorem up43 {p : ℕ} (hp : p.Prime) (lb : 3181 ≤ p) (hn : p ≠ 3697)
     (hd : 43 ∣ p+1) (hm : ∀ d : ℕ, d.Prime → d ≠ 2 → d ∉ ({11} : Finset ℕ) → d ∣ p+1 → 43 ≤ d) :
     (1+1/(43:ℚ))*W p ≤ W 43  := up_gen 43 194 3181 [5503,6277,6793] [3,5,29,37] [2,3,5,7,11,13,17,19,23,31,41,53,59,71]
     hp lb hn hd hm (by decide) (by decide +kernel) (by decide +kernel)
     (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 3000000 in
 private theorem up127 {p : ℕ} (hp : p.Prime) (lb : 2 ≤ p) (hn : p ≠ 3697)
     (hd : 127 ∣ p+1) (hm : ∀ d : ℕ, d.Prime → d ≠ 2 → d ∉ ({11} : Finset ℕ) → d ∣ p+1 → 127 ≤ d) :
     (1+1/(127:ℚ))*W p ≤ W 127  := up_gen 127 338 2 [32257,39877] [3,5,7,13,17,29,31,37,61,71,73,103] [2,3,5,7,11,13,17,19,23,29,31,37,41,43,47,59,61,67,71,73,97]
     hp lb hn hd hm (by decide) (by decide +kernel) (by decide +kernel)
     (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 3000000 in
 private theorem up241 {p : ℕ} (hp : p.Prime) (lb : 2 ≤ p) (hn : p ≠ 3697)
     (hd : 241 ∣ p+1) (hm : ∀ d : ℕ, d.Prime → d ≠ 2 → d ∉ ({11} : Finset ℕ) → d ∣ p+1 → 241 ≤ d) :
     (1+1/(241:ℚ))*W p ≤ W 241  := up_gen 241 430 2 [58321] [3,5,7,13,17,19,23,43,47,61,71,199,211] [2,3,5,7,11,13,17,19,23,29,31,37,41,43,47,53,59,61,67,71,73,83,97,101,107,109,113,127,131,157,173,197,199,211]
     hp lb hn hd hm (by decide) (by decide +kernel) (by decide +kernel)
     (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 3000000 in
 private theorem up5323 {p : ℕ} (hp : p.Prime) (lb : 2 ≤ p) (hn : p ≠ 3697)
     (hd : 5323 ∣ p+1) (hm : ∀ d : ℕ, d.Prime → d ≠ 2 → d ∉ ({11} : Finset ℕ) → d ∣ p+1 → 5323 ≤ d) :
     (1+1/(5323:ℚ))*W p ≤ W 5323  := up_gen 5323 58 2 [234211] [3,7] [2,3,5,7,13,23,29,67,97,109]
     hp lb hn hd hm (by decide) (by decide +kernel) (by decide +kernel)
     (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 3000000 in
 private theorem up5503 {p : ℕ} (hp : p.Prime) (lb : 2 ≤ p) (hn : p ≠ 3697)
     (hd : 5503 ∣ p+1) (hm : ∀ d : ℕ, d.Prime → d ≠ 2 → d ∉ ({11} : Finset ℕ) → d ∣ p+1 → 5503 ≤ d) :
     (1+1/(5503:ℚ))*W p ≤ W 5503  := up_gen 5503 706 2 [3874111] [3,5,7,13,17,23,29,37,43,101,127,137,157,199,223,313] [2,3,5,7,11,13,17,19,23,29,31,37,41,43,47,53,59,61,67,71,73,79,83,89,97,101,113,137,167,197,227,239,251,257,349,353,373,409,419,431,439,479,491,599,607,641,757,809,811,827,839,947,1063,1069,1181]
     hp lb hn hd hm (by decide) (by decide +kernel) (by decide +kernel)
     (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 3000000 in
 private theorem up6277 {p : ℕ} (hp : p.Prime) (lb : 2 ≤ p) (hn : p ≠ 3697)
     (hd : 6277 ∣ p+1) (hm : ∀ d : ℕ, d.Prime → d ≠ 2 → d ∉ ({11} : Finset ℕ) → d ∣ p+1 → 6277 ≤ d) :
     (1+1/(6277:ℚ))*W p ≤ W 6277  := up_gen 6277 4 2 [12553] [] [2]
     hp lb hn hd hm (by decide) (by decide +kernel) (by decide +kernel)
     (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 3000000 in
 private theorem up6793 {p : ℕ} (hp : p.Prime) (lb : 2 ≤ p) (hn : p ≠ 3697)
     (hd : 6793 ∣ p+1) (hm : ∀ d : ℕ, d.Prime → d ≠ 2 → d ∉ ({11} : Finset ℕ) → d ∣ p+1 → 6793 ≤ d) :
     (1+1/(6793:ℚ))*W p ≤ W 6793  := up_gen 6793 178 2 [1195567] [3,5,7,73] [2,3,5,7,11,13,17,19,23,29,31,41,43,47,53,61,71,103,127,181,197,257,293,709]
     hp lb hn hd hm (by decide) (by decide +kernel) (by decide +kernel)
     (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 3000000 in
 private theorem up8191 {p : ℕ} (hp : p.Prime) (lb : 2 ≤ p) (hn : p ≠ 3697)
     (hd : 8191 ∣ p+1) (hm : ∀ d : ℕ, d.Prime → d ≠ 2 → d ∉ ({11} : Finset ℕ) → d ∣ p+1 → 8191 ≤ d) :
     (1+1/(8191:ℚ))*W p ≤ W 8191  := up_gen 8191 4 2 [16381] [] [2]
     hp lb hn hd hm (by decide) (by decide +kernel) (by decide +kernel)
     (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 3000000 in
 private theorem up12553 {p : ℕ} (hp : p.Prime) (lb : 2 ≤ p) (hn : p ≠ 3697)
     (hd : 12553 ∣ p+1) (hm : ∀ d : ℕ, d.Prime → d ≠ 2 → d ∉ ({11} : Finset ℕ) → d ∣ p+1 → 12553 ≤ d) :
     (1+1/(12553:ℚ))*W p ≤ W 12553  := up_gen 12553 130 2 [1606783] [3,5,13,19] [2,3,5,7,11,13,17,19,23,29,31,37,43,53,59,73,83,97,151,173,233,251,457,661]
     hp lb hn hd hm (by decide) (by decide +kernel) (by decide +kernel)
     (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 3000000 in
 private theorem up16381 {p : ℕ} (hp : p.Prime) (lb : 2 ≤ p) (hn : p ≠ 3697)
     (hd : 16381 ∣ p+1) (hm : ∀ d : ℕ, d.Prime → d ≠ 2 → d ∉ ({11} : Finset ℕ) → d ∣ p+1 → 16381 ≤ d) :
     (1+1/(16381:ℚ))*W p ≤ W 16381  := up_gen 16381 46 2 [720763] [3,5,19] [2,3,5,7,13,17,19,89,181,397]
     hp lb hn hd hm (by decide) (by decide +kernel) (by decide +kernel)
     (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 3000000 in
 private theorem up32257 {p : ℕ} (hp : p.Prime) (lb : 2 ≤ p) (hn : p ≠ 3697)
     (hd : 32257 ∣ p+1) (hm : ∀ d : ℕ, d.Prime → d ≠ 2 → d ∉ ({11} : Finset ℕ) → d ∣ p+1 → 32257 ≤ d) :
     (1+1/(32257:ℚ))*W p ≤ W 32257  := up_gen 32257 4 2 [64513] [] [2]
     hp lb hn hd hm (by decide) (by decide +kernel) (by decide +kernel)
     (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 3000000 in
 private theorem up39877 {p : ℕ} (hp : p.Prime) (lb : 2 ≤ p) (hn : p ≠ 3697)
     (hd : 39877 ∣ p+1) (hm : ∀ d : ℕ, d.Prime → d ≠ 2 → d ∉ ({11} : Finset ℕ) → d ∣ p+1 → 39877 ≤ d) :
     (1+1/(39877:ℚ))*W p ≤ W 39877  := up_gen 39877 178 2 [7018351] [3,5,31,37,67] [2,3,5,7,11,13,17,19,23,31,37,47,59,61,67,83,127,137,139,157,173,181,421,683,1493,1559]
     hp lb hn hd hm (by decide) (by decide +kernel) (by decide +kernel)
     (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 3000000 in
 private theorem up58321 {p : ℕ} (hp : p.Prime) (lb : 2 ≤ p) (hn : p ≠ 3697)
     (hd : 58321 ∣ p+1) (hm : ∀ d : ℕ, d.Prime → d ≠ 2 → d ∉ ({11} : Finset ℕ) → d ∣ p+1 → 58321 ≤ d) :
     (1+1/(58321:ℚ))*W p ≤ W 58321  := up_gen 58321 16 2 [466567] [] [2,3,5,7,17,73]
     hp lb hn hd hm (by decide) (by decide +kernel) (by decide +kernel)
     (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 3000000 in
 private theorem up64513 {p : ℕ} (hp : p.Prime) (lb : 2 ≤ p) (hn : p ≠ 3697)
     (hd : 64513 ∣ p+1) (hm : ∀ d : ℕ, d.Prime → d ≠ 2 → d ∉ ({11} : Finset ℕ) → d ∣ p+1 → 64513 ≤ d) :
     (1+1/(64513:ℚ))*W p ≤ W 64513  := up_gen 64513 312 2 [] [3,5,7,13,17,37,47,71,97,103] [2,3,5,7,11,13,17,19,23,29,31,37,43,47,53,71,83,101,103,109,139,157,191,223,239,257,419,433,547,761,829,1231,1289,1399,2861,3191]
     hp lb hn hd hm (by decide) (by decide +kernel) (by decide +kernel)
     (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 3000000 in
 private theorem up117127 {p : ℕ} (hp : p.Prime) (lb : 2 ≤ p) (hn : p ≠ 3697)
     (hd : 117127 ∣ p+1) (hm : ∀ d : ℕ, d.Prime → d ≠ 2 → d ∉ ({11} : Finset ℕ) → d ∣ p+1 → 117127 ≤ d) :
     (1+1/(117127:ℚ))*W p ≤ W 117127  := up_gen 117127 172 2 [] [3,5,13,23,29] [2,3,5,7,11,13,17,19,23,29,31,41,43,79,83,109,151,163,257,347,433,461,577,619,631,1097,2111,2609]
     hp lb hn hd hm (by decide) (by decide +kernel) (by decide +kernel)
     (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 3000000 in
 private theorem up131071 {p : ℕ} (hp : p.Prime) (lb : 2 ≤ p) (hn : p ≠ 3697)
     (hd : 131071 ∣ p+1) (hm : ∀ d : ℕ, d.Prime → d ≠ 2 → d ∉ ({11} : Finset ℕ) → d ∣ p+1 → 131071 ≤ d) :
     (1+1/(131071:ℚ))*W p ≤ W 131071  := up_gen 131071 34 2 [4194271] [3,7] [2,3,5,7,11,13,17,311]
     hp lb hn hd hm (by decide) (by decide +kernel) (by decide +kernel)
     (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 3000000 in
 private theorem up234211 {p : ℕ} (hp : p.Prime) (lb : 2 ≤ p) (hn : p ≠ 3697)
     (hd : 234211 ∣ p+1) (hm : ∀ d : ℕ, d.Prime → d ≠ 2 → d ∉ ({11} : Finset ℕ) → d ∣ p+1 → 234211 ≤ d) :
     (1+1/(234211:ℚ))*W p ≤ W 234211  := up_gen 234211 4 2 [468421] [] [2]
     hp lb hn hd hm (by decide) (by decide +kernel) (by decide +kernel)
     (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 3000000 in
 private theorem up466567 {p : ℕ} (hp : p.Prime) (lb : 2 ≤ p) (hn : p ≠ 3697)
     (hd : 466567 ∣ p+1) (hm : ∀ d : ℕ, d.Prime → d ≠ 2 → d ∉ ({11} : Finset ℕ) → d ∣ p+1 → 466567 ≤ d) :
     (1+1/(466567:ℚ))*W p ≤ W 466567  := up_gen 466567 44 2 [] [3] [2,3,5,7,11,13,19,23,31,53,61,277]
     hp lb hn hd hm (by decide) (by decide +kernel) (by decide +kernel)
     (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 3000000 in
 private theorem up468421 {p : ℕ} (hp : p.Prime) (lb : 2 ≤ p) (hn : p ≠ 3697)
     (hd : 468421 ∣ p+1) (hm : ∀ d : ℕ, d.Prime → d ≠ 2 → d ∉ ({11} : Finset ℕ) → d ∣ p+1 → 468421 ≤ d) :
     (1+1/(468421:ℚ))*W p ≤ W 468421  := up_gen 468421 44 2 [] [3] [2,3,5,7,13,29,43,67,463,487]
@@ -237,17 +205,15 @@ private theorem shortBand (j K : ℕ) (E : Finset ℕ) (ds : List ℕ)
     (tab : ((List.range K).all fun k => let t := 2^k*11^j-1
       decide (k=0 ∨ t=1 ∨ t ∈ E ∨ (ds.any fun d => decide (1 < d ∧ d < t ∧ d ∣ t)) = true)) = true)
     (k : Fin K) (hk : 1 ≤ k.val) (hp : (2^k.val*11^j-1).Prime) : 2^k.val*11^j-1 ∈ E := by
-  have hh := of_decide_eq_true (List.all_eq_true.mp tab k.val (List.mem_range.mpr k.isLt))
+  have hh := of_decide_eq_true (all_eq_true.1 tab k.val (List.mem_range.2 k.isLt))
   rcases hh with hh|hh|hh|hh
   · omega
   · exact (Nat.not_prime_one (hh ▸ hp)).elim
   · exact hh
-  · obtain ⟨d,_,cert⟩ := List.any_eq_true.mp hh
+  · obtain ⟨d,_,cert⟩ := any_eq_true.1 hh
     obtain ⟨h1,h2,h3⟩ := of_decide_eq_true cert
     exact (Nat.not_prime_of_dvd_of_ne h3 (by omega) (by omega) hp).elim
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 3000000 in
 private theorem band6 (T : Finset ℕ) (hp : ∀ q ∈ T, q.Prime)
     (hf : ∀ q ∈ T, ∃ k, 1 ≤ k ∧ q+1=2^k*11^6) :
     ∏ q ∈ T, W q ≤ (2500000353/2500000000 : ℚ) := by
@@ -255,59 +221,49 @@ private theorem band6 (T : Finset ℕ) (hp : ∀ q ∈ T, q.Prime)
     (by decide) (by decide) (by simp) (shortBand 6 4 ∅ [3,7,457] (by decide +kernel)) hp hf).trans
   decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 3000000 in
 private theorem band5 (T : Finset ℕ) (hp : ∀ q ∈ T, q.Prime)
     (hf : ∀ q ∈ T, ∃ k, 1 ≤ k ∧ q+1=2^k*11^5) :
     ∏ q ∈ T, W q ≤ (10000003881/10000000000 : ℚ) := by
   apply (finite_fiber W (fun q hq => ⟨lower hq,(bounds hq).2⟩) 5 7 {10307263}
-    (by decide) (by decide) (by intro q h; simp only [Finset.mem_singleton] at h; subst q; norm_num) (shortBand 5 7 {10307263} [3,5,7] (by decide +kernel)) hp hf).trans
+    (by decide) (by decide) (by intro q h; simp only [mem_singleton] at h; subst q; norm_num) (shortBand 5 7 {10307263} [3,5,7] (by decide +kernel)) hp hf).trans
   decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 3000000 in
 private theorem band4 (T : Finset ℕ) (hp : ∀ q ∈ T, q.Prime)
     (hf : ∀ q ∈ T, ∃ k, 1 ≤ k ∧ q+1=2^k*11^4) :
     ∏ q ∈ T, W q ≤ (10000091707/10000000000 : ℚ) := by
   apply (finite_fiber W (fun q hq => ⟨lower hq,(bounds hq).2⟩) 4 10 {117127,7496191}
-    (by decide) (by decide) (by intro q h; simp only [Finset.mem_insert, Finset.mem_singleton] at h; rcases h with rfl|rfl <;> norm_num) (shortBand 4 10 {117127,7496191} [3,7,257] (by decide +kernel)) hp hf).trans
+    (by decide) (by decide) (by intro q h; simp only [mem_insert, mem_singleton] at h; rcases h with rfl|rfl <;> norm_num) (shortBand 4 10 {117127,7496191} [3,7,257] (by decide +kernel)) hp hf).trans
   decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 3000000 in
 private theorem band3 (T : Finset ℕ) (hp : ∀ q ∈ T, q.Prime)
     (hf : ∀ q ∈ T, ∃ k, 1 ≤ k ∧ q+1=2^k*11^3) :
     ∏ q ∈ T, W q ≤ (10001945503/10000000000 : ℚ) := by
   apply (finite_fiber W (fun q hq => ⟨lower hq,(bounds hq).2⟩) 3 14 {5323}
-    (by decide) (by decide) (by intro q h; simp only [Finset.mem_singleton] at h; subst q; norm_num) (shortBand 3 14 {5323} [3,5,7,83] (by decide +kernel)) hp hf).trans
+    (by decide) (by decide) (by intro q h; simp only [mem_singleton] at h; subst q; norm_num) (shortBand 3 14 {5323} [3,5,7,83] (by decide +kernel)) hp hf).trans
   decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 3000000 in
 private theorem band2 (T : Finset ℕ) (hp : ∀ q ∈ T, q.Prime)
     (hf : ∀ q ∈ T, ∃ k, 1 ≤ k ∧ q+1=2^k*11^2) :
     ∏ q ∈ T, W q ≤ (10052076421/10000000000 : ℚ) := by
   apply (finite_fiber W (fun q hq => ⟨lower hq,(bounds hq).2⟩) 2 17 {241,967}
-    (by decide) (by decide) (by intro q h; simp only [Finset.mem_insert, Finset.mem_singleton] at h; rcases h with rfl|rfl <;> norm_num) (shortBand 2 17 {241,967} [3,7,17,23,41] (by decide +kernel)) hp hf).trans
+    (by decide) (by decide) (by intro q h; simp only [mem_insert, mem_singleton] at h; rcases h with rfl|rfl <;> norm_num) (shortBand 2 17 {241,967} [3,7,17,23,41] (by decide +kernel)) hp hf).trans
   decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 3000000 in
 private theorem band1 (T : Finset ℕ) (hp : ∀ q ∈ T, q.Prime)
     (hf : ∀ q ∈ T, ∃ k, 1 ≤ k ∧ q+1=2^k*11^1) :
     ∏ q ∈ T, W q ≤ (5117509937/5000000000 : ℚ) := by
   apply (finite_fiber W (fun q hq => ⟨lower hq,(bounds hq).2⟩) 1 20 {43}
-    (by decide) (by decide) (by intro q h; simp only [Finset.mem_singleton] at h; subst q; norm_num) (shortBand 1 20 {43} [3,5,7,19,229,743] (by decide +kernel)) hp hf).trans
+    (by decide) (by decide) (by intro q h; simp only [mem_singleton] at h; subst q; norm_num) (shortBand 1 20 {43} [3,5,7,19,229,743] (by decide +kernel)) hp hf).trans
   decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 3000000 in
 private theorem band0 (T : Finset ℕ) (hp : ∀ q ∈ T, q.Prime)
     (hf : ∀ q ∈ T, ∃ k, 1 ≤ k ∧ q+1=2^k*11^0) :
     ∏ q ∈ T, W q ≤ (19435461339/10000000000 : ℚ) := by
   apply (finite_fiber W (fun q hq => ⟨lower hq,(bounds hq).2⟩) 0 24 {3,7,31,127,8191,131071,524287}
-    (by decide) (by decide) (by intro q h; simp only [Finset.mem_insert, Finset.mem_singleton] at h; rcases h with rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> norm_num) (shortBand 0 24 {3,7,31,127,8191,131071,524287} [3,7,23,47] (by decide +kernel)) hp hf).trans
+    (by decide) (by decide) (by intro q h; simp only [mem_insert, mem_singleton] at h; rcases h with rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> norm_num) (shortBand 0 24 {3,7,31,127,8191,131071,524287} [3,7,23,47] (by decide +kernel)) hp hf).trans
   decide +kernel
+end
+end
 
 private theorem leaves (L : Finset ℕ) (hp : ∀ q ∈ L, q.Prime ∧ q ≠ 2)
     (hL : ∀ q ∈ L, ∀ c : ℕ, c.Prime → c ≠ 2 → c ∣ q+1 → c ∈ ({11} : Finset ℕ)) :
@@ -327,7 +283,7 @@ private theorem leaves (L : Finset ℕ) (hp : ∀ q ∈ L, q.Prime ∧ q ≠ 2)
   choose! k j hk he using hkj
   have tail7 (T : Finset ℕ) (hT : T ⊆ L) (hj : ∀ q ∈ T, 7 ≤ j q) :
       ∏ q ∈ T, W q ≤ (19487171/19487168 : ℚ) := by
-    refine (Finset.prod_le_prod (fun q hq => (zero_le_one.trans (lower (hp q (hT hq)).1)))
+    refine (prod_le_prod (fun q hq => (zero_le_one.trans (lower (hp q (hT hq)).1)))
       (fun q hq => (bounds (hp q (hT hq)).1).2)).trans ?_
     exact (zleaf_bound (z:=11) (by decide) 7 (by decide) T
       (fun q hq => ⟨k q,j q,hk q (hT hq),hj q hq,he q (hT hq)⟩)).trans (by decide +kernel)
@@ -429,22 +385,7 @@ private theorem impossible {m e t v : ℕ} {P : Finset ℕ} (hP : ∀ p ∈ P, p
     · rw [s3 967 (by norm_num) (by decide) (by decide) p hp v hv hd ((by decide : 967 ∣ 592771).trans dv)]
       have hb := (bounds (hP v hv).1).2.trans (B_anti (a:=18968671) (by decide) vlo)
       exact (mul_le_mul_of_nonneg_left hb (by positivity : (0:ℚ) ≤ 1+1/(967:ℚ))).trans (by decide +kernel)
-    · exact up5323 (hP p hp).1 (hP p hp).1.two_le hnot hd hmin
-    · exact up5503 (hP p hp).1 (hP p hp).1.two_le hnot hd hmin
-    · exact up6277 (hP p hp).1 (hP p hp).1.two_le hnot hd hmin
-    · exact up6793 (hP p hp).1 (hP p hp).1.two_le hnot hd hmin
-    · exact up8191 (hP p hp).1 (hP p hp).1.two_le hnot hd hmin
-    · exact up12553 (hP p hp).1 (hP p hp).1.two_le hnot hd hmin
-    · exact up16381 (hP p hp).1 (hP p hp).1.two_le hnot hd hmin
-    · exact up32257 (hP p hp).1 (hP p hp).1.two_le hnot hd hmin
-    · exact up39877 (hP p hp).1 (hP p hp).1.two_le hnot hd hmin
-    · exact up58321 (hP p hp).1 (hP p hp).1.two_le hnot hd hmin
-    · exact up64513 (hP p hp).1 (hP p hp).1.two_le hnot hd hmin
-    · exact up117127 (hP p hp).1 (hP p hp).1.two_le hnot hd hmin
-    · exact up131071 (hP p hp).1 (hP p hp).1.two_le hnot hd hmin
-    · exact up234211 (hP p hp).1 (hP p hp).1.two_le hnot hd hmin
-    · exact up466567 (hP p hp).1 (hP p hp).1.two_le hnot hd hmin
-    · exact up468421 (hP p hp).1 (hP p hp).1.two_le hnot hd hmin
+    exacts [up5323 (hP p hp).1 (hP p hp).1.two_le hnot hd hmin, up5503 (hP p hp).1 (hP p hp).1.two_le hnot hd hmin, up6277 (hP p hp).1 (hP p hp).1.two_le hnot hd hmin, up6793 (hP p hp).1 (hP p hp).1.two_le hnot hd hmin, up8191 (hP p hp).1 (hP p hp).1.two_le hnot hd hmin, up12553 (hP p hp).1 (hP p hp).1.two_le hnot hd hmin, up16381 (hP p hp).1 (hP p hp).1.two_le hnot hd hmin, up32257 (hP p hp).1 (hP p hp).1.two_le hnot hd hmin, up39877 (hP p hp).1 (hP p hp).1.two_le hnot hd hmin, up58321 (hP p hp).1 (hP p hp).1.two_le hnot hd hmin, up64513 (hP p hp).1 (hP p hp).1.two_le hnot hd hmin, up117127 (hP p hp).1 (hP p hp).1.two_le hnot hd hmin, up131071 (hP p hp).1 (hP p hp).1.two_le hnot hd hmin, up234211 (hP p hp).1 (hP p hp).1.two_le hnot hd hmin, up466567 (hP p hp).1 (hP p hp).1.two_le hnot hd hmin, up468421 (hP p hp).1 (hP p hp).1.two_le hnot hd hmin]
   obtain ⟨L,hLP,hL,htot⟩ := master_gen hP hK (pow_pos (by decide : 0<11) e) E W
     (fun p hp => bounds (hP p hp).1) transW
   have h2m : 1+1/(2:ℚ)^m ≤ 1+1/(2:ℚ)^20 := by
@@ -457,7 +398,7 @@ private theorem impossible {m e t v : ℕ} {P : Finset ℕ} (hP : ∀ p ∈ P, p
     linarith
   have lcap := leaves L (fun q hq => hP q (hLP hq)) hL
   have upper := mul_le_mul (mul_le_mul h2m h11e (by positivity) (by positivity)) lcap
-    (Finset.prod_nonneg fun q hq => zero_le_one.trans (lower (hP q (hLP hq)).1)) (by positivity)
+    (prod_nonneg fun q hq => zero_le_one.trans (lower (hP q (hLP hq)).1)) (by positivity)
   exact (not_le_of_gt (by decide +kernel :
     (1+1/(2:ℚ)^20)*(1+1/(11:ℚ)^6)*(19999912217/10000000000 : ℚ) < 2)) (htot.trans upper)
 end SharedDonor
@@ -470,14 +411,14 @@ theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1_H4_R1_H2_
   intro n hn hu e22 he e3 e5 e7 hbig hm h20 h28 hn7 hn13 hn43 h307 h127 h241 ht hx hy shared
   have he6 : 6≤n.factorization 11 := le_trans (by decide : 6≤22) e22
   have hn0 := hn.2.ne'
-  have h11pf : 11 ∈ n.primeFactors := Nat.mem_primeFactors.mpr
+  have h11pf : 11 ∈ n.primeFactors := Nat.mem_primeFactors.2
     ⟨by norm_num, Nat.dvd_of_factorization_pos (ne_of_gt (lt_of_lt_of_le (by decide : 0<22) e22)), hn0⟩
   have hs {p : ℕ} (hp : p ∈ n.primeFactors) (hp2 : p ≠ 2) (hp11 : p ≠ 11) :
       n.factorization p = 1 := by
-    have hpr := (Nat.mem_primeFactors.mp hp).1
+    have hpr := (Nat.mem_primeFactors.1 hp).1
     have hpos := hpr.factorization_pos_of_dvd hn0 (Nat.dvd_of_mem_primeFactors hp)
     by_contra hne
-    exact hp11 ((hu p).mp ⟨hpr,hp2,(hpr.pow_dvd_iff_le_factorization hn0).mpr (by clear * - hpos hne; omega)⟩)
+    exact hp11 ((hu p).1 ⟨hpr,hp2,(hpr.pow_dvd_iff_le_factorization hn0).2 (by clear * - hpos hne; omega)⟩)
   let P := (n.primeFactors.erase 2).filter (fun p => ¬ p ∈ ({11} : Finset ℕ))
   obtain ⟨hP,E⟩ := kernel_balance_one hn h11pf (by decide) (fun p hp h2 h11 => hs hp h2 h11)
   change ∀ p ∈ P, p.Prime ∧ p ≠ 2 at hP
@@ -485,11 +426,11 @@ theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1_H4_R1_H2_
     2^(n.factorization 2+1)*11^n.factorization 11*(∏ p ∈ P, p) at E
   rw [Nat.factorization_def n Nat.prime_two] at E
   have mem {q : ℕ} (hq : q ∈ n.primeFactors) (h : 11<q) : q ∈ P :=
-    Finset.mem_filter.mpr ⟨Finset.mem_erase.mpr ⟨ne_of_gt (lt_trans (by decide : 2<11) h),hq⟩,by simpa only [Finset.mem_singleton] using (ne_of_gt h)⟩
+    mem_filter.2 ⟨mem_erase.2 ⟨ne_of_gt (lt_trans (by decide : 2<11) h),hq⟩,by simpa only [mem_singleton] using (ne_of_gt h)⟩
   obtain ⟨t,htp,_,tlo,dt,_⟩ := ht
-  have m307 : 307∈P := mem (Nat.mem_primeFactors.mpr ⟨by norm_num,h307,hn0⟩) (by decide)
+  have m307 : 307∈P := mem (Nat.mem_primeFactors.2 ⟨by norm_num,h307,hn0⟩) (by decide)
   have mt : t∈P := mem htp (lt_of_lt_of_le (by decide : 11<3181) tlo)
   obtain ⟨d613,_,v,vpf,_,vlo,dv⟩ := shared
-  have m613 : 613 ∈ P := mem (Nat.mem_primeFactors.mpr ⟨by norm_num,d613,hn0⟩) (by decide)
+  have m613 : 613 ∈ P := mem (Nat.mem_primeFactors.2 ⟨by norm_num,d613,hn0⟩) (by decide)
   exact False.elim (SharedDonor.impossible hP hbig he6 he hm E m307 m613 mt tlo dt
     (mem vpf (lt_of_lt_of_le (by decide : 11 < 18968671) vlo)) vlo dv)
