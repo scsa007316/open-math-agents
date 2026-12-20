@@ -1,8 +1,11 @@
 import OMAReductions.R_IrvingLeather_irving_leather_pow_two_R1
 import Mathlib.Tactic
+open Bool (or_eq_true)
+open List (all_eq_true)
+open Nat (ble land lor)
+open Finset (univ)
 
 -- Step IrvingLeather.irving_leather_pow_two.R1.H2: hypothesis H2 of reduction IrvingLeather.irving_leather_pow_two.R1
--- Credit: @tatashbar
 
 /-! No profile of size 4 has more than 10 stable matchings (Eilers 1999, by computer search).
 
@@ -406,33 +409,33 @@ The mask `B` collects the matchings blocked by a pair of decided agents. A branc
 as at least 14 of the 24 matchings are blocked. -/
 
 def chk6 (u0 u1 u2 u3 : R) (B : Nat) : Bool :=
-  W3.all fun v3 => Nat.ble 14 (pc (Nat.lor (Nat.lor (Nat.lor (Nat.lor B (Nat.land u0.2.2.2 v3.1))
-    (Nat.land u1.2.2.2 v3.2.1)) (Nat.land u2.2.2.2 v3.2.2.1)) (Nat.land u3.2.2.2 v3.2.2.2)))
+  W3.all fun v3 => ble 14 (pc (lor (lor (lor (lor B (land u0.2.2.2 v3.1))
+    (land u1.2.2.2 v3.2.1)) (land u2.2.2.2 v3.2.2.1)) (land u3.2.2.2 v3.2.2.2)))
 
 def chk5 (u0 u1 u2 v0 v1 v2 : R) (B : Nat) : Bool :=
-  M3.all fun u3 => force (Nat.lor (Nat.lor (Nat.lor B (Nat.land u3.1 v0.2.2.2))
-    (Nat.land u3.2.1 v1.2.2.2)) (Nat.land u3.2.2.1 v2.2.2.2))
-    fun B5 => Nat.ble 14 (pc B5) || chk6 u0 u1 u2 u3 B5
+  M3.all fun u3 => force (lor (lor (lor B (land u3.1 v0.2.2.2))
+    (land u3.2.1 v1.2.2.2)) (land u3.2.2.1 v2.2.2.2))
+    fun B5 => ble 14 (pc B5) || chk6 u0 u1 u2 u3 B5
 
 def chk4 (u0 u1 u2 v0 v1 : R) (B : Nat) : Bool :=
-  W2.all fun v2 => force (Nat.lor (Nat.lor (Nat.lor B (Nat.land u0.2.2.1 v2.1))
-    (Nat.land u1.2.2.1 v2.2.1)) (Nat.land u2.2.2.1 v2.2.2.1))
-    fun B4 => Nat.ble 14 (pc B4) || chk5 u0 u1 u2 v0 v1 v2 B4
+  W2.all fun v2 => force (lor (lor (lor B (land u0.2.2.1 v2.1))
+    (land u1.2.2.1 v2.2.1)) (land u2.2.2.1 v2.2.2.1))
+    fun B4 => ble 14 (pc B4) || chk5 u0 u1 u2 v0 v1 v2 B4
 
 def chk3 (u0 u1 v0 v1 : R) (B : Nat) : Bool :=
-  M2.all fun u2 => force (Nat.lor (Nat.lor B (Nat.land u2.1 v0.2.2.1)) (Nat.land u2.2.1 v1.2.2.1))
-    fun B3 => Nat.ble 14 (pc B3) || chk4 u0 u1 u2 v0 v1 B3
+  M2.all fun u2 => force (lor (lor B (land u2.1 v0.2.2.1)) (land u2.2.1 v1.2.2.1))
+    fun B3 => ble 14 (pc B3) || chk4 u0 u1 u2 v0 v1 B3
 
 def chk2 (u0 u1 v0 : R) (B : Nat) : Bool :=
-  W1.all fun v1 => force (Nat.lor (Nat.lor B (Nat.land u0.2.1 v1.1)) (Nat.land u1.2.1 v1.2.1))
-    fun B2 => Nat.ble 14 (pc B2) || chk3 u0 u1 v0 v1 B2
+  W1.all fun v1 => force (lor (lor B (land u0.2.1 v1.1)) (land u1.2.1 v1.2.1))
+    fun B2 => ble 14 (pc B2) || chk3 u0 u1 v0 v1 B2
 
 def chk1b (u0 u1 v0 : R) (B : Nat) : Bool :=
-  force (Nat.lor B (Nat.land u1.1 v0.2.1)) fun B1 => Nat.ble 14 (pc B1) || chk2 u0 u1 v0 B1
+  force (lor B (land u1.1 v0.2.1)) fun B1 => ble 14 (pc B1) || chk2 u0 u1 v0 B1
 
 def chk1 (u0 v0 : R) (B : Nat) : Bool := M1.all fun u1 => chk1b u0 u1 v0 B
 
-def chk0a (v0 : R) : Bool := chk1 u0 v0 (Nat.land u0.1 v0.1)
+def chk0a (v0 : R) : Bool := chk1 u0 v0 (land u0.1 v0.1)
 
 def chk0 : Bool := W0.all chk0a
 
@@ -442,10 +445,10 @@ def chk0 : Bool := W0.all chk0a
 def MS (p : Profile 4) (B : Nat) : Prop :=
   ∀ j : Fin 24, B.testBit j = true → ¬ IsStable p (permOf j)
 
-theorem MS_or {p : Profile 4} {B C : Nat} (hB : MS p B) (hC : MS p C) : MS p (Nat.lor B C) := by
+theorem MS_or {p : Profile 4} {B C : Nat} (hB : MS p B) (hC : MS p C) : MS p (lor B C) := by
   intro j hj
   have hj' : (B ||| C).testBit j = true := hj
-  rw [Nat.testBit_lor, Bool.or_eq_true] at hj'
+  rw [Nat.testBit_lor, or_eq_true] at hj'
   rcases hj' with h | h
   · exact hB j h
   · exact hC j h
@@ -454,7 +457,7 @@ theorem MS_and {p : Profile 4} {a b : Fin 24} {ru rv : R} (m w : Fin 4)
     (ha : permOf a = p.manRank m) (hb : permOf b = p.womanRank w)
     (hu : ∀ (w : Fin 4) (j : Fin 24), (cmp ru w).testBit j = true → T a w < T a (T j m))
     (hv : ∀ (m : Fin 4) (j : Fin 24), (cmp rv m).testBit j = true → T b m < T b (Ti j w)) :
-    MS p (Nat.land (cmp ru w) (cmp rv m)) := by
+    MS p (land (cmp ru w) (cmp rv m)) := by
   intro j hj hs
   have hj' : (cmp ru w &&& cmp rv m).testBit j = true := hj
   rw [Nat.testBit_land, Bool.and_eq_true] at hj'
@@ -471,7 +474,7 @@ theorem MS_and {p : Profile 4} {a b : Fin 24} {ru rv : R} (m w : Fin 4)
     exact h2
 
 theorem pc_eq (B : Nat) :
-    pc B = (Finset.univ.filter fun j : Fin 24 => B.testBit j = true).card := by
+    pc B = (univ.filter fun j : Fin 24 => B.testBit j = true).card := by
   rw [Finset.card_filter]
   have h : ∀ j : Fin 24, (if B.testBit j = true then 1 else 0) = B / 2 ^ (j : ℕ) % 2 := by
     intro j
@@ -483,7 +486,7 @@ theorem pc_eq (B : Nat) :
   norm_num
   ring
 
-theorem prune {p : Profile 4} {B : Nat} (hB : MS p B) (h : Nat.ble 14 (pc B) = true) :
+theorem prune {p : Profile 4} {B : Nat} (hB : MS p B) (h : ble 14 (pc B) = true) :
     numStableMatchings p ≤ 10 := by
   classical
   have h14 : 14 ≤ pc B := Nat.le_of_ble_eq_true h
@@ -513,95 +516,72 @@ theorem t0_1 : chk0a w0x1 = true := by decide +kernel
 
 theorem t0_2 : chk0a w0x2 = true := by decide +kernel
 
-theorem t3_0 : chk1b u0 m1x0 w0x3 (Nat.land u0.1 w0x3.1) = true := by decide +kernel
+theorem ckd1 (ν1 : _) (h : chk1b u0 ν1 w0x3 (land u0.1 w0x3.1) = true := by decide +kernel) :
+    chk1b u0 ν1 w0x3 (land u0.1 w0x3.1) = true := h
 
-theorem t3_1 : chk1b u0 m1x1 w0x3 (Nat.land u0.1 w0x3.1) = true := by decide +kernel
+def t3_0 := ckd1 m1x0
 
-theorem t3_2 : chk1b u0 m1x2 w0x3 (Nat.land u0.1 w0x3.1) = true := by decide +kernel
+def t3_1 := ckd1 m1x1
 
-theorem t3_3 : chk1b u0 m1x3 w0x3 (Nat.land u0.1 w0x3.1) = true := by decide +kernel
+def t3_2 := ckd1 m1x2
 
-theorem t3_4 : chk1b u0 m1x4 w0x3 (Nat.land u0.1 w0x3.1) = true := by decide +kernel
+def t3_3 := ckd1 m1x3
 
-theorem t3_5 : chk1b u0 m1x5 w0x3 (Nat.land u0.1 w0x3.1) = true := by decide +kernel
+def t3_4 := ckd1 m1x4
 
-theorem t3_6 : chk1b u0 m1x6 w0x3 (Nat.land u0.1 w0x3.1) = true := by decide +kernel
+def t3_5 := ckd1 m1x5
 
-theorem t3_7 : chk1b u0 m1x7 w0x3 (Nat.land u0.1 w0x3.1) = true := by decide +kernel
+def t3_6 := ckd1 m1x6
 
-theorem t3_8 : chk1b u0 m1x8 w0x3 (Nat.land u0.1 w0x3.1) = true := by decide +kernel
+def t3_7 := ckd1 m1x7
 
-theorem t3_9 : chk1b u0 m1x9 w0x3 (Nat.land u0.1 w0x3.1) = true := by decide +kernel
+def t3_8 := ckd1 m1x8
 
-theorem t3_10 : chk1b u0 m1x10 w0x3 (Nat.land u0.1 w0x3.1) = true := by decide +kernel
+def t3_9 := ckd1 m1x9
 
-theorem t3_11 : chk1b u0 m1x11 w0x3 (Nat.land u0.1 w0x3.1) = true := by decide +kernel
+def t3_10 := ckd1 m1x10
 
-theorem t3_12 : chk1b u0 m1x12 w0x3 (Nat.land u0.1 w0x3.1) = true := by decide +kernel
+def t3_11 := ckd1 m1x11
 
-theorem t3_13 : chk1b u0 m1x13 w0x3 (Nat.land u0.1 w0x3.1) = true := by decide +kernel
+def t3_12 := ckd1 m1x12
 
-theorem t3_14 : chk1b u0 m1x14 w0x3 (Nat.land u0.1 w0x3.1) = true := by decide +kernel
+def t3_13 := ckd1 m1x13
 
-theorem t3_15 : chk1b u0 m1x15 w0x3 (Nat.land u0.1 w0x3.1) = true := by decide +kernel
+def t3_14 := ckd1 m1x14
 
-theorem t3_16 : chk1b u0 m1x16 w0x3 (Nat.land u0.1 w0x3.1) = true := by decide +kernel
+def t3_15 := ckd1 m1x15
 
-theorem t3_17 : chk1b u0 m1x17 w0x3 (Nat.land u0.1 w0x3.1) = true := by decide +kernel
+def t3_16 := ckd1 m1x16
 
-theorem t3_18 : chk1b u0 m1x18 w0x3 (Nat.land u0.1 w0x3.1) = true := by decide +kernel
+def t3_17 := ckd1 m1x17
 
-theorem t3_19 : chk1b u0 m1x19 w0x3 (Nat.land u0.1 w0x3.1) = true := by decide +kernel
+def t3_18 := ckd1 m1x18
 
-theorem t3_20 : chk1b u0 m1x20 w0x3 (Nat.land u0.1 w0x3.1) = true := by decide +kernel
+def t3_19 := ckd1 m1x19
 
-theorem t3_21 : chk1b u0 m1x21 w0x3 (Nat.land u0.1 w0x3.1) = true := by decide +kernel
+def t3_20 := ckd1 m1x20
 
-theorem t3_22 : chk1b u0 m1x22 w0x3 (Nat.land u0.1 w0x3.1) = true := by decide +kernel
+def t3_21 := ckd1 m1x21
 
-theorem t3_23 : chk1b u0 m1x23 w0x3 (Nat.land u0.1 w0x3.1) = true := by decide +kernel
+def t3_22 := ckd1 m1x22
+
+def t3_23 := ckd1 m1x23
 
 theorem t0_3 : chk0a w0x3 = true := by
   unfold chk0a chk1
-  refine List.all_eq_true.mpr ?_
+  refine all_eq_true.mpr ?_
   intro u1 hu1
   simp only [M1, List.mem_cons, List.mem_nil_iff, or_false] at hu1
   rcases hu1 with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact t3_0
-  · exact t3_1
-  · exact t3_2
-  · exact t3_3
-  · exact t3_4
-  · exact t3_5
-  · exact t3_6
-  · exact t3_7
-  · exact t3_8
-  · exact t3_9
-  · exact t3_10
-  · exact t3_11
-  · exact t3_12
-  · exact t3_13
-  · exact t3_14
-  · exact t3_15
-  · exact t3_16
-  · exact t3_17
-  · exact t3_18
-  · exact t3_19
-  · exact t3_20
-  · exact t3_21
-  · exact t3_22
-  · exact t3_23
+  exacts [t3_0, t3_1, t3_2, t3_3, t3_4, t3_5, t3_6, t3_7, t3_8, t3_9, t3_10, t3_11, t3_12, t3_13, t3_14, t3_15, t3_16, t3_17, t3_18, t3_19, t3_20, t3_21, t3_22, t3_23]
 
 theorem chk0_true : chk0 = true := by
   unfold chk0
-  refine List.all_eq_true.mpr ?_
+  refine all_eq_true.mpr ?_
   intro v hv
   simp only [W0, List.mem_cons, List.mem_nil_iff, or_false] at hv
   rcases hv with rfl | rfl | rfl | rfl
-  · exact t0_0
-  · exact t0_1
-  · exact t0_2
-  · exact t0_3
+  exacts [t0_0, t0_1, t0_2, t0_3]
 
 /-- The bound for a profile in normal form: man 0 ranks the women in their natural order and
 woman 0 ranks men 1, 2, 3 in their natural order. -/
@@ -645,22 +625,22 @@ theorem walk (h : chk0 = true) (p : Profile 4) (hm0 : p.manRank 0 = 1)
   generalize W2.getD (b 2) dflt = v2 at hv2 mv2
   generalize W3.getD (b 3) dflt = v3 at hv3 mv3
   -- the sixteen pairs
-  have p00 : MS p (Nat.land u0.1 v0.1) := MS_and 0 0 (ha 0) (hb 0) hu0 hv0
-  have p10 : MS p (Nat.land u1.1 v0.2.1) := MS_and 1 0 (ha 1) (hb 0) hu1 hv0
-  have p20 : MS p (Nat.land u2.1 v0.2.2.1) := MS_and 2 0 (ha 2) (hb 0) hu2 hv0
-  have p30 : MS p (Nat.land u3.1 v0.2.2.2) := MS_and 3 0 (ha 3) (hb 0) hu3 hv0
-  have p01 : MS p (Nat.land u0.2.1 v1.1) := MS_and 0 1 (ha 0) (hb 1) hu0 hv1
-  have p11 : MS p (Nat.land u1.2.1 v1.2.1) := MS_and 1 1 (ha 1) (hb 1) hu1 hv1
-  have p21 : MS p (Nat.land u2.2.1 v1.2.2.1) := MS_and 2 1 (ha 2) (hb 1) hu2 hv1
-  have p31 : MS p (Nat.land u3.2.1 v1.2.2.2) := MS_and 3 1 (ha 3) (hb 1) hu3 hv1
-  have p02 : MS p (Nat.land u0.2.2.1 v2.1) := MS_and 0 2 (ha 0) (hb 2) hu0 hv2
-  have p12 : MS p (Nat.land u1.2.2.1 v2.2.1) := MS_and 1 2 (ha 1) (hb 2) hu1 hv2
-  have p22 : MS p (Nat.land u2.2.2.1 v2.2.2.1) := MS_and 2 2 (ha 2) (hb 2) hu2 hv2
-  have p32 : MS p (Nat.land u3.2.2.1 v2.2.2.2) := MS_and 3 2 (ha 3) (hb 2) hu3 hv2
-  have p03 : MS p (Nat.land u0.2.2.2 v3.1) := MS_and 0 3 (ha 0) (hb 3) hu0 hv3
-  have p13 : MS p (Nat.land u1.2.2.2 v3.2.1) := MS_and 1 3 (ha 1) (hb 3) hu1 hv3
-  have p23 : MS p (Nat.land u2.2.2.2 v3.2.2.1) := MS_and 2 3 (ha 2) (hb 3) hu2 hv3
-  have p33 : MS p (Nat.land u3.2.2.2 v3.2.2.2) := MS_and 3 3 (ha 3) (hb 3) hu3 hv3
+  have p00 : MS p (land u0.1 v0.1) := MS_and 0 0 (ha 0) (hb 0) hu0 hv0
+  have p10 : MS p (land u1.1 v0.2.1) := MS_and 1 0 (ha 1) (hb 0) hu1 hv0
+  have p20 : MS p (land u2.1 v0.2.2.1) := MS_and 2 0 (ha 2) (hb 0) hu2 hv0
+  have p30 : MS p (land u3.1 v0.2.2.2) := MS_and 3 0 (ha 3) (hb 0) hu3 hv0
+  have p01 : MS p (land u0.2.1 v1.1) := MS_and 0 1 (ha 0) (hb 1) hu0 hv1
+  have p11 : MS p (land u1.2.1 v1.2.1) := MS_and 1 1 (ha 1) (hb 1) hu1 hv1
+  have p21 : MS p (land u2.2.1 v1.2.2.1) := MS_and 2 1 (ha 2) (hb 1) hu2 hv1
+  have p31 : MS p (land u3.2.1 v1.2.2.2) := MS_and 3 1 (ha 3) (hb 1) hu3 hv1
+  have p02 : MS p (land u0.2.2.1 v2.1) := MS_and 0 2 (ha 0) (hb 2) hu0 hv2
+  have p12 : MS p (land u1.2.2.1 v2.2.1) := MS_and 1 2 (ha 1) (hb 2) hu1 hv2
+  have p22 : MS p (land u2.2.2.1 v2.2.2.1) := MS_and 2 2 (ha 2) (hb 2) hu2 hv2
+  have p32 : MS p (land u3.2.2.1 v2.2.2.2) := MS_and 3 2 (ha 3) (hb 2) hu3 hv2
+  have p03 : MS p (land u0.2.2.2 v3.1) := MS_and 0 3 (ha 0) (hb 3) hu0 hv3
+  have p13 : MS p (land u1.2.2.2 v3.2.1) := MS_and 1 3 (ha 1) (hb 3) hu1 hv3
+  have p23 : MS p (land u2.2.2.2 v3.2.2.1) := MS_and 2 3 (ha 2) (hb 3) hu2 hv3
+  have p33 : MS p (land u3.2.2.2 v3.2.2.2) := MS_and 3 3 (ha 3) (hb 3) hu3 hv3
   have B1 := MS_or p00 p10
   have B2 := MS_or (MS_or B1 p01) p11
   have B3 := MS_or (MS_or B2 p20) p21
@@ -669,35 +649,35 @@ theorem walk (h : chk0 = true) (p : Profile 4) (hm0 : p.manRank 0 = 1)
   have B6 := MS_or (MS_or (MS_or (MS_or B5 p03) p13) p23) p33
   -- walk down the branch of `p`
   unfold chk0 at h
-  have k0 := List.all_eq_true.mp h v0 mv0
+  have k0 := all_eq_true.mp h v0 mv0
   unfold chk0a chk1 at k0
-  have k1 := List.all_eq_true.mp k0 u1 mu1
+  have k1 := all_eq_true.mp k0 u1 mu1
   unfold chk1b at k1
-  rw [force_eq, Bool.or_eq_true] at k1
+  rw [force_eq, or_eq_true] at k1
   rcases k1 with k1 | k1
   · exact prune B1 k1
   unfold chk2 at k1
-  have k2 := List.all_eq_true.mp k1 v1 mv1
-  rw [force_eq, Bool.or_eq_true] at k2
+  have k2 := all_eq_true.mp k1 v1 mv1
+  rw [force_eq, or_eq_true] at k2
   rcases k2 with k2 | k2
   · exact prune B2 k2
   unfold chk3 at k2
-  have k3 := List.all_eq_true.mp k2 u2 mu2
-  rw [force_eq, Bool.or_eq_true] at k3
+  have k3 := all_eq_true.mp k2 u2 mu2
+  rw [force_eq, or_eq_true] at k3
   rcases k3 with k3 | k3
   · exact prune B3 k3
   unfold chk4 at k3
-  have k4 := List.all_eq_true.mp k3 v2 mv2
-  rw [force_eq, Bool.or_eq_true] at k4
+  have k4 := all_eq_true.mp k3 v2 mv2
+  rw [force_eq, or_eq_true] at k4
   rcases k4 with k4 | k4
   · exact prune B4 k4
   unfold chk5 at k4
-  have k5 := List.all_eq_true.mp k4 u3 mu3
-  rw [force_eq, Bool.or_eq_true] at k5
+  have k5 := all_eq_true.mp k4 u3 mu3
+  rw [force_eq, or_eq_true] at k5
   rcases k5 with k5 | k5
   · exact prune B5 k5
   unfold chk6 at k5
-  exact prune B6 (List.all_eq_true.mp k5 v3 mv3)
+  exact prune B6 (all_eq_true.mp k5 v3 mv3)
 
 theorem main (p : Profile 4) : numStableMatchings p ≤ 10 := by
   obtain ⟨σ, hσ0, hσ1, hσ2⟩ := sort3 ((relabel p 1 (p.manRank 0).symm).womanRank 0)

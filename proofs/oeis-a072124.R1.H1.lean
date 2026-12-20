@@ -1,9 +1,12 @@
 import OMAReductions.R_oeis_a072124_R1
 import Mathlib
+open Bool (and_eq_true)
+open List (cons_append replicate zipWith)
+open Nat (beq ble blt blt_eq factorial log2 mod_eq_of_lt mod_lt ofDigits ofDigits_cons testBit)
+open Finset (mem_filter mem_range range)
 
 /-!
 Step oeis-a072124.R1.H1: hypothesis H1 of reduction oeis-a072124.R1.
-Credit: @RGerhardt-Pressmind
 
 The number of digits 1 of k! is computed inside the kernel for every k < 27337. A factorial has up to
 109422 decimal digits, so the digits are handled as a packed vector: the base 10^2048 digits of k! are
@@ -44,23 +47,23 @@ theorem chunks_lt {B : ℕ} (hB : 0 < B) : ∀ (m X x : ℕ), x ∈ chunks B m X
     intro X x hx
     simp only [chunks, List.mem_cons] at hx
     rcases hx with rfl | hx
-    · exact Nat.mod_lt _ hB
+    · exact mod_lt _ hB
     · exact ih _ _ hx
 
-theorem ofDigits_chunks (B : ℕ) : ∀ (m X : ℕ), Nat.ofDigits B (chunks B m X) = X % B ^ m := by
+theorem ofDigits_chunks (B : ℕ) : ∀ (m X : ℕ), ofDigits B (chunks B m X) = X % B ^ m := by
   intro m
   induction m with
   | zero => intro X; simp [chunks, Nat.mod_one]
   | succ m ih =>
     intro X
-    rw [chunks, Nat.ofDigits_cons, ih, pow_succ', Nat.mod_mul]
+    rw [chunks, ofDigits_cons, ih, pow_succ', Nat.mod_mul]
 
 theorem ofDigits_chunks_of_lt {B m X : ℕ} (h : X < B ^ m) :
-    Nat.ofDigits B (chunks B m X) = X := by
-  rw [ofDigits_chunks, Nat.mod_eq_of_lt h]
+    ofDigits B (chunks B m X) = X := by
+  rw [ofDigits_chunks, mod_eq_of_lt h]
 
 theorem chunks_ofDigits {B : ℕ} : ∀ (l : List ℕ), (∀ x ∈ l, x < B) →
-    chunks B l.length (Nat.ofDigits B l) = l := by
+    chunks B l.length (ofDigits B l) = l := by
   intro l
   induction l with
   | nil => intro _; rfl
@@ -69,58 +72,58 @@ theorem chunks_ofDigits {B : ℕ} : ∀ (l : List ℕ), (∀ x ∈ l, x < B) →
     have ha : a < B := h a (by simp)
     have hl : ∀ x ∈ l, x < B := fun x hx => h x (by simp [hx])
     have hB : 0 < B := lt_of_le_of_lt (Nat.zero_le _) ha
-    simp only [List.length_cons, chunks, Nat.ofDigits_cons]
-    rw [Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt ha, Nat.add_mul_div_left _ _ hB,
+    simp only [List.length_cons, chunks, ofDigits_cons]
+    rw [Nat.add_mul_mod_self_left, mod_eq_of_lt ha, Nat.add_mul_div_left _ _ hB,
       Nat.div_eq_of_lt ha, zero_add, ih hl]
 
 theorem chunks_ofDigits' {B m : ℕ} (l : List ℕ) (hm : l.length = m) (h : ∀ x ∈ l, x < B) :
-    chunks B m (Nat.ofDigits B l) = l := by
+    chunks B m (ofDigits B l) = l := by
   subst hm; exact chunks_ofDigits l h
 
 theorem ofDigits_map_add (B : ℕ) (f g : ℕ → ℕ) (l : List ℕ) :
-    Nat.ofDigits B (l.map fun u => f u + g u) =
-      Nat.ofDigits B (l.map f) + Nat.ofDigits B (l.map g) := by
+    ofDigits B (l.map fun u => f u + g u) =
+      ofDigits B (l.map f) + ofDigits B (l.map g) := by
   induction l with
   | nil => simp
   | cons a l ih =>
-    simp only [List.map_cons, Nat.ofDigits_cons, ih]
+    simp only [List.map_cons, ofDigits_cons, ih]
     ring
 
 theorem ofDigits_map_mul (B c : ℕ) (f : ℕ → ℕ) (l : List ℕ) :
-    Nat.ofDigits B (l.map fun u => c * f u) = c * Nat.ofDigits B (l.map f) := by
+    ofDigits B (l.map fun u => c * f u) = c * ofDigits B (l.map f) := by
   induction l with
   | nil => simp
   | cons a l ih =>
-    simp only [List.map_cons, Nat.ofDigits_cons, ih]
+    simp only [List.map_cons, ofDigits_cons, ih]
     ring
 
 theorem ofDigits_replicate_one (B m : ℕ) :
-    Nat.ofDigits B (List.replicate m 1) = ∑ k ∈ Finset.range m, B ^ k := by
+    ofDigits B (replicate m 1) = ∑ k ∈ range m, B ^ k := by
   induction m with
   | zero => simp
   | succ m ih =>
-    rw [List.replicate_succ, Nat.ofDigits_cons, ih, Finset.sum_range_succ', Finset.mul_sum]
+    rw [List.replicate_succ, ofDigits_cons, ih, Finset.sum_range_succ', Finset.mul_sum]
     simp [pow_succ, mul_comm, add_comm]
 
-theorem ones_eq (w m : ℕ) (hw : 0 < w) : ones w m = Nat.ofDigits (2 ^ w) (List.replicate m 1) := by
+theorem ones_eq (w m : ℕ) (hw : 0 < w) : ones w m = ofDigits (2 ^ w) (replicate m 1) := by
   have h2 : 2 ≤ 2 ^ w := by
     calc 2 = 2 ^ 1 := by norm_num
       _ ≤ 2 ^ w := Nat.pow_le_pow_right (by norm_num) hw
   rw [ofDigits_replicate_one, Nat.geomSum_eq h2, ones, pow_mul]
 
 theorem mul_ones_eq (w m c : ℕ) (hw : 0 < w) :
-    c * ones w m = Nat.ofDigits (2 ^ w) (List.replicate m c) := by
+    c * ones w m = ofDigits (2 ^ w) (replicate m c) := by
   rw [ones_eq w m hw]
-  have := ofDigits_map_mul (2 ^ w) c (fun u => u) (List.replicate m 1)
+  have := ofDigits_map_mul (2 ^ w) c (fun u => u) (replicate m 1)
   simpa [List.map_replicate] using this.symm
 
 theorem chunks_mul_ones (w m c : ℕ) (hw : 0 < w) (hc : c < 2 ^ w) :
-    chunks (2 ^ w) m (c * ones w m) = List.replicate m c := by
+    chunks (2 ^ w) m (c * ones w m) = replicate m c := by
   rw [mul_ones_eq w m c hw]
   exact chunks_ofDigits' _ (by simp) (by intro x hx; rw [List.eq_of_mem_replicate hx]; exact hc)
 
 theorem chunks_and (w : ℕ) : ∀ (m X Y : ℕ), chunks (2 ^ w) m (X &&& Y) =
-    List.zipWith (· &&& ·) (chunks (2 ^ w) m X) (chunks (2 ^ w) m Y) := by
+    zipWith (· &&& ·) (chunks (2 ^ w) m X) (chunks (2 ^ w) m Y) := by
   intro m
   induction m with
   | zero => intro X Y; rfl
@@ -129,7 +132,7 @@ theorem chunks_and (w : ℕ) : ∀ (m X Y : ℕ), chunks (2 ^ w) m (X &&& Y) =
     simp only [chunks, List.zipWith_cons_cons, Nat.and_mod_two_pow, Nat.and_div_two_pow, ih]
 
 theorem zipWith_replicate (f : ℕ → ℕ → ℕ) (c : ℕ) : ∀ (l : List ℕ),
-    List.zipWith f l (List.replicate l.length c) = l.map (fun x => f x c) := by
+    zipWith f l (replicate l.length c) = l.map (fun x => f x c) := by
   intro l
   induction l with
   | nil => rfl
@@ -149,22 +152,22 @@ theorem chunks_sq (b : ℕ) : ∀ (m X : ℕ), chunks b (2 * m) X =
   | succ m ih =>
     intro X
     rw [show 2 * (m + 1) = (2 * m + 1) + 1 by ring]
-    simp only [chunks, List.flatMap_cons, List.cons_append, List.nil_append]
+    simp only [chunks, List.flatMap_cons, cons_append, List.nil_append]
     rw [ih, Nat.mod_mul_right_mod, Nat.mod_mul_right_div_self, Nat.div_div_eq_div_mul]
 
 theorem ofDigits_flatMap_pair (D : ℕ) (f g : ℕ → ℕ) (l : List ℕ) :
-    Nat.ofDigits D (l.flatMap fun v => [f v, g v]) =
-      Nat.ofDigits (D * D) (l.map fun v => f v + D * g v) := by
+    ofDigits D (l.flatMap fun v => [f v, g v]) =
+      ofDigits (D * D) (l.map fun v => f v + D * g v) := by
   induction l with
   | nil => simp
   | cons a l ih =>
-    simp only [List.flatMap_cons, List.cons_append, List.nil_append, List.map_cons,
-      Nat.ofDigits_cons, ih]
+    simp only [List.flatMap_cons, cons_append, List.nil_append, List.map_cons,
+      ofDigits_cons, ih]
     ring
 
 /-- The combination step as a digit list. -/
 theorem up1_eq (h m D P : ℕ) (hh : 0 < h) (hP : P < (2 ^ (2 * h)) ^ m) :
-    up1 h m D P = Nat.ofDigits (2 ^ (2 * h))
+    up1 h m D P = ofDigits (2 ^ (2 * h))
       ((chunks (2 ^ (2 * h)) m P).map fun u => u % 2 ^ h + D * (u / 2 ^ h)) := by
   have h2 : 0 < 2 * h := by omega
   have hb : 0 < 2 ^ h := by positivity
@@ -179,14 +182,14 @@ theorem up1_eq (h m D P : ℕ) (hh : 0 < h) (hP : P < (2 ^ (2 * h)) ^ m) :
   have hElt : P &&& ((2 ^ h - 1) * ones (2 * h) m) < (2 ^ (2 * h)) ^ m :=
     lt_of_le_of_lt Nat.and_le_left hP
   have hE : P &&& ((2 ^ h - 1) * ones (2 * h) m) =
-      Nat.ofDigits (2 ^ (2 * h)) (l.map (fun x => x % 2 ^ h)) := by
+      ofDigits (2 ^ (2 * h)) (l.map (fun x => x % 2 ^ h)) := by
     rw [← hEl, ofDigits_chunks_of_lt hElt]
-  have hPl : P = Nat.ofDigits (2 ^ (2 * h)) (l.map fun u => u % 2 ^ h + 2 ^ h * (u / 2 ^ h)) := by
+  have hPl : P = ofDigits (2 ^ (2 * h)) (l.map fun u => u % 2 ^ h + 2 ^ h * (u / 2 ^ h)) := by
     have : (l.map fun u => u % 2 ^ h + 2 ^ h * (u / 2 ^ h)) = l := by
       simp [Nat.mod_add_div]
     rw [this, hl, ofDigits_chunks_of_lt hP]
   have hPE : P - (P &&& ((2 ^ h - 1) * ones (2 * h) m)) =
-      2 ^ h * Nat.ofDigits (2 ^ (2 * h)) (l.map fun u => u / 2 ^ h) := by
+      2 ^ h * ofDigits (2 ^ (2 * h)) (l.map fun u => u / 2 ^ h) := by
     rw [hE]
     conv_lhs => rw [hPl]
     rw [ofDigits_map_add, ofDigits_map_mul]
@@ -198,18 +201,18 @@ theorem up1_eq (h m D P : ℕ) (hh : 0 < h) (hP : P < (2 ^ (2 * h)) ^ m) :
 
 theorem up1_spec (h m D P : ℕ) (hh : 0 < h) (hD : D < 2 ^ h) (hP : P < (2 ^ (2 * h)) ^ m) :
     up1 h m D P < (2 ^ (2 * h)) ^ m ∧
-    Nat.ofDigits (D * D) (chunks (2 ^ (2 * h)) m (up1 h m D P)) =
-      Nat.ofDigits D (chunks (2 ^ h) (2 * m) P) := by
+    ofDigits (D * D) (chunks (2 ^ (2 * h)) m (up1 h m D P)) =
+      ofDigits D (chunks (2 ^ h) (2 * m) P) := by
   have hb : 0 < 2 ^ h := by positivity
   have hBB : (2 : ℕ) ^ (2 * h) = 2 ^ h * 2 ^ h := by rw [two_mul, pow_add]
   have hB1 : 1 < 2 ^ (2 * h) := Nat.one_lt_two_pow (by omega)
   set l := chunks (2 ^ (2 * h)) m P with hl
   have hlt : ∀ x ∈ l.map (fun u => u % 2 ^ h + D * (u / 2 ^ h)), x < 2 ^ (2 * h) := by
     intro x hx
-    obtain ⟨u, hu, rfl⟩ := List.mem_map.mp hx
+    obtain ⟨u, hu, rfl⟩ := List.mem_map.1 hx
     have hu' : u < 2 ^ h * 2 ^ h := by
       rw [← hBB]; exact chunks_lt (by positivity) m P u hu
-    have h1 : u % 2 ^ h < 2 ^ h := Nat.mod_lt _ hb
+    have h1 : u % 2 ^ h < 2 ^ h := mod_lt _ hb
     have h2 : u / 2 ^ h < 2 ^ h := Nat.div_lt_of_lt_mul hu'
     rw [hBB]
     nlinarith [Nat.mul_le_mul (Nat.le_of_lt_succ (Nat.lt_succ_of_le (Nat.le_sub_one_of_lt hD)))
@@ -233,8 +236,8 @@ theorem ten_pow_lt (i : ℕ) : 10 ^ 2 ^ i < 2 ^ (8 * 2 ^ i) := by
 
 theorem up_spec : ∀ (n i q P : ℕ), P < (2 ^ (8 * 2 ^ i)) ^ (2 ^ n * q) →
     up n i q P < (2 ^ (8 * 2 ^ (i + n))) ^ q ∧
-    Nat.ofDigits (10 ^ 2 ^ (i + n)) (chunks (2 ^ (8 * 2 ^ (i + n))) q (up n i q P)) =
-      Nat.ofDigits (10 ^ 2 ^ i) (chunks (2 ^ (8 * 2 ^ i)) (2 ^ n * q) P) := by
+    ofDigits (10 ^ 2 ^ (i + n)) (chunks (2 ^ (8 * 2 ^ (i + n))) q (up n i q P)) =
+      ofDigits (10 ^ 2 ^ i) (chunks (2 ^ (8 * 2 ^ i)) (2 ^ n * q) P) := by
   intro n
   induction n with
   | zero =>
@@ -275,7 +278,7 @@ theorem chunks_append (D : ℕ) : ∀ (a c N : ℕ),
   | succ a ih =>
     intro c N
     rw [show a + 1 + c = (a + c) + 1 by ring]
-    simp only [chunks, List.cons_append]
+    simp only [chunks, cons_append]
     rw [ih, Nat.div_div_eq_div_mul, pow_succ']
 
 theorem chunks_mod (D : ℕ) : ∀ (a N : ℕ), chunks D a (N % D ^ a) = chunks D a N := by
@@ -288,13 +291,13 @@ theorem chunks_mod (D : ℕ) : ∀ (a N : ℕ), chunks D a (N % D ^ a) = chunks 
     rw [pow_succ', Nat.mod_mul_right_mod, Nat.mod_mul_right_div_self, ih]
 
 theorem tree_eq (w j0 : ℕ) : ∀ (t N : ℕ), N < (10 ^ 2 ^ j0) ^ 2 ^ t →
-    tree w j0 t N = Nat.ofDigits (2 ^ w) (chunks (10 ^ 2 ^ j0) (2 ^ t) N) := by
+    tree w j0 t N = ofDigits (2 ^ w) (chunks (10 ^ 2 ^ j0) (2 ^ t) N) := by
   intro t
   induction t with
   | zero =>
     intro N hN
     simp only [pow_zero, pow_one] at hN
-    simp [tree, chunks, Nat.mod_eq_of_lt hN]
+    simp [tree, chunks, mod_eq_of_lt hN]
   | succ t ih =>
     intro N hN
     have hE : (10 : ℕ) ^ 2 ^ (j0 + t) = (10 ^ 2 ^ j0) ^ 2 ^ t := by rw [← pow_mul, pow_add]
@@ -303,7 +306,7 @@ theorem tree_eq (w j0 : ℕ) : ∀ (t N : ℕ), N < (10 ^ 2 ^ j0) ^ 2 ^ t →
       rw [← pow_add]
       have : 2 ^ t + 2 ^ t = 2 ^ (t + 1) := by ring
       rw [this]; exact hN
-    have h1 := ih (N % (10 ^ 2 ^ j0) ^ 2 ^ t) (Nat.mod_lt _ hpos)
+    have h1 := ih (N % (10 ^ 2 ^ j0) ^ 2 ^ t) (mod_lt _ hpos)
     have h2 := ih (N / (10 ^ 2 ^ j0) ^ 2 ^ t) (Nat.div_lt_of_lt_mul hN')
     simp only [tree]
     rw [show N - N / 10 ^ 2 ^ (j0 + t) * 10 ^ 2 ^ (j0 + t) = N % 10 ^ 2 ^ (j0 + t) by
@@ -312,7 +315,7 @@ theorem tree_eq (w j0 : ℕ) : ∀ (t N : ℕ), N < (10 ^ 2 ^ j0) ^ 2 ^ t →
       chunks_append, Nat.ofDigits_append, chunks_length, pow_mul]
     ring
 
-theorem chunks_zero (B : ℕ) : ∀ m, chunks B m 0 = List.replicate m 0 := by
+theorem chunks_zero (B : ℕ) : ∀ m, chunks B m 0 = replicate m 0 := by
   intro m
   induction m with
   | zero => rfl
@@ -320,28 +323,28 @@ theorem chunks_zero (B : ℕ) : ∀ m, chunks B m 0 = List.replicate m 0 := by
 
 /-- Trusted check that `V < 256^m` and that all `m` bytes of `V` are decimal digits. -/
 def okDigits (m V : ℕ) : Bool :=
-  Nat.blt V (2 ^ (8 * m)) && Nat.beq (V &&& (240 * ones 8 m)) 0 &&
-    Nat.beq ((V + 6 * ones 8 m) &&& (240 * ones 8 m)) 0
+  blt V (2 ^ (8 * m)) && beq (V &&& (240 * ones 8 m)) 0 &&
+    beq ((V + 6 * ones 8 m) &&& (240 * ones 8 m)) 0
 
 theorem add_mul_ones (m c V : ℕ) (l : List ℕ) (hlen : l.length = m)
-    (hVl : V = Nat.ofDigits (2 ^ 8) l) :
-    V + c * ones 8 m = Nat.ofDigits (2 ^ 8) (l.map (fun x => x + c)) := by
+    (hVl : V = ofDigits (2 ^ 8) l) :
+    V + c * ones 8 m = ofDigits (2 ^ 8) (l.map (fun x => x + c)) := by
   rw [mul_ones_eq 8 m c (by norm_num)]
-  have e : List.replicate m c = l.map (fun _ => c) := by rw [← hlen]; simp
+  have e : replicate m c = l.map (fun _ => c) := by rw [← hlen]; simp
   rw [e, hVl]
   have := ofDigits_map_add (2 ^ 8) (fun x => x) (fun _ => c) l
   simpa using this.symm
 
 theorem okDigits_spec (m V : ℕ) (h : okDigits m V = true) :
     V < (2 ^ 8) ^ m ∧ ∀ x ∈ chunks (2 ^ 8) m V, x < 10 := by
-  simp only [okDigits, Bool.and_eq_true, Nat.blt_eq] at h
+  simp only [okDigits, and_eq_true, blt_eq] at h
   obtain ⟨⟨h1, h2⟩, h3⟩ := h
   have h2 := Nat.eq_of_beq_eq_true h2
   have h3 := Nat.eq_of_beq_eq_true h3
   have hV : V < (2 ^ 8) ^ m := by rw [← pow_mul]; exact h1
   obtain ⟨l, hl⟩ : ∃ l, l = chunks (2 ^ 8) m V := ⟨_, rfl⟩
   have hlen : l.length = m := by rw [hl]; simp
-  have hVl : V = Nat.ofDigits (2 ^ 8) l := by rw [hl]; exact (ofDigits_chunks_of_lt hV).symm
+  have hVl : V = ofDigits (2 ^ 8) l := by rw [hl]; exact (ofDigits_chunks_of_lt hV).symm
   have key1 : ∀ x < 256, x &&& 240 = 0 → x < 16 := by decide +kernel
   have key2 : ∀ x < 16, (x + 6) &&& 240 = 0 → x < 10 := by decide +kernel
   have hA : ∀ x ∈ l, x < 16 := by
@@ -351,15 +354,15 @@ theorem okDigits_spec (m V : ℕ) (h : okDigits m V = true) :
     have hx256 : x < 256 := by
       have := chunks_lt (by norm_num : 0 < 2 ^ 8) m V x (hl ▸ hx)
       simpa using this
-    have hmem : x &&& 240 ∈ List.replicate m 0 := by
-      rw [hc]; exact List.mem_map.mpr ⟨x, hx, rfl⟩
+    have hmem : x &&& 240 ∈ replicate m 0 := by
+      rw [hc]; exact List.mem_map.2 ⟨x, hx, rfl⟩
     exact key1 x hx256 (List.eq_of_mem_replicate hmem)
   have h6 := add_mul_ones m 6 V l hlen hVl
   have hc2 : chunks (2 ^ 8) m (V + 6 * ones 8 m) = l.map (fun x => x + 6) := by
     rw [h6]
     refine chunks_ofDigits' _ (by simp [hlen]) ?_
     intro y hy
-    obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hy
+    obtain ⟨x, hx, rfl⟩ := List.mem_map.1 hy
     have := hA x hx
     norm_num
     omega
@@ -367,8 +370,8 @@ theorem okDigits_spec (m V : ℕ) (h : okDigits m V = true) :
   rw [h3, chunks_zero, hc2, List.map_map] at hc3
   refine ⟨hV, fun x hx => ?_⟩
   rw [← hl] at hx
-  have hmem : (x + 6) &&& 240 ∈ List.replicate m 0 := by
-    rw [hc3]; exact List.mem_map.mpr ⟨x, hx, rfl⟩
+  have hmem : (x + 6) &&& 240 ∈ replicate m 0 := by
+    rw [hc3]; exact List.mem_map.2 ⟨x, hx, rfl⟩
   exact key2 x (hA x hx) (List.eq_of_mem_replicate hmem)
 
 theorem sum_ind (l : List ℕ) :
@@ -392,14 +395,14 @@ theorem cnt_spec (q V : ℕ) (hV : V < (2 ^ 8) ^ (4 * q))
   obtain ⟨l, hl⟩ : ∃ l, l = chunks (2 ^ 8) (4 * q) V := ⟨_, rfl⟩
   rw [← hl] at hd ⊢
   have hlen : l.length = 4 * q := by rw [hl]; simp
-  have hVl : V = Nat.ofDigits (2 ^ 8) l := by rw [hl]; exact (ofDigits_chunks_of_lt hV).symm
+  have hVl : V = ofDigits (2 ^ 8) l := by rw [hl]; exact (ofDigits_chunks_of_lt hV).symm
   have gen : ∀ c : ℕ, c ≤ 127 → (V + c * ones 8 (4 * q)) &&& (128 * ones 8 (4 * q)) =
-      Nat.ofDigits (2 ^ 8) (l.map (fun x => (x + c) &&& 128)) := by
+      ofDigits (2 ^ 8) (l.map (fun x => (x + c) &&& 128)) := by
     intro c hc
     have hadd := add_mul_ones (4 * q) c V l hlen hVl
     have hlt : ∀ y ∈ l.map (fun x => x + c), y < 2 ^ 8 := by
       intro y hy
-      obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hy
+      obtain ⟨x, hx, rfl⟩ := List.mem_map.1 hy
       have := hd x hx
       norm_num
       omega
@@ -419,7 +422,7 @@ theorem cnt_spec (q V : ℕ) (hV : V < (2 ^ 8) ^ (4 * q))
     decide +kernel
   have hI : ((V + 127 * ones 8 (4 * q)) &&& (128 * ones 8 (4 * q))) -
       ((V + 126 * ones 8 (4 * q)) &&& (128 * ones 8 (4 * q))) =
-      Nat.ofDigits (2 ^ 8) (l.map (fun x => if x = 1 then 128 else 0)) := by
+      ofDigits (2 ^ 8) (l.map (fun x => if x = 1 then 128 else 0)) := by
     rw [gen 127 (by norm_num), gen 126 (by norm_num)]
     have : l.map (fun x => (x + 127) &&& 128) =
         l.map (fun x => ((x + 126) &&& 128) + (if x = 1 then 128 else 0)) :=
@@ -432,19 +435,19 @@ theorem cnt_spec (q V : ℕ) (hV : V < (2 ^ 8) ^ (4 * q))
   have hlilt : ∀ y ∈ li, y < 2 ^ 8 := by
     intro y hy
     rw [hli] at hy
-    obtain ⟨x, _, rfl⟩ := List.mem_map.mp hy
+    obtain ⟨x, _, rfl⟩ := List.mem_map.1 hy
     split <;> norm_num
-  have hIlt : Nat.ofDigits (2 ^ 8) li < (2 ^ 8) ^ (4 * q) := by
+  have hIlt : ofDigits (2 ^ 8) li < (2 ^ 8) ^ (4 * q) := by
     have := Nat.ofDigits_lt_base_pow_length (by norm_num : 1 < 2 ^ 8) hlilt
     simpa [hlilen] using this
-  have hIch : chunks (2 ^ 8) (4 * q) (Nat.ofDigits (2 ^ 8) li) = li :=
+  have hIch : chunks (2 ^ 8) (4 * q) (ofDigits (2 ^ 8) li) = li :=
     chunks_ofDigits' _ hlilen hlilt
-  have hI16 : Nat.ofDigits (2 ^ 8) li < (2 ^ (2 * 8)) ^ (2 * q) := by
+  have hI16 : ofDigits (2 ^ 8) li < (2 ^ (2 * 8)) ^ (2 * q) := by
     have : ((2 : ℕ) ^ (2 * 8)) ^ (2 * q) = (2 ^ 8) ^ (4 * q) := by
       rw [← pow_mul, ← pow_mul]; congr 1; ring
     rw [this]; exact hIlt
   obtain ⟨hY1, hS1⟩ := up1_spec 8 (2 * q) 1 _ (by norm_num) (by norm_num) hI16
-  have hY1' : up1 8 (2 * q) 1 (Nat.ofDigits (2 ^ 8) li) < (2 ^ (2 * 16)) ^ q := by
+  have hY1' : up1 8 (2 * q) 1 (ofDigits (2 ^ 8) li) < (2 ^ (2 * 16)) ^ q := by
     have : ((2 : ℕ) ^ (2 * 16)) ^ q = (2 ^ (2 * 8)) ^ (2 * q) := by
       rw [← pow_mul, ← pow_mul]; congr 1; ring
     rw [this]; exact hY1
@@ -453,7 +456,7 @@ theorem cnt_spec (q V : ℕ) (hV : V < (2 ^ 8) ^ (4 * q))
   rw [show (2 : ℕ) ^ 16 = 2 ^ (2 * 8) by norm_num, hS1] at hS2
   simp only [mul_one, Nat.ofDigits_one] at hS2
   have hY2eq := ofDigits_chunks_of_lt hY2
-  have hmod : up1 16 q 1 (up1 8 (2 * q) 1 (Nat.ofDigits (2 ^ 8) li)) % (2 ^ 32 - 1) =
+  have hmod : up1 16 q 1 (up1 8 (2 * q) 1 (ofDigits (2 ^ 8) li)) % (2 ^ 32 - 1) =
       li.sum % (2 ^ 32 - 1) := by
     conv_lhs => rw [← hY2eq]
     rw [Nat.ofDigits_mod, show (2 : ℕ) ^ (2 * 16) % (2 ^ 32 - 1) = 1 by norm_num,
@@ -461,7 +464,7 @@ theorem cnt_spec (q V : ℕ) (hV : V < (2 ^ 8) ^ (4 * q))
   have hsum : li.sum = 128 * l.count 1 := by rw [hli]; exact sum_ind l
   have hcl : l.count 1 ≤ 4 * q := by rw [← hlen]; exact List.count_le_length
   unfold cnt
-  rw [hI, hmod, hsum, Nat.mod_eq_of_lt (by omega), Nat.mul_div_cancel_left _ (by norm_num)]
+  rw [hI, hmod, hsum, mod_eq_of_lt (by omega), Nat.mul_div_cancel_left _ (by norm_num)]
 
 theorem count_digits : ∀ (m N : ℕ), N < 10 ^ m →
     (Nat.digits 10 N).count 1 = (chunks 10 m N).count 1 := by
@@ -484,8 +487,8 @@ theorem count_digits : ∀ (m N : ℕ), N < 10 ^ m →
 
 /-- Untrusted: split every field of `w` bits (value `< D * D`) into two fields of `w / 2` bits. -/
 def down1 (w m D P : ℕ) : ℕ :=
-  P + (2 ^ (w / 2) - D) * (((P * (2 ^ (3 * (Nat.log2 D + 1)) / D + 1)) >>>
-    (3 * (Nat.log2 D + 1))) &&& ((2 ^ (w - 3 * (Nat.log2 D + 1)) - 1) * ones w m))
+  P + (2 ^ (w / 2) - D) * (((P * (2 ^ (3 * (log2 D + 1)) / D + 1)) >>>
+    (3 * (log2 D + 1))) &&& ((2 ^ (w - 3 * (log2 D + 1)) - 1) * ones w m))
 
 def down : ℕ → ℕ → ℕ → ℕ
   | 0, _, P => P
@@ -493,7 +496,7 @@ def down : ℕ → ℕ → ℕ → ℕ
 
 /-- The checks and the count, given the packed digits `T` and the unverified byte vector `V`. -/
 def c1c (J T V : ℕ) : Option ℕ :=
-  if okDigits (2 ^ J) V && Nat.beq (up 11 0 (2 ^ (J - 11)) V) T then some (cnt (2 ^ (J - 2)) V)
+  if okDigits (2 ^ J) V && beq (up 11 0 (2 ^ (J - 11)) V) T then some (cnt (2 ^ (J - 2)) V)
   else none
 
 def c1b (J T : ℕ) : Option ℕ := c1c J T (down 11 (2 ^ (J - 11)) T)
@@ -506,7 +509,7 @@ theorem c1_spec (J N c : ℕ) (hJ : 11 ≤ J) (hJ17 : J ≤ 17) (hN : N < 10 ^ 2
   unfold c1 c1b c1c at h
   split at h
   · rename_i hcond
-    simp only [Bool.and_eq_true] at hcond
+    simp only [and_eq_true] at hcond
     obtain ⟨hok, hup⟩ := hcond
     have hup := Nat.eq_of_beq_eq_true hup
     simp only [Option.some.injEq] at h
@@ -544,21 +547,21 @@ theorem c1_spec (J N c : ℕ) (hJ : 11 ≤ J) (hJ17 : J ≤ 17) (hN : N < 10 ^ 2
 
 /-- Number of digits `1` of `N` (for `N < 10^(2^17)`); the capacity is a literal in each branch. -/
 def cc (N : ℕ) : Option ℕ :=
-  if Nat.blt N (10 ^ 2 ^ 11) then c1 11 N else if Nat.blt N (10 ^ 2 ^ 12) then c1 12 N
-  else if Nat.blt N (10 ^ 2 ^ 13) then c1 13 N else if Nat.blt N (10 ^ 2 ^ 14) then c1 14 N
-  else if Nat.blt N (10 ^ 2 ^ 15) then c1 15 N else if Nat.blt N (10 ^ 2 ^ 16) then c1 16 N
-  else if Nat.blt N (10 ^ 2 ^ 17) then c1 17 N else none
+  if blt N (10 ^ 2 ^ 11) then c1 11 N else if blt N (10 ^ 2 ^ 12) then c1 12 N
+  else if blt N (10 ^ 2 ^ 13) then c1 13 N else if blt N (10 ^ 2 ^ 14) then c1 14 N
+  else if blt N (10 ^ 2 ^ 15) then c1 15 N else if blt N (10 ^ 2 ^ 16) then c1 16 N
+  else if blt N (10 ^ 2 ^ 17) then c1 17 N else none
 
 theorem cc_spec (N c : ℕ) (h : cc N = some c) : (Nat.digits 10 N).count 1 = c := by
   unfold cc at h
   split_ifs at h with h1 h2 h3 h4 h5 h6 h7
-  · exact c1_spec 11 N c (by norm_num) (by norm_num) (by rwa [Nat.blt_eq] at h1) h
-  · exact c1_spec 12 N c (by norm_num) (by norm_num) (by rwa [Nat.blt_eq] at h2) h
-  · exact c1_spec 13 N c (by norm_num) (by norm_num) (by rwa [Nat.blt_eq] at h3) h
-  · exact c1_spec 14 N c (by norm_num) (by norm_num) (by rwa [Nat.blt_eq] at h4) h
-  · exact c1_spec 15 N c (by norm_num) (by norm_num) (by rwa [Nat.blt_eq] at h5) h
-  · exact c1_spec 16 N c (by norm_num) (by norm_num) (by rwa [Nat.blt_eq] at h6) h
-  · exact c1_spec 17 N c (by norm_num) (by norm_num) (by rwa [Nat.blt_eq] at h7) h
+  · exact c1_spec 11 N c (by norm_num) (by norm_num) (by rwa [blt_eq] at h1) h
+  · exact c1_spec 12 N c (by norm_num) (by norm_num) (by rwa [blt_eq] at h2) h
+  · exact c1_spec 13 N c (by norm_num) (by norm_num) (by rwa [blt_eq] at h3) h
+  · exact c1_spec 14 N c (by norm_num) (by norm_num) (by rwa [blt_eq] at h4) h
+  · exact c1_spec 15 N c (by norm_num) (by norm_num) (by rwa [blt_eq] at h5) h
+  · exact c1_spec 16 N c (by norm_num) (by norm_num) (by rwa [blt_eq] at h6) h
+  · exact c1_spec 17 N c (by norm_num) (by norm_num) (by rwa [blt_eq] at h7) h
 
 
 /-- The number of digits `1` of `k!` for `k < 27337`: 14 bits each, 1024 entries per block. -/
@@ -596,7 +599,7 @@ def seqProd (a : ℕ) : ℕ → ℕ
   | 0 => 1
   | n + 1 => seqProd a n * (a + n + 1)
 
-theorem seqProd_spec (a : ℕ) : ∀ n, Nat.factorial a * seqProd a n = Nat.factorial (a + n) := by
+theorem seqProd_spec (a : ℕ) : ∀ n, factorial a * seqProd a n = factorial (a + n) := by
   intro n
   induction n with
   | zero => simp [seqProd]
@@ -609,7 +612,7 @@ def pr : ℕ → ℕ → ℕ → ℕ
   | 0, a, n => seqProd a n
   | d + 1, a, n => pr d a (n / 2) * pr d (a + n / 2) (n - n / 2)
 
-theorem pr_spec : ∀ (d a n : ℕ), Nat.factorial a * pr d a n = Nat.factorial (a + n) := by
+theorem pr_spec : ∀ (d a n : ℕ), factorial a * pr d a n = factorial (a + n) := by
   intro d
   induction d with
   | zero => intro a n; exact seqProd_spec a n
@@ -619,7 +622,7 @@ theorem pr_spec : ∀ (d a n : ℕ), Nat.factorial a * pr d a n = Nat.factorial 
     congr 1
     omega
 
-theorem pr_fact (d n : ℕ) : pr d 0 n = Nat.factorial n := by
+theorem pr_fact (d n : ℕ) : pr d 0 n = factorial n := by
   have := pr_spec d 0 n
   simpa using this
 
@@ -631,17 +634,17 @@ def go : ℕ → ℕ → ℕ → Bool
   | 0, _, _ => true
   | n + 1, k, f =>
     (match cc f with
-      | some c => Nat.beq c (cAt k)
+      | some c => beq c (cAt k)
       | none => false) && go n (k + 1) (f * (k + 1))
 
-theorem go_spec : ∀ (n k f : ℕ), go n k f = true → f = Nat.factorial k →
-    ∀ i < n, (Nat.digits 10 (Nat.factorial (k + i))).count 1 = cAt (k + i) := by
+theorem go_spec : ∀ (n k f : ℕ), go n k f = true → f = factorial k →
+    ∀ i < n, (Nat.digits 10 (factorial (k + i))).count 1 = cAt (k + i) := by
   intro n
   induction n with
   | zero => intro k f _ _ i hi; omega
   | succ n ih =>
     intro k f h hf i hi
-    simp only [go, Bool.and_eq_true] at h
+    simp only [go, and_eq_true] at h
     obtain ⟨h1, h2⟩ := h
     rcases Nat.eq_zero_or_pos i with rfl | hpos
     · cases hc : cc f with
@@ -657,12 +660,12 @@ theorem go_spec : ∀ (n k f : ℕ), go n k f = true → f = Nat.factorial k →
       rwa [show k + 1 + (i - 1) = k + i by omega] at h3
 
 /-- The values `≤ 10000` among the first `k` certificate entries. -/
-def S (k : ℕ) : Finset ℕ := (Finset.range 10001).filter (fun v => ∃ j < k, cAt j = v)
+def S (k : ℕ) : Finset ℕ := (range 10001).filter (fun v => ∃ j < k, cAt j = v)
 
 theorem S_succ (k : ℕ) : S (k + 1) = if cAt k < 10001 then insert (cAt k) (S k) else S k := by
   ext v
   split_ifs with h
-  · simp only [S, Finset.mem_insert, Finset.mem_filter, Finset.mem_range]
+  · simp only [S, Finset.mem_insert, mem_filter, mem_range]
     constructor
     · rintro ⟨hv, j, hj, rfl⟩
       rcases Nat.lt_succ_iff_lt_or_eq.mp hj with hj | rfl
@@ -671,7 +674,7 @@ theorem S_succ (k : ℕ) : S (k + 1) = if cAt k < 10001 then insert (cAt k) (S k
     · rintro (rfl | ⟨hv, j, hj, rfl⟩)
       · exact ⟨h, k, Nat.lt_succ_self k, rfl⟩
       · exact ⟨hv, j, Nat.lt_succ_of_lt hj, rfl⟩
-  · simp only [S, Finset.mem_filter, Finset.mem_range]
+  · simp only [S, mem_filter, mem_range]
     constructor
     · rintro ⟨hv, j, hj, rfl⟩
       rcases Nat.lt_succ_iff_lt_or_eq.mp hj with hj | rfl
@@ -684,11 +687,11 @@ theorem S_succ (k : ℕ) : S (k + 1) = if cAt k < 10001 then insert (cAt k) (S k
 def fin : ℕ → ℕ → ℕ → ℕ → Option ℕ
   | 0, _, _, d => some d
   | n + 1, k, mask, d =>
-    if Nat.beq (mask ||| (1 <<< cAt k)) 0 ||
-        Nat.ble 20000 (if Nat.ble (cAt k) 10000 && !(Nat.testBit mask (cAt k)) then d + 1 else d)
+    if beq (mask ||| (1 <<< cAt k)) 0 ||
+        ble 20000 (if ble (cAt k) 10000 && !(testBit mask (cAt k)) then d + 1 else d)
     then none
     else fin n (k + 1) (mask ||| (1 <<< cAt k))
-      (if Nat.ble (cAt k) 10000 && !(Nat.testBit mask (cAt k)) then d + 1 else d)
+      (if ble (cAt k) 10000 && !(testBit mask (cAt k)) then d + 1 else d)
 
 theorem fin_spec : ∀ (n k mask d r : ℕ), fin n k mask d = some r →
     (∀ v, mask.testBit v = true ↔ ∃ j < k, cAt j = v) → d = (S k).card →
@@ -702,28 +705,28 @@ theorem fin_spec : ∀ (n k mask d r : ℕ), fin n k mask d = some r →
   | succ n ih =>
     intro k mask d r h hm hd
     rw [fin] at h
-    have key : (if (Nat.ble (cAt k) 10000 && !(Nat.testBit mask (cAt k))) = true then d + 1
+    have key : (if (ble (cAt k) 10000 && !(testBit mask (cAt k))) = true then d + 1
         else d) = (S (k + 1)).card := by
       rw [S_succ]
       by_cases h1 : cAt k ≤ 10000
       · have h1' : cAt k < 10001 := by omega
-        have hb1 : Nat.ble (cAt k) 10000 = true := Nat.ble_eq_true_of_le h1
+        have hb1 : ble (cAt k) 10000 = true := Nat.ble_eq_true_of_le h1
         by_cases h2 : mask.testBit (cAt k) = true
         · have hmem : cAt k ∈ S k := by
-            obtain ⟨j, hj, hjc⟩ := (hm _).mp h2
-            simp only [S, Finset.mem_filter, Finset.mem_range]
+            obtain ⟨j, hj, hjc⟩ := (hm _).1 h2
+            simp only [S, mem_filter, mem_range]
             exact ⟨h1', j, hj, hjc⟩
           rw [hb1, h2, if_pos h1', Finset.insert_eq_of_mem hmem, hd]
           simp
         · have hnm : cAt k ∉ S k := by
             intro hmem
-            simp only [S, Finset.mem_filter, Finset.mem_range] at hmem
-            exact h2 ((hm _).mpr hmem.2)
+            simp only [S, mem_filter, mem_range] at hmem
+            exact h2 ((hm _).2 hmem.2)
           have h2' : mask.testBit (cAt k) = false := by simpa using h2
           rw [hb1, h2', if_pos h1', Finset.card_insert_of_notMem hnm, hd]
           simp
       · have h1' : ¬ cAt k < 10001 := by omega
-        have hb1 : Nat.ble (cAt k) 10000 = false := by
+        have hb1 : ble (cAt k) 10000 = false := by
           rw [← Bool.not_eq_true, Nat.ble_eq]; exact h1
         rw [hb1, if_neg h1', hd]
         simp
@@ -904,248 +907,173 @@ def ck78 : go 200 27019 (pr 11 0 27019) = true := by decide +kernel
 set_option maxHeartbeats 0 in
 def ck79 : go 118 27219 (pr 11 0 27219) = true := by decide +kernel
 
+theorem gs {n s k : ℕ} (c : go n s (pr 11 0 s) = true) (h1 : s ≤ k := by omega) (h2 : k < s + n := by omega) :
+    (Nat.digits 10 (factorial k)).count 1 = cAt k := by
+  have h := go_spec _ _ _ c (pr_fact 11 s) (k - s) (by omega)
+  rwa [show s + (k - s) = k by omega] at h
+
 theorem all (k : ℕ) (hk : k < 27337) :
-    (Nat.digits 10 (Nat.factorial k)).count 1 = cAt k := by
-  by_cases h0 : k < 3127
-  · have h := go_spec _ _ _ ck0 (pr_fact 11 0) (k - 0) (by omega)
-    rwa [show 0 + (k - 0) = k by omega] at h
-  by_cases h1 : k < 4588
-  · have h := go_spec _ _ _ ck1 (pr_fact 11 3127) (k - 3127) (by omega)
-    rwa [show 3127 + (k - 3127) = k by omega] at h
-  by_cases h2 : k < 5531
-  · have h := go_spec _ _ _ ck2 (pr_fact 11 4588) (k - 4588) (by omega)
-    rwa [show 4588 + (k - 4588) = k by omega] at h
-  by_cases h3 : k < 6261
-  · have h := go_spec _ _ _ ck3 (pr_fact 11 5531) (k - 5531) (by omega)
-    rwa [show 5531 + (k - 5531) = k by omega] at h
-  by_cases h4 : k < 6991
-  · have h := go_spec _ _ _ ck4 (pr_fact 11 6261) (k - 6261) (by omega)
-    rwa [show 6261 + (k - 6261) = k by omega] at h
-  by_cases h5 : k < 7721
-  · have h := go_spec _ _ _ ck5 (pr_fact 11 6991) (k - 6991) (by omega)
-    rwa [show 6991 + (k - 6991) = k by omega] at h
-  by_cases h6 : k < 8451
-  · have h := go_spec _ _ _ ck6 (pr_fact 11 7721) (k - 7721) (by omega)
-    rwa [show 7721 + (k - 7721) = k by omega] at h
-  by_cases h7 : k < 9181
-  · have h := go_spec _ _ _ ck7 (pr_fact 11 8451) (k - 8451) (by omega)
-    rwa [show 8451 + (k - 8451) = k by omega] at h
-  by_cases h8 : k < 9605
-  · have h := go_spec _ _ _ ck8 (pr_fact 11 9181) (k - 9181) (by omega)
-    rwa [show 9181 + (k - 9181) = k by omega] at h
-  by_cases h9 : k < 9985
-  · have h := go_spec _ _ _ ck9 (pr_fact 11 9605) (k - 9605) (by omega)
-    rwa [show 9605 + (k - 9605) = k by omega] at h
-  by_cases h10 : k < 10365
-  · have h := go_spec _ _ _ ck10 (pr_fact 11 9985) (k - 9985) (by omega)
-    rwa [show 9985 + (k - 9985) = k by omega] at h
-  by_cases h11 : k < 10745
-  · have h := go_spec _ _ _ ck11 (pr_fact 11 10365) (k - 10365) (by omega)
-    rwa [show 10365 + (k - 10365) = k by omega] at h
-  by_cases h12 : k < 11125
-  · have h := go_spec _ _ _ ck12 (pr_fact 11 10745) (k - 10745) (by omega)
-    rwa [show 10745 + (k - 10745) = k by omega] at h
-  by_cases h13 : k < 11505
-  · have h := go_spec _ _ _ ck13 (pr_fact 11 11125) (k - 11125) (by omega)
-    rwa [show 11125 + (k - 11125) = k by omega] at h
-  by_cases h14 : k < 11885
-  · have h := go_spec _ _ _ ck14 (pr_fact 11 11505) (k - 11505) (by omega)
-    rwa [show 11505 + (k - 11505) = k by omega] at h
-  by_cases h15 : k < 12265
-  · have h := go_spec _ _ _ ck15 (pr_fact 11 11885) (k - 11885) (by omega)
-    rwa [show 11885 + (k - 11885) = k by omega] at h
-  by_cases h16 : k < 12645
-  · have h := go_spec _ _ _ ck16 (pr_fact 11 12265) (k - 12265) (by omega)
-    rwa [show 12265 + (k - 12265) = k by omega] at h
-  by_cases h17 : k < 13025
-  · have h := go_spec _ _ _ ck17 (pr_fact 11 12645) (k - 12645) (by omega)
-    rwa [show 12645 + (k - 12645) = k by omega] at h
-  by_cases h18 : k < 13405
-  · have h := go_spec _ _ _ ck18 (pr_fact 11 13025) (k - 13025) (by omega)
-    rwa [show 13025 + (k - 13025) = k by omega] at h
-  by_cases h19 : k < 13785
-  · have h := go_spec _ _ _ ck19 (pr_fact 11 13405) (k - 13405) (by omega)
-    rwa [show 13405 + (k - 13405) = k by omega] at h
-  by_cases h20 : k < 14165
-  · have h := go_spec _ _ _ ck20 (pr_fact 11 13785) (k - 13785) (by omega)
-    rwa [show 13785 + (k - 13785) = k by omega] at h
-  by_cases h21 : k < 14545
-  · have h := go_spec _ _ _ ck21 (pr_fact 11 14165) (k - 14165) (by omega)
-    rwa [show 14165 + (k - 14165) = k by omega] at h
-  by_cases h22 : k < 14925
-  · have h := go_spec _ _ _ ck22 (pr_fact 11 14545) (k - 14545) (by omega)
-    rwa [show 14545 + (k - 14545) = k by omega] at h
-  by_cases h23 : k < 15305
-  · have h := go_spec _ _ _ ck23 (pr_fact 11 14925) (k - 14925) (by omega)
-    rwa [show 14925 + (k - 14925) = k by omega] at h
-  by_cases h24 : k < 15685
-  · have h := go_spec _ _ _ ck24 (pr_fact 11 15305) (k - 15305) (by omega)
-    rwa [show 15305 + (k - 15305) = k by omega] at h
-  by_cases h25 : k < 16065
-  · have h := go_spec _ _ _ ck25 (pr_fact 11 15685) (k - 15685) (by omega)
-    rwa [show 15685 + (k - 15685) = k by omega] at h
-  by_cases h26 : k < 16445
-  · have h := go_spec _ _ _ ck26 (pr_fact 11 16065) (k - 16065) (by omega)
-    rwa [show 16065 + (k - 16065) = k by omega] at h
-  by_cases h27 : k < 16825
-  · have h := go_spec _ _ _ ck27 (pr_fact 11 16445) (k - 16445) (by omega)
-    rwa [show 16445 + (k - 16445) = k by omega] at h
-  by_cases h28 : k < 17205
-  · have h := go_spec _ _ _ ck28 (pr_fact 11 16825) (k - 16825) (by omega)
-    rwa [show 16825 + (k - 16825) = k by omega] at h
-  by_cases h29 : k < 17419
-  · have h := go_spec _ _ _ ck29 (pr_fact 11 17205) (k - 17205) (by omega)
-    rwa [show 17205 + (k - 17205) = k by omega] at h
-  by_cases h30 : k < 17619
-  · have h := go_spec _ _ _ ck30 (pr_fact 11 17419) (k - 17419) (by omega)
-    rwa [show 17419 + (k - 17419) = k by omega] at h
-  by_cases h31 : k < 17819
-  · have h := go_spec _ _ _ ck31 (pr_fact 11 17619) (k - 17619) (by omega)
-    rwa [show 17619 + (k - 17619) = k by omega] at h
-  by_cases h32 : k < 18019
-  · have h := go_spec _ _ _ ck32 (pr_fact 11 17819) (k - 17819) (by omega)
-    rwa [show 17819 + (k - 17819) = k by omega] at h
-  by_cases h33 : k < 18219
-  · have h := go_spec _ _ _ ck33 (pr_fact 11 18019) (k - 18019) (by omega)
-    rwa [show 18019 + (k - 18019) = k by omega] at h
-  by_cases h34 : k < 18419
-  · have h := go_spec _ _ _ ck34 (pr_fact 11 18219) (k - 18219) (by omega)
-    rwa [show 18219 + (k - 18219) = k by omega] at h
-  by_cases h35 : k < 18619
-  · have h := go_spec _ _ _ ck35 (pr_fact 11 18419) (k - 18419) (by omega)
-    rwa [show 18419 + (k - 18419) = k by omega] at h
-  by_cases h36 : k < 18819
-  · have h := go_spec _ _ _ ck36 (pr_fact 11 18619) (k - 18619) (by omega)
-    rwa [show 18619 + (k - 18619) = k by omega] at h
-  by_cases h37 : k < 19019
-  · have h := go_spec _ _ _ ck37 (pr_fact 11 18819) (k - 18819) (by omega)
-    rwa [show 18819 + (k - 18819) = k by omega] at h
-  by_cases h38 : k < 19219
-  · have h := go_spec _ _ _ ck38 (pr_fact 11 19019) (k - 19019) (by omega)
-    rwa [show 19019 + (k - 19019) = k by omega] at h
-  by_cases h39 : k < 19419
-  · have h := go_spec _ _ _ ck39 (pr_fact 11 19219) (k - 19219) (by omega)
-    rwa [show 19219 + (k - 19219) = k by omega] at h
-  by_cases h40 : k < 19619
-  · have h := go_spec _ _ _ ck40 (pr_fact 11 19419) (k - 19419) (by omega)
-    rwa [show 19419 + (k - 19419) = k by omega] at h
-  by_cases h41 : k < 19819
-  · have h := go_spec _ _ _ ck41 (pr_fact 11 19619) (k - 19619) (by omega)
-    rwa [show 19619 + (k - 19619) = k by omega] at h
-  by_cases h42 : k < 20019
-  · have h := go_spec _ _ _ ck42 (pr_fact 11 19819) (k - 19819) (by omega)
-    rwa [show 19819 + (k - 19819) = k by omega] at h
-  by_cases h43 : k < 20219
-  · have h := go_spec _ _ _ ck43 (pr_fact 11 20019) (k - 20019) (by omega)
-    rwa [show 20019 + (k - 20019) = k by omega] at h
-  by_cases h44 : k < 20419
-  · have h := go_spec _ _ _ ck44 (pr_fact 11 20219) (k - 20219) (by omega)
-    rwa [show 20219 + (k - 20219) = k by omega] at h
-  by_cases h45 : k < 20619
-  · have h := go_spec _ _ _ ck45 (pr_fact 11 20419) (k - 20419) (by omega)
-    rwa [show 20419 + (k - 20419) = k by omega] at h
-  by_cases h46 : k < 20819
-  · have h := go_spec _ _ _ ck46 (pr_fact 11 20619) (k - 20619) (by omega)
-    rwa [show 20619 + (k - 20619) = k by omega] at h
-  by_cases h47 : k < 21019
-  · have h := go_spec _ _ _ ck47 (pr_fact 11 20819) (k - 20819) (by omega)
-    rwa [show 20819 + (k - 20819) = k by omega] at h
-  by_cases h48 : k < 21219
-  · have h := go_spec _ _ _ ck48 (pr_fact 11 21019) (k - 21019) (by omega)
-    rwa [show 21019 + (k - 21019) = k by omega] at h
-  by_cases h49 : k < 21419
-  · have h := go_spec _ _ _ ck49 (pr_fact 11 21219) (k - 21219) (by omega)
-    rwa [show 21219 + (k - 21219) = k by omega] at h
-  by_cases h50 : k < 21619
-  · have h := go_spec _ _ _ ck50 (pr_fact 11 21419) (k - 21419) (by omega)
-    rwa [show 21419 + (k - 21419) = k by omega] at h
-  by_cases h51 : k < 21819
-  · have h := go_spec _ _ _ ck51 (pr_fact 11 21619) (k - 21619) (by omega)
-    rwa [show 21619 + (k - 21619) = k by omega] at h
-  by_cases h52 : k < 22019
-  · have h := go_spec _ _ _ ck52 (pr_fact 11 21819) (k - 21819) (by omega)
-    rwa [show 21819 + (k - 21819) = k by omega] at h
-  by_cases h53 : k < 22219
-  · have h := go_spec _ _ _ ck53 (pr_fact 11 22019) (k - 22019) (by omega)
-    rwa [show 22019 + (k - 22019) = k by omega] at h
-  by_cases h54 : k < 22419
-  · have h := go_spec _ _ _ ck54 (pr_fact 11 22219) (k - 22219) (by omega)
-    rwa [show 22219 + (k - 22219) = k by omega] at h
-  by_cases h55 : k < 22619
-  · have h := go_spec _ _ _ ck55 (pr_fact 11 22419) (k - 22419) (by omega)
-    rwa [show 22419 + (k - 22419) = k by omega] at h
-  by_cases h56 : k < 22819
-  · have h := go_spec _ _ _ ck56 (pr_fact 11 22619) (k - 22619) (by omega)
-    rwa [show 22619 + (k - 22619) = k by omega] at h
-  by_cases h57 : k < 23019
-  · have h := go_spec _ _ _ ck57 (pr_fact 11 22819) (k - 22819) (by omega)
-    rwa [show 22819 + (k - 22819) = k by omega] at h
-  by_cases h58 : k < 23219
-  · have h := go_spec _ _ _ ck58 (pr_fact 11 23019) (k - 23019) (by omega)
-    rwa [show 23019 + (k - 23019) = k by omega] at h
-  by_cases h59 : k < 23419
-  · have h := go_spec _ _ _ ck59 (pr_fact 11 23219) (k - 23219) (by omega)
-    rwa [show 23219 + (k - 23219) = k by omega] at h
-  by_cases h60 : k < 23619
-  · have h := go_spec _ _ _ ck60 (pr_fact 11 23419) (k - 23419) (by omega)
-    rwa [show 23419 + (k - 23419) = k by omega] at h
-  by_cases h61 : k < 23819
-  · have h := go_spec _ _ _ ck61 (pr_fact 11 23619) (k - 23619) (by omega)
-    rwa [show 23619 + (k - 23619) = k by omega] at h
-  by_cases h62 : k < 24019
-  · have h := go_spec _ _ _ ck62 (pr_fact 11 23819) (k - 23819) (by omega)
-    rwa [show 23819 + (k - 23819) = k by omega] at h
-  by_cases h63 : k < 24219
-  · have h := go_spec _ _ _ ck63 (pr_fact 11 24019) (k - 24019) (by omega)
-    rwa [show 24019 + (k - 24019) = k by omega] at h
-  by_cases h64 : k < 24419
-  · have h := go_spec _ _ _ ck64 (pr_fact 11 24219) (k - 24219) (by omega)
-    rwa [show 24219 + (k - 24219) = k by omega] at h
-  by_cases h65 : k < 24619
-  · have h := go_spec _ _ _ ck65 (pr_fact 11 24419) (k - 24419) (by omega)
-    rwa [show 24419 + (k - 24419) = k by omega] at h
-  by_cases h66 : k < 24819
-  · have h := go_spec _ _ _ ck66 (pr_fact 11 24619) (k - 24619) (by omega)
-    rwa [show 24619 + (k - 24619) = k by omega] at h
-  by_cases h67 : k < 25019
-  · have h := go_spec _ _ _ ck67 (pr_fact 11 24819) (k - 24819) (by omega)
-    rwa [show 24819 + (k - 24819) = k by omega] at h
-  by_cases h68 : k < 25219
-  · have h := go_spec _ _ _ ck68 (pr_fact 11 25019) (k - 25019) (by omega)
-    rwa [show 25019 + (k - 25019) = k by omega] at h
-  by_cases h69 : k < 25419
-  · have h := go_spec _ _ _ ck69 (pr_fact 11 25219) (k - 25219) (by omega)
-    rwa [show 25219 + (k - 25219) = k by omega] at h
-  by_cases h70 : k < 25619
-  · have h := go_spec _ _ _ ck70 (pr_fact 11 25419) (k - 25419) (by omega)
-    rwa [show 25419 + (k - 25419) = k by omega] at h
-  by_cases h71 : k < 25819
-  · have h := go_spec _ _ _ ck71 (pr_fact 11 25619) (k - 25619) (by omega)
-    rwa [show 25619 + (k - 25619) = k by omega] at h
-  by_cases h72 : k < 26019
-  · have h := go_spec _ _ _ ck72 (pr_fact 11 25819) (k - 25819) (by omega)
-    rwa [show 25819 + (k - 25819) = k by omega] at h
-  by_cases h73 : k < 26219
-  · have h := go_spec _ _ _ ck73 (pr_fact 11 26019) (k - 26019) (by omega)
-    rwa [show 26019 + (k - 26019) = k by omega] at h
-  by_cases h74 : k < 26419
-  · have h := go_spec _ _ _ ck74 (pr_fact 11 26219) (k - 26219) (by omega)
-    rwa [show 26219 + (k - 26219) = k by omega] at h
-  by_cases h75 : k < 26619
-  · have h := go_spec _ _ _ ck75 (pr_fact 11 26419) (k - 26419) (by omega)
-    rwa [show 26419 + (k - 26419) = k by omega] at h
-  by_cases h76 : k < 26819
-  · have h := go_spec _ _ _ ck76 (pr_fact 11 26619) (k - 26619) (by omega)
-    rwa [show 26619 + (k - 26619) = k by omega] at h
-  by_cases h77 : k < 27019
-  · have h := go_spec _ _ _ ck77 (pr_fact 11 26819) (k - 26819) (by omega)
-    rwa [show 26819 + (k - 26819) = k by omega] at h
-  by_cases h78 : k < 27219
-  · have h := go_spec _ _ _ ck78 (pr_fact 11 27019) (k - 27019) (by omega)
-    rwa [show 27019 + (k - 27019) = k by omega] at h
-  by_cases h79 : k < 27337
-  · have h := go_spec _ _ _ ck79 (pr_fact 11 27219) (k - 27219) (by omega)
-    rwa [show 27219 + (k - 27219) = k by omega] at h
+    (Nat.digits 10 (factorial k)).count 1 = cAt k := by
+  by_cases k < 3127
+  · exact gs ck0
+  by_cases k < 4588
+  · exact gs ck1
+  by_cases k < 5531
+  · exact gs ck2
+  by_cases k < 6261
+  · exact gs ck3
+  by_cases k < 6991
+  · exact gs ck4
+  by_cases k < 7721
+  · exact gs ck5
+  by_cases k < 8451
+  · exact gs ck6
+  by_cases k < 9181
+  · exact gs ck7
+  by_cases k < 9605
+  · exact gs ck8
+  by_cases k < 9985
+  · exact gs ck9
+  by_cases k < 10365
+  · exact gs ck10
+  by_cases k < 10745
+  · exact gs ck11
+  by_cases k < 11125
+  · exact gs ck12
+  by_cases k < 11505
+  · exact gs ck13
+  by_cases k < 11885
+  · exact gs ck14
+  by_cases k < 12265
+  · exact gs ck15
+  by_cases k < 12645
+  · exact gs ck16
+  by_cases k < 13025
+  · exact gs ck17
+  by_cases k < 13405
+  · exact gs ck18
+  by_cases k < 13785
+  · exact gs ck19
+  by_cases k < 14165
+  · exact gs ck20
+  by_cases k < 14545
+  · exact gs ck21
+  by_cases k < 14925
+  · exact gs ck22
+  by_cases k < 15305
+  · exact gs ck23
+  by_cases k < 15685
+  · exact gs ck24
+  by_cases k < 16065
+  · exact gs ck25
+  by_cases k < 16445
+  · exact gs ck26
+  by_cases k < 16825
+  · exact gs ck27
+  by_cases k < 17205
+  · exact gs ck28
+  by_cases k < 17419
+  · exact gs ck29
+  by_cases k < 17619
+  · exact gs ck30
+  by_cases k < 17819
+  · exact gs ck31
+  by_cases k < 18019
+  · exact gs ck32
+  by_cases k < 18219
+  · exact gs ck33
+  by_cases k < 18419
+  · exact gs ck34
+  by_cases k < 18619
+  · exact gs ck35
+  by_cases k < 18819
+  · exact gs ck36
+  by_cases k < 19019
+  · exact gs ck37
+  by_cases k < 19219
+  · exact gs ck38
+  by_cases k < 19419
+  · exact gs ck39
+  by_cases k < 19619
+  · exact gs ck40
+  by_cases k < 19819
+  · exact gs ck41
+  by_cases k < 20019
+  · exact gs ck42
+  by_cases k < 20219
+  · exact gs ck43
+  by_cases k < 20419
+  · exact gs ck44
+  by_cases k < 20619
+  · exact gs ck45
+  by_cases k < 20819
+  · exact gs ck46
+  by_cases k < 21019
+  · exact gs ck47
+  by_cases k < 21219
+  · exact gs ck48
+  by_cases k < 21419
+  · exact gs ck49
+  by_cases k < 21619
+  · exact gs ck50
+  by_cases k < 21819
+  · exact gs ck51
+  by_cases k < 22019
+  · exact gs ck52
+  by_cases k < 22219
+  · exact gs ck53
+  by_cases k < 22419
+  · exact gs ck54
+  by_cases k < 22619
+  · exact gs ck55
+  by_cases k < 22819
+  · exact gs ck56
+  by_cases k < 23019
+  · exact gs ck57
+  by_cases k < 23219
+  · exact gs ck58
+  by_cases k < 23419
+  · exact gs ck59
+  by_cases k < 23619
+  · exact gs ck60
+  by_cases k < 23819
+  · exact gs ck61
+  by_cases k < 24019
+  · exact gs ck62
+  by_cases k < 24219
+  · exact gs ck63
+  by_cases k < 24419
+  · exact gs ck64
+  by_cases k < 24619
+  · exact gs ck65
+  by_cases k < 24819
+  · exact gs ck66
+  by_cases k < 25019
+  · exact gs ck67
+  by_cases k < 25219
+  · exact gs ck68
+  by_cases k < 25419
+  · exact gs ck69
+  by_cases k < 25619
+  · exact gs ck70
+  by_cases k < 25819
+  · exact gs ck71
+  by_cases k < 26019
+  · exact gs ck72
+  by_cases k < 26219
+  · exact gs ck73
+  by_cases k < 26419
+  · exact gs ck74
+  by_cases k < 26619
+  · exact gs ck75
+  by_cases k < 26819
+  · exact gs ck76
+  by_cases k < 27019
+  · exact gs ck77
+  by_cases k < 27219
+  · exact gs ck78
+  by_cases k < 27337
+  · exact gs ck79
   omega
 
 set_option maxHeartbeats 0 in
@@ -1157,10 +1085,10 @@ open OMA.A072124 in
 theorem OMA.solution : OMA.R_oeis_a072124_R1.H1 := by
   unfold OMA.R_oeis_a072124_R1.H1
   have h := fin_spec 27337 0 0 0 9255 fin_val (by intro v; simp) (by simp [S])
-  have hS : (Finset.range 10001 ∩ (Finset.range 27337).image fun k =>
-      (Nat.digits 10 (Nat.factorial k)).count 1) = S (0 + 27337) := by
+  have hS : (range 10001 ∩ (range 27337).image fun k =>
+      (Nat.digits 10 (factorial k)).count 1) = S (0 + 27337) := by
     ext v
-    simp only [Finset.mem_inter, Finset.mem_range, Finset.mem_image, S, Finset.mem_filter]
+    simp only [Finset.mem_inter, mem_range, Finset.mem_image, S, mem_filter]
     constructor
     · rintro ⟨hv, k, hk, rfl⟩
       exact ⟨hv, k, by omega, (all k hk).symm⟩

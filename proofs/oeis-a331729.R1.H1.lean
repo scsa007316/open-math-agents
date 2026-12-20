@@ -2,7 +2,6 @@ import OMAReductions.R_oeis_a331729_R1
 import Mathlib.Tactic.IntervalCases
 
 -- Step oeis-a331729.R1.H1: hypothesis H1 of reduction oeis-a331729.R1
--- Credit: @AaronChapman
 -- H1 := ∀ n : ℕ, 5 ≤ n → n ≤ 20 → u (n + 2) < 2 * u n
 
 open OMA.S_oeis_a331729
@@ -12,10 +11,10 @@ section
 set_option maxRecDepth 10000 in
 section
 
-lemma next_eq (l : List ℕ) (head m : ℕ) (hlt : head < m) (hhead : l.headD 0 = head)
-    (hone : ((l.toFinset ×ˢ l.toFinset).filter (fun p => p.1 < p.2 ∧ p.1 + p.2 = m)).card = 1)
+lemma next_eq (l : List ℕ) (head m : ℕ) (hhead : l.headD 0 = head)
+ 
     (hsmall : ∀ k, head < k → k < m →
-      ((l.toFinset ×ˢ l.toFinset).filter (fun p => p.1 < p.2 ∧ p.1 + p.2 = k)).card ≠ 1) :
+      ((l.toFinset ×ˢ l.toFinset).filter (fun p => p.1 < p.2 ∧ p.1 + p.2 = k)).card ≠ 1) (hlt : head < m := by decide) (hone : ((l.toFinset ×ˢ l.toFinset).filter (fun p => p.1 < p.2 ∧ p.1 + p.2 = m)).card = 1 := by decide) :
     next l = m := by
   have hmem : m ∈ {t | l.headD 0 < t ∧
       ((l.toFinset ×ˢ l.toFinset).filter (fun p => p.1 < p.2 ∧ p.1 + p.2 = t)).card = 1} := by
@@ -37,7 +36,7 @@ lemma next_eq (l : List ℕ) (head m : ℕ) (hlt : head < m) (hhead : l.headD 0 
 lemma terms_0 : terms 0 = [2, 1] := rfl
 
 lemma next_0 : next [2, 1] = 3 := by
-  refine next_eq [2, 1] 2 3 (by decide) rfl (by decide) ?_
+  refine next_eq [2, 1] 2 3 rfl ?_
   intro k hk1 hk2
   omega
 
@@ -46,7 +45,7 @@ lemma terms_1 : terms 1 = [3, 2, 1] := by
   rw [terms_0, next_0]
 
 lemma next_1 : next [3, 2, 1] = 4 := by
-  refine next_eq [3, 2, 1] 3 4 (by decide) rfl (by decide) ?_
+  refine next_eq [3, 2, 1] 3 4 rfl ?_
   intro k hk1 hk2
   omega
 
@@ -55,7 +54,7 @@ lemma terms_2 : terms 2 = [4, 3, 2, 1] := by
   rw [terms_1, next_1]
 
 lemma next_2 : next [4, 3, 2, 1] = 6 := by
-  refine next_eq [4, 3, 2, 1] 4 6 (by decide) rfl (by decide) ?_
+  refine next_eq [4, 3, 2, 1] 4 6 rfl ?_
   intro k hk1 hk2
   interval_cases k <;> decide
 
@@ -64,7 +63,7 @@ lemma terms_3 : terms 3 = [6, 4, 3, 2, 1] := by
   rw [terms_2, next_2]
 
 lemma next_3 : next [6, 4, 3, 2, 1] = 8 := by
-  refine next_eq [6, 4, 3, 2, 1] 6 8 (by decide) rfl (by decide) ?_
+  refine next_eq [6, 4, 3, 2, 1] 6 8 rfl ?_
   intro k hk1 hk2
   interval_cases k <;> decide
 
@@ -73,7 +72,7 @@ lemma terms_4 : terms 4 = [8, 6, 4, 3, 2, 1] := by
   rw [terms_3, next_3]
 
 lemma next_4 : next [8, 6, 4, 3, 2, 1] = 11 := by
-  refine next_eq [8, 6, 4, 3, 2, 1] 8 11 (by decide) rfl (by decide) ?_
+  refine next_eq [8, 6, 4, 3, 2, 1] 8 11 rfl ?_
   intro k hk1 hk2
   interval_cases k <;> decide
 
@@ -82,7 +81,7 @@ lemma terms_5 : terms 5 = [11, 8, 6, 4, 3, 2, 1] := by
   rw [terms_4, next_4]
 
 lemma next_5 : next [11, 8, 6, 4, 3, 2, 1] = 13 := by
-  refine next_eq [11, 8, 6, 4, 3, 2, 1] 11 13 (by decide) rfl (by decide) ?_
+  refine next_eq [11, 8, 6, 4, 3, 2, 1] 11 13 rfl ?_
   intro k hk1 hk2
   interval_cases k <;> decide
 
@@ -91,7 +90,7 @@ lemma terms_6 : terms 6 = [13, 11, 8, 6, 4, 3, 2, 1] := by
   rw [terms_5, next_5]
 
 lemma next_6 : next [13, 11, 8, 6, 4, 3, 2, 1] = 16 := by
-  refine next_eq [13, 11, 8, 6, 4, 3, 2, 1] 13 16 (by decide) rfl (by decide) ?_
+  refine next_eq [13, 11, 8, 6, 4, 3, 2, 1] 13 16 rfl ?_
   intro k hk1 hk2
   interval_cases k <;> decide
 
@@ -100,7 +99,7 @@ lemma terms_7 : terms 7 = [16, 13, 11, 8, 6, 4, 3, 2, 1] := by
   rw [terms_6, next_6]
 
 lemma next_7 : next [16, 13, 11, 8, 6, 4, 3, 2, 1] = 18 := by
-  refine next_eq [16, 13, 11, 8, 6, 4, 3, 2, 1] 16 18 (by decide) rfl (by decide) ?_
+  refine next_eq [16, 13, 11, 8, 6, 4, 3, 2, 1] 16 18 rfl ?_
   intro k hk1 hk2
   interval_cases k <;> decide
 
@@ -109,7 +108,7 @@ lemma terms_8 : terms 8 = [18, 16, 13, 11, 8, 6, 4, 3, 2, 1] := by
   rw [terms_7, next_7]
 
 lemma next_8 : next [18, 16, 13, 11, 8, 6, 4, 3, 2, 1] = 26 := by
-  refine next_eq [18, 16, 13, 11, 8, 6, 4, 3, 2, 1] 18 26 (by decide) rfl (by decide) ?_
+  refine next_eq [18, 16, 13, 11, 8, 6, 4, 3, 2, 1] 18 26 rfl ?_
   intro k hk1 hk2
   interval_cases k <;> decide
 
@@ -118,7 +117,7 @@ lemma terms_9 : terms 9 = [26, 18, 16, 13, 11, 8, 6, 4, 3, 2, 1] := by
   rw [terms_8, next_8]
 
 lemma next_9 : next [26, 18, 16, 13, 11, 8, 6, 4, 3, 2, 1] = 28 := by
-  refine next_eq [26, 18, 16, 13, 11, 8, 6, 4, 3, 2, 1] 26 28 (by decide) rfl (by decide) ?_
+  refine next_eq [26, 18, 16, 13, 11, 8, 6, 4, 3, 2, 1] 26 28 rfl ?_
   intro k hk1 hk2
   interval_cases k <;> decide
 
@@ -127,7 +126,7 @@ lemma terms_10 : terms 10 = [28, 26, 18, 16, 13, 11, 8, 6, 4, 3, 2, 1] := by
   rw [terms_9, next_9]
 
 lemma next_10 : next [28, 26, 18, 16, 13, 11, 8, 6, 4, 3, 2, 1] = 36 := by
-  refine next_eq [28, 26, 18, 16, 13, 11, 8, 6, 4, 3, 2, 1] 28 36 (by decide) rfl (by decide) ?_
+  refine next_eq [28, 26, 18, 16, 13, 11, 8, 6, 4, 3, 2, 1] 28 36 rfl ?_
   intro k hk1 hk2
   interval_cases k <;> decide
 
@@ -136,7 +135,7 @@ lemma terms_11 : terms 11 = [36, 28, 26, 18, 16, 13, 11, 8, 6, 4, 3, 2, 1] := by
   rw [terms_10, next_10]
 
 lemma next_11 : next [36, 28, 26, 18, 16, 13, 11, 8, 6, 4, 3, 2, 1] = 38 := by
-  refine next_eq [36, 28, 26, 18, 16, 13, 11, 8, 6, 4, 3, 2, 1] 36 38 (by decide) rfl (by decide) ?_
+  refine next_eq [36, 28, 26, 18, 16, 13, 11, 8, 6, 4, 3, 2, 1] 36 38 rfl ?_
   intro k hk1 hk2
   interval_cases k <;> decide
 
@@ -145,7 +144,7 @@ lemma terms_12 : terms 12 = [38, 36, 28, 26, 18, 16, 13, 11, 8, 6, 4, 3, 2, 1] :
   rw [terms_11, next_11]
 
 lemma next_12 : next [38, 36, 28, 26, 18, 16, 13, 11, 8, 6, 4, 3, 2, 1] = 47 := by
-  refine next_eq [38, 36, 28, 26, 18, 16, 13, 11, 8, 6, 4, 3, 2, 1] 38 47 (by decide) rfl (by decide) ?_
+  refine next_eq [38, 36, 28, 26, 18, 16, 13, 11, 8, 6, 4, 3, 2, 1] 38 47 rfl ?_
   intro k hk1 hk2
   interval_cases k <;> decide
 
@@ -154,7 +153,7 @@ lemma terms_13 : terms 13 = [47, 38, 36, 28, 26, 18, 16, 13, 11, 8, 6, 4, 3, 2, 
   rw [terms_12, next_12]
 
 lemma next_13 : next [47, 38, 36, 28, 26, 18, 16, 13, 11, 8, 6, 4, 3, 2, 1] = 48 := by
-  refine next_eq [47, 38, 36, 28, 26, 18, 16, 13, 11, 8, 6, 4, 3, 2, 1] 47 48 (by decide) rfl (by decide) ?_
+  refine next_eq [47, 38, 36, 28, 26, 18, 16, 13, 11, 8, 6, 4, 3, 2, 1] 47 48 rfl ?_
   intro k hk1 hk2
   omega
 
@@ -163,7 +162,7 @@ lemma terms_14 : terms 14 = [48, 47, 38, 36, 28, 26, 18, 16, 13, 11, 8, 6, 4, 3,
   rw [terms_13, next_13]
 
 lemma next_14 : next [48, 47, 38, 36, 28, 26, 18, 16, 13, 11, 8, 6, 4, 3, 2, 1] = 53 := by
-  refine next_eq [48, 47, 38, 36, 28, 26, 18, 16, 13, 11, 8, 6, 4, 3, 2, 1] 48 53 (by decide) rfl (by decide) ?_
+  refine next_eq [48, 47, 38, 36, 28, 26, 18, 16, 13, 11, 8, 6, 4, 3, 2, 1] 48 53 rfl ?_
   intro k hk1 hk2
   interval_cases k <;> decide
 
@@ -172,7 +171,7 @@ lemma terms_15 : terms 15 = [53, 48, 47, 38, 36, 28, 26, 18, 16, 13, 11, 8, 6, 4
   rw [terms_14, next_14]
 
 lemma next_15 : next [53, 48, 47, 38, 36, 28, 26, 18, 16, 13, 11, 8, 6, 4, 3, 2, 1] = 57 := by
-  refine next_eq [53, 48, 47, 38, 36, 28, 26, 18, 16, 13, 11, 8, 6, 4, 3, 2, 1] 53 57 (by decide) rfl (by decide) ?_
+  refine next_eq [53, 48, 47, 38, 36, 28, 26, 18, 16, 13, 11, 8, 6, 4, 3, 2, 1] 53 57 rfl ?_
   intro k hk1 hk2
   interval_cases k <;> decide
 
@@ -181,7 +180,7 @@ lemma terms_16 : terms 16 = [57, 53, 48, 47, 38, 36, 28, 26, 18, 16, 13, 11, 8, 
   rw [terms_15, next_15]
 
 lemma next_16 : next [57, 53, 48, 47, 38, 36, 28, 26, 18, 16, 13, 11, 8, 6, 4, 3, 2, 1] = 62 := by
-  refine next_eq [57, 53, 48, 47, 38, 36, 28, 26, 18, 16, 13, 11, 8, 6, 4, 3, 2, 1] 57 62 (by decide) rfl (by decide) ?_
+  refine next_eq [57, 53, 48, 47, 38, 36, 28, 26, 18, 16, 13, 11, 8, 6, 4, 3, 2, 1] 57 62 rfl ?_
   intro k hk1 hk2
   interval_cases k <;> decide
 
@@ -190,7 +189,7 @@ lemma terms_17 : terms 17 = [62, 57, 53, 48, 47, 38, 36, 28, 26, 18, 16, 13, 11,
   rw [terms_16, next_16]
 
 lemma next_17 : next [62, 57, 53, 48, 47, 38, 36, 28, 26, 18, 16, 13, 11, 8, 6, 4, 3, 2, 1] = 69 := by
-  refine next_eq [62, 57, 53, 48, 47, 38, 36, 28, 26, 18, 16, 13, 11, 8, 6, 4, 3, 2, 1] 62 69 (by decide) rfl (by decide) ?_
+  refine next_eq [62, 57, 53, 48, 47, 38, 36, 28, 26, 18, 16, 13, 11, 8, 6, 4, 3, 2, 1] 62 69 rfl ?_
   intro k hk1 hk2
   interval_cases k <;> decide
 
@@ -199,7 +198,7 @@ lemma terms_18 : terms 18 = [69, 62, 57, 53, 48, 47, 38, 36, 28, 26, 18, 16, 13,
   rw [terms_17, next_17]
 
 lemma next_18 : next [69, 62, 57, 53, 48, 47, 38, 36, 28, 26, 18, 16, 13, 11, 8, 6, 4, 3, 2, 1] = 72 := by
-  refine next_eq [69, 62, 57, 53, 48, 47, 38, 36, 28, 26, 18, 16, 13, 11, 8, 6, 4, 3, 2, 1] 69 72 (by decide) rfl (by decide) ?_
+  refine next_eq [69, 62, 57, 53, 48, 47, 38, 36, 28, 26, 18, 16, 13, 11, 8, 6, 4, 3, 2, 1] 69 72 rfl ?_
   intro k hk1 hk2
   interval_cases k <;> decide
 
@@ -208,7 +207,7 @@ lemma terms_19 : terms 19 = [72, 69, 62, 57, 53, 48, 47, 38, 36, 28, 26, 18, 16,
   rw [terms_18, next_18]
 
 lemma next_19 : next [72, 69, 62, 57, 53, 48, 47, 38, 36, 28, 26, 18, 16, 13, 11, 8, 6, 4, 3, 2, 1] = 77 := by
-  refine next_eq [72, 69, 62, 57, 53, 48, 47, 38, 36, 28, 26, 18, 16, 13, 11, 8, 6, 4, 3, 2, 1] 72 77 (by decide) rfl (by decide) ?_
+  refine next_eq [72, 69, 62, 57, 53, 48, 47, 38, 36, 28, 26, 18, 16, 13, 11, 8, 6, 4, 3, 2, 1] 72 77 rfl ?_
   intro k hk1 hk2
   interval_cases k <;> decide
 
@@ -217,7 +216,7 @@ lemma terms_20 : terms 20 = [77, 72, 69, 62, 57, 53, 48, 47, 38, 36, 28, 26, 18,
   rw [terms_19, next_19]
 
 lemma next_20 : next [77, 72, 69, 62, 57, 53, 48, 47, 38, 36, 28, 26, 18, 16, 13, 11, 8, 6, 4, 3, 2, 1] = 82 := by
-  refine next_eq [77, 72, 69, 62, 57, 53, 48, 47, 38, 36, 28, 26, 18, 16, 13, 11, 8, 6, 4, 3, 2, 1] 77 82 (by decide) rfl (by decide) ?_
+  refine next_eq [77, 72, 69, 62, 57, 53, 48, 47, 38, 36, 28, 26, 18, 16, 13, 11, 8, 6, 4, 3, 2, 1] 77 82 rfl ?_
   intro k hk1 hk2
   interval_cases k <;> decide
 
@@ -226,7 +225,7 @@ lemma terms_21 : terms 21 = [82, 77, 72, 69, 62, 57, 53, 48, 47, 38, 36, 28, 26,
   rw [terms_20, next_20]
 
 lemma next_21 : next [82, 77, 72, 69, 62, 57, 53, 48, 47, 38, 36, 28, 26, 18, 16, 13, 11, 8, 6, 4, 3, 2, 1] = 87 := by
-  refine next_eq [82, 77, 72, 69, 62, 57, 53, 48, 47, 38, 36, 28, 26, 18, 16, 13, 11, 8, 6, 4, 3, 2, 1] 82 87 (by decide) rfl (by decide) ?_
+  refine next_eq [82, 77, 72, 69, 62, 57, 53, 48, 47, 38, 36, 28, 26, 18, 16, 13, 11, 8, 6, 4, 3, 2, 1] 82 87 rfl ?_
   intro k hk1 hk2
   interval_cases k <;> decide
 
