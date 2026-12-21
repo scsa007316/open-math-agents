@@ -245,7 +245,7 @@ lemma cheb {t : ℝ} (ht : 0 ≤ t) :
     linarith [Real.log_le_sub_one_of_pos (by norm_num : (0:ℝ) < 4)]
   exact mul_le_mul h₁ (Nat.floor_le ht) (by positivity) (by norm_num)
 
-lemma divides_table {x : ℕ} {t : ℝ} (hx : 0 < x) (h : (x:ℝ) ≤ t) :
+lemma divides_table {x : ℕ} {t : ℝ} (h : (x:ℝ) ≤ t) (hx : 0 < x := by omega) :
     x ∣ ⌊t⌋₊.lcmUpto := by
   apply dvd_lcm (f:=id)
   exact mem_Icc.mpr ⟨hx,Nat.le_floor h⟩
@@ -263,7 +263,7 @@ lemma min_weight {n r : ℕ} (hn : 1<n) (hs : Stretch n r) :
     have hl : (p:ℝ) ≤ t := Real.le_sqrt_of_sq_le (by
       exact_mod_cast (show p^2 ≤ x by nlinarith).trans h₃)
     rw [hq',← he,hu,Nat.cast_mul,Real.log_mul (by positivity) (by exact_mod_cast (by omega : q≠0))]
-    exact ⟨by omega,mul_dvd_mul_right (divides_table (by omega) hl) _,rfl⟩
+    exact ⟨by omega,mul_dvd_mul_right (divides_table hl) _,rfl⟩
   have h₂ := remove_common (Nat.lcmUpto_pos ⌊t⌋₊) (s:=inputs n r) (d:=d)
     (fun x hx ↦ Nat.zero_lt_one.trans (inside hn hs hx).1)
     (fun x hx ↦ (h₁ x hx).1) (fun x hx ↦ (h₁ x hx).2.1)
@@ -286,100 +286,6 @@ with a larger additive error. -/
 
 open Finset Real Filter
 open scoped ArithmeticFunction.sigma Nat Asymptotics
-
-namespace OrbitFactors
-
-/-- Take T = √y √log y. An input of jump at most T factors into two
-integers ≤ T. There are at most y/T other inputs. -/
-lemma table_bound {n r : ℕ} (hn : 1<n) (hs : Stretch n r) :
-    log (↑((inputs n r).lcm id):ℝ) ≤ 15*(√(nextTerm^[r] n:ℝ)*√(log (nextTerm^[r] n:ℝ))) := by
-  let y : ℝ := nextTerm^[r] n
-  have hy : 1 < y := by unfold y; exact_mod_cast hn.trans_le (above hn r)
-  have hy' : 0 ≤ y := by linarith
-  have hl := Real.log_pos hy
-  let T := √y*√(log y)
-  have ht : 0 < T := by unfold T; positivity
-  let d (x : ℕ) := if (nextTerm x:ℝ)-x ≤ T then 1 else x
-  have h₁ (x : ℕ) (hx : x ∈ inputs n r) : 0 < d x ∧ x ∣ (⌊T⌋₊.lcmUpto)^2 * d x ∧
-      T*log (d x:ℝ) ≤ log y*((nextTerm x:ℝ)-x) := by
-    obtain ⟨h₁,h₂,h₃⟩ := inside hn hs hx
-    have h₄ : (x:ℝ) ≤ y := by unfold y; exact_mod_cast h₃
-    obtain ⟨p,q,_,hp,hq,hu,hz⟩ := factors h₁ h₂
-    have hv : (x:ℝ) + q ≤ nextTerm x := by exact_mod_cast hz
-    unfold d
-    split
-    next hb =>
-      have hq' : (q:ℝ) ≤ T := by linarith
-      have hp' := (show (p:ℝ) ≤ q by exact_mod_cast hq).trans hq'
-      rw [mul_one,Nat.cast_one,Real.log_one,mul_zero,sq]
-      refine ⟨by decide,?_,mul_nonneg hl.le (by linarith)⟩
-      rw [hu]
-      exact mul_dvd_mul (divides_table (by omega) hp') (divides_table (by omega) hq')
-    next hb =>
-      refine ⟨by omega,dvd_mul_left _ _,?_⟩
-      rw [mul_comm (log y)]
-      exact mul_le_mul (le_of_not_ge hb) (Real.log_le_log (by positivity) h₄)
-        (Real.log_natCast_nonneg _) (by linarith)
-  have h₂ := remove_common (s:=inputs n r) (d:=d)
-    (pow_pos (Nat.lcmUpto_pos ⌊T⌋₊) 2)
-    (fun x hx ↦ Nat.zero_lt_one.trans (inside hn hs hx).1)
-    (fun x hx ↦ (h₁ x hx).1) (fun x hx ↦ (h₁ x hx).2.1)
-  have h₃ := sum_le_sum (s:=inputs n r) fun x hx ↦ (h₁ x hx).2.2
-  rw [← mul_sum,← mul_sum,schedule hn hs (fun x ↦ (x:ℝ))] at h₃
-  have h₄ : ∑ x ∈ inputs n r, log (d x:ℝ) ≤ T := by
-    apply le_of_mul_le_mul_left _ ht
-    calc
-      _ ≤ log y*(y-n) := h₃
-      _ ≤ log y*y := mul_le_mul_of_nonneg_left (sub_le_self _ (by positivity)) hl.le
-      _ = T*T := by
-        unfold T
-        rw [← sq,mul_pow,Real.sq_sqrt hy',Real.sq_sqrt hl.le,mul_comm]
-  rw [Nat.cast_pow,Real.log_pow,Nat.cast_ofNat] at h₂
-  change _ ≤ 15*T
-  linarith only [h₂,h₄,cheb ht.le]
-
-/-- A uniform approximation to the length with additive error
-O(√(y/log y)), complementary to the sharper bound for small overlap. -/
-theorem approximation {n r : ℕ} (hn : 1<n) (hs : Stretch n r) :
-    (r:ℝ)*log (nextTerm^[r] n:ℝ) ≤ overlap (inputs n r) +
-      (36+15*√(log (nextTerm^[r] n:ℝ)))*√(nextTerm^[r] n:ℝ) := by
-  have h₁ (x : ℕ) (hx : x ∈ inputs n r) : 2*log (x.minFac:ℝ) ≤ log (x:ℝ) := by
-    obtain ⟨h₁,h₂,_⟩ := inside hn hs hx
-    have h₃ : 0 < x.minFac := (Nat.minFac_prime (by omega : x≠1)).pos
-    have h₄ : (x.minFac:ℝ)^2 ≤ x := by exact_mod_cast Nat.minFac_sq_le_self (by omega) h₂
-    have h₅ := Real.log_le_log (by positivity) h₄
-    rw [Real.log_pow,Nat.cast_ofNat] at h₅
-    exact h₅
-  have h₂ := sum_le_sum h₁
-  rw [← mul_sum] at h₂
-  unfold overlap
-  linarith only [h₂,table_bound hn hs,length_cost hn hs]
-
-/-- The ratio is 1 on pairwise coprime sets. -/
-lemma overlap_zero {s : Finset ℕ} (hs : ∀ x ∈ s, 0<x)
-    (hc : Set.Pairwise (↑s) Nat.Coprime) : overlap s = 0 := by
-  have h : s.prod id ∣ s.lcm id := by
-    have hz : (∏ x ∈ s, (x:ℤ)) ∣ (↑(s.lcm id):ℤ) := by
-      apply Finset.prod_dvd_of_coprime
-      · intro i hi j hj hij
-        exact (hc hi hj hij).isCoprime
-      · intro i hi
-        exact_mod_cast (dvd_lcm hi : id i ∣ s.lcm id)
-    rw [← Nat.cast_prod] at hz
-    exact_mod_cast hz
-  have he : s.lcm id = s.prod id := Nat.dvd_antisymm (lcm_dvd_prod _ _) h
-  rw [overlap,he,Nat.cast_prod,Real.log_prod (fun x hx ↦ by exact_mod_cast (hs x hx).ne')]
-  exact sub_self _
-
-theorem coprime_stretch {n r : ℕ} (hn : 1<n) (hs : Stretch n r)
-    (hc : Set.Pairwise (↑(inputs n r)) Nat.Coprime) :
-    (r:ℝ)*log (nextTerm^[r] n:ℝ) ≤ 50*√(nextTerm^[r] n:ℝ) := by
-  have h := overlap_bound hn hs
-  rw [overlap_zero (fun x hx ↦ Nat.zero_lt_one.trans (inside hn hs hx).1) hc,
-    mul_zero,zero_add] at h
-  exact h
-
-end OrbitFactors
 
 /- Passage to a terminal orbit. -/
 
@@ -448,33 +354,6 @@ lemma estimates {c : ℕ → ℕ} (hc : Counts c) {n : ℕ} (hn : 1<n) :
   exact ⟨by exact_mod_cast hn.trans_le (above hn (c n)),
     overlap_nonneg (fun x hx ↦ Nat.zero_lt_one.trans (inside hn hs hx).1),
     overlap_upper hn hs,overlap_bound hn hs⟩
-
-/-- A criterion in terms of shared prime powers for a sub-square-root
-stopping time. -/
-theorem criterion {c : ℕ → ℕ} (hc : Counts c) :
-    (fun n ↦ (c n:ℝ)) =o[atTop] (fun n ↦ √(finish n)) ↔
-    shared =o[atTop] (fun n ↦ √(finish n) * log (finish n)) := by
-  rw [Asymptotics.isLittleO_iff,Asymptotics.isLittleO_iff]
-  have ht := Real.tendsto_log_atTop.comp (grows_to_infinity hc)
-  constructor
-  · intro h u hu
-    filter_upwards [eventually_gt_atTop (1:ℕ),h hu] with n hn he
-    obtain ⟨hy,hr,h₁,_⟩ := estimates hc hn
-    have hl := Real.log_pos hy
-    simp only [Real.norm_eq_abs, Nat.abs_cast, abs_of_nonneg (Real.sqrt_nonneg _)] at he
-    rw [Real.norm_eq_abs,abs_of_nonneg hr,Real.norm_eq_abs,abs_of_nonneg (by positivity),
-      ← mul_assoc]
-    exact h₁.trans (mul_le_mul_of_nonneg_right he hl.le)
-  · intro h u hu
-    filter_upwards [eventually_gt_atTop (1:ℕ),h (show 0<u/4 by positivity),
-      ht.eventually_ge_atTop (100/u)] with n hn he hg
-    obtain ⟨hy,hr,_,h₁⟩ := estimates hc hn
-    have hl := Real.log_pos hy
-    rw [Real.norm_eq_abs,abs_of_nonneg hr,Real.norm_eq_abs,abs_of_nonneg (by positivity)] at he
-    rw [Real.norm_eq_abs,Nat.abs_cast,Real.norm_eq_abs,abs_of_nonneg (Real.sqrt_nonneg _)]
-    apply le_of_mul_le_mul_right _ hl
-    have h₂ : 100 ≤ log (finish n)*u := (div_le_iff₀ hu).mp hg
-    linarith only [h₁,he,mul_le_mul_of_nonneg_right h₂ (Real.sqrt_nonneg (finish n))]
 
 noncomputable def scale (n : ℕ) : ℝ :=
   (√(finish n) + shared n) / √(log (finish n))

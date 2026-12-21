@@ -1,11 +1,13 @@
 import OMAStatements.S_oeis_a399309
+set_option maxHeartbeats 2000000 in
+section
+set_option maxRecDepth 2000 in
+section
 
--- Credit: @Zac0dev
 -- Source: https://github.com/wzwzwz9394/open-math-agents/blob/a21c90dbe448fe33f9108bbd0528df7a659fffe9/proofs/oeis-a399861.lean
 /-!
 # OEIS A399309 — Growth with binary prime digits and seed (0, 1)
 
-The matrix argument through prime_limit is due to @wzwzwz9394 (A399861,
 PR #276618), building on the estimates for A400370 and A400405. It bounds
 products at all prefix lengths, even inside a prime's binary expansion.
 
@@ -35,77 +37,10 @@ theorem oddWord (k n : ℕ) : word a b (k + 1) (2 * n + 1) = word a b k n * b :=
 
 def step (k n : ℕ) := word a b k (n + 1) * (word a b k n)⁻¹
 
-theorem evenStep (k n : ℕ) :
-    step a b (k + 1) (2 * n) = word a b k n * (b * a⁻¹) * (word a b k n)⁻¹ := by
-  rw [step, oddWord, evenWord]
-  group
-
-theorem carryStep (k n : ℕ) :
-    step a b (k + 2) (4 * n + 1) =
-      word a b k n * (b * a * (a * b)⁻¹) * (word a b k n)⁻¹ := by
-  rw [step, show 4 * n + 1 + 1 = 2 * (2 * n + 1) by omega,
-    show 4 * n + 1 = 2 * (2 * n) + 1 by omega]
-  rw [evenWord, oddWord a b k, oddWord a b (k + 1), evenWord]
-  group
-
-theorem separate {x : G} (hx : b * x * b⁻¹ ≠ a * x * a⁻¹) (w : G) :
-    w * b * x * (w * b)⁻¹ ≠ w * a * x * (w * a)⁻¹ := by
-  intro he
-  apply hx
-  have h := congrArg (fun z ↦ w⁻¹ * z * w) he
-  group at h
-  simpa only [zpow_neg_one] using h
-
-/-- A pair of even lower endpoints for consecutive suffixes. -/
-theorem differEven (h : b * (b * a⁻¹) * b⁻¹ ≠ a * (b * a⁻¹) * a⁻¹) (r n : ℕ) :
-    step a b (r + 2) (4 * n + 2) ≠ step a b (r + 2) (4 * n) := by
-  rw [show 4 * n + 2 = 2 * (2 * n + 1) by omega, show 4 * n = 2 * (2 * n) by omega]
-  rw [evenStep, evenStep, oddWord, evenWord]
-  exact separate a b h _
-
-/-- A pair of lower endpoints whose low bits each undergo the carry 01 to 10. -/
-theorem differCarry (h : b * (b * a * (a * b)⁻¹) * b⁻¹ ≠ a * (b * a * (a * b)⁻¹) * a⁻¹)
-    (r n : ℕ) :
-    step a b (r + 3) (8 * n + 5) ≠ step a b (r + 3) (8 * n + 1) := by
-  rw [show 8 * n + 5 = 4 * (2 * n + 1) + 1 by omega,
-    show 8 * n + 1 = 4 * (2 * n) + 1 by omega]
-  rw [carryStep, carryStep, oddWord, evenWord]
-  exact separate a b h _
-
 theorem quotient {u v x y A B : G} (hu : u = A * x⁻¹ * B) (hv : v = A * y⁻¹ * B) :
     x * y⁻¹ = B * (u⁻¹ * v) * B⁻¹ := by
   rw [hu, hv]
   group
-
-/-- No fixed two-sided translate of an inverse sequence can agree for twenty steps. -/
-theorem noReverse
-    (he : b * (b * a⁻¹) * b⁻¹ ≠ a * (b * a⁻¹) * a⁻¹)
-    (hc : b * (b * a * (a * b)⁻¹) * b⁻¹ ≠ a * (b * a * (a * b)⁻¹) * a⁻¹)
-    (r u s : ℕ) (hs : 19 ≤ s) (A B : G)
-    (h : ∀ t < 20, word a b (r + 3) (u + t) = A * (word a b (r + 3) (s - t))⁻¹ * B) :
-    False := by
-  have eq (t : ℕ) (ht : t ≤ 18) (ht' : (u + t) % 2 = 0) :
-      step a b (r + 3) (s - t - 1) = B * (a⁻¹ * b) * B⁻¹ := by
-    rw [step, show s - t - 1 + 1 = s - t by omega, show s - t - 1 = s - (t + 1) by omega,
-      quotient (h t (by omega)) (h (t + 1) (by omega))]
-    let n := (u + t) / 2
-    rw [show u + (t + 1) = 2 * n + 1 by dsimp [n]; omega,
-      show u + t = 2 * n by dsimp [n]; omega, evenWord, oddWord]
-    group
-  let z := s - u % 2 - 1
-  have hz : z ≥ 17 := by dsimp [z]; omega
-  have rangeEq (i : ℕ) (hi : z ≤ i + 14) (hi' : i ≤ z) (hp : i % 2 = z % 2) :
-      step a b (r + 3) i = B * (a⁻¹ * b) * B⁻¹ := by
-    dsimp [z] at *
-    convert eq (s - i - 1) (by omega) (by omega) using 2
-    omega
-  by_cases heven : z % 2 = 0
-  · apply differEven a b he (r + 1) ((z - 2) / 4)
-    exact (rangeEq _ (by omega) (by omega) (by omega)).trans
-      (rangeEq _ (by omega) (by omega) (by omega)).symm
-  · apply differCarry a b hc r ((z - 5) / 8)
-    exact (rangeEq _ (by omega) (by omega) (by omega)).trans
-      (rangeEq _ (by omega) (by omega) (by omega)).symm
 
 end OrbitSuffix
 
@@ -121,22 +56,6 @@ def flip : Letters := Monoid.CoprodI.of (i := true) (Multiplicative.ofAdd 1)
 
 def negBit : Letters := rot
 def posBit : Letters := flip * rot
-
-theorem distinctEven :
-    posBit * (posBit * negBit⁻¹) * posBit⁻¹ ≠
-    negBit * (posBit * negBit⁻¹) * negBit⁻¹ := by
-  decide +kernel
-
-theorem distinctCarry :
-    posBit * (posBit * negBit * (negBit * posBit)⁻¹) * posBit⁻¹ ≠
-    negBit * (posBit * negBit * (negBit * posBit)⁻¹) * negBit⁻¹ := by
-  decide +kernel
-
-theorem signNoReverse (r u s : ℕ) (hs : 19 ≤ s) (A B : Letters)
-    (h : ∀ t < 20, word negBit posBit (r + 3) (u + t) =
-      A * (word negBit posBit (r + 3) (s - t))⁻¹ * B) :
-    False :=
-  noReverse negBit posBit distinctEven distinctCarry r u s hs A B h
 
 end OrbitSuffix
 
@@ -163,52 +82,6 @@ theorem increment {P C : Path} {s U i h : ℕ}
     inc P (s + i) h = inc C i h := by
   rw [inc, inc, Nat.add_assoc, hp (i + h) hi, hp i (by omega)]
   group
-
-/-- Common relative offsets turn two bridge relations into a reverse progression. -/
-theorem obstruction (P : Path) (p q : ℕ → ℕ) (r u s : ℕ) (hs : 19 ≤ s)
-    (A B A' B' C D : Letters)
-    (hfix : ∀ j < 21, P (p j) * C = P (q j) * D)
-    (hfor : ∀ j < 20, (P (p j))⁻¹ * P (p (j + 1)) =
-      A * word negBit posBit (r + 3) (u + j) * B)
-    (hback : ∀ j < 20, (P (q j))⁻¹ * P (q (j + 1)) =
-      A' * (word negBit posBit (r + 3) (s - j))⁻¹ * B') : False := by
-  let W := D * C⁻¹
-  have h (j : ℕ) (hj : j < 21) : P (p j) = P (q j) * W := by
-    unfold W
-    rw [← mul_assoc, ← hfix j hj, mul_inv_cancel_right]
-  apply signNoReverse r u s hs (A⁻¹ * W⁻¹ * A') (B' * W * B⁻¹)
-  intro j hj
-  have he : A * word negBit posBit (r + 3) (u + j) * B =
-      W⁻¹ * (A' * (word negBit posBit (r + 3) (s - j))⁻¹ * B') * W := by
-    rw [← hfor j hj, ← hback j hj, h j (by omega), h (j + 1) (by omega)]
-    group
-  calc
-    _ = A⁻¹ * (A * word negBit posBit (r + 3) (u + j) * B) * B⁻¹ := by group
-    _ = _ := by rw [he]; group
-
-theorem align (P C D : Path) (p q : ℕ → ℕ) (U h : ℕ) (hlen : h ≤ U)
-    (hnear : p 0 ≤ q 0 + 6000 * U) (hnearr : q 0 ≤ p 0 + 6000 * U)
-    (hdrift : ∀ j < 21, p j + q 0 ≤ q j + p 0 + 40 * U)
-    (hdriftr : ∀ j < 21, q j + p 0 ≤ p j + q 0 + 40 * U)
-    (hcore : ∀ j < 21, ∀ t ≤ 9000 * U, P (p j + t) = P (p j) * C t)
-    (hcore' : ∀ j < 21, ∀ t ≤ 9000 * U, P (q j + t) = P (q j) * D t)
-    (hu : Unique D U h) :
-    ∃ i i', ∀ j < 21, P (p j) * C i = P (q j) * D i' := by
-  let i := q 0 - p 0 + 1000 * U
-  let t := fun j ↦ p j + i - q j
-  have hi : i + h ≤ 9000 * U := by dsimp [i]; omega
-  have ht (j : ℕ) (hj : j < 21) : p j + i = q j + t j ∧ t j + h ≤ 9000 * U := by
-    have h1 := hdrift j hj
-    have h2 := hdriftr j hj
-    dsimp [t, i]
-    omega
-  have he (j : ℕ) (hj : j < 21) : inc D (t j) h = inc C i h := by
-    rw [← increment (hcore' j hj) (ht j hj).2, ← (ht j hj).1, increment (hcore j hj) hi]
-  refine ⟨i, t 0, ?_⟩
-  intro j hj
-  have e := hu (t j) (t 0) (ht j hj).2 (ht 0 (by decide)).2
-    ((he j hj).trans (he 0 (by decide)).symm)
-  rw [← hcore j hj i (by omega), (ht j hj).1, hcore' j hj _ (by have := ht j hj; omega), e]
 
 /-- A regular group of repeated cores with short bridges between successive copies. -/
 structure Layout (P C : Path) (p : ℕ → ℕ) (U N len : ℕ) : Prop where
@@ -255,87 +128,12 @@ theorem Layout.locate {P C : Path} {p : ℕ → ℕ} {U N len : ℕ}
   have hl := H.last
   omega
 
-
 theorem relative {P Q : Path} {a b S : ℕ}
     (he : ∀ t ≤ S, inc P a t = inc Q b t) {x y : ℕ} (hx : x ≤ S) (hy : y ≤ S) :
     (P (a + x))⁻¹ * P (a + y) = (Q (b + x))⁻¹ * Q (b + y) := by
   have h := congrArg₂ (fun u v : Letters ↦ u⁻¹ * v) (he x hx) (he y hy)
   simp only [inc, mul_inv_rev, inv_inv, mul_assoc, mul_inv_cancel_left] at h
   exact h
-
-theorem Layout.window {P C : Path} {p : ℕ → ℕ} {U N len : ℕ}
-    (H : Layout P C p U N len) {i a : ℕ} (hi : i + 20 < N)
-    (ha : a ≤ p i) (hupper : p i ≤ a + 50000 * U)
-    (j : ℕ) (hj : j < 21) :
-    a ≤ p (i + j) ∧ p (i + j) ≤ a + 300000 * U ∧
-    p i + j * (10000 * U) ≤ p (i + j) + 20 * U ∧
-    p (i + j) ≤ p i + j * (10000 * U) + 20 * U := by
-  have hp := H.spread i j (by omega)
-  have hmul := Nat.mul_le_mul_right U (show j ≤ 20 by omega)
-  rw [← Nat.mul_assoc, ← Nat.mul_assoc] at hp
-  simp only [Nat.mul_comm j 9999, Nat.mul_comm j 10001, Nat.mul_assoc] at hp
-  rw [← Nat.mul_assoc j 10000 U, Nat.mul_comm j 10000, Nat.mul_assoc 10000 j U]
-  omega
-
-/-- No common run of 400000 U syllables between a forward and a reversed group.
-The spacings are about 10000 U, so this is the bound of 40 times the typical gap. -/
-theorem noLongOverlap {P Q C D : Path} {p q : ℕ → ℕ}
-    {U h N M n m : ℕ} (hU : 0 < U) (hh : h ≤ U)
-    (Hp : Layout P C p U N n) (Hq : Layout Q D q U M m) (hu : Unique D U h)
-    (r : ℕ) (A B E F : Letters)
-    (forw : ∀ i, i + 1 < N → (P (p i))⁻¹ * P (p (i + 1)) =
-      A * word negBit posBit (r + 3) i * B)
-    (back : ∀ i, i + 1 < M → (Q (q i))⁻¹ * Q (q (i + 1)) =
-      E * (word negBit posBit (r + 3) (M - 2 - i))⁻¹ * F)
-    (a b : ℕ) (ha : a + 400000 * U ≤ n) (hb : b + 400000 * U ≤ m)
-    (he : ∀ t ≤ 400000 * U, inc P a t = inc Q b t) : False := by
-  obtain ⟨i, hi, hp₁, hp₂⟩ := Hp.locate (a + 20000 * U) hU (by omega) (by omega)
-  obtain ⟨l, hl, hq₁, hq₂⟩ := Hq.locate (b + (p i - a) - 5000 * U) hU
-    (by omega) (by omega)
-  let x := fun j ↦ p (i + j) - a
-  let y := fun j ↦ q (l + j) - b
-  let W := fun t ↦ P (a + t)
-  have xp (j : ℕ) (hj : j < 21) := Hp.window hi (by omega : a ≤ p i) (by omega) j hj
-  have yq (j : ℕ) (hj : j < 21) := Hq.window hl (by omega : b ≤ q l) (by omega) j hj
-  have px (j : ℕ) (hj : j < 21) : a + x j = p (i + j) := by
-    exact Nat.add_sub_of_le (xp j hj).1
-  have qy (j : ℕ) (hj : j < 21) : b + y j = q (l + j) := by
-    exact Nat.add_sub_of_le (yq j hj).1
-  have yb (j : ℕ) (hj : j < 21) : y j ≤ 300000 * U := by
-    have := yq j hj
-    dsimp [y]
-    omega
-  have hx (j : ℕ) (hj : j < 21) (t : ℕ) (ht : t ≤ 9000 * U) :
-      W (x j + t) = W (x j) * C t := by
-    dsimp [W]
-    rw [← Nat.add_assoc, px j hj, Hp.core _ (by omega) _ ht]
-  have hy (j : ℕ) (hj : j < 21) (t : ℕ) (ht : t ≤ 9000 * U) :
-      W (y j + t) = W (y j) * D t := by
-    have ht' := yb j hj
-    have H := relative he (x := y j) (y := y j + t) (by omega) (by omega)
-    rw [← Nat.add_assoc b, qy j hj, Hq.core _ (by omega) _ ht, inv_mul_cancel_left] at H
-    exact (inv_mul_eq_iff_eq_mul.mp H)
-  have close (j : ℕ) (hj : j < 21) : x j + y 0 ≤ y j + x 0 + 40 * U ∧
-      y j + x 0 ≤ x j + y 0 + 40 * U := by
-    have := xp j hj
-    have := yq j hj
-    simp only [x, y, Nat.add_zero]
-    omega
-  obtain ⟨c, d, hfix⟩ := align W C D x y U h hh
-    (by simp only [x, y, Nat.add_zero]; omega) (by simp only [x, y, Nat.add_zero]; omega)
-    (fun j hj ↦ (close j hj).1) (fun j hj ↦ (close j hj).2) hx hy hu
-  apply obstruction W x y r i (M - 2 - l) (by omega) A B E F (C c) (D d) hfix
-  · intro j hj
-    dsimp [W]
-    rw [px j (by omega), px (j + 1) (by omega), ← Nat.add_assoc]
-    exact forw (i + j) (by omega)
-  · intro j hj
-    have := yb j (by omega)
-    have := yb (j + 1) (by omega)
-    dsimp [W]
-    rw [relative he (x := y j) (y := y (j + 1)) (by omega) (by omega), qy j (by omega),
-      qy (j + 1) (by omega), ← Nat.add_assoc, back (l + j) (by omega)]
-    rw [Nat.sub_add_eq]
 
 end Overlap
 end OrbitSuffix
@@ -428,8 +226,6 @@ theorem Cover.takeLeft (R : Rule G L) {a t : W} {c : ℕ}
     (h : Cover G L (a ++ t) c) : ∃ d, Cover G L a d ∧ d ≤ c := by
   simpa using h.cut R (q := 0) (by decide) (a := a) (t := t) rfl (by simp)
 
-
-
 /-- The two words cancel t and its reverse inverse, with at most one
 additional pair x,y replaced by a single letter z. -/
 def Join (w g out : W) : Prop :=
@@ -506,11 +302,10 @@ theorem Pass.bound (R : Rule G L) {blocks : List W} {out : W} (h : Pass blocks o
   obtain ⟨_, _, h'⟩ := h.total R
   omega
 
-
 /-- The prefix path on syllables. -/
 def path (w : W) : Overlap.Path := fun t ↦ (w.take t).prod
 
-theorem inc_append (a u b : W) (t : ℕ) (ht : t ≤ u.length) :
+theorem inc_append (a u b : W) (t : ℕ) (ht : t ≤ u.length := by omega) :
     Overlap.inc (path (a ++ u ++ b)) a.length t = path u t := by
   unfold Overlap.inc path
   rw [List.append_assoc, List.take_append, List.take_length, Nat.sub_self, List.take_zero,
@@ -533,32 +328,6 @@ def Piece (r U h : ℕ) (x : W) : Prop := ∃ w, x <:+: w ∧ Regular r U h w
 
 theorem Regular.piece {r U h : ℕ} {w : W} (hw : Regular r U h w) : Piece r U h w :=
   ⟨w, List.infix_refl _, hw⟩
-
-theorem piece_rule (r U h : ℕ) (hU : 0 < U) (hh : h ≤ U) :
-    Rule (Piece r U h) (400000 * U) where
-  sub := by
-    rintro x y hxy ⟨w, hy, hw⟩
-    exact ⟨w, hxy.trans hy, hw⟩
-  opp := by
-    rintro x ⟨w, ⟨a, b, hw⟩, ⟨C, p, N, A, B, Hp, forw⟩, -⟩
-      ⟨z, hz, -, D, q, M, E, F, Hq, hu, back⟩
-    have hz' := dual_infix hz
-    rw [dual_dual] at hz'
-    obtain ⟨c, d, hz''⟩ := hz'
-    by_contra! hlong
-    apply Overlap.noLongOverlap hU hh Hp Hq hu r A B E F forw back a.length c.length
-    · rw [← hw, List.length_append, List.length_append]
-      omega
-    · rw [← hz'', List.length_append, List.length_append]
-      omega
-    · intro t ht
-      rw [← hw, ← hz'', inc_append _ _ _ t (by omega), inc_append _ _ _ t (by omega)]
-
-theorem Pass.regular_bound (r U h : ℕ) (hU : 0 < U) (hh : h ≤ U)
-    {blocks : List W} {out : W} (pass : Pass blocks out) :
-    (blocks.map List.length).sum ≤
-      out.length + (blocks.map (budget (Piece r U h) (400000 * U))).sum :=
-  pass.bound (piece_rule r U h hU hh)
 
 end Stack
 end OrbitSuffix
@@ -651,23 +420,6 @@ theorem Reduced.join {a b : W} (ha : Reduced a) (hb : Reduced b) :
       obtain ⟨hz, hxz, hyz⟩ := fusion (ha.syll x (by simp)) (hb.syll y (by simp)) h hne
       exact ⟨_, ⟨a, [x], [], [y], b, [x*y], by simp⟩, ha.fuse hb hz hxz hyz⟩
 
-theorem build {blocks : List W} (hr : ∀ w ∈ blocks, Reduced w) :
-    ∃ out, Pass blocks out ∧ Reduced out := by
-  induction blocks using List.reverseRecOn with
-  | nil => exact ⟨_, Pass.empty, reduced_nil⟩
-  | append_singleton blocks g ih =>
-    obtain ⟨w, hp, hw⟩ := ih (fun x hx ↦ hr x (by simp [hx]))
-    obtain ⟨out, hj, ho⟩ := hw.join (hr g (by simp))
-    exact ⟨out, hp.push hj, ho⟩
-
-theorem stack_bound (r U h : ℕ) (hU : 0 < U) (hh : h ≤ U)
-    {blocks : List W} (hr : ∀ w ∈ blocks, Reduced w) :
-    ∃ out : W, Reduced out ∧ out.prod = (blocks.map List.prod).prod ∧
-      (blocks.map List.length).sum ≤ out.length +
-        (blocks.map (budget (Piece r U h) (400000 * U))).sum := by
-  obtain ⟨out, hp, ho⟩ := build hr
-  exact ⟨out, ho, hp.prod, hp.regular_bound r U h hU hh⟩
-
 end Stack
 end OrbitSuffix
 
@@ -683,37 +435,7 @@ open List
 section
 open scoped Classical
 
-/-- Blocks failing the stated structural test are charged at full length. -/
-noncomputable def bad (r U h : ℕ) (w : W) : ℕ :=
-  if Regular r U h w then 0 else w.length
-
-theorem budget_le (r U h : ℕ) (w : W) :
-    budget (Piece r U h) (400000 * U) w ≤ 1600000 * U + 4 + 2 * bad r U h w := by
-  unfold budget bad
-  split_ifs with hp hg hg
-  · omega
-  · omega
-  · exact (hp hg.piece).elim
-  · omega
-
 end
-
-theorem Pass.global (r U h : ℕ) (hU : 0 < U) (hh : h ≤ U)
-    {blocks : List W} {w : W} (p : Pass blocks w) :
-    (blocks.map List.length).sum ≤ w.length + (1600000 * U + 4) * blocks.length +
-      2 * (blocks.map (bad r U h)).sum := by
-  have aux (bs : List W) :
-      (bs.map (budget (Piece r U h) (400000 * U))).sum ≤
-      (1600000 * U + 4) * bs.length + 2 * (bs.map (bad r U h)).sum := by
-    induction bs with
-    | nil => simp
-    | cons x xs ih =>
-      simp only [List.length_cons, List.map_cons, List.sum_cons, Nat.mul_succ]
-      have := budget_le r U h x
-      omega
-  have := aux blocks
-  have := p.regular_bound r U h hU hh
-  omega
 
 structure Law (F : Letters → ℝ) (loss : ℕ → ℝ) (C : ℝ) : Prop where
   cost : 0 ≤ C
@@ -780,20 +502,6 @@ theorem build_energy (law : Law F loss C) {blocks : List W} (hr : ∀ w ∈ bloc
     simp only [mass, energy, accLoss, List.length_append, List.length_singleton, List.map_append,
       List.sum_append, List.map_singleton, List.sum_singleton, Nat.cast_add, Nat.cast_one] at he ⊢
     linarith only [he, hstep]
-
-/-- A finite, deterministic log norm bound for arbitrary input blocks. -/
-theorem energy_bound (law : Law F loss C) (r U h : ℕ) (hU : 0 < U) (hh : h ≤ U)
-    {blocks : List W} (hr : ∀ w ∈ blocks, Reduced w) :
-    energy F blocks ≤ F (blocks.map List.prod).prod + accLoss loss blocks +
-      (((1600000 : ℝ) * U + 9) * blocks.length + 2 * (blocks.map (bad r U h)).sum) * C := by
-  obtain ⟨out, hp, _, he⟩ := build_energy law hr
-  rw [hp.prod] at he
-  have hc : (mass blocks : ℝ) ≤ out.length + ((1600000 : ℝ) * U + 4) * blocks.length +
-      2 * (blocks.map (bad r U h)).sum := by
-    unfold mass
-    exact_mod_cast hp.global r U h hU hh
-  have hC := mul_le_mul_of_nonneg_right hc law.cost
-  linarith only [he, hC]
 
 end Stack
 end OrbitSuffix
@@ -1344,12 +1052,6 @@ theorem logLaw : Law logSize logLoss 20 where
   upperInv _ h := h.upper.2
   lower _ _ h := log_lower h
 
-theorem log_estimate (r U h : ℕ) (hU : 0 < U) (hh : h ≤ U)
-    {blocks : List W} (hr : ∀ w ∈ blocks, Reduced w) :
-    energy logSize blocks ≤ logSize (blocks.map List.prod).prod + accLoss logLoss blocks +
-      (((1600000 : ℝ) * U + 9) * blocks.length + 2 * (blocks.map (bad r U h)).sum) * 20 :=
-  energy_bound logLaw r U h hU hh hr
-
 end Stack
 end OrbitSuffix
 namespace OrbitSuffix
@@ -1649,13 +1351,6 @@ theorem fair_succ (f : Letters → ℝ) (n : ℕ) :
   unfold fair
   rw [pow_succ' (2:ℕ), paired_sum, pow_succ (2:ℝ)]
   simp only [evenWord, oddWord, ← Finset.sum_div]
-  ring
-
-theorem fair_succ' (f : Letters → ℝ) (n : ℕ) :
-    fair f (n+1) =
-    (fair (fun g ↦ f (g * negBit)) n + fair (fun g ↦ f (g * posBit)) n)/2 := by
-  rw [fair_succ]
-  simp only [fair, ← Finset.sum_div, Finset.sum_add_distrib]
   ring
 
 theorem fair_const (b : ℝ) (n : ℕ) : fair (fun _ ↦ b) n = b := by
@@ -2027,12 +1722,6 @@ theorem wild_nonneg (h : ℕ) (g : Letters) : 0 ≤ wild h g := by
   unfold wild
   split <;> norm_num
 
-noncomputable def defect (U h : ℕ) (g : Letters) : ℝ :=
-  |(depth g : ℝ) - 10000*U| / U + wild h g
-
-def chunk (r : ℕ) (g : Letters) : Letters :=
-  ((List.range (2^(r+3))).map (fun i ↦ g * word negBit posBit (r+3) i)).prod
-
 end Stack
 end OrbitSuffix
 
@@ -2303,7 +1992,7 @@ theorem Repeat.cross {A C R x : W} {l : ℕ} (h₁ : dual x <:+: A)
   have ht : y.prod = turn true (dual y).prod := by simp [turn]
   simpa only [List.append_assoc] using Repeat.mk (a ++ dual z) (b ++ C ++ u) (z ++ v) hz hy true ht
 
-theorem span_nested (w : W) (i l p t : ℕ) (h : p+t ≤ l) :
+theorem span_nested (w : W) (i l p t : ℕ) (h : p+t ≤ l := by omega) :
     spanAt (spanAt w i l) p t = spanAt w (i+p) t := by
   unfold spanAt
   rw [List.drop_take, List.drop_drop, List.take_take, min_eq_left (by omega)]
@@ -2316,7 +2005,7 @@ theorem repeat_overlap {w : W} (hw : Reduced w) {i j l : ℕ} (hi : i < j)
   have es : spanAt w i (3*l) = spanAt w j (3*l) := by
     rw [← (hw.sub (span_sub w i _)).normal_prod, ← (hw.sub (span_sub w j _)).normal_prod, he]
   have step (p : ℕ) (hp : p ≤ 2*l) : spanAt w (i+p) l = spanAt w (j+p) l := by
-    rw [← span_nested w i (3*l) p l (by omega), ← span_nested w j (3*l) p l (by omega), es]
+    rw [← span_nested w i (3*l) p l, ← span_nested w j (3*l) p l, es]
   have jump (q : ℕ) (hq : i ≤ q) (hq' : q ≤ i+l) (heq : spanAt w i l = spanAt w q l) :
       ∃ k, i+l ≤ k ∧ k+l ≤ w.length ∧ spanAt w i l = spanAt w k l := by
     induction h : i+l-q using Nat.strong_induction_on generalizing q with
@@ -2363,7 +2052,7 @@ namespace Stack
 open List
 
 theorem core_unique {A C R : W} {U h : ℕ} (hw : Reduced (A ++ C ++ R))
-    (hn : ¬ Repeat (A ++ C ++ R) (8*h)) (hc : 9000*U ≤ C.length) :
+    (hn : ¬ Repeat (A ++ C ++ R) (8*h)) (hc : 9000*U ≤ C.length := by omega) :
     Overlap.Unique (path (dual C)) U (24*h) := by
   have hci := List.infix_append A C R
   have hdc := (hw.sub hci).dual_red
@@ -2386,10 +2075,10 @@ theorem short_join {w g out : W} (hj : Join w g out) :
   omega
 
 theorem right_join {A C R W' out a b x : W} {h : ℕ}
-    (hn : ¬ Repeat (A ++ C ++ R) (8*h)) (hh : 1 ≤ h)
+    (hn : ¬ Repeat (A ++ C ++ R) (8*h))
     (ha : A.length = 24*h) (hr : R.length = 24*h)
-    (he : R = a ++ x) (he' : W' = a ++ b) (hx : x.length ≤ 2*h+1)
-    (hb : b.length ≤ 2*h+1) (hj : Join W' A out) :
+    (he : R = a ++ x) (he' : W' = a ++ b)
+    (hj : Join W' A out) (hh : 1 ≤ h := by omega) (hx : x.length ≤ 2*h+1 := by omega) (hb : b.length ≤ 2*h+1 := by omega) :
     out.head? = R.head? ∧ out.getLast? = A.getLast? := by
   rcases hj with ⟨u,s,t,y,w,z,rfl,hA,rfl,hs,hy,_,_,_⟩
   have ht : t.length < b.length + 8*h := by
@@ -2417,37 +2106,6 @@ theorem right_join {A C R W' out a b x : W} {h : ℕ}
     simp only [List.append_assoc, List.head?_append_of_ne_nil _ hu, List.head?_append_of_ne_nil _ han] at e
     rw [he, List.append_assoc, List.head?_append_of_ne_nil _ hu, List.head?_append_of_ne_nil _ han, e]
   · rw [hA, ← List.append_assoc, List.getLast?_append_of_ne_nil _ hw, List.getLast?_append_of_ne_nil _ hw]
-
-def bridge (A R : W) (r N i : ℕ) : W :=
-  normal (R.prod * word negBit posBit (r+3) i * (if i+1 < N then A.prod else 1))
-
-theorem bridge_ok {A C R : W} {r h : ℕ} (hw : Reduced (A ++ C ++ R))
-    (hn : ¬ Repeat (A ++ C ++ R) (8*h)) (hr : r+3 ≤ h)
-    (ha : A.length = 24*h) (hr' : R.length = 24*h) (N i : ℕ) :
-    (bridge A R r N i).head? = R.head? ∧
-      (i+1 < N → (bridge A R r N i).getLast? = A.getLast?) ∧
-      (bridge A R r N i).length ≤ 50*h := by
-  let H := word negBit posBit (r+3) i
-  have hH : (normal H).length ≤ 2*h := (depth_word _ _).trans (by omega)
-  obtain ⟨W',hj,hw'⟩ := (hw.sub List.infix_append_right).join (normal_reduced H)
-  have hp : W'.prod = R.prod * H := by simpa using hj.prod
-  have hl := hj.length_le
-  obtain ⟨a,x,b,he,he',hx,hb⟩ := short_join hj
-  change (normal (R.prod * H * (if i+1 < N then A.prod else 1))).head? = R.head? ∧
-    (i+1 < N → (normal (R.prod * H * (if i+1 < N then A.prod else 1))).getLast? = A.getLast?) ∧
-    (normal (R.prod * H * (if i+1 < N then A.prod else 1))).length ≤ 50*h
-  rw [← hp]
-  split_ifs with hi
-  · obtain ⟨out,hj',ho⟩ := hw'.join (hw.sub (List.infix_append_left.trans List.infix_append_left))
-    rw [← hj'.prod, ho.normal_prod]
-    have h' := right_join hn (by omega) ha hr' he he' (by omega) (by omega) hj'
-    exact ⟨h'.1, fun _ ↦ h'.2, by have := hj'.length_le; omega⟩
-  · rw [mul_one, hw'.normal_prod]
-    refine ⟨?_, fun h ↦ (hi h).elim, by omega⟩
-    have heq := congrArg List.length he
-    rw [List.length_append] at heq
-    have han : a ≠ [] := List.ne_nil_of_length_pos (by omega)
-    rw [he', he, List.head?_append_of_ne_nil _ han, List.head?_append_of_ne_nil _ han]
 
 end Stack
 end OrbitSuffix
@@ -2513,23 +2171,6 @@ theorem Slots.path_rev (s : Slots w C p U N) (i : ℕ) (hi : i < N) :
   have hb : reflectPos w C p N i = (dual b).length := by simp [reflectPos, he, ← hl]; omega
   rw [hb, ← hl, he, path, path, dual_append, List.take_left, List.append_assoc, List.take_left,
     dual_prod, List.prod_append, List.prod_append]
-  group
-
-theorem Slots.regular (s : Slots w C p U N) (r h : ℕ) (P Q : Letters)
-    (hu : Overlap.Unique (path (dual C)) U h)
-    (hf : ∀ i, i+1 < N → (path w (p i))⁻¹ * path w (p (i+1)) =
-      P * word negBit posBit (r+3) i * Q) :
-    Regular r U h w := by
-  refine ⟨⟨_,_,_,_,_,s.layout,hf⟩, ⟨_,_,_, C.prod⁻¹ * Q⁻¹, P⁻¹ * C.prod, s.rev.layout, hu, ?_⟩⟩
-  intro i hi
-  let j := N-2-i
-  have he := hf j (by unfold j; omega)
-  rw [s.path_rev i (by omega), s.path_rev (i+1) hi, show N-1-i = j+1 by unfold j; omega,
-    show N-1-(i+1) = j by unfold j; omega]
-  have hstep : path w (p (j+1)) = path w (p j) * (P * word negBit posBit (r+3) j * Q) :=
-    inv_mul_eq_iff_eq_mul.mp he
-  rw [hstep]
-  unfold j
   group
 
 end Stack
@@ -2602,36 +2243,6 @@ theorem train_reduced (hw : Reduced (A ++ C ++ R)) (hr : R ≠ [])
         exact hr (List.head?_eq_none_iff.mp ((hhead _ hn).symm.trans (by rw [he]; rfl)))
       rw [train, List.getLast?_append_of_ne_nil _ he, htail _ h]
 
-theorem train_prod (A C R : W) (r : ℕ) (hN : 0 < N) (hn : n ≤ N) :
-    (train A C (bridge A R r N) n).prod =
-      ((List.range n).map (fun i ↦ (A++C++R).prod * word negBit posBit (r+3) i)).prod *
-        (if n < N then A.prod else 1) := by
-  induction n with
-  | zero => simp [train,hN]
-  | succ n ih =>
-    rw [train, List.prod_append, List.prod_append, ih (by omega),
-      if_pos (by omega : n < N), bridge, prod_normal, List.range_succ]
-    simp [mul_assoc]
-
-theorem train_regular (hw : Reduced (A ++ C ++ R)) (hn : ¬ Repeat (A ++ C ++ R) (8*h))
-    (hr : r+3 ≤ h) (hu : 1000*h ≤ U)
-    (ha : A.length = 24*h) (hr' : R.length = 24*h)
-    (hc : 9999*U ≤ C.length) (hc' : C.length + 50*h ≤ 10001*U) (hN : 0 < N) :
-    Regular r U (24*h) (train A C (bridge A R r N) N) := by
-  let T := bridge A R r N
-  have ht (i : ℕ) (_ : i < N) : (T i).length ≤ 50*h :=
-    (bridge_ok hw hn hr ha hr' N i).2.2
-  have hs := train_slots A C T hN (by omega : A.length ≤ 100*U) hc
-    (fun i hi ↦ by have := ht i hi; omega) (fun i hi ↦ by have := ht i hi; omega)
-  apply hs.regular r _ (C.prod * R.prod) A.prod (core_unique hw hn (by omega))
-  intro i hi
-  rw [train_path _ _ _ (by omega : i ≤ N), train_path _ _ _ (by omega : i+1 ≤ N),
-    train, List.prod_append, List.prod_append]
-  unfold T bridge
-  rw [prod_normal, if_pos hi]
-  group
-
-
 theorem train_len (A C : W) (T : ℕ → W) (n : ℕ) :
     n * C.length ≤ (train A C T n).length := by
   induction n with
@@ -2639,50 +2250,6 @@ theorem train_len (A C : W) (T : ℕ → W) (n : ℕ) :
   | succ n ih =>
     rw [train, List.length_append, List.length_append, Nat.succ_mul]
     omega
-
-/-- An acceptable common high prefix retains all but 48h of its syllables
-in each copy, and its group of copies is regular for the stack bound. -/
-theorem chunk_regular (g : Letters) (hr : r+3 ≤ h) (hu : 1000*h ≤ U)
-    (hn : ¬ Repeat (normal g) (8*h))
-    (hd : 20000*U ≤ 2 * depth g + U) (hd' : 2 * depth g ≤ 20001*U) :
-    Regular r U (24*h) (normal (chunk r g)) ∧
-    2^(r+3) * depth g ≤ depth (chunk r g) + 2^(r+3) * (48*h) := by
-  let w := normal g
-  let A := w.take (24*h)
-  let C := (w.drop (24*h)).take (w.length - 48*h)
-  let R := (w.drop (24*h)).drop (w.length - 48*h)
-  have he : w = A ++ C ++ R := by
-    unfold A C R
-    rw [List.append_assoc, List.take_append_drop, List.take_append_drop]
-  have hlen : w.length = depth g := rfl
-  have ha : A.length = 24*h := List.length_take_of_le (by omega)
-  have hc : C.length = depth g - 48*h := by
-    unfold C
-    rw [List.length_take_of_le (by rw [List.length_drop]; omega), hlen]
-  have hR : R.length = 24*h := by
-    simp only [R, List.length_drop]
-    omega
-  have hw : Reduced (A ++ C ++ R) := he ▸ normal_reduced g
-  have hn' : ¬ Repeat (A ++ C ++ R) (8*h) := by rw [← he]; exact hn
-  let N := 2^(r+3)
-  have hN : 0 < N := by unfold N; positivity
-  let T := bridge A R r N
-  have hb (i : ℕ) := bridge_ok hw hn' hr ha hR N i
-  have htr : Reduced (train A C T N) :=
-    (train_reduced hw (List.ne_nil_of_length_pos (by omega)) (T := T)
-      (fun _ _ ↦ normal_reduced _) (fun i _ ↦ (hb i).1) (fun i hi ↦ (hb i).2.1 hi)
-      (le_refl N)).1
-  have hprod : (train A C T N).prod = chunk r g := by
-    have e : (A ++ C ++ R).prod = g := by rw [← he]; exact prod_normal _
-    rw [show T = bridge A R r N by rfl, train_prod _ _ _ _ hN le_rfl, if_neg (by omega), mul_one, e]
-    rfl
-  have hnorm : normal (chunk r g) = train A C T N := by rw [← hprod, htr.normal_prod]
-  constructor
-  · rw [hnorm]
-    exact train_regular hw hn' hr hu ha hR (by omega) (by omega) hN
-  · change N * depth g ≤ (normal (chunk r g)).length + N * (48*h)
-    rw [hnorm, show depth g = C.length + 48*h by omega, Nat.mul_add]
-    exact Nat.add_le_add_right (train_len _ _ _ _) _
 
 end Stack
 end OrbitSuffix
@@ -2706,49 +2273,6 @@ theorem pass_length {bs : List W} {w : W} (hp : Pass bs w) : w.length ≤ mass b
     simp only [mass, List.map_append, List.sum_append, List.map_singleton, List.sum_singleton] at ih ⊢
     exact hj.length_le.trans (Nat.add_le_add_right ih _)
 
-def pairs (r : ℕ) (g : Letters) (n : ℕ) : List W :=
-  (List.range n).flatMap fun i ↦ [normal g, normal (word negBit posBit (r+3) i)]
-
-theorem pairs_prop (r : ℕ) (g : Letters) (n : ℕ) :
-    (∀ w ∈ pairs r g n, Reduced w) ∧
-    (pairs r g n).length = 2*n ∧
-    ((pairs r g n).map List.prod).prod =
-      ((List.range n).map (fun i ↦ g * word negBit posBit (r+3) i)).prod ∧
-    mass (pairs r g n) ≤ n * (depth g + 2*(r+3)) ∧
-    (n:ℝ)*logSize g ≤ energy logSize (pairs r g n) ∧
-    energy logSize (pairs r g n) ≤ (n:ℝ)*logSize g + n*(2*((r:ℝ)+3)+1)*20 := by
-  induction n with
-  | zero => simp [pairs,energy,mass]
-  | succ n ih =>
-    obtain ⟨h₁,h₂,h₃,h₄,h₅,h₆⟩ := ih
-    let H := word negBit posBit (r+3) n
-    have hP : pairs r g (n+1) = pairs r g n ++ [normal g, normal H] := by
-      simp [pairs, H, List.range_succ]
-    have hd : (normal H).length ≤ 2*(r+3) := depth_word _ _
-    have hlog : logSize H ≤ (2*((r:ℝ)+3)+1)*20 := by
-      have h := (normal_reduced H).upper.1
-      rw [prod_normal] at h
-      exact h.trans (by gcongr; exact_mod_cast hd)
-    rw [hP]
-    refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
-    · intro w hw
-      rcases List.mem_append.mp hw with h | h
-      · exact h₁ w h
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at h
-      rcases h with rfl | rfl <;> exact normal_reduced _
-    · simp only [List.length_append, List.length_cons, List.length_nil, h₂]
-      omega
-    · simp [List.range_succ, h₃, H]
-    · simp only [mass, List.map_append, List.sum_append, List.map_cons, List.sum_cons,
-        List.sum_nil, List.map_nil, Nat.succ_mul, depth] at h₄ ⊢
-      omega
-    · simp only [energy, List.map_append, List.sum_append, List.map_cons, List.sum_cons,
-        List.sum_nil, List.map_nil, prod_normal, Nat.cast_succ] at h₅ ⊢
-      linarith only [h₅, logSize_nonneg H]
-    · simp only [energy, List.map_append, List.sum_append, List.map_cons, List.sum_cons,
-        List.sum_nil, List.map_nil, prod_normal, Nat.cast_succ] at h₆ ⊢
-      linarith only [h₆,hlog]
-
 theorem accLoss_le (bs : List W) (n : ℕ) (h : ∀ w ∈ bs, w.length ≤ n) :
     accLoss logLoss bs ≤ bs.length * logLoss n := by
   induction bs with
@@ -2759,161 +2283,11 @@ theorem accLoss_le (bs : List W) (n : ℕ) (h : ∀ w ∈ bs, w.length ≤ n) :
     simp only [accLoss, List.map_cons, List.sum_cons, List.length_cons, Nat.cast_succ] at ht ⊢
     linarith only [hx, ht]
 
-theorem chunk_basic {r K h : ℕ} (hr : r+3 ≤ h) (hk : h ≤ K)
-    {g : Letters} (hg : depth g ≤ 2*K) :
-    depth (chunk r g) ≤ 2^(r+3) * (depth g + 2*h) ∧
-    logSize (chunk r g) ≤ 20 + (2:ℝ)^(r+3) * logSize g +
-      (2:ℝ)^(r+3)*(2*h+1)*20 ∧
-    (2:ℝ)^(r+3) * logSize g + (depth (chunk r g) : ℝ)*20 ≤
-      logSize (chunk r g) + 2*(2:ℝ)^(r+3) * logLoss (2*K) +
-      ((2:ℝ)^(r+3) * ((depth g:ℝ)+2*h) + 10*(2:ℝ)^(r+3))*20 := by
-  let N := 2^(r+3)
-  let bs := pairs r g N
-  obtain ⟨hrd, hlen, hp, hm, hlo, hhi⟩ := pairs_prop r g N
-  change (bs.map List.prod).prod = chunk r g at hp
-  obtain ⟨out,hpass,hout,hen⟩ := build_energy logLaw hrd
-  have he : out.prod = chunk r g := hpass.prod.trans hp
-  have hl : out.length = depth (chunk r g) := by rw [depth, ← he, hout.normal_prod]
-  have hm' : mass bs ≤ N*(depth g + 2*h) :=
-    hm.trans (Nat.mul_le_mul_left N (by omega))
-  have hal := accLoss_le bs (2*K) (by
-    intro w hw
-    obtain ⟨i,_,hi⟩ := List.mem_flatMap.mp hw
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hi
-    rcases hi with rfl | rfl
-    · exact hg
-    · exact (depth_word _ _).trans (by omega))
-  constructor
-  · rw [← hl]
-    exact (pass_length hpass).trans hm'
-  constructor
-  · have hlog := log_prod (bs.map List.prod)
-    rw [hp, List.map_map] at hlog
-    change logSize (chunk r g) ≤ 20 + energy logSize bs at hlog
-    have h' : (2:ℝ)^(r+3) = N := by simp [N]
-    rw [h']
-    have hrr : (r:ℝ)+3 ≤ h := by exact_mod_cast hr
-    have hrc := mul_le_mul_of_nonneg_left hrr (show 0 ≤ (N:ℝ) by positivity)
-    unfold bs at hlog
-    linarith only [hlog, hhi, hrc]
-  · have h' : (2:ℝ)^(r+3) = N := by simp [N]
-    rw [h']
-    change bs.length = 2*N at hlen
-    change energy logSize bs + out.length * (20:ℝ) ≤ logSize out.prod + accLoss logLoss bs +
-        ((mass bs : ℝ) + 5 * bs.length) * 20 at hen
-    rw [he, hl, hlen, Nat.cast_mul, Nat.cast_ofNat] at hen
-    rw [hlen, Nat.cast_mul, Nat.cast_ofNat] at hal
-    have hmass : (mass bs : ℝ) ≤ N*((depth g:ℝ)+2*h) := by exact_mod_cast hm'
-    change (N:ℝ) * logSize g ≤ energy logSize bs at hlo
-    linarith only [hen, hlo, hal, hmass]
-
 end Stack
 end OrbitSuffix
 
 namespace OrbitSuffix
 namespace Stack
-
-noncomputable def costs (r K U h : ℕ) (g : Letters) : ℝ :=
-  ((K:ℝ)+1) + (2:ℝ)^(r+3) * ((h:ℝ)+Real.log (2*(K:ℝ)+2)) +
-  (2:ℝ)^(r+3) * ((K:ℝ)+1) * defect U h g
-
-theorem defect_nonneg (U h : ℕ) (g : Letters) : 0 ≤ defect U h g :=
-  add_nonneg (by positivity) (wild_nonneg _ _)
-
-theorem near_clean {U h : ℕ} {g : Letters} (hU : 0 < U) (hd : defect U h g < 1/2) :
-    (¬ Repeat (normal g) (8*h)) ∧ 20000*U ≤ 2 * depth g + U ∧ 2 * depth g ≤ 20001*U := by
-  unfold defect at hd
-  have hl : 0 ≤ |(depth g : ℝ) - 10000*U| / U := by positivity
-  have hr : |(depth g : ℝ) - 10000*U| / U < 1/2 := by linarith [wild_nonneg h g]
-  have ha := abs_lt.mp ((div_lt_iff₀ (by positivity : 0 < (U:ℝ))).mp hr)
-  refine ⟨?_, ?_, ?_⟩
-  · intro he
-    have : wild h g = 1 := by unfold wild; rw [if_pos he]
-    linarith
-  · exact_mod_cast (show 20000*(U:ℝ) ≤ 2 * (depth g:ℝ) + U by linarith)
-  · exact_mod_cast (show 2 * (depth g:ℝ) ≤ 20001*(U:ℝ) by linarith)
-
-theorem bad_le (r U h : ℕ) (g : Letters) : bad r U h (normal g) ≤ depth g := by
-  unfold bad depth
-  split <;> omega
-
-private theorem loss_chunk {r K : ℕ} {g : Letters} (hd : depth g ≤ 2^(r+3) * (4*K)) :
-    logLoss (depth g) ≤ 2*(2:ℝ)^(r+3) + Real.log (2*(K:ℝ)+2) + 20 := by
-  let N := (2:ℝ)^(r+3)
-  have hd' : (depth g:ℝ) ≤ N * (4*K) := by unfold N; exact_mod_cast hd
-  have hn : 1 ≤ N := one_le_pow₀ (by norm_num)
-  have h : (depth g:ℝ)+2 ≤ 2*N*(2*K+2) := by linarith
-  unfold logLoss
-  have hx := Real.log_le_log (by positivity) h
-  rw [Real.log_mul (by linarith) (by positivity)] at hx
-  exact add_le_add_left (hx.trans (add_le_add_left (Real.log_le_self (by linarith)) _)) _
-
-theorem cost_floor (r K U h : ℕ) (g : Letters) : 1 ≤ costs r K U h g := by
-  have hl : 0 ≤ Real.log (2*(K:ℝ)+2) := Real.log_nonneg (by linarith [(Nat.cast_nonneg (α:=ℝ) K)])
-  have hd := defect_nonneg U h g
-  unfold costs
-  exact ((show (1:ℝ) ≤ K + 1 by simp).trans (le_add_of_nonneg_right (by positivity))).trans
-    (le_add_of_nonneg_right (by positivity))
-
-set_option maxHeartbeats 800000 in
-theorem one_cost (r K U h : ℕ) (hr : r+3 ≤ h) (hu : 1000*h ≤ U) (hk : U ≤ K)
-    (g : Letters) (hg : depth g ≤ 2*K) :
-    logSize (chunk r g) ≤ (2:ℝ)^(r+3) * logSize g + 50000000 * costs r K U h g ∧
-    (2:ℝ)^(r+3) * logSize g + logLoss (depth (chunk r g)) +
-      (1600000 * (U:ℝ) + 9 + 2 * bad r U (24*h) (normal (chunk r g))) * 20 ≤
-      logSize (chunk r g) + 50000000 * costs r K U h g := by
-  let N := (2:ℝ)^(r+3)
-  let L := Real.log (2*(K:ℝ)+2)
-  let E := costs r K U h g
-  have n₀ : 1 ≤ N := one_le_pow₀ (by norm_num)
-  have n₁ : 0 ≤ N := by linarith
-  have l₀ : 0 ≤ L := Real.log_nonneg (by have := (Nat.cast_nonneg (α:=ℝ) K); linarith)
-  have e₀ : 1 ≤ E := cost_floor _ _ _ _ _
-  have e₁ : E = K+1 + N*(h+L) + N*(K+1)*defect U h g := rfl
-  have d₀ := defect_nonneg U h g
-  have h₀ : 1 ≤ (h:ℝ) := by exact_mod_cast (show 1 ≤ h by omega)
-  have c₁ : N*(K+1)*defect U h g ≤ E := by rw [e₁]; exact le_add_of_nonneg_left (by positivity)
-  have c₂ : (K:ℝ)+1 ≤ E := by
-    rw [e₁]
-    exact (le_add_of_nonneg_right (by positivity)).trans (le_add_of_nonneg_right (by positivity))
-  have c₃ : N*(h+L) ≤ E := by
-    rw [e₁]
-    exact (le_add_of_nonneg_left (by positivity)).trans (le_add_of_nonneg_right (by positivity))
-  have c₄ : (U:ℝ) ≤ E := (show (U:ℝ) ≤ K by exact_mod_cast hk).trans (by linarith)
-  have c₅ : N*h ≤ E := le_trans (mul_le_mul_of_nonneg_left (le_add_of_nonneg_right l₀) n₁) c₃
-  have c₆ : N*L ≤ E := le_trans (mul_le_mul_of_nonneg_left (le_add_of_nonneg_left (by positivity)) n₁) c₃
-  have c₇ : N ≤ E := (le_mul_of_one_le_right n₁ h₀).trans c₅
-  have c₈ : L ≤ E := (le_mul_of_one_le_left l₀ n₀).trans c₆
-  obtain ⟨hd, hhigh, hlow⟩ := chunk_basic hr (by omega : h ≤ K) hg
-  have hd' : depth (chunk r g) ≤ 2^(r+3)*(4*K) :=
-    hd.trans (Nat.mul_le_mul_left _ (by omega))
-  have hcost : logLoss (depth (chunk r g)) ≤ 2*N + L + 20 := loss_chunk hd'
-  constructor
-  · simp only [E, N] at e₀ c₅ c₇
-    linarith only [e₀, c₅, c₇, hhigh]
-  by_cases he : defect U h g < 1/2
-  · obtain ⟨hn, hd₁, hd₂⟩ := near_clean (by omega : 0 < U) he
-    obtain ⟨hrg, hdep⟩ := chunk_regular g hr hu hn hd₁ hd₂
-    have hz : bad r U (24*h) (normal (chunk r g)) = 0 := by unfold bad; rw [if_pos hrg]
-    rw [hz, Nat.cast_zero]
-    have ha : N * (depth g:ℝ) ≤ depth (chunk r g) + N*(48*h) := by unfold N; exact_mod_cast hdep
-    have loss : logLoss (2*K) = L+20 := by simp [logLoss,L]
-    rw [loss] at hlow
-    simp only [E, N] at e₀ c₄ c₅ c₆ c₇ c₈ hcost ha
-    linarith only [hlow,e₀,c₄,c₅,c₆,c₇,c₈,hcost,ha]
-  · have hnK : N*((K:ℝ)+1) ≤ 2*E := by
-      have := mul_le_mul_of_nonneg_left (le_of_not_gt he) (show 0 ≤ N*((K:ℝ)+1) by positivity)
-      linarith only [this,c₁]
-    have hb : (bad r U (24*h) (normal (chunk r g)):ℝ) ≤ N*(4*K) := by
-      unfold N
-      exact_mod_cast (bad_le _ _ _ _).trans hd'
-    have hx : logSize g ≤ (2*(K:ℝ)+1)*20 := by
-      have hlim := (normal_reduced g).upper.1
-      rw [prod_normal] at hlim
-      exact hlim.trans (by gcongr; exact_mod_cast hg)
-    have hy := mul_le_mul_of_nonneg_left hx n₁
-    simp only [E, N] at e₀ c₄ c₇ c₈ hcost hnK hb hy n₁
-    linarith only [logSize_nonneg (chunk r g), e₀,c₄,c₇,c₈,hcost,hnK,hb,hy,n₁]
 
 end Stack
 end OrbitSuffix
@@ -2922,73 +2296,8 @@ namespace OrbitSuffix
 namespace Stack
 open List
 
-def packed (r : ℕ) (G : List Letters) : List W := G.map (fun g ↦ normal (chunk r g))
-
-theorem costs_sum (r K U h : ℕ) (G : List Letters) :
-    (G.map (costs r K U h)).sum =
-      (((K:ℝ)+1) + (2:ℝ)^(r+3) * ((h:ℝ)+Real.log (2*(K:ℝ)+2))) * G.length +
-      (2:ℝ)^(r+3) * ((K:ℝ)+1) * (G.map (defect U h)).sum := by
-  induction G with
-  | nil => simp
-  | cons g gs ih =>
-    rw [List.map_cons, List.map_cons, List.sum_cons, List.sum_cons, ih, List.length_cons,
-      Nat.cast_add, Nat.cast_one, costs]
-    ring
-
-theorem costs_floor (r K U h : ℕ) (G : List Letters) :
-    (G.length:ℝ) ≤ (G.map (costs r K U h)).sum := by
-  induction G with
-  | nil => simp
-  | cons g gs ih =>
-    rw [List.map_cons, List.sum_cons, List.length_cons, Nat.cast_succ]
-    linarith [cost_floor r K U h g]
-
-set_option maxHeartbeats 600000 in
-theorem costs_total (r K U h : ℕ) (hr : r+3 ≤ h) (hu : 1000*h ≤ U) (hk : U ≤ K)
-    (G : List Letters) (hg : ∀ g ∈ G, depth g ≤ 2*K) :
-    ((G.map (chunk r)).map logSize).sum ≤ (2:ℝ)^(r+3) * (G.map logSize).sum +
-      50000000 * (G.map (costs r K U h)).sum ∧
-    (2:ℝ)^(r+3) * (G.map logSize).sum + accLoss logLoss (packed r G) +
-      (((1600000:ℝ)*U+9) * (packed r G).length +
-        2 * ((packed r G).map (bad r U (24*h))).sum) * 20 ≤
-      energy logSize (packed r G) + 50000000 * (G.map (costs r K U h)).sum := by
-  induction G with
-  | nil => simp [packed,accLoss,energy]
-  | cons g gs ih =>
-    obtain ⟨hl,hl'⟩ := ih (fun x hx ↦ hg _ (by simp [hx]))
-    obtain ⟨he,he'⟩ := one_cost r K U h hr hu hk g (hg _ (by simp))
-    simp only [packed,accLoss,energy,List.length_map,List.map_cons,List.sum_cons,prod_normal,
-      List.length_cons,Nat.cast_succ,Nat.cast_add,depth] at hl' he' ⊢
-    constructor
-    · linarith only [hl,he]
-    · linarith only [hl',he']
-
-/-- Uniform two-sided estimate for a batch of arbitrary common prefixes.
-Neither ordering nor uniqueness of the prefixes is needed. -/
-theorem chunk_bound (r K U h : ℕ) (hr : r+3 ≤ h) (hu : 1000*h ≤ U) (hk : U ≤ K)
-    (G : List Letters) (hg : ∀ g ∈ G, depth g ≤ 2*K) (hg0 : G ≠ []) :
-    |logSize (G.map (chunk r)).prod - (2:ℝ)^(r+3) * (G.map logSize).sum| ≤
-      100000000 * ((((K:ℝ)+1) + (2:ℝ)^(r+3) * ((h:ℝ)+Real.log (2*(K:ℝ)+2))) * G.length +
-      (2:ℝ)^(r+3) * ((K:ℝ)+1) * (G.map (defect U h)).sum) := by
-  have hred : ∀ w ∈ packed r G, Reduced w := by
-    intro w hw
-    obtain ⟨g,_,rfl⟩ := List.mem_map.mp hw
-    exact normal_reduced _
-  have hs := log_estimate r U (24*h) (by omega) (by omega) hred
-  have hp : (packed r G).map List.prod = G.map (chunk r) := by
-    simp only [packed, List.map_map, Function.comp_def, prod_normal]
-  rw [hp] at hs
-  obtain ⟨hl,hl'⟩ := costs_total r K U h hr hu hk G hg
-  have hc : 1 ≤ (G.map (costs r K U h)).sum :=
-    le_trans (by exact_mod_cast (List.length_pos_of_ne_nil hg0)) (costs_floor _ _ _ _ _)
-  rw [← costs_sum, abs_le]
-  constructor
-  · linarith only [hs, hl', hc]
-  · linarith only [hl, hc, log_prod (G.map (chunk r))]
-
 end Stack
 end OrbitSuffix
-
 
 /-!
 # Comparison of natural polynomials by packing their coefficients
@@ -3054,7 +2363,6 @@ theorem pack_sound (B k : ℕ) (hb : 0 < B) (p q : ℕ[X])
   simpa using Nat.cast_le (α := ℝ) |>.mpr
     (coeff_le_packed hb p q h.1.1 h.1.2 i h.2)
 end OrbitBounds
-
 
 /-!
 # Positive-matrix potential and integer certificate
@@ -3271,12 +2579,8 @@ def test (t : ℕ) : Bool :=
     decide (upperExpr t low 1 (0 : ℕ) ≤ sidePlus t 1 0) &&
     decide (sidePlus t 1 (0 : ℕ) ≤ upperExpr t high 1 0)
 
-set_option maxRecDepth 2000 in
-set_option maxHeartbeats 2000000 in
 theorem testedLo : test golden := by decide +kernel
 
-set_option maxRecDepth 2000 in
-set_option maxHeartbeats 2000000 in
 theorem testedHi : test (golden+1) := by decide +kernel
 
 end OrbitBounds
@@ -3360,8 +2664,6 @@ lemma unit_pos : 0 < (unit : ℝ) := by unfold unit; positivity
 lemma denom_pos : 0 < (denom : ℝ) := by
   exact_mod_cast show 0 < denom from by decide
 
-
-set_option maxHeartbeats 1300000 in
 lemma side_identity (t c : ℕ) (ht : t ≤ unit) (x y : ℝ) (hx : 0 ≤ x) (hy : 0 ≤ y)
     (hs : 0 < x + y) :
     sidePlus t x y - upperExpr t c x y =
@@ -3400,8 +2702,8 @@ lemma normalized_bounds {t : ℕ} (ht : t ≤ unit) (x y : ℝ)
   exact ⟨sub_nonneg.mp (nonneg_of_mul_nonneg_right ha hp),
     sub_nonpos.mp (nonpos_of_mul_nonpos_right hb hp)⟩
 
-lemma rational_bounds {t : ℕ} (ht : t ≤ unit) (htest : test t)
-    (u : ℝ) (hu : 0 ≤ u) (hu' : u ≤ 1) :
+lemma rational_bounds {t : ℕ} (htest : test t)
+    (u : ℝ) (hu : 0 ≤ u) (hu' : u ≤ 1) (ht : t ≤ unit := by decide) :
     (low:ℝ)/unit ≤ approx ((t:ℝ)/unit) u ∧ approx ((t:ℝ)/unit) u ≤ (high:ℝ)/unit := by
   rcases hu'.eq_or_lt with rfl|h
   · simpa using normalized_bounds ht 1 0 zero_le_one le_rfl (by norm_num) (test_edge htest)
@@ -3459,7 +2761,7 @@ lemma tay_sum (x : ℝ) :
   field_simp
   linear_combination x^(i+1) * he
 
-lemma tay_error (x : ℝ) (hx : 0 ≤ x) (hx' : x ≤ 1) :
+lemma tay_error (x : ℝ) (hx' : x ≤ 1) (hx : 0 ≤ x := by norm_num) :
     |tay x + log (1-x/2)| ≤ err := by
   rw [tay_sum]
   have h0 : |x/2| ≤ (1:ℝ)/2 := by rw [abs_of_nonneg (by positivity)]; linarith
@@ -3485,8 +2787,8 @@ lemma interpolate {p q r K M A B C : ℝ} (hpr : p ≤ r) (hrq : r ≤ q)
 lemma approx_bounds (u : ℝ) (hu : 0 ≤ u) (hu' : u ≤ 1) :
     (low:ℝ)/unit ≤ approx theta u ∧ approx theta u ≤ (high:ℝ)/unit :=
   interpolate theta_range.1 theta_range.2
-    (rational_bounds (by decide) testedLo u hu hu')
-    (rational_bounds (by decide) testedHi u hu hu')
+    (rational_bounds testedLo u hu hu')
+    (rational_bounds testedHi u hu hu')
 
 def exactDrift (u : ℝ) :=
     theta * (log (1+u) + corr (1/(1+u))) +
@@ -3494,7 +2796,7 @@ def exactDrift (u : ℝ) :=
 
 lemma log_error (u : ℝ) (hu : 0 ≤ u) (hu' : u ≤ 1) :
     |log (1+u) - (tay 1 - tay (1-u))| ≤ 2 * err := by
-  have h1 := tay_error 1 (by norm_num) le_rfl
+  have h1 := tay_error 1 le_rfl
   have h2 := tay_error (1-u) (by linarith) (by linarith)
   rw [show 1-(1:ℝ)/2 = 2⁻¹ by norm_num, log_inv] at h1
   rw [show 1-(1-u)/2 = (1+u)/2 by ring, log_div (by positivity) (by norm_num)] at h2
@@ -3591,7 +2893,7 @@ lemma right_cert : smallRight 2639764975888 11319882487944 := by
 lemma loglow : log decLo < left := by
   have h := left_real (by decide) left_cert
   have e := abs_le.mp (tay_error ((2639764975886:ℝ)/11319882487943)
-    (by norm_num) (by norm_num))
+    (by norm_num))
   rw [show (1:ℝ) - 2639764975886/11319882487943/2 = decLo⁻¹ by norm_num [decLo],
     log_inv] at e
   norm_num only [Nat.cast_ofNat] at h
@@ -3600,7 +2902,7 @@ lemma loglow : log decLo < left := by
 lemma loghigh : right < log decHi := by
   have h := right_real (by decide) right_cert
   have e := abs_le.mp (tay_error ((2639764975888:ℝ)/11319882487944)
-    (by norm_num) (by norm_num))
+    (by norm_num))
   rw [show (1:ℝ) - 2639764975888/11319882487944/2 = decHi⁻¹ by norm_num [decHi],
     log_inv] at e
   norm_num only [Nat.cast_ofNat] at h
@@ -3762,7 +3064,6 @@ theorem potential_bounds {v : Vec} (h : Good v) :
 end
 end OrbitBounds
 
-
 namespace OrbitSuffix
 open OrbitBounds Real Filter
 noncomputable section
@@ -3893,7 +3194,6 @@ theorem fair_limit_bounds {L : ℝ}
 
 end
 end OrbitSuffix
-
 
 /-!
 # L1 concentration of nonnegative subadditive word costs
@@ -4043,21 +3343,10 @@ theorem fair_concentrates (F : Letters → ℝ) (nonneg : ∀ g, 0 ≤ F g)
 end
 end OrbitSuffix
 
-
 namespace OrbitSuffix.Stack
 open Filter
 
-def Bundled (digit : ℕ → ℕ) : Prop :=
-  ∀ r K₀ : ℕ, ∀ᶠ n : ℕ in atTop,
-    ∃ (K b c : ℕ) (a z : Letters) (V : List (ℕ × ℕ)),
-      K₀ ≤ K ∧ V.Nodup ∧ (∀ p ∈ V, p.1 ≤ K ∧ p.2 < 2^p.1) ∧
-      K*2^K*2^(r+3) ≤ 16*n ∧ b+c ≤ 2^(r+8)*(K+r+10) ∧
-      n = b+c+2^(r+3)*(V.map (fun p ↦ p.1+r+3)).sum ∧
-      Short b a ∧ Short c z ∧
-      stream digit n = a * (V.map (fun p ↦ chunk r (word negBit posBit p.1 p.2))).prod * z
-
 end OrbitSuffix.Stack
-
 
 namespace OrbitSuffix.Stack
 noncomputable section
@@ -4070,22 +3359,9 @@ structure Sample (K : ℕ) (V : Positions) : Prop where
   unique : V.Nodup
   incl : ∀ p ∈ V, p.1 ≤ K ∧ p.2 < 2^p.1
 
-lemma total_add (V : Positions) (f g : ℕ × ℕ → ℝ) :
-    total V (fun p ↦ f p + g p) = total V f + total V g := List.sum_map_add
-
-lemma total_scale (V : Positions) (a : ℝ) (f : ℕ × ℕ → ℝ) :
-    total V (fun p ↦ a * f p) = a * total V f := List.sum_map_mul_left V f a
-
 lemma total_const (V : Positions) (a : ℝ) :
     total V (fun _ ↦ a) = V.length * a := by
   simp [total]
-
-lemma total_le {V : Positions} {f g : ℕ × ℕ → ℝ}
-    (h : ∀ p ∈ V, f p ≤ g p) : total V f ≤ total V g := by
-  induction V with
-  | nil => simp [total]
-  | cons p V ih =>
-    exact add_le_add (h p (by simp)) (ih (fun q hq ↦ h q (by simp [hq])))
 
 private def row (q : ℕ) := (Finset.range (2^q)).image (fun j ↦ (q,j))
 private lemma row_mem {q : ℕ} {p : ℕ × ℕ} :
@@ -4155,9 +3431,6 @@ def costAvg (F : Letters → ℝ) (a : ℝ) (q : ℕ) :=
 def fullCost (F : Letters → ℝ) (a : ℝ) (K : ℕ) :=
   ∑ q ∈ Finset.range (K+1), (2:ℝ)^q * costAvg F a q
 
-lemma cost_nonneg (F : Letters → ℝ) (a : ℝ) (q : ℕ) : 0 ≤ costAvg F a q :=
-  mean_nonneg (fun _ ↦ abs_nonneg _) _
-
 lemma Sample.cost {V : Positions} {K : ℕ} (hs : Sample K V) (F : Letters → ℝ) (a : ℝ) :
     total V (Stack.cost F a) ≤ fullCost F a K := by
   apply (hs.major _ (by intros; exact abs_nonneg _)).trans
@@ -4175,69 +3448,6 @@ open Real Filter OrbitBounds
 def Concen (F : Letters → ℝ) (a : ℝ) : Prop :=
   Tendsto (fun n ↦ fair F n/(n:ℝ)) atTop (nhds a) ∧
   Tendsto (fun n : ℕ ↦ fair (fun g ↦ |F g/(n:ℝ)-a|) n) atTop (nhds 0)
-
-lemma calc_avg {F : Letters → ℝ} {a : ℝ} (hc : Concen F a) :
-    Tendsto (fun n : ℕ ↦ costAvg F a n / n) atTop (nhds 0) := by
-  refine hc.2.congr' ?_
-  filter_upwards [eventually_ge_atTop 1] with n hn
-  have hp : 0 < (n:ℝ) := by exact_mod_cast hn
-  change fair _ n = costAvg F a n / n
-  rw [div_eq_inv_mul, costAvg, ← mean_scale]
-  congr 1
-  funext x
-  rw [← div_eq_inv_mul, ← abs_of_pos hp, ← abs_div, abs_of_pos hp]
-  congr 1
-  field_simp
-
-lemma finite_cap {F : Letters → ℝ} {a : ℝ} (hc : Concen F a)
-    (ε : ℝ) (he : 0 < ε) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ q, costAvg F a q ≤ ε*q+C := by
-  obtain ⟨m,hm⟩ := eventually_atTop.1
-    ((calc_avg hc).eventually_lt_const he |>.and (eventually_ge_atTop 1))
-  obtain ⟨C,hC⟩ := ((Finset.range m).finite_toSet.image (costAvg F a)).bddAbove
-  refine ⟨max C 0,le_max_right _ _,fun q ↦ ?_⟩
-  rcases lt_or_ge q m with h|h
-  · have h' : costAvg F a q ≤ C :=
-      hC ⟨q,Finset.mem_range.mpr h,rfl⟩
-    exact (h'.trans (le_max_left _ _)).trans (le_add_of_nonneg_left (by positivity))
-  · have hp : 0 < (q:ℝ) := by exact_mod_cast (hm q h).2
-    exact ((div_lt_iff₀ hp).mp (hm q h).1).le.trans (le_add_of_nonneg_right (le_max_right _ _))
-
-def costRate (F : Letters → ℝ) (a : ℝ) (K : ℕ) :=
-  fullCost F a K / (K * (2:ℝ)^K)
-
-lemma full_nonneg (F : Letters → ℝ) (a : ℝ) (K : ℕ) : 0 ≤ fullCost F a K :=
-  Finset.sum_nonneg fun q _ ↦ mul_nonneg (by positivity) (cost_nonneg F a q)
-
-lemma rate_nonneg (F : Letters → ℝ) (a : ℝ) (K : ℕ) : 0 ≤ costRate F a K :=
-  div_nonneg (full_nonneg _ _ _) (by positivity)
-
-lemma cost_tends_zero {F : Letters → ℝ} {a : ℝ} (hc : Concen F a) :
-    Tendsto (costRate F a) atTop (nhds 0) := by
-  refine Metric.tendsto_nhds.mpr fun ε he ↦ ?_
-  obtain ⟨C,hC,hb⟩ := finite_cap hc (ε/4) (by positivity)
-  have ht : Tendsto (fun K : ℕ ↦ C/(K:ℝ)) atTop (nhds 0) :=
-    tendsto_const_nhds.div_atTop tendsto_natCast_atTop_atTop
-  filter_upwards [ht.eventually_lt_const (show (0:ℝ)< ε/4 by positivity),
-    eventually_ge_atTop 1] with K hK hn
-  have hp : 0 < (K:ℝ) := by exact_mod_cast hn
-  have bound : fullCost F a K ≤ (ε/4 * K + C) * (2 * 2^K) := by
-    calc
-      _ ≤ ∑ q ∈ Finset.range (K+1), (ε/4 * K + C) * 2^q := by
-        refine Finset.sum_le_sum fun q hq ↦ ?_
-        have hq' : (q:ℝ) ≤ K := by exact_mod_cast Nat.le_of_lt_succ (Finset.mem_range.mp hq)
-        rw [mul_comm]
-        exact mul_le_mul_of_nonneg_right ((hb q).trans
-          (add_le_add_left (mul_le_mul_of_nonneg_left hq' (by positivity)) _)) (by positivity)
-      _ ≤ _ := by
-        rw [← Finset.mul_sum]
-        exact mul_le_mul_of_nonneg_left (two_sum K) (by positivity)
-  rw [Real.dist_eq, sub_zero, abs_of_nonneg (rate_nonneg _ _ _)]
-  unfold costRate
-  rw [div_lt_iff₀ (by positivity)]
-  apply lt_of_le_of_lt bound
-  have h1 := (div_lt_iff₀ hp).mp hK
-  linarith only [mul_lt_mul_of_pos_right h1 (show 0 < (2:ℝ)^K by positivity)]
 
 def speed (g : Letters) : ℝ := depth g
 
@@ -4284,7 +3494,6 @@ lemma profile_exists : ∃ L v : ℝ, Profile L v := by
 
 end
 end OrbitSuffix.Stack
-
 
 namespace OrbitSuffix.Stack
 noncomputable section
@@ -4358,71 +3567,6 @@ lemma Profile.valid_scales (p : Profile L v) (r : ℕ) :
   rw [← mul_div_assoc] at hh
   exact ⟨hk,hr,by exact_mod_cast ((div_lt_div_iff_of_pos_right hK).mp hh).le⟩
 
-lemma Sample.rare_bound {V : Positions} {K : ℕ} (hs : Sample K V) (hh : 1 ≤ K.sqrt) :
-    total V (fun p ↦ wild K.sqrt (atPos p)) ≤ rare K * (2*2^K) := by
-  apply (hs.major _ (fun p _ ↦ wild_nonneg _ _)).trans
-  calc
-    _ ≤ ∑ q ∈ Finset.range (K+1), rare K * 2^q := by
-      refine Finset.sum_le_sum fun q hq ↦ ?_
-      have h : fair (wild K.sqrt) q ≤ rare K := by
-        apply (wild_bound K.sqrt q hh).trans
-        have h' : q ≤ K := Nat.le_of_lt_succ (Finset.mem_range.mp hq)
-        unfold rare
-        gcongr
-      exact (div_le_iff₀ (by positivity : (0:ℝ) < 2^q)).mp h
-    _ ≤ _ := by
-      rw [← Finset.mul_sum]
-      exact mul_le_mul_of_nonneg_left (two_sum K) (by unfold rare; positivity)
-
-def defRate (v : ℝ) (K : ℕ) :=
-  (costRate speed v K + 2*(v + 10000)/K) / ((scale v K:ℝ)/K) + 2 * rare K
-
-lemma Profile.defRate_zero (p : Profile L v) :
-    Tendsto (defRate v) atTop (nhds 0) := by
-  have ht : Tendsto (fun K : ℕ ↦ 2*(v+10000)/(K:ℝ)) atTop (nhds 0) :=
-    tendsto_const_nhds.div_atTop tendsto_natCast_atTop_atTop
-  have he := (((cost_tends_zero p.length).add ht).div p.scale_rate
-    (by linarith [p.fast])).add (rare_small.const_mul 2)
-  simp only [zero_add, zero_div, mul_zero, Pi.div_apply] at he
-  exact he
-
-lemma Sample.defect_bound {V : Positions} {K : ℕ} (hs : Sample K V) (p : Profile L v)
-    (hk : 0 < K) (hh : 1 ≤ K.sqrt) (hu : 0 < scale v K) :
-    total V (fun a ↦ defect (scale v K) K.sqrt (atPos a)) ≤ defRate v K * 2^K := by
-  let U := scale v K
-  have hv := p.fast
-  have hu' : 0 < (U:ℝ) := by exact_mod_cast hu
-  have he (a : ℕ × ℕ) (ha : a ∈ V) :
-      |(depth (atPos a):ℝ) - 10000*(U:ℝ)| ≤
-        Stack.cost speed v a + v*((K:ℝ)-a.1) + 10000 := by
-    have h := p.scale_err K
-    have h0 : (a.1:ℝ) ≤ K := by exact_mod_cast (hs.incl a ha).1
-    have h1 := mul_le_mul_of_nonneg_left h0 hv.le
-    change |v*K - 10000*(U:ℝ)| ≤ 10000 at h
-    unfold Stack.cost speed
-    have h2 := abs_le.mp h
-    rw [abs_le]
-    constructor <;> linarith [le_abs_self ((depth (atPos a):ℝ)-v*a.1),
-      neg_le_abs ((depth (atPos a):ℝ)-v*a.1)]
-  let f (a : ℕ × ℕ) := Stack.cost speed v a + v*((K:ℝ)-a.1) + 10000
-  have hf : total V f ≤ fullCost speed v K + (v+10000) * (2*2^K) := by
-    unfold f
-    rw [total_add V _ (fun _ ↦ 10000), total_const, total_add, total_scale]
-    linarith only [hs.cost speed v, mul_le_mul_of_nonneg_left hs.gap hv.le, hs.card]
-  calc
-    _ ≤ total V (fun a ↦ (U:ℝ)⁻¹ * f a + wild K.sqrt (atPos a)) := by
-      refine total_le fun a ha ↦ add_le_add_left ?_ _
-      rw [← div_eq_inv_mul]
-      exact div_le_div_of_nonneg_right (he _ ha) hu'.le
-    _ ≤ (U:ℝ)⁻¹ * (fullCost speed v K + (v+10000) * (2*2^K)) + rare K * (2*2^K) := by
-      rw [total_add, total_scale]
-      exact add_le_add (mul_le_mul_of_nonneg_left hf (by positivity)) (hs.rare_bound hh)
-    _ = _ := by
-      unfold defRate costRate
-      have hk' : 0 < (K:ℝ) := by exact_mod_cast hk
-      change _ = ((_ + _) / ((U:ℝ)/K) + _) * _
-      field_simp
-
 end
 end OrbitSuffix.Stack
 
@@ -4430,19 +3574,7 @@ namespace OrbitSuffix.Stack
 noncomputable section
 open Real Filter
 
-def blockSize (r : ℕ) : ℝ := 2^(r+3)
-def edgeCoeff (r : ℕ) (L : ℝ) := (2:ℝ)^(r+8)*(r+13)*(40+L)
 def tailLog (K : ℕ) := log (2*(K:ℝ)+2)
-def windowCharge (r K : ℕ) (v : ℝ) : ℝ :=
-  100000000 * ((2/blockSize r)*(1+1/(K:ℝ)) +
-    2*((K.sqrt:ℝ)/K + tailLog K/K) + (1+1/(K:ℝ))*defRate v K)
-def price (r K : ℕ) (L v : ℝ) : ℝ :=
-  windowCharge r K v + (costRate logSize L K + 2*L*((r:ℝ)+3)/K) +
-    (edgeCoeff r L / blockSize r)/(2:ℝ)^K
-def weightN (r K : ℕ) : ℝ := (K:ℝ)*2^K*blockSize r
-
-lemma blockSize_pos (r : ℕ) : 0 < blockSize r := by unfold blockSize; positivity
-
 lemma tailLog_nonneg (K : ℕ) : 0 ≤ tailLog K :=
   log_nonneg (by linarith [Nat.cast_nonneg (α := ℝ) K] : (1:ℝ) ≤ 2*K+2)
 
@@ -4454,103 +3586,14 @@ lemma tailLog_small : Tendsto (fun K : ℕ ↦ tailLog K/K) atTop (nhds 0) := by
   exact div_le_div_of_nonneg_right (log_le_log (by positivity : (0:ℝ)<2*K+2)
     (by nlinarith : 2*(K:ℝ)+2 ≤ 48*(K:ℝ)^2)) (by positivity)
 
-lemma Profile.price_limit {L v : ℝ} (p : Profile L v) (r : ℕ) :
-    Tendsto (fun K ↦ price r K L v) atTop (nhds (200000000/blockSize r)) := by
-  have cst (c : ℝ) : Tendsto (fun K : ℕ ↦ c/(K:ℝ)) atTop (nhds 0) :=
-    tendsto_const_nhds.div_atTop tendsto_natCast_atTop_atTop
-  have hc := (cst 1).const_add 1
-  have ha := (((hc.const_mul (2/blockSize r)).add ((sqrt_rate.add tailLog_small).const_mul 2)).add
-    (hc.mul p.defRate_zero)).const_mul 100000000
-  have hb := (cost_tends_zero p.energy).add (cst (2*L*(r+3)))
-  have he : Tendsto (fun K : ℕ ↦ (edgeCoeff r L / blockSize r)/(2:ℝ)^K)
-      atTop (nhds 0) :=
-    tendsto_const_nhds.div_atTop (tendsto_pow_atTop_atTop_of_one_lt (by norm_num))
-  convert (ha.add hb).add he using 2
-  · rfl
-  · ring
-
-lemma price_choice {L v : ℝ} (p : Profile L v) {ε : ℝ} (he : 0 < ε) :
-    ∃ r : ℕ, ∀ᶠ K : ℕ in atTop, 16*price r K L v < ε := by
-  have ht : Tendsto (fun r : ℕ ↦ blockSize r) atTop atTop :=
-    (tendsto_pow_atTop_atTop_of_one_lt (show (1:ℝ)<2 by norm_num)).comp
-      (tendsto_add_atTop_nat 3)
-  have h : Tendsto (fun r ↦ 16*(200000000/blockSize r)) atTop (nhds 0) := by
-    simpa using (tendsto_const_nhds (x := (200000000:ℝ)) |>.div_atTop ht).const_mul 16
-  obtain ⟨r,hr⟩ := (h.eventually_lt_const he).exists
-  exact ⟨r, ((p.price_limit r).const_mul 16).eventually_lt_const hr⟩
-
-lemma edge_bound {L : ℝ} (hL : 0 < L) {r K b c : ℕ} (hk : 1 ≤ K)
-    (he : b+c ≤ 2^(r+8)*(K+r+10)) :
-    ((b:ℝ)+c+2)*(40+L) ≤ edgeCoeff r L*K := by
-  have h1 : (b:ℝ)+c ≤ (2:ℝ)^(r+8)*(K+r+10) := by exact_mod_cast he
-  have h2 : (1:ℝ) ≤ K := by exact_mod_cast hk
-  have h3 : (1:ℝ) ≤ 2^(r+8) := one_le_pow₀ (by norm_num)
-  have h4 : (K:ℝ)+r+10+2 ≤ (r+13:ℝ)*K := by
-    nlinarith [mul_le_mul_of_nonneg_left h2 (show 0 ≤ (r:ℝ) by positivity)]
-  unfold edgeCoeff
-  rw [mul_right_comm _ (40+L), mul_assoc ((2:ℝ)^_) _ (K:ℝ)]
-  apply mul_le_mul_of_nonneg_right _ (by positivity)
-  linarith only [h1,h3,mul_le_mul_of_nonneg_left h4 (show (0:ℝ) ≤ 2^(r+8) by positivity)]
-
-theorem overhead_exact (r K : ℕ) (L v : ℝ) (hk : 0 < K) :
-    price r K L v * weightN r K =
-    windowCharge r K v * weightN r K +
-    blockSize r * (fullCost logSize L K + (L * ((r:ℝ)+3))*(2 * 2^K)) +
-    edgeCoeff r L*K := by
-  have hK : 0 < (K:ℝ) := by exact_mod_cast hk
-  have hb := blockSize_pos r
-  unfold price weightN costRate
-  field_simp
-
-theorem windowCharge_exact (r K : ℕ) (v : ℝ) (hk : 0 < K) :
-    windowCharge r K v * weightN r K =
-    100000000 * ((((K:ℝ)+1) + blockSize r * ((K.sqrt:ℝ)+tailLog K)) * (2*2^K) +
-      blockSize r * ((K:ℝ)+1) * (defRate v K * 2^K)) := by
-  have hK : 0 < (K:ℝ) := by exact_mod_cast hk
-  have hb := blockSize_pos r
-  unfold windowCharge weightN
-  field_simp
-
 end
 end OrbitSuffix.Stack
-
 
 namespace OrbitSuffix.Stack
 noncomputable section
 open Filter Real OrbitBounds
 
-def ChunkBound : Prop := ∀ (r K U h : ℕ), r+3 ≤ h → 1000*h ≤ U → U ≤ K →
-  ∀ G : List Letters, (∀ g ∈ G, depth g ≤ 2*K) → G ≠ [] →
-    |logSize (G.map (chunk r)).prod - (2:ℝ)^(r+3) * (G.map logSize).sum| ≤
-      100000000 * ((((K:ℝ)+1) + (2:ℝ)^(r+3) * ((h:ℝ)+Real.log (2*(K:ℝ)+2))) * G.length +
-      (2:ℝ)^(r+3) * ((K:ℝ)+1) * (G.map (defect U h)).sum)
-
-def grouped (r : ℕ) (V : Positions) := (V.map (fun p ↦ chunk r (atPos p))).prod
-def width (r : ℕ) (V : Positions) := (V.map (fun p ↦ p.1+r+3)).sum
-def whole (V : Positions) := total V (fun p ↦ logSize (atPos p))
-
 variable {K r : ℕ} {L v : ℝ} {V : Positions}
-
-theorem Sample.sum_error (hs : Sample K V) (r : ℕ) (hL : 0 < L) :
-    |whole V - L * (width r V:ℝ)| ≤
-      fullCost logSize L K + (L * ((r:ℝ)+3))*(2 * 2^K) := by
-  have aux (A : Positions) :
-      |whole A - L * (width r A:ℝ)| ≤
-        total A (Stack.cost logSize L) + (L*((r:ℝ)+3))*A.length := by
-    induction A with
-    | nil => simp [whole, total, width]
-    | cons p A ih =>
-      have hw : whole (p::A) = logSize (atPos p)+whole A := rfl
-      have ht : total (p::A) (Stack.cost logSize L) =
-          |logSize (atPos p)-L*p.1| + total A (Stack.cost logSize L) := rfl
-      have he : width r (p::A) = p.1+r+3+width r A := rfl
-      rw [hw,ht,he,List.length_cons]
-      push_cast
-      rw [abs_le] at ih ⊢
-      have ha := abs_le.mp (le_refl |logSize (atPos p)-L*p.1|)
-      constructor <;> nlinarith
-  exact (aux V).trans (add_le_add (hs.cost logSize L)
-    (mul_le_mul_of_nonneg_left hs.card (by positivity)))
 
 lemma short_log {g : Letters} {n : ℕ} (h : Short n g) :
     logSize g ≤ 40*((n:ℝ)+1) ∧ logSize g⁻¹ ≤ 40*((n:ℝ)+1) := by
@@ -4569,90 +3612,6 @@ lemma edge_log {a z : Letters} {b c : ℕ} (ha : Short b a) (hz : Short c z)
   rw [abs_le]
   have hb : 0 ≤ L*((b:ℝ)+c) := by positivity
   constructor <;> linarith [short_log ha,short_log hz]
-
-theorem Sample.group_error (hc : ChunkBound) (hs : Sample K V) (p : Profile L v)
-    (hv : V ≠ []) (hk : 1 ≤ K) (hr : r+3 ≤ K.sqrt) (hu : 1000*K.sqrt ≤ scale v K) :
-    |logSize (grouped r V) - blockSize r * whole V| ≤ windowCharge r K v * weightN r K := by
-  have hq : ∀ g ∈ V.map atPos, depth g ≤ 2*K := by
-    intro g hg
-    obtain ⟨a,ha,rfl⟩ := List.mem_map.mp hg
-    exact (depth_word _ _).trans (Nat.mul_le_mul_left _ (hs.incl a ha).1)
-  have h := hc r K _ _ hr hu (p.scale_le K) (V.map atPos) hq (by simpa using hv)
-  simp only [List.length_map, List.map_map, Function.comp_def] at h
-  rw [windowCharge_exact r K v hk]
-  have he := hs.defect_bound p hk (by omega) (by omega)
-  refine h.trans (mul_le_mul_of_nonneg_left (add_le_add ?_ ?_) (by norm_num))
-  · exact mul_le_mul_of_nonneg_left hs.card (by
-      have := tailLog_nonneg K
-      have := blockSize_pos r
-      change 0 ≤ (K:ℝ)+1+blockSize r * ((K.sqrt:ℝ)+tailLog K)
-      positivity)
-  · exact mul_le_mul_of_nonneg_left he (by positivity)
-
-theorem sample_error (hc : ChunkBound) (hs : Sample K V) (p : Profile L v)
-    (hv : V ≠ []) (hk : 1 ≤ K) (hr : r+3 ≤ K.sqrt) (hu : 1000*K.sqrt ≤ scale v K)
-    {b c n : ℕ} {a z : Letters} (ha : Short b a) (hz : Short c z)
-    (he : b+c ≤ 2^(r+8)*(K+r+10)) (hn : n = b+c+2^(r+3)*width r V) :
-    |logSize (a*grouped r V*z) - L*(n:ℝ)| ≤ price r K L v * weightN r K := by
-  have h1 := (edge_log ha hz (grouped r V) p.pos).trans (edge_bound p.pos hk he)
-  have h2 := Sample.group_error hc hs p hv hk hr hu
-  have h3 := mul_le_mul_of_nonneg_left (hs.sum_error r p.pos) (blockSize_pos r).le
-  rw [← abs_of_pos (blockSize_pos r), ← abs_mul,abs_of_pos (blockSize_pos r)] at h3
-  rw [overhead_exact r K L v hk]
-  have hn' : (n:ℝ) = (b:ℝ)+c+blockSize r*(width r V:ℝ) := by
-    unfold blockSize
-    exact_mod_cast hn
-  rw [hn']
-  rw [abs_le] at h1 h2 h3 ⊢
-  constructor <;> linarith
-
-theorem grouped_limit (hc : ChunkBound) {digit : ℕ → ℕ} (hb : Bundled digit)
-    (p : Profile L v) :
-    Tendsto (fun n : ℕ ↦ logSize (stream digit n)/(n:ℝ)) atTop (nhds L) := by
-  refine Metric.tendsto_nhds.mpr fun ε he ↦ ?_
-  obtain ⟨r,hr⟩ := price_choice p he
-  have hbig : ∀ᶠ K : ℕ in atTop, 16*edgeCoeff r L < (2:ℝ)^K :=
-    (tendsto_pow_atTop_atTop_of_one_lt (by norm_num : (1:ℝ)<2)).eventually_gt_atTop _
-  obtain ⟨K₀,hK₀⟩ := eventually_atTop.1 (hr.and ((p.valid_scales r).and hbig))
-  filter_upwards [hb r K₀,eventually_ge_atTop 1] with n hn hn'
-  obtain ⟨K,b,c,a,z,V,hK,hV,hp,hb',hedge,hwidth,ha,hz,hs⟩ := hn
-  obtain ⟨hcost,⟨h1,h2,h3⟩,hbig'⟩ := hK₀ K hK
-  have hpos : 0 < weightN r K := by
-    have := blockSize_pos r
-    have : 0 < K := h1
-    unfold weightN
-    positivity
-  have hw : weightN r K ≤ 16 * (n:ℝ) := by
-    unfold weightN blockSize
-    exact_mod_cast hb'
-  have hv : V ≠ [] := by
-    intro hnil
-    rw [hnil] at hwidth
-    simp at hwidth
-    have hx : (n:ℝ) = b + (c:ℝ) := by exact_mod_cast hwidth
-    have he := edge_bound p.pos h1 hedge
-    have hL' := p.pos
-    have hm : (1:ℝ) ≤ blockSize r := one_le_pow₀ (by norm_num)
-    unfold weightN at hw
-    have hW := mul_le_mul_of_nonneg_left hm (show 0 ≤ (K:ℝ)*2^K by positivity)
-    have hBK := mul_lt_mul_of_pos_right hbig' (show (0:ℝ)<K by exact_mod_cast h1)
-    have hb'' : 0 ≤ ((b:ℝ)+c+2)*L := by positivity
-    linarith [show 0 ≤ (b:ℝ) by positivity,show 0 ≤ (c:ℝ) by positivity]
-  have ht := sample_error hc ⟨hV,hp⟩ p hv h1 h2 h3 ha hz hedge hwidth
-  have hnpos : 0 < (n:ℝ) := by exact_mod_cast hn'
-  rw [Real.dist_eq,hs,div_sub' hnpos.ne', abs_div,abs_of_pos hnpos,div_lt_iff₀ hnpos]
-  rw [mul_comm (n:ℝ)]
-  refine ht.trans_lt ?_
-  have hcpos : 0 ≤ price r K L v :=
-    nonneg_of_mul_nonneg_left ((abs_nonneg _).trans ht) hpos
-  linarith only [mul_le_mul_of_nonneg_left hw hcpos,mul_lt_mul_of_pos_right hcost hnpos]
-
-theorem bundled_limit_of (hc : ChunkBound) {digit : ℕ → ℕ} (hb : Bundled digit) :
-    ∃ L : ℝ, log decLo < L ∧ L < log decHi ∧
-      Tendsto (fun n : ℕ ↦ logSize (stream digit n)/(n:ℝ)) atTop (nhds L) := by
-  obtain ⟨L,v,p⟩ := profile_exists
-  have h := fair_limit_bounds p.energy.1
-  exact ⟨L,h.1,h.2,grouped_limit hc hb p⟩
 
 end
 end OrbitSuffix.Stack
@@ -4781,26 +3740,6 @@ theorem signVec_min (j : ℕ) : 1 ≤ (signVec j).length := by
   · rw [List.length_reverse, Nat.length_digits _ _ (by decide) hj]
     omega
 
-theorem signVec_max (d j : ℕ) (h : j + 0 < 2^d) : (signVec j).length ≤ d+1 := by
-  unfold signVec
-  split_ifs with hj
-  · simp
-  · rw [List.length_reverse, Nat.length_digits _ _ (by decide) hj]
-    have hh : Nat.log 2 j ≤ d := by
-      by_contra! hn
-      have h₁ := Nat.pow_log_le_self 2 hj
-      exact (not_lt_of_ge ((Nat.pow_le_pow_right (by decide : 0 < 2) hn.le).trans h₁)) h
-    omega
-
-theorem signPos_inj : Function.Injective (fun i ↦ signPos (i+1)) := by
-  intro i j he
-  have h : i+1 = j+1 := congrArg Prod.snd he
-  omega
-
-theorem signPos_bounds (j : ℕ) (_ : 1 ≤ j) :
-    (signPos j).1 = Nat.log 2 j + 1 ∧ (signPos j).2 < 2^(signPos j).1 :=
-  ⟨rfl, Nat.lt_pow_succ_log_self (by decide) j⟩
-
 theorem sign_group (d j t : ℕ) (_hd : 1 ≤ d) (hj : 1 ≤ j) (ht : t < 2^d) :
     (signVec (j*2^d+t-0)).length = (signPos j).1 + d ∧
     bits (signVec (j*2^d+t-0)) =
@@ -4833,7 +3772,6 @@ def PrimePack : Prop := ∀ (digit : ℕ → ℕ),
       (V.map (fun p ↦ (p.2.map (fun j ↦ word negBit posBit p.1.1 p.1.2 * word negBit posBit r j)).prod)).prod * z
 end
 end OrbitSuffix.Stack
-
 
 /-!
 An ordered inverse match of two lists of binary suffixes splits into cells
@@ -4923,7 +3861,6 @@ lemma conj_prefix {g a : Letters} {s : ℕ} (hs : 1 ≤ s) (ha : a ≠ 1)
 
 end
 end OrbitSuffix.Stack
-
 
 namespace OrbitSuffix.Stack
 noncomputable section
@@ -5074,7 +4011,6 @@ lemma charges_conj {p s j : ℕ} (B : Letters) (hs : 1 ≤ s) (v : Guesses s)
 
 end
 end OrbitSuffix.Stack
-
 
 namespace OrbitSuffix.Stack
 open Finset
@@ -5298,7 +4234,6 @@ lemma align_pair {W C D : Path} {U h x y u v : ℕ}
   have hjk := hu _ _ hj hk e
   omega
 
-set_option maxHeartbeats 750000 in
 theorem no_overlap {P Q C D : Path} {p q : ℕ → ℕ}
     {U h N M n m T r : ℕ} (hU : 0 < U) (hh : h ≤ U)
     (Hp : Layout P C p U N n) (Hq : Layout Q D q U M m) (hu : Unique D U h)
@@ -5389,7 +4324,6 @@ theorem no_overlap {P Q C D : Path} {p q : ℕ → ℕ}
 end Overlap
 end OrbitSuffix
 
-
 /-! Sparse blocks and their normal forms. Based on the common A400370 development. -/
 namespace OrbitSuffix.Stack
 open List
@@ -5427,7 +4361,7 @@ theorem sparse_rule {r T : ℕ} (hn : NoReverseAt r T) (U h : ℕ) (hU : 0 < U) 
     · rw [← hz'', List.length_append, List.length_append]
       omega
     · intro t ht
-      rw [← hw, ← hz'', inc_append _ _ _ t (by omega), inc_append _ _ _ t (by omega)]
+      rw [← hw, ← hz'', inc_append _ _ _ t, inc_append _ _ _ t]
 
 theorem Slots.sparse_regular (s : Slots w C p U N) (r h : ℕ) {X : ℕ → ℕ} (hX : BoundedList r N X) (P Q : Letters)
     (hu : Overlap.Unique (path (dual C)) U h)
@@ -5468,7 +4402,7 @@ theorem sbridge_ok {A C R : W} {r h : ℕ} (hw : Reduced (A ++ C ++ R))
   split_ifs with hi
   · obtain ⟨out,hj',ho⟩ := hw'.join (hw.sub (List.infix_append_left.trans List.infix_append_left))
     rw [← hj'.prod, ho.normal_prod]
-    have h' := right_join hn (by omega) ha hr' he he' (by omega) (by omega) hj'
+    have h' := right_join hn ha hr' he he' hj'
     exact ⟨h'.1, fun _ ↦ h'.2, by have := hj'.length_le; omega⟩
   · rw [mul_one, hw'.normal_prod]
     refine ⟨?_, fun h ↦ (hi h).elim, by omega⟩
@@ -5476,7 +4410,6 @@ theorem sbridge_ok {A C R : W} {r h : ℕ} (hw : Reduced (A ++ C ++ R))
     rw [List.length_append] at heq
     have han : a ≠ [] := List.ne_nil_of_length_pos (by omega)
     rw [he', he, List.head?_append_of_ne_nil _ han, List.head?_append_of_ne_nil _ han]
-
 
 def schunk (r : ℕ) (X : ℕ → ℕ) (N : ℕ) (g : Letters) :=
   ((List.range N).map (fun i ↦ g * word negBit posBit r (X i))).prod
@@ -5504,14 +4437,13 @@ theorem strain_regular {X : ℕ → ℕ} (hX : BoundedList r N X) (hw : Reduced 
     (sbridge_ok hw hn hr ha hr' N X i).2.2
   have hs := train_slots A C T hN (by omega : A.length ≤ 100*U) hc
     (fun i hi ↦ by have := ht i hi; omega) (fun i hi ↦ by have := ht i hi; omega)
-  apply hs.sparse_regular r _ hX (C.prod * R.prod) A.prod (core_unique hw hn (by omega))
+  apply hs.sparse_regular r _ hX (C.prod * R.prod) A.prod (core_unique hw hn)
   intro i hi
   rw [train_path _ _ _ (by omega : i ≤ N), train_path _ _ _ (by omega : i+1 ≤ N),
     train, List.prod_append, List.prod_append]
   unfold T sbridge
   rw [prod_normal, if_pos hi]
   group
-
 
 theorem schunk_regular (g : Letters) {X : ℕ → ℕ} (hX : BoundedList r N X) (hN : 0 < N) (hr : 1 ≤ r ∧ r ≤ h) (hu : 1000*h ≤ U)
     (hn : ¬ Repeat (normal g) (8*h))
@@ -5552,7 +4484,6 @@ theorem schunk_regular (g : Letters) {X : ℕ → ℕ} (hX : BoundedList r N X) 
   · change N * depth g ≤ (normal (schunk r X N g)).length + N * (48*h)
     rw [hnorm, show depth g = C.length + 48*h by omega, Nat.mul_add]
     exact Nat.add_le_add_right (train_len _ _ _ _) _
-
 
 end OrbitSuffix.Stack
 
@@ -5644,7 +4575,6 @@ theorem schunk_basic {r K h N : ℕ} (X : ℕ → ℕ) (hr : r ≤ h) (hk : h �
     change (N:ℝ) * logSize g ≤ energy logSize bs at hlo
     linarith only [hen, hlo, hal, hmass]
 
-
 end OrbitSuffix.Stack
 
 namespace OrbitSuffix.Stack
@@ -5719,7 +4649,6 @@ def overhead (K U h T N : ℕ) (D : ℝ) : ℝ :=
   ((Overlap.room U T : ℝ) + 1) +
   (N:ℝ)*((h:ℝ) + Real.log (2*(K:ℝ)+2)) + (N:ℝ)*((K:ℝ)+1)*D
 
-set_option maxHeartbeats 600000 in
 theorem fee_sandwich {K r h U T N : ℕ} {g : Letters} {X : ℕ → ℕ} {D : ℝ}
     (hr : 1 ≤ r ∧ r ≤ h) (hu : 1000*h ≤ U) (hk : U ≤ K)
     (hg : depth g ≤ 2*K) (hN : 1 ≤ N) (hX : BoundedList r N X)
@@ -5782,7 +4711,6 @@ theorem fee_sandwich {K r h U T N : ℕ} {g : Letters} {X : ℕ → ℕ} {D : �
 
 end
 end OrbitSuffix.Stack
-
 
 namespace OrbitSuffix.Stack
 open List Real
@@ -5894,7 +4822,6 @@ def onePrice (L v η : ℝ) (K r h U T : ℕ) (p : Pack) : ℝ :=
   2*η*packWeight r p + 50000*((Overlap.room U T:ℝ)+1) +
     (50100*(2:ℝ)^r*((K:ℝ)+1))*flag L v η K r h p.1
 
-set_option maxHeartbeats 700000 in
 lemma Parameters.one_price (w : Parameters L v η K r h U T) (hp : InRange K r p) :
     logSize (packWord r p) ≤ L*packWeight r p + onePrice L v η K r h U T p ∧
     L*packWeight r p + packLoss r U h T (packWord r p) ≤
@@ -5929,7 +4856,6 @@ lemma Parameters.one_price (w : Parameters L v η K r h U T) (hp : InRange K r p
 
 end
 end OrbitSuffix.Stack
-
 
 namespace OrbitSuffix.Stack
 open List Real
@@ -6036,7 +4962,6 @@ lemma Parameters.edge_price (w : Parameters L v η K r h U T)
 
 end
 end OrbitSuffix.Stack
-
 
 /- For any starting word, the expected change over a long fair block is close
 to its asymptotic slope. Long cancellation must first visit a prescribed
@@ -6445,7 +5370,6 @@ theorem profile_tail : QuantTail := by
 end
 end OrbitSuffix.Stack
 
-
 /-!
 Grouping a finite prefix of the binary prime stream by common high bits.
 The estimates use Mathlib's Chebyshev lower bound at the next prime.
@@ -6652,7 +5576,6 @@ lemma pack {K r : ℕ} (hr : 1 ≤ r) (hrK : 4*r ≤ K) {L : List ℕ}
   · rw [List.flatMap_assoc, bits_flatMap]
     exact congrArg List.prod (List.map_congr_left (fun p hp ↦ (hb _ hp).2))
 
-
 def before (d : ℕ) := Nat.primeCounting' (2^d)
 
 lemma before_iff {i d : ℕ} : i < before d ↔ prime i < 2^d :=
@@ -6753,7 +5676,6 @@ theorem prime_pack : PrimePack := by
 
 end
 end OrbitSuffix.Stack
-
 
 namespace OrbitSuffix.Stack
 open List Filter Real
@@ -6875,7 +5797,6 @@ lemma Parameters.cost_control (w : Parameters L v η K r K.sqrt U T)
 end
 end OrbitSuffix.Stack
 
-
 namespace OrbitSuffix.Stack
 open Filter Real OrbitBounds
 noncomputable section
@@ -6980,7 +5901,6 @@ lemma steady_steps (he : 0 < η) : ∀ᶠ K : ℕ in atTop, 1 ≤ η*((K:ℝ)+1)
   linarith only [hle,mul_le_mul_of_nonneg_left he' he.le,he]
 end
 end OrbitSuffix.Stack
-
 
 namespace OrbitSuffix.Stack
 open Filter Real OrbitBounds

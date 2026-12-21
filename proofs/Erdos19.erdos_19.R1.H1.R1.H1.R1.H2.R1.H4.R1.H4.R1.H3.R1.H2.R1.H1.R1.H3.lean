@@ -1,4 +1,6 @@
 import OMAReductions.R_Erdos19_erdos_19_R1_H1_R1_H1_R1_H2_R1_H4_R1_H4_R1_H3_R1_H2_R1_H1_R1
+set_option maxHeartbeats 1600000 in
+section
 
 namespace E19SevenPalette
 
@@ -9,9 +11,6 @@ private abbrev Block := Finset (Fin 12)
 private abbrev Space := Finset Block
 private abbrev Triples (L : Space) := L.filter fun a => 3 ≤ a.card
 private abbrev Pairs (L : Space) := L.filter fun a => a.card = 2
-
-private abbrev Coloring (K : Space) (k : ℕ) :=
-  ∃ c : K → Fin k, ∀ A B, A ≠ B → (A.1 ∩ B.1).Nonempty → c A ≠ c B
 
 private abbrev Linear (K : Space) :=
   ∀ a ∈ K, ∀ b ∈ K, a ≠ b → (a ∩ b).card ≤ 1
@@ -30,7 +29,6 @@ private def gauxAdj (K : Space) (d : ℕ) : ↑K ⊕ Fin d → ↑K ⊕ Fin d �
   | Sum.inr _, Sum.inl _ => True
   | Sum.inr i, Sum.inr j => i ≠ j
 
-set_option maxHeartbeats 1000000 in
 private lemma no_tutte_violator (H : Space) (hH : H.card ≤ 12)
     (hfull : H.card = 12 → (H.biUnion id).card = 12)
     (h3 : ∀ a ∈ H, a.card = 3) (hlin : Linear H) :
@@ -616,9 +614,7 @@ theorem seven_coloring (K : Space) (hK : K.card ≤ 12)
       (Sum.inl_injective : Function.Injective (Sum.inl : ↑K → W))]
     exact (Finset.card_le_card hsub).trans hcard_le2
 
-
 end E19SevenPalette
-
 
 /- Balance the residual degrees by exchanging pairs in an eight-color palette. -/
 
@@ -727,7 +723,7 @@ private lemma used_sub {M : S} {c : Paint M 7} {A D : Assign} (h : D ⊆ A) (x :
   union_subset_union (Subset.refl _) (image_subset_image (filter_subset_filter _ h))
 
 private lemma erase_free {M : S} {c : Paint M 7} {A : Assign} (hA : Valid c A)
-    {p : Entry} (hp : p ∈ A) {x : V} (hx : x ∈ p.1) :
+    {p : Entry} (hp : p ∈ A) {x : V} (hx : x ∈ p.1 := by simp) :
     p.2 ∉ used c (A.erase p) x := by
   intro hi
   rcases mem_union.mp hi with ht | ha
@@ -854,8 +850,7 @@ private lemma swap_valid {M : S} {c : Paint M 7} {A : Assign} (hA : Valid c A)
   · subst w
     exact fun h => hn (used_sub (erase_subset (({y,z} : B),i) A) x h)
   · subst w
-    exact erase_free hA hp (by simp)
-
+    exact erase_free hA hp
 
 private def remaining (M : S) (A : Assign) := Pairs M \ A.image Prod.fst
 
@@ -886,7 +881,6 @@ private lemma residual_split {M : S} {c : Paint M 7} {A : Assign} (hA : Valid c 
   have h := card_sdiff_add_card_inter F (A.image Prod.fst)
   rw [hc, hres] at h
   exact h
-
 
 private abbrev rd (M : S) (A : Assign) (x : V) := PairDegree (remaining M A) x
 
@@ -947,7 +941,6 @@ private lemma no_add_gt {M : S} {c : Paint M 7} {A : Assign}
   have := card_union_le (used c A x) (used c A y)
   rw [hfull x y he hf, card_univ, Fintype.card_fin] at this
   exact this
-
 
 private lemma score_swap {M : S} {A D : Assign} {x z : V} (hxz : x ≠ z)
     (hs : ∀ w, w ≠ x → w ≠ z → rd M D w = rd M A w) :
@@ -1080,26 +1073,6 @@ private lemma absorbed_eq (A : Assign) : (univ : Finset I).biUnion (classes A) =
     obtain ⟨⟨a,i⟩,ha,rfl⟩ := mem_image.mp h
     exact mem_biUnion.mpr ⟨i,mem_univ _,class_mem.mpr ha⟩
 
-private lemma load_bound {L M : S} (_hC : Core L M) (hload : ∀ x, pd M x + td M x ≤ 8)
-    {c : Paint M 7} {A : Assign} (hc : Proper c) (hA : Valid c A) (x : V) :
-    (used c A x).card + rd M A x ≤ 8 := by
-  rw [used_card hc hA]
-  have h₁ := residual_split hA x
-  have h₃ := hload x
-  change rd M A x + ac A x = pd M x at h₁
-  omega
-
-private lemma edge_bound {L M : S} (hC : Core L M) (hload : ∀ x, pd M x + td M x ≤ 8)
-    {c : Paint M 7} {A : Assign} (hc : Proper c) (hA : Valid c A)
-    (hfull : ∀ x y : V, ({x,y} : B) ∈ Pairs M → ({x,y} : B) ∉ A.image Prod.fst →
-      used c A x ∪ used c A y = univ)
-    {x y : V} (he : ({x,y} : B) ∈ remaining M A) : rd M A x + rd M A y ≤ 9 := by
-  obtain ⟨hp,hf⟩ := mem_sdiff.mp he
-  have := no_add_gt hfull hp hf
-  have := load_bound hC hload hc hA x
-  have := load_bound hC hload hc hA y
-  omega
-
 private lemma swap_residual {M : S} {c : Paint M 7} {A D : Assign}
     (hA : Valid c A) (hD : Valid c D) {x z : V}
     (hx : ac D x = ac A x + 1) (hz : ac D z + 1 = ac A z)
@@ -1138,346 +1111,6 @@ private lemma score_transfer {M : S} {c : Paint M 7} {A D : Assign}
   have hb : rd M D z ^ 2 = rd M A z ^ 2 + 2 * rd M A z + 1 := by rw [hz]; ring
   exact ⟨by omega, by omega⟩
 
-set_option maxHeartbeats 1600000 in
-private lemma degree_five_bound {L M : S} (hC : Core L M) (h7 : ∀ x, pd M x ≤ 7)
-    (hload : ∀ x, pd M x + td M x ≤ 8)
-    {c : Paint M 7} (hc : Proper c)
-    (hpaired : ∀ i, ((Triples M).attach.filter fun a => c a = i).card ≤ 2)
-    {A : Assign} (hA : Valid c A) (hm : ∀ D, Valid c D → score M D ≤ score M A)
-    (hcard : ∀ D, Valid c D → score M D = score M A → D.card ≤ A.card)
-    (x : V) : rd M A x ≤ 5 := by
-  by_contra! hbad
-  let Y := nb (remaining M A) x
-  let F := (univ : Finset I) \ used c A x
-  have hY : Y.card = rd M A x := nb_card (fun _ he => pair2 (mem_sdiff.mp he).1) x
-  have hYlo : 6 ≤ Y.card := by omega
-  have hYhi : Y.card ≤ 7 := by
-    have h : rd M A x + ac A x = pd M x := residual_split hA x
-    have := h7 x
-    omega
-  have hxY : x ∉ Y := fun hx => not_self_nb x (mem_nb.mpr (mem_sdiff.mp (mem_nb.mp hx)).1)
-  have hF : 5 ≤ F.card := by
-    have hloadx := load_bound hC hload hc hA x
-    rw [show F.card = 7 - (used c A x).card by
-      simp [F, card_sdiff_of_subset (subset_univ _)]]
-    omega
-  have hFx (i : I) (hi : i ∈ F) : i ∉ used c A x := (mem_sdiff.mp hi).2
-  have hcover (y : V) (hy : y ∈ Y) (i : I) (hi : i ∈ F) : i ∈ used c A y := by
-    obtain ⟨hp,hf⟩ := mem_sdiff.mp (mem_nb.mp hy)
-    have heq := no_add hA hm hcard hp hf
-    have hi' : i ∈ used c A x ∪ used c A y := by rw [heq]; exact mem_univ _
-    exact (mem_union.mp hi').resolve_left (hFx i hi)
-  have hstep (y z : V) (hy : y ∈ Y) (i : I) (hi : i ∈ F)
-      (hp : (({y,z} : B),i) ∈ A) :
-      z ≠ x ∧ z ∉ Y ∧ rd M A x ≤ rd M A z + 1 ∧
-      (rd M A x = rd M A z + 1 →
-        ∃ D, Valid c D ∧ score M D = score M A ∧ D.card = A.card ∧
-          rd M D z = rd M A z + 1 ∧
-          (∀ w, w ≠ x → w ≠ z → rd M D w = rd M A w) ∧
-          (∀ w, ({z,w} : B) ∈ remaining M A → ({z,w} : B) ∈ remaining M D)) := by
-    obtain ⟨he,hf⟩ := mem_sdiff.mp (mem_nb.mp hy)
-    have hxy := mem_pair_ne he
-    have hyz := mem_pair_ne (hA.1 _ hp).1
-    have hxz : x ≠ z := by
-      intro h
-      exact hFx i hi (mem_union_right _ (mem_pc.mpr ⟨_,hp,by simp [h],rfl⟩))
-    let D := insert (({x,y} : B),i) (A.erase (({y,z} : B),i))
-    have hD : Valid c D := swap_valid hA hp (hFx i hi) he hf
-    obtain ⟨hDcard,hDx,hDz,hrest⟩ := swap_counts hxy hxz hyz hp hf
-    obtain ⟨hxD,hzD,hrD⟩ := swap_residual hA hD hDx hDz hrest
-    have ht := score_transfer h7 hA hD hxz hxD hzD hrD
-    have hdeg := ht.1 (hm _ hD)
-    refine ⟨hxz.symm, ?_, hdeg, fun heq => ⟨D, hD, ht.2 heq, hDcard, hzD, hrD, ?_⟩⟩
-    · intro hz
-      have := edge_bound hC hload hc hA (fun _ _ => no_add hA hm hcard) (mem_nb.mp hz)
-      omega
-    · intro w hw
-      obtain ⟨hwM,hwF⟩ := mem_sdiff.mp hw
-      refine mem_sdiff.mpr ⟨hwM, ?_⟩
-      intro hwD
-      obtain ⟨p,hpD,hpeq⟩ := mem_image.mp hwD
-      rcases mem_insert.mp hpD with rfl | hrem
-      · change ({x,y} : B) = {z,w} at hpeq
-        have : z ∈ ({x,y} : B) := hpeq.symm ▸ (by simp : z ∈ ({z,w} : B))
-        exact (show z = x ∨ z = y by simpa using this).elim hxz.symm hyz.symm
-      · exact hwF (mem_image.mpr ⟨p,mem_of_mem_erase hrem,hpeq⟩)
-  let P := A.filter fun p => p.2 ∈ F ∧ (p.1 ∩ Y).Nonempty
-  have hends (p : Entry) (hp : p ∈ P) :
-      ∃ y ∈ Y, ∃ z ∉ Y, z ≠ x ∧ p.1 = {y,z} ∧ rd M A x ≤ rd M A z + 1 := by
-    obtain ⟨ha,hi,y,hy⟩ := mem_filter.mp hp
-    obtain ⟨hye,hyY⟩ := mem_inter.mp hy
-    obtain ⟨z,_,he⟩ := ends (pair2 (hA.1 p ha).1) hye
-    have hp' : (({y,z} : B),p.2) ∈ A := by simpa [← he] using ha
-    obtain ⟨hzx,hzY,hdeg,_⟩ := hstep y z hyY p.2 hi hp'
-    exact ⟨y,hyY,z,hzY,hzx,he,hdeg⟩
-  let Z := P.biUnion fun p => p.1 \ Y
-  have hZinfo (z : V) (hz : z ∈ Z) :
-      z ≠ x ∧ z ∉ Y ∧ rd M A x ≤ rd M A z + 1 ∧
-      (rd M A x = rd M A z + 1 →
-        ∃ D, Valid c D ∧ score M D = score M A ∧ D.card = A.card ∧
-          rd M D z = rd M A z + 1 ∧
-          (∀ w, w ≠ x → w ≠ z → rd M D w = rd M A w) ∧
-          (∀ w, ({z,w} : B) ∈ remaining M A → ({z,w} : B) ∈ remaining M D)) := by
-    obtain ⟨p,hp,hzp⟩ := mem_biUnion.mp hz
-    obtain ⟨y,hy,w,_,_,he,_⟩ := hends p hp
-    have hz' := (mem_sdiff.mp hzp).1
-    rw [he] at hz'
-    have hzw := (show z = y ∨ z = w by simpa using hz').resolve_left
-      (fun h => (mem_sdiff.mp hzp).2 (h ▸ hy))
-    subst w
-    obtain ⟨ha,hi,_⟩ := mem_filter.mp hp
-    exact hstep y z hy p.2 hi (by simpa [← he] using ha)
-  have hr (p : Entry) (hp : p ∈ P) :
-      (p.1 ∩ Y).card = 1 ∧ (p.1 \ Y).card = 1 := by
-    obtain ⟨y,hy,z,hz,_,he,_⟩ := hends p hp
-    have h₁ : p.1 ∩ Y = {y} := by ext v; simp [he, hy, hz]
-    have h₂ : p.1 \ Y = {z} := by
-      ext v
-      simp only [he, mem_sdiff, mem_insert, mem_singleton]
-      constructor
-      · rintro ⟨rfl | h, hn⟩
-        · exact (hn hy).elim
-        · exact h
-      · rintro rfl
-        exact ⟨Or.inr rfl, hz⟩
-    simp [h₁,h₂]
-  have hsumP : ∑ p ∈ A.filter (fun p => p.2 ∈ F), (p.1 ∩ Y).card = P.card := by
-    calc
-      _ = ∑ p ∈ A.filter (fun p => p.2 ∈ F),
-          (if (p.1 ∩ Y).Nonempty then (p.1 ∩ Y).card else 0) := by
-        apply sum_congr rfl
-        intro p _
-        split_ifs with h
-        · rfl
-        · rw [not_nonempty_iff_eq_empty.mp h, card_empty]
-      _ = ∑ p ∈ P, (p.1 ∩ Y).card := by rw [← sum_filter, filter_filter]
-      _ = P.card := by rw [sum_congr rfl (fun p hp => (hr p hp).1)]; simp
-  have hP : 5 ≤ P.card := by
-    have hcnt := color_count hC hpaired Y hYhi F hcover
-    rw [hsumP] at hcnt
-    rcases (show Y.card = 6 ∨ Y.card = 7 by omega) with he | he
-    · rw [he, show Nat.choose 6 2 = 15 by decide] at hcnt
-      omega
-    · rw [he, show Nat.choose 7 2 = 21 by decide] at hcnt
-      have hloadx := load_bound hC hload hc hA x
-      have heF : F.card = 7 - (used c A x).card := by
-        simp [F, card_sdiff_of_subset (subset_univ _)]
-      omega
-  have hPcap : P.card ≤ 2 * Z.card := by
-    have hsum : P.card = ∑ z ∈ Z, (P.filter fun p => z ∈ p.1).card := by
-      rw [← sum_inter_incidences P Z Prod.fst]
-      rw [show (∑ p ∈ P, (p.1 ∩ Z).card) = ∑ _p ∈ P, 1 from ?_]
-      · simp
-      apply sum_congr rfl
-      intro p hp
-      have heq : p.1 ∩ Z = p.1 \ Y := by
-        ext z
-        constructor
-        · intro h
-          exact mem_sdiff.mpr ⟨(mem_inter.mp h).1, (hZinfo z (mem_inter.mp h).2).2.1⟩
-        · intro h
-          exact mem_inter.mpr ⟨(mem_sdiff.mp h).1, mem_biUnion.mpr ⟨p,hp,h⟩⟩
-      rw [heq]
-      exact (hr p hp).2
-    rw [hsum, mul_comm, ← smul_eq_mul, ← sum_const]
-    apply sum_le_sum
-    intro z hz
-    have hle : (P.filter fun p => z ∈ p.1).card ≤ ac A z :=
-      card_le_card (filter_subset_filter _ (filter_subset _ _))
-    have hres : rd M A z + ac A z = pd M z := residual_split hA z
-    have hdeg := (hZinfo z hz).2.2.1
-    have := h7 z
-    omega
-  have hZlo : 3 ≤ Z.card := by omega
-  have hZno (z w : V) (hz : z ∈ Z) (hw : w ∈ Z) : ({z,w} : B) ∉ remaining M A := by
-    intro he
-    have hn := mem_pair_ne (mem_sdiff.mp he).1
-    have hzo := hZinfo z hz
-    have hwo := hZinfo w hw
-    by_cases hzd : rd M A x = rd M A z + 1
-    · obtain ⟨D,hD,hscore,hDc,hDz,hrest,hkeep⟩ := hzo.2.2.2 hzd
-      have hm' (E : Assign) (hE : Valid c E) : score M E ≤ score M D := hscore.symm ▸ hm E hE
-      have hc' (E : Assign) (hE : Valid c E) (hs : score M E = score M D) : E.card ≤ D.card :=
-        hDc.symm ▸ hcard E hE (hs.trans hscore)
-      have hb := edge_bound hC hload hc hD (fun _ _ => no_add hD hm' hc') (hkeep w he)
-      have hwD := hrest w hwo.1 hn.symm
-      have := hwo.2.2.1
-      omega
-    · have hb := edge_bound hC hload hc hA (fun _ _ => no_add hA hm hcard) he
-      have := hzo.2.2.1
-      have := hwo.2.2.1
-      omega
-  have hYZ : Disjoint Y Z := disjoint_left.mpr fun z hy hz => (hZinfo z hz).2.1 hy
-  have hxYZ : x ∉ Y ∪ Z := fun hx => (mem_union.mp hx).elim hxY
-    (fun hz => (hZinfo x hz).1 rfl)
-  let O := (univ : B) \ insert x (Y ∪ Z)
-  have hO : O.card ≤ 2 := by
-    have hsize : (insert x (Y ∪ Z)).card + O.card = 12 := by
-      dsimp [O]
-      rw [card_sdiff_of_subset (subset_univ _), card_univ, Fintype.card_fin]
-      have h := card_le_univ (insert x (Y ∪ Z))
-      rw [Fintype.card_fin] at h
-      omega
-    rw [card_insert_of_notMem hxYZ, card_union_of_disjoint hYZ] at hsize
-    omega
-  have hrYZ : 3 * Z.card ≤ ∑ z ∈ Z, ((nb (remaining M A) z) ∩ Y).card := by
-    rw [mul_comm, ← smul_eq_mul, ← sum_const]
-    apply sum_le_sum
-    intro z hz
-    let R := nb (remaining M A) z
-    have hR : R.card = rd M A z := nb_card (fun _ he => pair2 (mem_sdiff.mp he).1) z
-    have hsub : R \ Y ⊆ O := by
-      intro w hw
-      obtain ⟨hwR,hwY⟩ := mem_sdiff.mp hw
-      refine mem_sdiff.mpr ⟨mem_univ _, ?_⟩
-      intro hh
-      rcases mem_insert.mp hh with rfl | hwYZ
-      · have he := mem_nb.mp hwR
-        rw [pair_comm] at he
-        exact (hZinfo z hz).2.1 (mem_nb.mpr he)
-      · exact (mem_union.mp hwYZ).elim hwY (fun hwZ => hZno z w hz hwZ (mem_nb.mp hwR))
-    have h₁ := (card_le_card hsub).trans hO
-    have h₂ := card_sdiff_add_card_inter R Y
-    have h₃ := (hZinfo z hz).2.2.1
-    change 3 ≤ (R ∩ Y).card
-    omega
-  have hpair_cross : P.card ≤
-      ∑ y ∈ Y, (((nb (Pairs M) y) ∩ Z).card - ((nb (remaining M A) y) ∩ Z).card) := by
-    let G := Y.biUnion fun y => (((nb (Pairs M) y) ∩ Z) \ nb (remaining M A) y).image
-      (fun z => (y,z))
-    have hin (p : P) : ∃ yz ∈ G, p.1.1 = {yz.1,yz.2} := by
-      obtain ⟨y,hy,z,hz,_,he,_⟩ := hends p.1 p.2
-      have hp := (mem_filter.mp p.2).1
-      have hzZ : z ∈ Z := mem_biUnion.mpr ⟨p.1,p.2,mem_sdiff.mpr ⟨by simp [he],hz⟩⟩
-      have hpM := (hA.1 _ hp).1
-      rw [he] at hpM
-      have hnot : z ∉ nb (remaining M A) y := fun hh =>
-        (mem_sdiff.mp (mem_nb.mp hh)).2 (mem_image.mpr ⟨p.1,hp,he⟩)
-      exact ⟨(y,z),mem_biUnion.mpr ⟨y,hy,mem_image.mpr ⟨z,
-        mem_sdiff.mpr ⟨mem_inter.mpr ⟨mem_nb.mpr hpM,hzZ⟩,hnot⟩,rfl⟩⟩,he⟩
-    let f : P → G := fun p => ⟨(hin p).choose,(hin p).choose_spec.1⟩
-    have hf : Function.Injective f := by
-      intro p q he
-      apply Subtype.ext
-      by_contra hn
-      have hval : (hin p).choose = (hin q).choose := congrArg Subtype.val he
-      exact (hA.2 _ (mem_filter.mp p.2).1 _ (mem_filter.mp q.2).1 hn).1
-        ((hin p).choose_spec.2.trans (hval.symm ▸ (hin q).choose_spec.2.symm))
-    have hcard : P.card ≤ G.card := by
-      simpa only [Fintype.card_coe] using Fintype.card_le_of_injective f hf
-    refine hcard.trans ?_
-    refine card_biUnion_le.trans (sum_le_sum (fun y _ => ?_))
-    refine card_image_le.trans (le_of_eq ?_)
-    have hs : (nb (remaining M A) y) ∩ Z ⊆ (nb (Pairs M) y) ∩ Z := fun z hz =>
-      mem_inter.mpr ⟨mem_nb.mpr (mem_sdiff.mp (mem_nb.mp (mem_inter.mp hz).1)).1,(mem_inter.mp hz).2⟩
-    rw [← card_sdiff_of_subset hs]
-    congr 1
-    ext z
-    simp only [mem_sdiff, mem_inter]
-    tauto
-  have hpair_sum : P.card + (∑ y ∈ Y, ((nb (remaining M A) y) ∩ Z).card) ≤
-      ∑ y ∈ Y, ((nb (Pairs M) y) ∩ Z).card := by
-    have hle (y : V) : ((nb (remaining M A) y) ∩ Z).card ≤ ((nb (Pairs M) y) ∩ Z).card :=
-      card_le_card (fun z hz => mem_inter.mpr
-        ⟨mem_nb.mpr (mem_sdiff.mp (mem_nb.mp (mem_inter.mp hz).1)).1,(mem_inter.mp hz).2⟩)
-    have heq (y : V) : ((nb (Pairs M) y) ∩ Z).card - ((nb (remaining M A) y) ∩ Z).card +
-        ((nb (remaining M A) y) ∩ Z).card = ((nb (Pairs M) y) ∩ Z).card :=
-      Nat.sub_add_cancel (hle y)
-    calc
-      _ ≤ (∑ y ∈ Y, (((nb (Pairs M) y) ∩ Z).card - ((nb (remaining M A) y) ∩ Z).card)) +
-          (∑ y ∈ Y, ((nb (remaining M A) y) ∩ Z).card) := Nat.add_le_add_right hpair_cross _
-      _ = _ := by rw [← sum_add_distrib]; exact sum_congr rfl (fun y _ => heq y)
-  rw [← cross_count Y Z] at hpair_sum
-  have hyb (y : V) (hy : y ∈ Y) : 1 + ((nb (Pairs M) y) ∩ Z).card + 2 * td M y ≤ 11 := by
-    let R := nb (Pairs M) y
-    have hs : insert x (R ∩ Z) ⊆ R := by
-      refine insert_subset_iff.mpr ⟨mem_nb.mpr ?_, inter_subset_left⟩
-      rw [pair_comm]
-      exact (mem_sdiff.mp (mem_nb.mp hy)).1
-    have h := card_le_card hs
-    rw [card_insert_of_notMem (fun hz => hxYZ (mem_union_right _ (mem_inter.mp hz).2)),
-      nb_card (fun _ => pair2)] at h
-    have := d_bound hC y
-    change _ ≤ pd M y at h
-    change 1 + (R ∩ Z).card + 2 * td M y ≤ 11
-    omega
-  have hu' (y : V) (hy : y ∈ Y) :
-      5 ≤ td M y + ((A.filter fun p => p.2 ∈ F).filter fun p => y ∈ p.1).card := by
-    let Ay := (A.filter fun p => p.2 ∈ F).filter fun p => y ∈ p.1
-    have hs : F ⊆ tc c y ∪ Ay.image Prod.snd := by
-      intro i hi
-      rcases mem_union.mp (hcover y hy i hi) with ht | hp
-      · exact mem_union_left _ ht
-      · obtain ⟨p,hp,hyp,hpi⟩ := mem_pc.mp hp
-        exact mem_union_right _ (mem_image.mpr ⟨p,
-          mem_filter.mpr ⟨mem_filter.mpr ⟨hp, hpi.symm ▸ hi⟩, hyp⟩, hpi⟩)
-    have ht : (tc c y).card ≤ td M y := by
-      have := card_image_le (s := ti (M := M) y) (f := c)
-      rwa [ti_card] at this
-    exact hF.trans ((card_le_card hs).trans ((card_union_le _ _).trans
-      (Nat.add_le_add ht card_image_le)))
-  have hub := sum_le_sum hu'
-  rw [sum_add_distrib, sum_const, smul_eq_mul,
-    ← sum_inter_incidences (A.filter fun p => p.2 ∈ F) Y Prod.fst, hsumP] at hub
-  have hbb := sum_le_sum hyb
-  rw [sum_add_distrib, sum_add_distrib, sum_const, sum_const, ← mul_sum,
-    smul_eq_mul, smul_eq_mul] at hbb
-  omega
-
-/-- A paired seven-color palette yields a seed when the pair degree is at most seven
-and the combined pair and triple degree is at most eight. -/
-theorem certificate_of_paired_seven_small_load {L M : S} (hC : Core L M)
-    (h7 : ∀ x, pd M x ≤ 7) (hload : ∀ x, pd M x + td M x ≤ 8)
-    (c : Paint M 7) (hc : Proper c)
-    (hpaired : ∀ i, ((Triples M).attach.filter fun a => c a = i).card ≤ 2) :
-    ∃ N : Fin 7 → S, Seed M c N := by
-  obtain ⟨A,hA,hm,hcard⟩ := best c
-  refine ⟨classes A,Seed.mk (Compatible.mk ?_ ?_ ?_ ?_) ?_ ?_⟩
-  · intro i e he
-    exact (hA.1 _ (class_mem.mp he)).1
-  · intro i e he f hf hn
-    exact (hA.2 _ (class_mem.mp he) _ (class_mem.mp hf)
-      (fun h => hn (congrArg Prod.fst h))).2 rfl
-  · intro T e he
-    exact (hA.1 _ (class_mem.mp he)).2 T rfl
-  · intro i j hn
-    apply disjoint_left.mpr
-    intro e hi hj
-    exact (hA.2 _ (class_mem.mp hi) _ (class_mem.mp hj)
-      (fun h => hn (congrArg Prod.snd h))).1 rfl
-  · intro x
-    change PairDegree (Pairs M \ (univ : Finset I).biUnion (classes A)) x ≤ 5
-    rw [absorbed_eq]
-    exact degree_five_bound hC h7 hload hc hpaired hA hm hcard x
-  · intro W hW hn
-    obtain ⟨x,hx⟩ := hn
-    refine ⟨x,hx,?_⟩
-    change W ⊆ (univ.filter fun v => PairDegree (Pairs M \
-      (univ : Finset I).biUnion (classes A)) v = 5) at hW
-    change (((Pairs M \ (univ : Finset I).biUnion (classes A)).filter fun e =>
-      7 ≤ ∑ v ∈ e, (td M v + (pd M v - 5))).filter fun e => x ∈ e ∧ e ⊆ W).card ≤ 1
-    rw [absorbed_eq] at hW ⊢
-    have hem : ((remaining M A).filter (fun e =>
-        7 ≤ ∑ v ∈ e, (td M v + (pd M v - 5)))).filter
-        (fun e => x ∈ e ∧ e ⊆ W) = ∅ := by
-      apply eq_empty_iff_forall_notMem.mpr
-      intro e he
-      obtain ⟨⟨heR,heload⟩,_,heW⟩ := (mem_filter.mp he).imp mem_filter.mp id
-      obtain ⟨u,v,huv,rfl⟩ := card_eq_two.mp (pair2 (mem_sdiff.mp heR).1)
-      have hu : rd M A u = 5 := (mem_filter.mp (hW (heW (by simp)))).2
-      have hv : rd M A v = 5 := (mem_filter.mp (hW (heW (by simp)))).2
-      have hsu : rd M A u + ac A u = pd M u := residual_split hA u
-      have hsv : rd M A v + ac A v = pd M v := residual_split hA v
-      have hbu := load_bound hC hload hc hA u
-      have hbv := load_bound hC hload hc hA v
-      rw [used_card hc hA, hu] at hbu
-      rw [used_card hc hA, hv] at hbv
-      rw [sum_insert (by simp [huv]),sum_singleton] at heload
-      omega
-    dsimp only [remaining] at hem
-    rw [hem,card_empty]
-    decide
-
 private lemma load_bound_nine {L M : S} (hC : Core L M) (h7 : ∀ x, pd M x ≤ 7)
     {c : Paint M 7} {A : Assign} (hc : Proper c) (hA : Valid c A) (x : V) :
     (used c A x).card + rd M A x ≤ 9 := by
@@ -1499,7 +1132,6 @@ private lemma edge_bound_nine {L M : S} (hC : Core L M) (h7 : ∀ x, pd M x ≤ 
   have := load_bound_nine hC h7 hc hA y
   omega
 
-set_option maxHeartbeats 1600000 in
 private lemma degree_six_bound {L M : S} (hC : Core L M) (h7 : ∀ x, pd M x ≤ 7)
     {c : Paint M 7} (hc : Proper c)
     (hpaired : ∀ i, ((Triples M).attach.filter fun a => c a = i).card ≤ 2)
@@ -1826,14 +1458,12 @@ private lemma color_count_sharp {L M : S} {A : Assign} {c : Paint M 7} (hC : Cor
   rw [Nat.mul_comm F.card Y.card, Nat.mul_comm F.card 6] at sum
   exact sum.trans (by dsimp [w]; omega)
 
-
-set_option maxHeartbeats 1600000 in
 private lemma degree_five_at_low_load {L M : S} (hC : Core L M) (h7 : ∀ x, pd M x ≤ 7)
     {c : Paint M 7} (hc : Proper c)
     (hpaired : ∀ i, ((Triples M).attach.filter fun a => c a = i).card ≤ 2)
     {A : Assign} (hA : Valid c A) (hm : ∀ D, Valid c D → score M D ≤ score M A)
     (hcard : ∀ D, Valid c D → score M D = score M A → D.card ≤ A.card)
-    (x : V) (hxload : pd M x + td M x ≤ 8) : rd M A x ≤ 5 := by
+    (x : V) (hxload : pd M x + td M x ≤ 8 := by omega) : rd M A x ≤ 5 := by
   by_contra! hbad
   let Y := nb (remaining M A) x
   let F := (univ : Finset I) \ used c A x
@@ -2269,7 +1899,6 @@ private lemma degree_five_at_low_load {L M : S} (hC : Core L M) (h7 : ∀ x, pd 
     smul_eq_mul, smul_eq_mul] at hbb
   omega
 
-
 private abbrev high (M : S) : B := univ.filter fun x => 9 ≤ pd M x + td M x
 
 private lemma degree_five_of_one_high {L M : S} (hC : Core L M) (h7 : ∀ x, pd M x ≤ 7)
@@ -2286,7 +1915,7 @@ private lemma degree_five_of_one_high {L M : S} (hC : Core L M) (h7 : ∀ x, pd 
       {z : V} (hz : 6 ≤ rd M D z) : z ∈ high M := by
     refine mem_filter.mpr ⟨mem_univ _, ?_⟩
     by_contra! h
-    have := degree_five_at_low_load hC h7 hc hpaired hD hm' hc' z (by omega)
+    have := degree_five_at_low_load hC h7 hc hpaired hD hm' hc' z
     omega
   have hx := high_of_six hA hm hcard hbad
   let Y := nb (remaining M A) x
@@ -2353,7 +1982,7 @@ private lemma degree_five_of_three_high {L M : S} (hC : Core L M) (h7 : ∀ x, p
       {z : V} (hz : 6 ≤ rd M D z) : z ∈ high M := by
     refine mem_filter.mpr ⟨mem_univ _, ?_⟩
     by_contra! h
-    have := degree_five_at_low_load hC h7 hc hpaired hD hm' hc' z (by omega)
+    have := degree_five_at_low_load hC h7 hc hpaired hD hm' hc' z
     omega
   have hx := high_of_six hA hm hcard hbad
   let Y := nb (remaining M A) x
@@ -2434,58 +2063,6 @@ private lemma degree_five_of_three_high {L M : S} (hC : Core L M) (h7 : ∀ x, p
     have := h7 z
     omega
   omega
-
-/-- The original pair graph bounds the hard graph for any residual assignment
-with degree at most five. -/
-def SevenPotentialForest (M : S) : Prop :=
-  ∀ W : B, W.Nonempty →
-    ∃ x ∈ W, (((Pairs M).filter fun e => 17 ≤ ∑ v ∈ e, (pd M v + td M v)).filter
-      fun e => x ∈ e ∧ e ⊆ W).card ≤ 1
-
-theorem certificate_of_paired_seven_three_high {L M : S} (hC : Core L M)
-    (h7 : ∀ x, pd M x ≤ 7) (hthree : (high M).card ≤ 3)
-    (hforest : SevenPotentialForest M) (c : Paint M 7) (hc : Proper c)
-    (hpaired : ∀ i, ((Triples M).attach.filter fun a => c a = i).card ≤ 2) :
-    ∃ N : Fin 7 → S, Seed M c N := by
-  obtain ⟨A,hA,hm,hcard⟩ := best c
-  refine ⟨classes A,Seed.mk (Compatible.mk ?_ ?_ ?_ ?_) ?_ ?_⟩
-  · intro i e he
-    exact (hA.1 _ (class_mem.mp he)).1
-  · intro i e he f hf hn
-    exact (hA.2 _ (class_mem.mp he) _ (class_mem.mp hf)
-      (fun h => hn (congrArg Prod.fst h))).2 rfl
-  · intro T e he
-    exact (hA.1 _ (class_mem.mp he)).2 T rfl
-  · intro i j hn
-    apply disjoint_left.mpr
-    intro e hi hj
-    exact (hA.2 _ (class_mem.mp hi) _ (class_mem.mp hj)
-      (fun h => hn (congrArg Prod.snd h))).1 rfl
-  · intro x
-    change PairDegree (Pairs M \ (univ : Finset I).biUnion (classes A)) x ≤ 5
-    rw [absorbed_eq]
-    exact degree_five_of_three_high hC h7 hthree hc hpaired hA hm hcard x
-  · intro W hW hne
-    obtain ⟨x,hxW,hx⟩ := hforest W hne
-    refine ⟨x,hxW,?_⟩
-    change W ⊆ (univ.filter fun v => PairDegree (Pairs M \
-      (univ : Finset I).biUnion (classes A)) v = 5) at hW
-    change (((Pairs M \ (univ : Finset I).biUnion (classes A)).filter fun e =>
-      7 ≤ ∑ v ∈ e, (td M v + (pd M v - 5))).filter fun e => x ∈ e ∧ e ⊆ W).card ≤ 1
-    rw [absorbed_eq] at hW ⊢
-    apply (card_le_card (t := ((Pairs M).filter fun e =>
-      17 ≤ ∑ v ∈ e, (pd M v + td M v)).filter fun e => x ∈ e ∧ e ⊆ W) ?_).trans hx
-    intro e he
-    obtain ⟨⟨her,hel⟩,hxe,heW⟩ := (mem_filter.mp he).imp mem_filter.mp id
-    have heM := (mem_sdiff.mp her).1
-    refine mem_filter.mpr ⟨mem_filter.mpr ⟨heM,?_⟩,hxe,heW⟩
-    obtain ⟨u,v,huv,rfl⟩ := card_eq_two.mp (pair2 heM)
-    have hu : rd M A u = 5 := (mem_filter.mp (hW (heW (by simp)))).2
-    have hv : rd M A v = 5 := (mem_filter.mp (hW (heW (by simp)))).2
-    have hsu : rd M A u + ac A u = pd M u := residual_split hA u
-    have hsv : rd M A v + ac A v = pd M v := residual_split hA v
-    rw [sum_insert (by simp [huv]),sum_singleton] at hel ⊢
-    omega
 
 /-- A paired seven-color palette gives a full certificate if at most one point
 has combined pair and triple degree nine. -/
@@ -2575,7 +2152,6 @@ theorem certificate_of_paired_seven_one_high {L M : S} (hC : Core L M)
       rw [hem,card_empty]
       decide
 end E19SevenPairedAbsorption
-
 
 namespace E19SixPalette
 open Finset
@@ -2711,7 +2287,7 @@ private lemma recolor_no_common_free7 {M : S} (h7 : ∀ v, pd M v ≤ 7) {c : Pa
       simp only [mem_insert, mem_singleton] at hw
       rcases hw with rfl | rfl
       · exact hi_not_A2 w fun h => hix (used_sub (erase_subset _ _) w h)
-      · exact hi_not_A2 w (erase_free hA hp (by simp))
+      · exact hi_not_A2 w (erase_free hA hp)
   have himg : A3.image Prod.fst = insert {x, y} (A.image Prod.fst) := by
     ext e; simp only [A3, A2, A1, image_insert, mem_insert, mem_image, mem_erase]
     constructor
@@ -2833,7 +2409,6 @@ theorem certificate_of_nine_high_td {L M : S} (hC : Core L M) (h7 : ∀ v, pd M 
   obtain ⟨N, hN⟩ := E19SevenPairedAbsorption.certificate_of_paired_seven_one_high hC h7 hone c hc hpaired
   exact ⟨7, by decide, c, N, hc, hN⟩
 
-set_option maxHeartbeats 1600000 in
 /-- Case 2A: FanoIn (Triples M) yields a MatchCertificate via k = 7 paired coloring. -/
 theorem certificate_of_fano {L M : S} (hC : Core L M) (h7 : ∀ v, pd M v ≤ 7)
     (h12 : (Triples M).card ≤ 12) (hfano : E19SixPalette.FanoIn (Triples M)) : MatchCertificate M := by
@@ -3930,7 +3505,6 @@ theorem certificate_of_fano {L M : S} (hC : Core L M) (h7 : ∀ v, pd M v ≤ 7)
       (Tight (Pairs M \ (univ : Finset I).biUnion (classes A)) 5)
     rw [absorbed_eq]; exact hforest
 
-set_option maxHeartbeats 1600000 in
 /-- Case 2C: OneEleven (Triples M) yields a MatchCertificate via k = 7 paired coloring. -/
 theorem certificate_of_one_eleven {L M : S} (hC : Core L M) (h7 : ∀ v, pd M v ≤ 7)
     (h11 : E19SixPalette.OneEleven (Triples M)) : MatchCertificate M := by

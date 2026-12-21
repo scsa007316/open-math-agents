@@ -1,9 +1,9 @@
 import OMAReductions.R_Hilbert5_hilbert_smith_conjecture_R1_H1_R1
+set_option maxHeartbeats 1500000 in
+section
 
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/26fcc42eda6bf9d85cee14cf338173bae70f055c/proofs/Hilbert5.hilbert_smith_conjecture.variants.riemannian.R1.H3.lean (via LTS Wiki)
 
--- First merged H3 proof assembled by @poyih from the exact root formalization by @moussan.
--- Private shorter version for Umberto Perna (@UPerna), with Codex assistance.
 -- Keeps the analytic recognition development and removes the unused Riemannian geometry and action proof.
 -- The recognition development credits Maths and adbrw/HS_proof. Full provenance is in CREDITS.md.
 section
@@ -33,7 +33,6 @@ private theorem pointwise_bound {n : ℕ} (p : E [×n]→L[ℝ] F) (v : Fin n �
 private def pointwiseP (p : FormalMultilinearSeries ℝ E F) :
     FormalMultilinearSeries ℝ C(T,E) C(T,F) := fun n =>
   (pointwiseM (T := T) (p n)).mkContinuous ‖p n‖ (pointwise_bound (T := T) (p n))
-set_option maxHeartbeats 1500000 in
 theorem exists_analytic_superposition [CompleteSpace F] {f : E → F} (ha : AnalyticAt ℝ f 0) :
     ∃ S : C(T,E) → C(T,F), AnalyticAt ℝ S 0 ∧
       ∀ᶠ u in 𝓝 (0 : C(T,E)), ∀ t, S u t = f (u t) := by
@@ -139,8 +138,6 @@ def volterra : C(Time,E) →L[ℝ] C(Time,E) :=
         (f := fun s => u (clip s)) (C := ‖u‖) (fun s _ => u.norm_coe_le_norm _)
       exact h.trans (by simpa [abs_of_nonneg t.property.1] using
         (mul_le_mul_of_nonneg_left t.property.2 (norm_nonneg u))))
-theorem volterra_apply (u : C(Time,E)) (t : Time) :
-    volterra u t = ∫ s in 0..(t:ℝ), u (clip s) := rfl
 def ramp : E →L[ℝ] C(Time,E) :=
   LinearMap.mkContinuous
     { toFun := fun x => ⟨fun t => (t:ℝ) • x, continuous_subtype_val.smul continuous_const⟩
@@ -562,17 +559,12 @@ theorem nonneg (g : G) : 0 ≤ 𝒩.N g := by
   linarith
 theorem C_pos : 0 < 𝒩.C := by linarith [𝒩.two_le_C]
 theorem one_le_C : 1 ≤ 𝒩.C := by linarith [𝒩.two_le_C]
-theorem C_inv_pos : 0 < 𝒩.C⁻¹ := inv_pos.2 𝒩.C_pos
 theorem C_inv_le_half : 𝒩.C⁻¹ ≤ 1 / 2 := by
   rw [one_div]; exact inv_anti₀ (by norm_num) 𝒩.two_le_C
-theorem C_inv_le_one : 𝒩.C⁻¹ ≤ 1 := 𝒩.C_inv_le_half.trans (by norm_num)
 @[simp] theorem N_one : 𝒩.N 1 = 0 := 𝒩.map_one
 @[simp] theorem N_inv (g : G) : 𝒩.N g⁻¹ = 𝒩.N g := 𝒩.map_inv g
-theorem N_eq_zero {g : G} : 𝒩.N g = 0 ↔ g = 1 :=
-  ⟨𝒩.eq_one g, fun h => h ▸ 𝒩.map_one⟩
 theorem N_pos {g : G} (hg : g ≠ 1) : 0 < 𝒩.N g :=
   (𝒩.nonneg g).lt_of_ne (fun h => hg (𝒩.eq_one g h.symm))
-theorem N_mul_le (g h : G) : 𝒩.N (g * h) ≤ 𝒩.N g + 𝒩.N h := 𝒩.mul_le g h
 theorem N_pow_le (g : G) (n : ℕ) : 𝒩.N (g ^ n) ≤ n * 𝒩.N g := by
   induction n with
   | zero => simp
@@ -582,21 +574,7 @@ theorem N_pow_le (g : G) (n : ℕ) : 𝒩.N (g ^ n) ≤ n * 𝒩.N g := by
       _ ≤ n * 𝒩.N g + 𝒩.N g := by linarith
       _ = ((n + 1 : ℕ) : ℝ) * 𝒩.N g := by push_cast; ring
 theorem N_zpow_le (g : G) (n : ℤ) : 𝒩.N (g ^ n) ≤ |(n : ℝ)| * 𝒩.N g := by
-  rcases Int.eq_nat_or_neg n with ⟨m, rfl | rfl⟩
-  · simpa using 𝒩.N_pow_le g m
-  · simpa using 𝒩.N_pow_le g m
-theorem N_list_prod_le (l : List G) : 𝒩.N l.prod ≤ (l.map 𝒩.N).sum := by
-  induction l with
-  | nil => simp
-  | cons a l ih =>
-    simp only [List.prod_cons, List.map_cons, List.sum_cons]
-    linarith [𝒩.mul_le a l.prod]
-theorem abs_sub_le (g h : G) : |𝒩.N g - 𝒩.N h| ≤ 𝒩.N (g⁻¹ * h) := by
-  have h1 := 𝒩.mul_le g (g⁻¹ * h)
-  have h2 := 𝒩.mul_le h (h⁻¹ * g)
-  rw [mul_inv_cancel_left] at h1 h2
-  have h3 : 𝒩.N (h⁻¹ * g) = 𝒩.N (g⁻¹ * h) := by rw [← 𝒩.map_inv]; group
-  rw [abs_le]; constructor <;> linarith
+  rcases Int.eq_nat_or_neg n with ⟨m, rfl | rfl⟩ <;> simpa using 𝒩.N_pow_le g m
 theorem escape' {g : G} {n : ℕ} (h : (n : ℝ) * 𝒩.N g ≤ 𝒩.C⁻¹) :
     (n : ℝ) * 𝒩.N g / 𝒩.C ≤ 𝒩.N (g ^ n) := by
   rw [div_le_iff₀ 𝒩.C_pos, mul_comm (𝒩.N _)]; exact 𝒩.escape g n h
@@ -616,23 +594,12 @@ theorem d_triangle (g h k : G) : 𝒩.d g k ≤ 𝒩.d g h + 𝒩.d h k := by
 @[simp] theorem d_self_mul (g h : G) : 𝒩.d g (g * h) = 𝒩.N h := by simp [d]
 @[simp] theorem d_mul_self (g h : G) : 𝒩.d (g * h) g = 𝒩.N h := by
   rw [d_comm]; simp [d]
-theorem d_eq_zero {g h : G} : 𝒩.d g h = 0 ↔ g = h := by
-  rw [d, 𝒩.N_eq_zero, inv_mul_eq_one]
-theorem d_le_sum (P : ℕ → G) (n : ℕ) :
-    𝒩.d (P 0) (P n) ≤ ∑ i ∈ Finset.range n, 𝒩.d (P i) (P (i + 1)) := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [Finset.sum_range_succ]
-    exact (𝒩.d_triangle _ (P n) _).trans (by linarith)
 theorem isOpen_setOf_lt (r : ℝ) : IsOpen {g | 𝒩.N g < r} :=
   isOpen_lt 𝒩.continuous continuous_const
 theorem isClosed_setOf_le (r : ℝ) : IsClosed {g | 𝒩.N g ≤ r} :=
   isClosed_le 𝒩.continuous continuous_const
 theorem setOf_lt_mem_nhds {r : ℝ} (hr : 0 < r) : {g | 𝒩.N g < r} ∈ 𝓝 (1 : G) :=
   (𝒩.isOpen_setOf_lt r).mem_nhds (by simpa using hr)
-theorem setOf_le_mem_nhds {r : ℝ} (hr : 0 < r) : {g | 𝒩.N g ≤ r} ∈ 𝓝 (1 : G) :=
-  Filter.mem_of_superset (𝒩.setOf_lt_mem_nhds hr) fun x (hx : 𝒩.N x < r) => (hx.le : 𝒩.N x ≤ r)
 theorem hasBasis_nhds_one :
     (𝓝 (1 : G)).HasBasis (fun r : ℝ => 0 < r) (fun r => {g | 𝒩.N g < r}) :=
   ⟨fun U => ⟨fun hU => 𝒩.small_subset U hU,
@@ -709,9 +676,6 @@ theorem N_le_of_pow_le {x : G} {n : ℕ} {δ : ℝ} (hδ : δ ≤ (2 * 𝒩.C ^ 
     have h6 : (q : ℝ) * a ≤ C * δ := h2.trans (by gcongr)
     have h7 : δ ≤ C * δ := le_mul_of_one_le_left hδ0 (by linarith)
     nlinarith
-theorem N_pow_le_of_pow_le {x : G} {n j : ℕ} {δ : ℝ} (hδ : δ ≤ (2 * 𝒩.C ^ 2)⁻¹) (hn : 1 ≤ n)
-    (hx : ∀ k : ℕ, 1 ≤ k → k ≤ n → 𝒩.N (x ^ k) ≤ δ) : 𝒩.N (x ^ j) ≤ j * (𝒩.C * δ / n) :=
-  (𝒩.N_pow_le x j).trans (by gcongr; exact 𝒩.N_le_of_pow_le hδ hn hx)
 theorem eq_one_of_forall_pow_le {x : G} {δ : ℝ} (hδ : δ ≤ (2 * 𝒩.C ^ 2)⁻¹)
     (hx : ∀ k : ℕ, 𝒩.N (x ^ k) ≤ δ) : x = 1 := by
   by_contra hne
@@ -729,13 +693,6 @@ theorem eq_one_of_forall_pow_le {x : G} {δ : ℝ} (hδ : δ ≤ (2 * 𝒩.C ^ 2
   rw [div_lt_iff₀ hpos] at hn
   rw [le_div_iff₀ hn'] at h
   linarith
-theorem noSmallSubgroups {G : Type*} [Group G] [TopologicalSpace G] (𝒩 : WeakGleasonNorm G) :
-    NoSmallSubgroups G := by
-  have hδ : (0 : ℝ) < (2 * 𝒩.C ^ 2)⁻¹ := by have := 𝒩.C_pos; positivity
-  refine ⟨{g | 𝒩.N g < (2 * 𝒩.C ^ 2)⁻¹}, 𝒩.setOf_lt_mem_nhds hδ, fun S hS => ?_⟩
-  rw [eq_bot_iff]
-  intro x hx
-  exact 𝒩.eq_one_of_forall_pow_le le_rfl fun k => (hS (S.pow_mem hx k)).le
 def ofLE (C' : ℝ) (hC' : 𝒩.C ≤ C') : WeakGleasonNorm G where
   N := 𝒩.N
   C := C'
@@ -803,18 +760,10 @@ theorem continuous : Continuous X := X.continuous'
 @[simp] theorem map_neg (t : ℝ) : X (-t) = (X t)⁻¹ := by
   refine eq_inv_of_mul_eq_one_left ?_
   rw [← X.map_add, neg_add_cancel, map_zero]
-theorem map_sub (s t : ℝ) : X (s - t) = X s * (X t)⁻¹ := by
-  rw [sub_eq_add_neg, map_add, map_neg]
 theorem map_natCast_mul (n : ℕ) (t : ℝ) : X (n * t) = X t ^ n := by
   induction n with
   | zero => simp
   | succ n ih => rw [Nat.cast_succ, add_mul, one_mul, map_add, ih, pow_succ]
-theorem map_intCast_mul (n : ℤ) (t : ℝ) : X (n * t) = X t ^ n := by
-  rcases Int.eq_nat_or_neg n with ⟨m, rfl | rfl⟩
-  · simpa using X.map_natCast_mul m t
-  · rw [Int.cast_neg, neg_mul, map_neg, Int.cast_natCast, map_natCast_mul, zpow_neg, zpow_natCast]
-theorem commute (s t : ℝ) : Commute (X s) (X t) := by
-  rw [Commute, SemiconjBy, ← map_add, ← map_add, add_comm]
 theorem ext_of_eqOn {X Y : OneParam G} {T : ℝ} (hT : 0 < T) (h : Set.EqOn X Y (Set.Icc (-T) T)) :
     X = Y := by
   apply HSFormal.GY.OneParam.ext
@@ -845,8 +794,6 @@ variable {G : Type*} [Group G] [TopologicalSpace G]
   have h := S.exp_add_smul 0 0 0
   simp only [add_zero, smul_zero] at h
   exact mul_eq_left.1 h.symm
-theorem exp_smul_add (X : E) (s t : ℝ) : S.exp ((s + t) • X) = S.exp (s • X) * S.exp (t • X) :=
-  S.exp_add_smul X s t
 @[simp] theorem exp_neg (X : E) : S.exp (-X) = (S.exp X)⁻¹ := by
   refine eq_inv_of_mul_eq_one_left ?_
   have h := S.exp_add_smul X (-1) 1
@@ -858,13 +805,6 @@ theorem exp_natCast_smul (n : ℕ) (X : E) : S.exp ((n : ℝ) • X) = S.exp X ^
   | succ n ih => rw [Nat.cast_succ, S.exp_add_smul, ih, one_smul, pow_succ]
 theorem exp_nsmul (n : ℕ) (X : E) : S.exp (n • X) = S.exp X ^ n := by
   rw [← Nat.cast_smul_eq_nsmul ℝ, exp_natCast_smul]
-theorem exp_intCast_smul (n : ℤ) (X : E) : S.exp ((n : ℝ) • X) = S.exp X ^ n := by
-  rcases Int.eq_nat_or_neg n with ⟨m, rfl | rfl⟩
-  · simpa using S.exp_natCast_smul m X
-  · rw [Int.cast_neg, neg_smul, exp_neg, Int.cast_natCast, exp_natCast_smul, zpow_neg,
-      zpow_natCast]
-theorem commute_exp_smul (X : E) (s t : ℝ) : Commute (S.exp (s • X)) (S.exp (t • X)) := by
-  rw [Commute, SemiconjBy, ← S.exp_add_smul, ← S.exp_add_smul, add_comm]
 def toOneParam (X : E) : OneParam G where
   toFun t := S.exp (t • X)
   map_add' s t := S.exp_add_smul X s t
@@ -886,8 +826,6 @@ theorem injOn_exp : Set.InjOn S.exp S.chart.source := by
   rw [← S.chart_coe]; exact S.chart.injOn
 theorem source_mem_nhds : S.chart.source ∈ 𝓝 (0 : E) :=
   S.chart.open_source.mem_nhds S.zero_mem_source
-theorem target_mem_nhds : S.chart.target ∈ 𝓝 (1 : G) :=
-  S.chart.open_target.mem_nhds S.one_mem_target
 theorem clm_ext {A B : E →L[ℝ] E} (h : ∀ X, S.exp (A X) = S.exp (B X)) : A = B := by
   have hA : Tendsto A (𝓝 0) (𝓝 0) := by simpa using A.continuous.tendsto 0
   have hB : Tendsto B (𝓝 0) (𝓝 0) := by simpa using B.continuous.tendsto 0
@@ -932,18 +870,11 @@ theorem symm_exp_of_forall_mem_target {W : E}
       exact nhdsWithin_le_nhds (hev.mono fun s hs => S.symm_exp hs)
   have h1 : S.chart.symm (S.exp ((1 : ℝ) • W)) = (1 : ℝ) • W := hsub ⟨zero_le_one, le_rfl⟩
   simpa using h1
-theorem mem_source_of_forall_mem_target {W : E}
-    (h : ∀ s ∈ Set.Icc (0 : ℝ) 1, S.exp (s • W) ∈ S.chart.target) : W ∈ S.chart.source := by
-  rw [← S.symm_exp_of_forall_mem_target h]
-  exact S.symm_mem_source (by simpa using h 1 ⟨zero_le_one, le_rfl⟩)
 def mu (X Y : E) : E := S.chart.symm (S.exp X * S.exp Y)
 theorem mu_def (X Y : E) : S.mu X Y = S.chart.symm (S.exp X * S.exp Y) := rfl
 theorem exp_mu {X Y : E} (h : S.exp X * S.exp Y ∈ S.chart.target) :
     S.exp (S.mu X Y) = S.exp X * S.exp Y :=
   S.exp_symm h
-def ContDiffMu : Prop :=
-  ∃ ρ > 0, ContDiffOn ℝ ∞ (fun p : E × E => S.mu p.1 p.2) (Metric.ball 0 ρ ×ˢ Metric.ball 0 ρ) ∧
-    ∀ X Y : E, ‖X‖ < ρ → ‖Y‖ < ρ → S.exp X * S.exp Y ∈ S.chart.target
 theorem trotter (X Y : E) :
     Tendsto (fun n : ℕ => (S.exp ((n : ℝ)⁻¹ • X) * S.exp ((n : ℝ)⁻¹ • Y)) ^ n) atTop
       (𝓝 (S.exp (X + Y))) := by
@@ -1097,12 +1028,8 @@ def AdHom : G →* (E →L[ℝ] E) where
   map_mul' := S.AdAux_mul
 def Ad : G →* (E →L[ℝ] E)ˣ := S.AdHom.toHomUnits
 @[simp] theorem coe_Ad (g : G) : (S.Ad g : E →L[ℝ] E) = S.AdAux g := rfl
-theorem coe_Ad_inv (g : G) : ((S.Ad g)⁻¹ : (E →L[ℝ] E)ˣ) = S.Ad g⁻¹ := (map_inv S.Ad g).symm
 theorem Ad_spec (g : G) (X : E) : g * S.exp X * g⁻¹ = S.exp ((S.Ad g : E →L[ℝ] E) X) :=
   S.AdAux_spec g X
-theorem Ad_eq {g : G} {A : E →L[ℝ] E} (hA : ∀ X, g * S.exp X * g⁻¹ = S.exp (A X)) :
-    (S.Ad g : E →L[ℝ] E) = A :=
-  S.AdAux_eq hA
 theorem Ad_mul_apply (g h : G) (X : E) :
     (S.Ad (g * h) : E →L[ℝ] E) X = (S.Ad g : E →L[ℝ] E) ((S.Ad h : E →L[ℝ] E) X) := by
   rw [map_mul, Units.val_mul, mul_apply_eq_comp]
@@ -1168,22 +1095,10 @@ theorem continuous_Ad_apply (X : E) : Continuous fun g => (S.Ad g : E →L[ℝ] 
 variable [FiniteDimensional ℝ E]
 theorem continuous_Ad : Continuous fun g => (S.Ad g : E →L[ℝ] E) :=
   continuous_clm_apply.2 S.continuous_Ad_apply
-theorem continuous_Ad_units : Continuous S.Ad := by
-  refine Units.continuous_iff.2 ⟨S.continuous_Ad, ?_⟩
-  have : (fun g => ((S.Ad g)⁻¹ : (E →L[ℝ] E)ˣ).val) = fun g => (S.Ad g⁻¹ : E →L[ℝ] E) := by
-    funext g; rw [coe_Ad_inv]
-  rw [this]
-  exact S.continuous_Ad.comp continuous_inv
 end Continuity
 section Hadamard
 variable [IsTopologicalGroup G] [FiniteDimensional ℝ E]
 local instance completeSpaceOfFD : CompleteSpace E := FiniteDimensional.complete ℝ E
-def AdLine (X : E) : ContinuousMonoidHom (Multiplicative ℝ) (E →L[ℝ] E)ˣ where
-  toFun t := S.Ad (S.exp (Multiplicative.toAdd t • X))
-  map_one' := by simp
-  map_mul' s t := by simp only [toAdd_mul, S.exp_add_smul, map_mul]
-  continuous_toFun :=
-    S.continuous_Ad_units.comp (S.continuous_exp.comp (continuous_toAdd.smul continuous_const))
 end Hadamard
 end LocalExpStructure
 end HSFormal.GY
@@ -1333,18 +1248,9 @@ def ad : E →L[ℝ] (E →L[ℝ] E) :=
     { toFun := S.adFun
       map_add' := S.adFun_add
       map_smul' := S.adFun_smul }
-theorem ad_apply (X : E) : S.ad X = S.adFun X := rfl
 theorem Ad_exp_smul (X : E) (t : ℝ) :
     (S.Ad (S.exp (t • X)) : E →L[ℝ] E) = NormedSpace.exp (t • S.ad X) :=
   S.Ad_exp_smul_adFun X t
-theorem Ad_exp (X : E) : (S.Ad (S.exp X) : E →L[ℝ] E) = NormedSpace.exp (S.ad X) := by
-  simpa using S.Ad_exp_smul X 1
-theorem ad_eq {X : E} {a : E →L[ℝ] E}
-    (ha : ∀ t : ℝ, (S.Ad (S.exp (t • X)) : E →L[ℝ] E) = NormedSpace.exp (t • a)) : S.ad X = a :=
-  S.adFun_eq ha
-theorem exp_mul_exp_mul_exp_neg (X Y : E) :
-    S.exp X * S.exp Y * S.exp (-X) = S.exp (NormedSpace.exp (S.ad X) Y) := by
-  rw [exp_neg, Ad_spec, Ad_exp]
 end Hadamard
 end LocalExpStructure
 end HSFormal.GY
@@ -1723,7 +1629,7 @@ theorem escNorm_le_one (U : Set G) (g : G) : escNorm U g ≤ 1 := by
   rcases escNorm_cases U g with ⟨h, -⟩ | ⟨m, hm, -, -, h⟩
   · rw [h]; exact zero_le_one
   · rw [h]; exact inv_le_one_of_one_le₀ (by exact_mod_cast hm)
-theorem escNorm_le_iff {c : ℝ} (hc : 0 ≤ c) :
+theorem escNorm_le_iff {c : ℝ} (hc : 0 ≤ c := by positivity) :
     escNorm U g ≤ c ↔ ∀ i : ℕ, 1 ≤ i → (i : ℝ) * c < 1 → g ^ i ∈ U := by
   rcases escNorm_cases U g with ⟨h, hall⟩ | ⟨m, hm, hgm, hlt, h⟩
   · rw [h]
@@ -1746,16 +1652,6 @@ theorem escNorm_le_iff {c : ℝ} (hc : 0 ≤ c) :
       refine hall m hm ?_
       rw [← one_div, lt_div_iff₀ hm'] at hlt'
       linarith [mul_comm c (m : ℝ)]
-theorem escNorm_le_inv_iff (n : ℕ) :
-    escNorm U g ≤ ((n : ℝ) + 1)⁻¹ ↔ ∀ i ∈ Finset.Icc 1 n, g ^ i ∈ U := by
-  rw [escNorm_le_iff (by positivity)]
-  have hn : (0 : ℝ) < n + 1 := by positivity
-  refine forall_congr' fun i => ?_
-  rw [Finset.mem_Icc, ← div_eq_mul_inv, div_lt_one hn]
-  constructor
-  · rintro h ⟨hi, hin⟩; exact h hi (by exact_mod_cast Nat.lt_succ_of_le hin)
-  · rintro h hi hin
-    exact h ⟨hi, Nat.le_of_lt_succ (by exact_mod_cast hin)⟩
 theorem pow_mem_of_mul_escNorm_lt {i : ℕ} (hi : 1 ≤ i) (h : (i : ℝ) * escNorm U g < 1) :
     g ^ i ∈ U :=
   (escNorm_le_iff (escNorm_nonneg U g)).1 le_rfl i hi h
@@ -1768,17 +1664,12 @@ theorem inv_le_escNorm_of_pow_notMem {q : ℕ} (hq : 1 ≤ q) (h : g ^ q ∉ U) 
   refine pow_mem_of_mul_escNorm_lt hq ?_
   rw [← one_div, lt_div_iff₀ hq'] at hlt
   linarith [mul_comm (escNorm U g) (q : ℝ)]
-theorem escNorm_eq_one_of_notMem (h : g ∉ U) : escNorm U g = 1 :=
-  le_antisymm (escNorm_le_one U g) (by
-    simpa using inv_le_escNorm_of_pow_notMem (q := 1) le_rfl (by simpa using h))
 theorem mem_of_escNorm_lt_one (h : escNorm U g < 1) : g ∈ U := by
   simpa using pow_mem_of_mul_escNorm_lt (U := U) (g := g) (i := 1) le_rfl (by simpa using h)
 theorem escNorm_of_forall_pow_mem (h : ∀ n : ℕ, 1 ≤ n → g ^ n ∈ U) : escNorm U g = 0 :=
   le_antisymm ((escNorm_le_iff le_rfl).2 fun i hi _ => h i hi) (escNorm_nonneg U g)
 theorem escNorm_one (h : (1 : G) ∈ U) : escNorm U (1 : G) = 0 :=
   escNorm_of_forall_pow_mem fun n _ => by simpa using h
-theorem escNorm_anti (h : U ⊆ V) (g : G) : escNorm V g ≤ escNorm U g :=
-  (escNorm_le_iff (escNorm_nonneg U g)).2 fun _ hi hic => h (pow_mem_of_mul_escNorm_lt hi hic)
 theorem escNorm_inv_le (hU : U⁻¹ = U) (g : G) : escNorm U g⁻¹ ≤ escNorm U g := by
   refine (escNorm_le_iff (escNorm_nonneg U g)).2 fun i hi hic => ?_
   have h := pow_mem_of_mul_escNorm_lt hi hic
@@ -1803,25 +1694,6 @@ theorem le_mul_escNorm_add {f A c : ℝ} (hA : 0 ≤ A)
     linarith
   · rw [he, ← div_eq_mul_inv]
     exact h m hm hlt
-theorem escNorm_lt_iff {c : ℝ} (hc : 0 < c) :
-    escNorm U g < c ↔ ∀ i : ℕ, 1 ≤ i → (i : ℝ) * c ≤ 1 → g ^ i ∈ U := by
-  rcases escNorm_cases U g with ⟨h, hall⟩ | ⟨m, hm, hgm, hlt, h⟩
-  · rw [h]
-    exact ⟨fun _ i hi _ => hall i hi, fun _ => hc⟩
-  · rw [h]
-    have hm' : (0 : ℝ) < m := by exact_mod_cast hm
-    rw [inv_lt_iff_one_lt_mul₀' hm']
-    constructor
-    · intro hlt1 i hi hic
-      refine hlt i hi ?_
-      by_contra hmi
-      push Not at hmi
-      have h2 : (m : ℝ) * c ≤ i * c := by gcongr
-      linarith
-    · intro hall
-      by_contra hle
-      push Not at hle
-      exact hgm (hall m hm hle)
 section Topology
 variable [TopologicalSpace G] [ContinuousMul G]
 theorem setOf_escNorm_le_mem_nhds (hU : U ∈ 𝓝 (1 : G)) {c : ℝ} (hc : 0 < c) :
@@ -1883,8 +1755,6 @@ theorem eq_one_of_escNorm_eq_zero {U : Set G} (hU : U ⊆ B.Ub) {g : G} (h : esc
   rcases Nat.eq_zero_or_pos n with rfl | hn
   · simpa using B.one_mem_closure
   · exact subset_closure (hU (pow_mem_of_mul_escNorm_lt hn (by rw [h]; simp)))
-theorem escNorm_pos {U : Set G} (hU : U ⊆ B.Ub) {g : G} (hg : g ≠ 1) : 0 < escNorm U g :=
-  (escNorm_nonneg U g).lt_of_ne fun h => hg (B.eq_one_of_escNorm_eq_zero hU h.symm)
 variable [IsTopologicalGroup G]
 theorem exists_pow_mem {U V : Set G} (hU : U ⊆ B.Ub) (hV : V ∈ 𝓝 (1 : G)) :
     ∃ m : ℕ, ∀ g : G, (∀ i : ℕ, 1 ≤ i → i ≤ m → g ^ i ∈ U) → g ∈ V := by
@@ -1910,16 +1780,12 @@ theorem exists_pow_mem {U V : Set G} (hU : U ⊆ B.Ub) (hV : V ∈ 𝓝 (1 : G))
     mem_closure_of_tendsto hy' (Eventually.of_forall fun m h => hxV m (interior_subset h))
   rw [isOpen_interior.isClosed_compl.closure_eq, hy1] at hyV
   exact hyV (mem_interior_iff_mem_nhds.2 hV)
-theorem exists_pow_mem' {U V : Set G} (hU : U ⊆ B.Ub) (hV : V ∈ 𝓝 (1 : G)) :
-    ∃ m : ℕ, ∀ g : G, (∀ i ∈ Finset.Icc 1 m, g ^ i ∈ U) → g ∈ V := by
-  obtain ⟨m, hm⟩ := B.exists_pow_mem hU hV
-  exact ⟨m, fun g hg => hm g fun i hi him => hg i (Finset.mem_Icc.2 ⟨hi, him⟩)⟩
 theorem escNorm_le {U U' : Set G} (hU : U ⊆ B.Ub) (hU' : U' ∈ 𝓝 (1 : G)) :
     ∃ c ≥ (1 : ℝ), ∀ g : G, escNorm U' g ≤ c * escNorm U g := by
   obtain ⟨m, hm⟩ := B.exists_pow_mem hU hU'
   refine ⟨(m : ℝ) + 1, by linarith [(Nat.cast_nonneg m : (0 : ℝ) ≤ m)], fun g => ?_⟩
   have he := escNorm_nonneg U g
-  rw [escNorm_le_iff (by positivity)]
+  rw [escNorm_le_iff]
   intro j hj hjc
   apply hm
   intro i hi him
@@ -1961,18 +1827,12 @@ def ldiff (g : G) (f : G → ℝ) : G → ℝ := fun x => f x - f (g⁻¹ * x)
 @[simp] theorem ldiff_apply (g : G) (f : G → ℝ) (x : G) : ldiff g f x = f x - f (g⁻¹ * x) := rfl
 @[simp] theorem ldiff_one (f : G → ℝ) : ldiff 1 f = 0 := by
   ext x; simp [ldiff]
-theorem ldiff_eq_zero_of_notMem {f : G → ℝ} {S : Set G} (hS : ∀ y ∉ S, f y = 0) {g y : G}
-    (h1 : y ∉ S) (h2 : y ∉ g • S) : ldiff g f y = 0 := by
-  rw [Set.mem_smul_set_iff_inv_smul_mem, smul_eq_mul] at h2
-  simp [hS y h1, hS _ h2]
 theorem ldiff_mul_apply (g h : G) (f : G → ℝ) (x : G) :
     ldiff (g * h) f x = ldiff g f x + ldiff h f (g⁻¹ * x) := by
   simp only [ldiff, mul_inv_rev, mul_assoc]; ring
 theorem ldiff_inv_apply (g : G) (f : G → ℝ) (x : G) :
     ldiff g⁻¹ f x = -ldiff g f (g * x) := by
   simp [ldiff]
-theorem ldiff_sub (g : G) (f₁ f₂ : G → ℝ) : ldiff g (f₁ - f₂) = ldiff g f₁ - ldiff g f₂ := by
-  ext x; simp [ldiff]; ring
 theorem ldiff_pow_apply_eq_sum (g : G) (f : G → ℝ) (n : ℕ) (x : G) :
     ldiff (g ^ n) f x = ∑ i ∈ Finset.range n, ldiff g f ((g ^ i)⁻¹ * x) := by
   induction n with
@@ -2002,7 +1862,6 @@ section TNorm
 variable {G : Type*} [Group G]
 noncomputable def tnorm (φ : G → ℝ) (g : G) : ℝ := ⨆ x, |ldiff g φ x|
 variable {φ : G → ℝ} {B : ℝ}
-theorem tnorm_def (φ : G → ℝ) (g : G) : tnorm φ g = ⨆ x, |ldiff g φ x| := rfl
 theorem abs_ldiff_le (hB : ∀ x, |φ x| ≤ B) (g x : G) : |ldiff g φ x| ≤ 2 * B := by
   rw [ldiff_apply]
   linarith [abs_sub (φ x) (φ (g⁻¹ * x)), hB x, hB (g⁻¹ * x)]
@@ -2017,8 +1876,6 @@ theorem tnorm_nonneg (φ : G → ℝ) (g : G) : 0 ≤ tnorm φ g :=
   Real.iSup_nonneg fun _ => abs_nonneg _
 @[simp] theorem tnorm_one (φ : G → ℝ) : tnorm φ 1 = 0 :=
   le_antisymm (tnorm_le fun x => by simp) (tnorm_nonneg φ 1)
-theorem tnorm_le_two_mul (hB : ∀ x, |φ x| ≤ B) (g : G) : tnorm φ g ≤ 2 * B :=
-  tnorm_le (abs_ldiff_le hB g)
 theorem tnorm_mul_le (hB : ∀ x, |φ x| ≤ B) (g h : G) :
     tnorm φ (g * h) ≤ tnorm φ g + tnorm φ h :=
   tnorm_le fun x => by
@@ -2089,64 +1946,13 @@ theorem tnorm_commutator_le (hB : ∀ x, |φ x| ≤ B) (g h : G) :
     rw [this]
     exact (abs_sub _ _).trans
       (add_le_add (abs_ldiff_ldiff_le_tnorm hB g h _) (abs_ldiff_ldiff_le_tnorm hB h g _))
-theorem abs_tnorm_sub_tnorm_le (hB : ∀ x, |φ x| ≤ B) (g h : G) :
-    |tnorm φ g - tnorm φ h| ≤ tnorm φ (g⁻¹ * h) := by
-  have h1 := tnorm_mul_le hB g (g⁻¹ * h)
-  have h2 := tnorm_mul_le hB h (h⁻¹ * g)
-  rw [mul_inv_cancel_left] at h1 h2
-  have h3 : tnorm φ (h⁻¹ * g) = tnorm φ (g⁻¹ * h) := by
-    rw [← tnorm_inv hB (g⁻¹ * h), mul_inv_rev, inv_inv]
-  rw [abs_le]; constructor <;> linarith
 variable [TopologicalSpace G] [IsTopologicalGroup G]
-theorem continuous_of_tendsto_tnorm (hB : ∀ x, |φ x| ≤ B)
-    (h1 : Tendsto (tnorm φ) (𝓝 1) (𝓝 0)) : Continuous φ := by
-  refine continuous_iff_continuousAt.2 fun x₀ => ?_
-  have ht : Tendsto (fun x => x₀ * x⁻¹) (𝓝 x₀) (𝓝 1) := by
-    have := (continuous_const.mul continuous_inv).tendsto x₀ (f := fun x : G => x₀ * x⁻¹)
-    simpa using this
-  have h2 := h1.comp ht
-  rw [ContinuousAt, tendsto_iff_norm_sub_tendsto_zero]
-  refine squeeze_zero (fun _ => norm_nonneg _) (fun x => ?_) h2
-  have := abs_ldiff_le_tnorm hB (x₀ * x⁻¹) x₀
-  rw [ldiff_apply, mul_inv_rev, inv_inv, mul_assoc, inv_mul_cancel, mul_one] at this
-  rw [Real.norm_eq_abs, abs_sub_comm]
-  exact this
-theorem tendsto_tnorm_nhds_one (hφ : Continuous φ) (hc : HasCompactSupport φ) :
-    Tendsto (tnorm φ) (𝓝 1) (𝓝 0) := by
-  set K := tsupport φ
-  have key : ∀ ε > 0, ∀ᶠ g in 𝓝 (1 : G), ∀ x, |ldiff g φ x| < ε := by
-    intro ε hε
-    have P1 : ∀ᶠ g in 𝓝 (1 : G), ∀ y ∈ K, |φ (g⁻¹ * y) - φ y| < ε := by
-      refine hc.eventually_forall_of_forall_eventually fun y _ => ?_
-      have hcont : Continuous fun z : G × G => |φ (z.1⁻¹ * z.2) - φ z.2| := by fun_prop
-      exact (hcont.tendsto (1, y)).eventually_lt_const (by simpa using hε)
-    have P2 : ∀ᶠ g in 𝓝 (1 : G), ∀ y ∈ K, |φ (g * y) - φ y| < ε := by
-      refine hc.eventually_forall_of_forall_eventually fun y _ => ?_
-      have hcont : Continuous fun z : G × G => |φ (z.1 * z.2) - φ z.2| := by fun_prop
-      exact (hcont.tendsto (1, y)).eventually_lt_const (by simpa using hε)
-    filter_upwards [P1, P2] with g h1 h2 x
-    rw [ldiff_apply]
-    by_cases hx : x ∈ K
-    · rw [abs_sub_comm]; exact h1 x hx
-    by_cases hy : g⁻¹ * x ∈ K
-    · have := h2 _ hy
-      rwa [mul_inv_cancel_left] at this
-    rw [image_eq_zero_of_notMem_tsupport hx, image_eq_zero_of_notMem_tsupport hy]
-    simpa using hε
-  rw [Metric.tendsto_nhds]
-  intro ε hε
-  filter_upwards [key (ε / 2) (half_pos hε)] with g hg
-  rw [Real.dist_eq, sub_zero, abs_of_nonneg (tnorm_nonneg φ g)]
-  exact (tnorm_le fun x => (hg x).le).trans_lt (half_lt_self hε)
 end TNorm
 section Conv
 variable {G : Type*} [Group G] [MeasurableSpace G] {μ : Measure G} {ψ η : G → ℝ}
 noncomputable def conv (μ : Measure G) (ψ η : G → ℝ) (x : G) : ℝ := ∫ y, ψ y * η (y⁻¹ * x) ∂μ
 theorem conv_apply (μ : Measure G) (ψ η : G → ℝ) (x : G) :
     conv μ ψ η x = ∫ y, ψ y * η (y⁻¹ * x) ∂μ := rfl
-theorem conv_mul_right (μ : Measure G) (ψ η : G → ℝ) (x h : G) :
-    conv μ ψ η (x * h) = conv μ ψ (fun z => η (z * h)) x := by
-  simp only [conv_apply, mul_assoc]
 theorem exists_ne_zero_of_conv_ne_zero {x : G} (h : conv μ ψ η x ≠ 0) :
     ∃ y, ψ y ≠ 0 ∧ η (y⁻¹ * x) ≠ 0 := by
   by_contra hne
@@ -2174,25 +1980,10 @@ theorem abs_conv_le {S : Set G} {a b : ℝ} (hμS : μ S ≠ ∞) (hψ : ∀ y �
   refine abs_integral_le_mul_measure hμS (fun y hy => ?_) (fun y hy => by simp [hψS y hy])
   rw [abs_mul]
   exact mul_le_mul (hψ y hy) (hη _) (abs_nonneg _) ((abs_nonneg _).trans (hψ y hy))
-theorem conv_le {S : Set G} {a b : ℝ} (hμS : μ S ≠ ∞) (hψ : ∀ y ∈ S, |ψ y| ≤ a)
-    (hψS : ∀ y ∉ S, ψ y = 0) (hη : ∀ z, |η z| ≤ b) (x : G) :
-    conv μ ψ η x ≤ a * b * (μ S).toReal :=
-  (le_abs_self _).trans (abs_conv_le hμS hψ hψS hη x)
-theorem abs_conv_le_integral {b : ℝ} (hψ : Integrable ψ μ) (hη : ∀ z, |η z| ≤ b) (x : G) :
-    |conv μ ψ η x| ≤ (∫ y, |ψ y| ∂μ) * b := by
-  rw [← integral_mul_const, ← Real.norm_eq_abs]
-  refine norm_integral_le_of_norm_le (hψ.abs.mul_const b) (Eventually.of_forall fun y => ?_)
-  rw [Real.norm_eq_abs, abs_mul]
-  exact mul_le_mul_of_nonneg_left (hη _) (abs_nonneg _)
 variable [MeasurableMul G]
 theorem integrable_ldiff [μ.IsMulLeftInvariant] (hψ : Integrable ψ μ) (g : G) :
     Integrable (ldiff g ψ) μ :=
   hψ.sub (hψ.comp_mul_left g⁻¹)
-theorem measurable_ldiff {f : G → ℝ} (hf : Measurable f) (g : G) : Measurable (ldiff g f) :=
-  hf.sub (hf.comp (measurable_const_mul g⁻¹))
-theorem measure_smul_set [μ.IsMulLeftInvariant] (g : G) (S : Set G) : μ (g • S) = μ S := by
-  rw [← Set.preimage_smul_inv, ← measure_preimage_mul μ g⁻¹ S]
-  rfl
 theorem conv_comp_mul_left [μ.IsMulLeftInvariant] (g x : G) :
     conv μ (fun y => ψ (g * y)) η x = conv μ ψ η (g * x) := by
   rw [conv_apply, conv_apply,
@@ -2220,13 +2011,6 @@ theorem conv_sub_left {b : ℝ} {ψ₁ ψ₂ : G → ℝ} (hψ₁ : Integrable �
   simp only [conv_apply, Pi.sub_apply, sub_mul]
   exact integral_sub (integrable_conv_integrand hψ₁ hη hηb x)
     (integrable_conv_integrand hψ₂ hη hηb x)
-theorem conv_sub_right {b₁ b₂ : ℝ} {η₁ η₂ : G → ℝ} (hψ : Integrable ψ μ)
-    (hη₁ : Measurable η₁) (hη₁b : ∀ z, |η₁ z| ≤ b₁) (hη₂ : Measurable η₂)
-    (hη₂b : ∀ z, |η₂ z| ≤ b₂) (x : G) :
-    conv μ ψ (η₁ - η₂) x = conv μ ψ η₁ x - conv μ ψ η₂ x := by
-  simp only [conv_apply, Pi.sub_apply, mul_sub]
-  exact integral_sub (integrable_conv_integrand hψ hη₁ hη₁b x)
-    (integrable_conv_integrand hψ hη₂ hη₂b x)
 theorem ldiff_conv [μ.IsMulLeftInvariant] {b : ℝ} (hψ : Integrable ψ μ) (hη : Measurable η)
     (hηb : ∀ z, |η z| ≤ b) (g : G) : ldiff g (conv μ ψ η) = conv μ (ldiff g ψ) η := by
   ext x
@@ -2245,49 +2029,7 @@ theorem ldiff_ldiff_conv [μ.IsMulLeftInvariant] {b : ℝ} (hψ : Integrable ψ 
   have e : (y⁻¹ * k * y)⁻¹ * (y⁻¹ * x) = y⁻¹ * (k⁻¹ * x) := by group
   simp only [ldiff_apply]
   rw [e, mul_sub]
-theorem tnorm_conv_le [μ.IsMulLeftInvariant] {S : Set G} {a b : ℝ} (hμS : μ S ≠ ∞)
-    (hψ : Measurable ψ) (hψb : ∀ y, |ψ y| ≤ a) (hψS : ∀ y ∉ S, ψ y = 0)
-    (hη : Measurable η) (hηb : ∀ z, |η z| ≤ b) (g : G) :
-    tnorm (conv μ ψ η) g ≤ 2 * (μ S).toReal * b * tnorm ψ g := by
-  have hψi : Integrable ψ μ := integrable_of_bdd_of_notMem_eq_zero hψ hψb hμS hψS
-  set S' : Set G := S ∪ (fun y => g⁻¹ * y) ⁻¹' S
-  have hS'le : μ S' ≤ μ S + μ S :=
-    (measure_union_le _ _).trans (by rw [measure_preimage_mul])
-  have hμS' : μ S' ≠ ∞ := ne_top_of_le_ne_top (ENNReal.add_ne_top.2 ⟨hμS, hμS⟩) hS'le
-  have hS'real : (μ S').toReal ≤ 2 * (μ S).toReal := by
-    rw [two_mul, ← ENNReal.toReal_add hμS hμS]
-    exact ENNReal.toReal_mono (ENNReal.add_ne_top.2 ⟨hμS, hμS⟩) hS'le
-  have hb0 : 0 ≤ b := (abs_nonneg _).trans (hηb 1)
-  refine tnorm_le fun x => ?_
-  rw [ldiff_conv hψi hη hηb g]
-  refine (abs_conv_le hμS' (fun y _ => abs_ldiff_le_tnorm hψb g y) (fun y hy => ?_) hηb x).trans ?_
-  · simp only [S', mem_union, mem_preimage, not_or] at hy
-    simp [hψS _ hy.1, hψS _ hy.2]
-  · have := mul_le_mul_of_nonneg_left hS'real (mul_nonneg (tnorm_nonneg ψ g) hb0)
-    linarith
-theorem abs_conv_mul_right_sub_le {b : ℝ} (hψ : Integrable ψ μ) (hη : Measurable η)
-    (hηb : ∀ z, |η z| ≤ b) (x h : G) :
-    |conv μ ψ η (x * h) - conv μ ψ η x|
-      ≤ (∫ y, |ψ y| ∂μ) * tnorm (fun z => η z⁻¹) h := by
-  have hη' : ∀ z, |(fun z => η z⁻¹) z| ≤ b := fun z => hηb _
-  rw [conv_mul_right, ← conv_sub_right (η₁ := fun z => η (z * h)) hψ
-    (hη.comp (measurable_mul_const h)) (fun z => hηb _) hη hηb x]
-  refine abs_conv_le_integral hψ (fun z => ?_) x
-  have := abs_ldiff_le_tnorm hη' h z⁻¹
-  simp only [ldiff_apply, inv_inv, mul_inv_rev] at this
-  rw [Pi.sub_apply, abs_sub_comm]
-  exact this
 variable [TopologicalSpace G] [IsTopologicalGroup G] [BorelSpace G]
-theorem tendsto_tnorm_conv [μ.IsMulLeftInvariant] [IsFiniteMeasureOnCompacts μ] {b : ℝ}
-    (hψ : Continuous ψ) (hψc : HasCompactSupport ψ) (hη : Measurable η)
-    (hηb : ∀ z, |η z| ≤ b) : Tendsto (tnorm (conv μ ψ η)) (𝓝 1) (𝓝 0) := by
-  obtain ⟨a, ha⟩ := hψc.exists_bound_of_continuous hψ
-  have hμS : μ (tsupport ψ) ≠ ∞ := hψc.measure_lt_top.ne
-  have h0 : ∀ y ∉ tsupport ψ, ψ y = 0 := fun y hy => image_eq_zero_of_notMem_tsupport hy
-  have hle := tnorm_conv_le (μ := μ) hμS hψ.measurable (fun y => ha y) h0 hη hηb
-  have ht := (tendsto_tnorm_nhds_one hψ hψc).const_mul (2 * (μ (tsupport ψ)).toReal * b)
-  rw [mul_zero] at ht
-  exact squeeze_zero (fun g => tnorm_nonneg _ g) hle ht
 end Conv
 end HSFormal.GY
 end
@@ -2436,9 +2178,7 @@ theorem measurable_bump [MeasurableSpace G] [OpensMeasurableSpace G] (hM : 0 < M
       simp only [Set.mem_preimage, Set.mem_Ioi, Set.mem_ofPred_eq, bump, lt_max_iff,
         lt_div_iff₀ hM]
       constructor
-      · rintro (h | h)
-        · linarith
-        · linarith
+      · rintro (h | h) <;> linarith
       · intro h; left; linarith
     rw [this]
     exact isOpen_setOf_chainDist_lt hν h1 hU _
@@ -2490,7 +2230,6 @@ theorem Bc_nonneg : 0 ≤ D.Bc := by
   have := D.m₄_nonneg; have := D.a₀_nonneg; have := D.B₀_nonneg; have := D.c₂_nonneg
   unfold Bc; positivity
 theorem L_large' : D.m₄ / D.a₀ * D.b₃ / D.L ≤ 1 / 2 := D.L_large
-theorem one_mem_S₂ : (1 : G) ∈ D.U₀ * D.U₀ := ⟨1, D.one_mem_U₀, 1, D.one_mem_U₀, one_mul 1⟩
 theorem S₂_sub_S₃ : D.U₀ * D.U₀ ⊆ D.U₀ * (D.U₀ * D.U₀) :=
   fun y hy => ⟨1, D.one_mem_U₀, y, hy, one_mul y⟩
 theorem U₀_sub_S₂ : D.U₀ ⊆ D.U₀ * D.U₀ := fun y hy => ⟨1, D.one_mem_U₀, y, hy, one_mul y⟩
@@ -2564,8 +2303,6 @@ theorem mem_S₂_of_η_ne_zero {x : G} (hx : D.η x ≠ 0) : x ∈ D.U₀ * D.U�
 theorem ψ_eq_zero {M ε : ℝ} (hM : 0 < M) (hε : 0 ≤ ε) (h13 : D.H13 M ε) {x : G}
     (hx : x ∉ D.U₀ * D.U₀) : D.ψ M ε x = 0 := by
   by_contra h; exact hx (D.mem_S₂_of_ψ_ne_zero hM hε h13 h)
-theorem η_eq_zero {x : G} (hx : x ∉ D.U₀ * D.U₀) : D.η x = 0 := by
-  by_contra h; exact hx (D.mem_S₂_of_η_ne_zero h)
 theorem ψ_nonneg (M ε : ℝ) (x : G) : 0 ≤ D.ψ M ε x := bump_nonneg x
 theorem η_nonneg (x : G) : 0 ≤ D.η x := bump_nonneg x
 theorem abs_ψ_le {M ε : ℝ} (hM : 0 ≤ M) (hε : 0 ≤ ε) (x : G) : |D.ψ M ε x| ≤ 1 :=
@@ -3345,11 +3082,6 @@ theorem d_mul_right_le {a b k : G} (hab : 𝒢.d a b ≤ 𝒢.C⁻¹) (hk : 𝒢
   have := 𝒢.N_conj_le' hab hk
   simp only [WeakGleasonNorm.d_def] at this ⊢
   rwa [show (a * k)⁻¹ * (b * k) = k⁻¹ * (a⁻¹ * b) * k by group]
-theorem d_conj_le {a b k : G} (hab : 𝒢.d a b ≤ 𝒢.C⁻¹) (hk : 𝒢.N k ≤ 𝒢.C⁻¹) :
-    𝒢.d (k * a * k⁻¹) (k * b * k⁻¹) ≤ (1 + 𝒢.C * 𝒢.N k) * 𝒢.d a b := by
-  have := 𝒢.N_conj_le hab hk
-  simp only [WeakGleasonNorm.d_def] at this ⊢
-  rwa [show (k * a * k⁻¹)⁻¹ * (k * b * k⁻¹) = k * (a⁻¹ * b) * k⁻¹ by group]
 theorem d_mul_comm_le {g h : G} (hg : 𝒢.N g ≤ 𝒢.C⁻¹) (hh : 𝒢.N h ≤ 𝒢.C⁻¹) :
     𝒢.d (g * h) (h * g) ≤ 𝒢.C * 𝒢.N g * 𝒢.N h := by
   have := 𝒢.commutator h g hh hg
@@ -3940,10 +3672,6 @@ theorem trotterSeq_neg (X Y : OneParam G) (n : ℕ) (u : ℝ) :
   rw [inv_inv] at h
   rw [← h, show (X (u / n))⁻¹ * (X (u / n) * Y (u / n)) * X (u / n) = Y (u / n) * X (u / n) by
     group, ← inv_pow, mul_inv_rev]
-theorem continuous_trotterSeq [ContinuousMul G] (X Y : OneParam G) (n : ℕ) :
-    Continuous (trotterSeq X Y n) :=
-  ((X.continuous.comp (continuous_id.div_const _)).mul
-    (Y.continuous.comp (continuous_id.div_const _))).pow n
 def IsTrotterSum (X Y Z : OneParam G) : Prop :=
   ∃ T > 0, ∀ t ∈ Set.Icc (-T) T, Tendsto (fun n : ℕ => trotterSeq X Y n t) atTop (𝓝 (Z t))
 theorem IsTrotterSum.unique [T2Space G] {X Y Z Z' : OneParam G} (h : IsTrotterSum X Y Z)
@@ -4418,10 +4146,6 @@ instance : Add (LieAlg 𝒢) :=
 @[simp] theorem neg_apply (X : LieAlg 𝒢) (t : ℝ) : (-X) t = X (-t) := by
   change X (-1 * t) = X (-t); rw [neg_one_mul]
 @[simp] theorem smul_apply (c : ℝ) (X : LieAlg 𝒢) (t : ℝ) : (c • X) t = X (c * t) := rfl
-theorem add_def (X Y : LieAlg 𝒢) :
-    X + Y = ofOneParam (OneParam.add (toOneParam X) (toOneParam Y)) := rfl
-theorem add_apply (X Y : LieAlg 𝒢) (t : ℝ) :
-    (X + Y) t = OneParam.add (toOneParam X) (toOneParam Y) t := rfl
 end LieAlg
 end HSFormal.GY
 end
@@ -4462,15 +4186,6 @@ theorem rescale_zero (X : OneParam G) : rescale 0 X = one := by
   apply HSFormal.GY.OneParam.ext
   intro t
   simp
-theorem rescale_one (X : OneParam G) : rescale 1 X = X := by
-  apply HSFormal.GY.OneParam.ext
-  intro t
-  simp
-theorem rescale_rescale (a b : ℝ) (X : OneParam G) :
-    rescale a (rescale b X) = rescale (b * a) X := by
-  apply HSFormal.GY.OneParam.ext
-  intro t
-  simp [mul_assoc]
 theorem trotterSeq_swap (X Y : OneParam G) (n : ℕ) (t : ℝ) :
     trotterSeq Y X n t = (X (t / n))⁻¹ * trotterSeq X Y n t * X (t / n) := by
   rw [trotterSeq_def, trotterSeq_def]
@@ -4672,12 +4387,8 @@ open OneParam
 section Basic
 variable {𝒢 : GleasonNorm G}
 @[simp] theorem map_neg (X : LieAlg 𝒢) (t : ℝ) : X (-t) = (X t)⁻¹ := OneParam.map_neg X t
-theorem map_sub (X : LieAlg 𝒢) (s t : ℝ) : X (s - t) = X s * (X t)⁻¹ := OneParam.map_sub X s t
 theorem map_natCast_mul (X : LieAlg 𝒢) (n : ℕ) (t : ℝ) : X (n * t) = X t ^ n :=
   OneParam.map_natCast_mul X n t
-theorem map_intCast_mul (X : LieAlg 𝒢) (n : ℤ) (t : ℝ) : X (n * t) = X t ^ n :=
-  OneParam.map_intCast_mul X n t
-theorem commute (X : LieAlg 𝒢) (s t : ℝ) : Commute (X s) (X t) := OneParam.commute X s t
 @[simp] theorem toOneParam_apply (X : LieAlg 𝒢) (t : ℝ) : toOneParam X t = X t := rfl
 end Basic
 variable [IsTopologicalGroup G] [T2Space G] [LocallyCompactSpace G] {𝒢 : GleasonNorm G}
@@ -4704,9 +4415,6 @@ instance : Module ℝ (LieAlg 𝒢) where
     (OneParam.rescale_add_of_exists (𝒢.exists_isTrotterSum (toOneParam X) (toOneParam Y)) c).symm
   add_smul a b X := (OneParam.rescale_add_rescale (toOneParam X) a b).symm
   zero_smul X := LieAlg.ext fun t => by simp
-omit [IsTopologicalGroup G] [T2Space G] [LocallyCompactSpace G] in
-theorem natCast_smul_apply (n : ℕ) (X : LieAlg 𝒢) (t : ℝ) : ((n : ℝ) • X) t = X t ^ n := by
-  rw [smul_apply]; exact OneParam.map_natCast_mul (toOneParam X) n t
 def conj (g : G) : LieAlg 𝒢 →ₗ[ℝ] LieAlg 𝒢 where
   toFun X := ofOneParam (OneParam.conj g (toOneParam X))
   map_add' X Y :=

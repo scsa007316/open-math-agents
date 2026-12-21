@@ -1,5 +1,10 @@
 import OMAStatements.S_oeis_a313033
 import Mathlib
+open Bool (and_eq_true or_eq_true)
+open Function (onFun)
+open List (all_eq_true getD_eq_getElem getElem_mem map_congr_left range' sum_map_add sum_map_mul_left)
+open Nat (mod_lt)
+open Finset (card_biUnion disjoint_left mem_biUnion mem_image mem_range mem_singleton mem_union notMem_empty range sum_congr)
 
 /-!
 Proof of the conjectured recurrence and generating function for A313033.
@@ -247,8 +252,8 @@ variable {m : ℕ} [NeZero m] (C : Cfg m)
 
 theorem all_range {p : ℕ → Bool} {n : ℕ} (h : (List.range n).all p = true) {i : ℕ} (hi : i < n) :
     p i = true := by
-  rw [List.all_eq_true] at h
-  exact h i (List.mem_range.mpr hi)
+  rw [all_eq_true] at h
+  exact h i (List.mem_range.2 hi)
 
 theorem kk_ci (k j : ℕ) : kkOf (ci k j) = if k = 0 then 0 else 1 := by
   unfold kkOf ci; split_ifs <;> simp_all
@@ -264,7 +269,7 @@ theorem kk_eq (k : ℕ) : ((k : ℤ)) = ((if k = 0 then 0 else 1 : ℕ) : ℤ) *
     ((if k = 0 then 0 else 1 : ℕ) : ℤ) := by
   split_ifs with h
   · simp [h]
-  · have : 1 ≤ k := Nat.one_le_iff_ne_zero.mpr h
+  · have : 1 ≤ k := Nat.one_le_iff_ne_zero.2 h
     push_cast [Nat.cast_sub this]; ring
 
 theorem kk_eqN (k : ℕ) : k = (if k = 0 then 0 else 1) * (k - 1) + (if k = 0 then 0 else 1) := by
@@ -305,28 +310,28 @@ structure Facts (C : Cfg m) : Prop where
 
 theorem facts (hc : C.check = true) : Facts C := by
   unfold check at hc
-  simp only [Bool.and_eq_true, decide_eq_true_eq] at hc
+  simp only [and_eq_true, decide_eq_true_eq] at hc
   obtain ⟨⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩, h6⟩, h7⟩ := hc
   refine ⟨h1, h2, h3, h4, h5, ?_, ?_, ?_, ?_, ?_⟩
   · intro r hr
     have := all_range h6 hr
-    simp only [Bool.and_eq_true] at this
+    simp only [and_eq_true] at this
     exact this.1.1.1
   · intro r hr
     have := all_range h6 hr
-    simp only [Bool.and_eq_true] at this
+    simp only [and_eq_true] at this
     exact this.1.1.2
   · intro r hr
     have := all_range h6 hr
-    simp only [Bool.and_eq_true] at this
+    simp only [and_eq_true] at this
     exact this.1.2
   · intro r hr b hb
     have := all_range h6 hr
-    simp only [Bool.and_eq_true] at this
+    simp only [and_eq_true] at this
     exact all_range this.2 hb
   · intro r1 h1' r2 h2' hne
     have := all_range (all_range h7 h1') h2'
-    simp only [Bool.or_eq_true, decide_eq_true_eq] at this
+    simp only [or_eq_true, decide_eq_true_eq] at this
     exact this.resolve_left hne
 
 section
@@ -344,7 +349,7 @@ theorem okBase_parts {r b : ℕ} (h : C.okBase r b = true) :
         (C.expPred r (C.reg r) (C.bas r b) (kkOf c) (jjOf c) ((C.bas r b).pred.getD c (.f Tgt.dflt))) = true) ∧
     True := by
   unfold okBase at h
-  simp only [Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq, Bool.not_eq_true',
+  simp only [and_eq_true, or_eq_true, decide_eq_true_eq, Bool.not_eq_true',
     decide_eq_false_iff_not] at h
   obtain ⟨⟨⟨⟨⟨hz, hco⟩, hk⟩, h0⟩, ho⟩, hp⟩ := h
   refine ⟨hz, hco, hk, ?_, ?_, ?_, ?_⟩
@@ -355,20 +360,20 @@ theorem okBase_parts {r b : ℕ} (h : C.okBase r b = true) :
     exact all_range (all_range ho he) hc
   · intro c hc
     have := all_range hp hc
-    simp only [Bool.or_eq_true, decide_eq_true_eq] at this
+    simp only [or_eq_true, decide_eq_true_eq] at this
     exact this
   · trivial
 
 theorem blt_trans {a b c : Base m} (h1 : blt a b = true) (h2 : blt b c = true) : blt a c = true := by
   unfold blt at *
-  simp only [Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq] at *
+  simp only [or_eq_true, and_eq_true, decide_eq_true_eq] at *
   omega
 
 theorem blt_ne {a b : Base m} (h : blt a b = true) (hx : a.x = b.x) (hy : a.y = b.y) (hi : a.i = b.i) :
     False := by
   have hv : a.i.val = b.i.val := by rw [hi]
   unfold blt at h
-  simp only [Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq] at h
+  simp only [or_eq_true, and_eq_true, decide_eq_true_eq] at h
   omega
 
 theorem sortedB_pairwise : ∀ l : List (Base m), sortedB l = true → l.Pairwise (fun a b => blt a b = true)
@@ -379,7 +384,7 @@ theorem sortedB_pairwise : ∀ l : List (Base m), sortedB l = true → l.Pairwis
     have ih := sortedB_pairwise (b :: l) h'.2
     refine List.Pairwise.cons ?_ ih
     intro c hc
-    rcases List.mem_cons.mp hc with rfl | hc
+    rcases List.mem_cons.1 hc with rfl | hc
     · exact h'.1
     · exact blt_trans h'.1 (List.rel_of_pairwise_cons ih hc)
 
@@ -398,7 +403,7 @@ theorem out_sound (hc : C.check = true) {r b k j : ℕ} (hv : C.Valid r b k j) {
   set d := (C.adj (C.bas r b).i).getD e edflt
   rw [kk_ci, jj_ci] at h
   unfold okOut at h
-  simp only [Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq, beq_iff_eq] at h
+  simp only [and_eq_true, or_eq_true, decide_eq_true_eq, beq_iff_eq] at h
   obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hr', hb'⟩, hK1⟩, hK2⟩, ex1⟩, ex2⟩, ex3⟩, ey1⟩, ey2⟩, ey3⟩, hi⟩, hv1⟩, hv2⟩, hv3⟩ := h
   refine ⟨t.r, t.b, t.ka * (k - 1) + t.kb * (j - 1) + t.kc, t.ja * (k - 1) + t.jb * (j - 1) + t.jc,
     ⟨hr', hb', ?_, ?_⟩, ?_, ?_⟩
@@ -449,7 +454,7 @@ theorem pred_sound (hc : C.check = true) {r b k j : ℕ} (hv : C.Valid r b k j)
     unfold val at hpos
     split_ifs at h1 h2 with hk0 hj0 <;> simp_all
   unfold okPred at h
-  simp only [Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq, beq_iff_eq] at h
+  simp only [and_eq_true, or_eq_true, decide_eq_true_eq, beq_iff_eq] at h
   obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hr', hb'⟩, he⟩, hK1⟩, hK2⟩, ex1⟩, ex2⟩, ex3⟩, ey1⟩, ey2⟩, ey3⟩, hi⟩, hv1⟩, hv2⟩, hv3⟩ := h
   refine ⟨t.r, t.b, t.ka * (k - 1) + t.kb * (j - 1) + t.kc, t.ja * (k - 1) + t.jb * (j - 1) + t.jc,
     ⟨hr', hb', ?_, ?_⟩, ?_, ?_⟩
@@ -470,7 +475,7 @@ theorem pred_sound (hc : C.check = true) {r b k j : ℕ} (hv : C.Valid r b k j)
   · unfold nbrs
     rw [List.mem_toFinset, List.mem_map]
     refine ⟨(C.adj (C.bas t.r t.b).i).getD t.e edflt, ?_, ?_⟩
-    · rw [List.getD_eq_getElem _ _ he]; exact List.getElem_mem he
+    · rw [getD_eq_getElem _ _ he]; exact getElem_mem he
     · have ek := kk_eq k
       have ej := kk_eq j
       set kk := (if k = 0 then 0 else 1 : ℕ)
@@ -501,9 +506,9 @@ theorem zone_sound (hc : C.check = true) {r b k j : ℕ} (hv : C.Valid r b k j) 
   obtain ⟨hz, -, -, -, -, -, -⟩ := okBase_parts (F.base r hr b hb)
   intro f hf
   unfold okZone at hz
-  rw [List.all_eq_true] at hz
+  rw [all_eq_true] at hz
   have h := hz f hf
-  simp only [Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq] at h
+  simp only [and_eq_true, or_eq_true, decide_eq_true_eq] at h
   obtain ⟨⟨h0, h1⟩, h2⟩ := h
   have t1 : 0 ≤ (k : ℤ) * (f.1 * (C.reg r).Tx + f.2.1 * (C.reg r).Ty) := by
     rcases h1 with h1 | h1
@@ -539,7 +544,7 @@ theorem getD_test {l : List (ℤ × ℤ × ℤ)} {x y : ℤ}
     (h : ∀ f ∈ l, f.2.2 ≤ f.1 * x + f.2.1 * y) (i : ℕ) :
     (l.getD i (0, 0, 0)).2.2 ≤ (l.getD i (0, 0, 0)).1 * x + (l.getD i (0, 0, 0)).2.1 * y := by
   rcases lt_or_ge i l.length with hi | hi
-  · rw [List.getD_eq_getElem _ _ hi]; exact h _ (List.getElem_mem hi)
+  · rw [getD_eq_getElem _ _ hi]; exact h _ (getElem_mem hi)
   · rw [List.getD_eq_default _ _ hi]; simp
 
 theorem no_two_zones (hc : C.check = true) {r1 r2 : ℕ} (h1 : r1 < C.regs.length)
@@ -549,7 +554,7 @@ theorem no_two_zones (hc : C.check = true) {r1 r2 : ℕ} (h1 : r1 < C.regs.lengt
   have F := facts C hc
   have hh := F.cert r1 h1 r2 h2 hne
   unfold hasCert okCert at hh
-  simp only [Bool.and_eq_true, decide_eq_true_eq] at hh
+  simp only [and_eq_true, decide_eq_true_eq] at hh
   obtain ⟨⟨s1, s2⟩, s3⟩ := hh
   set c2 := (C.certs.getD r1 []).getD r2 []
   have := cert_sum x y c2 (fun s i => C.testOf r1 s r2 i) (by
@@ -578,11 +583,9 @@ theorem distinct_idx (hc : C.check = true) {r b b2 : ℕ} (hr : r < C.regs.lengt
   have hp := sortedB_pairwise _ ((facts C hc).sorted r hr)
   rw [List.pairwise_iff_getElem] at hp
   unfold bas at hx hy hi
-  rw [List.getD_eq_getElem _ _ hb, List.getD_eq_getElem _ _ hb2] at hx hy hi
+  rw [getD_eq_getElem _ _ hb, getD_eq_getElem _ _ hb2] at hx hy hi
   rcases Nat.lt_trichotomy b2 b with h | h | h
-  · exact (blt_ne (hp b2 b hb2 hb h) hx hy hi).elim
-  · exact h
-  · exact (blt_ne (hp b b2 hb hb2 h) hx.symm hy.symm hi.symm).elim
+  exacts [(blt_ne (hp b2 b hb2 hb h) hx hy hi).elim, h, (blt_ne (hp b b2 hb hb2 h) hx.symm hy.symm hi.symm).elim]
 
 theorem dec_inj (hc : C.check = true) {r b k j r' b' k' j' : ℕ} (hv : C.Valid r b k j)
     (hv' : C.Valid r' b' k' j') (h : C.dec r b k j = C.dec r' b' k' j') :
@@ -598,7 +601,7 @@ theorem dec_inj (hc : C.check = true) {r b k j r' b' k' j' : ℕ} (hv : C.Valid 
     have hrc := F.reg r hr
     unfold okRegCoord at hrc
     unfold okCoord at hco hco'
-    simp only [Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq] at hrc hco hco'
+    simp only [and_eq_true, or_eq_true, decide_eq_true_eq] at hrc hco hco'
     unfold dec at h
     simp only [Prod.mk.injEq] at h
     obtain ⟨hx, hy, hi⟩ := h
@@ -658,7 +661,7 @@ theorem cost_parts {L : ℕ} {R : Region m} (h : okCost L R = true) :
     (R.kind ≤ 1 ∨ (0 < R.lU ∧ 0 < R.al ∧ 0 < R.be ∧ R.al * R.lT = R.be * R.lU ∧
       L % (R.al * R.lT) = 0)) := by
   unfold okCost at h
-  simp only [Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq] at h
+  simp only [and_eq_true, or_eq_true, decide_eq_true_eq] at h
   tauto
 
 theorem cost_of (hc : C.check = true) (r : ℕ) : okCost C.L (C.reg r) = true := by
@@ -681,7 +684,7 @@ theorem val_zero (hc : C.check = true) {r b k j : ℕ} (hv : C.Valid r b k j)
     · rcases c1 with h' | ⟨h', -⟩
       · omega
       · have e : (C.reg r).lT * k = 0 := by omega
-        rcases Nat.mul_eq_zero.mp e with h'' | h''
+        rcases Nat.mul_eq_zero.1 e with h'' | h''
         · omega
         · exact h''
     · exact h
@@ -690,7 +693,7 @@ theorem val_zero (hc : C.check = true) {r b k j : ℕ} (hv : C.Valid r b k j)
     · rcases c2 with h' | ⟨h', -⟩
       · omega
       · have e : (C.reg r).lU * j = 0 := by omega
-        rcases Nat.mul_eq_zero.mp e with h'' | h''
+        rcases Nat.mul_eq_zero.1 e with h'' | h''
         · omega
         · exact h''
     · exact h
@@ -704,16 +707,16 @@ theorem mem_nbrs {adj : Fin m → List (ℤ × ℤ × Fin m)} {x y : ℤ × ℤ 
   constructor
   · rintro ⟨d, hd, rfl⟩
     obtain ⟨e, he, rfl⟩ := List.getElem_of_mem hd
-    exact ⟨e, he, by rw [List.getD_eq_getElem _ _ he]⟩
+    exact ⟨e, he, by rw [getD_eq_getElem _ _ he]⟩
   · rintro ⟨e, he, rfl⟩
-    exact ⟨_, by rw [List.getD_eq_getElem _ _ he]; exact List.getElem_mem he, rfl⟩
+    exact ⟨_, by rw [getD_eq_getElem _ _ he]; exact getElem_mem he, rfl⟩
 
 theorem ball_iff (hc : C.check = true) (n : ℕ) (x : ℤ × ℤ × Fin m) :
     x ∈ ball C.adj C.x0 n ↔ ∃ r b k j, C.Valid r b k j ∧ C.val r b k j ≤ n ∧ C.dec r b k j = x := by
   have F := facts C hc
   induction n generalizing x with
   | zero =>
-    simp only [ball, Finset.mem_singleton, Nat.le_zero]
+    simp only [ball, mem_singleton, Nat.le_zero]
     constructor
     · rintro rfl
       refine ⟨C.r0, C.b0, 0, 0, ⟨F.r0, F.b0, Or.inr rfl, Or.inr rfl⟩, ?_, F.d0⟩
@@ -721,13 +724,13 @@ theorem ball_iff (hc : C.check = true) (n : ℕ) (x : ℤ × ℤ × Fin m) :
     · rintro ⟨r, b, k, j, hv, h0, rfl⟩
       exact val_zero hc hv h0
   | succ n ih =>
-    simp only [ball, Finset.mem_union, Finset.mem_biUnion]
+    simp only [ball, mem_union, mem_biUnion]
     constructor
     · rintro (h | ⟨z, hz, hxz⟩)
-      · obtain ⟨r, b, k, j, hv, hle, hd⟩ := (ih x).mp h
+      · obtain ⟨r, b, k, j, hv, hle, hd⟩ := (ih x).1 h
         exact ⟨r, b, k, j, hv, by omega, hd⟩
-      · obtain ⟨r, b, k, j, hv, hle, rfl⟩ := (ih z).mp hz
-        obtain ⟨e, he, rfl⟩ := mem_nbrs.mp hxz
+      · obtain ⟨r, b, k, j, hv, hle, rfl⟩ := (ih z).1 hz
+        obtain ⟨e, he, rfl⟩ := mem_nbrs.1 hxz
         have he' : e < (C.adj (C.bas r b).i).length := he
         obtain ⟨r', b', k', j', hv', hd', hval⟩ := out_sound hc hv he'
         exact ⟨r', b', k', j', hv', by omega, hd'⟩
@@ -735,9 +738,9 @@ theorem ball_iff (hc : C.check = true) (n : ℕ) (x : ℤ × ℤ × Fin m) :
       rcases Nat.lt_or_ge n (C.val r b k j) with hlt | hge
       · right
         obtain ⟨r', b', k', j', hv', hval, hmem⟩ := pred_sound hc hv (by omega)
-        exact ⟨C.dec r' b' k' j', (ih _).mpr ⟨r', b', k', j', hv', by omega, rfl⟩, hmem⟩
+        exact ⟨C.dec r' b' k' j', (ih _).2 ⟨r', b', k', j', hv', by omega, rfl⟩, hmem⟩
       · left
-        exact (ih _).mpr ⟨r, b, k, j, hv, hge, rfl⟩
+        exact (ih _).2 ⟨r, b, k, j, hv, hge, rfl⟩
 
 end Cfg
 end GalCert
@@ -773,13 +776,13 @@ theorem map_range_getD {α β : Type} (l : List α) (d : α) (f : α → β) :
   · intro i h1 h2
     have h3 : i < l.length := by simpa using h2
     simp only [List.getElem_map, List.getElem_range]
-    rw [List.getD_eq_getElem _ _ h3]
+    rw [getD_eq_getElem _ _ h3]
 
 theorem Af_eq (C : Cfg m) (n : ℕ) : C.Af n = C.A n := by
   unfold Af A pcard bas reg
   rw [← map_range_getD C.regs Region.dflt]
   congr 1
-  apply List.map_congr_left
+  apply map_congr_left
   intro r _
   try dsimp only
   rw [← map_range_getD (C.regs.getD r Region.dflt).bases Base.dflt]
@@ -798,12 +801,12 @@ def piece (C : Cfg m) (r b n : ℕ) : Finset (ℕ × ℕ × ℕ × ℕ) :=
   else if (C.reg r).kind = 1 then
     (if (C.bas r b).v ≤ n ∧ (C.reg r).lT ∣ (n - (C.bas r b).v) then
       {(r, b, (n - (C.bas r b).v) / (C.reg r).lT, 0)} else ∅)
-  else (Finset.range (C.reg r).al).biUnion fun ρ => (Finset.range (C.reg r).be).biUnion fun σ =>
+  else (range (C.reg r).al).biUnion fun ρ => (range (C.reg r).be).biUnion fun σ =>
     C.sub r b n ρ σ
 
 def Sph (C : Cfg m) (n : ℕ) : Finset (ℕ × ℕ × ℕ × ℕ) :=
-  (Finset.range C.regs.length).biUnion fun r =>
-    (Finset.range (C.reg r).bases.length).biUnion fun b => C.piece r b n
+  (range C.regs.length).biUnion fun r =>
+    (range (C.reg r).bases.length).biUnion fun b => C.piece r b n
 
 /-- The largest value `v + lT ρ + lU σ` of a residue class start. -/
 def vtop (C : Cfg m) (r b : ℕ) : ℕ :=
@@ -842,7 +845,7 @@ theorem arith_fwd {v lT lU al be ρ σ p1 p2 n : ℕ} (hM : al * lT = be * lU) (
         = (v + lT * ρ + lU * σ) + al * lT * p1 + lU * (be * p2) := by ring
       _ = (v + lT * ρ + lU * σ) + al * lT * (p1 + p2) := by rw [h2]; ring
   rw [e]
-  exact (val_iff hMp).mpr ⟨hw.1, hw.2, hp⟩
+  exact (val_iff hMp).2 ⟨hw.1, hw.2, hp⟩
 
 theorem kind2_facts (hc : C.check = true) {r : ℕ} (h0 : ¬ (C.reg r).kind = 0) (h1 : ¬ (C.reg r).kind = 1) :
     0 < (C.reg r).lT ∧ 0 < (C.reg r).al ∧ 0 < (C.reg r).be ∧
@@ -868,7 +871,7 @@ theorem mem_piece (hc : C.check = true) {r b n r' b' k j : ℕ} :
   by_cases h0 : (C.reg r).kind = 0
   · rw [if_pos h0]
     by_cases h1 : (C.bas r b).v = n
-    · rw [if_pos h1, Finset.mem_singleton]
+    · rw [if_pos h1, mem_singleton]
       simp only [Prod.mk.injEq]
       constructor
       · rintro ⟨rfl, rfl, rfl, rfl⟩
@@ -878,7 +881,7 @@ theorem mem_piece (hc : C.check = true) {r b n r' b' k j : ℕ} :
         have hj' : j = 0 := by omega
         exact ⟨rfl, rfl, hk', hj'⟩
     · rw [if_neg h1]
-      simp only [Finset.notMem_empty, false_iff]
+      simp only [notMem_empty, false_iff]
       rintro ⟨rfl, rfl, hk, hj, hv⟩
       have hk' : k = 0 := by omega
       have hj' : j = 0 := by omega
@@ -890,35 +893,35 @@ theorem mem_piece (hc : C.check = true) {r b n r' b' k j : ℕ} :
   · obtain ⟨hT, -⟩ := kind1_facts hc h0
     rw [if_pos h2]
     by_cases h1 : (C.bas r b).v ≤ n ∧ (C.reg r).lT ∣ (n - (C.bas r b).v)
-    · rw [if_pos h1, Finset.mem_singleton]
+    · rw [if_pos h1, mem_singleton]
       simp only [Prod.mk.injEq]
       constructor
       · rintro ⟨rfl, rfl, rfl, rfl⟩
         refine ⟨rfl, rfl, Or.inl (by omega), Or.inr rfl, ?_⟩
         rw [mul_zero, add_zero]
-        exact (val_iff hT).mpr ⟨h1.1, h1.2, rfl⟩
+        exact (val_iff hT).2 ⟨h1.1, h1.2, rfl⟩
       · rintro ⟨rfl, rfl, hk, hj, hv⟩
         have hj' : j = 0 := by omega
         subst hj'
         rw [mul_zero, add_zero] at hv
-        exact ⟨rfl, rfl, ((val_iff hT).mp hv).2.2, rfl⟩
+        exact ⟨rfl, rfl, ((val_iff hT).1 hv).2.2, rfl⟩
     · rw [if_neg h1]
-      simp only [Finset.notMem_empty, false_iff]
+      simp only [notMem_empty, false_iff]
       rintro ⟨rfl, rfl, -, hj, hv⟩
       have hj' : j = 0 := by omega
       subst hj'
       rw [mul_zero, add_zero] at hv
-      have := (val_iff hT).mp hv
+      have := (val_iff hT).1 hv
       exact h1 ⟨this.1, this.2.1⟩
   rw [if_neg h2]
   obtain ⟨hT, hal, hbe, hM, -⟩ := kind2_facts hc h0 h2
   have hMp : 0 < (C.reg r).al * (C.reg r).lT := Nat.mul_pos hal hT
-  simp only [Finset.mem_biUnion, Finset.mem_range]
+  simp only [mem_biUnion, mem_range]
   constructor
   · rintro ⟨ρ, hρ, σ, hσ, hmem⟩
     unfold sub at hmem
     split_ifs at hmem with hw
-    · rw [Finset.mem_image] at hmem
+    · rw [mem_image] at hmem
       obtain ⟨⟨p1, p2⟩, hp, he⟩ := hmem
       rw [Finset.HasAntidiagonal.mem_antidiagonal] at hp
       simp only [Prod.mk.injEq] at he
@@ -927,36 +930,36 @@ theorem mem_piece (hc : C.check = true) {r b n r' b' k j : ℕ} :
     · simp at hmem
   · rintro ⟨h1, h2, -, -, hv⟩
     rw [h1, h2]
-    refine ⟨k % (C.reg r).al, Nat.mod_lt _ hal, j % (C.reg r).be, Nat.mod_lt _ hbe, ?_⟩
+    refine ⟨k % (C.reg r).al, mod_lt _ hal, j % (C.reg r).be, mod_lt _ hbe, ?_⟩
     rw [split_val hM] at hv
-    have hb := (val_iff hMp).mp hv
+    have hb := (val_iff hMp).1 hv
     unfold sub
-    rw [if_pos (And.intro hb.1 hb.2.1), Finset.mem_image]
-    refine ⟨(k / (C.reg r).al, j / (C.reg r).be), Finset.HasAntidiagonal.mem_antidiagonal.mpr hb.2.2, ?_⟩
+    rw [if_pos (And.intro hb.1 hb.2.1), mem_image]
+    refine ⟨(k / (C.reg r).al, j / (C.reg r).be), Finset.HasAntidiagonal.mem_antidiagonal.2 hb.2.2, ?_⟩
     simp only [Nat.div_add_mod]
 
 theorem mem_Sph (hc : C.check = true) {n r b k j : ℕ} :
     (r, b, k, j) ∈ C.Sph n ↔ C.Valid r b k j ∧ C.val r b k j = n := by
   unfold Sph Valid
-  simp only [Finset.mem_biUnion, Finset.mem_range]
+  simp only [mem_biUnion, mem_range]
   constructor
   · rintro ⟨r', hr', b', hb', h⟩
-    obtain ⟨rfl, rfl, hk, hj, hv⟩ := (mem_piece hc).mp h
+    obtain ⟨rfl, rfl, hk, hj, hv⟩ := (mem_piece hc).1 h
     exact ⟨⟨hr', hb', hk, hj⟩, hv⟩
   · rintro ⟨⟨hr, hb, hk, hj⟩, hv⟩
-    exact ⟨r, hr, b, hb, (mem_piece hc).mpr ⟨rfl, rfl, hk, hj, hv⟩⟩
+    exact ⟨r, hr, b, hb, (mem_piece hc).2 ⟨rfl, rfl, hk, hj, hv⟩⟩
 
 theorem piece_fst (hc : C.check = true) {r b n : ℕ} {c : ℕ × ℕ × ℕ × ℕ} (h : c ∈ C.piece r b n) :
     c.1 = r ∧ c.2.1 = b := by
   obtain ⟨r', b', k, j⟩ := c
-  have := (mem_piece hc).mp h
+  have := (mem_piece hc).1 h
   exact ⟨this.1, this.2.1⟩
 
 theorem mem_sub {r b n ρ σ : ℕ} {c : ℕ × ℕ × ℕ × ℕ} (hρ : ρ < (C.reg r).al) (hσ : σ < (C.reg r).be)
     (h : c ∈ C.sub r b n ρ σ) : c.2.2.1 % (C.reg r).al = ρ ∧ c.2.2.2 % (C.reg r).be = σ := by
   unfold sub at h
   split_ifs at h
-  · rw [Finset.mem_image] at h
+  · rw [mem_image] at h
     obtain ⟨p, -, rfl⟩ := h
     simp only
     constructor
@@ -980,7 +983,7 @@ theorem card_sub {r b n ρ σ : ℕ} (hal : 0 < (C.reg r).al) (hbe : 0 < (C.reg 
   · rfl
 
 theorem lsum_range (f : ℕ → ℕ) (n : ℕ) :
-    ((List.range n).map f).sum = ∑ i ∈ Finset.range n, f i := by
+    ((List.range n).map f).sum = ∑ i ∈ range n, f i := by
   induction n with
   | zero => simp
   | succ n ih => rw [List.range_succ, List.map_append, List.sum_append, Finset.sum_range_succ, ih]; simp
@@ -996,68 +999,68 @@ theorem card_piece (hc : C.check = true) (r b n : ℕ) : (C.piece r b n).card = 
     split_ifs <;> simp
   rw [if_neg h2, if_neg h2]
   obtain ⟨-, hal, hbe, -, -⟩ := kind2_facts hc h0 h2
-  rw [Finset.card_biUnion, lsum_range]
-  · apply Finset.sum_congr rfl
+  rw [card_biUnion, lsum_range]
+  · apply sum_congr rfl
     intro ρ hρ
-    rw [Finset.mem_range] at hρ
-    rw [Finset.card_biUnion, lsum_range]
-    · apply Finset.sum_congr rfl
+    rw [mem_range] at hρ
+    rw [card_biUnion, lsum_range]
+    · apply sum_congr rfl
       intro σ _
       exact card_sub hal hbe
     · intro s1 hs1 s2 hs2 hne
-      rw [Function.onFun, Finset.disjoint_left]
+      rw [onFun, disjoint_left]
       intro c h1 h2
       have hs1' : s1 < (C.reg r).be := by simpa using hs1
       have hs2' : s2 < (C.reg r).be := by simpa using hs2
       exact hne ((mem_sub hρ hs1' h1).2.symm.trans (mem_sub hρ hs2' h2).2)
   · intro r1 hr1 r2 hr2 hne
-    rw [Function.onFun, Finset.disjoint_left]
+    rw [onFun, disjoint_left]
     intro c h1 h2
     have hr1' : r1 < (C.reg r).al := by simpa using hr1
     have hr2' : r2 < (C.reg r).al := by simpa using hr2
-    simp only [Finset.mem_biUnion, Finset.mem_range] at h1 h2
+    simp only [mem_biUnion, mem_range] at h1 h2
     obtain ⟨s1, hs1, h1⟩ := h1
     obtain ⟨s2, hs2, h2⟩ := h2
     exact hne ((mem_sub hr1' hs1 h1).1.symm.trans (mem_sub hr2' hs2 h2).1)
 
 theorem card_Sph (hc : C.check = true) (n : ℕ) : (C.Sph n).card = C.A n := by
   unfold Sph A
-  rw [Finset.card_biUnion, lsum_range]
-  · apply Finset.sum_congr rfl
+  rw [card_biUnion, lsum_range]
+  · apply sum_congr rfl
     intro r _
-    rw [Finset.card_biUnion, lsum_range]
-    · apply Finset.sum_congr rfl
+    rw [card_biUnion, lsum_range]
+    · apply sum_congr rfl
       intro b _
       exact card_piece hc r b n
     · intro b1 _ b2 _ hne
-      rw [Function.onFun, Finset.disjoint_left]
+      rw [onFun, disjoint_left]
       intro c h1 h2
       exact hne ((piece_fst hc h1).2.symm.trans (piece_fst hc h2).2)
   · intro r1 _ r2 _ hne
-    rw [Function.onFun, Finset.disjoint_left]
+    rw [onFun, disjoint_left]
     intro c h1 h2
-    simp only [Finset.mem_biUnion] at h1 h2
+    simp only [mem_biUnion] at h1 h2
     obtain ⟨b1, -, h1⟩ := h1
     obtain ⟨b2, -, h2⟩ := h2
     exact hne ((piece_fst hc h1).1.symm.trans (piece_fst hc h2).1)
 
 theorem ball_mono (n : ℕ) : ball C.adj C.x0 n ⊆ ball C.adj C.x0 (n + 1) := by
   intro x hx
-  simp only [ball, Finset.mem_union]
+  simp only [ball, mem_union]
   exact Or.inl hx
 
 theorem sphere_eq (hc : C.check = true) (n : ℕ) :
     ball C.adj C.x0 (n + 1) \ ball C.adj C.x0 n =
       (C.Sph (n + 1)).image (fun c => C.dec c.1 c.2.1 c.2.2.1 c.2.2.2) := by
   ext x
-  rw [Finset.mem_sdiff, Finset.mem_image, ball_iff hc, ball_iff hc]
+  rw [Finset.mem_sdiff, mem_image, ball_iff hc, ball_iff hc]
   constructor
   · rintro ⟨⟨r, b, k, j, hv, hle, rfl⟩, hn⟩
-    refine ⟨(r, b, k, j), (mem_Sph hc).mpr ⟨hv, ?_⟩, rfl⟩
+    refine ⟨(r, b, k, j), (mem_Sph hc).2 ⟨hv, ?_⟩, rfl⟩
     by_contra hne
     exact hn ⟨r, b, k, j, hv, by omega, rfl⟩
   · rintro ⟨⟨r, b, k, j⟩, hc', rfl⟩
-    obtain ⟨hv, hval⟩ := (mem_Sph hc).mp hc'
+    obtain ⟨hv, hval⟩ := (mem_Sph hc).1 hc'
     refine ⟨⟨r, b, k, j, hv, hval.le, rfl⟩, ?_⟩
     rintro ⟨r', b', k', j', hv', hle, hd⟩
     obtain ⟨rfl, rfl, rfl, rfl⟩ := dec_inj hc hv' hv hd
@@ -1069,8 +1072,8 @@ theorem card_step (hc : C.check = true) (n : ℕ) :
   have h2 : (ball C.adj C.x0 (n + 1) \ ball C.adj C.x0 n).card = C.A (n + 1) := by
     rw [sphere_eq hc, Finset.card_image_of_injOn, card_Sph hc]
     rintro ⟨r, b, k, j⟩ h1 ⟨r', b', k', j'⟩ h2 hd
-    obtain ⟨hv, -⟩ := (mem_Sph hc).mp h1
-    obtain ⟨hv', -⟩ := (mem_Sph hc).mp h2
+    obtain ⟨hv, -⟩ := (mem_Sph hc).1 h1
+    obtain ⟨hv', -⟩ := (mem_Sph hc).1 h2
     obtain ⟨rfl, rfl, rfl, rfl⟩ := dec_inj hc hv hv' hd
     rfl
   omega
@@ -1126,14 +1129,14 @@ theorem pcard_rec (hc : C.check = true) {r b n : ℕ} (hv : C.vtop r b < n) :
   have hk1 : ¬ (C.reg r).kind ≤ 1 := by omega
   unfold vtop at hv
   rw [if_neg hk1] at hv
-  rw [← List.sum_map_add, ← List.sum_map_mul_left]
+  rw [← sum_map_add, ← sum_map_mul_left]
   congr 1
-  apply List.map_congr_left
+  apply map_congr_left
   intro ρ hρ
   rw [List.mem_range] at hρ
-  rw [← List.sum_map_add, ← List.sum_map_mul_left]
+  rw [← sum_map_add, ← sum_map_mul_left]
   congr 1
-  apply List.map_congr_left
+  apply map_congr_left
   intro σ hσ
   rw [List.mem_range] at hσ
   apply gcnt_rec hMp hd
@@ -1145,14 +1148,14 @@ theorem A_rec (hc : C.check = true) {V : ℕ}
     (hV : ∀ r < C.regs.length, ∀ b < (C.reg r).bases.length, C.vtop r b ≤ V) {n : ℕ}
     (hn : V < n) : C.A (n + 2 * C.L) + C.A n = 2 * C.A (n + C.L) := by
   unfold A
-  rw [← List.sum_map_add, ← List.sum_map_mul_left]
+  rw [← sum_map_add, ← sum_map_mul_left]
   congr 1
-  apply List.map_congr_left
+  apply map_congr_left
   intro r hr
   rw [List.mem_range] at hr
-  rw [← List.sum_map_add, ← List.sum_map_mul_left]
+  rw [← sum_map_add, ← sum_map_mul_left]
   congr 1
-  apply List.map_congr_left
+  apply map_congr_left
   intro b hb
   rw [List.mem_range] at hb
   exact pcard_rec hc (lt_of_le_of_lt (hV r hr b hb) hn)
@@ -1268,7 +1271,7 @@ theorem conv_cs (a : ℕ → ℤ) (l : List ℤ) (k : ℕ) :
       List.range_succ_eq_map, List.map_cons, List.sum_cons, List.map_map]
     simp only [List.getD_cons_zero, Nat.sub_zero, Function.comp_def, List.getD_cons_succ]
     congr 2
-    apply List.map_congr_left
+    apply map_congr_left
     intro i hi
     rw [List.mem_range] at hi
     congr 2
@@ -1306,7 +1309,7 @@ theorem gf_from (hc : C.check = true) {V : ℕ} (hV : C.vbound V = true) (a : �
     rw [List.map_map] at hz
     refine Eq.trans ?_ hz
     congr 1
-    apply List.map_congr_left
+    apply map_congr_left
     intro i hi
     rw [List.mem_range] at hi
     simp only [Function.comp_apply]
@@ -1322,7 +1325,7 @@ variable {m : ℕ} [NeZero m] {C : Cfg m}
 theorem A_of_list {N : ℕ} {Av : List ℕ} (hAv : (List.range N).map C.Af = Av) {n : ℕ} (hn : n < N) :
     C.A n = Av.getD n 0 := by
   have h3 : n < ((List.range N).map C.Af).length := by simpa using hn
-  rw [← hAv, ← Af_eq, List.getD_eq_getElem _ _ h3]
+  rw [← hAv, ← Af_eq, getD_eq_getElem _ _ h3]
   simp
 
 theorem window_of_list {N : ℕ} {Av : List ℕ} (hAv : (List.range N).map C.Af = Av) (cs : List (ℤ × ℕ))
@@ -1332,7 +1335,7 @@ theorem window_of_list {N : ℕ} {Av : List ℕ} (hAv : (List.range N).map C.Af 
   intro n hn
   refine Eq.trans ?_ (hw n hn)
   congr 1
-  apply List.map_congr_left
+  apply map_congr_left
   intro p hp
   have hlt : n + p.2 < N := by have := hN p hp; omega
   rw [A_of_list hAv hlt]
@@ -1366,12 +1369,12 @@ theorem check_eq : C.check =
 theorem check_of_parts (hh : C.head = true) (hr : ∀ r < C.regs.length, C.regOk r = true)
     (hc : ∀ r < C.regs.length, C.certRow r = true) : C.check = true := by
   rw [check_eq]
-  simp only [Bool.and_eq_true, List.all_eq_true, List.mem_range]
+  simp only [and_eq_true, all_eq_true, List.mem_range]
   exact ⟨⟨hh, fun r h => hr r h⟩, fun r h => hc r h⟩
 
 /-- Two consecutive blocks of a mapped range, for evaluating `Af` table chunks in separate declarations. -/
-theorem rmap_app (f : ℕ → ℕ) (a b c : ℕ) {l1 l2 : List ℕ} (h1 : (List.range' a b).map f = l1)
-    (h2 : (List.range' (a + b) c).map f = l2) : (List.range' a (b + c)).map f = l1 ++ l2 := by
+theorem rmap_app (f : ℕ → ℕ) (a b c : ℕ) {l1 l2 : List ℕ} (h1 : (range' a b).map f = l1)
+    (h2 : (range' (a + b) c).map f = l2) : (range' a (b + c)).map f = l1 ++ l2 := by
   subst h1 h2
   rw [← List.map_append, List.range'_append_1]
 
@@ -2285,356 +2288,193 @@ def cfg : GalCert.Cfg 13 := ⟨adj, (0, 0, 0), 56, regsData, certsData, 0, 0⟩
 set_option maxRecDepth 100000 in
 theorem hh : cfg.head = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hr0 : cfg.regOk 0 = true := by decide +kernel
+theorem ckd1 (ν0 : _) (h : cfg.regOk ν0 = true := by decide +kernel) :
+    cfg.regOk ν0 = true := h
 
 set_option maxRecDepth 100000 in
+section
 set_option maxHeartbeats 0 in
-theorem hr1 : cfg.regOk 1 = true := by decide +kernel
+section
+def hr0 := ckd1 0
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hr2 : cfg.regOk 2 = true := by decide +kernel
+def hr1 := ckd1 1
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hr3 : cfg.regOk 3 = true := by decide +kernel
+def hr2 := ckd1 2
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hr4 : cfg.regOk 4 = true := by decide +kernel
+def hr3 := ckd1 3
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hr5 : cfg.regOk 5 = true := by decide +kernel
+def hr4 := ckd1 4
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hr6 : cfg.regOk 6 = true := by decide +kernel
+def hr5 := ckd1 5
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hr7 : cfg.regOk 7 = true := by decide +kernel
+def hr6 := ckd1 6
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hr8 : cfg.regOk 8 = true := by decide +kernel
+def hr7 := ckd1 7
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hr9 : cfg.regOk 9 = true := by decide +kernel
+def hr8 := ckd1 8
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hr10 : cfg.regOk 10 = true := by decide +kernel
+def hr9 := ckd1 9
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hr11 : cfg.regOk 11 = true := by decide +kernel
+def hr10 := ckd1 10
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hr12 : cfg.regOk 12 = true := by decide +kernel
+def hr11 := ckd1 11
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hr13 : cfg.regOk 13 = true := by decide +kernel
+def hr12 := ckd1 12
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hr14 : cfg.regOk 14 = true := by decide +kernel
+def hr13 := ckd1 13
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hr15 : cfg.regOk 15 = true := by decide +kernel
+def hr14 := ckd1 14
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hr16 : cfg.regOk 16 = true := by decide +kernel
+def hr15 := ckd1 15
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hr17 : cfg.regOk 17 = true := by decide +kernel
+def hr16 := ckd1 16
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hr18 : cfg.regOk 18 = true := by decide +kernel
+def hr17 := ckd1 17
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hr19 : cfg.regOk 19 = true := by decide +kernel
+def hr18 := ckd1 18
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hr20 : cfg.regOk 20 = true := by decide +kernel
+def hr19 := ckd1 19
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hr21 : cfg.regOk 21 = true := by decide +kernel
+def hr20 := ckd1 20
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hr22 : cfg.regOk 22 = true := by decide +kernel
+def hr21 := ckd1 21
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hr23 : cfg.regOk 23 = true := by decide +kernel
+def hr22 := ckd1 22
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hr24 : cfg.regOk 24 = true := by decide +kernel
+def hr23 := ckd1 23
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hr25 : cfg.regOk 25 = true := by decide +kernel
+def hr24 := ckd1 24
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hr26 : cfg.regOk 26 = true := by decide +kernel
+def hr25 := ckd1 25
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hr27 : cfg.regOk 27 = true := by decide +kernel
+def hr26 := ckd1 26
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hr28 : cfg.regOk 28 = true := by decide +kernel
+def hr27 := ckd1 27
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hr29 : cfg.regOk 29 = true := by decide +kernel
+def hr28 := ckd1 28
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hr30 : cfg.regOk 30 = true := by decide +kernel
+def hr29 := ckd1 29
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hr31 : cfg.regOk 31 = true := by decide +kernel
+def hr30 := ckd1 30
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hr32 : cfg.regOk 32 = true := by decide +kernel
+def hr31 := ckd1 31
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hr33 : cfg.regOk 33 = true := by decide +kernel
+def hr32 := ckd1 32
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hr34 : cfg.regOk 34 = true := by decide +kernel
+def hr33 := ckd1 33
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hr35 : cfg.regOk 35 = true := by decide +kernel
+def hr34 := ckd1 34
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hr36 : cfg.regOk 36 = true := by decide +kernel
+def hr35 := ckd1 35
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hr37 : cfg.regOk 37 = true := by decide +kernel
+def hr36 := ckd1 36
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hr38 : cfg.regOk 38 = true := by decide +kernel
+def hr37 := ckd1 37
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hr39 : cfg.regOk 39 = true := by decide +kernel
+def hr38 := ckd1 38
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hr40 : cfg.regOk 40 = true := by decide +kernel
+def hr39 := ckd1 39
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hr41 : cfg.regOk 41 = true := by decide +kernel
+def hr40 := ckd1 40
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hr42 : cfg.regOk 42 = true := by decide +kernel
+def hr41 := ckd1 41
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hq0 : cfg.certRow 0 = true := by decide +kernel
+def hr42 := ckd1 42
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hq1 : cfg.certRow 1 = true := by decide +kernel
+theorem ckd2 (ν0 : _) (h : cfg.certRow ν0 = true := by decide +kernel) :
+    cfg.certRow ν0 = true := h
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hq2 : cfg.certRow 2 = true := by decide +kernel
+def hq0 := ckd2 0
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hq3 : cfg.certRow 3 = true := by decide +kernel
+def hq1 := ckd2 1
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hq4 : cfg.certRow 4 = true := by decide +kernel
+def hq2 := ckd2 2
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hq5 : cfg.certRow 5 = true := by decide +kernel
+def hq3 := ckd2 3
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hq6 : cfg.certRow 6 = true := by decide +kernel
+def hq4 := ckd2 4
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hq7 : cfg.certRow 7 = true := by decide +kernel
+def hq5 := ckd2 5
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hq8 : cfg.certRow 8 = true := by decide +kernel
+def hq6 := ckd2 6
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hq9 : cfg.certRow 9 = true := by decide +kernel
+def hq7 := ckd2 7
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hq10 : cfg.certRow 10 = true := by decide +kernel
+def hq8 := ckd2 8
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hq11 : cfg.certRow 11 = true := by decide +kernel
+def hq9 := ckd2 9
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hq12 : cfg.certRow 12 = true := by decide +kernel
+def hq10 := ckd2 10
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hq13 : cfg.certRow 13 = true := by decide +kernel
+def hq11 := ckd2 11
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hq14 : cfg.certRow 14 = true := by decide +kernel
+def hq12 := ckd2 12
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hq15 : cfg.certRow 15 = true := by decide +kernel
+def hq13 := ckd2 13
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hq16 : cfg.certRow 16 = true := by decide +kernel
+def hq14 := ckd2 14
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hq17 : cfg.certRow 17 = true := by decide +kernel
+def hq15 := ckd2 15
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hq18 : cfg.certRow 18 = true := by decide +kernel
+def hq16 := ckd2 16
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hq19 : cfg.certRow 19 = true := by decide +kernel
+def hq17 := ckd2 17
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hq20 : cfg.certRow 20 = true := by decide +kernel
+def hq18 := ckd2 18
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hq21 : cfg.certRow 21 = true := by decide +kernel
+def hq19 := ckd2 19
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hq22 : cfg.certRow 22 = true := by decide +kernel
+def hq20 := ckd2 20
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hq23 : cfg.certRow 23 = true := by decide +kernel
+def hq21 := ckd2 21
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hq24 : cfg.certRow 24 = true := by decide +kernel
+def hq22 := ckd2 22
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hq25 : cfg.certRow 25 = true := by decide +kernel
+def hq23 := ckd2 23
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hq26 : cfg.certRow 26 = true := by decide +kernel
+def hq24 := ckd2 24
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hq27 : cfg.certRow 27 = true := by decide +kernel
+def hq25 := ckd2 25
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hq28 : cfg.certRow 28 = true := by decide +kernel
+def hq26 := ckd2 26
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hq29 : cfg.certRow 29 = true := by decide +kernel
+def hq27 := ckd2 27
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hq30 : cfg.certRow 30 = true := by decide +kernel
+def hq28 := ckd2 28
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hq31 : cfg.certRow 31 = true := by decide +kernel
+def hq29 := ckd2 29
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hq32 : cfg.certRow 32 = true := by decide +kernel
+def hq30 := ckd2 30
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hq33 : cfg.certRow 33 = true := by decide +kernel
+def hq31 := ckd2 31
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hq34 : cfg.certRow 34 = true := by decide +kernel
+def hq32 := ckd2 32
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hq35 : cfg.certRow 35 = true := by decide +kernel
+def hq33 := ckd2 33
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hq36 : cfg.certRow 36 = true := by decide +kernel
+def hq34 := ckd2 34
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hq37 : cfg.certRow 37 = true := by decide +kernel
+def hq35 := ckd2 35
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hq38 : cfg.certRow 38 = true := by decide +kernel
+def hq36 := ckd2 36
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hq39 : cfg.certRow 39 = true := by decide +kernel
+def hq37 := ckd2 37
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hq40 : cfg.certRow 40 = true := by decide +kernel
+def hq38 := ckd2 38
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hq41 : cfg.certRow 41 = true := by decide +kernel
+def hq39 := ckd2 39
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hq42 : cfg.certRow 42 = true := by decide +kernel
+def hq40 := ckd2 40
+
+def hq41 := ckd2 41
+
+def hq42 := ckd2 42
 
 theorem hc : cfg.check = true := by
   have e : cfg.regs.length = 43 := by decide +kernel
   refine GalCert.Cfg.check_of_parts cfg hh (fun r hr => ?_) (fun r hr => ?_) <;> rw [e] at hr <;> interval_cases r
   exacts [hr0, hr1, hr2, hr3, hr4, hr5, hr6, hr7, hr8, hr9, hr10, hr11, hr12, hr13, hr14, hr15, hr16, hr17, hr18, hr19, hr20, hr21, hr22, hr23, hr24, hr25, hr26, hr27, hr28, hr29, hr30, hr31, hr32, hr33, hr34, hr35, hr36, hr37, hr38, hr39, hr40, hr41, hr42, hq0, hq1, hq2, hq3, hq4, hq5, hq6, hq7, hq8, hq9, hq10, hq11, hq12, hq13, hq14, hq15, hq16, hq17, hq18, hq19, hq20, hq21, hq22, hq23, hq24, hq25, hq26, hq27, hq28, hq29, hq30, hq31, hq32, hq33, hq34, hq35, hq36, hq37, hq38, hq39, hq40, hq41, hq42]
 
-set_option maxHeartbeats 0 in
 theorem hV : cfg.vbound 126 = true := by decide +kernel
 
 theorem hball : ∀ n, ball n = GalCert.ball cfg.adj cfg.x0 n
@@ -2646,264 +2486,140 @@ theorem ha (n : ℕ) (hn : 1 ≤ n) : a n = (cfg.A n : ℤ) := by
   rw [a, hball, hball]
   exact GalCert.Cfg.card_step hc k
 
-set_option maxRecDepth 100000 in
 def Avals : List ℕ := [1,4,9,14,18,22,28,33,37,41,47,52,55,60,65,70,74,79,84,88,93,97,102,107,112,116,120,126,130,134,139,145,149,152,158,163,167,171,177,182,185,190,195,200,204,209,214,218,223,227,232,237,242,246,250,256,260,264,269,275,279,282,288,293,297,301,307,312,315,320,325,330,334,339,344,348,353,357,362,367,372,376,380,386,390,394,399,405,409,412,418,423,427,431,437,442,445,450,455,460,464,469,474,478,483,487,492,497,502,506,510,516,520,524,529,535,539,542,548,553,557,561,567,572,575,580,585,590,594,599,604,608,613,617,622,627,632,636,640,646,650,654,659,665,669,672,678,683,687,691,697,702,705,710,715,720,724,729,734,738,743,747,752,757,762,766,770,776,780,784,789,795,799,802,808,813,817,821,827,832,835,840,845,850,854,859,864,868,873,877,882,887,892,896,900,906,910,914,919,925,929,932,938,943,947,951,957,962,965,970,975,980,984,989,994,998,1003,1007,1012,1017,1022,1026,1030,1036,1040,1044,1049,1055,1059,1062,1068,1073,1077,1081,1087,1092,1095,1100,1105,1110,1114,1119,1124,1128,1133,1137,1142,1147,1152,1156,1160,1166,1170,1174]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hA0 : (List.range' 0 4).map cfg.Af = [1,4,9,14] := by decide +kernel
+theorem ckd3 (ν0 : _) (ν2 : _) (ν3 : _) (ν4 : _) (ν5 : _) (h : (range' ν0 4).map cfg.Af = [ν2,ν3,ν4,ν5] := by decide +kernel) :
+    (range' ν0 4).map cfg.Af = [ν2,ν3,ν4,ν5] := h
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hA1 : (List.range' 4 4).map cfg.Af = [18,22,28,33] := by decide +kernel
+def hA0 := ckd3 0 1 4 9 14
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hA2 : (List.range' 8 4).map cfg.Af = [37,41,47,52] := by decide +kernel
+def hA1 := ckd3 4 18 22 28 33
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hA3 : (List.range' 12 4).map cfg.Af = [55,60,65,70] := by decide +kernel
+def hA2 := ckd3 8 37 41 47 52
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hA4 : (List.range' 16 4).map cfg.Af = [74,79,84,88] := by decide +kernel
+def hA3 := ckd3 12 55 60 65 70
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hA5 : (List.range' 20 4).map cfg.Af = [93,97,102,107] := by decide +kernel
+def hA4 := ckd3 16 74 79 84 88
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hA6 : (List.range' 24 4).map cfg.Af = [112,116,120,126] := by decide +kernel
+def hA5 := ckd3 20 93 97 102 107
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hA7 : (List.range' 28 4).map cfg.Af = [130,134,139,145] := by decide +kernel
+def hA6 := ckd3 24 112 116 120 126
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hA8 : (List.range' 32 4).map cfg.Af = [149,152,158,163] := by decide +kernel
+def hA7 := ckd3 28 130 134 139 145
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hA9 : (List.range' 36 4).map cfg.Af = [167,171,177,182] := by decide +kernel
+def hA8 := ckd3 32 149 152 158 163
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hA10 : (List.range' 40 4).map cfg.Af = [185,190,195,200] := by decide +kernel
+def hA9 := ckd3 36 167 171 177 182
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hA11 : (List.range' 44 4).map cfg.Af = [204,209,214,218] := by decide +kernel
+def hA10 := ckd3 40 185 190 195 200
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hA12 : (List.range' 48 4).map cfg.Af = [223,227,232,237] := by decide +kernel
+def hA11 := ckd3 44 204 209 214 218
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hA13 : (List.range' 52 4).map cfg.Af = [242,246,250,256] := by decide +kernel
+def hA12 := ckd3 48 223 227 232 237
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hA14 : (List.range' 56 4).map cfg.Af = [260,264,269,275] := by decide +kernel
+def hA13 := ckd3 52 242 246 250 256
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hA15 : (List.range' 60 4).map cfg.Af = [279,282,288,293] := by decide +kernel
+def hA14 := ckd3 56 260 264 269 275
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hA16 : (List.range' 64 4).map cfg.Af = [297,301,307,312] := by decide +kernel
+def hA15 := ckd3 60 279 282 288 293
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hA17 : (List.range' 68 4).map cfg.Af = [315,320,325,330] := by decide +kernel
+def hA16 := ckd3 64 297 301 307 312
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hA18 : (List.range' 72 4).map cfg.Af = [334,339,344,348] := by decide +kernel
+def hA17 := ckd3 68 315 320 325 330
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hA19 : (List.range' 76 4).map cfg.Af = [353,357,362,367] := by decide +kernel
+def hA18 := ckd3 72 334 339 344 348
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hA20 : (List.range' 80 4).map cfg.Af = [372,376,380,386] := by decide +kernel
+def hA19 := ckd3 76 353 357 362 367
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hA21 : (List.range' 84 4).map cfg.Af = [390,394,399,405] := by decide +kernel
+def hA20 := ckd3 80 372 376 380 386
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hA22 : (List.range' 88 4).map cfg.Af = [409,412,418,423] := by decide +kernel
+def hA21 := ckd3 84 390 394 399 405
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hA23 : (List.range' 92 4).map cfg.Af = [427,431,437,442] := by decide +kernel
+def hA22 := ckd3 88 409 412 418 423
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hA24 : (List.range' 96 4).map cfg.Af = [445,450,455,460] := by decide +kernel
+def hA23 := ckd3 92 427 431 437 442
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hA25 : (List.range' 100 4).map cfg.Af = [464,469,474,478] := by decide +kernel
+def hA24 := ckd3 96 445 450 455 460
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hA26 : (List.range' 104 4).map cfg.Af = [483,487,492,497] := by decide +kernel
+def hA25 := ckd3 100 464 469 474 478
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hA27 : (List.range' 108 4).map cfg.Af = [502,506,510,516] := by decide +kernel
+def hA26 := ckd3 104 483 487 492 497
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hA28 : (List.range' 112 4).map cfg.Af = [520,524,529,535] := by decide +kernel
+def hA27 := ckd3 108 502 506 510 516
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hA29 : (List.range' 116 4).map cfg.Af = [539,542,548,553] := by decide +kernel
+def hA28 := ckd3 112 520 524 529 535
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hA30 : (List.range' 120 4).map cfg.Af = [557,561,567,572] := by decide +kernel
+def hA29 := ckd3 116 539 542 548 553
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hA31 : (List.range' 124 4).map cfg.Af = [575,580,585,590] := by decide +kernel
+def hA30 := ckd3 120 557 561 567 572
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hA32 : (List.range' 128 4).map cfg.Af = [594,599,604,608] := by decide +kernel
+def hA31 := ckd3 124 575 580 585 590
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hA33 : (List.range' 132 4).map cfg.Af = [613,617,622,627] := by decide +kernel
+def hA32 := ckd3 128 594 599 604 608
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hA34 : (List.range' 136 4).map cfg.Af = [632,636,640,646] := by decide +kernel
+def hA33 := ckd3 132 613 617 622 627
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hA35 : (List.range' 140 4).map cfg.Af = [650,654,659,665] := by decide +kernel
+def hA34 := ckd3 136 632 636 640 646
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hA36 : (List.range' 144 4).map cfg.Af = [669,672,678,683] := by decide +kernel
+def hA35 := ckd3 140 650 654 659 665
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hA37 : (List.range' 148 4).map cfg.Af = [687,691,697,702] := by decide +kernel
+def hA36 := ckd3 144 669 672 678 683
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hA38 : (List.range' 152 4).map cfg.Af = [705,710,715,720] := by decide +kernel
+def hA37 := ckd3 148 687 691 697 702
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hA39 : (List.range' 156 4).map cfg.Af = [724,729,734,738] := by decide +kernel
+def hA38 := ckd3 152 705 710 715 720
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hA40 : (List.range' 160 4).map cfg.Af = [743,747,752,757] := by decide +kernel
+def hA39 := ckd3 156 724 729 734 738
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hA41 : (List.range' 164 4).map cfg.Af = [762,766,770,776] := by decide +kernel
+def hA40 := ckd3 160 743 747 752 757
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hA42 : (List.range' 168 4).map cfg.Af = [780,784,789,795] := by decide +kernel
+def hA41 := ckd3 164 762 766 770 776
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hA43 : (List.range' 172 4).map cfg.Af = [799,802,808,813] := by decide +kernel
+def hA42 := ckd3 168 780 784 789 795
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hA44 : (List.range' 176 4).map cfg.Af = [817,821,827,832] := by decide +kernel
+def hA43 := ckd3 172 799 802 808 813
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hA45 : (List.range' 180 4).map cfg.Af = [835,840,845,850] := by decide +kernel
+def hA44 := ckd3 176 817 821 827 832
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hA46 : (List.range' 184 4).map cfg.Af = [854,859,864,868] := by decide +kernel
+def hA45 := ckd3 180 835 840 845 850
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hA47 : (List.range' 188 4).map cfg.Af = [873,877,882,887] := by decide +kernel
+def hA46 := ckd3 184 854 859 864 868
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hA48 : (List.range' 192 4).map cfg.Af = [892,896,900,906] := by decide +kernel
+def hA47 := ckd3 188 873 877 882 887
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hA49 : (List.range' 196 4).map cfg.Af = [910,914,919,925] := by decide +kernel
+def hA48 := ckd3 192 892 896 900 906
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hA50 : (List.range' 200 4).map cfg.Af = [929,932,938,943] := by decide +kernel
+def hA49 := ckd3 196 910 914 919 925
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hA51 : (List.range' 204 4).map cfg.Af = [947,951,957,962] := by decide +kernel
+def hA50 := ckd3 200 929 932 938 943
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hA52 : (List.range' 208 4).map cfg.Af = [965,970,975,980] := by decide +kernel
+def hA51 := ckd3 204 947 951 957 962
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hA53 : (List.range' 212 4).map cfg.Af = [984,989,994,998] := by decide +kernel
+def hA52 := ckd3 208 965 970 975 980
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hA54 : (List.range' 216 4).map cfg.Af = [1003,1007,1012,1017] := by decide +kernel
+def hA53 := ckd3 212 984 989 994 998
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hA55 : (List.range' 220 4).map cfg.Af = [1022,1026,1030,1036] := by decide +kernel
+def hA54 := ckd3 216 1003 1007 1012 1017
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hA56 : (List.range' 224 4).map cfg.Af = [1040,1044,1049,1055] := by decide +kernel
+def hA55 := ckd3 220 1022 1026 1030 1036
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hA57 : (List.range' 228 4).map cfg.Af = [1059,1062,1068,1073] := by decide +kernel
+def hA56 := ckd3 224 1040 1044 1049 1055
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hA58 : (List.range' 232 4).map cfg.Af = [1077,1081,1087,1092] := by decide +kernel
+def hA57 := ckd3 228 1059 1062 1068 1073
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hA59 : (List.range' 236 4).map cfg.Af = [1095,1100,1105,1110] := by decide +kernel
+def hA58 := ckd3 232 1077 1081 1087 1092
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hA60 : (List.range' 240 4).map cfg.Af = [1114,1119,1124,1128] := by decide +kernel
+def hA59 := ckd3 236 1095 1100 1105 1110
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hA61 : (List.range' 244 4).map cfg.Af = [1133,1137,1142,1147] := by decide +kernel
+def hA60 := ckd3 240 1114 1119 1124 1128
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hA62 : (List.range' 248 4).map cfg.Af = [1152,1156,1160,1166] := by decide +kernel
+def hA61 := ckd3 244 1133 1137 1142 1147
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem hA63 : (List.range' 252 2).map cfg.Af = [1170,1174] := by decide +kernel
+def hA62 := ckd3 248 1152 1156 1160 1166
+
+theorem hA63 : (range' 252 2).map cfg.Af = [1170,1174] := by decide +kernel
+end
+end
 
 set_option maxRecDepth 100000 in
 theorem hAv : (List.range 254).map cfg.Af = Avals := by

@@ -1,4 +1,8 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H1_R1_H2_R1_H2_R3_H3_R1_H4_R1_H3_R1
+open Bool (and_eq_true_iff or_eq_true_iff)
+open List (all_eq_true mem_append mem_flatMap mem_toFinset)
+open Nat (cast_sum prime_three)
+open Finset (mem_erase mem_filter mem_insert mem_insert_of_mem mem_inter mem_sdiff min'_le min'_mem prod_congr prod_insert prod_pos prod_sdiff sdiff_insert sdiff_subset single_le_sum subset_empty sum_add_distrib sum_const sum_div sum_filter sum_le_sum sum_mul sum_nonneg)
 
 /-!
 For each remaining prime p, follow the least prime above three dividing p+1.
@@ -27,17 +31,17 @@ theorem parent_spec (p : ℕ) (hne : supplier p ≠ 1) :
     (supplier p).Prime ∧ 3 < supplier p ∧ supplier p ∣ p+1 := by
   by_cases h : (parents p).Nonempty
   · simp only [supplier, dif_pos h]
-    obtain ⟨hm, hlt⟩ := Finset.mem_filter.mp (Finset.min'_mem (parents p) h)
+    obtain ⟨hm, hlt⟩ := mem_filter.1 (min'_mem (parents p) h)
     exact ⟨Nat.prime_of_mem_primeFactors hm, hlt, Nat.dvd_of_mem_primeFactors hm⟩
   · simp [supplier,h] at hne
 
 theorem no_supplier (p : ℕ) (h : supplier p = 1) :
     ∀ q, q.Prime → 3 < q → ¬ q ∣ p+1 := by
   intro q hq hq3 hdiv
-  have hmem : q ∈ parents p := Finset.mem_filter.mpr
-    ⟨Nat.mem_primeFactors.mpr ⟨hq,hdiv,by omega⟩,hq3⟩
+  have hmem : q ∈ parents p := mem_filter.2
+    ⟨Nat.mem_primeFactors.2 ⟨hq,hdiv,by omega⟩,hq3⟩
   have hne : (parents p).Nonempty := ⟨q,hmem⟩
-  have hlt := (Finset.mem_filter.mp (Finset.min'_mem (parents p) hne)).2
+  have hlt := (mem_filter.1 (min'_mem (parents p) hne)).2
   simp only [supplier, dif_pos hne] at h
   omega
 
@@ -68,12 +72,12 @@ theorem budget {a P} (C : Conditions a P) : ∑ p ∈ P \ core, cost p ≤ 2 := 
     have hd' : 2187*3 ∣ 2187*(2^(a+1)*(∏ p ∈ P, p)) := by
       convert hm using 1 <;> ring
     have h3 := Nat.dvd_of_mul_dvd_mul_left (by decide : 0 < 2187) hd'
-    rcases Nat.prime_three.dvd_mul.mp h3 with h2 | hp
-    · have := Nat.prime_three.dvd_of_dvd_pow h2
+    rcases prime_three.dvd_mul.1 h3 with h2 | hp
+    · have := prime_three.dvd_of_dvd_pow h2
       norm_num at this
-    · obtain ⟨p,hpP,hdiv⟩ := (Nat.prime_three.prime.dvd_finsetProd_iff (fun p : ℕ => p)).mp hp
+    · obtain ⟨p,hpP,hdiv⟩ := (prime_three.prime.dvd_finsetProd_iff (fun p : ℕ => p)).1 hp
       exact (C.primes p hpP).2.2
-        ((Nat.prime_dvd_prime_iff_eq Nat.prime_three (C.primes p hpP).1).mp hdiv).symm
+        ((Nat.prime_dvd_prime_iff_eq prime_three (C.primes p hpP).1).mp hdiv).symm
   have hs := Finset.sum_sdiff (f := cost) C.fixed
   have hc : ∑ p ∈ core, cost p = 5 := by decide
   omega
@@ -94,20 +98,18 @@ theorem divisors {a P} (C : Conditions a P) : Divisors P := by
   have hP : ∀ p ∈ P, p.Prime ∧ p ≠ 2 := fun p hp => ⟨(C.primes p hp).1,(C.primes p hp).2.1⟩
   have eqn : (2^a+1)*(1+3^7)*(∏ p ∈ P, (p+1)) = 2^(a+1)*3^7*(∏ p ∈ P, p) := C.balance
   obtain ⟨step,_,single,_,_,sq,_,_⟩ := facts hP
-    (prime_dvd_prime_pow (z := 3) (e := 7) Nat.prime_three) eqn
+    (prime_dvd_prime_pow (z := 3) (e := 7) prime_three) eqn
   refine ⟨?_,?_,?_,?_⟩
   · intro p hp
     have pr := C.primes p hp
     have := pr.1.two_le
     exact ⟨pr.1,by omega⟩
   all_goals intro q pr gt
-  · exact step q pr (by omega) (by simpa using (show q ≠ 3 by omega))
-  · exact single q pr (by omega) (by simpa using (show q ≠ 3 by omega))
-  · exact sq q pr (by omega) (by simpa using (show q ≠ 3 by omega))
+  exacts [step q pr (by omega) (by simpa using (show q ≠ 3 by omega)), single q pr (by omega) (by simpa using (show q ≠ 3 by omega)), sq q pr (by omega) (by simpa using (show q ≠ 3 by omega))]
 
 theorem mass_interval {a P} (C : Conditions a P) (ha : 64 ≤ a) :
     lower ≤ ∏ p ∈ P, ab p ∧ (∏ p ∈ P, ab p) < upper := by
-  have pos : (0:ℚ) < ∏ p ∈ P, (p:ℚ) := Finset.prod_pos fun p hp => by
+  have pos : (0:ℚ) < ∏ p ∈ P, (p:ℚ) := prod_pos fun p hp => by
     exact_mod_cast (C.primes p hp).1.pos
   have castBal : ((2:ℚ)^a+1)*2188*(∏ p ∈ P, ((p:ℚ)+1)) =
       2^(a+1)*2187*(∏ p ∈ P, (p:ℚ)) := by
@@ -141,13 +143,13 @@ theorem mersenne_sum (R : Finset ℕ) :
     intro K hk prop
     by_cases hn : R.Nonempty
     · let r := R.min' hn
-      have hr : r∈R := Finset.min'_mem _ _
+      have hr : r∈R := min'_mem _ _
       obtain ⟨hkr,j,hj⟩ := prop r hr
       have rest : ∀ s ∈ R.erase r, 2*K<s ∧ ∃ e : ℕ, s+1=2^e := by
         intro s hs
-        obtain ⟨hne,hsR⟩ := Finset.mem_erase.mp hs
+        obtain ⟨hne,hsR⟩ := mem_erase.1 hs
         obtain ⟨_,e,he⟩ := prop s hsR
-        have hlt : r<s := lt_of_le_of_ne (Finset.min'_le R s hsR) hne.symm
+        have hlt : r<s := lt_of_le_of_ne (min'_le R s hsR) hne.symm
         have powLt : (2:ℕ)^j < 2^e := by omega
         have je : j<e := by
           by_contra! h
@@ -170,7 +172,7 @@ theorem mersenne_sum (R : Finset ℕ) :
       refine (add_le_add tail root).trans_eq ?_
       simp only [div_eq_mul_inv]
       ring
-    · rw [Finset.not_nonempty_iff_eq_empty.mp hn,Finset.sum_empty]
+    · rw [Finset.not_nonempty_iff_eq_empty.1 hn,Finset.sum_empty]
       positivity
 
 structure Prefix (P Q : Finset ℕ) (F : List ℕ) (x b : ℕ) : Prop where
@@ -197,26 +199,26 @@ theorem charged_sum {T F : Finset ℕ} (g : ℕ → ℕ) (v w r : ℕ → ℚ)
     intro p hp hn
     have eq : g p=1 := by
       by_contra h
-      exact hn (Finset.mem_filter.mpr ⟨hp,h⟩)
+      exact hn (mem_filter.2 ⟨hp,h⟩)
     rw [eq,hw1]
   have hsub : S.image g ⊆ T ∪ F := by
     intro x hx
-    obtain ⟨p,hp,rfl⟩ := Finset.mem_image.mp hx
-    exact hparent p (hST hp) (Finset.mem_filter.mp hp).2
+    obtain ⟨p,hp,rfl⟩ := Finset.mem_image.1 hx
+    exact hparent p (hST hp) (mem_filter.1 hp).2
   have himage : ∑ p ∈ S.image g, w p = ∑ p ∈ S, w (g p) := by
     apply Finset.sum_image
     intro p hp q hq eq
-    exact hinj p (hST hp) q (hST hq) (Finset.mem_filter.mp hp).2 eq
+    exact hinj p (hST hp) q (hST hq) (mem_filter.1 hp).2 eq
   have hmass : ∑ p ∈ T, w (g p) ≤ (∑ p ∈ T, w p) + ∑ s ∈ F, w s := by
     rw [hfilter,←himage]
     calc
       _ ≤ ∑ p ∈ T ∪ F, w p := Finset.sum_le_sum_of_subset_of_nonneg hsub (fun p _ _ => hw p)
       _ ≤ _ := by
         rw [← Finset.union_sdiff_self_eq_union,Finset.sum_union Finset.disjoint_sdiff]
-        exact add_le_add le_rfl (Finset.sum_le_sum_of_subset_of_nonneg Finset.sdiff_subset
+        exact add_le_add le_rfl (Finset.sum_le_sum_of_subset_of_nonneg sdiff_subset
           (fun p _ _ => hw p))
-  have h := Finset.sum_le_sum hlocal
-  simp only [Finset.sum_add_distrib] at h
+  have h := sum_le_sum hlocal
+  simp only [sum_add_distrib] at h
   linarith
 
 theorem loss_sum {P Q F x b K} (D : Divisors P) (S : Prefix P Q F x b)
@@ -228,7 +230,7 @@ theorem loss_sum {P Q F x b K} (D : Divisors P) (S : Prefix P Q F x b)
   let pure (p : ℕ) : Prop := supplier p=1 ∧ cost p=0
   let r (p : ℕ) : ℚ := (p |> cost : ℚ) * (2/(K:ℚ)) + if pure p then 2*pathWeight p else 0
   have kpos : 0 < (K:ℚ) := by exact_mod_cast hk
-  have ps {p : ℕ} (hp : p∈T) := D.prime p (Finset.mem_sdiff.mp hp).1
+  have ps {p : ℕ} (hp : p∈T) := D.prime p (mem_sdiff.1 hp).1
   have wk (p : ℕ) : 0 ≤ w p := by
     dsimp only [w]
     split
@@ -237,7 +239,7 @@ theorem loss_sum {P Q F x b K} (D : Divisors P) (S : Prefix P Q F x b)
       · rename_i h
         have gt : 3<(p:ℚ) := by exact_mod_cast (ps h).2
         unfold pathWeight
-        exact one_div_nonneg.mpr (by linarith)
+        exact one_div_nonneg.2 (by linarith)
       · positivity
   have inside {p : ℕ} (hp : p∈T) : w p=pathWeight p := by
     have g := (ps hp).2
@@ -250,13 +252,13 @@ theorem loss_sum {P Q F x b K} (D : Divisors P) (S : Prefix P Q F x b)
       supplier p ∈ T ∪ F.toFinset := by
     obtain ⟨pr,gt,dv⟩ := parent_spec p hne
     by_cases qin : supplier p∈Q
-    · exact Finset.mem_union_right _ (List.mem_toFinset.mpr (S.available p hp _ qin pr gt dv))
-    · exact Finset.mem_union_left _ (Finset.mem_sdiff.mpr
-        ⟨D.step _ pr gt p (Finset.mem_sdiff.mp hp).1 dv,qin⟩)
+    · exact Finset.mem_union_right _ (mem_toFinset.2 (S.available p hp _ qin pr gt dv))
+    · exact Finset.mem_union_left _ (mem_sdiff.2
+        ⟨D.step _ pr gt p (mem_sdiff.1 hp).1 dv,qin⟩)
   have inj (p : ℕ) (hp : p∈T) (q : ℕ) (hq : q∈T) (hn : supplier p≠1)
       (he : supplier p=supplier q) : p=q := by
     obtain ⟨pr,gt,dv⟩ := parent_spec p hn
-    exact D.single _ pr gt p (Finset.mem_sdiff.mp hp).1 q (Finset.mem_sdiff.mp hq).1 dv
+    exact D.single _ pr gt p (mem_sdiff.1 hp).1 q (mem_sdiff.1 hq).1 dv
       (he ▸ (parent_spec q (he ▸ hn)).2.2)
   have edge (p : ℕ) (hp : p∈T) : loss p+w p ≤ r p+w (supplier p) := by
     have gt : 3<(p:ℚ) := by exact_mod_cast (ps hp).2
@@ -293,15 +295,15 @@ theorem loss_sum {P Q F x b K} (D : Divisors P) (S : Prefix P Q F x b)
       linarith
   have charge := charged_sum (T := T) (F := F.toFinset) supplier loss w r wk (by simp [w]) ht inj edge
   have free (p : ℕ) (hp : p∈F.toFinset) : w p ≤ 2/(K:ℚ) := by
-    have ht : p∉T := fun h => (Finset.mem_sdiff.mp h).2 (S.free hp)
+    have ht : p∉T := fun h => (mem_sdiff.1 h).2 (S.free hp)
     by_cases h : p=1 <;> simp [w,h,ht] <;> positivity
-  have fsum := Finset.sum_le_sum free
-  simp only [Finset.sum_const,nsmul_eq_mul] at fsum
+  have fsum := sum_le_sum free
+  simp only [sum_const,nsmul_eq_mul] at fsum
   have card : (F.toFinset.card:ℚ) ≤ F.length := by exact_mod_cast List.toFinset_card_le F
   have fbound := fsum.trans (mul_le_mul_of_nonneg_right card (by positivity))
   let R := T.filter pure
   have hR (p : ℕ) (hp : p∈R) : K<p ∧ ∃ j : ℕ, p+1=2^j := by
-    obtain ⟨hT,hs,hz⟩ := Finset.mem_filter.mp hp
+    obtain ⟨hT,hs,hz⟩ := mem_filter.1 hp
     refine ⟨cut p hT,two_pow_of_no_odd_prime ?_⟩
     intro q hq hn hd
     by_cases h3 : q=3
@@ -312,7 +314,7 @@ theorem loss_sum {P Q F x b K} (D : Divisors P) (S : Prefix P Q F x b)
   have ms := mersenne_sum R K hk hR
   have rs : ∑ p ∈ T, r p =
       ((∑ p ∈ T, cost p):ℚ) * (2/(K:ℚ)) + ∑ p ∈ R, 2*pathWeight p := by
-    simp only [r,Finset.sum_add_distrib,←Finset.sum_mul, Nat.cast_sum,Finset.sum_filter,R]
+    simp only [r,sum_add_distrib,←sum_mul, cast_sum,sum_filter,R]
   have ncost : ((∑ p ∈ T, cost p):ℚ) ≤ b := by exact_mod_cast S.remaining
   have cbound := mul_le_mul_of_nonneg_right ncost (by positivity : 0≤2/(K:ℚ))
   rw [rs] at charge
@@ -327,14 +329,14 @@ theorem loss_product (T : Finset ℕ) :
   induction T using Finset.induction_on with
   | empty => simp
   | @insert q T hq ih =>
-    rw [Finset.sum_insert hq,Finset.prod_insert hq]
+    rw [Finset.sum_insert hq,prod_insert hq]
     have lo (p : ℕ) : 0 ≤ loss p := by unfold loss; positivity
     have hi : loss q ≤ 1 := by
       unfold loss
       apply (div_le_iff₀ (by positivity)).2
       simp
-    have sum := Finset.sum_nonneg (s := T) (fun p _ => lo p)
-    have bound := mul_le_mul_of_nonneg_left ih (sub_nonneg.mpr hi)
+    have sum := sum_nonneg (s := T) (fun p _ => lo p)
+    have bound := mul_le_mul_of_nonneg_left ih (sub_nonneg.2 hi)
     nlinarith [mul_nonneg (lo q) sum]
 
 def allowance (F : List ℕ) (b : ℕ) : ℕ := 2*(F.length+b)+4
@@ -343,18 +345,18 @@ theorem tail_bound {P Q F x b K} (D : Divisors P) (S : Prefix P Q F x b)
     (hk : allowance F b<K) (cut : ∀ p ∈ P \ Q, K<p) :
     (∏ p ∈ P \ Q, ab p) ≤ (K:ℚ)/((K:ℚ)-(allowance F b:ℚ)) := by
   have kpos : 0<(K:ℚ) := by exact_mod_cast (show 0<K by omega)
-  have slack : 0<(K:ℚ)-(allowance F b:ℚ) := by exact_mod_cast (sub_pos.mpr (show (allowance F b:ℚ)<K by exact_mod_cast hk))
+  have slack : 0<(K:ℚ)-(allowance F b:ℚ) := by exact_mod_cast (sub_pos.2 (show (allowance F b:ℚ)<K by exact_mod_cast hk))
   have sum : (∑ p ∈ P \ Q, loss p) ≤ (allowance F b:ℚ)/K := by
     simpa [allowance] using loss_sum D S (by omega : 0<K) cut
-  have prodPos : 0 < ∏ p ∈ P \ Q, ab p := Finset.prod_pos fun p hp => by
-    have pos : (0:ℚ)<p := by exact_mod_cast (D.prime p (Finset.mem_sdiff.mp hp).1).1.pos
+  have prodPos : 0 < ∏ p ∈ P \ Q, ab p := prod_pos fun p hp => by
+    have pos : (0:ℚ)<p := by exact_mod_cast (D.prime p (mem_sdiff.1 hp).1).1.pos
     unfold ab
     positivity
   have inv : (∏ p ∈ P \ Q, (1-loss p)) = (∏ p ∈ P \ Q, ab p)⁻¹ := by
     rw [← Finset.prod_inv_distrib]
-    apply Finset.prod_congr rfl
+    apply prod_congr rfl
     intro p hp
-    have pos : 0<(p:ℚ) := by exact_mod_cast (D.prime p (Finset.mem_sdiff.mp hp).1).1.pos
+    have pos : 0<(p:ℚ) := by exact_mod_cast (D.prime p (mem_sdiff.1 hp).1).1.pos
     unfold loss ab
     field_simp
     ring
@@ -373,15 +375,15 @@ theorem subset_complete (F : List ℕ) (U : Finset ℕ) (h : U ⊆ F.toFinset) :
   classical
   induction F generalizing U with
   | nil =>
-    have : U=∅ := Finset.subset_empty.mp (by simpa using h)
+    have : U=∅ := subset_empty.1 (by simpa using h)
     simp [this,subsetProducts]
   | cons s ss ih =>
-    simp only [subsetProducts,List.mem_append,List.mem_map]
+    simp only [subsetProducts,mem_append,List.mem_map]
     by_cases hs : s∈U
     · right
       have sub : U.erase s ⊆ ss.toFinset := by
         intro r hr
-        obtain ⟨hne,hr⟩ := Finset.mem_erase.mp hr
+        obtain ⟨hne,hr⟩ := mem_erase.1 hr
         simpa [hne] using h hr
       exact ⟨_,ih _ sub,by
         rw [mul_comm,Finset.prod_erase_mul U (fun x => x) hs]⟩
@@ -426,10 +428,10 @@ theorem above_complete {x K u e : ℕ} (hu : 0<u) (hlo : x+1<2^e*u) (hhi : 2^e*u
     · rename_i h
       have hd : 0<(x+1)/u := Nat.div_pos (by omega) hu
       by_contra! bad
-      have bound := (Nat.le_log2 hd.ne').mp (show e≤((x+1)/u).log2 by omega)
-      have := (Nat.le_div_iff_mul_le hu).mp bound
+      have bound := (Nat.le_log2 hd.ne').1 (show e≤((x+1)/u).log2 by omega)
+      have := (Nat.le_div_iff_mul_le hu).1 bound
       omega
-  have el : e≤(K+1).log2 := (Nat.le_log2 (by omega)).mpr ((Nat.le_mul_of_pos_right _ hu).trans hhi)
+  have el : e≤(K+1).log2 := (Nat.le_log2 (by omega)).2 ((Nat.le_mul_of_pos_right _ hu).trans hhi)
   have heq : 2^(e-j)*(2^j*u)=2^e*u := by
     rw [←mul_assoc,←pow_add,Nat.sub_add_cancel hj]
   have block := doubles_complete (by omega : e-j<(K+1).log2+1-j)
@@ -454,14 +456,14 @@ theorem limited_complete (F : List ℕ) (U : Finset ℕ) (sub : U ⊆ F.toFinset
   classical
   induction F generalizing U cap with
   | nil =>
-    have := Finset.subset_empty.mp (by simpa using sub : U⊆∅)
+    have := subset_empty.1 (by simpa using sub : U⊆∅)
     simp [this,limitedProducts]
   | cons s tail ih =>
     by_cases mem : s∈U
     · let V := U.erase s
       have sv : V⊆tail.toFinset := by
         intro r hr
-        obtain ⟨neq,hin⟩ := Finset.mem_erase.mp hr
+        obtain ⟨neq,hin⟩ := mem_erase.1 hr
         simpa [neq] using sub hin
       have eq : s*(∏r∈V,r) = ∏q∈U,q := by
         rw [mul_comm]; exact Finset.prod_erase_mul U (fun r => r) mem
@@ -470,10 +472,10 @@ theorem limited_complete (F : List ℕ) (U : Finset ℕ) (sub : U ⊆ F.toFinset
       have posV : 0<∏r∈V,r := Nat.pos_of_mul_pos_left prodPos
       have fits : s*(∏r∈V,r)≤cap := eq ▸ limit
       have sc : s≤cap := (Nat.le_mul_of_pos_right s posV).trans fits
-      have div : (∏r∈V,r)≤cap/s := (Nat.le_div_iff_mul_le posS).mpr (by rwa [mul_comm])
+      have div : (∏r∈V,r)≤cap/s := (Nat.le_div_iff_mul_le posS).2 (by rwa [mul_comm])
       rw [limitedProducts,if_neg (by omega : ¬(s=0 ∨ cap<s))]
       apply List.mem_append_right
-      exact List.mem_map.mpr ⟨_,ih _ sv posV div,eq⟩
+      exact List.mem_map.2 ⟨_,ih _ sv posV div,eq⟩
     · have st : U⊆tail.toFinset := by
         intro r hr
         have ne : r≠s := fun e => mem (e ▸ hr)
@@ -497,35 +499,35 @@ theorem exact_three {p : ℕ} (h : cost p≤2) :
     intro hd
     simp [cost,hd] at h
   have not3 : ¬3≤(p+1).factorization 3 := fun hh =>
-    no27 ((Nat.prime_three.pow_dvd_iff_le_factorization nz).mpr hh)
+    no27 ((prime_three.pow_dvd_iff_le_factorization nz).2 hh)
   by_cases h9 : 9∣p+1
-  · have ge : 2≤(p+1).factorization 3 := (Nat.prime_three.pow_dvd_iff_le_factorization nz).mp h9
+  · have ge : 2≤(p+1).factorization 3 := (prime_three.pow_dvd_iff_le_factorization nz).1 h9
     simp [cost,no27,h9]; omega
   · have lt : ¬2≤(p+1).factorization 3 := fun hh =>
-      h9 ((Nat.prime_three.pow_dvd_iff_le_factorization nz).mpr hh)
+      h9 ((prime_three.pow_dvd_iff_le_factorization nz).2 hh)
     by_cases h3 : 3∣p+1
     · have ge : 1≤(p+1).factorization 3 :=
-        (Nat.prime_three.pow_dvd_iff_le_factorization nz).mp (by simpa using h3)
+        (prime_three.pow_dvd_iff_le_factorization nz).1 (by simpa using h3)
       simp [cost,no27,h9,h3]; omega
     · simp [cost,no27,h9,h3,Nat.factorization_eq_zero_of_not_dvd h3]
 
 theorem shift_available {P Q F x b K p} (D : Divisors P) (S : Prefix P Q F x b)
     (hp : p ∈ P \ Q) (available : parents p ⊆ F.toFinset) (lim : p≤K) :
     (p,cost p) ∈ shifts F b x K := by
-  have pP := (Finset.mem_sdiff.mp hp).1
+  have pP := (mem_sdiff.1 hp).1
   obtain ⟨prime,pgt⟩ := D.prime p pP
-  have hcost : cost p≤b := (Finset.single_le_sum (f := cost)
+  have hcost : cost p≤b := (single_le_sum (f := cost)
     (fun i _ => Nat.zero_le (cost i)) hp).trans S.remaining
   have nz : p+1≠0 := by omega
   let U := parents p
   have sub : U⊆F.toFinset := available
   have ones (q : ℕ) (hq : q∈U) : (p+1).factorization q=1 := by
-    obtain ⟨hm,gt⟩ := Finset.mem_filter.mp hq
+    obtain ⟨hm,gt⟩ := mem_filter.1 hq
     have pr := Nat.prime_of_mem_primeFactors hm
     have dv := Nat.dvd_of_mem_primeFactors hm
-    have ge : 1≤(p+1).factorization q := (pr.pow_dvd_iff_le_factorization nz).mp (by simpa using dv)
+    have ge : 1≤(p+1).factorization q := (pr.pow_dvd_iff_le_factorization nz).1 (by simpa using dv)
     have lt : ¬2≤(p+1).factorization q := fun hh =>
-      D.sq q pr gt p pP (by simpa [pow_two] using (pr.pow_dvd_iff_le_factorization nz).mpr hh)
+      D.sq q pr gt p pP (by simpa [pow_two] using (pr.pow_dvd_iff_le_factorization nz).2 hh)
     omega
   have not2 : 2∉U := by simp [U,parents]
   have not3 : 3∉U := by simp [U,parents]
@@ -536,31 +538,31 @@ theorem shift_available {P Q F x b K p} (D : Divisors P) (S : Prefix P Q F x b)
     · simp [e2]
     by_cases e3 : q=3
     · simp [e3]
-    exact Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (Finset.mem_filter.mpr ⟨hq,by omega⟩))
+    exact mem_insert_of_mem (mem_insert_of_mem (mem_filter.2 ⟨hq,by omega⟩))
   have big := Finset.prod_subset (f := fun q => q^(p+1).factorization q) ext (by
     intro q _ hq
-    have z : (p+1).factorization q=0 := Finsupp.notMem_support_iff.mp hq
+    have z : (p+1).factorization q=0 := Finsupp.notMem_support_iff.1 hq
     simp [z])
   have fac := (Nat.prod_primeFactors_pow_factorization nz).trans big
-  rw [Finset.prod_insert (by simp [not2]),Finset.prod_insert not3] at fac
+  rw [prod_insert (by simp [not2]),prod_insert not3] at fac
   have expo : (∏ q ∈ U, q^(p+1).factorization q) = ∏ q ∈ U, q :=
-    Finset.prod_congr rfl fun q hq => by rw [ones q hq,pow_one]
+    prod_congr rfl fun q hq => by rw [ones q hq,pow_one]
   rw [expo,exact_three (hcost.trans S.two)] at fac
   have even : 2 ∣ p+1 := by
     obtain ⟨k,hk⟩ := prime.odd_of_ne_two (by omega)
     exact ⟨k+1,by omega⟩
   have epos : 1 ≤ (p+1).factorization 2 :=
-    (Nat.prime_two.pow_dvd_iff_le_factorization nz).mp (by simpa using even)
+    (Nat.prime_two.pow_dvd_iff_le_factorization nz).1 (by simpa using even)
   obtain ⟨e,ee⟩ : ∃ e, (p+1).factorization 2=e+1 := ⟨(p+1).factorization 2-1,by omega⟩
   rw [ee,pow_succ] at fac
   let u := 2*3^(cost p)*(∏ q ∈ U, q)
   have eq : 2^e*u=p+1 := by dsimp [u]; rw [fac]; ring
   have nonzero : u≠0 := by intro z; rw [z,mul_zero] at eq; omega
   have low := S.cut p hp
-  apply List.mem_flatMap.mpr
-  have pU : 0 < ∏q∈U,q := Finset.prod_pos (fun r hr => (Nat.prime_of_mem_primeFactors (Finset.mem_filter.mp hr).1).pos)
+  apply mem_flatMap.2
+  have pU : 0 < ∏q∈U,q := prod_pos (fun r hr => (Nat.prime_of_mem_primeFactors (mem_filter.1 hr).1).pos)
   have fU : (∏q∈U,q) ≤ (K+1)/2 := by
-    apply (Nat.le_div_iff_mul_le (by decide : 0<2)).mpr
+    apply (Nat.le_div_iff_mul_le (by decide : 0<2)).2
     have base : 2*(∏q∈U,q) ≤ u := by
       dsimp only [u]
       have := Nat.one_le_pow (cost p) 3 (by decide)
@@ -568,8 +570,8 @@ theorem shift_available {P Q F x b K p} (D : Divisors P) (S : Prefix P Q F x b)
     have ue : u≤2^e*u := Nat.le_mul_of_pos_left _ (by positivity)
     rw [eq] at ue
     omega
-  refine ⟨_,limited_complete F.reverse U (by simpa using sub) pU fU,List.mem_flatMap.mpr ⟨cost p,List.mem_range.mpr (by omega),?_⟩⟩
-  apply List.mem_map.mpr
+  refine ⟨_,limited_complete F.reverse U (by simpa using sub) pU fU,mem_flatMap.2 ⟨cost p,List.mem_range.2 (by omega),?_⟩⟩
+  apply List.mem_map.2
   exact ⟨_,above_complete (by omega : 0<u) (by omega : x+1<2^e*u) (by omega : 2^e*u≤K+1),by
     change (2^e*u-1,cost p) = (p,cost p)
     simp [eq]⟩
@@ -577,21 +579,21 @@ theorem shift_available {P Q F x b K p} (D : Divisors P) (S : Prefix P Q F x b)
 theorem shift_complete {P Q F x b K p} (D : Divisors P) (S : Prefix P Q F x b)
     (hp : p ∈ P \ Q) (least : ∀ r ∈ P \ Q, p≤r) (lim : p≤K) :
     (p,cost p) ∈ shifts F b x K := by
-  have pP := (Finset.mem_sdiff.mp hp).1
+  have pP := (mem_sdiff.1 hp).1
   obtain ⟨prime,pgt⟩ := D.prime p pP
   let U := parents p
   have sub : U⊆F.toFinset := by
     intro q hq
-    obtain ⟨hm,gt⟩ := Finset.mem_filter.mp hq
+    obtain ⟨hm,gt⟩ := mem_filter.1 hq
     have pr := Nat.prime_of_mem_primeFactors hm
     have dv := Nat.dvd_of_mem_primeFactors hm
     have inP := D.step q pr gt p pP dv
     have two := OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.two_mul_le pr (by omega) prime (by omega) dv
     have inQ : q∈Q := by
       by_contra hn
-      have := least q (Finset.mem_sdiff.mpr ⟨inP,hn⟩)
+      have := least q (mem_sdiff.2 ⟨inP,hn⟩)
       omega
-    exact List.mem_toFinset.mpr (S.available p hp q inQ pr gt dv)
+    exact mem_toFinset.2 (S.available p hp q inQ pr gt dv)
   exact shift_available D S hp sub lim
 
 structure State where
@@ -614,41 +616,41 @@ structure Fits {a P} (_C : Conditions a P) (Q : Finset ℕ) (s : State) : Prop w
 theorem can_advance {a P Q s p} {C : Conditions a P} (D : Divisors P) (H : Fits C Q s)
     (hp : p ∈ P \ Q) (least : ∀ r ∈ P \ Q, p≤r) :
     Fits C (insert p Q) (advance s (p,cost p)) := by
-  obtain ⟨pP,pQ⟩ := Finset.mem_sdiff.mp hp
+  obtain ⟨pP,pQ⟩ := mem_sdiff.1 hp
   have pg := (D.prime p pP).2
   have old {r : ℕ} (hr : r ∈ P \ insert p Q) : r∈P\Q ∧ r≠p := by
-    rw [Finset.sdiff_insert] at hr
-    exact ⟨(Finset.mem_erase.mp hr).2,(Finset.mem_erase.mp hr).1⟩
+    rw [sdiff_insert] at hr
+    exact ⟨(mem_erase.1 hr).2,(mem_erase.1 hr).1⟩
   have costLe : cost p≤ s.budget :=
-    (Finset.single_le_sum (f := cost) (fun i _ => Nat.zero_le (cost i)) hp).trans H.pref.remaining
+    (single_le_sum (f := cost) (fun i _ => Nat.zero_le (cost i)) hp).trans H.pref.remaining
   constructor
   · constructor
     · exact Finset.insert_subset pP H.pref.sub
     · exact H.pref.init.trans (Finset.subset_insert _ _)
     · intro q hq
-      simp only [advance,List.mem_toFinset,List.mem_append,List.mem_filter,List.mem_singleton] at hq
+      simp only [advance,mem_toFinset,mem_append,List.mem_filter,List.mem_singleton] at hq
       rcases hq with h|eq
-      · exact Finset.mem_insert_of_mem (H.pref.free (List.mem_toFinset.mpr h.1))
+      · exact mem_insert_of_mem (H.pref.free (mem_toFinset.2 h.1))
       · exact eq ▸ Finset.mem_insert_self _ _
     · intro q hq
       exact lt_of_le_of_ne (least q (old hq).1) (old hq).2.symm
     · intro r hr q hq pr gt dv
-      simp only [advance,List.mem_append,List.mem_filter,List.mem_singleton]
-      rcases Finset.mem_insert.mp hq with eq|qin
+      simp only [advance,mem_append,List.mem_filter,List.mem_singleton]
+      rcases mem_insert.1 hq with eq|qin
       · exact Or.inr eq
       · left
         refine ⟨H.pref.available r (old hr).1 q qin pr gt dv,?_⟩
         have no : ¬q∣p+1 := fun hd => (old hr).2
-          (D.single q pr gt r (Finset.mem_sdiff.mp (old hr).1).1 p pP dv hd)
+          (D.single q pr gt r (mem_sdiff.1 (old hr).1).1 p pP dv hd)
         simp [no]
     · change ∑ r ∈ P \ insert p Q, cost r ≤ s.budget-cost p
-      rw [Finset.sdiff_insert]
+      rw [sdiff_insert]
       have eq := Finset.sum_erase_add (P \ Q) cost hp
       have := H.pref.remaining
       omega
     · exact (Nat.sub_le _ _).trans H.pref.two
   · exact Nat.mul_pos H.positive (by omega)
-  · rw [Finset.prod_insert pQ,H.ratio]
+  · rw [prod_insert pQ,H.ratio]
     change ab p * ((s.num:ℚ)/s.den) = ((s.num*(p+1):ℕ):ℚ)/((s.den*p:ℕ):ℚ)
     push_cast
     have pp : 0 < (p:ℚ) := by exact_mod_cast (show 0<p by omega)
@@ -692,7 +694,7 @@ theorem least_below {a P Q s k} {C : Conditions a P} (D : Divisors P) (ha : 64�
   have existsSmall : ∃p∈P\Q, p≤k := by
     by_contra! no
     have bd := tail_bound D H.pref hk no
-    have eq := Finset.prod_sdiff (f := ab) H.pref.sub
+    have eq := prod_sdiff (f := ab) H.pref.sub
     rw [H.ratio] at eq
     have pos : 0 < (s.den:ℚ) := by exact_mod_cast H.positive
     have ck : (allowance s.free s.budget:ℚ) < k := by exact_mod_cast hk
@@ -702,14 +704,14 @@ theorem least_below {a P Q s k} {C : Conditions a P} (D : Divisors P) (ha : 64�
     have marker : lower = (lowNum:ℚ)/lowDen := by norm_num [lower,upper,lowNum,lowDen]
     have rat : (k:ℚ)/((k:ℚ)-allowance s.free s.budget)*((s.num:ℚ)/s.den) < lower := by
       rw [marker,div_mul_div_comm]
-      apply (div_lt_div_iff₀ (mul_pos (sub_pos.mpr ck) pos) (by norm_num [lowDen])).2
+      apply (div_lt_div_iff₀ (mul_pos (sub_pos.2 ck) pos) (by norm_num [lowDen])).2
       linarith
     have h := (mul_le_mul_of_nonneg_right bd (by positivity : 0≤(s.num:ℚ)/s.den)).trans_lt rat
     rw [eq] at h
     exact (not_lt_of_ge (mass_interval C ha).1) h
   obtain ⟨p,hp,lim⟩ := existsSmall
   let q := (P\Q).min' ⟨p,hp⟩
-  exact ⟨q,Finset.min'_mem _ _,fun r hr => Finset.min'_le _ r hr,(Finset.min'_le _ p hp).trans lim⟩
+  exact ⟨q,min'_mem _ _,fun r hr => min'_le _ r hr,(min'_le _ p hp).trans lim⟩
 
 def properFactor (q d : ℕ) : Bool := decide (1<d ∧ d<q ∧ d∣q)
 
@@ -722,11 +724,11 @@ def keep (factor : ℕ → ℕ) (s : State) (q : ℕ) : Bool :=
 
 theorem keep_prime {a P Q s p} {C : Conditions a P} (D : Divisors P) (H : Fits C Q s)
     (hp : p∈P\Q) (factor : ℕ → ℕ) : keep factor s p = true := by
-  obtain ⟨pP,pQ⟩ := Finset.mem_sdiff.mp hp
+  obtain ⟨pP,pQ⟩ := mem_sdiff.1 hp
   have no (d : ℕ) : properFactor p d=false := by
     apply decide_eq_false
     rintro ⟨gt,lt,dv⟩
-    rcases (Nat.dvd_prime (D.prime p pP).1).mp dv with eq|eq <;> omega
+    rcases (Nat.dvd_prime (D.prime p pP).1).1 dv with eq|eq <;> omega
   have pc : p∉core := fun h => pQ (H.pref.init h)
   have nine := C.noNine p pP pc
   have n47 : p≠47 := fun eq => C.no47 (eq ▸ pP)
@@ -757,7 +759,7 @@ theorem mass_prefix {a P Q s p} {C : Conditions a P} (D : Divisors P)
     have expanded : X*(p+1)<((Y-X)+X)*p := by rwa [←split]
     simp only [Nat.add_mul,Nat.mul_succ] at expanded
     omega
-  have low : X/(Y-X)<p := (Nat.div_lt_iff_lt_mul (Nat.sub_pos_of_lt xy)).mpr
+  have low : X/(Y-X)<p := (Nat.div_lt_iff_lt_mul (Nat.sub_pos_of_lt xy)).2
     (by simpa only [Nat.mul_comm] using limit)
   exact {H.pref with cut := fun r hr => (max_lt (H.pref.cut r hr) (low.trans_le (least r hr)))}
 
@@ -772,8 +774,8 @@ theorem branch_sound {s : State} {k : ℕ} (factor : ℕ → ℕ) (valid : adequ
   intro a P C ha Q fit
   obtain ⟨p,hp,least,lim⟩ := least_below (divisors C) ha fit valid
   apply next (advance s (p,cost p)) _ C ha (insert p Q) (can_advance (divisors C) fit hp least)
-  apply List.mem_map.mpr
-  refine ⟨(p,cost p),List.mem_filter.mpr ⟨?_,keep_prime (divisors C) fit hp factor⟩,rfl⟩
+  apply List.mem_map.2
+  refine ⟨(p,cost p),List.mem_filter.2 ⟨?_,keep_prime (divisors C) fit hp factor⟩,rfl⟩
   exact shift_complete (divisors C) (mass_prefix (divisors C) fit ha hp least) hp least lim
 
 def walk (factor : ℕ → ℕ) (stop : State → Bool) : ℕ → State → Bool
@@ -787,19 +789,19 @@ theorem walk_sound (factor : ℕ → ℕ) (stop : State → Bool)
   induction d generalizing s with
   | zero =>
     intro h
-    rcases Bool.or_eq_true_iff.mp h with hs|ha
+    rcases or_eq_true_iff.1 h with hs|ha
     · exact saved s hs
     · intro a P C h64 Q fit
       exact impossible_above (divisors C) h64 fit ha
   | succ d ih =>
     intro h
-    rcases Bool.or_eq_true_iff.mp h with h|h
-    · rcases Bool.or_eq_true_iff.mp h with hs|ha
+    rcases or_eq_true_iff.1 h with h|h
+    · rcases or_eq_true_iff.1 h with hs|ha
       · exact saved s hs
       · intro a P C h64 Q fit
         exact impossible_above (divisors C) h64 fit ha
-    · obtain ⟨valid,cont⟩ := Bool.and_eq_true_iff.mp h
-      exact branch_sound factor valid (fun t ht => ih t (List.all_eq_true.mp cont t ht))
+    · obtain ⟨valid,cont⟩ := and_eq_true_iff.1 h
+      exact branch_sound factor valid (fun t ht => ih t (all_eq_true.mp cont t ht))
 
 def initial : State := ⟨3,[13,37,61,127],2,∏ p ∈ core, (p+1),∏ p ∈ core, p⟩
 
@@ -811,12 +813,12 @@ theorem start {a P} (C : Conditions a P) : Fits C core initial := by
     · exact Finset.Subset.rfl
     · decide
     · intro p hp
-      exact (D.prime p (Finset.mem_sdiff.mp hp).1).2
+      exact (D.prime p (mem_sdiff.1 hp).1).2
     · intro p hp q hq pr gt dv
-      obtain ⟨pP,pc⟩ := Finset.mem_sdiff.mp hp
+      obtain ⟨pP,pc⟩ := mem_sdiff.1 hp
       have fixed (s t : ℕ) (hs : s.Prime) (hg : 3<s) (ht : t∈core) (hd : s∣t+1) (h : s∣p+1) : False :=
         pc ((D.single s hs hg p pP t (C.fixed ht) h hd) ▸ ht)
-      simp only [core,Finset.mem_insert,Finset.mem_singleton] at hq
+      simp only [core,mem_insert,Finset.mem_singleton] at hq
       rcases hq with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
       · exact False.elim (fixed 5 19 pr gt (by decide) (by decide) dv)
       · exact False.elim (fixed 7 13 pr gt (by decide) (by decide) dv)
@@ -829,9 +831,7 @@ theorem start {a P} (C : Conditions a P) : Fits C core initial := by
       · exact False.elim (fixed 43 257 pr gt (by decide) (by decide) dv)
       · decide
       · decide
-      · exact False.elim (fixed 137 547 pr gt (by decide) (by decide) dv)
-      · exact False.elim ((C.closedEnds p pP).1 dv)
-      · exact False.elim ((C.closedEnds p pP).2 dv)
+      exacts [False.elim (fixed 137 547 pr gt (by decide) (by decide) dv), False.elim ((C.closedEnds p pP).1 dv), False.elim ((C.closedEnds p pP).2 dv)]
     · exact budget C
     · decide
   · decide
@@ -856,24 +856,24 @@ theorem inner_mem {T : Finset ℕ} {p : ℕ} (h : inner T p ≠ 1) :
 theorem inner_empty {T : Finset ℕ} {p : ℕ} (h : inner T p = 1) :
     ∀ q ∈ parents p, q ∉ T := by
   intro q hp hT
-  have ne : (parents p ∩ T).Nonempty := ⟨q,Finset.mem_inter.mpr ⟨hp,hT⟩⟩
-  have hm := (Finset.mem_filter.mp (Finset.mem_inter.mp (Finset.min'_mem _ ne)).1).2
+  have ne : (parents p ∩ T).Nonempty := ⟨q,mem_inter.2 ⟨hp,hT⟩⟩
+  have hm := (mem_filter.1 (mem_inter.1 (min'_mem _ ne)).1).2
   simp only [inner,dif_pos ne] at h
   omega
 
 theorem parent_divides {p q : ℕ} (hm : q∈parents p) : q.Prime ∧ 3<q ∧ q∣p+1 := by
-  obtain ⟨hf,gt⟩ := Finset.mem_filter.mp hm
+  obtain ⟨hf,gt⟩ := mem_filter.1 hm
   exact ⟨Nat.prime_of_mem_primeFactors hf,gt,Nat.dvd_of_mem_primeFactors hf⟩
 
 theorem root_available {P Q F x b} (D : Divisors P) (S : Prefix P Q F x b)
     {p : ℕ} (hp : p ∈ P\Q) (root : inner (P\Q) p=1) : parents p ⊆ F.toFinset := by
   intro q hq
   obtain ⟨pr,gt,dv⟩ := parent_divides hq
-  have inP := D.step q pr gt p (Finset.mem_sdiff.mp hp).1 dv
+  have inP := D.step q pr gt p (mem_sdiff.1 hp).1 dv
   have inQ : q ∈ Q := by
     by_contra miss
-    exact inner_empty root q hq (Finset.mem_sdiff.mpr ⟨inP,miss⟩)
-  exact List.mem_toFinset.mpr (S.available p hp q inQ pr gt dv)
+    exact inner_empty root q hq (mem_sdiff.2 ⟨inP,miss⟩)
+  exact mem_toFinset.2 (S.available p hp q inQ pr gt dv)
 
 /-- No known prime can be charged by two different roots. -/
 theorem total_parent_prices {P R F : Finset ℕ} (D : Divisors P) (Rsub : R ⊆ P)
@@ -882,24 +882,24 @@ theorem total_parent_prices {P R F : Finset ℕ} (D : Divisors P) (Rsub : R ⊆ 
   classical
   have expand (p : ℕ) (hp : p∈R) :
       (∑ q ∈ parents p, price q) = ∑ q ∈ F, if q ∈ parents p then price q else 0 := by
-    rw [← Finset.sum_filter]
+    rw [← sum_filter]
     have eq : F.filter (· ∈ parents p) = parents p := by
       ext q
-      simp only [Finset.mem_filter]
+      simp only [mem_filter]
       exact ⟨And.right,fun h => ⟨avail p hp h,h⟩⟩
     rw [eq]
   calc
     _ = ∑ p ∈ R, ∑ q ∈ F, if q ∈ parents p then price q else 0 := Finset.sum_congr rfl expand
     _ = ∑ q ∈ F, ∑ p ∈ R, if q ∈ parents p then price q else 0 := Finset.sum_comm
     _ ≤ ∑ q ∈ F, price q := by
-      apply Finset.sum_le_sum
+      apply sum_le_sum
       intro q _
-      rw [← Finset.sum_filter,Finset.sum_const,nsmul_eq_mul]
+      rw [← sum_filter,sum_const,nsmul_eq_mul]
       have unique : (R.filter (fun p => q∈parents p)).card ≤ 1 := by
-        apply Finset.card_le_one.mpr
+        apply Finset.card_le_one.2
         intro p hp t ht
-        obtain ⟨pR,pq⟩ := Finset.mem_filter.mp hp
-        obtain ⟨tR,tq⟩ := Finset.mem_filter.mp ht
+        obtain ⟨pR,pq⟩ := mem_filter.1 hp
+        obtain ⟨tR,tq⟩ := mem_filter.1 ht
         obtain ⟨pr,gt,dv⟩ := parent_divides pq
         exact D.single q pr gt p (Rsub pR) t (Rsub tR) dv (parent_divides tq).2.2
       have k : ((R.filter (fun p => q∈parents p)).card:ℚ) ≤ 1 := by exact_mod_cast unique
@@ -924,22 +924,22 @@ theorem forest_loss {P T : Finset ℕ} (D : Divisors P) (sub : T ⊆ P)
   have wp (p : ℕ) : 0≤w p := by
     by_cases hp : p∈T <;> simp [w,hp,nonneg p]
   have parent (p : ℕ) (_ : p∈T) (hn : g p≠1) : g p∈T∪(∅:Finset ℕ) := by
-    exact Finset.mem_union_left _ (Finset.mem_inter.mp (inner_mem hn)).2
+    exact Finset.mem_union_left _ (mem_inter.1 (inner_mem hn)).2
   have inj (p : ℕ) (hp : p∈T) (q : ℕ) (hq : q∈T) (hn : g p≠1) (eq : g p=g q) : p=q := by
-    obtain ⟨pr,gt,dv⟩ := parent_divides (Finset.mem_inter.mp (inner_mem hn)).1
+    obtain ⟨pr,gt,dv⟩ := parent_divides (mem_inter.1 (inner_mem hn)).1
     have hnq : g q ≠ 1 := eq ▸ hn
-    have dvq := (parent_divides (Finset.mem_inter.mp (inner_mem hnq)).1).2.2
+    have dvq := (parent_divides (mem_inter.1 (inner_mem hnq)).1).2.2
     change g q ∣ q+1 at dvq
     have same : g p ∣ q+1 := eq ▸ dvq
     exact D.single _ pr gt p (sub hp) q (sub hq) dv same
   have local_bound (p : ℕ) (hp : p∈T) : loss p+w p ≤ r p+w (g p) := by
     by_cases hn : g p=1
     · simp [w,r,hp,hn,one]
-    · obtain ⟨hm,ht⟩ := Finset.mem_inter.mp (inner_mem hn)
+    · obtain ⟨hm,ht⟩ := mem_inter.1 (inner_mem hn)
       have ht' : g p ∈ T := ht
       simpa [w,r,hp,hn,ht'] using edge p hp (g p) hm ht
   have bound := charged_sum g loss w r wp (by simp [w,one]) parent inj local_bound
-  simpa [roots,r,g,Finset.sum_filter] using bound
+  simpa [roots,r,g,sum_filter] using bound
 
 abbrev bare (p : ℕ) : Prop := parents p=∅ ∧ cost p=0
 
@@ -951,8 +951,8 @@ theorem bare_power {p : ℕ} (hp : bare p) : ∃ j : ℕ, p+1=2^j := by
     obtain ⟨_,hz⟩ := hp
     by_cases h : 27∣p+1 <;> by_cases k : 9∣p+1 <;> simp [cost,h,k,dv] at hz
   · have := pr.two_le
-    have hm : q ∈ parents p := Finset.mem_filter.mpr
-      ⟨Nat.mem_primeFactors.mpr ⟨pr,dv,by omega⟩,by omega⟩
+    have hm : q ∈ parents p := mem_filter.2
+      ⟨Nat.mem_primeFactors.2 ⟨pr,dv,by omega⟩,by omega⟩
     simpa [hp.1] using hm
 
 /-- A separate price for each available odd prime, a common price for a factor
@@ -970,30 +970,30 @@ theorem priced_loss {P Q F x b M} (D : Divisors P) (S : Prefix P Q F x b)
   let R := roots T
   let B := R.filter bare
   have rt : R⊆T := Finset.filter_subset _ _
-  have sub : T⊆P := Finset.sdiff_subset
+  have sub : T⊆P := sdiff_subset
   have sp := total_parent_prices D (rt.trans sub)
-    (fun p hp => root_available D S (rt hp) (Finset.mem_filter.mp hp).2) price upos
+    (fun p hp => root_available D S (rt hp) (mem_filter.1 hp).2) price upos
   have sb : (∑ p∈R, cost p) ≤ b := (Finset.sum_le_sum_of_subset_of_nonneg rt
     (fun p _ _ => Nat.zero_le (cost p))).trans S.remaining
   have sc : ((∑ p∈R, cost p):ℚ)*price3 ≤ (b:ℚ)*price3 :=
     mul_le_mul_of_nonneg_right (by exact_mod_cast sb) tpos
   have bm := mersenne_sum B M mpos (fun p hp =>
-    ⟨(barebound p (Finset.mem_filter.mp hp).1 (Finset.mem_filter.mp hp).2).1,
-      bare_power (Finset.mem_filter.mp hp).2⟩)
+    ⟨(barebound p (mem_filter.1 hp).1 (mem_filter.1 hp).2).1,
+      bare_power (mem_filter.1 hp).2⟩)
   have point (p : ℕ) (hp : p∈R) : loss p+weight p ≤
       (cost p:ℚ)*price3 + (∑ q∈parents p,price q) + (if bare p then 2*pathWeight p else 0) := by
     by_cases hb : bare p
     · rw [if_pos hb]
-      have non : 0 ≤ ∑ q∈parents p,price q := Finset.sum_nonneg (fun q _ => upos q)
+      have non : 0 ≤ ∑ q∈parents p,price q := sum_nonneg (fun q _ => upos q)
       have nc : 0≤(cost p:ℚ)*price3 := mul_nonneg (by positivity) tpos
       linarith [(barebound p hp hb).2]
     · simpa [hb] using rootbound p hp hb
-  have sums := Finset.sum_le_sum point
+  have sums := sum_le_sum point
   have exactSum : (∑ p∈R, ((cost p:ℚ)*price3+(∑ q∈parents p,price q)+
       (if bare p then 2*pathWeight p else 0))) =
       ((∑ p∈R,cost p):ℚ)*price3 + (∑ p∈R,∑ q∈parents p,price q) +
       (∑ p∈B,2*pathWeight p) := by
-    simp only [Finset.sum_add_distrib,Finset.sum_mul,Nat.cast_sum,B,Finset.sum_filter]
+    simp only [sum_add_distrib,sum_mul,cast_sum,B,sum_filter]
   exact (((forest_loss D sub weight wpos edge).trans sums).trans_eq exactSum).trans
     (add_le_add (add_le_add sc sp) bm)
 
@@ -1055,18 +1055,18 @@ theorem all_users {P Q F x b} (D : Divisors P) (S : Prefix P Q F x b)
     {p : ℕ} (hp : p∈P\Q) (root : inner (P\Q) p=1) :
     F.toFinset.filter (fun q => q∣p+1) = parents p := by
   ext q
-  simp only [Finset.mem_filter]
+  simp only [mem_filter]
   constructor
   · rintro ⟨hf,dv⟩
     obtain ⟨pr,gt⟩ := D.prime q (S.sub (S.free hf))
-    exact Finset.mem_filter.mpr ⟨Nat.mem_primeFactors.mpr ⟨pr,dv,by omega⟩,gt⟩
+    exact mem_filter.2 ⟨Nat.mem_primeFactors.2 ⟨pr,dv,by omega⟩,gt⟩
   · intro hq
     exact ⟨root_available D S hp root hq,(parent_divides hq).2.2⟩
 
 theorem payment_quotient (s : State) (o : Offer) (p v : ℕ) :
     ((payment s o p v:ℕ):ℚ)/(unit:ℚ) =
       (v:ℚ)*((o.three:ℚ)/unit) + ∑ q∈users s p,(o.ticket q:ℚ)/unit := by
-  simp only [payment,Nat.cast_add,Nat.cast_mul,Nat.cast_sum,←Finset.sum_div,add_div,mul_div_assoc]
+  simp only [payment,Nat.cast_add,Nat.cast_mul,cast_sum,←sum_div,add_div,mul_div_assoc]
 
 theorem ordinary_price {p credit : ℕ} (g : 3<p) (ok : 2*unit≤(p-1)*credit) :
     loss p+pathWeight p ≤ (credit:ℚ)/unit := by
@@ -1088,13 +1088,13 @@ theorem far_payment (s : State) (o : Offer) {p : ℕ} (far : o.h<p)
     2*unit≤(p-1)*payment s o p (cost p) := by
   have hh : o.h≤p-1 := by omega
   by_cases hz : cost p=0
-  · have hn : (users s p).Nonempty := Finset.nonempty_iff_ne_empty.mpr (fun e => nonempty ⟨hz,e⟩)
+  · have hn : (users s p).Nonempty := Finset.nonempty_iff_ne_empty.2 (fun e => nonempty ⟨hz,e⟩)
     obtain ⟨q,hq⟩ := hn
     have pay : o.ticket q ≤ payment s o p (cost p) := by
-      have le := Finset.single_le_sum (f := o.ticket) (fun i _ => Nat.zero_le (o.ticket i)) hq
+      have le := single_le_sum (f := o.ticket) (fun i _ => Nat.zero_le (o.ticket i)) hq
       simp only [payment,hz,Nat.zero_mul,Nat.zero_add]
       exact le
-    exact (tickets q (Finset.mem_filter.mp hq).1).trans (Nat.mul_le_mul hh pay)
+    exact (tickets q (mem_filter.1 hq).1).trans (Nat.mul_le_mul hh pay)
   · have small := Nat.le_mul_of_pos_left o.three (show 0<cost p by omega)
     have pay : o.three ≤ payment s o p (cost p) := small.trans (Nat.le_add_right _ _)
     exact t.trans (Nat.mul_le_mul hh pay)
@@ -1103,23 +1103,23 @@ theorem gap_lower {a P Q s} {C : Conditions a P} (D : Divisors P) (H : Fits C Q 
     (ha : 64≤a) : 1 - ((s.num:ℚ)/s.den)/lower ≤ ∑ p∈P\Q,loss p := by
   have lp : 0<lower := by norm_num [lower,upper]
   have positive (V : Finset ℕ) (sub : V⊆P) : 0<∏ p∈V,ab p := by
-    apply Finset.prod_pos
+    apply prod_pos
     intro p hp
     have pos : 0<(p:ℚ) := by exact_mod_cast (D.prime p (sub hp)).1.pos
     unfold ab
     positivity
   have totalP := positive P Finset.Subset.rfl
-  have tailP := positive (P\Q) Finset.sdiff_subset
+  have tailP := positive (P\Q) sdiff_subset
   have prefP := positive Q H.pref.sub
   have inverse : (∏ p∈P\Q, (1-loss p)) = (∏ p∈P\Q,ab p)⁻¹ := by
     rw [←Finset.prod_inv_distrib]
-    apply Finset.prod_congr rfl
+    apply prod_congr rfl
     intro p hp
-    have pp : 0<(p:ℚ) := by exact_mod_cast (D.prime p (Finset.mem_sdiff.mp hp).1).1.pos
+    have pp : 0<(p:ℚ) := by exact_mod_cast (D.prime p (mem_sdiff.1 hp).1).1.pos
     unfold ab loss
     field_simp
     ring
-  have product := Finset.prod_sdiff (f:=ab) H.pref.sub
+  have product := prod_sdiff (f:=ab) H.pref.sub
   have ratio : (∏ p∈P\Q,ab p)⁻¹ = (∏ p∈Q,ab p)/(∏ p∈P,ab p) := by
     rw [←one_div]
     apply (div_eq_div_iff tailP.ne' totalP.ne').2
@@ -1151,23 +1151,23 @@ theorem affordable_bound (s : State) (o : Offer) (hd : 0<s.den) (hm : 0<o.m)
 theorem useful_offer {a P Q s} {C : Conditions a P} (D : Divisors P) (H : Fits C Q s)
     (ha : 64≤a) (factor : ℕ → ℕ) (o : Offer) (ok : offerOK factor s o=true)
     (cut : ∀ p∈P\Q, o.k<p) : False := by
-  obtain ⟨h,rows⟩ := Bool.and_eq_true_iff.mp ok
-  obtain ⟨fallback,afford⟩ := Bool.and_eq_true_iff.mp h
+  obtain ⟨h,rows⟩ := and_eq_true_iff.1 ok
+  obtain ⟨fallback,afford⟩ := and_eq_true_iff.1 h
   obtain ⟨mpos,mh,nthree,ntick⟩ := of_decide_eq_true fallback
   let S : Prefix P Q s.free o.k s.budget := {H.pref with cut := cut}
   let R := roots (P\Q)
-  have facts {p : ℕ} (hp : p∈R) : p∈P\Q ∧ inner (P\Q) p=1 := Finset.mem_filter.mp hp
+  have facts {p : ℕ} (hp : p∈R) : p∈P\Q ∧ inner (P\Q) p=1 := mem_filter.1 hp
   have shape {p : ℕ} (hp : p∈R) := all_users D S (facts hp).1 (facts hp).2
   have checked {p : ℕ} (hp : p∈R) (small : p≤o.h) :
       (if cost p=0 ∧ users s p=∅ then decide (o.m<p)
        else decide (2*unit≤(p-1)*payment s o p (cost p)))=true := by
     have mem := shift_available D S (facts hp).1 (root_available D S (facts hp).1 (facts hp).2) small
-    have row := List.all_eq_true.mp rows (p,cost p) mem
+    have row := all_eq_true.mp rows (p,cost p) mem
     have keep := keep_prime D H (facts hp).1 factor
     simpa [auditRow,keep] using row
   have barebound (p : ℕ) (hp : p∈R) (hb : bare p) :
       o.m<p ∧ loss p+pathWeight p≤2*pathWeight p := by
-    have gp : 3<(p:ℚ) := by exact_mod_cast (D.prime p (Finset.mem_sdiff.mp (facts hp).1).1).2
+    have gp : 3<(p:ℚ) := by exact_mod_cast (D.prime p (mem_sdiff.1 (facts hp).1).1).2
     have less : loss p≤pathWeight p := one_div_le_one_div_of_le
       (by linarith : 0<(p:ℚ)-1) (by linarith)
     refine ⟨?_,by linarith⟩
@@ -1184,25 +1184,21 @@ theorem useful_offer {a P Q s} {C : Conditions a P} (D : Divisors P) (H : Fits C
       by_cases small : p≤o.h
       · simpa only [if_neg nz,decide_eq_true_eq] using checked hp small
       · exact far_payment s o (by omega) nthree ntick nz
-    have bound := ordinary_price (D.prime p (Finset.mem_sdiff.mp (facts hp).1).1).2 pay
+    have bound := ordinary_price (D.prime p (mem_sdiff.1 (facts hp).1).1).2 pay
     rwa [payment_quotient,sub] at bound
   have ppos (p : ℕ) (hp : p∈P\Q) : 0≤pathWeight p := by
-    have gt : 3<(p:ℚ) := by exact_mod_cast (D.prime p (Finset.mem_sdiff.mp hp).1).2
+    have gt : 3<(p:ℚ) := by exact_mod_cast (D.prime p (mem_sdiff.1 hp).1).2
     unfold pathWeight
-    exact one_div_nonneg.mpr (by linarith)
+    exact one_div_nonneg.2 (by linarith)
   have upperBound := priced_loss D S pathWeight (fun q => (o.ticket q:ℚ)/unit) ((o.three:ℚ)/unit)
     ppos (fun _ => by positivity) (by positivity) mpos
-    (fun p hp _ hq _ => ordinary_edge D (Finset.mem_sdiff.mp hp).1 hq) barebound rootbound
+    (fun p hp _ hq _ => ordinary_edge D (mem_sdiff.1 hp).1 hq) barebound rootbound
   have funds : (s.budget:ℚ)*((o.three:ℚ)/unit)+(∑q∈s.free.toFinset,(o.ticket q:ℚ)/unit) =
       (pool s o:ℚ)/unit := by
-    simp only [pool,Nat.cast_add,Nat.cast_mul,Nat.cast_sum,←Finset.sum_div,add_div,mul_div_assoc]
+    simp only [pool,Nat.cast_add,Nat.cast_mul,cast_sum,←sum_div,add_div,mul_div_assoc]
   rw [funds] at upperBound
   exact (not_lt_of_ge (gap_lower D H ha)) (upperBound.trans_lt (affordable_bound s o H.positive mpos afford))
 
-end OMA.SuppliersT61127F.Search
-
-
-namespace OMA.SuppliersT61127F.Search
 
 theorem offered_branch {s : State} (o : Offer) (factor : ℕ → ℕ)
     (good : offerOK factor s o=true) (next : ∀ t∈branches factor s o.k, impossible t) : impossible s := by
@@ -1213,11 +1209,11 @@ theorem offered_branch {s : State} (o : Offer) (factor : ℕ → ℕ)
     exact useful_offer D fit ha factor o good none
   obtain ⟨r,hr,rk⟩ := found
   let p := (P\Q).min' ⟨r,hr⟩
-  have hp : p∈P\Q := Finset.min'_mem _ _
-  have least : ∀ t∈P\Q, p≤t := fun t ht => Finset.min'_le _ t ht
+  have hp : p∈P\Q := min'_mem _ _
+  have least : ∀ t∈P\Q, p≤t := fun t ht => min'_le _ t ht
   have pk := (least r hr).trans rk
   apply next (advance s (p,cost p)) _ C ha (insert p Q) (can_advance D fit hp least)
-  exact List.mem_map.mpr ⟨(p,cost p),List.mem_filter.mpr
+  exact List.mem_map.2 ⟨(p,cost p),List.mem_filter.2
     ⟨shift_complete D (mass_prefix D fit ha hp least) hp least pk,keep_prime D fit hp factor⟩,rfl⟩
 
 
@@ -1238,7 +1234,7 @@ theorem test_double {cap u t y fuel : ℕ} {test : ℕ → Bool} (size : t≤fue
     · simp [doubles,high] at mem
     · rw [testDoubles,if_neg high] at pass
       rw [doubles,if_neg high,List.mem_cons] at mem
-      obtain ⟨now,later⟩ := Bool.and_eq_true_iff.mp pass
+      obtain ⟨now,later⟩ := and_eq_true_iff.1 pass
       rcases mem with rfl|mem
       · exact now
       · exact ih (by omega) later mem
@@ -1272,17 +1268,17 @@ theorem test_prod {test : ℕ → Bool} {ss : List ℕ} {cap a u : ℕ}
     have one : u=1 := by simpa [limitedProducts] using mem
     simpa [one,testProducts] using pass
   | cons s ss ih =>
-    obtain ⟨left,right⟩ := Bool.and_eq_true_iff.mp pass
+    obtain ⟨left,right⟩ := and_eq_true_iff.1 pass
     by_cases excluded : s=0 ∨ cap<s
     · rw [limitedProducts,if_pos excluded] at mem
       exact ih left mem
     · have z : s≠0 := fun eq => excluded (Or.inl eq)
       have h : ¬cap<s := fun eq => excluded (Or.inr eq)
       simp only [beq_iff_eq, Bool.or_eq_true,decide_eq_true_eq,z,h,false_or] at right
-      rw [limitedProducts,if_neg excluded,List.mem_append] at mem
+      rw [limitedProducts,if_neg excluded,mem_append] at mem
       rcases mem with kept|extra
       · exact ih left kept
-      · obtain ⟨d,hd,rfl⟩ := List.mem_map.mp extra
+      · obtain ⟨d,hd,rfl⟩ := List.mem_map.1 extra
         simpa [Nat.mul_assoc,Nat.mul_left_comm,Nat.mul_comm] using ih right hd
 
 def testShifts (F : List ℕ) (b x K : ℕ) (test : ℕ×ℕ → Bool) : Bool :=
@@ -1291,20 +1287,20 @@ def testShifts (F : List ℕ) (b x K : ℕ) (test : ℕ×ℕ → Bool) : Bool :=
 
 theorem test_shift {F : List ℕ} {b x K : ℕ} {z : ℕ×ℕ} {test : ℕ×ℕ → Bool}
     (pass : testShifts F b x K test=true) (mem : z∈shifts F b x K) : test z=true := by
-  obtain ⟨d,hd,rest⟩ := List.mem_flatMap.mp mem
-  obtain ⟨v,hv,rest⟩ := List.mem_flatMap.mp rest
-  obtain ⟨y,hy,rfl⟩ := List.mem_map.mp rest
+  obtain ⟨d,hd,rest⟩ := mem_flatMap.1 mem
+  obtain ⟨v,hv,rest⟩ := mem_flatMap.1 rest
+  obtain ⟨y,hy,rfl⟩ := List.mem_map.1 rest
   have prod := test_prod pass hd
   simp only [Nat.mul_one] at prod
-  exact test_above (List.all_eq_true.mp prod v hv) hy
+  exact test_above (all_eq_true.mp prod v hv) hy
 
 def testBranches (factor : ℕ → ℕ) (s : State) (k : ℕ) (test : State → Bool) : Bool :=
   testShifts s.free s.budget (massCut s) k fun z => !keep factor s z.1 || test (advance s z)
 
 theorem test_branch {factor : ℕ → ℕ} {s t : State} {k : ℕ} {test : State → Bool}
     (pass : testBranches factor s k test=true) (mem : t∈branches factor s k) : test t=true := by
-  obtain ⟨z,hz,rfl⟩ := List.mem_map.mp mem
-  obtain ⟨hit,kept⟩ := List.mem_filter.mp hz
+  obtain ⟨z,hz,rfl⟩ := List.mem_map.1 mem
+  obtain ⟨hit,kept⟩ := List.mem_filter.1 hz
   have row := test_shift pass hit
   simpa only [kept,Bool.not_true,Bool.false_or] using row
 
@@ -1315,8 +1311,8 @@ def testOffer (factor : ℕ → ℕ) (s : State) (o : Offer) : Bool :=
 
 theorem test_offer {factor : ℕ → ℕ} {s : State} {o : Offer}
     (pass : testOffer factor s o=true) : offerOK factor s o=true := by
-  obtain ⟨funds,rows⟩ := Bool.and_eq_true_iff.mp pass
-  exact Bool.and_eq_true_iff.mpr ⟨funds,List.all_eq_true.mpr (fun z hz => test_shift rows hz)⟩
+  obtain ⟨funds,rows⟩ := and_eq_true_iff.1 pass
+  exact and_eq_true_iff.2 ⟨funds,all_eq_true.mpr (fun z hz => test_shift rows hz)⟩
 
 def smartWalk (factor : ℕ → ℕ) (pick : State → Option Offer) (stop : State → Bool) : ℕ → State → Bool
   | 0,s => stop s || above s
@@ -1332,30 +1328,27 @@ theorem smart_sound (factor : ℕ → ℕ) (pick : State → Option Offer) (stop
   induction d generalizing s with
   | zero =>
     intro h
-    rcases Bool.or_eq_true_iff.mp h with hs|ha
+    rcases or_eq_true_iff.1 h with hs|ha
     · exact saved s hs
     · intro a P C h64 Q fit
       exact impossible_above (divisors C) h64 fit ha
   | succ d ih =>
     intro h
-    rcases Bool.or_eq_true_iff.mp h with h|h
-    · rcases Bool.or_eq_true_iff.mp h with hs|ha
+    rcases or_eq_true_iff.1 h with h|h
+    · rcases or_eq_true_iff.1 h with hs|ha
       · exact saved s hs
       · intro a P C h64 Q fit
         exact impossible_above (divisors C) h64 fit ha
     · cases e : pick s with
       | none =>
         simp only [e] at h
-        obtain ⟨ok,cont⟩ := Bool.and_eq_true_iff.mp h
+        obtain ⟨ok,cont⟩ := and_eq_true_iff.1 h
         exact branch_sound factor ok (fun t ht => ih t (test_branch cont ht))
       | some o =>
         simp only [e] at h
-        obtain ⟨ok,cont⟩ := Bool.and_eq_true_iff.mp h
+        obtain ⟨ok,cont⟩ := and_eq_true_iff.1 h
         exact offered_branch o factor (test_offer ok) (fun t ht => ih t (test_branch cont ht))
 
-end OMA.SuppliersT61127F.Search
-
-namespace OMA.SuppliersT61127F.Search
 
 private def tryFactors (q : ℕ) : List ℕ → ℕ
   | [] => 1
@@ -1449,2032 +1442,1788 @@ private theorem fromFront (front : List State) (proved : proofsFor front) (t : S
   induction front with
   | nil => simp at mem
   | cons s rest ih =>
-    rcases List.mem_cons.mp mem with eq|h
+    rcases List.mem_cons.1 mem with eq|h
     · subst t; exact @proved.1
     · exact @ih proved.2 h
 
 private theorem replay (front : List State) (proved : proofsFor front) (pick : State → Option Offer) (s : State)
-    (done : smartWalk witness pick (fun t => front.contains t) 25 s=true) : impossible s := by
+    (done : smartWalk witness pick (fun t => front.contains t) 25 s=true := by decide +kernel) : impossible s := by
   intro a P C ha Q fit
   exact smart_sound witness pick (fun t => front.contains t)
-    (fun t ht => @fromFront front proved t (List.contains_iff_mem.mp ht)) 25 s done C ha Q fit
+    (fun t ht => @fromFront front proved t (List.contains_iff_mem.1 ht)) 25 s done C ha Q fit
 
 private def state0 : State := follow initial [311,8191,31231,524287]
 private def state1 : State := follow initial [311,8191,31231]
-private def pick1 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=2185 then (quote s 524287 12 0 4 261 [(37,116),(311,161),(8191,194),(31231,11)]) else none
+private def pkq (s : State) (m : ℕ) (l : List (ℕ × ℕ × ℕ × ℕ × ℕ × ℕ × List (ℕ × ℕ))) : Option Offer :=
+  (List.lookup (s.den%m) l).bind fun (k, h, c, sc, t, o) => quote s k h c sc t o
+private def pick1 (s : State) : Option Offer := pkq s 4093
+  [(2185,524287,12,0,4,261,[(37,116),(311,161),(8191,194),(31231,11)])]
 private def state2 : State := follow initial [311,8191,37591,131071,499711,524287,1048447,2096893,2147483647]
-private def pick2 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=3726 then (quote s 12883310591 2 0 2 18 [(37591,8),(131071,14),(9946247743,12)]) else none
+private def pick2 (s : State) : Option Offer := pkq s 4093
+  [(3726,12883310591,2,0,2,18,[(37591,8),(131071,14),(9946247743,12)])]
 private def state3 : State := follow initial [311,8191,37591,131071,499711,524287,1048447,2096893]
-private def pick3 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=1871 then (quote s 7390691327 2 0 2 8 [(311,14),(37591,11),(131071,11),(499711,7),(2096893,9)]) else none
+private def pick3 (s : State) : Option Offer := pkq s 4093
+  [(1871,7390691327,2,0,2,8,[(311,14),(37591,11),(131071,11),(499711,7),(2096893,9)])]
 private def state4 : State := follow initial [311,8191,37591,131071,499711,524287,1048447,4194271,4811647,33554167]
-private def pick4 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=2046 then (quote s 0 4 0 2 0 [(311,26),(499711,12),(1048447,43),(4811647,8),(3221219327,29)]) else none
+private def pick4 (s : State) : Option Offer := pkq s 4093
+  [(2046,0,4,0,2,0,[(311,26),(499711,12),(1048447,43),(4811647,8),(3221219327,29)])]
 private def state5 : State := follow initial [311,8191,37591,131071,499711,524287,1048573,4194271,4811647,33554167]
 private def state6 : State := follow initial [311,8191,37591,131071,499711,524287]
-private def pick6 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=1030 then (quote s 0 2 0 2 7 [(311,7),(499711,13),(4194271,24)]) else none
+private def pick6 (s : State) : Option Offer := pkq s 4093
+  [(1030,0,2,0,2,7,[(311,7),(499711,13),(4194271,24)])]
 private def state7 : State := follow initial [311,8191,37591,131071,524287,786431]
-private def pick7 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=3154 then (quote s 4811647 12 0 2 0 [(61,220),(37591,27),(524287,105),(4194271,53)]) else none
+private def pick7 (s : State) : Option Offer := pkq s 4093
+  [(3154,4811647,12,0,2,0,[(61,220),(37591,27),(524287,105),(4194271,53)])]
 private def state8 : State := follow initial [311,8191,37591,131071,524287,955391,1048447,1048573]
 private def state9 : State := follow initial [311,8191,37591,131071,524287,955391]
-private def pick9 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=3023 then (quote s 1048573 2 0 2 0 [(61,7),(37591,12),(131071,13),(955391,15)]) else 
-  if tag=3650 then (quote s 0 4 0 2 0 [(61,63),(524287,30),(4194271,15)]) else none
+private def pick9 (s : State) : Option Offer := pkq s 4093
+  [(3023,1048573,2,0,2,0,[(61,7),(37591,12),(131071,13),(955391,15)]),
+   (3650,0,4,0,2,0,[(61,63),(524287,30),(4194271,15)])]
 private def state10 : State := follow initial [311,8191,37591,131071]
-private def pick10 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=515 then (quote s 955391 4 0 4 0 [(8191,147),(37591,32),(131071,37)]) else 
-  if tag=243 then (quote s 0 2 0 4 0 [(8191,50),(37591,11),(131071,13),(955391,14)]) else 
-  if tag=4081 then (quote s 2096893 2 0 2 10 [(61,8),(37591,13),(131071,14),(524287,9),(1048447,5)]) else 
-  if tag=3099 then (quote s 4194271 2 0 2 10 [(61,12),(37591,20),(1048447,6),(1048573,8)]) else 
-  if tag=3176 then (quote s 6291437 4 0 2 23 [(61,60),(311,6),(2096893,16),(4194271,15),(4811647,9)]) else none
+private def pick10 (s : State) : Option Offer := pkq s 4093
+  [(515,955391,4,0,4,0,[(8191,147),(37591,32),(131071,37)]),
+   (243,0,2,0,4,0,[(8191,50),(37591,11),(131071,13),(955391,14)]),
+   (4081,2096893,2,0,2,10,[(61,8),(37591,13),(131071,14),(524287,9),(1048447,5)]),
+   (3099,4194271,2,0,2,10,[(61,12),(37591,20),(1048447,6),(1048573,8)]),
+   (3176,6291437,4,0,2,23,[(61,60),(311,6),(2096893,16),(4194271,15),(4811647,9)])]
 private def state11 : State := follow initial [311,8191,37591]
-private def pick11 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=2927 then (quote s 0 12 0 2 0 [(8191,83),(37591,18),(227651,95),(524287,83)]) else 
-  if tag=1430 then (quote s 0 4 0 2 36 [(311,15),(8191,27),(37591,6),(524287,27)]) else none
+private def pick11 (s : State) : Option Offer := pkq s 4093
+  [(2927,0,12,0,2,0,[(8191,83),(37591,18),(227651,95),(524287,83)]),
+   (1430,0,4,0,2,36,[(311,15),(8191,27),(37591,6),(524287,27)])]
 private def state12 : State := follow initial [311,8191,46027,131071,262111]
 private def state13 : State := follow initial [311,8191,46027,131071]
-private def pick13 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=571 then (quote s 0 4 0 2 45 [(61,5),(8191,34),(131071,9),(524287,34)]) else 
-  if tag=280 then (quote s 0 4 0 16 0 [(61,459),(195071,294),(4194271,110)]) else none
+private def pick13 (s : State) : Option Offer := pkq s 4093
+  [(571,0,4,0,2,45,[(61,5),(8191,34),(131071,9),(524287,34)]),
+   (280,0,4,0,16,0,[(61,459),(195071,294),(4194271,110)])]
 private def state14 : State := follow initial [311,8191,48767,131071,184111]
 private def state15 : State := follow initial [311,8191,48767,131071,262111]
-private def pick15 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=2246 then (quote s 0 4 0 2 0 [(61,56),(1472893,38),(4194271,14)]) else none
+private def pick15 (s : State) : Option Offer := pkq s 4093
+  [(2246,0,4,0,2,0,[(61,56),(1472893,38),(4194271,14)])]
 private def state16 : State := follow initial [311,8191,48767]
-private def pick16 (s : State) : Option Offer :=
-  let tag := s.den%16381
-  if tag=13515 then (quote s 0 2 0 4 0 [(37,21),(311,21),(8191,29),(48767,10),(524287,29)]) else 
-  if tag=1467 then (quote s 0 4 0 2 0 [(48767,20),(131071,15),(736447,41),(1048447,29)]) else none
+private def pick16 (s : State) : Option Offer := pkq s 16381
+  [(13515,0,2,0,4,0,[(37,21),(311,21),(8191,29),(48767,10),(524287,29)]),
+   (1467,0,4,0,2,0,[(48767,20),(131071,15),(736447,41),(1048447,29)])]
 private def state17 : State := follow initial [311,8191]
-private def pick17 (s : State) : Option Offer :=
-  let tag := s.den%16381
-  if tag=11818 then (quote s 262111 4 524286 2 16 [(61,26),(8191,12)]) else 
-  if tag=1162 then (quote s 195071 2 524286 256 937 [(127,708),(311,708),(8191,2127),(72223,545)]) else 
-  if tag=6059 then (quote s 195071 2 524286 2 6 [(8191,17),(75883,7)]) else 
-  if tag=16094 then (quote s 195071 2 524286 4 15 [(61,19),(127,12),(311,12),(8191,35)]) else 
-  if tag=10345 then (quote s 262111 2 524286 2 11 [(8191,7),(72223,6)]) else 
-  if tag=8309 then (quote s 262111 4 524286 2 19 [(37,6),(127,6),(8191,14),(75883,23)]) else 
-  if tag=5249 then (quote s 195071 4 524286 2 13 [(61,20),(8191,37)]) else 
-  if tag=4881 then (quote s 0 2 524286 2 0 [(61,10),(8191,19)]) else 
-  if tag=7746 then (quote s 524221 4 524286 2 23 [(311,10),(131071,5)]) else 
-  if tag=512 then (quote s 0 12 524286 2 0 [(61,63),(8191,120),(131071,8)]) else 
-  if tag=13243 then (quote s 0 2 0 2 15 [(75883,19),(524287,11)]) else 
-  if tag=7284 then (quote s 0 4 0 2 33 [(75883,43),(131071,7),(524287,25)]) else none
+private def pick17 (s : State) : Option Offer := pkq s 16381
+  [(11818,262111,4,524286,2,16,[(61,26),(8191,12)]),
+   (1162,195071,2,524286,256,937,[(127,708),(311,708),(8191,2127),(72223,545)]),
+   (6059,195071,2,524286,2,6,[(8191,17),(75883,7)]),
+   (16094,195071,2,524286,4,15,[(61,19),(127,12),(311,12),(8191,35)]),
+   (10345,262111,2,524286,2,11,[(8191,7),(72223,6)]),
+   (8309,262111,4,524286,2,19,[(37,6),(127,6),(8191,14),(75883,23)]),
+   (5249,195071,4,524286,2,13,[(61,20),(8191,37)]),
+   (4881,0,2,524286,2,0,[(61,10),(8191,19)]),
+   (7746,524221,4,524286,2,23,[(311,10),(131071,5)]),
+   (512,0,12,524286,2,0,[(61,63),(8191,120),(131071,8)]),
+   (13243,0,2,0,2,15,[(75883,19),(524287,11)]),
+   (7284,0,4,0,2,33,[(75883,43),(131071,7),(524287,25)])]
 private def state18 : State := follow initial [311]
 private def state19 : State := follow initial [383,1523,15391,30781,131071,524287]
-private def pick19 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=2365 then (quote s 4194271 4 0 2 0 [(61,33),(383,28),(1523,28),(524287,16)]) else 
-  if tag=4020 then (quote s 4666471 2 0 4 0 [(61,44),(383,14),(1523,14),(524287,21),(4194271,11)]) else 
-  if tag=80 then (quote s 0 2 0 2 0 [(61,14),(1523,18),(131071,7),(1568767,9)]) else none
+private def pick19 (s : State) : Option Offer := pkq s 4093
+  [(2365,4194271,4,0,2,0,[(61,33),(383,28),(1523,28),(524287,16)]),
+   (4020,4666471,2,0,4,0,[(61,44),(383,14),(1523,14),(524287,21),(4194271,11)]),
+   (80,0,2,0,2,0,[(61,14),(1523,18),(131071,7),(1568767,9)])]
 private def state20 : State := follow initial [383,1523,15391,31231]
 private def state21 : State := follow initial [383,1523]
 private def state22 : State := follow initial [383,1531,9397,499711]
 private def state23 : State := follow initial [383,1531,9397]
-private def pick23 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=89 then (quote s 1910687 2 0 2 5 [(13,5),(61,8),(1531,20),(9397,13),(1048573,5)]) else none
+private def pick23 (s : State) : Option Offer := pkq s 4093
+  [(89,1910687,2,0,2,5,[(13,5),(61,8),(1531,20),(9397,13),(1048573,5)])]
 private def state24 : State := follow initial [383,1531,14207,31231,131071,909247,4194271,33554167]
 private def state25 : State := follow initial [383,1531,14207,48991]
 private def state26 : State := follow initial [383,1531,14207]
 private def state27 : State := follow initial [383,1531,15391,30781,131071,246247,499711,4194271,63963007]
-private def pick27 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=1323 then (quote s 0 2 0 4 19 [(127,28),(1531,38),(4194271,19)]) else none
+private def pick27 (s : State) : Option Offer := pkq s 4093
+  [(1323,0,2,0,4,19,[(127,28),(1531,38),(4194271,19)])]
 private def state28 : State := follow initial [383,1531,15391,30781,131071,246247,524287,3135487,67108351,100335583]
-private def pick28 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=1903 then (quote s 805304831 2 2147483646 2 7 [(61,14),(127,5),(246247,7),(524287,8)]) else 
-  if tag=1324 then (quote s 1512941567 2 2147483646 2 5 [(61,14),(127,7),(524287,5)]) else 
-  if tag=2876 then (quote s 0 2 0 2 10 [(127,14),(524287,8),(100335583,6),(480674143,15)]) else none
+private def pick28 (s : State) : Option Offer := pkq s 4093
+  [(1903,805304831,2,2147483646,2,7,[(61,14),(127,5),(246247,7),(524287,8)]),
+   (1324,1512941567,2,2147483646,2,5,[(61,14),(127,7),(524287,5)]),
+   (2876,0,2,0,2,10,[(127,14),(524287,8),(100335583,6),(480674143,15)])]
 private def state29 : State := follow initial [383,1531,15391,30781,131071,246247,524287,3135487]
-private def pick29 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=10 then (quote s 180252803 2 0 2 7 [(61,9),(127,6),(246247,9),(524287,6),(3135487,6),(67108351,16)]) else none
+private def pick29 (s : State) : Option Offer := pkq s 4093
+  [(10,180252803,2,0,2,7,[(61,9),(127,6),(246247,9),(524287,6),(3135487,6),(67108351,16)])]
 private def state30 : State := follow initial [383,1531,15391,30781,131071,246247,524287,4194271,16777183,33554167]
 private def state31 : State := follow initial [383,1531,15391,30781,131071,246247,524287]
-private def pick31 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=1217 then (quote s 31981567 4 0 2 0 [(61,14),(127,26),(1531,11),(131071,38),(5909927,23)]) else 
-  if tag=3410 then (quote s 18665951 2 0 2 10 [(127,11),(1531,6),(131071,16),(246247,5),(7995391,5),(16777183,5)]) else 
-  if tag=475 then (quote s 49938431 2 0 4 21 [(127,14),(1531,17),(131071,42),(246247,12),(16777183,14)]) else none
+private def pick31 (s : State) : Option Offer := pkq s 4093
+  [(1217,31981567,4,0,2,0,[(61,14),(127,26),(1531,11),(131071,38),(5909927,23)]),
+   (3410,18665951,2,0,2,10,[(127,11),(1531,6),(131071,16),(246247,5),(7995391,5),(16777183,5)]),
+   (475,49938431,2,0,4,21,[(127,14),(1531,17),(131071,42),(246247,12),(16777183,14)])]
 private def state32 : State := follow initial [383,1531,15391,30781,131071,499711,524287]
-private def pick32 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=2464 then (quote s 33292033 4 0 2 0 [(127,13),(1531,13),(131071,37),(499711,39),(738743,14)]) else none
+private def pick32 (s : State) : Option Offer := pkq s 4093
+  [(2464,33292033,4,0,2,0,[(127,13),(1531,13),(131071,37),(499711,39),(738743,14)])]
 private def state33 : State := follow initial [383,1531,15391,30781,131071]
 private def state34 : State := follow initial [383,1531,15391,30781]
 private def state35 : State := follow initial [383,1531,15391,31231,131071]
-private def pick35 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=1369 then (quote s 2001564703 4 2147483646 16 0 [(127,115),(492511,121),(749543,40),(1048573,227)]) else none
+private def pick35 (s : State) : Option Offer := pkq s 4093
+  [(1369,2001564703,4,2147483646,16,0,[(127,115),(492511,121),(749543,40),(1048573,227)])]
 private def state36 : State := follow initial [383,1531,15391,31231]
-private def pick36 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=1543 then (quote s 492511 2 524286 2 10 []) else none
+private def pick36 (s : State) : Option Offer := pkq s 4093
+  [(1543,492511,2,524286,2,10,[])]
 private def state37 : State := follow initial [383,1531,15391,48767]
-private def pick37 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=3856 then (quote s 0 4 0 2 0 [(61,15),(48767,38),(123127,30),(131071,28)]) else none
+private def pick37 (s : State) : Option Offer := pkq s 4093
+  [(3856,0,4,0,2,0,[(61,15),(48767,38),(123127,30),(131071,28)])]
 private def state38 : State := follow initial [383,1531,15391,48991,123127]
-private def pick38 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=1895 then (quote s 195071 4 524286 2 17 [(61,26),(48991,5)]) else 
-  if tag=3342 then (quote s 0 4 0 2 0 [(48991,51),(123127,20),(131071,19),(499711,20)]) else none
+private def pick38 (s : State) : Option Offer := pkq s 4093
+  [(1895,195071,4,524286,2,17,[(61,26),(48991,5)]),
+   (3342,0,4,0,2,0,[(48991,51),(123127,20),(131071,19),(499711,20)])]
 private def state39 : State := follow initial [383,1531,18371,31231,73483,131071,524287,587863]
 private def state40 : State := follow initial [383,1531,18371,37591]
-private def pick40 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=104 then (quote s 0 2 0 2 0 [(61,13),(524287,6),(2405791,21)]) else none
+private def pick40 (s : State) : Option Offer := pkq s 4093
+  [(104,0,2,0,2,0,[(61,13),(524287,6),(2405791,21)])]
 private def state41 : State := follow initial [383,1531]
-private def pick41 (s : State) : Option Offer :=
-  let tag := s.den%8191
-  if tag=451 then (quote s 48991 2 131070 2 5 [(13,5),(37,5),(127,5),(1531,9)]) else 
-  if tag=2520 then (quote s 492511 4 524286 2 19 [(61,28),(48991,5)]) else 
-  if tag=5013 then (quote s 246271 4 524286 2 19 [(13,16),(15493,19),(48991,5)]) else 
-  if tag=2827 then (quote s 0 12 524286 2 68 [(61,94),(48991,13),(131071,12)]) else none
+private def pick41 (s : State) : Option Offer := pkq s 8191
+  [(451,48991,2,131070,2,5,[(13,5),(37,5),(127,5),(1531,9)]),
+   (2520,492511,4,524286,2,19,[(61,28),(48991,5)]),
+   (5013,246271,4,524286,2,19,[(13,16),(15493,19),(48991,5)]),
+   (2827,0,12,524286,2,68,[(61,94),(48991,13),(131071,12)])]
 private def state42 : State := follow initial [383,1663,6143]
-private def pick42 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=1463 then (quote s 7995391 4 0 2 0 [(61,24),(383,31),(6143,30)]) else 
-  if tag=3834 then (quote s 15990781 2 0 2 0 [(127,5),(383,16),(1663,8),(6143,16)]) else 
-  if tag=282 then (quote s 0 4 0 2 0 [(127,8),(383,40),(1663,19),(6143,40)]) else none
+private def pick42 (s : State) : Option Offer := pkq s 4093
+  [(1463,7995391,4,0,2,0,[(61,24),(383,31),(6143,30)]),
+   (3834,15990781,2,0,2,0,[(127,5),(383,16),(1663,8),(6143,16)]),
+   (282,0,4,0,2,0,[(127,8),(383,40),(1663,19),(6143,40)])]
 private def state43 : State := follow initial [383,1663,7103,98047,131071]
 private def state44 : State := follow initial [383,1663,7103]
-private def pick44 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=1415 then (quote s 1048573 2 0 256 0 [(61,562),(127,926),(383,2861),(1663,1731),(131071,1070)]) else 
-  if tag=2241 then (quote s 6758431 2 0 2 0 [(1663,10),(499711,9),(1568767,11),(4194271,16)]) else none
+private def pick44 (s : State) : Option Offer := pkq s 4093
+  [(1415,1048573,2,0,256,0,[(61,562),(127,926),(383,2861),(1663,1731),(131071,1070)]),
+   (2241,6758431,2,0,2,0,[(1663,10),(499711,9),(1568767,11),(4194271,16)])]
 private def state45 : State := follow initial [383,1663,8191,31231,131071,1048447,2096893,25100287,50200573]
-private def pick45 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=3841 then (quote s 2147483647 4 0 2 38 [(37,11),(127,33),(1663,8),(31231,8),(131071,10),(2096893,21),(50200573,20)]) else 
-  if tag=551 then (quote s 2409627503 4 0 2 32 [(37,15),(127,45),(1663,11),(31231,11),(131071,13),(2096893,28),(50200573,7)]) else none
+private def pick45 (s : State) : Option Offer := pkq s 4093
+  [(3841,2147483647,4,0,2,38,[(37,11),(127,33),(1663,8),(31231,8),(131071,10),(2096893,21),(50200573,20)]),
+   (551,2409627503,4,0,2,32,[(37,15),(127,45),(1663,11),(31231,11),(131071,13),(2096893,28),(50200573,7)])]
 private def state46 : State := follow initial [383,1663,8191,31231,131071,1048447,2096893,25100287,54493183]
-private def pick46 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=2573 then (quote s 2030764543 4 2147483646 4 28 [(37,23),(127,39),(31231,10),(131071,12),(2096893,25),(54493183,19)]) else 
-  if tag=16 then (quote s 0 2 0 2 0 [(37,13),(127,22),(31231,6),(131071,7),(54493183,11)]) else none
+private def pick46 (s : State) : Option Offer := pkq s 4093
+  [(2573,2030764543,4,2147483646,4,28,[(37,23),(127,39),(31231,10),(131071,12),(2096893,25),(54493183,19)]),
+   (16,0,2,0,2,0,[(37,13),(127,22),(31231,6),(131071,7),(54493183,11)])]
 private def state47 : State := follow initial [383,1663,8191,31231,131071,1048447,2096893,25100287,67108351]
-private def pick47 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=377 then (quote s 653918207 4 2147483646 16 321 [(37,149),(127,118),(31231,118),(2096893,55),(67108351,120)]) else 
-  if tag=1727 then (quote s 931135487 2 2147483646 2 9 [(127,9),(31231,11),(2096893,5)]) else none
+private def pick47 (s : State) : Option Offer := pkq s 4093
+  [(377,653918207,4,2147483646,16,321,[(37,149),(127,118),(31231,118),(2096893,55),(67108351,120)]),
+   (1727,931135487,2,2147483646,2,9,[(127,9),(31231,11),(2096893,5)])]
 private def state48 : State := follow initial [383,1663,8191,31231,131071,1048447,2096893]
-private def pick48 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=2767 then (quote s 67108351 2 0 2 9 [(37,10),(127,8),(383,8),(1663,9),(131071,7)]) else 
-  if tag=2050 then (quote s 163479551 2 0 4 40 [(37,23),(127,15),(1663,15),(31231,12),(131071,13),(2096893,14),(25100287,11)]) else 
-  if tag=504 then (quote s 67108351 2 0 2 9 [(37,14),(127,11),(383,9),(31231,5),(131071,10),(54493183,6)]) else 
-  if tag=2180 then (quote s 0 2 0 2 12 [(37,13),(127,10),(383,8),(1663,13),(31231,5),(67108351,7)]) else 
-  if tag=978 then (quote s 163479551 2 0 2 12 [(127,7),(1663,11),(2096893,7),(67108351,14)]) else 
-  if tag=1079 then (quote s 153976831 2 0 2 15 [(37,10),(127,6),(31231,7),(2096893,6),(54493183,7),(67108351,11)]) else none
+private def pick48 (s : State) : Option Offer := pkq s 4093
+  [(2767,67108351,2,0,2,9,[(37,10),(127,8),(383,8),(1663,9),(131071,7)]),
+   (2050,163479551,2,0,4,40,[(37,23),(127,15),(1663,15),(31231,12),(131071,13),(2096893,14),(25100287,11)]),
+   (504,67108351,2,0,2,9,[(37,14),(127,11),(383,9),(31231,5),(131071,10),(54493183,6)]),
+   (2180,0,2,0,2,12,[(37,13),(127,10),(383,8),(1663,13),(31231,5),(67108351,7)]),
+   (978,163479551,2,0,2,12,[(127,7),(1663,11),(2096893,7),(67108351,14)]),
+   (1079,153976831,2,0,2,15,[(37,10),(127,6),(31231,7),(2096893,6),(54493183,7),(67108351,11)])]
 private def state49 : State := follow initial [383,1663,8191,31231,131071,1048447,3405823,4194271]
-private def pick49 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=585 then (quote s 931135487 2 2147483646 2 11 [(127,7),(31231,7),(3405823,7),(4194271,7)]) else none
+private def pick49 (s : State) : Option Offer := pkq s 4093
+  [(585,931135487,2,2147483646,2,11,[(127,7),(31231,7),(3405823,7),(4194271,7)])]
 private def state50 : State := follow initial [383,1663,8191,31231,131071,1048447]
-private def pick50 (s : State) : Option Offer :=
-  let tag := s.den%16381
-  if tag=15678 then (quote s 14435327 12 0 2 44 [(37,69),(127,53),(383,156),(31231,38),(131071,66),(1048447,21)]) else 
-  if tag=6915 then (quote s 14435327 12 0 2 38 [(37,56),(127,36),(383,128),(1663,59),(31231,32),(1048447,17),(4194271,96)]) else 
-  if tag=7981 then (quote s 0 12 0 2 0 [(37,31),(127,13),(383,159),(1663,74),(1048447,22),(4194271,119),(11992703,6)]) else 
-  if tag=8983 then (quote s 0 4 0 2 0 [(383,45),(1663,21),(4194271,33)]) else none
+private def pick50 (s : State) : Option Offer := pkq s 16381
+  [(15678,14435327,12,0,2,44,[(37,69),(127,53),(383,156),(31231,38),(131071,66),(1048447,21)]),
+   (6915,14435327,12,0,2,38,[(37,56),(127,36),(383,128),(1663,59),(31231,32),(1048447,17),(4194271,96)]),
+   (7981,0,12,0,2,0,[(37,31),(127,13),(383,159),(1663,74),(1048447,22),(4194271,119),(11992703,6)]),
+   (8983,0,4,0,2,0,[(383,45),(1663,21),(4194271,33)])]
 private def state51 : State := follow initial [383,1663,8191,31231,131071]
-private def pick51 (s : State) : Option Offer :=
-  let tag := s.den%16381
-  if tag=4240 then (quote s 3405823 2 0 2 7 [(37,7),(127,8),(383,7),(1663,8),(31231,5),(131071,26)]) else 
-  if tag=891 then (quote s 33292033 4 0 2 0 [(37,7),(127,6),(383,6),(1663,34),(8191,9),(131071,28),(749543,38)]) else 
-  if tag=223 then (quote s 25100287 2 0 2 0 [(37,10),(127,8),(1663,14),(31231,10),(131071,15)]) else 
-  if tag=15276 then (quote s 50200573 2 0 2 0 [(1663,23),(8191,6),(131071,19)]) else 
-  if tag=8691 then (quote s 36977503 2 0 2 0 [(1663,16),(131071,13),(780287,5),(25100287,17)]) else 
-  if tag=9063 then (quote s 33292033 12 0 4 0 [(37,163),(127,22),(1663,195),(8191,62),(31231,124),(131071,158),(25100287,211)]) else 
-  if tag=12502 then (quote s 14435327 2 0 2 8 [(37,8),(127,7),(8191,7),(31231,7),(1568767,10),(4194271,15)]) else 
-  if tag=11023 then (quote s 0 4 0 2 0 [(1663,33),(8191,9),(131071,27),(780287,9),(25100287,36)]) else none
+private def pick51 (s : State) : Option Offer := pkq s 16381
+  [(4240,3405823,2,0,2,7,[(37,7),(127,8),(383,7),(1663,8),(31231,5),(131071,26)]),
+   (891,33292033,4,0,2,0,[(37,7),(127,6),(383,6),(1663,34),(8191,9),(131071,28),(749543,38)]),
+   (223,25100287,2,0,2,0,[(37,10),(127,8),(1663,14),(31231,10),(131071,15)]),
+   (15276,50200573,2,0,2,0,[(1663,23),(8191,6),(131071,19)]),
+   (8691,36977503,2,0,2,0,[(1663,16),(131071,13),(780287,5),(25100287,17)]),
+   (9063,33292033,12,0,4,0,[(37,163),(127,22),(1663,195),(8191,62),(31231,124),(131071,158),(25100287,211)]),
+   (12502,14435327,2,0,2,8,[(37,8),(127,7),(8191,7),(31231,7),(1568767,10),(4194271,15)]),
+   (11023,0,4,0,2,0,[(1663,33),(8191,9),(131071,27),(780287,9),(25100287,36)])]
 private def state52 : State := follow initial [383,1663,8191,31231,195071,524287,1048447]
-private def pick52 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=2913 then (quote s 12484543 2 0 2 0 [(37,6),(383,16),(31231,6),(524287,24)]) else none
+private def pick52 (s : State) : Option Offer := pkq s 4093
+  [(2913,12484543,2,0,2,0,[(37,6),(383,16),(31231,6),(524287,24)])]
 private def state53 : State := follow initial [383,1663,8191,31231,262111,524221,524287]
-private def pick53 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=4033 then (quote s 16777183 4 0 2 0 [(37,19),(383,55),(1663,26),(31231,19),(780287,7)]) else 
-  if tag=2386 then (quote s 16777183 4 0 2 0 [(37,20),(127,5),(383,58),(1663,27),(31231,20)]) else 
-  if tag=224 then (quote s 14435327 2 0 2 7 [(37,9),(127,7),(383,27),(31231,9)]) else none
+private def pick53 (s : State) : Option Offer := pkq s 4093
+  [(4033,16777183,4,0,2,0,[(37,19),(383,55),(1663,26),(31231,19),(780287,7)]),
+   (2386,16777183,4,0,2,0,[(37,20),(127,5),(383,58),(1663,27),(31231,20)]),
+   (224,14435327,2,0,2,7,[(37,9),(127,7),(383,27),(31231,9)])]
 private def state54 : State := follow initial [383,1663,8191,31231,262111,524287]
 private def state55 : State := follow initial [383,1663,8191,31231,262111]
 private def state56 : State := follow initial [383,1663,8191,31231]
-private def pick56 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=3528 then (quote s 524287 4 0 2 41 [(37,10),(127,7),(383,26),(1663,13),(8191,31)]) else 
-  if tag=1647 then (quote s 524287 4 0 2 0 [(37,12),(127,8),(383,33),(1663,16),(8191,38)]) else 
-  if tag=534 then (quote s 906943 12 0 2 29 [(37,9),(127,28),(383,85),(1663,53),(8191,127),(31231,6),(524287,127)]) else 
-  if tag=75 then (quote s 1048447 4 0 2 0 [(127,11),(383,35),(1663,22),(524287,52)]) else 
-  if tag=3337 then (quote s 0 4 0 2 8 [(127,10),(1663,19),(8191,45),(524287,45)]) else 
-  if tag=3812 then (quote s 1048573 2 0 2 0 [(127,7),(383,19),(1663,11),(1048447,14)]) else 
-  if tag=2260 then (quote s 0 12 0 2 0 [(383,111),(1663,51),(524287,166),(1048447,83)]) else 
-  if tag=2902 then (quote s 1048573 2 0 4 0 [(127,14),(383,41),(1663,25),(1048447,31)]) else 
-  if tag=1964 then (quote s 0 4 0 16 0 [(127,108),(383,370),(1663,236),(1048447,277)]) else 
-  if tag=1624 then (quote s 0 4 0 16 0 [(127,119),(383,405),(1663,258),(1048447,303)]) else none
+private def pick56 (s : State) : Option Offer := pkq s 4093
+  [(3528,524287,4,0,2,41,[(37,10),(127,7),(383,26),(1663,13),(8191,31)]),
+   (1647,524287,4,0,2,0,[(37,12),(127,8),(383,33),(1663,16),(8191,38)]),
+   (534,906943,12,0,2,29,[(37,9),(127,28),(383,85),(1663,53),(8191,127),(31231,6),(524287,127)]),
+   (75,1048447,4,0,2,0,[(127,11),(383,35),(1663,22),(524287,52)]),
+   (3337,0,4,0,2,8,[(127,10),(1663,19),(8191,45),(524287,45)]),
+   (3812,1048573,2,0,2,0,[(127,7),(383,19),(1663,11),(1048447,14)]),
+   (2260,0,12,0,2,0,[(383,111),(1663,51),(524287,166),(1048447,83)]),
+   (2902,1048573,2,0,4,0,[(127,14),(383,41),(1663,25),(1048447,31)]),
+   (1964,0,4,0,16,0,[(127,108),(383,370),(1663,236),(1048447,277)]),
+   (1624,0,4,0,16,0,[(127,119),(383,405),(1663,258),(1048447,303)])]
 private def state57 : State := follow initial [383,1663,8191,36767,131071,262111,524287,4194271]
-private def pick57 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=3100 then (quote s 16777183 4 0 2 0 [(37,24),(61,29),(127,8),(1663,17),(36767,12),(262111,24),(4194271,28)]) else 
-  if tag=3367 then (quote s 19396213 2 0 2 0 [(61,18),(127,5),(1663,11),(36767,8),(4194271,17)]) else 
-  if tag=701 then (quote s 0 4 0 2 0 [(61,38),(127,10),(1663,22),(36767,14),(4194271,36)]) else 
-  if tag=2313 then (quote s 0 4 2147483646 2 0 [(37,29),(262111,18),(6758431,15),(7995391,56)]) else none
+private def pick57 (s : State) : Option Offer := pkq s 4093
+  [(3100,16777183,4,0,2,0,[(37,24),(61,29),(127,8),(1663,17),(36767,12),(262111,24),(4194271,28)]),
+   (3367,19396213,2,0,2,0,[(61,18),(127,5),(1663,11),(36767,8),(4194271,17)]),
+   (701,0,4,0,2,0,[(61,38),(127,10),(1663,22),(36767,14),(4194271,36)]),
+   (2313,0,4,2147483646,2,0,[(37,29),(262111,18),(6758431,15),(7995391,56)])]
 private def state58 : State := follow initial [383,1663,8191,36767,131071,262111,524287]
-private def pick58 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=3127 then (quote s 8971147 2 0 2 0 [(37,7),(61,13),(127,5),(1663,9),(131071,5),(262111,7),(524287,17)]) else 
-  if tag=2056 then (quote s 16777183 4 0 2 0 [(37,28),(61,34),(127,13),(36767,13),(131071,20),(262111,28)]) else 
-  if tag=596 then (quote s 0 12 0 2 0 [(37,55),(127,19),(1663,38),(131071,43),(262111,52),(524287,123),(7995391,129)]) else 
-  if tag=3865 then (quote s 19396213 2 0 2 0 [(61,22),(127,8),(36767,9),(131071,13)]) else none
+private def pick58 (s : State) : Option Offer := pkq s 4093
+  [(3127,8971147,2,0,2,0,[(37,7),(61,13),(127,5),(1663,9),(131071,5),(262111,7),(524287,17)]),
+   (2056,16777183,4,0,2,0,[(37,28),(61,34),(127,13),(36767,13),(131071,20),(262111,28)]),
+   (596,0,12,0,2,0,[(37,55),(127,19),(1663,38),(131071,43),(262111,52),(524287,123),(7995391,129)]),
+   (3865,19396213,2,0,2,0,[(61,22),(127,8),(36767,9),(131071,13)])]
 private def state59 : State := follow initial [383,1663,8191,36767,131071,262111]
 private def state60 : State := follow initial [383,1663,8191,36767,131071,499711,524287,1048447,1048573,2096893,63963007]
-private def pick60 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=3307 then (quote s 2046816223 2 2147483646 2 0 [(127,8),(1048573,15)]) else 
-  if tag=240 then (quote s 0 2 2147483646 16 0 [(127,63),(1663,35),(36767,35),(1048573,125)]) else none
+private def pick60 (s : State) : Option Offer := pkq s 4093
+  [(3307,2046816223,2,2147483646,2,0,[(127,8),(1048573,15)]),
+   (240,0,2,2147483646,16,0,[(127,63),(1663,35),(36767,35),(1048573,125)])]
 private def state61 : State := follow initial [383,1663,8191,36767,131071,499711,524287,1048447,1048573,2096893]
-private def pick61 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=2688 then (quote s 2147477503 2 2147483646 2 0 [(127,10),(1663,5),(36767,5)]) else 
-  if tag=1038 then (quote s 0 2 0 2 0 [(37,14),(127,20),(36767,8),(131071,5),(499711,5),(1048573,7),(54493183,8)]) else none
+private def pick61 (s : State) : Option Offer := pkq s 4093
+  [(2688,2147477503,2,2147483646,2,0,[(127,10),(1663,5),(36767,5)]),
+   (1038,0,2,0,2,0,[(37,14),(127,20),(36767,8),(131071,5),(499711,5),(1048573,7),(54493183,8)])]
 private def state62 : State := follow initial [383,1663,8191,36767,131071]
-private def pick62 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=4012 then (quote s 524287 4 0 2 0 [(127,13),(1663,28),(8191,64),(131071,16)]) else 
-  if tag=1384 then (quote s 1048447 12 0 2 0 [(37,21),(61,44),(127,48),(1663,81),(36767,10),(131071,52),(524287,208)]) else 
-  if tag=288 then (quote s 1689607 4 0 2 0 [(37,10),(61,18),(127,13),(1663,28),(36767,6),(131071,23),(524287,6),(1048447,45)]) else 
-  if tag=3391 then (quote s 2096893 4 0 2 0 [(37,13),(61,25),(127,18),(1663,38),(36767,7),(131071,31)]) else 
-  if tag=4006 then (quote s 2293111 4 0 2 0 [(61,20),(127,11),(1663,47),(36767,8),(131071,38)]) else 
-  if tag=2094 then (quote s 6758431 2 0 2 0 [(1663,12),(499711,10),(4194271,19)]) else none
+private def pick62 (s : State) : Option Offer := pkq s 4093
+  [(4012,524287,4,0,2,0,[(127,13),(1663,28),(8191,64),(131071,16)]),
+   (1384,1048447,12,0,2,0,[(37,21),(61,44),(127,48),(1663,81),(36767,10),(131071,52),(524287,208)]),
+   (288,1689607,4,0,2,0,[(37,10),(61,18),(127,13),(1663,28),(36767,6),(131071,23),(524287,6),(1048447,45)]),
+   (3391,2096893,4,0,2,0,[(37,13),(61,25),(127,18),(1663,38),(36767,7),(131071,31)]),
+   (4006,2293111,4,0,2,0,[(61,20),(127,11),(1663,47),(36767,8),(131071,38)]),
+   (2094,6758431,2,0,2,0,[(1663,12),(499711,10),(4194271,19)])]
 private def state63 : State := follow initial [383,1663,8191,37591,75181,1048447]
-private def pick63 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=945 then (quote s 12984703 2 0 2 5 [(61,15),(383,18),(1663,9)]) else none
+private def pick63 (s : State) : Option Offer := pkq s 4093
+  [(945,12984703,2,0,2,5,[(61,15),(383,18),(1663,9)])]
 private def state64 : State := follow initial [383,1663,8191,37591,75181]
-private def pick64 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=3626 then (quote s 12984703 4 0 2 7 [(61,45),(1663,26),(8191,8),(1568767,28)]) else 
-  if tag=1194 then (quote s 7995391 2 0 2 0 [(61,10),(383,9),(1663,7),(4811581,22)]) else 
-  if tag=146 then (quote s 0 4 0 4 23 [(61,74),(383,95),(8191,9),(9623161,31)]) else none
+private def pick64 (s : State) : Option Offer := pkq s 4093
+  [(3626,12984703,4,0,2,7,[(61,45),(1663,26),(8191,8),(1568767,28)]),
+   (1194,7995391,2,0,2,0,[(61,10),(383,9),(1663,7),(4811581,22)]),
+   (146,0,4,0,4,23,[(61,74),(383,95),(8191,9),(9623161,31)])]
 private def state65 : State := follow initial [383,1663,8191,37591,79823,524287]
 private def state66 : State := follow initial [383,1663,8191,37591,98047,499711,524287]
 private def state67 : State := follow initial [383,1663,8191,37591,98047,524287,1048447,1048573]
 private def state68 : State := follow initial [383,1663,8191,37591,98047,524287]
-private def pick68 (s : State) : Option Offer :=
-  let tag := s.den%16381
-  if tag=4431 then (quote s 1048573 2 0 256 1205 [(61,948),(1663,2225),(37591,1575),(524287,1205)]) else 
-  if tag=676 then (quote s 3405823 2 0 16 67 [(61,98),(37591,162),(98047,42),(524287,47),(1048447,58)]) else 
-  if tag=2028 then (quote s 3405823 2 0 4 17 [(61,25),(37591,41),(98047,11),(1048573,15)]) else 
-  if tag=2595 then (quote s 4811647 2 0 2 9 [(61,18),(1663,6),(37591,5),(98047,7),(524287,9),(2096893,6)]) else 
-  if tag=3179 then (quote s 4811647 2 0 2 11 [(61,16),(37591,5),(98047,7),(524287,8),(1048447,9)]) else 
-  if tag=9537 then (quote s 0 12 0 2 80 [(61,92),(37591,152),(98047,30),(1048573,37)]) else 
-  if tag=3287 then (quote s 0 12 0 2 82 [(61,137),(1663,35),(98047,35),(524287,65),(2096893,36),(4811647,19)]) else 
-  if tag=8395 then (quote s 0 4 0 2 30 [(61,37),(98047,16),(524287,18),(1048447,18),(4811647,6)]) else 
-  if tag=14316 then (quote s 9412511 4 0 2 27 [(37591,18),(524287,30),(2096893,14),(7995391,31)]) else none
+private def pick68 (s : State) : Option Offer := pkq s 16381
+  [(4431,1048573,2,0,256,1205,[(61,948),(1663,2225),(37591,1575),(524287,1205)]),
+   (676,3405823,2,0,16,67,[(61,98),(37591,162),(98047,42),(524287,47),(1048447,58)]),
+   (2028,3405823,2,0,4,17,[(61,25),(37591,41),(98047,11),(1048573,15)]),
+   (2595,4811647,2,0,2,9,[(61,18),(1663,6),(37591,5),(98047,7),(524287,9),(2096893,6)]),
+   (3179,4811647,2,0,2,11,[(61,16),(37591,5),(98047,7),(524287,8),(1048447,9)]),
+   (9537,0,12,0,2,80,[(61,92),(37591,152),(98047,30),(1048573,37)]),
+   (3287,0,12,0,2,82,[(61,137),(1663,35),(98047,35),(524287,65),(2096893,36),(4811647,19)]),
+   (8395,0,4,0,2,30,[(61,37),(98047,16),(524287,18),(1048447,18),(4811647,6)]),
+   (14316,9412511,4,0,2,27,[(37591,18),(524287,30),(2096893,14),(7995391,31)])]
 private def state69 : State := follow initial [383,1663,8191,37591,98047]
 private def state70 : State := follow initial [383,1663,8191,37591,131071,196583]
 private def state71 : State := follow initial [383,1663,8191,37591,131071,262111,374783]
-private def pick71 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=387 then (quote s 23986111 2 0 2 0 [(383,24),(1663,11),(131071,9)]) else none
+private def pick71 (s : State) : Option Offer := pkq s 4093
+  [(387,23986111,2,0,2,0,[(383,24),(1663,11),(131071,9)])]
 private def state72 : State := follow initial [383,1663,8191,37591,131071,262111,524221,1495231]
 private def state73 : State := follow initial [383,1663,8191,37591,131071,262111,524221,1568767,4194271]
-private def pick73 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=940 then (quote s 14434943 4 0 2 0 [(61,37),(1663,17),(37591,14),(1568767,19),(4194271,28)]) else 
-  if tag=2708 then (quote s 15990781 4 0 2 8 [(1663,29),(37591,6),(1568767,31),(4194271,47),(7995391,9)]) else 
-  if tag=2958 then (quote s 0 4 0 2 0 [(61,34),(1663,20),(1568767,22),(4194271,32),(14434943,5)]) else none
+private def pick73 (s : State) : Option Offer := pkq s 4093
+  [(940,14434943,4,0,2,0,[(61,37),(1663,17),(37591,14),(1568767,19),(4194271,28)]),
+   (2708,15990781,4,0,2,8,[(1663,29),(37591,6),(1568767,31),(4194271,47),(7995391,9)]),
+   (2958,0,4,0,2,0,[(61,34),(1663,20),(1568767,22),(4194271,32),(14434943,5)])]
 private def state74 : State := follow initial [383,1663,8191,37591,131071,262111,524221,1568767]
-private def pick74 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=1310 then (quote s 14434943 2 0 4 0 [(61,45),(37591,18),(131071,17),(1568767,23)]) else 
-  if tag=2694 then (quote s 191389573 2 0 2 11 [(61,6),(37591,27),(524221,5),(1568767,7)]) else 
-  if tag=3979 then (quote s 15990781 4 0 2 25 [(1663,25),(131071,20),(1568767,27),(4811647,22),(7995391,8)]) else 
-  if tag=1073 then (quote s 383729771 2 2147483646 2 8 [(61,11),(524221,5),(3405823,5),(4811647,8),(50200543,5),(67108351,20)]) else 
-  if tag=512 then (quote s 0 4 2147483646 2 0 [(7995391,38),(14434943,42),(67108351,18)]) else none
+private def pick74 (s : State) : Option Offer := pkq s 4093
+  [(1310,14434943,2,0,4,0,[(61,45),(37591,18),(131071,17),(1568767,23)]),
+   (2694,191389573,2,0,2,11,[(61,6),(37591,27),(524221,5),(1568767,7)]),
+   (3979,15990781,4,0,2,25,[(1663,25),(131071,20),(1568767,27),(4811647,22),(7995391,8)]),
+   (1073,383729771,2,2147483646,2,8,[(61,11),(524221,5),(3405823,5),(4811647,8),(50200543,5),(67108351,20)]),
+   (512,0,4,2147483646,2,0,[(7995391,38),(14434943,42),(67108351,18)])]
 private def state75 : State := follow initial [383,1663,8191,37591,131071,262111,524287,1048573,4811647,54493183,200800771]
 private def state76 : State := follow initial [383,1663,8191,37591,131071,262111,524287,1048573,4811647,54493183]
-private def pick76 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=295 then (quote s 602331077 4 2147483646 2 24 [(61,32),(383,12),(131071,12),(1048573,20)]) else none
+private def pick76 (s : State) : Option Offer := pkq s 4093
+  [(295,602331077,4,2147483646,2,24,[(61,32),(383,12),(131071,12),(1048573,20)])]
 private def state77 : State := follow initial [383,1663,8191,37591,131071,262111,524287,1048573,4811647,67108351,163053823,536866807]
 private def state78 : State := follow initial [383,1663,8191,37591,131071,262111,524287,1048573,4811647,67108351]
-private def pick78 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=1450 then (quote s 2147483647 2 0 256 0 [(61,1744),(383,1025),(4811647,903),(67108351,841),(100650623,2633)]) else 
-  if tag=3543 then (quote s 587020933 2 2147483646 2 0 [(61,9),(1048573,9),(489161471,10)]) else 
-  if tag=2344 then (quote s 0 4 2147483646 2 0 [(61,25),(1048573,24),(653918207,20)]) else 
-  if tag=1501 then (quote s 13615448981503 4 0 2 0 [(61,30),(383,27),(1663,28),(1048573,12),(4811647,15),(1610409967,20)]) else 
-  if tag=2372 then (quote s 21424894200967 4 0 4 0 [(61,93),(383,58),(1663,55),(4811647,46),(1610409967,27)]) else none
+private def pick78 (s : State) : Option Offer := pkq s 4093
+  [(1450,2147483647,2,0,256,0,[(61,1744),(383,1025),(4811647,903),(67108351,841),(100650623,2633)]),
+   (3543,587020933,2,2147483646,2,0,[(61,9),(1048573,9),(489161471,10)]),
+   (2344,0,4,2147483646,2,0,[(61,25),(1048573,24),(653918207,20)]),
+   (1501,13615448981503,4,0,2,0,[(61,30),(383,27),(1663,28),(1048573,12),(4811647,15),(1610409967,20)]),
+   (2372,21424894200967,4,0,4,0,[(61,93),(383,58),(1663,55),(4811647,46),(1610409967,27)])]
 private def state79 : State := follow initial [383,1663,8191,37591,131071,262111,524287,1048573,6291437,25100287]
-private def pick79 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=460 then (quote s 73377631 4 2147483646 2 0 [(61,8),(37591,47),(6291437,36),(67108351,27)]) else none
+private def pick79 (s : State) : Option Offer := pkq s 4093
+  [(460,73377631,4,2147483646,2,0,[(61,8),(37591,47),(6291437,36),(67108351,27)])]
 private def state80 : State := follow initial [383,1663,8191,37591,131071,262111,524287,1048573,6291437]
-private def pick80 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=3581 then (quote s 163053823 2 0 2 0 [(383,7),(37591,17),(262111,7),(6291437,13),(67108351,10)]) else none
+private def pick80 (s : State) : Option Offer := pkq s 4093
+  [(3581,163053823,2,0,2,0,[(383,7),(37591,17),(262111,7),(6291437,13),(67108351,10)])]
 private def state81 : State := follow initial [383,1663,8191,37591,131071,262111,524287,1048573,7995391,14434943,54493183]
-private def pick81 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=465 then (quote s 230959087 2 0 16 0 [(383,69),(262111,69),(7995391,214),(14434943,60)]) else none
+private def pick81 (s : State) : Option Offer := pkq s 4093
+  [(465,230959087,2,0,16,0,[(383,69),(262111,69),(7995391,214),(14434943,60)])]
 private def state82 : State := follow initial [383,1663,8191,37591,131071,262111,524287,1048573,7995391,14434943,67108351]
-private def pick82 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=3668 then (quote s 230959087 2 0 4 0 [(383,15),(262111,15),(7995391,46),(14434943,13),(67108351,22)]) else 
-  if tag=136 then (quote s 230959087 12 2147483646 2 0 [(1048573,20),(7995391,164),(14434943,46),(67108351,78),(163053823,33)]) else 
-  if tag=785 then (quote s 401554051 4 2147483646 4 0 [(1048573,17),(67108351,66),(230959087,77),(255852511,70)]) else none
+private def pick82 (s : State) : Option Offer := pkq s 4093
+  [(3668,230959087,2,0,4,0,[(383,15),(262111,15),(7995391,46),(14434943,13),(67108351,22)]),
+   (136,230959087,12,2147483646,2,0,[(1048573,20),(7995391,164),(14434943,46),(67108351,78),(163053823,33)]),
+   (785,401554051,4,2147483646,4,0,[(1048573,17),(67108351,66),(230959087,77),(255852511,70)])]
 private def state83 : State := follow initial [383,1663,8191,37591,131071,262111,524287,1048573,7995391,15990781,25100287]
 private def state84 : State := follow initial [383,1663,8191,37591,131071,262111,524287,1048573,7995391,15990781,54493183,67108351]
 private def state85 : State := follow initial [383,1663,8191,37591,131071,262111,524287,1048573,7995391,25100287,50200573,54493183,67108351,255852511,307945471]
-private def pick85 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=1074 then (quote s 0 4 2147483646 2 26 [(1048573,27),(50200573,22),(307945471,8)]) else none
+private def pick85 (s : State) : Option Offer := pkq s 4093
+  [(1074,0,4,2147483646,2,26,[(1048573,27),(50200573,22),(307945471,8)])]
 private def state86 : State := follow initial [383,1663,8191,37591,131071,262111,524287,1048573,7995391,25100287,50200573,54493183,67108351]
-private def pick86 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=1884 then (quote s 536866807 2 2147483646 2 12 [(1048573,8),(50200573,7),(67108351,9),(511705021,16)]) else 
-  if tag=173 then (quote s 0 4 2147483646 2 17 [(1048573,19),(50200573,17),(511705021,40)]) else none
+private def pick86 (s : State) : Option Offer := pkq s 4093
+  [(1884,536866807,2,2147483646,2,12,[(1048573,8),(50200573,7),(67108351,9),(511705021,16)]),
+   (173,0,4,2147483646,2,17,[(1048573,19),(50200573,17),(511705021,40)])]
 private def state87 : State := follow initial [383,1663,8191,37591,131071,262111,524287,1048573,7995391]
-private def pick87 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=1554 then (quote s 67108351 4 0 4 0 [(383,62),(1663,29),(131071,32),(262111,19),(7995391,58),(14434943,64)]) else 
-  if tag=2393 then (quote s 100650623 2 0 4 26 [(383,22),(1663,21),(37591,23),(131071,18),(262111,9),(15990781,17)]) else 
-  if tag=961 then (quote s 200800771 2 0 2 12 [(383,8),(37591,19),(131071,7),(262111,8),(15990781,6),(54493183,6)]) else 
-  if tag=486 then (quote s 163479551 4 2147483646 2 33 [(383,14),(1663,11),(37591,34),(262111,12),(1048573,5),(15990781,21),(67108351,20)]) else 
-  if tag=3961 then (quote s 67108351 4 0 2 43 [(1663,18),(37591,22),(131071,7),(262111,24),(7995391,27)]) else 
-  if tag=2907 then (quote s 95944691 2 0 4 33 [(37591,21),(262111,31),(7995391,25),(54493183,10)]) else 
-  if tag=3532 then (quote s 100650623 2 0 4 20 [(37591,34),(131071,12),(7995391,41),(54493183,13)]) else 
-  if tag=1569 then (quote s 163479551 2 0 2 8 [(1663,7),(37591,16),(7995391,19),(67108351,9)]) else 
-  if tag=888 then (quote s 100650623 2 0 2 8 [(37591,15),(7995391,18),(54493183,7),(67108351,9)]) else 
-  if tag=2723 then (quote s 0 4 2147483646 2 0 [(37591,39),(1048573,6),(7995391,47),(67108351,23),(100650623,8)]) else 
-  if tag=962 then (quote s 0 4 2147483646 2 0 [(37591,37),(1048573,6),(7995391,44),(67108351,21),(100650623,7)]) else 
-  if tag=3701 then (quote s 0 2 0 2 0 [(37591,17),(7995391,21),(67108351,10)]) else none
+private def pick87 (s : State) : Option Offer := pkq s 4093
+  [(1554,67108351,4,0,4,0,[(383,62),(1663,29),(131071,32),(262111,19),(7995391,58),(14434943,64)]),
+   (2393,100650623,2,0,4,26,[(383,22),(1663,21),(37591,23),(131071,18),(262111,9),(15990781,17)]),
+   (961,200800771,2,0,2,12,[(383,8),(37591,19),(131071,7),(262111,8),(15990781,6),(54493183,6)]),
+   (486,163479551,4,2147483646,2,33,[(383,14),(1663,11),(37591,34),(262111,12),(1048573,5),(15990781,21),(67108351,20)]),
+   (3961,67108351,4,0,2,43,[(1663,18),(37591,22),(131071,7),(262111,24),(7995391,27)]),
+   (2907,95944691,2,0,4,33,[(37591,21),(262111,31),(7995391,25),(54493183,10)]),
+   (3532,100650623,2,0,4,20,[(37591,34),(131071,12),(7995391,41),(54493183,13)]),
+   (1569,163479551,2,0,2,8,[(1663,7),(37591,16),(7995391,19),(67108351,9)]),
+   (888,100650623,2,0,2,8,[(37591,15),(7995391,18),(54493183,7),(67108351,9)]),
+   (2723,0,4,2147483646,2,0,[(37591,39),(1048573,6),(7995391,47),(67108351,23),(100650623,8)]),
+   (962,0,4,2147483646,2,0,[(37591,37),(1048573,6),(7995391,44),(67108351,21),(100650623,7)]),
+   (3701,0,2,0,2,0,[(37591,17),(7995391,21),(67108351,10)])]
 private def state88 : State := follow initial [383,1663,8191,37591,131071,262111,524287,1048573]
-private def pick88 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=3186 then (quote s 25100287 2 0 4 13 [(61,43),(383,13),(1663,26),(37591,10),(131071,21)]) else 
-  if tag=1514 then (quote s 200800771 2 0 4 23 [(61,24),(383,16),(1663,16),(131071,25),(262111,16),(1048573,11),(4811647,11)]) else 
-  if tag=2998 then (quote s 14434943 4 0 2 10 [(383,74),(37591,6),(131071,28),(262111,10)]) else 
-  if tag=3477 then (quote s 0 12 0 4 69 [(383,385),(1663,177),(131071,144),(262111,28),(18344407,35)]) else 
-  if tag=1501 then (quote s 31981567 2 0 2 5 [(61,6),(1663,16),(37591,6),(131071,13),(262111,5),(25100287,17)]) else 
-  if tag=2855 then (quote s 0 4 0 2 0 [(1663,30),(131071,25),(25100287,33),(27516611,15)]) else 
-  if tag=3146 then (quote s 0 4 0 2 11 [(1663,37),(37591,7),(131071,30),(262111,9),(25100287,40)]) else 
-  if tag=3099 then (quote s 511701181 12 2147483646 2 0 [(1048573,53),(100650623,71),(163053823,87),(255850591,14)]) else none
+private def pick88 (s : State) : Option Offer := pkq s 4093
+  [(3186,25100287,2,0,4,13,[(61,43),(383,13),(1663,26),(37591,10),(131071,21)]),
+   (1514,200800771,2,0,4,23,[(61,24),(383,16),(1663,16),(131071,25),(262111,16),(1048573,11),(4811647,11)]),
+   (2998,14434943,4,0,2,10,[(383,74),(37591,6),(131071,28),(262111,10)]),
+   (3477,0,12,0,4,69,[(383,385),(1663,177),(131071,144),(262111,28),(18344407,35)]),
+   (1501,31981567,2,0,2,5,[(61,6),(1663,16),(37591,6),(131071,13),(262111,5),(25100287,17)]),
+   (2855,0,4,0,2,0,[(1663,30),(131071,25),(25100287,33),(27516611,15)]),
+   (3146,0,4,0,2,11,[(1663,37),(37591,7),(131071,30),(262111,9),(25100287,40)]),
+   (3099,511701181,12,2147483646,2,0,[(1048573,53),(100650623,71),(163053823,87),(255850591,14)])]
 private def state89 : State := follow initial [383,1663,8191,37591,131071,262111,524287,1495231,3405823]
 private def state90 : State := follow initial [383,1663,8191,37591,131071,262111,524287,1495231,4194271,11961847]
 private def state91 : State := follow initial [383,1663,8191,37591,131071,262111,524287,1495231]
-private def pick91 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=1471 then (quote s 23923693 4 0 4 67 [(1663,64),(131071,52),(262111,12),(4811647,53),(16777183,16)]) else 
-  if tag=3334 then (quote s 28869881 4 0 2 16 [(1663,43),(131071,35),(262111,7),(16777183,10),(23923693,12)]) else none
+private def pick91 (s : State) : Option Offer := pkq s 4093
+  [(1471,23923693,4,0,4,67,[(1663,64),(131071,52),(262111,12),(4811647,53),(16777183,16)]),
+   (3334,28869881,4,0,2,16,[(1663,43),(131071,35),(262111,7),(16777183,10),(23923693,12)])]
 private def state92 : State := follow initial [383,1663,8191,37591,131071,262111,524287,1568767,3145721]
-private def pick92 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=1205 then (quote s 12984703 12 0 16 0 [(61,1175),(1663,547),(37591,450),(131071,444),(1568767,594),(3145721,148)]) else none
+private def pick92 (s : State) : Option Offer := pkq s 4093
+  [(1205,12984703,12,0,16,0,[(61,1175),(1663,547),(37591,450),(131071,444),(1568767,594),(3145721,148)])]
 private def state93 : State := follow initial [383,1663,8191,37591,131071,262111,524287,1568767,3405823,4811647]
-private def pick93 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=3840 then (quote s 191865251 4 2147483646 4 42 [(61,51),(524287,25),(3405823,18),(4811647,29),(50200543,15),(67108351,87)]) else 
-  if tag=1311 then (quote s 51539607551 2 0 2 13 [(262111,9),(524287,6),(1568767,20),(3405823,6),(536866807,7),(2147483647,9)]) else none
+private def pick93 (s : State) : Option Offer := pkq s 4093
+  [(3840,191865251,4,2147483646,4,42,[(61,51),(524287,25),(3405823,18),(4811647,29),(50200543,15),(67108351,87)]),
+   (1311,51539607551,2,0,2,13,[(262111,9),(524287,6),(1568767,20),(3405823,6),(536866807,7),(2147483647,9)])]
 private def state94 : State := follow initial [383,1663,8191,37591,131071,262111,524287,1568767,3405823,7995391]
-private def pick94 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=1830 then (quote s 67108351 4 0 4 91 [(37591,41),(131071,13),(262111,33),(7995391,49),(16777183,57)]) else 
-  if tag=2168 then (quote s 0 4 2147483646 2 0 [(7995391,42),(14434943,46),(67108351,20)]) else 
-  if tag=1479 then (quote s 100650623 2 0 2 13 [(37591,16),(15990781,12),(67108351,9)]) else 
-  if tag=2992 then (quote s 100663097 2 0 2 5 [(37591,15),(7995391,17),(67108351,9)]) else 
-  if tag=1877 then (quote s 0 4 2147483646 2 0 [(37591,35),(7995391,42),(67108351,20),(100650623,7)]) else 
-  if tag=18 then (quote s 0 4 2147483646 2 0 [(37591,35),(7995391,42),(67108351,20)]) else none
+private def pick94 (s : State) : Option Offer := pkq s 4093
+  [(1830,67108351,4,0,4,91,[(37591,41),(131071,13),(262111,33),(7995391,49),(16777183,57)]),
+   (2168,0,4,2147483646,2,0,[(7995391,42),(14434943,46),(67108351,20)]),
+   (1479,100650623,2,0,2,13,[(37591,16),(15990781,12),(67108351,9)]),
+   (2992,100663097,2,0,2,5,[(37591,15),(7995391,17),(67108351,9)]),
+   (1877,0,4,2147483646,2,0,[(37591,35),(7995391,42),(67108351,20),(100650623,7)]),
+   (18,0,4,2147483646,2,0,[(37591,35),(7995391,42),(67108351,20)])]
 private def state95 : State := follow initial [383,1663,8191,37591,131071,262111,524287,1568767,4194271,4811647,16777183]
-private def pick95 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=3905 then (quote s 326959103 2 2147483646 2 13 [(61,12),(1663,8),(1568767,7),(4811647,8),(33554167,11)]) else none
+private def pick95 (s : State) : Option Offer := pkq s 4093
+  [(3905,326959103,2,2147483646,2,13,[(61,12),(1663,8),(1568767,7),(4811647,8),(33554167,11)])]
 private def state96 : State := follow initial [383,1663,8191,37591,131071,262111,524287,1568767,4194271,4811647]
 private def state97 : State := follow initial [383,1663,8191,37591,131071,262111,524287,1568767,4194271,7995391,14434943,16777183]
-private def pick97 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=883 then (quote s 54493183 2 0 4 0 [(7995391,41),(14434943,45),(33554167,10)]) else 
-  if tag=1674 then (quote s 0 12 2147483646 2 0 [(7995391,175),(14434943,194)]) else none
+private def pick97 (s : State) : Option Offer := pkq s 4093
+  [(883,54493183,2,0,4,0,[(7995391,41),(14434943,45),(33554167,10)]),
+   (1674,0,12,2147483646,2,0,[(7995391,175),(14434943,194)])]
 private def state98 : State := follow initial [383,1663,8191,37591,131071,262111,524287,1568767,4194271,7995391,15990781,16777183,33554167]
-private def pick98 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=1552 then (quote s 163479551 2 0 2 17 [(1663,6),(37591,16),(15990781,9),(33554167,10)]) else none
+private def pick98 (s : State) : Option Offer := pkq s 4093
+  [(1552,163479551,2,0,2,17,[(1663,6),(37591,16),(15990781,9),(33554167,10)])]
 private def state99 : State := follow initial [383,1663,8191,37591,131071,262111,524287,1568767,4194271,7995391]
-private def pick99 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=1490 then (quote s 16777183 12 0 2 33 [(1663,95),(37591,17),(262111,20),(1568767,103),(4194271,154),(7995391,21)]) else 
-  if tag=1077 then (quote s 33554167 12 0 2 60 [(1663,139),(37591,25),(262111,16),(1568767,151),(7995391,30),(16777183,28)]) else 
-  if tag=1008 then (quote s 0 4 0 2 42 [(37591,18),(262111,13),(7995391,22),(16777183,22),(33554167,12),(54493183,8)]) else none
+private def pick99 (s : State) : Option Offer := pkq s 4093
+  [(1490,16777183,12,0,2,33,[(1663,95),(37591,17),(262111,20),(1568767,103),(4194271,154),(7995391,21)]),
+   (1077,33554167,12,0,2,60,[(1663,139),(37591,25),(262111,16),(1568767,151),(7995391,30),(16777183,28)]),
+   (1008,0,4,0,2,42,[(37591,18),(262111,13),(7995391,22),(16777183,22),(33554167,12),(54493183,8)])]
 private def state100 : State := follow initial [383,1663,8191,37591,131071,262111,524287,1568767]
-private def pick100 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=977 then (quote s 7995391 4 0 2 18 [(61,29),(1663,17),(37591,23),(131071,9),(524287,35),(1568767,12)]) else 
-  if tag=2861 then (quote s 16777183 2 0 256 0 [(61,3155),(37591,1201),(131071,1191),(1568767,1592)]) else 
-  if tag=1678 then (quote s 16777183 4 0 2 6 [(61,41),(1663,19),(37591,16),(262111,6),(1568767,21),(4194271,31)]) else 
-  if tag=806 then (quote s 16777183 2 0 2 9 [(61,15),(1663,9),(131071,7),(1568767,10),(4811647,9)]) else 
-  if tag=2414 then (quote s 14434943 4 0 2 0 [(1663,14),(131071,12),(524287,45),(1568767,16),(7995391,48)]) else 
-  if tag=1047 then (quote s 191865251 2 2147483646 4 24 [(61,11),(37591,58),(524287,12),(1568767,13)]) else 
-  if tag=3994 then (quote s 16777183 4 0 2 28 [(1663,28),(131071,22),(262111,8),(1568767,30),(4811647,24),(7995391,7)]) else 
-  if tag=917 then (quote s 18344407 4 0 2 11 [(61,51),(37591,12),(131071,25),(262111,7),(1568767,33),(16777183,9)]) else 
-  if tag=630 then (quote s 16777183 4 0 2 0 [(61,38),(1663,22),(1568767,24),(4194271,36),(14434943,6)]) else 
-  if tag=658 then (quote s 18344407 12 0 2 28 [(61,120),(1663,70),(37591,27),(262111,11),(1568767,76),(4194271,114),(16777183,15)]) else 
-  if tag=1121 then (quote s 0 4 0 2 21 [(61,36),(1663,21),(131071,17),(262111,5),(1568767,23),(4811647,19),(16777183,6)]) else 
-  if tag=3221 then (quote s 28869881 4 0 2 12 [(1663,38),(131071,31),(262111,9),(1568767,42),(15990781,6)]) else 
-  if tag=2376 then (quote s 28869881 4 0 2 14 [(1663,38),(131071,31),(262111,7),(1568767,41),(7995391,8),(16777183,9)]) else 
-  if tag=1252 then (quote s 31981567 4 0 2 0 [(61,5),(1663,29),(1568767,32),(4194271,47),(14434943,7)]) else 
-  if tag=519 then (quote s 0 2 0 2 6 [(131071,16),(262111,5),(1568767,21),(16777183,5),(18344407,5)]) else 
-  if tag=2622 then (quote s 0 4 0 2 10 [(1663,27),(262111,5),(1568767,30),(4194271,44),(16777183,6),(18344407,7)]) else none
+private def pick100 (s : State) : Option Offer := pkq s 4093
+  [(977,7995391,4,0,2,18,[(61,29),(1663,17),(37591,23),(131071,9),(524287,35),(1568767,12)]),
+   (2861,16777183,2,0,256,0,[(61,3155),(37591,1201),(131071,1191),(1568767,1592)]),
+   (1678,16777183,4,0,2,6,[(61,41),(1663,19),(37591,16),(262111,6),(1568767,21),(4194271,31)]),
+   (806,16777183,2,0,2,9,[(61,15),(1663,9),(131071,7),(1568767,10),(4811647,9)]),
+   (2414,14434943,4,0,2,0,[(1663,14),(131071,12),(524287,45),(1568767,16),(7995391,48)]),
+   (1047,191865251,2,2147483646,4,24,[(61,11),(37591,58),(524287,12),(1568767,13)]),
+   (3994,16777183,4,0,2,28,[(1663,28),(131071,22),(262111,8),(1568767,30),(4811647,24),(7995391,7)]),
+   (917,18344407,4,0,2,11,[(61,51),(37591,12),(131071,25),(262111,7),(1568767,33),(16777183,9)]),
+   (630,16777183,4,0,2,0,[(61,38),(1663,22),(1568767,24),(4194271,36),(14434943,6)]),
+   (658,18344407,12,0,2,28,[(61,120),(1663,70),(37591,27),(262111,11),(1568767,76),(4194271,114),(16777183,15)]),
+   (1121,0,4,0,2,21,[(61,36),(1663,21),(131071,17),(262111,5),(1568767,23),(4811647,19),(16777183,6)]),
+   (3221,28869881,4,0,2,12,[(1663,38),(131071,31),(262111,9),(1568767,42),(15990781,6)]),
+   (2376,28869881,4,0,2,14,[(1663,38),(131071,31),(262111,7),(1568767,41),(7995391,8),(16777183,9)]),
+   (1252,31981567,4,0,2,0,[(61,5),(1663,29),(1568767,32),(4194271,47),(14434943,7)]),
+   (519,0,2,0,2,6,[(131071,16),(262111,5),(1568767,21),(16777183,5),(18344407,5)]),
+   (2622,0,4,0,2,10,[(1663,27),(262111,5),(1568767,30),(4194271,44),(16777183,6),(18344407,7)])]
 private def state101 : State := follow initial [383,1663,8191,37591,131071,262111,524287]
-private def pick101 (s : State) : Option Offer :=
-  let tag := s.den%16381
-  if tag=869 then (quote s 4194271 4 0 2 9 [(61,34),(383,11),(1663,9),(37591,57),(131071,5),(524287,17)]) else 
-  if tag=6631 then (quote s 4811647 2 0 2 7 [(61,23),(383,8),(37591,7),(524287,11)]) else 
-  if tag=16237 then (quote s 4811647 2 0 2 6 [(61,22),(383,7),(1663,6),(37591,6),(524287,11),(4194271,6)]) else 
-  if tag=8628 then (quote s 7995391 2 0 2 9 [(61,9),(383,10),(37591,9),(524287,15),(4194271,8)]) else 
-  if tag=4031 then (quote s 0 4 0 2 9 [(61,59),(383,19),(131071,7),(524287,28),(4811647,8)]) else 
-  if tag=6370 then (quote s 0 4 0 2 8 [(61,54),(383,18),(1663,14),(524287,26),(4194271,13),(4811647,8)]) else 
-  if tag=11413 then (quote s 7995391 4 0 2 0 [(61,34),(383,34),(37591,13),(3145721,5),(4194271,26)]) else 
-  if tag=4329 then (quote s 7995391 2 0 2 0 [(61,16),(383,14),(1663,11),(4194271,11)]) else 
-  if tag=14205 then (quote s 7995391 4 0 2 14 [(61,23),(383,29),(524287,43),(4194271,22),(4811647,12)]) else 
-  if tag=9394 then (quote s 14434943 4 0 2 0 [(383,25),(524287,36),(4194271,18),(7995391,38)]) else 
-  if tag=10261 then (quote s 15990781 2 0 2 0 [(383,20),(1663,9),(4194271,15)]) else 
-  if tag=10807 then (quote s 16777183 2 0 2 9 [(383,20),(4194271,15),(4811647,9)]) else 
-  if tag=2066 then (quote s 0 4 0 2 0 [(383,25),(524287,38),(4194271,19),(7995391,40)]) else 
-  if tag=3433 then (quote s 0 4 0 2 0 [(383,49),(1663,23),(3145721,7),(4194271,37)]) else 
-  if tag=11526 then (quote s 16777183 4 0 2 23 [(383,50),(262111,7),(4194271,37),(4811647,21)]) else 
-  if tag=14949 then (quote s 0 4 0 2 23 [(383,49),(262111,6),(4194271,37),(4811647,20),(7995391,6),(16777183,7)]) else 
-  if tag=9616 then (quote s 28869881 4 0 2 14 [(262111,7),(4194271,60),(15990781,6),(16777183,10),(25100287,40)]) else none
+private def pick101 (s : State) : Option Offer := pkq s 16381
+  [(869,4194271,4,0,2,9,[(61,34),(383,11),(1663,9),(37591,57),(131071,5),(524287,17)]),
+   (6631,4811647,2,0,2,7,[(61,23),(383,8),(37591,7),(524287,11)]),
+   (16237,4811647,2,0,2,6,[(61,22),(383,7),(1663,6),(37591,6),(524287,11),(4194271,6)]),
+   (8628,7995391,2,0,2,9,[(61,9),(383,10),(37591,9),(524287,15),(4194271,8)]),
+   (4031,0,4,0,2,9,[(61,59),(383,19),(131071,7),(524287,28),(4811647,8)]),
+   (6370,0,4,0,2,8,[(61,54),(383,18),(1663,14),(524287,26),(4194271,13),(4811647,8)]),
+   (11413,7995391,4,0,2,0,[(61,34),(383,34),(37591,13),(3145721,5),(4194271,26)]),
+   (4329,7995391,2,0,2,0,[(61,16),(383,14),(1663,11),(4194271,11)]),
+   (14205,7995391,4,0,2,14,[(61,23),(383,29),(524287,43),(4194271,22),(4811647,12)]),
+   (9394,14434943,4,0,2,0,[(383,25),(524287,36),(4194271,18),(7995391,38)]),
+   (10261,15990781,2,0,2,0,[(383,20),(1663,9),(4194271,15)]),
+   (10807,16777183,2,0,2,9,[(383,20),(4194271,15),(4811647,9)]),
+   (2066,0,4,0,2,0,[(383,25),(524287,38),(4194271,19),(7995391,40)]),
+   (3433,0,4,0,2,0,[(383,49),(1663,23),(3145721,7),(4194271,37)]),
+   (11526,16777183,4,0,2,23,[(383,50),(262111,7),(4194271,37),(4811647,21)]),
+   (14949,0,4,0,2,23,[(383,49),(262111,6),(4194271,37),(4811647,20),(7995391,6),(16777183,7)]),
+   (9616,28869881,4,0,2,14,[(262111,7),(4194271,60),(15990781,6),(16777183,10),(25100287,40)])]
 private def state102 : State := follow initial [383,1663,8191,37591,131071,262111]
-private def pick102 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=258 then (quote s 1568767 2 0 2 7 [(61,9),(383,7),(1663,14),(37591,10),(131071,12)]) else 
-  if tag=1488 then (quote s 0 2 0 4 0 [(61,15),(1663,35),(37591,25),(131071,28)]) else 
-  if tag=2438 then (quote s 14434943 2 0 2 5 [(131071,14),(262111,5),(499711,14),(1568767,18)]) else 
-  if tag=2593 then (quote s 14434943 4 0 2 7 [(1663,25),(37591,5),(262111,7),(499711,21),(1568767,27),(4194271,40)]) else 
-  if tag=704 then (quote s 0 2 0 256 1286 [(1663,1362),(131071,1106),(499711,1161),(1568767,1479),(4811647,1286)]) else 
-  if tag=38 then (quote s 4811647 4 0 2 14 [(61,55),(383,18),(37591,17),(4194271,14)]) else 
-  if tag=1511 then (quote s 0 2 0 2 8 [(383,17),(499711,7),(4194271,13),(4811647,8)]) else 
-  if tag=90 then (quote s 7995391 2 0 2 6 [(61,11),(383,13),(4194271,10),(4811647,6)]) else 
-  if tag=1637 then (quote s 33554167 4 0 2 0 [(1663,32),(499711,27),(1568767,35),(14434943,8)]) else 
-  if tag=23 then (quote s 0 4 0 2 0 [(61,81),(1568767,13),(4194271,20)]) else 
-  if tag=3046 then (quote s 15990781 2 0 2 8 [(383,18),(4194271,14),(4811647,8)]) else 
-  if tag=3305 then (quote s 0 4 0 2 20 [(383,45),(4194271,34),(4811647,20)]) else none
+private def pick102 (s : State) : Option Offer := pkq s 4093
+  [(258,1568767,2,0,2,7,[(61,9),(383,7),(1663,14),(37591,10),(131071,12)]),
+   (1488,0,2,0,4,0,[(61,15),(1663,35),(37591,25),(131071,28)]),
+   (2438,14434943,2,0,2,5,[(131071,14),(262111,5),(499711,14),(1568767,18)]),
+   (2593,14434943,4,0,2,7,[(1663,25),(37591,5),(262111,7),(499711,21),(1568767,27),(4194271,40)]),
+   (704,0,2,0,256,1286,[(1663,1362),(131071,1106),(499711,1161),(1568767,1479),(4811647,1286)]),
+   (38,4811647,4,0,2,14,[(61,55),(383,18),(37591,17),(4194271,14)]),
+   (1511,0,2,0,2,8,[(383,17),(499711,7),(4194271,13),(4811647,8)]),
+   (90,7995391,2,0,2,6,[(61,11),(383,13),(4194271,10),(4811647,6)]),
+   (1637,33554167,4,0,2,0,[(1663,32),(499711,27),(1568767,35),(14434943,8)]),
+   (23,0,4,0,2,0,[(61,81),(1568767,13),(4194271,20)]),
+   (3046,15990781,2,0,2,8,[(383,18),(4194271,14),(4811647,8)]),
+   (3305,0,4,0,2,20,[(383,45),(4194271,34),(4811647,20)])]
 private def state103 : State := follow initial [383,1663,8191,37591,131071,374783,524287,1048447,1048573]
-private def pick103 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=1753 then (quote s 23986111 4 0 2 0 [(383,53),(1663,25),(131071,20)]) else 
-  if tag=1631 then (quote s 0 12 0 2 0 [(383,195),(1663,90),(131071,73),(23986111,26)]) else none
+private def pick103 (s : State) : Option Offer := pkq s 4093
+  [(1753,23986111,4,0,2,0,[(383,53),(1663,25),(131071,20)]),
+   (1631,0,12,0,2,0,[(383,195),(1663,90),(131071,73),(23986111,26)])]
 private def state104 : State := follow initial [383,1663,8191,37591,131071,374783,524287,1048447,1568767]
-private def pick104 (s : State) : Option Offer :=
-  let tag := s.den%16381
-  if tag=10919 then (quote s 16777183 2 0 16 0 [(1663,80),(131071,65),(374783,181),(1568767,87)]) else 
-  if tag=206 then (quote s 16777183 4 0 2 0 [(1663,18),(374783,41),(1568767,20),(4194271,29)]) else 
-  if tag=2511 then (quote s 0 4 0 2 0 [(1663,16),(524287,51),(1568767,17),(4194271,26),(5996527,5)]) else 
-  if tag=11316 then (quote s 0 12 0 2 0 [(1663,77),(37591,14),(131071,63),(374783,175),(1568767,84)]) else 
-  if tag=3556 then (quote s 0 12 0 2 0 [(1663,67),(374783,152),(1568767,73),(4194271,109)]) else none
+private def pick104 (s : State) : Option Offer := pkq s 16381
+  [(10919,16777183,2,0,16,0,[(1663,80),(131071,65),(374783,181),(1568767,87)]),
+   (206,16777183,4,0,2,0,[(1663,18),(374783,41),(1568767,20),(4194271,29)]),
+   (2511,0,4,0,2,0,[(1663,16),(524287,51),(1568767,17),(4194271,26),(5996527,5)]),
+   (11316,0,12,0,2,0,[(1663,77),(37591,14),(131071,63),(374783,175),(1568767,84)]),
+   (3556,0,12,0,2,0,[(1663,67),(374783,152),(1568767,73),(4194271,109)])]
 private def state105 : State := follow initial [383,1663,8191,37591,131071,374783,524287,1048447]
-private def pick105 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=1978 then (quote s 5996527 12 0 2 0 [(383,93),(37591,8),(374783,97),(524287,139),(4194271,70)]) else 
-  if tag=3121 then (quote s 5996527 4 0 2 0 [(383,29),(131071,11),(374783,30),(524287,43)]) else 
-  if tag=3583 then (quote s 5996527 4 0 2 0 [(383,26),(1663,12),(374783,27),(524287,38),(4194271,19)]) else 
-  if tag=392 then (quote s 0 12 0 2 0 [(383,54),(374783,225),(524287,81),(4194271,41)]) else 
-  if tag=3528 then (quote s 16777183 2 0 2 0 [(383,20),(1663,10),(4194271,15)]) else 
-  if tag=1281 then (quote s 0 4 0 2 0 [(383,50),(1663,23),(4194271,38),(5996527,7)]) else none
+private def pick105 (s : State) : Option Offer := pkq s 4093
+  [(1978,5996527,12,0,2,0,[(383,93),(37591,8),(374783,97),(524287,139),(4194271,70)]),
+   (3121,5996527,4,0,2,0,[(383,29),(131071,11),(374783,30),(524287,43)]),
+   (3583,5996527,4,0,2,0,[(383,26),(1663,12),(374783,27),(524287,38),(4194271,19)]),
+   (392,0,12,0,2,0,[(383,54),(374783,225),(524287,81),(4194271,41)]),
+   (3528,16777183,2,0,2,0,[(383,20),(1663,10),(4194271,15)]),
+   (1281,0,4,0,2,0,[(383,50),(1663,23),(4194271,38),(5996527,7)])]
 private def state106 : State := follow initial [383,1663,8191,37591,131071,374783,524287]
-private def pick106 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=3009 then (quote s 1568767 4 0 2 0 [(383,5),(1663,37),(37591,26),(131071,30),(374783,21),(524287,8)]) else 
-  if tag=140 then (quote s 5996527 4 0 2 0 [(1663,18),(8191,5),(374783,41),(1568767,20),(4194271,29)]) else none
+private def pick106 (s : State) : Option Offer := pkq s 4093
+  [(3009,1568767,4,0,2,0,[(383,5),(1663,37),(37591,26),(131071,30),(374783,21),(524287,8)]),
+   (140,5996527,4,0,2,0,[(1663,18),(8191,5),(374783,41),(1568767,20),(4194271,29)])]
 private def state107 : State := follow initial [383,1663,8191,37591,131071,499711,524287,786431,1048447,2096893]
-private def pick107 (s : State) : Option Offer :=
-  let tag := s.den%16381
-  if tag=7436 then (quote s 16777183 2 0 2 0 [(383,22),(1663,10),(131071,8),(499711,9)]) else 
-  if tag=10587 then (quote s 54493183 4 0 2 0 [(383,17),(1663,17),(37591,18),(499711,83)]) else 
-  if tag=10511 then (quote s 54493183 4 0 2 0 [(383,14),(1663,9),(131071,53),(499711,55)]) else 
-  if tag=8605 then (quote s 0 4 0 2 0 [(383,54),(1663,25),(37591,5),(131071,20),(499711,21)]) else none
+private def pick107 (s : State) : Option Offer := pkq s 16381
+  [(7436,16777183,2,0,2,0,[(383,22),(1663,10),(131071,8),(499711,9)]),
+   (10587,54493183,4,0,2,0,[(383,17),(1663,17),(37591,18),(499711,83)]),
+   (10511,54493183,4,0,2,0,[(383,14),(1663,9),(131071,53),(499711,55)]),
+   (8605,0,4,0,2,0,[(383,54),(1663,25),(37591,5),(131071,20),(499711,21)])]
 private def state108 : State := follow initial [383,1663,8191,37591,131071,499711,524287,786431,1048447]
-private def pick108 (s : State) : Option Offer :=
-  let tag := s.den%16381
-  if tag=13097 then (quote s 50200543 4 0 2 0 [(1663,43),(37591,8),(131071,35),(499711,37)]) else 
-  if tag=7080 then (quote s 16777183 4 0 2 0 [(383,53),(37591,5),(499711,21),(4194271,40)]) else 
-  if tag=1394 then (quote s 0 12 0 4 0 [(383,279),(131071,105),(499711,110),(524287,417)]) else 
-  if tag=8075 then (quote s 16777183 2 0 2 0 [(383,20),(1663,9),(499711,8),(4194271,15)]) else 
-  if tag=13741 then (quote s 0 12 0 2 0 [(1663,149),(37591,27),(131071,121),(499711,127)]) else 
-  if tag=1187 then (quote s 0 4 0 2 0 [(383,48),(1663,22),(499711,19),(4194271,36)]) else 
-  if tag=12379 then (quote s 0 12 0 16 0 [(37591,173),(499711,831),(4194271,1583),(25100287,1058)]) else none
+private def pick108 (s : State) : Option Offer := pkq s 16381
+  [(13097,50200543,4,0,2,0,[(1663,43),(37591,8),(131071,35),(499711,37)]),
+   (7080,16777183,4,0,2,0,[(383,53),(37591,5),(499711,21),(4194271,40)]),
+   (1394,0,12,0,4,0,[(383,279),(131071,105),(499711,110),(524287,417)]),
+   (8075,16777183,2,0,2,0,[(383,20),(1663,9),(499711,8),(4194271,15)]),
+   (13741,0,12,0,2,0,[(1663,149),(37591,27),(131071,121),(499711,127)]),
+   (1187,0,4,0,2,0,[(383,48),(1663,22),(499711,19),(4194271,36)]),
+   (12379,0,12,0,16,0,[(37591,173),(499711,831),(4194271,1583),(25100287,1058)])]
 private def state109 : State := follow initial [383,1663,8191,37591,131071,499711,524287,1048447,1048573,1568767,4194271,6291437]
-private def pick109 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=2198 then (quote s 0 2 0 2 0 [(1048447,15),(6291437,20),(127926013,8)]) else 
-  if tag=38 then (quote s 20870876167 4 0 2 0 [(1663,15),(1048447,28),(1568767,12),(307945471,61),(402651967,12)]) else none
+private def pick109 (s : State) : Option Offer := pkq s 4093
+  [(2198,0,2,0,2,0,[(1048447,15),(6291437,20),(127926013,8)]),
+   (38,20870876167,4,0,2,0,[(1663,15),(1048447,28),(1568767,12),(307945471,61),(402651967,12)])]
 private def state110 : State := follow initial [383,1663,8191,37591,131071,499711,524287,1048447,1048573,1568767]
-private def pick110 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=298 then (quote s 14434943 2 0 2 0 [(131071,15),(499711,16),(1568767,20)]) else 
-  if tag=2026 then (quote s 14434943 4 0 2 5 [(1663,27),(37591,5),(499711,23),(1568767,30),(4194271,44)]) else 
-  if tag=217 then (quote s 6291437 4 0 2 23 [(1663,24),(131071,20),(499711,21),(1568767,26),(4811647,23)]) else 
-  if tag=990 then (quote s 50200543 4 0 2 0 [(131071,46),(499711,49),(14434943,14)]) else 
-  if tag=1429 then (quote s 33554167 4 0 2 0 [(1663,36),(499711,31),(1568767,39),(14434943,9)]) else 
-  if tag=3720 then (quote s 68718952447 2 0 2 0 [(1048447,15),(1568767,10),(39417020287,26)]) else none
+private def pick110 (s : State) : Option Offer := pkq s 4093
+  [(298,14434943,2,0,2,0,[(131071,15),(499711,16),(1568767,20)]),
+   (2026,14434943,4,0,2,5,[(1663,27),(37591,5),(499711,23),(1568767,30),(4194271,44)]),
+   (217,6291437,4,0,2,23,[(1663,24),(131071,20),(499711,21),(1568767,26),(4811647,23)]),
+   (990,50200543,4,0,2,0,[(131071,46),(499711,49),(14434943,14)]),
+   (1429,33554167,4,0,2,0,[(1663,36),(499711,31),(1568767,39),(14434943,9)]),
+   (3720,68718952447,2,0,2,0,[(1048447,15),(1568767,10),(39417020287,26)])]
 private def state111 : State := follow initial [383,1663,8191,37591,131071,499711,524287,1048447,1048573,2096893,3405823,4194271,25100287,50200573,63963007]
-private def pick111 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=3080 then (quote s 1204813751 12 2147483646 2 85 [(1048573,70),(2096893,10),(3405823,31),(4194271,28),(50200573,11),(63963007,74),(307945471,17)]) else none
+private def pick111 (s : State) : Option Offer := pkq s 4093
+  [(3080,1204813751,12,2147483646,2,85,[(1048573,70),(2096893,10),(3405823,31),(4194271,28),(50200573,11),(63963007,74),(307945471,17)])]
 private def state112 : State := follow initial [383,1663,8191,37591,131071,499711,524287,1048447,1048573,2096893,3405823,4811647]
-private def pick112 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=1830 then (quote s 0 4 2147483646 2 0 [(1048573,24),(28869881,28),(63963007,26)]) else none
+private def pick112 (s : State) : Option Offer := pkq s 4093
+  [(1830,0,4,2147483646,2,0,[(1048573,24),(28869881,28),(63963007,26)])]
 private def state113 : State := follow initial [383,1663,8191,37591,131071,499711,524287,1048447,1048573,2096893,4194271,4811647]
-private def pick113 (s : State) : Option Offer :=
-  let tag := s.den%16381
-  if tag=9270 then (quote s 28869881 4 0 2 6 [(383,5),(1663,35),(499711,30),(4194271,56)]) else 
-  if tag=5050 then (quote s 33554167 12 0 2 24 [(1663,135),(499711,115),(25100287,146)]) else 
-  if tag=6578 then (quote s 50200573 4 0 2 12 [(1663,59),(499711,50),(33554167,8)]) else 
-  if tag=201 then (quote s 0 12 2147483646 2 0 [(1048573,67),(33554167,133),(63963007,70)]) else none
+private def pick113 (s : State) : Option Offer := pkq s 16381
+  [(9270,28869881,4,0,2,6,[(383,5),(1663,35),(499711,30),(4194271,56)]),
+   (5050,33554167,12,0,2,24,[(1663,135),(499711,115),(25100287,146)]),
+   (6578,50200573,4,0,2,12,[(1663,59),(499711,50),(33554167,8)]),
+   (201,0,12,2147483646,2,0,[(1048573,67),(33554167,133),(63963007,70)])]
 private def state114 : State := follow initial [383,1663,8191,37591,131071,499711,524287,1048447,1048573]
-private def pick114 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=1451 then (quote s 12581357 4 0 4 69 [(383,79),(37591,69),(131071,30),(499711,31)]) else 
-  if tag=635 then (quote s 12581357 12 0 2 88 [(383,102),(1663,47),(37591,89),(499711,40),(4194271,76)]) else 
-  if tag=466 then (quote s 6291437 4 0 4 72 [(383,63),(1663,29),(131071,24),(499711,25),(2096893,53),(4811647,28)]) else 
-  if tag=3421 then (quote s 0 12 0 2 0 [(383,210),(37591,18),(131071,79),(499711,83),(6291437,14)]) else 
-  if tag=1928 then (quote s 0 2 0 2 0 [(383,23),(1663,11),(131071,9),(499711,9)]) else 
-  if tag=1239 then (quote s 6291437 2 0 2 8 [(383,19),(499711,8),(4194271,14),(4811647,8)]) else 
-  if tag=3616 then (quote s 0 2 0 2 0 [(383,24),(131071,9),(499711,10)]) else 
-  if tag=2251 then (quote s 0 2 0 2 0 [(383,20),(1663,9),(499711,8),(4194271,15)]) else 
-  if tag=1207 then (quote s 0 12 0 2 0 [(383,177),(499711,70),(4194271,132)]) else 
-  if tag=594 then (quote s 0 12 0 2 0 [(383,177),(499711,70),(4194271,132),(6291437,11)]) else 
-  if tag=996 then (quote s 33554167 2 0 2 0 [(1663,15),(499711,13),(25100287,16)]) else 
-  if tag=3661 then (quote s 0 4 0 2 0 [(1663,36),(37591,7),(499711,31),(6291437,5),(25100287,39)]) else none
+private def pick114 (s : State) : Option Offer := pkq s 4093
+  [(1451,12581357,4,0,4,69,[(383,79),(37591,69),(131071,30),(499711,31)]),
+   (635,12581357,12,0,2,88,[(383,102),(1663,47),(37591,89),(499711,40),(4194271,76)]),
+   (466,6291437,4,0,4,72,[(383,63),(1663,29),(131071,24),(499711,25),(2096893,53),(4811647,28)]),
+   (3421,0,12,0,2,0,[(383,210),(37591,18),(131071,79),(499711,83),(6291437,14)]),
+   (1928,0,2,0,2,0,[(383,23),(1663,11),(131071,9),(499711,9)]),
+   (1239,6291437,2,0,2,8,[(383,19),(499711,8),(4194271,14),(4811647,8)]),
+   (3616,0,2,0,2,0,[(383,24),(131071,9),(499711,10)]),
+   (2251,0,2,0,2,0,[(383,20),(1663,9),(499711,8),(4194271,15)]),
+   (1207,0,12,0,2,0,[(383,177),(499711,70),(4194271,132)]),
+   (594,0,12,0,2,0,[(383,177),(499711,70),(4194271,132),(6291437,11)]),
+   (996,33554167,2,0,2,0,[(1663,15),(499711,13),(25100287,16)]),
+   (3661,0,4,0,2,0,[(1663,36),(37591,7),(499711,31),(6291437,5),(25100287,39)])]
 private def state115 : State := follow initial [383,1663,8191,37591,131071,499711,524287,1048447,1568767,2096893]
-private def pick115 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=1851 then (quote s 33554167 2 0 2 0 [(1663,16),(499711,14),(1568767,17),(3145721,5)]) else 
-  if tag=3352 then (quote s 28869881 4 0 2 0 [(499711,26),(1568767,33),(4194271,50)]) else 
-  if tag=535 then (quote s 0 4 0 2 0 [(499711,14),(524287,54),(1568767,18),(4194271,27)]) else 
-  if tag=1412 then (quote s 33554167 2 0 2 6 [(499711,19),(1568767,24),(16777183,6)]) else 
-  if tag=2768 then (quote s 50200543 12 2147483646 2 0 [(37591,53),(499711,253),(3145721,81),(33554167,16)]) else 
-  if tag=1219 then (quote s 0 4 0 2 0 [(1663,38),(499711,33),(1568767,42),(3145721,11)]) else 
-  if tag=3234 then (quote s 0 12 2147483646 2 56 [(499711,145),(1568767,184),(16777183,37),(33554167,24)]) else none
+private def pick115 (s : State) : Option Offer := pkq s 4093
+  [(1851,33554167,2,0,2,0,[(1663,16),(499711,14),(1568767,17),(3145721,5)]),
+   (3352,28869881,4,0,2,0,[(499711,26),(1568767,33),(4194271,50)]),
+   (535,0,4,0,2,0,[(499711,14),(524287,54),(1568767,18),(4194271,27)]),
+   (1412,33554167,2,0,2,6,[(499711,19),(1568767,24),(16777183,6)]),
+   (2768,50200543,12,2147483646,2,0,[(37591,53),(499711,253),(3145721,81),(33554167,16)]),
+   (1219,0,4,0,2,0,[(1663,38),(499711,33),(1568767,42),(3145721,11)]),
+   (3234,0,12,2147483646,2,56,[(499711,145),(1568767,184),(16777183,37),(33554167,24)])]
 private def state116 : State := follow initial [383,1663,8191,37591,131071,499711,524287]
-private def pick116 (s : State) : Option Offer :=
-  let tag := s.den%16381
-  if tag=5789 then (quote s 1568767 2 0 2 9 [(1663,16),(37591,12),(131071,13),(524287,9)]) else 
-  if tag=12975 then (quote s 1568767 12 0 2 44 [(383,19),(1663,138),(37591,98),(131071,112),(499711,8),(1048573,32)]) else 
-  if tag=14906 then (quote s 0 12 0 2 60 [(1663,120),(37591,85),(131071,97),(499711,7),(524287,70),(1568767,9)]) else 
-  if tag=52 then (quote s 3405823 2 0 256 519 [(383,520),(37591,2710),(131071,3109),(524287,778),(2096893,519)]) else 
-  if tag=6529 then (quote s 50200543 4 0 2 0 [(1663,43),(8191,11),(37591,8),(131071,35),(499711,37)]) else 
-  if tag=4859 then (quote s 4811647 4 0 2 0 [(383,53),(37591,5),(499711,21),(4194271,40)]) else 
-  if tag=7844 then (quote s 0 2 0 2 0 [(383,20),(1663,9),(499711,8),(4194271,15)]) else 
-  if tag=8461 then (quote s 0 12 0 4 0 [(1663,297),(8191,75),(37591,53),(131071,241),(499711,253)]) else 
-  if tag=445 then (quote s 0 4 0 2 0 [(499711,15),(524287,55),(1568767,19),(4194271,28)]) else none
+private def pick116 (s : State) : Option Offer := pkq s 16381
+  [(5789,1568767,2,0,2,9,[(1663,16),(37591,12),(131071,13),(524287,9)]),
+   (12975,1568767,12,0,2,44,[(383,19),(1663,138),(37591,98),(131071,112),(499711,8),(1048573,32)]),
+   (14906,0,12,0,2,60,[(1663,120),(37591,85),(131071,97),(499711,7),(524287,70),(1568767,9)]),
+   (52,3405823,2,0,256,519,[(383,520),(37591,2710),(131071,3109),(524287,778),(2096893,519)]),
+   (6529,50200543,4,0,2,0,[(1663,43),(8191,11),(37591,8),(131071,35),(499711,37)]),
+   (4859,4811647,4,0,2,0,[(383,53),(37591,5),(499711,21),(4194271,40)]),
+   (7844,0,2,0,2,0,[(383,20),(1663,9),(499711,8),(4194271,15)]),
+   (8461,0,12,0,4,0,[(1663,297),(8191,75),(37591,53),(131071,241),(499711,253)]),
+   (445,0,4,0,2,0,[(499711,15),(524287,55),(1568767,19),(4194271,28)])]
 private def state117 : State := follow initial [383,1663,8191,37591,131071,524287,786431,1048447,1048573,1568767,2096893]
-private def pick117 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=3867 then (quote s 4811647 12 0 2 0 [(61,256),(1663,58),(37591,31),(1568767,41),(4194271,61)]) else 
-  if tag=111 then (quote s 12984703 4 0 2 0 [(61,39),(1663,23),(1568767,25),(4194271,37)]) else 
-  if tag=1308 then (quote s 50200543 4 2147483646 2 0 [(37591,47),(1048573,7),(7995391,57),(33554167,14)]) else none
+private def pick117 (s : State) : Option Offer := pkq s 4093
+  [(3867,4811647,12,0,2,0,[(61,256),(1663,58),(37591,31),(1568767,41),(4194271,61)]),
+   (111,12984703,4,0,2,0,[(61,39),(1663,23),(1568767,25),(4194271,37)]),
+   (1308,50200543,4,2147483646,2,0,[(37591,47),(1048573,7),(7995391,57),(33554167,14)])]
 private def state118 : State := follow initial [383,1663,8191,37591,131071,524287,786431,1048447,1048573]
-private def pick118 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=3460 then (quote s 3405823 2 0 2 0 [(61,11),(37591,19),(131071,21)]) else 
-  if tag=2073 then (quote s 3405823 12 0 2 0 [(61,90),(383,29),(1663,20),(37591,149),(131071,170)]) else 
-  if tag=3478 then (quote s 0 4 0 2 0 [(61,90),(1568767,15),(4194271,22)]) else 
-  if tag=2678 then (quote s 0 2 0 2 0 [(61,33),(383,11),(4194271,8)]) else none
+private def pick118 (s : State) : Option Offer := pkq s 4093
+  [(3460,3405823,2,0,2,0,[(61,11),(37591,19),(131071,21)]),
+   (2073,3405823,12,0,2,0,[(61,90),(383,29),(1663,20),(37591,149),(131071,170)]),
+   (3478,0,4,0,2,0,[(61,90),(1568767,15),(4194271,22)]),
+   (2678,0,2,0,2,0,[(61,33),(383,11),(4194271,8)])]
 private def state119 : State := follow initial [383,1663,8191,37591,131071]
-private def pick119 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=2859 then (quote s 786431 2 0 2 0 [(383,14),(1663,7),(8191,20),(37591,5),(131071,5)]) else 
-  if tag=3913 then (quote s 786431 12 0 2 7 [(383,113),(1663,52),(8191,168),(37591,37),(131071,42)]) else 
-  if tag=2166 then (quote s 1048573 2 0 2 6 [(61,5),(383,21),(1663,10),(37591,7),(131071,8),(524287,6)]) else 
-  if tag=2632 then (quote s 0 4 0 2 0 [(61,7),(383,33),(1663,15),(8191,49),(37591,11),(131071,13)]) else 
-  if tag=2402 then (quote s 1568767 4 0 2 0 [(1663,23),(37591,17),(131071,19),(374783,13),(1048447,38)]) else 
-  if tag=1178 then (quote s 1048573 4 0 2 0 [(61,11),(383,55),(1663,26),(37591,18),(131071,21),(524287,6)]) else 
-  if tag=640 then (quote s 1568767 2 0 65536 231991 [(61,188127),(383,157240),(1663,380209),(37591,269123),(131071,308737),(524287,205823),(1048447,617544)]) else 
-  if tag=3418 then (quote s 0 4 0 2 12 [(61,15),(383,51),(1663,24),(37591,17),(131071,19),(1048573,7)]) else 
-  if tag=2287 then (quote s 1568767 12 0 2 0 [(383,13),(1663,95),(37591,67),(131071,77),(499711,6),(1048447,154)]) else 
-  if tag=3723 then (quote s 2096893 2 0 2 0 [(61,8),(1663,17),(37591,12),(131071,14)]) else 
-  if tag=710 then (quote s 1568767 2 0 2 0 [(61,8),(1663,17),(37591,12),(131071,14)]) else 
-  if tag=2533 then (quote s 2096893 2 0 4 14 [(61,19),(383,14),(1663,31),(37591,22),(131071,25),(1048447,9),(1048573,9)]) else 
-  if tag=2907 then (quote s 2096893 2 0 2 0 [(1663,15),(37591,11),(131071,12),(374783,9)]) else 
-  if tag=3170 then (quote s 0 4 0 2 0 [(1663,24),(37591,17),(131071,20),(524287,5),(1048447,39)]) else 
-  if tag=347 then (quote s 0 12 0 2 45 [(1663,76),(37591,54),(131071,61),(524287,37),(1048447,122),(1495231,22)]) else 
-  if tag=2073 then (quote s 2096893 2 0 2 8 [(61,6),(1663,14),(37591,10),(131071,12),(524287,8)]) else 
-  if tag=912 then (quote s 2096893 4 0 2 0 [(61,19),(1663,44),(37591,32),(131071,36),(524287,9)]) else 
-  if tag=573 then (quote s 0 4 0 2 0 [(61,19),(1663,44),(37591,32),(131071,36)]) else 
-  if tag=3503 then (quote s 2096893 2 0 16 41 [(1663,140),(37591,99),(131071,114),(1048447,35),(1048573,38),(1495231,40)]) else 
-  if tag=1854 then (quote s 2096893 4 0 4 28 [(61,33),(1663,77),(37591,55),(131071,63),(1048447,15),(1048573,21)]) else 
-  if tag=2298 then (quote s 0 4 0 2 0 [(61,18),(383,6),(1663,41),(37591,29),(131071,34),(524287,9)]) else 
-  if tag=1171 then (quote s 2242847 2 0 2 5 [(61,8),(1663,18),(37591,13),(131071,15),(1048573,5)]) else 
-  if tag=3981 then (quote s 0 4 0 2 0 [(1663,35),(37591,25),(131071,29),(374783,20)]) else 
-  if tag=3143 then (quote s 0 4 0 2 17 [(61,14),(1663,33),(37591,23),(131071,26),(524287,19),(2096893,5)]) else 
-  if tag=2212 then (quote s 3405823 4 0 2 0 [(61,25),(1663,7),(37591,40),(131071,46),(524287,12)]) else 
-  if tag=1804 then (quote s 3405823 2 0 4 13 [(61,21),(37591,34),(131071,39),(1048573,13)]) else 
-  if tag=2351 then (quote s 0 12 0 2 0 [(61,88),(37591,146),(131071,168),(524287,42),(1568767,14)]) else 
-  if tag=1109 then (quote s 0 4 0 2 16 [(37591,37),(131071,42),(1048573,12),(1495231,15),(2096893,6)]) else 
-  if tag=67 then (quote s 0 12 0 2 58 [(61,72),(37591,119),(131071,136),(1048573,33),(1568767,12),(2096893,16)]) else none
+private def pick119 (s : State) : Option Offer := pkq s 4093
+  [(2859,786431,2,0,2,0,[(383,14),(1663,7),(8191,20),(37591,5),(131071,5)]),
+   (3913,786431,12,0,2,7,[(383,113),(1663,52),(8191,168),(37591,37),(131071,42)]),
+   (2166,1048573,2,0,2,6,[(61,5),(383,21),(1663,10),(37591,7),(131071,8),(524287,6)]),
+   (2632,0,4,0,2,0,[(61,7),(383,33),(1663,15),(8191,49),(37591,11),(131071,13)]),
+   (2402,1568767,4,0,2,0,[(1663,23),(37591,17),(131071,19),(374783,13),(1048447,38)]),
+   (1178,1048573,4,0,2,0,[(61,11),(383,55),(1663,26),(37591,18),(131071,21),(524287,6)]),
+   (640,1568767,2,0,65536,231991,[(61,188127),(383,157240),(1663,380209),(37591,269123),(131071,308737),(524287,205823),(1048447,617544)]),
+   (3418,0,4,0,2,12,[(61,15),(383,51),(1663,24),(37591,17),(131071,19),(1048573,7)]),
+   (2287,1568767,12,0,2,0,[(383,13),(1663,95),(37591,67),(131071,77),(499711,6),(1048447,154)]),
+   (3723,2096893,2,0,2,0,[(61,8),(1663,17),(37591,12),(131071,14)]),
+   (710,1568767,2,0,2,0,[(61,8),(1663,17),(37591,12),(131071,14)]),
+   (2533,2096893,2,0,4,14,[(61,19),(383,14),(1663,31),(37591,22),(131071,25),(1048447,9),(1048573,9)]),
+   (2907,2096893,2,0,2,0,[(1663,15),(37591,11),(131071,12),(374783,9)]),
+   (3170,0,4,0,2,0,[(1663,24),(37591,17),(131071,20),(524287,5),(1048447,39)]),
+   (347,0,12,0,2,45,[(1663,76),(37591,54),(131071,61),(524287,37),(1048447,122),(1495231,22)]),
+   (2073,2096893,2,0,2,8,[(61,6),(1663,14),(37591,10),(131071,12),(524287,8)]),
+   (912,2096893,4,0,2,0,[(61,19),(1663,44),(37591,32),(131071,36),(524287,9)]),
+   (573,0,4,0,2,0,[(61,19),(1663,44),(37591,32),(131071,36)]),
+   (3503,2096893,2,0,16,41,[(1663,140),(37591,99),(131071,114),(1048447,35),(1048573,38),(1495231,40)]),
+   (1854,2096893,4,0,4,28,[(61,33),(1663,77),(37591,55),(131071,63),(1048447,15),(1048573,21)]),
+   (2298,0,4,0,2,0,[(61,18),(383,6),(1663,41),(37591,29),(131071,34),(524287,9)]),
+   (1171,2242847,2,0,2,5,[(61,8),(1663,18),(37591,13),(131071,15),(1048573,5)]),
+   (3981,0,4,0,2,0,[(1663,35),(37591,25),(131071,29),(374783,20)]),
+   (3143,0,4,0,2,17,[(61,14),(1663,33),(37591,23),(131071,26),(524287,19),(2096893,5)]),
+   (2212,3405823,4,0,2,0,[(61,25),(1663,7),(37591,40),(131071,46),(524287,12)]),
+   (1804,3405823,2,0,4,13,[(61,21),(37591,34),(131071,39),(1048573,13)]),
+   (2351,0,12,0,2,0,[(61,88),(37591,146),(131071,168),(524287,42),(1568767,14)]),
+   (1109,0,4,0,2,16,[(37591,37),(131071,42),(1048573,12),(1495231,15),(2096893,6)]),
+   (67,0,12,0,2,58,[(61,72),(37591,119),(131071,136),(1048573,33),(1568767,12),(2096893,16)])]
 private def state120 : State := follow initial [383,1663,8191,37591]
-private def pick120 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=1660 then (quote s 0 2 0 2 15 [(383,8),(8191,11),(524287,11)]) else 
-  if tag=1988 then (quote s 0 2 0 16 167 [(383,84),(1663,39),(524287,125)]) else 
-  if tag=136 then (quote s 0 2 0 16 138 [(383,70),(8191,104),(524287,104)]) else none
+private def pick120 (s : State) : Option Offer := pkq s 4093
+  [(1660,0,2,0,2,15,[(383,8),(8191,11),(524287,11)]),
+   (1988,0,2,0,16,167,[(383,84),(1663,39),(524287,125)]),
+   (136,0,2,0,16,138,[(383,70),(8191,104),(524287,104)])]
 private def state121 : State := follow initial [383,1663,8191,48767,98047,131071,524287,3121087,4194271]
-private def pick121 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=3662 then (quote s 12984703 4 0 2 0 [(61,30),(1663,18),(8191,5),(524287,56),(4194271,28)]) else none
+private def pick121 (s : State) : Option Offer := pkq s 4093
+  [(3662,12984703,4,0,2,0,[(61,30),(1663,18),(8191,5),(524287,56),(4194271,28)])]
 private def state122 : State := follow initial [383,1663,8191,48767,98047,131071,524287]
-private def pick122 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=3142 then (quote s 7255477 4 0 2 0 [(61,70),(1663,18),(131071,9),(524287,33)]) else 
-  if tag=2390 then (quote s 7255477 4 0 2 0 [(61,61),(1663,16),(524287,29),(4194271,15)]) else 
-  if tag=1450 then (quote s 0 4 0 16 0 [(1663,107),(524287,345),(4194271,173),(7995391,362)]) else none
+private def pick122 (s : State) : Option Offer := pkq s 4093
+  [(3142,7255477,4,0,2,0,[(61,70),(1663,18),(131071,9),(524287,33)]),
+   (2390,7255477,4,0,2,0,[(61,61),(1663,16),(524287,29),(4194271,15)]),
+   (1450,0,4,0,16,0,[(1663,107),(524287,345),(4194271,173),(7995391,362)])]
 private def state123 : State := follow initial [383,1663,8191,48767,98047,131071]
-private def pick123 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=1934 then (quote s 1048447 2 0 4 0 [(61,13),(1663,31),(48767,33),(131071,25)]) else 
-  if tag=3833 then (quote s 3121087 4 0 2 0 [(37,11),(61,20),(1663,46),(98047,11),(131071,38)]) else 
-  if tag=425 then (quote s 0 4 0 2 0 [(37,17),(61,30),(98047,17),(131071,56)]) else 
-  if tag=1413 then (quote s 54493183 2 0 4 0 [(1663,15),(8191,15),(499711,51),(7255477,14)]) else none
+private def pick123 (s : State) : Option Offer := pkq s 4093
+  [(1934,1048447,2,0,4,0,[(61,13),(1663,31),(48767,33),(131071,25)]),
+   (3833,3121087,4,0,2,0,[(37,11),(61,20),(1663,46),(98047,11),(131071,38)]),
+   (425,0,4,0,2,0,[(37,17),(61,30),(98047,17),(131071,56)]),
+   (1413,54493183,2,0,4,0,[(1663,15),(8191,15),(499711,51),(7255477,14)])]
 private def state124 : State := follow initial [383,1663,8191,48767]
-private def pick124 (s : State) : Option Offer :=
-  let tag := s.den%16381
-  if tag=10043 then (quote s 0 2 0 2 0 [(37,6),(383,11),(1663,5),(8191,14),(48767,5),(524287,14)]) else 
-  if tag=3216 then (quote s 0 2 0 256 0 [(37,910),(383,2191),(1663,826),(48767,901),(131071,671),(524287,2682)]) else 
-  if tag=11186 then (quote s 0 4 0 2 0 [(1663,13),(8191,43),(48767,15),(524287,43)]) else 
-  if tag=16127 then (quote s 0 2 0 256 0 [(37,780),(383,1703),(1663,661),(8191,2148),(48767,722),(131071,537),(524287,2147)]) else 
-  if tag=8519 then (quote s 1048573 12 0 2 0 [(383,125),(1663,58),(48767,63),(524287,12),(1048447,94)]) else 
-  if tag=12571 then (quote s 906943 12 0 2 0 [(37,5),(383,116),(1663,54),(48767,59),(131071,44),(262111,5),(524287,174)]) else 
-  if tag=11359 then (quote s 1048573 2 0 2 0 [(383,19),(1663,9),(48767,10),(131071,8)]) else 
-  if tag=4177 then (quote s 1048573 12 0 2 0 [(383,182),(1663,84),(48767,92),(131071,68),(499711,5),(524287,17)]) else 
-  if tag=4453 then (quote s 0 12 0 2 0 [(1663,61),(48767,67),(131071,50),(524287,198)]) else 
-  if tag=940 then (quote s 0 2 0 16 0 [(61,37),(383,185),(1663,85),(48767,93),(131071,70)]) else none
+private def pick124 (s : State) : Option Offer := pkq s 16381
+  [(10043,0,2,0,2,0,[(37,6),(383,11),(1663,5),(8191,14),(48767,5),(524287,14)]),
+   (3216,0,2,0,256,0,[(37,910),(383,2191),(1663,826),(48767,901),(131071,671),(524287,2682)]),
+   (11186,0,4,0,2,0,[(1663,13),(8191,43),(48767,15),(524287,43)]),
+   (16127,0,2,0,256,0,[(37,780),(383,1703),(1663,661),(8191,2148),(48767,722),(131071,537),(524287,2147)]),
+   (8519,1048573,12,0,2,0,[(383,125),(1663,58),(48767,63),(524287,12),(1048447,94)]),
+   (12571,906943,12,0,2,0,[(37,5),(383,116),(1663,54),(48767,59),(131071,44),(262111,5),(524287,174)]),
+   (11359,1048573,2,0,2,0,[(383,19),(1663,9),(48767,10),(131071,8)]),
+   (4177,1048573,12,0,2,0,[(383,182),(1663,84),(48767,92),(131071,68),(499711,5),(524287,17)]),
+   (4453,0,12,0,2,0,[(1663,61),(48767,67),(131071,50),(524287,198)]),
+   (940,0,2,0,16,0,[(61,37),(383,185),(1663,85),(48767,93),(131071,70)])]
 private def state125 : State := follow initial [383,1663,8191,54167]
-private def pick125 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=473 then (quote s 524287 2 0 4 0 [(127,12),(1663,20),(8191,51),(131071,13)]) else none
+private def pick125 (s : State) : Option Offer := pkq s 4093
+  [(473,524287,2,0,4,0,[(127,12),(1663,20),(8191,51),(131071,13)])]
 private def state126 : State := follow initial [383,1663,8191,72223,98047,131071,262111,524221,524287]
 private def state127 : State := follow initial [383,1663,8191,72223,98047,131071]
-private def pick127 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=2646 then (quote s 524287 2 0 2 20 [(127,5),(1663,5),(8191,15)]) else 
-  if tag=2447 then (quote s 786431 2 0 4 0 [(127,11),(1663,15),(8191,41),(131071,11),(524287,41)]) else 
-  if tag=590 then (quote s 1689607 4 0 2 0 [(127,9),(1663,35),(131071,28),(196583,38),(524287,7)]) else 
-  if tag=2347 then (quote s 0 4 0 2 0 [(1663,14),(8191,44),(131071,11),(524287,44)]) else 
-  if tag=3126 then (quote s 0 4 0 16 0 [(127,77),(1663,165),(8191,389),(131071,98),(524287,389)]) else 
-  if tag=1978 then (quote s 0 2 0 2 5 [(127,11),(1663,24),(131071,14),(1048573,5)]) else 
-  if tag=1555 then (quote s 1048573 2 0 2 0 [(127,7),(1663,13),(131071,8),(1048447,16)]) else 
-  if tag=2605 then (quote s 0 4 0 2 0 [(127,17),(1663,35),(131071,21),(1048447,42)]) else none
+private def pick127 (s : State) : Option Offer := pkq s 4093
+  [(2646,524287,2,0,2,20,[(127,5),(1663,5),(8191,15)]),
+   (2447,786431,2,0,4,0,[(127,11),(1663,15),(8191,41),(131071,11),(524287,41)]),
+   (590,1689607,4,0,2,0,[(127,9),(1663,35),(131071,28),(196583,38),(524287,7)]),
+   (2347,0,4,0,2,0,[(1663,14),(8191,44),(131071,11),(524287,44)]),
+   (3126,0,4,0,16,0,[(127,77),(1663,165),(8191,389),(131071,98),(524287,389)]),
+   (1978,0,2,0,2,5,[(127,11),(1663,24),(131071,14),(1048573,5)]),
+   (1555,1048573,2,0,2,0,[(127,7),(1663,13),(131071,8),(1048447,16)]),
+   (2605,0,4,0,2,0,[(127,17),(1663,35),(131071,21),(1048447,42)])]
 private def state128 : State := follow initial [383,1663,8191,72223]
-private def pick128 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=3213 then (quote s 195071 2 524286 2 7 [(8191,18),(72223,5)]) else 
-  if tag=3173 then (quote s 262111 4 524286 2 25 [(127,5),(1663,5),(8191,15),(72223,10)]) else 
-  if tag=2353 then (quote s 262111 2 524286 2 12 [(383,5),(8191,7),(72223,6)]) else 
-  if tag=1664 then (quote s 524221 2 524286 65536 378539 [(383,189763)]) else 
-  if tag=3584 then (quote s 0 4 524286 16 211 [(127,41),(383,106),(1663,58),(131071,40)]) else none
+private def pick128 (s : State) : Option Offer := pkq s 4093
+  [(3213,195071,2,524286,2,7,[(8191,18),(72223,5)]),
+   (3173,262111,4,524286,2,25,[(127,5),(1663,5),(8191,15),(72223,10)]),
+   (2353,262111,2,524286,2,12,[(383,5),(8191,7),(72223,6)]),
+   (1664,524221,2,524286,65536,378539,[(383,189763)]),
+   (3584,0,4,524286,16,211,[(127,41),(383,106),(1663,58),(131071,40)])]
 private def state129 : State := follow initial [383,1663,8191,79823,98047,131071,262111]
-private def pick129 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=1267 then (quote s 33292033 2 0 4 0 [(127,13),(98047,13),(131071,38),(499711,40)]) else none
+private def pick129 (s : State) : Option Offer := pkq s 4093
+  [(1267,33292033,2,0,4,0,[(127,13),(98047,13),(131071,38),(499711,40)])]
 private def state130 : State := follow initial [383,1663,8191]
-private def pick130 (s : State) : Option Offer :=
-  let tag := s.den%16381
-  if tag=12925 then (quote s 131071 2 524286 2 0 [(61,9),(8191,18)]) else 
-  if tag=7959 then (quote s 195071 2 524286 2 6 [(61,10),(8191,18)]) else 
-  if tag=7733 then (quote s 195071 2 524286 2 7 [(61,10),(8191,19)]) else 
-  if tag=6934 then (quote s 262111 2 524286 16 0 [(37,33),(61,112),(127,33),(8191,54)]) else 
-  if tag=2417 then (quote s 262111 2 524286 2 0 [(61,14),(383,5),(8191,7)]) else 
-  if tag=2866 then (quote s 262111 2 524286 2 9 [(61,14),(8191,7)]) else 
-  if tag=11671 then (quote s 0 2 524286 2 0 [(61,10),(8191,19)]) else 
-  if tag=6896 then (quote s 0 2 524286 2 0 [(61,11),(8191,20)]) else 
-  if tag=10228 then (quote s 499711 4 524286 2 21 [(37,10),(61,10),(127,10),(1663,6),(262111,32)]) else 
-  if tag=14746 then (quote s 0 4 0 2 0 [(37,21),(61,22),(127,21),(8191,35),(131071,9),(524287,35)]) else 
-  if tag=8298 then (quote s 0 4 524286 2 24 [(127,5),(1663,7),(131071,5),(262111,35)]) else none
+private def pick130 (s : State) : Option Offer := pkq s 16381
+  [(12925,131071,2,524286,2,0,[(61,9),(8191,18)]),
+   (7959,195071,2,524286,2,6,[(61,10),(8191,18)]),
+   (7733,195071,2,524286,2,7,[(61,10),(8191,19)]),
+   (6934,262111,2,524286,16,0,[(37,33),(61,112),(127,33),(8191,54)]),
+   (2417,262111,2,524286,2,0,[(61,14),(383,5),(8191,7)]),
+   (2866,262111,2,524286,2,9,[(61,14),(8191,7)]),
+   (11671,0,2,524286,2,0,[(61,10),(8191,19)]),
+   (6896,0,2,524286,2,0,[(61,11),(8191,20)]),
+   (10228,499711,4,524286,2,21,[(37,10),(61,10),(127,10),(1663,6),(262111,32)]),
+   (14746,0,4,0,2,0,[(37,21),(61,22),(127,21),(8191,35),(131071,9),(524287,35)]),
+   (8298,0,4,524286,2,24,[(127,5),(1663,7),(131071,5),(262111,35)])]
 private def state131 : State := follow initial [383,1663,9397,18793,524287]
-private def pick131 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=1554 then (quote s 9170983 4 0 2 0 [(61,28),(383,25),(1663,20),(524287,37)]) else 
-  if tag=4024 then (quote s 15990781 4 0 2 0 [(383,35),(1663,16),(524287,52)]) else none
+private def pick131 (s : State) : Option Offer := pkq s 4093
+  [(1554,9170983,4,0,2,0,[(61,28),(383,25),(1663,20),(524287,37)]),
+   (4024,15990781,4,0,2,0,[(383,35),(1663,16),(524287,52)])]
 private def state132 : State := follow initial [383,1663,9397,31231]
 private def state133 : State := follow initial [383,1663]
-private def pick133 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=1639 then (quote s 0 4 0 2 0 [(383,51),(1663,24),(131071,19)]) else 
-  if tag=2392 then (quote s 0 12 0 2 0 [(1663,51),(524287,164),(1568767,55),(4194271,82)]) else none
+private def pick133 (s : State) : Option Offer := pkq s 4093
+  [(1639,0,4,0,2,0,[(383,51),(1663,24),(131071,19)]),
+   (2392,0,12,0,2,0,[(1663,51),(524287,164),(1568767,55),(4194271,82)])]
 private def state134 : State := follow initial [383,1951,6143,15391,98047,131071]
-private def pick134 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=3229 then (quote s 25161727 4 0 2 0 [(127,15),(6143,24),(98047,10),(249727,15),(4194271,57)]) else none
+private def pick134 (s : State) : Option Offer := pkq s 4093
+  [(3229,25161727,4,0,2,0,[(127,15),(6143,24),(98047,10),(249727,15),(4194271,57)])]
 private def state135 : State := follow initial [383,1951,6143,15391,123127,131071,249727,524287,1048573,1568767,1572607]
-private def pick135 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=3155 then (quote s 0 4 0 2 0 [(127,69),(1572607,29),(50200543,12),(127860223,18)]) else none
+private def pick135 (s : State) : Option Offer := pkq s 4093
+  [(3155,0,4,0,2,0,[(127,69),(1572607,29),(50200543,12),(127860223,18)])]
 private def state136 : State := follow initial [383,1951,6143,15391]
-private def pick136 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=3686 then (quote s 524287 4 0 2 0 [(127,9),(383,37),(6143,37),(123127,15),(131071,14)]) else 
-  if tag=3746 then (quote s 1572607 2 0 2 0 [(127,9),(383,7),(6143,11),(123127,15),(131071,14)]) else none
+private def pick136 (s : State) : Option Offer := pkq s 4093
+  [(3686,524287,4,0,2,0,[(127,9),(383,37),(6143,37),(123127,15),(131071,14)]),
+   (3746,1572607,2,0,2,0,[(127,9),(383,7),(6143,11),(123127,15),(131071,14)])]
 private def state137 : State := follow initial [383,1951,6143,15607,98047,131071]
-private def pick137 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=2593 then (quote s 0 4 0 2 0 [(13,9),(37,8),(127,10),(6143,39),(15607,5),(98047,5),(131071,15),(524287,58)]) else 
-  if tag=3197 then (quote s 1048573 4 0 2 0 [(13,13),(37,13),(127,16),(6143,63),(98047,7),(131071,23),(524287,6)]) else 
-  if tag=2764 then (quote s 4194271 2 0 2 0 [(246271,28),(524287,14)]) else 
-  if tag=2184 then (quote s 1572607 2 0 2 0 [(13,9),(37,9),(127,11),(6143,11),(98047,5),(131071,16)]) else 
-  if tag=745 then (quote s 25161727 2 0 2 0 [(127,11),(6143,13),(98047,5),(131071,19)]) else none
+private def pick137 (s : State) : Option Offer := pkq s 4093
+  [(2593,0,4,0,2,0,[(13,9),(37,8),(127,10),(6143,39),(15607,5),(98047,5),(131071,15),(524287,58)]),
+   (3197,1048573,4,0,2,0,[(13,13),(37,13),(127,16),(6143,63),(98047,7),(131071,23),(524287,6)]),
+   (2764,4194271,2,0,2,0,[(246271,28),(524287,14)]),
+   (2184,1572607,2,0,2,0,[(13,9),(37,9),(127,11),(6143,11),(98047,5),(131071,16)]),
+   (745,25161727,2,0,2,0,[(127,11),(6143,13),(98047,5),(131071,19)])]
 private def state138 : State := follow initial [383,1951,6143,24571,37591,75181,131071,2405791,4194271,4811581]
-private def pick138 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=1137 then (quote s 109051903 4 2147483646 4 0 [(13,25),(1951,69),(4194271,16),(4811581,113)]) else none
+private def pick138 (s : State) : Option Offer := pkq s 4093
+  [(1137,109051903,4,2147483646,4,0,[(13,25),(1951,69),(4194271,16),(4811581,113)])]
 private def state139 : State := follow initial [383,1951,6143,24571,37591,75181,131071]
-private def pick139 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=93 then (quote s 67108351 2 0 2 0 [(13,21),(383,6),(131071,6),(4811581,15)]) else 
-  if tag=2695 then (quote s 13631383 4 0 2 0 [(13,12),(383,51),(1951,8),(24571,7),(131071,19),(9623161,17)]) else none
+private def pick139 (s : State) : Option Offer := pkq s 4093
+  [(93,67108351,2,0,2,0,[(13,21),(383,6),(131071,6),(4811581,15)]),
+   (2695,13631383,4,0,2,0,[(13,12),(383,51),(1951,8),(24571,7),(131071,19),(9623161,17)])]
 private def state140 : State := follow initial [383,1951,6143,24571,37591,75181,249727,524287,786271]
-private def pick140 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=2149 then (quote s 436206367 2 2147483646 4 0 [(249727,17),(786271,21),(1048573,16),(2405791,27)]) else none
+private def pick140 (s : State) : Option Offer := pkq s 4093
+  [(2149,436206367,2,2147483646,4,0,[(249727,17),(786271,21),(1048573,16),(2405791,27)])]
 private def state141 : State := follow initial [383,1951,6143,24571,37591,98047,131071,524287]
-private def pick141 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=1082 then (quote s 1048573 2 0 16 0 [(1951,136),(37591,113),(131071,130),(524287,33)]) else none
+private def pick141 (s : State) : Option Offer := pkq s 4093
+  [(1082,1048573,2,0,16,0,[(1951,136),(37591,113),(131071,130),(524287,33)])]
 private def state142 : State := follow initial [383,1951,6143,24571,37591]
 private def state143 : State := follow initial [383,1951,6143]
-private def pick143 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=3553 then (quote s 246271 12 524286 2 0 [(13,16),(37,7),(127,9),(6143,34),(15607,112)]) else 
-  if tag=1826 then (quote s 246271 4 524286 2 0 [(13,6),(37,6),(383,13),(6143,11),(15607,35)]) else none
+private def pick143 (s : State) : Option Offer := pkq s 4093
+  [(3553,246271,12,524286,2,0,[(13,16),(37,7),(127,9),(6143,34),(15607,112)]),
+   (1826,246271,4,524286,2,0,[(13,6),(37,6),(383,13),(6143,11),(15607,35)])]
 private def state144 : State := follow initial [383,1951,7103,15607,28411,131071,499423]
-private def pick144 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=2144 then (quote s 13631383 12 0 2 0 [(13,36),(127,21),(383,99),(28411,17),(131071,54),(499423,39),(524287,147)]) else none
+private def pick144 (s : State) : Option Offer := pkq s 4093
+  [(2144,13631383,12,0,2,0,[(13,36),(127,21),(383,99),(28411,17),(131071,54),(499423,39),(524287,147)])]
 private def state145 : State := follow initial [383,1951,7103,15607,28411,131071]
-private def pick145 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=1340 then (quote s 13631383 2 0 2 0 [(13,10),(127,6),(383,20),(15607,10),(131071,9)]) else 
-  if tag=2530 then (quote s 6492511 4 0 2 0 [(13,17),(15607,14),(524287,46),(1568767,16),(4194271,23)]) else none
+private def pick145 (s : State) : Option Offer := pkq s 4093
+  [(1340,13631383,2,0,2,0,[(13,10),(127,6),(383,20),(15607,10),(131071,9)]),
+   (2530,6492511,4,0,2,0,[(13,17),(15607,14),(524287,46),(1568767,16),(4194271,23)])]
 private def state146 : State := follow initial [383,1951,8191,9397,98047,131071,196583]
 private def state147 : State := follow initial [383,1951,8191,9397,98047,131071,249727,1048447]
-private def pick147 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=358 then (quote s 0 4 0 16 0 [(13,167),(131071,271),(249727,143),(14433791,315)]) else none
+private def pick147 (s : State) : Option Offer := pkq s 4093
+  [(358,0,4,0,16,0,[(13,167),(131071,271),(249727,143),(14433791,315)])]
 private def state148 : State := follow initial [383,1951,8191,9397,98047,131071,262111]
-private def pick148 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=1368 then (quote s 3995647 2 0 2 5 [(13,5),(9397,17),(98047,5),(131071,20)]) else none
+private def pick148 (s : State) : Option Offer := pkq s 4093
+  [(1368,3995647,2,0,2,5,[(13,5),(9397,17),(98047,5),(131071,20)])]
 private def state149 : State := follow initial [383,1951,8191,9397,98047,131071,524287,749183]
 private def state150 : State := follow initial [383,1951,8191,9397,98047,131071,524287,786431,1048447,1048573,3995647,4194271,33554167]
 private def state151 : State := follow initial [383,1951,8191,9397,98047,131071,524287,786431,1048447]
-private def pick151 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=1483 then (quote s 0 2 0 2 0 [(13,14),(98047,14),(524287,17),(4194271,9)]) else none
+private def pick151 (s : State) : Option Offer := pkq s 4093
+  [(1483,0,2,0,2,0,[(13,14),(98047,14),(524287,17),(4194271,9)])]
 private def state152 : State := follow initial [383,1951,8191,9397,98047,131071,524287]
-private def pick152 (s : State) : Option Offer :=
-  let tag := s.den%16381
-  if tag=14435 then (quote s 1217423 2 0 2 11 [(13,8),(1951,11),(8191,5),(9397,12),(131071,11),(524287,7)]) else 
-  if tag=199 then (quote s 1048573 2 0 2 0 [(1951,17),(9397,14),(131071,16)]) else 
-  if tag=15421 then (quote s 1048573 4 0 2 21 [(1951,29),(9397,24),(98047,7),(131071,28),(524287,16),(851863,11)]) else 
-  if tag=8450 then (quote s 2096893 2 0 16 77 [(1951,117),(9397,97),(131071,111),(524287,72),(1048447,37)]) else 
-  if tag=8969 then (quote s 1465931 2 0 16 64 [(13,59),(1951,117),(8191,59),(9397,97),(131071,111),(1048573,37)]) else 
-  if tag=8093 then (quote s 3995647 4 0 2 21 [(13,10),(9397,37),(98047,11),(131071,43),(1048447,8),(1048573,12)]) else 
-  if tag=7866 then (quote s 3145721 2 0 2 0 [(1951,18),(9397,15),(131071,17),(524287,5)]) else 
-  if tag=12384 then (quote s 4194271 2 0 16 85 [(13,50),(9397,201),(98047,55),(131071,36),(1048573,69),(2096893,38)]) else 
-  if tag=5550 then (quote s 4194271 2 0 2 11 [(13,6),(9397,22),(98047,7),(1048447,6),(1048573,8)]) else 
-  if tag=3741 then (quote s 0 4 0 2 0 [(13,8),(1951,37),(9397,31),(98047,7),(131071,36)]) else 
-  if tag=5748 then (quote s 4811263 2 0 2 14 [(13,9),(9397,6),(98047,8),(131071,6),(1048573,10),(2096893,6)]) else 
-  if tag=381 then (quote s 0 4 0 2 29 [(13,12),(9397,51),(98047,15),(1048447,10),(1048573,16),(4194271,8)]) else 
-  if tag=14760 then (quote s 0 2 0 256 2238 [(13,1335),(98047,1276),(131071,865),(1048573,1516),(2096893,938)]) else 
-  if tag=4378 then (quote s 6291437 2 0 2 13 [(13,13),(98047,15),(2096893,10),(4194271,8)]) else none
+private def pick152 (s : State) : Option Offer := pkq s 16381
+  [(14435,1217423,2,0,2,11,[(13,8),(1951,11),(8191,5),(9397,12),(131071,11),(524287,7)]),
+   (199,1048573,2,0,2,0,[(1951,17),(9397,14),(131071,16)]),
+   (15421,1048573,4,0,2,21,[(1951,29),(9397,24),(98047,7),(131071,28),(524287,16),(851863,11)]),
+   (8450,2096893,2,0,16,77,[(1951,117),(9397,97),(131071,111),(524287,72),(1048447,37)]),
+   (8969,1465931,2,0,16,64,[(13,59),(1951,117),(8191,59),(9397,97),(131071,111),(1048573,37)]),
+   (8093,3995647,4,0,2,21,[(13,10),(9397,37),(98047,11),(131071,43),(1048447,8),(1048573,12)]),
+   (7866,3145721,2,0,2,0,[(1951,18),(9397,15),(131071,17),(524287,5)]),
+   (12384,4194271,2,0,16,85,[(13,50),(9397,201),(98047,55),(131071,36),(1048573,69),(2096893,38)]),
+   (5550,4194271,2,0,2,11,[(13,6),(9397,22),(98047,7),(1048447,6),(1048573,8)]),
+   (3741,0,4,0,2,0,[(13,8),(1951,37),(9397,31),(98047,7),(131071,36)]),
+   (5748,4811263,2,0,2,14,[(13,9),(9397,6),(98047,8),(131071,6),(1048573,10),(2096893,6)]),
+   (381,0,4,0,2,29,[(13,12),(9397,51),(98047,15),(1048447,10),(1048573,16),(4194271,8)]),
+   (14760,0,2,0,256,2238,[(13,1335),(98047,1276),(131071,865),(1048573,1516),(2096893,938)]),
+   (4378,6291437,2,0,2,13,[(13,13),(98047,15),(2096893,10),(4194271,8)])]
 private def state153 : State := follow initial [383,1951,8191,9397,98047,131071]
-private def pick153 (s : State) : Option Offer :=
-  let tag := s.den%16381
-  if tag=11360 then (quote s 786431 2 0 4 14 [(13,14),(1951,16),(8191,49),(9397,14),(131071,13)]) else 
-  if tag=4378 then (quote s 2555591 2 0 16 43 [(13,42),(9397,149),(98047,40),(131071,171)]) else 
-  if tag=2761 then (quote s 0 4 0 2 0 [(13,10),(1951,17),(8191,69),(9397,14),(131071,16)]) else none
+private def pick153 (s : State) : Option Offer := pkq s 16381
+  [(11360,786431,2,0,4,14,[(13,14),(1951,16),(8191,49),(9397,14),(131071,13)]),
+   (4378,2555591,2,0,16,43,[(13,42),(9397,149),(98047,40),(131071,171)]),
+   (2761,0,4,0,2,0,[(13,10),(1951,17),(8191,69),(9397,14),(131071,16)])]
 private def state154 : State := follow initial [383,1951,8191,9397,98047]
-private def pick154 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=3757 then (quote s 0 2 0 2 17 [(8191,13),(524287,13)]) else 
-  if tag=2321 then (quote s 786431 2 0 16 53 [(13,34),(8191,152),(9397,33),(249727,53),(524287,150)]) else none
+private def pick154 (s : State) : Option Offer := pkq s 4093
+  [(3757,0,2,0,2,17,[(8191,13),(524287,13)]),
+   (2321,786431,2,0,16,53,[(13,34),(8191,152),(9397,33),(249727,53),(524287,150)])]
 private def state155 : State := follow initial [383,1951,8191,9397,131071,225527,249727]
 private def state156 : State := follow initial [383,1951,8191,9397,131071]
-private def pick156 (s : State) : Option Offer :=
-  let tag := s.den%16381
-  if tag=7766 then (quote s 262111 4 524286 4 47 [(13,10),(383,24),(1951,11),(8191,35),(9397,9),(131071,9)]) else 
-  if tag=530 then (quote s 524287 2 0 2 16 [(383,8),(8191,12),(249727,5)]) else 
-  if tag=12251 then (quote s 0 2 0 2 0 [(383,10),(8191,15),(524287,15)]) else 
-  if tag=1207 then (quote s 786431 2 0 2 6 [(383,11),(8191,16),(249727,6),(524287,16)]) else 
-  if tag=9375 then (quote s 0 2 0 2 21 [(13,5),(383,11),(1951,5),(524287,16)]) else 
-  if tag=1724 then (quote s 786431 4 0 16 161 [(13,38),(383,268),(9397,89),(131071,101),(249727,122),(524287,401)]) else 
-  if tag=9779 then (quote s 0 12 0 2 150 [(13,24),(383,75),(1951,37),(9397,34),(131071,28),(524287,112)]) else 
-  if tag=8791 then (quote s 0 2 0 2 0 [(13,5),(383,12),(8191,18),(131071,5),(524287,18)]) else 
-  if tag=13788 then (quote s 1498361 4 0 2 12 [(13,8),(383,64),(9397,21),(131071,24),(1048573,8)]) else 
-  if tag=16013 then (quote s 0 2 0 2 0 [(9397,13),(131071,14),(955967,16)]) else none
+private def pick156 (s : State) : Option Offer := pkq s 16381
+  [(7766,262111,4,524286,4,47,[(13,10),(383,24),(1951,11),(8191,35),(9397,9),(131071,9)]),
+   (530,524287,2,0,2,16,[(383,8),(8191,12),(249727,5)]),
+   (12251,0,2,0,2,0,[(383,10),(8191,15),(524287,15)]),
+   (1207,786431,2,0,2,6,[(383,11),(8191,16),(249727,6),(524287,16)]),
+   (9375,0,2,0,2,21,[(13,5),(383,11),(1951,5),(524287,16)]),
+   (1724,786431,4,0,16,161,[(13,38),(383,268),(9397,89),(131071,101),(249727,122),(524287,401)]),
+   (9779,0,12,0,2,150,[(13,24),(383,75),(1951,37),(9397,34),(131071,28),(524287,112)]),
+   (8791,0,2,0,2,0,[(13,5),(383,12),(8191,18),(131071,5),(524287,18)]),
+   (13788,1498361,4,0,2,12,[(13,8),(383,64),(9397,21),(131071,24),(1048573,8)]),
+   (16013,0,2,0,2,0,[(9397,13),(131071,14),(955967,16)])]
 private def state157 : State := follow initial [383,1951,8191,9397]
-private def pick157 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=540 then (quote s 249727 4 524286 2 14 [(383,7),(8191,42)]) else 
-  if tag=203 then (quote s 0 4 524286 2 24 [(383,12),(249727,7)]) else none
+private def pick157 (s : State) : Option Offer := pkq s 4093
+  [(540,249727,4,524286,2,14,[(383,7),(8191,42)]),
+   (203,0,4,524286,2,24,[(383,12),(249727,7)])]
 private def state158 : State := follow initial [383,1951,8191,15391,16381,524287]
 private def state159 : State := follow initial [383,1951,8191,15391,30781,48767,131071,524287,1048447]
-private def pick159 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=730 then (quote s 0 4 0 2 0 [(383,32),(30781,9),(524287,47),(4194271,24)]) else none
+private def pick159 (s : State) : Option Offer := pkq s 4093
+  [(730,0,4,0,2,0,[(383,32),(30781,9),(524287,47),(4194271,24)])]
 private def state160 : State := follow initial [383,1951,8191,15391,30781,48767,131071]
-private def pick160 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=840 then (quote s 1568767 4 0 2 0 [(1951,20),(48767,25),(131071,19),(1048447,37)]) else none
+private def pick160 (s : State) : Option Offer := pkq s 4093
+  [(840,1568767,4,0,2,0,[(1951,20),(48767,25),(131071,19),(1048447,37)])]
 private def state161 : State := follow initial [383,1951,8191,15391,30781,48767,246247]
-private def pick161 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=413 then (quote s 0 4 0 2 0 [(383,41),(1951,16),(48767,21),(1048447,31)]) else none
+private def pick161 (s : State) : Option Offer := pkq s 4093
+  [(413,0,4,0,2,0,[(383,41),(1951,16),(48767,21),(1048447,31)])]
 private def state162 : State := follow initial [383,1951,8191,15391,30781,61561,98047,492487,524287]
-private def pick162 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=3556 then (quote s 2147477503 2 2147483646 2 0 [(127,7),(1951,8),(492487,8)]) else 
-  if tag=326 then (quote s 0 4 2147483646 2 0 [(127,16),(1951,17),(492487,17),(1048447,8)]) else none
+private def pick162 (s : State) : Option Offer := pkq s 4093
+  [(3556,2147477503,2,2147483646,2,0,[(127,7),(1951,8),(492487,8)]),
+   (326,0,4,2147483646,2,0,[(127,16),(1951,17),(492487,17),(1048447,8)])]
 private def state163 : State := follow initial [383,1951,8191,15391,30781,61561,98047]
-private def pick163 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=1238 then (quote s 1022757121 2 2147483646 4 0 [(127,14),(1951,15),(492487,15)]) else none
+private def pick163 (s : State) : Option Offer := pkq s 4093
+  [(1238,1022757121,2,2147483646,4,0,[(127,14),(1951,15),(492487,15)])]
 private def state164 : State := follow initial [383,1951,8191,15391,30781,61561,123121,131071,4194271,15759487]
-private def pick164 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=2818 then (quote s 799014911 2 2147483646 2 8 [(127,5),(8191,6),(33554167,17),(50200573,7)]) else none
+private def pick164 (s : State) : Option Offer := pkq s 4093
+  [(2818,799014911,2,2147483646,2,8,[(127,5),(8191,6),(33554167,17),(50200573,7)])]
 private def state165 : State := follow initial [383,1951,8191,15391,30781,61561,123121,131071,4194271]
 private def state166 : State := follow initial [383,1951,8191,15391,30781,61561,123121,131071]
-private def pick166 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=2063 then (quote s 7928863 2 0 4 10 [(127,11),(383,29),(8191,10),(123121,46),(131071,13)]) else 
-  if tag=178 then (quote s 25100287 2 0 16 114 [(127,95),(123121,46),(131071,132),(3995647,57)]) else none
+private def pick166 (s : State) : Option Offer := pkq s 4093
+  [(2063,7928863,2,0,4,10,[(127,11),(383,29),(8191,10),(123121,46),(131071,13)]),
+   (178,25100287,2,0,16,114,[(127,95),(123121,46),(131071,132),(3995647,57)])]
 private def state167 : State := follow initial [383,1951,8191,15391,30781,61561,123121,246241,524287,1048447]
-private def pick167 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=2249 then (quote s 12581357 2 0 2 0 [(383,15),(524287,23)]) else none
+private def pick167 (s : State) : Option Offer := pkq s 4093
+  [(2249,12581357,2,0,2,0,[(383,15),(524287,23)])]
 private def state168 : State := follow initial [383,1951,8191,15391,30781,61561,123121,246241]
 private def state169 : State := follow initial [383,1951,8191,15391,30781,61561,123121,249727,524287,1048447]
-private def pick169 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=1408 then (quote s 5909807 2 0 2 9 [(383,9),(123121,14),(524287,13),(2096893,9)]) else none
+private def pick169 (s : State) : Option Offer := pkq s 4093
+  [(1408,5909807,2,0,2,9,[(383,9),(123121,14),(524287,13),(2096893,9)])]
 private def state170 : State := follow initial [383,1951,8191,15391,30781,61561,123121,249727]
 private def state171 : State := follow initial [383,1951,8191,15391,30781,61561,123121,262111,524221]
-private def pick171 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=1146 then (quote s 7928863 12 0 2 34 [(127,20),(383,86),(1951,14),(123121,137),(524287,128)]) else 
-  if tag=626 then (quote s 15759487 4 0 16 79 [(383,295),(123121,79),(524287,442)]) else none
+private def pick171 (s : State) : Option Offer := pkq s 4093
+  [(1146,7928863,12,0,2,34,[(127,20),(383,86),(1951,14),(123121,137),(524287,128)]),
+   (626,15759487,4,0,16,79,[(383,295),(123121,79),(524287,442)])]
 private def state172 : State := follow initial [383,1951,8191,15391,30781,61561,123121,262111,524287]
 private def state173 : State := follow initial [383,1951,8191,15391,30781,61561,123121]
-private def pick173 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=1702 then (quote s 524287 4 0 2 41 [(127,5),(383,21),(1951,8),(8191,31)]) else none
+private def pick173 (s : State) : Option Offer := pkq s 4093
+  [(1702,524287,4,0,2,41,[(127,5),(383,21),(1951,8),(8191,31)])]
 private def state174 : State := follow initial [383,1951,8191,15391,30781,61561,131071,195071,524287,1048447]
 private def state175 : State := follow initial [383,1951,8191,15391,30781,61561,131071,195071]
 private def state176 : State := follow initial [383,1951,8191,15391,30781,61561,131071,196583,524287]
-private def pick176 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=224 then (quote s 2147483647 2 0 2 0 [(127,16),(200800771,11),(504307711,17)]) else 
-  if tag=3762 then (quote s 2147483647 2 0 2 0 [(127,15),(200800771,10),(504307711,16)]) else 
-  if tag=346 then (quote s 0 2 0 2 0 [(127,17),(200800771,11),(504307711,17)]) else 
-  if tag=3050 then (quote s 2147483647 12 0 2 0 [(127,123),(3995647,6),(200800771,81),(504307711,129)]) else 
-  if tag=4058 then (quote s 0 12 0 2 0 [(127,139),(3995647,6),(200800771,91),(504307711,145)]) else 
-  if tag=3761 then (quote s 0 4 0 2 0 [(127,42),(200800771,28),(504307711,44)]) else none
+private def pick176 (s : State) : Option Offer := pkq s 4093
+  [(224,2147483647,2,0,2,0,[(127,16),(200800771,11),(504307711,17)]),
+   (3762,2147483647,2,0,2,0,[(127,15),(200800771,10),(504307711,16)]),
+   (346,0,2,0,2,0,[(127,17),(200800771,11),(504307711,17)]),
+   (3050,2147483647,12,0,2,0,[(127,123),(3995647,6),(200800771,81),(504307711,129)]),
+   (4058,0,12,0,2,0,[(127,139),(3995647,6),(200800771,91),(504307711,145)]),
+   (3761,0,4,0,2,0,[(127,42),(200800771,28),(504307711,44)])]
 private def state177 : State := follow initial [383,1951,8191,15391,30781,61561,131071,249727,262111,1568767]
 private def state178 : State := follow initial [383,1951,8191,15391,30781,61561,131071,249727,492487]
-private def pick178 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=3144 then (quote s 16777183 2 0 2 7 [(127,7),(383,19),(8191,6),(4194271,14)]) else 
-  if tag=2311 then (quote s 0 4 0 2 19 [(127,17),(383,45),(8191,10),(249727,9),(4194271,34),(16777183,6)]) else none
+private def pick178 (s : State) : Option Offer := pkq s 4093
+  [(3144,16777183,2,0,2,7,[(127,7),(383,19),(8191,6),(4194271,14)]),
+   (2311,0,4,0,2,19,[(127,17),(383,45),(8191,10),(249727,9),(4194271,34),(16777183,6)])]
 private def state179 : State := follow initial [383,1951,8191,15391,30781,61561,131071,249727,524287,780287]
 private def state180 : State := follow initial [383,1951,8191,15391,30781,61561,131071,249727,524287,1048447,1048573,1568767]
-private def pick180 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=1486 then (quote s 127860223 2 0 2 12 [(61561,14),(249727,6),(1048447,6),(67108351,9)]) else 
-  if tag=2001 then (quote s 0 2 0 2 14 [(61561,19),(1048447,8),(67108351,12)]) else none
+private def pick180 (s : State) : Option Offer := pkq s 4093
+  [(1486,127860223,2,0,2,12,[(61561,14),(249727,6),(1048447,6),(67108351,9)]),
+   (2001,0,2,0,2,14,[(61561,19),(1048447,8),(67108351,12)])]
 private def state181 : State := follow initial [383,1951,8191,15391,30781,61561,131071,249727,524287,1048447,1048573,2096893,6291437,25100287]
-private def pick181 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=2129 then (quote s 4261412863 2 0 2 0 [(127,8),(131071,8),(6291437,21),(127860223,9)]) else 
-  if tag=728 then (quote s 0 4 0 2 0 [(131071,6),(6291437,64),(127860223,25),(532610821,24)]) else 
-  if tag=3784 then (quote s 4261412863 4 0 2 0 [(127,21),(131071,22),(6291437,55),(127860223,22)]) else none
+private def pick181 (s : State) : Option Offer := pkq s 4093
+  [(2129,4261412863,2,0,2,0,[(127,8),(131071,8),(6291437,21),(127860223,9)]),
+   (728,0,4,0,2,0,[(131071,6),(6291437,64),(127860223,25),(532610821,24)]),
+   (3784,4261412863,4,0,2,0,[(127,21),(131071,22),(6291437,55),(127860223,22)])]
 private def state182 : State := follow initial [383,1951,8191,15391,30781,61561,131071,249727,524287,1048447,1048573]
-private def pick182 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=1451 then (quote s 12581357 4 0 2 16 [(127,19),(383,56),(131071,24),(249727,11)]) else 
-  if tag=3373 then (quote s 4194271 4 0 16 0 [(127,64),(383,250),(131071,125),(249727,49),(2954927,530)]) else none
+private def pick182 (s : State) : Option Offer := pkq s 4093
+  [(1451,12581357,4,0,2,16,[(127,19),(383,56),(131071,24),(249727,11)]),
+   (3373,4194271,4,0,16,0,[(127,64),(383,250),(131071,125),(249727,49),(2954927,530)])]
 private def state183 : State := follow initial [383,1951,8191,15391,30781,61561,131071,249727,524287,1048447]
-private def pick183 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=4053 then (quote s 12581357 4 0 16 84 [(127,84),(249727,66),(524287,497),(1568767,166),(4194271,249)]) else 
-  if tag=2047 then (quote s 0 2 0 4 0 [(383,19),(524287,29),(2954927,41),(4194271,15)]) else none
+private def pick183 (s : State) : Option Offer := pkq s 4093
+  [(4053,12581357,4,0,16,84,[(127,84),(249727,66),(524287,497),(1568767,166),(4194271,249)]),
+   (2047,0,2,0,4,0,[(383,19),(524287,29),(2954927,41),(4194271,15)])]
 private def state184 : State := follow initial [383,1951,8191,15391,30781,61561,131071,249727,524287]
-private def pick184 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=307 then (quote s 4194271 2 0 2 0 [(127,6),(383,17),(131071,8),(524287,25)]) else none
+private def pick184 (s : State) : Option Offer := pkq s 4093
+  [(307,4194271,2,0,2,0,[(127,6),(383,17),(131071,8),(524287,25)])]
 private def state185 : State := follow initial [383,1951,8191,15391,30781,61561,131071,249727]
 private def state186 : State := follow initial [383,1951,8191,15391,30781,61561,131071,262111,492487,524287]
-private def pick186 (s : State) : Option Offer :=
-  let tag := s.den%16381
-  if tag=15607 then (quote s 49938431 2 0 16 55 [(1951,45),(131071,142),(262111,48),(1568767,189)]) else 
-  if tag=2225 then (quote s 16777183 2 0 2 7 [(127,6),(383,23),(3995647,6),(4194271,17)]) else 
-  if tag=12803 then (quote s 0 12 0 2 74 [(127,33),(383,171),(262111,12),(492487,12),(3995647,19),(4194271,128),(16777183,18)]) else none
+private def pick186 (s : State) : Option Offer := pkq s 16381
+  [(15607,49938431,2,0,16,55,[(1951,45),(131071,142),(262111,48),(1568767,189)]),
+   (2225,16777183,2,0,2,7,[(127,6),(383,23),(3995647,6),(4194271,17)]),
+   (12803,0,12,0,2,74,[(127,33),(383,171),(262111,12),(492487,12),(3995647,19),(4194271,128),(16777183,18)])]
 private def state187 : State := follow initial [383,1951,8191,15391,30781,61561,131071,262111,492487]
-private def pick187 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=3336 then (quote s 5909843 2 0 2 6 [(127,6),(383,21),(3995647,5),(4194271,16)]) else none
+private def pick187 (s : State) : Option Offer := pkq s 4093
+  [(3336,5909843,2,0,2,6,[(127,6),(383,21),(3995647,5),(4194271,16)])]
 private def state188 : State := follow initial [383,1951,8191,15391,30781,61561,131071,262111,524221,524287,1568767]
-private def pick188 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=200 then (quote s 255721471 2 0 2 14 [(127,6),(1951,9),(61561,17),(524221,6),(524287,6),(1568767,6)]) else 
-  if tag=2552 then (quote s 0 2 0 2 9 [(127,11),(1951,5),(131071,15),(1568767,17),(16777183,5)]) else 
-  if tag=3957 then (quote s 399456401 12 2147483646 16 643 [(127,206),(61561,966),(524221,74),(524287,250),(1568767,167),(4194271,123),(255721471,953)]) else 
-  if tag=374 then (quote s 0 4 2147483646 2 0 [(127,23),(131071,5),(524221,11),(504307711,18)]) else none
+private def pick188 (s : State) : Option Offer := pkq s 4093
+  [(200,255721471,2,0,2,14,[(127,6),(1951,9),(61561,17),(524221,6),(524287,6),(1568767,6)]),
+   (2552,0,2,0,2,9,[(127,11),(1951,5),(131071,15),(1568767,17),(16777183,5)]),
+   (3957,399456401,12,2147483646,16,643,[(127,206),(61561,966),(524221,74),(524287,250),(1568767,167),(4194271,123),(255721471,953)]),
+   (374,0,4,2147483646,2,0,[(127,23),(131071,5),(524221,11),(504307711,18)])]
 private def state189 : State := follow initial [383,1951,8191,15391,30781,61561,131071,262111,524221,524287]
-private def pick189 (s : State) : Option Offer :=
-  let tag := s.den%16381
-  if tag=5654 then (quote s 7928863 2 0 4 0 [(383,21),(524287,31),(2954927,44)]) else 
-  if tag=7037 then (quote s 11819707 4 0 2 0 [(127,10),(383,38),(131071,20),(524287,56)]) else 
-  if tag=11297 then (quote s 11819707 4 0 2 0 [(383,37),(524287,54),(4194271,27)]) else 
-  if tag=6911 then (quote s 0 2 0 16 33 [(383,126),(524287,188),(3995647,33),(4194271,94)]) else none
+private def pick189 (s : State) : Option Offer := pkq s 16381
+  [(5654,7928863,2,0,4,0,[(383,21),(524287,31),(2954927,44)]),
+   (7037,11819707,4,0,2,0,[(127,10),(383,38),(131071,20),(524287,56)]),
+   (11297,11819707,4,0,2,0,[(383,37),(524287,54),(4194271,27)]),
+   (6911,0,2,0,16,33,[(383,126),(524287,188),(3995647,33),(4194271,94)])]
 private def state190 : State := follow initial [383,1951,8191,15391,30781,61561,131071,262111,524287]
-private def pick190 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=1187 then (quote s 2334767 2 0 2 13 [(383,5),(1951,15),(61561,8),(131071,14),(524287,9)]) else 
-  if tag=3502 then (quote s 2954927 4 0 2 17 [(127,11),(383,10),(1951,44),(131071,42),(1048573,14)]) else none
+private def pick190 (s : State) : Option Offer := pkq s 4093
+  [(1187,2334767,2,0,2,13,[(383,5),(1951,15),(61561,8),(131071,14),(524287,9)]),
+   (3502,2954927,4,0,2,17,[(127,11),(383,10),(1951,44),(131071,42),(1048573,14)])]
 private def state191 : State := follow initial [383,1951,8191,15391,30781,61561,131071,492487,524287,786431,1048447,1048573,1568767,2096893]
-private def pick191 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=3524 then (quote s 1073733343 2 2147483646 2 0 [(127,6),(1951,7),(492487,7),(1048573,12)]) else 
-  if tag=2423 then (quote s 1073733343 4 2147483646 2 0 [(1951,17),(492487,18),(1048573,31)]) else 
-  if tag=3831 then (quote s 0 4 2147483646 2 0 [(127,15),(1951,16),(492487,16),(1048573,28)]) else none
+private def pick191 (s : State) : Option Offer := pkq s 4093
+  [(3524,1073733343,2,2147483646,2,0,[(127,6),(1951,7),(492487,7),(1048573,12)]),
+   (2423,1073733343,4,2147483646,2,0,[(1951,17),(492487,18),(1048573,31)]),
+   (3831,0,4,2147483646,2,0,[(127,15),(1951,16),(492487,16),(1048573,28)])]
 private def state192 : State := follow initial [383,1951,8191,15391,30781,61561,131071,492487,524287]
-private def pick192 (s : State) : Option Offer :=
-  let tag := s.den%16381
-  if tag=12581 then (quote s 1048573 2 0 2 7 [(127,5),(383,23),(1951,9),(131071,9),(524287,6)]) else 
-  if tag=6315 then (quote s 1568767 4 0 2 20 [(127,10),(383,9),(1951,23),(131071,21),(492487,6),(524287,12),(1048447,42)]) else 
-  if tag=2564 then (quote s 0 4 0 2 16 [(127,12),(383,57),(1951,23),(131071,21),(492487,6),(1048573,7)]) else 
-  if tag=14103 then (quote s 2096893 2 0 2 10 [(127,8),(383,8),(1951,15),(131071,15),(492487,5),(1048447,5),(1048573,5)]) else 
-  if tag=9854 then (quote s 0 12 0 2 61 [(127,21),(1951,81),(131071,77),(492487,17),(524287,42),(1048447,153),(1568767,7)]) else 
-  if tag=11353 then (quote s 2096893 2 0 256 1062 [(127,633),(1951,2509),(131071,2391),(492487,635),(1048447,655),(1048573,797)]) else 
-  if tag=10108 then (quote s 2334767 2 0 2 8 [(127,5),(383,5),(1951,19),(131071,18),(492487,6),(1048573,6)]) else 
-  if tag=10359 then (quote s 3995647 2 0 16 86 [(127,52),(1951,52),(131071,195),(492487,53),(1048573,65),(2096893,33)]) else none
+private def pick192 (s : State) : Option Offer := pkq s 16381
+  [(12581,1048573,2,0,2,7,[(127,5),(383,23),(1951,9),(131071,9),(524287,6)]),
+   (6315,1568767,4,0,2,20,[(127,10),(383,9),(1951,23),(131071,21),(492487,6),(524287,12),(1048447,42)]),
+   (2564,0,4,0,2,16,[(127,12),(383,57),(1951,23),(131071,21),(492487,6),(1048573,7)]),
+   (14103,2096893,2,0,2,10,[(127,8),(383,8),(1951,15),(131071,15),(492487,5),(1048447,5),(1048573,5)]),
+   (9854,0,12,0,2,61,[(127,21),(1951,81),(131071,77),(492487,17),(524287,42),(1048447,153),(1568767,7)]),
+   (11353,2096893,2,0,256,1062,[(127,633),(1951,2509),(131071,2391),(492487,635),(1048447,655),(1048573,797)]),
+   (10108,2334767,2,0,2,8,[(127,5),(383,5),(1951,19),(131071,18),(492487,6),(1048573,6)]),
+   (10359,3995647,2,0,16,86,[(127,52),(1951,52),(131071,195),(492487,53),(1048573,65),(2096893,33)])]
 private def state193 : State := follow initial [383,1951,8191,15391,30781,61561,131071]
-private def pick193 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=2603 then (quote s 524287 4 0 2 43 [(127,5),(383,22),(1951,9),(8191,33),(61561,6),(131071,9)]) else 
-  if tag=620 then (quote s 0 4 0 2 0 [(383,32),(1951,13),(8191,47),(131071,12)]) else 
-  if tag=1267 then (quote s 0 4 0 2 0 [(383,36),(1951,14),(8191,53),(131071,14)]) else 
-  if tag=560 then (quote s 1048447 4 0 2 0 [(383,39),(1951,15),(131071,15),(524287,58)]) else 
-  if tag=3612 then (quote s 1048573 2 0 2 6 [(383,19),(1951,8),(61561,5),(131071,7),(524287,5),(1048447,14)]) else 
-  if tag=1867 then (quote s 1048573 4 0 2 0 [(383,42),(1951,17),(131071,16),(1048447,32)]) else 
-  if tag=1749 then (quote s 1048573 4 0 2 0 [(127,5),(383,47),(1951,19),(131071,18),(524287,5),(1048447,35)]) else 
-  if tag=405 then (quote s 0 4 0 2 16 [(127,7),(383,44),(1951,18),(61561,11),(131071,17),(1048447,33),(1048573,6)]) else 
-  if tag=3891 then (quote s 0 12 0 2 0 [(383,161),(1951,64),(131071,61),(1048447,121)]) else none
+private def pick193 (s : State) : Option Offer := pkq s 4093
+  [(2603,524287,4,0,2,43,[(127,5),(383,22),(1951,9),(8191,33),(61561,6),(131071,9)]),
+   (620,0,4,0,2,0,[(383,32),(1951,13),(8191,47),(131071,12)]),
+   (1267,0,4,0,2,0,[(383,36),(1951,14),(8191,53),(131071,14)]),
+   (560,1048447,4,0,2,0,[(383,39),(1951,15),(131071,15),(524287,58)]),
+   (3612,1048573,2,0,2,6,[(383,19),(1951,8),(61561,5),(131071,7),(524287,5),(1048447,14)]),
+   (1867,1048573,4,0,2,0,[(383,42),(1951,17),(131071,16),(1048447,32)]),
+   (1749,1048573,4,0,2,0,[(127,5),(383,47),(1951,19),(131071,18),(524287,5),(1048447,35)]),
+   (405,0,4,0,2,16,[(127,7),(383,44),(1951,18),(61561,11),(131071,17),(1048447,33),(1048573,6)]),
+   (3891,0,12,0,2,0,[(383,161),(1951,64),(131071,61),(1048447,121)])]
 private def state194 : State := follow initial [383,1951,8191,15391,30781,61561,195071]
-private def pick194 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=25 then (quote s 0 4 0 2 0 [(383,24),(1951,10),(8191,35),(524287,35)]) else none
+private def pick194 (s : State) : Option Offer := pkq s 4093
+  [(25,0,4,0,2,0,[(383,24),(1951,10),(8191,35),(524287,35)])]
 private def state195 : State := follow initial [383,1951,8191,15391,30781,61561,249727,262111]
-private def pick195 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=2355 then (quote s 786431 2 0 4 15 [(383,29),(249727,15),(524287,43)]) else none
+private def pick195 (s : State) : Option Offer := pkq s 4093
+  [(2355,786431,2,0,4,15,[(383,29),(249727,15),(524287,43)])]
 private def state196 : State := follow initial [383,1951,8191,15391,30781,98047,131071,246247]
-private def pick196 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=1259 then (quote s 524287 4 0 256 7206 [(8191,5406),(131071,1352),(249727,1892)]) else 
-  if tag=213 then (quote s 0 4 0 2 48 [(1951,10),(8191,36),(131071,9),(524287,36)]) else 
-  if tag=1267 then (quote s 0 4 0 2 20 [(127,11),(1951,42),(98047,9),(131071,40),(246247,9),(1048573,11)]) else 
-  if tag=1512 then (quote s 1498361 2 0 2 6 [(131071,15),(246247,5),(1048447,29),(1048573,5)]) else none
+private def pick196 (s : State) : Option Offer := pkq s 4093
+  [(1259,524287,4,0,256,7206,[(8191,5406),(131071,1352),(249727,1892)]),
+   (213,0,4,0,2,48,[(1951,10),(8191,36),(131071,9),(524287,36)]),
+   (1267,0,4,0,2,20,[(127,11),(1951,42),(98047,9),(131071,40),(246247,9),(1048573,11)]),
+   (1512,1498361,2,0,2,6,[(131071,15),(246247,5),(1048447,29),(1048573,5)])]
 private def state197 : State := follow initial [383,1951,8191,15391,30781,98047,131071]
-private def pick197 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=2992 then (quote s 262111 4 524286 2 26 [(1951,5),(8191,19),(131071,5)]) else 
-  if tag=2570 then (quote s 0 4 0 2 47 [(8191,36),(131071,9),(249727,12),(524287,36)]) else 
-  if tag=1221 then (quote s 0 4 0 2 59 [(1951,12),(131071,11),(524287,44)]) else none
+private def pick197 (s : State) : Option Offer := pkq s 4093
+  [(2992,262111,4,524286,2,26,[(1951,5),(8191,19),(131071,5)]),
+   (2570,0,4,0,2,47,[(8191,36),(131071,9),(249727,12),(524287,36)]),
+   (1221,0,4,0,2,59,[(1951,12),(131071,11),(524287,44)])]
 private def state198 : State := follow initial [383,1951,8191,15391,30781]
-private def pick198 (s : State) : Option Offer :=
-  let tag := s.den%16381
-  if tag=5940 then (quote s 246247 2 524286 16 41 [(1951,127),(8191,121)]) else 
-  if tag=15658 then (quote s 492487 4 524286 2 21 [(383,11),(8191,16)]) else 
-  if tag=5487 then (quote s 249727 4 524286 2 15 [(8191,44)]) else 
-  if tag=5572 then (quote s 249727 2 524286 16 60 [(8191,178)]) else 
-  if tag=14928 then (quote s 0 12 524286 2 35 [(383,18),(1951,109),(8191,104)]) else 
-  if tag=3266 then (quote s 262111 2 524286 2 9 [(8191,7)]) else 
-  if tag=14161 then (quote s 262111 2 524286 2 9 [(8191,7)]) else 
-  if tag=15724 then (quote s 249727 12 524286 2 54 [(127,6),(383,27),(1951,11),(8191,160),(131071,10)]) else 
-  if tag=11180 then (quote s 0 12 524286 2 53 [(127,6),(383,27),(8191,159),(131071,10),(249727,13)]) else 
-  if tag=14773 then (quote s 262111 4 524286 16 185 [(8191,139),(249727,49)]) else 
-  if tag=4395 then (quote s 0 12 0 256 0 [(383,10476),(8191,15675),(48767,5266),(524287,15673)]) else 
-  if tag=13343 then (quote s 0 4 0 2 36 [(383,18),(8191,27),(61561,5),(249727,9),(524287,27)]) else 
-  if tag=1457 then (quote s 262111 4 524286 2 22 [(383,11),(8191,17),(131071,5),(249727,6)]) else 
-  if tag=1728 then (quote s 0 2 0 2 18 [(383,9),(524287,14)]) else 
-  if tag=547 then (quote s 0 2 0 2 15 [(383,8),(8191,12),(524287,12)]) else 
-  if tag=11944 then (quote s 0 4 524286 2 27 [(1951,6)]) else 
-  if tag=779 then (quote s 0 4 524286 4 53 [(249727,14)]) else 
-  if tag=15891 then (quote s 786431 4 0 2 13 [(127,5),(383,23),(8191,34),(249727,11),(524287,34)]) else 
-  if tag=8205 then (quote s 0 4 0 2 44 [(127,5),(383,22),(1951,9),(524287,33)]) else 
-  if tag=969 then (quote s 0 4 0 2 43 [(127,5),(383,22),(1951,9),(61561,6),(524287,33)]) else 
-  if tag=12219 then (quote s 0 2 0 2 19 [(383,10),(249727,5),(524287,14)]) else 
-  if tag=8291 then (quote s 0 4 0 2 0 [(383,24),(8191,36),(524287,36)]) else 
-  if tag=11835 then (quote s 0 4 0 2 0 [(383,27),(8191,40),(524287,40)]) else 
-  if tag=10350 then (quote s 0 4 0 2 45 [(127,5),(383,23),(131071,9),(249727,11),(524287,34)]) else none
+private def pick198 (s : State) : Option Offer := pkq s 16381
+  [(5940,246247,2,524286,16,41,[(1951,127),(8191,121)]),
+   (15658,492487,4,524286,2,21,[(383,11),(8191,16)]),
+   (5487,249727,4,524286,2,15,[(8191,44)]),
+   (5572,249727,2,524286,16,60,[(8191,178)]),
+   (14928,0,12,524286,2,35,[(383,18),(1951,109),(8191,104)]),
+   (3266,262111,2,524286,2,9,[(8191,7)]),
+   (14161,262111,2,524286,2,9,[(8191,7)]),
+   (15724,249727,12,524286,2,54,[(127,6),(383,27),(1951,11),(8191,160),(131071,10)]),
+   (11180,0,12,524286,2,53,[(127,6),(383,27),(8191,159),(131071,10),(249727,13)]),
+   (14773,262111,4,524286,16,185,[(8191,139),(249727,49)]),
+   (4395,0,12,0,256,0,[(383,10476),(8191,15675),(48767,5266),(524287,15673)]),
+   (13343,0,4,0,2,36,[(383,18),(8191,27),(61561,5),(249727,9),(524287,27)]),
+   (1457,262111,4,524286,2,22,[(383,11),(8191,17),(131071,5),(249727,6)]),
+   (1728,0,2,0,2,18,[(383,9),(524287,14)]),
+   (547,0,2,0,2,15,[(383,8),(8191,12),(524287,12)]),
+   (11944,0,4,524286,2,27,[(1951,6)]),
+   (779,0,4,524286,4,53,[(249727,14)]),
+   (15891,786431,4,0,2,13,[(127,5),(383,23),(8191,34),(249727,11),(524287,34)]),
+   (8205,0,4,0,2,44,[(127,5),(383,22),(1951,9),(524287,33)]),
+   (969,0,4,0,2,43,[(127,5),(383,22),(1951,9),(61561,6),(524287,33)]),
+   (12219,0,2,0,2,19,[(383,10),(249727,5),(524287,14)]),
+   (8291,0,4,0,2,0,[(383,24),(8191,36),(524287,36)]),
+   (11835,0,4,0,2,0,[(383,27),(8191,40),(524287,40)]),
+   (10350,0,4,0,2,45,[(127,5),(383,23),(131071,9),(249727,11),(524287,34)])]
 private def state199 : State := follow initial [383,1951,8191,15391]
-private def pick199 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=2743 then (quote s 123127 2 131070 256 648 [(127,648),(1951,1012),(8191,964),(15391,513)]) else 
-  if tag=1551 then (quote s 0 12 524286 2 0 [(1951,103),(8191,98),(15391,52),(131071,7)]) else 
-  if tag=1097 then (quote s 249727 2 524286 2 0 [(8191,19),(15391,10)]) else 
-  if tag=1169 then (quote s 0 4 524286 2 22 [(127,17),(1951,30),(8191,29)]) else 
-  if tag=1936 then (quote s 0 4 524286 2 0 [(8191,44),(15391,24)]) else none
+private def pick199 (s : State) : Option Offer := pkq s 4093
+  [(2743,123127,2,131070,256,648,[(127,648),(1951,1012),(8191,964),(15391,513)]),
+   (1551,0,12,524286,2,0,[(1951,103),(8191,98),(15391,52),(131071,7)]),
+   (1097,249727,2,524286,2,0,[(8191,19),(15391,10)]),
+   (1169,0,4,524286,2,22,[(127,17),(1951,30),(8191,29)]),
+   (1936,0,4,524286,2,0,[(8191,44),(15391,24)])]
 private def state200 : State := follow initial [383,1951,8191,15607,16381,405781,524287]
-private def pick200 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=1608 then (quote s 16777183 2 0 2 9 [(37,7),(383,16),(16381,12),(405781,12)]) else 
-  if tag=2338 then (quote s 19477487 2 0 2 5 [(37,8),(127,5),(383,19),(16381,14),(405781,8)]) else none
+private def pick200 (s : State) : Option Offer := pkq s 4093
+  [(1608,16777183,2,0,2,9,[(37,7),(383,16),(16381,12),(405781,12)]),
+   (2338,19477487,2,0,2,5,[(37,8),(127,5),(383,19),(16381,14),(405781,8)])]
 private def state201 : State := follow initial [383,1951,8191,15607,16381,499423,524287,1568767]
-private def pick201 (s : State) : Option Offer :=
-  let tag := s.den%32749
-  if tag=31867 then (quote s 33548287 2 0 2 8 [(13,8),(37,5),(127,10),(16381,7),(499423,13),(1568767,17)]) else 
-  if tag=29248 then (quote s 50200543 2 0 2 7 [(13,11),(37,5),(127,10),(16381,9),(499423,19),(16777183,6)]) else 
-  if tag=23878 then (quote s 49938431 2 0 2 6 [(37,6),(127,6),(499423,15),(1568767,19)]) else 
-  if tag=16589 then (quote s 0 4 0 2 19 [(13,18),(37,14),(127,21),(499423,31),(524287,5),(1568767,39)]) else 
-  if tag=16 then (quote s 50200543 4 0 16 170 [(13,226),(37,150),(127,107),(499423,385),(16777183,112)]) else 
-  if tag=25066 then (quote s 0 12 0 2 49 [(13,78),(37,44),(127,69),(16381,58),(499423,132),(16777183,36)]) else 
-  if tag=6714 then (quote s 63926143 2 0 2 10 [(13,18),(37,8),(127,7),(499423,6),(16777183,10)]) else 
-  if tag=15599 then (quote s 0 2 0 16 97 [(13,171),(37,65),(127,57),(16777183,89)]) else none
+private def pick201 (s : State) : Option Offer := pkq s 32749
+  [(31867,33548287,2,0,2,8,[(13,8),(37,5),(127,10),(16381,7),(499423,13),(1568767,17)]),
+   (29248,50200543,2,0,2,7,[(13,11),(37,5),(127,10),(16381,9),(499423,19),(16777183,6)]),
+   (23878,49938431,2,0,2,6,[(37,6),(127,6),(499423,15),(1568767,19)]),
+   (16589,0,4,0,2,19,[(13,18),(37,14),(127,21),(499423,31),(524287,5),(1568767,39)]),
+   (16,50200543,4,0,16,170,[(13,226),(37,150),(127,107),(499423,385),(16777183,112)]),
+   (25066,0,12,0,2,49,[(13,78),(37,44),(127,69),(16381,58),(499423,132),(16777183,36)]),
+   (6714,63926143,2,0,2,10,[(13,18),(37,8),(127,7),(499423,6),(16777183,10)]),
+   (15599,0,2,0,16,97,[(13,171),(37,65),(127,57),(16777183,89)])]
 private def state202 : State := follow initial [383,1951,8191,15607,16381,499423,524287]
-private def pick202 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=1214 then (quote s 5110871 2 0 4 23 [(13,17),(37,21),(127,10),(383,29),(16381,13),(524287,23)]) else 
-  if tag=3006 then (quote s 11986147 2 0 256 0 [(13,1176),(37,1176),(383,1477),(16381,1105),(524287,2209)]) else 
-  if tag=1866 then (quote s 0 2 0 2 0 [(383,20),(16381,15),(499423,8)]) else 
-  if tag=2229 then (quote s 15761407 2 0 2 0 [(383,14),(16381,11),(524287,21)]) else none
+private def pick202 (s : State) : Option Offer := pkq s 4093
+  [(1214,5110871,2,0,4,23,[(13,17),(37,21),(127,10),(383,29),(16381,13),(524287,23)]),
+   (3006,11986147,2,0,256,0,[(13,1176),(37,1176),(383,1477),(16381,1105),(524287,2209)]),
+   (1866,0,2,0,2,0,[(383,20),(16381,15),(499423,8)]),
+   (2229,15761407,2,0,2,0,[(383,14),(16381,11),(524287,21)])]
 private def state203 : State := follow initial [383,1951,8191,15607,16381,524287]
 private def state204 : State := follow initial [383,1951,8191,15607,16381]
-private def pick204 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=3802 then (quote s 15761407 4 0 16 0 [(13,160),(37,100),(127,78),(383,419),(393143,33),(499423,165)]) else 
-  if tag=2114 then (quote s 16777183 2 0 2 0 [(13,11),(37,6),(127,6),(383,20),(15607,9)]) else 
-  if tag=2473 then (quote s 0 4 0 2 0 [(13,32),(37,11),(127,11),(383,50),(15607,18)]) else none
+private def pick204 (s : State) : Option Offer := pkq s 4093
+  [(3802,15761407,4,0,16,0,[(13,160),(37,100),(127,78),(383,419),(393143,33),(499423,165)]),
+   (2114,16777183,2,0,2,0,[(13,11),(37,6),(127,6),(383,20),(15607,9)]),
+   (2473,0,4,0,2,0,[(13,32),(37,11),(127,11),(383,50),(15607,18)])]
 private def state205 : State := follow initial [383,1951,8191,15607,23087,92347,131071,499423]
-private def pick205 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=1743 then (quote s 33292033 4 0 2 0 [(127,15),(383,9),(8191,6),(92347,15),(131071,42),(499423,44)]) else 
-  if tag=1154 then (quote s 4194271 2 0 2 0 [(127,6),(383,22),(131071,10),(499423,9)]) else none
+private def pick205 (s : State) : Option Offer := pkq s 4093
+  [(1743,33292033,4,0,2,0,[(127,15),(383,9),(8191,6),(92347,15),(131071,42),(499423,44)]),
+   (1154,4194271,2,0,2,0,[(127,6),(383,22),(131071,10),(499423,9)])]
 private def state206 : State := follow initial [383,1951,8191,15607,23087,92347,131071,524287,1048447]
 private def state207 : State := follow initial [383,1951,8191,15607,23087,92347]
-private def pick207 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=3422 then (quote s 0 2 0 16 0 [(383,85),(8191,127),(92347,45),(524287,127)]) else none
+private def pick207 (s : State) : Option Offer := pkq s 4093
+  [(3422,0,2,0,16,0,[(383,85),(8191,127),(92347,45),(524287,127)])]
 private def state208 : State := follow initial [383,1951,8191,15607,23087]
-private def pick208 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=3585 then (quote s 131071 4 524286 4 0 [(383,13),(8191,77),(15607,40)]) else none
+private def pick208 (s : State) : Option Offer := pkq s 4093
+  [(3585,131071,4,524286,4,0,[(383,13),(8191,77),(15607,40)])]
 private def state209 : State := follow initial [383,1951,8191,15607,36767,37591,131071,524287]
-private def pick209 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=2429 then (quote s 2096893 4 0 4 0 [(13,33),(15607,27),(37591,81),(131071,92),(524287,23)]) else none
+private def pick209 (s : State) : Option Offer := pkq s 4093
+  [(2429,2096893,4,0,4,0,[(13,33),(15607,27),(37591,81),(131071,92),(524287,23)])]
 private def state210 : State := follow initial [383,1951,8191,15607,36767,37591,131071]
-private def pick210 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=4027 then (quote s 524287 2 0 16 0 [(13,42),(8191,235),(37591,49),(131071,57)]) else none
+private def pick210 (s : State) : Option Offer := pkq s 4093
+  [(4027,524287,2,0,16,0,[(13,42),(8191,235),(37591,49),(131071,57)])]
 private def state211 : State := follow initial [383,1951,8191,15607,37591,59747,75181]
-private def pick211 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=3792 then (quote s 0 12 0 2 0 [(8191,89),(59747,98),(75181,39),(524287,89)]) else none
+private def pick211 (s : State) : Option Offer := pkq s 4093
+  [(3792,0,12,0,2,0,[(8191,89),(59747,98),(75181,39),(524287,89)])]
 private def state212 : State := follow initial [383,1951,8191,15607,37591,75181,98047,131071,196583,499423,2405791]
 private def state213 : State := follow initial [383,1951,8191,15607,37591,75181,98047,131071,196583,524287,2405791,3145327,4811581]
-private def pick213 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=1499 then (quote s 68718952447 2 0 2 0 [(13,8),(15607,6),(98047,11),(524287,10),(76985287,8),(1610407423,10)]) else 
-  if tag=3634 then (quote s 0 2 0 4 0 [(13,20),(15607,13),(98047,27),(524287,23),(76985287,20),(1610407423,25)]) else none
+private def pick213 (s : State) : Option Offer := pkq s 4093
+  [(1499,68718952447,2,0,2,0,[(13,8),(15607,6),(98047,11),(524287,10),(76985287,8),(1610407423,10)]),
+   (3634,0,2,0,4,0,[(13,20),(15607,13),(98047,27),(524287,23),(76985287,20),(1610407423,25)])]
 private def state214 : State := follow initial [383,1951,8191,15607,37591,75181,98047,131071,196583,524287,2405791,4194271,4811581]
 private def state215 : State := follow initial [383,1951,8191,15607,37591,75181,98047,131071,196583,524287,2405791]
 private def state216 : State := follow initial [383,1951,8191,15607,37591,75181,98047,131071,196583,524287]
-private def pick216 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=608 then (quote s 6492511 4 0 2 0 [(13,25),(15607,8),(75181,41),(98047,14),(131071,14),(524287,24)]) else 
-  if tag=1769 then (quote s 9623167 4 0 2 0 [(13,32),(15607,11),(98047,25),(524287,35),(4194271,18)]) else none
+private def pick216 (s : State) : Option Offer := pkq s 4093
+  [(608,6492511,4,0,2,0,[(13,25),(15607,8),(75181,41),(98047,14),(131071,14),(524287,24)]),
+   (1769,9623167,4,0,2,0,[(13,32),(15607,11),(98047,25),(524287,35),(4194271,18)])]
 private def state217 : State := follow initial [383,1951,8191,15607,37591,75181,98047,131071,262111,499423,524221]
 private def state218 : State := follow initial [383,1951,8191,15607,37591,75181,98047,131071,262111,499423,524287,4194271,16777183]
-private def pick218 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=962 then (quote s 39416496127 2 0 2 20 [(13,5),(98047,10),(262111,10),(499423,6),(1073733343,5)]) else 
-  if tag=3871 then (quote s 0 4 0 2 48 [(13,11),(98047,24),(262111,24),(499423,13),(1073733343,11)]) else none
+private def pick218 (s : State) : Option Offer := pkq s 4093
+  [(962,39416496127,2,0,2,20,[(13,5),(98047,10),(262111,10),(499423,6),(1073733343,5)]),
+   (3871,0,4,0,2,48,[(13,11),(98047,24),(262111,24),(499423,13),(1073733343,11)])]
 private def state219 : State := follow initial [383,1951,8191,15607,37591,75181,98047,131071,262111,499423,524287,9623167]
-private def pick219 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=3435 then (quote s 30590663 2 0 2 6 [(13,9),(131071,15),(262111,5),(499423,16),(16777183,5)]) else none
+private def pick219 (s : State) : Option Offer := pkq s 4093
+  [(3435,30590663,2,0,2,6,[(13,9),(131071,15),(262111,5),(499423,16),(16777183,5)])]
 private def state220 : State := follow initial [383,1951,8191,15607,37591,75181,98047,131071,262111,499423,524287]
-private def pick220 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=1813 then (quote s 33554167 4 0 16 154 [(13,260),(75181,101),(262111,128),(499423,443),(524287,58),(4194271,33)]) else 
-  if tag=2166 then (quote s 0 4 0 2 0 [(13,17),(75181,8),(131071,27),(499423,28),(9412511,47)]) else 
-  if tag=2159 then (quote s 0 2 0 2 7 [(131071,18),(262111,5),(499423,19),(16777183,6)]) else none
+private def pick220 (s : State) : Option Offer := pkq s 4093
+  [(1813,33554167,4,0,16,154,[(13,260),(75181,101),(262111,128),(499423,443),(524287,58),(4194271,33)]),
+   (2166,0,4,0,2,0,[(13,17),(75181,8),(131071,27),(499423,28),(9412511,47)]),
+   (2159,0,2,0,2,7,[(131071,18),(262111,5),(499423,19),(16777183,6)])]
 private def state221 : State := follow initial [383,1951,8191,15607,37591,75181,98047,131071,262111,524221,524287,4194271]
 private def state222 : State := follow initial [383,1951,8191,15607,37591,75181,98047,131071,262111,524221,524287]
-private def pick222 (s : State) : Option Offer :=
-  let tag := s.den%16381
-  if tag=5544 then (quote s 10196887 4 0 16 125 [(13,283),(15607,96),(75181,41),(98047,93),(131071,184),(524287,361)]) else 
-  if tag=7766 then (quote s 13631383 4 0 16 0 [(13,158),(15607,123),(131071,109),(524287,433),(9412511,193)]) else none
+private def pick222 (s : State) : Option Offer := pkq s 16381
+  [(5544,10196887,4,0,16,125,[(13,283),(15607,96),(75181,41),(98047,93),(131071,184),(524287,361)]),
+   (7766,13631383,4,0,16,0,[(13,158),(15607,123),(131071,109),(524287,433),(9412511,193)])]
 private def state223 : State := follow initial [383,1951,8191,15607,37591,75181,98047,131071,262111,524287,786431,2405791,4194271]
 private def state224 : State := follow initial [383,1951,8191,15607,37591,75181,98047,131071,262111,524287,1048573,2405791]
-private def pick224 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=642 then (quote s 6492511 4 0 2 20 [(13,27),(15607,9),(98047,26),(131071,14),(4811581,45)]) else 
-  if tag=2770 then (quote s 9623161 2 0 2 8 [(13,18),(15607,8),(98047,15),(4194271,10)]) else 
-  if tag=322 then (quote s 0 2 0 2 0 [(13,10),(15607,9),(4194271,15),(9412511,13),(9623161,7)]) else none
+private def pick224 (s : State) : Option Offer := pkq s 4093
+  [(642,6492511,4,0,2,20,[(13,27),(15607,9),(98047,26),(131071,14),(4811581,45)]),
+   (2770,9623161,2,0,2,8,[(13,18),(15607,8),(98047,15),(4194271,10)]),
+   (322,0,2,0,2,0,[(13,10),(15607,9),(4194271,15),(9412511,13),(9623161,7)])]
 private def state225 : State := follow initial [383,1951,8191,15607,37591,75181,98047,131071,262111,524287]
-private def pick225 (s : State) : Option Offer :=
-  let tag := s.den%16381
-  if tag=1354 then (quote s 4194271 2 0 2 0 [(13,14),(15607,10),(75181,16),(98047,7),(131071,6),(524287,9)]) else 
-  if tag=1675 then (quote s 4194271 2 0 2 10 [(13,10),(15607,9),(75181,13),(98047,7),(131071,5),(1048573,9)]) else 
-  if tag=10176 then (quote s 3145721 2 0 2 5 [(13,7),(15607,7),(98047,5),(131071,20),(524287,5),(2405791,18)]) else 
-  if tag=12330 then (quote s 6492511 2 0 2 0 [(13,10),(75181,21),(98047,10),(524287,12),(4194271,6)]) else 
-  if tag=2550 then (quote s 0 4 0 4 53 [(13,53),(15607,35),(75181,59),(98047,37),(1048573,37),(4194271,17)]) else 
-  if tag=7651 then (quote s 0 4 0 2 0 [(13,17),(15607,11),(98047,8),(131071,43),(2405791,38)]) else none
+private def pick225 (s : State) : Option Offer := pkq s 16381
+  [(1354,4194271,2,0,2,0,[(13,14),(15607,10),(75181,16),(98047,7),(131071,6),(524287,9)]),
+   (1675,4194271,2,0,2,10,[(13,10),(15607,9),(75181,13),(98047,7),(131071,5),(1048573,9)]),
+   (10176,3145721,2,0,2,5,[(13,7),(15607,7),(98047,5),(131071,20),(524287,5),(2405791,18)]),
+   (12330,6492511,2,0,2,0,[(13,10),(75181,21),(98047,10),(524287,12),(4194271,6)]),
+   (2550,0,4,0,4,53,[(13,53),(15607,35),(75181,59),(98047,37),(1048573,37),(4194271,17)]),
+   (7651,0,4,0,2,0,[(13,17),(15607,11),(98047,8),(131071,43),(2405791,38)])]
 private def state226 : State := follow initial [383,1951,8191,15607,37591,75181,98047,131071,262111]
-private def pick226 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=1415 then (quote s 811561 4 0 2 8 [(75181,60),(98047,8),(131071,35)]) else 
-  if tag=2885 then (quote s 786431 2 0 2 0 [(13,5),(15607,5),(75181,26),(131071,15)]) else 
-  if tag=852 then (quote s 2996537 2 0 2 5 [(98047,5),(131071,19),(2405791,17)]) else 
-  if tag=3937 then (quote s 0 4 0 2 0 [(13,10),(98047,8),(131071,42),(2405791,36),(2996537,15)]) else none
+private def pick226 (s : State) : Option Offer := pkq s 4093
+  [(1415,811561,4,0,2,8,[(75181,60),(98047,8),(131071,35)]),
+   (2885,786431,2,0,2,0,[(13,5),(15607,5),(75181,26),(131071,15)]),
+   (852,2996537,2,0,2,5,[(98047,5),(131071,19),(2405791,17)]),
+   (3937,0,4,0,2,0,[(13,10),(98047,8),(131071,42),(2405791,36),(2996537,15)])]
 private def state227 : State := follow initial [383,1951,8191,15607,37591,75181,98047,131071,405781,524287,786431]
 private def state228 : State := follow initial [383,1951,8191,15607,37591,75181,98047,131071,405781,524287,811561,1048447,2096893,2405791]
 private def state229 : State := follow initial [383,1951,8191,15607,37591,75181,98047,131071,405781,524287,811561,1048447]
-private def pick229 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=2948 then (quote s 4194271 4 0 256 3363 [(98047,1813),(524287,2034),(1048447,2062),(2405791,7092)]) else none
+private def pick229 (s : State) : Option Offer := pkq s 4093
+  [(2948,4194271,4,0,256,3363,[(98047,1813),(524287,2034),(1048447,2062),(2405791,7092)])]
 private def state230 : State := follow initial [383,1951,8191,15607,37591,75181,98047,131071,405781]
-private def pick230 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=3933 then (quote s 811561 4 0 2 0 [(8191,57),(75181,25),(131071,15)]) else 
-  if tag=2279 then (quote s 0 4 0 2 0 [(8191,57),(75181,25),(131071,15)]) else 
-  if tag=1048 then (quote s 1048573 4 0 2 19 [(75181,49),(98047,7),(131071,29),(524287,20)]) else 
-  if tag=1765 then (quote s 2096893 2 0 16 68 [(75181,176),(131071,101),(524287,67),(1048447,34)]) else 
-  if tag=153 then (quote s 0 2 0 2 5 [(75181,22),(131071,13),(1048573,5)]) else 
-  if tag=2755 then (quote s 0 12 0 2 64 [(75181,160),(98047,14),(131071,92),(405781,10),(524287,59),(2096893,13)]) else 
-  if tag=3773 then (quote s 2405791 4 0 2 23 [(75181,24),(98047,9),(131071,53),(405781,6),(1048573,13),(2096893,8)]) else 
-  if tag=1852 then (quote s 4194271 2 0 2 12 [(98047,6),(1048447,6),(1048573,8),(2405791,23)]) else 
-  if tag=353 then (quote s 0 4 0 256 4017 [(98047,1582),(405781,845),(1048447,1214),(1048573,1914),(2405791,6838),(4194271,981)]) else none
+private def pick230 (s : State) : Option Offer := pkq s 4093
+  [(3933,811561,4,0,2,0,[(8191,57),(75181,25),(131071,15)]),
+   (2279,0,4,0,2,0,[(8191,57),(75181,25),(131071,15)]),
+   (1048,1048573,4,0,2,19,[(75181,49),(98047,7),(131071,29),(524287,20)]),
+   (1765,2096893,2,0,16,68,[(75181,176),(131071,101),(524287,67),(1048447,34)]),
+   (153,0,2,0,2,5,[(75181,22),(131071,13),(1048573,5)]),
+   (2755,0,12,0,2,64,[(75181,160),(98047,14),(131071,92),(405781,10),(524287,59),(2096893,13)]),
+   (3773,2405791,4,0,2,23,[(75181,24),(98047,9),(131071,53),(405781,6),(1048573,13),(2096893,8)]),
+   (1852,4194271,2,0,2,12,[(98047,6),(1048447,6),(1048573,8),(2405791,23)]),
+   (353,0,4,0,256,4017,[(98047,1582),(405781,845),(1048447,1214),(1048573,1914),(2405791,6838),(4194271,981)])]
 private def state231 : State := follow initial [383,1951,8191,15607,37591,75181,98047,131071,499423,524287,786431,1048447,1048573]
-private def pick231 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=2862 then (quote s 33554167 2 0 2 0 [(13,15),(499423,25),(4811581,11)]) else none
+private def pick231 (s : State) : Option Offer := pkq s 4093
+  [(2862,33554167,2,0,2,0,[(13,15),(499423,25),(4811581,11)])]
 private def state232 : State := follow initial [383,1951,8191,15607,37591,75181,98047,131071,499423,524287,786431]
-private def pick232 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=2466 then (quote s 1048573 12 0 2 0 [(75181,212),(131071,122),(499423,8),(524287,31)]) else 
-  if tag=1522 then (quote s 2096893 4 0 2 0 [(13,10),(75181,70),(98047,8),(131071,40),(524287,10)]) else 
-  if tag=2168 then (quote s 0 4 0 2 0 [(13,10),(75181,70),(98047,8),(131071,40)]) else 
-  if tag=3115 then (quote s 4194271 4 0 2 0 [(13,19),(98047,12),(131071,12),(499423,5),(524287,19),(2405791,65)]) else 
-  if tag=1792 then (quote s 9623161 2 0 2 0 [(13,14),(98047,14),(499423,5),(524287,17),(4194271,9)]) else none
+private def pick232 (s : State) : Option Offer := pkq s 4093
+  [(2466,1048573,12,0,2,0,[(75181,212),(131071,122),(499423,8),(524287,31)]),
+   (1522,2096893,4,0,2,0,[(13,10),(75181,70),(98047,8),(131071,40),(524287,10)]),
+   (2168,0,4,0,2,0,[(13,10),(75181,70),(98047,8),(131071,40)]),
+   (3115,4194271,4,0,2,0,[(13,19),(98047,12),(131071,12),(499423,5),(524287,19),(2405791,65)]),
+   (1792,9623161,2,0,2,0,[(13,14),(98047,14),(499423,5),(524287,17),(4194271,9)])]
 private def state233 : State := follow initial [383,1951,8191,15607,37591,75181,98047,131071]
-private def pick233 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=1427 then (quote s 524287 2 0 16 182 [(8191,137),(75181,60),(131071,35)]) else 
-  if tag=2000 then (quote s 524287 2 0 2 0 [(75181,18),(131071,11),(196583,14)]) else 
-  if tag=3461 then (quote s 786431 2 0 2 0 [(13,5),(8191,24),(75181,10),(131071,6)]) else 
-  if tag=2172 then (quote s 851863 12 0 4 61 [(13,42),(8191,298),(15607,20),(75181,130),(98047,20),(131071,75),(524287,298)]) else 
-  if tag=3524 then (quote s 1048573 2 0 2 8 [(75181,17),(131071,10),(499423,6),(524287,7)]) else 
-  if tag=877 then (quote s 0 4 0 2 0 [(13,9),(8191,63),(75181,26),(131071,15)]) else 
-  if tag=3478 then (quote s 1048573 2 0 256 1297 [(75181,2580),(131071,1480),(499423,775),(524287,939),(851863,608)]) else 
-  if tag=686 then (quote s 2096893 2 0 2 11 [(75181,21),(131071,12),(499423,7),(524287,8)]) else 
-  if tag=2666 then (quote s 0 2 0 2 10 [(13,6),(8191,6),(75181,21),(131071,12),(499423,9)]) else 
-  if tag=2146 then (quote s 1048573 2 0 2 0 [(75181,17),(131071,10),(1048447,20)]) else 
-  if tag=886 then (quote s 2405791 2 0 2 14 [(75181,8),(131071,18),(499423,11),(1048447,5),(1048573,6)]) else 
-  if tag=397 then (quote s 0 4 0 256 0 [(13,1146),(15607,981),(75181,5738),(98047,677),(131071,3292),(1048447,6583)]) else 
-  if tag=120 then (quote s 0 12 0 2 85 [(13,22),(75181,148),(98047,18),(131071,85),(499423,34),(524287,57),(2096893,13)]) else 
-  if tag=4 then (quote s 2996537 12 0 2 79 [(98047,29),(131071,129),(499423,9),(851863,28),(1048573,31),(2405791,113)]) else 
-  if tag=1754 then (quote s 2996537 2 0 2 8 [(13,5),(75181,10),(98047,6),(131071,22),(1048573,7)]) else 
-  if tag=2844 then (quote s 2996537 4 0 2 20 [(13,10),(98047,11),(131071,42),(1048447,9),(1048573,13),(2405791,37)]) else 
-  if tag=1297 then (quote s 4194271 2 0 4 21 [(13,13),(98047,14),(131071,9),(1048573,18),(2096893,10),(2405791,50)]) else 
-  if tag=1844 then (quote s 0 4 0 2 0 [(131071,49),(2405791,42),(2996537,17)]) else 
-  if tag=2273 then (quote s 0 2 0 2 0 [(13,5),(75181,11),(98047,5),(131071,25),(2996537,9)]) else 
-  if tag=1324 then (quote s 0 4 0 2 0 [(13,12),(98047,8),(131071,47),(2405791,41),(2996537,17)]) else 
-  if tag=339 then (quote s 4194271 4 0 2 0 [(13,18),(98047,11),(131071,11),(2405791,60),(2996537,24)]) else 
-  if tag=2135 then (quote s 6291437 2 0 2 9 [(13,9),(98047,11),(2096893,8),(4194271,6),(4811581,19)]) else none
+private def pick233 (s : State) : Option Offer := pkq s 4093
+  [(1427,524287,2,0,16,182,[(8191,137),(75181,60),(131071,35)]),
+   (2000,524287,2,0,2,0,[(75181,18),(131071,11),(196583,14)]),
+   (3461,786431,2,0,2,0,[(13,5),(8191,24),(75181,10),(131071,6)]),
+   (2172,851863,12,0,4,61,[(13,42),(8191,298),(15607,20),(75181,130),(98047,20),(131071,75),(524287,298)]),
+   (3524,1048573,2,0,2,8,[(75181,17),(131071,10),(499423,6),(524287,7)]),
+   (877,0,4,0,2,0,[(13,9),(8191,63),(75181,26),(131071,15)]),
+   (3478,1048573,2,0,256,1297,[(75181,2580),(131071,1480),(499423,775),(524287,939),(851863,608)]),
+   (686,2096893,2,0,2,11,[(75181,21),(131071,12),(499423,7),(524287,8)]),
+   (2666,0,2,0,2,10,[(13,6),(8191,6),(75181,21),(131071,12),(499423,9)]),
+   (2146,1048573,2,0,2,0,[(75181,17),(131071,10),(1048447,20)]),
+   (886,2405791,2,0,2,14,[(75181,8),(131071,18),(499423,11),(1048447,5),(1048573,6)]),
+   (397,0,4,0,256,0,[(13,1146),(15607,981),(75181,5738),(98047,677),(131071,3292),(1048447,6583)]),
+   (120,0,12,0,2,85,[(13,22),(75181,148),(98047,18),(131071,85),(499423,34),(524287,57),(2096893,13)]),
+   (4,2996537,12,0,2,79,[(98047,29),(131071,129),(499423,9),(851863,28),(1048573,31),(2405791,113)]),
+   (1754,2996537,2,0,2,8,[(13,5),(75181,10),(98047,6),(131071,22),(1048573,7)]),
+   (2844,2996537,4,0,2,20,[(13,10),(98047,11),(131071,42),(1048447,9),(1048573,13),(2405791,37)]),
+   (1297,4194271,2,0,4,21,[(13,13),(98047,14),(131071,9),(1048573,18),(2096893,10),(2405791,50)]),
+   (1844,0,4,0,2,0,[(131071,49),(2405791,42),(2996537,17)]),
+   (2273,0,2,0,2,0,[(13,5),(75181,11),(98047,5),(131071,25),(2996537,9)]),
+   (1324,0,4,0,2,0,[(13,12),(98047,8),(131071,47),(2405791,41),(2996537,17)]),
+   (339,4194271,4,0,2,0,[(13,18),(98047,11),(131071,11),(2405791,60),(2996537,24)]),
+   (2135,6291437,2,0,2,9,[(13,9),(98047,11),(2096893,8),(4194271,6),(4811581,19)])]
 private def state234 : State := follow initial [383,1951,8191,15607,37591,75181,98047]
-private def pick234 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=3074 then (quote s 499423 4 524286 2 21 [(8191,16),(75181,7)]) else 
-  if tag=3171 then (quote s 0 4 0 2 29 [(8191,22),(75181,10),(405781,28),(524287,22)]) else 
-  if tag=3570 then (quote s 0 2 0 2 16 [(8191,12),(75181,6),(524287,12)]) else none
+private def pick234 (s : State) : Option Offer := pkq s 4093
+  [(3074,499423,4,524286,2,21,[(8191,16),(75181,7)]),
+   (3171,0,4,0,2,29,[(8191,22),(75181,10),(405781,28),(524287,22)]),
+   (3570,0,2,0,2,16,[(8191,12),(75181,6),(524287,12)])]
 private def state235 : State := follow initial [383,1951,8191,15607,37591,75181,131071]
-private def pick235 (s : State) : Option Offer :=
-  let tag := s.den%16381
-  if tag=9208 then (quote s 499423 2 524286 2 11 [(383,6),(8191,8)]) else 
-  if tag=16092 then (quote s 0 4 524286 2 23 [(383,12),(8191,17),(75181,8),(131071,5)]) else 
-  if tag=1033 then (quote s 0 2 0 2 14 [(383,7),(8191,10),(75181,5),(405781,13),(524287,10)]) else 
-  if tag=15495 then (quote s 0 12 0 2 110 [(383,55),(75181,36),(131071,21),(405781,106),(524287,82)]) else 
-  if tag=14081 then (quote s 0 2 0 2 20 [(383,10),(75181,7),(524287,15)]) else 
-  if tag=7068 then (quote s 786431 4 0 2 6 [(383,23),(75181,15),(131071,9),(405781,44),(524287,34)]) else 
-  if tag=15205 then (quote s 0 4 0 2 48 [(13,6),(383,26),(75181,16),(131071,9),(499423,6),(524287,36)]) else 
-  if tag=4063 then (quote s 0 4 0 2 0 [(383,33),(75181,22),(131071,13),(524287,49)]) else none
+private def pick235 (s : State) : Option Offer := pkq s 16381
+  [(9208,499423,2,524286,2,11,[(383,6),(8191,8)]),
+   (16092,0,4,524286,2,23,[(383,12),(8191,17),(75181,8),(131071,5)]),
+   (1033,0,2,0,2,14,[(383,7),(8191,10),(75181,5),(405781,13),(524287,10)]),
+   (15495,0,12,0,2,110,[(383,55),(75181,36),(131071,21),(405781,106),(524287,82)]),
+   (14081,0,2,0,2,20,[(383,10),(75181,7),(524287,15)]),
+   (7068,786431,4,0,2,6,[(383,23),(75181,15),(131071,9),(405781,44),(524287,34)]),
+   (15205,0,4,0,2,48,[(13,6),(383,26),(75181,16),(131071,9),(499423,6),(524287,36)]),
+   (4063,0,4,0,2,0,[(383,33),(75181,22),(131071,13),(524287,49)])]
 private def state236 : State := follow initial [383,1951,8191,15607,37591]
-private def pick236 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=3908 then (quote s 131071 4 524286 16 0 [(8191,262),(15607,138),(59747,72)]) else 
-  if tag=271 then (quote s 238991 4 524286 2 13 [(13,5),(383,7),(8191,38),(15607,21),(75181,5)]) else 
-  if tag=1303 then (quote s 131071 2 524286 2 6 [(8191,17),(15607,9)]) else 
-  if tag=3977 then (quote s 0 2 524286 16 61 [(13,47),(383,47),(8191,140),(15607,74)]) else 
-  if tag=995 then (quote s 262111 2 524286 2 9 [(8191,7),(15607,14)]) else 
-  if tag=2671 then (quote s 499423 4 524286 2 21 [(262111,32)]) else none
+private def pick236 (s : State) : Option Offer := pkq s 4093
+  [(3908,131071,4,524286,16,0,[(8191,262),(15607,138),(59747,72)]),
+   (271,238991,4,524286,2,13,[(13,5),(383,7),(8191,38),(15607,21),(75181,5)]),
+   (1303,131071,2,524286,2,6,[(8191,17),(15607,9)]),
+   (3977,0,2,524286,16,61,[(13,47),(383,47),(8191,140),(15607,74)]),
+   (995,262111,2,524286,2,9,[(8191,7),(15607,14)]),
+   (2671,499423,4,524286,2,21,[(262111,32)])]
 private def state237 : State := follow initial [383,1951,8191,15607]
-private def pick237 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=3228 then (quote s 122173 2 131070 4 12 [(13,9),(37,9),(127,12),(8191,17),(15607,9)]) else 
-  if tag=3905 then (quote s 0 4 524286 2 0 [(8191,40),(15607,21)]) else 
-  if tag=1585 then (quote s 0 4 524286 2 0 [(13,19),(37,19),(8191,36),(15607,19)]) else 
-  if tag=3517 then (quote s 0 2 524286 2 0 [(13,8),(37,8),(8191,15),(15607,8)]) else 
-  if tag=973 then (quote s 0 2 524286 2 9 [(13,7),(37,7),(127,9),(8191,13),(15607,7)]) else 
-  if tag=282 then (quote s 0 4 524286 2 0 [(8191,38),(15607,20)]) else 
-  if tag=142 then (quote s 246271 2 524286 4 0 [(8191,41),(15607,22)]) else 
-  if tag=337 then (quote s 499423 4 524286 2 0 [(39623,22),(262111,26)]) else 
-  if tag=3983 then (quote s 0 4 524286 2 0 [(8191,42),(15607,22)]) else 
-  if tag=2974 then (quote s 0 4 0 4 0 [(8191,57),(37591,13),(405781,73),(524287,57)]) else 
-  if tag=1391 then (quote s 0 4 524286 2 0 [(39623,24),(262111,29)]) else none
+private def pick237 (s : State) : Option Offer := pkq s 4093
+  [(3228,122173,2,131070,4,12,[(13,9),(37,9),(127,12),(8191,17),(15607,9)]),
+   (3905,0,4,524286,2,0,[(8191,40),(15607,21)]),
+   (1585,0,4,524286,2,0,[(13,19),(37,19),(8191,36),(15607,19)]),
+   (3517,0,2,524286,2,0,[(13,8),(37,8),(8191,15),(15607,8)]),
+   (973,0,2,524286,2,9,[(13,7),(37,7),(127,9),(8191,13),(15607,7)]),
+   (282,0,4,524286,2,0,[(8191,38),(15607,20)]),
+   (142,246271,2,524286,4,0,[(8191,41),(15607,22)]),
+   (337,499423,4,524286,2,0,[(39623,22),(262111,26)]),
+   (3983,0,4,524286,2,0,[(8191,42),(15607,22)]),
+   (2974,0,4,0,4,0,[(8191,57),(37591,13),(405781,73),(524287,57)]),
+   (1391,0,4,524286,2,0,[(39623,24),(262111,29)])]
 private def state238 : State := follow initial [383,1951,8191,16381,23087,92347,131071,249727]
-private def pick238 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=2394 then (quote s 25100287 4 0 2 0 [(127,19),(383,9),(16381,49),(92347,9),(131071,31),(249727,13)]) else 
-  if tag=2402 then (quote s 33548287 2 0 4 0 [(127,15),(16381,15),(131071,28),(249727,15),(1568767,38)]) else 
-  if tag=1099 then (quote s 16777183 2 0 2 0 [(127,5),(16381,17),(249727,5),(1568767,12),(4194271,17)]) else 
-  if tag=966 then (quote s 33548287 12 0 2 0 [(127,62),(16381,34),(92347,37),(131071,95),(249727,50),(25100287,127)]) else 
-  if tag=2275 then (quote s 33548287 2 0 2 0 [(127,6),(16381,6),(249727,6),(1568767,15),(4194271,23)]) else none
+private def pick238 (s : State) : Option Offer := pkq s 4093
+  [(2394,25100287,4,0,2,0,[(127,19),(383,9),(16381,49),(92347,9),(131071,31),(249727,13)]),
+   (2402,33548287,2,0,4,0,[(127,15),(16381,15),(131071,28),(249727,15),(1568767,38)]),
+   (1099,16777183,2,0,2,0,[(127,5),(16381,17),(249727,5),(1568767,12),(4194271,17)]),
+   (966,33548287,12,0,2,0,[(127,62),(16381,34),(92347,37),(131071,95),(249727,50),(25100287,127)]),
+   (2275,33548287,2,0,2,0,[(127,6),(16381,6),(249727,6),(1568767,15),(4194271,23)])]
 private def state239 : State := follow initial [383,1951,8191,16381,36767,37591]
 private def state240 : State := follow initial [383,1951,8191,16381,37591,59747,75181,131071,524287,955951]
-private def pick240 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=1924 then (quote s 0 12 0 2 0 [(16381,34),(524287,67),(2405791,233),(4194271,34)]) else 
-  if tag=91 then (quote s 0 4 2147483646 2 0 [(1951,13),(16381,6),(131071,6),(955951,26),(1048573,24)]) else none
+private def pick240 (s : State) : Option Offer := pkq s 4093
+  [(1924,0,12,0,2,0,[(16381,34),(524287,67),(2405791,233),(4194271,34)]),
+   (91,0,4,2147483646,2,0,[(1951,13),(16381,6),(131071,6),(955951,26),(1048573,24)])]
 private def state241 : State := follow initial [383,1951,8191,16381,37591]
-private def pick241 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=1781 then (quote s 1048573 2 0 256 0 [(1951,1556),(75181,2584),(131071,1483)]) else 
-  if tag=3297 then (quote s 0 2 0 2 23 [(13,5),(1951,6),(75181,8),(131071,5),(524287,17)]) else 
-  if tag=402 then (quote s 0 2 0 2 13 [(75181,16),(131071,10),(249727,13)]) else 
-  if tag=477 then (quote s 0 12 0 2 0 [(13,33),(75181,215),(98047,19),(131071,124),(249727,5)]) else none
+private def pick241 (s : State) : Option Offer := pkq s 4093
+  [(1781,1048573,2,0,256,0,[(1951,1556),(75181,2584),(131071,1483)]),
+   (3297,0,2,0,2,23,[(13,5),(1951,6),(75181,8),(131071,5),(524287,17)]),
+   (402,0,2,0,2,13,[(75181,16),(131071,10),(249727,13)]),
+   (477,0,12,0,2,0,[(13,33),(75181,215),(98047,19),(131071,124),(249727,5)])]
 private def state242 : State := follow initial [383,1951,8191,16381]
-private def pick242 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=1214 then (quote s 98047 2 131070 4 11 [(13,11),(37,11),(127,13),(1951,17)]) else 
-  if tag=3690 then (quote s 0 12 0 16 0 [(127,85),(383,859),(1951,337),(16381,41),(92347,456),(131071,322),(524287,1285)]) else none
+private def pick242 (s : State) : Option Offer := pkq s 4093
+  [(1214,98047,2,131070,4,11,[(13,11),(37,11),(127,13),(1951,17)]),
+   (3690,0,12,0,16,0,[(127,85),(383,859),(1951,337),(16381,41),(92347,456),(131071,322),(524287,1285)])]
 private def state243 : State := follow initial [383,1951,8191]
-private def pick243 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=964 then (quote s 0 4 524286 2 0 [(13,5),(8191,55),(56827,5)]) else none
+private def pick243 (s : State) : Option Offer := pkq s 4093
+  [(964,0,4,524286,2,0,[(13,5),(8191,55),(56827,5)])]
 private def state244 : State := follow initial [383,1951,9397,15607,18793,98047,131071,150343,524287]
-private def pick244 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=1314 then (quote s 6291437 2 0 2 8 [(13,15),(15607,10),(98047,10),(131071,6),(150343,7)]) else 
-  if tag=1764 then (quote s 4194271 4 0 2 13 [(13,28),(15607,16),(98047,18),(131071,10),(524287,17),(1202743,30)]) else 
-  if tag=3059 then (quote s 9412511 2 0 16 37 [(13,77),(15607,37),(98047,72),(524287,88),(1202743,153),(4194271,44)]) else none
+private def pick244 (s : State) : Option Offer := pkq s 4093
+  [(1314,6291437,2,0,2,8,[(13,15),(15607,10),(98047,10),(131071,6),(150343,7)]),
+   (1764,4194271,4,0,2,13,[(13,28),(15607,16),(98047,18),(131071,10),(524287,17),(1202743,30)]),
+   (3059,9412511,2,0,16,37,[(13,77),(15607,37),(98047,72),(524287,88),(1202743,153),(4194271,44)])]
 private def state245 : State := follow initial [383,1951,9397,15607,18793,98047,131071,150343]
 private def state246 : State := follow initial [383,1951,9397,15607,18793,98047]
 private def state247 : State := follow initial [383,1951,9397,15607,18793]
-private def pick247 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=3551 then (quote s 238991 4 524286 2 16 [(13,13),(383,8),(15607,25),(18793,13)]) else 
-  if tag=2537 then (quote s 0 2 0 2 16 [(383,8),(150343,10),(524287,12)]) else 
-  if tag=3223 then (quote s 786431 4 0 2 5 [(383,18),(131071,7),(150343,23),(405781,33),(524287,26)]) else 
-  if tag=2978 then (quote s 0 4 0 2 37 [(13,5),(383,20),(131071,7),(150343,24),(499423,5),(524287,28)]) else 
-  if tag=3189 then (quote s 0 12 0 2 0 [(383,59),(131071,23),(150343,77),(405781,114),(524287,89)]) else none
+private def pick247 (s : State) : Option Offer := pkq s 4093
+  [(3551,238991,4,524286,2,16,[(13,13),(383,8),(15607,25),(18793,13)]),
+   (2537,0,2,0,2,16,[(383,8),(150343,10),(524287,12)]),
+   (3223,786431,4,0,2,5,[(383,18),(131071,7),(150343,23),(405781,33),(524287,26)]),
+   (2978,0,4,0,2,37,[(13,5),(383,20),(131071,7),(150343,24),(499423,5),(524287,28)]),
+   (3189,0,12,0,2,0,[(383,59),(131071,23),(150343,77),(405781,114),(524287,89)])]
 private def state248 : State := follow initial [383,1951]
-private def pick248 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=3609 then (quote s 36767 2 131070 2 0 [(383,13),(1951,5),(18793,9)]) else none
+private def pick248 (s : State) : Option Offer := pkq s 4093
+  [(3609,36767,2,131070,2,0,[(383,13),(1951,5),(18793,9)])]
 private def state249 : State := follow initial [383,2297,6343]
 private def state250 : State := follow initial [383,2297,8191,9187,16381,37591,131071,524287,1048573,33548287]
-private def pick250 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=956 then (quote s 511703623 4 2147483646 2 0 [(61,28),(9187,12),(131071,12),(1048573,27)]) else none
+private def pick250 (s : State) : Option Offer := pkq s 4093
+  [(956,511703623,4,2147483646,2,0,[(61,28),(9187,12),(131071,12),(1048573,27)])]
 private def state251 : State := follow initial [383,2297,8191,9187,16381,37591,131071,524287,1048573]
-private def pick251 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=3717 then (quote s 73377631 2 0 16 0 [(13,223),(61,48),(9187,41),(16381,41),(37591,79),(131071,48)]) else 
-  if tag=3353 then (quote s 109051903 2 0 2 0 [(13,6),(61,6),(9187,8),(16381,8),(37591,15),(1048573,6),(67108351,9)]) else 
-  if tag=2473 then (quote s 300984493 2 0 2 0 [(61,8),(16381,6),(37591,21),(1048573,7),(67108351,12)]) else none
+private def pick251 (s : State) : Option Offer := pkq s 4093
+  [(3717,73377631,2,0,16,0,[(13,223),(61,48),(9187,41),(16381,41),(37591,79),(131071,48)]),
+   (3353,109051903,2,0,2,0,[(13,6),(61,6),(9187,8),(16381,8),(37591,15),(1048573,6),(67108351,9)]),
+   (2473,300984493,2,0,2,0,[(61,8),(16381,6),(37591,21),(1048573,7),(67108351,12)])]
 private def state252 : State := follow initial [383,2297,8191,9187,16381,37591,131071]
-private def pick252 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=609 then (quote s 4811647 2 0 2 0 [(61,24),(9187,5),(16381,6),(37591,5),(524287,12),(4194271,6)]) else 
-  if tag=2039 then (quote s 0 2 0 2 0 [(13,7),(61,23),(9187,5),(16381,6),(131071,7),(524287,11)]) else 
-  if tag=2641 then (quote s 7995391 2 0 2 0 [(61,9),(16381,8),(37591,5),(524287,16),(4194271,8)]) else 
-  if tag=1704 then (quote s 7995391 2 0 2 0 [(61,9),(9187,6),(16381,8),(524287,16),(3909463,9),(4194271,8)]) else 
-  if tag=1893 then (quote s 0 4 0 4 0 [(61,121),(16381,29),(131071,15),(524287,58)]) else 
-  if tag=3812 then (quote s 0 12 0 2 0 [(13,16),(61,195),(9187,22),(16381,47),(524287,93),(4194271,47)]) else 
-  if tag=2162 then (quote s 16777183 2 0 2 0 [(61,14),(16381,14),(4194271,14)]) else 
-  if tag=2279 then (quote s 15990781 4 0 2 0 [(16381,20),(524287,40),(3909463,22),(4194271,20)]) else 
-  if tag=2544 then (quote s 0 12 0 2 0 [(16381,72),(524287,144),(3909463,77),(4194271,72)]) else none
+private def pick252 (s : State) : Option Offer := pkq s 4093
+  [(609,4811647,2,0,2,0,[(61,24),(9187,5),(16381,6),(37591,5),(524287,12),(4194271,6)]),
+   (2039,0,2,0,2,0,[(13,7),(61,23),(9187,5),(16381,6),(131071,7),(524287,11)]),
+   (2641,7995391,2,0,2,0,[(61,9),(16381,8),(37591,5),(524287,16),(4194271,8)]),
+   (1704,7995391,2,0,2,0,[(61,9),(9187,6),(16381,8),(524287,16),(3909463,9),(4194271,8)]),
+   (1893,0,4,0,4,0,[(61,121),(16381,29),(131071,15),(524287,58)]),
+   (3812,0,12,0,2,0,[(13,16),(61,195),(9187,22),(16381,47),(524287,93),(4194271,47)]),
+   (2162,16777183,2,0,2,0,[(61,14),(16381,14),(4194271,14)]),
+   (2279,15990781,4,0,2,0,[(16381,20),(524287,40),(3909463,22),(4194271,20)]),
+   (2544,0,12,0,2,0,[(16381,72),(524287,144),(3909463,77),(4194271,72)])]
 private def state253 : State := follow initial [383,2297,8191,9187]
-private def pick253 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=4067 then (quote s 131071 2 524286 2 0 [(61,7),(8191,13),(9187,12),(15391,7)]) else 
-  if tag=2430 then (quote s 131071 2 524286 4 0 [(13,14),(37,14),(8191,26),(9187,23),(15493,9)]) else 
-  if tag=1623 then (quote s 262111 12 524286 2 0 [(61,61),(127,7),(8191,29),(9187,103),(15391,61),(131071,8)]) else 
-  if tag=3252 then (quote s 0 4 524286 4 0 [(13,36),(37,44),(61,40),(127,10),(9187,67)]) else 
-  if tag=198 then (quote s 293983 4 524286 2 0 [(61,24),(15391,24),(262111,23)]) else 
-  if tag=3219 then (quote s 293983 2 524286 2 0 [(13,8),(37,5),(9187,5),(15493,8),(262111,12)]) else 
-  if tag=2081 then (quote s 492511 4 524286 2 0 [(61,28),(262111,27),(293983,6)]) else 
-  if tag=1026 then (quote s 0 4 524286 2 0 [(13,16),(15493,19),(262111,26),(293983,6)]) else 
-  if tag=1721 then (quote s 0 4 0 2 0 [(123127,17),(131071,16),(293983,28),(524287,63)]) else none
+private def pick253 (s : State) : Option Offer := pkq s 4093
+  [(4067,131071,2,524286,2,0,[(61,7),(8191,13),(9187,12),(15391,7)]),
+   (2430,131071,2,524286,4,0,[(13,14),(37,14),(8191,26),(9187,23),(15493,9)]),
+   (1623,262111,12,524286,2,0,[(61,61),(127,7),(8191,29),(9187,103),(15391,61),(131071,8)]),
+   (3252,0,4,524286,4,0,[(13,36),(37,44),(61,40),(127,10),(9187,67)]),
+   (198,293983,4,524286,2,0,[(61,24),(15391,24),(262111,23)]),
+   (3219,293983,2,524286,2,0,[(13,8),(37,5),(9187,5),(15493,8),(262111,12)]),
+   (2081,492511,4,524286,2,0,[(61,28),(262111,27),(293983,6)]),
+   (1026,0,4,524286,2,0,[(13,16),(15493,19),(262111,26),(293983,6)]),
+   (1721,0,4,0,2,0,[(123127,17),(131071,16),(293983,28),(524287,63)])]
 private def state254 : State := follow initial [383,2297,8191,9397,18793,31231,131071]
-private def pick254 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=3947 then (quote s 0 12 0 2 0 [(13,49),(2297,29),(8191,141),(31231,23),(131071,36),(524287,141)]) else none
+private def pick254 (s : State) : Option Offer := pkq s 4093
+  [(3947,0,12,0,2,0,[(13,49),(2297,29),(8191,141),(31231,23),(131071,36),(524287,141)])]
 private def state255 : State := follow initial [383,2297,8191,9397]
-private def pick255 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=3713 then (quote s 262111 4 524286 2 0 [(13,15),(8191,14),(18793,15)]) else 
-  if tag=3583 then (quote s 0 2 0 256 0 [(13,872),(2297,871),(31231,513),(150343,2769),(1048447,1588)]) else none
+private def pick255 (s : State) : Option Offer := pkq s 4093
+  [(3713,262111,4,524286,2,0,[(13,15),(8191,14),(18793,15)]),
+   (3583,0,2,0,256,0,[(13,872),(2297,871),(31231,513),(150343,2769),(1048447,1588)])]
 private def state256 : State := follow initial [383,2297,8191,15391]
-private def pick256 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=3967 then (quote s 0 12 524286 16 0 [(8191,970),(15493,129),(61561,517),(131071,61)]) else 
-  if tag=1326 then (quote s 0 4 0 2 0 [(8191,35),(15493,19),(131071,9),(524287,35)]) else none
+private def pick256 (s : State) : Option Offer := pkq s 4093
+  [(3967,0,12,524286,16,0,[(8191,970),(15493,129),(61561,517),(131071,61)]),
+   (1326,0,4,0,2,0,[(8191,35),(15493,19),(131071,9),(524287,35)])]
 private def state257 : State := follow initial [383,2297]
 private def state258 : State := follow initial [383,2927]
-private def pick258 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=1125 then (quote s 0 4 131070 2 0 [(383,14),(2927,28),(15391,42)]) else none
+private def pick258 (s : State) : Option Offer := pkq s 4093
+  [(1125,0,4,131070,2,0,[(383,14),(2927,28),(15391,42)])]
 private def state259 : State := follow initial [383,3301,4513,8191]
-private def pick259 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=1509 then (quote s 0 2 0 2 20 [(383,10),(26407,5),(524287,15)]) else none
+private def pick259 (s : State) : Option Offer := pkq s 4093
+  [(1509,0,2,0,2,20,[(383,10),(26407,5),(524287,15)])]
 private def state260 : State := follow initial [383,3301,6143,8191,16381,24571,26407,52813,98047,131071]
-private def pick260 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=3297 then (quote s 7995391 4 0 2 0 [(61,37),(16381,36),(24571,13),(52813,11),(131071,18)]) else none
+private def pick260 (s : State) : Option Offer := pkq s 4093
+  [(3297,7995391,4,0,2,0,[(61,37),(16381,36),(24571,13),(52813,11),(131071,18)])]
 private def state261 : State := follow initial [383,3301,6143,8191,16381,24571,26407]
-private def pick261 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=1957 then (quote s 131071 4 524286 2 0 [(37,6),(61,29),(383,11),(24571,19)]) else 
-  if tag=3617 then (quote s 0 4 0 2 0 [(37,11),(61,5),(383,31),(24571,48),(131071,9),(524287,36)]) else none
+private def pick261 (s : State) : Option Offer := pkq s 4093
+  [(1957,131071,4,524286,2,0,[(37,6),(61,29),(383,11),(24571,19)]),
+   (3617,0,4,0,2,0,[(37,11),(61,5),(383,31),(24571,48),(131071,9),(524287,36)])]
 private def state262 : State := follow initial [383,3301,6143,8191]
 private def state263 : State := follow initial [383,3301,7103,8191,16381,26407]
 private def state264 : State := follow initial [383,3301]
-private def pick264 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=3682 then (quote s 0 2 0 2 6 [(61,15),(383,7),(3301,18)]) else none
+private def pick264 (s : State) : Option Offer := pkq s 4093
+  [(3682,0,2,0,2,6,[(61,15),(383,7),(3301,18)])]
 private def state265 : State := follow initial [383]
-private def pick265 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=901 then (quote s 0 2 0 256 801 [(13,933),(37,1777),(61,1131),(127,1279),(8191,1753)]) else 
-  if tag=3469 then (quote s 15493 2 0 2 8 [(61,11),(383,5),(3847,7),(8191,21)]) else 
-  if tag=1107 then (quote s 15391 2 0 2 0 [(61,13),(127,7),(6143,13),(8191,19)]) else 
-  if tag=2771 then (quote s 15493 4 131070 2 0 [(61,20),(383,7),(6143,26),(8191,38),(15391,21)]) else none
+private def pick265 (s : State) : Option Offer := pkq s 4093
+  [(901,0,2,0,256,801,[(13,933),(37,1777),(61,1131),(127,1279),(8191,1753)]),
+   (3469,15493,2,0,2,8,[(61,11),(383,5),(3847,7),(8191,21)]),
+   (1107,15391,2,0,2,0,[(61,13),(127,7),(6143,13),(8191,19)]),
+   (2771,15493,4,131070,2,0,[(61,20),(383,7),(6143,26),(8191,38),(15391,21)])]
 private def state266 : State := follow initial [443,1523,6091,6343,8191]
 private def state267 : State := follow initial [443,1663,1951,524287]
 private def state268 : State := follow initial [443,1663,2657,8191,131071,170047,524287,1048447,1048573]
 private def state269 : State := follow initial [443,1663,2657,8191,131071,170047,524287]
-private def pick269 (s : State) : Option Offer :=
-  let tag := s.den%16381
-  if tag=13389 then (quote s 1689607 2 0 2 0 [(61,9),(127,5),(1663,20),(131071,16)]) else 
-  if tag=8076 then (quote s 3405823 12 0 2 0 [(61,87),(127,45),(1663,59),(131071,166),(524287,42)]) else 
-  if tag=7847 then (quote s 3405823 4 0 2 0 [(61,29),(127,16),(1663,19),(131071,56)]) else 
-  if tag=9158 then (quote s 4194271 12 0 2 0 [(61,227),(127,21),(131071,34),(524287,108)]) else 
-  if tag=5105 then (quote s 6758431 12 0 2 0 [(61,204),(127,13),(1663,53),(524287,97),(4194271,49)]) else none
+private def pick269 (s : State) : Option Offer := pkq s 16381
+  [(13389,1689607,2,0,2,0,[(61,9),(127,5),(1663,20),(131071,16)]),
+   (8076,3405823,12,0,2,0,[(61,87),(127,45),(1663,59),(131071,166),(524287,42)]),
+   (7847,3405823,4,0,2,0,[(61,29),(127,16),(1663,19),(131071,56)]),
+   (9158,4194271,12,0,2,0,[(61,227),(127,21),(131071,34),(524287,108)]),
+   (5105,6758431,12,0,2,0,[(61,204),(127,13),(1663,53),(524287,97),(4194271,49)])]
 private def state270 : State := follow initial [443,1663,2657,8191,131071,170047]
-private def pick270 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=3919 then (quote s 16777183 2 0 2 0 [(127,8),(1663,14),(131071,15),(499711,12)]) else 
-  if tag=83 then (quote s 33292033 4 0 2 0 [(1663,38),(8191,10),(131071,31),(499711,33)]) else none
+private def pick270 (s : State) : Option Offer := pkq s 4093
+  [(3919,16777183,2,0,2,0,[(127,8),(1663,14),(131071,15),(499711,12)]),
+   (83,33292033,4,0,2,0,[(1663,38),(8191,10),(131071,31),(499711,33)])]
 private def state271 : State := follow initial [443,1663,2657,8191,131071,262111]
-private def pick271 (s : State) : Option Offer :=
-  let tag := s.den%16381
-  if tag=5425 then (quote s 1048573 4 0 2 0 [(61,16),(127,23),(1663,50),(131071,30),(524287,8)]) else none
+private def pick271 (s : State) : Option Offer := pkq s 16381
+  [(5425,1048573,4,0,2,0,[(61,16),(127,23),(1663,50),(131071,30),(524287,8)])]
 private def state272 : State := follow initial [443,1663,2657]
-private def pick272 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=1414 then (quote s 0 2 0 2 0 [(127,5),(1663,6),(8191,17),(131071,5),(524287,17)]) else 
-  if tag=392 then (quote s 0 12 0 2 0 [(127,27),(1663,58),(8191,136),(131071,34),(524287,136)]) else 
-  if tag=4005 then (quote s 0 2 0 2 0 [(127,5),(1663,6),(8191,16),(524287,16)]) else none
+private def pick272 (s : State) : Option Offer := pkq s 4093
+  [(1414,0,2,0,2,0,[(127,5),(1663,6),(8191,17),(131071,5),(524287,17)]),
+   (392,0,12,0,2,0,[(127,27),(1663,58),(8191,136),(131071,34),(524287,136)]),
+   (4005,0,2,0,2,0,[(127,5),(1663,6),(8191,16),(524287,16)])]
 private def state273 : State := follow initial [443,1663,2927,8191,28351,131071,262111,524221,524287]
-private def pick273 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=1837 then (quote s 3405823 4 0 2 0 [(127,20),(1663,9),(2927,8),(28351,45),(131071,39),(524287,10)]) else none
+private def pick273 (s : State) : Option Offer := pkq s 4093
+  [(1837,3405823,4,0,2,0,[(127,20),(1663,9),(2927,8),(28351,45),(131071,39),(524287,10)])]
 private def state274 : State := follow initial [443,1663,6143,8191,15493,16381,24571,28351,56701,131071,524287]
-private def pick274 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=3729 then (quote s 0 4 0 2 0 [(1663,16),(16381,25),(524287,50),(4194271,25)]) else none
+private def pick274 (s : State) : Option Offer := pkq s 4093
+  [(3729,0,4,0,2,0,[(1663,16),(16381,25),(524287,50),(4194271,25)])]
 private def state275 : State := follow initial [443,1663]
-private def pick275 (s : State) : Option Offer :=
-  let tag := s.den%32749
-  if tag=2887 then (quote s 10631 4 131070 2 7 [(61,29),(127,14),(443,23),(1663,5),(8191,40)]) else 
-  if tag=19275 then (quote s 0 4 524286 2 0 [(443,25),(8191,42)]) else 
-  if tag=32201 then (quote s 0 2 0 4 0 [(127,10),(1663,13),(8191,37),(28351,11),(131071,10),(524287,37)]) else 
-  if tag=9285 then (quote s 0 4 0 2 0 [(127,22),(1663,41),(2927,7),(28351,29),(131071,25)]) else 
-  if tag=21227 then (quote s 786271 2 0 4 0 [(1663,18),(15493,30),(56701,33),(131071,15)]) else none
+private def pick275 (s : State) : Option Offer := pkq s 32749
+  [(2887,10631,4,131070,2,7,[(61,29),(127,14),(443,23),(1663,5),(8191,40)]),
+   (19275,0,4,524286,2,0,[(443,25),(8191,42)]),
+   (32201,0,2,0,4,0,[(127,10),(1663,13),(8191,37),(28351,11),(131071,10),(524287,37)]),
+   (9285,0,4,0,2,0,[(127,22),(1663,41),(2927,7),(28351,29),(131071,25)]),
+   (21227,786271,2,0,4,0,[(1663,18),(15493,30),(56701,33),(131071,15)])]
 private def state276 : State := follow initial [443,1951,2657,8191,10627,131071,524287,1048447,1048573,2096893]
 private def state277 : State := follow initial [443,1951,2657,8191,10627,131071,524287,1048447,1105207]
 private def state278 : State := follow initial [443,1951,2657,8191,10627,131071,524287]
 private def state279 : State := follow initial [443,1951,2657,8191,10627,131071]
 private def state280 : State := follow initial [443,1951,2657,8191,10627]
-private def pick280 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=1235 then (quote s 0 12 0 2 0 [(13,55),(8191,116),(10627,55),(524287,116)]) else none
+private def pick280 (s : State) : Option Offer := pkq s 4093
+  [(1235,0,12,0,2,0,[(13,55),(8191,116),(10627,55),(524287,116)])]
 private def state281 : State := follow initial [443,1951,3301,6143,8191,131071,262111]
-private def pick281 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=3290 then (quote s 0 2 0 2 0 [(443,12),(1951,13),(3301,10),(6143,12),(4194271,9)]) else none
+private def pick281 (s : State) : Option Offer := pkq s 4093
+  [(3290,0,2,0,2,0,[(443,12),(1951,13),(3301,10),(6143,12),(4194271,9)])]
 private def state282 : State := follow initial [443,1951,3301,6143,8191,131071]
-private def pick282 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=442 then (quote s 0 4 0 2 0 [(1951,10),(6143,25),(8191,37),(131071,10),(524287,37)]) else 
-  if tag=1840 then (quote s 1048573 4 0 2 0 [(1951,17),(6143,43),(131071,17),(524287,5),(1048447,33)]) else none
+private def pick282 (s : State) : Option Offer := pkq s 4093
+  [(442,0,4,0,2,0,[(1951,10),(6143,25),(8191,37),(131071,10),(524287,37)]),
+   (1840,1048573,4,0,2,0,[(1951,17),(6143,43),(131071,17),(524287,5),(1048447,33)])]
 private def state283 : State := follow initial [443,1951,3301,6143]
 private def state284 : State := follow initial [443,1951,3301,8191,15607,16381,26407,131071]
 private def state285 : State := follow initial [443,1951,3301,8191,15607,26407,28351,52813,56701,499423]
 private def state286 : State := follow initial [443,1951,3301,8191,15607,26407,28351,52813]
-private def pick286 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=3833 then (quote s 524287 12 0 2 144 [(8191,108),(56701,63)]) else 
-  if tag=2323 then (quote s 340211 4 524286 4 29 [(15607,46),(28351,9),(262111,44)]) else none
+private def pick286 (s : State) : Option Offer := pkq s 4093
+  [(3833,524287,12,0,2,144,[(8191,108),(56701,63)]),
+   (2323,340211,4,524286,4,29,[(15607,46),(28351,9),(262111,44)])]
 private def state287 : State := follow initial [443,1951,3301,8191,15607]
-private def pick287 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=907 then (quote s 453631 4 524286 2 18 [(15607,27),(26407,5)]) else 
-  if tag=756 then (quote s 340211 4 524286 2 21 [(15607,24),(16381,10),(28351,5)]) else 
-  if tag=42 then (quote s 131071 4 524286 2 12 [(8191,35),(15607,19),(56701,5)]) else 
-  if tag=3990 then (quote s 499423 2 524286 2 10 [(8191,8),(56701,5)]) else 
-  if tag=4088 then (quote s 524221 4 524286 2 26 [(26407,5),(56701,11),(131071,5)]) else 
-  if tag=255 then (quote s 0 4 524286 2 22 [(8191,17),(26407,5),(56701,10),(131071,5)]) else 
-  if tag=3986 then (quote s 0 2 0 2 20 [(26407,5),(56701,9),(524287,15)]) else 
-  if tag=2802 then (quote s 0 2 0 2 20 [(26407,5),(56701,9),(524287,15)]) else 
-  if tag=2918 then (quote s 0 4 0 16 415 [(26407,63),(56701,167),(131071,73),(499423,43),(524287,289)]) else none
+private def pick287 (s : State) : Option Offer := pkq s 4093
+  [(907,453631,4,524286,2,18,[(15607,27),(26407,5)]),
+   (756,340211,4,524286,2,21,[(15607,24),(16381,10),(28351,5)]),
+   (42,131071,4,524286,2,12,[(8191,35),(15607,19),(56701,5)]),
+   (3990,499423,2,524286,2,10,[(8191,8),(56701,5)]),
+   (4088,524221,4,524286,2,26,[(26407,5),(56701,11),(131071,5)]),
+   (255,0,4,524286,2,22,[(8191,17),(26407,5),(56701,10),(131071,5)]),
+   (3986,0,2,0,2,20,[(26407,5),(56701,9),(524287,15)]),
+   (2802,0,2,0,2,20,[(26407,5),(56701,9),(524287,15)]),
+   (2918,0,4,0,16,415,[(26407,63),(56701,167),(131071,73),(499423,43),(524287,289)])]
 private def state288 : State := follow initial [443,1951,3301,8191,16381,26407,28351,52813]
-private def pick288 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=1507 then (quote s 249727 2 524286 16 107 [(16381,51),(28351,52)]) else 
-  if tag=690 then (quote s 0 4 0 2 47 [(1951,10),(56701,20),(524287,35)]) else none
+private def pick288 (s : State) : Option Offer := pkq s 4093
+  [(1507,249727,2,524286,16,107,[(16381,51),(28351,52)]),
+   (690,0,4,0,2,47,[(1951,10),(56701,20),(524287,35)])]
 private def state289 : State := follow initial [443,1951,3301,8191]
 private def state290 : State := follow initial [443]
-private def pick290 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=422 then (quote s 10631 2 0 2 0 [(443,10),(1951,17),(8191,17)]) else 
-  if tag=3660 then (quote s 0 4 131070 2 0 [(443,20),(2927,12),(3301,21),(8191,34)]) else 
-  if tag=2713 then (quote s 0 2 0 2 0 [(61,7),(443,8),(3301,9),(6143,9),(8191,13)]) else 
-  if tag=1436 then (quote s 138163 4 524286 4 0 [(2657,87),(8191,57),(15607,30)]) else none
+private def pick290 (s : State) : Option Offer := pkq s 4093
+  [(422,10631,2,0,2,0,[(443,10),(1951,17),(8191,17)]),
+   (3660,0,4,131070,2,0,[(443,20),(2927,12),(3301,21),(8191,34)]),
+   (2713,0,2,0,2,0,[(61,7),(443,8),(3301,9),(6143,9),(8191,13)]),
+   (1436,138163,4,524286,4,0,[(2657,87),(8191,57),(15607,30)])]
 private def state291 : State := follow initial [487,761]
 private def state292 : State := follow initial [487,887,6143,56767,131071,524287]
-private def pick292 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=2442 then (quote s 1572607 2 0 2 0 [(13,6),(127,6),(487,6),(6143,6),(56767,21),(131071,9)]) else none
+private def pick292 (s : State) : Option Offer := pkq s 4093
+  [(2442,1572607,2,0,2,0,[(13,6),(127,6),(487,6),(6143,6),(56767,21),(131071,9)])]
 private def state293 : State := follow initial [487,887,6143]
 private def state294 : State := follow initial [487,887,8191,15583,131071,414881791]
 private def state295 : State := follow initial [487,887,8191,15583,131071]
-private def pick295 (s : State) : Option Offer :=
-  let tag := s.den%16381
-  if tag=14597 then (quote s 0 2 0 2 0 [(13,8),(127,13),(887,15),(131071,8)]) else 
-  if tag=2434 then (quote s 0 4 0 2 0 [(13,17),(127,30),(887,34),(131071,20),(1610416127,20)]) else none
+private def pick295 (s : State) : Option Offer := pkq s 16381
+  [(14597,0,2,0,2,0,[(13,8),(127,13),(887,15),(131071,8)]),
+   (2434,0,4,0,2,0,[(13,17),(127,30),(887,34),(131071,20),(1610416127,20)])]
 private def state296 : State := follow initial [487,887,8191,15583,262111,524221,524287]
-private def pick296 (s : State) : Option Offer :=
-  let tag := s.den%16381
-  if tag=12423 then (quote s 2147483647 2 0 2 7 [(13,8),(127,13),(887,15),(524287,10)]) else 
-  if tag=13840 then (quote s 3489654271 2 0 2 5 [(13,5),(127,17),(887,20),(524221,5)]) else none
+private def pick296 (s : State) : Option Offer := pkq s 16381
+  [(12423,2147483647,2,0,2,7,[(13,8),(127,13),(887,15),(524287,10)]),
+   (13840,3489654271,2,0,2,5,[(13,5),(127,17),(887,20),(524221,5)])]
 private def state297 : State := follow initial [487,887,8191,15583,262111,524287]
 private def state298 : State := follow initial [487,887,8191,15583,405157]
 private def state299 : State := follow initial [487,887,8191,15583,524287]
-private def pick299 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=1044 then (quote s 1048447 2 0 2 0 [(887,7),(15583,13),(524287,24)]) else 
-  if tag=2722 then (quote s 1048447 4 0 2 0 [(13,6),(887,18),(15583,35),(524287,62)]) else 
-  if tag=1760 then (quote s 1048447 4 0 2 14 [(13,8),(8191,6),(15583,32),(524287,60),(908287,6)]) else 
-  if tag=4050 then (quote s 1048573 2 0 2 5 [(887,9),(15583,16),(524287,5),(1048447,15)]) else 
-  if tag=2073 then (quote s 1048573 4 0 2 0 [(13,7),(887,21),(15583,40),(524287,5),(1048447,35)]) else 
-  if tag=3926 then (quote s 1048573 4 0 2 0 [(13,7),(887,23),(15583,45),(524287,5),(1048447,40)]) else 
-  if tag=3158 then (quote s 1048573 4 0 2 18 [(13,9),(15583,41),(524287,11),(908287,7),(1048447,38)]) else 
-  if tag=3942 then (quote s 0 4 0 2 14 [(13,9),(887,21),(15583,38),(1048447,36),(1048573,6)]) else none
+private def pick299 (s : State) : Option Offer := pkq s 4093
+  [(1044,1048447,2,0,2,0,[(887,7),(15583,13),(524287,24)]),
+   (2722,1048447,4,0,2,0,[(13,6),(887,18),(15583,35),(524287,62)]),
+   (1760,1048447,4,0,2,14,[(13,8),(8191,6),(15583,32),(524287,60),(908287,6)]),
+   (4050,1048573,2,0,2,5,[(887,9),(15583,16),(524287,5),(1048447,15)]),
+   (2073,1048573,4,0,2,0,[(13,7),(887,21),(15583,40),(524287,5),(1048447,35)]),
+   (3926,1048573,4,0,2,0,[(13,7),(887,23),(15583,45),(524287,5),(1048447,40)]),
+   (3158,1048573,4,0,2,18,[(13,9),(15583,41),(524287,11),(908287,7),(1048447,38)]),
+   (3942,0,4,0,2,14,[(13,9),(887,21),(15583,38),(1048447,36),(1048573,6)])]
 private def state300 : State := follow initial [487,887,8191,15583]
-private def pick300 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=505 then (quote s 786431 2 0 2 0 [(887,19),(8191,16),(15583,9)]) else 
-  if tag=3639 then (quote s 0 4 0 2 0 [(13,6),(887,39),(8191,36),(15583,18)]) else 
-  if tag=3865 then (quote s 851863 4 0 2 0 [(13,5),(887,45),(8191,39),(15583,21)]) else 
-  if tag=2816 then (quote s 3633151 2 0 256 0 [(13,1158),(887,1158),(195071,2191),(524287,1630)]) else none
+private def pick300 (s : State) : Option Offer := pkq s 4093
+  [(505,786431,2,0,2,0,[(887,19),(8191,16),(15583,9)]),
+   (3639,0,4,0,2,0,[(13,6),(887,39),(8191,36),(15583,18)]),
+   (3865,851863,4,0,2,0,[(13,5),(887,45),(8191,39),(15583,21)]),
+   (2816,3633151,2,0,256,0,[(13,1158),(887,1158),(195071,2191),(524287,1630)])]
 private def state301 : State := follow initial [487,887,8191,16381,131071,524287,908287,16777183,33548287]
-private def pick301 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=3585 then (quote s 109051903 4 2147483646 2 16 [(13,14),(127,11),(487,10),(908287,42),(16777183,6),(67108351,36)]) else none
+private def pick301 (s : State) : Option Offer := pkq s 4093
+  [(3585,109051903,4,2147483646,2,16,[(13,14),(127,11),(487,10),(908287,42),(16777183,6),(67108351,36)])]
 private def state302 : State := follow initial [487,887,8191,16381,131071,524287,908287,16777183]
 private def state303 : State := follow initial [487,887,8191,16381,131071,524287,908287]
-private def pick303 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=505 then (quote s 47865281 4 0 256 2465 [(13,3103),(127,4311),(487,544),(16381,2558),(131071,5042),(524287,679),(908287,728)]) else none
+private def pick303 (s : State) : Option Offer := pkq s 4093
+  [(505,47865281,4,0,256,2465,[(13,3103),(127,4311),(487,544),(16381,2558),(131071,5042),(524287,679),(908287,728)])]
 private def state304 : State := follow initial [487,887,8191,16381,131071,524287,1048573,4194271,33548287]
-private def pick304 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=3430 then (quote s 53107859401 2 0 2 8 [(127,6),(487,14),(1048573,6),(4194271,21),(33548287,8)]) else none
+private def pick304 (s : State) : Option Offer := pkq s 4093
+  [(3430,53107859401,2,0,2,8,[(127,6),(487,14),(1048573,6),(4194271,21),(33548287,8)])]
 private def state305 : State := follow initial [487,887,8191,16381,131071,524287,1048573,4194271,33554167,14881390591]
 private def state306 : State := follow initial [487,887,8191,16381,131071,524287,1048573,4194271,33554167]
-private def pick306 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=1341 then (quote s 357087977471 4 0 256 5124 [(13,4070),(487,989),(887,603),(16381,2274),(1048573,2761),(8522758417,1553)]) else none
+private def pick306 (s : State) : Option Offer := pkq s 4093
+  [(1341,357087977471,4,0,256,5124,[(13,4070),(487,989),(887,603),(16381,2274),(1048573,2761),(8522758417,1553)])]
 private def state307 : State := follow initial [487,887,8191,16381,131071,524287,1048573,4194271,66572383]
-private def pick307 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=1404 then (quote s 1395130367 2 2147483646 2 8 [(887,7),(1048573,12),(4194271,8)]) else none
+private def pick307 (s : State) : Option Offer := pkq s 4093
+  [(1404,1395130367,2,2147483646,2,8,[(887,7),(1048573,12),(4194271,8)])]
 private def state308 : State := follow initial [487,887,8191,16381,131071,524287,1048573,4194271]
 private def state309 : State := follow initial [487,887,8191,16381,131071,524287,1048573]
-private def pick309 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=2139 then (quote s 21798911 2 0 2 7 [(13,9),(127,11),(887,7),(16381,18),(131071,11)]) else 
-  if tag=1224 then (quote s 33292033 2 0 2 7 [(127,9),(16381,24),(131071,12)]) else none
+private def pick309 (s : State) : Option Offer := pkq s 4093
+  [(2139,21798911,2,0,2,7,[(13,9),(127,11),(887,7),(16381,18),(131071,11)]),
+   (1224,33292033,2,0,2,7,[(127,9),(16381,24),(131071,12)])]
 private def state310 : State := follow initial [487,887,8191,16381,131071,524287]
-private def pick310 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=646 then (quote s 12482321 2 0 2 0 [(16381,11),(524287,22),(4194271,11)]) else none
+private def pick310 (s : State) : Option Offer := pkq s 4093
+  [(646,12482321,2,0,2,0,[(16381,11),(524287,22),(4194271,11)])]
 private def state311 : State := follow initial [487,887,8191,16381,131071]
 private def state312 : State := follow initial [487,887,8191,16381]
-private def pick312 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=679 then (quote s 524287 2 0 2 16 [(13,8),(487,8),(887,14)]) else 
-  if tag=1501 then (quote s 0 4 0 4 0 [(13,42),(487,42),(887,75),(524287,65)]) else none
+private def pick312 (s : State) : Option Offer := pkq s 4093
+  [(679,524287,2,0,2,16,[(13,8),(487,8),(887,14)]),
+   (1501,0,4,0,4,0,[(13,42),(487,42),(887,75),(524287,65)])]
 private def state313 : State := follow initial [487,887,8191,48767,50647,56767]
-private def pick313 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=2273 then (quote s 1048573 12 0 2 0 [(48767,72),(56767,123),(131071,54),(524287,14),(1048447,107)]) else none
+private def pick313 (s : State) : Option Offer := pkq s 4093
+  [(2273,1048573,12,0,2,0,[(48767,72),(56767,123),(131071,54),(524287,14),(1048447,107)])]
 private def state314 : State := follow initial [487,887,8191,50647]
-private def pick314 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=2164 then (quote s 195071 4 524286 16 134 [(8191,279),(56767,81),(101293,91)]) else 
-  if tag=3402 then (quote s 195071 2 524286 4 17 [(8191,37),(56767,12)]) else 
-  if tag=930 then (quote s 340601 4 524286 4 39 [(8191,29),(56767,17),(101293,38)]) else 
-  if tag=1255 then (quote s 0 2 0 16 0 [(8191,99),(56767,57),(101293,128),(524287,99)]) else 
-  if tag=3462 then (quote s 0 2 0 16 131 [(56767,57),(101293,127),(524287,98)]) else 
-  if tag=530 then (quote s 0 12 0 2 118 [(56767,52),(101293,115),(131071,23),(524287,89)]) else none
+private def pick314 (s : State) : Option Offer := pkq s 4093
+  [(2164,195071,4,524286,16,134,[(8191,279),(56767,81),(101293,91)]),
+   (3402,195071,2,524286,4,17,[(8191,37),(56767,12)]),
+   (930,340601,4,524286,4,39,[(8191,29),(56767,17),(101293,38)]),
+   (1255,0,2,0,16,0,[(8191,99),(56767,57),(101293,128),(524287,99)]),
+   (3462,0,2,0,16,131,[(56767,57),(101293,127),(524287,98)]),
+   (530,0,12,0,2,118,[(56767,52),(101293,115),(131071,23),(524287,89)])]
 private def state315 : State := follow initial [487,887,8191]
-private def pick315 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=2742 then (quote s 0 4 524286 4 0 [(8191,81),(39623,34),(56767,12)]) else 
-  if tag=3645 then (quote s 0 2 0 2 0 [(887,12),(8191,11),(101293,14),(524287,11)]) else none
+private def pick315 (s : State) : Option Offer := pkq s 4093
+  [(2742,0,4,524286,4,0,[(8191,81),(39623,34),(56767,12)]),
+   (3645,0,2,0,2,0,[(887,12),(8191,11),(101293,14),(524287,11)])]
 private def state316 : State := follow initial [487,1523,3847,6091,8191,15583]
 private def state317 : State := follow initial [487,1523,3847,6143,8191,15583,24571]
-private def pick317 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=73 then (quote s 524287 4 0 2 0 [(8191,35),(15583,19),(24571,47),(131071,9)]) else none
+private def pick317 (s : State) : Option Offer := pkq s 4093
+  [(73,524287,4,0,2,0,[(8191,35),(15583,19),(24571,47),(131071,9)])]
 private def state318 : State := follow initial [487,1523,3847]
 private def state319 : State := follow initial [487,1523,5843,6091,8191,15391,16381,30781,61561]
 private def state320 : State := follow initial [487,1523,5843,6091]
 private def state321 : State := follow initial [487,1523,6091,6143,8191,15391,15583,16381]
-private def pick321 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=862 then (quote s 0 12 0 2 0 [(6143,107),(16381,81),(194911,108),(1994623,11),(3940063,6),(4194271,81)]) else none
+private def pick321 (s : State) : Option Offer := pkq s 4093
+  [(862,0,12,0,2,0,[(6143,107),(16381,81),(194911,108),(1994623,11),(3940063,6),(4194271,81)])]
 private def state322 : State := follow initial [487,1523,6091,6143,8191,15391,15583,24571,30781,131071]
 private def state323 : State := follow initial [487,1523,6091,6143,8191,15391,15583,24571,30781]
-private def pick323 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=2942 then (quote s 786271 4 0 2 0 [(8191,42),(15583,22),(524287,42)]) else 
-  if tag=2730 then (quote s 0 12 0 2 0 [(6091,11),(8191,130),(15583,68),(524287,130)]) else none
+private def pick323 (s : State) : Option Offer := pkq s 4093
+  [(2942,786271,4,0,2,0,[(8191,42),(15583,22),(524287,42)]),
+   (2730,0,12,0,2,0,[(6091,11),(8191,130),(15583,68),(524287,130)])]
 private def state324 : State := follow initial [487,1523,6091,6143,8191,15391,15583,30781,61561]
-private def pick324 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=4062 then (quote s 0 4 524286 2 0 [(6143,7),(8191,40),(15583,6),(61561,22)]) else 
-  if tag=2860 then (quote s 0 2 0 2 0 [(6143,9),(8191,14),(15583,7),(524287,14)]) else none
+private def pick324 (s : State) : Option Offer := pkq s 4093
+  [(4062,0,4,524286,2,0,[(6143,7),(8191,40),(15583,6),(61561,22)]),
+   (2860,0,2,0,2,0,[(6143,9),(8191,14),(15583,7),(524287,14)])]
 private def state325 : State := follow initial [487,1523,6091,6143,8191,15391,16381,24571,30781,131071,194911,524287]
 private def state326 : State := follow initial [487,1523,6091,6143,8191,15391]
 private def state327 : State := follow initial [487,1523,6091]
 private def state328 : State := follow initial [487,1523]
-private def pick328 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=2245 then (quote s 9137 4 0 2 13 [(13,15),(37,21),(487,31),(1523,7),(8191,29)]) else 
-  if tag=2542 then (quote s 0 4 0 4 0 [(13,33),(37,36),(487,67),(8191,64)]) else none
+private def pick328 (s : State) : Option Offer := pkq s 4093
+  [(2245,9137,4,0,2,13,[(13,15),(37,21),(487,31),(1523,7),(8191,29)]),
+   (2542,0,4,0,4,0,[(13,33),(37,36),(487,67),(8191,64)])]
 private def state329 : State := follow initial [487,1663,5843,6143,8191,9397,16381,23371,24571,131071,524287]
 private def state330 : State := follow initial [487,1663,5843,6143,8191,9397,18793,23371,24571,131071,150343,524287,747871]
 private def state331 : State := follow initial [487,1663,5843,6143,8191,9397,18793,23371,24571,131071,150343,524287]
 private def state332 : State := follow initial [487,1663,5843,6143,8191,9397,18793,23371,24571,131071,150343]
-private def pick332 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=3259 then (quote s 0 12 0 2 0 [(1663,47),(8191,151),(131071,38),(150343,132)]) else none
+private def pick332 (s : State) : Option Offer := pkq s 4093
+  [(3259,0,12,0,2,0,[(1663,47),(8191,151),(131071,38),(150343,132)])]
 private def state333 : State := follow initial [487,1663,5843,6143,8191,9397,18793,23371,24571]
-private def pick333 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=289 then (quote s 524221 2 524286 16 0 [(23371,73),(24571,69)]) else 
-  if tag=620 then (quote s 0 12 0 2 0 [(1663,24),(8191,76),(23371,107),(24571,102),(131071,19),(524287,76)]) else 
-  if tag=4036 then (quote s 0 12 0 2 0 [(1663,20),(8191,62),(23371,87),(24571,83),(150343,54),(524287,62)]) else 
-  if tag=1567 then (quote s 0 4 524286 4 0 [(1663,9),(23371,41),(24571,39)]) else none
+private def pick333 (s : State) : Option Offer := pkq s 4093
+  [(289,524221,2,524286,16,0,[(23371,73),(24571,69)]),
+   (620,0,12,0,2,0,[(1663,24),(8191,76),(23371,107),(24571,102),(131071,19),(524287,76)]),
+   (4036,0,12,0,2,0,[(1663,20),(8191,62),(23371,87),(24571,83),(150343,54),(524287,62)]),
+   (1567,0,4,524286,4,0,[(1663,9),(23371,41),(24571,39)])]
 private def state334 : State := follow initial [487,1663,5843,6143,8191,9397]
 private def state335 : State := follow initial [487,1663]
-private def pick335 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=1032 then (quote s 8191 4 0 2 17 [(37,30),(127,20),(487,30),(6143,19)]) else 
-  if tag=2059 then (quote s 9397 2 0 4 17 [(37,17),(487,31),(8191,30)]) else 
-  if tag=1067 then (quote s 15583 2 0 2 5 [(37,5),(127,5),(487,5),(6143,14),(8191,21)]) else 
-  if tag=1295 then (quote s 0 2 0 16 43 [(37,42),(127,42),(6143,127),(8191,190)]) else none
+private def pick335 (s : State) : Option Offer := pkq s 4093
+  [(1032,8191,4,0,2,17,[(37,30),(127,20),(487,30),(6143,19)]),
+   (2059,9397,2,0,4,17,[(37,17),(487,31),(8191,30)]),
+   (1067,15583,2,0,2,5,[(37,5),(127,5),(487,5),(6143,14),(8191,21)]),
+   (1295,0,2,0,16,43,[(37,42),(127,42),(6143,127),(8191,190)])]
 private def state336 : State := follow initial [487]
-private def pick336 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=40 then (quote s 0 4 8190 4 23 [(13,15),(37,40),(127,19),(487,29),(6143,19)]) else 
-  if tag=1384 then (quote s 0 2 0 2 0 [(487,13),(3301,8),(6143,8),(7103,7),(8191,12)]) else none
+private def pick336 (s : State) : Option Offer := pkq s 4093
+  [(40,0,4,8190,4,23,[(13,15),(37,40),(127,19),(487,29),(6143,19)]),
+   (1384,0,2,0,2,0,[(487,13),(3301,8),(6143,8),(7103,7),(8191,12)])]
 private def state337 : State := follow initial [761,887,1951,3547,8191,131071,249727,524287,1048447]
 private def state338 : State := follow initial [761,887,1951,3547,8191,131071,249727]
 private def state339 : State := follow initial [761,887,1951,3547,8191,131071,262111,524221,524287]
 private def state340 : State := follow initial [761,887,1951,3547,8191,131071,262111]
 private def state341 : State := follow initial [761,887,1951,3547,8191,131071,524287]
-private def pick341 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=551 then (quote s 1048573 4 0 2 0 [(1951,15),(3547,32),(131071,14),(633151,46)]) else 
-  if tag=91 then (quote s 1266301 4 0 4 0 [(1951,37),(3547,81),(131071,35),(524287,9),(1048447,70)]) else 
-  if tag=2312 then (quote s 0 4 0 2 0 [(761,6),(1951,18),(3547,39),(131071,17),(1048447,34)]) else none
+private def pick341 (s : State) : Option Offer := pkq s 4093
+  [(551,1048573,4,0,2,0,[(1951,15),(3547,32),(131071,14),(633151,46)]),
+   (91,1266301,4,0,4,0,[(1951,37),(3547,81),(131071,35),(524287,9),(1048447,70)]),
+   (2312,0,4,0,2,0,[(761,6),(1951,18),(3547,39),(131071,17),(1048447,34)])]
 private def state342 : State := follow initial [761,887,1951,3547,8191]
-private def pick342 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=3571 then (quote s 524287 4 0 2 0 [(13,27),(761,25),(1951,9),(3547,18),(8191,33),(131071,8)]) else 
-  if tag=14 then (quote s 0 4 0 2 0 [(13,22),(761,21),(3547,15),(8191,27),(524287,26)]) else 
-  if tag=1698 then (quote s 0 4 0 2 0 [(13,26),(761,26),(1951,9),(3547,18),(524287,31)]) else none
+private def pick342 (s : State) : Option Offer := pkq s 4093
+  [(3571,524287,4,0,2,0,[(13,27),(761,25),(1951,9),(3547,18),(8191,33),(131071,8)]),
+   (14,0,4,0,2,0,[(13,22),(761,21),(3547,15),(8191,27),(524287,26)]),
+   (1698,0,4,0,2,0,[(13,26),(761,26),(1951,9),(3547,18),(524287,31)])]
 private def state343 : State := follow initial [887,1523,1663,1951,3547,8191,16381,131071,524287,1816063]
-private def pick343 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=3218 then (quote s 99793051 4 2147483646 2 0 [(1523,12),(1951,62),(16381,7),(67108351,26)]) else none
+private def pick343 (s : State) : Option Offer := pkq s 4093
+  [(3218,99793051,4,2147483646,2,0,[(1523,12),(1951,62),(16381,7),(67108351,26)])]
 private def state344 : State := follow initial [887,1523,1663,1951,3547,8191,16381,131071,524287]
-private def pick344 (s : State) : Option Offer :=
-  let tag := s.den%4093
-  if tag=3258 then (quote s 0 4 0 2 0 [(1523,28),(1663,13),(1951,6),(16381,21),(524287,41),(4194271,21)]) else none
+private def pick344 (s : State) : Option Offer := pkq s 4093
+  [(3258,0,4,0,2,0,[(1523,28),(1663,13),(1951,6),(16381,21),(524287,41),(4194271,21)])]
 private def state345 : State := follow initial [887,1523,1663,1951,3547,8191]
 private def state346 : State := follow initial [887]
 
 set_option maxRecDepth 64000 in
+section
 set_option maxHeartbeats 180000000 in
+section
 private theorem group0 : proofsFor [state119,state290,state56,state257,state242,state247,state128,state145,state258,state65] := by
-  have checked45 : impossible state45 := replay [] True.intro pick45 state45 (by decide +kernel)
-  have checked46 : impossible state46 := replay [] True.intro pick46 state46 (by decide +kernel)
-  have checked47 : impossible state47 := replay [] True.intro pick47 state47 (by decide +kernel)
-  have checked48 : impossible state48 := replay [state45,state46,state47] ⟨checked45,checked46,checked47,True.intro⟩ pick48 state48 (by decide +kernel)
-  have checked49 : impossible state49 := replay [] True.intro pick49 state49 (by decide +kernel)
-  have checked50 : impossible state50 := replay [state48,state49] ⟨checked48,checked49,True.intro⟩ pick50 state50 (by decide +kernel)
-  have checked51 : impossible state51 := replay [state50] ⟨checked50,True.intro⟩ pick51 state51 (by decide +kernel)
-  have checked52 : impossible state52 := replay [] True.intro pick52 state52 (by decide +kernel)
-  have checked53 : impossible state53 := replay [] True.intro pick53 state53 (by decide +kernel)
-  have checked54 : impossible state54 := replay [] True.intro (fun _ => none) state54 (by decide +kernel)
-  have checked55 : impossible state55 := replay [state53,state54] ⟨checked53,checked54,True.intro⟩ (fun _ => none) state55 (by decide +kernel)
-  have checked56 : impossible state56 := replay [state51,state52,state55] ⟨checked51,checked52,checked55,True.intro⟩ pick56 state56 (by decide +kernel)
-  have checked65 : impossible state65 := replay [] True.intro (fun _ => none) state65 (by decide +kernel)
-  have checked70 : impossible state70 := replay [] True.intro (fun _ => none) state70 (by decide +kernel)
-  have checked71 : impossible state71 := replay [] True.intro pick71 state71 (by decide +kernel)
-  have checked72 : impossible state72 := replay [] True.intro (fun _ => none) state72 (by decide +kernel)
-  have checked73 : impossible state73 := replay [] True.intro pick73 state73 (by decide +kernel)
-  have checked74 : impossible state74 := replay [state73] ⟨checked73,True.intro⟩ pick74 state74 (by decide +kernel)
-  have checked75 : impossible state75 := replay [] True.intro (fun _ => none) state75 (by decide +kernel)
-  have checked76 : impossible state76 := replay [state75] ⟨checked75,True.intro⟩ pick76 state76 (by decide +kernel)
-  have checked77 : impossible state77 := replay [] True.intro (fun _ => none) state77 (by decide +kernel)
-  have checked78 : impossible state78 := replay [state77] ⟨checked77,True.intro⟩ pick78 state78 (by decide +kernel)
-  have checked79 : impossible state79 := replay [] True.intro pick79 state79 (by decide +kernel)
-  have checked80 : impossible state80 := replay [state79] ⟨checked79,True.intro⟩ pick80 state80 (by decide +kernel)
-  have checked81 : impossible state81 := replay [] True.intro pick81 state81 (by decide +kernel)
-  have checked82 : impossible state82 := replay [] True.intro pick82 state82 (by decide +kernel)
-  have checked83 : impossible state83 := replay [] True.intro (fun _ => none) state83 (by decide +kernel)
-  have checked84 : impossible state84 := replay [] True.intro (fun _ => none) state84 (by decide +kernel)
-  have checked85 : impossible state85 := replay [] True.intro pick85 state85 (by decide +kernel)
-  have checked86 : impossible state86 := replay [state85] ⟨checked85,True.intro⟩ pick86 state86 (by decide +kernel)
-  have checked87 : impossible state87 := replay [state81,state82,state83,state84,state86] ⟨checked81,checked82,checked83,checked84,checked86,True.intro⟩ pick87 state87 (by decide +kernel)
-  have checked88 : impossible state88 := replay [state76,state78,state80,state87] ⟨checked76,checked78,checked80,checked87,True.intro⟩ pick88 state88 (by decide +kernel)
-  have checked89 : impossible state89 := replay [] True.intro (fun _ => none) state89 (by decide +kernel)
-  have checked90 : impossible state90 := replay [] True.intro (fun _ => none) state90 (by decide +kernel)
-  have checked91 : impossible state91 := replay [state89,state90] ⟨checked89,checked90,True.intro⟩ pick91 state91 (by decide +kernel)
-  have checked92 : impossible state92 := replay [] True.intro pick92 state92 (by decide +kernel)
-  have checked93 : impossible state93 := replay [] True.intro pick93 state93 (by decide +kernel)
-  have checked94 : impossible state94 := replay [] True.intro pick94 state94 (by decide +kernel)
-  have checked95 : impossible state95 := replay [] True.intro pick95 state95 (by decide +kernel)
-  have checked96 : impossible state96 := replay [state95] ⟨checked95,True.intro⟩ (fun _ => none) state96 (by decide +kernel)
-  have checked97 : impossible state97 := replay [] True.intro pick97 state97 (by decide +kernel)
-  have checked98 : impossible state98 := replay [] True.intro pick98 state98 (by decide +kernel)
-  have checked99 : impossible state99 := replay [state97,state98] ⟨checked97,checked98,True.intro⟩ pick99 state99 (by decide +kernel)
-  have checked100 : impossible state100 := replay [state92,state93,state94,state96,state99] ⟨checked92,checked93,checked94,checked96,checked99,True.intro⟩ pick100 state100 (by decide +kernel)
-  have checked101 : impossible state101 := replay [state88,state91,state100] ⟨checked88,checked91,checked100,True.intro⟩ pick101 state101 (by decide +kernel)
-  have checked102 : impossible state102 := replay [state71,state72,state74,state101] ⟨checked71,checked72,checked74,checked101,True.intro⟩ pick102 state102 (by decide +kernel)
-  have checked103 : impossible state103 := replay [] True.intro pick103 state103 (by decide +kernel)
-  have checked104 : impossible state104 := replay [] True.intro pick104 state104 (by decide +kernel)
-  have checked105 : impossible state105 := replay [state103,state104] ⟨checked103,checked104,True.intro⟩ pick105 state105 (by decide +kernel)
-  have checked106 : impossible state106 := replay [state105] ⟨checked105,True.intro⟩ pick106 state106 (by decide +kernel)
-  have checked107 : impossible state107 := replay [] True.intro pick107 state107 (by decide +kernel)
-  have checked108 : impossible state108 := replay [state107] ⟨checked107,True.intro⟩ pick108 state108 (by decide +kernel)
-  have checked109 : impossible state109 := replay [] True.intro pick109 state109 (by decide +kernel)
-  have checked110 : impossible state110 := replay [state109] ⟨checked109,True.intro⟩ pick110 state110 (by decide +kernel)
-  have checked111 : impossible state111 := replay [] True.intro pick111 state111 (by decide +kernel)
-  have checked112 : impossible state112 := replay [] True.intro pick112 state112 (by decide +kernel)
-  have checked113 : impossible state113 := replay [] True.intro pick113 state113 (by decide +kernel)
-  have checked114 : impossible state114 := replay [state110,state111,state112,state113] ⟨checked110,checked111,checked112,checked113,True.intro⟩ pick114 state114 (by decide +kernel)
-  have checked115 : impossible state115 := replay [] True.intro pick115 state115 (by decide +kernel)
-  have checked116 : impossible state116 := replay [state108,state114,state115] ⟨checked108,checked114,checked115,True.intro⟩ pick116 state116 (by decide +kernel)
-  have checked117 : impossible state117 := replay [] True.intro pick117 state117 (by decide +kernel)
-  have checked118 : impossible state118 := replay [state117] ⟨checked117,True.intro⟩ pick118 state118 (by decide +kernel)
-  have checked119 : impossible state119 := replay [state70,state102,state106,state116,state118] ⟨checked70,checked102,checked106,checked116,checked118,True.intro⟩ pick119 state119 (by decide +kernel)
-  have checked126 : impossible state126 := replay [] True.intro (fun _ => none) state126 (by decide +kernel)
-  have checked127 : impossible state127 := replay [state126] ⟨checked126,True.intro⟩ pick127 state127 (by decide +kernel)
-  have checked128 : impossible state128 := replay [state127] ⟨checked127,True.intro⟩ pick128 state128 (by decide +kernel)
-  have checked144 : impossible state144 := replay [] True.intro pick144 state144 (by decide +kernel)
-  have checked145 : impossible state145 := replay [state144] ⟨checked144,True.intro⟩ pick145 state145 (by decide +kernel)
-  have checked238 : impossible state238 := replay [] True.intro pick238 state238 (by decide +kernel)
-  have checked239 : impossible state239 := replay [] True.intro (fun _ => none) state239 (by decide +kernel)
-  have checked240 : impossible state240 := replay [] True.intro pick240 state240 (by decide +kernel)
-  have checked241 : impossible state241 := replay [state240] ⟨checked240,True.intro⟩ pick241 state241 (by decide +kernel)
-  have checked242 : impossible state242 := replay [state238,state239,state241] ⟨checked238,checked239,checked241,True.intro⟩ pick242 state242 (by decide +kernel)
-  have checked244 : impossible state244 := replay [] True.intro pick244 state244 (by decide +kernel)
-  have checked245 : impossible state245 := replay [state244] ⟨checked244,True.intro⟩ (fun _ => none) state245 (by decide +kernel)
-  have checked246 : impossible state246 := replay [state245] ⟨checked245,True.intro⟩ (fun _ => none) state246 (by decide +kernel)
-  have checked247 : impossible state247 := replay [state246] ⟨checked246,True.intro⟩ pick247 state247 (by decide +kernel)
-  have checked249 : impossible state249 := replay [] True.intro (fun _ => none) state249 (by decide +kernel)
-  have checked250 : impossible state250 := replay [] True.intro pick250 state250 (by decide +kernel)
-  have checked251 : impossible state251 := replay [state250] ⟨checked250,True.intro⟩ pick251 state251 (by decide +kernel)
-  have checked252 : impossible state252 := replay [state251] ⟨checked251,True.intro⟩ pick252 state252 (by decide +kernel)
-  have checked253 : impossible state253 := replay [state252] ⟨checked252,True.intro⟩ pick253 state253 (by decide +kernel)
-  have checked254 : impossible state254 := replay [] True.intro pick254 state254 (by decide +kernel)
-  have checked255 : impossible state255 := replay [state254] ⟨checked254,True.intro⟩ pick255 state255 (by decide +kernel)
-  have checked256 : impossible state256 := replay [] True.intro pick256 state256 (by decide +kernel)
-  have checked257 : impossible state257 := replay [state249,state253,state255,state256] ⟨checked249,checked253,checked255,checked256,True.intro⟩ (fun _ => none) state257 (by decide +kernel)
-  have checked258 : impossible state258 := replay [] True.intro pick258 state258 (by decide +kernel)
-  have checked266 : impossible state266 := replay [] True.intro (fun _ => none) state266 (by decide +kernel)
-  have checked267 : impossible state267 := replay [] True.intro (fun _ => none) state267 (by decide +kernel)
-  have checked268 : impossible state268 := replay [] True.intro (fun _ => none) state268 (by decide +kernel)
-  have checked269 : impossible state269 := replay [state268] ⟨checked268,True.intro⟩ pick269 state269 (by decide +kernel)
-  have checked270 : impossible state270 := replay [state269] ⟨checked269,True.intro⟩ pick270 state270 (by decide +kernel)
-  have checked271 : impossible state271 := replay [] True.intro pick271 state271 (by decide +kernel)
-  have checked272 : impossible state272 := replay [state270,state271] ⟨checked270,checked271,True.intro⟩ pick272 state272 (by decide +kernel)
-  have checked273 : impossible state273 := replay [] True.intro pick273 state273 (by decide +kernel)
-  have checked274 : impossible state274 := replay [] True.intro pick274 state274 (by decide +kernel)
-  have checked275 : impossible state275 := replay [state267,state272,state273,state274] ⟨checked267,checked272,checked273,checked274,True.intro⟩ pick275 state275 (by decide +kernel)
-  have checked276 : impossible state276 := replay [] True.intro (fun _ => none) state276 (by decide +kernel)
-  have checked277 : impossible state277 := replay [] True.intro (fun _ => none) state277 (by decide +kernel)
-  have checked278 : impossible state278 := replay [state276,state277] ⟨checked276,checked277,True.intro⟩ (fun _ => none) state278 (by decide +kernel)
-  have checked279 : impossible state279 := replay [state278] ⟨checked278,True.intro⟩ (fun _ => none) state279 (by decide +kernel)
-  have checked280 : impossible state280 := replay [state279] ⟨checked279,True.intro⟩ pick280 state280 (by decide +kernel)
-  have checked281 : impossible state281 := replay [] True.intro pick281 state281 (by decide +kernel)
-  have checked282 : impossible state282 := replay [state281] ⟨checked281,True.intro⟩ pick282 state282 (by decide +kernel)
-  have checked283 : impossible state283 := replay [state282] ⟨checked282,True.intro⟩ (fun _ => none) state283 (by decide +kernel)
-  have checked284 : impossible state284 := replay [] True.intro (fun _ => none) state284 (by decide +kernel)
-  have checked285 : impossible state285 := replay [] True.intro (fun _ => none) state285 (by decide +kernel)
-  have checked286 : impossible state286 := replay [state285] ⟨checked285,True.intro⟩ pick286 state286 (by decide +kernel)
-  have checked287 : impossible state287 := replay [state284,state286] ⟨checked284,checked286,True.intro⟩ pick287 state287 (by decide +kernel)
-  have checked288 : impossible state288 := replay [] True.intro pick288 state288 (by decide +kernel)
-  have checked289 : impossible state289 := replay [state287,state288] ⟨checked287,checked288,True.intro⟩ (fun _ => none) state289 (by decide +kernel)
-  have checked290 : impossible state290 := replay [state266,state275,state280,state283,state289] ⟨checked266,checked275,checked280,checked283,checked289,True.intro⟩ pick290 state290 (by decide +kernel)
+  have checked45 : impossible state45 := replay [] True.intro pick45 state45
+  have checked46 : impossible state46 := replay [] True.intro pick46 state46
+  have checked47 : impossible state47 := replay [] True.intro pick47 state47
+  have checked48 : impossible state48 := replay [state45,state46,state47] ⟨checked45,checked46,checked47,True.intro⟩ pick48 state48
+  have checked49 : impossible state49 := replay [] True.intro pick49 state49
+  have checked50 : impossible state50 := replay [state48,state49] ⟨checked48,checked49,True.intro⟩ pick50 state50
+  have checked51 : impossible state51 := replay [state50] ⟨checked50,True.intro⟩ pick51 state51
+  have checked52 : impossible state52 := replay [] True.intro pick52 state52
+  have checked53 : impossible state53 := replay [] True.intro pick53 state53
+  have checked54 : impossible state54 := replay [] True.intro (fun _ => none) state54
+  have checked55 : impossible state55 := replay [state53,state54] ⟨checked53,checked54,True.intro⟩ (fun _ => none) state55
+  have checked56 : impossible state56 := replay [state51,state52,state55] ⟨checked51,checked52,checked55,True.intro⟩ pick56 state56
+  have checked65 : impossible state65 := replay [] True.intro (fun _ => none) state65
+  have checked70 : impossible state70 := replay [] True.intro (fun _ => none) state70
+  have checked71 : impossible state71 := replay [] True.intro pick71 state71
+  have checked72 : impossible state72 := replay [] True.intro (fun _ => none) state72
+  have checked73 : impossible state73 := replay [] True.intro pick73 state73
+  have checked74 : impossible state74 := replay [state73] ⟨checked73,True.intro⟩ pick74 state74
+  have checked75 : impossible state75 := replay [] True.intro (fun _ => none) state75
+  have checked76 : impossible state76 := replay [state75] ⟨checked75,True.intro⟩ pick76 state76
+  have checked77 : impossible state77 := replay [] True.intro (fun _ => none) state77
+  have checked78 : impossible state78 := replay [state77] ⟨checked77,True.intro⟩ pick78 state78
+  have checked79 : impossible state79 := replay [] True.intro pick79 state79
+  have checked80 : impossible state80 := replay [state79] ⟨checked79,True.intro⟩ pick80 state80
+  have checked81 : impossible state81 := replay [] True.intro pick81 state81
+  have checked82 : impossible state82 := replay [] True.intro pick82 state82
+  have checked83 : impossible state83 := replay [] True.intro (fun _ => none) state83
+  have checked84 : impossible state84 := replay [] True.intro (fun _ => none) state84
+  have checked85 : impossible state85 := replay [] True.intro pick85 state85
+  have checked86 : impossible state86 := replay [state85] ⟨checked85,True.intro⟩ pick86 state86
+  have checked87 : impossible state87 := replay [state81,state82,state83,state84,state86] ⟨checked81,checked82,checked83,checked84,checked86,True.intro⟩ pick87 state87
+  have checked88 : impossible state88 := replay [state76,state78,state80,state87] ⟨checked76,checked78,checked80,checked87,True.intro⟩ pick88 state88
+  have checked89 : impossible state89 := replay [] True.intro (fun _ => none) state89
+  have checked90 : impossible state90 := replay [] True.intro (fun _ => none) state90
+  have checked91 : impossible state91 := replay [state89,state90] ⟨checked89,checked90,True.intro⟩ pick91 state91
+  have checked92 : impossible state92 := replay [] True.intro pick92 state92
+  have checked93 : impossible state93 := replay [] True.intro pick93 state93
+  have checked94 : impossible state94 := replay [] True.intro pick94 state94
+  have checked95 : impossible state95 := replay [] True.intro pick95 state95
+  have checked96 : impossible state96 := replay [state95] ⟨checked95,True.intro⟩ (fun _ => none) state96
+  have checked97 : impossible state97 := replay [] True.intro pick97 state97
+  have checked98 : impossible state98 := replay [] True.intro pick98 state98
+  have checked99 : impossible state99 := replay [state97,state98] ⟨checked97,checked98,True.intro⟩ pick99 state99
+  have checked100 : impossible state100 := replay [state92,state93,state94,state96,state99] ⟨checked92,checked93,checked94,checked96,checked99,True.intro⟩ pick100 state100
+  have checked101 : impossible state101 := replay [state88,state91,state100] ⟨checked88,checked91,checked100,True.intro⟩ pick101 state101
+  have checked102 : impossible state102 := replay [state71,state72,state74,state101] ⟨checked71,checked72,checked74,checked101,True.intro⟩ pick102 state102
+  have checked103 : impossible state103 := replay [] True.intro pick103 state103
+  have checked104 : impossible state104 := replay [] True.intro pick104 state104
+  have checked105 : impossible state105 := replay [state103,state104] ⟨checked103,checked104,True.intro⟩ pick105 state105
+  have checked106 : impossible state106 := replay [state105] ⟨checked105,True.intro⟩ pick106 state106
+  have checked107 : impossible state107 := replay [] True.intro pick107 state107
+  have checked108 : impossible state108 := replay [state107] ⟨checked107,True.intro⟩ pick108 state108
+  have checked109 : impossible state109 := replay [] True.intro pick109 state109
+  have checked110 : impossible state110 := replay [state109] ⟨checked109,True.intro⟩ pick110 state110
+  have checked111 : impossible state111 := replay [] True.intro pick111 state111
+  have checked112 : impossible state112 := replay [] True.intro pick112 state112
+  have checked113 : impossible state113 := replay [] True.intro pick113 state113
+  have checked114 : impossible state114 := replay [state110,state111,state112,state113] ⟨checked110,checked111,checked112,checked113,True.intro⟩ pick114 state114
+  have checked115 : impossible state115 := replay [] True.intro pick115 state115
+  have checked116 : impossible state116 := replay [state108,state114,state115] ⟨checked108,checked114,checked115,True.intro⟩ pick116 state116
+  have checked117 : impossible state117 := replay [] True.intro pick117 state117
+  have checked118 : impossible state118 := replay [state117] ⟨checked117,True.intro⟩ pick118 state118
+  have checked119 : impossible state119 := replay [state70,state102,state106,state116,state118] ⟨checked70,checked102,checked106,checked116,checked118,True.intro⟩ pick119 state119
+  have checked126 : impossible state126 := replay [] True.intro (fun _ => none) state126
+  have checked127 : impossible state127 := replay [state126] ⟨checked126,True.intro⟩ pick127 state127
+  have checked128 : impossible state128 := replay [state127] ⟨checked127,True.intro⟩ pick128 state128
+  have checked144 : impossible state144 := replay [] True.intro pick144 state144
+  have checked145 : impossible state145 := replay [state144] ⟨checked144,True.intro⟩ pick145 state145
+  have checked238 : impossible state238 := replay [] True.intro pick238 state238
+  have checked239 : impossible state239 := replay [] True.intro (fun _ => none) state239
+  have checked240 : impossible state240 := replay [] True.intro pick240 state240
+  have checked241 : impossible state241 := replay [state240] ⟨checked240,True.intro⟩ pick241 state241
+  have checked242 : impossible state242 := replay [state238,state239,state241] ⟨checked238,checked239,checked241,True.intro⟩ pick242 state242
+  have checked244 : impossible state244 := replay [] True.intro pick244 state244
+  have checked245 : impossible state245 := replay [state244] ⟨checked244,True.intro⟩ (fun _ => none) state245
+  have checked246 : impossible state246 := replay [state245] ⟨checked245,True.intro⟩ (fun _ => none) state246
+  have checked247 : impossible state247 := replay [state246] ⟨checked246,True.intro⟩ pick247 state247
+  have checked249 : impossible state249 := replay [] True.intro (fun _ => none) state249
+  have checked250 : impossible state250 := replay [] True.intro pick250 state250
+  have checked251 : impossible state251 := replay [state250] ⟨checked250,True.intro⟩ pick251 state251
+  have checked252 : impossible state252 := replay [state251] ⟨checked251,True.intro⟩ pick252 state252
+  have checked253 : impossible state253 := replay [state252] ⟨checked252,True.intro⟩ pick253 state253
+  have checked254 : impossible state254 := replay [] True.intro pick254 state254
+  have checked255 : impossible state255 := replay [state254] ⟨checked254,True.intro⟩ pick255 state255
+  have checked256 : impossible state256 := replay [] True.intro pick256 state256
+  have checked257 : impossible state257 := replay [state249,state253,state255,state256] ⟨checked249,checked253,checked255,checked256,True.intro⟩ (fun _ => none) state257
+  have checked258 : impossible state258 := replay [] True.intro pick258 state258
+  have checked266 : impossible state266 := replay [] True.intro (fun _ => none) state266
+  have checked267 : impossible state267 := replay [] True.intro (fun _ => none) state267
+  have checked268 : impossible state268 := replay [] True.intro (fun _ => none) state268
+  have checked269 : impossible state269 := replay [state268] ⟨checked268,True.intro⟩ pick269 state269
+  have checked270 : impossible state270 := replay [state269] ⟨checked269,True.intro⟩ pick270 state270
+  have checked271 : impossible state271 := replay [] True.intro pick271 state271
+  have checked272 : impossible state272 := replay [state270,state271] ⟨checked270,checked271,True.intro⟩ pick272 state272
+  have checked273 : impossible state273 := replay [] True.intro pick273 state273
+  have checked274 : impossible state274 := replay [] True.intro pick274 state274
+  have checked275 : impossible state275 := replay [state267,state272,state273,state274] ⟨checked267,checked272,checked273,checked274,True.intro⟩ pick275 state275
+  have checked276 : impossible state276 := replay [] True.intro (fun _ => none) state276
+  have checked277 : impossible state277 := replay [] True.intro (fun _ => none) state277
+  have checked278 : impossible state278 := replay [state276,state277] ⟨checked276,checked277,True.intro⟩ (fun _ => none) state278
+  have checked279 : impossible state279 := replay [state278] ⟨checked278,True.intro⟩ (fun _ => none) state279
+  have checked280 : impossible state280 := replay [state279] ⟨checked279,True.intro⟩ pick280 state280
+  have checked281 : impossible state281 := replay [] True.intro pick281 state281
+  have checked282 : impossible state282 := replay [state281] ⟨checked281,True.intro⟩ pick282 state282
+  have checked283 : impossible state283 := replay [state282] ⟨checked282,True.intro⟩ (fun _ => none) state283
+  have checked284 : impossible state284 := replay [] True.intro (fun _ => none) state284
+  have checked285 : impossible state285 := replay [] True.intro (fun _ => none) state285
+  have checked286 : impossible state286 := replay [state285] ⟨checked285,True.intro⟩ pick286 state286
+  have checked287 : impossible state287 := replay [state284,state286] ⟨checked284,checked286,True.intro⟩ pick287 state287
+  have checked288 : impossible state288 := replay [] True.intro pick288 state288
+  have checked289 : impossible state289 := replay [state287,state288] ⟨checked287,checked288,True.intro⟩ (fun _ => none) state289
+  have checked290 : impossible state290 := replay [state266,state275,state280,state283,state289] ⟨checked266,checked275,checked280,checked283,checked289,True.intro⟩ pick290 state290
   exact ⟨checked119,checked290,checked56,checked257,checked242,checked247,checked128,checked145,checked258,checked65,True.intro⟩
 
-set_option maxRecDepth 64000 in
-set_option maxHeartbeats 180000000 in
 private theorem group1 : proofsFor [state199,state41,state18,state143,state62,state69,state346,state64,state131,state129] := by
-  have checked0 : impossible state0 := replay [] True.intro (fun _ => none) state0 (by decide +kernel)
-  have checked1 : impossible state1 := replay [state0] ⟨checked0,True.intro⟩ pick1 state1 (by decide +kernel)
-  have checked2 : impossible state2 := replay [] True.intro pick2 state2 (by decide +kernel)
-  have checked3 : impossible state3 := replay [state2] ⟨checked2,True.intro⟩ pick3 state3 (by decide +kernel)
-  have checked4 : impossible state4 := replay [] True.intro pick4 state4 (by decide +kernel)
-  have checked5 : impossible state5 := replay [] True.intro (fun _ => none) state5 (by decide +kernel)
-  have checked6 : impossible state6 := replay [state3,state4,state5] ⟨checked3,checked4,checked5,True.intro⟩ pick6 state6 (by decide +kernel)
-  have checked7 : impossible state7 := replay [] True.intro pick7 state7 (by decide +kernel)
-  have checked8 : impossible state8 := replay [] True.intro (fun _ => none) state8 (by decide +kernel)
-  have checked9 : impossible state9 := replay [state8] ⟨checked8,True.intro⟩ pick9 state9 (by decide +kernel)
-  have checked10 : impossible state10 := replay [state6,state7,state9] ⟨checked6,checked7,checked9,True.intro⟩ pick10 state10 (by decide +kernel)
-  have checked11 : impossible state11 := replay [state10] ⟨checked10,True.intro⟩ pick11 state11 (by decide +kernel)
-  have checked12 : impossible state12 := replay [] True.intro (fun _ => none) state12 (by decide +kernel)
-  have checked13 : impossible state13 := replay [state12] ⟨checked12,True.intro⟩ pick13 state13 (by decide +kernel)
-  have checked14 : impossible state14 := replay [] True.intro (fun _ => none) state14 (by decide +kernel)
-  have checked15 : impossible state15 := replay [] True.intro pick15 state15 (by decide +kernel)
-  have checked16 : impossible state16 := replay [state14,state15] ⟨checked14,checked15,True.intro⟩ pick16 state16 (by decide +kernel)
-  have checked17 : impossible state17 := replay [state1,state11,state13,state16] ⟨checked1,checked11,checked13,checked16,True.intro⟩ pick17 state17 (by decide +kernel)
-  have checked18 : impossible state18 := replay [state17] ⟨checked17,True.intro⟩ (fun _ => none) state18 (by decide +kernel)
-  have checked22 : impossible state22 := replay [] True.intro (fun _ => none) state22 (by decide +kernel)
-  have checked23 : impossible state23 := replay [state22] ⟨checked22,True.intro⟩ pick23 state23 (by decide +kernel)
-  have checked24 : impossible state24 := replay [] True.intro (fun _ => none) state24 (by decide +kernel)
-  have checked25 : impossible state25 := replay [] True.intro (fun _ => none) state25 (by decide +kernel)
-  have checked26 : impossible state26 := replay [state24,state25] ⟨checked24,checked25,True.intro⟩ (fun _ => none) state26 (by decide +kernel)
-  have checked27 : impossible state27 := replay [] True.intro pick27 state27 (by decide +kernel)
-  have checked28 : impossible state28 := replay [] True.intro pick28 state28 (by decide +kernel)
-  have checked29 : impossible state29 := replay [state28] ⟨checked28,True.intro⟩ pick29 state29 (by decide +kernel)
-  have checked30 : impossible state30 := replay [] True.intro (fun _ => none) state30 (by decide +kernel)
-  have checked31 : impossible state31 := replay [state29,state30] ⟨checked29,checked30,True.intro⟩ pick31 state31 (by decide +kernel)
-  have checked32 : impossible state32 := replay [] True.intro pick32 state32 (by decide +kernel)
-  have checked33 : impossible state33 := replay [state27,state31,state32] ⟨checked27,checked31,checked32,True.intro⟩ (fun _ => none) state33 (by decide +kernel)
-  have checked34 : impossible state34 := replay [state33] ⟨checked33,True.intro⟩ (fun _ => none) state34 (by decide +kernel)
-  have checked35 : impossible state35 := replay [] True.intro pick35 state35 (by decide +kernel)
-  have checked36 : impossible state36 := replay [state35] ⟨checked35,True.intro⟩ pick36 state36 (by decide +kernel)
-  have checked37 : impossible state37 := replay [] True.intro pick37 state37 (by decide +kernel)
-  have checked38 : impossible state38 := replay [] True.intro pick38 state38 (by decide +kernel)
-  have checked39 : impossible state39 := replay [] True.intro (fun _ => none) state39 (by decide +kernel)
-  have checked40 : impossible state40 := replay [] True.intro pick40 state40 (by decide +kernel)
-  have checked41 : impossible state41 := replay [state23,state26,state34,state36,state37,state38,state39,state40] ⟨checked23,checked26,checked34,checked36,checked37,checked38,checked39,checked40,True.intro⟩ pick41 state41 (by decide +kernel)
-  have checked57 : impossible state57 := replay [] True.intro pick57 state57 (by decide +kernel)
-  have checked58 : impossible state58 := replay [state57] ⟨checked57,True.intro⟩ pick58 state58 (by decide +kernel)
-  have checked59 : impossible state59 := replay [state58] ⟨checked58,True.intro⟩ (fun _ => none) state59 (by decide +kernel)
-  have checked60 : impossible state60 := replay [] True.intro pick60 state60 (by decide +kernel)
-  have checked61 : impossible state61 := replay [state60] ⟨checked60,True.intro⟩ pick61 state61 (by decide +kernel)
-  have checked62 : impossible state62 := replay [state59,state61] ⟨checked59,checked61,True.intro⟩ pick62 state62 (by decide +kernel)
-  have checked63 : impossible state63 := replay [] True.intro pick63 state63 (by decide +kernel)
-  have checked64 : impossible state64 := replay [state63] ⟨checked63,True.intro⟩ pick64 state64 (by decide +kernel)
-  have checked66 : impossible state66 := replay [] True.intro (fun _ => none) state66 (by decide +kernel)
-  have checked67 : impossible state67 := replay [] True.intro (fun _ => none) state67 (by decide +kernel)
-  have checked68 : impossible state68 := replay [state67] ⟨checked67,True.intro⟩ pick68 state68 (by decide +kernel)
-  have checked69 : impossible state69 := replay [state66,state68] ⟨checked66,checked68,True.intro⟩ (fun _ => none) state69 (by decide +kernel)
-  have checked129 : impossible state129 := replay [] True.intro pick129 state129 (by decide +kernel)
-  have checked131 : impossible state131 := replay [] True.intro pick131 state131 (by decide +kernel)
-  have checked134 : impossible state134 := replay [] True.intro pick134 state134 (by decide +kernel)
-  have checked135 : impossible state135 := replay [] True.intro pick135 state135 (by decide +kernel)
-  have checked136 : impossible state136 := replay [state134,state135] ⟨checked134,checked135,True.intro⟩ pick136 state136 (by decide +kernel)
-  have checked137 : impossible state137 := replay [] True.intro pick137 state137 (by decide +kernel)
-  have checked138 : impossible state138 := replay [] True.intro pick138 state138 (by decide +kernel)
-  have checked139 : impossible state139 := replay [state138] ⟨checked138,True.intro⟩ pick139 state139 (by decide +kernel)
-  have checked140 : impossible state140 := replay [] True.intro pick140 state140 (by decide +kernel)
-  have checked141 : impossible state141 := replay [] True.intro pick141 state141 (by decide +kernel)
-  have checked142 : impossible state142 := replay [state139,state140,state141] ⟨checked139,checked140,checked141,True.intro⟩ (fun _ => none) state142 (by decide +kernel)
-  have checked143 : impossible state143 := replay [state136,state137,state142] ⟨checked136,checked137,checked142,True.intro⟩ pick143 state143 (by decide +kernel)
-  have checked158 : impossible state158 := replay [] True.intro (fun _ => none) state158 (by decide +kernel)
-  have checked159 : impossible state159 := replay [] True.intro pick159 state159 (by decide +kernel)
-  have checked160 : impossible state160 := replay [state159] ⟨checked159,True.intro⟩ pick160 state160 (by decide +kernel)
-  have checked161 : impossible state161 := replay [] True.intro pick161 state161 (by decide +kernel)
-  have checked162 : impossible state162 := replay [] True.intro pick162 state162 (by decide +kernel)
-  have checked163 : impossible state163 := replay [state162] ⟨checked162,True.intro⟩ pick163 state163 (by decide +kernel)
-  have checked164 : impossible state164 := replay [] True.intro pick164 state164 (by decide +kernel)
-  have checked165 : impossible state165 := replay [state164] ⟨checked164,True.intro⟩ (fun _ => none) state165 (by decide +kernel)
-  have checked166 : impossible state166 := replay [state165] ⟨checked165,True.intro⟩ pick166 state166 (by decide +kernel)
-  have checked167 : impossible state167 := replay [] True.intro pick167 state167 (by decide +kernel)
-  have checked168 : impossible state168 := replay [state167] ⟨checked167,True.intro⟩ (fun _ => none) state168 (by decide +kernel)
-  have checked169 : impossible state169 := replay [] True.intro pick169 state169 (by decide +kernel)
-  have checked170 : impossible state170 := replay [state169] ⟨checked169,True.intro⟩ (fun _ => none) state170 (by decide +kernel)
-  have checked171 : impossible state171 := replay [] True.intro pick171 state171 (by decide +kernel)
-  have checked172 : impossible state172 := replay [] True.intro (fun _ => none) state172 (by decide +kernel)
-  have checked173 : impossible state173 := replay [state166,state168,state170,state171,state172] ⟨checked166,checked168,checked170,checked171,checked172,True.intro⟩ pick173 state173 (by decide +kernel)
-  have checked174 : impossible state174 := replay [] True.intro (fun _ => none) state174 (by decide +kernel)
-  have checked175 : impossible state175 := replay [state174] ⟨checked174,True.intro⟩ (fun _ => none) state175 (by decide +kernel)
-  have checked176 : impossible state176 := replay [] True.intro pick176 state176 (by decide +kernel)
-  have checked177 : impossible state177 := replay [] True.intro (fun _ => none) state177 (by decide +kernel)
-  have checked178 : impossible state178 := replay [] True.intro pick178 state178 (by decide +kernel)
-  have checked179 : impossible state179 := replay [] True.intro (fun _ => none) state179 (by decide +kernel)
-  have checked180 : impossible state180 := replay [] True.intro pick180 state180 (by decide +kernel)
-  have checked181 : impossible state181 := replay [] True.intro pick181 state181 (by decide +kernel)
-  have checked182 : impossible state182 := replay [state180,state181] ⟨checked180,checked181,True.intro⟩ pick182 state182 (by decide +kernel)
-  have checked183 : impossible state183 := replay [state182] ⟨checked182,True.intro⟩ pick183 state183 (by decide +kernel)
-  have checked184 : impossible state184 := replay [state179,state183] ⟨checked179,checked183,True.intro⟩ pick184 state184 (by decide +kernel)
-  have checked185 : impossible state185 := replay [state177,state178,state184] ⟨checked177,checked178,checked184,True.intro⟩ (fun _ => none) state185 (by decide +kernel)
-  have checked186 : impossible state186 := replay [] True.intro pick186 state186 (by decide +kernel)
-  have checked187 : impossible state187 := replay [state186] ⟨checked186,True.intro⟩ pick187 state187 (by decide +kernel)
-  have checked188 : impossible state188 := replay [] True.intro pick188 state188 (by decide +kernel)
-  have checked189 : impossible state189 := replay [state188] ⟨checked188,True.intro⟩ pick189 state189 (by decide +kernel)
-  have checked190 : impossible state190 := replay [] True.intro pick190 state190 (by decide +kernel)
-  have checked191 : impossible state191 := replay [] True.intro pick191 state191 (by decide +kernel)
-  have checked192 : impossible state192 := replay [state191] ⟨checked191,True.intro⟩ pick192 state192 (by decide +kernel)
-  have checked193 : impossible state193 := replay [state175,state176,state185,state187,state189,state190,state192] ⟨checked175,checked176,checked185,checked187,checked189,checked190,checked192,True.intro⟩ pick193 state193 (by decide +kernel)
-  have checked194 : impossible state194 := replay [] True.intro pick194 state194 (by decide +kernel)
-  have checked195 : impossible state195 := replay [] True.intro pick195 state195 (by decide +kernel)
-  have checked196 : impossible state196 := replay [] True.intro pick196 state196 (by decide +kernel)
-  have checked197 : impossible state197 := replay [state196] ⟨checked196,True.intro⟩ pick197 state197 (by decide +kernel)
-  have checked198 : impossible state198 := replay [state160,state161,state163,state173,state193,state194,state195,state197] ⟨checked160,checked161,checked163,checked173,checked193,checked194,checked195,checked197,True.intro⟩ pick198 state198 (by decide +kernel)
-  have checked199 : impossible state199 := replay [state158,state198] ⟨checked158,checked198,True.intro⟩ pick199 state199 (by decide +kernel)
-  have checked343 : impossible state343 := replay [] True.intro pick343 state343 (by decide +kernel)
-  have checked344 : impossible state344 := replay [state343] ⟨checked343,True.intro⟩ pick344 state344 (by decide +kernel)
-  have checked345 : impossible state345 := replay [state344] ⟨checked344,True.intro⟩ (fun _ => none) state345 (by decide +kernel)
-  have checked346 : impossible state346 := replay [state345] ⟨checked345,True.intro⟩ (fun _ => none) state346 (by decide +kernel)
+  have checked0 : impossible state0 := replay [] True.intro (fun _ => none) state0
+  have checked1 : impossible state1 := replay [state0] ⟨checked0,True.intro⟩ pick1 state1
+  have checked2 : impossible state2 := replay [] True.intro pick2 state2
+  have checked3 : impossible state3 := replay [state2] ⟨checked2,True.intro⟩ pick3 state3
+  have checked4 : impossible state4 := replay [] True.intro pick4 state4
+  have checked5 : impossible state5 := replay [] True.intro (fun _ => none) state5
+  have checked6 : impossible state6 := replay [state3,state4,state5] ⟨checked3,checked4,checked5,True.intro⟩ pick6 state6
+  have checked7 : impossible state7 := replay [] True.intro pick7 state7
+  have checked8 : impossible state8 := replay [] True.intro (fun _ => none) state8
+  have checked9 : impossible state9 := replay [state8] ⟨checked8,True.intro⟩ pick9 state9
+  have checked10 : impossible state10 := replay [state6,state7,state9] ⟨checked6,checked7,checked9,True.intro⟩ pick10 state10
+  have checked11 : impossible state11 := replay [state10] ⟨checked10,True.intro⟩ pick11 state11
+  have checked12 : impossible state12 := replay [] True.intro (fun _ => none) state12
+  have checked13 : impossible state13 := replay [state12] ⟨checked12,True.intro⟩ pick13 state13
+  have checked14 : impossible state14 := replay [] True.intro (fun _ => none) state14
+  have checked15 : impossible state15 := replay [] True.intro pick15 state15
+  have checked16 : impossible state16 := replay [state14,state15] ⟨checked14,checked15,True.intro⟩ pick16 state16
+  have checked17 : impossible state17 := replay [state1,state11,state13,state16] ⟨checked1,checked11,checked13,checked16,True.intro⟩ pick17 state17
+  have checked18 : impossible state18 := replay [state17] ⟨checked17,True.intro⟩ (fun _ => none) state18
+  have checked22 : impossible state22 := replay [] True.intro (fun _ => none) state22
+  have checked23 : impossible state23 := replay [state22] ⟨checked22,True.intro⟩ pick23 state23
+  have checked24 : impossible state24 := replay [] True.intro (fun _ => none) state24
+  have checked25 : impossible state25 := replay [] True.intro (fun _ => none) state25
+  have checked26 : impossible state26 := replay [state24,state25] ⟨checked24,checked25,True.intro⟩ (fun _ => none) state26
+  have checked27 : impossible state27 := replay [] True.intro pick27 state27
+  have checked28 : impossible state28 := replay [] True.intro pick28 state28
+  have checked29 : impossible state29 := replay [state28] ⟨checked28,True.intro⟩ pick29 state29
+  have checked30 : impossible state30 := replay [] True.intro (fun _ => none) state30
+  have checked31 : impossible state31 := replay [state29,state30] ⟨checked29,checked30,True.intro⟩ pick31 state31
+  have checked32 : impossible state32 := replay [] True.intro pick32 state32
+  have checked33 : impossible state33 := replay [state27,state31,state32] ⟨checked27,checked31,checked32,True.intro⟩ (fun _ => none) state33
+  have checked34 : impossible state34 := replay [state33] ⟨checked33,True.intro⟩ (fun _ => none) state34
+  have checked35 : impossible state35 := replay [] True.intro pick35 state35
+  have checked36 : impossible state36 := replay [state35] ⟨checked35,True.intro⟩ pick36 state36
+  have checked37 : impossible state37 := replay [] True.intro pick37 state37
+  have checked38 : impossible state38 := replay [] True.intro pick38 state38
+  have checked39 : impossible state39 := replay [] True.intro (fun _ => none) state39
+  have checked40 : impossible state40 := replay [] True.intro pick40 state40
+  have checked41 : impossible state41 := replay [state23,state26,state34,state36,state37,state38,state39,state40] ⟨checked23,checked26,checked34,checked36,checked37,checked38,checked39,checked40,True.intro⟩ pick41 state41
+  have checked57 : impossible state57 := replay [] True.intro pick57 state57
+  have checked58 : impossible state58 := replay [state57] ⟨checked57,True.intro⟩ pick58 state58
+  have checked59 : impossible state59 := replay [state58] ⟨checked58,True.intro⟩ (fun _ => none) state59
+  have checked60 : impossible state60 := replay [] True.intro pick60 state60
+  have checked61 : impossible state61 := replay [state60] ⟨checked60,True.intro⟩ pick61 state61
+  have checked62 : impossible state62 := replay [state59,state61] ⟨checked59,checked61,True.intro⟩ pick62 state62
+  have checked63 : impossible state63 := replay [] True.intro pick63 state63
+  have checked64 : impossible state64 := replay [state63] ⟨checked63,True.intro⟩ pick64 state64
+  have checked66 : impossible state66 := replay [] True.intro (fun _ => none) state66
+  have checked67 : impossible state67 := replay [] True.intro (fun _ => none) state67
+  have checked68 : impossible state68 := replay [state67] ⟨checked67,True.intro⟩ pick68 state68
+  have checked69 : impossible state69 := replay [state66,state68] ⟨checked66,checked68,True.intro⟩ (fun _ => none) state69
+  have checked129 : impossible state129 := replay [] True.intro pick129 state129
+  have checked131 : impossible state131 := replay [] True.intro pick131 state131
+  have checked134 : impossible state134 := replay [] True.intro pick134 state134
+  have checked135 : impossible state135 := replay [] True.intro pick135 state135
+  have checked136 : impossible state136 := replay [state134,state135] ⟨checked134,checked135,True.intro⟩ pick136 state136
+  have checked137 : impossible state137 := replay [] True.intro pick137 state137
+  have checked138 : impossible state138 := replay [] True.intro pick138 state138
+  have checked139 : impossible state139 := replay [state138] ⟨checked138,True.intro⟩ pick139 state139
+  have checked140 : impossible state140 := replay [] True.intro pick140 state140
+  have checked141 : impossible state141 := replay [] True.intro pick141 state141
+  have checked142 : impossible state142 := replay [state139,state140,state141] ⟨checked139,checked140,checked141,True.intro⟩ (fun _ => none) state142
+  have checked143 : impossible state143 := replay [state136,state137,state142] ⟨checked136,checked137,checked142,True.intro⟩ pick143 state143
+  have checked158 : impossible state158 := replay [] True.intro (fun _ => none) state158
+  have checked159 : impossible state159 := replay [] True.intro pick159 state159
+  have checked160 : impossible state160 := replay [state159] ⟨checked159,True.intro⟩ pick160 state160
+  have checked161 : impossible state161 := replay [] True.intro pick161 state161
+  have checked162 : impossible state162 := replay [] True.intro pick162 state162
+  have checked163 : impossible state163 := replay [state162] ⟨checked162,True.intro⟩ pick163 state163
+  have checked164 : impossible state164 := replay [] True.intro pick164 state164
+  have checked165 : impossible state165 := replay [state164] ⟨checked164,True.intro⟩ (fun _ => none) state165
+  have checked166 : impossible state166 := replay [state165] ⟨checked165,True.intro⟩ pick166 state166
+  have checked167 : impossible state167 := replay [] True.intro pick167 state167
+  have checked168 : impossible state168 := replay [state167] ⟨checked167,True.intro⟩ (fun _ => none) state168
+  have checked169 : impossible state169 := replay [] True.intro pick169 state169
+  have checked170 : impossible state170 := replay [state169] ⟨checked169,True.intro⟩ (fun _ => none) state170
+  have checked171 : impossible state171 := replay [] True.intro pick171 state171
+  have checked172 : impossible state172 := replay [] True.intro (fun _ => none) state172
+  have checked173 : impossible state173 := replay [state166,state168,state170,state171,state172] ⟨checked166,checked168,checked170,checked171,checked172,True.intro⟩ pick173 state173
+  have checked174 : impossible state174 := replay [] True.intro (fun _ => none) state174
+  have checked175 : impossible state175 := replay [state174] ⟨checked174,True.intro⟩ (fun _ => none) state175
+  have checked176 : impossible state176 := replay [] True.intro pick176 state176
+  have checked177 : impossible state177 := replay [] True.intro (fun _ => none) state177
+  have checked178 : impossible state178 := replay [] True.intro pick178 state178
+  have checked179 : impossible state179 := replay [] True.intro (fun _ => none) state179
+  have checked180 : impossible state180 := replay [] True.intro pick180 state180
+  have checked181 : impossible state181 := replay [] True.intro pick181 state181
+  have checked182 : impossible state182 := replay [state180,state181] ⟨checked180,checked181,True.intro⟩ pick182 state182
+  have checked183 : impossible state183 := replay [state182] ⟨checked182,True.intro⟩ pick183 state183
+  have checked184 : impossible state184 := replay [state179,state183] ⟨checked179,checked183,True.intro⟩ pick184 state184
+  have checked185 : impossible state185 := replay [state177,state178,state184] ⟨checked177,checked178,checked184,True.intro⟩ (fun _ => none) state185
+  have checked186 : impossible state186 := replay [] True.intro pick186 state186
+  have checked187 : impossible state187 := replay [state186] ⟨checked186,True.intro⟩ pick187 state187
+  have checked188 : impossible state188 := replay [] True.intro pick188 state188
+  have checked189 : impossible state189 := replay [state188] ⟨checked188,True.intro⟩ pick189 state189
+  have checked190 : impossible state190 := replay [] True.intro pick190 state190
+  have checked191 : impossible state191 := replay [] True.intro pick191 state191
+  have checked192 : impossible state192 := replay [state191] ⟨checked191,True.intro⟩ pick192 state192
+  have checked193 : impossible state193 := replay [state175,state176,state185,state187,state189,state190,state192] ⟨checked175,checked176,checked185,checked187,checked189,checked190,checked192,True.intro⟩ pick193 state193
+  have checked194 : impossible state194 := replay [] True.intro pick194 state194
+  have checked195 : impossible state195 := replay [] True.intro pick195 state195
+  have checked196 : impossible state196 := replay [] True.intro pick196 state196
+  have checked197 : impossible state197 := replay [state196] ⟨checked196,True.intro⟩ pick197 state197
+  have checked198 : impossible state198 := replay [state160,state161,state163,state173,state193,state194,state195,state197] ⟨checked160,checked161,checked163,checked173,checked193,checked194,checked195,checked197,True.intro⟩ pick198 state198
+  have checked199 : impossible state199 := replay [state158,state198] ⟨checked158,checked198,True.intro⟩ pick199 state199
+  have checked343 : impossible state343 := replay [] True.intro pick343 state343
+  have checked344 : impossible state344 := replay [state343] ⟨checked343,True.intro⟩ pick344 state344
+  have checked345 : impossible state345 := replay [state344] ⟨checked344,True.intro⟩ (fun _ => none) state345
+  have checked346 : impossible state346 := replay [state345] ⟨checked345,True.intro⟩ (fun _ => none) state346
   exact ⟨checked199,checked41,checked18,checked143,checked62,checked69,checked346,checked64,checked131,checked129,True.intro⟩
 
-set_option maxRecDepth 64000 in
-set_option maxHeartbeats 180000000 in
 private theorem group2 : proofsFor [state336,state237,state157,state264,state342,state124,state21,state44,state42,state132,state125] := by
-  have checked19 : impossible state19 := replay [] True.intro pick19 state19 (by decide +kernel)
-  have checked20 : impossible state20 := replay [] True.intro (fun _ => none) state20 (by decide +kernel)
-  have checked21 : impossible state21 := replay [state19,state20] ⟨checked19,checked20,True.intro⟩ (fun _ => none) state21 (by decide +kernel)
-  have checked42 : impossible state42 := replay [] True.intro pick42 state42 (by decide +kernel)
-  have checked43 : impossible state43 := replay [] True.intro (fun _ => none) state43 (by decide +kernel)
-  have checked44 : impossible state44 := replay [state43] ⟨checked43,True.intro⟩ pick44 state44 (by decide +kernel)
-  have checked121 : impossible state121 := replay [] True.intro pick121 state121 (by decide +kernel)
-  have checked122 : impossible state122 := replay [state121] ⟨checked121,True.intro⟩ pick122 state122 (by decide +kernel)
-  have checked123 : impossible state123 := replay [state122] ⟨checked122,True.intro⟩ pick123 state123 (by decide +kernel)
-  have checked124 : impossible state124 := replay [state123] ⟨checked123,True.intro⟩ pick124 state124 (by decide +kernel)
-  have checked125 : impossible state125 := replay [] True.intro pick125 state125 (by decide +kernel)
-  have checked132 : impossible state132 := replay [] True.intro (fun _ => none) state132 (by decide +kernel)
-  have checked146 : impossible state146 := replay [] True.intro (fun _ => none) state146 (by decide +kernel)
-  have checked147 : impossible state147 := replay [] True.intro pick147 state147 (by decide +kernel)
-  have checked148 : impossible state148 := replay [] True.intro pick148 state148 (by decide +kernel)
-  have checked149 : impossible state149 := replay [] True.intro (fun _ => none) state149 (by decide +kernel)
-  have checked150 : impossible state150 := replay [] True.intro (fun _ => none) state150 (by decide +kernel)
-  have checked151 : impossible state151 := replay [state150] ⟨checked150,True.intro⟩ pick151 state151 (by decide +kernel)
-  have checked152 : impossible state152 := replay [state149,state151] ⟨checked149,checked151,True.intro⟩ pick152 state152 (by decide +kernel)
-  have checked153 : impossible state153 := replay [state146,state147,state148,state152] ⟨checked146,checked147,checked148,checked152,True.intro⟩ pick153 state153 (by decide +kernel)
-  have checked154 : impossible state154 := replay [state153] ⟨checked153,True.intro⟩ pick154 state154 (by decide +kernel)
-  have checked155 : impossible state155 := replay [] True.intro (fun _ => none) state155 (by decide +kernel)
-  have checked156 : impossible state156 := replay [state155] ⟨checked155,True.intro⟩ pick156 state156 (by decide +kernel)
-  have checked157 : impossible state157 := replay [state154,state156] ⟨checked154,checked156,True.intro⟩ pick157 state157 (by decide +kernel)
-  have checked200 : impossible state200 := replay [] True.intro pick200 state200 (by decide +kernel)
-  have checked201 : impossible state201 := replay [] True.intro pick201 state201 (by decide +kernel)
-  have checked202 : impossible state202 := replay [state201] ⟨checked201,True.intro⟩ pick202 state202 (by decide +kernel)
-  have checked203 : impossible state203 := replay [] True.intro (fun _ => none) state203 (by decide +kernel)
-  have checked204 : impossible state204 := replay [state200,state202,state203] ⟨checked200,checked202,checked203,True.intro⟩ pick204 state204 (by decide +kernel)
-  have checked205 : impossible state205 := replay [] True.intro pick205 state205 (by decide +kernel)
-  have checked206 : impossible state206 := replay [] True.intro (fun _ => none) state206 (by decide +kernel)
-  have checked207 : impossible state207 := replay [state205,state206] ⟨checked205,checked206,True.intro⟩ pick207 state207 (by decide +kernel)
-  have checked208 : impossible state208 := replay [state207] ⟨checked207,True.intro⟩ pick208 state208 (by decide +kernel)
-  have checked209 : impossible state209 := replay [] True.intro pick209 state209 (by decide +kernel)
-  have checked210 : impossible state210 := replay [state209] ⟨checked209,True.intro⟩ pick210 state210 (by decide +kernel)
-  have checked211 : impossible state211 := replay [] True.intro pick211 state211 (by decide +kernel)
-  have checked212 : impossible state212 := replay [] True.intro (fun _ => none) state212 (by decide +kernel)
-  have checked213 : impossible state213 := replay [] True.intro pick213 state213 (by decide +kernel)
-  have checked214 : impossible state214 := replay [] True.intro (fun _ => none) state214 (by decide +kernel)
-  have checked215 : impossible state215 := replay [state213,state214] ⟨checked213,checked214,True.intro⟩ (fun _ => none) state215 (by decide +kernel)
-  have checked216 : impossible state216 := replay [state215] ⟨checked215,True.intro⟩ pick216 state216 (by decide +kernel)
-  have checked217 : impossible state217 := replay [] True.intro (fun _ => none) state217 (by decide +kernel)
-  have checked218 : impossible state218 := replay [] True.intro pick218 state218 (by decide +kernel)
-  have checked219 : impossible state219 := replay [] True.intro pick219 state219 (by decide +kernel)
-  have checked220 : impossible state220 := replay [state218,state219] ⟨checked218,checked219,True.intro⟩ pick220 state220 (by decide +kernel)
-  have checked221 : impossible state221 := replay [] True.intro (fun _ => none) state221 (by decide +kernel)
-  have checked222 : impossible state222 := replay [state221] ⟨checked221,True.intro⟩ pick222 state222 (by decide +kernel)
-  have checked223 : impossible state223 := replay [] True.intro (fun _ => none) state223 (by decide +kernel)
-  have checked224 : impossible state224 := replay [] True.intro pick224 state224 (by decide +kernel)
-  have checked225 : impossible state225 := replay [state223,state224] ⟨checked223,checked224,True.intro⟩ pick225 state225 (by decide +kernel)
-  have checked226 : impossible state226 := replay [state217,state220,state222,state225] ⟨checked217,checked220,checked222,checked225,True.intro⟩ pick226 state226 (by decide +kernel)
-  have checked227 : impossible state227 := replay [] True.intro (fun _ => none) state227 (by decide +kernel)
-  have checked228 : impossible state228 := replay [] True.intro (fun _ => none) state228 (by decide +kernel)
-  have checked229 : impossible state229 := replay [state228] ⟨checked228,True.intro⟩ pick229 state229 (by decide +kernel)
-  have checked230 : impossible state230 := replay [state227,state229] ⟨checked227,checked229,True.intro⟩ pick230 state230 (by decide +kernel)
-  have checked231 : impossible state231 := replay [] True.intro pick231 state231 (by decide +kernel)
-  have checked232 : impossible state232 := replay [state231] ⟨checked231,True.intro⟩ pick232 state232 (by decide +kernel)
-  have checked233 : impossible state233 := replay [state212,state216,state226,state230,state232] ⟨checked212,checked216,checked226,checked230,checked232,True.intro⟩ pick233 state233 (by decide +kernel)
-  have checked234 : impossible state234 := replay [state233] ⟨checked233,True.intro⟩ pick234 state234 (by decide +kernel)
-  have checked235 : impossible state235 := replay [] True.intro pick235 state235 (by decide +kernel)
-  have checked236 : impossible state236 := replay [state211,state234,state235] ⟨checked211,checked234,checked235,True.intro⟩ pick236 state236 (by decide +kernel)
-  have checked237 : impossible state237 := replay [state204,state208,state210,state236] ⟨checked204,checked208,checked210,checked236,True.intro⟩ pick237 state237 (by decide +kernel)
-  have checked259 : impossible state259 := replay [] True.intro pick259 state259 (by decide +kernel)
-  have checked260 : impossible state260 := replay [] True.intro pick260 state260 (by decide +kernel)
-  have checked261 : impossible state261 := replay [state260] ⟨checked260,True.intro⟩ pick261 state261 (by decide +kernel)
-  have checked262 : impossible state262 := replay [state261] ⟨checked261,True.intro⟩ (fun _ => none) state262 (by decide +kernel)
-  have checked263 : impossible state263 := replay [] True.intro (fun _ => none) state263 (by decide +kernel)
-  have checked264 : impossible state264 := replay [state259,state262,state263] ⟨checked259,checked262,checked263,True.intro⟩ pick264 state264 (by decide +kernel)
-  have checked291 : impossible state291 := replay [] True.intro (fun _ => none) state291 (by decide +kernel)
-  have checked292 : impossible state292 := replay [] True.intro pick292 state292 (by decide +kernel)
-  have checked293 : impossible state293 := replay [state292] ⟨checked292,True.intro⟩ (fun _ => none) state293 (by decide +kernel)
-  have checked294 : impossible state294 := replay [] True.intro (fun _ => none) state294 (by decide +kernel)
-  have checked295 : impossible state295 := replay [state294] ⟨checked294,True.intro⟩ pick295 state295 (by decide +kernel)
-  have checked296 : impossible state296 := replay [] True.intro pick296 state296 (by decide +kernel)
-  have checked297 : impossible state297 := replay [] True.intro (fun _ => none) state297 (by decide +kernel)
-  have checked298 : impossible state298 := replay [] True.intro (fun _ => none) state298 (by decide +kernel)
-  have checked299 : impossible state299 := replay [] True.intro pick299 state299 (by decide +kernel)
-  have checked300 : impossible state300 := replay [state295,state296,state297,state298,state299] ⟨checked295,checked296,checked297,checked298,checked299,True.intro⟩ pick300 state300 (by decide +kernel)
-  have checked301 : impossible state301 := replay [] True.intro pick301 state301 (by decide +kernel)
-  have checked302 : impossible state302 := replay [state301] ⟨checked301,True.intro⟩ (fun _ => none) state302 (by decide +kernel)
-  have checked303 : impossible state303 := replay [state302] ⟨checked302,True.intro⟩ pick303 state303 (by decide +kernel)
-  have checked304 : impossible state304 := replay [] True.intro pick304 state304 (by decide +kernel)
-  have checked305 : impossible state305 := replay [] True.intro (fun _ => none) state305 (by decide +kernel)
-  have checked306 : impossible state306 := replay [state305] ⟨checked305,True.intro⟩ pick306 state306 (by decide +kernel)
-  have checked307 : impossible state307 := replay [] True.intro pick307 state307 (by decide +kernel)
-  have checked308 : impossible state308 := replay [state304,state306,state307] ⟨checked304,checked306,checked307,True.intro⟩ (fun _ => none) state308 (by decide +kernel)
-  have checked309 : impossible state309 := replay [state308] ⟨checked308,True.intro⟩ pick309 state309 (by decide +kernel)
-  have checked310 : impossible state310 := replay [state303,state309] ⟨checked303,checked309,True.intro⟩ pick310 state310 (by decide +kernel)
-  have checked311 : impossible state311 := replay [state310] ⟨checked310,True.intro⟩ (fun _ => none) state311 (by decide +kernel)
-  have checked312 : impossible state312 := replay [state311] ⟨checked311,True.intro⟩ pick312 state312 (by decide +kernel)
-  have checked313 : impossible state313 := replay [] True.intro pick313 state313 (by decide +kernel)
-  have checked314 : impossible state314 := replay [] True.intro pick314 state314 (by decide +kernel)
-  have checked315 : impossible state315 := replay [state300,state312,state313,state314] ⟨checked300,checked312,checked313,checked314,True.intro⟩ pick315 state315 (by decide +kernel)
-  have checked316 : impossible state316 := replay [] True.intro (fun _ => none) state316 (by decide +kernel)
-  have checked317 : impossible state317 := replay [] True.intro pick317 state317 (by decide +kernel)
-  have checked318 : impossible state318 := replay [state316,state317] ⟨checked316,checked317,True.intro⟩ (fun _ => none) state318 (by decide +kernel)
-  have checked319 : impossible state319 := replay [] True.intro (fun _ => none) state319 (by decide +kernel)
-  have checked320 : impossible state320 := replay [state319] ⟨checked319,True.intro⟩ (fun _ => none) state320 (by decide +kernel)
-  have checked321 : impossible state321 := replay [] True.intro pick321 state321 (by decide +kernel)
-  have checked322 : impossible state322 := replay [] True.intro (fun _ => none) state322 (by decide +kernel)
-  have checked323 : impossible state323 := replay [state322] ⟨checked322,True.intro⟩ pick323 state323 (by decide +kernel)
-  have checked324 : impossible state324 := replay [] True.intro pick324 state324 (by decide +kernel)
-  have checked325 : impossible state325 := replay [] True.intro (fun _ => none) state325 (by decide +kernel)
-  have checked326 : impossible state326 := replay [state321,state323,state324,state325] ⟨checked321,checked323,checked324,checked325,True.intro⟩ (fun _ => none) state326 (by decide +kernel)
-  have checked327 : impossible state327 := replay [state326] ⟨checked326,True.intro⟩ (fun _ => none) state327 (by decide +kernel)
-  have checked328 : impossible state328 := replay [state318,state320,state327] ⟨checked318,checked320,checked327,True.intro⟩ pick328 state328 (by decide +kernel)
-  have checked329 : impossible state329 := replay [] True.intro (fun _ => none) state329 (by decide +kernel)
-  have checked330 : impossible state330 := replay [] True.intro (fun _ => none) state330 (by decide +kernel)
-  have checked331 : impossible state331 := replay [state330] ⟨checked330,True.intro⟩ (fun _ => none) state331 (by decide +kernel)
-  have checked332 : impossible state332 := replay [state331] ⟨checked331,True.intro⟩ pick332 state332 (by decide +kernel)
-  have checked333 : impossible state333 := replay [state332] ⟨checked332,True.intro⟩ pick333 state333 (by decide +kernel)
-  have checked334 : impossible state334 := replay [state329,state333] ⟨checked329,checked333,True.intro⟩ (fun _ => none) state334 (by decide +kernel)
-  have checked335 : impossible state335 := replay [state334] ⟨checked334,True.intro⟩ pick335 state335 (by decide +kernel)
-  have checked336 : impossible state336 := replay [state291,state293,state315,state328,state335] ⟨checked291,checked293,checked315,checked328,checked335,True.intro⟩ pick336 state336 (by decide +kernel)
-  have checked337 : impossible state337 := replay [] True.intro (fun _ => none) state337 (by decide +kernel)
-  have checked338 : impossible state338 := replay [state337] ⟨checked337,True.intro⟩ (fun _ => none) state338 (by decide +kernel)
-  have checked339 : impossible state339 := replay [] True.intro (fun _ => none) state339 (by decide +kernel)
-  have checked340 : impossible state340 := replay [state339] ⟨checked339,True.intro⟩ (fun _ => none) state340 (by decide +kernel)
-  have checked341 : impossible state341 := replay [] True.intro pick341 state341 (by decide +kernel)
-  have checked342 : impossible state342 := replay [state338,state340,state341] ⟨checked338,checked340,checked341,True.intro⟩ pick342 state342 (by decide +kernel)
+  have checked19 : impossible state19 := replay [] True.intro pick19 state19
+  have checked20 : impossible state20 := replay [] True.intro (fun _ => none) state20
+  have checked21 : impossible state21 := replay [state19,state20] ⟨checked19,checked20,True.intro⟩ (fun _ => none) state21
+  have checked42 : impossible state42 := replay [] True.intro pick42 state42
+  have checked43 : impossible state43 := replay [] True.intro (fun _ => none) state43
+  have checked44 : impossible state44 := replay [state43] ⟨checked43,True.intro⟩ pick44 state44
+  have checked121 : impossible state121 := replay [] True.intro pick121 state121
+  have checked122 : impossible state122 := replay [state121] ⟨checked121,True.intro⟩ pick122 state122
+  have checked123 : impossible state123 := replay [state122] ⟨checked122,True.intro⟩ pick123 state123
+  have checked124 : impossible state124 := replay [state123] ⟨checked123,True.intro⟩ pick124 state124
+  have checked125 : impossible state125 := replay [] True.intro pick125 state125
+  have checked132 : impossible state132 := replay [] True.intro (fun _ => none) state132
+  have checked146 : impossible state146 := replay [] True.intro (fun _ => none) state146
+  have checked147 : impossible state147 := replay [] True.intro pick147 state147
+  have checked148 : impossible state148 := replay [] True.intro pick148 state148
+  have checked149 : impossible state149 := replay [] True.intro (fun _ => none) state149
+  have checked150 : impossible state150 := replay [] True.intro (fun _ => none) state150
+  have checked151 : impossible state151 := replay [state150] ⟨checked150,True.intro⟩ pick151 state151
+  have checked152 : impossible state152 := replay [state149,state151] ⟨checked149,checked151,True.intro⟩ pick152 state152
+  have checked153 : impossible state153 := replay [state146,state147,state148,state152] ⟨checked146,checked147,checked148,checked152,True.intro⟩ pick153 state153
+  have checked154 : impossible state154 := replay [state153] ⟨checked153,True.intro⟩ pick154 state154
+  have checked155 : impossible state155 := replay [] True.intro (fun _ => none) state155
+  have checked156 : impossible state156 := replay [state155] ⟨checked155,True.intro⟩ pick156 state156
+  have checked157 : impossible state157 := replay [state154,state156] ⟨checked154,checked156,True.intro⟩ pick157 state157
+  have checked200 : impossible state200 := replay [] True.intro pick200 state200
+  have checked201 : impossible state201 := replay [] True.intro pick201 state201
+  have checked202 : impossible state202 := replay [state201] ⟨checked201,True.intro⟩ pick202 state202
+  have checked203 : impossible state203 := replay [] True.intro (fun _ => none) state203
+  have checked204 : impossible state204 := replay [state200,state202,state203] ⟨checked200,checked202,checked203,True.intro⟩ pick204 state204
+  have checked205 : impossible state205 := replay [] True.intro pick205 state205
+  have checked206 : impossible state206 := replay [] True.intro (fun _ => none) state206
+  have checked207 : impossible state207 := replay [state205,state206] ⟨checked205,checked206,True.intro⟩ pick207 state207
+  have checked208 : impossible state208 := replay [state207] ⟨checked207,True.intro⟩ pick208 state208
+  have checked209 : impossible state209 := replay [] True.intro pick209 state209
+  have checked210 : impossible state210 := replay [state209] ⟨checked209,True.intro⟩ pick210 state210
+  have checked211 : impossible state211 := replay [] True.intro pick211 state211
+  have checked212 : impossible state212 := replay [] True.intro (fun _ => none) state212
+  have checked213 : impossible state213 := replay [] True.intro pick213 state213
+  have checked214 : impossible state214 := replay [] True.intro (fun _ => none) state214
+  have checked215 : impossible state215 := replay [state213,state214] ⟨checked213,checked214,True.intro⟩ (fun _ => none) state215
+  have checked216 : impossible state216 := replay [state215] ⟨checked215,True.intro⟩ pick216 state216
+  have checked217 : impossible state217 := replay [] True.intro (fun _ => none) state217
+  have checked218 : impossible state218 := replay [] True.intro pick218 state218
+  have checked219 : impossible state219 := replay [] True.intro pick219 state219
+  have checked220 : impossible state220 := replay [state218,state219] ⟨checked218,checked219,True.intro⟩ pick220 state220
+  have checked221 : impossible state221 := replay [] True.intro (fun _ => none) state221
+  have checked222 : impossible state222 := replay [state221] ⟨checked221,True.intro⟩ pick222 state222
+  have checked223 : impossible state223 := replay [] True.intro (fun _ => none) state223
+  have checked224 : impossible state224 := replay [] True.intro pick224 state224
+  have checked225 : impossible state225 := replay [state223,state224] ⟨checked223,checked224,True.intro⟩ pick225 state225
+  have checked226 : impossible state226 := replay [state217,state220,state222,state225] ⟨checked217,checked220,checked222,checked225,True.intro⟩ pick226 state226
+  have checked227 : impossible state227 := replay [] True.intro (fun _ => none) state227
+  have checked228 : impossible state228 := replay [] True.intro (fun _ => none) state228
+  have checked229 : impossible state229 := replay [state228] ⟨checked228,True.intro⟩ pick229 state229
+  have checked230 : impossible state230 := replay [state227,state229] ⟨checked227,checked229,True.intro⟩ pick230 state230
+  have checked231 : impossible state231 := replay [] True.intro pick231 state231
+  have checked232 : impossible state232 := replay [state231] ⟨checked231,True.intro⟩ pick232 state232
+  have checked233 : impossible state233 := replay [state212,state216,state226,state230,state232] ⟨checked212,checked216,checked226,checked230,checked232,True.intro⟩ pick233 state233
+  have checked234 : impossible state234 := replay [state233] ⟨checked233,True.intro⟩ pick234 state234
+  have checked235 : impossible state235 := replay [] True.intro pick235 state235
+  have checked236 : impossible state236 := replay [state211,state234,state235] ⟨checked211,checked234,checked235,True.intro⟩ pick236 state236
+  have checked237 : impossible state237 := replay [state204,state208,state210,state236] ⟨checked204,checked208,checked210,checked236,True.intro⟩ pick237 state237
+  have checked259 : impossible state259 := replay [] True.intro pick259 state259
+  have checked260 : impossible state260 := replay [] True.intro pick260 state260
+  have checked261 : impossible state261 := replay [state260] ⟨checked260,True.intro⟩ pick261 state261
+  have checked262 : impossible state262 := replay [state261] ⟨checked261,True.intro⟩ (fun _ => none) state262
+  have checked263 : impossible state263 := replay [] True.intro (fun _ => none) state263
+  have checked264 : impossible state264 := replay [state259,state262,state263] ⟨checked259,checked262,checked263,True.intro⟩ pick264 state264
+  have checked291 : impossible state291 := replay [] True.intro (fun _ => none) state291
+  have checked292 : impossible state292 := replay [] True.intro pick292 state292
+  have checked293 : impossible state293 := replay [state292] ⟨checked292,True.intro⟩ (fun _ => none) state293
+  have checked294 : impossible state294 := replay [] True.intro (fun _ => none) state294
+  have checked295 : impossible state295 := replay [state294] ⟨checked294,True.intro⟩ pick295 state295
+  have checked296 : impossible state296 := replay [] True.intro pick296 state296
+  have checked297 : impossible state297 := replay [] True.intro (fun _ => none) state297
+  have checked298 : impossible state298 := replay [] True.intro (fun _ => none) state298
+  have checked299 : impossible state299 := replay [] True.intro pick299 state299
+  have checked300 : impossible state300 := replay [state295,state296,state297,state298,state299] ⟨checked295,checked296,checked297,checked298,checked299,True.intro⟩ pick300 state300
+  have checked301 : impossible state301 := replay [] True.intro pick301 state301
+  have checked302 : impossible state302 := replay [state301] ⟨checked301,True.intro⟩ (fun _ => none) state302
+  have checked303 : impossible state303 := replay [state302] ⟨checked302,True.intro⟩ pick303 state303
+  have checked304 : impossible state304 := replay [] True.intro pick304 state304
+  have checked305 : impossible state305 := replay [] True.intro (fun _ => none) state305
+  have checked306 : impossible state306 := replay [state305] ⟨checked305,True.intro⟩ pick306 state306
+  have checked307 : impossible state307 := replay [] True.intro pick307 state307
+  have checked308 : impossible state308 := replay [state304,state306,state307] ⟨checked304,checked306,checked307,True.intro⟩ (fun _ => none) state308
+  have checked309 : impossible state309 := replay [state308] ⟨checked308,True.intro⟩ pick309 state309
+  have checked310 : impossible state310 := replay [state303,state309] ⟨checked303,checked309,True.intro⟩ pick310 state310
+  have checked311 : impossible state311 := replay [state310] ⟨checked310,True.intro⟩ (fun _ => none) state311
+  have checked312 : impossible state312 := replay [state311] ⟨checked311,True.intro⟩ pick312 state312
+  have checked313 : impossible state313 := replay [] True.intro pick313 state313
+  have checked314 : impossible state314 := replay [] True.intro pick314 state314
+  have checked315 : impossible state315 := replay [state300,state312,state313,state314] ⟨checked300,checked312,checked313,checked314,True.intro⟩ pick315 state315
+  have checked316 : impossible state316 := replay [] True.intro (fun _ => none) state316
+  have checked317 : impossible state317 := replay [] True.intro pick317 state317
+  have checked318 : impossible state318 := replay [state316,state317] ⟨checked316,checked317,True.intro⟩ (fun _ => none) state318
+  have checked319 : impossible state319 := replay [] True.intro (fun _ => none) state319
+  have checked320 : impossible state320 := replay [state319] ⟨checked319,True.intro⟩ (fun _ => none) state320
+  have checked321 : impossible state321 := replay [] True.intro pick321 state321
+  have checked322 : impossible state322 := replay [] True.intro (fun _ => none) state322
+  have checked323 : impossible state323 := replay [state322] ⟨checked322,True.intro⟩ pick323 state323
+  have checked324 : impossible state324 := replay [] True.intro pick324 state324
+  have checked325 : impossible state325 := replay [] True.intro (fun _ => none) state325
+  have checked326 : impossible state326 := replay [state321,state323,state324,state325] ⟨checked321,checked323,checked324,checked325,True.intro⟩ (fun _ => none) state326
+  have checked327 : impossible state327 := replay [state326] ⟨checked326,True.intro⟩ (fun _ => none) state327
+  have checked328 : impossible state328 := replay [state318,state320,state327] ⟨checked318,checked320,checked327,True.intro⟩ pick328 state328
+  have checked329 : impossible state329 := replay [] True.intro (fun _ => none) state329
+  have checked330 : impossible state330 := replay [] True.intro (fun _ => none) state330
+  have checked331 : impossible state331 := replay [state330] ⟨checked330,True.intro⟩ (fun _ => none) state331
+  have checked332 : impossible state332 := replay [state331] ⟨checked331,True.intro⟩ pick332 state332
+  have checked333 : impossible state333 := replay [state332] ⟨checked332,True.intro⟩ pick333 state333
+  have checked334 : impossible state334 := replay [state329,state333] ⟨checked329,checked333,True.intro⟩ (fun _ => none) state334
+  have checked335 : impossible state335 := replay [state334] ⟨checked334,True.intro⟩ pick335 state335
+  have checked336 : impossible state336 := replay [state291,state293,state315,state328,state335] ⟨checked291,checked293,checked315,checked328,checked335,True.intro⟩ pick336 state336
+  have checked337 : impossible state337 := replay [] True.intro (fun _ => none) state337
+  have checked338 : impossible state338 := replay [state337] ⟨checked337,True.intro⟩ (fun _ => none) state338
+  have checked339 : impossible state339 := replay [] True.intro (fun _ => none) state339
+  have checked340 : impossible state340 := replay [state339] ⟨checked339,True.intro⟩ (fun _ => none) state340
+  have checked341 : impossible state341 := replay [] True.intro pick341 state341
+  have checked342 : impossible state342 := replay [state338,state340,state341] ⟨checked338,checked340,checked341,True.intro⟩ pick342 state342
   exact ⟨checked336,checked237,checked157,checked264,checked342,checked124,checked21,checked44,checked42,checked132,checked125,True.intro⟩
 
-set_option maxRecDepth 64000 in
-set_option maxHeartbeats 180000000 in
 theorem checkedInitial : impossible initial := by
   have checked119 : impossible state119 := @group0.1
   have checked290 : impossible state290 := @group0.2.1
@@ -3507,18 +3256,17 @@ theorem checkedInitial : impossible initial := by
   have checked42 : impossible state42 := @group2.2.2.2.2.2.2.2.2.1
   have checked132 : impossible state132 := @group2.2.2.2.2.2.2.2.2.2.1
   have checked125 : impossible state125 := @group2.2.2.2.2.2.2.2.2.2.2.1
-  have checked120 : impossible state120 := replay [state64,state65,state69,state119] ⟨checked64,checked65,checked69,checked119,True.intro⟩ pick120 state120 (by decide +kernel)
-  have checked130 : impossible state130 := replay [state56,state62,state120,state124,state125,state128,state129] ⟨checked56,checked62,checked120,checked124,checked125,checked128,checked129,True.intro⟩ pick130 state130 (by decide +kernel)
-  have checked133 : impossible state133 := replay [state42,state44,state130,state131,state132] ⟨checked42,checked44,checked130,checked131,checked132,True.intro⟩ pick133 state133 (by decide +kernel)
-  have checked243 : impossible state243 := replay [state157,state199,state237,state242] ⟨checked157,checked199,checked237,checked242,True.intro⟩ pick243 state243 (by decide +kernel)
-  have checked248 : impossible state248 := replay [state143,state145,state243,state247] ⟨checked143,checked145,checked243,checked247,True.intro⟩ pick248 state248 (by decide +kernel)
-  have checked265 : impossible state265 := replay [state21,state41,state133,state248,state257,state258,state264] ⟨checked21,checked41,checked133,checked248,checked257,checked258,checked264,True.intro⟩ pick265 state265 (by decide +kernel)
+  have checked120 : impossible state120 := replay [state64,state65,state69,state119] ⟨checked64,checked65,checked69,checked119,True.intro⟩ pick120 state120
+  have checked130 : impossible state130 := replay [state56,state62,state120,state124,state125,state128,state129] ⟨checked56,checked62,checked120,checked124,checked125,checked128,checked129,True.intro⟩ pick130 state130
+  have checked133 : impossible state133 := replay [state42,state44,state130,state131,state132] ⟨checked42,checked44,checked130,checked131,checked132,True.intro⟩ pick133 state133
+  have checked243 : impossible state243 := replay [state157,state199,state237,state242] ⟨checked157,checked199,checked237,checked242,True.intro⟩ pick243 state243
+  have checked248 : impossible state248 := replay [state143,state145,state243,state247] ⟨checked143,checked145,checked243,checked247,True.intro⟩ pick248 state248
+  have checked265 : impossible state265 := replay [state21,state41,state133,state248,state257,state258,state264] ⟨checked21,checked41,checked133,checked248,checked257,checked258,checked264,True.intro⟩ pick265 state265
   intro a P C ha Q fit
   exact replay [state18,state265,state290,state336,state342,state346] ⟨checked18,checked265,checked290,checked336,checked342,checked346,True.intro⟩ (fun _ => none) initial (by decide +kernel) C ha Q fit
+end
+end
 
-end OMA.SuppliersT61127F.Search
-
-namespace OMA.SuppliersT61127F.Search
 /-- No prime set in this alternative can satisfy the balance. -/
 theorem branch_impossible {a : ℕ} {P : Finset ℕ} (ha : 64≤a)
     (pr : ∀ p ∈ P, p.Prime ∧ p≠2 ∧ p≠3)

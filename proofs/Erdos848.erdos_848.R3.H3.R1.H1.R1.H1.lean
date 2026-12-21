@@ -1,5 +1,9 @@
 import OMAReductions.R_Erdos848_erdos_848_R3_H3_R1_H1_R1
 import Mathlib
+open Bool (and_eq_true)
+open Function (onFun)
+open ZMod (natCast_eq_zero_iff)
+open Set (mem_ofPred_eq)
 /- Adapted from MacchaCat/erdos848, 99b8d9bf40fdd090a2a117328c5707ca21ec748e, Apache-2.0. Prime summation cutoff: 10000. Finite interval [160000000, 1618722525]: prime counts above the cutoff are certified by a verified segmented bit sieve. -/
 section
 
@@ -149,8 +153,8 @@ lemma card_le_two {A : Finset ℕ} (P Q : ℕ → Prop) [DecidablePred P] [Decid
   calc A.card ≤ (A.filter P ∪ A.filter Q).card := by
         apply card_le_card; intro a ha
         rcases h a ha with hp | hq
-        · exact mem_union_left _ (mem_filter.mpr ⟨ha, hp⟩)
-        · exact mem_union_right _ (mem_filter.mpr ⟨ha, hq⟩)
+        · exact mem_union_left _ (mem_filter.2 ⟨ha, hp⟩)
+        · exact mem_union_right _ (mem_filter.2 ⟨ha, hq⟩)
     _ ≤ _ := card_union_le _ _
 
 variable {N : ℕ} {A : Finset ℕ}
@@ -159,23 +163,23 @@ lemma filter_le_bad (hA : Admissible A) (hsub : A ⊆ Icc 1 N) {b : ℕ} (hb : b
     (P : ℕ → Prop) [DecidablePred P] : (A.filter P).card ≤ badCount N P b := by
   apply card_le_card; intro a ha
   rw [mem_filter] at ha
-  exact mem_filter.mpr ⟨hsub ha.1, ha.2, hA a ha.1 b hb⟩
+  exact mem_filter.2 ⟨hsub ha.1, ha.2, hA a ha.1 b hb⟩
 
 lemma filter_le_class (hsub : A ⊆ Icc 1 N) (P : ℕ → Prop) [DecidablePred P] :
     (A.filter P).card ≤ classCount N P := by
   apply card_le_card; intro a ha
   rw [mem_filter] at ha
-  exact mem_filter.mpr ⟨hsub ha.1, ha.2⟩
+  exact mem_filter.2 ⟨hsub ha.1, ha.2⟩
 
 lemma filter_le_v (hA : Admissible A) (hsub : A ⊆ Icc 1 N) (P : ℕ → Prop) [DecidablePred P] :
     (A.filter P).card ≤ vCount N P := by
   apply card_le_card; intro a ha
   rw [mem_filter] at ha
-  exact mem_filter.mpr ⟨hsub ha.1, ha.2, hA a ha.1 a ha.1⟩
+  exact mem_filter.2 ⟨hsub ha.1, ha.2, hA a ha.1 a ha.1⟩
 
 lemma witness_of_mem (hA : Admissible A) (hsub : A ⊆ Icc 1 N) {b : ℕ} (hb : b ∈ A) :
     Witness N b := by
-  have := mem_Icc.mp (hsub hb)
+  have := mem_Icc.1 (hsub hb)
   exact ⟨this.1, this.2, hA b hb b hb⟩
 
 /-- The class `18 mod 25` is never larger than the class `7 mod 25` in `[1,N]`. -/
@@ -184,10 +188,10 @@ lemma class18_le_c7 : classCount N (fun a => a % 25 = 18) ≤ c7 N := by
   unfold classCount C7set
   apply card_le_card_of_injOn (fun a => a - 11)
   · intro a ha
-    simp only [coe_filter, Set.mem_ofPred_eq, mem_Icc] at ha ⊢
+    simp only [coe_filter, mem_ofPred_eq, mem_Icc] at ha ⊢
     refine ⟨⟨by omega, by omega⟩, by omega⟩
   · intro a ha a' ha' h
-    simp only [coe_filter, Set.mem_ofPred_eq, mem_Icc] at ha ha'
+    simp only [coe_filter, mem_ofPred_eq, mem_Icc] at ha ha'
     simp only at h
     omega
 
@@ -209,7 +213,7 @@ theorem statement_of_bounds (h : CountBounds N) : Statement N := by
     have h2 : (A.filter IsStar).card ≤ lemCCount N b := by
       apply card_le_card; intro x hx
       rw [mem_filter] at hx
-      exact mem_filter.mpr ⟨hsub hx.1, hx.2, hA x hx.1 x hx.1, hA x hx.1 b hb⟩
+      exact mem_filter.2 ⟨hsub hx.1, hx.2, hA x hx.1 x hx.1, hA x hx.1 b hb⟩
     have := h.caseII b (witness_of_mem hA hsub hb) hbs hbe
     omega
   push Not at hII
@@ -265,7 +269,7 @@ theorem statement_of_bounds (h : CountBounds N) : Statement N := by
             badCount N (fun a => a % 25 = 7 ∧ (a % 4 = r ∨ a % 2 = 0)) b +
             badCount N (fun a => a % 25 = 18) b' := by
           have c1 := card_le_two (A := A.filter (fun a => a % 25 = 7 ∨ a % 25 = 18))
-            (fun a => a % 25 = 7) (fun a => a % 25 = 18) (fun a ha => (mem_filter.mp ha).2)
+            (fun a => a % 25 = 7) (fun a => a % 25 = 18) (fun a ha => (mem_filter.1 ha).2)
           have c2 := card_le_two (A := (A.filter (fun a => a % 25 = 7 ∨ a % 25 = 18)).filter (fun a => a % 25 = 7))
             (fun a => a % 4 = 4 - r) (fun a => a % 4 = r ∨ a % 2 = 0) (fun a _ => by omega)
           simp only [filter_filter] at c1 c2
@@ -290,7 +294,7 @@ theorem statement_of_bounds (h : CountBounds N) : Statement N := by
             badCount N (fun a => a % 25 = 18 ∧ (a % 4 = r ∨ a % 2 = 0)) b +
             badCount N (fun a => a % 25 = 7) b' := by
           have c1 := card_le_two (A := A.filter (fun a => a % 25 = 7 ∨ a % 25 = 18))
-            (fun a => a % 25 = 18) (fun a => a % 25 = 7) (fun a ha => (mem_filter.mp ha).2.symm)
+            (fun a => a % 25 = 18) (fun a => a % 25 = 7) (fun a ha => (mem_filter.1 ha).2.symm)
           have c2 := card_le_two (A := (A.filter (fun a => a % 25 = 7 ∨ a % 25 = 18)).filter (fun a => a % 25 = 18))
             (fun a => a % 4 = 4 - r) (fun a => a % 4 = r ∨ a % 2 = 0) (fun a _ => by omega)
           simp only [filter_filter] at c1 c2
@@ -316,7 +320,7 @@ theorem statement_of_bounds (h : CountBounds N) : Statement N := by
           badCount N (fun a => (a % 25 = 7 ∨ a % 25 = 18) ∧ a % 4 = r) b := by
         have c := card_le_two (A := A.filter (fun a => a % 25 = 7 ∨ a % 25 = 18))
           (fun a => a % 4 = 4 - r) (fun a => a % 4 = r) (fun a ha => by
-            have ha' := mem_filter.mp ha
+            have ha' := mem_filter.1 ha
             have := hEven a ha'.1 ha'.2
             omega)
         simp only [filter_filter] at c
@@ -332,7 +336,7 @@ theorem statement_of_bounds (h : CountBounds N) : Statement N := by
     have h78 : (A.filter (fun a => a % 25 = 7 ∨ a % 25 = 18)).card ≤
         (A.filter (fun a => a % 25 = 7)).card + (A.filter (fun a => a % 25 = 18)).card := by
       have c := card_le_two (A := A.filter (fun a => a % 25 = 7 ∨ a % 25 = 18))
-        (fun a => a % 25 = 7) (fun a => a % 25 = 18) (fun a ha => (mem_filter.mp ha).2)
+        (fun a => a % 25 = 7) (fun a => a % 25 = 18) (fun a ha => (mem_filter.1 ha).2)
       simp only [filter_filter] at c
       have s1 : (A.filter fun a => (a % 25 = 7 ∨ a % 25 = 18) ∧ a % 25 = 7).card ≤ (A.filter fun a => a % 25 = 7).card :=
         card_le_card (fun a ha => by simp only [mem_filter] at ha ⊢; exact ⟨ha.1, ha.2.2⟩)
@@ -390,11 +394,11 @@ lemma card_mod_eq_le (N Q r : ℕ) :
       ≤ (range (N / Q + 1)).card := by
         apply card_le_card_of_injOn (fun a => a / Q)
         · intro a ha
-          simp only [coe_filter, Set.mem_ofPred_eq, mem_Icc] at ha
+          simp only [coe_filter, mem_ofPred_eq, mem_Icc] at ha
           simp only [coe_range, Set.mem_Iio]
           exact Nat.lt_succ_of_le (Nat.div_le_div_right ha.1.2)
         · intro a ha a' ha' h
-          simp only [coe_filter, Set.mem_ofPred_eq, mem_Icc] at ha ha'
+          simp only [coe_filter, mem_ofPred_eq, mem_Icc] at ha ha'
           simp only at h
           rw [← Nat.div_add_mod a Q, ← Nat.div_add_mod a' Q, h, ha.2, ha'.2]
     _ = N / Q + 1 := card_range _
@@ -411,8 +415,8 @@ lemma not_sq_dvd_of_dvd {p a b : ℕ} (hp : p.Prime) (hpb : p ∣ b) : ¬ p * p 
   intro h
   have h1 : p ∣ a * b + 1 := dvd_trans (Dvd.intro p rfl) h
   have h2 : p ∣ a * b := dvd_mul_of_dvd_right hpb a
-  have : p ∣ 1 := (Nat.dvd_add_right h2).mp h1
-  exact hp.one_lt.ne' (Nat.dvd_one.mp this)
+  have : p ∣ 1 := (Nat.dvd_add_right h2).1 h1
+  exact hp.one_lt.ne' (Nat.dvd_one.1 this)
 
 /-- (F5) For a prime `p ∤ b` there is a residue `c < p²` with
 `p² ∣ ab+1 ↔ a ≡ c (mod p²)`. -/
@@ -420,8 +424,8 @@ lemma prime_sq_dvd_mul_add_one_iff {p b : ℕ} (hp : p.Prime) (hpb : ¬ p ∣ b)
     ∃ c < p * p, ∀ a, p * p ∣ a * b + 1 ↔ a % (p * p) = c := by
   have hpp : 0 < p * p := Nat.mul_pos hp.pos hp.pos
   have hcop : Nat.Coprime b (p * p) :=
-    Nat.Coprime.mul_right ((Nat.coprime_comm.mp ((Nat.Prime.coprime_iff_not_dvd hp).mpr hpb)))
-      ((Nat.coprime_comm.mp ((Nat.Prime.coprime_iff_not_dvd hp).mpr hpb)))
+    Nat.Coprime.mul_right ((Nat.coprime_comm.1 ((Nat.Prime.coprime_iff_not_dvd hp).2 hpb)))
+      ((Nat.coprime_comm.1 ((Nat.Prime.coprime_iff_not_dvd hp).2 hpb)))
   -- let u be the inverse of b mod p²; c = (p² - 1) * u mod p²  (i.e. -b⁻¹)
   set u := ((ZMod.unitOfCoprime b hcop)⁻¹ : (ZMod (p * p))ˣ)
   set c := ((-(u : ZMod (p * p))).val) with hc
@@ -430,10 +434,10 @@ lemma prime_sq_dvd_mul_add_one_iff {p b : ℕ} (hp : p.Prime) (hpb : ¬ p ∣ b)
   have hb : ((b : ZMod (p * p)) * (u : ZMod (p * p))) = 1 := by
     have := Units.mul_inv (ZMod.unitOfCoprime b hcop)
     simp [u, ZMod.coe_unitOfCoprime] at this ⊢
-  rw [← ZMod.natCast_eq_zero_iff]   -- p² ∣ ab+1 ↔ (ab+1 : ZMod p²) = 0
+  rw [← natCast_eq_zero_iff]   -- p² ∣ ab+1 ↔ (ab+1 : ZMod p²) = 0
   constructor
   · intro h
-    have h' : ((a : ZMod (p * p)) * b + 1) = 0 := by exact_mod_cast h
+    have h' : ((a : ZMod (p * p)) * b + 1) = 0 := mod_cast h
     have : (a : ZMod (p * p)) = -(u : ZMod (p * p)) := by
       have := congrArg (· * (u : ZMod (p * p))) h'
       simp only [add_mul, zero_mul, one_mul, mul_assoc, hb, mul_one] at this
@@ -472,10 +476,10 @@ lemma card_mod_eq_ge (N Q r : ℕ) (hQ : 0 < Q) (hr : r < Q) :
       · intro i hi
         simp only [coe_range, Set.mem_Iio] at hi
         have hiQ : (i + 1) * Q ≤ N := by
-          have := (Nat.lt_div_iff_mul_lt hQ).mp hi
+          have := (Nat.lt_div_iff_mul_lt hQ).1 hi
           calc (i + 1) * Q ≤ N / Q * Q := Nat.mul_le_mul_right Q hi
             _ ≤ N := Nat.div_mul_le_self N Q
-        simp only [coe_filter, Set.mem_ofPred_eq, mem_Icc, f]
+        simp only [coe_filter, mem_ofPred_eq, mem_Icc, f]
         split_ifs with h0
         · refine ⟨⟨by nlinarith, hiQ⟩, ?_⟩
           rw [h0]; exact Nat.mul_mod_left _ _
@@ -493,7 +497,7 @@ lemma card_mod_eq_real (N Q r : ℕ) (hQ : 0 < Q) (hr : r < Q) :
     |(((Icc 1 N).filter (fun a => a % Q = r)).card : ℝ) - (N : ℝ) / Q| ≤ 1 := by
   have h1 := card_mod_eq_le N Q r
   have h2 := card_mod_eq_ge N Q r hQ hr
-  have hQ' : (0 : ℝ) < Q := by exact_mod_cast hQ
+  have hQ' : (0 : ℝ) < Q := mod_cast hQ
   have e1 : ((N / Q : ℕ) : ℝ) ≤ (N : ℝ) / Q := Nat.cast_div_le
   have e2 : (N : ℝ) / Q < ((N / Q : ℕ) : ℝ) + 1 := by
     rw [div_lt_iff₀ hQ']
@@ -501,9 +505,9 @@ lemma card_mod_eq_real (N Q r : ℕ) (hQ : 0 < Q) (hr : r < Q) :
     exact_mod_cast (by nlinarith [Nat.div_add_mod N Q, Nat.mod_lt N hQ] : N < (N / Q + 1) * Q)
   rw [abs_le]
   constructor
-  · have : ((N / Q : ℕ) : ℝ) ≤ (((Icc 1 N).filter (fun a => a % Q = r)).card : ℝ) := by exact_mod_cast h2
+  · have : ((N / Q : ℕ) : ℝ) ≤ (((Icc 1 N).filter (fun a => a % Q = r)).card : ℝ) := mod_cast h2
     linarith
-  · have : (((Icc 1 N).filter (fun a => a % Q = r)).card : ℝ) ≤ ((N / Q : ℕ) : ℝ) + 1 := by exact_mod_cast h1
+  · have : (((Icc 1 N).filter (fun a => a % Q = r)).card : ℝ) ≤ ((N / Q : ℕ) : ℝ) + 1 := mod_cast h1
     linarith
 
 /-- A union of residue classes `D ⊆ [0,Q)` meets `[1,N]` in `|D|·N/Q ± |D|` points. -/
@@ -517,7 +521,7 @@ lemma card_mod_mem_real (N Q : ℕ) (hQ : 0 < Q) (D : Finset ℕ) (hD : ∀ r �
       · rintro ⟨ha, hD'⟩; exact ⟨a % Q, hD', ha, rfl⟩
       · rintro ⟨r, hr, ha, rfl⟩; exact ⟨ha, hr⟩
     · intro r _ s _ hrs
-      rw [Function.onFun, disjoint_left]
+      rw [onFun, disjoint_left]
       intro a ha hb
       simp only [mem_filter] at ha hb
       exact hrs (ha.2.symm.trans hb.2)
@@ -586,7 +590,7 @@ theorem card_resSet (T : Finset ℕ) (hq : 0 < q) (ht : t < q)
     have hQ'pos : 0 < Q' := Nat.mul_pos hq (prod_pos (fun p' hp' => hm p' (mem_insert_of_mem hp')))
     have hmp : 0 < m p := hm p (mem_insert_self p T)
     have hcopQ : Nat.Coprime Q' (m p) := by
-      apply Nat.coprime_mul_iff_left.mpr
+      apply Nat.coprime_mul_iff_left.2
       refine ⟨hcopq p (mem_insert_self p T), ?_⟩
       rw [Nat.coprime_prod_left_iff]
       intro p' hp'
@@ -606,7 +610,7 @@ theorem card_resSet (T : Finset ℕ) (hq : 0 < q) (ht : t < q)
     · intro r hr r' hr' h
       simp only [Prod.mk.injEq] at h
       simp only [resSet, mem_filter, mem_range, hbig] at hr hr'
-      have := (Nat.modEq_and_modEq_iff_modEq_mul hcopQ).mp ⟨h.1, h.2⟩
+      have := (Nat.modEq_and_modEq_iff_modEq_mul hcopQ).1 ⟨h.1, h.2⟩
       unfold Nat.ModEq at this
       rwa [Nat.mod_eq_of_lt hr.1, Nat.mod_eq_of_lt hr'.1] at this
     · intro ⟨u, v⟩ huv
@@ -625,7 +629,7 @@ theorem card_resSet (T : Finset ℕ) (hq : 0 < q) (ht : t < q)
         refine ⟨Nat.mod_lt _ (Nat.mul_pos hQ'pos hmp), ?_, ?_⟩
         · rw [← mod_bigMod_mod_q (m := m) T, hk1]; exact hut
         · intro p' hp'
-          rcases mem_insert.mp hp' with rfl | hp''
+          rcases mem_insert.1 hp' with rfl | hp''
           · rw [hk2]; exact hv
           · rw [← mod_bigMod_mod_m (q := q) hp'', hk1]; exact huT p' hp''
       · simp only [Prod.mk.injEq]
@@ -643,7 +647,7 @@ end CRT
 lemma sum_powerset_alt (P : Finset ℕ) (x : ℕ → ℝ) :
     ∑ T ∈ P.powerset.filter (·.Nonempty), (-1 : ℝ) ^ (T.card + 1) * ∏ p ∈ T, x p =
       1 - ∏ p ∈ P, (1 - x p) := by
-  have h := Finset.prod_add (fun p => -x p) (fun _ => (1 : ℝ)) P
+  have h := prod_add (fun p => -x p) (fun _ => (1 : ℝ)) P
   simp only [prod_const_one, mul_one] at h
   have h' : ∏ p ∈ P, (1 - x p) = ∑ T ∈ P.powerset, (-1 : ℝ) ^ T.card * ∏ p ∈ T, x p := by
     rw [show (fun p => 1 - x p) = (fun p => -x p + 1) by ext; ring, h]
@@ -666,7 +670,7 @@ lemma sum_powerset_alt (P : Finset ℕ) (x : ℕ → ℝ) :
 /-- `∑_{∅ ≠ T ⊆ P} ∏_{T} y = ∏_{P} (1 + y) - 1`. -/
 lemma sum_powerset_prod (P : Finset ℕ) (y : ℕ → ℝ) :
     ∑ T ∈ P.powerset.filter (·.Nonempty), ∏ p ∈ T, y p = ∏ p ∈ P, (1 + y p) - 1 := by
-  have h := Finset.prod_add y (fun _ => (1 : ℝ)) P
+  have h := prod_add y (fun _ => (1 : ℝ)) P
   simp only [prod_const_one, mul_one] at h
   rw [show (fun p => 1 + y p) = (fun p => y p + 1) by ext; ring, h,
     ← sum_filter_add_sum_filter_not P.powerset (·.Nonempty)]
@@ -743,8 +747,8 @@ theorem card_union_abs (N q t : ℕ) (m : ℕ → ℕ) (Rs : ℕ → Finset ℕ)
     rw [← sum_coe_sort (P.powerset.filter (·.Nonempty))]
     apply sum_congr rfl
     intro T _
-    have hTP : T.1 ⊆ P := (mem_powerset.mp (mem_filter.mp T.2).1)
-    rw [hinter T.1 (mem_filter.mp T.2).2 hTP]
+    have hTP : T.1 ⊆ P := (mem_powerset.1 (mem_filter.1 T.2).1)
+    rw [hinter T.1 (mem_filter.1 T.2).2 hTP]
   have hmainE : (N : ℝ) / q * (1 - ∏ p ∈ P, (1 - ((Rs p).card : ℝ) / m p)) =
       ∑ T ∈ P.powerset.filter (·.Nonempty),
         (-1 : ℝ) ^ (T.card + 1) * ((N : ℝ) / q * ∏ p ∈ T, ((Rs p).card : ℝ) / m p) := by
@@ -804,11 +808,11 @@ theorem sqrtCount_mul_le {b₁ b₂ : ℕ} (h : Nat.Coprime b₁ b₂) (c : ℕ)
   rw [← card_product]
   apply card_le_card_of_injOn (fun x => (x % b₁, x % b₂))
   · intro x hx
-    simp only [coe_filter, Set.mem_ofPred_eq, mem_range] at hx
+    simp only [coe_filter, mem_ofPred_eq, mem_range] at hx
     have hb₁ : 0 < b₁ := Nat.pos_of_ne_zero (by rintro rfl; simp at hx)
     have hb₂ : 0 < b₂ := Nat.pos_of_ne_zero (by rintro rfl; simp at hx)
     have hmod := hx.2
-    simp only [coe_product, coe_filter, Set.mem_prod, Set.mem_ofPred_eq, mem_range]
+    simp only [coe_product, coe_filter, Set.mem_prod, mem_ofPred_eq, mem_range]
     refine ⟨⟨Nat.mod_lt _ hb₁, ?_⟩, ⟨Nat.mod_lt _ hb₂, ?_⟩⟩
     · have : x * x % b₁ = c % b₁ := by
         have := congrArg (· % b₁) hmod
@@ -819,11 +823,11 @@ theorem sqrtCount_mul_le {b₁ b₂ : ℕ} (h : Nat.Coprime b₁ b₂) (c : ℕ)
         simpa [Nat.mod_mod_of_dvd _ (dvd_mul_left b₂ b₁)] using this
       rw [← Nat.mul_mod]; exact this
   · intro x hx y hy hxy
-    simp only [coe_filter, Set.mem_ofPred_eq, mem_range] at hx hy
+    simp only [coe_filter, mem_ofPred_eq, mem_range] at hx hy
     simp only [Prod.mk.injEq] at hxy
     have h1 : x ≡ y [MOD b₁] := hxy.1
     have h2 : x ≡ y [MOD b₂] := hxy.2
-    have h12 : x ≡ y [MOD b₁ * b₂] := (Nat.modEq_and_modEq_iff_modEq_mul h).mp ⟨h1, h2⟩
+    have h12 : x ≡ y [MOD b₁ * b₂] := (Nat.modEq_and_modEq_iff_modEq_mul h).1 ⟨h1, h2⟩
     unfold Nat.ModEq at h12
     rwa [Nat.mod_eq_of_lt hx.1, Nat.mod_eq_of_lt hy.1] at h12
 
@@ -838,7 +842,7 @@ theorem sqrtCount_oddPrimePow_le {p e c : ℕ} (hp : p.Prime) (hodd : p ≠ 2) (
   set S := (range P).filter (fun x => x * x % P = c % P)
   by_cases hS : S = ∅
   · rw [hS]; simp
-  obtain ⟨x₀, hx₀⟩ := nonempty_iff_ne_empty.mpr hS
+  obtain ⟨x₀, hx₀⟩ := nonempty_iff_ne_empty.2 hS
   have hPpos : 0 < P := pow_pos hp.pos e
   have hpP : p ∣ P := dvd_pow_self p he.ne'
   -- solutions are not divisible by p
@@ -856,18 +860,18 @@ theorem sqrtCount_oddPrimePow_le {p e c : ℕ} (hp : p.Prime) (hodd : p ≠ 2) (
     -- (P : ℤ) ∣ (x₀ - y)(x₀ + y)
     have hmod : y * y ≡ x₀ * x₀ [MOD P] := by unfold Nat.ModEq; rw [hx₀.2, hy.2]
     have hdvd : (P : ℤ) ∣ ((x₀ : ℤ) - y) * ((x₀ : ℤ) + y) := by
-      have := (Nat.modEq_iff_dvd.mp hmod)
+      have := (Nat.modEq_iff_dvd.1 hmod)
       push_cast at this
       have e1 : ((x₀ : ℤ) - y) * ((x₀ : ℤ) + y) = (x₀ : ℤ) * x₀ - y * y := by ring
       rw [e1]; exact this
-    have hpZ : Prime (p : ℤ) := Nat.prime_iff_prime_int.mp hp
+    have hpZ : Prime (p : ℤ) := Nat.prime_iff_prime_int.1 hp
     -- p cannot divide both factors
     have hnot : ¬ ((p : ℤ) ∣ (x₀ : ℤ) - y ∧ (p : ℤ) ∣ (x₀ : ℤ) + y) := by
       rintro ⟨h1, h2⟩
       have h3 : (p : ℤ) ∣ 2 * (x₀ : ℤ) := by
         have := dvd_add h1 h2; rw [show (x₀ : ℤ) - y + (x₀ + y) = 2 * x₀ by ring] at this; exact this
       rcases hpZ.dvd_or_dvd h3 with h4 | h4
-      · have : p ∣ 2 := by exact_mod_cast h4
+      · have : p ∣ 2 := mod_cast h4
         exact hodd ((Nat.prime_dvd_prime_iff_eq hp Nat.prime_two).mp this)
       · exact hx0 (by exact_mod_cast h4)
     have hPZ : (P : ℤ) = (p : ℤ) ^ e := by rw [hP]; push_cast; ring
@@ -875,7 +879,7 @@ theorem sqrtCount_oddPrimePow_le {p e c : ℕ} (hp : p.Prime) (hodd : p ≠ 2) (
     · -- then p ∤ x₀ + y, so P ∣ x₀ - y, hence y = x₀
       have hv : ¬ (p : ℤ) ∣ (x₀ : ℤ) + y := fun hv => hnot ⟨hu, hv⟩
       have hcop : IsCoprime ((p : ℤ) ^ e) ((x₀ : ℤ) + y) :=
-        IsCoprime.pow_left ((Prime.coprime_iff_not_dvd hpZ).mpr hv)
+        IsCoprime.pow_left ((Prime.coprime_iff_not_dvd hpZ).2 hv)
       have : (P : ℤ) ∣ (x₀ : ℤ) - y := by
         rw [hPZ] at hdvd ⊢; exact hcop.dvd_of_dvd_mul_right hdvd
       left
@@ -885,10 +889,10 @@ theorem sqrtCount_oddPrimePow_le {p e c : ℕ} (hp : p.Prime) (hodd : p ≠ 2) (
       omega
     · -- P ∣ x₀ + y, and 0 < x₀ + y < 2P, so y = P - x₀
       have hcop : IsCoprime ((p : ℤ) ^ e) ((x₀ : ℤ) - y) :=
-        IsCoprime.pow_left ((Prime.coprime_iff_not_dvd hpZ).mpr hu)
+        IsCoprime.pow_left ((Prime.coprime_iff_not_dvd hpZ).2 hu)
       have h1 : (P : ℤ) ∣ (x₀ : ℤ) + y := by
         rw [hPZ] at hdvd ⊢; exact hcop.dvd_of_dvd_mul_left hdvd
-      have h2 : P ∣ x₀ + y := by exact_mod_cast h1
+      have h2 : P ∣ x₀ + y := mod_cast h1
       right
       obtain ⟨k, hk⟩ := h2
       have hx0pos : 0 < x₀ := Nat.pos_of_ne_zero (fun h => hx0 (h ▸ dvd_zero p))
@@ -916,11 +920,11 @@ lemma two_pow_sq_eq {e : ℕ} (he : 3 ≤ e) {x y : ℤ} (hx : x % 2 = 1) (hy : 
     rw [hu, hv, h4] at h
     have : (2 * 2 * 2 ^ (e - 2) : ℤ) ∣ 2 * 2 * (u * v) := by
       rw [show (2 : ℤ) * u * (2 * v) = 2 * 2 * (u * v) by ring] at h; exact h
-    exact (mul_dvd_mul_iff_left (by norm_num : (2 * 2 : ℤ) ≠ 0)).mp this
+    exact (mul_dvd_mul_iff_left (by norm_num : (2 * 2 : ℤ) ≠ 0)).1 this
   have hodd2 : ∀ w : ℤ, w % 2 = 1 → IsCoprime ((2 : ℤ) ^ (e - 2)) w := by
     intro w hw
     apply IsCoprime.pow_left
-    exact (Prime.coprime_iff_not_dvd Int.prime_two).mpr (by omega)
+    exact (Prime.coprime_iff_not_dvd Int.prime_two).2 (by omega)
   have hpow : (2 : ℤ) ^ (e - 1) = 2 * 2 ^ (e - 2) := by
     rw [← pow_succ']; congr 1; omega
   rcases Int.emod_two_eq_zero_or_one u with hu0 | hu1
@@ -947,7 +951,7 @@ theorem sqrtCount_twoPow_le {e c : ℕ} (hc : c % 2 = 1) : sqrtCount (2 ^ e) c �
   set S := (range P).filter (fun x => x * x % P = c % P)
   by_cases hS : S = ∅
   · rw [hS]; simp
-  obtain ⟨x₀, hx₀⟩ := nonempty_iff_ne_empty.mpr hS
+  obtain ⟨x₀, hx₀⟩ := nonempty_iff_ne_empty.2 hS
   have h2P : 2 ∣ P := by rw [hPQ]; exact dvd_mul_right 2 Q
   have hoddsol : ∀ z, z * z % P = c % P → z % 2 = 1 := by
     intro z hz
@@ -965,7 +969,7 @@ theorem sqrtCount_twoPow_le {e c : ℕ} (hc : c % 2 = 1) : sqrtCount (2 ^ e) c �
     have hyo := hoddsol y hy.2
     have hmod : y * y ≡ x₀ * x₀ [MOD P] := by unfold Nat.ModEq; rw [hx₀.2, hy.2]
     have hdvd : ((2 : ℤ) ^ e) ∣ ((x₀ : ℤ) - y) * ((x₀ : ℤ) + y) := by
-      have := (Nat.modEq_iff_dvd.mp hmod)
+      have := (Nat.modEq_iff_dvd.1 hmod)
       rw [hP] at this; push_cast at this
       have e1 : ((x₀ : ℤ) - y) * ((x₀ : ℤ) + y) = (x₀ : ℤ) * x₀ - y * y := by ring
       rw [e1]; exact this
@@ -973,7 +977,7 @@ theorem sqrtCount_twoPow_le {e c : ℕ} (hc : c % 2 = 1) : sqrtCount (2 ^ e) c �
     rcases two_pow_sq_eq he (by omega) (by omega) hdvd with h1 | h1
     · left
       have : ((Q : ℕ) : ℤ) ∣ (x₀ : ℤ) - y := by rw [hQZ]; exact h1
-      exact (Nat.modEq_iff_dvd).mpr this
+      exact (Nat.modEq_iff_dvd).2 this
     · right
       have : ((Q : ℕ) : ℤ) ∣ (x₀ : ℤ) + y := by rw [hQZ]; exact h1
       have h2 : Q ∣ y + x₀ := by
@@ -1060,8 +1064,8 @@ lemma twoFactor_mul {a b : ℕ} (h : Nat.Coprime a b) : twoFactor a * twoFactor 
     intro x y hx
     have hx8 : ¬ 8 ∣ x := fun h8 => hx (dvd_trans (by norm_num) h8)
     have hx4 : ¬ 4 ∣ x := fun h4 => hx (dvd_trans (by norm_num) h4)
-    have c8 : Nat.Coprime 8 x := Nat.Coprime.pow_left 3 ((Nat.Prime.coprime_iff_not_dvd Nat.prime_two).mpr hx)
-    have c4 : Nat.Coprime 4 x := Nat.Coprime.pow_left 2 ((Nat.Prime.coprime_iff_not_dvd Nat.prime_two).mpr hx)
+    have c8 : Nat.Coprime 8 x := Nat.Coprime.pow_left 3 ((Nat.Prime.coprime_iff_not_dvd Nat.prime_two).2 hx)
+    have c4 : Nat.Coprime 4 x := Nat.Coprime.pow_left 2 ((Nat.Prime.coprime_iff_not_dvd Nat.prime_two).2 hx)
     have e8 : 8 ∣ x * y ↔ 8 ∣ y := ⟨fun h => c8.dvd_of_dvd_mul_left h, fun h => dvd_mul_of_dvd_right h x⟩
     have e4 : 4 ∣ x * y ↔ 4 ∣ y := ⟨fun h => c4.dvd_of_dvd_mul_left h, fun h => dvd_mul_of_dvd_right h x⟩
     unfold twoFactor
@@ -1108,7 +1112,7 @@ theorem sqrtCount_le_rhoBound : ∀ b c, Nat.Coprime c b → sqrtCount b c ≤ r
         intro h
         have : p ∣ Nat.gcd c (p ^ n) := Nat.dvd_gcd h (dvd_pow_self p hn.ne')
         rw [hc] at this
-        exact hp.one_lt.ne' (Nat.dvd_one.mp this)
+        exact hp.one_lt.ne' (Nat.dvd_one.1 this)
       calc sqrtCount (p ^ n) c ≤ 2 := sqrtCount_oddPrimePow_le hp hp2 hpc
         _ = rhoBound (p ^ n) := by
           unfold rhoBound oddOmega
@@ -1119,7 +1123,7 @@ theorem sqrtCount_le_rhoBound : ∀ b c, Nat.Coprime c b → sqrtCount b c ≤ r
             exact hp2 this.symm
           have h8 : ¬ 8 ∣ p ^ n := fun h8 => h2 (dvd_trans (by norm_num) h8)
           have h4 : ¬ 4 ∣ p ^ n := fun h4 => h2 (dvd_trans (by norm_num) h4)
-          simp [twoFactor, h8, h4, Finset.filter_singleton, hp2]
+          simp [twoFactor, h8, h4, filter_singleton, hp2]
   | zero => intro c _; simp [sqrtCount]
   | one =>
     intro c _
@@ -1200,7 +1204,7 @@ theorem primeProd_le_prod : ∀ S : Finset ℕ, (∀ p ∈ S, p.Prime ∧ p ≠ 
         intro x hx
         have hxp := hS x hx
         have hxa : x ≤ a := by
-          rcases mem_insert.mp hx with rfl | hx'
+          rcases mem_insert.1 hx with rfl | hx'
           · exact le_refl _
           · exact (hlt x hx').le
         rw [List.mem_toFinset, List.mem_filter]
@@ -1231,7 +1235,7 @@ lemma coprime_two_prod_oddPF (b : ℕ) (n : ℕ) : Nat.Coprime (2 ^ n) (∏ p �
   rw [Nat.coprime_prod_right_iff]
   intro p hp
   have := oddPF_prime hp
-  exact (Nat.coprime_primes Nat.prime_two this.1).mpr (Ne.symm this.2)
+  exact (Nat.coprime_primes Nat.prime_two this.1).2 (Ne.symm this.2)
 
 /-- `W L = max {k ≤ 45 : primeProd k ≤ L}`. -/
 def W (L : ℕ) : ℕ := Nat.findGreatest (fun k => primeProd k ≤ L) 45
@@ -1310,17 +1314,17 @@ lemma sum_inv_sqrt_le (M : ℕ) : ∑ m ∈ Icc 1 M, (1 / √(m : ℝ)) ≤ 2 * 
   induction M with
   | zero => simp
   | succ M ih =>
-    rw [Finset.sum_Icc_succ_top (by omega)]
+    rw [sum_Icc_succ_top (by omega)]
     have hM : (0 : ℝ) ≤ M := by positivity
     have key : 1 / √((M + 1 : ℕ) : ℝ) ≤ 2 * √((M + 1 : ℕ) : ℝ) - 2 * √(M : ℝ) := by
       push_cast
-      have h1 : 0 < √((M : ℝ) + 1) := Real.sqrt_pos.mpr (by linarith)
+      have h1 : 0 < √((M : ℝ) + 1) := sqrt_pos.2 (by linarith)
       rw [div_le_iff₀ h1]
       have hsq : √(M : ℝ) * √((M : ℝ) + 1) ≤ (M : ℝ) + 1 / 2 := by
-        rw [← Real.sqrt_mul hM]
-        rw [Real.sqrt_le_left (by linarith)]
+        rw [← sqrt_mul hM]
+        rw [sqrt_le_left (by linarith)]
         nlinarith
-      have e1 : √((M : ℝ) + 1) * √((M : ℝ) + 1) = (M : ℝ) + 1 := Real.mul_self_sqrt (by linarith)
+      have e1 : √((M : ℝ) + 1) * √((M : ℝ) + 1) = (M : ℝ) + 1 := mul_self_sqrt (by linarith)
       nlinarith
     linarith
 
@@ -1335,7 +1339,7 @@ def rootSet (b m : ℕ) : Finset ℕ := (range b).filter (fun s => s * s * m % b
 lemma card_rootSet_le (b m : ℕ) : (rootSet b m).card ≤ rhoBound b := by
   by_cases hR : rootSet b m = ∅
   · rw [hR]; simp
-  obtain ⟨s₀, hs₀⟩ := nonempty_iff_ne_empty.mpr hR
+  obtain ⟨s₀, hs₀⟩ := nonempty_iff_ne_empty.2 hR
   simp only [rootSet, mem_filter, mem_range] at hs₀
   -- gcd(m, b) = 1 and gcd(s₀², b) = 1
   have hcop : Nat.Coprime (s₀ * s₀ * m) b := by
@@ -1355,7 +1359,7 @@ lemma card_rootSet_le (b m : ℕ) : (rootSet b m).card ≤ rhoBound b := by
         have h1 : x * x * m ≡ s₀ * s₀ * m [MOD b] := by
           unfold Nat.ModEq; rw [hx.2, hs₀.2]
         have h2 : x * x ≡ s₀ * s₀ [MOD b] :=
-          Nat.ModEq.cancel_right_of_coprime (Nat.coprime_comm.mp hm) h1
+          Nat.ModEq.cancel_right_of_coprime (Nat.coprime_comm.1 hm) h1
         exact h2
     _ ≤ rhoBound b := sqrtCount_le_rhoBound b _ hs
 
@@ -1404,7 +1408,7 @@ theorem card_exSet_le (N b Y : ℕ) (hb : 1 ≤ b) (hY : 1 ≤ Y) :
               calc m * ((Y + 1) * (Y + 1)) ≤ m * (p * p) := Nat.mul_le_mul_left _ (Nat.mul_le_mul hp1 hp1)
                 _ = a * b + 1 := by rw [hm]; ring
                 _ ≤ K := hab
-            · apply Nat.le_sqrt.mpr
+            · apply Nat.le_sqrt.2
               rw [Nat.le_div_iff_mul_le (by omega)]
               rw [show p * p * m = a * b + 1 by rw [hm]]; exact hab
             · simp only [rootSet, mem_filter, mem_range]
@@ -1424,8 +1428,8 @@ theorem card_exSet_le (N b Y : ℕ) (hb : 1 ≤ b) (hY : 1 ≤ Y) :
     calc (Pm m).card ≤ (rootSet b m).card * (Nat.sqrt (K / m) / b + 1) := card_mod_mem_le _ _ _
       _ ≤ rhoBound b * (Nat.sqrt (K / m) / b + 1) := Nat.mul_le_mul_right _ (card_rootSet_le b m)
   -- real estimate of the sum
-  have hb' : (1 : ℝ) ≤ b := by exact_mod_cast hb
-  have hY' : (1 : ℝ) ≤ Y := by exact_mod_cast hY
+  have hb' : (1 : ℝ) ≤ b := mod_cast hb
+  have hY' : (1 : ℝ) ≤ Y := mod_cast hY
   have hKpos : (0 : ℝ) < K := by positivity
   have hterm : ∀ m ∈ Icc 1 M, ((Nat.sqrt (K / m) / b + 1 : ℕ) : ℝ) ≤ √(K : ℝ) / b * (1 / √(m : ℝ)) + 1 := by
     intro m hm
@@ -1433,11 +1437,11 @@ theorem card_exSet_le (N b Y : ℕ) (hb : 1 ≤ b) (hY : 1 ≤ Y) :
     have hm0 : (0 : ℝ) < m := by exact_mod_cast hm.1
     push_cast
     have h1 : ((Nat.sqrt (K / m) / b : ℕ) : ℝ) ≤ (Nat.sqrt (K / m) : ℝ) / b := Nat.cast_div_le
-    have h2 : (Nat.sqrt (K / m) : ℝ) ≤ √((K / m : ℕ) : ℝ) := Real.nat_sqrt_le_real_sqrt
+    have h2 : (Nat.sqrt (K / m) : ℝ) ≤ √((K / m : ℕ) : ℝ) := nat_sqrt_le_real_sqrt
     have h3 : ((K / m : ℕ) : ℝ) ≤ (K : ℝ) / m := Nat.cast_div_le
-    have h4 : √((K / m : ℕ) : ℝ) ≤ √((K : ℝ) / m) := Real.sqrt_le_sqrt h3
+    have h4 : √((K / m : ℕ) : ℝ) ≤ √((K : ℝ) / m) := sqrt_le_sqrt h3
     have h5 : √((K : ℝ) / m) = √(K : ℝ) * (1 / √(m : ℝ)) := by
-      rw [Real.sqrt_div' _ hm0.le, div_eq_mul_one_div]
+      rw [sqrt_div' _ hm0.le, div_eq_mul_one_div]
     have hbpos : (0 : ℝ) < b := by linarith
     have : (Nat.sqrt (K / m) : ℝ) / b ≤ √(K : ℝ) / b * (1 / √(m : ℝ)) := by
       rw [div_mul_eq_mul_div, ← h5]
@@ -1449,9 +1453,9 @@ theorem card_exSet_le (N b Y : ℕ) (hb : 1 ≤ b) (hY : 1 ≤ Y) :
     have := (Nat.cast_div_le (m := K) (n := (Y + 1) * (Y + 1)) : ((K / ((Y + 1) * (Y + 1)) : ℕ) : ℝ) ≤ _)
     push_cast at this; rw [sq]; exact this
   have hsqM : √(M : ℝ) ≤ √(K : ℝ) / ((Y : ℝ) + 1) := by
-    rw [le_div_iff₀ (by positivity), ← Real.sqrt_sq (by positivity : (0:ℝ) ≤ (Y : ℝ) + 1),
-      ← Real.sqrt_mul (by positivity)]
-    apply Real.sqrt_le_sqrt
+    rw [le_div_iff₀ (by positivity), ← sqrt_sq (by positivity : (0:ℝ) ≤ (Y : ℝ) + 1),
+      ← sqrt_mul (by positivity)]
+    apply sqrt_le_sqrt
     calc (M : ℝ) * ((Y : ℝ) + 1) ^ 2 ≤ (K : ℝ) / ((Y : ℝ) + 1) ^ 2 * ((Y : ℝ) + 1) ^ 2 :=
           mul_le_mul_of_nonneg_right hMreal (by positivity)
       _ = K := by field_simp
@@ -1469,7 +1473,7 @@ theorem card_exSet_le (N b Y : ℕ) (hb : 1 ≤ b) (hY : 1 ≤ Y) :
     _ ≤ rhoBound b * (2 * (N + 1) / Y + (N * b + 1) / (Y : ℝ) ^ 2) := by
         apply mul_le_mul_of_nonneg_left _ (by positivity)
         have hKN : (K : ℝ) = N * b + 1 := by rw [hK]; push_cast; ring
-        have hsK : √(K : ℝ) * √(K : ℝ) = K := Real.mul_self_sqrt hKpos.le
+        have hsK : √(K : ℝ) * √(K : ℝ) = K := mul_self_sqrt hKpos.le
         have e1 : √(K : ℝ) / b * (2 * √(M : ℝ)) ≤ 2 * (N + 1) / Y := by
           calc √(K : ℝ) / b * (2 * √(M : ℝ)) ≤ √(K : ℝ) / b * (2 * (√(K : ℝ) / ((Y : ℝ) + 1))) := by
                 apply mul_le_mul_of_nonneg_left _ (by positivity); linarith
@@ -1508,9 +1512,9 @@ open Finset
 
 theorem pell_growth {m x₁ y₁ x₂ y₂ : ℕ} (h₁ : x₁ ^ 2 + 1 = m * y₁ ^ 2)
     (h₂ : x₂ ^ 2 + 1 = m * y₂ ^ 2) (hlt : x₁ < x₂) : 3 * x₁ ≤ x₂ := by
-  have H₁ : (x₁ : ℤ) ^ 2 + 1 = m * (y₁ : ℤ) ^ 2 := by exact_mod_cast h₁
-  have H₂ : (x₂ : ℤ) ^ 2 + 1 = m * (y₂ : ℤ) ^ 2 := by exact_mod_cast h₂
-  have hlt' : (x₁ : ℤ) < x₂ := by exact_mod_cast hlt
+  have H₁ : (x₁ : ℤ) ^ 2 + 1 = m * (y₁ : ℤ) ^ 2 := mod_cast h₁
+  have H₂ : (x₂ : ℤ) ^ 2 + 1 = m * (y₂ : ℤ) ^ 2 := mod_cast h₂
+  have hlt' : (x₁ : ℤ) < x₂ := mod_cast hlt
   have hx₁ : (0 : ℤ) ≤ x₁ := by positivity
   have hx₂ : (0 : ℤ) ≤ x₂ := by positivity
   have hy₁ : (0 : ℤ) ≤ y₁ := by positivity
@@ -1604,7 +1608,7 @@ lemma card_pellSet_le (m : ℕ) : ∀ N, (pellSet m N).card ≤ Nat.log 3 N + 1 
       have hsplit : pellSet m N ⊆ pellSet m (N / 3) ∪ (pellSet m N).filter (fun x => N / 3 < x) := by
         intro x hx
         by_cases h : N / 3 < x
-        · exact mem_union_right _ (mem_filter.mpr ⟨hx, h⟩)
+        · exact mem_union_right _ (mem_filter.2 ⟨hx, h⟩)
         · apply mem_union_left
           rw [mem_pellSet] at hx ⊢
           exact ⟨hx.1, by omega, hx.2.2⟩
@@ -1647,14 +1651,14 @@ theorem pellTail_le (N Y : ℕ) :
           · subst h0; simp at hm
           · exact h
         have hmM : m ≤ M := by
-          apply (Nat.le_div_iff_mul_le (by positivity)).mpr
+          apply (Nat.le_div_iff_mul_le (by positivity)).2
           have h1 : (Y + 1) ^ 2 ≤ p * p := by nlinarith
           have h2 : n ^ 2 + 1 ≤ N ^ 2 + 1 := by nlinarith
           calc m * (Y + 1) ^ 2 ≤ m * (p * p) := Nat.mul_le_mul_left _ h1
             _ = n ^ 2 + 1 := by rw [hm]; ring
             _ ≤ N ^ 2 + 1 := h2
         simp only [mem_biUnion, mem_Icc]
-        refine ⟨m, ⟨hm1, hmM⟩, mem_pellSet.mpr ⟨hn1, hnN, p, ?_⟩⟩
+        refine ⟨m, ⟨hm1, hmM⟩, mem_pellSet.2 ⟨hn1, hnN, p, ?_⟩⟩
         rw [hm]; ring
     _ ≤ ∑ m ∈ Icc 1 M, (pellSet m N).card := card_biUnion_le
     _ ≤ ∑ _m ∈ Icc 1 M, (Nat.log 3 N + 1) := sum_le_sum (fun m _ => card_pellSet_le m N)
@@ -1714,8 +1718,8 @@ lemma card_witRoots_le {b p : ℕ} (hp : p.Prime) : (witRoots b p).card ≤ 1 :=
     rw [card_le_one]
     intro r hr r' hr'
     simp only [witRoots, mem_filter, mem_range] at hr hr'
-    have h1 := (hc r).mp hr.2
-    have h2 := (hc r').mp hr'.2
+    have h1 := (hc r).1 hr.2
+    have h2 := (hc r').1 hr'.2
     rw [Nat.mod_eq_of_lt hr.1] at h1
     rw [Nat.mod_eq_of_lt hr'.1] at h2
     omega
@@ -1726,7 +1730,7 @@ lemma card_sqRoots_le {p : ℕ} (hp : p.Prime) (hodd : p ≠ 2) : (sqRoots p).ca
     intro h
     have h1 : p ∣ p * p - (p * p - 1) := Nat.dvd_sub (dvd_mul_right p p) h
     rw [Nat.sub_sub_self hpp] at h1
-    exact hp.one_lt.ne' (Nat.dvd_one.mp h1)
+    exact hp.one_lt.ne' (Nat.dvd_one.1 h1)
   have := sqrtCount_oddPrimePow_le (e := 2) hp hodd hpc
   unfold sqrtCount at this
   rw [pow_two] at this
@@ -1762,7 +1766,7 @@ lemma prime_mod_four_of_sq_dvd {p x : ℕ} (hp : p.Prime) (h : p * p ∣ x * x +
   have h3 : p % 4 ≠ 3 := by
     have := Fact.mk hp
     apply ZMod.mod_four_ne_three_of_sq_eq_neg_one (y := (x : ZMod p))
-    have : ((x * x + 1 : ℕ) : ZMod p) = 0 := (ZMod.natCast_eq_zero_iff _ _).mpr hdvd
+    have : ((x * x + 1 : ℕ) : ZMod p) = 0 := (natCast_eq_zero_iff _ _).2 hdvd
     push_cast at this
     linear_combination this
   rcases Nat.Prime.eq_two_or_odd hp with h2 | h2
@@ -1798,8 +1802,8 @@ def midP (z w : ℕ) (Q : ℕ → Prop) [DecidablePred Q] : Finset ℕ :=
 
 lemma coprime_sq_of_primes {p p' : ℕ} (hp : p.Prime) (hp' : p'.Prime) (h : p ≠ p') :
     Nat.Coprime (p * p) (p' * p') := by
-  have := (Nat.coprime_primes hp hp').mpr h
-  have h2 : Nat.Coprime (p * p) p' := Nat.coprime_mul_iff_left.mpr ⟨this, this⟩
+  have := (Nat.coprime_primes hp hp').2 h
+  have h2 : Nat.Coprime (p * p) p' := Nat.coprime_mul_iff_left.2 ⟨this, this⟩
   exact Nat.Coprime.mul_right h2 h2
 
 /-- One prime: `#{a ≤ N : a ≡ t (q), a mod p² ∈ R} ≤ |R| (N/q)/p² + |R|`. -/
@@ -1809,7 +1813,7 @@ lemma card_single_le (N q t p : ℕ) (R : Finset ℕ) (hq : 0 < q) (ht : t < q) 
       (R.card : ℝ) * ((N : ℝ) / q / (p * p)) + R.card := by
   have h := card_union_le N q t (fun p => p * p) (fun _ => R) {p} hq ht
     (by simp [hp.ne']) (fun p' hp' r hr => by
-      rw [mem_singleton] at hp'; subst hp'; exact mem_range.mp (hR hr))
+      rw [mem_singleton] at hp'; subst hp'; exact mem_range.1 (hR hr))
     (fun p' hp' => by rw [mem_singleton] at hp'; subst hp'; exact Nat.Coprime.mul_right hcop hcop)
     (fun p₁ h₁ p₂ h₂ hne => by rw [mem_singleton] at h₁ h₂; exact absurd (h₁.trans h₂.symm) hne)
   have hset : (Icc 1 N).filter (fun a => a % q = t ∧ ∃ p' ∈ ({p} : Finset ℕ), a % (p' * p') ∈ R) =
@@ -1854,10 +1858,10 @@ theorem classSieve_le (N q t z w c : ℕ) (Rs : ℕ → Finset ℕ) (Q : ℕ →
     have h2 := card_biUnion_le (s := midP z w Q) (t := B)
     exact_mod_cast h1.trans (Nat.add_le_add_left h2 _)
   -- small primes
-  have hsmallP : ∀ p ∈ smallP z Q, p.Prime ∧ Q p := fun p hp => (mem_filter.mp hp).2
+  have hsmallP : ∀ p ∈ smallP z Q, p.Prime ∧ Q p := fun p hp => (mem_filter.1 hp).2
   have hA := card_union_le N q t (fun p => p * p) Rs (smallP z Q) hq ht
     (fun p hp => Nat.mul_pos (hsmallP p hp).1.pos (hsmallP p hp).1.pos)
-    (fun p _ r hr => mem_range.mp (hRs p hr))
+    (fun p _ r hr => mem_range.1 (hRs p hr))
     (fun p hp => Nat.Coprime.mul_right (hcop p (hsmallP p hp).1 (hsmallP p hp).2)
       (hcop p (hsmallP p hp).1 (hsmallP p hp).2))
     (fun p hp p' hp' hne => coprime_sq_of_primes (hsmallP p hp).1 (hsmallP p' hp').1 hne)
@@ -1867,7 +1871,7 @@ theorem classSieve_le (N q t z w c : ℕ) (Rs : ℕ → Finset ℕ) (Q : ℕ →
     apply prod_le_prod
     · intro p hp
       have h2 : (2 : ℝ) ≤ p := by exact_mod_cast (hsmallP p hp).1.two_le
-      have : (c : ℝ) ≤ 4 := by exact_mod_cast hc
+      have : (c : ℝ) ≤ 4 := mod_cast hc
       rw [sub_nonneg, div_le_one (by positivity)]; nlinarith
     · intro p hp
       have hRp : ((Rs p).card : ℝ) ≤ c := by exact_mod_cast hRc p (hsmallP p hp).1 (hsmallP p hp).2
@@ -1890,7 +1894,7 @@ theorem classSieve_le (N q t z w c : ℕ) (Rs : ℕ → Finset ℕ) (Q : ℕ →
   -- medium primes
   have hB : ∀ p ∈ midP z w Q, ((B p).card : ℝ) ≤ (c : ℝ) * ((N : ℝ) / q / (p * p)) + c := by
     intro p hp
-    have hpQ := (mem_filter.mp hp).2
+    have hpQ := (mem_filter.1 hp).2
     have h := card_single_le N q t p (Rs p) hq ht hpQ.1.pos (hRs p) (hcop p hpQ.1 hpQ.2)
     have hRp : ((Rs p).card : ℝ) ≤ c := by exact_mod_cast hRc p hpQ.1 hpQ.2
     have : (0 : ℝ) ≤ (N : ℝ) / q / (p * p) := by positivity
@@ -1920,7 +1924,7 @@ lemma witness_cover (N b q pc Y : ℕ) (Tset excl : Finset ℕ) (Pa : ℕ → Pr
   obtain ⟨⟨ha1, haN⟩, hPa, hsq⟩ := ha
   obtain ⟨p, hp, hd⟩ := exists_prime_sq_dvd hsq
   have hpe : p ∉ excl := fun h => hexcl a hPa p h hd
-  have hR : a % (p * p) ∈ witRoots b p := (mod_mem_witRoots hp.pos a).mpr hd
+  have hR : a % (p * p) ∈ witRoots b p := (mod_mem_witRoots hp.pos a).2 hd
   by_cases hpc : p ≤ pc
   · apply mem_union_left; apply mem_union_left
     simp only [mem_biUnion, resPart, mem_filter, mem_Icc]
@@ -1985,7 +1989,7 @@ theorem badCount_le (N b q z pc Y : ℕ) (Tset excl : Finset ℕ) (Pa : ℕ → 
       (midSet N b pc Y).card + (exSet N b Y).card := by
     unfold badCount; omega
   have hcR : (badCount N Pa b : ℝ) ≤ ∑ t ∈ Tset, ((resPart N b q t pc excl).card : ℝ) +
-      ((midSet N b pc Y).card : ℝ) + ((exSet N b Y).card : ℝ) := by exact_mod_cast hcN
+      ((midSet N b pc Y).card : ℝ) + ((exSet N b Y).card : ℝ) := mod_cast hcN
   have hres : ∑ t ∈ Tset, ((resPart N b q t pc excl).card : ℝ) ≤ ∑ _t ∈ Tset,
       ((N : ℝ) / q * (1 - ∏ p ∈ smallP z (· ∉ excl), (1 - 1 / ((p : ℝ) * p))) +
         ((2 : ℝ) ^ (smallP z (· ∉ excl)).card - 1) +
@@ -2021,7 +2025,7 @@ lemma v_cover (N q pB Y : ℕ) (Tset : Finset ℕ) (Px : ℕ → Prop) [Decidabl
   obtain ⟨⟨hx1, hxN⟩, hPx, hsq⟩ := hx
   obtain ⟨p, hp, hd⟩ := exists_prime_sq_dvd hsq
   have hU := isU1_of_sq_dvd hp hd (hstar x hPx)
-  have hR : x % (p * p) ∈ sqRoots p := (mod_mem_sqRoots hp.pos x).mpr hd
+  have hR : x % (p * p) ∈ sqRoots p := (mod_mem_sqRoots hp.pos x).2 hd
   by_cases hpB : p ≤ pB
   · apply mem_union_left; apply mem_union_left
     simp only [mem_biUnion, vResPart, mem_filter, mem_Icc]
@@ -2060,7 +2064,7 @@ theorem vCount_le (N q zB pB Y : ℕ) (Tset : Finset ℕ) (Px : ℕ → Prop) [D
       (vMidSet N pB Y).card + (vPellSet N Y).card := by
     unfold vCount; omega
   have hcR : (vCount N Px : ℝ) ≤ ∑ t ∈ Tset, ((vResPart N q t pB).card : ℝ) +
-      ((vMidSet N pB Y).card : ℝ) + ((vPellSet N Y).card : ℝ) := by exact_mod_cast hcN
+      ((vMidSet N pB Y).card : ℝ) + ((vPellSet N Y).card : ℝ) := mod_cast hcN
   have hres : ∀ t ∈ Tset, ((vResPart N q t pB).card : ℝ) ≤
       (N : ℝ) / q * (1 - ∏ p ∈ smallP zB IsU1, (1 - 2 / ((p : ℝ) * p))) +
         ((3 : ℝ) ^ (smallP zB IsU1).card - 1) +
@@ -2109,7 +2113,7 @@ open Real Finset Chebyshev
 theorem card_primesLE_le (n : ℕ) (hn : 2 ≤ n) :
     ((Nat.primesLE n).card : ℝ) ≤ √(n : ℝ) + 2 * log 4 * n / log n := by
   set s := Nat.sqrt n with hs
-  have hn1 : (1 : ℝ) < n := by exact_mod_cast hn
+  have hn1 : (1 : ℝ) < n := mod_cast hn
   have hlogn : 0 < log (n : ℝ) := log_pos hn1
   have hsplit := card_filter_add_card_filter_not (s := Nat.primesLE n) (fun p => p ≤ s)
   -- primes ≤ √n
@@ -2122,8 +2126,8 @@ theorem card_primesLE_le (n : ℕ) (hn : 2 ≤ n) :
             simp only [mem_Icc]
             exact ⟨hp.1.2.one_lt.le, hp.2⟩
         _ = s := by simp
-    calc (((Nat.primesLE n).filter (fun p => p ≤ s)).card : ℝ) ≤ (s : ℝ) := by exact_mod_cast hc
-      _ ≤ √(n : ℝ) := Real.nat_sqrt_le_real_sqrt
+    calc (((Nat.primesLE n).filter (fun p => p ≤ s)).card : ℝ) ≤ (s : ℝ) := mod_cast hc
+      _ ≤ √(n : ℝ) := nat_sqrt_le_real_sqrt
   -- primes > √n: each has log p ≥ (log n) / 2
   set L := (Nat.primesLE n).filter (fun p => ¬ p ≤ s) with hL
   have hlogp : ∀ p ∈ L, log (n : ℝ) / 2 ≤ log p := by
@@ -2135,8 +2139,8 @@ theorem card_primesLE_le (n : ℕ) (hn : 2 ≤ n) :
       have : n ≤ p * p := le_trans hlt.le (Nat.mul_le_mul hsp hsp)
       rw [sq]; exact_mod_cast this
     have hp0 : (0 : ℝ) < p := by exact_mod_cast hp.1.2.pos
-    have := Real.log_le_log (by positivity) hnp
-    rw [Real.log_pow] at this
+    have := log_le_log (by positivity) hnp
+    rw [log_pow] at this
     push_cast at this
     linarith
   have h2 : (L.card : ℝ) * (log (n : ℝ) / 2) ≤ log 4 * n := by
@@ -2256,7 +2260,7 @@ lemma rep_sound {p k i : ℕ} (h : (rep p k).testBit i = true) : p ∣ i := by
     | zero => exact dvd_zero _
     | succ i => simp [rep, Nat.testBit_add_one] at h
   | succ k ih =>
-    simp only [rep, Nat.testBit_or, Nat.testBit_shiftLeft, Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq] at h
+    simp only [rep, Nat.testBit_or, Nat.testBit_shiftLeft, Bool.or_eq_true, and_eq_true, decide_eq_true_eq] at h
     rcases h with h | ⟨h1,h2⟩
     · exact ih h
     · have := dvd_add (dvd_mul_right p (2^k)) (ih h2)
@@ -2272,7 +2276,7 @@ lemma pop_eq (k x : ℕ) : pop k x = Nat.count (fun i => x.testBit i = true) (2^
     rw [pow_succ, Nat.mul_two, Nat.count_add, pop, ih, ih]; congr 1
     · rw [Nat.count_eq_card_filter_range, Nat.count_eq_card_filter_range]; congr 1
       apply filter_congr; intro i hi
-      simp [Nat.testBit_mod_two_pow, mem_range.mp hi]
+      simp [Nat.testBit_mod_two_pow, mem_range.1 hi]
     · simp
 
 def bad (w p : ℕ) := rep p ((w / p).log2 + 1) <<< (2*p)
@@ -2303,12 +2307,12 @@ def segBad (a S p : ℕ) : ℕ := rep p ((S / p).log2 + 1) <<< offs a p
 lemma segBad_false (a S p i : ℕ) (hp : 2 ≤ p) (hn : (a+i).Prime) : (segBad a S p).testBit i = false := by
   simp only [segBad, Nat.testBit_shiftLeft, Bool.and_eq_false_imp, decide_eq_true_eq]
   intro h1
-  apply Bool.eq_false_iff.mpr
+  apply Bool.eq_false_iff.2
   intro h2
   obtain ⟨hd, hge⟩ := offs_spec a p hp
   have hd2 := dvd_add hd (rep_sound h2)
   rw [show a + offs a p + (i - offs a p) = a + i by omega] at hd2
-  rcases (Nat.dvd_prime hn).mp hd2 with h | h <;> omega
+  rcases (Nat.dvd_prime hn).1 hd2 with h | h <;> omega
 
 def segCover (a S : ℕ) : List ℕ → ℕ
   | [] => 0
@@ -2331,7 +2335,7 @@ lemma segMask_true {a S i : ℕ} {ps : List ℕ} {u : Bool} (hp : ∀ p ∈ ps, 
     | true =>
       simp only [↓reduceIte, Nat.testBit_shiftLeft, Bool.and_eq_false_imp, decide_eq_true_eq]
       intro hn3
-      apply Bool.eq_false_iff.mpr
+      apply Bool.eq_false_iff.2
       intro ht
       have h4 := rep_sound ht
       have := hu rfl
@@ -2776,7 +2780,7 @@ lemma Ioc_succ (n : ℕ) : Ioc 0 (n + 1) = insert (n + 1) (Ioc 0 n) := by
   ext x; simp only [mem_Ioc, mem_insert]; omega
 
 lemma isPrimeB_of_isU1B {n : ℕ} (h : isU1B n = true) : isPrimeB n = true := by
-  unfold isU1B at h; simp only [Bool.and_eq_true] at h; exact h.1.1
+  unfold isU1B at h; simp only [and_eq_true] at h; exact h.1.1
 
 theorem stAt_spec (n : ℕ) :
     (stAt n).cp = (accP 0 n).card ∧ (stAt n).cu = (accU 0 n).card ∧
@@ -2791,8 +2795,8 @@ theorem stAt_spec (n : ℕ) :
     have hU : accU 0 (n + 1) = if isU1B (n + 1) = true then insert (n + 1) (accU 0 n)
         else accU 0 n := by
       unfold accU; rw [Ioc_succ, filter_insert]
-    have hnP : n + 1 ∉ accP 0 n := fun h => hnot (mem_filter.mp h).1
-    have hnU : n + 1 ∉ accU 0 n := fun h => hnot (mem_filter.mp h).1
+    have hnP : n + 1 ∉ accP 0 n := fun h => hnot (mem_filter.1 h).1
+    have hnU : n + 1 ∉ accU 0 n := fun h => hnot (mem_filter.1 h).1
     obtain ⟨h1, h2, h3, h4⟩ := ih
     simp only [stAt, stepSt]
     cases hp : isPrimeB (n + 1) with
@@ -2871,10 +2875,10 @@ lemma inv_sq_le_ceilK {p : ℕ} (hp : 1 ≤ p) : 1 / ((p : ℝ) * p) ≤ (ceilK 
     have hK : 1 ≤ KS := by unfold KS; norm_num
     generalize (KS + p * p - 1) / (p * p) * (p * p) = y at h1 ⊢
     omega
-  have hR : (KS : ℝ) ≤ (ceilK p : ℝ) * ((p : ℝ) * p) := by exact_mod_cast h
+  have hR : (KS : ℝ) ≤ (ceilK p : ℝ) * ((p : ℝ) * p) := mod_cast h
   have hK : (0 : ℝ) < KS := by unfold KS; positivity
   have hp' : (0 : ℝ) < (p : ℝ) * p := by
-    have : (1 : ℝ) ≤ p := by exact_mod_cast hp
+    have : (1 : ℝ) ≤ p := mod_cast hp
     nlinarith
   rw [div_le_div_iff₀ hp' hK]; linarith
 
@@ -2969,7 +2973,7 @@ lemma S2_tail_le {a : ℕ} (ha : 1 ≤ a) (P : Finset ℕ) (b : ℕ) (hP : P ⊆
 lemma logLo_le_log (x : ℕ) (hx : 1 ≤ x) : ((logLo x : ℚ) : ℝ) ≤ Real.log x := by
   unfold logLo log2Lo
   set k := Nat.log2 x
-  have hxR : (0 : ℝ) < x := by exact_mod_cast hx
+  have hxR : (0 : ℝ) < x := mod_cast hx
   have h2k : (0 : ℝ) < (2 : ℝ) ^ k := by positivity
   have hsplit : Real.log x = k * Real.log 2 + Real.log (x / 2 ^ k) := by
     rw [Real.log_div hxR.ne' h2k.ne', Real.log_pow]; ring
@@ -2995,14 +2999,14 @@ lemma card_primesIn_le_cheb (lo x : ℕ) (hx : 2 ≤ x) :
     ((primesIn lo x).card : ℝ) ≤ ((chebUp x : ℚ) : ℝ) := by
   have hsub : primesIn lo x ⊆ Nat.primesLE x := by
     intro p hp; simp only [primesIn, mem_filter, mem_Ioc] at hp
-    exact Nat.mem_primesLE.mpr ⟨hp.1.2, hp.2⟩
+    exact Nat.mem_primesLE.2 ⟨hp.1.2, hp.2⟩
   have h1 : ((primesIn lo x).card : ℝ) ≤ (Nat.primesLE x).card := by
     exact_mod_cast card_le_card hsub
   unfold chebUp
   split_ifs with hpos
   · have hc := card_primesLE_le x hx
     have hlo := logLo_le_log x (by omega)
-    have hposR : (0 : ℝ) < ((logLo x : ℚ) : ℝ) := by exact_mod_cast hpos
+    have hposR : (0 : ℝ) < ((logLo x : ℚ) : ℝ) := mod_cast hpos
     have hsq := sqrt_le_sqrtUp x
     have hl4 : Real.log 4 ≤ 13863 / 10000 := by
       rw [show (4 : ℝ) = 2 ^ 2 by norm_num, Real.log_pow]
@@ -3020,7 +3024,7 @@ lemma card_primesIn_le_cheb (lo x : ℕ) (hx : 2 ≤ x) :
   · have : (Nat.primesLE x).card ≤ x := by
       calc (Nat.primesLE x).card ≤ (Ioc 0 x).card := by
             apply card_le_card; intro p hp
-            have := Nat.mem_primesLE.mp hp
+            have := Nat.mem_primesLE.1 hp
             simp only [mem_Ioc]; exact ⟨this.2.pos, this.1⟩
         _ = x := by simp
     push_cast
@@ -3043,6 +3047,7 @@ lemma S2_union_le (A B : Finset ℕ) : S2 (A ∪ B) ≤ S2 A + S2 B := by
 def PC (u : Bool) (X : ℕ) : ℕ := ((Ico 0 (X + 1)).filter (LowSieve.PPred u)).card
 
 set_option maxRecDepth 100000 in
+section
 lemma SPR_two : ∀ p ∈ SPR, 2 ≤ p := by
   have h : SPR.all (fun p => decide (2 ≤ p)) = true := by decide +kernel
   intro p hp; simpa using List.all_eq_true.mp h p hp
@@ -3058,653 +3063,494 @@ lemma PC_zero (u : Bool) : PC u 0 = 0 := by
   simp only [mem_Ico] at hx; have := h.1; rw [show x = 0 by omega] at this; exact Nat.not_prime_zero this
 
 lemma PC_step (u : Bool) {x X c d e : ℕ} (hx : x ≤ X) (hp : PC u x ≤ c)
-    (h : ccnt u 64 (x + 1) (X - x) ≤ d) (he : c + d ≤ e) : PC u X ≤ e := by
+    (h : ccnt u 64 (x + 1) (X - x) ≤ d := by decide +kernel) (he : c + d ≤ e := by decide) : PC u X ≤ e := by
   have hs : Ico 0 (X + 1) = Ico 0 (x + 1) ∪ Ico (x + 1) (x + 1 + (X - x)) := by
     rw [Ico_union_Ico_eq_Ico (by omega) (by omega)]; congr 1; omega
   unfold PC at *; rw [hs, filter_union]
   have := (Finset.card_union_le _ _).trans (Nat.add_le_add hp ((ccnt_sound u 64 _ _).trans h)); omega
-set_option maxRecDepth 100000 in
 def short0 : PC false 10315 ≤ 1266 ∧ PC true 10315 ≤ 627 :=
-  ⟨PC_step false (x := 0) (by decide) (PC_zero false).le (d := 1266) (by decide +kernel) (by decide),
-   PC_step true (x := 0) (by decide) (PC_zero true).le (d := 627) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 0) (by decide) (PC_zero false).le (d := 1266),
+   PC_step true (x := 0) (by decide) (PC_zero true).le (d := 627)⟩
 def short1 : PC false 10896 ≤ 1326 ∧ PC true 10896 ≤ 655 :=
-  ⟨PC_step false (x := 10315) (by decide) short0.1 (d := 60) (by decide +kernel) (by decide),
-   PC_step true (x := 10315) (by decide) short0.2 (d := 28) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 10315) (by decide) short0.1 (d := 60),
+   PC_step true (x := 10315) (by decide) short0.2 (d := 28)⟩
 def short2 : PC false 11255 ≤ 1361 ∧ PC true 11255 ≤ 672 :=
-  ⟨PC_step false (x := 10896) (by decide) short1.1 (d := 35) (by decide +kernel) (by decide),
-   PC_step true (x := 10896) (by decide) short1.2 (d := 17) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 10896) (by decide) short1.1 (d := 35),
+   PC_step true (x := 10896) (by decide) short1.2 (d := 17)⟩
 def short3 : PC false 12070 ≤ 1445 ∧ PC true 12070 ≤ 712 :=
-  ⟨PC_step false (x := 11255) (by decide) short2.1 (d := 84) (by decide +kernel) (by decide),
-   PC_step true (x := 11255) (by decide) short2.2 (d := 40) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 11255) (by decide) short2.1 (d := 84),
+   PC_step true (x := 11255) (by decide) short2.2 (d := 40)⟩
 def short4 : PC false 274214 ≤ 23979 ∧ PC true 274214 ≤ 11970 :=
-  ⟨PC_step false (x := 12070) (by decide) short3.1 (d := 22534) (by decide +kernel) (by decide),
-   PC_step true (x := 12070) (by decide) short3.2 (d := 11258) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 12070) (by decide) short3.1 (d := 22534),
+   PC_step true (x := 12070) (by decide) short3.2 (d := 11258)⟩
 def short5 : PC false 536358 ≤ 44301 ∧ PC true 536358 ≤ 22126 :=
-  ⟨PC_step false (x := 274214) (by decide) short4.1 (d := 20322) (by decide +kernel) (by decide),
-   PC_step true (x := 274214) (by decide) short4.2 (d := 10156) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 274214) (by decide) short4.1 (d := 20322),
+   PC_step true (x := 274214) (by decide) short4.2 (d := 10156)⟩
 def short6 : PC false 798502 ≤ 63849 ∧ PC true 798502 ≤ 31864 :=
-  ⟨PC_step false (x := 536358) (by decide) short5.1 (d := 19548) (by decide +kernel) (by decide),
-   PC_step true (x := 536358) (by decide) short5.2 (d := 9738) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 536358) (by decide) short5.1 (d := 19548),
+   PC_step true (x := 536358) (by decide) short5.2 (d := 9738)⟩
 def short7 : PC false 1060646 ≤ 82885 ∧ PC true 1060646 ≤ 41389 :=
-  ⟨PC_step false (x := 798502) (by decide) short6.1 (d := 19036) (by decide +kernel) (by decide),
-   PC_step true (x := 798502) (by decide) short6.2 (d := 9525) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 798502) (by decide) short6.1 (d := 19036),
+   PC_step true (x := 798502) (by decide) short6.2 (d := 9525)⟩
 def short8 : PC false 1322790 ≤ 101645 ∧ PC true 1322790 ≤ 50773 :=
-  ⟨PC_step false (x := 1060646) (by decide) short7.1 (d := 18760) (by decide +kernel) (by decide),
-   PC_step true (x := 1060646) (by decide) short7.2 (d := 9384) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 1060646) (by decide) short7.1 (d := 18760),
+   PC_step true (x := 1060646) (by decide) short7.2 (d := 9384)⟩
 def short9 : PC false 1584934 ≤ 120099 ∧ PC true 1584934 ≤ 60002 :=
-  ⟨PC_step false (x := 1322790) (by decide) short8.1 (d := 18454) (by decide +kernel) (by decide),
-   PC_step true (x := 1322790) (by decide) short8.2 (d := 9229) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 1322790) (by decide) short8.1 (d := 18454),
+   PC_step true (x := 1322790) (by decide) short8.2 (d := 9229)⟩
 def short10 : PC false 1847078 ≤ 138338 ∧ PC true 1847078 ≤ 69131 :=
-  ⟨PC_step false (x := 1584934) (by decide) short9.1 (d := 18239) (by decide +kernel) (by decide),
-   PC_step true (x := 1584934) (by decide) short9.2 (d := 9129) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 1584934) (by decide) short9.1 (d := 18239),
+   PC_step true (x := 1584934) (by decide) short9.2 (d := 9129)⟩
 def short11 : PC false 2097152 ≤ 155612 ∧ PC true 2097152 ≤ 77781 :=
-  ⟨PC_step false (x := 1847078) (by decide) short10.1 (d := 17274) (by decide +kernel) (by decide),
-   PC_step true (x := 1847078) (by decide) short10.2 (d := 8650) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 1847078) (by decide) short10.1 (d := 17274),
+   PC_step true (x := 1847078) (by decide) short10.2 (d := 8650)⟩
 def short12 : PC false 2180391 ≤ 161351 ∧ PC true 2180391 ≤ 80619 :=
-  ⟨PC_step false (x := 2097152) (by decide) short11.1 (d := 5739) (by decide +kernel) (by decide),
-   PC_step true (x := 2097152) (by decide) short11.2 (d := 2838) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 2097152) (by decide) short11.1 (d := 5739),
+   PC_step true (x := 2097152) (by decide) short11.2 (d := 2838)⟩
 def short13 : PC false 2200504 ≤ 162694 ∧ PC true 2200504 ≤ 81302 :=
-  ⟨PC_step false (x := 2180391) (by decide) short12.1 (d := 1343) (by decide +kernel) (by decide),
-   PC_step true (x := 2180391) (by decide) short12.2 (d := 683) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 2180391) (by decide) short12.1 (d := 1343),
+   PC_step true (x := 2180391) (by decide) short12.2 (d := 683)⟩
 def short14 : PC false 2242025 ≤ 165537 ∧ PC true 2242025 ≤ 82710 :=
-  ⟨PC_step false (x := 2200504) (by decide) short13.1 (d := 2843) (by decide +kernel) (by decide),
-   PC_step true (x := 2200504) (by decide) short13.2 (d := 1408) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 2200504) (by decide) short13.1 (d := 2843),
+   PC_step true (x := 2200504) (by decide) short13.2 (d := 1408)⟩
 def short15 : PC false 2434336 ≤ 178614 ∧ PC true 2434336 ≤ 89202 :=
-  ⟨PC_step false (x := 2242025) (by decide) short14.1 (d := 13077) (by decide +kernel) (by decide),
-   PC_step true (x := 2242025) (by decide) short14.2 (d := 6492) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 2242025) (by decide) short14.1 (d := 13077),
+   PC_step true (x := 2242025) (by decide) short14.2 (d := 6492)⟩
 def short16 : PC false 2452644 ≤ 179864 ∧ PC true 2452644 ≤ 89829 :=
-  ⟨PC_step false (x := 2434336) (by decide) short15.1 (d := 1250) (by decide +kernel) (by decide),
-   PC_step true (x := 2434336) (by decide) short15.2 (d := 627) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 2434336) (by decide) short15.1 (d := 1250),
+   PC_step true (x := 2434336) (by decide) short15.2 (d := 627)⟩
 def short17 : PC false 2484824 ≤ 182031 ∧ PC true 2484824 ≤ 90929 :=
-  ⟨PC_step false (x := 2452644) (by decide) short16.1 (d := 2167) (by decide +kernel) (by decide),
-   PC_step true (x := 2452644) (by decide) short16.2 (d := 1100) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 2452644) (by decide) short16.1 (d := 2167),
+   PC_step true (x := 2452644) (by decide) short16.2 (d := 1100)⟩
 def short18 : PC false 2746968 ≤ 199795 ∧ PC true 2746968 ≤ 99825 :=
-  ⟨PC_step false (x := 2484824) (by decide) short17.1 (d := 17764) (by decide +kernel) (by decide),
-   PC_step true (x := 2484824) (by decide) short17.2 (d := 8896) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 2484824) (by decide) short17.1 (d := 17764),
+   PC_step true (x := 2484824) (by decide) short17.2 (d := 8896)⟩
 def short19 : PC false 2942026 ≤ 212930 ∧ PC true 2942026 ≤ 106352 :=
-  ⟨PC_step false (x := 2746968) (by decide) short18.1 (d := 13135) (by decide +kernel) (by decide),
-   PC_step true (x := 2746968) (by decide) short18.2 (d := 6527) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 2746968) (by decide) short18.1 (d := 13135),
+   PC_step true (x := 2746968) (by decide) short18.2 (d := 6527)⟩
 def short20 : PC false 2984016 ≤ 215741 ∧ PC true 2984016 ≤ 107762 :=
-  ⟨PC_step false (x := 2942026) (by decide) short19.1 (d := 2811) (by decide +kernel) (by decide),
-   PC_step true (x := 2942026) (by decide) short19.2 (d := 1410) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 2942026) (by decide) short19.1 (d := 2811),
+   PC_step true (x := 2942026) (by decide) short19.2 (d := 1410)⟩
 def short21 : PC false 2997538 ≤ 216642 ∧ PC true 2997538 ≤ 108203 :=
-  ⟨PC_step false (x := 2984016) (by decide) short20.1 (d := 901) (by decide +kernel) (by decide),
-   PC_step true (x := 2984016) (by decide) short20.2 (d := 441) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 2984016) (by decide) short20.1 (d := 901),
+   PC_step true (x := 2984016) (by decide) short20.2 (d := 441)⟩
 def short22 : PC false 3259682 ≤ 234219 ∧ PC true 3259682 ≤ 117030 :=
-  ⟨PC_step false (x := 2997538) (by decide) short21.1 (d := 17577) (by decide +kernel) (by decide),
-   PC_step true (x := 2997538) (by decide) short21.2 (d := 8827) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 2997538) (by decide) short21.1 (d := 17577),
+   PC_step true (x := 2997538) (by decide) short21.2 (d := 8827)⟩
 def short23 : PC false 3521826 ≤ 251582 ∧ PC true 3521826 ≤ 125726 :=
-  ⟨PC_step false (x := 3259682) (by decide) short22.1 (d := 17363) (by decide +kernel) (by decide),
-   PC_step true (x := 3259682) (by decide) short22.2 (d := 8696) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 3259682) (by decide) short22.1 (d := 17363),
+   PC_step true (x := 3259682) (by decide) short22.2 (d := 8696)⟩
 def short24 : PC false 3783970 ≤ 268928 ∧ PC true 3783970 ≤ 134381 :=
-  ⟨PC_step false (x := 3521826) (by decide) short23.1 (d := 17346) (by decide +kernel) (by decide),
-   PC_step true (x := 3521826) (by decide) short23.2 (d := 8655) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 3521826) (by decide) short23.1 (d := 17346),
+   PC_step true (x := 3521826) (by decide) short23.2 (d := 8655)⟩
 def short25 : PC false 3923628 ≤ 278152 ∧ PC true 3923628 ≤ 138997 :=
-  ⟨PC_step false (x := 3783970) (by decide) short24.1 (d := 9224) (by decide +kernel) (by decide),
-   PC_step true (x := 3783970) (by decide) short24.2 (d := 4616) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 3783970) (by decide) short24.1 (d := 9224),
+   PC_step true (x := 3783970) (by decide) short24.2 (d := 4616)⟩
 def short26 : PC false 3944157 ≤ 279528 ∧ PC true 3944157 ≤ 139691 :=
-  ⟨PC_step false (x := 3923628) (by decide) short25.1 (d := 1376) (by decide +kernel) (by decide),
-   PC_step true (x := 3923628) (by decide) short25.2 (d := 694) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 3923628) (by decide) short25.1 (d := 1376),
+   PC_step true (x := 3923628) (by decide) short25.2 (d := 694)⟩
 def short27 : PC false 3997661 ≤ 282992 ∧ PC true 3997661 ≤ 141425 :=
-  ⟨PC_step false (x := 3944157) (by decide) short26.1 (d := 3464) (by decide +kernel) (by decide),
-   PC_step true (x := 3944157) (by decide) short26.2 (d := 1734) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 3944157) (by decide) short26.1 (d := 3464),
+   PC_step true (x := 3944157) (by decide) short26.2 (d := 1734)⟩
 def short28 : PC false 4194304 ≤ 295948 ∧ PC true 4194304 ≤ 147938 :=
-  ⟨PC_step false (x := 3997661) (by decide) short27.1 (d := 12956) (by decide +kernel) (by decide),
-   PC_step true (x := 3997661) (by decide) short27.2 (d := 6513) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 3997661) (by decide) short27.1 (d := 12956),
+   PC_step true (x := 3997661) (by decide) short27.2 (d := 6513)⟩
 def short29 : PC false 4456448 ≤ 313086 ∧ PC true 4456448 ≤ 156499 :=
-  ⟨PC_step false (x := 4194304) (by decide) short28.1 (d := 17138) (by decide +kernel) (by decide),
-   PC_step true (x := 4194304) (by decide) short28.2 (d := 8561) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 4194304) (by decide) short28.1 (d := 17138),
+   PC_step true (x := 4194304) (by decide) short28.2 (d := 8561)⟩
 def short30 : PC false 4718592 ≤ 330178 ∧ PC true 4718592 ≤ 165054 :=
-  ⟨PC_step false (x := 4456448) (by decide) short29.1 (d := 17092) (by decide +kernel) (by decide),
-   PC_step true (x := 4456448) (by decide) short29.2 (d := 8555) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 4456448) (by decide) short29.1 (d := 17092),
+   PC_step true (x := 4456448) (by decide) short29.2 (d := 8555)⟩
 def short31 : PC false 4980736 ≤ 347260 ∧ PC true 4980736 ≤ 173554 :=
-  ⟨PC_step false (x := 4718592) (by decide) short30.1 (d := 17082) (by decide +kernel) (by decide),
-   PC_step true (x := 4718592) (by decide) short30.2 (d := 8500) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 4718592) (by decide) short30.1 (d := 17082),
+   PC_step true (x := 4718592) (by decide) short30.2 (d := 8500)⟩
 def short32 : PC false 5242880 ≤ 364196 ∧ PC true 5242880 ≤ 182017 :=
-  ⟨PC_step false (x := 4980736) (by decide) short31.1 (d := 16936) (by decide +kernel) (by decide),
-   PC_step true (x := 4980736) (by decide) short31.2 (d := 8463) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 4980736) (by decide) short31.1 (d := 16936),
+   PC_step true (x := 4980736) (by decide) short31.2 (d := 8463)⟩
 def short33 : PC false 5505024 ≤ 381114 ∧ PC true 5505024 ≤ 190450 :=
-  ⟨PC_step false (x := 5242880) (by decide) short32.1 (d := 16918) (by decide +kernel) (by decide),
-   PC_step true (x := 5242880) (by decide) short32.2 (d := 8433) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 5242880) (by decide) short32.1 (d := 16918),
+   PC_step true (x := 5242880) (by decide) short32.2 (d := 8433)⟩
 def short34 : PC false 5767168 ≤ 397907 ∧ PC true 5767168 ≤ 198850 :=
-  ⟨PC_step false (x := 5505024) (by decide) short33.1 (d := 16793) (by decide +kernel) (by decide),
-   PC_step true (x := 5505024) (by decide) short33.2 (d := 8400) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 5505024) (by decide) short33.1 (d := 16793),
+   PC_step true (x := 5505024) (by decide) short33.2 (d := 8400)⟩
 def short35 : PC false 6029312 ≤ 414772 ∧ PC true 6029312 ≤ 207290 :=
-  ⟨PC_step false (x := 5767168) (by decide) short34.1 (d := 16865) (by decide +kernel) (by decide),
-   PC_step true (x := 5767168) (by decide) short34.2 (d := 8440) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 5767168) (by decide) short34.1 (d := 16865),
+   PC_step true (x := 5767168) (by decide) short34.2 (d := 8440)⟩
 def short36 : PC false 6088338 ≤ 418491 ∧ PC true 6088338 ≤ 209155 :=
-  ⟨PC_step false (x := 6029312) (by decide) short35.1 (d := 3719) (by decide +kernel) (by decide),
-   PC_step true (x := 6029312) (by decide) short35.2 (d := 1865) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 6029312) (by decide) short35.1 (d := 3719),
+   PC_step true (x := 6029312) (by decide) short35.2 (d := 1865)⟩
 def short37 : PC false 6120195 ≤ 420547 ∧ PC true 6120195 ≤ 210169 :=
-  ⟨PC_step false (x := 6088338) (by decide) short36.1 (d := 2056) (by decide +kernel) (by decide),
-   PC_step true (x := 6088338) (by decide) short36.2 (d := 1014) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 6088338) (by decide) short36.1 (d := 2056),
+   PC_step true (x := 6088338) (by decide) short36.2 (d := 1014)⟩
 def short38 : PC false 6203217 ≤ 425859 ∧ PC true 6203217 ≤ 212829 :=
-  ⟨PC_step false (x := 6120195) (by decide) short37.1 (d := 5312) (by decide +kernel) (by decide),
-   PC_step true (x := 6120195) (by decide) short37.2 (d := 2660) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 6120195) (by decide) short37.1 (d := 5312),
+   PC_step true (x := 6120195) (by decide) short37.2 (d := 2660)⟩
 def short39 : PC false 6291456 ≤ 431503 ∧ PC true 6291456 ≤ 215680 :=
-  ⟨PC_step false (x := 6203217) (by decide) short38.1 (d := 5644) (by decide +kernel) (by decide),
-   PC_step true (x := 6203217) (by decide) short38.2 (d := 2851) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 6203217) (by decide) short38.1 (d := 5644),
+   PC_step true (x := 6203217) (by decide) short38.2 (d := 2851)⟩
 def short40 : PC false 6553600 ≤ 448183 ∧ PC true 6553600 ≤ 223963 :=
-  ⟨PC_step false (x := 6291456) (by decide) short39.1 (d := 16680) (by decide +kernel) (by decide),
-   PC_step true (x := 6291456) (by decide) short39.2 (d := 8283) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 6291456) (by decide) short39.1 (d := 16680),
+   PC_step true (x := 6291456) (by decide) short39.2 (d := 8283)⟩
 def short41 : PC false 6815744 ≤ 464882 ∧ PC true 6815744 ≤ 232367 :=
-  ⟨PC_step false (x := 6553600) (by decide) short40.1 (d := 16699) (by decide +kernel) (by decide),
-   PC_step true (x := 6553600) (by decide) short40.2 (d := 8404) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 6553600) (by decide) short40.1 (d := 16699),
+   PC_step true (x := 6553600) (by decide) short40.2 (d := 8404)⟩
 def short42 : PC false 7077888 ≤ 481616 ∧ PC true 7077888 ≤ 240753 :=
-  ⟨PC_step false (x := 6815744) (by decide) short41.1 (d := 16734) (by decide +kernel) (by decide),
-   PC_step true (x := 6815744) (by decide) short41.2 (d := 8386) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 6815744) (by decide) short41.1 (d := 16734),
+   PC_step true (x := 6815744) (by decide) short41.2 (d := 8386)⟩
 def short43 : PC false 7326303 ≤ 497329 ∧ PC true 7326303 ≤ 248557 :=
-  ⟨PC_step false (x := 7077888) (by decide) short42.1 (d := 15713) (by decide +kernel) (by decide),
-   PC_step true (x := 7077888) (by decide) short42.2 (d := 7804) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 7077888) (by decide) short42.1 (d := 15713),
+   PC_step true (x := 7077888) (by decide) short42.2 (d := 7804)⟩
 def short44 : PC false 7478251 ≤ 506904 ∧ PC true 7478251 ≤ 253305 :=
-  ⟨PC_step false (x := 7326303) (by decide) short43.1 (d := 9575) (by decide +kernel) (by decide),
-   PC_step true (x := 7326303) (by decide) short43.2 (d := 4748) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 7326303) (by decide) short43.1 (d := 9575),
+   PC_step true (x := 7326303) (by decide) short43.2 (d := 4748)⟩
 def short45 : PC false 7517380 ≤ 509355 ∧ PC true 7517380 ≤ 254544 :=
-  ⟨PC_step false (x := 7478251) (by decide) short44.1 (d := 2451) (by decide +kernel) (by decide),
-   PC_step true (x := 7478251) (by decide) short44.2 (d := 1239) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 7478251) (by decide) short44.1 (d := 2451),
+   PC_step true (x := 7478251) (by decide) short44.2 (d := 1239)⟩
 def short46 : PC false 7779524 ≤ 525882 ∧ PC true 7779524 ≤ 262836 :=
-  ⟨PC_step false (x := 7517380) (by decide) short45.1 (d := 16527) (by decide +kernel) (by decide),
-   PC_step true (x := 7517380) (by decide) short45.2 (d := 8292) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 7517380) (by decide) short45.1 (d := 16527),
+   PC_step true (x := 7517380) (by decide) short45.2 (d := 8292)⟩
 def short47 : PC false 8039387 ≤ 542218 ∧ PC true 8039387 ≤ 270970 :=
-  ⟨PC_step false (x := 7779524) (by decide) short46.1 (d := 16336) (by decide +kernel) (by decide),
-   PC_step true (x := 7779524) (by decide) short46.2 (d := 8134) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 7779524) (by decide) short46.1 (d := 16336),
+   PC_step true (x := 7779524) (by decide) short46.2 (d := 8134)⟩
 def short48 : PC false 8141857 ≤ 548648 ∧ PC true 8141857 ≤ 274199 :=
-  ⟨PC_step false (x := 8039387) (by decide) short47.1 (d := 6430) (by decide +kernel) (by decide),
-   PC_step true (x := 8039387) (by decide) short47.2 (d := 3229) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 8039387) (by decide) short47.1 (d := 6430),
+   PC_step true (x := 8039387) (by decide) short47.2 (d := 3229)⟩
 def short49 : PC false 8252304 ≤ 555625 ∧ PC true 8252304 ≤ 277681 :=
-  ⟨PC_step false (x := 8141857) (by decide) short48.1 (d := 6977) (by decide +kernel) (by decide),
-   PC_step true (x := 8141857) (by decide) short48.2 (d := 3482) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 8141857) (by decide) short48.1 (d := 6977),
+   PC_step true (x := 8141857) (by decide) short48.2 (d := 3482)⟩
 def short50 : PC false 8388608 ≤ 564164 ∧ PC true 8388608 ≤ 281913 :=
-  ⟨PC_step false (x := 8252304) (by decide) short49.1 (d := 8539) (by decide +kernel) (by decide),
-   PC_step true (x := 8252304) (by decide) short49.2 (d := 4232) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 8252304) (by decide) short49.1 (d := 8539),
+   PC_step true (x := 8252304) (by decide) short49.2 (d := 4232)⟩
 def short51 : PC false 8423457 ≤ 566354 ∧ PC true 8423457 ≤ 283023 :=
-  ⟨PC_step false (x := 8388608) (by decide) short50.1 (d := 2190) (by decide +kernel) (by decide),
-   PC_step true (x := 8388608) (by decide) short50.2 (d := 1110) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 8388608) (by decide) short50.1 (d := 2190),
+   PC_step true (x := 8388608) (by decide) short50.2 (d := 1110)⟩
 def short52 : PC false 8685601 ≤ 582805 ∧ PC true 8685601 ≤ 291240 :=
-  ⟨PC_step false (x := 8423457) (by decide) short51.1 (d := 16451) (by decide +kernel) (by decide),
-   PC_step true (x := 8423457) (by decide) short51.2 (d := 8217) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 8423457) (by decide) short51.1 (d := 16451),
+   PC_step true (x := 8423457) (by decide) short51.2 (d := 8217)⟩
 def short53 : PC false 8898505 ≤ 596129 ∧ PC true 8898505 ≤ 297935 :=
-  ⟨PC_step false (x := 8685601) (by decide) short52.1 (d := 13324) (by decide +kernel) (by decide),
-   PC_step true (x := 8685601) (by decide) short52.2 (d := 6695) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 8685601) (by decide) short52.1 (d := 13324),
+   PC_step true (x := 8685601) (by decide) short52.2 (d := 6695)⟩
 def short54 : PC false 8945065 ≤ 599049 ∧ PC true 8945065 ≤ 299390 :=
-  ⟨PC_step false (x := 8898505) (by decide) short53.1 (d := 2920) (by decide +kernel) (by decide),
-   PC_step true (x := 8898505) (by decide) short53.2 (d := 1455) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 8898505) (by decide) short53.1 (d := 2920),
+   PC_step true (x := 8898505) (by decide) short53.2 (d := 1455)⟩
 def short55 : PC false 9066408 ≤ 606560 ∧ PC true 9066408 ≤ 303096 :=
-  ⟨PC_step false (x := 8945065) (by decide) short54.1 (d := 7511) (by decide +kernel) (by decide),
-   PC_step true (x := 8945065) (by decide) short54.2 (d := 3706) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 8945065) (by decide) short54.1 (d := 7511),
+   PC_step true (x := 8945065) (by decide) short54.2 (d := 3706)⟩
 def short56 : PC false 9077976 ≤ 607289 ∧ PC true 9077976 ≤ 303472 :=
-  ⟨PC_step false (x := 9066408) (by decide) short55.1 (d := 729) (by decide +kernel) (by decide),
-   PC_step true (x := 9066408) (by decide) short55.2 (d := 376) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 9066408) (by decide) short55.1 (d := 729),
+   PC_step true (x := 9066408) (by decide) short55.2 (d := 376)⟩
 def short57 : PC false 9191713 ≤ 614394 ∧ PC true 9191713 ≤ 307074 :=
-  ⟨PC_step false (x := 9077976) (by decide) short56.1 (d := 7105) (by decide +kernel) (by decide),
-   PC_step true (x := 9077976) (by decide) short56.2 (d := 3602) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 9077976) (by decide) short56.1 (d := 7105),
+   PC_step true (x := 9077976) (by decide) short56.2 (d := 3602)⟩
 def short58 : PC false 9239807 ≤ 617422 ∧ PC true 9239807 ≤ 308576 :=
-  ⟨PC_step false (x := 9191713) (by decide) short57.1 (d := 3028) (by decide +kernel) (by decide),
-   PC_step true (x := 9191713) (by decide) short57.2 (d := 1502) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 9191713) (by decide) short57.1 (d := 3028),
+   PC_step true (x := 9191713) (by decide) short57.2 (d := 1502)⟩
 def short59 : PC false 9365148 ≤ 625250 ∧ PC true 9365148 ≤ 312500 :=
-  ⟨PC_step false (x := 9239807) (by decide) short58.1 (d := 7828) (by decide +kernel) (by decide),
-   PC_step true (x := 9239807) (by decide) short58.2 (d := 3924) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 9239807) (by decide) short58.1 (d := 7828),
+   PC_step true (x := 9239807) (by decide) short58.2 (d := 3924)⟩
 def short60 : PC false 9627292 ≤ 641543 ∧ PC true 9627292 ≤ 320651 :=
-  ⟨PC_step false (x := 9365148) (by decide) short59.1 (d := 16293) (by decide +kernel) (by decide),
-   PC_step true (x := 9365148) (by decide) short59.2 (d := 8151) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 9365148) (by decide) short59.1 (d := 16293),
+   PC_step true (x := 9365148) (by decide) short59.2 (d := 8151)⟩
 def short61 : PC false 9889436 ≤ 657787 ∧ PC true 9889436 ≤ 328779 :=
-  ⟨PC_step false (x := 9627292) (by decide) short60.1 (d := 16244) (by decide +kernel) (by decide),
-   PC_step true (x := 9627292) (by decide) short60.2 (d := 8128) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 9627292) (by decide) short60.1 (d := 16244),
+   PC_step true (x := 9627292) (by decide) short60.2 (d := 8128)⟩
 def short62 : PC false 10151580 ≤ 674035 ∧ PC true 10151580 ≤ 336898 :=
-  ⟨PC_step false (x := 9889436) (by decide) short61.1 (d := 16248) (by decide +kernel) (by decide),
-   PC_step true (x := 9889436) (by decide) short61.2 (d := 8119) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 9889436) (by decide) short61.1 (d := 16248),
+   PC_step true (x := 9889436) (by decide) short61.2 (d := 8119)⟩
 def short63 : PC false 10250726 ≤ 680108 ∧ PC true 10250726 ≤ 339942 :=
-  ⟨PC_step false (x := 10151580) (by decide) short62.1 (d := 6073) (by decide +kernel) (by decide),
-   PC_step true (x := 10151580) (by decide) short62.2 (d := 3044) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 10151580) (by decide) short62.1 (d := 6073),
+   PC_step true (x := 10151580) (by decide) short62.2 (d := 3044)⟩
 def short64 : PC false 10304362 ≤ 683441 ∧ PC true 10304362 ≤ 341587 :=
-  ⟨PC_step false (x := 10250726) (by decide) short63.1 (d := 3333) (by decide +kernel) (by decide),
-   PC_step true (x := 10250726) (by decide) short63.2 (d := 1645) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 10250726) (by decide) short63.1 (d := 3333),
+   PC_step true (x := 10250726) (by decide) short63.2 (d := 1645)⟩
 def short65 : PC false 10444144 ≤ 692123 ∧ PC true 10444144 ≤ 345923 :=
-  ⟨PC_step false (x := 10304362) (by decide) short64.1 (d := 8682) (by decide +kernel) (by decide),
-   PC_step true (x := 10304362) (by decide) short64.2 (d := 4336) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 10304362) (by decide) short64.1 (d := 8682),
+   PC_step true (x := 10304362) (by decide) short64.2 (d := 4336)⟩
 def short66 : PC false 10485760 ≤ 694717 ∧ PC true 10485760 ≤ 347200 :=
-  ⟨PC_step false (x := 10444144) (by decide) short65.1 (d := 2594) (by decide +kernel) (by decide),
-   PC_step true (x := 10444144) (by decide) short65.2 (d := 1277) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 10444144) (by decide) short65.1 (d := 2594),
+   PC_step true (x := 10444144) (by decide) short65.2 (d := 1277)⟩
 def short67 : PC false 10747904 ≤ 710977 ∧ PC true 10747904 ≤ 355328 :=
-  ⟨PC_step false (x := 10485760) (by decide) short66.1 (d := 16260) (by decide +kernel) (by decide),
-   PC_step true (x := 10485760) (by decide) short66.2 (d := 8128) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 10485760) (by decide) short66.1 (d := 16260),
+   PC_step true (x := 10485760) (by decide) short66.2 (d := 8128)⟩
 def short68 : PC false 10749330 ≤ 711069 ∧ PC true 10749330 ≤ 355373 :=
-  ⟨PC_step false (x := 10747904) (by decide) short67.1 (d := 92) (by decide +kernel) (by decide),
-   PC_step true (x := 10747904) (by decide) short67.2 (d := 45) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 10747904) (by decide) short67.1 (d := 92),
+   PC_step true (x := 10747904) (by decide) short67.2 (d := 45)⟩
 def short69 : PC false 11011474 ≤ 727218 ∧ PC true 11011474 ≤ 363413 :=
-  ⟨PC_step false (x := 10749330) (by decide) short68.1 (d := 16149) (by decide +kernel) (by decide),
-   PC_step true (x := 10749330) (by decide) short68.2 (d := 8040) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 10749330) (by decide) short68.1 (d := 16149),
+   PC_step true (x := 10749330) (by decide) short68.2 (d := 8040)⟩
 def short70 : PC false 11273618 ≤ 743382 ∧ PC true 11273618 ≤ 371518 :=
-  ⟨PC_step false (x := 11011474) (by decide) short69.1 (d := 16164) (by decide +kernel) (by decide),
-   PC_step true (x := 11011474) (by decide) short69.2 (d := 8105) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 11011474) (by decide) short69.1 (d := 16164),
+   PC_step true (x := 11011474) (by decide) short69.2 (d := 8105)⟩
 def short71 : PC false 11535762 ≤ 759493 ∧ PC true 11535762 ≤ 379619 :=
-  ⟨PC_step false (x := 11273618) (by decide) short70.1 (d := 16111) (by decide +kernel) (by decide),
-   PC_step true (x := 11273618) (by decide) short70.2 (d := 8101) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 11273618) (by decide) short70.1 (d := 16111),
+   PC_step true (x := 11273618) (by decide) short70.2 (d := 8101)⟩
 def short72 : PC false 11797906 ≤ 775641 ∧ PC true 11797906 ≤ 387753 :=
-  ⟨PC_step false (x := 11535762) (by decide) short71.1 (d := 16148) (by decide +kernel) (by decide),
-   PC_step true (x := 11535762) (by decide) short71.2 (d := 8134) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 11535762) (by decide) short71.1 (d := 16148),
+   PC_step true (x := 11535762) (by decide) short71.2 (d := 8134)⟩
 def short73 : PC false 12060050 ≤ 791745 ∧ PC true 12060050 ≤ 395857 :=
-  ⟨PC_step false (x := 11797906) (by decide) short72.1 (d := 16104) (by decide +kernel) (by decide),
-   PC_step true (x := 11797906) (by decide) short72.2 (d := 8104) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 11797906) (by decide) short72.1 (d := 16104),
+   PC_step true (x := 11797906) (by decide) short72.2 (d := 8104)⟩
 def short74 : PC false 12322194 ≤ 807830 ∧ PC true 12322194 ≤ 403916 :=
-  ⟨PC_step false (x := 12060050) (by decide) short73.1 (d := 16085) (by decide +kernel) (by decide),
-   PC_step true (x := 12060050) (by decide) short73.2 (d := 8059) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 12060050) (by decide) short73.1 (d := 16085),
+   PC_step true (x := 12060050) (by decide) short73.2 (d := 8059)⟩
 def short75 : PC false 12582912 ≤ 823750 ∧ PC true 12582912 ≤ 411818 :=
-  ⟨PC_step false (x := 12322194) (by decide) short74.1 (d := 15920) (by decide +kernel) (by decide),
-   PC_step true (x := 12322194) (by decide) short74.2 (d := 7902) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 12322194) (by decide) short74.1 (d := 15920),
+   PC_step true (x := 12322194) (by decide) short74.2 (d := 7902)⟩
 def short76 : PC false 12845056 ≤ 839846 ∧ PC true 12845056 ≤ 419891 :=
-  ⟨PC_step false (x := 12582912) (by decide) short75.1 (d := 16096) (by decide +kernel) (by decide),
-   PC_step true (x := 12582912) (by decide) short75.2 (d := 8073) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 12582912) (by decide) short75.1 (d := 16096),
+   PC_step true (x := 12582912) (by decide) short75.2 (d := 8073)⟩
 def short77 : PC false 13107200 ≤ 855733 ∧ PC true 13107200 ≤ 427805 :=
-  ⟨PC_step false (x := 12845056) (by decide) short76.1 (d := 15887) (by decide +kernel) (by decide),
-   PC_step true (x := 12845056) (by decide) short76.2 (d := 7914) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 12845056) (by decide) short76.1 (d := 15887),
+   PC_step true (x := 12845056) (by decide) short76.2 (d := 7914)⟩
 def short78 : PC false 13369344 ≤ 871736 ∧ PC true 13369344 ≤ 435812 :=
-  ⟨PC_step false (x := 13107200) (by decide) short77.1 (d := 16003) (by decide +kernel) (by decide),
-   PC_step true (x := 13107200) (by decide) short77.2 (d := 8007) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 13107200) (by decide) short77.1 (d := 16003),
+   PC_step true (x := 13107200) (by decide) short77.2 (d := 8007)⟩
 def short79 : PC false 13631488 ≤ 887643 ∧ PC true 13631488 ≤ 443797 :=
-  ⟨PC_step false (x := 13369344) (by decide) short78.1 (d := 15907) (by decide +kernel) (by decide),
-   PC_step true (x := 13369344) (by decide) short78.2 (d := 7985) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 13369344) (by decide) short78.1 (d := 15907),
+   PC_step true (x := 13369344) (by decide) short78.2 (d := 7985)⟩
 def short80 : PC false 13893632 ≤ 903649 ∧ PC true 13893632 ≤ 451758 :=
-  ⟨PC_step false (x := 13631488) (by decide) short79.1 (d := 16006) (by decide +kernel) (by decide),
-   PC_step true (x := 13631488) (by decide) short79.2 (d := 7961) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 13631488) (by decide) short79.1 (d := 16006),
+   PC_step true (x := 13631488) (by decide) short79.2 (d := 7961)⟩
 def short81 : PC false 14155776 ≤ 919553 ∧ PC true 14155776 ≤ 459692 :=
-  ⟨PC_step false (x := 13893632) (by decide) short80.1 (d := 15904) (by decide +kernel) (by decide),
-   PC_step true (x := 13893632) (by decide) short80.2 (d := 7934) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 13893632) (by decide) short80.1 (d := 15904),
+   PC_step true (x := 13893632) (by decide) short80.2 (d := 7934)⟩
 def short82 : PC false 14336176 ≤ 930493 ∧ PC true 14336176 ≤ 465173 :=
-  ⟨PC_step false (x := 14155776) (by decide) short81.1 (d := 10940) (by decide +kernel) (by decide),
-   PC_step true (x := 14155776) (by decide) short81.2 (d := 5481) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 14155776) (by decide) short81.1 (d := 10940),
+   PC_step true (x := 14155776) (by decide) short81.2 (d := 5481)⟩
 def short83 : PC false 14598320 ≤ 946454 ∧ PC true 14598320 ≤ 473134 :=
-  ⟨PC_step false (x := 14336176) (by decide) short82.1 (d := 15961) (by decide +kernel) (by decide),
-   PC_step true (x := 14336176) (by decide) short82.2 (d := 7961) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 14336176) (by decide) short82.1 (d := 15961),
+   PC_step true (x := 14336176) (by decide) short82.2 (d := 7961)⟩
 def short84 : PC false 14680064 ≤ 951352 ∧ PC true 14680064 ≤ 475592 :=
-  ⟨PC_step false (x := 14598320) (by decide) short83.1 (d := 4898) (by decide +kernel) (by decide),
-   PC_step true (x := 14598320) (by decide) short83.2 (d := 2458) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 14598320) (by decide) short83.1 (d := 4898),
+   PC_step true (x := 14598320) (by decide) short83.2 (d := 2458)⟩
 def short85 : PC false 14942208 ≤ 967231 ∧ PC true 14942208 ≤ 483513 :=
-  ⟨PC_step false (x := 14680064) (by decide) short84.1 (d := 15879) (by decide +kernel) (by decide),
-   PC_step true (x := 14680064) (by decide) short84.2 (d := 7921) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 14680064) (by decide) short84.1 (d := 15879),
+   PC_step true (x := 14680064) (by decide) short84.2 (d := 7921)⟩
 def short86 : PC false 15204352 ≤ 983030 ∧ PC true 15204352 ≤ 491417 :=
-  ⟨PC_step false (x := 14942208) (by decide) short85.1 (d := 15799) (by decide +kernel) (by decide),
-   PC_step true (x := 14942208) (by decide) short85.2 (d := 7904) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 14942208) (by decide) short85.1 (d := 15799),
+   PC_step true (x := 14942208) (by decide) short85.2 (d := 7904)⟩
 def short87 : PC false 15466496 ≤ 998841 ∧ PC true 15466496 ≤ 499216 :=
-  ⟨PC_step false (x := 15204352) (by decide) short86.1 (d := 15811) (by decide +kernel) (by decide),
-   PC_step true (x := 15204352) (by decide) short86.2 (d := 7799) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 15204352) (by decide) short86.1 (d := 15811),
+   PC_step true (x := 15204352) (by decide) short86.2 (d := 7799)⟩
 def short88 : PC false 15728640 ≤ 1014734 ∧ PC true 15728640 ≤ 507130 :=
-  ⟨PC_step false (x := 15466496) (by decide) short87.1 (d := 15893) (by decide +kernel) (by decide),
-   PC_step true (x := 15466496) (by decide) short87.2 (d := 7914) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 15466496) (by decide) short87.1 (d := 15893),
+   PC_step true (x := 15466496) (by decide) short87.2 (d := 7914)⟩
 def short89 : PC false 15990784 ≤ 1030568 ∧ PC true 15990784 ≤ 515122 :=
-  ⟨PC_step false (x := 15728640) (by decide) short88.1 (d := 15834) (by decide +kernel) (by decide),
-   PC_step true (x := 15728640) (by decide) short88.2 (d := 7992) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 15728640) (by decide) short88.1 (d := 15834),
+   PC_step true (x := 15728640) (by decide) short88.2 (d := 7992)⟩
 def short90 : PC false 16252928 ≤ 1046325 ∧ PC true 16252928 ≤ 522983 :=
-  ⟨PC_step false (x := 15990784) (by decide) short89.1 (d := 15757) (by decide +kernel) (by decide),
-   PC_step true (x := 15990784) (by decide) short89.2 (d := 7861) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 15990784) (by decide) short89.1 (d := 15757),
+   PC_step true (x := 15990784) (by decide) short89.2 (d := 7861)⟩
 def short91 : PC false 16515072 ≤ 1062102 ∧ PC true 16515072 ≤ 530930 :=
-  ⟨PC_step false (x := 16252928) (by decide) short90.1 (d := 15777) (by decide +kernel) (by decide),
-   PC_step true (x := 16252928) (by decide) short90.2 (d := 7947) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 16252928) (by decide) short90.1 (d := 15777),
+   PC_step true (x := 16252928) (by decide) short90.2 (d := 7947)⟩
 def short92 : PC false 16777216 ≤ 1077872 ∧ PC true 16777216 ≤ 538765 :=
-  ⟨PC_step false (x := 16515072) (by decide) short91.1 (d := 15770) (by decide +kernel) (by decide),
-   PC_step true (x := 16515072) (by decide) short91.2 (d := 7835) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 16515072) (by decide) short91.1 (d := 15770),
+   PC_step true (x := 16515072) (by decide) short91.2 (d := 7835)⟩
 def short93 : PC false 17039360 ≤ 1093706 ∧ PC true 17039360 ≤ 546692 :=
-  ⟨PC_step false (x := 16777216) (by decide) short92.1 (d := 15834) (by decide +kernel) (by decide),
-   PC_step true (x := 16777216) (by decide) short92.2 (d := 7927) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 16777216) (by decide) short92.1 (d := 15834),
+   PC_step true (x := 16777216) (by decide) short92.2 (d := 7927)⟩
 def short94 : PC false 17301504 ≤ 1109377 ∧ PC true 17301504 ≤ 554558 :=
-  ⟨PC_step false (x := 17039360) (by decide) short93.1 (d := 15671) (by decide +kernel) (by decide),
-   PC_step true (x := 17039360) (by decide) short93.2 (d := 7866) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 17039360) (by decide) short93.1 (d := 15671),
+   PC_step true (x := 17039360) (by decide) short93.2 (d := 7866)⟩
 def short95 : PC false 17563648 ≤ 1125210 ∧ PC true 17563648 ≤ 562422 :=
-  ⟨PC_step false (x := 17301504) (by decide) short94.1 (d := 15833) (by decide +kernel) (by decide),
-   PC_step true (x := 17301504) (by decide) short94.2 (d := 7864) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 17301504) (by decide) short94.1 (d := 15833),
+   PC_step true (x := 17301504) (by decide) short94.2 (d := 7864)⟩
 def short96 : PC false 17825792 ≤ 1140880 ∧ PC true 17825792 ≤ 570270 :=
-  ⟨PC_step false (x := 17563648) (by decide) short95.1 (d := 15670) (by decide +kernel) (by decide),
-   PC_step true (x := 17563648) (by decide) short95.2 (d := 7848) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 17563648) (by decide) short95.1 (d := 15670),
+   PC_step true (x := 17563648) (by decide) short95.2 (d := 7848)⟩
 def short97 : PC false 18087936 ≤ 1156533 ∧ PC true 18087936 ≤ 578085 :=
-  ⟨PC_step false (x := 17825792) (by decide) short96.1 (d := 15653) (by decide +kernel) (by decide),
-   PC_step true (x := 17825792) (by decide) short96.2 (d := 7815) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 17825792) (by decide) short96.1 (d := 15653),
+   PC_step true (x := 17825792) (by decide) short96.2 (d := 7815)⟩
 def short98 : PC false 18350080 ≤ 1172268 ∧ PC true 18350080 ≤ 585979 :=
-  ⟨PC_step false (x := 18087936) (by decide) short97.1 (d := 15735) (by decide +kernel) (by decide),
-   PC_step true (x := 18087936) (by decide) short97.2 (d := 7894) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 18087936) (by decide) short97.1 (d := 15735),
+   PC_step true (x := 18087936) (by decide) short97.2 (d := 7894)⟩
 def short99 : PC false 18612224 ≤ 1187885 ∧ PC true 18612224 ≤ 593726 :=
-  ⟨PC_step false (x := 18350080) (by decide) short98.1 (d := 15617) (by decide +kernel) (by decide),
-   PC_step true (x := 18350080) (by decide) short98.2 (d := 7747) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 18350080) (by decide) short98.1 (d := 15617),
+   PC_step true (x := 18350080) (by decide) short98.2 (d := 7747)⟩
 def short100 : PC false 18874368 ≤ 1203570 ∧ PC true 18874368 ≤ 601619 :=
-  ⟨PC_step false (x := 18612224) (by decide) short99.1 (d := 15685) (by decide +kernel) (by decide),
-   PC_step true (x := 18612224) (by decide) short99.2 (d := 7893) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 18612224) (by decide) short99.1 (d := 15685),
+   PC_step true (x := 18612224) (by decide) short99.2 (d := 7893)⟩
 def short101 : PC false 19136512 ≤ 1219174 ∧ PC true 19136512 ≤ 609444 :=
-  ⟨PC_step false (x := 18874368) (by decide) short100.1 (d := 15604) (by decide +kernel) (by decide),
-   PC_step true (x := 18874368) (by decide) short100.2 (d := 7825) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 18874368) (by decide) short100.1 (d := 15604),
+   PC_step true (x := 18874368) (by decide) short100.2 (d := 7825)⟩
 def short102 : PC false 19394561 ≤ 1234572 ∧ PC true 19394561 ≤ 617139 :=
-  ⟨PC_step false (x := 19136512) (by decide) short101.1 (d := 15398) (by decide +kernel) (by decide),
-   PC_step true (x := 19136512) (by decide) short101.2 (d := 7695) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 19136512) (by decide) short101.1 (d := 15398),
+   PC_step true (x := 19136512) (by decide) short101.2 (d := 7695)⟩
 def short103 : PC false 19526971 ≤ 1242436 ∧ PC true 19526971 ≤ 621076 :=
-  ⟨PC_step false (x := 19394561) (by decide) short102.1 (d := 7864) (by decide +kernel) (by decide),
-   PC_step true (x := 19394561) (by decide) short102.2 (d := 3937) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 19394561) (by decide) short102.1 (d := 7864),
+   PC_step true (x := 19394561) (by decide) short102.2 (d := 3937)⟩
 def short104 : PC false 19776800 ≤ 1257275 ∧ PC true 19776800 ≤ 628465 :=
-  ⟨PC_step false (x := 19526971) (by decide) short103.1 (d := 14839) (by decide +kernel) (by decide),
-   PC_step true (x := 19526971) (by decide) short103.2 (d := 7389) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 19526971) (by decide) short103.1 (d := 14839),
+   PC_step true (x := 19526971) (by decide) short103.2 (d := 7389)⟩
 def short105 : PC false 19967355 ≤ 1268676 ∧ PC true 19967355 ≤ 634211 :=
-  ⟨PC_step false (x := 19776800) (by decide) short104.1 (d := 11401) (by decide +kernel) (by decide),
-   PC_step true (x := 19776800) (by decide) short104.2 (d := 5746) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 19776800) (by decide) short104.1 (d := 11401),
+   PC_step true (x := 19776800) (by decide) short104.2 (d := 5746)⟩
 def short106 : PC false 19994185 ≤ 1270258 ∧ PC true 19994185 ≤ 634989 :=
-  ⟨PC_step false (x := 19967355) (by decide) short105.1 (d := 1582) (by decide +kernel) (by decide),
-   PC_step true (x := 19967355) (by decide) short105.2 (d := 778) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 19967355) (by decide) short105.1 (d := 1582),
+   PC_step true (x := 19967355) (by decide) short105.2 (d := 778)⟩
 def short107 : PC false 20256329 ≤ 1285834 ∧ PC true 20256329 ≤ 642741 :=
-  ⟨PC_step false (x := 19994185) (by decide) short106.1 (d := 15576) (by decide +kernel) (by decide),
-   PC_step true (x := 19994185) (by decide) short106.2 (d := 7752) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 19994185) (by decide) short106.1 (d := 15576),
+   PC_step true (x := 19994185) (by decide) short106.2 (d := 7752)⟩
 def short108 : PC false 20518473 ≤ 1301367 ∧ PC true 20518473 ≤ 650497 :=
-  ⟨PC_step false (x := 20256329) (by decide) short107.1 (d := 15533) (by decide +kernel) (by decide),
-   PC_step true (x := 20256329) (by decide) short107.2 (d := 7756) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 20256329) (by decide) short107.1 (d := 15533),
+   PC_step true (x := 20256329) (by decide) short107.2 (d := 7756)⟩
 def short109 : PC false 20780617 ≤ 1316977 ∧ PC true 20780617 ≤ 658292 :=
-  ⟨PC_step false (x := 20518473) (by decide) short108.1 (d := 15610) (by decide +kernel) (by decide),
-   PC_step true (x := 20518473) (by decide) short108.2 (d := 7795) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 20518473) (by decide) short108.1 (d := 15610),
+   PC_step true (x := 20518473) (by decide) short108.2 (d := 7795)⟩
 def short110 : PC false 20971520 ≤ 1328231 ∧ PC true 20971520 ≤ 663899 :=
-  ⟨PC_step false (x := 20780617) (by decide) short109.1 (d := 11254) (by decide +kernel) (by decide),
-   PC_step true (x := 20780617) (by decide) short109.2 (d := 5607) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 20780617) (by decide) short109.1 (d := 11254),
+   PC_step true (x := 20780617) (by decide) short109.2 (d := 5607)⟩
 def short111 : PC false 21233664 ≤ 1343757 ∧ PC true 21233664 ≤ 671668 :=
-  ⟨PC_step false (x := 20971520) (by decide) short110.1 (d := 15526) (by decide +kernel) (by decide),
-   PC_step true (x := 20971520) (by decide) short110.2 (d := 7769) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 20971520) (by decide) short110.1 (d := 15526),
+   PC_step true (x := 20971520) (by decide) short110.2 (d := 7769)⟩
 def short112 : PC false 21495808 ≤ 1359383 ∧ PC true 21495808 ≤ 679545 :=
-  ⟨PC_step false (x := 21233664) (by decide) short111.1 (d := 15626) (by decide +kernel) (by decide),
-   PC_step true (x := 21233664) (by decide) short111.2 (d := 7877) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 21233664) (by decide) short111.1 (d := 15626),
+   PC_step true (x := 21233664) (by decide) short111.2 (d := 7877)⟩
 def short113 : PC false 21757952 ≤ 1374874 ∧ PC true 21757952 ≤ 687283 :=
-  ⟨PC_step false (x := 21495808) (by decide) short112.1 (d := 15491) (by decide +kernel) (by decide),
-   PC_step true (x := 21495808) (by decide) short112.2 (d := 7738) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 21495808) (by decide) short112.1 (d := 15491),
+   PC_step true (x := 21495808) (by decide) short112.2 (d := 7738)⟩
 def short114 : PC false 22020096 ≤ 1390440 ∧ PC true 22020096 ≤ 695074 :=
-  ⟨PC_step false (x := 21757952) (by decide) short113.1 (d := 15566) (by decide +kernel) (by decide),
-   PC_step true (x := 21757952) (by decide) short113.2 (d := 7791) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 21757952) (by decide) short113.1 (d := 15566),
+   PC_step true (x := 21757952) (by decide) short113.2 (d := 7791)⟩
 def short115 : PC false 22282240 ≤ 1405840 ∧ PC true 22282240 ≤ 702745 :=
-  ⟨PC_step false (x := 22020096) (by decide) short114.1 (d := 15400) (by decide +kernel) (by decide),
-   PC_step true (x := 22020096) (by decide) short114.2 (d := 7671) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 22020096) (by decide) short114.1 (d := 15400),
+   PC_step true (x := 22020096) (by decide) short114.2 (d := 7671)⟩
 def short116 : PC false 22544384 ≤ 1421285 ∧ PC true 22544384 ≤ 710451 :=
-  ⟨PC_step false (x := 22282240) (by decide) short115.1 (d := 15445) (by decide +kernel) (by decide),
-   PC_step true (x := 22282240) (by decide) short115.2 (d := 7706) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 22282240) (by decide) short115.1 (d := 15445),
+   PC_step true (x := 22282240) (by decide) short115.2 (d := 7706)⟩
 def short117 : PC false 22806528 ≤ 1436786 ∧ PC true 22806528 ≤ 718172 :=
-  ⟨PC_step false (x := 22544384) (by decide) short116.1 (d := 15501) (by decide +kernel) (by decide),
-   PC_step true (x := 22544384) (by decide) short116.2 (d := 7721) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 22544384) (by decide) short116.1 (d := 15501),
+   PC_step true (x := 22544384) (by decide) short116.2 (d := 7721)⟩
 def short118 : PC false 23068672 ≤ 1452314 ∧ PC true 23068672 ≤ 725962 :=
-  ⟨PC_step false (x := 22806528) (by decide) short117.1 (d := 15528) (by decide +kernel) (by decide),
-   PC_step true (x := 22806528) (by decide) short117.2 (d := 7790) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 22806528) (by decide) short117.1 (d := 15528),
+   PC_step true (x := 22806528) (by decide) short117.2 (d := 7790)⟩
 def short119 : PC false 23330816 ≤ 1467773 ∧ PC true 23330816 ≤ 733715 :=
-  ⟨PC_step false (x := 23068672) (by decide) short118.1 (d := 15459) (by decide +kernel) (by decide),
-   PC_step true (x := 23068672) (by decide) short118.2 (d := 7753) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 23068672) (by decide) short118.1 (d := 15459),
+   PC_step true (x := 23068672) (by decide) short118.2 (d := 7753)⟩
 def short120 : PC false 23592960 ≤ 1483174 ∧ PC true 23592960 ≤ 741376 :=
-  ⟨PC_step false (x := 23330816) (by decide) short119.1 (d := 15401) (by decide +kernel) (by decide),
-   PC_step true (x := 23330816) (by decide) short119.2 (d := 7661) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 23330816) (by decide) short119.1 (d := 15401),
+   PC_step true (x := 23330816) (by decide) short119.2 (d := 7661)⟩
 def short121 : PC false 23855104 ≤ 1498552 ∧ PC true 23855104 ≤ 749039 :=
-  ⟨PC_step false (x := 23592960) (by decide) short120.1 (d := 15378) (by decide +kernel) (by decide),
-   PC_step true (x := 23592960) (by decide) short120.2 (d := 7663) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 23592960) (by decide) short120.1 (d := 15378),
+   PC_step true (x := 23592960) (by decide) short120.2 (d := 7663)⟩
 def short122 : PC false 24117248 ≤ 1514023 ∧ PC true 24117248 ≤ 756761 :=
-  ⟨PC_step false (x := 23855104) (by decide) short121.1 (d := 15471) (by decide +kernel) (by decide),
-   PC_step true (x := 23855104) (by decide) short121.2 (d := 7722) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 23855104) (by decide) short121.1 (d := 15471),
+   PC_step true (x := 23855104) (by decide) short121.2 (d := 7722)⟩
 def short123 : PC false 24379392 ≤ 1529498 ∧ PC true 24379392 ≤ 764540 :=
-  ⟨PC_step false (x := 24117248) (by decide) short122.1 (d := 15475) (by decide +kernel) (by decide),
-   PC_step true (x := 24117248) (by decide) short122.2 (d := 7779) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 24117248) (by decide) short122.1 (d := 15475),
+   PC_step true (x := 24117248) (by decide) short122.2 (d := 7779)⟩
 def short124 : PC false 24641536 ≤ 1544879 ∧ PC true 24641536 ≤ 772191 :=
-  ⟨PC_step false (x := 24379392) (by decide) short123.1 (d := 15381) (by decide +kernel) (by decide),
-   PC_step true (x := 24379392) (by decide) short123.2 (d := 7651) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 24379392) (by decide) short123.1 (d := 15381),
+   PC_step true (x := 24379392) (by decide) short123.2 (d := 7651)⟩
 def short125 : PC false 24903680 ≤ 1560305 ∧ PC true 24903680 ≤ 779931 :=
-  ⟨PC_step false (x := 24641536) (by decide) short124.1 (d := 15426) (by decide +kernel) (by decide),
-   PC_step true (x := 24641536) (by decide) short124.2 (d := 7740) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 24641536) (by decide) short124.1 (d := 15426),
+   PC_step true (x := 24641536) (by decide) short124.2 (d := 7740)⟩
 def short126 : PC false 25165824 ≤ 1575662 ∧ PC true 25165824 ≤ 787621 :=
-  ⟨PC_step false (x := 24903680) (by decide) short125.1 (d := 15357) (by decide +kernel) (by decide),
-   PC_step true (x := 24903680) (by decide) short125.2 (d := 7690) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 24903680) (by decide) short125.1 (d := 15357),
+   PC_step true (x := 24903680) (by decide) short125.2 (d := 7690)⟩
 def short127 : PC false 25427968 ≤ 1590924 ∧ PC true 25427968 ≤ 795241 :=
-  ⟨PC_step false (x := 25165824) (by decide) short126.1 (d := 15262) (by decide +kernel) (by decide),
-   PC_step true (x := 25165824) (by decide) short126.2 (d := 7620) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 25165824) (by decide) short126.1 (d := 15262),
+   PC_step true (x := 25165824) (by decide) short126.2 (d := 7620)⟩
 def short128 : PC false 25690112 ≤ 1606311 ∧ PC true 25690112 ≤ 802951 :=
-  ⟨PC_step false (x := 25427968) (by decide) short127.1 (d := 15387) (by decide +kernel) (by decide),
-   PC_step true (x := 25427968) (by decide) short127.2 (d := 7710) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 25427968) (by decide) short127.1 (d := 15387),
+   PC_step true (x := 25427968) (by decide) short127.2 (d := 7710)⟩
 def short129 : PC false 25952256 ≤ 1621722 ∧ PC true 25952256 ≤ 810624 :=
-  ⟨PC_step false (x := 25690112) (by decide) short128.1 (d := 15411) (by decide +kernel) (by decide),
-   PC_step true (x := 25690112) (by decide) short128.2 (d := 7673) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 25690112) (by decide) short128.1 (d := 15411),
+   PC_step true (x := 25690112) (by decide) short128.2 (d := 7673)⟩
 def short130 : PC false 26214400 ≤ 1637055 ∧ PC true 26214400 ≤ 818308 :=
-  ⟨PC_step false (x := 25952256) (by decide) short129.1 (d := 15333) (by decide +kernel) (by decide),
-   PC_step true (x := 25952256) (by decide) short129.2 (d := 7684) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 25952256) (by decide) short129.1 (d := 15333),
+   PC_step true (x := 25952256) (by decide) short129.2 (d := 7684)⟩
 def short131 : PC false 26476544 ≤ 1652423 ∧ PC true 26476544 ≤ 825997 :=
-  ⟨PC_step false (x := 26214400) (by decide) short130.1 (d := 15368) (by decide +kernel) (by decide),
-   PC_step true (x := 26214400) (by decide) short130.2 (d := 7689) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 26214400) (by decide) short130.1 (d := 15368),
+   PC_step true (x := 26214400) (by decide) short130.2 (d := 7689)⟩
 def short132 : PC false 26738688 ≤ 1667777 ∧ PC true 26738688 ≤ 833730 :=
-  ⟨PC_step false (x := 26476544) (by decide) short131.1 (d := 15354) (by decide +kernel) (by decide),
-   PC_step true (x := 26476544) (by decide) short131.2 (d := 7733) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 26476544) (by decide) short131.1 (d := 15354),
+   PC_step true (x := 26476544) (by decide) short131.2 (d := 7733)⟩
 def short133 : PC false 27000832 ≤ 1683116 ∧ PC true 27000832 ≤ 841392 :=
-  ⟨PC_step false (x := 26738688) (by decide) short132.1 (d := 15339) (by decide +kernel) (by decide),
-   PC_step true (x := 26738688) (by decide) short132.2 (d := 7662) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 26738688) (by decide) short132.1 (d := 15339),
+   PC_step true (x := 26738688) (by decide) short132.2 (d := 7662)⟩
 def short134 : PC false 27262976 ≤ 1698417 ∧ PC true 27262976 ≤ 849010 :=
-  ⟨PC_step false (x := 27000832) (by decide) short133.1 (d := 15301) (by decide +kernel) (by decide),
-   PC_step true (x := 27000832) (by decide) short133.2 (d := 7618) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 27000832) (by decide) short133.1 (d := 15301),
+   PC_step true (x := 27000832) (by decide) short133.2 (d := 7618)⟩
 def short135 : PC false 27525120 ≤ 1713702 ∧ PC true 27525120 ≤ 856641 :=
-  ⟨PC_step false (x := 27262976) (by decide) short134.1 (d := 15285) (by decide +kernel) (by decide),
-   PC_step true (x := 27262976) (by decide) short134.2 (d := 7631) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 27262976) (by decide) short134.1 (d := 15285),
+   PC_step true (x := 27262976) (by decide) short134.2 (d := 7631)⟩
 def short136 : PC false 27787264 ≤ 1729041 ∧ PC true 27787264 ≤ 864310 :=
-  ⟨PC_step false (x := 27525120) (by decide) short135.1 (d := 15339) (by decide +kernel) (by decide),
-   PC_step true (x := 27525120) (by decide) short135.2 (d := 7669) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 27525120) (by decide) short135.1 (d := 15339),
+   PC_step true (x := 27525120) (by decide) short135.2 (d := 7669)⟩
 def short137 : PC false 28049408 ≤ 1744366 ∧ PC true 28049408 ≤ 871995 :=
-  ⟨PC_step false (x := 27787264) (by decide) short136.1 (d := 15325) (by decide +kernel) (by decide),
-   PC_step true (x := 27787264) (by decide) short136.2 (d := 7685) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 27787264) (by decide) short136.1 (d := 15325),
+   PC_step true (x := 27787264) (by decide) short136.2 (d := 7685)⟩
 def short138 : PC false 28311552 ≤ 1759652 ∧ PC true 28311552 ≤ 879636 :=
-  ⟨PC_step false (x := 28049408) (by decide) short137.1 (d := 15286) (by decide +kernel) (by decide),
-   PC_step true (x := 28049408) (by decide) short137.2 (d := 7641) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 28049408) (by decide) short137.1 (d := 15286),
+   PC_step true (x := 28049408) (by decide) short137.2 (d := 7641)⟩
 def short139 : PC false 28573696 ≤ 1774898 ∧ PC true 28573696 ≤ 887255 :=
-  ⟨PC_step false (x := 28311552) (by decide) short138.1 (d := 15246) (by decide +kernel) (by decide),
-   PC_step true (x := 28311552) (by decide) short138.2 (d := 7619) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 28311552) (by decide) short138.1 (d := 15246),
+   PC_step true (x := 28311552) (by decide) short138.2 (d := 7619)⟩
 def short140 : PC false 28835840 ≤ 1790109 ∧ PC true 28835840 ≤ 894887 :=
-  ⟨PC_step false (x := 28573696) (by decide) short139.1 (d := 15211) (by decide +kernel) (by decide),
-   PC_step true (x := 28573696) (by decide) short139.2 (d := 7632) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 28573696) (by decide) short139.1 (d := 15211),
+   PC_step true (x := 28573696) (by decide) short139.2 (d := 7632)⟩
 def short141 : PC false 29097984 ≤ 1805353 ∧ PC true 29097984 ≤ 902513 :=
-  ⟨PC_step false (x := 28835840) (by decide) short140.1 (d := 15244) (by decide +kernel) (by decide),
-   PC_step true (x := 28835840) (by decide) short140.2 (d := 7626) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 28835840) (by decide) short140.1 (d := 15244),
+   PC_step true (x := 28835840) (by decide) short140.2 (d := 7626)⟩
 def short142 : PC false 29360128 ≤ 1820646 ∧ PC true 29360128 ≤ 910169 :=
-  ⟨PC_step false (x := 29097984) (by decide) short141.1 (d := 15293) (by decide +kernel) (by decide),
-   PC_step true (x := 29097984) (by decide) short141.2 (d := 7656) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 29097984) (by decide) short141.1 (d := 15293),
+   PC_step true (x := 29097984) (by decide) short141.2 (d := 7656)⟩
 def short143 : PC false 29622272 ≤ 1835829 ∧ PC true 29622272 ≤ 917735 :=
-  ⟨PC_step false (x := 29360128) (by decide) short142.1 (d := 15183) (by decide +kernel) (by decide),
-   PC_step true (x := 29360128) (by decide) short142.2 (d := 7566) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 29360128) (by decide) short142.1 (d := 15183),
+   PC_step true (x := 29360128) (by decide) short142.2 (d := 7566)⟩
 def short144 : PC false 29884416 ≤ 1851081 ∧ PC true 29884416 ≤ 925359 :=
-  ⟨PC_step false (x := 29622272) (by decide) short143.1 (d := 15252) (by decide +kernel) (by decide),
-   PC_step true (x := 29622272) (by decide) short143.2 (d := 7624) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 29622272) (by decide) short143.1 (d := 15252),
+   PC_step true (x := 29622272) (by decide) short143.2 (d := 7624)⟩
 def short145 : PC false 30146560 ≤ 1866445 ∧ PC true 30146560 ≤ 933027 :=
-  ⟨PC_step false (x := 29884416) (by decide) short144.1 (d := 15364) (by decide +kernel) (by decide),
-   PC_step true (x := 29884416) (by decide) short144.2 (d := 7668) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 29884416) (by decide) short144.1 (d := 15364),
+   PC_step true (x := 29884416) (by decide) short144.2 (d := 7668)⟩
 def short146 : PC false 30408704 ≤ 1881721 ∧ PC true 30408704 ≤ 940720 :=
-  ⟨PC_step false (x := 30146560) (by decide) short145.1 (d := 15276) (by decide +kernel) (by decide),
-   PC_step true (x := 30146560) (by decide) short145.2 (d := 7693) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 30146560) (by decide) short145.1 (d := 15276),
+   PC_step true (x := 30146560) (by decide) short145.2 (d := 7693)⟩
 def short147 : PC false 30670848 ≤ 1896957 ∧ PC true 30670848 ≤ 948368 :=
-  ⟨PC_step false (x := 30408704) (by decide) short146.1 (d := 15236) (by decide +kernel) (by decide),
-   PC_step true (x := 30408704) (by decide) short146.2 (d := 7648) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 30408704) (by decide) short146.1 (d := 15236),
+   PC_step true (x := 30408704) (by decide) short146.2 (d := 7648)⟩
 def short148 : PC false 30932992 ≤ 1912155 ∧ PC true 30932992 ≤ 955966 :=
-  ⟨PC_step false (x := 30670848) (by decide) short147.1 (d := 15198) (by decide +kernel) (by decide),
-   PC_step true (x := 30670848) (by decide) short147.2 (d := 7598) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 30670848) (by decide) short147.1 (d := 15198),
+   PC_step true (x := 30670848) (by decide) short147.2 (d := 7598)⟩
 def short149 : PC false 31195136 ≤ 1927205 ∧ PC true 31195136 ≤ 963487 :=
-  ⟨PC_step false (x := 30932992) (by decide) short148.1 (d := 15050) (by decide +kernel) (by decide),
-   PC_step true (x := 30932992) (by decide) short148.2 (d := 7521) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 30932992) (by decide) short148.1 (d := 15050),
+   PC_step true (x := 30932992) (by decide) short148.2 (d := 7521)⟩
 def short150 : PC false 31457280 ≤ 1942385 ∧ PC true 31457280 ≤ 971087 :=
-  ⟨PC_step false (x := 31195136) (by decide) short149.1 (d := 15180) (by decide +kernel) (by decide),
-   PC_step true (x := 31195136) (by decide) short149.2 (d := 7600) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 31195136) (by decide) short149.1 (d := 15180),
+   PC_step true (x := 31195136) (by decide) short149.2 (d := 7600)⟩
 def short151 : PC false 31719424 ≤ 1957544 ∧ PC true 31719424 ≤ 978638 :=
-  ⟨PC_step false (x := 31457280) (by decide) short150.1 (d := 15159) (by decide +kernel) (by decide),
-   PC_step true (x := 31457280) (by decide) short150.2 (d := 7551) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 31457280) (by decide) short150.1 (d := 15159),
+   PC_step true (x := 31457280) (by decide) short150.2 (d := 7551)⟩
 def short152 : PC false 31981568 ≤ 1972742 ∧ PC true 31981568 ≤ 986221 :=
-  ⟨PC_step false (x := 31719424) (by decide) short151.1 (d := 15198) (by decide +kernel) (by decide),
-   PC_step true (x := 31719424) (by decide) short151.2 (d := 7583) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 31719424) (by decide) short151.1 (d := 15198),
+   PC_step true (x := 31719424) (by decide) short151.2 (d := 7583)⟩
 def short153 : PC false 32243712 ≤ 1987891 ∧ PC true 32243712 ≤ 993792 :=
-  ⟨PC_step false (x := 31981568) (by decide) short152.1 (d := 15149) (by decide +kernel) (by decide),
-   PC_step true (x := 31981568) (by decide) short152.2 (d := 7571) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 31981568) (by decide) short152.1 (d := 15149),
+   PC_step true (x := 31981568) (by decide) short152.2 (d := 7571)⟩
 def short154 : PC false 32505856 ≤ 2003092 ∧ PC true 32505856 ≤ 1001312 :=
-  ⟨PC_step false (x := 32243712) (by decide) short153.1 (d := 15201) (by decide +kernel) (by decide),
-   PC_step true (x := 32243712) (by decide) short153.2 (d := 7520) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 32243712) (by decide) short153.1 (d := 15201),
+   PC_step true (x := 32243712) (by decide) short153.2 (d := 7520)⟩
 def short155 : PC false 32768000 ≤ 2018259 ∧ PC true 32768000 ≤ 1008910 :=
-  ⟨PC_step false (x := 32505856) (by decide) short154.1 (d := 15167) (by decide +kernel) (by decide),
-   PC_step true (x := 32505856) (by decide) short154.2 (d := 7598) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 32505856) (by decide) short154.1 (d := 15167),
+   PC_step true (x := 32505856) (by decide) short154.2 (d := 7598)⟩
 def short156 : PC false 33030144 ≤ 2033400 ∧ PC true 33030144 ≤ 1016488 :=
-  ⟨PC_step false (x := 32768000) (by decide) short155.1 (d := 15141) (by decide +kernel) (by decide),
-   PC_step true (x := 32768000) (by decide) short155.2 (d := 7578) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 32768000) (by decide) short155.1 (d := 15141),
+   PC_step true (x := 32768000) (by decide) short155.2 (d := 7578)⟩
 def short157 : PC false 33292288 ≤ 2048561 ∧ PC true 33292288 ≤ 1024103 :=
-  ⟨PC_step false (x := 33030144) (by decide) short156.1 (d := 15161) (by decide +kernel) (by decide),
-   PC_step true (x := 33030144) (by decide) short156.2 (d := 7615) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 33030144) (by decide) short156.1 (d := 15161),
+   PC_step true (x := 33030144) (by decide) short156.2 (d := 7615)⟩
 def short158 : PC false 33299814 ≤ 2048974 ∧ PC true 33299814 ≤ 1024314 :=
-  ⟨PC_step false (x := 33292288) (by decide) short157.1 (d := 413) (by decide +kernel) (by decide),
-   PC_step true (x := 33292288) (by decide) short157.2 (d := 211) (by decide +kernel) (by decide)⟩
-set_option maxRecDepth 100000 in
+  ⟨PC_step false (x := 33292288) (by decide) short157.1 (d := 413),
+   PC_step true (x := 33292288) (by decide) short157.2 (d := 211)⟩
 lemma GRID_sound : ∀ e ∈ GRID, PC false e.1 ≤ e.2.1 ∧ PC true e.1 ≤ e.2.2 := by
   intro e he
   simp only [GRID, List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   exacts [short0, short1, short2, short3, short11, short12, short13, short14, short15, short16, short17, short19, short20, short21, short25, short26, short27, short28, short36, short37, short38, short39, short43, short44, short45, short47, short48, short49, short50, short51, short53, short54, short55, short56, short57, short58, short59, short63, short64, short65, short66, short68, short75, short82, short84, short92, short100, short102, short103, short104, short105, short106, short110, short118, short126, short134, short142, short150, short158]
+end
 
 lemma gridP_spec : ∀ (g : List (ℕ × ℕ × ℕ)) (x c : ℕ), gridP g x = some c → ∃ e ∈ g, x ≤ e.1 ∧ e.2.1 = c
   | [], _, _, h => by simp [gridP] at h
@@ -3849,15 +3695,15 @@ lemma crt_class {m n a c : ℕ} (h : Nat.Coprime m n) (ha : a < m) (hc : c < n) 
 lemma card_three_le {A X B C : Finset ℕ} (hX : X ⊆ A) (hB : B ⊆ A) (hC : C ⊆ A)
     (hXB : Disjoint X B) (hXC : Disjoint X C) (hBC : Disjoint B C) :
     X.card + B.card + C.card ≤ A.card := by
-  rw [← card_union_of_disjoint hXB, ← card_union_of_disjoint (disjoint_union_left.mpr ⟨hXC, hBC⟩)]
+  rw [← card_union_of_disjoint hXB, ← card_union_of_disjoint (disjoint_union_left.2 ⟨hXC, hBC⟩)]
   exact card_le_card (union_subset (union_subset hX hB) hC)
 
 /-- If `p² ∣ c b + 1` and `p² ∣ c² + 1` then `p² ∣ b² + 1`. -/
 lemma sq_dvd_of_roots {p b c : ℕ} (h1 : p * p ∣ c * b + 1) (h2 : p * p ∣ c * c + 1) :
     p * p ∣ b * b + 1 := by
-  have e1 := (ZMod.natCast_eq_zero_iff _ (p * p)).mpr h1
-  have e2 := (ZMod.natCast_eq_zero_iff _ (p * p)).mpr h2
-  apply (ZMod.natCast_eq_zero_iff _ (p * p)).mp
+  have e1 := (natCast_eq_zero_iff _ (p * p)).2 h1
+  have e2 := (natCast_eq_zero_iff _ (p * p)).2 h2
+  apply (natCast_eq_zero_iff _ (p * p)).1
   push_cast at e1 e2 ⊢
   linear_combination ((b : ZMod (p * p)) * b) * e2 - ((c : ZMod (p * p)) * b - 1) * e1
 
@@ -3873,7 +3719,7 @@ lemma ie_mono (P : Finset ℕ) (Rs : ℕ → Finset ℕ) (c : ℕ) (hc : c ≤ 4
       apply prod_le_prod
       · intro p hp
         have h2 : (2 : ℝ) ≤ p := by exact_mod_cast (hP p hp).two_le
-        have : (c : ℝ) ≤ 4 := by exact_mod_cast hc
+        have : (c : ℝ) ≤ 4 := mod_cast hc
         rw [sub_nonneg, div_le_one (by positivity)]; nlinarith
       · intro p hp
         have hRp : ((Rs p).card : ℝ) ≤ c := by exact_mod_cast hRc p hp
@@ -3916,7 +3762,7 @@ lemma prod_one_sub_le_one (P : Finset ℕ) (hP : ∀ p ∈ P, p.Prime) :
 lemma nonB_nonneg (N p₂ z₁ : ℕ) : 0 ≤ nonB N p₂ z₁ := by
   unfold nonB
   have h1 := prod_one_sub_le_one ((smallP z₁ IsU1).erase p₂)
-    (fun p hp => (mem_filter.mp (mem_of_mem_erase hp)).2.1)
+    (fun p hp => (mem_filter.1 (mem_of_mem_erase hp)).2.1)
   have h2 : (1 : ℝ) ≤ 3 ^ ((smallP z₁ IsU1).erase p₂).card := one_le_pow₀ (by norm_num)
   have : 0 ≤ (N : ℝ) / ((p₂ : ℝ) * p₂) := by positivity
   have : 0 ≤ 23 / 25 * ((N : ℝ) / ((p₂ : ℝ) * p₂)) * (1 - ∏ p ∈ (smallP z₁ IsU1).erase p₂,
@@ -3941,12 +3787,12 @@ theorem card_xSet_le (N b p₂ z₁ : ℕ) (hp₂ : p₂.Prime) (h5 : p₂ ≠ 5
     split_ifs
     · exact wholeB_nonneg N p₂
     · exact nonB_nonneg N p₂ z₁
-  obtain ⟨c, hcW⟩ := nonempty_iff_ne_empty.mpr hW
+  obtain ⟨c, hcW⟩ := nonempty_iff_ne_empty.2 hW
   have hpp : 0 < p₂ * p₂ := Nat.mul_pos hp₂.pos hp₂.pos
-  have hc_lt : c < p₂ * p₂ := mem_range.mp (witRoots_sub b p₂ hcW)
-  have hcdvd : p₂ * p₂ ∣ c * b + 1 := (mem_filter.mp hcW).2
+  have hc_lt : c < p₂ * p₂ := mem_range.1 (witRoots_sub b p₂ hcW)
+  have hcdvd : p₂ * p₂ ∣ c * b + 1 := (mem_filter.1 hcW).2
   have huniq : ∀ x, x % (p₂ * p₂) ∈ witRoots b p₂ → x % (p₂ * p₂) = c := fun x hx =>
-    card_le_one.mp (card_witRoots_le hp₂) _ hx _ hcW
+    card_le_one.1 (card_witRoots_le hp₂) _ hx _ hcW
   have hcop25 := coprime_25_sq hp₂ h5
   obtain ⟨t7, ht7, H7⟩ := crt_class hcop25 (a := 7) (by norm_num) hc_lt
   obtain ⟨t18, ht18, H18⟩ := crt_class hcop25 (a := 18) (by norm_num) hc_lt
@@ -3966,33 +3812,33 @@ theorem card_xSet_le (N b p₂ z₁ : ℕ) (hp₂ : p₂.Prime) (h5 : p₂ ≠ 5
         exact ⟨hx.1, huniq x hx.2.2.1⟩)
       (fun x hx => by
         simp only [B7, mem_filter] at hx; simp only [A, mem_filter]
-        exact ⟨hx.1, ((H7 x).mp hx.2).2⟩)
+        exact ⟨hx.1, ((H7 x).1 hx.2).2⟩)
       (fun x hx => by
         simp only [B18, mem_filter] at hx; simp only [A, mem_filter]
-        exact ⟨hx.1, ((H18 x).mp hx.2).2⟩)
-      (disjoint_left.mpr fun x hx hb => by
+        exact ⟨hx.1, ((H18 x).1 hx.2).2⟩)
+      (disjoint_left.2 fun x hx hb => by
         simp only [xSet, B7, mem_filter] at hx hb
-        exact hx.2.1.1 ((H7 x).mp hb.2).1)
-      (disjoint_left.mpr fun x hx hb => by
+        exact hx.2.1.1 ((H7 x).1 hb.2).1)
+      (disjoint_left.2 fun x hx hb => by
         simp only [xSet, B18, mem_filter] at hx hb
-        exact hx.2.1.2 ((H18 x).mp hb.2).1)
-      (disjoint_left.mpr fun x hx hb => by
+        exact hx.2.1.2 ((H18 x).1 hb.2).1)
+      (disjoint_left.2 fun x hx hb => by
         simp only [B7, B18, mem_filter] at hx hb
-        have := ((H7 x).mp hx.2).1; have := ((H18 x).mp hb.2).1; omega)
+        have := ((H7 x).1 hx.2).1; have := ((H18 x).1 hb.2).1; omega)
     have hA := card_mod_eq_real N (p₂ * p₂) c hpp hc_lt
     have hB7 := card_mod_eq_real N (25 * (p₂ * p₂)) t7 (by omega) ht7
     have hB18 := card_mod_eq_real N (25 * (p₂ * p₂)) t18 (by omega) ht18
     rw [hQ'] at hA; rw [hQ, hNdiv] at hB7 hB18
     rw [abs_le] at hA hB7 hB18
-    have h3R : ((xSet N b p₂ z₁).card : ℝ) + B7.card + B18.card ≤ A.card := by exact_mod_cast h3
+    have h3R : ((xSet N b p₂ z₁).card : ℝ) + B7.card + B18.card ≤ A.card := mod_cast h3
     unfold wholeB
     linarith [hA.2, hB7.1, hB18.1]
   · -- sieve by U ∖ {p₂}
     set U' := (smallP z₁ IsU1).erase p₂
     have hU' : ∀ p ∈ U', p.Prime ∧ IsU1 p ∧ p ≠ p₂ := by
       intro p hp
-      have := mem_erase.mp hp
-      exact ⟨(mem_filter.mp this.2).2.1, (mem_filter.mp this.2).2.2, this.1⟩
+      have := mem_erase.1 hp
+      exact ⟨(mem_filter.1 this.2).2.1, (mem_filter.1 this.2).2.2, this.1⟩
     set A := (Icc 1 N).filter (fun x => x % (p₂ * p₂) = c ∧
       ∃ p ∈ U', x % (fun p => p * p) p ∈ (fun p => sqRoots p) p)
     set B7 := (Icc 1 N).filter (fun x => x % (25 * (p₂ * p₂)) = t7 ∧
@@ -4008,34 +3854,34 @@ theorem card_xSet_le (N b p₂ z₁ : ℕ) (hp₂ : p₂.Prime) (h5 : p₂ ≠ 5
         have hne : p ≠ p₂ := by
           rintro rfl
           rw [hxc] at hpR
-          exact hsq (sq_dvd_of_roots hcdvd (mem_filter.mp hpR).2)
-        exact mem_erase.mpr ⟨hne, mem_filter.mpr ⟨mem_range.mpr (by omega), hp, hpU⟩⟩)
+          exact hsq (sq_dvd_of_roots hcdvd (mem_filter.1 hpR).2)
+        exact mem_erase.2 ⟨hne, mem_filter.2 ⟨mem_range.2 (by omega), hp, hpU⟩⟩)
       (fun x hx => by
         simp only [B7, mem_filter] at hx; simp only [A, mem_filter]
-        exact ⟨hx.1, ((H7 x).mp hx.2.1).2, hx.2.2⟩)
+        exact ⟨hx.1, ((H7 x).1 hx.2.1).2, hx.2.2⟩)
       (fun x hx => by
         simp only [B18, mem_filter] at hx; simp only [A, mem_filter]
-        exact ⟨hx.1, ((H18 x).mp hx.2.1).2, hx.2.2⟩)
-      (disjoint_left.mpr fun x hx hb => by
+        exact ⟨hx.1, ((H18 x).1 hx.2.1).2, hx.2.2⟩)
+      (disjoint_left.2 fun x hx hb => by
         simp only [xSet, B7, mem_filter] at hx hb
-        exact hx.2.1.1 ((H7 x).mp hb.2.1).1)
-      (disjoint_left.mpr fun x hx hb => by
+        exact hx.2.1.1 ((H7 x).1 hb.2.1).1)
+      (disjoint_left.2 fun x hx hb => by
         simp only [xSet, B18, mem_filter] at hx hb
-        exact hx.2.1.2 ((H18 x).mp hb.2.1).1)
-      (disjoint_left.mpr fun x hx hb => by
+        exact hx.2.1.2 ((H18 x).1 hb.2.1).1)
+      (disjoint_left.2 fun x hx hb => by
         simp only [B7, B18, mem_filter] at hx hb
-        have := ((H7 x).mp hx.2.1).1; have := ((H18 x).mp hb.2.1).1; omega)
+        have := ((H7 x).1 hx.2.1).1; have := ((H18 x).1 hb.2.1).1; omega)
     have hm : ∀ p ∈ U', 0 < (fun p => p * p) p := fun p hp =>
       Nat.mul_pos (hU' p hp).1.pos (hU' p hp).1.pos
     have hR : ∀ p ∈ U', ∀ r ∈ (fun p => sqRoots p) p, r < (fun p => p * p) p :=
-      fun p _ r hr => mem_range.mp (sqRoots_sub p hr)
+      fun p _ r hr => mem_range.1 (sqRoots_sub p hr)
     have hcp : ∀ p ∈ U', ∀ p' ∈ U', p ≠ p' →
         Nat.Coprime ((fun p => p * p) p) ((fun p => p * p) p') := fun p hp p' hp' hne =>
       coprime_sq_of_primes (hU' p hp).1 (hU' p' hp').1 hne
     have hcq1 : ∀ p ∈ U', Nat.Coprime (p₂ * p₂) ((fun p => p * p) p) := fun p hp =>
       coprime_sq_of_primes hp₂ (hU' p hp).1 (Ne.symm (hU' p hp).2.2)
     have hcq2 : ∀ p ∈ U', Nat.Coprime (25 * (p₂ * p₂)) ((fun p => p * p) p) := fun p hp =>
-      Nat.coprime_mul_iff_left.mpr ⟨coprime_25_sq (hU' p hp).1
+      Nat.coprime_mul_iff_left.2 ⟨coprime_25_sq (hU' p hp).1
         (by have := (hU' p hp).2.1.2.2; omega), hcq1 p hp⟩
     have hA := card_union_le N (p₂ * p₂) c (fun p => p * p) (fun p => sqRoots p) U' hpp hc_lt
       hm hR hcq1 hcp
@@ -4044,7 +3890,7 @@ theorem card_xSet_le (N b p₂ z₁ : ℕ) (hp₂ : p₂.Prime) (h5 : p₂ ≠ 5
     have hB18 := card_union_ge N (25 * (p₂ * p₂)) t18 (fun p => p * p) (fun p => sqRoots p) U'
       (by omega) ht18 hm hR hcq2 hcp
     rw [hQ'] at hA; rw [hQ, hNdiv] at hB7 hB18
-    have h3R : ((xSet N b p₂ z₁).card : ℝ) + B7.card + B18.card ≤ A.card := by exact_mod_cast h3
+    have h3R : ((xSet N b p₂ z₁).card : ℝ) + B7.card + B18.card ≤ A.card := mod_cast h3
     obtain ⟨hM, hE⟩ := ie_mono U' (fun p => sqRoots p) 2 (by norm_num) (fun p hp => (hU' p hp).1)
       (fun p hp => card_sqRoots_le (hU' p hp).1 (isU1_odd (hU' p hp).2.1))
     set M := 1 - ∏ p ∈ U', (1 - (((fun p => sqRoots p) p).card : ℝ) / (((fun p => p * p) p : ℕ) : ℝ))
@@ -4066,7 +3912,7 @@ theorem card_xSet5_le (N b z₁ : ℕ) :
         ((3 : ℝ) ^ (smallP z₁ IsU1).card - 1) := by
   classical
   set U := smallP z₁ IsU1
-  have hU : ∀ p ∈ U, p.Prime ∧ IsU1 p := fun p hp => (mem_filter.mp hp).2
+  have hU : ∀ p ∈ U, p.Prime ∧ IsU1 p := fun p hp => (mem_filter.1 hp).2
   have hRHS : 0 ≤ (N : ℝ) / 25 * (1 - ∏ p ∈ U, (1 - 2 / ((p : ℝ) * p))) +
       ((3 : ℝ) ^ U.card - 1) := by
     have h1 := prod_one_sub_le_one U (fun p hp => (hU p hp).1)
@@ -4078,20 +3924,20 @@ theorem card_xSet5_le (N b z₁ : ℕ) :
   · have : xSet N b 5 z₁ = ∅ := by
       rw [xSet, filter_eq_empty_iff]; intro x _ h; rw [hW] at h; simp at h
     rw [this, card_empty, Nat.cast_zero]; exact hRHS
-  obtain ⟨c, hcW⟩ := nonempty_iff_ne_empty.mpr hW
-  have hc_lt : c < 5 * 5 := mem_range.mp (witRoots_sub b 5 hcW)
+  obtain ⟨c, hcW⟩ := nonempty_iff_ne_empty.2 hW
+  have hc_lt : c < 5 * 5 := mem_range.1 (witRoots_sub b 5 hcW)
   have huniq : ∀ x, x % (5 * 5) ∈ witRoots b 5 → x % (5 * 5) = c := fun x hx =>
-    card_le_one.mp (card_witRoots_le Nat.prime_five) _ hx _ hcW
+    card_le_one.1 (card_witRoots_le Nat.prime_five) _ hx _ hcW
   have hsub : xSet N b 5 z₁ ⊆ (Icc 1 N).filter (fun x => x % 25 = c ∧
       ∃ p ∈ U, x % (fun p => p * p) p ∈ (fun p => sqRoots p) p) := by
     intro x hx
     simp only [xSet, mem_filter] at hx
     obtain ⟨hx1, -, hxW, p, hpz, hp, hpU, hpR⟩ := hx
-    exact mem_filter.mpr ⟨hx1, huniq x hxW, p,
-      mem_filter.mpr ⟨mem_range.mpr (by omega), hp, hpU⟩, hpR⟩
+    exact mem_filter.2 ⟨hx1, huniq x hxW, p,
+      mem_filter.2 ⟨mem_range.2 (by omega), hp, hpU⟩, hpR⟩
   have hA := card_union_le N 25 c (fun p => p * p) (fun p => sqRoots p) U (by norm_num) hc_lt
     (fun p hp => Nat.mul_pos (hU p hp).1.pos (hU p hp).1.pos)
-    (fun p _ r hr => mem_range.mp (sqRoots_sub p hr))
+    (fun p _ r hr => mem_range.1 (sqRoots_sub p hr))
     (fun p hp => coprime_25_sq (hU p hp).1 (by have := (hU p hp).2.2.2; omega))
     (fun p hp p' hp' hne => coprime_sq_of_primes (hU p hp).1 (hU p' hp').1 hne)
   obtain ⟨hM, hE⟩ := ie_mono U (fun p => sqRoots p) 2 (by norm_num) (fun p hp => (hU p hp).1)
@@ -4135,11 +3981,11 @@ lemma lemC_cover (N b z₁ z₂ pB Y' pc Y : ℕ) (hbe : b % 2 = 0) :
   obtain ⟨⟨hx1, hxN⟩, hxs, hsq1, hsq2⟩ := hx
   obtain ⟨p₁, hp₁, hd₁⟩ := exists_prime_sq_dvd hsq1
   have hU₁ := isU1_of_sq_dvd hp₁ hd₁ hxs
-  have hR₁ : x % (p₁ * p₁) ∈ sqRoots p₁ := (mod_mem_sqRoots hp₁.pos x).mpr hd₁
+  have hR₁ : x % (p₁ * p₁) ∈ sqRoots p₁ := (mod_mem_sqRoots hp₁.pos x).2 hd₁
   by_cases hsmall : ∃ p ≤ z₁, p.Prime ∧ IsU1 p ∧ x % (p * p) ∈ sqRoots p
   · -- sieve by the witness b
     obtain ⟨p₂, hp₂, hd₂⟩ := exists_prime_sq_dvd hsq2
-    have hR₂ : x % (p₂ * p₂) ∈ witRoots b p₂ := (mod_mem_witRoots hp₂.pos x).mpr hd₂
+    have hR₂ : x % (p₂ * p₂) ∈ witRoots b p₂ := (mod_mem_witRoots hp₂.pos x).2 hd₂
     have hp₂2 : p₂ ≠ 2 := by
       rintro rfl
       have : 2 ∣ x * b + 1 := dvd_trans ⟨2, rfl⟩ hd₂
@@ -4249,13 +4095,13 @@ theorem prefix_dom_max (g : ℕ → ℝ) (hg : ∀ p p', IsU1 p → IsU1 p' → 
     by_contra hc
     push Not at hc
     have hmono : ∏ j ∈ range (L + 1), u1 j ≤ ∏ j ∈ range S.card, u1 j := by
-      apply prod_le_prod_of_subset_of_one_le (range_subset_range.mpr hc) (fun _ _ => Nat.zero_le _)
+      apply prod_le_prod_of_subset_of_one_le (range_subset_range.2 hc) (fun _ _ => Nat.zero_le _)
       intro j _ _; exact (u1_isU1 j).1.one_lt.le
     omega
   calc ∑ p ∈ S, g p ≤ ∑ j ∈ range S.card, g (u1 j) := h1
     _ ≤ ∑ j ∈ range S.card, max (g (u1 j)) 0 := sum_le_sum (fun j _ => le_max_left _ _)
     _ ≤ ∑ j ∈ range L, max (g (u1 j)) 0 :=
-        sum_le_sum_of_subset_of_nonneg (range_subset_range.mpr hcard)
+        sum_le_sum_of_subset_of_nonneg (range_subset_range.2 hcard)
           (fun j _ _ => le_max_right _ _)
 
 /- ### Lemma C1: the gain `g = whole − non` is decreasing -/
@@ -4271,7 +4117,7 @@ lemma factor_pos {q : ℕ} (hq : q.Prime) : 0 < 1 - 2 / ((q : ℝ) * q) := by
   rw [sub_pos, div_lt_one (by positivity)]; nlinarith
 
 lemma PU_pos (z₁ : ℕ) : 0 < PU z₁ :=
-  prod_pos (fun _q hq => factor_pos (mem_filter.mp hq).2.1)
+  prod_pos (fun _q hq => factor_pos (mem_filter.1 hq).2.1)
 
 lemma mem_U_iff {z₁ p : ℕ} (hp : IsU1 p) : p ∈ smallP z₁ IsU1 ↔ p ≤ z₁ := by
   simp only [smallP, mem_filter, mem_range]
@@ -4282,7 +4128,7 @@ lemma mem_U_iff {z₁ p : ℕ} (hp : IsU1 p) : p ∈ smallP z₁ IsU1 ↔ p ≤ 
 lemma gC_in {N z₁ p : ℕ} (hpU : p ∈ smallP z₁ IsU1) :
     gC N z₁ p = 23 / 25 * N * PU z₁ / ((p : ℝ) * p - 2) + 3 -
       3 * ((3 : ℝ) ^ ((smallP z₁ IsU1).card - 1) - 1) := by
-  have hp : p.Prime := (mem_filter.mp hpU).2.1
+  have hp : p.Prime := (mem_filter.1 hpU).2.1
   have hf := factor_pos hp
   have h2 : (2 : ℝ) ≤ p := by exact_mod_cast hp.two_le
   have hpp : (0 : ℝ) < p * p := by positivity
@@ -4314,20 +4160,20 @@ theorem gC_anti (N z₁ : ℕ) :
   have hP := PU_pos z₁
   have hN : (0 : ℝ) ≤ N := by positivity
   have h13 : (13 : ℝ) ≤ p := by exact_mod_cast hp.2.2
-  have hle' : (p : ℝ) ≤ p' := by exact_mod_cast hle
+  have hle' : (p : ℝ) ≤ p' := mod_cast hle
   have hsq : (p : ℝ) * p ≤ (p' : ℝ) * p' := by nlinarith
   have hNP : 0 ≤ 23 / 25 * (N : ℝ) * PU z₁ := by positivity
   by_cases hpU : p ≤ z₁
-  · rw [gC_in ((mem_U_iff hp).mpr hpU)]
+  · rw [gC_in ((mem_U_iff hp).2 hpU)]
     by_cases hpU' : p' ≤ z₁
-    · rw [gC_in ((mem_U_iff hp').mpr hpU')]
+    · rw [gC_in ((mem_U_iff hp').2 hpU')]
       have : 23 / 25 * (N : ℝ) * PU z₁ / ((p' : ℝ) * p' - 2) ≤
           23 / 25 * (N : ℝ) * PU z₁ / ((p : ℝ) * p - 2) :=
         div_le_div_of_nonneg_left hNP (by nlinarith) (by linarith)
       linarith
-    · rw [gC_out (fun h => hpU' ((mem_U_iff hp').mp h))]
+    · rw [gC_out (fun h => hpU' ((mem_U_iff hp').1 h))]
       have hcard : 1 ≤ (smallP z₁ IsU1).card :=
-        card_pos.mpr ⟨p, (mem_U_iff hp).mpr hpU⟩
+        card_pos.2 ⟨p, (mem_U_iff hp).2 hpU⟩
       have hpow : (3 : ℝ) ^ ((smallP z₁ IsU1).card - 1) ≤ 3 ^ (smallP z₁ IsU1).card :=
         pow_le_pow_right₀ (by norm_num) (Nat.sub_le _ _)
       have : 23 / 25 * (N : ℝ) * PU z₁ / ((p' : ℝ) * p') ≤
@@ -4335,8 +4181,8 @@ theorem gC_anti (N z₁ : ℕ) :
         div_le_div_of_nonneg_left hNP (by nlinarith) (by linarith)
       linarith
   · have hpU' : ¬ p' ≤ z₁ := by omega
-    rw [gC_out (fun h => hpU ((mem_U_iff hp).mp h)),
-      gC_out (fun h => hpU' ((mem_U_iff hp').mp h))]
+    rw [gC_out (fun h => hpU ((mem_U_iff hp).1 h)),
+      gC_out (fun h => hpU' ((mem_U_iff hp').1 h))]
     have : 23 / 25 * (N : ℝ) * PU z₁ / ((p' : ℝ) * p') ≤
         23 / 25 * (N : ℝ) * PU z₁ / ((p : ℝ) * p) :=
       div_le_div_of_nonneg_left hNP (by nlinarith) hsq
@@ -4353,11 +4199,11 @@ lemma prod_sq_dvd {n : ℕ} : ∀ S : Finset ℕ, (∀ p ∈ S, p.Prime) → (�
     intro hP hd
     rw [prod_insert has]
     have hcop : Nat.Coprime a (∏ p ∈ s, p) := Nat.Coprime.prod_right (fun q hq =>
-      (Nat.coprime_primes (hP a (mem_insert_self a s)) (hP q (mem_insert_of_mem hq))).mpr
+      (Nat.coprime_primes (hP a (mem_insert_self a s)) (hP q (mem_insert_of_mem hq))).2
         (fun h => has (h ▸ hq)))
     have hcop2 : Nat.Coprime (a * a) ((∏ p ∈ s, p) * (∏ p ∈ s, p)) :=
-      Nat.Coprime.mul_right (Nat.coprime_mul_iff_left.mpr ⟨hcop, hcop⟩)
-        (Nat.coprime_mul_iff_left.mpr ⟨hcop, hcop⟩)
+      Nat.Coprime.mul_right (Nat.coprime_mul_iff_left.2 ⟨hcop, hcop⟩)
+        (Nat.coprime_mul_iff_left.2 ⟨hcop, hcop⟩)
     have := Nat.Coprime.mul_dvd_of_dvd_of_dvd hcop2 (hd a (mem_insert_self a s))
       (ih (fun p hp => hP p (mem_insert_of_mem hp)) (fun p hp => hd p (mem_insert_of_mem hp)))
     calc a * (∏ p ∈ s, p) * (a * ∏ p ∈ s, p) = a * a * ((∏ p ∈ s, p) * (∏ p ∈ s, p)) := by ring
@@ -4404,21 +4250,21 @@ theorem card_lemCPart_le (N b z₁ z₂ pB Y' pc : ℕ) (G : ℝ) (hbN : b ≤ N
     have a4 := Finset.card_union_le X (lcMid N b z₂ pc)
     omega
   have hUR : ((lemCPart N b z₁ z₂ pB Y' pc).card : ℝ) ≤ (R1.card : ℝ) + (vMidSet N pB Y').card +
-      (vPellSet N Y').card + ((X.card : ℝ) + (lcMid N b z₂ pc).card) := by exact_mod_cast hU
+      (vPellSet N Y').card + ((X.card : ℝ) + (lcMid N b z₂ pc).card) := mod_cast hU
   -- R1
   have hR1 : (R1.card : ℝ) ≤ 23 * ∑ p ∈ midP z₁ pB (fun p => IsU1 p ∧ z₁ < p),
       (2 * ((N : ℝ) / 25 / (p * p)) + 2) := by
-    have h1 : (R1.card : ℝ) ≤ ∑ t ∈ T25, ((lcRes N t z₁ pB).card : ℝ) := by
-      exact_mod_cast card_biUnion_le
+    have h1 : (R1.card : ℝ) ≤ ∑ t ∈ T25, ((lcRes N t z₁ pB).card : ℝ) :=
+      mod_cast card_biUnion_le
     have h2 : ∀ t ∈ T25, ((lcRes N t z₁ pB).card : ℝ) ≤
         ∑ p ∈ midP z₁ pB (fun p => IsU1 p ∧ z₁ < p), (2 * ((N : ℝ) / 25 / (p * p)) + 2) := by
       intro t ht
-      have ht25 : t < 25 := mem_range.mp (mem_filter.mp ht).1
+      have ht25 : t < 25 := mem_range.1 (mem_filter.1 ht).1
       have h := classSieve_le N 25 t z₁ pB 2 (fun p => sqRoots p) (fun p => IsU1 p ∧ z₁ < p)
         (by norm_num) ht25 (by norm_num) sqRoots_sub
         (fun p hp hU => card_sqRoots_le hp (isU1_odd hU.1))
         (fun p hp hU => Nat.Coprime.symm (Nat.Coprime.pow_right 2
-          ((Nat.coprime_primes hp Nat.prime_five).mpr (by have := hU.1.2.2; omega))))
+          ((Nat.coprime_primes hp Nat.prime_five).2 (by have := hU.1.2.2; omega))))
       have hsmall : smallP z₁ (fun p => IsU1 p ∧ z₁ < p) = ∅ := by
         rw [smallP, filter_eq_empty_iff]; intro p hp; simp only [mem_range] at hp; omega
       rw [hsmall] at h
@@ -4449,13 +4295,13 @@ theorem card_lemCPart_le (N b z₁ z₂ pB Y' pc : ℕ) (G : ℝ) (hbN : b ≤ N
   have hlc : ((lcMid N b z₂ pc).card : ℝ) ≤
       ∑ p ∈ midP z₂ pc (fun p => z₂ < p), ((N : ℝ) / (p * p) + 1) := card_midSet_le N b z₂ pc
   -- the p₂ terms
-  have hX1 : (X.card : ℝ) ≤ ∑ p ∈ smallP z₂ (· ≠ 2), ((xSet N b p z₁).card : ℝ) := by
-    exact_mod_cast card_biUnion_le
+  have hX1 : (X.card : ℝ) ≤ ∑ p ∈ smallP z₂ (· ≠ 2), ((xSet N b p z₁).card : ℝ) :=
+    mod_cast card_biUnion_le
   have hX5 := card_xSet5_le N b z₁
   have hodd : ∀ p ∈ smallP z₂ (fun p => p ≠ 2 ∧ p ≠ 5), ((xSet N b p z₁).card : ℝ) ≤
       nonB N p z₁ + if p * p ∣ b * b + 1 then gC N z₁ p else 0 := by
     intro p hp
-    have hpp := (mem_filter.mp hp).2
+    have hpp := (mem_filter.1 hp).2
     have := card_xSet_le N b p z₁ hpp.1 hpp.2.2
     split_ifs at this ⊢ <;> unfold gC at * <;> linarith
   set S := (smallP z₂ (fun p => p ≠ 2 ∧ p ≠ 5)).filter (fun p => p * p ∣ b * b + 1)
@@ -4464,9 +4310,9 @@ theorem card_lemCPart_le (N b z₁ z₂ pB Y' pc : ℕ) (G : ℝ) (hbN : b ≤ N
       ∑ p ∈ smallP z₂ (fun p => p ≠ 2 ∧ p ≠ 5), nonB N p z₁ + ∑ p ∈ S, gC N z₁ p := by
     rw [sum_add_distrib, sum_ite, sum_const_zero, add_zero]
   have hSU1 : ∀ p ∈ S, IsU1 p := fun p hp =>
-    isU1_of_sq_dvd (mem_filter.mp (mem_filter.mp hp).1).2.1 (mem_filter.mp hp).2 hbs
+    isU1_of_sq_dvd (mem_filter.1 (mem_filter.1 hp).1).2.1 (mem_filter.1 hp).2 hbs
   have hSprod : (∏ p ∈ S, p) * (∏ p ∈ S, p) ≤ N * N + 1 := by
-    have hd := prod_sq_dvd S (fun p hp => (hSU1 p hp).1) (fun p hp => (mem_filter.mp hp).2)
+    have hd := prod_sq_dvd S (fun p hp => (hSU1 p hp).1) (fun p hp => (mem_filter.1 hp).2)
     have h1 := Nat.le_of_dvd (Nat.succ_pos _) hd
     have h2 : b * b + 1 ≤ N * N + 1 := Nat.add_le_add_right (Nat.mul_le_mul hbN hbN) 1
     omega
@@ -4490,7 +4336,7 @@ lemma gBound_prefix (N z₁ z₂ L : ℕ)
         ∑ p ∈ S, gC N z₁ p ≤ ∑ j ∈ range L, max (gC N z₁ (u1 j)) 0 := by
   intro S _ hSU1 hSprod
   have : ∏ p ∈ S, p < ∏ j ∈ range (L + 1), u1 j :=
-    Nat.mul_self_lt_mul_self_iff.mp (by omega)
+    Nat.mul_self_lt_mul_self_iff.1 (by omega)
   exact prefix_dom_max (gC N z₁) (gC_anti N z₁) S hSU1 (∏ p ∈ S, p) L le_rfl this
 
 end Erdos848
@@ -4584,12 +4430,12 @@ lemma coprime100 {p : ℕ} (hp : p.Prime) (h2 : p ≠ 2) (h5 : p ≠ 5) : Nat.Co
   rw [Nat.Prime.coprime_iff_not_dvd hp]
   intro h
   have : p ∣ 2 ^ 2 * 5 ^ 2 := by norm_num; exact h
-  rcases (Nat.Prime.dvd_mul hp).mp this with h' | h'
+  rcases (Nat.Prime.dvd_mul hp).1 this with h' | h'
   · exact h2 ((Nat.prime_dvd_prime_iff_eq hp Nat.prime_two).mp (hp.dvd_of_dvd_pow h'))
   · exact h5 ((Nat.prime_dvd_prime_iff_eq hp Nat.prime_five).mp (hp.dvd_of_dvd_pow h'))
 
 lemma coprime25 {p : ℕ} (hp : p.Prime) (h5 : p ≠ 5) : Nat.Coprime 25 p := by
-  have := (Nat.coprime_primes Nat.prime_five hp).mpr (Ne.symm h5)
+  have := (Nat.coprime_primes Nat.prime_five hp).2 (Ne.symm h5)
   exact Nat.Coprime.pow_left 2 this
 
 lemma coprime_U1 {p : ℕ} (hU : IsU1 p) : Nat.Coprime 100 p :=
@@ -4622,8 +4468,8 @@ lemma classCount_le (N : ℕ) (D : Finset ℕ) (hD : ∀ t ∈ D, t < 100) (P : 
   have hsub : classCount N P ≤ ((Icc 1 N).filter (fun a => a % 100 ∈ D)).card := by
     unfold classCount; apply card_le_card; intro a ha
     rw [mem_filter] at ha ⊢; exact ⟨ha.1, hP a ha.2⟩
-  have : (classCount N P : ℝ) ≤ ((Icc 1 N).filter (fun a => a % 100 ∈ D)).card := by
-    exact_mod_cast hsub
+  have : (classCount N P : ℝ) ≤ ((Icc 1 N).filter (fun a => a % 100 ∈ D)).card :=
+    mod_cast hsub
   push_cast at h
   linarith
 
@@ -4668,7 +4514,7 @@ theorem caseII_real (N b z pc Y z₁ z₂ pB Y' : ℕ) (G : ℝ) (hY : 1 ≤ Y) 
   have hsub : Bset ∪ lemCSet N b ⊆ ((R ∪ lemCPart N b z₁ z₂ pB Y' pc) ∪ midSet N b pc Y) ∪
       exSet N b Y := by
     intro a ha
-    rcases mem_union.mp ha with h | h
+    rcases mem_union.1 ha with h | h
     · have := hB h
       simp only [mem_union] at this ⊢; tauto
     · have := hC h
@@ -4690,8 +4536,8 @@ theorem caseII_real (N b z pc Y z₁ z₂ pB Y' : ℕ) (G : ℝ) (hY : 1 ≤ Y) 
       hcard
     exact_mod_cast this
   have hR : (R.card : ℝ) ≤ resB N 25 2 z pc {2, 5} := by
-    have h1 : (R.card : ℝ) ≤ ∑ t ∈ Tset, ((resPart N b 25 t pc {2, 5}).card : ℝ) := by
-      exact_mod_cast card_biUnion_le
+    have h1 : (R.card : ℝ) ≤ ∑ t ∈ Tset, ((resPart N b 25 t pc {2, 5}).card : ℝ) :=
+      mod_cast card_biUnion_le
     have h2 := sum_le_sum (fun t (ht : t ∈ Tset) => card_resPart_le N b 25 t z pc {2, 5}
       (by norm_num) (by simp only [Tset, mem_insert, mem_singleton] at ht; omega)
       (fun p hp hne => coprime25 hp (by simp at hne; exact hne.2)))
@@ -4715,7 +4561,7 @@ lemma T100_card {r : ℕ} (hr : r = 1 ∨ r = 3) : (T100 r).card = 23 := by
 lemma vCount_III2 (N zB pB Y' r : ℕ) (hr : r = 1 ∨ r = 3) :
     (vCount N (fun x => IsStar x ∧ x % 4 = r) : ℝ) ≤ lemBB N 100 23 zB pB Y' :=
   vCount_lemBB N 100 23 zB pB Y' (T100 r) _ (by norm_num)
-    (fun t ht => mem_range.mp (mem_filter.mp ht).1) (T100_card hr)
+    (fun t ht => mem_range.1 (mem_filter.1 ht).1) (T100_card hr)
     (fun p _ hU => coprime_U1 hU)
     (fun x hx => by
       unfold IsStar at hx
@@ -4753,7 +4599,7 @@ theorem caseIII1_real (N b₁ b₃ z pc Y zB pB Y' : ℕ) (hY : 1 ≤ Y)
       · exact not4_same (Or.inr ⟨ha.2, hr₃⟩)
       · exact not25_star ha.1 hs₃)
   have ev := vCount_lemBB N 50 23 zB pB Y' T50 (fun x => IsStar x ∧ x % 2 = 1) (by norm_num)
-    (fun t ht => mem_range.mp (mem_filter.mp ht).1) (by decide)
+    (fun t ht => mem_range.1 (mem_filter.1 ht).1) (by decide)
     (fun p _ hU => Nat.Coprime.coprime_dvd_left (by norm_num) (coprime_U1 hU))
     (fun x hx => by
       have := hx.1; unfold IsStar at this
@@ -4772,7 +4618,7 @@ theorem caseIII2a_real (N b r z pc Y zB pB Y' : ℕ) (hY : 1 ≤ Y) (hw : Witnes
     simp at hne; exact coprime100 hp hne.1 hne.2
   set D := (range 100).filter (fun t => (t % 25 = 7 ∨ t % 25 = 18) ∧ t % 4 = 4 - r)
   have hD : D.card = 2 := by rcases hr with rfl | rfl <;> decide
-  have ec := classCount_le N D (fun t ht => mem_range.mp (mem_filter.mp ht).1)
+  have ec := classCount_le N D (fun t ht => mem_range.1 (mem_filter.1 ht).1)
     (fun a => (a % 25 = 7 ∨ a % 25 = 18) ∧ a % 4 = 4 - r)
     (fun a ha => by simp only [D, mem_filter, mem_range]; omega)
   rw [hD] at ec
@@ -4780,7 +4626,7 @@ theorem caseIII2a_real (N b r z pc Y zB pB Y' : ℕ) (hY : 1 ≤ Y) (hw : Witnes
   have hTs : Ts.card = 2 := by rcases hr with rfl | rfl <;> decide
   have eb := badCount_resB N b 100 2 z pc Y Ts {2, 5}
     (fun a => (a % 25 = 7 ∨ a % 25 = 18) ∧ a % 4 = r) hw.1 hY (by norm_num)
-    (fun t ht => mem_range.mp (mem_filter.mp ht).1) hTs hcop
+    (fun t ht => mem_range.1 (mem_filter.1 ht).1) hTs hcop
     (fun a ha => by simp only [Ts, mem_filter, mem_range]; omega)
     (fun a ha p hp => by
       simp only [mem_insert, mem_singleton] at hp
@@ -4806,7 +4652,7 @@ theorem caseIII2b7_real (N b b' r z pc Y zB pB Y' : ℕ) (hY : 1 ≤ Y) (hw : Wi
     simp at hne; exact coprime100 hp hne.1 hne.2
   set D := (range 100).filter (fun t => t % 25 = 7 ∧ t % 4 = 4 - r)
   have hD : D.card = 1 := by rcases hr with rfl | rfl <;> decide
-  have ec := classCount_le N D (fun t ht => mem_range.mp (mem_filter.mp ht).1)
+  have ec := classCount_le N D (fun t ht => mem_range.1 (mem_filter.1 ht).1)
     (fun a => a % 25 = 7 ∧ a % 4 = 4 - r)
     (fun a ha => by simp only [D, mem_filter, mem_range]; omega)
   rw [hD] at ec
@@ -4814,7 +4660,7 @@ theorem caseIII2b7_real (N b b' r z pc Y zB pB Y' : ℕ) (hY : 1 ≤ Y) (hw : Wi
   have hTs : Ts.card = 3 := by rcases hr with rfl | rfl <;> decide
   have eb := badCount_resB N b 100 3 z pc Y Ts {2, 5}
     (fun a => a % 25 = 7 ∧ (a % 4 = r ∨ a % 2 = 0)) hw.1 hY (by norm_num)
-    (fun t ht => mem_range.mp (mem_filter.mp ht).1) hTs hcop
+    (fun t ht => mem_range.1 (mem_filter.1 ht).1) hTs hcop
     (fun a ha => by simp only [Ts, mem_filter, mem_range]; omega)
     (fun a ha p hp => by
       simp only [mem_insert, mem_singleton] at hp
@@ -4850,7 +4696,7 @@ theorem caseIII2b18_real (N b b' r z pc Y zB pB Y' : ℕ) (hY : 1 ≤ Y) (hw : W
     simp at hne; exact coprime100 hp hne.1 hne.2
   set D := (range 100).filter (fun t => t % 25 = 18 ∧ t % 4 = 4 - r)
   have hD : D.card = 1 := by rcases hr with rfl | rfl <;> decide
-  have ec := classCount_le N D (fun t ht => mem_range.mp (mem_filter.mp ht).1)
+  have ec := classCount_le N D (fun t ht => mem_range.1 (mem_filter.1 ht).1)
     (fun a => a % 25 = 18 ∧ a % 4 = 4 - r)
     (fun a ha => by simp only [D, mem_filter, mem_range]; omega)
   rw [hD] at ec
@@ -4858,7 +4704,7 @@ theorem caseIII2b18_real (N b b' r z pc Y zB pB Y' : ℕ) (hY : 1 ≤ Y) (hw : W
   have hTs : Ts.card = 3 := by rcases hr with rfl | rfl <;> decide
   have eb := badCount_resB N b 100 3 z pc Y Ts {2, 5}
     (fun a => a % 25 = 18 ∧ (a % 4 = r ∨ a % 2 = 0)) hw.1 hY (by norm_num)
-    (fun t ht => mem_range.mp (mem_filter.mp ht).1) hTs hcop
+    (fun t ht => mem_range.1 (mem_filter.1 ht).1) hTs hcop
     (fun a ha => by simp only [Ts, mem_filter, mem_range]; omega)
     (fun a ha p hp => by
       simp only [mem_insert, mem_singleton] at hp
@@ -4937,7 +4783,7 @@ lemma prime_of_isPrimeB {n : ℕ} (h : isPrimeB n = true) : n.Prime := by
   have hodd : n % 2 = 1 := by omega
   rw [Nat.prime_def_le_sqrt]
   refine ⟨by omega, fun m hm hms hdvd => ?_⟩
-  have hmm : m * m ≤ n := Nat.le_sqrt.mp hms
+  have hmm : m * m ≤ n := Nat.le_sqrt.1 hms
   rcases (show m = 2 ∨ 3 ≤ m by omega) with rfl | h3
   · omega
   · exact minFacAux_spec hodd n 3 rfl le_rfl (by nlinarith) h m h3 hmm hdvd
@@ -4947,7 +4793,7 @@ lemma isPrimeB_iff (n : ℕ) : isPrimeB n = true ↔ n.Prime :=
 
 lemma isU1B_iff (n : ℕ) : isU1B n = true ↔ IsU1 n := by
   unfold isU1B IsU1
-  simp only [Bool.and_eq_true, isPrimeB_iff, beq_iff_eq, decide_eq_true_eq]
+  simp only [and_eq_true, isPrimeB_iff, beq_iff_eq, decide_eq_true_eq]
   tauto
 
 /- ### Finite products and sums -/
@@ -4999,13 +4845,13 @@ lemma smallP_U : smallP 41 IsU1 = (range 42).filter (fun p => isU1B p = true) :=
 lemma smallP_U_erase (p : ℕ) :
     (smallP 41 IsU1).erase p = (range 42).filter (fun q => condE p q = true) := by
   rw [smallP_U]; ext q
-  simp only [mem_erase, mem_filter, condE, Bool.and_eq_true, bne_iff_ne]
+  simp only [mem_erase, mem_filter, condE, and_eq_true, bne_iff_ne]
   tauto
 
 lemma smallP_odd : smallP 1000 (fun p => p ≠ 2 ∧ p ≠ 5) =
     (range 1001).filter (fun p => condOdd p = true) := by
   ext p
-  simp only [smallP, mem_filter, condOdd, Bool.and_eq_true, bne_iff_ne, isPrimeB_iff]
+  simp only [smallP, mem_filter, condOdd, and_eq_true, bne_iff_ne, isPrimeB_iff]
   constructor
   · rintro ⟨h1, h2, h3, h4⟩; exact ⟨h1, ⟨h2, h3⟩, h4⟩
   · rintro ⟨h1, ⟨h2, h3⟩, h4⟩; exact ⟨h1, h2, h3, h4⟩
@@ -5060,7 +4906,7 @@ lemma W_le_Wc (L : ℕ) : W L ≤ Wc L := by
   · rw [h0]; exact Nat.zero_le _
   · have hP : primeProd (W L) ≤ L :=
       Nat.findGreatest_of_ne_zero (P := fun k => primeProd k ≤ L) (n := 45) rfl
-        (Nat.pos_iff_ne_zero.mp hpos)
+        (Nat.pos_iff_ne_zero.1 hpos)
     exact le_Wc (Nat.findGreatest_le 45) hP
 
 lemma rhoMax_le_rhoMaxC (N : ℕ) : rhoMax N ≤ rhoMaxC N := by
@@ -5128,7 +4974,7 @@ lemma count_U1_eq (n : ℕ) : Nat.count IsU1 n = cntF isU1B n := by
 
 lemma u1_eq_UL {j : ℕ} (hj : j < 30) : u1 j = UL.getD j 0 := by
   obtain ⟨h1, h2⟩ := UL_spec j hj
-  have hU : IsU1 (UL.getD j 0) := (isU1B_iff _).mp h1
+  have hU : IsU1 (UL.getD j 0) := (isU1B_iff _).1 h1
   unfold u1
   conv_lhs => rw [← h2, ← count_U1_eq]
   exact Nat.nth_count hU
@@ -5158,7 +5004,7 @@ lemma kErase_eq (p : ℕ) : kErase p = ((smallP 41 IsU1).erase p).card := by
 lemma prErase_nonneg (p : ℕ) : (0 : ℝ) ≤ ((prErase p : ℚ) : ℝ) := by
   rw [prErase_cast]
   apply prod_nonneg; intro q hq
-  exact (factor_pos (mem_filter.mp (mem_of_mem_erase hq)).2.1).le
+  exact (factor_pos (mem_filter.1 (mem_of_mem_erase hq)).2.1).le
 
 lemma gC_eq (N p : ℕ) : gC N 41 p = ((gA p : ℚ) : ℝ) * N + ((gE p : ℚ) : ℝ) := by
   unfold gC wholeB nonB gA gE
@@ -5223,7 +5069,7 @@ lemma gsum_sound (N Nlo L : ℕ) (hL : L ≤ 30) (hN : Nlo ≤ N) :
   push_cast
   rw [sum_mul, ← sum_add_distrib]
   apply sum_le_sum; intro j hj
-  have hj30 : j < 30 := by have := mem_range.mp hj; omega
+  have hj30 : j < 30 := by have := mem_range.1 hj; omega
   rw [u1_eq_UL hj30, gC_eq]
   have := gmax_le ((gA (UL.getD j 0) : ℚ) : ℝ) ((gE (UL.getD j 0) : ℚ) : ℝ) (gA_nonneg _)
     (show (Nlo : ℝ) ≤ N by exact_mod_cast hN)
@@ -5272,9 +5118,9 @@ lemma sh_sound (N Nhi b pc Y : ℕ) (hb : 1 ≤ b) (hbN : b ≤ N) (hN : N ≤ N
   unfold shB shCE
   have hm := primeSum_le htab pc Y (fun p => pc < p) (N : ℝ) (by positivity)
   have hρ : (rhoBound b : ℝ) ≤ rhoMaxC Nhi := by exact_mod_cast rhoBound_le_C hb (hbN.trans hN) hNhi
-  have hYR : (1 : ℝ) ≤ Y := by exact_mod_cast hY
-  have hNR : (N : ℝ) ≤ Nhi := by exact_mod_cast hN
-  have hbR : (b : ℝ) ≤ N := by exact_mod_cast hbN
+  have hYR : (1 : ℝ) ≤ Y := mod_cast hY
+  have hNR : (N : ℝ) ≤ Nhi := mod_cast hN
+  have hbR : (b : ℝ) ≤ N := mod_cast hbN
   have hNb : (N : ℝ) * b ≤ (Nhi : ℝ) * Nhi := by
     have : (0 : ℝ) ≤ b := by positivity
     nlinarith
@@ -5342,19 +5188,19 @@ lemma addCE_le {a b : CE} {N : ℕ} {X Y : ℝ} (hX : X ≤ (a.1 : ℝ) * N + a.
 lemma lemmaD {c : CE} {Nlo N X : ℕ} (hok : okCE Nlo c = true) (hN : Nlo ≤ N)
     (hX : (X : ℝ) ≤ (c.1 : ℝ) * N + c.2) : X ≤ c7 N := by
   unfold okCE at hok
-  simp only [Bool.and_eq_true, decide_eq_true_eq] at hok
+  simp only [and_eq_true, decide_eq_true_eq] at hok
   obtain ⟨h1, h2⟩ := hok
   have h1R : (c.1 : ℝ) < 1 / 25 := by
-    have := (Rat.cast_lt (K := ℝ)).mpr h1; push_cast at this; exact this
+    have := (Rat.cast_lt (K := ℝ)).2 h1; push_cast at this; exact this
   have h2R : (c.1 : ℝ) * Nlo + c.2 < ((Nlo : ℝ) - 6) / 25 := by
-    have := (Rat.cast_lt (K := ℝ)).mpr h2; push_cast at this; exact this
-  have hNR : (Nlo : ℝ) ≤ N := by exact_mod_cast hN
+    have := (Rat.cast_lt (K := ℝ)).2 h2; push_cast at this; exact this
+  have hNR : (Nlo : ℝ) ≤ N := mod_cast hN
   have hc7 : ((N : ℝ) - 6) / 25 ≤ c7 N := by
     unfold c7
     have := Nat.div_add_mod (N + 18) 25
     have := Nat.mod_lt (N + 18) (show 0 < 25 by norm_num)
     have h : N ≤ 25 * ((N + 18) / 25) + 6 := by omega
-    have hR : (N : ℝ) ≤ 25 * (((N + 18) / 25 : ℕ) : ℝ) + 6 := by exact_mod_cast h
+    have hR : (N : ℝ) ≤ 25 * (((N + 18) / 25 : ℕ) : ℝ) + 6 := mod_cast h
     linarith
   have : (X : ℝ) < c7 N := by nlinarith
   exact_mod_cast this.le
@@ -5366,7 +5212,7 @@ lemma ulProd_eq (n : ℕ) : ulProd n = ∏ j ∈ range n, UL.getD j 0 := by
 
 lemma ulProd_u1 {n : ℕ} (hn : n ≤ 30) : ulProd n = ∏ j ∈ range n, u1 j := by
   rw [ulProd_eq]; apply prod_congr rfl; intro j hj
-  rw [u1_eq_UL (by have := mem_range.mp hj; omega)]
+  rw [u1_eq_UL (by have := mem_range.1 hj; omega)]
 
 section
 variable {tab : List (ℕ × PSt)} (htab : ∀ e ∈ tab, e.2 = stAt e.1)
@@ -5375,7 +5221,7 @@ include htab
 theorem countBounds_of_row (r : Row) (hr : checkRow tab r = true) (N : ℕ)
     (hlo : r.Nlo ≤ N) (hhi : N ≤ r.Nhi) : CountBounds N := by
   unfold checkRow at hr
-  simp only [Bool.and_eq_true, decide_eq_true_eq] at hr
+  simp only [and_eq_true, decide_eq_true_eq] at hr
   obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hY, h7⟩, hlh⟩, hprod⟩, hL30⟩, hLc⟩, okIb⟩, okII⟩, okIII1⟩, okIIIa⟩, okIIIb⟩ := hr
   have hS5 := smallP_excl5
   have hS25 := smallP_excl25
@@ -5452,7 +5298,7 @@ lemma chain_cover (b N : ℕ) : ∀ (rows : List Row) (a : ℕ), chain a b rows 
   | nil => intro a _ _ h; exact absurd rfl h
   | cons r rs ih =>
     intro a hc hle _ haN hNb
-    simp only [chain, Bool.and_eq_true, beq_iff_eq] at hc
+    simp only [chain, and_eq_true, beq_iff_eq] at hc
     obtain ⟨hra, hc⟩ := hc
     by_cases hN : N ≤ r.Nhi
     · exact ⟨r, List.mem_cons_self .., hra ▸ haN, hN⟩
@@ -5467,14 +5313,14 @@ lemma chain_cover (b N : ℕ) : ∀ (rows : List Row) (a : ℕ), chain a b rows 
 theorem countBounds_of_checkAll {a b : ℕ} {rows : List Row} (hc : checkAll a b rows = true)
     (hne : rows ≠ []) (N : ℕ) (haN : a ≤ N) (hNb : N ≤ b) : CountBounds N := by
   unfold checkAll at hc
-  simp only [Bool.and_eq_true, List.all_eq_true] at hc
+  simp only [and_eq_true, List.all_eq_true] at hc
   obtain ⟨hch, hall⟩ := hc
   have htab : ∀ e ∈ ([] : List (ℕ × PSt)), e.2 = stAt e.1 := by simp
   have hle : ∀ r ∈ rows, r.Nlo ≤ r.Nhi := by
     intro r hr
     have := hall r hr
     unfold checkRow at this
-    simp only [Bool.and_eq_true, decide_eq_true_eq] at this
+    simp only [and_eq_true, decide_eq_true_eq] at this
     exact this.1.1.1.1.1.1.1.1.2
   obtain ⟨r, hr, h1, h2⟩ := chain_cover b N rows a hch hle hne haN hNb
   exact countBounds_of_row htab r (hall r hr) N h1 h2
