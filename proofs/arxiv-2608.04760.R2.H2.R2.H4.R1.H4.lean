@@ -1,5 +1,9 @@
 import OMAReductions.R_arxiv_2608_04760_R2_H2_R2_H4_R1
 import Mathlib.Tactic.ClearExcept
+set_option maxHeartbeats 8000000 in
+section
+set_option maxRecDepth 4000 in
+section
 
 /-!
 Ten size-nine configurations are separated by equalities of pair sums. In the
@@ -9,7 +13,6 @@ and the diameter is too small after normalization.
 
 Source: https://arxiv.org/abs/2608.04760
 -/
--- Credit: @gabrielmontufar
 
 open OMA.S_arxiv_2608_04760
 
@@ -22,16 +25,15 @@ private theorem oma_freiman_size9_complement_sum_mem {A : Finset ℕ} {x y : ℕ
   exact ⟨(x, y), ⟨hp, hxy⟩, rfl⟩
 
 -- Monotonicity handles comparable pairs. The supplied inequalities handle crossing pairs.
-set_option maxHeartbeats 240000 in
 private theorem oma_freiman_size9_complement_twenty_sums {a : ℕ → ℕ} {A : Finset ℕ}
     (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (w : List (ℕ × ℕ)) (cross : List ((ℕ × ℕ) × (ℕ × ℕ)))
-    (hsize : w.length = 20)
-    (hrange : w.all (fun p => decide (p.1 < p.2 ∧ p.2 < 9)) = true)
-    (hlex : w.Pairwise (fun p q => p.1 < q.1 ∨ (p.1 = q.1 ∧ p.2 < q.2)))
-    (hcross : (w.flatMap fun p => (w.filter fun q => decide (p.1 < q.1 ∧ q.2 < p.2)).map
-      (fun q => (p, q))) = cross)
-    (hneq : ∀ e ∈ cross, a e.1.1 + a e.1.2 ≠ a e.2.1 + a e.2.2) :
+    
+    
+    
+    
+    (hneq : ∀ e ∈ cross, a e.1.1 + a e.1.2 ≠ a e.2.1 + a e.2.2) (hsize : w.length = 20 := by decide) (hrange : w.all (fun p => decide (p.1 < p.2 ∧ p.2 < 9)) = true := by decide) (hlex : w.Pairwise (fun p q => p.1 < q.1 ∨ (p.1 = q.1 ∧ p.2 < q.2)) := by decide) (hcross : (w.flatMap fun p => (w.filter fun q => decide (p.1 < q.1 ∧ q.2 < p.2)).map
+      (fun q => (p, q))) = cross := by decide) :
     20 ≤ (restrictedSumset A).card := by
   let f : ℕ × ℕ → ℕ := fun p => a p.1 + a p.2
   have good (p : ℕ × ℕ) (hp : p ∈ w) : p.1 < p.2 ∧ p.2 < 9 :=
@@ -76,8 +78,6 @@ private theorem oma_freiman_size9_complement_impossible_scale {a : ℕ → ℕ} 
   have hd1 : d ≤ 1 := Nat.le_of_dvd Nat.one_pos (hcommon d hdiv)
   omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase01 (a : ℕ → ℕ) (A : Finset ℕ) (hcommon : ∀ d : ℕ, (∀ i : Fin 9, d ∣ a i.val) → d ∣ (1 : ℕ))
     (hzero : a 0 = 0)
     (hbig : 16 ≤ a 8)
@@ -133,8 +133,6 @@ private theorem freimanSizeNineCase01 (a : ℕ → ℕ) (A : Finset ℕ) (hcommo
   · change a 8 ≤ 15 * (a 2 - a 1)
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase02 (a : ℕ → ℕ) (A : Finset ℕ) (hcommon : ∀ d : ℕ, (∀ i : Fin 9, d ∣ a i.val) → d ∣ (1 : ℕ))
     (hzero : a 0 = 0)
     (hbig : 16 ≤ a 8)
@@ -190,8 +188,6 @@ private theorem freimanSizeNineCase02 (a : ℕ → ℕ) (A : Finset ℕ) (hcommo
   · change a 8 ≤ 15 * (a 3 - a 2)
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase03 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hbig : 16 ≤ a 8)
@@ -217,7 +213,7 @@ private theorem freimanSizeNineCase03 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     5)), ((0, 6), (3, 5)), ((0, 7), (1, 4)), ((0, 7), (2, 4)), ((0, 7), (2, 5)), ((0, 7),
     (2, 6)), ((0, 7), (3, 5)), ((2, 6), (3, 5)), ((2, 7), (3, 5)), ((2, 8), (3, 5)), ((2,
     8), (6, 7)), ((3, 8), (6, 7)), ((4, 8), (6, 7)), ((5, 8), (6, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -272,8 +268,6 @@ private theorem freimanSizeNineCase03 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     clear * - a hzero hstep0 h5 hb0 hb1 hb2 hb3 hb4
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase04 (a : ℕ → ℕ) (A : Finset ℕ) (hcommon : ∀ d : ℕ, (∀ i : Fin 9, d ∣ a i.val) → d ∣ (1 : ℕ))
     (hzero : a 0 = 0)
     (hbig : 16 ≤ a 8)
@@ -329,8 +323,6 @@ private theorem freimanSizeNineCase04 (a : ℕ → ℕ) (A : Finset ℕ) (hcommo
   · change a 8 ≤ 15 * (a 2 - a 1)
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase05 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep1 : a 1 < a 2)
@@ -353,7 +345,7 @@ private theorem freimanSizeNineCase05 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     [((0, 5), (1, 4)), ((0, 6), (1, 4)), ((0, 7), (1, 4)), ((0, 7), (1, 6)), ((1, 8), (2,
     7)), ((1, 8), (3, 7)), ((1, 8), (4, 7)), ((2, 8), (3, 7)), ((2, 8), (4, 7)), ((3, 8),
     (4, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -388,8 +380,6 @@ private theorem freimanSizeNineCase05 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     clear * - a hb2 hb3 hb4
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase06 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep1 : a 1 < a 2)
@@ -414,7 +404,7 @@ private theorem freimanSizeNineCase06 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     [((0, 5), (1, 4)), ((0, 5), (2, 4)), ((0, 6), (1, 4)), ((0, 6), (2, 4)), ((0, 6), (2,
     5)), ((0, 6), (3, 5)), ((2, 6), (3, 5)), ((2, 7), (3, 5)), ((2, 8), (3, 5)), ((2, 8),
     (3, 7)), ((2, 8), (4, 7)), ((3, 8), (4, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -453,8 +443,6 @@ private theorem freimanSizeNineCase06 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     clear * - a hb2 hb3 hb4
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase07 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep3 : a 3 < a 4)
@@ -474,7 +462,7 @@ private theorem freimanSizeNineCase07 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     [((0, 4), (1, 3)), ((2, 5), (3, 4)), ((2, 6), (3, 4)), ((2, 6), (3, 5)), ((2, 7), (3,
     4)), ((2, 7), (3, 5)), ((2, 7), (5, 6)), ((3, 7), (5, 6)), ((4, 7), (5, 6)), ((5, 8),
     (6, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -507,8 +495,6 @@ private theorem freimanSizeNineCase07 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     clear * - a h5 h6
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase08 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep1 : a 1 < a 2)
@@ -533,7 +519,7 @@ private theorem freimanSizeNineCase08 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     (3, 5)), ((0, 7), (4, 6)), ((1, 4), (2, 3)), ((1, 6), (2, 3)), ((1, 6), (3, 5)), ((1,
     7), (2, 3)), ((1, 7), (3, 5)), ((1, 7), (4, 6)), ((2, 7), (3, 5)), ((2, 7), (4, 6)),
     ((3, 7), (4, 6)), ((5, 8), (6, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -599,8 +585,6 @@ private theorem freimanSizeNineCase08 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     clear * - a h5 h6
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase09 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep1 : a 1 < a 2)
@@ -625,7 +609,7 @@ private theorem freimanSizeNineCase09 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     4)), ((0, 6), (2, 5)), ((0, 7), (1, 3)), ((0, 7), (1, 4)), ((0, 7), (1, 6)), ((0, 7),
     (2, 5)), ((0, 7), (2, 6)), ((0, 7), (4, 6)), ((1, 6), (2, 5)), ((2, 7), (4, 6)), ((5,
     8), (6, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -673,8 +657,6 @@ private theorem freimanSizeNineCase09 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     clear * - a h5 h6
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase10 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep1 : a 1 < a 2)
@@ -696,7 +678,7 @@ private theorem freimanSizeNineCase10 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     [((0, 4), (1, 3)), ((0, 6), (1, 3)), ((0, 6), (1, 4)), ((0, 6), (2, 4)), ((0, 6), (2,
     5)), ((0, 6), (3, 5)), ((2, 6), (3, 5)), ((2, 7), (3, 5)), ((2, 7), (4, 6)), ((3, 7),
     (4, 6)), ((5, 8), (6, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -730,8 +712,6 @@ private theorem freimanSizeNineCase10 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     clear * - a h5 h6
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase11 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep2 : a 2 < a 3)
@@ -751,7 +731,7 @@ private theorem freimanSizeNineCase11 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     7), (3, 6), (3, 7), (4, 6), (4, 7), (5, 7), (5, 8), (6, 7), (6, 8), (7, 8)]
     [((0, 5), (1, 4)), ((0, 6), (1, 4)), ((0, 6), (2, 5)), ((1, 6), (2, 5)), ((2, 7), (3,
     6)), ((2, 7), (4, 6)), ((3, 7), (4, 6)), ((5, 8), (6, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -778,8 +758,6 @@ private theorem freimanSizeNineCase11 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     clear * - a h5 h6
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase12 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep1 : a 1 < a 2)
@@ -802,7 +780,7 @@ private theorem freimanSizeNineCase12 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     3)), ((0, 6), (2, 5)), ((0, 6), (3, 5)), ((1, 4), (2, 3)), ((1, 6), (2, 3)), ((1, 6),
     (2, 5)), ((1, 6), (3, 5)), ((2, 6), (3, 5)), ((2, 7), (3, 5)), ((2, 7), (3, 6)), ((5,
     8), (6, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -848,8 +826,6 @@ private theorem freimanSizeNineCase12 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     clear * - a h5 h6
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase13 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep1 : a 1 < a 2)
@@ -872,7 +848,7 @@ private theorem freimanSizeNineCase13 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     [((0, 4), (1, 3)), ((0, 5), (1, 3)), ((0, 5), (1, 4)), ((0, 5), (3, 4)), ((0, 6), (1,
     3)), ((0, 6), (1, 4)), ((0, 6), (2, 5)), ((0, 6), (3, 4)), ((1, 6), (2, 5)), ((1, 6),
     (3, 4)), ((2, 5), (3, 4)), ((2, 6), (3, 4)), ((2, 7), (3, 4)), ((5, 8), (6, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -917,8 +893,6 @@ private theorem freimanSizeNineCase13 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     clear * - a h5 h6
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase14 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep1 : a 1 < a 2)
@@ -939,7 +913,7 @@ private theorem freimanSizeNineCase14 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     [((0, 4), (1, 3)), ((0, 6), (1, 3)), ((0, 6), (1, 4)), ((0, 6), (2, 4)), ((0, 6), (2,
     5)), ((0, 6), (3, 5)), ((2, 6), (3, 5)), ((2, 7), (3, 5)), ((2, 7), (3, 6)), ((5, 8),
     (6, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -970,8 +944,6 @@ private theorem freimanSizeNineCase14 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     clear * - a h5 h6
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase15 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (h1 : a 1 + a 2 ≠ a 3)
@@ -985,7 +957,7 @@ private theorem freimanSizeNineCase15 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     5), (3, 6), (4, 5), (4, 6), (4, 7), (5, 7), (5, 8), (6, 7), (6, 8), (7, 8)]
     [((0, 3), (1, 2)), ((0, 4), (1, 2)), ((0, 4), (1, 3)), ((2, 6), (3, 5)), ((2, 6), (4,
     5)), ((3, 6), (4, 5)), ((5, 8), (6, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -1009,8 +981,6 @@ private theorem freimanSizeNineCase15 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     clear * - a h5 h6
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase16 (a : ℕ → ℕ) (A : Finset ℕ) (hcommon : ∀ d : ℕ, (∀ i : Fin 9, d ∣ a i.val) → d ∣ (1 : ℕ))
     (hzero : a 0 = 0)
     (hbig : 16 ≤ a 8)
@@ -1067,8 +1037,6 @@ private theorem freimanSizeNineCase16 (a : ℕ → ℕ) (A : Finset ℕ) (hcommo
     clear h5
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase17 (a : ℕ → ℕ) (A : Finset ℕ) (hcommon : ∀ d : ℕ, (∀ i : Fin 9, d ∣ a i.val) → d ∣ (1 : ℕ))
     (hzero : a 0 = 0)
     (hbig : 16 ≤ a 8)
@@ -1125,8 +1093,6 @@ private theorem freimanSizeNineCase17 (a : ℕ → ℕ) (A : Finset ℕ) (hcommo
     clear h5
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase18 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hbig : 16 ≤ a 8)
@@ -1154,7 +1120,7 @@ private theorem freimanSizeNineCase18 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     8), (1, 6)), ((0, 8), (3, 4)), ((0, 8), (3, 5)), ((0, 8), (3, 6)), ((0, 8), (3, 7)),
     ((0, 8), (4, 6)), ((1, 6), (3, 4)), ((1, 6), (3, 5)), ((3, 7), (4, 6)), ((3, 8), (4,
     6))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -1227,8 +1193,6 @@ private theorem freimanSizeNineCase18 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     clear * - a hstep1 h5 hb15 hb16
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase19 (a : ℕ → ℕ) (A : Finset ℕ) (hcommon : ∀ d : ℕ, (∀ i : Fin 9, d ∣ a i.val) → d ∣ (1 : ℕ))
     (hzero : a 0 = 0)
     (hbig : 16 ≤ a 8)
@@ -1284,8 +1248,6 @@ private theorem freimanSizeNineCase19 (a : ℕ → ℕ) (A : Finset ℕ) (hcommo
   · change a 8 ≤ 15 * (a 1 - a 0)
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase20 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep0 : a 0 < a 1)
@@ -1310,7 +1272,7 @@ private theorem freimanSizeNineCase20 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     (1, 2)), ((0, 8), (1, 6)), ((0, 8), (2, 6)), ((0, 8), (3, 5)), ((0, 8), (3, 7)), ((1,
     6), (3, 5)), ((1, 8), (2, 6)), ((1, 8), (3, 5)), ((1, 8), (3, 7)), ((2, 6), (3, 5)),
     ((2, 8), (3, 5)), ((2, 8), (3, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -1378,8 +1340,6 @@ private theorem freimanSizeNineCase20 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     clear * - a hstep1 h5 hb14 hb19
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase21 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep0 : a 0 < a 1)
@@ -1403,7 +1363,7 @@ private theorem freimanSizeNineCase21 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     2)), ((0, 6), (3, 4)), ((0, 6), (3, 5)), ((1, 6), (3, 4)), ((1, 6), (3, 5)), ((2, 6),
     (3, 4)), ((2, 6), (3, 5)), ((3, 7), (4, 6)), ((3, 7), (5, 6)), ((3, 8), (4, 6)), ((3,
     8), (5, 6)), ((4, 8), (5, 6))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -1452,8 +1412,6 @@ private theorem freimanSizeNineCase21 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     clear * - a hstep6 hb15
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase22 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep0 : a 0 < a 1)
@@ -1475,7 +1433,7 @@ private theorem freimanSizeNineCase22 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     [((0, 3), (1, 2)), ((0, 4), (1, 2)), ((0, 5), (1, 2)), ((0, 6), (1, 2)), ((0, 6), (1,
     5)), ((0, 6), (4, 5)), ((1, 6), (4, 5)), ((2, 6), (4, 5)), ((3, 6), (4, 5)), ((3, 7),
     (4, 5)), ((3, 7), (4, 6)), ((3, 8), (4, 5)), ((3, 8), (4, 6)), ((3, 8), (4, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -1522,8 +1480,6 @@ private theorem freimanSizeNineCase22 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     clear * - a hstep4 hb21
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase23 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep2 : a 2 < a 3)
@@ -1543,7 +1499,7 @@ private theorem freimanSizeNineCase23 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     [((0, 3), (1, 2)), ((0, 4), (1, 2)), ((0, 5), (1, 2)), ((0, 6), (1, 2)), ((0, 6), (1,
     5)), ((0, 6), (2, 5)), ((1, 6), (2, 5)), ((3, 8), (4, 7)), ((3, 8), (5, 7)), ((4, 8),
     (5, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -1574,8 +1530,6 @@ private theorem freimanSizeNineCase23 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
   · exact hb21
   · exact hb15
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase24 (a : ℕ → ℕ) (A : Finset ℕ) (hcommon : ∀ d : ℕ, (∀ i : Fin 9, d ∣ a i.val) → d ∣ (1 : ℕ))
     (hzero : a 0 = 0)
     (hbig : 16 ≤ a 8)
@@ -1632,8 +1586,6 @@ private theorem freimanSizeNineCase24 (a : ℕ → ℕ) (A : Finset ℕ) (hcommo
     clear h5
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase25 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep0 : a 0 < a 1)
@@ -1659,7 +1611,7 @@ private theorem freimanSizeNineCase25 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     2)), ((0, 6), (3, 4)), ((0, 6), (3, 5)), ((0, 7), (1, 2)), ((0, 7), (1, 6)), ((0, 7),
     (3, 4)), ((0, 7), (3, 5)), ((0, 7), (3, 6)), ((0, 7), (4, 6)), ((1, 6), (3, 4)), ((1,
     6), (3, 5)), ((3, 7), (4, 6)), ((3, 8), (4, 6)), ((3, 8), (4, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -1716,8 +1668,6 @@ private theorem freimanSizeNineCase25 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     clear * - a hstep4 hb23 hb24
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase26 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep0 : a 0 < a 1)
@@ -1740,7 +1690,7 @@ private theorem freimanSizeNineCase26 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     [((0, 3), (1, 2)), ((0, 4), (1, 2)), ((0, 5), (1, 2)), ((0, 5), (3, 4)), ((0, 6), (1,
     2)), ((0, 6), (3, 4)), ((0, 6), (3, 5)), ((1, 6), (3, 4)), ((1, 6), (3, 5)), ((3, 7),
     (4, 6)), ((4, 8), (5, 7)), ((4, 8), (6, 7)), ((5, 8), (6, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -1780,8 +1730,6 @@ private theorem freimanSizeNineCase26 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
   · exact hb24
   · exact hb14
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase27 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep0 : a 0 < a 1)
@@ -1804,7 +1752,7 @@ private theorem freimanSizeNineCase27 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     [((0, 3), (1, 2)), ((0, 4), (1, 2)), ((0, 5), (1, 2)), ((0, 7), (1, 2)), ((0, 7), (1,
     5)), ((0, 7), (1, 6)), ((0, 7), (2, 5)), ((0, 7), (4, 6)), ((1, 6), (2, 5)), ((1, 7),
     (2, 5)), ((1, 7), (4, 6)), ((2, 7), (4, 6)), ((3, 7), (4, 6)), ((5, 8), (6, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -1849,8 +1797,6 @@ private theorem freimanSizeNineCase27 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     omega
   · exact hb14
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase28 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep0 : a 0 < a 1)
@@ -1870,7 +1816,7 @@ private theorem freimanSizeNineCase28 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     [((0, 3), (1, 2)), ((0, 4), (1, 2)), ((0, 5), (1, 2)), ((0, 5), (3, 4)), ((1, 5), (3,
     4)), ((2, 5), (3, 4)), ((3, 7), (4, 6)), ((3, 7), (5, 6)), ((4, 7), (5, 6)), ((5, 8),
     (6, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -1901,8 +1847,6 @@ private theorem freimanSizeNineCase28 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     omega
   · exact hb14
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase29 (a : ℕ → ℕ) (A : Finset ℕ) (hcommon : ∀ d : ℕ, (∀ i : Fin 9, d ∣ a i.val) → d ∣ (1 : ℕ))
     (hzero : a 0 = 0)
     (hbig : 16 ≤ a 8)
@@ -1958,8 +1902,6 @@ private theorem freimanSizeNineCase29 (a : ℕ → ℕ) (A : Finset ℕ) (hcommo
   · change a 8 ≤ 15 * (a 4 - a 3)
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase30 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep0 : a 0 < a 1)
@@ -1982,7 +1924,7 @@ private theorem freimanSizeNineCase30 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     [((0, 5), (1, 4)), ((0, 6), (1, 4)), ((0, 6), (1, 5)), ((0, 6), (2, 5)), ((0, 6), (3,
     5)), ((1, 6), (2, 5)), ((1, 6), (3, 5)), ((2, 6), (3, 5)), ((2, 7), (3, 5)), ((2, 7),
     (4, 6)), ((3, 7), (4, 6)), ((3, 8), (4, 6))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -2019,8 +1961,6 @@ private theorem freimanSizeNineCase30 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     clear * - a hstep6 hb29
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase31 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep0 : a 0 < a 1)
@@ -2044,7 +1984,7 @@ private theorem freimanSizeNineCase31 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     3)), ((0, 6), (1, 4)), ((0, 6), (1, 5)), ((0, 6), (2, 5)), ((0, 6), (3, 4)), ((0, 6),
     (3, 5)), ((1, 5), (3, 4)), ((1, 6), (2, 5)), ((1, 6), (3, 4)), ((1, 6), (3, 5)), ((2,
     5), (3, 4)), ((2, 6), (3, 4)), ((2, 6), (3, 5))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -2096,8 +2036,6 @@ private theorem freimanSizeNineCase31 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     omega
   · exact h9
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase32 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep1 : a 1 < a 2)
@@ -2117,7 +2055,7 @@ private theorem freimanSizeNineCase32 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     5), (2, 6), (2, 7), (2, 8), (3, 7), (3, 8), (4, 8), (5, 8), (6, 8), (7, 8)]
     [((0, 4), (1, 3)), ((0, 5), (1, 3)), ((0, 5), (1, 4)), ((0, 5), (2, 4)), ((1, 5), (2,
     4)), ((1, 6), (2, 4)), ((1, 6), (2, 5)), ((2, 8), (3, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -2144,8 +2082,6 @@ private theorem freimanSizeNineCase32 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     clear * - a h9 hb27
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase33 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (h2 : a 1 + a 3 ≠ a 4)
@@ -2163,7 +2099,7 @@ private theorem freimanSizeNineCase33 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     6), (2, 7), (2, 8), (3, 7), (3, 8), (4, 7), (4, 8), (5, 8), (6, 8), (7, 8)]
     [((0, 4), (1, 3)), ((0, 5), (1, 3)), ((0, 5), (1, 4)), ((1, 6), (2, 5)), ((2, 8), (3,
     7)), ((2, 8), (4, 7)), ((3, 8), (4, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -2187,8 +2123,6 @@ private theorem freimanSizeNineCase33 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     omega
   · exact hb29
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase34 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep1 : a 1 < a 2)
@@ -2210,7 +2144,7 @@ private theorem freimanSizeNineCase34 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     7), (1, 8), (2, 7), (2, 8), (3, 7), (3, 8), (4, 8), (5, 8), (6, 8), (7, 8)]
     [((0, 4), (1, 3)), ((0, 5), (1, 3)), ((0, 5), (1, 4)), ((0, 6), (1, 3)), ((0, 6), (1,
     4)), ((0, 6), (1, 5)), ((1, 8), (2, 7)), ((1, 8), (3, 7)), ((2, 8), (3, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -2240,8 +2174,6 @@ private theorem freimanSizeNineCase34 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     clear hzero h1 h2 h3 h5 h8 hb28 hb35
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase35 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep1 : a 1 < a 2)
@@ -2265,7 +2197,7 @@ private theorem freimanSizeNineCase35 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     [((0, 3), (1, 2)), ((0, 4), (1, 2)), ((0, 4), (1, 3)), ((1, 7), (3, 6)), ((1, 8), (2,
     7)), ((1, 8), (3, 6)), ((1, 8), (3, 7)), ((2, 7), (3, 6)), ((2, 8), (3, 6)), ((2, 8),
     (3, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -2296,8 +2228,6 @@ private theorem freimanSizeNineCase35 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     clear * - a h9 hb27
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase36 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep1 : a 1 < a 2)
@@ -2319,7 +2249,7 @@ private theorem freimanSizeNineCase36 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     [((0, 3), (1, 2)), ((0, 4), (1, 2)), ((0, 4), (1, 3)), ((1, 6), (3, 5)), ((1, 7), (3,
     5)), ((1, 7), (3, 6)), ((1, 7), (4, 6)), ((3, 7), (4, 6)), ((3, 8), (4, 6)), ((3, 8),
     (4, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -2352,8 +2282,6 @@ private theorem freimanSizeNineCase36 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     clear * - a hb27 hb35
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase37 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep1 : a 1 < a 2)
@@ -2374,7 +2302,7 @@ private theorem freimanSizeNineCase37 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     5), (2, 6), (2, 7), (2, 8), (3, 7), (3, 8), (4, 8), (5, 8), (6, 8), (7, 8)]
     [((0, 3), (1, 2)), ((0, 4), (1, 2)), ((0, 4), (1, 3)), ((1, 6), (2, 5)), ((1, 8), (2,
     5)), ((1, 8), (2, 6)), ((1, 8), (2, 7)), ((1, 8), (3, 7)), ((2, 8), (3, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -2400,8 +2328,6 @@ private theorem freimanSizeNineCase37 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     clear * - a h9 hb27
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase38 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (h1 : a 1 + a 2 ≠ a 3)
@@ -2418,7 +2344,7 @@ private theorem freimanSizeNineCase38 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     5), (2, 6), (2, 7), (2, 8), (3, 7), (3, 8), (4, 8), (5, 8), (6, 8), (7, 8)]
     [((0, 3), (1, 2)), ((0, 4), (1, 2)), ((0, 4), (1, 3)), ((1, 5), (2, 4)), ((1, 6), (2,
     4)), ((1, 6), (2, 5)), ((2, 8), (3, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -2440,8 +2366,6 @@ private theorem freimanSizeNineCase38 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     clear * - a h9 hb27
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase39 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep3 : a 3 < a 4)
@@ -2458,7 +2382,7 @@ private theorem freimanSizeNineCase39 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     5), (3, 6), (3, 7), (3, 8), (4, 7), (4, 8), (5, 8), (6, 7), (6, 8), (7, 8)]
     [((0, 4), (1, 3)), ((1, 5), (2, 4)), ((2, 6), (3, 5)), ((3, 8), (4, 7)), ((3, 8), (6,
     7)), ((4, 8), (6, 7)), ((5, 8), (6, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -2480,8 +2404,6 @@ private theorem freimanSizeNineCase39 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     omega
   · exact hb27
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase40 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep5 : a 5 < a 6)
@@ -2499,7 +2421,7 @@ private theorem freimanSizeNineCase40 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     5), (3, 6), (4, 5), (4, 6), (4, 7), (4, 8), (5, 8), (6, 7), (6, 8), (7, 8)]
     [((0, 4), (1, 3)), ((1, 5), (2, 4)), ((2, 6), (3, 5)), ((2, 6), (4, 5)), ((3, 6), (4,
     5)), ((4, 8), (6, 7)), ((5, 8), (6, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -2519,8 +2441,6 @@ private theorem freimanSizeNineCase40 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     omega
   · exact hb27
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase41 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep3 : a 3 < a 4)
@@ -2538,7 +2458,7 @@ private theorem freimanSizeNineCase41 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     6), (3, 5), (3, 6), (3, 7), (3, 8), (4, 8), (5, 8), (6, 7), (6, 8), (7, 8)]
     [((0, 3), (1, 2)), ((0, 4), (1, 2)), ((0, 4), (1, 3)), ((1, 5), (2, 4)), ((2, 6), (3,
     5)), ((3, 8), (6, 7)), ((4, 8), (6, 7)), ((5, 8), (6, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -2561,8 +2481,6 @@ private theorem freimanSizeNineCase41 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     omega
   · exact hb27
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase42 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep1 : a 1 < a 2)
@@ -2583,7 +2501,7 @@ private theorem freimanSizeNineCase42 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     [((0, 6), (1, 5)), ((0, 6), (4, 5)), ((0, 7), (1, 5)), ((0, 7), (1, 6)), ((0, 7), (2,
     6)), ((0, 7), (4, 5)), ((1, 6), (4, 5)), ((1, 7), (2, 6)), ((1, 7), (4, 5)), ((2, 6),
     (4, 5)), ((2, 7), (4, 5)), ((3, 7), (4, 5)), ((4, 8), (5, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -2625,8 +2543,6 @@ private theorem freimanSizeNineCase42 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     omega
   · exact hb26
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase43 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep1 : a 1 < a 2)
@@ -2646,7 +2562,7 @@ private theorem freimanSizeNineCase43 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     7), (3, 5), (3, 7), (4, 5), (4, 7), (4, 8), (5, 7), (5, 8), (6, 8), (7, 8)]
     [((0, 4), (1, 3)), ((0, 4), (2, 3)), ((1, 4), (2, 3)), ((2, 6), (3, 5)), ((2, 6), (4,
     5)), ((2, 7), (3, 5)), ((2, 7), (4, 5)), ((3, 7), (4, 5)), ((4, 8), (5, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -2670,8 +2586,6 @@ private theorem freimanSizeNineCase43 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     omega
   · exact hb26
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase44 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep0 : a 0 < a 1)
@@ -2695,7 +2609,7 @@ private theorem freimanSizeNineCase44 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     3)), ((0, 5), (1, 4)), ((0, 7), (1, 2)), ((0, 7), (1, 3)), ((0, 7), (1, 4)), ((0, 7),
     (1, 5)), ((0, 7), (2, 5)), ((0, 7), (5, 6)), ((1, 7), (2, 5)), ((1, 7), (5, 6)), ((2,
     7), (5, 6)), ((3, 7), (5, 6)), ((4, 7), (5, 6)), ((4, 8), (5, 6))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -2752,8 +2666,6 @@ private theorem freimanSizeNineCase44 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     clear * - a hstep0 hstep7 hb39 hb42 hb43
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase45 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep3 : a 3 < a 4)
@@ -2771,7 +2683,7 @@ private theorem freimanSizeNineCase45 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     6), (3, 5), (3, 6), (3, 7), (4, 7), (4, 8), (5, 7), (5, 8), (6, 8), (7, 8)]
     [((0, 3), (1, 2)), ((0, 4), (1, 2)), ((0, 4), (1, 3)), ((0, 4), (2, 3)), ((1, 4), (2,
     3)), ((1, 5), (2, 3)), ((2, 6), (3, 5)), ((4, 8), (5, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -2790,8 +2702,6 @@ private theorem freimanSizeNineCase45 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
   · exact h9
   · exact hb26
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase46 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (h1 : a 1 + a 2 ≠ a 3)
@@ -2806,7 +2716,7 @@ private theorem freimanSizeNineCase46 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     6), (3, 5), (3, 6), (3, 7), (4, 7), (4, 8), (5, 7), (5, 8), (6, 8), (7, 8)]
     [((0, 3), (1, 2)), ((0, 4), (1, 2)), ((0, 4), (1, 3)), ((1, 5), (2, 4)), ((2, 6), (3,
     5)), ((4, 8), (5, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl
@@ -2821,8 +2731,6 @@ private theorem freimanSizeNineCase46 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
   · exact h9
   · exact hb26
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase47 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (h1 : a 1 + a 2 ≠ a 3)
@@ -2836,7 +2744,7 @@ private theorem freimanSizeNineCase47 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     5), (3, 6), (3, 7), (4, 6), (4, 7), (4, 8), (5, 7), (5, 8), (6, 8), (7, 8)]
     [((0, 3), (1, 2)), ((1, 4), (2, 3)), ((2, 6), (3, 5)), ((3, 7), (4, 6)), ((4, 8), (5,
     7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl
@@ -2848,8 +2756,6 @@ private theorem freimanSizeNineCase47 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
   · exact hb39
   · exact hb26
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase48 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep1 : a 1 < a 2)
@@ -2872,7 +2778,7 @@ private theorem freimanSizeNineCase48 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     3)), ((1, 4), (2, 3)), ((1, 5), (2, 3)), ((1, 8), (2, 3)), ((1, 8), (2, 5)), ((1, 8),
     (2, 6)), ((1, 8), (3, 7)), ((1, 8), (4, 7)), ((2, 8), (3, 7)), ((2, 8), (4, 7)), ((3,
     8), (4, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -2920,8 +2826,6 @@ private theorem freimanSizeNineCase48 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     clear * - a h7 h8
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase49 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep0 : a 0 < a 1)
@@ -2940,7 +2844,7 @@ private theorem freimanSizeNineCase49 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     4), (3, 5), (3, 6), (3, 7), (3, 8), (4, 7), (4, 8), (5, 8), (6, 8), (7, 8)]
     [((0, 4), (1, 3)), ((0, 5), (1, 3)), ((0, 5), (1, 4)), ((0, 5), (2, 4)), ((0, 5), (3,
     4)), ((1, 5), (2, 4)), ((1, 5), (3, 4)), ((2, 5), (3, 4)), ((3, 8), (4, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -2970,8 +2874,6 @@ private theorem freimanSizeNineCase49 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     clear * - a hstep4 hb46
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase50 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep1 : a 1 < a 2)
@@ -2994,7 +2896,7 @@ private theorem freimanSizeNineCase50 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     4)), ((1, 8), (2, 3)), ((1, 8), (2, 4)), ((1, 8), (2, 5)), ((1, 8), (2, 6)), ((1, 8),
     (3, 7)), ((1, 8), (4, 7)), ((1, 8), (5, 7)), ((3, 8), (4, 7)), ((3, 8), (5, 7)), ((4,
     8), (5, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -3038,8 +2940,6 @@ private theorem freimanSizeNineCase50 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
   · exact hb46
   · exact hb45
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase51 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep0 : a 0 < a 1)
@@ -3062,7 +2962,7 @@ private theorem freimanSizeNineCase51 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     [((0, 3), (1, 2)), ((0, 4), (1, 2)), ((0, 4), (1, 3)), ((0, 5), (1, 2)), ((0, 5), (1,
     3)), ((0, 5), (1, 4)), ((1, 8), (2, 5)), ((1, 8), (2, 6)), ((1, 8), (3, 7)), ((1, 8),
     (4, 7)), ((2, 8), (3, 7)), ((2, 8), (4, 7)), ((3, 8), (4, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -3104,8 +3004,6 @@ private theorem freimanSizeNineCase51 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     clear * - a hstep0 h8 hb47
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase52 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep0 : a 0 < a 1)
@@ -3123,7 +3021,7 @@ private theorem freimanSizeNineCase52 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     6), (3, 6), (3, 8), (4, 6), (4, 7), (4, 8), (5, 7), (5, 8), (6, 8), (7, 8)]
     [((0, 3), (1, 2)), ((0, 4), (1, 2)), ((0, 4), (1, 3)), ((1, 5), (2, 4)), ((3, 8), (4,
     6)), ((3, 8), (4, 7)), ((3, 8), (5, 7)), ((4, 8), (5, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -3148,8 +3046,6 @@ private theorem freimanSizeNineCase52 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     omega
   · exact hb48
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase53 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (h1 : a 1 + a 2 ≠ a 3)
@@ -3165,7 +3061,7 @@ private theorem freimanSizeNineCase53 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     4), (3, 5), (3, 6), (3, 7), (3, 8), (4, 7), (4, 8), (5, 8), (6, 8), (7, 8)]
     [((0, 3), (1, 2)), ((0, 4), (1, 2)), ((0, 4), (1, 3)), ((0, 4), (2, 3)), ((1, 4), (2,
     3)), ((2, 5), (3, 4)), ((3, 8), (4, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -3183,8 +3079,6 @@ private theorem freimanSizeNineCase53 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     clear * - a h7 h8
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase54 (a : ℕ → ℕ) (A : Finset ℕ) (hcommon : ∀ d : ℕ, (∀ i : Fin 9, d ∣ a i.val) → d ∣ (1 : ℕ))
     (hzero : a 0 = 0)
     (hbig : 16 ≤ a 8)
@@ -3240,8 +3134,6 @@ private theorem freimanSizeNineCase54 (a : ℕ → ℕ) (A : Finset ℕ) (hcommo
   · change a 8 ≤ 15 * (a 2 - a 1)
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase55 (a : ℕ → ℕ) (A : Finset ℕ) (hcommon : ∀ d : ℕ, (∀ i : Fin 9, d ∣ a i.val) → d ∣ (1 : ℕ))
     (hzero : a 0 = 0)
     (hbig : 16 ≤ a 8)
@@ -3297,8 +3189,6 @@ private theorem freimanSizeNineCase55 (a : ℕ → ℕ) (A : Finset ℕ) (hcommo
   · change a 8 ≤ 15 * (a 2 - a 1)
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase56 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep0 : a 0 < a 1)
@@ -3323,7 +3213,7 @@ private theorem freimanSizeNineCase56 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     5)), ((1, 8), (2, 6)), ((1, 8), (3, 5)), ((1, 8), (3, 7)), ((1, 8), (4, 6)), ((2, 6),
     (3, 5)), ((2, 8), (3, 5)), ((2, 8), (3, 7)), ((2, 8), (4, 6)), ((3, 7), (4, 6)), ((3,
     8), (4, 6))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -3371,8 +3261,6 @@ private theorem freimanSizeNineCase56 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     clear * - a hstep6 h7 h8
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase57 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep0 : a 0 < a 1)
@@ -3394,7 +3282,7 @@ private theorem freimanSizeNineCase57 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     [((0, 4), (1, 3)), ((0, 5), (1, 3)), ((0, 5), (1, 4)), ((0, 5), (3, 4)), ((0, 6), (1,
     3)), ((0, 6), (1, 4)), ((0, 6), (1, 5)), ((0, 6), (3, 4)), ((0, 6), (3, 5)), ((1, 5),
     (3, 4)), ((1, 6), (3, 4)), ((1, 6), (3, 5)), ((2, 6), (3, 4)), ((2, 6), (3, 5))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -3439,8 +3327,6 @@ private theorem freimanSizeNineCase57 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     clear * - a h9 hb49 hb50
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase58 (a : ℕ → ℕ) (A : Finset ℕ) (hcommon : ∀ d : ℕ, (∀ i : Fin 9, d ∣ a i.val) → d ∣ (1 : ℕ))
     (hzero : a 0 = 0)
     (hbig : 16 ≤ a 8)
@@ -3496,8 +3382,6 @@ private theorem freimanSizeNineCase58 (a : ℕ → ℕ) (A : Finset ℕ) (hcommo
   · change a 8 ≤ 15 * (a 2 - a 1)
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase59 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep0 : a 0 < a 1)
@@ -3522,7 +3406,7 @@ private theorem freimanSizeNineCase59 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     3)), ((0, 6), (1, 4)), ((0, 6), (1, 5)), ((0, 6), (3, 4)), ((0, 7), (1, 3)), ((0, 7),
     (1, 4)), ((0, 7), (1, 5)), ((0, 7), (1, 6)), ((0, 7), (3, 4)), ((0, 7), (3, 6)), ((1,
     5), (3, 4)), ((1, 6), (3, 4)), ((1, 7), (3, 4)), ((1, 7), (3, 6))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -3579,8 +3463,6 @@ private theorem freimanSizeNineCase59 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     clear * - a hstep2 h7 hb55
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase60 (a : ℕ → ℕ) (A : Finset ℕ) (hcommon : ∀ d : ℕ, (∀ i : Fin 9, d ∣ a i.val) → d ∣ (1 : ℕ))
     (hzero : a 0 = 0)
     (hbig : 16 ≤ a 8)
@@ -3636,8 +3518,6 @@ private theorem freimanSizeNineCase60 (a : ℕ → ℕ) (A : Finset ℕ) (hcommo
   · change a 8 ≤ 15 * (a 2 - a 1)
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase61 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep0 : a 0 < a 1)
@@ -3662,7 +3542,7 @@ private theorem freimanSizeNineCase61 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     (1, 7)), ((0, 8), (3, 5)), ((0, 8), (3, 6)), ((0, 8), (3, 7)), ((1, 7), (3, 5)), ((1,
     7), (3, 6)), ((1, 8), (3, 5)), ((1, 8), (3, 6)), ((1, 8), (3, 7)), ((2, 8), (3, 5)),
     ((2, 8), (3, 6)), ((2, 8), (3, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -3726,8 +3606,6 @@ private theorem freimanSizeNineCase61 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     clear * - a hb49 hb51 hb58
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase62 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep1 : a 1 < a 2)
@@ -3751,7 +3629,7 @@ private theorem freimanSizeNineCase62 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     [((0, 4), (1, 3)), ((0, 5), (1, 3)), ((0, 5), (1, 4)), ((0, 6), (1, 3)), ((0, 6), (1,
     4)), ((0, 6), (1, 5)), ((0, 7), (1, 3)), ((0, 7), (1, 4)), ((0, 7), (1, 5)), ((0, 7),
     (1, 6)), ((1, 8), (3, 7)), ((2, 8), (3, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -3790,8 +3668,6 @@ private theorem freimanSizeNineCase62 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     clear hzero h2 h3 h4 h5 hb51 hb56 hb58
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase63 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep0 : a 0 < a 1)
@@ -3816,7 +3692,7 @@ private theorem freimanSizeNineCase63 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     [((0, 3), (1, 2)), ((0, 4), (1, 2)), ((0, 4), (1, 3)), ((0, 5), (1, 2)), ((0, 5), (1,
     3)), ((0, 5), (1, 4)), ((0, 5), (3, 4)), ((1, 5), (3, 4)), ((1, 6), (3, 4)), ((1, 6),
     (3, 5)), ((1, 7), (3, 4)), ((1, 7), (3, 5)), ((1, 7), (3, 6))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -3852,8 +3728,6 @@ private theorem freimanSizeNineCase63 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     clear * - a hstep2 h7 hb55
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase64 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep1 : a 1 < a 2)
@@ -3876,7 +3750,7 @@ private theorem freimanSizeNineCase64 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     [((0, 4), (1, 3)), ((0, 5), (1, 3)), ((0, 5), (1, 4)), ((0, 6), (1, 3)), ((0, 6), (1,
     4)), ((0, 6), (1, 5)), ((1, 7), (2, 6)), ((1, 7), (4, 6)), ((1, 8), (2, 6)), ((1, 8),
     (3, 7)), ((1, 8), (4, 6)), ((3, 7), (4, 6)), ((3, 8), (4, 6))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -3918,8 +3792,6 @@ private theorem freimanSizeNineCase64 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     clear * - a hstep1 h8 hb49 hb61
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase65 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep1 : a 1 < a 2)
@@ -3943,7 +3815,7 @@ private theorem freimanSizeNineCase65 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     [((0, 3), (1, 2)), ((0, 4), (1, 2)), ((0, 4), (1, 3)), ((0, 5), (1, 2)), ((0, 5), (1,
     3)), ((0, 5), (1, 4)), ((1, 7), (2, 6)), ((1, 7), (4, 6)), ((1, 8), (2, 6)), ((1, 8),
     (3, 7)), ((1, 8), (4, 6)), ((3, 7), (4, 6)), ((3, 8), (4, 6))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -3981,8 +3853,6 @@ private theorem freimanSizeNineCase65 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     clear * - a hstep1 h8 hb49 hb61
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase66 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep2 : a 2 < a 3)
@@ -4004,7 +3874,7 @@ private theorem freimanSizeNineCase66 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     [((0, 3), (1, 2)), ((0, 4), (1, 2)), ((0, 4), (1, 3)), ((1, 6), (3, 5)), ((2, 6), (3,
     5)), ((3, 7), (4, 6)), ((3, 7), (5, 6)), ((3, 8), (4, 6)), ((3, 8), (5, 6)), ((4, 8),
     (5, 6))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -4033,8 +3903,6 @@ private theorem freimanSizeNineCase66 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     clear * - a hstep6 hb49
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase67 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep0 : a 0 < a 1)
@@ -4057,7 +3925,7 @@ private theorem freimanSizeNineCase67 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     [((0, 4), (1, 3)), ((0, 5), (1, 3)), ((0, 5), (1, 4)), ((0, 5), (3, 4)), ((1, 5), (3,
     4)), ((2, 5), (3, 4)), ((3, 6), (4, 5)), ((3, 8), (4, 5)), ((3, 8), (4, 6)), ((3, 8),
     (6, 7)), ((4, 8), (6, 7)), ((5, 8), (6, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -4094,8 +3962,6 @@ private theorem freimanSizeNineCase67 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     omega
   · exact hb50
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase68 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep1 : a 1 < a 2)
@@ -4117,7 +3983,7 @@ private theorem freimanSizeNineCase68 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     [((0, 3), (1, 2)), ((0, 4), (1, 2)), ((0, 4), (1, 3)), ((1, 6), (2, 5)), ((1, 8), (2,
     5)), ((1, 8), (2, 6)), ((1, 8), (3, 7)), ((1, 8), (6, 7)), ((2, 8), (3, 7)), ((2, 8),
     (6, 7)), ((3, 8), (6, 7)), ((4, 8), (6, 7)), ((5, 8), (6, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -4157,8 +4023,6 @@ private theorem freimanSizeNineCase68 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     omega
   · exact hb50
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase69 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep0 : a 0 < a 1)
@@ -4181,7 +4045,7 @@ private theorem freimanSizeNineCase69 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     [((0, 4), (1, 3)), ((0, 5), (1, 3)), ((0, 5), (1, 4)), ((0, 5), (2, 4)), ((1, 5), (2,
     4)), ((1, 7), (2, 4)), ((1, 7), (2, 5)), ((1, 7), (3, 6)), ((2, 8), (3, 6)), ((2, 8),
     (3, 7)), ((2, 8), (5, 7)), ((3, 8), (5, 7)), ((4, 8), (5, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -4223,8 +4087,6 @@ private theorem freimanSizeNineCase69 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     omega
   · exact hb49
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase70 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep1 : a 1 < a 2)
@@ -4246,7 +4108,7 @@ private theorem freimanSizeNineCase70 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     [((0, 4), (1, 3)), ((1, 5), (2, 4)), ((1, 5), (3, 4)), ((2, 5), (3, 4)), ((3, 7), (4,
     5)), ((3, 7), (5, 6)), ((3, 8), (4, 5)), ((3, 8), (5, 6)), ((3, 8), (5, 7)), ((4, 8),
     (5, 6)), ((4, 8), (5, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -4278,8 +4140,6 @@ private theorem freimanSizeNineCase70 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
   · exact hb66
   · exact hb49
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase71 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep4 : a 4 < a 5)
@@ -4298,7 +4158,7 @@ private theorem freimanSizeNineCase71 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     5), (3, 6), (3, 7), (3, 8), (4, 6), (4, 8), (5, 7), (5, 8), (6, 8), (7, 8)]
     [((0, 4), (1, 3)), ((1, 5), (2, 4)), ((1, 5), (3, 4)), ((2, 5), (3, 4)), ((3, 7), (4,
     6)), ((3, 8), (4, 6)), ((3, 8), (5, 7)), ((4, 8), (5, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -4321,8 +4181,6 @@ private theorem freimanSizeNineCase71 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     omega
   · exact hb49
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase72 (a : ℕ → ℕ) (A : Finset ℕ) (hcommon : ∀ d : ℕ, (∀ i : Fin 9, d ∣ a i.val) → d ∣ (1 : ℕ))
     (hzero : a 0 = 0)
     (hbig : 16 ≤ a 8)
@@ -4378,8 +4236,6 @@ private theorem freimanSizeNineCase72 (a : ℕ → ℕ) (A : Finset ℕ) (hcommo
   · change a 8 ≤ 15 * (a 2 - a 1)
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase73 (a : ℕ → ℕ) (A : Finset ℕ) (hcommon : ∀ d : ℕ, (∀ i : Fin 9, d ∣ a i.val) → d ∣ (1 : ℕ))
     (hzero : a 0 = 0)
     (hbig : 16 ≤ a 8)
@@ -4435,8 +4291,6 @@ private theorem freimanSizeNineCase73 (a : ℕ → ℕ) (A : Finset ℕ) (hcommo
   · change a 8 ≤ 15 * (a 2 - a 1)
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase74 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep1 : a 1 < a 2)
@@ -4462,7 +4316,7 @@ private theorem freimanSizeNineCase74 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     3)), ((0, 5), (1, 4)), ((0, 5), (2, 4)), ((1, 5), (2, 4)), ((1, 6), (2, 4)), ((1, 7),
     (2, 4)), ((1, 8), (2, 4)), ((1, 8), (5, 7)), ((2, 8), (5, 7)), ((3, 8), (5, 7)), ((4,
     8), (5, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -4504,8 +4358,6 @@ private theorem freimanSizeNineCase74 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     omega
   · exact hb49
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase75 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep1 : a 1 < a 2)
@@ -4527,7 +4379,7 @@ private theorem freimanSizeNineCase75 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     [((0, 3), (1, 2)), ((0, 4), (1, 2)), ((0, 4), (1, 3)), ((1, 5), (2, 4)), ((1, 6), (2,
     4)), ((1, 7), (2, 4)), ((1, 7), (3, 6)), ((1, 8), (2, 4)), ((1, 8), (3, 6)), ((1, 8),
     (3, 7)), ((1, 8), (5, 7)), ((3, 8), (5, 7)), ((4, 8), (5, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -4567,8 +4419,6 @@ private theorem freimanSizeNineCase75 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     omega
   · exact hb49
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase76 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep1 : a 1 < a 2)
@@ -4591,7 +4441,7 @@ private theorem freimanSizeNineCase76 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     4)), ((1, 6), (2, 5)), ((1, 8), (2, 4)), ((1, 8), (2, 5)), ((1, 8), (3, 7)), ((1, 8),
     (5, 7)), ((1, 8), (6, 7)), ((3, 8), (5, 7)), ((3, 8), (6, 7)), ((4, 8), (5, 7)), ((4,
     8), (6, 7)), ((5, 8), (6, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -4638,8 +4488,6 @@ private theorem freimanSizeNineCase76 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     omega
   · exact hb69
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase77 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep1 : a 1 < a 2)
@@ -4660,7 +4508,7 @@ private theorem freimanSizeNineCase77 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     [((0, 3), (1, 2)), ((0, 4), (1, 2)), ((0, 4), (1, 3)), ((1, 5), (2, 4)), ((3, 7), (4,
     5)), ((3, 7), (5, 6)), ((3, 8), (4, 5)), ((3, 8), (5, 6)), ((3, 8), (5, 7)), ((4, 8),
     (5, 6)), ((4, 8), (5, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -4692,8 +4540,6 @@ private theorem freimanSizeNineCase77 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
   · exact hb68
   · exact hb49
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase78 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep4 : a 4 < a 5)
@@ -4711,7 +4557,7 @@ private theorem freimanSizeNineCase78 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     6), (3, 6), (3, 7), (3, 8), (4, 6), (4, 8), (5, 7), (5, 8), (6, 8), (7, 8)]
     [((0, 3), (1, 2)), ((0, 4), (1, 2)), ((0, 4), (1, 3)), ((1, 5), (2, 4)), ((3, 7), (4,
     6)), ((3, 8), (4, 6)), ((3, 8), (5, 7)), ((4, 8), (5, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -4734,8 +4580,6 @@ private theorem freimanSizeNineCase78 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     omega
   · exact hb49
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase79 (a : ℕ → ℕ) (A : Finset ℕ) (hcommon : ∀ d : ℕ, (∀ i : Fin 9, d ∣ a i.val) → d ∣ (1 : ℕ))
     (hzero : a 0 = 0)
     (hbig : 16 ≤ a 8)
@@ -4791,8 +4635,6 @@ private theorem freimanSizeNineCase79 (a : ℕ → ℕ) (A : Finset ℕ) (hcommo
   · change a 8 ≤ 15 * (a 3 - a 2)
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase80 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep1 : a 1 < a 2)
@@ -4814,7 +4656,7 @@ private theorem freimanSizeNineCase80 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     [((0, 5), (1, 4)), ((0, 6), (1, 4)), ((0, 6), (1, 5)), ((0, 6), (2, 5)), ((1, 6), (2,
     5)), ((2, 7), (4, 6)), ((2, 8), (4, 6)), ((2, 8), (4, 7)), ((3, 8), (4, 6)), ((3, 8),
     (4, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -4847,8 +4689,6 @@ private theorem freimanSizeNineCase80 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     clear * - a h7 h8
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase81 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep0 : a 0 < a 1)
@@ -4871,7 +4711,7 @@ private theorem freimanSizeNineCase81 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     [((0, 5), (1, 4)), ((0, 6), (1, 4)), ((0, 6), (1, 5)), ((0, 6), (2, 5)), ((0, 6), (4,
     5)), ((1, 6), (2, 5)), ((1, 6), (4, 5)), ((2, 6), (4, 5)), ((3, 6), (4, 5)), ((4, 7),
     (5, 6)), ((4, 8), (5, 6))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -4909,8 +4749,6 @@ private theorem freimanSizeNineCase81 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     clear * - a hstep6 hb75
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase82 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep0 : a 0 < a 1)
@@ -4932,7 +4770,7 @@ private theorem freimanSizeNineCase82 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     [((0, 5), (1, 4)), ((0, 5), (2, 4)), ((1, 5), (2, 4)), ((2, 6), (3, 5)), ((2, 8), (3,
     5)), ((2, 8), (3, 6)), ((2, 8), (4, 7)), ((2, 8), (6, 7)), ((3, 8), (4, 7)), ((3, 8),
     (6, 7)), ((4, 8), (6, 7)), ((5, 8), (6, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -4971,8 +4809,6 @@ private theorem freimanSizeNineCase82 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     omega
   · exact hb76
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase83 (a : ℕ → ℕ) (A : Finset ℕ) (hcommon : ∀ d : ℕ, (∀ i : Fin 9, d ∣ a i.val) → d ∣ (1 : ℕ))
     (hzero : a 0 = 0)
     (hbig : 16 ≤ a 8)
@@ -5029,8 +4865,6 @@ private theorem freimanSizeNineCase83 (a : ℕ → ℕ) (A : Finset ℕ) (hcommo
     clear hb81
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase84 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep0 : a 0 < a 1)
@@ -5059,7 +4893,7 @@ private theorem freimanSizeNineCase84 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     (3, 5)), ((1, 7), (4, 5)), ((1, 8), (2, 5)), ((1, 8), (3, 5)), ((1, 8), (3, 7)), ((1,
     8), (4, 5)), ((2, 8), (3, 5)), ((2, 8), (3, 7)), ((2, 8), (4, 5)), ((3, 7), (4, 5)),
     ((3, 8), (4, 5))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -5122,8 +4956,6 @@ private theorem freimanSizeNineCase84 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     clear * - a hstep0 hstep5 h7 hb73 hb74 hb79 hb80 hb81
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase85 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep0 : a 0 < a 1)
@@ -5146,7 +4978,7 @@ private theorem freimanSizeNineCase85 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     7)), ((1, 8), (4, 6)), ((1, 8), (5, 6)), ((2, 8), (3, 6)), ((2, 8), (3, 7)), ((2, 8),
     (4, 6)), ((2, 8), (5, 6)), ((3, 7), (4, 6)), ((3, 7), (5, 6)), ((3, 8), (4, 6)), ((3,
     8), (5, 6)), ((4, 8), (5, 6))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -5197,8 +5029,6 @@ private theorem freimanSizeNineCase85 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     clear * - a hstep0 hstep6 hb73 hb80
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase86 (a : ℕ → ℕ) (A : Finset ℕ) (hcommon : ∀ d : ℕ, (∀ i : Fin 9, d ∣ a i.val) → d ∣ (1 : ℕ))
     (hzero : a 0 = 0)
     (hbig : 16 ≤ a 8)
@@ -5255,8 +5085,6 @@ private theorem freimanSizeNineCase86 (a : ℕ → ℕ) (A : Finset ℕ) (hcommo
     clear hb83
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase87 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep0 : a 0 < a 1)
@@ -5281,7 +5109,7 @@ private theorem freimanSizeNineCase87 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     6)), ((0, 8), (4, 6)), ((0, 8), (4, 7)), ((1, 8), (2, 6)), ((1, 8), (3, 6)), ((1, 8),
     (4, 6)), ((1, 8), (4, 7)), ((2, 8), (3, 6)), ((2, 8), (4, 6)), ((2, 8), (4, 7)), ((3,
     8), (4, 6)), ((3, 8), (4, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -5332,8 +5160,6 @@ private theorem freimanSizeNineCase87 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     clear * - a hstep0 h7 hb73 hb74 hb79 hb83
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase88 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep0 : a 0 < a 1)
@@ -5357,7 +5183,7 @@ private theorem freimanSizeNineCase88 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     6)), ((1, 8), (4, 5)), ((1, 8), (4, 6)), ((2, 6), (3, 5)), ((2, 6), (4, 5)), ((2, 8),
     (3, 5)), ((2, 8), (3, 6)), ((2, 8), (4, 5)), ((2, 8), (4, 6)), ((3, 6), (4, 5)), ((3,
     8), (4, 5)), ((3, 8), (4, 6))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -5408,8 +5234,6 @@ private theorem freimanSizeNineCase88 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     clear hzero hstep1 hstep4 hstep5 h3 h5 hb84
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase89 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (h3 : a 1 + a 4 ≠ a 5)
@@ -5429,7 +5253,7 @@ private theorem freimanSizeNineCase89 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     [((0, 5), (1, 4)), ((1, 8), (2, 7)), ((1, 8), (3, 7)), ((1, 8), (4, 7)), ((1, 8), (5,
     7)), ((2, 8), (3, 7)), ((2, 8), (4, 7)), ((2, 8), (5, 7)), ((3, 8), (4, 7)), ((3, 8),
     (5, 7)), ((4, 8), (5, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -5459,8 +5283,6 @@ private theorem freimanSizeNineCase89 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     omega
   · exact hb75
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase90 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep0 : a 0 < a 1)
@@ -5484,7 +5306,7 @@ private theorem freimanSizeNineCase90 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     [((0, 5), (1, 4)), ((0, 5), (2, 4)), ((1, 5), (2, 4)), ((1, 8), (2, 4)), ((1, 8), (2,
     5)), ((1, 8), (2, 6)), ((1, 8), (2, 7)), ((1, 8), (3, 7)), ((1, 8), (4, 7)), ((2, 8),
     (3, 7)), ((2, 8), (4, 7)), ((3, 8), (4, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -5521,8 +5343,6 @@ private theorem freimanSizeNineCase90 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     clear * - a hstep2 hb73 hb74 hb86
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase91 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep1 : a 1 < a 2)
@@ -5542,7 +5362,7 @@ private theorem freimanSizeNineCase91 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     7), (2, 8), (3, 7), (3, 8), (4, 7), (4, 8), (5, 7), (5, 8), (6, 8), (7, 8)]
     [((0, 5), (1, 4)), ((0, 5), (2, 4)), ((1, 5), (2, 4)), ((2, 8), (3, 7)), ((2, 8), (4,
     7)), ((2, 8), (5, 7)), ((3, 8), (4, 7)), ((3, 8), (5, 7)), ((4, 8), (5, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -5568,8 +5388,6 @@ private theorem freimanSizeNineCase91 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     omega
   · exact hb75
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase92 (a : ℕ → ℕ) (A : Finset ℕ) (hcommon : ∀ d : ℕ, (∀ i : Fin 9, d ∣ a i.val) → d ∣ (1 : ℕ))
     (hzero : a 0 = 0)
     (hbig : 16 ≤ a 8)
@@ -5625,8 +5443,6 @@ private theorem freimanSizeNineCase92 (a : ℕ → ℕ) (A : Finset ℕ) (hcommo
   · change a 8 ≤ 15 * (a 2 - a 1)
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase93 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep1 : a 1 < a 2)
@@ -5651,7 +5467,7 @@ private theorem freimanSizeNineCase93 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     [((0, 5), (1, 4)), ((0, 6), (1, 4)), ((0, 6), (1, 5)), ((0, 6), (3, 5)), ((1, 6), (3,
     5)), ((2, 6), (3, 5)), ((2, 7), (3, 5)), ((2, 7), (4, 6)), ((2, 8), (3, 5)), ((2, 8),
     (4, 6)), ((2, 8), (4, 7)), ((3, 8), (4, 6)), ((3, 8), (4, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -5693,8 +5509,6 @@ private theorem freimanSizeNineCase93 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     clear * - a hstep4 h7 hb87 hb90
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase94 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep1 : a 1 < a 2)
@@ -5718,7 +5532,7 @@ private theorem freimanSizeNineCase94 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     [((0, 5), (1, 4)), ((0, 6), (1, 4)), ((0, 6), (1, 5)), ((0, 6), (3, 5)), ((1, 6), (3,
     5)), ((2, 6), (3, 5)), ((3, 8), (4, 7)), ((3, 8), (5, 7)), ((3, 8), (6, 7)), ((4, 8),
     (5, 7)), ((4, 8), (6, 7)), ((5, 8), (6, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -5757,8 +5571,6 @@ private theorem freimanSizeNineCase94 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     clear * - a h8 hb87
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase95 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep2 : a 2 < a 3)
@@ -5781,7 +5593,7 @@ private theorem freimanSizeNineCase95 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     3)), ((0, 6), (1, 4)), ((0, 6), (1, 5)), ((0, 6), (3, 4)), ((0, 6), (3, 5)), ((1, 5),
     (3, 4)), ((1, 6), (3, 4)), ((1, 6), (3, 5)), ((2, 6), (3, 4)), ((2, 6), (3, 5)), ((5,
     8), (6, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -5827,8 +5639,6 @@ private theorem freimanSizeNineCase95 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     clear * - a h8 hb87
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase96 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep2 : a 2 < a 3)
@@ -5848,7 +5658,7 @@ private theorem freimanSizeNineCase96 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     5), (3, 6), (3, 7), (4, 7), (5, 6), (5, 7), (5, 8), (6, 7), (6, 8), (7, 8)]
     [((0, 4), (1, 3)), ((1, 5), (2, 4)), ((1, 5), (3, 4)), ((1, 6), (2, 4)), ((1, 6), (3,
     4)), ((1, 6), (3, 5)), ((3, 7), (5, 6)), ((4, 7), (5, 6)), ((5, 8), (6, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -5878,8 +5688,6 @@ private theorem freimanSizeNineCase96 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     clear * - a h8 hb87
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase97 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep2 : a 2 < a 3)
@@ -5899,7 +5707,7 @@ private theorem freimanSizeNineCase97 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     5), (3, 6), (3, 7), (4, 6), (4, 7), (5, 7), (5, 8), (6, 7), (6, 8), (7, 8)]
     [((0, 4), (1, 3)), ((1, 5), (2, 4)), ((1, 5), (3, 4)), ((1, 6), (2, 4)), ((1, 6), (3,
     4)), ((1, 6), (3, 5)), ((3, 7), (4, 6)), ((5, 8), (6, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -5924,8 +5732,6 @@ private theorem freimanSizeNineCase97 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     clear * - a h8 hb87
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase98 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep1 : a 1 < a 2)
@@ -5944,7 +5750,7 @@ private theorem freimanSizeNineCase98 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     6), (2, 7), (3, 7), (4, 6), (4, 7), (4, 8), (5, 7), (5, 8), (6, 8), (7, 8)]
     [((0, 4), (1, 3)), ((0, 5), (1, 3)), ((0, 5), (1, 4)), ((1, 7), (2, 6)), ((1, 7), (4,
     6)), ((2, 7), (4, 6)), ((3, 7), (4, 6)), ((4, 8), (5, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -5971,8 +5777,6 @@ private theorem freimanSizeNineCase98 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     clear * - a h8 hb94
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase99 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep3 : a 3 < a 4)
@@ -5993,7 +5797,7 @@ private theorem freimanSizeNineCase99 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     [((0, 4), (1, 3)), ((1, 5), (2, 4)), ((1, 5), (3, 4)), ((2, 5), (3, 4)), ((2, 7), (3,
     4)), ((2, 7), (3, 5)), ((2, 7), (4, 5)), ((2, 7), (4, 6)), ((2, 7), (5, 6)), ((4, 7),
     (5, 6))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -6026,8 +5830,6 @@ private theorem freimanSizeNineCase99 (a : ℕ → ℕ) (A : Finset ℕ) (ha : S
     clear * - a hb73 hb74 hb93
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase100 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (h2 : a 1 + a 3 ≠ a 4)
@@ -6043,7 +5845,7 @@ private theorem freimanSizeNineCase100 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     6), (2, 7), (3, 6), (3, 7), (3, 8), (4, 7), (4, 8), (5, 8), (6, 8), (7, 8)]
     [((0, 4), (1, 3)), ((0, 5), (1, 3)), ((0, 5), (1, 4)), ((1, 6), (2, 5)), ((2, 7), (3,
     6)), ((3, 8), (4, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl
@@ -6060,8 +5862,6 @@ private theorem freimanSizeNineCase100 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     clear * - a h7 h8
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase101 (a : ℕ → ℕ) (A : Finset ℕ) (hcommon : ∀ d : ℕ, (∀ i : Fin 9, d ∣ a i.val) → d ∣ (1 : ℕ))
     (hzero : a 0 = 0)
     (hbig : 16 ≤ a 8)
@@ -6117,8 +5917,6 @@ private theorem freimanSizeNineCase101 (a : ℕ → ℕ) (A : Finset ℕ) (hcomm
   · change a 8 ≤ 15 * (a 2 - a 1)
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase102 (a : ℕ → ℕ) (A : Finset ℕ) (hcommon : ∀ d : ℕ, (∀ i : Fin 9, d ∣ a i.val) → d ∣ (1 : ℕ))
     (hzero : a 0 = 0)
     (hbig : 16 ≤ a 8)
@@ -6174,8 +5972,6 @@ private theorem freimanSizeNineCase102 (a : ℕ → ℕ) (A : Finset ℕ) (hcomm
   · change a 8 ≤ 15 * (a 2 - a 1)
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase103 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep2 : a 2 < a 3)
@@ -6200,7 +5996,7 @@ private theorem freimanSizeNineCase103 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     [((0, 5), (1, 4)), ((0, 6), (1, 4)), ((0, 6), (1, 5)), ((1, 7), (2, 6)), ((1, 7), (4,
     6)), ((1, 8), (2, 6)), ((1, 8), (2, 7)), ((1, 8), (4, 6)), ((2, 7), (4, 6)), ((2, 8),
     (4, 6)), ((3, 8), (4, 6))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -6234,8 +6030,6 @@ private theorem freimanSizeNineCase103 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     clear * - a hstep4 hstep6 hb96
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase104 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep1 : a 1 < a 2)
@@ -6258,7 +6052,7 @@ private theorem freimanSizeNineCase104 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     [((0, 4), (1, 3)), ((0, 5), (1, 3)), ((0, 5), (1, 4)), ((0, 6), (1, 3)), ((0, 6), (1,
     4)), ((0, 6), (1, 5)), ((1, 8), (2, 6)), ((1, 8), (2, 7)), ((1, 8), (3, 7)), ((1, 8),
     (4, 7)), ((3, 8), (4, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -6292,8 +6086,6 @@ private theorem freimanSizeNineCase104 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     clear * - a hstep1 hb95 hb96
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase105 (a : ℕ → ℕ) (A : Finset ℕ) (hcommon : ∀ d : ℕ, (∀ i : Fin 9, d ∣ a i.val) → d ∣ (1 : ℕ))
     (hzero : a 0 = 0)
     (hbig : 16 ≤ a 8)
@@ -6349,8 +6141,6 @@ private theorem freimanSizeNineCase105 (a : ℕ → ℕ) (A : Finset ℕ) (hcomm
   · change a 8 ≤ 15 * (a 2 - a 1)
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase106 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep1 : a 1 < a 2)
@@ -6372,7 +6162,7 @@ private theorem freimanSizeNineCase106 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     [((0, 4), (1, 3)), ((0, 5), (1, 3)), ((0, 5), (1, 4)), ((1, 6), (2, 5)), ((1, 6), (4,
     5)), ((1, 7), (2, 5)), ((1, 7), (3, 6)), ((1, 7), (4, 5)), ((3, 6), (4, 5)), ((3, 7),
     (4, 5)), ((3, 8), (4, 5)), ((3, 8), (4, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -6411,8 +6201,6 @@ private theorem freimanSizeNineCase106 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     clear * - a hstep1 hb95 hb96
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase107 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep1 : a 1 < a 2)
@@ -6434,7 +6222,7 @@ private theorem freimanSizeNineCase107 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     8), (2, 5), (2, 6), (2, 7), (2, 8), (3, 8), (4, 8), (5, 8), (6, 8), (7, 8)]
     [((0, 4), (1, 3)), ((0, 5), (1, 3)), ((0, 5), (1, 4)), ((1, 6), (2, 5)), ((1, 7), (2,
     5)), ((1, 7), (2, 6)), ((1, 8), (2, 5)), ((1, 8), (2, 6)), ((1, 8), (2, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -6462,8 +6250,6 @@ private theorem freimanSizeNineCase107 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     omega
   · exact h8
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase108 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep1 : a 1 < a 2)
@@ -6484,7 +6270,7 @@ private theorem freimanSizeNineCase108 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     6), (3, 6), (3, 8), (4, 6), (4, 7), (4, 8), (5, 8), (6, 7), (6, 8), (7, 8)]
     [((0, 4), (1, 3)), ((0, 5), (1, 3)), ((0, 5), (1, 4)), ((1, 6), (2, 5)), ((3, 8), (4,
     6)), ((3, 8), (4, 7)), ((3, 8), (6, 7)), ((4, 8), (6, 7)), ((5, 8), (6, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -6512,8 +6298,6 @@ private theorem freimanSizeNineCase108 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     omega
   · exact hb102
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase109 (a : ℕ → ℕ) (A : Finset ℕ) (hcommon : ∀ d : ℕ, (∀ i : Fin 9, d ∣ a i.val) → d ∣ (1 : ℕ))
     (hzero : a 0 = 0)
     (hbig : 16 ≤ a 8)
@@ -6569,8 +6353,6 @@ private theorem freimanSizeNineCase109 (a : ℕ → ℕ) (A : Finset ℕ) (hcomm
   · change a 8 ≤ 15 * (a 2 - a 1)
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase110 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep0 : a 0 < a 1)
@@ -6595,7 +6377,7 @@ private theorem freimanSizeNineCase110 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     7), (1, 8), (2, 6), (2, 7), (2, 8), (3, 8), (4, 8), (5, 8), (6, 8), (7, 8)]
     [((0, 4), (1, 3)), ((0, 5), (1, 3)), ((0, 5), (1, 4)), ((0, 6), (1, 3)), ((0, 6), (1,
     4)), ((0, 6), (1, 5)), ((1, 7), (2, 6)), ((1, 8), (2, 6)), ((1, 8), (2, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -6625,8 +6407,6 @@ private theorem freimanSizeNineCase110 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     omega
   · exact h8
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase111 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep1 : a 1 < a 2)
@@ -6651,7 +6431,7 @@ private theorem freimanSizeNineCase111 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     [((0, 3), (1, 2)), ((0, 4), (1, 2)), ((0, 4), (1, 3)), ((0, 5), (1, 2)), ((0, 5), (1,
     3)), ((0, 5), (1, 4)), ((0, 6), (1, 2)), ((0, 6), (1, 3)), ((0, 6), (1, 4)), ((0, 6),
     (1, 5)), ((2, 8), (3, 6)), ((2, 8), (4, 6)), ((3, 8), (4, 6))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -6689,8 +6469,6 @@ private theorem freimanSizeNineCase111 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     clear * - a hstep1 hstep6 hb95 hb96
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase112 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep1 : a 1 < a 2)
@@ -6712,7 +6490,7 @@ private theorem freimanSizeNineCase112 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     [((0, 3), (1, 2)), ((0, 4), (1, 2)), ((0, 4), (1, 3)), ((0, 5), (1, 2)), ((0, 5), (1,
     3)), ((0, 5), (1, 4)), ((1, 6), (2, 5)), ((2, 8), (3, 6)), ((2, 8), (4, 6)), ((3, 8),
     (4, 6))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -6743,8 +6521,6 @@ private theorem freimanSizeNineCase112 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     clear * - a hstep1 hstep6 hb95 hb96
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase113 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep1 : a 1 < a 2)
@@ -6769,7 +6545,7 @@ private theorem freimanSizeNineCase113 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     [((0, 3), (1, 2)), ((0, 4), (1, 2)), ((0, 4), (1, 3)), ((0, 5), (1, 2)), ((0, 5), (1,
     3)), ((0, 5), (1, 4)), ((1, 8), (2, 5)), ((1, 8), (2, 6)), ((1, 8), (2, 7)), ((1, 8),
     (3, 7)), ((1, 8), (4, 7)), ((3, 8), (4, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -6804,8 +6580,6 @@ private theorem freimanSizeNineCase113 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     clear * - a hstep1 hb95 hb96
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase114 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep1 : a 1 < a 2)
@@ -6827,7 +6601,7 @@ private theorem freimanSizeNineCase114 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     7), (1, 8), (2, 7), (2, 8), (3, 7), (3, 8), (4, 8), (5, 8), (6, 8), (7, 8)]
     [((0, 3), (1, 2)), ((0, 4), (1, 2)), ((0, 4), (1, 3)), ((0, 5), (1, 2)), ((0, 5), (1,
     3)), ((0, 5), (1, 4)), ((1, 8), (2, 7)), ((1, 8), (3, 7)), ((2, 8), (3, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -6855,8 +6629,6 @@ private theorem freimanSizeNineCase114 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     clear hzero h1 h2 h3 h6 h8 hb73
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase115 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep1 : a 1 < a 2)
@@ -6877,7 +6649,7 @@ private theorem freimanSizeNineCase115 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     5), (3, 6), (3, 7), (3, 8), (4, 7), (4, 8), (5, 7), (5, 8), (6, 8), (7, 8)]
     [((0, 3), (1, 2)), ((0, 4), (1, 2)), ((0, 4), (1, 3)), ((1, 5), (3, 4)), ((1, 6), (3,
     4)), ((1, 6), (3, 5)), ((3, 8), (4, 7)), ((3, 8), (5, 7)), ((4, 8), (5, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -6905,8 +6677,6 @@ private theorem freimanSizeNineCase115 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     clear * - a hstep1 h7 hb109 hb110
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase116 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep1 : a 1 < a 2)
@@ -6925,7 +6695,7 @@ private theorem freimanSizeNineCase116 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     6), (2, 7), (3, 7), (3, 8), (4, 7), (4, 8), (5, 7), (5, 8), (6, 8), (7, 8)]
     [((0, 3), (1, 2)), ((0, 4), (1, 2)), ((0, 4), (1, 3)), ((1, 7), (2, 6)), ((3, 8), (4,
     7)), ((3, 8), (5, 7)), ((4, 8), (5, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -6945,8 +6715,6 @@ private theorem freimanSizeNineCase116 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     clear * - a hstep1 h7 hb109 hb110
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase117 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (h1 : a 1 + a 2 ≠ a 3)
@@ -6964,7 +6732,7 @@ private theorem freimanSizeNineCase117 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     7), (3, 7), (3, 8), (4, 7), (4, 8), (5, 7), (5, 8), (6, 7), (6, 8), (7, 8)]
     [((0, 3), (1, 2)), ((0, 4), (1, 2)), ((0, 4), (1, 3)), ((3, 8), (4, 7)), ((3, 8), (5,
     7)), ((3, 8), (6, 7)), ((4, 8), (5, 7)), ((4, 8), (6, 7)), ((5, 8), (6, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -6990,8 +6758,6 @@ private theorem freimanSizeNineCase117 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     clear * - a h8 hb109
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase118 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (h1 : a 1 + a 2 ≠ a 3)
@@ -7008,7 +6774,7 @@ private theorem freimanSizeNineCase118 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     6), (2, 7), (3, 7), (3, 8), (4, 7), (4, 8), (5, 7), (5, 8), (6, 8), (7, 8)]
     [((0, 3), (1, 2)), ((0, 4), (1, 2)), ((0, 4), (1, 3)), ((1, 6), (2, 5)), ((3, 8), (4,
     7)), ((3, 8), (5, 7)), ((4, 8), (5, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -7028,8 +6794,6 @@ private theorem freimanSizeNineCase118 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     clear * - a h8 hb95
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase119 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep0 : a 0 < a 1)
@@ -7051,7 +6815,7 @@ private theorem freimanSizeNineCase119 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     7), (2, 6), (2, 7), (3, 7), (3, 8), (4, 7), (4, 8), (5, 8), (6, 8), (7, 8)]
     [((0, 5), (1, 4)), ((0, 6), (1, 4)), ((0, 6), (1, 5)), ((0, 7), (1, 4)), ((0, 7), (1,
     5)), ((0, 7), (1, 6)), ((0, 7), (2, 6)), ((1, 7), (2, 6)), ((3, 8), (4, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -7083,8 +6847,6 @@ private theorem freimanSizeNineCase119 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     clear * - a h7 h8
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase120 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hstep2 : a 2 < a 3)
     (hstep4 : a 4 < a 5)
@@ -7102,7 +6864,7 @@ private theorem freimanSizeNineCase120 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     5)), ((1, 7), (4, 6)), ((1, 7), (5, 6)), ((2, 6), (4, 5)), ((2, 7), (4, 5)), ((2, 7),
     (4, 6)), ((2, 7), (5, 6)), ((3, 7), (4, 5)), ((3, 7), (4, 6)), ((3, 7), (5, 6)), ((4,
     7), (5, 6))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -7150,8 +6912,6 @@ private theorem freimanSizeNineCase120 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     clear * - a hb115 hb116
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase121 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep1 : a 1 < a 2)
@@ -7175,7 +6935,7 @@ private theorem freimanSizeNineCase121 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     [((0, 3), (1, 2)), ((0, 4), (1, 2)), ((0, 4), (1, 3)), ((1, 5), (2, 4)), ((1, 6), (2,
     4)), ((1, 7), (2, 4)), ((1, 7), (5, 6)), ((2, 7), (5, 6)), ((3, 7), (5, 6)), ((4, 7),
     (5, 6)), ((5, 8), (6, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -7207,8 +6967,6 @@ private theorem freimanSizeNineCase121 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     clear * - a h8 hb117
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase122 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (h1 : a 1 + a 2 ≠ a 3)
@@ -7225,7 +6983,7 @@ private theorem freimanSizeNineCase122 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     5), (2, 6), (2, 7), (3, 7), (3, 8), (4, 7), (4, 8), (5, 8), (6, 8), (7, 8)]
     [((0, 3), (1, 2)), ((0, 4), (1, 2)), ((0, 4), (1, 3)), ((1, 5), (2, 4)), ((1, 6), (2,
     4)), ((1, 6), (2, 5)), ((3, 8), (4, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -7243,8 +7001,6 @@ private theorem freimanSizeNineCase122 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     clear * - a h7 h8
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase123 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep5 : a 5 < a 6)
@@ -7262,7 +7018,7 @@ private theorem freimanSizeNineCase123 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     6), (2, 7), (3, 5), (3, 7), (3, 8), (4, 7), (4, 8), (5, 8), (6, 8), (7, 8)]
     [((0, 3), (1, 2)), ((0, 4), (1, 2)), ((0, 4), (1, 3)), ((1, 5), (2, 4)), ((2, 6), (3,
     5)), ((2, 7), (3, 5)), ((3, 8), (4, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -7282,8 +7038,6 @@ private theorem freimanSizeNineCase123 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     clear * - a h7 h8
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase124 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (h1 : a 1 + a 2 ≠ a 3)
@@ -7299,7 +7053,7 @@ private theorem freimanSizeNineCase124 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     6), (2, 7), (3, 6), (3, 7), (3, 8), (4, 7), (4, 8), (5, 8), (6, 8), (7, 8)]
     [((0, 3), (1, 2)), ((0, 4), (1, 2)), ((0, 4), (1, 3)), ((1, 5), (2, 4)), ((2, 7), (3,
     6)), ((3, 8), (4, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl
@@ -7316,8 +7070,6 @@ private theorem freimanSizeNineCase124 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     clear * - a h7 h8
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase125 (a : ℕ → ℕ) (A : Finset ℕ) (hcommon : ∀ d : ℕ, (∀ i : Fin 9, d ∣ a i.val) → d ∣ (1 : ℕ))
     (hzero : a 0 = 0)
     (hbig : 16 ≤ a 8)
@@ -7373,8 +7125,6 @@ private theorem freimanSizeNineCase125 (a : ℕ → ℕ) (A : Finset ℕ) (hcomm
   · change a 8 ≤ 15 * (a 3 - a 2)
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase126 (a : ℕ → ℕ) (A : Finset ℕ) (hcommon : ∀ d : ℕ, (∀ i : Fin 9, d ∣ a i.val) → d ∣ (1 : ℕ))
     (hzero : a 0 = 0)
     (hbig : 16 ≤ a 8)
@@ -7430,8 +7180,6 @@ private theorem freimanSizeNineCase126 (a : ℕ → ℕ) (A : Finset ℕ) (hcomm
   · change a 8 ≤ 15 * (a 3 - a 2)
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase127 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep0 : a 0 < a 1)
@@ -7454,7 +7202,7 @@ private theorem freimanSizeNineCase127 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     3)), ((0, 6), (2, 4)), ((0, 6), (2, 5)), ((0, 7), (1, 5)), ((0, 7), (2, 3)), ((0, 7),
     (2, 4)), ((0, 7), (2, 5)), ((0, 7), (2, 6)), ((0, 7), (3, 6)), ((1, 5), (2, 3)), ((1,
     5), (2, 4)), ((2, 7), (3, 6)), ((2, 8), (3, 6))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -7508,8 +7256,6 @@ private theorem freimanSizeNineCase127 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     clear * - a hzero hstep0 h4 hb118 hb120 hb121
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase128 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep0 : a 0 < a 1)
@@ -7532,7 +7278,7 @@ private theorem freimanSizeNineCase128 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     [((0, 4), (2, 3)), ((0, 5), (1, 4)), ((0, 5), (2, 3)), ((0, 5), (2, 4)), ((1, 4), (2,
     3)), ((2, 6), (4, 5)), ((2, 7), (3, 6)), ((2, 7), (4, 5)), ((2, 8), (3, 6)), ((2, 8),
     (4, 5)), ((2, 8), (4, 7)), ((3, 6), (4, 5)), ((3, 8), (4, 5)), ((3, 8), (4, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -7575,8 +7321,6 @@ private theorem freimanSizeNineCase128 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     omega
   · exact hb122
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase129 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep1 : a 1 < a 2)
@@ -7597,7 +7341,7 @@ private theorem freimanSizeNineCase129 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     [((0, 3), (1, 2)), ((0, 4), (1, 2)), ((0, 4), (2, 3)), ((0, 5), (1, 2)), ((0, 5), (1,
     4)), ((0, 5), (2, 3)), ((0, 5), (2, 4)), ((1, 4), (2, 3)), ((2, 7), (3, 6)), ((2, 7),
     (4, 6)), ((3, 7), (4, 6)), ((3, 8), (4, 6))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -7634,8 +7378,6 @@ private theorem freimanSizeNineCase129 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     clear * - a hstep4 hb118 hb120
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase130 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hbig : 16 ≤ a 8)
@@ -7666,7 +7408,7 @@ private theorem freimanSizeNineCase130 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     ((1, 5), (2, 3)), ((1, 7), (2, 3)), ((1, 7), (3, 6)), ((1, 7), (4, 5)), ((1, 8), (2,
     3)), ((1, 8), (3, 6)), ((1, 8), (4, 5)), ((2, 8), (3, 6)), ((2, 8), (4, 5)), ((3, 6),
     (4, 5)), ((3, 8), (4, 5))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -7759,8 +7501,6 @@ private theorem freimanSizeNineCase130 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     clear * - a hzero hstep1 h4 hb118 hb119 hb125 hb126 hb127
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase131 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep0 : a 0 < a 1)
@@ -7787,7 +7527,7 @@ private theorem freimanSizeNineCase131 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     8), (1, 3)), ((0, 8), (1, 4)), ((0, 8), (1, 5)), ((0, 8), (4, 5)), ((0, 8), (4, 6)),
     ((0, 8), (4, 7)), ((0, 8), (5, 6)), ((1, 8), (4, 5)), ((1, 8), (4, 6)), ((1, 8), (4,
     7)), ((1, 8), (5, 6)), ((4, 7), (5, 6)), ((4, 8), (5, 6))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -7871,8 +7611,6 @@ private theorem freimanSizeNineCase131 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     clear * - a hstep6 hb118
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase132 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep3 : a 3 < a 4)
@@ -7891,7 +7629,7 @@ private theorem freimanSizeNineCase132 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     6), (2, 7), (2, 8), (3, 6), (4, 6), (4, 7), (4, 8), (5, 8), (6, 8), (7, 8)]
     [((0, 3), (1, 2)), ((0, 4), (1, 2)), ((0, 4), (1, 3)), ((1, 5), (2, 4)), ((2, 7), (3,
     6)), ((2, 7), (4, 6)), ((2, 8), (3, 6)), ((2, 8), (4, 6)), ((2, 8), (4, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -7921,8 +7659,6 @@ private theorem freimanSizeNineCase132 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     clear * - a hstep3 hb119 hb125
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase133 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep6 : a 6 < a 7)
@@ -7940,7 +7676,7 @@ private theorem freimanSizeNineCase133 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     5), (3, 6), (3, 7), (4, 6), (4, 7), (4, 8), (5, 6), (5, 8), (6, 8), (7, 8)]
     [((0, 3), (1, 2)), ((1, 4), (2, 3)), ((2, 6), (3, 5)), ((3, 7), (4, 6)), ((3, 7), (5,
     6)), ((4, 7), (5, 6)), ((4, 8), (5, 6))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -7960,8 +7696,6 @@ private theorem freimanSizeNineCase133 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     clear * - a hstep6 hb118
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase134 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep3 : a 3 < a 4)
@@ -7981,7 +7715,7 @@ private theorem freimanSizeNineCase134 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     [((0, 3), (1, 2)), ((1, 5), (2, 4)), ((3, 6), (4, 5)), ((3, 8), (4, 5)), ((3, 8), (4,
     6)), ((3, 8), (5, 6)), ((3, 8), (6, 7)), ((4, 8), (5, 6)), ((4, 8), (6, 7)), ((5, 8),
     (6, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -8014,8 +7748,6 @@ private theorem freimanSizeNineCase134 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     omega
   · exact hb119
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase135 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep3 : a 3 < a 4)
@@ -8032,7 +7764,7 @@ private theorem freimanSizeNineCase135 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     7), (3, 6), (3, 7), (3, 8), (4, 7), (4, 8), (5, 8), (6, 7), (6, 8), (7, 8)]
     [((0, 3), (1, 2)), ((1, 4), (2, 3)), ((2, 7), (3, 6)), ((3, 8), (4, 7)), ((3, 8), (6,
     7)), ((4, 8), (6, 7)), ((5, 8), (6, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -8052,8 +7784,6 @@ private theorem freimanSizeNineCase135 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     omega
   · exact hb119
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase136 (a : ℕ → ℕ) (A : Finset ℕ) (hcommon : ∀ d : ℕ, (∀ i : Fin 9, d ∣ a i.val) → d ∣ (1 : ℕ))
     (hzero : a 0 = 0)
     (hbig : 16 ≤ a 8)
@@ -8110,8 +7840,6 @@ private theorem freimanSizeNineCase136 (a : ℕ → ℕ) (A : Finset ℕ) (hcomm
     clear h4
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase137 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep0 : a 0 < a 1)
@@ -8135,7 +7863,7 @@ private theorem freimanSizeNineCase137 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     [((0, 6), (1, 5)), ((0, 6), (2, 5)), ((0, 7), (1, 5)), ((0, 7), (2, 5)), ((0, 7), (3,
     6)), ((1, 7), (2, 5)), ((1, 7), (3, 6)), ((2, 7), (3, 6)), ((4, 8), (5, 7)), ((4, 8),
     (6, 7)), ((5, 8), (6, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -8171,8 +7899,6 @@ private theorem freimanSizeNineCase137 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     clear * - a hb118 hb131 hb132
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase138 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep0 : a 0 < a 1)
@@ -8194,7 +7920,7 @@ private theorem freimanSizeNineCase138 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     [((0, 5), (2, 4)), ((0, 6), (1, 5)), ((0, 6), (2, 4)), ((0, 6), (2, 5)), ((0, 7), (1,
     5)), ((0, 7), (2, 4)), ((0, 7), (2, 5)), ((0, 7), (2, 6)), ((0, 7), (3, 6)), ((1, 5),
     (2, 4)), ((2, 7), (3, 6)), ((5, 8), (6, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -8233,8 +7959,6 @@ private theorem freimanSizeNineCase138 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     clear * - a hb118 hb131 hb132
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase139 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep0 : a 0 < a 1)
@@ -8256,7 +7980,7 @@ private theorem freimanSizeNineCase139 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     6), (2, 7), (3, 6), (3, 7), (4, 7), (4, 8), (5, 7), (5, 8), (6, 8), (7, 8)]
     [((0, 4), (1, 3)), ((0, 5), (1, 3)), ((0, 5), (1, 4)), ((0, 6), (1, 3)), ((0, 6), (1,
     4)), ((0, 6), (1, 5)), ((0, 6), (2, 5)), ((2, 7), (3, 6)), ((4, 8), (5, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -8286,8 +8010,6 @@ private theorem freimanSizeNineCase139 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     omega
   · exact hb118
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase140 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep1 : a 1 < a 2)
@@ -8307,7 +8029,7 @@ private theorem freimanSizeNineCase140 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     7), (3, 5), (3, 6), (3, 7), (4, 7), (4, 8), (5, 7), (5, 8), (6, 8), (7, 8)]
     [((0, 4), (1, 3)), ((0, 4), (2, 3)), ((1, 4), (2, 3)), ((2, 6), (3, 5)), ((2, 7), (3,
     5)), ((2, 7), (3, 6)), ((4, 8), (5, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -8327,8 +8049,6 @@ private theorem freimanSizeNineCase140 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     omega
   · exact hb118
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase141 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep1 : a 1 < a 2)
@@ -8347,7 +8067,7 @@ private theorem freimanSizeNineCase141 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     5), (3, 6), (3, 7), (4, 5), (4, 7), (4, 8), (5, 7), (5, 8), (6, 8), (7, 8)]
     [((0, 4), (1, 3)), ((0, 4), (2, 3)), ((1, 4), (2, 3)), ((2, 7), (3, 5)), ((2, 7), (3,
     6)), ((2, 7), (4, 5)), ((3, 6), (4, 5)), ((3, 7), (4, 5)), ((4, 8), (5, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -8373,8 +8093,6 @@ private theorem freimanSizeNineCase141 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     omega
   · exact hb118
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase142 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (h1 : a 1 + a 2 ≠ a 3)
@@ -8388,7 +8106,7 @@ private theorem freimanSizeNineCase142 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     7), (3, 6), (3, 7), (4, 6), (4, 7), (4, 8), (5, 7), (5, 8), (6, 8), (7, 8)]
     [((0, 3), (1, 2)), ((0, 4), (1, 2)), ((0, 4), (1, 3)), ((2, 7), (3, 6)), ((2, 7), (4,
     6)), ((3, 7), (4, 6)), ((4, 8), (5, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -8410,8 +8128,6 @@ private theorem freimanSizeNineCase142 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     omega
   · exact hb118
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase143 (a : ℕ → ℕ) (A : Finset ℕ) (hcommon : ∀ d : ℕ, (∀ i : Fin 9, d ∣ a i.val) → d ∣ (1 : ℕ))
     (hzero : a 0 = 0)
     (hbig : 16 ≤ a 8)
@@ -8467,8 +8183,6 @@ private theorem freimanSizeNineCase143 (a : ℕ → ℕ) (A : Finset ℕ) (hcomm
   · change a 8 ≤ 15 * (a 4 - a 3)
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase144 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep0 : a 0 < a 1)
@@ -8489,7 +8203,7 @@ private theorem freimanSizeNineCase144 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     [((0, 6), (1, 5)), ((0, 6), (2, 5)), ((0, 6), (3, 5)), ((1, 6), (2, 5)), ((1, 6), (3,
     5)), ((2, 6), (3, 5)), ((2, 8), (3, 5)), ((2, 8), (3, 6)), ((2, 8), (3, 7)), ((2, 8),
     (4, 6)), ((3, 7), (4, 6)), ((3, 8), (4, 6))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -8530,8 +8244,6 @@ private theorem freimanSizeNineCase144 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     clear * - a hstep6 hb138
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase145 (a : ℕ → ℕ) (A : Finset ℕ) (hcommon : ∀ d : ℕ, (∀ i : Fin 9, d ∣ a i.val) → d ∣ (1 : ℕ))
     (hzero : a 0 = 0)
     (hbig : 16 ≤ a 8)
@@ -8587,8 +8299,6 @@ private theorem freimanSizeNineCase145 (a : ℕ → ℕ) (A : Finset ℕ) (hcomm
   · change a 8 ≤ 15 * (a 4 - a 3)
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase146 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep0 : a 0 < a 1)
@@ -8611,7 +8321,7 @@ private theorem freimanSizeNineCase146 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     5)), ((1, 5), (2, 4)), ((1, 6), (2, 4)), ((1, 6), (2, 5)), ((1, 6), (3, 5)), ((2, 6),
     (3, 5)), ((2, 8), (3, 5)), ((2, 8), (3, 7)), ((2, 8), (4, 6)), ((3, 7), (4, 6)), ((3,
     8), (4, 6))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -8659,8 +8369,6 @@ private theorem freimanSizeNineCase146 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     clear * - a hstep6 hb138
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase147 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep0 : a 0 < a 1)
@@ -8680,7 +8388,7 @@ private theorem freimanSizeNineCase147 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     [((0, 4), (2, 3)), ((0, 5), (2, 3)), ((0, 5), (2, 4)), ((0, 6), (1, 5)), ((0, 6), (2,
     3)), ((0, 6), (2, 4)), ((0, 6), (2, 5)), ((1, 5), (2, 3)), ((1, 5), (2, 4)), ((1, 6),
     (2, 3)), ((1, 6), (2, 4)), ((1, 6), (2, 5)), ((2, 8), (3, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -8720,8 +8428,6 @@ private theorem freimanSizeNineCase147 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     clear hstep1 h5 hb137 hb139 hb141
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase148 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep1 : a 1 < a 2)
@@ -8740,7 +8446,7 @@ private theorem freimanSizeNineCase148 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     [((0, 5), (1, 4)), ((0, 5), (3, 4)), ((0, 6), (1, 4)), ((0, 6), (1, 5)), ((0, 6), (2,
     5)), ((0, 6), (3, 4)), ((0, 6), (3, 5)), ((1, 5), (3, 4)), ((2, 5), (3, 4)), ((2, 6),
     (3, 4)), ((2, 6), (3, 5)), ((3, 8), (4, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -8779,8 +8485,6 @@ private theorem freimanSizeNineCase148 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     omega
   · exact hb138
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase149 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep0 : a 0 < a 1)
@@ -8802,7 +8506,7 @@ private theorem freimanSizeNineCase149 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     [((0, 5), (1, 4)), ((0, 5), (2, 4)), ((0, 5), (3, 4)), ((1, 5), (2, 4)), ((1, 5), (3,
     4)), ((2, 5), (3, 4)), ((3, 6), (4, 5)), ((3, 8), (4, 5)), ((3, 8), (4, 6)), ((3, 8),
     (6, 7)), ((4, 8), (6, 7)), ((5, 8), (6, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -8841,8 +8545,6 @@ private theorem freimanSizeNineCase149 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     omega
   · exact hb137
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase150 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep1 : a 1 < a 2)
@@ -8864,7 +8566,7 @@ private theorem freimanSizeNineCase150 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     [((0, 4), (2, 3)), ((0, 5), (1, 4)), ((0, 5), (2, 3)), ((1, 4), (2, 3)), ((1, 5), (2,
     3)), ((1, 6), (2, 3)), ((1, 6), (2, 5)), ((2, 8), (3, 7)), ((2, 8), (4, 7)), ((2, 8),
     (6, 7)), ((3, 8), (4, 7)), ((3, 8), (6, 7)), ((4, 8), (6, 7)), ((5, 8), (6, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -8907,8 +8609,6 @@ private theorem freimanSizeNineCase150 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     omega
   · exact hb137
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase151 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep1 : a 1 < a 2)
@@ -8929,7 +8629,7 @@ private theorem freimanSizeNineCase151 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     [((0, 7), (1, 6)), ((1, 8), (2, 7)), ((1, 8), (3, 7)), ((1, 8), (4, 7)), ((1, 8), (6,
     7)), ((2, 8), (3, 7)), ((2, 8), (4, 7)), ((2, 8), (6, 7)), ((3, 8), (4, 7)), ((3, 8),
     (6, 7)), ((4, 8), (6, 7)), ((5, 8), (6, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -8966,8 +8666,6 @@ private theorem freimanSizeNineCase151 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     omega
   · exact hb137
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase152 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep1 : a 1 < a 2)
@@ -8988,7 +8686,7 @@ private theorem freimanSizeNineCase152 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     [((0, 4), (2, 3)), ((0, 5), (2, 3)), ((0, 6), (1, 5)), ((0, 6), (2, 3)), ((0, 6), (2,
     5)), ((1, 5), (2, 3)), ((1, 6), (2, 3)), ((1, 6), (2, 5)), ((2, 7), (3, 6)), ((4, 8),
     (5, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -9021,8 +8719,6 @@ private theorem freimanSizeNineCase152 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     omega
   · exact hb136
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase153 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep1 : a 1 < a 2)
@@ -9043,7 +8739,7 @@ private theorem freimanSizeNineCase153 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     [((0, 4), (2, 3)), ((0, 5), (1, 4)), ((0, 5), (2, 3)), ((0, 5), (3, 4)), ((1, 4), (2,
     3)), ((1, 5), (2, 3)), ((1, 5), (3, 4)), ((2, 5), (3, 4)), ((3, 6), (4, 5)), ((4, 8),
     (5, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -9074,8 +8770,6 @@ private theorem freimanSizeNineCase153 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
   · exact hb146
   · exact hb136
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase154 (a : ℕ → ℕ) (A : Finset ℕ) (hcommon : ∀ d : ℕ, (∀ i : Fin 9, d ∣ a i.val) → d ∣ (1 : ℕ))
     (hzero : a 0 = 0)
     (hbig : 16 ≤ a 8)
@@ -9131,8 +8825,6 @@ private theorem freimanSizeNineCase154 (a : ℕ → ℕ) (A : Finset ℕ) (hcomm
   · change a 8 ≤ 15 * (a 4 - a 3)
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase155 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep0 : a 0 < a 1)
@@ -9156,7 +8848,7 @@ private theorem freimanSizeNineCase155 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     [((0, 5), (2, 4)), ((0, 6), (2, 4)), ((0, 6), (2, 5)), ((0, 7), (1, 6)), ((0, 7), (2,
     4)), ((0, 7), (2, 5)), ((0, 7), (2, 6)), ((0, 7), (3, 6)), ((1, 6), (2, 4)), ((1, 6),
     (2, 5)), ((2, 7), (3, 6)), ((2, 8), (3, 6)), ((2, 8), (4, 7)), ((3, 8), (4, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -9201,8 +8893,6 @@ private theorem freimanSizeNineCase155 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     clear * - a hstep4 hb147 hb150
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase156 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep1 : a 1 < a 2)
@@ -9223,7 +8913,7 @@ private theorem freimanSizeNineCase156 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     [((0, 5), (2, 4)), ((0, 6), (2, 4)), ((0, 6), (2, 5)), ((0, 7), (2, 4)), ((0, 7), (2,
     5)), ((0, 7), (2, 6)), ((0, 7), (3, 6)), ((2, 7), (3, 6)), ((4, 8), (5, 7)), ((4, 8),
     (6, 7)), ((5, 8), (6, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -9257,8 +8947,6 @@ private theorem freimanSizeNineCase156 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     clear hstep1 hstep3 hstep4 h5 hb147 hb150
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase157 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep1 : a 1 < a 2)
@@ -9279,7 +8967,7 @@ private theorem freimanSizeNineCase157 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     [((0, 5), (2, 4)), ((0, 6), (2, 4)), ((0, 6), (2, 5)), ((0, 7), (2, 4)), ((0, 7), (2,
     5)), ((0, 7), (2, 6)), ((0, 7), (3, 6)), ((0, 7), (4, 6)), ((2, 7), (3, 6)), ((2, 7),
     (4, 6)), ((3, 7), (4, 6)), ((4, 8), (5, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -9316,8 +9004,6 @@ private theorem freimanSizeNineCase157 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
   · exact hb149
   · exact hb136
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase158 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep1 : a 1 < a 2)
@@ -9338,7 +9024,7 @@ private theorem freimanSizeNineCase158 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     [((0, 5), (2, 4)), ((0, 6), (1, 5)), ((0, 6), (2, 4)), ((0, 6), (2, 5)), ((0, 6), (3,
     5)), ((1, 5), (2, 4)), ((2, 6), (3, 5)), ((2, 7), (3, 5)), ((2, 7), (3, 6)), ((4, 8),
     (5, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -9367,8 +9053,6 @@ private theorem freimanSizeNineCase158 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     omega
   · exact hb136
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase159 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep1 : a 1 < a 2)
@@ -9386,7 +9070,7 @@ private theorem freimanSizeNineCase159 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     5), (3, 6), (4, 5), (4, 6), (4, 7), (4, 8), (5, 7), (5, 8), (6, 8), (7, 8)]
     [((0, 5), (1, 4)), ((0, 5), (2, 4)), ((0, 5), (3, 4)), ((1, 5), (2, 4)), ((1, 5), (3,
     4)), ((2, 5), (3, 4)), ((3, 6), (4, 5)), ((4, 8), (5, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -9409,8 +9093,6 @@ private theorem freimanSizeNineCase159 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
   · exact hb147
   · exact hb136
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase160 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep0 : a 0 < a 1)
@@ -9432,7 +9114,7 @@ private theorem freimanSizeNineCase160 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     [((0, 4), (1, 3)), ((0, 5), (1, 3)), ((0, 5), (1, 4)), ((0, 5), (2, 4)), ((0, 5), (3,
     4)), ((2, 5), (3, 4)), ((2, 6), (3, 4)), ((2, 7), (3, 4)), ((2, 7), (4, 6)), ((2, 8),
     (3, 4)), ((2, 8), (3, 7)), ((2, 8), (4, 6)), ((3, 7), (4, 6)), ((3, 8), (4, 6))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -9477,8 +9159,6 @@ private theorem freimanSizeNineCase160 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     clear * - a hstep6 hb152
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase161 (a : ℕ → ℕ) (A : Finset ℕ) (hcommon : ∀ d : ℕ, (∀ i : Fin 9, d ∣ a i.val) → d ∣ (1 : ℕ))
     (hzero : a 0 = 0)
     (hbig : 16 ≤ a 8)
@@ -9534,8 +9214,6 @@ private theorem freimanSizeNineCase161 (a : ℕ → ℕ) (A : Finset ℕ) (hcomm
   · change a 8 ≤ 15 * (a 2 - a 1)
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase162 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep0 : a 0 < a 1)
@@ -9558,7 +9236,7 @@ private theorem freimanSizeNineCase162 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     4)), ((0, 6), (3, 5)), ((1, 5), (3, 4)), ((1, 6), (3, 4)), ((1, 6), (3, 5)), ((2, 6),
     (3, 4)), ((2, 6), (3, 5)), ((2, 8), (3, 4)), ((2, 8), (3, 5)), ((2, 8), (3, 7)), ((2,
     8), (4, 6)), ((3, 7), (4, 6)), ((3, 8), (4, 6))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -9612,8 +9290,6 @@ private theorem freimanSizeNineCase162 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     clear * - a hstep6 hb152
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase163 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep2 : a 2 < a 3)
@@ -9635,7 +9311,7 @@ private theorem freimanSizeNineCase163 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     [((0, 4), (1, 3)), ((0, 5), (1, 3)), ((0, 5), (1, 4)), ((0, 6), (1, 3)), ((0, 6), (1,
     4)), ((0, 6), (1, 5)), ((1, 8), (2, 6)), ((1, 8), (3, 6)), ((1, 8), (3, 7)), ((2, 8),
     (3, 6)), ((2, 8), (3, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -9667,8 +9343,6 @@ private theorem freimanSizeNineCase163 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     clear * - a h1 h2 hb152
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase164 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (h1 : a 1 + a 2 = a 3)
@@ -9685,7 +9359,7 @@ private theorem freimanSizeNineCase164 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     6), (2, 7), (2, 8), (3, 6), (3, 7), (3, 8), (4, 8), (5, 8), (6, 8), (7, 8)]
     [((0, 4), (1, 3)), ((0, 5), (1, 3)), ((0, 5), (1, 4)), ((1, 6), (2, 5)), ((2, 7), (3,
     6)), ((2, 8), (3, 6)), ((2, 8), (3, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -9705,8 +9379,6 @@ private theorem freimanSizeNineCase164 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     clear * - a h1 h2 hb152
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase165 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep2 : a 2 < a 3)
@@ -9727,7 +9399,7 @@ private theorem freimanSizeNineCase165 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     [((0, 4), (1, 3)), ((0, 5), (1, 3)), ((0, 5), (1, 4)), ((2, 7), (3, 6)), ((2, 8), (3,
     6)), ((2, 8), (3, 7)), ((2, 8), (6, 7)), ((3, 8), (6, 7)), ((4, 8), (6, 7)), ((5, 8),
     (6, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -9758,8 +9430,6 @@ private theorem freimanSizeNineCase165 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     omega
   · exact hb154
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase166 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep3 : a 3 < a 4)
@@ -9778,7 +9448,7 @@ private theorem freimanSizeNineCase166 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     [((0, 4), (1, 3)), ((2, 5), (3, 4)), ((3, 6), (4, 5)), ((3, 8), (4, 5)), ((3, 8), (4,
     6)), ((3, 8), (5, 6)), ((3, 8), (6, 7)), ((4, 8), (5, 6)), ((4, 8), (6, 7)), ((5, 8),
     (6, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -9809,8 +9479,6 @@ private theorem freimanSizeNineCase166 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     omega
   · exact hb154
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase167 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep2 : a 2 < a 3)
@@ -9831,7 +9499,7 @@ private theorem freimanSizeNineCase167 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     [((0, 4), (1, 3)), ((0, 5), (1, 3)), ((0, 5), (1, 4)), ((2, 7), (4, 6)), ((2, 7), (5,
     6)), ((2, 8), (4, 6)), ((2, 8), (5, 6)), ((2, 8), (5, 7)), ((3, 8), (4, 6)), ((3, 8),
     (5, 6)), ((3, 8), (5, 7)), ((4, 8), (5, 6)), ((4, 8), (5, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -9871,8 +9539,6 @@ private theorem freimanSizeNineCase167 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     omega
   · exact hb153
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase168 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep2 : a 2 < a 3)
@@ -9891,7 +9557,7 @@ private theorem freimanSizeNineCase168 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     7), (2, 8), (3, 6), (3, 7), (3, 8), (4, 8), (5, 7), (5, 8), (6, 8), (7, 8)]
     [((0, 4), (1, 3)), ((0, 5), (1, 3)), ((0, 5), (1, 4)), ((2, 7), (3, 6)), ((2, 8), (3,
     6)), ((2, 8), (3, 7)), ((2, 8), (5, 7)), ((3, 8), (5, 7)), ((4, 8), (5, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -9917,8 +9583,6 @@ private theorem freimanSizeNineCase168 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     omega
   · exact hb153
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase169 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep0 : a 0 < a 1)
@@ -9943,7 +9607,7 @@ private theorem freimanSizeNineCase169 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     4)), ((0, 8), (1, 3)), ((0, 8), (1, 4)), ((0, 8), (1, 6)), ((0, 8), (1, 7)), ((0, 8),
     (2, 6)), ((0, 8), (6, 7)), ((1, 7), (2, 6)), ((1, 8), (2, 6)), ((1, 8), (6, 7)), ((2,
     8), (6, 7)), ((3, 8), (6, 7)), ((4, 8), (6, 7)), ((5, 8), (6, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -10000,8 +9664,6 @@ private theorem freimanSizeNineCase169 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     clear * - a hstep0 hstep1 hb161 hb162 hb164 hb165
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase170 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep0 : a 0 < a 1)
@@ -10023,7 +9685,7 @@ private theorem freimanSizeNineCase170 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     6), (2, 7), (3, 7), (3, 8), (4, 7), (4, 8), (5, 7), (5, 8), (6, 8), (7, 8)]
     [((0, 4), (1, 3)), ((0, 5), (1, 3)), ((0, 5), (1, 4)), ((0, 6), (1, 3)), ((0, 6), (1,
     4)), ((1, 7), (2, 6)), ((3, 8), (4, 7)), ((3, 8), (5, 7)), ((4, 8), (5, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -10049,8 +9711,6 @@ private theorem freimanSizeNineCase170 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     clear * - a hb152 hb162 hb164
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase171 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep0 : a 0 < a 1)
@@ -10074,7 +9734,7 @@ private theorem freimanSizeNineCase171 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     [((0, 4), (1, 3)), ((0, 4), (2, 3)), ((0, 5), (1, 3)), ((0, 5), (1, 4)), ((0, 5), (2,
     3)), ((0, 6), (1, 3)), ((0, 6), (1, 4)), ((0, 6), (2, 3)), ((1, 4), (2, 3)), ((1, 6),
     (2, 3)), ((1, 7), (2, 3)), ((1, 7), (2, 6)), ((3, 8), (4, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -10112,8 +9772,6 @@ private theorem freimanSizeNineCase171 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     omega
   · exact hb152
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase172 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep1 : a 1 < a 2)
@@ -10133,7 +9791,7 @@ private theorem freimanSizeNineCase172 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     6), (2, 7), (3, 6), (3, 7), (3, 8), (4, 7), (4, 8), (5, 8), (6, 8), (7, 8)]
     [((0, 4), (1, 3)), ((0, 5), (1, 3)), ((0, 5), (1, 4)), ((0, 6), (1, 3)), ((0, 6), (1,
     4)), ((0, 6), (1, 5)), ((2, 7), (3, 6)), ((3, 8), (4, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -10156,8 +9814,6 @@ private theorem freimanSizeNineCase172 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     omega
   · exact hb152
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase173 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep0 : a 0 < a 1)
@@ -10177,7 +9833,7 @@ private theorem freimanSizeNineCase173 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     [((0, 4), (1, 3)), ((0, 5), (1, 3)), ((0, 5), (1, 4)), ((0, 5), (3, 4)), ((1, 5), (3,
     4)), ((1, 6), (3, 4)), ((1, 6), (3, 5)), ((2, 6), (3, 4)), ((2, 6), (3, 5)), ((3, 8),
     (4, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -10208,8 +9864,6 @@ private theorem freimanSizeNineCase173 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     omega
   · exact hb152
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase174 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep4 : a 4 < a 5)
@@ -10228,7 +9882,7 @@ private theorem freimanSizeNineCase174 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     6), (2, 7), (3, 6), (3, 7), (3, 8), (4, 7), (4, 8), (5, 8), (6, 8), (7, 8)]
     [((0, 4), (1, 3)), ((0, 5), (1, 3)), ((0, 5), (1, 4)), ((0, 5), (2, 4)), ((1, 5), (2,
     4)), ((1, 6), (2, 4)), ((2, 7), (3, 6)), ((3, 8), (4, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -10249,8 +9903,6 @@ private theorem freimanSizeNineCase174 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     omega
   · exact hb152
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase175 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (h1 : a 1 + a 2 = a 3)
@@ -10266,7 +9918,7 @@ private theorem freimanSizeNineCase175 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     6), (2, 7), (3, 6), (3, 7), (3, 8), (4, 7), (4, 8), (5, 8), (6, 8), (7, 8)]
     [((0, 4), (1, 3)), ((0, 5), (1, 3)), ((0, 5), (1, 4)), ((1, 6), (2, 5)), ((2, 7), (3,
     6)), ((3, 8), (4, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl
@@ -10283,8 +9935,6 @@ private theorem freimanSizeNineCase175 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     omega
   · exact hb152
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase176 (a : ℕ → ℕ) (A : Finset ℕ) (hcommon : ∀ d : ℕ, (∀ i : Fin 9, d ∣ a i.val) → d ∣ (1 : ℕ))
     (hzero : a 0 = 0)
     (hbig : 16 ≤ a 8)
@@ -10340,8 +9990,6 @@ private theorem freimanSizeNineCase176 (a : ℕ → ℕ) (A : Finset ℕ) (hcomm
   · change a 8 ≤ 15 * (a 2 - a 1)
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase177 (a : ℕ → ℕ) (A : Finset ℕ) (hcommon : ∀ d : ℕ, (∀ i : Fin 9, d ∣ a i.val) → d ∣ (1 : ℕ))
     (hzero : a 0 = 0)
     (hbig : 16 ≤ a 8)
@@ -10398,8 +10046,6 @@ private theorem freimanSizeNineCase177 (a : ℕ → ℕ) (A : Finset ℕ) (hcomm
     clear h4 hb170
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase178 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hbig : 16 ≤ a 8)
@@ -10427,7 +10073,7 @@ private theorem freimanSizeNineCase178 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     (3, 5)), ((1, 7), (4, 5)), ((1, 8), (2, 5)), ((1, 8), (3, 5)), ((1, 8), (4, 5)), ((1,
     8), (6, 7)), ((2, 8), (3, 5)), ((2, 8), (4, 5)), ((2, 8), (6, 7)), ((3, 8), (4, 5)),
     ((3, 8), (6, 7)), ((4, 8), (6, 7)), ((5, 8), (6, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -10494,8 +10140,6 @@ private theorem freimanSizeNineCase178 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     omega
   · exact hb171
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase179 (a : ℕ → ℕ) (A : Finset ℕ) (hcommon : ∀ d : ℕ, (∀ i : Fin 9, d ∣ a i.val) → d ∣ (1 : ℕ))
     (hzero : a 0 = 0)
     (hbig : 16 ≤ a 8)
@@ -10551,8 +10195,6 @@ private theorem freimanSizeNineCase179 (a : ℕ → ℕ) (A : Finset ℕ) (hcomm
   · change a 8 ≤ 15 * (a 2 - a 1)
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase180 (a : ℕ → ℕ) (A : Finset ℕ) (hcommon : ∀ d : ℕ, (∀ i : Fin 9, d ∣ a i.val) → d ∣ (1 : ℕ))
     (hzero : a 0 = 0)
     (hbig : 16 ≤ a 8)
@@ -10608,8 +10250,6 @@ private theorem freimanSizeNineCase180 (a : ℕ → ℕ) (A : Finset ℕ) (hcomm
   · change a 8 ≤ 15 * (a 2 - a 1)
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase181 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep0 : a 0 < a 1)
@@ -10637,7 +10277,7 @@ private theorem freimanSizeNineCase181 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     (2, 6)), ((1, 8), (2, 7)), ((1, 8), (4, 5)), ((1, 8), (6, 7)), ((2, 6), (4, 5)), ((2,
     7), (4, 5)), ((2, 8), (4, 5)), ((2, 8), (6, 7)), ((3, 8), (4, 5)), ((3, 8), (6, 7)),
     ((4, 8), (6, 7)), ((5, 8), (6, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -10703,8 +10343,6 @@ private theorem freimanSizeNineCase181 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     omega
   · exact hb175
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase182 (a : ℕ → ℕ) (A : Finset ℕ) (hcommon : ∀ d : ℕ, (∀ i : Fin 9, d ∣ a i.val) → d ∣ (1 : ℕ))
     (hzero : a 0 = 0)
     (hbig : 16 ≤ a 8)
@@ -10761,8 +10399,6 @@ private theorem freimanSizeNineCase182 (a : ℕ → ℕ) (A : Finset ℕ) (hcomm
     clear hzero
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase183 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep2 : a 2 < a 3)
@@ -10785,7 +10421,7 @@ private theorem freimanSizeNineCase183 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     [((0, 6), (1, 5)), ((0, 7), (1, 5)), ((0, 7), (2, 6)), ((1, 7), (2, 6)), ((3, 8), (4,
     7)), ((3, 8), (5, 7)), ((3, 8), (6, 7)), ((4, 8), (5, 7)), ((4, 8), (6, 7)), ((5, 8),
     (6, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -10816,8 +10452,6 @@ private theorem freimanSizeNineCase183 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     clear * - a hzero h4 h5 hb167 hb170 hb176
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase184 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep1 : a 1 < a 2)
@@ -10840,7 +10474,7 @@ private theorem freimanSizeNineCase184 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     [((0, 5), (1, 4)), ((0, 7), (1, 4)), ((0, 7), (1, 5)), ((0, 7), (2, 5)), ((0, 7), (2,
     6)), ((1, 7), (2, 5)), ((1, 7), (2, 6)), ((2, 8), (3, 7)), ((2, 8), (4, 7)), ((3, 8),
     (4, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -10871,8 +10505,6 @@ private theorem freimanSizeNineCase184 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
   · exact hb173
   · exact hb170
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase185 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep2 : a 2 < a 3)
@@ -10894,7 +10526,7 @@ private theorem freimanSizeNineCase185 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     [((0, 4), (1, 3)), ((0, 5), (1, 3)), ((0, 5), (1, 4)), ((0, 5), (3, 4)), ((1, 5), (3,
     4)), ((2, 5), (3, 4)), ((2, 7), (3, 4)), ((2, 7), (3, 5)), ((2, 7), (4, 5)), ((2, 7),
     (5, 6)), ((3, 7), (4, 5)), ((3, 7), (5, 6)), ((4, 7), (5, 6)), ((4, 8), (5, 6))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -10939,8 +10571,6 @@ private theorem freimanSizeNineCase185 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     clear hstep3 hstep4 hstep5 h2 h3 hb169
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase186 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep0 : a 0 < a 1)
@@ -10963,7 +10593,7 @@ private theorem freimanSizeNineCase186 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     5)), ((1, 8), (3, 4)), ((1, 8), (3, 5)), ((1, 8), (4, 5)), ((1, 8), (5, 7)), ((2, 5),
     (3, 4)), ((2, 8), (3, 4)), ((2, 8), (3, 5)), ((2, 8), (4, 5)), ((2, 8), (5, 7)), ((3,
     8), (4, 5)), ((3, 8), (5, 7)), ((4, 8), (5, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -11017,8 +10647,6 @@ private theorem freimanSizeNineCase186 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     clear * - a h5 hb168 hb178
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase187 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep1 : a 1 < a 2)
@@ -11042,7 +10670,7 @@ private theorem freimanSizeNineCase187 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     5)), ((1, 8), (3, 7)), ((1, 8), (4, 5)), ((1, 8), (5, 7)), ((2, 8), (3, 5)), ((2, 8),
     (3, 7)), ((2, 8), (4, 5)), ((2, 8), (5, 7)), ((3, 7), (4, 5)), ((3, 8), (4, 5)), ((3,
     8), (5, 7)), ((4, 8), (5, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -11091,8 +10719,6 @@ private theorem freimanSizeNineCase187 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     clear * - a h5 hb168 hb178
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase188 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep1 : a 1 < a 2)
@@ -11116,7 +10742,7 @@ private theorem freimanSizeNineCase188 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     5)), ((0, 7), (2, 4)), ((0, 7), (2, 6)), ((0, 7), (3, 5)), ((1, 5), (2, 4)), ((1, 7),
     (2, 4)), ((1, 7), (2, 6)), ((1, 7), (3, 5)), ((2, 6), (3, 5)), ((2, 7), (3, 5)), ((5,
     8), (6, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -11164,8 +10790,6 @@ private theorem freimanSizeNineCase188 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     clear * - a hzero h4 h5 hb167 hb178 hb180
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase189 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep1 : a 1 < a 2)
@@ -11191,7 +10815,7 @@ private theorem freimanSizeNineCase189 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     (3, 4)), ((1, 7), (2, 4)), ((1, 7), (3, 4)), ((1, 7), (3, 5)), ((1, 7), (5, 6)), ((2,
     7), (3, 4)), ((2, 7), (3, 5)), ((2, 7), (5, 6)), ((3, 7), (5, 6)), ((4, 7), (5, 6)),
     ((5, 8), (6, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -11252,8 +10876,6 @@ private theorem freimanSizeNineCase189 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     clear * - a hzero h4 h5 hb167 hb178 hb180
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase190 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep2 : a 2 < a 3)
@@ -11275,7 +10897,7 @@ private theorem freimanSizeNineCase190 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     [((0, 4), (1, 3)), ((1, 5), (2, 4)), ((1, 7), (2, 4)), ((1, 7), (2, 5)), ((1, 7), (3,
     5)), ((1, 7), (4, 5)), ((2, 7), (3, 5)), ((2, 7), (4, 5)), ((3, 7), (4, 5)), ((3, 8),
     (4, 5)), ((3, 8), (4, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -11307,8 +10929,6 @@ private theorem freimanSizeNineCase190 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     omega
   · exact hb178
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase191 (a : ℕ → ℕ) (A : Finset ℕ) (hcommon : ∀ d : ℕ, (∀ i : Fin 9, d ∣ a i.val) → d ∣ (1 : ℕ))
     (hzero : a 0 = 0)
     (hbig : 16 ≤ a 8)
@@ -11364,8 +10984,6 @@ private theorem freimanSizeNineCase191 (a : ℕ → ℕ) (A : Finset ℕ) (hcomm
   · change a 8 ≤ 15 * (a 2 - a 1)
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase192 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hbig : 16 ≤ a 8)
@@ -11393,7 +11011,7 @@ private theorem freimanSizeNineCase192 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     (1, 5)), ((0, 7), (3, 5)), ((0, 7), (3, 6)), ((1, 7), (3, 5)), ((1, 7), (3, 6)), ((1,
     8), (3, 5)), ((1, 8), (3, 6)), ((1, 8), (3, 7)), ((2, 8), (3, 5)), ((2, 8), (3, 6)),
     ((2, 8), (3, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -11456,8 +11074,6 @@ private theorem freimanSizeNineCase192 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     clear * - a hzero h4 hb182 hb184 hb185 hb186
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase193 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep0 : a 0 < a 1)
@@ -11483,7 +11099,7 @@ private theorem freimanSizeNineCase193 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     8), (3, 6)), ((0, 8), (3, 7)), ((0, 8), (4, 6)), ((1, 7), (3, 6)), ((1, 7), (4, 6)),
     ((1, 8), (3, 6)), ((1, 8), (3, 7)), ((1, 8), (4, 6)), ((3, 7), (4, 6)), ((3, 8), (4,
     6))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -11556,8 +11172,6 @@ private theorem freimanSizeNineCase193 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     clear * - a hstep6 hb183
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase194 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep0 : a 0 < a 1)
@@ -11586,7 +11200,7 @@ private theorem freimanSizeNineCase194 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     8), (2, 5)), ((0, 8), (3, 6)), ((0, 8), (3, 7)), ((0, 8), (4, 6)), ((0, 8), (6, 7)),
     ((3, 7), (4, 6)), ((3, 8), (4, 6)), ((3, 8), (6, 7)), ((4, 8), (6, 7)), ((5, 8), (6,
     7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -11659,8 +11273,6 @@ private theorem freimanSizeNineCase194 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     omega
   · exact hb184
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase195 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep1 : a 1 < a 2)
@@ -11682,7 +11294,7 @@ private theorem freimanSizeNineCase195 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     [((0, 3), (1, 2)), ((0, 4), (1, 2)), ((0, 4), (1, 3)), ((0, 7), (1, 2)), ((0, 7), (1,
     3)), ((0, 7), (1, 4)), ((0, 7), (1, 5)), ((0, 7), (2, 6)), ((0, 7), (3, 6)), ((1, 7),
     (2, 6)), ((1, 7), (3, 6)), ((2, 7), (3, 6)), ((3, 8), (4, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -11722,8 +11334,6 @@ private theorem freimanSizeNineCase195 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     omega
   · exact hb183
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase196 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (h1 : a 1 + a 2 ≠ a 3)
@@ -11737,7 +11347,7 @@ private theorem freimanSizeNineCase196 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     6), (2, 7), (3, 6), (3, 7), (4, 6), (4, 7), (4, 8), (5, 8), (6, 8), (7, 8)]
     [((0, 3), (1, 2)), ((0, 4), (1, 2)), ((0, 4), (1, 3)), ((1, 5), (2, 4)), ((2, 7), (3,
     6)), ((2, 7), (4, 6)), ((3, 7), (4, 6))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -11759,8 +11369,6 @@ private theorem freimanSizeNineCase196 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     clear * - a h2 h4
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase197 (a : ℕ → ℕ) (A : Finset ℕ) (hcommon : ∀ d : ℕ, (∀ i : Fin 9, d ∣ a i.val) → d ∣ (1 : ℕ))
     (hzero : a 0 = 0)
     (hbig : 16 ≤ a 8)
@@ -11816,8 +11424,6 @@ private theorem freimanSizeNineCase197 (a : ℕ → ℕ) (A : Finset ℕ) (hcomm
   · change a 8 ≤ 15 * (a 1 - a 0)
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase198 (a : ℕ → ℕ) (A : Finset ℕ) (hcommon : ∀ d : ℕ, (∀ i : Fin 9, d ∣ a i.val) → d ∣ (1 : ℕ))
     (hzero : a 0 = 0)
     (hbig : 16 ≤ a 8)
@@ -11873,8 +11479,6 @@ private theorem freimanSizeNineCase198 (a : ℕ → ℕ) (A : Finset ℕ) (hcomm
   · change a 8 ≤ 15 * (a 1 - a 0)
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase199 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep0 : a 0 < a 1)
@@ -11899,7 +11503,7 @@ private theorem freimanSizeNineCase199 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     5)), ((1, 8), (2, 6)), ((1, 8), (3, 6)), ((1, 8), (4, 5)), ((1, 8), (4, 6)), ((1, 8),
     (4, 7)), ((2, 6), (4, 5)), ((2, 8), (3, 6)), ((2, 8), (4, 5)), ((2, 8), (4, 6)), ((2,
     8), (4, 7)), ((3, 6), (4, 5)), ((3, 8), (4, 5)), ((3, 8), (4, 6)), ((3, 8), (4, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -11957,8 +11561,6 @@ private theorem freimanSizeNineCase199 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     clear hzero hstep2 hstep6 h1 h2 h3 h4 hb191 hb192
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase200 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep0 : a 0 < a 1)
@@ -11984,7 +11586,7 @@ private theorem freimanSizeNineCase200 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     8), (5, 6)), ((1, 6), (2, 3)), ((1, 8), (2, 3)), ((1, 8), (4, 7)), ((1, 8), (5, 6)),
     ((2, 8), (4, 7)), ((2, 8), (5, 6)), ((3, 8), (4, 7)), ((3, 8), (5, 6)), ((4, 7), (5,
     6)), ((4, 8), (5, 6))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -12062,8 +11664,6 @@ private theorem freimanSizeNineCase200 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     clear hzero hstep3 h1 h2 h3 h4 hb190
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase201 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep0 : a 0 < a 1)
@@ -12089,7 +11689,7 @@ private theorem freimanSizeNineCase201 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     (2, 6)), ((0, 8), (1, 3)), ((0, 8), (1, 6)), ((0, 8), (2, 3)), ((0, 8), (2, 6)), ((0,
     8), (4, 7)), ((1, 6), (2, 3)), ((1, 8), (2, 3)), ((1, 8), (2, 6)), ((1, 8), (4, 7)),
     ((2, 8), (4, 7)), ((3, 8), (4, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -12155,8 +11755,6 @@ private theorem freimanSizeNineCase201 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     clear * - a h2 h3 hb187
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase202 (a : ℕ → ℕ) (A : Finset ℕ) (hcommon : ∀ d : ℕ, (∀ i : Fin 9, d ∣ a i.val) → d ∣ (1 : ℕ))
     (hzero : a 0 = 0)
     (hbig : 16 ≤ a 8)
@@ -12212,8 +11810,6 @@ private theorem freimanSizeNineCase202 (a : ℕ → ℕ) (A : Finset ℕ) (hcomm
   · change a 8 ≤ 15 * (a 1 - a 0)
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase203 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hbig : 16 ≤ a 8)
@@ -12240,7 +11836,7 @@ private theorem freimanSizeNineCase203 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     (4, 7)), ((0, 8), (5, 6)), ((1, 8), (2, 7)), ((1, 8), (4, 7)), ((1, 8), (5, 6)), ((2,
     7), (5, 6)), ((2, 8), (4, 7)), ((2, 8), (5, 6)), ((3, 8), (4, 7)), ((3, 8), (5, 6)),
     ((4, 7), (5, 6)), ((4, 8), (5, 6))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -12308,8 +11904,6 @@ private theorem freimanSizeNineCase203 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     clear * - a hstep1 hstep2 hb187 hb188 hb194 hb195
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase204 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep0 : a 0 < a 1)
@@ -12333,7 +11927,7 @@ private theorem freimanSizeNineCase204 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     [((0, 4), (1, 3)), ((0, 5), (1, 3)), ((0, 6), (1, 3)), ((0, 6), (2, 5)), ((1, 6), (2,
     5)), ((1, 8), (2, 5)), ((1, 8), (2, 6)), ((1, 8), (2, 7)), ((1, 8), (3, 6)), ((1, 8),
     (4, 7)), ((2, 7), (3, 6)), ((2, 8), (3, 6)), ((2, 8), (4, 7)), ((3, 8), (4, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -12378,8 +11972,6 @@ private theorem freimanSizeNineCase204 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     clear * - a h2 h3 hb187
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase205 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep1 : a 1 < a 2)
@@ -12402,7 +11994,7 @@ private theorem freimanSizeNineCase205 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     [((0, 4), (1, 3)), ((0, 5), (1, 3)), ((0, 5), (2, 4)), ((0, 6), (1, 3)), ((0, 6), (2,
     4)), ((0, 6), (2, 5)), ((0, 6), (4, 5)), ((1, 6), (2, 4)), ((1, 6), (2, 5)), ((1, 6),
     (4, 5)), ((2, 6), (4, 5)), ((3, 6), (4, 5)), ((4, 7), (5, 6)), ((4, 8), (5, 6))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -12445,8 +12037,6 @@ private theorem freimanSizeNineCase205 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     clear * - a hstep6 hb187
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase206 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep2 : a 2 < a 3)
@@ -12466,7 +12056,7 @@ private theorem freimanSizeNineCase206 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     [((0, 4), (1, 3)), ((0, 5), (1, 3)), ((0, 6), (1, 3)), ((0, 6), (1, 5)), ((2, 7), (3,
     6)), ((2, 8), (3, 6)), ((2, 8), (4, 7)), ((2, 8), (6, 7)), ((3, 8), (4, 7)), ((3, 8),
     (6, 7)), ((4, 8), (6, 7)), ((5, 8), (6, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -12505,8 +12095,6 @@ private theorem freimanSizeNineCase206 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     omega
   · exact hb188
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase207 (a : ℕ → ℕ) (A : Finset ℕ) (hcommon : ∀ d : ℕ, (∀ i : Fin 9, d ∣ a i.val) → d ∣ (1 : ℕ))
     (hzero : a 0 = 0)
     (hbig : 16 ≤ a 8)
@@ -12562,8 +12150,6 @@ private theorem freimanSizeNineCase207 (a : ℕ → ℕ) (A : Finset ℕ) (hcomm
   · change a 8 ≤ 15 * (a 2 - a 1)
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase208 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep0 : a 0 < a 1)
@@ -12588,7 +12174,7 @@ private theorem freimanSizeNineCase208 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     3)), ((0, 7), (2, 5)), ((0, 7), (2, 6)), ((0, 8), (1, 3)), ((0, 8), (2, 5)), ((0, 8),
     (2, 6)), ((0, 8), (2, 7)), ((0, 8), (3, 7)), ((0, 8), (5, 7)), ((2, 8), (3, 7)), ((2,
     8), (5, 7)), ((3, 8), (5, 7)), ((4, 8), (5, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -12640,8 +12226,6 @@ private theorem freimanSizeNineCase208 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     omega
   · exact hb187
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase209 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep0 : a 0 < a 1)
@@ -12666,7 +12250,7 @@ private theorem freimanSizeNineCase209 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     3)), ((0, 7), (2, 5)), ((0, 7), (2, 6)), ((0, 7), (4, 6)), ((2, 7), (4, 6)), ((2, 8),
     (3, 7)), ((2, 8), (4, 6)), ((2, 8), (5, 7)), ((3, 7), (4, 6)), ((3, 8), (4, 6)), ((3,
     8), (5, 7)), ((4, 8), (5, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -12715,8 +12299,6 @@ private theorem freimanSizeNineCase209 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     omega
   · exact hb187
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase210 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep2 : a 2 < a 3)
@@ -12737,7 +12319,7 @@ private theorem freimanSizeNineCase210 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     [((0, 4), (1, 3)), ((0, 5), (1, 3)), ((0, 6), (1, 3)), ((0, 6), (1, 5)), ((2, 7), (3,
     6)), ((2, 8), (3, 6)), ((2, 8), (3, 7)), ((2, 8), (5, 7)), ((3, 8), (5, 7)), ((4, 8),
     (5, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -12768,8 +12350,6 @@ private theorem freimanSizeNineCase210 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     omega
   · exact hb187
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase211 (a : ℕ → ℕ) (A : Finset ℕ) (hcommon : ∀ d : ℕ, (∀ i : Fin 9, d ∣ a i.val) → d ∣ (1 : ℕ))
     (hzero : a 0 = 0)
     (hbig : 16 ≤ a 8)
@@ -12825,8 +12405,6 @@ private theorem freimanSizeNineCase211 (a : ℕ → ℕ) (A : Finset ℕ) (hcomm
   · change a 8 ≤ 15 * (a 1 - a 0)
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase212 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep0 : a 0 < a 1)
@@ -12854,7 +12432,7 @@ private theorem freimanSizeNineCase212 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     (5, 7)), ((2, 6), (4, 5)), ((2, 8), (3, 6)), ((2, 8), (4, 5)), ((2, 8), (4, 6)), ((2,
     8), (5, 7)), ((3, 6), (4, 5)), ((3, 8), (4, 5)), ((3, 8), (4, 6)), ((3, 8), (5, 7)),
     ((4, 8), (5, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -12915,8 +12493,6 @@ private theorem freimanSizeNineCase212 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     omega
   · exact hb187
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase213 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep0 : a 0 < a 1)
@@ -12940,7 +12516,7 @@ private theorem freimanSizeNineCase213 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     [((0, 4), (1, 3)), ((0, 4), (2, 3)), ((0, 5), (1, 3)), ((0, 5), (2, 3)), ((0, 6), (1,
     3)), ((0, 6), (1, 5)), ((0, 6), (2, 3)), ((1, 5), (2, 3)), ((1, 6), (2, 3)), ((2, 8),
     (3, 7)), ((2, 8), (5, 7)), ((3, 8), (5, 7)), ((4, 8), (5, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -12980,8 +12556,6 @@ private theorem freimanSizeNineCase213 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     omega
   · exact hb187
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase214 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep1 : a 1 < a 2)
@@ -13004,7 +12578,7 @@ private theorem freimanSizeNineCase214 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     [((0, 4), (1, 3)), ((0, 5), (1, 3)), ((0, 5), (2, 4)), ((1, 5), (2, 4)), ((2, 6), (4,
     5)), ((3, 6), (4, 5)), ((3, 8), (4, 5)), ((3, 8), (4, 6)), ((3, 8), (5, 6)), ((3, 8),
     (5, 7)), ((4, 8), (5, 6)), ((4, 8), (5, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -13041,8 +12615,6 @@ private theorem freimanSizeNineCase214 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     omega
   · exact hb187
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase215 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep2 : a 2 < a 3)
@@ -13065,7 +12637,7 @@ private theorem freimanSizeNineCase215 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     [((0, 4), (1, 3)), ((0, 5), (1, 3)), ((0, 6), (1, 3)), ((0, 7), (1, 3)), ((0, 7), (1,
     6)), ((2, 8), (3, 7)), ((2, 8), (5, 7)), ((2, 8), (6, 7)), ((3, 8), (5, 7)), ((3, 8),
     (6, 7)), ((4, 8), (5, 7)), ((4, 8), (6, 7)), ((5, 8), (6, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -13103,8 +12675,6 @@ private theorem freimanSizeNineCase215 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
   · exact hb202
   · exact hb198
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase216 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep0 : a 0 < a 1)
@@ -13130,7 +12700,7 @@ private theorem freimanSizeNineCase216 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     (6, 7)), ((2, 6), (4, 5)), ((2, 8), (3, 6)), ((2, 8), (4, 5)), ((2, 8), (4, 6)), ((2,
     8), (6, 7)), ((3, 6), (4, 5)), ((3, 8), (4, 5)), ((3, 8), (4, 6)), ((3, 8), (6, 7)),
     ((4, 8), (6, 7)), ((5, 8), (6, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -13198,8 +12768,6 @@ private theorem freimanSizeNineCase216 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     clear * - a hstep0 hstep4 hb206 hb208 hb209
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase217 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep0 : a 0 < a 1)
@@ -13223,7 +12791,7 @@ private theorem freimanSizeNineCase217 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     6)), ((0, 8), (2, 5)), ((0, 8), (2, 6)), ((0, 8), (2, 7)), ((0, 8), (3, 6)), ((1, 6),
     (2, 5)), ((1, 8), (2, 5)), ((1, 8), (2, 6)), ((1, 8), (2, 7)), ((1, 8), (3, 6)), ((2,
     7), (3, 6)), ((2, 8), (3, 6))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -13274,8 +12842,6 @@ private theorem freimanSizeNineCase217 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     clear hstep0 hstep5 h2 h3 h4 hb207 hb209
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase218 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep1 : a 1 < a 2)
@@ -13296,7 +12862,7 @@ private theorem freimanSizeNineCase218 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     [((0, 4), (1, 3)), ((0, 4), (2, 3)), ((0, 5), (1, 3)), ((0, 5), (2, 3)), ((1, 5), (2,
     3)), ((1, 6), (2, 3)), ((1, 7), (2, 3)), ((1, 7), (2, 6)), ((1, 8), (2, 3)), ((1, 8),
     (2, 6)), ((1, 8), (2, 7)), ((1, 8), (3, 7)), ((2, 8), (3, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -13338,8 +12904,6 @@ private theorem freimanSizeNineCase218 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     clear * - a hstep3 h1 h3 hb206
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase219 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep1 : a 1 < a 2)
@@ -13361,7 +12925,7 @@ private theorem freimanSizeNineCase219 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     [((0, 4), (1, 3)), ((0, 5), (1, 3)), ((0, 5), (2, 4)), ((1, 5), (2, 4)), ((2, 6), (3,
     5)), ((2, 8), (3, 5)), ((2, 8), (3, 6)), ((2, 8), (4, 6)), ((2, 8), (5, 6)), ((3, 8),
     (4, 6)), ((3, 8), (5, 6)), ((4, 8), (5, 6))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -13400,8 +12964,6 @@ private theorem freimanSizeNineCase219 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     clear * - a hstep3 hstep6 hb206
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase220 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep1 : a 1 < a 2)
@@ -13423,7 +12985,7 @@ private theorem freimanSizeNineCase220 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     [((0, 4), (1, 3)), ((0, 5), (1, 3)), ((0, 5), (2, 4)), ((1, 5), (2, 4)), ((2, 8), (3,
     5)), ((2, 8), (3, 6)), ((2, 8), (4, 5)), ((2, 8), (4, 6)), ((2, 8), (5, 6)), ((3, 6),
     (4, 5)), ((3, 8), (4, 5)), ((3, 8), (4, 6)), ((3, 8), (5, 6)), ((4, 8), (5, 6))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -13466,8 +13028,6 @@ private theorem freimanSizeNineCase220 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     clear * - a hstep3 hstep6 hb206
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase221 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep1 : a 1 < a 2)
@@ -13489,7 +13049,7 @@ private theorem freimanSizeNineCase221 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     [((0, 4), (1, 3)), ((0, 5), (1, 3)), ((0, 8), (1, 3)), ((0, 8), (1, 5)), ((0, 8), (1,
     6)), ((0, 8), (1, 7)), ((0, 8), (2, 6)), ((0, 8), (2, 7)), ((0, 8), (3, 7)), ((1, 7),
     (2, 6)), ((1, 8), (2, 6)), ((1, 8), (2, 7)), ((1, 8), (3, 7)), ((2, 8), (3, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -13536,8 +13096,6 @@ private theorem freimanSizeNineCase221 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     clear * - a hstep3 hstep4 hb211
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase222 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep1 : a 1 < a 2)
@@ -13560,7 +13118,7 @@ private theorem freimanSizeNineCase222 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     5)), ((2, 8), (4, 5)), ((2, 8), (4, 6)), ((2, 8), (4, 7)), ((2, 8), (5, 6)), ((3, 8),
     (4, 5)), ((3, 8), (4, 6)), ((3, 8), (4, 7)), ((3, 8), (5, 6)), ((4, 7), (5, 6)), ((4,
     8), (5, 6))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -13606,8 +13164,6 @@ private theorem freimanSizeNineCase222 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     clear * - a hstep2 hstep3 hstep6 hb211
     omega
 
-set_option maxRecDepth 2400 in
-set_option maxHeartbeats 800000 in
 private theorem freimanSizeNineCase223 (a : ℕ → ℕ) (A : Finset ℕ) (ha : StrictMonoOn a (Set.Iio 9)) (hm : ∀ i, i < 9 → a i ∈ A)
     (hzero : a 0 = 0)
     (hstep3 : a 3 < a 4)
@@ -13628,7 +13184,7 @@ private theorem freimanSizeNineCase223 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
     [((0, 4), (1, 3)), ((0, 5), (1, 3)), ((0, 6), (1, 3)), ((0, 7), (1, 3)), ((0, 7), (1,
     6)), ((2, 8), (3, 7)), ((2, 8), (4, 7)), ((2, 8), (5, 7)), ((3, 8), (4, 7)), ((3, 8),
     (5, 7)), ((4, 8), (5, 7))]
-    (by decide) (by decide) (by decide) (by decide) ?_
+    ?_
   intro e he
   simp only [List.mem_cons, List.not_mem_nil, or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -13658,8 +13214,6 @@ private theorem freimanSizeNineCase223 (a : ℕ → ℕ) (A : Finset ℕ) (ha : 
   · exact hb206
   · exact hb187
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 8000000 in
 theorem OMA.solution : OMA.R_arxiv_2608_04760_R2_H2_R2_H4_R1.H4 := by
   intro a ha hzero hgcd hbig h
   let A : Finset ℕ := (Finset.range 9).image a

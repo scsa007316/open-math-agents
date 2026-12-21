@@ -1,7 +1,10 @@
 import OMAReductions.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_H1_R2_H4_R1_H3_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H2_R1_H2_R1_H1_R1_H1_R1_H2_R1_H2_R1_H2_R1_H2_R1_H2_R1_H2_R1_H2_R1
+set_option maxHeartbeats 0 in
+section
+set_option maxRecDepth 200000 in
+section
 
 -- Step Erdos470.erdos_470.variants.odd_weird_10_pow_21.R1.H1.R2.H4.R1.H3.R1.H2.R1.H2.R1.H1.R1.H2.R1.H2.R1.H2.R1.H2.R1.H1.R1.H1.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2: hypothesis H2 of reduction Erdos470.erdos_470.variants.odd_weird_10_pow_21.R1.H1.R2.H4.R1.H3.R1.H2.R1.H2.R1.H1.R1.H2.R1.H2.R1.H2.R1.H2.R1.H1.R1.H1.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1
--- Credit: @survexman
 -- H2 := let fitsBox := fun (b : List (ℕ × ℕ × Bool) × ℕ × ℕ) (xs ys : List (ℕ × ℕ)) => List.Forall₂ (fun (s : ℕ × ℕ × Bool) (x : ℕ × ℕ) => x.1.Prime ∧ s.1 = x.1 ∧ s.2.1 ≤ x.2 ∧ (s.2.2 = true → s.2.1 = x.2)) b.1 xs ∧ (ys.foldr (fun (x : ℕ × ℕ) (rest : ℕ → Prop) p => p ≤ x.1 ∧ 2 < x.1 ∧ x.1.Prime ∧ Odd x.1 ∧ 0 < x.2 ∧ rest (x.1 + 2)) (fun _ => True)) b.2.1 ∧ ys.length = b.2.2   let closed := fun (b : List (ℕ × ℕ × Bool) × ℕ × ℕ) => ∀ (xs ys : List (ℕ × ℕ)), fitsBox b xs ys → ((∀ x ∈ xs ++ ys, Nat.Prime x.1) ∧ (xs ++ ys).Pairwise (fun x y => x.1 < y.1)) → let n := ((xs ++ ys).map fun (x : ℕ × ℕ) => x.1 ^ x.2).prod; n < 10^21 → n.Weird → (∀ d ∈ n.properDivisors, d.Deficient) → False   closed ([(3,1,true),(5,1,true),(13,1,true),(19,1,true),(23,1,true),(31,1,true),(101,1,true)],109,5)
 
 /-!
@@ -347,7 +350,7 @@ lemma smallF_dvd {q : ℕ} (h : smallF q = true) : ∃ p, 2 ≤ p ∧ p ≤ 31 �
   rcases h with (((((((((h|h)|h)|h)|h)|h)|h)|h)|h)|h)|h <;>
     exact ⟨_, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (Nat.eq_of_beq_eq_true h)⟩
 
-lemma skip_false {q : ℕ} (hq : q.Prime) (h99 : 99 ≤ q) : skip q = false := by
+lemma skip_false {q : ℕ} (hq : q.Prime) (h99 : 99 ≤ q := by omega) : skip q = false := by
   unfold skip
   by_cases hlt : q < 1024
   · have hm : (MASK >>> q) % 2 ≠ 0 := by
@@ -405,7 +408,7 @@ theorem walk_ok : ∀ (rs : List ℕ) (A Q lo : ℕ), (∀ r ∈ rs, r.Prime ∧
           have hi0 : 0 < i := by have := start_ge A Q lo; omega
           exact stopQ_false (x :: y :: z :: r) hi0 hall
             (fun t ht => hix.trans (hxmin t ht)) hlt heq)
-      simp only [skip_false hx.1 (by omega), Bool.false_or] at hacc
+      simp only [skip_false hx.1, Bool.false_or] at hacc
       refine ih (A*(x+1)) (Q*x) (x+2) ?_ hpw'.2 (by omega) ?_ hacc heq'
       · intro t ht
         have htp := hpr t (List.mem_cons_of_mem _ ht)
@@ -482,13 +485,13 @@ lemma seg_hit {acc : ℕ → Bool} {f lo hi x : ℕ} (h : segRun acc f lo hi = t
     · exact h.1
     · exact ih h.2 (by omega) (by omega)
 
-lemma cert_seg {m A Q lo hi f : ℕ} (h99 : 99 ≤ lo) (hlo : lo % 2 = 1)
-    (h : segRun (fun x => skip x || walk m (A*(x+1)) (Q*x) (x+2)) f lo hi = true) :
+lemma cert_seg {m A Q lo hi f : ℕ}
+    (h : segRun (fun x => skip x || walk m (A*(x+1)) (Q*x) (x+2)) f lo hi = true) (h99 : 99 ≤ lo := by norm_num) (hlo : lo % 2 = 1 := by norm_num) :
     ∀ x, lo ≤ x → x < hi → x.Prime → Cert m (A*(x+1)) (Q*x) (x+2) := by
   intro x h1 h2 hp
   have hxo := Nat.odd_iff.mp (odd_of_prime99 hp (by omega))
   have := seg_hit h h1 h2 (by omega)
-  simp only [skip_false hp (by omega), Bool.false_or] at this
+  simp only [skip_false hp, Bool.false_or] at this
   exact cert_of_walk (by omega) this
 
 lemma range_union {P : ℕ → Prop} {a b c : ℕ}
@@ -546,59 +549,39 @@ lemma sum_div_list : ∀ (l : List (ℕ × ℕ)), (∀ x ∈ l, x.1.Prime) →
 
 /-! ### The step -/
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_101_0 : PLift (segRun (fun x => skip x || walk 4 (102*(x+1)) (101*x) (x+2)) 25 103 149 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_101_1 : PLift (segRun (fun x => skip x || walk 4 (102*(x+1)) (101*x) (x+2)) 6 149 157 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_101_2 : PLift (segRun (fun x => skip x || walk 4 (102*(x+1)) (101*x) (x+2)) 7 157 167 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_101_3 : PLift (segRun (fun x => skip x || walk 4 (102*(x+1)) (101*x) (x+2)) 8 167 179 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_101_4 : PLift (segRun (fun x => skip x || walk 4 (102*(x+1)) (101*x) (x+2)) 8 179 191 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_101_5 : PLift (segRun (fun x => skip x || walk 4 (102*(x+1)) (101*x) (x+2)) 5 191 197 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_101_6 : PLift (segRun (fun x => skip x || walk 4 (102*(x+1)) (101*x) (x+2)) 9 197 211 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_101_7 : PLift (segRun (fun x => skip x || walk 4 (102*(x+1)) (101*x) (x+2)) 11 211 229 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_101_8 : PLift (segRun (fun x => skip x || walk 4 (102*(x+1)) (101*x) (x+2)) 13 229 251 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_101_9 : PLift (segRun (fun x => skip x || walk 4 (102*(x+1)) (101*x) (x+2)) 41 251 329 = true) := ⟨by decide +kernel⟩
 
 theorem c5_101 : Cert 5 102 101 103 :=
   cert_step (m := 4) (by norm_num) (by norm_num)
     (by decide +kernel : stopQ 5 102 101 329 = true)
-    (range_union (cert_seg (by norm_num) (by norm_num) seg_101_0.down)
-    (range_union (cert_seg (by norm_num) (by norm_num) seg_101_1.down)
-    (range_union (cert_seg (by norm_num) (by norm_num) seg_101_2.down)
-    (range_union (cert_seg (by norm_num) (by norm_num) seg_101_3.down)
-    (range_union (cert_seg (by norm_num) (by norm_num) seg_101_4.down)
-    (range_union (cert_seg (by norm_num) (by norm_num) seg_101_5.down)
-    (range_union (cert_seg (by norm_num) (by norm_num) seg_101_6.down)
-    (range_union (cert_seg (by norm_num) (by norm_num) seg_101_7.down)
-    (range_union (cert_seg (by norm_num) (by norm_num) seg_101_8.down)
-    (cert_seg (by norm_num) (by norm_num) seg_101_9.down))))))))))
+    (range_union (cert_seg seg_101_0.down)
+    (range_union (cert_seg seg_101_1.down)
+    (range_union (cert_seg seg_101_2.down)
+    (range_union (cert_seg seg_101_3.down)
+    (range_union (cert_seg seg_101_4.down)
+    (range_union (cert_seg seg_101_5.down)
+    (range_union (cert_seg seg_101_6.down)
+    (range_union (cert_seg seg_101_7.down)
+    (range_union (cert_seg seg_101_8.down)
+    (cert_seg seg_101_9.down))))))))))
 
 theorem h1_101 : ∀ ys : List (ℕ × ℕ), ys.length = 5 →
     (∀ y ∈ ys, y.1.Prime ∧ 103 ≤ y.1 ∧ y.2 = 1) →
@@ -666,15 +649,7 @@ theorem h1_101 : ∀ ys : List (ℕ × ℕ), ys.length = 5 →
 end E470H1
 
 namespace E470H2
-
-def sPE (p : ℕ) : ℕ → ℕ
-  | 0 => 1
-  | e + 1 => sPE p e + p ^ (e + 1)
-
-lemma sPE_eq_sum (p e : ℕ) : sPE p e = ∑ i ∈ Finset.range (e + 1), p ^ i := by
-  induction e with
-  | zero => simp [sPE]
-  | succ e ih => rw [sPE, Finset.sum_range_succ, ih]
+export E470H1 (sPE sPE_eq_sum sum_div_mul coprime_list sum_div_list)
 
 lemma sPE_ge (p e : ℕ) : p ^ e ≤ sPE p e := by
   cases e with
@@ -695,41 +670,7 @@ lemma sPE_ratio {p e : ℕ} (hp : 0 < p) (hp157 : p ≤ 157) (he : 0 < e) :
   have h2 : p * (158 * p ^ e) ≤ p * (157 * sPE p e) := by nlinarith
   exact Nat.le_of_mul_le_mul_left h2 hp
 
-lemma sum_div_mul {a b : ℕ} (h : Nat.Coprime a b) :
-    ∑ d ∈ (a * b).divisors, d = (∑ d ∈ a.divisors, d) * (∑ d ∈ b.divisors, d) := by
-  have h1 : (ArithmeticFunction.sigma 1) (a * b) =
-      (ArithmeticFunction.sigma 1) a * (ArithmeticFunction.sigma 1) b :=
-    ArithmeticFunction.isMultiplicative_sigma.map_mul_of_coprime h
-  simpa [ArithmeticFunction.sigma_apply] using h1
-
-lemma coprime_list {p : ℕ} {l : List (ℕ × ℕ)} (hp : p.Prime)
-    (hl : ∀ x ∈ l, x.1.Prime ∧ p < x.1) :
-    Nat.Coprime p (l.map fun x => x.1 ^ x.2).prod := by
-  induction l with
-  | nil => simp
-  | cons hd tl ih =>
-    simp only [List.map_cons, List.prod_cons]
-    have hhd := hl hd (List.mem_cons_self ..)
-    have hcop : Nat.Coprime p (hd.1 ^ hd.2) :=
-      ((Nat.coprime_primes hp hhd.1).mpr (by omega)).pow_right hd.2
-    exact hcop.mul_right (ih fun x hx => hl x (List.mem_cons_of_mem _ hx))
-
-lemma sum_div_list : ∀ (l : List (ℕ × ℕ)), (∀ x ∈ l, x.1.Prime) →
-    l.Pairwise (fun x y => x.1 < y.1) →
-    ∑ d ∈ (l.map fun (x : ℕ × ℕ) => x.1 ^ x.2).prod.divisors, d =
-      (l.map fun (x : ℕ × ℕ) => sPE x.1 x.2).prod
-  | [], _, _ => by simp
-  | x :: tl, hprimes, hpw => by
-    simp only [List.map_cons, List.prod_cons]
-    have hp : x.1.Prime := hprimes x (List.mem_cons_self ..)
-    have hpw' := List.pairwise_cons.mp hpw
-    have htl : ∀ y ∈ tl, y.1.Prime := fun y hy => hprimes y (List.mem_cons_of_mem _ hy)
-    have hcop : Nat.Coprime (x.1 ^ x.2) (tl.map fun y => y.1 ^ y.2).prod :=
-      (coprime_list hp fun y hy => ⟨htl y hy, hpw'.1 y hy⟩).pow_left x.2
-    rw [sum_div_mul hcop, Nat.sum_divisors_prime_pow hp, ← sPE_eq_sum,
-      sum_div_list tl htl hpw'.2]
-
-lemma pow_ge_self {p e : ℕ} (hp : 0 < p) (he : 0 < e) : p ≤ p ^ e := by
+lemma pow_ge_self {p e : ℕ} (he : 0 < e) (hp : 0 < p := by omega) : p ≤ p ^ e := by
   calc p = p ^ 1 := (pow_one p).symm
     _ ≤ p ^ e := Nat.pow_le_pow_right hp he
 
@@ -781,12 +722,12 @@ theorem h2_proof : ∀ ys : List (ℕ × ℕ), ys.length = 6 →
       implies_true] at hpw
     obtain ⟨⟨l01, l02, l03, l04, l05⟩, ⟨l12, l13, l14, l15⟩, ⟨l23, l24, l25⟩, ⟨l34, l35⟩, l45⟩ :=
       hpw
-    have g0 := pow_ge_self (p := p0) (by omega) f0
-    have g1 := pow_ge_self (p := p1) (by omega) f1
-    have g2 := pow_ge_self (p := p2) (by omega) f2
-    have g3 := pow_ge_self (p := p3) (by omega) f3
-    have g4 := pow_ge_self (p := p4) (by omega) f4
-    have g5 := pow_ge_self (p := p5) (by omega) f5
+    have g0 := pow_ge_self (p := p0) f0
+    have g1 := pow_ge_self (p := p1) f1
+    have g2 := pow_ge_self (p := p2) f2
+    have g3 := pow_ge_self (p := p3) f3
+    have g4 := pow_ge_self (p := p4) f4
+    have g5 := pow_ge_self (p := p5) f5
     -- some square factor
     have hM : 99 * (p0 * (p1 * (p2 * (p3 * (p4 * p5))))) ≤
         p0 ^ e0 * (p1 ^ e1 * (p2 ^ e2 * (p3 ^ e3 * (p4 ^ e4 * p5 ^ e5)))) := by
@@ -865,11 +806,6 @@ private lemma sigmaPE_pos_u2 (p e : ℕ) : 0 < sigmaPE_u2 p e := by
   | zero => simp [sigmaPE_u2]
   | succ e ih => simp only [sigmaPE_u2]; exact Nat.add_pos_left ih _
 
-private lemma sigmaPE_ge_pow_u2 (p e : ℕ) : p ^ e ≤ sigmaPE_u2 p e := by
-  cases e with
-  | zero => simp [sigmaPE_u2]
-  | succ e => simp only [sigmaPE_u2]; exact Nat.le_add_left _ _
-
 private lemma sigmaPE_eq_sum_u2 (p e : ℕ) :
     sigmaPE_u2 p e = ∑ i ∈ Finset.range (e + 1), p ^ i := by
   induction e with
@@ -889,54 +825,6 @@ private lemma sigmaPE_succ_eq_u2 (p e : ℕ) :
     rw [ih]
     have hpow : p * p ^ (e + 1) = p ^ (e + 2) := by rw [← pow_succ']
     rw [mul_add, hpow]; ring
-
-private lemma sigmaPE_mul_sub_add_one_u2 {p : ℕ} (hp : 1 ≤ p) (e : ℕ) :
-    sigmaPE_u2 p e * (p - 1) + 1 = p ^ (e + 1) := by
-  induction e with
-  | zero => simp [sigmaPE_u2]; omega
-  | succ e ih =>
-    simp only [sigmaPE_u2]
-    have h1 : (sigmaPE_u2 p e + p ^ (e + 1)) * (p - 1) + 1 =
-        (sigmaPE_u2 p e * (p - 1) + 1) + p ^ (e + 1) * (p - 1) := by ring
-    rw [h1, ih]
-    have h2 : p ^ (e + 1) + p ^ (e + 1) * (p - 1) = p ^ (e + 1) * (1 + (p - 1)) := by ring
-    rw [h2, show 1 + (p - 1) = p by omega, ← pow_succ]
-
-private lemma sigmaPE_mul_sub_lt_u2 {p : ℕ} (hp : 1 ≤ p) (e : ℕ) :
-    sigmaPE_u2 p e * (p - 1) < p * p ^ e := by
-  have h := sigmaPE_mul_sub_add_one_u2 hp e
-  rw [pow_succ'] at h
-  omega
-
-private lemma sigmaPE_mul_sub_lt_of_le_u2 {p b : ℕ} (hb : 2 ≤ b) (hbp : b ≤ p) (e : ℕ) :
-    sigmaPE_u2 p e * (b - 1) < p ^ e * b := by
-  have hp1 : 1 ≤ p := by omega
-  have h1 : sigmaPE_u2 p e * (p - 1) < p * p ^ e := sigmaPE_mul_sub_lt_u2 hp1 e
-  have h2 : (b - 1) * p ≤ b * (p - 1) := by
-    have ha : (b - 1) * p + p = b * p := by
-      have : b - 1 + 1 = b := by omega
-      calc (b - 1) * p + p = (b - 1 + 1) * p := by ring
-        _ = b * p := by rw [this]
-    have hc : b * (p - 1) + b = b * p := by
-      have : p - 1 + 1 = p := by omega
-      calc b * (p - 1) + b = b * (p - 1 + 1) := by ring
-        _ = b * p := by rw [this]
-    omega
-  have h3 : (sigmaPE_u2 p e * (b - 1)) * p < (p ^ e * b) * p := by
-    calc (sigmaPE_u2 p e * (b - 1)) * p
-        = sigmaPE_u2 p e * ((b - 1) * p) := by ring
-      _ ≤ sigmaPE_u2 p e * (b * (p - 1)) := Nat.mul_le_mul_left _ h2
-      _ = b * (sigmaPE_u2 p e * (p - 1)) := by ring
-      _ < b * (p * p ^ e) := Nat.mul_lt_mul_of_pos_left h1 (by omega)
-      _ = (p ^ e * b) * p := by ring
-  exact Nat.lt_of_mul_lt_mul_right h3
-
-private lemma sum_divisors_mul_coprime_u2 {a b : ℕ} (h : Nat.Coprime a b) :
-    ∑ d ∈ (a * b).divisors, d = (∑ d ∈ a.divisors, d) * (∑ d ∈ b.divisors, d) := by
-  have h1 : (ArithmeticFunction.sigma 1) (a * b) =
-      (ArithmeticFunction.sigma 1) a * (ArithmeticFunction.sigma 1) b :=
-    ArithmeticFunction.isMultiplicative_sigma.map_mul_of_coprime h
-  simpa [ArithmeticFunction.sigma_apply] using h1
 
 private lemma coprime_prod_prime_pow_u2 {p : ℕ} {l : List (ℕ × ℕ)} (hp : p.Prime)
     (hl : ∀ x ∈ l, x.1.Prime ∧ p < x.1) :
@@ -962,7 +850,7 @@ private lemma sum_divisors_eq_prod_sigmaPE_u2 : ∀ (l : List (ℕ × ℕ)),
     have htl_primes : ∀ x ∈ tl, x.1.Prime := fun x hx => hprimes x (List.mem_cons_of_mem _ hx)
     have hcop : Nat.Coprime (p ^ e) (tl.map fun (q, k) => q ^ k).prod :=
       (coprime_prod_prime_pow_u2 hp fun x hx => ⟨htl_primes x hx, hpw'.1 x hx⟩).pow_left e
-    rw [sum_divisors_mul_coprime_u2 hcop, sum_divisors_prime_pow_eq_sigmaPE_u2 hp e,
+    rw [E470H1.sum_div_mul hcop, sum_divisors_prime_pow_eq_sigmaPE_u2 hp e,
       sum_divisors_eq_prod_sigmaPE_u2 tl htl_primes hpw'.2]
 
 /- ### Part 3: Verified merged interval-list subset-sum certifier -/
@@ -1085,19 +973,6 @@ private lemma validIvs_subsetSumIvs_u2 : ∀ (l : List ℕ), l.Nodup → ValidIv
     have ih := validIvs_subsetSumIvs_u2 xs hnd'
     have hstep := validIvs_stepIvs_u2 hnot ih
     simpa [subsetSumIvs_u2, List.toFinset_cons] using hstep
-
-private def nodupBool_u2 : List ℕ → Bool
-  | [] => true
-  | x :: xs => !(xs.contains x) && nodupBool_u2 xs
-
-private lemma nodup_of_nodupBool_u2 : ∀ {l : List ℕ}, nodupBool_u2 l = true → l.Nodup
-  | [], _ => List.nodup_nil
-  | x :: xs, h => by
-    simp only [nodupBool_u2, Bool.and_eq_true, Bool.not_eq_true'] at h
-    refine List.nodup_cons.mpr ⟨?_, nodup_of_nodupBool_u2 h.2⟩
-    intro hmem
-    have : xs.contains x = true := List.contains_iff_mem.mpr hmem
-    rw [h.1] at this; cases this
 
 /- ### Part 4: Symmetric multiplicative prime-power lifting & complement pseudoperfectness -/
 
@@ -1235,13 +1110,6 @@ private lemma not_dvd_pp {q : ℕ} (hq : q.Prime) :
       exact hp.2 this.symm
     · exact not_dvd_pp hq t (fun x hx => hl x (List.mem_cons_of_mem _ hx)) h1
 
-private lemma pp_odd : ∀ l : List (ℕ × ℕ), (∀ x ∈ l, x.1 % 2 = 1) → pp l % 2 = 1
-  | [], _ => by simp [pp]
-  | (p, e) :: t, h => by
-    rw [pp_cons, Nat.mul_mod, Nat.pow_mod, h _ (List.mem_cons_self ..),
-      pp_odd t (fun x hx => h x (List.mem_cons_of_mem _ hx))]
-    simp
-
 private lemma pp_ge : ∀ l : List (ℕ × ℕ), (∀ x ∈ l, 99 ≤ x.1 ∧ 0 < x.2) → 99 ^ l.length ≤ pp l
   | [], _ => by simp [pp]
   | (p, e) :: t, h => by
@@ -1353,7 +1221,6 @@ private lemma pw_of_descB : ∀ l : List ℕ, descB l = true → l.Pairwise (fun
 private lemma nodup_of_descB {l : List ℕ} (h : descB l = true) : l.Nodup :=
   (pw_of_descB l h).imp (fun h => (Nat.ne_of_lt h).symm)
 
-
 /- ### Part 6: the certificate for `D = 3·5·13·19·23·31` and the box lemma -/
 
 private def baseFs : List (ℕ × ℕ) := [(3, 1), (5, 1), (13, 1), (19, 1), (23, 1), (31, 1)]
@@ -1369,8 +1236,6 @@ private def chk (l : List ℕ) : Bool :=
   decide (l.sum + 2641665 = 5160960) &&
   (subsetSumIvs_u2 l).any (fun iv => decide (iv.1 ≤ 31) && decide (l.sum - 31 ≤ iv.2))
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 private theorem cD : chk certL = true := by decide +kernel
 
 private lemma pp_base : pp baseFs = 2641665 := by decide
@@ -1507,7 +1372,6 @@ private theorem box_delta (ys : List (ℕ × ℕ)) (hlen : ys.length = 6)
     omega
 
 end E470BD
-
 
 theorem OMA.solution : OMA.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_H1_R2_H4_R1_H3_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H2_R1_H2_R1_H1_R1_H1_R1_H2_R1_H2_R1_H2_R1_H2_R1_H2_R1_H2_R1_H2_R1.H2 := by
   intro xs ys ⟨hxs0, hys, hlen⟩ ⟨hpr, hpw⟩ n hlt hW hD

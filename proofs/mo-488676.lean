@@ -32,7 +32,7 @@ def witnesses (A : Set ℕ) (n : ℕ) : Finset (Finset ℕ) :=
     exact mem_filter.mpr ⟨mem_range.mpr (by omega), h hx⟩
 
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/9ae139deef73d7ebde1195f6d2ed68705554498a/proofs/mo-488676.lean#L33-L44 (via LTS Wiki)
-theorem R_eq (A : Set ℕ) (n : ℕ) (hn : 0 < n) : R A n = (witnesses A n).card := by
+theorem R_eq (A : Set ℕ) (n : ℕ) (hn : 0 < n := by omega) : R A n = (witnesses A n).card := by
   rw [R, ← Set.ncard_coe_finset]
   congr 1
   ext T
@@ -221,7 +221,7 @@ private theorem tail_divisor {A : Set ℕ} {N c d : ℕ} (hd : 0 < d) (hc : 0 < 
     apply sum_congr rfl
     intro U hU
     have hv := expand E B hE (n + weight U)
-    rw [hA, ← R_eq _ _ (by omega), h _ (by omega)] at hv
+    rw [hA, ← R_eq _ _, h _ (by omega)] at hv
     rw [hv]
     symm
     apply sum_subset (filter_subset ..)
@@ -298,7 +298,7 @@ theorem halve_exact {A : Set ℕ} {c N a b : ℕ} (hp : ∀ x ∈ A, 0 < x) (hc 
   let f i := (witnesses B (N+i)).card
   have alt (i : ℕ) : f (i+a) + f i = c := by
     unfold f B
-    rw [← add_assoc, ← remove_rec ha, ← R_eq _ _ (by omega), h _ (by omega)]
+    rw [← add_assoc, ← remove_rec ha, ← R_eq _ _, h _ (by omega)]
   have per : Function.Periodic f (2*a) := by
     intro i
     rw [two_mul, ← add_assoc]
@@ -358,7 +358,7 @@ theorem halve_exact {A : Set ℕ} {c N a b : ℕ} (hp : ∀ x ∈ A, 0 < x) (hc 
     have := split (j+b)
     omega
   intro n hn
-  rw [R_eq _ _ (by omega)]
+  rw [R_eq _ _]
   obtain ⟨i,rfl⟩ := Nat.exists_eq_add_of_le hn
   change 2 * f i = c
   have := ge i
@@ -372,35 +372,6 @@ theorem halve {A : Set ℕ} {c N a b : ℕ} (hp : ∀ x ∈ A, 0 < x) (hc : 0 < 
     (hv : a.factorization 2 = b.factorization 2) :
     ∀ n ≥ N+1, 2 * R (A \ {a}) n = c := by
   exact fun n hn => halve_exact hp hc h ha hb hne hv n (by omega)
-
-/-- Remove a finite set of summands to get uniqueness without changing
-the threshold. Its cardinality determines the original multiplicity. -/
-theorem peel {A : Set ℕ} {c N : ℕ} (hp : ∀ x ∈ A, 0 < x) (hc : 0 < c)
-    (h : ∀ n ≥ N, R A n = c) :
-    ∃ F : Finset ℕ, (↑F : Set ℕ) ⊆ A ∧ c = 2^F.card ∧ ∀ n ≥ N, R (A \ (↑F : Set ℕ)) n = 1 := by
-  induction c using Nat.strong_induction_on generalizing A with
-  | h c ih =>
-    by_cases hc1 : c = 1
-    · exact ⟨∅,by simp,by simp [hc1],by simpa [hc1] using h⟩
-    obtain ⟨a,ha,b,hb,hn,hv⟩ := repeated A hp (N+1) (by omega) (by rw [h _ (by omega)]; omega)
-    have hh := halve_exact hp hc h ha hb hn hv
-    have he := hh _ (le_refl _)
-    obtain ⟨F,hF,hcF,hu⟩ := ih (c/2) (by omega) (A := A \ {a})
-      (fun x hx => hp x hx.1) (by omega) (by intro n hN; have := hh n hN; omega)
-    have haF : a ∉ F := fun hx => (hF hx).2 rfl
-    refine ⟨insert a F, ?_, ?_, ?_⟩
-    · rw [coe_insert]
-      exact Set.insert_subset ha (hF.trans Set.sdiff_subset)
-    · rw [card_insert_of_notMem haF, pow_succ, ← hcF]
-      omega
-    · rw [show A \ (↑(insert a F) : Set ℕ) = (A \ {a}) \ ↑F by ext; simp; tauto]
-      exact hu
-
-/-- Every positive eventual multiplicity is a power of two. -/
-theorem power {A : Set ℕ} {c N : ℕ} (hp : ∀ x ∈ A, 0 < x) (hc : 0 < c)
-    (h : ∀ n ≥ N, R A n = c) : ∃ k : ℕ, c = 2^k := by
-  obtain ⟨F,_,hF,_⟩ := peel hp hc h
-  exact ⟨F.card,hF⟩
 
 end
 end OMA.MO488676

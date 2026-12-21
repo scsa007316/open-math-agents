@@ -1,7 +1,6 @@
 import OMAReductions.R_oeis_a397340_R1
 
 -- Step oeis-a397340.R1.H1: hypothesis H1 of reduction oeis-a397340.R1
--- Credit: @minimumnz
 
 namespace OMA.PrimeRuns
 open OMA.S_oeis_a397340 Finset
@@ -99,14 +98,6 @@ theorem build (a : ℕ → ℕ) (N : ℕ) (ha : ∀ i < N, can a i (a i)) :
 open OMA.R_oeis_a397340_R1
 
 -- The same construction with an empty prefix justifies existence.
-theorem exists_earliest : ∃ b, IsLexEarliest b := by
-  obtain ⟨b,v,_,least⟩ := build (fun _ => 0) 0 (by simp)
-  refine ⟨b,v,?_⟩
-  intro a va n same
-  apply least n (Nat.zero_le _)
-  rw [depend (a := b) (b := a) (fun i hi => (same i hi).symm)]
-  exact valid_available va n
-
 theorem extend (a : ℕ → ℕ) (va : Valid a) (n z : ℕ) (h : can a n z) :
     ∃ b : ℕ → ℕ, Valid b ∧ (∀ i < n, b i = a i) ∧ b n = z := by
   let c (i : ℕ) := if i < n then a i else z

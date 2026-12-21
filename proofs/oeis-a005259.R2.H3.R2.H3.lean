@@ -1,4 +1,8 @@
 import OMAReductions.R_oeis_a005259_R2_H3_R2
+set_option maxHeartbeats 10000000 in
+section
+set_option maxRecDepth 30000 in
+section
 
 open Polynomial
 open scoped BigOperators
@@ -21,7 +25,6 @@ theorem ap_map {R S : Type*} [CommSemiring R] [CommSemiring S] (f : R →+* S) (
   ext k
   simp [coeff_map,ap_coeff]
 
-
 theorem ap_primitive (n : ℕ) : (ap ℤ n).IsPrimitive := by
   apply isPrimitive_iff_isUnit_of_C_dvd.mpr
   intro c h
@@ -35,8 +38,6 @@ theorem ap_deg (n : ℕ) : (ap ℤ n).natDegree = n := by
     have h := Nat.choose_pos (show n≤n+n by omega)
     rw [Nat.choose_self,Nat.cast_one,one_mul]
     exact pow_ne_zero _ (by exact_mod_cast h.ne')
-
-
 
 end AperyBase
 
@@ -172,7 +173,6 @@ theorem action_sound [Fact p.Prime] (f : Vec p) (cs : List (Vec p)) (s : Vec p) 
       change _ = _ * ((mk f) (C a) + root f ^ p * ((mk f) (dense s)) ^ p)
       rw [Nat.mul_succ,pow_add]
       ring
-
 
 end
 end AperyFinite
@@ -543,13 +543,11 @@ private theorem shifted {p n r : ℕ} (hp : p.Prime) (hn : 0 < n) (unit : (16:ZM
   rw [ap_map] at h
   simpa only [OMA.S_oeis_a005259.aperyPoly,ap,C_mul_X_pow_eq_monomial,mul_pow] using h
 
-set_option maxRecDepth 5000 in
 theorem case24 : Irreducible (OMA.S_oeis_a005259.aperyPoly 24) := by
   apply shifted (p:=23) (r:=17) (by decide) (by decide) (by decide) (by decide +kernel)
   rw [AperyExceptional.eval_fast]
   decide +kernel
 
-set_option maxRecDepth 5000 in
 theorem case48 : Irreducible (OMA.S_oeis_a005259.aperyPoly 48) := by
   apply shifted (p:=47) (r:=35) (by decide) (by decide) (by decide) (by decide +kernel)
   rw [AperyExceptional.eval_fast]
@@ -624,648 +622,412 @@ private def c50 : V := [360,240,277,282,120,48,296,101,324,53,94,350,156,334,332
 private def cols : List V := [c0,c1,c2,c3,c4,c5,c6,c7,c8,c9,c10,c11,c12,c13,c14,c15,c16,c17,c18,c19,c20,c21,c22,c23,c24,c25,c26,c27,c28,c29,c30,c31,c32,c33,c34,c35,c36,c37,c38,c39,c40,c41,c42,c43,c44,c45,c46,c47,c48,c49,c50]
 
 private def s0 : V := [0,1]
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem bit0 : α^1 = E s0 :=
   AperyFinite.Packed.step f [1] s0 [] true 0 (firstState f) (by decide +kernel)
 
 private def s1 : V := [0,0,1]
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem bit1 : α^2 = E s1 :=
   AperyFinite.Packed.step f s0 s1 [] false 1 bit0 (by decide +kernel)
 
 private def s2 : V := [0,0,0,0,0,1]
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem bit2 : α^5 = E s2 :=
   AperyFinite.Packed.step f s1 s2 [] true 2 bit1 (by decide +kernel)
 
 private def s3 : V := [0,0,0,0,0,0,0,0,0,0,0,1]
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem bit3 : α^11 = E s3 :=
   AperyFinite.Packed.step f s2 s3 [] true 5 bit2 (by decide +kernel)
 
 private def s4 : V := [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1]
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem bit4 : α^23 = E s4 :=
   AperyFinite.Packed.step f s3 s4 [] true 11 bit3 (by decide +kernel)
 
 private def s5 : V := [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1]
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem bit5 : α^47 = E s5 :=
   AperyFinite.Packed.step f s4 s5 [] true 23 bit4 (by decide +kernel)
 
 private def s6 : V := [59,277,308,206,290,178,317,134,302,177,162,166,199,297,216,352,221,160,231,281,371,162,140,182,87,5,114,177,342,14,168,251,17,73,42,108,152,307,21,295,215,137,212,304,251,169,23,58,51,280,289]
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem bit6 : α^95 = E s6 :=
   AperyFinite.Packed.step f s5 s6 [324,318,161,231,284,44,138,148,207,306,173,6,30,289,263,129,209,140,82,162,378,359,272,168,68,237,58,274,219,204,257,19,205,293,133,58,341,31,40,106,346,370,145,244,242] true 47 bit5 (by decide +kernel)
 
 private def s7 : V := [122,102,215,63,31,40,112,255,66,154,19,368,335,88,339,193,239,6,289,93,242,260,159,77,155,232,171,255,61,16,137,351,371,196,257,362,247,137,215,255,341,157,326,326,312,31,39,170,129,340,84]
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem bit7 : α^191 = E s7 :=
   AperyFinite.Packed.step f s6 s7 [261,273,42,16,314,168,343,213,236,21,73,142,364,82,371,8,210,210,82,286,327,330,364,310,146,342,23,220,308,254,201,231,357,198,304,201,11,109,140,290,184,295,210,170,128,51,308,217,260,160,23] true 95 bit6 (by decide +kernel)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem bit8 : α^383 = E c1 :=
   AperyFinite.Packed.step f s7 c1 [263,138,64,198,315,330,221,164,185,31,283,126,19,216,25,374,319,305,249,360,166,298,142,357,281,151,306,254,52,266,48,309,348,207,337,377,372,287,166,253,284,157,38,235,164,8,159,70,356,266,138] true 191 bit7 (by decide +kernel)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem col0 : E c0 = α^(383*0) := by simp [c0,E,dense]
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem col1 : E c1 = α^(383*1) := bit8.symm
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem col2 : E c2 = α^(383*2) :=
   AperyFinite.Packed.column f c1 c1 c2 [93,373,1,85,22,334,152,341,214,354,40,293,202,318,77,232,37,211,195,182,329,91,144,64,382,128,260,70,131,370,274,27,53,120,368,88,361,0,69,86,282,236,65,46,248,318,282,128,92,288] 1 col1 bit8.symm (by decide +kernel)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem col3 : E c3 = α^(383*3) :=
   AperyFinite.Packed.column f c2 c1 c3 [246,206,79,69,215,159,265,378,119,356,29,121,81,207,380,360,131,103,348,50,132,231,352,24,222,331,127,371,279,199,74,239,363,332,272,335,215,64,296,292,32,284,229,268,364,312,16,10,360,189] 2 col2 bit8.symm (by decide +kernel)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem col4 : E c4 = α^(383*4) :=
   AperyFinite.Packed.column f c3 c1 c4 [87,376,182,35,226,364,109,256,8,203,98,90,97,27,28,375,219,306,293,148,39,53,27,266,70,61,299,70,313,163,264,259,376,261,43,20,201,67,121,155,161,35,355,76,158,15,59,357,66,275] 3 col3 bit8.symm (by decide +kernel)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem col5 : E c5 = α^(383*5) :=
   AperyFinite.Packed.column f c4 c1 c5 [177,206,231,99,165,103,54,179,163,28,313,361,236,257,376,132,196,44,162,181,219,234,274,216,143,177,238,259,305,202,258,178,299,142,229,245,320,360,111,292,65,338,65,216,179,381,371,256,286,31] 4 col4 bit8.symm (by decide +kernel)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem col6 : E c6 = α^(383*6) :=
   AperyFinite.Packed.column f c5 c1 c6 [161,160,19,72,50,242,258,178,51,158,192,58,374,254,310,249,182,344,96,339,41,50,149,314,75,179,122,171,260,87,182,357,369,80,320,127,329,150,261,278,124,120,353,219,92,35,154,37,210,311] 5 col5 bit8.symm (by decide +kernel)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem col7 : E c7 = α^(383*7) :=
   AperyFinite.Packed.column f c6 c1 c7 [10,273,82,18,39,229,342,381,381,265,333,78,377,242,61,108,11,52,77,95,153,202,372,289,335,213,74,148,344,155,316,75,194,101,316,81,67,211,128,337,107,183,58,221,132,114,274,20,268,101] 6 col6 bit8.symm (by decide +kernel)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem col8 : E c8 = α^(383*8) :=
   AperyFinite.Packed.column f c7 c1 c8 [185,218,243,66,380,243,39,34,16,48,319,98,294,183,34,118,376,279,190,372,138,157,37,247,204,118,198,39,5,355,113,72,332,307,161,280,147,45,44,304,272,150,49,157,177,118,239,191,316] 7 col7 bit8.symm (by decide +kernel)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem col9 : E c9 = α^(383*9) :=
   AperyFinite.Packed.column f c8 c1 c9 [181,380,125,57,32,107,178,42,302,116,197,333,354,59,218,21,183,139,45,137,302,297,46,80,22,278,353,134,87,185,193,310,261,265,243,247,172,206,0,166,169,128,111,381,277,169,14,172,326,237] 8 col8 bit8.symm (by decide +kernel)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem col10 : E c10 = α^(383*10) :=
   AperyFinite.Packed.column f c9 c1 c10 [249,132,256,242,125,19,94,69,107,20,70,190,318,159,162,157,224,249,281,220,226,127,192,268,113,154,322,118,160,54,36,86,175,314,58,112,352,29,14,271,55,289,88,49,21,253,107,72,13,320] 9 col9 bit8.symm (by decide +kernel)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem col11 : E c11 = α^(383*11) :=
   AperyFinite.Packed.column f c10 c1 c11 [351,249,247,313,13,316,171,124,229,181,49,355,270,289,282,126,219,151,304,143,248,183,382,190,229,80,87,264,256,29,182,319,200,305,258,153,58,48,111,251,113,233,109,373,371,370,88,152,114,351] 10 col10 bit8.symm (by decide +kernel)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem col12 : E c12 = α^(383*12) :=
   AperyFinite.Packed.column f c11 c1 c12 [62,23,94,301,166,373,226,145,68,361,309,185,211,61,320,262,337,90,374,52,246,211,16,227,58,131,226,14,36,100,231,52,84,9,65,249,273,197,170,272,351,244,27,19,112,328,325,40,198,132] 11 col11 bit8.symm (by decide +kernel)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem col13 : E c13 = α^(383*13) :=
   AperyFinite.Packed.column f c12 c1 c13 [179,320,263,26,91,328,196,370,54,291,244,240,363,371,374,17,350,359,96,356,58,242,188,233,33,91,144,296,317,309,380,187,21,335,33,248,312,254,363,201,323,21,141,44,178,104,20,16,251,289] 12 col12 bit8.symm (by decide +kernel)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem col14 : E c14 = α^(383*14) :=
   AperyFinite.Packed.column f c13 c1 c14 [362,309,311,94,73,21,293,365,240,33,25,149,104,70,177,86,177,166,151,367,167,255,351,322,28,378,308,230,32,379,89,353,167,353,379,307,66,32,374,80,286,238,216,373,209,337,3,315,183,40] 13 col13 bit8.symm (by decide +kernel)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem col15 : E c15 = α^(383*15) :=
   AperyFinite.Packed.column f c14 c1 c15 [271,43,278,110,66,225,273,53,249,110,70,80,340,56,185,256,312,153,77,42,95,270,229,173,32,380,142,318,324,48,169,73,350,110,136,329,367,78,55,97,80,128,87,171,178,20,284,28,365,113] 14 col14 bit8.symm (by decide +kernel)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem col16 : E c16 = α^(383*16) :=
   AperyFinite.Packed.column f c15 c1 c16 [368,159,214,368,73,231,335,303,40,283,9,61,236,218,382,104,15,22,302,49,377,165,323,309,97,321,9,195,318,267,123,359,13,245,318,204,129,350,220,235,47,254,164,105,42,15,178,108,158,252] 15 col15 bit8.symm (by decide +kernel)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem col17 : E c17 = α^(383*17) :=
   AperyFinite.Packed.column f c16 c1 c17 [138,126,159,252,188,142,372,261,256,174,173,214,88,244,340,307,354,281,172,23,203,350,278,106,268,224,357,382,232,233,174,190,147,270,197,254,139,333,278,66,239,129,61,181,287,317,241,363,131,20] 16 col16 bit8.symm (by decide +kernel)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem col18 : E c18 = α^(383*18) :=
   AperyFinite.Packed.column f c17 c1 c18 [228,53,152,7,281,292,99,342,339,217,285,67,239,23,242,14,343,252,347,343,44,187,184,66,22,63,23,342,108,285,127,11,177,369,31,371,288,191,205,1,67,159,332,89,32,258,57,220,77,381] 17 col17 bit8.symm (by decide +kernel)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem col19 : E c19 = α^(383*19) :=
   AperyFinite.Packed.column f c18 c1 c19 [291,61,196,349,204,209,325,314,8,342,253,326,170,215,97,114,149,326,380,6,319,52,123,29,84,93,254,119,356,65,370,372,153,297,155,101,168,245,290,15,66,114,149,198,224,244,282,254,249,54] 18 col18 bit8.symm (by decide +kernel)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem col20 : E c20 = α^(383*20) :=
   AperyFinite.Packed.column f c19 c1 c20 [266,92,284,140,355,319,233,268,357,290,106,102,277,359,264,29,312,243,370,238,172,309,65,173,87,6,366,236,196,73,339,137,348,249,307,283,51,346,205,127,38,74,141,172,201,325,377,167,335,144] 19 col19 bit8.symm (by decide +kernel)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem col21 : E c21 = α^(383*21) :=
   AperyFinite.Packed.column f c20 c1 c21 [6,110,341,284,174,350,369,264,75,308,283,128,334,56,51,214,227,78,273,116,65,36,220,348,322,313,95,44,175,92,284,109,345,246,260,170,321,259,95,81,99,58,381,268,40,115,313,345,130,49] 20 col20 bit8.symm (by decide +kernel)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem col22 : E c22 = α^(383*22) :=
   AperyFinite.Packed.column f c21 c1 c22 [20,382,44,132,69,344,20,350,373,228,253,58,165,263,180,134,129,184,141,27,145,134,108,280,235,42,287,7,172,45,175,208,218,204,95,343,60,354,373,273,347,225,140,39,345,198,146,263,183,323] 21 col21 bit8.symm (by decide +kernel)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem col23 : E c23 = α^(383*23) :=
   AperyFinite.Packed.column f c22 c1 c23 [331,179,280,167,255,105,200,30,339,331,211,290,254,123,63,130,196,86,240,27,170,266,338,89,85,226,309,303,89,156,310,252,310,324,0,193,280,49,141,120,130,50,157,381,253,153,341,28,148,226] 22 col22 bit8.symm (by decide +kernel)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem col24 : E c24 = α^(383*24) :=
   AperyFinite.Packed.column f c23 c1 c24 [107,23,332,252,335,76,292,111,108,368,216,94,367,172,37,359,1,367,182,290,82,162,32,294,311,327,238,19,367,302,159,103,77,353,58,257,141,325,176,310,131,145,202,171,102,222,342,130,257,2] 23 col23 bit8.symm (by decide +kernel)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem col25 : E c25 = α^(383*25) :=
   AperyFinite.Packed.column f c24 c1 c25 [222,49,217,171,137,264,160,312,262,66,48,194,96,242,218,79,319,177,244,360,77,46,15,2,375,204,90,258,131,153,248,55,286,217,205,76,194,217,266,364,311,220,372,231,302,277,291,14,67,61] 24 col24 bit8.symm (by decide +kernel)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem col26 : E c26 = α^(383*26) :=
   AperyFinite.Packed.column f c25 c1 c26 [308,113,7,220,141,42,329,277,7,118,367,249,239,281,135,128,273,245,33,149,319,349,201,78,68,139,305,298,66,317,364,256,354,152,257,236,14,63,75,99,321,79,171,124,254,354,344,212,76,379] 25 col25 bit8.symm (by decide +kernel)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem col27 : E c27 = α^(383*27) :=
   AperyFinite.Packed.column f c26 c1 c27 [22,338,130,207,270,214,182,129,327,328,381,185,248,343,141,51,82,81,231,350,122,318,374,16,65,176,141,37,79,24,168,119,137,380,228,140,5,267,107,333,117,48,55,82,17,268,332,39,269,369] 26 col26 bit8.symm (by decide +kernel)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem col28 : E c28 = α^(383*28) :=
   AperyFinite.Packed.column f c27 c1 c28 [49,42,239,80,364,309,238,211,312,174,153,54,225,72,294,190,83,14,136,103,254,196,162,17,187,185,238,271,28,189,131,165,105,211,208,16,121,131,345,331,96,315,204,10,87,21,257,352,11,307] 27 col27 bit8.symm (by decide +kernel)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem col29 : E c29 = α^(383*29) :=
   AperyFinite.Packed.column f c28 c1 c29 [151,287,204,381,120,337,289,258,169,77,299,109,230,112,153,273,271,331,371,284,264,232,194,358,36,196,64,145,259,298,207,261,143,362,153,52,345,280,302,324,357,135,280,77,338,325,155,222,264,239] 28 col28 bit8.symm (by decide +kernel)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem col30 : E c30 = α^(383*30) :=
   AperyFinite.Packed.column f c29 c1 c30 [317,326,55,116,181,163,363,193,50,360,63,140,146,57,70,382,105,221,50,381,29,107,203,292,254,329,191,219,9,45,242,6,281,140,268,86,380,188,341,323,287,124,2,153,261,18,41,154,184,118] 29 col29 bit8.symm (by decide +kernel)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem col31 : E c31 = α^(383*31) :=
   AperyFinite.Packed.column f c30 c1 c31 [361,225,189,226,20,179,331,93,56,136,241,180,70,263,193,227,88,38,374,293,106,131,316,22,360,365,339,120,188,19,236,132,25,25,281,255,98,185,338,235,244,174,79,273,64,181,47,373,263,11] 30 col30 bit8.symm (by decide +kernel)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem col32 : E c32 = α^(383*32) :=
   AperyFinite.Packed.column f c31 c1 c32 [259,81,110,269,162,186,192,353,356,147,211,32,336,26,163,39,216,357,20,374,343,150,11,170,307,81,223,246,135,234,217,212,212,293,30,204,54,305,309,332,233,66,130,239,97,39,374,153,19,9] 31 col31 bit8.symm (by decide +kernel)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem col33 : E c33 = α^(383*33) :=
   AperyFinite.Packed.column f c32 c1 c33 [203,257,381,44,70,335,194,267,180,339,273,159,132,56,260,129,88,356,160,333,299,277,145,217,120,4,350,106,7,169,266,319,27,111,271,54,382,359,365,66,322,85,358,371,132,357,304,54,354,155] 32 col32 bit8.symm (by decide +kernel)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem col34 : E c34 = α^(383*34) :=
   AperyFinite.Packed.column f c33 c1 c34 [25,294,13,185,328,301,89,21,200,151,11,3,304,213,133,338,150,98,23,162,378,47,237,377,363,320,229,44,94,246,195,143,331,54,373,251,378,164,39,136,103,326,22,133,15,31,2,163,99,382] 33 col33 bit8.symm (by decide +kernel)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem col35 : E c35 = α^(383*35) :=
   AperyFinite.Packed.column f c34 c1 c35 [163,320,192,69,241,114,38,223,242,355,172,237,13,285,290,366,209,181,274,274,240,37,255,24,322,147,77,51,275,298,296,150,292,79,177,130,338,271,344,345,56,360,195,215,12,157,57,258,216,326] 34 col34 bit8.symm (by decide +kernel)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem col36 : E c36 = α^(383*36) :=
   AperyFinite.Packed.column f c35 c1 c36 [300,344,2,175,190,270,273,185,251,205,381,106,112,240,330,267,266,297,361,77,230,41,48,100,155,56,24,264,65,338,100,320,13,87,347,259,119,231,180,219,342,96,198,118,182,116,236,128,51,217] 35 col35 bit8.symm (by decide +kernel)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem col37 : E c37 = α^(383*37) :=
   AperyFinite.Packed.column f c36 c1 c37 [258,1,48,68,48,318,256,303,226,209,4,297,312,195,118,325,369,160,90,198,18,168,210,382,175,169,181,284,189,333,133,135,235,22,134,148,165,59,164,194,33,156,289,161,346,86,154,168,260,1] 36 col36 bit8.symm (by decide +kernel)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem col38 : E c38 = α^(383*38) :=
   AperyFinite.Packed.column f c37 c1 c38 [366,21,32,346,279,327,178,381,223,50,186,375,12,242,154,75,348,228,118,99,254,205,28,75,61,332,328,89,83,191,252,233,187,286,58,33,68,58,166,73,10,193,287,67,325,32,367,228,242,282] 37 col37 bit8.symm (by decide +kernel)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem col39 : E c39 = α^(383*39) :=
   AperyFinite.Packed.column f c38 c1 c39 [338,275,250,15,184,112,237,173,169,34,81,295,328,165,319,110,206,62,168,315,137,312,204,173,367,307,297,209,348,117,31,351,119,340,319,278,102,320,189,35,291,145,194,177,51,22,305,326,304,144] 38 col38 bit8.symm (by decide +kernel)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem col40 : E c40 = α^(383*40) :=
   AperyFinite.Packed.column f c39 c1 c40 [35,238,306,222,347,238,21,132,55,239,119,235,194,221,276,130,3,259,106,347,115,187,376,3,160,115,264,199,317,303,3,129,152,21,316,158,157,4,267,330,134,109,124,361,35,326,342,52,104,100] 39 col39 bit8.symm (by decide +kernel)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem col41 : E c41 = α^(383*41) :=
   AperyFinite.Packed.column f c40 c1 c41 [21,313,190,269,197,278,134,264,144,229,83,125,364,300,285,202,367,208,17,226,29,368,126,15,126,211,208,72,242,49,137,62,362,367,184,246,345,138,82,302,46,169,101,284,45,118,3,207,275,20] 40 col40 bit8.symm (by decide +kernel)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem col42 : E c42 = α^(383*42) :=
   AperyFinite.Packed.column f c41 c1 c42 [127,235,191,164,85,97,70,92,366,355,372,134,93,262,179,159,162,339,95,60,90,290,183,319,208,70,240,11,32,196,379,329,80,273,293,154,35,123,197,12,341,187,167,97,88,130,264,179,80,366] 41 col41 bit8.symm (by decide +kernel)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem col43 : E c43 = α^(383*43) :=
   AperyFinite.Packed.column f c42 c1 c43 [123,299,94,36,359,37,358,250,260,154,211,332,349,120,210,153,379,61,12,101,252,85,170,173,51,258,152,152,183,83,69,338,88,364,167,248,47,155,75,103,79,133,122,74,131,264,177,371,314,200] 42 col42 bit8.symm (by decide +kernel)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem col44 : E c44 = α^(383*44) :=
   AperyFinite.Packed.column f c43 c1 c44 [85,327,63,316,157,161,196,69,76,43,5,93,185,336,109,181,323,267,80,357,24,308,258,217,42,124,226,19,108,308,279,179,327,72,380,346,180,29,348,74,182,127,246,64,189,174,285,379,190,339] 43 col43 bit8.symm (by decide +kernel)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem col45 : E c45 = α^(383*45) :=
   AperyFinite.Packed.column f c44 c1 c45 [346,178,314,8,202,156,84,317,281,182,60,16,285,1,4,265,173,326,274,34,320,59,91,295,148,204,121,182,110,213,333,236,356,166,43,212,359,343,233,350,302,48,152,13,321,337,376,259,10,17] 44 col44 bit8.symm (by decide +kernel)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem col46 : E c46 = α^(383*46) :=
   AperyFinite.Packed.column f c45 c1 c46 [321,243,271,205,154,74,238,314,288,250,173,137,310,293,169,169,23,160,24,134,3,31,301,192,120,135,122,181,50,380,132,17,146,313,169,134,332,296,309,83,30,283,217,269,132,52,258,42,363,91] 45 col45 bit8.symm (by decide +kernel)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem col47 : E c47 = α^(383*47) :=
   AperyFinite.Packed.column f c46 c1 c47 [367,96,170,115,30,328,171,297,39,323,290,318,354,58,250,299,24,213,331,95,145,324,380,182,324,35,379,119,292,126,341,150,57,179,348,285,179,103,130,240,119,134,375,289,161,18,306,51,144,45] 46 col46 bit8.symm (by decide +kernel)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem col48 : E c48 = α^(383*48) :=
   AperyFinite.Packed.column f c47 c1 c48 [205,34,119,176,6,40,52,229,195,326,355,213,212,311,2,145,308,88,45,93,69,309,372,322,227,13,259,225,343,112,32,232,132,266,279,94,1,235,203,154,312,130,150,322,334,351,155,339,183,355] 47 col47 bit8.symm (by decide +kernel)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem col49 : E c49 = α^(383*49) :=
   AperyFinite.Packed.column f c48 c1 c49 [160,163,309,276,96,178,340,318,151,154,94,247,173,140,381,193,226,205,213,305,177,164,369,181,326,74,100,93,21,2,34,91,85,327,191,250,336,249,249,114,288,85,170,223,76,31,116,251,345,79] 48 col48 bit8.symm (by decide +kernel)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem col50 : E c50 = α^(383*50) :=
   AperyFinite.Packed.column f c49 c1 c50 [329,366,191,333,302,126,80,331,3,226,306,137,266,355,38,148,15,191,11,145,162,6,236,165,36,236,365,290,137,269,11,345,103,274,0,133,210,381,289,55,382,95,78,378,340,297,313,314,366,273] 49 col49 bit8.symm (by decide +kernel)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem columns : columnsOK f 0 cols :=
   ⟨col0, col1, col2, col3, col4, col5, col6, col7, col8, col9, col10, col11, col12, col13, col14, col15, col16, col17, col18, col19, col20, col21, col22, col23, col24, col25, col26, col27, col28, col29, col30, col31, col32, col33, col34, col35, col36, col37, col38, col39, col40, col41, col42, col43, col44, col45, col46, col47, col48, col49, col50, trivial⟩
 
 private def q0 : V := [0,1]
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem frob0 : α^(383^0) = E q0 := by simp [q0,E,dense,α]
 
 private def q1 : V := c1
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem frob1 : α^(383^1) = E q1 :=
   AperyFinite.Packed.row f q0 q1 cols 0 columns (by decide) frob0 (by decide +kernel)
 
 private def q2 : V := [133,130,65,47,193,99,382,243,260,145,149,185,234,12,322,72,139,297,133,114,134,130,349,40,126,325,345,156,133,127,366,11,352,78,265,304,371,6,211,63,330,314,9,302,272,337,206,344,269,209,188]
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem frob2 : α^(383^2) = E q2 :=
   AperyFinite.Packed.row f q1 q2 cols 1 columns (by decide) frob1 (by decide +kernel)
 
 private def q3 : V := [361,56,358,341,142,49,102,111,250,314,302,73,343,106,364,160,250,367,130,368,39,319,0,320,177,311,182,143,207,308,320,47,111,71,225,321,147,110,169,97,29,329,127,280,111,359,256,63,263,348,56]
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem frob3 : α^(383^3) = E q3 :=
   AperyFinite.Packed.row f q2 q3 cols 2 columns (by decide) frob2 (by decide +kernel)
 
 private def q4 : V := [177,265,49,37,291,22,165,262,146,367,293,146,326,101,340,201,340,184,219,15,135,152,311,382,49,158,376,289,10,52,12,233,320,34,84,55,90,163,224,334,126,184,270,154,163,139,221,170,62,55,307]
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem frob4 : α^(383^4) = E q4 :=
   AperyFinite.Packed.row f q3 q4 cols 3 columns (by decide) frob3 (by decide +kernel)
 
 private def q5 : V := [211,164,34,177,122,158,295,230,22,332,30,312,286,79,289,290,161,0,192,361,307,357,218,266,167,133,74,228,133,80,138,105,173,10,274,330,32,241,373,243,182,192,344,130,180,21,251,172,328,335,208]
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem frob5 : α^(383^5) = E q5 :=
   AperyFinite.Packed.row f q4 q5 cols 4 columns (by decide) frob4 (by decide +kernel)
 
 private def q6 : V := [284,64,282,300,111,312,181,45,246,221,202,359,328,78,169,49,84,32,311,71,240,268,381,124,70,104,288,21,305,103,140,258,56,300,162,298,240,232,185,343,273,233,98,176,102,353,12,356,226,101,341]
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem frob6 : α^(383^6) = E q6 :=
   AperyFinite.Packed.row f q5 q6 cols 5 columns (by decide) frob5 (by decide +kernel)
 
 private def q7 : V := [300,143,201,353,362,325,7,217,77,288,211,352,209,103,123,92,372,122,343,145,146,113,205,10,224,59,195,186,118,252,333,135,15,149,363,182,119,187,17,242,111,329,19,280,215,370,139,297,40,53,139]
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem frob7 : α^(383^7) = E q7 :=
   AperyFinite.Packed.row f q6 q7 cols 6 columns (by decide) frob6 (by decide +kernel)
 
 private def q8 : V := [283,236,53,214,353,192,227,326,88,139,236,13,157,184,63,360,240,227,101,201,307,162,361,224,150,197,66,323,95,329,122,1,291,92,187,350,369,374,255,152,277,354,364,183,57,328,34,267,348,84,244]
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem frob8 : α^(383^8) = E q8 :=
   AperyFinite.Packed.row f q7 q8 cols 7 columns (by decide) frob7 (by decide +kernel)
 
 private def q9 : V := [69,168,255,63,53,67,171,276,74,226,24,265,62,350,80,328,337,199,340,147,7,167,269,25,209,62,285,299,152,172,95,195,3,35,174,304,190,38,1,275,79,221,150,299,134,252,214,120,132,48,82]
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem frob9 : α^(383^9) = E q9 :=
   AperyFinite.Packed.row f q8 q9 cols 8 columns (by decide) frob8 (by decide +kernel)
 
 private def q10 : V := [365,109,141,6,276,5,63,11,72,309,130,79,236,56,174,116,357,5,108,101,169,12,243,145,269,224,9,288,241,86,189,4,364,334,211,72,49,128,55,347,203,249,104,43,38,116,30,294,276,334,81]
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem frob10 : α^(383^10) = E q10 :=
   AperyFinite.Packed.row f q9 q10 cols 9 columns (by decide) frob9 (by decide +kernel)
 
 private def q11 : V := [353,377,131,186,166,9,175,286,117,6,247,314,67,284,84,88,73,200,283,112,132,296,332,20,41,55,122,27,64,149,299,290,208,65,351,212,361,45,258,282,61,43,330,84,371,267,237,359,97,17,65]
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem frob11 : α^(383^11) = E q11 :=
   AperyFinite.Packed.row f q10 q11 cols 10 columns (by decide) frob10 (by decide +kernel)
 
 private def q12 : V := [263,45,143,353,19,232,0,167,2,242,35,31,147,331,141,159,108,170,139,18,196,146,326,115,68,55,328,115,191,208,272,137,53,261,164,40,106,283,98,137,302,86,196,19,157,60,241,245,152,163,84]
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem frob12 : α^(383^12) = E q12 :=
   AperyFinite.Packed.row f q11 q12 cols 11 columns (by decide) frob11 (by decide +kernel)
 
 private def q13 : V := [177,281,39,198,95,358,312,269,296,174,179,171,307,178,277,38,25,1,84,247,256,226,352,363,203,262,281,73,258,134,35,5,301,314,370,316,195,192,66,219,125,190,286,129,152,295,10,302,0,34,364]
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem frob13 : α^(383^13) = E q13 :=
   AperyFinite.Packed.row f q12 q13 cols 12 columns (by decide) frob12 (by decide +kernel)
 
 private def q14 : V := [369,22,330,239,198,286,117,190,381,381,339,0,291,107,326,319,248,60,238,45,190,297,321,168,28,194,93,323,16,337,231,93,278,115,88,234,377,226,271,199,117,112,203,274,124,344,204,333,301,264,162]
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem frob14 : α^(383^14) = E q14 :=
   AperyFinite.Packed.row f q13 q14 cols 13 columns (by decide) frob13 (by decide +kernel)
 
 private def q15 : V := [35,334,107,314,207,110,306,303,55,10,229,345,263,295,111,13,6,231,84,26,103,110,22,41,167,351,99,155,164,318,96,201,2,245,223,87,76,358,230,243,145,184,17,326,315,167,114,20,357,203,312]
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem frob15 : α^(383^15) = E q15 :=
   AperyFinite.Packed.row f q14 q15 cols 14 columns (by decide) frob14 (by decide +kernel)
 
 private def q16 : V := [214,4,202,196,236,207,28,308,145,111,188,208,74,278,25,293,199,314,184,17,114,171,278,192,120,206,151,280,190,268,236,330,238,359,229,210,115,110,121,330,326,103,320,88,271,121,109,149,119,8,264]
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem frob16 : α^(383^16) = E q16 :=
   AperyFinite.Packed.row f q15 q16 cols 15 columns (by decide) frob15 (by decide +kernel)
 
 private def q17 : V := [159,127,338,44,157,109,382,362,350,202,171,53,17,356,191,35,106,196,70,299,206,8,177,346,113,2,165,26,231,302,311,134,176,341,227,118,111,77,28,257,288,228,92,373,64,24,218,20,225,325,296]
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem frob17 : α^(383^17) = E q17 :=
   AperyFinite.Packed.row f q16 q17 cols 16 columns (by decide) frob16 (by decide +kernel)
 
 private def q18 : V := [192,85,124,118,301,218,125,342,47,311,316,164,359,266,221,343,140,64,96,32,0,204,164,292,367,38,29,41,196,317,167,265,169,153,279,113,284,255,48,320,14,215,165,153,116,190,330,310,172,132,290]
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem frob18 : α^(383^18) = E q18 :=
   AperyFinite.Packed.row f q17 q18 cols 17 columns (by decide) frob17 (by decide +kernel)
 
 private def q19 : V := [0,286,212,206,33,245,234,342,212,5,374,325,309,2,0,298,174,50,79,276,293,320,146,5,31,290,48,286,218,93,202,81,362,323,137,178,32,200,12,238,114,157,252,133,146,118,65,276,256,168,210]
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem frob19 : α^(383^19) = E q19 :=
   AperyFinite.Packed.row f q18 q19 cols 18 columns (by decide) frob18 (by decide +kernel)
 
 private def q20 : V := [196,382,325,149,61,219,278,371,24,207,105,251,96,262,249,139,161,324,62,259,231,169,307,62,10,367,58,107,243,186,163,264,196,115,6,144,136,58,117,30,60,292,93,208,303,238,130,160,107,97,103]
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem frob20 : α^(383^20) = E q20 :=
   AperyFinite.Packed.row f q19 q20 cols 19 columns (by decide) frob19 (by decide +kernel)
 
 private def q21 : V := [374,113,62,42,305,68,381,165,279,329,40,48,295,213,102,21,43,5,300,189,268,54,257,60,84,327,288,305,349,194,79,304,211,347,262,140,103,148,1,111,187,36,172,138,98,0,128,289,16,166,5]
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem frob21 : α^(383^21) = E q21 :=
   AperyFinite.Packed.row f q20 q21 cols 20 columns (by decide) frob20 (by decide +kernel)
 
 private def q22 : V := [310,361,201,273,238,177,29,139,305,362,107,189,108,148,205,281,184,234,144,308,334,104,351,31,234,262,275,115,293,362,234,105,279,167,370,299,228,278,25,176,65,287,132,116,223,157,115,246,40,337,53]
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem frob22 : α^(383^22) = E q22 :=
   AperyFinite.Packed.row f q21 q22 cols 21 columns (by decide) frob21 (by decide +kernel)
 
 private def q23 : V := [270,169,134,255,249,185,44,254,132,268,265,335,182,103,339,254,25,58,253,311,371,380,105,340,274,351,295,210,310,247,19,178,250,47,128,166,92,239,145,1,124,92,323,219,333,15,80,109,162,50,379]
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem frob23 : α^(383^23) = E q23 :=
   AperyFinite.Packed.row f q22 q23 cols 22 columns (by decide) frob22 (by decide +kernel)
 
 private def q24 : V := [62,312,308,124,302,11,177,262,145,88,37,9,96,20,215,140,50,185,28,136,131,209,147,262,88,83,156,140,326,170,33,8,365,201,119,225,92,279,120,371,90,105,373,230,117,235,74,170,35,202,61]
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem frob24 : α^(383^24) = E q24 :=
   AperyFinite.Packed.row f q23 q24 cols 23 columns (by decide) frob23 (by decide +kernel)
 
 private def q25 : V := [100,139,250,168,230,241,97,60,344,202,103,334,54,290,34,344,2,224,228,358,264,376,53,169,298,201,322,300,143,118,7,145,281,319,318,314,92,204,181,108,343,229,340,355,127,60,236,263,283,319,221]
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem frob25 : α^(383^25) = E q25 :=
   AperyFinite.Packed.row f q24 q25 cols 24 columns (by decide) frob24 (by decide +kernel)
 
 private def q26 : V := [342,309,128,117,341,347,301,303,124,226,173,247,6,16,300,127,123,274,359,205,237,201,140,172,119,143,317,114,63,83,9,231,107,110,38,118,147,56,55,200,19,205,105,215,169,98,81,265,129,110,274]
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem frob26 : α^(383^26) = E q26 :=
   AperyFinite.Packed.row f q25 q26 cols 25 columns (by decide) frob25 (by decide +kernel)
 
 private def q27 : V := [88,7,126,207,304,235,178,307,158,269,349,285,80,241,353,70,180,357,267,198,147,242,159,133,29,179,333,65,183,190,114,346,262,93,95,338,328,265,318,26,334,45,220,199,218,331,264,57,303,172,192]
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem frob27 : α^(383^27) = E q27 :=
   AperyFinite.Packed.row f q26 q27 cols 26 columns (by decide) frob26 (by decide +kernel)
 
 private def q28 : V := [345,103,7,182,195,221,120,142,153,367,172,241,68,38,247,6,82,226,240,66,314,145,77,48,298,259,159,274,17,27,16,129,235,305,89,12,221,189,321,335,253,360,79,129,51,90,184,284,261,257,237]
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem frob28 : α^(383^28) = E q28 :=
   AperyFinite.Packed.row f q27 q28 cols 27 columns (by decide) frob27 (by decide +kernel)
 
 private def q29 : V := [301,134,162,52,375,83,196,269,241,2,258,43,48,218,200,275,236,176,131,316,11,78,157,270,0,287,187,103,239,279,281,324,83,27,259,342,370,81,41,269,172,285,207,138,96,334,204,327,17,8,327]
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem frob29 : α^(383^29) = E q29 :=
   AperyFinite.Packed.row f q28 q29 cols 28 columns (by decide) frob28 (by decide +kernel)
 
 private def q30 : V := [373,196,244,282,304,304,379,221,285,0,241,67,128,179,290,240,101,351,218,214,274,157,240,265,269,224,42,376,334,0,72,207,346,255,364,375,116,352,21,179,92,282,137,71,165,267,273,31,192,47,205]
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem frob30 : α^(383^30) = E q30 :=
   AperyFinite.Packed.row f q29 q30 cols 29 columns (by decide) frob29 (by decide +kernel)
 
 private def q31 : V := [24,177,329,106,208,347,88,354,78,203,254,177,346,303,269,220,238,135,85,50,133,207,270,94,120,88,253,346,303,212,367,123,169,216,347,186,164,350,365,236,35,243,175,354,269,183,358,109,164,115,364]
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem frob31 : α^(383^31) = E q31 :=
   AperyFinite.Packed.row f q30 q31 cols 30 columns (by decide) frob30 (by decide +kernel)
 
 private def q32 : V := [74,203,41,182,297,321,12,315,165,254,48,6,169,94,334,173,33,7,179,97,3,21,47,201,158,152,62,355,33,260,136,229,260,290,347,181,225,315,259,380,318,228,317,329,22,346,265,176,148,42,330]
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem frob32 : α^(383^32) = E q32 :=
   AperyFinite.Packed.row f q31 q32 cols 31 columns (by decide) frob31 (by decide +kernel)
 
 private def q33 : V := [370,238,271,376,254,116,292,309,297,232,243,212,87,58,257,145,245,28,303,368,95,56,281,344,213,249,4,213,69,176,124,2,224,147,3,175,222,368,367,133,63,82,125,37,67,124,198,205,48,80,163]
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem frob33 : α^(383^33) = E q33 :=
   AperyFinite.Packed.row f q32 q33 cols 32 columns (by decide) frob32 (by decide +kernel)
 
 private def q34 : V := [364,170,126,233,93,242,161,125,235,169,257,140,324,115,29,161,216,246,104,80,98,75,107,181,292,314,57,215,98,17,185,296,212,56,210,365,93,341,222,123,70,47,379,215,316,249,140,61,196,180,268]
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem frob34 : α^(383^34) = E q34 :=
   AperyFinite.Packed.row f q33 q34 cols 33 columns (by decide) frob33 (by decide +kernel)
 
 private def q35 : V := [26,150,3,265,1,287,216,273,322,78,347,50,259,222,187,168,227,212,82,72,321,373,216,341,124,178,225,148,288,319,76,246,29,12,144,74,66,208,382,170,270,303,98,23,311,114,382,223,12,207,18]
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem frob35 : α^(383^35) = E q35 :=
   AperyFinite.Packed.row f q34 q35 cols 34 columns (by decide) frob34 (by decide +kernel)
 
 private def q36 : V := [76,134,246,376,53,288,215,124,336,129,278,78,353,228,43,250,239,162,58,31,295,343,74,308,69,315,246,343,319,302,121,15,116,171,265,68,304,136,172,59,238,74,137,221,266,159,102,323,237,86,118]
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem frob36 : α^(383^36) = E q36 :=
   AperyFinite.Packed.row f q35 q36 cols 35 columns (by decide) frob35 (by decide +kernel)
 
 private def q37 : V := [65,273,345,316,178,45,109,382,266,42,112,31,269,334,52,77,126,196,226,232,109,119,112,339,68,24,77,162,328,348,147,242,260,221,116,216,372,320,179,93,337,115,359,35,236,7,370,187,186,258,317]
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem frob37 : α^(383^37) = E q37 :=
   AperyFinite.Packed.row f q36 q37 cols 36 columns (by decide) frob36 (by decide +kernel)
 
 private def q38 : V := [49,305,134,147,181,231,111,222,377,20,323,338,214,367,253,157,214,36,122,57,302,49,137,220,263,182,167,108,61,184,163,98,85,5,242,244,21,49,22,0,270,284,47,120,119,84,269,9,111,116,281]
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem frob38 : α^(383^38) = E q38 :=
   AperyFinite.Packed.row f q37 q38 cols 37 columns (by decide) frob37 (by decide +kernel)
 
 private def q39 : V := [38,41,71,83,77,98,76,74,118,372,127,279,81,203,163,365,293,86,71,255,53,301,99,363,253,382,257,54,168,362,218,95,131,112,296,154,241,134,265,193,180,176,316,245,156,173,333,86,283,233,161]
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem frob39 : α^(383^39) = E q39 :=
   AperyFinite.Packed.row f q38 q39 cols 38 columns (by decide) frob38 (by decide +kernel)
 
 private def q40 : V := [283,130,179,342,302,256,210,61,157,192,381,102,103,173,123,284,145,14,300,26,37,216,55,314,310,96,88,74,179,13,274,179,190,357,38,146,5,99,336,272,100,362,169,342,127,44,284,138,9,156,81]
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem frob40 : α^(383^40) = E q40 :=
   AperyFinite.Packed.row f q39 q40 cols 39 columns (by decide) frob39 (by decide +kernel)
 
 private def q41 : V := [43,79,323,108,194,80,348,2,185,249,104,358,380,58,313,29,185,100,24,144,267,32,12,141,172,64,196,317,371,175,196,349,127,37,224,331,287,153,185,33,81,63,66,120,98,135,202,131,129,370,276]
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem frob41 : α^(383^41) = E q41 :=
   AperyFinite.Packed.row f q40 q41 cols 40 columns (by decide) frob40 (by decide +kernel)
 
 private def q42 : V := [58,178,332,138,230,108,324,297,57,314,99,242,310,171,111,202,310,44,320,360,314,61,4,329,74,259,24,195,267,342,27,290,38,71,327,23,171,327,368,374,73,124,155,208,27,350,249,157,137,363]
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem frob42 : α^(383^42) = E q42 :=
   AperyFinite.Packed.row f q41 q42 cols 41 columns (by decide) frob41 (by decide +kernel)
 
 private def q43 : V := [258,211,112,278,57,339,330,171,298,263,234,80,323,242,177,381,331,57,200,46,19,226,210,227,357,202,95,379,17,232,146,208,372,17,371,93,190,113,179,87,189,320,262,219,175,42,284,165,108,197,244]
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem frob43 : α^(383^43) = E q43 :=
   AperyFinite.Packed.row f q42 q43 cols 42 columns (by decide) frob42 (by decide +kernel)
 
 private def q44 : V := [251,301,30,168,302,42,202,353,226,171,30,202,242,180,73,246,177,181,378,161,366,107,220,82,123,325,220,78,69,57,201,131,182,275,46,241,17,167,326,14,369,70,355,23,165,170,177,191,28,133,317]
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem frob44 : α^(383^44) = E q44 :=
   AperyFinite.Packed.row f q43 q44 cols 43 columns (by decide) frob43 (by decide +kernel)
 
 private def q45 : V := [345,181,67,225,306,372,4,278,70,181,205,367,178,284,159,30,379,37,300,372,142,13,75,305,21,324,232,275,187,308,270,273,179,367,259,159,356,214,172,190,381,221,221,146,239,178,39,41,90,169,180]
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem frob45 : α^(383^45) = E q45 :=
   AperyFinite.Packed.row f q44 q45 cols 44 columns (by decide) frob44 (by decide +kernel)
 
 private def q46 : V := [168,39,145,361,330,173,117,241,347,11,353,254,267,17,113,254,319,344,238,2,195,22,66,13,31,12,97,343,169,72,308,46,209,149,167,357,96,312,188,236,231,255,170,15,20,252,120,32,258,72,34]
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem frob46 : α^(383^46) = E q46 :=
   AperyFinite.Packed.row f q45 q46 cols 45 columns (by decide) frob45 (by decide +kernel)
 
 private def q47 : V := [7,50,290,126,328,356,119,287,348,258,27,155,21,57,163,299,163,74,343,50,298,335,67,6,332,285,258,158,195,137,261,274,119,179,224,346,331,51,220,257,125,101,351,347,150,338,22,353,229,302,23]
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem frob47 : α^(383^47) = E q47 :=
   AperyFinite.Packed.row f q46 q47 cols 46 columns (by decide) frob46 (by decide +kernel)
 
 private def q48 : V := [188,41,306,270,25,281,11,128,135,35,115,196,325,277,54,210,81,69,382,5,137,208,177,199,128,201,9,352,368,77,85,70,188,25,371,288,170,15,90,360,194,107,199,323,81,256,153,217,158,218,158]
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem frob48 : α^(383^48) = E q48 :=
   AperyFinite.Packed.row f q47 q48 cols 47 columns (by decide) frob47 (by decide +kernel)
 
 private def q49 : V := [382,115,287,202,10,191,27,325,44,111,138,226,298,39,316,73,242,106,311,212,302,105,276,63,282,262,67,206,156,348,220,80,156,58,23,157,297,190,367,308,153,266,232,52,220,226,207,365,276,109,61]
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem frob49 : α^(383^49) = E q49 :=
   AperyFinite.Packed.row f q48 q49 cols 48 columns (by decide) frob48 (by decide +kernel)
 
 private def q50 : V := [83,288,283,225,219,125,39,375,72,279,12,363,131,32,93,222,47,150,175,259,33,352,202,84,106,316,224,374,169,351,210,263,196,196,45,154,94,118,220,29,177,326,320,35,93,313,5,90,208,318,221]
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem frob50 : α^(383^50) = E q50 :=
   AperyFinite.Packed.row f q49 q50 cols 49 columns (by decide) frob49 (by decide +kernel)
 
 private def q51 : V := [0,1]
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem frob51 : α^(383^51) = E q51 :=
   AperyFinite.Packed.row f q50 q51 cols 50 columns (by decide) frob50 (by decide +kernel)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem divides : dense f ∣ frobeniusDifference 383 51 :=
   terminal 383 51 f q51 frob51 (by simp [q51,dense])
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem coprime1 : IsCoprime (dense f) (frobeniusDifference 383 1) :=
   AperyFinite.Packed.coprime 1 f q1 [373,105,92,115,282,169,295,30,147,273,242,119,320,76,105,277,262,237,267,283,288,281,315,6,134,0,82,277,189,107,120,254,302,209,283,276,314,285,382,134,188,68,107,380,203,378,6,355,194,16] [265,231,98,113,284,342,202,162,223,250,25,128,126,102,98,73,329,16,196,112,68,57,63,308,53,36,245,298,215,176,35,324,134,301,381,91,276,91,245,79,371,288,305,93,140,309,51,120,100,345,116] frob1 (by decide +kernel)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem coprime3 : IsCoprime (dense f) (frobeniusDifference 383 3) :=
   AperyFinite.Packed.coprime 3 f q3 [342,298,382,134,172,220,282,309,246,112,200,264,371,103,382,92,338,267,280,73,177,83,73,101,317,192,295,346,372,191,380,172,5,233,56,14,128,245,179,129,155,43,277,212,20,161,190,373,362,50] [207,252,150,343,372,201,357,214,26,161,297,354,353,127,41,56,222,164,351,212,27,124,167,283,52,341,148,163,68,138,248,239,25,52,33,278,46,141,213,344,15,78,142,85,238,371,187,114,31,350,354] frob3 (by decide +kernel)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem coprime17 : IsCoprime (dense f) (frobeniusDifference 383 17) :=
   AperyFinite.Packed.coprime 17 f q17 [228,141,140,377,288,295,266,73,160,138,59,110,58,162,57,86,305,360,161,190,43,218,313,78,353,42,378,63,152,374,331,23,312,311,56,272,61,286,211,365,16,72,214,261,189,300,143,248,237,220] [225,24,51,162,107,119,16,155,281,340,176,285,374,273,287,37,174,233,183,120,78,121,194,63,91,268,297,314,287,20,29,123,252,236,150,51,328,326,33,36,72,366,77,77,150,286,49,2,149,32,363] frob17 (by decide +kernel)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 theorem irreducible : Irreducible (OMA.S_oeis_a005259.aperyPoly 51) := by
   apply apery_of_checks 383 51 f (by decide) (by decide +kernel) (by decide) divides
   intro d hd hlt hj
@@ -1423,8 +1185,6 @@ end AperyResidual
 open Polynomial
 namespace AperyExceptional
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 8000000 in
 theorem eval_1381 :
     (AperyBase.ap (ZMod (1381^2)) 1383).eval 345 = 1119991 := by
   rw [eval_fast]
@@ -1439,8 +1199,6 @@ private abbrev S := ZMod (691^2)
 private abbrev A := QuadraticAlgebra S (-96) (-1)
 private def W : A := ⟨0,1⟩
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 10000000 in
 theorem quad_eval_691 :
     (AperyBase.ap A 1383).eval W = ⟨272254,63572⟩ := by
   rw [eval_fast]
@@ -1496,8 +1254,6 @@ private theorem atIndex {p n : ℕ} {f : ℕ → ℕ} (ok : ck p n f (n+1) 0 1 =
   simpa [ap_coeff, B, Nat.cast_pow, Nat.cast_mul, ZMod.natCast_mod] using v
 
 private def coeff1381 (j : ℕ) : ℕ := (if 0=j then 1 else 0)+(if 1=j then 36 else 0)+(if 2=j then 36 else 0)+(if 1381=j then 4 else 0)+(if 1382=j then 144 else 0)+(if 1383=j then 144 else 0)
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 8000000 in
 private theorem ok1381 : ck 1381 1383 coeff1381 1384 0 1 = true := by decide +kernel
 private theorem sparse1381 : ap (ZMod 1381) 1383 = monomial 0 (1:ZMod 1381) + monomial 1 (36:ZMod 1381) + monomial 2 (36:ZMod 1381) + monomial 1381 (4:ZMod 1381) + monomial 1382 (144:ZMod 1381) + monomial 1383 (144:ZMod 1381) := by
   ext j
@@ -1514,8 +1270,6 @@ private theorem sparse1381 : ap (ZMod 1381) 1383 = monomial 0 (1:ZMod 1381) + mo
     simp [ap_coeff, Nat.choose_eq_zero_of_lt (show 1383 < j by omega), coeff_monomial, coeff_one, Ne.symm h0, *]
 
 private def coeff691 (j : ℕ) : ℕ := (if 0=j then 1 else 0)+(if 1=j then 4 else 0)+(if 691=j then 36 else 0)+(if 692=j then 144 else 0)+(if 1382=j then 36 else 0)+(if 1383=j then 144 else 0)
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 8000000 in
 private theorem ok691 : ck 691 1383 coeff691 1384 0 1 = true := by decide +kernel
 private theorem sparse691 : ap (ZMod 691) 1383 = monomial 0 (1:ZMod 691) + monomial 1 (4:ZMod 691) + monomial 691 (36:ZMod 691) + monomial 692 (144:ZMod 691) + monomial 1382 (36:ZMod 691) + monomial 1383 (144:ZMod 691) := by
   ext j
@@ -1573,8 +1327,6 @@ private theorem rem1381_degree : rem1381.natDegree=2 := by unfold rem1381; compu
 private theorem rem691_degree : rem691.natDegree=1 := by unfold rem691; compute_degree <;> decide
 private theorem quad691_degree : (quad691 (ZMod 691)).natDegree=2 := by unfold quad691; compute_degree; decide
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 8000000 in
 private theorem irreducible_rem1381 : Irreducible rem1381 := by
   have h0 : rem1381≠0 := by intro h; have d := rem1381_degree; rw [h,natDegree_zero] at d; omega
   apply (Polynomial.irreducible_iff_roots_eq_zero_of_degree_le_three (p:=rem1381)
@@ -1585,8 +1337,6 @@ private theorem irreducible_rem1381 : Irreducible rem1381 := by
   have ht : ∀ z : ZMod 1381, 4*(1+36*z+36*z^2)≠0 := by decide +kernel
   exact ht x (by simpa [rem1381, Polynomial.IsRoot,eval_ofNat] using h)
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 8000000 in
 private theorem irreducible_quad691 : Irreducible (quad691 (ZMod 691)) := by
   have h0 : quad691 (ZMod 691)≠0 := by
     intro h; have d := quad691_degree; rw [h,natDegree_zero] at d; omega
@@ -1598,7 +1348,6 @@ private theorem irreducible_quad691 : Irreducible (quad691 (ZMod 691)) := by
   have ht : ∀ z : ZMod 691, z^2+(z+96)≠0 := by decide +kernel
   exact ht x (by simpa [quad691,Polynomial.IsRoot] using h)
 
-set_option maxRecDepth 30000 in
 private theorem irreducible1383_of_residues
     (cp : ap (ZMod 1381) 1383=(X-C 345)^1381*(C 4*(1+36*X+36*X^2)))
     (cq : ap (ZMod 691) 1383=(X^2+(X+C 96))^691*(C 36*(1+4*X))) :
@@ -1636,7 +1385,6 @@ private theorem irreducible1383_of_residues
   · exact irreducible_rem1381
   · rw [rem691_degree,rem1381_degree]; decide
 
-set_option maxRecDepth 30000 in
 theorem case1383 : Irreducible (OMA.S_oeis_a005259.aperyPoly 1383) :=
   irreducible1383_of_residues AperyResidues.factor1381 AperyResidues.factor691
 
@@ -1655,8 +1403,6 @@ private theorem atIndex {p : ℕ} {f : ℕ → ℕ} (ok : probe p f) (j : ℕ) (
   exact ok ⟨j,by omega⟩
 
 private def coeff37 (j : ℕ) : ℕ := (if 0=j then 1 else 0)+(if 1=j then 36 else 0)+(if 2=j then 36 else 0)+(if 37=j then 4 else 0)+(if 38=j then 144 else 0)+(if 39=j then 144 else 0)
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 8000000 in
 private theorem ok37 : probe 37 coeff37 := by decide +kernel
 private theorem sparse37 : ap (ZMod 37) 39 = monomial 0 (1:ZMod 37) + monomial 1 (36:ZMod 37) + monomial 2 (36:ZMod 37) + monomial 37 (4:ZMod 37) + monomial 38 (144:ZMod 37) + monomial 39 (144:ZMod 37) := by
   ext j
@@ -1673,8 +1419,6 @@ private theorem sparse37 : ap (ZMod 37) 39 = monomial 0 (1:ZMod 37) + monomial 1
     simp [ap_coeff, Nat.choose_eq_zero_of_lt (show 39 < j by omega), coeff_monomial, coeff_one, Ne.symm h0, *]
 
 private def coeff19 (j : ℕ) : ℕ := (if 0=j then 1 else 0)+(if 1=j then 4 else 0)+(if 19=j then 36 else 0)+(if 20=j then 144 else 0)+(if 38=j then 36 else 0)+(if 39=j then 144 else 0)
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 8000000 in
 private theorem ok19 : probe 19 coeff19 := by decide +kernel
 private theorem sparse19 : ap (ZMod 19) 39 = monomial 0 (1:ZMod 19) + monomial 1 (4:ZMod 19) + monomial 19 (36:ZMod 19) + monomial 20 (144:ZMod 19) + monomial 38 (36:ZMod 19) + monomial 39 (144:ZMod 19) := by
   ext j
@@ -1714,7 +1458,6 @@ theorem factor19 : ap (ZMod 19) 39 =
     simpa only [Nat.cast_ofNat] using (CharP.cast_eq_zero (ZMod 19)[X] 19)
   linear_combination (-17)*(1+4*X)*hz
 
-
 private theorem eval_37 : (ap (ZMod (37^2)) 39).eval 9 = 1258 := by
   rw [AperyExceptional.eval_fast]
   decide +kernel
@@ -1723,8 +1466,6 @@ private abbrev S := ZMod (19^2)
 private abbrev A := QuadraticAlgebra S (-9) (-1)
 private def W : A := ⟨0,1⟩
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 10000000 in
 theorem quad_eval_19 :
     (AperyBase.ap A 39).eval W = ⟨323,342⟩ := by
   rw [AperyExceptional.eval_fast]
@@ -1740,7 +1481,6 @@ theorem quad_nondiv_19 :
   rw [aeval_def, ← eval_map, AperyBase.ap_map, quad_eval_19] at e
   exact (by decide : (⟨323,342⟩ : A) ≠ 0) e
 
-
 private noncomputable def lin37 (R : Type*) [CommRing R] : R[X] := X-C 9
 private noncomputable def quad19 (R : Type*) [CommRing R] : R[X] := X^2+(X+C 9)
 private noncomputable def rem37 : (ZMod 37)[X] := C 4*(1+36*X+36*X^2)
@@ -1750,8 +1490,6 @@ private theorem rem37_degree : rem37.natDegree=2 := by unfold rem37; compute_deg
 private theorem rem19_degree : rem19.natDegree=1 := by unfold rem19; compute_degree <;> decide
 private theorem quad19_degree : (quad19 (ZMod 19)).natDegree=2 := by unfold quad19; compute_degree; decide
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 8000000 in
 private theorem irreducible_rem37 : Irreducible rem37 := by
   have h0 : rem37≠0 := by intro h; have d := rem37_degree; rw [h,natDegree_zero] at d; omega
   apply (Polynomial.irreducible_iff_roots_eq_zero_of_degree_le_three (p:=rem37)
@@ -1762,8 +1500,6 @@ private theorem irreducible_rem37 : Irreducible rem37 := by
   have ht : ∀ z : ZMod 37, 4*(1+36*z+36*z^2)≠0 := by decide +kernel
   exact ht x (by simpa [rem37, Polynomial.IsRoot,eval_ofNat] using h)
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 8000000 in
 private theorem irreducible_quad19 : Irreducible (quad19 (ZMod 19)) := by
   have h0 : quad19 (ZMod 19)≠0 := by
     intro h; have d := quad19_degree; rw [h,natDegree_zero] at d; omega
@@ -1775,7 +1511,6 @@ private theorem irreducible_quad19 : Irreducible (quad19 (ZMod 19)) := by
   have ht : ∀ z : ZMod 19, z^2+(z+9)≠0 := by decide +kernel
   exact ht x (by simpa [quad19,Polynomial.IsRoot] using h)
 
-set_option maxRecDepth 30000 in
 private theorem irreducible39_of_residues
     (cp : ap (ZMod 37) 39=(X-C 9)^37*(C 4*(1+36*X+36*X^2)))
     (cq : ap (ZMod 19) 39=(X^2+(X+C 9))^19*(C 36*(1+4*X))) :
@@ -1813,7 +1548,6 @@ private theorem irreducible39_of_residues
   · exact irreducible_rem37
   · rw [rem19_degree,rem37_degree]; decide
 
-set_option maxRecDepth 30000 in
 theorem case39 : Irreducible (OMA.S_oeis_a005259.aperyPoly 39) :=
   irreducible39_of_residues factor37 factor19
 

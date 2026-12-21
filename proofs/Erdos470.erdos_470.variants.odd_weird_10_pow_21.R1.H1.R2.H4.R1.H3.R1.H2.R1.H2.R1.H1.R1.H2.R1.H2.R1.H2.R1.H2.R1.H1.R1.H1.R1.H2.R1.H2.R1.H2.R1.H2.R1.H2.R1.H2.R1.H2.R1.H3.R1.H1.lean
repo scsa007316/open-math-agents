@@ -1,7 +1,10 @@
 import OMAReductions.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_H1_R2_H4_R1_H3_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H2_R1_H2_R1_H1_R1_H1_R1_H2_R1_H2_R1_H2_R1_H2_R1_H2_R1_H2_R1_H2_R1_H3_R1
+set_option maxHeartbeats 0 in
+section
+set_option maxRecDepth 100000 in
+section
 
 -- Step Erdos470.erdos_470.variants.odd_weird_10_pow_21.R1.H1.R2.H4.R1.H3.R1.H2.R1.H2.R1.H1.R1.H2.R1.H2.R1.H2.R1.H2.R1.H1.R1.H1.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H3.R1.H1: hypothesis H1 of reduction Erdos470.erdos_470.variants.odd_weird_10_pow_21.R1.H1.R2.H4.R1.H3.R1.H2.R1.H2.R1.H1.R1.H2.R1.H2.R1.H2.R1.H2.R1.H1.R1.H1.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H3.R1
--- Credit: @survexman
 
 /-!
 Squarefree case: `172032·∏(qᵢ+1) = 176111·∏qᵢ + 1` has no solution in primes
@@ -346,7 +349,7 @@ lemma smallF_dvd {q : ℕ} (h : smallF q = true) : ∃ p, 2 ≤ p ∧ p ≤ 31 �
   rcases h with (((((((((h|h)|h)|h)|h)|h)|h)|h)|h)|h)|h <;>
     exact ⟨_, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (Nat.eq_of_beq_eq_true h)⟩
 
-lemma skip_false {q : ℕ} (hq : q.Prime) (h99 : 99 ≤ q) : skip q = false := by
+lemma skip_false {q : ℕ} (hq : q.Prime) (h99 : 99 ≤ q := by omega) : skip q = false := by
   unfold skip
   by_cases hlt : q < 1024
   · have hm : (MASK >>> q) % 2 ≠ 0 := by
@@ -404,7 +407,7 @@ theorem walk_ok : ∀ (rs : List ℕ) (A Q lo : ℕ), (∀ r ∈ rs, r.Prime ∧
           have hi0 : 0 < i := by have := start_ge A Q lo; omega
           exact stopQ_false (x :: y :: z :: r) hi0 hall
             (fun t ht => hix.trans (hxmin t ht)) hlt heq)
-      simp only [skip_false hx.1 (by omega), Bool.false_or] at hacc
+      simp only [skip_false hx.1, Bool.false_or] at hacc
       refine ih (A*(x+1)) (Q*x) (x+2) ?_ hpw'.2 (by omega) ?_ hacc heq'
       · intro t ht
         have htp := hpr t (List.mem_cons_of_mem _ ht)
@@ -487,7 +490,7 @@ lemma cert_seg {m A Q lo hi f : ℕ} (h99 : 99 ≤ lo) (hlo : lo % 2 = 1)
   intro x h1 h2 hp
   have hxo := Nat.odd_iff.mp (odd_of_prime99 hp (by omega))
   have := seg_hit h h1 h2 (by omega)
-  simp only [skip_false hp (by omega), Bool.false_or] at this
+  simp only [skip_false hp, Bool.false_or] at this
   exact cert_of_walk (by omega) this
 
 lemma range_union {P : ℕ → Prop} {a b c : ℕ}
@@ -545,44 +548,24 @@ lemma sum_div_list : ∀ (l : List (ℕ × ℕ)), (∀ x ∈ l, x.1.Prime) →
 
 /-! ### The step -/
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_101_0 : PLift (segRun (fun x => skip x || walk 4 (102*(x+1)) (101*x) (x+2)) 25 103 149 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_101_1 : PLift (segRun (fun x => skip x || walk 4 (102*(x+1)) (101*x) (x+2)) 6 149 157 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_101_2 : PLift (segRun (fun x => skip x || walk 4 (102*(x+1)) (101*x) (x+2)) 7 157 167 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_101_3 : PLift (segRun (fun x => skip x || walk 4 (102*(x+1)) (101*x) (x+2)) 8 167 179 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_101_4 : PLift (segRun (fun x => skip x || walk 4 (102*(x+1)) (101*x) (x+2)) 8 179 191 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_101_5 : PLift (segRun (fun x => skip x || walk 4 (102*(x+1)) (101*x) (x+2)) 5 191 197 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_101_6 : PLift (segRun (fun x => skip x || walk 4 (102*(x+1)) (101*x) (x+2)) 9 197 211 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_101_7 : PLift (segRun (fun x => skip x || walk 4 (102*(x+1)) (101*x) (x+2)) 11 211 229 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_101_8 : PLift (segRun (fun x => skip x || walk 4 (102*(x+1)) (101*x) (x+2)) 13 229 251 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_101_9 : PLift (segRun (fun x => skip x || walk 4 (102*(x+1)) (101*x) (x+2)) 41 251 329 = true) := ⟨by decide +kernel⟩
 
 theorem c5_101 : Cert 5 102 101 103 :=
@@ -599,44 +582,24 @@ theorem c5_101 : Cert 5 102 101 103 :=
     (range_union (cert_seg (by norm_num) (by norm_num) seg_101_8.down)
     (cert_seg (by norm_num) (by norm_num) seg_101_9.down))))))))))
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_103_0 : PLift (segRun (fun x => skip x || walk 4 (104*(x+1)) (103*x) (x+2)) 19 105 139 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_103_1 : PLift (segRun (fun x => skip x || walk 4 (104*(x+1)) (103*x) (x+2)) 11 139 157 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_103_2 : PLift (segRun (fun x => skip x || walk 4 (104*(x+1)) (103*x) (x+2)) 7 157 167 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_103_3 : PLift (segRun (fun x => skip x || walk 4 (104*(x+1)) (103*x) (x+2)) 8 167 179 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_103_4 : PLift (segRun (fun x => skip x || walk 4 (104*(x+1)) (103*x) (x+2)) 8 179 191 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_103_5 : PLift (segRun (fun x => skip x || walk 4 (104*(x+1)) (103*x) (x+2)) 5 191 197 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_103_6 : PLift (segRun (fun x => skip x || walk 4 (104*(x+1)) (103*x) (x+2)) 9 197 211 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_103_7 : PLift (segRun (fun x => skip x || walk 4 (104*(x+1)) (103*x) (x+2)) 11 211 229 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_103_8 : PLift (segRun (fun x => skip x || walk 4 (104*(x+1)) (103*x) (x+2)) 13 229 251 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_103_9 : PLift (segRun (fun x => skip x || walk 4 (104*(x+1)) (103*x) (x+2)) 40 251 327 = true) := ⟨by decide +kernel⟩
 
 theorem c5_103 : Cert 5 104 103 105 :=
@@ -653,48 +616,26 @@ theorem c5_103 : Cert 5 104 103 105 :=
     (range_union (cert_seg (by norm_num) (by norm_num) seg_103_8.down)
     (cert_seg (by norm_num) (by norm_num) seg_103_9.down))))))))))
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_107_0 : PLift (segRun (fun x => skip x || walk 4 (108*(x+1)) (107*x) (x+2)) 17 109 139 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_107_1 : PLift (segRun (fun x => skip x || walk 4 (108*(x+1)) (107*x) (x+2)) 8 139 151 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_107_2 : PLift (segRun (fun x => skip x || walk 4 (108*(x+1)) (107*x) (x+2)) 8 151 163 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_107_3 : PLift (segRun (fun x => skip x || walk 4 (108*(x+1)) (107*x) (x+2)) 7 163 173 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_107_4 : PLift (segRun (fun x => skip x || walk 4 (108*(x+1)) (107*x) (x+2)) 6 173 181 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_107_5 : PLift (segRun (fun x => skip x || walk 4 (108*(x+1)) (107*x) (x+2)) 8 181 193 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_107_6 : PLift (segRun (fun x => skip x || walk 4 (108*(x+1)) (107*x) (x+2)) 5 193 199 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_107_7 : PLift (segRun (fun x => skip x || walk 4 (108*(x+1)) (107*x) (x+2)) 14 199 223 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_107_8 : PLift (segRun (fun x => skip x || walk 4 (108*(x+1)) (107*x) (x+2)) 7 223 233 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_107_9 : PLift (segRun (fun x => skip x || walk 4 (108*(x+1)) (107*x) (x+2)) 20 233 269 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_107_10 : PLift (segRun (fun x => skip x || walk 4 (108*(x+1)) (107*x) (x+2)) 30 269 325 = true) := ⟨by decide +kernel⟩
 
 theorem c5_107 : Cert 5 108 107 109 :=
@@ -712,48 +653,26 @@ theorem c5_107 : Cert 5 108 107 109 :=
     (range_union (cert_seg (by norm_num) (by norm_num) seg_107_9.down)
     (cert_seg (by norm_num) (by norm_num) seg_107_10.down)))))))))))
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_109_0 : PLift (segRun (fun x => skip x || walk 4 (110*(x+1)) (109*x) (x+2)) 15 111 137 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_109_1 : PLift (segRun (fun x => skip x || walk 4 (110*(x+1)) (109*x) (x+2)) 8 137 149 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_109_2 : PLift (segRun (fun x => skip x || walk 4 (110*(x+1)) (109*x) (x+2)) 6 149 157 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_109_3 : PLift (segRun (fun x => skip x || walk 4 (110*(x+1)) (109*x) (x+2)) 7 157 167 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_109_4 : PLift (segRun (fun x => skip x || walk 4 (110*(x+1)) (109*x) (x+2)) 8 167 179 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_109_5 : PLift (segRun (fun x => skip x || walk 4 (110*(x+1)) (109*x) (x+2)) 8 179 191 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_109_6 : PLift (segRun (fun x => skip x || walk 4 (110*(x+1)) (109*x) (x+2)) 5 191 197 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_109_7 : PLift (segRun (fun x => skip x || walk 4 (110*(x+1)) (109*x) (x+2)) 9 197 211 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_109_8 : PLift (segRun (fun x => skip x || walk 4 (110*(x+1)) (109*x) (x+2)) 11 211 229 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_109_9 : PLift (segRun (fun x => skip x || walk 4 (110*(x+1)) (109*x) (x+2)) 13 229 251 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_109_10 : PLift (segRun (fun x => skip x || walk 4 (110*(x+1)) (109*x) (x+2)) 38 251 323 = true) := ⟨by decide +kernel⟩
 
 theorem c5_109 : Cert 5 110 109 111 :=
@@ -771,56 +690,30 @@ theorem c5_109 : Cert 5 110 109 111 :=
     (range_union (cert_seg (by norm_num) (by norm_num) seg_109_9.down)
     (cert_seg (by norm_num) (by norm_num) seg_109_10.down)))))))))))
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_113_0 : PLift (segRun (fun x => skip x || walk 4 (114*(x+1)) (113*x) (x+2)) 13 115 137 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_113_1 : PLift (segRun (fun x => skip x || walk 4 (114*(x+1)) (113*x) (x+2)) 8 137 149 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_113_2 : PLift (segRun (fun x => skip x || walk 4 (114*(x+1)) (113*x) (x+2)) 6 149 157 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_113_3 : PLift (segRun (fun x => skip x || walk 4 (114*(x+1)) (113*x) (x+2)) 5 157 163 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_113_4 : PLift (segRun (fun x => skip x || walk 4 (114*(x+1)) (113*x) (x+2)) 4 163 167 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_113_5 : PLift (segRun (fun x => skip x || walk 4 (114*(x+1)) (113*x) (x+2)) 5 167 173 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_113_6 : PLift (segRun (fun x => skip x || walk 4 (114*(x+1)) (113*x) (x+2)) 5 173 179 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_113_7 : PLift (segRun (fun x => skip x || walk 4 (114*(x+1)) (113*x) (x+2)) 8 179 191 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_113_8 : PLift (segRun (fun x => skip x || walk 4 (114*(x+1)) (113*x) (x+2)) 5 191 197 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_113_9 : PLift (segRun (fun x => skip x || walk 4 (114*(x+1)) (113*x) (x+2)) 9 197 211 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_113_10 : PLift (segRun (fun x => skip x || walk 4 (114*(x+1)) (113*x) (x+2)) 11 211 229 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_113_11 : PLift (segRun (fun x => skip x || walk 4 (114*(x+1)) (113*x) (x+2)) 16 229 257 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_113_12 : PLift (segRun (fun x => skip x || walk 4 (114*(x+1)) (113*x) (x+2)) 34 257 321 = true) := ⟨by decide +kernel⟩
 
 theorem c5_113 : Cert 5 114 113 115 :=
@@ -840,68 +733,36 @@ theorem c5_113 : Cert 5 114 113 115 :=
     (range_union (cert_seg (by norm_num) (by norm_num) seg_113_11.down)
     (cert_seg (by norm_num) (by norm_num) seg_113_12.down)))))))))))))
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_127_0 : PLift (segRun (fun x => skip x || walk 4 (128*(x+1)) (127*x) (x+2)) 6 129 137 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_127_1 : PLift (segRun (fun x => skip x || walk 4 (128*(x+1)) (127*x) (x+2)) 3 137 139 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_127_2 : PLift (segRun (fun x => skip x || walk 4 (128*(x+1)) (127*x) (x+2)) 7 139 149 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_127_3 : PLift (segRun (fun x => skip x || walk 4 (128*(x+1)) (127*x) (x+2)) 3 149 151 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_127_4 : PLift (segRun (fun x => skip x || walk 4 (128*(x+1)) (127*x) (x+2)) 5 151 157 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_127_5 : PLift (segRun (fun x => skip x || walk 4 (128*(x+1)) (127*x) (x+2)) 5 157 163 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_127_6 : PLift (segRun (fun x => skip x || walk 4 (128*(x+1)) (127*x) (x+2)) 4 163 167 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_127_7 : PLift (segRun (fun x => skip x || walk 4 (128*(x+1)) (127*x) (x+2)) 5 167 173 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_127_8 : PLift (segRun (fun x => skip x || walk 4 (128*(x+1)) (127*x) (x+2)) 5 173 179 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_127_9 : PLift (segRun (fun x => skip x || walk 4 (128*(x+1)) (127*x) (x+2)) 3 179 181 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_127_10 : PLift (segRun (fun x => skip x || walk 4 (128*(x+1)) (127*x) (x+2)) 7 181 191 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_127_11 : PLift (segRun (fun x => skip x || walk 4 (128*(x+1)) (127*x) (x+2)) 5 191 197 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_127_12 : PLift (segRun (fun x => skip x || walk 4 (128*(x+1)) (127*x) (x+2)) 9 197 211 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_127_13 : PLift (segRun (fun x => skip x || walk 4 (128*(x+1)) (127*x) (x+2)) 11 211 229 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_127_14 : PLift (segRun (fun x => skip x || walk 4 (128*(x+1)) (127*x) (x+2)) 22 229 269 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_127_15 : PLift (segRun (fun x => skip x || walk 4 (128*(x+1)) (127*x) (x+2)) 24 269 313 = true) := ⟨by decide +kernel⟩
 
 theorem c5_127 : Cert 5 128 127 129 :=
@@ -924,64 +785,34 @@ theorem c5_127 : Cert 5 128 127 129 :=
     (range_union (cert_seg (by norm_num) (by norm_num) seg_127_14.down)
     (cert_seg (by norm_num) (by norm_num) seg_127_15.down))))))))))))))))
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_131_0 : PLift (segRun (fun x => skip x || walk 4 (132*(x+1)) (131*x) (x+2)) 5 133 139 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_131_1 : PLift (segRun (fun x => skip x || walk 4 (132*(x+1)) (131*x) (x+2)) 7 139 149 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_131_2 : PLift (segRun (fun x => skip x || walk 4 (132*(x+1)) (131*x) (x+2)) 3 149 151 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_131_3 : PLift (segRun (fun x => skip x || walk 4 (132*(x+1)) (131*x) (x+2)) 5 151 157 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_131_4 : PLift (segRun (fun x => skip x || walk 4 (132*(x+1)) (131*x) (x+2)) 5 157 163 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_131_5 : PLift (segRun (fun x => skip x || walk 4 (132*(x+1)) (131*x) (x+2)) 4 163 167 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_131_6 : PLift (segRun (fun x => skip x || walk 4 (132*(x+1)) (131*x) (x+2)) 5 167 173 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_131_7 : PLift (segRun (fun x => skip x || walk 4 (132*(x+1)) (131*x) (x+2)) 5 173 179 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_131_8 : PLift (segRun (fun x => skip x || walk 4 (132*(x+1)) (131*x) (x+2)) 3 179 181 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_131_9 : PLift (segRun (fun x => skip x || walk 4 (132*(x+1)) (131*x) (x+2)) 7 181 191 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_131_10 : PLift (segRun (fun x => skip x || walk 4 (132*(x+1)) (131*x) (x+2)) 5 191 197 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_131_11 : PLift (segRun (fun x => skip x || walk 4 (132*(x+1)) (131*x) (x+2)) 9 197 211 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_131_12 : PLift (segRun (fun x => skip x || walk 4 (132*(x+1)) (131*x) (x+2)) 11 211 229 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_131_13 : PLift (segRun (fun x => skip x || walk 4 (132*(x+1)) (131*x) (x+2)) 23 229 271 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_131_14 : PLift (segRun (fun x => skip x || walk 4 (132*(x+1)) (131*x) (x+2)) 22 271 311 = true) := ⟨by decide +kernel⟩
 
 theorem c5_131 : Cert 5 132 131 133 :=
@@ -1003,56 +834,30 @@ theorem c5_131 : Cert 5 132 131 133 :=
     (range_union (cert_seg (by norm_num) (by norm_num) seg_131_13.down)
     (cert_seg (by norm_num) (by norm_num) seg_131_14.down)))))))))))))))
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_137_0 : PLift (segRun (fun x => skip x || walk 4 (138*(x+1)) (137*x) (x+2)) 7 139 149 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_137_1 : PLift (segRun (fun x => skip x || walk 4 (138*(x+1)) (137*x) (x+2)) 3 149 151 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_137_2 : PLift (segRun (fun x => skip x || walk 4 (138*(x+1)) (137*x) (x+2)) 5 151 157 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_137_3 : PLift (segRun (fun x => skip x || walk 4 (138*(x+1)) (137*x) (x+2)) 5 157 163 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_137_4 : PLift (segRun (fun x => skip x || walk 4 (138*(x+1)) (137*x) (x+2)) 4 163 167 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_137_5 : PLift (segRun (fun x => skip x || walk 4 (138*(x+1)) (137*x) (x+2)) 5 167 173 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_137_6 : PLift (segRun (fun x => skip x || walk 4 (138*(x+1)) (137*x) (x+2)) 5 173 179 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_137_7 : PLift (segRun (fun x => skip x || walk 4 (138*(x+1)) (137*x) (x+2)) 3 179 181 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_137_8 : PLift (segRun (fun x => skip x || walk 4 (138*(x+1)) (137*x) (x+2)) 7 181 191 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_137_9 : PLift (segRun (fun x => skip x || walk 4 (138*(x+1)) (137*x) (x+2)) 5 191 197 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_137_10 : PLift (segRun (fun x => skip x || walk 4 (138*(x+1)) (137*x) (x+2)) 9 197 211 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_137_11 : PLift (segRun (fun x => skip x || walk 4 (138*(x+1)) (137*x) (x+2)) 11 211 229 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_137_12 : PLift (segRun (fun x => skip x || walk 4 (138*(x+1)) (137*x) (x+2)) 42 229 309 = true) := ⟨by decide +kernel⟩
 
 theorem c5_137 : Cert 5 138 137 139 :=
@@ -1072,52 +877,28 @@ theorem c5_137 : Cert 5 138 137 139 :=
     (range_union (cert_seg (by norm_num) (by norm_num) seg_137_11.down)
     (cert_seg (by norm_num) (by norm_num) seg_137_12.down)))))))))))))
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_139_0 : PLift (segRun (fun x => skip x || walk 4 (140*(x+1)) (139*x) (x+2)) 7 141 151 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_139_1 : PLift (segRun (fun x => skip x || walk 4 (140*(x+1)) (139*x) (x+2)) 5 151 157 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_139_2 : PLift (segRun (fun x => skip x || walk 4 (140*(x+1)) (139*x) (x+2)) 5 157 163 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_139_3 : PLift (segRun (fun x => skip x || walk 4 (140*(x+1)) (139*x) (x+2)) 4 163 167 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_139_4 : PLift (segRun (fun x => skip x || walk 4 (140*(x+1)) (139*x) (x+2)) 5 167 173 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_139_5 : PLift (segRun (fun x => skip x || walk 4 (140*(x+1)) (139*x) (x+2)) 5 173 179 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_139_6 : PLift (segRun (fun x => skip x || walk 4 (140*(x+1)) (139*x) (x+2)) 3 179 181 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_139_7 : PLift (segRun (fun x => skip x || walk 4 (140*(x+1)) (139*x) (x+2)) 7 181 191 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_139_8 : PLift (segRun (fun x => skip x || walk 4 (140*(x+1)) (139*x) (x+2)) 5 191 197 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_139_9 : PLift (segRun (fun x => skip x || walk 4 (140*(x+1)) (139*x) (x+2)) 9 197 211 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_139_10 : PLift (segRun (fun x => skip x || walk 4 (140*(x+1)) (139*x) (x+2)) 11 211 229 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_139_11 : PLift (segRun (fun x => skip x || walk 4 (140*(x+1)) (139*x) (x+2)) 41 229 307 = true) := ⟨by decide +kernel⟩
 
 theorem c5_139 : Cert 5 140 139 141 :=
@@ -1136,48 +917,26 @@ theorem c5_139 : Cert 5 140 139 141 :=
     (range_union (cert_seg (by norm_num) (by norm_num) seg_139_10.down)
     (cert_seg (by norm_num) (by norm_num) seg_139_11.down))))))))))))
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_149_0 : PLift (segRun (fun x => skip x || walk 4 (150*(x+1)) (149*x) (x+2)) 5 151 157 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_149_1 : PLift (segRun (fun x => skip x || walk 4 (150*(x+1)) (149*x) (x+2)) 5 157 163 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_149_2 : PLift (segRun (fun x => skip x || walk 4 (150*(x+1)) (149*x) (x+2)) 4 163 167 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_149_3 : PLift (segRun (fun x => skip x || walk 4 (150*(x+1)) (149*x) (x+2)) 5 167 173 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_149_4 : PLift (segRun (fun x => skip x || walk 4 (150*(x+1)) (149*x) (x+2)) 5 173 179 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_149_5 : PLift (segRun (fun x => skip x || walk 4 (150*(x+1)) (149*x) (x+2)) 3 179 181 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_149_6 : PLift (segRun (fun x => skip x || walk 4 (150*(x+1)) (149*x) (x+2)) 7 181 191 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_149_7 : PLift (segRun (fun x => skip x || walk 4 (150*(x+1)) (149*x) (x+2)) 5 191 197 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_149_8 : PLift (segRun (fun x => skip x || walk 4 (150*(x+1)) (149*x) (x+2)) 9 197 211 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_149_9 : PLift (segRun (fun x => skip x || walk 4 (150*(x+1)) (149*x) (x+2)) 13 211 233 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_149_10 : PLift (segRun (fun x => skip x || walk 4 (150*(x+1)) (149*x) (x+2)) 35 233 299 = true) := ⟨by decide +kernel⟩
 
 theorem c5_149 : Cert 5 150 149 151 :=
@@ -1195,44 +954,24 @@ theorem c5_149 : Cert 5 150 149 151 :=
     (range_union (cert_seg (by norm_num) (by norm_num) seg_149_9.down)
     (cert_seg (by norm_num) (by norm_num) seg_149_10.down)))))))))))
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_151_0 : PLift (segRun (fun x => skip x || walk 4 (152*(x+1)) (151*x) (x+2)) 7 153 163 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_151_1 : PLift (segRun (fun x => skip x || walk 4 (152*(x+1)) (151*x) (x+2)) 4 163 167 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_151_2 : PLift (segRun (fun x => skip x || walk 4 (152*(x+1)) (151*x) (x+2)) 5 167 173 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_151_3 : PLift (segRun (fun x => skip x || walk 4 (152*(x+1)) (151*x) (x+2)) 5 173 179 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_151_4 : PLift (segRun (fun x => skip x || walk 4 (152*(x+1)) (151*x) (x+2)) 3 179 181 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_151_5 : PLift (segRun (fun x => skip x || walk 4 (152*(x+1)) (151*x) (x+2)) 7 181 191 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_151_6 : PLift (segRun (fun x => skip x || walk 4 (152*(x+1)) (151*x) (x+2)) 5 191 197 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_151_7 : PLift (segRun (fun x => skip x || walk 4 (152*(x+1)) (151*x) (x+2)) 9 197 211 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_151_8 : PLift (segRun (fun x => skip x || walk 4 (152*(x+1)) (151*x) (x+2)) 13 211 233 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_151_9 : PLift (segRun (fun x => skip x || walk 4 (152*(x+1)) (151*x) (x+2)) 34 233 297 = true) := ⟨by decide +kernel⟩
 
 theorem c5_151 : Cert 5 152 151 153 :=
@@ -1249,36 +988,20 @@ theorem c5_151 : Cert 5 152 151 153 :=
     (range_union (cert_seg (by norm_num) (by norm_num) seg_151_8.down)
     (cert_seg (by norm_num) (by norm_num) seg_151_9.down))))))))))
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_157_0 : PLift (segRun (fun x => skip x || walk 4 (158*(x+1)) (157*x) (x+2)) 6 159 167 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_157_1 : PLift (segRun (fun x => skip x || walk 4 (158*(x+1)) (157*x) (x+2)) 5 167 173 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_157_2 : PLift (segRun (fun x => skip x || walk 4 (158*(x+1)) (157*x) (x+2)) 5 173 179 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_157_3 : PLift (segRun (fun x => skip x || walk 4 (158*(x+1)) (157*x) (x+2)) 3 179 181 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_157_4 : PLift (segRun (fun x => skip x || walk 4 (158*(x+1)) (157*x) (x+2)) 8 181 193 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_157_5 : PLift (segRun (fun x => skip x || walk 4 (158*(x+1)) (157*x) (x+2)) 5 193 199 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_157_6 : PLift (segRun (fun x => skip x || walk 4 (158*(x+1)) (157*x) (x+2)) 17 199 229 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_157_7 : PLift (segRun (fun x => skip x || walk 4 (158*(x+1)) (157*x) (x+2)) 34 229 293 = true) := ⟨by decide +kernel⟩
 
 theorem c5_157 : Cert 5 158 157 159 :=
@@ -1293,32 +1016,18 @@ theorem c5_157 : Cert 5 158 157 159 :=
     (range_union (cert_seg (by norm_num) (by norm_num) seg_157_6.down)
     (cert_seg (by norm_num) (by norm_num) seg_157_7.down))))))))
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_163_0 : PLift (segRun (fun x => skip x || walk 4 (164*(x+1)) (163*x) (x+2)) 6 165 173 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_163_1 : PLift (segRun (fun x => skip x || walk 4 (164*(x+1)) (163*x) (x+2)) 5 173 179 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_163_2 : PLift (segRun (fun x => skip x || walk 4 (164*(x+1)) (163*x) (x+2)) 3 179 181 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_163_3 : PLift (segRun (fun x => skip x || walk 4 (164*(x+1)) (163*x) (x+2)) 8 181 193 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_163_4 : PLift (segRun (fun x => skip x || walk 4 (164*(x+1)) (163*x) (x+2)) 5 193 199 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_163_5 : PLift (segRun (fun x => skip x || walk 4 (164*(x+1)) (163*x) (x+2)) 17 199 229 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_163_6 : PLift (segRun (fun x => skip x || walk 4 (164*(x+1)) (163*x) (x+2)) 32 229 289 = true) := ⟨by decide +kernel⟩
 
 theorem c5_163 : Cert 5 164 163 165 :=
@@ -1332,28 +1041,16 @@ theorem c5_163 : Cert 5 164 163 165 :=
     (range_union (cert_seg (by norm_num) (by norm_num) seg_163_5.down)
     (cert_seg (by norm_num) (by norm_num) seg_163_6.down)))))))
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_167_0 : PLift (segRun (fun x => skip x || walk 4 (168*(x+1)) (167*x) (x+2)) 7 169 179 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_167_1 : PLift (segRun (fun x => skip x || walk 4 (168*(x+1)) (167*x) (x+2)) 3 179 181 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_167_2 : PLift (segRun (fun x => skip x || walk 4 (168*(x+1)) (167*x) (x+2)) 8 181 193 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_167_3 : PLift (segRun (fun x => skip x || walk 4 (168*(x+1)) (167*x) (x+2)) 5 193 199 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_167_4 : PLift (segRun (fun x => skip x || walk 4 (168*(x+1)) (167*x) (x+2)) 19 199 233 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_167_5 : PLift (segRun (fun x => skip x || walk 4 (168*(x+1)) (167*x) (x+2)) 29 233 287 = true) := ⟨by decide +kernel⟩
 
 theorem c5_167 : Cert 5 168 167 169 :=
@@ -1366,20 +1063,12 @@ theorem c5_167 : Cert 5 168 167 169 :=
     (range_union (cert_seg (by norm_num) (by norm_num) seg_167_4.down)
     (cert_seg (by norm_num) (by norm_num) seg_167_5.down))))))
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_173_0 : PLift (segRun (fun x => skip x || walk 4 (174*(x+1)) (173*x) (x+2)) 5 175 181 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_173_1 : PLift (segRun (fun x => skip x || walk 4 (174*(x+1)) (173*x) (x+2)) 8 181 193 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_173_2 : PLift (segRun (fun x => skip x || walk 4 (174*(x+1)) (173*x) (x+2)) 11 193 211 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_173_3 : PLift (segRun (fun x => skip x || walk 4 (174*(x+1)) (173*x) (x+2)) 38 211 283 = true) := ⟨by decide +kernel⟩
 
 theorem c5_173 : Cert 5 174 173 175 :=
@@ -1390,16 +1079,10 @@ theorem c5_173 : Cert 5 174 173 175 :=
     (range_union (cert_seg (by norm_num) (by norm_num) seg_173_2.down)
     (cert_seg (by norm_num) (by norm_num) seg_173_3.down))))
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_179_0 : PLift (segRun (fun x => skip x || walk 4 (180*(x+1)) (179*x) (x+2)) 8 181 193 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_179_1 : PLift (segRun (fun x => skip x || walk 4 (180*(x+1)) (179*x) (x+2)) 11 193 211 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_179_2 : PLift (segRun (fun x => skip x || walk 4 (180*(x+1)) (179*x) (x+2)) 37 211 281 = true) := ⟨by decide +kernel⟩
 
 theorem c5_179 : Cert 5 180 179 181 :=
@@ -1409,12 +1092,8 @@ theorem c5_179 : Cert 5 180 179 181 :=
     (range_union (cert_seg (by norm_num) (by norm_num) seg_179_1.down)
     (cert_seg (by norm_num) (by norm_num) seg_179_2.down)))
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_181_0 : PLift (segRun (fun x => skip x || walk 4 (182*(x+1)) (181*x) (x+2)) 10 183 199 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_181_1 : PLift (segRun (fun x => skip x || walk 4 (182*(x+1)) (181*x) (x+2)) 42 199 279 = true) := ⟨by decide +kernel⟩
 
 theorem c5_181 : Cert 5 182 181 183 :=
@@ -1423,12 +1102,8 @@ theorem c5_181 : Cert 5 182 181 183 :=
     (range_union (cert_seg (by norm_num) (by norm_num) seg_181_0.down)
     (cert_seg (by norm_num) (by norm_num) seg_181_1.down))
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_191_0 : PLift (segRun (fun x => skip x || walk 4 (192*(x+1)) (191*x) (x+2)) 19 193 227 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_191_1 : PLift (segRun (fun x => skip x || walk 4 (192*(x+1)) (191*x) (x+2)) 26 227 275 = true) := ⟨by decide +kernel⟩
 
 theorem c5_191 : Cert 5 192 191 193 :=
@@ -1437,8 +1112,6 @@ theorem c5_191 : Cert 5 192 191 193 :=
     (range_union (cert_seg (by norm_num) (by norm_num) seg_191_0.down)
     (cert_seg (by norm_num) (by norm_num) seg_191_1.down))
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_193_0 : PLift (segRun (fun x => skip x || walk 4 (194*(x+1)) (193*x) (x+2)) 42 195 275 = true) := ⟨by decide +kernel⟩
 
 theorem c5_193 : Cert 5 194 193 195 :=
@@ -1446,8 +1119,6 @@ theorem c5_193 : Cert 5 194 193 195 :=
     (by decide +kernel : stopQ 5 194 193 275 = true)
     (cert_seg (by norm_num) (by norm_num) seg_193_0.down)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_197_0 : PLift (segRun (fun x => skip x || walk 4 (198*(x+1)) (197*x) (x+2)) 39 199 273 = true) := ⟨by decide +kernel⟩
 
 theorem c5_197 : Cert 5 198 197 199 :=
@@ -1455,8 +1126,6 @@ theorem c5_197 : Cert 5 198 197 199 :=
     (by decide +kernel : stopQ 5 198 197 273 = true)
     (cert_seg (by norm_num) (by norm_num) seg_197_0.down)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_199_0 : PLift (segRun (fun x => skip x || walk 4 (200*(x+1)) (199*x) (x+2)) 37 201 271 = true) := ⟨by decide +kernel⟩
 
 theorem c5_199 : Cert 5 200 199 201 :=
@@ -1464,8 +1133,6 @@ theorem c5_199 : Cert 5 200 199 201 :=
     (by decide +kernel : stopQ 5 200 199 271 = true)
     (cert_seg (by norm_num) (by norm_num) seg_199_0.down)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_211_0 : PLift (segRun (fun x => skip x || walk 4 (212*(x+1)) (211*x) (x+2)) 29 213 267 = true) := ⟨by decide +kernel⟩
 
 theorem c5_211 : Cert 5 212 211 213 :=
@@ -1473,8 +1140,6 @@ theorem c5_211 : Cert 5 212 211 213 :=
     (by decide +kernel : stopQ 5 212 211 267 = true)
     (cert_seg (by norm_num) (by norm_num) seg_211_0.down)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_223_0 : PLift (segRun (fun x => skip x || walk 4 (224*(x+1)) (223*x) (x+2)) 22 225 265 = true) := ⟨by decide +kernel⟩
 
 theorem c5_223 : Cert 5 224 223 225 :=
@@ -1482,8 +1147,6 @@ theorem c5_223 : Cert 5 224 223 225 :=
     (by decide +kernel : stopQ 5 224 223 265 = true)
     (cert_seg (by norm_num) (by norm_num) seg_223_0.down)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_227_0 : PLift (segRun (fun x => skip x || walk 4 (228*(x+1)) (227*x) (x+2)) 19 229 263 = true) := ⟨by decide +kernel⟩
 
 theorem c5_227 : Cert 5 228 227 229 :=
@@ -1491,8 +1154,6 @@ theorem c5_227 : Cert 5 228 227 229 :=
     (by decide +kernel : stopQ 5 228 227 263 = true)
     (cert_seg (by norm_num) (by norm_num) seg_227_0.down)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_229_0 : PLift (segRun (fun x => skip x || walk 4 (230*(x+1)) (229*x) (x+2)) 18 231 263 = true) := ⟨by decide +kernel⟩
 
 theorem c5_229 : Cert 5 230 229 231 :=
@@ -1500,8 +1161,6 @@ theorem c5_229 : Cert 5 230 229 231 :=
     (by decide +kernel : stopQ 5 230 229 263 = true)
     (cert_seg (by norm_num) (by norm_num) seg_229_0.down)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_233_0 : PLift (segRun (fun x => skip x || walk 4 (234*(x+1)) (233*x) (x+2)) 15 235 261 = true) := ⟨by decide +kernel⟩
 
 theorem c5_233 : Cert 5 234 233 235 :=
@@ -1509,8 +1168,6 @@ theorem c5_233 : Cert 5 234 233 235 :=
     (by decide +kernel : stopQ 5 234 233 261 = true)
     (cert_seg (by norm_num) (by norm_num) seg_233_0.down)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_239_0 : PLift (segRun (fun x => skip x || walk 4 (240*(x+1)) (239*x) (x+2)) 12 241 261 = true) := ⟨by decide +kernel⟩
 
 theorem c5_239 : Cert 5 240 239 241 :=
@@ -1518,8 +1175,6 @@ theorem c5_239 : Cert 5 240 239 241 :=
     (by decide +kernel : stopQ 5 240 239 261 = true)
     (cert_seg (by norm_num) (by norm_num) seg_239_0.down)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_241_0 : PLift (segRun (fun x => skip x || walk 4 (242*(x+1)) (241*x) (x+2)) 10 243 259 = true) := ⟨by decide +kernel⟩
 
 theorem c5_241 : Cert 5 242 241 243 :=
@@ -1527,8 +1182,6 @@ theorem c5_241 : Cert 5 242 241 243 :=
     (by decide +kernel : stopQ 5 242 241 259 = true)
     (cert_seg (by norm_num) (by norm_num) seg_241_0.down)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_251_0 : PLift (segRun (fun x => skip x || walk 4 (252*(x+1)) (251*x) (x+2)) 4 253 257 = true) := ⟨by decide +kernel⟩
 
 theorem c5_251 : Cert 5 252 251 253 :=

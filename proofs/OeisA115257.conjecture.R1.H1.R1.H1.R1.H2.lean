@@ -1,5 +1,9 @@
 import OMAReductions.R_OeisA115257_conjecture_R1_H1_R1_H1_R1
 import Mathlib
+set_option maxHeartbeats 40000000 in
+section
+set_option maxRecDepth 16000 in
+section
 
 /-
 Quadratic factors of the reciprocal binomial-square truncations.
@@ -91,7 +95,6 @@ lemma err_step (t n : ℕ) :
 
 -- Once the error is smaller than the main term, the coefficient ratio
 -- keeps the bound strict at all subsequent degrees.
-set_option maxHeartbeats 2000000 in
 lemma propagate (t n : ℕ) (ht : t < 256) (h : 2*t ≤ (256-t)*n)
     (he : err t n < 256 * mass n) : err t (n+1) < 256 * mass (n+1) := by
   have hmul : 512 * t * mass n < (256+t)*mass (n+1) := by
@@ -128,7 +131,6 @@ lemma F_step (i : ℕ) : F (i+1) = X * F i + C ((bin (i+1) : ℤ)) := by
 noncomputable def errorAt (n : ℕ) (z : ℂ) : ℂ :=
   (16-z) * 16^n * aeval z (F n) - 16 * mass n
 
-set_option maxHeartbeats 2000000 in
 lemma error_step (n : ℕ) (z : ℂ) :
     errorAt (n+1) z =
       z * (16 * errorAt n z + ((256 * mass n - mass (n+1) : ℕ) : ℂ)) := by
@@ -137,7 +139,6 @@ lemma error_step (n : ℕ) (z : ℂ) :
     Nat.cast_ofNat, Nat.cast_pow, pow_succ]
   ring
 
-set_option maxHeartbeats 2000000 in
 lemma error_norm (n t : ℕ) (z : ℂ) (hz : 16 * ‖z‖ ≤ t) :
     16 * ‖errorAt n z‖ ≤ err t n := by
   induction n with
@@ -155,7 +156,6 @@ lemma error_norm (n t : ℕ) (z : ℂ) (hz : 16 * ‖z‖ ≤ t) :
     rw [error_step, norm_mul, ← mul_assoc, err_step, Nat.cast_mul, Nat.cast_add]
     exact mul_le_mul hz h (norm_nonneg _) (Nat.cast_nonneg _)
 
-set_option maxHeartbeats 2000000 in
 lemma escape (n c : ℕ) (hc : c ≤ 254) (hn : cutoff c ≤ n) (z : ℂ)
     (hz : ‖z‖ ^ 2 ≤ (c:ℝ)) (hseed : err (radius c) (cutoff c) < 256 * mass (cutoff c)) :
     aeval z (F n) ≠ 0 := by
@@ -220,7 +220,6 @@ lemma residue_cast (a : ℤ) : (residue a : ZMod modulus) = -(a : ZMod modulus) 
   unfold residue
   rw [← Int.cast_natCast, Int.toNat_of_nonneg h, ZMod.intCast_mod, Int.cast_neg]
 
-set_option maxHeartbeats 2000000 in
 lemma shape {A : ℤ[X]} (ha : A.Monic) (hd : A.natDegree = 2) :
     A = X^2 + C (A.coeff 1) * X + C (A.coeff 0) := by
   have h2 := ha.coeff_natDegree
@@ -233,7 +232,6 @@ lemma shape {A : ℤ[X]} (ha : A.Monic) (hd : A.natDegree = 2) :
 
 abbrev Z := ZMod modulus
 
-set_option maxHeartbeats 2000000 in
 lemma horner_residue (A : ℤ[X]) (ha : A.Monic) (hd : A.natDegree = 2)
     (a c : ℕ) (ha' : a = residue (A.coeff 1)) (hc' : c = residue (A.coeff 0)) (n : ℕ) :
     A.map (Int.castRingHom Z) ∣ (F n).map (Int.castRingHom Z) -
@@ -263,7 +261,6 @@ lemma horner_residue (A : ℤ[X]) (ha : A.Monic) (hd : A.natDegree = 2)
     simp only [ZMod.natCast_mod, Nat.cast_add, Nat.cast_mul, map_natCast, map_add, map_mul]
     ring
 
-set_option maxHeartbeats 2000000 in
 lemma scan_excludes (A : ℤ[X]) (ha : A.Monic) (hd : A.natDegree = 2)
     (n : ℕ) (h : A ∣ F n) :
     let s := scan (residue (A.coeff 1)) (residue (A.coeff 0)) n
@@ -301,7 +298,6 @@ lemma scan_excludes (A : ℤ[X]) (ha : A.Monic) (hd : A.natDegree = 2)
       congrArg ZMod.val e
   exact ⟨eqzero u lt.1 cast0, eqzero v lt.2 cast1⟩
 
--- Source: @shayan621993, Left to Solve team note #2438551 on OeisA115257.conjecture.R1.H1.R1.H1.R1.H1.
 -- uses note #2438551
 theorem exists_prime_not_map_dvd_of_not_dvd {A F : ℤ[X]} (hA : A.Monic)
     (hn : ¬ A ∣ F) :
@@ -327,9 +323,7 @@ theorem exists_prime_not_map_dvd_of_not_dvd {A F : ℤ[X]} (hA : A.Monic)
   have hle := Nat.le_of_dvd (Int.natAbs_pos.mpr hi) dvdNat
   omega
 
-
 -- The product identity includes the case of a repeated complex root.
-set_option maxHeartbeats 2000000 in
 lemma small_root (A : ℤ[X]) (ha : A.Monic) (hd : A.natDegree = 2) :
     ∃ z : ℂ, aeval z A = 0 ∧ ‖z‖^2 ≤ ((A.coeff 0).natAbs : ℝ) := by
   let P := A.map (algebraMap ℤ ℂ)
@@ -362,128 +356,66 @@ lemma both_even (A : ℤ[X]) (h : A.map (Int.castRingHom (ZMod 2)) = X ^ 2) :
     exact (ZMod.intCast_zmod_eq_zero_iff_dvd _ 2).mp hcast
   exact ⟨aux 1 (by decide), aux 0 (by decide)⟩
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 40000000 in
 private theorem row0 : segment 0 0 255 = true := by decide +kernel
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 40000000 in
 private theorem row1 : segment 1 0 255 = true := by decide +kernel
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 40000000 in
 private theorem row2 : segment 2 0 255 = true := by decide +kernel
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 40000000 in
 private theorem row3 : segment 3 0 255 = true := by decide +kernel
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 40000000 in
 private theorem row4 : segment 4 0 255 = true := by decide +kernel
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 40000000 in
 private theorem row5 : segment 5 0 255 = true := by decide +kernel
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 40000000 in
 private theorem row6 : segment 6 0 255 = true := by decide +kernel
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 40000000 in
 private theorem row7 : segment 7 0 255 = true := by decide +kernel
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 40000000 in
 private theorem row8 : segment 8 0 255 = true := by decide +kernel
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 40000000 in
 private theorem row9 : segment 9 0 255 = true := by decide +kernel
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 40000000 in
 private theorem row10 : segment 10 0 255 = true := by decide +kernel
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 40000000 in
 private theorem row11 : segment 11 0 255 = true := by decide +kernel
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 40000000 in
 private theorem row12 : segment 12 0 255 = true := by decide +kernel
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 40000000 in
 private theorem row13 : segment 13 0 255 = true := by decide +kernel
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 40000000 in
 private theorem row14 : segment 14 0 255 = true := by decide +kernel
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 40000000 in
 private theorem row15 : segment 15 0 255 = true := by decide +kernel
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 40000000 in
 private theorem row16 : segment 16 0 255 = true := by decide +kernel
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 40000000 in
 private theorem row17 : segment 17 0 255 = true := by decide +kernel
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 40000000 in
 private theorem row18 : segment 18 0 255 = true := by decide +kernel
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 40000000 in
 private theorem row19 : segment 19 0 255 = true := by decide +kernel
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 40000000 in
 private theorem row20 : segment 20 0 255 = true := by decide +kernel
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 40000000 in
 private theorem row21 : segment 21 0 255 = true := by decide +kernel
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 40000000 in
 private theorem row22 : segment 22 0 255 = true := by decide +kernel
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 40000000 in
 private theorem row23 : segment 23 0 255 = true := by decide +kernel
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 40000000 in
 private theorem row24 : segment 24 0 255 = true := by decide +kernel
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 40000000 in
 private theorem row25 : segment 25 0 255 = true := by decide +kernel
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 40000000 in
 private theorem row26 : segment 26 0 255 = true := by decide +kernel
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 40000000 in
 private theorem row27 : segment 27 0 255 = true := by decide +kernel
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 40000000 in
 private theorem row28 : segment 28 0 255 = true := by decide +kernel
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 40000000 in
 private theorem row29 : segment 29 0 255 = true := by decide +kernel
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 40000000 in
 private theorem row30 : segment 30 0 255 = true := by decide +kernel
 
 theorem rectangular (i : ℕ) (hi : i < 31) : segment i 0 255 = true := by
@@ -520,36 +452,20 @@ theorem rectangular (i : ℕ) (hi : i < 31) : segment i 0 255 = true := by
   · exact row29
   · exact row30
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 30000000 in
 private theorem region128 : err 128 6 < 256 * mass 6 := by decide +kernel
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 30000000 in
 private theorem region192 : err 192 18 < 256 * mass 18 := by decide +kernel
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 30000000 in
 private theorem region224 : err 224 45 < 256 * mass 45 := by decide +kernel
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 30000000 in
 private theorem region240 : err 240 105 < 256 * mass 105 := by decide +kernel
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 30000000 in
 private theorem region248 : err 248 238 < 256 * mass 238 := by decide +kernel
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 30000000 in
 private theorem region252 : err 252 527 < 256 * mass 527 := by decide +kernel
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 30000000 in
 private theorem region254 : err 254 1155 < 256 * mass 1155 := by decide +kernel
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 30000000 in
 private theorem region255 : err 255 2507 < 256 * mass 2507 := by decide +kernel
 
 theorem start (c : ℕ) : err (radius c) (cutoff c) < 256 * mass (cutoff c) := by
@@ -567,7 +483,6 @@ theorem start (c : ℕ) : err (radius c) (cutoff c) < 256 * mass (cutoff c) := b
 end BinomialDisk
 
 open BinomialDisk in
-set_option maxHeartbeats 2000000 in
 theorem OMA.solution : OMA.R_OeisA115257_conjecture_R1_H1_R1_H1_R1.H2 := by
   intro n hn _ A ha hd hmod hb hc
   change ∃ p : ℕ, p.Prime ∧ ¬ A.map (Int.castRingHom (ZMod p)) ∣
