@@ -1,7 +1,11 @@
 import OMAReductions.R_oeis_a224418_R2
+open Bool (and_eq_true not_eq_false not_eq_true')
+open Multiset (le_iff_count mem_of_le)
+open ZMod (natCast_self)
+open List (cons_ne_nil length_cons reverse_cons)
+open Nat (beq beq_eq ble ble_eq blt blt_eq div_add_mod div_eq_of_lt eq_of_testBit_eq land mod_eq_of_lt mod_lt one_le_pow shiftRight_eq_div_pow testBit_and testBit_lt_two_pow)
 
 -- Step oeis-a224418.R2.H1: hypothesis H1 of reduction oeis-a224418.R2
--- Credit: @pankajarm
 -- Pure-GMP partition DP for p(0..400) + SWAR-GMP Kronecker/Barrett/Brent-Kung
 -- Rabin irreducibility verifier for n = 2..400.
 
@@ -14,10 +18,10 @@ open Finset Polynomial
 private def powNatGo : ℕ → ℕ → ℕ → ℕ → ℕ
   | 0, _, _, acc => acc
   | fuel + 1, b, e, acc =>
-    match Nat.beq e 0 with
+    match beq e 0 with
     | true => acc
     | false =>
-      let acc' := match Nat.beq (e % 2) 1 with
+      let acc' := match beq (e % 2) 1 with
         | true => acc * b
         | false => acc
       powNatGo fuel (b * b) (e / 2) acc'
@@ -31,14 +35,14 @@ private lemma powNatGo_eq : ∀ fuel b e acc : ℕ,
     subst h0; simp [powNatGo]
   | fuel + 1, b, e, acc, he => by
     unfold powNatGo
-    cases h0 : Nat.beq e 0
+    cases h0 : beq e 0
     · dsimp only
       have he2 : e / 2 < 2 ^ fuel := by
         have : 2 ^ (fuel + 1) = 2 ^ fuel * 2 := pow_succ 2 fuel
         omega
       rw [powNatGo_eq fuel (b * b) (e / 2) _ he2]
-      have hdiv : e = 2 * (e / 2) + e % 2 := (Nat.div_add_mod e 2).symm
-      have hr : e % 2 < 2 := Nat.mod_lt e (by decide)
+      have hdiv : e = 2 * (e / 2) + e % 2 := (div_add_mod e 2).symm
+      have hr : e % 2 < 2 := mod_lt e (by decide)
       have hsq : (b * b) ^ (e / 2) = b ^ (2 * (e / 2)) := by
         rw [show b * b = b ^ 2 by ring, ← pow_mul]
       rcases (by omega : e % 2 = 0 ∨ e % 2 = 1) with h | h
@@ -49,7 +53,7 @@ private lemma powNatGo_eq : ∀ fuel b e acc : ℕ,
         rw [hsq]
         conv_rhs => rw [hdiv, h, pow_add, pow_one]
         ring
-    · have he0 : e = 0 := Nat.beq_eq.mp h0
+    · have he0 : e = 0 := beq_eq.mp h0
       subst he0; simp
 
 private lemma pow2_eq (e : ℕ) (he : e < 2 ^ 25) : pow2 e = 2 ^ e := by
@@ -57,10 +61,10 @@ private lemma pow2_eq (e : ℕ) (he : e < 2 ^ 25) : pow2 e = 2 ^ e := by
   rw [powNatGo_eq 25 2 e 1 he, one_mul]
 
 private def Packed (W N : ℕ) (f : ℕ → ℕ) (V : ℕ) : Prop :=
-  V = ∑ n ∈ Finset.range N, f n * 2 ^ (W * n) ∧ ∀ n < N, f n < 2 ^ W
+  V = ∑ n ∈ range N, f n * 2 ^ (W * n) ∧ ∀ n < N, f n < 2 ^ W
 
 private lemma sum_lt_pow_of_lt (W : ℕ) (f : ℕ → ℕ) :
-    ∀ k : ℕ, (∀ i < k, f i < 2 ^ W) → ∑ i ∈ Finset.range k, f i * 2 ^ (W * i) < 2 ^ (W * k)
+    ∀ k : ℕ, (∀ i < k, f i < 2 ^ W) → ∑ i ∈ range k, f i * 2 ^ (W * i) < 2 ^ (W * k)
   | 0, _ => by simp
   | k + 1, hf => by
     rw [Finset.sum_range_succ]
@@ -69,7 +73,7 @@ private lemma sum_lt_pow_of_lt (W : ℕ) (f : ℕ → ℕ) :
     have hmul : f k * 2 ^ (W * k) ≤ (2 ^ W - 1) * 2 ^ (W * k) := Nat.mul_le_mul_right _ hk
     have hpow : 2 ^ (W * (k + 1)) = 2 ^ W * 2 ^ (W * k) := by
       rw [← pow_add, show W * (k + 1) = W + W * k by ring]
-    have h1 : 1 ≤ 2 ^ W := Nat.one_le_pow W 2 (by decide)
+    have h1 : 1 ≤ 2 ^ W := one_le_pow W 2 (by decide)
     have hsub : (2 ^ W - 1) * 2 ^ (W * k) + 2 ^ (W * k) = 2 ^ W * 2 ^ (W * k) := by
       rw [Nat.sub_mul, one_mul, Nat.sub_add_cancel]
       exact Nat.le_mul_of_pos_left _ (by omega)
@@ -79,29 +83,29 @@ private lemma packed_lane_div (W N : ℕ) (f : ℕ → ℕ) (V : ℕ) (hP : Pack
     (n : ℕ) (hn : n < N) :
     (V / 2 ^ (W * n)) % 2 ^ W = f n := by
   rcases hP with ⟨rfl, hlt⟩
-  have hsplit : ∑ i ∈ Finset.range N, f i * 2 ^ (W * i) =
-      (∑ i ∈ Finset.range n, f i * 2 ^ (W * i)) +
+  have hsplit : ∑ i ∈ range N, f i * 2 ^ (W * i) =
+      (∑ i ∈ range n, f i * 2 ^ (W * i)) +
       (f n * 2 ^ (W * n) +
-       (∑ j ∈ Finset.range (N - (n + 1)), f (n + 1 + j) * 2 ^ (W * j)) * 2 ^ (W * (n + 1))) := by
+       (∑ j ∈ range (N - (n + 1)), f (n + 1 + j) * 2 ^ (W * j)) * 2 ^ (W * (n + 1))) := by
     have hN : N = n + 1 + (N - (n + 1)) := by omega
-    conv_lhs => rw [hN, Finset.sum_range_add, Finset.sum_range_succ]
+    conv_lhs => rw [hN, sum_range_add, Finset.sum_range_succ]
     rw [add_assoc]
     congr 1
     congr 1
-    rw [Finset.sum_mul]
-    refine Finset.sum_congr rfl fun j _ => ?_
+    rw [sum_mul]
+    refine sum_congr rfl fun j _ => ?_
     rw [mul_assoc, ← pow_add, show W * (n + 1 + j) = W * j + W * (n + 1) by ring]
   rw [hsplit]
-  set lo := ∑ i ∈ Finset.range n, f i * 2 ^ (W * i)
-  set hi := ∑ j ∈ Finset.range (N - (n + 1)), f (n + 1 + j) * 2 ^ (W * j)
+  set lo := ∑ i ∈ range n, f i * 2 ^ (W * i)
+  set hi := ∑ j ∈ range (N - (n + 1)), f (n + 1 + j) * 2 ^ (W * j)
   have hlo : lo < 2 ^ (W * n) := sum_lt_pow_of_lt W f n (fun i hi' => hlt i (by omega))
   have hpos : 0 < 2 ^ (W * n) := Nat.pow_pos (by decide)
   have hpow1 : 2 ^ (W * (n + 1)) = 2 ^ W * 2 ^ (W * n) := by
     rw [← pow_add, show W * (n + 1) = W + W * n by ring]
   have hcomb : f n * 2 ^ (W * n) + hi * 2 ^ (W * (n + 1)) = (f n + hi * 2 ^ W) * 2 ^ (W * n) := by
     rw [hpow1]; ring
-  rw [hcomb, Nat.add_mul_div_right _ _ hpos, Nat.div_eq_of_lt hlo, zero_add]
-  rw [Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt (hlt n hn)]
+  rw [hcomb, Nat.add_mul_div_right _ _ hpos, div_eq_of_lt hlo, zero_add]
+  rw [Nat.add_mul_mod_self_right, mod_eq_of_lt (hlt n hn)]
 
 private lemma packed_add_shift (W N s : ℕ) (f : ℕ → ℕ) (V : ℕ) (hP : Packed W N f V)
     (hs : 1 ≤ s)
@@ -111,82 +115,82 @@ private lemma packed_add_shift (W N s : ℕ) (f : ℕ → ℕ) (V : ℕ) (hP : P
   refine ⟨?_, hbnd⟩
   rcases hP with ⟨rfl, _⟩
   set f' : ℕ → ℕ := fun n => f n + if s ≤ n then f (n - s) else 0
-  have hmain : (∑ i ∈ Finset.range N, f i * 2 ^ (W * i)) +
-      (∑ i ∈ Finset.range N, f i * 2 ^ (W * i)) * 2 ^ (W * s) =
-      (∑ n ∈ Finset.range N, f' n * 2 ^ (W * n)) +
+  have hmain : (∑ i ∈ range N, f i * 2 ^ (W * i)) +
+      (∑ i ∈ range N, f i * 2 ^ (W * i)) * 2 ^ (W * s) =
+      (∑ n ∈ range N, f' n * 2 ^ (W * n)) +
       (∑ j ∈ Finset.Ico (N - s) N, f j * 2 ^ (W * (j + s - N))) * 2 ^ (W * N) := by
-    rw [Finset.sum_mul]
-    have hmul : ∑ i ∈ Finset.range N, f i * 2 ^ (W * i) * 2 ^ (W * s) =
-        ∑ i ∈ Finset.range N, f i * 2 ^ (W * (i + s)) := by
-      refine Finset.sum_congr rfl fun i _ => ?_
+    rw [sum_mul]
+    have hmul : ∑ i ∈ range N, f i * 2 ^ (W * i) * 2 ^ (W * s) =
+        ∑ i ∈ range N, f i * 2 ^ (W * (i + s)) := by
+      refine sum_congr rfl fun i _ => ?_
       rw [mul_assoc, ← pow_add, show W * (i + s) = W * i + W * s by ring]
     rw [hmul]
-    have hcut : Finset.range N = Finset.range (N - s) ∪ Finset.Ico (N - s) N := by
-      ext x; simp only [Finset.mem_union, Finset.mem_range, Finset.mem_Ico]; omega
-    have hdisj : Disjoint (Finset.range (N - s)) (Finset.Ico (N - s) N) := by
-      rw [Finset.disjoint_left]; intro x hx1 hx2
-      simp only [Finset.mem_range] at hx1; simp only [Finset.mem_Ico] at hx2; omega
-    conv_lhs => arg 2; rw [hcut, Finset.sum_union hdisj]
+    have hcut : range N = range (N - s) ∪ Finset.Ico (N - s) N := by
+      ext x; simp only [mem_union, mem_range, mem_Ico]; omega
+    have hdisj : Disjoint (range (N - s)) (Finset.Ico (N - s) N) := by
+      rw [disjoint_left]; intro x hx1 hx2
+      simp only [mem_range] at hx1; simp only [mem_Ico] at hx2; omega
+    conv_lhs => arg 2; rw [hcut, sum_union hdisj]
     have hhigh : ∑ j ∈ Finset.Ico (N - s) N, f j * 2 ^ (W * (j + s)) =
         (∑ j ∈ Finset.Ico (N - s) N, f j * 2 ^ (W * (j + s - N))) * 2 ^ (W * N) := by
-      rw [Finset.sum_mul]
-      refine Finset.sum_congr rfl fun j hj => ?_
-      simp only [Finset.mem_Ico] at hj
+      rw [sum_mul]
+      refine sum_congr rfl fun j hj => ?_
+      simp only [mem_Ico] at hj
       rw [mul_assoc, ← pow_add, show W * (j + s) = W * (j + s - N) + W * N by
         have : j + s - N + N = j + s := by omega
         calc W * (j + s) = W * (j + s - N + N) := by rw [this]
           _ = W * (j + s - N) + W * N := Nat.mul_add _ _ _]
     rw [hhigh, ← add_assoc]
     congr 1
-    have hlow' : ∑ i ∈ Finset.range (N - s), f i * 2 ^ (W * (i + s)) =
-        ∑ n ∈ Finset.range N, (if s ≤ n then f (n - s) else 0) * 2 ^ (W * n) := by
+    have hlow' : ∑ i ∈ range (N - s), f i * 2 ^ (W * (i + s)) =
+        ∑ n ∈ range N, (if s ≤ n then f (n - s) else 0) * 2 ^ (W * n) := by
       have hIco : ∑ n ∈ Finset.Ico s N, f (n - s) * 2 ^ (W * n) =
-          ∑ i ∈ Finset.range (N - s), f i * 2 ^ (W * (i + s)) := by
-        refine Finset.sum_nbij' (fun n => n - s) (fun i => i + s) ?_ ?_ ?_ ?_ ?_
-        · intro n hn; simp only [Finset.mem_Ico, Finset.mem_range] at hn ⊢; omega
-        · intro i hi; simp only [Finset.mem_range, Finset.mem_Ico] at hi ⊢; omega
-        · intro n hn; simp only [Finset.mem_Ico] at hn; omega
+          ∑ i ∈ range (N - s), f i * 2 ^ (W * (i + s)) := by
+        refine sum_nbij' (fun n => n - s) (fun i => i + s) ?_ ?_ ?_ ?_ ?_
+        · intro n hn; simp only [mem_Ico, mem_range] at hn ⊢; omega
+        · intro i hi; simp only [mem_range, mem_Ico] at hi ⊢; omega
+        · intro n hn; simp only [mem_Ico] at hn; omega
         · intro i _; omega
-        · intro n hn; simp only [Finset.mem_Ico] at hn
+        · intro n hn; simp only [mem_Ico] at hn
           have : n - s + s = n := by omega
           rw [this]
       rw [← hIco]
       symm
       simp_rw [ite_mul, zero_mul]
-      rw [← Finset.sum_filter]
-      refine Finset.sum_congr ?_ (fun _ _ => rfl)
-      ext n; simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_Ico]; omega
-    rw [hlow', ← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun n _ => ?_
+      rw [← sum_filter]
+      refine sum_congr ?_ (fun _ _ => rfl)
+      ext n; simp only [mem_filter, mem_range, mem_Ico]; omega
+    rw [hlow', ← sum_add_distrib]
+    refine sum_congr rfl fun n _ => ?_
     dsimp only [f']
     ring
-  rw [hmain, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt (sum_lt_pow_of_lt W f' N hbnd)]
+  rw [hmain, Nat.add_mul_mod_self_right, mod_eq_of_lt (sum_lt_pow_of_lt W f' N hbnd)]
 
 private def pSet (M n : ℕ) : Finset (Nat.Partition n) :=
-  Finset.univ.filter (fun π => ∀ x ∈ π.parts, x ≤ M)
+  univ.filter (fun π => ∀ x ∈ π.parts, x ≤ M)
 
 private def pCap (M c n : ℕ) : Finset (Nat.Partition n) :=
-  Finset.univ.filter (fun π => (∀ x ∈ π.parts, x ≤ M) ∧ π.parts.count M < c)
+  univ.filter (fun π => (∀ x ∈ π.parts, x ≤ M) ∧ π.parts.count M < c)
 
 private lemma pSet_zero (n : ℕ) : (pSet 0 n).card = if n = 0 then 1 else 0 := by
   by_cases hn : n = 0
   · subst hn
-    rw [if_pos rfl, Finset.card_eq_one]
+    rw [if_pos rfl, card_eq_one]
     refine ⟨⟨0, by simp, by simp⟩, ?_⟩
     ext π
-    simp only [pSet, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
+    simp only [pSet, mem_filter, mem_univ, true_and, mem_singleton]
     constructor
     · intro _
       ext a
       simp only [Multiset.count_zero]
-      exact Multiset.count_eq_zero.mpr (fun hx => by
+      exact Multiset.count_eq_zero.2 (fun hx => by
         have hpos := π.parts_pos hx
-        have hsum := Multiset.sum_eq_zero_iff.mp π.parts_sum a hx
+        have hsum := Multiset.sum_eq_zero_iff.1 π.parts_sum a hx
         omega)
     · rintro rfl; simp
-  · rw [if_neg hn, Finset.card_eq_zero, Finset.eq_empty_iff_forall_notMem]
+  · rw [if_neg hn, card_eq_zero, eq_empty_iff_forall_notMem]
     intro π hπ
-    simp only [pSet, Finset.mem_filter] at hπ
+    simp only [pSet, mem_filter] at hπ
     have hne : π.parts ≠ 0 := by
       intro h0
       have := π.parts_sum
@@ -199,9 +203,9 @@ private lemma pSet_zero (n : ℕ) : (pSet 0 n).card = if n = 0 then 1 else 0 := 
 
 private lemma pCap_card_lt (M c n : ℕ) (hn : n < 401) : (pCap M c n).card < 2 ^ 403 := by
   have hle1 : (pCap M c n).card ≤ Fintype.card (Nat.Partition n) := by
-    calc (pCap M c n).card ≤ (Finset.univ : Finset (Nat.Partition n)).card :=
-          Finset.card_le_card (Finset.subset_univ _)
-      _ = Fintype.card (Nat.Partition n) := Finset.card_univ
+    calc (pCap M c n).card ≤ (univ : Finset (Nat.Partition n)).card :=
+          card_le_card (subset_univ _)
+      _ = Fintype.card (Nat.Partition n) := card_univ
   have hle2 : Fintype.card (Nat.Partition n) ≤ Fintype.card (Composition n) :=
     Fintype.card_le_of_surjective _ Nat.Partition.ofComposition_surj
   rw [composition_card] at hle2
@@ -210,13 +214,13 @@ private lemma pCap_card_lt (M c n : ℕ) (hn : n < 401) : (pCap M c n).card < 2 
 
 private lemma pCap_one (M n : ℕ) : pCap (M + 1) 1 n = pSet M n := by
   ext π
-  simp only [pCap, pSet, Finset.mem_filter, Finset.mem_univ, true_and]
+  simp only [pCap, pSet, mem_filter, mem_univ, true_and]
   constructor
   · rintro ⟨hle, hcnt⟩ x hx
     have hle' := hle x hx
     have hne : x ≠ M + 1 := by
       intro hEq; subst hEq
-      have := Multiset.count_pos.mpr hx
+      have := Multiset.count_pos.2 hx
       omega
     omega
   · intro hle
@@ -228,15 +232,15 @@ private lemma pCap_one (M n : ℕ) : pCap (M + 1) 1 n = pSet M n := by
 private lemma pCap_eq_pSet (M c n : ℕ) (hM : 1 ≤ M) (hc : n < c * M) :
     pCap M c n = pSet M n := by
   ext π
-  simp only [pCap, pSet, Finset.mem_filter, Finset.mem_univ, true_and, and_iff_left_iff_imp]
+  simp only [pCap, pSet, mem_filter, mem_univ, true_and, and_iff_left_iff_imp]
   intro _
   have hle : π.parts.count M * M ≤ π.parts.sum := by
     have hsub : Multiset.replicate (π.parts.count M) M ≤ π.parts :=
-      Multiset.le_iff_count.mpr fun a => by
+      le_iff_count.2 fun a => by
         by_cases ha : a = M
         · subst ha; simp
         · simp [Multiset.count_replicate, Ne.symm ha]
-    obtain ⟨t, ht⟩ := Multiset.le_iff_exists_add.mp hsub
+    obtain ⟨t, ht⟩ := Multiset.le_iff_exists_add.1 hsub
     have hsum : (Multiset.replicate (π.parts.count M) M).sum ≤ π.parts.sum := by
       conv_rhs => rw [ht, Multiset.sum_add]
       exact Nat.le_add_right _ _
@@ -249,12 +253,12 @@ private lemma pCap_eq_pSet (M c n : ℕ) (hM : 1 ≤ M) (hc : n < c * M) :
 private lemma pCap_double (M c n : ℕ) (hM : 1 ≤ M) (hc : 1 ≤ c) :
     (pCap M (2 * c) n).card =
       (pCap M c n).card + if c * M ≤ n then (pCap M c (n - c * M)).card else 0 := by
-  have hpart := (Finset.card_filter_add_card_filter_not (s := pCap M (2 * c) n)
+  have hpart := (card_filter_add_card_filter_not (s := pCap M (2 * c) n)
     (p := fun π => π.parts.count M < c)).symm
   rw [hpart]
   have h1 : (pCap M (2 * c) n).filter (fun π => π.parts.count M < c) = pCap M c n := by
     ext π
-    simp only [pCap, Finset.mem_filter, Finset.mem_univ, true_and]
+    simp only [pCap, mem_filter, mem_univ, true_and]
     constructor
     · rintro ⟨⟨hle, _⟩, hlt⟩; exact ⟨hle, hlt⟩
     · rintro ⟨hle, hlt⟩; exact ⟨⟨hle, by omega⟩, hlt⟩
@@ -265,16 +269,16 @@ private lemma pCap_double (M c n : ℕ) (hM : 1 ≤ M) (hc : 1 ≤ c) :
     have hsub_mem : ∀ π ∈ (pCap M (2 * c) n).filter (fun π => ¬ π.parts.count M < c),
         Multiset.replicate c M ≤ π.parts := by
       intro π hπ
-      simp only [Finset.mem_filter, not_lt] at hπ
-      rw [Multiset.le_iff_count]
+      simp only [mem_filter, not_lt] at hπ
+      rw [le_iff_count]
       intro a
       by_cases ha : a = M
       · subst ha; simp [hπ.2]
       · simp [Multiset.count_replicate, Ne.symm ha]
-    refine Finset.card_bij
+    refine card_bij
       (fun π hπ =>
         (⟨π.parts - Multiset.replicate c M,
-          fun hx => π.parts_pos (Multiset.mem_of_le (Multiset.sub_le_self _ _) hx),
+          fun hx => π.parts_pos (mem_of_le (Multiset.sub_le_self _ _) hx),
           by
             have hadd := Multiset.sub_add_cancel (hsub_mem π hπ)
             have hsum := congrArg Multiset.sum hadd
@@ -283,8 +287,8 @@ private lemma pCap_double (M c n : ℕ) (hM : 1 ≤ M) (hc : 1 ≤ c) :
       ?_ ?_ ?_
     · intro π hπ
       have hπ' := hπ
-      simp only [pCap, Finset.mem_filter, Finset.mem_univ, true_and, not_lt] at hπ' ⊢
-      refine ⟨fun x hx => hπ'.1.1 x (Multiset.mem_of_le (Multiset.sub_le_self _ _) hx), ?_⟩
+      simp only [pCap, mem_filter, mem_univ, true_and, not_lt] at hπ' ⊢
+      refine ⟨fun x hx => hπ'.1.1 x (mem_of_le (Multiset.sub_le_self _ _) hx), ?_⟩
       rw [Multiset.count_sub, Multiset.count_replicate_self]
       omega
     · intro π₁ hπ₁ π₂ hπ₂ heq
@@ -296,7 +300,7 @@ private lemma pCap_double (M c n : ℕ) (hM : 1 ≤ M) (hc : 1 ≤ c) :
           Multiset.sub_add_cancel (hsub_mem π₂ hπ₂)] at this
       rw [this]
     · intro π' hπ'
-      simp only [pCap, Finset.mem_filter, Finset.mem_univ, true_and] at hπ'
+      simp only [pCap, mem_filter, mem_univ, true_and] at hπ'
       refine ⟨⟨π'.parts + Multiset.replicate c M,
         fun hx => by
           rw [Multiset.mem_add] at hx
@@ -304,7 +308,7 @@ private lemma pCap_double (M c n : ℕ) (hM : 1 ≤ M) (hc : 1 ≤ c) :
           · exact π'.parts_pos hx1
           · rw [Multiset.mem_replicate] at hx2; omega,
         by simp [π'.parts_sum, hle]⟩, ?_, ?_⟩
-      · simp only [pCap, Finset.mem_filter, Finset.mem_univ, true_and, not_lt]
+      · simp only [pCap, mem_filter, mem_univ, true_and, not_lt]
         refine ⟨⟨fun x hx => by
           rw [Multiset.mem_add] at hx
           rcases hx with hx1 | hx2
@@ -313,16 +317,16 @@ private lemma pCap_double (M c n : ℕ) (hM : 1 ≤ M) (hc : 1 ≤ c) :
         · rw [Multiset.count_add, Multiset.count_replicate_self]; omega
         · rw [Multiset.count_add, Multiset.count_replicate_self]; omega
       · ext; simp
-  · rw [if_neg hle, Finset.card_eq_zero, Finset.eq_empty_iff_forall_notMem]
+  · rw [if_neg hle, card_eq_zero, eq_empty_iff_forall_notMem]
     intro π hπ
-    simp only [Finset.mem_filter, not_lt] at hπ
+    simp only [mem_filter, not_lt] at hπ
     have hsub : Multiset.replicate c M ≤ π.parts := by
-      rw [Multiset.le_iff_count]
+      rw [le_iff_count]
       intro a
       by_cases ha : a = M
       · subst ha; simp [hπ.2]
       · simp [Multiset.count_replicate, Ne.symm ha]
-    obtain ⟨t, ht⟩ := Multiset.le_iff_exists_add.mp hsub
+    obtain ⟨t, ht⟩ := Multiset.le_iff_exists_add.1 hsub
     have hsum : (Multiset.replicate c M).sum ≤ π.parts.sum := by
       rw [ht, Multiset.sum_add]; exact Nat.le_add_right _ _
     simp only [Multiset.sum_replicate, smul_eq_mul, π.parts_sum] at hsum
@@ -330,25 +334,25 @@ private lemma pCap_double (M c n : ℕ) (hM : 1 ≤ M) (hc : 1 ≤ c) :
 
 private lemma pSet_eq_univ (M n : ℕ) (h : n ≤ M) :
     (pSet M n).card = OMA.S_oeis_a224418.p n := by
-  have : pSet M n = Finset.univ := by
+  have : pSet M n = univ := by
     ext π
-    simp only [pSet, Finset.mem_filter, Finset.mem_univ, true_and, iff_true]
+    simp only [pSet, mem_filter, mem_univ, true_and, iff_true]
     intro x hx
     exact le_trans (Nat.Partition.le_of_mem_parts hx) h
-  rw [this, Finset.card_univ, OMA.S_oeis_a224418.p]
+  rw [this, card_univ, OMA.S_oeis_a224418.p]
 
-private lemma land_two_pow_sub_one (x k : ℕ) : Nat.land x (2 ^ k - 1) = x % 2 ^ k := by
-  apply Nat.eq_of_testBit_eq
+private lemma land_two_pow_sub_one (x k : ℕ) : land x (2 ^ k - 1) = x % 2 ^ k := by
+  apply eq_of_testBit_eq
   intro i
   change (x &&& (2 ^ k - 1)).testBit i = _
-  rw [Nat.testBit_and, Nat.testBit_two_pow_sub_one, Nat.testBit_mod_two_pow]
+  rw [testBit_and, Nat.testBit_two_pow_sub_one, Nat.testBit_mod_two_pow]
   by_cases hi : i < k <;> simp [hi]
 
 private def runPCap (mask M : ℕ) : ℕ → ℕ → ℕ → ℕ
   | 0, _, V => V
   | steps + 1, c, V =>
-    if Nat.blt 400 (c * M) then V
-    else runPCap mask M steps (2 * c) (Nat.land (V + (V <<< (403 * (c * M)))) mask)
+    if blt 400 (c * M) then V
+    else runPCap mask M steps (2 * c) (land (V + (V <<< (403 * (c * M)))) mask)
 
 private def runPRange (mask : ℕ) : ℕ → ℕ → ℕ → ℕ
   | 0, _, V => V
@@ -364,8 +368,8 @@ private lemma runPCap_sound (mask M : ℕ) (hmask : mask = 2 ^ (403 * 401) - 1) 
     have hlt' : 400 < c * M := by simpa using hlt
     refine ⟨?_, ?_⟩
     · rw [hP.1]
-      refine Finset.sum_congr rfl fun n hn => ?_
-      simp only [Finset.mem_range] at hn
+      refine sum_congr rfl fun n hn => ?_
+      simp only [mem_range] at hn
       dsimp only
       rw [pCap_eq_pSet M c n hM (by omega)]
     · intro n hn
@@ -375,11 +379,11 @@ private lemma runPCap_sound (mask M : ℕ) (hmask : mask = 2 ^ (403 * 401) - 1) 
   | steps + 1, c, V, hc, hlt, hP => by
     unfold runPCap
     split_ifs with hstop
-    · have hlt' : 400 < c * M := Nat.blt_eq.mp hstop
+    · have hlt' : 400 < c * M := blt_eq.mp hstop
       refine ⟨?_, ?_⟩
       · rw [hP.1]
-        refine Finset.sum_congr rfl fun n hn => ?_
-        simp only [Finset.mem_range] at hn
+        refine sum_congr rfl fun n hn => ?_
+        simp only [mem_range] at hn
         dsimp only
         rw [pCap_eq_pSet M c n hM (by omega)]
       · intro n hn
@@ -397,7 +401,7 @@ private lemma runPCap_sound (mask M : ℕ) (hmask : mask = 2 ^ (403 * 401) - 1) 
           (fun n => (pCap M (2 * c) n).card) := by
         funext n; exact (pCap_double M c n hM hc).symm
       rw [hfun] at hP1
-      have hstep_eq : Nat.land (V + (V <<< (403 * (c * M)))) mask =
+      have hstep_eq : land (V + (V <<< (403 * (c * M)))) mask =
           (V + V * 2 ^ (403 * (c * M))) % 2 ^ (403 * 401) := by
         rw [hmask, land_two_pow_sub_one, Nat.shiftLeft_eq]
       rw [← hstep_eq] at hP1
@@ -434,7 +438,7 @@ private def P400_eq_lit : PLift (P400 = P400_LIT) := ⟨by decide +kernel⟩
 private lemma P400_packed : Packed 403 401 OMA.S_oeis_a224418.p P400 := by
   have h0 : Packed 403 401 (fun n => (pSet 0 n).card) 1 := by
     refine ⟨?_, ?_⟩
-    · rw [Finset.sum_eq_single 0]
+    · rw [sum_eq_single 0]
       · simp [pSet_zero]
       · intro b _ hb; simp [pSet_zero, hb]
       · intro h; simp at h
@@ -446,8 +450,8 @@ private lemma P400_packed : Packed 403 401 OMA.S_oeis_a224418.p P400 := by
     (by rw [pow2_eq _ (by decide)]) 400 0 1 h0
   refine ⟨?_, ?_⟩
   · unfold P400; rw [hrun.1]
-    refine Finset.sum_congr rfl fun n hn => ?_
-    simp only [Finset.mem_range] at hn
+    refine sum_congr rfl fun n hn => ?_
+    simp only [mem_range] at hn
     dsimp only
     rw [pSet_eq_univ 400 n (by omega)]
   · intro n hn
@@ -459,21 +463,21 @@ private lemma P400_packed : Packed 403 401 OMA.S_oeis_a224418.p P400 := by
 private def lane80 (V i : ℕ) : ℕ := (V >>> (80 * i)) % 2 ^ 80
 
 private noncomputable def decode (q m V : ℕ) : (ZMod q)[X] :=
-  ∑ i ∈ Finset.range m, C ((lane80 V i : ℕ) : ZMod q) * X ^ i
+  ∑ i ∈ range m, C ((lane80 V i : ℕ) : ZMod q) * X ^ i
 
 private def Valid (B m V : ℕ) : Prop :=
   V < 2 ^ (80 * m) ∧ ∀ i < m, lane80 V i < B
 
 private lemma lane80_eq_div (V i : ℕ) : lane80 V i = (V / 2 ^ (80 * i)) % 2 ^ 80 := by
-  simp [lane80, Nat.shiftRight_eq_div_pow]
+  simp [lane80, shiftRight_eq_div_pow]
 
 private lemma lane80_lt (V i : ℕ) : lane80 V i < 2 ^ 80 := by
-  rw [lane80_eq_div]; exact Nat.mod_lt _ (by positivity)
+  rw [lane80_eq_div]; exact mod_lt _ (by positivity)
 
 private lemma valid_packed {B m V : ℕ} (hB : B ≤ 2 ^ 80) (hV : Valid B m V) :
     Packed 80 m (lane80 V) V := by
   refine ⟨?_, fun i hi => lt_of_lt_of_le (hV.2 i hi) hB⟩
-  have hgen : ∀ k U : ℕ, U < 2 ^ (80 * k) → U = ∑ i ∈ Finset.range k, lane80 U i * 2 ^ (80 * i) := by
+  have hgen : ∀ k U : ℕ, U < 2 ^ (80 * k) → U = ∑ i ∈ range k, lane80 U i * 2 ^ (80 * i) := by
     intro k
     induction k with
     | zero =>
@@ -487,23 +491,23 @@ private lemma valid_packed {B m V : ℕ} (hB : B ≤ 2 ^ 80) (hV : Valid B m V) 
         rw [← pow_add, show 80 * k + 80 = 80 * (k + 1) by ring]
         exact hU
       have hih := ih (U / 2 ^ 80) hdiv
-      have hsum_shift : 2 ^ 80 * ∑ i ∈ Finset.range k, lane80 (U / 2 ^ 80) i * 2 ^ (80 * i) =
-          ∑ i ∈ Finset.range k, lane80 U (i + 1) * 2 ^ (80 * (i + 1)) := by
-        rw [Finset.mul_sum]
-        refine Finset.sum_congr rfl fun i _ => ?_
+      have hsum_shift : 2 ^ 80 * ∑ i ∈ range k, lane80 (U / 2 ^ 80) i * 2 ^ (80 * i) =
+          ∑ i ∈ range k, lane80 U (i + 1) * 2 ^ (80 * (i + 1)) := by
+        rw [mul_sum]
+        refine sum_congr rfl fun i _ => ?_
         have hl : lane80 (U / 2 ^ 80) i = lane80 U (i + 1) := by
           rw [lane80_eq_div, lane80_eq_div, Nat.div_div_eq_div_mul, ← pow_add,
             show 80 + 80 * i = 80 * (i + 1) by ring]
         rw [hl, ← mul_assoc, mul_comm (2 ^ 80) (lane80 U (i + 1)), mul_assoc, ← pow_add,
           show 80 + 80 * i = 80 * (i + 1) by ring]
-      calc U = 2 ^ 80 * (U / 2 ^ 80) + U % 2 ^ 80 := (Nat.div_add_mod U (2 ^ 80)).symm
-        _ = (∑ i ∈ Finset.range k, lane80 U (i + 1) * 2 ^ (80 * (i + 1))) + lane80 U 0 * 2 ^ (80 * 0) := by
+      calc U = 2 ^ 80 * (U / 2 ^ 80) + U % 2 ^ 80 := (div_add_mod U (2 ^ 80)).symm
+        _ = (∑ i ∈ range k, lane80 U (i + 1) * 2 ^ (80 * (i + 1))) + lane80 U 0 * 2 ^ (80 * 0) := by
             rw [hih, hsum_shift, lane80_eq_div]; simp only [mul_zero, pow_zero, Nat.div_one, mul_one]
-        _ = ∑ i ∈ Finset.range (k + 1), lane80 U i * 2 ^ (80 * i) := (Finset.sum_range_succ' (fun i => lane80 U i * 2 ^ (80 * i)) k).symm
+        _ = ∑ i ∈ range (k + 1), lane80 U i * 2 ^ (80 * i) := (sum_range_succ' (fun i => lane80 U i * 2 ^ (80 * i)) k).symm
   exact hgen m V hV.1
 
 private lemma valid_of_sum {B m : ℕ} (hB : B ≤ 2 ^ 80) (a : ℕ → ℕ) (ha : ∀ i < m, a i < B) :
-    let V := ∑ i ∈ Finset.range m, a i * 2 ^ (80 * i)
+    let V := ∑ i ∈ range m, a i * 2 ^ (80 * i)
     Valid B m V ∧ ∀ i < m, lane80 V i = a i := by
   intro V
   have hlt80 : ∀ i < m, a i < 2 ^ 80 := fun i hi => lt_of_lt_of_le (ha i hi) hB
@@ -521,29 +525,29 @@ private lemma valid_weaken_len {B m1 m2 V : ℕ} (hm : m1 ≤ m2) (hB : 0 < B) (
   by_cases h1 : i < m1
   · exact hV.2 i h1
   · have hge : 2 ^ (80 * m1) ≤ 2 ^ (80 * i) := Nat.pow_le_pow_right (by decide) (by omega)
-    rw [lane80_eq_div, Nat.div_eq_of_lt (lt_of_lt_of_le hV.1 hge)]
+    rw [lane80_eq_div, div_eq_of_lt (lt_of_lt_of_le hV.1 hge)]
     simpa using hB
 
 private lemma decode_weaken_len {q m1 m2 V : ℕ} (hm : m1 ≤ m2) (hV : V < 2 ^ (80 * m1)) :
     decode q m2 V = decode q m1 V := by
   unfold decode
-  have hsub : Finset.range m1 ⊆ Finset.range m2 := Finset.range_mono hm
-  rw [← Finset.sum_subset hsub]
+  have hsub : range m1 ⊆ range m2 := range_mono hm
+  rw [← sum_subset hsub]
   intro i hi1 hi2
-  simp only [Finset.mem_range] at hi1 hi2
+  simp only [mem_range] at hi1 hi2
   have hge : 2 ^ (80 * m1) ≤ 2 ^ (80 * i) := Nat.pow_le_pow_right (by decide) (by omega)
-  rw [lane80_eq_div, Nat.div_eq_of_lt (lt_of_lt_of_le hV hge)]
+  rw [lane80_eq_div, div_eq_of_lt (lt_of_lt_of_le hV hge)]
   simp
 
 private lemma testBit_packed (m : ℕ) (a : ℕ → ℕ) (ha : ∀ i < m, a i < 2 ^ 80) :
-    ∀ k : ℕ, (∑ i ∈ Finset.range m, a i * 2 ^ (80 * i)).testBit k =
+    ∀ k : ℕ, (∑ i ∈ range m, a i * 2 ^ (80 * i)).testBit k =
       if k / 80 < m then (a (k / 80)).testBit (k % 80) else false := by
   induction m with
   | zero => intro k; simp
   | succ m ih =>
     intro k
     rw [Finset.sum_range_succ]
-    set lo := ∑ i ∈ Finset.range m, a i * 2 ^ (80 * i)
+    set lo := ∑ i ∈ range m, a i * 2 ^ (80 * i)
     have hlo : lo < 2 ^ (80 * m) := sum_lt_pow_of_lt 80 a m (fun i hi => ha i (by omega))
     rw [add_comm, mul_comm (a m) (2 ^ (80 * m)), Nat.testBit_two_pow_mul_add (a m) hlo k]
     by_cases hlt : k < 80 * m
@@ -560,19 +564,19 @@ private lemma testBit_packed (m : ℕ) (a : ℕ → ℕ) (ha : ∀ i < m, a i < 
         congr 1; omega
       · have hgt : m < k / 80 := by omega
         rw [if_neg (by omega)]
-        apply Nat.testBit_lt_two_pow
+        apply testBit_lt_two_pow
         have h80 : 80 ≤ k - 80 * m := by omega
         exact lt_of_lt_of_le (ha m (by omega)) (Nat.pow_le_pow_right (by decide : 0 < 2) h80)
 
 private lemma ones_eq_sum (m : ℕ) :
-    (2 ^ (80 * m) - 1) / (2 ^ 80 - 1) = ∑ i ∈ Finset.range m, 2 ^ (80 * i) := by
-  have hmul : (∑ i ∈ Finset.range m, 2 ^ (80 * i)) * (2 ^ 80 - 1) = 2 ^ (80 * m) - 1 := by
+    (2 ^ (80 * m) - 1) / (2 ^ 80 - 1) = ∑ i ∈ range m, 2 ^ (80 * i) := by
+  have hmul : (∑ i ∈ range m, 2 ^ (80 * i)) * (2 ^ 80 - 1) = 2 ^ (80 * m) - 1 := by
     induction m with
     | zero => simp
     | succ m ih =>
       rw [Finset.sum_range_succ, add_mul, ih]
-      have h1 : 1 ≤ 2 ^ (80 * m) := Nat.one_le_pow _ _ (by decide)
-      have h2 : 1 ≤ 2 ^ 80 := Nat.one_le_pow _ _ (by decide)
+      have h1 : 1 ≤ 2 ^ (80 * m) := one_le_pow _ _ (by decide)
+      have h2 : 1 ≤ 2 ^ 80 := one_le_pow _ _ (by decide)
       have hpow : 2 ^ (80 * m) * 2 ^ 80 = 2 ^ (80 * (m + 1)) := by
         rw [← pow_add, show 80 * m + 80 = 80 * (m + 1) by ring]
       rw [Nat.mul_sub_left_distrib, mul_one, hpow]
@@ -580,19 +584,19 @@ private lemma ones_eq_sum (m : ℕ) :
   rw [← hmul, Nat.mul_div_cancel _ (by decide : 0 < 2 ^ 80 - 1)]
 
 private lemma ones_mul_eq_sum (m d : ℕ) :
-    ((2 ^ (80 * m) - 1) / (2 ^ 80 - 1)) * d = ∑ i ∈ Finset.range m, d * 2 ^ (80 * i) := by
-  rw [ones_eq_sum, Finset.sum_mul]
-  refine Finset.sum_congr rfl fun i _ => mul_comm _ _
+    ((2 ^ (80 * m) - 1) / (2 ^ 80 - 1)) * d = ∑ i ∈ range m, d * 2 ^ (80 * i) := by
+  rw [ones_eq_sum, sum_mul]
+  refine sum_congr rfl fun i _ => mul_comm _ _
 
 private lemma valid_add {B1 B2 m A B : ℕ} (hB : B1 + B2 ≤ 2 ^ 80)
     (hA : Valid B1 m A) (hB' : Valid B2 m B) :
     Valid (B1 + B2) m (A + B) ∧ ∀ i < m, lane80 (A + B) i = lane80 A i + lane80 B i := by
   have hPA := (valid_packed (by omega) hA).1
   have hPB := (valid_packed (by omega) hB').1
-  have hsum : A + B = ∑ i ∈ Finset.range m, (lane80 A i + lane80 B i) * 2 ^ (80 * i) := by
+  have hsum : A + B = ∑ i ∈ range m, (lane80 A i + lane80 B i) * 2 ^ (80 * i) := by
     conv_lhs => rw [hPA, hPB]
-    rw [← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun i _ => by ring
+    rw [← sum_add_distrib]
+    refine sum_congr rfl fun i _ => by ring
   rw [hsum]
   exact valid_of_sum hB (fun i => lane80 A i + lane80 B i) (fun i hi => by
     have := hA.2 i hi; have := hB'.2 i hi; omega)
@@ -602,9 +606,9 @@ private lemma decode_add {q B1 B2 m A B : ℕ} (hB : B1 + B2 ≤ 2 ^ 80)
     decode q m (A + B) = decode q m A + decode q m B := by
   have h := (valid_add hB hA hB').2
   unfold decode
-  rw [← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun i hi => ?_
-  rw [h i (Finset.mem_range.mp hi), Nat.cast_add, map_add]
+  rw [← sum_add_distrib]
+  refine sum_congr rfl fun i hi => ?_
+  rw [h i (mem_range.1 hi), Nat.cast_add, map_add]
   ring
 
 private lemma valid_mul_scalar {B m c A : ℕ} (hB : c * B ≤ 2 ^ 80) (hc : 0 < c)
@@ -615,10 +619,10 @@ private lemma valid_mul_scalar {B m c A : ℕ} (hB : c * B ≤ 2 ^ 80) (hc : 0 <
       _ ≤ c * B := Nat.mul_le_mul_right B hc
       _ ≤ 2 ^ 80 := hB
   have hPA := (valid_packed hB80 hA).1
-  have hsum : c * A = ∑ i ∈ Finset.range m, (c * lane80 A i) * 2 ^ (80 * i) := by
+  have hsum : c * A = ∑ i ∈ range m, (c * lane80 A i) * 2 ^ (80 * i) := by
     conv_lhs => rw [hPA]
-    rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl fun i _ => by ring
+    rw [mul_sum]
+    refine sum_congr rfl fun i _ => by ring
   rw [hsum]
   exact valid_of_sum hB (fun i => c * lane80 A i) (fun i hi =>
     Nat.mul_lt_mul_of_pos_left (hA.2 i hi) hc)
@@ -628,9 +632,9 @@ private lemma decode_mul_scalar {q B m c A : ℕ} (hB : c * B ≤ 2 ^ 80) (hc : 
     decode q m (c * A) = C (c : ZMod q) * decode q m A := by
   have h := (valid_mul_scalar hB hc hA).2
   unfold decode
-  rw [Finset.mul_sum]
-  refine Finset.sum_congr rfl fun i hi => ?_
-  rw [h i (Finset.mem_range.mp hi), Nat.cast_mul, map_mul]
+  rw [mul_sum]
+  refine sum_congr rfl fun i hi => ?_
+  rw [h i (mem_range.1 hi), Nat.cast_mul, map_mul]
   ring
 
 private lemma valid_shiftLeft {B m s A : ℕ} (hB : B ≤ 2 ^ 80) (hBpos : 0 < B) (hA : Valid B m A) :
@@ -638,26 +642,26 @@ private lemma valid_shiftLeft {B m s A : ℕ} (hB : B ≤ 2 ^ 80) (hBpos : 0 < B
     ∀ i < m + s, lane80 (A <<< (80 * s)) i = if s ≤ i then lane80 A (i - s) else 0 := by
   have hPA := (valid_packed hB hA).1
   have hsum : A <<< (80 * s) =
-      ∑ i ∈ Finset.range (m + s), (if s ≤ i then lane80 A (i - s) else 0) * 2 ^ (80 * i) := by
+      ∑ i ∈ range (m + s), (if s ≤ i then lane80 A (i - s) else 0) * 2 ^ (80 * i) := by
     rw [Nat.shiftLeft_eq]
-    conv_lhs => rw [hPA, Finset.sum_mul]
-    have hmul : ∑ i ∈ Finset.range m, lane80 A i * 2 ^ (80 * i) * 2 ^ (80 * s) =
-        ∑ i ∈ Finset.range m, lane80 A i * 2 ^ (80 * (i + s)) := by
-      refine Finset.sum_congr rfl fun i _ => ?_
+    conv_lhs => rw [hPA, sum_mul]
+    have hmul : ∑ i ∈ range m, lane80 A i * 2 ^ (80 * i) * 2 ^ (80 * s) =
+        ∑ i ∈ range m, lane80 A i * 2 ^ (80 * (i + s)) := by
+      refine sum_congr rfl fun i _ => ?_
       rw [mul_assoc, ← pow_add, show 80 * i + 80 * s = 80 * (i + s) by ring]
     rw [hmul]
     symm
     simp_rw [ite_mul, zero_mul]
-    rw [← Finset.sum_filter]
-    have hfilt : (Finset.range (m + s)).filter (fun i => s ≤ i) = Finset.Ico s (m + s) := by
-      ext i; simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_Ico]; omega
+    rw [← sum_filter]
+    have hfilt : (range (m + s)).filter (fun i => s ≤ i) = Finset.Ico s (m + s) := by
+      ext i; simp only [mem_filter, mem_range, mem_Ico]; omega
     rw [hfilt]
-    refine Finset.sum_nbij' (fun i => i - s) (fun j => j + s) ?_ ?_ ?_ ?_ ?_
-    · intro i hi; simp only [Finset.mem_Ico, Finset.mem_range] at hi ⊢; omega
-    · intro j hj; simp only [Finset.mem_range, Finset.mem_Ico] at hj ⊢; omega
-    · intro i hi; simp only [Finset.mem_Ico] at hi; omega
+    refine sum_nbij' (fun i => i - s) (fun j => j + s) ?_ ?_ ?_ ?_ ?_
+    · intro i hi; simp only [mem_Ico, mem_range] at hi ⊢; omega
+    · intro j hj; simp only [mem_range, mem_Ico] at hj ⊢; omega
+    · intro i hi; simp only [mem_Ico] at hi; omega
     · intro j _; omega
-    · intro i hi; simp only [Finset.mem_Ico] at hi
+    · intro i hi; simp only [mem_Ico] at hi
       have : i - s + s = i := by omega
       rw [this]
   rw [hsum]
@@ -670,31 +674,31 @@ private lemma decode_shiftLeft {q B m s A : ℕ} (hB : B ≤ 2 ^ 80) (hBpos : 0 
     decode q (m + s) (A <<< (80 * s)) = decode q m A * X ^ s := by
   have h := (valid_shiftLeft (s := s) hB hBpos hA).2
   unfold decode
-  have h1 : ∑ i ∈ Finset.range (m + s), C ((lane80 (A <<< (80 * s)) i : ℕ) : ZMod q) * X ^ i =
+  have h1 : ∑ i ∈ range (m + s), C ((lane80 (A <<< (80 * s)) i : ℕ) : ZMod q) * X ^ i =
       ∑ i ∈ Finset.Ico s (m + s), C ((lane80 A (i - s) : ℕ) : ZMod q) * X ^ i := by
-    have hsub : Finset.Ico s (m + s) ⊆ Finset.range (m + s) := fun i hi => by
-      simp only [Finset.mem_Ico, Finset.mem_range] at hi ⊢; omega
-    rw [← Finset.sum_subset hsub]
-    · refine Finset.sum_congr rfl fun i hi => ?_
-      simp only [Finset.mem_Ico] at hi
+    have hsub : Finset.Ico s (m + s) ⊆ range (m + s) := fun i hi => by
+      simp only [mem_Ico, mem_range] at hi ⊢; omega
+    rw [← sum_subset hsub]
+    · refine sum_congr rfl fun i hi => ?_
+      simp only [mem_Ico] at hi
       rw [h i (by omega), if_pos hi.1]
     · intro i hi1 hi2
-      simp only [Finset.mem_range, Finset.mem_Ico] at hi1 hi2
+      simp only [mem_range, mem_Ico] at hi1 hi2
       rw [h i hi1, if_neg (by omega)]; simp
-  rw [h1, Finset.sum_mul]
-  refine Finset.sum_nbij' (fun i => i - s) (fun j => j + s) ?_ ?_ ?_ ?_ ?_
-  · intro i hi; simp only [Finset.mem_Ico, Finset.mem_range] at hi ⊢; omega
-  · intro j hj; simp only [Finset.mem_range, Finset.mem_Ico] at hj ⊢; omega
-  · intro i hi; simp only [Finset.mem_Ico] at hi; omega
+  rw [h1, sum_mul]
+  refine sum_nbij' (fun i => i - s) (fun j => j + s) ?_ ?_ ?_ ?_ ?_
+  · intro i hi; simp only [mem_Ico, mem_range] at hi ⊢; omega
+  · intro j hj; simp only [mem_range, mem_Ico] at hj ⊢; omega
+  · intro i hi; simp only [mem_Ico] at hi; omega
   · intro j _; omega
-  · intro i hi; simp only [Finset.mem_Ico] at hi
+  · intro i hi; simp only [mem_Ico] at hi
     rw [mul_assoc, ← pow_add, show i - s + s = i by omega]
 
 private lemma valid_mul_poly {B1 B2 m1 m2 A B : ℕ}
     (hm1 : 0 < m1) (hm2 : 0 < m2) (hB1 : 0 < B1) (hB2 : 0 < B2)
     (hprod : m1 * B1 * B2 ≤ 2 ^ 80)
     (hA : Valid B1 m1 A) (hB : Valid B2 m2 B) :
-    let conv (k : ℕ) := ∑ i ∈ Finset.range m1,
+    let conv (k : ℕ) := ∑ i ∈ range m1,
       if i ≤ k ∧ k - i < m2 then lane80 A i * lane80 B (k - i) else 0
     Valid (m1 * B1 * B2) (m1 + m2 - 1) (A * B) ∧
     ∀ k < m1 + m2 - 1, lane80 (A * B) k = conv k := by
@@ -709,42 +713,42 @@ private lemma valid_mul_poly {B1 B2 m1 m2 A B : ℕ}
     omega
   have hPA := (valid_packed hB1_80 hA).1
   have hPB := (valid_packed hB2_80 hB).1
-  have hAB : A * B = ∑ k ∈ Finset.range (m1 + m2 - 1), conv k * 2 ^ (80 * k) := by
-    conv_lhs => rw [hPA, hPB, Finset.sum_mul]
-    simp_rw [Finset.mul_sum]
-    have hre : ∑ i ∈ Finset.range m1, ∑ j ∈ Finset.range m2,
+  have hAB : A * B = ∑ k ∈ range (m1 + m2 - 1), conv k * 2 ^ (80 * k) := by
+    conv_lhs => rw [hPA, hPB, sum_mul]
+    simp_rw [mul_sum]
+    have hre : ∑ i ∈ range m1, ∑ j ∈ range m2,
         lane80 A i * 2 ^ (80 * i) * (lane80 B j * 2 ^ (80 * j)) =
-        ∑ i ∈ Finset.range m1, ∑ k ∈ Finset.range (m1 + m2 - 1),
+        ∑ i ∈ range m1, ∑ k ∈ range (m1 + m2 - 1),
           (if i ≤ k ∧ k - i < m2 then lane80 A i * lane80 B (k - i) else 0) * 2 ^ (80 * k) := by
-      refine Finset.sum_congr rfl fun i hi => ?_
-      simp only [Finset.mem_range] at hi
+      refine sum_congr rfl fun i hi => ?_
+      simp only [mem_range] at hi
       symm
       simp_rw [ite_mul, zero_mul]
-      rw [← Finset.sum_filter]
-      have hfilt : (Finset.range (m1 + m2 - 1)).filter (fun k => i ≤ k ∧ k - i < m2) =
+      rw [← sum_filter]
+      have hfilt : (range (m1 + m2 - 1)).filter (fun k => i ≤ k ∧ k - i < m2) =
           Finset.Ico i (i + m2) := by
-        ext k; simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_Ico]; omega
+        ext k; simp only [mem_filter, mem_range, mem_Ico]; omega
       rw [hfilt]
-      refine Finset.sum_nbij' (fun k => k - i) (fun j => i + j) ?_ ?_ ?_ ?_ ?_
-      · intro k hk; simp only [Finset.mem_Ico, Finset.mem_range] at hk ⊢; omega
-      · intro j hj; simp only [Finset.mem_range, Finset.mem_Ico] at hj ⊢; omega
-      · intro k hk; simp only [Finset.mem_Ico] at hk; omega
+      refine sum_nbij' (fun k => k - i) (fun j => i + j) ?_ ?_ ?_ ?_ ?_
+      · intro k hk; simp only [mem_Ico, mem_range] at hk ⊢; omega
+      · intro j hj; simp only [mem_range, mem_Ico] at hj ⊢; omega
+      · intro k hk; simp only [mem_Ico] at hk; omega
       · intro j _; omega
-      · intro k hk; simp only [Finset.mem_Ico] at hk
+      · intro k hk; simp only [mem_Ico] at hk
         rw [show lane80 A i * 2 ^ (80 * i) * (lane80 B (k - i) * 2 ^ (80 * (k - i))) =
           lane80 A i * lane80 B (k - i) * (2 ^ (80 * i) * 2 ^ (80 * (k - i))) by ring]
         rw [← pow_add, show 80 * i + 80 * (k - i) = 80 * k by
           have : i + (k - i) = k := by omega
           calc 80 * i + 80 * (k - i) = 80 * (i + (k - i)) := (Nat.mul_add _ _ _).symm
             _ = 80 * k := by rw [this]]
-    rw [hre, Finset.sum_comm]
-    refine Finset.sum_congr rfl fun k _ => ?_
-    rw [Finset.sum_mul]
+    rw [hre, sum_comm]
+    refine sum_congr rfl fun k _ => ?_
+    rw [sum_mul]
   rw [hAB]
   refine valid_of_sum hprod conv fun k _ => ?_
-  have hle : conv k ≤ ∑ _i ∈ Finset.range m1, (B1 * B2 - 1) := by
-    refine Finset.sum_le_sum fun i hi => ?_
-    simp only [Finset.mem_range] at hi
+  have hle : conv k ≤ ∑ _i ∈ range m1, (B1 * B2 - 1) := by
+    refine sum_le_sum fun i hi => ?_
+    simp only [mem_range] at hi
     split_ifs with h
     · have h1 := hA.2 i hi
       have h2 := hB.2 (k - i) h.2
@@ -752,7 +756,7 @@ private lemma valid_mul_poly {B1 B2 m1 m2 A B : ℕ}
         Nat.mul_lt_mul'' h1 h2
       omega
     · omega
-  simp only [Finset.sum_const, Finset.card_range, smul_eq_mul] at hle
+  simp only [sum_const, card_range, smul_eq_mul] at hle
   have hlt : m1 * (B1 * B2 - 1) < m1 * (B1 * B2) := by
     have : 0 < B1 * B2 := Nat.mul_pos hB1 hB2
     exact Nat.mul_lt_mul_of_pos_left (by omega) hm1
@@ -766,77 +770,77 @@ private lemma decode_mul_poly {q B1 B2 m1 m2 A B : ℕ}
     decode q (m1 + m2 - 1) (A * B) = decode q m1 A * decode q m2 B := by
   have h := (valid_mul_poly hm1 hm2 hB1 hB2 hprod hA hB).2
   unfold decode
-  rw [Finset.sum_mul]
-  simp_rw [Finset.mul_sum]
-  have hrhs : ∑ i ∈ Finset.range m1, ∑ j ∈ Finset.range m2,
+  rw [sum_mul]
+  simp_rw [mul_sum]
+  have hrhs : ∑ i ∈ range m1, ∑ j ∈ range m2,
       C ((lane80 A i : ℕ) : ZMod q) * X ^ i * (C ((lane80 B j : ℕ) : ZMod q) * X ^ j) =
-      ∑ k ∈ Finset.range (m1 + m2 - 1),
-        C (((∑ i ∈ Finset.range m1, if i ≤ k ∧ k - i < m2 then lane80 A i * lane80 B (k - i) else 0 : ℕ) : ZMod q)) * X ^ k := by
-    trans ∑ i ∈ Finset.range m1, ∑ k ∈ Finset.range (m1 + m2 - 1),
+      ∑ k ∈ range (m1 + m2 - 1),
+        C (((∑ i ∈ range m1, if i ≤ k ∧ k - i < m2 then lane80 A i * lane80 B (k - i) else 0 : ℕ) : ZMod q)) * X ^ k := by
+    trans ∑ i ∈ range m1, ∑ k ∈ range (m1 + m2 - 1),
       C (((if i ≤ k ∧ k - i < m2 then lane80 A i * lane80 B (k - i) else 0 : ℕ) : ZMod q)) * X ^ k
-    · refine Finset.sum_congr rfl fun i hi => ?_
-      simp only [Finset.mem_range] at hi
+    · refine sum_congr rfl fun i hi => ?_
+      simp only [mem_range] at hi
       symm
       have hite : ∀ k, C (((if i ≤ k ∧ k - i < m2 then lane80 A i * lane80 B (k - i) else 0 : ℕ) : ZMod q)) * X ^ k =
           if i ≤ k ∧ k - i < m2 then C (((lane80 A i * lane80 B (k - i) : ℕ) : ZMod q)) * X ^ k else 0 := by
         intro k; split_ifs <;> simp
       simp_rw [hite]
-      rw [← Finset.sum_filter]
-      have hfilt : (Finset.range (m1 + m2 - 1)).filter (fun k => i ≤ k ∧ k - i < m2) =
+      rw [← sum_filter]
+      have hfilt : (range (m1 + m2 - 1)).filter (fun k => i ≤ k ∧ k - i < m2) =
           Finset.Ico i (i + m2) := by
-        ext k; simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_Ico]; omega
+        ext k; simp only [mem_filter, mem_range, mem_Ico]; omega
       rw [hfilt]
-      refine Finset.sum_nbij' (fun k => k - i) (fun j => i + j) ?_ ?_ ?_ ?_ ?_
-      · intro k hk; simp only [Finset.mem_Ico, Finset.mem_range] at hk ⊢; omega
-      · intro j hj; simp only [Finset.mem_range, Finset.mem_Ico] at hj ⊢; omega
-      · intro k hk; simp only [Finset.mem_Ico] at hk; omega
+      refine sum_nbij' (fun k => k - i) (fun j => i + j) ?_ ?_ ?_ ?_ ?_
+      · intro k hk; simp only [mem_Ico, mem_range] at hk ⊢; omega
+      · intro j hj; simp only [mem_range, mem_Ico] at hj ⊢; omega
+      · intro k hk; simp only [mem_Ico] at hk; omega
       · intro j _; omega
-      · intro k hk; simp only [Finset.mem_Ico] at hk
+      · intro k hk; simp only [mem_Ico] at hk
         rw [Nat.cast_mul, map_mul]
         have hpow : X ^ i * X ^ (k - i) = (X : (ZMod q)[X]) ^ k := by
           rw [← pow_add, show i + (k - i) = k by omega]
         calc C ((lane80 A i : ℕ) : ZMod q) * C ((lane80 B (k - i) : ℕ) : ZMod q) * X ^ k
             = C ((lane80 A i : ℕ) : ZMod q) * C ((lane80 B (k - i) : ℕ) : ZMod q) * (X ^ i * X ^ (k - i)) := by rw [hpow]
           _ = C ((lane80 A i : ℕ) : ZMod q) * X ^ i * (C ((lane80 B (k - i) : ℕ) : ZMod q) * X ^ (k - i)) := by ring
-    · rw [Finset.sum_comm]
-      refine Finset.sum_congr rfl fun k _ => ?_
-      rw [Nat.cast_sum, map_sum, Finset.sum_mul]
+    · rw [sum_comm]
+      refine sum_congr rfl fun k _ => ?_
+      rw [Nat.cast_sum, map_sum, sum_mul]
   rw [hrhs]
-  refine Finset.sum_congr rfl fun k hk => ?_
-  rw [h k (Finset.mem_range.mp hk)]
+  refine sum_congr rfl fun k hk => ?_
+  rw [h k (mem_range.1 hk)]
 
 private lemma valid_shiftRight {B m s V : ℕ} (hB : B ≤ 2 ^ 80) (hV : Valid B (m + s) V) :
     Valid B m (V >>> (80 * s)) ∧ ∀ i < m, lane80 (V >>> (80 * s)) i = lane80 V (i + s) := by
   have h1 : V >>> (80 * s) < 2 ^ (80 * m) := by
-    rw [Nat.shiftRight_eq_div_pow, Nat.div_lt_iff_lt_mul (by positivity : 0 < 2 ^ (80 * s)),
+    rw [shiftRight_eq_div_pow, Nat.div_lt_iff_lt_mul (by positivity : 0 < 2 ^ (80 * s)),
       ← pow_add, show 80 * m + 80 * s = 80 * (m + s) by ring]
     exact hV.1
   have hlane : ∀ i < m, lane80 (V >>> (80 * s)) i = lane80 V (i + s) := fun i _ => by
-    rw [lane80_eq_div, lane80_eq_div, Nat.shiftRight_eq_div_pow, Nat.div_div_eq_div_mul,
+    rw [lane80_eq_div, lane80_eq_div, shiftRight_eq_div_pow, Nat.div_div_eq_div_mul,
       ← pow_add, show 80 * s + 80 * i = 80 * (i + s) by ring]
   exact ⟨⟨h1, fun i hi => by rw [hlane i hi]; exact hV.2 (i + s) (by omega)⟩, hlane⟩
 
 private lemma valid_land_low {m V : ℕ} (hV : V < 2 ^ (80 * m)) :
-    Valid (2 ^ 39) m (Nat.land V (((2 ^ (80 * m) - 1) / (2 ^ 80 - 1)) * (2 ^ 39 - 1))) := by
+    Valid (2 ^ 39) m (land V (((2 ^ (80 * m) - 1) / (2 ^ 80 - 1)) * (2 ^ 39 - 1))) := by
   have hPV := (valid_packed (le_refl (2 ^ 80)) ⟨hV, fun i _ => lane80_lt V i⟩).1
   set mask := ((2 ^ (80 * m) - 1) / (2 ^ 80 - 1)) * (2 ^ 39 - 1)
-  have hmask : mask = ∑ i ∈ Finset.range m, (2 ^ 39 - 1) * 2 ^ (80 * i) :=
+  have hmask : mask = ∑ i ∈ range m, (2 ^ 39 - 1) * 2 ^ (80 * i) :=
     ones_mul_eq_sum m (2 ^ 39 - 1)
-  have heq : Nat.land V mask = ∑ i ∈ Finset.range m, (lane80 V i % 2 ^ 39) * 2 ^ (80 * i) := by
-    apply Nat.eq_of_testBit_eq
+  have heq : land V mask = ∑ i ∈ range m, (lane80 V i % 2 ^ 39) * 2 ^ (80 * i) := by
+    apply eq_of_testBit_eq
     intro k
-    change (V &&& mask).testBit k = (∑ i ∈ Finset.range m, (lane80 V i % 2 ^ 39) * 2 ^ (80 * i)).testBit k
+    change (V &&& mask).testBit k = (∑ i ∈ range m, (lane80 V i % 2 ^ 39) * 2 ^ (80 * i)).testBit k
     have h1 := testBit_packed m (lane80 V) (fun i _ => lane80_lt V i) k
     have h2 := testBit_packed m (fun _ => 2 ^ 39 - 1) (fun _ _ => Nat.lt_of_lt_of_le (by decide : 2 ^ 39 - 1 < 2 ^ 39) (Nat.pow_le_pow_right (by decide : 0 < 2) (by decide : 39 ≤ 80))) k
     have h3 := testBit_packed m (fun i => lane80 V i % 2 ^ 39)
-      (fun i _ => lt_of_lt_of_le (Nat.mod_lt _ (by decide)) (Nat.pow_le_pow_right (by decide : 0 < 2) (by decide : 39 ≤ 80))) k
+      (fun i _ => lt_of_lt_of_le (mod_lt _ (by decide)) (Nat.pow_le_pow_right (by decide : 0 < 2) (by decide : 39 ≤ 80))) k
     have hVbit : V.testBit k = if k / 80 < m then (lane80 V (k / 80)).testBit (k % 80) else false := by
       rw [← h1]; exact congrArg (·.testBit k) hPV
     have hMbit : mask.testBit k = if k / 80 < m then (2 ^ 39 - 1).testBit (k % 80) else false := by
       rw [← h2]; exact congrArg (·.testBit k) hmask
     have hlhs : (V &&& mask).testBit k =
         (if k / 80 < m then (lane80 V (k / 80) % 2 ^ 39).testBit (k % 80) else false) := by
-      rw [Nat.testBit_and, hVbit, hMbit]
+      rw [testBit_and, hVbit, hMbit]
       split_ifs with hkm
       · rw [Nat.testBit_two_pow_sub_one, Nat.testBit_mod_two_pow]
         by_cases hb : k % 80 < 39 <;> simp [hb]
@@ -844,15 +848,15 @@ private lemma valid_land_low {m V : ℕ} (hV : V < 2 ^ (80 * m)) :
     exact hlhs.trans h3.symm
   rw [heq]
   exact (valid_of_sum (by decide) (fun i => lane80 V i % 2 ^ 39)
-    (fun i _ => Nat.mod_lt _ (by decide))).1
+    (fun i _ => mod_lt _ (by decide))).1
 
 /-! ### Part 3: SWAR-GMP Modulo Reduction Soundness -/
 
 private def swarStep2 (q signMask bias R1 : ℕ) : ℕ :=
-  R1 - ((Nat.land (R1 + bias) signMask) >>> 79) * q
+  R1 - ((land (R1 + bias) signMask) >>> 79) * q
 
 private def swarMod (q mu mask40 signMask bias V : ℕ) : ℕ :=
-  swarStep2 q signMask bias (V - (Nat.land ((V * mu) >>> 40) mask40) * q)
+  swarStep2 q signMask bias (V - (land ((V * mu) >>> 40) mask40) * q)
 
 private lemma barrett_lane_bounds {q v : ℕ} (hq2 : 2 ≤ q) (hv : v < 2 ^ 39) :
     let mu := 2 ^ 40 / q
@@ -862,8 +866,8 @@ private lemma barrett_lane_bounds {q v : ℕ} (hq2 : 2 ≤ q) (hv : v < 2 ^ 39) 
   have hq0 : 0 < q := by omega
   have hmu_le : mu * q ≤ 2 ^ 40 := Nat.div_mul_le_self (2 ^ 40) q
   have hmu_ge : 2 ^ 40 < mu * q + q := by
-    have hdm : q * mu + 2 ^ 40 % q = 2 ^ 40 := Nat.div_add_mod (2 ^ 40) q
-    have hm : 2 ^ 40 % q < q := Nat.mod_lt (2 ^ 40) hq0
+    have hdm : q * mu + 2 ^ 40 % q = 2 ^ 40 := div_add_mod (2 ^ 40) q
+    have hm : 2 ^ 40 % q < q := mod_lt (2 ^ 40) hq0
     have hcomm : q * mu = mu * q := mul_comm q mu
     omega
   have h1 : q0 * q ≤ v := by
@@ -876,8 +880,8 @@ private lemma barrett_lane_bounds {q v : ℕ} (hq2 : 2 ≤ q) (hv : v < 2 ^ 39) 
     exact Nat.le_of_mul_le_mul_right hmul (by decide)
   have h2 : v - q0 * q < 2 * q := by
     have hq0_gt : v * mu < q0 * 2 ^ 40 + 2 ^ 40 := by
-      have hdm : 2 ^ 40 * q0 + (v * mu) % 2 ^ 40 = v * mu := Nat.div_add_mod (v * mu) (2 ^ 40)
-      have hm : (v * mu) % 2 ^ 40 < 2 ^ 40 := Nat.mod_lt (v * mu) (by decide)
+      have hdm : 2 ^ 40 * q0 + (v * mu) % 2 ^ 40 = v * mu := div_add_mod (v * mu) (2 ^ 40)
+      have hm : (v * mu) % 2 ^ 40 < 2 ^ 40 := mod_lt (v * mu) (by decide)
       have hcomm : 2 ^ 40 * q0 = q0 * 2 ^ 40 := mul_comm _ _
       omega
     have hmul : v * 2 ^ 40 < (q0 * q + 2 * q) * 2 ^ 40 := by
@@ -911,21 +915,21 @@ private lemma swarMod_sound {q m B V : ℕ}
           exact Nat.mul_lt_mul'' h1 this
       _ = 2 ^ 79 := by rw [← pow_add]
       _ < 2 ^ 80 := by decide
-  have hVmu : V * mu = ∑ i ∈ Finset.range m, (lane80 V i * mu) * 2 ^ (80 * i) := by
-    conv_lhs => rw [hPV, Finset.sum_mul]
-    refine Finset.sum_congr rfl fun i _ => by ring
+  have hVmu : V * mu = ∑ i ∈ range m, (lane80 V i * mu) * 2 ^ (80 * i) := by
+    conv_lhs => rw [hPV, sum_mul]
+    refine sum_congr rfl fun i _ => by ring
   -- Step 2: Q = Nat.land ((V * mu) >>> 40) (ones * (2^40 - 1))
   set q0 : ℕ → ℕ := fun i => (lane80 V i * mu) / 2 ^ 40
   have hq0_lt40 : ∀ i < m, q0 i < 2 ^ 40 := fun i hi => by
     rw [Nat.div_lt_iff_lt_mul (by decide : 0 < 2 ^ 40)]
     have : 2 ^ 40 * 2 ^ 40 = 2 ^ 80 := by decide
     rw [this]; exact hVmu_lane i hi
-  set Q := Nat.land ((V * mu) >>> 40) (ones * (2 ^ 40 - 1))
-  have hQ_eq : Q = ∑ i ∈ Finset.range m, q0 i * 2 ^ (80 * i) := by
-    apply Nat.eq_of_testBit_eq
+  set Q := land ((V * mu) >>> 40) (ones * (2 ^ 40 - 1))
+  have hQ_eq : Q = ∑ i ∈ range m, q0 i * 2 ^ (80 * i) := by
+    apply eq_of_testBit_eq
     intro k
     change (((V * mu) >>> 40) &&& (ones * (2 ^ 40 - 1))).testBit k = _
-    rw [Nat.testBit_and, Nat.testBit_shiftRight, hVmu, ones_mul_eq_sum]
+    rw [testBit_and, Nat.testBit_shiftRight, hVmu, ones_mul_eq_sum]
     rw [testBit_packed m (fun i => lane80 V i * mu) hVmu_lane (40 + k)]
     rw [testBit_packed m (fun _ => 2 ^ 40 - 1) (fun _ _ => by decide) k]
     rw [testBit_packed m q0 (fun i hi => lt_trans (hq0_lt40 i hi) (by decide)) k]
@@ -940,7 +944,7 @@ private lemma swarMod_sound {q m B V : ℕ}
         rw [Nat.testBit_div_two_pow]
       · simp only [hb, decide_false, Bool.and_false]
         symm
-        apply Nat.testBit_lt_two_pow
+        apply testBit_lt_two_pow
         exact lt_of_lt_of_le (hq0_lt40 (k / 80) hkm) (Nat.pow_le_pow_right (by decide : 0 < 2) (by omega))
     · simp [hkm]
   -- Step 3: R1 = V - Q * q = sum (v_i - q0_i * q) * 2^(80 * i)
@@ -948,11 +952,11 @@ private lemma swarMod_sound {q m B V : ℕ}
   have hr1_b : ∀ i < m, q0 i * q ≤ lane80 V i ∧ r1 i < 2 * q :=
     fun i hi => barrett_lane_bounds hq2 (hv_lt i hi)
   set R1 := V - Q * q
-  have hR1_eq : R1 = ∑ i ∈ Finset.range m, r1 i * 2 ^ (80 * i) := by
+  have hR1_eq : R1 = ∑ i ∈ range m, r1 i * 2 ^ (80 * i) := by
     apply Nat.sub_eq_of_eq_add
-    rw [hQ_eq, Finset.sum_mul, ← Finset.sum_add_distrib, hPV]
-    refine Finset.sum_congr rfl fun i hi => ?_
-    have hle := (hr1_b i (Finset.mem_range.mp hi)).1
+    rw [hQ_eq, sum_mul, ← sum_add_distrib, hPV]
+    refine sum_congr rfl fun i hi => ?_
+    have hle := (hr1_b i (mem_range.1 hi)).1
     have hsub : r1 i + q0 i * q = lane80 V i := Nat.sub_add_cancel hle
     calc lane80 V i * 2 ^ (80 * i) = (r1 i + q0 i * q) * 2 ^ (80 * i) := by rw [hsub]
       _ = r1 i * 2 ^ (80 * i) + q0 i * 2 ^ (80 * i) * q := by ring
@@ -962,17 +966,17 @@ private lemma swarMod_sound {q m B V : ℕ}
   have h15_79 : (2 : ℕ) ^ 15 < 2 ^ 79 := by decide
   have hbi_lt : ∀ i < m, bi i < 2 ^ 80 := fun i hi => by
     have := (hr1_b i hi).2; dsimp only [bi]; omega
-  have hR1bi : R1 + ones * (2 ^ 79 - q) = ∑ i ∈ Finset.range m, bi i * 2 ^ (80 * i) := by
-    rw [hR1_eq, ones_mul_eq_sum, ← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun i _ => by dsimp only [bi]; ring
+  have hR1bi : R1 + ones * (2 ^ 79 - q) = ∑ i ∈ range m, bi i * 2 ^ (80 * i) := by
+    rw [hR1_eq, ones_mul_eq_sum, ← sum_add_distrib]
+    refine sum_congr rfl fun i _ => by dsimp only [bi]; ring
   -- Step 5: C = (Nat.land (R1 + bias) (ones * 2^79)) >>> 79
   set c0 : ℕ → ℕ := fun i => if q ≤ r1 i then 1 else 0
-  set C := (Nat.land (R1 + ones * (2 ^ 79 - q)) (ones * 2 ^ 79)) >>> 79
-  have hC_eq : C = ∑ i ∈ Finset.range m, c0 i * 2 ^ (80 * i) := by
-    apply Nat.eq_of_testBit_eq
+  set C := (land (R1 + ones * (2 ^ 79 - q)) (ones * 2 ^ 79)) >>> 79
+  have hC_eq : C = ∑ i ∈ range m, c0 i * 2 ^ (80 * i) := by
+    apply eq_of_testBit_eq
     intro k
     change (((R1 + ones * (2 ^ 79 - q)) &&& (ones * 2 ^ 79)) >>> 79).testBit k = _
-    rw [Nat.testBit_shiftRight, Nat.testBit_and, hR1bi, ones_mul_eq_sum]
+    rw [Nat.testBit_shiftRight, testBit_and, hR1bi, ones_mul_eq_sum]
     rw [testBit_packed m bi hbi_lt (79 + k)]
     rw [testBit_packed m (fun _ => 2 ^ 79) (fun _ _ => by decide) (79 + k)]
     rw [testBit_packed m c0 (fun i _ => by dsimp only [c0]; split_ifs <;> decide) k]
@@ -1000,7 +1004,7 @@ private lemma swarMod_sound {q m B V : ℕ}
           rw [hbit]; rfl
         · rw [if_neg hqr]
           have hlt79 : r1 (k / 80) + (2 ^ 79 - q) < 2 ^ 79 := by omega
-          rw [Nat.testBit_lt_two_pow hlt79]
+          rw [testBit_lt_two_pow hlt79]
           simp
       · simp [hkm]
     · have hmod79 : (79 + k) % 80 ≠ 79 := by omega
@@ -1013,17 +1017,17 @@ private lemma swarMod_sound {q m B V : ℕ}
       split_ifs
       · dsimp only [c0]
         split_ifs
-        · exact Nat.testBit_lt_two_pow (lt_of_lt_of_le (by decide : 1 < 2 ^ 1)
+        · exact testBit_lt_two_pow (lt_of_lt_of_le (by decide : 1 < 2 ^ 1)
             (Nat.pow_le_pow_right (by decide) (by omega)))
         · simp
       · rfl
   -- Step 6: R = R1 - C * q = sum (r1 i - c0 i * q) * 2^(80 * i)
   set r2 : ℕ → ℕ := fun i => r1 i - c0 i * q
-  have hR_eq : R = ∑ i ∈ Finset.range m, r2 i * 2 ^ (80 * i) := by
+  have hR_eq : R = ∑ i ∈ range m, r2 i * 2 ^ (80 * i) := by
     change R1 - C * q = _
     apply Nat.sub_eq_of_eq_add
-    rw [hC_eq, Finset.sum_mul, ← Finset.sum_add_distrib, hR1_eq]
-    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [hC_eq, sum_mul, ← sum_add_distrib, hR1_eq]
+    refine sum_congr rfl fun i _ => ?_
     have hle : c0 i * q ≤ r1 i := by dsimp only [c0]; split_ifs <;> omega
     have hsub : r2 i + c0 i * q = r1 i := Nat.sub_add_cancel hle
     calc r1 i * 2 ^ (80 * i) = (r2 i + c0 i * q) * 2 ^ (80 * i) := by rw [hsub]
@@ -1044,7 +1048,7 @@ private lemma swarMod_sound {q m B V : ℕ}
     linarith
   have hcast := congrArg (fun x : ℕ => (x : ZMod q)) heq_nat
   push_cast at hcast
-  simp only [ZMod.natCast_self, mul_zero, add_zero] at hcast
+  simp only [natCast_self, mul_zero, add_zero] at hcast
   exact hcast
 
 private lemma decode_swarMod {q m B V : ℕ}
@@ -1055,8 +1059,8 @@ private lemma decode_swarMod {q m B V : ℕ}
       decode q m V := by
   have h := (swarMod_sound hq2 hq15 hB hV).2
   unfold decode
-  refine Finset.sum_congr rfl fun i hi => ?_
-  rw [h i (Finset.mem_range.mp hi)]
+  refine sum_congr rfl fun i hi => ?_
+  rw [h i (mem_range.1 hi)]
 
 /-! ### Part 4: Frobenius Composition & Polynomial Algebra Lemmas -/
 
@@ -1064,21 +1068,21 @@ private lemma comp_mod_congr {R : Type*} [CommRing R] {f g h1 h2 : R[X]}
     (h : f ∣ h1 - h2) : f ∣ g.comp h1 - g.comp h2 := by
   induction g using Polynomial.induction_on' with
   | add p q hp hq =>
-    rw [Polynomial.add_comp, Polynomial.add_comp,
+    rw [add_comp, add_comp,
       show p.comp h1 + q.comp h1 - (p.comp h2 + q.comp h2) =
         (p.comp h1 - p.comp h2) + (q.comp h1 - q.comp h2) by ring]
     exact dvd_add hp hq
   | monomial n a =>
-    rw [Polynomial.monomial_comp, Polynomial.monomial_comp, ← mul_sub]
+    rw [monomial_comp, monomial_comp, ← mul_sub]
     exact dvd_mul_of_dvd_right (h.trans (sub_dvd_pow_sub_pow h1 h2 n)) _
 
 private lemma comp_X_pow_prime {q : ℕ} [Fact q.Prime] (f : (ZMod q)[X]) :
     f.comp (X ^ q) = f ^ q := by
   induction f using Polynomial.induction_on' with
   | add g h hg hh =>
-    rw [Polynomial.add_comp, hg, hh, add_pow_char]
+    rw [add_comp, hg, hh, add_pow_char]
   | monomial n a =>
-    rw [Polynomial.monomial_comp, ← Polynomial.C_mul_X_pow_eq_monomial, mul_pow, ← map_pow,
+    rw [monomial_comp, ← Polynomial.C_mul_X_pow_eq_monomial, mul_pow, ← map_pow,
       ZMod.pow_card, ← pow_mul, ← pow_mul, mul_comm q n]
 
 private lemma comp_X_pow_prime_pow {q : ℕ} [Fact q.Prime] (f : (ZMod q)[X]) :
@@ -1087,18 +1091,18 @@ private lemma comp_X_pow_prime_pow {q : ℕ} [Fact q.Prime] (f : (ZMod q)[X]) :
   | k + 1 => by
     rw [pow_succ, show (X : (ZMod q)[X]) ^ (q ^ k * q) = ((X : (ZMod q)[X]) ^ (q ^ k)).comp (X ^ q) by
       rw [Polynomial.X_pow_comp, ← pow_mul, mul_comm]]
-    rw [← Polynomial.comp_assoc, comp_X_pow_prime_pow f k, Polynomial.pow_comp, comp_X_pow_prime, ← pow_mul, mul_comm]
+    rw [← comp_assoc, comp_X_pow_prime_pow f k, pow_comp, comp_X_pow_prime, ← pow_mul, mul_comm]
 
 private lemma frob_comp_mod {q : ℕ} [Fact q.Prime] {f g h : (ZMod q)[X]} {a b : ℕ}
     (hg : f ∣ g - X ^ (q ^ a)) (hh : f ∣ h - X ^ (q ^ b)) :
     f ∣ g.comp h - X ^ (q ^ (a + b)) := by
   have h1 : f ∣ g.comp h - g.comp (X ^ (q ^ b)) := comp_mod_congr hh
   have h2 : g.comp (X ^ (q ^ b)) - X ^ (q ^ (a + b)) = (g - X ^ (q ^ a)).comp (X ^ (q ^ b)) := by
-    rw [Polynomial.sub_comp, Polynomial.X_pow_comp, ← pow_mul, ← pow_add, add_comm]
+    rw [sub_comp, Polynomial.X_pow_comp, ← pow_mul, ← pow_add, add_comm]
   have h3 : f ∣ (g - X ^ (q ^ a)).comp (X ^ (q ^ b)) := by
     rcases hg with ⟨u, hu⟩
-    rw [hu, Polynomial.mul_comp, comp_X_pow_prime_pow f b]
-    have hpos : 1 ≤ q ^ b := Nat.one_le_pow b q (Fact.out : q.Prime).pos
+    rw [hu, mul_comp, comp_X_pow_prime_pow f b]
+    have hpos : 1 ≤ q ^ b := one_le_pow b q (Fact.out : q.Prime).pos
     exact dvd_mul_of_dvd_left (dvd_pow_self f (by omega)) _
   have hcomb : g.comp h - X ^ (q ^ (a + b)) =
       (g.comp h - g.comp (X ^ (q ^ b))) + (g.comp (X ^ (q ^ b)) - X ^ (q ^ (a + b))) := by ring
@@ -1120,7 +1124,7 @@ private lemma dvd_mul_sub_mul {R : Type*} [CommRing R] {f a1 a2 b1 b2 : R}
 private def packPolyGo (q mask403 : ℕ) : ℕ → ℕ → ℕ → ℕ → ℕ × ℕ
   | 0, _, accF, accNeg => (accF, accNeg)
   | j + 1, pCur, accF, accNeg =>
-    let c := (Nat.land pCur mask403) % q
+    let c := (land pCur mask403) % q
     let nc := (q - c) % q
     packPolyGo q mask403 j (pCur >>> 403) ((accF <<< 80) + c) ((accNeg <<< 80) + nc)
 
@@ -1143,38 +1147,38 @@ private lemma packPolyGo_sound (q : ℕ) (hq2 : 2 ≤ q) (hq15 : q < 2 ^ 15) :
     unfold packPolyGo
     dsimp only
     have hq0 : 0 < q := by omega
-    have hlaneP : Nat.land (P400 >>> (403 * k)) (2 ^ 403 - 1) = OMA.S_oeis_a224418.p k := by
-      rw [land_two_pow_sub_one, Nat.shiftRight_eq_div_pow]
+    have hlaneP : land (P400 >>> (403 * k)) (2 ^ 403 - 1) = OMA.S_oeis_a224418.p k := by
+      rw [land_two_pow_sub_one, shiftRight_eq_div_pow]
       exact packed_lane_div 403 401 OMA.S_oeis_a224418.p P400 P400_packed k (by omega)
     set c := OMA.S_oeis_a224418.p k % q
     set nc := (q - c) % q
-    have hc_lt : c < q := Nat.mod_lt _ hq0
-    have hnc_lt : nc < q := Nat.mod_lt _ hq0
+    have hc_lt : c < q := mod_lt _ hq0
+    have hnc_lt : nc < q := mod_lt _ hq0
     have hshF := valid_shiftLeft (s := 1) (le_of_lt (lt_trans hq15 (Nat.pow_lt_pow_right (by decide : 1 < 2) (by decide : 15 < 80)))) hq0 hVF
     have hshN := valid_shiftLeft (s := 1) (le_of_lt (lt_trans hq15 (Nat.pow_lt_pow_right (by decide : 1 < 2) (by decide : 15 < 80)))) hq0 hVN
     have hF' : Valid q (k + 1) ((accF <<< 80) + c) ∧
         ∀ i < k + 1, lane80 ((accF <<< 80) + c) i = OMA.S_oeis_a224418.p (k - i) % q := by
       have hPF := (valid_packed (le_of_lt (lt_trans hq15 (Nat.pow_lt_pow_right (by decide : 1 < 2) (by decide : 15 < 80)))) hshF.1).1
       have hsum : (accF <<< 80) + c =
-          ∑ i ∈ Finset.range (k + 1), (if i = 0 then c else lane80 accF (i - 1)) * 2 ^ (80 * i) := by
-        have h1 : accF <<< 80 = ∑ i ∈ Finset.range k, lane80 accF i * 2 ^ (80 * (i + 1)) := by
+          ∑ i ∈ range (k + 1), (if i = 0 then c else lane80 accF (i - 1)) * 2 ^ (80 * i) := by
+        have h1 : accF <<< 80 = ∑ i ∈ range k, lane80 accF i * 2 ^ (80 * (i + 1)) := by
           have hz : lane80 (accF <<< (80 * 1)) 0 = 0 := by rw [hshF.2 0 (by omega)]; simp
           calc accF <<< 80 = accF <<< (80 * 1) := by rw [show (80 : ℕ) = 80 * 1 by decide]
-            _ = ∑ i ∈ Finset.range (k + 1), lane80 (accF <<< (80 * 1)) i * 2 ^ (80 * i) := hPF
-            _ = (∑ i ∈ Finset.range k, lane80 (accF <<< (80 * 1)) (i + 1) * 2 ^ (80 * (i + 1))) +
+            _ = ∑ i ∈ range (k + 1), lane80 (accF <<< (80 * 1)) i * 2 ^ (80 * i) := hPF
+            _ = (∑ i ∈ range k, lane80 (accF <<< (80 * 1)) (i + 1) * 2 ^ (80 * (i + 1))) +
                 lane80 (accF <<< (80 * 1)) 0 * 2 ^ (80 * 0) :=
-                Finset.sum_range_succ' (fun i => lane80 (accF <<< (80 * 1)) i * 2 ^ (80 * i)) k
-            _ = ∑ i ∈ Finset.range k, lane80 accF i * 2 ^ (80 * (i + 1)) := by
+                sum_range_succ' (fun i => lane80 (accF <<< (80 * 1)) i * 2 ^ (80 * i)) k
+            _ = ∑ i ∈ range k, lane80 accF i * 2 ^ (80 * (i + 1)) := by
                 rw [hz, zero_mul, add_zero]
-                refine Finset.sum_congr rfl fun i hi => ?_
-                rw [hshF.2 (i + 1) (by simp only [Finset.mem_range] at hi; omega)]
+                refine sum_congr rfl fun i hi => ?_
+                rw [hshF.2 (i + 1) (by simp only [mem_range] at hi; omega)]
                 simp only [Nat.le_add_left, if_true, Nat.add_sub_cancel]
         calc (accF <<< 80) + c =
-              (∑ i ∈ Finset.range k, (if i + 1 = 0 then c else lane80 accF (i + 1 - 1)) * 2 ^ (80 * (i + 1))) +
+              (∑ i ∈ range k, (if i + 1 = 0 then c else lane80 accF (i + 1 - 1)) * 2 ^ (80 * (i + 1))) +
               (if 0 = 0 then c else lane80 accF (0 - 1)) * 2 ^ (80 * 0) := by
                 rw [h1]; simp only [Nat.succ_ne_zero, if_false, Nat.add_sub_cancel, if_true, mul_zero, pow_zero, mul_one]
-          _ = ∑ i ∈ Finset.range (k + 1), (if i = 0 then c else lane80 accF (i - 1)) * 2 ^ (80 * i) :=
-              (Finset.sum_range_succ' (fun i => (if i = 0 then c else lane80 accF (i - 1)) * 2 ^ (80 * i)) k).symm
+          _ = ∑ i ∈ range (k + 1), (if i = 0 then c else lane80 accF (i - 1)) * 2 ^ (80 * i) :=
+              (sum_range_succ' (fun i => (if i = 0 then c else lane80 accF (i - 1)) * 2 ^ (80 * i)) k).symm
       rw [hsum]
       have hv := valid_of_sum (m := k + 1) (le_of_lt (lt_trans hq15 (Nat.pow_lt_pow_right (by decide : 1 < 2) (by decide : 15 < 80))))
         (fun i => if i = 0 then c else lane80 accF (i - 1))
@@ -1188,25 +1192,25 @@ private lemma packPolyGo_sound (q : ℕ) (hq2 : 2 ≤ q) (hq15 : q < 2 ^ 15) :
         ∀ i < k + 1, lane80 ((accNeg <<< 80) + nc) i = (q - OMA.S_oeis_a224418.p (k - i) % q) % q := by
       have hPN := (valid_packed (le_of_lt (lt_trans hq15 (Nat.pow_lt_pow_right (by decide : 1 < 2) (by decide : 15 < 80)))) hshN.1).1
       have hsum : (accNeg <<< 80) + nc =
-          ∑ i ∈ Finset.range (k + 1), (if i = 0 then nc else lane80 accNeg (i - 1)) * 2 ^ (80 * i) := by
-        have h1 : accNeg <<< 80 = ∑ i ∈ Finset.range k, lane80 accNeg i * 2 ^ (80 * (i + 1)) := by
+          ∑ i ∈ range (k + 1), (if i = 0 then nc else lane80 accNeg (i - 1)) * 2 ^ (80 * i) := by
+        have h1 : accNeg <<< 80 = ∑ i ∈ range k, lane80 accNeg i * 2 ^ (80 * (i + 1)) := by
           have hz : lane80 (accNeg <<< (80 * 1)) 0 = 0 := by rw [hshN.2 0 (by omega)]; simp
           calc accNeg <<< 80 = accNeg <<< (80 * 1) := by rw [show (80 : ℕ) = 80 * 1 by decide]
-            _ = ∑ i ∈ Finset.range (k + 1), lane80 (accNeg <<< (80 * 1)) i * 2 ^ (80 * i) := hPN
-            _ = (∑ i ∈ Finset.range k, lane80 (accNeg <<< (80 * 1)) (i + 1) * 2 ^ (80 * (i + 1))) +
+            _ = ∑ i ∈ range (k + 1), lane80 (accNeg <<< (80 * 1)) i * 2 ^ (80 * i) := hPN
+            _ = (∑ i ∈ range k, lane80 (accNeg <<< (80 * 1)) (i + 1) * 2 ^ (80 * (i + 1))) +
                 lane80 (accNeg <<< (80 * 1)) 0 * 2 ^ (80 * 0) :=
-                Finset.sum_range_succ' (fun i => lane80 (accNeg <<< (80 * 1)) i * 2 ^ (80 * i)) k
-            _ = ∑ i ∈ Finset.range k, lane80 accNeg i * 2 ^ (80 * (i + 1)) := by
+                sum_range_succ' (fun i => lane80 (accNeg <<< (80 * 1)) i * 2 ^ (80 * i)) k
+            _ = ∑ i ∈ range k, lane80 accNeg i * 2 ^ (80 * (i + 1)) := by
                 rw [hz, zero_mul, add_zero]
-                refine Finset.sum_congr rfl fun i hi => ?_
-                rw [hshN.2 (i + 1) (by simp only [Finset.mem_range] at hi; omega)]
+                refine sum_congr rfl fun i hi => ?_
+                rw [hshN.2 (i + 1) (by simp only [mem_range] at hi; omega)]
                 simp only [Nat.le_add_left, if_true, Nat.add_sub_cancel]
         calc (accNeg <<< 80) + nc =
-              (∑ i ∈ Finset.range k, (if i + 1 = 0 then nc else lane80 accNeg (i + 1 - 1)) * 2 ^ (80 * (i + 1))) +
+              (∑ i ∈ range k, (if i + 1 = 0 then nc else lane80 accNeg (i + 1 - 1)) * 2 ^ (80 * (i + 1))) +
               (if 0 = 0 then nc else lane80 accNeg (0 - 1)) * 2 ^ (80 * 0) := by
                 rw [h1]; simp only [Nat.succ_ne_zero, if_false, Nat.add_sub_cancel, if_true, mul_zero, pow_zero, mul_one]
-          _ = ∑ i ∈ Finset.range (k + 1), (if i = 0 then nc else lane80 accNeg (i - 1)) * 2 ^ (80 * i) :=
-              (Finset.sum_range_succ' (fun i => (if i = 0 then nc else lane80 accNeg (i - 1)) * 2 ^ (80 * i)) k).symm
+          _ = ∑ i ∈ range (k + 1), (if i = 0 then nc else lane80 accNeg (i - 1)) * 2 ^ (80 * i) :=
+              (sum_range_succ' (fun i => (if i = 0 then nc else lane80 accNeg (i - 1)) * 2 ^ (80 * i)) k).symm
       rw [hsum]
       have hv := valid_of_sum (m := k + 1) (le_of_lt (lt_trans hq15 (Nat.pow_lt_pow_right (by decide : 1 < 2) (by decide : 15 < 80))))
         (fun i => if i = 0 then nc else lane80 accNeg (i - 1))
@@ -1217,7 +1221,7 @@ private lemma packPolyGo_sound (q : ℕ) (hq2 : 2 ≤ q) (hq15 : q < 2 ^ 15) :
       · subst h0; simp only [Nat.sub_zero, nc, c]
       · rw [hN (i - 1) (by omega), show k - 1 - (i - 1) = k - i by omega]
     have hshr : (P400 >>> (403 * k)) >>> 403 = P400 >>> (403 * (k + 1)) := by
-      rw [Nat.shiftRight_eq_div_pow, Nat.shiftRight_eq_div_pow, Nat.shiftRight_eq_div_pow,
+      rw [shiftRight_eq_div_pow, shiftRight_eq_div_pow, shiftRight_eq_div_pow,
         Nat.div_div_eq_div_mul, ← pow_add, show 403 * k + 403 = 403 * (k + 1) by ring]
     rw [hlaneP, hshr]
     have hrec := packPolyGo_sound q hq2 hq15 j (k + 1) ((accF <<< 80) + c) ((accNeg <<< 80) + nc)
@@ -1226,7 +1230,7 @@ private lemma packPolyGo_sound (q : ℕ) (hq2 : 2 ≤ q) (hq15 : q < 2 ^ 15) :
 
 private lemma packPoly_sound {n q : ℕ} (hn : n ≤ 400) (hq2 : 2 ≤ q) (hq15 : q < 2 ^ 15) :
     let res := packPoly n q
-    let f : (ZMod q)[X] := ∑ k ∈ Finset.range (n + 1), C (OMA.S_oeis_a224418.p k : ZMod q) * X ^ (n - k)
+    let f : (ZMod q)[X] := ∑ k ∈ range (n + 1), C (OMA.S_oeis_a224418.p k : ZMod q) * X ^ (n - k)
     Valid q (n + 1) res.1 ∧ Valid q (n + 1) res.2 ∧
     decode q (n + 1) res.1 = f ∧ decode q (n + 1) res.2 = -f ∧
     f.Monic ∧ f.natDegree = n := by
@@ -1242,68 +1246,68 @@ private lemma packPoly_sound {n q : ℕ} (hn : n ≤ 400) (hq2 : 2 ≤ q) (hq15 
   have hdecF : decode q (n + 1) res.1 = f := by
     unfold decode
     dsimp only [f]
-    refine Finset.sum_nbij' (fun i => n - i) (fun k => n - k) ?_ ?_ ?_ ?_ ?_
-    · intro i hi; simp only [Finset.mem_range] at hi ⊢; omega
-    · intro k hk; simp only [Finset.mem_range] at hk ⊢; omega
-    · intro i hi; simp only [Finset.mem_range] at hi; omega
-    · intro k hk; simp only [Finset.mem_range] at hk; omega
-    · intro i hi; simp only [Finset.mem_range] at hi
+    refine sum_nbij' (fun i => n - i) (fun k => n - k) ?_ ?_ ?_ ?_ ?_
+    · intro i hi; simp only [mem_range] at hi ⊢; omega
+    · intro k hk; simp only [mem_range] at hk ⊢; omega
+    · intro i hi; simp only [mem_range] at hi; omega
+    · intro k hk; simp only [mem_range] at hk; omega
+    · intro i hi; simp only [mem_range] at hi
       rw [hF i hi, show n + 1 - 1 - i = n - i by omega, show n - (n - i) = i by omega]
       simp [ZMod.natCast_mod]
   have hdecN : decode q (n + 1) res.2 = -f := by
     rw [← hdecF]
     unfold decode
-    rw [← Finset.sum_neg_distrib]
-    refine Finset.sum_congr rfl fun i hi => ?_
-    simp only [Finset.mem_range] at hi
+    rw [← sum_neg_distrib]
+    refine sum_congr rfl fun i hi => ?_
+    simp only [mem_range] at hi
     rw [hF i hi, hN i hi]
     have hsub_cast : (((q - OMA.S_oeis_a224418.p (n + 1 - 1 - i) % q) % q : ℕ) : ZMod q) =
         -((OMA.S_oeis_a224418.p (n + 1 - 1 - i) % q : ℕ) : ZMod q) := by
-      have hle : OMA.S_oeis_a224418.p (n + 1 - 1 - i) % q ≤ q := le_of_lt (Nat.mod_lt _ (by omega))
-      rw [ZMod.natCast_mod, Nat.cast_sub hle, ZMod.natCast_self, zero_sub]
+      have hle : OMA.S_oeis_a224418.p (n + 1 - 1 - i) % q ≤ q := le_of_lt (mod_lt _ (by omega))
+      rw [ZMod.natCast_mod, Nat.cast_sub hle, natCast_self, zero_sub]
     rw [hsub_cast, map_neg, neg_mul]
   have hf_split : f = X ^ n + ∑ k ∈ Finset.Ico 1 (n + 1), C (OMA.S_oeis_a224418.p k : ZMod q) * X ^ (n - k) := by
     dsimp only [f]
-    rw [Finset.sum_range_succ']
+    rw [sum_range_succ']
     have h0' : OMA.S_oeis_a224418.p 0 = 1 := by
       rw [← pSet_eq_univ 0 0 (le_refl 0), pSet_zero]; simp
     rw [h0', Nat.cast_one, map_one, Nat.sub_zero, one_mul, add_comm]
     congr 1
-    refine Finset.sum_nbij' (fun k => k + 1) (fun k => k - 1) ?_ ?_ ?_ ?_ ?_
-    · intro k hk; simp only [Finset.mem_range, Finset.mem_Ico] at hk ⊢; omega
-    · intro k hk; simp only [Finset.mem_Ico, Finset.mem_range] at hk ⊢; omega
+    refine sum_nbij' (fun k => k + 1) (fun k => k - 1) ?_ ?_ ?_ ?_ ?_
+    · intro k hk; simp only [mem_range, mem_Ico] at hk ⊢; omega
+    · intro k hk; simp only [mem_Ico, mem_range] at hk ⊢; omega
     · intro k _; omega
-    · intro k hk; simp only [Finset.mem_Ico] at hk; omega
+    · intro k hk; simp only [mem_Ico] at hk; omega
     · intro k _; rfl
   have hdeg_tail : (∑ k ∈ Finset.Ico 1 (n + 1), C (OMA.S_oeis_a224418.p k : ZMod q) * X ^ (n - k)).degree < (n : WithBot ℕ) := by
-    refine (Polynomial.degree_sum_le _ _).trans_lt ?_
-    refine (Finset.sup_lt_iff (WithBot.bot_lt_coe n)).mpr fun k hk => ?_
-    simp only [Finset.mem_Ico] at hk
+    refine (degree_sum_le _ _).trans_lt ?_
+    refine (Finset.sup_lt_iff (WithBot.bot_lt_coe n)).2 fun k hk => ?_
+    simp only [mem_Ico] at hk
     calc (C (OMA.S_oeis_a224418.p k : ZMod q) * X ^ (n - k)).degree
-        ≤ (C (OMA.S_oeis_a224418.p k : ZMod q)).degree + (X ^ (n - k)).degree := Polynomial.degree_mul_le _ _
-      _ ≤ (0 : WithBot ℕ) + ((n - k : ℕ) : WithBot ℕ) := add_le_add Polynomial.degree_C_le (Polynomial.degree_X_pow_le (n - k))
+        ≤ (C (OMA.S_oeis_a224418.p k : ZMod q)).degree + (X ^ (n - k)).degree := degree_mul_le _ _
+      _ ≤ (0 : WithBot ℕ) + ((n - k : ℕ) : WithBot ℕ) := add_le_add degree_C_le (degree_X_pow_le (n - k))
       _ < (n : WithBot ℕ) := by
         rw [zero_add]
         have hk1 : 1 ≤ k := hk.1
         have hk2 : k < n + 1 := hk.2
         have hsub : n - k < n := by omega
-        exact WithBot.coe_lt_coe.mpr hsub
-  haveI : Nontrivial (ZMod q) := ZMod.nontrivial_iff.mpr (by omega)
+        exact WithBot.coe_lt_coe.2 hsub
+  haveI : Nontrivial (ZMod q) := ZMod.nontrivial_iff.2 (by omega)
   have hdeg_tail' : (∑ k ∈ Finset.Ico 1 (n + 1), C (OMA.S_oeis_a224418.p k : ZMod q) * X ^ (n - k)).degree <
       ((X : (ZMod q)[X]) ^ n).degree := by
-    rw [Polynomial.degree_X_pow]; exact hdeg_tail
+    rw [degree_X_pow]; exact hdeg_tail
   have hmonic : f.Monic := by
     rw [hf_split]
-    exact (Polynomial.monic_X_pow n).add_of_left hdeg_tail'
+    exact (monic_X_pow n).add_of_left hdeg_tail'
   have hdeg : f.natDegree = n := by
     rw [hf_split]
-    have h1 := Polynomial.natDegree_add_eq_left_of_degree_lt hdeg_tail'
-    rw [h1, Polynomial.natDegree_X_pow]
+    have h1 := natDegree_add_eq_left_of_degree_lt hdeg_tail'
+    rw [h1, natDegree_X_pow]
   exact ⟨hVF, hVN, hdecF, hdecN, hmonic, hdeg⟩
 
 private def revPolyGo (mask80 : ℕ) : ℕ → ℕ → ℕ → ℕ
   | 0, _, acc => acc
-  | j + 1, cur, acc => revPolyGo mask80 j (cur >>> 80) ((acc <<< 80) + Nat.land cur mask80)
+  | j + 1, cur, acc => revPolyGo mask80 j (cur >>> 80) ((acc <<< 80) + land cur mask80)
 
 private def computeFinv (f n q : ℕ) : ℕ :=
   let mask80 := pow2 80 - 1
@@ -1315,7 +1319,7 @@ private def computeFinv (f n q : ℕ) : ℕ :=
   let rec newton : ℕ → ℕ → ℕ → ℕ
     | 0, _, g => g
     | k + 1, len, g =>
-      if Nat.ble n len then g
+      if ble n len then g
       else
         let len2 := Nat.min n (2 * len)
         let ones := (pow2 (80 * len2) - 1) / (pow80 - 1)
@@ -1323,10 +1327,10 @@ private def computeFinv (f n q : ℕ) : ℕ :=
         let sm := ones * signBit
         let bi := ones * (signBit - q)
         let maskLen2 := pow2 (80 * len2) - 1
-        let rf := Nat.land revF maskLen2
-        let t := swarMod q mu m40 sm bi (Nat.land (rf * g) maskLen2)
+        let rf := land revF maskLen2
+        let t := swarMod q mu m40 sm bi (land (rf * g) maskLen2)
         let negT := swarMod q mu m40 sm bi (ones * q - t + 2)
-        let g' := swarMod q mu m40 sm bi (Nat.land (g * negT) maskLen2)
+        let g' := swarMod q mu m40 sm bi (land (g * negT) maskLen2)
         newton k len2 g'
   revPolyGo mask80 n (newton 10 1 1) 0
 
@@ -1380,9 +1384,9 @@ private structure CtxValid (c : MulCtx) (f : (ZMod c.q)[X]) : Prop where
   hmask39N : c.mask39N = ((2 ^ (80 * c.n) - 1) / (2 ^ 80 - 1)) * (2 ^ 39 - 1)
 
 private def mulModStep (c : MulCtx) (P : ℕ) : Option ℕ :=
-  let Q := swarN c (Nat.land (((P >>> c.n80) * c.finv) >>> c.nm1_80) c.mask39N)
+  let Q := swarN c (land (((P >>> c.n80) * c.finv) >>> c.nm1_80) c.mask39N)
   let R := swar2N c (P + Q * c.negF)
-  if Nat.blt R c.boundN then some R else none
+  if blt R c.boundN then some R else none
 
 private def mulMod (c : MulCtx) (A B : ℕ) : Option ℕ :=
   mulModStep c (swar2N c (A * B))
@@ -1423,12 +1427,12 @@ private lemma mulMod_sound {c : MulCtx} {f : (ZMod c.q)[X]} (hc : CtxValid c f)
     (le_trans hnq2 (Nat.pow_le_pow_right (by decide : 0 < 2) (by decide : 38 ≤ 80))) hPhi hc.hfinvV).1
   have hQraw_lt : Qraw < 2 ^ (80 * c.n) := by
     dsimp only [Qraw]
-    rw [hc.hnm1, Nat.shiftRight_eq_div_pow, Nat.div_lt_iff_lt_mul (by positivity : 0 < 2 ^ (80 * (c.n - 1))),
+    rw [hc.hnm1, shiftRight_eq_div_pow, Nat.div_lt_iff_lt_mul (by positivity : 0 < 2 ^ (80 * (c.n - 1))),
       ← pow_add, show 80 * c.n + 80 * (c.n - 1) = 80 * (c.n + c.n - 1) by have := hc.hn2; omega]
     exact hPF.1
-  have hQmask : Valid (2 ^ 39) c.n (Nat.land Qraw c.mask39N) := by
+  have hQmask : Valid (2 ^ 39) c.n (land Qraw c.mask39N) := by
     rw [hc.hmask39N]; exact valid_land_low hQraw_lt
-  set Q := swarN c (Nat.land Qraw c.mask39N)
+  set Q := swarN c (land Qraw c.mask39N)
   have hQv : Valid c.q c.n Q := by
     simpa [Q, swarN, hc.hmu, hc.hm40N, hc.hsmN, hc.hbiN] using
       (swarMod_sound hc.hq2 (lt_trans hc.hq14 (by decide : 2 ^ 14 < 2 ^ 15)) (le_refl (2 ^ 39)) hQmask).1
@@ -1459,12 +1463,12 @@ private lemma mulMod_sound {c : MulCtx} {f : (ZMod c.q)[X]} (hc : CtxValid c f)
     rw [h', hPQNd, hPd, hQNd]
     ring
   unfold mulMod mulModStep at hres
-  change (if Nat.blt R0 c.boundN then some R0 else none) = some R at hres
-  by_cases hlt : Nat.blt R0 c.boundN = true
+  change (if blt R0 c.boundN then some R0 else none) = some R at hres
+  by_cases hlt : blt R0 c.boundN = true
   · rw [if_pos hlt] at hres
     injection hres with hEq
     subst hEq
-    have hRlt : R0 < 2 ^ (80 * c.n) := by rw [← hc.hboundN]; exact Nat.blt_eq.mp hlt
+    have hRlt : R0 < 2 ^ (80 * c.n) := by rw [← hc.hboundN]; exact blt_eq.mp hlt
     have hRv : Valid c.q c.n R0 := ⟨hRlt, fun i hi => hR0v.2 i (by omega)⟩
     have hRd : decode c.q c.n R0 = decode c.q (2 * c.n) R0 :=
       (decode_weaken_len (by omega : c.n ≤ 2 * c.n) hRlt).symm
@@ -1477,14 +1481,14 @@ private lemma mulMod_sound {c : MulCtx} {f : (ZMod c.q)[X]} (hc : CtxValid c f)
 private def powModGo (c : MulCtx) : ℕ → ℕ → ℕ → ℕ → Option ℕ
   | 0, _, _, res => some res
   | fuel + 1, b, e, res =>
-    match Nat.beq e 0 with
+    match beq e 0 with
     | true => some res
     | false =>
-      match (match Nat.beq (e % 2) 1 with | true => mulMod c res b | false => some res) with
+      match (match beq (e % 2) 1 with | true => mulMod c res b | false => some res) with
       | none => none
       | some res' =>
         let e' := e / 2
-        match Nat.beq e' 0 with
+        match beq e' 0 with
         | true => some res'
         | false =>
           match mulMod c b b with
@@ -1507,11 +1511,11 @@ private lemma powModGo_sound {c : MulCtx} {f base : (ZMod c.q)[X]} (hc : CtxVali
     simpa using ⟨hresV, hresD⟩
   | fuel + 1, b, e, res, k, step, R, he, hbV, hresV, hresD, hbD, hEq => by
     unfold powModGo at hEq
-    cases h0 : Nat.beq e 0
+    cases h0 : beq e 0
     · rw [h0] at hEq
       dsimp only at hEq
       have hr : e % 2 = 0 ∨ e % 2 = 1 := by omega
-      have hstep1 : ∃ res', (match Nat.beq (e % 2) 1 with | true => mulMod c res b | false => some res) = some res' ∧
+      have hstep1 : ∃ res', (match beq (e % 2) 1 with | true => mulMod c res b | false => some res) = some res' ∧
           Valid c.q c.n res' ∧ f ∣ decode c.q c.n res' - base ^ (k + (e % 2) * step) := by
         rcases hr with h | h
         · simp only [h]
@@ -1528,7 +1532,7 @@ private lemma powModGo_sound {c : MulCtx} {f base : (ZMod c.q)[X]} (hc : CtxVali
       obtain ⟨res', hres'_eq, hres'V, hres'D⟩ := hstep1
       rw [hres'_eq] at hEq
       dsimp only at hEq
-      cases h0' : Nat.beq (e / 2) 0
+      cases h0' : beq (e / 2) 0
       · rw [h0'] at hEq
         dsimp only at hEq
         cases hbb : mulMod c b b with
@@ -1547,20 +1551,20 @@ private lemma powModGo_sound {c : MulCtx} {f base : (ZMod c.q)[X]} (hc : CtxVali
           have hrec := powModGo_sound hc fuel b' (e / 2) res' (k + (e % 2) * step) (2 * step) R
             he2 hbbs.1 hres'V hres'D hb'D hEq
           have hexp : k + (e % 2) * step + (e / 2) * (2 * step) = k + e * step := by
-            have hdm := Nat.div_add_mod e 2
+            have hdm := div_add_mod e 2
             nlinarith
           rwa [hexp] at hrec
       · rw [h0'] at hEq
         simp only [Option.some.injEq] at hEq
         subst hEq
-        have he2 : e / 2 = 0 := Nat.beq_eq.mp h0'
+        have he2 : e / 2 = 0 := beq_eq.mp h0'
         have he_eq : e = e % 2 := by omega
         rw [← he_eq] at hres'D
         exact ⟨hres'V, hres'D⟩
     · rw [h0] at hEq
       simp only [Option.some.injEq] at hEq
       subst hEq
-      have he0 : e = 0 := Nat.beq_eq.mp h0
+      have he0 : e = 0 := beq_eq.mp h0
       subst he0
       simpa using ⟨hresV, hresD⟩
 
@@ -1597,13 +1601,13 @@ private lemma babyStepsGo_sound {c : MulCtx} {f : (ZMod c.q)[X]} (hc : CtxValid 
       have hms := mulMod_sound hc hcurV hgV hm
       have hnxtD : f ∣ decode c.q c.n nxt - (decode c.q c.n g) ^ (cur :: acc).length := by
         have hd := dvd_mul_sub_mul hcurD (by simp : f ∣ decode c.q c.n g - decode c.q c.n g)
-        simp only [List.length_cons, pow_succ]
+        simp only [length_cons, pow_succ]
         exact dvd_sub_trans hms.2 hd
       have hacc' : ∀ i (hi : i < (cur :: acc).length),
           Valid c.q c.n ((cur :: acc).reverse[i]'(by simpa using hi)) ∧
           f ∣ decode c.q c.n ((cur :: acc).reverse[i]'(by simpa using hi)) - (decode c.q c.n g) ^ i := by
         intro i hi
-        simp only [List.reverse_cons]
+        simp only [reverse_cons]
         by_cases hlt : i < acc.length
         · have hget : (acc.reverse ++ [cur])[i]'(by simp; simp at hi; omega) =
               acc.reverse[i]'(by simpa using hlt) :=
@@ -1617,13 +1621,13 @@ private lemma babyStepsGo_sound {c : MulCtx} {f : (ZMod c.q)[X]} (hc : CtxValid 
           rw [hget]
           exact ⟨hcurV, hcurD⟩
       have hrec := babyStepsGo_sound hc hgV k nxt (cur :: acc) res hms.1 hnxtD hacc' hEq
-      simpa only [List.length_cons, show acc.length + 1 + k = acc.length + (k + 1) by omega] using hrec
+      simpa only [length_cons, show acc.length + 1 + k = acc.length + (k + 1) by omega] using hrec
 
 private def linCombGo (c : MulCtx) : ℕ → List ℕ → ℕ → ℕ
   | _, [], acc => swarN c acc
   | curH, b :: rest, acc =>
-    let coeff := Nat.land curH c.mask80
-    let acc' := match Nat.beq coeff 0 with | true => acc | false => acc + coeff * b
+    let coeff := land curH c.mask80
+    let acc' := match beq coeff 0 with | true => acc | false => acc + coeff * b
     linCombGo c (curH >>> 80) rest acc'
 
 private lemma linCombGo_sound {c : MulCtx} {f : (ZMod c.q)[X]} (hc : CtxValid c f)
@@ -1638,10 +1642,10 @@ private lemma linCombGo_sound {c : MulCtx} {f : (ZMod c.q)[X]} (hc : CtxValid c 
       let R := linCombGo c (h >>> (80 * (s0 + k))) bs acc
       Valid c.q c.n R ∧
       f ∣ decode c.q c.n R - (decode c.q c.n acc +
-        ∑ i ∈ Finset.range bs.length,
+        ∑ i ∈ range bs.length,
           C ((lane80 h (s0 + k + i) : ℕ) : ZMod c.q) * (decode c.q c.n g) ^ (i + k))
   | [], h, s0, acc, k, hlen, _, haccV, _ => by
-    dsimp only [linCombGo, List.length_nil, Finset.range_zero, Finset.sum_empty, add_zero]
+    dsimp only [linCombGo, List.length_nil, range_zero, sum_empty, add_zero]
     have hb : k * c.q * c.q + 1 ≤ 2 ^ 39 := by
       have hk : k ≤ 25 := by omega
       calc k * c.q * c.q + 1 ≤ 25 * 2 ^ 14 * 2 ^ 14 + 1 :=
@@ -1659,23 +1663,23 @@ private lemma linCombGo_sound {c : MulCtx} {f : (ZMod c.q)[X]} (hc : CtxValid c 
     unfold linCombGo
     dsimp only
     have hb0 := hbs 0 (by simp)
-    have hcoeff_eq : Nat.land (h >>> (80 * (s0 + k))) c.mask80 = lane80 h (s0 + k) := by
+    have hcoeff_eq : land (h >>> (80 * (s0 + k))) c.mask80 = lane80 h (s0 + k) := by
       rw [hc.hmask80, land_two_pow_sub_one, lane80]
     have hcoeff_lt : lane80 h (s0 + k) < c.q := by
       by_cases hlt : s0 + k < c.n
       · exact hhV.2 (s0 + k) hlt
       · have hge : 2 ^ (80 * c.n) ≤ 2 ^ (80 * (s0 + k)) := Nat.pow_le_pow_right (by decide) (by omega)
-        rw [lane80_eq_div, Nat.div_eq_of_lt (lt_of_lt_of_le hhV.1 hge)]
+        rw [lane80_eq_div, div_eq_of_lt (lt_of_lt_of_le hhV.1 hge)]
         have := hc.hq2; omega
     have hshr : (h >>> (80 * (s0 + k))) >>> 80 = h >>> (80 * (s0 + (k + 1))) := by
-      rw [Nat.shiftRight_eq_div_pow, Nat.shiftRight_eq_div_pow, Nat.shiftRight_eq_div_pow,
+      rw [shiftRight_eq_div_pow, shiftRight_eq_div_pow, shiftRight_eq_div_pow,
         Nat.div_div_eq_div_mul, ← pow_add, show 80 * (s0 + k) + 80 = 80 * (s0 + (k + 1)) by ring]
     set coeff := lane80 h (s0 + k)
-    set acc' := match Nat.beq coeff 0 with | true => acc | false => acc + coeff * b
+    set acc' := match beq coeff 0 with | true => acc | false => acc + coeff * b
     have hacc'B : Valid ((k + 1) * c.q * c.q + 1) c.n acc' ∧
         decode c.q c.n acc' = decode c.q c.n acc + C ((coeff : ℕ) : ZMod c.q) * decode c.q c.n b := by
       dsimp only [acc']
-      cases h0 : Nat.beq coeff 0
+      cases h0 : beq coeff 0
       · have hpos : 0 < coeff := by
           have : coeff ≠ 0 := fun hz => by simp [hz] at h0
           omega
@@ -1689,7 +1693,7 @@ private lemma linCombGo_sound {c : MulCtx} {f : (ZMod c.q)[X]} (hc : CtxValid c 
           have : coeff * c.q ≤ c.q * c.q := Nat.mul_le_mul_right c.q (le_of_lt hcoeff_lt)
           nlinarith
         have hadd_80 : (k * c.q * c.q + 1) + coeff * c.q ≤ 2 ^ 80 := by
-          have hk : k + 1 ≤ 25 := by simp only [List.length_cons] at hlen; omega
+          have hk : k + 1 ≤ 25 := by simp only [length_cons] at hlen; omega
           calc (k * c.q * c.q + 1) + coeff * c.q ≤ (k + 1) * c.q * c.q + 1 := hadd_le
             _ ≤ 25 * 2 ^ 14 * 2 ^ 14 + 1 :=
                 Nat.add_le_add_right (Nat.mul_le_mul (Nat.mul_le_mul hk (le_of_lt hc.hq14)) (le_of_lt hc.hq14)) 1
@@ -1698,7 +1702,7 @@ private lemma linCombGo_sound {c : MulCtx} {f : (ZMod c.q)[X]} (hc : CtxValid c 
         have hd := decode_add (q := c.q) hadd_80 haccV hmulV
         rw [hmulD] at hd
         exact ⟨hv, hd⟩
-      · have hz : coeff = 0 := Nat.beq_eq.mp h0
+      · have hz : coeff = 0 := beq_eq.mp h0
         refine ⟨valid_mono (by nlinarith) haccV, ?_⟩
         simp [hz]
     have hbs' : ∀ i (hi : i < rest.length),
@@ -1708,18 +1712,18 @@ private lemma linCombGo_sound {c : MulCtx} {f : (ZMod c.q)[X]} (hc : CtxValid c 
       have h := hbs (i + 1) (by simp; omega)
       simpa only [List.getElem_cons_succ, show i + 1 + k = i + (k + 1) by omega] using h
     have hrec := linCombGo_sound hc hgV rest h s0 acc' (k + 1)
-      (by simp only [List.length_cons] at hlen; omega) hhV hacc'B.1 hbs'
+      (by simp only [length_cons] at hlen; omega) hhV hacc'B.1 hbs'
     rw [hcoeff_eq, hshr]
     refine ⟨hrec.1, ?_⟩
-    have hsum_split : ∑ i ∈ Finset.range (b :: rest).length,
+    have hsum_split : ∑ i ∈ range (b :: rest).length,
         C ((lane80 h (s0 + k + i) : ℕ) : ZMod c.q) * (decode c.q c.n g) ^ (i + k) =
         C ((coeff : ℕ) : ZMod c.q) * (decode c.q c.n g) ^ k +
-        ∑ i ∈ Finset.range rest.length,
+        ∑ i ∈ range rest.length,
           C ((lane80 h (s0 + (k + 1) + i) : ℕ) : ZMod c.q) * (decode c.q c.n g) ^ (i + (k + 1)) := by
-      rw [List.length_cons, Finset.sum_range_succ', add_comm]
+      rw [length_cons, sum_range_succ', add_comm]
       simp only [add_zero, zero_add]
       congr 1
-      refine Finset.sum_congr rfl fun i _ => ?_
+      refine sum_congr rfl fun i _ => ?_
       rw [show s0 + k + (i + 1) = s0 + (k + 1) + i by omega,
         show i + 1 + k = i + (k + 1) by omega]
     rw [hsum_split]
@@ -1736,7 +1740,7 @@ private def giantGo (c : MulCtx) (h G : ℕ) (bs : List ℕ) (s numBlocks : ℕ)
   | 0, acc => some acc
   | j + 1, acc =>
     let L := linCombGo c (h >>> (80 * (j * s))) bs 0
-    match (match Nat.beq (j + 1) numBlocks with
+    match (match beq (j + 1) numBlocks with
       | true => some L
       | false =>
         match mulMod c acc G with
@@ -1763,7 +1767,7 @@ private lemma giantGo_sound {c : MulCtx} {f : (ZMod c.q)[X]} (hc : CtxValid c f)
       giantGo c h G bs s numBlocks j acc = some R →
       Valid c.q c.n R ∧
       f ∣ decode c.q c.n R -
-        ∑ k ∈ Finset.range (numBlocks * s),
+        ∑ k ∈ range (numBlocks * s),
           C ((lane80 h k : ℕ) : ZMod c.q) * (decode c.q c.n g) ^ k
   | 0, acc, R, _, haccV, haccD, hEq => by
     simp only [giantGo, Option.some.injEq] at hEq
@@ -1786,17 +1790,17 @@ private lemma giantGo_sound {c : MulCtx} {f : (ZMod c.q)[X]} (hc : CtxValid c f)
       convert hL2 using 2
       symm
       rw [hs_len]
-      refine Finset.sum_nbij' (fun i => j * s + i) (fun k => k - j * s) ?_ ?_ ?_ ?_ ?_
-      · intro i hi; simp only [Finset.mem_range, Finset.mem_Ico] at hi ⊢
+      refine sum_nbij' (fun i => j * s + i) (fun k => k - j * s) ?_ ?_ ?_ ?_ ?_
+      · intro i hi; simp only [mem_range, mem_Ico] at hi ⊢
         have : (j + 1) * s = j * s + s := by ring
         omega
-      · intro k hk; simp only [Finset.mem_Ico, Finset.mem_range] at hk ⊢
+      · intro k hk; simp only [mem_Ico, mem_range] at hk ⊢
         have : (j + 1) * s = j * s + s := by ring
         omega
       · intro i _; omega
-      · intro k hk; simp only [Finset.mem_Ico] at hk; omega
+      · intro k hk; simp only [mem_Ico] at hk; omega
       · intro i _; simp
-    cases htop : Nat.beq (j + 1) numBlocks
+    cases htop : beq (j + 1) numBlocks
     · rw [htop] at hEq
       dsimp only at hEq
       have hlt : j + 1 < numBlocks := by
@@ -1828,20 +1832,20 @@ private lemma giantGo_sound {c : MulCtx} {f : (ZMod c.q)[X]} (hc : CtxValid c f)
               Finset.Ico (j * s) ((j + 1) * s) ∪ Finset.Ico ((j + 1) * s) (numBlocks * s) := by
             have h1 : j * s ≤ (j + 1) * s := Nat.mul_le_mul_right s (by omega)
             have h2 : (j + 1) * s ≤ numBlocks * s := Nat.mul_le_mul_right s (by omega)
-            ext k; simp only [Finset.mem_Ico, Finset.mem_union]; omega
+            ext k; simp only [mem_Ico, mem_union]; omega
           have hdisj : Disjoint (Finset.Ico (j * s) ((j + 1) * s))
               (Finset.Ico ((j + 1) * s) (numBlocks * s)) := by
-            rw [Finset.disjoint_left]; intro k hk1 hk2
-            simp only [Finset.mem_Ico] at hk1 hk2; omega
-          rw [hIco_split, Finset.sum_union hdisj, hswD]
+            rw [disjoint_left]; intro k hk1 hk2
+            simp only [mem_Ico] at hk1 hk2; omega
+          rw [hIco_split, sum_union hdisj, hswD]
           have hprodD : f ∣ decode c.q c.n prod -
               ∑ k ∈ Finset.Ico ((j + 1) * s) (numBlocks * s),
                 C ((lane80 h k : ℕ) : ZMod c.q) * (decode c.q c.n g) ^ (k - j * s) := by
             have hd := dvd_sub_trans hms.2 (dvd_mul_sub_mul (haccD hlt) hGD)
             convert hd using 2
-            rw [Finset.sum_mul]
-            refine Finset.sum_congr rfl fun k hk => ?_
-            simp only [Finset.mem_Ico] at hk
+            rw [sum_mul]
+            refine sum_congr rfl fun k hk => ?_
+            simp only [mem_Ico] at hk
             rw [mul_assoc, ← pow_add, show k - (j + 1) * s + s = k - j * s by
               have : (j + 1) * s = j * s + s := by ring
               omega]
@@ -1851,7 +1855,7 @@ private lemma giantGo_sound {c : MulCtx} {f : (ZMod c.q)[X]} (hc : CtxValid c f)
           (by omega) hswV (fun _ => hacc'D) hEq
     · rw [htop] at hEq
       dsimp only at hEq
-      have heqnb : j + 1 = numBlocks := Nat.beq_eq.mp htop
+      have heqnb : j + 1 = numBlocks := beq_eq.mp htop
       have hL_sum' : f ∣ decode c.q c.n L -
           ∑ k ∈ Finset.Ico (j * s) (numBlocks * s),
             C ((lane80 h k : ℕ) : ZMod c.q) * (decode c.q c.n g) ^ (k - j * s) := by
@@ -1885,18 +1889,18 @@ private lemma compMod_sound {c : MulCtx} {f : (ZMod c.q)[X]} (hc : CtxValid c f)
       cases i with
       | zero => rw [lane80_eq_div]; simp; exact hc.hq2
       | succ i =>
-        rw [lane80_eq_div, Nat.div_eq_of_lt (lt_of_lt_of_le (by decide : 1 < 2 ^ 80)
+        rw [lane80_eq_div, div_eq_of_lt (lt_of_lt_of_le (by decide : 1 < 2 ^ 80)
           (Nat.pow_le_pow_right (by decide) (by omega)))]
         simp; have := hc.hq2; omega
     have h1D : decode c.q c.n 1 = 1 := by
       unfold decode
-      rw [Finset.sum_eq_single 0]
+      rw [sum_eq_single 0]
       · rw [lane80_eq_div]; simp
       · intro i _ hi
-        rw [lane80_eq_div, Nat.div_eq_of_lt (lt_of_lt_of_le (by decide : 1 < 2 ^ 80)
+        rw [lane80_eq_div, div_eq_of_lt (lt_of_lt_of_le (by decide : 1 < 2 ^ 80)
           (Nat.pow_le_pow_right (by decide) (by omega)))]
         simp
-      · intro h0; simp only [Finset.mem_range] at h0; have := hc.hn2; omega
+      · intro h0; simp only [mem_range] at h0; have := hc.hn2; omega
     have hbs := babyStepsGo_sound hc hgV (s + 1) 1 [] bsFull h1V
       (by simp [h1D]) (fun _ hi => by simp at hi) hbsFull
     have hlen : bsFull.length = s + 1 := by simpa using hbs.1
@@ -1910,9 +1914,9 @@ private lemma compMod_sound {c : MulCtx} {f : (ZMod c.q)[X]} (hc : CtxValid c f)
         cases t with
         | nil => rfl
         | cons b t' =>
-          change (b :: t').getLastD a = (a :: b :: t').getLast (List.cons_ne_nil a (b :: t'))
-          rw [List.getLast_cons (List.cons_ne_nil b t')]
-          exact ih a (List.cons_ne_nil b t')
+          change (b :: t').getLastD a = (a :: b :: t').getLast (cons_ne_nil a (b :: t'))
+          rw [List.getLast_cons (cons_ne_nil b t')]
+          exact ih a (cons_ne_nil b t')
     have hGeq : G = bsFull[s]'(by omega) := by
       dsimp only [G]
       have hne : bsFull ≠ [] := fun h => by simp [h] at hlen
@@ -1935,8 +1939,8 @@ private lemma compMod_sound {c : MulCtx} {f : (ZMod c.q)[X]} (hc : CtxValid c f)
       exact Nat.div_pos (by have := hc.hn2; omega) hs1
     have hnb_ge : c.n ≤ numBlocks * s := by
       dsimp only [numBlocks]
-      have hdm : s * ((c.n + s - 1) / s) + (c.n + s - 1) % s = c.n + s - 1 := Nat.div_add_mod (c.n + s - 1) s
-      have hm : (c.n + s - 1) % s < s := Nat.mod_lt (c.n + s - 1) hs1
+      have hdm : s * ((c.n + s - 1) / s) + (c.n + s - 1) % s = c.n + s - 1 := div_add_mod (c.n + s - 1) s
+      have hm : (c.n + s - 1) % s < s := mod_lt (c.n + s - 1) hs1
       have hcomm : s * ((c.n + s - 1) / s) = ((c.n + s - 1) / s) * s := mul_comm _ _
       omega
     have h0V : Valid c.q c.n 0 := ⟨by positivity, fun _ _ => by simp [lane80_eq_div]; have := hc.hq2; omega⟩
@@ -1944,17 +1948,17 @@ private lemma compMod_sound {c : MulCtx} {f : (ZMod c.q)[X]} (hc : CtxValid c f)
       (le_refl numBlocks) h0V (fun hlt => by omega) hres
     refine ⟨hgiant.1, ?_⟩
     have hcomp_eq : (decode c.q c.n h).comp (decode c.q c.n g) =
-        ∑ k ∈ Finset.range (numBlocks * s),
+        ∑ k ∈ range (numBlocks * s),
           C ((lane80 h k : ℕ) : ZMod c.q) * (decode c.q c.n g) ^ k := by
       unfold decode
       rw [Polynomial.sum_comp]
-      have hsub : Finset.range c.n ⊆ Finset.range (numBlocks * s) := Finset.range_mono hnb_ge
-      rw [← Finset.sum_subset hsub]
-      · refine Finset.sum_congr rfl fun k _ => by simp [Polynomial.mul_comp, Polynomial.C_comp, Polynomial.X_pow_comp]
+      have hsub : range c.n ⊆ range (numBlocks * s) := range_mono hnb_ge
+      rw [← sum_subset hsub]
+      · refine sum_congr rfl fun k _ => by simp [mul_comp, Polynomial.C_comp, Polynomial.X_pow_comp]
       · intro k hk1 hk2
-        simp only [Finset.mem_range] at hk1 hk2
+        simp only [mem_range] at hk1 hk2
         have hge : 2 ^ (80 * c.n) ≤ 2 ^ (80 * k) := Nat.pow_le_pow_right (by decide) (by omega)
-        rw [lane80_eq_div, Nat.div_eq_of_lt (lt_of_lt_of_le hhV.1 hge)]
+        rw [lane80_eq_div, div_eq_of_lt (lt_of_lt_of_le hhV.1 hge)]
         simp
     rw [hcomp_eq]
     exact hgiant.2
@@ -1962,25 +1966,25 @@ private lemma compMod_sound {c : MulCtx} {f : (ZMod c.q)[X]} (hc : CtxValid c f)
 private def findDegGo (mask80 : ℕ) : ℕ → ℕ → ℕ
   | 0, _ => 0
   | d + 1, v =>
-    match Nat.beq (Nat.land (v >>> (80 * (d + 1))) mask80) 0 with
+    match beq (land (v >>> (80 * (d + 1))) mask80) 0 with
     | true => findDegGo mask80 d v
     | false => d + 1
 
 private def gcdGo (c : MulCtx) : ℕ → ℕ → ℕ → ℕ → ℕ → Bool
   | 0, _, _, _, _ => false
   | fuel + 1, a, da, b, db =>
-    match Nat.beq b 0 with
-    | true => Nat.blt 0 a && Nat.blt a c.q
+    match beq b 0 with
+    | true => blt 0 a && blt a c.q
     | false =>
-      match Nat.blt da db with
+      match blt da db with
       | true => gcdGo c fuel b db a da
       | false =>
-        if Nat.ble da c.n && Nat.beq (b >>> (80 * (db + 1))) 0 then
-          let la := Nat.land (a >>> (80 * da)) c.mask80
-          let lb := Nat.land (b >>> (80 * db)) c.mask80
+        if ble da c.n && beq (b >>> (80 * (db + 1))) 0 then
+          let la := land (a >>> (80 * da)) c.mask80
+          let lb := land (b >>> (80 * db)) c.mask80
           let a' := swarN1 c (lb * a + (((c.q - la) * b) <<< (80 * (da - db))))
-          match Nat.beq a' 0 with
-          | true => Nat.blt 0 b && Nat.blt b c.q
+          match beq a' 0 with
+          | true => blt 0 b && blt b c.q
           | false =>
             let da' := findDegGo c.mask80 (da - 1) a'
             gcdGo c fuel a' da' b db
@@ -1991,24 +1995,24 @@ private lemma isUnit_decode_const {c : MulCtx} {f : (ZMod c.q)[X]} (hc : CtxVali
     IsUnit (decode c.q (c.n + 1) a) := by
   have hdec : decode c.q (c.n + 1) a = C (a : ZMod c.q) := by
     unfold decode
-    rw [Finset.sum_eq_single 0]
+    rw [sum_eq_single 0]
     · rw [lane80_eq_div, mul_zero, pow_zero, Nat.div_one]
       have ha80 : a < 2 ^ 80 := lt_trans haq (lt_trans hc.hq14 (Nat.pow_lt_pow_right (by decide : 1 < 2) (by decide : 14 < 80)))
-      rw [Nat.mod_eq_of_lt ha80, pow_zero, mul_one]
+      rw [mod_eq_of_lt ha80, pow_zero, mul_one]
     · intro i _ hi
       rw [lane80_eq_div]
       have h14_80 : 2 ^ 14 < 2 ^ 80 := Nat.pow_lt_pow_right (by decide : 1 < 2) (by decide : 14 < 80)
       have ha80 : a < 2 ^ (80 * i) := lt_of_lt_of_le (lt_trans haq (lt_trans hc.hq14 h14_80))
         (Nat.pow_le_pow_right (by decide : 0 < 2) (by omega : 80 ≤ 80 * i))
-      rw [Nat.div_eq_of_lt ha80]; simp
-    · intro h0; simp only [Finset.mem_range] at h0; omega
+      rw [div_eq_of_lt ha80]; simp
+    · intro h0; simp only [mem_range] at h0; omega
   rw [hdec]
   have hne : (a : ZMod c.q) ≠ 0 := by
     intro hz
-    have hd := (ZMod.natCast_eq_zero_iff a c.q).mp hz
+    have hd := (ZMod.natCast_eq_zero_iff a c.q).1 hz
     have hle := Nat.le_of_dvd ha0 hd
     omega
-  exact (isUnit_iff_ne_zero.mpr hne).map C
+  exact (isUnit_iff_ne_zero.2 hne).map C
 
 private lemma gcdGo_sound {c : MulCtx} {f : (ZMod c.q)[X]} (hc : CtxValid c f)
     [Fact c.q.Prime] :
@@ -2019,28 +2023,28 @@ private lemma gcdGo_sound {c : MulCtx} {f : (ZMod c.q)[X]} (hc : CtxValid c f)
   | 0, _, _, _, _, _, _, h => by simp [gcdGo] at h
   | fuel + 1, a, da, b, db, haV, hbV, h => by
     unfold gcdGo at h
-    cases hb0 : Nat.beq b 0
+    cases hb0 : beq b 0
     · rw [hb0] at h; dsimp only at h
-      cases hlt : Nat.blt da db
+      cases hlt : blt da db
       · rw [hlt] at h; dsimp only at h
-        by_cases hchk : (Nat.ble da c.n && Nat.beq (b >>> (80 * (db + 1))) 0) = true
+        by_cases hchk : (ble da c.n && beq (b >>> (80 * (db + 1))) 0) = true
         · rw [if_pos hchk] at h
-          simp only [Bool.and_eq_true, Nat.ble_eq, Nat.beq_eq] at hchk
+          simp only [and_eq_true, ble_eq, beq_eq] at hchk
           rcases hchk with ⟨hda_le, hb_hi⟩
           have hdb_le : db ≤ da := by
-            have hnot : ¬ da < db := fun hc' => by simp [Nat.blt_eq.mpr hc'] at hlt
+            have hnot : ¬ da < db := fun hc' => by simp [blt_eq.mpr hc'] at hlt
             omega
           have hq0 : 0 < c.q := by have := hc.hq2; omega
-          set la := Nat.land (a >>> (80 * da)) c.mask80
-          set lb := Nat.land (b >>> (80 * db)) c.mask80
+          set la := land (a >>> (80 * da)) c.mask80
+          set lb := land (b >>> (80 * db)) c.mask80
           have hla_eq : la = lane80 a da := by dsimp only [la]; rw [hc.hmask80, land_two_pow_sub_one, lane80]
           have hlb_eq : lb = lane80 b db := by dsimp only [lb]; rw [hc.hmask80, land_two_pow_sub_one, lane80]
           have hla_lt : la < c.q := by rw [hla_eq]; exact haV.2 da (by omega)
           have hlb_lt : lb < c.q := by rw [hlb_eq]; exact hbV.2 db (by omega)
           -- b < 2^(80 * (db + 1)), so b is Valid q (db + 1)
           have hb_lt : b < 2 ^ (80 * (db + 1)) := by
-            rw [Nat.shiftRight_eq_div_pow] at hb_hi
-            exact (Nat.div_eq_zero_iff_lt (by positivity : 0 < 2 ^ (80 * (db + 1)))).mp hb_hi
+            rw [shiftRight_eq_div_pow] at hb_hi
+            exact (Nat.div_eq_zero_iff_lt (by positivity : 0 < 2 ^ (80 * (db + 1)))).1 hb_hi
           have hbV_small : Valid c.q (db + 1) b := ⟨hb_lt, fun i hi => hbV.2 i (by omega)⟩
           have hq_sub_pos : 0 < c.q - la := by omega
           have hq_sub_le : (c.q - la) * c.q ≤ 2 ^ 38 := by
@@ -2090,7 +2094,7 @@ private lemma gcdGo_sound {c : MulCtx} {f : (ZMod c.q)[X]} (hc : CtxValid c f)
             have hd' : decode c.q (c.n + 1) a' = decode c.q (c.n + 1) (lb * a + (((c.q - la) * b) <<< (80 * (da - db)))) := by
               simpa [a', swarN1, hc.hmu, hc.hm40_N1, hc.hsmN1, hc.hbiN1] using hd
             rw [hd', hsumD, hlba.2, hshD']
-          cases ha'0 : Nat.beq a' 0
+          cases ha'0 : beq a' 0
           · rw [ha'0] at h; dsimp only at h
             have hcop := gcdGo_sound hc fuel a' (findDegGo c.mask80 (da - 1) a') b db ha'V hbV h
             rcases hcop with ⟨u, v, huv⟩
@@ -2099,13 +2103,13 @@ private lemma gcdGo_sound {c : MulCtx} {f : (ZMod c.q)[X]} (hc : CtxValid c f)
             rw [ha'D] at huv
             linear_combination huv
           · rw [ha'0] at h
-            simp only [Bool.and_eq_true, Nat.blt_eq] at h
+            simp only [and_eq_true, blt_eq] at h
             obtain ⟨u, hu⟩ := isUnit_decode_const hc h.1 h.2; exact ⟨0, ↑u⁻¹, by rw [← hu]; simp⟩
         · rw [if_neg hchk] at h; cases h
       · rw [hlt] at h; dsimp only at h
         exact (gcdGo_sound hc fuel b db a da hbV haV h).symm
     · rw [hb0] at h
-      simp only [Bool.and_eq_true, Nat.blt_eq] at h
+      simp only [and_eq_true, blt_eq] at h
       obtain ⟨u, hu⟩ := isUnit_decode_const hc h.1 h.2; exact ⟨↑u⁻¹, 0, by rw [← hu]; simp⟩
 
 /-! ### Part 6: Small Primality & Prime-Factor Completeness -/
@@ -2113,14 +2117,14 @@ private lemma gcdGo_sound {c : MulCtx} {f : (ZMod c.q)[X]} (hc : CtxValid c f)
 private def isPrimeSmallGo (n : ℕ) : ℕ → ℕ → Bool
   | 0, _ => false
   | fuel + 1, d =>
-    if Nat.blt n (d * d) then true
-    else if Nat.beq (n % d) 0 then false
+    if blt n (d * d) then true
+    else if beq (n % d) 0 then false
     else isPrimeSmallGo n fuel (d + 2)
 
 private def isPrimeSmall (n : ℕ) : Bool :=
-  if Nat.blt n 2 then false
-  else if Nat.beq n 2 then true
-  else if Nat.beq (n % 2) 0 then false
+  if blt n 2 then false
+  else if beq n 2 then true
+  else if beq (n % 2) 0 then false
   else isPrimeSmallGo n 100 3
 
 private lemma isPrimeSmallGo_sound (n : ℕ) (hodd : n % 2 = 1) :
@@ -2130,20 +2134,20 @@ private lemma isPrimeSmallGo_sound (n : ℕ) (hodd : n % 2 = 1) :
   | 0, _, _, _, h => by simp [isPrimeSmallGo] at h
   | fuel + 1, d, hd_odd, hd3, h => by
     unfold isPrimeSmallGo at h
-    by_cases hlt : Nat.blt n (d * d) = true
+    by_cases hlt : blt n (d * d) = true
     · intro k hk1 hk2 _
-      have hlt' : n < d * d := Nat.blt_eq.mp hlt
+      have hlt' : n < d * d := blt_eq.mp hlt
       have : d * d ≤ k * k := Nat.mul_le_mul hk1 hk1
       omega
     · rw [if_neg hlt] at h
-      by_cases hdiv : Nat.beq (n % d) 0 = true
+      by_cases hdiv : beq (n % d) 0 = true
       · rw [if_pos hdiv] at h; cases h
       · rw [if_neg hdiv] at h
         intro k hk1 hk2 hdvd
         by_cases hk_eq : k = d
         · subst hk_eq
           have hmod : n % k = 0 := Nat.mod_eq_zero_of_dvd hdvd
-          exact hdiv (Nat.beq_eq.mpr hmod)
+          exact hdiv (beq_eq.mpr hmod)
         · by_cases hk_even : k % 2 = 0
           · have h2 : 2 ∣ k := Nat.dvd_of_mod_eq_zero hk_even
             have h2n : 2 ∣ n := h2.trans hdvd
@@ -2152,22 +2156,22 @@ private lemma isPrimeSmallGo_sound (n : ℕ) (hodd : n % 2 = 1) :
 
 private lemma isPrimeSmall_sound {n : ℕ} (h : isPrimeSmall n = true) : n.Prime := by
   unfold isPrimeSmall at h
-  by_cases hlt : Nat.blt n 2 = true
+  by_cases hlt : blt n 2 = true
   · rw [if_pos hlt] at h; cases h
   · rw [if_neg hlt] at h
-    by_cases h2 : Nat.beq n 2 = true
-    · have : n = 2 := Nat.beq_eq.mp h2
+    by_cases h2 : beq n 2 = true
+    · have : n = 2 := beq_eq.mp h2
       subst this; exact Nat.prime_two
     · rw [if_neg h2] at h
-      by_cases hev : Nat.beq (n % 2) 0 = true
+      by_cases hev : beq (n % 2) 0 = true
       · rw [if_pos hev] at h; cases h
       · rw [if_neg hev] at h
         have hn3 : 3 ≤ n := by
-          have : ¬ n < 2 := fun hc => hlt (Nat.blt_eq.mpr hc)
-          have : n ≠ 2 := fun hc => h2 (Nat.beq_eq.mpr hc)
+          have : ¬ n < 2 := fun hc => hlt (blt_eq.mpr hc)
+          have : n ≠ 2 := fun hc => h2 (beq_eq.mpr hc)
           omega
         have hodd : n % 2 = 1 := by
-          have : n % 2 ≠ 0 := fun hc => hev (Nat.beq_eq.mpr hc)
+          have : n % 2 ≠ 0 := fun hc => hev (beq_eq.mpr hc)
           omega
         rw [Nat.prime_def]
         refine ⟨by omega, fun d hd => ?_⟩
@@ -2201,7 +2205,7 @@ private lemma isPrimeSmall_sound {n : ℕ} (h : isPrimeSmall n = true) : n.Prime
 private def stripFactor (r : ℕ) : ℕ → ℕ → ℕ
   | 0, n => n
   | fuel + 1, n =>
-    if Nat.beq (n % r) 0 then stripFactor r fuel (n / r) else n
+    if beq (n % r) 0 then stripFactor r fuel (n / r) else n
 
 private def stripAll : List ℕ → ℕ → ℕ
   | [], n => n
@@ -2217,7 +2221,7 @@ private lemma stripFactor_dvd (r : ℕ) (hr : 1 ≤ r) :
   | fuel + 1, n => by
     unfold stripFactor
     split_ifs with h0
-    · have hdiv : r ∣ n := Nat.dvd_of_mod_eq_zero (Nat.beq_eq.mp h0)
+    · have hdiv : r ∣ n := Nat.dvd_of_mod_eq_zero (beq_eq.mp h0)
       have ih := stripFactor_dvd r hr fuel (n / r)
       have hmul : r * (n / r) = n := Nat.mul_div_cancel' hdiv
       calc n = r * (n / r) := hmul.symm
@@ -2241,9 +2245,9 @@ private lemma prime_dvd_of_stripAll_eq_one :
     have hp_prime : p.Prime := hp p (by simp)
     have hsf := stripFactor_dvd p hp_prime.one_le 10 n
     have hr_mul : r ∣ p ^ 10 * stripFactor p 10 n := hdvd.trans hsf
-    rcases hr.dvd_mul.mp hr_mul with hpow | hrem
+    rcases hr.dvd_mul.1 hr_mul with hpow | hrem
     · have hrp : r ∣ p := hr.dvd_of_dvd_pow hpow
-      have heq : r = p := ((hp_prime.dvd_iff_eq hr.ne_one).mp hrp).symm
+      have heq : r = p := ((hp_prime.dvd_iff_eq hr.ne_one).1 hrp).symm
       subst heq; simp
     · exact List.mem_cons_of_mem p (ih (stripFactor p 10 n) r (fun x hx => hp x (by simp [hx])) hr hrem h1)
 
@@ -2251,12 +2255,12 @@ private lemma prime_dvd_of_stripAll_eq_one :
 
 private def isqrtGo (n : ℕ) : ℕ → ℕ → ℕ
   | 0, k => k
-  | f + 1, k => if Nat.ble n (k * k) then k else isqrtGo n f (k + 1)
+  | f + 1, k => if ble n (k * k) then k else isqrtGo n f (k + 1)
 
 private def buildFrobGo (c : MulCtx) (s lim : ℕ) : ℕ → ℕ → ℕ → List ℕ → Option (List ℕ)
   | 0, _, _, acc => some acc.reverse
   | k + 1, m, cur, acc =>
-    if Nat.blt lim (2 * m) then some (cur :: acc).reverse
+    if blt lim (2 * m) then some (cur :: acc).reverse
     else
       match compMod c s cur cur with
       | none => none
@@ -2284,11 +2288,11 @@ private lemma buildFrobGo_sound {c : MulCtx} {f : (ZMod c.q)[X]} (hc : CtxValid 
     split_ifs at hEq with hstop
     · simp only [Option.some.injEq] at hEq
       subst hEq
-      have hlt : lim < 2 * 2 ^ acc.length := Nat.blt_eq.mp hstop
+      have hlt : lim < 2 * 2 ^ acc.length := blt_eq.mp hstop
       refine ⟨fun _ => by
-        simp only [List.length_reverse, List.length_cons, pow_succ']
+        simp only [List.length_reverse, length_cons, pow_succ']
         exact hlt, fun i hi => ?_⟩
-      simp only [List.reverse_cons]
+      simp only [reverse_cons]
       by_cases hlti : i < acc.length
       · have hget : (acc.reverse ++ [cur])[i]'(by simp; simp at hi; omega) =
             acc.reverse[i]'(by simpa using hlti) := List.getElem_append_left (by simpa using hlti)
@@ -2313,7 +2317,7 @@ private lemma buildFrobGo_sound {c : MulCtx} {f : (ZMod c.q)[X]} (hc : CtxValid 
             Valid c.q c.n ((cur :: acc).reverse[i]'(by simpa using hi)) ∧
             f ∣ decode c.q c.n ((cur :: acc).reverse[i]'(by simpa using hi)) - X ^ (c.q ^ (2 ^ i)) := by
           intro i hi
-          simp only [List.reverse_cons]
+          simp only [reverse_cons]
           by_cases hlti : i < acc.length
           · have hget : (acc.reverse ++ [cur])[i]'(by simp; simp at hi; omega) =
                 acc.reverse[i]'(by simpa using hlti) := List.getElem_append_left (by simpa using hlti)
@@ -2327,13 +2331,13 @@ private lemma buildFrobGo_sound {c : MulCtx} {f : (ZMod c.q)[X]} (hc : CtxValid 
           simp [pow_succ']
         rw [hpow2] at hEq
         have hrec := buildFrobGo_sound hc hs1 hs25 k nxt (cur :: acc) res hcms.1 hnxtD hacc' hEq
-        simpa only [List.length_cons, show acc.length + 1 + k = acc.length + (k + 1) by omega] using hrec
+        simpa only [length_cons, show acc.length + 1 + k = acc.length + (k + 1) by omega] using hrec
 
 private def frobPowGo (c : MulCtx) (s : ℕ) : ℕ → List ℕ → ℕ → Bool → Option ℕ
   | _, [], res, _ => some res
   | e, fk :: rest, res, first =>
-    if Nat.beq e 0 then some res
-    else if Nat.beq (e % 2) 1 then
+    if beq e 0 then some res
+    else if beq (e % 2) 1 then
       match (if first then some fk else compMod c s res fk) with
       | none => none
       | some res' => frobPowGo c s (e / 2) rest res' false
@@ -2359,23 +2363,23 @@ private lemma frobPowGo_sound {c : MulCtx} {f : (ZMod c.q)[X]} (hc : CtxValid c 
     simpa using ⟨hresV, hresD⟩
   | fk :: rest, e, res, first, k, accExp, R, he, hfirst, hresV, hresD, hfs, hEq => by
     unfold frobPowGo at hEq
-    by_cases h0 : Nat.beq e 0 = true
+    by_cases h0 : beq e 0 = true
     · rw [if_pos h0] at hEq
       simp only [Option.some.injEq] at hEq
       subst hEq
-      have he0 : e = 0 := Nat.beq_eq.mp h0
+      have he0 : e = 0 := beq_eq.mp h0
       subst he0
       simpa using ⟨hresV, hresD⟩
     · rw [if_neg h0] at hEq
       have he2 : e / 2 < 2 ^ rest.length := by
-        simp only [List.length_cons, pow_succ] at he; omega
+        simp only [length_cons, pow_succ] at he; omega
       have hfs' : ∀ i (hi : i < rest.length),
           Valid c.q c.n (rest[i]'hi) ∧
           f ∣ decode c.q c.n (rest[i]'hi) - X ^ (c.q ^ (2 ^ (i + (k + 1)))) := by
         intro i hi
         have h := hfs (i + 1) (by simp; omega)
         simpa only [List.getElem_cons_succ, show i + 1 + k = i + (k + 1) by omega] using h
-      by_cases hodd : Nat.beq (e % 2) 1 = true
+      by_cases hodd : beq (e % 2) 1 = true
       · rw [if_pos hodd] at hEq
         have hfk := hfs 0 (by simp)
         simp only [zero_add] at hfk
@@ -2397,9 +2401,9 @@ private lemma frobPowGo_sound {c : MulCtx} {f : (ZMod c.q)[X]} (hc : CtxValid c 
         dsimp only at hEq
         have hrec := frobPowGo_sound hc hs1 hs25 rest (e / 2) res' false (k + 1)
           (accExp + 2 ^ k) R he2 (fun h => by cases h) hres'V hres'D hfs' hEq
-        have he1 : e % 2 = 1 := Nat.beq_eq.mp hodd
+        have he1 : e % 2 = 1 := beq_eq.mp hodd
         have hexp : accExp + 2 ^ k + (e / 2) * 2 ^ (k + 1) = accExp + e * 2 ^ k := by
-          have hdm : 2 * (e / 2) + e % 2 = e := Nat.div_add_mod e 2
+          have hdm : 2 * (e / 2) + e % 2 = e := div_add_mod e 2
           rw [pow_succ']
           calc accExp + 2 ^ k + (e / 2) * (2 * 2 ^ k) = accExp + (2 * (e / 2) + 1) * 2 ^ k := by ring
             _ = accExp + e * 2 ^ k := by rw [← he1, hdm]
@@ -2408,10 +2412,10 @@ private lemma frobPowGo_sound {c : MulCtx} {f : (ZMod c.q)[X]} (hc : CtxValid c 
         have hrec := frobPowGo_sound hc hs1 hs25 rest (e / 2) res first (k + 1)
           accExp R he2 hfirst hresV hresD hfs' hEq
         have he0' : e % 2 = 0 := by
-          have : e % 2 ≠ 1 := fun h1 => hodd (Nat.beq_eq.mpr h1)
+          have : e % 2 ≠ 1 := fun h1 => hodd (beq_eq.mpr h1)
           omega
         have hexp : accExp + (e / 2) * 2 ^ (k + 1) = accExp + e * 2 ^ k := by
-          have hdm : 2 * (e / 2) + e % 2 = e := Nat.div_add_mod e 2
+          have hdm : 2 * (e / 2) + e % 2 = e := div_add_mod e 2
           rw [pow_succ']
           calc accExp + (e / 2) * (2 * 2 ^ k) = accExp + (2 * (e / 2) + 0) * 2 ^ k := by ring
             _ = accExp + e * 2 ^ k := by rw [← he0', hdm]
@@ -2419,7 +2423,7 @@ private lemma frobPowGo_sound {c : MulCtx} {f : (ZMod c.q)[X]} (hc : CtxValid c 
 
 private def checkCoprimeDiff (c : MulCtx) (fP hr : ℕ) : Bool :=
   let diff := swarN c (hr + ((c.q - 1) <<< 80))
-  if Nat.beq diff 0 then false
+  if beq diff 0 then false
   else
     let dd := findDegGo c.mask80 (c.n - 1) diff
     gcdGo c (3 * c.n) fP c.n diff dd
@@ -2439,7 +2443,7 @@ private lemma checkCoprimeDiff_sound {c : MulCtx} {f : (ZMod c.q)[X]} (hc : CtxV
     refine ⟨by simpa using hqm1_lt80, fun i hi => ?_⟩
     have hi0 : i = 0 := by omega
     subst hi0
-    rw [lane80_eq_div]; simp [Nat.mod_eq_of_lt hqm1_lt80]; omega
+    rw [lane80_eq_div]; simp [mod_eq_of_lt hqm1_lt80]; omega
   have hqm1_V : Valid c.q c.n ((c.q - 1) <<< 80) := by
     have hsh := (valid_shiftLeft (s := 1) hq80 hq0 h1V).1
     exact valid_weaken_len (by have := hc.hn2; omega) hq0 hsh
@@ -2449,8 +2453,8 @@ private lemma checkCoprimeDiff_sound {c : MulCtx} {f : (ZMod c.q)[X]} (hc : CtxV
     rw [decode_weaken_len (by have := hc.hn2; omega) hsh.1, hsd]
     have hd1 : decode c.q 1 (c.q - 1) = C ((c.q - 1 : ℕ) : ZMod c.q) := by
       unfold decode
-      rw [Finset.sum_range_one, lane80_eq_div, mul_zero, pow_zero, Nat.div_one, Nat.mod_eq_of_lt hqm1_lt80, pow_zero, mul_one]
-    rw [hd1, pow_one, Nat.cast_sub (by omega : 1 ≤ c.q), ZMod.natCast_self, Nat.cast_one, zero_sub, map_neg, map_one]
+      rw [sum_range_one, lane80_eq_div, mul_zero, pow_zero, Nat.div_one, mod_eq_of_lt hqm1_lt80, pow_zero, mul_one]
+    rw [hd1, pow_one, Nat.cast_sub (by omega : 1 ≤ c.q), natCast_self, Nat.cast_one, zero_sub, map_neg, map_one]
     ring
   have hq2_39 : c.q + c.q ≤ 2 ^ 39 := by have := hc.hq14; omega
   have hq2_80 : c.q + c.q ≤ 2 ^ 80 := le_trans hq2_39 (Nat.pow_le_pow_right (by decide : 0 < 2) (by decide : 39 ≤ 80))
@@ -2465,7 +2469,7 @@ private lemma checkCoprimeDiff_sound {c : MulCtx} {f : (ZMod c.q)[X]} (hc : CtxV
     have hd' : decode c.q c.n diff = decode c.q c.n (hr + ((c.q - 1) <<< 80)) := by
       simpa [diff, swarN, hc.hmu, hc.hm40N, hc.hsmN, hc.hbiN] using hd
     rw [hd', hadd_D, hqm1_D]; ring
-  by_cases h0 : Nat.beq diff 0 = true
+  by_cases h0 : beq diff 0 = true
   · rw [if_pos h0] at hres; cases hres
   · rw [if_neg h0] at hres
     have hdiff_V1 : Valid c.q (c.n + 1) diff := valid_weaken_len (by omega) hq0 hdiff_V
@@ -2482,7 +2486,7 @@ private lemma checkCoprimeDiff_sound {c : MulCtx} {f : (ZMod c.q)[X]} (hc : CtxV
 private def checkAllR (c : MulCtx) (s fP X xq : ℕ) (frobs : List ℕ) : List ℕ → Bool
   | [] => true
   | r :: rest =>
-    if Nat.beq r c.n then
+    if beq r c.n then
       if checkCoprimeDiff c fP xq then checkAllR c s fP X xq frobs rest else false
     else
       match frobPowGo c s (c.n / r) frobs X true with
@@ -2506,13 +2510,13 @@ private lemma checkAllR_sound {c : MulCtx} {f : (ZMod c.q)[X]} (hc : CtxValid c 
   | r :: rest, hlim, hres, r', hr' => by
     unfold checkAllR at hres
     simp only [List.mem_cons] at hr'
-    by_cases hrn : Nat.beq r c.n = true
+    by_cases hrn : beq r c.n = true
     · rw [if_pos hrn] at hres
       by_cases hcop1 : checkCoprimeDiff c fP xq = true
       · rw [if_pos hcop1] at hres
         rcases hr' with hrr | hr_rest
         · subst hrr
-          have heq : r' = c.n := Nat.beq_eq.mp hrn
+          have heq : r' = c.n := beq_eq.mp hrn
           rw [heq, Nat.div_self (by have := hc.hn2; omega)]
           exact checkCoprimeDiff_sound hc hfP_V hfP_D hxq_V (by simpa using hxq_D) hcop1
         · exact checkAllR_sound hc hs1 hs25 hfP_V hfP_D hxq_V hxq_D hX_V hX_D hfrobs rest
@@ -2527,7 +2531,7 @@ private lemma checkAllR_sound {c : MulCtx} {f : (ZMod c.q)[X]} (hc : CtxValid c 
         · rw [if_pos hcop2] at hres
           rcases hr' with hrr | hr_rest
           · subst hrr
-            have hne : r' ≠ c.n := fun he => hrn (Nat.beq_eq.mpr he)
+            have hne : r' ≠ c.n := fun he => hrn (beq_eq.mpr he)
             have hfps := frobPowGo_sound hc hs1 hs25 frobs (c.n / r') (2 ^ 80) true 0 0 hr
               (hlim r' (by simp) hne) (fun _ => rfl) hX_V (by rw [hX_D]; simp)
               (by simpa using hfrobs) hfp
@@ -2538,9 +2542,9 @@ private lemma checkAllR_sound {c : MulCtx} {f : (ZMod c.q)[X]} (hc : CtxValid c 
         · rw [if_neg hcop2] at hres; cases hres
 
 private def checkOne (n q : ℕ) (pfs : List ℕ) : Bool :=
-  if !(Nat.ble 2 n && Nat.ble n 400 && Nat.ble 2 q && Nat.blt q (pow2 14) &&
-      Nat.blt q (n * n) && isPrimeSmall q && allPrimeSmall pfs &&
-      Nat.beq (stripAll pfs n) 1) then false
+  if !(ble 2 n && ble n 400 && ble 2 q && blt q (pow2 14) &&
+      blt q (n * n) && isPrimeSmall q && allPrimeSmall pfs &&
+      beq (stripAll pfs n) 1) then false
   else
     let (fP, negFP) := packPoly n q
     let finvRaw := computeFinv fP n q
@@ -2553,14 +2557,14 @@ private def checkOne (n q : ℕ) (pfs : List ℕ) : Bool :=
     let onesN1 := (pow2 (80 * (n + 1)) - 1) / (pow80 - 1)
     let mask39N := onesN * (pow2 39 - 1)
     let finv := swarMod q mu (onesN * (pow40 - 1)) (onesN * signBit) (onesN * (signBit - q))
-      (Nat.land finvRaw mask39N)
+      (land finvRaw mask39N)
     let c : MulCtx := ⟨n, 80 * n, 80 * (n - 1), q, mu,
       onesN * (pow40 - 1), onesN * signBit, onesN * (signBit - q),
       ones2N * (pow40 - 1), ones2N * signBit, ones2N * (signBit - q),
       onesN1 * (pow40 - 1), onesN1 * signBit, onesN1 * (signBit - q),
       negFP, finv, pow2 (80 * n), pow80 - 1, mask39N⟩
     let s := isqrtGo n 25 1
-    if !(Nat.ble 1 s && Nat.ble s 25) then false
+    if !(ble 1 s && ble s 25) then false
     else
       let X := pow80
       match powModGo c 20 X q 1 with
@@ -2569,7 +2573,7 @@ private def checkOne (n q : ℕ) (pfs : List ℕ) : Bool :=
         match pfs with
         | 2 :: rest =>
           let half := n / 2
-          if !(Nat.beq (2 * half) n) then false
+          if !(beq (2 * half) n) then false
           else
             match buildFrobGo c s half 10 1 xq [] with
             | none => false
@@ -2582,7 +2586,7 @@ private def checkOne (n q : ℕ) (pfs : List ℕ) : Bool :=
                   match compMod c s hHalf hHalf with
                   | none => false
                   | some hn =>
-                    if Nat.beq hn X then checkAllR c s fP X xq frobs rest else false
+                    if beq hn X then checkAllR c s fP X xq frobs rest else false
         | _ =>
           match buildFrobGo c s n 10 1 xq [] with
           | none => false
@@ -2590,12 +2594,12 @@ private def checkOne (n q : ℕ) (pfs : List ℕ) : Bool :=
             match frobPowGo c s n frobs X true with
             | none => false
             | some hn =>
-              if Nat.beq hn X then checkAllR c s fP X xq frobs pfs else false
+              if beq hn X then checkAllR c s fP X xq frobs pfs else false
 
 private lemma allPrimeSmall_sound : ∀ pfs : List ℕ, allPrimeSmall pfs = true → ∀ r ∈ pfs, r.Prime
   | [], _, _, hr => by simp at hr
   | p :: rest, h, r, hr => by
-    simp only [allPrimeSmall, Bool.and_eq_true] at h
+    simp only [allPrimeSmall, and_eq_true] at h
     simp only [List.mem_cons] at hr
     rcases hr with rfl | hrest
     · exact isPrimeSmall_sound h.1
@@ -2603,15 +2607,15 @@ private lemma allPrimeSmall_sound : ∀ pfs : List ℕ, allPrimeSmall pfs = true
 
 private lemma checkOne_sound {n q : ℕ} {pfs : List ℕ} (h : checkOne n q pfs = true) :
     q.Prime ∧ q < n ^ 2 ∧
-    Irreducible (∑ k ∈ Finset.range (n + 1), C (OMA.S_oeis_a224418.p k : ZMod q) * X ^ (n - k)) := by
+    Irreducible (∑ k ∈ range (n + 1), C (OMA.S_oeis_a224418.p k : ZMod q) * X ^ (n - k)) := by
   unfold checkOne at h
-  by_cases hpre : (!(Nat.ble 2 n && Nat.ble n 400 && Nat.ble 2 q && Nat.blt q (pow2 14) &&
-      Nat.blt q (n * n) && isPrimeSmall q && allPrimeSmall pfs &&
-      Nat.beq (stripAll pfs n) 1)) = true
+  by_cases hpre : (!(ble 2 n && ble n 400 && ble 2 q && blt q (pow2 14) &&
+      blt q (n * n) && isPrimeSmall q && allPrimeSmall pfs &&
+      beq (stripAll pfs n) 1)) = true
   · rw [if_pos hpre] at h; cases h
   · rw [if_neg hpre] at h
-    simp only [Bool.not_eq_true', Bool.and_eq_false_iff, not_or, Bool.not_eq_false,
-      Nat.ble_eq, Nat.blt_eq, Nat.beq_eq] at hpre
+    simp only [not_eq_true', Bool.and_eq_false_iff, not_or, not_eq_false,
+      ble_eq, blt_eq, beq_eq] at hpre
     -- Extract all preconditions cleanly
     have hpre' : 2 ≤ n ∧ n ≤ 400 ∧ 2 ≤ q ∧ q < 2 ^ 14 ∧ q < n * n ∧
         isPrimeSmall q = true ∧ allPrimeSmall pfs = true ∧ stripAll pfs n = 1 := by
@@ -2624,7 +2628,7 @@ private lemma checkOne_sound {n q : ℕ} {pfs : List ℕ} (h : checkOne n q pfs 
     haveI : Fact q.Prime := ⟨hqPrime⟩
     have hpfsPrime : ∀ r ∈ pfs, r.Prime := allPrimeSmall_sound pfs hpfsPrimeB
     have hpack := packPoly_sound hn400 hq2 (lt_trans hq14 (by decide))
-    set f : (ZMod q)[X] := ∑ k ∈ Finset.range (n + 1), C (OMA.S_oeis_a224418.p k : ZMod q) * X ^ (n - k)
+    set f : (ZMod q)[X] := ∑ k ∈ range (n + 1), C (OMA.S_oeis_a224418.p k : ZMod q) * X ^ (n - k)
     dsimp only at h
     set fP := (packPoly n q).1
     set negFP := (packPoly n q).2
@@ -2640,28 +2644,28 @@ private lemma checkOne_sound {n q : ℕ} {pfs : List ℕ} (h : checkOne n q pfs 
     set mask39N := onesN * (pow2 39 - 1)
     have hmask39N_eq : mask39N = ((2 ^ (80 * n) - 1) / (2 ^ 80 - 1)) * (2 ^ 39 - 1) := by
       simp [mask39N, onesN, hpowN, hpow80, hpow39]
-    have hfinvMask : Valid (2 ^ 39) n (Nat.land (computeFinv fP n q) mask39N) := by
+    have hfinvMask : Valid (2 ^ 39) n (land (computeFinv fP n q) mask39N) := by
       rw [hmask39N_eq]
       -- Masking with mask39N clears all bits >= 80*n too!
       have hmask_lt : ((2 ^ (80 * n) - 1) / (2 ^ 80 - 1)) * (2 ^ 39 - 1) < 2 ^ (80 * n) := by
         rw [ones_mul_eq_sum]
         exact sum_lt_pow_of_lt 80 (fun _ => 2 ^ 39 - 1) n (fun _ _ => by decide)
       set m39 := ((2 ^ (80 * n) - 1) / (2 ^ 80 - 1)) * (2 ^ 39 - 1)
-      have heq : Nat.land (computeFinv fP n q) m39 =
-          Nat.land (computeFinv fP n q % 2 ^ (80 * n)) m39 := by
-        apply Nat.eq_of_testBit_eq
+      have heq : land (computeFinv fP n q) m39 =
+          land (computeFinv fP n q % 2 ^ (80 * n)) m39 := by
+        apply eq_of_testBit_eq
         intro k
         change (computeFinv fP n q &&& m39).testBit k = ((computeFinv fP n q % 2 ^ (80 * n)) &&& m39).testBit k
-        rw [Nat.testBit_and, Nat.testBit_and, Nat.testBit_mod_two_pow]
+        rw [testBit_and, testBit_and, Nat.testBit_mod_two_pow]
         by_cases hk : k < 80 * n
         · simp [hk]
         · have hfalse : m39.testBit k = false :=
-            Nat.testBit_lt_two_pow (lt_of_lt_of_le hmask_lt (Nat.pow_le_pow_right (by decide) (by omega)))
+            testBit_lt_two_pow (lt_of_lt_of_le hmask_lt (Nat.pow_le_pow_right (by decide) (by omega)))
           simp [hfalse]
       rw [heq]
-      exact valid_land_low (Nat.mod_lt _ (by positivity))
+      exact valid_land_low (mod_lt _ (by positivity))
     set finv := swarMod q (pow2 40 / q) (onesN * (pow2 40 - 1)) (onesN * pow2 79)
-      (onesN * (pow2 79 - q)) (Nat.land (computeFinv fP n q) mask39N)
+      (onesN * (pow2 79 - q)) (land (computeFinv fP n q) mask39N)
     have hfinvV : Valid q n finv := by
       simpa [finv, onesN, hpowN, hpow80, hpow40, hpow79] using
         (swarMod_sound hq2 (lt_trans hq14 (by decide)) (le_refl (2 ^ 39)) hfinvMask).1
@@ -2684,46 +2688,46 @@ private lemma checkOne_sound {n q : ℕ} {pfs : List ℕ} (h : checkOne n q pfs 
         by simp [c, hpowN1, hpow80, hpow79],
         hpack.2.1, hpack.2.2.2.1, hfinvV, hpowN, by simp [c, hpow80], hmask39N_eq⟩
     set s := isqrtGo n 25 1
-    by_cases hsbad : (!(Nat.ble 1 s && Nat.ble s 25)) = true
+    by_cases hsbad : (!(ble 1 s && ble s 25)) = true
     · rw [if_pos hsbad] at h; cases h
     · rw [if_neg hsbad] at h
-      simp only [Bool.not_eq_true', Bool.and_eq_false_iff, not_or, Bool.not_eq_false, Nat.ble_eq] at hsbad
+      simp only [not_eq_true', Bool.and_eq_false_iff, not_or, not_eq_false, ble_eq] at hsbad
       rcases hsbad with ⟨hs1, hs25⟩
       have hX_V : Valid q n (2 ^ 80) := by
         refine ⟨Nat.pow_lt_pow_right (by decide) (by omega), fun i _ => ?_⟩
         rcases i with _ | _ | i
         · rw [lane80_eq_div]; simp; omega
         · rw [lane80_eq_div]; simp; exact hq2
-        · rw [lane80_eq_div, Nat.div_eq_of_lt (Nat.pow_lt_pow_right (by decide) (by omega))]
+        · rw [lane80_eq_div, div_eq_of_lt (Nat.pow_lt_pow_right (by decide) (by omega))]
           simp; omega
       have hX_D : decode q n (2 ^ 80) = X := by
         unfold decode
-        rw [Finset.sum_eq_single 1]
+        rw [sum_eq_single 1]
         · rw [lane80_eq_div]; simp
         · intro i _ hi
           rcases i with _ | _ | i
           · rw [lane80_eq_div]; simp
           · exact (hi rfl).elim
-          · rw [lane80_eq_div, Nat.div_eq_of_lt (Nat.pow_lt_pow_right (by decide) (by omega))]; simp
-        · intro h1; simp only [Finset.mem_range] at h1; omega
+          · rw [lane80_eq_div, div_eq_of_lt (Nat.pow_lt_pow_right (by decide) (by omega))]; simp
+        · intro h1; simp only [mem_range] at h1; omega
       have h1V : Valid q n 1 := by
         refine ⟨lt_of_lt_of_le (by decide : 1 < 2 ^ 80) (Nat.pow_le_pow_right (by decide) (by omega)),
           fun i _ => ?_⟩
         cases i with
         | zero => rw [lane80_eq_div]; simp; exact hq2
         | succ i =>
-          rw [lane80_eq_div, Nat.div_eq_of_lt (lt_of_lt_of_le (by decide : 1 < 2 ^ 80)
+          rw [lane80_eq_div, div_eq_of_lt (lt_of_lt_of_le (by decide : 1 < 2 ^ 80)
             (Nat.pow_le_pow_right (by decide) (by omega)))]
           simp; omega
       have h1D : decode q n 1 = 1 := by
         unfold decode
-        rw [Finset.sum_eq_single 0]
+        rw [sum_eq_single 0]
         · rw [lane80_eq_div]; simp
         · intro i _ hi
-          rw [lane80_eq_div, Nat.div_eq_of_lt (lt_of_lt_of_le (by decide : 1 < 2 ^ 80)
+          rw [lane80_eq_div, div_eq_of_lt (lt_of_lt_of_le (by decide : 1 < 2 ^ 80)
             (Nat.pow_le_pow_right (by decide) (by omega)))]
           simp
-        · intro h0; simp only [Finset.mem_range] at h0; omega
+        · intro h0; simp only [mem_range] at h0; omega
       have hmain_goals : f ∣ X ^ (q ^ n) - X ∧ ∀ r ∈ pfs, IsCoprime f (X ^ (q ^ (n / r)) - X) := by
         change (match powModGo c 20 (pow2 80) q 1 with | none => false | some xq => _) = true at h
         rw [hpow80] at h
@@ -2742,12 +2746,12 @@ private lemma checkOne_sound {n q : ℕ} {pfs : List ℕ} (h : checkOne n q pfs 
             rw [hpfs_eq] at h
             by_cases hr0 : r0 = 2
             · subst hr0
-              change (if (!(Nat.beq (2 * (n / 2)) n)) = true then false else _) = true at h
-              by_cases heven : (!(Nat.beq (2 * (n / 2)) n)) = true
+              change (if (!(beq (2 * (n / 2)) n)) = true then false else _) = true at h
+              by_cases heven : (!(beq (2 * (n / 2)) n)) = true
               · rw [if_pos heven] at h; cases h
               · rw [if_neg heven] at h
                 have heven' : 2 * (n / 2) = n := by
-                  simp only [Bool.not_eq_true', Bool.not_eq_false, Nat.beq_eq] at heven; exact heven
+                  simp only [not_eq_true', not_eq_false, beq_eq] at heven; exact heven
                 cases hbf : buildFrobGo c s (n / 2) 10 1 xq [] with
                 | none => rw [hbf] at h; cases h
                 | some frobs =>
@@ -2766,23 +2770,23 @@ private lemma checkOne_sound {n q : ℕ} {pfs : List ℕ} (h : checkOne n q pfs 
                     · rw [if_pos hcop2] at h; cases h
                     · rw [if_neg hcop2] at h
                       have hcop2' : checkCoprimeDiff c fP hHalf = true := by
-                        simp only [Bool.not_eq_true', Bool.not_eq_false] at hcop2; exact hcop2
+                        simp only [not_eq_true', not_eq_false] at hcop2; exact hcop2
                       have hcop_two := checkCoprimeDiff_sound hc hpack.1 hpack.2.2.1 hfps.1 hfps.2 hcop2'
                       cases hcm : compMod c s hHalf hHalf with
                       | none => rw [hcm] at h; cases h
                       | some hn =>
                         rw [hcm] at h; dsimp only at h
                         have hcms := compMod_sound hc hs1 hs25 hfps.1 hfps.1 hcm
-                        by_cases hhnX : Nat.beq hn (2 ^ 80) = true
+                        by_cases hhnX : beq hn (2 ^ 80) = true
                         · rw [if_pos hhnX] at h
-                          have hhnX' : hn = 2 ^ 80 := Nat.beq_eq.mp hhnX
+                          have hhnX' : hn = 2 ^ 80 := beq_eq.mp hhnX
                           have hfull : f ∣ X ^ (q ^ n) - X := by
                             have hfrob := frob_comp_mod hfps.2 hfps.2
                             have hexp : n / 2 + n / 2 = n := by omega
                             rw [hexp] at hfrob
                             have hsub := dvd_sub_trans hcms.2 hfrob
                             rw [hhnX', hX_D] at hsub
-                            simpa [neg_sub] using dvd_neg.mpr hsub
+                            simpa [neg_sub] using dvd_neg.2 hsub
                           have hrest := checkAllR_sound hc hs1 hs25 hpack.1 hpack.2.2.1 hxqs.1 hxqs.2
                             hX_V hX_D hbfs.2 rest (fun r hr _ => by
                               have hrp : r.Prime := hpfsPrime r (by rw [hpfs_eq]; simp [hr])
@@ -2802,7 +2806,7 @@ private lemma checkOne_sound {n q : ℕ} {pfs : List ℕ} (h : checkOne n q pfs 
                   match frobPowGo c s n frobs (2 ^ 80) true with
                   | none => false
                   | some hn =>
-                    if Nat.beq hn (2 ^ 80) then checkAllR c s fP (2 ^ 80) xq frobs (r0 :: rest) else false) = true := by
+                    if beq hn (2 ^ 80) then checkAllR c s fP (2 ^ 80) xq frobs (r0 :: rest) else false) = true := by
                 cases r0 with
                 | zero => exact h
                 | succ r1 =>
@@ -2826,13 +2830,13 @@ private lemma checkOne_sound {n q : ℕ} {pfs : List ℕ} (h : checkOne n q pfs 
                   have hfps := frobPowGo_sound hc hs1 hs25 frobs n (2 ^ 80) true 0 0 hn
                     hlim_n (fun _ => rfl) hX_V (by change f ∣ decode q n (2 ^ 80) - X ^ (q ^ 0); rw [hX_D]; simp) (by simpa using hbfs.2) hfp
                   simp only [zero_add, pow_zero, mul_one] at hfps
-                  by_cases hhnX : Nat.beq hn (2 ^ 80) = true
+                  by_cases hhnX : beq hn (2 ^ 80) = true
                   · rw [if_pos hhnX] at hwild
-                    have hhnX' : hn = 2 ^ 80 := Nat.beq_eq.mp hhnX
+                    have hhnX' : hn = 2 ^ 80 := beq_eq.mp hhnX
                     have hfull : f ∣ X ^ (q ^ n) - X := by
                       have hsub := hfps.2
                       rw [hhnX', hX_D] at hsub
-                      simpa [neg_sub] using dvd_neg.mpr hsub
+                      simpa [neg_sub] using dvd_neg.2 hsub
                     have hall := checkAllR_sound hc hs1 hs25 hpack.1 hpack.2.2.1 hxqs.1 hxqs.2
                       hX_V hX_D hbfs.2 (r0 :: rest) (fun r hr _ => by
                         have hrp : r.Prime := hpfsPrime r (by rw [hpfs_eq]; exact hr)
@@ -2847,19 +2851,19 @@ private lemma checkOne_sound {n q : ℕ} {pfs : List ℕ} (h : checkOne n q pfs 
 private def checkRange : ℕ → List (ℕ × ℕ × List ℕ) → Bool
   | _, [] => true
   | k, (n, q, pfs) :: rest =>
-    if Nat.beq n k && checkOne n q pfs then checkRange (k + 1) rest else false
+    if beq n k && checkOne n q pfs then checkRange (k + 1) rest else false
 
 private lemma checkRange_sound : ∀ (k : ℕ) (xs : List (ℕ × ℕ × List ℕ)),
     checkRange k xs = true →
     ∀ n : ℕ, k ≤ n → n < k + xs.length →
       ∃ q : ℕ, q.Prime ∧ q < n ^ 2 ∧
-        Irreducible (∑ j ∈ Finset.range (n + 1), C (OMA.S_oeis_a224418.p j : ZMod q) * X ^ (n - j))
+        Irreducible (∑ j ∈ range (n + 1), C (OMA.S_oeis_a224418.p j : ZMod q) * X ^ (n - j))
   | _, [], _, _, h1, h2 => by simp at h2; omega
   | k, (m, q, pfs) :: rest, h, n, h1, h2 => by
     unfold checkRange at h
-    by_cases hhead : (Nat.beq m k && checkOne m q pfs) = true
+    by_cases hhead : (beq m k && checkOne m q pfs) = true
     · rw [if_pos hhead] at h
-      simp only [Bool.and_eq_true, Nat.beq_eq] at hhead
+      simp only [and_eq_true, beq_eq] at hhead
       rcases hhead with ⟨hm_eq, hone⟩
       subst hm_eq
       by_cases hnk : n = m
@@ -2869,6 +2873,12 @@ private lemma checkRange_sound : ∀ (k : ℕ) (xs : List (ℕ × ℕ × List �
     · rw [if_neg hhead] at h; cases h
 
 /-! ### Part 8: Witness Chunks (n = 2..400) -/
+private lemma cs {k : ℕ} {xs : List (ℕ × ℕ × List ℕ)} (h : PLift (checkRange k xs = true)) {n : ℕ} (L : ℕ)
+    (hL : xs.length = L := by decide) (h1 : k ≤ n := by omega) (h2 : n < k + L := by omega) :
+    ∃ q : ℕ, q.Prime ∧ q < n ^ 2 ∧
+      Irreducible (∑ j ∈ range (n + 1), C (OMA.S_oeis_a224418.p j : ZMod q) * X ^ (n - j)) :=
+  checkRange_sound k xs h.down n h1 (by omega)
+
 private def chunk0 : List (ℕ × ℕ × List ℕ) := [(2, 3, [2]), (3, 2, [3]), (4, 11, [2]), (5, 2, [5]), (6, 13, [2, 3]), (7, 19, [7]), (8, 19, [2]), (9, 13, [3]), (10, 29, [2, 5]), (11, 73, [11])]
 
 private def chunk0_ok : PLift (checkRange 2 chunk0 = true) := ⟨by decide +kernel⟩
@@ -3486,17 +3496,17 @@ theorem OMA.solution : OMA.R_oeis_a224418_R2.H1 := by
               ·
                 by_cases h_0_1 : n ≤ 11
                 ·
-                  exact checkRange_sound 2 chunk0 chunk0_ok.down n (by omega) (by rw [show chunk0.length = 10 by decide]; omega)
+                  exact cs chunk0_ok 10
                 ·
-                  exact checkRange_sound 12 chunk1 chunk1_ok.down n (by omega) (by rw [show chunk1.length = 10 by decide]; omega)
+                  exact cs chunk1_ok 10
               ·
-                exact checkRange_sound 22 chunk2 chunk2_ok.down n (by omega) (by rw [show chunk2.length = 10 by decide]; omega)
+                exact cs chunk2_ok 10
             ·
               by_cases h_3_4 : n ≤ 41
               ·
-                exact checkRange_sound 32 chunk3 chunk3_ok.down n (by omega) (by rw [show chunk3.length = 10 by decide]; omega)
+                exact cs chunk3_ok 10
               ·
-                exact checkRange_sound 42 chunk4 chunk4_ok.down n (by omega) (by rw [show chunk4.length = 10 by decide]; omega)
+                exact cs chunk4_ok 10
           ·
             by_cases h_5_9 : n ≤ 81
             ·
@@ -3504,17 +3514,17 @@ theorem OMA.solution : OMA.R_oeis_a224418_R2.H1 := by
               ·
                 by_cases h_5_6 : n ≤ 61
                 ·
-                  exact checkRange_sound 52 chunk5 chunk5_ok.down n (by omega) (by rw [show chunk5.length = 10 by decide]; omega)
+                  exact cs chunk5_ok 10
                 ·
-                  exact checkRange_sound 62 chunk6 chunk6_ok.down n (by omega) (by rw [show chunk6.length = 10 by decide]; omega)
+                  exact cs chunk6_ok 10
               ·
-                exact checkRange_sound 72 chunk7 chunk7_ok.down n (by omega) (by rw [show chunk7.length = 10 by decide]; omega)
+                exact cs chunk7_ok 10
             ·
               by_cases h_8_9 : n ≤ 91
               ·
-                exact checkRange_sound 82 chunk8 chunk8_ok.down n (by omega) (by rw [show chunk8.length = 10 by decide]; omega)
+                exact cs chunk8_ok 10
               ·
-                exact checkRange_sound 92 chunk9 chunk9_ok.down n (by omega) (by rw [show chunk9.length = 10 by decide]; omega)
+                exact cs chunk9_ok 10
         ·
           by_cases h_10_18 : n ≤ 151
           ·
@@ -3524,31 +3534,31 @@ theorem OMA.solution : OMA.R_oeis_a224418_R2.H1 := by
               ·
                 by_cases h_10_11 : n ≤ 111
                 ·
-                  exact checkRange_sound 102 chunk10 chunk10_ok.down n (by omega) (by rw [show chunk10.length = 10 by decide]; omega)
+                  exact cs chunk10_ok 10
                 ·
-                  exact checkRange_sound 112 chunk11 chunk11_ok.down n (by omega) (by rw [show chunk11.length = 10 by decide]; omega)
+                  exact cs chunk11_ok 10
               ·
-                exact checkRange_sound 122 chunk12 chunk12_ok.down n (by omega) (by rw [show chunk12.length = 10 by decide]; omega)
+                exact cs chunk12_ok 10
             ·
               by_cases h_13_14 : n ≤ 141
               ·
-                exact checkRange_sound 132 chunk13 chunk13_ok.down n (by omega) (by rw [show chunk13.length = 10 by decide]; omega)
+                exact cs chunk13_ok 10
               ·
-                exact checkRange_sound 142 chunk14 chunk14_ok.down n (by omega) (by rw [show chunk14.length = 10 by decide]; omega)
+                exact cs chunk14_ok 10
           ·
             by_cases h_15_18 : n ≤ 159
             ·
               by_cases h_15_16 : n ≤ 155
               ·
-                exact checkRange_sound 152 chunk15 chunk15_ok.down n (by omega) (by rw [show chunk15.length = 4 by decide]; omega)
+                exact cs chunk15_ok 4
               ·
-                exact checkRange_sound 156 chunk16 chunk16_ok.down n (by omega) (by rw [show chunk16.length = 4 by decide]; omega)
+                exact cs chunk16_ok 4
             ·
               by_cases h_17_18 : n ≤ 163
               ·
-                exact checkRange_sound 160 chunk17 chunk17_ok.down n (by omega) (by rw [show chunk17.length = 4 by decide]; omega)
+                exact cs chunk17_ok 4
               ·
-                exact checkRange_sound 164 chunk18 chunk18_ok.down n (by omega) (by rw [show chunk18.length = 4 by decide]; omega)
+                exact cs chunk18_ok 4
       ·
         by_cases h_19_37 : n ≤ 207
         ·
@@ -3560,17 +3570,17 @@ theorem OMA.solution : OMA.R_oeis_a224418_R2.H1 := by
               ·
                 by_cases h_19_20 : n ≤ 171
                 ·
-                  exact checkRange_sound 168 chunk19 chunk19_ok.down n (by omega) (by rw [show chunk19.length = 4 by decide]; omega)
+                  exact cs chunk19_ok 4
                 ·
-                  exact checkRange_sound 172 chunk20 chunk20_ok.down n (by omega) (by rw [show chunk20.length = 4 by decide]; omega)
+                  exact cs chunk20_ok 4
               ·
-                exact checkRange_sound 176 chunk21 chunk21_ok.down n (by omega) (by rw [show chunk21.length = 4 by decide]; omega)
+                exact cs chunk21_ok 4
             ·
               by_cases h_22_23 : n ≤ 183
               ·
-                exact checkRange_sound 180 chunk22 chunk22_ok.down n (by omega) (by rw [show chunk22.length = 4 by decide]; omega)
+                exact cs chunk22_ok 4
               ·
-                exact checkRange_sound 184 chunk23 chunk23_ok.down n (by omega) (by rw [show chunk23.length = 4 by decide]; omega)
+                exact cs chunk23_ok 4
           ·
             by_cases h_24_28 : n ≤ 199
             ·
@@ -3578,17 +3588,17 @@ theorem OMA.solution : OMA.R_oeis_a224418_R2.H1 := by
               ·
                 by_cases h_24_25 : n ≤ 191
                 ·
-                  exact checkRange_sound 188 chunk24 chunk24_ok.down n (by omega) (by rw [show chunk24.length = 4 by decide]; omega)
+                  exact cs chunk24_ok 4
                 ·
-                  exact checkRange_sound 192 chunk25 chunk25_ok.down n (by omega) (by rw [show chunk25.length = 4 by decide]; omega)
+                  exact cs chunk25_ok 4
               ·
-                exact checkRange_sound 196 chunk26 chunk26_ok.down n (by omega) (by rw [show chunk26.length = 4 by decide]; omega)
+                exact cs chunk26_ok 4
             ·
               by_cases h_27_28 : n ≤ 203
               ·
-                exact checkRange_sound 200 chunk27 chunk27_ok.down n (by omega) (by rw [show chunk27.length = 4 by decide]; omega)
+                exact cs chunk27_ok 4
               ·
-                exact checkRange_sound 204 chunk28 chunk28_ok.down n (by omega) (by rw [show chunk28.length = 4 by decide]; omega)
+                exact cs chunk28_ok 4
         ·
           by_cases h_29_37 : n ≤ 227
           ·
@@ -3598,31 +3608,31 @@ theorem OMA.solution : OMA.R_oeis_a224418_R2.H1 := by
               ·
                 by_cases h_29_30 : n ≤ 211
                 ·
-                  exact checkRange_sound 208 chunk29 chunk29_ok.down n (by omega) (by rw [show chunk29.length = 4 by decide]; omega)
+                  exact cs chunk29_ok 4
                 ·
-                  exact checkRange_sound 212 chunk30 chunk30_ok.down n (by omega) (by rw [show chunk30.length = 4 by decide]; omega)
+                  exact cs chunk30_ok 4
               ·
-                exact checkRange_sound 216 chunk31 chunk31_ok.down n (by omega) (by rw [show chunk31.length = 4 by decide]; omega)
+                exact cs chunk31_ok 4
             ·
               by_cases h_32_33 : n ≤ 223
               ·
-                exact checkRange_sound 220 chunk32 chunk32_ok.down n (by omega) (by rw [show chunk32.length = 4 by decide]; omega)
+                exact cs chunk32_ok 4
               ·
-                exact checkRange_sound 224 chunk33 chunk33_ok.down n (by omega) (by rw [show chunk33.length = 4 by decide]; omega)
+                exact cs chunk33_ok 4
           ·
             by_cases h_34_37 : n ≤ 235
             ·
               by_cases h_34_35 : n ≤ 231
               ·
-                exact checkRange_sound 228 chunk34 chunk34_ok.down n (by omega) (by rw [show chunk34.length = 4 by decide]; omega)
+                exact cs chunk34_ok 4
               ·
-                exact checkRange_sound 232 chunk35 chunk35_ok.down n (by omega) (by rw [show chunk35.length = 4 by decide]; omega)
+                exact cs chunk35_ok 4
             ·
               by_cases h_36_37 : n ≤ 239
               ·
-                exact checkRange_sound 236 chunk36 chunk36_ok.down n (by omega) (by rw [show chunk36.length = 4 by decide]; omega)
+                exact cs chunk36_ok 4
               ·
-                exact checkRange_sound 240 chunk37 chunk37_ok.down n (by omega) (by rw [show chunk37.length = 4 by decide]; omega)
+                exact cs chunk37_ok 4
     ·
       by_cases h_38_74 : n ≤ 285
       ·
@@ -3636,17 +3646,17 @@ theorem OMA.solution : OMA.R_oeis_a224418_R2.H1 := by
               ·
                 by_cases h_38_39 : n ≤ 247
                 ·
-                  exact checkRange_sound 244 chunk38 chunk38_ok.down n (by omega) (by rw [show chunk38.length = 4 by decide]; omega)
+                  exact cs chunk38_ok 4
                 ·
-                  exact checkRange_sound 248 chunk39 chunk39_ok.down n (by omega) (by rw [show chunk39.length = 4 by decide]; omega)
+                  exact cs chunk39_ok 4
               ·
-                exact checkRange_sound 252 chunk40 chunk40_ok.down n (by omega) (by rw [show chunk40.length = 2 by decide]; omega)
+                exact cs chunk40_ok 2
             ·
               by_cases h_41_42 : n ≤ 255
               ·
-                exact checkRange_sound 254 chunk41 chunk41_ok.down n (by omega) (by rw [show chunk41.length = 2 by decide]; omega)
+                exact cs chunk41_ok 2
               ·
-                exact checkRange_sound 256 chunk42 chunk42_ok.down n (by omega) (by rw [show chunk42.length = 2 by decide]; omega)
+                exact cs chunk42_ok 2
           ·
             by_cases h_43_47 : n ≤ 263
             ·
@@ -3654,17 +3664,17 @@ theorem OMA.solution : OMA.R_oeis_a224418_R2.H1 := by
               ·
                 by_cases h_43_44 : n ≤ 259
                 ·
-                  exact checkRange_sound 258 chunk43 chunk43_ok.down n (by omega) (by rw [show chunk43.length = 2 by decide]; omega)
+                  exact cs chunk43_ok 2
                 ·
-                  exact checkRange_sound 260 chunk44 chunk44_ok.down n (by omega) (by rw [show chunk44.length = 2 by decide]; omega)
+                  exact cs chunk44_ok 2
               ·
-                exact checkRange_sound 262 chunk45 chunk45_ok.down n (by omega) (by rw [show chunk45.length = 2 by decide]; omega)
+                exact cs chunk45_ok 2
             ·
               by_cases h_46_47 : n ≤ 265
               ·
-                exact checkRange_sound 264 chunk46 chunk46_ok.down n (by omega) (by rw [show chunk46.length = 2 by decide]; omega)
+                exact cs chunk46_ok 2
               ·
-                exact checkRange_sound 266 chunk47 chunk47_ok.down n (by omega) (by rw [show chunk47.length = 2 by decide]; omega)
+                exact cs chunk47_ok 2
         ·
           by_cases h_48_56 : n ≤ 277
           ·
@@ -3674,31 +3684,31 @@ theorem OMA.solution : OMA.R_oeis_a224418_R2.H1 := by
               ·
                 by_cases h_48_49 : n ≤ 269
                 ·
-                  exact checkRange_sound 268 chunk48 chunk48_ok.down n (by omega) (by rw [show chunk48.length = 2 by decide]; omega)
+                  exact cs chunk48_ok 2
                 ·
-                  exact checkRange_sound 270 chunk49 chunk49_ok.down n (by omega) (by rw [show chunk49.length = 2 by decide]; omega)
+                  exact cs chunk49_ok 2
               ·
-                exact checkRange_sound 272 chunk50 chunk50_ok.down n (by omega) (by rw [show chunk50.length = 2 by decide]; omega)
+                exact cs chunk50_ok 2
             ·
               by_cases h_51_52 : n ≤ 275
               ·
-                exact checkRange_sound 274 chunk51 chunk51_ok.down n (by omega) (by rw [show chunk51.length = 2 by decide]; omega)
+                exact cs chunk51_ok 2
               ·
-                exact checkRange_sound 276 chunk52 chunk52_ok.down n (by omega) (by rw [show chunk52.length = 2 by decide]; omega)
+                exact cs chunk52_ok 2
           ·
             by_cases h_53_56 : n ≤ 281
             ·
               by_cases h_53_54 : n ≤ 279
               ·
-                exact checkRange_sound 278 chunk53 chunk53_ok.down n (by omega) (by rw [show chunk53.length = 2 by decide]; omega)
+                exact cs chunk53_ok 2
               ·
-                exact checkRange_sound 280 chunk54 chunk54_ok.down n (by omega) (by rw [show chunk54.length = 2 by decide]; omega)
+                exact cs chunk54_ok 2
             ·
               by_cases h_55_56 : n ≤ 283
               ·
-                exact checkRange_sound 282 chunk55 chunk55_ok.down n (by omega) (by rw [show chunk55.length = 2 by decide]; omega)
+                exact cs chunk55_ok 2
               ·
-                exact checkRange_sound 284 chunk56 chunk56_ok.down n (by omega) (by rw [show chunk56.length = 2 by decide]; omega)
+                exact cs chunk56_ok 2
       ·
         by_cases h_57_74 : n ≤ 303
         ·
@@ -3710,31 +3720,31 @@ theorem OMA.solution : OMA.R_oeis_a224418_R2.H1 := by
               ·
                 by_cases h_57_58 : n ≤ 287
                 ·
-                  exact checkRange_sound 286 chunk57 chunk57_ok.down n (by omega) (by rw [show chunk57.length = 2 by decide]; omega)
+                  exact cs chunk57_ok 2
                 ·
-                  exact checkRange_sound 288 chunk58 chunk58_ok.down n (by omega) (by rw [show chunk58.length = 2 by decide]; omega)
+                  exact cs chunk58_ok 2
               ·
-                exact checkRange_sound 290 chunk59 chunk59_ok.down n (by omega) (by rw [show chunk59.length = 2 by decide]; omega)
+                exact cs chunk59_ok 2
             ·
               by_cases h_60_61 : n ≤ 293
               ·
-                exact checkRange_sound 292 chunk60 chunk60_ok.down n (by omega) (by rw [show chunk60.length = 2 by decide]; omega)
+                exact cs chunk60_ok 2
               ·
-                exact checkRange_sound 294 chunk61 chunk61_ok.down n (by omega) (by rw [show chunk61.length = 2 by decide]; omega)
+                exact cs chunk61_ok 2
           ·
             by_cases h_62_65 : n ≤ 299
             ·
               by_cases h_62_63 : n ≤ 297
               ·
-                exact checkRange_sound 296 chunk62 chunk62_ok.down n (by omega) (by rw [show chunk62.length = 2 by decide]; omega)
+                exact cs chunk62_ok 2
               ·
-                exact checkRange_sound 298 chunk63 chunk63_ok.down n (by omega) (by rw [show chunk63.length = 2 by decide]; omega)
+                exact cs chunk63_ok 2
             ·
               by_cases h_64_65 : n ≤ 301
               ·
-                exact checkRange_sound 300 chunk64 chunk64_ok.down n (by omega) (by rw [show chunk64.length = 2 by decide]; omega)
+                exact cs chunk64_ok 2
               ·
-                exact checkRange_sound 302 chunk65 chunk65_ok.down n (by omega) (by rw [show chunk65.length = 2 by decide]; omega)
+                exact cs chunk65_ok 2
         ·
           by_cases h_66_74 : n ≤ 313
           ·
@@ -3744,31 +3754,31 @@ theorem OMA.solution : OMA.R_oeis_a224418_R2.H1 := by
               ·
                 by_cases h_66_67 : n ≤ 305
                 ·
-                  exact checkRange_sound 304 chunk66 chunk66_ok.down n (by omega) (by rw [show chunk66.length = 2 by decide]; omega)
+                  exact cs chunk66_ok 2
                 ·
-                  exact checkRange_sound 306 chunk67 chunk67_ok.down n (by omega) (by rw [show chunk67.length = 2 by decide]; omega)
+                  exact cs chunk67_ok 2
               ·
-                exact checkRange_sound 308 chunk68 chunk68_ok.down n (by omega) (by rw [show chunk68.length = 2 by decide]; omega)
+                exact cs chunk68_ok 2
             ·
               by_cases h_69_70 : n ≤ 311
               ·
-                exact checkRange_sound 310 chunk69 chunk69_ok.down n (by omega) (by rw [show chunk69.length = 2 by decide]; omega)
+                exact cs chunk69_ok 2
               ·
-                exact checkRange_sound 312 chunk70 chunk70_ok.down n (by omega) (by rw [show chunk70.length = 2 by decide]; omega)
+                exact cs chunk70_ok 2
           ·
             by_cases h_71_74 : n ≤ 317
             ·
               by_cases h_71_72 : n ≤ 315
               ·
-                exact checkRange_sound 314 chunk71 chunk71_ok.down n (by omega) (by rw [show chunk71.length = 2 by decide]; omega)
+                exact cs chunk71_ok 2
               ·
-                exact checkRange_sound 316 chunk72 chunk72_ok.down n (by omega) (by rw [show chunk72.length = 2 by decide]; omega)
+                exact cs chunk72_ok 2
             ·
               by_cases h_73_74 : n ≤ 319
               ·
-                exact checkRange_sound 318 chunk73 chunk73_ok.down n (by omega) (by rw [show chunk73.length = 2 by decide]; omega)
+                exact cs chunk73_ok 2
               ·
-                exact checkRange_sound 320 chunk74 chunk74_ok.down n (by omega) (by rw [show chunk74.length = 2 by decide]; omega)
+                exact cs chunk74_ok 2
   ·
     by_cases h_75_148 : n ≤ 363
     ·
@@ -3784,17 +3794,17 @@ theorem OMA.solution : OMA.R_oeis_a224418_R2.H1 := by
               ·
                 by_cases h_75_76 : n ≤ 323
                 ·
-                  exact checkRange_sound 322 chunk75 chunk75_ok.down n (by omega) (by rw [show chunk75.length = 2 by decide]; omega)
+                  exact cs chunk75_ok 2
                 ·
-                  exact checkRange_sound 324 chunk76 chunk76_ok.down n (by omega) (by rw [show chunk76.length = 2 by decide]; omega)
+                  exact cs chunk76_ok 2
               ·
-                exact checkRange_sound 326 chunk77 chunk77_ok.down n (by omega) (by rw [show chunk77.length = 2 by decide]; omega)
+                exact cs chunk77_ok 2
             ·
               by_cases h_78_79 : n ≤ 329
               ·
-                exact checkRange_sound 328 chunk78 chunk78_ok.down n (by omega) (by rw [show chunk78.length = 2 by decide]; omega)
+                exact cs chunk78_ok 2
               ·
-                exact checkRange_sound 330 chunk79 chunk79_ok.down n (by omega) (by rw [show chunk79.length = 2 by decide]; omega)
+                exact cs chunk79_ok 2
           ·
             by_cases h_80_84 : n ≤ 334
             ·
@@ -3802,17 +3812,17 @@ theorem OMA.solution : OMA.R_oeis_a224418_R2.H1 := by
               ·
                 by_cases h_80_81 : n ≤ 332
                 ·
-                  exact checkRange_sound 332 chunk80 chunk80_ok.down n (by omega) (by rw [show chunk80.length = 1 by decide]; omega)
+                  exact cs chunk80_ok 1
                 ·
-                  exact checkRange_sound 333 chunk81 chunk81_ok.down n (by omega) (by rw [show chunk81.length = 1 by decide]; omega)
+                  exact cs chunk81_ok 1
               ·
-                exact checkRange_sound 334 chunk82 chunk82_ok.down n (by omega) (by rw [show chunk82.length = 1 by decide]; omega)
+                exact cs chunk82_ok 1
             ·
               by_cases h_83_84 : n ≤ 335
               ·
-                exact checkRange_sound 335 chunk83 chunk83_ok.down n (by omega) (by rw [show chunk83.length = 1 by decide]; omega)
+                exact cs chunk83_ok 1
               ·
-                exact checkRange_sound 336 chunk84 chunk84_ok.down n (by omega) (by rw [show chunk84.length = 1 by decide]; omega)
+                exact cs chunk84_ok 1
         ·
           by_cases h_85_93 : n ≤ 341
           ·
@@ -3822,31 +3832,31 @@ theorem OMA.solution : OMA.R_oeis_a224418_R2.H1 := by
               ·
                 by_cases h_85_86 : n ≤ 337
                 ·
-                  exact checkRange_sound 337 chunk85 chunk85_ok.down n (by omega) (by rw [show chunk85.length = 1 by decide]; omega)
+                  exact cs chunk85_ok 1
                 ·
-                  exact checkRange_sound 338 chunk86 chunk86_ok.down n (by omega) (by rw [show chunk86.length = 1 by decide]; omega)
+                  exact cs chunk86_ok 1
               ·
-                exact checkRange_sound 339 chunk87 chunk87_ok.down n (by omega) (by rw [show chunk87.length = 1 by decide]; omega)
+                exact cs chunk87_ok 1
             ·
               by_cases h_88_89 : n ≤ 340
               ·
-                exact checkRange_sound 340 chunk88 chunk88_ok.down n (by omega) (by rw [show chunk88.length = 1 by decide]; omega)
+                exact cs chunk88_ok 1
               ·
-                exact checkRange_sound 341 chunk89 chunk89_ok.down n (by omega) (by rw [show chunk89.length = 1 by decide]; omega)
+                exact cs chunk89_ok 1
           ·
             by_cases h_90_93 : n ≤ 343
             ·
               by_cases h_90_91 : n ≤ 342
               ·
-                exact checkRange_sound 342 chunk90 chunk90_ok.down n (by omega) (by rw [show chunk90.length = 1 by decide]; omega)
+                exact cs chunk90_ok 1
               ·
-                exact checkRange_sound 343 chunk91 chunk91_ok.down n (by omega) (by rw [show chunk91.length = 1 by decide]; omega)
+                exact cs chunk91_ok 1
             ·
               by_cases h_92_93 : n ≤ 344
               ·
-                exact checkRange_sound 344 chunk92 chunk92_ok.down n (by omega) (by rw [show chunk92.length = 1 by decide]; omega)
+                exact cs chunk92_ok 1
               ·
-                exact checkRange_sound 345 chunk93 chunk93_ok.down n (by omega) (by rw [show chunk93.length = 1 by decide]; omega)
+                exact cs chunk93_ok 1
       ·
         by_cases h_94_111 : n ≤ 354
         ·
@@ -3858,31 +3868,31 @@ theorem OMA.solution : OMA.R_oeis_a224418_R2.H1 := by
               ·
                 by_cases h_94_95 : n ≤ 346
                 ·
-                  exact checkRange_sound 346 chunk94 chunk94_ok.down n (by omega) (by rw [show chunk94.length = 1 by decide]; omega)
+                  exact cs chunk94_ok 1
                 ·
-                  exact checkRange_sound 347 chunk95 chunk95_ok.down n (by omega) (by rw [show chunk95.length = 1 by decide]; omega)
+                  exact cs chunk95_ok 1
               ·
-                exact checkRange_sound 348 chunk96 chunk96_ok.down n (by omega) (by rw [show chunk96.length = 1 by decide]; omega)
+                exact cs chunk96_ok 1
             ·
               by_cases h_97_98 : n ≤ 349
               ·
-                exact checkRange_sound 349 chunk97 chunk97_ok.down n (by omega) (by rw [show chunk97.length = 1 by decide]; omega)
+                exact cs chunk97_ok 1
               ·
-                exact checkRange_sound 350 chunk98 chunk98_ok.down n (by omega) (by rw [show chunk98.length = 1 by decide]; omega)
+                exact cs chunk98_ok 1
           ·
             by_cases h_99_102 : n ≤ 352
             ·
               by_cases h_99_100 : n ≤ 351
               ·
-                exact checkRange_sound 351 chunk99 chunk99_ok.down n (by omega) (by rw [show chunk99.length = 1 by decide]; omega)
+                exact cs chunk99_ok 1
               ·
-                exact checkRange_sound 352 chunk100 chunk100_ok.down n (by omega) (by rw [show chunk100.length = 1 by decide]; omega)
+                exact cs chunk100_ok 1
             ·
               by_cases h_101_102 : n ≤ 353
               ·
-                exact checkRange_sound 353 chunk101 chunk101_ok.down n (by omega) (by rw [show chunk101.length = 1 by decide]; omega)
+                exact cs chunk101_ok 1
               ·
-                exact checkRange_sound 354 chunk102 chunk102_ok.down n (by omega) (by rw [show chunk102.length = 1 by decide]; omega)
+                exact cs chunk102_ok 1
         ·
           by_cases h_103_111 : n ≤ 359
           ·
@@ -3892,31 +3902,31 @@ theorem OMA.solution : OMA.R_oeis_a224418_R2.H1 := by
               ·
                 by_cases h_103_104 : n ≤ 355
                 ·
-                  exact checkRange_sound 355 chunk103 chunk103_ok.down n (by omega) (by rw [show chunk103.length = 1 by decide]; omega)
+                  exact cs chunk103_ok 1
                 ·
-                  exact checkRange_sound 356 chunk104 chunk104_ok.down n (by omega) (by rw [show chunk104.length = 1 by decide]; omega)
+                  exact cs chunk104_ok 1
               ·
-                exact checkRange_sound 357 chunk105 chunk105_ok.down n (by omega) (by rw [show chunk105.length = 1 by decide]; omega)
+                exact cs chunk105_ok 1
             ·
               by_cases h_106_107 : n ≤ 358
               ·
-                exact checkRange_sound 358 chunk106 chunk106_ok.down n (by omega) (by rw [show chunk106.length = 1 by decide]; omega)
+                exact cs chunk106_ok 1
               ·
-                exact checkRange_sound 359 chunk107 chunk107_ok.down n (by omega) (by rw [show chunk107.length = 1 by decide]; omega)
+                exact cs chunk107_ok 1
           ·
             by_cases h_108_111 : n ≤ 361
             ·
               by_cases h_108_109 : n ≤ 360
               ·
-                exact checkRange_sound 360 chunk108 chunk108_ok.down n (by omega) (by rw [show chunk108.length = 1 by decide]; omega)
+                exact cs chunk108_ok 1
               ·
-                exact checkRange_sound 361 chunk109 chunk109_ok.down n (by omega) (by rw [show chunk109.length = 1 by decide]; omega)
+                exact cs chunk109_ok 1
             ·
               by_cases h_110_111 : n ≤ 362
               ·
-                exact checkRange_sound 362 chunk110 chunk110_ok.down n (by omega) (by rw [show chunk110.length = 1 by decide]; omega)
+                exact cs chunk110_ok 1
               ·
-                exact checkRange_sound 363 chunk111 chunk111_ok.down n (by omega) (by rw [show chunk111.length = 1 by decide]; omega)
+                exact cs chunk111_ok 1
     ·
       by_cases h_112_148 : n ≤ 382
       ·
@@ -3930,17 +3940,17 @@ theorem OMA.solution : OMA.R_oeis_a224418_R2.H1 := by
               ·
                 by_cases h_112_113 : n ≤ 364
                 ·
-                  exact checkRange_sound 364 chunk112 chunk112_ok.down n (by omega) (by rw [show chunk112.length = 1 by decide]; omega)
+                  exact cs chunk112_ok 1
                 ·
-                  exact checkRange_sound 365 chunk113 chunk113_ok.down n (by omega) (by rw [show chunk113.length = 1 by decide]; omega)
+                  exact cs chunk113_ok 1
               ·
-                exact checkRange_sound 366 chunk114 chunk114_ok.down n (by omega) (by rw [show chunk114.length = 1 by decide]; omega)
+                exact cs chunk114_ok 1
             ·
               by_cases h_115_116 : n ≤ 367
               ·
-                exact checkRange_sound 367 chunk115 chunk115_ok.down n (by omega) (by rw [show chunk115.length = 1 by decide]; omega)
+                exact cs chunk115_ok 1
               ·
-                exact checkRange_sound 368 chunk116 chunk116_ok.down n (by omega) (by rw [show chunk116.length = 1 by decide]; omega)
+                exact cs chunk116_ok 1
           ·
             by_cases h_117_121 : n ≤ 371
             ·
@@ -3948,17 +3958,17 @@ theorem OMA.solution : OMA.R_oeis_a224418_R2.H1 := by
               ·
                 by_cases h_117_118 : n ≤ 369
                 ·
-                  exact checkRange_sound 369 chunk117 chunk117_ok.down n (by omega) (by rw [show chunk117.length = 1 by decide]; omega)
+                  exact cs chunk117_ok 1
                 ·
-                  exact checkRange_sound 370 chunk118 chunk118_ok.down n (by omega) (by rw [show chunk118.length = 1 by decide]; omega)
+                  exact cs chunk118_ok 1
               ·
-                exact checkRange_sound 371 chunk119 chunk119_ok.down n (by omega) (by rw [show chunk119.length = 1 by decide]; omega)
+                exact cs chunk119_ok 1
             ·
               by_cases h_120_121 : n ≤ 372
               ·
-                exact checkRange_sound 372 chunk120 chunk120_ok.down n (by omega) (by rw [show chunk120.length = 1 by decide]; omega)
+                exact cs chunk120_ok 1
               ·
-                exact checkRange_sound 373 chunk121 chunk121_ok.down n (by omega) (by rw [show chunk121.length = 1 by decide]; omega)
+                exact cs chunk121_ok 1
         ·
           by_cases h_122_130 : n ≤ 378
           ·
@@ -3968,31 +3978,31 @@ theorem OMA.solution : OMA.R_oeis_a224418_R2.H1 := by
               ·
                 by_cases h_122_123 : n ≤ 374
                 ·
-                  exact checkRange_sound 374 chunk122 chunk122_ok.down n (by omega) (by rw [show chunk122.length = 1 by decide]; omega)
+                  exact cs chunk122_ok 1
                 ·
-                  exact checkRange_sound 375 chunk123 chunk123_ok.down n (by omega) (by rw [show chunk123.length = 1 by decide]; omega)
+                  exact cs chunk123_ok 1
               ·
-                exact checkRange_sound 376 chunk124 chunk124_ok.down n (by omega) (by rw [show chunk124.length = 1 by decide]; omega)
+                exact cs chunk124_ok 1
             ·
               by_cases h_125_126 : n ≤ 377
               ·
-                exact checkRange_sound 377 chunk125 chunk125_ok.down n (by omega) (by rw [show chunk125.length = 1 by decide]; omega)
+                exact cs chunk125_ok 1
               ·
-                exact checkRange_sound 378 chunk126 chunk126_ok.down n (by omega) (by rw [show chunk126.length = 1 by decide]; omega)
+                exact cs chunk126_ok 1
           ·
             by_cases h_127_130 : n ≤ 380
             ·
               by_cases h_127_128 : n ≤ 379
               ·
-                exact checkRange_sound 379 chunk127 chunk127_ok.down n (by omega) (by rw [show chunk127.length = 1 by decide]; omega)
+                exact cs chunk127_ok 1
               ·
-                exact checkRange_sound 380 chunk128 chunk128_ok.down n (by omega) (by rw [show chunk128.length = 1 by decide]; omega)
+                exact cs chunk128_ok 1
             ·
               by_cases h_129_130 : n ≤ 381
               ·
-                exact checkRange_sound 381 chunk129 chunk129_ok.down n (by omega) (by rw [show chunk129.length = 1 by decide]; omega)
+                exact cs chunk129_ok 1
               ·
-                exact checkRange_sound 382 chunk130 chunk130_ok.down n (by omega) (by rw [show chunk130.length = 1 by decide]; omega)
+                exact cs chunk130_ok 1
       ·
         by_cases h_131_148 : n ≤ 391
         ·
@@ -4004,31 +4014,31 @@ theorem OMA.solution : OMA.R_oeis_a224418_R2.H1 := by
               ·
                 by_cases h_131_132 : n ≤ 383
                 ·
-                  exact checkRange_sound 383 chunk131 chunk131_ok.down n (by omega) (by rw [show chunk131.length = 1 by decide]; omega)
+                  exact cs chunk131_ok 1
                 ·
-                  exact checkRange_sound 384 chunk132 chunk132_ok.down n (by omega) (by rw [show chunk132.length = 1 by decide]; omega)
+                  exact cs chunk132_ok 1
               ·
-                exact checkRange_sound 385 chunk133 chunk133_ok.down n (by omega) (by rw [show chunk133.length = 1 by decide]; omega)
+                exact cs chunk133_ok 1
             ·
               by_cases h_134_135 : n ≤ 386
               ·
-                exact checkRange_sound 386 chunk134 chunk134_ok.down n (by omega) (by rw [show chunk134.length = 1 by decide]; omega)
+                exact cs chunk134_ok 1
               ·
-                exact checkRange_sound 387 chunk135 chunk135_ok.down n (by omega) (by rw [show chunk135.length = 1 by decide]; omega)
+                exact cs chunk135_ok 1
           ·
             by_cases h_136_139 : n ≤ 389
             ·
               by_cases h_136_137 : n ≤ 388
               ·
-                exact checkRange_sound 388 chunk136 chunk136_ok.down n (by omega) (by rw [show chunk136.length = 1 by decide]; omega)
+                exact cs chunk136_ok 1
               ·
-                exact checkRange_sound 389 chunk137 chunk137_ok.down n (by omega) (by rw [show chunk137.length = 1 by decide]; omega)
+                exact cs chunk137_ok 1
             ·
               by_cases h_138_139 : n ≤ 390
               ·
-                exact checkRange_sound 390 chunk138 chunk138_ok.down n (by omega) (by rw [show chunk138.length = 1 by decide]; omega)
+                exact cs chunk138_ok 1
               ·
-                exact checkRange_sound 391 chunk139 chunk139_ok.down n (by omega) (by rw [show chunk139.length = 1 by decide]; omega)
+                exact cs chunk139_ok 1
         ·
           by_cases h_140_148 : n ≤ 396
           ·
@@ -4038,28 +4048,28 @@ theorem OMA.solution : OMA.R_oeis_a224418_R2.H1 := by
               ·
                 by_cases h_140_141 : n ≤ 392
                 ·
-                  exact checkRange_sound 392 chunk140 chunk140_ok.down n (by omega) (by rw [show chunk140.length = 1 by decide]; omega)
+                  exact cs chunk140_ok 1
                 ·
-                  exact checkRange_sound 393 chunk141 chunk141_ok.down n (by omega) (by rw [show chunk141.length = 1 by decide]; omega)
+                  exact cs chunk141_ok 1
               ·
-                exact checkRange_sound 394 chunk142 chunk142_ok.down n (by omega) (by rw [show chunk142.length = 1 by decide]; omega)
+                exact cs chunk142_ok 1
             ·
               by_cases h_143_144 : n ≤ 395
               ·
-                exact checkRange_sound 395 chunk143 chunk143_ok.down n (by omega) (by rw [show chunk143.length = 1 by decide]; omega)
+                exact cs chunk143_ok 1
               ·
-                exact checkRange_sound 396 chunk144 chunk144_ok.down n (by omega) (by rw [show chunk144.length = 1 by decide]; omega)
+                exact cs chunk144_ok 1
           ·
             by_cases h_145_148 : n ≤ 398
             ·
               by_cases h_145_146 : n ≤ 397
               ·
-                exact checkRange_sound 397 chunk145 chunk145_ok.down n (by omega) (by rw [show chunk145.length = 1 by decide]; omega)
+                exact cs chunk145_ok 1
               ·
-                exact checkRange_sound 398 chunk146 chunk146_ok.down n (by omega) (by rw [show chunk146.length = 1 by decide]; omega)
+                exact cs chunk146_ok 1
             ·
               by_cases h_147_148 : n ≤ 399
               ·
-                exact checkRange_sound 399 chunk147 chunk147_ok.down n (by omega) (by rw [show chunk147.length = 1 by decide]; omega)
+                exact cs chunk147_ok 1
               ·
-                exact checkRange_sound 400 chunk148 chunk148_ok.down n (by omega) (by rw [show chunk148.length = 1 by decide]; omega)
+                exact cs chunk148_ok 1

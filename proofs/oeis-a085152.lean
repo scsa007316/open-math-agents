@@ -41,7 +41,7 @@ theorem sm_form : ∀ X : ℕ, 0 < X → Sm X → ∃ a b c : ℕ, X = 2 ^ a * 3
       · exact absurd hp (by norm_num)
       · exact ⟨a, b, c + 1, by rw [hm, hf]; ring⟩
 
-theorem period (x K M e : ℕ) (h : x ^ K % M = 1 % M) : x ^ e % M = x ^ (e % K) % M := by
+theorem period (x K M e : ℕ) (h : x ^ K % M = 1 % M := by norm_num) : x ^ e % M = x ^ (e % K) % M := by
   have h1 : x ^ K ≡ 1 [MOD M] := h
   have h2 : (x ^ K) ^ (e / K) * x ^ (e % K) ≡ 1 ^ (e / K) * x ^ (e % K) [MOD M] :=
     (h1.pow _).mul_right _
@@ -51,10 +51,10 @@ theorem period (x K M e : ℕ) (h : x ^ K % M = 1 % M) : x ^ e % M = x ^ (e % K)
   have h4 : (x ^ K) ^ (e / K) * x ^ (e % K) ≡ x ^ (e % K) [MOD M] := by simpa using h2
   exact h4
 
-theorem per (x K M N a t s : ℕ) (hK : 0 < K)
-    (hM : x ^ K % M = 1 % M) (hN : x ^ K % N = 1 % N)
-    (h : x ^ a % M = t)
-    (c : ∀ r ∈ Finset.range K, x ^ r % M = t → x ^ r % N = s) :
+theorem per (x K M N a t s : ℕ)
+    
+    (h : x ^ a % M = t) (hK : 0 < K := by norm_num) (hM : x ^ K % M = 1 % M := by norm_num) (hN : x ^ K % N = 1 % N := by norm_num)
+    (c : ∀ r ∈ Finset.range K, x ^ r % M = t → x ^ r % N = s := by decide) :
     x ^ a % N = s := by
   have h9 := period x K M a hM
   have h7 := period x K N a hN
@@ -63,44 +63,44 @@ theorem per (x K M N a t s : ℕ) (hK : 0 < K)
   rw [h7]; exact hc
 
 theorem l1 (a : ℕ) (h : 2 ^ a % 9 = 1) : 2 ^ a % 7 = 1 :=
-  per 2 6 9 7 a 1 1 (by norm_num) (by norm_num) (by norm_num) h (by decide)
+  per 2 6 9 7 a 1 1 h
 
 theorem l2 (a : ℕ) (h : 2 ^ a % 25 = 1) : 2 ^ a % 11 = 1 :=
-  per 2 20 25 11 a 1 1 (by norm_num) (by norm_num) (by norm_num) h (by decide)
+  per 2 20 25 11 a 1 1 h
 
 theorem l3 (a : ℕ) (h : 2 ^ a % 27 = 26) : 2 ^ a % 19 = 18 :=
-  per 2 18 27 19 a 26 18 (by norm_num) (by norm_num) (by norm_num) h (by decide)
+  per 2 18 27 19 a 26 18 h
 
 theorem l4 (a : ℕ) (h : 2 ^ a % 25 = 24) : 2 ^ a % 41 = 40 :=
-  per 2 20 25 41 a 24 40 (by norm_num) (by norm_num) (by norm_num) h (by decide)
+  per 2 20 25 41 a 24 40 h
 
 theorem l5 (b : ℕ) (h : 3 ^ b % 32 = 1) : 3 ^ b % 41 = 1 :=
-  per 3 8 32 41 b 1 1 (by norm_num) (by norm_num) (by norm_num) h (by decide)
+  per 3 8 32 41 b 1 1 h
 
 theorem l6 (b : ℕ) (h : 3 ^ b % 25 = 1) : 3 ^ b % 11 = 1 :=
-  per 3 20 25 11 b 1 1 (by norm_num) (by norm_num) (by norm_num) h (by decide)
+  per 3 20 25 11 b 1 1 h
 
 theorem l7 (b : ℕ) : 3 ^ b % 8 ≠ 7 := by
-  have h9 := period 3 2 8 b (by norm_num)
+  have h9 := period 3 2 8 b
   have hlt : b % 2 < 2 := Nat.mod_lt _ (by norm_num)
   generalize b % 2 = r at h9 hlt
   interval_cases r <;> norm_num at h9 <;> omega
 
 theorem l8 (b : ℕ) (h : 3 ^ b % 25 = 24) : 3 ^ b % 1181 = 1180 :=
-  per 3 20 25 1181 b 24 1180 (by norm_num) (by norm_num) (by norm_num) h (by decide)
+  per 3 20 25 1181 b 24 1180 h
 
 theorem l9 (c : ℕ) (h : 5 ^ c % 16 = 1) : 5 ^ c % 13 = 1 :=
-  per 5 4 16 13 c 1 1 (by norm_num) (by norm_num) (by norm_num) h (by decide)
+  per 5 4 16 13 c 1 1 h
 
 theorem l10 (c : ℕ) (h : 5 ^ c % 9 = 1) : 5 ^ c % 7 = 1 :=
-  per 5 6 9 7 c 1 1 (by norm_num) (by norm_num) (by norm_num) h (by decide)
+  per 5 6 9 7 c 1 1 h
 
 theorem l11 (c : ℕ) : 5 ^ c % 4 = 1 := by
-  have h9 := period 5 1 4 c (by norm_num)
+  have h9 := period 5 1 4 c
   simpa [Nat.mod_one] using h9
 
 theorem l12 (c : ℕ) (h : 5 ^ c % 9 = 8) : 5 ^ c % 7 = 6 :=
-  per 5 6 9 7 c 8 6 (by norm_num) (by norm_num) (by norm_num) h (by decide)
+  per 5 6 9 7 c 8 6 h
 
 theorem small (x y : ℕ) {u v e f : ℕ} (hu : 0 < u) (hv : 0 < v) (he : e ≤ x) (hf : f ≤ y) :
     u ^ e * v ^ f ≤ u ^ x * v ^ y :=

@@ -1,8 +1,11 @@
 import OMAReductions.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_H1_R2_H4_R1_H1_R3_H2_R1_H2_R1_H1_R1_H2_R1_H2_R4_H2_R1_H2_R1_H2_R1_H3_R1_H2_R1_H2_R1_H2_R1_H3_R1_H2_R1
 import Mathlib
+set_option maxHeartbeats 12000000 in
+section
+set_option maxRecDepth 20000 in
+section
 
 -- Step Erdos470.erdos_470.variants.odd_weird_10_pow_21.R1.H1.R2.H4.R1.H1.R3.H2.R1.H2.R1.H1.R1.H2.R1.H2.R4.H2.R1.H2.R1.H2.R1.H3.R1.H2.R1.H2.R1.H2.R1.H3.R1.H2.R1.H3: hypothesis H3 of reduction Erdos470.erdos_470.variants.odd_weird_10_pow_21.R1.H1.R2.H4.R1.H1.R3.H2.R1.H2.R1.H1.R1.H2.R1.H2.R4.H2.R1.H2.R1.H2.R1.H3.R1.H2.R1.H2.R1.H2.R1.H3.R1.H2.R1
--- Credit: @minimumnz
 
 /-!
 # First seven primes 3, 5, 13, 19, 43, 53, 59
@@ -34,7 +37,7 @@ lemma skip {s : Finset ℕ} {e x} (h : Rep s e) : Rep (insert x s) e := by
   obtain ⟨t,u,r⟩ := h
   exact ⟨t, u.trans (subset_insert _ _), r⟩
 
-lemma take_one {s : Finset ℕ} {e x} (h : Rep s (e-x)) (hx : x ≤ e) (hs : x ∉ s) :
+lemma take_one {s : Finset ℕ} {e x} (h : Rep s (e-x)) (hs : x ∉ s) (hx : x ≤ e := by omega) :
     Rep (insert x s) e := by
   obtain ⟨t,u,r⟩ := h
   refine ⟨insert x t, insert_subset_insert x u, ?_⟩
@@ -55,28 +58,13 @@ lemma can_ok {l : List ℕ} (h : l.Nodup) (e : ℕ) (v : can l e) : Rep l.toFins
     simp [can] at v
     rcases v with hv|⟨hle,hv⟩
     · exact skip (ih hl e hv)
-    · exact take_one (ih hl _ hv) hle (by simpa)
+    · exact take_one (ih hl _ hv) (by simpa) hle
 
 def small : List ℕ := [57, 53, 43, 39, 19, 15, 13, 5, 3, 1]
 
 def grow : List ℕ → ℕ → Bool
   | [],h => decide (h ≤ 217)
   | x::l,h => decide (x ≤ h ∧ x+30 ≤ h-x) && grow l (h-x)
-
-lemma grow_ok (l : List ℕ) (H : ℕ) (hn : (l ++ small).Nodup) (hg : grow l H)
-    (e : ℕ) (lo : 31 ≤ e) (hi : e ≤ H) : Rep (l ++ small).toFinset e := by
-  induction l generalizing H e with
-  | nil =>
-    simp [grow] at hg
-    have base : ∀ i : Fin 218, 31 ≤ i.val → can small i.val = true := by decide +kernel
-    exact can_ok hn e (base ⟨e,by omega⟩ lo)
-  | cons x l ih =>
-    rw [List.cons_append, List.toFinset_cons]
-    obtain ⟨hx,hl⟩ := List.nodup_cons.mp hn
-    simp only [grow,Bool.and_eq_true,decide_eq_true_eq] at hg
-    by_cases k : e ≤ H-x
-    · exact skip (ih _ hl hg.2 e lo k)
-    · exact take_one (ih _ hl hg.2 (e-x) (by omega) (by omega)) (by omega) (fun w => hx (List.mem_toFinset.mp w))
 
 def big : List ℕ := [166059335, 99635601, 38321385, 33211867, 26219895, 12773795, 11585535, 9399585, 8739965, 8443695, 7664277, 5243979, 3861845, 3133195, 2814565, 2554759, 2317107, 2016915, 1879917, 1747993, 1688739, 891195, 772369, 723045, 672305, 649515, 626639, 609765, 562913, 494715, 444405, 403383, 297065, 241015, 218595, 216505, 203255, 196365, 178239, 164905, 159315, 148135, 144609, 134461, 129903, 121953, 98943, 88881, 72865, 65455, 59413, 53105, 48203, 46905, 43719, 43301, 40651, 39273, 38055, 34185, 32981, 31863, 29627, 16815, 15635, 15105, 14573, 13091, 12685, 12255, 11505, 11395, 10621, 10335, 9381, 8385, 7611, 6837, 5605, 5035, 4085, 3835, 3705, 3445, 3363, 3127, 3021, 2795, 2537, 2451, 2301, 2279, 2067, 1677, 1235, 1121, 1007, 885, 817, 795, 767, 741, 689, 645, 559, 295, 285, 265, 247, 215, 195, 177, 159, 129, 95, 65, 59]
 
@@ -102,11 +90,9 @@ lemma grow_low (l : List ℕ) (H : ℕ) (hn : (l ++ small).Nodup) (hg : grow l H
       · exact skip r
       · exact r
     · rw [if_pos (show x < d by omega)]
-      exact take_one (ih _ hl hg.2 (e-x) (by omega) (by omega) (by omega)) (by omega)
+      exact take_one (ih _ hl hg.2 (e-x) (by omega) (by omega) (by omega))
         (fun w => hx (List.mem_toFinset.mp (Finset.mem_filter.mp w).1))
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 2000000 in
 lemma initial_low {e d : ℕ} (hd : 57 < d) (he : e ≤ d+30)
     (lo : 31 ≤ e) (hi : e ≤ 459825164) :
     Rep ((498178005 : ℕ).properDivisors.filter (· < d)) e := by
@@ -132,7 +118,7 @@ lemma Strong.covers {n H : ℕ} (h : Strong n H) : Covers n H := by
   obtain ⟨s,u,v⟩ := h (H+58) e (by omega) lo hi (by omega)
   exact ⟨s,u.trans (filter_subset _ _),v⟩
 
-lemma grow_factor {n H m : ℕ} (h : Strong n H) (hm : 58 ≤ m) (mh : 31*m+31 ≤ H) :
+lemma grow_factor {n H m : ℕ} (h : Strong n H) (hm : 58 ≤ m) (mh : 31*m+31 ≤ H := by omega) :
     Strong (n*m) (H*m) := by
   intro d e hd lo hi ed
   have pm : 0 < m := by omega
@@ -188,7 +174,7 @@ open Nat Finset ArithmeticFunction
 
 def total (n : ℕ) := ∑ x ∈ n.divisors, x
 
-lemma more {n p : ℕ} (hp : p.Prime) (co : n.Coprime p) :
+lemma more {n p : ℕ} (hp : p.Prime) (co : n.Coprime p := by decide) :
     total (n*p) = total n * (p+1) := by
   unfold total
   rw [← sigma_one_apply, isMultiplicative_sigma.map_mul_of_coprime co, sigma_one_apply,
@@ -211,11 +197,11 @@ lemma global_cover {b c d : ℕ} (hb : 63 ≤ b) (bc : b < c) (hd : 63 ≤ d)
   have base : Strong 498178005 459825164 := by
     intro d e h l u t
     exact initial_low (by omega) t l u
-  have first := grow_factor base (show 58 ≤ b by omega) (by omega)
+  have first := grow_factor base (show 58 ≤ b by omega)
   have hbl := Nat.mul_le_mul_left 459825164 hb
-  have second := grow_factor first (show 58 ≤ c by omega) (by omega)
+  have second := grow_factor first (show 58 ≤ c by omega)
   have := Nat.mul_le_mul (Nat.mul_le_mul_left 459825164 hb) hc
-  exact (grow_factor second (show 58 ≤ d by omega) (by omega)).covers
+  exact (grow_factor second (show 58 ≤ d by omega)).covers
 
 lemma finish {n : ℕ} (hn : 0 < n) (pos : 2*n < total n)
     (h : Rep n.properDivisors (total n - 2*n)) : ¬n.Weird := by
@@ -274,7 +260,6 @@ def afterA (n s a : ℕ) :=
   decide (10^21 ≤ n*a*a ∨ 2*n ≤ s ∨ 3*s ≤ (2*n-s)*a) ||
     (List.range' i (((top n s - 63)/256+1)-i)).all
       (fun j => (band j).all (nextOK n s a))
-
 
 def firstOK (n s a : ℕ) :=
   afterA (n*a) (s*(a+1)) a && (decide (10^21 ≤ n*a*a*a*a) ||
@@ -451,7 +436,7 @@ end OddCover
 namespace OddCover
 open Nat
 
-lemma pow_min {x p : ℕ} (l : x=1 ∨ x=2 ∨ x=3 ∨ x=4) (h : 0 < p) : p ≤ p^x := by
+lemma pow_min {x p : ℕ} (l : x=1 ∨ x=2 ∨ x=3 ∨ x=4) (h : 0 < p := by omega) : p ≤ p^x := by
   simpa using Nat.pow_le_pow_right h (show 1 ≤ x by omega)
 
 lemma geom_min {x p : ℕ} (l : x=1 ∨ x=2 ∨ x=3 ∨ x=4) : 1 ≤ geom p x := by
@@ -471,8 +456,8 @@ lemma candidate {n s a b c x y z : ℕ}
     (lim : n*a^x*b^y*c^z < 10^21)
     (eqn : s*geom a x*geom b y*geom c z = 2*(n*a^x*b^y*c^z)+30) :
     firstOK n s a = false := by
-  have lc : b ≤ c^z := bc.le.trans (pow_min hz (by omega))
-  have ly : a ≤ b^y := ab.le.trans (pow_min hy (by omega))
+  have lc : b ≤ c^z := bc.le.trans (pow_min hz)
+  have ly : a ≤ b^y := ab.le.trans (pow_min hy)
   have small := lt_of_le_of_lt (Nat.mul_le_mul_left _ lc) lim
   have lb : 30 < s*geom a x*geom b y := by
     exact sp.trans_le ((Nat.le_mul_of_pos_right _ (geom_min hx)).trans
@@ -522,7 +507,7 @@ lemma joinSuccess {n s l h m : ℕ} (low : success n s l m) (high : success n s 
   · exact low a ha al t pa
   · exact high a ha t au pa
 
-lemma tailSuccess {n s l : ℕ} (h : 10^21 ≤ n*l^3) : success n s l 21000 := by
+lemma tailSuccess {n s l : ℕ} (h : 10^21 ≤ n*l^3 := by decide) : success n s l 21000 := by
   intro a _ al _ _ lim
   exact (not_lt.mpr (h.trans (Nat.mul_le_mul_left _ (Nat.pow_le_pow_left al _))) lim).elim
 
@@ -689,8 +674,6 @@ def choices : List (ℕ × ℕ) := [(498178005,958003200),
   (3514430114198835,6816416472011520),
   (2404610078136045,4651622857728000)]
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 8000000 in
 lemma include_choice {i j k l m : ℕ} (hi : i ∈ [1, 2, 3, 4, 5, 6, 7]) (hj : j ∈ [1, 2, 3, 4, 5, 6]) (hk : k ∈ [1, 2, 3, 4, 5]) (hl : l ∈ [1, 2, 3, 4, 5]) (hm : m ∈ [1, 2, 3, 4])
     (h : admissible (prefixes i j k l m).1 (prefixes i j k l m).2) : prefixes i j k l m ∈ choices := by
   have t : ∀ i ∈ [1, 2, 3, 4, 5, 6, 7], ∀ j ∈ [1, 2, 3, 4, 5, 6], ∀ k ∈ [1, 2, 3, 4, 5], ∀ l ∈ [1, 2, 3, 4, 5], ∀ m ∈ [1, 2, 3, 4],
@@ -713,7 +696,7 @@ lemma below {m n : ℕ} (hd : ∀ d ∈ n.properDivisors, d.Deficient) (dv : m �
   rw [sum_divisors_eq_sum_properDivisors_add_self]
   omega
 
-lemma addpp {p n : ℕ} (i : ℕ) (hp : p.Prime) (h : Coprime n p) :
+lemma addpp {p n : ℕ} (i : ℕ) (h : Coprime n p) (hp : p.Prime := by decide) :
     total (n*p^i) = total n * geom p i := by
   unfold total geom
   rw [←sigma_one_apply,isMultiplicative_sigma.map_mul_of_coprime (h.pow_right i),
@@ -726,9 +709,9 @@ lemma sig0 (i j k l m : ℕ) :
   have h2 := (((show Coprime 15 43 by decide).mul_left ((show Coprime 13 43 by decide).pow_left i)).mul_left ((show Coprime 19 43 by decide).pow_left j))
   have h3 := ((((show Coprime 15 53 by decide).mul_left ((show Coprime 13 53 by decide).pow_left i)).mul_left ((show Coprime 19 53 by decide).pow_left j)).mul_left ((show Coprime 43 53 by decide).pow_left k))
   have h4 := (((((show Coprime 15 59 by decide).mul_left ((show Coprime 13 59 by decide).pow_left i)).mul_left ((show Coprime 19 59 by decide).pow_left j)).mul_left ((show Coprime 43 59 by decide).pow_left k)).mul_left ((show Coprime 53 59 by decide).pow_left l))
-  rw [addpp _ (by decide) h4, addpp _ (by decide) h3, addpp _ (by decide) h2, addpp _ (by decide) h1, addpp _ (by decide) h0]
+  rw [addpp _ h4, addpp _ h3, addpp _ h2, addpp _ h1, addpp _ h0]
   rw [show 15 = 1*3*5 by decide]
-  rw [more (p:=5) (by decide) (by decide),more (p:=3) (by decide) (by decide)]
+  rw [more (p:=5) (by decide),more (p:=3) (by decide)]
   simp [total]
 
 lemma sigcop {p : ℕ} (h : p.Prime) (l : 63 ≤ p) (i j k l m : ℕ) :
@@ -864,7 +847,6 @@ lemma small_upper {r s c z : ℕ} (hs : s < 2*r) (hc : 63 ≤ c) (hz : z=1 ∨ z
       linarith only [hh,m,w,Nat.mul_le_mul_right c w]
   linarith only [Nat.mul_le_mul_right (geom c z) hs.le,Nat.mul_le_mul_left r aux]
 
-set_option maxRecDepth 6000 in
 lemma resolved (cert : Certified) {i j k l m a b c x y z : ℕ}
     (hi : 1 ≤ i) (hj : 1 ≤ j) (hk : 1 ≤ k) (hl : 1 ≤ l) (hm : 1 ≤ m)
     (ha : 63 ≤ a) (ab : a < b) (bc : b < c) (pa : a.Prime) (pb : b.Prime) (pc : c.Prime)
@@ -878,9 +860,9 @@ lemma resolved (cert : Certified) {i j k l m a b c x y z : ℕ}
   let P := 15*13^i*19^j*43^k*53^l*59^m
   let S := 24*geom 13 i*geom 19 j*geom 43 k*geom 53 l*geom 59 m
   have hp : 0 < P := by unfold P;positivity
-  have al := pow_min (p:=a) ex (by omega)
-  have bl := pow_min (p:=b) ey (by omega)
-  have cl := pow_min (p:=c) ez (by omega)
+  have al := pow_min (p:=a) ex
+  have bl := pow_min (p:=b) ey
+  have cl := pow_min (p:=c) ez
   have ca := sigcop pa (by omega) i j k l m
   have cb := (sigcop pb (by omega) i j k l m).mul_left (((coprime_primes pa pb).mpr ab.ne).pow_left x)
   have cc := ((sigcop pc (by omega) i j k l m).mul_left
@@ -901,8 +883,8 @@ lemma resolved (cert : Certified) {i j k l m a b c x y z : ℕ}
   have st : total P = S := sig0 _ _ _ _ _
   rw [st] at dp
   rw [more pa ca,st] at ua
-  rw [addpp _ pa ca,st] at da
-  rw [addpp _ pb cb,addpp _ pa ca,st] at db
+  rw [addpp _ ca pa,st] at da
+  rw [addpp _ cb pb,addpp _ ca pa,st] at db
   have pl : P*a^3 < 10^21 := by
     rw [pow_succ,sq,←Nat.mul_assoc,←Nat.mul_assoc]
     exact lt_of_le_of_lt (Nat.mul_le_mul (Nat.mul_le_mul (Nat.mul_le_mul_left _ al)
@@ -913,7 +895,7 @@ lemma resolved (cert : Certified) {i j k l m a b c x y z : ℕ}
     change (30 : ℕ) < (prefixes i j k l m).2
     exact (show ∀ q ∈ choices, 30 < q.2 by decide +kernel) _ hq
   have sig : total (P*a^x*b^y*c^z) = S * geom a x * geom b y * geom c z := by
-    rw [addpp _ pc cc,addpp _ pb cb,addpp _ pa ca,st]
+    rw [addpp _ cc pc,addpp _ cb pb,addpp _ ca pa,st]
   have neq : total (P*a^x*b^y*c^z) ≠ 2*(P*a^x*b^y*c^z)+30 := by
     rw [sig]
     intro eq
@@ -951,1092 +933,776 @@ end OddCover
 
 namespace OddCover
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part0_63 : trial 498178005 958003200 63 3877 = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part0_3877 : trial 498178005 958003200 3877 7681 = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part0_7681 : trial 498178005 958003200 7681 11483 = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part0_11483 : trial 498178005 958003200 11483 12619 = true := by decide +kernel
 
 lemma row0 : success 498178005 958003200 63 21000 :=
-  joinSuccess (certify part0_63) (joinSuccess (certify part0_3877) (joinSuccess (certify part0_7681) (joinSuccess (certify part0_11483) (tailSuccess (l:=12619) (by decide)))))
+  joinSuccess (certify part0_63) (joinSuccess (certify part0_3877) (joinSuccess (certify part0_7681) (joinSuccess (certify part0_11483) (tailSuccess (l:=12619)))))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part1_63 : trial 29392502295 56538155520 63 3251 = true := by decide +kernel
 
 lemma row1 : success 29392502295 56538155520 63 21000 :=
-  joinSuccess (certify part1_63) (tailSuccess (l:=3251) (by decide))
+  joinSuccess (certify part1_63) (tailSuccess (l:=3251))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part2_63 : trial 1734157635405 3335767142400 63 839 = true := by decide +kernel
 
 lemma row2 : success 1734157635405 3335767142400 63 21000 :=
-  joinSuccess (certify part2_63) (tailSuccess (l:=839) (by decide))
+  joinSuccess (certify part2_63) (tailSuccess (l:=839))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part3_63 : trial 102315300488895 196810277368320 63 223 = true := by decide +kernel
 
 lemma row3 : success 102315300488895 196810277368320 63 21000 :=
-  joinSuccess (certify part3_63) (tailSuccess (l:=223) (by decide))
+  joinSuccess (certify part3_63) (tailSuccess (l:=223))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part4_63 : trial 26403434265 50791910400 63 3359 = true := by decide +kernel
 
 lemma row4 : success 26403434265 50791910400 63 21000 :=
-  joinSuccess (certify part4_63) (tailSuccess (l:=3359) (by decide))
+  joinSuccess (certify part4_63) (tailSuccess (l:=3359))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part5_63 : trial 1557802621635 2997569245440 63 863 = true := by decide +kernel
 
 lemma row5 : success 1557802621635 2997569245440 63 21000 :=
-  joinSuccess (certify part5_63) (tailSuccess (l:=863) (by decide))
+  joinSuccess (certify part5_63) (tailSuccess (l:=863))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part6_63 : trial 91910354676465 176857432012800 63 223 = true := by decide +kernel
 
 lemma row6 : success 91910354676465 176857432012800 63 21000 :=
-  joinSuccess (certify part6_63) (tailSuccess (l:=223) (by decide))
+  joinSuccess (certify part6_63) (tailSuccess (l:=223))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part7_63 : trial 1399382016045 2691988992000 63 907 = true := by decide +kernel
 
 lemma row7 : success 1399382016045 2691988992000 63 21000 :=
-  joinSuccess (certify part7_63) (tailSuccess (l:=907) (by decide))
+  joinSuccess (certify part7_63) (tailSuccess (l:=907))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part8_63 : trial 82563538946655 158872217011200 63 233 = true := by decide +kernel
 
 lemma row8 : success 82563538946655 158872217011200 63 21000 :=
-  joinSuccess (certify part8_63) (tailSuccess (l:=233) (by decide))
+  joinSuccess (certify part8_63) (tailSuccess (l:=233))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part9_63 : trial 74167246850385 142675434316800 63 239 = true := by decide +kernel
 
 lemma row9 : success 74167246850385 142675434316800 63 21000 :=
-  joinSuccess (certify part9_63) (tailSuccess (l:=239) (by decide))
+  joinSuccess (certify part9_63) (tailSuccess (l:=239))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part10_63 : trial 3930864083070405 7561798036531200 63 67 = true := by decide +kernel
 
 lemma row10 : success 3930864083070405 7561798036531200 63 21000 :=
-  joinSuccess (certify part10_63) (tailSuccess (l:=67) (by decide))
+  joinSuccess (certify part10_63) (tailSuccess (l:=67))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part11_63 : trial 21421654215 41215910400 63 3607 = true := by decide +kernel
 
 lemma row11 : success 21421654215 41215910400 63 21000 :=
-  joinSuccess (certify part11_63) (tailSuccess (l:=3607) (by decide))
+  joinSuccess (certify part11_63) (tailSuccess (l:=3607))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part12_63 : trial 1263877598685 2432425645440 63 929 = true := by decide +kernel
 
 lemma row12 : success 1263877598685 2432425645440 63 21000 :=
-  joinSuccess (certify part12_63) (tailSuccess (l:=929) (by decide))
+  joinSuccess (certify part12_63) (tailSuccess (l:=929))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part13_63 : trial 74568778322415 143513800012800 63 239 = true := by decide +kernel
 
 lemma row13 : success 74568778322415 143513800012800 63 21000 :=
-  joinSuccess (certify part13_63) (tailSuccess (l:=239) (by decide))
+  joinSuccess (certify part13_63) (tailSuccess (l:=239))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part14_63 : trial 1135347673395 2185206508800 63 967 = true := by decide +kernel
 
 lemma row14 : success 1135347673395 2185206508800 63 21000 :=
-  joinSuccess (certify part14_63) (tailSuccess (l:=967) (by decide))
+  joinSuccess (certify part14_63) (tailSuccess (l:=967))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part15_63 : trial 66985512730305 128963604127680 63 251 = true := by decide +kernel
 
 lemma row15 : success 66985512730305 128963604127680 63 21000 :=
-  joinSuccess (certify part15_63) (tailSuccess (l:=251) (by decide))
+  joinSuccess (certify part15_63) (tailSuccess (l:=251))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part16_63 : trial 3952145251087995 7608889063641600 63 67 = true := by decide +kernel
 
 lemma row16 : success 3952145251087995 7608889063641600 63 21000 :=
-  joinSuccess (certify part16_63) (tailSuccess (l:=67) (by decide))
+  joinSuccess (certify part16_63) (tailSuccess (l:=67))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part17_63 : trial 60173426689935 115816708224000 63 257 = true := by decide +kernel
 
 lemma row17 : success 60173426689935 115816708224000 63 21000 :=
-  joinSuccess (certify part17_63) (tailSuccess (l:=257) (by decide))
+  joinSuccess (certify part17_63) (tailSuccess (l:=257))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part18_63 : trial 3550232174706165 6835116063686400 63 67 = true := by decide +kernel
 
 lemma row18 : success 3550232174706165 6835116063686400 63 21000 :=
-  joinSuccess (certify part18_63) (tailSuccess (l:=67) (by decide))
+  joinSuccess (certify part18_63) (tailSuccess (l:=67))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part19_63 : trial 3189191614566555 6138286299129600 63 71 = true := by decide +kernel
 
 lemma row19 : success 3189191614566555 6138286299129600 63 21000 :=
-  joinSuccess (certify part19_63) (tailSuccess (l:=71) (by decide))
+  joinSuccess (certify part19_63) (tailSuccess (l:=71))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part20_63 : trial 921131131245 1772305920000 63 1031 = true := by decide +kernel
 
 lemma row20 : success 921131131245 1772305920000 63 21000 :=
-  joinSuccess (certify part20_63) (tailSuccess (l:=1031) (by decide))
+  joinSuccess (certify part20_63) (tailSuccess (l:=1031))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part21_63 : trial 54346736743455 104595587712000 63 269 = true := by decide +kernel
 
 lemma row21 : success 54346736743455 104595587712000 63 21000 :=
-  joinSuccess (certify part21_63) (tailSuccess (l:=269) (by decide))
+  joinSuccess (certify part21_63) (tailSuccess (l:=269))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part22_63 : trial 3206457467863845 6171169213440000 63 71 = true := by decide +kernel
 
 lemma row22 : success 3206457467863845 6171169213440000 63 21000 :=
-  joinSuccess (certify part22_63) (tailSuccess (l:=71) (by decide))
+  joinSuccess (certify part22_63) (tailSuccess (l:=71))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part23_63 : trial 48819949955985 93965034240000 63 277 = true := by decide +kernel
 
 lemma row23 : success 48819949955985 93965034240000 63 21000 :=
-  joinSuccess (certify part23_63) (tailSuccess (l:=277) (by decide))
+  joinSuccess (certify part23_63) (tailSuccess (l:=277))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part24_63 : trial 2880377047403115 5545503104064000 63 71 = true := by decide +kernel
 
 lemma row24 : success 2880377047403115 5545503104064000 63 21000 :=
-  joinSuccess (certify part24_63) (tailSuccess (l:=71) (by decide))
+  joinSuccess (certify part24_63) (tailSuccess (l:=71))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part25_63 : trial 2587457347667205 4980179635200000 63 73 = true := by decide +kernel
 
 lemma row25 : success 2587457347667205 4980179635200000 63 21000 :=
-  joinSuccess (certify part25_63) (tailSuccess (l:=73) (by decide))
+  joinSuccess (certify part25_63) (tailSuccess (l:=73))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part26_63 : trial 39608638643535 76209176332800 63 307 = true := by decide +kernel
 
 lemma row26 : success 39608638643535 76209176332800 63 21000 :=
-  joinSuccess (certify part26_63) (tailSuccess (l:=307) (by decide))
+  joinSuccess (certify part26_63) (tailSuccess (l:=307))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part27_63 : trial 2336909679968565 4497611556574080 63 79 = true := by decide +kernel
 
 lemma row27 : success 2336909679968565 4497611556574080 63 21000 :=
-  joinSuccess (certify part27_63) (tailSuccess (l:=79) (by decide))
+  joinSuccess (certify part27_63) (tailSuccess (l:=79))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part28_63 : trial 2099257848107355 4040497626681600 63 79 = true := by decide +kernel
 
 lemma row28 : success 2099257848107355 4040497626681600 63 21000 :=
-  joinSuccess (certify part28_63) (tailSuccess (l:=79) (by decide))
+  joinSuccess (certify part28_63) (tailSuccess (l:=79))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part29_63 : trial 1703171461672005 3276994604083200 63 89 = true := by decide +kernel
 
 lemma row29 : success 1703171461672005 3276994604083200 63 21000 :=
-  joinSuccess (certify part29_63) (tailSuccess (l:=89) (by decide))
+  joinSuccess (certify part29_63) (tailSuccess (l:=89))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part30_63 : trial 9465382095 18249960960 63 3877 = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part30_3877 : trial 9465382095 18249960960 3877 4729 = true := by decide +kernel
 
 lemma row30 : success 9465382095 18249960960 63 21000 :=
-  joinSuccess (certify part30_63) (joinSuccess (certify part30_3877) (tailSuccess (l:=4729) (by decide)))
+  joinSuccess (certify part30_63) (joinSuccess (certify part30_3877) (tailSuccess (l:=4729)))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part31_63 : trial 558457543605 1077051862656 63 1217 = true := by decide +kernel
 
 lemma row31 : success 558457543605 1077051862656 63 21000 :=
-  joinSuccess (certify part31_63) (tailSuccess (l:=1217) (by decide))
+  joinSuccess (certify part31_63) (tailSuccess (l:=1217))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part32_63 : trial 32948995072695 63546364062720 63 313 = true := by decide +kernel
 
 lemma row32 : success 32948995072695 63546364062720 63 21000 :=
-  joinSuccess (certify part32_63) (tailSuccess (l:=313) (by decide))
+  joinSuccess (certify part32_63) (tailSuccess (l:=313))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part33_63 : trial 1943990709289005 3749235783866496 63 83 = true := by decide +kernel
 
 lemma row33 : success 1943990709289005 3749235783866496 63 21000 :=
-  joinSuccess (certify part33_63) (tailSuccess (l:=83) (by decide))
+  joinSuccess (certify part33_63) (tailSuccess (l:=83))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part34_63 : trial 501665251035 967585893120 63 1259 = true := by decide +kernel
 
 lemma row34 : success 501665251035 967585893120 63 21000 :=
-  joinSuccess (certify part34_63) (tailSuccess (l:=1259) (by decide))
+  joinSuccess (certify part34_63) (tailSuccess (l:=1259))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part35_63 : trial 29598249811065 57103694125632 63 331 = true := by decide +kernel
 
 lemma row35 : success 29598249811065 57103694125632 63 21000 :=
-  joinSuccess (certify part35_63) (tailSuccess (l:=331) (by decide))
+  joinSuccess (certify part35_63) (tailSuccess (l:=331))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part36_63 : trial 1746296738852835 3369134079843840 63 89 = true := by decide +kernel
 
 lemma row36 : success 1746296738852835 3369134079843840 63 21000 :=
-  joinSuccess (certify part36_63) (tailSuccess (l:=89) (by decide))
+  joinSuccess (certify part36_63) (tailSuccess (l:=89))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part37_63 : trial 26588258304855 51282390297600 63 337 = true := by decide +kernel
 
 lemma row37 : success 26588258304855 51282390297600 63 21000 :=
-  joinSuccess (certify part37_63) (tailSuccess (l:=337) (by decide))
+  joinSuccess (certify part37_63) (tailSuccess (l:=337))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part38_63 : trial 1568707239986445 3026515734063360 63 89 = true := by decide +kernel
 
 lemma row38 : success 1568707239986445 3026515734063360 63 21000 :=
-  joinSuccess (certify part38_63) (tailSuccess (l:=89) (by decide))
+  joinSuccess (certify part38_63) (tailSuccess (l:=89))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part39_63 : trial 1409177690157315 2717967023735040 63 97 = true := by decide +kernel
 
 lemma row39 : success 1409177690157315 2717967023735040 63 21000 :=
-  joinSuccess (certify part39_63) (tailSuccess (l:=97) (by decide))
+  joinSuccess (certify part39_63) (tailSuccess (l:=97))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part40_63 : trial 407011430085 785163093120 63 1361 = true := by decide +kernel
 
 lemma row40 : success 407011430085 785163093120 63 21000 :=
-  joinSuccess (certify part40_63) (tailSuccess (l:=1361) (by decide))
+  joinSuccess (certify part40_63) (tailSuccess (l:=1361))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part41_63 : trial 24013674375015 46337708545632 63 347 = true := by decide +kernel
 
 lemma row41 : success 24013674375015 46337708545632 63 21000 :=
-  joinSuccess (certify part41_63) (tailSuccess (l:=347) (by decide))
+  joinSuccess (certify part41_63) (tailSuccess (l:=347))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part42_63 : trial 1416806788125885 2733937890243840 63 97 = true := by decide +kernel
 
 lemma row42 : success 1416806788125885 2733937890243840 63 21000 :=
-  joinSuccess (certify part42_63) (tailSuccess (l:=97) (by decide))
+  joinSuccess (certify part42_63) (tailSuccess (l:=97))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part43_63 : trial 21571605794505 41628183992640 63 367 = true := by decide +kernel
 
 lemma row43 : success 21571605794505 41628183992640 63 21000 :=
-  joinSuccess (certify part43_63) (tailSuccess (l:=367) (by decide))
+  joinSuccess (certify part43_63) (tailSuccess (l:=367))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part44_63 : trial 1272724741875795 2456756658632304 63 97 = true := by decide +kernel
 
 lemma row44 : success 1272724741875795 2456756658632304 63 21000 :=
-  joinSuccess (certify part44_63) (tailSuccess (l:=97) (by decide))
+  joinSuccess (certify part44_63) (tailSuccess (l:=97))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part45_63 : trial 1143295107108765 2206308291667200 63 97 = true := by decide +kernel
 
 lemma row45 : success 1143295107108765 2206308291667200 63 21000 :=
-  joinSuccess (certify part45_63) (tailSuccess (l:=97) (by decide))
+  joinSuccess (certify part45_63) (tailSuccess (l:=97))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part46_63 : trial 17501491493655 33762427776000 63 389 = true := by decide +kernel
 
 lemma row46 : success 17501491493655 33762427776000 63 21000 :=
-  joinSuccess (certify part46_63) (tailSuccess (l:=389) (by decide))
+  joinSuccess (certify part46_63) (tailSuccess (l:=389))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part47_63 : trial 1032587998125645 1992545945913600 63 101 = true := by decide +kernel
 
 lemma row47 : success 1032587998125645 1992545945913600 63 21000 :=
-  joinSuccess (certify part47_63) (tailSuccess (l:=101) (by decide))
+  joinSuccess (certify part47_63) (tailSuccess (l:=101))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part48_63 : trial 927579049163715 1790033902272000 63 103 = true := by decide +kernel
 
 lemma row48 : success 927579049163715 1790033902272000 63 21000 :=
-  joinSuccess (certify part48_63) (tailSuccess (l:=103) (by decide))
+  joinSuccess (certify part48_63) (tailSuccess (l:=103))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part49_63 : trial 752564134227165 1451784809139840 63 113 = true := by decide +kernel
 
 lemma row49 : success 752564134227165 1451784809139840 63 21000 :=
-  joinSuccess (certify part49_63) (tailSuccess (l:=113) (by decide))
+  joinSuccess (certify part49_63) (tailSuccess (l:=113))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part50_63 : trial 179842259805 346797158400 63 1777 = true := by decide +kernel
 
 lemma row50 : success 179842259805 346797158400 63 21000 :=
-  joinSuccess (certify part50_63) (tailSuccess (l:=1777) (by decide))
+  joinSuccess (certify part50_63) (tailSuccess (l:=1777))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part51_63 : trial 10610693328495 20466812298240 63 457 = true := by decide +kernel
 
 lemma row51 : success 10610693328495 20466812298240 63 21000 :=
-  joinSuccess (certify part51_63) (tailSuccess (l:=457) (by decide))
+  joinSuccess (certify part51_63) (tailSuccess (l:=457))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part52_63 : trial 626030906381205 1207547705548800 63 127 = true := by decide +kernel
 
 lemma row52 : success 626030906381205 1207547705548800 63 21000 :=
-  joinSuccess (certify part52_63) (tailSuccess (l:=127) (by decide))
+  joinSuccess (certify part52_63) (tailSuccess (l:=127))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part53_63 : trial 9531639769665 18386671564800 63 479 = true := by decide +kernel
 
 lemma row53 : success 9531639769665 18386671564800 63 21000 :=
-  joinSuccess (certify part53_63) (tailSuccess (l:=479) (by decide))
+  joinSuccess (certify part53_63) (tailSuccess (l:=479))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part54_63 : trial 562366746410235 1085120066849280 63 127 = true := by decide +kernel
 
 lemma row54 : success 562366746410235 1085120066849280 63 21000 :=
-  joinSuccess (certify part54_63) (tailSuccess (l:=127) (by decide))
+  joinSuccess (certify part54_63) (tailSuccess (l:=127))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part55_63 : trial 505176907792245 974500015104000 63 127 = true := by decide +kernel
 
 lemma row55 : success 505176907792245 974500015104000 63 21000 :=
-  joinSuccess (certify part55_63) (tailSuccess (l:=127) (by decide))
+  joinSuccess (certify part55_63) (tailSuccess (l:=127))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part56_63 : trial 7733217171615 14920159564800 63 509 = true := by decide +kernel
 
 lemma row56 : success 7733217171615 14920159564800 63 21000 :=
-  joinSuccess (certify part56_63) (tailSuccess (l:=509) (by decide))
+  joinSuccess (certify part56_63) (tailSuccess (l:=509))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part57_63 : trial 456259813125285 880538083649280 63 131 = true := by decide +kernel
 
 lemma row57 : success 456259813125285 880538083649280 63 21000 :=
-  joinSuccess (certify part57_63) (tailSuccess (l:=131) (by decide))
+  joinSuccess (certify part57_63) (tailSuccess (l:=131))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part58_63 : trial 409860510095595 791044756185600 63 137 = true := by decide +kernel
 
 lemma row58 : success 409860510095595 791044756185600 63 21000 :=
-  joinSuccess (certify part58_63) (tailSuccess (l:=137) (by decide))
+  joinSuccess (certify part58_63) (tailSuccess (l:=137))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part59_63 : trial 332528338379445 641574743040000 63 149 = true := by decide +kernel
 
 lemma row59 : success 332528338379445 641574743040000 63 21000 :=
-  joinSuccess (certify part59_63) (tailSuccess (l:=149) (by decide))
+  joinSuccess (certify part59_63) (tailSuccess (l:=149))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part60_63 : trial 3417002936295 6589193909760 63 673 = true := by decide +kernel
 
 lemma row60 : success 3417002936295 6589193909760 63 21000 :=
-  joinSuccess (certify part60_63) (tailSuccess (l:=673) (by decide))
+  joinSuccess (certify part60_63) (tailSuccess (l:=673))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part61_63 : trial 201603173241405 388872260574336 63 173 = true := by decide +kernel
 
 lemma row61 : success 201603173241405 388872260574336 63 21000 :=
-  joinSuccess (certify part61_63) (tailSuccess (l:=173) (by decide))
+  joinSuccess (certify part61_63) (tailSuccess (l:=173))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part62_63 : trial 181101155623635 349349299326720 63 179 = true := by decide +kernel
 
 lemma row62 : success 181101155623635 349349299326720 63 21000 :=
-  joinSuccess (certify part62_63) (tailSuccess (l:=179) (by decide))
+  joinSuccess (certify part62_63) (tailSuccess (l:=179))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part63_63 : trial 146931126260685 283485092526720 63 191 = true := by decide +kernel
 
 lemma row63 : success 146931126260685 283485092526720 63 21000 :=
-  joinSuccess (certify part63_63) (tailSuccess (l:=191) (by decide))
+  joinSuccess (certify part63_63) (tailSuccess (l:=191))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part64_63 : trial 64923055789605 125194732185600 63 251 = true := by decide +kernel
 
 lemma row64 : success 64923055789605 125194732185600 63 21000 :=
-  joinSuccess (certify part64_63) (tailSuccess (l:=251) (by decide))
+  joinSuccess (certify part64_63) (tailSuccess (l:=251))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part65_63 : trial 3830460291586695 7388575777820160 63 67 = true := by decide +kernel
 
 lemma row65 : success 3830460291586695 7388575777820160 63 21000 :=
-  joinSuccess (certify part65_63) (tailSuccess (l:=67) (by decide))
+  joinSuccess (certify part65_63) (tailSuccess (l:=67))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part66_63 : trial 3440921956849065 6637639226803200 63 67 = true := by decide +kernel
 
 lemma row66 : success 3440921956849065 6637639226803200 63 21000 :=
-  joinSuccess (certify part66_63) (tailSuccess (l:=67) (by decide))
+  joinSuccess (certify part66_63) (tailSuccess (l:=67))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part67_63 : trial 2791691398953015 5386218818803200 63 73 = true := by decide +kernel
 
 lemma row67 : success 2791691398953015 5386218818803200 63 21000 :=
-  joinSuccess (certify part67_63) (tailSuccess (l:=73) (by decide))
+  joinSuccess (certify part67_63) (tailSuccess (l:=73))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part68_63 : trial 1233538060002495 2378699959426560 63 97 = true := by decide +kernel
 
 lemma row68 : success 1233538060002495 2378699959426560 63 21000 :=
-  joinSuccess (certify part68_63) (tailSuccess (l:=97) (by decide))
+  joinSuccess (certify part68_63) (tailSuccess (l:=97))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part69_63 : trial 6476314065 12522470400 63 3877 = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part69_3877 : trial 6476314065 12522470400 3877 5381 = true := by decide +kernel
 
 lemma row69 : success 6476314065 12522470400 63 21000 :=
-  joinSuccess (certify part69_63) (joinSuccess (certify part69_3877) (tailSuccess (l:=5381) (by decide)))
+  joinSuccess (certify part69_63) (joinSuccess (certify part69_3877) (tailSuccess (l:=5381)))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part70_63 : trial 382102529835 739034461440 63 1381 = true := by decide +kernel
 
 lemma row70 : success 382102529835 739034461440 63 21000 :=
-  joinSuccess (certify part70_63) (tailSuccess (l:=1381) (by decide))
+  joinSuccess (certify part70_63) (tailSuccess (l:=1381))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part71_63 : trial 22544049260265 43603241932800 63 359 = true := by decide +kernel
 
 lemma row71 : success 22544049260265 43603241932800 63 21000 :=
-  joinSuccess (certify part71_63) (tailSuccess (l:=359) (by decide))
+  joinSuccess (certify part71_63) (tailSuccess (l:=359))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part72_63 : trial 1330098906355635 2572591482743040 63 97 = true := by decide +kernel
 
 lemma row72 : success 1330098906355635 2572591482743040 63 21000 :=
-  joinSuccess (certify part72_63) (tailSuccess (l:=97) (by decide))
+  joinSuccess (certify part72_63) (tailSuccess (l:=97))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part73_63 : trial 343244645445 663922828800 63 1429 = true := by decide +kernel
 
 lemma row73 : success 343244645445 663922828800 63 21000 :=
-  joinSuccess (certify part73_63) (tailSuccess (l:=1429) (by decide))
+  joinSuccess (certify part73_63) (tailSuccess (l:=1429))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part74_63 : trial 20251434081255 39182512279680 63 367 = true := by decide +kernel
 
 lemma row74 : success 20251434081255 39182512279680 63 21000 :=
-  joinSuccess (certify part74_63) (tailSuccess (l:=367) (by decide))
+  joinSuccess (certify part74_63) (tailSuccess (l:=367))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part75_63 : trial 1194834610794045 2311779289881600 63 97 = true := by decide +kernel
 
 lemma row75 : success 1194834610794045 2311779289881600 63 21000 :=
-  joinSuccess (certify part75_63) (tailSuccess (l:=97) (by decide))
+  joinSuccess (certify part75_63) (tailSuccess (l:=97))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part76_63 : trial 18191966208585 35188141824000 63 383 = true := by decide +kernel
 
 lemma row76 : success 18191966208585 35188141824000 63 21000 :=
-  joinSuccess (certify part76_63) (tailSuccess (l:=383) (by decide))
+  joinSuccess (certify part76_63) (tailSuccess (l:=383))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part77_63 : trial 1073326006306515 2076686836646400 63 101 = true := by decide +kernel
 
 lemma row77 : success 1073326006306515 2076686836646400 63 21000 :=
-  joinSuccess (certify part77_63) (tailSuccess (l:=101) (by decide))
+  joinSuccess (certify part77_63) (tailSuccess (l:=101))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part78_63 : trial 964174209055005 1864971748569600 63 103 = true := by decide +kernel
 
 lemma row78 : success 964174209055005 1864971748569600 63 21000 :=
-  joinSuccess (certify part78_63) (tailSuccess (l:=103) (by decide))
+  joinSuccess (certify part78_63) (tailSuccess (l:=103))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part79_63 : trial 278481504795 538750828800 63 1543 = true := by decide +kernel
 
 lemma row79 : success 278481504795 538750828800 63 21000 :=
-  joinSuccess (certify part79_63) (tailSuccess (l:=1543) (by decide))
+  joinSuccess (certify part79_63) (tailSuccess (l:=1543))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part80_63 : trial 16430408782905 31795278079680 63 397 = true := by decide +kernel
 
 lemma row80 : success 16430408782905 31795278079680 63 21000 :=
-  joinSuccess (certify part80_63) (tailSuccess (l:=397) (by decide))
+  joinSuccess (certify part80_63) (tailSuccess (l:=397))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part81_63 : trial 969394118191395 1875930385881600 63 103 = true := by decide +kernel
 
 lemma row81 : success 969394118191395 1875930385881600 63 21000 :=
-  joinSuccess (certify part81_63) (tailSuccess (l:=103) (by decide))
+  joinSuccess (certify part81_63) (tailSuccess (l:=103))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part82_63 : trial 14759519754135 28563770793600 63 409 = true := by decide +kernel
 
 lemma row82 : success 14759519754135 28563770793600 63 21000 :=
-  joinSuccess (certify part82_63) (tailSuccess (l:=409) (by decide))
+  joinSuccess (certify part82_63) (tailSuccess (l:=409))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part83_63 : trial 870811665493965 1685738539668960 63 107 = true := by decide +kernel
 
 lemma row83 : success 870811665493965 1685738539668960 63 21000 :=
-  joinSuccess (certify part83_63) (tailSuccess (l:=107) (by decide))
+  joinSuccess (certify part83_63) (tailSuccess (l:=107))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part84_63 : trial 782254546969155 1513889828928000 63 109 = true := by decide +kernel
 
 lemma row84 : success 782254546969155 1513889828928000 63 21000 :=
-  joinSuccess (certify part84_63) (tailSuccess (l:=109) (by decide))
+  joinSuccess (certify part84_63) (tailSuccess (l:=109))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part85_63 : trial 11974704706185 23166570240000 63 439 = true := by decide +kernel
 
 lemma row85 : success 11974704706185 23166570240000 63 21000 :=
-  joinSuccess (certify part85_63) (tailSuccess (l:=439) (by decide))
+  joinSuccess (certify part85_63) (tailSuccess (l:=439))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part86_63 : trial 706507577664915 1367213753664000 63 113 = true := by decide +kernel
 
 lemma row86 : success 706507577664915 1367213753664000 63 21000 :=
-  joinSuccess (certify part86_63) (tailSuccess (l:=113) (by decide))
+  joinSuccess (certify part86_63) (tailSuccess (l:=113))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part87_63 : trial 634659349427805 1228257233280000 63 127 = true := by decide +kernel
 
 lemma row87 : success 634659349427805 1228257233280000 63 21000 :=
-  joinSuccess (certify part87_63) (tailSuccess (l:=127) (by decide))
+  joinSuccess (certify part87_63) (tailSuccess (l:=127))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part88_63 : trial 514912302365955 996162804921600 63 127 = true := by decide +kernel
 
 lemma row88 : success 514912302365955 996162804921600 63 21000 :=
-  joinSuccess (certify part88_63) (tailSuccess (l:=127) (by decide))
+  joinSuccess (certify part88_63) (tailSuccess (l:=127))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part89_63 : trial 123049967235 238553061120 63 2011 = true := by decide +kernel
 
 lemma row89 : success 123049967235 238553061120 63 21000 :=
-  joinSuccess (certify part89_63) (tailSuccess (l:=2011) (by decide))
+  joinSuccess (certify part89_63) (tailSuccess (l:=2011))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part90_63 : trial 7259948066865 14078606490432 63 521 = true := by decide +kernel
 
 lemma row90 : success 7259948066865 14078606490432 63 21000 :=
-  joinSuccess (certify part90_63) (tailSuccess (l:=521) (by decide))
+  joinSuccess (certify part90_63) (tailSuccess (l:=521))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part91_63 : trial 428336935945035 830641758819840 63 137 = true := by decide +kernel
 
 lemma row91 : success 428336935945035 830641758819840 63 21000 :=
-  joinSuccess (certify part91_63) (tailSuccess (l:=137) (by decide))
+  joinSuccess (certify part91_63) (tailSuccess (l:=137))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part92_63 : trial 6521648263455 12647729888640 63 541 = true := by decide +kernel
 
 lemma row92 : success 6521648263455 12647729888640 63 21000 :=
-  joinSuccess (certify part92_63) (tailSuccess (l:=541) (by decide))
+  joinSuccess (certify part92_63) (tailSuccess (l:=541))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part93_63 : trial 384777247543845 746426858927904 63 139 = true := by decide +kernel
 
 lemma row93 : success 384777247543845 746426858927904 63 21000 :=
-  joinSuccess (certify part93_63) (tailSuccess (l:=139) (by decide))
+  joinSuccess (certify part93_63) (tailSuccess (l:=139))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part94_63 : trial 345647357963115 670334101747200 63 149 = true := by decide +kernel
 
 lemma row94 : success 345647357963115 670334101747200 63 21000 :=
-  joinSuccess (certify part94_63) (tailSuccess (l:=149) (by decide))
+  joinSuccess (certify part94_63) (tailSuccess (l:=149))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part95_63 : trial 5291148591105 10263203288640 63 577 = true := by decide +kernel
 
 lemma row95 : success 5291148591105 10263203288640 63 21000 :=
-  joinSuccess (certify part95_63) (tailSuccess (l:=577) (by decide))
+  joinSuccess (certify part95_63) (tailSuccess (l:=577))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part96_63 : trial 312177766875195 605700047417904 63 149 = true := by decide +kernel
 
 lemma row96 : success 312177766875195 605700047417904 63 21000 :=
-  joinSuccess (certify part96_63) (tailSuccess (l:=149) (by decide))
+  joinSuccess (certify part96_63) (tailSuccess (l:=149))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part97_63 : trial 280430875328565 544139833618080 63 157 = true := by decide +kernel
 
 lemma row97 : success 280430875328565 544139833618080 63 21000 :=
-  joinSuccess (certify part97_63) (tailSuccess (l:=157) (by decide))
+  joinSuccess (certify part97_63) (tailSuccess (l:=157))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part98_63 : trial 227519389417515 441323163072000 63 167 = true := by decide +kernel
 
 lemma row98 : success 227519389417515 441323163072000 63 21000 :=
-  joinSuccess (certify part98_63) (tailSuccess (l:=167) (by decide))
+  joinSuccess (certify part98_63) (tailSuccess (l:=167))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part99_63 : trial 2337949377465 4533134284800 63 757 = true := by decide +kernel
 
 lemma row99 : success 2337949377465 4533134284800 63 21000 :=
-  joinSuccess (certify part99_63) (tailSuccess (l:=757) (by decide))
+  joinSuccess (certify part99_63) (tailSuccess (l:=757))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part100_63 : trial 137939013270435 267530475041280 63 197 = true := by decide +kernel
 
 lemma row100 : success 137939013270435 267530475041280 63 21000 :=
-  joinSuccess (certify part100_63) (tailSuccess (l:=197) (by decide))
+  joinSuccess (certify part100_63) (tailSuccess (l:=197))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part101_63 : trial 123911317005645 240340064025600 63 211 = true := by decide +kernel
 
 lemma row101 : success 123911317005645 240340064025600 63 21000 :=
-  joinSuccess (certify part101_63) (tailSuccess (l:=211) (by decide))
+  joinSuccess (certify part101_63) (tailSuccess (l:=211))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part102_63 : trial 100531823230995 195027800025600 63 223 = true := by decide +kernel
 
 lemma row102 : success 100531823230995 195027800025600 63 21000 :=
-  joinSuccess (certify part102_63) (tailSuccess (l:=223) (by decide))
+  joinSuccess (certify part102_63) (tailSuccess (l:=223))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part103_63 : trial 44421038171835 86130177534720 63 283 = true := by decide +kernel
 
 lemma row103 : success 44421038171835 86130177534720 63 21000 :=
-  joinSuccess (certify part103_63) (tailSuccess (l:=283) (by decide))
+  joinSuccess (certify part103_63) (tailSuccess (l:=283))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part104_63 : trial 2620841252138265 5083115977507392 63 73 = true := by decide +kernel
 
 lemma row104 : success 2620841252138265 5083115977507392 63 21000 :=
-  joinSuccess (certify part104_63) (tailSuccess (l:=73) (by decide))
+  joinSuccess (certify part104_63) (tailSuccess (l:=73))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part105_63 : trial 2354315023107255 4566494412627840 63 79 = true := by decide +kernel
 
 lemma row105 : success 2354315023107255 4566494412627840 63 21000 :=
-  joinSuccess (certify part105_63) (tailSuccess (l:=79) (by decide))
+  joinSuccess (certify part105_63) (tailSuccess (l:=79))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part106_63 : trial 1910104641388905 3705555138027840 63 83 = true := by decide +kernel
 
 lemma row106 : success 1910104641388905 3705555138027840 63 21000 :=
-  joinSuccess (certify part106_63) (tailSuccess (l:=83) (by decide))
+  joinSuccess (certify part106_63) (tailSuccess (l:=83))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part107_63 : trial 843999725264865 1636473999283200 63 107 = true := by decide +kernel
 
 lemma row107 : success 843999725264865 1636473999283200 63 21000 :=
-  joinSuccess (certify part107_63) (tailSuccess (l:=107) (by decide))
+  joinSuccess (certify part107_63) (tailSuccess (l:=107))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part108_63 : trial 84192082845 162860544000 63 2287 = true := by decide +kernel
 
 lemma row108 : success 84192082845 162860544000 63 21000 :=
-  joinSuccess (certify part108_63) (tailSuccess (l:=2287) (by decide))
+  joinSuccess (certify part108_63) (tailSuccess (l:=2287))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part109_63 : trial 4967332887855 9611486438400 63 587 = true := by decide +kernel
 
 lemma row109 : success 4967332887855 9611486438400 63 21000 :=
-  joinSuccess (certify part109_63) (tailSuccess (l:=587) (by decide))
+  joinSuccess (certify part109_63) (tailSuccess (l:=587))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part110_63 : trial 293072640383445 567080414208000 63 151 = true := by decide +kernel
 
 lemma row110 : success 293072640383445 567080414208000 63 21000 :=
-  joinSuccess (certify part110_63) (tailSuccess (l:=151) (by decide))
+  joinSuccess (certify part110_63) (tailSuccess (l:=151))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part111_63 : trial 4462180390785 8634624768000 63 613 = true := by decide +kernel
 
 lemma row111 : success 4462180390785 8634624768000 63 21000 :=
-  joinSuccess (certify part111_63) (tailSuccess (l:=613) (by decide))
+  joinSuccess (certify part111_63) (tailSuccess (l:=613))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part112_63 : trial 263268643056315 509586771724800 63 157 = true := by decide +kernel
 
 lemma row112 : success 263268643056315 509586771724800 63 21000 :=
-  joinSuccess (certify part112_63) (tailSuccess (l:=157) (by decide))
+  joinSuccess (certify part112_63) (tailSuccess (l:=157))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part113_63 : trial 236495560711605 457638128640000 63 163 = true := by decide +kernel
 
 lemma row113 : success 236495560711605 457638128640000 63 21000 :=
-  joinSuccess (certify part113_63) (tailSuccess (l:=163) (by decide))
+  joinSuccess (certify part113_63) (tailSuccess (l:=163))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part114_63 : trial 3620259562335 7006704768000 63 653 = true := by decide +kernel
 
 lemma row114 : success 3620259562335 7006704768000 63 21000 :=
-  joinSuccess (certify part114_63) (tailSuccess (l:=653) (by decide))
+  joinSuccess (certify part114_63) (tailSuccess (l:=653))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part115_63 : trial 213595314177765 413512359724800 63 173 = true := by decide +kernel
 
 lemma row115 : success 213595314177765 413512359724800 63 21000 :=
-  joinSuccess (certify part115_63) (tailSuccess (l:=173) (by decide))
+  joinSuccess (certify part115_63) (tailSuccess (l:=173))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part116_63 : trial 191873756803755 371485106496000 63 179 = true := by decide +kernel
 
 lemma row116 : success 191873756803755 371485106496000 63 21000 :=
-  joinSuccess (certify part116_63) (tailSuccess (l:=179) (by decide))
+  joinSuccess (certify part116_63) (tailSuccess (l:=179))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part117_63 : trial 155671161180405 301292006400000 63 191 = true := by decide +kernel
 
 lemma row117 : success 155671161180405 301292006400000 63 21000 :=
-  joinSuccess (certify part117_63) (tailSuccess (l:=191) (by decide))
+  joinSuccess (certify part117_63) (tailSuccess (l:=191))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part118_63 : trial 1599649574055 3102493363200 63 857 = true := by decide +kernel
 
 lemma row118 : success 1599649574055 3102493363200 63 21000 :=
-  joinSuccess (certify part118_63) (tailSuccess (l:=857) (by decide))
+  joinSuccess (certify part118_63) (tailSuccess (l:=857))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part119_63 : trial 94379324869245 183098816651520 63 223 = true := by decide +kernel
 
 lemma row119 : success 94379324869245 183098816651520 63 21000 :=
-  joinSuccess (certify part119_63) (tailSuccess (l:=223) (by decide))
+  joinSuccess (certify part119_63) (tailSuccess (l:=223))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part120_63 : trial 84781427424915 164489601830400 63 229 = true := by decide +kernel
 
 lemma row120 : success 84781427424915 164489601830400 63 21000 :=
-  joinSuccess (certify part120_63) (tailSuccess (l:=229) (by decide))
+  joinSuccess (certify part120_63) (tailSuccess (l:=229))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part121_63 : trial 68784931684365 133477725830400 63 251 = true := by decide +kernel
 
 lemma row121 : success 68784931684365 133477725830400 63 21000 :=
-  joinSuccess (certify part121_63) (tailSuccess (l:=251) (by decide))
+  joinSuccess (certify part121_63) (tailSuccess (l:=251))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part122_63 : trial 3645601379271345 7076791278748800 63 67 = true := by decide +kernel
 
 lemma row122 : success 3645601379271345 7076791278748800 63 21000 :=
-  joinSuccess (certify part122_63) (tailSuccess (l:=67) (by decide))
+  joinSuccess (certify part122_63) (tailSuccess (l:=67))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part123_63 : trial 2957752062427695 5739612721920000 63 71 = true := by decide +kernel
 
 lemma row123 : success 2957752062427695 5739612721920000 63 21000 :=
-  joinSuccess (certify part123_63) (tailSuccess (l:=71) (by decide))
+  joinSuccess (certify part123_63) (tailSuccess (l:=71))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part124_63 : trial 30393341907045 58955516928000 63 331 = true := by decide +kernel
 
 lemma row124 : success 30393341907045 58955516928000 63 21000 :=
-  joinSuccess (certify part124_63) (tailSuccess (l:=331) (by decide))
+  joinSuccess (certify part124_63) (tailSuccess (l:=331))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part125_63 : trial 1793207172515655 3479358090700800 63 83 = true := by decide +kernel
 
 lemma row125 : success 1793207172515655 3479358090700800 63 21000 :=
-  joinSuccess (certify part125_63) (tailSuccess (l:=83) (by decide))
+  joinSuccess (certify part125_63) (tailSuccess (l:=83))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part126_63 : trial 1610847121073385 3125734166016000 63 89 = true := by decide +kernel
 
 lemma row126 : success 1610847121073385 3125734166016000 63 21000 :=
-  joinSuccess (certify part126_63) (tailSuccess (l:=89) (by decide))
+  joinSuccess (certify part126_63) (tailSuccess (l:=89))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part127_63 : trial 1306913702002935 2536427126016000 63 97 = true := by decide +kernel
 
 lemma row127 : success 1306913702002935 2536427126016000 63 21000 :=
-  joinSuccess (certify part127_63) (tailSuccess (l:=97) (by decide))
+  joinSuccess (certify part127_63) (tailSuccess (l:=97))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part128_63 : trial 577473496233855 1120162964659200 63 127 = true := by decide +kernel
 
 lemma row128 : success 577473496233855 1120162964659200 63 21000 :=
-  joinSuccess (certify part128_63) (tailSuccess (l:=127) (by decide))
+  joinSuccess (certify part128_63) (tailSuccess (l:=127))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part129_63 : trial 1094497076985 2117255500800 63 971 = true := by decide +kernel
 
 lemma row129 : success 1094497076985 2117255500800 63 21000 :=
-  joinSuccess (certify part129_63) (tailSuccess (l:=971) (by decide))
+  joinSuccess (certify part129_63) (tailSuccess (l:=971))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part130_63 : trial 64575327542115 124953362138880 63 251 = true := by decide +kernel
 
 lemma row130 : success 64575327542115 124953362138880 63 21000 :=
-  joinSuccess (certify part130_63) (tailSuccess (l:=251) (by decide))
+  joinSuccess (certify part130_63) (tailSuccess (l:=251))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part131_63 : trial 3809944324984785 7372283653785600 63 67 = true := by decide +kernel
 
 lemma row131 : success 3809944324984785 7372283653785600 63 21000 :=
-  joinSuccess (certify part131_63) (tailSuccess (l:=67) (by decide))
+  joinSuccess (certify part131_63) (tailSuccess (l:=67))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part132_63 : trial 58008345080205 112253749977600 63 263 = true := by decide +kernel
 
 lemma row132 : success 58008345080205 112253749977600 63 21000 :=
-  joinSuccess (certify part132_63) (tailSuccess (l:=263) (by decide))
+  joinSuccess (certify part132_63) (tailSuccess (l:=263))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part133_63 : trial 3422492359732095 6624842144511360 63 67 = true := by decide +kernel
 
 lemma row133 : success 3422492359732095 6624842144511360 63 21000 :=
-  joinSuccess (certify part133_63) (tailSuccess (l:=67) (by decide))
+  joinSuccess (certify part133_63) (tailSuccess (l:=67))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part134_63 : trial 3074442289250865 5949487957248000 63 71 = true := by decide +kernel
 
 lemma row134 : success 3074442289250865 5949487957248000 63 21000 :=
-  joinSuccess (certify part134_63) (tailSuccess (l:=71) (by decide))
+  joinSuccess (certify part134_63) (tailSuccess (l:=71))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part135_63 : trial 47063374310355 91090105977600 63 277 = true := by decide +kernel
 
 lemma row135 : success 47063374310355 91090105977600 63 21000 :=
-  joinSuccess (certify part135_63) (tailSuccess (l:=277) (by decide))
+  joinSuccess (certify part135_63) (tailSuccess (l:=277))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part136_63 : trial 2776739084310945 5375834421111360 63 73 = true := by decide +kernel
 
 lemma row136 : success 2776739084310945 5375834421111360 63 21000 :=
-  joinSuccess (certify part136_63) (tailSuccess (l:=73) (by decide))
+  joinSuccess (certify part136_63) (tailSuccess (l:=73))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part137_63 : trial 2494358838448815 4829462470627200 63 79 = true := by decide +kernel
 
 lemma row137 : success 2494358838448815 4829462470627200 63 21000 :=
-  joinSuccess (certify part137_63) (tailSuccess (l:=79) (by decide))
+  joinSuccess (certify part137_63) (tailSuccess (l:=79))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part138_63 : trial 2023725095345265 3916922676480000 63 83 = true := by decide +kernel
 
 lemma row138 : success 2023725095345265 3916922676480000 63 21000 :=
-  joinSuccess (certify part138_63) (tailSuccess (l:=83) (by decide))
+  joinSuccess (certify part138_63) (tailSuccess (l:=83))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part139_63 : trial 20795444462715 40333717290240 63 367 = true := by decide +kernel
 
 lemma row139 : success 20795444462715 40333717290240 63 21000 :=
-  joinSuccess (certify part139_63) (tailSuccess (l:=367) (by decide))
+  joinSuccess (certify part139_63) (tailSuccess (l:=367))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part140_63 : trial 1226931223300185 2380361548745664 63 97 = true := by decide +kernel
 
 lemma row140 : success 1226931223300185 2380361548745664 63 21000 :=
-  joinSuccess (certify part140_63) (tailSuccess (l:=97) (by decide))
+  joinSuccess (certify part140_63) (tailSuccess (l:=97))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part141_63 : trial 1102158556523895 2138433937073280 63 97 = true := by decide +kernel
 
 lemma row141 : success 1102158556523895 2138433937073280 63 21000 :=
-  joinSuccess (certify part141_63) (tailSuccess (l:=97) (by decide))
+  joinSuccess (certify part141_63) (tailSuccess (l:=97))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part142_63 : trial 894204111896745 1735266518873280 63 107 = true := by decide +kernel
 
 lemma row142 : success 894204111896745 1735266518873280 63 21000 :=
-  joinSuccess (certify part142_63) (tailSuccess (l:=107) (by decide))
+  joinSuccess (certify part142_63) (tailSuccess (l:=107))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part143_63 : trial 395113444791585 766446491289600 63 137 = true := by decide +kernel
 
 lemma row143 : success 395113444791585 766446491289600 63 21000 :=
-  joinSuccess (certify part143_63) (tailSuccess (l:=137) (by decide))
+  joinSuccess (certify part143_63) (tailSuccess (l:=137))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part144_63 : trial 14228462000805 27524389939200 63 419 = true := by decide +kernel
 
 lemma row144 : success 14228462000805 27524389939200 63 21000 :=
-  joinSuccess (certify part144_63) (tailSuccess (l:=419) (by decide))
+  joinSuccess (certify part144_63) (tailSuccess (l:=419))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part145_63 : trial 839479258047495 1624397746245120 63 107 = true := by decide +kernel
 
 lemma row145 : success 839479258047495 1624397746245120 63 21000 :=
-  joinSuccess (certify part145_63) (tailSuccess (l:=107) (by decide))
+  joinSuccess (certify part145_63) (tailSuccess (l:=107))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part146_63 : trial 754108486042665 1459302377702400 63 113 = true := by decide +kernel
 
 lemma row146 : success 754108486042665 1459302377702400 63 21000 :=
-  joinSuccess (certify part146_63) (tailSuccess (l:=113) (by decide))
+  joinSuccess (certify part146_63) (tailSuccess (l:=113))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part147_63 : trial 611823866034615 1184174321702400 63 127 = true := by decide +kernel
 
 lemma row147 : success 611823866034615 1184174321702400 63 21000 :=
-  joinSuccess (certify part147_63) (tailSuccess (l:=127) (by decide))
+  joinSuccess (certify part147_63) (tailSuccess (l:=127))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part148_63 : trial 270340778015295 524339628341760 63 157 = true := by decide +kernel
 
 lemma row148 : success 270340778015295 524339628341760 63 21000 :=
-  joinSuccess (certify part148_63) (tailSuccess (l:=157) (by decide))
+  joinSuccess (certify part148_63) (tailSuccess (l:=157))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part149_63 : trial 184970006010465 357817137638400 63 179 = true := by decide +kernel
 
 lemma row149 : success 184970006010465 357817137638400 63 21000 :=
-  joinSuccess (certify part149_63) (tailSuccess (l:=179) (by decide))
+  joinSuccess (certify part149_63) (tailSuccess (l:=179))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part150_63 : trial 3514430114198835 6816416472011520 63 67 = true := by decide +kernel
 
 lemma row150 : success 3514430114198835 6816416472011520 63 21000 :=
-  joinSuccess (certify part150_63) (tailSuccess (l:=67) (by decide))
+  joinSuccess (certify part150_63) (tailSuccess (l:=67))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part151_63 : trial 2404610078136045 4651622857728000 63 79 = true := by decide +kernel
 
 lemma row151 : success 2404610078136045 4651622857728000 63 21000 :=
-  joinSuccess (certify part151_63) (tailSuccess (l:=79) (by decide))
+  joinSuccess (certify part151_63) (tailSuccess (l:=79))
 
-set_option maxHeartbeats 2400000 in
-set_option maxRecDepth 4096 in
 lemma certified : Certified := by
   intro q h
   simp only [choices,List.mem_cons,List.not_mem_nil,or_false] at h

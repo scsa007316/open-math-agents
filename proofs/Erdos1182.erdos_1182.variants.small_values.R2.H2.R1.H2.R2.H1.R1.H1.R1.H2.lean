@@ -1,4 +1,8 @@
 import OMAReductions.R_Erdos1182_erdos_1182_variants_small_values_R2_H2_R1_H2_R2_H1_R1_H1_R1
+set_option maxHeartbeats 0 in
+section
+set_option maxRecDepth 100000 in
+section
 
 /-! ## Bit-parallel extension checks
 
@@ -80,7 +84,7 @@ def adjE (p k x y : ℕ) : ℕ :=
   if x = y then 0 else if x = 0 then ind k (y - 1) else if y = 0 then ind k (x - 1)
   else if edge p (x - 1) (y - 1) then full k ^^^ (ind k (x - 1) &&& ind k (y - 1)) else 0
 
-theorem testBit_adjE (p k x y s : ℕ) (hs : s < 2 ^ k) (hx : x ≤ k) (hy : y ≤ k) :
+theorem testBit_adjE (p k x y s : ℕ) (hs : s < 2 ^ k) (hx : x ≤ k) (hy : y ≤ k := by omega) :
     (adjE p k x y).testBit s = ebit p s x y := by
   unfold adjE ebit
   by_cases hxy : x = y
@@ -138,9 +142,6 @@ def okPlace (k n : ℕ) (f : List ℕ) : Bool := f.length == n && f.Nodup && f.a
 
 def c2 (p k n : ℕ) (es : List (ℕ × ℕ)) (fs : List (List ℕ)) : ℕ :=
   fs.foldr (fun f a => (if okPlace k n f then c2one p k es f else 0) ||| a) 0
-
-
-
 
 /-! ### Fast isomorphism check: adjacency matrices packed in one number -/
 
@@ -367,11 +368,6 @@ def allc (p k n : ℕ) (ps : List (ℕ × ℕ)) (es : List (ℕ × ℕ)) (fs : L
     (ents : List (ℕ × ℕ × ℕ)) : ℕ :=
   c0 p k ||| c1 p k ps ||| c2 p k n es fs ||| c3 p k B ents
 
-/-- Every neighbourhood `s` with `lo ≤ s < hi` is covered. -/
-def okR (p k n : ℕ) (ps : List (ℕ × ℕ)) (es : List (ℕ × ℕ)) (fs : List (List ℕ)) (B : List ℕ)
-    (ents : List (ℕ × ℕ × ℕ)) (lo hi : ℕ) : Bool :=
-  (allc p k n ps es fs B ents >>> lo) % 2 ^ (hi - lo) == 2 ^ (hi - lo) - 1
-
 theorem edge_symm (p i j : ℕ) : edge p i j = edge p j i := by
   simp [edge, max_comm, min_comm, bne_comm]
 
@@ -460,8 +456,8 @@ theorem sound_bit {n k p : ℕ} (G : SimpleGraph (Fin n)) (es : List (ℕ × ℕ
         have := hz'.1 z.val (List.mem_range.mpr z.isLt)
         simp only [Nat.testBit_xor, testBit_full, hs, decide_true, Bool.true_xor, Bool.not_eq_true',
           Nat.testBit_and] at this
-        rw [testBit_adjE p k _ z s.val hs (by omega) (by omega),
-          testBit_adjE p k _ z s.val hs hyk (by omega)] at this
+        rw [testBit_adjE p k _ z s.val hs (by omega),
+          testBit_adjE p k _ z s.val hs hyk] at this
         rw [hE] at hz1 hz2
         simp [hz1, hz2] at this
     · simp at hb
@@ -524,25 +520,6 @@ theorem sound_bit {n k p : ℕ} (G : SimpleGraph (Fin n)) (es : List (ℕ × ℕ
       rw [hE, hrel x.val x.isLt y.val y.isLt]
       exact edge_iff _ _ _
     · simp at hb
-
-theorem soundR {n k p : ℕ} (G : SimpleGraph (Fin n)) (es : List (ℕ × ℕ))
-    (hes : ∀ i j : Fin n, G.Adj i j → (i.val, j.val) ∈ es ∨ (j.val, i.val) ∈ es)
-    (ps : List (ℕ × ℕ)) (fs : List (List ℕ)) (B : List ℕ) (ents : List (ℕ × ℕ × ℕ)) (lo hi : ℕ)
-    (h : okR p k n ps es fs B ents lo hi = true) (s : Fin (2 ^ k)) (h1 : lo ≤ s.val) (h2 : s.val < hi) :
-    let edge := fun (p i j : ℕ) => i≠j ∧ p.testBit (max i j * (max i j-1)/2 + min i j) = true
-    let S := fun i : ℕ => s.val.testBit i = true
-    let E := fun i j : Fin (k+1) =>
-      if i.val=0 then j.val≠0 ∧ S (j.val-1) else if j.val=0 then S (i.val-1)
-      else edge p (i.val-1) (j.val-1) ∧ ¬(S (i.val-1) ∧ S (j.val-1))
-    (∃ v : Fin k, ¬S v.val ∧ ∀ u : Fin k, S u.val → ¬edge p u.val v.val) ∨
-    (∃ x y, x≠y ∧ ¬E x y ∧ ∀ z, ¬(E x z ∧ E y z)) ∨
-    (∃ f : Fin n ↪ Fin (k+1), ∀ x y, G.Adj x y → ¬E (f x) (f y)) ∨
-    ∃ b∈B, ∃ f : Fin (k+1) ≃ Fin (k+1), ∀ x y, E x y ↔ edge b (f x).val (f y).val := by
-  apply sound_bit G es hes fs B ents s ps
-  have h3 := congrArg (fun m => m.testBit (s.val - lo)) (beq_iff_eq.mp h)
-  simp only [Nat.testBit_mod_two_pow, Nat.testBit_shiftRight, Nat.testBit_two_pow_sub_one,
-    show s.val - lo < hi - lo by omega, decide_true, Bool.true_and] at h3
-  rwa [show lo + (s.val - lo) = s.val by omega] at h3
 
 end E1182BP
 
@@ -833,7 +810,7 @@ def isAut (p k : ℕ) (ts : List (ℕ × ℕ)) : Bool :=
 def evmap (ts : List (ℕ × ℕ)) (x : ℕ) : ℕ := if x = 0 then 0 else vmap ts (x - 1) + 1
 
 theorem ebit_chain {p k : ℕ} {ts : List (ℕ × ℕ)} (ha : isAut p k ts = true) (s x y : ℕ)
-    (hx : x ≤ k) (hy : y ≤ k) : ebit p (chainS ts s) x y = ebit p s (evmap ts x) (evmap ts y) := by
+    (hx : x ≤ k := by omega) (hy : y ≤ k := by omega) : ebit p (chainS ts s) x y = ebit p s (evmap ts x) (evmap ts y) := by
   simp only [isAut, Bool.and_eq_true, List.all_eq_true, List.mem_range, beq_iff_eq] at ha
   obtain ⟨hv, he⟩ := ha
   unfold ebit evmap
@@ -898,44 +875,6 @@ theorem E_iff (p k : ℕ) (s : ℕ) (x y : Fin (k+1)) :
   simp only [hx, hy, hxy, if_false, Bool.and_eq_true, edge_iff, Bool.not_eq_true', Bool.and_eq_false_iff]
   by_cases a : s.testBit (x.val - 1) <;> by_cases b : s.testBit (y.val - 1) <;> simp_all
 
-def mask123 (p k n : ℕ) (ps es : List (ℕ × ℕ)) (fs : List (List ℕ)) (B : List ℕ) (ents : List (ℕ × ℕ × ℕ)) :
-    ℕ := c1 p k ps ||| c2 p k n es fs ||| c3 p k B ents
-
-theorem goodBit {n k p : ℕ} (G : SimpleGraph (Fin n)) (es : List (ℕ × ℕ))
-    (hes : ∀ i j : Fin n, G.Adj i j → (i.val, j.val) ∈ es ∨ (j.val, i.val) ∈ es)
-    (ps : List (ℕ × ℕ)) (fs : List (List ℕ)) (B : List ℕ) (ents : List (ℕ × ℕ × ℕ)) (s : Fin (2 ^ k))
-    (hX : (mask123 p k n ps es fs B ents).testBit s.val = true) : Good n k G B (Ep p k s.val) := by
-  have hA : (allc p k n ps es fs B ents).testBit s.val = true := by
-    unfold mask123 at hX; unfold allc
-    simp only [Nat.testBit_or, Bool.or_eq_true] at hX ⊢
-    rcases hX with (h | h) | h <;> simp [h]
-  have d := sound_bit G es hes fs B ents s ps hA
-  simp only at d
-  rcases d with ⟨v, hv, hu⟩ | ⟨x, y, hxy, hn, hz⟩ | ⟨f, hf⟩ | ⟨b, hb, f, hf⟩
-  · -- case 0 is case 1 with the pair (0, v+1)
-    refine Or.inl ⟨0, ⟨v.val + 1, by omega⟩, fun h => by simp [Fin.ext_iff] at h, ?_, ?_⟩
-    · simp only [Ep, ebit]; simp [hv]
-    · intro z ⟨h1, h2⟩
-      simp only [Ep, ebit] at h1 h2
-      by_cases hz0 : z.val = 0
-      · simp [hz0] at h1
-      have hzs : s.val.testBit (z.val - 1) = true := by
-        have h1' : ¬ (0:ℕ) = z.val ∧ s.val.testBit (z.val - 1) = true := by simpa [hz0] using h1
-        exact h1'.2
-      have hvz : v.val + 1 ≠ z.val := by
-        intro e; rw [← e] at hzs; simp at hzs; exact hv hzs
-      simp only [hvz, if_false, Nat.add_one_ne_zero, hz0, Nat.add_sub_cancel, Bool.and_eq_true,
-        Bool.not_eq_true'] at h2
-      have := hu ⟨z.val - 1, by omega⟩ hzs
-      rw [← edge_iff, edge_symm] at this
-      exact this h2.1
-  · refine Or.inl ⟨x, y, hxy, fun h => hn ((E_iff p k s.val x y).mpr h), fun z ⟨h1, h2⟩ =>
-      hz z ⟨(E_iff p k s.val x z).mpr h1, (E_iff p k s.val y z).mpr h2⟩⟩
-  · exact Or.inr (Or.inl ⟨f, fun x y h e => hf x y h ((E_iff p k s.val _ _).mpr e)⟩)
-  · refine Or.inr (Or.inr ⟨b, hb, f, fun x y => ?_⟩)
-    simp only [Ep]
-    rw [← E_iff p k s.val x y, hf x y, edge_iff]
-
 def closeR (k : ℕ) (gens : List (List (ℕ × ℕ))) : ℕ → ℕ → ℕ
   | 0, M => M
   | r + 1, M => closeR k gens r (M ||| gens.foldr (fun ts a => applyTs k ts M ||| a) 0)
@@ -946,68 +885,6 @@ theorem evmap_bound {k : ℕ} {ts : List (ℕ × ℕ)} (hv : validTs k ts = true
   split
   · omega
   · have := vmap_lt ts hv (x.val - 1) (by omega); omega
-
-theorem close_good {n k p : ℕ} (G : SimpleGraph (Fin n)) (B : List ℕ) (gens : List (List (ℕ × ℕ)))
-    (hg : ∀ ts ∈ gens, isAut p k ts = true) :
-    ∀ (r M : ℕ), (∀ s < 2 ^ k, M.testBit s = true → Good n k G B (Ep p k s)) →
-      ∀ s < 2 ^ k, (closeR k gens r M).testBit s = true → Good n k G B (Ep p k s)
-  | 0, M, hM => hM
-  | r + 1, M, hM => by
-    apply close_good G B gens hg r
-    intro s hs hbit
-    rw [Nat.testBit_or, Bool.or_eq_true] at hbit
-    rcases hbit with h | h
-    · exact hM s hs h
-    obtain ⟨ts, hts, hb⟩ := (testBit_foldr_or _ _ _).mp h
-    have ha := hg ts hts
-    have hv : validTs k ts = true := by simp only [isAut, Bool.and_eq_true] at ha; exact ha.1
-    rw [testBit_applyTs ts M hv s hs] at hb
-    have g := hM _ (chainS_lt ts hv s hs) hb
-    let φf : Fin (k+1) → Fin (k+1) := fun x => ⟨evmap ts x.val, evmap_bound hv x⟩
-    have hinj : Function.Injective φf := by
-      intro x y e
-      simp only [φf, Fin.mk.injEq, evmap] at e
-      apply Fin.ext
-      split_ifs at e <;> first | omega |
-        (have := vmap_inj ts (by omega : vmap ts (x.val - 1) = vmap ts (y.val - 1)); omega)
-    refine good_iso (Equiv.ofBijective φf (Finite.injective_iff_bijective.mp hinj)) (fun x y => ?_) g
-    simp only [Ep, Equiv.ofBijective_apply, φf]
-    rw [ebit_chain ha s x.val y.val (by omega) (by omega)]
-
-/-- The covered neighbourhoods, closed under the given automorphisms, are all of them. -/
-def okC (p k n : ℕ) (ps es : List (ℕ × ℕ)) (fs : List (List ℕ)) (B : List ℕ) (ents : List (ℕ × ℕ × ℕ))
-    (gens : List (List (ℕ × ℕ))) (R : ℕ) : Bool :=
-  gens.all (isAut p k) && (closeR k gens R (mask123 p k n ps es fs B ents) &&& full k == full k)
-
-theorem soundC {n k p : ℕ} (G : SimpleGraph (Fin n)) (es : List (ℕ × ℕ))
-    (hes : ∀ i j : Fin n, G.Adj i j → (i.val, j.val) ∈ es ∨ (j.val, i.val) ∈ es)
-    (ps : List (ℕ × ℕ)) (fs : List (List ℕ)) (B : List ℕ) (ents : List (ℕ × ℕ × ℕ))
-    (gens : List (List (ℕ × ℕ))) (R : ℕ)
-    (h : okC p k n ps es fs B ents gens R = true) (s : Fin (2 ^ k)) :
-    let edge := fun (p i j : ℕ) => i≠j ∧ p.testBit (max i j * (max i j-1)/2 + min i j) = true
-    let S := fun i : ℕ => s.val.testBit i = true
-    let E := fun i j : Fin (k+1) =>
-      if i.val=0 then j.val≠0 ∧ S (j.val-1) else if j.val=0 then S (i.val-1)
-      else edge p (i.val-1) (j.val-1) ∧ ¬(S (i.val-1) ∧ S (j.val-1))
-    (∃ v : Fin k, ¬S v.val ∧ ∀ u : Fin k, S u.val → ¬edge p u.val v.val) ∨
-    (∃ x y, x≠y ∧ ¬E x y ∧ ∀ z, ¬(E x z ∧ E y z)) ∨
-    (∃ f : Fin n ↪ Fin (k+1), ∀ x y, G.Adj x y → ¬E (f x) (f y)) ∨
-    ∃ b∈B, ∃ f : Fin (k+1) ≃ Fin (k+1), ∀ x y, E x y ↔ edge b (f x).val (f y).val := by
-  intro edgeP S E
-  simp only [okC, Bool.and_eq_true, List.all_eq_true, beq_iff_eq] at h
-  obtain ⟨hg, hc⟩ := h
-  have hs := s.isLt
-  have hbit : (closeR k gens R (mask123 p k n ps es fs B ents)).testBit s.val = true := by
-    have := congrArg (fun m => m.testBit s.val) hc
-    simp only [Nat.testBit_and, testBit_full, hs, decide_true, Bool.and_true] at this
-    exact this
-  have g := close_good G B gens hg R _ (fun t ht hb => goodBit G es hes ps fs B ents ⟨t, ht⟩ hb) s.val hs hbit
-  have hE : ∀ x y, E x y ↔ Ep p k s.val x y := fun x y => E_iff p k s.val x y
-  rcases g with ⟨x, y, hxy, hn, hz⟩ | ⟨f, hf⟩ | ⟨b, hb, f, hf⟩
-  · exact Or.inr (Or.inl ⟨x, y, hxy, fun e => hn ((hE x y).mp e),
-      fun z ⟨h1, h2⟩ => hz z ⟨(hE x z).mp h1, (hE y z).mp h2⟩⟩)
-  · exact Or.inr (Or.inr (Or.inl ⟨f, fun x y hxy e => hf x y hxy ((hE _ _).mp e)⟩))
-  · exact Or.inr (Or.inr (Or.inr ⟨b, hb, f, fun x y => by rw [hE, hf x y, edge_iff]⟩))
 
 end E1182BP
 
@@ -1065,7 +942,7 @@ theorem filter_comp_sum {m : ℕ} {φ : ℕ → ℕ} (hb : ∀ x < m, φ x < m)
 /-- The invariant is preserved by relabelling. -/
 theorem invR_perm {m : ℕ} {φ : ℕ → ℕ} (hb : ∀ x < m, φ x < m)
     (hi : ∀ x < m, ∀ y < m, φ x = φ y → x = y) {R R' : ℕ → ℕ → Bool}
-    (h : ∀ a < m, ∀ b < m, R' a b = R (φ a) (φ b)) (u : ℕ) (hu : u < m) :
+    (h : ∀ a < m, ∀ b < m, R' a b = R (φ a) (φ b)) (u : ℕ) (hu : u < m := by omega) :
     invR R' m u = invR R m (φ u) := by
   have hn : ∀ a < m, nbr R' m a = (List.range m).filter (fun b => R (φ a) (φ b)) := by
     intro a ha
@@ -1108,8 +985,8 @@ theorem nc_chain {p k : ℕ} {ts : List (ℕ × ℕ)} (ha : isAut p k ts = true)
   obtain ⟨u, hu, hlt⟩ := h
   have hb : ∀ x < k + 1, evmap ts x < k + 1 := fun x hx => evmap_bound hv ⟨x, hx⟩
   have hR : ∀ a < k + 1, ∀ b < k + 1, ebit p (chainS ts s) a b = ebit p s (evmap ts a) (evmap ts b) :=
-    fun a ha' b hb' => ebit_chain ha s a b (by omega) (by omega)
-  rw [invR_perm hb evmap_inj hR u (by omega), invR_perm hb evmap_inj hR 0 (by omega)] at hlt
+    fun a ha' b hb' => ebit_chain ha s a b
+  rw [invR_perm hb evmap_inj hR u, invR_perm hb evmap_inj hR 0] at hlt
   refine ⟨evmap ts u, by have := hb u (by omega); omega, ?_⟩
   simpa [evmap] using hlt
 
@@ -1182,7 +1059,7 @@ theorem close_good4 {n k p : ℕ} (G : SimpleGraph (Fin n)) (B : List ℕ) (gens
         exact Fin.ext (evmap_inj x.val x.isLt y.val y.isLt e)
       refine good_iso (Equiv.ofBijective φf (Finite.injective_iff_bijective.mp hinj)) (fun x y => ?_) g
       simp only [Ep, Equiv.ofBijective_apply, φf]
-      rw [ebit_chain ha s x.val y.val (by omega) (by omega)]
+      rw [ebit_chain ha s x.val y.val]
     · exact Or.inr (nc_chain ha s g)
 
 def maskD (p k n : ℕ) (ps es : List (ℕ × ℕ)) (fs : List (List ℕ)) (B : List ℕ) (ents : List (ℕ × ℕ × ℕ))
@@ -1345,7 +1222,7 @@ theorem zlemma {TN TM k : ℕ} (G : SimpleGraph (Fin TN))
       exact this
     have v_lt : (L.symm ⟨u, by omega⟩).val < k + 1 := (L.symm ⟨u, by omega⟩).isLt
     have e1 := invR_perm hb hi hR _ v_lt
-    have e0 := invR_perm hb hi hR 0 (by omega)
+    have e0 := invR_perm hb hi hR 0
     have hφv : φ (L.symm ⟨u, by omega⟩).val = u := by
       simp only [φ, dif_pos v_lt, Fin.eta, Equiv.apply_symm_apply]
     have hφ0 : φ 0 = 0 := by
@@ -1359,7 +1236,6 @@ theorem zlemma {TN TM k : ℕ} (G : SimpleGraph (Fin TN))
 
 end E1182BP
 
-
 namespace E1182BP
 
 /-- Placement or permutation packed with four bits per vertex. -/
@@ -1370,12 +1246,6 @@ def unpackF (n cnt N : ℕ) : List (List ℕ) :=
 
 def unpackP (cnt N : ℕ) : List (ℕ × ℕ) :=
   (List.range cnt).map (fun t => ((N >>> (8 * t)) % 16, (N >>> (8 * t + 4)) % 16))
-
-def unpackR (k cnt N : ℕ) : List (ℕ × ℕ × ℕ) :=
-  (List.range cnt).map (fun t =>
-    let w := k + 6 + 4 * (k + 1)
-    let e := (N >>> (w * t)) % 2 ^ w
-    (e % 2 ^ k, (e >>> k) % 64, e >>> (k + 6)))
 
 end E1182BP
 
@@ -1414,8 +1284,6 @@ open SimpleGraph
 def Y_0 : List ℕ := [0]
 def Y_1 : List ℕ := [0]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_0_0 : okD 0 0 9 (unpackP 0 0x0) [(0, 3), (0, 5), (0, 6), (0, 7), (0, 8), (1, 4), (1, 5), (1, 6), (1, 7), (1, 8), (2, 4), (2, 6), (2, 7), (2, 8), (3, 5), (3, 6), (3, 7), (3, 8), (4, 5), (4, 6), (4, 7), (4, 8), (5, 7), (5, 8), (6, 7), (6, 8), (7, 8)]
     (unpackF 9 0 0x0) Y_1 (unpackT 0 1 0x0)
     (unpackN 0 0 0x0) [] 0 = true := by
@@ -1433,8 +1301,6 @@ theorem z_0 : ∀ p q : ℕ, (∃ x ∈ Y_0, ISOc 0 p x) → STc 9 2251801971660
 
 def Y_2 : List ℕ := [1]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_1_0 : okD 0 1 9 (unpackP 0 0x0) [(0, 3), (0, 5), (0, 6), (0, 7), (0, 8), (1, 4), (1, 5), (1, 6), (1, 7), (1, 8), (2, 4), (2, 6), (2, 7), (2, 8), (3, 5), (3, 6), (3, 7), (3, 8), (4, 5), (4, 6), (4, 7), (4, 8), (5, 7), (5, 8), (6, 7), (6, 8), (7, 8)]
     (unpackF 9 0 0x0) Y_2 (unpackT 1 1 0x8001)
     (unpackN 1 0 0x0) [] 0 = true := by
@@ -1452,8 +1318,6 @@ theorem z_1 : ∀ p q : ℕ, (∃ x ∈ Y_1, ISOc 1 p x) → STc 9 2251801971660
 
 def Y_3 : List ℕ := [6]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_2_0 : okD 1 2 9 (unpackP 0 0x0) [(0, 3), (0, 5), (0, 6), (0, 7), (0, 8), (1, 4), (1, 5), (1, 6), (1, 7), (1, 8), (2, 4), (2, 6), (2, 7), (2, 8), (3, 5), (3, 6), (3, 7), (3, 8), (4, 5), (4, 6), (4, 7), (4, 8), (5, 7), (5, 8), (6, 7), (6, 8), (7, 8)]
     (unpackF 9 0 0x0) Y_3 (unpackT 2 1 0x120001)
     (unpackN 2 1 0x7) [(unpackP 1 0x10)] 1 = true := by
@@ -1471,8 +1335,6 @@ theorem z_2 : ∀ p q : ℕ, (∃ x ∈ Y_2, ISOc 2 p x) → STc 9 2251801971660
 
 def Y_4 : List ℕ := [51, 56]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_3_0 : okD 6 3 9 (unpackP 1 0x21) [(0, 3), (0, 5), (0, 6), (0, 7), (0, 8), (1, 4), (1, 5), (1, 6), (1, 7), (1, 8), (2, 4), (2, 6), (2, 7), (2, 8), (3, 5), (3, 6), (3, 7), (3, 8), (4, 5), (4, 6), (4, 7), (4, 8), (5, 7), (5, 8), (6, 7), (6, 8), (7, 8)]
     (unpackF 9 0 0x0) Y_4 (unpackT 3 2 0xc8400186420003)
     (unpackN 3 1 0xf) [(unpackP 1 0x10)] 0 = true := by
@@ -1490,15 +1352,11 @@ theorem z_3 : ∀ p q : ℕ, (∃ x ∈ Y_3, ISOc 3 p x) → STc 9 2251801971660
 
 def Y_5 : List ℕ := [787, 504, 960]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_4_0 : okD 51 4 9 (unpackP 1 0x41) [(0, 3), (0, 5), (0, 6), (0, 7), (0, 8), (1, 4), (1, 5), (1, 6), (1, 7), (1, 8), (2, 4), (2, 6), (2, 7), (2, 8), (3, 5), (3, 6), (3, 7), (3, 8), (4, 5), (4, 6), (4, 7), (4, 8), (5, 7), (5, 8), (6, 7), (6, 8), (7, 8)]
     (unpackF 9 0 0x0) Y_5 (unpackT 4 2 0x2431000590c840003)
     (unpackN 4 1 0x1f) [(unpackP 1 0x21), (unpackP 2 0x3210)] 3 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_4_1 : okD 56 4 9 (unpackP 1 0x21) [(0, 3), (0, 5), (0, 6), (0, 7), (0, 8), (1, 4), (1, 5), (1, 6), (1, 7), (1, 8), (2, 4), (2, 6), (2, 7), (2, 8), (3, 5), (3, 6), (3, 7), (3, 8), (4, 5), (4, 6), (4, 7), (4, 8), (5, 7), (5, 8), (6, 7), (6, 8), (7, 8)]
     (unpackF 9 0 0x0) Y_5 (unpackT 4 1 0x10c840028)
     (unpackN 4 2 0x1f17) [(unpackP 1 0x21), (unpackP 1 0x10)] 1 = true := by
@@ -1517,22 +1375,16 @@ theorem z_4 : ∀ p q : ℕ, (∃ x ∈ Y_4, ISOc 4 p x) → STc 9 2251801971660
 
 def Y_6 : List ℕ := [15169, 31744, 15243, 16320]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_5_0 : okD 787 5 9 (unpackP 1 0x41) [(0, 3), (0, 5), (0, 6), (0, 7), (0, 8), (1, 4), (1, 5), (1, 6), (1, 7), (1, 8), (2, 4), (2, 6), (2, 7), (2, 8), (3, 5), (3, 6), (3, 7), (3, 8), (4, 5), (4, 6), (4, 7), (4, 8), (5, 7), (5, 8), (6, 7), (6, 8), (7, 8)]
     (unpackF 9 0 0x0) Y_6 (unpackT 5 0 0x0)
     (unpackN 5 2 0x7e86) [(unpackP 2 0x4321), (unpackP 2 0x3210)] 4 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_5_1 : okD 504 5 9 (unpackP 2 0x5421) [(0, 3), (0, 5), (0, 6), (0, 7), (0, 8), (1, 4), (1, 5), (1, 6), (1, 7), (1, 8), (2, 4), (2, 6), (2, 7), (2, 8), (3, 5), (3, 6), (3, 7), (3, 8), (4, 5), (4, 6), (4, 7), (4, 8), (5, 7), (5, 8), (6, 7), (6, 8), (7, 8)]
     (unpackF 9 0 0x0) Y_6 (unpackT 5 3 0xa8642001e150c840004aa19080047)
     (unpackN 5 2 0x7e6b) [(unpackP 1 0x43), (unpackP 1 0x21), (unpackP 1 0x10)] 3 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_5_2 : okD 960 5 9 (unpackP 1 0x21) [(0, 3), (0, 5), (0, 6), (0, 7), (0, 8), (1, 4), (1, 5), (1, 6), (1, 7), (1, 8), (2, 4), (2, 6), (2, 7), (2, 8), (3, 5), (3, 6), (3, 7), (3, 8), (4, 5), (4, 6), (4, 7), (4, 8), (5, 7), (5, 8), (6, 7), (6, 8), (7, 8)]
     (unpackF 9 0 0x0) Y_6 (unpackT 5 1 0x2a19080030)
     (unpackN 5 2 0x7e2f) [(unpackP 1 0x32), (unpackP 1 0x21), (unpackP 1 0x10)] 2 = true := by
@@ -1552,29 +1404,21 @@ theorem z_5 : ∀ p q : ℕ, (∃ x ∈ Y_5, ISOc 5 p x) → STc 9 2251801971660
 
 def Y_7 : List ℕ := [946323, 514624, 1012737, 2064384, 1047552, 507840]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_6_0 : okD 15169 6 9 (unpackP 2 0x6131) [(0, 3), (0, 5), (0, 6), (0, 7), (0, 8), (1, 4), (1, 5), (1, 6), (1, 7), (1, 8), (2, 4), (2, 6), (2, 7), (2, 8), (3, 5), (3, 6), (3, 7), (3, 8), (4, 5), (4, 6), (4, 7), (4, 8), (5, 7), (5, 8), (6, 7), (6, 8), (7, 8)]
     (unpackF 9 0 0x0) Y_7 (unpackT 6 1 0x56214300052)
     (unpackN 6 3 0x7f1c08d) [(unpackP 1 0x32), (unpackP 2 0x5410)] 2 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_6_1 : okD 31744 6 9 (unpackP 1 0x21) [(0, 3), (0, 5), (0, 6), (0, 7), (0, 8), (1, 4), (1, 5), (1, 6), (1, 7), (1, 8), (2, 4), (2, 6), (2, 7), (2, 8), (3, 5), (3, 6), (3, 7), (3, 8), (4, 5), (4, 6), (4, 7), (4, 8), (5, 7), (5, 8), (6, 7), (6, 8), (7, 8)]
     (unpackF 9 0 0x0) Y_7 (unpackT 6 1 0x654321000e0)
     (unpackN 6 2 0x1fc5f) [(unpackP 1 0x43), (unpackP 1 0x32), (unpackP 1 0x21), (unpackP 1 0x10)] 3 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_6_2 : okD 15243 6 9 (unpackP 1 0x51) [(0, 3), (0, 5), (0, 6), (0, 7), (0, 8), (1, 4), (1, 5), (1, 6), (1, 7), (1, 8), (2, 4), (2, 6), (2, 7), (2, 8), (3, 5), (3, 6), (3, 7), (3, 8), (4, 5), (4, 6), (4, 7), (4, 8), (5, 7), (5, 8), (6, 7), (6, 8), (7, 8)]
     (unpackF 9 0 0x0) Y_7 (unpackT 6 2 0x3265410014e65432100003)
     (unpackN 6 3 0x7f15c47) [(unpackP 1 0x54), (unpackP 1 0x32), (unpackP 1 0x21), (unpackP 3 0x534210)] 6 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_6_3 : okD 16320 6 9 (unpackP 2 0x6521) [(0, 3), (0, 5), (0, 6), (0, 7), (0, 8), (1, 4), (1, 5), (1, 6), (1, 7), (1, 8), (2, 4), (2, 6), (2, 7), (2, 8), (3, 5), (3, 6), (3, 7), (3, 8), (4, 5), (4, 6), (4, 7), (4, 8), (5, 7), (5, 8), (6, 7), (6, 8), (7, 8)]
     (unpackF 9 0 0x0) Y_7 (unpackT 6 2 0x6543210013065432100091)
     (unpackN 6 4 0x1fd1714c4f) [(unpackP 1 0x54), (unpackP 1 0x32), (unpackP 1 0x21), (unpackP 1 0x10)] 5 = true := by
@@ -1595,43 +1439,31 @@ theorem z_6 : ∀ p q : ℕ, (∃ x ∈ Y_6, ISOc 6 p x) → STc 9 2251801971660
 
 def Y_8 : List ℕ := [57925920, 127797387, 63927297, 60117131, 266338304, 66980864, 132022273, 134184960, 66059264, 63928395]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_7_0 : okD 946323 7 9 (unpackP 2 0x6241) [(0, 3), (0, 5), (0, 6), (0, 7), (0, 8), (1, 4), (1, 5), (1, 6), (1, 7), (1, 8), (2, 4), (2, 6), (2, 7), (2, 8), (3, 5), (3, 6), (3, 7), (3, 8), (4, 5), (4, 6), (4, 7), (4, 8), (5, 7), (5, 8), (6, 7), (6, 8), (7, 8)]
     (unpackF 9 0 0x0) Y_8 (unpackT 7 2 0x10945d8c0035286a4ec200006)
     (unpackN 7 3 0x3fc4e099) [(unpackP 1 0x65), (unpackP 1 0x43), (unpackP 3 0x645321)] 2 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_7_1 : okD 514624 7 9 (unpackP 3 0x752161) [(0, 3), (0, 5), (0, 6), (0, 7), (0, 8), (1, 4), (1, 5), (1, 6), (1, 7), (1, 8), (2, 4), (2, 6), (2, 7), (2, 8), (3, 5), (3, 6), (3, 7), (3, 8), (4, 5), (4, 6), (4, 7), (4, 8), (5, 7), (5, 8), (6, 7), (6, 8), (7, 8)]
     (unpackF 9 0 0x0) Y_8 (unpackT 7 0 0x0)
     (unpackN 7 4 0x1fe5404b28f) [(unpackP 1 0x21), (unpackP 3 0x543210)] 3 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_7_2 : okD 1012737 7 9 (unpackP 2 0x7131) [(0, 3), (0, 5), (0, 6), (0, 7), (0, 8), (1, 4), (1, 5), (1, 6), (1, 7), (1, 8), (2, 4), (2, 6), (2, 7), (2, 8), (3, 5), (3, 6), (3, 7), (3, 8), (4, 5), (4, 6), (4, 7), (4, 8), (5, 7), (5, 8), (6, 7), (6, 8), (7, 8)]
     (unpackF 9 0 0x0) Y_8 (unpackT 7 1 0xce864a2002a2)
     (unpackN 7 3 0x3fc7011d) [(unpackP 1 0x43), (unpackP 1 0x32), (unpackP 2 0x6510)] 3 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_7_3 : okD 2064384 7 9 (unpackP 1 0x21) [(0, 3), (0, 5), (0, 6), (0, 7), (0, 8), (1, 4), (1, 5), (1, 6), (1, 7), (1, 8), (2, 4), (2, 6), (2, 7), (2, 8), (3, 5), (3, 6), (3, 7), (3, 8), (4, 5), (4, 6), (4, 7), (4, 8), (5, 7), (5, 8), (6, 7), (6, 8), (7, 8)]
     (unpackF 9 0 0x0) Y_8 (unpackT 7 1 0xeca864200240)
     (unpackN 7 2 0x7f8bf) [(unpackP 1 0x54), (unpackP 1 0x43), (unpackP 1 0x32), (unpackP 1 0x21), (unpackP 1 0x10)] 4 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_7_4 : okD 1047552 7 9 (unpackP 2 0x7621) [(0, 3), (0, 5), (0, 6), (0, 7), (0, 8), (1, 4), (1, 5), (1, 6), (1, 7), (1, 8), (2, 4), (2, 6), (2, 7), (2, 8), (3, 5), (3, 6), (3, 7), (3, 8), (4, 5), (4, 6), (4, 7), (4, 8), (5, 7), (5, 8), (6, 7), (6, 8), (7, 8)]
     (unpackF 9 0 0x0) Y_8 (unpackT 7 2 0x1d950c84007c0eca864200321)
     (unpackN 7 5 0xff55e89c5189f) [(unpackP 1 0x65), (unpackP 1 0x43), (unpackP 1 0x32), (unpackP 1 0x21), (unpackP 1 0x10)] 7 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_7_5 : okD 507840 7 9 (unpackP 2 0x6521) [(0, 3), (0, 5), (0, 6), (0, 7), (0, 8), (1, 4), (1, 5), (1, 6), (1, 7), (1, 8), (2, 4), (2, 6), (2, 7), (2, 8), (3, 5), (3, 6), (3, 7), (3, 8), (4, 5), (4, 6), (4, 7), (4, 8), (5, 7), (5, 8), (6, 7), (6, 8), (7, 8)]
     (unpackF 9 0 0x0) Y_8 (unpackT 7 4 0x7654321002383b0aa1900024dd950c8400222eca86420048f)
     (unpackN 7 5 0xff56e2cc58a97) [(unpackP 1 0x65), (unpackP 1 0x54), (unpackP 1 0x32), (unpackP 1 0x21), (unpackP 1 0x10)] 6 = true := by
@@ -1654,71 +1486,51 @@ theorem z_7 : ∀ p q : ℕ, (∃ x ∈ Y_7, ISOc 7 p x) → STc 9 2251801971660
 
 def Y_9 : List ℕ := [16221241363, 4154330304, 8530063360, 14931206656, 68451041280, 8116958209, 4086633664, 16773514304, 16233924755, 16775020545, 34357641216, 17076617216, 17171578880, 34085011457, 17045618688, 8387558400]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_8_0 : okD 57925920 8 9 (unpackP 2 0x8331) [(0, 3), (0, 5), (0, 6), (0, 7), (0, 8), (1, 4), (1, 5), (1, 6), (1, 7), (1, 8), (2, 4), (2, 6), (2, 7), (2, 8), (3, 5), (3, 6), (3, 7), (3, 8), (4, 5), (4, 6), (4, 7), (4, 8), (5, 7), (5, 8), (6, 7), (6, 8), (7, 8)]
     (unpackF 9 0 0x0) Y_9 (unpackT 8 1 0x21d950c84003c0)
     (unpackN 8 4 0x1ff15811b50f) [(unpackP 1 0x43), (unpackP 1 0x10), (unpackP 3 0x765432)] 3 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_8_1 : okD 127797387 8 9 (unpackP 3 0x537151) [(0, 3), (0, 5), (0, 6), (0, 7), (0, 8), (1, 4), (1, 5), (1, 6), (1, 7), (1, 8), (2, 4), (2, 6), (2, 7), (2, 8), (3, 5), (3, 6), (3, 7), (3, 8), (4, 5), (4, 6), (4, 7), (4, 8), (5, 7), (5, 8), (6, 7), (6, 8), (7, 8)]
     (unpackF 9 0 0x0) Y_9 (unpackT 8 2 0x86321074501951d8c952040010e)
     (unpackN 8 4 0x1ff2c114613c) [(unpackP 1 0x76), (unpackP 1 0x54), (unpackP 1 0x32), (unpackP 3 0x534210)] 3 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_8_2 : okD 63927297 8 9 (unpackP 4 0x76327131) [(0, 3), (0, 5), (0, 6), (0, 7), (0, 8), (1, 4), (1, 5), (1, 6), (1, 7), (1, 8), (2, 4), (2, 6), (2, 7), (2, 8), (3, 5), (3, 6), (3, 7), (3, 8), (4, 5), (4, 6), (4, 7), (4, 8), (5, 7), (5, 8), (6, 7), (6, 8), (7, 8)]
     (unpackF 9 0 0x0) Y_9 (unpackT 8 2 0x867542310001159610c9c400222)
     (unpackN 8 6 0x1ff1e01c124d11e11d) [(unpackP 1 0x76), (unpackP 1 0x43), (unpackP 1 0x32)] 3 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_8_3 : okD 60117131 8 9 (unpackP 1 0x51) [(0, 3), (0, 5), (0, 6), (0, 7), (0, 8), (1, 4), (1, 5), (1, 6), (1, 7), (1, 8), (2, 4), (2, 6), (2, 7), (2, 8), (3, 5), (3, 6), (3, 7), (3, 8), (4, 5), (4, 6), (4, 7), (4, 8), (5, 7), (5, 8), (6, 7), (6, 8), (7, 8)]
     (unpackF 9 0 0x0) Y_9 (unpackT 8 0 0x0)
     (unpackN 8 4 0x1ff23911950e) [(unpackP 3 0x765421), (unpackP 4 0x75634210)] 7 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_8_4 : okD 266338304 8 9 (unpackP 1 0x21) [(0, 3), (0, 5), (0, 6), (0, 7), (0, 8), (1, 4), (1, 5), (1, 6), (1, 7), (1, 8), (2, 4), (2, 6), (2, 7), (2, 8), (3, 5), (3, 6), (3, 7), (3, 8), (4, 5), (4, 6), (4, 7), (4, 8), (5, 7), (5, 8), (6, 7), (6, 8), (7, 8)]
     (unpackF 9 0 0x0) Y_9 (unpackT 8 1 0x21d950c8400480)
     (unpackN 8 2 0x1ff17f) [(unpackP 1 0x65), (unpackP 1 0x54), (unpackP 1 0x43), (unpackP 1 0x32), (unpackP 1 0x21), (unpackP 1 0x10)] 5 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_8_5 : okD 66980864 8 9 (unpackP 4 0x86716331) [(0, 3), (0, 5), (0, 6), (0, 7), (0, 8), (1, 4), (1, 5), (1, 6), (1, 7), (1, 8), (2, 4), (2, 6), (2, 7), (2, 8), (3, 5), (3, 6), (3, 7), (3, 8), (4, 5), (4, 6), (4, 7), (4, 8), (5, 7), (5, 8), (6, 7), (6, 8), (7, 8)]
     (unpackF 9 0 0x0) Y_9 (unpackT 8 1 0x21d8c855000ba0)
     (unpackN 8 5 0x1ff1c034313c61f) [(unpackP 1 0x43), (unpackP 1 0x32), (unpackP 1 0x10)] 2 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_8_6 : okD 132022273 8 9 (unpackP 2 0x8131) [(0, 3), (0, 5), (0, 6), (0, 7), (0, 8), (1, 4), (1, 5), (1, 6), (1, 7), (1, 8), (2, 4), (2, 6), (2, 7), (2, 8), (3, 5), (3, 6), (3, 7), (3, 8), (4, 5), (4, 6), (4, 7), (4, 8), (5, 7), (5, 8), (6, 7), (6, 8), (7, 8)]
     (unpackF 9 0 0x0) Y_9 (unpackT 8 1 0x1e150c98400c42)
     (unpackN 8 3 0x1ff1c023d) [(unpackP 1 0x54), (unpackP 1 0x43), (unpackP 1 0x32), (unpackP 2 0x7610)] 4 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_8_7 : okD 134184960 8 9 (unpackP 2 0x8721) [(0, 3), (0, 5), (0, 6), (0, 7), (0, 8), (1, 4), (1, 5), (1, 6), (1, 7), (1, 8), (2, 4), (2, 6), (2, 7), (2, 8), (3, 5), (3, 6), (3, 7), (3, 8), (4, 5), (4, 6), (4, 7), (4, 8), (5, 7), (5, 8), (6, 7), (6, 8), (7, 8)]
     (unpackF 9 0 0x0) Y_9 (unpackT 8 2 0x87654321002b021d950c8400d41)
     (unpackN 8 6 0x1ff65f54f14714313f) [(unpackP 1 0x76), (unpackP 1 0x54), (unpackP 1 0x43), (unpackP 1 0x32), (unpackP 1 0x21), (unpackP 1 0x10)] 10 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_8_8 : okD 66059264 8 9 (unpackP 2 0x7621) [(0, 3), (0, 5), (0, 6), (0, 7), (0, 8), (1, 4), (1, 5), (1, 6), (1, 7), (1, 8), (2, 4), (2, 6), (2, 7), (2, 8), (3, 5), (3, 6), (3, 7), (3, 8), (4, 5), (4, 6), (4, 7), (4, 8), (5, 7), (5, 8), (6, 7), (6, 8), (7, 8)]
     (unpackF 9 0 0x0) Y_9 (unpackT 8 3 0x21d950c8400ee087632154001c8e1d950c8400921)
     (unpackN 8 8 0x1ff66f16716316162f62711f) [(unpackP 1 0x76), (unpackP 1 0x65), (unpackP 1 0x43), (unpackP 1 0x32), (unpackP 1 0x21), (unpackP 1 0x10)] 8 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_8_9 : okD 63928395 8 9 (unpackP 1 0x61) [(0, 3), (0, 5), (0, 6), (0, 7), (0, 8), (1, 4), (1, 5), (1, 6), (1, 7), (1, 8), (2, 4), (2, 6), (2, 7), (2, 8), (3, 5), (3, 6), (3, 7), (3, 8), (4, 5), (4, 6), (4, 7), (4, 8), (5, 7), (5, 8), (6, 7), (6, 8), (7, 8)]
     (unpackF 9 0 0x0) Y_9 (unpackT 8 3 0x10ca1d94400f1e4328765100141e1d950c8400803)
     (unpackN 8 5 0x1ff16f12f12710f) [(unpackP 1 0x76), (unpackP 1 0x65), (unpackP 1 0x43), (unpackP 1 0x32), (unpackP 1 0x21), (unpackP 4 0x74635210)] 9 = true := by
@@ -1745,113 +1557,81 @@ theorem z_8 : ∀ p q : ℕ, (∃ x ∈ Y_8, ISOc 8 p x) → STc 9 2251801971660
 
 def Y_10 : List ℕ := [4000346439713, 1866082771232, 20963438015233, 2176647089152, 27226439286803, 2141996208128, 19115143757857, 4277147303937, 8141638991891, 2094048417867, 7933641765632, 7105820778496, 4107987063072, 4362873176064, 4382864965632, 7670745022464, 17591917608960, 8140821373451, 4277380481025, 20072748419211, 4346403651584, 8692541981696, 4277382578177, 8692739080193, 8761731186688, 17522661261313, 8795025571840, 8793960218624, 4346372653056, 4277382612043]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_9_0 : okD 16221241363 9 9 (unpackP 4 0x43917351) [(0, 3), (0, 5), (0, 6), (0, 7), (0, 8), (1, 4), (1, 5), (1, 6), (1, 7), (1, 8), (2, 4), (2, 6), (2, 7), (2, 8), (3, 5), (3, 6), (3, 7), (3, 8), (4, 5), (4, 6), (4, 7), (4, 8), (5, 7), (5, 8), (6, 7), (6, 8), (7, 8)]
     (unpackF 9 1 0x213548976) Y_10 (unpackT 9 1 0x33ca0929c000d11)
     (unpackN 9 13 0x3c01a11ccd2623131818b3098844c42308f046c233) [(unpackP 1 0x54), (unpackP 3 0x763210)] 2 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_9_1 : okD 4154330304 9 9 (unpackP 3 0x319571) [(0, 3), (0, 5), (0, 6), (0, 7), (0, 8), (1, 4), (1, 5), (1, 6), (1, 7), (1, 8), (2, 4), (2, 6), (2, 7), (2, 8), (3, 5), (3, 6), (3, 7), (3, 8), (4, 5), (4, 6), (4, 7), (4, 8), (5, 7), (5, 8), (6, 7), (6, 8), (7, 8)]
     (unpackF 9 1 0x213548976) Y_10 (unpackT 9 3 0x130cea6482001d41a1e4550c800428cc3b2a19080120f)
     (unpackN 9 4 0x398115447821d) [(unpackP 1 0x76), (unpackP 1 0x54), (unpackP 1 0x32), (unpackP 1 0x10), (unpackP 4 0x75643120)] 4 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_9_2 : okD 8530063360 9 9 (unpackP 4 0x96836131) [(0, 3), (0, 5), (0, 6), (0, 7), (0, 8), (1, 4), (1, 5), (1, 6), (1, 7), (1, 8), (2, 4), (2, 6), (2, 7), (2, 8), (3, 5), (3, 6), (3, 7), (3, 8), (4, 5), (4, 6), (4, 7), (4, 8), (5, 7), (5, 8), (6, 7), (6, 8), (7, 8)]
     (unpackF 9 1 0x213548976) Y_10 (unpackT 9 1 0x4c3b2a190801d80)
     (unpackN 9 6 0x6c029c131a8bcc4e21f) [(unpackP 1 0x65), (unpackP 1 0x43), (unpackP 1 0x32), (unpackP 1 0x10)] 3 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_9_3 : okD 14931206656 9 9 (unpackP 2 0x9441) [(0, 3), (0, 5), (0, 6), (0, 7), (0, 8), (1, 4), (1, 5), (1, 6), (1, 7), (1, 8), (2, 4), (2, 6), (2, 7), (2, 8), (3, 5), (3, 6), (3, 7), (3, 8), (4, 5), (4, 6), (4, 7), (4, 8), (5, 7), (5, 8), (6, 7), (6, 8), (7, 8)]
     (unpackF 9 1 0x213548976) Y_10 (unpackT 9 1 0x4c3b2a190801f80)
     (unpackN 9 3 0xac106ec1f) [(unpackP 1 0x54), (unpackP 1 0x21), (unpackP 1 0x10), (unpackP 3 0x876543)] 3 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_9_4 : okD 68451041280 9 9 (unpackP 1 0x21) [(0, 3), (0, 5), (0, 6), (0, 7), (0, 8), (1, 4), (1, 5), (1, 6), (1, 7), (1, 8), (2, 4), (2, 6), (2, 7), (2, 8), (3, 5), (3, 6), (3, 7), (3, 8), (4, 5), (4, 6), (4, 7), (4, 8), (5, 7), (5, 8), (6, 7), (6, 8), (7, 8)]
     (unpackF 9 2 0x102437865213548976) Y_10 (unpackT 9 0 0x0)
     (unpackN 9 1 0x2ff) [(unpackP 1 0x76), (unpackP 1 0x65), (unpackP 1 0x54), (unpackP 1 0x43), (unpackP 1 0x32), (unpackP 1 0x21), (unpackP 1 0x10)] 6 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_9_5 : okD 8116958209 9 9 (unpackP 3 0x863181) [(0, 3), (0, 5), (0, 6), (0, 7), (0, 8), (1, 4), (1, 5), (1, 6), (1, 7), (1, 8), (2, 4), (2, 6), (2, 7), (2, 8), (3, 5), (3, 6), (3, 7), (3, 8), (4, 5), (4, 6), (4, 7), (4, 8), (5, 7), (5, 8), (6, 7), (6, 8), (7, 8)]
     (unpackF 9 1 0x213548976) Y_10 (unpackT 9 3 0x12f0ca8264000290ca61951c400a3121b4293c8800226)
     (unpackN 9 4 0x1f00ab045c41d) [(unpackP 1 0x87), (unpackP 1 0x65), (unpackP 1 0x43), (unpackP 1 0x32), (unpackP 3 0x867510)] 4 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_9_6 : okD 4086633664 9 9 (unpackP 3 0x419571) [(0, 3), (0, 5), (0, 6), (0, 7), (0, 8), (1, 4), (1, 5), (1, 6), (1, 7), (1, 8), (2, 4), (2, 6), (2, 7), (2, 8), (3, 5), (3, 6), (3, 7), (3, 8), (4, 5), (4, 6), (4, 7), (4, 8), (5, 7), (5, 8), (6, 7), (6, 8), (7, 8)]
     (unpackF 9 1 0x213548976) Y_10 (unpackT 9 1 0x142ba498b002706)
     (unpackN 9 4 0x79810e1838a0f) [(unpackP 3 0x765421), (unpackP 3 0x653210)] 4 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_9_7 : okD 16773514304 9 9 (unpackP 5 0x8752817521) [(0, 3), (0, 5), (0, 6), (0, 7), (0, 8), (1, 4), (1, 5), (1, 6), (1, 7), (1, 8), (2, 4), (2, 6), (2, 7), (2, 8), (3, 5), (3, 6), (3, 7), (3, 8), (4, 5), (4, 6), (4, 7), (4, 8), (5, 7), (5, 8), (6, 7), (6, 8), (7, 8)]
     (unpackF 9 1 0x213548976) Y_10 (unpackT 9 4 0x98754321600530330e68204ca02a4a61d50c85800741cc3b29082181670)
     (unpackN 9 6 0x7802d014b221c47ca0f) [(unpackP 1 0x87), (unpackP 1 0x54), (unpackP 1 0x32), (unpackP 1 0x21)] 4 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_9_8 : okD 16233924755 9 9 (unpackP 2 0x7241) [(0, 3), (0, 5), (0, 6), (0, 7), (0, 8), (1, 4), (1, 5), (1, 6), (1, 7), (1, 8), (2, 4), (2, 6), (2, 7), (2, 8), (3, 5), (3, 6), (3, 7), (3, 8), (4, 5), (4, 6), (4, 7), (4, 8), (5, 7), (5, 8), (6, 7), (6, 8), (7, 8)]
     (unpackF 9 1 0x213548976) Y_10 (unpackT 9 2 0x1520c9e58040224aa1bb14c0801806)
     (unpackN 9 4 0x16c8964478239) [(unpackP 1 0x87), (unpackP 1 0x76), (unpackP 1 0x54), (unpackP 1 0x43), (unpackP 4 0x85746321)] 5 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_9_9 : okD 16775020545 9 9 (unpackP 4 0x87328131) [(0, 3), (0, 5), (0, 6), (0, 7), (0, 8), (1, 4), (1, 5), (1, 6), (1, 7), (1, 8), (2, 4), (2, 6), (2, 7), (2, 8), (3, 5), (3, 6), (3, 7), (3, 8), (4, 5), (4, 6), (4, 7), (4, 8), (5, 7), (5, 8), (6, 7), (6, 8), (7, 8)]
     (unpackF 9 1 0x213548976) Y_10 (unpackT 9 2 0x1e259508c400842c3caa1930801a42)
     (unpackN 9 6 0x78038124e8a3447c23d) [(unpackP 1 0x87), (unpackP 1 0x54), (unpackP 1 0x43), (unpackP 1 0x32)] 5 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_9_10 : okD 34357641216 9 9 (unpackP 2 0x9821) [(0, 3), (0, 5), (0, 6), (0, 7), (0, 8), (1, 4), (1, 5), (1, 6), (1, 7), (1, 8), (2, 4), (2, 6), (2, 7), (2, 8), (3, 5), (3, 6), (3, 7), (3, 8), (4, 5), (4, 6), (4, 7), (4, 8), (5, 7), (5, 8), (6, 7), (6, 8), (7, 8)]
     (unpackF 9 1 0x213548976) Y_10 (unpackT 9 2 0x261d950c84010c04c3b2a190803281)
     (unpackN 9 6 0x1d7ec9f5478a1c50627f) [(unpackP 1 0x87), (unpackP 1 0x65), (unpackP 1 0x54), (unpackP 1 0x43), (unpackP 1 0x32), (unpackP 1 0x21), (unpackP 1 0x10)] 13 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_9_11 : okD 17076617216 9 9 (unpackP 3 0x972181) [(0, 3), (0, 5), (0, 6), (0, 7), (0, 8), (1, 4), (1, 5), (1, 6), (1, 7), (1, 8), (2, 4), (2, 6), (2, 7), (2, 8), (3, 5), (3, 6), (3, 7), (3, 8), (4, 5), (4, 6), (4, 7), (4, 8), (5, 7), (5, 8), (6, 7), (6, 8), (7, 8)]
     (unpackF 9 1 0x213548976) Y_10 (unpackT 9 0 0x0)
     (unpackN 9 3 0x150049c23f) [(unpackP 1 0x54), (unpackP 1 0x32), (unpackP 1 0x21), (unpackP 4 0x76534210)] 4 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_9_12 : okD 17171578880 9 9 (unpackP 4 0x97817331) [(0, 3), (0, 5), (0, 6), (0, 7), (0, 8), (1, 4), (1, 5), (1, 6), (1, 7), (1, 8), (2, 4), (2, 6), (2, 7), (2, 8), (3, 5), (3, 6), (3, 7), (3, 8), (4, 5), (4, 6), (4, 7), (4, 8), (5, 7), (5, 8), (6, 7), (6, 8), (7, 8)]
     (unpackF 9 1 0x213548976) Y_10 (unpackT 9 1 0x4c3b2a190803740)
     (unpackN 9 4 0x1c01a0c4f8e3f) [(unpackP 1 0x54), (unpackP 1 0x43), (unpackP 1 0x32), (unpackP 1 0x10)] 3 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_9_13 : okD 34085011457 9 9 (unpackP 2 0x9131) [(0, 3), (0, 5), (0, 6), (0, 7), (0, 8), (1, 4), (1, 5), (1, 6), (1, 7), (1, 8), (2, 4), (2, 6), (2, 7), (2, 8), (3, 5), (3, 6), (3, 7), (3, 8), (4, 5), (4, 6), (4, 7), (4, 8), (5, 7), (5, 8), (6, 7), (6, 8), (7, 8)]
     (unpackF 9 1 0x213548976) Y_10 (unpackT 9 1 0x44b2a1938803482)
     (unpackN 9 2 0x70047d) [(unpackP 1 0x65), (unpackP 1 0x54), (unpackP 1 0x43), (unpackP 1 0x32), (unpackP 2 0x8710)] 5 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_9_14 : okD 17045618688 9 9 (unpackP 2 0x8721) [(0, 3), (0, 5), (0, 6), (0, 7), (0, 8), (1, 4), (1, 5), (1, 6), (1, 7), (1, 8), (2, 4), (2, 6), (2, 7), (2, 8), (3, 5), (3, 6), (3, 7), (3, 8), (4, 5), (4, 6), (4, 7), (4, 8), (5, 7), (5, 8), (6, 7), (6, 8), (7, 8)]
     (unpackF 9 1 0x213548976) Y_10 (unpackT 9 3 0x130eca864200c70261d0c859401521cc3b2a190802e41)
     (unpackN 9 9 0xedf1678b1c5862c172fb93c48e23f) [(unpackP 1 0x87), (unpackP 1 0x76), (unpackP 1 0x54), (unpackP 1 0x43), (unpackP 1 0x32), (unpackP 1 0x21), (unpackP 1 0x10)] 11 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_9_15 : okD 8387558400 9 9 (unpackP 2 0x7621) [(0, 3), (0, 5), (0, 6), (0, 7), (0, 8), (1, 4), (1, 5), (1, 6), (1, 7), (1, 8), (2, 4), (2, 6), (2, 7), (2, 8), (3, 5), (3, 6), (3, 7), (3, 8), (4, 5), (4, 6), (4, 7), (4, 8), (5, 7), (5, 8), (6, 7), (6, 8), (7, 8)]
     (unpackF 9 1 0x213548976) Y_10 (unpackT 9 5 0x4c3b2a1908039e09876543210048c330e6ca84200888e61d950c8401610cc3b2a190803a1f)
     (unpackN 9 9 0xcef1738b8c5c2c6f633898d85ec27) [(unpackP 1 0x87), (unpackP 1 0x76), (unpackP 1 0x65), (unpackP 1 0x43), (unpackP 1 0x32), (unpackP 1 0x21), (unpackP 1 0x10)] 10 = true := by
@@ -1884,211 +1664,151 @@ theorem z_9 : ∀ p q : ℕ, (∃ x ∈ Y_9, ISOc 9 p x) → STc 9 2251801971660
 
 def Y_11 : List ℕ := [16216422964312896, 1097769268600832, 548181394510336, 2079709988519968, 33778794198908961, 7474671440114307, 4300635019149345, 2117293422282827, 17485535040021746, 539959685722880, 4371415897802755, 3983689165845249, 1095009688454144, 2088571737145378, 3626182422323200, 1660720287367168, 2224910120484864, 2187855526953985, 2089557274923264, 2783812118904960, 1097781918090240, 7005507837231112, 2225184465584128, 2222913928429568, 2230329106235392, 1105884292908032, 3878387695222920, 2222632524316672, 4440897366261824, 8672534329294867, 4159897539182643, 8319792966635456, 1106375850487808, 2220978314772480, 8143472524288000, 2233724458729472, 7297406967742464, 2247624159526912, 4214389649711616, 4495317034598400, 4485800215445504, 8989606800261120, 4371416900207765, 8883846724520011, 4441923425174528, 4441923353837569, 4477181249978368, 8954302171217920, 4371416900241555, 4441923622273025, 8954353171824641, 4477176986468352, 2220961814249472]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_10_0 : okD 4000346439713 10 9 (unpackP 3 0xa75191) [(0, 3), (0, 5), (0, 6), (0, 7), (0, 8), (1, 4), (1, 5), (1, 6), (1, 7), (1, 8), (2, 4), (2, 6), (2, 7), (2, 8), (3, 5), (3, 6), (3, 7), (3, 8), (4, 5), (4, 6), (4, 7), (4, 8), (5, 7), (5, 8), (6, 7), (6, 8), (7, 8)]
     (unpackF 9 1 0x213548976) Y_11 (unpackT 10 2 0x9768a14532001190576a43918020044a)
     (unpackN 10 5 0x7c016c0cc21168835) [(unpackP 1 0x54), (unpackP 3 0x987632), (unpackP 3 0x978610), (unpackP 3 0x873120)] 3 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_10_1 : okD 1866082771232 10 9 (unpackP 4 0x71a3a731) [(0, 3), (0, 5), (0, 6), (0, 7), (0, 8), (1, 4), (1, 5), (1, 6), (1, 7), (1, 8), (2, 4), (2, 6), (2, 7), (2, 8), (3, 5), (3, 6), (3, 7), (3, 8), (4, 5), (4, 6), (4, 7), (4, 8), (5, 7), (5, 8), (6, 7), (6, 8), (7, 8)]
     (unpackF 9 1 0x213548976) Y_11 (unpackT 10 2 0x872a354916002445a987652143001c0f)
     (unpackN 10 12 0x1d0059a866058a1620982156051a2194859213481b) [(unpackP 1 0x43), (unpackP 5 0x9876543210)] 4 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_10_2 : okD 20963438015233 10 9 (unpackP 3 0x83a731) [(0, 3), (0, 5), (0, 6), (0, 7), (0, 8), (1, 4), (1, 5), (1, 6), (1, 7), (1, 8), (2, 4), (2, 6), (2, 7), (2, 8), (3, 5), (3, 6), (3, 7), (3, 8), (4, 5), (4, 6), (4, 7), (4, 8), (5, 7), (5, 8), (6, 7), (6, 8), (7, 8)]
     (unpackF 9 1 0x213548976) Y_11 (unpackT 10 2 0x3a92765418004981378249561a000815)
     (unpackN 10 10 0x1f005c015c047210fc83d507c81d105c40f) [(unpackP 1 0x54), (unpackP 1 0x32), (unpackP 5 0x9876534210), (unpackP 3 0x978610)] 3 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_10_3 : okD 2176647089152 10 9 (unpackP 4 0xa8328172) [(0, 3), (0, 5), (0, 6), (0, 7), (0, 8), (1, 4), (1, 5), (1, 6), (1, 7), (1, 8), (2, 4), (2, 6), (2, 7), (2, 8), (3, 5), (3, 6), (3, 7), (3, 8), (4, 5), (4, 6), (4, 7), (4, 8), (5, 7), (5, 8), (6, 7), (6, 8), (7, 8)]
     (unpackF 9 1 0x213548976) Y_11 (unpackT 10 3 0xa869715403204380a769832105403d81986a753240104c62)
     (unpackN 10 13 0x7813a8068129804ac223447e71b9c6c119843e50ba01f) [(unpackP 1 0x32), (unpackP 4 0x87654321)] 3 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_10_4 : okD 27226439286803 10 9 (unpackP 7 0x53a19391714151) [(0, 3), (0, 5), (0, 6), (0, 7), (0, 8), (1, 4), (1, 5), (1, 6), (1, 7), (1, 8), (2, 4), (2, 6), (2, 7), (2, 8), (3, 5), (3, 6), (3, 7), (3, 8), (4, 5), (4, 6), (4, 7), (4, 8), (5, 7), (5, 8), (6, 7), (6, 8), (7, 8)]
     (unpackF 9 1 0x213548976) Y_11 (unpackT 10 1 0x2a89761543001688)
     (unpackN 10 8 0x2904a31170058c130908610f0436) [(unpackP 1 0x54), (unpackP 3 0x873210)] 2 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_10_5 : okD 2141996208128 10 9 (unpackP 7 0x43a68586519361) [(0, 3), (0, 5), (0, 6), (0, 7), (0, 8), (1, 4), (1, 5), (1, 6), (1, 7), (1, 8), (2, 4), (2, 6), (2, 7), (2, 8), (3, 5), (3, 6), (3, 7), (3, 8), (4, 5), (4, 6), (4, 7), (4, 8), (5, 7), (5, 8), (6, 7), (6, 8), (7, 8)]
     (unpackF 9 1 0x213548976) Y_11 (unpackT 10 2 0xa9876132540042608a9543217600160c)
     (unpackN 10 9 0x1b807a80e1366414a8626146370ad81f) [(unpackP 1 0x10), (unpackP 3 0x876532)] 2 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_10_6 : okD 19115143757857 10 9 (unpackP 5 0x9741955181) [(0, 3), (0, 5), (0, 6), (0, 7), (0, 8), (1, 4), (1, 5), (1, 6), (1, 7), (1, 8), (2, 4), (2, 6), (2, 7), (2, 8), (3, 5), (3, 6), (3, 7), (3, 8), (4, 5), (4, 6), (4, 7), (4, 8), (5, 7), (5, 8), (6, 7), (6, 8), (7, 8)]
     (unpackF 9 1 0x213548976) Y_11 (unpackT 10 1 0x879a12546300504a)
     (unpackN 10 7 0x7302701142146591610d8835) [(unpackP 5 0x9876543210), (unpackP 4 0x98543120)] 2 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_10_7 : okD 4277147303937 10 9 (unpackP 4 0xa1a77331) [(0, 3), (0, 5), (0, 6), (0, 7), (0, 8), (1, 4), (1, 5), (1, 6), (1, 7), (1, 8), (2, 4), (2, 6), (2, 7), (2, 8), (3, 5), (3, 6), (3, 7), (3, 8), (4, 5), (4, 6), (4, 7), (4, 8), (5, 7), (5, 8), (6, 7), (6, 8), (7, 8)]
     (unpackF 9 1 0x213548976) Y_11 (unpackT 10 1 0x9a78104365205d42)
     (unpackN 10 11 0xb4016c85b016485902608532544844e113483d) [(unpackP 1 0x54), (unpackP 1 0x32), (unpackP 5 0x9876534210)] 2 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_10_8 : okD 8141638991891 10 9 (unpackP 4 0x43819351) [(0, 3), (0, 5), (0, 6), (0, 7), (0, 8), (1, 4), (1, 5), (1, 6), (1, 7), (1, 8), (2, 4), (2, 6), (2, 7), (2, 8), (3, 5), (3, 6), (3, 7), (3, 8), (4, 5), (4, 6), (4, 7), (4, 8), (5, 7), (5, 8), (6, 7), (6, 8), (7, 8)]
     (unpackF 9 1 0x213548976) Y_11 (unpackT 10 2 0x9a82103765406106a896534217006891)
     (unpackN 10 14 0x1e0070c2c105822430cf343c4cb342c4493120c47c11d8473) [(unpackP 1 0x65), (unpackP 1 0x54), (unpackP 3 0x983210)] 3 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_10_9 : okD 2094048417867 10 9 (unpackP 1 0x61) [(0, 3), (0, 5), (0, 6), (0, 7), (0, 8), (1, 4), (1, 5), (1, 6), (1, 7), (1, 8), (2, 4), (2, 6), (2, 7), (2, 8), (3, 5), (3, 6), (3, 7), (3, 8), (4, 5), (4, 6), (4, 7), (4, 8), (5, 7), (5, 8), (6, 7), (6, 8), (7, 8)]
     (unpackF 9 1 0x213548976) Y_11 (unpackT 10 1 0x654329a871002c0b)
     (unpackN 10 4 0x12acc3a10ad81e) [(unpackP 1 0x87), (unpackP 1 0x65), (unpackP 1 0x43), (unpackP 1 0x21), (unpackP 4 0x86754231), (unpackP 4 0x64539210)] 8 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_10_10 : okD 7933641765632 10 9 (unpackP 5 0x9893518531) [(0, 3), (0, 5), (0, 6), (0, 7), (0, 8), (1, 4), (1, 5), (1, 6), (1, 7), (1, 8), (2, 4), (2, 6), (2, 7), (2, 8), (3, 5), (3, 6), (3, 7), (3, 8), (4, 5), (4, 6), (4, 7), (4, 8), (5, 7), (5, 8), (6, 7), (6, 8), (7, 8)]
     (unpackF 9 1 0x213548976) Y_11 (unpackT 10 5 0xa987654321008b808a96574321003990a985437610200d14a675439810203511a93654872100780f)
     (unpackN 10 11 0x70c16c093534d2531145450d13c207330dcc17) [(unpackP 1 0x98), (unpackP 1 0x65), (unpackP 1 0x54), (unpackP 1 0x32), (unpackP 1 0x10)] 5 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_10_11 : okD 7105820778496 10 9 (unpackP 5 0x9886946141) [(0, 3), (0, 5), (0, 6), (0, 7), (0, 8), (1, 4), (1, 5), (1, 6), (1, 7), (1, 8), (2, 4), (2, 6), (2, 7), (2, 8), (3, 5), (3, 6), (3, 7), (3, 8), (4, 5), (4, 6), (4, 7), (4, 8), (5, 7), (5, 8), (6, 7), (6, 8), (7, 8)]
     (unpackF 9 1 0x213548976) Y_11 (unpackT 10 3 0x98a7610432506528a89765421030552198a7621543008ce0)
     (unpackN 10 11 0x13801c611a054ad929948cd1b146506750bd01f) [(unpackP 1 0x98), (unpackP 1 0x65), (unpackP 1 0x43), (unpackP 1 0x21), (unpackP 1 0x10)] 5 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_10_12 : okD 4107987063072 10 9 (unpackP 2 0xa331) [(0, 3), (0, 5), (0, 6), (0, 7), (0, 8), (1, 4), (1, 5), (1, 6), (1, 7), (1, 8), (2, 4), (2, 6), (2, 7), (2, 8), (3, 5), (3, 6), (3, 7), (3, 8), (4, 5), (4, 6), (4, 7), (4, 8), (5, 7), (5, 8), (6, 7), (6, 8), (7, 8)]
     (unpackF 9 1 0x213548976) Y_11 (unpackT 10 1 0xa987654321009b00)
     (unpackN 10 5 0x538317c43b307c40f) [(unpackP 1 0x76), (unpackP 1 0x54), (unpackP 1 0x43), (unpackP 1 0x10), (unpackP 4 0x98756432)] 6 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_10_13 : okD 4362873176064 10 9 (unpackP 4 0xa8738131) [(0, 3), (0, 5), (0, 6), (0, 7), (0, 8), (1, 4), (1, 5), (1, 6), (1, 7), (1, 8), (2, 4), (2, 6), (2, 7), (2, 8), (3, 5), (3, 6), (3, 7), (3, 8), (4, 5), (4, 6), (4, 7), (4, 8), (5, 7), (5, 8), (6, 7), (6, 8), (7, 8)]
     (unpackF 9 1 0x213548976) Y_11 (unpackT 10 1 0xa879654321009e40)
     (unpackN 10 7 0x780160e09f123c48711f043f) [(unpackP 1 0x87), (unpackP 1 0x54), (unpackP 1 0x43), (unpackP 1 0x32), (unpackP 1 0x10)] 5 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_10_14 : okD 4382864965632 10 9 (unpackP 4 0xa7947141) [(0, 3), (0, 5), (0, 6), (0, 7), (0, 8), (1, 4), (1, 5), (1, 6), (1, 7), (1, 8), (2, 4), (2, 6), (2, 7), (2, 8), (3, 5), (3, 6), (3, 7), (3, 8), (4, 5), (4, 6), (4, 7), (4, 8), (5, 7), (5, 8), (6, 7), (6, 8), (7, 8)]
     (unpackF 9 2 0x102348657213548976) Y_11 (unpackT 10 0 0x0)
     (unpackN 10 6 0x1b00538131d85f513c43f) [(unpackP 1 0x76), (unpackP 1 0x54), (unpackP 1 0x43), (unpackP 1 0x21), (unpackP 1 0x10)] 3 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_10_15 : okD 7670745022464 10 9 (unpackP 2 0xa551) [(0, 3), (0, 5), (0, 6), (0, 7), (0, 8), (1, 4), (1, 5), (1, 6), (1, 7), (1, 8), (2, 4), (2, 6), (2, 7), (2, 8), (3, 5), (3, 6), (3, 7), (3, 8), (4, 5), (4, 6), (4, 7), (4, 8), (5, 7), (5, 8), (6, 7), (6, 8), (7, 8)]
     (unpackF 9 2 0x213548976213407856) Y_11 (unpackT 10 0 0x0)
     (unpackN 10 2 0x51bdc3f) [(unpackP 1 0x65), (unpackP 1 0x32), (unpackP 1 0x21), (unpackP 1 0x10), (unpackP 3 0x987654)] 4 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_10_16 : okD 17591917608960 10 9 (unpackP 2 0xa921) [(0, 3), (0, 5), (0, 6), (0, 7), (0, 8), (1, 4), (1, 5), (1, 6), (1, 7), (1, 8), (2, 4), (2, 6), (2, 7), (2, 8), (3, 5), (3, 6), (3, 7), (3, 8), (4, 5), (4, 6), (4, 7), (4, 8), (5, 7), (5, 8), (6, 7), (6, 8), (7, 8)]
     (unpackF 9 2 0x21463a758215387064) Y_11 (unpackT 10 0 0x0)
     (unpackN 10 1 0x4ff) [(unpackP 1 0x98), (unpackP 1 0x76), (unpackP 1 0x65), (unpackP 1 0x54), (unpackP 1 0x43), (unpackP 1 0x32), (unpackP 1 0x21), (unpackP 1 0x10)] 10 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_10_17 : okD 8140821373451 10 9 (unpackP 5 0x8452814251) [(0, 3), (0, 5), (0, 6), (0, 7), (0, 8), (1, 4), (1, 5), (1, 6), (1, 7), (1, 8), (2, 4), (2, 6), (2, 7), (2, 8), (3, 5), (3, 6), (3, 7), (3, 8), (4, 5), (4, 6), (4, 7), (4, 8), (5, 7), (5, 8), (6, 7), (6, 8), (7, 8)]
     (unpackF 9 1 0x213548976) Y_11 (unpackT 10 4 0xa9146508723020b1a943265781000092a984327651002891765432a98100800e)
     (unpackN 10 11 0x7881e045b256c4592564458a12c848a11d8471) [(unpackP 1 0x98), (unpackP 1 0x87), (unpackP 1 0x65), (unpackP 1 0x54), (unpackP 1 0x21)] 5 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_10_18 : okD 4277380481025 10 9 (unpackP 3 0x973191) [(0, 3), (0, 5), (0, 6), (0, 7), (0, 8), (1, 4), (1, 5), (1, 6), (1, 7), (1, 8), (2, 4), (2, 6), (2, 7), (2, 8), (3, 5), (3, 6), (3, 7), (3, 8), (4, 5), (4, 6), (4, 7), (4, 8), (5, 7), (5, 8), (6, 7), (6, 8), (7, 8)]
     (unpackF 9 1 0x213548976) Y_11 (unpackT 10 3 0xa89765413200194487a95432610084c2879a432561003046)
     (unpackN 10 6 0x1f0055c153045e113883d) [(unpackP 1 0x98), (unpackP 1 0x76), (unpackP 1 0x54), (unpackP 1 0x43), (unpackP 1 0x32), (unpackP 3 0x978610)] 6 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_10_19 : okD 20072748419211 10 9 (unpackP 1 0x51) [(0, 3), (0, 5), (0, 6), (0, 7), (0, 8), (1, 4), (1, 5), (1, 6), (1, 7), (1, 8), (2, 4), (2, 6), (2, 7), (2, 8), (3, 5), (3, 6), (3, 7), (3, 8), (4, 5), (4, 6), (4, 7), (4, 8), (5, 7), (5, 8), (6, 7), (6, 8), (7, 8)]
     (unpackF 9 1 0x213548976) Y_11 (unpackT 10 0 0x0)
     (unpackN 10 2 0x10f140e) [(unpackP 4 0x98765432), (unpackP 3 0x978632), (unpackP 4 0x87956421), (unpackP 4 0x98534210)] 5 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_10_20 : okD 4346403651584 10 9 (unpackP 3 0x219781) [(0, 3), (0, 5), (0, 6), (0, 7), (0, 8), (1, 4), (1, 5), (1, 6), (1, 7), (1, 8), (2, 4), (2, 6), (2, 7), (2, 8), (3, 5), (3, 6), (3, 7), (3, 8), (4, 5), (4, 6), (4, 7), (4, 8), (5, 7), (5, 8), (6, 7), (6, 8), (7, 8)]
     (unpackF 9 1 0x213548976) Y_11 (unpackT 10 1 0xa987325410605903)
     (unpackN 10 7 0xb402518942945c5071139c3f) [(unpackP 1 0x98), (unpackP 1 0x54), (unpackP 1 0x32), (unpackP 1 0x21), (unpackP 4 0x76534210)] 7 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_10_21 : okD 8692541981696 10 9 (unpackP 5 0x9891628621) [(0, 3), (0, 5), (0, 6), (0, 7), (0, 8), (1, 4), (1, 5), (1, 6), (1, 7), (1, 8), (2, 4), (2, 6), (2, 7), (2, 8), (3, 5), (3, 6), (3, 7), (3, 8), (4, 5), (4, 6), (4, 7), (4, 8), (5, 7), (5, 8), (6, 7), (6, 8), (7, 8)]
     (unpackF 9 1 0x213548976) Y_11 (unpackT 10 4 0xa98653210740bb01a984521037606d229a86532107407103a9876321054090e0)
     (unpackN 10 8 0x1e005a014b8526643c90711f981f) [(unpackP 1 0x98), (unpackP 1 0x65), (unpackP 1 0x43), (unpackP 1 0x32), (unpackP 1 0x21)] 6 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_10_22 : okD 4277382578177 10 9 (unpackP 4 0x87328131) [(0, 3), (0, 5), (0, 6), (0, 7), (0, 8), (1, 4), (1, 5), (1, 6), (1, 7), (1, 8), (2, 4), (2, 6), (2, 7), (2, 8), (3, 5), (3, 6), (3, 7), (3, 8), (4, 5), (4, 6), (4, 7), (4, 8), (5, 7), (5, 8), (6, 7), (6, 8), (7, 8)]
     (unpackF 9 1 0x213548976) Y_11 (unpackT 10 2 0x879a432561004485876a543291009442)
     (unpackN 10 9 0x7c01e0619d1634585827448d10f843d) [(unpackP 1 0x98), (unpackP 1 0x87), (unpackP 1 0x54), (unpackP 1 0x43), (unpackP 1 0x32)] 6 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_10_23 : okD 8692739080193 10 9 (unpackP 4 0x98329131) [(0, 3), (0, 5), (0, 6), (0, 7), (0, 8), (1, 4), (1, 5), (1, 6), (1, 7), (1, 8), (2, 4), (2, 6), (2, 7), (2, 8), (3, 5), (3, 6), (3, 7), (3, 8), (4, 5), (4, 6), (4, 7), (4, 8), (5, 7), (5, 8), (6, 7), (6, 8), (7, 8)]
     (unpackF 9 1 0x213548976) Y_11 (unpackT 10 2 0x89a765423100750598a654327100a082)
     (unpackN 10 7 0x7801c0493d247450d11f847d) [(unpackP 1 0x98), (unpackP 1 0x65), (unpackP 1 0x54), (unpackP 1 0x43), (unpackP 1 0x32)] 7 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_10_24 : okD 8761731186688 10 9 (unpackP 2 0x9821) [(0, 3), (0, 5), (0, 6), (0, 7), (0, 8), (1, 4), (1, 5), (1, 6), (1, 7), (1, 8), (2, 4), (2, 6), (2, 7), (2, 8), (3, 5), (3, 6), (3, 7), (3, 8), (4, 5), (4, 6), (4, 7), (4, 8), (5, 7), (5, 8), (6, 7), (6, 8), (7, 8)]
     (unpackF 9 1 0x21354a768) Y_11 (unpackT 10 3 0xa98765432100a780a98543217600bc83a98765432100c881)
     (unpackN 10 8 0x161c58316060bf827d48f121c47f) [(unpackP 1 0x98), (unpackP 1 0x87), (unpackP 1 0x65), (unpackP 1 0x54), (unpackP 1 0x43), (unpackP 1 0x32), (unpackP 1 0x21), (unpackP 1 0x10)] 14 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_10_25 : okD 17522661261313 10 9 (unpackP 2 0xa131) [(0, 3), (0, 5), (0, 6), (0, 7), (0, 8), (1, 4), (1, 5), (1, 6), (1, 7), (1, 8), (2, 4), (2, 6), (2, 7), (2, 8), (3, 5), (3, 6), (3, 7), (3, 8), (4, 5), (4, 6), (4, 7), (4, 8), (5, 7), (5, 8), (6, 7), (6, 8), (7, 8)]
     (unpackF 9 2 0x213548976430258176) Y_11 (unpackT 10 0 0x0)
     (unpackN 10 1 0x8fd) [(unpackP 1 0x76), (unpackP 1 0x65), (unpackP 1 0x54), (unpackP 1 0x43), (unpackP 1 0x32), (unpackP 2 0x9810)] 6 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_10_26 : okD 8795025571840 10 9 (unpackP 4 0xa8918331) [(0, 3), (0, 5), (0, 6), (0, 7), (0, 8), (1, 4), (1, 5), (1, 6), (1, 7), (1, 8), (2, 4), (2, 6), (2, 7), (2, 8), (3, 5), (3, 6), (3, 7), (3, 8), (4, 5), (4, 6), (4, 7), (4, 8), (5, 7), (5, 8), (6, 7), (6, 8), (7, 8)]
     (unpackF 9 3 0x435602871213548976435608217) Y_11 (unpackT 10 0 0x0)
     (unpackN 10 2 0x13f207f) [(unpackP 1 0x65), (unpackP 1 0x54), (unpackP 1 0x43), (unpackP 1 0x32), (unpackP 1 0x10)] 4 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_10_27 : okD 8793960218624 10 9 (unpackP 4 0xa8918441) [(0, 3), (0, 5), (0, 6), (0, 7), (0, 8), (1, 4), (1, 5), (1, 6), (1, 7), (1, 8), (2, 4), (2, 6), (2, 7), (2, 8), (3, 5), (3, 6), (3, 7), (3, 8), (4, 5), (4, 6), (4, 7), (4, 8), (5, 7), (5, 8), (6, 7), (6, 8), (7, 8)]
     (unpackF 9 3 0x102437965213548976546718320) Y_11 (unpackT 10 0 0x0)
     (unpackN 10 2 0x13e047f) [(unpackP 1 0x65), (unpackP 1 0x54), (unpackP 1 0x43), (unpackP 1 0x21), (unpackP 1 0x10)] 3 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_10_28 : okD 4346372653056 10 9 (unpackP 2 0x8721) [(0, 3), (0, 5), (0, 6), (0, 7), (0, 8), (1, 4), (1, 5), (1, 6), (1, 7), (1, 8), (2, 4), (2, 6), (2, 7), (2, 8), (3, 5), (3, 6), (3, 7), (3, 8), (4, 5), (4, 6), (4, 7), (4, 8), (5, 7), (5, 8), (6, 7), (6, 8), (7, 8)]
     (unpackF 9 1 0x425673a91) Y_11 (unpackT 10 5 0xa98765432100cfc0a98765432100b4c1a98176543200ac47a98743216500b043a98765432100c441)
     (unpackN 10 10 0x171c5c31705cdf733c4c7130dc5f713c43f) [(unpackP 1 0x98), (unpackP 1 0x87), (unpackP 1 0x76), (unpackP 1 0x54), (unpackP 1 0x43), (unpackP 1 0x32), (unpackP 1 0x21), (unpackP 1 0x10)] 13 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem ok_10_29 : okD 4277382612043 10 9 (unpackP 1 0x71) [(0, 3), (0, 5), (0, 6), (0, 7), (0, 8), (1, 4), (1, 5), (1, 6), (1, 7), (1, 8), (2, 4), (2, 6), (2, 7), (2, 8), (3, 5), (3, 6), (3, 7), (3, 8), (4, 5), (4, 6), (4, 7), (4, 8), (5, 7), (5, 8), (6, 7), (6, 8), (7, 8)]
     (unpackF 9 1 0x8192a6753) Y_11 (unpackT 10 4 0xa981765320407c475432a9876100d03ea98743265100a807a98765432100c003)
     (unpackN 10 6 0x137c4cf117c44f107c40f) [(unpackP 1 0x98), (unpackP 1 0x87), (unpackP 1 0x76), (unpackP 1 0x54), (unpackP 1 0x43), (unpackP 1 0x32), (unpackP 1 0x21), (unpackP 5 0x9584736210)] 14 = true := by
@@ -2135,7 +1855,6 @@ theorem z_10 : ∀ p q : ℕ, (∃ x ∈ Y_10, ISOc 10 p x) → STc 9 2251801971
 
 end E1182BP
 
-set_option maxHeartbeats 0 in
 theorem OMA.solution : OMA.R_Erdos1182_erdos_1182_variants_small_values_R2_H2_R1_H2_R2_H1_R1_H1_R1.H2 := by
   show ∀ q0 q1 q2 q3 q4 q5 q6 q7 q8 q9 q10 q11 : ℕ, (∃ x ∈ ((List.range 1).map (fun t => (0x0 >>> (0 * t)) % 2 ^ 0)), E1182BP.ISOc 0 q0 x) →
     E1182BP.STc 9 2251801971660822 0 q0 q1 → E1182BP.STc 9 2251801971660822 1 q1 q2 → E1182BP.STc 9 2251801971660822 2 q2 q3 → E1182BP.STc 9 2251801971660822 3 q3 q4 → E1182BP.STc 9 2251801971660822 4 q4 q5 → E1182BP.STc 9 2251801971660822 5 q5 q6 → E1182BP.STc 9 2251801971660822 6 q6 q7 → E1182BP.STc 9 2251801971660822 7 q7 q8 → E1182BP.STc 9 2251801971660822 8 q8 q9 → E1182BP.STc 9 2251801971660822 9 q9 q10 → E1182BP.STc 9 2251801971660822 10 q10 q11 →

@@ -1,5 +1,7 @@
 import OMAReductions.R_Erdos142_erdos_142_variants_lower_R1_H2_R1_H1_R3_H1_R4_H1_R1_H3_R1_H3_R1
 import Mathlib
+set_option maxHeartbeats 2000000 in
+section
 
 /-! References.
 * E. E. Kummer, Ueber die Ergaenzungssaetze zu den allgemeinen Reciprocitaetsgesetzen, J. Reine Angew. Math. 44 (1852), 93-146
@@ -41,14 +43,6 @@ theorem Chart.degreeZero {N : ℕ} [NeZero N] {p : ℝ} {v : ZMod N → ℝ}
   refine (tsum_eq_single (Fin.elim0 : Fin 0 → ℤ) (fun z hz => ?_)).trans ?_
   · exact (hz (Subsingleton.elim _ _)).elim
   · exact congrArg b (Subsingleton.elim _ _)
-
-private theorem constant_chart {s N : ℕ} [NeZero N] {p c : ℝ} (hp : 2 ≤ p)
-    (hc : c ∈ Icc 0 1) (v : ZMod N → ℝ) (hv : ∀ x, v x = c) : Chart s N p v := by
-  exact ⟨0, Fin.elim0, (fun i => Fin.elim0 i), fun _ => c, 0, fun i => Fin.elim0 i,
-    fun i => Fin.elim0 i, fun i => Fin.elim0 i, fun _ => hc, fun _ _ i => Fin.elim0 i,
-    LipschitzWith.const c,
-    by simpa using (log_le_sub_one_of_pos (by norm_num : (0 : ℝ) < 2)).trans (by linarith : 2-1 ≤ p),
-    by intro x; simp [hv]⟩
 
 end Erdos142A5
 
@@ -142,7 +136,6 @@ theorem corr_secondMoment_of_spectrum (f j : ZMod N → ℂ) {A : ℝ}
   exact mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (norm_nonneg _) (hf _) _) (sq_nonneg _)
 
 end Fourier
-
 
 section Comparison
 
@@ -271,151 +264,6 @@ theorem Test.mono {s N : ℕ} [NeZero N] {p q : ℝ} {v : ZMod N → ℝ}
   obtain ⟨u,hu,hv'⟩ := hv
   exact ⟨u,hu.mono hpq,hv'⟩
 
-private theorem continuous_velocity {d : ℕ}
-    (mul : (Fin d → ℝ) → (Fin d → ℝ) → (Fin d → ℝ))
-    (hmul : ∀ i, ContDiff ℝ 1 (fun p : (Fin d → ℝ) × (Fin d → ℝ) => mul p.1 p.2 i))
-    (path : ℝ → Fin d → ℝ) (hp : ContDiff ℝ 1 path) (i : Fin d) :
-    Continuous (fun t => deriv (fun u => mul (path u) (-path t) i) t) := by
-  let g (p : (Fin d → ℝ) × (Fin d → ℝ)) := mul p.1 p.2 i
-  have hg : ContDiff ℝ 1 g := hmul i
-  have hEq (t : ℝ) :
-      deriv (fun u => mul (path u) (-path t) i) t =
-        fderiv ℝ g (path t, -path t) (deriv path t, 0) := by
-    have hd := (hp.differentiable (by norm_num) t).hasDerivAt
-    exact ((hg.differentiable (by norm_num) _).hasFDerivAt.comp_hasDerivAt t
-      (hd.prodMk (hasDerivAt_const t (-path t)))).deriv
-  simp only [hEq]
-  apply Continuous.clm_apply
-  · exact (hg.continuous_fderiv (by norm_num)).comp (hp.continuous.prodMk hp.continuous.neg)
-  · exact hp.continuous_deriv_one.prodMk continuous_const
-
-/-- Euclidean speed in right-translated coordinates is continuous for polynomial laws. -/
-theorem continuous_rightSpeed {d : ℕ}
-    (mul : (Fin d → ℝ) → (Fin d → ℝ) → (Fin d → ℝ))
-    (hmul : ∀ i, ContDiff ℝ 1 (fun p : (Fin d → ℝ) × (Fin d → ℝ) => mul p.1 p.2 i))
-    (path : ℝ → Fin d → ℝ) (hp : ContDiff ℝ 1 path) :
-    Continuous (fun t => Real.sqrt
-      (∑ i, (deriv (fun u => mul (path u) (-path t) i) t)^2)) := by
-  exact (continuous_finsetSum _ fun i _ => (continuous_velocity mul hmul path hp i).pow _).sqrt
-
-theorem rightLength_eq_integral {d : ℕ}
-    (mul : (Fin d → ℝ) → (Fin d → ℝ) → (Fin d → ℝ))
-    (hmul : ∀ i, ContDiff ℝ 1 (fun p : (Fin d → ℝ) × (Fin d → ℝ) => mul p.1 p.2 i))
-    (path : ℝ → Fin d → ℝ) (hp : ContDiff ℝ 1 path) :
-    rightLength mul path =
-      ∫ t in (0 : ℝ)..1, Real.sqrt
-        (∑ i, (deriv (fun u => mul (path u) (-path t) i) t)^2) := by
-  unfold rightLength
-  congr 1
-  funext t
-  have hc (i : Fin d) : DifferentiableAt ℝ (fun u => mul (path u) (-path t) i) t := by
-    have hs : ContDiff ℝ 1 (fun u => (path u, -path t)) := hp.prodMk contDiff_const
-    exact ((hmul i).comp hs).differentiable (by norm_num) t
-  rw [deriv_pi hc]
-
-private theorem distance_le_additive_length {d : ℕ}
-    (path : ℝ → Fin d → ℝ) (hp : ContDiff ℝ 1 path) :
-    dist (path 1) (path 0) ≤ rightLength (fun x y : Fin d → ℝ => x+y) path := by
-  let mul (x y : Fin d → ℝ) := x+y
-  change _ ≤ rightLength mul path
-  have hm (i : Fin d) : ContDiff ℝ 1 (fun t : (Fin d → ℝ) × (Fin d → ℝ) => mul t.1 t.2 i) :=
-    (contDiff_pi.mp contDiff_fst i).add (contDiff_pi.mp contDiff_snd i)
-  rw [rightLength_eq_integral mul hm path hp]
-  have hnonneg : 0 ≤ ∫ t in (0 : ℝ)..1,
-      Real.sqrt (∑ i, (deriv (fun u => mul (path u) (-path t) i) t)^2) :=
-    intervalIntegral.integral_nonneg (by norm_num) fun _ _ => sqrt_nonneg _
-  apply (dist_pi_le_iff hnonneg).mpr
-  intro i
-  let coordinate (t : ℝ) := path t i
-  have hp' : ContDiff ℝ 1 coordinate := contDiff_pi.mp hp i
-  have hdiff (t : ℝ) : DifferentiableAt ℝ coordinate t := hp'.differentiable (by norm_num) t
-  have hder (t : ℝ) : deriv (fun u => mul (path u) (-path t) i) t = deriv coordinate t :=
-    ((hdiff t).hasDerivAt.add_const (-(coordinate t))).deriv
-  rw [Real.dist_eq]
-  change |coordinate 1-coordinate 0| ≤ _
-  rw [← intervalIntegral.integral_deriv_eq_sub (fun t _ => hdiff t)
-    (hp'.continuous_deriv_one.intervalIntegrable 0 1)]
-  refine (intervalIntegral.abs_integral_le_integral_abs (by norm_num)).trans ?_
-  refine intervalIntegral.integral_mono_on (μ := volume) (by norm_num : (0 : ℝ) ≤ 1)
-    (hp'.continuous_deriv_one.abs.intervalIntegrable 0 1)
-    ((continuous_rightSpeed _ hm _ hp).intervalIntegrable 0 1) ?_
-  intro t _
-  rw [← Real.sqrt_sq_eq_abs]
-  apply Real.sqrt_le_sqrt
-  rw [← hder]
-  exact Finset.single_le_sum (f := fun j => (deriv (fun u => mul (path u) (-path t) j) t)^2)
-    (fun _ _ => sq_nonneg _) (Finset.mem_univ i)
-
-/-- An ordinary polynomial orbit in a real torus gives a niltest. -/
-theorem niltest_of_periodic {s d : ℕ} (hs : 0 < s)
-    (w : Fin d → ℕ) (hw : Monotone w) (hwi : ∀ i, w i ∈ Icc 1 s)
-    (P : Fin d → Polynomial ℝ) (hP : ∀ i, (P i).natDegree ≤ w i)
-    (F : (Fin d → ℝ) → ℝ) (L : ℝ≥0) (hF : ∀ z, F z ∈ Icc 0 1)
-    (hFΓ : ∀ (x : Fin d → ℝ) (a : Fin d → ℤ), F (x + fun i => (a i : ℝ)) = F x)
-    (hFL : LipschitzWith L F) {q : ℝ} (hd : (d : ℝ) ≤ q)
-    (hcost : log (3+(L : ℝ)) ≤ q) :
-    Niltest s q (fun t => F (fun i => (P i).eval (t : ℝ))) := by
-  classical
-  let law (i : Fin d) : MvPolynomial (Fin d ⊕ Fin d) ℚ := X (Sum.inl i) + X (Sum.inr i)
-  let Γ : Set (Fin d → ℝ) := Set.range (fun z : Fin d → ℤ => fun i => (z i : ℝ))
-  have hq : 0 ≤ q := by linarith [show 0 ≤ (d : ℝ) by positivity]
-  have he (x y : Fin d → ℝ) :
-      (fun i => eval₂ (algebraMap ℚ ℝ) (Sum.elim x y) (law i)) = x+y := by
-    funext i
-    simp [law]
-  refine ⟨fun _ => hF _, ?_⟩
-  rw [if_neg hs.ne']
-  refine ⟨d,w,law,hd,hw,hwi,?_,?_,?_,?_,Γ,1,?_,?_,?_,le_rfl,?_,?_,?_,?_,
-    F,L,P,hF,hcost,?_,?_,hP,fun _ => rfl⟩
-  · intro i m hm
-    change m ∈ (X (Sum.inl i) + X (Sum.inr i) : MvPolynomial (Fin d ⊕ Fin d) ℚ).support at hm
-    have hm' := support_add hm
-    rw [support_X,support_X,Finset.mem_union,Finset.mem_singleton,Finset.mem_singleton] at hm'
-    have hn : Finsupp.single (Sum.inr i) (1 : ℕ) ≠ Finsupp.single (Sum.inl i) 1 := by
-      intro heq
-      have h := congrArg (fun m : Fin d ⊕ Fin d →₀ ℕ => m (Sum.inl i)) heq
-      simp at h
-    rcases hm' with rfl | rfl <;> simp [law, coeff_X, hn, Ne.symm hn, Finsupp.weight_single, one_le_exp hq]
-  · intro x
-    simp [he]
-  · intro x y z
-    simp [he,add_assoc]
-  · intro x a b
-    simp [he,add_smul]
-  · exact ⟨0, by funext i; simp⟩
-  · rintro x ⟨z,rfl⟩
-    exact ⟨-z, by funext i; simp⟩
-  · rintro x ⟨a,rfl⟩ y ⟨b,rfl⟩
-    dsimp only
-    rw [he]
-    exact ⟨a+b, by funext i; simp⟩
-  · simpa using one_le_exp hq
-  · intro z
-    exact ⟨z,by simp⟩
-  · rintro x ⟨z,rfl⟩
-    exact ⟨z,by simp⟩
-  · refine ⟨1,fun x => ?_⟩
-    let z : Fin d → ℤ := fun i => -⌊x i⌋
-    refine ⟨fun i => (z i : ℝ), ⟨z,rfl⟩, fun i => ?_⟩
-    have he' := congrFun (he x (fun i => (z i : ℝ))) i
-    dsimp only
-    rw [he']
-    change |x i + (-⌊x i⌋ : ℤ)| ≤ 1
-    push_cast
-    exact abs_le.mpr ⟨by linarith [Int.floor_le (x i)], by linarith [Int.lt_floor_add_one (x i)]⟩
-  · rintro x y ⟨a,rfl⟩
-    dsimp only
-    rw [he]
-    exact hFΓ x a
-  · intro path hp
-    have he' : (fun x y i => eval₂ (algebraMap ℚ ℝ) (Sum.elim x y) (law i)) =
-        fun x y : Fin d → ℝ => x+y := by funext x y; exact he x y
-    rw [he']
-    calc
-      _ ≤ (L : ℝ) * dist (path 1) (path 0) := by
-        simpa only [Real.dist_eq] using hFL.dist_le_mul (path 1) (path 0)
-      _ ≤ _ := mul_le_mul_of_nonneg_left (distance_le_additive_length path hp) L.coe_nonneg
-
 private noncomputable def trigonometricMask (imaginary negative : Bool) (y : ℝ) : ℝ :=
   let phase := 2 * Real.pi * y
   (1 + (if negative then -1 else 1) *
@@ -457,88 +305,14 @@ private theorem trigonometricMask_lip (i j : Bool) :
     abs_div, abs_mul, hs, one_mul, abs_of_nonneg (by norm_num : (0:ℝ) ≤ 2)]
   nlinarith [Real.pi_lt_four, abs_nonneg (x-y)]
 
-theorem test_positiveCharacterMask {N : ℕ} [NeZero N] {q : ℝ} (hq : 6 ≤ q)
-    (k : ZMod N) (i j : Bool) : Test 1 N q (positiveCharacterMask k i j) := by
-  let a : ℝ := -(k.val : ℝ) / N
-  let P : Fin 1 → Polynomial ℝ := fun _ => Polynomial.C a * Polynomial.X
-  let F (x : Fin 1 → ℝ) := trigonometricMask i j (x 0)
-  refine ⟨fun t => F (fun r => (P r).eval (t : ℝ)), ?_, ?_⟩
-  · refine niltest_of_periodic (by decide : 0 < 1) (fun _ : Fin 1 => 1) (monotone_const)
-      (fun _ => ⟨le_rfl,le_rfl⟩) P ?_ F 4 ?_ ?_ ?_ (by simp; linarith) ?_
-    · intro r
-      simpa [P] using (Polynomial.natDegree_C_mul_le a Polynomial.X)
-    · exact fun x => trigonometricMask_range i j (x 0)
-    · exact fun x z => trigonometricMask_periodic i j (x 0) (z 0)
-    · have hEval : LipschitzWith 1 (fun x : Fin 1 → ℝ => x 0) := LipschitzWith.eval (0 : Fin 1)
-      simpa only [mul_one, Function.comp_def, F] using (trigonometricMask_lip i j).comp hEval
-    · rw [NNReal.coe_ofNat, show (3 : ℝ)+4 = 7 by norm_num]
-      exact (log_le_sub_one_of_pos (by norm_num : (0 : ℝ) < 7)).trans (by norm_num; exact hq)
-  · intro x
-    have hcast : (((-((x.val : ℤ)*(k.val : ℤ)) : ℤ)) : ZMod N) = -(x*k) := by
-      simp
-    have hc : ZMod.stdAddChar (-(x*k)) =
-        Complex.exp (((2 * Real.pi * (a * (x.val : ℝ)) : ℝ) : ℂ) * Complex.I) := by
-      rw [← hcast, ZMod.stdAddChar_coe]
-      congr 1
-      unfold a
-      push_cast
-      ring
-    simp only [positiveCharacterMask, characterComponent, hc, F, P, trigonometricMask,
-      Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_X,
-      Complex.exp_ofReal_mul_I_im, Complex.exp_ofReal_mul_I_re, Int.cast_natCast]
-
 end Torus
 
 end Erdos142A5.Round3
-
 
 namespace Erdos142A5.Round3
 
 open Erdos142A5 Real Set
 open scoped BigOperators NNReal ZMod
-
-private noncomputable def indicatorMask {N : ℕ} (S : Finset (ZMod N)) (x : ZMod N) : ℝ :=
-  if x ∈ S then 1 else 0
-
-private theorem test_range {N s : ℕ} [NeZero N] {p : ℝ} {v : ZMod N → ℝ}
-    (hv : Test s N p v) (x : ZMod N) : v x ∈ Icc 0 1 := by
-  obtain ⟨u,hu,hv⟩ := hv
-  rw [hv]
-  exact hu.1 _
-
-/-- The inverse estimates assumed by the target leaf. -/
-def CyclicInverse : Prop :=
-  ∀ s ≥ 2, ∃ C : ℕ, 2 ≤ C ∧
-    ∀ (N : ℕ) [NeZero N] (p : ℝ), 2 ≤ p →
-    ∀ f : ZMod N → ℂ, (∀ x, ‖f x‖ ≤ 1) →
-    let M := Nat.rec (motive := fun _ => (ZMod N → ℂ) → ℂ) (fun g => 𝔼 x, g x)
-      (fun _ m g => 𝔼 h, m fun x => g x*star (g (x+h))) (s+1) f
-    exp (-p) ≤ M.re ^ ((2^(s+1) : ℝ)⁻¹) →
-    let r := (p+C)^C
-    ∃ v, Chart s N r v ∧ exp (-r) ≤ ‖𝔼 x, f x*(v x : ℂ)‖
-
-private theorem indicatorMask_mem {N : ℕ} (S : Finset (ZMod N)) (x : ZMod N) :
-    indicatorMask S x ∈ Icc (0 : ℝ) 1 := by
-  unfold indicatorMask
-  split <;> constructor <;> norm_num
-
-private theorem constant_niltest (s : ℕ) {p c : ℝ} (hp : 2 ≤ p)
-    (hc : c ∈ Icc 0 1) : Niltest s p (fun _ => c) := by
-  by_cases hs : s = 0
-  · subst s
-    exact ⟨fun _ => hc, by simp⟩
-  · have hcost : log (3 + ((0 : ℝ≥0) : ℝ)) ≤ p := by
-      have h := log_le_sub_one_of_pos (by norm_num : (0 : ℝ) < 3)
-      norm_num at h ⊢
-      exact h.trans hp
-    exact niltest_of_periodic (d := 0) (Nat.pos_of_ne_zero hs) Fin.elim0
-      (fun i => Fin.elim0 i) (fun i => Fin.elim0 i) Fin.elim0 (fun i => Fin.elim0 i)
-      (fun _ => c) 0 (fun _ => hc) (fun _ _ => rfl) (LipschitzWith.const c)
-      (by simpa using (show (0 : ℝ) ≤ p by linarith)) hcost
-
-private theorem constant_test (s N : ℕ) [NeZero N] {p c : ℝ} (hp : 2 ≤ p)
-    (hc : c ∈ Icc 0 1) : Test s N p (fun _ => c) :=
-  ⟨fun _ => c, constant_niltest s hp hc, fun _ => rfl⟩
 
 private theorem expect_finsetMask_mul_const {N : ℕ} [NeZero N]
     (E : Finset (ZMod N)) (c : ℝ) :
@@ -546,725 +320,6 @@ private theorem expect_finsetMask_mul_const {N : ℕ} [NeZero N]
   classical
   simp [Finset.expect, ZMod.card, NNRat.smul_def, Finset.sum_ite_mem, div_eq_inv_mul,
     mul_comm, mul_left_comm]
-
-private theorem norm_expect_bound {ι : Type*} [Fintype ι] (g : ι → ℂ) :
-    ‖𝔼 x, g x‖ ≤ 𝔼 x, ‖g x‖ := by
-  simp only [Fintype.expect_eq_sum_div_card, norm_div, Complex.norm_natCast]
-  exact div_le_div_of_nonneg_right (norm_sum_le _ _) (Nat.cast_nonneg _)
-
-private theorem complex_sq_mean {ι : Type*} [Fintype ι] (g : ι → ℂ) :
-    ‖𝔼 i, g i‖^2 = 𝔼 i, 𝔼 j, (g i * star (g j)).re := by
-  have h := congrArg Complex.re (Complex.mul_conj (𝔼 i, g i))
-  have h' : (((𝔼 i, g i) * star (𝔼 i, g i)) : ℂ).re = ‖𝔼 i, g i‖^2 := by
-    change ((𝔼 i, g i) * (starRingEnd ℂ) (𝔼 i, g i)).re = _
-    simpa only [Complex.ofReal_re, Complex.normSq_eq_norm_sq] using h
-  rw [← h']
-  change ((𝔼 i, g i) * (starRingEnd ℂ) (𝔼 i, g i)).re = _
-  rw [map_expect, Fintype.expect_mul_expect, Complex.re_expect]
-  exact Finset.expect_congr rfl (fun _ _ => Complex.re_expect _ _)
-
-/-- Cauchy–Schwarz at the shifted site yields a derivative correlation.
-The tests at the two shifts are allowed to be completely unrelated. -/
-theorem shifted_correlation_cauchy {N : ℕ} [NeZero N]
-    (e J : ZMod N → ℂ) (V : ZMod N → ZMod N → ℂ) :
-    ‖𝔼 h, 𝔼 x, e x * J (x+h) * V h x‖^2 ≤
-      (𝔼 y, ‖J y‖^2) *
-        (𝔼 h, 𝔼 k, ‖𝔼 x, e x * star (e (x+h-k)) *
-          (V h x * star (V k (x+h-k)))‖) := by
-  let U (h y : ZMod N) := e (y-h) * V h (y-h)
-  let m (y : ZMod N) := 𝔼 h, U h y
-  have hFirst (h : ZMod N) :
-      (𝔼 x, e x * J (x+h) * V h x) = 𝔼 y, J y * U h y := by
-    apply Fintype.expect_equiv (Equiv.addRight h)
-    intro x
-    change e x * J (x+h) * V h x = J (x+h) * (e (x+h-h) * V h (x+h-h))
-    rw [add_sub_cancel_right, mul_comm (e x), mul_assoc]
-  have hRewrite :
-      (𝔼 h, 𝔼 x, e x * J (x+h) * V h x) = 𝔼 y, J y * m y := by
-    simp_rw [hFirst]
-    rw [Finset.expect_comm]
-    exact Finset.expect_congr rfl (fun _ _ => (Finset.mul_expect ..).symm)
-  have hReindex (h k : ZMod N) :
-      (𝔼 y, U h y * star (U k y)) =
-        𝔼 x, e x * star (e (x+h-k)) * (V h x * star (V k (x+h-k))) := by
-    symm
-    apply Fintype.expect_equiv (Equiv.addRight h)
-    intro x
-    change _ = (e (x+h-h) * V h (x+h-h)) *
-      star (e (x+h-k) * V k (x+h-k))
-    rw [add_sub_cancel_right, star_mul]
-    ring
-  have hPair (h k : ZMod N) :
-      (𝔼 y, (U h y * star (U k y)).re) ≤
-        ‖𝔼 x, e x * star (e (x+h-k)) * (V h x * star (V k (x+h-k)))‖ := by
-    rw [← Complex.re_expect, ← hReindex]
-    exact Complex.re_le_norm _
-  have hSwap :
-      (𝔼 y, ‖m y‖^2) = 𝔼 h, 𝔼 k, 𝔼 y, (U h y * star (U k y)).re := by
-    calc
-      _ = 𝔼 y, 𝔼 h, 𝔼 k, (U h y * star (U k y)).re :=
-        Finset.expect_congr rfl (fun y _ => complex_sq_mean (fun h => U h y))
-      _ = 𝔼 h, 𝔼 y, 𝔼 k, (U h y * star (U k y)).re := Finset.expect_comm ..
-      _ = _ := Finset.expect_congr rfl (fun h _ => Finset.expect_comm ..)
-  rw [hRewrite]
-  calc
-    _ ≤ (𝔼 y, ‖J y‖*‖m y‖)^2 := by
-      have hb := norm_expect_bound (fun y => J y * m y)
-      simp only [norm_mul] at hb
-      exact pow_le_pow_left₀ (norm_nonneg _) hb _
-    _ ≤ (𝔼 y, ‖J y‖^2) * (𝔼 y, ‖m y‖^2) :=
-      Finset.expect_mul_sq_le_sq_mul_sq Finset.univ (fun y => ‖J y‖) (fun y => ‖m y‖)
-    _ ≤ _ := by
-      apply mul_le_mul_of_nonneg_left _ (Finset.expect_nonneg fun _ _ => sq_nonneg _)
-      rw [hSwap]
-      exact Finset.expect_le_expect fun h _ => Finset.expect_le_expect fun k _ => hPair h k
-
-
-/-- The induction keeps a nonnegative, possibly nonconstant baseline.
-A fixed first-site factor multiplies both the source and the baseline. -/
-def RelativeComparisonAt (s : ℕ) : Prop :=
-  ∀ e ∈ Ioo (0 : ℝ) 1, ∃ C : ℕ, 2 ≤ C ∧
-    ∀ (N : ℕ) [NeZero N] (b : ℝ), 2 ≤ b → Odd N → exp ((b+2)^C) ≤ N →
-    ∀ f g J : ZMod N → ℝ,
-      (∀ x, f x ∈ Icc 0 (exp b)) → (∀ x, g x ∈ Icc 0 (exp b)) →
-      (∀ x, J x ∈ Icc 0 (exp b)) →
-      (∀ v, Test s N ((b+2)^C) v →
-        (𝔼 x, (f x-g x)*v x) ≤ exp (-((b+2)^C))) →
-      ∃ E : Finset (ZMod N), (E.card : ℝ) ≤ exp (-b)*N ∧
-        ∀ h ∉ E, ∀ v, Test (s-1) N b v →
-          (𝔼 x, (f x-(1+e)*g x)*J (x+h)*v x) ≤ exp (-b)
-
-/-- Quantitative positive recovery on an adequately large subset of
-violating shifts. The first-site factor can be absorbed into every upper
-test required by the lower-degree comparison. -/
-def RelativeRecoveryAt (r : ℕ) : Prop :=
-  ∀ e ∈ Ioo (0 : ℝ) 1, ∀ D : ℕ, 2 ≤ D → ∃ C : ℕ, 2 ≤ C ∧
-    ∀ (N : ℕ) [NeZero N] (b : ℝ), 2 ≤ b → Odd N → exp ((b+2)^C) ≤ N →
-    ∀ f g J : ZMod N → ℝ,
-      (∀ x, f x ∈ Icc 0 (exp b)) → (∀ x, g x ∈ Icc 0 (exp b)) →
-      (∀ x, J x ∈ Icc 0 (exp b)) →
-      ∀ (H : Finset (ZMod N)) (V : ZMod N → ZMod N → ℝ),
-      exp (-b)*N < (H.card : ℝ) →
-      (∀ h ∈ H, Test r N b (V h) ∧
-        exp (-b) < (𝔼 x, (f x-(1+e)*g x)*J (x+h)*V h x)) →
-      ∃ (H' : Finset (ZMod N)) (q δ : ℝ) (m n : ℕ)
-        (A : Fin m → ZMod N → ℝ) (B : Fin n → ZMod N → ℝ),
-        H' ⊆ H ∧ b ≤ q ∧ (q+2)^D ≤ (b+2)^C ∧
-        ((m : ℝ)*n)*exp (-q)*N < (H'.card : ℝ) ∧
-        ((m : ℝ)*n)*exp (-q) + (3*exp (2*b))*δ ≤ exp (-b) ∧
-        (∀ i x, A i x ∈ Icc 0 1) ∧ (∀ j x, B j x ∈ Icc 0 1) ∧
-        (∀ i v, Test r N ((q+2)^D) v →
-          Test (r+1) N ((b+2)^C) (fun x => A i x*v x)) ∧
-        ∀ h ∈ H', ∃ L : Fin m × Fin n → ZMod N → ℝ,
-          (∀ ij, Test (r-1) N q (L ij)) ∧
-          (𝔼 x, |V h x - ∑ ij, A ij.1 x*B ij.2 (x+h)*L ij x|) ≤ δ
-
-/-- In the relative degree-one base case, one bounded nonnegative mask and
-one indicator suffice for the signed bilinear estimate. -/
-def RelativeBilinearAtOne : Prop :=
-  ∀ e ∈ Ioo (0 : ℝ) 1, ∃ C : ℕ, 2 ≤ C ∧
-    ∀ (N : ℕ) [NeZero N] (b : ℝ), 2 ≤ b → Odd N → exp ((b+2)^C) ≤ N →
-    ∀ f g : ZMod N → ℝ,
-      (∀ x, f x ∈ Icc 0 (exp b)) → (∀ x, g x ∈ Icc 0 (exp b)) →
-      (∀ v, Test 1 N ((b+2)^C) v →
-        (𝔼 x, (f x-g x)*v x) ≤ exp (-((b+2)^C))) →
-      ∀ (U : ZMod N → ℝ) (H : Finset (ZMod N)), (∀ x, U x ∈ Icc 0 1) →
-        (𝔼 h, indicatorMask H h * (𝔼 x, (f x-(1+e)*g x)*U (x+h))) ≤ exp (-(3*b))
-
-theorem relativeComparison_one_of_bilinear (hBil : RelativeBilinearAtOne) :
-    RelativeComparisonAt 1 := by
-  classical
-  intro e he
-  obtain ⟨C,hC,hBil⟩ := hBil e he
-  refine ⟨C,hC,?_⟩
-  intro N _ b hb ho hN f g J hf hg hJ hUpper
-  let a (x : ZMod N) := f x-(1+e)*g x
-  let z (h : ZMod N) := 𝔼 x, a x*J (x+h)
-  let H := Finset.univ.filter (fun h : ZMod N => exp (-b) < z h)
-  let U (x : ZMod N) := J x/exp b
-  have hU (x : ZMod N) : U x ∈ Icc 0 1 :=
-    ⟨div_nonneg (hJ x).1 (exp_nonneg _),(div_le_one (exp_pos _)).mpr (hJ x).2⟩
-  have hAvg (h : ZMod N) :
-      indicatorMask H h * (𝔼 x, a x*U (x+h)) = (if h ∈ H then z h else 0)/exp b := by
-    have hInner : (𝔼 x, a x*U (x+h)) = z h / exp b := by
-      unfold U z
-      simp only [div_eq_mul_inv, ← mul_assoc, Finset.expect_mul]
-    rw [hInner]
-    unfold indicatorMask
-    split <;> simp
-  have hBil' := hBil N b hb ho hN f g hf hg hUpper U H hU
-  change (𝔼 h, indicatorMask H h * (𝔼 x, a x*U (x+h))) ≤ exp (-(3*b)) at hBil'
-  simp_rw [hAvg, div_eq_mul_inv, ← Finset.expect_mul] at hBil'
-  have hAvgBound : (𝔼 h : ZMod N, if h ∈ H then z h else 0) ≤ exp (-(2*b)) := by
-    calc
-      _ ≤ exp (-(3*b))*exp b := (div_le_iff₀ (exp_pos _)).mp (by
-        simpa only [div_eq_mul_inv] using hBil')
-      _ = _ := by rw [← exp_add]; congr 1; ring
-  have hDens : (H.card : ℝ)/(N : ℝ)*exp (-b) ≤ exp (-(2*b)) := by
-    rw [← expect_finsetMask_mul_const]
-    refine (Finset.expect_le_expect fun h _ => ?_).trans hAvgBound
-    split
-    · exact (Finset.mem_filter.mp ‹h ∈ H›).2.le
-    · exact le_rfl
-  have hNpos : 0 < (N : ℝ) := by exact_mod_cast Nat.pos_of_ne_zero (NeZero.ne N)
-  have hH : (H.card : ℝ) ≤ exp (-b)*N := by
-    apply (div_le_iff₀ hNpos).mp
-    apply (mul_le_mul_iff_of_pos_right (exp_pos (-b))).mp
-    rw [← exp_add, show -b + -b = -(2*b) by ring]
-    exact hDens
-  refine ⟨H,hH,?_⟩
-  intro h hh v hv
-  have hz : z h ≤ exp (-b) := by
-    apply le_of_not_gt
-    exact fun hn => hh (Finset.mem_filter.mpr ⟨Finset.mem_univ _,hn⟩)
-  obtain ⟨u,hu,huv⟩ := hv
-  obtain ⟨c,hc⟩ : ∃ c : ℝ, ∀ t, u t = c := by simpa [Niltest] using hu.2
-  have hc' : c ∈ Icc (0 : ℝ) 1 := hc 0 ▸ hu.1 0
-  calc
-    _ = z h*c := by simp only [z,a,fun x => (huv x).trans (hc _),Finset.expect_mul]
-    _ ≤ exp (-b)*c := mul_le_mul_of_nonneg_right hz hc'.1
-    _ ≤ _ := mul_le_of_le_one_right (exp_nonneg _) hc'.2
-
-private noncomputable def quadraticPhase {N : ℕ} [NeZero N]
-    (h x : ZMod N) : ℂ := ZMod.stdAddChar (-(x*h^2))
-
-/-- A quadratic change in the frequency with the shift is pseudorandom against
-a product of three bounded functions, one at each of the two sites and one
-depending only on the shift. -/
-theorem quadraticPhase_product_bound {N : ℕ} [Fact N.Prime] [NeZero N]
-    (hN : 2 < N) (A B C : ZMod N → ℂ)
-    (hA : ∀ x, ‖A x‖ ≤ 1) (hB : ∀ x, ‖B x‖ ≤ 1) (hC : ∀ h, ‖C h‖ ≤ 1) :
-    ‖𝔼 h, 𝔼 x, A x * B (x+h) * (C h * quadraticPhase h x)‖^2 ≤
-      (N : ℝ)⁻¹ + Real.sqrt ((N : ℝ)⁻¹) := by
-  classical
-  let V (h x : ZMod N) := C h * quadraticPhase h x
-  let W (t x : ZMod N) := A x * star (A (x-t))
-  let K (t h : ZMod N) := h^2 - (h+t)^2
-  have hPhase (t h x : ZMod N) :
-      quadraticPhase h x * star (quadraticPhase (h+t) (x-t)) =
-        ZMod.stdAddChar (-(x*K t h)) * ZMod.stdAddChar (-(t*(h+t)^2)) := by
-    rw [quadraticPhase, quadraticPhase, conj_stdAddChar, ← AddChar.map_add_eq_mul,
-      ← AddChar.map_add_eq_mul]
-    congr 1
-    dsimp [K]
-    ring
-  have hPointwise (h t : ZMod N) :
-      ‖𝔼 x, A x * star (A (x+h-(h+t))) * (V h x * star (V (h+t) (x+h-(h+t))))‖ ≤
-        ‖cyclicFourier (W t) (K t h)‖ := by
-    have hEq :
-        (𝔼 x, A x * star (A (x+h-(h+t))) * (V h x * star (V (h+t) (x+h-(h+t))))) =
-        (C h * star (C (h+t)) * ZMod.stdAddChar (-(t*(h+t)^2))) *
-          cyclicFourier (W t) (K t h) := by
-      rw [cyclicFourier, Finset.mul_expect]
-      apply Finset.expect_congr rfl
-      intro x _
-      rw [show x+h-(h+t) = x-t by abel]
-      simp only [V, W, star_mul]
-      have hh := hPhase t h x
-      calc
-        _ = C h * star (C (h+t)) * (A x * star (A (x-t))) *
-            (quadraticPhase h x * star (quadraticPhase (h+t) (x-t))) := by ring
-        _ = _ := by rw [hh]; ring
-    rw [hEq, norm_mul, norm_mul, norm_mul, norm_star, AddChar.norm_apply, mul_one]
-    exact mul_le_of_le_one_left (norm_nonneg _)
-      (mul_le_one₀ (hC h) (norm_nonneg _) (hC (h+t)))
-  have hW (t x : ZMod N) : ‖W t x‖ ≤ 1 := by
-    simp only [W, norm_mul, norm_star]
-    exact mul_le_one₀ (hA x) (norm_nonneg _) (hA (x-t))
-  have hSq (t : ZMod N) : (∑ k, ‖cyclicFourier (W t) k‖^2) ≤ 1 := by
-    rw [cyclicFourier_parseval]
-    calc
-      _ ≤ (𝔼 _ : ZMod N, (1 : ℝ)) := Finset.expect_le_expect fun x _ => by
-        simpa only [one_pow] using pow_le_pow_left₀ (norm_nonneg _) (hW t x) 2
-      _ = _ := Fintype.expect_const _
-  have hSmall (t : ZMod N) (ht : t ≠ 0) :
-      (𝔼 h, ‖cyclicFourier (W t) (K t h)‖) ≤ Real.sqrt ((N : ℝ)⁻¹) := by
-    have hTwo : (2 : ZMod N) ≠ 0 := by
-      intro hz
-      have hdiv := (ZMod.natCast_eq_zero_iff 2 N).1 (by exact hz)
-      exact (not_le_of_gt hN) (Nat.le_of_dvd (by decide) hdiv)
-    have ht2 : -(2*t) ≠ 0 := neg_ne_zero.mpr (mul_ne_zero hTwo ht)
-    let e : ZMod N ≃ ZMod N :=
-      (Equiv.mulLeft₀ (-(2*t)) ht2).trans (Equiv.addRight (-(t^2)))
-    have he (h : ZMod N) : e h = K t h := by
-      change -(2*t)*h+ -(t^2) = h^2-(h+t)^2
-      ring
-    have hReindex :
-        (𝔼 h, ‖cyclicFourier (W t) (K t h)‖) = 𝔼 k, ‖cyclicFourier (W t) k‖ :=
-      Fintype.expect_equiv e _ _ fun h => by rw [he]
-    rw [hReindex]
-    apply Real.le_sqrt_of_sq_le
-    have hcs := Finset.expect_mul_sq_le_sq_mul_sq Finset.univ
-      (fun k => ‖cyclicFourier (W t) k‖) (fun _ => (1 : ℝ))
-    simp only [mul_one, one_pow, Fintype.expect_const] at hcs
-    refine hcs.trans ?_
-    rw [Fintype.expect_eq_sum_div_card, ZMod.card, ← one_div]
-    exact div_le_div_of_nonneg_right (hSq t) (Nat.cast_nonneg _)
-  have hZero (h : ZMod N) : ‖cyclicFourier (W 0) (K 0 h)‖ ≤ 1 := by
-    refine (pow_le_pow_iff_left₀ (norm_nonneg _) zero_le_one (by decide : 2 ≠ 0)).mp ?_
-    rw [one_pow]
-    exact (Finset.single_le_sum (f := fun k => ‖cyclicFourier (W 0) k‖^2)
-      (fun _ _ => sq_nonneg _) (Finset.mem_univ (K 0 h))).trans (hSq 0)
-  have hAverage :
-      (𝔼 t, 𝔼 h, ‖cyclicFourier (W t) (K t h)‖) ≤
-        (N : ℝ)⁻¹ + Real.sqrt ((N : ℝ)⁻¹) := by
-    calc
-      _ ≤ (𝔼 t : ZMod N, ((if t = 0 then (1 : ℝ) else 0) + Real.sqrt ((N : ℝ)⁻¹))) := by
-        apply Finset.expect_le_expect
-        intro t _
-        by_cases ht : t = 0
-        · subst t
-          rw [if_pos (show (0 : ZMod N) = 0 from rfl)]
-          calc
-            _ ≤ (𝔼 _ : ZMod N, (1 : ℝ)) := Finset.expect_le_expect fun h _ => hZero h
-            _ ≤ _ := by rw [Fintype.expect_const]; linarith [sqrt_nonneg ((N : ℝ)⁻¹)]
-        · simpa [ht] using hSmall t ht
-      _ = _ := by
-        rw [Finset.expect_add_distrib, Fintype.expect_const]
-        congr 1
-        rw [Fintype.expect_eq_sum_div_card, ZMod.card]
-        simp [one_div]
-  have hChange (h : ZMod N) :
-      (𝔼 k, ‖𝔼 x, A x * star (A (x+h-k)) * (V h x * star (V k (x+h-k)))‖) =
-      (𝔼 t, ‖𝔼 x, A x * star (A (x+h-(h+t))) * (V h x * star (V (h+t) (x+h-(h+t))))‖) :=
-    by
-      symm
-      exact Fintype.expect_equiv (Equiv.addLeft h) _ _ (fun _ => rfl)
-  have hBavg : (𝔼 y, ‖B y‖^2) ≤ 1 := by
-    calc
-      _ ≤ (𝔼 _ : ZMod N, (1 : ℝ)) := Finset.expect_le_expect fun y _ => by
-        simpa only [one_pow] using pow_le_pow_left₀ (norm_nonneg _) (hB y) 2
-      _ = _ := Fintype.expect_const _
-  refine (shifted_correlation_cauchy A B V).trans ?_
-  simp_rw [hChange]
-  calc
-    _ ≤ 𝔼 h, 𝔼 t, ‖𝔼 x, A x * star (A (x+h-(h+t))) *
-        (V h x * star (V (h+t) (x+h-(h+t))))‖ :=
-      mul_le_of_le_one_left (Finset.expect_nonneg fun _ _ =>
-        Finset.expect_nonneg fun _ _ => norm_nonneg _) hBavg
-    _ ≤ 𝔼 h, 𝔼 t, ‖cyclicFourier (W t) (K t h)‖ :=
-      Finset.expect_le_expect fun h _ => Finset.expect_le_expect fun t _ => hPointwise h t
-    _ = (𝔼 t, 𝔼 h, ‖cyclicFourier (W t) (K t h)‖) := Finset.expect_comm ..
-    _ ≤ _ := hAverage
-
-
-private theorem mean_character {N : ℕ} [NeZero N] {k : ZMod N} (hk : k ≠ 0) :
-    (𝔼 x : ZMod N, ZMod.stdAddChar (x*k)) = 0 := by
-  rw [Fintype.expect_eq_sum_div_card]
-  have h := AddChar.sum_mulShift (R := ZMod N) (R' := ℂ) k (ZMod.isPrimitive_stdAddChar N)
-  simpa [hk] using (congrArg (fun z : ℂ => z / (Fintype.card (ZMod N) : ℂ)) h)
-
-private noncomputable def varyingMask {N : ℕ} [NeZero N] (h x : ZMod N) : ℝ :=
-  positiveCharacterMask (h^2) false false x
-
-private theorem varyingMask_formula {N : ℕ} [NeZero N] (h x : ZMod N) :
-    varyingMask h x = (1 + (quadraticPhase h x).re)/2 := by
-  simp [varyingMask, positiveCharacterMask, characterComponent, quadraticPhase]
-
-private theorem varyingMask_moments {N : ℕ} [Fact N.Prime] [NeZero N] (hN : 2 < N)
-    {h : ZMod N} (hh : h ≠ 0) :
-    (𝔼 x, varyingMask h x) = 1/2 ∧
-      (𝔼 x, ((varyingMask h x : ℝ) : ℂ) * quadraticPhase h x) = 1/4 := by
-  have hTwo : (2 : ZMod N) ≠ 0 := by
-    intro hz
-    have hdiv := (ZMod.natCast_eq_zero_iff 2 N).1 (by exact hz)
-    exact (not_le_of_gt hN) (Nat.le_of_dvd (by decide) hdiv)
-  let z := quadraticPhase h
-  have hMean : (𝔼 x, z x) = 0 := by
-    simpa only [z, quadraticPhase, mul_neg] using
-      mean_character (neg_ne_zero.mpr (pow_ne_zero 2 hh))
-  have hSq : (𝔼 x, z x ^ 2) = 0 := by
-    have h := mean_character (mul_ne_zero hTwo (neg_ne_zero.mpr (pow_ne_zero 2 hh)))
-    convert h using 2 with x
-    change (ZMod.stdAddChar (-(x*(_ : ZMod N)^2)))^2 = _
-    rw [pow_two, ← AddChar.map_add_eq_mul]
-    congr 1
-    ring
-  have hPoly (x : ZMod N) : ((varyingMask h x : ℝ) : ℂ) * z x =
-      (2*z x + z x^2 + 1) * (1/4) := by
-    have hConj : star (z x) * z x = 1 := by
-      change star (ZMod.stdAddChar (-(x*h^2))) * ZMod.stdAddChar (-(x*h^2)) = 1
-      rw [conj_stdAddChar, ← AddChar.map_add_eq_mul, neg_add_cancel, AddChar.map_zero_eq_one]
-    have hRe : (2 : ℂ) * ((z x).re : ℂ) = z x + star (z x) := by
-      apply Complex.ext <;> simp [two_mul]
-    rw [varyingMask_formula]
-    push_cast
-    change ((1 + ((z x).re : ℂ)) / 2) * z x = _
-    calc
-      _ = (2*z x + (2 * (((z x).re : ℝ) : ℂ)) * z x) * (1/4) := by ring
-      _ = _ := by
-        rw [hRe]
-        linear_combination (1/4 : ℂ) * hConj
-  constructor
-  · simp_rw [varyingMask_formula, div_eq_mul_inv, ← Finset.expect_mul,
-      Finset.expect_add_distrib, Fintype.expect_const, ← Complex.re_expect]
-    change (1 + (𝔼 x, z x).re) * (2 : ℝ)⁻¹ = 1/2
-    rw [hMean]
-    norm_num
-  · change (𝔼 x, ((varyingMask h x : ℝ) : ℂ) * z x) = 1/4
-    simp_rw [hPoly]
-    rw [← Finset.expect_mul, Finset.expect_add_distrib, Finset.expect_add_distrib,
-      ← Finset.mul_expect, Fintype.expect_const, hMean, hSq]
-    norm_num
-
-set_option maxHeartbeats 2000000 in
-/-- The degree-two recovery hypothesis from Round 5 fails even for unit source
-and mask. The upper comparison premise is essential in a replacement. -/
-theorem not_relativeRecoveryAt_one : ¬ RelativeRecoveryAt 1 := by
-  classical
-  intro recovery
-  obtain ⟨C,hC,hRec⟩ := recovery (1/2) (by norm_num) 2 le_rfl
-  let Q : ℝ := 8^C
-  have hQeq : (6 + 2 : ℝ)^C = Q := by norm_num [Q]
-  have hQ : 1 ≤ Q := one_le_pow₀ (by norm_num)
-  let a : ℝ := exp (-Q)/16
-  have ha : 0 < a := div_pos (exp_pos _) (by norm_num)
-  have ha1 : a ≤ 1 := by
-    have h : exp (-Q) ≤ 1 := exp_le_one_iff.mpr (by linarith)
-    dsimp [a]
-    linarith
-  let X := max 3 (max (exp Q) (a^4)⁻¹)
-  obtain ⟨N,hNceil,hP⟩ := Nat.exists_infinite_primes (⌈X⌉₊ + 1)
-  have hX : X < (N : ℝ) := by
-    have hh : ((⌈X⌉₊ + 1 : ℕ) : ℝ) ≤ N := by exact_mod_cast hNceil
-    have hh' := Nat.le_ceil X
-    push_cast at hh
-    linarith
-  have hN3 : (3 : ℝ) < N := (le_max_left _ _).trans_lt hX
-  have hN2 : 2 < N := by exact_mod_cast (show (2 : ℝ) < N by linarith)
-  let _ : Fact N.Prime := ⟨hP⟩
-  let _ : NeZero N := ⟨hP.ne_zero⟩
-  have hNpos : 0 < (N : ℝ) := by linarith
-  have hInv : (N : ℝ)⁻¹ ≤ a^4 := by
-    have h : (a^4)⁻¹ ≤ (N : ℝ) :=
-      (le_max_right (exp Q) _).trans ((le_max_right 3 _).trans hX.le)
-    have hi := inv_anti₀ (by positivity : 0 < (a^4)⁻¹) h
-    simpa only [inv_inv] using hi
-  have hRoot : sqrt ((N : ℝ)⁻¹) ≤ a^2 := by
-    rw [show a^2 = sqrt (a^4) by rw [show a^4 = (a^2)^2 by ring, sqrt_sq (sq_nonneg _)]]
-    exact sqrt_le_sqrt hInv
-  have hASq : a^4 ≤ a^2 := by
-    calc
-      a^4 = a^2*a^2 := by ring
-      _ ≤ a^2 := mul_le_of_le_one_right (sq_nonneg _)
-        (by simpa only [one_pow] using pow_le_pow_left₀ ha.le ha1 2)
-  have hProd (A B T : ZMod N → ℂ)
-      (hA : ∀ x, ‖A x‖ ≤ 1) (hB : ∀ y, ‖B y‖ ≤ 1) (hT : ∀ h, ‖T h‖ ≤ 1) :
-      ‖𝔼 h, 𝔼 x, A x * B (x+h) * (T h * quadraticPhase h x)‖ ≤ exp (-Q)/8 := by
-    have h := quadraticPhase_product_bound hN2 A B T hA hB hT
-    have h' := h.trans (add_le_add (hInv.trans hASq) hRoot)
-    have hBound : ‖𝔼 h, 𝔼 x, A x * B (x+h) * (T h * quadraticPhase h x)‖ ≤ 2*a := by
-      apply (pow_le_pow_iff_left₀ (norm_nonneg _) (by positivity) (by decide : 2 ≠ 0)).mp
-      nlinarith [sq_nonneg a]
-    simpa [a, show (2 : ℝ) * (exp (-Q)/16) = exp (-Q)/8 by ring] using hBound
-  have hExp : exp (-6) < 1/2 := by
-    have h : exp (-6) ≤ (7 : ℝ)⁻¹ := by
-      rw [exp_neg]
-      exact inv_anti₀ (by norm_num) (by linarith [add_one_le_exp (6 : ℝ)])
-    norm_num at h ⊢
-    linarith
-  let H := (Finset.univ : Finset (ZMod N)).erase 0
-  have hH (h : ZMod N) (hh : h ∈ H) : h ≠ 0 := (Finset.mem_erase.mp hh).1
-  have hHcard : exp (-6) * N < (H.card : ℝ) := by
-    have hCard : (H.card : ℝ) + 1 = N := by
-      exact_mod_cast (show H.card + 1 = N by
-        dsimp [H]
-        rw [← Nat.succ_eq_add_one, Finset.card_erase_of_mem (Finset.mem_univ _),
-          Finset.card_univ, ZMod.card]
-        omega)
-    nlinarith [mul_lt_mul_of_pos_right hExp hNpos]
-  have hOne : (1 : ℝ) ∈ Icc 0 (exp 6) := ⟨zero_le_one,one_le_exp (by norm_num)⟩
-  have hZero : (0 : ℝ) ∈ Icc 0 (exp 6) := ⟨le_rfl,exp_nonneg _⟩
-  have hV (h : ZMod N) (hh : h ∈ H) : Test 1 N 6 (varyingMask h) ∧
-      exp (-6) < (𝔼 x : ZMod N, (1-(1+1/2)*0)*1*varyingMask h x) := by
-    refine ⟨test_positiveCharacterMask le_rfl _ _ _, ?_⟩
-    simp only [mul_zero, sub_zero, mul_one, one_mul,
-      (varyingMask_moments hN2 (hH h hh)).1]
-    exact hExp
-  have hSize : exp ((6 + 2)^C) ≤ (N : ℝ) := by
-    rw [hQeq]
-    exact (le_max_left _ _).trans ((le_max_right 3 _).trans hX.le)
-  obtain ⟨H',q,δ,m,n,A,B,hSub,hq,hCost,hMany,hBudget,hA,hB,_,hRec⟩ :=
-    hRec N 6 (by norm_num) (hP.odd_of_ne_two (by omega)) hSize
-      (fun _ => 1) (fun _ => 0) (fun _ => 1)
-      (fun _ => hOne) (fun _ => hZero) (fun _ => hOne) H varyingMask hHcard hV
-  rw [hQeq] at hCost
-  have hqQ : q ≤ Q := by nlinarith [sq_nonneg q]
-  have hδ : δ ≤ 1/8 := by
-    have hCoeff : 3 ≤ 3 * exp (2*6) := by
-      have he : 1 ≤ exp (2*6) := one_le_exp (by norm_num)
-      linarith
-    have hExp : exp (-6) ≤ 1/7 := by
-      rw [exp_neg, one_div]
-      exact inv_anti₀ (by norm_num) (by linarith [add_one_le_exp (6 : ℝ)])
-    have h0 : 0 ≤ ((m : ℝ)*n)*exp (-q) := by positivity
-    by_contra! hh
-    have hm := mul_le_mul_of_nonneg_right hCoeff (by linarith : 0 ≤ δ)
-    linarith
-  have hConst (h : ZMod N) (hh : h ∈ H') :
-      ∃ l : Fin m × Fin n → ℝ, (∀ ij, l ij ∈ Icc 0 1) ∧
-        (𝔼 x, |varyingMask h x - ∑ ij, A ij.1 x*B ij.2 (x+h)*l ij|) ≤ δ := by
-    obtain ⟨L,hL,hError⟩ := hRec h hh
-    have hc (ij : Fin m × Fin n) (x : ZMod N) : L ij x = L ij 0 := by
-      obtain ⟨u,hu,he⟩ := hL ij
-      obtain ⟨c,hc⟩ : ∃ c : ℝ, ∀ t, u t = c := by simpa [Niltest] using hu.2
-      rw [he, he 0, hc, hc]
-    refine ⟨fun ij => L ij 0,fun ij => test_range (hL ij) 0,?_⟩
-    simpa only [hc] using hError
-  choose l hl hError using hConst
-  let T (ij : Fin m × Fin n) (h : ZMod N) : ℝ := if hh : h ∈ H' then l h hh ij else 0
-  have hT (ij : Fin m × Fin n) (h : ZMod N) : T ij h ∈ Icc 0 1 := by
-    unfold T
-    split
-    · exact hl _ _ _
-    · exact ⟨le_rfl,zero_le_one⟩
-  let M (h x : ZMod N) := ∑ ij, A ij.1 x * B ij.2 (x+h) * T ij h
-  have hM (h : ZMod N) (hh : h ∈ H') :
-      (𝔼 x, |varyingMask h x - M h x|) ≤ δ := by simpa [M,T,hh] using hError h hh
-  have hScore (h : ZMod N) (hh : h ∈ H') :
-      (1/8 : ℝ) ≤ (𝔼 x, ((M h x : ℝ) : ℂ) * quadraticPhase h x).re := by
-    have he := norm_expect_bound (fun x =>
-      ((varyingMask h x - M h x : ℝ) : ℂ) * quadraticPhase h x)
-    have hh' : ‖𝔼 x, ((varyingMask h x - M h x : ℝ) : ℂ) * quadraticPhase h x‖ ≤ δ := by
-      refine he.trans ?_
-      simpa only [norm_mul, Complex.norm_real, Real.norm_eq_abs, quadraticPhase,
-        AddChar.norm_apply, mul_one] using hM h hh
-    have he' := (Complex.re_le_norm _).trans hh'
-    push_cast at he'
-    simp only [sub_mul, Finset.expect_sub_distrib, (varyingMask_moments hN2 (hH h (hSub hh))).2,
-      Complex.sub_re] at he'
-    have hr : ((1/4 : ℂ)).re = 1/4 := by norm_num
-    rw [hr] at he'
-    linarith
-  have hLower : (H'.card : ℝ)/(N : ℝ)*(1/8) ≤
-      (𝔼 h, 𝔼 x, ((M h x : ℝ) : ℂ) * quadraticPhase h x).re := by
-    rw [Complex.re_expect, ← expect_finsetMask_mul_const]
-    apply Finset.expect_le_expect
-    intro h _
-    by_cases hh : h ∈ H'
-    · simpa [hh] using hScore h hh
-    · simp [M,T,hh]
-  let W (ij : Fin m × Fin n) := 𝔼 h, 𝔼 x,
-    (A ij.1 x : ℂ) * (B ij.2 (x+h) : ℂ) * ((T ij h : ℂ)*quadraticPhase h x)
-  have hW (ij : Fin m × Fin n) : (W ij).re ≤ exp (-Q)/8 := by
-    dsimp [W]
-    refine (Complex.re_le_norm _).trans (hProd
-      (fun x => (A ij.1 x : ℂ)) (fun y => (B ij.2 y : ℂ)) (fun h => (T ij h : ℂ)) ?_ ?_ ?_)
-    · intro x
-      simpa [abs_of_nonneg (hA ij.1 x).1] using (hA ij.1 x).2
-    · intro x
-      simpa [abs_of_nonneg (hB ij.2 x).1] using (hB ij.2 x).2
-    · intro h
-      simpa [abs_of_nonneg (hT ij h).1] using (hT ij h).2
-  have hUpper : (𝔼 h, 𝔼 x, ((M h x : ℝ) : ℂ) * quadraticPhase h x).re ≤
-      ((m : ℝ)*n)*(exp (-Q)/8) := by
-    have hEq :
-        (𝔼 h, 𝔼 x, ((M h x : ℝ) : ℂ) * quadraticPhase h x) =
-        ∑ ij, W ij := by
-      simp only [W, M, Complex.ofReal_sum, Complex.ofReal_mul, Finset.sum_mul]
-      simp_rw [Finset.expect_sum_comm]
-      refine Finset.sum_congr rfl (fun _ _ => Finset.expect_congr rfl (fun _ _ =>
-        Finset.expect_congr rfl (fun _ _ => by ring)))
-    rw [hEq, Complex.re_sum]
-    calc
-      _ ≤ ∑ _ij : Fin m × Fin n, (exp (-Q)/8) := Finset.sum_le_sum fun ij _ => hW ij
-      _ = _ := by simp [Fintype.card_prod]
-  have hContr : ((m : ℝ)*n)*(exp (-Q)/8) < (H'.card : ℝ)/(N : ℝ)*(1/8) := by
-    have h := (lt_div_iff₀ hNpos).mpr hMany
-    have h' := mul_lt_mul_of_pos_right h (by norm_num : (0 : ℝ) < 1/8)
-    calc
-      _ ≤ ((m : ℝ)*n)*(exp (-q)/8) :=
-        mul_le_mul_of_nonneg_left
-          (div_le_div_of_nonneg_right (exp_le_exp.mpr (neg_le_neg hqQ)) (by norm_num))
-          (by positivity)
-      _ = ((m : ℝ)*n)*exp (-q)*(1/8) := by ring
-      _ < _ := h'
-  exact (not_lt_of_ge (hLower.trans hUpper)) hContr
-
-/-- A lower-degree violation after multiplying the two sites by a fixed pair
-of positive factors. Only the signed scores need to survive localization. -/
-def RelativeLowerWitnessAt (r : ℕ) : Prop :=
-  ∀ e ∈ Ioo (0 : ℝ) 1, ∀ D : ℕ, 2 ≤ D → ∃ C : ℕ, 2 ≤ C ∧
-    ∀ (N : ℕ) [NeZero N] (b : ℝ), 2 ≤ b → Odd N → exp ((b+2)^C) ≤ N →
-    ∀ f g J : ZMod N → ℝ,
-      (∀ x, f x ∈ Icc 0 (exp b)) → (∀ x, g x ∈ Icc 0 (exp b)) →
-      (∀ x, J x ∈ Icc 0 (exp b)) →
-      (∀ v, Test (r+1) N ((b+2)^C) v →
-        (𝔼 x, (f x-g x)*v x) ≤ exp (-((b+2)^C))) →
-      ∀ (H : Finset (ZMod N)) (V : ZMod N → ZMod N → ℝ),
-      exp (-b)*N < (H.card : ℝ) →
-      (∀ h ∈ H, Test r N b (V h) ∧
-        exp (-b) < (𝔼 x, (f x-(1+e)*g x)*J (x+h)*V h x)) →
-      ∃ (q : ℝ) (A B : ZMod N → ℝ) (H' : Finset (ZMod N)),
-        b ≤ q ∧ (q+2)^D ≤ (b+2)^C ∧ H' ⊆ H ∧ exp (-q)*N < (H'.card : ℝ) ∧
-        (∀ x, A x ∈ Icc 0 1) ∧ (∀ x, B x ∈ Icc 0 1) ∧
-        (∀ v, Test r N ((q+2)^D) v →
-          Test (r+1) N ((b+2)^C) (fun x => A x*v x)) ∧
-        ∀ h ∈ H', ∃ L, Test (r-1) N q L ∧
-          exp (-q) < (𝔼 x, (f x-(1+e)*g x)*J (x+h)*(A x*B (x+h)*L x))
-
-theorem relativeComparison_next_of_lower_witness {r : ℕ} (hPrev : RelativeComparisonAt r)
-    (hRecover : RelativeLowerWitnessAt r) : RelativeComparisonAt (r+1) := by
-  classical
-  intro e he
-  obtain ⟨D,hD,hPrev⟩ := hPrev e he
-  obtain ⟨C,hC,hRecover⟩ := hRecover e he D hD
-  refine ⟨C,hC,?_⟩
-  intro N _ b hb ho hN f g J hf hg hJ hUpper
-  let H := Finset.univ.filter (fun h : ZMod N => ∃ v,
-    Test r N b v ∧ exp (-b) < (𝔼 x, (f x-(1+e)*g x)*J (x+h)*v x))
-  have hBad (h : ZMod N) (hh : h ∈ H) :
-      ∃ v, Test r N b v ∧ exp (-b) < (𝔼 x, (f x-(1+e)*g x)*J (x+h)*v x) :=
-    (Finset.mem_filter.mp hh).2
-  refine ⟨H, ?_, ?_⟩
-  · by_contra! hLarge
-    let V (h : ZMod N) := if hh : h ∈ H then Classical.choose (hBad h hh) else fun _ => 0
-    have hV (h : ZMod N) (hh : h ∈ H) :
-        Test r N b (V h) ∧ exp (-b) < (𝔼 x, (f x-(1+e)*g x)*J (x+h)*V h x) := by
-      simpa only [V,dif_pos hh] using Classical.choose_spec (hBad h hh)
-    obtain ⟨q,A,B,H',hbq,hCost,_,hMany,hA,hB,hTest,hL⟩ :=
-      hRecover N b hb ho hN f g J hf hg hJ hUpper H V hLarge hV
-    have hF (u w : ZMod N → ℝ) (hu : ∀ x, u x ∈ Icc 0 (exp b))
-        (hw : ∀ x, w x ∈ Icc 0 1) (x : ZMod N) : u x*w x ∈ Icc 0 (exp q) :=
-      ⟨mul_nonneg (hu x).1 (hw x).1, (mul_le_of_le_one_right (hu x).1 (hw x).2).trans
-        ((hu x).2.trans (exp_le_exp.mpr hbq))⟩
-    have hUpper' (v : ZMod N → ℝ) (hv : Test r N ((q+2)^D) v) :
-        (𝔼 x, (f x*A x-g x*A x)*v x) ≤ exp (-((q+2)^D)) := by
-      calc
-        _ = (𝔼 x, (f x-g x)*(A x*v x)) := Finset.expect_congr rfl fun _ _ => by ring
-        _ ≤ _ := (hUpper _ (hTest v hv)).trans (exp_le_exp.mpr (neg_le_neg hCost))
-    obtain ⟨E,hE,hGood⟩ := hPrev N q (hb.trans hbq) ho ((exp_le_exp.mpr hCost).trans hN)
-      (fun x => f x*A x) (fun x => g x*A x) (fun x => J x*B x)
-      (hF f A hf hA) (hF g A hg hA) (hF J B hJ hB) hUpper'
-    have hSub : H' ⊆ E := by
-      intro h hh
-      by_contra hn
-      obtain ⟨L,hTestL,hScore⟩ := hL h hh
-      apply (not_lt_of_ge (hGood h hn L hTestL))
-      refine hScore.trans_eq (Finset.expect_congr rfl fun _ _ => ?_)
-      ring
-    exact (not_lt_of_ge ((by exact_mod_cast Finset.card_le_card hSub :
-      (H'.card : ℝ) ≤ E.card).trans hE)) hMany
-  · intro h hh v hv
-    apply le_of_not_gt
-    intro hgt
-    have hr : r+1-1 = r := by omega
-    exact hh (Finset.mem_filter.mpr ⟨Finset.mem_univ _,v,hr ▸ hv,hgt⟩)
-
-
-/-- The original recovery premise can follow from the parent inverse premise
-only when that inverse premise is false. -/
-theorem inverse_implies_positive_recovery_iff :
-    (CyclicInverse → ∀ r ≥ 1, RelativeRecoveryAt r) ↔ ¬ CyclicInverse := by
-  constructor
-  · exact fun recover inverse => not_relativeRecoveryAt_one (recover inverse 1 le_rfl)
-  · exact fun noInverse inverse => (noInverse inverse).elim
-
-/-- Comparison itself implies the proposed signed witness assertion. In
-that direction every collection of purported violating shifts is too small. -/
-theorem lower_witness_of_relative_comparison {r : ℕ}
-    (comparison : RelativeComparisonAt (r+1)) : RelativeLowerWitnessAt r := by
-  intro e he D hD
-  obtain ⟨C, hC, compare⟩ := comparison e he
-  refine ⟨C, hC, ?_⟩
-  intro N _ b hb ho hN f g J hf hg hJ hUpper H V hMany hV
-  obtain ⟨E, hE, hGood⟩ := compare N b hb ho hN f g J hf hg hJ hUpper
-  have hSub : H ⊆ E := by
-    intro h hh
-    by_contra nh
-    obtain ⟨hv, hs⟩ := hV h hh
-    have hv' : Test (r+1-1) N b (V h) := by simpa using hv
-    exact (not_lt_of_ge (hGood h nh _ hv')) hs
-  have hCard : (H.card : ℝ) ≤ E.card := by exact_mod_cast Finset.card_le_card hSub
-  exact ((not_lt_of_ge (hCard.trans hE)) hMany).elim
-
-theorem signed_witness_iff_next_comparison {r : ℕ} (base : RelativeComparisonAt r) :
-    RelativeLowerWitnessAt r ↔ RelativeComparisonAt (r+1) :=
-  ⟨relativeComparison_next_of_lower_witness base, lower_witness_of_relative_comparison⟩
-
-/-- The loss going from an averaged comparison to a common exceptional set
-is reversible at polynomial budget. -/
-theorem bilinear_of_relative_comparison_one (comparison : RelativeComparisonAt 1) :
-    RelativeBilinearAtOne := by
-  classical
-  intro e he
-  obtain ⟨D, hD, compare⟩ := comparison e he
-  refine ⟨2*D, by omega, ?_⟩
-  intro N _ b hb ho hN f g hf hg hUpper U H hU
-  let q := 5*b
-  have hbq : b ≤ q := by dsimp [q]; linarith
-  have hq : 2 ≤ q := hb.trans hbq
-  have hCost : (q+2)^D ≤ (b+2)^(2*D) := by
-    rw [pow_mul]
-    apply pow_le_pow_left₀ (by linarith)
-    dsimp [q]
-    nlinarith [sq_nonneg (b-2)]
-  have hqExp : exp b ≤ exp q := exp_le_exp.mpr hbq
-  have hUq (x : ZMod N) : U x ∈ Icc 0 (exp q) :=
-    ⟨(hU x).1, (hU x).2.trans (one_le_exp (by linarith))⟩
-  obtain ⟨E, hE, hGood⟩ := compare N q hq ho ((exp_le_exp.mpr hCost).trans hN)
-    f g U (fun x => ⟨(hf x).1, (hf x).2.trans hqExp⟩)
-    (fun x => ⟨(hg x).1, (hg x).2.trans hqExp⟩) hUq
-    (fun v hv => (hUpper v (hv.mono hCost)).trans (exp_le_exp.mpr (neg_le_neg hCost)))
-  let score (h : ZMod N) := 𝔼 x, (f x-(1+e)*g x)*U (x+h)
-  have hEvery (h : ZMod N) : score h ≤ exp b := by
-    unfold score
-    refine (Finset.expect_le_expect fun x _ => ?_).trans_eq (Fintype.expect_const _)
-    have hSmall : f x-(1+e)*g x ≤ exp b :=
-      (sub_le_self _ (mul_nonneg (by linarith [he.1]) (hg x).1)).trans (hf x).2
-    exact (mul_le_mul_of_nonneg_right hSmall (hU (x+h)).1).trans
-      (mul_le_of_le_one_right (exp_nonneg _) (hU (x+h)).2)
-  have hNotE (h : ZMod N) (hh : h ∉ E) : score h ≤ exp (-q) := by
-    simpa only [score, mul_one] using hGood h hh _ (constant_test 0 N hq
-      (c := 1) ⟨zero_le_one, le_rfl⟩)
-  have hPts (h : ZMod N) :
-      indicatorMask H h * score h ≤ exp (-q) + (if h ∈ E then exp b else 0) := by
-    by_cases hH : h ∈ H
-    · by_cases hh : h ∈ E
-      · simpa [indicatorMask, hH, hh] using (hEvery h).trans (le_add_of_nonneg_left (exp_nonneg _))
-      · simpa [indicatorMask, hH, hh] using hNotE h hh
-    · rw [show indicatorMask H h = 0 by simp [indicatorMask, hH], zero_mul]
-      positivity
-  change (𝔼 h, indicatorMask H h * score h) ≤ _
-  refine (Finset.expect_le_expect fun h _ => hPts h).trans ?_
-  rw [Finset.expect_add_distrib, Fintype.expect_const, expect_finsetMask_mul_const]
-  have hNpos : 0 < (N : ℝ) := by exact_mod_cast Nat.pos_of_ne_zero (NeZero.ne N)
-  have hDens : (E.card : ℝ) / N ≤ exp (-q) := (div_le_iff₀ hNpos).mpr hE
-  calc
-    _ ≤ exp (-q) + exp (-q)*exp b :=
-      add_le_add le_rfl (mul_le_mul_of_nonneg_right hDens (exp_nonneg _))
-    _ ≤ exp (-q+b) + exp (-q+b) := by
-      rw [← exp_add]
-      exact add_le_add (exp_le_exp.mpr (by linarith : -q ≤ -q+b)) le_rfl
-    _ ≤ exp (-(3*b)) := by
-      have h2 : 2 ≤ exp b := by linarith [add_one_le_exp b]
-      rw [← two_mul]
-      refine (mul_le_mul_of_nonneg_right h2 (exp_nonneg _)).trans_eq ?_
-      rw [← exp_add]
-      congr 1
-      dsimp [q]
-      ring
-
-theorem bilinear_iff_relative_comparison_one :
-    RelativeBilinearAtOne ↔ RelativeComparisonAt 1 :=
-  ⟨relativeComparison_one_of_bilinear, bilinear_of_relative_comparison_one⟩
-
-
-/-- With the degree-one premise retained, the full signed-witness split asks
-for exactly the relative comparison family under the inverse assumption. -/
-theorem signed_split_iff_relative_family :
-    (RelativeBilinearAtOne ∧ (CyclicInverse → ∀ r ≥ 1, RelativeLowerWitnessAt r)) ↔
-    (RelativeComparisonAt 1 ∧ (CyclicInverse → ∀ s ≥ 1, RelativeComparisonAt s)) := by
-  constructor
-  · rintro ⟨bilinear, recover⟩
-    have base := relativeComparison_one_of_bilinear bilinear
-    refine ⟨base, fun inverse s hs => ?_⟩
-    induction s, hs using Nat.le_induction with
-    | base => exact base
-    | succ r hr ih => exact relativeComparison_next_of_lower_witness ih (recover inverse r hr)
-  · rintro ⟨base, compare⟩
-    exact ⟨bilinear_of_relative_comparison_one base, fun inverse r hr =>
-      lower_witness_of_relative_comparison (compare inverse (r+1) (by omega))⟩
 
 end Erdos142A5.Round3
 
@@ -1344,10 +399,6 @@ noncomputable def triangularTent {d : ℕ} (P : (i : Fin d) → (Fin i → ℤ) 
     (z : Fin d → ℤ) : ℝ :=
   ∏ i, unitTent ((z i : ℝ) - P i (fun j => z (j.castLE i.2.le)))
 
-theorem triangularTent_nonneg {d : ℕ} (P : (i : Fin d) → (Fin i → ℤ) → ℝ)
-    (z : Fin d → ℤ) : 0 ≤ triangularTent P z :=
-  Finset.prod_nonneg fun _ _ => (unitTent_mem _).1
-
 theorem tsum_triangularTent {d : ℕ} (P : (i : Fin d) → (Fin i → ℤ) → ℝ) :
     (∑' z : Fin d → ℤ, ENNReal.ofReal (triangularTent P z)) = 1 := by
   induction d with
@@ -1373,9 +424,7 @@ theorem tsum_triangularTent {d : ℕ} (P : (i : Fin d) → (Fin i → ℤ) → �
           have hz : (fun j : Fin i.succ => e (k,z) (j.castLE i.succ.2.le)) =
                 Fin.cons (α := fun _ => ℤ) k (fun j : Fin i => z (j.castLE i.2.le)) := by
             funext j
-            refine Fin.cases ?_ (fun j => ?_) j
-            · rfl
-            · rfl
+            refine Fin.cases ?_ (fun j => ?_) j <;> rfl
           rw [hz]
           rfl
       calc
@@ -1449,8 +498,6 @@ theorem quarter_partition {d : ℕ} (P : (i : Fin d) → (Fin i → ℤ) → ℝ
     ring
   simp only [T, hz, hcast]
   ring
-
-
 
 private noncomputable def boxTent {d : ℕ} (z : Fin d → ℝ) : ℝ :=
   ∏ i, unitTent (4*z i)
@@ -1612,29 +659,6 @@ namespace Erdos142A5.Round3
 open Erdos142A5 Real Set
 open scoped BigOperators NNReal ZMod
 
-private theorem fourier_abs_sum_correlation {N : ℕ} [NeZero N] (S U : ZMod N → ℂ)
-    (hS : ∀ x, ‖S x‖ ≤ 1) (hU : ∀ x, ‖U x‖ ≤ 1) :
-    (∑ k, ‖cyclicFourier (fun x => 𝔼 h, S h * U (h+x)) k‖) ≤ 1 := by
-  have hp (W : ZMod N → ℂ) (hW : ∀ x, ‖W x‖ ≤ 1) :
-      (∑ k, ‖cyclicFourier W k‖^2) ≤ 1 := by
-    rw [cyclicFourier_parseval]
-    exact (Finset.expect_le_expect fun x _ => by
-      simpa only [one_pow] using pow_le_pow_left₀ (norm_nonneg _) (hW x) 2).trans_eq
-        (Fintype.expect_const _)
-  have hS' : (∑ k, ‖cyclicFourier S (-k)‖^2) ≤ 1 := by
-    refine le_trans (le_of_eq ?_) (hp S hS)
-    exact Fintype.sum_equiv (Equiv.neg _) _ _ (fun _ => rfl)
-  have hcs := Finset.sum_mul_sq_le_sq_mul_sq Finset.univ
-    (fun k => ‖cyclicFourier S (-k)‖) (fun k => ‖cyclicFourier U k‖)
-  have hprod :
-      (∑ k, ‖cyclicFourier S (-k)‖^2) * (∑ k, ‖cyclicFourier U k‖^2) ≤ 1 := by
-    exact mul_le_one₀ hS' (Finset.sum_nonneg fun _ _ => sq_nonneg _) (hp U hU)
-  simp only [cyclicFourier_corr, norm_mul]
-  apply (pow_le_pow_iff_left₀ (Finset.sum_nonneg fun _ _ => by positivity)
-    zero_le_one (by decide : 2 ≠ 0)).mp
-  rw [one_pow]
-  exact hcs.trans hprod
-
 private theorem character_mask_as_affine {N : ℕ} [NeZero N] (k : ZMod N) (i j : Bool) (x : ZMod N) :
     positiveCharacterMask k i j x = trigonometricMask i j (-(k.val : ℝ) / N * (x.val : ℝ)) := by
   let a : ℝ := -(k.val : ℝ) / N
@@ -1690,65 +714,6 @@ theorem spectrum_of_chart_upper_near_mean {N : ℕ} [NeZero N] {R t : ℝ}
   have hs := spectrum_of_positive_masks r hMean
     (chart_upper_character_mask hR r hUpper) k
   linarith
-
-/-- The relative degree-one bilinear estimate at the quadratic chart budget
-on the region where the signed mean has a small deficit. -/
-theorem degree_one_bilinear_near_mean {N : ℕ} [NeZero N] {b e : ℝ}
-    (hb : 2 ≤ b) (he : 0 ≤ e) (f g U : ZMod N → ℝ) (H : Finset (ZMod N))
-    (hg : ∀ x, 0 ≤ g x) (hU : ∀ x, U x ∈ Icc 0 1)
-    (hMean : -(exp (-(3*b))/4) ≤ 𝔼 x, (f x-g x))
-    (hUpper : ∀ v, Chart 1 N ((b+2)^2) v →
-      (𝔼 x, (f x-g x)*v x) ≤ exp (-((b+2)^2))) :
-    (𝔼 h, indicatorMask H h * (𝔼 x, (f x-(1+e)*g x)*U (x+h))) ≤ exp (-(3*b)) := by
-  classical
-  let r (x : ZMod N) := f x-g x
-  let K (x : ZMod N) := 𝔼 h, indicatorMask H h * U (h+x)
-  have hR : 10 ≤ (b+2)^2 := by nlinarith [sq_nonneg (b-2)]
-  have hGap : 3*b+8 ≤ (b+2)^2 := by nlinarith [sq_nonneg (b-2)]
-  have hSpec := spectrum_of_chart_upper_near_mean hR hGap r hMean hUpper
-  have hNorm : (∑ k, ‖cyclicFourier (fun x => (K x : ℂ)) k‖) ≤ 1 := by
-    simp only [K, Complex.ofReal_expect, Complex.ofReal_mul]
-    refine fourier_abs_sum_correlation (fun h => (indicatorMask H h : ℂ)) (fun x => (U x : ℂ)) ?_ ?_
-    · intro h
-      have hh := indicatorMask_mem H h
-      simpa [abs_of_nonneg hh.1] using hh.2
-    · intro x
-      simpa [abs_of_nonneg (hU x).1] using (hU x).2
-  have hFourier : (𝔼 x, (r x : ℂ)*(K x : ℂ)) =
-      ∑ k, cyclicFourier (fun x => (r x : ℂ)) (-k) * cyclicFourier (fun x => (K x : ℂ)) k := by
-    conv_lhs => arg 2; ext x; rw [← cyclicFourier_inverse (fun x => (K x : ℂ)) x]
-    simp only [Finset.mul_sum, Finset.expect_sum_comm]
-    refine Finset.sum_congr rfl fun k _ => ?_
-    simp_rw [← mul_assoc]
-    rw [← Finset.expect_mul]
-    congr 1
-    exact Finset.expect_congr rfl (fun x _ => by simp [mul_comm])
-  calc
-    _ ≤ 𝔼 h, indicatorMask H h * (𝔼 x, r x * U (x+h)) := by
-      refine Finset.expect_le_expect fun h _ => mul_le_mul_of_nonneg_left ?_ (indicatorMask_mem H h).1
-      refine Finset.expect_le_expect fun x _ => mul_le_mul_of_nonneg_right ?_ (hU _).1
-      dsimp [r]
-      nlinarith [mul_nonneg he (hg x)]
-    _ = 𝔼 x, r x * K x := by
-      simp only [K, Finset.mul_expect]
-      rw [Finset.expect_comm]
-      exact Finset.expect_congr rfl fun x _ => Finset.expect_congr rfl fun h _ => by
-        rw [add_comm x h]
-        ring
-    _ ≤ ‖𝔼 x, (r x : ℂ)*(K x : ℂ)‖ := by
-      simpa only [Complex.re_expect, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im,
-        mul_zero, sub_zero] using (Complex.re_le_norm (𝔼 x, (r x : ℂ)*(K x : ℂ)))
-    _ ≤ exp (-(3*b)) := by
-      rw [hFourier]
-      refine (norm_sum_le _ _).trans ?_
-      calc
-        _ ≤ ∑ k, exp (-(3*b)) * ‖cyclicFourier (fun x => (K x : ℂ)) k‖ := by
-          refine Finset.sum_le_sum fun k _ => ?_
-          rw [norm_mul]
-          exact mul_le_mul_of_nonneg_right (hSpec (-k)) (norm_nonneg _)
-        _ ≤ _ := by
-          rw [← Finset.mul_sum]
-          exact mul_le_of_le_one_right (exp_nonneg _) hNorm
 
 /-- The degree-one chart comparison with the threshold allowed by the
 second-moment estimate. The conclusion is for the parent's translated tests. -/
@@ -1894,7 +859,6 @@ theorem weightedSlots_aeval {ι κ : Type*} {w : ι → ℕ} {w' : κ → ℕ}
   change (C (coeff m P) * ∏ i ∈ m.support, v i ^ m i) ∈ weightedSlots w' n
   rw [C_mul']
   exact (weightedSlots w' n).smul_mem _ (weightedSlots_mono hW hprod)
-
 
 private noncomputable def chartTerm {d : ℕ}
     (P : (i : Fin d) → MvPolynomial (Unit ⊕ Fin i) ℝ)
@@ -2364,8 +1328,6 @@ theorem Chart.carry_charts {s N : ℕ} [NeZero N] (hs : 0 < s)
       rw [add_sub_assoc]
     rwa [he] at h'
 
-
-
 private def splitSlots (V : Type*) (d e : ℕ) :
     ((Fin d → V) × (Fin e → V)) ≃ (Fin (d+e) → V) where
   toFun p := Fin.addCases p.1 p.2
@@ -2536,14 +1498,6 @@ namespace Erdos142A5.Round7
 open Erdos142A5 Erdos142A5.Round3 Real Set
 open scoped BigOperators NNReal
 
-/-- A bounded mask specified on a small number of cyclic linear phases. -/
-def AffineMask {N : ℕ} [NeZero N] (b : ℝ) (J : ZMod N → ℝ) : Prop :=
-  ∃ (d : ℕ) (L : ℝ≥0) (a : Fin d → ℝ) (F : (Fin d → ℝ) → ℝ),
-    (d : ℝ) ≤ b ∧ (L : ℝ) ≤ exp b ∧ (∀ i, ∃ k : ℤ, a i * N = k) ∧
-    (∀ z, F z ∈ Icc 0 1) ∧ LipschitzWith L F ∧
-    (∀ (y : Fin d → ℝ) (k : Fin d → ℤ), F (fun i => y i + (k i : ℝ)) = F y) ∧
-    ∀ x, J x = exp b * F (fun i => a i * (x.val : ℝ))
-
 private theorem four_le_exp_two : (4 : ℝ) ≤ exp 2 := by
   have h2 : (2 : ℝ) ≤ exp 1 := by linarith [add_one_le_exp (1 : ℝ)]
   calc
@@ -2551,139 +1505,10 @@ private theorem four_le_exp_two : (4 : ℝ) ≤ exp 2 := by
     _ ≤ exp (1:ℝ)^2 := pow_le_pow_left₀ (by norm_num) h2 2
     _ = exp 2 := by rw [← exp_nat_mul]; norm_num
 
-private theorem affineMask_charts {N : ℕ} [NeZero N] {b : ℝ}
-    (hb : 2 ≤ b) (J : ZMod N → ℝ) (hMask : AffineMask b J) :
-    ∃ (d : ℕ) (W : ZMod N → (Fin d → Fin 4) → ZMod N → ℝ),
-      (4 : ℝ)^d ≤ exp (2*b) ∧ (∀ h j, Chart 1 N (2*b+3) (W h j)) ∧
-      ∀ h x, J (x+h) = exp b * ∑ j, W h j x := by
-  classical
-  obtain ⟨d, L, a, F, hd, hL, hInt, hF, hLip, hPeriodic, hJ⟩ := hMask
-  choose k hk using hInt
-  have h2 : (2 : ℝ) ≤ exp 1 := by linarith [add_one_le_exp (1 : ℝ)]
-  have h8 : (8 : ℝ) ≤ exp 3 := by
-    rw [show (3 : ℝ) = 1+2 by norm_num, exp_add]
-    nlinarith [mul_le_mul h2 four_le_exp_two (show (0 : ℝ) ≤ 4 by norm_num) (exp_nonneg 1)]
-  have hExpBound : 2 + ((4*d+L : ℝ≥0) : ℝ) ≤ exp (b+3) := by
-    push_cast
-    rw [exp_add]
-    have hb1 := add_one_le_exp b
-    have ht := mul_le_mul_of_nonneg_left h8 (exp_nonneg b)
-    linarith
-  have hChart : (d : ℝ) + log (2 + ((4*d+L : ℝ≥0) : ℝ)) ≤ 2*b+3 := by
-    have hh := log_le_log (by positivity : 0 < 2 + ((4*d+L : ℝ≥0) : ℝ)) hExpBound
-    rw [log_exp] at hh
-    linarith
-  have hCount : (4 : ℝ)^d ≤ exp (2*b) := by
-    calc
-      _ ≤ exp (2:ℝ)^d := pow_le_pow_left₀ (by norm_num) four_le_exp_two d
-      _ = exp (2*(d : ℝ)) := by rw [← exp_nat_mul]; congr 1; ring
-      _ ≤ _ := exp_le_exp.mpr (by linarith)
-  have hShift (x h : ZMod N) :
-      F (fun i => a i * ((x+h).val : ℝ)) =
-        F (fun i => a i * (x.val : ℝ) + a i * (h.val : ℝ)) := by
-    by_cases hlt : x.val + h.val < N
-    · simp only [ZMod.val_add_of_lt hlt, Nat.cast_add, mul_add]
-    have hval : ((x+h).val : ℤ) = (x.val : ℤ) + h.val - N := by
-      have hh := ZMod.val_add_val_of_le (le_of_not_gt hlt)
-      omega
-    have hvalR := congrArg (fun z : ℤ => (z : ℝ)) hval
-    push_cast at hvalR
-    have harg : (fun i => a i * ((x+h).val : ℝ)) =
-        (fun i => (a i * (x.val : ℝ) + a i * (h.val : ℝ)) + ((-k i : ℤ) : ℝ)) := by
-      funext i
-      rw [hvalR, mul_sub, mul_add, hk, Int.cast_neg, sub_eq_add_neg]
-    rw [harg, hPeriodic]
-  have hFor (h : ZMod N) : ∃ W : (Fin d → Fin 4) → ZMod N → ℝ,
-      (∀ j, Chart 1 N (2*b+3) (W j)) ∧ ∀ x, J (x+h) = exp b * ∑ j, W j x := by
-    obtain ⟨W, hW, hVal⟩ := affine_torus_chart_partition (N := N) le_rfl F L a
-      (fun i => a i * (h.val : ℝ)) hF hLip hPeriodic
-    refine ⟨W, fun j => (hW j).mono hChart, fun x => ?_⟩
-    rw [hJ, hShift, hVal]
-  choose W hW hVal using hFor
-  exact ⟨d, W, hCount, hW, hVal⟩
-
-private theorem affineMask_mul_chart_score {N s : ℕ} [NeZero N] {b R q : ℝ}
-    (hs : 1 ≤ s) (hb : 2 ≤ b) (r J v : ZMod N → ℝ) (hMask : AffineMask b J) (h : ZMod N)
-    (hv : Chart s N q v) (hR : (2*b+3)+q ≤ R)
-    (hUpper : ∀ W, Chart s N R W → (𝔼 x, r x*W x) ≤ exp (-R)) :
-    (𝔼 x, r x*J (x+h)*v x) ≤ exp (3*b-R) := by
-  classical
-  obtain ⟨d, W, hCount, hW, hVal⟩ := affineMask_charts hb J hMask
-  have hP (j : Fin d → Fin 4) : Chart s N R (fun x => W h j x * v x) :=
-    ((hW h j).mul_degree_one hs hv).mono hR
-  have hEq : (𝔼 x, r x*J (x+h)*v x) = exp b * ∑ j, (𝔼 x, r x*(W h j x * v x)) := by
-    rw [← Finset.expect_sum_comm, Finset.mul_expect]
-    apply Finset.expect_congr rfl
-    intro x _
-    rw [hVal, Finset.mul_sum]
-    simp only [Finset.mul_sum, Finset.sum_mul]
-    exact Finset.sum_congr rfl (fun _ _ => by ring)
-  rw [hEq]
-  calc
-    _ ≤ exp b * ∑ _j : Fin d → Fin 4, exp (-R) :=
-      mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun j _ => hUpper _ (hP j)) (exp_nonneg _)
-    _ = exp b * ((4 : ℝ)^d * exp (-R)) := by simp [Fintype.card_pi]
-    _ ≤ exp b * (exp (2*b) * exp (-R)) :=
-      mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right hCount (exp_nonneg _)) (exp_nonneg _)
-    _ = _ := by rw [← exp_add, ← exp_add]; congr 1; ring
-
-/-- The affine-mask branch of degree-one comparison already works at the
-quadratic budget, without any restriction on the size of the cyclic group. -/
-theorem translated_degree_one_affine_mask {N : ℕ} [NeZero N] {b e : ℝ}
-    (hb : 2 ≤ b) (he : 0 ≤ e) (f g J : ZMod N → ℝ) (hg : ∀ x, 0 ≤ g x)
-    (hMask : AffineMask b J)
-    (hUpper : ∀ v, Chart 1 N ((b+2)^2) v →
-      (𝔼 x, (f x-g x)*v x) ≤ exp (-((b+2)^2))) :
-    ∀ h v, Chart 0 N b v →
-      (𝔼 x, (f x-(1+e)*g x)*J (x+h)*v (h+x)) ≤ exp (-b) := by
-  intro h v hv
-  obtain ⟨c, hc, hvconst⟩ := hv.degreeZero
-  let r (x : ZMod N) := f x-g x
-  have hBudget : (2*b+3)+2 ≤ (b+2)^2 := by nlinarith [sq_nonneg b]
-  have hOnes : Chart 1 N 2 (fun _ => 1) :=
-    constant_chart le_rfl ⟨zero_le_one, le_rfl⟩ _ fun _ => rfl
-  have hOne : (𝔼 x, r x * J (x+h)) ≤ exp (-b) := by
-    have hh := affineMask_mul_chart_score le_rfl hb r J (fun _ => 1) hMask h hOnes hBudget hUpper
-    simp only [mul_one] at hh
-    exact hh.trans (exp_le_exp.mpr (by nlinarith [sq_nonneg b]))
-  have hJ (x : ZMod N) : 0 ≤ J x := by
-    obtain ⟨d,L,a,F,_,_,_,hF,_,_,hEq⟩ := hMask
-    rw [hEq]
-    exact mul_nonneg (exp_nonneg _) (hF _).1
-  calc
-    _ ≤ 𝔼 x, r x * J (x+h) * c := by
-      refine Finset.expect_le_expect fun x _ => ?_
-      rw [hvconst]
-      refine mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right ?_ (hJ _)) hc.1
-      dsimp [r]
-      nlinarith [mul_nonneg he (hg x)]
-    _ = (𝔼 x, r x * J (x+h)) * c := (Finset.expect_mul ..).symm
-    _ ≤ exp (-b) * c := mul_le_mul_of_nonneg_right hOne hc.1
-    _ ≤ _ := mul_le_of_le_one_right (exp_nonneg _) hc.2
-
 /-- The normalized mask is a positive sum of degree-one charts. -/
 def FirstDegreeMask {N : ℕ} [NeZero N] (b : ℝ) (J : ZMod N → ℝ) : Prop :=
   ∃ (m : ℕ) (W : Fin m → ZMod N → ℝ), (m : ℝ) ≤ exp (2*b) ∧
     (∀ j, Chart 1 N (2*b+3) (W j)) ∧ ∀ x, J x = exp b * ∑ j, W j x
-
-theorem firstDegreeMask_of_affine {N : ℕ} [NeZero N] {b : ℝ} (hb : 2 ≤ b)
-    {J : ZMod N → ℝ} (hMask : AffineMask b J) : FirstDegreeMask b J := by
-  classical
-  obtain ⟨d, W, hCount, hW, hVal⟩ := affineMask_charts hb J hMask
-  let e := (Fintype.equivFin (Fin d → Fin 4)).symm
-  refine ⟨Fintype.card (Fin d → Fin 4), fun j => W 0 (e j), ?_, fun j => hW 0 (e j), ?_⟩
-  · simpa [Fintype.card_pi] using hCount
-  · intro x
-    rw [Fintype.sum_equiv e _ (fun j => W 0 j x) (fun _ => rfl)]
-    simpa only [add_zero] using hVal 0 x
-
-theorem firstDegreeMask_of_chart {N : ℕ} [NeZero N] {b : ℝ} {V : ZMod N → ℝ}
-    (hb : 2 ≤ b) (hv : Chart 1 N (2*b+3) V) :
-    FirstDegreeMask b (fun x => exp b * V x) := by
-  refine ⟨1, fun _ => V, ?_, fun _ => hv, ?_⟩
-  · simpa only [Nat.cast_one] using one_le_exp (by linarith : 0 ≤ 2*b)
-  · intro x
-    simp
 
 private theorem translated_chart_score {N s : ℕ} [NeZero N] {b e R q η : ℝ}
     (hs : 1 ≤ s) (he : 0 ≤ e) (hη : 0 < η) (hη' : η ≤ 1)
@@ -2804,27 +1629,14 @@ theorem translated_comparison_first_degree_mask {N s : ℕ} [NeZero N] {b e : �
       ring
     _ ≤ exp (-b) := by linarith [hPatchDecay, hErrDecay]
 
-/-- The part of the comparison proved at polynomial budget. -/
-def BaseCase {N : ℕ} [NeZero N] (s : ℕ) (b : ℝ) (f J : ZMod N → ℝ) (g : ℝ) : Prop :=
-  (s = 1 ∧ -(exp (-(5*b/2))/4) ≤ (𝔼 x, (f x-g))) ∨ FirstDegreeMask b J
-
 end Erdos142A5.Round7
-
 
 namespace Erdos142A5.Round7
 
 open Erdos142A5 Erdos142A5.Round3 Real Set
 open scoped BigOperators
 
-abbrev Target := OMA.R_Erdos142_erdos_142_variants_lower_R1_H2_R1_H1_R3_H1_R4_H1_R1_H3_R1.H3
-
 open OMA.R_Erdos142_erdos_142_variants_lower_R1_H2_R1_H1_R3_H1_R4_H1_R1_H3_R1_H3_R1
-
-theorem remaining_of_parent (target : Target) : H2 := by
-  intro inverse s hs e he
-  obtain ⟨C, hC, compare⟩ := target inverse s hs e he
-  exact ⟨C, hC, fun N _ b hb ho hN f J g hf hJ hg hu _ =>
-    compare N b hb ho hN f J g hf hJ hg hu⟩
 
 theorem replacement_first : H1 := by
   intro N _ s b e hs hb he hN f J g hg hf hJ hCase hUpper
@@ -2835,9 +1647,6 @@ theorem replacement_first : H1 := by
   · exact ⟨∅, by simp; positivity, fun h _ v hv =>
       translated_comparison_first_degree_mask hs hb he hN f (fun _ => g) J hf (fun _ => hg) hMask hUpper h v hv⟩
 
-theorem replacement_iff : Target ↔ H2 :=
-  ⟨remaining_of_parent, OMA.R_Erdos142_erdos_142_variants_lower_R1_H2_R1_H1_R3_H1_R4_H1_R1_H3_R1_H3_R1.main replacement_first⟩
-
 end Erdos142A5.Round7
 
 namespace Erdos142A5.Round3
@@ -2845,135 +1654,7 @@ namespace Erdos142A5.Round3
 open Real Set Filter
 open scoped BigOperators ZMod
 
-/-- A subgroup mask of index `m` has `m` correlation frequencies of modulus
-`1/m²`, even when the ambient cyclic group is much larger than `m`. -/
-theorem subgroup_correlation_large_spectrum (m n : ℕ) [NeZero (m*n)] (hm : 0 < m) (hn : 0 < n) :
-    ∃ H D : Finset (ZMod (m*n)), D.card = m ∧
-      ∀ k ∈ D, ‖cyclicFourier (fun x =>
-        (((𝔼 h, indicatorMask H h * indicatorMask H (h+x)) : ℝ) : ℂ)) k‖ = (1/(m:ℝ))^2 := by
-  classical
-  let left (i : Fin n) : ZMod (m*n) := (m * i.val : ℕ)
-  let right (j : Fin m) : ZMod (m*n) := (n * j.val : ℕ)
-  let H := Finset.univ.image left
-  let D := Finset.univ.image right
-  have hL (i : Fin n) : (left i).val = m*i.val :=
-    ZMod.val_natCast_of_lt (Nat.mul_lt_mul_of_pos_left i.isLt hm)
-  have hR (j : Fin m) : (right j).val = n*j.val :=
-    ZMod.val_natCast_of_lt (mul_comm n m ▸ Nat.mul_lt_mul_of_pos_left j.isLt hn)
-  have hinjL : Function.Injective left := by
-    intro i j h
-    apply Fin.ext
-    apply Nat.eq_of_mul_eq_mul_left hm
-    simpa only [hL] using congrArg ZMod.val h
-  have hinjR : Function.Injective right := by
-    intro i j h
-    apply Fin.ext
-    apply Nat.eq_of_mul_eq_mul_left hn
-    simpa only [hR] using congrArg ZMod.val h
-  have hH : H.card = n := by simp [H, Finset.card_image_of_injective _ hinjL]
-  have hD : D.card = m := by simp [D, Finset.card_image_of_injective _ hinjR]
-  refine ⟨H, D, hD, ?_⟩
-  intro t ht
-  obtain ⟨j, _, rfl⟩ := Finset.mem_image.mp ht
-  have hZero (x : ZMod (m*n)) (hx : x ∈ H) : x * right j = 0 := by
-    obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hx
-    have he : left i * right j = ((m*n : ℕ) : ZMod (m*n)) * (i.val * j.val : ℕ) := by
-      dsimp [left, right]
-      push_cast
-      ring
-    rw [he, ZMod.natCast_self, zero_mul]
-  let S (x : ZMod (m*n)) : ℂ := indicatorMask H x
-  have hCharAt (t : ZMod (m*n)) (hvanish : ∀ x ∈ H, x*t = 0) :
-      cyclicFourier S t = ((1/(m:ℝ) : ℝ) : ℂ) := by
-    have hMean : (𝔼 x, indicatorMask H x) = 1/(m:ℝ) := by
-      unfold indicatorMask
-      rw [expect_finsetMask_mul_const, mul_one, hH, Nat.cast_mul]
-      field_simp
-    calc
-      _ = 𝔼 x, S x := by
-        unfold cyclicFourier
-        apply Finset.expect_congr rfl
-        intro x _
-        by_cases h : x ∈ H
-        · simp [hvanish x h, AddChar.map_zero_eq_one]
-        · simp [S, indicatorMask, h]
-      _ = _ := by rw [show (𝔼 x, S x) = ((𝔼 x, indicatorMask H x : ℝ) : ℂ) by
-                    simp only [S, Complex.ofReal_expect], hMean]
-  have hPlus := hCharAt (right j) hZero
-  have hMinus := hCharAt (-right j) (fun x hx => by rw [mul_neg, hZero x hx, neg_zero])
-  change ‖cyclicFourier (fun x => (((𝔼 h, indicatorMask H h * indicatorMask H (h+x)) : ℝ) : ℂ))
-      (right j)‖ = _
-  simp only [Complex.ofReal_expect, Complex.ofReal_mul]
-  change ‖cyclicFourier (fun x => 𝔼 h, S h * S (h+x)) (right j)‖ = _
-  simp only [cyclicFourier_corr, hPlus, hMinus, norm_mul, Complex.norm_real, Real.norm_eq_abs,
-    abs_of_nonneg (by positivity : 0 ≤ 1/(m:ℝ)), pow_two]
-
-/-- The cutoff used by Fourier truncation in Round 6 can leave more than
-`(b+2)^C` frequencies at every proposed polynomial exponent. -/
-theorem no_polynomial_cardinality_for_fourier_cutoff (C : ℕ) (hC : 2 ≤ C) :
-    ∃ (N : ℕ) (_ : NeZero N) (b : ℝ) (H : Finset (ZMod N)),
-      2 ≤ b ∧ Odd N ∧ exp ((b+2)^C) ≤ (N:ℝ) ∧
-      ∀ D : Finset (ZMod N), (D.card : ℝ) ≤ (b+2)^C → ∃ k ∉ D,
-        exp (-(10*b)) < ‖cyclicFourier (fun x =>
-          (((𝔼 h, indicatorMask H h * indicatorMask H (h+x)) : ℝ) : ℂ)) k‖ := by
-  classical
-  have he := (tendsto_exp_div_pow_atTop C).eventually_gt_atTop (3 : ℝ)
-  obtain ⟨y, hy, hBig⟩ := ((eventually_ge_atTop (4 : ℝ)).and he).exists
-  let b := y-2
-  let R := y^C
-  let m := 2*⌈R⌉₊+1
-  let n := 2*⌈exp R⌉₊+1
-  have hb : 2 ≤ b := by dsimp [b]; linarith
-  have hReq : (b+2)^C = R := by congr 1; dsimp [b]; ring
-  have hm : 0 < m := by dsimp [m]; omega
-  have hn : 0 < n := by dsimp [n]; omega
-  have hR : 3 ≤ R := by
-    have h := pow_le_pow_right₀ (by linarith : 1 ≤ y) hC
-    dsimp [R]
-    nlinarith [sq_nonneg (y-4)]
-  have hRm : R < (m : ℝ) := by
-    dsimp [m]
-    push_cast
-    linarith [Nat.le_ceil R]
-  have hRm' : (m : ℝ) ≤ 3*R := by
-    dsimp [m]
-    push_cast
-    linarith [Nat.ceil_lt_add_one (by linarith : 0 ≤ R)]
-  have hmExp : (m : ℝ) < exp (5*b) := by
-    apply hRm'.trans_lt
-    refine ((lt_div_iff₀ (by positivity : 0 < y^C)).mp hBig).trans_le ?_
-    exact exp_le_exp.mpr (by dsimp [b]; linarith)
-  have hNo : Odd (m*n) := by
-    have hm' : Odd m := ⟨⌈R⌉₊, rfl⟩
-    have hn' : Odd n := ⟨⌈exp R⌉₊, rfl⟩
-    exact hm'.mul hn'
-  have hNm : exp R ≤ (m*n : ℕ) := by
-    have hh : exp R ≤ (n : ℝ) := by
-      dsimp [n]
-      push_cast
-      linarith [Nat.le_ceil (exp R), exp_nonneg R]
-    exact hh.trans (by exact_mod_cast Nat.le_mul_of_pos_left n hm)
-  let _ : NeZero (m*n) := ⟨Nat.mul_ne_zero hm.ne' hn.ne'⟩
-  obtain ⟨H, K, hK, hFourier⟩ := subgroup_correlation_large_spectrum m n hm hn
-  refine ⟨m*n, inferInstance, b, H, hb, hNo, hReq ▸ hNm, ?_⟩
-  intro D hD
-  have hDlt : (D.card : ℝ) < (K.card : ℝ) := by
-    rw [hK]
-    exact (hReq ▸ hD).trans_lt hRm
-  have hNot : ¬ K ⊆ D := by
-    intro hSub
-    have hCard : (K.card : ℝ) ≤ (D.card : ℝ) := by exact_mod_cast Finset.card_le_card hSub
-    exact (not_le_of_gt hDlt) hCard
-  obtain ⟨k, hk, hk'⟩ := Finset.not_subset.mp hNot
-  refine ⟨k, hk', ?_⟩
-  rw [hFourier k hk, show exp (-(10*b)) = (exp (-(5*b)))^2 by
-    rw [pow_two, ← exp_add]; congr 1; ring]
-  apply (pow_lt_pow_iff_left₀ (exp_nonneg _) (by positivity) (by decide : 2 ≠ 0)).mpr
-  rw [exp_neg, one_div]
-  exact inv_strictAnti₀ (show (0:ℝ) < m by exact_mod_cast hm) hmExp
-
 end Erdos142A5.Round3
-
 
 /-- Certificate for the first hypothesis of the proposed replacement. -/
 theorem OMA.solution :
