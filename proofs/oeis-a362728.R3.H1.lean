@@ -1,16 +1,19 @@
 import OMAReductions.R_oeis_a362728_R3
+set_option maxHeartbeats 4000000 in
+section
+set_option maxRecDepth 10000 in
+section
 
 /- TaylorCore -/
 section
-
 
 open PowerSeries Finset
 
 namespace A362728Taylor
 
 lemma coeff_mul_bound {p : ℕ} [Fact p.Prime] {A B : PowerSeries ℚ} {s : ℚ}
-    (hs : 0 ≤ s) (ha : ∀ k, padicNorm p (coeff k A) ≤ 1)
-    (hb : ∀ k, padicNorm p (coeff k B) ≤ s) (k : ℕ) :
+    (ha : ∀ k, padicNorm p (coeff k A) ≤ 1)
+    (hb : ∀ k, padicNorm p (coeff k B) ≤ s) (k : ℕ) (hs : 0 ≤ s := by norm_num) :
     padicNorm p (coeff k (A * B)) ≤ s := by
   rw [coeff_mul]
   apply padicNorm.sum_le' _ (by exact hs)
@@ -23,7 +26,7 @@ lemma coeff_pow_bound {p : ℕ} [Fact p.Prime] {A : PowerSeries ℚ}
     padicNorm p (coeff k (A ^ j)) ≤ 1 := by
   induction j generalizing k with
   | zero => by_cases hk : k = 0 <;> simp [PowerSeries.coeff_one, hk]
-  | succ j ih => rw [pow_succ]; exact coeff_mul_bound (by norm_num) ih ha k
+  | succ j ih => rw [pow_succ]; exact coeff_mul_bound ih ha k
 
 lemma scalar_tail_bound {p n r j : ℕ} [hp : Fact p.Prime] (hp7 : 7 ≤ p)
     (hn : 0 < n) (hr : 0 < r) (hj : 3 ≤ j) :
@@ -88,7 +91,6 @@ end
 
 /- Factor -/
 section
-
 
 open PowerSeries
 namespace A362728Taylor
@@ -168,7 +170,6 @@ end
 /- FinishCore -/
 section
 
-
 open PowerSeries
 namespace A362728Taylor
 
@@ -184,62 +185,12 @@ lemma integrated_defect (p : ℕ) (hp : p ≠ 0) (V : PowerSeries ℚ) (v0 : con
     | zero => simp [coeff_zero_eq_constantCoeff_apply, v0]
     | succ j => field_simp
 
-lemma estimate_delta {p n r : ℕ} [pp : Fact p.Prime] (hp7 : 7≤p) (hn : 0<n) (hr : 0<r)
-    (E V F : PowerSeries ℚ)
-    (hE : X*derivative ℚ E=E*V) (e0 : constantCoeff E=1)
-    (hF : X*derivative ℚ F=V-expand p pp.out.ne_zero V) (f0 : constantCoeff F=0)
-    (eint : ∀ k, padicNorm p (coeff k E) ≤ 1) (fint : ∀ k, padicNorm p (coeff k F) ≤ 1)
-    (hsmall :
-      let N := n*p^r
-      let U := expand p pp.out.ne_zero (E^(n*p^(r-1)))
-      padicNorm p (coeff N (U*(C (N:ℚ)*F+C ((N:ℚ)^2/2)*F^2))) ≤ (p:ℚ)^(-(3*r:ℕ):ℤ)) :
-    padicNorm p (coeff (n*p^r) (E^(n*p^r))-coeff (n*p^(r-1)) (E^(n*p^(r-1)))) ≤
-      (p:ℚ)^(-(3*r:ℕ):ℤ) := by
-  let N := n*p^r
-  let m := n*p^(r-1)
-  let U := expand p pp.out.ne_zero (E^m)
-  let T : PowerSeries ℚ := 1 + C (N:ℚ)*X + C ((N:ℚ)^2/2)*X^2
-  let D := (rescale (N:ℚ) (exp ℚ)-T).subst F
-  have hnpm : N=p*m := by
-    obtain ⟨s,rfl⟩ := Nat.exists_eq_succ_of_ne_zero hr.ne'
-    dsimp [N,m]; rw [pow_succ]; ring
-  have hsubst : HasSubst F := HasSubst.of_constantCoeff_zero f0
-  have hT : T.subst F=1+C (N:ℚ)*F+C ((N:ℚ)^2/2)*F^2 := by
-    dsimp only [T]
-    rw [subst_add hsubst, subst_add hsubst, subst_mul hsubst, subst_mul hsubst, subst_pow hsubst,
-      subst_X hsubst]
-    simp [← coe_substAlgHom hsubst]
-    exact Or.inl rfl
-  have hsplit : E^N - U =
-      U*(C (N:ℚ)*F+C ((N:ℚ)^2/2)*F^2) + U*D := by
-    have h := factor_powers pp.out.ne_zero E V F hE e0 hF f0 m
-    rw [← hnpm] at h
-    change E^N = U*_ at h
-    rw [h]
-    dsimp only [D]
-    rw [subst_sub hsubst, hT]
-    ring
-  have hconst : coeff N U = coeff m (E^m) := by
-    dsimp only [U]; rw [hnpm, coeff_expand_mul]
-  change padicNorm p (coeff N (E^N) - coeff m (E^m)) ≤ _
-  rw [← hconst, ← map_sub, hsplit, map_add]
-  refine padicNorm.nonarchimedean.trans (max_le hsmall ?_)
-  have hp0 : (0:ℚ) ≤ (p:ℚ)^(-(3*r:ℕ):ℤ) := by positivity
-  apply coeff_mul_bound hp0 _ _ N
-  · intro k
-    dsimp only [U]; rw [coeff_expand]
-    split_ifs
-    · exact coeff_pow_bound eint _ _
-    · simp
-  · exact subst_bound hsubst hp0 (tail_series_bound hp7 hn hr) fint
-
 end A362728Taylor
 
 end
 
 /- renewed.QuadraticError -/
 section
-
 
 open PowerSeries
 
@@ -287,7 +238,7 @@ lemma quadratic_remainder {p n r : ℕ} [pp : Fact p.Prime] (hp7 : 7≤p) (hn : 
     coeff N (U*(C (N:ℚ)*F+C ((N:ℚ)^2/2)*F^2))) ≤ _
   rw [← hconst, ← map_sub, hsplit, map_add, add_sub_cancel_left]
   have hp0 : (0:ℚ) ≤ (p:ℚ)^(-(3*r:ℕ):ℤ) := by positivity
-  apply coeff_mul_bound hp0 _ _ N
+  apply coeff_mul_bound _ _ N hp0
   · intro k
     dsimp only [U]; rw [coeff_expand]
     split_ifs
@@ -302,8 +253,7 @@ end
 /- base.QuadraticTransfer -/
 section
 
-
-/-! The product-pairing estimates are from the merged A362724 proof by Daniel Whorlow (@draonbioetl), commit 5bb2ccd096. -/
+/-! The product-pairing estimates are from the merged A362724 proof by Daniel Whorlow (), commit 5bb2ccd096. -/
 open scoped BigOperators ArithmeticFunction.Moebius
 open Finset PowerSeries ArithmeticFunction
 namespace A362728Quad
@@ -419,25 +369,6 @@ private lemma FilePrivate_base_QuadraticTransfer.factorial_mul_ring_choose (r : 
     simp only [Polynomial.smeval_mul, Polynomial.smeval_sub, Polynomial.smeval_X,
       Polynomial.smeval_natCast, pow_one, pow_zero, nsmul_eq_mul, mul_one]
 
-private lemma FilePrivate_base_QuadraticTransfer.ring_choose_succ_mul (r : ℤ) (n : ℕ) :
-    ((n + 1 : ℕ) : ℤ) * Ring.choose (r + 1) (n + 1) = (r + 1) * Ring.choose r n := by
-  have hf0 : (n.factorial : ℤ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)
-  apply mul_left_cancel₀ hf0
-  have h1 := factorial_mul_ring_choose (r + 1) (n + 1)
-  have h2 := factorial_mul_ring_choose r n
-  rw [Nat.factorial_succ, Nat.cast_mul, mul_comm ((n + 1 : ℕ) : ℤ) (n.factorial : ℤ), mul_assoc] at h1
-  have hprod : (∏ i ∈ Finset.range (n + 1), (r + 1 - (i : ℤ))) =
-      (r + 1) * ∏ i ∈ Finset.range n, (r - (i : ℤ)) := by
-    rw [Finset.prod_range_succ']
-    simp only [Nat.cast_zero, sub_zero, mul_comm (r + 1)]
-    congr 1
-    refine Finset.prod_congr rfl fun i _ => by push_cast; ring
-  calc (n.factorial : ℤ) * (((n + 1 : ℕ) : ℤ) * Ring.choose (r + 1) (n + 1))
-      = ∏ i ∈ Finset.range (n + 1), (r + 1 - (i : ℤ)) := h1
-    _ = (r + 1) * ∏ i ∈ Finset.range n, (r - (i : ℤ)) := hprod
-    _ = (r + 1) * ((n.factorial : ℤ) * Ring.choose r n) := by rw [← h2]
-    _ = (n.factorial : ℤ) * ((r + 1) * Ring.choose r n) := by ring
-
 private lemma FilePrivate_base_QuadraticTransfer.ring_choose_add_sub_one_eq_prod (X : ℤ) (l : ℕ) :
     (l.factorial : ℤ) * Ring.choose (X + (l : ℤ) - 1) l = ∏ t ∈ Finset.range l, (X + (t : ℤ)) := by
   rw [factorial_mul_ring_choose]
@@ -450,332 +381,9 @@ private lemma FilePrivate_base_QuadraticTransfer.ring_choose_add_sub_one_eq_prod
       rw [Nat.cast_sub (by omega), Nat.cast_sub (by omega), Nat.cast_one]
     rw [hcast]; ring
 
-private lemma FilePrivate_base_QuadraticTransfer.prod_range_mul_split {R : Type*} [CommSemiring R] (p l : ℕ) (hp : 1 ≤ p) (f : ℕ → R) :
-    (∏ t ∈ Finset.range (p * l), f t) =
-      (∏ u ∈ Finset.range l, f (u * p)) *
-      (∏ u ∈ Finset.range l, ∏ j ∈ Finset.Icc 1 (p - 1), f (u * p + j)) := by
-  induction l with
-  | zero => simp
-  | succ l ih =>
-    rw [show p * (l + 1) = p * l + p by ring, Finset.prod_range_add, ih,
-      Finset.prod_range_succ, Finset.prod_range_succ]
-    have hblock : (∏ t ∈ Finset.range p, f (p * l + t)) =
-        f (l * p) * ∏ j ∈ Finset.Icc 1 (p - 1), f (l * p + j) := by
-      have hp1 : p = (p - 1) + 1 := by omega
-      conv_lhs => arg 1; rw [hp1]
-      rw [Finset.prod_range_succ']
-      simp only [add_zero]
-      rw [mul_comm, mul_comm p l]
-      congr 1
-      refine Finset.prod_bij (fun t _ => t + 1) ?_ ?_ ?_ ?_
-      · intro t ht; rw [Finset.mem_range] at ht; rw [Finset.mem_Icc]; omega
-      · intro a _ b _ hab; omega
-      · intro j hj; rw [Finset.mem_Icc] at hj; exact ⟨j - 1, Finset.mem_range.mpr (by omega), by omega⟩
-      · intro t _; rfl
-    rw [hblock]; ring
-
-private lemma FilePrivate_base_QuadraticTransfer.ring_choose_mul_p_eq_prod {p : ℕ} (hp : p.Prime) (X : ℤ) (l : ℕ) :
-    ((Ring.choose ((p : ℤ) * X + ((p * l : ℕ) : ℤ) - 1) (p * l) : ℤ) : ℚ) =
-      ((Ring.choose (X + (l : ℤ) - 1) l : ℤ) : ℚ) *
-      ∏ u ∈ Finset.range l, ∏ j ∈ Finset.Icc 1 (p - 1),
-        (1 + (p : ℚ) * (X : ℚ) / ((u * p + j : ℕ) : ℚ)) := by
-  have h1 := congrArg (Int.cast (R := ℚ)) (ring_choose_add_sub_one_eq_prod ((p : ℤ) * X) (p * l))
-  have h2 := congrArg (Int.cast (R := ℚ)) (ring_choose_add_sub_one_eq_prod X l)
-  have hpl_fac : ((p * l).factorial : ℚ) =
-      (p : ℚ) ^ l * (l.factorial : ℚ) *
-      ∏ u ∈ Finset.range l, ∏ j ∈ Finset.Icc 1 (p - 1), ((u * p + j : ℕ) : ℚ) := by
-    have hrec : ∀ k : ℕ, k.factorial = ∏ t ∈ Finset.range k, (t + 1) := by
-      intro k; induction k with
-      | zero => simp
-      | succ k ih => rw [Nat.factorial_succ, Finset.prod_range_succ, ih, mul_comm]
-    have hnat2 : ∀ m : ℕ, (p * m).factorial =
-        (∏ u ∈ Finset.range m, ((u + 1) * p)) *
-        (∏ u ∈ Finset.range m, ∏ j ∈ Finset.Icc 1 (p - 1), (u * p + j)) := by
-      have hshift : ∀ u : ℕ, (∏ t ∈ Finset.range p, (u * p + t + 1)) =
-          ((u + 1) * p) * ∏ j ∈ Finset.Icc 1 (p - 1), (u * p + j) := by
-        intro u
-        have hp1 : p = (p - 1) + 1 := (Nat.sub_add_cancel hp.one_le).symm
-        conv_lhs => arg 1; rw [hp1]
-        rw [Finset.prod_range_succ]
-        rw [show u * p + (p - 1) + 1 = (u + 1) * p by
-          rw [add_assoc, ← hp1]; ring]
-        rw [mul_comm]
-        congr 1
-        refine Finset.prod_bij (fun t _ => t + 1) ?_ ?_ ?_ ?_
-        · intro t ht; rw [Finset.mem_range] at ht; rw [Finset.mem_Icc]; omega
-        · intro a _ b _ hab; omega
-        · intro j hj; rw [Finset.mem_Icc] at hj; exact ⟨j - 1, Finset.mem_range.mpr (by omega), by omega⟩
-        · intro t _; omega
-      intro m
-      induction m with
-      | zero => simp
-      | succ m ihm =>
-        rw [hrec (p * (m + 1)), show p * (m + 1) = p * m + p by ring, Finset.prod_range_add,
-          ← hrec (p * m), ihm]
-        have hstep : (∏ t ∈ Finset.range p, (p * m + t + 1)) =
-            ((m + 1) * p) * ∏ j ∈ Finset.Icc 1 (p - 1), (m * p + j) := by
-          simpa [mul_comm p m] using hshift m
-        rw [hstep, Finset.prod_range_succ, Finset.prod_range_succ]
-        ring
-    rw [hnat2 l]
-    push_cast
-    have hfac_l : (∏ u ∈ Finset.range l, (((u : ℚ) + 1) * (p : ℚ))) = (p : ℚ) ^ l * (l.factorial : ℚ) := by
-      rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_range, mul_comm]
-      congr 1
-      clear h1 h2 hrec hnat2
-      induction l with
-      | zero => simp
-      | succ l ih => rw [Finset.prod_range_succ, ih, Nat.factorial_succ]; push_cast; ring
-    rw [hfac_l]
-  have hnum : (∏ t ∈ Finset.range (p * l), ((p : ℚ) * (X : ℚ) + (t : ℚ))) =
-      (p : ℚ) ^ l * (∏ u ∈ Finset.range l, ((X : ℚ) + (u : ℚ))) *
-      (∏ u ∈ Finset.range l, ∏ j ∈ Finset.Icc 1 (p - 1), ((p : ℚ) * (X : ℚ) + ((u * p + j : ℕ) : ℚ))) := by
-    rw [prod_range_mul_split p l hp.one_le (fun t => (p : ℚ) * (X : ℚ) + (t : ℚ))]
-    have h0 : (∏ u ∈ Finset.range l, ((p : ℚ) * (X : ℚ) + ((u * p : ℕ) : ℚ))) =
-        (p : ℚ) ^ l * (∏ u ∈ Finset.range l, ((X : ℚ) + (u : ℚ))) := by
-      rw [show (p : ℚ) ^ l = ∏ _u ∈ Finset.range l, (p : ℚ) by simp, ← Finset.prod_mul_distrib]
-      refine Finset.prod_congr rfl fun u _ => by push_cast; ring
-    rw [h0]
-  have h1' : ((p * l).factorial : ℚ) * ((Ring.choose ((p : ℤ) * X + ((p * l : ℕ) : ℤ) - 1) (p * l) : ℤ) : ℚ) =
-      ∏ t ∈ Finset.range (p * l), ((p : ℚ) * (X : ℚ) + (t : ℚ)) := by
-    simpa only [Int.cast_mul, Int.cast_natCast, Int.cast_prod, Int.cast_add] using h1
-  have h2' : (l.factorial : ℚ) * ((Ring.choose (X + (l : ℤ) - 1) l : ℤ) : ℚ) =
-      ∏ t ∈ Finset.range l, ((X : ℚ) + (t : ℚ)) := by
-    simpa only [Int.cast_mul, Int.cast_natCast, Int.cast_prod, Int.cast_add] using h2
-  have hpl0 : ((p * l).factorial : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
-  have hl0 : (l.factorial : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
-  have hp0 : (p : ℚ) ^ l ≠ 0 := pow_ne_zero l (Nat.cast_ne_zero.mpr hp.ne_zero)
-  have hden0 : (∏ u ∈ Finset.range l, ∏ j ∈ Finset.Icc 1 (p - 1), ((u * p + j : ℕ) : ℚ)) ≠ 0 := by
-    refine Finset.prod_ne_zero_iff.mpr fun u _ => Finset.prod_ne_zero_iff.mpr fun j hj => ?_
-    rw [Finset.mem_Icc] at hj
-    exact Nat.cast_ne_zero.mpr (by omega)
-  have hrat : (∏ u ∈ Finset.range l, ∏ j ∈ Finset.Icc 1 (p - 1), ((p : ℚ) * (X : ℚ) + ((u * p + j : ℕ) : ℚ))) =
-      (∏ u ∈ Finset.range l, ∏ j ∈ Finset.Icc 1 (p - 1), ((u * p + j : ℕ) : ℚ)) *
-      (∏ u ∈ Finset.range l, ∏ j ∈ Finset.Icc 1 (p - 1), (1 + (p : ℚ) * (X : ℚ) / ((u * p + j : ℕ) : ℚ))) := by
-    rw [← Finset.prod_mul_distrib]
-    refine Finset.prod_congr rfl fun u _ => ?_
-    rw [← Finset.prod_mul_distrib]
-    refine Finset.prod_congr rfl fun j hj => ?_
-    rw [Finset.mem_Icc] at hj
-    have h0 : ((u * p + j : ℕ) : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
-    field_simp [h0]; ring
-  apply mul_left_cancel₀ hpl0
-  rw [h1', hnum, hrat, hpl_fac]
-  calc (p : ℚ) ^ l * (∏ u ∈ Finset.range l, ((X : ℚ) + (u : ℚ))) *
-        ((∏ u ∈ Finset.range l, ∏ j ∈ Finset.Icc 1 (p - 1), ((u * p + j : ℕ) : ℚ)) *
-         (∏ u ∈ Finset.range l, ∏ j ∈ Finset.Icc 1 (p - 1), (1 + (p : ℚ) * (X : ℚ) / ((u * p + j : ℕ) : ℚ))))
-      = (p : ℚ) ^ l * ((l.factorial : ℚ) * ((Ring.choose (X + (l : ℤ) - 1) l : ℤ) : ℚ)) *
-        ((∏ u ∈ Finset.range l, ∏ j ∈ Finset.Icc 1 (p - 1), ((u * p + j : ℕ) : ℚ)) *
-         (∏ u ∈ Finset.range l, ∏ j ∈ Finset.Icc 1 (p - 1), (1 + (p : ℚ) * (X : ℚ) / ((u * p + j : ℕ) : ℚ)))) := by
-          rw [← h2']
-    _ = _ := by ring
-
-private lemma FilePrivate_base_QuadraticTransfer.sum_inv_block_pdiv {p : ℕ} (hp : p.Prime) (l : ℕ) :
-    PDiv p (if p = 2 then 0 else 1)
-      ((1 / (l : ℚ)) * ∑ u ∈ Finset.range l, ∑ j ∈ Finset.Icc 1 (p - 1), (1 : ℚ) / ((u * p + j : ℕ) : ℚ)) := by
-  by_cases hl : l = 0
-  · subst hl; simp; exact PDiv.zero p _
-  have hl0 : (l : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hl
-  have hcop : ∀ u : ℕ, ∀ j ∈ Finset.Icc 1 (p - 1), Nat.Coprime (u * p + j) p := by
-    intro u j hj
-    rw [Finset.mem_Icc] at hj
-    rw [Nat.coprime_comm, hp.coprime_iff_not_dvd]
-    intro hd
-    have hdj : p ∣ j := (Nat.dvd_add_right (dvd_mul_left p u)).mp hd
-    have := Nat.le_of_dvd (by omega) hdj
-    omega
-  set S : ℚ := ∑ u ∈ Finset.range l, ∑ j ∈ Finset.Icc 1 (p - 1), (1 : ℚ) / ((u * p + j : ℕ) : ℚ)
-  have hsym : S = ∑ u ∈ Finset.range l, ∑ j ∈ Finset.Icc 1 (p - 1),
-      (1 : ℚ) / (((l - 1 - u) * p + (p - j) : ℕ) : ℚ) := by
-    simp only [S]
-    refine Finset.sum_bij (fun u _ => l - 1 - u) ?_ ?_ ?_ ?_
-    · intro u hu; rw [Finset.mem_range] at hu ⊢; omega
-    · intro a ha b hb hab; rw [Finset.mem_range] at ha hb; omega
-    · intro u hu; rw [Finset.mem_range] at hu; exact ⟨l - 1 - u, Finset.mem_range.mpr (by omega), by omega⟩
-    · intro u hu
-      rw [Finset.mem_range] at hu
-      refine Finset.sum_bij (fun j _ => p - j) ?_ ?_ ?_ ?_
-      · intro j hj; rw [Finset.mem_Icc] at hj ⊢; omega
-      · intro a ha b hb hab; rw [Finset.mem_Icc] at ha hb; omega
-      · intro j hj; rw [Finset.mem_Icc] at hj; exact ⟨p - j, Finset.mem_Icc.mpr (by omega), by omega⟩
-      · intro j hj; rw [Finset.mem_Icc] at hj
-        rw [show l - 1 - (l - 1 - u) = u by omega, show p - (p - j) = j by omega]
-  have h2S : 2 * S = (l : ℚ) * (p : ℚ) *
-      ∑ u ∈ Finset.range l, ∑ j ∈ Finset.Icc 1 (p - 1),
-        (1 : ℚ) / (((u * p + j) * ((l - 1 - u) * p + (p - j)) : ℕ) : ℚ) := by
-    calc 2 * S = S + S := by ring
-      _ = (∑ u ∈ Finset.range l, ∑ j ∈ Finset.Icc 1 (p - 1), (1 : ℚ) / ((u * p + j : ℕ) : ℚ)) +
-          (∑ u ∈ Finset.range l, ∑ j ∈ Finset.Icc 1 (p - 1),
-            (1 : ℚ) / (((l - 1 - u) * p + (p - j) : ℕ) : ℚ)) := by conv_rhs => rw [← hsym]
-      _ = ∑ u ∈ Finset.range l, ∑ j ∈ Finset.Icc 1 (p - 1),
-            ((1 : ℚ) / ((u * p + j : ℕ) : ℚ) +
-             (1 : ℚ) / (((l - 1 - u) * p + (p - j) : ℕ) : ℚ)) := by
-            simp only [← Finset.sum_add_distrib]
-      _ = _ := by
-            rw [Finset.mul_sum]
-            refine Finset.sum_congr rfl fun u hu => ?_
-            rw [Finset.mul_sum]
-            refine Finset.sum_congr rfl fun j hj => ?_
-            rw [Finset.mem_range] at hu; rw [Finset.mem_Icc] at hj
-            have hadd : (u * p + j) + ((l - 1 - u) * p + (p - j)) = l * p := by
-              have h1 : (l - 1 - u) * p + u * p + p = l * p := by
-                rw [← add_mul, show l - 1 - u + u = l - 1 by omega, ← add_one_mul,
-                  Nat.sub_add_cancel (by omega)]
-              omega
-            have hadd_q : ((u * p + j : ℕ) : ℚ) + (((l - 1 - u) * p + (p - j) : ℕ) : ℚ) = (l : ℚ) * (p : ℚ) := by
-              exact_mod_cast hadd
-            have ha0 : ((u * p + j : ℕ) : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
-            have hb0 : (((l - 1 - u) * p + (p - j) : ℕ) : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
-            rw [Nat.cast_mul]
-            field_simp [ha0, hb0]
-            linarith
-  have hsum_pdiv : PDiv p 0 (∑ u ∈ Finset.range l, ∑ j ∈ Finset.Icc 1 (p - 1),
-      (1 : ℚ) / (((u * p + j) * ((l - 1 - u) * p + (p - j)) : ℕ) : ℚ)) := by
-    refine PDiv.sum hp _ _ fun u hu => PDiv.sum hp _ _ fun j hj => ?_
-    rw [Finset.mem_range] at hu; rw [Finset.mem_Icc] at hj
-    have hc1 := hcop u j (Finset.mem_Icc.mpr hj)
-    have hc2 := hcop (l - 1 - u) (p - j) (Finset.mem_Icc.mpr (by omega))
-    simpa using (PDiv.natCast p 1).div_nat_coprime (hc1.mul_left hc2)
-  have hrew : (1 / (l : ℚ)) * S =
-      ((p : ℚ) / 2) * ∑ u ∈ Finset.range l, ∑ j ∈ Finset.Icc 1 (p - 1),
-        (1 : ℚ) / (((u * p + j) * ((l - 1 - u) * p + (p - j)) : ℕ) : ℚ) := by
-    field_simp [hl0]
-    linarith
-  rw [hrew]
-  split_ifs with hp2
-  · subst hp2
-    rw [show ((2 : ℕ) : ℚ) / 2 = 1 by norm_num, one_mul]
-    exact hsum_pdiv
-  · have h2cop : Nat.Coprime 2 p :=
-      (hp.coprime_iff_not_dvd.mpr (Nat.not_dvd_of_pos_of_lt (by decide) (by have := hp.two_le; omega))).symm
-    have hp1' : PDiv p 1 (p : ℚ) := ⟨1, 1, Nat.coprime_one_left p, by simp⟩
-    have hp1 : PDiv p 1 ((p : ℚ) / 2) := by
-      simpa using hp1'.div_nat_coprime h2cop
-    simpa using hp1.mul hsum_pdiv
-
-theorem ring_choose_mul_p_sub_dvd {p v : ℕ} (hp : p.Prime)
-    {X : ℤ} (hX : ((p : ℤ) ^ v) ∣ X) (l : ℕ) :
-    ((p : ℤ) ^ ((if p = 2 then 1 else 2) + 2 * v)) ∣
-      (Ring.choose ((p : ℤ) * X + ((p * l : ℕ) : ℤ) - 1) (p * l) -
-       Ring.choose (X + (l : ℤ) - 1) l) := by
-  by_cases hl : l = 0
-  · subst hl; simp
-  have hl1 : 1 ≤ l := by omega
-  apply PDiv.int_dvd_of_pdiv hp
-  rw [Int.cast_sub]
-  rw [ring_choose_mul_p_eq_prod hp X l]
-  set I : Finset (ℕ × ℕ) := Finset.range l ×ˢ Finset.Icc 1 (p - 1)
-  set f : ℕ × ℕ → ℚ := fun q => (p : ℚ) * (X : ℚ) / ((q.1 * p + q.2 : ℕ) : ℚ)
-  have hprod_eq : (∏ u ∈ Finset.range l, ∏ j ∈ Finset.Icc 1 (p - 1),
-        (1 + (p : ℚ) * (X : ℚ) / ((u * p + j : ℕ) : ℚ))) = ∏ q ∈ I, (1 + f q) := by
-    rw [Finset.prod_product]
-  have hsum_eq : (∑ u ∈ Finset.range l, ∑ j ∈ Finset.Icc 1 (p - 1),
-        (p : ℚ) * (X : ℚ) / ((u * p + j : ℕ) : ℚ)) = ∑ q ∈ I, f q := by
-    rw [Finset.sum_product]
-  have hf_pdiv : ∀ q ∈ I, PDiv p (v + 1) (f q) := by
-    intro q hq
-    simp only [I, Finset.mem_product, Finset.mem_range, Finset.mem_Icc] at hq
-    have hcop : Nat.Coprime (q.1 * p + q.2) p := by
-      rw [Nat.coprime_comm, hp.coprime_iff_not_dvd]
-      intro hd
-      have hdj : p ∣ q.2 := (Nat.dvd_add_right (dvd_mul_left p q.1)).mp hd
-      have := Nat.le_of_dvd (by omega) hdj
-      omega
-    have hpX : PDiv p (v + 1) ((p : ℚ) * (X : ℚ)) := by
-      have hp1 : PDiv p 1 (p : ℚ) := ⟨1, 1, Nat.coprime_one_left p, by simp⟩
-      have hXv : PDiv p v (X : ℚ) := PDiv.intCast_pow_dvd hX
-      simpa [add_comm] using hp1.mul hXv
-    exact hpX.div_nat_coprime hcop
-  have hquad : PDiv p (2 * (v + 1)) ((∏ q ∈ I, (1 + f q)) - 1 - ∑ q ∈ I, f q) :=
-    prod_one_add_sub_linear hp I f hf_pdiv
-  have hB : ((Ring.choose (X + (l : ℤ) - 1) l : ℤ) : ℚ) =
-      (X : ℚ) / (l : ℚ) * ((Ring.choose (X + (l : ℤ) - 1) (l - 1) : ℤ) : ℚ) := by
-    have hmul_z : (l : ℤ) * Ring.choose (X + (l : ℤ) - 1) l =
-        X * Ring.choose (X + (l : ℤ) - 1) (l - 1) := by
-      have hf0 : ((l - 1).factorial : ℤ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
-      apply mul_left_cancel₀ hf0
-      have ha := ring_choose_add_sub_one_eq_prod X l
-      have hb := ring_choose_add_sub_one_eq_prod (X + 1) (l - 1)
-      rw [show (X + 1) + ((l - 1 : ℕ) : ℤ) - 1 = X + (l : ℤ) - 1 by
-        rw [Nat.cast_sub hl1, Nat.cast_one]; ring] at hb
-      have hfac : (l.factorial : ℤ) = ((l - 1).factorial : ℤ) * (l : ℤ) := by
-        have : l.factorial = l * (l - 1).factorial := by
-          conv_lhs => rw [← Nat.sub_add_cancel hl1, Nat.factorial_succ]
-          rw [Nat.sub_add_cancel hl1]
-        exact_mod_cast this.trans (mul_comm _ _)
-      have hprod : (∏ t ∈ Finset.range l, (X + (t : ℤ))) =
-          X * ∏ t ∈ Finset.range (l - 1), ((X + 1) + (t : ℤ)) := by
-        conv_lhs => rw [← Nat.sub_add_cancel hl1, Finset.prod_range_succ']
-        simp only [Nat.cast_zero, add_zero, mul_comm X]
-        congr 1
-        refine Finset.prod_congr rfl fun t _ => by push_cast; ring
-      calc ((l - 1).factorial : ℤ) * ((l : ℤ) * Ring.choose (X + (l : ℤ) - 1) l)
-          = (l.factorial : ℤ) * Ring.choose (X + (l : ℤ) - 1) l := by rw [hfac, mul_assoc]
-        _ = ∏ t ∈ Finset.range l, (X + (t : ℤ)) := ha
-        _ = X * ∏ t ∈ Finset.range (l - 1), ((X + 1) + (t : ℤ)) := hprod
-        _ = X * (((l - 1).factorial : ℤ) * Ring.choose (X + (l : ℤ) - 1) (l - 1)) := by rw [← hb]
-        _ = ((l - 1).factorial : ℤ) * (X * Ring.choose (X + (l : ℤ) - 1) (l - 1)) := by ring
-    have hmul_q : (l : ℚ) * ((Ring.choose (X + (l : ℤ) - 1) l : ℤ) : ℚ) =
-        (X : ℚ) * ((Ring.choose (X + (l : ℤ) - 1) (l - 1) : ℤ) : ℚ) := by exact_mod_cast hmul_z
-    have hl0 : (l : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hl
-    field_simp [hl0]
-    linarith
-  have hsplit : ((Ring.choose (X + (l : ℤ) - 1) l : ℤ) : ℚ) * (∏ q ∈ I, (1 + f q)) -
-        ((Ring.choose (X + (l : ℤ) - 1) l : ℤ) : ℚ) =
-      ((Ring.choose (X + (l : ℤ) - 1) l : ℤ) : ℚ) * ((∏ q ∈ I, (1 + f q)) - 1 - ∑ q ∈ I, f q) +
-      ((Ring.choose (X + (l : ℤ) - 1) l : ℤ) : ℚ) * (∑ q ∈ I, f q) := by ring
-  rw [hprod_eq, hsplit]
-  refine PDiv.add hp ?_ ?_
-  · have hq := (PDiv.intCast p (Ring.choose (X + (l : ℤ) - 1) l)).mul hquad
-    rw [zero_add] at hq
-    exact hq.mono (by split_ifs <;> omega)
-  · rw [← hsum_eq, hB]
-    have hrew : (X : ℚ) / (l : ℚ) * ((Ring.choose (X + (l : ℤ) - 1) (l - 1) : ℤ) : ℚ) *
-          (∑ u ∈ Finset.range l, ∑ j ∈ Finset.Icc 1 (p - 1), (p : ℚ) * (X : ℚ) / ((u * p + j : ℕ) : ℚ)) =
-        ((Ring.choose (X + (l : ℤ) - 1) (l - 1) : ℤ) : ℚ) * ((p : ℚ) * (X : ℚ) * (X : ℚ)) *
-          ((1 / (l : ℚ)) * ∑ u ∈ Finset.range l, ∑ j ∈ Finset.Icc 1 (p - 1), (1 : ℚ) / ((u * p + j : ℕ) : ℚ)) := by
-      have hfactor : (∑ u ∈ Finset.range l, ∑ j ∈ Finset.Icc 1 (p - 1),
-            (p : ℚ) * (X : ℚ) / ((u * p + j : ℕ) : ℚ)) =
-          ((p : ℚ) * (X : ℚ)) * ∑ u ∈ Finset.range l, ∑ j ∈ Finset.Icc 1 (p - 1),
-            (1 : ℚ) / ((u * p + j : ℕ) : ℚ) := by
-        rw [Finset.mul_sum]
-        refine Finset.sum_congr rfl fun u _ => ?_
-        rw [Finset.mul_sum]
-        refine Finset.sum_congr rfl fun j _ => by ring
-      rw [hfactor]; ring
-    rw [hrew]
-    have hpXX : PDiv p (1 + 2 * v) ((p : ℚ) * (X : ℚ) * (X : ℚ)) := by
-      have hp1 : PDiv p 1 (p : ℚ) := ⟨1, 1, Nat.coprime_one_left p, by simp⟩
-      have hXv : PDiv p v (X : ℚ) := PDiv.intCast_pow_dvd hX
-      simpa [two_mul, add_assoc] using (hp1.mul hXv).mul hXv
-    have hlin := ((PDiv.intCast p (Ring.choose (X + (l : ℤ) - 1) (l - 1))).mul hpXX).mul
-      (sum_inv_block_pdiv hp l)
-    exact hlin.mono (by split_ifs <;> omega)
-
 -- ============================================================
 -- Step 2: Franel number supercongruences `p ^ (2 * s) ∣ franel (m * p ^ s) - franel (m * p ^ (s - 1))`
 -- ============================================================
-
-
-theorem choose_dvd_of_not_dvd {p s m j : ℕ} (hp : p.Prime)
-    (hnd : ¬ p ∣ j) : p ^ s ∣ (m * p ^ s).choose j := by
-  by_cases hj : j = 0
-  · subst hj; exact absurd (dvd_zero p) hnd
-  by_cases hle : j ≤ m * p ^ s
-  · have hmul : m * p ^ s * (m * p ^ s - 1).choose (j - 1) = (m * p ^ s).choose j * j := by
-      have h := Nat.add_one_mul_choose_eq (m * p ^ s - 1) (j - 1)
-      have hmpos : 1 ≤ m * p ^ s := by omega
-      rw [Nat.sub_add_cancel hmpos, Nat.sub_add_cancel (by omega : 1 ≤ j)] at h
-      exact h
-    have hdvd : p ^ s ∣ j * (m * p ^ s).choose j := by
-      rw [mul_comm, ← hmul]
-      exact dvd_mul_of_dvd_left (dvd_mul_left _ _) _
-    have hcop : Nat.Coprime (p ^ s) j := (hp.coprime_iff_not_dvd.mpr hnd).pow_left s
-    exact hcop.dvd_of_dvd_mul_left hdvd
-  · rw [Nat.choose_eq_zero_of_lt (by omega)]; exact dvd_zero _
-
-
-
 
 end A362728Quad
 
@@ -783,7 +391,6 @@ end
 
 /- base.QuadraticAlt -/
 section
-
 
 /-! The telescoping identity below comes from the accepted A108628 proof at commit 5bb2ccd096. -/
 namespace A362728Quad
@@ -856,7 +463,6 @@ end
 /- base.RawQuadratic -/
 section
 
-
 open Finset OMA.S_oeis_a362728
 
 namespace A362728Quad
@@ -881,26 +487,6 @@ lemma c_sum {N : ℕ} (hN : 0 < N) :
     simp only [weight, if_neg hz, Nat.cast_mul, Nat.cast_pow, he, Ring.choose_natCast]
     rw [← h2, Nat.choose_symm h1]
 
-private lemma FilePrivate_base_RawQuadratic.neg_choose_sq (a b : ℕ) :
-    Ring.choose (-(a:ℤ)+b-1) b ^ 2 = (a.choose b : ℤ)^2 := by
-  have h := Ring.choose_neg (-(a:ℤ)) b
-  rw [neg_neg, Ring.choose_natCast] at h
-  rcases Int.units_eq_one_or ((b:ℤ).negOnePow) with he | he <;> rw [he] at h <;>
-    simp [h]
-
-private lemma FilePrivate_base_RawQuadratic.square_step {p : ℕ} (hp : p.Prime) (hodd : p ≠ 2) (m r j : ℕ) :
-    (p:ℤ)^(2*(r+1)) ∣ ((p*(m*p^r)).choose (p*j) : ℤ)^2 - ((m*p^r).choose j : ℤ)^2 := by
-  let M := m*p^r
-  have hx : (p:ℤ)^r ∣ -(M:ℤ) := by
-    apply dvd_neg.mpr
-    exact_mod_cast (dvd_mul_left (p^r) m)
-  have hd := ring_choose_mul_p_sub_dvd hp hx j
-  rw [if_neg hodd] at hd
-  have hd2 := hd.trans (sub_dvd_pow_sub_pow _ _ 2)
-  rw [show (p:ℤ) * -(M:ℤ) + (p*j:ℕ) - 1 = -((p*M:ℕ):ℤ)+(p*j:ℕ)-1 by push_cast; ring,
-    neg_choose_sq, neg_choose_sq] at hd2
-  simpa only [M, show 2 + 2*r = 2*(r+1) by omega] using hd2
-
 lemma choose_dvd_height {p M i r : ℕ} (hp : p.Prime) (hM : p^r ∣ M)
     (hi : 0 < i) (hiM : i ≤ M) : p^(r - padicValNat p i) ∣ M.choose i := by
   let : Fact p.Prime := ⟨hp⟩
@@ -914,80 +500,6 @@ lemma choose_dvd_height {p M i r : ℕ} (hp : p.Prime) (hM : p^r ∣ M)
   rw [padicValNat.mul h0 hi.ne'] at h
   exact (padicValNat_dvd_iff_le h0).mpr (by omega)
 
-private lemma FilePrivate_base_RawQuadratic.weight_step {p : ℕ} (hp : p.Prime) (hodd : p ≠ 2) (m r i : ℕ) :
-    (p:ℤ)^(2*(r+1)) ∣ weight (p*(m*p^r)) (p*i) - weight (m*p^r) i := by
-  by_cases hi : i = 0
-  · simp [weight, hi]
-  let M := m * p^r
-  by_cases hle : i ≤ M
-  · have hsq := square_step hp hodd m r i
-    let e := padicValNat p i
-    have he : (p:ℤ)^e ∣ (i:ℤ) := by exact_mod_cast (pow_padicValNat_dvd : p^e ∣ i)
-    have hshift := ring_choose_mul_p_sub_dvd hp he M
-    rw [if_neg hodd] at hshift
-    have hc : (p:ℤ)^(r-e) ∣ (M.choose i:ℤ) := by
-      exact_mod_cast choose_dvd_height hp (dvd_mul_left (p^r) m) (Nat.pos_of_ne_zero hi) hle
-    have hcs := mul_dvd_mul hc hc
-    rw [← pow_add, ← sq] at hcs
-    have hprod := mul_dvd_mul hcs hshift
-    rw [← pow_add] at hprod
-    change (p:ℤ)^(2*(r+1)) ∣ weight (p*M) (p*i) - weight M i
-    simp only [weight, if_neg hi, if_neg (mul_ne_zero hp.ne_zero hi)]
-    have hval : 2*(r+1) ≤ (r-e+(r-e))+(2+2*e) := by omega
-    have hprod' := (pow_dvd_pow (p:ℤ) hval).trans hprod
-    have hsplit (A B C D : ℤ) : A*C-B*D = (A-B)*C + B*(C-D) := by ring
-    rw [hsplit]
-    apply dvd_add (dvd_mul_of_dvd_left hsq _)
-    simpa only [Nat.cast_mul] using hprod'
-  · have hbig : M < i := by omega
-    have hbig' := Nat.mul_lt_mul_of_pos_left hbig hp.pos
-    change _ ∣ weight (p*M) (p*i) - weight M i
-    simp [weight, hi, hp.ne_zero, Nat.choose_eq_zero_of_lt hbig, Nat.choose_eq_zero_of_lt hbig']
-
-theorem raw_quadratic {p m : ℕ} (hp : p.Prime) (hodd : p ≠ 2) (hm : 0 < m) (r : ℕ) :
-    (p : ℤ)^(2*(r+1)) ∣
-      (A108628 (m*p^(r+1)-1) : ℤ) - (A108628 (m*p^r-1) : ℤ) := by
-  let M := m*p^r
-  have hM : 0 < M := Nat.mul_pos hm (pow_pos hp.pos _)
-  have hN : m*p^(r+1) = p*M := by dsimp [M]; rw [pow_succ]; ring
-  rw [hN, c_sum (Nat.mul_pos hp.pos hM), c_sum hM]
-  rw [← sum_filter_add_sum_filter_not (range (p*M+1)) (fun j => p ∣ j) (weight (p*M))]
-  have hdiv : (∑ j ∈ (range (p*M+1)).filter (fun j => p ∣ j), weight (p*M) j) =
-      ∑ i ∈ range (M+1), weight (p*M) (p*i) := by
-    apply sum_bij (fun j _ => j/p)
-    · intro j hj
-      obtain ⟨hj, i, rfl⟩ := mem_filter.mp hj
-      simp only [mem_range, Nat.mul_div_cancel_left _ hp.pos] at hj ⊢
-      exact Nat.lt_succ_of_le (Nat.le_of_mul_le_mul_left (by omega) hp.pos)
-    · intro a ha b hb hab
-      have h1 := Nat.div_mul_cancel (mem_filter.mp ha).2
-      have h2 := Nat.div_mul_cancel (mem_filter.mp hb).2
-      rw [hab] at h1
-      omega
-    · intro i hi
-      refine ⟨p*i, mem_filter.mpr ⟨?_, dvd_mul_right _ _⟩, Nat.mul_div_cancel_left _ hp.pos⟩
-      simp only [mem_range] at hi ⊢
-      exact Nat.lt_succ_of_le (Nat.mul_le_mul_left _ (by omega))
-    · intro j hj
-      rw [Nat.mul_div_cancel' (mem_filter.mp hj).2]
-  rw [hdiv, add_sub_right_comm, ← sum_sub_distrib]
-  apply dvd_add
-  · apply dvd_sum
-    intro i hi
-    exact weight_step hp hodd m r i
-  · apply dvd_sum
-    intro j hj
-    have hnd := (mem_filter.mp hj).2
-    have hj0 : j ≠ 0 := fun h => hnd (by simp [h])
-    have hd : (p:ℤ)^(r+1) ∣ ((p*M).choose j : ℤ) := by
-      rw [← hN]
-      exact_mod_cast choose_dvd_of_not_dvd (s:=r+1) (m:=m) hp hnd
-    have hs := mul_dvd_mul hd hd
-    rw [← pow_add, ← sq] at hs
-    simp only [weight, if_neg hj0]
-    rw [show 2*(r+1) = r+1+(r+1) by omega]
-    exact dvd_mul_of_dvd_left hs _
-
 end A362728Quad
 
 end
@@ -995,8 +507,7 @@ end
 /- base.Kazandzidis -/
 section
 
-
-/-! The generalized Kazandzidis congruence below is from Daniel Whorlow (@draonbioetl), merged A362730 proof, commit 5bb2ccd096. -/
+/-! The generalized Kazandzidis congruence below is from Daniel Whorlow (), merged A362730 proof, commit 5bb2ccd096. -/
 open scoped BigOperators ArithmeticFunction.Moebius
 open Finset PowerSeries ArithmeticFunction
 namespace A362728Kaz
@@ -1023,9 +534,6 @@ lemma PDiv.p (p : ℕ) : PDiv p 1 (p : ℚ) := by
 
 lemma PDiv.of_int_eq {p : ℕ} {q : ℚ} (a : ℤ) (h : q = (a : ℚ)) : PDiv p 0 q :=
   h ▸ PDiv.intCast p a
-
-lemma PDiv.natCast_pow_p (p k : ℕ) : PDiv p k (((p ^ k : ℕ) : ℚ)) := by
-  simpa [Nat.cast_pow] using PDiv.pow_p p k
 
 lemma PDiv.intCast_pow_dvd {p k : ℕ} {n : ℤ} (hd : ((p : ℤ) ^ k) ∣ n) : PDiv p k (n : ℚ) := by
   rcases hd with ⟨m, rfl⟩
@@ -1110,25 +618,12 @@ lemma PDiv.div_nat_coprime {p k d : ℕ} {q : ℚ} (h : PDiv p k q) (hd : Nat.Co
   refine ⟨a, b * d, hb.mul_left hd, ?_⟩
   push_cast; ring
 
-lemma PDiv.inv_nat_coprime {p d : ℕ} (hd : Nat.Coprime d p) : PDiv p 0 ((d : ℚ)⁻¹) := by
-  have h1 : PDiv p 0 ((1 : ℚ) / (d : ℚ)) := (PDiv.intCast p 1).div_nat_coprime hd
-  simpa [one_div] using h1
-
 lemma PDiv.of_mul_nat_coprime {p k d : ℕ} {q : ℚ} (hd0 : d ≠ 0)
     (hd : Nat.Coprime d p) (h : PDiv p k ((d : ℚ) * q)) : PDiv p k q := by
   have hdiv := h.div_nat_coprime hd
   have hdq : (d : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hd0
   have heq : (d : ℚ) * q / (d : ℚ) = q := by field_simp [hdq]
   rwa [heq] at hdiv
-
-lemma PDiv.cancel_p_pow {p k m : ℕ} {q : ℚ} (hp : p.Prime)
-    (h : PDiv p (k + m) ((p : ℚ) ^ m * q)) : PDiv p k q := by
-  rcases h with ⟨a, b, hb, heq⟩
-  have hp0 : (p : ℚ) ^ m ≠ 0 := pow_ne_zero m (Nat.cast_ne_zero.mpr hp.ne_zero)
-  refine ⟨a, b, hb, ?_⟩
-  apply mul_left_cancel₀ hp0
-  rw [heq, pow_add]
-  ring
 
 lemma PDiv.int_dvd_of_pdiv {p k : ℕ} {n : ℤ} (hp : p.Prime) (h : PDiv p k (n : ℚ)) :
     ((p : ℤ) ^ k) ∣ n := by
@@ -1307,45 +802,6 @@ private lemma FilePrivate_base_Kazandzidis.sum_USet_split_blocks {R : Type*} [Ad
     dsimp
     rw [mul_comm (t / p ^ e) (p ^ e), Nat.div_add_mod]
 
-private lemma FilePrivate_base_Kazandzidis.prod_USet_split_p {R : Type*} [CommMonoid R] (p u : ℕ) (hp : p.Prime)
-    (f : ℕ → R) :
-    (∏ t ∈ USet p u 1, f t) =
-      ∏ i ∈ Finset.range u, ∏ j ∈ Finset.Ico 1 p, f (p * i + j) := by
-  rw [← Finset.prod_product']
-  refine Finset.prod_bij (fun t _ => (t / p, t % p)) ?_ ?_ ?_ ?_
-  · intro t ht
-    rw [mem_USet, pow_one] at ht
-    rw [Finset.mem_product, Finset.mem_range, Finset.mem_Ico]
-    have hp0 : 0 < p := hp.pos
-    refine ⟨Nat.div_lt_of_lt_mul (by rw [mul_comm]; exact ht.1), ?_, Nat.mod_lt t hp0⟩
-    by_contra h0
-    have hmod0 : t % p = 0 := by omega
-    exact ht.2 (Nat.dvd_of_mod_eq_zero hmod0)
-  · intro a _ b _ hab
-    have h1 : a / p = b / p := congrArg Prod.fst hab
-    have h2 : a % p = b % p := congrArg Prod.snd hab
-    rw [← Nat.div_add_mod a p, ← Nat.div_add_mod b p, h1, h2]
-  · intro ⟨i, j⟩ hij
-    rw [Finset.mem_product, Finset.mem_range, Finset.mem_Ico] at hij
-    refine ⟨p * i + j, ?_, ?_⟩
-    · rw [mem_USet, pow_one]
-      refine ⟨?_, ?_⟩
-      · calc p * i + j < p * i + p := by omega
-          _ = (i + 1) * p := by ring
-          _ ≤ u * p := Nat.mul_le_mul_right _ (by omega)
-      · intro hd
-        have hd' : p ∣ j := (Nat.dvd_add_right (dvd_mul_right p i)).mp hd
-        have := Nat.le_of_dvd (by omega) hd'
-        omega
-    · ext
-      · dsimp
-        rw [Nat.mul_add_div hp.pos, Nat.div_eq_of_lt hij.2.2, add_zero]
-      · dsimp
-        rw [Nat.mul_add_mod, Nat.mod_eq_of_lt hij.2.2]
-  · intro t _
-    dsimp
-    rw [Nat.div_add_mod]
-
 private lemma FilePrivate_base_Kazandzidis.sum_USet_inv_pow_odd {p m e d : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p)
     (he : 1 ≤ e) (hd : Odd d) :
     PDiv p e (∑ t ∈ USet p m e, ((t : ℚ)⁻¹) ^ d) := by
@@ -1523,7 +979,6 @@ private lemma FilePrivate_base_Kazandzidis.sum_USet_inv_sq {p e : ℕ} (hp : p.P
   have := congrArg (fun x => ((u3⁻¹ : (ZMod (p ^ e))ˣ) : ZMod (p ^ e)) * x) h3S
   simpa [← mul_assoc, ← Units.val_mul] using this
 
-
 private def FilePrivate_base_Kazandzidis.E1 (p u : ℕ) : ℚ := ∑ t ∈ USet p u 1, (t : ℚ)⁻¹
 
 private def FilePrivate_base_Kazandzidis.S2 (p e : ℕ) : ℚ := ∑ s ∈ USet p 1 e, ((s : ℚ)⁻¹) ^ 2
@@ -1689,7 +1144,6 @@ private lemma FilePrivate_base_Kazandzidis.E1_pdiv_bound {p m v : ℕ} (hp : p.P
   exact PDiv.of_mul_nat_coprime (d := 2) (by norm_num) (coprime_two_of_ge_five hp hp5)
     (by simpa using h2E)
 
-
 -- ============================================================
 -- Step 7: Product identities for binomial coefficients
 -- ============================================================
@@ -1713,29 +1167,6 @@ private lemma FilePrivate_base_Kazandzidis.choose_add_eq_prod (n u : ℕ) :
     have hrecQ : (((n + (u + 1)).choose (u + 1) : ℕ) : ℚ) * ((u + 1 : ℕ) : ℚ) =
         (((n + u).choose u : ℕ) : ℚ) * ((n + u + 1 : ℕ) : ℚ) := by
       exact_mod_cast hrec
-    field_simp [hu1]
-    push_cast at hrecQ ⊢
-    linarith
-
-private lemma FilePrivate_base_Kazandzidis.choose_sub_one_eq_prod (N u : ℕ) (hu : u < N) :
-    (((N - 1).choose u : ℕ) : ℚ) = ∏ i ∈ Finset.Icc 1 u, (((N : ℚ) - (i : ℚ)) / (i : ℚ)) := by
-  induction u with
-  | zero => simp
-  | succ u ih =>
-    have hIcc : Finset.Icc 1 (u + 1) = insert (u + 1) (Finset.Icc 1 u) := by
-      ext x; simp only [Finset.mem_Icc, Finset.mem_insert]; omega
-    rw [hIcc, Finset.prod_insert (by simp), ← ih (by omega)]
-    have hrec : (N - 1).choose (u + 1) * (u + 1) = (N - 1).choose u * (N - (u + 1)) := by
-      have h1 := Nat.choose_succ_right_eq (N - 1) u
-      have hsub : N - 1 - u = N - (u + 1) := by omega
-      rwa [hsub] at h1
-    have hu1 : ((u + 1 : ℕ) : ℚ) ≠ 0 := by positivity
-    have hrecQ : (((N - 1).choose (u + 1) : ℕ) : ℚ) * ((u + 1 : ℕ) : ℚ) =
-        (((N - 1).choose u : ℕ) : ℚ) * ((N - (u + 1) : ℕ) : ℚ) := by
-      exact_mod_cast hrec
-    have hcast : ((N - (u + 1) : ℕ) : ℚ) = (N : ℚ) - ((u + 1 : ℕ) : ℚ) := by
-      exact Nat.cast_sub (by omega)
-    rw [hcast] at hrecQ
     field_simp [hu1]
     push_cast at hrecQ ⊢
     linarith
@@ -2007,7 +1438,6 @@ end
 /- base.CubicDivisible -/
 section
 
-
 open A362728Quad A362728Kaz
 
 namespace A362728Cubic
@@ -2107,7 +1537,6 @@ end
 /- base.SeriesFrobenius -/
 section
 
-
 open PowerSeries
 
 namespace A362728
@@ -2140,7 +1569,6 @@ end
 
 /- base.UnitBlockBinomial -/
 section
-
 
 open PowerSeries Finset
 
@@ -2241,7 +1669,6 @@ end
 /- base.UnitBlockAveraging -/
 section
 
-
 open Finset
 
 namespace A362728Blocks
@@ -2309,7 +1736,6 @@ end
 
 /- base.UnitInverseSquares -/
 section
-
 
 open Finset
 
@@ -2401,7 +1827,6 @@ end
 /- base.UnitShell -/
 section
 
-
 open Finset
 
 namespace A362728Blocks
@@ -2433,7 +1858,6 @@ end
 
 /- base.RawCubic -/
 section
-
 
 open Finset A362728Quad A362728Cubic A362728Blocks OMA.S_oeis_a362728
 
@@ -2532,7 +1956,6 @@ end
 /- Target -/
 section
 
-
 /-!
 # A second-order reduction for A362728
 
@@ -2560,17 +1983,6 @@ def H1 : Prop := ∀ E : PowerSeries ℚ, constantCoeff E = 1 →
 def H2 : Prop := ∀ p : ℕ, p.Prime → 7 ≤ p → ∀ k : ℕ, 0 < k → p ∣ k →
     ((p ^ padicValNat p k : ℕ) : ℤ) ∣ (A108628 (k-1) : ℤ) - (A108628 (k/p-1) : ℤ)
 
-/-- The linear and quadratic terms of the defect cancel together to cubic precision. -/
-def H3 : Prop :=
-  let V := PowerSeries.mk fun k => if k=0 then (0:ℚ) else (A108628 (k-1):ℚ)
-  ∀ E : PowerSeries ℚ, constantCoeff E=1 → X*derivative ℚ E=E*V →
-  ∀ p : ℕ, ∀ hp : p.Prime, 7 ≤ p →
-    let F := PowerSeries.mk fun k => coeff k (V-expand p hp.ne_zero V)/(k:ℚ)
-    ∀ n r : ℕ, 0<n → 0<r →
-      let N := n*p^r
-      let U := expand p hp.ne_zero (E^(n*p^(r-1)))
-      padicNorm p (coeff N (U*(C (N:ℚ)*F+C ((N:ℚ)^2/2)*F^2))) ≤ (p:ℚ)^(-(3*r:ℕ):ℤ)
-
 lemma defect_integral {p : ℕ} (hp : p.Prime) (hp7 : 7 ≤ p) (raw : H2) (k : ℕ) :
     let V := PowerSeries.mk fun j => if j=0 then (0:ℚ) else (A108628 (j-1):ℚ)
     padicNorm p (coeff k (V-expand p hp.ne_zero V)/(k:ℚ)) ≤ 1 := by
@@ -2589,38 +2001,12 @@ lemma defect_integral {p : ℕ} (hp : p.Prime) (hp7 : 7 ≤ p) (raw : H2) (k : �
   · rw [if_neg hpk, sub_zero, (padicNorm.nat_eq_one_iff k).mpr hpk]
     exact padicNorm.of_nat _
 
-theorem main : H1 → H2 → H3 → type_of% @OMA.S_oeis_a362728.main := by
-  intro h1 h2 h3 E e0 eDiff p hp hp7 n hn r hr
-  let : Fact p.Prime := ⟨hp⟩
-  let V := PowerSeries.mk fun k => if k=0 then (0:ℚ) else (A108628 (k-1):ℚ)
-  let F := PowerSeries.mk fun k => coeff k (V-expand p hp.ne_zero V)/(k:ℚ)
-  obtain ⟨Z,hZ⟩ := h1 E e0 eDiff
-  have hem (j k : ℕ) : coeff k (E^j) = ((coeff k (Z^j) : ℤ) : ℚ) := by
-    rw [hZ, ← map_pow, coeff_map]; rfl
-  have he (k : ℕ) : padicNorm p (coeff k E) ≤ 1 := by
-    have h := hem 1 k
-    rw [pow_one, pow_one] at h
-    rw [h]; exact padicNorm.of_int _
-  have v0 : constantCoeff V=0 := by rw [← coeff_zero_eq_constantCoeff_apply]; simp [V]
-  obtain ⟨f0,hF⟩ := integrated_defect p hp.ne_zero V v0
-  have bound := estimate_delta hp7 hn hr E V F eDiff e0 hF f0 he
-    (fun k => by simpa only [F, coeff_mk] using defect_integral hp hp7 h2 k)
-    (h3 E e0 eDiff p hp hp7 n r hn hr)
-  rw [hem, hem, ← Int.cast_sub] at bound
-  obtain ⟨z,hz⟩ := (padicNorm.dvd_iff_norm_le (p:=p)).mpr bound
-  refine ⟨z,?_⟩
-  unfold OMA.S_oeis_a362728.diag
-  rw [hem, hem, ← Int.cast_sub, hz]
-  push_cast
-  rfl
-
 end OMA.R_oeis_a362728_R1
 
 end
 
 /- cartier.GaussMobius -/
 section
-
 
 /-!
 The Möbius and truncated Euler-product arguments adapt Daniel Whorlow's
@@ -2795,7 +2181,6 @@ private lemma FilePrivate_cartier_GaussMobius.sum_divisors_mul_b (m : ℕ) (hm :
   refine Finset.sum_congr rfl fun d hd => ?_
   exact mul_b_eq_S_mob u hg d (Nat.pos_of_mem_divisors hd)
 
-
 theorem euler_exponents_of_gauss : ∃ B : ℕ → ℤ, ∀ m : ℕ, 1 ≤ m →
     ∑ d ∈ m.divisors, (d : ℤ)*B d = (u m : ℤ) :=
   ⟨b u, fun m hm => sum_divisors_mul_b u hg m hm⟩
@@ -2806,7 +2191,6 @@ end
 
 /- cartier.GaussIntegral -/
 section
-
 
 /-!
 The Möbius and truncated Euler-product arguments adapt Daniel Whorlow's
@@ -3099,7 +2483,6 @@ end
 /- harmonic.SignedCoeffCore -/
 section
 
-
 open Polynomial Finset OMA.S_oeis_a362728
 
 namespace A362728
@@ -3193,7 +2576,6 @@ end
 /- harmonic.RawQSlice -/
 section
 
-
 open OMA.S_oeis_a362728
 
 namespace A362728
@@ -3210,7 +2592,6 @@ end
 
 /- base.PolynomialGauss -/
 section
-
 
 open Polynomial Finset
 
@@ -3308,7 +2689,6 @@ end
 /- harmonic.RawGauss -/
 section
 
-
 open OMA.S_oeis_a362728
 
 namespace A362728
@@ -3329,7 +2709,6 @@ end
 /- cartier.IntegralH1 -/
 section
 
-
 open OMA.S_oeis_a362728
 
 namespace A362728
@@ -3347,7 +2726,6 @@ end
 
 /- base.H2Audit -/
 section
-
 
 namespace A362728
 
@@ -3377,84 +2755,17 @@ end
 /- Remaining -/
 section
 
-
-namespace A362728
-
-/-- The quadratic coefficient bound alone implies the registered cubic tower. -/
-theorem supercongruence_of_quadratic_bound :
-    OMA.R_oeis_a362728_R1.H3 → type_of% @OMA.S_oeis_a362728.main :=
-  OMA.R_oeis_a362728_R1.main integral_H1 rawGauss_H2
-
-end A362728
-
 end
 
 /- PrimeInput -/
 section
 
-
 open Finset
-
-namespace A362728Prime
-
-/-- The adjacent-binomial product is an alternating sign modulo the square of p. -/
-theorem product_mod_square (p : ℕ) (hp : p.Prime) (j : ℕ) (hj : j < p) :
-    (((p-1).choose j : ZMod (p^2)) * ((p+j).choose j : ZMod (p^2))) = (-1)^j := by
-  induction j with
-  | zero => simp
-  | succ j ih =>
-    have hpos := hp.pos
-    have hjp : j < p := by omega
-    have hj1 : j + 1 < p := hj
-    have hu : IsUnit ((j + 1 : ℕ) : ZMod (p^2)) :=
-      (ZMod.isUnit_natCast_iff_not_dvd_pow hp (by decide : 0 < 2)).mpr
-        (Nat.not_dvd_of_pos_of_lt (by omega) hj1)
-    have h1 := congrArg (fun z : ℕ => (z : ZMod (p^2))) (Nat.choose_succ_right_eq (p-1) j)
-    have h2 := congrArg (fun z : ℕ => (z : ZMod (p^2))) (Nat.add_one_mul_choose_eq (p+j) j)
-    simp only [Nat.cast_mul, Nat.cast_add, Nat.cast_one, Nat.cast_sub (by omega : j ≤ p-1),
-      Nat.cast_sub (by omega : 1 ≤ p)] at h1 h2
-    have hp2 : (p : ZMod (p^2))^2 = 0 := by
-      exact_mod_cast (ZMod.natCast_self (p^2))
-    apply (hu.pow 2).mul_right_cancel
-    push_cast
-    rw [pow_succ (-1 : ZMod (p^2)) j, ← ih hjp]
-    rw [show p + (j + 1) = p+j+1 by omega]
-    calc
-      _ = ((((p-1).choose (j+1) : ZMod (p^2)) * (j+1)) *
-          (((p+j+1).choose (j+1) : ZMod (p^2)) * (j+1))) := by ring
-      _ = _ := by
-        rw [h1, ← h2]
-        linear_combination (((p-1).choose j : ZMod (p^2)) * ((p+j).choose j : ZMod (p^2))) * hp2
-
-/-- For odd prime p the raw A108628 coefficient at p−1 is 1 modulo p³. -/
-theorem raw_prime (p : ℕ) (hp : p.Prime) (hodd : Odd p) :
-    (p : ℤ)^3 ∣
-    (∑ j ∈ range p, (((p-1).choose j : ℤ) * (p.choose j : ℤ) * ((p+j).choose j : ℤ))) - 1 := by
-  have alt := Int.alternating_sum_range_choose_of_ne hp.ne_zero
-  rw [sum_range_succ, Nat.choose_self, Nat.cast_one, mul_one, hodd.neg_one_pow] at alt
-  rw [show (1 : ℤ) = ∑ j ∈ range p, (-1 : ℤ)^j * p.choose j by omega, ← sum_sub_distrib]
-  apply Finset.dvd_sum
-  intro j hj
-  have hjp := mem_range.mp hj
-  by_cases h0 : j = 0
-  · simp [h0]
-  have hc : (p : ℤ) ∣ (p.choose j : ℤ) := by exact_mod_cast hp.dvd_choose_self h0 hjp
-  have hs : (p : ℤ)^2 ∣
-      (((p-1).choose j : ℤ) * ((p+j).choose j : ℤ) - (-1 : ℤ)^j) := by
-    have h := product_mod_square p hp j hjp
-    have hz := (ZMod.intCast_zmod_eq_zero_iff_dvd
-      (((p-1).choose j : ℤ) * ((p+j).choose j : ℤ) - (-1 : ℤ)^j) (p^2)).mp
-      (by push_cast; exact sub_eq_zero.mpr h)
-    simpa using hz
-  convert mul_dvd_mul hs hc using 1 <;> ring
-
-end A362728Prime
 
 end
 
 /- harmonic.PrimeDefect -/
 section
-
 
 open PowerSeries Finset OMA.S_oeis_a362728
 
@@ -3477,51 +2788,12 @@ theorem defect_int {p : ℕ} (hp : p.Prime) (hp7 : 7 ≤ p) (k : ℕ) :
   rw [defect, coeff_mk]
   exact OMA.R_oeis_a362728_R1.defect_integral hp hp7 rawGauss_H2 k
 
-theorem raw_cube {p : ℕ} (hp : p.Prime) (hodd : Odd p) :
-    (p : ℤ)^3 ∣ (A108628 (p-1) : ℤ)-1 := by
-  have hp1 : p-1+1 = p := by have := hp.pos; omega
-  unfold A108628
-  push_cast
-  rw [hp1]
-  convert A362728Prime.raw_prime p hp hodd using 2
-  apply sum_congr rfl
-  intro j _
-  rw [show p-1+j+1 = p+j by omega]
-
-private theorem FilePrivate_harmonic_PrimeDefect.strip_expand {p : ℕ} (hp : p.Prime) (E W : PowerSeries ℚ)
-    (e0 : constantCoeff E=1) (w0 : constantCoeff W=0) :
-    coeff p ((expand p hp.ne_zero E)*W) = coeff p W := by
-  rw [coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-  rw [sum_eq_single 0]
-  · simp only [Nat.sub_zero, coeff_zero_eq_constantCoeff_apply, constantCoeff_expand,
-      e0, one_mul]
-  · intro j hj hj0
-    by_cases h : j=p
-    · simp [h, coeff_zero_eq_constantCoeff_apply, w0]
-    have hjp : j < p := by have := mem_range.mp hj; omega
-    rw [coeff_expand_of_not_dvd _ _ _ (Nat.not_dvd_of_pos_of_lt (Nat.pos_of_ne_zero hj0) hjp),
-      zero_mul]
-  · simp
-
-theorem quadratic_digit (p : ℕ) (hp : p.Prime) (E : PowerSeries ℚ) (e0 : constantCoeff E=1) :
-    coeff p (expand p hp.ne_zero E * (C (p:ℚ) * defect p hp +
-      C ((p:ℚ)^2/2) * (defect p hp)^2)) =
-        ((A108628 (p-1) : ℚ)-1) + ((p:ℚ)^2/2) * coeff p ((defect p hp)^2) := by
-  rw [strip_expand hp _ _ e0 (by simp [map_add, map_mul, map_pow, defect_zero]), map_add,
-    coeff_C_mul, coeff_C_mul]
-  congr 1
-  rw [defect, coeff_mk, map_sub, coeff_expand, if_pos dvd_rfl, Nat.div_self hp.pos,
-    source, coeff_mk, coeff_mk, if_neg hp.ne_zero]
-  have h : (p:ℚ) ≠ 0 := by exact_mod_cast hp.ne_zero
-  norm_num [A108628] at *; field_simp
-
 end A362728.PrimeIndex
 
 end
 
 /- cartier.CubePrecision -/
 section
-
 
 open PowerSeries OMA.S_oeis_a362728
 
@@ -3585,7 +2857,6 @@ end
 /- harmonic.Block -/
 section
 
-
 open Finset OMA.S_oeis_a362728
 
 namespace A362728.Harmonic
@@ -3632,27 +2903,12 @@ theorem depleted_factor {p : ℕ} [Fact p.Prime] (c B : ℕ → ZMod p)
 
 def raw (p : ℕ) (k : ℕ) : ZMod p := A108628 (k-1)
 
-private theorem FilePrivate_harmonic_Block.raw_digit_moment (p : ℕ) [Fact p.Prime] :
-    depleted p (raw p) 1 =
-      ∑ k ∈ range p,
-        (((∑ j ∈ range (k-1+1), Nat.fast_choose (k-1) j * Nat.fast_choose (k-1+1) j *
-            Nat.fast_choose (k-1+j+1) j) : ℕ) : ZMod p) *
-        (((∑ j ∈ range (p-k-1+1), Nat.fast_choose (p-k-1) j * Nat.fast_choose (p-k-1+1) j *
-            Nat.fast_choose (p-k-1+j+1) j) : ℕ) : ZMod p) / (k : ZMod p)^2 := by
-  simp only [depleted, raw, A108628, mul_one, Nat.choose_eq_fast_choose]
-
-theorem moment_seven :
-    @depleted 7 ⟨by decide⟩ (raw 7) 1 = 0 := by
-  rw [raw_digit_moment]
-  decide +kernel
-
 end A362728.Harmonic
 
 end
 
 /- harmonic.PowerSeries -/
 section
-
 
 open Finset
 
@@ -3682,7 +2938,6 @@ end
 /- harmonic.Certificates -/
 section
 
-
 open OMA.S_oeis_a362728
 
 namespace A362728.Harmonic
@@ -3690,38 +2945,12 @@ namespace FilePrivate_harmonic_Certificates
 end FilePrivate_harmonic_Certificates
 open FilePrivate_harmonic_Certificates
 
-private theorem FilePrivate_harmonic_Certificates.evaluate_moment (p : ℕ) [Fact p.Prime] (h :
-    (∑ k ∈ Finset.range p,
-      (((∑ j ∈ Finset.range (k-1+1), Nat.fast_choose (k-1) j * Nat.fast_choose (k-1+1) j *
-        Nat.fast_choose (k-1+j+1) j) : ℕ) : ZMod p) *
-      (((∑ j ∈ Finset.range (p-k-1+1), Nat.fast_choose (p-k-1) j * Nat.fast_choose (p-k-1+1) j *
-        Nat.fast_choose (p-k-1+j+1) j) : ℕ) : ZMod p) / (k : ZMod p)^2) = 0) :
-    depleted p (raw p) 1 = 0 := by
-  simpa only [depleted, raw, A108628, mul_one, Nat.choose_eq_fast_choose] using h
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1200000 in
-
-/-- The registered binomial sum has vanishing first block at every prime from
-seven to twenty-three. -/
-theorem moments_through_23 {p : ℕ} [Fact p.Prime]
-    (hp : p ∈ [7, 11, 13, 17, 19, 23]) : depleted p (raw p) 1 = 0 := by
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl
-  · exact moment_seven
-  · exact @evaluate_moment 11 ⟨by decide⟩ (by decide +kernel)
-  · exact @evaluate_moment 13 ⟨by decide⟩ (by decide +kernel)
-  · exact @evaluate_moment 17 ⟨by decide⟩ (by decide +kernel)
-  · exact @evaluate_moment 19 ⟨by decide⟩ (by decide +kernel)
-  · exact @evaluate_moment 23 ⟨by decide⟩ (by decide +kernel)
-
 end A362728.Harmonic
 
 end
 
 /- base.AperyBridge -/
 section
-
 
 open Finset OMA.S_oeis_a362728
 
@@ -3808,7 +3037,6 @@ end
 
 /- base.BinomialLucas -/
 section
-
 
 open Finset
 
@@ -3904,7 +3132,6 @@ end
 /- base.TwistedLucas -/
 section
 
-
 open Finset OMA.S_oeis_a362728
 
 namespace A362728
@@ -3931,7 +3158,6 @@ end
 /- harmonic.RawBlocks -/
 section
 
-
 open Finset OMA.S_oeis_a362728
 
 namespace A362728.Harmonic
@@ -3948,19 +3174,12 @@ theorem a108628_depleted_factor {p : ℕ} [Fact p.Prime] (m : ℕ) :
     (a108628_twisted_lucas (Fact.out : p.Prime) hi hip t)
   simpa only [raw, Nat.cast_mul, mul_comm] using h
 
-/-- At these primes every depleted convolution coefficient at a multiple of
-the characteristic is zero. -/
-theorem a108628_depleted_zero_through_23 {p : ℕ} [Fact p.Prime]
-    (hp : p ∈ [7, 11, 13, 17, 19, 23]) (m : ℕ) : depleted p (raw p) m = 0 := by
-  rw [a108628_depleted_factor, moments_through_23 hp, mul_zero]
-
 end A362728.Harmonic
 
 end
 
 /- cartier.CubeResidue -/
 section
-
 
 open PowerSeries Finset OMA.S_oeis_a362728
 
@@ -4037,75 +3256,12 @@ end
 /- cartier.QuadraticTransfer -/
 section
 
-
 open PowerSeries Finset A362728Taylor
 
 namespace A362728Quadratic
 namespace FilePrivate_cartier_QuadraticTransfer
 end FilePrivate_cartier_QuadraticTransfer
 open FilePrivate_cartier_QuadraticTransfer
-
-private lemma FilePrivate_cartier_QuadraticTransfer.reflected_coeff (E V : PowerSeries ℚ) (M j l : ℕ) (hjl : j+l=M)
-    (hE : X*derivative ℚ E=E*V) :
-    (l:ℚ)*coeff j (E^M) =
-      (M:ℚ)*(coeff j (E^M) - coeff j (E^M*V)) := by
-  have h := congrArg (coeff j) (euler_pow hE M)
-  rw [euler_coeff, coeff_C_mul] at h
-  have hcast : (j:ℚ)+(l:ℚ)=(M:ℚ) := by exact_mod_cast hjl
-  linear_combination coeff j (E^M)*hcast - h
-
-private lemma FilePrivate_cartier_QuadraticTransfer.linear_pair {p : ℕ} [pp : Fact p.Prime] (E V F : PowerSeries ℚ)
-    (hE : X*derivative ℚ E=E*V)
-    (eint : ∀ k, padicNorm p (coeff k E) ≤ 1)
-    (vint : ∀ k, padicNorm p (coeff k V) ≤ 1)
-    (fquad : ∀ l, 0<l → padicNorm p (coeff (p*l) F / (p*l:ℕ)) ≤ 1)
-    (f0 : constantCoeff F=0) (M j l : ℕ) (hjl : j+l=M) :
-    padicNorm p (coeff j (E^M)*((p*M:ℕ):ℚ)*coeff (p*l) F) ≤
-      (padicNorm p ((p*M:ℕ):ℚ))^2 := by
-  by_cases hl : l=0
-  · subst l
-    simp [coeff_zero_eq_constantCoeff_apply, f0, sq_nonneg]
-  have hout := reflected_coeff E V M j l hjl hE
-  have hlq : (l:ℚ) ≠ 0 := by exact_mod_cast hl
-  have hpq : (p:ℚ) ≠ 0 := by exact_mod_cast pp.out.ne_zero
-  have he : padicNorm p (coeff j (E^M) - coeff j (E^M*V)) ≤ 1 := by
-    apply padicNorm.sub.trans
-    exact max_le (coeff_pow_bound eint M j)
-      (coeff_mul_bound (by norm_num) (coeff_pow_bound eint M) vint j)
-  have heq : coeff j (E^M)*((p*M:ℕ):ℚ)*coeff (p*l) F =
-      ((p*M:ℕ):ℚ)^2 * ((coeff (p*l) F / (p*l:ℕ)) *
-          (coeff j (E^M) - coeff j (E^M*V))) := by
-    push_cast
-    field_simp
-    linear_combination (M:ℚ)*coeff (p*l) F*hout
-  rw [heq, padicNorm.mul, IsAbsoluteValue.abv_pow (padicNorm p), padicNorm.mul]
-  have hu := mul_le_mul (fquad l (Nat.pos_of_ne_zero hl)) he
-    (padicNorm.nonneg _) (by norm_num : (0:ℚ) ≤ 1)
-  simpa using mul_le_mul_of_nonneg_left hu (sq_nonneg (padicNorm p ((p*M:ℕ):ℚ)))
-
-theorem linear_term {p : ℕ} [pp : Fact p.Prime] (E V F : PowerSeries ℚ)
-    (hE : X*derivative ℚ E=E*V)
-    (eint : ∀ k, padicNorm p (coeff k E) ≤ 1)
-    (vint : ∀ k, padicNorm p (coeff k V) ≤ 1)
-    (fquad : ∀ l, 0<l → padicNorm p (coeff (p*l) F / (p*l:ℕ)) ≤ 1)
-    (f0 : constantCoeff F=0) (M : ℕ) :
-    padicNorm p (coeff (p*M) ((expand p pp.out.ne_zero (E^M)) * (C ((p*M:ℕ):ℚ)*F))) ≤
-      (padicNorm p ((p*M:ℕ):ℚ))^2 := by
-  rw [coeff_mul]
-  apply padicNorm.sum_le' _ (sq_nonneg _)
-  intro a ha
-  obtain ⟨i,k⟩ := a
-  have hik : i+k=p*M := Finset.HasAntidiagonal.mem_antidiagonal.mp ha
-  simp only [coeff_C_mul]
-  by_cases hi : p ∣ i
-  · obtain ⟨j,rfl⟩ := hi
-    have hk : p ∣ k := (Nat.dvd_add_right (dvd_mul_right p j)).mp (hik ▸ dvd_mul_right p M)
-    obtain ⟨l,rfl⟩ := hk
-    have hjl : j+l = M := Nat.eq_of_mul_eq_mul_left pp.out.pos (by rw [Nat.mul_add]; exact hik)
-    rw [coeff_expand_mul]
-    simpa only [mul_assoc] using linear_pair E V F hE eint vint fquad f0 M j l hjl
-  · rw [coeff_expand_of_not_dvd _ _ _ hi, zero_mul, padicNorm.zero]
-    exact sq_nonneg _
 
 end A362728Quadratic
 
@@ -4116,108 +3272,12 @@ section
 
 open PowerSeries A362728Taylor
 namespace A362728Quadratic
-lemma estimate_any {p n r t : ℕ} [pp : Fact p.Prime] (hp7 : 7≤p) (ht : t ≤ 3*r) (hn : 0<n) (hr : 0<r)
-    (E V F : PowerSeries ℚ)
-    (hE : X*derivative ℚ E=E*V) (e0 : constantCoeff E=1)
-    (hF : X*derivative ℚ F=V-expand p pp.out.ne_zero V) (f0 : constantCoeff F=0)
-    (eint : ∀ k, padicNorm p (coeff k E) ≤ 1) (fint : ∀ k, padicNorm p (coeff k F) ≤ 1)
-    (hsmall :
-      let N := n*p^r
-      let U := expand p pp.out.ne_zero (E^(n*p^(r-1)))
-      padicNorm p (coeff N (U*(C (N:ℚ)*F+C ((N:ℚ)^2/2)*F^2))) ≤ (p:ℚ)^(-(t:ℕ):ℤ)) :
-    padicNorm p (coeff (n*p^r) (E^(n*p^r))-coeff (n*p^(r-1)) (E^(n*p^(r-1)))) ≤
-      (p:ℚ)^(-(t:ℕ):ℤ) := by
-  let N := n*p^r
-  let m := n*p^(r-1)
-  let U := expand p pp.out.ne_zero (E^m)
-  let T : PowerSeries ℚ := 1 + C (N:ℚ)*X + C ((N:ℚ)^2/2)*X^2
-  let D := (rescale (N:ℚ) (exp ℚ)-T).subst F
-  have hnpm : N=p*m := by
-    obtain ⟨s,rfl⟩ := Nat.exists_eq_succ_of_ne_zero hr.ne'
-    dsimp [N,m]; rw [pow_succ]; ring
-  have hsubst : HasSubst F := HasSubst.of_constantCoeff_zero f0
-  have hT : T.subst F=1+C (N:ℚ)*F+C ((N:ℚ)^2/2)*F^2 := by
-    dsimp only [T]
-    rw [subst_add hsubst, subst_add hsubst, subst_mul hsubst, subst_mul hsubst, subst_pow hsubst,
-      subst_X hsubst]
-    simp [← coe_substAlgHom hsubst]
-    exact Or.inl rfl
-  have hsplit : E^N - U =
-      U*(C (N:ℚ)*F+C ((N:ℚ)^2/2)*F^2) + U*D := by
-    have h := factor_powers pp.out.ne_zero E V F hE e0 hF f0 m
-    rw [← hnpm] at h
-    change E^N = U*_ at h
-    rw [h]
-    dsimp only [D]
-    rw [subst_sub hsubst, hT]
-    ring
-  have hconst : coeff N U = coeff m (E^m) := by
-    dsimp only [U]; rw [hnpm, coeff_expand_mul]
-  change padicNorm p (coeff N (E^N) - coeff m (E^m)) ≤ _
-  rw [← hconst, ← map_sub, hsplit, map_add]
-  refine padicNorm.nonarchimedean.trans (max_le hsmall ?_)
-  have hp0 : (0:ℚ) ≤ (p:ℚ)^(-(t:ℕ):ℤ) := by positivity
-  apply coeff_mul_bound hp0 _ _ N
-  · intro k
-    dsimp only [U]; rw [coeff_expand]
-    split_ifs
-    · exact coeff_pow_bound eint _ _
-    · simp
-  · have hcast : (t:ℤ) ≤ (3*r : ℕ) := by exact_mod_cast ht
-    exact subst_bound hsubst hp0 (fun j => (tail_series_bound hp7 hn hr j).trans
-      (zpow_le_zpow_right₀ (by exact_mod_cast pp.out.one_le) (neg_le_neg hcast))) fint
-
-/-- A second-order bound on the raw input gives a second-order bound on the exponential diagonal. -/
-theorem quadratic_transfer {p n r : ℕ} [pp : Fact p.Prime] (hp7 : 7 ≤ p)
-    (hn : 0<n) (hr : 0<r) (E V F : PowerSeries ℚ)
-    (hE : X*derivative ℚ E=E*V) (e0 : constantCoeff E=1)
-    (hF : X*derivative ℚ F=V-expand p pp.out.ne_zero V) (f0 : constantCoeff F=0)
-    (eint : ∀ k, padicNorm p (coeff k E) ≤ 1) (vint : ∀ k, padicNorm p (coeff k V) ≤ 1)
-    (fint : ∀ k, padicNorm p (coeff k F) ≤ 1)
-    (fquad : ∀ l, 0<l → padicNorm p (coeff (p*l) F / (p*l:ℕ)) ≤ 1) :
-    padicNorm p (coeff (n*p^r) (E^(n*p^r)) - coeff (n*p^(r-1)) (E^(n*p^(r-1)))) ≤
-       (p:ℚ)^(-(2*r:ℕ):ℤ) := by
-  let N := n*p^r
-  let M := n*p^(r-1)
-  let U := expand p pp.out.ne_zero (E^M)
-  have hNM : N=p*M := by
-    obtain ⟨s,rfl⟩ := Nat.exists_eq_succ_of_ne_zero hr.ne'
-    dsimp [N,M]; rw [pow_succ]; ring
-  have hN : padicNorm p (N:ℚ) ≤ (p:ℚ)^(-(r:ℤ)) := by
-    have hd : (p^r : ℕ) ∣ N := dvd_mul_left _ _
-    have hdint : ((p^r : ℕ) : ℤ) ∣ (N:ℤ) := by exact_mod_cast hd
-    simpa using (padicNorm.dvd_iff_norm_le (p:=p)).mp hdint
-  have hN2 : (padicNorm p (N:ℚ))^2 ≤ (p:ℚ)^(-(2*r:ℕ):ℤ) := by
-    rw [two_mul, Nat.cast_add, neg_add, zpow_add₀ (by exact_mod_cast pp.out.ne_zero)]
-    rw [pow_two]
-    exact mul_le_mul hN hN (padicNorm.nonneg _) (by positivity)
-  have hp2 : ¬ p ∣ 2 := fun h => (by omega : ¬p ≤ 2) (Nat.le_of_dvd (by decide) h)
-  have h2 : padicNorm p 2 = 1 := by exact_mod_cast (padicNorm.nat_eq_one_iff 2).mpr hp2
-  have uint (k : ℕ) : padicNorm p (coeff k U) ≤ 1 := by
-    dsimp only [U]; rw [coeff_expand]; split_ifs
-    · exact coeff_pow_bound eint _ _
-    · simp
-  apply estimate_any hp7 (by omega) hn hr E V F hE e0 hF f0 eint fint
-  change padicNorm p (coeff N (U*(C (N:ℚ)*F + C ((N:ℚ)^2/2)*F^2))) ≤ _
-  rw [mul_add, map_add]
-  apply padicNorm.nonarchimedean.trans (max_le _ _)
-  · apply le_trans _ hN2
-    change padicNorm p (coeff N (expand p pp.out.ne_zero (E^M) * (C (N:ℚ)*F))) ≤ _
-    rw [hNM]
-    exact linear_term E V F hE eint vint fquad f0 M
-  · apply le_trans _ hN2
-    apply coeff_mul_bound (sq_nonneg _) uint _ N
-    intro k
-    rw [coeff_C_mul, padicNorm.mul, padicNorm.div, h2, div_one, IsAbsoluteValue.abv_pow (padicNorm p)]
-    simpa using mul_le_mul_of_nonneg_left (coeff_pow_bound fint 2 k) (sq_nonneg (padicNorm p (N:ℚ)))
-
 end A362728Quadratic
 
 end
 
 /- cartier.CubeTransfer -/
 section
-
 
 open PowerSeries Finset A362728Taylor A362728Quadratic
 
@@ -4226,76 +3286,6 @@ namespace FilePrivate_cartier_CubeTransfer
 end FilePrivate_cartier_CubeTransfer
 open FilePrivate_cartier_CubeTransfer
 
-private lemma FilePrivate_cartier_CubeTransfer.projected_mul_bound {p : ℕ} [pp : Fact p.Prime]
-    {E W : PowerSeries ℚ} (eint : ∀ k, padicNorm p (coeff k E) ≤ 1) {B : ℚ}
-    (hB : 0≤B) (wb : ∀ j, padicNorm p (coeff (p*j) W) ≤ B) (m : ℕ) :
-    padicNorm p (coeff (p*m) ((expand p pp.out.ne_zero E)*W)) ≤ B := by
-  rw [coeff_mul]
-  apply padicNorm.sum_le' _ hB
-  rintro ⟨i,k⟩ hik
-  have hik := Finset.HasAntidiagonal.mem_antidiagonal.mp hik
-  by_cases hi : p ∣ i
-  · obtain ⟨j,rfl⟩ := hi
-    have hk : p ∣ k := (Nat.dvd_add_right (dvd_mul_right p j)).mp (hik ▸ dvd_mul_right p m)
-    obtain ⟨l,rfl⟩ := hk
-    rw [coeff_expand_mul, padicNorm.mul]
-    simpa only [one_mul] using mul_le_mul (eint j) (wb l) (padicNorm.nonneg _) zero_le_one
-  · rw [coeff_expand_of_not_dvd _ _ _ hi, zero_mul, padicNorm.zero]
-    exact hB
-
-theorem transfer_extra {p n r : ℕ} [pp : Fact p.Prime] (hp7 : 7≤p) (hn : 0<n) (hr : 0<r)
-    (E V F : PowerSeries ℚ) (hE : X*derivative ℚ E=E*V) (e0 : constantCoeff E=1)
-    (hF : X*derivative ℚ F=V-expand p pp.out.ne_zero V) (f0 : constantCoeff F=0)
-    (eint : ∀ k, padicNorm p (coeff k E) ≤ 1) (vint : ∀ k, padicNorm p (coeff k V) ≤ 1)
-    (fint : ∀ k, padicNorm p (coeff k F) ≤ 1)
-    (fstrict : ∀ j, 0<j → padicNorm p (coeff (p*j) F / (p*j:ℕ)) ≤ (p:ℚ)⁻¹)
-    (sqstrict : ∀ j, padicNorm p (coeff (p*j) (F^2)) ≤ (p:ℚ)⁻¹) :
-    padicNorm p (coeff (n*p^r) (E^(n*p^r))-coeff (n*p^(r-1)) (E^(n*p^(r-1)))) ≤
-      (p:ℚ)^(-(2*r+1:ℕ):ℤ) := by
-  let M := n*p^(r-1)
-  let N := p*M
-  let U := expand p pp.out.ne_zero (E^M)
-  have hNM : n*p^r=N := by
-    obtain ⟨s,rfl⟩ := Nat.exists_eq_succ_of_ne_zero hr.ne'
-    dsimp [N,M]; rw [pow_succ]; ring
-  have hpp : (0:ℚ)<p := by exact_mod_cast pp.out.pos
-  have hpq := hpp.ne'
-  have hN : padicNorm p (N:ℚ) ≤ (p:ℚ)^(-(r:ℤ)) := by
-    have hd : p^r ∣ N := hNM ▸ dvd_mul_left _ _
-    have hdi : ((p^r:ℕ):ℤ) ∣ (N:ℤ) := by exact_mod_cast hd
-    simpa using (padicNorm.dvd_iff_norm_le (p:=p)).mp hdi
-  have hN3 : (padicNorm p (N:ℚ))^2*(p:ℚ)⁻¹ ≤ (p:ℚ)^(-(2*r+1:ℕ):ℤ) := by
-    rw [two_mul, Nat.cast_add, Nat.cast_add, Nat.cast_one, neg_add, neg_add, zpow_add₀ hpq,
-      zpow_add₀ hpq, zpow_neg_one, pow_two]
-    exact mul_le_mul_of_nonneg_right (mul_le_mul hN hN (padicNorm.nonneg _) (by positivity))
-      (by positivity)
-  have hpN : padicNorm p (p:ℚ) = (p:ℚ)⁻¹ := padicNorm.padicNorm_p_of_prime
-  have hlin : padicNorm p (coeff N (U*(C (N:ℚ)*F))) ≤ (padicNorm p (N:ℚ))^2*(p:ℚ)⁻¹ := by
-    let S : PowerSeries ℚ := C (p:ℚ)⁻¹*F
-    have sqb (j : ℕ) (hj : 0<j) : padicNorm p (coeff (p*j) S / (p*j:ℕ)) ≤ 1 := by
-      dsimp only [S]; rw [coeff_C_mul, mul_div_assoc, padicNorm.mul, ← one_div (p:ℚ),
-        padicNorm.div, hpN, padicNorm.one, one_div, inv_inv]
-      simpa [hpq] using mul_le_mul_of_nonneg_left (fstrict j hj) hpp.le
-    have sb := linear_term E V S hE eint vint sqb (by simp [S, f0]) M
-    have hs : F=C (p:ℚ)*S := by
-      dsimp only [S]; rw [←mul_assoc, ←map_mul, mul_inv_cancel₀ hpq, map_one, one_mul]
-    have heq : U*(C (N:ℚ)*F)=C (p:ℚ)*(U*(C (N:ℚ)*S)) := by
-      nth_rw 1 [hs]; ring
-    rw [heq, coeff_C_mul, padicNorm.mul, hpN, mul_comm]
-    exact mul_le_mul_of_nonneg_right sb (by positivity)
-  have h2 : padicNorm p (2:ℚ)=1 := (padicNorm.nat_eq_one_iff 2).mpr
-    (Nat.not_dvd_of_pos_of_lt (by decide) (by omega))
-  apply estimate_any hp7 (by omega) hn hr E V F hE e0 hF f0 eint fint
-  change padicNorm p (coeff (n*p^r) (U*(C ((n*p^r:ℕ):ℚ)*F+
-    C (((n*p^r:ℕ):ℚ)^2/2)*F^2))) ≤ _
-  rw [hNM,mul_add,map_add]
-  apply padicNorm.nonarchimedean.trans (max_le (hlin.trans hN3) _)
-  rw [show U*(C ((N:ℚ)^2/2)*F^2) = C ((N:ℚ)^2/2)*(U*F^2) by ring,
-    coeff_C_mul, padicNorm.mul, padicNorm.div, h2, div_one, IsAbsoluteValue.abv_pow (padicNorm p)]
-  apply le_trans _ hN3
-  exact mul_le_mul_of_nonneg_left
-    (projected_mul_bound (coeff_pow_bound eint M) (by positivity) sqstrict M) (sq_nonneg _)
-
 end A362728Quadratic
 
 end
@@ -4303,48 +3293,9 @@ end
 /- cartier.CubeAll -/
 section
 
-
 open PowerSeries OMA.S_oeis_a362728 A362728Taylor A362728Quadratic
 
 namespace A362728.PrimeIndex
-
-/-- One finite harmonic test implies an extra factor of p at every level and multiplier. -/
-theorem diagonal_extra_of_moment {p : ℕ} (hp : p.Prime) (hp7 : 7≤p)
-    (hm : by letI : Fact p.Prime := ⟨hp⟩; exact Harmonic.depleted p (Harmonic.raw p) 1=0)
-    (E : PowerSeries ℚ) (e0 : constantCoeff E=1) (hE : X*derivative ℚ E=E*source)
-    (n r : ℕ) (hn : 0<n) (hr : 0<r) :
-    ∃ z : ℤ, diag E (n*p^r)-diag E (n*p^(r-1))=(p:ℚ)^(2*r+1)*z := by
-  let : Fact p.Prime := ⟨hp⟩
-  obtain ⟨Z,hZ⟩ := integral_H1 E e0 hE
-  have hem (j k : ℕ) : coeff k (E^j) = ((coeff k (Z^j) : ℤ) : ℚ) := by
-    rw [hZ, ← map_pow, coeff_map]; rfl
-  have he (k : ℕ) : padicNorm p (coeff k E) ≤ 1 := by
-    rw [hZ, coeff_map]; exact padicNorm.of_int _
-  have hv (k : ℕ) : padicNorm p (coeff k source) ≤ 1 := by
-    rw [source, coeff_mk]
-    split_ifs <;> first | simp | exact padicNorm.of_nat _
-  have v0 : constantCoeff source=0 := by
-    rw [← coeff_zero_eq_constantCoeff_apply]; simp [source]
-  obtain ⟨f0,hF⟩ := integrated_defect p hp.ne_zero source v0
-  have hsq (j : ℕ) : padicNorm p (coeff (p*j) ((defect p hp)^2)) ≤ (p:ℚ)⁻¹ := by
-    apply (residue_square_all hp7 j).mpr
-    rw [Harmonic.a108628_depleted_factor, hm, mul_zero]
-  have hb := transfer_extra hp7 hn hr E source (defect p hp) hE e0 hF f0 he hv
-    (defect_int hp hp7) (fun _ hj => defect_quotient_strict (by omega) hj) hsq
-  rw [hem, hem, ← Int.cast_sub] at hb
-  obtain ⟨z,hz⟩ := (padicNorm.dvd_iff_norm_le (p:=p)).mpr hb
-  refine ⟨z,?_⟩
-  rw [diag,diag,hem,hem,← Int.cast_sub,hz]
-  push_cast
-  rfl
-
-theorem diagonal_extra_six {p : ℕ} (hp : p.Prime) (hp7 : 7≤p)
-    (hs : p ∈ [7,11,13,17,19,23])
-    (E : PowerSeries ℚ) (e0 : constantCoeff E=1) (hE : X*derivative ℚ E=E*source)
-    (n r : ℕ) (hn : 0<n) (hr : 0<r) :
-    ∃ z : ℤ, diag E (n*p^r)-diag E (n*p^(r-1))=(p:ℚ)^(2*r+1)*z := by
-  let : Fact p.Prime := ⟨hp⟩
-  exact diagonal_extra_of_moment hp hp7 (Harmonic.moments_through_23 hs) E e0 hE n r hn hr
 
 end A362728.PrimeIndex
 
@@ -4352,7 +3303,6 @@ end
 
 /- moment.Interior -/
 section
-
 
 open Finset
 namespace A362728.Deform
@@ -4399,7 +3349,6 @@ private def FilePrivate_moment_Interior.cert (x t k : R) :=
 private def FilePrivate_moment_Interior.lhs (x t : R) (u : ℕ → R) (k : ℕ) :=
   ca x t * term (x+1) t u k - cb x t * term x t u k - cc x t * term (x-1) t u k
 
-set_option maxHeartbeats 4000000 in
 private theorem FilePrivate_moment_Interior.step (x t : R) (u : ℕ → R) (j : ℕ)
     (hu : u (j+1)*((j:R)+1)*(((j:R)+1)^2+t)=u j) :
     lhs x t u (j+1) =
@@ -4430,7 +3379,6 @@ private theorem FilePrivate_moment_Interior.step (x t : R) (u : ℕ → R) (j : 
     unfold ca cb cc cert
     ring
 
-set_option maxHeartbeats 1000000 in
 private theorem FilePrivate_moment_Interior.step_zero (x t : R) (u : ℕ → R) :
     lhs x t u 0 = cert x t 0 * term x t u 0 := by
   simp only [lhs,term,down,up,prod_range_zero,mul_one,ca,cb,cc,cert]
@@ -4476,7 +3424,6 @@ end
 /- moment.BoundaryCore -/
 section
 
-
 open Finset
 namespace A362728.Deform.Boundary
 namespace FilePrivate_moment_BoundaryCore
@@ -4513,11 +3460,6 @@ private lemma FilePrivate_moment_BoundaryCore.sides (t : R) (u : ℕ → R) (k :
   rw [show prodA t (k+1)=prodA t k*(((k:R)+1)^2-t) from prod_range_succ _ _]
   rw [←b_step t u k hu]
   constructor <;> ring
-
-private lemma FilePrivate_moment_BoundaryCore.down_neg_one (t : R) (k : ℕ) : down (-1:R) t k=prodA t k := by
-  apply prod_congr rfl
-  intro i _
-  ring
 
 private lemma FilePrivate_moment_BoundaryCore.down_zero (t : R) (k : ℕ) : down (0:R) t (k+1)=(-t)*prodA t k := by
   dsimp [down,prodA]
@@ -4622,7 +3564,6 @@ end
 /- moment.DeformedSeries -/
 section
 
-
 open Finset PowerSeries
 namespace A362728.Deform
 
@@ -4633,7 +3574,7 @@ noncomputable def norm (p : ℕ) [Fact p.Prime] : ℕ → PowerSeries (ZMod p)
 
 @[simp] theorem norm_zero (p : ℕ) [Fact p.Prime] : norm p 0=1 := rfl
 
-theorem norm_step {p j : ℕ} [Fact p.Prime] (hj : j+1 < p) :
+theorem norm_step {p j : ℕ} [Fact p.Prime] (hj : j+1 < p := by omega) :
     norm p (j+1)*((j : PowerSeries (ZMod p))+1)*
       (((j : PowerSeries (ZMod p))+1)^2+X)=norm p j := by
   have hn : (j : ZMod p)+1 ≠ 0 := by
@@ -4654,7 +3595,6 @@ end
 
 /- moment.RatioJets -/
 section
-
 
 open Finset PowerSeries
 namespace A362728.Deform
@@ -4743,7 +3683,6 @@ end
 /- moment.Boundary -/
 section
 
-
 open Finset PowerSeries
 namespace A362728.Deform
 namespace FilePrivate_moment_Boundary
@@ -4772,7 +3711,7 @@ private theorem FilePrivate_moment_Boundary.product_agrees {p : ℕ} [Fact p.Pri
 theorem lower_row_zero {p : ℕ} [Fact p.Prime] (hp : 7 ≤ p) :
     2*row p 0 = 1+ratio p (p-1) := by
   have h := Boundary.zero_sum X (norm p) (p-1) (norm_zero p)
-    (fun j hj => norm_step (by omega))
+    (fun j hj => norm_step)
   rw [show p-1+1=p by omega,product_agrees _ (by omega)] at h
   simpa only [row,Nat.cast_zero] using h
 
@@ -4784,7 +3723,7 @@ theorem lower_row_one {p : ℕ} [Fact p.Prime] (hp : 7 ≤ p) :
   have hn : ((p-2 : ℕ) : PowerSeries (ZMod p))+1=-1 := by
     rw [Nat.cast_sub (by omega : 2≤p),hpcast]; push_cast; ring
   have h := Boundary.one_sum_end X (norm p) (p-2) (norm_zero p)
-    (fun j hj => norm_step (by omega)) hn
+    (fun j hj => norm_step) hn
   rw [show p-2+1=p-1 by omega,show p-1+1=p by omega,product_agrees _ (by omega)] at h
   simpa only [row,Nat.cast_one] using h
 
@@ -4825,7 +3764,6 @@ end
 
 /- moment.UpperRows -/
 section
-
 
 open Finset PowerSeries
 namespace A362728.Deform
@@ -4880,7 +3818,7 @@ theorem penultimate_row {p : ℕ} [Fact p.Prime] (hp : 7 ≤ p) :
     simp only [sum_range_succ, sum_range_zero, zero_add, term, down, up,prod_range_zero,
       prod_range_one, Nat.cast_zero, sub_zero, add_zero, norm_zero, mul_one]
     ring
-  have u := norm_step (p:=p) (j:=0) (by omega)
+  have u := norm_step (p:=p) (j:=0)
   simp only [Nat.cast_zero,zero_add,mul_one,one_pow,norm_zero] at u
   rw [hrow]
   linear_combination (X-4)*u
@@ -4904,7 +3842,6 @@ end
 
 /- moment.InteriorCoeff -/
 section
-
 
 open Finset Polynomial
 namespace A362728.Deform
@@ -4966,7 +3903,6 @@ end
 /- moment.RowValues -/
 section
 
-
 open Finset PowerSeries
 namespace A362728.Deform
 
@@ -4983,7 +3919,7 @@ theorem row_constant {p n : ℕ} [Fact p.Prime] (hn : n < p) :
       apply normalization_project_zero (PowerSeries.constantCoeff (R:=ZMod p)) PowerSeries.constantCoeff_X (norm p) (N:=p-1)
       · simp
       · intro j hj
-        exact norm_step (by omega)
+        exact norm_step
       · have := mem_range.mp hk
         omega
     _ = _ := by
@@ -4998,7 +3934,7 @@ theorem row_equation {p n : ℕ} [Fact p.Prime] (hn : 0 < n) (hlt : n+1 < p) :
       cb (C (n:ZMod p)) X * row p n + cc (C (n:ZMod p)) X * row p (n-1) := by
   let : CharP (PowerSeries (ZMod p)) p := charP_of_injective_ringHom PowerSeries.C_injective p
   have h := recurrence (n:PowerSeries (ZMod p)) X (norm p) (p-1)
-    (fun j hj => norm_step (by omega)) (last_zero hn (by omega : n<p) X (norm p))
+    (fun j hj => norm_step) (last_zero hn (by omega : n<p) X (norm p))
   simpa only [row, map_natCast, Nat.cast_add, Nat.cast_one, Nat.cast_sub hn,
     show p-1+1=p by omega] using h
 
@@ -5008,7 +3944,6 @@ end
 
 /- moment.RowJet -/
 section
-
 
 open PowerSeries
 namespace A362728.Deform
@@ -5050,7 +3985,6 @@ end
 
 /- wz.Reflection -/
 section
-
 
 open Finset Polynomial
 namespace A362728.Reflection
@@ -5219,7 +4153,6 @@ end
 /- finitefield.MidRec -/
 section
 
-
 open Finset
 
 namespace A362728.MidRec
@@ -5320,29 +4253,12 @@ theorem apery_recurrence (n : ℕ) :
     (11*((n:ℚ)+1)^2+11*(n+1)+3)*(aperyZetaTwo (n+1):ℚ) +
     ((n:ℚ)+1)^2*(aperyZetaTwo n:ℚ) by linarith only [hz])
 
-/-- At the center of the first residue block the three-term recurrence
-has all three coefficients equal after multiplication by four. -/
-theorem midpoint {p h : ℕ} (hh : 0 < h) (hp : 2*h+1=p) :
-    (aperyZetaTwo (h+1):ZMod p) = (aperyZetaTwo h:ZMod p) + (aperyZetaTwo (h-1):ZMod p) := by
-  have eq0 : 2*(h:ZMod p)+1=0 := by
-    simpa only [Nat.cast_add, Nat.cast_one,Nat.cast_mul,Nat.cast_ofNat,ZMod.natCast_self] using
-      congrArg (fun t : ℕ => (t : ZMod p)) hp
-  have e1 : 4*((h:ZMod p)+1)^2=1 := by linear_combination (2*(h:ZMod p)+3)*eq0
-  have e2 : 4*(11*(h:ZMod p)^2+11*h+3)=1 := by linear_combination 11*(2*(h:ZMod p)+1)*eq0
-  have e3 : 4*(h:ZMod p)^2=1 := by linear_combination (2*(h:ZMod p)-1)*eq0
-  have he := congrArg (fun t : ℕ => (t : ZMod p)) (apery_recurrence (h-1))
-  rw [show h-1+2=h+1 by omega, show h-1+1=h by omega] at he
-  push_cast at he
-  linear_combination 4*he - (aperyZetaTwo (h+1):ZMod p)*e1 +
-    (aperyZetaTwo h:ZMod p)*e2 + (aperyZetaTwo (h-1):ZMod p)*e3
-
 end A362728.MidRec
 
 end
 
 /- moment.Green -/
 section
-
 
 open Finset
 
@@ -5453,7 +4369,6 @@ end
 /- moment.RowInterior -/
 section
 
-
 open PowerSeries
 namespace A362728.Deform
 
@@ -5478,7 +4393,6 @@ end
 /- moment.UniversalMoment -/
 section
 
-
 open Finset PowerSeries OMA.S_oeis_a362728
 
 namespace A362728
@@ -5494,20 +4408,12 @@ theorem first_moment_zero {p : ℕ} [Fact p.Prime] (hp : 7 ≤ p) :
     Green.moment_of_recurrence hp (fun n => coeff 2 (Deform.row p n)) v0 v1 vhi vend
       (fun n hn hnp => Deform.row_interior hp n hn hnp)
 
-/-- The same identity with each denominator explicitly indexed from 1 to p-1. -/
-theorem first_moment_zero_Ico {p : ℕ} [Fact p.Prime] (hp : 7 ≤ p) :
-    (∑ k ∈ Ico 1 p, (A108628 (k-1) : ZMod p) * (A108628 (p-k-1) : ZMod p)
-      / (k:ZMod p)^2) = 0 := by
-  rw [sum_Ico_eq_sub _ (by omega : 1 ≤ p), first_moment_zero hp]
-  simp
-
 end A362728
 
 end
 
 /- heighttwo.defect.Cartier -/
 section
-
 
 open PowerSeries Finset
 
@@ -5570,7 +4476,7 @@ theorem bound_mul {p s t : ℕ} [pp : Fact p.Prime] {A B : PowerSeries ℚ}
   exact mul_le_mul (a i.1) (b i.2) (padicNorm.nonneg _) (by positivity)
 
 theorem bound_weaken {p s t : ℕ} [pp : Fact p.Prime] {A : PowerSeries ℚ}
-    (a : bound p s A) (h : t ≤ s) : bound p t A := fun k =>
+    (a : bound p s A) (h : t ≤ s := by decide) : bound p t A := fun k =>
   (a k).trans (zpow_le_zpow_right₀ (by exact_mod_cast pp.out.one_le) (neg_le_neg (by exact_mod_cast h)))
 
 theorem bound_sectionZero {p t : ℕ} [Fact p.Prime] {A : PowerSeries ℚ}
@@ -5598,7 +4504,6 @@ end
 
 /- heighttwo.defect.RawBounds -/
 section
-
 
 open PowerSeries OMA.S_oeis_a362728 A362728.PrimeIndex
 
@@ -5683,7 +4588,6 @@ end
 /- heighttwo.defect.FirstOrder -/
 section
 
-
 open PowerSeries A362728Taylor
 
 namespace A362728.HeightTwo
@@ -5715,7 +4619,7 @@ theorem first_order {p n : ℕ} [pp : Fact p.Prime] (hp7 : 7≤p) (hn : 0<n)
     exact bound_mul (p:=p) (s:=2) (t:=0) (A:=C (x^2/2)) (B:=X^2) h hX
   have ha : bound p 2 A := by
     rw [show A=D+C (x^2/2)*X^2 by dsimp [A,D]; ring]
-    exact bound_add (bound_weaken hd (by decide)) hx2
+    exact bound_add (bound_weaken hd) hx2
   have hs : HasSubst F := HasSubst.of_constantCoeff_zero f0
   refine ⟨A.subst F,fun k => subst_bound hs (by positivity) ha fint k, ?_⟩
   have ef := factor_powers pp.out.ne_zero E V F hE e0 hF f0 n
@@ -5733,7 +4637,6 @@ end
 /- heighttwo.defect.Residual -/
 section
 
-
 open PowerSeries A362728Taylor A362728.PrimeIndex OMA.S_oeis_a362728
 
 namespace A362728.HeightTwo
@@ -5742,17 +4645,6 @@ noncomputable def kernel (p : ℕ) (F : PowerSeries ℚ) : PowerSeries ℚ :=
   C ((p:ℚ)^2)⁻¹ * sectionZero p (F*sectionZero p F) +
   C (1/(2*(p:ℚ))) * sectionZero p (sectionZero p (F^2))
 
-theorem kernel_coeff (p m : ℕ) (F : PowerSeries ℚ) :
-    coeff m (kernel p F) = ((p:ℚ)^2)⁻¹ *
-      (∑ ij ∈ Finset.HasAntidiagonal.antidiagonal (p*m), coeff ij.1 F * coeff (p*ij.2) F) +
-      1/(2*(p:ℚ)) *
-      (∑ ij ∈ Finset.HasAntidiagonal.antidiagonal (p*(p*m)), coeff ij.1 F * coeff ij.2 F) := by
-  unfold kernel
-  rw [map_add,coeff_C_mul,coeff_C_mul,coeff_sectionZero,coeff_sectionZero,coeff_sectionZero,
-    coeff_mul,pow_two F,coeff_mul]
-  simp only [coeff_sectionZero]
-
-set_option maxHeartbeats 1400000 in
 /-- The height-two defect modulo p^6 equals p^5 n² times an explicit
 Cartier coefficient. The formula retains the interaction between the two
 Frobenius levels. -/
@@ -5794,7 +4686,7 @@ theorem residual {p n : ℕ} [pp : Fact p.Prime] (hp7 : 7≤p) (hn : 0<n)
     have h := bound_C_nat_scale (p:=p) (n^3) 5 _ halfUnit
     rwa [show (p:ℚ)^5*((n^3:ℕ):ℚ)*(1/2)=M*(N^2/2) by dsimp [M,N,P]; push_cast; ring] at h
   have bS : bound p 4 S := bound_add (bound_mul (s:=2) (t:=2) bN hG)
-      (bound_weaken (bound_mul (s:=4) (t:=1) bQ hH) (by decide))
+      (bound_weaken (bound_mul (s:=4) (t:=1) bQ hH))
   have v0 : constantCoeff source = 0 := by
     rw [← coeff_zero_eq_constantCoeff_apply]; simp [source]
   obtain ⟨f0,hF⟩ := integrated_defect p pp.out.ne_zero source v0
@@ -5853,50 +4745,9 @@ end
 /- heighttwo.defect.Criterion -/
 section
 
-
 open PowerSeries A362728.PrimeIndex OMA.S_oeis_a362728
 
 namespace A362728.HeightTwo
-
-/-- For multipliers prime to p, the stated coefficient condition is also
-necessary. -/
-theorem unit_multiplier_iff {p n : ℕ} [pp : Fact p.Prime] (hp7 : 7≤p) (hn : 0<n)
-    (hpn : ¬p∣n) (E : PowerSeries ℚ) (e0 : constantCoeff E=1)
-    (hE : X*derivative ℚ E=E*source) :
-    (∃ z : ℤ, diag E (n*p^2)-diag E (n*p)=(p:ℚ)^6*z) ↔
-      padicNorm p (coeff n (E^n*kernel p (defect p pp.out))) ≤ (p:ℚ)⁻¹ := by
-  let x := diag E (n*p^2)-diag E (n*p)
-  let v := coeff n (E^n*kernel p (defect p pp.out))
-  let y := (p:ℚ)^5*n^2*v
-  have herr : padicNorm p (x-y) ≤ (p:ℚ)^(-(6:ℤ)) := residual hp7 hn E e0 hE
-  have hxy : padicNorm p x ≤ (p:ℚ)^(-(6:ℤ)) ↔ padicNorm p y ≤ (p:ℚ)^(-(6:ℤ)) := by
-    constructor
-    · intro hx
-      have hid : y=x-(x-y) := by ring
-      rw [hid]
-      exact padicNorm.sub.trans (max_le hx herr)
-    · intro hy
-      have hid : x=(x-y)+y := by ring
-      rw [hid]
-      exact padicNorm.nonarchimedean.trans (max_le herr hy)
-  have hWitness : (∃ z : ℤ, x=(p:ℚ)^6*z) ↔ padicNorm p x ≤ (p:ℚ)^(-(6:ℤ)) := by
-    obtain ⟨Z,hZ⟩ := integral_H1 E e0 hE
-    have he (j : ℕ) : diag E j = ((coeff j (Z^j):ℤ):ℚ) := by
-      rw [OMA.S_oeis_a362728.diag,hZ,←map_pow,coeff_map]; rfl
-    dsimp only [x]
-    rw [he,he,←Int.cast_sub]
-    change _ ↔ _ ≤ (p:ℚ)^(-(6:ℕ):ℤ)
-    rw [←padicNorm.dvd_iff_norm_le (p:=p) (n:=6)]
-    constructor <;> rintro ⟨z,hz⟩ <;> refine ⟨z,?_⟩ <;> exact_mod_cast hz
-  change (∃ z : ℤ, x=_) ↔ padicNorm p v ≤ _
-  rw [hWitness,hxy]
-  dsimp only [y]
-  rw [padicNorm.mul,padicNorm.mul,IsAbsoluteValue.abv_pow (padicNorm p),
-    IsAbsoluteValue.abv_pow (padicNorm p),padicNorm.padicNorm_p_of_prime,
-    (padicNorm.nat_eq_one_iff n).mpr hpn,one_pow,mul_one]
-  have hP : 0 < (p:ℚ) := by exact_mod_cast pp.out.pos
-  rw [show (p:ℚ)^(-(6:ℤ))=((p:ℚ)⁻¹)^5*(p:ℚ)⁻¹ by rw [←pow_succ,inv_pow]; rfl]
-  exact mul_le_mul_iff_of_pos_left (by positivity)
 
 /-- A zero reduction of the height-two kernel yields the cubic congruence for
 every multiplier. -/
@@ -5929,7 +4780,6 @@ theorem cubic_of_kernel {p n : ℕ} [pp : Fact p.Prime] (hp7 : 7≤p) (hn : 0<n)
   rfl
 
 end A362728.HeightTwo
-
 
 namespace A362728.HeightTwo.Blocks
 
@@ -6112,7 +4962,6 @@ theorem combined {p m : ℕ} (hp : 0 < p) (hm : 0 < m) (B f g a d raw : ℕ → 
 
 end A362728.HeightTwo.Blocks
 
-
 namespace A362728.HeightTwo
 
 open Finset Blocks
@@ -6234,7 +5083,6 @@ theorem cubic_of_digits {p n : ℕ} [pp : Fact p.Prime] (hp7 : 7≤p) (hn : 0 < 
   linear_combination pair (m+1) B B*hscalar
 
 end A362728.HeightTwo
-
 
 namespace A362728.HeightTwo.Bridge
 
@@ -6510,7 +5358,6 @@ end
 /- heighttwo.HarmonicAlgebra -/
 section
 
-
 open Finset
 namespace A362728.HeightTwo.HarmonicLift
 namespace FilePrivate_heighttwo_HarmonicAlgebra
@@ -6611,7 +5458,6 @@ end
 
 /- heighttwo.HarmonicLift -/
 section
-
 
 open Finset
 namespace A362728.HeightTwo.HarmonicLift
@@ -6717,7 +5563,6 @@ end
 
 /- heighttwo.AdjacentBoundary -/
 section
-
 
 open Finset
 namespace A362728.HeightTwo.HarmonicLift
@@ -6855,7 +5700,6 @@ end
 /- heighttwo.Endpoint -/
 section
 
-
 open OMA.S_oeis_a362728
 namespace A362728.HeightTwo.HarmonicLift
 
@@ -6908,7 +5752,6 @@ end
 
 /- heighttwo.RawPairing -/
 section
-
 
 open Finset
 namespace A362728.HeightTwo
@@ -6991,7 +5834,6 @@ end
 
 /- heighttwo.Scalar -/
 section
-
 
 open Finset OMA.S_oeis_a362728
 namespace A362728.HeightTwo.Scalar
@@ -7097,7 +5939,6 @@ end
 /- heighttwo.lifting.RefinedBinomial -/
 section
 
-
 open Finset
 namespace A362728.HeightTwo.Binomial
 namespace FilePrivate_heighttwo_lifting_RefinedBinomial
@@ -7173,7 +6014,7 @@ theorem product_cubic {R ι : Type*} [CommRing R] (s : Finset ι) (f : ι → R)
 abbrev R4 (p : ℕ) := ZMod (p^4)
 def harmonic (p s : ℕ) : R4 p := ∑ r ∈ Ico 1 p, (r:R4 p)⁻¹ ^ s
 
-theorem small_unit {p : ℕ} (hp : p.Prime) {r : ℕ} (hr : 0 < r) (hrp : r < p) :
+theorem small_unit {p : ℕ} (hp : p.Prime) {r : ℕ} (hrp : r < p) (hr : 0 < r := by decide) :
     IsUnit (r : R4 p) := by
   rw [ZMod.isUnit_natCast_iff_not_dvd_pow hp (by decide : 0 < 4)]
   exact Nat.not_dvd_of_pos_of_lt hr hrp
@@ -7188,8 +6029,8 @@ theorem block_formula {p : ℕ} (hp : p.Prime) (h7 : 7 ≤ p) (b : R4 p)
   let v : R4 p := t
   have hz : z^4=0 := by change (p:R4 p)^4=0; rw [←Nat.cast_pow,ZMod.natCast_self]
   have hv : (z*v)^4=0 := by rw [mul_pow,hz,zero_mul]
-  have hp3 := small_unit hp (by decide : 0 < 3) (by omega : 3 < p)
-  have hp6 := small_unit hp (by decide : 0 < 6) (by omega : 6 < p)
+  have hp3 := small_unit hp (by omega : 3 < p) (by decide : 0 < 3)
+  have hp6 := small_unit hp (by omega : 6 < p) (by decide : 0 < 6)
   have hi3 : (3:R4 p)*(3:R4 p)⁻¹=1 := ZMod.mul_inv_of_unit _ hp3
   have h := product_cubic (Ico 1 p) (fun i => (i:R4 p)⁻¹) (z*v) hv
   change 3*z*harmonic p 1 = -z^3*b at h1
@@ -7225,7 +6066,7 @@ theorem block_formula {p : ℕ} (hp : p.Prime) (h7 : 7 ≤ p) (b : R4 p)
   rw [←prod_mul_distrib]
   refine prod_congr rfl fun i hi => ?_
   have hi' := mem_Ico.mp hi
-  have hunit := ZMod.mul_inv_of_unit (i:R4 p) (small_unit hp hi'.1 hi'.2)
+  have hunit := ZMod.mul_inv_of_unit (i:R4 p) (small_unit hp hi'.2 hi'.1)
   dsimp [z,v]
   linear_combination -(p:R4 p)*(t:R4 p)*hunit
 
@@ -7269,7 +6110,7 @@ theorem refined_chooses {p : ℕ} (hp : p.Prime) (h7 : 7 ≤ p) (b : R4 p)
     (0 < a+c → ((p*(a+c)-1).choose (p*c):R4 p)=((a+c-1).choose c:R4 p)*factor) := by
   let g := (3:R4 p)⁻¹^2*(p:R4 p)^3*b
   have hi : (3:R4 p)*(3:R4 p)⁻¹=1 :=
-    ZMod.mul_inv_of_unit _ (small_unit hp (by decide) (by omega : 3 < p))
+    ZMod.mul_inv_of_unit _ (small_unit hp (by omega : 3 < p))
   have hz : (p:R4 p)^4=0 := by rw [← Nat.cast_pow,ZMod.natCast_self]
   have hg : g^2=0 := by
     dsimp [g]
@@ -7299,7 +6140,6 @@ end
 
 /- heighttwo.lifting.RawWeights -/
 section
-
 
 open Finset OMA.S_oeis_a362728
 namespace A362728.HeightTwo.Weights
@@ -7410,7 +6250,6 @@ end
 /- heighttwo.lifting.RawBlocks -/
 section
 
-
 open Finset
 open A362728.HeightTwo.Binomial A362728.HeightTwo.Weights
 namespace A362728.HeightTwo.RawBlocks
@@ -7472,7 +6311,7 @@ private theorem FilePrivate_heighttwo_lifting_RawBlocks.prefix_hat {p : ℕ} (hp
     have hsUnit : IsUnit s := by
       change IsUnit ((k:R4 p)+1)
       rw [← Nat.cast_succ]
-      exact small_unit hp (by omega) hk
+      exact small_unit hp hk (by omega)
     have hs := ZMod.mul_inv_of_unit s hsUnit
     have hu : IsUnit (z*y+s) := by
       simpa only [s,z,y,Nat.cast_succ] using block_unit hp a (k+1) (by omega) hk
@@ -7510,7 +6349,7 @@ theorem unit_weight {p : ℕ} (hp : p.Prime) (d : R4 p) (h : LiftData p d)
     simpa only [s,z,y,Nat.cast_succ] using block_unit hp a (k+1) (by omega) hrp
   have hs : s*s⁻¹=1 := by
     apply ZMod.mul_inv_of_unit
-    simpa only [s,Nat.cast_succ] using small_unit hp (by omega : 0<k+1) hrp
+    simpa only [s,Nat.cast_succ] using small_unit hp hrp (by omega : 0<k+1)
   have hv : z^2*V=z^2*A*(1-z*x*L) := prefix_hat hp d h ha k (by omega)
   have hW : (z*y+s)^2*(W (p*j) (p*a+k.succ):R4 p)=(z*x)^2*V := by
     have hw := W_next (R:=R4 p) (j:=p*j) (Nat.mul_pos hp.pos (by omega)) (p*a+k)
@@ -7573,7 +6412,6 @@ end
 
 /- heighttwo.lifting.RawAssembly -/
 section
-
 
 open Finset OMA.S_oeis_a362728
 open A362728.HeightTwo.Binomial A362728.HeightTwo.Weights
@@ -7640,7 +6478,7 @@ theorem raw_digit_mod_four {p : ℕ} (hp : p.Prime) (h7 : 7 ≤ p) (b : R4 p)
       -(p:R4 p)^3*((3:R4 p)⁻¹*b)*(j:R4 p)^3*(aperyZetaTwo j:R4 p) := by
   let d := (3:R4 p)⁻¹*b
   have hi : (3:R4 p)*(3:R4 p)⁻¹=1 :=
-    ZMod.mul_inv_of_unit _ (small_unit hp (by decide) (by omega : 3 < p))
+    ZMod.mul_inv_of_unit _ (small_unit hp (by omega : 3 < p))
   apply raw_of_data hp d _ hj
   constructor
   · intro a c
@@ -7664,7 +6502,6 @@ end
 
 /- heighttwo.lifting.RawFinal -/
 section
-
 
 open Finset OMA.S_oeis_a362728
 namespace A362728.HeightTwo.RawBlocks
@@ -7696,7 +6533,6 @@ end
 
 /- heighttwo.lifting.Digits -/
 section
-
 
 open OMA.S_oeis_a362728
 namespace A362728.HeightTwo.Digits
@@ -7820,54 +6656,11 @@ end
 /- heighttwo.lifting.CenteredPair -/
 section
 
-
 open Finset
 namespace A362728.HeightTwo.Center
 
-theorem translated_inverse {m : ℕ} (u e : ZMod m) (hu : IsUnit u) (he : e^2=0) :
-    (u+e)⁻¹ = u⁻¹-e*u⁻¹^2 := by
-  apply ZMod.inv_eq_of_mul_eq_one
-  have huv := ZMod.mul_inv_of_unit u hu
-  linear_combination (1-e*u⁻¹)*huv - u⁻¹^2*he
-
-theorem neg_inverse {m : ℕ} (u : ZMod m) (hu : IsUnit u) :
-    (-u)⁻¹ = -u⁻¹ := by
-  apply ZMod.inv_eq_of_mul_eq_one
-  simpa using ZMod.mul_inv_of_unit u hu
-
 def term {m : ℕ} (u e a b da db : ZMod m) : ZMod m :=
   (a+e*da)*(b-e*db)*((u+e)⁻¹)^2
-
-theorem opposite_pair {m : ℕ} (u e a b da db : ZMod m) (hu : IsUnit u) (he : e^2=0) :
-    term u e a b da db + term (-u) e b a db da = 2*(a*b*u⁻¹^2) := by
-  unfold term
-  rw [translated_inverse u e hu he,translated_inverse (-u) e hu.neg he,neg_inverse u hu]
-  have h3 : e^3=0 := by rw [pow_succ,he,zero_mul]
-  have h4 : e^4=0 := by rw [pow_succ,h3,zero_mul]
-  ring_nf
-  simp [he,h4]
-
-theorem reflected_sum {R : Type*} [AddCommMonoid R] (p : ℕ) (f : ℕ → R) :
-    (∑ i ∈ Ico 1 p, f (p-i)) = ∑ i ∈ Ico 1 p, f i := by
-  simpa using sum_Ico_reflect f 1 (Nat.le_succ p : p≤p+1)
-
-/-- The linear term in a translated block vanishes under i ↔ p-i. -/
-theorem translated_block {m p : ℕ} (x q d : ℕ → ZMod m) (e : ZMod m)
-    (h2 : IsUnit (2:ZMod m)) (he : e^2=0)
-    (hx : ∀ i ∈ Ico 1 p, IsUnit (x i))
-    (hopp : ∀ i ∈ Ico 1 p, x (p-i) = -x i) :
-    (∑ i ∈ Ico 1 p, term (x i) e (q i) (q (p-i)) (d i) (d (p-i))) =
-      ∑ i ∈ Ico 1 p, q i * q (p-i) * (x i)⁻¹^2 := by
-  let f (i : ℕ) := term (x i) e (q i) (q (p-i)) (d i) (d (p-i))
-  change (∑ i ∈ Ico 1 p, f i) = _
-  apply h2.mul_left_cancel
-  rw [show 2 * (∑ i ∈ Ico 1 p, f i) = (∑ i ∈ Ico 1 p, f i) +
-    ∑ i ∈ Ico 1 p, f (p-i) by rw [reflected_sum,two_mul]]
-  rw [← sum_add_distrib,mul_sum]
-  refine sum_congr rfl fun i hi => ?_
-  have hi' := mem_Ico.mp hi
-  simp only [f,show p-(p-i)=i by omega,hopp i hi]
-  exact opposite_pair _ e _ _ _ _ (hx i hi) he
 
 end A362728.HeightTwo.Center
 
@@ -7875,7 +6668,6 @@ end
 
 /- heighttwo.structural.Terminating -/
 section
-
 
 open Finset OMA.S_oeis_a362728
 
@@ -8134,7 +6926,6 @@ theorem nilpotent_identity (N : ℕ) (hN : 3 ≤ N) (ho : Odd N) (u d : ℕ → 
 
 end A362728.HeightTwo.Terminating
 
-
 namespace A362728.HeightTwo.Terminating
 
 def primeWeight (e p i : ℕ) : ZMod (p^e) :=
@@ -8165,7 +6956,6 @@ theorem signed_six {p : ℕ} (hp : p.Prime) (h7 : 7 ≤ p) :
     rw [←mul_pow,ZMod.mul_inv_of_unit _ (uk k hk hkp),one_pow]
 
 end A362728.HeightTwo.Terminating
-
 
 namespace A362728.HeightTwo.Terminating
 namespace FilePrivate_heighttwo_structural_Terminating
@@ -8212,7 +7002,6 @@ theorem signed_residue {p : ℕ} (hp : p.Prime) (h7 : 7 ≤ p) (z : ZMod (p^6))
 
 end A362728.HeightTwo.Terminating
 
-
 namespace A362728.HeightTwo.Terminating
 
 theorem signed_residue_integer {p : ℕ} (hp : p.Prime) (h7 : 7 ≤ p) (z : ℤ)
@@ -8235,7 +7024,6 @@ end
 
 /- heighttwo.structural.Centered -/
 section
-
 
 open Finset
 
@@ -8321,64 +7109,12 @@ theorem reverse_raw {p : ℕ} (hp : p.Prime) (h7 : 7 ≤ p) (hB : B (R p) (p-1)=
     show p-1-(p-i)=i-1 by omega,show p-1-(p-i-1)=i by omega,hsg,hsg']
   ring
 
-def halfPrime (p : ℕ) : R p := (p:R p)*(2:R p)⁻¹
-
-def centeredSum (p : ℕ) : R p :=
-  ∑ i ∈ Ico 1 p, rawJet p (-halfPrime p) i*rawJet p (-halfPrime p) (p-i)*
-    (((i:R p)-halfPrime p)⁻¹)^2
-
-theorem center_eq_signed {p : ℕ} (hp : p.Prime) (h7 : 7 ≤ p) (hB : B (R p) (p-1)=1) :
-    centeredSum p = ∑ i ∈ Ico 1 p, primeWeight 2 p i := by
-  let e := halfPrime p
-  let x (i : ℕ) : R p := (i:R p)-e
-  let q (i : ℕ) : R p := rawJet p (-e) i
-  let d (i : ℕ) : R p := 2*Digits.derivative p i-Digits.derivative p (i-1)
-  have h2 : IsUnit (2:R p) := by
-    change IsUnit ((2:ℕ):ZMod (p^2))
-    exact (ZMod.isUnit_natCast_iff_not_dvd_pow hp (by decide : 0 < 2)).mpr
-      (Nat.not_dvd_of_pos_of_lt (by decide) (by omega))
-  have he : e^2=0 := by
-    dsimp [e,halfPrime]
-    rw [mul_pow,←Nat.cast_pow,ZMod.natCast_self,zero_mul]
-  have twice : 2*e=(p:R p) := by
-    dsimp [e,halfPrime]
-    linear_combination (p:R p)*ZMod.mul_inv_of_unit _ h2
-  have hx (i : ℕ) (hi : i ∈ Ico 1 p) : IsUnit (x i) := by
-    have hii := mem_Ico.mp hi
-    have hni : IsNilpotent (-e) := ⟨2,by simpa only [neg_sq] using he⟩
-    simpa only [x,sub_eq_add_neg] using hni.isUnit_add_left_of_commute
-      ((ZMod.isUnit_natCast_iff_not_dvd_pow hp (by decide : 0 < 2)).mpr
-        (Nat.not_dvd_of_pos_of_lt (by omega) hii.2)) (Commute.all _ _)
-  have ho (i : ℕ) (hi : i ∈ Ico 1 p) : x (p-i) = -x i := by
-    have hii := mem_Ico.mp hi
-    dsimp [x]
-    rw [Nat.cast_sub (by omega : i ≤ p)]
-    linear_combination -twice
-  have hsum := Center.translated_block x q d e h2 he hx ho
-  change (∑ i ∈ Ico 1 p, q i*q (p-i)*(x i)⁻¹^2)=_
-  rw [←hsum]
-  apply sum_congr rfl
-  intro i hi
-  have hii := mem_Ico.mp hi
-  have hpos : 0 < i := by omega
-  have hleft : q i+e*d i=2*B (R p) i-B (R p) (i-1) := by
-    dsimp [q,d,rawJet,shifted]; ring
-  have hright : q (p-i)-e*d (p-i)=rawJet p (-(p:R p)) (p-i) := by
-    dsimp [q,d,rawJet,shifted]
-    linear_combination -(2*Digits.derivative p (p-i)-Digits.derivative p (p-i-1))*twice
-  have hxi : x i+e=(i:R p) := by dsimp [x]; ring
-  unfold Center.term
-  rw [hleft,hright,reverse_raw hp h7 hB hpos hii.2,hxi]
-  unfold primeWeight weighted
-  ring
-
 end A362728.HeightTwo.Terminating
 
 end
 
 /- heighttwo.defect.FinalBridge -/
 section
-
 
 open Finset PowerSeries OMA.S_oeis_a362728 A362728.PrimeIndex
 

@@ -11,9 +11,7 @@ formal proof for the site's Lean4.33.1 pin and exact accepted statement.
 It does not claim a new mathematical discovery.
 
 Source: https://github.com/F1Justin/MathLab/releases/tag/row18420-kernel-v1.0.0
-Credit for this site adaptation: @galgantar.
 -/
-
 
 /- Source module: MathLab.PartitionCounterexample.Arithmetic -/
 
@@ -100,14 +98,7 @@ def jet : List Nat → Jet
     ⟨2 * t.den, 2 * (t.den : Int) * (c : Int) - t.value,
       2 * t.value - t.first, 4 * t.first - t.second⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-def rowFails (n : Nat) : Bool :=
-  let t := jet (coefficients n)
-  decide (5 * t.first ^ 2  <  t.value * t.second)
-
 end PartitionCounterexample
-
 
 /- Source module: MathLab.PartitionCounterexample.Recurrence -/
 
@@ -186,7 +177,6 @@ theorem coefficients_of_recurrence (C : ℕ → Row) (h0 : C 0 = #[1])
   simp [coefficients, hw, history]
 
 end PartitionCounterexample
-
 
 /- Source module: PartitionBridge -/
 
@@ -736,7 +726,7 @@ theorem marks_bound {s : Finset α} {P : Family α} (h : IsPartition P s) (j : �
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-theorem coefficient_vanish (m j k : ℕ) (h : m  <  k*j) : coefficient m j k = 0 := by
+theorem coefficient_vanish (m j k : ℕ) (h : m  <  k*j := by omega) : coefficient m j k = 0 := by
   have empty : IsEmpty (Counted (Finset.range m) j k) := ⟨fun p => by
     have key := marks_bound p.2.1 j
     rw [p.2.2, Finset.card_range] at key
@@ -797,7 +787,7 @@ private theorem history_read (m h k : ℕ) (hh : h  ≤  8) :
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-private theorem history_choose (m h k : ℕ) (hh : h  ≤  8) :
+private theorem history_choose (m h k : ℕ) (hh : h  ≤  8 := by decide) :
     m.choose h * ((history semanticRow m)[8-h]!).getD k 0 =
       m.choose h * coefficient (m-h) 9 k := by
   rw [history_read m h k hh]
@@ -811,14 +801,14 @@ private theorem coefficient_step_entry (m k : ℕ) :
     coefficient (m+1) 9 k = coefficientStep m (history semanticRow m) k := by
   have h0 : ((history semanticRow m)[8]!).getD k 0 = coefficient m 9 k := by
     simpa only [Nat.sub_zero, Nat.zero_le, ite_true] using history_read m 0 k (by decide)
-  have h1 := history_choose m 1 k (by decide)
-  have h2 := history_choose m 2 k (by decide)
-  have h3 := history_choose m 3 k (by decide)
-  have h4 := history_choose m 4 k (by decide)
-  have h5 := history_choose m 5 k (by decide)
-  have h6 := history_choose m 6 k (by decide)
-  have h7 := history_choose m 7 k (by decide)
-  have h8 := history_choose m 8 (k-1) (by decide)
+  have h1 := history_choose m 1 k
+  have h2 := history_choose m 2 k
+  have h3 := history_choose m 3 k
+  have h4 := history_choose m 4 k
+  have h5 := history_choose m 5 k
+  have h6 := history_choose m 6 k
+  have h7 := history_choose m 7 k
+  have h8 := history_choose m 8 (k-1)
   simp only [Nat.reduceSub, Nat.choose_one_right] at h1 h2 h3 h4 h5 h6 h7 h8
   unfold coefficientStep
   rw [h0, h1, h2, h3, h4, h5, h6, h7, h8]
@@ -845,9 +835,7 @@ theorem executable_labelled_counts (n : ℕ) :
     exact coefficient_step_entry m k
   simpa [semanticRow] using coefficients_of_recurrence semanticRow h0 hs n
 
-
 end MathLab.PhaseNine.Partitions
-
 
 /- Source module: ScalarBridge -/
 
@@ -898,7 +886,6 @@ theorem full_first_block (m j k : ℕ) :
 
 end MathLab.PhaseNine.Partitions
 
-
 /- Source module: ScalarResidual -/
 
 /-! Finite scalar residual bounds for a triangular recurrence.
@@ -906,56 +893,7 @@ The index h represents an EGF block of size h+1. -/
 namespace MathLab.PhaseNine.Scalar
 open Finset
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-private theorem abs_sum_le' {n : ℕ} (a : ℕ → ℝ) :
-    |∑ h ∈ range n, a h|  ≤  ∑ h ∈ range n, |a h| := by
-  induction n with
-  | zero => simp
-  | succ m ih =>
-    rw [sum_range_succ, sum_range_succ]
-    exact (abs_add_le _ _).trans (add_le_add ih (le_refl _))
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-theorem residual_sound (N : ℕ) (v w b envelope : ℕ → ℝ) (res : ℝ)
-    (initial : |v 0-w 0|  ≤  envelope 0)
-    (row : ∀ m  <  N, (m+1:ℝ)*v (m+1) = ∑ h ∈ range (m+1), b h*v (m-h))
-    (defect : ∀ m  <  N, |(m+1:ℝ)*w (m+1) - ∑ h ∈ range (m+1), b h*w (m-h)|  ≤  res)
-    (gain : ∀ m  <  N, (∑ h ∈ range (m+1), |b h| * envelope (m-h)) + res  ≤ 
-      (m+1:ℝ)*envelope (m+1)) :
-    ∀ i  ≤  N, |v i-w i|  ≤  envelope i := by
-  intro i
-  induction i using Nat.strong_induction_on with
-  | h i ih =>
-    intro hi
-    cases i with
-    | zero => exact initial
-    | succ m =>
-      have hm : m  <  N := by omega
-      have hpos : 0  <  (m+1:ℝ) := by positivity
-      let f := fun h => b h*(v (m-h)-w (m-h))
-      have hsum : (∑ h ∈ range (m+1), f h) =
-          (∑ h ∈ range (m+1), b h*v (m-h)) -(∑ h ∈ range (m+1), b h*w (m-h)) := by
-        simp [f,mul_sub,Finset.sum_sub_distrib]
-      have htri := abs_sub (∑ h ∈ range (m+1), f h)
-          ((m+1:ℝ)*w (m+1) - ∑ h ∈ range (m+1), b h*w (m-h))
-      have id : (∑ h ∈ range (m+1), f h) -
-          ((m+1:ℝ)*w (m+1) - ∑ h ∈ range (m+1), b h*w (m-h)) =
-          (m+1:ℝ)*(v (m+1)-w (m+1)) := by
-        rw [hsum, ← row m hm]
-        ring
-      rw [id,abs_mul,abs_of_pos hpos] at htri
-      have hle : |∑ h ∈ range (m+1), f h|  ≤ 
-          ∑ h ∈ range (m+1), |b h| * envelope (m-h) := by
-        refine (abs_sum_le' f).trans (Finset.sum_le_sum ?_)
-        intro h _
-        rw [show f h = b h*(v (m-h)-w (m-h)) from rfl,abs_mul]
-        exact mul_le_mul_of_nonneg_left (ih (m-h) (by omega) (by omega)) (abs_nonneg _)
-      exact le_of_mul_le_mul_left (htri.trans ((add_le_add hle (defect m hm)).trans (gain m hm))) hpos
-
 end MathLab.PhaseNine.Scalar
-
 
 /- Source module: MarkedScalar -/
 
@@ -1055,12 +993,10 @@ theorem scaled_marked_recurrence (L m j : ℕ) (hm : m < L) (hj : 0 < j) (t a : 
 
 end MathLab.PhaseNine.Partitions
 
-
 /- Source module: MarkedJets -/
 
 namespace MathLab.PhaseNine.Partitions
 open Finset
-
 
 /- Mark one of the large blocks and then remove the whole block.
 The other k marks stay on the remaining n-h labels. -/
@@ -1104,7 +1040,6 @@ theorem pointed_coefficient (n j k : ℕ) (hj : 0 < j) :
                  if_pos (show j ≤ h+1 by omega)]
     · simp [a,hh,Nat.lt_of_not_ge hh]
 
-
 /- Coefficients after d formal differentiations in the mark. -/
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
@@ -1126,7 +1061,6 @@ theorem pointed_jet (n j d k : ℕ) (hj : 0 < j) :
     by_cases hl : j ≤ h
     · simp only [if_pos hl,jetCoefficient, mul_assoc]
     · simp [hl]
-
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
@@ -1151,7 +1085,6 @@ theorem pointed_value (L n j d : ℕ) (hj : 0 < j) (t : ℝ) :
 
 end MathLab.PhaseNine.Partitions
 
-
 /- Source module: MathLab.PartitionCounterexample.RealZeroTests -/
 /-! Two necessary tests for real-rootedness. The vertical comparison allows
 an exact certificate using only two evaluations of the original polynomial. -/
@@ -1160,21 +1093,6 @@ open Polynomial
 noncomputable section
 
 /- The square modulus can only increase on moving vertically away from the real axis. -/
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-theorem vertical (f : ℝ[X]) (hf : f.Splits) (x y : ℝ) :
-    (f.eval x)^2  ≤  Complex.normSq ((f.map Complex.ofRealHom).eval ⟨x,y⟩) := by
-  refine Submonoid.closure_induction (motive := fun p _ =>
-    (p.eval x)^2  ≤  Complex.normSq ((p.map Complex.ofRealHom).eval ⟨x,y⟩)) ?_ ?_ ?_ hf
-  · rintro _ (⟨c,rfl⟩ | ⟨c,rfl⟩)
-    · simp [Complex.normSq_apply, pow_two]
-    · simp [Complex.normSq_apply, pow_two, add_mul, mul_add]
-      nlinarith [sq_nonneg y]
-  · simp
-  · intro p q _ _ hp hq
-    simp only [eval_mul, Polynomial.map_mul, map_mul, mul_pow]
-    exact mul_le_mul hp hq (sq_nonneg _) (Complex.normSq_nonneg _)
-
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
 def laguerre (f : ℝ[X]) (x : ℝ) : ℝ :=
@@ -1198,25 +1116,8 @@ theorem laguerre_nonneg (f : ℝ[X]) (hf : f.Splits) (x : ℝ) : 0  ≤  laguerr
     exact add_nonneg (mul_nonneg (sq_nonneg _) h₂) (mul_nonneg (sq_nonneg _) h₁)
 
 /- The strict integer comparison used by the two large-block rows. -/
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-theorem not_splits_of_row_test (f : ℝ[X]) (x : ℝ)
-    (bad : 5 * (f.derivative.eval x)^2  <  f.eval x * f.derivative.derivative.eval x) :
-    ¬ f.Splits := by
-  intro hf
-  have h := laguerre_nonneg f hf x
-  unfold laguerre at h
-  nlinarith [sq_nonneg (f.derivative.eval x)]
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-theorem not_splits_of_vertical_drop (f : ℝ[X]) (x y : ℝ)
-    (bad : Complex.normSq ((f.map Complex.ofRealHom).eval ⟨x,y⟩)  <  (f.eval x)^2) :
-    ¬ f.Splits := fun hf => not_lt_of_ge (vertical f hf x y) bad
-
 end
 end RealZeroTests
-
 
 /- Source module: MathLab.PartitionCounterexample.Horner -/
 
@@ -1229,44 +1130,8 @@ noncomputable def polynomial : List Nat → ℝ[X]
   | [] => 0
   | c :: cs => C (c : ℝ) + X * polynomial cs
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-private theorem jet_spec (cs : List Nat) :
-    ((jet cs).value : ℝ) = ((jet cs).den : ℝ) * (polynomial cs).eval (-1 / 2) ∧
-    ((jet cs).first : ℝ) = ((jet cs).den : ℝ) * (polynomial cs).derivative.eval (-1 / 2) ∧
-    ((jet cs).second : ℝ) = ((jet cs).den : ℝ) *
-      (polynomial cs).derivative.derivative.eval (-1 / 2) := by
-  induction cs with
-  | nil => simp [jet, polynomial]
-  | cons c cs ih =>
-    obtain ⟨hv, hd, hdd⟩ := ih
-    simp only [jet, polynomial, derivative_add, derivative_C, derivative_mul,
-      derivative_X, zero_add, one_mul, eval_add, eval_C, eval_mul, eval_X]
-    push_cast
-    rw [hv, hd, hdd]
-    constructor
-    · ring
-    constructor <;> ring
-
 /- A true integer comparison for a row is a certificate of a non-real root. -/
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-theorem not_splits_of_fails (n : Nat) (failure : rowFails n = true) :
-    ¬ (polynomial (coefficients n)).Splits := by
-  let t := jet (coefficients n)
-  have hInt : 5 * t.first ^ 2  <  t.value * t.second := of_decide_eq_true failure
-  have hReal : (5 : ℝ) * (t.first : ℝ) ^ 2  <  (t.value : ℝ) * (t.second : ℝ) := by
-    exact_mod_cast hInt
-  obtain ⟨hv, hd, hdd⟩ := jet_spec (coefficients n)
-  dsimp [t] at hReal
-  rw [hv, hd, hdd] at hReal
-  apply RealZeroTests.not_splits_of_row_test _ (-1 / 2)
-  by_contra! h
-  have hprod := mul_nonneg (sq_nonneg ((jet (coefficients n)).den : ℝ)) (sub_nonneg.mpr h)
-  nlinarith only [hprod, hReal]
-
 end PartitionCounterexample
-
 
 /- Source module: OriginalJet -/
 
@@ -1304,7 +1169,7 @@ set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
 private theorem outsideJet (n d k : ℕ) (hk : n/9 < k) : jetCoefficient n 9 d k=0 := by
   induction d generalizing k with
-  | zero => exact coefficient_vanish n 9 k (by omega)
+  | zero => exact coefficient_vanish n 9 k
   | succ d ih =>
     rw [jetCoefficient, ih (k+1) (by omega),zero_mul]
 
@@ -1323,7 +1188,6 @@ theorem original_jet_value (n L d : ℕ) (hL : n/9 ≤ L) (t : ℝ) :
   simp only [jetValue,original_jet_coefficient]
 
 end MathLab.PhaseNine.Partitions
-
 
 /- Source module: ScalarAssembly -/
 
@@ -1475,7 +1339,6 @@ theorem residual_enclosure (N : ℕ) (b k x p r : ℕ → ℝ) (T D R P : ℝ)
 
 end MathLab.PhaseTen.Scalar
 
-
 /- Source module: OriginalDisproof -/
 
 namespace MathLab.PhaseTen.Scalar
@@ -1574,20 +1437,7 @@ theorem actual_three (N n : ℕ) (hn : n/9  ≤  N) (t a Q T : ℝ) :
     change _ * (_ * ((polynomial (coefficients n)).derivative.derivative.eval t)) = _
     ring
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-theorem scaled_witness {P : ℝ[X]} {t S v d h : ℝ}
-    (hv : v = S*P.eval t) (hd : d = S*P.derivative.eval t)
-    (hh : h = S*P.derivative.derivative.eval t) (bad : d^2  <  v*h) : ¬P.Splits := by
-  intro hs
-  have necessary := RealZeroTests.laguerre_nonneg P hs t
-  unfold RealZeroTests.laguerre at necessary
-  rw [hv,hd,hh,mul_pow] at bad
-  have hscale := mul_le_mul_of_nonneg_left (sub_nonneg.mp necessary) (sq_nonneg S)
-  nlinarith only [bad,hscale]
-
 end MathLab.PhaseTen.Scalar
-
 
 /- Source module: MultiplierChecks -/
 /-! Rounding checks on the actual integer multipliers. The denominator is
@@ -1628,11 +1478,9 @@ theorem tail_start : T*9^1451  ≤  factorial 1450 := by decide +kernel
 
 end MathLab.PhaseTen.Input
 
-
 /- Source module: MultiplierMeaning -/
 
 namespace MathLab.PhaseTen.Input
-
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
@@ -1719,13 +1567,11 @@ theorem tail_sound (s : ℕ) (hs : 1451  ≤  s) : |exactK s|  ≤  1 ∧ |exact
 
 end MathLab.PhaseTen.Input
 
-
 /- Source module: ConvolutionPackets -/
 /-! Signed polynomial evaluation in base 2^15104. Each input block contains
 64 consecutive coefficients. The central 64 lanes of a pair of adjacent
 block diagonals give the actual convolution, including both overlaps. -/
 namespace MathLab.PhaseTen.Packets
-
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
@@ -1802,7 +1648,6 @@ def checkBlock (b : Nat) (p : Packet) (centerDiagonal prevCenterDiagonal
 
 end MathLab.PhaseTen.Packets
 
-
 /- Source module: ActualScalarRecurrence -/
 
 namespace MathLab.PhaseTen.Actual
@@ -1865,7 +1710,6 @@ theorem kernel_formula (h : ℕ) :
   rw [Input.exactK, Input.knum, Input.factorial_true, kernel_fraction,
     weight_ratio, scale_real]
 
-
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
 private theorem scale_row (m : ℕ) (g x : ℕ → ℝ) (s q : ℝ)
@@ -1900,7 +1744,7 @@ set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
 private theorem scaled_zero (L : ℕ) (t a : ℝ) :
     scaledValue L 0 9 t a=1 := by
-  have vanish (k : ℕ) : coefficient 0 9 (k+1)=0 := coefficient_vanish _ _ _ (by omega)
+  have vanish (k : ℕ) : coefficient 0 9 (k+1)=0 := coefficient_vanish _ _ _
   rw [scaledValue, markedValue, sum_range_succ']
   simp [vanish, coefficient_initial]
 
@@ -1909,9 +1753,7 @@ set_option maxRecDepth 100000 in
 theorem trueX_zero : trueX 0=(Qnat:ℝ) := by
   rw [trueX, scaled_zero, mul_one]
 
-
 end MathLab.PhaseTen.Actual
-
 
 /- Source module: PacketFamily -/
 
@@ -1949,7 +1791,6 @@ def acceptedAt (b : Nat) (ps : Nat → Packet) (ks : Nat → List Int) : Bool :=
     (familyDiagonal b a r) (previousDiagonal b a r)
 
 end MathLab.PhaseTen.Packets
-
 
 /- Source module: BlockConvolution -/
 
@@ -2085,62 +1926,8 @@ theorem convolution_eq_diagonals (L b j : ℕ) (a x : ℕ → R) (hj : j  <  L) 
 
 /- The clipped count used by the last output block includes exactly the
 lanes whose physical coefficient indices precede the exclusive cutoff. -/
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-theorem lane_before_cut (L b j stop : ℕ) :
-    j  <  min L (stop-b*L) ↔ j < L ∧ b*L+j < stop := by
-  rw [lt_min_iff]
-  omega
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-def cut (stop : ℕ) (a : ℕ → R) (i : ℕ) : R := if i < stop then a i else 0
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-theorem before_cut (stop n : ℕ) (a x : ℕ → R) (hn : n < stop) :
-    convolution (cut stop a) (cut stop x) n = convolution a x n := by
-  unfold convolution
-  apply sum_congr rfl
-  intro i hi
-  have hi' := mem_range.mp hi
-  simp [cut, show i  <  stop by omega, show n-i  <  stop by omega]
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-theorem last_block (L b j stop : ℕ) (a x : ℕ → R)
-    (hj : j  <  min L (stop-b*L)) :
-    convolution a x (b*L+j) =
-      diagonal L (cut stop a) (cut stop x) b j +
-      previous L (cut stop a) (cut stop x) b (L+j) := by
-  obtain ⟨hw, hn⟩ := (lane_before_cut L b j stop).mp hj
-  exact (before_cut stop (b*L+j) a x hn).symm.trans
-    (convolution_eq_diagonals L b j (cut stop a) (cut stop x) hw)
-
 /- Python omits multiplier blocks beyond the packet count. If the
 multiplier tape is zero there, this truncation is an equality. -/
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-theorem diagonal_truncate (L b i blocks : ℕ) (a x : ℕ → R)
-    (ha : ∀ k, blocks*L ≤ k → a k=0) :
-    diagonal L a x b i =
-      ∑ h ∈ range (min (b+1) blocks), pairCoeff L a x h (b-h) i := by
-  classical
-  unfold diagonal
-  symm
-  apply sum_subset (range_mono (Nat.min_le_left _ _))
-  intro h hh hnot
-  have hb := mem_range.mp hh
-  have outside : blocks  ≤  h := by
-    apply Nat.le_of_not_gt
-    intro lt
-    exact hnot (mem_range.mpr (lt_min hb lt))
-  have prod := Nat.mul_le_mul_right L outside
-  unfold pairCoeff
-  apply sum_eq_zero
-  intro r _
-  simp [ha (h*L+r) (by omega)]
-
 /- The actual input block polynomial with lane r as the coefficient of X^r. -/
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
@@ -2220,18 +2007,7 @@ theorem previousPoly_coeff (L : ℕ) (a x : ℕ → R) (b i : ℕ) :
 
 /- Ordinary polynomial multiplication, partitioned into exactly the two
 block-product diagonals that enter the packed checker. -/
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-theorem polynomial_block_convolution (p q : Polynomial R) (L b j : ℕ) (hj : j < L) :
-    (p*q).coeff (b*L+j) =
-      (diagonalPoly L (fun i => p.coeff i) (fun i => q.coeff i) b).coeff j +
-      (previousPoly L (fun i => p.coeff i) (fun i => q.coeff i) b).coeff (L+j) := by
-  rw [polynomial_convolution, diagonalPoly_coeff, previousPoly_coeff]
-  exact convolution_eq_diagonals L b j _ _ hj
-
-
 end MathLab.PhaseTen.BlockConvolution
-
 
 /- Source module: BlockPacketEvaluation -/
 
@@ -2283,79 +2059,11 @@ theorem blockPoly_of_entries (L h : ℕ) (a : ℕ → ℤ) (vs : List ℤ)
   intro i
   rw [listPoly_coeff, blockPoly_coeff, entries]
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-theorem encode_block (L h : ℕ) (a : ℕ → ℤ) (vs : List ℤ)
-    (entries : ∀ i, (vs[i]?).getD 0 = if i < L then a (h*L+i) else 0) :
-    encode vs = (blockPoly L a h).eval radix := by
-  rw [encode_eq_eval, blockPoly_of_entries L h a vs entries]
-
 /- The integer diagonal formed by the emitter, including its multiplier
 packet-count cutoff. -/
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-def packetDiagonal (b blocks : ℕ) (k p : ℕ → List ℤ) : ℤ :=
-  ∑ h ∈ range (min (b+1) blocks), encode (k h) * encode (p (b-h))
-
 /- Evaluation respects the actual truncated list of packet products. The
 hypotheses identify each stored packet with consecutive coefficient lanes
 and assert that omitted multiplier packets represent the zero polynomial. -/
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-theorem packetDiagonal_eq_eval (L b blocks : ℕ) (a x : ℕ → ℤ) (k p : ℕ → List ℤ)
-    (ak : ∀ h i, ((k h)[i]?).getD 0 = if i < L then a (h*L+i) else 0)
-    (xp : ∀ h i, ((p h)[i]?).getD 0 = if i < L then x (h*L+i) else 0)
-    (ha : ∀ i, blocks*L ≤ i → a i=0) :
-    packetDiagonal b blocks k p = (diagonalPoly L a x b).eval radix := by
-  classical
-  let ev := Polynomial.evalRingHom radix
-  change _ = ev (∑ h ∈ range (b+1), blockPoly L a h * blockPoly L x (b-h))
-  rw [map_sum]
-  let f : ℕ → ℤ := fun h => ev (blockPoly L a h * blockPoly L x (b-h))
-  calc
-    _ = ∑ h ∈ range (min (b+1) blocks), f h := by
-      unfold packetDiagonal
-      apply sum_congr rfl
-      intro h _
-      change _ = ev (_ * _)
-      rw [map_mul, encode_block L h a (k h) (ak h),
-        encode_block L (b-h) x (p (b-h)) (xp (b-h))] <;> rfl
-    _ = ∑ h ∈ range (b+1), f h := by
-      apply sum_subset (range_mono (Nat.min_le_left _ _))
-      intro h hh hn
-      have hh' := mem_range.mp hh
-      have outside : blocks  ≤  h := by
-        apply Nat.le_of_not_gt
-        intro lt
-        exact hn (mem_range.mpr (lt_min hh' lt))
-      have hp := Nat.mul_le_mul_right L outside
-      have hz : blockPoly L a h = 0 := by
-        apply Polynomial.ext
-        intro i
-        simp [blockPoly_coeff, ha (h*L+i) (by omega)]
-      simp [f, hz]
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-def previousPacketDiagonal (b blocks : ℕ) (k p : ℕ → List ℤ) : ℤ :=
-  match b with
-  | 0 => 0
-  | b+1 => packetDiagonal b blocks k p
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-theorem previousPacketDiagonal_eq_eval (L b blocks : ℕ)
-    (a x : ℕ → ℤ) (k p : ℕ → List ℤ)
-    (ak : ∀ h i, ((k h)[i]?).getD 0 = if i < L then a (h*L+i) else 0)
-    (xp : ∀ h i, ((p h)[i]?).getD 0 = if i < L then x (h*L+i) else 0)
-    (ha : ∀ i, blocks*L ≤ i → a i=0) :
-    previousPacketDiagonal b blocks k p = (previousPoly L a x b).eval radix := by
-  cases b with
-  | zero => simp [previousPacketDiagonal, previousPoly]
-  | succ b =>
-    simpa [previousPacketDiagonal, previousPoly, diagonalPoly] using
-      packetDiagonal_eq_eval L b blocks a x k p ak xp ha
-
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
 noncomputable def joinedPoly (L b : ℕ) (a x : ℕ → ℤ) : Polynomial ℤ :=
@@ -2369,28 +2077,6 @@ theorem joinedPoly_coeff (L b j : ℕ) (a x : ℕ → ℤ) (hj : j < L) :
     show L+j=j+L by omega, Polynomial.coeff_X_pow_mul,
     diagonalPoly_coeff, previousPoly_coeff, show j+L=L+j by omega]
   exact (convolution_eq_diagonals L b j a x hj).symm
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-theorem joinedPoly_eval (L b blocks : ℕ) (a x : ℕ → ℤ) (k p : ℕ → List ℤ)
-    (ak : ∀ h i, ((k h)[i]?).getD 0 = if i < L then a (h*L+i) else 0)
-    (xp : ∀ h i, ((p h)[i]?).getD 0 = if i < L then x (h*L+i) else 0)
-    (ha : ∀ i, blocks*L ≤ i → a i=0) :
-    (joinedPoly L b a x).eval radix =
-      radix^L * packetDiagonal b blocks k p + previousPacketDiagonal b blocks k p := by
-  rw [packetDiagonal_eq_eval L b blocks a x k p ak xp ha,
-    previousPacketDiagonal_eq_eval L b blocks a x k p ak xp ha]
-  simp [joinedPoly]
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-private theorem shifted_one_pow (w L : ℕ) :
-    ((1 <<< (w*L) : ℕ) : ℤ) = ((1 <<< w : ℕ) : ℤ)^L := by
-  simp [Nat.shiftLeft_eq, pow_mul]
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-theorem packet_pitch : pitch = radix^length := shifted_one_pow width length
 
 /- Read a coefficient directly from the packet containing it, with short
 packets zero-padded. This avoids a separate witness per coefficient. -/
@@ -2413,26 +2099,7 @@ theorem tape_entries (L : ℕ) (packets : ℕ → List ℤ)
 
 /- A single integer whose evaluation and actual mathematical convolution
 coefficient are both determined solely by the stored packet families. -/
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-theorem stored_pair_semantics (L b j blocks : ℕ) (k p : ℕ → List ℤ)
-    (ks : ∀ h, (k h).length ≤ L) (ps : ∀ h, (p h).length ≤ L)
-    (empty : ∀ h, blocks ≤ h → k h=[]) (hj : j < L) :
-    ∃ P : Polynomial ℤ,
-      P.eval radix = radix^L * packetDiagonal b blocks k p +
-        previousPacketDiagonal b blocks k p ∧
-      P.coeff (L+j) = convolution (tape L k) (tape L p) (b*L+j) := by
-  have hL : 0 < L := by omega
-  have ha (n : ℕ) (hn : blocks*L ≤ n) : tape L k n=0 := by
-    have hb : blocks ≤ n/L := (Nat.le_div_iff_mul_le hL).mpr hn
-    simp [tape, empty _ hb]
-  exact ⟨joinedPoly L b (tape L k) (tape L p),
-    joinedPoly_eval L b blocks _ _ k p (tape_entries L k ks) (tape_entries L p ps) ha,
-    joinedPoly_coeff L b j _ _ hj⟩
-
-
 end MathLab.PhaseTen.BlockConvolution
-
 
 /- Source module: TapeFacts -/
 
@@ -2449,23 +2116,6 @@ theorem sumTerms_eq_range (f : ℕ → ℤ) (m : ℕ) :
     cases m with
     | zero => simp [sumTerms]
     | succ m => rw [sum_range_succ, ← ih]; rfl
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-theorem family_eq_packet (b : ℕ) (k p : ℕ → List ℤ) :
-    familyDiagonal b (fun i => encode (k i)) (fun i => encode (p i)) =
-      packetDiagonal b 23 k p := by
-  unfold familyDiagonal packetDiagonal
-  apply sumTerms_eq_range
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-theorem previous_eq_packet (b : ℕ) (k p : ℕ → List ℤ) :
-    previousDiagonal b (fun i => encode (k i)) (fun i => encode (p i)) =
-      previousPacketDiagonal b 23 k p := by
-  cases b with
-  | zero => rfl
-  | succ b => exact family_eq_packet b k p
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
@@ -2519,7 +2169,6 @@ theorem tape_cap (v : ℕ → List ℤ) (L C : ℕ)
 
 end MathLab.PhaseTen
 
-
 /- Source module: GlobalCertifiedTapes -/
 
 namespace MathLab.PhaseTen.GlobalCertified
@@ -2543,13 +2192,6 @@ def kernelTape (b : ℕ) : List ℤ := if b  <  23 then Data.kernels b else []
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
 def markTape (b : ℕ) : List ℤ := if b  <  23 then Data.marks b else []
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-def allBlocks : Bool := (List.range 288).all fun b => acceptedAt b actualTape kernelTape
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-def allInputs : Bool := (List.range 23).all fun b => Input.good (b*64) (kernelTape b) (markTape b)
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
@@ -2665,23 +2307,12 @@ theorem rounded (s : ℕ) :
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-theorem kernel_cap (s : ℕ) : (k s).natAbs  ≤  2^7720 := by
-  by_cases hs : s/64 < 23
-  · have h := input_at s hs
-    simp only [Input.entry, Bool.and_eq_true, decide_eq_true_eq] at h
-    exact h.2.le.trans_eq (by rw [Nat.shiftLeft_eq, Nat.one_mul])
-  · rw [(outside_input s (by omega)).1]
-    exact Nat.zero_le _
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 theorem actual_row_residual (i : ℕ) (hi : 0 < i) (hn : i ≤ 18420) :
     (scale*(i:ℤ)*p i-convolution k p i).natAbs < defectLimit.toNat ∧
       2*defectLimit ≤ scale*(i:ℤ)*r i-convolution (fun j => Int.ofNat (k j).natAbs) r i :=
   Valid.residuals i hi hn
 
 end MathLab.PhaseTen.GlobalCertified
-
 
 /- Source module: GlobalCertifiedEnclosure -/
 
@@ -2749,9 +2380,6 @@ private theorem cast_step (m : ℕ) (a p r : ℕ → ℤ) (s d : ℤ) (dpos : 0 
       shifted_convolution m aAbs r aZero, castAbs] at hz
     linarith only [hz]
 
-
-
-
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
 theorem radius_nonneg (i : ℕ) : 0 ≤ r i := by
@@ -2802,7 +2430,6 @@ theorem true_row_enclosed (first_kernel : k 0=0) (first_center : p 0 = Int.ofNat
     budget_real (fun m hm => (rows m hm).1) (fun m hm => (rows m hm).2) i hi
 
 end MathLab.PhaseTen.GlobalCertified
-
 
 /- Source module: EndpointPackets -/
 
@@ -2856,7 +2483,6 @@ def terminal (p d h : Int) : Bool :=
 
 end MathLab.PhaseTen.Packets
 
-
 /- Source module: PositiveFamily -/
 
 namespace MathLab.PhaseTen.Packets
@@ -2886,7 +2512,6 @@ def checkedSquare (b : Nat) (ss us : Nat → List Int) : Bool :=
     (previousSquare b (fun i => encodePositive (us i)))
 
 end MathLab.PhaseTen.Packets
-
 
 /- Source module: PacketCoefficientList -/
 
@@ -2935,14 +2560,6 @@ theorem listPoly_coefficients_iff (P : Polynomial ℤ) (N : ℕ) :
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-theorem coefficients_listPoly (vs : List ℤ) :
-    coefficients (listPoly vs) vs.length = vs := by
-  apply List.ext_getElem (by simp)
-  intro i _ hi
-  simp [coefficients, listPoly_coeff, List.getElem?_eq_getElem hi]
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private theorem shifted_unit (w : ℕ) : ((1 <<< w : ℕ) : ℤ) = (2:ℤ)^w := by
   simp [Nat.shiftLeft_eq]
 
@@ -2983,7 +2600,7 @@ private theorem pair_zero (L : ℕ) (a x : ℕ → ℤ) (h k i : ℕ) (hi : 2*L 
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-theorem diagonal_support (L b i : ℕ) (a x : ℕ → ℤ) (hi : 2*L ≤ i) :
+theorem diagonal_support (L b i : ℕ) (a x : ℕ → ℤ) (hi : 2*L ≤ i := by omega) :
     (diagonalPoly L a x b).coeff i=0 ∧ (previousPoly L a x b).coeff i=0 := by
   rw [diagonalPoly_coeff, previousPoly_coeff]
   constructor
@@ -2998,26 +2615,12 @@ theorem joined_support (L b i : ℕ) (a x : ℕ → ℤ) (hi : 3*L ≤ i) :
     (joinedPoly L b a x).coeff i=0 := by
   have hl : L ≤ i := by omega
   rw [joinedPoly, Polynomial.coeff_add, Polynomial.coeff_X_pow_mul', if_pos hl,
-    (diagonal_support L b (i-L) a x (by omega)).1,
-    (diagonal_support L b i a x (by omega)).2, add_zero]
+    (diagonal_support L b (i-L) a x).1,
+    (diagonal_support L b i a x).2, add_zero]
 
 /- The physical convolution is literally the indicated entry of the
 length-3L list after the same signed integer is expressed in packet radix. -/
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-theorem joined_list_semantics (L b j : ℕ) (a x : ℕ → ℤ) (hj : j < L) :
-    let P := joinedPoly L b a x
-    (coefficients P (3*L)).length = 3*L ∧
-    P.eval radix = (coefficients P (3*L)).foldr (fun z acc => (2:ℤ)^width*acc+z) 0 ∧
-    ((coefficients P (3*L))[L+j]?).getD 0 = convolution a x (b*L+j) := by
-  dsimp only
-  refine ⟨coefficients_length _ _, eval_eq_signed_coefficients _ _
-    (fun i hi => joined_support L b i a x hi), ?_⟩
-  rw [coefficients_entry, if_pos (show L+j < 3*L by omega), joinedPoly_coeff L b j a x hj]
-
-
 end MathLab.PhaseTen.BlockConvolution
-
 
 /- Source module: PackedDigits -/
 
@@ -3031,111 +2634,8 @@ set_option maxRecDepth 100000 in
 def pack {α : Type*} (w : ℕ) (xs : List α) (f : α → ℕ) : ℕ :=
   xs.foldr (fun i z => 2^w*z+f i) 0
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-theorem pack_add {α : Type*} (w : ℕ) (xs : List α) (f g : α → ℕ) :
-    pack w xs f + pack w xs g = pack w xs (fun i => f i+g i) := by
-  induction xs with
-  | nil => rfl
-  | cons x xs ih => simp only [pack,List.foldr_cons] at *; rw [← ih]; ring
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-theorem pack_scale {α : Type*} (w a : ℕ) (xs : List α) (f : α → ℕ) :
-    a*pack w xs f = pack w xs (fun i => a*f i) := by
-  induction xs with
-  | nil => simp [pack]
-  | cons x xs ih => simp only [pack,List.foldr_cons] at *; rw [← ih]; ring
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-private theorem andJoined (w lo a ro b : ℕ) (hl : lo  <  2^w) (hr : ro  <  2^w) :
-    (2^w*a+lo) &&& (2^w*b+ro) = 2^w*(a &&& b)+(lo &&& ro) := by
-  apply Nat.eq_of_testBit_eq
-  intro t
-  have hlr : lo &&& ro  <  2^w := lt_of_le_of_lt (Nat.and_le_left ..) hl
-  rw [Nat.testBit_and, Nat.testBit_two_pow_mul_add a hl, Nat.testBit_two_pow_mul_add b hr,
-      Nat.testBit_two_pow_mul_add (a &&& b) hlr]
-  by_cases ht : t  <  w <;> simp [ht,Nat.testBit_and]
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-theorem select_lanes {α : Type*} (w : ℕ) (xs : List α) (f : α → ℕ) (keep : α → Bool)
-    (bound : ∀ i ∈ xs, f i  <  2^w) :
-    pack w xs f &&& pack w xs (fun i => if keep i then 2^w-1 else 0) =
-    pack w xs (fun i => if keep i then f i else 0) := by
-  induction xs with
-  | nil => simp [pack]
-  | cons x xs ih =>
-    have h := bound x (List.mem_cons_self ..)
-    have hm : (if keep x then 2^w-1 else 0)  <  2^w := by
-      have hpos := Nat.two_pow_pos w
-      split <;> omega
-    simp only [pack, List.foldr_cons] at *
-    rw [andJoined w _ _ _ _ h hm, ih (fun i hi => bound i (List.mem_cons_of_mem _ hi))]
-    cases ek : keep x <;> simp [Nat.and_two_pow_sub_one_eq_mod, Nat.mod_eq_of_lt h]
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-private theorem bitSum (k l : ℕ) :
-    (∑ b ∈ Finset.range l, if k.testBit b then 2^b else 0) = k%2^l := by
-  induction l with
-  | zero => simp only [Finset.sum_range_zero, Nat.pow_zero, Nat.mod_one]
-  | succ l ih =>
-    rw [Finset.sum_range_succ, ih, Nat.mod_pow_succ, Nat.testBit_eq_decide_div_mod_eq]
-    have ht := Nat.mod_lt (k/2^l) (by decide : 0 < 2)
-    by_cases h : k/2^l%2=1
-    · simp [h]
-    · have hz : k/2^l%2=0 := by omega
-      simp [hz]
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-private theorem pack_zero {α : Type*} (w : ℕ) (xs : List α) : pack w xs (fun _ => 0) = 0 := by
-  induction xs with
-  | nil => rfl
-  | cons x xs ih =>
-    change 2^w*pack w xs (fun _ => 0) + 0 = 0
-    rw [ih, Nat.mul_zero]
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-private theorem pack_congr {α : Type*} (w : ℕ) (xs : List α) {f g : α → ℕ}
-    (h : ∀ i ∈ xs, f i = g i) : pack w xs f = pack w xs g := by
-  induction xs with
-  | nil => rfl
-  | cons x xs ih =>
-    change 2^w*pack w xs f + f x = 2^w*pack w xs g + g x
-    rw [h x (List.mem_cons_self ..), ih (fun i hi => h i (List.mem_cons_of_mem _ hi))]
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-private theorem sum_packed {α : Type*} (w : ℕ) (xs : List α) (l : ℕ)
-    (f : ℕ → α → ℕ) :
-    (∑ b ∈ Finset.range l, pack w xs (f b)) = pack w xs (fun i => ∑ b ∈ Finset.range l, f b i) := by
-  induction l with
-  | zero => simp [pack_zero]
-  | succ l ih => simp only [Finset.sum_range_succ, ih, pack_add]
-
 /- A binary decomposition of the block-count index multiplies all
 coefficients at once. This is an equality of the whole packed integer. -/
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-theorem index_multiplier (w l : ℕ) (xs : List ℕ) (f : ℕ → ℕ)
-    (hf : ∀ i ∈ xs, f i  <  2^w) (hi : ∀ i ∈ xs, i < 2^l) :
-    (∑ b ∈ Finset.range l, 2^b *
-      (pack w xs f &&& pack w xs (fun i => if i.testBit b then 2^w-1 else 0))) =
-    pack w xs (fun i => i*f i) := by
-  simp only [select_lanes w xs f _ hf, pack_scale, sum_packed]
-  apply pack_congr
-  intro i him
-  calc
-    _ = ∑ b ∈ Finset.range l, (if i.testBit b then 2^b else 0)*f i := by
-      apply Finset.sum_congr rfl
-      intro b _
-      cases i.testBit b <;> simp
-    _ = _ := by rw [← Finset.sum_mul, bitSum, Nat.mod_eq_of_lt (hi i him)]
-
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
 def digit (w i x : ℕ) := (x >>> (w*i)) % 2^w
@@ -3157,21 +2657,6 @@ theorem digit_and (w i x m : ℕ) :
 
 /- The low payload bits of a lane after a global shift come exclusively
 from that same lane whenever its payload and the shift fit in the width. -/
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-theorem outward_shift (w i x m shift payload : ℕ) (fits : payload+shift ≤ w)
-    (mask : digit w i m = 2^payload-1) :
-    digit w i ((x >>> shift) &&& m) = ((digit w i x) >>> shift)%2^payload := by
-  rw [digit_and, mask, Nat.and_two_pow_sub_one_eq_mod]
-  apply Nat.eq_of_testBit_eq
-  intro j
-  simp only [Nat.testBit_mod_two_pow, Nat.testBit_shiftRight, digit_bit]
-  by_cases h : j  <  payload
-  · have h1 : j < w := by omega
-    have h2 : shift+j < w := by omega
-    simp [h,h1,h2,Nat.add_comm,Nat.add_assoc]
-  · simp [h]
-
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
 private theorem digit_head (w a x : ℕ) (hx : x  <  2^w) :
@@ -3209,143 +2694,13 @@ theorem digit_pack {α : Type*} (w : ℕ) (xs : List α) (f : α → ℕ)
 /- This one packet sum and mask returns every exact outward-rounded digit.
 For floor use `bias=0`. For ceiling use `bias=2^shift-1`. The two hypotheses
 are the carry guard before shifting and the absence of payload overflow. -/
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-theorem rounded_packet {α : Type*} (xs : List α) (w payload shift bias : ℕ)
-    (f : α → ℕ) (fits : payload+shift ≤ w)
-    (carry : ∀ x ∈ xs, f x+bias  <  2^w)
-    (capacity : ∀ x ∈ xs, (f x+bias) >>> shift  <  2^payload) (i : Fin xs.length) :
-    digit w i (((pack w xs f + bias*pack w xs (fun _ => 1)) >>> shift) &&&
-        pack w xs (fun _ => 2^payload-1)) = (f (xs.get i)+bias) >>> shift := by
-  have hpow : 2^payload  ≤  2^w := Nat.pow_le_pow_right (by decide) (by omega)
-  have hmask : ∀ _x ∈ xs, 2^payload-1  <  2^w := by
-    intro x _
-    have hpos := Nat.two_pow_pos payload
-    omega
-  rw [pack_scale,pack_add]
-  simp only [Nat.mul_one]
-  rw [outward_shift _ _ _ _ _ _ fits (digit_pack w xs _ hmask i), digit_pack w xs _ carry i,
-      Nat.mod_eq_of_lt (capacity _ (List.get_mem xs i))]
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-private theorem high_strip (w q v : ℕ) (fit : q ≤ w) (bound : v < 2^w)
-    (zero : v &&& (2^w-2^q) = 0) : v < 2^q := by
-  have hp : 2^q*2^(w-q)=2^w := by rw [← pow_add, Nat.add_sub_of_le fit]
-  have hm : 2^w-2^q=2^q*(2^(w-q)-1)+0 := by simp [Nat.mul_sub, hp]
-  have hq := Nat.two_pow_pos q
-  have hs : v/2^q  <  2^(w-q) := by
-    apply (Nat.div_lt_iff_lt_mul hq).mpr
-    rwa [Nat.mul_comm, hp]
-  have hmod := Nat.mod_lt v hq
-  have he := Nat.div_add_mod v (2^q)
-  rw [← he, hm, andJoined q _ _ _ _ hmod hq, Nat.and_two_pow_sub_one_eq_mod,
-      Nat.mod_eq_of_lt hs, Nat.and_zero, Nat.add_zero] at zero
-  have hv : v/2^q=0 := (Nat.mul_eq_zero.mp zero).resolve_left (by omega)
-  simp only [hv, Nat.mul_zero, Nat.zero_add] at he
-  exact he ▸ hmod
-
 /- A single zero guard packet certifies every payload bound. -/
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-theorem guarded_round {α : Type*} (xs : List α) (w payload shift bias : ℕ)
-    (f : α → ℕ) (fits : payload+shift ≤ w)
-    (carry : ∀ x ∈ xs, f x+bias  <  2^w)
-    (zero : pack w xs (fun x => f x+bias) &&&
-      pack w xs (fun _ => 2^w-2^(payload+shift)) = 0) (i : Fin xs.length) :
-    digit w i (((pack w xs f+bias*pack w xs (fun _ => 1)) >>> shift) &&&
-      pack w xs (fun _ => 2^payload-1)) = (f (xs.get i)+bias) >>> shift := by
-  apply rounded_packet xs w payload shift bias f fits carry _ i
-  intro x hx
-  obtain ⟨j,hj⟩ := List.get_of_mem hx
-  have hpow := Nat.two_pow_pos (payload+shift)
-  have maskBound : ∀ _x ∈ xs, 2^w-2^(payload+shift) < 2^w := by
-    intro _ _
-    have := Nat.two_pow_pos w
-    omega
-  have z := congrArg (digit w j) zero
-  rw [digit_and, digit_pack w xs _ carry j, digit_pack w xs _ maskBound j, hj] at z
-  have hl := high_strip w (payload+shift) (f x+bias) fits (carry x hx) (by simpa [digit] using z)
-  rw [Nat.shiftRight_eq_div_pow]
-  apply (Nat.div_lt_iff_lt_mul (Nat.two_pow_pos shift)).mpr
-  rwa [← pow_add]
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-private theorem pack_append {α : Type*} (w : ℕ) (xs ys : List α) (f : α → ℕ) :
-    pack w (xs++ys) f = pack w xs f + 2^(w*xs.length)*pack w ys f := by
-  induction xs with
-  | nil => simp [pack]
-  | cons x xs ih =>
-    change 2^w*pack w (xs++ys) f+f x =
-      2^w*pack w xs f+f x+2^(w*(xs.length+1))*pack w ys f
-    rw [ih,Nat.mul_succ,pow_add]
-    ring
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-private theorem pack_range_succ (w n : ℕ) (f : ℕ → ℕ) :
-    pack w (List.range (n+1)) f = pack w (List.range n) f + 2^(w*n)*f n := by
-  rw [List.range_succ, pack_append]
-  simp [pack]
-
 /- A one-lane left shift inserts the zero coefficient for an impossible
 new marked block. A zero final input lane prevents any top-end loss. -/
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-theorem mark_shift (w n : ℕ) (f : ℕ → ℕ) (pad : f n=0) :
-    2^w*pack w (List.range (n+1)) f =
-    pack w (List.range (n+1)) (fun k => if k=0 then 0 else f (k-1)) := by
-  have aux : ∀ m, 2^w*pack w (List.range m) f =
-      pack w (List.range (m+1)) (fun k => if k=0 then 0 else f (k-1)) := by
-    intro m
-    induction m with
-    | zero => simp [pack]
-    | succ m ih =>
-      rw [pack_range_succ w (m+1), ← ih, pack_range_succ w m f, Nat.mul_succ, pow_add]
-      simp only [Nat.add_eq_zero_iff, Nat.one_ne_zero, and_false, ite_false, Nat.add_sub_cancel]
-      ring
-  rw [pack_range_succ w n f, pad, Nat.mul_zero, Nat.add_zero]
-  exact aux n
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-def indexedWord (w levels : ℕ) (xs : List ℕ) (f : ℕ → ℕ) :=
-  pack w xs f + ∑ b ∈ Finset.range levels, 2^b *
-    (pack w xs f &&& pack w xs (fun i => if i.testBit b then 2^w-1 else 0))
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-def numerator (weight : ℕ → ℕ) (old : ℕ → ℕ → ℕ) (k : ℕ) :=
-  weight 0*((k+1)*old 0 k) + (∑ j ∈ Finset.range 7, weight (j+1)*old (j+1) k) +
-    weight 8*(if k=0 then 0 else old 8 (k-1))
-
 /- All nine rows enter their correctly indexed lanes, including the new
 marked block from the ninth predecessor. `weight h` already includes its
 binomial factor and the exact alignment of the dyadic scales. -/
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-theorem nine_numerator (w levels n : ℕ) (weight : ℕ → ℕ) (old : ℕ → ℕ → ℕ)
-    (input : ∀ i ∈ List.range (n+1), old 0 i  <  2^w) (length : n < 2^levels)
-    (pad : old 8 n = 0) :
-    let xs := List.range (n+1)
-    weight 0*indexedWord w levels xs (old 0) +
-      (∑ j ∈ Finset.range 7, weight (j+1)*pack w xs (old (j+1))) +
-      weight 8*(2^w*pack w xs (old 8)) = pack w xs (numerator weight old) := by
-  dsimp only
-  have indices : ∀ i ∈ List.range (n+1), i < 2^levels := by
-    intro i hi
-    exact lt_of_le_of_lt (Nat.lt_succ_iff.mp (List.mem_range.mp hi)) length
-  rw [indexedWord, index_multiplier w levels _ _ input indices, pack_add,
-      mark_shift w n _ pad]
-  simp only [pack_scale, sum_packed, pack_add]
-  apply pack_congr
-  intro k _
-  unfold numerator
-  ring
-
 end MathLab.PhaseNine.Packed
-
 
 /- Source module: PositiveDigits -/
 
@@ -3469,7 +2824,6 @@ private theorem target_guard (z : ℤ) (w : ℕ) (hz : 0 ≤ z)
     (hb : z.natAbs < 1 <<< w) {v : ℕ} (limit : (1 <<< w : ℕ)  ≤  2^v) :
     0 ≤ z ∧ z.toNat < 2^v := ⟨hz,(nonnegative_size z hz).symm ▸ hb.trans_le limit⟩
 
-
 /- The accepted central slice contains exactly the specified
 nonnegative coefficients of the integer product polynomial. -/
 set_option maxHeartbeats 0 in
@@ -3493,7 +2847,6 @@ theorem squareBlock_coeff (target : List ℤ) (current previous : ℤ) (P : Poly
   exact positive_target _ _ target P ok.1.1 tg supp guard lhs j hj
 
 end MathLab.PhaseTen.Square
-
 
 /- Source module: BlockCoefficientBounds -/
 
@@ -3576,19 +2929,6 @@ theorem joined_coeff_natAbs_le (L b i A X : ℕ) (a x : ℕ → ℤ)
 /- Each of the two cap inequalities and the radius inequality in
 checkBlock has one of these two signs. D bounds its scaled local row,
 including the cap, before the convolution is added or subtracted. -/
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-theorem checkBlock_coeff_bounds (L b i A X D : ℕ) (a x : ℕ → ℤ) (P : Polynomial ℤ)
-    (ha : ∀ n, (a n).natAbs ≤ A) (hx : ∀ n, (x n).natAbs ≤ X)
-    (direct : ∀ n, (P.coeff n).natAbs ≤ D) :
-    ((Polynomial.X^L*P + joinedPoly L b a x).coeff i).natAbs  ≤  D+2*(b+1)*L*A*X ∧
-    ((Polynomial.X^L*P - joinedPoly L b a x).coeff i).natAbs  ≤  D+2*(b+1)*L*A*X := by
-  have h₁ := shifted_natAbs_le L i D P direct
-  have h₂ := joined_coeff_natAbs_le L b i A X a x ha hx
-  rw [Polynomial.coeff_add, Polynomial.coeff_sub, sub_eq_add_neg]
-  exact ⟨(Int.natAbs_add_le _ _).trans (Nat.add_le_add h₁ h₂),
-    (Int.natAbs_add_le _ _).trans (Nat.add_le_add h₁ (by simpa using h₂))⟩
-
 /- The strict half-radix bound supplies exactly the two tests on each
 coefficient in Digits.middle_sound. -/
 set_option maxHeartbeats 0 in
@@ -3607,27 +2947,9 @@ theorem guard_of_natAbs_lt (w : ℕ) (hw : 0 < w) (z : ℤ)
   have bound : (z.natAbs : ℤ)  <  ((2^(w-1) : ℕ) : ℤ) := by exact_mod_cast small
   omega
 
-
 /- One common numerical allowance covers both center and radius checks.
 The local indexed term can use the largest padded physical index, 18431. -/
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-theorem actual_local_limit :
-    (2:ℕ)^7736+2^7700*18431*2^7050  ≤  2^14770 := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-theorem actual_carry_limit (b : ℕ) (hb : b < 288) :
-    (2:ℕ)^14770+2*(b+1)*64*2^7720*2^7050  <  2^(MathLab.PhaseTen.Packets.width-1) := by
-  have h1 := Nat.mul_le_mul_left 2 (show b+1 ≤ 288 by omega)
-  have h2 := Nat.mul_le_mul_right 64 h1
-  have h3 := Nat.mul_le_mul_right (2^7720) h2
-  have h4 := Nat.mul_le_mul_right (2^7050) h3
-  exact (Nat.add_le_add_left h4 _).trans_lt (by decide +kernel)
-
-
 end MathLab.PhaseTen.BlockConvolution
-
 
 /- Source module: GlobalCertifiedSquare -/
 
@@ -3650,17 +2972,8 @@ def squareTape : ℕ → List ℤ := SquareData.rows
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def allSquares : Bool := (List.range 46).all fun b => checkedSquare b squareTape markTape
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 class SquareValid : Prop where
   squares : ∀ b, b < 46 → checkedSquare b squareTape markTape = true
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-theorem squares_of_bool (h : allSquares=true) : SquareValid where
-  squares b hb := List.all_eq_true.mp h b (List.mem_range.mpr hb)
 
 variable [SquareValid]
 
@@ -3803,7 +3116,6 @@ theorem square_entry (b j : ℕ) (hb : b < 46) (hj : j < length) :
 
 end MathLab.PhaseTen.GlobalCertified
 
-
 /- Source module: BackwardsDot -/
 
 namespace MathLab.PhaseTen.Square
@@ -3901,7 +3213,6 @@ theorem convolution_assoc {S : Type*} [Semiring S] (a b c : ℕ → S) (n : ℕ)
 
 end MathLab.PhaseTen.Square
 
-
 /- Source module: GlobalCertifiedEndpoints -/
 
 namespace MathLab.PhaseTen.GlobalCertified
@@ -3931,7 +3242,7 @@ theorem finalHEq : finalH = sumTerms (fun b => dot (squareTape b) (lastCenters b
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-private theorem center_val (h j : ℕ) (hh : h < 288) (hj : j < 64) :
+private theorem center_val (h j : ℕ) (hh : h < 288) (hj : j < 64 := by omega) :
     (actualTape h).center[j]?.getD 0 = p (h*64+j) := by
   have t := tape_entries length centers (fun b => (row_sizes b).1) h j
   change j  <  length at hj
@@ -3951,10 +3262,10 @@ private theorem back_value (b j : ℕ) (hb : b < 46) (hj : j < 64) :
   have hprev : 286-b < 288 := by omega
   rw [lastCenters,back_entry _ _ (center_size _ hcur) (center_size _ hprev) _ hj]
   by_cases h : j < 53
-  · rw [if_pos h,center_val _ _ hcur (by omega)]
+  · rw [if_pos h,center_val _ _ hcur]
     congr 1
     omega
-  · rw [if_neg h,center_val _ _ hprev (by omega)]
+  · rw [if_neg h,center_val _ _ hprev]
     congr 1
     omega
 
@@ -4010,7 +3321,6 @@ theorem second_exact : finalH=MathLab.PhaseTen.BlockConvolution.convolution u (M
   · exact after_square
 
 end MathLab.PhaseTen.GlobalCertified
-
 
 /- Source module: TerminalSound -/
 
@@ -4071,7 +3381,6 @@ theorem terminal_sound (p d h : ℤ) (ok : terminal p d h = true)
     _ _ _ hv he hz <;> omega
 
 end MathLab.PhaseTen.Scalar
-
 
 /- Source module: JetBands -/
 
@@ -4146,7 +3455,6 @@ theorem jet_bounds (N : ℕ) (T M R P : ℤ) (ht : 0 ≤ (T:ℝ))
 
 end MathLab.PhaseTen.Scalar
 
-
 /- Source module: GlobalCertifiedCaps -/
 
 namespace MathLab.PhaseTen.GlobalCertified
@@ -4214,7 +3522,6 @@ theorem exact_mark (i : ℕ) : Input.exactU i=(scale:ℝ)*markSeries 9 i := by
   · simp [hi]
 
 end MathLab.PhaseTen.GlobalCertified
-
 
 /- Source module: TargetCoefficient -/
 
@@ -4364,9 +3671,7 @@ theorem site_coefficient (n j k : ℕ) (hn : 0  <  n) :
         Nat.card_eq_fintype_card, Fintype.card_subtype, marks, eq_comm]
     _ = _ := congrArg (fun x : ℕ => (x : ℝ)) count
 
-
 end MO462360Bridge
-
 
 /- Source module: TargetPolynomial -/
 
@@ -4406,9 +3711,7 @@ theorem site_disproof_of_row_certificate
   rw [← site_polynomial 18420 (by decide)]
   exact splits_of_complex_roots_real _ (hall 18420 9 (by decide))
 
-
 end MO462360Bridge
-
 
 /- Source module: GlobalCertifiedCounterexample -/
 
@@ -4465,7 +3768,6 @@ theorem row18420_not_splits (initialK : k 0=0) (initialP : p 0=Int.ofNat Qnat)
   have valid := RealZeroTests.laguerre_nonneg _ splits rowMark
   exact (not_lt_of_ge (sub_nonneg.mp valid)) (row18420_laguerre initialK initialP terminalOK)
 
-
 /- The entire registered universal statement is false whenever the finite
 integer certificate conditions hold. -/
 set_option maxHeartbeats 0 in
@@ -4477,9 +3779,7 @@ theorem site_disproof (initialK : k 0=0) (initialP : p 0=Int.ofNat Qnat)
   MO462360Bridge.site_disproof_of_row_certificate
     (row18420_not_splits initialK initialP terminalOK)
 
-
 end MathLab.PhaseTen.GlobalCertified
-
 
 /- Source module: CertifiedTapes -/
 
@@ -4507,22 +3807,9 @@ def markTape (b : ℕ) : List ℤ := if b  <  23 then Data.marks b else []
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def allBlocks : Bool := (List.range 288).all fun b => acceptedAt b actualTape kernelTape
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-def allInputs : Bool := (List.range 23).all fun b => Input.good (b*64) (kernelTape b) (markTape b)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 class Valid : Prop where
   rows : ∀ b, b < 288 → acceptedAt b actualTape kernelTape = true
   inputs : ∀ b, b < 23 → Input.good (b*64) (kernelTape b) (markTape b) = true
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-theorem valid_of_bool (hr : allBlocks = true) (hi : allInputs = true) : Valid where
-  rows b hb := List.all_eq_true.mp hr b (List.mem_range.mpr hb)
-  inputs b hb := List.all_eq_true.mp hi b (List.mem_range.mpr hb)
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
@@ -4630,58 +3917,12 @@ theorem rounded (s : ℕ) :
   · obtain ⟨hk,hu⟩ := outside_input s (by omega)
     simpa [hk,hu] using Input.tail_sound s (by omega)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-theorem kernel_cap (s : ℕ) : (k s).natAbs  ≤  2^7720 := by
-  by_cases hs : s/64 < 23
-  · have h := input_at s hs
-    simp only [Input.entry, Bool.and_eq_true, decide_eq_true_eq] at h
-    exact h.2.le.trans_eq (by rw [Nat.shiftLeft_eq, Nat.one_mul])
-  · rw [(outside_input s (by omega)).1]
-    exact Nat.zero_le _
-
 end MathLab.PhaseTen.Certified
-
 
 /- Source module: CertifiedCutoff -/
 
 namespace MathLab.PhaseTen.Certified
 open Finset Packets
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-private theorem family_congr (b : ℕ) (k l p : ℕ → ℤ)
-    (h : ∀ i, i < 23 → k i=l i) : familyDiagonal b k p=familyDiagonal b l p := by
-  unfold familyDiagonal
-  rw [sumTerms_eq_range, sumTerms_eq_range]
-  apply sum_congr rfl
-  intro i hi
-  rw [h i ((mem_range.mp hi).trans_le (Nat.min_le_right ..))]
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-private theorem previous_congr (b : ℕ) (k l p : ℕ → ℤ)
-    (h : ∀ i, i < 23 → k i=l i) : previousDiagonal b k p=previousDiagonal b l p := by
-  cases b with
-  | zero => rfl
-  | succ b => exact family_congr b k l p h
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-theorem acceptedAt_cutoff (b : ℕ) (ps : ℕ → Packet) (ks : ℕ → List ℤ) :
-    acceptedAt b ps (fun i => if i < 23 then ks i else []) = acceptedAt b ps ks := by
-  have hf (f : List ℤ → ℤ) (v : ℕ → ℤ) :
-      familyDiagonal b (fun i => f (if i < 23 then ks i else [])) v =
-        familyDiagonal b (fun i => f (ks i)) v :=
-    family_congr b _ _ _ (fun i hi => by rw [if_pos hi])
-  have hp (f : List ℤ → ℤ) (v : ℕ → ℤ) :
-      previousDiagonal b (fun i => f (if i < 23 then ks i else [])) v =
-        previousDiagonal b (fun i => f (ks i)) v :=
-    previous_congr b _ _ _ (fun i hi => by rw [if_pos hi])
-  unfold acceptedAt
-  dsimp only
-  rw [hf encode, hp encode, hf (fun xs => encode (xs.map fun x => Int.ofNat x.natAbs)),
-    hp (fun xs => encode (xs.map fun x => Int.ofNat x.natAbs))]
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
@@ -4698,7 +3939,6 @@ theorem checkedSquare_cutoff (b : ℕ) (ss us : ℕ → List ℤ) :
   cases b <;> simp only [squareDiagonal,longWord_cutoff]
 
 end MathLab.PhaseTen.Certified
-
 
 /- Source module: CompactData -/
 
@@ -4735,9 +3975,6 @@ namespace MathLab.PhaseTen.Compressed
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def rowCount : Nat := 18421
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 def inputCount : Nat := 1472
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
@@ -4764,10 +4001,6 @@ def centerError (n : Nat) : Int :=
 
 /- Materialized interface for native audits; certificate decoders can use
 `centerError` directly to avoid constructing the entire array. -/
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-def centerResiduals : Array Int := Array.ofFn (fun i : Fin 18420 => centerError (i.val + 1))
-
 /- (run length, numerator of radius multiplier with denominator 32). -/
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
@@ -4792,29 +4025,6 @@ set_option maxRecDepth 100000 in
 def radius (n : Nat) : Int := radiusArray[n]?.getD 0
 
 /- Formula interfaces avoid materializing the full array during kernel checks. -/
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-def kernelValue (n : Nat) : Int :=
-  let common := scaleNat * 9^n
-  if n = 0 then 0
-  else if n  <  9 then Int.ofNat (common * n / n.factorial)
-  else -(Int.ofNat (common * n * 60293 / (n.factorial * 125000)))
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-def markValue (n : Nat) : Int :=
-  if 9  ≤  n then Int.ofNat (scaleNat * 9^n / n.factorial) else 0
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-def kernelBlock (b : Nat) : List Int :=
-  (List.range 64).map fun i => kernelValue (b*64+i)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-def markBlock (b : Nat) : List Int :=
-  (List.range 64).map fun i => markValue (b*64+i)
-
 /- Cached powers and factorials generate truncated integer input kernels.
 The signed kernel is rounded toward zero; the marking kernel is nonnegative. -/
 set_option maxHeartbeats 0 in
@@ -4845,10 +4055,6 @@ def markArray : Array Int := inputArray.map Prod.snd
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
 def kernel (n : Nat) : Int := kernelArray[n]?.getD 0
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-def mark (n : Nat) : Int := markArray[n]?.getD 0
-
 /- List block interfaces used by the original packet checks. -/
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
@@ -4858,21 +4064,12 @@ set_option maxRecDepth 100000 in
 def markList : List Int := markArray.toList
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def radiusList : List Int := radiusArray.toList
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 def kernelTape (b : Nat) : List Int := (kernelList.drop (b * 64)).take 64
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
 def markTape (b : Nat) : List Int := (markList.drop (b * 64)).take 64
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-def radiusTape (b : Nat) : List Int :=
-  ((radiusList ++ List.replicate 11 0).drop (b * 64)).take 64
-
 end MathLab.PhaseTen.Compressed
-
 
 /- Source module: CompactDecoder -/
 
@@ -5028,21 +4225,7 @@ def decode (n : Nat) : Array Int :=
   (solve 17 kernel centerError (Int.ofNat scaleNat) 0 (n + 1) initial).values
 
 /- Independent direct convolution recurrence for small audit cases. -/
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-def sequential (n : Nat) : Array Int := Id.run do
-  let kernel := kernelPrefix (min 1335 (n + 1))
-  let mut values : Array Int := #[initialCenter]
-  for i in [1:n+1] do
-    let mut total : Int := 0
-    for h in [1:min (i+1) kernel.size] do
-      total := total + kernel[h]?.getD 0 * values[i-h]?.getD 0
-    values := values.push
-      (total / (Int.ofNat scaleNat * Int.ofNat i) + centerError i)
-  return values
-
 end MathLab.PhaseTen.Compressed.Decoder
-
 
 /- Source module: CompactCertificate -/
 
@@ -5201,7 +4384,6 @@ def data : Data :=
 
 end MathLab.PhaseTen.Compressed.Certificate
 
-
 /- Source module: CompactCertificateSound -/
 
 namespace MathLab.PhaseTen.Compressed.Certificate
@@ -5209,41 +4391,11 @@ open Packets
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-theorem cached_list (a : Array (List Int)) (f : List Int → Int) (h : f [] = 0) :
+theorem cached_list (a : Array (List Int)) (f : List Int → Int) (h : f [] = 0 := by rfl) :
     intAt (a.map f) = fun b => f (listAt a b) := by
   funext b
   simp only [intAt, listAt, Array.getElem?_map]
   cases a[b]? <;> simp [h]
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-theorem cached_packet (a : Array Packet) (f : Packet → Int)
-    (h : f ⟨[], []⟩ = 0) :
-    intAt (a.map f) = fun b => f (packetAt a b) := by
-  funext b
-  simp only [intAt, packetAt, Array.getElem?_map]
-  cases a[b]? <;> simp [h]
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-theorem rowChecks_eq (ps : Array Packet) (ks : Array (List Int)) :
-    rowChecks ps ks = (List.range 288).all
-      (fun b => acceptedAt b (packetAt ps) (listAt ks)) := by
-  unfold rowChecks
-  dsimp only
-  rw [cached_list ks encode (by rfl),
-    cached_list ks (fun xs => encode (xs.map fun x => Int.ofNat x.natAbs)) (by rfl),
-    cached_packet ps (fun x => encode x.center) (by rfl),
-    cached_packet ps (fun x => encode x.radius) (by rfl)]
-  rfl
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-theorem rows_of_checks (ps : Array Packet) (ks : Array (List Int))
-    (h : rowChecks ps ks = true) :
-    ∀ b, b  <  288 → acceptedAt b (packetAt ps) (listAt ks) = true := by
-  rw [rowChecks_eq, List.all_eq_true] at h
-  exact fun b hb => h b (List.mem_range.mpr hb)
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
@@ -5260,7 +4412,7 @@ theorem squareChecks_eq (ss us : Array (List Int)) :
       (fun b => checkedSquare b (listAt ss) (listAt us)) := by
   unfold squareChecks
   dsimp only
-  rw [cached_list us encodePositive (by rfl)]
+  rw [cached_list us encodePositive]
   rfl
 
 set_option maxHeartbeats 0 in
@@ -5272,7 +4424,6 @@ theorem squares_of_checks (ss us : Array (List Int))
   exact fun b hb => h b (List.mem_range.mpr hb)
 
 end MathLab.PhaseTen.Compressed.Certificate
-
 
 /- Source module: DigitSound -/
 
@@ -5339,47 +4490,7 @@ theorem selected_nonneg (w bias mask : ℕ) (xs : List ℤ)
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
 def half : ℕ := 1 <<< (width-1)
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-def maskWord (start count : ℕ) := bits count <<< (width*(length+start))
-
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-private theorem padding192 : constantWord width (3*length) half = bits (3*length) := by
-  decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-private def maskOK (start count : ℕ) :=
-  (List.range count).all (fun j => decide (half  ≤  digit width (length+start+j) (maskWord start count)))
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-private theorem actual_masks : maskOK 0 64 = true ∧ maskOK 1 63 = true ∧ maskOK 0 53 = true := by
-  decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-theorem middle_sound (value : ℤ) (xs : List ℤ) (start count j : ℕ)
-    (size : xs.length = 3*length) (repr : value = signed width xs)
-    (guard : ∀ z ∈ xs, 0  ≤  z+(half : ℤ) ∧ (z+(half : ℤ)).toNat  <  2^width)
-    (kind : (start=0 ∧ count=64) ∨ (start=1 ∧ count=63) ∨ (start=0 ∧ count=53))
-    (hj : j  <  count) (hi : length+start+j  <  xs.length)
-    (test : middleNonneg value start count = true) :
-    0  ≤  xs.get ⟨length+start+j,hi⟩ := by
-  have ok : maskOK start count = true := by
-    rcases kind with ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩
-    · exact actual_masks.1
-    · exact actual_masks.2.1
-    · exact actual_masks.2.2
-  have sel := (List.all_eq_true.mp ok) j (List.mem_range.mpr hj)
-  apply selected_nonneg width half (maskWord start count) xs guard ⟨_,hi⟩ (of_decide_eq_true sel)
-  rw [size,padding192,← repr]
-  simpa [middleNonneg,maskWord] using test
-
 end MathLab.PhaseTen.Digits
-
 
 /- Source module: PolynomialMasks -/
 
@@ -5388,56 +4499,8 @@ open Polynomial MathLab.PhaseTen.Packets MathLab.PhaseTen.Digits
 
 /- An accepted central bit is a nonnegative coefficient of an actual
 polynomial after checking its support and the common signed digit bound. -/
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-theorem middle_polynomial (P : Polynomial ℤ) (start count j : ℕ)
-    (support : ∀ i, 3*length  ≤  i → P.coeff i=0)
-    (guard : ∀ i  <  3*length, 0  ≤  P.coeff i+(half:ℤ) ∧
-      (P.coeff i+(half:ℤ)).toNat  <  2^width)
-    (kind : (start=0 ∧ count=64) ∨ (start=1 ∧ count=63) ∨ (start=0 ∧ count=53))
-    (hj : j < count) (ht : length+start+j  <  3*length)
-    (test : middleNonneg (P.eval radix) start count = true) :
-    0  ≤  P.coeff (length+start+j) := by
-  let xs := coefficients P (3*length)
-  have size : xs.length = 3*length := coefficients_length _ _
-  have at_index (i : Fin xs.length) : xs.get i = P.coeff i := by
-    have hi : i.val  <  3*length := size ▸ i.isLt
-    have h := coefficients_entry P (3*length) i
-    rw [if_pos hi] at h
-    change xs[i.val]?.getD 0 = _ at h
-    rw [List.getElem?_eq_getElem i.isLt] at h
-    exact h
-  have accept := middle_sound (P.eval radix) xs start count j size
-    (eval_eq_signed_coefficients P _ support) (by
-      intro z hz
-      obtain ⟨i,hi⟩ := List.get_of_mem hz
-      rw [← hi,at_index i]
-      exact guard i (size ▸ i.isLt)) kind hj (size ▸ ht) test
-  simpa only [at_index] using accept
-
 /- For every block used by the actual row the only other prerequisites of
 the signed digit lemma are the carry guard and the polynomial identities. -/
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-theorem row_mask_shape (b : ℕ) (hb : b < 288) :
-    let first := if b=0 then 1 else 0
-    let last := min length (18421-b*length)
-    (first=0 ∧ last-first=64) ∨ (first=1 ∧ last-first=63) ∨
-      (first=0 ∧ last-first=53) := by
-  dsimp only
-  change _ ∨ _ ∨ _
-  unfold length
-  by_cases h0 : b=0
-  · subst b
-    decide
-  · simp only [if_neg h0]
-    by_cases h : b=287
-    · subst b
-      decide
-    · left
-      rw [Nat.min_eq_left (by omega : 64  ≤  18421-b*64)]
-      decide
-
 /- True integer separation of the three block-polynomial coefficients.
 The first two comparisons are signed, and the third includes radius slack. -/
 set_option maxHeartbeats 0 in
@@ -5449,7 +4512,6 @@ theorem row_middle_bounds (C E L : ℤ)
   cases C <;> simp_all <;> omega
 
 end MathLab.PhaseTen.BlockConvolution
-
 
 /- Source module: PacketOnes -/
 
@@ -5473,7 +4535,6 @@ theorem onesPoly_coeff (L i : ℕ) :
     simp
   · have h : (List.replicate L (1:ℤ)).length ≤ i := by simpa using (Nat.le_of_not_gt hi)
     rw [if_neg hi, List.getElem?_eq_none h] <;> rfl
-
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
@@ -5502,7 +4563,6 @@ private theorem geom_div (q n : ℕ) (hq : 1 < q) :
   rw [show q^n-1=(q-1)*geom q n by omega]
   exact Nat.mul_div_cancel_left _ (by omega)
 
-
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
 private theorem ones_at_nat (q n : ℕ) :
@@ -5530,20 +4590,17 @@ private theorem ones_word (w n : ℕ) (hw : 0 < w) :
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-theorem ones_at_width (w L : ℕ) (hw : 0 < w) :
+theorem ones_at_width (w L : ℕ) (hw : 0 < w := by decide) :
     (onesPoly L).eval (Int.ofNat (1 <<< w)) =
       Int.ofNat (((1 <<< (w*L))-1)/((1 <<< w)-1)) :=
   (ones_at_nat (1 <<< w) L).trans (congrArg Int.ofNat (ones_word w L hw).symm)
 
-
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
 theorem onesPoly_eval (L : ℕ) : (onesPoly L).eval radix = ones L :=
-  ones_at_width width L (by decide)
-
+  ones_at_width width L
 
 end MathLab.PhaseTen.BlockConvolution
-
 
 /- Source module: LocalRowPolynomial -/
 
@@ -5563,7 +4620,6 @@ set_option maxRecDepth 100000 in
 theorem indexedPoly_eval (start : ℕ) (xs : List ℤ) :
     (indexedPoly start xs).eval radix = indexed start xs := (encode_eq_eval _).symm
 
-
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
 theorem indexedPoly_coeff (start : ℕ) (xs : List ℤ) (i : ℕ) :
@@ -5578,7 +4634,6 @@ theorem indexedPoly_coeff (start : ℕ) (xs : List ℤ) (i : ℕ) :
     | succ i =>
       simpa [List.zipIdx_cons, Nat.add_comm, Nat.add_left_comm, Nat.add_assoc] using
         ih (start+1) i
-
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
@@ -5599,7 +4654,6 @@ theorem localRow_eval (start L : ℕ) (xs : List ℤ) (cap slope : ℤ) :
   (localRow_eval_at radix start L xs cap slope).trans
     (congrArg₂ (fun k v : ℤ => cap*k+slope*v) (onesPoly_eval L) (indexedPoly_eval start xs))
 
-
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
 theorem localRow_coeff (start L i : ℕ) (xs : List ℤ) (cap slope : ℤ) :
@@ -5616,12 +4670,11 @@ theorem localRow_zero (start L i : ℕ) (xs : List ℤ) (cap slope : ℤ)
   rw [localRow_coeff, if_neg (by omega), List.getElem?_eq_none (size.trans hi)]
   simp
 
-
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
 theorem localRow_bound (start L i N A : ℕ) (xs : List ℤ) (cap slope : ℤ)
-    (size : xs.length ≤ L) (indexBound : start+L ≤ N+1)
-    (entries : ∀ z ∈ xs, z.natAbs ≤ A) :
+    (size : xs.length ≤ L)
+    (entries : ∀ z ∈ xs, z.natAbs ≤ A) (indexBound : start+L ≤ N+1 := by omega) :
     ((localRow start L xs cap slope).coeff i).natAbs  ≤  cap.natAbs+slope.natAbs*N*A := by
   by_cases hi : i < L
   · have hz : ((xs[i]?).getD 0).natAbs ≤ A := by
@@ -5636,21 +4689,7 @@ theorem localRow_bound (start L i N A : ℕ) (xs : List ℤ) (cap slope : ℤ)
   · rw [localRow_zero start L i xs cap slope size (by omega)]
     simp
 
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-theorem actual_localRow_bound (b i : ℕ) (xs : List ℤ) (cap slope : ℤ)
-    (hb : b < 288) (size : xs.length ≤ 64) (entries : ∀ z ∈ xs, z.natAbs ≤ 2^7050)
-    (hc : cap.natAbs ≤ 2^7736) (hs : slope.natAbs ≤ 2^7700) :
-    ((localRow (b*64) 64 xs cap slope).coeff i).natAbs  ≤  2^14770 := by
-  have h := localRow_bound (b*64) 64 i 18431 (2^7050) xs cap slope size (by omega) entries
-  have h1 := Nat.mul_le_mul_right 18431 hs
-  have h2 := Nat.mul_le_mul_right (2^7050) h1
-  exact h.trans ((Nat.add_le_add hc h2).trans actual_local_limit)
-
-
 end MathLab.PhaseTen.BlockConvolution
-
 
 /- Source module: GlobalMaskSound -/
 
@@ -5690,7 +4729,7 @@ set_option maxRecDepth 100000 in
 theorem padding_eq (n : ℕ) : constantWord width n half = bits n := by
   apply Int.ofNat.inj
   change (constantWord width n half : ℤ) = (bits n : ℤ)
-  rw [constantWord_cast,ones_at_width width n (by decide)]
+  rw [constantWord_cast,ones_at_width width n]
   simp only [half,bits,Nat.shiftLeft_eq,Nat.one_mul,Int.ofNat_eq_natCast,Nat.cast_mul,Nat.cast_pow,Nat.cast_ofNat]
   ring
 
@@ -5744,9 +4783,7 @@ theorem global_polynomial (P : Polynomial ℤ) (N M i : ℕ)
 
 end MathLab.PhaseTen.GlobalMask
 
-
 /- Source module: GlobalRowSound -/
-
 
 namespace MathLab.PhaseTen.GlobalMask
 open Polynomial Finset Packets Digits BlockConvolution MathLab.PhaseNine.Packed
@@ -5860,7 +4897,7 @@ private theorem rowPoly_small (plus : Bool) (ks xs : List ℤ) (cap slope correc
     (hc : cap.natAbs ≤ 2^7736) (hs : slope.natAbs ≤ 2^7700)
     (he : correction.natAbs ≤ 2^7736) (i : ℕ) (hi : i < 19893) :
     ((rowPoly plus ks xs cap slope correction).coeff i).natAbs  <  2^(width-1) := by
-  have loc := localRow_bound 0 19893 i 19892 (2^7050) xs cap slope (by omega) (by omega) hx
+  have loc := localRow_bound 0 19893 i 19892 (2^7050) xs cap slope (by omega) hx
   have loc' : ((localRow 0 19893 xs cap slope).coeff i).natAbs ≤ 
       2^7736+2^7700*19892*2^7050 :=
     loc.trans (Nat.add_le_add hc (Nat.mul_le_mul_right _ (Nat.mul_le_mul_right _ hs)))
@@ -5903,7 +4940,6 @@ theorem row_sign (plus : Bool) (ks xs : List ℤ) (cap slope correction : ℤ)
   rwa [rowPoly_coeff plus ks xs cap slope correction i hi (by omega)] at h
 
 end MathLab.PhaseTen.GlobalMask
-
 
 /- Source module: BalancedEncoding -/
 
@@ -5962,7 +4998,6 @@ theorem encodeBalanced_eq (fuel : Nat) (xs : List Int) :
       simp [List.splitAt_eq]
 
 end MathLab.PhaseTen.Compressed.Global
-
 
 /- Source module: CompactGlobalCheck -/
 
@@ -6050,7 +5085,6 @@ def globalChecks (p r k : List Int) : Bool :=
 
 end MathLab.PhaseTen.Compressed.Global
 
-
 /- Source module: GlobalCheckSound -/
 
 namespace MathLab.PhaseTen.Compressed.Global
@@ -6059,12 +5093,6 @@ open Packets GlobalMask BlockConvolution
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
 lemma packed_eq (xs : List ℤ) : packed xs=encode xs := encodeBalanced_eq 17 xs
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-lemma indexed_eq (xs : List ℤ) : packed (indexList xs)=indexed 0 xs := by
-  rw [packed_eq]
-  rfl
-
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
 lemma encode_indexList (xs : List ℤ) : encode (indexList xs)=indexed 0 xs := rfl
@@ -6150,7 +5178,6 @@ theorem residuals_of_globalChecks (ps rs ks : List ℤ) (ok : globalChecks ps rs
   · convert rad using 1 <;> ring
 
 end MathLab.PhaseTen.Compressed.Global
-
 
 /- Source module: GlobalSemanticAdapter -/
 
@@ -6245,7 +5272,6 @@ theorem global_sound (d : Data) (ps rs ks : List ℤ)
 
 end MathLab.PhaseTen.Compressed.Certificate
 
-
 /- Source module: CompactRadius -/
 
 namespace MathLab.PhaseTen.Compressed
@@ -6268,28 +5294,8 @@ def radiusListFast : List Int :=
   result.2.reverse
 
 /- Compatibility interface; packet consumers can use the small-block interface. -/
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-def radiusArrayFast : Array Int := radiusListFast.toArray
-
 /- Each recursive call consumes one short block rather than rescanning the prefix. -/
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-def radiusChunks : Nat → List Int → List (List Int)
-  | 0, _ => []
-  | n+1, values => values.take 64 :: radiusChunks n (values.drop 64)
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-def radiusBlocksFast : Array (List Int) :=
-  (radiusChunks 288 (radiusListFast ++ List.replicate 11 0)).toArray
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-def radiusTapeFast (b : Nat) : List Int := radiusBlocksFast[b]?.getD []
-
 end MathLab.PhaseTen.Compressed
-
 
 /- Source module: CompactGlobalCertificate -/
 
@@ -6405,14 +5411,7 @@ def positiveSquareList (u : List Int) : List Int :=
   positiveUnpackBalanced 17 count (packed*packed).toNat
 
 /- A proposed certificate; acceptance is established separately by `checks`. -/
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-def ofCenters (p : List Int) : Data :=
-  let inputs := inputLists
-  ⟨p, radiusListFast, inputs.1, inputs.2, positiveSquareList inputs.2⟩
-
 end MathLab.PhaseTen.Compressed.GlobalCertificate
-
 
 /- Source module: CompactGlobalEntries -/
 
@@ -6479,18 +5478,6 @@ theorem toOld_kernel (d : Data) (b : Nat) :
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-theorem toOld_mark (d : Data) (b : Nat) :
-    Certificate.listAt (toOld d).us b = ((chunks 23 d.u)[b]?).getD [] := by
-  simp [Certificate.listAt, toOld]
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-theorem toOld_square (d : Data) (b : Nat) :
-    Certificate.listAt (toOld d).ss b = ((chunks 46 d.ss)[b]?).getD [] := by
-  simp [Certificate.listAt, toOld]
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 theorem center_entry (d : Data) (b j : Nat) (hb : b  <  288) (hj : j  <  64) :
     ((Certificate.packetAt (toOld d).ps b).center[j]?).getD 0 =
       (d.p[b*64+j]?).getD 0 := by
@@ -6513,16 +5500,7 @@ theorem kernel_entry (d : Data) (b j : Nat) (hb : b  <  23) (hj : j  <  64) :
   rw [toOld_kernel]
   exact chunk_entry 23 d.k b j hb hj
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-theorem mark_entry (d : Data) (b j : Nat) (hb : b  <  23) (hj : j  <  64) :
-    ((Certificate.listAt (toOld d).us b)[j]?).getD 0 =
-      (d.u[b*64+j]?).getD 0 := by
-  rw [toOld_mark]
-  exact chunk_entry 23 d.u b j hb hj
-
 end MathLab.PhaseTen.Compressed.GlobalCertificate
-
 
 /- Source module: GlobalCertificateSound -/
 
@@ -6582,7 +5560,6 @@ theorem checks_sound (d : Data) (h : checks d=true) :
     (center_tape d) (radius_tape d) (kernel_tape d klen)
 
 end MathLab.PhaseTen.Compressed.GlobalCertificate
-
 
 /- Source module: CompactTreeDecoder -/
 
@@ -6763,7 +5740,6 @@ def decode (n : Nat) : Array Int := (decodeList n).toArray
 
 end MathLab.PhaseTen.Compressed.TreeDecoder
 
-
 /- Source module: CompactListDecoder -/
 
 /-! CDQ reconstruction using only local interval lists. No persistent global
@@ -6869,7 +5845,6 @@ def decode (n : Nat) : Array Int := (decodeList n).toArray
 
 end MathLab.PhaseTen.Compressed.ListDecoder
 
-
 /- Source module: GlobalSplitAcceptance -/
 
 namespace MathLab.PhaseTen.Compressed.GlobalCertificate
@@ -6894,7 +5869,6 @@ theorem checks_of_parts (d : Data)
     hinput⟩, hsquare⟩, hkzero⟩, hpzero⟩, hend⟩
 
 end MathLab.PhaseTen.Compressed.GlobalCertificate
-
 
 /- Source module: GlobalEvaluated -/
 
@@ -6930,7 +5904,6 @@ def data : GlobalCertificate.Data := ⟨centers, radii, kernels, marks, squares�
 
 end MathLab.PhaseTen.Compressed.GlobalEvaluated
 
-
 /- Source module: GlobalPackedCandidate -/
 
 /- Additional untrusted integer witnesses separate list encoding, arithmetic,
@@ -6965,7 +5938,6 @@ set_option maxRecDepth 100000 in
 def radiusValue : Int := eval% Packets.scale * indexedRadiiPacked - absKernelsPacked * radiiPacked
 
 end MathLab.PhaseTen.Compressed.GlobalPackedCandidate
-
 
 /- Source module: GlobalPackedChecks -/
 
@@ -7047,7 +6019,6 @@ theorem radius_checked :
 
 end MathLab.PhaseTen.Compressed.GlobalPackedCandidate
 
-
 /- Source module: GlobalEvaluatedCheck -/
 
 namespace MathLab.PhaseTen.Compressed.GlobalEvaluated
@@ -7104,7 +6075,6 @@ theorem actual_checks : GlobalCertificate.checks data = true :=
     pzero_checked terminal_checked
 
 end MathLab.PhaseTen.Compressed.GlobalEvaluated
-
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_462360.main) :=
   MathLab.PhaseTen.Compressed.GlobalCertificate.checks_sound

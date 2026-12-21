@@ -39,34 +39,6 @@ structure Diagonal (A : Type u) [NonUnitalNormedRing A] [NormedSpace ℂ A]
   approx (a : A) : Tendsto (fun d => LinearMap.mul' ℂ A d * a) U (𝓝 a)
   small (a : A) (ε : ℝ) : 0 < ε → ∀ᶠ d in U.toFilter, projectiveNorm (defect a d) < ε
 
-lemma diagonal_exists (ha : SymmetricallyAmenable A) : Nonempty (Diagonal A) := by
-  classical
-  obtain ⟨C, hC⟩ := ha
-  let I := Finset A × ℕ
-  have he (i : I) : 0 < (1 : ℝ) / (i.2 + 1) := by positivity
-  choose d hd hs happ using fun i : I => hC i.1 _ (he i)
-  let U := (Ultrafilter.of (atTop : Filter I)).map d
-  have h (a : A) (ε : ℝ) (hε : 0 < ε) :
-      ∀ᶠ z in U.toFilter, ‖LinearMap.mul' ℂ A z * a - a‖ < ε ∧ projectiveNorm (defect a z) < ε := by
-    obtain ⟨n, hn⟩ := exists_nat_one_div_lt hε
-    unfold U
-    rw [Ultrafilter.coe_map, eventually_map]
-    apply Eventually.filter_mono (Ultrafilter.of_le _)
-    change ∀ᶠ i : I in atTop, ‖LinearMap.mul' ℂ A (d i) * a - a‖ < ε ∧
-      projectiveNorm (defect a (d i)) < ε
-    filter_upwards [eventually_ge_atTop (({a}, n) : I)] with i hi
-    have hi' : (1 : ℝ) / (i.2 + 1) < ε :=
-      lt_of_le_of_lt (one_div_le_one_div_of_le (by positivity)
-        (add_le_add (Nat.cast_le.mpr hi.2) le_rfl)) hn
-    obtain ⟨h₁, h₂⟩ := happ i a (hi.1 (Finset.mem_singleton_self a))
-    exact ⟨h₁.trans hi', h₂.trans hi'⟩
-  refine ⟨⟨U, C, ?_, ?_, ?_, fun a ε hε => (h a ε hε).mono fun _ hx => hx.2⟩⟩
-  · exact Ultrafilter.mem_map.mpr (Eventually.of_forall hd)
-  · exact Ultrafilter.mem_map.mpr (Eventually.of_forall hs)
-  · intro a
-    exact Metric.tendsto_nhds.mpr fun ε hε =>
-      (h a ε hε).mono fun z hz => by rw [dist_eq_norm]; exact hz.1
-
 namespace Diagonal
 
 variable (D : Diagonal A)
@@ -140,25 +112,6 @@ lemma WeakLimit.of_norm {L : A ⊗[ℂ] A → A} {v : A} (h : Tendsto L D.U (�
 
 variable (D)
 
-lemma unit_exists (hr : Function.Surjective (NormedSpace.inclusionInDoubleDual ℂ A)) :
-    ∃ e : A, (∀ a, e * a = a) ∧ (∀ a, a * e = a) ∧
-      Tendsto (LinearMap.mul' ℂ A) D.U (𝓝 e) := by
-  have hb (x y : A) : ‖LinearMap.mul' ℂ A (x ⊗ₜ[ℂ] y)‖ ≤ ‖x‖ * ‖y‖ * 1 := by
-    rw [mul_one, LinearMap.mul'_apply]
-    exact norm_mul_le _ _
-  obtain ⟨e, he, _⟩ := D.weak_exists hr _ zero_lt_one hb
-  have hl (a : A) : e * a = a :=
-    (he.comp ((ContinuousLinearMap.mul ℂ A).flip a)).unique
-      (WeakLimit.of_norm (D.approx a))
-  have hr' (a : A) : a * e = a := by
-    refine D.exchange _ zero_lt_one hb a
-      ((LinearMap.mulLeft ℂ a).comp (LinearMap.mul' ℂ A))
-      ((LinearMap.mulRight ℂ a).comp (LinearMap.mul' ℂ A)) (fun x y => mul_assoc a x y)
-      (fun x y => (mul_assoc x y a).symm) (he.comp (ContinuousLinearMap.mul ℂ A a))
-      (WeakLimit.of_norm (D.approx a))
-  refine ⟨e, hl, hr', ?_⟩
-  simpa only [hr'] using D.approx e
-
 def average (T : A →L[ℂ] A) : A ⊗[ℂ] A →ₗ[ℂ] A :=
   (LinearMap.mul' ℂ A).comp (TensorProduct.map LinearMap.id T.toLinearMap)
 
@@ -196,284 +149,9 @@ lemma split (hr : Function.Surjective (NormedSpace.inclusionInDoubleDual ℂ A))
 
 end Diagonal
 
-section Unital
-
-variable {B : Type u} [NormedRing B] [NormedAlgebra ℂ B]
-
-/-- Elements generating finite-dimensional left ideals. -/
-def finiteOrbit : Ideal B where
-  carrier := {v | ∃ P : Submodule ℂ B, FiniteDimensional ℂ P ∧ ∀ a : B, a * v ∈ P}
-  zero_mem' := ⟨⊥, by infer_instance, fun a => by simp⟩
-  add_mem' := by
-    rintro x y ⟨P, hP, hx⟩ ⟨Q, hQ, hy⟩
-    refine ⟨P ⊔ Q, by infer_instance, fun a => ?_⟩
-    rw [mul_add]
-    exact Submodule.mem_sup.mpr ⟨_, hx a, _, hy a, rfl⟩
-  smul_mem' := by
-    rintro a x ⟨P, hP, hx⟩
-    exact ⟨P, hP, fun b => by simpa only [smul_eq_mul, mul_assoc] using hx (b * a)⟩
-
-lemma finite_of_top (h : (finiteOrbit : Ideal B) = ⊤) : FiniteDimensional ℂ B := by
-  have h1 : (1 : B) ∈ finiteOrbit := by rw [h]; trivial
-  obtain ⟨P, hP, hmem⟩ := h1
-  exact FiniteDimensional.of_surjective P.subtype fun a =>
-    ⟨⟨a, by simpa using hmem a⟩, rfl⟩
-
-lemma no_finite_quotient (D : Diagonal B)
-    (hr : Function.Surjective (NormedSpace.inclusionInDoubleDual ℂ B))
-    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensional ℂ E]
-    (q : B →L[ℂ] E) (hq : Function.Surjective q)
-    (hleft : ∀ x y, q y = 0 → q (x * y) = 0)
-    (hk : ∀ v ∈ finiteOrbit, q v = 0) : q 1 = 0 := by
-  obtain ⟨s, hs⟩ := q.exists_rightInverse_of_surjective (LinearMap.range_eq_top.mpr hq)
-  have hqs (x : E) : q (s x) = x := DFunLike.congr_fun hs x
-  let T := s.comp q
-  have hz (a : B) : q (T a - a) = 0 := by rw [map_sub, ContinuousLinearMap.comp_apply, hqs, sub_self]
-  have hT (x y : B) : T (x * T y) = T (x * y) := by
-    have h := hleft x _ (hz y)
-    rw [mul_sub, map_sub, sub_eq_zero] at h
-    exact congrArg s h
-  have he : Tendsto (LinearMap.mul' ℂ B) D.U (𝓝 1) := by simpa using D.approx 1
-  obtain ⟨v, hv, ha⟩ := D.split hr he T hT
-  have hf : v ∈ finiteOrbit := by
-    refine ⟨LinearMap.range ((LinearMap.mulRight ℂ v).comp s.toLinearMap),
-      by infer_instance, fun a => ⟨q a, ?_⟩⟩
-    have h := ha (T a - a) (by change s (q _) = 0; rw [hz, map_zero])
-    rw [sub_mul, sub_eq_zero] at h
-    exact h
-  have hqv : q v = q 1 := by
-    simpa only [T, ContinuousLinearMap.comp_apply, hqs] using congrArg q hv
-  exact hqv.symm.trans (hk v hf)
-
-theorem infinite_simple_module [CompleteSpace B] (ha : SymmetricallyAmenable B)
-    (hr : Function.Surjective (NormedSpace.inclusionInDoubleDual ℂ B))
-    (hi : ¬ FiniteDimensional ℂ B) :
-    ∃ I : Ideal B, I.IsMaximal ∧ finiteOrbit ≤ I ∧
-      ¬ FiniteDimensional ℂ (B ⧸ I.restrictScalars ℂ) := by
-  obtain ⟨D⟩ := diagonal_exists ha
-  obtain ⟨I, hI, hle⟩ := (finiteOrbit : Ideal B).exists_le_maximal
-    (fun ht => hi (finite_of_top ht))
-  refine ⟨I, hI, hle, ?_⟩
-  let P := I.restrictScalars ℂ
-  have : IsClosed (P : Set B) := hI.isClosed
-  intro hfin
-  have hmem (a : B) : P.mkQL a = 0 ↔ a ∈ I := Submodule.Quotient.mk_eq_zero P
-  have hq := no_finite_quotient D hr P.mkQL P.mkQ_surjective
-    (fun x y hy => (hmem _).mpr (I.mul_mem_left x ((hmem _).mp hy)))
-    (fun v hv => (hmem _).mpr (hle hv))
-  exact hI.ne_top (I.eq_top_iff_one.mpr ((hmem 1).mp hq))
-
-end Unital
-
-theorem commutative_unital {B : Type u} [NormedCommRing B] [NormedAlgebra ℂ B]
-    [CompleteSpace B] (hr : Function.Surjective (NormedSpace.inclusionInDoubleDual ℂ B))
-    (ha : SymmetricallyAmenable B) : FiniteDimensional ℂ B := by
-  obtain ⟨D⟩ := diagonal_exists ha
-  apply finite_of_top
-  by_contra h
-  obtain ⟨I, hI, hle⟩ := (finiteOrbit : Ideal B).exists_le_maximal h
-  let φ := I.toCharacterSpace
-  let q : B →L[ℂ] ℂ := φ.val.toStrongDual
-  have hq : Function.Surjective q := by
-    intro z
-    refine ⟨algebraMap ℂ B z, ?_⟩
-    change φ (algebraMap ℂ B z) = z
-    exact AlgHomClass.commutes φ z
-  have hleft (x y : B) (hy : q y = 0) : q (x * y) = 0 := by
-    change φ y = 0 at hy
-    change φ (x * y) = 0
-    rw [map_mul, hy, mul_zero]
-  have hzero := no_finite_quotient D hr q hq hleft
-    (fun v hv => I.toCharacterSpace_apply_eq_zero_of_mem (hle hv))
-  exact one_ne_zero ((map_one φ).symm.trans hzero)
-
-theorem commutative [CompleteSpace A]
-    (hr : Function.Surjective (NormedSpace.inclusionInDoubleDual ℂ A))
-    (ha : SymmetricallyAmenable A) (hc : ∀ x y : A, x * y = y * x) :
-    FiniteDimensional ℂ A := by
-  obtain ⟨D⟩ := diagonal_exists ha
-  obtain ⟨e, hl, hright, _⟩ := D.unit_exists hr
-  let : NormedCommRing A :=
-    { (inferInstance : NonUnitalNormedRing A) with
-      one := e
-      one_mul := hl
-      mul_one := hright
-      mul_comm := hc }
-  let : NormedAlgebra ℂ A :=
-    { Algebra.ofModule smul_mul_assoc mul_smul_comm with
-      norm_smul_le := norm_smul_le }
-  exact commutative_unital hr ha
-
-namespace Diagonal
-
-def sandwich (b : A) : A ⊗[ℂ] A →ₗ[ℂ] A :=
-  average (ContinuousLinearMap.mul ℂ A b)
-
-lemma sandwich_apply (b x y : A) : sandwich b (x ⊗ₜ[ℂ] y) = x * (b * y) := rfl
-
-lemma sandwich_bound (b x y : A) : ‖sandwich b (x ⊗ₜ[ℂ] y)‖ ≤ ‖x‖ * ‖y‖ * ‖b‖ := by
-  rw [sandwich_apply, mul_assoc, mul_comm ‖y‖]
-  exact (norm_mul_le _ _).trans
-    (mul_le_mul_of_nonneg_left (norm_mul_le _ _) (norm_nonneg _))
-
-variable (D : Diagonal A)
-
-lemma sandwich_limit (hr : Function.Surjective (NormedSpace.inclusionInDoubleDual ℂ A))
-    (b : A) : ∃ v, D.WeakLimit (sandwich b) v ∧ ‖v‖ ≤ D.C * ‖b‖ := by
-  by_cases hb : b = 0
-  · subst b
-    refine ⟨0, ?_, by simp⟩
-    have hz : sandwich (0 : A) = 0 := by
-      apply TensorProduct.ext'
-      intro x y
-      simp [sandwich_apply]
-    rw [hz]
-    exact WeakLimit.of_norm tendsto_const_nhds
-  exact D.weak_exists hr _ (norm_pos_iff.mpr hb) (sandwich_bound b)
-
-lemma trace_limit (hr : Function.Surjective (NormedSpace.inclusionInDoubleDual ℂ A)) :
-    ∃ S : A →L[ℂ] A, ∀ b, D.WeakLimit (sandwich b) (S b) := by
-  choose s hs hb using D.sandwich_limit hr
-  let S : A →ₗ[ℂ] A :=
-    { toFun := s
-      map_add' := by
-        intro a b
-        apply (hs (a + b)).unique
-        have h : sandwich (a + b) = sandwich a + sandwich b := by
-          apply TensorProduct.ext'
-          intro x y
-          simp [sandwich_apply, add_mul, mul_add]
-        intro g
-        simpa only [h, LinearMap.add_apply, map_add] using ((hs a g).add (hs b g))
-      map_smul' := by
-        intro c b
-        change s (c • b) = c • s b
-        apply (hs (c • b)).unique
-        have h : sandwich (c • b) = c • sandwich b := by
-          apply TensorProduct.ext'
-          intro x y
-          simp [sandwich_apply, smul_mul_assoc, mul_smul_comm]
-        intro g
-        simpa only [h, LinearMap.smul_apply, map_smul] using (hs b g).const_smul c }
-  exact ⟨S.mkContinuous D.C hb, hs⟩
-
-lemma weak_flip {L : A ⊗[ℂ] A →ₗ[ℂ] A} {v : A} (h : D.WeakLimit L v) :
-    D.WeakLimit (L.comp (TensorProduct.comm ℂ A A).toLinearMap) v := by
-  intro g
-  apply (h g).congr'
-  filter_upwards [D.symm] with d hd
-  change g (L d) = g (L (TensorProduct.comm ℂ A A d))
-  rw [hd]
-
-theorem center_trace (hr : Function.Surjective (NormedSpace.inclusionInDoubleDual ℂ A)) :
-    ∃ S : A →L[ℂ] A, (∀ b, D.WeakLimit (sandwich b) (S b)) ∧
-      (∀ a b, a * S b = S b * a) ∧
-      (∀ a b, S (a * b) = S (b * a)) ∧
-      (∀ z, (∀ x, x * z = z * x) → S z = z) ∧
-      (∀ z, (∀ x, x * z = z * x) → ∀ b, S (z * b) = z * S b) := by
-  obtain ⟨S, hs⟩ := D.trace_limit hr
-  refine ⟨S, hs, ?_, ?_, ?_, ?_⟩
-  · intro a b
-    refine D.exchange (sandwich b) (K := ‖ContinuousLinearMap.mul ℂ A b‖ + 1)
-      (by positivity) (average_bound (ContinuousLinearMap.mul ℂ A b)) a
-      ((LinearMap.mulLeft ℂ a).comp (sandwich b))
-      ((LinearMap.mulRight ℂ a).comp (sandwich b)) (fun x y => mul_assoc a x (b * y))
-      ?_ ((hs b).comp (ContinuousLinearMap.mul ℂ A a))
-      ((hs b).comp ((ContinuousLinearMap.mul ℂ A).flip a))
-    intro x y
-    change x * (b * (y * a)) = x * (b * y) * a
-    simp only [mul_assoc]
-  · intro a b
-    let τ := (TensorProduct.comm ℂ A A).toLinearMap
-    have hb (x y : A) :
-        ‖((sandwich b).comp τ) (x ⊗ₜ[ℂ] y)‖ ≤ ‖x‖ * ‖y‖ * (‖b‖ + 1) := by
-      rw [mul_comm ‖x‖]
-      exact (sandwich_bound b y x).trans
-        (mul_le_mul_of_nonneg_left (le_add_of_nonneg_right zero_le_one) (by positivity))
-    symm
-    refine D.exchange _ (by positivity : 0 < ‖b‖ + 1) hb a
-      ((sandwich (b * a)).comp τ) ((sandwich (a * b)).comp τ) ?_ ?_
-      (D.weak_flip (hs (b * a))) (D.weak_flip (hs (a * b)))
-    · intro x y
-      change y * (b * (a * x)) = y * (b * a * x)
-      rw [mul_assoc b a x]
-    · intro x y
-      change y * a * (b * x) = y * (a * b * x)
-      simp only [mul_assoc]
-  · intro z hz
-    apply (hs z).unique
-    apply WeakLimit.of_norm
-    apply (D.approx z).congr
-    intro d
-    obtain ⟨n, x, y, rfl⟩ := TensorProduct.exists_sum_tmul_eq d
-    rw [map_sum, Finset.sum_mul, map_sum]
-    apply Finset.sum_congr rfl
-    intro i _
-    rw [LinearMap.mul'_apply, sandwich_apply, mul_assoc, hz (y i)]
-  · intro z hz b
-    apply (hs (z * b)).unique
-    have h : sandwich (z * b) = (ContinuousLinearMap.mul ℂ A z).toLinearMap.comp
-        (sandwich b) := by
-      apply TensorProduct.ext'
-      intro x y
-      change x * (z * b * y) = z * (x * (b * y))
-      rw [mul_assoc z b y, ← mul_assoc x z, hz, mul_assoc]
-    rw [h]
-    exact (hs b).comp _
-
-end Diagonal
-
 section Quotient
 
 variable {B : Type u} [NormedRing B] [NormedAlgebra ℂ B]
-
-lemma orbit_two_sided : (finiteOrbit : Ideal B).IsTwoSided := by
-  constructor
-  rintro a b ⟨P, hP, ha⟩
-  refine ⟨LinearMap.range ((LinearMap.mulRight ℂ b).comp P.subtype),
-    by infer_instance, fun x => ⟨⟨x * a, ha x⟩, mul_assoc x a b⟩⟩
-
-lemma maximal_two_sided (hi : ¬ FiniteDimensional ℂ B) :
-    ∃ J : Ideal B, finiteOrbit ≤ J ∧ Maximal (fun I : Ideal B => I ≠ ⊤ ∧ I.IsTwoSided) J := by
-  let F := {I : Ideal B | I ≠ ⊤ ∧ I.IsTwoSided}
-  refine zorn_le_nonempty₀ F ?_ finiteOrbit ⟨fun h => hi (finite_of_top h), orbit_two_sided⟩
-  intro c hc hchain y hy
-  have hm (x : B) : x ∈ sSup c ↔ ∃ I ∈ c, x ∈ I :=
-    Submodule.mem_sSup_of_directed ⟨y, hy⟩ hchain.directedOn
-  refine ⟨sSup c, ⟨?_, ?_⟩, fun _ h => le_sSup h⟩
-  · intro ht
-    obtain ⟨I, hI, h1⟩ := (hm 1).mp ((sSup c).eq_top_iff_one.mp ht)
-    exact (hc hI).1 (I.eq_top_iff_one.mpr h1)
-  · constructor
-    intro a b ha
-    obtain ⟨I, hI, h⟩ := (hm a).mp ha
-    exact (hm _).mpr ⟨I, hI, (hc hI).2.mul_mem_of_left b h⟩
-
-def traceKernel (f : StrongDual ℂ B) : Ideal B where
-  carrier := {v | ∀ x, f (x * v) = 0}
-  zero_mem' := by simp
-  add_mem' := by
-    intro a b ha hb x
-    rw [mul_add, map_add, ha x, hb x, add_zero]
-  smul_mem' := by
-    intro a b hb x
-    simpa only [smul_eq_mul, mul_assoc] using hb (x * a)
-
-lemma traceKernel_closed (f : StrongDual ℂ B) : IsClosed (traceKernel f : Set B) := by
-  have h : (traceKernel f : Set B) = ⋂ x : B, {v : B | f (x * v) = 0} := by
-    ext v
-    rw [Set.mem_iInter]
-    rfl
-  rw [h]
-  exact isClosed_iInter fun x =>
-    isClosed_eq (f.continuous.comp (continuous_const.mul continuous_id)) continuous_const
-
-lemma traceKernel_two_sided (f : StrongDual ℂ B)
-    (ht : ∀ x y, f (x * y) = f (y * x)) : (traceKernel f).IsTwoSided := by
-  constructor
-  intro a b ha x
-  rw [← mul_assoc, ht, ← mul_assoc]
-  exact ha (b * x)
 
 variable [CompleteSpace B]
 
@@ -490,50 +168,6 @@ lemma functional (J : Ideal B) (hj : J ≠ ⊤) :
   · intro v hv
     change _ * g (P.mkQL v) = 0
     rw [(hmem _).mpr (hle hv), map_zero, mul_zero]
-
-/-- In infinite dimension there is a normalized trace whose pairing has a maximal
-two-sided kernel of infinite codimension. -/
-theorem simple_trace_obstruction (ha : SymmetricallyAmenable B)
-    (hr : Function.Surjective (NormedSpace.inclusionInDoubleDual ℂ B))
-    (hi : ¬ FiniteDimensional ℂ B) :
-    ∃ f : StrongDual ℂ B, f 1 = 1 ∧ (∀ x y, f (x * y) = f (y * x)) ∧
-      finiteOrbit ≤ traceKernel f ∧
-      Maximal (fun I : Ideal B => I ≠ ⊤ ∧ I.IsTwoSided) (traceKernel f) ∧
-      ¬ FiniteDimensional ℂ (B ⧸ (traceKernel f).restrictScalars ℂ) := by
-  obtain ⟨D⟩ := diagonal_exists ha
-  obtain ⟨J, hj, hm⟩ := maximal_two_sided hi
-  obtain ⟨g, hg, hgJ⟩ := functional J hm.prop.1
-  obtain ⟨S, hS, _, htr, hfix, _⟩ := D.center_trace hr
-  let f := g.comp S
-  have h1 : f 1 = 1 := by
-    change g (S 1) = 1
-    rw [hfix 1 (by simp), hg]
-  have ht (x y : B) : f (x * y) = f (y * x) := congrArg g (htr x y)
-  have hz (v : B) (hv : v ∈ J) : f v = 0 := by
-    have hh (d : B ⊗[ℂ] B) : g (Diagonal.sandwich v d) = 0 := by
-      obtain ⟨n, x, y, rfl⟩ := TensorProduct.exists_sum_tmul_eq d
-      apply hgJ
-      rw [map_sum]
-      exact J.sum_mem fun i _ =>
-        J.mul_mem_left (x i) (hm.prop.2.mul_mem_of_left (y i) hv)
-    exact tendsto_nhds_unique (hS v g) (tendsto_const_nhds.congr fun d => (hh d).symm)
-  have hle : J ≤ traceKernel f := fun v hv x => hz _ (J.mul_mem_left x hv)
-  have hproper : traceKernel f ≠ ⊤ := by
-    intro he
-    have h : (1 : B) ∈ traceKernel f := (traceKernel f).eq_top_iff_one.mp he
-    have h0 := h 1
-    rw [one_mul, h1] at h0
-    exact one_ne_zero h0
-  have heq := le_antisymm (hm.le_of_ge ⟨hproper, traceKernel_two_sided f ht⟩ hle) hle
-  refine ⟨f, h1, ht, hj.trans hle, heq.symm ▸ hm, ?_⟩
-  let P := (traceKernel f).restrictScalars ℂ
-  have : IsClosed (P : Set B) := traceKernel_closed f
-  intro hfin
-  have hmem (a : B) : P.mkQL a = 0 ↔ a ∈ traceKernel f := Submodule.Quotient.mk_eq_zero P
-  have hq := no_finite_quotient D hr P.mkQL P.mkQ_surjective
-    (fun x y hy => (hmem _).mpr ((traceKernel f).mul_mem_left x ((hmem _).mp hy)))
-    (fun v hv => (hmem _).mpr (hle (hj hv)))
-  exact hproper ((traceKernel f).eq_top_iff_one.mpr ((hmem 1).mp hq))
 
 end Quotient
 
@@ -609,40 +243,6 @@ theorem of_dense_stages (E : ℕ → Set B) (inc : Monotone E) (hd : Dense (⋃ 
     exact lt_of_le_of_lt ((defect_bound x y _).trans
       (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hxy (by norm_num)) (norm_nonneg _)))
       ((lt_div_iff₀ (by positivity : 0 < 2 * C)).mp hdist)
-
-/-- Reconstruction on the two sides of a trace pairing gives the exact tensor
-identities for a matrix stage. Normalization of the product is separate. -/
-lemma frame_identities {n : ℕ} (x y : Fin n → B) (f : B → ℂ)
-    (htr : ∀ a b, f (a * b) = f (b * a))
-    (hy : ∀ i, ∑ j, f (x j * x i) • y j = x i)
-    (a : B) (hl : ∀ i, ∑ j, f (y j * (a * x i)) • x j = a * x i)
-    (hr : ∀ j, ∑ i, f ((y j * a) * x i) • y i = y j * a) :
-    let d := ∑ i, x i ⊗ₜ[ℂ] y i
-    TensorProduct.comm ℂ B B d = d ∧ defect a d = 0 := by
-  dsimp only
-  constructor
-  · rw [map_sum]
-    simp only [TensorProduct.comm_tmul]
-    calc
-      _ = ∑ i, ∑ j, y i ⊗ₜ[ℂ] (f (x j * x i) • y j) := by
-        simp only [← TensorProduct.tmul_sum, hy]
-      _ = ∑ j, ∑ i, (f (x i * x j) • y i) ⊗ₜ[ℂ] y j := by
-        rw [Finset.sum_comm]
-        apply Finset.sum_congr rfl
-        intro j _
-        apply Finset.sum_congr rfl
-        intro i _
-        rw [htr (x j) (x i), TensorProduct.smul_tmul]
-      _ = _ := by simp only [← TensorProduct.sum_tmul, hy]
-  · simp only [defect, sub_eq_zero, map_sum, TensorProduct.map_tmul, LinearMap.id_apply,
-      LinearMap.mulLeft_apply, LinearMap.mulRight_apply]
-    calc
-      _ = ∑ i, ∑ j, (f (y j * (a * x i)) • x j) ⊗ₜ[ℂ] y i := by
-        simp only [← TensorProduct.sum_tmul, hl]
-      _ = ∑ j, ∑ i, x j ⊗ₜ[ℂ] (f ((y j * a) * x i) • y i) := by
-        rw [Finset.sum_comm]
-        simp only [TensorProduct.smul_tmul, mul_assoc]
-      _ = _ := by simp only [← TensorProduct.tmul_sum, hr]
 
 end ReflexiveDiagonal
 
@@ -1105,9 +705,6 @@ def enter : V →ₐ[𝕜] Interpolated ρ :=
   ρ.codRestrict (represented ρ) fun v => ⟨_, Represents.single ρ.toRingHom v 0⟩
 
 lemma ambient_enter (v : V) : ambient ρ (enter ρ v) = ρ v := rfl
-
-lemma ambient_injective : Function.Injective (ambient ρ) :=
-  fun _ _ h => Subtype.ext h
 
 lemma ambient_le (x : Interpolated ρ) : ‖ambient ρ x‖ ≤ ‖x‖ :=
   norm_le_size (ρ := ρ.toRingHom) (a := ambient ρ x) (show represented ρ from x).property
@@ -2401,9 +1998,9 @@ lemma Mix.product (hS : ∀ x ∈ S, ∀ y ∈ S, x*y ∈ S)
     rw [add_mul,smul_mul_assoc,smul_mul_assoc]
     exact .pair hl hr a b h
 
-lemma hull_binary (f : B → B → B) (hf : Continuous (Function.uncurry f))
+lemma hull_binary (f : B → B → B)
     (hm : ∀ x y, Mix S x → Mix S y → Mix S (f x y))
-    {x y : B} (hx : x ∈ hull S) (hy : y ∈ hull S) : f x y ∈ hull S := by
+    {x y : B} (hx : x ∈ hull S) (hy : y ∈ hull S) (hf : Continuous (Function.uncurry f) := by unfold Function.uncurry; fun_prop) : f x y ∈ hull S := by
   let M := {v | Mix S v}
   have h : MapsTo (Function.uncurry f) (M ×ˢ M) M := fun p hp => hm p.1 p.2 hp.1 hp.2
   have hxy : (x,y) ∈ closure (M ×ˢ M) := by rw [closure_prod_eq]; exact ⟨hx,hy⟩
@@ -2411,7 +2008,7 @@ lemma hull_binary (f : B → B → B) (hf : Continuous (Function.uncurry f))
 
 lemma hull_combination {x y : B} (hx : x ∈ hull S) (hy : y ∈ hull S)
     (a b : ℂ) (h : ‖a‖ + ‖b‖ ≤ 1) : a • x + b • y ∈ hull S :=
-  hull_binary (fun u v => a • u + b • v) (by unfold Function.uncurry; fun_prop)
+  hull_binary (fun u v => a • u + b • v)
     (fun _ _ hu hv => .pair hu hv a b h) hx hy
 
 lemma hull_dense_stages {E : ℕ → Subalgebra ℂ B} (inc : Monotone E)
@@ -2493,7 +2090,7 @@ def Layers.disk (h1 : 1 ∈ S) (hS : ∀ x ∈ S, ∀ y ∈ S, x*y ∈ S) : Disk
   W := hull S
   one := subset_closure (show Mix S 1 from .atom h1)
   combination := fun hx hy => hull_combination hx hy
-  mul := fun hx hy => hull_binary (· * ·) (by unfold Function.uncurry; fun_prop)
+  mul := fun hx hy => hull_binary (· * ·)
     (fun _ _ hx hy => Mix.product hS hx hy) hx hy
   bound := L.bound_hull
   compact := L.compact_hull
@@ -2999,14 +2596,6 @@ instance : CStarRing T.Ambient where
     intro a
     rw [adj_coe, ← Completion.coe_mul, Completion.norm_coe, Completion.norm_coe]
     exact CStarRing.norm_mul_self_le a
-
-lemma star_embed (i : ℕ) (a : T.stage i) : star (T.embed i a) = T.embed i (star a) :=
-  T.adj_coe (T.put i a)
-
-lemma trace_adjoint (i : ℕ) (a : T.stage i) :
-    T.tau (star (T.embed i a)) = star (T.tau (T.embed i a)) := by
-  rw [star_embed, tau_embed, tau_embed]
-  simp [Block.tr, Matrix.star_eq_conjTranspose]
 
 end FrameAlgebra.Chain
 
@@ -4592,7 +4181,7 @@ variable {E F : Type} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
   [NormedAddCommGroup F] [NormedSpace ℂ F]
 
 lemma net_norm (s : Finset E) (hc : ∀ y : E, ‖y‖ = 1 → ∃ x ∈ s, dist y x ≤ 1/4)
-    (A : E →L[ℂ] F) (t : ℝ) (ht : 0 ≤ t) (h : ∀ x ∈ s, ‖A x‖ ≤ t) :
+    (A : E →L[ℂ] F) (t : ℝ) (h : ∀ x ∈ s, ‖A x‖ ≤ t) (ht : 0 ≤ t := by positivity) :
     ‖A‖ ≤ 4*t/3 := by
   suffices ‖A‖ ≤ t + ‖A‖ * (1/4) by linarith
   apply ContinuousLinearMap.opNorm_le_of_unit_norm (by positivity)
@@ -4612,8 +4201,8 @@ lemma net_test (s : Finset E) (hc : ∀ y : E, ‖y‖ = 1 → ∃ x ∈ s, dist
   apply h.not_ge
   have hb (x : E) (hx : x ∈ s) : ‖A x‖ ≤ 4*(t/2)/3 := by
     rw [← innerSL_apply_norm ℂ]
-    exact net_norm s hc _ _ (by positivity) (hn x hx)
-  exact (net_norm s hc _ _ (by positivity) hb).trans (by linarith)
+    exact net_norm s hc _ _ (hn x hx)
+  exact (net_norm s hc _ _ hb).trans (by linarith)
 
 variable {Ω : Type} [MeasurableSpace Ω] (μ : Measure Ω) [IsFiniteMeasure μ]
 
@@ -4846,7 +4435,6 @@ namespace FrameAlgebra.Gauss
 variable {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
 
-
 lemma linear_lp (A : E →L[ℝ] ℂ) : AllLp (stdGaussian E) A :=
   fun p hp => A.comp_memLp' (IsGaussian.memLp_id _ p hp)
 
@@ -4877,7 +4465,7 @@ lemma second_deriv (A : E →L[ℝ] ℂ) (w : E × E) :
   simpa using! (((Real.hasDerivAt_cos 0).ofReal_comp.mul_const (A w.2)).sub
     ((Real.hasDerivAt_sin 0).ofReal_comp.mul_const (A w.1)))
 
-lemma invariant (f : E × E → ℂ) (hf : Continuous f) (t : ℝ) :
+lemma invariant (f : E × E → ℂ) (t : ℝ) (hf : Continuous f := by fun_prop) :
     (∫ w, f (rotate t w) ∂(stdGaussian E).prod (stdGaussian E)) =
     ∫ w, f w ∂(stdGaussian E).prod (stdGaussian E) := by
   rw [← integral_map (rotate_cont t).measurable.aemeasurable hf.aestronglyMeasurable,
@@ -4893,8 +4481,8 @@ lemma by_parts (A : E →L[ℝ] ℂ) (f : E → ℂ) (g : E × E → ℂ)
     (∫ x, f x * A x ∂stdGaussian E) =
       ∫ w, g w * A w.2 ∂(stdGaussian E).prod (stdGaussian E) := by
   have h := (hs.mul (second_sep A)).cancel (fun t =>
-    (invariant (fun w => f w.1 * A w.2) (by fun_prop) t).trans
-      (invariant (fun w => f w.1 * A w.2) (by fun_prop) 0).symm)
+    (invariant (fun w => f w.1 * A w.2) t).trans
+      (invariant (fun w => f w.1 * A w.2) 0).symm)
     (fun w => g w * A w.2 - f w.1 * A w.1) (fun w => by
       simpa [rotate, sub_eq_add_neg] using! (hd w).mul (second_deriv A w))
   rw [integral_sub hg (hi.mul (linear_lp A)).fst.int, sub_eq_zero] at h
@@ -5117,7 +4705,6 @@ def matrices (m n : ℕ) (z : Space (Index m n)) (r : Fin m) : Mat n :=
   Matrix.of fun i j => entry n (r,i,j) Complex.I z
 
 variable {m n : ℕ} [NeZero n]
-
 
 lemma mixed (n : ℕ) [NeZero n] (i j : ι) :
     (n : ℂ) * pair (entry n i (-Complex.I)) (entry n j Complex.I) =
@@ -5949,8 +5536,8 @@ lemma product_bound {g : X × Y → ℝ} (hm : Measurable g)
 lemma jensen [NeZero μ] (g : X × Y → ℝ)
     (hi : Integrable (fun p => exp (g p)) (μ.prod ν))
     (hg : ∀ᵐ y ∂ν, Integrable (fun x => g (x,y)) μ)
-    (f : Y → ℝ) (hm : Measurable f)
-    (he : ∀ᵐ y ∂ν, (μ.real univ)⁻¹ * (∫ x, g (x,y) ∂μ) = f y) :
+    (f : Y → ℝ)
+    (he : ∀ᵐ y ∂ν, (μ.real univ)⁻¹ * (∫ x, g (x,y) ∂μ) = f y) (hm : Measurable f := by fun_prop) :
     Integrable (fun y => exp (f y)) ν ∧
     (∫ y, exp (f y) ∂ν) ≤ (μ.real univ)⁻¹ * ∫ p, exp (g p) ∂μ.prod ν := by
   have h : ∀ᵐ y ∂ν, exp (f y) ≤ (μ.real univ)⁻¹ * ∫ x, exp (g (x,y)) ∂μ := by
@@ -6040,7 +5627,7 @@ lemma difference_exp (hf : LipschitzWith K f) (s : ℝ) :
     field_simp
   have hc := hf.continuous
   obtain ⟨hj,hj'⟩ := jensen g hi (Eventually.of_forall (velocity_int hf (π/2*s)))
-    _ (by fun_prop) he
+    _ he
   refine ⟨hj, hj'.trans ((mul_le_mul_of_nonneg_left hb (by positivity)).trans ?_)⟩
   rw [hu, inv_mul_cancel_left₀ hp.ne']
   apply exp_le_exp.mpr
@@ -6067,7 +5654,7 @@ lemma centered_exp (hf : LipschitzWith K f) (s : ℝ) :
     simp [μ]
   obtain ⟨hj,hj'⟩ := jensen (μ := μ) (ν := μ) (fun p => s * (f p.2 - f p.1)) ha
     (Eventually.of_forall fun y => ((integrable_const (f y)).sub' hi).const_mul s)
-    _ (by fun_prop) (Eventually.of_forall he)
+    _ (Eventually.of_forall he)
   rw [probReal_univ, inv_one, one_mul] at hj'
   exact ⟨hj,hj'.trans hb⟩
 
@@ -6340,21 +5927,6 @@ lemma Wick.deriv_int {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   have hu := (hd.mul (linear_lp A).snd).int.integral_prod_left
   simp_rw [hi] at hu
   exact hu
-
-lemma first_contraction (r : Fin m) (b : Bool) (w : List (Symbol m n)) (i k : Fin n) :
-    mean (.fresh r b :: w) i k =
-      ∫ z, splice r b z 1 w i k ∂stdGaussian (Input m n) := by
-  have h (j : Fin n) := wick_word r b i j w j k
-  have hi (j : Fin n) := ((h j).lp.mul (linear_lp (cell r b i j))).int
-  have hd (j : Fin n) := (h j).deriv_int
-  have he (z : Input m n) : raw (.fresh r b :: w) z i k =
-      ∑ j, raw w z j k * cell r b i j z := by
-    rw [raw_cons, Matrix.mul_apply]
-    simp only [cell_apply, mul_comm]
-  rw [entry_mean]
-  simp_rw [he, ← splice_apply, one_mul]
-  rw [integral_finsetSum _ (fun j _ => hi j), integral_finsetSum _ (fun j _ => hd j)]
-  exact Finset.sum_congr rfl fun j _ => (h j).integrate
 
 end FrameAlgebra.Gauss
 end
