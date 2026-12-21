@@ -1,10 +1,8 @@
 import OMAReductions.R_wp_hadwiger_conjecture_R1_H2_R1_H1_R2
 
 -- Proof of wp-hadwiger-conjecture.R1.H2.R1.H1.R2.H1
--- Credit: @barangaroo
 -- Proof: https://doi.org/10.5281/zenodo.24734429; builds on the Lean formalization of arXiv:2611.32334
 -- John position and strict spherical mean-width bound (< 3/2) for symmetric non-parallelepipeds.
-
 
 section
 open Set Metric MeasureTheory
@@ -32,21 +30,9 @@ def unitCube : Set R3 :=
 def IsParallelepiped (K : Set R3) : Prop :=
   ∃ (A : R3 ≃L[ℝ] R3) (b : R3), K = (fun x => A x + b) '' unitCube
 
-/-- Definition 2.4: `u ∈ ℝ³ \ {0}` illuminates `x ∈ ∂K` if `x + t u ∈ int(K)` for some `t > 0`. -/
-def Illuminates (K : Set R3) (u x : R3) : Prop :=
-  u ≠ 0 ∧ ∃ t : ℝ, 0 < t ∧ x + t • u ∈ interior K
-
-/-- Definition 2.4: A family `u : Fin m → ℝ³` illuminates `∂K`. -/
-def IlluminatesBoundary (K : Set R3) {m : ℕ} (u : Fin m → R3) : Prop :=
-  ∀ x ∈ frontier K, ∃ i : Fin m, Illuminates K (u i) x
-
 /-- Definition 2.5: Support function `h_C(u) = sup_{x ∈ C} ⟨x, u⟩`. -/
 noncomputable def supportFn (C : Set R3) (u : R3) : ℝ :=
   sSup ((fun x : R3 => inner ℝ x u) '' C)
-
-/-- Definition 2.7: Halved difference body `S = ½(K - K)`. -/
-def halvedDiff (K : Set R3) : Set R3 :=
-  {z : R3 | ∃ x ∈ K, ∃ y ∈ K, z = (1 / 2 : ℝ) • (x - y)}
 
 /-- Normalized spherical probability measure `σ̃` on `S²`. -/
 noncomputable def σSphere : Measure S2 :=
@@ -77,43 +63,9 @@ instance instIsOpenPosMeasure_σSphere : σSphere.IsOpenPosMeasure := by
       exact mul_ne_zero hne0 (Measure.IsOpenPosMeasure.open_pos U hUo hUne)
   }
 
-/-- Definition 2.8: `C`-variation (or `C`-length) of `γ` on `[a, b]`, using Mathlib's `gauge C`. -/
-noncomputable def curveVar (C : Set R3) (γ : ℝ → R3) (a b : ℝ) : ℝ≥0∞ :=
-  ⨆ (n : ℕ) (t : Fin (n + 1) → ℝ) (_ : Monotone t) (_ : ∀ i, t i ∈ Set.Icc a b),
-    ∑ i : Fin n, ENNReal.ofReal (gauge C (γ (t i.succ) - γ (t i.castSucc)))
-
 /-- Orthogonal complement `w⊥` of `w ∈ ℝ³` as a closed submodule of `ℝ³`. -/
 abbrev Perp (w : R3) : Submodule ℝ R3 :=
   (Submodule.span ℝ ({w} : Set R3))ᗮ
-
-/-- Definition 2.9: Orthogonal projection `π_w : ℝ³ → w⊥`. -/
-noncomputable def piW (w : R3) : R3 →L[ℝ] Perp w :=
-  (Perp w).orthogonalProjectionOnto
-
-/-- Definition 2.9: Shadow boundary `Σ(K, w) = ∂K ∩ π_w⁻¹(∂_{w⊥}(π_w(K)))`. -/
-def shadowBoundary (K : Set R3) (w : R3) : Set R3 :=
-  frontier K ∩ piW w ⁻¹' frontier (piW w '' K)
-
-/-- Definition 2.10: `w` is segment-free for `K` if `∂K` has no nondegenerate segment parallel to `w`. -/
-def IsSegmentFree (K : Set R3) (w : R3) : Prop :=
-  ∀ a ∈ frontier K, ∀ b ∈ frontier K, a ≠ b → segment ℝ a b ⊆ frontier K →
-    ¬ ∃ t : ℝ, b - a = t • w
-
-/-- Definition 2.10: Set `S(K) ⊆ S²` of segment-free directions of `K`. -/
-def segmentFreeSet (K : Set R3) : Set S2 :=
-  {w : S2 | IsSegmentFree K w.1}
-
-/-- Unit circle parameterization in `w⊥` given an orthonormal pair `(e1, e2)` in `w⊥`. -/
-noncomputable def uVec {w : R3} (e1 e2 : Perp w) (θ : ℝ) : Perp w :=
-  Real.cos θ • e1 + Real.sin θ • e2
-
-/-- Radial boundary parameterization `z_w(θ) = μ_D(u_w(θ))⁻¹ u_w(θ)` of `∂_{w⊥}(π_w(K))`. -/
-noncomputable def radialShadowProj (K : Set R3) (w : R3) (e1 e2 : Perp w) (θ : ℝ) : Perp w :=
-  (gauge (piW w '' K) (uVec e1 e2 θ))⁻¹ • uVec e1 e2 θ
-
-/-- Radial parameterization `γ_w(θ)` of `Σ(K, w)` lifting `z_w(θ)` into `K`. -/
-noncomputable def radialShadowCurve (K : Set R3) (w : R3) (e1 e2 : Perp w) (θ : ℝ) : R3 :=
-  Classical.epsilon (fun x : R3 => x ∈ K ∧ piW w x = radialShadowProj K w e1 e2 θ)
 
 /-- Predicate that `(e1, e2)` is an orthonormal pair in `w⊥`. -/
 def IsOrthonormalPair {w : R3} (e1 e2 : Perp w) : Prop :=
@@ -130,28 +82,6 @@ structure IrredundantPolytope where
   compact : IsCompact {x : R3 | ∀ i, inner ℝ (n i) x ≤ b i}
   irredundant : ∀ i : Fin M,
     ∃ x : R3, (∀ j, j ≠ i → inner ℝ (n j) x ≤ b j) ∧ b i < inner ℝ (n i) x
-
-/-- Underlying subset `P = ⋂_i {x : ⟨n_i, x⟩ ≤ b_i}` of an irredundant polytope. -/
-def IrredundantPolytope.carrier (P : IrredundantPolytope) : Set R3 :=
-  {x : R3 | ∀ i, inner ℝ (P.n i) x ≤ P.b i}
-
-/-- Face intersection `e_{ij} = P ∩ {⟨n_i, x⟩ = b_i, ⟨n_j, x⟩ = b_j}`. -/
-def IrredundantPolytope.edgeSegment (P : IrredundantPolytope) (i j : Fin P.M) : Set R3 :=
-  P.carrier ∩ {x : R3 | inner ℝ (P.n i) x = P.b i ∧ inner ℝ (P.n j) x = P.b j}
-
-/-- Predicate that `(i, j)` (`i < j`) defines a nondegenerate edge `[p, q]` of `P`. -/
-def IrredundantPolytope.IsEdge (P : IrredundantPolytope) (i j : Fin P.M) : Prop :=
-  i < j ∧ ∃ p q : R3, p ≠ q ∧ P.edgeSegment i j = segment ℝ p q
-
-/-- Exterior dihedral angle `θ(e) = arccos ⟨n_i, n_j⟩`. -/
-noncomputable def IrredundantPolytope.dihedralAngle (P : IrredundantPolytope) (i j : Fin P.M) : ℝ :=
-  Real.arccos (inner ℝ (P.n i) (P.n j))
-
-/-- Generic directions `G(P) ⊆ S²` not orthogonal to any facet normal or parallel to any edge. -/
-def IrredundantPolytope.goodDirs (P : IrredundantPolytope) : Set S2 :=
-  {w : S2 | (∀ i : Fin P.M, inner ℝ (P.n i) w.1 ≠ 0) ∧
-    ∀ i j : Fin P.M, ∀ p q : R3, P.IsEdge i j → P.edgeSegment i j = segment ℝ p q →
-      ¬ ∃ t : ℝ, q - p = t • w.1}
 
 end
 
@@ -170,18 +100,7 @@ noncomputable section
 def stdBasisVec (i : Fin 3) : R3 :=
   EuclideanSpace.single i (1 : ℝ)
 
-lemma norm_stdBasisVec (i : Fin 3) : ‖stdBasisVec i‖ = 1 := by
-  simp [stdBasisVec]
-
 lemma inner_stdBasisVec (i : Fin 3) (x : R3) : inner ℝ (stdBasisVec i) x = x i := by
-  simp [stdBasisVec, EuclideanSpace.inner_single_left]
-
-lemma inner_stdBasisVec_right (x : R3) (i : Fin 3) : inner ℝ x (stdBasisVec i) = x i := by
-  simp [stdBasisVec, EuclideanSpace.inner_single_right]
-
-lemma orthonormal_stdBasisVec : Orthonormal ℝ stdBasisVec := by
-  rw [orthonormal_iff_ite]
-  intro i j
   simp [stdBasisVec, EuclideanSpace.inner_single_left]
 
 /-- Induced map on the unit sphere `S²` from an orthogonal transformation `Q : R3 ≃ₗᵢ[ℝ] R3`. -/
@@ -250,45 +169,10 @@ theorem sphereMap_measurePreserving (Q : R3 ≃ₗᵢ[ℝ] R3) :
   simp only [σSphere, Measure.smul_apply, smul_eq_mul]
   rw [toSphere_preimage_sphereMap Q hs]
 
-theorem σSphere_preimage_sphereMap (Q : R3 ≃ₗᵢ[ℝ] R3) (A : Set S2) :
-    σSphere (sphereMap Q ⁻¹' A) = σSphere A :=
-  (sphereMap_measurePreserving Q).measure_preimage_emb
-    (sphereMeasurableEquiv Q).measurableEmbedding A
-
 theorem integral_comp_sphereMap (Q : R3 ≃ₗᵢ[ℝ] R3) (g : S2 → ℝ) :
     ∫ u : S2, g (sphereMap Q u) ∂σSphere = ∫ u : S2, g u ∂σSphere :=
   (sphereMap_measurePreserving Q).integral_comp
     (sphereMeasurableEquiv Q).measurableEmbedding g
-
-theorem lintegral_comp_sphereMap (Q : R3 ≃ₗᵢ[ℝ] R3) (g : S2 → ℝ≥0∞) :
-    ∫⁻ u : S2, g (sphereMap Q u) ∂σSphere = ∫⁻ u : S2, g u ∂σSphere :=
-  (sphereMap_measurePreserving Q).lintegral_comp_emb
-    (sphereMeasurableEquiv Q).measurableEmbedding g
-
-/-- Great circles have `σSphere`-measure zero. -/
-theorem σSphere_greatCircle_eq_zero {n : R3} (hn : n ≠ 0) :
-    σSphere {u : S2 | inner ℝ n u.1 = 0} = 0 := by
-  unfold σSphere
-  rw [Measure.smul_apply, smul_eq_mul]
-  suffices h0 : (volume : Measure R3).toSphere {u : S2 | inner ℝ n u.1 = 0} = 0 by
-    simp [h0]
-  have hmeas : MeasurableSet {u : S2 | inner ℝ n u.1 = 0} :=
-    isClosed_eq (continuous_const.inner continuous_subtype_val) continuous_const |>.measurableSet
-  rw [Measure.toSphere_apply' _ hmeas]
-  have hsub :
-      Set.Ioo (0 : ℝ) 1 • ((Subtype.val : S2 → R3) '' {u : S2 | inner ℝ n u.1 = 0}) ⊆
-        (Perp n : Set R3) := by
-    rintro x ⟨r, _, _, ⟨u, hu, rfl⟩, rfl⟩
-    rw [SetLike.mem_coe, Submodule.mem_orthogonal_singleton_iff_inner_right]
-    rw [inner_smul_right, hu, mul_zero]
-  have hneTop : Perp n ≠ ⊤ := by
-    intro htop
-    have hmem : n ∈ Perp n := htop ▸ Submodule.mem_top
-    rw [Submodule.mem_orthogonal_singleton_iff_inner_right] at hmem
-    exact hn (inner_self_eq_zero.mp hmem)
-  have hvol0 : (volume : Measure R3) (Perp n : Set R3) = 0 :=
-    Measure.addHaar_submodule volume (Perp n) hneTop
-  rw [measure_mono_null hsub hvol0, mul_zero]
 
 /-- Given an orthonormal triple `f : Fin 3 → R3`, construct `Q : R3 ≃ₗᵢ[ℝ] R3` mapping `eᵢ ↦ f i`. -/
 def linearIsometryEquivOfOrthonormal {f : Fin 3 → R3} (hf : Orthonormal ℝ f) :
@@ -366,18 +250,6 @@ def linearIsometryEquivOfPerpPair {w : R3} (hw : ‖w‖ = 1) {e1 e2 : Perp w}
     (h : IsOrthonormalPair e1 e2) : R3 ≃ₗᵢ[ℝ] R3 :=
   linearIsometryEquivOfOrthonormal (orthonormal_triple_of_perp hw h)
 
-lemma linearIsometryEquivOfPerpPair_e0 {w : R3} (hw : ‖w‖ = 1) {e1 e2 : Perp w}
-    (h : IsOrthonormalPair e1 e2) :
-    linearIsometryEquivOfPerpPair hw h (stdBasisVec 0) = e1.1 := by
-  simpa [linearIsometryEquivOfPerpPair] using
-    linearIsometryEquivOfOrthonormal_apply (orthonormal_triple_of_perp hw h) 0
-
-lemma linearIsometryEquivOfPerpPair_e1 {w : R3} (hw : ‖w‖ = 1) {e1 e2 : Perp w}
-    (h : IsOrthonormalPair e1 e2) :
-    linearIsometryEquivOfPerpPair hw h (stdBasisVec 1) = e2.1 := by
-  simpa [linearIsometryEquivOfPerpPair] using
-    linearIsometryEquivOfOrthonormal_apply (orthonormal_triple_of_perp hw h) 1
-
 lemma linearIsometryEquivOfPerpPair_e2 {w : R3} (hw : ‖w‖ = 1) {e1 e2 : Perp w}
     (h : IsOrthonormalPair e1 e2) :
     linearIsometryEquivOfPerpPair hw h (stdBasisVec 2) = w := by
@@ -389,60 +261,6 @@ lemma exists_linearIsometryEquiv_e2 {u₀ : R3} (hu : ‖u₀‖ = 1) :
     ∃ Q : R3 ≃ₗᵢ[ℝ] R3, Q (stdBasisVec 2) = u₀ := by
   obtain ⟨e1, e2, h⟩ := exists_orthonormalPair_in_perp hu
   exact ⟨linearIsometryEquivOfPerpPair hu h, linearIsometryEquivOfPerpPair_e2 hu h⟩
-
-/-- Norm of `uVec e1 e2 α` is `1` for an orthonormal pair `(e1, e2)` in `Perp w`. -/
-lemma norm_uVec {w : R3} {e1 e2 : Perp w} (h : IsOrthonormalPair e1 e2) (α : ℝ) :
-    ‖(uVec e1 e2 α : R3)‖ = 1 := by
-  rcases h with ⟨h1, h2, h12⟩
-  have hsq : ‖(uVec e1 e2 α : R3)‖ ^ 2 = 1 := by
-    rw [uVec, Submodule.coe_add, Submodule.coe_smul, Submodule.coe_smul]
-    rw [norm_add_sq_real, norm_smul, norm_smul, Real.norm_eq_abs, Real.norm_eq_abs]
-    have he1 : ‖(e1 : R3)‖ = 1 := h1
-    have he2 : ‖(e2 : R3)‖ = 1 := h2
-    have hinner : inner ℝ (Real.cos α • (e1 : R3)) (Real.sin α • (e2 : R3)) = 0 := by
-      rw [inner_smul_left, inner_smul_right]
-      have : inner ℝ (e1 : R3) (e2 : R3) = 0 := h12
-      simp [this]
-    rw [he1, he2, mul_one, mul_one, hinner, sq_abs, sq_abs]
-    nlinarith [Real.sin_sq_add_cos_sq α]
-  have hnonneg : 0 ≤ ‖(uVec e1 e2 α : R3)‖ := norm_nonneg _
-  nlinarith
-
-/-- `uVec e1 e2 α` viewed as a point of `S2`. -/
-def uVecS2 {w : R3} {e1 e2 : Perp w} (h : IsOrthonormalPair e1 e2) (α : ℝ) : S2 :=
-  ⟨(uVec e1 e2 α : R3), mem_sphere_zero_iff_norm.mpr (norm_uVec h α)⟩
-
-/-- Norm squared of the orthogonal projection `piW w d` for a unit vector `w`. -/
-lemma norm_piW_sq {w : R3} (hw : ‖w‖ = 1) (d : R3) :
-    ‖piW w d‖ ^ 2 = ‖d‖ ^ 2 - (inner ℝ w d) ^ 2 := by
-  have horth : inner ℝ ((piW w d : Perp w) : R3) (inner ℝ w d • w) = 0 := by
-    rw [inner_smul_right]
-    have hmem : ((piW w d : Perp w) : R3) ∈ Perp w := (piW w d).2
-    rw [Submodule.mem_orthogonal_singleton_iff_inner_left] at hmem
-    simp [hmem]
-  have hdecomp : d = ((piW w d : Perp w) : R3) + inner ℝ w d • w := by
-    have hsub : d - ((piW w d : Perp w) : R3) ∈ (Perp w)ᗮ := by
-      simp [piW]
-    rw [Submodule.orthogonal_orthogonal] at hsub
-    rw [Submodule.mem_span_singleton] at hsub
-    rcases hsub with ⟨c, hc⟩
-    have hc_eq : c = inner ℝ w d := by
-      have h1 : inner ℝ w (d - ((piW w d : Perp w) : R3)) = inner ℝ w (c • w) := by rw [hc]
-      rw [inner_sub_right, inner_smul_right, real_inner_self_eq_norm_sq, hw, one_pow, mul_one] at h1
-      have h2 : inner ℝ w ((piW w d : Perp w) : R3) = 0 :=
-        (Submodule.mem_orthogonal_singleton_iff_inner_right).mp (piW w d).2
-      linarith
-    rw [hc_eq] at hc
-    rw [hc]
-    abel
-  have hsq : ‖d‖ ^ 2 = ‖((piW w d : Perp w) : R3)‖ ^ 2 + ‖inner ℝ w d • w‖ ^ 2 := by
-    conv_lhs => rw [hdecomp]
-    rw [norm_add_sq_real, horth]
-    ring
-  rw [norm_smul, Real.norm_eq_abs, hw, mul_one, sq_abs] at hsq
-  have hnorm_coe : ‖((piW w d : Perp w) : R3)‖ = ‖piW w d‖ := rfl
-  rw [hnorm_coe] at hsq
-  linarith
 
 end
 
@@ -976,37 +794,6 @@ theorem measurePreserving_sphMap : MeasurePreserving sphMap sphMeasure σSphere 
       ENNReal.ofReal_inv_of_pos h4pi]
   · exact (Real.continuous_sin.comp continuous_snd).measurable.ennreal_ofReal
 
-/-- Spherical coordinates `lintegral` formula on `S²`. -/
-theorem lintegral_σSphere_eq_spherical {g : S2 → ℝ≥0∞} (hg : Measurable g) :
-    ∫⁻ u : S2, g u ∂σSphere =
-      (ENNReal.ofReal (4 * Real.pi))⁻¹ *
-        ∫⁻ ϕ in Set.Ioo (0 : ℝ) (2 * Real.pi),
-          ∫⁻ ψ in Set.Ioo (0 : ℝ) Real.pi,
-            g (sphericalPtS2 ψ ϕ) * ENNReal.ofReal (Real.sin ψ) := by
-  rw [← measurePreserving_sphMap.map_eq, lintegral_map hg continuous_sphMap.measurable]
-  unfold sphMeasure
-  rw [lintegral_withDensity_eq_lintegral_mul]
-  · rw [lintegral_prod]
-    · rw [← lintegral_const_mul]
-      · refine setLIntegral_congr_fun measurableSet_Ioo (fun ϕ _ => ?_)
-        rw [← lintegral_const_mul]
-        · refine setLIntegral_congr_fun measurableSet_Ioo (fun ψ hψ => ?_)
-          have h4pi : 0 < 4 * Real.pi := by positivity
-          have hsin : 0 ≤ Real.sin ψ := (Real.sin_pos_of_pos_of_lt_pi hψ.1 hψ.2).le
-          rw [Pi.mul_apply, div_eq_inv_mul, ENNReal.ofReal_mul (inv_nonneg.mpr h4pi.le),
-            ENNReal.ofReal_inv_of_pos h4pi, sphMap]
-          ring
-        · exact ((hg.comp (continuous_sphericalPtS2.comp
-            (continuous_id.prodMk continuous_const)).measurable).mul
-            Real.continuous_sin.measurable.ennreal_ofReal)
-      · exact Measurable.lintegral_prod_right'
-          ((hg.comp continuous_sphMap.measurable).mul
-            (Real.continuous_sin.comp continuous_snd).measurable.ennreal_ofReal)
-    · exact (((Real.continuous_sin.comp continuous_snd).div_const (4 * Real.pi)).measurable.ennreal_ofReal.mul
-        (hg.comp continuous_sphMap.measurable)).aemeasurable
-  · exact ((Real.continuous_sin.comp continuous_snd).div_const (4 * Real.pi)).measurable.ennreal_ofReal
-  · exact hg.comp continuous_sphMap.measurable
-
 /-- Spherical coordinates Bochner integral formula on `S²` for integrable functions. -/
 theorem integral_σSphere_eq_spherical {g : S2 → ℝ} (hg : Integrable g σSphere) :
     ∫ u : S2, g u ∂σSphere =
@@ -1067,192 +854,6 @@ open scoped ENNReal Topology
 namespace Hadwiger3D
 
 noncomputable section
-
-/-- Helper: `σSphere` measure of a zonal set `{u : S2 | u.1 2 ∈ I}` equals
-`(1 / 2) * ∫⁻ ψ in (0, π) ∩ Real.cos ⁻¹' I, ENNReal.ofReal (Real.sin ψ)`. -/
-lemma σSphere_zonal_eq {I : Set ℝ} (hI : MeasurableSet I) :
-    σSphere {u : S2 | u.1 2 ∈ I} =
-      ENNReal.ofReal (1 / 2) *
-        ∫⁻ ψ in Set.Ioo (0 : ℝ) Real.pi ∩ Real.cos ⁻¹' I, ENNReal.ofReal (Real.sin ψ) := by
-  let A : Set S2 := {u : S2 | u.1 2 ∈ I}
-  have hA : MeasurableSet A :=
-    hI.preimage ((PiLp.continuous_apply 2 (fun _ : Fin 3 => ℝ) 2).comp continuous_subtype_val).measurable
-  rw [← lintegral_indicator_one hA]
-  change ∫⁻ u : S2, A.indicator (fun _ => (1 : ℝ≥0∞)) u ∂σSphere = _
-  rw [lintegral_σSphere_eq_spherical (measurable_const.indicator hA)]
-  have hinner : ∀ ϕ : ℝ,
-      ∫⁻ ψ in Set.Ioo (0 : ℝ) Real.pi,
-        A.indicator (fun _ => (1 : ℝ≥0∞)) (sphericalPtS2 ψ ϕ) * ENNReal.ofReal (Real.sin ψ) =
-      ∫⁻ ψ in Set.Ioo (0 : ℝ) Real.pi ∩ Real.cos ⁻¹' I, ENNReal.ofReal (Real.sin ψ) := by
-    intro ϕ
-    rw [← lintegral_indicator (measurableSet_Ioo.inter (Real.continuous_cos.measurable hI))]
-    rw [← lintegral_indicator measurableSet_Ioo]
-    congr 1
-    ext ψ
-    by_cases hψ : ψ ∈ Set.Ioo (0 : ℝ) Real.pi
-    · by_cases hcos : Real.cos ψ ∈ I
-      · have hmem : sphericalPtS2 ψ ϕ ∈ A := by simpa [A] using hcos
-        simp [hψ, hcos, hmem]
-      · have hmem : sphericalPtS2 ψ ϕ ∉ A := by simpa [A] using hcos
-        simp [hψ, hcos, hmem]
-    · simp [hψ]
-  simp_rw [hinner]
-  rw [setLIntegral_const, Real.volume_Ioo, sub_zero,
-    mul_comm _ (ENNReal.ofReal (2 * Real.pi)), ← mul_assoc]
-  congr 1
-  have h4pi : 0 < 4 * Real.pi := by positivity
-  rw [← ENNReal.ofReal_inv_of_pos h4pi, ← ENNReal.ofReal_mul (inv_nonneg.mpr h4pi.le)]
-  congr 1
-  have hpi : Real.pi ≠ 0 := Real.pi_pos.ne'
-  field_simp [hpi]
-  norm_num
-
-/-- Helper: `∫⁻ ψ in Ioo a b, ENNReal.ofReal (Real.sin ψ) = ENNReal.ofReal (Real.cos a - Real.cos b)`
-for `0 ≤ a ≤ b ≤ π`. -/
-lemma lintegral_sin_Ioo {a b : ℝ} (ha : 0 ≤ a) (hab : a ≤ b) (hb : b ≤ Real.pi) :
-    ∫⁻ ψ in Set.Ioo a b, ENNReal.ofReal (Real.sin ψ) =
-      ENNReal.ofReal (Real.cos a - Real.cos b) := by
-  rw [Measure.restrict_congr_set Ioo_ae_eq_Ioc]
-  rw [← ofReal_integral_eq_lintegral_ofReal (Real.continuous_sin.intervalIntegrable a b).1]
-  · rw [← intervalIntegral.integral_of_le hab, integral_sin]
-  · filter_upwards [ae_restrict_mem measurableSet_Ioc] with ψ hψ
-    exact Real.sin_nonneg_of_nonneg_of_le_pi (le_trans ha hψ.1.le) (le_trans hψ.2 hb)
-
-/-- Equation (2.2): Spherical cap measure on `S²`.
-For `u₀ : S2` and `0 ≤ δ ≤ 2`, `σSphere {u : S2 | dist u.1 u₀.1 ≤ δ} = ENNReal.ofReal (δ ^ 2 / 4)`. -/
-theorem σSphere_cap_eq (u₀ : S2) {δ : ℝ} (hδ0 : 0 ≤ δ) (hδ2 : δ ≤ 2) :
-    σSphere {u : S2 | dist u.1 u₀.1 ≤ δ} = ENNReal.ofReal (δ ^ 2 / 4) := by
-  have hu₀ : ‖u₀.1‖ = 1 := mem_sphere_zero_iff_norm.mp u₀.2
-  obtain ⟨Q, hQ⟩ := exists_linearIsometryEquiv_e2 hu₀
-  rw [← σSphere_preimage_sphereMap Q]
-  have hpre :
-      sphereMap Q ⁻¹' {u : S2 | dist u.1 u₀.1 ≤ δ} =
-        {u : S2 | u.1 2 ∈ Set.Ici (1 - δ ^ 2 / 2)} := by
-    ext u
-    simp only [Set.mem_preimage, Set.mem_ofPred_eq, sphereMap_coe, Set.mem_Ici]
-    have hdist : dist (Q u.1) u₀.1 = ‖u.1 - stdBasisVec 2‖ := by
-      rw [← hQ, dist_eq_norm, ← map_sub, Q.norm_map]
-    rw [hdist]
-    have hnorm_u : ‖u.1‖ = 1 := mem_sphere_zero_iff_norm.mp u.2
-    have hsq : ‖u.1 - stdBasisVec 2‖ ^ 2 = 2 - 2 * u.1 2 := by
-      rw [norm_sub_sq_real, hnorm_u, norm_stdBasisVec, inner_stdBasisVec_right]
-      ring
-    constructor
-    · intro hle
-      have hle2 : ‖u.1 - stdBasisVec 2‖ ^ 2 ≤ δ ^ 2 :=
-        sq_le_sq' (by linarith [norm_nonneg (u.1 - stdBasisVec 2)]) hle
-      linarith
-    · intro hge
-      have hle2 : ‖u.1 - stdBasisVec 2‖ ^ 2 ≤ δ ^ 2 := by linarith
-      nlinarith [norm_nonneg (u.1 - stdBasisVec 2)]
-  rw [hpre, σSphere_zonal_eq measurableSet_Ici]
-  set c : ℝ := 1 - δ ^ 2 / 2
-  have hc1 : -1 ≤ c := by dsimp [c]; nlinarith
-  have hc2 : c ≤ 1 := by dsimp [c]; nlinarith
-  set a : ℝ := Real.arccos c
-  have ha0 : 0 ≤ a := Real.arccos_nonneg c
-  have hapi : a ≤ Real.pi := Real.arccos_le_pi c
-  have hset :
-      (Set.Ioo (0 : ℝ) Real.pi ∩ Real.cos ⁻¹' Set.Ici c : Set ℝ) =ᵐ[volume] Set.Ioo (0 : ℝ) a := by
-    have hsub1 : Set.Ioo (0 : ℝ) a ⊆ Set.Ioo (0 : ℝ) Real.pi ∩ Real.cos ⁻¹' Set.Ici c := by
-      intro ψ hψ
-      refine ⟨⟨hψ.1, lt_of_lt_of_le hψ.2 hapi⟩, ?_⟩
-      rw [Set.mem_preimage, Set.mem_Ici, ← Real.cos_arccos hc1 hc2]
-      exact Real.strictAntiOn_cos.antitoneOn ⟨hψ.1.le, (lt_of_lt_of_le hψ.2 hapi).le⟩
-        ⟨ha0, hapi⟩ hψ.2.le
-    have hsub2 : Set.Ioo (0 : ℝ) Real.pi ∩ Real.cos ⁻¹' Set.Ici c ⊆ Set.Ioc (0 : ℝ) a := by
-      intro ψ hψ
-      refine ⟨hψ.1.1, ?_⟩
-      have hcos : Real.cos a ≤ Real.cos ψ := by
-        rw [Real.cos_arccos hc1 hc2]
-        exact hψ.2
-      by_contra hgt
-      push Not at hgt
-      have hlt := Real.strictAntiOn_cos ⟨ha0, hapi⟩ ⟨hψ.1.1.le, hψ.1.2.le⟩ hgt
-      linarith
-    have hae1 : (Set.Ioo (0 : ℝ) a : Set ℝ) ≤ᵐ[volume]
-        (Set.Ioo (0 : ℝ) Real.pi ∩ Real.cos ⁻¹' Set.Ici c : Set ℝ) :=
-      Filter.Eventually.of_forall (fun _ hx => hsub1 hx)
-    have hae2a : (Set.Ioo (0 : ℝ) Real.pi ∩ Real.cos ⁻¹' Set.Ici c : Set ℝ) ≤ᵐ[volume]
-        (Set.Ioc (0 : ℝ) a : Set ℝ) :=
-      Filter.Eventually.of_forall (fun _ hx => hsub2 hx)
-    have hae2 : (Set.Ioo (0 : ℝ) Real.pi ∩ Real.cos ⁻¹' Set.Ici c : Set ℝ) ≤ᵐ[volume]
-        (Set.Ioo (0 : ℝ) a : Set ℝ) :=
-      hae2a.trans Ioo_ae_eq_Ioc.symm.le
-    exact hae2.antisymm hae1
-  rw [Measure.restrict_congr_set hset, lintegral_sin_Ioo le_rfl ha0 hapi]
-  rw [Real.cos_zero, Real.cos_arccos hc1 hc2]
-  rw [← ENNReal.ofReal_mul (by norm_num : (0 : ℝ) ≤ 1 / 2)]
-  congr 1
-  dsimp [c]
-  ring
-
-/-- Equatorial band measure on `S²`: for unit `v` and `0 ≤ ε ≤ 1`,
-`σSphere {u : S2 | |inner ℝ v u.1| ≤ ε} = ENNReal.ofReal ε`. -/
-theorem σSphere_band_eq {v : R3} (hv : ‖v‖ = 1) {ε : ℝ} (hε0 : 0 ≤ ε) (hε1 : ε ≤ 1) :
-    σSphere {u : S2 | |inner ℝ v u.1| ≤ ε} = ENNReal.ofReal ε := by
-  obtain ⟨Q, hQ⟩ := exists_linearIsometryEquiv_e2 hv
-  rw [← σSphere_preimage_sphereMap Q]
-  have hpre :
-      sphereMap Q ⁻¹' {u : S2 | |inner ℝ v u.1| ≤ ε} =
-        {u : S2 | u.1 2 ∈ Set.Icc (-ε) ε} := by
-    ext u
-    simp only [Set.mem_preimage, Set.mem_ofPred_eq, sphereMap_coe, Set.mem_Icc]
-    have hinner : inner ℝ v (Q u.1) = u.1 2 := by
-      rw [← hQ, Q.inner_map_map, inner_stdBasisVec]
-    rw [hinner, abs_le]
-  rw [hpre, σSphere_zonal_eq measurableSet_Icc]
-  set a : ℝ := Real.arccos ε
-  have ha0 : 0 ≤ a := Real.arccos_nonneg ε
-  have ha_half : a ≤ Real.pi / 2 := Real.arccos_le_pi_div_two.mpr hε0
-  have ha_le : a ≤ Real.pi - a := by linarith
-  have hpi_sub_le : Real.pi - a ≤ Real.pi := by linarith
-  have hset :
-      (Set.Ioo (0 : ℝ) Real.pi ∩ Real.cos ⁻¹' Set.Icc (-ε) ε : Set ℝ) =ᵐ[volume]
-        Set.Ioo a (Real.pi - a) := by
-    have hsub1 : Set.Ioo a (Real.pi - a) ⊆
-        Set.Ioo (0 : ℝ) Real.pi ∩ Real.cos ⁻¹' Set.Icc (-ε) ε := by
-      intro ψ hψ
-      have hψ0 : 0 < ψ := lt_of_le_of_lt ha0 hψ.1
-      have hψpi : ψ < Real.pi := lt_of_lt_of_le hψ.2 hpi_sub_le
-      refine ⟨⟨hψ0, hψpi⟩, ?_, ?_⟩
-      · have h1 := Real.strictAntiOn_cos.antitoneOn ⟨hψ0.le, hψpi.le⟩
-          ⟨by linarith, hpi_sub_le⟩ hψ.2.le
-        rw [Real.cos_pi_sub, Real.cos_arccos (by linarith) hε1] at h1
-        exact h1
-      · have h2 := Real.strictAntiOn_cos.antitoneOn ⟨ha0, by linarith⟩
-          ⟨hψ0.le, hψpi.le⟩ hψ.1.le
-        rw [Real.cos_arccos (by linarith) hε1] at h2
-        exact h2
-    have hsub2 : Set.Ioo (0 : ℝ) Real.pi ∩ Real.cos ⁻¹' Set.Icc (-ε) ε ⊆
-        Set.Icc a (Real.pi - a) := by
-      intro ψ hψ
-      constructor
-      · by_contra hlt
-        push Not at hlt
-        have := Real.strictAntiOn_cos ⟨hψ.1.1.le, hψ.1.2.le⟩ ⟨ha0, by linarith⟩ hlt
-        rw [Real.cos_arccos (by linarith) hε1] at this
-        linarith [hψ.2.2]
-      · by_contra hgt
-        push Not at hgt
-        have := Real.strictAntiOn_cos ⟨by linarith, hpi_sub_le⟩ ⟨hψ.1.1.le, hψ.1.2.le⟩ hgt
-        rw [Real.cos_pi_sub, Real.cos_arccos (by linarith) hε1] at this
-        linarith [hψ.2.1]
-    have hae1 : (Set.Ioo a (Real.pi - a) : Set ℝ) ≤ᵐ[volume]
-        (Set.Ioo (0 : ℝ) Real.pi ∩ Real.cos ⁻¹' Set.Icc (-ε) ε : Set ℝ) :=
-      Filter.Eventually.of_forall (fun _ hx => hsub1 hx)
-    have hae2a : (Set.Ioo (0 : ℝ) Real.pi ∩ Real.cos ⁻¹' Set.Icc (-ε) ε : Set ℝ) ≤ᵐ[volume]
-        (Set.Icc a (Real.pi - a) : Set ℝ) :=
-      Filter.Eventually.of_forall (fun _ hx => hsub2 hx)
-    have hae2 : (Set.Ioo (0 : ℝ) Real.pi ∩ Real.cos ⁻¹' Set.Icc (-ε) ε : Set ℝ) ≤ᵐ[volume]
-        (Set.Ioo a (Real.pi - a) : Set ℝ) :=
-      hae2a.trans Ioo_ae_eq_Icc.symm.le
-    exact hae2.antisymm hae1
-  rw [Measure.restrict_congr_set hset, lintegral_sin_Ioo ha0 ha_le hpi_sub_le]
-  rw [Real.cos_pi_sub, Real.cos_arccos (by linarith) hε1]
-  rw [← ENNReal.ofReal_mul (by norm_num : (0 : ℝ) ≤ 1 / 2)]
-  congr 1
-  ring
 
 /-- Mean absolute inner product on `S²`: for unit `v`, `∫ u : S2, |inner ℝ v u.1| ∂σSphere = 1 / 2`. -/
 theorem integral_abs_inner_σSphere {v : R3} (hv : ‖v‖ = 1) :
@@ -1709,63 +1310,6 @@ lemma convex_unitCube : Convex ℝ unitCube := by
     _ ≤ a * 1 + b * 1 := by gcongr
     _ = 1 := by linarith
 
-lemma closedBall_subset_unitCube : Metric.closedBall (0 : R3) 1 ⊆ unitCube := by
-  intro x hx i
-  rw [Metric.mem_closedBall, dist_zero_right] at hx
-  exact (PiLp.norm_apply_le x i).trans hx
-
-lemma halvedDiff_symm (K : Set R3) (z : R3) : z ∈ halvedDiff K ↔ -z ∈ halvedDiff K := by
-  constructor
-  · rintro ⟨x, hx, y, hy, rfl⟩
-    refine ⟨y, hy, x, hx, ?_⟩
-    rw [← smul_neg, neg_sub]
-  · rintro ⟨x, hx, y, hy, hz⟩
-    refine ⟨y, hy, x, hx, ?_⟩
-    have h : z = -(-z) := (neg_neg z).symm
-    rw [h, hz, ← smul_neg, neg_sub]
-
-lemma halvedDiff_unitCube : halvedDiff unitCube = unitCube := by
-  ext z
-  constructor
-  · rintro ⟨x, hx, y, hy, rfl⟩ i
-    have hxi : |x i| ≤ 1 := hx i
-    have hyi : |y i| ≤ 1 := hy i
-    change |(1 / 2 : ℝ) * (x i - y i)| ≤ 1
-    rw [abs_mul, abs_of_nonneg (by norm_num : (0 : ℝ) ≤ 1 / 2)]
-    have hsub : |x i - y i| ≤ |x i| + |y i| := abs_sub _ _
-    linarith
-  · intro hz
-    refine ⟨z, hz, -z, ?_, ?_⟩
-    · intro i
-      simpa using hz i
-    · ext i
-      change z i = (1 / 2 : ℝ) * (z i - -z i)
-      ring
-
-lemma halvedDiff_image_affine (K : Set R3) (A : R3 ≃L[ℝ] R3) (b : R3) :
-    halvedDiff ((fun x => A x + b) '' K) = A '' halvedDiff K := by
-  ext z
-  constructor
-  · rintro ⟨_, ⟨x, hx, rfl⟩, _, ⟨y, hy, rfl⟩, rfl⟩
-    refine ⟨(1 / 2 : ℝ) • (x - y), ⟨x, hx, y, hy, rfl⟩, ?_⟩
-    rw [map_smul, map_sub]
-    congr 1
-    rw [add_sub_add_right_eq_sub]
-  · rintro ⟨w, ⟨x, hx, y, hy, rfl⟩, rfl⟩
-    refine ⟨A x + b, ⟨x, hx, rfl⟩, A y + b, ⟨y, hy, rfl⟩, ?_⟩
-    rw [map_smul, map_sub]
-    congr 1
-    rw [add_sub_add_right_eq_sub]
-
-lemma halvedDiff_image_linearEquiv (K : Set R3) (A : R3 ≃L[ℝ] R3) :
-    halvedDiff (A '' K) = A '' halvedDiff K := by
-  simpa using halvedDiff_image_affine K A 0
-
-lemma halvedDiff_translate (K : Set R3) (p₀ : R3) :
-    halvedDiff ((fun x => x - p₀) '' K) = halvedDiff K := by
-  have h := halvedDiff_image_affine K (ContinuousLinearEquiv.refl ℝ R3) (-p₀)
-  simpa [sub_eq_add_neg] using h
-
 lemma isConvexBody_image_affine {K : Set R3} (hK : IsConvexBody K)
     (A : R3 ≃L[ℝ] R3) (b : R3) :
     IsConvexBody ((fun x => A x + b) '' K) := by
@@ -1791,45 +1335,6 @@ lemma isConvexBody_image_linearEquiv {K : Set R3} (hK : IsConvexBody K)
     (A : R3 ≃L[ℝ] R3) :
     IsConvexBody (A '' K) := by
   simpa using isConvexBody_image_affine hK A 0
-
-lemma zero_mem_interior_halvedDiff {K : Set R3} (hK : IsConvexBody K) :
-    (0 : R3) ∈ interior (halvedDiff K) := by
-  rcases hK.2.2 with ⟨p, hp⟩
-  rw [mem_interior_iff_mem_nhds, Metric.mem_nhds_iff] at hp
-  rcases hp with ⟨r, hr, hball⟩
-  rw [mem_interior_iff_mem_nhds, Metric.mem_nhds_iff]
-  refine ⟨r, hr, fun z hz => ?_⟩
-  rw [Metric.mem_ball, dist_zero_right] at hz
-  have hpz1 : p + z ∈ K := hball (by simpa [Metric.mem_ball, dist_eq_norm] using hz)
-  have hpz2 : p - z ∈ K := hball (by simpa [Metric.mem_ball, dist_eq_norm, norm_neg] using hz)
-  refine ⟨p + z, hpz1, p - z, hpz2, ?_⟩
-  ext i
-  change z i = (1 / 2 : ℝ) * (p i + z i - (p i - z i))
-  ring
-
-lemma halvedDiff_isConvexBody {K : Set R3} (hK : IsConvexBody K) :
-    IsConvexBody (halvedDiff K) := by
-  refine ⟨?_, ?_, ⟨0, zero_mem_interior_halvedDiff hK⟩⟩
-  · have hEq : halvedDiff K = (fun p : R3 × R3 => (1 / 2 : ℝ) • (p.1 - p.2)) '' (K ×ˢ K) := by
-      ext z
-      constructor
-      · rintro ⟨x, hx, y, hy, rfl⟩
-        exact ⟨(x, y), ⟨hx, hy⟩, rfl⟩
-      · rintro ⟨⟨x, y⟩, ⟨hx, hy⟩, rfl⟩
-        exact ⟨x, hx, y, hy, rfl⟩
-    rw [hEq]
-    exact (hK.1.prod hK.1).image
-      (((continuous_const : Continuous fun _ : R3 × R3 => (1 / 2 : ℝ))).smul
-        (continuous_fst.sub continuous_snd))
-  · intro z₁ hz₁ z₂ hz₂ a b ha hb hab
-    rcases hz₁ with ⟨x₁, hx₁, y₁, hy₁, rfl⟩
-    rcases hz₂ with ⟨x₂, hx₂, y₂, hy₂, rfl⟩
-    refine ⟨a • x₁ + b • x₂, hK.2.1 hx₁ hx₂ ha hb hab,
-            a • y₁ + b • y₂, hK.2.1 hy₁ hy₂ ha hb hab, ?_⟩
-    ext i
-    change a * ((1 / 2 : ℝ) * (x₁ i - y₁ i)) + b * ((1 / 2 : ℝ) * (x₂ i - y₂ i)) =
-      (1 / 2 : ℝ) * (a * x₁ i + b * x₂ i - (a * y₁ i + b * y₂ i))
-    ring
 
 lemma isParallelepiped_image_affine_iff (K : Set R3) (A : R3 ≃L[ℝ] R3) (b : R3) :
     IsParallelepiped ((fun x => A x + b) '' K) ↔ IsParallelepiped K := by
@@ -1883,201 +1388,6 @@ lemma isParallelepiped_image_linearEquiv_iff (K : Set R3) (A : R3 ≃L[ℝ] R3) 
   simpa using isParallelepiped_image_affine_iff K A 0
 
 /-! ### Lemma 5.1: Parallelepipeds and the halved difference body -/
-
-private lemma unitCube_subset_of_signs_mem {K₀ : Set R3} (hconv : Convex ℝ K₀)
-    (hsigns : ∀ σ : R3, (∀ i : Fin 3, σ i = 1 ∨ σ i = -1) → σ ∈ K₀) :
-    unitCube ⊆ K₀ := by
-  let mk : ℝ → ℝ → ℝ → R3 := fun a b c => WithLp.toLp 2 ![a, b, c]
-  have hmk_signs : ∀ a b c : ℝ, (a = 1 ∨ a = -1) → (b = 1 ∨ b = -1) → (c = 1 ∨ c = -1) →
-      mk a b c ∈ K₀ := by
-    intro a b c ha hb hc
-    apply hsigns
-    intro i
-    fin_cases i <;> assumption
-  have hcombo : ∀ {u v : R3}, u ∈ K₀ → v ∈ K₀ → ∀ t : ℝ, |t| ≤ 1 →
-      ((1 + t) / 2) • u + ((1 - t) / 2) • v ∈ K₀ := by
-    intro u v hu hv t ht
-    rw [abs_le] at ht
-    exact hconv hu hv (by linarith) (by linarith) (by ring)
-  have step1 : ∀ a b t : ℝ, (a = 1 ∨ a = -1) → (b = 1 ∨ b = -1) → |t| ≤ 1 →
-      mk a b t ∈ K₀ := by
-    intro a b t ha hb ht
-    have h1 := hcombo (hmk_signs a b 1 ha hb (Or.inl rfl))
-      (hmk_signs a b (-1) ha hb (Or.inr rfl)) t ht
-    convert h1 using 1
-    ext i
-    fin_cases i <;> simp [mk] <;> ring
-  have step2 : ∀ a t₁ t₂ : ℝ, (a = 1 ∨ a = -1) → |t₁| ≤ 1 → |t₂| ≤ 1 →
-      mk a t₁ t₂ ∈ K₀ := by
-    intro a t₁ t₂ ha ht₁ ht₂
-    have h1 := hcombo (step1 a 1 t₂ ha (Or.inl rfl) ht₂)
-      (step1 a (-1) t₂ ha (Or.inr rfl) ht₂) t₁ ht₁
-    convert h1 using 1
-    ext i
-    fin_cases i <;> simp [mk] <;> ring
-  intro x hx
-  have h1 := hcombo (step2 1 (x 1) (x 2) (Or.inl rfl) (hx 1) (hx 2))
-    (step2 (-1) (x 1) (x 2) (Or.inr rfl) (hx 1) (hx 2)) (x 0) (hx 0)
-  convert h1 using 1
-  ext i
-  fin_cases i <;> simp [mk] <;> ring
-
-/-- **Lemma 5.1**: For a convex body `K ⊂ ℝ³`, `halvedDiff K` is a parallelepiped if and only if
-`K` is a parallelepiped. -/
-theorem _root_.Hadwiger3D.halvedDiff_isParallelepiped_iff {K : Set R3} (hK : IsConvexBody K) :
-    IsParallelepiped (halvedDiff K) ↔ IsParallelepiped K := by
-  constructor
-  · rintro ⟨A, c₀, hS⟩
-    -- Step 1: Symmetry of `halvedDiff K` forces `c₀ = 0`.
-    have hc₀ : c₀ = 0 := by
-      let u : R3 := A.symm c₀
-      let y : R3 := WithLp.toLp 2 (fun i => if 0 ≤ u i then (1 : ℝ) else -1)
-      have hy : y ∈ unitCube := by
-        intro i
-        change |if 0 ≤ u i then (1 : ℝ) else -1| ≤ 1
-        split_ifs <;> norm_num
-      have hmem : A y + c₀ ∈ halvedDiff K := by
-        rw [hS]
-        exact ⟨y, hy, rfl⟩
-      have hneg : -(A y + c₀) ∈ halvedDiff K := (halvedDiff_symm K _).mp hmem
-      rw [hS] at hneg
-      rcases hneg with ⟨y', hy', hy'Eq⟩
-      have hy'_eq : y' = -y - (2 : ℝ) • u := by
-        have h1 : A y' = A (-y - (2 : ℝ) • u) := by
-          rw [map_sub, map_neg, map_smul, show A u = c₀ from A.apply_symm_apply c₀]
-          have : A y' + c₀ = -(A y + c₀) := hy'Eq
-          ext i
-          have hi := congr_arg (fun v : R3 => v i) this
-          change A y' i + c₀ i = -(A y i + c₀ i) at hi
-          change A y' i = -A y i - 2 * c₀ i
-          linarith
-        exact A.injective h1
-      have hu0 : u = 0 := by
-        ext i
-        change u i = 0
-        have hi : |y' i| ≤ 1 := hy' i
-        rw [hy'_eq] at hi
-        change |-y i - 2 * u i| ≤ 1 at hi
-        have hyi : y i = if 0 ≤ u i then (1 : ℝ) else -1 := rfl
-        rw [hyi] at hi
-        split_ifs at hi with hge
-        · rw [abs_le] at hi
-          linarith
-        · push Not at hge
-          rw [abs_le] at hi
-          linarith
-      calc c₀ = A u := (A.apply_symm_apply c₀).symm
-        _ = A 0 := by rw [hu0]
-        _ = 0 := map_zero A
-    -- Step 2: Set `Khat := A.symm '' K`, so `halvedDiff Khat = unitCube`.
-    have hS0 : halvedDiff K = A '' unitCube := by
-      simpa [hc₀] using hS
-    let Khat : Set R3 := A.symm '' K
-    have hKhat : IsConvexBody Khat := isConvexBody_image_linearEquiv hK A.symm
-    have hKhat_ne : Khat.Nonempty := hKhat.2.2.mono interior_subset
-    have hKhat_hd : halvedDiff Khat = unitCube := by
-      rw [halvedDiff_image_linearEquiv, hS0, ← Set.image_comp]
-      have hcomp : (⇑A.symm ∘ ⇑A) = id := funext A.symm_apply_apply
-      rw [hcomp, Set.image_id]
-    -- Step 3: For each coordinate `j`, find `min` `a j` and `max` `b j` on `Khat` and prove `b j - a j = 2`.
-    have hex_min : ∀ j : Fin 3, ∃ p ∈ Khat, ∀ x ∈ Khat, p j ≤ x j := fun j =>
-      hKhat.1.exists_isMinOn hKhat_ne (EuclideanSpace.proj j).continuous.continuousOn
-    have hex_max : ∀ j : Fin 3, ∃ q ∈ Khat, ∀ x ∈ Khat, x j ≤ q j := fun j =>
-      hKhat.1.exists_isMaxOn hKhat_ne (EuclideanSpace.proj j).continuous.continuousOn
-    choose p hp_mem hp_min using hex_min
-    choose q hq_mem hq_max using hex_max
-    let a : Fin 3 → ℝ := fun j => p j j
-    let b : Fin 3 → ℝ := fun j => q j j
-    have hba : ∀ j : Fin 3, b j - a j = 2 := by
-      intro j
-      have hle : b j - a j ≤ 2 := by
-        have hmem : (1 / 2 : ℝ) • (q j - p j) ∈ unitCube := by
-          rw [← hKhat_hd]
-          exact ⟨q j, hq_mem j, p j, hp_mem j, rfl⟩
-        have hj := hmem j
-        change |(1 / 2 : ℝ) * (q j j - p j j)| ≤ 1 at hj
-        rw [abs_le] at hj
-        dsimp [a, b]
-        linarith
-      have hge : 2 ≤ b j - a j := by
-        let ej : R3 := WithLp.toLp 2 (Pi.single j (1 : ℝ))
-        have hej : ej ∈ unitCube := by
-          intro i
-          change |(Pi.single j (1 : ℝ) : Fin 3 → ℝ) i| ≤ 1
-          by_cases hij : i = j
-          · subst hij; simp
-          · simp [Pi.single_eq_of_ne hij]
-        rw [← hKhat_hd] at hej
-        rcases hej with ⟨x, hx, y, hy, hxy⟩
-        have hj := congr_arg (fun v : R3 => v j) hxy
-        change (Pi.single j (1 : ℝ) : Fin 3 → ℝ) j = (1 / 2 : ℝ) * (x j - y j) at hj
-        simp only [Pi.single_eq_same] at hj
-        have hxb : x j ≤ b j := hq_max j x hx
-        have hay : a j ≤ y j := hp_min j y hy
-        linarith
-      linarith
-    -- Step 4: Translate `Khat` by `t₀ = ((a + b) / 2)` to get `K₀ ⊆ unitCube` containing all `±1` vertices.
-    let t₀ : R3 := WithLp.toLp 2 (fun j => (a j + b j) / 2)
-    let K₀ : Set R3 := (fun x => x - t₀) '' Khat
-    have hK₀_conv : Convex ℝ K₀ := by
-      have h := (isConvexBody_image_affine hKhat (ContinuousLinearEquiv.refl ℝ R3) (-t₀)).2.1
-      simpa [K₀, sub_eq_add_neg] using h
-    have hK₀_sub : K₀ ⊆ unitCube := by
-      rintro _ ⟨x, hx, rfl⟩ j
-      have hlo : a j ≤ x j := hp_min j x hx
-      have hhi : x j ≤ b j := hq_max j x hx
-      have hdiff : b j - a j = 2 := hba j
-      change |x j - (a j + b j) / 2| ≤ 1
-      rw [abs_le]
-      constructor <;> linarith
-    have hK₀_hd : halvedDiff K₀ = unitCube := by
-      rw [halvedDiff_translate, hKhat_hd]
-    have hK₀_signs : ∀ σ : R3, (∀ i : Fin 3, σ i = 1 ∨ σ i = -1) → σ ∈ K₀ := by
-      intro σ hσ
-      have hσ_cube : σ ∈ unitCube := by
-        intro i
-        rcases hσ i with h | h <;> simp [h]
-      rw [← hK₀_hd] at hσ_cube
-      rcases hσ_cube with ⟨x, hx, y, hy, hxy⟩
-      have hx_eq : x = σ := by
-        ext i
-        have hi := congr_arg (fun v : R3 => v i) hxy
-        change σ i = (1 / 2 : ℝ) * (x i - y i) at hi
-        have hxi := abs_le.mp (hK₀_sub hx i)
-        have hyi := abs_le.mp (hK₀_sub hy i)
-        rcases hσ i with h | h <;> linarith
-      rwa [← hx_eq]
-    have hK₀_eq : K₀ = unitCube :=
-      Subset.antisymm hK₀_sub (unitCube_subset_of_signs_mem hK₀_conv hK₀_signs)
-    -- Step 5: Recover `K = A (unitCube + t₀)`.
-    refine ⟨A, A t₀, ?_⟩
-    ext x
-    constructor
-    · intro hx
-      have hx' : A.symm x - t₀ ∈ unitCube := by
-        rw [← hK₀_eq]
-        exact ⟨A.symm x, ⟨x, hx, rfl⟩, rfl⟩
-      refine ⟨A.symm x - t₀, hx', ?_⟩
-      dsimp only
-      rw [map_sub, A.apply_symm_apply]
-      abel
-    · rintro ⟨u, hu, rfl⟩
-      rw [← hK₀_eq] at hu
-      rcases hu with ⟨y, ⟨z, hz, rfl⟩, hyu⟩
-      have hzu : z = A u + A t₀ := by
-        have hyu' : A.symm z - t₀ = u := hyu
-        have h1 : A.symm z = u + t₀ := by
-          calc A.symm z = (A.symm z - t₀) + t₀ := by abel
-            _ = u + t₀ := by rw [hyu']
-        calc z = A (A.symm z) := (A.apply_symm_apply z).symm
-          _ = A (u + t₀) := by rw [h1]
-          _ = A u + A t₀ := map_add _ _ _
-      dsimp only
-      rwa [← hzu]
-  · rintro ⟨A, b, rfl⟩
-    refine ⟨A, 0, ?_⟩
-    rw [halvedDiff_image_affine, halvedDiff_unitCube]
-    simp
 
 /-! ### Support function properties for compact convex sets -/
 
@@ -2302,67 +1612,6 @@ private lemma contact_abs_inner_le_one {S' : Set R3}
     have h := hu_le (-x) ((hS'_symm x).mp hx)
     rwa [inner_neg_right, real_inner_self_eq_norm_sq, hv_norm, one_pow] at h
   exact abs_le.mpr ⟨by linarith, hpos⟩
-
-/-- If `B³ ⊆ S'` is maximal-volume inscribed in a convex body `S'`, then `S² ∩ ∂S'` is nonempty. -/
-private lemma contact_nonempty_of_maximal {S' : Set R3}
-    (hS' : IsConvexBody S')
-    (hS'_zero : (0 : R3) ∈ interior S')
-    (hB : Metric.closedBall (0 : R3) 1 ⊆ S')
-    (hmax : ∀ T : Mat3, matApply T '' Metric.closedBall (0 : R3) 1 ⊆ S' → |matDet T| ≤ 1) :
-    (Metric.sphere (0 : R3) 1 ∩ frontier S').Nonempty := by
-  by_contra hemp
-  rw [Set.not_nonempty_iff_eq_empty] at hemp
-  have hball_int : Metric.closedBall (0 : R3) 1 ⊆ interior S' := by
-    intro x hx
-    rw [Metric.mem_closedBall, dist_zero_right] at hx
-    by_cases h1 : ‖x‖ = 1
-    · have hxs : x ∈ Metric.sphere (0 : R3) 1 := by
-        rw [Metric.mem_sphere, dist_zero_right]; exact h1
-      have hxS : x ∈ S' := hB (by rw [Metric.mem_closedBall, dist_zero_right]; exact hx)
-      have hx_nfr : x ∉ frontier S' := by
-        intro hfr
-        have : x ∈ Metric.sphere (0 : R3) 1 ∩ frontier S' := ⟨hxs, hfr⟩
-        rw [hemp] at this
-        exact this
-      rw [frontier, hS'.1.isClosed.closure_eq] at hx_nfr
-      simp only [Set.mem_sdiff, hxS, true_and, not_not] at hx_nfr
-      exact hx_nfr
-    · by_cases h0 : x = 0
-      · rwa [h0]
-      · have hlt : ‖x‖ < 1 := lt_of_le_of_ne hx h1
-        have hpos : 0 < ‖x‖ := norm_pos_iff.mpr h0
-        let u : R3 := ‖x‖⁻¹ • x
-        have hu_norm : ‖u‖ = 1 := by
-          rw [norm_smul, Real.norm_eq_abs, abs_of_pos (inv_pos.mpr hpos), inv_mul_cancel₀ hpos.ne']
-        have huS : u ∈ S' := hB (by rw [Metric.mem_closedBall, dist_zero_right, hu_norm])
-        have hcombo : (1 - ‖x‖) • (0 : R3) + ‖x‖ • u ∈ interior S' :=
-          hS'.2.1.combo_interior_self_mem_interior hS'_zero huS (by linarith) (le_of_lt hpos) (by ring)
-        have hx_eq : (1 - ‖x‖) • (0 : R3) + ‖x‖ • u = x := by
-          rw [smul_zero, zero_add]
-          simp [u, smul_smul, mul_inv_cancel₀ hpos.ne']
-        rwa [hx_eq] at hcombo
-  obtain ⟨δ, hδ, hthick⟩ :=
-    (isCompact_closedBall (0 : R3) 1).exists_thickening_subset_open isOpen_interior hball_int
-  let α : ℝ := 1 + δ / 2
-  have hα_gt : 1 < α := by dsimp only [α]; linarith
-  have hT_sub : matApply (α • matOne) '' Metric.closedBall (0 : R3) 1 ⊆ S' := by
-    rintro _ ⟨x, hx, rfl⟩
-    rw [matApply_smul, matApply_matOne]
-    have hx_norm : ‖x‖ ≤ 1 := by rwa [Metric.mem_closedBall, dist_zero_right] at hx
-    have hmem_thick : α • x ∈ Metric.thickening δ (Metric.closedBall (0 : R3) 1) := by
-      rw [Metric.mem_thickening_iff]
-      refine ⟨x, hx, ?_⟩
-      rw [dist_eq_norm]
-      have hsub : α • x - x = (δ / 2) • x := by
-        simp only [α, add_smul, one_smul, add_sub_cancel_left]
-      rw [hsub, norm_smul, Real.norm_eq_abs, abs_of_pos (by linarith : 0 < δ / 2)]
-      nlinarith
-    exact interior_subset (hthick hmem_thick)
-  have hdet_le := hmax (α • matOne) hT_sub
-  rw [matDet_smul, matDet_matOne, mul_one, abs_of_pos (by positivity : 0 < α ^ 3)] at hdet_le
-  have hα2 : (1 : ℝ) < α ^ 2 := by nlinarith
-  have hgt : (1 : ℝ) < α ^ 3 := by nlinarith
-  linarith
 
 /-- Separation step of John's theorem: `(1/3) • I₃` lies in the convex hull of `{v vᵀ | v ∈ S² ∩ ∂S'}`. -/
 private lemma one_third_matOne_mem_convexHull_contact {S' : Set R3}
@@ -3063,98 +2312,10 @@ theorem meanWidth_john_le_and_rigidity {S' : Set R3}
   refine ⟨Q, 0, ?_⟩
   simpa using hS'_eq
 
-/-- **Theorem 5.3 (Conditional on `integral_abs_inner_σSphere`)**:
-If `K ⊂ ℝ³` is a convex body that is not a parallelepiped, then there exist `M : R3 ≃L[ℝ] R3`
-and `p₀ ∈ interior K` such that `K̃ := M.symm '' ((fun x => x - p₀) '' K)` and
-`S̃ := M.symm '' halvedDiff K = halvedDiff K̃` satisfy `0 ∈ interior K̃`, `B³ ⊆ S̃`,
-`Continuous (fun u : S2 => supportFn S̃ u.1)`, and `∫ u : S2, supportFn S̃ u.1 ∂σSphere < 3 / 2`. -/
-theorem meanWidth_john_strict_lt_of_integral_abs_inner {K : Set R3}
-    (hK : IsConvexBody K)
-    (hNotP : ¬ IsParallelepiped K)
-    (h_half : ∀ w : R3, ‖w‖ = 1 → ∫ u : S2, |inner ℝ w u.1| ∂σSphere = 1 / 2) :
-    ∃ (M : R3 ≃L[ℝ] R3) (p₀ : R3),
-      let K' := M.symm '' ((fun x => x - p₀) '' K)
-      let S' := M.symm '' halvedDiff K
-      IsConvexBody K' ∧
-      (0 : R3) ∈ interior K' ∧
-      halvedDiff K' = S' ∧
-      Metric.closedBall (0 : R3) 1 ⊆ S' ∧
-      Continuous (fun u : S2 => supportFn S' u.1) ∧
-      ∫ u : S2, supportFn S' u.1 ∂σSphere < 3 / 2 := by
-  have hS : IsConvexBody (halvedDiff K) := halvedDiff_isConvexBody hK
-  have hS_symm : ∀ x : R3, x ∈ halvedDiff K ↔ -x ∈ halvedDiff K := halvedDiff_symm K
-  have hS_zero : (0 : R3) ∈ interior (halvedDiff K) := zero_mem_interior_halvedDiff hK
-  obtain ⟨M, hB, hS', hS'_symm, hS'_zero, r, v, c, hr, hv_spec, hv_noncol, hc_pos, hc_sum,
-      hdecomp, hsupport⟩ := john_decomposition_symm hS hS_symm hS_zero
-  rcases hK.2.2 with ⟨p₀, hp₀⟩
-  let K0 : Set R3 := (fun x => x - p₀) '' K
-  let K' : Set R3 := M.symm '' K0
-  have hK0 : IsConvexBody K0 := by
-    have h := isConvexBody_image_affine hK (ContinuousLinearEquiv.refl ℝ R3) (-p₀)
-    simpa [K0, sub_eq_add_neg] using h
-  have hK' : IsConvexBody K' := isConvexBody_image_linearEquiv hK0 M.symm
-  have h0_K0 : (0 : R3) ∈ interior K0 := by
-    let e : R3 ≃ₜ R3 := Homeomorph.addRight (-p₀)
-    have hEq : K0 = e '' K := by
-      ext x; simp [K0, e, sub_eq_add_neg]
-    rw [hEq, ← e.image_interior]
-    exact ⟨p₀, hp₀, by simp [e]⟩
-  have h0_K' : (0 : R3) ∈ interior K' := by
-    change (0 : R3) ∈ interior (M.symm.toHomeomorph '' K0)
-    rw [← M.symm.toHomeomorph.image_interior]
-    exact ⟨0, h0_K0, map_zero M.symm⟩
-  have hhd_K' : halvedDiff K' = M.symm '' halvedDiff K := by
-    dsimp only [K', K0]
-    rw [halvedDiff_image_linearEquiv, halvedDiff_translate]
-  obtain ⟨hcont, hle, hrig⟩ :=
-    meanWidth_john_le_and_rigidity hS' hB hr (fun s => (hv_spec s).1) hv_noncol
-      hc_pos hc_sum hdecomp hsupport h_half
-  have hne : ∫ u : S2, supportFn (M.symm '' halvedDiff K) u.1 ∂σSphere ≠ 3 / 2 := by
-    intro heq
-    have hP_S' : IsParallelepiped (M.symm '' halvedDiff K) := hrig heq
-    have hP_S : IsParallelepiped (halvedDiff K) :=
-      (isParallelepiped_image_linearEquiv_iff (halvedDiff K) M.symm).mp hP_S'
-    exact hNotP ((halvedDiff_isParallelepiped_iff hK).mp hP_S)
-  exact ⟨M, p₀, hK', h0_K', hhd_K', hB, hcont, lt_of_le_of_ne hle hne⟩
-
-/-- **Theorem 5.3 (Mean width in John's position, strict inequality for non-parallelepipeds)**:
-If `K ⊂ ℝ³` is a convex body that is not a parallelepiped, then there exist `M : R3 ≃L[ℝ] R3`
-and `p₀ : R3` such that `K̃ := M.symm '' ((fun x => x - p₀) '' K)` and
-`S̃ := M.symm '' halvedDiff K = halvedDiff K̃` satisfy `IsConvexBody K̃`, `0 ∈ interior K̃`,
-`B³ ⊆ S̃`, `Continuous (fun u : S2 => supportFn S̃ u.1)`, and
-`∫ u : S2, supportFn S̃ u.1 ∂σSphere < 3 / 2`. -/
-theorem meanWidth_john_strict_lt {K : Set R3}
-    (hK : IsConvexBody K)
-    (hNotP : ¬ IsParallelepiped K) :
-    ∃ (M : R3 ≃L[ℝ] R3) (p₀ : R3),
-      let K' := M.symm '' ((fun x => x - p₀) '' K)
-      let S' := M.symm '' halvedDiff K
-      IsConvexBody K' ∧
-      (0 : R3) ∈ interior K' ∧
-      halvedDiff K' = S' ∧
-      Metric.closedBall (0 : R3) 1 ⊆ S' ∧
-      Continuous (fun u : S2 => supportFn S' u.1) ∧
-      ∫ u : S2, supportFn S' u.1 ∂σSphere < 3 / 2 :=
-  meanWidth_john_strict_lt_of_integral_abs_inner hK hNotP
-    (fun _ hw => integral_abs_inner_σSphere hw)
-
-/-- Convenience identity rewriting the John normalization `M.symm '' ((fun x => x - p₀) '' K)`
-as a single invertible affine map `(fun x => M.symm x + (-M.symm p₀)) '' K`. -/
-theorem john_normalize_eq_affine (K : Set R3) (M : R3 ≃L[ℝ] R3) (p₀ : R3) :
-    M.symm '' ((fun x => x - p₀) '' K) = (fun x => M.symm x + (-M.symm p₀)) '' K := by
-  ext y
-  simp only [mem_image]
-  constructor
-  · rintro ⟨_, ⟨x, hx, rfl⟩, rfl⟩
-    exact ⟨x, hx, by rw [map_sub, sub_eq_add_neg]⟩
-  · rintro ⟨x, hx, rfl⟩
-    exact ⟨x - p₀, ⟨x, hx, rfl⟩, by rw [map_sub, sub_eq_add_neg]⟩
-
 end
 
 end Hadwiger3D
 end
-
 
 theorem OMA.solution : OMA.R_wp_hadwiger_conjecture_R1_H2_R1_H1_R2.H1 := by
   intro K hc hv hi hsymm hNotP

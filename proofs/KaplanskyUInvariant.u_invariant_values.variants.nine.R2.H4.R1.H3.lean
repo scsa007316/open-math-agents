@@ -1,8 +1,9 @@
 import OMAReductions.R_KaplanskyUInvariant_u_invariant_values_variants_nine_R2_H4_R1
 import Mathlib
+set_option maxHeartbeats 1600000 in
+section
 
 -- Step KaplanskyUInvariant.u_invariant_values.variants.nine.R2.H4.R1.H3: hypothesis H3 of reduction KaplanskyUInvariant.u_invariant_values.variants.nine.R2.H4.R1
--- Credit: @xdaybreakerx
 
 /- The Clifford-index part of Izhboldin’s preservation argument. The proof descends a
 putative square root over the rational chart by conjugating it into the polynomial
@@ -59,221 +60,6 @@ namespace KaplanskyNineCliffordIndex
 open scoped Matrix.Module TensorProduct
 open TensorProduct
 
-/-- A representation of a division algebra on matrix columns imposes a
-divisibility condition on their dimension over the base field. -/
-theorem finrank_dvd_of_matrix_representation {F D B ι : Type*}
-    [Field F] [DivisionRing D] [Ring B] [Algebra F D] [Algebra F B]
-    [FiniteDimensional F B] [Fintype ι] [DecidableEq ι] (f : D →ₐ[F] Matrix ι ι B) :
-    Module.finrank F D ∣ Fintype.card ι * Module.finrank F B := by
-  let M := ι → B
-  let _ : Module D M := Module.compHom M f.toRingHom
-  let _ : IsScalarTower F D M := IsScalarTower.of_algebraMap_smul fun a v => by
-    change f (algebraMap F D a) • v = a • v
-    rw [f.commutes]
-    have hs : algebraMap F (Matrix ι ι B) a = Matrix.scalar ι (algebraMap F B a) := by
-      ext i j
-      simp [Matrix.algebraMap_matrix_apply, Matrix.scalar_apply, Matrix.diagonal_apply]
-    rw [hs, Matrix.Module.scalar_smul]
-    ext i
-    exact Algebra.smul_def a (v i) |>.symm
-  have h := Module.finrank_dvd_finrank_right F D M
-  rwa [Module.finrank_pi_fintype, Finset.sum_const, Finset.card_univ, smul_eq_mul] at h
-
-private theorem finrank_scalar_extension {F E D : Type*}
-    [Field F] [Field E] [Algebra F E] [Ring D] [Algebra F D]
-    [FiniteDimensional F D] :
-    Module.finrank E (E ⊗[F] D) = Module.finrank F D := by
-  let b := Module.Free.chooseBasis F D
-  let _ := Fintype.ofFinite (Module.Free.ChooseBasisIndex F D)
-  exact (Module.finrank_eq_card_basis (b.baseChange E)).trans
-    (Module.finrank_eq_card_basis b).symm
-
-/-- If the scalar extension of a division algebra is written as a matrix
-algebra over another division algebra, the matrix size divides the extension
-degree. -/
-theorem matrix_size_dvd_extension_degree {F E D D' ι : Type*}
-    [Field F] [Field E] [Algebra F E] [FiniteDimensional F E]
-    [DivisionRing D] [DivisionRing D'] [Algebra F D] [Algebra E D']
-    [FiniteDimensional F D] [FiniteDimensional E D']
-    [Fintype ι] [DecidableEq ι] [Nonempty ι]
-    (e : (E ⊗[F] D) ≃ₐ[E] Matrix ι ι D') :
-    Fintype.card ι ∣ Module.finrank F E := by
-  let _ : Algebra F D' := Algebra.compHom D' (algebraMap F E)
-  let _ : IsScalarTower F E D' := IsScalarTower.of_algebraMap_eq fun _ => rfl
-  let _ : FiniteDimensional F D' := Module.Finite.trans E D'
-  let f : D →ₐ[F] Matrix ι ι D' :=
-    (e.restrictScalars F).toAlgHom.comp Algebra.TensorProduct.includeRight
-  have h := finrank_dvd_of_matrix_representation f
-  have hD' := Module.finrank_mul_finrank F E D'
-  rw [← hD'] at h
-  have hd := e.toLinearEquiv.finrank_eq
-  rw [Module.finrank_matrix] at hd
-  rw [finrank_scalar_extension] at hd
-  rw [hd] at h
-  have hcard : 0 < Fintype.card ι := Fintype.card_pos
-  have hdim : 0 < Module.finrank E D' := Module.finrank_pos
-  have hcancel : (Fintype.card ι * Module.finrank E D') * Fintype.card ι ∣
-      (Fintype.card ι * Module.finrank E D') * Module.finrank F E := by
-    convert h using 1 <;> ac_rfl
-  exact Nat.dvd_of_mul_dvd_mul_left (Nat.mul_pos hcard hdim) hcancel
-
-/-- A central division algebra remains simple after finite scalar extension.
-Choose a nonzero element of a two-sided ideal with the fewest nonzero
-coefficients in a basis of the extension field. Normalize a coefficient to
-one. Commutators with the original algebra then have strictly smaller support
-and must vanish, forcing every coefficient to be central. -/
-theorem simple_tensor_of_central_division {F E D : Type*}
-    [Field F] [Field E] [Algebra F E] [FiniteDimensional F E]
-    [DivisionRing D] [Algebra F D] [Algebra.IsCentral F D] :
-    IsSimpleRing (E ⊗[F] D) := by
-  classical
-  let ι := Module.Free.ChooseBasisIndex F E
-  let b : Module.Basis ι F E := Module.Free.chooseBasis F E
-  let _ : Fintype ι := Fintype.ofFinite ι
-  let c (i : ι) : E ⊗[F] D →ₗ[F] D :=
-    (TensorProduct.lid F D).toLinearMap.comp (TensorProduct.map (b.coord i) LinearMap.id)
-  have ct (i : ι) (x : E) (d : D) : c i (x ⊗ₜ[F] d) = b.repr x i • d := by
-    simp [c, Module.Basis.coord_apply]
-  have expand (z : E ⊗[F] D) : (∑ i, b i ⊗ₜ[F] c i z) = z := by
-    induction z using TensorProduct.induction_on with
-    | zero => simp
-    | tmul x d =>
-      simp only [ct, ← TensorProduct.smul_tmul, ← TensorProduct.sum_tmul, b.sum_repr]
-    | add x y hx hy =>
-      simp only [map_add, TensorProduct.tmul_add, Finset.sum_add_distrib, hx, hy]
-  have cr (i : ι) (z : E ⊗[F] D) (d : D) :
-      c i (z * (1 ⊗ₜ[F] d)) = c i z * d := by
-    induction z using TensorProduct.induction_on with
-    | zero => simp
-    | tmul x d' =>
-      simp [Algebra.TensorProduct.tmul_mul_tmul, ct]
-    | add x y hx hy => simp [add_mul, hx, hy]
-  have cl (i : ι) (z : E ⊗[F] D) (d : D) :
-      c i ((1 ⊗ₜ[F] d) * z) = d * c i z := by
-    induction z using TensorProduct.induction_on with
-    | zero => simp
-    | tmul x d' =>
-      simp [Algebra.TensorProduct.tmul_mul_tmul, ct]
-    | add x y hx hy => simp [mul_add, hx, hy]
-  let support (z : E ⊗[F] D) := Finset.univ.filter fun i => c i z ≠ 0
-  have member_iff (z : E ⊗[F] D) (i : ι) : i ∈ support z ↔ c i z ≠ 0 := by
-    simp [support]
-  apply isSimpleRing_iff_isTwoSided_imp.mpr
-  refine ⟨inferInstance, ?_⟩
-  intro I hI
-  let _ : I.IsTwoSided := hI
-  by_cases hb : I = ⊥
-  · exact Or.inl hb
-  right
-  obtain ⟨z, hz, hne⟩ : ∃ z ∈ I, z ≠ 0 := by
-    by_contra! h
-    apply hb
-    apply eq_bot_iff.mpr
-    intro x hx
-    rw [h x hx]
-    exact Ideal.zero_mem _
-  let P (n : ℕ) : Prop := ∃ z ∈ I, z ≠ 0 ∧ (support z).card = n
-  have hex : ∃ n, P n := ⟨_, z, hz, hne, rfl⟩
-  obtain ⟨z, hz, hne, hmin⟩ := Nat.find_spec hex
-  obtain ⟨j, hj⟩ : ∃ j, c j z ≠ 0 := by
-    by_contra! h
-    exact hne (by simpa only [h, TensorProduct.tmul_zero, Finset.sum_const_zero] using (expand z).symm)
-  let w := z * (1 ⊗ₜ[F] (c j z)⁻¹)
-  have hw : w ∈ I := I.mul_mem_right _ hz
-  have hcj : c j w = 1 := by
-    change c j (z * (1 ⊗ₜ[F] (c j z)⁻¹)) = 1
-    rw [cr, mul_inv_cancel₀ hj]
-  have hsw : support w = support z := by
-    ext i
-    rw [member_iff, member_iff]
-    change c i (z * (1 ⊗ₜ[F] (c j z)⁻¹)) ≠ 0 ↔ c i z ≠ 0
-    rw [cr]
-    simp [hj]
-  have hcomm (d : D) : (1 ⊗ₜ[F] d) * w - w * (1 ⊗ₜ[F] d) = 0 := by
-    let v := (1 ⊗ₜ[F] d) * w - w * (1 ⊗ₜ[F] d)
-    by_contra hzero
-    have hv : v ∈ I := I.sub_mem (I.mul_mem_left _ hw) (I.mul_mem_right _ hw)
-    have hsubset : support v ⊆ support w := by
-      intro i hi
-      rw [member_iff] at hi
-      change c i ((1 ⊗ₜ[F] d) * w - w * (1 ⊗ₜ[F] d)) ≠ 0 at hi
-      rw [map_sub, cl i w d, cr i w d] at hi
-      rw [member_iff]
-      intro h
-      apply hi
-      rw [h, mul_zero, zero_mul, sub_self]
-    have hstrict : support v ⊂ support w := by
-      apply Finset.ssubset_iff_subset_ne.mpr
-      refine ⟨hsubset, fun he => ?_⟩
-      have hjw : j ∈ support w := (member_iff _ _).2 (by simp [hcj])
-      have hjv := (member_iff v j).1 (he.symm ▸ hjw)
-      exact hjv (by simp [v, cl, cr, hcj])
-    have hlt := Finset.card_lt_card hstrict
-    rw [hsw, hmin] at hlt
-    exact Nat.find_min hex hlt ⟨v, hv, hzero, rfl⟩
-  have hcentral (i : ι) : c i w ∈ Subalgebra.center F D := by
-    rw [Subalgebra.mem_center_iff]
-    intro d
-    have h := congrArg (c i) (hcomm d)
-    simpa only [map_sub, cl, cr, map_zero, sub_eq_zero] using h
-  have hlift (i : ι) : ∃ a : F, algebraMap F D a = c i w :=
-    (Algebra.IsCentral.out (K := F) (D := D) (hcentral i))
-  choose a ha using hlift
-  have hscalar : w = algebraMap E (E ⊗[F] D) (∑ i, a i • b i) := by
-    rw [← expand w, map_sum]
-    apply Finset.sum_congr rfl
-    intro i _
-    rw [← ha i, Algebra.algebraMap_eq_smul_one, ← TensorProduct.smul_tmul]
-    rfl
-  have hscalar0 : (∑ i, a i • b i) ≠ 0 := by
-    intro he
-    have hw0 : w = 0 := by simp [hscalar, he]
-    exact one_ne_zero (hcj.symm.trans (by simp [hw0]))
-  apply Ideal.eq_top_of_isUnit_mem I hw
-  rw [hscalar]
-  exact (isUnit_iff_ne_zero.mpr hscalar0).map (algebraMap E (E ⊗[F] D))
-
-/-- A finite scalar extension of degree coprime to the dimension of a
-central division algebra leaves it a division algebra. -/
-theorem isUnit_tensor_of_coprime_degree {F E D : Type*}
-    [Field F] [Field E] [Algebra F E] [FiniteDimensional F E]
-    [DivisionRing D] [Algebra F D] [Algebra.IsCentral F D] [FiniteDimensional F D]
-    (hcop : Nat.Coprime (Module.finrank F E) (Module.finrank F D)) :
-    ∀ x : E ⊗[F] D, x ≠ 0 → IsUnit x := by
-  classical
-  let A := E ⊗[F] D
-  let _ : IsSimpleRing A := simple_tensor_of_central_division
-  let _ : FiniteDimensional E A := Module.Finite.of_basis
-    ((Module.Free.chooseBasis F D).baseChange E)
-  let _ : IsArtinianRing A := IsArtinianRing.of_finite E A
-  obtain ⟨n, hn, B, _, _, _, ⟨e⟩⟩ := IsSimpleRing.exists_algEquiv_matrix_divisionRing_finite E A
-  let _ : Nonempty (Fin n) := ⟨⟨0, Nat.pos_of_ne_zero (NeZero.ne n)⟩⟩
-  have hd : n ∣ Module.finrank F E := by
-    simpa only [Fintype.card_fin] using matrix_size_dvd_extension_degree e
-  have hnD : n ∣ Module.finrank F D := by
-    have he := e.toLinearEquiv.finrank_eq
-    change Module.finrank E (E ⊗[F] D) = _ at he
-    rw [finrank_scalar_extension, Module.finrank_matrix, Fintype.card_fin] at he
-    exact ⟨n * Module.finrank E B, by rw [he, mul_assoc]⟩
-  have hone := Nat.eq_one_of_dvd_coprimes hcop hd hnD
-  subst n
-  intro x hx
-  have he : e x ≠ 0 := by simpa only [map_zero] using e.injective.ne hx
-  let scalar : B →+* Matrix (Fin 1) (Fin 1) B := Matrix.scalar (Fin 1)
-  have hscalar : scalar (e x 0 0) = e x := by
-    ext i j
-    have hi : i = 0 := Subsingleton.elim _ _
-    have hj : j = 0 := Subsingleton.elim _ _
-    subst i
-    subst j
-    simp [scalar, Matrix.scalar_apply]
-  have hnz : e x 0 0 ≠ 0 := by
-    intro hz
-    exact he (hscalar.symm.trans (by rw [hz, map_zero]))
-  have hu : IsUnit (e x) := hscalar ▸ (isUnit_iff_ne_zero.mpr hnz).map scalar
-  simpa only [AlgEquiv.coe_toAlgHom, AlgEquiv.symm_apply_apply] using hu.map e.symm.toAlgHom
-
-
 /-- Scalar extension of a matrix algebra over the base field acts on its
 coefficient algebra. -/
 noncomputable def tensorMatrixEquiv {F E D ι : Type*}
@@ -296,25 +82,6 @@ noncomputable def tensorMatrixEquiv {F E D ι : Type*}
         simp [Matrix.algebraMap_matrix_apply]
       · simp [Matrix.algebraMap_matrix_apply, h])
   exact i.trans (j.trans kE)
-
-/-- If a matrix presentation has a central division coefficient algebra of
-two-power dimension, an odd-degree extension keeps the same matrix size and
-the scalar-extended coefficient algebra is still division. -/
-theorem matrix_presentation_preserved_of_odd_degree {F E A D ι : Type*}
-    [Field F] [Field E] [Algebra F E] [FiniteDimensional F E]
-    [Ring A] [Algebra F A] [DivisionRing D] [Algebra F D]
-    [Algebra.IsCentral F D] [FiniteDimensional F D] [Fintype ι] [DecidableEq ι]
-    (e : A ≃ₐ[F] Matrix ι ι D) (k : ℕ) (hk : Module.finrank F D = 2 ^ k)
-    (hodd : Odd (Module.finrank F E)) :
-    Nonempty ((E ⊗[F] A) ≃ₐ[E] Matrix ι ι (E ⊗[F] D)) ∧
-      ∀ x : E ⊗[F] D, x ≠ 0 → IsUnit x := by
-  constructor
-  · exact ⟨(Algebra.TensorProduct.congr (AlgEquiv.refl : E ≃ₐ[E] E) e).trans tensorMatrixEquiv⟩
-  · apply isUnit_tensor_of_coprime_degree
-    rw [hk]
-    apply Nat.prime_two.coprime_pow_of_not_dvd
-    rw [Nat.dvd_iff_mod_eq_zero, Nat.odd_iff.mp hodd]
-    decide
 
 /-- Over an infinite field, a polynomial tensor product with a division
 algebra has no zero divisors. Nonzero coordinates from two factors can be
@@ -712,22 +479,6 @@ noncomputable def evenDiagonalEquivBaseChange {I : Type*} [Fintype I] [Decidable
       even (QuadraticMap.weightedSumSquares E (fun i => algebraMap F E (a i))) :=
   (evenEquivBaseChange (E := E) (QuadraticMap.weightedSumSquares F a)).trans
     (evenEquivOfIsometry (KaplanskyNineWittBaseChange.baseChangeDiagonal (E := E) a))
-
-/-- Under an odd-degree scalar extension, an even Clifford algebra with a
-central division coefficient algebra of two-power dimension retains its
-matrix size and its division coefficient property. -/
-theorem evenDiagonal_presentation_of_odd_degree {I D ι : Type*}
-    [Fintype I] [DecidableEq I] [Fintype ι] [DecidableEq ι]
-    [DivisionRing D] [Algebra F D] [Algebra.IsCentral F D] [FiniteDimensional F D]
-    [FiniteDimensional F E]
-    (a : I → F) (e : even (QuadraticMap.weightedSumSquares F a) ≃ₐ[F] Matrix ι ι D)
-    (k : ℕ) (hk : Module.finrank F D = 2 ^ k) (hodd : Odd (Module.finrank F E)) :
-    Nonempty (even (QuadraticMap.weightedSumSquares E (fun i => algebraMap F E (a i))) ≃ₐ[E]
-      Matrix ι ι (E ⊗[F] D)) ∧
-      ∀ x : E ⊗[F] D, x ≠ 0 → IsUnit x := by
-  obtain ⟨⟨m⟩, h⟩ := KaplanskyNineCliffordIndex.matrix_presentation_preserved_of_odd_degree
-    (E := E) e k hk hodd
-  exact ⟨⟨(evenDiagonalEquivBaseChange (E := E) a).symm.trans m⟩, h⟩
 
 /-- Under a unirational scalar extension, an even Clifford algebra presented
 over a central division coefficient algebra retains the matrix size and
@@ -1546,35 +1297,6 @@ theorem square_root_of_matrix_embedding_equal_dim [FiniteDimensional F A]
 
 end MatrixSize
 
-/-- The quaternion exclusion appearing in the Kaplansky reduction is
-equivalent to a Clifford index of at least four, measured by the dimension
-of the division algebra in the Wedderburn presentation. -/
-theorem even_nine_quaternion_obstruction_iff (a : Fin 9 → F) (ha : a 0 ≠ 0)
-    {D : Type*} [DivisionRing D] [Algebra F D] [FiniteDimensional F D] [Algebra.IsCentral F D]
-    {m : ℕ} [NeZero m]
-    (e : even (weightedSumSquares F a) ≃ₐ[F] Matrix (Fin m) (Fin m) D) :
-    (∀ p q : F, p ≠ 0 → q ≠ 0 →
-      IsEmpty (even (weightedSumSquares F a) ≃ₐ[F]
-        Matrix (Fin 8) (Fin 8) (QuaternionAlgebra F p 0 q))) ↔
-      16 ≤ Module.finrank F D := by
-  refine ⟨fun h => even_nine_division_finrank_ge_sixteen a ha h e, ?_⟩
-  intro hdim p q _ _
-  constructor
-  intro g
-  let f := e.symm.trans g
-  let _ : Nonempty (Fin m) := ⟨⟨0, Nat.pos_of_ne_zero (NeZero.ne m)⟩⟩
-  have hb : m * Module.finrank F D ≤ 32 := by
-    simpa [QuaternionAlgebra.finrank_eq_four] using
-      columns_finrank_le_of_matrix_embedding f.toAlgHom f.injective
-  have he := e.toLinearEquiv.finrank_eq
-  rw [even_nine_finrank a ha, Module.finrank_matrix, Fintype.card_fin] at he
-  have hm : 8 ≤ m := by
-    have h := Nat.mul_le_mul_left m hb
-    rw [← mul_assoc, ← he] at h
-    omega
-  have h := (Nat.mul_le_mul_right (Module.finrank F D) hm).trans hb
-  omega
-
 end KaplanskyNineQuaternionObstruction
 
 /- Polynomial descent for a square-central element over a rational function field. -/
@@ -1716,54 +1438,6 @@ private theorem coefficients_of_polynomial_roots (a b : D) (c : I → D)
     have h := congrArg (fun P : D[X] => P.coeff 0) (hVV i j hij)
     rw [hVconst i, hVconst j] at h
     simpa [y'] using h
-
-/-- Descend across a single rational variable. The coefficient of its square
-becomes a new anticommuting generator, and the remaining central part stays
-represented by a square. Existing generators are carried along. -/
-theorem peel_variable [NoZeroDivisors B]
-    (f : D[X] →+* B) (hf : Function.Injective f) (w : B) (a b : D)
-    (hw : w * w = f (C b * X ^ 2 + C a))
-    (hwc : ∀ z : B, Commute (f (C b * X ^ 2 + C a)) z)
-    (d n : D[X]) (hd : d ≠ 0) (hdc : ∀ z : B, Commute (f d) z)
-    (hn : w * f d = f n)
-    (y : I → D) (c : I → D)
-    (hys : ∀ i, y i * y i = c i)
-    (hyc : ∀ i (z : B), Commute (f (C (c i))) z)
-    (hyw : ∀ i, f (C (y i)) * w = -(w * f (C (y i))))
-    (hyy : ∀ i j, i ≠ j → y i * y j = -(y j * y i)) :
-    ∃ (u v : D) (y' : I → D),
-      u * u = a ∧ v * v = b ∧ u * v = -(v * u) ∧
-      (∀ i, y' i * y' i = c i) ∧
-      (∀ i, y' i * u = -(u * y' i) ∧ y' i * v = -(v * y' i)) ∧
-      ∀ i j, i ≠ j → y' i * y' j = -(y' j * y' i) := by
-  obtain ⟨p, U, V, hp, hU, hV⟩ := conjugate_into_polynomials f w _ hw d n hd hdc hn (fun i => C (y i)) hyw
-  have hP : f p ≠ 0 := (map_ne_zero_iff f hf).2 hp
-  have cancel {x y : B} (h : f p * x = f p * y) : x = y := by
-    apply sub_eq_zero.mp
-    apply (mul_eq_zero.mp (show f p * (x - y) = 0 by rw [mul_sub, h, sub_self])).resolve_left hP
-  have transport_square (x : B) (Y k : D[X])
-      (hx : x * f p = f p * f Y) (hs : x * x = f k)
-      (hc : Commute (f k) (f p)) : Y * Y = k := by
-    apply hf
-    apply cancel
-    rw [map_mul, ← mul_assoc, ← hx, mul_assoc, ← hx, ← mul_assoc, hs, hc.eq]
-  have transport_anti (x y₀ : B) (Y Z : D[X])
-      (hx : x * f p = f p * f Y) (hy : y₀ * f p = f p * f Z)
-      (ha : x * y₀ = -(y₀ * x)) : Y * Z = -(Z * Y) := by
-    apply hf
-    apply cancel
-    rw [map_neg, map_mul, map_mul, mul_neg, ← mul_assoc, ← mul_assoc, ← hx, ← hy,
-      mul_assoc, mul_assoc, ← hy, ← hx, ← mul_assoc, ← mul_assoc, ← neg_mul, ← ha]
-  have hUs := transport_square w U _ hU hw (hwc _)
-  have hVs (i : I) : V i * V i = C (c i) := by
-    apply transport_square _ _ _ (hV i) _ (hyc i _)
-    rw [← map_mul, ← map_mul, hys]
-  have hVU (i : I) : V i * U = -(U * V i) :=
-    transport_anti _ _ _ _ (hV i) hU (hyw i)
-  have hVV (i j : I) (hij : i ≠ j) : V i * V j = -(V j * V i) := by
-    apply transport_anti _ _ _ _ (hV i) (hV j)
-    rw [← map_mul, ← map_mul, ← map_mul, ← map_neg, hyy i j hij, map_neg, map_mul]
-  exact coefficients_of_polynomial_roots a b c U V hUs hVs hVU hVV
 
 /-- A finite anticommuting family of elements with central polynomial
 squares can be conjugated into the coefficient-polynomial ring. -/
@@ -2097,7 +1771,6 @@ private theorem units_of_generators
   exact KaplanskyNineCliffordIndex.isUnit_unirational_tensor (J := J)
     (e.symm.trans ht.aevalEquivField.symm).toAlgHom
 
-set_option maxHeartbeats 1600000 in
 /-- If a diagonal quadratic polynomial has a square root in the rational
 extension of a division algebra, its nonconstant diagonal coefficients have
 pairwise anticommuting square roots in the original division algebra. The
@@ -2312,130 +1985,6 @@ open KaplanskyNineEvenCliffordBaseChange KaplanskyNineHyperbolicClifford
 open KaplanskyNineQuaternionObstruction
 open scoped TensorProduct Polynomial
 
-private theorem matrix_embedding_after_rational_baseChange
-    {F E L D G J : Type*} [Field F] [Field E] [Field L] [Field G]
-    [Algebra F E] [Algebra E L] [Algebra F L] [IsScalarTower F E L]
-    [Invertible (2 : F)] [Invertible (2 : E)] [Invertible (2 : L)]
-    [Algebra F G] [Algebra (MvPolynomial J F) G] [IsScalarTower F (MvPolynomial J F) G]
-    [IsFractionRing (MvPolynomial J F) G]
-    (emb : E →ₐ[F] G)
-    [DivisionRing D] [Algebra F D] [FiniteDimensional F D] [Algebra.IsCentral F D]
-    (a : Fin 9 → F) {m : ℕ}
-    (e : even (weightedSumSquares F a) ≃ₐ[F] Matrix (Fin m) (Fin m) D)
-    (p q : L)
-    (g : even (weightedSumSquares L (fun i => algebraMap F L (a i))) ≃ₐ[L]
-      Matrix (Fin 8) (Fin 8) (QuaternionAlgebra L p 0 q)) :
-    (∃ k : Matrix (Fin m) (Fin m) (E ⊗[F] D) →ₐ[E]
-        Matrix (Fin 8) (Fin 8) (QuaternionAlgebra L p 0 q),
-      Function.Injective k) ∧
-      ∀ x : E ⊗[F] D, x ≠ 0 → IsUnit x := by
-  obtain ⟨⟨u⟩, hu⟩ := evenDiagonal_presentation_of_unirational (J := J) a e emb
-  let aE := fun i => algebraMap F E (a i)
-  let AE := even (weightedSumSquares E aE)
-  let AL := even (weightedSumSquares L (fun i => algebraMap F L (a i)))
-  let v : (L ⊗[E] AE) ≃ₐ[L] AL :=
-    (evenDiagonalEquivBaseChange (E := L) aE).trans
-      (evenEquivOfIsometry (QuadraticForm.weightedSumSquaresCongr (by
-        funext i
-        exact (IsScalarTower.algebraMap_apply F E L (a i)).symm)))
-  let f : AE →ₐ[E] AL :=
-    (v.restrictScalars E).toAlgHom.comp Algebra.TensorProduct.includeRight
-  have hf : Function.Injective f :=
-    v.injective.comp (Algebra.TensorProduct.includeRight_injective (algebraMap E L).injective)
-  let k := (g.restrictScalars E).toAlgHom.comp (f.comp u.symm.toAlgHom)
-  have hk : Function.Injective k := g.injective.comp (hf.comp u.symm.injective)
-  exact ⟨⟨k, hk⟩, hu⟩
-
-/-- If the base Clifford index is at least eight, a quadratic extension of a
-purely transcendental extension cannot lower it to two. The target algebra
-in the reduction would admit a column representation of insufficient dimension. -/
-theorem high_index_quaternion_exclusion
-    {F E L D G J : Type*} [Field F] [Field E] [Field L] [Field G]
-    [Algebra F E] [Algebra E L] [Algebra F L] [IsScalarTower F E L]
-    [Invertible (2 : F)] [Invertible (2 : E)] [Invertible (2 : L)]
-    [Algebra F G] [Algebra (MvPolynomial J F) G] [IsScalarTower F (MvPolynomial J F) G]
-    [IsFractionRing (MvPolynomial J F) G]
-    (emb : E →ₐ[F] G) [FiniteDimensional E L] (hEL : Module.finrank E L ≤ 2)
-    [DivisionRing D] [Algebra F D] [FiniteDimensional F D] [Algebra.IsCentral F D]
-    (a : Fin 9 → F) (ha : a 0 ≠ 0) {m : ℕ} [NeZero m]
-    (e : even (weightedSumSquares F a) ≃ₐ[F] Matrix (Fin m) (Fin m) D)
-    (hD : 64 ≤ Module.finrank F D) (p q : L) :
-    IsEmpty (even (weightedSumSquares L (fun i => algebraMap F L (a i))) ≃ₐ[L]
-      Matrix (Fin 8) (Fin 8) (QuaternionAlgebra L p 0 q)) := by
-  constructor
-  intro g
-  obtain ⟨⟨k, hk⟩, hu⟩ := matrix_embedding_after_rational_baseChange (J := J) emb a e p q g
-  let B := E ⊗[F] D
-  let _ : FiniteDimensional E B := Module.Finite.of_basis ((Module.Free.chooseBasis F D).baseChange E)
-  let _ : NoZeroDivisors B := ⟨by
-    intro x y h
-    by_cases hx : x = 0
-    · exact Or.inl hx
-    · exact Or.inr ((hu x hx).mul_left_cancel (h.trans (mul_zero x).symm))⟩
-  let _ : IsDomain B := NoZeroDivisors.to_isDomain B
-  let _ : DivisionRing B := divisionRingOfFiniteDimensional E B
-  let _ : Nonempty (Fin m) := ⟨⟨0, Nat.pos_of_ne_zero (NeZero.ne m)⟩⟩
-  let Q := QuaternionAlgebra L p 0 q
-  let _ : FiniteDimensional E Q := Module.Finite.trans L Q
-  have hQ : Module.finrank E Q = Module.finrank E L * 4 := by
-    rw [← Module.finrank_mul_finrank E L Q, QuaternionAlgebra.finrank_eq_four]
-  have hc := columns_finrank_le_of_matrix_embedding k hk
-  rw [Fintype.card_fin, Fintype.card_fin, Module.finrank_baseChange, hQ] at hc
-  have hr : m * m * Module.finrank F D = 256 := by
-    have h := e.toLinearEquiv.finrank_eq
-    rw [even_nine_finrank a ha, Module.finrank_matrix, Fintype.card_fin] at h
-    exact h.symm
-  have hpos : 0 < m := Nat.pos_of_ne_zero (NeZero.ne m)
-  have hle : m * Module.finrank F D ≤ 64 := by omega
-  have hm : m ≤ 1 := by nlinarith
-  have hm1 : m = 1 := by omega
-  simp [hm1] at hr hle
-  omega
-
-/-- In the index-four case, the alleged quaternion matrix presentation forces
-the chart radicand to have a square root in the rationally extended division algebra. -/
-theorem index_four_radicand_square
-    {F E L D G J : Type*} [Field F] [Field E] [Field L] [Field G]
-    [Algebra F E] [Algebra E L] [Algebra F L] [IsScalarTower F E L]
-    [Invertible (2 : F)] [Invertible (2 : E)] [Invertible (2 : L)]
-    [Algebra F G] [Algebra (MvPolynomial J F) G] [IsScalarTower F (MvPolynomial J F) G]
-    [IsFractionRing (MvPolynomial J F) G]
-    (emb : E →ₐ[F] G) [FiniteDimensional E L] (hEL : Module.finrank E L ≤ 2)
-    [DivisionRing D] [Algebra F D] [FiniteDimensional F D] [Algebra.IsCentral F D]
-    (a : Fin 9 → F)
-    (e : even (weightedSumSquares F a) ≃ₐ[F] Matrix (Fin 4) (Fin 4) D)
-    (hD : Module.finrank F D = 16) (p q : L)
-    (g : even (weightedSumSquares L (fun i => algebraMap F L (a i))) ≃ₐ[L]
-      Matrix (Fin 8) (Fin 8) (QuaternionAlgebra L p 0 q))
-    (δ : E) (z : L) (hz : z ^ 2 = algebraMap E L δ) :
-    ∃ w : E ⊗[F] D, w * w = algebraMap E (E ⊗[F] D) δ := by
-  obtain ⟨⟨k, hk⟩, hu⟩ := matrix_embedding_after_rational_baseChange (J := J) emb a e p q g
-  let B := E ⊗[F] D
-  let _ : FiniteDimensional E B :=
-    Module.Finite.of_basis ((Module.Free.chooseBasis F D).baseChange E)
-  let _ : NoZeroDivisors B := ⟨by
-    intro x y h
-    by_cases hx : x = 0
-    · exact Or.inl hx
-    · exact Or.inr ((hu x hx).mul_left_cancel (h.trans (mul_zero x).symm))⟩
-  let _ : IsDomain B := NoZeroDivisors.to_isDomain B
-  let _ : DivisionRing B := divisionRingOfFiniteDimensional E B
-  let Q := QuaternionAlgebra L p 0 q
-  let _ : FiniteDimensional E Q := Module.Finite.trans L Q
-  have hQ : Module.finrank E Q = Module.finrank E L * 4 := by
-    rw [← Module.finrank_mul_finrank E L Q, QuaternionAlgebra.finrank_eq_four]
-  have hB : Module.finrank E B = 16 := (Module.finrank_baseChange ..).trans hD
-  have hle := columns_finrank_le_of_matrix_embedding k hk
-  have hrank : Fintype.card (Fin 4) * Module.finrank E B =
-      Fintype.card (Fin 8) * Module.finrank E Q := by
-    rw [Fintype.card_fin, Fintype.card_fin, hB, hQ]
-    rw [Fintype.card_fin, Fintype.card_fin, hB, hQ] at hle
-    omega
-  let r : Q := algebraMap L Q z
-  have hr : r * r = algebraMap E Q δ := by
-    rw [IsScalarTower.algebraMap_apply E L Q, ← hz, pow_two, map_mul]
-  exact square_root_of_matrix_embedding_equal_dim k hk hrank δ r hr
-
 /-- A field generated by algebraically independent chart coordinates and a
 square root of an element of their rational function field has degree at most
 two over that rational function field. -/
@@ -2461,44 +2010,6 @@ private theorem chart_finrank_le_two {F L J : Type*} [Field F] [Field L] [Algebr
   refine ⟨FiniteDimensional.of_injective e.symm.toLinearMap e.symm.injective, ?_⟩
   rw [← e.toLinearEquiv.finrank_eq, IntermediateField.adjoin.finrank hi]
   simpa [P] using Polynomial.natDegree_le_of_dvd (minpoly.dvd E z hpz) hpm.ne_zero
-
-/-- The high-index case of the quaternion obstruction in the ten-dimensional
-quadric chart, with the chart coordinates used in the reduction. -/
-theorem high_index_quaternion_exclusion_chart
-    {F L D : Type*} [Field F] [Field L] [Algebra F L] [Invertible (2 : F)]
-    [DivisionRing D] [Algebra F D] [FiniteDimensional F D] [Algebra.IsCentral F D]
-    (a : Fin 9 → F) (ha : a 0 ≠ 0) {m : ℕ} [NeZero m]
-    (e : even (weightedSumSquares F a) ≃ₐ[F] Matrix (Fin m) (Fin m) D)
-    (hD : 64 ≤ Module.finrank F D) (b : Fin 10 → F) (hb : b 9 ≠ 0)
-    (t : Fin 8 → L) (z : L) (ht : AlgebraicIndependent F t)
-    (hz : (∑ i : Fin 8, algebraMap F L (b i.castSucc.castSucc) * t i ^ 2) +
-      algebraMap F L (b 8) + algebraMap F L (b 9) * z ^ 2 = 0)
-    (hgen : IntermediateField.adjoin F (Set.range t ∪ {z}) = ⊤) (p q : L) :
-    IsEmpty (even (weightedSumSquares L (fun i => algebraMap F L (a i))) ≃ₐ[L]
-      Matrix (Fin 8) (Fin 8) (QuaternionAlgebra L p 0 q)) := by
-  let E := IntermediateField.adjoin F (Set.range t)
-  let t' (i : Fin 8) : E := ⟨t i, IntermediateField.subset_adjoin F (Set.range t) ⟨i, rfl⟩⟩
-  let δ : E := -((algebraMap F E (b 9))⁻¹) *
-    ((∑ i : Fin 8, algebraMap F E (b i.castSucc.castSucc) * t' i ^ 2) + algebraMap F E (b 8))
-  have hδ : z ^ 2 = algebraMap E L δ := by
-    have hbnz : algebraMap F L (b 9) ≠ 0 :=
-      (map_ne_zero_iff _ (algebraMap F L).injective).mpr hb
-    apply mul_left_cancel₀ hbnz
-    simp only [δ, map_mul, map_neg, map_inv₀, map_add, map_sum, map_pow,
-      ← IsScalarTower.algebraMap_apply]
-    change _ = algebraMap F L (b 9) * (-(algebraMap F L (b 9))⁻¹ * _)
-    simp only [← mul_assoc, mul_neg, mul_inv_cancel₀ hbnz, neg_one_mul]
-    simpa [t', add_eq_zero_iff_eq_neg, add_comm] using hz
-  obtain ⟨hfinite, hf⟩ := chart_finrank_le_two t z δ hδ hgen
-  have htwoE : (2 : E) ≠ 0 := by
-    simpa only [map_ofNat] using (map_ne_zero_iff _ (algebraMap F E).injective).mpr
-      (Invertible.ne_zero (2 : F))
-  have htwoL : (2 : L) ≠ 0 := by
-    simpa only [map_ofNat] using (map_ne_zero_iff _ (algebraMap F L).injective).mpr
-      (Invertible.ne_zero (2 : F))
-  let _ := invertibleOfNonzero htwoE
-  let _ := invertibleOfNonzero htwoL
-  exact high_index_quaternion_exclusion (J := Fin 8) ht.aevalEquivField.symm.toAlgHom hf a ha e hD p q
 
 end KaplanskyNineQuadricClifford
 
@@ -2736,9 +2247,7 @@ theorem OMA.solution : OMA.R_KaplanskyUInvariant_u_invariant_values_variants_nin
     have hb'c (i : Fin 8) : b' i.castSucc.castSucc = b i.castSucc.castSucc := by
       simp only [b', Function.comp_apply]
       congr 1
-      apply Equiv.swap_apply_of_ne_of_ne
-      · intro h; have := congrArg Fin.val h; simp at this; omega
-      · intro h; have := congrArg Fin.val h; simp at this; omega
+      apply Equiv.swap_apply_of_ne_of_ne <;> (intro h; have := congrArg Fin.val h; simp at this; omega)
     have hb8L : algebraMap K L (b 8) ≠ 0 :=
       (map_ne_zero_iff _ (algebraMap K L).injective).mpr (hb 8)
     have key : (∑ i : Fin 8, algebraMap K L (b i.castSucc.castSucc) *

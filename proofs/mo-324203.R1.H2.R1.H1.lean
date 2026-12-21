@@ -1,5 +1,6 @@
 import OMAReductions.R_mo_324203_R1_H2_R1
 import Mathlib
+open OMA.R_mo_324203_R1_H2_R1 (cut_count)
 
 /-!
 For the asymptotic enumeration of rooted unlabeled trees, see Richard Otter,
@@ -43,48 +44,6 @@ private theorem comb_size (n : ℕ) : (comb n).size = n + 1 := by
   induction n with
   | zero => rfl
   | succ n ih => simp [comb, Tower.size, ih]
-
-private def lowerComb (n : ℕ) : Tower := .pow .var (comb n)
-
-private noncomputable def towerIntegral (t : Tower) : ℝ :=
-  ∫ x in Ioc (0 : ℝ) 1, t.eval x
-
-private theorem integral_of_tower (t : Tower) :
-    integral01 (fun x : Dom => t.eval x) = towerIntegral t := by
-  unfold integral01 towerIntegral
-  apply setIntegral_congr_fun measurableSet_Ioc
-  intro x hx
-  simp [hx]
-
-private theorem one_integrable : IntegrableOn (fun _ : ℝ => (1 : ℝ)) (Ioc 0 1) :=
-  integrableOn_const (measure_Ioc_lt_top.ne)
-
-private theorem tower_integrable (t : Tower) : IntegrableOn t.eval (Ioc (0 : ℝ) 1) := by
-  apply one_integrable.mono'
-    ((eval_continuous t).aestronglyMeasurable measurableSet_Ioc)
-  filter_upwards [ae_restrict_mem (μ := volume) (s := Ioc (0 : ℝ) 1) measurableSet_Ioc] with x hx
-  simpa only [Real.norm_eq_abs, abs_of_nonneg (hx.1.le.trans (eval_bounds t hx).1)] using
-    (eval_bounds t hx).2
-
-private theorem integral_one : (∫ _ : ℝ in Ioc (0 : ℝ) 1, (1 : ℝ)) = 1 := by
-  simp
-
-private theorem integral_variable : (∫ x : ℝ in Ioc (0 : ℝ) 1, x) = 1/2 := by
-  rw [← intervalIntegral.integral_of_le zero_le_one, integral_id]
-  norm_num
-
-private theorem tower_integral_bounds (t : Tower) :
-    1/2 ≤ towerIntegral t ∧ towerIntegral t ≤ 1 := by
-  have aeBounds : ∀ᵐ x ∂(volume.restrict (Ioc (0 : ℝ) 1)), x ≤ t.eval x ∧ t.eval x ≤ 1 := by
-    filter_upwards [ae_restrict_mem (μ := volume) (s := Ioc (0 : ℝ) 1) measurableSet_Ioc] with x hx
-    exact eval_bounds t hx
-  have hvar : IntegrableOn (fun x : ℝ => x) (Ioc 0 1) := by
-    apply ((continuous_id.intervalIntegrable (μ := volume) 0 1).1)
-  constructor
-  · rw [← integral_variable]
-    exact integral_mono_ae hvar (tower_integrable t) (aeBounds.mono fun _ h => h.1)
-  · rw [← integral_one]
-    exact integral_mono_ae (tower_integrable t) one_integrable (aeBounds.mono fun _ h => h.2)
 
 private theorem size_pos (t : Tower) : 0 < t.size := by
   cases t with
@@ -680,134 +639,9 @@ namespace PowerTowerPrefix
 
 open OMA.S_mo_324203
 
-/-- Use `a` as each successive exponent, starting from the variable. -/
-def repeatPow (a : Tower) : ℕ → Tower
-  | 0 => .var
-  | j + 1 => .pow (repeatPow a j) a
-
-private theorem repeat_size (a : Tower) (k : ℕ) : (repeatPow a k).size = 1 + k * a.size := by
-  induction k with
-  | zero => simp [repeatPow, Tower.size]
-  | succ k ih => simp [repeatPow, Tower.size, ih, Nat.succ_mul, Nat.add_assoc]
-
-private theorem repeat_eval (a : Tower) (k : ℕ) {x : ℝ} (hx : 0 ≤ x) :
-    (repeatPow a k).eval x = x ^ (a.eval x ^ k : ℝ) := by
-  induction k with
-  | zero => simp [repeatPow, Tower.eval]
-  | succ k ih =>
-    change (repeatPow a k).eval x ^ a.eval x = x ^ (a.eval x ^ (k + 1) : ℝ)
-    rw [ih, ← Real.rpow_mul hx, pow_succ]
-
-/-- Attach the two support-producing levels of the spine above an arbitrary tail. -/
-def attach (j k : ℕ) (tail : Tower) : Tower :=
-  let star := repeatPow .var j
-  .pow (repeatPow star k) (.pow star tail)
-
-theorem attach_size (j k : ℕ) (tail : Tower) :
-    (attach j k tail).size = tail.size + ((k + 1) * (j + 1) + 1) := by
-  unfold attach
-  dsimp only [Tower.size]
-  simp only [repeat_size, Tower.size, mul_one]
-  ring
-
-private theorem star_eval (j : ℕ) {x : ℝ} (hx : 0 ≤ x) :
-    (repeatPow .var j).eval x = x ^ (x ^ j : ℝ) := repeat_eval .var j hx
-
-private theorem step_eval (j k : ℕ) {x : ℝ} (hx : 0 ≤ x) :
-    (repeatPow (repeatPow .var j) k).eval x = x ^ (x ^ ((k : ℝ) * x ^ j) : ℝ) := by
-  rw [repeat_eval _ _ hx, star_eval _ hx, ← Real.rpow_natCast (x ^ (x ^ j : ℝ)) k,
-    ← Real.rpow_mul hx, mul_comm (x ^ j)]
-
-/-- This formula uses only the value of the tail at the given base. -/
-theorem attach_eval (j k : ℕ) (tail : Tower) {x : ℝ} (hx : 0 ≤ x) :
-    (attach j k tail).eval x = x ^ ((x ^ ((k : ℝ) * x ^ j)) * (x ^ (x ^ j * tail.eval x))) := by
-  change (repeatPow (repeatPow .var j) k).eval x ^ ((repeatPow .var j).eval x ^ tail.eval x) = _
-  rw [step_eval _ _ hx, star_eval _ hx, ← Real.rpow_mul hx, ← Real.rpow_mul hx]
-
-private theorem eval_one (t : Tower) : t.eval 1 = 1 := by
-  induction t with
-  | var => rfl
-  | pow a b ha hb => simpa [Tower.eval, ha, hb]
-
-/-- The transformation on functions determined by the two prescribed prefix levels. -/
-noncomputable def lift (j k : ℕ) (f : Dom → ℝ) (x : Dom) : ℝ :=
-  (x : ℝ) ^ (((x : ℝ) ^ ((k : ℝ) * (x : ℝ) ^ j)) * ((x : ℝ) ^ ((x : ℝ) ^ j * f x)))
-
-theorem lift_maps (n j k : ℕ) :
-    MapsTo (lift j k) (S n) (S (n + ((k + 1) * (j + 1) + 1))) := by
-  rintro f ⟨t, hsize, rfl⟩
-  refine ⟨attach j k t, ?_, ?_⟩
-  · rw [attach_size, hsize]
-  · funext x
-    exact (attach_eval j k t x.property.1.le).symm
-
-theorem lift_inj (n j k : ℕ) : InjOn (lift j k) (S n) := by
-  rintro f ⟨t, _, rfl⟩ g ⟨u, _, rfl⟩ eq
-  funext x
-  have hx : 0 < (x : ℝ) := x.property.1
-  have h := congrFun eq x
-  by_cases hx1 : (x : ℝ) = 1
-  · change t.eval (x : ℝ) = u.eval (x : ℝ)
-    rw [hx1, eval_one, eval_one]
-  · unfold lift at h
-    have outer := (Real.rpow_right_inj hx hx1).mp h
-    have coef : (x : ℝ) ^ ((k : ℝ) * (x : ℝ) ^ j) ≠ 0 := (Real.rpow_pos_of_pos hx _).ne'
-    have inner := (Real.rpow_right_inj hx hx1).mp (mul_left_cancel₀ coef outer)
-    exact mul_left_cancel₀ (pow_ne_zero _ hx.ne') inner
-
 end PowerTowerPrefix
 open Set Filter Finset
 open scoped Topology
-
-namespace PowerTowerRootCode
-
-open OMA.S_mo_324203 PowerTowerPrefix
-
-private theorem star_size (i : ℕ) : (repeatPow .var i).size = i + 1 := by
-  induction i with
-  | zero => rfl
-  | succ i ih => simp [repeatPow, Tower.size, ih]
-
-private theorem star_degree (i : ℕ) : (children (repeatPow .var i)).length = i := by
-  induction i with
-  | zero => rfl
-  | succ i ih => simp [repeatPow, children, ih]
-
-/-- The different possible root degrees give linearly many distinct tower functions. -/
-theorem samples_card_lower (n : ℕ) : n + 1 ≤ (SFinset (n + 2)).card := by
-  let t (i : Fin (n + 1)) := Tower.pow (repeatPow .var i) (repeatPow .var (n - i))
-  let label := fun i => code (t i)
-  have deg (i : Fin (n + 1)) : (childCodes (t i)).card = (i : ℕ) + 1 := by
-    change (((children (t i)).map code : List ℕ) : Multiset ℕ).card = _
-    rw [Multiset.coe_card, List.length_map]
-    change (children (repeatPow .var i)).length + 1 = _
-    rw [star_degree]
-  have distinct : Function.Injective label := by
-    intro i j eq
-    have h := congrArg Multiset.card ((code_eq_iff (t i) (t j)).mp eq)
-    rw [deg, deg] at h
-    exact Fin.ext (by omega)
-  have subset : (Finset.univ.image label) ⊆ codeFamily (n + 2) := by
-    intro k hk
-    obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hk
-    refine mem_codeFamily.mpr ⟨t i, ?_, rfl⟩
-    change (repeatPow .var i).size + (repeatPow .var (n - i)).size = n + 2
-    rw [star_size, star_size]
-    have hb := i.isLt
-    omega
-  have size := Finset.card_le_card subset
-  rw [card_image_of_injective _ distinct, card_univ, Fintype.card_fin, code_card] at size
-  exact size
-
-/-- This settles the sample-size condition of the first published hypothesis. -/
-theorem sample_count_tendsto : Tendsto (fun n => (sortedIntegrals n).length) atTop atTop := by
-  apply (tendsto_add_atTop_iff_nat 2).mp
-  apply tendsto_atTop_mono _ (tendsto_add_atTop_nat 1)
-  intro n
-  simp only [sortedIntegrals, Multiset.length_sort, Multiset.card_map, Finset.card]
-  exact samples_card_lower n
-
-end PowerTowerRootCode
 
 open Set
 
@@ -922,81 +756,6 @@ end PowerTowerCounting
 
 open Filter
 open scoped Topology
-
-namespace FixedSizeRatios
-
-/-- An exponential upper bound prevents an existing limit of the one-step ratios from being zero. -/
-theorem limit_pos {a : ℕ → ℝ} {ell : ℝ} (pos : ∀ n : ℕ, 0 < a (n + 1))
-    (upper : ∀ n, a n ≤ (4 : ℝ) ^ n)
-    (lim : Tendsto (fun n => a n / a (n + 1)) atTop (𝓝 ell)) : 0 < ell := by
-  by_contra! h
-  have small := lim.eventually_lt_const (show ell < (1/8 : ℝ) by linarith)
-  obtain ⟨N, hN⟩ := eventually_atTop.mp small
-  let M := N + 1
-  have posM : 0 < a M := pos N
-  have eight_le (n : ℕ) (hn : M ≤ n) : 8 * a n ≤ a (n + 1) := by
-    have hr := (div_lt_iff₀ (pos n)).mp (hN n (by dsimp [M] at hn; omega))
-    linarith
-  have exponential (k : ℕ) : a M * 8 ^ k ≤ a (M + k) := by
-    induction k with
-    | zero => simp
-    | succ k ih =>
-      calc
-        a M * 8 ^ (k + 1) = 8 * (a M * 8 ^ k) := by rw [pow_succ]; ring
-        _ ≤ 8 * a (M + k) := mul_le_mul_of_nonneg_left ih (by norm_num)
-        _ ≤ a (M + (k + 1)) := eight_le (M + k) (by omega)
-  have ratio_bdd (k : ℕ) : a M * 2 ^ k ≤ 4 ^ M := by
-    apply le_of_mul_le_mul_right _ (pow_pos (by norm_num : (0 : ℝ) < 4) k)
-    calc
-      (a M * 2 ^ k) * 4 ^ k = a M * 8 ^ k := by
-        rw [mul_assoc, ← mul_pow]; norm_num
-      _ ≤ a (M + k) := exponential k
-      _ ≤ 4 ^ (M + k) := upper _
-      _ = 4 ^ M * 4 ^ k := by rw [pow_add]
-  have hdiv := (tendsto_pow_atTop_atTop_of_one_lt (by norm_num : (1 : ℝ) < 2))
-  have hUnbounded : Tendsto (fun k : ℕ => a M * 2 ^ k) atTop atTop :=
-    (tendsto_const_mul_atTop_of_pos posM).mpr hdiv
-  have eventually_bad := hUnbounded.eventually (eventually_gt_atTop ((4 : ℝ) ^ M))
-  obtain ⟨k, hk⟩ := eventually_bad.exists
-  exact (not_lt_of_ge (ratio_bdd k)) hk
-
-/-- Longer fixed-size ratios converge by the telescoping product of shifted one-step ratios. -/
-theorem fixed_ratio_tendsto {a : ℕ → ℝ} {ell : ℝ} (pos : ∀ n : ℕ, 0 < a (n + 1))
-    (lim : Tendsto (fun n => a n / a (n + 1)) atTop (𝓝 ell)) (k : ℕ) :
-    Tendsto (fun n => a n / a (n + k)) atTop (𝓝 (ell ^ k)) := by
-  induction k with
-  | zero =>
-    simp only [Nat.add_zero, pow_zero]
-    apply tendsto_const_nhds.congr'
-    filter_upwards [eventually_gt_atTop (0 : ℕ)] with n hn
-    obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn.ne'
-    exact (div_self (pos n).ne').symm
-  | succ k ih =>
-    have shift : Tendsto (fun n => a (n + k) / a ((n + k) + 1)) atTop (𝓝 ell) :=
-      lim.comp (tendsto_add_atTop_nat k)
-    rw [pow_succ]
-    apply (ih.mul shift).congr'
-    filter_upwards [eventually_gt_atTop (0 : ℕ)] with n hn
-    have hz : a (n + k) ≠ 0 := by
-      obtain ⟨m, hm⟩ := Nat.exists_eq_succ_of_ne_zero (show n + k ≠ 0 by omega)
-      rw [hm]
-      exact (pos m).ne'
-    have hz' : a ((n + k) + 1) ≠ 0 := (pos _).ne'
-    change (a n / a (n + k)) * (a (n + k) / a ((n + k) + 1)) = a n / a ((n + k) + 1)
-    field_simp
-
-/-- A one-step ratio limit and a coarse count bound give every positive lower bound needed by
-an injection that increases the size by a fixed offset. -/
-theorem positive_ratios {a : ℕ → ℝ} {ell : ℝ} (pos : ∀ n : ℕ, 0 < a (n + 1))
-    (upper : ∀ n, a n ≤ (4 : ℝ) ^ n)
-    (lim : Tendsto (fun n => a n / a (n + 1)) atTop (𝓝 ell)) :
-    ∀ k : ℕ, ∃ δ > 0, ∀ᶠ n in atTop, δ ≤ a n / a (n + k) := by
-  intro k
-  have power : 0 < ell ^ k := pow_pos (limit_pos pos upper lim) k
-  refine ⟨ell ^ k / 2, by positivity, ?_⟩
-  exact (fixed_ratio_tendsto pos lim k).eventually_const_le (by linarith)
-
-end FixedSizeRatios
 
 open Set Filter Finset
 open scoped Topology
@@ -1144,24 +903,6 @@ end PowerTowerRootCode
 open Filter
 open scoped Topology
 
-namespace PowerTowerRootCode
-
-open OMA.S_mo_324203
-
-/-- The probability of a prescribed finite prefix tends to the product of its forest weights,
-conditional on convergence of the adjacent rooted-tree count ratio. -/
-theorem prefix_frequency (P : List (Multiset ℕ)) (h : ValidPrefix P) {ρ : ℝ}
-    (lim : Tendsto (fun n => ((codeFamily n).card : ℝ) / (codeFamily (n + 1)).card) atTop (𝓝 ρ)) :
-    Tendsto (fun n => ((prefixFamily P n).card : ℝ) / (codeFamily (n + prefixSize P)).card)
-      atTop (𝓝 (ρ ^ prefixSize P)) := by
-  have p (n : ℕ) : 0 < ((codeFamily (n + 1)).card : ℝ) := by
-    rw [code_card]
-    exact_mod_cast PowerTowerCounting.zz0f n
-  simp_rw [prefix_card P h]
-  exact FixedSizeRatios.fixed_ratio_tendsto p lim _
-
-end PowerTowerRootCode
-
 open Set Filter
 open scoped ENNReal BigOperators
 
@@ -1177,45 +918,6 @@ noncomputable def forestSize (F : SideForest) : ℕ := 1 + (F.1.map nodeSize).su
 
 /-- The weight of this level under the normalized rooted-tree generating series. -/
 noncomputable def forestWeight (ρ : ℝ≥0∞) (F : SideForest) : ℝ≥0∞ := ρ ^ forestSize F
-
-private theorem leaf_valid : Valid 1 := ⟨.var, rfl⟩
-
-private theorem leaf_size : nodeSize 1 = 1 := by
-  have h := zz00 leaf_valid
-  exact (code_congr (representative 1) Tower.var h).1
-
-/-- Inserting one leaf gives a bijection onto the side forests containing a leaf. -/
-def addLeaf : SideForest ≃ {F : SideForest // (1 : ℕ) ∈ F.1} where
-  toFun F := ⟨⟨1 ::ₘ F.1, by
-    intro i hi
-    rcases Multiset.mem_cons.mp hi with rfl | hi
-    · exact leaf_valid
-    · exact F.property i hi⟩, Multiset.mem_cons_self _ _⟩
-  invFun F := ⟨F.1.1.erase 1, fun i hi => F.1.property i (Multiset.mem_of_le (Multiset.erase_le ..) hi)⟩
-  left_inv F := Subtype.ext (Multiset.erase_cons_head _ _)
-  right_inv F := Subtype.ext (Subtype.ext (Multiset.cons_erase F.property))
-
-theorem weight_addLeaf (ρ : ℝ≥0∞) (F : SideForest) :
-    forestWeight ρ (addLeaf F).1 = ρ * forestWeight ρ F := by
-  unfold forestWeight forestSize
-  change ρ ^ (1 + (((1 : ℕ) ::ₘ F.1).map nodeSize).sum) = _
-  rw [Multiset.map_cons, Multiset.sum_cons, leaf_size, show 1 + (1 + (F.1.map nodeSize).sum) =
-    (1 + (F.1.map nodeSize).sum) + 1 by omega, pow_succ, mul_comm]
-
-/-- After normalization, an individual side forest contains a leaf with probability ρ. -/
-theorem leaf_mass (ρ : ℝ≥0∞) (norm : ∑' F : SideForest, forestWeight ρ F = 1) :
-    ∑' F : SideForest, (if (1 : ℕ) ∈ F.1 then forestWeight ρ F else 0) = ρ := by
-  let marked : Set SideForest := {F | (1 : ℕ) ∈ F.1}
-  calc
-    (∑' F : SideForest, (if (1 : ℕ) ∈ F.1 then forestWeight ρ F else 0)) =
-        ∑' F : marked, forestWeight ρ F := by
-      rw [_root_.tsum_subtype]
-      apply tsum_congr
-      intro F
-      by_cases h : (1 : ℕ) ∈ F.1 <;> simp [marked, h]
-    _ = ∑' F : SideForest, forestWeight ρ (addLeaf F).1 :=
-      (addLeaf.tsum_eq (fun F => forestWeight ρ F.1)).symm
-    _ = ρ := by simp_rw [weight_addLeaf, ENNReal.tsum_mul_left, norm, mul_one]
 
 end PowerTowerRootCode
 open Set Filter
@@ -1254,842 +956,40 @@ end PowerTowerRootCode
 open Filter
 open scoped Topology
 
-namespace FixedSizeRatios
-
-/-- The standard bound 4^n on the counts forces any adjacent ratio limit to be at least one quarter. -/
-theorem limit_ge_quarter {a : ℕ → ℝ} {ell : ℝ} (pos : ∀ n : ℕ, 0 < a (n + 1))
-    (upper : ∀ n, a n ≤ (4 : ℝ) ^ n)
-    (lim : Tendsto (fun n => a n / a (n + 1)) atTop (𝓝 ell)) : (1 / 4 : ℝ) ≤ ell := by
-  by_contra! h
-  have ell_pos := limit_pos pos upper lim
-  let δ := (ell + 1/4) / 2
-  have δpos : 0 < δ := by dsimp [δ]; linarith
-  have δsmall : δ < 1 / 4 := by dsimp [δ]; linarith
-  have δlarge : ell < δ := by dsimp [δ]; linarith
-  let c := 1 / δ
-  have c4 : 4 < c := (lt_div_iff₀ δpos).mpr (by linarith)
-  obtain ⟨N, hN⟩ := eventually_atTop.mp (lim.eventually_lt_const δlarge)
-  let M := N + 1
-  have posM : 0 < a M := pos N
-  have growth (n : ℕ) (hn : M ≤ n) : c * a n ≤ a (n + 1) := by
-    have h := (div_lt_iff₀ (pos n)).mp (hN n (by dsimp [M] at hn; omega))
-    dsimp only [c]
-    rw [one_div, ← div_eq_inv_mul]
-    apply (div_le_iff₀ δpos).mpr
-    simpa [mul_comm] using h.le
-  have exponential (k : ℕ) : a M * c ^ k ≤ a (M + k) := by
-    induction k with
-    | zero => simp
-    | succ k ih =>
-      calc
-        a M * c ^ (k + 1) = c * (a M * c ^ k) := by rw [pow_succ]; ring
-        _ ≤ c * a (M + k) := mul_le_mul_of_nonneg_left ih (by linarith)
-        _ ≤ a (M + (k + 1)) := growth (M + k) (by omega)
-  have impossible (k : ℕ) : a M * (c / 4) ^ k ≤ (4 : ℝ) ^ M := by
-    apply le_of_mul_le_mul_right _ (pow_pos (by norm_num : (0 : ℝ) < 4) k)
-    calc
-      (a M * (c / 4) ^ k) * 4 ^ k = a M * c ^ k := by
-        rw [mul_assoc, ← mul_pow, div_mul_cancel₀ _ (by norm_num : (4 : ℝ) ≠ 0)]
-      _ ≤ a (M + k) := exponential k
-      _ ≤ 4 ^ (M + k) := upper _
-      _ = 4 ^ M * 4 ^ k := by rw [pow_add]
-  have hum : Tendsto (fun k : ℕ => a M * (c / 4) ^ k) atTop atTop :=
-    (tendsto_const_mul_atTop_of_pos posM).mpr
-      (tendsto_pow_atTop_atTop_of_one_lt ((one_lt_div (by norm_num : (0 : ℝ) < 4)).mpr c4))
-  obtain ⟨k, hk⟩ := (hum.eventually (eventually_gt_atTop ((4 : ℝ) ^ M))).exists
-  exact ((impossible k).not_gt) hk
-
-end FixedSizeRatios
-
-
 open Finset Filter
 open scoped ENNReal BigOperators Topology
-
-namespace FiniteLeafConcentration
-
-/-- The sum of products over all sequences of a fixed length factors into a power. -/
-theorem tsum_weights {α : Type*} (w : α → ℝ≥0∞) (m : ℕ) :
-    (∑' f : Fin m → α, ∏ i, w (f i)) = (∑' a : α, w a) ^ m := by
-  induction m with
-  | zero =>
-    let e : PUnit.{1} ≃ (Fin 0 → α) :=
-      { toFun := fun _ i => i.elim0
-        invFun := fun _ => PUnit.unit
-        left_inv := fun _ => rfl
-        right_inv := fun f => funext (fun i => i.elim0) }
-    rw [← e.tsum_eq]
-    simp
-  | succ m ih =>
-    rw [← (Fin.consEquiv (fun _ : Fin (m + 1) => α)).tsum_eq, ENNReal.tsum_prod']
-    simp_rw [Fin.consEquiv_apply, Fin.prod_univ_succ, Fin.cons_zero, Fin.cons_succ,
-      ENNReal.tsum_mul_left, ih, ENNReal.tsum_mul_right]
-    rw [pow_succ, mul_comm]
-
-/-- The tilted product estimate used to bound the number of unmarked levels. -/
-theorem tilted_weights {α : Type*} (w : α → ℝ≥0∞) (marked : α → Prop) [DecidablePred marked]
-    (m : ℕ) (q : ℝ≥0∞) :
-    (∑' f : Fin m → α, (∏ i, w (f i)) * q ^ ((univ.filter fun i => marked (f i)).card)) =
-      (∑' a : α, w a * (if marked a then q else 1)) ^ m := by
-  rw [← tsum_weights (fun a => w a * (if marked a then q else 1)) m]
-  apply tsum_congr
-  intro f
-  rw [Finset.prod_mul_distrib]
-  congr 1
-  rw [Finset.prod_ite, Finset.prod_const, Finset.prod_const_one, mul_one]
-
-/-- The exponential moment contracts whenever the success probability is at least one quarter. -/
-theorem tilt_bound {α : Type*} (w : α → ℝ≥0∞) (marked : α → Prop) [DecidablePred marked]
-    (h : ∑' a, w a = 1) (hm : (1 / 4 : ℝ≥0∞) ≤ ∑' a, if marked a then w a else 0) :
-    (∑' a, w a * (if marked a then (9 / 10 : ℝ≥0∞) ^ 6 else 1)) ≤
-      (9 / 10 : ℝ≥0∞) * (99 / 100) := by
-  let yes := ∑' a, if marked a then w a else 0
-  let no := ∑' a, if marked a then 0 else w a
-  let q : ℝ≥0∞ := (9 / 10 : ℝ≥0∞) ^ 6
-  have hsum : yes + no = 1 := by
-    dsimp only [yes, no]
-    rw [← ENNReal.tsum_add, ← h]
-    exact tsum_congr fun a => by by_cases ha : marked a <;> simp [ha]
-  have htilt : (∑' a, w a * (if marked a then q else 1)) = yes * q + no := by
-    dsimp only [yes, no]
-    rw [← ENNReal.tsum_mul_right, ← ENNReal.tsum_add]
-    exact tsum_congr fun a => by by_cases ha : marked a <;> simp [ha]
-  have hy : yes ≠ ∞ := ne_top_of_le_ne_top ENNReal.one_ne_top (by rw [← hsum]; exact le_self_add)
-  have hn : no ≠ ∞ := ne_top_of_le_ne_top ENNReal.one_ne_top (by rw [← hsum]; exact le_add_self)
-  have hq : q ≠ ∞ := by dsimp [q]; finiteness
-  have hr : ((9 / 10 : ℝ≥0∞) * (99 / 100)) ≠ ∞ := by finiteness
-  have hsumR : yes.toReal + no.toReal = 1 := by
-    simpa only [ENNReal.toReal_add hy hn, ENNReal.toReal_one] using congrArg ENNReal.toReal hsum
-  have hmR : (1 / 4 : ℝ) ≤ yes.toReal := by
-    simpa using (ENNReal.toReal_le_toReal (by finiteness : (1 / 4 : ℝ≥0∞) ≠ ∞) hy).mpr hm
-  change (∑' a, w a * (if marked a then q else 1)) ≤ _
-  rw [htilt]
-  apply (ENNReal.toReal_le_toReal (ENNReal.add_ne_top.mpr ⟨ENNReal.mul_ne_top hy hq, hn⟩) hr).mp
-  rw [ENNReal.toReal_add (ENNReal.mul_ne_top hy hq) hn, ENNReal.toReal_mul, ENNReal.toReal_mul]
-  have qR : q.toReal = (9 / 10 : ℝ) ^ 6 := by norm_num [q]
-  rw [qR]
-  norm_num at hmR ⊢
-  linarith
-
-/-- The probability of fewer than one marked level in six is exponentially small. -/
-theorem few_marked {α : Type*} (w : α → ℝ≥0∞) (marked : α → Prop) [DecidablePred marked]
-    (h : ∑' a, w a = 1) (hm : (1 / 4 : ℝ≥0∞) ≤ ∑' a, if marked a then w a else 0) (m : ℕ) :
-    (∑' f : Fin m → α, if 6 * (univ.filter fun i => marked (f i)).card < m then ∏ i, w (f i) else 0)
-      ≤ (99 / 100 : ℝ≥0∞) ^ m := by
-  let p : ℝ≥0∞ := 9 / 10
-  let q : ℝ≥0∞ := p ^ 6
-  let mass : ℝ≥0∞ := ∑' f : Fin m → α,
-    if 6 * (univ.filter fun i => marked (f i)).card < m then ∏ i, w (f i) else 0
-  have ppos : p ≠ 0 := by norm_num [p]
-  have pfin : p ≠ ∞ := by dsimp [p]; finiteness
-  have le1 : p ≤ 1 := by
-    dsimp only [p]
-    apply (ENNReal.div_le_iff (by norm_num : (10 : ℝ≥0∞) ≠ 0) (by finiteness)).mpr
-    norm_num
-  have bound : mass * p ^ m ≤ (p * (99 / 100 : ℝ≥0∞)) ^ m := by
-    unfold mass
-    rw [← ENNReal.tsum_mul_right]
-    calc
-      _ ≤ ∑' f : Fin m → α, (∏ i, w (f i)) * q ^ ((univ.filter fun i => marked (f i)).card) := by
-        apply ENNReal.tsum_le_tsum
-        intro f
-        split
-        · rename_i smaller
-          dsimp only [q]
-          rw [← pow_mul]
-          exact mul_le_mul_right (pow_le_pow_right_of_le_one' le1 smaller.le) _
-        · simp
-      _ ≤ (p * (99 / 100 : ℝ≥0∞)) ^ m := by
-        rw [tilted_weights]
-        exact pow_le_pow_left' (tilt_bound w marked h hm) m
-  rw [mul_pow, mul_comm (p ^ m)] at bound
-  exact (ENNReal.mul_le_mul_iff_left (pow_ne_zero _ ppos) (ENNReal.pow_ne_top pfin)).mp bound
-
-end FiniteLeafConcentration
-
 
 namespace PowerTowerSpine
 
 open Finset Set
-
-noncomputable def branch (a y : ℝ) : ℝ := Real.exp (-a * y)
-
-/-- The derivative over a pair of tower spine vertices is controlled by the inner coefficient. -/
-theorem pair_bound (a b x y : ℝ) (ha : 0 ≤ a) (hb : 0 ≤ b) :
-    ‖branch a (branch b y) - branch a (branch b x)‖ ≤ (b * Real.exp (-1)) * ‖y - x‖ := by
-  have hd (z : ℝ) (c : ℝ) : HasDerivAt (branch c) ((-c) * branch c z) z := by
-    unfold branch
-    convert (hasDerivAt_const_mul (-c) (x := z)).exp using 1
-    ring
-  have hpair (z : ℝ) : HasDerivAt (fun u => branch a (branch b u))
-      (b * ((a * branch b z) * Real.exp (-(a * branch b z)))) z := by
-    have eq : b * ((a * branch b z) * Real.exp (-(a * branch b z))) =
-        ((-a) * branch a (branch b z)) * ((-b) * branch b z) := by
-      simp only [branch, neg_mul]
-      ring
-    rw [eq]
-    change HasDerivAt (branch a ∘ branch b)
-      (((-a) * branch a (branch b z)) * ((-b) * branch b z)) z
-    exact (hd (branch b z) a).comp z (hd z b)
-  refine convex_univ.norm_image_sub_le_of_norm_deriv_le
-    (fun z _ => (hpair z).differentiableAt) (fun z _ => ?_) (mem_univ x) (mem_univ y)
-  have hz : 0 ≤ a * branch b z := mul_nonneg ha (Real.exp_nonneg _)
-  rw [(hpair z).deriv, Real.norm_of_nonneg (mul_nonneg hb (mul_nonneg hz (Real.exp_nonneg _)))]
-  exact mul_le_mul_of_nonneg_left (Real.mul_exp_neg_le_exp_neg_one _) hb
-
-/-- Evaluate a list of consecutive pairs from the root to the tail. -/
-noncomputable def pairs {m : ℕ} (a b : Fin m → ℝ) (y : ℝ) : ℝ :=
-  match m with
-  | 0 => y
-  | k + 1 => branch (a 0) (branch (b 0) (pairs (m := k) (fun i => a i.succ) (fun i => b i.succ) y))
-
-private theorem pairs_prod {m : ℕ} (a b : Fin m → ℝ) (ha : ∀ i, 0 ≤ a i) (hb : ∀ i, 0 ≤ b i)
-    (x y : ℝ) : ‖pairs a b y - pairs a b x‖ ≤ (∏ i, b i * Real.exp (-1)) * ‖y - x‖ := by
-  induction m with
-  | zero => simp [pairs]
-  | succ m ih =>
-    rw [pairs, pairs, Fin.prod_univ_succ, mul_assoc]
-    refine (pair_bound _ _ _ _ (ha 0) (hb 0)).trans ?_
-    exact mul_le_mul_of_nonneg_left (ih _ _ (fun i => ha i.succ) (fun i => hb i.succ))
-      (mul_nonneg (hb 0) (Real.exp_nonneg _))
-
-/-- A lower bound on the mean inner leaf multiplicity gives a contraction bound independent
-of the logarithm of the base. -/
-theorem pairs_uniform_of_mean {m : ℕ} (a b leaves : Fin m → ℝ) (t x y q : ℝ) (hq : 0 < q)
-    (ht : 0 ≤ t) (ha : ∀ i, 0 ≤ a i) (hb : ∀ i, 0 ≤ b i)
-    (hcoeff : ∀ i, b i ≤ t * Real.exp (-(t * leaves i)))
-    (hleaves : (m : ℝ) / q ≤ ∑ i, leaves i) :
-    ‖pairs a b y - pairs a b x‖ ≤ (q * Real.exp (-2)) ^ m * ‖y - x‖ := by
-  apply (pairs_prod a b ha hb x y).trans
-  apply mul_le_mul_of_nonneg_right _ (norm_nonneg _)
-  calc
-    (∏ i, b i * Real.exp (-1)) ≤ ∏ i : Fin m, (t * Real.exp (-1)) * Real.exp (-(t * leaves i)) := by
-      apply Finset.prod_le_prod (fun i _ => mul_nonneg (hb i) (Real.exp_nonneg _))
-      intro i _
-      simpa only [mul_assoc, mul_comm (Real.exp (-(t * leaves i)))] using
-        mul_le_mul_of_nonneg_right (hcoeff i) (Real.exp_nonneg (-1))
-    _ = (t * Real.exp (-1)) ^ m * Real.exp (-(t * ∑ i, leaves i)) := by
-      rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, Fintype.card_fin,
-        ← Real.exp_sum, Finset.sum_neg_distrib, ← Finset.mul_sum]
-    _ ≤ (t * Real.exp (-1)) ^ m * Real.exp (-(t * ((m : ℝ) / q))) := by
-      apply mul_le_mul_of_nonneg_left _ (by positivity)
-      apply Real.exp_le_exp.mpr
-      exact neg_le_neg (mul_le_mul_of_nonneg_left hleaves ht)
-    _ = (t * Real.exp (-(t / q)) * Real.exp (-1)) ^ m := by
-      rw [show -(t * ((m : ℝ) / q)) = (m : ℝ) * -(t / q) by ring, Real.exp_nat_mul, ← mul_pow]
-      congr 1
-      ring
-    _ ≤ (q * Real.exp (-2)) ^ m := by
-      apply pow_le_pow_left₀ (by positivity)
-      have h := mul_le_mul_of_nonneg_right (Real.mul_exp_neg_le_exp_neg_one (t / q))
-        (Real.exp_nonneg (-1))
-      calc
-        t * Real.exp (-(t / q)) * Real.exp (-1) =
-            q * (t / q * Real.exp (-(t / q)) * Real.exp (-1)) := by field_simp
-        _ ≤ q * (Real.exp (-1) * Real.exp (-1)) := by gcongr
-        _ = q * Real.exp (-2) := by rw [← Real.exp_add]; norm_num
-
-theorem contraction_rate_six : 6 * Real.exp (-2) < 1 := by
-  rw [Real.exp_neg, ← div_eq_mul_inv, div_lt_iff₀ (Real.exp_pos (2 : ℝ)), one_mul,
-    show (2 : ℝ) = 1 + 1 by norm_num, Real.exp_add]
-  nlinarith [Real.exp_one_gt_d9]
 
 end PowerTowerSpine
 
 open Finset Set Filter
 open scoped ENNReal BigOperators Topology
 
-namespace PowerTowerRootCode
-
-open OMA.S_mo_324203 PowerTowerSpine
-
-/-- The nonnegative exponent coefficient at a spine vertex. -/
-noncomputable def forestCoef (F : Multiset ℕ) (x : ℝ) : ℝ := (-Real.log x) * forestEval F x
-
-private theorem forest_le_one (F : Multiset ℕ) {x : ℝ} (hx : x ∈ Ioc (0 : ℝ) 1) : forestEval F x ≤ 1 := by
-  induction F using Multiset.induction_on with
-  | empty => simp [forestEval]
-  | @cons k F ih =>
-    have he : forestEval (k ::ₘ F) x = (representative k).eval x * forestEval F x := by simp [forestEval]
-    rw [he]
-    refine (mul_le_of_le_one_left (forest_pos F hx.1).le ?_).trans ih
-    exact (OMA.S_mo_324203.eval_bounds (representative k) hx).2
-
-private theorem forest_leaf_factor {F : Multiset ℕ} (h : (1 : ℕ) ∈ F) {x : ℝ}
-    (hx : x ∈ Ioc (0 : ℝ) 1) : forestEval F x ≤ x := by
-  have leaf_eval : (representative 1).eval x = x :=
-    (code_congr (representative 1) Tower.var (zz00 leaf_valid)).2 hx.1
-  have he : forestEval F x = x * forestEval (F.erase 1) x := by
-    nth_rw 1 [← Multiset.cons_erase h]
-    rw [forestEval, Multiset.map_cons, Multiset.prod_cons, leaf_eval]
-    rfl
-  rw [he]
-  exact mul_le_of_le_one_right hx.1.le (forest_le_one _ hx)
-
-private theorem coef_bounded (F : Multiset ℕ) {x : ℝ} (hx : x ∈ Ioc (0 : ℝ) 1) :
-    forestCoef F x ≤ (-Real.log x) * Real.exp (-((-Real.log x) * if (1 : ℕ) ∈ F then 1 else 0)) := by
-  have hlog : 0 ≤ -Real.log x := neg_nonneg.mpr (Real.log_nonpos hx.1.le hx.2)
-  unfold forestCoef
-  apply mul_le_mul_of_nonneg_left _ hlog
-  by_cases h : (1 : ℕ) ∈ F
-  · simp only [if_pos h, mul_one, neg_neg, Real.exp_log hx.1]
-    exact forest_leaf_factor h hx
-  · simp only [if_neg h, mul_zero, neg_zero, Real.exp_zero]
-    exact forest_le_one F hx
-
-private theorem coef_nonneg (F : Multiset ℕ) {x : ℝ} (hx : x ∈ Ioc (0 : ℝ) 1) :
-    0 ≤ forestCoef F x :=
-  mul_nonneg (neg_nonneg.mpr (Real.log_nonpos hx.1.le hx.2)) (forest_pos F hx.1).le
-
-private theorem eval_prefix_cons (F : Multiset ℕ) (P : List (Multiset ℕ)) (h : ValidPrefix (F :: P))
-    {t : ℕ} (ht : Valid t) {x : ℝ} (hx : 0 < x) :
-    (representative (attachPrefix (F :: P) t)).eval x =
-      branch (forestCoef F x) ((representative (attachPrefix P t)).eval x) := by
-  rw [weight_eval _ hx, zz07 h ht, forestEval, Multiset.map_cons, Multiset.prod_cons,
-    Real.rpow_def_of_pos hx]
-  change Real.exp (Real.log x * ((representative (attachPrefix P t)).eval x * forestEval F x)) = _
-  unfold branch forestCoef
-  congr 1
-  ring
-
-/-- The two side forests of each consecutive pair, in root-to-tail order. -/
-def pairedPrefix {m : ℕ} (p : Fin m → SideForest × SideForest) : List (Multiset ℕ) :=
-  match m with
-  | 0 => []
-  | n + 1 => (p 0).1.1 :: (p 0).2.1 :: pairedPrefix (m := n) (fun i => p i.succ)
-
-private theorem paired_valid {m : ℕ} (p : Fin m → SideForest × SideForest) : ValidPrefix (pairedPrefix p) := by
-  induction m with
-  | zero => intro F hF; simp [pairedPrefix] at hF
-  | succ m ih =>
-    intro F hF
-    rw [pairedPrefix] at hF
-    rcases List.mem_cons.mp hF with rfl | hF
-    · exact (p 0).1.property
-    · rcases List.mem_cons.mp hF with rfl | hF
-      · exact (p 0).2.property
-      · exact ih _ _ hF
-
-private theorem prefix_eval_pairs {m : ℕ} (p : Fin m → SideForest × SideForest) {t : ℕ}
-    (ht : Valid t) {x : ℝ} (hx : 0 < x) :
-    (representative (attachPrefix (pairedPrefix p) t)).eval x =
-      pairs (fun i => forestCoef (p i).1.1 x) (fun i => forestCoef (p i).2.1 x)
-        ((representative t).eval x) := by
-  induction m with
-  | zero => rfl
-  | succ m ih =>
-    have h := paired_valid p
-    rw [pairedPrefix] at h ⊢
-    rw [eval_prefix_cons _ _ h ht hx, eval_prefix_cons _ _ (valid_tail h) ht hx, pairs, ih]
-
-/-- A prefix whose even positions contain a sufficient number of leaf forests has a uniformly
-small effect from changing the continuation. -/
-theorem paired_prefix_oscillation {m : ℕ} (p : Fin m → SideForest × SideForest) {a b : ℕ}
-    (ha : Valid a) (hb : Valid b) (good : m ≤ 6 * (univ.filter fun i => (1 : ℕ) ∈ (p i).2.1).card)
-    {x : ℝ} (hx : x ∈ Ioc (0 : ℝ) 1) :
-    ‖(representative (attachPrefix (pairedPrefix p) a)).eval x -
-      (representative (attachPrefix (pairedPrefix p) b)).eval x‖ ≤ (6 * Real.exp (-2)) ^ m := by
-  let leaves : Fin m → ℝ := fun i => if (1 : ℕ) ∈ (p i).2.1 then 1 else 0
-  have hs : (∑ i, leaves i) = ((univ.filter fun i => (1 : ℕ) ∈ (p i).2.1).card : ℝ) := by
-    simp [leaves, Finset.sum_boole]
-  have mass : (m : ℝ) / 6 ≤ ∑ i, leaves i := by
-    rw [hs]
-    apply (div_le_iff₀ (by norm_num : (0 : ℝ) < 6)).mpr
-    rw [mul_comm]
-    exact_mod_cast good
-  have logpos : 0 ≤ -Real.log x := neg_nonneg.mpr (Real.log_nonpos hx.1.le hx.2)
-  have first := OMA.S_mo_324203.eval_bounds (representative a) hx
-  have second := OMA.S_mo_324203.eval_bounds (representative b) hx
-  have tail : ‖(representative a).eval x - (representative b).eval x‖ ≤ 1 := by
-    rw [Real.norm_eq_abs, abs_le]
-    constructor <;> linarith [hx.1.le]
-  rw [prefix_eval_pairs p ha hx.1, prefix_eval_pairs p hb hx.1]
-  apply (pairs_uniform_of_mean (fun i => forestCoef (p i).1.1 x) (fun i => forestCoef (p i).2.1 x)
-    leaves (-Real.log x) ((representative b).eval x) ((representative a).eval x) 6 (by norm_num)
-    logpos (fun i => coef_nonneg _ hx) (fun i => coef_nonneg _ hx) (fun i => coef_bounded _ hx) mass).trans
-  simpa only [mul_one] using mul_le_mul_of_nonneg_left tail (show 0 ≤ (6 * Real.exp (-2)) ^ m by positivity)
-
-end PowerTowerRootCode
-
-
 open Finset Set Filter MeasureTheory
 open scoped ENNReal BigOperators Topology
 
-namespace PowerTowerRootCode
-
-open OMA.S_mo_324203
-
-/-- The probability weight of two independent side forests. -/
-noncomputable def pairWeight (ρ : ℝ≥0∞) (F : SideForest × SideForest) : ℝ≥0∞ :=
-  forestWeight ρ F.1 * forestWeight ρ F.2
-
-/-- Except for mass at most 0.99^m, at least m/6 inner positions contain a leaf. -/
-theorem paired_concentration (ρ : ℝ≥0∞) (hr : (1 / 4 : ℝ≥0∞) ≤ ρ)
-    (norm : ∑' F : SideForest, forestWeight ρ F = 1) (m : ℕ) :
-    (∑' p : Fin m → SideForest × SideForest,
-      if 6 * (univ.filter fun i => (1 : ℕ) ∈ (p i).2.1).card < m then ∏ i, pairWeight ρ (p i) else 0)
-      ≤ (99 / 100 : ℝ≥0∞) ^ m := by
-  have pairNorm : ∑' F, pairWeight ρ F = 1 := by
-    rw [ENNReal.tsum_prod']
-    simp_rw [pairWeight, ENNReal.tsum_mul_left, norm, mul_one]
-    exact norm
-  have marked : (∑' F : SideForest × SideForest,
-      if (1 : ℕ) ∈ F.2.1 then pairWeight ρ F else 0) = ρ := by
-    rw [ENNReal.tsum_prod']
-    have he (A B : SideForest) : (if (1 : ℕ) ∈ B.1 then pairWeight ρ (A, B) else 0) =
-        forestWeight ρ A * (if (1 : ℕ) ∈ B.1 then forestWeight ρ B else 0) := by
-      by_cases h : (1 : ℕ) ∈ B.1 <;> simp [h, pairWeight]
-    simp_rw [he, ENNReal.tsum_mul_left, leaf_mass ρ norm, ENNReal.tsum_mul_right, norm, one_mul]
-  exact FiniteLeafConcentration.few_marked (pairWeight ρ) (fun F => (1 : ℕ) ∈ F.2.1) pairNorm
-    (marked.symm ▸ hr) m
-
-/-- The integral associated with a normalized tree code. -/
-noncomputable def codeIntegral (k : ℕ) : ℝ := integral01 (fun x => (representative k).eval x)
-
-/-- The diameter in integral value of any good paired-prefix family is bounded by the same
-uniform rate as its pointwise diameter. -/
-theorem prefix_integral_diameter {m : ℕ} (p : Fin m → SideForest × SideForest) {a b : ℕ}
-    (ha : Valid a) (hb : Valid b) (good : m ≤ 6 * (univ.filter fun i => (1 : ℕ) ∈ (p i).2.1).card) :
-    |codeIntegral (attachPrefix (pairedPrefix p) a) - codeIntegral (attachPrefix (pairedPrefix p) b)| ≤
-      (6 * Real.exp (-2)) ^ m := by
-  let X := representative (attachPrefix (pairedPrefix p) a)
-  let Y := representative (attachPrefix (pairedPrefix p) b)
-  let μ : Measure ℝ := volume.restrict (Ioc (0 : ℝ) 1)
-  have hX : Integrable X.eval μ := OMA.S_mo_324203.tower_integrable X
-  have hY : Integrable Y.eval μ := OMA.S_mo_324203.tower_integrable Y
-  let r := (6 * Real.exp (-2)) ^ m
-  have hR : Integrable (fun _ : ℝ => r) μ := integrableOn_const measure_Ioc_lt_top.ne
-  have hp : ∀ᵐ x ∂μ, ‖(X.eval x - Y.eval x)‖ ≤ r := by
-    filter_upwards [ae_restrict_mem (μ := volume) (s := Ioc (0 : ℝ) 1) measurableSet_Ioc] with x hx
-    exact paired_prefix_oscillation p ha hb good hx
-  change |integral01 (fun x => X.eval x) - integral01 (fun x => Y.eval x)| ≤ r
-  rw [OMA.S_mo_324203.integral_of_tower, OMA.S_mo_324203.integral_of_tower]
-  change |(∫ x, X.eval x ∂μ) - (∫ x, Y.eval x ∂μ)| ≤ r
-  rw [← Real.norm_eq_abs, ← integral_sub hX hY]
-  refine (norm_integral_le_integral_norm _).trans ?_
-  calc
-    (∫ x, ‖X.eval x - Y.eval x‖ ∂μ) ≤ ∫ _ : ℝ, r ∂μ :=
-      integral_mono_ae (hX.sub hY).norm hR hp
-    _ = r := by simp [μ]
-
-end PowerTowerRootCode
-
 open Finset Set Filter
 open scoped ENNReal BigOperators Topology
-
-namespace PowerTowerRootCode
-
-/-- The probability-event family, indexed by total size rather than continuation size. -/
-noncomputable def prefixAtSize (P : List (Multiset ℕ)) (n : ℕ) : Finset ℕ := prefixFamily P (n - prefixSize P)
-
-/-- Any present side component has size at most the total size consumed by the fixed prefix. -/
-theorem side_size_le {P : List (Multiset ℕ)} {F : Multiset ℕ} (hF : F ∈ P) {i : ℕ} (hi : i ∈ F) :
-    nodeSize i ≤ prefixSize P := by
-  induction P with
-  | nil => simp at hF
-  | cons G P ih =>
-    rw [prefixSize]
-    rcases List.mem_cons.mp hF with rfl | hF
-    · have h : nodeSize i ∈ F.map nodeSize := Multiset.mem_map.mpr ⟨i, hi, rfl⟩
-      have lower := Multiset.single_le_sum (fun _ _ => Nat.zero_le _) (nodeSize i) h
-      omega
-    · have h := ih hF
-      omega
-
-private theorem weight_len {m : ℕ} (p : Fin m → SideForest × SideForest) : (pairedPrefix p).length = 2 * m := by
-  induction m with
-  | zero => rfl
-  | succ m ih =>
-    rw [pairedPrefix, List.length_cons, List.length_cons, ih]
-    omega
-
-private theorem paired_inj (m : ℕ) : Function.Injective (pairedPrefix (m := m)) := by
-  induction m with
-  | zero => intro p q _; funext i; exact i.elim0
-  | succ m ih =>
-    intro p q eq
-    rw [pairedPrefix, pairedPrefix] at eq
-    obtain ⟨first, second, tails⟩ := by simpa only [List.cons.injEq] using eq
-    have head : p 0 = q 0 := Prod.ext (Subtype.ext first) (Subtype.ext second)
-    have tail := ih tails
-    funext i
-    refine Fin.cases head (fun k => congrFun tail k) i
-
-/-- Distinct sufficiently short prescribed prefixes of the same depth select disjoint families. -/
-theorem prefix_at_size_disjoint {P Q : List (Multiset ℕ)} (hlen : P.length = Q.length)
-    (hp : ValidPrefix P) (hq : ValidPrefix Q) (different : P ≠ Q) {n : ℕ}
-    (large : 2 * max (prefixSize P) (prefixSize Q) + 1 ≤ n) :
-    Disjoint (prefixAtSize P n) (prefixAtSize Q n) := by
-  apply Finset.disjoint_left.mpr
-  intro t h₁ h₂
-  obtain ⟨a, ha, e₁⟩ := Finset.mem_image.mp h₁
-  obtain ⟨b, hb, e₂⟩ := Finset.mem_image.mp h₂
-  have la : nodeSize a = n - prefixSize P := zz01 ha
-  have lb : nodeSize b = n - prefixSize Q := zz01 hb
-  obtain ⟨a', _, ha'⟩ := mem_codeFamily.mp ha
-  obtain ⟨b', _, hb'⟩ := mem_codeFamily.mp hb
-  let M := max (prefixSize P) (prefixSize Q) + 1
-  have ba : M ≤ nodeSize a := by
-    have hp := le_max_left (prefixSize P) (prefixSize Q)
-    dsimp [M]
-    omega
-  have bb : M ≤ nodeSize b := by
-    have hq := le_max_right (prefixSize P) (prefixSize Q)
-    dsimp [M]
-    omega
-  have smallP (F : Multiset ℕ) (hF : F ∈ P) (i : ℕ) (hi : i ∈ F) : nodeSize i < M :=
-    (side_size_le (P := P) hF hi).trans_lt ((le_max_left _ _).trans_lt (Nat.lt_succ_self _))
-  have smallQ (F : Multiset ℕ) (hF : F ∈ Q) (i : ℕ) (hi : i ∈ F) : nodeSize i < M :=
-    (side_size_le (P := Q) hF hi).trans_lt ((le_max_right _ _).trans_lt (Nat.lt_succ_self _))
-  exact different (prefix_unique hlen hp hq ⟨a', ha'⟩ ⟨b', hb'⟩ ba bb smallP smallQ (e₁.trans e₂.symm)).1
-
-/-- The limiting weight of a paired prefix is exactly the product of its pair weights. -/
-theorem paired_weight_product {m : ℕ} (p : Fin m → SideForest × SideForest) (ρ : ℝ≥0∞) :
-    ρ ^ prefixSize (pairedPrefix p) = ∏ i, pairWeight ρ (p i) := by
-  induction m with
-  | zero => simp [pairedPrefix, prefixSize]
-  | succ m ih =>
-    simp [pairedPrefix, prefixSize, pow_add, ih, Fin.prod_univ_succ, pairWeight,
-      forestWeight, forestSize, mul_assoc]
-
-/-- At fixed depth the actual empirical probability tends to the paired-prefix product law. -/
-theorem paired_event_frequency {m : ℕ} (p : Fin m → SideForest × SideForest) {ρ : ℝ}
-    (lim : Tendsto (fun n => ((codeFamily n).card : ℝ) / (codeFamily (n + 1)).card) atTop (𝓝 ρ)) :
-    Tendsto (fun n => ((prefixAtSize (pairedPrefix p) n).card : ℝ) / (codeFamily n).card)
-      atTop (𝓝 (ρ ^ prefixSize (pairedPrefix p))) := by
-  let P := pairedPrefix p
-  let k := prefixSize P
-  apply (tendsto_add_atTop_iff_nat k).mp
-  simp only [prefixAtSize, show prefixSize (pairedPrefix p) = k from rfl, Nat.add_sub_cancel]
-  exact prefix_frequency P (paired_valid p) lim
-
-end PowerTowerRootCode
-
 
 open MeasureTheory Set Filter
 open scoped ENNReal Topology
 
 namespace CompactEmpiricalLaw
 
-/-- On a compact metric space, Cauchy expectations of all bounded Lipschitz test functions
-suffice for weak convergence. The limit is supplied by compactness, independently of any
-explicit infinite stochastic construction. -/
-theorem weak_of_cauchy_tests {X : Type*} [MetricSpace X] [CompactSpace X]
-    [MeasurableSpace X] [BorelSpace X] (μ : ℕ → ProbabilityMeasure X)
-    (tests : ∀ f : X → ℝ, (∃ (C : ℝ), ∀ x y, dist (f x) (f y) ≤ C) → (∃ K, LipschitzWith K f) →
-      CauchySeq (fun n => ∫ x, f x ∂(μ n : Measure X))) :
-    ∃ ν : ProbabilityMeasure X, Tendsto μ atTop (𝓝 ν) := by
-  obtain ⟨ν, cluster⟩ := exists_clusterPt_of_compactSpace (map μ atTop)
-  refine ⟨ν, (tendsto_iff_forall_lipschitz_integral_tendsto).mpr ?_⟩
-  intro f bounded lip
-  obtain ⟨r, hr⟩ := cauchySeq_tendsto_of_complete (tests f bounded lip)
-  let g : BoundedContinuousFunction X ℝ := { toFun := f, continuous_toFun := lip.choose_spec.continuous, map_bounded' := bounded }
-  let Φ (m : ProbabilityMeasure X) := ∫ x, f x ∂(m : Measure X)
-  have continuous : Continuous Φ := ProbabilityMeasure.continuous_integral_boundedContinuousFunction g
-  have mapped : Tendsto Φ (map μ atTop) (𝓝 r) := by
-    change Tendsto (Φ ∘ μ) atTop (𝓝 r)
-    exact hr
-  have hCl : ClusterPt (Φ ν) (𝓝 r) := cluster.map continuous.continuousAt mapped
-  have equal : Φ ν = r := by
-    by_contra ne
-    exact hCl.neBot.ne (le_bot_iff.mp ((disjoint_nhds_nhds.mpr ne) inf_le_left inf_le_right))
-  rw [← equal] at hr
-  exact hr
-
-/-- A weak limit gives convergence of cutoff masses on a dense set of levels for every continuous
-real-valued statistic. The exceptional set consists of the atoms of the statistic. -/
-theorem dense_convergent_cuts {X : Type*} [MetricSpace X] [MeasurableSpace X] [BorelSpace X]
-    {μ : ℕ → ProbabilityMeasure X} {ν : ProbabilityMeasure X}
-    (lim : Tendsto μ atTop (𝓝 ν)) {g : X → ℝ} (hg : Continuous g) :
-    ∃ D : Set ℝ, Dense D ∧ ∃ cdf : ℝ → ℝ, ∀ u ∈ D,
-      Tendsto (fun n => ((μ n : Measure X) (g ⁻¹' Iic u)).toReal) atTop (𝓝 (cdf u)) := by
-  let atoms := {u : ℝ | 0 < (ν : Measure X) {x : X | g x = u}}
-  have count : atoms.Countable := Measure.countable_meas_level_set_pos hg.measurable
-  refine ⟨atomsᶜ, count.dense_compl ℝ, fun u => ((ν : Measure X) (g ⁻¹' Iic u)).toReal, fun u hu => ?_⟩
-  have zero : (ν : Measure X) {x : X | g x = u} = 0 := by
-    exact nonpos_iff_eq_zero.mp (not_lt.mp hu)
-  have subset : frontier (g ⁻¹' Iic u) ⊆ {x : X | g x = u} := by
-    intro x hx
-    have he := hg.frontier_preimage_subset (Iic u) hx
-    change g x = u
-    simpa [frontier_Iic] using he
-  have core := ProbabilityMeasure.tendsto_measure_of_null_frontier_of_tendsto' lim (measure_mono_null subset zero)
-  exact (ENNReal.tendsto_toReal (measure_ne_top (ν : Measure X) (g ⁻¹' Iic u))).comp core
-
 end CompactEmpiricalLaw
-
 
 open Finset Set Filter
 open scoped BigOperators Topology
 
 namespace CompactEmpiricalLaw
 
-/-- The error of replacing a finite sample by representatives of disjoint cells is bounded by the
-within-cell error and the unused mass. -/
-theorem finite_cell_error {X I : Type*} [DecidableEq X] (S : Finset X) (T : Finset I)
-    (cell : I → Finset X) (w f : X → ℝ) (center : I → ℝ) (δ B : ℝ)
-    (prob : ∑ x ∈ S, w x = 1) (nonneg : ∀ x ∈ S, 0 ≤ w x)
-    (size : ∀ x ∈ S, |f x| ≤ B) (hδ : 0 ≤ δ)
-    (contained : ∀ i ∈ T, cell i ⊆ S) (separate : (T : Set I).PairwiseDisjoint cell)
-    (small : ∀ i ∈ T, ∀ x ∈ cell i, |f x - center i| ≤ δ) :
-    |(∑ x ∈ S, w x * f x) - ∑ i ∈ T, ((∑ x ∈ cell i, w x) * center i)| ≤
-      δ + B * (1 - ∑ i ∈ T, ∑ x ∈ cell i, w x) := by
-  let covered := T.biUnion cell
-  let missed := S \ covered
-  let whole := fun x => w x * f x
-  let err := fun i x => w x * (f x - center i)
-  have sub : covered ⊆ S := by
-    intro x hx
-    obtain ⟨i, hi, hxi⟩ := Finset.mem_biUnion.mp hx
-    exact contained i hi hxi
-  have coverSum (g : X → ℝ) : ∑ x ∈ covered, g x = ∑ i ∈ T, ∑ x ∈ cell i, g x :=
-    Finset.sum_biUnion separate
-  have leftovers (g : X → ℝ) : (∑ x ∈ missed, g x) + (∑ x ∈ covered, g x) = ∑ x ∈ S, g x :=
-    Finset.sum_sdiff sub
-  have massC : (∑ x ∈ covered, w x) ≤ 1 := by
-    rw [← prob]
-    exact Finset.sum_le_sum_of_subset_of_nonneg sub (fun x hx _ => nonneg x hx)
-  have split : (∑ x ∈ S, w x * f x) - (∑ i ∈ T, (∑ x ∈ cell i, w x) * center i) =
-      (∑ x ∈ missed, whole x) + (∑ i ∈ T, ∑ x ∈ cell i, err i x) := by
-    rw [← leftovers whole, coverSum whole, add_sub_assoc, ← Finset.sum_sub_distrib]
-    congr 1
-    apply Finset.sum_congr rfl
-    intro i _
-    simp only [whole, err, mul_sub, Finset.sum_sub_distrib, Finset.sum_mul]
-  rw [split]
-  have boundMissed : |∑ x ∈ missed, whole x| ≤ B * (1 - ∑ i ∈ T, ∑ x ∈ cell i, w x) := by
-    apply (Finset.abs_sum_le_sum_abs _ _).trans
-    calc
-      (∑ x ∈ missed, |whole x|) ≤ ∑ x ∈ missed, w x * B := by
-        apply Finset.sum_le_sum
-        intro x hx
-        have hs := (Finset.mem_sdiff.mp hx).1
-        change |w x * f x| ≤ _
-        rw [abs_mul, abs_of_nonneg (nonneg x hs)]
-        exact mul_le_mul_of_nonneg_left (size x hs) (nonneg x hs)
-      _ = _ := by
-        rw [← Finset.sum_mul, ← coverSum w]
-        have masses := leftovers w
-        rw [prob] at masses
-        rw [show ∑ x ∈ missed, w x = 1 - ∑ x ∈ covered, w x by linarith, mul_comm]
-  have boundCovered : |∑ i ∈ T, ∑ x ∈ cell i, err i x| ≤ δ := by
-    apply (Finset.abs_sum_le_sum_abs _ _).trans
-    calc
-      (∑ i ∈ T, |∑ x ∈ cell i, err i x|) ≤ ∑ i ∈ T, ∑ x ∈ cell i, w x * δ := by
-        apply Finset.sum_le_sum
-        intro i hi
-        apply (Finset.abs_sum_le_sum_abs _ _).trans
-        apply Finset.sum_le_sum
-        intro x hx
-        change |w x * (f x - center i)| ≤ _
-        rw [abs_mul, abs_of_nonneg (nonneg x (contained i hi hx))]
-        exact mul_le_mul_of_nonneg_left (small i hi x hx) (nonneg x (contained i hi hx))
-      _ = (∑ x ∈ covered, w x) * δ := by simp only [← coverSum, Finset.sum_mul]
-      _ ≤ δ := mul_le_of_le_one_left hδ massC
-  linarith [abs_add_le (∑ x ∈ missed, whole x) (∑ i ∈ T, ∑ x ∈ cell i, err i x)]
-
-/-- Eventual approximations by convergent scalar sequences at every precision imply Cauchy. -/
-theorem cauchy_of_convergent_approximants (a : ℕ → ℝ)
-    (h : ∀ ε > 0, ∃ b : ℕ → ℝ, ∃ z, Tendsto b atTop (𝓝 z) ∧ ∀ᶠ n in atTop, |a n - b n| ≤ ε) :
-    CauchySeq a := by
-  rw [Metric.cauchySeq_iff]
-  intro ε pos
-  let e := ε / 4
-  obtain ⟨b, z, lim, err⟩ := h e (by dsimp [e]; positivity)
-  have near := Metric.tendsto_nhds.mp lim e (by dsimp [e]; positivity)
-  have both : ∀ᶠ n in atTop, |a n - z| < 2 * e := by
-    filter_upwards [err, near] with n he hn
-    have hb : |b n - z| < e := by simpa [Real.dist_eq] using hn
-    rw [show a n - z = (a n - b n) + (b n - z) by ring]
-    linarith [abs_add_le (a n - b n) (b n - z)]
-  obtain ⟨N, hN⟩ := eventually_atTop.mp both
-  refine ⟨N, fun m hm n hn => ?_⟩
-  rw [Real.dist_eq, show a m - a n = (a m - z) + -(a n - z) by ring]
-  have htri := abs_add_le (a m - z) (-(a n - z))
-  rw [abs_neg] at htri
-  have hm' := hN m hm
-  have hn' := hN n hn
-  dsimp [e] at hm' hn'
-  linarith
-
 end CompactEmpiricalLaw
 
 open Finset Set Filter
 open scoped ENNReal BigOperators Topology
-
-namespace PowerTowerRootCode
-
-open OMA.S_mo_324203 CompactEmpiricalLaw PowerTowerSpine
-
-/-- The good paired prefixes have enough marked even vertices for the contraction estimate. -/
-def GoodPrefix {m : ℕ} (p : Fin m → SideForest × SideForest) : Prop :=
-  m ≤ 6 * (univ.filter fun i => (1 : ℕ) ∈ (p i).2.1).card
-
-/-- A finite collection of good prefixes carries almost all the limiting mass at sufficient depth. -/
-theorem finite_good_weight (ρ : ℝ) (hr : (1 / 4 : ℝ) ≤ ρ)
-    (norm : ∑' F : SideForest, forestWeight (ENNReal.ofReal ρ) F = 1)
-    {m : ℕ} {η : ℝ} (hη : η < 1) (small : (99 / 100 : ℝ) ^ m < η) :
-    ∃ T : Finset (Fin m → SideForest × SideForest),
-      (∀ p ∈ T, GoodPrefix p) ∧
-      1 - η < ∑ p ∈ T, ρ ^ prefixSize (pairedPrefix p) := by
-  classical
-  let r := ENNReal.ofReal ρ
-  let weight (p : Fin m → SideForest × SideForest) := ∏ i, pairWeight r (p i)
-  let goodWeight (p : Fin m → SideForest × SideForest) := if GoodPrefix p then weight p else 0
-  let badWeight (p : Fin m → SideForest × SideForest) := if GoodPrefix p then 0 else weight p
-  have ρ0 : 0 ≤ ρ := by linarith
-  have ρquarter : (1 / 4 : ℝ≥0∞) ≤ r := by
-    have h := ENNReal.ofReal_le_ofReal hr
-    simpa [r] using h
-  have nrm : ∑' F : SideForest, forestWeight r F = 1 := norm
-  have pairNorm : ∑' f, pairWeight r f = 1 := by
-    rw [ENNReal.tsum_prod']
-    change (∑' A : SideForest, ∑' B : SideForest, forestWeight r A * forestWeight r B) = 1
-    simpa only [ENNReal.tsum_mul_left, nrm, mul_one]
-  have weightNorm : ∑' p, weight p = 1 := by
-    dsimp only [weight]
-    rw [FiniteLeafConcentration.tsum_weights, pairNorm, one_pow]
-  have split : (∑' p, goodWeight p) + ∑' p, badWeight p = 1 := by
-    rw [← ENNReal.tsum_add, ← weightNorm]
-    exact tsum_congr fun p => by by_cases h : GoodPrefix p <;> simp [h, goodWeight, badWeight]
-  have bound : ∑' p, badWeight p ≤ (99 / 100 : ℝ≥0∞) ^ m := by
-    refine le_trans (le_of_eq ?_) (paired_concentration r ρquarter norm m)
-    apply tsum_congr
-    intro p
-    by_cases h : GoodPrefix p
-    · have hnot : ¬ 6 * (univ.filter fun i => (1 : ℕ) ∈ (p i).2.1).card < m := not_lt_of_ge h
-      simp only [badWeight, if_pos h, if_neg hnot]
-    · have hlt : 6 * (univ.filter fun i => (1 : ℕ) ∈ (p i).2.1).card < m := lt_of_not_ge h
-      simp only [badWeight, weight, if_neg h, if_pos hlt]
-  have finG : (∑' p, goodWeight p) ≠ ∞ := by
-    apply ne_top_of_le_ne_top ENNReal.one_ne_top
-    rw [← split]
-    exact le_self_add
-  have finB : (∑' p, badWeight p) ≠ ∞ := by
-    apply ne_top_of_le_ne_top ENNReal.one_ne_top
-    rw [← split]
-    exact le_add_self
-  have bs : (∑' p, badWeight p).toReal < η := by
-    have h := ENNReal.toReal_mono (by finiteness) bound
-    have eq : ((99 / 100 : ℝ≥0∞) ^ m).toReal = (99 / 100 : ℝ) ^ m := by norm_num
-    rw [eq] at h
-    exact h.trans_lt small
-  have gs : 1 - η < (∑' p, goodWeight p).toReal := by
-    have h := congrArg ENNReal.toReal split
-    rw [ENNReal.toReal_add finG finB, ENNReal.toReal_one] at h
-    linarith
-  have hit : ENNReal.ofReal (1 - η) < ∑' p, goodWeight p := by
-    have h' := (ENNReal.ofReal_lt_ofReal_iff_of_nonneg (sub_nonneg.mpr hη.le)).mpr gs
-    rwa [ENNReal.ofReal_toReal finG] at h'
-  rw [ENNReal.tsum_eq_iSup_sum, lt_iSup_iff] at hit
-  obtain ⟨T, hT⟩ := hit
-  let U := T.filter GoodPrefix
-  have eqU : ∑ p ∈ T, goodWeight p = ∑ p ∈ U, weight p := by
-    simp [U, Finset.sum_filter, goodWeight]
-  rw [eqU] at hT
-  refine ⟨U, fun p hp => (Finset.mem_filter.mp hp).2, ?_⟩
-  have rew : ∑ p ∈ U, weight p = ENNReal.ofReal (∑ p ∈ U, ρ ^ prefixSize (pairedPrefix p)) := by
-    rw [ENNReal.ofReal_sum_of_nonneg (fun _ _ => by positivity)]
-    apply Finset.sum_congr rfl
-    intro p _
-    rw [ENNReal.ofReal_pow ρ0, paired_weight_product]
-  rw [rew] at hT
-  exact (ENNReal.ofReal_lt_ofReal_iff_of_nonneg (sub_nonneg.mpr hη.le)).mp hT
-
-/-- All canonical sample integrals lie in the same compact interval. -/
-noncomputable def codeValue (k : ℕ) : Icc (1 / 2 : ℝ) 1 :=
-  ⟨codeIntegral k, by
-    rw [codeIntegral, OMA.S_mo_324203.integral_of_tower]
-    exact OMA.S_mo_324203.tower_integral_bounds (representative k)⟩
-
-/-- Uniform empirical test expectation over the distinct size-n normalized tower codes. -/
-noncomputable def codeMean (f : Icc (1 / 2 : ℝ) 1 → ℝ) (n : ℕ) : ℝ :=
-  ∑ k ∈ codeFamily n, ((codeFamily n).card : ℝ)⁻¹ * f (codeValue k)
-
-/-- Assuming the adjacent count ratio and the total mass of the limiting forest weights,
-the empirical means of bounded Lipschitz tests are Cauchy. -/
-theorem codeMean_cauchy {ρ : ℝ}
-    (lim : Tendsto (fun n => ((codeFamily n).card : ℝ) / (codeFamily (n + 1)).card) atTop (𝓝 ρ))
-    (norm : ∑' F : SideForest, forestWeight (ENNReal.ofReal ρ) F = 1)
-    (f : Icc (1 / 2 : ℝ) 1 → ℝ) {K : NNReal} (lip : LipschitzWith K f) (B : ℝ) (B0 : 0 ≤ B)
-    (bounded : ∀ x, |f x| ≤ B) : CauchySeq (codeMean f) := by
-  classical
-  have hr : (1 / 4 : ℝ) ≤ ρ := FixedSizeRatios.limit_ge_quarter
-    (fun n => by rw [code_card]; exact_mod_cast PowerTowerCounting.zz0f n)
-    (fun n => by rw [code_card]; exact_mod_cast PowerTowerCounting.zz0b n) lim
-  apply cauchy_of_convergent_approximants
-  intro ε pos
-  let η := min (1 / 2) (ε / (4 * (B + 1)))
-  have eta : 0 < η := lt_min (by norm_num) (by positivity)
-  have eta1 : η < 1 := (min_le_left _ _).trans_lt (by norm_num)
-  have etaErr : B * η ≤ ε / 4 := by
-    have he : η ≤ ε / (4 * (B + 1)) := min_le_right _ _
-    have hb : 0 < 4 * (B + 1) := by positivity
-    have hm := (le_div_iff₀ hb).mp he
-    nlinarith [mul_nonneg eta.le B0]
-  let rate := 6 * Real.exp (-2)
-  have rateLim := tendsto_pow_atTop_nhds_zero_of_lt_one (show 0 ≤ rate by dsimp [rate]; positivity) contraction_rate_six
-  have cellLim : Tendsto (fun m => (K : ℝ) * rate ^ m) atTop (𝓝 (0 : ℝ)) := by
-    simpa only [mul_zero] using rateLim.const_mul (K : ℝ)
-  have badLim := tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num : (0 : ℝ) ≤ 99 / 100)
-    (by norm_num : (99 / 100 : ℝ) < 1)
-  obtain ⟨m, within, bad⟩ := ((cellLim.eventually_lt_const (show 0 < ε / 4 by positivity)).and
-    (badLim.eventually_lt_const eta)).exists
-  obtain ⟨T, goodT, massT⟩ := finite_good_weight ρ hr norm eta1 bad
-  let mass : ℕ → (Fin m → SideForest × SideForest) → ℝ := fun n p =>
-    ((prefixAtSize (pairedPrefix p) n).card : ℝ) / (codeFamily n).card
-  let center : (Fin m → SideForest × SideForest) → ℝ := fun p => f (codeValue (attachPrefix (pairedPrefix p) 1))
-  have law (p : Fin m → SideForest × SideForest) : Tendsto (fun n => mass n p) atTop
-      (𝓝 (ρ ^ prefixSize (pairedPrefix p))) := paired_event_frequency p lim
-  have limMass : Tendsto (fun n => ∑ p ∈ T, mass n p) atTop
-      (𝓝 (∑ p ∈ T, ρ ^ prefixSize (pairedPrefix p))) := tendsto_finsetSum _ (fun p _ => law p)
-  let b := fun n => ∑ p ∈ T, mass n p * center p
-  have bLim : Tendsto b atTop (𝓝 (∑ p ∈ T, ρ ^ prefixSize (pairedPrefix p) * center p)) :=
-    tendsto_finsetSum _ (fun p _ => (law p).mul_const (center p))
-  refine ⟨b, _, bLim, ?_⟩
-  let M := ∑ p ∈ T, prefixSize (pairedPrefix p)
-  have level_bound (p : Fin m → SideForest × SideForest) (hp : p ∈ T) : prefixSize (pairedPrefix p) ≤ M :=
-    Finset.single_le_sum (f := fun q => prefixSize (pairedPrefix q)) (fun _ _ => Nat.zero_le _) hp
-  filter_upwards [limMass.eventually_const_lt massT, eventually_ge_atTop (2 * M + 1)] with n hmass hn
-  let S := codeFamily n
-  let cell := fun p : Fin m → SideForest × SideForest => prefixAtSize (pairedPrefix p) n
-  let w := fun _ : ℕ => (S.card : ℝ)⁻¹
-  have npos : n ≠ 0 := by omega
-  obtain ⟨k, hk⟩ := Nat.exists_eq_succ_of_ne_zero npos
-  have cardpos : (0 : ℝ) < S.card := by
-    dsimp only [S]
-    rw [hk, code_card]
-    exact_mod_cast PowerTowerCounting.zz0f k
-  have contained (p : Fin m → SideForest × SideForest) (hp : p ∈ T) : cell p ⊆ S := by
-    have bound := level_bound p hp
-    have hsize : prefixSize (pairedPrefix p) + (n - prefixSize (pairedPrefix p)) = n := by omega
-    simpa [cell, prefixAtSize, S, hsize] using zz0s (pairedPrefix p) (paired_valid p)
-      (n - prefixSize (pairedPrefix p))
-  have separate : (T : Set (Fin m → SideForest × SideForest)).PairwiseDisjoint cell := by
-    intro p hp q hq neq
-    apply prefix_at_size_disjoint ((weight_len p).trans (weight_len q).symm) (paired_valid p) (paired_valid q)
-      (fun h => neq (paired_inj m h))
-    have hb := max_le (level_bound p hp) (level_bound q hq)
-    omega
-  have withinCell (p : Fin m → SideForest × SideForest) (hp : p ∈ T) (x : ℕ) (hx : x ∈ cell p) :
-      |f (codeValue x) - center p| ≤ (K : ℝ) * rate ^ m := by
-    obtain ⟨u, hu, rfl⟩ := Finset.mem_image.mp hx
-    obtain ⟨v, _, hcode⟩ := mem_codeFamily.mp hu
-    have hdiam := prefix_integral_diameter p ⟨v, hcode⟩ leaf_valid (goodT p hp)
-    have hLip := lip.dist_le_mul (codeValue (attachPrefix (pairedPrefix p) u))
-      (codeValue (attachPrefix (pairedPrefix p) 1))
-    simp only [Real.dist_eq, Subtype.dist_eq] at hLip
-    exact hLip.trans (mul_le_mul_of_nonneg_left hdiam K.coe_nonneg)
-  have errorBound := finite_cell_error S T cell w (f ∘ codeValue) center ((K : ℝ) * rate ^ m) B
-    (by simp [w, cardpos.ne']) (by intro x _; exact inv_nonneg.mpr cardpos.le)
-    (fun x _ => bounded _) (by positivity) contained separate withinCell
-  have cellMass (p : Fin m → SideForest × SideForest) : ∑ x ∈ cell p, w x = mass n p := by
-    simp [w, mass, S, cell, Finset.sum_const, nsmul_eq_mul, div_eq_mul_inv]
-  simp_rw [cellMass] at errorBound
-  refine errorBound.trans ?_
-  have rem : 1 - ∑ p ∈ T, mass n p ≤ η := by linarith
-  linarith [mul_le_mul_of_nonneg_left rem B0]
-
-end PowerTowerRootCode
 
 open MeasureTheory Set Filter
 open scoped Topology
@@ -2112,9 +1012,6 @@ def H2 : Prop :=
   ∀ a b : ℝ, 1/2 < a → a < b → b < 1 → ∃ δ > 0, ∀ᶠ n in atTop,
     δ ≤ (((sortedIntegrals n).countP (fun x => decide (x ≤ b))) : ℝ) / (sortedIntegrals n).length -
       (((sortedIntegrals n).countP (fun x => decide (x ≤ a))) : ℝ) / (sortedIntegrals n).length
-
-theorem zz0v (n : ℕ) : (sortedIntegrals n).Pairwise (· ≤ ·) :=
-  Multiset.pairwise_sort _ _
 
 private theorem rank_le_cut {l : List ℝ} (ordered : l.Pairwise (· ≤ ·))
     {u : ℝ} {i : ℕ} (hi : i < l.length) :
@@ -2148,24 +1045,11 @@ private theorem rank_le_cut {l : List ℝ} (ordered : l.Pairwise (· ≤ ·))
         rw [hnone] at hr ⊢
         simp_all
 
-private theorem tower_value_bounds (t : Tower) {x : ℝ} (hx : x ∈ Ioc (0 : ℝ) 1) :
-    x ≤ t.eval x ∧ t.eval x ≤ 1 := by
-  induction t with
-  | var => exact ⟨le_rfl, hx.2⟩
-  | pow a b ha hb =>
-    change x ≤ a.eval x ^ b.eval x ∧ a.eval x ^ b.eval x ≤ 1
-    have apos := hx.1.trans_le ha.1
-    have bpos := hx.1.trans_le hb.1
-    constructor
-    · apply ha.1.trans
-      simpa only [Real.rpow_one] using Real.rpow_le_rpow_of_exponent_ge apos ha.2 hb.2
-    · simpa only [Real.rpow_zero] using Real.rpow_le_rpow_of_exponent_ge apos ha.2 bpos.le
-
 private theorem eval_continuous (t : Tower) : ContinuousOn t.eval (Ioc (0 : ℝ) 1) := by
   induction t with
   | var => exact continuous_id.continuousOn
   | pow a b ha hb =>
-    exact ha.rpow hb fun x hx => Or.inl (hx.1.trans_le (tower_value_bounds a hx).1).ne'
+    exact ha.rpow hb fun x hx => Or.inl (hx.1.trans_le (OMA.S_mo_324203.eval_bounds a hx).1).ne'
 
 private theorem sample_bounds {n : ℕ} {u : ℝ} (hu : u ∈ sortedIntegrals n) :
     1/2 ≤ u ∧ u ≤ 1 := by
@@ -2186,7 +1070,7 @@ private theorem sample_bounds {n : ℕ} {u : ℝ} (hu : u ∈ sortedIntegrals n)
   rw [heq]
   have aeBounds : ∀ᵐ x ∂(volume.restrict (Ioc (0 : ℝ) 1)), x ≤ t.eval x ∧ t.eval x ≤ 1 := by
     filter_upwards [ae_restrict_mem (μ := volume) (s := Ioc (0 : ℝ) 1) measurableSet_Ioc] with x hx
-    exact tower_value_bounds t hx
+    exact OMA.S_mo_324203.eval_bounds t hx
   have hvar : IntegrableOn (fun x : ℝ => x) (Ioc 0 1) :=
     (continuous_id.intervalIntegrable (μ := volume) 0 1).1
   have hone : IntegrableOn (fun _ : ℝ => (1 : ℝ)) (Ioc 0 1) :=
@@ -2232,7 +1116,7 @@ private theorem graph_between_ranks {n : ℕ} {s : ℝ} (hn : 1 < (sortedIntegra
   have ht1 : p - (i : ℝ) ≤ 1 := by linarith [Nat.lt_floor_add_one p]
   have hmono : L.getD i 0 ≤ L.getD (i + 1) 0 := by
     rw [List.getD_eq_getElem _ _ hi0, List.getD_eq_getElem _ _ hi']
-    exact List.pairwise_iff_getElem.mp (zz0v n) _ _ _ _ (by omega)
+    exact List.pairwise_iff_getElem.mp (OMA.R_mo_324203_R1.ordered_integrals n) _ _ _ _ (by omega)
   have hg : graph n s =
       L.getD i 0 + (p - (i : ℝ)) * (L.getD (i + 1) 0 - L.getD i 0) := by
     unfold graph
@@ -2279,7 +1163,7 @@ private theorem graph_brackets {n : ℕ} {s u δ : ℝ}
         change 2 ≤ δ * (L.length : ℝ) at large
         nlinarith [hs.2]
       exact_mod_cast hreal
-    exact (lt_of_not_ge (fun h => (not_lt_of_ge hci) ((rank_le_cut (zz0v n) hi).mp h))).trans_le below
+    exact (lt_of_not_ge (fun h => (not_lt_of_ge hci) ((rank_le_cut (OMA.R_mo_324203_R1.ordered_integrals n) hi).mp h))).trans_le below
   · intro hm
     have hc := (lt_div_iff₀ (lt_trans zero_lt_one lenR)).mp hm
     have hci : i + 1 < c := by
@@ -2288,7 +1172,7 @@ private theorem graph_brackets {n : ℕ} {s u δ : ℝ}
         change 2 ≤ δ * (L.length : ℝ) at large
         nlinarith [hs.1]
       exact_mod_cast hreal
-    exact above.trans ((rank_le_cut (zz0v n) hi').mpr hci)
+    exact above.trans ((rank_le_cut (OMA.R_mo_324203_R1.ordered_integrals n) hi').mpr hci)
 
 private theorem graph_edges (n : ℕ) :
     graph n 0 = (sortedIntegrals n).getD 0 0 ∧
@@ -2342,7 +1226,7 @@ private theorem endpoint_limits (big : Tendsto (fun n => (sortedIntegrals n).len
         linarith
       have h0 : 0 < L.length := by change 1 < L.length at hn; omega
       rw [(graph_edges n).1, List.getD_eq_getElem _ _ h0]
-      exact ((rank_le_cut (zz0v n) h0).mpr hc).trans_lt (vb.trans_le (min_le_left b 1))
+      exact ((rank_le_cut (OMA.R_mo_324203_R1.ordered_integrals n) h0).mpr hc).trans_lt (vb.trans_le (min_le_left b 1))
   · apply tendsto_order.mpr
     constructor
     · intro a ha
@@ -2366,7 +1250,7 @@ private theorem endpoint_limits (big : Tendsto (fun n => (sortedIntegrals n).len
       rw [(graph_edges n).2, List.getD_eq_getElem _ _ last]
       refine ((le_max_left a _).trans_lt au).trans (lt_of_not_ge ?_)
       intro h
-      have contradicts := (rank_le_cut (zz0v n) last).mp h
+      have contradicts := (rank_le_cut (OMA.R_mo_324203_R1.ordered_integrals n) last).mp h
       change L.length - 1 < L.countP (fun x => decide (x ≤ u)) at contradicts
       omega
     · intro b hb
@@ -2450,198 +1334,12 @@ end OMA.R_mo_324203_R1_copy
 open Finset Set Filter MeasureTheory
 open scoped ENNReal BigOperators Topology
 
-namespace PowerTowerRootCode
-
-open OMA.S_mo_324203 CompactEmpiricalLaw
-
-abbrev IntegralInterval := Icc (1 / 2 : ℝ) 1
-
-private theorem family_nonempty {n : ℕ} (hn : n ≠ 0) : (codeFamily n).Nonempty := by
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
-  apply Finset.card_pos.mp
-  rw [code_card]
-  exact PowerTowerCounting.zz0f k
-
-private noncomputable def empiricalPMF (n : ℕ) : PMF IntegralInterval := by
-  classical
-  exact if h : (codeFamily n).Nonempty then (PMF.uniformOfFinset _ h).map codeValue
-    else PMF.pure (codeValue 1)
-
-/-- The probability law of the integral of a uniformly chosen distinct tower function. -/
-noncomputable def empiricalMeasure (n : ℕ) : ProbabilityMeasure IntegralInterval :=
-  ⟨(empiricalPMF n).toMeasure, inferInstance⟩
-
-private theorem codeValue_measurable : Measurable codeValue := measurable_of_countable _
-
-private theorem empiricalMeasure_map (n : ℕ) (hn : (codeFamily n).Nonempty) :
-    (empiricalMeasure n : Measure IntegralInterval) =
-      (PMF.uniformOfFinset (codeFamily n) hn).toMeasure.map codeValue := by
-  classical
-  change (empiricalPMF n).toMeasure = _
-  rw [empiricalPMF, dif_pos hn]
-  exact (PMF.toMeasure_map codeValue _ codeValue_measurable).symm
-
-private theorem integral_empirical (n : ℕ) (hn : (codeFamily n).Nonempty)
-    (f : IntegralInterval → ℝ) (hf : Continuous f) {B : ℝ} (bounded : ∀ x, |f x| ≤ B) :
-    (∫ x, f x ∂(empiricalMeasure n : Measure IntegralInterval)) = codeMean f n := by
-  let p := PMF.uniformOfFinset (codeFamily n) hn
-  rw [empiricalMeasure_map n hn, integral_map codeValue_measurable.aemeasurable hf.aestronglyMeasurable]
-  have integrable : Integrable (f ∘ codeValue) p.toMeasure :=
-    Integrable.of_bound (measurable_of_countable (f ∘ codeValue)).aestronglyMeasurable B
-      (Eventually.of_forall (fun k => by simpa [Real.norm_eq_abs] using bounded (codeValue k)))
-  change (∫ k, (f ∘ codeValue) k ∂p.toMeasure) = _
-  rw [PMF.integral_eq_tsum p (f ∘ codeValue) integrable]
-  rw [tsum_eq_sum (s := codeFamily n) (fun k hk => by
-    change (PMF.uniformOfFinset (codeFamily n) hn k).toReal • f (codeValue k) = 0
-    rw [PMF.uniformOfFinset_apply_of_notMem _ hk, ENNReal.toReal_zero, zero_smul])]
-  apply Finset.sum_congr rfl
-  intro k hk
-  change (PMF.uniformOfFinset (codeFamily n) hn k).toReal • f (codeValue k) = _
-  rw [PMF.uniformOfFinset_apply_of_mem _ hk, ENNReal.toReal_inv, ENNReal.toReal_natCast, smul_eq_mul]
-
-private theorem cutoff_card (n : ℕ) (u : ℝ) :
-    ((codeFamily n).filter (fun k => codeIntegral k ≤ u)).card =
-      (sortedIntegrals n).countP (fun x => decide (x ≤ u)) := by
-  classical
-  let eval (k : ℕ) (x : Dom) : ℝ := (representative k).eval x
-  let sample := (codeFamily n).filter (fun k => codeIntegral k ≤ u)
-  have injective : Set.InjOn eval ↑sample := by
-    intro a ha b hb eq
-    obtain ⟨t, _, ht⟩ := mem_codeFamily.mp (Finset.mem_filter.mp ha).1
-    obtain ⟨s, _, hs⟩ := mem_codeFamily.mp (Finset.mem_filter.mp hb).1
-    have he := code_eq_of_eval_eq (fun x => congrFun eq x)
-    rwa [zz00 ⟨t, ht⟩, zz00 ⟨s, hs⟩] at he
-  have image : sample.image eval = (SFinset n).filter (fun f => integral01 f ≤ u) := by
-    ext f
-    rw [Finset.mem_image, Finset.mem_filter, mem_sample]
-    constructor
-    · rintro ⟨k, hk, rfl⟩
-      obtain ⟨hk, hval⟩ := Finset.mem_filter.mp hk
-      exact ⟨⟨representative k, zz01 hk, rfl⟩, hval⟩
-    · rintro ⟨⟨t, ht, rfl⟩, hv⟩
-      have same : eval (code t) = fun x : Dom => t.eval x := by
-        funext x
-        exact ((code_congr t _ (zz00 ⟨t, rfl⟩).symm).2 x.property.1).symm
-      refine ⟨code t, Finset.mem_filter.mpr ⟨mem_codeFamily.mpr ⟨t, ht, rfl⟩, ?_⟩, same⟩
-      change integral01 (eval (code t)) ≤ u
-      rwa [same]
-  rw [← Finset.card_image_of_injOn injective, image,
-    ← Multiset.coe_countP (p := fun x : ℝ => x ≤ u), sortedIntegrals, Multiset.sort_eq, Multiset.countP_map]
-  rfl
-
-private theorem cutoff_empirical (n : ℕ) (hn : (codeFamily n).Nonempty) (u : ℝ) :
-    ((empiricalMeasure n : Measure IntegralInterval) (Subtype.val ⁻¹' Iic u)).toReal =
-      ((sortedIntegrals n).countP (fun x => decide (x ≤ u)) : ℝ) / (sortedIntegrals n).length := by
-  classical
-  have hI : MeasurableSet ((Subtype.val : IntegralInterval → ℝ) ⁻¹' Iic u) :=
-    measurableSet_Iic.preimage continuous_subtype_val.measurable
-  rw [empiricalMeasure_map n hn, Measure.map_apply codeValue_measurable hI,
-    PMF.toMeasure_uniformOfFinset_apply hn _ (hI.preimage codeValue_measurable), ENNReal.toReal_div]
-  have hlen : (sortedIntegrals n).length = (codeFamily n).card := by
-    rw [code_card]
-    simp only [sortedIntegrals, Multiset.length_sort, Multiset.card_map]
-    rfl
-  change ((((codeFamily n).filter (fun k => codeIntegral k ≤ u)).card : ℝ≥0∞)).toReal /
-    (((codeFamily n).card : ℝ≥0∞)).toReal = _
-  rw [ENNReal.toReal_natCast, ENNReal.toReal_natCast, cutoff_card, hlen]
-
-/-- The full empirical cutoff hypothesis follows from the adjacent tree-count ratio and the
-value of the rooted-tree generating series at that ratio. -/
-theorem empirical_hypothesis_of_counting {ρ : ℝ}
-    (ratio : Tendsto (fun n => ((codeFamily n).card : ℝ) / (codeFamily (n + 1)).card) atTop (𝓝 ρ))
-    (series : ∑' n : ℕ, ((codeFamily n).card : ℝ≥0∞) * ENNReal.ofReal ρ ^ n = 1) :
-    OMA.R_mo_324203_R1_copy.H1 := by
-  have norm : ∑' F : SideForest, forestWeight (ENNReal.ofReal ρ) F = 1 :=
-    (forest_weight_series _).trans series
-  obtain ⟨ν, μlim⟩ := weak_of_cauchy_tests empiricalMeasure (fun f bounded lip => by
-    obtain ⟨K, hK⟩ := lip
-    obtain ⟨d, hd⟩ := bounded
-    let B := max (d + |f (codeValue 1)|) 0
-    have hb (x : IntegralInterval) : |f x| ≤ B := by
-      have bound := hd x (codeValue 1)
-      rw [Real.dist_eq] at bound
-      have triangle := abs_add_le (f x - f (codeValue 1)) (f (codeValue 1))
-      rw [sub_add_cancel] at triangle
-      exact (triangle.trans (add_le_add_left bound _)).trans (le_max_left _ _)
-    have equal : (fun n => ∫ x, f x ∂(empiricalMeasure n : Measure IntegralInterval)) =ᶠ[atTop]
-        codeMean f := by
-      filter_upwards [eventually_gt_atTop (0 : ℕ)] with n hn
-      exact integral_empirical n (family_nonempty hn.ne') f hK.continuous hb
-    unfold CauchySeq
-    rw [Filter.map_congr equal]
-    exact codeMean_cauchy ratio norm f hK B (le_max_right _ _) hb)
-  obtain ⟨D, dense, cdf, hcdf⟩ := dense_convergent_cuts μlim continuous_subtype_val
-  refine ⟨sample_count_tendsto, D, dense, cdf, fun u hu => (hcdf u hu).congr' ?_⟩
-  filter_upwards [eventually_gt_atTop (0 : ℕ)] with n hn
-  exact cutoff_empirical n (family_nonempty hn.ne') u
-
-end PowerTowerRootCode
-
-
 open Filter
 open scoped Topology
 
 namespace PowerTowerSpine
 
 private noncomputable def count (r : ℝ) (n : ℕ) : ℕ := ⌈(r⁻¹) ^ n⌉₊
-
-private theorem scaled_count_lower {x r : ℝ} (hx : 0 ≤ x) (n : ℕ) :
-    (x / r) ^ n ≤ (count r n : ℝ) * x ^ n := by
-  have h := mul_le_mul_of_nonneg_right (Nat.le_ceil ((r⁻¹) ^ n)) (pow_nonneg hx n)
-  simpa only [count, div_eq_mul_inv, mul_pow, mul_comm] using h
-
-private theorem scaled_count_upper {x r : ℝ} (hx : 0 ≤ x) (hr : 0 ≤ r) (n : ℕ) :
-    (count r n : ℝ) * x ^ n ≤ (x / r) ^ n + x ^ n := by
-  have h := mul_le_mul_of_nonneg_right (Nat.ceil_lt_add_one (pow_nonneg (inv_nonneg.mpr hr) n)).le
-    (pow_nonneg hx n)
-  calc
-    (count r n : ℝ) * x ^ n ≤ ((r⁻¹) ^ n + 1) * x ^ n := h
-    _ = (x / r) ^ n + x ^ n := by rw [div_eq_mul_inv, mul_pow]; ring
-
-private theorem side_product_below {x r : ℝ} (hx : 0 < x) (hr : 0 < r) (hxr : x < r)
-    (hx1 : x < 1) : Tendsto (fun n => x ^ ((count r n : ℝ) * x ^ n)) atTop (𝓝 1) := by
-  have htop : Tendsto (fun n => (x / r) ^ n + x ^ n) atTop (𝓝 (0 : ℝ)) := by
-    simpa only [zero_add] using
-      (tendsto_pow_atTop_nhds_zero_of_lt_one (div_nonneg hx.le hr.le) ((div_lt_one hr).mpr hxr)).add
-        (tendsto_pow_atTop_nhds_zero_of_lt_one hx.le hx1)
-  have he : Tendsto (fun n => (count r n : ℝ) * x ^ n) atTop (𝓝 (0 : ℝ)) :=
-    tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds htop
-      (fun _ => by positivity) (scaled_count_upper hx.le hr.le)
-  simpa only [Function.comp_def, Real.rpow_zero] using
-    (Real.continuousAt_const_rpow hx.ne' : ContinuousAt (fun z : ℝ => x ^ z) 0).tendsto.comp he
-
-private theorem side_product_above {x r : ℝ} (hx : 0 < x) (hr : 0 < r) (hrx : r < x)
-    (hx1 : x < 1) : Tendsto (fun n => x ^ ((count r n : ℝ) * x ^ n)) atTop (𝓝 0) := by
-  have he : Tendsto (fun n => (count r n : ℝ) * x ^ n) atTop atTop :=
-    tendsto_atTop_mono (scaled_count_lower hx.le)
-      (tendsto_pow_atTop_atTop_of_one_lt ((one_lt_div hr).mpr hrx))
-  have hlog : Real.log x < 0 := Real.log_neg hx hx1
-  have hneg : Tendsto (fun n => Real.log x * ((count r n : ℝ) * x ^ n)) atTop atBot :=
-    (tendsto_const_mul_atBot_of_neg hlog).mpr he
-  simpa only [Function.comp_def, Real.rpow_def_of_pos hx] using Real.tendsto_exp_atBot.comp hneg
-
-/-- The two prescribed side forests create a step profile independently of the rest of the spine. -/
-theorem threshold_limit {x r : ℝ} (hx : 0 < x) (hx1 : x < 1) (hr : 0 < r) (hne : x ≠ r)
-    (tail : ℕ → ℝ) (htail : ∀ n, 0 ≤ tail n ∧ tail n ≤ 1) :
-    Tendsto (fun n => x ^ ((x ^ ((count r n : ℝ) * x ^ n)) * (x ^ (x ^ n * tail n))))
-      atTop (𝓝 (if x < r then x else 1)) := by
-  have hexp : Tendsto (fun n => x ^ n * tail n) atTop (𝓝 (0 : ℝ)) :=
-    tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
-      (tendsto_pow_atTop_nhds_zero_of_lt_one hx.le hx1)
-      (fun n => mul_nonneg (pow_nonneg hx.le n) (htail n).1)
-      (fun n => mul_le_of_le_one_right (pow_nonneg hx.le n) (htail n).2)
-  have hchild : Tendsto (fun n => x ^ (x ^ n * tail n)) atTop (𝓝 1) := by
-    simpa only [Function.comp_def, Real.rpow_zero] using
-      (Real.continuousAt_const_rpow hx.ne' : ContinuousAt (fun z : ℝ => x ^ z) 0).tendsto.comp hexp
-  rcases lt_or_gt_of_ne hne with below | above
-  · rw [if_pos below]
-    simpa only [Function.comp_def, one_mul, Real.rpow_one] using
-      (Real.continuousAt_const_rpow hx.ne' : ContinuousAt (fun z : ℝ => x ^ z) (1 * 1)).tendsto.comp
-        ((side_product_below hx hr below hx1).mul hchild)
-  · rw [if_neg above.not_gt]
-    simpa only [Function.comp_def, zero_mul, Real.rpow_zero] using
-      (Real.continuousAt_const_rpow hx.ne' : ContinuousAt (fun z : ℝ => x ^ z) (0 * 1)).tendsto.comp
-        ((side_product_above hx hr above hx1).mul hchild)
 
 end PowerTowerSpine
 
@@ -2652,140 +1350,6 @@ namespace PowerTowerPrefix
 
 open OMA.S_mo_324203
 
-private theorem eval_range (t : Tower) {x : ℝ} (hx : x ∈ Ioc (0 : ℝ) 1) :
-    x ≤ t.eval x ∧ t.eval x ≤ 1 := by
-  induction t with
-  | var => exact ⟨le_rfl, hx.2⟩
-  | pow a b ha hb =>
-    change x ≤ a.eval x ^ b.eval x ∧ a.eval x ^ b.eval x ≤ 1
-    have apos := hx.1.trans_le ha.1
-    have bpos := hx.1.trans_le hb.1
-    constructor
-    · apply ha.1.trans
-      simpa only [Real.rpow_one] using Real.rpow_le_rpow_of_exponent_ge apos ha.2 hb.2
-    · simpa only [Real.rpow_zero] using Real.rpow_le_rpow_of_exponent_ge apos ha.2 bpos.le
-
-private theorem on_unit_continuous (t : Tower) : ContinuousOn t.eval (Ioc (0 : ℝ) 1) := by
-  induction t with
-  | var => exact continuous_id.continuousOn
-  | pow a b ha hb =>
-    exact ha.rpow hb fun x hx => Or.inl (hx.1.trans_le (eval_range a hx).1).ne'
-
-private theorem prefix_integral_eq (t : Tower) :
-    integral01 (fun x : Dom => t.eval x) = ∫ x in Ioc (0 : ℝ) 1, t.eval x := by
-  unfold integral01
-  apply setIntegral_congr_fun measurableSet_Ioc
-  intro x hx
-  simp [hx]
-
-private theorem cut_integral {r : ℝ} (hr : 0 < r) (hr1 : r < 1) :
-    (∫ x in Ioc (0 : ℝ) 1, if x ≤ r then x else 1) = 1 - r + r ^ 2 / 2 := by
-  let P := fun x : ℝ => if x ≤ r then x else 1
-  have aeL : P =ᵐ[volume.restrict (Ioc 0 r)] fun x => x := by
-    filter_upwards [ae_restrict_mem (μ := volume) (s := Ioc 0 r) measurableSet_Ioc] with x hx
-    exact if_pos hx.2
-  have aeR : P =ᵐ[volume.restrict (Ioc r 1)] fun _ => 1 := by
-    filter_upwards [ae_restrict_mem (μ := volume) (s := Ioc r 1) measurableSet_Ioc] with x hx
-    exact if_neg hx.1.not_ge
-  have hL : IntegrableOn P (Ioc 0 r) :=
-    (continuous_id.intervalIntegrable (μ := volume) 0 r).1.congr aeL.symm
-  have hR : IntegrableOn P (Ioc r 1) := (integrableOn_const (C := (1 : ℝ)) measure_Ioc_lt_top.ne).congr aeR.symm
-  calc
-    (∫ x in Ioc (0 : ℝ) 1, P x) = (∫ x in Ioc (0 : ℝ) r, P x) + ∫ x in Ioc r 1, P x := by
-      rw [← Ioc_union_Ioc_eq_Ioc hr.le hr1.le,
-        setIntegral_union (Ioc_disjoint_Ioc_of_le le_rfl) measurableSet_Ioc hL hR]
-    _ = (∫ x in Ioc (0 : ℝ) r, x) + ∫ _ : ℝ in Ioc r 1, (1 : ℝ) :=
-      congrArg₂ (· + ·) (integral_congr_ae aeL) (integral_congr_ae aeR)
-    _ = 1 - r + r ^ 2 / 2 := by
-      rw [← intervalIntegral.integral_of_le hr.le, integral_id,
-        ← intervalIntegral.integral_of_le hr1.le, intervalIntegral.integral_const]
-      simp
-      ring
-
-/-- The prefix integrals converge to the cut-profile area along every sequence of tails. -/
-theorem prefix_integrals_tendsto {r : ℝ} (hr : 0 < r) (hr1 : r < 1) (tails : ℕ → Tower) :
-    Tendsto (fun j => integral01 (lift j (PowerTowerSpine.count r j) (fun x => (tails j).eval x)))
-      atTop (𝓝 (1 - r + r ^ 2 / 2)) := by
-  let towers := fun j => attach j (PowerTowerSpine.count r j) (tails j)
-  have exact_form (j : ℕ) :
-      lift j (PowerTowerSpine.count r j) (fun x => (tails j).eval x) = fun x : Dom => (towers j).eval x := by
-    funext x
-    exact (attach_eval j _ _ x.property.1.le).symm
-  simp_rw [exact_form, prefix_integral_eq, ← cut_integral hr hr1]
-  apply tendsto_integral_filter_of_dominated_convergence (fun _ => 1)
-  · exact Eventually.of_forall fun j => (on_unit_continuous (towers j)).aestronglyMeasurable measurableSet_Ioc
-  · apply Eventually.of_forall
-    intro j
-    filter_upwards [ae_restrict_mem (μ := volume) (s := Ioc (0 : ℝ) 1) measurableSet_Ioc] with x hx
-    have hb := eval_range (towers j) hx
-    simpa only [Real.norm_eq_abs, abs_of_nonneg (hx.1.le.trans hb.1)] using hb.2
-  · exact integrableOn_const measure_Ioc_lt_top.ne
-  · have domain : ∀ᵐ x ∂(volume.restrict (Ioc (0 : ℝ) 1)), x ∈ Ioo (0 : ℝ) 1 := by
-      simpa only [restrict_Ioo_eq_restrict_Ioc] using
-        (ae_restrict_mem (μ := volume) (s := Ioo (0 : ℝ) 1) measurableSet_Ioo)
-    filter_upwards [domain, (volume.restrict (Ioc (0 : ℝ) 1)).ae_ne r] with x hx hne
-    have h := PowerTowerSpine.threshold_limit hx.1 hx.2 hr hne (fun j => (tails j).eval x) (fun j =>
-      let b := eval_range (tails j) (show x ∈ Ioc (0 : ℝ) 1 from ⟨hx.1, hx.2.le⟩)
-      ⟨hx.1.le.trans b.1, b.2⟩)
-    simp_rw [towers, attach_eval _ _ _ hx.1.le]
-    simpa only [le_iff_lt_or_eq, hne, or_false] using h
-
-/-- The convergence is uniform in the choice of finite tail. -/
-theorem prefix_integrals_eventually {r : ℝ} (hr : 0 < r) (hr1 : r < 1) (ε : ℝ) (pos : 0 < ε) :
-    ∀ᶠ j in atTop, ∀ tail : Tower,
-      |integral01 (lift j (PowerTowerSpine.count r j) (fun x => tail.eval x)) -
-        (1 - r + r ^ 2 / 2)| < ε := by
-  classical
-  let P (j : ℕ) (t : Tower) : Prop :=
-    |integral01 (lift j (PowerTowerSpine.count r j) (fun x => t.eval x)) -
-      (1 - r + r ^ 2 / 2)| < ε
-  change ∀ᶠ j in atTop, ∀ t, P j t
-  by_contra h
-  have bad : ∃ᶠ j in atTop, ∃ t : Tower, ¬ P j t :=
-    (Filter.not_eventually.mp h).mono fun _ hj => not_forall.mp hj
-  let tails (j : ℕ) : Tower := if hj : ∃ t : Tower, ¬ P j t then hj.choose else .var
-  have contrary : ∃ᶠ j in atTop, ¬ P j (tails j) := by
-    apply bad.mono
-    intro j hj
-    unfold tails
-    rw [dif_pos hj]
-    exact hj.choose_spec
-  have ev := Metric.tendsto_nhds.mp (prefix_integrals_tendsto hr hr1 tails) ε pos
-  obtain ⟨j, no, yes⟩ := (contrary.and_eventually ev).exists
-  exact no (by simpa only [P, Real.dist_eq] using yes)
-
-/-- Every interior interval contains a fixed, injective prefix copy of every tower family. -/
-theorem interval_prefix {a b : ℝ} (ha : 1/2 < a) (hab : a < b) (hb : b < 1) :
-    ∃ j k : ℕ, ∀ n : ℕ,
-      MapsTo (lift j k) (S n) {f ∈ S (n + ((k + 1) * (j + 1) + 1)) | integral01 f ∈ Ioo a b} ∧
-      InjOn (lift j k) (S n) := by
-  let mid := (a + b) / 2
-  let e := (b - a) / 2
-  let r := 1 - Real.sqrt (2 * mid - 1)
-  have he : 0 < e := by dsimp [e]; linarith
-  have hmid0 : 0 < 2 * mid - 1 := by dsimp [mid]; linarith
-  have hmid1 : 2 * mid - 1 < 1 := by dsimp [mid]; linarith
-  have sq : (Real.sqrt (2 * mid - 1)) ^ 2 = 2 * mid - 1 := Real.sq_sqrt hmid0.le
-  have r₀ : 0 < r := by
-    dsimp [r]
-    have hp := Real.sqrt_nonneg (2 * mid - 1)
-    nlinarith
-  have r₁ : r < 1 := by
-    dsimp [r]
-    linarith [Real.sqrt_pos.mpr hmid0]
-  have area : 1 - r + r ^ 2 / 2 = mid := by
-    dsimp [r]
-    nlinarith
-  obtain ⟨j, hj⟩ := (prefix_integrals_eventually r₀ r₁ e he).exists
-  refine ⟨j, PowerTowerSpine.count r j, fun n => ⟨?_, lift_inj n j _⟩⟩
-  intro f hf
-  refine ⟨lift_maps n j _ hf, ?_⟩
-  obtain ⟨t, _, rfl⟩ := hf
-  have h := hj t
-  rw [area, abs_lt] at h
-  dsimp [mid, e] at h
-  exact ⟨by linarith [h.1], by linarith [h.2]⟩
-
 end PowerTowerPrefix
 open Set Filter
 open scoped Topology
@@ -2794,103 +1358,9 @@ namespace PowerTowerPrefix
 
 open OMA.S_mo_324203
 
-private theorem finset_mem {n : ℕ} {f : Dom → ℝ} : f ∈ SFinset n ↔ f ∈ S n := by
-  classical
-  unfold SFinset
-  rw [dif_pos (OMA.S_mo_324203.finite_S n), Set.Finite.mem_toFinset]
-
-private theorem cut_count (m : ℕ) (u : ℝ) :
-    (sortedIntegrals m).countP (fun x => decide (x ≤ u)) =
-      ((SFinset m).filter (fun f => integral01 f ≤ u)).card := by
-  rw [← Multiset.coe_countP (p := fun x : ℝ => x ≤ u), sortedIntegrals, Multiset.sort_eq,
-    Multiset.countP_map]
-  rfl
-
-private theorem interval_count_add (m : ℕ) {a b : ℝ} (ab : a < b) :
-    ((SFinset m).filter (fun f => integral01 f ≤ a)).card +
-      ((SFinset m).filter (fun f => a < integral01 f ∧ integral01 f ≤ b)).card =
-      ((SFinset m).filter (fun f => integral01 f ≤ b)).card := by
-  classical
-  let S₁ := (SFinset m).filter (fun f => integral01 f ≤ a)
-  let S₂ := (SFinset m).filter (fun f => a < integral01 f ∧ integral01 f ≤ b)
-  have disjoint : Disjoint S₁ S₂ := by
-    apply Finset.disjoint_left.mpr
-    intro f h₁ h₂
-    exact (not_lt_of_ge (Finset.mem_filter.mp h₁).2) (Finset.mem_filter.mp h₂).2.1
-  have covers : S₁ ∪ S₂ = (SFinset m).filter (fun f => integral01 f ≤ b) := by
-    ext f
-    simp only [S₁, S₂, Finset.mem_union, Finset.mem_filter]
-    constructor
-    · rintro (⟨hf, hu⟩ | ⟨hf, _, hu⟩)
-      · exact ⟨hf, hu.trans ab.le⟩
-      · exact ⟨hf, hu⟩
-    · rintro ⟨hf, hu⟩
-      by_cases hl : integral01 f ≤ a
-      · exact Or.inl ⟨hf, hl⟩
-      · exact Or.inr ⟨hf, lt_of_not_ge hl, hu⟩
-  rw [← covers, Finset.card_union_of_disjoint disjoint]
-
-private theorem larger_family {a b : ℝ} (ha : 1/2 < a) (ab : a < b) (hb : b < 1) :
-    ∃ k : ℕ, ∀ n : ℕ, (SFinset n).card ≤
-      ((SFinset (n + k)).filter (fun f => a < integral01 f ∧ integral01 f ≤ b)).card := by
-  classical
-  obtain ⟨j, k, injects⟩ := interval_prefix ha ab hb
-  refine ⟨(k + 1) * (j + 1) + 1, fun n => ?_⟩
-  have inj := (injects n).2
-  rw [← Finset.card_image_of_injOn (s := SFinset n) (f := lift j k)
-    (show InjOn (lift j k) ↑(SFinset n) from fun _ hf _ hg he => inj (finset_mem.mp hf) (finset_mem.mp hg) he)]
-  apply Finset.card_le_card
-  intro f hf
-  obtain ⟨g, hg, rfl⟩ := Finset.mem_image.mp hf
-  obtain ⟨h, r₁, r₂⟩ := (injects n).1 (finset_mem.mp hg)
-  exact Finset.mem_filter.mpr ⟨finset_mem.mpr h, r₁, r₂.le⟩
-
-/-- The remaining counting input for positive interior mass is a positive, eventually uniform
-lower bound on the ratio of tower counts at any fixed size difference. -/
-theorem interval_mass_of_ratios
-    (ratio : ∀ k : ℕ, ∃ δ > 0, ∀ᶠ n in atTop,
-      δ ≤ ((SFinset n).card : ℝ) / (SFinset (n + k)).card) : OMA.R_mo_324203_R1_copy.H2 := by
-  intro a b ha ab hb
-  obtain ⟨k, embed⟩ := larger_family ha ab hb
-  obtain ⟨δ, pos, mass⟩ := ratio k
-  refine ⟨δ, pos, ?_⟩
-  obtain ⟨N, hN⟩ := eventually_atTop.mp mass
-  refine eventually_atTop.mpr ⟨N + k, fun m hm => ?_⟩
-  have hk : (m - k) + k = m := by omega
-  have ratioN := hN (m - k) (by omega)
-  rw [hk] at ratioN
-  have hcard := embed (m - k)
-  rw [hk] at hcard
-  have split := interval_count_add m ab
-  have len : (sortedIntegrals m).length = (SFinset m).card := by
-    simp only [sortedIntegrals, Multiset.length_sort, Multiset.card_map, Finset.card]
-  rw [cut_count, cut_count, len, ← sub_div, ← split, Nat.cast_add, add_sub_cancel_left]
-  exact ratioN.trans <| div_le_div_of_nonneg_right (by exact_mod_cast hcard) (by positivity)
-
 end PowerTowerPrefix
 open Filter
 open scoped ENNReal Topology
-
-namespace PowerTowerRootCode
-
-open OMA.S_mo_324203
-
-/-- Adjacent rooted-tree counts and the boundary value of their generating series
-suffice for pointwise convergence of the canonical tower graphs. -/
-theorem canonical_convergence_of_counting {ρ : ℝ}
-    (ratio : Tendsto (fun n => ((codeFamily n).card : ℝ) / (codeFamily (n + 1)).card)
-      atTop (𝓝 ρ))
-    (series : ∑' n : ℕ, ((codeFamily n).card : ℝ≥0∞) * ENNReal.ofReal ρ ^ n = 1) :
-    type_of% @OMA.S_mo_324203.main := by
-  have r : Tendsto (fun n => ((SFinset n).card : ℝ) / (SFinset (n + 1)).card) atTop (𝓝 ρ) := by
-    simpa only [code_card] using ratio
-  have positive := FixedSizeRatios.positive_ratios
-    (fun n => by exact_mod_cast PowerTowerCounting.zz0f n)
-    (fun n => by exact_mod_cast PowerTowerCounting.zz0b n) r
-  exact OMA.R_mo_324203_R1_copy.main (empirical_hypothesis_of_counting ratio series)
-    (PowerTowerPrefix.interval_mass_of_ratios positive)
-
-end PowerTowerRootCode
 
 open Filter Finset Set
 open scoped ENNReal Topology
@@ -2977,60 +1447,6 @@ end PowerTowerRootCode
 open Filter Finset Set
 open scoped ENNReal BigOperators Topology
 
-namespace PowerTowerRootCode
-
-open OMA.S_mo_324203
-
-/-- Distinct one-step spine events give an upper bound on the boundary generating series. -/
-theorem boundary_series_le_one {ρ : ℝ}
-    (ratio : Tendsto (fun n => ((codeFamily n).card : ℝ) / (codeFamily (n + 1)).card)
-      atTop (𝓝 ρ)) :
-    ∑' n : ℕ, ((codeFamily n).card : ℝ≥0∞) * ENNReal.ofReal ρ ^ n ≤ 1 := by
-  classical
-  rw [← forest_weight_series, ENNReal.tsum_eq_iSup_sum]
-  refine iSup_le (fun T => ?_)
-  let P (F : SideForest) := [F.1]
-  have valid (F : SideForest) : ValidPrefix (P F) := by simpa [ValidPrefix, P] using F.property
-  have ps (F : SideForest) : prefixSize (P F) = forestSize F := by simp [P, prefixSize, forestSize]
-  let cell (n : ℕ) (F : SideForest) := prefixAtSize (P F) n
-  let mass (n : ℕ) (F : SideForest) := ((cell n F).card : ℝ) / (codeFamily n).card
-  have limits (F : SideForest) : Tendsto (fun n => mass n F) atTop (𝓝 (ρ ^ forestSize F)) := by
-    let k := prefixSize (P F)
-    apply (tendsto_add_atTop_iff_nat k).mp
-    rw [← ps]
-    simp only [mass, cell, prefixAtSize, show prefixSize (P F) = k from rfl, Nat.add_sub_cancel]
-    exact prefix_frequency (P F) (valid F) ratio
-  have sum_limit := tendsto_finsetSum T (fun F _ => limits F)
-  have bound : ∀ᶠ n in atTop, ∑ F ∈ T, mass n F ≤ 1 := by
-    filter_upwards [eventually_ge_atTop (2 * T.sup (fun F => prefixSize (P F)) + 1)] with n large
-    have size_bound (F : SideForest) (hF : F ∈ T) : prefixSize (P F) ≤ T.sup (fun F => prefixSize (P F)) :=
-      Finset.le_sup (f := fun F => prefixSize (P F)) hF
-    have contained (F : SideForest) (hF : F ∈ T) : cell n F ⊆ codeFamily n := by
-      have h := size_bound F hF
-      have eq : prefixSize (P F) + (n - prefixSize (P F)) = n := by omega
-      simpa [cell, prefixAtSize, eq] using zz0s (P F) (valid F) (n - prefixSize (P F))
-    have disjoint : (T : Set SideForest).PairwiseDisjoint (cell n) := by
-      intro A hA B hB different
-      change Disjoint (prefixAtSize (P A) n) (prefixAtSize (P B) n)
-      apply prefix_at_size_disjoint (P := P A) (Q := P B) rfl (valid A) (valid B)
-        (fun h => different (Subtype.ext (List.cons.inj h).1))
-      have h := max_le (size_bound A hA) (size_bound B hB)
-      omega
-    have cards : ∑ F ∈ T, (cell n F).card ≤ (codeFamily n).card := by
-      rw [← Finset.card_biUnion disjoint]
-      exact Finset.card_le_card (Finset.biUnion_subset.mpr contained)
-    have real_cards : ∑ F ∈ T, ((cell n F).card : ℝ) ≤ (codeFamily n).card := by exact_mod_cast cards
-    dsimp only [mass]
-    rw [← Finset.sum_div]
-    exact div_le_one_of_le₀ real_cards (by positivity)
-  have real_bound := le_of_tendsto sum_limit bound
-  have ρ0 : 0 ≤ ρ := ge_of_tendsto ratio (Eventually.of_forall (fun n => by positivity))
-  simp_rw [forestWeight, ← ENNReal.ofReal_pow ρ0]
-  rw [← ENNReal.ofReal_sum_of_nonneg (fun _ _ => by positivity), ← ENNReal.ofReal_one]
-  exact ENNReal.ofReal_le_ofReal real_bound
-
-end PowerTowerRootCode
-
 open Filter Finset
 open scoped Topology BigOperators
 
@@ -3084,7 +1500,6 @@ theorem eq_one_of_truncations {r a : ℝ} {g : ℝ → ℝ} {term : ℝ → ℕ 
   exact diverges x hx (summable_of_sum_range_le (nonneg x hx) bounded)
 
 end TreeCriticality
-
 
 open scoped ENNReal BigOperators
 
@@ -3279,58 +1694,6 @@ noncomputable def treeTerm (x : ℝ) (n : ℕ) : ℝ := ((codeFamily n).card : �
 private theorem zz06 (n : ℕ) : 0 < ((codeFamily (n + 1)).card : ℝ) := by
   rw [code_card]
   exact_mod_cast PowerTowerCounting.zz0f n
-
-theorem ratio_limit_pos {ρ : ℝ}
-    (ratio : Tendsto (fun n => ((codeFamily n).card : ℝ) / (codeFamily (n + 1)).card)
-      atTop (𝓝 ρ)) : 0 < ρ :=
-  FixedSizeRatios.limit_pos zz06
-    (fun n => by rw [code_card]; exact_mod_cast PowerTowerCounting.zz0b n) ratio
-
-private theorem normalized_terms_ratio {ρ x : ℝ} (hx : 0 < x)
-    (ratio : Tendsto (fun n => ((codeFamily n).card : ℝ) / (codeFamily (n + 1)).card)
-      atTop (𝓝 ρ)) :
-    Tendsto (fun n => ‖treeTerm x (n + 1)‖ / ‖treeTerm x n‖) atTop (𝓝 (x / ρ)) := by
-  have lim := (tendsto_const_nhds (x := x)).div ratio (ratio_limit_pos ratio).ne'
-  apply lim.congr'
-  filter_upwards [eventually_gt_atTop (0 : ℕ)] with n hn
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn.ne'
-  have p := zz06 k
-  have q := zz06 (k + 1)
-  have nonneg (n : ℕ) : 0 ≤ treeTerm x n := by unfold treeTerm; positivity
-  change x / (((codeFamily (k + 1)).card : ℝ) / (codeFamily (k + 1 + 1)).card) =
-    ‖treeTerm x (k + 1 + 1)‖ / ‖treeTerm x (k + 1)‖
-  rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg (nonneg _), abs_of_nonneg (nonneg _)]
-  rw [treeTerm, treeTerm, pow_succ x (k + 1)]
-  field_simp [hx.ne', p.ne', q.ne']
-
-theorem tree_series_summable_below {ρ x : ℝ} (hx : 0 ≤ x) (hxr : x < ρ)
-    (ratio : Tendsto (fun n => ((codeFamily n).card : ℝ) / (codeFamily (n + 1)).card)
-      atTop (𝓝 ρ)) : Summable (treeTerm x) := by
-  rcases hx.eq_or_lt with rfl | hx
-  · apply summable_of_ne_finset_zero (s := {0})
-    intro n hn
-    simp [treeTerm, zero_pow (show n ≠ 0 from by simpa using hn)]
-  · apply summable_of_ratio_test_tendsto_lt_one
-      ((div_lt_one (ratio_limit_pos ratio)).mpr hxr) ?_ (normalized_terms_ratio hx ratio)
-    filter_upwards [eventually_gt_atTop (0 : ℕ)] with n hn
-    obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn.ne'
-    exact (mul_pos (zz06 k) (pow_pos hx _)).ne'
-
-theorem tree_series_not_summable_above {ρ x : ℝ} (hrx : ρ < x)
-    (ratio : Tendsto (fun n => ((codeFamily n).card : ℝ) / (codeFamily (n + 1)).card)
-      atTop (𝓝 ρ)) : ¬ Summable (treeTerm x) :=
-  not_summable_of_ratio_test_tendsto_gt_one
-    ((one_lt_div (ratio_limit_pos ratio)).mpr hrx)
-    (normalized_terms_ratio ((ratio_limit_pos ratio).trans hrx) ratio)
-
-theorem ratio_limit_lt_one {ρ : ℝ}
-    (ratio : Tendsto (fun n => ((codeFamily n).card : ℝ) / (codeFamily (n + 1)).card)
-      atTop (𝓝 ρ)) : ρ < 1 := by
-  have bound : ρ ≤ 9 / 10 := by
-    by_contra! h
-    exact not_summable_counts (by norm_num : (0 : ℝ) < 9 / 10) (by norm_num)
-      (tree_series_summable_below (by norm_num) h ratio)
-  linarith
 
 end PowerTowerRootCode
 
@@ -3576,49 +1939,6 @@ private theorem zz0j {x : ℝ} (hx : 0 ≤ x) (h1 : x < 1)
   have real_eq := congrArg ENNReal.toReal eq.symm
   simpa only [ENNReal.toReal_ofReal (mul_nonneg hx (Real.exp_pos _).le),
     ENNReal.toReal_ofReal (tsum_nonneg (zz03 hx))] using real_eq
-
-/-- The generating series equals one at the limiting ratio. Only the existence of the adjacent
-count ratio remains as an enumeration input. -/
-theorem tree_series_normalized_of_ratio {ρ : ℝ}
-    (ratio : Tendsto (fun n => ((codeFamily n).card : ℝ) / (codeFamily (n + 1)).card)
-      atTop (𝓝 ρ)) :
-    ∑' n : ℕ, ((codeFamily n).card : ℝ≥0∞) * ENNReal.ofReal ρ ^ n = 1 := by
-  have hp := ratio_limit_pos ratio
-  have hl := ratio_limit_lt_one ratio
-  have bound := boundary_series_le_one ratio
-  have s := zz04 hp.le bound
-  let a := ∑' n, treeTerm ρ n
-  have ha : 0 ≤ a := tsum_nonneg (zz03 hp.le)
-  have hale : a ≤ 1 := ENNReal.ofReal_le_one.mp ((zz0p hp.le s).trans_le bound)
-  have under : ρ < Real.sqrt ρ := by
-    apply (Real.lt_sqrt hp.le).mpr
-    nlinarith [mul_pos hp (sub_pos.mpr hl)]
-  obtain ⟨u, hlu, hur⟩ := exists_between under
-  have hu0 := hp.trans hlu
-  have square : u ^ 2 < ρ := by
-    have enlarged := pow_lt_pow_left₀ hur hu0.le (by decide : (2 : ℕ) ≠ 0)
-    rwa [Real.sq_sqrt hp.le] at enlarged
-  have hu : u < 1 := by nlinarith
-  have t := tree_series_summable_below (sq_nonneg u) square ratio
-  have tails := zz0g hu hp.le hlu.le t
-  have fixed := zz0j hp.le hl s tails
-  have neigh : Ioo (0 : ℝ) u ∈ 𝓝 ρ := isOpen_Ioo.mem_nhds ⟨hp, hlu⟩
-  have cont := (treeLogTail_continuousOn hu t ρ ⟨hp, hlu⟩).continuousAt neigh
-  have recurrence : ∀ᶠ x in 𝓝 ρ, ∀ N : ℕ,
-      ∑ n ∈ Finset.range (N + 1), treeTerm x n ≤
-        x * Real.exp ((∑ n ∈ Finset.range N, treeTerm x n) + treeLogTail x) := by
-    have near : ∀ᶠ x in 𝓝 ρ, x ∈ Ioo (0 : ℝ) u := neigh
-    filter_upwards [near] with x hx N
-    exact zz0x hu hx.1.le hx.2.le t N
-  have state := TreeCriticality.eq_one_of_truncations hp.le ha hale cont fixed
-    (fun x hx n => zz03 (hp.trans hx).le n)
-    (fun x hx => tree_series_not_summable_above hx ratio) recurrence
-  rw [← zz0p hp.le s, show ∑' n, treeTerm ρ n = 1 from state, ENNReal.ofReal_one]
-
-theorem canonical_convergence_of_adjacent_ratio {ρ : ℝ}
-    (ratio : Tendsto (fun n => ((codeFamily n).card : ℝ) / (codeFamily (n + 1)).card)
-      atTop (𝓝 ρ)) : type_of% @OMA.S_mo_324203.main :=
-  canonical_convergence_of_counting ratio (tree_series_normalized_of_ratio ratio)
 
 end PowerTowerRootCode
 
@@ -4470,7 +2790,6 @@ theorem adjacent_ratio_of_tilted_counts {r p c : ℝ} (hr : 0 < r) (hc : c ≠ 0
 
 end PowerTowerRootCode
 
-
 open Complex MeasureTheory Set
 open scoped Interval
 
@@ -4526,7 +2845,6 @@ theorem twice_differentiable_coeff_bound {f f' f'' : ℝ → ℂ}
     _ ≤ _ := coeff_bound f'' n
 
 end BoundaryFourierDecay
-
 
 open Complex MeasureTheory Set
 open scoped Interval Topology
@@ -4875,7 +3193,6 @@ theorem criticalRemainder_local_bounds {G : ℂ → ℂ} (a : AnalyticAt ℂ G 0
       _ = _ := by ring
 
 end PowerTowerRootCode
-
 
 /-!
 The four GammaSeq helper lemmas below are adapted from AnalyticCombinatorics,
@@ -5726,7 +4043,6 @@ end PowerTowerRootCode
 -- Adapted from the Apache-2.0 merged proof proofs/mo-324203.lean (credit lines kept above and below).
 theorem OMA.solution : OMA.R_mo_324203_R1_H2_R1.H1 :=
   PowerTowerRootCode.convergence
-
 
 /-
                                  Apache License

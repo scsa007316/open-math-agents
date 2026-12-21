@@ -1,8 +1,11 @@
 import OMAReductions.R_OeisA7918_conjecture2_R2_H2_R1
 import Mathlib
+set_option maxHeartbeats 16000000 in
+section
+set_option maxRecDepth 20000 in
+section
 
 /-!
-The finite prime sieve and its four-prime wheel build on @mattdorman's
 certificate at commit 5cb70319e6e938642ee639a37bbfdea01df14860.
 A sparse increasing cover uses exact prime counts at left endpoints and
 integer lower bounds for the logarithm throughout each interval.
@@ -246,22 +249,11 @@ private lemma testBit_three (n : ℕ) : (3 : ℕ).testBit n = decide (n < 2) := 
   exact this
 
 private lemma ps86_prime : ∀ i : Fin 86, (getP86 i.1).Prime := by decide +kernel
-private lemma ps86_strictMono : ∀ i : Fin 85, getP86 i.1 < getP86 (i.1 + 1) := by decide +kernel
 private lemma ps86_complete : ∀ q : Fin 449, q.1.Prime → ∃ i : Fin 86, getP86 i.1 = q.1 := by
   decide +kernel
 
 private lemma ps86_ge_two {i : ℕ} (hi : i < 86) : 2 ≤ getP86 i :=
   (ps86_prime ⟨i, hi⟩).two_le
-
-private lemma ps86_le_443 {i : ℕ} (hi : i < 86) : getP86 i ≤ 443 := by
-  have h85 : getP86 85 = 443 := by decide +kernel
-  have hmono : ∀ a b : ℕ, a ≤ b → b < 86 → getP86 a ≤ getP86 b := by
-    intro a b hab hb
-    induction hab with
-    | refl => exact le_rfl
-    | @step m hm ih =>
-      exact (ih (by omega)).trans (ps86_strictMono ⟨m, by omega⟩).le
-  exact (hmono i 85 (by omega) (by omega)).trans_eq h85
 
 private lemma primeMask_testBit_iff_prime {n : ℕ} (hn : n < M) :
     primeMask.testBit n = true ↔ n.Prime := by
@@ -306,10 +298,6 @@ private def bitCount (mask n : ℕ) : ℕ :=
 private lemma land_one_eq_ite (x : ℕ) : (x &&& 1) = if x.testBit 0 then 1 else 0 := by
   rw [Nat.and_one_is_mod, Nat.testBit_zero]
   rcases Nat.mod_two_eq_zero_or_one x with h | h <;> simp [h]
-
-private lemma shiftRight_land_one (x k : ℕ) :
-    ((x >>> k) &&& 1) = if x.testBit k then 1 else 0 := by
-  rw [land_one_eq_ite, Nat.testBit_shiftRight, Nat.add_zero]
 
 private def pop8 (x : ℕ) : ℕ :=
   (x &&& 1) + ((x >>> 1) &&& 1) + ((x >>> 2) &&& 1) + ((x >>> 3) &&& 1) +
@@ -545,8 +533,6 @@ private lemma piFast_eq_primeCounting {y : ℕ} (hy : y < M) :
 private def packedPrimes : ℕ := 0xd0df41bd067413d03f401cff73f1cfaf3d3cf2f3c1cee73adce8f3a1ce0f37fcde7373cdaf367cd7f35bcd1f341ccd732fccaf325cc1f2f9cbcf2edcba72d1cb3f2cbcb272b7cacf2adca9f29fca6728dc9ef277c9d726fc9af263c977259c8d7229c877217c857209c7ff1f7c7b71dbc7571c7c70f1b1c6a719fc667191c5ff173c5b7167c58715dc52f145c50f139c4b7127c487119c427103c3f70fbc3bf0e5c37f0d7c3470cbc31f0bfc2e70a9c28f095c247085c1f7079c1c7067c16f059c15703bc0df029c08f00dc006ff9bfd6fedbf9efddbf6efd1bf3efc3becefabbe96f83be06f7dbdd6f6fbd5ef51bd36f4bbd16f41bca6f27bc46f0bbc26f05bbaeee7bb4eecdbb0eec1badeeb1ba96ea3ba76e97ba4ee85b9fee79b9bee5bb95ee3fb8e6e37b8cee2db896e1fb866e0db81ee03b806ddfb74edc7b716db5b6ceda9b686d9db626d71b596d61b536d49b50ed3bb47ed1db41ecffb3bece9b38ece1b36eccfb32ecb7b2cecadb27ec93b21ec81b1dec69b166c57b106c39b0d6c2fb08ec17b03ec09aff6bf9afcebebaf9ebcdaef6ba9ae96ba3ae66b97ae36b7badbeb6dada6b55ad3eb4bacfeb3dacceb31ac9eb13abeeaf1abaeae3ab76acdab16abbaae6a9daa5ea8baa26a83a9cea6da9aea65a97ea55a93ea2fa896a1da84ea01a7ce9eda7a69e3a75e9d5a70e9bfa6ae9a7a68699ba63e987a60e975a5be969a59695da51e93fa48e921a446905a40e8f7a3b68dfa36e8d9a3568c1a2f68bba27e897a206875a19e861a17685ba146849a0fe83da0c6821a07e81ba04e80da01e8039fbe7e39f467c59f067b99ece7af9e9e79d9e6e7959dfe7779dce76d9dae75f9d567539d367379cd67199c5e6f59bbe6dd9b566cb9b266c39ace6ad9a7e69b9a3e6839a0667b99be6699996659994e64b98fe63b98d6629989e615983e60b98165f997de5e197665cf97365bd96c65ab967e59d965e593963658195ce54f952e54394f6531949e519944e50794064fb93de4f5937e4dd93664d793364cb93164bb92d64af928649b921647f91f647991ae467917e44d910e44190f64299066417902e4058fe63f38fbe3e38f763d58f263c58efe3b18eb63a78e5638f8e0e36b8d8e3598d4e3518d163358cce32f8ca63278c2e3098c0e2f78bb62e58b862db8af62b78a8e29f8a762918a1e28589fe27589ce267898e24f892e23988c622b8896221886e20f882620387ee1f587c61e987961dd875e1c787061b586ce1af8686197865618585f6173857e15b856614f852614184d611384360ff83ee0ef83b60e7838e0c5830e0b982c60ab828608981f607781a6065818e05f814604d811e03380b6029809e01d806e0117ffdff37fadfe77f85fd37eedfb57ebdfa57e75f997e5df917e15f7b7dd5f677d45f4b7d25f397c6df0f7c35f017bf5ef77bbdee37b75ecb7b1dec57b05ebb7ab5ea17a55e8f7a25e7179b5e4f7935e4978f5e2f78ade25785de13782de077805df977d5de1776ddd77715db776cdda77695d9f7665d957625d8775f5d7b75d5d7175a5d637575d53752dd4174fdd3974d5d237485d1b7425cf973cdce17325cb772d5ca5728dc997235c8b7205c737155c4f712dc4570f5c3370b5c2b709dc19704dc096fddbef6f65bd76f45bc56efdba76e75b916e0db7f6dcdb6b6d95b596d55b4f6d1db416cedb376cc5b2f6c95b236c15aff6bedaf36b8dad76b55acf6b25ab96ac5aad6aadaa76a4da896a1da7d69eda6b69a5a516935a3f68d5a2f68b5a236885a176845a05680d9fd67b59db673d9c766d59b166ad9a9668d999665d9936605979656d951652594564cd931646d91563f58f563ad8e5637d8d9635d8d1631d8c162e58b362b58a7627589b623d88561fd87d61dd871619d8556135849610d83b60dd8356075813601d7ff5fd57f35fa57e15f557cb5f257bf5ee57b35e9579f5e6d7955e3577b5ddd7635d757415ccd7275c8d70f5c256f95bdd6ed5bad6e55b856db5b656d35b3d6c35af56b55abd6a95a7d6975a4d67559bd66d59a5655593d64558f563958cd625586d6195855613583d609581d5f7575d5cd57155c156ed5b5566d597564558f560d57f55f556b559d565557d549550d54154f553754ad529549551f545d511542d505539d4e353554cb52f54b752c54a1527d499523547551c546f51ad459513544550ed43350bd421506d3ff4fe53f34fb53eb4f7d3d94f553c34eed3af4e7d39d4e4d3914e2d3874e0537b4db53694d9d35d4d5d34f4d253454d0d3374cb53274c6530d4c1d2fd4b7d2d14b352c14afd2b94ad52b34abd2974a3d27d49e527349c525f494d247490523748c522b48a5223487d21d48351fb47d51ef479d1d747451c5470d1ab469d1a5468519b4635183460516f45a5163457d159451d14544e512d449d115442d10543f50f343c50e743250c142ed0b142bd0a5428d09d424d091421d08541ed07941cd069414503f40f503940ad025408501f403d0033ff4ffb3fbcfe93f64fd33f44fbb3ed4fb33eb4fa73e8cfa13e54f7f3dacf673d6cf593d4cf4f3d34f473d0cf313ca4f253c5cf0d3c2cf073be4eef3bb4edb3b54ed13b0ceb93adceb13a6ce953a3ce8739f4e7539c4e6b3974e59395ce4b38ece3538bce273884e1d385ce0937fcdfd37ccde73794ddb3754dd33734dc9371cdbd36dcdab368cd8d362cd873614d8135e4d693554d4f34fcd3d34b4d2b3484d1f344cd0f340cd0133eccf733c4ceb3394ce3331ccbb32e4cb532ccc9d3254c913224c8331dcc7331b4c61317cc5b3104c3130bcc253044c0b301cbfb2fd4be92f84bdd2f3cbcb2f0cbb92edcb9b2e64b932e34b892decb6f2d94b5d2d5cb512d1cb3f2cb4b292c8cb1b2c54b112c0caf32bc4aed2b9cae52b64acf2b04abd2ad4aab2aa4a9f2a64a972a4ca8b2a14a8129fca7b29d4a6f299ca632984a572924a3d28e4a312884a1f284c9fd27dc9f527bc9eb278c9d9271c9ad26a49a3266c98f262498525dc97125ac95f2564955253c94d252494324d492f24ac925248c91d241c90523e48f523bc8e923848dd236c8cb230c8bf22f48ad229489f226c88321c4869217c85d2164853214484120fc83320a4827208c821205480f20147f71fb47eb1f847db1f4c7cf1f347c91f0c7bb1ed479f1e7478d1e2c7791dcc76d1d847571d547511d3c74b1d147371c9c71f1c4c7091bf46fb1bdc6f11b7c6d91b4c6cd1b146bb1ae46ad1a8c6a11a746851a0c67f19e4665196c655194c64d1924647190463d18bc62b188c61f185c611183460717ec5f3179c5db17545d1173c5cb17245bf16cc5ad16ac5a7167c5991654593163c58115dc5651574557154452f14a4527146c5171454511142c509140c4ff13f44eb13844d5133c4cd131c4c112f44b112a44a31274493122c48111fc469118c45d115444f1124445110c43f10b4427109441b106440f10244070ff43fb0fd43f10f943df0f5c3d10f2c3c70ee43b30eb43a90e843970e3c38b0ddc3730dc436d0d7c35b0d643550d1c33d0cec3370cd432b0ca431d0c4c3050c042f90bd42ef0b9c2e30b742d70b3c2c50af42b30aac2a50a842950a4c28d0a1c2830a0427709ac269099425f0964257094424b090423b08e423308b4223087420b08241fd07dc1f307ac1e7077c1d3073c1cd07241c106ec1b706c41af06941a30664191063418505fc17b05d416f059c161057415b054414b04f413904dc133049411b0464115043c10d041c10103ec0f103bc0e903940e3037c0d3031c0c503040bf02d40b302b40a7028c09d025c095022c089020c07f01c406d01ac06701940610164053013c049011c04300f403b00d402f00ac029009401f0074017004c011003400b001c005000c002
 private def primeAt (i : ℕ) := (packedPrimes >>> (14*i)) &&& 16383
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 8000000 in
 private lemma table : ∀ i : Fin 1586, primeAt i.val < M ∧
     primeMaskLit.testBit (primeAt i.val) = true ∧ piFast (primeAt i.val)=i.val+1 := by decide +kernel
 
@@ -561,7 +547,7 @@ private lemma primeAt_count (i : Fin 1586) : Nat.count Nat.Prime (primeAt i.val)
 private lemma primeAt_nth (i : Fin 1586) : Nat.nth Nat.Prime i.val = primeAt i.val := by
   simpa only [primeAt_count i] using Nat.nth_count (primeAt_prime i)
 
-private lemma primeAt_lt {a b : ℕ} (h : a < b) (hb : b < 1586) : primeAt a < primeAt b := by
+private lemma primeAt_lt {a b : ℕ} (h : a < b) (hb : b < 1586 := by omega) : primeAt a < primeAt b := by
   by_contra! hn
   have e := Nat.count_monotone Nat.Prime hn
   have ea := primeAt_count ⟨a,by omega⟩
@@ -588,7 +574,7 @@ private lemma phiSpec_zero (x : ℕ) : phiSpec x 0 = x := by
 private lemma phiSpec_zero_x (m : ℕ) : phiSpec 0 m = 0 := by
   simp [phiSpec, sifted]
 
-private lemma phiSpec_succ {x m : ℕ} (hm : m < 1586) :
+private lemma phiSpec_succ {x m : ℕ} (hm : m < 1586 := by omega) :
     phiSpec x (m + 1) = phiSpec x m - phiSpec (x / primeAt m) m := by
   set p := primeAt m
   have hp : p.Prime := primeAt_prime ⟨m, hm⟩
@@ -687,9 +673,9 @@ private lemma phiSpec_lt_sq {x m : ℕ} (hm : m < 1586) (hxlo : primeAt m ≤ x)
     have ha' : a < m + 1 := Finset.mem_range.mp ha
     have hb' : b < m + 1 := Finset.mem_range.mp hb
     rcases lt_trichotomy a b with h | h | h
-    · exact absurd heq (ne_of_lt (primeAt_lt h (by omega)))
+    · exact absurd heq (ne_of_lt (primeAt_lt h))
     · exact h
-    · exact absurd heq.symm (ne_of_lt (primeAt_lt h (by omega)))
+    · exact absurd heq.symm (ne_of_lt (primeAt_lt h))
   have h1notP : 1 ∉ P \ B := fun h => Nat.not_prime_one (Finset.mem_filter.mp (Finset.mem_sdiff.mp h).1).2
   have hEq : sifted x (m + 1) = insert 1 (P \ B) := by
     ext n
@@ -880,8 +866,7 @@ private lemma phiFast_eq_phiSpec : ∀ m ≤ 1586, ∀ x, phiFast x m = phiSpec 
             rw [piFast_eq_primeCounting hxsq.2]
             exact (phiSpec_lt_sq (by omega) (by omega) hxsq.1).symm
           · simp only [hxsq, ↓reduceIte]
-            rw [ih (by omega) x, ih (by omega) (x / p), phiSpec_succ (by omega)]
-
+            rw [ih (by omega) x, ih (by omega) (x / p), phiSpec_succ]
 
 private def correction (x i : ℕ) : ℕ → ℕ
   | 0 => 0
@@ -892,7 +877,7 @@ private lemma block (x i j : ℕ) (h : i+j ≤ 1586) :
   induction j with
   | zero => simp [correction]
   | succ j ih =>
-    rw [←Nat.add_assoc, phiSpec_succ (by omega), ih (by omega), correction,
+    rw [←Nat.add_assoc, phiSpec_succ, ih (by omega), correction,
         phiFast_eq_phiSpec _ (by omega), Nat.sub_add_eq]
 
 private def exactPi (x : ℕ) :=
@@ -961,1093 +946,781 @@ private lemma join {a m b : ℕ} (x : Covers a m) (y : Covers m b) : Covers a b 
   · exact x n hl h
   · exact y n (by omega) hr
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count0 : exactPi 17 = 7 := by decide +kernel
 
 private theorem piece0 : Covers 17 20 :=
   cover (l := 65) (by decide) (by decide) (by decide +kernel) count0 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count1 : exactPi 20 = 8 := by decide +kernel
 
 private theorem piece1 : Covers 20 24 :=
   cover (l := 69) (by decide) (by decide) (by decide +kernel) count1 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count2 : exactPi 24 = 9 := by decide +kernel
 
 private theorem piece2 : Covers 24 29 :=
   cover (l := 73) (by decide) (by decide) (by decide +kernel) count2 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count3 : exactPi 29 = 10 := by decide +kernel
 
 private theorem piece3 : Covers 29 34 :=
   cover (l := 77) (by decide) (by decide) (by decide +kernel) count3 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count4 : exactPi 34 = 11 := by decide +kernel
 
 private theorem piece4 : Covers 34 39 :=
   cover (l := 81) (by decide) (by decide) (by decide +kernel) count4 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count5 : exactPi 39 = 12 := by decide +kernel
 
 private theorem piece5 : Covers 39 44 :=
   cover (l := 84) (by decide) (by decide) (by decide +kernel) count5 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count6 : exactPi 44 = 14 := by decide +kernel
 
 private theorem piece6 : Covers 44 53 :=
   cover (l := 87) (by decide) (by decide) (by decide +kernel) count6 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count7 : exactPi 53 = 16 := by decide +kernel
 
 private theorem piece7 : Covers 53 64 :=
   cover (l := 91) (by decide) (by decide) (by decide +kernel) count7 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count8 : exactPi 64 = 18 := by decide +kernel
 
 private theorem piece8 : Covers 64 75 :=
   cover (l := 96) (by decide) (by decide) (by decide +kernel) count8 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count9 : exactPi 75 = 21 := by decide +kernel
 
 private theorem piece9 : Covers 75 91 :=
   cover (l := 99) (by decide) (by decide) (by decide +kernel) count9 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count10 : exactPi 91 = 24 := by decide +kernel
 
 private theorem piece10 : Covers 91 109 :=
   cover (l := 104) (by decide) (by decide) (by decide +kernel) count10 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count11 : exactPi 109 = 29 := by decide +kernel
 
 private theorem piece11 : Covers 109 136 :=
   cover (l := 108) (by decide) (by decide) (by decide +kernel) count11 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count12 : exactPi 136 = 32 := by decide +kernel
 
 private theorem piece12 : Covers 136 157 :=
   cover (l := 113) (by decide) (by decide) (by decide +kernel) count12 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count13 : exactPi 157 = 37 := by decide +kernel
 
 private theorem piece13 : Covers 157 186 :=
   cover (l := 116) (by decide) (by decide) (by decide +kernel) count13 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count14 : exactPi 186 = 42 := by decide +kernel
 
 private theorem piece14 : Covers 186 219 :=
   cover (l := 120) (by decide) (by decide) (by decide +kernel) count14 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count15 : exactPi 219 = 47 := by decide +kernel
 
 private theorem piece15 : Covers 219 253 :=
   cover (l := 124) (by decide) (by decide) (by decide +kernel) count15 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count16 : exactPi 253 = 54 := by decide +kernel
 
 private theorem piece16 : Covers 253 298 :=
   cover (l := 127) (by decide) (by decide) (by decide +kernel) count16 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count17 : exactPi 298 = 62 := by decide +kernel
 
 private theorem piece17 : Covers 298 352 :=
   cover (l := 131) (by decide) (by decide) (by decide +kernel) count17 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count18 : exactPi 352 = 70 := by decide +kernel
 
 private theorem piece18 : Covers 352 410 :=
   cover (l := 135) (by decide) (by decide) (by decide +kernel) count18 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count19 : exactPi 410 = 80 := by decide +kernel
 
 private theorem piece19 : Covers 410 479 :=
   cover (l := 138) (by decide) (by decide) (by decide +kernel) count19 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count20 : exactPi 479 = 92 := by decide +kernel
 
 private theorem piece20 : Covers 479 566 :=
   cover (l := 142) (by decide) (by decide) (by decide +kernel) count20 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count21 : exactPi 566 = 103 := by decide +kernel
 
 private theorem piece21 : Covers 566 652 :=
   cover (l := 146) (by decide) (by decide) (by decide +kernel) count21 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count22 : exactPi 652 = 118 := by decide +kernel
 
 private theorem piece22 : Covers 652 762 :=
   cover (l := 149) (by decide) (by decide) (by decide +kernel) count22 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count23 : exactPi 762 = 135 := by decide +kernel
 
 private theorem piece23 : Covers 762 895 :=
   cover (l := 153) (by decide) (by decide) (by decide +kernel) count23 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count24 : exactPi 895 = 154 := by decide +kernel
 
 private theorem piece24 : Covers 895 1041 :=
   cover (l := 156) (by decide) (by decide) (by decide +kernel) count24 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count25 : exactPi 1041 = 175 := by decide +kernel
 
 private theorem piece25 : Covers 1041 1214 :=
   cover (l := 160) (by decide) (by decide) (by decide +kernel) count25 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count26 : exactPi 1214 = 198 := by decide +kernel
 
 private theorem piece26 : Covers 1214 1399 :=
   cover (l := 163) (by decide) (by decide) (by decide +kernel) count26 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count27 : exactPi 1399 = 222 := by decide +kernel
 
 private theorem piece27 : Covers 1399 1607 :=
   cover (l := 167) (by decide) (by decide) (by decide +kernel) count27 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count28 : exactPi 1607 = 253 := by decide +kernel
 
 private theorem piece28 : Covers 1607 1864 :=
   cover (l := 170) (by decide) (by decide) (by decide +kernel) count28 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count29 : exactPi 1864 = 284 := by decide +kernel
 
 private theorem piece29 : Covers 1864 2129 :=
   cover (l := 173) (by decide) (by decide) (by decide +kernel) count29 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count30 : exactPi 2129 = 320 := by decide +kernel
 
 private theorem piece30 : Covers 2129 2440 :=
   cover (l := 176) (by decide) (by decide) (by decide +kernel) count30 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count31 : exactPi 2440 = 361 := by decide +kernel
 
 private theorem piece31 : Covers 2440 2816 :=
   cover (l := 180) (by decide) (by decide) (by decide +kernel) count31 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count32 : exactPi 2816 = 409 := by decide +kernel
 
 private theorem piece32 : Covers 2816 3243 :=
   cover (l := 183) (by decide) (by decide) (by decide +kernel) count32 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count33 : exactPi 3243 = 457 := by decide +kernel
 
 private theorem piece33 : Covers 3243 3683 :=
   cover (l := 186) (by decide) (by decide) (by decide +kernel) count33 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count34 : exactPi 3683 = 514 := by decide +kernel
 
 private theorem piece34 : Covers 3683 4209 :=
   cover (l := 189) (by decide) (by decide) (by decide +kernel) count34 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count35 : exactPi 4209 = 575 := by decide +kernel
 
 private theorem piece35 : Covers 4209 4783 :=
   cover (l := 192) (by decide) (by decide) (by decide +kernel) count35 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count36 : exactPi 4783 = 642 := by decide +kernel
 
 private theorem piece36 : Covers 4783 5424 :=
   cover (l := 195) (by decide) (by decide) (by decide +kernel) count36 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count37 : exactPi 5424 = 716 := by decide +kernel
 
 private theorem piece37 : Covers 5424 6142 :=
   cover (l := 198) (by decide) (by decide) (by decide +kernel) count37 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count38 : exactPi 6142 = 800 := by decide +kernel
 
 private theorem piece38 : Covers 6142 6967 :=
   cover (l := 201) (by decide) (by decide) (by decide +kernel) count38 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count39 : exactPi 6967 = 895 := by decide +kernel
 
 private theorem piece39 : Covers 6967 7910 :=
   cover (l := 204) (by decide) (by decide) (by decide +kernel) count39 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count40 : exactPi 7910 = 999 := by decide +kernel
 
 private theorem piece40 : Covers 7910 8959 :=
   cover (l := 207) (by decide) (by decide) (by decide +kernel) count40 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count41 : exactPi 8959 = 1113 := by decide +kernel
 
 private theorem piece41 : Covers 8959 10126 :=
   cover (l := 210) (by decide) (by decide) (by decide +kernel) count41 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count42 : exactPi 10126 = 1242 := by decide +kernel
 
 private theorem piece42 : Covers 10126 11407 :=
   cover (l := 212) (by decide) (by decide) (by decide +kernel) count42 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count43 : exactPi 11407 = 1376 := by decide +kernel
 
 private theorem piece43 : Covers 11407 12817 :=
   cover (l := 215) (by decide) (by decide) (by decide +kernel) count43 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count44 : exactPi 12817 = 1527 := by decide +kernel
 
 private theorem piece44 : Covers 12817 14422 :=
   cover (l := 218) (by decide) (by decide) (by decide +kernel) count44 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count45 : exactPi 14422 = 1690 := by decide +kernel
 
 private theorem piece45 : Covers 14422 16181 :=
   cover (l := 221) (by decide) (by decide) (by decide +kernel) count45 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count46 : exactPi 16181 = 1879 := by decide +kernel
 
 private theorem piece46 : Covers 16181 18153 :=
   cover (l := 223) (by decide) (by decide) (by decide +kernel) count46 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count47 : exactPi 18153 = 2081 := by decide +kernel
 
 private theorem piece47 : Covers 18153 20375 :=
   cover (l := 226) (by decide) (by decide) (by decide +kernel) count47 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count48 : exactPi 20375 = 2302 := by decide +kernel
 
 private theorem piece48 : Covers 20375 22838 :=
   cover (l := 229) (by decide) (by decide) (by decide +kernel) count48 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count49 : exactPi 22838 = 2550 := by decide +kernel
 
 private theorem piece49 : Covers 22838 25519 :=
   cover (l := 231) (by decide) (by decide) (by decide +kernel) count49 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count50 : exactPi 25519 = 2810 := by decide +kernel
 
 private theorem piece50 : Covers 25519 28486 :=
   cover (l := 234) (by decide) (by decide) (by decide +kernel) count50 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count51 : exactPi 28486 = 3098 := by decide +kernel
 
 private theorem piece51 : Covers 28486 31674 :=
   cover (l := 236) (by decide) (by decide) (by decide +kernel) count51 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count52 : exactPi 31674 = 3407 := by decide +kernel
 
 private theorem piece52 : Covers 31674 35276 :=
   cover (l := 239) (by decide) (by decide) (by decide +kernel) count52 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count53 : exactPi 35276 = 3757 := by decide +kernel
 
 private theorem piece53 : Covers 35276 39226 :=
   cover (l := 241) (by decide) (by decide) (by decide +kernel) count53 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count54 : exactPi 39226 = 4129 := by decide +kernel
 
 private theorem piece54 : Covers 39226 43646 :=
   cover (l := 244) (by decide) (by decide) (by decide +kernel) count54 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count55 : exactPi 43646 = 4547 := by decide +kernel
 
 private theorem piece55 : Covers 43646 48458 :=
   cover (l := 246) (by decide) (by decide) (by decide +kernel) count55 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count56 : exactPi 48458 = 4983 := by decide +kernel
 
 private theorem piece56 : Covers 48458 53753 :=
   cover (l := 249) (by decide) (by decide) (by decide +kernel) count56 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count57 : exactPi 53753 = 5476 := by decide +kernel
 
 private theorem piece57 : Covers 53753 59545 :=
   cover (l := 251) (by decide) (by decide) (by decide +kernel) count57 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count58 : exactPi 59545 = 6019 := by decide +kernel
 
 private theorem piece58 : Covers 59545 65971 :=
   cover (l := 253) (by decide) (by decide) (by decide +kernel) count58 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count59 : exactPi 65971 = 6588 := by decide +kernel
 
 private theorem piece59 : Covers 65971 73064 :=
   cover (l := 256) (by decide) (by decide) (by decide +kernel) count59 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count60 : exactPi 73064 = 7226 := by decide +kernel
 
 private theorem piece60 : Covers 73064 80765 :=
   cover (l := 258) (by decide) (by decide) (by decide +kernel) count60 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count61 : exactPi 80765 = 7904 := by decide +kernel
 
 private theorem piece61 : Covers 80765 89028 :=
   cover (l := 260) (by decide) (by decide) (by decide +kernel) count61 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count62 : exactPi 89028 = 8623 := by decide +kernel
 
 private theorem piece62 : Covers 89028 98248 :=
   cover (l := 263) (by decide) (by decide) (by decide +kernel) count62 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count63 : exactPi 98248 = 9434 := by decide +kernel
 
 private theorem piece63 : Covers 98248 108305 :=
   cover (l := 265) (by decide) (by decide) (by decide +kernel) count63 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count64 : exactPi 108305 = 10305 := by decide +kernel
 
 private theorem piece64 : Covers 108305 119197 :=
   cover (l := 267) (by decide) (by decide) (by decide +kernel) count64 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count65 : exactPi 119197 = 11233 := by decide +kernel
 
 private theorem piece65 : Covers 119197 130905 :=
   cover (l := 269) (by decide) (by decide) (by decide +kernel) count65 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count66 : exactPi 130905 = 12238 := by decide +kernel
 
 private theorem piece66 : Covers 130905 143677 :=
   cover (l := 271) (by decide) (by decide) (by decide +kernel) count66 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count67 : exactPi 143677 = 13318 := by decide +kernel
 
 private theorem piece67 : Covers 143677 158087 :=
   cover (l := 274) (by decide) (by decide) (by decide +kernel) count67 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count68 : exactPi 158087 = 14528 := by decide +kernel
 
 private theorem piece68 : Covers 158087 173709 :=
   cover (l := 276) (by decide) (by decide) (by decide +kernel) count68 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count69 : exactPi 173709 = 15808 := by decide +kernel
 
 private theorem piece69 : Covers 173709 190383 :=
   cover (l := 278) (by decide) (by decide) (by decide +kernel) count69 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count70 : exactPi 190383 = 17196 := by decide +kernel
 
 private theorem piece70 : Covers 190383 208589 :=
   cover (l := 280) (by decide) (by decide) (by decide +kernel) count70 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count71 : exactPi 208589 = 18688 := by decide +kernel
 
 private theorem piece71 : Covers 208589 228306 :=
   cover (l := 282) (by decide) (by decide) (by decide +kernel) count71 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count72 : exactPi 228306 = 20283 := by decide +kernel
 
 private theorem piece72 : Covers 228306 249550 :=
   cover (l := 284) (by decide) (by decide) (by decide +kernel) count72 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count73 : exactPi 249550 = 22010 := by decide +kernel
 
 private theorem piece73 : Covers 249550 272704 :=
   cover (l := 286) (by decide) (by decide) (by decide +kernel) count73 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count74 : exactPi 272704 = 23863 := by decide +kernel
 
 private theorem piece74 : Covers 272704 297731 :=
   cover (l := 288) (by decide) (by decide) (by decide +kernel) count74 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count75 : exactPi 297731 = 25826 := by decide +kernel
 
 private theorem piece75 : Covers 297731 324460 :=
   cover (l := 290) (by decide) (by decide) (by decide +kernel) count75 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count76 : exactPi 324460 = 27958 := by decide +kernel
 
 private theorem piece76 : Covers 324460 353667 :=
   cover (l := 292) (by decide) (by decide) (by decide +kernel) count76 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count77 : exactPi 353667 = 30264 := by decide +kernel
 
 private theorem piece77 : Covers 353667 385460 :=
   cover (l := 294) (by decide) (by decide) (by decide +kernel) count77 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count78 : exactPi 385460 = 32718 := by decide +kernel
 
 private theorem piece78 : Covers 385460 419551 :=
   cover (l := 296) (by decide) (by decide) (by decide +kernel) count78 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count79 : exactPi 419551 = 35355 := by decide +kernel
 
 private theorem piece79 : Covers 419551 456429 :=
   cover (l := 298) (by decide) (by decide) (by decide +kernel) count79 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count80 : exactPi 456429 = 38192 := by decide +kernel
 
 private theorem piece80 : Covers 456429 496363 :=
   cover (l := 300) (by decide) (by decide) (by decide +kernel) count80 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count81 : exactPi 496363 = 41261 := by decide +kernel
 
 private theorem piece81 : Covers 496363 539824 :=
   cover (l := 302) (by decide) (by decide) (by decide +kernel) count81 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count82 : exactPi 539824 = 44561 := by decide +kernel
 
 private theorem piece82 : Covers 539824 586860 :=
   cover (l := 304) (by decide) (by decide) (by decide +kernel) count82 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count83 : exactPi 586860 = 48110 := by decide +kernel
 
 private theorem piece83 : Covers 586860 637768 :=
   cover (l := 306) (by decide) (by decide) (by decide +kernel) count83 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count84 : exactPi 637768 = 51929 := by decide +kernel
 
 private theorem piece84 : Covers 637768 692893 :=
   cover (l := 308) (by decide) (by decide) (by decide +kernel) count84 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count85 : exactPi 692893 = 56023 := by decide +kernel
 
 private theorem piece85 : Covers 692893 752374 :=
   cover (l := 310) (by decide) (by decide) (by decide +kernel) count85 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count86 : exactPi 752374 = 60420 := by decide +kernel
 
 private theorem piece86 : Covers 752374 816659 :=
   cover (l := 312) (by decide) (by decide) (by decide +kernel) count86 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count87 : exactPi 816659 = 65167 := by decide +kernel
 
 private theorem piece87 : Covers 816659 886468 :=
   cover (l := 314) (by decide) (by decide) (by decide +kernel) count87 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count88 : exactPi 886468 = 70298 := by decide +kernel
 
 private theorem piece88 : Covers 886468 962356 :=
   cover (l := 316) (by decide) (by decide) (by decide +kernel) count88 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count89 : exactPi 962356 = 75795 := by decide +kernel
 
 private theorem piece89 : Covers 962356 1044175 :=
   cover (l := 318) (by decide) (by decide) (by decide +kernel) count89 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count90 : exactPi 1044175 = 81709 := by decide +kernel
 
 private theorem piece90 : Covers 1044175 1129188 :=
   cover (l := 319) (by decide) (by decide) (by decide +kernel) count90 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count91 : exactPi 1129188 = 87827 := by decide +kernel
 
 private theorem piece91 : Covers 1129188 1221346 :=
   cover (l := 321) (by decide) (by decide) (by decide +kernel) count91 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count92 : exactPi 1221346 = 94440 := by decide +kernel
 
 private theorem piece92 : Covers 1221346 1321490 :=
   cover (l := 323) (by decide) (by decide) (by decide +kernel) count92 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count93 : exactPi 1321490 = 101541 := by decide +kernel
 
 private theorem piece93 : Covers 1321490 1429652 :=
   cover (l := 325) (by decide) (by decide) (by decide +kernel) count93 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count94 : exactPi 1429652 = 109177 := by decide +kernel
 
 private theorem piece94 : Covers 1429652 1546623 :=
   cover (l := 327) (by decide) (by decide) (by decide +kernel) count94 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count95 : exactPi 1546623 = 117419 := by decide +kernel
 
 private theorem piece95 : Covers 1546623 1668467 :=
   cover (l := 328) (by decide) (by decide) (by decide +kernel) count95 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count96 : exactPi 1668467 = 125934 := by decide +kernel
 
 private theorem piece96 : Covers 1668467 1800373 :=
   cover (l := 330) (by decide) (by decide) (by decide +kernel) count96 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count97 : exactPi 1800373 = 135098 := by decide +kernel
 
 private theorem piece97 : Covers 1800373 1943088 :=
   cover (l := 332) (by decide) (by decide) (by decide +kernel) count97 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count98 : exactPi 1943088 = 145022 := by decide +kernel
 
 private theorem piece98 : Covers 1943088 2098388 :=
   cover (l := 334) (by decide) (by decide) (by decide +kernel) count98 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count99 : exactPi 2098388 = 155694 := by decide +kernel
 
 private theorem piece99 : Covers 2098388 2266296 :=
   cover (l := 336) (by decide) (by decide) (by decide +kernel) count99 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count100 : exactPi 2266296 = 167209 := by decide +kernel
 
 private theorem piece100 : Covers 2266296 2441153 :=
   cover (l := 337) (by decide) (by decide) (by decide +kernel) count100 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count101 : exactPi 2441153 = 179077 := by decide +kernel
 
 private theorem piece101 : Covers 2441153 2629935 :=
   cover (l := 339) (by decide) (by decide) (by decide +kernel) count101 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count102 : exactPi 2629935 = 191883 := by decide +kernel
 
 private theorem piece102 : Covers 2629935 2834630 :=
   cover (l := 341) (by decide) (by decide) (by decide +kernel) count102 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count103 : exactPi 2834630 = 205745 := by decide +kernel
 
 private theorem piece103 : Covers 2834630 3048322 :=
   cover (l := 342) (by decide) (by decide) (by decide +kernel) count103 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count104 : exactPi 3048322 = 220029 := by decide +kernel
 
 private theorem piece104 : Covers 3048322 3279018 :=
   cover (l := 344) (by decide) (by decide) (by decide +kernel) count104 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count105 : exactPi 3279018 = 235537 := by decide +kernel
 
 private theorem piece105 : Covers 3279018 3530536 :=
   cover (l := 346) (by decide) (by decide) (by decide +kernel) count105 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count106 : exactPi 3530536 = 252126 := by decide +kernel
 
 private theorem piece106 : Covers 3530536 3801039 :=
   cover (l := 348) (by decide) (by decide) (by decide +kernel) count106 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count107 : exactPi 3801039 = 270050 := by decide +kernel
 
 private theorem piece107 : Covers 3801039 4082959 :=
   cover (l := 349) (by decide) (by decide) (by decide +kernel) count107 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count108 : exactPi 4082959 = 288641 := by decide +kernel
 
 private theorem piece108 : Covers 4082959 4389050 :=
   cover (l := 351) (by decide) (by decide) (by decide +kernel) count108 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count109 : exactPi 4389050 = 308630 := by decide +kernel
 
 private theorem piece109 : Covers 4389050 4719742 :=
   cover (l := 353) (by decide) (by decide) (by decide +kernel) count109 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count110 : exactPi 4719742 = 330253 := by decide +kernel
 
 private theorem piece110 : Covers 4719742 5064720 :=
   cover (l := 354) (by decide) (by decide) (by decide +kernel) count110 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count111 : exactPi 5064720 = 352680 := by decide +kernel
 
 private theorem piece111 : Covers 5064720 5439215 :=
   cover (l := 356) (by decide) (by decide) (by decide +kernel) count111 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count112 : exactPi 5439215 = 376880 := by decide +kernel
 
 private theorem piece112 : Covers 5439215 5828767 :=
   cover (l := 357) (by decide) (by decide) (by decide +kernel) count112 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count113 : exactPi 5828767 = 401829 := by decide +kernel
 
 private theorem piece113 : Covers 5828767 6249440 :=
   cover (l := 359) (by decide) (by decide) (by decide +kernel) count113 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count114 : exactPi 6249440 = 428771 := by decide +kernel
 
 private theorem piece114 : Covers 6249440 6705606 :=
   cover (l := 361) (by decide) (by decide) (by decide +kernel) count114 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count115 : exactPi 6705606 = 457853 := by decide +kernel
 
 private theorem piece115 : Covers 6705606 7180258 :=
   cover (l := 362) (by decide) (by decide) (by decide +kernel) count115 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count116 : exactPi 7180258 = 488065 := by decide +kernel
 
 private theorem piece116 : Covers 7180258 7696343 :=
   cover (l := 364) (by decide) (by decide) (by decide +kernel) count116 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count117 : exactPi 7696343 = 520680 := by decide +kernel
 
 private theorem piece117 : Covers 7696343 8255766 :=
   cover (l := 366) (by decide) (by decide) (by decide +kernel) count117 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count118 : exactPi 8255766 = 555835 := by decide +kernel
 
 private theorem piece118 : Covers 8255766 8837254 :=
   cover (l := 367) (by decide) (by decide) (by decide +kernel) count118 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count119 : exactPi 8837254 = 592316 := by decide +kernel
 
 private theorem piece119 : Covers 8837254 9468588 :=
   cover (l := 369) (by decide) (by decide) (by decide +kernel) count119 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count120 : exactPi 9468588 = 631623 := by decide +kernel
 
 private theorem piece120 : Covers 9468588 10124301 :=
   cover (l := 370) (by decide) (by decide) (by decide +kernel) count120 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count121 : exactPi 10124301 = 672321 := by decide +kernel
 
 private theorem piece121 : Covers 10124301 10834902 :=
   cover (l := 372) (by decide) (by decide) (by decide +kernel) count121 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count122 : exactPi 10834902 = 716304 := by decide +kernel
 
 private theorem piece122 : Covers 10834902 11574749 :=
   cover (l := 373) (by decide) (by decide) (by decide +kernel) count122 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count123 : exactPi 11574749 = 761913 := by decide +kernel
 
 private theorem piece123 : Covers 11574749 12377759 :=
   cover (l := 375) (by decide) (by decide) (by decide +kernel) count123 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count124 : exactPi 12377759 = 811238 := by decide +kernel
 
 private theorem piece124 : Covers 12377759 13214219 :=
   cover (l := 376) (by decide) (by decide) (by decide +kernel) count124 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count125 : exactPi 13214219 = 862258 := by decide +kernel
 
 private theorem piece125 : Covers 13214219 14119991 :=
   cover (l := 378) (by decide) (by decide) (by decide +kernel) count125 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count126 : exactPi 14119991 = 917384 := by decide +kernel
 
 private theorem piece126 : Covers 14119991 15102197 :=
   cover (l := 380) (by decide) (by decide) (by decide +kernel) count126 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count127 : exactPi 15102197 = 976891 := by decide +kernel
 
 private theorem piece127 : Covers 15102197 16124136 :=
   cover (l := 381) (by decide) (by decide) (by decide +kernel) count127 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count128 : exactPi 16124136 = 1038574 := by decide +kernel
 
 private theorem piece128 : Covers 16124136 17232235 :=
   cover (l := 383) (by decide) (by decide) (by decide +kernel) count128 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count129 : exactPi 17232235 = 1105191 := by decide +kernel
 
 private theorem piece129 : Covers 17232235 18385436 :=
   cover (l := 384) (by decide) (by decide) (by decide +kernel) count129 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count130 : exactPi 18385436 = 1174348 := by decide +kernel
 
 private theorem piece130 : Covers 18385436 19637649 :=
   cover (l := 386) (by decide) (by decide) (by decide +kernel) count130 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count131 : exactPi 19637649 = 1248979 := by decide +kernel
 
 private theorem piece131 : Covers 19637649 20939749 :=
   cover (l := 387) (by decide) (by decide) (by decide +kernel) count131 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count132 : exactPi 20939749 = 1326384 := by decide +kernel
 
 private theorem piece132 : Covers 20939749 22352405 :=
   cover (l := 389) (by decide) (by decide) (by decide +kernel) count132 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count133 : exactPi 22352405 = 1409959 := by decide +kernel
 
 private theorem piece133 : Covers 22352405 23821904 :=
   cover (l := 390) (by decide) (by decide) (by decide +kernel) count133 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count134 : exactPi 23821904 = 1496647 := by decide +kernel
 
 private theorem piece134 : Covers 23821904 25416212 :=
   cover (l := 392) (by decide) (by decide) (by decide +kernel) count134 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count135 : exactPi 25416212 = 1590257 := by decide +kernel
 
 private theorem piece135 : Covers 25416212 27074799 :=
   cover (l := 393) (by decide) (by decide) (by decide +kernel) count135 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count136 : exactPi 27074799 = 1687428 := by decide +kernel
 
 private theorem piece136 : Covers 27074799 28875381 :=
   cover (l := 395) (by decide) (by decide) (by decide +kernel) count136 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count137 : exactPi 28875381 = 1792438 := by decide +kernel
 
 private theorem piece137 : Covers 28875381 30749970 :=
   cover (l := 396) (by decide) (by decide) (by decide +kernel) count137 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count138 : exactPi 30749970 = 1901516 := by decide +kernel
 
 private theorem piece138 : Covers 30749970 32703623 :=
   cover (l := 397) (by decide) (by decide) (by decide +kernel) count138 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count139 : exactPi 32703623 = 2014549 := by decide +kernel
 
 private theorem piece139 : Covers 32703623 34822192 :=
   cover (l := 399) (by decide) (by decide) (by decide +kernel) count139 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count140 : exactPi 34822192 = 2136498 := by decide +kernel
 
 private theorem piece140 : Covers 34822192 37022680 :=
   cover (l := 400) (by decide) (by decide) (by decide +kernel) count140 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count141 : exactPi 37022680 = 2262940 := by decide +kernel
 
 private theorem piece141 : Covers 37022680 39409821 :=
   cover (l := 402) (by decide) (by decide) (by decide +kernel) count141 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count142 : exactPi 39409821 = 2399935 := by decide +kernel
 
 private theorem piece142 : Covers 39409821 41899602 :=
   cover (l := 403) (by decide) (by decide) (by decide +kernel) count142 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count143 : exactPi 41899602 = 2542004 := by decide +kernel
 
 private theorem piece143 : Covers 41899602 44600181 :=
   cover (l := 405) (by decide) (by decide) (by decide +kernel) count143 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count144 : exactPi 44600181 = 2695464 := by decide +kernel
 
 private theorem piece144 : Covers 44600181 47409452 :=
   cover (l := 406) (by decide) (by decide) (by decide +kernel) count144 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count145 : exactPi 47409452 = 2854824 := by decide +kernel
 
 private theorem piece145 : Covers 47409452 50336048 :=
   cover (l := 407) (by decide) (by decide) (by decide +kernel) count145 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count146 : exactPi 50336048 = 3020079 := by decide +kernel
 
 private theorem piece146 : Covers 50336048 53511482 :=
   cover (l := 409) (by decide) (by decide) (by decide +kernel) count146 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count147 : exactPi 53511482 = 3198771 := by decide +kernel
 
 private theorem piece147 : Covers 53511482 56816225 :=
   cover (l := 410) (by decide) (by decide) (by decide +kernel) count147 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count148 : exactPi 56816225 = 3384191 := by decide +kernel
 
 private theorem piece148 : Covers 56816225 60402853 :=
   cover (l := 412) (by decide) (by decide) (by decide +kernel) count148 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count149 : exactPi 60402853 = 3584631 := by decide +kernel
 
 private theorem piece149 : Covers 60402853 64135706 :=
   cover (l := 413) (by decide) (by decide) (by decide +kernel) count149 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count150 : exactPi 64135706 = 3792629 := by decide +kernel
 
 private theorem piece150 : Covers 64135706 68021479 :=
   cover (l := 414) (by decide) (by decide) (by decide +kernel) count150 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count151 : exactPi 68021479 = 4008525 := by decide +kernel
 
 private theorem piece151 : Covers 68021479 72240925 :=
   cover (l := 416) (by decide) (by decide) (by decide +kernel) count151 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count152 : exactPi 72240925 = 4242107 := by decide +kernel
 
 private theorem piece152 : Covers 72240925 76634273 :=
   cover (l := 417) (by decide) (by decide) (by decide +kernel) count152 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count153 : exactPi 76634273 = 4484420 := by decide +kernel
 
 private theorem piece153 : Covers 76634273 81400237 :=
   cover (l := 419) (by decide) (by decide) (by decide +kernel) count153 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count154 : exactPi 81400237 = 4746474 := by decide +kernel
 
 private theorem piece154 : Covers 81400237 86362611 :=
   cover (l := 420) (by decide) (by decide) (by decide +kernel) count154 (by decide)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 16000000 in
 private theorem count155 : exactPi 86362611 = 5018284 := by decide +kernel
 
 private theorem piece155 : Covers 86362611 91525624 :=
