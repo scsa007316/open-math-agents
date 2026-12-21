@@ -1,4 +1,8 @@
 import OMAReductions.R_erdos_1156_R4
+set_option maxHeartbeats 8000000 in
+section
+set_option maxRecDepth 8000 in
+section
 namespace OMA.S_erdos_1156
 open Filter Classical
 open Finset renaming card_biUnion->iC,card_biUnion_le->ek,card_eq_zero->gx,card_fin->bB,card_image_le->iX,card_insert_of_notMem->dR,card_le_card->aC,card_le_card_of_injOn->lI,card_le_univ->gA,card_pair->kZ,card_pos->cZ,card_powersetCard->aP,card_product->iT,card_sdiff_of_subset->dV,card_singleton->gj,disjoint_iff_inter_eq_empty->aQ,disjoint_left->bg,eq_of_subset_of_card_le->aL,ext_iff->dO,filter_subset->aJ,insert_subset->iH,inter_subset_left->aN,inter_subset_right->cO,mem_biUnion->bN,mem_filter->ac,mem_image->bG,mem_image_of_mem->hS,mem_insert->gM,mem_powerset->gw,mem_powersetCard->ah,mem_product->gJ,mem_range->ky,mem_sdiff->ag,mem_singleton->eg,mem_singleton_self->jy,mem_union->bF,mem_univ->hR,not_nonempty_iff_eq_empty->gT,sdiff_subset->aO,sdiff_subset_sdiff->dk,sdiff_union_of_subset->jL,single_le_sum->gD,singleton_subset_iff->dJ,subset_biUnion_of_mem->gQ,subset_union_left->fK,subset_union_right->gP,subset_univ->bT,sum_add_distrib->aH,sum_boole->jM,sum_comm->fE,sum_congr->aX,sum_div->lS,sum_fiberwise_of_maps_to->hH,sum_filter->bv,sum_le_sum->aE,sum_le_sum_of_subset_of_nonneg->ao,sum_sub_distrib->bC,union_subset->mN
@@ -43,8 +47,6 @@ def Win (n k:ℕ):Prop:=
  2<=k∧k<=n∧|(n:ℝ)/k-g n|<=1/Real.sqrt (L n)
 def Base (n k:ℕ):Prop:=Win n (k+1)
 variable {n:ℕ}
-def pr (n:ℕ) (A:Graph n->Prop):ℝ:=
- ((Finset.univ.filter A).card:ℝ)/(Fintype.card (Graph n):ℝ)
 def num {α:Type} (s:Finset α) (P:α->Prop):ℝ:=
  ((s.filter P).card:ℝ)
 def mass {α:Type} (s:Finset α) (P:α->Prop):ℝ:=
@@ -82,54 +84,6 @@ structure RangeOK (n b:ℕ) (x:ℝ):Prop where
  small:L n<=tiny n∧(b:ℝ)<=tiny n∧Real.log n<=tiny n∧1000<=tiny n
 section
 open Real
-theorem facLog {a:ℕ} (ha:0 < a) :
-   (a:ℝ)*log a-a<=log (a.factorial:ℝ) ∧
-   log (a.factorial:ℝ)<=a*log a-a+1+log a:=by
- induction a with
- | zero=>omega
- | succ a ih=>
-   by_cases hz:a=0
-   · subst a
-     norm_num
-   have hp:(0:ℝ) < a:=eJ.mpr (by omega)
-   have hp':0 < (a.factorial:ℝ):=eJ.mpr (Nat.factorial_pos _)
-   have hs:0 < (a:ℝ)+1:=by positivity
-   have h₁:=cX (show 0 < ((a:ℝ)+1)/a by positivity)
-   have h₂:=cX (show 0 < (a:ℝ)/(a+1:ℝ) by positivity)
-   rw[ko hs.ne' hp.ne'] at h₁
-   rw[ko hp.ne' hs.ne'] at h₂
-   have h₃:=mulR h₁ hp.le
-   have h₄:=mulR h₂ hs.le
-   rw[nI,nI,bI _ hp.ne'] at h₃
-   rw[nI,nI,bI _ hs.ne'] at h₄
-   rw[Nat.factorial_succ,ku,nB,fj hs.ne' hp'.ne']
-   obtain⟨ih₁,ih₂⟩:=ih (by omega)
-   constructor <;> linarith only[ih₁,ih₂,h₃,h₄]
-lemma stepLog {u v:ℝ} (hu:0<u) (hv:0<v) (h:u<=10001/10000*v) :
-   log u<=log v+1/10000:=by
- have t:=cX (kL hu hv)
- rw[ko hu.ne' hv.ne'] at t
- linarith only[t,(bW hv).mpr h]
-lemma nuLog {b:ℕ} (hp:0 < b) (hn:20000*(b:ℝ)<=n)
-   (hb:1+log b<=(b:ℝ)/10000) :
-   let t:=log n-log b+1-((b:ℝ)-1)*log 2/2
-   (b:ℝ)*(t-2/10000)<=log (nu n b)∧log (nu n b)<=b*t:=by
- intro t
- have bp:(0:ℝ)<b:=by positivity
- have bn:b<=n:=by exact_mod_cast (show(b:ℝ)<=n by linarith)
- have y:0 < ((n+1-b:ℕ):ℝ):=eJ.mpr (by omega)
- have nn:(0:ℝ)<n:=by linarith
- have a:=stepLog nn y (by rw[gX (by omega),nB];linarith)
- have c:(0:ℝ) < n.choose b:=eJ.mpr (fF bn)
- have f:0 < (b.factorial:ℝ):=eJ.mpr (Nat.factorial_pos _)
- have i:=gL (kL (jE y b) f) (Nat.pow_le_choose b n)
- have j:=gL c (Nat.choose_le_pow_div b n)
- rw[ko (by positivity) f.ne',hL] at i j
- unfold nu d
- rw[fj c.ne' (by positivity),eX (by norm_num),cG]
- obtain⟨k,l⟩:=facLog hp
- dsimp[t]
- constructor <;> linarith only[i,j,k,l,hb,mulL a bp.le]
 lemma largeScale (hn:10^16<=log n) :
    10^16<=L n∧L n<=2*log n∧log (L n)<=L n/100000 ∧
    1000000*log n<=(n:ℝ)∧log n=L n*log 2:=by
@@ -255,58 +209,10 @@ open Finset
 open OMA.S_erdos_1156 renaming Graph->T9,Block->U0,Fam->U2,family->U3,RangeOK->U4,tiny->U5,powN->U6,pairs->U7,inside->U8,unionV->U9,leftV->V0,castNN->V2,proper->V3,indep->V4,fibers->V5,pwr->V6
 open _root_ renaming Real->Ml,Nat->Mm,Finset->Mn
 def off (G:Graph n):=absent G univ
-lemma off_le {G D:T9 n}(h:off D⊆off G):G<=D:=by
- intro v w hv
- by_contra ha
- exact(pairAbsent G hv.ne).mp (h ((pairAbsent D hv.ne).mpr ha)) hv
-lemma family_mono {G D:T9 n}(h:G<=D)(b:Mm):U3 b D⊆U3 b G:=by
- intro U hu
- obtain⟨p,k,h'⟩:=O6 hu
- exact O7 ⟨p,k,λ v hv w hw e=>h' v hv w hw (h e)⟩
-lemma onFiber {G D:T9 n}{b:Mm}{H:U2 n}(h:G∈V5 b H)(le:G<=D)
-   (hp:V3 D H):D∈V5 b H:=by
- have hg:U3 b G=H:=(O6 h).2
- refine O7 ⟨hR _,Subset.antisymm ((family_mono le b).trans hg.subset) ?_⟩
- intro U hu
- exact O7 ⟨hR _,(O6 (hg.symm ▸ hu:U∈U3 b G)).2.1,hp U hu⟩
 def addBack (x:Graph n×Fam n):Graph n:=
  (realize (off x.1\x.2) (sdiff_subset.trans (filter_subset _ _))).choose
 lemma off_addBack (x:T9 n×U2 n):off (addBack x)=off x.1\x.2:=
  (realize (off x.1\x.2) (aO.trans (aJ _ _))).choose_spec
-lemma flipBound (s t:Mn (T9 n))(E:U2 n)(w:T9 n->Ml)
-   (h:∀ G∈t,E⊆off G∧∀ A⊆E,addBack (G,A)∈s)
-   (pos:∀ G∈s,0<=w G) (inc:Monotone w) :
-   (∑ G∈t,w G)*V6 E.card<=∑ G∈s,w G:=by
- let d:=t×ˢE.powerset
- have sub (x:T9 n×U2 n) (hx:x∈d):=h x.1 (S7 hx).1
- have inj:Set.InjOn addBack (d:Set (T9 n×U2 n)):=by
-   intro x hx y hy eq
-   have a:=(sub x hx).1
-   have b:=(sub y hy).1
-   have c:=R8 (S7 hx).2
-   have e:=R8 (S7 hy).2
-   have f:=congrArg off eq
-   rw[off_addBack,off_addBack] at f
-   have l:x.2=y.2:=by
-     ext v
-     have r:=S9 f v
-     exact⟨λ hv=>Classical.byContradiction λ hn=>
-         (P0 (r.mpr (P1 ⟨b (c hv),hn⟩))).2 hv,
-       λ hv=>Classical.byContradiction λ hn=>
-         (P0 (r.mp (P1 ⟨a (e hv),hn⟩))).2 hv⟩
-   have g:off x.1=off y.1:=by
-     rw[<-jL (c.trans a),<-jL (e.trans b),f,l]
-   exact Prod.ext (le_antisymm (off_le g.symm.subset) (off_le g.subset)) l
- have m:d.image addBack⊆s:=by
-   intro u hu
-   obtain⟨x,hx,rfl⟩:=Q0 hu
-   exact(sub x hx).2 x.2 (R8 (S7 hx).2)
- refine aM ?_ (ao m (λ G hg _=>pos G hg))
- rw[sum_image inj]
- calc
-   _=∑ x∈d,w x.1:=by
-     simp[d,sum_product,V6,sum_mul,cY]
-   _<=_:=aE λ x _=>inc (off_le (by rw[off_addBack];exact aO))
 structure Trial (n:ℕ) where
  C:Finset (Item n)
  source:Item n->Graph n->ℝ
@@ -384,8 +290,6 @@ def tokens (D:Finset (Fam n)) (K c:ℕ) (r:Profile)
 def tiltWeight (A B:Fam n) (h q l z:ℝ) (G:Graph n):=
  Real.exp (min h 0*num A (indep G)-max q 0*num B (indep G)+l) /
    max z 0
-def clip (A B:Fam n) (h q l z u:ℝ) (G:Graph n):=
- min (tiltWeight A B h q l z G) (Real.exp u)
 def sparseTrial (A k:ℕ) (H:Fam n) (j:ℕ) (r:Profile):Trial n:=
  let B:=A-1
  let M:=n-A*j
@@ -530,12 +434,7 @@ def route (n b:ℕ) (x:ℝ) (k:ℕ) (H:Fam n) (T:Trial n):Prop:=
  2<=b∧Base n k∧(fibers b H).Nonempty ∧
  ((x<=996/1000∧∃ j r,Thin b k H j r∧T=sparseTrial b k H j r) ∨
   (996/1000 < x∧∃ M K r,Thick b k (x-1) H M K r∧T=denseTrial b k (x-1) H M K r))
-def Hot (b:ℕ) (x:ℝ) (k:ℕ) (H:Fam n):=∃ T,route n b x k H T
-def width (n:ℕ):=powN n (1/100)/3
-def score (b:ℕ) (x:ℝ) (k:ℕ) (H:Fam n):=
- if x<=996/1000 then sparseD b k H else Real.log (ZZ b k H (frac (x-1)))
 def threshold (n:ℕ) (x:ℝ):=if x<=996/1000 then thinT n else bigT n
-def Short (n k l:ℕ):=Win n l∧k < l∧(l:ℝ)<=(k:ℝ)+1+powN n (1/100)
 def Reg (p:ℕ->ℕ->ℝ->Prop):Prop:=
  ∀ᶠ n:ℕ in atTop,∀ b x,RangeOK n b x->p n b x
 def frequency (b:ℕ) (H:Fam n):=((fibers b H).card:ℝ)/Fintype.card (Graph n)
@@ -651,50 +550,6 @@ end
 section
 open Real
 variable {b k:ℕ} {x:ℝ}
-lemma fracBound (y:Ml)(hy:-1/100<=y) :
-   let a:=1-frac y-1/1000
-   0 < a∧a<=1∧3*(1/a-1)<=y+195/1000:=by
- dsimp[frac]
- split_ifs <;> norm_num <;> linarith
-lemma denseNu {M:Mm}(h:U4 n b x)(hx:996/1000 < x)
-   (hm:(n:Ml)-M<=frac (x-1)*n) :
-   (n:Ml)^2<=U5 n^200*nu M (b-1):=by
- obtain⟨nn,_,s,l,_,_,u⟩:=nuSize h
- have np:0 < (n:Ml):=by linarith
- let a:=1-frac (x-1)-1/1000
- obtain⟨p,q,r⟩:=fracBound (x-1) (by linarith)
- have cb:((b-1:Mm):Ml)<=b:=P3 (cJ _ _)
- have j:U6 n (1-x-195/1000)<=a^(b-1):=by
-   have lp:0<=log n:=lA (by linarith)
-   have z:log a<=0:=log_nonpos p.le q
-   have i:=cX (show 0 < 1/a from one_div_pos.mpr p)
-   rw[ko one_ne_zero p.ne',log_one] at i
-   have f:1-x-195/1000<=3*log a:=by change 3*(1/a-1)<=_ at r;linarith
-   unfold U6
-   apply(fD (jX np _) (jE p _)).mp
-   rw[eX np,hL]
-   linarith only[mulR f lp,mul_le_mul_of_nonpos_right (cb.trans l) z]
- have m:a*n+((b-1:Mm):Ml)<=M:=by unfold a;linarith
- have z:U6 n (1-x-195/1000)*nu n (b-1)<=nu M (b-1):=
-   (mulR j (by unfold nu;positivity)).trans (ratioNu p.le m)
- have w:(n:Ml)^2=(n*nu n b)*U6 n (1-x-195/1000)*U5 n^195:=by
-   rw[h.mean,tiny_pow]
-   unfold U6
-   rw[aT,aT,<-hN np,<-hN np]
-   rw[show x+(1-x-195/1000+(↑(195:Mm):Ml)/1000)=1 by push_cast;ring,rpow_one,sq]
- have gt:=h.small.2.2.2
- calc
-   _=_:=w
-   _<=(2*U5 n^2*nu n (b-1))*U6 n (1-x-195/1000)*U5 n^195:=
-     mulR (mulR u (rpow_nonneg np.le _)) (by positivity)
-   _=2*U5 n^197*(U6 n (1-x-195/1000)*nu n (b-1)):=by ring
-   _<=2*U5 n^197*nu M (b-1):=mulL z (by positivity)
-   _<=_:=by
-     apply mulR _ (by unfold nu;positivity)
-     have v:1<=U5 n:=by linarith
-     refine aM ?_ (powR v (by decide:198<=200))
-     rw[pow_succ' (U5 n) 197]
-     exact mulR (by linarith only[gt]) (by positivity)
 end
 section
 open Real
@@ -745,30 +600,6 @@ lemma sparseNu {M:Mm}(h:U4 n b x)(hx:x<=996/1000)
    apply cancelR _ np
    linarith only[d',mulR q vp.le]
  exact⟨vp,by linarith,v,d'⟩
-lemma thinCorrection {m z V W t r a:Ml}
-   (p:0 < m) (z₁:1<=z) (v:0 < V) (w:0 < W) (u:V<=2*W)
-   (d':(V-W)*m<=3*t^2*z*V) (q:m*z<=2*t^2*V) (t₁:1000<=t)
-   (r₀:0<=r) (r₁:r<=m) (ra:r-a<=t^4) :
-   r^2/(2*W)-a^2/(2*V)<=8*t^6:=by
- have r₂:r^2<=m^2:=by gcongr
- have d₁:r^2/(2*W)-r^2/(2*V)<=6*t^4:=by
-   rw[div_sub_div _ _ (by positivity) (by positivity)]
-   apply(bW (by positivity)).mpr
-   have j:m*z<=4*t^2*W:=by linarith only[q,mulL u (bH t)]
-   have l:m^2*(V-W)<=12*t^4*V*W:=by
-     linarith only[mulR d' p.le,
-       mulR j (show 0<=t^2*V by positivity)]
-   rcases jC V W with h|h
-   · linarith only[mulR h (bH r),show 0<=t^4*V*W by positivity]
-   linarith only[l,mulR r₂ (sub_nonneg.mpr h)]
- have d₂:r^2/(2*V)-a^2/(2*V)<=2*t^6:=by
-   rw[<-sub_div]
-   apply(bW (by positivity)).mpr
-   have y:m<=2*t^2*V:=(gy p.le z₁).trans q
-   linarith only[bH (r-a),mulR ra r₀,
-     mulR (r₁.trans y) (show 0<=t^4 by positivity)]
- have f:=powR (show 1<=t by linarith) (by decide:4<=6)
- linarith only[d₁,d₂,f]
 end
 section
 open Real
@@ -792,137 +623,11 @@ lemma roundBounds (h:Rounded n M K c r)(hc:1<=c) :
    nlinarith[show(0:Ml)<=i by positivity]
  rw[ku]
  linarith only[mulL j (V2 (r i))]
-lemma mult_pos (M c:Mm)(r:Profile):0 < multiplicity M c r:=
- kL (P7 (Nat.factorial_pos _)) (prod_pos λ _ _=>
-   mul_pos (jE (P7 (Nat.factorial_pos _)) _) (P7 (Nat.factorial_pos _)))
 end
 section
 open Real
 variable {r:Profile} {H:Fam n} {x:ℝ} {A j k:ℕ}
 variable{R U:Block n}{K c t:ℕ}
-lemma L40_s1(ht:t∈Icc 1 c)(hu:U∈R.powersetCard t)(hr:0<r t): #{P∈shapes R (K+1) c r | U∈P}= #(shapes (R\U) K c (λ i=>if i=t then r i-1 else r i)):=by
- obtain⟨hs,rfl⟩:=ah.1 hu
- let q:=λ i=>if i=#U then r i-1 else r i
- have hn(P)(hp:P∈shapes (R\U) K c q):U∉P:=by
-  obtain⟨a,ha⟩:=P8 (mem_Icc.1 ht).1
-  intro h
-  simp only[shapes,bins,ac] at hp
-  exact(ag.1 (hp.1.2.2.1 ▸ (show a∈U9 P from bN.2 ⟨U,h,ha⟩):
-   a∈R\U)).2 ha
- have e(P:U2 n)(h:U∉P):
-   insert U P∈shapes R (K+1) c r↔P∈shapes (R\U) K c q:=by
-  have ef(i:Mm): #{V∈insert U P | #V=i}=r i↔#{V∈P | #V=i}=q i:=by
-   rw[filter_insert]
-   split<;>simp only[q,dR (show U∉{V∈P | #V=i} by simp[h])]
-   all_goals grind
-  have ed:disj (insert U P)↔disj P∧Disjoint U (U9 P):=by
-   simp[disj,Set.pairwise_insert,U9,disjoint_biUnion_right]
-   grind[Disjoint.symm]
-  have eu:Disjoint U (U9 P)∧U∪U9 P=R↔U9 P=R\U:=by
-   simp[dO,bg,Finset.subset_iff] at hs ⊢
-   grind
-  simp only[shapes,bins,ac,hR,jF,ed,dR h,
-   Nat.succ.injEq,forall_mem_insert,ef]
-  rw[show U9 (insert U P)=U∪U9 P from biUnion_insert,<-eu]
-  have:=mem_Icc.1 ht;tauto
- refine card_bij' (λ P _=>P.erase U) (λ P _=>insert U P) ?_ ?_ ?_ ?_
- ·intro P hp
-  rw[<-e _ (notMem_erase _ _),insert_erase (ac.1 hp).2]
-  exact(ac.1 hp).1
- ·exact λ P hp=>ac.2 ⟨(e P (hn P hp)).mpr hp,mem_insert_self ..⟩
- ·exact λ P hp=>insert_erase (ac.1 hp).2
- exact λ P hp=>erase_insert (hn P hp)
-lemma L40_s2(hk:∑i∈Icc 1 c,r i=K)(hm:∑i∈Icc 1 c,i*r i=#R):
-  let C:=shapes R K c r
-  (#C:Ml)=multiplicity #R c r∧
-  ∀t∈Icc 1 c,∀f:U0 n->Ml,(∑U∈R.powersetCard t,f U)<=0->
-   (∑P∈C,∑U∈P with #U=t,f U)<=0:=by
- induction K generalizing R r with
- | zero=>
-  have a:=(sum_eq_zero_iff_of_nonneg λ i _=>lK (r i)).mp hk
-  have he:R=∅:=gx.1 (hm.symm.trans (sum_eq_zero λ i hi=>by simp[a i hi]))
-  subst R
-  have hs:shapes (∅:U0 n) 0 c r={∅}:=by
-   ext P
-   simp[shapes,bins]
-   constructor
-   ·tauto
-   rintro rfl
-   simp[disj,U9]
-   exact λ i h j=>(a i (mem_Icc.2 ⟨h,j⟩)).symm
-  have hw:(∏i∈Icc 1 c,(i.factorial:Ml)^r i*(r i).factorial)=1:=
-   prod_eq_one λ i hi=>by simp[a i hi]
-  simp[hs,multiplicity,hw]
- | succ K ih=>
-  let C:=shapes R (K+1) c r
-  have e(t)(ht:t∈Icc 1 c)(hr:0<r t):
-    (#C:Ml)=multiplicity #R c r∧
-    ∀f:U0 n->Ml,(∑U∈R.powersetCard t,f U)<=0->
-     (∑P∈C,∑U∈P with #U=t,f U)<=0:=by
-   let q:=λ i=>if i=t then r i-1 else r i
-   have hq(i):r i=q i+if i=t then 1 else 0:=by
-    by_cases h:i=t<;>simp[q,h];omega
-   have a:∑i∈Icc 1 c,q i=K:=by
-    conv at hk=>lhs;arg 2;ext i;rw[hq i]
-    simpa[aH,ht] using hk
-   have b:(∑i∈Icc 1 c,i*q i)+t=#R:=by
-    conv at hm=>lhs;arg 2;ext i;rw[hq i]
-    simpa[eV,mul_ite,aH,ht] using hm
-   let z:=multiplicity (#R-t) c q
-   have hz:0<z:=by unfold z multiplicity;positivity
-   have hf(f:U0 n->Ml):
-     (∑P∈C,∑U∈P with #U=t,f U)=z*∑U∈R.powersetCard t,f U:=by
-    calc
-     _=∑P∈C,∑U∈R.powersetCard t,if U∈P then f U else 0:=by
-      refine aX rfl λ P hp=>?_
-      rw[<-bv]
-      simp only[C,shapes,bins,ac] at hp
-      have hu:=hp.1.2.2.1
-      congr 1
-      ext U
-      have h(hU:U∈P):U⊆R:=hu ▸ λ _ h=>bN.2 ⟨U,hU,h⟩
-      simp only[ac,ah]
-      tauto
-     _=_:=by
-      rw[fE,mul_sum]
-      refine aX rfl λ U hu=>?_
-      rw[<-bv,sum_const,aD,L40_s1 ht hu hr]
-      have he:(R\U).card=#R-t:=by
-       rw[dV (ah.1 hu).1,(ah.1 hu).2]
-      rw[(ih a (show(∑i∈Icc 1 c,i*q i)=(R\U).card by omega)).1,he]
-   refine⟨?_,λ f h=>(hf f).trans_le (mul_nonpos_of_nonneg_of_nonpos hz.le h)⟩
-   have g:=hf λ _=>1
-   have hc:=aX (s₁:=C) (g:=λ _=>(r t:Ml)) rfl
-    λ P hp=>show(∑U∈P with #U=t,(1:Ml))=r t by
-     simp only[C,shapes,ac] at hp
-     simp[hp.2 t ht]
-   rw[hc] at g;simp at g
-   let W:=λ(p:Profile)(i:Mm)=>(i.factorial:Ml)^p i*(p i).factorial
-   have w:(∏i∈Icc 1 c,W r i)=(r t:Ml)*t.factorial*∏i∈Icc 1 c,W q i:=by
-    have u:(∏i∈(Icc 1 c).erase t,W r i)=∏i∈(Icc 1 c).erase t,W q i:=
-     prod_congr rfl λ i hi=>by simp[W,q,(mem_erase.1 hi).1]
-    rw[<-prod_erase_mul _ (W r) ht,<-prod_erase_mul _ (W q) ht,u]
-    unfold W
-    rw[show r t=q t+1 by simpa using hq t,Nat.factorial_succ,ku,iK]
-    ring
-   unfold multiplicity;apply(eq_div_iff (by positivity)).2
-   rw[w,<-aT,<-aT,g,<-Nat.choose_mul_factorial_mul_factorial (show t<=#R by omega)]
-   have h:=bI ((#R-t).factorial:Ml) (show(∏i∈Icc 1 c,W q i)≠0 by unfold W;positivity)
-   push_cast
-   unfold z multiplicity
-   unfold W at h ⊢
-   linear_combination (R.card.choose t:Ml)*t.factorial*h
-  obtain⟨i,hi,hr⟩:∃i∈Icc 1 c,0<r i:=by
-   by_contra! h
-   have:=sum_eq_zero (s:=Icc 1 c) (f:=r) λ i hi=>Nat.eq_zero_of_le_zero (h i hi)
-   omega
-  refine⟨(e i hi hr).1,λ t ht f h=>?_⟩
-  by_cases a:0<r t
-  ·exact(e t ht a).2 f h
-  apply sum_nonpos
-  intro P hp
-  simp only[shapes,ac] at hp
-  rw[gx.1 ((hp.2 t ht).trans (Nat.eq_zero_of_not_pos a)),sum_empty]
 lemma L40_s3(D:U0 n){l:Mm}(hc:l<=#R)
   {z:Ml} (hz:0<=z)(hb:(#D:Ml)*t<=z*((#R+1-l:Mm):Ml)):
   (∑U∈R.powersetCard t,if l<=(U∩D).card then (1:Ml) else 0)<=
@@ -981,7 +686,6 @@ end
 section
 open Finset Real
 variable {c M K i:ℕ} {z:ℝ}
-def meanSize (c:ℕ) (z:ℝ):=∑ i∈Icc 1 c,(i:ℝ)*distSize c z i
 lemma wt_pos (hz:0 < z)(i:Mm):0 < wt z i:=by unfold wt;positivity
 lemma Hpos (hc:1<=c)(hz:0 < z):0 < Hpoly c z:=
  sum_pos (λ i _=>wt_pos hz i) ⟨c,mem_Icc.mpr ⟨hc,le_rfl⟩⟩
@@ -1018,7 +722,6 @@ lemma forcedCard (P:U2 n) :
 lemma coinEq {U:U0 n}(hu:U.card=b):coin b=fair (U7 U):=by
  rw[coin,d,fair,V6,U7,aP,hu,rpow_neg (by norm_num),fH,eZ]
 variable {l:ℕ} {U:Block n}
-def layer (U:Block n) (b l:ℕ):=(universeB n b).filter fun V=>(V∩U).card=l
 def condWt (b l:ℕ):=coin b*(2:ℝ)^d l
 lemma bsmall (h:U4 n b x):(b:Ml)<=U6 n (1/10000)∧log b<=log n/10000:=by
  obtain⟨hl,hu,hll,_⟩:=largeScale h.big
@@ -1226,10 +929,8 @@ lemma Hd0:(0:Ml)<2:=by norm_num
 lemma Hd1:(0:Ml)<=2:=by norm_num
 lemma Hd2:(1:Ml)<=2:=by norm_num
 lemma Hd3:(0:Ml)<=10:=by norm_num
-lemma Hd4:(0:Ml)<=100000000:=by norm_num
 lemma Hd5:(0:Ml)<=10000000:=by norm_num
 lemma Hd6:(0:Ml)<=4:=by norm_num
-lemma Hd7:(0:Ml)<=8:=by norm_num
 lemma Hd8:0<=log 2:=by linarith[gG]
 variable {n b k j M K c t:Mm}{H P:Lf n}{x:Ml}{r:fB}
 def mg (b:Mm)(H P:Mo n)(X:eN n->Ml) :=
@@ -1300,7 +1001,6 @@ def estimate (b:Mm)(H:Mo n)(T:Trial n)(D:Ml)(X:gS n->eN n->Ml)
 lemma s8(b:Mm)(H P:Lf n)(X:eN n->Ml)(t:Ml):
  mg b H P (λ G=>X G+t)=mg b H P X*exp t:=by
  unfold mg av;rw[du,WS];congr 1;exact aX rfl λ G _=>by simp[gated,lB,ite_mul]
-set_option maxHeartbeats 800000 in
 lemma Jz{T:Trial n}{X:gS n->eN n->Ml}{w z:gS n->Ml}
  {a v D:Ml}{pair:gS n->gS n->Ml}
  (hf:(dE b H).Nonempty)(dp:0<D)
@@ -1349,8 +1049,8 @@ lemma Jz{T:Trial n}{X:gS n->eN n->Ml}{w z:gS n->Ml}
  have h:=aW (hc i hi j hj) (show 0<=1+ε by unfold ε;norm_num)
  rw[show 2*a-v=(a-v/2)+(a-v/2) by ring,lB] at h
  convert aW h (show 0<=w i*w j*(z i*z j)⁻¹ by positivity) using 1<;>ring
-lemma oF(hc:1<=c)(r:fB){q V:Ml}(p:0<=V)
- (h:q=(r c:Ml)/V∨q=0)(m:Mm):
+lemma oF(r:fB){q V:Ml}(p:0<=V)
+ (h:q=(r c:Ml)/V∨q=0)(m:Mm) (hc:1<=c := by unfold c;have:=(bw h).2.1;omega):
  2*(q*V*d c-dD c r)/d m<=0∧0<=q:=by
  have w:(r c:Ml)*d c<=dD c r:=gD
   (f:=λ i=>(r i:Ml)*d i) (λ _ _=>by unfold d;positivity) (fo.mpr ⟨hc,lf⟩)
@@ -1387,7 +1087,6 @@ def rC (b k:Mm)(H:Mo n)(j:Mm)(r:fB) :=
    let I:=dS i.2 j.2
    let J:=bigJ c i.2 j.2
    (-(2*f-I))*log 2-(2*m-2*J)*n/pwr c-2*f/N*(2*f-I)+2*f^2/N-2*m^2/W+2*q*J
-set_option maxHeartbeats 800000 in
 lemma yC(h:bs n b x)(_hx:x<=996/1000)(hf:(dE b H).Nonempty)
  (_p:mI b k H j r)(e:rC b k H j r):
  let T:=Lu b k H j r
@@ -1399,66 +1098,16 @@ lemma yC(h:bs n b x)(_hx:x<=996/1000)(hf:(dE b H).Nonempty)
  ·intro i hi
   exact tC h hf (jb hi).2.2.1 (Or.inl (jb hi).2.2.2)
  ·intro i hi G
-  have s:=oF (c:=c) (by unfold c;have:=(bw h).2.1;omega) r
+  have s:=oF (c:=c) r
    (show 0<=V by unfold V nu;positivity) (Or.inl rfl) n
   exact v6 _ _ _ s.1 s.2 (by norm_num) G
  ·intro i hi
   dsimp only[T,Lu,f,m,W,c];rw[XQ,div_one];congr 1;ring
  ·intro i hi u hu
   dsimp only[T,Lu,f,m,W,c];rw[<-lB];exact gN (by congr 1;ring)
-def px (b k:Mm)(y:Ml)(H:Mo n)(M K:Mm)(r:fB) :=
- let c:=b-1
- let m:=(r c:Ml)
- let V:=nu M c
- let N:=d M
- let f:=dD c r
- let q:=if y<=46/100 then m/V else 0
- let h:=2*(q*V*d c-f)/N
- let X:=λ i:gS n =>
-   let R:=cC i.1
-   let l:=h*(∑ e∈aY H R,(1+ny b H e)/2) -
-       q*((O5 c H R).card/pwr (cS c 2))+q*centerB b H R
-   tD (aY H R) (O5 c H R) h q (-l)
- let w:=λ i:gS n=>iF b H i.2
- estimate b H (dA b k y H M K r) (bE n (1/5)) X w (-f*log 2-m*n/pwr c) (f^2/N+m^2/V)
-    λ i j =>
-     let R:=cC i.1
-     let T:=cC j.1
-     let l:=(R∩T).card
-     let I:=dS i.2 j.2
-     let Y:=((aA i.2∩aI T).card:Ml)+(aA j.2∩aI R).card
-     let Z:=ey c i.2 T+ey c j.2 R
-     (-(2*f-I))*log 2-2*m*n/pwr c-f/N*(2*f+Y)-2*m^2/V-q*Z+
-       f^2/N+m^2/V+(-f/N)^2*d l+q^2*nu l c+I*bE n (-45/100)
-set_option maxHeartbeats 1000000 in
-lemma w7(h:bs n b x)(_hx:996/1000<x)(hf:(dE b H).Nonempty)
- (_p:fQ b k (x-1) H M K r)(e:px b k (x-1) H M K r)
- (z:∀{P},P∈retained b k (x-1) H M K->exp (-bE n (15/100))<=lY b H K r (cC P)):
- let T:=dA b k (x-1) H M K r
- Single b H T∧Pair b H T:=by
- intro T;let c:=b-1;let m:=(r c:Ml);let V:=nu M c;let f:=dD c r;let D:=bE n (1/5);have nn:=(bw h).1;have np:0<(n:Ml):=by linarith
- have dl:0<D:=by unfold D bE;positivity
- let Z:=λ i:gS n=>lY b H K r (cC i.1);have zl:∀i∈T.C,exp (-D)<=Z i:=λ i hi=>
-  lt (He4.mpr (neg_le_neg (jv (by linarith:(1:Ml)<=n)
-    (by norm_num:(15:Ml)/100<=1/5)))) (z (jb hi).2.1)
- unfold px at e;refine Jz (T:=T) hf dl rfl ?_ ?_ zl ?_ ?_ ?_ e
- ·intro i hi
-  exact tC h hf (jb hi).2.2.1 (Or.inr (jb hi).2.2.2)
- ·intro i hi
-  have t:iU b H i.2:=(jb hi).2.2.2;rw[iF,aZ t.1];apply prod_pos;intro _ _;split<;>positivity
- ·intro i hi G
-  have s:=oF (c:=c) (by unfold c;have:=(bw h).2.1;omega) r
-   (show 0<=V by unfold V nu;positivity)
-   (q:=if x-1<=46/100 then m/V else 0) (by split;exact .inl rfl;exact .inr rfl) M
-  exact v6 _ _ _ s.1 s.2 ((iB _).le.trans (zl i hi)) G
- ·intro i hi
-  dsimp only[Z,T,dA,f,m,V,c];congr 3;ring
- ·intro i hi u hu
-  dsimp only[T,dA,f,m,V,c];rw[<-lB];exact gN (by congr 1;ring)
 variable {R U V:aG n}{a u v:Fin n}{s B D δ:Ml}
 def hit (H:Mo n)(U:aG n):Ml:=(aI U∩aA H).card
 def pay (H:Mo n)(s:Ml)(U:aG n):=1+s*hit H U
-def nR (H:Mo n)(s:Ml)(P:Mo n):=∏ U∈P,pay H s U
 def h6 (P:Mo n)(v:Fin n):=fz (P.filter (λ U=>v∈U))
 def nbr (H:Mo n)(v:Fin n):=fz ((aA H).filter (λ U=>v∈U))
 def Gd (H:Mo n)(D:Ml):=∀ v,((nbr H v).card:Ml)<=D
@@ -1477,188 +1126,6 @@ lemma G3(H:Lf n)(U:aG n)(h:0<=s):1<=pay H s U:=
  bJ (ak h (oY _ _))
 lemma tE(H:Lf n)(U:aG n)(h:0<=s):0<=pay H s U:=
  zo.trans (G3 _ _ h)
-lemma sK(H P:Lf n)(h:0<=s):0<=nR H s P:=
- Wk λ U _=>tE H U h
-def ren (u v:Fin n)(U:aG n):=U.image (Equiv.swap u v)
-def oP (u v:Fin n)(P:Mo n):=P.image (ren u v)
-lemma s9(u v:Fin n)(U:aG n):#(ren u v U)=#U:=
- YA _ (Equiv.swap u v).injective
-lemma oK(u v w:Fin n)(U:aG n):
- w∈ren u v U↔Equiv.swap u v w∈U:=by
- constructor
- ·intro i
-  obtain⟨a,h,rfl⟩:=ji i;simpa using h
- intro h;exact ki ⟨_,h,by simp⟩
-lemma tF(u v:Fin n)(U:aG n):ren u v (ren u v U)=U:=by
- ext;simp[oK]
-lemma tG(u v:Fin n):Function.Injective (ren u v):=
- Function.LeftInverse.injective (tF u v)
-lemma uJ(u v:Fin n)(P:Lf n):oP u v (oP u v P)=P:=by
- simp[oP,image_image,Function.comp_def,tF]
-lemma xR(hu:u∉U)(hv:v∉U):ren u v U=U:=by
- ext z;rw[oK];by_cases e:z=u
- ·simp[e,hu,hv]
- by_cases f:z=v
- ·simp[f,hu,hv]
- rw[Equiv.swap_apply_of_ne_of_ne e f]
-lemma zM(hu:u∈R)(hv:v∈R)(hp:P∈dF R K c r):
- oP u v P∈dF R K c r:=by
- simp only[dF,kJ,ac,hR,jF] at hp ⊢;obtain⟨⟨d,h,e,k⟩,g⟩:=hp;refine⟨⟨?_,?_,?_,?_⟩,?_⟩
- ·intro A ha C hc ne
-  obtain⟨U,hU,rfl⟩:=ji ha;obtain⟨V,hV,rfl⟩:=ji hc;exact Zd λ z i j=>Zc
-   (d hU hV (λ l=>ne (l ▸ rfl))) ((oK ..).mp i) ((oK ..).mp j)
- ·ext z
-  have q:Equiv.swap u v z∈R↔z∈R:=by
-   by_cases e:z=u
-   ·simp[e,hu,hv]
-   by_cases f:z=v
-   ·simp[f,hu,hv]
-   rw[Equiv.swap_apply_of_ne_of_ne e f]
-  rw[<-q,<-h];simp[fz,oP,oK]
- ·rw[oP,YA _ (tG u v),e]
- ·intro W hw
-  obtain⟨V,i,rfl⟩:=ji hw;rw[s9];exact k V i
- ·intro i hi
-  have h':((oP u v P).filter λ W=>#W=i)=
-   oP u v (P.filter λ W=>#W=i):=by
-   ext W;simp only[oP,ac,bG];constructor
-   ·rintro⟨⟨V,hV,rfl⟩,t⟩
-    rw[s9] at t;exact⟨V,⟨hV,t⟩,rfl⟩
-   rintro⟨V,⟨hV,t⟩,rfl⟩;exact⟨⟨V,hV,rfl⟩,(s9 ..).trans t⟩
-  rw[h',oP,YA _ (tG u v),g i hi]
-def m5 (R:aG n)(K c:Mm)(r:fB)(U:aG n) :=
- (dF R K c r).filter λ P=>U∈P
-lemma zN(hu:u∈R)(hv:v∈R)(K c:Mm)(r:fB)
- (U:aG n)(f:Lf n->Ml):
- (∑P∈m5 R K c r U,f (oP u v (P.erase U)))=
-  ∑P∈m5 R K c r (ren u v U),f (P.erase (ren u v U)):=by
- have a {X:aG n} {Q:Lf n} (h:Q∈m5 R K c r X):
-  oP u v Q∈m5 R K c r (ren u v X):=
-  kb ⟨zM hu hv (jb h).1,
-   hS _ (jb h).2⟩
- refine sum_bij' (λ Q _=>oP u v Q) (λ Q _=>oP u v Q)
-  (λ _ h=>a h) (λ _ h=>by simpa only[tF] using a h)
-  (λ _ _=>uJ ..) (λ _ _=>uJ ..) ?_
- intro Q _;congr 1;ext W;simp only[oP,bG,eW];constructor
- ·rintro⟨X,⟨ne,h⟩,rfl⟩
-  exact⟨λ i=>ne (tG u v i),X,h,rfl⟩
- rintro⟨ne,X,h,rfl⟩;exact⟨X,⟨λ i=>ne (by rw[i]),h⟩,rfl⟩
-lemma v7(_hs:0<=s)(hs':s<=1)(h:#U<=c)(H:Lf n):
- pay H s U<=1+(c:Ml)^2:=by
- have z:hit H U<=(c:Ml)^2:=by
-  unfold hit
-  norm_cast
-  refine(aC aN).trans ?_;rw[aI,aP];exact(fd _ _).trans (gv h _)
- exact aa lf (dQ (oY H U) hs' |>.trans z)
-lemma G4(hs:0<=s)(hs':s<=1)(d:ev P)(h:∀U∈P,#U<=c)
- (H:Lf n)(u v:Fin n):
- nR H s P<=(1+(c:Ml)^2)^2*nR H s (oP u v P):=by
- let D:=λ z=>P.filter λ U=>z∈U;have card z:#(D z)<=1:=by
-  apply iQ.mpr;intro U a V b;obtain⟨i,j⟩:=jb a;obtain⟨k,l⟩:=jb b;exact by_contra λ e=>Zc (d i k e) j l
- let A:=D u∪D v;have sub:A⊆P:=mN (aJ _ _) (aJ _ _);have a:#A<=2:=(dK _ _).trans (kD (card u) (card v));have e:(∏U∈A,pay H s U)<=(1+(c:Ml)^2)^2:=
-  (show _<=(1+(c:Ml)^2)^#A by
-   rw[<-kB];exact Wj (λ _ _=>tE _ _ hs) (λ U i=>v7 hs hs' (h U (sub i)) H)).trans
-   (fT (by simp) a)
- unfold nR oP;rw[prod_image (tG u v).injOn,<-prod_sdiff sub,<-prod_sdiff (f:=λ U=>pay H s (ren u v U)) sub];rw[cY _ (∏U∈A,pay H s U)];refine bk e ?_ (Wk λ _ _=>tE _ _ hs) (by positivity)
- apply lt _ (gy (Wk λ _ _=>tE _ _ hs)
-  (one_le_prod (λ _ _=>G3 H _ hs)))
- apply gN;apply prod_congr rfl;intro U i;obtain⟨ip,ia⟩:=ja i;rw[xR (λ y=>ia (ke (Or.inl (kb ⟨ip,y⟩))))
-  (λ y=>ia (ke (Or.inr (kb ⟨ip,y⟩))))]
-def p5 (H:Mo n)(s:Ml)(R:aG n)(K c:Mm)(r:fB)(U:aG n) :=
- ∑ P∈m5 R K c r U,nR H s (P.erase U)
-lemma oQ(hp:P∈m5 R K c r U):
- ev (P.erase U)∧(∀V∈P.erase U,#V<=c)∧
-  (∀V∈P.erase U,V⊆R∧M8 V U):=by
- simp only[m5,dF,kJ,ac,hR,jF] at hp;obtain⟨⟨⟨d,h,_,k⟩,_⟩,q⟩:=hp;refine⟨λ _ a _ b ne=>d (jg a).2 (jg b).2 ne,
-  λ V i=>(k V (jg i).2).2,?_⟩
- intro V j;obtain⟨ne,i⟩:=jg j;exact⟨λ w l=>h ▸ (show w∈fz P from Zb ⟨V,i,l⟩),d i q ne⟩
-lemma uK(H:Lf n)(hs:0<=s)(R:aG n)(K c:Mm)(r:fB)(U:aG n):
- 0<=p5 H s R K c r U:=WU λ _ _=>sK _ _ hs
-lemma yD(hs:0<=s)(hs':s<=1)(hU:#U<=c)
- (hr:2*(c+1)<=#R)(a v:Fin n):
- (#R:Ml)*(∑P∈m5 R K c r U,if v≠a∧v∈h6 (P.erase U) a then
-  nR H s (P.erase U) else 0)<=
-  2*(1+(c:Ml)^2)^2*c*p5 H s R K c r U:=by
- let T:=R\insert a U;let C:=m5 R K c r U;let W:=nR H s;let Z:=(1+(c:Ml)^2)^2;let g:=λ v Q=>if v≠a∧v∈h6 Q a then W Q else 0;have gp v Q:0<=g v Q:=by unfold g W;split;exact sK _ _ hs;exact lf
- by_cases hv:v∈T
- ·have j z (hz:z∈T):
-   (∑P∈C,g v (P.erase U))<=Z*∑P∈C,g z (P.erase U):=by
-   obtain⟨vr,vf⟩:=ja hv;obtain⟨zr,zf⟩:=ja hz;simp only[gM,not_or] at vf zf;have e:=zN vr zr K c r U (g z);rw[xR vf.2 zf.2] at e;unfold C;rw[<-e,XV];refine aE λ P hP=>?_;unfold g;split
-   next t=>
-    obtain⟨V,i,j,k⟩:=b7.mp t.2;have o:z∈h6 (oP v z (P.erase U)) a:=
-     b7.mpr ⟨ren v z V,hS _ i,(oK ..).mpr (by
-      rw[Equiv.swap_apply_of_ne_of_ne (Ne.symm vf.1) (Ne.symm zf.1)];exact j),
-      (oK ..).mpr (by simp[k])⟩
-    rw[aZ ⟨zf.1,o⟩];exact G4 hs hs' (oQ hP).1 (oQ hP).2.1 _ _ _
-   exact ak (bH _) (gp _ _)
-  have q:=aE j;rw[qS,aD,<-XV,fE] at q;have l:(#R:Ml)<=2*#T:=by
-   have i:=aC (show R∩insert a U⊆insert a U from cO);have f:=YB a U;have m:=bO R (insert a U);unfold T;exact_mod_cast (show #R<=2*#(R\insert a U) by omega)
-  change (#R:Ml)*(∑P∈C,g v (P.erase U))<=2*Z*c*_;refine(aW l (WU λ _ _=>gp _ _)).trans ?_;rw[aT,aT (2*Z),aT 2];refine(bj q Hd1).trans (bj (bj ?_ (bH _)) (by norm_num))
-  rw[p5,XV];refine aE λ P hP=>?_;unfold g;rw[<-bv,qS,aD];apply aW _ (sK _ _ hs);exact Zh ((aC (λ _ i=>(jb i).2.2)).trans
-   (oO (oQ hP).1 (oQ hP).2.1 a))
- have h:(∑P∈C,g v (P.erase U))=0:=by
-  apply gF;intro P hp;apply bA;rintro⟨ne,l⟩;obtain⟨V,i,j,k⟩:=b7.mp l;obtain⟨r,d⟩:=(oQ hp).2.2 V i;exact hv (ka ⟨r k,by simp[ne,Zc d k]⟩)
- change _*(∑P∈C,g v (P.erase U))<=_;rw[h,ei];exact ak (by positivity) (uK _ hs ..)
-lemma JR(hs:0<=s)(hP:P∈m5 R K c r U)(hu:u∈U)
- (v:Fin n)(H:Lf n):
- nR H s (P.erase U)<=nR H s (oP u v (P.erase U))+
-  ∑a∈nbr H v,if a≠v∧a∈h6 (P.erase U) v then nR H s (P.erase U) else 0:=by
- by_cases m:∃a∈nbr H v,a≠v∧a∈h6 (P.erase U) v
- ·obtain⟨a,ha,b⟩:=m
-  refine eS (sK _ _ hs) ?_;rw[<-bv];exact gD (f:=λ _=>nR H s (P.erase U)) (λ _ _=>sK _ _ hs)
-   (kb ⟨ha,b⟩)
- refine fG ?_ (WU λ _ _=>by split;exact sK _ _ hs;exact lf)
- rw[nR,nR,oP,prod_image (tG u v).injOn];refine Wj (λ _ _=>tE _ _ hs) λ V hV=>aa lf (bj ?_ hs);apply Zh;apply aC;intro e he;obtain⟨i,j⟩:=jd he;obtain⟨sub,card⟩:=jc i;have nv:v∉e:=by
-  intro ve;obtain⟨a,b,ne,rfl⟩:=Zs card;have A:a∈V:=sub (by simp)
-  have B:b∈V:=sub (by simp)
-  simp only[gM,eg] at ve;rcases ve with rfl|rfl
-  ·exact m ⟨b,b7.mpr ⟨_,j,by simp,by simp⟩,ne.symm,b7.mpr ⟨V,hV,A,B⟩⟩
-  exact m ⟨a,b7.mpr ⟨_,j,by simp,by simp⟩,ne,b7.mpr ⟨V,hV,B,A⟩⟩
- refine kd ⟨kc ⟨?_,card⟩,j⟩;intro w hw;have a:w≠u:=by rintro rfl;exact Zc ((oQ hP).2.2 V hV).2 (sub hw) hu
- have b:w≠v:=by rintro rfl;exact nv hw
- rw[oK,Equiv.swap_apply_of_ne_of_ne a b];exact sub hw
-lemma zO(hs:0<=s)(hs':s<=1)(hU:#U<=c)
- (hr:2*(c+1)<=#R)(hd:Gd H D)
- (hδ:D*(2*(1+(c:Ml)^2)^2*c)<=#R*δ)
- (hu:u∈U)(hur:u∈R)(hv:v∈R)(K:Mm)(r:fB):
- (1-δ)*p5 H s R K c r U<=p5 H s R K c r (ren u v U):=by
- have h:=aE λ P hP=>JR (K:=K) (r:=r) (R:=R) (c:=c) hs hP hu v H;rw[aH,zN hur hv,fE (s:=m5 R K c r U)] at h;have e:=aE (s:=nbr H v) λ a _=>yD (H:=H) (K:=K) (r:=r) hs hs' hU hr v a;rw[<-XV,qS,aD,<-aT] at e;have m:=e.trans (aW ((aW (hd v) (by positivity)).trans hδ) (uK _ hs ..))
- have p:(0:Ml) < #R:=Zj (by omega)
- unfold p5 at *;apply gs _ p;linarith only[bj h p.le,m]
-lemma uL(hs:0<=s)(hs':s<=1)(tc:t<=c)
- (hr:2*(c+1)<=#R)(hd:Gd H D)
- (hδ:D*(2*(1+(c:Ml)^2)^2*c)<=#R*δ)(δp:0<=δ)
- (K:Mm)(r:fB):
- ∃z:Ml,0<=z∧∀U∈R.powersetCard t,
-  (1-c*δ)*z<=p5 H s R K c r U∧p5 H s R K c r U<=z:=by
- let F:=p5 H s R K c r;obtain⟨X,hX,g⟩:=exists_max_image (R.powersetCard t) F
-  (powersetCard_nonempty.mpr (by omega))
- refine⟨F X,uK _ hs ..,λ V hV=>⟨?_,g V hV⟩⟩;obtain⟨vR,vh⟩:=jc hV;have i (m:Mm) (U:aG n) (hU:U∈R.powersetCard t) (l:#(U\V)<=m):
-  F U - (m:Ml)*δ*F X<=F V:=by
-  induction m generalizing U with
-  | zero=>
-   have s:=Zw (Zq (Yd l));have e:=aL s (by rw[vh,(jc hU).2])
-   simp[e]
-  | succ m ih=>
-   obtain⟨uR,uh⟩:=jc hU;by_cases e:U⊆V
-   ·have:=aL e (by omega)
-    rw[this];exact eD _ (ak (by positivity) (uK _ hs ..))
-   obtain⟨u,hu,un⟩:=not_subset.mp e;have j:¬V⊆U:=λ h=>e (aL h (by omega)).symm.subset
-   obtain⟨v,hv,vn⟩:=not_subset.mp j;have w:ren u v U⊆R:=by
-    intro a ha;by_cases i:a=u
-    ·exact i.symm ▸ uR hu
-    by_cases o:a=v
-    ·exact o.symm ▸ vR hv
-    rw[oK,Equiv.swap_apply_of_ne_of_ne i o] at ha;exact uR ha
-   have y:ren u v U\V⊆(U\V).erase u:=by
-    intro a ha;simp only[ag,oK,eW] at ha ⊢;by_cases i:a=u
-    ·simp[i,vn] at ha
-    by_cases o:a=v
-    ·simp[o,hv] at ha
-    rw[Equiv.swap_apply_of_ne_of_ne i o] at ha;exact⟨i,ha⟩
-   have k:=aC y;rw[eB (ka ⟨hu,un⟩)] at k;have o:=zO hs hs' (uh.le.trans tc) hr hd hδ hu (uR hu) (vR hv) K r;refine lt ?_ (ih _ (kc ⟨w,(s9 ..).trans uh⟩) (by omega))
-   change (1-δ)*F U<=F _ at o;push_cast;linarith only[o,bj (g U hU) δp]
- have a:=i c X hX ((aC ss).trans ((jc hX).2.le.trans tc));unfold F at a ⊢;linarith only[a]
 lemma i9{e:aG n}(h:e⊆R)(k:#e<=t): #((R.powersetCard t).filter λ U=>e⊆U)=(#R-#e).choose (t-#e):=by
  rw[<-dV h,<-aP];refine card_bij' (λ U _=>U\e) (λ V _=>V∪e) ?_ ?_ ?_ ?_
  ·intro U hu
@@ -1693,7 +1160,6 @@ lemma oG(H:Lf n)(R:aG n)(t:Mm)(hd:0<d #R):
 def d8 (H:Mo n)(R:aG n)(t k:Mm) :=
  (R.powersetCard t).filter λ U=>k<=(aI U∩aA H).card
 def edgeFloor (t:Mm):=if t=0 then 0 else t.choose 2+1
-set_option maxHeartbeats 600000 in
 lemma VE{U A:aG n}{t:Mm}(i:U∈d8 H A (k+1) (t.choose 2+1))(h:1<=t):
  ∃V∈d8 H A k (edgeFloor (t-1)),∃a∈V,∃v∈nbr H a,insert v V=U:=by
  let E:=aI U∩aA H;let W:=fz E;obtain⟨j,b0⟩:=jb i;obtain⟨s,c⟩:=jc j;have d0:t.choose 2+1<=#E:=b0;have r e (he:e∈E):e⊆W:=gQ id he;have ew:E⊆aI W:=λ e m=>kc
@@ -1730,9 +1196,9 @@ lemma VE{U A:aG n}{t:Mm}(i:U∈d8 H A (k+1) (t.choose 2+1))(h:1<=t):
  ·exact⟨g,kg ⟨ne.symm,l (by simp)⟩,_,b7.mpr ⟨_,o,by simp,by simp⟩,kv v1⟩
  exact⟨u,kg ⟨ne,l (by simp)⟩,_,b7.mpr ⟨_,o,by simp,by simp⟩,kv v1⟩
 lemma reinsert{Y E:Mo n}{N:Mm}(hd:Gd H D)(p:0<=D)
- (jt:j<=t)(tc:t+1<=c)(big:2*c<=N)(h:2*(c:Ml)^2*D<=N*δ)
+ (tc:t+1<=c)(big:2*c<=N)(h:2*(c:Ml)^2*D<=N*δ)
  (b:0<=B)(l:(#Y:Ml)<=(N-j).choose (t-j)*B)(m:∀V∈Y,#V<=c)
- (z:E⊆Y.biUnion λ V=>V.biUnion λ u=>(nbr H u).image λ v=>insert v V):
+ (z:E⊆Y.biUnion λ V=>V.biUnion λ u=>(nbr H u).image λ v=>insert v V) (jt:j<=t := by omega):
  (#E:Ml)<=(N-j).choose (t+1-j)*(B*δ):=by
  refine lt (Zh ((aC z).trans ek)) ?_;rw[fu];refine lt (b:=∑_∈Y,(c:Ml)*D) (aE ?_) ?_
  · intro V i;apply lt (Zh ek);rw[fu]
@@ -1770,24 +1236,8 @@ lemma oR(hd:Gd H D)(hD:0<=D)(r:Mm)
    have z:d8 H R (t+1) k⊆(d8 H R t j).biUnion λ V=>
     V.biUnion λ u=>(nbr H u).image λ v=>insert v V:=by
     intro U i;obtain⟨V,l,u,m,v,b,e⟩:=VE (t:=r+1) i (by omega);exact Zb ⟨V,l,Zb ⟨u,m,ki ⟨v,b,e⟩⟩⟩
-   exact reinsert (j:=0) (N:=#R) hd hD (by omega) tc (by omega) q
+   exact reinsert (j:=0) (N:=#R) hd hD tc (by omega) q
       (by positivity:0<=δ^r) (a t (by omega)) (λ V i=>((jc (jb i).1).2.le.trans (by omega))) z
-lemma w8(hd:Gd H D)(hD:0<=D)
- (tc:t<=c)(hr:2*(c+1)<=#R)
- (q:2*(c:Ml)^2*D<=#R*δ)(δp:0<=δ):
- (#(d8 H R t 5):Ml)<=(#(R.powersetCard t):Ml)*δ^3:=by
- rw[aP];refine lt (Zh (aC ?_)) (oR hd hD 3 tc hr q δp)
- intro U u;exact kb ⟨(jb u).1,(show edgeFloor 3<=5 by decide).trans (jb u).2⟩
-lemma v8(Q:aG n->Ml)
- (h:∀t∈Icc 1 c,(∑U∈R.powersetCard t,p5 H s R K c r U*Q U)<=0):
- (∑P∈dF R K c r,∑U∈P,nR H s (P.erase U)*Q U)<=0:=by
- have y:(∑t∈Icc 1 c,∑U∈R.powersetCard t,p5 H s R K c r U*Q U)<=0:=
-  WV h
- refine lt (gN ?_) y;simp only[p5,m5,WS,bv]
- conv=>rhs;arg 2;ext t;rw[fE]
- rw[fE (s:=Icc 1 c)];apply aX rfl;intro P hp;simp only[dF,kJ,ac] at hp;obtain⟨⟨_,_,g,_,k⟩,_⟩:=hp;rw[<-hH (g:=card) (t:=Icc 1 c)
-  (s:=P) (λ U hu=>fo.mpr (k U hu))]
- refine aX rfl λ t _=>?_;simp only[ite_mul,eL,<-bv];apply aX _ (λ _ _=>rfl);ext U;have a (i:U∈P):U⊆R:=g ▸ λ _ h=>Zb ⟨U,i,h⟩;simp only[ac,ah];tauto
 structure Light (H:Mo n) (R:aG n) (c:Mm) (D δ:Ml):Prop where
  big:2*(c+1)<=R.card
  deg:Gd H D
@@ -1798,125 +1248,14 @@ structure Light (H:Mo n) (R:aG n) (c:Mm) (D δ:Ml):Prop where
  e':2*(c:Ml)^2*D<=R.card*δ
  mean:d c*(hit H R/d R.card)<=δ
  cap:(R.card:Ml)*(2*(1+(c:Ml)^2)*δ^3)<=1/2
-def p6 (H:Mo n)(R:aG n)(c K:Mm)(r:fB)(δ:Ml) :=
- dD c r*(hit H R/d R.card)-K*(2*((c:Ml)+1)*δ^2)
 lemma u6(hp:P∈dF R K c r):
  (∑U∈P,d #U)=dD c r:=by
  simp only[dF,kJ,ac] at hp;rw[<-hH (g:=card) (t:=Icc 1 c)
   (s:=P) (λ U hu=>fo.mpr (hp.1.2.2.2.2 U hu))]
  apply aX rfl;intro i hi;rw[aX rfl (g:=λ _=>d i) (λ _ h=>bZ d (jb h).2),
   qS,aD,hp.2 i hi]
-def nY (H:Mo n)(R:aG n)(K c:Mm)(r:fB)(s:Ml) :=
- ∑ P∈dF R K c r,nR H s P
-def rD (H:Mo n)(R:aG n)(K c:Mm)(r:fB)(s:Ml) :=
- ∑ P∈dF R K c r,∑ U∈P,nR H s (P.erase U)*hit H U
-lemma yE(l:Light H R c D δ)(hs:0<=s)(h:s<=1)(K:Mm)(r:fB):
- nY H R K c r s*p6 H R c K r δ<=rD H R K c r s:=by
- let q:=hit H R/d #R;let E:=2*((c:Ml)+1)*δ^2;let W:=pay H s;let A:=p5 H s R K c r;let Q:=λ U:aG n=>W U*(d #U*q-E)-hit H U;have y:∀t∈Icc 1 c,(∑U∈R.powersetCard t,A U*Q U)<=0:=by
-  intro t ht;have tc:=(fo.mp ht).2;obtain⟨z,hz,m⟩:=uL hs h tc l.big l.deg l.e l.dp' K r;have hd:0<d #R:=Zj (fF (by have:=l.big;omega))
-  have qp:0<=q:=YU (oY ..) hd.le;let p:=d t*q;have pp:0<=p:=ak (YN _) qp;have pd:p<=δ:=(aW (Zh (cH 2 tc)) qp).trans l.mean;let C:=R.powersetCard t;have e:(∑U∈C,hit H U)=(#C:Ml)*p:=oG _ _ _ hd;refine lt (b:=∑U∈C,(z*(1+hit H U)*p - z/2*E - (1-c*δ)*z*hit H U))
-   (aE ?_) ?_
-  ·intro U i
-   have a:=(m U i).1;have b:=(m U i).2;have b':A U*W U<=z*(1+hit H U):=bk b
-    (aa lf (dQ (oY _ _) h)) (tE _ _ hs) hz
-   have a':z/2<=A U*W U:=by
-    refine lt ?_ (gy (uK _ hs ..) (G3 _ _ hs));exact lt (by linarith only[aW l.small hz]) a
-   dsimp only[Q];rw[(jc i).2,mB (A U),<-aT (A U) (W U),mB (A U*W U)];exact kF (kF (aW b' pp) (aW a' (show 0<=E by unfold E;positivity))) (aW a (oY ..))
-  simp only[bC,<-WS,<-XV,aH,qS,aD,e];unfold E;linarith only[bj (kI pp pd 2) (show 0<=(#C:Ml)*z by positivity),
-   bj pd (show 0<=(#C:Ml)*z*c*δ from ak (by positivity) l.dp')]
- have t:=v8 (H:=H) (R:=R) (s:=s) (c:=c) (K:=K) (r:=r) Q y;rw[<-sub_nonpos,nY,rD,WS,<-bC];refine lt (aE λ P hp=>?_) t;have e:p6 H R c K r δ=∑U∈P,(d #U*q-E):=by
-  have k:#P=K:=by simp only[dF,kJ,ac] at hp;exact hp.1.2.2.2.1
-  rw[bC,qS,aD,k,<-WS,u6 hp]
-  rfl
- rw[e,XV,<-bC];refine aE λ U i=>?_;dsimp only[Q,W];rw[mB (nR H s (P.erase U)) (pay H s U*_) _,<-aT (nR H s (P.erase U)) (pay H s U),nR,nR,prod_erase_mul _ _ i]
-lemma tH(l:Light H R c D δ)(K:Mm)(r:fB):
- (#(dF R K c r):Ml)*exp (p6 H R c K r δ)<=nY H R K c r 1:=by
- let L:=p6 H R c K r δ;let Z:=nY H R K c r;let F:=λ s=>Z s*exp (-L*s);have h (s:Ml):HasDerivAt Z (rD H R K c r s) s:=by
-  have y (P:Lf n):HasDerivAt (λ u=>nR H u P)
-   (∑U∈P,nR H s (P.erase U)*hit H U) s:=by
-   have v:=HasDerivAt.finsetProd (u:=P) (f:=λ U u=>pay H u U)
-    (f':=hit H) (x:=s) λ U _=>by
-     simpa[pay] using (((hasDerivAt_id' s).mul_const (hit H U)).const_add 1)
-   simpa only[nR,Finset.prod_fn,smul_eq_mul] using v
-  simpa only[Z,nY,rD,Finset.sum_fn] using!
-   (HasDerivAt.sum (u:=dF R K c r) (A:=λ P u=>nR H u P) λ P _=>y P)
- have a s:HasDerivAt F _ s:=(h s).mul (((hasDerivAt_id' s).const_mul (-L)).exp);have m:MonotoneOn F (nJ 0 1):=by
-  refine monotoneOn_of_deriv_nonneg (convex_Icc 0 1) (λ x _=>(a x).continuousAt.continuousWithinAt)
-   (λ x _=>(a x).differentiableAt.differentiableWithinAt) ?_
-  intro x i;obtain⟨j,k⟩:=interior_subset i;rw[(a x).deriv];unfold L;linarith only[aW (yE l j k K r) (iB (-p6 H R c K r δ*x)).le]
- have v:=m (show(0:Ml)∈nJ 0 1 by simp) (by simp:(1:Ml)∈nJ 0 1) zo
- have o:Z 0=(#(dF R K c r):Ml):=by simp[Z,nY,nR,pay]
- simp only[F,o,ei,nL,XQ,nh,<-es] at v;exact(dC (iB _)).mp v
-lemma zP(l:Light H R c D δ)(k:K<=#R)(r:fB):
- nY H R K c r 1 / 2<=
-  ∑P∈dF R K c r with nN H P,nR H 1 P:=by
- let B:=2*(1+(c:Ml)^2)*δ^3;let bad:=λ U:aG n=>if 5<=#(aI U∩aA H) then (1:Ml) else 0;let W:=nR H 1;let Q:=λ U=>pay H 1 U*(bad U-B);let C:=dF R K c r;have bp:0<=B:=by have:=l.dp';unfold B;positivity
- have y:∀t∈Icc 1 c,(∑U∈R.powersetCard t,p5 H 1 R K c r U*Q U)<=0:=by
-  intro t ht;have tc:=(fo.mp ht).2;obtain⟨z,hz,m⟩:=uL zo lf tc l.big l.deg l.e l.dp' K r;let S:=R.powersetCard t;refine lt (b:=∑U∈S,(z*(1+(c:Ml)^2)*bad U - z/2*B))
-   (aE ?_) ?_
-  ·intro U i
-   have a:=(m U i).1;have b:=(m U i).2;dsimp only[Q];rw[<-aT,mB];refine kF (aW (bk b (v7 zo lf
-    ((jc i).2.le.trans tc) H) (tE _ _ zo) hz)
-    (by unfold bad;split<;>norm_num)) (aW ?_ bp)
-   exact lt (by linarith only[aW l.small hz,a]:
-    z/2<=p5 H 1 R K c r U) (gy (uK _ zo ..) (G3 _ _ zo))
-  have e:=w8 l.deg l.dp tc l.big l.e' l.dp';rw[bC,<-XV,qS,aD];unfold S bad B;rw[<-bv,qS,aD];unfold d8 at e;linarith only[bj e (show 0<=z*(1+(c:Ml)^2) by positivity)]
- have t:=v8 Q y;have v:(∑P∈C,(W P - (if nN H P then W P else 0) - W P*((K:Ml)*B)))<=0:=by
-  refine lt (aE λ P hp=>?_) t;have kp:#P=K:=by simp only[C,dF,kJ,ac] at hp;exact hp.1.2.2.2.1
-  have j:(∑U∈P,nR H 1 (P.erase U)*Q U)=W P*((∑U∈P,bad U)-K*B):=by
-   rw[<-kp,<-aD,<-qS,<-bC,XV];apply aX rfl;intro U i;dsimp only[Q];rw[<-aT];exact bZ (·*(bad U-B)) (prod_erase_mul P (pay H 1) i)
-  rw[j,mB];refine kF ?_ lf;have b (U):0<=bad U:=by unfold bad;split<;>norm_num
-  have w:0<=W P:=sK _ _ zo;split
-  ·rw[O1]
-   exact ak w (WU λ _ _=>b _)
-  next h=>
-   unfold nN at h
-   push Not at h
-   obtain⟨U,i,hi⟩:=h;rw[N6];exact gy w (lt (by unfold bad;rw[aZ (by omega)])
-    (gD (f:=bad) (λ _ _=>b _) i))
- rw[bC,bC,<-bv,<-WS] at v;have p:0<=∑P∈C,W P:=WU λ _ _=>sK _ _ zo;have g:(K:Ml)*B<=1/2:=(aW (Zh k) bp).trans l.cap;change (∑P∈C,W P)/2<=∑P∈C with nN H P,W P;linarith only[v,bj g p]
 section
 variable {e:aG n}{Y:Mo n}{L₀:Ml}
-def n8 (R e:aG n)(k:Mm):=(R.powersetCard k).filter (λ U=>e⊆U)
-def ray (m k:Mm):=nu m k*d k/d m
-lemma ug (he:e∈aI R)(hk:2<=k):
- (n8 R e k).card=(R.card-2).choose (k-2):=by
- obtain⟨l,t⟩:=O8 he;unfold n8;rw[i9 l (t.le.trans hk),t]
-lemma pW (he:e∈aI R)(hk:2<=k):
- ((n8 R e k).card:Ml)*cx k=ray R.card k:=by
- have hn:2<=R.card:=by
-   obtain⟨s,f⟩:=O8 he;exact f.symm.le.trans (aC s)
- rw[ug he hk,ray,nu,d,d];apply(eq_div_iff (P7 (fF hn):(0:Ml)<R.card.choose 2).ne').mpr;have w:=bZ (Nat.cast (R:=Ml)) (hZ (n:=R.card) hk);push_cast at w;unfold cx d
- linear_combination -(2:Ml)^(-(k.choose 2:Ml))*w
-set_option maxHeartbeats 900000 in
-lemma wQ (he:e∈aI R)(hk:3<=k)(hr:2*k<=R.card)
- (l:0<=L₀) (w:2*(k:Ml)^2*L₀<=(R.card:Ml)*δ)
- (g:Gd H L₀)(s:Y⊆n8 R e k)(h:∀ U∈Y,¬aI U∩aA H⊆{e}):
- (Y.card:Ml)<=(n8 R e k).card*δ:=by
- let B:=nbr H
- have ec:= (O8 he).2
- have v:Y⊆(n8 R e (k-1)).biUnion λ V=>
-     V.biUnion λ u=>(B u).image λ z=>insert z V:=by
-   intro U i;obtain⟨m,q⟩:=O6 (s i);obtain⟨j,r⟩:=O8 m;have step:∃ z∈U,z∉e∧∃ u∈U.erase z,z∈B u:=by
-     have w:=h U i
-     obtain⟨p,h,j⟩:=not_subset.mp w;obtain⟨q,m⟩:=Q2 h;obtain⟨l,o⟩:=O8 q;have a:¬p⊆e:=λ s=>j (eg.mpr (aL s (by rw[o,ec])))
-     obtain⟨v,vp,ve⟩:=not_subset.mp a;obtain⟨u,hu⟩:=P8 (show 0<(p.erase v).card by rw[eB vp,o];decide)
-     obtain⟨ne,up⟩:=T0 hu;exact⟨v,l vp,ve,u,T5 ⟨ne,l up⟩,b7.mpr ⟨p,m,up,vp⟩⟩
-   obtain⟨z,t,a,u,y,f⟩:=step;exact Q9 ⟨U.erase z,O7 ⟨O9
-      ⟨(fV _ _).trans j,by rw[eB t,r]⟩,
-       λ w o=>T5 ⟨by grind,q o⟩⟩,Q9
-      ⟨u,y,Q1 ⟨_,f,kv t⟩⟩⟩
- have j:=reinsert (j:=2) (t:=k-1) g l (by omega) (by omega) hr w N9
-   (Y:=n8 R e (k-1)) (by rw[ug he (by omega),XQ])
-   (λ _ i=>((O8 (O6 i).1).2.le.trans (by omega))) v
- rw[show k-1+1=k by omega,N2,<-ug he (by omega)] at j;exact j
-lemma wY {y:Ml}(he:e∈aY H R)(hk:3<=k)(hr:2*k<=R.card)
- (l:0<=x) (w:2*(k:Ml)^2*x<=(R.card:Ml)*y) (g:Gd H x)
- (s:Y⊆n8 R e k) (h:∀ U∈Y,(aI U∩aA H).Nonempty):
- (Y.card:Ml)*cx k<=ray R.card k*y:=by
- obtain⟨a,b⟩:=P0 he;rw[<-pW a (by omega),ik]
- refine aW (wQ a hk hr l w g s ?_) (cE _).le
- intro U i z;obtain⟨p,hp⟩:=h U i;exact b ((eg.mp (z hp)) ▸ (Q2 hp).2)
 end
 lemma partEdges(d:ev P):(P:Set (aG n)).PairwiseDisjoint aI:=by
   intro U i V j ne;apply Zd;intro e a f;obtain⟨l,o⟩:=jc a;obtain⟨z,h⟩:=Ze (show 0 < #e by omega)
@@ -1924,139 +1263,8 @@ lemma partEdges(d:ev P):(P:Set (aG n)).PairwiseDisjoint aI:=by
 lemma p9 (a:P∈dF R K c r):((aA P).card:Ml)=dD c r:=by
  have g:=partEdges (P:=P) (by simp only[dF,kJ,ac] at a;exact a.1.2.1)
  rw[aA,iC g,fu,<-u6 a];simp[aI,OMA.S_erdos_1156.d]
-lemma countHit (dp:ev P)(H:Mo n):
- ∑F∈P,#(aI F∩aA H)=#(aA P∩aA H):=by
- have g:=partEdges dp
- have t:aA P∩aA H=P.biUnion (λ U=>aI U∩aA H):=by
-   ext;simp only[aR,aA,bN];grind
- have c:(P:Set (aG n)).PairwiseDisjoint (λ U=>aI U∩aA H):=
-   λ _ i _ j ne=>(g i j ne).mono aN aN
- rw[t,iC c]
-lemma G5(hp:P∈dF R K (b-1) r)(m:nN H P)(q:0<=x)
- (w:∀e∈aY H univ,jQ b H e<=x):
- exp (-(dD (b-1) r)*x)*nR H 1 P<=iF b H P:=by
- let B:=aA P∩aA H;have f:=p9 hp
- have a:nR H 1 P<=(2:Ml)^#B:=by
-  have dp:ev P:=by simp only[dF,kJ,ac] at hp;exact hp.1.2.1
-  unfold B;rw[<-countHit dp,<-lU];refine Wj (λ _ _=>tE _ _ zo) λ U i=>?_;have h:=m U i;unfold pay hit
-  generalize #(aI U∩aA H)=k at *
-  interval_cases k<;>norm_num
- refine lt (bj a (iB _).le) ?_;rw[<-f,jP,<-mH,exp_nat_mul,iF,aZ m];have y:(2:Ml)^#B=∏e∈aA P,if e∈aA H then (2:Ml) else 1:=by
-  rw[<-prod_filter,kB,eH]
- rw[y,<-kB,<-prod_mul_distrib];apply Wj (λ e _=>by split<;>positivity)
- intro e i;split
- ·exact dQ (by norm_num) (ZL (by linarith))
- next h=>
-  rw[XQ,He4,neg_le_neg_iff];exact w e (ka ⟨cR _ i,h⟩)
-lemma zQ(l:Light H R (b-1) D δ)(k:K<=#R)
- (p:ProfileOK n #R K (b-1) r)(q:0<=x)
- (w:∀e∈aY H univ,jQ b H e<=x)
- (u:dD (b-1) r*x+1<=p6 H R (b-1) K r δ+bE n (15/100)):
- exp (-bE n (15/100))<=lY b H K r R:=by
- let C:=dF R K (b-1) r;let f:=dD (b-1) r;have cp:(0:Ml) < #C:=(L40_s2 p.1.1 p.1.2.1).1.symm ▸ mult_pos _ _ _;apply(dC cp).mpr;have a:=(qY (tH l K r) Hd1).trans
-  (zP l k r)
- apply lt (b:=exp (-f*x)*(((#C:Ml)*exp (p6 H R (b-1) K r δ))/2))
- ·rw[<-hJ,dC Hd0,cY _ (#C:Ml),
-   dZ _ (#C:Ml),aT,<-lB]
-  apply bj _ cp.le;refine(bj (show(2:Ml)<=exp 1 by linarith[fg 1]) (iB _).le).trans ?_
-  rw[<-lB,He4];unfold f;linarith only[u]
- apply(bj a (iB _).le).trans;rw[XV];exact(aE λ _ i=>G5 (jb i).1 (jb i).2 q w).trans
-  (ao (aJ _ _) λ U _ h=>by
-   unfold iF;split;exact Wk λ _ _=>by split<;>positivity
-   exact lf)
-lemma zR(a:bitTilt b H)
- (h:-bE n (109/100)<=∑e∈aI R,ny b H e):
- d #R*bS n b-hit H R<=
- bE n (109/100)+bE n (105/100)+hit H R*bS n b:=by
- let A:=aI R;let B:=A∩aA H;let F:=aY H R;have s:F⊆aY H univ:=
-  λ e i=>ka ⟨kc ⟨bT _,
-  (jc (ja i).1).2⟩,(ja i).2⟩
- have z (e:aG n):ny b H e<=1:=by
-  unfold ny;have m:mass (dE b H) (λ G=>jU G e)<=1:=
-   div_le_one_of_le₀ (Zh (jG ..)) (YN _)
-  linarith
- have g:=aE (s:=B) λ e _=>z e;rw[qS,aD,XQ] at g;have t:=((aE (s:=F) λ e _=>le_abs_self (ny b H e+bS n b)).trans
-  (ao s λ _ _ _=>fI _)).trans a.1
- rw[aH,qS,aD] at t;have u:(∑e∈F,ny b H e)+(∑e∈B,ny b H e)=∑e∈aI R,ny b H e:=by
-  have v:M8 F B:=Zd λ _ a b=>(ja a).2 (jd b).2;rw[<-kX v,
-   show F∪B=aI R by ext;simp[F,B,A,aY];tauto]
- have e:(#F:Ml)+#B=d #R:=by
-  unfold F B A aY d;rw[<-dI,bO,aI,aP]
- change _ - (#B:Ml)<=_+#B*_;linarith only[h,g,t,u,bZ (·*bS n b) e]
 lemma d6{m:Mm}(h:(m:Ml)<=x):d m<=x^2:=
  (show d m<=(m:Ml)^2 by unfold d;exact_mod_cast fd m 2).trans (kI (YN _) h 2)
-lemma a8{a:Ml}(p:1000<=a){i j:Mm}(h:i<j):1000*a^i<=a^j:=by
- exact(aW p (by positivity)).trans (by rw[<-pow_succ'];exact fT (by linarith) h)
-set_option maxHeartbeats 1500000 in
-lemma i6(h:bs n b x)(g:RegularB b (x-1) H)
- (hM:85*n<=100*#R):
- let A:=aV n;let δ:=A^540/(n:Ml)
- Light H R (b-1) (A^514) δ∧bS n b<=δ∧
- 2*(b:Ml)^2*A^514<=(n:Ml)*δ∧hit H R<=A^1514∧(n:Ml)^2<=10*d #R:=by
- intro A δ;have p:=h.small.2.2.2;change 1000<=A at p;have a:1<=A:=by linarith
- have b':=h.small.2.1;have c':((b-1:Mm):Ml)<=A:=(Zh (cJ _ _)).trans b';have nn:=(bw h).1;have np:0<(n:Ml):=by linarith
- have m:(#R:Ml)<=n:=by exact_mod_cast (show #R<=n by simpa using gA R)
- have l:85*(n:Ml)<=100*#R:=by exact_mod_cast hM
- have d':(n:Ml)^2<=10*d #R:=by
-  rw[d,cG];nlinarith
- have dp:0<d #R:=by nlinarith
- have z:(n:Ml)=A^1000:=by unfold A;rw[cW];norm_num[bE]
- have pp:0<δ:=by unfold δ;positivity
- have dz:(n:Ml)*δ=A^540:=gZ _ np.ne';have grow (y:Ml) (i:Mm) (u:y<=(i:Ml)/1000):bE n y<=A^i:=by
-  unfold A;rw[cW];exact jv (by linarith) u
- have xx:=h.hi;have hb:3<=b:=by
-  have y:(3:Ml)<=b:=by linarith[(dN h.big).1,h.bL.1]
-  exact_mod_cast y
- have k:=(bw h).2.2.1;have i:1000*b<=n:=by exact_mod_cast k
- have bR:2*((b-1)+1)<=#R:=by omega
- have mu:nu n b<=A^1510:=h.mean.le.trans (grow _ 1510 (by push_cast;linarith))
- have ht:bS n b<=δ:=by
-  apply(bW (show 0<d n by rw[d,cG];nlinarith)).mpr
-  apply lt (bk mu (d6 b') (YN _) (by positivity))
-  have w:=bj (show(n:Ml)^2<=10*d n by rw[d,cG];nlinarith) pp.le
-  have t:δ*(n:Ml)^2=A^1540:=by rw[sq,<-aT,cY δ,dz,z,<-cr]
-  linarith only[w,t,a8 p (by decide:1512<1540),show 0<=A^1512 by positivity]
- let F (v:Fin n):=(aA H).filter λ U=>v∈U
- have e (v:Fin n):(#(F v):Ml)<=A^511:=by
-   have fe:(#(F v):Ml)=num (aA H) (λ e=>v∈e):=by
-    unfold num;apply bZ (Nat.cast:Mm->Ml);apply bZ mP;ext;simp[F]
-   rw[fe];exact(g.2.1 v).trans (grow _ 511 (by push_cast;cases jC 0 (x-1) with
-    | inl h=>rw[max_eq_right h];linarith
-    | inr h=>rw[XB h];norm_num))
- have gh:Gd H (A^514):=by
-  intro v
-  have q:#(nbr H v)<=#(F v)*2:=by
-   refine ek.trans ?_;exact lt (aE λ U hU=>(jc
-    (cR H (jb hU).1)).2.le) (by simp[F])
-  have q':(#(nbr H v):Ml)<=(#(F v):Ml)*2:=by exact_mod_cast q
-  linarith only[q',e v,a8 p (by decide:511<514),YN (α:=Ml) #(F v)]
- have eh:hit H R<=A^1514:=by
-  have s:aA H⊆univ.biUnion F:=by
-   intro U u;obtain⟨v,i⟩:=Ze (show 0<#U by rw[(jc (cR _ u)).2];decide)
-   exact Zb ⟨v,hR _,kb ⟨u,i⟩⟩
-  have l:=(Zh ((aC s).trans ek):(#(aA H):Ml)<=_)
-  rw[fu] at l;refine lt (Zh (aC cO)) (l.trans ((aE (λ v _=>e v)).trans ?_))
-  rw[qS,aD,bB,z,<-cr];exact fT a (by decide)
- have u:2*(b:Ml)^2*A^514<=(n:Ml)*δ:=by
-  rw[dz];apply lt (aW (bj (kI (YN _) b' 2) Hd1) (by positivity))
-  linarith only[a8 p (by decide:516<540),show 0<=A^516 by positivity]
- have o:1+((b-1:Mm):Ml)^2<=2*A^2:=by linarith[kI (YN _) c' 2,po a (n:=2)]
- refine⟨⟨bR,gh,by positivity,pp.le,?_,?_,?_,?_,?_⟩,ht,u,eh,d'⟩
- ·apply gs _ np
-  rw[dZ,dz,z];linarith only[a8 p (by decide:541<1000),aW c' (show 0<=A^540 by positivity),show 0<=A^541 by positivity]
- ·refine lt (b:=A^514*(2*(2*A^2)^2*A)) (by gcongr) ?_
-  linarith only[aW l pp.le,dz,a8 p (by decide:519<540),show 0<=A^519 by positivity]
- ·refine lt (b:=2*A^2*A^514) (by gcongr) ?_
-  linarith only[aW l pp.le,dz,a8 p (by decide:516<540),show 0<=A^516 by positivity]
- ·rw[<-hJ,bW dp]
-  refine lt (bk (d6 c') eh (oY ..) (by positivity)) ?_
-  have t:δ*(n:Ml)^2=A^1540:=by rw[sq,<-aT,cY δ,dz,z,<-cr]
-  linarith only[bj d' pp.le,t,a8 p (by decide:1516<1540),show 0<=A^1516 by positivity]
- refine lt (b:=(n:Ml)*(2*(2*A^2)*δ^3)) (by gcongr) ?_
- apply gs _ (jE np 2);have t:(n:Ml)^3*δ^3=A^1620:=by rw[<-mX,dz,<-lC]
- rw[z] at t ⊢;linarith only[bj t.le (bH A),a8 p (by decide:1622<2000),show 0<=A^1622 by positivity]
-def j5 (b:Mm)(H:Mo n)(t:aG n->Ml)(G:eN n) :=
- ∑ e∈aY H univ,((if jU G e then t e else 0)-t e*(1+ny b H e)/2)
 end
 def neededThin:=Reg λ n b x=>∀ k (H:Mo n),kU n k->(dE b H).Nonempty ->
  (x<=996/1000->∀ j r,mI b k H j r->rC b k H j r)
@@ -2492,7 +1700,6 @@ lemma extractRate{q:Ml}(g:Rg n b x)(z:0<=q)(y:Bd n (q*nu n b) 3):Bd n q (-5037):
 lemma sixSmall(g:Rg n b x):(b:Ml)^6*bE n (-1/750)<=1/100000000:=by
  rw[show (b:Ml)^6=(b^2)^2*b^2 by ring]
  exact (((Dg g).sq.sq.mul (Dg g).sq).mul (monomial g (-1/750))).tiny g (by norm_num)
-set_option maxHeartbeats 800000 in
 lemma Vj(a:bs n b x)(u:x<=996/1000):
  let z:=bE n (-1/750);let μ:=nu n b
  10^9*(b:Ml)^4*z<=1∧1<=μ*z∧μ<=n*z∧
@@ -2581,7 +1788,6 @@ lemma Vl{m:Ml}(d:0<(M:Ml))(h:c<=R)(s:R<=M)(v:0<nu R c)
   linarith only[bj vw (ak q0 p),bZ (m*·) m1]
  rw[sub_le_comm,dC w];linarith only[bj e (ak q0 p),bZ (m*·) m1,
   bj ym (show 0<=q*c*nu M c by positivity)]
-set_option maxHeartbeats 800000 in
 lemma Vm(a:bs n b x)(u:x<=996/1000)(p:mI b k H j r)
  (w:P∈Lr H j):
  let c:=b-1;let V:=nu #(cC H) c;let W:=nu (n-b*j) c;let m:=(r c:Ml);let q:=m/V;let f:=dD c r;let T:=bE n (249/1000)
@@ -2658,7 +1864,6 @@ lemma Vp{y:Ml}(p:0<=y)(h:y<=1/2):
  rw[e,fj vp.ne' (by positivity),show log v=-y from nj _]
  apply He3.mpr;constructor<;>linarith only[t,o,r,l,bj o k,bj b k,aW b (bH y),
   aW h (show 0<=y^3 by positivity),aW v0 (bH y),show 0<=y^3 by positivity]
-set_option maxHeartbeats 900000 in
 lemma Vq{N f y μ b n D z:Ml}
  (np:0<n)(bp:1<=b)(mp:1<=μ)(nz:μ<=n*z)(zm:10^9*b^4*z<=1)
  (dp:0<=D)(dt:D<=2*μ*b^2)(fp:0<=f)(ft:f<=n*b)
@@ -2697,7 +1902,6 @@ lemma ed(F:Lf n)(l:F⊆aI univ)(z:3<=b)(h q t:Ml):
   ·rw[aZ j,Zx (Zz j)];simp[cI,Lw]
   rw[bA j,cj (disjoint_singleton_left.mpr j),ir];simp only[cI,Lw,gj,jO];congr 1;ring
  rw[Vs,aX rfl m,aH,<-bv,eH,ZN l,qS,qS,aD,aD,j];unfold y;ring
-set_option maxHeartbeats 1000000 in
 lemma Vt(a:bs n b x)(u:x<=996/1000)
  (g:Ll n b H){f h t:Ml}(q:Ml)
  (e:(#(aA (H∪P)):Ml)=#(aA H)+f)
@@ -2724,7 +1928,6 @@ lemma Vt(a:bs n b x)(u:x<=996/1000)
  exact k
 def Vu(N f m d q t:Ml):=-t*m+t^2*q*m/2-t*m*d*f/N-t*q*m
 def Vv(N m d B h q t:Ml):=t*q*B-t^2*h*m*d/2+t^2*(m*d)^2/(2*N)
-set_option maxHeartbeats 600000 in
 lemma Vw{N V m q h:Ml}(f d B t:Ml)(p:0<N)(e:q*V=m)
  (i:h=2*(q*V*d-f)/N):
  t*(-q*(B-V)-h*(N/2))+Vr N f h t+Vu N f m d q t+Vv N m d B h q t=
@@ -2842,7 +2045,6 @@ lemma VL(a:VH G)(l:Separate G)(v:V∈G)(s:#U=k):
  symm
  apply eY;intro z h t u g;have z':=(jd (ja h).1).2;change ({w,z}:aG n)={w,t} at g;have l:z∈({w,t}:aG n):=g ▸ (by simp:z∈({w,z}:aG n))
  simpa[show z≠w by rintro rfl;exact(ja i).2 z'] using l
-set_option maxHeartbeats 700000 in
 lemma VM(a:VH G)(l:Separate G)(h:bs n b x)
  (s:#U=k)(q:k<=b)(z:∀V∈G,5*#(U∩V)<=4*k):
  hit G U<=9998/20000*(b:Ml)^2:=by
@@ -2965,8 +2167,8 @@ lemma UB{A:aG n}(y:0<b)(v:#A<=b)(l:b<=k+1)
   ((gv v _).trans (lN y (by omega)))
  exact_mod_cast h.trans (ig o (fd _ _))
 lemma decay(a:bs n b x){s y:Ml}(r:(t:Ml)-1101<=s)
- (z:72/100*(b:Ml)-1102<=s)(w:b<=k+1)(u:t+j<=k)(m:j<=2)
- (p:3/1000-(j:Ml)<=y):
+ (z:72/100*(b:Ml)-1102<=s)(w:b<=k+1)(u:t+j<=k)
+ (p:3/1000-(j:Ml)<=y := by norm_num;linarith) (m:j<=2 := by decide):
  b*((b:Ml)*n)^(k-t)*2^(-(((k:Ml)-t)*s))<=bE n y:=by
  have np:=g5 a;have bp:0<(b:Ml):=by linarith[a.bL.1,(dN a.big).1]
  have l:0<=log 2:=by linarith[gG]
@@ -3004,8 +2206,8 @@ lemma VT(h:bs n b x)(a:VH G)(l:Separate G)
   have g:72/100*(b:Ml)-1102<=(t:Ml)-1101:=by
     linarith only[show 4*(b:Ml)<=5*t+4 by exact_mod_cast (show 4*b<=5*t+4 by omega),YN (α:=Ml) b]
   rcases o with o|⟨o,d⟩
-  ·exact decay h lf g w (show t+1<=k by omega) (by decide) (by norm_num;linarith)
-  exact decay h lf g w (show t+2<=k by have:=d U j;omega) (by decide) (by norm_num;linarith)
+  ·exact decay h lf g w (show t+1<=k by omega)
+  exact decay h lf g w (show t+2<=k by have:=d U j;omega)
  rw[qS,aD,YJ];exact aW (Zh q) (by unfold bE;positivity)
 lemma VUon(h:bs n b x)(hr:85*n<=100*#R)(sub:S⊆R.powersetCard k)(a:VH G)(l:Separate G)(g:Gd G (1101*b))
  (q:k<=b)(w:b<=k+1)(r:∀V∈G,#V<=k)(y:aG n->Ml)
@@ -3036,7 +2238,6 @@ lemma VV(h:bs n b x)(u:x<=996/1000):
  exact⟨((Bp h u).mul (tailRate h)).tiny h (by norm_num),
   (((Be h).mul (Dg h)).mul (monomial h (-11/10))).tiny h (by norm_num)⟩
 def VW(b:Mm)(P:Lf n):=P.filter λ V=>#V=b-1
-set_option maxHeartbeats 800000 in
 lemma VX(h:bs n b x)(u:x<=996/1000)(a:Ll n b H)
  (d:ev P)(m:gR H P)(w:∀V∈P,#V<=b-1)(p1:#P<=n)
  (e:∀U∈S,U∈gY b H∧0<hit (H∪P) U∧∀V∈VW b P,¬V⊆U):
@@ -3190,7 +2391,6 @@ lemma Uh(h:bs n b x)(u:x<=996/1000)(a:Ll n b H)(g:ev P)
   (jv (show(1:Ml)<=n by linarith[(bw h).1]) (by norm_num:-99998/100000<=(-997/1000:Ml))).trans
   (Xo (by positivity) (by linarith[h.bL.1,(dN h.big).1]))
  have r:=aW e (cE b).le;rw[nI,μeq,ik] at r;change nu n b-_<=nu n b*_ at r;linarith only[r,(VV h u).1,bj y (show 0<=nu n b by unfold nu;positivity)]
-set_option maxHeartbeats 1200000 in
 lemma Ui(h:bs n b x)(u:x<=996/1000)(a:Ll n b H)(g:ev P)
  (w:∀V∈P,#V<=b-1)(m:gR H P)(j:#P<=n)
  {W:aG n->Ml}(l:∀U∈gY b H,W U=1):
@@ -3281,7 +2481,6 @@ lemma Un(h:bs n b x)(g:ev P)(w:∀V∈P,#V<=b-1)(j:#P<=n)
  exact (((extractRate h a y).mul ((Be h).sub (YN _) (Zh j))).mul (tailRate h)).tiny h (by norm_num)
 def Uo(b:Mm)(H P:Lf n):=(B b H\P).filter λ U=>hit P U<=1
 def Uq(b:Mm)(H P:Lf n):=Uo b H P∪VZ b H P
-set_option maxHeartbeats 1400000 in
 lemma Ur(h:bs n b x)(g:ev P)(w:∀V∈P,#V<=b-1)(j:#P<=n)
  {β:Ml}(a:0<=β)(z:β<=1)(m:β*nu n (b-1)<=4*n)(q:β*nu n b<=8*b^2)
  (l:β^2*#(VW b P)<=4/100000)
@@ -3350,7 +2549,6 @@ lemma Ur(h:bs n b x)(g:ev P)(w:∀V∈P,#V<=b-1)(j:#P<=n)
  have jj:(#J:Ml)<=#(VW b P):=Zh (jG ..);have pa:VB W F (B b H) 2=VB W F T 2+VB W F D 2+VB W F J 2:=by
   unfold VB;rw[<-pz,kX o,kX f]
  rw[pa,jx];unfold Y;linarith only[dt,tt,l,bj jj (bH β)]
-set_option maxHeartbeats 1600000 in
 lemma Us{m f F A t:Ml}{s:Mm}(h:bs n b x)
  (v:s<=n)(j:(n:Ml)-s<=2*b*n*bE n (-1/750))
  (p:0<=F)(r:F<=f)(w:f<=(n:Ml)*b)(i:f<=F+2*b^3*n*bE n (-1/750))
@@ -3407,7 +2605,7 @@ lemma Uw(U A B:aG n)(e:#U=k):
  rw[p,cI,Lw,eZ,<-fH,<-kz Hd1,cx,
   <-hN Hd0]
  exact jv (by norm_num) (by unfold LA;linarith only[a,h])
-lemma Ux(a:bs n b x)(hr:85*n<=100*#R)(s:#V<=2*b)(l:k<=b)(r:t<=b):
+lemma Ux(a:bs n b x)(s:#V<=2*b)(l:k<=b)(r:t<=b) (hr:85*n<=100*#R := by rw[bB];omega):
  (∑U∈R.powersetCard k,if t<=#(U∩V) then (1:Ml) else 0)<=
  ((R.powersetCard k).card:Ml)*bE n (-999/1000)^t:=by
  have bn:1000*b<=n:=by exact_mod_cast (bw a).2.2.1
@@ -3433,7 +2631,6 @@ lemma Uz(a:bs n b x){C y v z:Ml}
  have s:z<=4/10*(b:Ml)*(t+2):=k.trans (eK _ _)
  linarith only[h,hC,q,aW s p,aW (VN a).2.1 (show 0<=(t:Ml)+2 by positivity),
   aW (iV g) nn,aW r nn]
-set_option maxHeartbeats 900000 in
 lemma UA(a:bs n b x)(i:#(A∩B)<=2)(l:k<=b)
  (y:#A<=b)(z:#B<=b)(p0:0<=w)(m:w*nu n k<=4*n)
  {d0:Ml}(h:-997/1000<=d0∨-199/100<=d0∧∀U∈S,3<=#(U∩(A∪B)))
@@ -3464,7 +2661,7 @@ lemma UA(a:bs n b x)(i:#(A∩B)<=2)(l:k<=b)
     aW h3 (YN b),YN (α:=Ml) #(X∩A),YN (α:=Ml) #(X∩B)]
   have s:T⊆(gU n k).filter λ U=>t<=#(U∩D):=λ U h=>
    kb ⟨kc ⟨bT _,(e _ (jb h).1).1⟩,(jb h).2.ge⟩
-  have z:=Ux (R:=univ) a (by rw[bB];omega) v l (r.trans l);rw[jM,aP,bB] at z;have o:=(Zh (aC s)).trans z;rw[qS,aD];apply(aW o (by unfold cx;positivity)).trans
+  have z:=Ux (R:=univ) a v l (r.trans l);rw[jM,aP,bB] at z;have o:=(Zh (aC s)).trans z;rw[qS,aD];apply(aW o (by unfold cx;positivity)).trans
   have d:=Uz (t:=t) (C:=4*n) (v:=1) (y:=d0) (z:=Uy b t) a
    (by have:=g5 a;positivity) (by rw[fj (by norm_num) (g5 a).ne',Wc]) lf
    (by rcases zt with z|⟨z,_⟩ <;> linarith) (by
@@ -3481,12 +2678,11 @@ lemma UC(a:bs n b x)(l:b<=k+1)(s:t<k)(v:4*k<5*t):
  refine (bk (show ((b:Ml)*n)^(k-t)<=b*((b:Ml)*n)^(k-t) by
     simpa using aW n0 (show 0<=((b:Ml)*n)^(k-t) by positivity))
    ?_ (by unfold cx;positivity) (by positivity)).trans
-    (decay a lf g l (show t+1<=k from s) (by decide) (by norm_num))
+    (decay a lf g l (show t+1<=k from s) (by norm_num))
  rw[cx,<-hN Hd0]
  apply jv (by norm_num)
  rw[d,d,d,cG,cG,cG,dI,gX s.le];push_cast
  linarith only[show(t:Ml)+1<=k by exact_mod_cast s]
-set_option maxHeartbeats 700000 in
 lemma UD(a:bs n b x)(i:#(A∩B)<=2)(l:k<=b)(l':b<=k+1)
  (y:#A<=b)(p0:0<=w){δ:Ml}(m:w*bE n (-997/1000)<=δ)
  (e:∀U∈S,#U=k∧4*k<5*#(U∩A)∧(U⊆A->w<=δ)):
@@ -3529,9 +2725,9 @@ lemma UF{X:Lf n}(u:LA (F∪X) U≠LA F U):
 lemma UG(e:U∈O5 k G R):LA (aA G) U=aI U:=
  cj (jb e).2
 lemma UH(e:U∈O5 k G R):#U=k:=(jc (jb e).1).2
-lemma UI(a:bs n b x)(i:#(A∩B)<=2)(l:k<=b)(l':b<=k+1)
+lemma UI(a:bs n b x)(i:#(A∩B)<=2)(l:k<=b)
  (y:#A<=b)(z:#B<=b)(p0:0<=w)(m:w<=1)(v:w*nu n k<=4*n)
- (e:∀U∈S,U∈O5 k G R∧W U=w∧(U⊆A∨U⊆B->w<=4*b^2*zZ n)):
+ (e:∀U∈S,U∈O5 k G R∧W U=w∧(U⊆A∨U⊆B->w<=4*b^2*zZ n)) (l':b<=k+1 := by omega):
  bill W (aA G) (aI A∪aI B) S<=20*b^4*zZ n:=by
  let X:=aI A∪aI B;let F:=aA G;let T:=S.filter λ U=>LA (F∪X) U≠LA F U;have d:bill W F X S=∑U∈T,w*p X U:=by
   unfold bill T;rw[bv];refine aX rfl λ U u=>?_;have g:=UG (e U u).1;have h:LA (F∪X) U=LA F U\X:=by ext;simp[LA];tauto
@@ -3577,7 +2773,6 @@ structure UN(n b:Mm)(x h q:Ml):Prop where
  h1:-h<=8*b*zZ n
 lemma UO(a:bs n b x):5<=b:=by
  exact_mod_cast (show(5:Ml)<=b by linarith[a.bL.1,(dN a.big).1])
-set_option maxHeartbeats 1000000 in
 lemma UP(a:UN n b x h q)(i:#(A∩B)<=2)
  (y:#A<=b)(z:#B<=b)
  (l:S⊆UJ b G R)(j:∀U∈S,#U=b->¬(U⊆A∨U⊆B)):
@@ -3588,7 +2783,7 @@ lemma UP(a:UN n b x h q)(i:#(A∩B)<=2)
   ·exact(je g).imp_right Or.inl
   exact Or.inr (Or.inr (jc g).2)
  have p:=z0Z n;have l1:bill W F X (S.filter D)<=20*b^4*zZ n:=by
-  refine UI (G:=G) (R:=R) (k:=b) (w:=1) a.a i lf (by omega) y z
+  refine UI (G:=G) (R:=R) (k:=b) (w:=1) a.a i lf y z
    zo lf ?_ ?_
   ·have u:=jv (show(1:Ml)<=n by linarith[(bw a.a).1]) (show x<=1 by linarith[a.u])
    rw[Ws] at u;rw[a.a.mean,bE];linarith
@@ -3599,7 +2794,7 @@ lemma UP(a:UN n b x h q)(i:#(A∩B)<=2)
   omega
  let β:=1-exp (-q);have r:β<=q:=by unfold β;linarith only[fg (-q)]
  have l2:bill W F X (T.filter L)<=20*b^4*zZ n:=by
-  refine UI (G:=G) (R:=R) (k:=b-1) (w:=β) a.a i (by omega) (by omega) y z
+  refine UI (G:=G) (R:=R) (k:=b-1) (w:=β) a.a i (by omega) y z
    (ZH (ZL (ZF a.q0)))
    (eD _ (iB _).le) ?_ ?_
   ·linarith only[aW r (show 0<=nu n (b-1) by unfold nu;positivity),a.q2,YN (α:=Ml) n]
@@ -3702,7 +2897,7 @@ lemma UX(a:bs n b x)(s:∀U∈S,#U=c)(l:c<=b)(np:0<d n):
  have m:=sum_mul_sq_le_sq_mul_sq E (λ _=>(1:Ml)) (λ e=>∑U∈S,r e U);have e:(#E:Ml)=d n:=by simp[E,aI,d]
  simp only[Wc,g,one_pow,qS,aD,e,XQ,f] at m;have j:=(bW np).mpr (m.trans_eq (cY _ _));rw[WA]
  conv_rhs=>rhs;rw[<-aD,<-qS]
- rw[<-aH];refine j.trans (aE λ U u=>?_);have v:=Ux (V:=U) (R:=univ) a (by rw[bB];omega) (by rw[s U u];omega) l (show 3<=b by have:=UO a;omega);rw[aP,bB] at v
+ rw[<-aH];refine j.trans (aE λ U u=>?_);have v:=Ux (V:=U) (R:=univ) a (by rw[s U u];omega) l (show 3<=b by have:=UO a;omega);rw[aP,bB] at v
  rw[kV,<-WA,<-bC];refine lt ?_ (aW v (bH (b:Ml)));rw[WS];refine lt ?_ (ao (f:=λ V=>(if 3<=#(V∩U) then (1:Ml) else 0)*b^2)
   (show S⊆(univ:aG n).powersetCard c from λ V m=>kc ⟨bT _,s V m⟩)
   (λ V _ _=>by split<;>positivity))
@@ -3713,7 +2908,6 @@ lemma UX(a:bs n b x)(s:∀U∈S,#U=c)(l:c<=b)(np:0<d n):
  interval_cases #(U∩V)<;>norm_num[cS]
 def UY(h:Ml):=1-exp h
 def UZ(q:Ml):=1-exp (-q)
-set_option maxHeartbeats 1800000 in
 lemma Ta(a:UN n b x h q)(np:0<d n)(ep:UK n b<=1)(G:Lf n)(R:aG n):
  let c:=b-1;let D:=O5 b G R;let C:=O5 c G R;let S:=UJ b G R;let Y:=UZ q*cx c;let Z:=bE n (-999/1000)
  (1-UK n b)*((#D*cx b)*b*UZ q*(1-cx c)+ #C*Y*d c*UY h/2+Y^2*((#C*d c)^2/d n-#C*((n.choose c:Ml)*Z^3*b^2))/2)<=
@@ -3796,7 +2990,6 @@ lemma Tc(a:bs n b x)(u:x<=996/1000)(d:Ll n b H)
 lemma Td{v e:Ml}(r:0<=v)(l:v<=e):
  (1-e)*v<=1-exp (-v):=by
  linarith only[(rJ r).1,bH v,aW l r]
-set_option maxHeartbeats 2200000 in
 lemma Te{D C m:Ml}(a:UN n b x h q)(d0:0<=D)(c0:0<=C)
  (np:0<d n)(hp:-h*n<=8*b)(qm:q*nu n b<=4*b^2)
  (mp:0<=m)(mn:m<=n)(mq:m<=q*nu n (b-1))
@@ -3873,7 +3066,6 @@ lemma Tf(hb:5<=b)(H P:Lf n):UJ b (H∪P) (cC H)⊆all b H:=by
  have v:=UH u;refine ka ⟨kc ⟨bT _,v⟩,λ t=>?_⟩;obtain⟨e,j⟩:=Ze (show 0<#(aI U) by
   rw[aI,aP,v];exact fF (by omega))
  exact Zc (jb u).2 j (Zb ⟨U,dG _ t,j⟩)
-set_option maxHeartbeats 1200000 in
 lemma zX(a:bs n b x)(u:x<=996/1000)(l:mI b k H j r)
  {i:gS n}(m0:i∈(Lu b k H j r).C):
  let c:=b-1;let m:=(r c:Ml);let V:=nu #(cC H) c;let f:=dD c r;let q:=m/V;let h:=2*(q*V*d c-f)/d n;let F:=aA (H∪i.2)
@@ -3889,7 +3081,7 @@ lemma zX(a:bs n b x)(u:x<=996/1000)(l:mI b k H j r)
   (Zh (cH c (show #R<=n by simpa using gA R)))
    (by positivity)) q0)
  have dn:(n:Ml)^2<=4*d n:=by rw[d,cG];nlinarith[(bw a).1]
- have h0:h<=0:=(oF cc r v.le (Or.inl rfl) n).1;have h1:-h*n<=8*b:=by
+ have h0:h<=0:=(oF r v.le (Or.inl rfl) n cc).1;have h1:-h*n<=8*b:=by
   have e:-h*d n<=2*f:=by
    unfold h;rw[jP,bI _ nd.ne'];linarith only[eq,show 0<=q*V*d c by exact ak (ak q0 v.le) (YN _)]
   apply eG _ np;linarith only[e,f2,bj dn (ZD h0)]
@@ -3950,7 +3142,7 @@ lemma Sy(A:Lf n)(y:4<=b){h:Ml}(q:Ml):
   rw[cosh_eq,<-hJ (exp h),eV,<-lB,<-lB,Yk,nL,lE];ring
  have r:=gL (lQ (iB _) (cosh_pos h)) (bj (cosh_le_exp_half_sq h) (iB h).le);rw[<-lB,nj] at r;change Vs (LF b h q 2) (aA A) (aI univ)<=_;rw[ed (b:=b) _ (cR A) (by omega),e]
  linarith only[bj r (ZH c),ak (YN #(aA A)) (bH h)]
-lemma Sz(A:Lf n)(R:aG n)(k l:Mm)(u:l<=1)(h:0<d #R):
+lemma Sz(A:Lf n)(R:aG n)(k l:Mm)(h:0<d #R) (u:l<=1 := by decide):
  nu #R k*(1+l*(d k*(hit A R/d #R)))<=
  (∑W∈R.powersetCard k with #(aI W∩aA A)<=l,p (aA A) W)+ #(d8 A R k (l+1))*(cx k*(1+l*d k)):=by
  have e:=oG A R k h
@@ -3998,7 +3190,7 @@ structure Aa(P:Lf n)(R:K n)(c:Mm)(D m f:Ml):Prop where
  count:(#(P.filter (λ U=>#U=c)):Ml)=m
  lost:(#(P.filter (λ U=>¬U⊆R)):Ml)<=D
  num:#P<=n
-lemma By(hn:0<n)(hb:2<=b)(a:Ll n b H)(h:i∈(Lu b k H j r).C):
+lemma By(hn:0<n)(a:Ll n b H)(h:i∈(Lu b k H j r).C) (hb:2<=b := by omega):
  Aa i.2 (cC H) (b-1) (↑(#H-j:Mm)*(b:Ml)) (r (b-1)) (dD (b-1) r):=by
  have z:=(Sx a h).1;change i∈lZ (Lr H j) (k-j) (b-1) r (gR H) at h;obtain⟨_,l,y,_⟩:=jb h;obtain⟨s,e,_⟩:=jb l;simp only[dF,kJ,ac] at y;obtain⟨⟨_,dj,w,_,g⟩,t⟩:=y
  refine⟨dj,λ U u=>(g U u).2,z,bZ _ (t _ (fo.mpr
@@ -4025,7 +3217,6 @@ lemma Aa.loss(a:Aa P R c D m f):
  ·intro U u
   rw[aI,aP];exact kk (cH _ (a.size U (jb u).1))
  rw[qS,aD];exact aW a.lost (nz _)
-set_option maxHeartbeats 3500000 in
 lemma JC(a:bs n b x)(u:x<=996/1000)(h:mI b k H j r)
  {Q:Lf n}(w:Q∈Lr H j)(p:Aa P (cC H) (b-1) (↑(#H-j:Mm)*(b:Ml)) (r (b-1)) (dD (b-1) r))
  (ad:gR H P)(l:Ml){t:Ml}(tp:0<=t)(tu:t<=2):
@@ -4207,7 +3398,6 @@ lemma Ce(hc:5<=c)(s:S⊆A)(k:S⊆R.powersetCard c):
  rw[kX d,aX (f:=p (aA A)) (g:=λ _=>1) (show S=S from rfl)
   (λ U u=>by simp[p,LA,cI,Lw,Zx (r U u)])]
  simp
-set_option maxHeartbeats 1800000 in
 lemma Bc{V T L X N M Y Z E δ:Ml}
  (p:0<N)(p':0<M)(l:M<=N)(w:0<=V)(e:q*V=m)(u:0<=q)(v:0<=T)(d':0<=L)
  (s:V*(1+L*(T/M))<=Y+V*δ^2*(1+L))(a:X<=T+2*D*L)(a':0<=X)
@@ -4287,12 +3477,11 @@ lemma Ay(e:W∈few A R k l)(a:l<=1)(b:w W=z)(p:0<=z):
   simpa[Su] using jv Hd2
    (show hit A W<=1 by unfold hit;exact_mod_cast (jb e).2.trans a)
  linarith only[bj r (ak p (cE k).le)]
-set_option maxHeartbeats 1200000 in
 lemma Af(g:Rg n b x)(u:#U<=b)(a:b<=k+1)(h:k<=b)
- (m:2<=j)(r:l<=1)(i:t<=4000)(y:j=2->t=0)
+ (m:2<=j)(r:l<=1)(y:j=2->t=0)
  (p:Bd n z (-t))(v:Bd n (z*nu n k) 10001)
  (e:S⊆few A R k l)(f:∀W∈S,w W=z)
- (o:∀W∈S,Az (aA A) U W≠∅->j<=#(W∩U)∧#(W∩U)<k):
+ (o:∀W∈S,Az (aA A) U W≠∅->j<=#(W∩U)∧#(W∩U)<k) (i:t<=4000 := by norm_num):
  bill w (aA A) (aI U) S<=sc n (-9967-t):=by
  let T:=S.filter λ W=>Az (aA A) U W≠∅;have np:=(Be g).np;let d:=sc n 1;have dp:0<d:=by unfold d sc;exact jX (by linarith) _
  have q:=p.nn;have b0:=Ba g;have zz:0<=z/d:=YU q dp.le;have c:z/d*nu n k<=4*n:=by
@@ -4415,7 +3604,7 @@ lemma Ad(g:Rg n b x)(i:#W<=b)
     apply kK;intro U u;obtain⟨x,a⟩:=r U u;exact(jg (jb u).1).1 (aL x (by unfold c at a;omega))
    simp[v,bill]
  have j:=Af (j:=2) (t:=0) g i (by omega:b<=b-1+1) (cJ b 1) lf lf
-  (by norm_num) (λ _=>rfl) (l.to (by norm_num)) h
+  (λ _=>rfl) (l.to (by norm_num)) h
   (((aJ L (S.erase W)).trans (fV _ _)).trans e)
   (λ U u=>f U (jg (jb u).1).2) (λ U u a=>⟨Cl a,(jb u).2⟩)
  rw[N6] at j;unfold bill;rw[<-gi _ L];exact aa j p
@@ -4539,7 +3728,6 @@ lemma Ac.nnK(h:Ac w F S b a)(s:T⊆S):
 lemma Cj(u:∀U,0<=w U)(F:Lf n)(U:K n)(S T:Lf n):
  bill w F (aI U) ((S∪T).erase U)<=bill w F (aI U) (S.erase U)+bill w F (aI U) (T.erase U):=by
  unfold bill;rw[erase_union_distrib,<-fP];exact bJ (WU λ _ _=>Ci u ..)
-set_option maxHeartbeats 1800000 in
 lemma Bw(g:Rg n b x)(hx:x<=996/1000)(mb:Bd n m 10000)(bq:Bd n (q*nu n b) 3)
  (hd:Bd n t (-9995))(db:Bd n a 2):
  let d:=sc n (-3000);let y:=1+10*d;let l:=sc n (-9964)
@@ -4566,7 +3754,6 @@ lemma Bm(h:∀U∈few A R c 0,w U=z)(l:0<=z):
  rw[aP];rfl
 lemma Ck(A:Lf n)(R:K n)(c:Mm):few A R c 0⊆few A R c 1:=
  λ U h=>kb ⟨(jb h).1,lt (jb h).2 (by decide)⟩
-set_option maxHeartbeats 1400000 in
 lemma Bl(g:Rg n b x)(hb:c+1=b)(p:Ac w (aA A) S b (sc n (-3000)))
  (wb:∀W∈aI (univ:K n),w W=t)(wc:∀W∈few A R c 0,w W=z)
  (i:aI univ∪few A R c 0⊆S)
@@ -4595,11 +3782,11 @@ lemma Bl(g:Rg n b x)(hb:c+1=b)(p:Ac w (aA A) S b (sc n (-3000)))
   ⟨by have:=bc W (jb m).1;omega,(jb m).2⟩).trans
    (bj (Bi g uc zp (Subset.refl C) wc) b1)
  let T:=C.filter λ W=>¬r W;have sub:T⊆C:=aJ ..;have z:=Af (j:=3) g (U:=U) (by omega) (by omega:b<=c+1) (by omega:c<=b)
-  (by decide) (by decide:0<=1) lf (by omega) a y ((fV U T).trans sub)
+  (by decide) (by decide:0<=1) (by omega) a y ((fV U T).trans sub)
   (λ W i=>wc W (sub (jg i).2)) (by
    intro W w _;obtain⟨ne,k⟩:=jg w;have l:=jb k |>.2;have q:=bc W (sub k);unfold r at l;refine⟨by omega,jI λ h=>ne ?_⟩
    exact aL (Zu (aL
-    aN (by omega))) (by omega))
+    aN (by omega))) (by omega)) lf
  rw[show(-9967:Ml)-4000=-13967 by norm_num] at z
  have zw:=p.row us (sub.trans cs) lf (by norm_num) (Or.inl rfl)
  rw[Wc] at zw;have ww:=zw.trans (bj z b1);have Zc:=bj (aW l (show 0<=d c*(d c/d n) by unfold d;positivity)) b1
@@ -4626,7 +3813,6 @@ lemma Bh(g:Rg n b x)(hx:x<=996/1000)(l:(n:Ml)-#R<=2*aV n*nu n b)
  have k:=h.ub;rw[scN] at k;apply eG _ (show(0:Ml)<n by linarith[nn.np])
  linarith only[bj s zp,aW de nn.nn,aW i.ub nn.nn,aW (me.trans (bj k (by norm_num)))
   (show 0<=aV n^2*nu n b from ak (bH _) gX.nn)]
-set_option maxHeartbeats 8000000 in
 lemma commonRows (g:Rg n b x)(hx:x<=996/1000)(a:Ll n b H)
  {M h:Ml}(u:Aa P (cC H) (b-1) D M f)(v:Aa Q (cC H) (b-1) D M f)
  (s:S⊆P∪Q)(y:S⊆(cC H).powersetCard (b-1))(o:sep (b-1) S)
@@ -4689,7 +3875,7 @@ lemma commonRows (g:Rg n b x)(hx:x<=996/1000)(a:Ll n b H)
  have pos:=(Aj g (-9967)).nn;have r7 U (i:#U<=b):bill w F (aI U) (T3.erase U)<=b*z+l:=by
   have t:Bd n (1*nu n b) 10001:=by rw[Wc];exact μ.to (by norm_num)
   have p:=Af (U:=U) (j:=2) (t:=0) g i (by omega:b<=b+1) lf
-   (by decide) (by decide:0<=1) (by norm_num) (λ _=>rfl)
+   (by decide) (by decide:0<=1) (λ _=>rfl)
    (show Bd n 1 (-0) by simpa[sc0] using Aj g 0) t (fV U X)
    (λ _ m=>wb _ (jg m).2) (by
     intro W l y;obtain⟨ne,o⟩:=jg l;have k:#W=b:=(jc (jb o).1).2;refine⟨Cl y,jI λ h=>ne ?_⟩;exact aL (Zu (aL
@@ -4764,7 +3950,6 @@ lemma commonRows (g:Rg n b x)(hx:x<=996/1000)(a:Ll n b H)
  have i1:=aW v1 (ak yp lp.nn);have i2:=aW v2 (ak yp (dX (show 0<=(b:Ml)*(2*q) by positivity) lp.nn))
  have i3:=aW v3 (ak yp (Aj g (-4500)).nn);have o:=Bw g hx mb qμ h0 (Bb g (show c<=b by omega))
  simp only[T1,T2,T3,T4,E,X,V,L,C,G,y,e,l,c,F] at p8 p1 p2 p3 p4 o i1 i2 i3 ⊢;linarith only[p8,p1,p2,p3,p4,o,i1,i2,i3]
-set_option maxHeartbeats 8000000 in
 lemma outstanding_holds (g:bs n b x)(hx:x<=996/1000)(th:mI b k H j r):
  let c:=b-1
  let m:=(r c:Ml)
@@ -4779,8 +3964,8 @@ lemma outstanding_holds (g:bs n b x)(hx:x<=996/1000)(th:mI b k H j r):
  let D:=(↑(#H-j:Mm)*(b:Ml));let δ:=sc n (-9990);have big:=B0 g;have hc:5<=c:=by unfold c;omega
  have hb:c+1=b:=by unfold c;omega
  have gn:=Be g;have hn:0<n:=by exact_mod_cast (show(0:Ml)<n by linarith[gn.np])
- have a:=th.2.2.1.1;have u:=By hn (by omega) a hi
- have v:=By hn (by omega) a hi'
+ have a:=th.2.2.1.1;have u:=By hn a hi
+ have v:=By hn a hi'
  obtain⟨S,s,y,o,sd,su⟩:=Bx u v (by omega)
  have sa:S⊆A:=s.trans gP;have deg:=Bz a u v;have hd:Gd A (1102*b):=λ v=>(kk (aC (Cm A v))).trans (deg v);have dδ:=Aj g (-9990);have mb:Bd n m 10000:=gn.sub (nz _) u.mass.1;obtain⟨ls,ln⟩:=Cf g hx a;obtain⟨eq,qμ,qb⟩:=Bq (R:=R) g hx ls mb (show q=m/V from rfl);obtain⟨db,qd⟩:=Cg g hx th qμ qb.nn;obtain⟨np,ni⟩:=Bo g;have vp U (r:U∈Aw A S):#U=b∧p F U=1/Lw c∧#(aI U∩F)=c.choose 2:=by
   obtain⟨W,v,l⟩:=Za r;obtain⟨x,m,rfl⟩:=ji l;have d:=Ap (sa v) (jc (y v)).2 m;exact⟨d.1.trans hb,d.2⟩
@@ -4796,7 +3981,7 @@ lemma outstanding_holds (g:bs n b x)(hx:x<=996/1000)(th:mI b k H j r):
   refine ka ⟨kc ⟨bT _,z.1⟩,λ r=>?_⟩;have p:aI W⊆F:=gQ _ (dG _ r);have l:=z.2;rw[Zv p,aI,aP,z.1,<-hb,cS,jT,show 1+1=2 by rfl] at l;omega
  ·obtain⟨l,p,z⟩:=Bn (R:=(univ:K n)) g (by rw[bB];omega)
   have r:=(Cb hd (by positivity) (le_refl b) l z dδ.nn).1
-  have w:=Sz A univ b 0 (by decide) p
+  have w:=Sz A univ b 0 p
   simp only[bB,gE,eL,hO,XQ,ir] at w r;have e:nu n b<=(∑i∈few A univ b 0,ThinCalc.p F i)+1/100000:=by
    have h:=((Bp g hx).mul dδ).sm g (by norm_num)
    unfold nu at h;have t:=aW r (cE b).le;simp only[F,few,cx] at *;linarith only[w,h,t]
@@ -4810,7 +3995,7 @@ lemma outstanding_holds (g:bs n b x)(hx:x<=996/1000)(th:mI b k H j r):
   have rr:=aW r (Ak g).nn;change _<=_+(#(Aw A S):Ml)*(1/Lw c)+_;simp only[c,D] at *;simp only[es] at *;linarith only[e,g1,g2,rr]
  ·obtain⟨l,p,z⟩:=Bn (R:=R) g ln
   have r:=(Cb hd (by positivity) (show c<=b by omega) l z dδ.nn).2
-  have w:=Sz A R c 1 (by decide) p
+  have w:=Sz A R c 1 p
   have h:V*(1+d c*(hit A R/d #R))<=(∑i∈few A R c 1,ThinCalc.p F i)+V*δ^2*(1+d c):=by
    simp only[no,Wc] at w;refine w.trans (aa lf ((aW r (ak (cE c).le
     (show 0<=1+d c by unfold d;positivity))).trans_eq ?_))
@@ -4825,7 +4010,7 @@ lemma outstanding_holds (g:bs n b x)(hx:x<=996/1000)(th:mI b k H j r):
    nlinarith
   ·exact((((qb.mul mb).mul dc).mul xb).mul ni).sm g (by norm_num)
   exact(((mb.mul dc.sq).mul db).mul ni).sm g (by norm_num)
- have v0:0<V:=(Wx g hx ls).2.1;obtain⟨hs,q0⟩:=oF (c:=c) (by unfold c;omega) r v0.le (Or.inl rfl) n
+ have v0:0<V:=(Wx g hx ls).2.1;obtain⟨hs,q0⟩:=oF (c:=c) r v0.le (Or.inl rfl) n (by unfold c;omega)
  have he:-h<=2*f/d n:=by
   unfold h;rw[<-neg_div];exact qY (by linarith only[ak (ak q0 v0.le) (show 0<=d c from nz _)]) (nz _)
  exact (commonRows g hx a u v s y o su mb rfl hs he).trans (by linarith)
@@ -4876,7 +4061,6 @@ lemma sparsePool (hc:5<=b)(d:ev P)(H:Lf n):
      U∈(B b H).filter (λ W=>#(aI W∩aA A)<=1)∪S
    simp only[bF,ac,ag,v];tauto
  exact congrArg₂ (·∪·) (show Uf b H P=_ from congrArg₂ (·∪·) clean stars) middle
-set_option maxHeartbeats 1200000 in
 lemma wo(h:bs n b x)(u:x<=996/1000)(a:Ll n b H)
  (l q:Ml):
  ∃T⊆all b H,high (LF b l q 0) (aA H) T<=-nu n b+7/10000:=by
@@ -4920,7 +4104,6 @@ lemma wo(h:bs n b x)(u:x<=996/1000)(a:Ll n b H)
  change LB (up W (aA H) T) T<=_ at r
  change (∑U∈T,cost W (aA H) U)+LB (up W (aA H) T) T<=_
  unfold S at c;simp only[zero_mul, mul_zero, zero_div, zero_pow (by decide:2≠0)] at r;linarith only[c,e,r]
-set_option maxHeartbeats 7500000 in
 lemma sparseEst: neededThin:=by
  filter_upwards with n
  intro b x z k H hk hf u j r th
@@ -4933,11 +4116,11 @@ lemma sparseEst: neededThin:=by
    change i∈lZ (Lr H j) (k-j) c r (gR H) at hi;simp only[lZ,ac] at hi;exact hi.2)
   let t:=1+10/bE n (249/1000);let F:=aA (H∪i.2);let w:=LF (n:=n) b h q;have vr:0<=V:=by unfold V nu;positivity
   have cz:1<=c:=by unfold c;omega
-  have qi:0<=q:=YU (YN _) vr;have hs:h<=0:=(oF cz r vr (Or.inl rfl) n).1;have e:(#F:Ml)=#(aA H)+f:=Vo sh ad;obtain⟨np,eq,vl,vu,tt,st,qs,qm,_,ft,_⟩:=Vm z u th ma;obtain⟨tp,tu,te,lo,up'⟩:=Vx tt st;have rg:=th.2.2.1.1
+  have qi:0<=q:=YU (YN _) vr;have hs:h<=0:=(oF r vr (Or.inl rfl) n cz).1;have e:(#F:Ml)=#(aA H)+f:=Vo sh ad;obtain⟨np,eq,vl,vu,tt,st,qs,qm,_,ft,_⟩:=Vm z u th ma;obtain⟨tp,tu,te,lo,up'⟩:=Vx tt st;have rg:=th.2.2.1.1
   have hp:-h*d n<=2*f:=by
    unfold h N;rw[jP,bI _ np.ne'];linarith only[show 0<=q*V*d c by unfold d;positivity]
   have edge {t:Ml}:=Vt (t:=t) z u rg q (P:=i.2) e ft hs hp;have tay {t:Ml}:=Vy (t:=t) vr eq qi qs;have cn (s:Ml):=Vw (h:=h) f (d c) (b*nu n b) s np eq rfl
-  have hb₀:=B0 z;have p:=By (show 0<n by exact_mod_cast g5 z) (by omega) rg hi
+  have hb₀:=B0 z;have p:=By (show 0<n by exact_mod_cast g5 z) rg hi
   have z0:=tL z u rg
   have d0:=(JC z u th ma p ad h (by norm_num:0<=(1:Ml)) (by norm_num)).2.2
   obtain⟨_,_,_,S,s,cc⟩:=zX z u th hi
@@ -4983,7 +4166,7 @@ lemma sparseEst: neededThin:=by
  have vp:=(Wx z u m0).2.1;intro i i0 j' j0 v;let I:=dS i.2 j'.2;let P:=i.2∪j'.2;let F:=aA (H∪P);let w:=LF (n:=n) b h q 2;obtain⟨i1,i2,i3⟩:=Sx a i0;obtain⟨j1,j2,_⟩:=Sx a j0;have ef:(#F:Ml)=#(aA H)+(2*f-I):=by
   have e:F=aA H∪(aA i.2∪aA j'.2):=by simp[F,P,aA,bX]
   rw[e,cQ (eQ.mpr ⟨i2,j2⟩),dI];have r:=bZ (Nat.cast:Mm->Ml) (cA (aA i.2) (aA j'.2));rw[dI,dI,i1,j1] at r;unfold f c I dS;linarith only[r]
- obtain⟨p1,p2⟩:=oF (c:=c) (by unfold c;omega) r vp.le (Or.inl rfl) n
+ obtain⟨p1,p2⟩:=oF (c:=c) r vp.le (Or.inl rfl) n (by unfold c;omega)
  change h<=0 at p1;have g:w9 w F (all b H):=wh p1 p2 (by norm_num) v hb
  obtain⟨X,x0,Y,y0,r1,r2,r3⟩:=outstanding_holds z u th i i0 j' j0;let S:=X∪Y∪aI (univ:aG n);have r0:S⊆all b H:=mN (mN (x0.trans (fK.trans
   fK)) (y0.trans gP)) (gP.trans fK)
@@ -5024,8 +4207,6 @@ lemma recordData_injective : Function.Injective (@recordData n) := by
   rintro ⟨_,_,_,_,_,_,_,_⟩ ⟨_,_,_,_,_,_,_,_⟩
   simp [recordData]
 
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 8000 in
 lemma trial_mem (T : Trial n) :
     recordData T ∈ (trialSets n).exists.choose b x k H ↔
       RangeOK n b x ∧ route n b x k H T := by
@@ -5044,8 +4225,6 @@ lemma trial_mem (T : Trial n) :
     · exact ⟨⟨a,c,d,e,f,g,i⟩,hb,hk,hf,Or.inl ⟨hx,j,r,p,congrArg recordData t⟩⟩
     · exact ⟨⟨a,c,d,e,f,g,i⟩,hb,hk,hf,Or.inr ⟨hx,M,K,r,p,congrArg recordData t⟩⟩
 
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 8000 in
 lemma sparse_iff : H3 ↔
     Reg fun n b x => ∀ k H T, route n b x k H T →
       x ≤ 996/1000 → Single b H T ∧ Pair b H T := by
@@ -5062,8 +4241,6 @@ lemma sparse_iff : H3 ↔
   intro hx
   exact ⟨fun P w => planting b H P w hT.2.2.1, hn b x h k H T hT hx⟩
 
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 8000 in
 open PlantCalc in
 lemma sparse_step : H3 := by
   apply sparse_iff.mpr

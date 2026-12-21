@@ -1,6 +1,10 @@
 import OMAReductions.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_H1_R2_H3_R1_H4_R2_H3_R2_H3_R1_H3_R2_H2_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H4_R1_H1_R1
 
 import Mathlib
+set_option maxHeartbeats 8000000 in
+section
+set_option maxRecDepth 6000 in
+section
 
 /-!
 # Erdős 470, a conjunction of 2 odd weird number cases below 10^21
@@ -8,7 +12,6 @@ import Mathlib
 Use the common divisor interval estimates and verify the exponent ranges and
 the last prime bounds separately for each ordered prime prefix.
 
--- Credit: @seionwon
 -/
 
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/Erdos470.erdos_470.variants.odd_weird_10_pow_21.R1.H1.R2.H3.R1.H4.R2.H4.R1.H2.R1.H4.R1.H4.R1.H4.R1.H4.R1.H3.R1.H1.R2.H4.R1.H1.R1.H1.lean (via LTS Wiki)
@@ -274,8 +277,6 @@ private def shf : ℕ → ℕ
   | 17 => 1
   | _ => 0
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 1600000 in
 private lemma rep_ok : ∀ b, b < 18 → bad b = false →
     (rep b).sum = b ∧ (rep b).Nodup ∧ ∀ x ∈ rep b, 525 % x = 0 ∧ x < 525 := by decide
 
@@ -438,8 +439,8 @@ private def residueOK (g S A : ℕ) : Bool :=
   holesOK g || (decide (4 ∣ S) && decide (A % 2 = 1) &&
     holes.all (fun h => h % g != 0 || h % 4 != 2))
 
-private lemma residue_mul {g A p e : ℕ} (hp : p.Prime) (hn : ¬ p ∣ A) (hl : 3 ≤ p)
-    (h : residueOK g (∑ d ∈ A.divisors, d) A = true) :
+private lemma residue_mul {g A p e : ℕ} (hp : p.Prime) (hn : ¬ p ∣ A)
+    (h : residueOK g (∑ d ∈ A.divisors, d) A = true) (hl : 3 ≤ p := by omega) :
     residueOK g (∑ d ∈ (A * p ^ e).divisors, d) (A * p ^ e) = true := by
   simp only [residueOK, Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq] at h ⊢
   rcases h with h | ⟨⟨hd, ha⟩, hv⟩
@@ -530,10 +531,10 @@ private lemma nd_contra {N d : ℕ} (hdef : ∀ x ∈ N.properDivisors, x.Defici
   have := sum_div_split hdp
   omega
 
-private lemma ndvd_mul2 {q a b : ℕ} (hq : q.Prime) (h1 : ¬ q ∣ a) (h2 : ¬ q ∣ b) : ¬ q ∣ a * b :=
+private lemma ndvd_mul2 {q a b : ℕ} (h1 : ¬ q ∣ a) (h2 : ¬ q ∣ b) (hq : q.Prime := by norm_num) : ¬ q ∣ a * b :=
   fun h => ((Nat.Prime.dvd_mul hq).mp h).elim h1 h2
 
-private lemma ndvd_pow {q p e : ℕ} (hq : q.Prime) (hp : p.Prime) (hne : q ≠ p) : ¬ q ∣ p ^ e :=
+private lemma ndvd_pow {q p e : ℕ} (hq : q.Prime) (hp : p.Prime) (hne : q ≠ p := by omega) : ¬ q ∣ p ^ e :=
   fun h => hne ((Nat.prime_dvd_prime_iff_eq hq hp).mp (hq.dvd_of_dvd_pow h))
 
 /- ### s199: small-gcd cases by a tree over the middle primes and a direct check on the last prime -/
@@ -728,10 +729,10 @@ private lemma pair_leaf {lo cap S A : ℕ}
       omega
 
 private lemma pair_result {q e M cap start S A : ℕ} (hq : 2 ≤ q) (hodd : q % 2 = 1)
-    (hp : start % 2 = 1) (hl : start ≤ q) (hS : S < 2 * A)
-    (he : 0 < e) (hm : q ≤ M) (hc : q ^ e * M ≤ cap)
+    (hp : start % 2 = 1)
+    (he : 0 < e) (hc : q ^ e * M ≤ cap)
     (hr : 2 * A * tD q 1 < S * tN q 1)
-    (h : checkPair 0 start cap S A = true) :
+    (h : checkPair 0 start cap S A = true) (hl : start ≤ q := by omega) (hS : S < 2 * A := by omega) (hm : q ≤ M := by simpa using hqk) :
     leafOK (q + 2) (cap / q ^ e) (S * sigmaPE q e) (A * q ^ e) = true := by
   simp only [checkPair, Bool.and_eq_true, nlt_eq, nle_eq, decide_eq_true_eq] at h
   obtain ⟨⟨⟨-, hx⟩, hy⟩, hz⟩ := h
@@ -823,7 +824,6 @@ private lemma floop_ok {S A r cap : ℕ} (hr : 1 ≤ r) : ∀ (n f F : ℕ),
       · rw [← pow_succ, ← sigmaPE_succ_eq] at h2
         exact floop_ok hr n (f + 1) F h2 hlt hF
 
-
 /- Write 2A - S = d. If f ≥ 2, deficiency at exponent one
 and abundance at exponent f force r = S / d + 1. At exponent two
 the excess is (r + 1) * (S % d) - d. -/
@@ -862,7 +862,7 @@ private lemma remainder_lift {lo A r S f d : ℕ} (hf : 2 ≤ f)
         rw [Nat.mul_add S, Nat.mul_left_comm r S]
         omega
 
-private lemma bad_above {u : ℕ} (hu : 18 ≤ u) : bad u = false := by
+private lemma bad_above {u : ℕ} (hu : 18 ≤ u := by omega) : bad u = false := by
   have ht : holes.all (fun z => decide (z < 18)) = true := by decide +kernel
   cases hf : bad u
   · rfl
@@ -871,8 +871,8 @@ private lemma bad_above {u : ℕ} (hu : 18 ≤ u) : bad u = false := by
   omega
 
 private lemma leaf_bad {lo cap S A r f : ℕ} (hr2 : 2 ≤ r) (hlo : lo ≤ r) (hf : 0 < f) (hcap : r ^ f ≤ cap)
-    (hS : S < 2 * A) (K1 : 2 * (A * r ^ f) < S * sigmaPE r f) (K2 : 2 ≤ f → S * (r + 1) < 2 * (A * r))
-    (hok : leafOK lo cap S A = true) :
+    (K1 : 2 * (A * r ^ f) < S * sigmaPE r f) (K2 : 2 ≤ f → S * (r + 1) < 2 * (A * r))
+    (hok : leafOK lo cap S A = true) (hS : S < 2 * A := by omega) :
     3 * r + 35 + A ≤ S ∧ bad (S * sigmaPE r f - 2 * (A * r ^ f)) = false := by
   have hkey := abund_key hr2 hS K1
   have hrf : r ≤ r ^ f := Nat.le_self_pow hf.ne' r
@@ -904,7 +904,7 @@ private lemma leaf_bad {lo cap S A r f : ℕ} (hr2 : 2 ≤ r) (hlo : lo ≤ r) (
       have hum := Nat.mul_le_mul_left d hur
       have hsum := Nat.mod_add_div S d
       rw [Nat.mul_comm d r] at hum
-      exact bad_above (by omega)
+      exact bad_above
     cases hb : bad gap
     · rfl
     · exfalso
@@ -926,7 +926,7 @@ private lemma leaf_bad {lo cap S A r f : ℕ} (hr2 : 2 ≤ r) (hlo : lo ≤ r) (
       omega
     rcases hCases with ⟨hu, hu'⟩ | ⟨-, (hF | hF) | hF⟩
     · have hh := remainder_lift hf2 hlo hr2 (show d + S = 2 * A by omega) hreq hu hu'
-      exact bad_above (by omega)
+      exact bad_above
     · have c1 : d * (S / d) < d * r := by rw [Nat.mul_comm d r]; omega
       have c2 : d * r < d * (S / d + 1) := by rw [Nat.mul_comm d r, Nat.mul_add, Nat.mul_one]; omega
       have := Nat.lt_of_mul_lt_mul_left c1
@@ -989,8 +989,8 @@ private lemma tail_sig : ∀ (k lo A N : ℕ), tailC k lo A N → 0 < A → ∀ 
         _ = (∑ d ∈ A.divisors, d) * (N * (l * tN (l + 2) k)) * q ^ e := by ring
     exact Nat.le_of_mul_le_mul_right k1 hpos
 
-private lemma ab_cut {k lo A N : ℕ} (ht : tailC k lo A N) (hA : 0 < A) (hlo : 2 ≤ lo)
-    (hc : (∑ d ∈ A.divisors, d) * tN lo k ≤ 2 * A * tD lo k) (hab : N.Abundant) : False := by
+private lemma ab_cut {k lo A N : ℕ} (ht : tailC k lo A N) (hA : 0 < A)
+    (hc : (∑ d ∈ A.divisors, d) * tN lo k ≤ 2 * A * tD lo k) (hab : N.Abundant) (hlo : 2 ≤ lo := by omega) : False := by
   rcases Nat.eq_zero_or_pos N with rfl | hN
   · simp [Nat.Abundant] at hab
   have h1 := tail_sig k lo A N ht hA lo hlo le_rfl
@@ -1014,7 +1014,7 @@ private lemma jmp_props {lo num den : ℕ} (hodd : lo % 2 = 1) :
   · rw [max_eq_right h]; exact ⟨h, by omega, fun q h1 h2 h3 => by omega⟩
   · rw [max_eq_left h]; exact ⟨le_rfl, hodd, fun q h1 h2 h3 => by omega⟩
 
-private lemma jmp_nd {A q S : ℕ} (hS : S < 2 * A) (h : q ≤ S / (2 * A - S)) :
+private lemma jmp_nd {A q S : ℕ} (h : q ≤ S / (2 * A - S)) (hS : S < 2 * A := by omega) :
     2 * (A * q) ≤ S * (q + 1) := by
   have hpos : 0 < 2 * A - S := by omega
   have h1 := (Nat.le_div_iff_mul_le hpos).mp h
@@ -1031,13 +1031,13 @@ private def SF (b1 b2 : ℕ) : ℕ := sigmaPE 3 1 * sigmaPE 5 b1 * sigmaPE 7 b2
 
 private lemma sigPF (b1 b2 : ℕ) : ∑ d ∈ (PF b1 b2).divisors, d = SF b1 b2 := by
   unfold PF SF
-  rw [sig_mul_pow (A := 3 ^ 1 * 5 ^ b1) (q := 7) (by norm_num) (ndvd_mul2 (by norm_num) (ndvd_pow (by norm_num) (by norm_num) (by norm_num)) (ndvd_pow (by norm_num) (by norm_num) (by norm_num))) b2,
+  rw [sig_mul_pow (A := 3 ^ 1 * 5 ^ b1) (q := 7) (by norm_num) (ndvd_mul2 (ndvd_pow (by norm_num) (by norm_num) (by norm_num)) (ndvd_pow (by norm_num) (by norm_num) (by norm_num))) b2,
     sig_mul_pow (A := 3 ^ 1) (q := 5) (by norm_num) (ndvd_pow (by norm_num) (by norm_num) (by norm_num)) b1,
     sum_divisors_prime_pow_eq_sigmaPE (by norm_num)]
 
-private lemma ndvdPF {b1 b2 q : ℕ} (hq : q.Prime) (h : 7 < q) : ¬ q ∣ PF b1 b2 := by
+private lemma ndvdPF {b1 b2 q : ℕ} (hq : q.Prime := by norm_num) (h : 7 < q := by omega) : ¬ q ∣ PF b1 b2 := by
   unfold PF
-  exact (ndvd_mul2 hq (ndvd_mul2 hq (ndvd_pow hq (by norm_num) (by omega)) (ndvd_pow hq (by norm_num) (by omega))) (ndvd_pow hq (by norm_num) (by omega)))
+  exact (ndvd_mul2 (ndvd_mul2 (ndvd_pow hq (by norm_num)) (ndvd_pow hq (by norm_num)) hq) (ndvd_pow hq (by norm_num)) hq)
 
 private lemma P0_le {b1 b2 : ℕ} (hb1 : 2 ≤ b1) (hb2 : 1 ≤ b2) : 525 ≤ PF b1 b2 := by
   unfold PF
@@ -1048,7 +1048,6 @@ private lemma P0_dvd {b1 b2 : ℕ} (hb1 : 2 ≤ b1) (hb2 : 1 ≤ b2) : 525 ∣ P
   unfold PF
   rw [show (525 : ℕ) = 3 ^ 1 * 5 ^ 2 * 7 ^ 1 by norm_num]
   exact (mul_dvd_mul (mul_dvd_mul (dvd_refl _) (pow_dvd_pow 5 hb1)) (pow_dvd_pow 7 hb2))
-
 
 /- Increasing an exponent in the prime prefix.
 
@@ -1090,7 +1089,6 @@ private def ladder (b p : ℕ) : ℕ → List ℕ → Bool
       decide (x ≤ w ∧ x ∣ b * p ∧ x < b * p ∧ (x = b ∨ ¬ x ∣ b) ∧ x ∉ xs) &&
         ladder b p (w + x) xs
 
-set_option maxHeartbeats 900000 in
 private lemma ladder_ok {b p c : ℕ} (hc : 0 < c) (l : List ℕ) :
     ∀ (w : ℕ) (S : Finset ℕ), ladder b p w l = true →
     S ⊆ (b * p * c).properDivisors → DenseSums S →
@@ -1149,7 +1147,6 @@ private lemma ratio_mono {A p : ℕ} (ha : 0 < A) (hp : 0 < p)
     _ = 1000 * ((∑ d ∈ A.divisors, d) * p) := by ring
     _ ≤ _ := Nat.mul_le_mul_left _ le
 
-set_option maxHeartbeats 1000000 in
 private lemma base_scale {A p b : ℕ} (hp : 0 < p) (ha : 525 ≤ A) (hb : b ∣ A)
     (l : List ℕ) (hc : ladder b p (65 * b / 100) l = true)
     (h : GoodBase A) : GoodBase (A * p) := by
@@ -1191,7 +1188,6 @@ private lemma scale_power {A p b : ℕ} (hp : 0 < p) (ha : 525 ≤ A) (hb : b �
     exact base_scale hp (ha.trans (Nat.le_mul_of_pos_right _ (pow_pos hp e)))
       (hb.mul_right _) l hc ih
 
-set_option maxHeartbeats 2400000 in
 private lemma good_prefix {b1 b2 : ℕ} (h1 : 2 ≤ b1) (h2 : 1 ≤ b2) :
     GoodBase (PF b1 b2) := by
   have v0 : GoodBase (PF 2 1) :=
@@ -1271,7 +1267,7 @@ private lemma finish {A r e g : ℕ} (hA : 525 ≤ A) (hP0 : 525 ∣ A) (hP : PP
       obtain ⟨hx1,hx2⟩ := Nat.mem_properDivisors.mp (hU hx)
       exact Nat.mem_properDivisors.mpr ⟨hx1.trans (dvd_mul_right _ _),
         lt_of_lt_of_le hx2 (Nat.le_mul_of_pos_right _ (pow_pos hr.pos _))⟩
-  · obtain ⟨U, hU, hUs⟩ := small_rep hP0N hP0le (by omega) (residue_gap (residue_mul hr hrA (by omega) hho) K1 gG)
+  · obtain ⟨U, hU, hUs⟩ := small_rep hP0N hP0le (by omega) (residue_gap (residue_mul hr hrA hho) K1 gG)
     exact pseudoperfect_of_complement hNpos K1 hU hUs
 
 /- ### Base boxes: subset sums of the proper divisors by intervals -/
@@ -1288,7 +1284,7 @@ private lemma gcd_tail : ∀ (k lo A N g : ℕ), tailC k lo A N → 525 ≤ A �
     have hX : 1 ≤ q ^ e := Nat.one_le_pow _ _ hq.pos
     exact gcd_tail k (q + 2) (A * q ^ e) N g ht (le_trans hA (Nat.le_mul_of_pos_right A hX))
       (Dvd.dvd.mul_right hP0 _) (by omega) c.1 c.2 hgm
-      (residue_mul hq hqA (by omega) hho) (by omega) hab hdef
+      (residue_mul hq hqA hho) (by omega) hab hdef
 
 private lemma leaf_sound {lo cap A r f : ℕ} (hA : 525 ≤ A) (hP0 : 525 ∣ A) (hP : PP A)
     (hr0 : 1889 * A ≤ 1000 * ∑ d ∈ A.divisors, d) (hr : r.Prime) (hrA : ¬ r ∣ A)
@@ -1330,7 +1326,7 @@ private lemma leaf_sound {lo cap A r f : ℕ} (hA : 525 ≤ A) (hP0 : 525 ∣ A)
     rw [pow_one, sigmaPE_one] at hσB
     omega
   rw [hσN] at K1
-  obtain ⟨h1, hbad⟩ := leaf_bad hr2 hlo hf hcap (by omega) K1 K2 hok
+  obtain ⟨h1, hbad⟩ := leaf_bad hr2 hlo hf hcap K1 K2 hok
   obtain ⟨hPN, -⟩ := grow' hA hP0 hP hr0 hr hrA (by omega) h1 f
   have hP0N : 525 ∣ A * r ^ f := Dvd.dvd.mul_right hP0 _
   have hP0le : 525 ≤ A * r ^ f := le_trans hA (Nat.le_mul_of_pos_right A (by omega))
@@ -1425,7 +1421,7 @@ private lemma gBB_sound : ∀ (k lo cap A N : ℕ), gBB k lo cap (∑ d ∈ A.di
             rw [pow_succ']
             exact Nat.mul_le_mul (Nat.le_self_pow he.ne' q) hqk
           omega
-        · exact (ab_cut (k := k + 1) (lo := q') ⟨q, e, hq, hq'q, hqA, he, ht'⟩ hApos (by omega) hc hab).elim
+        · exact (ab_cut (k := k + 1) (lo := q') ⟨q, e, hq, hq'q, hqA, he, ht'⟩ hApos hc hab).elim
         · rcases Nat.eq_or_lt_of_le hq'q with heq | hlt
           · subst heq
             rcases h1 with h1 | h1
@@ -1443,7 +1439,7 @@ private lemma gBB_sound : ∀ (k lo cap A N : ℕ), gBB k lo cap (∑ d ∈ A.di
     obtain ⟨hj1, hj2, hj3⟩ := jmp_props (num := ∑ d ∈ A.divisors, d) (den := A) hodd
     by_cases hqj : q < jmp lo (∑ d ∈ A.divisors, d) A
     · exfalso
-      have hq1 := jmp_nd (by omega) (hj3 q hqodd hqlo hqj)
+      have hq1 := jmp_nd (hj3 q hqodd hqlo hqj)
       have hσ1 := sig_mul_pow hq hqA 1
       rw [pow_one, sigmaPE_one] at hσ1
       have hd1 : A * q ∣ N := Dvd.dvd.trans (Nat.mul_dvd_mul_left A (dvd_pow_self q he.ne')) hdvN
@@ -1457,12 +1453,12 @@ private lemma gBB_sound : ∀ (k lo cap A N : ℕ), gBB k lo cap (∑ d ∈ A.di
         subst k
         have hratio : 2 * A * tD q 1 < (∑ d ∈ A.divisors, d) * tN q 1 := by
           by_contra! hc
-          exact ab_cut (k := 1) (lo := q) ⟨q, e, hq, le_rfl, hqA, he, ht'⟩ hApos hq.two_le hc hab
+          exact ab_cut (k := 1) (lo := q) ⟨q, e, hq, le_rfl, hqA, he, ht'⟩ hApos hc hab hq.two_le
         apply final_e
         right
         rw [gBB]
-        exact pair_result hq.two_le hqodd hj2 (by omega) (by omega) he
-          (by simpa using hqk) hcap hratio hpair
+        exact pair_result hq.two_le hqodd hj2 he
+          hcap hratio hpair
       · exact keyQ 100000 _ hj2 hj1 (by omega) hqLoop
 
 private def check5 (b1 b2 b3 b4 b5 : ℕ) : Bool :=
@@ -1482,24 +1478,14 @@ private def check2 (b1 b2 : ℕ) : Bool :=
   decide (10 ^ 21 ≤ PF b1 b2 * 43 ^ 1 * 61 ^ 1 * 73 ^ 1 * (75 * 77 * 79)) ||
     (baseB b1 b2 && (List.range' 1 5).all (check3 b1 b2))
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_fixed_1_1_1 : check5 2 1 1 1 1 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_fixed_1_1_2 : check5 2 1 1 1 2 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_fixed_1_1_3 : check5 2 1 1 1 3 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_fixed_1_1_4 : check5 2 1 1 1 4 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_fixed_1_1 : check4 2 1 1 1 = true := by
   rw [check4, Bool.or_eq_true]
   right
@@ -1515,24 +1501,14 @@ private theorem row_fixed_1_1 : check4 2 1 1 1 = true := by
   · exact row_fixed_1_1_3
   · exact row_fixed_1_1_4
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_fixed_1_2_1 : check5 2 1 1 2 1 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_fixed_1_2_2 : check5 2 1 1 2 2 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_fixed_1_2_3 : check5 2 1 1 2 3 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_fixed_1_2_4 : check5 2 1 1 2 4 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_fixed_1_2 : check4 2 1 1 2 = true := by
   rw [check4, Bool.or_eq_true]
   right
@@ -1548,20 +1524,12 @@ private theorem row_fixed_1_2 : check4 2 1 1 2 = true := by
   · exact row_fixed_1_2_3
   · exact row_fixed_1_2_4
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_fixed_1_3 : check4 2 1 1 3 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_fixed_1_4 : check4 2 1 1 4 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_fixed_1_5 : check4 2 1 1 5 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_fixed_1 : check3 2 1 1 = true := by
   rw [check3, Bool.or_eq_true]
   right
@@ -1578,24 +1546,14 @@ private theorem row_fixed_1 : check3 2 1 1 = true := by
   · exact row_fixed_1_4
   · exact row_fixed_1_5
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_fixed_2_1_1 : check5 2 1 2 1 1 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_fixed_2_1_2 : check5 2 1 2 1 2 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_fixed_2_1_3 : check5 2 1 2 1 3 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_fixed_2_1_4 : check5 2 1 2 1 4 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_fixed_2_1 : check4 2 1 2 1 = true := by
   rw [check4, Bool.or_eq_true]
   right
@@ -1611,24 +1569,14 @@ private theorem row_fixed_2_1 : check4 2 1 2 1 = true := by
   · exact row_fixed_2_1_3
   · exact row_fixed_2_1_4
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_fixed_2_2_1 : check5 2 1 2 2 1 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_fixed_2_2_2 : check5 2 1 2 2 2 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_fixed_2_2_3 : check5 2 1 2 2 3 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_fixed_2_2_4 : check5 2 1 2 2 4 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_fixed_2_2 : check4 2 1 2 2 = true := by
   rw [check4, Bool.or_eq_true]
   right
@@ -1644,20 +1592,12 @@ private theorem row_fixed_2_2 : check4 2 1 2 2 = true := by
   · exact row_fixed_2_2_3
   · exact row_fixed_2_2_4
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_fixed_2_3 : check4 2 1 2 3 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_fixed_2_4 : check4 2 1 2 4 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_fixed_2_5 : check4 2 1 2 5 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_fixed_2 : check3 2 1 2 = true := by
   rw [check3, Bool.or_eq_true]
   right
@@ -1674,20 +1614,12 @@ private theorem row_fixed_2 : check3 2 1 2 = true := by
   · exact row_fixed_2_4
   · exact row_fixed_2_5
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_fixed_3 : check3 2 1 3 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_fixed_4 : check3 2 1 4 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_fixed_5 : check3 2 1 5 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_fixed : check2 2 1 = true := by
   rw [check2, Bool.or_eq_true]
   right
@@ -1706,7 +1638,6 @@ private theorem row_fixed : check2 2 1 = true := by
   · exact row_fixed_4
   · exact row_fixed_5
 
-set_option maxHeartbeats 1800000 in
 private lemma checkedRange {b1 b2 b3 b4 b5 : ℕ}
     (h1 : 2 ≤ b1) (h2 : 1 ≤ b2) (h3 : 1 ≤ b3) (h4 : 1 ≤ b4) (h5 : 1 ≤ b5) (exact1 : 2 = b1) (exact2 : 1 = b2)
     (small : PF b1 b2 * 43 ^ b3 * 61 ^ b4 * 73 ^ b5 * (75 * 77 * 79) < 10 ^ 21) :
@@ -1752,7 +1683,6 @@ private lemma checkedRange {b1 b2 b3 b4 b5 : ℕ}
     not_le.mpr small, false_or] at a5
   exact ⟨hb, a5⟩
 
-set_option maxHeartbeats 4200000 in
 private theorem closeBranch {b1 b2 b3 b4 b5 p1 e1 p2 e2 p3 e3 : ℕ}
     (h1 : 2 ≤ b1) (h2 : 1 ≤ b2) (h3 : 1 ≤ b3) (h4 : 1 ≤ b4) (h5 : 1 ≤ b5) (exact1 : 2 = b1) (exact2 : 1 = b2)
     (hp1 : p1.Prime) (lp1 : 75 ≤ p1) (he1 : 0 < e1)
@@ -1777,17 +1707,17 @@ private theorem closeBranch {b1 b2 b3 b4 b5 p1 e1 p2 e2 p3 e3 : ℕ}
   have base := good_prefix s₁ s₂
   have startLE := P0_le (show 2 ≤ b1 by omega) (show 1 ≤ b2 by omega)
   have startDiv := P0_dvd (show 2 ≤ b1 by omega) (show 1 ≤ b2 by omega)
-  have nextPrime2 : ¬ 43 ∣ PF b1 b2 := (ndvdPF (by norm_num) (by omega))
+  have nextPrime2 : ¬ 43 ∣ PF b1 b2 := (ndvdPF)
   have step2 := grow (show 525 ≤ PF b1 b2 by omega) startDiv
     base.1 base.2 (by norm_num) nextPrime2 (by omega) (by omega) b3
   have lower2 : 525 * 43 ≤ PF b1 b2 * 43 ^ b3 :=
     Nat.mul_le_mul startLE (Nat.le_self_pow (show 0 < b3 by omega).ne' _)
-  have nextPrime3 : ¬ 61 ∣ PF b1 b2 * 43 ^ b3 := (ndvd_mul2 (by norm_num) (ndvdPF (by norm_num) (by omega)) (ndvd_pow (by norm_num) (by norm_num) (by omega)))
+  have nextPrime3 : ¬ 61 ∣ PF b1 b2 * 43 ^ b3 := (ndvd_mul2 (ndvdPF) (ndvd_pow (by norm_num) (by norm_num)))
   have step3 := grow (show 525 ≤ PF b1 b2 * 43 ^ b3 by omega) (startDiv.mul_right _)
     step2.1 step2.2 (by norm_num) nextPrime3 (by omega) (by omega) b4
   have lower3 : 22575 * 61 ≤ PF b1 b2 * 43 ^ b3 * 61 ^ b4 :=
     Nat.mul_le_mul lower2 (Nat.le_self_pow (show 0 < b4 by omega).ne' _)
-  have nextPrime4 : ¬ 73 ∣ PF b1 b2 * 43 ^ b3 * 61 ^ b4 := (ndvd_mul2 (by norm_num) (ndvd_mul2 (by norm_num) (ndvdPF (by norm_num) (by omega)) (ndvd_pow (by norm_num) (by norm_num) (by omega))) (ndvd_pow (by norm_num) (by norm_num) (by omega)))
+  have nextPrime4 : ¬ 73 ∣ PF b1 b2 * 43 ^ b3 * 61 ^ b4 := (ndvd_mul2 (ndvd_mul2 (ndvdPF) (ndvd_pow (by norm_num) (by norm_num))) (ndvd_pow (by norm_num) (by norm_num)))
   have step4 := grow (show 525 ≤ PF b1 b2 * 43 ^ b3 * 61 ^ b4 by omega) ((startDiv.mul_right _).mul_right _)
     step3.1 step3.2 (by norm_num) nextPrime4 (by omega) (by omega) b5
   have lower4 : 1377075 * 73 ≤ PF b1 b2 * 43 ^ b3 * 61 ^ b4 * 73 ^ b5 :=
@@ -1804,7 +1734,7 @@ private theorem closeBranch {b1 b2 b3 b4 b5 p1 e1 p2 e2 p3 e3 : ℕ}
     rw [sigPF]
   rw [← sigma] at cert
   have cp1 : ¬ p1 ∣ A :=
-    (ndvd_mul2 hp1 (ndvd_mul2 hp1 (ndvd_mul2 hp1 (ndvdPF hp1 (by omega)) (ndvd_pow hp1 (by norm_num) (by omega))) (ndvd_pow hp1 (by norm_num) (by omega))) (ndvd_pow hp1 (by norm_num) (by omega)))
+    (ndvd_mul2 (ndvd_mul2 (ndvd_mul2 (ndvdPF hp1) (ndvd_pow hp1 (by norm_num)) hp1) (ndvd_pow hp1 (by norm_num)) hp1) (ndvd_pow hp1 (by norm_num)) hp1)
   have cap1 : A * p1 ^ 3 < 10 ^ 21 := by
     rw [show A * p1 ^ 3 = A * p1 * p1 * p1 by ring]
     exact lt_of_le_of_lt (by gcongr <;> omega) hlt
@@ -1815,7 +1745,7 @@ private theorem closeBranch {b1 b2 b3 b4 b5 p1 e1 p2 e2 p3 e3 : ℕ}
     Nat.mul_le_mul le0 (by omega)
   have da1 : 525 ∣ A * p1 ^ e1 := da0.mul_right _
   have cp2 : ¬ p2 ∣ A * p1 ^ e1 :=
-    (ndvd_mul2 hp2 (ndvd_mul2 hp2 (ndvd_mul2 hp2 (ndvd_mul2 hp2 (ndvdPF hp2 (by omega)) (ndvd_pow hp2 (by norm_num) (by omega))) (ndvd_pow hp2 (by norm_num) (by omega))) (ndvd_pow hp2 (by norm_num) (by omega))) (ndvd_pow hp2 hp1 (by omega)))
+    (ndvd_mul2 (ndvd_mul2 (ndvd_mul2 (ndvd_mul2 (ndvdPF hp2) (ndvd_pow hp2 (by norm_num)) hp2) (ndvd_pow hp2 (by norm_num)) hp2) (ndvd_pow hp2 (by norm_num)) hp2) (ndvd_pow hp2 hp1) hp2)
   have cap2 : A * p1 ^ e1 * p2 ^ 2 < 10 ^ 21 := by
     rw [show A * p1 ^ e1 * p2 ^ 2 = A * p1 ^ e1 * p2 * p2 by ring]
     exact lt_of_le_of_lt (by gcongr <;> omega) hlt
@@ -1826,7 +1756,7 @@ private theorem closeBranch {b1 b2 b3 b4 b5 p1 e1 p2 e2 p3 e3 : ℕ}
     Nat.mul_le_mul le1 (by omega)
   have da2 : 525 ∣ A * p1 ^ e1 * p2 ^ e2 := da1.mul_right _
   have cp3 : ¬ p3 ∣ A * p1 ^ e1 * p2 ^ e2 :=
-    (ndvd_mul2 hp3 (ndvd_mul2 hp3 (ndvd_mul2 hp3 (ndvd_mul2 hp3 (ndvd_mul2 hp3 (ndvdPF hp3 (by omega)) (ndvd_pow hp3 (by norm_num) (by omega))) (ndvd_pow hp3 (by norm_num) (by omega))) (ndvd_pow hp3 (by norm_num) (by omega))) (ndvd_pow hp3 hp1 (by omega))) (ndvd_pow hp3 hp2 (by omega)))
+    (ndvd_mul2 (ndvd_mul2 (ndvd_mul2 (ndvd_mul2 (ndvd_mul2 (ndvdPF hp3) (ndvd_pow hp3 (by norm_num)) hp3) (ndvd_pow hp3 (by norm_num)) hp3) (ndvd_pow hp3 (by norm_num)) hp3) (ndvd_pow hp3 hp1) hp3) (ndvd_pow hp3 hp2) hp3)
   rcases cert with early | tailOK
   · simp only [gtest, Bool.or_eq_true, Bool.and_eq_true, nle_eq, decide_eq_true_eq] at early
     rcases early with full | ⟨hg, holes⟩
@@ -1840,8 +1770,8 @@ private theorem closeBranch {b1 b2 b3 b4 b5 p1 e1 p2 e2 p3 e3 : ℕ}
     · have carried1 := carry (e := e1) hp1 cp1 (Nat.gcd_dvd_left (∑ d ∈ A.divisors, d) (2 * A))
         (Nat.gcd_dvd_right _ _)
       have carried2 := carry (e := e2) hp2 cp2 carried1.1 carried1.2
-      have valid1 := residue_mul (e := e1) hp1 cp1 (by omega) holes
-      have valid2 := residue_mul (e := e2) hp2 cp2 (by omega) valid1
+      have valid1 := residue_mul (e := e1) hp1 cp1 holes
+      have valid2 := residue_mul (e := e2) hp2 cp2 valid1
       exact hw.2 (finish (show 525 ≤ A * p1 ^ e1 * p2 ^ e2 by omega) da2
         interval2.1 interval2.2 hp3 cp3 (by omega) he3
         carried2.1 carried2.2 hg valid2 hw.1 hd)
@@ -1946,7 +1876,7 @@ private lemma finish {A r e g : ℕ} (hA : 525 ≤ A) (hP0 : 525 ∣ A) (hP : PP
       obtain ⟨hx1,hx2⟩ := Nat.mem_properDivisors.mp (hU hx)
       exact Nat.mem_properDivisors.mpr ⟨hx1.trans (dvd_mul_right _ _),
         lt_of_lt_of_le hx2 (Nat.le_mul_of_pos_right _ (pow_pos hr.pos _))⟩
-  · obtain ⟨U, hU, hUs⟩ := small_rep hP0N hP0le (by omega) (residue_gap (residue_mul hr hrA (by omega) hho) K1 gG)
+  · obtain ⟨U, hU, hUs⟩ := small_rep hP0N hP0le (by omega) (residue_gap (residue_mul hr hrA hho) K1 gG)
     exact pseudoperfect_of_complement hNpos K1 hU hUs
 
 /- ### Base boxes: subset sums of the proper divisors by intervals -/
@@ -1963,7 +1893,7 @@ private lemma gcd_tail : ∀ (k lo A N g : ℕ), tailC k lo A N → 525 ≤ A �
     have hX : 1 ≤ q ^ e := Nat.one_le_pow _ _ hq.pos
     exact gcd_tail k (q + 2) (A * q ^ e) N g ht (le_trans hA (Nat.le_mul_of_pos_right A hX))
       (Dvd.dvd.mul_right hP0 _) (by omega) c.1 c.2 hgm
-      (residue_mul hq hqA (by omega) hho) (by omega) hab hdef
+      (residue_mul hq hqA hho) (by omega) hab hdef
 
 private lemma leaf_sound {lo cap A r f : ℕ} (hA : 525 ≤ A) (hP0 : 525 ∣ A) (hP : PP A)
     (hr0 : 1889 * A ≤ 1000 * ∑ d ∈ A.divisors, d) (hr : r.Prime) (hrA : ¬ r ∣ A)
@@ -2005,7 +1935,7 @@ private lemma leaf_sound {lo cap A r f : ℕ} (hA : 525 ≤ A) (hP0 : 525 ∣ A)
     rw [pow_one, sigmaPE_one] at hσB
     omega
   rw [hσN] at K1
-  obtain ⟨h1, hbad⟩ := leaf_bad hr2 hlo hf hcap (by omega) K1 K2 hok
+  obtain ⟨h1, hbad⟩ := leaf_bad hr2 hlo hf hcap K1 K2 hok
   obtain ⟨hPN, -⟩ := grow' hA hP0 hP hr0 hr hrA (by omega) h1 f
   have hP0N : 525 ∣ A * r ^ f := Dvd.dvd.mul_right hP0 _
   have hP0le : 525 ≤ A * r ^ f := le_trans hA (Nat.le_mul_of_pos_right A (by omega))
@@ -2100,7 +2030,7 @@ private lemma gBB_sound : ∀ (k lo cap A N : ℕ), gBB k lo cap (∑ d ∈ A.di
             rw [pow_succ']
             exact Nat.mul_le_mul (Nat.le_self_pow he.ne' q) hqk
           omega
-        · exact (ab_cut (k := k + 1) (lo := q') ⟨q, e, hq, hq'q, hqA, he, ht'⟩ hApos (by omega) hc hab).elim
+        · exact (ab_cut (k := k + 1) (lo := q') ⟨q, e, hq, hq'q, hqA, he, ht'⟩ hApos hc hab).elim
         · rcases Nat.eq_or_lt_of_le hq'q with heq | hlt
           · subst heq
             rcases h1 with h1 | h1
@@ -2118,7 +2048,7 @@ private lemma gBB_sound : ∀ (k lo cap A N : ℕ), gBB k lo cap (∑ d ∈ A.di
     obtain ⟨hj1, hj2, hj3⟩ := jmp_props (num := ∑ d ∈ A.divisors, d) (den := A) hodd
     by_cases hqj : q < jmp lo (∑ d ∈ A.divisors, d) A
     · exfalso
-      have hq1 := jmp_nd (by omega) (hj3 q hqodd hqlo hqj)
+      have hq1 := jmp_nd (hj3 q hqodd hqlo hqj)
       have hσ1 := sig_mul_pow hq hqA 1
       rw [pow_one, sigmaPE_one] at hσ1
       have hd1 : A * q ∣ N := Dvd.dvd.trans (Nat.mul_dvd_mul_left A (dvd_pow_self q he.ne')) hdvN
@@ -2132,12 +2062,12 @@ private lemma gBB_sound : ∀ (k lo cap A N : ℕ), gBB k lo cap (∑ d ∈ A.di
         subst k
         have hratio : 2 * A * tD q 1 < (∑ d ∈ A.divisors, d) * tN q 1 := by
           by_contra! hc
-          exact ab_cut (k := 1) (lo := q) ⟨q, e, hq, le_rfl, hqA, he, ht'⟩ hApos hq.two_le hc hab
+          exact ab_cut (k := 1) (lo := q) ⟨q, e, hq, le_rfl, hqA, he, ht'⟩ hApos hc hab hq.two_le
         apply final_e
         right
         rw [gBB]
-        exact pair_result hq.two_le hqodd hj2 (by omega) (by omega) he
-          (by simpa using hqk) hcap hratio hpair
+        exact pair_result hq.two_le hqodd hj2 he
+          hcap hratio hpair
       · exact keyQ 100000 _ hj2 hj1 (by omega) hqLoop
 
 private def check5 (b1 b2 b3 b4 b5 : ℕ) : Bool :=
@@ -2157,24 +2087,14 @@ private def check2 (b1 b2 : ℕ) : Bool :=
   decide (10 ^ 21 ≤ PF b1 b2 * 43 ^ 1 * 61 ^ 1 * 97 ^ 1 * (99 * 101 * 103)) ||
     (baseB b1 b2 && (List.range' 1 5).all (check3 b1 b2))
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_fixed_1_1_1 : check5 2 1 1 1 1 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_fixed_1_1_2 : check5 2 1 1 1 2 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_fixed_1_1_3 : check5 2 1 1 1 3 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_fixed_1_1_4 : check5 2 1 1 1 4 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_fixed_1_1 : check4 2 1 1 1 = true := by
   rw [check4, Bool.or_eq_true]
   right
@@ -2190,24 +2110,14 @@ private theorem row_fixed_1_1 : check4 2 1 1 1 = true := by
   · exact row_fixed_1_1_3
   · exact row_fixed_1_1_4
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_fixed_1_2_1 : check5 2 1 1 2 1 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_fixed_1_2_2 : check5 2 1 1 2 2 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_fixed_1_2_3 : check5 2 1 1 2 3 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_fixed_1_2_4 : check5 2 1 1 2 4 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_fixed_1_2 : check4 2 1 1 2 = true := by
   rw [check4, Bool.or_eq_true]
   right
@@ -2223,16 +2133,10 @@ private theorem row_fixed_1_2 : check4 2 1 1 2 = true := by
   · exact row_fixed_1_2_3
   · exact row_fixed_1_2_4
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_fixed_1_3 : check4 2 1 1 3 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_fixed_1_4 : check4 2 1 1 4 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_fixed_1 : check3 2 1 1 = true := by
   rw [check3, Bool.or_eq_true]
   right
@@ -2248,24 +2152,14 @@ private theorem row_fixed_1 : check3 2 1 1 = true := by
   · exact row_fixed_1_3
   · exact row_fixed_1_4
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_fixed_2_1_1 : check5 2 1 2 1 1 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_fixed_2_1_2 : check5 2 1 2 1 2 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_fixed_2_1_3 : check5 2 1 2 1 3 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_fixed_2_1_4 : check5 2 1 2 1 4 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_fixed_2_1 : check4 2 1 2 1 = true := by
   rw [check4, Bool.or_eq_true]
   right
@@ -2281,24 +2175,14 @@ private theorem row_fixed_2_1 : check4 2 1 2 1 = true := by
   · exact row_fixed_2_1_3
   · exact row_fixed_2_1_4
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_fixed_2_2_1 : check5 2 1 2 2 1 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_fixed_2_2_2 : check5 2 1 2 2 2 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_fixed_2_2_3 : check5 2 1 2 2 3 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_fixed_2_2_4 : check5 2 1 2 2 4 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_fixed_2_2 : check4 2 1 2 2 = true := by
   rw [check4, Bool.or_eq_true]
   right
@@ -2314,16 +2198,10 @@ private theorem row_fixed_2_2 : check4 2 1 2 2 = true := by
   · exact row_fixed_2_2_3
   · exact row_fixed_2_2_4
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_fixed_2_3 : check4 2 1 2 3 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_fixed_2_4 : check4 2 1 2 4 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_fixed_2 : check3 2 1 2 = true := by
   rw [check3, Bool.or_eq_true]
   right
@@ -2339,20 +2217,12 @@ private theorem row_fixed_2 : check3 2 1 2 = true := by
   · exact row_fixed_2_3
   · exact row_fixed_2_4
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_fixed_3 : check3 2 1 3 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_fixed_4 : check3 2 1 4 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_fixed_5 : check3 2 1 5 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_fixed : check2 2 1 = true := by
   rw [check2, Bool.or_eq_true]
   right
@@ -2371,7 +2241,6 @@ private theorem row_fixed : check2 2 1 = true := by
   · exact row_fixed_4
   · exact row_fixed_5
 
-set_option maxHeartbeats 1800000 in
 private lemma checkedRange {b1 b2 b3 b4 b5 : ℕ}
     (h1 : 2 ≤ b1) (h2 : 1 ≤ b2) (h3 : 1 ≤ b3) (h4 : 1 ≤ b4) (h5 : 1 ≤ b5) (exact1 : 2 = b1) (exact2 : 1 = b2)
     (small : PF b1 b2 * 43 ^ b3 * 61 ^ b4 * 97 ^ b5 * (99 * 101 * 103) < 10 ^ 21) :
@@ -2417,7 +2286,6 @@ private lemma checkedRange {b1 b2 b3 b4 b5 : ℕ}
     not_le.mpr small, false_or] at a5
   exact ⟨hb, a5⟩
 
-set_option maxHeartbeats 4200000 in
 private theorem closeBranch {b1 b2 b3 b4 b5 p1 e1 p2 e2 p3 e3 : ℕ}
     (h1 : 2 ≤ b1) (h2 : 1 ≤ b2) (h3 : 1 ≤ b3) (h4 : 1 ≤ b4) (h5 : 1 ≤ b5) (exact1 : 2 = b1) (exact2 : 1 = b2)
     (hp1 : p1.Prime) (lp1 : 99 ≤ p1) (he1 : 0 < e1)
@@ -2442,17 +2310,17 @@ private theorem closeBranch {b1 b2 b3 b4 b5 p1 e1 p2 e2 p3 e3 : ℕ}
   have base := good_prefix s₁ s₂
   have startLE := P0_le (show 2 ≤ b1 by omega) (show 1 ≤ b2 by omega)
   have startDiv := P0_dvd (show 2 ≤ b1 by omega) (show 1 ≤ b2 by omega)
-  have nextPrime2 : ¬ 43 ∣ PF b1 b2 := (ndvdPF (by norm_num) (by omega))
+  have nextPrime2 : ¬ 43 ∣ PF b1 b2 := (ndvdPF)
   have step2 := grow (show 525 ≤ PF b1 b2 by omega) startDiv
     base.1 base.2 (by norm_num) nextPrime2 (by omega) (by omega) b3
   have lower2 : 525 * 43 ≤ PF b1 b2 * 43 ^ b3 :=
     Nat.mul_le_mul startLE (Nat.le_self_pow (show 0 < b3 by omega).ne' _)
-  have nextPrime3 : ¬ 61 ∣ PF b1 b2 * 43 ^ b3 := (ndvd_mul2 (by norm_num) (ndvdPF (by norm_num) (by omega)) (ndvd_pow (by norm_num) (by norm_num) (by omega)))
+  have nextPrime3 : ¬ 61 ∣ PF b1 b2 * 43 ^ b3 := (ndvd_mul2 (ndvdPF) (ndvd_pow (by norm_num) (by norm_num)))
   have step3 := grow (show 525 ≤ PF b1 b2 * 43 ^ b3 by omega) (startDiv.mul_right _)
     step2.1 step2.2 (by norm_num) nextPrime3 (by omega) (by omega) b4
   have lower3 : 22575 * 61 ≤ PF b1 b2 * 43 ^ b3 * 61 ^ b4 :=
     Nat.mul_le_mul lower2 (Nat.le_self_pow (show 0 < b4 by omega).ne' _)
-  have nextPrime4 : ¬ 97 ∣ PF b1 b2 * 43 ^ b3 * 61 ^ b4 := (ndvd_mul2 (by norm_num) (ndvd_mul2 (by norm_num) (ndvdPF (by norm_num) (by omega)) (ndvd_pow (by norm_num) (by norm_num) (by omega))) (ndvd_pow (by norm_num) (by norm_num) (by omega)))
+  have nextPrime4 : ¬ 97 ∣ PF b1 b2 * 43 ^ b3 * 61 ^ b4 := (ndvd_mul2 (ndvd_mul2 (ndvdPF) (ndvd_pow (by norm_num) (by norm_num))) (ndvd_pow (by norm_num) (by norm_num)))
   have step4 := grow (show 525 ≤ PF b1 b2 * 43 ^ b3 * 61 ^ b4 by omega) ((startDiv.mul_right _).mul_right _)
     step3.1 step3.2 (by norm_num) nextPrime4 (by omega) (by omega) b5
   have lower4 : 1377075 * 97 ≤ PF b1 b2 * 43 ^ b3 * 61 ^ b4 * 97 ^ b5 :=
@@ -2469,7 +2337,7 @@ private theorem closeBranch {b1 b2 b3 b4 b5 p1 e1 p2 e2 p3 e3 : ℕ}
     rw [sigPF]
   rw [← sigma] at cert
   have cp1 : ¬ p1 ∣ A :=
-    (ndvd_mul2 hp1 (ndvd_mul2 hp1 (ndvd_mul2 hp1 (ndvdPF hp1 (by omega)) (ndvd_pow hp1 (by norm_num) (by omega))) (ndvd_pow hp1 (by norm_num) (by omega))) (ndvd_pow hp1 (by norm_num) (by omega)))
+    (ndvd_mul2 (ndvd_mul2 (ndvd_mul2 (ndvdPF hp1) (ndvd_pow hp1 (by norm_num)) hp1) (ndvd_pow hp1 (by norm_num)) hp1) (ndvd_pow hp1 (by norm_num)) hp1)
   have cap1 : A * p1 ^ 3 < 10 ^ 21 := by
     rw [show A * p1 ^ 3 = A * p1 * p1 * p1 by ring]
     exact lt_of_le_of_lt (by gcongr <;> omega) hlt
@@ -2480,7 +2348,7 @@ private theorem closeBranch {b1 b2 b3 b4 b5 p1 e1 p2 e2 p3 e3 : ℕ}
     Nat.mul_le_mul le0 (by omega)
   have da1 : 525 ∣ A * p1 ^ e1 := da0.mul_right _
   have cp2 : ¬ p2 ∣ A * p1 ^ e1 :=
-    (ndvd_mul2 hp2 (ndvd_mul2 hp2 (ndvd_mul2 hp2 (ndvd_mul2 hp2 (ndvdPF hp2 (by omega)) (ndvd_pow hp2 (by norm_num) (by omega))) (ndvd_pow hp2 (by norm_num) (by omega))) (ndvd_pow hp2 (by norm_num) (by omega))) (ndvd_pow hp2 hp1 (by omega)))
+    (ndvd_mul2 (ndvd_mul2 (ndvd_mul2 (ndvd_mul2 (ndvdPF hp2) (ndvd_pow hp2 (by norm_num)) hp2) (ndvd_pow hp2 (by norm_num)) hp2) (ndvd_pow hp2 (by norm_num)) hp2) (ndvd_pow hp2 hp1) hp2)
   have cap2 : A * p1 ^ e1 * p2 ^ 2 < 10 ^ 21 := by
     rw [show A * p1 ^ e1 * p2 ^ 2 = A * p1 ^ e1 * p2 * p2 by ring]
     exact lt_of_le_of_lt (by gcongr <;> omega) hlt
@@ -2491,7 +2359,7 @@ private theorem closeBranch {b1 b2 b3 b4 b5 p1 e1 p2 e2 p3 e3 : ℕ}
     Nat.mul_le_mul le1 (by omega)
   have da2 : 525 ∣ A * p1 ^ e1 * p2 ^ e2 := da1.mul_right _
   have cp3 : ¬ p3 ∣ A * p1 ^ e1 * p2 ^ e2 :=
-    (ndvd_mul2 hp3 (ndvd_mul2 hp3 (ndvd_mul2 hp3 (ndvd_mul2 hp3 (ndvd_mul2 hp3 (ndvdPF hp3 (by omega)) (ndvd_pow hp3 (by norm_num) (by omega))) (ndvd_pow hp3 (by norm_num) (by omega))) (ndvd_pow hp3 (by norm_num) (by omega))) (ndvd_pow hp3 hp1 (by omega))) (ndvd_pow hp3 hp2 (by omega)))
+    (ndvd_mul2 (ndvd_mul2 (ndvd_mul2 (ndvd_mul2 (ndvd_mul2 (ndvdPF hp3) (ndvd_pow hp3 (by norm_num)) hp3) (ndvd_pow hp3 (by norm_num)) hp3) (ndvd_pow hp3 (by norm_num)) hp3) (ndvd_pow hp3 hp1) hp3) (ndvd_pow hp3 hp2) hp3)
   rcases cert with early | tailOK
   · simp only [gtest, Bool.or_eq_true, Bool.and_eq_true, nle_eq, decide_eq_true_eq] at early
     rcases early with full | ⟨hg, holes⟩
@@ -2505,8 +2373,8 @@ private theorem closeBranch {b1 b2 b3 b4 b5 p1 e1 p2 e2 p3 e3 : ℕ}
     · have carried1 := carry (e := e1) hp1 cp1 (Nat.gcd_dvd_left (∑ d ∈ A.divisors, d) (2 * A))
         (Nat.gcd_dvd_right _ _)
       have carried2 := carry (e := e2) hp2 cp2 carried1.1 carried1.2
-      have valid1 := residue_mul (e := e1) hp1 cp1 (by omega) holes
-      have valid2 := residue_mul (e := e2) hp2 cp2 (by omega) valid1
+      have valid1 := residue_mul (e := e1) hp1 cp1 holes
+      have valid2 := residue_mul (e := e2) hp2 cp2 valid1
       exact hw.2 (finish (show 525 ≤ A * p1 ^ e1 * p2 ^ e2 by omega) da2
         interval2.1 interval2.2 hp3 cp3 (by omega) he3
         carried2.1 carried2.2 hg valid2 hw.1 hd)
@@ -2552,10 +2420,8 @@ private theorem localProof : localGoal := by
 
 end At2
 
-
 end OddWeirdDual4017
 
 theorem OMA.solution : OMA.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_H1_R2_H3_R1_H4_R2_H3_R2_H3_R1_H3_R2_H2_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H4_R1_H1_R1.H2 := by
   exact ⟨OddWeirdDual4017.At1.localProof, OddWeirdDual4017.At2.localProof⟩
-
 

@@ -1,10 +1,8 @@
 import OMAReductions.R_wp_hadwiger_conjecture_R1_H2_R1_H1_R2
 
 -- Proof of wp-hadwiger-conjecture.R1.H2.R1.H1.R2.H4
--- Credit: @barangaroo
 -- Proof: https://doi.org/10.5281/zenodo.24734429; builds on the Lean formalization of arXiv:2611.32334
 -- Three-opposite-pair illumination and 6-homothet covering from shadow variation < 12.
-
 
 section
 open Set Metric MeasureTheory
@@ -23,14 +21,6 @@ abbrev S2 := Metric.sphere (0 : R3) 1
 /-- Definition 2.1: A convex body in `ℝ³` is a compact convex set with nonempty interior. -/
 def IsConvexBody (K : Set R3) : Prop :=
   IsCompact K ∧ Convex ℝ K ∧ (interior K).Nonempty
-
-/-- Definition 2.3 (standard cube): `[-1, 1]³ ⊂ ℝ³`. -/
-def unitCube : Set R3 :=
-  {x : R3 | ∀ i : Fin 3, |x i| ≤ 1}
-
-/-- Definition 2.3: A parallelepiped is an invertible affine image of `[-1, 1]³`. -/
-def IsParallelepiped (K : Set R3) : Prop :=
-  ∃ (A : R3 ≃L[ℝ] R3) (b : R3), K = (fun x => A x + b) '' unitCube
 
 /-- Definition 2.4: `u ∈ ℝ³ \ {0}` illuminates `x ∈ ∂K` if `x + t u ∈ int(K)` for some `t > 0`. -/
 def Illuminates (K : Set R3) (u x : R3) : Prop :=
@@ -131,28 +121,6 @@ structure IrredundantPolytope where
   irredundant : ∀ i : Fin M,
     ∃ x : R3, (∀ j, j ≠ i → inner ℝ (n j) x ≤ b j) ∧ b i < inner ℝ (n i) x
 
-/-- Underlying subset `P = ⋂_i {x : ⟨n_i, x⟩ ≤ b_i}` of an irredundant polytope. -/
-def IrredundantPolytope.carrier (P : IrredundantPolytope) : Set R3 :=
-  {x : R3 | ∀ i, inner ℝ (P.n i) x ≤ P.b i}
-
-/-- Face intersection `e_{ij} = P ∩ {⟨n_i, x⟩ = b_i, ⟨n_j, x⟩ = b_j}`. -/
-def IrredundantPolytope.edgeSegment (P : IrredundantPolytope) (i j : Fin P.M) : Set R3 :=
-  P.carrier ∩ {x : R3 | inner ℝ (P.n i) x = P.b i ∧ inner ℝ (P.n j) x = P.b j}
-
-/-- Predicate that `(i, j)` (`i < j`) defines a nondegenerate edge `[p, q]` of `P`. -/
-def IrredundantPolytope.IsEdge (P : IrredundantPolytope) (i j : Fin P.M) : Prop :=
-  i < j ∧ ∃ p q : R3, p ≠ q ∧ P.edgeSegment i j = segment ℝ p q
-
-/-- Exterior dihedral angle `θ(e) = arccos ⟨n_i, n_j⟩`. -/
-noncomputable def IrredundantPolytope.dihedralAngle (P : IrredundantPolytope) (i j : Fin P.M) : ℝ :=
-  Real.arccos (inner ℝ (P.n i) (P.n j))
-
-/-- Generic directions `G(P) ⊆ S²` not orthogonal to any facet normal or parallel to any edge. -/
-def IrredundantPolytope.goodDirs (P : IrredundantPolytope) : Set S2 :=
-  {w : S2 | (∀ i : Fin P.M, inner ℝ (P.n i) w.1 ≠ 0) ∧
-    ∀ i j : Fin P.M, ∀ p q : R3, P.IsEdge i j → P.edgeSegment i j = segment ℝ p q →
-      ¬ ∃ t : ℝ, q - p = t • w.1}
-
 end
 
 end Hadwiger3D
@@ -211,54 +179,6 @@ theorem convexBody_closure_interior {C : Set R3} (hC : IsConvexBody C) :
 theorem convexBody_frontier_eq {C : Set R3} (hC : IsConvexBody C) :
     frontier C = C \ interior C := by
   rw [frontier, hC.isClosed.closure_eq]
-
-/-- Lemma 2.11(ii) (compactness & nonemptiness of frontier): For a convex body `C`,
-`frontier C` is compact and nonempty. -/
-theorem convexBody_frontier_compact_nonempty {C : Set R3} (hC : IsConvexBody C) :
-    IsCompact (frontier C) ∧ (frontier C).Nonempty := by
-  refine ⟨hC.isCompact.of_isClosed_subset isClosed_frontier (by rw [convexBody_frontier_eq hC]; exact sdiff_subset), ?_⟩
-  by_contra hne
-  rw [not_nonempty_iff_eq_empty] at hne
-  have hopen : IsOpen C := by
-    have hsub : C ⊆ interior C := by
-      intro x hx
-      by_contra hnot
-      have : x ∈ frontier C := by
-        rw [convexBody_frontier_eq hC]
-        exact ⟨hx, hnot⟩
-      rw [hne] at this
-      exact this
-    exact interior_eq_iff_isOpen.mp (subset_antisymm interior_subset hsub)
-  have hclopen : IsClopen C := ⟨hC.isClosed, hopen⟩
-  rcases isClopen_iff.mp hclopen with hCempty | hCuniv
-  · exact hC.nonempty.ne_empty hCempty
-  · obtain ⟨R, hR⟩ := hC.isBounded.subset_closedBall (0 : R3)
-    let e0 : R3 := EuclideanSpace.single 0 1
-    have he0 : ‖e0‖ = 1 := by simp [e0]
-    let y : R3 := (|R| + 1) • e0
-    have hy : y ∈ C := by rw [hCuniv]; trivial
-    have hle : ‖y‖ ≤ R := by
-      simpa [Metric.mem_closedBall, dist_zero_right] using hR hy
-    have hy_norm : ‖y‖ = |R| + 1 := by
-      rw [norm_smul, Real.norm_eq_abs, abs_of_pos (by positivity), he0, mul_one]
-    linarith [le_abs_self R]
-
-/-- Invertible affine image of a convex body is a convex body. -/
-theorem IsConvexBody.affine_image {K : Set R3} (hK : IsConvexBody K)
-    (A : R3 ≃L[ℝ] R3) (b : R3) :
-    IsConvexBody ((fun x => A x + b) '' K) := by
-  let f : R3 ≃ₜ R3 := A.toHomeomorph.trans (Homeomorph.addRight b)
-  have hf_eq : (fun x => A x + b) = f := rfl
-  refine ⟨hK.isCompact.image f.continuous, ?_, ?_⟩
-  · have hlin : Convex ℝ (A '' K) := hK.convex.linear_image A.toLinearMap
-    simpa [Set.image_image, Function.comp, add_comm] using hlin.translate b
-  · rw [hf_eq, ← f.image_interior]
-    exact hK.interior_nonempty.image f
-
-/-- Translation of a convex body is a convex body. -/
-theorem IsConvexBody.translate {K : Set R3} (hK : IsConvexBody K) (b : R3) :
-    IsConvexBody ((fun x => x + b) '' K) := by
-  simpa using hK.affine_image (ContinuousLinearEquiv.refl ℝ R3) b
 
 /-! ### Separation and supporting hyperplanes (Lemma 2.12) -/
 
@@ -428,18 +348,6 @@ theorem convexBody_gauge_smul_of_nonneg (C : Set R3) {α : ℝ} (hα : 0 ≤ α)
     gauge C (α • x) = α * gauge C x := by
   simpa [smul_eq_mul] using gauge_smul_of_nonneg (s := C) hα x
 
-/-- Lemma 2.13(i) (Lipschitz continuity): if `ball 0 r ⊆ C`, then `gauge C` is `(1 / r)`-Lipschitz. -/
-theorem convexBody_gauge_lipschitz {C : Set R3} (hC : IsConvexBody C) {r : ℝ} (hr : 0 < r)
-    (hball : Metric.ball (0 : R3) r ⊆ C) (x y : R3) :
-    |gauge C x - gauge C y| ≤ (1 / r) * ‖x - y‖ := by
-  let r' : ℝ≥0 := ⟨r, hr.le⟩
-  have hr' : (0 : ℝ≥0) < r' := hr
-  have hlip : LipschitzWith r'⁻¹ (gauge C) := hC.convex.lipschitzWith_gauge hr' hball
-  have hdist := hlip.dist_le_mul x y
-  rw [Real.dist_eq, dist_eq_norm, NNReal.coe_inv] at hdist
-  change |gauge C x - gauge C y| ≤ r⁻¹ * ‖x - y‖ at hdist
-  simpa [one_div] using hdist
-
 /-- Continuity of `gauge C` for a convex body with `0 ∈ interior C`. -/
 theorem convexBody_gauge_continuous {C : Set R3} (hC : IsConvexBody C)
     (h0 : (0 : R3) ∈ interior C) : Continuous (gauge C) :=
@@ -490,11 +398,6 @@ theorem gauge_neg_of_symm {C : Set R3} (hsymm : ∀ x, x ∈ C ↔ -x ∈ C) (x 
     gauge C (-x) = gauge C x :=
   gauge_neg (fun y hy => (hsymm y).mp hy) x
 
-/-- Difference symmetry of the gauge for centrally symmetric sets. -/
-theorem gauge_sub_symm {C : Set R3} (hsymm : ∀ x, x ∈ C ↔ -x ∈ C) (x y : R3) :
-    gauge C (x - y) = gauge C (y - x) := by
-  rw [← neg_sub y x, gauge_neg_of_symm hsymm]
-
 /-! ### Halved difference body (Lemma 2.13(iii)) -/
 
 /-- `halvedDiff K` as the image of `K × K` under `(x, y) ↦ ½ (x - y)`. -/
@@ -507,20 +410,6 @@ lemma halvedDiff_eq_image (K : Set R3) :
     exact ⟨x, y, ⟨hx, hy⟩, rfl⟩
   · rintro ⟨x, y, ⟨hx, hy⟩, rfl⟩
     exact ⟨x, hx, y, hy, rfl⟩
-
-/-- `halvedDiff K` is centrally symmetric. -/
-theorem halvedDiff_symm (K : Set R3) (z : R3) :
-    z ∈ halvedDiff K ↔ -z ∈ halvedDiff K := by
-  constructor
-  · rintro ⟨x, hx, y, hy, rfl⟩
-    refine ⟨y, hy, x, hx, ?_⟩
-    rw [← smul_neg, neg_sub]
-  · rintro ⟨x, hx, y, hy, h⟩
-    refine ⟨y, hy, x, hx, ?_⟩
-    have h' : z = -((1 / 2 : ℝ) • (x - y)) := by
-      have := congrArg Neg.neg h
-      simpa using this
-    rw [h', ← smul_neg, neg_sub]
 
 /-- `0 ∈ interior (halvedDiff K)` for any convex body `K`. -/
 theorem zero_mem_interior_halvedDiff {K : Set R3} (hK : IsConvexBody K) :
@@ -561,21 +450,6 @@ theorem halvedDiff_isConvexBody {K : Set R3} (hK : IsConvexBody K) :
   · rw [himg]
     exact (hK.convex.prod hK.convex).linear_image L
 
-/-- Symmetry of the gauge of `halvedDiff K`. -/
-theorem gauge_halvedDiff_neg (K : Set R3) (x : R3) :
-    gauge (halvedDiff K) (-x) = gauge (halvedDiff K) x :=
-  gauge_neg_of_symm (halvedDiff_symm K) x
-
-/-- Difference symmetry of the gauge of `halvedDiff K`. -/
-theorem gauge_halvedDiff_sub_symm (K : Set R3) (x y : R3) :
-    gauge (halvedDiff K) (x - y) = gauge (halvedDiff K) (y - x) :=
-  gauge_sub_symm (halvedDiff_symm K) x y
-
-/-- Positivity of `gauge (halvedDiff K)` on nonzero vectors. -/
-theorem gauge_halvedDiff_pos {K : Set R3} (hK : IsConvexBody K) {x : R3} (hx : x ≠ 0) :
-    0 < gauge (halvedDiff K) x :=
-  gauge_pos_of_ne_zero (halvedDiff_isConvexBody hK) (zero_mem_interior_halvedDiff hK) hx
-
 /-- Definiteness of `gauge (halvedDiff K)`. -/
 theorem gauge_halvedDiff_eq_zero_iff {K : Set R3} (hK : IsConvexBody K) (x : R3) :
     gauge (halvedDiff K) x = 0 ↔ x = 0 :=
@@ -586,17 +460,6 @@ theorem gauge_halvedDiff_eq_zero_iff {K : Set R3} (hK : IsConvexBody K) (x : R3)
 lemma supportFn_bddAbove {C : Set R3} (hC : IsCompact C) (u : R3) :
     BddAbove ((fun x : R3 => inner ℝ x u) '' C) :=
   (hC.image (continuous_id.inner continuous_const)).bddAbove
-
-/-- For a nonempty compact set `C`, the support function `supportFn C u` is attained on `C`. -/
-theorem exists_mem_supportFn_eq {C : Set R3} (hC : IsCompact C) (hCne : C.Nonempty) (u : R3) :
-    ∃ x ∈ C, inner ℝ x u = supportFn C u := by
-  have hcont : Continuous (fun x : R3 => inner ℝ x u) := continuous_id.inner continuous_const
-  obtain ⟨x, hxC, hxmax⟩ := hC.exists_isMaxOn hCne hcont.continuousOn
-  refine ⟨x, hxC, le_antisymm ?_ ?_⟩
-  · exact le_csSup (supportFn_bddAbove hC u) (mem_image_of_mem _ hxC)
-  · refine csSup_le (hCne.image _) ?_
-    rintro _ ⟨y, hyC, rfl⟩
-    exact hxmax hyC
 
 /-- Every point `x ∈ C` satisfies `⟨x, u⟩ ≤ supportFn C u`. -/
 theorem inner_le_supportFn {C : Set R3} (hC : IsCompact C) {x : R3} (hx : x ∈ C) (u : R3) :
@@ -614,141 +477,6 @@ theorem supportFn_le_iff {C : Set R3} (hC : IsCompact C) (hCne : C.Nonempty) (u 
     rintro _ ⟨x, hx, rfl⟩
     exact h x hx
 
-/-- Monotonicity of the support function with respect to set inclusion. -/
-theorem supportFn_mono {C₁ C₂ : Set R3} (hC₁ne : C₁.Nonempty) (hC₂ : IsCompact C₂)
-    (hsub : C₁ ⊆ C₂) (u : R3) :
-    supportFn C₁ u ≤ supportFn C₂ u := by
-  refine csSup_le (hC₁ne.image _) ?_
-  rintro _ ⟨x, hx, rfl⟩
-  exact inner_le_supportFn hC₂ (hsub hx) u
-
-/-- Lipschitz continuity of the support function of a nonempty compact set. -/
-theorem supportFn_continuous {C : Set R3} (hC : IsCompact C) (hCne : C.Nonempty) :
-    Continuous (supportFn C) := by
-  obtain ⟨R₀, hR₀⟩ := hC.isBounded.subset_closedBall (0 : R3)
-  let R : ℝ := max R₀ 0
-  have hR_nonneg : 0 ≤ R := le_max_right R₀ 0
-  have hbound : ∀ x ∈ C, ‖x‖ ≤ R := by
-    intro x hx
-    have hle : ‖x‖ ≤ R₀ := by simpa [Metric.mem_closedBall, dist_zero_right] using hR₀ hx
-    exact hle.trans (le_max_left R₀ 0)
-  let R_nn : ℝ≥0 := ⟨R, hR_nonneg⟩
-  have hlip : LipschitzWith R_nn (supportFn C) := by
-    refine LipschitzWith.of_dist_le_mul fun u v => ?_
-    rw [Real.dist_eq, dist_eq_norm]
-    change |supportFn C u - supportFn C v| ≤ R * ‖u - v‖
-    have hstep : ∀ a b : R3, supportFn C a - supportFn C b ≤ R * ‖a - b‖ := by
-      intro a b
-      obtain ⟨x, hxC, hxa⟩ := exists_mem_supportFn_eq hC hCne a
-      have hxb : inner ℝ x b ≤ supportFn C b := inner_le_supportFn hC hxC b
-      have hdiff : inner ℝ x a - inner ℝ x b = inner ℝ x (a - b) := by rw [inner_sub_right]
-      have hcs : inner ℝ x (a - b) ≤ ‖x‖ * ‖a - b‖ := real_inner_le_norm x (a - b)
-      calc supportFn C a - supportFn C b
-          ≤ inner ℝ x a - inner ℝ x b := by linarith
-        _ = inner ℝ x (a - b) := hdiff
-        _ ≤ ‖x‖ * ‖a - b‖ := hcs
-        _ ≤ R * ‖a - b‖ := mul_le_mul_of_nonneg_right (hbound x hxC) (norm_nonneg _)
-    rw [abs_le]
-    refine ⟨?_, hstep u v⟩
-    have := hstep v u
-    rw [norm_sub_rev] at this
-    linarith
-  exact hlip.continuous
-
-/-- Support function of the halved difference body `½(K - K)`. -/
-theorem supportFn_halvedDiff {K : Set R3} (hK : IsCompact K) (hKne : K.Nonempty) (u : R3) :
-    supportFn (halvedDiff K) u = (supportFn K u + supportFn K (-u)) / 2 := by
-  have hS_compact : IsCompact (halvedDiff K) := by
-    rw [halvedDiff_eq_image]
-    exact (hK.prod hK).image
-      (((continuous_const : Continuous fun _ : R3 × R3 => (1 / 2 : ℝ))).smul
-        (continuous_fst.sub continuous_snd))
-  have hSne : (halvedDiff K).Nonempty := by
-    obtain ⟨x, hx⟩ := hKne
-    exact ⟨0, x, hx, x, hx, by simp⟩
-  apply le_antisymm
-  · rw [supportFn_le_iff hS_compact hSne]
-    rintro z ⟨x, hx, y, hy, rfl⟩
-    rw [inner_smul_left]
-    simp only [RCLike.conj_to_real]
-    rw [inner_sub_left]
-    have hx' : inner ℝ x u ≤ supportFn K u := inner_le_supportFn hK hx u
-    have hy' : -inner ℝ y u ≤ supportFn K (-u) := by
-      rw [← inner_neg_right]
-      exact inner_le_supportFn hK hy (-u)
-    linarith
-  · obtain ⟨x, hx, hxu⟩ := exists_mem_supportFn_eq hK hKne u
-    obtain ⟨y, hy, hyu⟩ := exists_mem_supportFn_eq hK hKne (-u)
-    have hz : (1 / 2 : ℝ) • (x - y) ∈ halvedDiff K := ⟨x, hx, y, hy, rfl⟩
-    have hle := inner_le_supportFn hS_compact hz u
-    rw [inner_smul_left] at hle
-    simp only [RCLike.conj_to_real] at hle
-    rw [inner_sub_left] at hle
-    have hyu' : inner ℝ y u = -supportFn K (-u) := by
-      rw [← hyu, inner_neg_right, neg_neg]
-    linarith
-
-/-- Positive homogeneity of the support function. -/
-theorem supportFn_smul_nonneg {C : Set R3} (hC : IsCompact C) (hCne : C.Nonempty)
-    {α : ℝ} (hα : 0 ≤ α) (u : R3) :
-    supportFn C (α • u) = α * supportFn C u := by
-  apply le_antisymm
-  · rw [supportFn_le_iff hC hCne]
-    intro x hx
-    rw [inner_smul_right]
-    exact mul_le_mul_of_nonneg_left (inner_le_supportFn hC hx u) hα
-  · obtain ⟨x, hx, hxu⟩ := exists_mem_supportFn_eq hC hCne u
-    have hle := inner_le_supportFn hC hx (α • u)
-    rw [inner_smul_right, hxu] at hle
-    exact hle
-
-/-- Subadditivity of the support function. -/
-theorem supportFn_add_le {C : Set R3} (hC : IsCompact C) (hCne : C.Nonempty) (u v : R3) :
-    supportFn C (u + v) ≤ supportFn C u + supportFn C v := by
-  rw [supportFn_le_iff hC hCne]
-  intro x hx
-  rw [inner_add_right]
-  exact add_le_add (inner_le_supportFn hC hx u) (inner_le_supportFn hC hx v)
-
-/-- If `supportFn C₁ ≤ supportFn C₂` everywhere and `C₂` is compact and convex, then `C₁ ⊆ C₂`. -/
-theorem subset_of_supportFn_le {C₁ C₂ : Set R3} (hC₁ : IsCompact C₁)
-    (hC₂ : IsCompact C₂) (hC₂ne : C₂.Nonempty) (hC₂conv : Convex ℝ C₂)
-    (hle : ∀ u : R3, supportFn C₁ u ≤ supportFn C₂ u) :
-    C₁ ⊆ C₂ := by
-  intro y₀ hy₀
-  by_contra hnot
-  obtain ⟨w, hw_ne, hsep⟩ :=
-    exists_strict_separating_vector hC₂ne hC₂.isClosed hC₂conv hnot
-  have h2 : supportFn C₂ w ≤ inner ℝ y₀ w - ‖w‖ ^ 2 := by
-    rw [supportFn_le_iff hC₂ hC₂ne]
-    intro q hq
-    rw [real_inner_comm w q, real_inner_comm w y₀]
-    exact hsep q hq
-  have h1 : inner ℝ y₀ w ≤ supportFn C₁ w := inner_le_supportFn hC₁ hy₀ w
-  have hw_pos : 0 < ‖w‖ ^ 2 := sq_pos_of_pos (norm_pos_iff.mpr hw_ne)
-  linarith [hle w]
-
-/-- Two nonempty compact convex sets with equal support functions are equal. -/
-theorem eq_of_supportFn_eq {C₁ C₂ : Set R3}
-    (hC₁ : IsCompact C₁) (hC₁ne : C₁.Nonempty) (hC₁conv : Convex ℝ C₁)
-    (hC₂ : IsCompact C₂) (hC₂ne : C₂.Nonempty) (hC₂conv : Convex ℝ C₂)
-    (heq : ∀ u : R3, supportFn C₁ u = supportFn C₂ u) :
-    C₁ = C₂ :=
-  subset_antisymm
-    (subset_of_supportFn_le hC₁ hC₂ hC₂ne hC₂conv fun u => (heq u).le)
-    (subset_of_supportFn_le hC₂ hC₁ hC₁ne hC₁conv fun u => (heq u).ge)
-
-/-- At a boundary point `x₀` with outward unit normal `n`, `supportFn C n = ⟨x₀, n⟩`. -/
-theorem supportFn_eq_of_supporting_normal {C : Set R3} (hC : IsCompact C) {x₀ n : R3}
-    (hx₀ : x₀ ∈ C) (hsup : ∀ x ∈ C, inner ℝ n x ≤ inner ℝ n x₀) :
-    supportFn C n = inner ℝ x₀ n := by
-  apply le_antisymm
-  · rw [supportFn_le_iff hC ⟨x₀, hx₀⟩]
-    intro x hx
-    rw [real_inner_comm n x, real_inner_comm n x₀]
-    exact hsup x hx
-  · exact inner_le_supportFn hC hx₀ n
-
 end
 
 end Hadwiger3D
@@ -764,298 +492,7 @@ noncomputable section
 
 /-! ### Equivalence of illumination and covering (Proposition 2.14) -/
 
-/-- Helper: finite infimum of continuous real-valued functions on a nonempty finset is continuous. -/
-private lemma continuous_finset_inf' {α ι : Type*} [TopologicalSpace α]
-    (s : Finset ι) (hs : s.Nonempty) (f : ι → α → ℝ) (hf : ∀ i ∈ s, Continuous (f i)) :
-    Continuous (fun x => s.inf' hs (fun i => f i x)) := by
-  classical
-  induction hs using Finset.Nonempty.cons_induction with
-  | singleton a =>
-    simpa using hf a (Finset.mem_singleton_self a)
-  | cons a s ha hs ih =>
-    have hcont_a : Continuous (f a) := hf a (Finset.mem_cons_self a s)
-    have hcont_s : Continuous (fun x => s.inf' hs (fun i => f i x)) :=
-      ih fun i hi => hf i (Finset.mem_cons.mpr (Or.inr hi))
-    have heq : (fun x => (s.cons a ha).inf' (Finset.cons_nonempty ha) (fun i => f i x)) =
-        fun x => min (f a x) (s.inf' hs (fun i => f i x)) := by
-      ext x
-      rw [Finset.inf'_cons]
-    rw [heq]
-    exact hcont_a.min hcont_s
-
-/-- Proposition 2.14 ((iv) ⇒ (iii)): If `u : Fin m → ℝ³` (`m > 0`) illuminates `∂K`, then
-`K` is covered by `m` translates of `int(K)`. -/
-theorem exists_interior_translate_cover_of_illuminatesBoundary
-    {K : Set R3} (hK : IsConvexBody K) {m : ℕ} (hm : 0 < m) {u : Fin m → R3}
-    (hillum : IlluminatesBoundary K u) :
-    ∃ w : Fin m → R3, K ⊆ ⋃ i : Fin m, (fun x => x + w i) '' interior K := by
-  let W : ℕ → Set R3 := fun n =>
-    ⋃ i : Fin m, (fun x : R3 => x + ((1 : ℝ) / ((n : ℝ) + 1)) • u i) ⁻¹' interior K
-  have hW_open : ∀ n : ℕ, IsOpen (W n) := fun n =>
-    isOpen_iUnion fun i => isOpen_interior.preimage (continuous_id.add continuous_const)
-  have hW_mono : ∀ {n N : ℕ}, n ≤ N → ∀ {x : R3}, x ∈ K → x ∈ W n → x ∈ W N := by
-    intro n N hnN x hxK hxW
-    simp only [W, mem_iUnion, mem_preimage] at hxW ⊢
-    obtain ⟨i, hi⟩ := hxW
-    refine ⟨i, ?_⟩
-    have hn_pos : (0 : ℝ) < (n : ℝ) + 1 := by positivity
-    have hN_pos : (0 : ℝ) < (N : ℝ) + 1 := by positivity
-    let θ : ℝ := ((n : ℝ) + 1) / ((N : ℝ) + 1)
-    have hθ0 : 0 < θ := div_pos hn_pos hN_pos
-    have hθ1 : θ ≤ 1 := by
-      rw [div_le_one hN_pos]
-      exact_mod_cast Nat.add_le_add_right hnN 1
-    have hcombo : (1 - θ) • x + θ • (x + ((1 : ℝ) / ((n : ℝ) + 1)) • u i) =
-        x + ((1 : ℝ) / ((N : ℝ) + 1)) • u i := by
-      rw [smul_add, ← add_assoc, ← add_smul, sub_add_cancel, one_smul, smul_smul]
-      congr 2
-      dsimp only [θ]
-      field_simp [hn_pos.ne', hN_pos.ne']
-    rw [← hcombo]
-    exact convex_interior_segment_of_mem hK.convex hi hxK hθ0 hθ1
-  have hcover : K ⊆ ⋃ n : ℕ, W n := by
-    intro x hxK
-    rw [mem_iUnion]
-    by_cases hxint : x ∈ interior K
-    · let i₀ : Fin m := ⟨0, hm⟩
-      obtain ⟨ρ, hρ, hball⟩ := Metric.mem_nhds_iff.mp (mem_interior_iff_mem_nhds.mp hxint)
-      obtain ⟨n, hn⟩ := exists_nat_gt (‖u i₀‖ / ρ)
-      refine ⟨n, ?_⟩
-      simp only [W, mem_iUnion, mem_preimage]
-      refine ⟨i₀, ?_⟩
-      have hn_pos : (0 : ℝ) < (n : ℝ) + 1 := by positivity
-      have hdist : dist (x + ((1 : ℝ) / ((n : ℝ) + 1)) • u i₀) x < ρ := by
-        rw [dist_eq_norm, add_sub_cancel_left, norm_smul, Real.norm_eq_abs,
-          abs_of_pos (div_pos one_pos hn_pos), one_div]
-        have hlt : ‖u i₀‖ / ρ < (n : ℝ) + 1 := hn.trans (lt_add_one _)
-        have hmul : ‖u i₀‖ < ((n : ℝ) + 1) * ρ := (div_lt_iff₀ hρ).mp hlt
-        rw [inv_mul_lt_iff₀ hn_pos]
-        linarith
-      exact interior_maximal hball isOpen_ball (Metric.mem_ball.mpr hdist)
-    · have hxfr : x ∈ frontier K := by
-        rw [convexBody_frontier_eq hK]
-        exact ⟨hxK, hxint⟩
-      obtain ⟨i, _, t, ht, hxt⟩ := hillum x hxfr
-      obtain ⟨n, hn⟩ := exists_nat_gt (1 / t)
-      refine ⟨n, ?_⟩
-      simp only [W, mem_iUnion, mem_preimage]
-      refine ⟨i, ?_⟩
-      have hn_pos : (0 : ℝ) < (n : ℝ) + 1 := by positivity
-      have hs_lt_t : (1 : ℝ) / ((n : ℝ) + 1) < t := by
-        have h1 : 1 / t < (n : ℝ) + 1 := hn.trans (lt_add_one _)
-        have h2 : 1 < ((n : ℝ) + 1) * t := (div_lt_iff₀ ht).mp h1
-        rw [div_lt_iff₀ hn_pos]
-        linarith
-      let θ : ℝ := ((1 : ℝ) / ((n : ℝ) + 1)) / t
-      have hθ0 : 0 < θ := div_pos (div_pos one_pos hn_pos) ht
-      have hθ1 : θ ≤ 1 := (div_le_one ht).mpr hs_lt_t.le
-      have hcombo : (1 - θ) • x + θ • (x + t • u i) =
-          x + ((1 : ℝ) / ((n : ℝ) + 1)) • u i := by
-        rw [smul_add, ← add_assoc, ← add_smul, sub_add_cancel, one_smul, smul_smul]
-        congr 2
-        dsimp only [θ]
-        field_simp [ht.ne', hn_pos.ne']
-      rw [← hcombo]
-      exact convex_interior_segment_of_mem hK.convex hxt hxK hθ0 hθ1
-  obtain ⟨s, hs⟩ := hK.isCompact.elim_finite_subcover W hW_open hcover
-  let N : ℕ := s.sup id
-  refine ⟨fun i => -(((1 : ℝ) / ((N : ℝ) + 1)) • u i), ?_⟩
-  intro x hxK
-  have hx_union := hs hxK
-  simp only [mem_iUnion, exists_prop] at hx_union
-  obtain ⟨n, hns, hxn⟩ := hx_union
-  have hxN : x ∈ W N := hW_mono (Finset.le_sup (f := id) hns) hxK hxn
-  simp only [W, mem_iUnion, mem_preimage] at hxN
-  obtain ⟨i, hi⟩ := hxN
-  rw [mem_iUnion]
-  refine ⟨i, x + ((1 : ℝ) / ((N : ℝ) + 1)) • u i, hi, ?_⟩
-  dsimp only
-  abel
-
-/-- Proposition 2.14 ((iii) ⇒ (ii)): If `K` is covered by `m` translates of `int(K)`, then
-`K` is covered by `m` uniform smaller positive homothets `r • K + v i` with `r ∈ (0, 1)`. -/
-theorem covering_of_interior_translate_cover
-    {K : Set R3} (hK : IsConvexBody K) {m : ℕ} (hm : 0 < m) {w : Fin m → R3}
-    (hcov : K ⊆ ⋃ i : Fin m, (fun x => x + w i) '' interior K) :
-    ∃ r : ℝ, 0 < r ∧ r < 1 ∧ ∃ v : Fin m → R3,
-      K ⊆ ⋃ i : Fin m, (fun x => r • x + v i) '' K := by
-  obtain ⟨p₀, hp₀⟩ := hK.interior_nonempty
-  let T : R3 ≃ₜ R3 := Homeomorph.addRight (-p₀)
-  let K₀ : Set R3 := T '' K
-  have hK₀ : IsConvexBody K₀ := by
-    simpa [K₀, T, sub_eq_add_neg] using hK.translate (-p₀)
-  have hK₀_int : interior K₀ = T '' interior K := (T.image_interior K).symm
-  have h0_int : (0 : R3) ∈ interior K₀ := by
-    rw [hK₀_int]
-    exact ⟨p₀, hp₀, by simp [T]⟩
-  have hne_fin : (Finset.univ : Finset (Fin m)).Nonempty := ⟨⟨0, hm⟩, Finset.mem_univ _⟩
-  let f : R3 → ℝ := fun y =>
-    (Finset.univ : Finset (Fin m)).inf' hne_fin (fun i => gauge K₀ (y - w i))
-  have hf_cont : Continuous f := by
-    refine continuous_finset_inf' Finset.univ hne_fin _ fun i _ => ?_
-    exact (convexBody_gauge_continuous hK₀ h0_int).comp (continuous_id.sub continuous_const)
-  have hf_lt_one : ∀ y ∈ K₀, f y < 1 := by
-    rintro y ⟨x, hxK, rfl⟩
-    have hx_cov := hcov hxK
-    rw [mem_iUnion] at hx_cov
-    obtain ⟨i, z, hz_int, hzx⟩ := hx_cov
-    have hmem : T x - w i ∈ interior K₀ := by
-      rw [hK₀_int]
-      refine ⟨z, hz_int, ?_⟩
-      change z + -p₀ = (x + -p₀) - w i
-      dsimp only at hzx
-      rw [← hzx]
-      abel
-    have hlt : gauge K₀ (T x - w i) < 1 := (mem_interior_iff_gauge_lt_one hK₀ h0_int _).mp hmem
-    exact lt_of_le_of_lt (Finset.inf'_le (f := fun j => gauge K₀ (T x - w j)) (Finset.mem_univ i)) hlt
-  obtain ⟨y_max, hy_max_mem, hy_max⟩ :=
-    hK₀.isCompact.exists_isMaxOn hK₀.nonempty hf_cont.continuousOn
-  let r : ℝ := max (1 / 2) (f y_max)
-  have hr0 : 0 < r := lt_of_lt_of_le (by norm_num) (le_max_left _ _)
-  have hr1 : r < 1 := max_lt (by norm_num) (hf_lt_one y_max hy_max_mem)
-  refine ⟨r, hr0, hr1, fun i => w i + (1 - r) • p₀, ?_⟩
-  intro x hxK
-  have hyK₀ : T x ∈ K₀ := mem_image_of_mem T hxK
-  have hfle : f (T x) ≤ r := (hy_max hyK₀).trans (le_max_right _ _)
-  obtain ⟨i, _, hi_eq⟩ := Finset.exists_mem_eq_inf' hne_fin (fun j => gauge K₀ (T x - w j))
-  have hgi : gauge K₀ (T x - w i) ≤ r := by
-    change f (T x) = gauge K₀ (T x - w i) at hi_eq
-    linarith
-  have hscaled : r⁻¹ • (T x - w i) ∈ K₀ := by
-    rw [mem_iff_gauge_le_one hK₀ h0_int,
-      convexBody_gauge_smul_of_nonneg K₀ (inv_nonneg.mpr hr0.le)]
-    calc r⁻¹ * gauge K₀ (T x - w i) ≤ r⁻¹ * r :=
-          mul_le_mul_of_nonneg_left hgi (inv_nonneg.mpr hr0.le)
-      _ = 1 := inv_mul_cancel₀ hr0.ne'
-  obtain ⟨q, hqK, hq_eq⟩ := hscaled
-  rw [mem_iUnion]
-  refine ⟨i, q, hqK, ?_⟩
-  have hmul : r • (q + -p₀) = (x + -p₀) - w i := by
-    change r • T q = T x - w i
-    rw [hq_eq, smul_inv_smul₀ hr0.ne']
-  have hx_eq : x = r • q + (w i + (1 - r) • p₀) := by
-    rw [smul_add, smul_neg] at hmul
-    rw [sub_smul, one_smul]
-    calc x = (x + -p₀ - w i) + w i + p₀ := by abel
-      _ = (r • q + -(r • p₀)) + w i + p₀ := by rw [← hmul]
-      _ = r • q + (w i + (p₀ - r • p₀)) := by abel
-  exact hx_eq.symm
-
-/-- Proposition 2.14: If `K` is a convex body and `u : Fin m → ℝ³` (`0 < m`) illuminates `∂K`,
-then `K` can be covered by `m` uniform smaller positive homothets `r • K + v i` with `r ∈ (0, 1)`. -/
-theorem covering_of_illuminatesBoundary
-    {K : Set R3} (hK : IsConvexBody K) {m : ℕ} (hm : 0 < m) {u : Fin m → R3}
-    (hillum : IlluminatesBoundary K u) :
-    ∃ r : ℝ, 0 < r ∧ r < 1 ∧ ∃ v : Fin m → R3,
-      K ⊆ ⋃ i : Fin m, (fun x => r • x + v i) '' K := by
-  obtain ⟨w, hw⟩ := exists_interior_translate_cover_of_illuminatesBoundary hK hm hillum
-  exact covering_of_interior_translate_cover hK hm hw
-
 /-! ### Affine invariance and parallelepipeds (Lemma 2.15) -/
-
-/-- Lemma 2.15(i) (fixed ratio): covering `(fun x => A x + b) '' K` by `m` homothets of ratio `r`
-implies covering `K` by `m` homothets of the same ratio `r`. -/
-theorem covering_affine_invariant_fixed_ratio
-    {K : Set R3} (A : R3 ≃L[ℝ] R3) (b : R3) {m : ℕ} {r : ℝ} {v : Fin m → R3}
-    (hcov : (fun x => A x + b) '' K ⊆
-      ⋃ i : Fin m, (fun y => r • y + v i) '' ((fun x => A x + b) '' K)) :
-    ∃ w : Fin m → R3, K ⊆ ⋃ i : Fin m, (fun x => r • x + w i) '' K := by
-  refine ⟨fun i => A.symm (v i + (r - 1) • b), ?_⟩
-  intro x hxK
-  have hmem := hcov (mem_image_of_mem (fun z => A z + b) hxK)
-  rw [mem_iUnion] at hmem
-  obtain ⟨i, _, ⟨y, hyK, rfl⟩, heq⟩ := hmem
-  rw [mem_iUnion]
-  refine ⟨i, y, hyK, ?_⟩
-  apply A.injective
-  have hmap : A (r • y + A.symm (v i + (r - 1) • b)) = r • A y + v i + (r - 1) • b := by
-    rw [map_add, map_smul, A.apply_symm_apply]
-    abel
-  have h1 : r • (A y + b) + v i = A x + b := heq
-  rw [smul_add] at h1
-  rw [hmap, sub_smul, one_smul]
-  have h2 : A x = r • A y + r • b + v i - b := by
-    calc A x = (A x + b) - b := by abel
-      _ = (r • A y + r • b + v i) - b := by rw [← h1]
-  rw [h2]
-  abel
-
-/-- Lemma 2.15(i): covering `(fun x => A x + b) '' K` by `m` uniform smaller homothets implies
-covering `K` by `m` uniform smaller homothets. -/
-theorem covering_affine_invariant
-    {K : Set R3} (A : R3 ≃L[ℝ] R3) (b : R3) {m : ℕ}
-    (hcov : ∃ r : ℝ, 0 < r ∧ r < 1 ∧ ∃ v : Fin m → R3,
-      (fun x => A x + b) '' K ⊆
-        ⋃ i : Fin m, (fun y => r • y + v i) '' ((fun x => A x + b) '' K)) :
-    ∃ r : ℝ, 0 < r ∧ r < 1 ∧ ∃ v : Fin m → R3,
-      K ⊆ ⋃ i : Fin m, (fun x => r • x + v i) '' K := by
-  obtain ⟨r, hr0, hr1, v, hcov⟩ := hcov
-  obtain ⟨w, hw⟩ := covering_affine_invariant_fixed_ratio A b hcov
-  exact ⟨r, hr0, hr1, w, hw⟩
-
-/-- Forward direction of Lemma 2.15(i): covering `K` implies covering `(fun x => A x + b) '' K`. -/
-theorem covering_affine_invariant_forward
-    {K : Set R3} (A : R3 ≃L[ℝ] R3) (b : R3) {m : ℕ}
-    (hcov : ∃ r : ℝ, 0 < r ∧ r < 1 ∧ ∃ v : Fin m → R3,
-      K ⊆ ⋃ i : Fin m, (fun x => r • x + v i) '' K) :
-    ∃ r : ℝ, 0 < r ∧ r < 1 ∧ ∃ v : Fin m → R3,
-      (fun x => A x + b) '' K ⊆
-        ⋃ i : Fin m, (fun y => r • y + v i) '' ((fun x => A x + b) '' K) := by
-  obtain ⟨r, hr0, hr1, v, hcov⟩ := hcov
-  refine ⟨r, hr0, hr1, fun i => A (v i) + (1 - r) • b, ?_⟩
-  rintro _ ⟨x, hxK, rfl⟩
-  have hmem := hcov hxK
-  rw [mem_iUnion] at hmem
-  obtain ⟨i, y, hyK, rfl⟩ := hmem
-  rw [mem_iUnion]
-  refine ⟨i, A y + b, mem_image_of_mem _ hyK, ?_⟩
-  dsimp only
-  rw [smul_add, map_add, map_smul, sub_smul, one_smul]
-  abel
-
-/-- The standard unit cube `[-1, 1]³` is covered by `8` homothets of ratio `2 / 3`. -/
-theorem unitCube_covered_by_eight :
-    ∃ r : ℝ, 0 < r ∧ r < 1 ∧ ∃ v : Fin 8 → R3,
-      unitCube ⊆ ⋃ i : Fin 8, (fun x => r • x + v i) '' unitCube := by
-  let signBit : Fin 8 → Fin 3 → ℝ := fun k j =>
-    if (k.val / 2 ^ j.val) % 2 = 0 then -1 else 1
-  let v : Fin 8 → R3 := fun k =>
-    (EuclideanSpace.equiv (Fin 3) ℝ).symm (fun j => (1 / 3 : ℝ) * signBit k j)
-  refine ⟨2 / 3, by norm_num, by norm_num, v, ?_⟩
-  intro x hx
-  let b0 : ℕ := if x 0 ≤ 0 then 0 else 1
-  let b1 : ℕ := if x 1 ≤ 0 then 0 else 1
-  let b2 : ℕ := if x 2 ≤ 0 then 0 else 1
-  have hb0 : b0 ≤ 1 := by dsimp [b0]; split_ifs <;> omega
-  have hb1 : b1 ≤ 1 := by dsimp [b1]; split_ifs <;> omega
-  have hb2 : b2 ≤ 1 := by dsimp [b2]; split_ifs <;> omega
-  let k : Fin 8 := ⟨b0 + 2 * b1 + 4 * b2, by omega⟩
-  have hsign : ∀ j : Fin 3, signBit k j = if x j ≤ 0 then -1 else 1 := by
-    intro j
-    fin_cases j <;>
-      by_cases h0 : x 0 ≤ 0 <;> by_cases h1 : x 1 ≤ 0 <;> by_cases h2 : x 2 ≤ 0 <;>
-      simp [signBit, k, b0, b1, b2, h0, h1, h2]
-  let y : R3 := (EuclideanSpace.equiv (Fin 3) ℝ).symm (fun j => (3 / 2 : ℝ) * (x j - (1 / 3 : ℝ) * signBit k j))
-  have hy : y ∈ unitCube := by
-    intro j
-    have hxj : |x j| ≤ 1 := hx j
-    rw [abs_le] at hxj
-    change |(3 / 2 : ℝ) * (x j - (1 / 3 : ℝ) * signBit k j)| ≤ 1
-    rw [hsign j, abs_le]
-    split_ifs with hle <;> constructor <;> linarith
-  rw [mem_iUnion]
-  refine ⟨k, y, hy, ?_⟩
-  ext j
-  change (2 / 3 : ℝ) * ((3 / 2 : ℝ) * (x j - (1 / 3 : ℝ) * signBit k j)) +
-    (1 / 3 : ℝ) * signBit k j = x j
-  ring
-
-/-- Lemma 2.15(ii): Every parallelepiped can be covered by 8 uniform smaller positive homothets. -/
-theorem parallelepiped_covered_by_eight {K : Set R3} (hK : IsParallelepiped K) :
-    ∃ r : ℝ, 0 < r ∧ r < 1 ∧ ∃ v : Fin 8 → R3,
-      K ⊆ ⋃ i : Fin 8, (fun x => r • x + v i) '' K := by
-  obtain ⟨A, b, rfl⟩ := hK
-  exact covering_affine_invariant_forward A b unitCube_covered_by_eight
 
 end
 
@@ -1084,20 +521,6 @@ theorem curveVar_le_iff (C : Set R3) (γ : ℝ → R3) (a b : ℝ) (M : ℝ≥0�
       ∀ (n : ℕ) (t : Fin (n + 1) → ℝ), Monotone t → (∀ i, t i ∈ Set.Icc a b) →
         ∑ i : Fin n, ENNReal.ofReal (gauge C (γ (t i.succ) - γ (t i.castSucc))) ≤ M := by
   simp only [curveVar, iSup_le_iff]
-
-/-- Curve variation on a degenerate interval `[a, a]` is zero. -/
-theorem curveVar_self (C : Set R3) (γ : ℝ → R3) (a : ℝ) :
-    curveVar C γ a a = 0 := by
-  apply nonpos_iff_eq_zero.mp
-  rw [curveVar_le_iff]
-  intro n t _ htaa
-  have hzero : ∀ i : Fin n,
-      ENNReal.ofReal (gauge C (γ (t i.succ) - γ (t i.castSucc))) = 0 := by
-    intro i
-    have h1 : t i.succ = a := le_antisymm (htaa i.succ).2 (htaa i.succ).1
-    have h2 : t i.castSucc = a := le_antisymm (htaa i.castSucc).2 (htaa i.castSucc).1
-    rw [h1, h2, sub_self, gauge_zero, ENNReal.ofReal_zero]
-  simp [hzero]
 
 /-- Curve variation is monotone with respect to subintervals. -/
 theorem curveVar_mono_subinterval (C : Set R3) (γ : ℝ → R3) {a a' b' b : ℝ}
@@ -1128,7 +551,7 @@ private lemma curveVar_eq_iSup_partition (C : Set R3) (γ : ℝ → R3) (a b : �
 
 /-- Lemma 3.3 (additivity): For `a ≤ b ≤ c`, `curveVar C γ a c = curveVar C γ a b + curveVar C γ b c`. -/
 theorem curveVar_add {C : Set R3} (hC : IsConvexBody C) (h0 : (0 : R3) ∈ interior C)
-    (γ : ℝ → R3) {a b c : ℝ} (hab : a ≤ b) (hbc : b ≤ c) :
+    (γ : ℝ → R3) {a b c : ℝ} (hab : a ≤ b) (hbc : b ≤ c := by linarith) :
     curveVar C γ a c = curveVar C γ a b + curveVar C γ b c := by
   apply le_antisymm
   · rw [curveVar_le_iff]
@@ -1233,380 +656,6 @@ theorem curveVar_add {C : Set R3} (hC : IsConvexBody C) (h0 : (0 : R3) ∈ inter
         _ ≤ (p₁.sum C γ + f (Fin.castAdd p₂.n (Fin.last p₁.n))) + p₂.sum C γ :=
           add_le_add (add_le_add le_rfl bot_le) le_rfl
     exact hsum_le.trans (curveVar_sum_le C γ ht_mono ht_mem)
-
-/-- Helper: right-continuity of curve variation at `t₀ ∈ [a, b]`. -/
-private lemma curveVar_right_cont {C : Set R3} (hC : IsConvexBody C) (h0 : (0 : R3) ∈ interior C)
-    {γ : ℝ → R3} {a b : ℝ} (hγ : ContinuousOn γ (Set.Icc a b))
-    (hfin : curveVar C γ a b < ⊤) {t₀ : ℝ} (ht₀ : t₀ ∈ Set.Icc a b)
-    {ε : ℝ} (hε : 0 < ε) :
-    ∃ δ > 0, ∀ t ∈ Set.Icc a b, t₀ ≤ t → t < t₀ + δ →
-      (curveVar C γ a t).toReal - (curveVar C γ a t₀).toReal < ε := by
-  have hfin_rb : curveVar C γ t₀ b < ⊤ :=
-    (curveVar_mono_subinterval C γ ht₀.1 le_rfl).trans_lt hfin
-  let L : ℝ := (curveVar C γ t₀ b).toReal
-  have hL_eq : ENNReal.ofReal L = curveVar C γ t₀ b := ENNReal.ofReal_toReal hfin_rb.ne
-  by_cases hL : L ≤ ε / 2
-  · refine ⟨1, zero_lt_one, fun t ht ht₀t _ => ?_⟩
-    have hadd1 := curveVar_add hC h0 γ ht₀.1 ht₀t
-    have hfin_t : curveVar C γ a t ≠ ⊤ :=
-      ((curveVar_mono_subinterval C γ le_rfl ht.2).trans_lt hfin).ne
-    have hfin_t₀ : curveVar C γ a t₀ ≠ ⊤ :=
-      ((curveVar_mono_subinterval C γ le_rfl ht₀.2).trans_lt hfin).ne
-    have hfin_mid : curveVar C γ t₀ t ≠ ⊤ :=
-      ((curveVar_mono_subinterval C γ ht₀.1 ht.2).trans_lt hfin).ne
-    have hdiff : (curveVar C γ a t).toReal - (curveVar C γ a t₀).toReal =
-        (curveVar C γ t₀ t).toReal := by
-      rw [hadd1, ENNReal.toReal_add hfin_t₀ hfin_mid]
-      ring
-    rw [hdiff]
-    have hle : (curveVar C γ t₀ t).toReal ≤ L :=
-      ENNReal.toReal_mono hfin_rb.ne (curveVar_mono_subinterval C γ le_rfl ht.2)
-    linarith
-  · push Not at hL
-    have hlt : ENNReal.ofReal (L - ε / 2) < curveVar C γ t₀ b := by
-      rw [← hL_eq]
-      exact (ENNReal.ofReal_lt_ofReal_iff (by linarith)).mpr (by linarith)
-    have hex : ∃ (n : ℕ) (τ : Fin (n + 1) → ℝ) (_ : Monotone τ) (_ : ∀ i, τ i ∈ Set.Icc t₀ b),
-        ENNReal.ofReal (L - ε / 2) <
-          ∑ i : Fin n, ENNReal.ofReal (gauge C (γ (τ i.succ) - γ (τ i.castSucc))) := by
-      by_contra hno
-      push Not at hno
-      have : curveVar C γ t₀ b ≤ ENNReal.ofReal (L - ε / 2) :=
-        (curveVar_le_iff C γ t₀ b _).mpr hno
-      exact hlt.not_ge this
-    obtain ⟨n, τ, hτ_mono, hτ_mem, hτ_gt⟩ := hex
-    have hgt_real : L - ε / 2 < ∑ i : Fin n, gauge C (γ (τ i.succ) - γ (τ i.castSucc)) := by
-      rw [← ENNReal.ofReal_sum_of_nonneg (fun i _ => gauge_nonneg _)] at hτ_gt
-      have hpos_sum : 0 < ∑ i : Fin n, gauge C (γ (τ i.succ) - γ (τ i.castSucc)) := by
-        by_contra hle
-        push Not at hle
-        rw [ENNReal.ofReal_eq_zero.mpr hle] at hτ_gt
-        exact not_lt_of_ge bot_le hτ_gt
-      exact (ENNReal.ofReal_lt_ofReal_iff hpos_sum).mp hτ_gt
-    have hex_gt : ∃ i : Fin (n + 1), t₀ < τ i := by
-      by_contra hall
-      push Not at hall
-      have hzero : ∑ i : Fin n, gauge C (γ (τ i.succ) - γ (τ i.castSucc)) = 0 := by
-        refine Finset.sum_eq_zero fun i _ => ?_
-        have h1 : τ i.succ = t₀ := le_antisymm (hall i.succ) (hτ_mem i.succ).1
-        have h2 : τ i.castSucc = t₀ := le_antisymm (hall i.castSucc) (hτ_mem i.castSucc).1
-        rw [h1, h2, sub_self, gauge_zero]
-      linarith
-    classical
-    let S_gt : Finset (Fin (n + 1)) := Finset.univ.filter fun i => t₀ < τ i
-    have hS_ne : S_gt.Nonempty := by
-      obtain ⟨i, hi⟩ := hex_gt
-      exact ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ i, hi⟩⟩
-    let j : Fin (n + 1) := S_gt.min' hS_ne
-    have hj_gt : t₀ < τ j := (Finset.mem_filter.mp (Finset.min'_mem S_gt hS_ne)).2
-    have hj_min : ∀ i : Fin (n + 1), t₀ < τ i → j ≤ i := fun i hi =>
-      Finset.min'_le S_gt i (Finset.mem_filter.mpr ⟨Finset.mem_univ i, hi⟩)
-    have hcont_g : ContinuousOn (fun t => gauge C (γ t - γ t₀)) (Set.Icc a b) :=
-      (convexBody_gauge_continuous hC h0).comp_continuousOn (hγ.sub continuousOn_const)
-    have hcont_at := Metric.continuousOn_iff.mp hcont_g t₀ ht₀ (ε / 2) (half_pos hε)
-    obtain ⟨δ₁, hδ₁, hδ₁_bound⟩ := hcont_at
-    let δ : ℝ := min δ₁ (τ j - t₀)
-    have hδ_pos : 0 < δ := lt_min hδ₁ (sub_pos.mpr hj_gt)
-    refine ⟨δ, hδ_pos, fun t ht ht₀t ht_lt => ?_⟩
-    have ht_lt_τj : t < τ j := by
-      have : δ ≤ τ j - t₀ := min_le_right _ _
-      linarith
-    have hg_small : gauge C (γ t - γ t₀) < ε / 2 := by
-      have hdist : dist t t₀ < δ₁ := by
-        rw [Real.dist_eq, abs_of_nonneg (sub_nonneg.mpr ht₀t)]
-        exact lt_of_lt_of_le (by linarith) (min_le_left _ _)
-      have hbnd := hδ₁_bound t ht hdist
-      rw [sub_self, gauge_zero, Real.dist_eq, sub_zero, abs_of_nonneg (gauge_nonneg _)] at hbnd
-      exact hbnd
-    let τ' : Fin (n + 1) → ℝ := fun i => max t (τ i)
-    have hτ'_mono : Monotone τ' := fun i₁ i₂ h => max_le_max_left t (hτ_mono h)
-    have hτ'_mem : ∀ i, τ' i ∈ Set.Icc t b := fun i => ⟨le_max_left _ _, max_le ht.2 (hτ_mem i).2⟩
-    have hsum_cmp : ∑ i : Fin n, gauge C (γ (τ i.succ) - γ (τ i.castSucc)) ≤
-        (∑ i : Fin n, gauge C (γ (τ' i.succ) - γ (τ' i.castSucc))) + gauge C (γ t - γ t₀) := by
-      have hterm_le : ∀ i : Fin n,
-          gauge C (γ (τ i.succ) - γ (τ i.castSucc)) ≤
-            gauge C (γ (τ' i.succ) - γ (τ' i.castSucc)) +
-              if i.succ = j then gauge C (γ t - γ t₀) else 0 := by
-        intro i
-        by_cases h1 : t₀ < τ i.castSucc
-        · have hj1 : j ≤ i.castSucc := hj_min i.castSucc h1
-          have h1' : t ≤ τ i.castSucc := ht_lt_τj.le.trans (hτ_mono hj1)
-          have h2' : t ≤ τ i.succ := h1'.trans (hτ_mono (Fin.castSucc_le_succ i))
-          have hne : i.succ ≠ j := by
-            intro heq
-            have : i.succ.val ≤ i.castSucc.val := heq.symm ▸ hj1
-            simp only [Fin.val_succ, Fin.val_castSucc] at this
-            omega
-          simp only [τ', max_eq_right h1', max_eq_right h2', hne, ↓reduceIte, add_zero, le_rfl]
-        · push Not at h1
-          have hτ_cast : τ i.castSucc = t₀ := le_antisymm h1 (hτ_mem i.castSucc).1
-          by_cases h2 : t₀ < τ i.succ
-          · have hj2 : j ≤ i.succ := hj_min i.succ h2
-            have heq : i.succ = j := by
-              by_contra hne
-              have hj_lt : j < i.succ := lt_of_le_of_ne hj2 (Ne.symm hne)
-              have hj_le_cast : j ≤ i.castSucc := by
-                change j.val ≤ i.val
-                have : j.val < i.val + 1 := hj_lt
-                omega
-              have : t₀ < τ i.castSucc := lt_of_lt_of_le hj_gt (hτ_mono hj_le_cast)
-              linarith
-            simp only [τ', hτ_cast, max_eq_left ht₀t, heq, max_eq_right ht_lt_τj.le, ↓reduceIte]
-            have hsplit : γ (τ j) - γ t₀ = (γ (τ j) - γ t) + (γ t - γ t₀) := by abel
-            rw [hsplit]
-            exact convexBody_gauge_add_le hC h0 _ _
-          · push Not at h2
-            have hτ_succ : τ i.succ = t₀ := le_antisymm h2 (hτ_mem i.succ).1
-            simp only [τ', hτ_cast, hτ_succ, sub_self, gauge_zero, max_eq_left ht₀t, zero_add]
-            split_ifs
-            · exact gauge_nonneg _
-            · exact le_rfl
-      calc ∑ i : Fin n, gauge C (γ (τ i.succ) - γ (τ i.castSucc))
-          ≤ ∑ i : Fin n, (gauge C (γ (τ' i.succ) - γ (τ' i.castSucc)) +
-              if i.succ = j then gauge C (γ t - γ t₀) else 0) :=
-            Finset.sum_le_sum fun i _ => hterm_le i
-        _ = (∑ i : Fin n, gauge C (γ (τ' i.succ) - γ (τ' i.castSucc))) +
-            ∑ i : Fin n, (if i.succ = j then gauge C (γ t - γ t₀) else 0) :=
-            Finset.sum_add_distrib
-        _ ≤ (∑ i : Fin n, gauge C (γ (τ' i.succ) - γ (τ' i.castSucc))) + gauge C (γ t - γ t₀) := by
-            apply add_le_add le_rfl
-            by_cases hj0 : j.val = 0
-            · have hnone : ∀ i : Fin n, i.succ ≠ j := fun i heq => by
-                have := congrArg Fin.val heq; simp [hj0] at this
-              simp [hnone, gauge_nonneg]
-            · let i₀ : Fin n := ⟨j.val - 1, by omega⟩
-              have hi₀ : i₀.succ = j := by ext; simp [i₀]; omega
-              rw [Finset.sum_eq_single i₀]
-              · simp [hi₀]
-              · intro i _ hine
-                have hne : i.succ ≠ j := fun heq => hine (Fin.succ_injective n (heq.trans hi₀.symm))
-                simp [hne]
-              · intro hmem; exact (hmem (Finset.mem_univ i₀)).elim
-    have hfin_tb : curveVar C γ t b ≠ ⊤ :=
-      ((curveVar_mono_subinterval C γ ht.1 le_rfl).trans_lt hfin).ne
-    have hτ'_le : ∑ i : Fin n, gauge C (γ (τ' i.succ) - γ (τ' i.castSucc)) ≤
-        (curveVar C γ t b).toReal := by
-      have h1 := curveVar_sum_le C γ hτ'_mono hτ'_mem
-      rw [← ENNReal.ofReal_sum_of_nonneg (fun i _ => gauge_nonneg _)] at h1
-      exact (ENNReal.ofReal_le_iff_le_toReal hfin_tb).mp h1
-    have hadd_at := curveVar_add hC h0 γ ht₀.1 ht₀t
-    have hadd_tb := curveVar_add hC h0 γ ht₀t ht.2
-    have hfin_t₀ : curveVar C γ a t₀ ≠ ⊤ :=
-      ((curveVar_mono_subinterval C γ le_rfl ht₀.2).trans_lt hfin).ne
-    have hfin_mid : curveVar C γ t₀ t ≠ ⊤ :=
-      ((curveVar_mono_subinterval C γ ht₀.1 ht.2).trans_lt hfin).ne
-    have hdiff1 : (curveVar C γ a t).toReal - (curveVar C γ a t₀).toReal =
-        (curveVar C γ t₀ t).toReal := by
-      rw [hadd_at, ENNReal.toReal_add hfin_t₀ hfin_mid]
-      ring
-    have hdiff2 : L = (curveVar C γ t₀ t).toReal + (curveVar C γ t b).toReal := by
-      dsimp only [L]
-      rw [hadd_tb, ENNReal.toReal_add hfin_mid hfin_tb]
-    linarith
-
-/-- Helper: left-continuity of curve variation at `t₀ ∈ [a, b]`. -/
-private lemma curveVar_left_cont {C : Set R3} (hC : IsConvexBody C) (h0 : (0 : R3) ∈ interior C)
-    {γ : ℝ → R3} {a b : ℝ} (hγ : ContinuousOn γ (Set.Icc a b))
-    (hfin : curveVar C γ a b < ⊤) {t₀ : ℝ} (ht₀ : t₀ ∈ Set.Icc a b)
-    {ε : ℝ} (hε : 0 < ε) :
-    ∃ δ > 0, ∀ t ∈ Set.Icc a b, t ≤ t₀ → t₀ - δ < t →
-      (curveVar C γ a t₀).toReal - (curveVar C γ a t).toReal < ε := by
-  have hfin_lt : curveVar C γ a t₀ < ⊤ :=
-    (curveVar_mono_subinterval C γ le_rfl ht₀.2).trans_lt hfin
-  let L : ℝ := (curveVar C γ a t₀).toReal
-  have hL_eq : ENNReal.ofReal L = curveVar C γ a t₀ := ENNReal.ofReal_toReal hfin_lt.ne
-  by_cases hL : L ≤ ε / 2
-  · refine ⟨1, zero_lt_one, fun t ht _ _ => ?_⟩
-    have hnonneg : 0 ≤ (curveVar C γ a t).toReal := ENNReal.toReal_nonneg
-    linarith
-  · push Not at hL
-    have hlt : ENNReal.ofReal (L - ε / 2) < curveVar C γ a t₀ := by
-      rw [← hL_eq]
-      exact (ENNReal.ofReal_lt_ofReal_iff (by linarith)).mpr (by linarith)
-    have hex : ∃ (n : ℕ) (τ : Fin (n + 1) → ℝ) (_ : Monotone τ) (_ : ∀ i, τ i ∈ Set.Icc a t₀),
-        ENNReal.ofReal (L - ε / 2) <
-          ∑ i : Fin n, ENNReal.ofReal (gauge C (γ (τ i.succ) - γ (τ i.castSucc))) := by
-      by_contra hno
-      push Not at hno
-      have : curveVar C γ a t₀ ≤ ENNReal.ofReal (L - ε / 2) :=
-        (curveVar_le_iff C γ a t₀ _).mpr hno
-      exact hlt.not_ge this
-    obtain ⟨n, τ, hτ_mono, hτ_mem, hτ_gt⟩ := hex
-    have hgt_real : L - ε / 2 < ∑ i : Fin n, gauge C (γ (τ i.succ) - γ (τ i.castSucc)) := by
-      rw [← ENNReal.ofReal_sum_of_nonneg (fun i _ => gauge_nonneg _)] at hτ_gt
-      have hpos_sum : 0 < ∑ i : Fin n, gauge C (γ (τ i.succ) - γ (τ i.castSucc)) := by
-        by_contra hle
-        push Not at hle
-        rw [ENNReal.ofReal_eq_zero.mpr hle] at hτ_gt
-        exact not_lt_of_ge bot_le hτ_gt
-      exact (ENNReal.ofReal_lt_ofReal_iff hpos_sum).mp hτ_gt
-    have hex_lt : ∃ i : Fin (n + 1), τ i < t₀ := by
-      by_contra hall
-      push Not at hall
-      have hzero : ∑ i : Fin n, gauge C (γ (τ i.succ) - γ (τ i.castSucc)) = 0 := by
-        refine Finset.sum_eq_zero fun i _ => ?_
-        have h1 : τ i.succ = t₀ := le_antisymm (hτ_mem i.succ).2 (hall i.succ)
-        have h2 : τ i.castSucc = t₀ := le_antisymm (hτ_mem i.castSucc).2 (hall i.castSucc)
-        rw [h1, h2, sub_self, gauge_zero]
-      linarith
-    classical
-    let S_lt : Finset (Fin (n + 1)) := Finset.univ.filter fun i => τ i < t₀
-    have hS_ne : S_lt.Nonempty := by
-      obtain ⟨i, hi⟩ := hex_lt
-      exact ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ i, hi⟩⟩
-    let j : Fin (n + 1) := S_lt.max' hS_ne
-    have hj_lt : τ j < t₀ := (Finset.mem_filter.mp (Finset.max'_mem S_lt hS_ne)).2
-    have hj_max : ∀ i : Fin (n + 1), τ i < t₀ → i ≤ j := fun i hi =>
-      Finset.le_max' S_lt i (Finset.mem_filter.mpr ⟨Finset.mem_univ i, hi⟩)
-    have hcont_g : ContinuousOn (fun t => gauge C (γ t₀ - γ t)) (Set.Icc a b) :=
-      (convexBody_gauge_continuous hC h0).comp_continuousOn (continuousOn_const.sub hγ)
-    have hcont_at := Metric.continuousOn_iff.mp hcont_g t₀ ht₀ (ε / 2) (half_pos hε)
-    obtain ⟨δ₁, hδ₁, hδ₁_bound⟩ := hcont_at
-    let δ : ℝ := min δ₁ (t₀ - τ j)
-    have hδ_pos : 0 < δ := lt_min hδ₁ (sub_pos.mpr hj_lt)
-    refine ⟨δ, hδ_pos, fun t ht htt₀ ht_gt => ?_⟩
-    have hτj_lt_t : τ j < t := by
-      have : δ ≤ t₀ - τ j := min_le_right _ _
-      linarith
-    have hg_small : gauge C (γ t₀ - γ t) < ε / 2 := by
-      have hdist : dist t t₀ < δ₁ := by
-        rw [Real.dist_eq, abs_of_nonpos (sub_nonpos.mpr htt₀)]
-        exact lt_of_lt_of_le (by linarith) (min_le_left _ _)
-      have hbnd := hδ₁_bound t ht hdist
-      rw [sub_self, gauge_zero, Real.dist_eq, sub_zero, abs_of_nonneg (gauge_nonneg _)] at hbnd
-      exact hbnd
-    let τ' : Fin (n + 1) → ℝ := fun i => min t (τ i)
-    have hτ'_mono : Monotone τ' := fun i₁ i₂ h => min_le_min_left t (hτ_mono h)
-    have hτ'_mem : ∀ i, τ' i ∈ Set.Icc a t := fun i => ⟨le_min ht.1 (hτ_mem i).1, min_le_left _ _⟩
-    have hsum_cmp : ∑ i : Fin n, gauge C (γ (τ i.succ) - γ (τ i.castSucc)) ≤
-        (∑ i : Fin n, gauge C (γ (τ' i.succ) - γ (τ' i.castSucc))) + gauge C (γ t₀ - γ t) := by
-      have hterm_le : ∀ i : Fin n,
-          gauge C (γ (τ i.succ) - γ (τ i.castSucc)) ≤
-            gauge C (γ (τ' i.succ) - γ (τ' i.castSucc)) +
-              if i.castSucc = j then gauge C (γ t₀ - γ t) else 0 := by
-        intro i
-        by_cases h2 : τ i.succ < t₀
-        · have hj2 : i.succ ≤ j := hj_max i.succ h2
-          have h2' : τ i.succ ≤ t := (hτ_mono hj2).trans hτj_lt_t.le
-          have h1' : τ i.castSucc ≤ t := (hτ_mono (Fin.castSucc_le_succ i)).trans h2'
-          have hne : i.castSucc ≠ j := by
-            intro heq
-            have : i.succ.val ≤ i.castSucc.val := heq ▸ hj2
-            simp only [Fin.val_succ, Fin.val_castSucc] at this
-            omega
-          simp only [τ', min_eq_right h1', min_eq_right h2', hne, ↓reduceIte, add_zero, le_rfl]
-        · push Not at h2
-          have hτ_succ : τ i.succ = t₀ := le_antisymm (hτ_mem i.succ).2 h2
-          by_cases h1 : τ i.castSucc < t₀
-          · have hj1 : i.castSucc ≤ j := hj_max i.castSucc h1
-            have heq : i.castSucc = j := by
-              by_contra hne
-              have hcast_lt : i.castSucc < j := lt_of_le_of_ne hj1 hne
-              have hsucc_le : i.succ ≤ j := by
-                change i.val + 1 ≤ j.val
-                have : i.val < j.val := hcast_lt
-                omega
-              have : τ i.succ < t₀ := lt_of_le_of_lt (hτ_mono hsucc_le) hj_lt
-              linarith
-            simp only [τ', hτ_succ, min_eq_left htt₀, heq, min_eq_right hτj_lt_t.le, ↓reduceIte]
-            have hsplit : γ t₀ - γ (τ j) = (γ t - γ (τ j)) + (γ t₀ - γ t) := by abel
-            rw [hsplit]
-            exact convexBody_gauge_add_le hC h0 _ _
-          · push Not at h1
-            have hτ_cast : τ i.castSucc = t₀ := le_antisymm (hτ_mem i.castSucc).2 h1
-            simp only [τ', hτ_cast, hτ_succ, sub_self, gauge_zero, min_eq_left htt₀, zero_add]
-            split_ifs
-            · exact gauge_nonneg _
-            · exact le_rfl
-      calc ∑ i : Fin n, gauge C (γ (τ i.succ) - γ (τ i.castSucc))
-          ≤ ∑ i : Fin n, (gauge C (γ (τ' i.succ) - γ (τ' i.castSucc)) +
-              if i.castSucc = j then gauge C (γ t₀ - γ t) else 0) :=
-            Finset.sum_le_sum fun i _ => hterm_le i
-        _ = (∑ i : Fin n, gauge C (γ (τ' i.succ) - γ (τ' i.castSucc))) +
-            ∑ i : Fin n, (if i.castSucc = j then gauge C (γ t₀ - γ t) else 0) :=
-            Finset.sum_add_distrib
-        _ ≤ (∑ i : Fin n, gauge C (γ (τ' i.succ) - γ (τ' i.castSucc))) + gauge C (γ t₀ - γ t) := by
-            apply add_le_add le_rfl
-            by_cases hjn : j.val < n
-            · let i₀ : Fin n := ⟨j.val, hjn⟩
-              have hi₀ : i₀.castSucc = j := by ext; rfl
-              rw [Finset.sum_eq_single i₀]
-              · simp [hi₀]
-              · intro i _ hine
-                have hne : i.castSucc ≠ j := fun heq =>
-                  hine (Fin.castSucc_injective n (heq.trans hi₀.symm))
-                simp [hne]
-              · intro hmem; exact (hmem (Finset.mem_univ i₀)).elim
-            · have hnone : ∀ i : Fin n, i.castSucc ≠ j := fun i heq => by
-                have := congrArg Fin.val heq; simp at this; omega
-              simp [hnone, gauge_nonneg]
-    have hfin_at : curveVar C γ a t ≠ ⊤ :=
-      ((curveVar_mono_subinterval C γ le_rfl ht.2).trans_lt hfin).ne
-    have hτ'_le : ∑ i : Fin n, gauge C (γ (τ' i.succ) - γ (τ' i.castSucc)) ≤
-        (curveVar C γ a t).toReal := by
-      have h1 := curveVar_sum_le C γ hτ'_mono hτ'_mem
-      rw [← ENNReal.ofReal_sum_of_nonneg (fun i _ => gauge_nonneg _)] at h1
-      exact (ENNReal.ofReal_le_iff_le_toReal hfin_at).mp h1
-    linarith
-
-/-- Lemma 3.3 (continuity & monotonicity): If `γ` is continuous on `[a, b]` and has finite
-`C`-variation on `[a, b]`, then `θ ↦ (curveVar C γ a θ).toReal` is continuous and monotone
-on `[a, b]`. -/
-theorem curveVar_continuousOn {C : Set R3} (hC : IsConvexBody C) (h0 : (0 : R3) ∈ interior C)
-    {γ : ℝ → R3} {a b : ℝ} (hγ : ContinuousOn γ (Set.Icc a b))
-    (hfin : curveVar C γ a b < ⊤) :
-    ContinuousOn (fun θ => (curveVar C γ a θ).toReal) (Set.Icc a b) ∧
-      MonotoneOn (fun θ => (curveVar C γ a θ).toReal) (Set.Icc a b) := by
-  have hmono : MonotoneOn (fun θ => (curveVar C γ a θ).toReal) (Set.Icc a b) := by
-    intro θ₁ hθ₁ θ₂ hθ₂ hle
-    have hfin2 : curveVar C γ a θ₂ ≠ ⊤ :=
-      ((curveVar_mono_subinterval C γ le_rfl hθ₂.2).trans_lt hfin).ne
-    exact ENNReal.toReal_mono hfin2 (curveVar_mono_subinterval C γ le_rfl hle)
-  refine ⟨?_, hmono⟩
-  rw [Metric.continuousOn_iff]
-  intro t₀ ht₀ ε hε
-  obtain ⟨δR, hδR, hR⟩ := curveVar_right_cont hC h0 hγ hfin ht₀ hε
-  obtain ⟨δL, hδL, hL⟩ := curveVar_left_cont hC h0 hγ hfin ht₀ hε
-  refine ⟨min δR δL, lt_min hδR hδL, fun t ht hdist => ?_⟩
-  rw [Real.dist_eq] at hdist ⊢
-  rcases le_total t₀ t with hle | hle
-  · have ht_lt : t < t₀ + δR := by
-      rw [abs_of_nonneg (sub_nonneg.mpr hle)] at hdist
-      have : min δR δL ≤ δR := min_le_left _ _
-      linarith
-    rw [abs_of_nonneg (sub_nonneg.mpr (hmono ht₀ ht hle))]
-    exact hR t ht hle ht_lt
-  · have ht_gt : t₀ - δL < t := by
-      rw [abs_of_nonpos (sub_nonpos.mpr hle)] at hdist
-      have : min δR δL ≤ δL := min_le_right _ _
-      linarith
-    rw [abs_of_nonpos (sub_nonpos.mpr (hmono ht ht₀ hle)), neg_sub]
-    exact hL t ht hle ht_gt
-
-/-- Lemma 3.3 (lower semicontinuity): Pointwise convergence of curves on `[a, b]` implies
-`curveVar C γ₀ a b ≤ liminf_k curveVar C (γ k) a b`. -/
-theorem curveVar_le_liminf {C : Set R3} (hC : IsConvexBody C) (h0 : (0 : R3) ∈ interior C)
-    {γ : ℕ → ℝ → R3} {γ₀ : ℝ → R3} {a b : ℝ}
-    (hconv : ∀ θ ∈ Set.Icc a b, Tendsto (fun k => γ k θ) atTop (𝓝 (γ₀ θ))) :
-    curveVar C γ₀ a b ≤ Filter.liminf (fun k => curveVar C (γ k) a b) atTop := by
-  rw [curveVar_le_iff]
-  intro n t ht htab
-  let S : ℕ → ℝ≥0∞ := fun k =>
-    ∑ i : Fin n, ENNReal.ofReal (gauge C (γ k (t i.succ) - γ k (t i.castSucc)))
-  let S₀ : ℝ≥0∞ :=
-    ∑ i : Fin n, ENNReal.ofReal (gauge C (γ₀ (t i.succ) - γ₀ (t i.castSucc)))
-  have hS_tendsto : Tendsto S atTop (𝓝 S₀) := by
-    refine tendsto_finsetSum _ fun i _ => ?_
-    have hdiff : Tendsto (fun k => γ k (t i.succ) - γ k (t i.castSucc)) atTop
-        (𝓝 (γ₀ (t i.succ) - γ₀ (t i.castSucc))) :=
-      (hconv _ (htab i.succ)).sub (hconv _ (htab i.castSucc))
-    have hgauge : Tendsto (fun k => gauge C (γ k (t i.succ) - γ k (t i.castSucc))) atTop
-        (𝓝 (gauge C (γ₀ (t i.succ) - γ₀ (t i.castSucc)))) :=
-      (convexBody_gauge_continuous hC h0).continuousAt.tendsto.comp hdiff
-    exact ENNReal.continuous_ofReal.continuousAt.tendsto.comp hgauge
-  calc S₀ = Filter.liminf S atTop := hS_tendsto.liminf_eq.symm
-    _ ≤ Filter.liminf (fun k => curveVar C (γ k) a b) atTop :=
-      Filter.liminf_le_liminf (Eventually.of_forall fun k => curveVar_sum_le C (γ k) ht htab)
 
 /-! ### Covering and illuminating short curves (Lemma 3.4) -/
 
@@ -1851,34 +900,6 @@ lemma convex_interior_segment_mem {C : Set E} (hconv : Convex ℝ C)
   rw [hy_eq]
   exact hconv hx hzC (sub_nonneg.mpr ht1) ht0.le (by ring)
 
-/-- Lemma 2.11(ii): A closed convex set with nonempty interior equals `closure (interior C)`. -/
-lemma closure_interior_eq_of_convex {C : Set E} (hclosed : IsClosed C) (hconv : Convex ℝ C)
-    (hne : (interior C).Nonempty) : closure (interior C) = C := by
-  apply Subset.antisymm
-  · exact closure_minimal interior_subset hclosed
-  · intro x hx
-    rcases hne with ⟨p, hp⟩
-    rw [Metric.mem_closure_iff]
-    intro ε hε
-    obtain ⟨t, ht0, ht1, htε⟩ : ∃ t : ℝ, 0 < t ∧ t ≤ 1 ∧ t * ‖p - x‖ < ε := by
-      refine ⟨min 1 (ε / (2 * (‖p - x‖ + 1))), ?_, min_le_left _ _, ?_⟩
-      · exact lt_min zero_lt_one (div_pos hε (by positivity))
-      · have hle : min 1 (ε / (2 * (‖p - x‖ + 1))) ≤ ε / (2 * (‖p - x‖ + 1)) := min_le_right _ _
-        have hpos : (0 : ℝ) < 2 * (‖p - x‖ + 1) := by positivity
-        calc
-          min 1 (ε / (2 * (‖p - x‖ + 1))) * ‖p - x‖
-              ≤ (ε / (2 * (‖p - x‖ + 1))) * ‖p - x‖ :=
-                mul_le_mul_of_nonneg_right hle (norm_nonneg _)
-          _ < (ε / (2 * (‖p - x‖ + 1))) * (2 * (‖p - x‖ + 1)) := by
-                apply mul_lt_mul_of_pos_left _ (div_pos hε hpos)
-                linarith [norm_nonneg (p - x)]
-          _ = ε := by field_simp
-    refine ⟨(1 - t) • x + t • p, convex_interior_segment_mem hconv hp hx ht0 ht1, ?_⟩
-    rw [dist_eq_norm]
-    have hdiff : x - ((1 - t) • x + t • p) = (-t) • (p - x) := by module
-    rw [hdiff, norm_smul, Real.norm_eq_abs, abs_neg, abs_of_pos ht0]
-    exact htε
-
 /-- Frontier of a closed set is `C \ interior C`. -/
 lemma frontier_eq_diff_interior_of_isClosed {X : Type*} [TopologicalSpace X] {C : Set X}
     (hclosed : IsClosed C) : frontier C = C \ interior C := by
@@ -2066,85 +1087,6 @@ lemma gauge_inv_smul_mem_frontier {C : Set E} (hcomp : IsCompact C) (hconv : Con
 end NormedHelpers
 
 section R3Helpers
-
-/-- Lemma 2.12(ii): Supporting unit normal at every boundary point of a convex body in `ℝ³`. -/
-lemma exists_supporting_normal_of_frontier {K : Set R3} (hK : IsConvexBody K)
-    {x₀ : R3} (hx₀ : x₀ ∈ frontier K) :
-    ∃ n : S2, ∀ x ∈ K, inner ℝ n.1 x ≤ inner ℝ n.1 x₀ := by
-  rcases hK with ⟨hcomp, hconv, hne⟩
-  have hx₀_not_int : x₀ ∉ interior K := by
-    rw [frontier_eq_diff_interior_of_isClosed hcomp.isClosed] at hx₀
-    exact hx₀.2
-  obtain ⟨f, hsep⟩ := geometric_hahn_banach_open_point hconv.interior isOpen_interior hx₀_not_int
-  let v : R3 := (InnerProductSpace.toDual ℝ R3).symm f
-  have hv_apply : ∀ y : R3, f y = inner ℝ v y := by
-    intro y
-    rw [← (InnerProductSpace.toDual ℝ R3).apply_symm_apply f]
-    rfl
-  have hv_ne : v ≠ 0 := by
-    intro hv0
-    rcases hne with ⟨p, hp⟩
-    have hlt := hsep p hp
-    rw [hv_apply, hv_apply, hv0, inner_zero_left, inner_zero_left] at hlt
-    exact lt_irrefl _ hlt
-  have hnv : 0 < ‖v‖ := norm_pos_iff.mpr hv_ne
-  let n : R3 := ‖v‖⁻¹ • v
-  have hn_norm : ‖n‖ = 1 := by
-    simp [n, norm_smul, inv_mul_cancel₀ hnv.ne']
-  refine ⟨⟨n, by simpa [Metric.mem_sphere, dist_zero_right] using hn_norm⟩, ?_⟩
-  have hle_int : ∀ y ∈ interior K, inner ℝ n y ≤ inner ℝ n x₀ := by
-    intro y hy
-    have hlt := hsep y hy
-    rw [hv_apply, hv_apply] at hlt
-    simp only [n, real_inner_smul_left]
-    exact mul_le_mul_of_nonneg_left hlt.le (inv_nonneg.mpr hnv.le)
-  have hclosed_le : IsClosed {y : R3 | inner ℝ n y ≤ inner ℝ n x₀} :=
-    isClosed_le (continuous_const.inner continuous_id) continuous_const
-  intro x hx
-  have hx_cl : x ∈ closure (interior K) := by
-    rwa [closure_interior_eq_of_convex hcomp.isClosed hconv hne]
-  exact closure_minimal hle_int hclosed_le hx_cl
-
-/-- `supportFn K n` equals `inner ℝ n x₀` if `x₀ ∈ K` maximizes `inner ℝ n` on `K`. -/
-lemma supportFn_eq_of_max {K : Set R3} {n x₀ : R3} (hx₀ : x₀ ∈ K)
-    (hmax : ∀ x ∈ K, inner ℝ n x ≤ inner ℝ n x₀) :
-    supportFn K n = inner ℝ n x₀ := by
-  unfold supportFn
-  apply le_antisymm
-  · refine csSup_le ⟨inner ℝ x₀ n, x₀, hx₀, rfl⟩ ?_
-    rintro _ ⟨x, hx, rfl⟩
-    dsimp only
-    rw [real_inner_comm n x]
-    exact hmax x hx
-  · refine le_csSup ?_ ⟨x₀, hx₀, real_inner_comm n x₀⟩
-    refine ⟨inner ℝ n x₀, ?_⟩
-    rintro _ ⟨x, hx, rfl⟩
-    dsimp only
-    rw [real_inner_comm n x]
-    exact hmax x hx
-
-/-- For compact `K` with `0 ∈ interior K` and `n ≠ 0`, `0 < supportFn K n`. -/
-lemma supportFn_pos_of_zero_mem_interior {K : Set R3} (hcomp : IsCompact K)
-    (h0 : (0 : R3) ∈ interior K) {n : R3} (hn : n ≠ 0) :
-    0 < supportFn K n := by
-  rcases exists_closedBall_subset_of_zero_mem_interior h0 with ⟨r, hr, hball⟩
-  let x : R3 := (r / ‖n‖) • n
-  have hxK : x ∈ K := by
-    apply hball
-    rw [Metric.mem_closedBall, dist_zero_right, norm_smul, Real.norm_eq_abs,
-      abs_of_pos (div_pos hr (norm_pos_iff.mpr hn))]
-    have hnn : ‖n‖ ≠ 0 := norm_ne_zero_iff.mpr hn
-    field_simp
-    exact le_rfl
-  have hbdd : BddAbove ((fun y : R3 => inner ℝ y n) '' K) :=
-    (hcomp.image (continuous_id.inner continuous_const)).bddAbove
-  have hle : inner ℝ x n ≤ supportFn K n := le_csSup hbdd ⟨x, hxK, rfl⟩
-  have hval : inner ℝ x n = r * ‖n‖ := by
-    simp only [x, real_inner_smul_left, real_inner_self_eq_norm_sq]
-    have hnn : ‖n‖ ≠ 0 := norm_ne_zero_iff.mpr hn
-    field_simp
-  have hpos : 0 < r * ‖n‖ := mul_pos hr (norm_pos_iff.mpr hn)
-  linarith
 
 /-- If `x ∈ K`, then `inner ℝ n x ≤ supportFn K n` for compact `K`. -/
 lemma inner_le_supportFn {K : Set R3} (hcomp : IsCompact K) (n : R3) {x : R3} (hx : x ∈ K) :
@@ -2375,17 +1317,6 @@ lemma SegmentFreeAux.finrank_perp_eq_two (w : S2) : Module.finrank ℝ (Perp w.1
   have hr3 : Module.finrank ℝ R3 = 3 := finrank_euclideanSpace_fin
   change Module.finrank ℝ (Submodule.span ℝ ({w.1} : Set R3))ᗮ = 2
   omega
-
-/-- Existence of an orthonormal pair in `w⊥` for any `w ∈ S²`. -/
-theorem exists_orthonormalPair_perp (w : S2) :
-    ∃ e1 e2 : Perp w.1, IsOrthonormalPair e1 e2 := by
-  have hfin : Module.finrank ℝ (Perp w.1) = 2 := finrank_perp_eq_two w
-  let b : OrthonormalBasis (Fin 2) ℝ (Perp w.1) :=
-    (stdOrthonormalBasis ℝ (Perp w.1)).reindex (finCongr hfin)
-  refine ⟨b 0, b 1, ?_, ?_, ?_⟩
-  · exact b.orthonormal.1 0
-  · exact b.orthonormal.1 1
-  · exact b.orthonormal.2 (by decide : (0 : Fin 2) ≠ 1)
 
 /-- For an orthonormal pair `(e1, e2)` in `Perp w`, `uVec e1 e2 θ` has norm `1`. -/
 lemma SegmentFreeAux.norm_uVec {w : R3} {e1 e2 : Perp w} (he : IsOrthonormalPair e1 e2) (θ : ℝ) :
@@ -2620,13 +1551,10 @@ def activeFaceUnion (K A : Set R3) : Set R3 :=
 
 lemma polarBody_symm {K : Set R3} (hsymm : ∀ x, x ∈ K ↔ -x ∈ K) (y : R3) :
     y ∈ polarBody K ↔ -y ∈ polarBody K := by
-  constructor
-  · intro hy x hx
+  constructor <;> (
+    intro hy x hx
     have h := hy (-x) ((hsymm x).mp hx)
-    simpa [inner_neg_left, inner_neg_right] using h
-  · intro hy x hx
-    have h := hy (-x) ((hsymm x).mp hx)
-    simpa [inner_neg_left, inner_neg_right] using h
+    simpa [inner_neg_left, inner_neg_right] using h)
 
 lemma polarBody_abs_le {K : Set R3} (hsymm : ∀ x, x ∈ K ↔ -x ∈ K)
     {y : R3} (hy : y ∈ polarBody K) {x : R3} (hx : x ∈ K) :
@@ -2636,11 +1564,6 @@ lemma polarBody_abs_le {K : Set R3} (hsymm : ∀ x, x ∈ K ↔ -x ∈ K)
   have h := hy (-x) ((hsymm x).mp hx)
   rw [inner_neg_right] at h
   linarith
-
-lemma polarBody_convex (K : Set R3) : Convex ℝ (polarBody K) := by
-  intro y₁ hy₁ y₂ hy₂ a b ha hb hab x hx
-  rw [inner_add_left, real_inner_smul_left, real_inner_smul_left]
-  nlinarith [hy₁ x hx, hy₂ x hx]
 
 lemma polarBody_isClosed (K : Set R3) : IsClosed (polarBody K) := by
   have heq : polarBody K = ⋂ x ∈ K, {y : R3 | inner ℝ y x ≤ 1} := by
@@ -2673,12 +1596,6 @@ lemma polarBody_isCompact {K : Set R3} (h0 : (0 : R3) ∈ interior K) :
       rw [le_div_iff₀ hr_pos]
       linarith
   exact (isCompact_closedBall (0 : R3) (2 / r)).of_isClosed_subset (polarBody_isClosed K) hsub
-
-lemma activeFace_convex (K : Set R3) (x : R3) : Convex ℝ (activeFace K x) := by
-  intro y₁ hy₁ y₂ hy₂ a b ha hb hab
-  refine ⟨polarBody_convex K hy₁.1 hy₂.1 ha hb hab, ?_⟩
-  rw [inner_add_left, real_inner_smul_left, real_inner_smul_left, hy₁.2, hy₂.2]
-  linarith
 
 lemma activeFace_neg {K : Set R3} (hsymm : ∀ x, x ∈ K ↔ -x ∈ K) (x y : R3) :
     y ∈ activeFace K x ↔ -y ∈ activeFace K (-x) := by
@@ -3259,14 +2176,14 @@ lemma curveVar_period_eq {K : Set R3} (hK : IsConvexBody K) (h0 : (0 : R3) ∈ i
     rw [h1, h2, hshift_k k s (s + Real.pi)]
   rw [hteq]
   have h1 : curveVar K γ s (s + Real.pi) = curveVar K γ s Real.pi + curveVar K γ Real.pi (s + Real.pi) :=
-    curveVar_add hK h0 γ hs1.le (by linarith)
+    curveVar_add hK h0 γ hs1.le
   have h2 : curveVar K γ Real.pi (s + Real.pi) = curveVar K γ 0 s := by
     have := curveVar_shift_pi hsymm hγ 0 s
     simpa [add_comm] using this
   have h3 : curveVar K γ 0 Real.pi = curveVar K γ 0 s + curveVar K γ s Real.pi :=
     curveVar_add hK h0 γ hs0 hs1.le
   have h4 : curveVar K γ 0 (2 * Real.pi) = curveVar K γ 0 Real.pi + curveVar K γ Real.pi (2 * Real.pi) :=
-    curveVar_add hK h0 γ hpi.le (by linarith)
+    curveVar_add hK h0 γ hpi.le
   have h5 : curveVar K γ Real.pi (2 * Real.pi) = curveVar K γ 0 Real.pi := by
     have := curveVar_shift_pi hsymm hγ 0 Real.pi
     have h2pi : Real.pi + Real.pi = 2 * Real.pi := by ring
@@ -3922,7 +2839,7 @@ def reach (K : Set R3) (γ : ℝ → R3) (a : ℝ) : ℝ :=
   sSup {b : ℝ | b ∈ Set.Icc a (a + Real.pi) ∧ ArcIllum K γ a b}
 
 lemma arcIllum_mono {K : Set R3} {γ : ℝ → R3} {a a' b' b : ℝ}
-    (ha : a ≤ a') (hb : b' ≤ b) (h : ArcIllum K γ a b) : ArcIllum K γ a' b' := by
+    (hb : b' ≤ b) (h : ArcIllum K γ a b) (ha : a ≤ a' := by linarith) : ArcIllum K γ a' b' := by
   obtain ⟨u, hu⟩ := h
   exact ⟨u, fun θ hθ => hu θ ⟨ha.trans hθ.1, hθ.2.trans hb⟩⟩
 
@@ -4036,14 +2953,14 @@ lemma reach_spec {K : Set R3} (hK : IsConvexBody K) (h0 : (0 : R3) ∈ interior 
     have hb_gt : a < b := by dsimp only [b]; linarith [lt_min hδ Real.pi_pos]
     have hb_mem : b ∈ S a := by
       refine ⟨⟨hb_gt.le, by dsimp only [b]; linarith [min_le_right δ Real.pi]⟩, ?_⟩
-      exact arcIllum_mono (by linarith) (by dsimp only [b]; linarith [min_le_left δ Real.pi]) hδ_ill
+      exact arcIllum_mono (by dsimp only [b]; linarith [min_le_left δ Real.pi]) hδ_ill
     exact lt_of_lt_of_le hb_gt (le_csSup (hSbdd a) hb_mem)
   have hle_pi : ∀ a, reach K γ a ≤ a + Real.pi := fun a =>
     csSup_le (hSne a) fun b hb => hb.1.2
   have hill_of_lt : ∀ a b, a ≤ b → b < reach K γ a → ArcIllum K γ a b := by
     intro a b hab hlt
     obtain ⟨b', hb'_mem, hb'_gt⟩ := exists_lt_of_lt_csSup (hSne a) hlt
-    exact arcIllum_mono le_rfl hb'_gt.le hb'_mem.2
+    exact arcIllum_mono hb'_gt.le hb'_mem.2 le_rfl
   have hmono : Monotone (reach K γ) := by
     intro a₁ a₂ ha
     apply csSup_le (hSne a₁)
@@ -4052,7 +2969,7 @@ lemma reach_spec {K : Set R3} (hK : IsConvexBody K) (h0 : (0 : R3) ∈ interior 
     · exact hba₂.trans (hlt_reach a₂).le
     · push Not at hba₂
       apply le_csSup (hSbdd a₂)
-      exact ⟨⟨hba₂.le, by linarith [hb.1.2, ha]⟩, arcIllum_mono ha le_rfl hb.2⟩
+      exact ⟨⟨hba₂.le, by linarith [hb.1.2, ha]⟩, arcIllum_mono le_rfl hb.2 ha⟩
   have hadd_pi : ∀ a, reach K γ (a + Real.pi) = reach K γ a + Real.pi := by
     intro a
     have heq : S (a + Real.pi) = (fun b => b + Real.pi) '' S a := by
@@ -4089,7 +3006,7 @@ lemma reach_spec {K : Set R3} (hK : IsConvexBody K) (h0 : (0 : R3) ∈ interior 
     have hb_gt : reach K γ a < b := lt_min (by linarith) hlt_pi
     have hb_mem : b ∈ S a :=
       ⟨⟨(hlt_reach a).le.trans hb_gt.le, min_le_right _ _⟩,
-       arcIllum_mono (by linarith) (min_le_left _ _) hδ_ill⟩
+       arcIllum_mono (min_le_left _ _) hδ_ill⟩
     have hle : b ≤ reach K γ a := le_csSup (hSbdd a) hb_mem
     linarith
   have hleft_cont : ∀ a c, c < reach K γ a → ∃ δ > 0, c < reach K γ (a - δ) := by
@@ -4105,8 +3022,8 @@ lemma reach_spec {K : Set R3} (hK : IsConvexBody K) (h0 : (0 : R3) ∈ interior 
     refine ⟨δ', hδ', ?_⟩
     have hb_mem : b ∈ S (a - δ') := by
       refine ⟨⟨by linarith, by dsimp only [δ']; linarith [min_le_right δ ((a + Real.pi - b) / 2)]⟩, ?_⟩
-      exact arcIllum_mono (by dsimp only [δ']; linarith [min_le_left δ ((a + Real.pi - b) / 2)])
-        (by linarith) hδ_ill
+      exact arcIllum_mono
+        (by linarith) hδ_ill (by dsimp only [δ']; linarith [min_le_left δ ((a + Real.pi - b) / 2)])
     exact lt_of_lt_of_le hbc (le_csSup (hSbdd (a - δ')) hb_mem)
   exact ⟨fun a => ⟨hlt_reach a, hle_pi a⟩, hmono, hadd_pi, hnot_reach, hill_of_lt, hleft_cont⟩
 
@@ -4289,10 +3206,6 @@ lemma det2_antisymm {w : R3} (e1 e2 a b : Perp w) : det2 e1 e2 b a = -det2 e1 e2
 lemma det2_self {w : R3} (e1 e2 a : Perp w) : det2 e1 e2 a a = 0 := by
   unfold det2; ring
 
-lemma det2_add_left {w : R3} (e1 e2 a₁ a₂ b : Perp w) :
-    det2 e1 e2 (a₁ + a₂) b = det2 e1 e2 a₁ b + det2 e1 e2 a₂ b := by
-  unfold det2; simp only [inner_add_right]; ring
-
 lemma det2_add_right {w : R3} (e1 e2 a b₁ b₂ : Perp w) :
     det2 e1 e2 a (b₁ + b₂) = det2 e1 e2 a b₁ + det2 e1 e2 a b₂ := by
   unfold det2; simp only [inner_add_right]; ring
@@ -4304,12 +3217,6 @@ lemma det2_smul_left {w : R3} (e1 e2 : Perp w) (c : ℝ) (a b : Perp w) :
 lemma det2_smul_right {w : R3} (e1 e2 : Perp w) (c : ℝ) (a b : Perp w) :
     det2 e1 e2 a (c • b) = c * det2 e1 e2 a b := by
   unfold det2; simp only [real_inner_smul_right]; ring
-
-lemma det2_neg_left {w : R3} (e1 e2 a b : Perp w) : det2 e1 e2 (-a) b = -det2 e1 e2 a b := by
-  unfold det2; simp only [inner_neg_right]; ring
-
-lemma det2_neg_right {w : R3} (e1 e2 a b : Perp w) : det2 e1 e2 a (-b) = -det2 e1 e2 a b := by
-  unfold det2; simp only [inner_neg_right]; ring
 
 lemma det2_uVec {w : R3} {e1 e2 : Perp w} (horth : IsOrthonormalPair e1 e2) (θ₁ θ₂ : ℝ) :
     det2 e1 e2 (uVec e1 e2 θ₁) (uVec e1 e2 θ₂) = Real.sin (θ₂ - θ₁) := by
@@ -4400,13 +3307,10 @@ lemma perp_cramer_decomp {w : S2} {e1 e2 : Perp w.1} (horth : IsOrthonormalPair 
         horth.2.1, horth21] at h
       linarith
     rw [← hc, Fin.sum_univ_two, hc1, hc2]; simp
-  apply heq_of_inners
-  · simp only [inner_add_right, real_inner_smul_right]
+  apply heq_of_inners <;> (
+    simp only [inner_add_right, real_inner_smul_right]
     rw [div_mul_eq_mul_div, div_mul_eq_mul_div, ← add_div, eq_div_iff hΔ]
-    unfold det2; ring
-  · simp only [inner_add_right, real_inner_smul_right]
-    rw [div_mul_eq_mul_div, div_mul_eq_mul_div, ← add_div, eq_div_iff hΔ]
-    unfold det2; ring
+    unfold det2; ring)
 
 /-! ### Lemma 5: Three-Point Supporting Plane of `K_γ = conv(Σ(K, w))` -/
 
@@ -5516,7 +4420,6 @@ end
 end Lassak
 end Hadwiger3D
 end
-
 
 theorem OMA.solution : OMA.R_wp_hadwiger_conjecture_R1_H2_R1_H1_R2.H4 := by
   intro K hc hv hi hsymm w e1 e2 hw horth hvar

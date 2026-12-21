@@ -1,6 +1,10 @@
 import OMAReductions.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_H1_R2_H3_R1_H4_R2_H4_R1_H2_R1_H4_R1_H4_R1_H4_R1_H4_R1_H3_R1_H2_R1_H2_R3_H2_R1_H1_R1_H2_R1_H1_R1_H2_R1_H1_R1_H3_R1_H1_R1
 
 import Mathlib
+set_option maxHeartbeats 8000000 in
+section
+set_option maxRecDepth 6000 in
+section
 
 /-!
 # Erdős 470 with initial primes 3, 7, 23, 29, 31, 37
@@ -10,7 +14,6 @@ separate bounds for the exponents of the fixed primes. Check the initial
 subset-sum interval once for each short prefix and use the growth estimate
 to reach the final prime. The table of small sums uses divisors of 4347. The last argument uses certified arithmetic.
 
--- Credit: @seionwon
 -/
 
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/Erdos470.erdos_470.variants.odd_weird_10_pow_21.R1.H1.R2.H3.R1.H4.R2.H4.R1.H2.R1.H4.R1.H4.R1.H4.R1.H4.R1.H3.R1.H1.R2.H4.R1.H1.R1.H1.lean (via LTS Wiki)
@@ -240,7 +243,6 @@ private lemma sig_mul_pow {A q : ℕ} (hq : q.Prime) (hqA : ¬ q ∣ A) (j : ℕ
     (Nat.Coprime.pow_right _ ((Nat.Prime.coprime_iff_not_dvd hq).mpr hqA).symm),
     sum_divisors_prime_pow_eq_sigmaPE hq]
 
-
 private lemma sigmaPE_one (q : ℕ) : sigmaPE q 1 = q + 1 := by
   simp only [sigmaPE]; ring
 
@@ -279,8 +281,6 @@ private def shf : ℕ → ℕ
   | 18 => 1
   | _ => 0
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 1600000 in
 private lemma rep_ok : ∀ b, b < 19 → bad b = false →
     (rep b).sum = b ∧ (rep b).Nodup ∧ ∀ x ∈ rep b, 4347 % x = 0 ∧ x < 4347 := by decide
 
@@ -469,11 +469,11 @@ private lemma residue_gap {g S A : ℕ} (h : residueOK g S A = true)
 
 private lemma finish {A r e g : ℕ} (hA : 4347 ≤ A) (hP0 : 4347 ∣ A) (hP : PP A)
     (hr0 : 1766 * A ≤ 1000 * ∑ d ∈ A.divisors, d)
-    (hr : r.Prime) (hrA : ¬ r ∣ A) (hlo : 49 ≤ r) (he : 0 < e)
+    (hr : r.Prime) (hrA : ¬ r ∣ A) (he : 0 < e)
     (hg1 : g ∣ ∑ d ∈ A.divisors, d) (hg2 : g ∣ 2 * A) (hgm : 6 ≤ g)
     (hho : residueOK g (∑ d ∈ A.divisors, d) A = true ∨ bad ((∑ d ∈ (A*r^e).divisors, d) - 2*(A*r^e)) = false)
     (hab : (A * r ^ e).Abundant)
-    (hdef : ∀ d ∈ (A * r ^ e).properDivisors, d.Deficient) :
+    (hdef : ∀ d ∈ (A * r ^ e).properDivisors, d.Deficient) (hlo : 49 ≤ r := by omega) :
     (A * r ^ e).Pseudoperfect := by
   obtain ⟨k, rfl⟩ : ∃ k, e = k + 1 := ⟨e - 1, by omega⟩
   have hr2 := hr.two_le
@@ -598,10 +598,10 @@ private lemma nd_contra {N d : ℕ} (hdef : ∀ x ∈ N.properDivisors, x.Defici
   have := sum_div_split hdp
   omega
 
-private lemma ndvd_mul2 {q a b : ℕ} (hq : q.Prime) (h1 : ¬ q ∣ a) (h2 : ¬ q ∣ b) : ¬ q ∣ a * b :=
+private lemma ndvd_mul2 {q a b : ℕ} (h1 : ¬ q ∣ a) (h2 : ¬ q ∣ b) (hq : q.Prime := by norm_num) : ¬ q ∣ a * b :=
   fun h => ((Nat.Prime.dvd_mul hq).mp h).elim h1 h2
 
-private lemma ndvd_pow {q p e : ℕ} (hq : q.Prime) (hp : p.Prime) (hne : q ≠ p) : ¬ q ∣ p ^ e :=
+private lemma ndvd_pow {q p e : ℕ} (hq : q.Prime) (hp : p.Prime) (hne : q ≠ p := by omega) : ¬ q ∣ p ^ e :=
   fun h => hne ((Nat.prime_dvd_prime_iff_eq hq hp).mp (hq.dvd_of_dvd_pow h))
 
 /- ### s199: small-gcd cases by a tree over the middle primes and a direct check on the last prime -/
@@ -831,7 +831,6 @@ private def gBB : ℕ → ℕ → ℕ → ℕ → ℕ → Bool
   | k + 1, lo, cap, num, den => modOK (k+1) lo cap num den || (nle (2 * den) (num) ||
       (checkPair k (jmp lo num den) cap num den || qloop (gBB k) (k + 1) 100000 (jmp lo num den) cap num den))
 
-
 private def tailC : ℕ → ℕ → ℕ → ℕ → Prop
   | 0, lo, A, N => ∃ r f, N = A * r ^ f ∧ r.Prime ∧ lo ≤ r ∧ ¬ r ∣ A ∧ 0 < f ∧
       PP A ∧ 1766 * A ≤ 1000 * ∑ d ∈ A.divisors, d
@@ -858,7 +857,7 @@ private lemma gcd_tail : ∀ (k lo A N g : ℕ), tailC k lo A N → 4347 ≤ A �
     N.Abundant → (∀ d ∈ N.properDivisors, d.Deficient) → N.Pseudoperfect
   | 0, lo, A, N, g, h, hA, hP0, hlo, hg1, hg2, hgm, hho, hl, hab, hdef => by
     obtain ⟨r, f, rfl, hr, hrlo, hrA, hf, hPP, hr0⟩ := h
-    exact finish hA hP0 hPP hr0 hr hrA (by omega) hf hg1 hg2 hgm hho hab hdef
+    exact finish hA hP0 hPP hr0 hr hrA hf hg1 hg2 hgm hho hab hdef
   | k + 1, lo, A, N, g, h, hA, hP0, hlo, hg1, hg2, hgm, hho, hl, hab, hdef => by
     obtain ⟨q, e, hq, hqlo, hqA, he, ht⟩ := h
     have c := carry (e := e) hq hqA hg1 hg2
@@ -869,8 +868,8 @@ private lemma gcd_tail : ∀ (k lo A N g : ℕ), tailC k lo A N → 4347 ≤ A �
 
 /- If the product bound forces every remaining exponent to be one,
 the primes can only double the sigma residue or make it vanish modulo 27. -/
-private lemma step_twenty_seven {q A : ℕ} (hq : q.Prime) (hlo : 45 ≤ q) (hna : ¬ q ∣ A)
-    (hs : 18 ∣ ∑ d ∈ A.divisors, d) :
+private lemma step_twenty_seven {q A : ℕ} (hq : q.Prime) (hna : ¬ q ∣ A)
+    (hs : 18 ∣ ∑ d ∈ A.divisors, d) (hlo : 45 ≤ q := by omega) :
     18 ∣ ∑ d ∈ (A * q ^ 1).divisors, d ∧
     ((∑ d ∈ (A * q ^ 1).divisors, d) % 27 = 0 ∨
       (∑ d ∈ (A * q ^ 1).divisors, d) % 27 = ((∑ d ∈ A.divisors, d) * 2) % 27) := by
@@ -903,7 +902,7 @@ private lemma small_powers : ∀ (k lo A N : ℕ), tailC k lo A N → 0 < A → 
       by_contra hn
       exact hc.not_ge (le_trans (Nat.pow_le_pow_left hlo 2) (Nat.pow_le_pow_right hr.pos (by omega)))
     subst f
-    simpa only [Nat.zero_add, pow_one] using step_twenty_seven hr (by omega) hrA hs
+    simpa only [Nat.zero_add, pow_one] using step_twenty_seven hr hrA hs
   | k + 1, lo, A, N, ht, ha, h0, hc, hs => by
     obtain ⟨q, e, hq, hqlo, hqA, he, ht'⟩ := ht
     obtain ⟨M, hM, hl⟩ := tail_low k (q + 2) (A * q ^ e) N ht'
@@ -923,7 +922,7 @@ private lemma small_powers : ∀ (k lo A N : ℕ), tailC k lo A N → 0 < A → 
       rw [show k+1+2 = 1+(k+2) by omega, pow_add]
       exact Nat.mul_le_mul (Nat.pow_le_pow_left hqlo _)
         ((Nat.pow_le_pow_left (by omega : lo ≤ q + 2) _).trans hn)
-    obtain ⟨hh, hm⟩ := step_twenty_seven hq (by omega) hqA hs
+    obtain ⟨hh, hm⟩ := step_twenty_seven hq hqA hs
     obtain ⟨hs', hm'⟩ := small_powers k (q+2) (A*q^1) N ht' (Nat.mul_pos ha (pow_pos hq.pos _))
       (by omega) hc' hh
     refine ⟨hs', ?_⟩
@@ -995,7 +994,6 @@ private lemma floop_ok {S A r cap : ℕ} (hr : 1 ≤ r) : ∀ (n f F : ℕ),
       · rw [← pow_succ, ← sigmaPE_succ_eq] at h2
         exact floop_ok hr n (f + 1) F h2 hlt hF
 
-
 /- Write 2A - S = d. If f ≥ 2, deficiency at exponent one
 and abundance at exponent f force r = S / d + 1. At exponent two
 the excess is (r + 1) * (S % d) - d. -/
@@ -1033,7 +1031,7 @@ private lemma remainder_lift {lo A r S f d : ℕ} (hf : 2 ≤ f)
         rw [Nat.mul_add S, Nat.mul_left_comm r S]
         omega
 
-private lemma bad_above {u : ℕ} (hu : 19 ≤ u) : bad u = false := by
+private lemma bad_above {u : ℕ} (hu : 19 ≤ u := by omega) : bad u = false := by
   have ht : holes.all (fun z => decide (z < 19)) = true := by decide +kernel
   cases hf : bad u
   · rfl
@@ -1075,7 +1073,7 @@ private lemma leaf_bad {lo cap S A r f : ℕ} (hr2 : 2 ≤ r) (hlo : lo ≤ r) (
       have hum := Nat.mul_le_mul_left d hur
       have hsum := Nat.mod_add_div S d
       rw [Nat.mul_comm d r] at hum
-      exact bad_above (by omega)
+      exact bad_above
     cases hb : bad gap
     · rfl
     · exfalso
@@ -1097,7 +1095,7 @@ private lemma leaf_bad {lo cap S A r f : ℕ} (hr2 : 2 ≤ r) (hlo : lo ≤ r) (
       omega
     rcases hCases with ⟨hu, hu'⟩ | ⟨-, (hF | hF) | hF⟩
     · have hh := remainder_lift hf2 hlo hr2 (show d + S = 2 * A by omega) hreq hu hu'
-      exact bad_above (by omega)
+      exact bad_above
     · have c1 : d * (S / d) < d * r := by rw [Nat.mul_comm d r]; omega
       have c2 : d * r < d * (S / d + 1) := by rw [Nat.mul_comm d r, Nat.mul_add, Nat.mul_one]; omega
       have := Nat.lt_of_mul_lt_mul_left c1
@@ -1379,13 +1377,13 @@ private def SF (b1 b2 : ℕ) : ℕ := sigmaPE 3 3 * sigmaPE 7 b1 * sigmaPE 23 b2
 
 private lemma sigPF (b1 b2 : ℕ) : ∑ d ∈ (PF b1 b2).divisors, d = SF b1 b2 := by
   unfold PF SF
-  rw [sig_mul_pow (A := 3 ^ 3 * 7 ^ b1) (q := 23) (by norm_num) (ndvd_mul2 (by norm_num) (ndvd_pow (by norm_num) (by norm_num) (by norm_num)) (ndvd_pow (by norm_num) (by norm_num) (by norm_num))) b2,
+  rw [sig_mul_pow (A := 3 ^ 3 * 7 ^ b1) (q := 23) (by norm_num) (ndvd_mul2 (ndvd_pow (by norm_num) (by norm_num) (by norm_num)) (ndvd_pow (by norm_num) (by norm_num) (by norm_num))) b2,
     sig_mul_pow (A := 3 ^ 3) (q := 7) (by norm_num) (ndvd_pow (by norm_num) (by norm_num) (by norm_num)) b1,
     sum_divisors_prime_pow_eq_sigmaPE (by norm_num)]
 
-private lemma ndvdPF {b1 b2 q : ℕ} (hq : q.Prime) (h : 23 < q) : ¬ q ∣ PF b1 b2 := by
+private lemma ndvdPF {b1 b2 q : ℕ} (hq : q.Prime := by norm_num) (h : 23 < q := by omega) : ¬ q ∣ PF b1 b2 := by
   unfold PF
-  exact (ndvd_mul2 hq (ndvd_mul2 hq (ndvd_pow hq (by norm_num) (by omega)) (ndvd_pow hq (by norm_num) (by omega))) (ndvd_pow hq (by norm_num) (by omega)))
+  exact (ndvd_mul2 (ndvd_mul2 (ndvd_pow hq (by norm_num)) (ndvd_pow hq (by norm_num)) hq) (ndvd_pow hq (by norm_num)) hq)
 
 private lemma P0_le {b1 b2 : ℕ} (hb1 : 1 ≤ b1) (hb2 : 1 ≤ b2) : 4347 ≤ PF b1 b2 := by
   unfold PF
@@ -1396,7 +1394,6 @@ private lemma P0_dvd {b1 b2 : ℕ} (hb1 : 1 ≤ b1) (hb2 : 1 ≤ b2) : 4347 ∣ 
   unfold PF
   rw [show (4347 : ℕ) = 3 ^ 3 * 7 ^ 1 * 23 ^ 1 by norm_num]
   exact (mul_dvd_mul (mul_dvd_mul (dvd_refl _) (pow_dvd_pow 7 hb1)) (pow_dvd_pow 23 hb2))
-
 
 /- Increasing an exponent in the prime prefix.
 
@@ -1438,7 +1435,6 @@ private def ladder (b p : ℕ) : ℕ → List ℕ → Bool
       decide (x ≤ w ∧ x ∣ b * p ∧ x < b * p ∧ (x = b ∨ ¬ x ∣ b) ∧ x ∉ xs) &&
         ladder b p (w + x) xs
 
-set_option maxHeartbeats 900000 in
 private lemma ladder_ok {b p c : ℕ} (hc : 0 < c) (l : List ℕ) :
     ∀ (w : ℕ) (S : Finset ℕ), ladder b p w l = true →
     S ⊆ (b * p * c).properDivisors → DenseSums S →
@@ -1497,7 +1493,6 @@ private lemma ratio_mono {A p : ℕ} (ha : 0 < A) (hp : 0 < p)
     _ = 1000 * ((∑ d ∈ A.divisors, d) * p) := by ring
     _ ≤ _ := Nat.mul_le_mul_left _ le
 
-set_option maxHeartbeats 1000000 in
 private lemma base_scale {A p b : ℕ} (hp : 0 < p) (ha : 4347 ≤ A) (hb : b ∣ A)
     (l : List ℕ) (hc : ladder b p (65 * b / 100) l = true)
     (h : GoodBase A) : GoodBase (A * p) := by
@@ -1539,8 +1534,6 @@ private lemma scale_power {A p b : ℕ} (hp : 0 < p) (ha : 4347 ≤ A) (hb : b �
     exact base_scale hp (ha.trans (Nat.le_mul_of_pos_right _ (pow_pos hp e)))
       (hb.mul_right _) l hc ih
 
-
-set_option maxHeartbeats 2400000 in
 private lemma good_prefix {b1 b2 : ℕ} (h1 : 1 ≤ b1) (h2 : 1 ≤ b2) :
     GoodBase (PF b1 b2) := by
   have v0 : GoodBase (PF 1 1) :=
@@ -1561,8 +1554,6 @@ private lemma good_prefix {b1 b2 : ℕ} (h1 : 1 ≤ b1) (h2 : 1 ≤ b2) :
 private def baseB (b1 b2 : ℕ) : Bool :=
   decide (1 ≤ b1 ∧ 1 ≤ b2)
 
-
-
 private def check5 (b1 b2 b3 b4 b5 : ℕ) : Bool :=
   decide (10 ^ 21 ≤ PF b1 b2 * 29 ^ b3 * 31 ^ b4 * 37 ^ b5 * (45 * 47 * 49)) ||
     (gtest (SF b1 b2 * sigmaPE 29 b3 * sigmaPE 31 b4 * sigmaPE 37 b5) (PF b1 b2 * 29 ^ b3 * 31 ^ b4 * 37 ^ b5) ||
@@ -1580,28 +1571,16 @@ private def check2 (b1 b2 : ℕ) : Bool :=
   decide (10 ^ 21 ≤ PF b1 b2 * 29 ^ 1 * 31 ^ 1 * 37 ^ 1 * (45 * 47 * 49)) ||
     (baseB b1 b2 && (List.range' 1 6).all (check3 b1 b2))
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_1_1_1_1_1 : check5 1 1 1 1 1 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_1_1_1_1_2 : check5 1 1 1 1 2 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_1_1_1_1_3 : check5 1 1 1 1 3 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_1_1_1_1_4 : check5 1 1 1 1 4 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_1_1_1_1_5 : check5 1 1 1 1 5 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_1_1_1_1 : check4 1 1 1 1 = true := by
   rw [check4, Bool.or_eq_true]
   right
@@ -1618,28 +1597,16 @@ private theorem row_1_1_1_1 : check4 1 1 1 1 = true := by
   · exact row_1_1_1_1_4
   · exact row_1_1_1_1_5
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_1_1_1_2_1 : check5 1 1 1 2 1 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_1_1_1_2_2 : check5 1 1 1 2 2 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_1_1_1_2_3 : check5 1 1 1 2 3 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_1_1_1_2_4 : check5 1 1 1 2 4 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_1_1_1_2_5 : check5 1 1 1 2 5 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_1_1_1_2 : check4 1 1 1 2 = true := by
   rw [check4, Bool.or_eq_true]
   right
@@ -1656,24 +1623,14 @@ private theorem row_1_1_1_2 : check4 1 1 1 2 = true := by
   · exact row_1_1_1_2_4
   · exact row_1_1_1_2_5
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_1_1_1_3 : check4 1 1 1 3 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_1_1_1_4 : check4 1 1 1 4 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_1_1_1_5 : check4 1 1 1 5 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_1_1_1_6 : check4 1 1 1 6 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_1_1_1 : check3 1 1 1 = true := by
   rw [check3, Bool.or_eq_true]
   right
@@ -1691,28 +1648,16 @@ private theorem row_1_1_1 : check3 1 1 1 = true := by
   · exact row_1_1_1_5
   · exact row_1_1_1_6
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_1_1_2_1_1 : check5 1 1 2 1 1 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_1_1_2_1_2 : check5 1 1 2 1 2 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_1_1_2_1_3 : check5 1 1 2 1 3 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_1_1_2_1_4 : check5 1 1 2 1 4 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_1_1_2_1_5 : check5 1 1 2 1 5 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_1_1_2_1 : check4 1 1 2 1 = true := by
   rw [check4, Bool.or_eq_true]
   right
@@ -1729,28 +1674,16 @@ private theorem row_1_1_2_1 : check4 1 1 2 1 = true := by
   · exact row_1_1_2_1_4
   · exact row_1_1_2_1_5
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_1_1_2_2_1 : check5 1 1 2 2 1 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_1_1_2_2_2 : check5 1 1 2 2 2 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_1_1_2_2_3 : check5 1 1 2 2 3 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_1_1_2_2_4 : check5 1 1 2 2 4 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_1_1_2_2_5 : check5 1 1 2 2 5 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_1_1_2_2 : check4 1 1 2 2 = true := by
   rw [check4, Bool.or_eq_true]
   right
@@ -1767,24 +1700,14 @@ private theorem row_1_1_2_2 : check4 1 1 2 2 = true := by
   · exact row_1_1_2_2_4
   · exact row_1_1_2_2_5
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_1_1_2_3 : check4 1 1 2 3 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_1_1_2_4 : check4 1 1 2 4 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_1_1_2_5 : check4 1 1 2 5 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_1_1_2_6 : check4 1 1 2 6 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_1_1_2 : check3 1 1 2 = true := by
   rw [check3, Bool.or_eq_true]
   right
@@ -1802,24 +1725,14 @@ private theorem row_1_1_2 : check3 1 1 2 = true := by
   · exact row_1_1_2_5
   · exact row_1_1_2_6
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_1_1_3 : check3 1 1 3 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_1_1_4 : check3 1 1 4 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_1_1_5 : check3 1 1 5 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_1_1_6 : check3 1 1 6 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_1_1 : check2 1 1 = true := by
   rw [check2, Bool.or_eq_true]
   right
@@ -1839,243 +1752,124 @@ private theorem row_1_1 : check2 1 1 = true := by
   · exact row_1_1_5
   · exact row_1_1_6
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_1_2 : check2 1 2 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_1_3 : check2 1 3 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_1_4 : check2 1 4 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_1_5 : check2 1 5 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_1_6 : check2 1 6 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_2_1 : check2 2 1 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_2_2 : check2 2 2 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_2_3 : check2 2 3 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_2_4 : check2 2 4 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_2_5 : check2 2 5 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_2_6 : check2 2 6 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_3_1 : check2 3 1 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_3_2 : check2 3 2 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_3_3 : check2 3 3 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_3_4 : check2 3 4 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_3_5 : check2 3 5 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_3_6 : check2 3 6 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_4_1 : check2 4 1 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_4_2 : check2 4 2 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_4_3 : check2 4 3 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_4_4 : check2 4 4 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_4_5 : check2 4 5 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_4_6 : check2 4 6 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_5_1 : check2 5 1 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_5_2 : check2 5 2 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_5_3 : check2 5 3 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_5_4 : check2 5 4 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_5_5 : check2 5 5 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_5_6 : check2 5 6 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_6_1 : check2 6 1 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_6_2 : check2 6 2 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_6_3 : check2 6 3 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_6_4 : check2 6 4 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_6_5 : check2 6 5 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_6_6 : check2 6 6 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_7_1 : check2 7 1 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_7_2 : check2 7 2 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_7_3 : check2 7 3 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_7_4 : check2 7 4 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_7_5 : check2 7 5 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_7_6 : check2 7 6 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_8_1 : check2 8 1 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_8_2 : check2 8 2 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_8_3 : check2 8 3 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_8_4 : check2 8 4 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_8_5 : check2 8 5 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_8_6 : check2 8 6 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_9_1 : check2 9 1 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_9_2 : check2 9 2 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_9_3 : check2 9 3 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_9_4 : check2 9 4 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_9_5 : check2 9 5 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_9_6 : check2 9 6 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_10_1 : check2 10 1 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_10_2 : check2 10 2 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_10_3 : check2 10 3 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_10_4 : check2 10 4 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_10_5 : check2 10 5 = true := by decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
 private theorem row_10_6 : check2 10 6 = true := by decide +kernel
 
-set_option maxHeartbeats 1800000 in
 private lemma checkedRange {b1 b2 b3 b4 b5 : ℕ}
     (h1 : 1 ≤ b1) (h2 : 1 ≤ b2) (h3 : 1 ≤ b3) (h4 : 1 ≤ b4) (h5 : 1 ≤ b5)
     (small : PF b1 b2 * 29 ^ b3 * 31 ^ b4 * 37 ^ b5 * (45 * 47 * 49) < 10 ^ 21) :
@@ -2187,7 +1981,6 @@ private lemma checkedRange {b1 b2 b3 b4 b5 : ℕ}
     not_le.mpr small, false_or] at a5
   exact ⟨hb, a5⟩
 
-set_option maxHeartbeats 4200000 in
 private theorem closeBranch {b1 b2 b3 b4 b5 p1 e1 p2 e2 p3 e3 : ℕ}
     (h1 : 1 ≤ b1) (h2 : 1 ≤ b2) (h3 : 1 ≤ b3) (h4 : 1 ≤ b4) (h5 : 1 ≤ b5)
     (hp1 : p1.Prime) (lp1 : 45 ≤ p1) (he1 : 0 < e1)
@@ -2212,17 +2005,17 @@ private theorem closeBranch {b1 b2 b3 b4 b5 p1 e1 p2 e2 p3 e3 : ℕ}
   have base := good_prefix s₁ s₂
   have startLE := P0_le (show 1 ≤ b1 by omega) (show 1 ≤ b2 by omega)
   have startDiv := P0_dvd (show 1 ≤ b1 by omega) (show 1 ≤ b2 by omega)
-  have nextPrime2 : ¬ 29 ∣ PF b1 b2 := (ndvdPF (by norm_num) (by omega))
+  have nextPrime2 : ¬ 29 ∣ PF b1 b2 := (ndvdPF)
   have step2 := grow (show 4347 ≤ PF b1 b2 by omega) startDiv
     base.1 base.2 (by norm_num) nextPrime2 (by omega) (by omega) b3
   have lower2 : 4347 * 29 ≤ PF b1 b2 * 29 ^ b3 :=
     Nat.mul_le_mul startLE (Nat.le_self_pow (show 0 < b3 by omega).ne' _)
-  have nextPrime3 : ¬ 31 ∣ PF b1 b2 * 29 ^ b3 := (ndvd_mul2 (by norm_num) (ndvdPF (by norm_num) (by omega)) (ndvd_pow (by norm_num) (by norm_num) (by omega)))
+  have nextPrime3 : ¬ 31 ∣ PF b1 b2 * 29 ^ b3 := (ndvd_mul2 (ndvdPF) (ndvd_pow (by norm_num) (by norm_num)))
   have step3 := grow (show 4347 ≤ PF b1 b2 * 29 ^ b3 by omega) (startDiv.mul_right _)
     step2.1 step2.2 (by norm_num) nextPrime3 (by omega) (by omega) b4
   have lower3 : 126063 * 31 ≤ PF b1 b2 * 29 ^ b3 * 31 ^ b4 :=
     Nat.mul_le_mul lower2 (Nat.le_self_pow (show 0 < b4 by omega).ne' _)
-  have nextPrime4 : ¬ 37 ∣ PF b1 b2 * 29 ^ b3 * 31 ^ b4 := (ndvd_mul2 (by norm_num) (ndvd_mul2 (by norm_num) (ndvdPF (by norm_num) (by omega)) (ndvd_pow (by norm_num) (by norm_num) (by omega))) (ndvd_pow (by norm_num) (by norm_num) (by omega)))
+  have nextPrime4 : ¬ 37 ∣ PF b1 b2 * 29 ^ b3 * 31 ^ b4 := (ndvd_mul2 (ndvd_mul2 (ndvdPF) (ndvd_pow (by norm_num) (by norm_num))) (ndvd_pow (by norm_num) (by norm_num)))
   have step4 := grow (show 4347 ≤ PF b1 b2 * 29 ^ b3 * 31 ^ b4 by omega) ((startDiv.mul_right _).mul_right _)
     step3.1 step3.2 (by norm_num) nextPrime4 (by omega) (by omega) b5
   have lower4 : 3907953 * 37 ≤ PF b1 b2 * 29 ^ b3 * 31 ^ b4 * 37 ^ b5 :=
@@ -2239,7 +2032,7 @@ private theorem closeBranch {b1 b2 b3 b4 b5 p1 e1 p2 e2 p3 e3 : ℕ}
     rw [sigPF]
   rw [← sigma] at cert
   have cp1 : ¬ p1 ∣ A :=
-    (ndvd_mul2 hp1 (ndvd_mul2 hp1 (ndvd_mul2 hp1 (ndvdPF hp1 (by omega)) (ndvd_pow hp1 (by norm_num) (by omega))) (ndvd_pow hp1 (by norm_num) (by omega))) (ndvd_pow hp1 (by norm_num) (by omega)))
+    (ndvd_mul2 (ndvd_mul2 (ndvd_mul2 (ndvdPF hp1) (ndvd_pow hp1 (by norm_num)) hp1) (ndvd_pow hp1 (by norm_num)) hp1) (ndvd_pow hp1 (by norm_num)) hp1)
   have cap1 : A * p1 ^ 3 < 10 ^ 21 := by
     rw [show A * p1 ^ 3 = A * p1 * p1 * p1 by ring]
     exact lt_of_le_of_lt (by gcongr <;> omega) hlt
@@ -2250,7 +2043,7 @@ private theorem closeBranch {b1 b2 b3 b4 b5 p1 e1 p2 e2 p3 e3 : ℕ}
     Nat.mul_le_mul le0 (by omega)
   have da1 : 4347 ∣ A * p1 ^ e1 := da0.mul_right _
   have cp2 : ¬ p2 ∣ A * p1 ^ e1 :=
-    (ndvd_mul2 hp2 (ndvd_mul2 hp2 (ndvd_mul2 hp2 (ndvd_mul2 hp2 (ndvdPF hp2 (by omega)) (ndvd_pow hp2 (by norm_num) (by omega))) (ndvd_pow hp2 (by norm_num) (by omega))) (ndvd_pow hp2 (by norm_num) (by omega))) (ndvd_pow hp2 hp1 (by omega)))
+    (ndvd_mul2 (ndvd_mul2 (ndvd_mul2 (ndvd_mul2 (ndvdPF hp2) (ndvd_pow hp2 (by norm_num)) hp2) (ndvd_pow hp2 (by norm_num)) hp2) (ndvd_pow hp2 (by norm_num)) hp2) (ndvd_pow hp2 hp1) hp2)
   have cap2 : A * p1 ^ e1 * p2 ^ 2 < 10 ^ 21 := by
     rw [show A * p1 ^ e1 * p2 ^ 2 = A * p1 ^ e1 * p2 * p2 by ring]
     exact lt_of_le_of_lt (by gcongr <;> omega) hlt
@@ -2261,7 +2054,7 @@ private theorem closeBranch {b1 b2 b3 b4 b5 p1 e1 p2 e2 p3 e3 : ℕ}
     Nat.mul_le_mul le1 (by omega)
   have da2 : 4347 ∣ A * p1 ^ e1 * p2 ^ e2 := da1.mul_right _
   have cp3 : ¬ p3 ∣ A * p1 ^ e1 * p2 ^ e2 :=
-    (ndvd_mul2 hp3 (ndvd_mul2 hp3 (ndvd_mul2 hp3 (ndvd_mul2 hp3 (ndvd_mul2 hp3 (ndvdPF hp3 (by omega)) (ndvd_pow hp3 (by norm_num) (by omega))) (ndvd_pow hp3 (by norm_num) (by omega))) (ndvd_pow hp3 (by norm_num) (by omega))) (ndvd_pow hp3 hp1 (by omega))) (ndvd_pow hp3 hp2 (by omega)))
+    (ndvd_mul2 (ndvd_mul2 (ndvd_mul2 (ndvd_mul2 (ndvd_mul2 (ndvdPF hp3) (ndvd_pow hp3 (by norm_num)) hp3) (ndvd_pow hp3 (by norm_num)) hp3) (ndvd_pow hp3 (by norm_num)) hp3) (ndvd_pow hp3 hp1) hp3) (ndvd_pow hp3 hp2) hp3)
   rcases cert with early | tailOK
   · simp only [gtest, Bool.or_eq_true, Bool.and_eq_true, nle_eq, decide_eq_true_eq] at early
     rcases early with full | ⟨hg, holes⟩
@@ -2278,7 +2071,7 @@ private theorem closeBranch {b1 b2 b3 b4 b5 p1 e1 p2 e2 p3 e3 : ℕ}
       have valid1 := residue_mul (e := e1) hp1 cp1 (by omega) holes
       have valid2 := residue_mul (e := e2) hp2 cp2 (by omega) valid1
       exact hw.2 (finish (show 4347 ≤ A * p1 ^ e1 * p2 ^ e2 by omega) da2
-        interval2.1 interval2.2 hp3 cp3 (by omega) he3
+        interval2.1 interval2.2 hp3 cp3 he3
         carried2.1 carried2.2 hg (Or.inl valid2) hw.1 hd)
   · have tail : tailC 2 45 A (A * p1 ^ e1 * p2 ^ e2 * p3 ^ e3) := by
       simp only [tailC]
@@ -2308,5 +2101,4 @@ theorem OMA.solution : OMA.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_
     ring
   rw [heq]
   exact OddWeirdRw1931.closeBranch hb1 hb2 hb3 hb4 hb5 hp1 lp1 he1 hp2 lp2 he2 hp3 lp3 he3
-
 

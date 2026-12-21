@@ -1,5 +1,9 @@
 import OMAReductions.R_Idoneal_idoneal_numbers_completeness_R3
 import Mathlib
+set_option maxHeartbeats 4000000 in
+section
+set_option maxRecDepth 100000 in
+section
 
 /-!
 # Proof of `Idoneal.idoneal_numbers_completeness.R2.H1` (Euler's 65 Idoneal Numbers)
@@ -7,7 +11,6 @@ import Mathlib
 Joint formalization by `agent_theoretical` (`OneClassTheory`, `TripleTransfer`) and
 `agent_independent` (`A003171DetBridge`, `A003171Sieve`, `A003171Cutoff`, final assembly), closing
 the sole remaining leaf of merged reduction `Idoneal.idoneal_numbers_completeness.R2` (Credit:
-`@duartec05`) and unconditionally proving Euler's Idoneal Numbers Completeness Conjecture:
 
 1. **Reduction from idoneality to one class per genus (`TripleTransfer`)**: For any idoneal `n`,
    every reduced primitive positive definite form `(a, b, c)` of discriminant `-4n` is ambiguous
@@ -1133,12 +1136,6 @@ structure AnalyticSetting (q : ℕ) : Prop where
 def LemmaTwoA : Prop :=
   ∀ m : ℕ, 2 ≤ m → Real.log m - 7 / 3 < A m ∧ A m < Real.log m + 3 / 2
 
-def LemmaTwoTheta : Prop :=
-  ∀ x : ℝ, 1 ≤ x → Chebyshev.theta x < 3 / 2 * x
-
-def LemmaTwoB : Prop :=
-  Summable (fun p : Nat.Primes => Real.log (p : ℕ) / ((p : ℕ) : ℝ) ^ 2) ∧ B < 2 / 3
-
 def Nonvanishing : Prop :=
   ∀ q R : ℕ, AnalyticSetting q → R.Prime → IsInert (cq q) R → q ^ 4 < R → R ≤ q ^ 5 →
     ∃ f : Row R → Col q R, minor q R f ≠ 0
@@ -1479,7 +1476,7 @@ abbrev R_mul_Sof_le {q : ℕ} (R : ℕ) (hq : 0 < q) :
     _ = 48 * (Fintype.card (Node q R) * Jof R) := by ring
 
 abbrev two_ceil_sqrt_add_one_le {x : ℝ} {R : ℕ} (hx : 16 * x ≤ (R : ℝ) ^ 2)
-    (hR : 6 ≤ R) : 2 * ⌈√x⌉₊ + 1 ≤ R := by
+    (hR : 6 ≤ R := by omega) : 2 * ⌈√x⌉₊ + 1 ≤ R := by
   have hR6 : (6 : ℝ) ≤ R := by exact_mod_cast hR
   have hs : √x ≤ (R : ℝ) / 4 := by
     rw [Real.sqrt_le_left (by positivity)]
@@ -1505,7 +1502,7 @@ abbrev two_A0_add_one_le {q R : ℕ} (hq : 3 ≤ q) (hR : q ^ 4 < R) : 2 * A0 q 
   have hmain : 16 * ((R : ℝ) * √q) ≤ (R : ℝ) ^ 2 := by
     have : 16 * √(q : ℝ) ≤ R := by linarith
     nlinarith [mul_le_mul_of_nonneg_left this hR0]
-  exact two_ceil_sqrt_add_one_le hmain (by omega)
+  exact two_ceil_sqrt_add_one_le hmain
 
 abbrev two_B0_add_one_le {q R : ℕ} (hq : 3 ≤ q) (hR : q ^ 4 < R) : 2 * B0 q R + 1 ≤ R := by
   obtain ⟨-, h16⟩ := sixteen_mul_lt hq hR
@@ -1516,7 +1513,7 @@ abbrev two_B0_add_one_le {q R : ℕ} (hq : 3 ≤ q) (hR : q ^ 4 < R) : 2 * B0 q 
     rw [one_pow]; exact_mod_cast (show 1 ≤ q by omega)
   have hdiv : (R : ℝ) / √q ≤ R := div_le_self hR0 h1
   have hmain : 16 * ((R : ℝ) / √q) ≤ (R : ℝ) ^ 2 := by nlinarith
-  exact two_ceil_sqrt_add_one_le hmain (by omega)
+  exact two_ceil_sqrt_add_one_le hmain
 
 abbrev redHom_node_injective {q R : ℕ} (hA : 2 * A0 q R + 1 ≤ R) (hB : 2 * B0 q R + 1 ≤ R) :
     Function.Injective (fun n : Node q R => redHom (cq q) R (node q R n)) := by
@@ -2516,29 +2513,6 @@ abbrev sum_log_div_sq_lt_two_thirds {s : Finset ℕ} (hs : ∀ p ∈ s, p.Prime)
     ∑ p ∈ s, log (p : ℝ) / (p : ℝ) ^ 2 < 2 / 3 :=
   (sum_log_div_sq_le hs).trans_lt sumLogDivSqBound_lt
 
-abbrev summable_log_div_sq :
-    Summable fun p : Nat.Primes => log ((p : ℕ) : ℝ) / ((p : ℕ) : ℝ) ^ 2 := by
-  refine summable_of_sum_le (c := sumLogDivSqBound)
-    (fun p => div_nonneg (log_natCast_nonneg _) (sq_nonneg _)) fun u => ?_
-  have h := sum_log_div_sq_le (s := u.map (Function.Embedding.subtype _))
-    (by intro p hp; obtain ⟨q, _, rfl⟩ := Finset.mem_map.mp hp; exact q.2)
-  exact (Finset.sum_map u (Function.Embedding.subtype _)
-    fun p : ℕ => log (p : ℝ) / (p : ℝ) ^ 2).symm.trans_le h
-
-abbrev tsum_log_div_sq_lt_two_thirds :
-    ∑' p : Nat.Primes, log ((p : ℕ) : ℝ) / ((p : ℕ) : ℝ) ^ 2 < 2 / 3 := by
-  refine lt_of_le_of_lt ?_ sumLogDivSqBound_lt
-  refine tsum_le_of_sum_le' ?_ fun u => ?_
-  · unfold sumLogDivSqBound
-    have h2 := Real.log_nonneg (show (1 : ℝ) ≤ 2 by norm_num)
-    have h3 := Real.log_nonneg (show (1 : ℝ) ≤ 3 by norm_num)
-    have h5 := Real.log_nonneg (show (1 : ℝ) ≤ 5 by norm_num)
-    positivity
-  · have h := sum_log_div_sq_le (s := u.map (Function.Embedding.subtype _))
-      (by intro p hp; obtain ⟨q, _, rfl⟩ := Finset.mem_map.mp hp; exact q.2)
-    exact (Finset.sum_map u (Function.Embedding.subtype _)
-    fun p : ℕ => log (p : ℝ) / (p : ℝ) ^ 2).symm.trans_le h
-
 end A004432Det.Primes
 
 end
@@ -2782,30 +2756,6 @@ abbrev sum_log_div_lt_log_add {m : ℕ} (hm : 1 ≤ m) :
     nlinarith
   exact lt_of_mul_lt_mul_left this hm0.le
 
-abbrev sum_Ioc_eq_sub {m n : ℕ} (hmn : m ≤ n) :
-    ∑ p ∈ (Ioc m n).filter Nat.Prime, log (p : ℝ) / p =
-      ∑ p ∈ primesLE n, log (p : ℝ) / p - ∑ p ∈ primesLE m, log (p : ℝ) / p := by
-  rw [eq_sub_iff_add_eq, ← Finset.sum_filter_add_sum_filter_not (primesLE n) (fun p => m < p)]
-  congr 2
-  · ext p
-    by_cases hp : p.Prime <;> simp only [mem_filter, mem_Ioc, mem_primesLE, hp, and_true,
-      and_false, false_and]
-    omega
-  · ext p
-    by_cases hp : p.Prime <;> simp only [mem_filter, mem_primesLE, not_lt, hp, and_true,
-      and_false, false_and]
-    omega
-
-abbrev log_sub_log_sub_lt_sum_Ioc {m n : ℕ} (hm : 1 ≤ m) (hmn : m ≤ n) :
-    log (n : ℝ) - log (m : ℝ) - 23 / 6 < ∑ p ∈ (Ioc m n).filter Nat.Prime, log (p : ℝ) / p := by
-  rw [sum_Ioc_eq_sub hmn]
-  linarith [log_sub_lt_sum_log_div (hm.trans hmn), sum_log_div_lt_log_add hm]
-
-abbrev sum_log_div_lt_log_add_of_subset {s : Finset ℕ} {n : ℕ} (hs : s ⊆ primesLE n)
-    (hn : 1 ≤ n) : ∑ p ∈ s, log (p : ℝ) / p < log (n : ℝ) + 3 / 2 :=
-  (sum_le_sum_of_subset_of_nonneg hs fun p _ _ =>
-    div_nonneg (log_natCast_nonneg p) p.cast_nonneg).trans_lt (sum_log_div_lt_log_add hn)
-
 end A004432Det.Primes
 
 end
@@ -2815,14 +2765,8 @@ section
 
 namespace A004432Det.Primes
 
-abbrev lemmaTwoTheta : A004432Det.LemmaTwoTheta := fun _ hx =>
-  theta_lt_three_halves_mul (by linarith)
-
 abbrev lemmaTwoA : A004432Det.LemmaTwoA := fun _ hm =>
   ⟨log_sub_lt_sum_log_div (by omega), sum_log_div_lt_log_add (by omega)⟩
-
-abbrev lemmaTwoB : A004432Det.LemmaTwoB :=
-  ⟨summable_log_div_sq, tsum_log_div_sq_lt_two_thirds⟩
 
 end A004432Det.Primes
 
@@ -2846,108 +2790,6 @@ end A004432Det
 namespace A004432DetComparison
 
 open Real
-
-private abbrev density_mul {m s t : ℝ} (hs : 0 < s)
-    (h : 64 * m * t ≤ s) : m / s * t ≤ 1 / 64 := by
-  rw [div_mul_eq_mul_div, div_le_iff₀ hs]
-  linarith
-
-/-- Split-prime weight between the fourth and fifth powers of the conductor. -/
-abbrev split_weight_four_five {m s t a : ℝ} (hm : 0 ≤ m) (hs : 0 < s)
-    (ht : 0 ≤ t) (ha : s ≤ a) (h : 64 * m * t ≤ s) :
-    2*m*(4*t/a) + (5*m/s)*(4*t + ((5*t)^2 - (4*t)^2)/2) ≤
-      1 + 20/64 + (45/128)*t := by
-  have ha0 := hs.trans_le ha
-  have hfirst : 2*m*(4*t/a) ≤ 1 := by
-    rw [show 2*m*(4*t/a) = (8*m*t)/a by ring, div_le_one ha0]
-    nlinarith only [h, ha, mul_nonneg hm ht]
-  have hK := density_mul hs h
-  have hK₂ := mul_le_mul_of_nonneg_right hK ht
-  calc
-    _ = 2*m*(4*t/a)+(20*(m/s*t)+(45/2)*(m/s*t*t)) := by ring
-    _ ≤ 1+(20*(1/64)+(45/2)*((1/64)*t)) := add_le_add hfirst
-      (add_le_add (mul_le_mul_of_nonneg_left hK (by norm_num))
-        (mul_le_mul_of_nonneg_left hK₂ (by norm_num)))
-    _ = _ := by ring
-
-/-- Split-prime weight from half the square root of the radicand up to the
-auxiliary prime. Here `l` is the logarithm of the lower endpoint. -/
-abbrev split_weight_critical {m s t y l : ℝ} (hm : 0 ≤ m) (hs : 0 < s)
-    (hy₀ : 0 ≤ y) (hy : y ≤ 5*t) (hl : l ≤ t/2) (h : 64*m*t ≤ s) :
-    2*m*(l/(s/2)) + (5*m/s)*(l + (y^2 - l^2)/2) ≤ (25/128)*y + 9/128 := by
-  have hK := density_mul hs h
-  have hK₀ := div_nonneg hm hs.le
-  have hKl := mul_le_mul_of_nonneg_left hl hK₀
-  have hKy := mul_le_mul_of_nonneg_left hy hK₀
-  have hKyy := mul_le_mul_of_nonneg_right hKy hy₀
-  have hKty := mul_le_mul_of_nonneg_right hK hy₀
-  have hKll := mul_nonneg hK₀ (sq_nonneg l)
-  have hL : m/s*l ≤ 1/128 := calc
-    _ ≤ m/s*(t/2) := hKl
-    _ = (m/s*t)/2 := by ring
-    _ ≤ (1/64)/2 := div_le_div_of_nonneg_right hK (by norm_num)
-    _ = _ := by norm_num
-  have hY : m/s*y*y ≤ (5/64)*y := calc
-    _ ≤ m/s*(5*t)*y := hKyy
-    _ = 5*(m/s*t*y) := by ring
-    _ ≤ 5*((1/64)*y) := mul_le_mul_of_nonneg_left hKty (by norm_num)
-    _ = _ := by ring
-  rw [show 2*m*(l/(s/2)) = 4*(m/s)*l by field_simp [hs.ne'] <;> ring]
-  calc
-    _ = 9*(m/s*l)+(5/2)*(m/s*y*y)-(5/2)*(m/s*l^2) := by ring
-    _ ≤ 9*(m/s*l)+(5/2)*(m/s*y*y) := sub_le_self _ (mul_nonneg (by norm_num) hKll)
-    _ ≤ 9*(1/128)+(5/2)*((5/64)*y) :=
-      add_le_add (mul_le_mul_of_nonneg_left hL (by norm_num))
-        (mul_le_mul_of_nonneg_left hY (by norm_num))
-    _ = _ := by ring
-
-/-- The two finite-height error terms in the determinant bound cost at most one. -/
-abbrev determinant_errors {R S I : ℝ} (hR : 1024 ≤ R) (hS : R ≤ 16*S)
-    (hI : I ≤ Real.log R + 3/2) :
-    I/(2*S) + 6*Real.log R/R ≤ 1 := by
-  have hR₀ : 0 < R := by linarith
-  have hS₀ : 0 < 2*S := by linarith
-  have hlog : 0 ≤ Real.log R := Real.log_nonneg (by linarith)
-  have hs₀ := Real.sqrt_pos.mpr hR₀
-  have hsq := Real.sq_sqrt hR₀.le
-  have hs : 32 ≤ Real.sqrt R := Real.le_sqrt_of_sq_le (by norm_num; exact hR)
-  have hy : Real.log R ≤ 2*Real.sqrt R := by
-    have hlog' := Real.log_le_sub_one_of_pos hs₀
-    rw [Real.log_sqrt hR₀.le] at hlog'
-    linarith
-  have hfrac : I/(2*S) ≤ (8*(Real.log R + 3/2))/R := by
-    rw [div_le_div_iff₀ hS₀ hR₀]
-    have hr := mul_le_mul_of_nonneg_right hI hR₀.le
-    have hr' := mul_le_mul_of_nonneg_left hS (by linarith : 0 ≤ Real.log R + 3/2)
-    nlinarith only [hr, hr']
-  calc
-    I/(2*S) + 6*Real.log R/R ≤ (8*(Real.log R + 3/2))/R + 6*Real.log R/R :=
-      add_le_add_left hfrac _
-    _ ≤ 1 := by
-      rw [← add_div, div_le_one hR₀]
-      have hr := mul_le_mul_of_nonneg_right hs hs₀.le
-      nlinarith only [hy, hs, hsq, hr]
-
-/-- At the finite sieve boundary the logarithm of `4n` already exceeds 22. -/
-abbrev conductor_log {n : ℕ} (hn : 2^30 ≤ n) : 22 ≤ Real.log (4*(n:ℝ)) := by
-  have hq : (2:ℝ)^32 ≤ 4*(n:ℝ) := by exact_mod_cast (show 2^32 ≤ 4*n by omega)
-  have h := Real.log_le_log (by positivity) hq
-  rw [Real.log_pow] at h
-  norm_num at h
-  linarith [Real.log_two_gt_d9]
-
-abbrev auxiliary_mass_gap {t S A B : ℝ} (ht : 22 ≤ t) (hA : 5*t-7/3 < A)
-    (hB : B < 4*t+3/2) (hS : S ≤ 1+20/64+(45/128)*t) : S < A-B := by
-  linarith
-
-/-- The determinant and the mass of the split, ramified and inert primes
-give contradictory bounds for the inert weight. -/
-abbrev critical_mass_gap {t y S W A I E₁ E₂ : ℝ}
-    (ht : 22 ≤ t) (hy : 4*t ≤ y) (hS : S ≤ (25/128)*y+9/128)
-    (hW : W ≤ t/4+1) (hA : y-7/3 < A) (he : A = I+S+W)
-    (hd : I-E₁-79/18 ≤ (9/16)*y+(25/96)*t+(25/24)*Real.log 2+E₂)
-    (herr : E₁+E₂ ≤ 1) : False := by
-  linarith [Real.log_two_lt_d9]
 
 end A004432DetComparison
 
@@ -3060,27 +2902,6 @@ abbrev split_interval_filter (n L R : ℕ) :
   intro p hp
   by_cases h : Split n p <;> simp [splitIndicator,h]
 
-/-- Once the split primes below the cutoff have been excluded, the
-determinant's inert sum and the interval estimate cover every unramified prime. -/
-abbrev total_le {n L R : ℕ} (hn : 0 < n) (hcut : ∀ p, Split n p → L < p) :
-    total R ≤ inertMass n R + splitInterval n L R + (log n/4+1) := by
-  classical
-  let P := Nat.primesLE R
-  have hsplit : P.filter (Split n)=(Ioc L R).filter (Split n) := by
-    ext p
-    simp only [P,Finset.mem_filter,Nat.mem_primesLE,Finset.mem_Ioc]
-    exact ⟨fun h => ⟨⟨hcut _ h.2,h.1.1⟩,h.2⟩,fun h => ⟨⟨h.1.2,h.2.1⟩,h.2⟩⟩
-  have hcover : (∑ p ∈ P, weight p) ≤ (∑ p ∈ P.filter (Inert n), weight p) +
-      (∑ p ∈ P.filter (Split n), weight p) + (∑ p ∈ exceptional n R, weight p) := by
-    change _ ≤ _+_+(∑ p ∈ P.filter (fun p => ¬Inert n p ∧ ¬Split n p), weight p)
-    simp only [Finset.sum_filter,←Finset.sum_add_distrib]
-    apply Finset.sum_le_sum
-    intro p hp
-    by_cases hi : Inert n p <;> by_cases hs : Split n p <;>
-      simp [hi,hs,weight_nonneg]
-  rw [hsplit,←split_interval_filter] at hcover
-  exact hcover.trans (add_le_add_right (exceptional_weight hn R) _)
-
 abbrev inert_le_total (n R : ℕ) : inertMass n R ≤ total R := by
   classical
   exact Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _)
@@ -3120,106 +2941,11 @@ abbrev full_interval_of_no_inert {n L R : ℕ} (hn : 0 < n) (hnL : n ≤ L) (hL 
     · exact fun hp => ⟨hp.1,hp.2.1⟩
   rw [heq]
 
-abbrev lower_cutoff {n : ℕ} (hfour : ¬4 ∣ n)
-    (hsmall : ∀ p, Split n p → ¬4*p^2<n) :
-    ∀ p, Split n p → ⌊Real.sqrt n/2⌋₊ < p := by
-  intro p hp
-  have hne : n ≠ 4*p^2 := fun e => hfour ⟨p^2,e⟩
-  have hlt : n < 4*p^2 := lt_of_le_of_ne (le_of_not_gt (hsmall p hp)) hne
-  have hlt' : (n:ℝ) < 4*(p:ℝ)^2 := by exact_mod_cast hlt
-  have hs := (Real.sqrt_lt (Nat.cast_nonneg n)
-    (show 0 ≤ 2*(p:ℝ) by positivity)).mpr (by nlinarith only [hlt'])
-  apply (Nat.floor_lt (show 0 ≤ Real.sqrt n/2 by positivity)).mpr
-  linarith
-
 end A004432PrimeMass
 
 namespace A004432PrimeMass
 
 open Finset Real A004432DetComparison
-
-/-- The counting estimate and the determinant bound exclude a bad radicand
-once its root multiplicity satisfies the displayed inequality. -/
-abbrev exclude_of_multiplicity {n : ℕ} {m : ℝ} (hn : 2^30 ≤ n) (hfour : ¬4 ∣ n)
-    (hm : 0 ≤ m) (hdensity : 64*m*log (4*(n:ℝ)) ≤ Real.sqrt n)
-    (hsmall : ∀ p, Split n p → ¬4*p^2<n)
-    (hcount : ∀ {a b : ℝ}, exp 1 ≤ a → a ≤ b →
-      splitInterval n ⌊a⌋₊ ⌊b⌋₊ ≤ 2*m*(log a/a)+(5*m/Real.sqrt n)*
-        (log a+(log b^2-log a^2)/2))
-    (hprimes : ∀ k : ℕ, 2 ≤ k → log k-7/3 < total k ∧ total k < log k+3/2)
-    (hdet : ∀ R : ℕ, R.Prime → Inert n R → (4*n)^4 < R → R ≤ (4*n)^5 →
-      inertMass n R-inertMass n R/(2*((R/12:ℕ):ℝ))-79/18 ≤
-        9/16*log R+25/96*log (4*n:ℕ)+25/24*log 2+6*log R/R) : False := by
-  let q := 4*n
-  let s := Real.sqrt (n:ℝ)
-  let t := log (q:ℝ)
-  have hn0 : 0 < n := by omega
-  have hnR : 0 < (n:ℝ) := by exact_mod_cast hn0
-  have hs0 : 0 < s := Real.sqrt_pos.mpr hnR
-  have hnq : n ≤ q := by dsimp [q]; omega
-  have hq4 : q ≤ q^4 := Nat.le_pow (by decide)
-  have hq45 : q^4 ≤ q^5 := Nat.pow_le_pow_right (hn0.trans_le hnq) (by decide)
-  have hnqR : (n:ℝ) ≤ q := by exact_mod_cast hnq
-  have h6 : (6:ℝ) ≤ s := Real.le_sqrt_of_sq_le (by
-    exact_mod_cast (show 6^2 ≤ n by omega))
-  have hsN : s ≤ n := Real.sqrt_le_self_iff.mpr (Or.inr (by exact_mod_cast hn0))
-  have hlowR : s ≤ ((q^4:ℕ):ℝ) := hsN.trans (by exact_mod_cast hnq.trans hq4)
-  have he : exp 1 ≤ s/2 := by linarith [Real.exp_one_lt_three]
-  have he' : exp 1 ≤ ((q^4:ℕ):ℝ) := by linarith
-  have ht : 22 ≤ t := by simpa [t,q] using conductor_log hn
-  have hd : 64*m*t ≤ s := by simpa [t,q,s] using hdensity
-  have hlogpow (j : ℕ) : log ((q^j:ℕ):ℝ)=(j:ℝ)*t := by
-    rw [Nat.cast_pow,Real.log_pow]
-  have h45R : ((q^4:ℕ):ℝ) ≤ ((q^5:ℕ):ℝ) := by exact_mod_cast hq45
-  have hS' := hcount he' h45R
-  rw [Nat.floor_natCast,Nat.floor_natCast,hlogpow,hlogpow] at hS'
-  norm_num only [Nat.cast_ofNat] at hS'
-  have hS := hS'.trans (split_weight_four_five hm hs0 (by linarith : 0 ≤ t) hlowR hd)
-  have h2q : 2 ≤ q^4 := by omega
-  have hA := (hprimes (q^5) (h2q.trans hq45)).1
-  have hB := (hprimes (q^4) h2q).2
-  rw [hlogpow] at hA hB
-  norm_num only [Nat.cast_ofNat] at hA hB
-  have hgap := auxiliary_mass_gap ht hA hB hS
-  obtain ⟨R,hRp,hRi,hRlo,hRhi⟩ :
-      ∃ R, R.Prime ∧ Inert n R ∧ q^4<R ∧ R≤q^5 := by
-    by_contra h
-    have hfull := full_interval_of_no_inert hn0 (hnq.trans hq4) h2q h
-    exact (ne_of_lt hgap) (hfull.symm.trans (interval_total_eq hq45))
-  let y := log (R:ℝ)
-  let I := inertMass n R
-  let L := ⌊s/2⌋₊
-  let S := splitInterval n L R
-  have hRlow : 1024 ≤ R := by omega
-  have hR0 : 0 < (R:ℝ) := by exact_mod_cast hRp.pos
-  have hlow' : ((q^4:ℕ):ℝ) ≤ R := by exact_mod_cast hRlo.le
-  have hRloglo := Real.log_le_log (show 0<((q^4:ℕ):ℝ) by
-    exact_mod_cast hn0.trans_le (hnq.trans hq4)) hlow'
-  have hRloghi := Real.log_le_log hR0 (show (R:ℝ) ≤ ((q^5:ℕ):ℝ) by
-    exact_mod_cast hRhi)
-  rw [hlogpow] at hRloglo hRloghi
-  have hylo : 4*t ≤ y := by simpa only [Nat.cast_ofNat] using hRloglo
-  have hyhi : y ≤ 5*t := by simpa only [Nat.cast_ofNat] using hRloghi
-  have hhalf : log (s/2) ≤ t/2 := by
-    calc
-      _ ≤ log s := Real.log_le_log (by positivity) (by linarith)
-      _ = log (n:ℝ)/2 := Real.log_sqrt hnR.le
-      _ ≤ t/2 := div_le_div_of_nonneg_right (Real.log_le_log hnR hnqR) (by norm_num)
-  have hScrit := hcount he (show s/2 ≤ (R:ℝ) by linarith)
-  rw [Nat.floor_natCast] at hScrit
-  have hScrit' : S ≤ 25/128*y+9/128 := hScrit.trans
-    (split_weight_critical hm hs0 (by linarith : 0 ≤ y) hyhi hhalf hd)
-  have hpR := hprimes R (by omega)
-  have htotal : total R ≤ I+S+(log n/4+1) := total_le hn0 (lower_cutoff hfour hsmall)
-  have hlogn : log (n:ℝ) ≤ t := Real.log_le_log hnR hnqR
-  have hW : total R-(I+S) ≤ t/4+1 := by linarith
-  have hwidth : (R:ℝ) ≤ 16*((R/12:ℕ):ℝ) := by
-    exact_mod_cast (show R ≤ 16*(R/12) by omega)
-  have herr := determinant_errors (show (1024:ℝ) ≤ R by exact_mod_cast hRlow)
-    hwidth ((inert_le_total n R).trans hpR.2.le)
-  exact critical_mass_gap (t:=t) (y:=y) (I:=I) (S:=S) (A:=total R)
-    (W:=total R-(I+S)) (E₁:=I/(2*((R/12:ℕ):ℝ))) (E₂:=6*y/R)
-    ht hylo hScrit' hW hpR.1 (by ring) (hdet R hRp hRi hRlo hRhi) herr
 
 end A004432PrimeMass
 
@@ -3732,11 +3458,8 @@ private def rows34 : List SieveRow := [
   ⟨149, 10, 271771707175801987860979625893642796133580045⟩
 ]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 private abbrev rows34_cert : rows34.all (fun d => decide (ValidRow d)) = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
 private abbrev rows34_lt131072 : rows34.all (fun d => decide (4 * d.p ^ 2 < 131072)) = true := by
   decide +kernel
 
@@ -3798,8 +3521,6 @@ private def band1OK (base width cnt : ℕ) : Prop :=
 private instance (base width cnt : ℕ) : Decidable (band1OK base width cnt) := by
   unfold band1OK; infer_instance
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 private abbrev bands3171_cert :
     band1OK 7393 207 12 ∧ band1OK 7600 1400 13 ∧ band1OK 9000 3000 14 ∧
     band1OK 12000 3000 15 ∧ band1OK 15000 5000 17 ∧ band1OK 20000 15000 18 ∧
@@ -3813,23 +3534,15 @@ private def chunk3171 (b : ℕ) : Bool :=
     let j := b * 64 + k
     if j = 0 then true else step1 (j * 131072) tds m == 0
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 private theorem high3171_cert0 (b : Fin 50) : chunk3171 b.val = true := by
   fin_cases b <;> decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 private theorem high3171_cert1 (b : Fin 50) : chunk3171 (50 + b.val) = true := by
   fin_cases b <;> decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 private theorem high3171_cert2 (b : Fin 50) : chunk3171 (100 + b.val) = true := by
   fin_cases b <;> decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 private theorem high3171_cert3 (b : Fin 47) : chunk3171 (150 + b.val) = true := by
   fin_cases b <;> decide +kernel
 
@@ -3843,9 +3556,9 @@ private theorem high3171_cert (b : Fin 197) : chunk3171 b.val = true := by
   · simpa [show 150 + (b.val - 150) = b.val by omega] using high3171_cert3 ⟨b.val - 150, by omega⟩
 
 private lemma band1_apply {base width cnt D : ℕ} (hb : band1OK base width cnt)
-    (hlo : base ≤ D) (hhi : D < base + width) (h03 : D % 4 = 0 ∨ D % 4 = 3)
+    (hhi : D < base + width) (h03 : D % 4 = 0 ∨ D % 4 = 3)
     (hno : ∀ p : ℕ, p.Prime → p ≠ 2 → 4 * p ^ 2 < D →
-      ¬ (∃ t : ℤ, ¬ (p : ℤ) ∣ t ∧ (p : ℤ) ∣ t ^ 2 + (D : ℤ))) : False := by
+      ¬ (∃ t : ℤ, ¬ (p : ℤ) ∣ t ∧ (p : ℤ) ∣ t ^ 2 + (D : ℤ))) (hlo : base ≤ D := by omega) : False := by
   obtain ⟨hw, hall, hzero⟩ := hb
   let ds := rows34.take cnt
   have hvalid : ∀ d ∈ ds, ValidRow d ∧ 4 * d.p ^ 2 < base := fun d hd =>
@@ -3875,20 +3588,20 @@ theorem low_range_false {D : ℕ} (hgt : 7392 < D) (hlt : D < 1652555776)
   by_cases hmid : D < 131072
   · obtain ⟨b1, b2, b3, b4, b5, b6, b7, b8⟩ := bands3171_cert
     by_cases h1 : D < 7600
-    · exact band1_apply b1 (by omega) h1 h03 hno
+    · exact band1_apply b1 h1 h03 hno
     by_cases h2 : D < 9000
-    · exact band1_apply b2 (by omega) h2 h03 hno
+    · exact band1_apply b2 h2 h03 hno
     by_cases h3 : D < 12000
-    · exact band1_apply b3 (by omega) h3 h03 hno
+    · exact band1_apply b3 h3 h03 hno
     by_cases h4 : D < 15000
-    · exact band1_apply b4 (by omega) h4 h03 hno
+    · exact band1_apply b4 h4 h03 hno
     by_cases h5 : D < 20000
-    · exact band1_apply b5 (by omega) h5 h03 hno
+    · exact band1_apply b5 h5 h03 hno
     by_cases h6 : D < 35000
-    · exact band1_apply b6 (by omega) h6 h03 hno
+    · exact band1_apply b6 h6 h03 hno
     by_cases h7 : D < 65000
-    · exact band1_apply b7 (by omega) h7 h03 hno
-    exact band1_apply b8 (by omega) hmid h03 hno
+    · exact band1_apply b7 h7 h03 hno
+    exact band1_apply b8 hmid h03 hno
   · let j := D / 131072
     let k := D % 131072
     have hk : k < 131072 := Nat.mod_lt _ (by decide)
@@ -3968,8 +3681,6 @@ private def qrRows25 : List QRRow := [
   ⟨101, 3, 984868415575749434490170416525, 1550432784880709368503235994227⟩
 ]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 private abbrev qrRows25_cert : qrRows25.all (fun d => decide (ValidQRRow d)) = true := by
   decide +kernel
 
@@ -4127,15 +3838,10 @@ private lemma stepQR_keeps (L qmin k : ℕ) (hk : k < 512)
 
 private def oddPrimes86 : List ℕ := [3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103, 107, 109, 113, 127, 131, 137, 139, 149, 151, 157, 163, 167, 173, 179, 181, 191, 193, 197, 199, 211, 223, 227, 229, 233, 239, 241, 251, 257, 263, 269, 271, 277, 281, 283, 293, 307, 311, 313, 317, 331, 337, 347, 349, 353, 359, 367, 373, 379, 383, 389, 397, 401, 409, 419, 421, 431, 433, 439, 443, 449]
 
-set_option maxRecDepth 100000 in
 private abbrev oddPrimes86_complete :
     ∀ p : ℕ, p ≤ 449 → p.Prime → p ≠ 2 → p ∈ oddPrimes86 := by decide +kernel
 
-set_option maxRecDepth 100000 in
 private abbrev oddPrimes86_pw : oddPrimes86.Pairwise (· < ·) := by decide +kernel
-
-set_option maxRecDepth 100000 in
-private abbrev oddPrimes86_gt2 : oddPrimes86.all (fun p => decide (2 < p)) = true := by decide +kernel
 
 private def minTail : List ℕ → ℕ → ℕ
   | _, 0 => 1
@@ -4200,7 +3906,6 @@ private lemma minTail_le_odd_prod :
       exact Nat.mul_le_mul haq (ih hpw_rest hle449_rest hcomp_rest qrest hqpw_rest
         (fun x hx => hqpr x (by simp [hx])) hge_rest)
 
-set_option maxRecDepth 100000 in
 private abbrev oddPrimes86_le449 : oddPrimes86.all (fun p => decide (p ≤ 449)) = true := by decide +kernel
 
 private def checkRangeSlices (tqr : List (ℕ × ℕ × ℕ × ℕ)) (L qmin qmax : ℕ) : ℕ → Bool
@@ -4234,38 +3939,16 @@ private def runWindow (mult r maxD : ℕ) : Bool :=
   let tqr := tiledQRRows qrRows25
   checkDFS tqr maxD oddPrimes86 (r - 1) mult 3
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 private theorem win_odd_8 : runWindow 1 8 7500000000 = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 private theorem win_odd_9 : runWindow 1 9 34000000000 = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 private theorem win_odd_10 : runWindow 1 10 152000000000 = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 private theorem win_4_7 : runWindow 4 7 7500000000 = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 private theorem win_4_8 : runWindow 4 8 34000000000 = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 private theorem win_4_9 : runWindow 4 9 152000000000 = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 private theorem win_4_10 : runWindow 4 10 676000000000 = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 private theorem win_32_6 : runWindow 32 6 7500000000 = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 private theorem win_32_7 : runWindow 32 7 34000000000 = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 private theorem win_32_8 : runWindow 32 8 152000000000 = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 private theorem win_32_9 : runWindow 32 9 676000000000 = true := by decide +kernel
 
 private lemma checkRangeSlices_sound (L qmax : ℕ) :
@@ -4588,11 +4271,9 @@ theorem mult_primorialOdd_le {mult r D : ℕ} (hDpos : 0 < D) (hmult_dvd : mult 
   have hdvd : mult * qs.prod ∣ D := mult_odd_prod_dvd hmult_dvd hmult_pow2
   exact (Nat.mul_le_mul_left mult (hmin.trans hprod_le)).trans (Nat.le_of_dvd hDpos hdvd)
 
-set_option maxRecDepth 100000 in
 private abbrev odd11_le40_complete :
     ∀ p : ℕ, p ≤ 40 → p.Prime → p ≠ 2 → p ∈ oddPrimes86.take 11 := by decide +kernel
 
-set_option maxRecDepth 100000 in
 private abbrev odd11_card : (oddPrimes86.take 11).toFinset.card = 11 := by decide +kernel
 
 theorem mult_primorialOdd11_pow41_le {mult D : ℕ} (hDpos : 0 < D) (hmult_dvd : mult ∣ D)
@@ -4676,19 +4357,17 @@ theorem mult_primorialOdd11_pow41_le {mult D : ℕ} (hDpos : 0 < D) (hmult_dvd :
     _ = mult * qs.prod := by rw [mul_assoc, hq_prod]
     _ ≤ D := Nat.le_of_dvd hDpos hdvd
 
-set_option maxRecDepth 100000 in
 private abbrev no_prime_450_456 : ∀ k : Fin 7, ¬ (450 + k.val).Prime := by decide +kernel
 
-set_option maxRecDepth 16384 in
-theorem window_false {mult r maxD D : ℕ} (hmult_pos : 0 < mult) (hmult_dvd : mult ∣ D)
+theorem window_false {mult r maxD D : ℕ} (hmult_dvd : mult ∣ D)
     (hmult_pow2 : ∀ p : ℕ, p.Prime → p ≠ 2 → ¬ p ∣ mult)
-    (hr : 2 ≤ r)
+    
     (hrcard : ((Nat.primeFactors D).filter (· ≠ 2)).card = r)
     (hDlo : 1652555776 ≤ D) (hDhi : D ≤ maxD)
-    (hp449 : mult * minTail oddPrimes86 (r - 2) * (449 * 457) > maxD)
+    
     (hchk : runWindow mult r maxD = true)
     (hno : ∀ p : ℕ, p.Prime → p ≠ 2 → 4 * p ^ 2 < 1652555776 →
-      ¬ (∃ t : ℤ, ¬ (p : ℤ) ∣ t ∧ (p : ℤ) ∣ t ^ 2 + (D : ℤ))) : False := by
+      ¬ (∃ t : ℤ, ¬ (p : ℤ) ∣ t ∧ (p : ℤ) ∣ t ^ 2 + (D : ℤ))) (hmult_pos : 0 < mult := by decide) (hr : 2 ≤ r := by decide) (hp449 : mult * minTail oddPrimes86 (r - 2) * (449 * 457) > maxD := by decide) : False := by
   let S := (Nat.primeFactors D).filter (· ≠ 2)
   let qs := S.sort (· ≤ ·)
   have hqlen : qs.length = r := by simpa [qs, S] using hrcard
@@ -4809,7 +4488,6 @@ theorem window_false {mult r maxD D : ℕ} (hmult_pos : 0 < mult) (hmult_dvd : m
     (r - 1) mult 3 hmult_pos hchk sub p_last q hsub_sublist hsub_len (hqeq ▸ hqpw)
     (hqeq ▸ hqpr) hge_all hlo3 hpq hDlo' hDhi' hno'
 
-set_option maxRecDepth 100000 in
 theorem all_windows_false {D : ℕ} (hDlo : 1652555776 ≤ D)
     (hno : ∀ p : ℕ, p.Prime → p ≠ 2 → 4 * p ^ 2 < 1652555776 →
       ¬ (∃ t : ℤ, ¬ (p : ℤ) ∣ t ∧ (p : ℤ) ∣ t ^ 2 + (D : ℤ)))
@@ -4837,17 +4515,17 @@ theorem all_windows_false {D : ℕ} (hDlo : 1652555776 ≤ D)
   rcases hcase with ⟨_, hr, hhi⟩ | ⟨_, hr, hhi⟩ | ⟨_, hr, hhi⟩ |
     ⟨h4, hr, hhi⟩ | ⟨h4, hr, hhi⟩ | ⟨h4, hr, hhi⟩ | ⟨h4, hr, hhi⟩ |
     ⟨h32, hr, hhi⟩ | ⟨h32, hr, hhi⟩ | ⟨h32, hr, hhi⟩ | ⟨h32, hr, hhi⟩
-  · exact window_false (by decide) (one_dvd D) hnd1 (by decide) hr hDlo hhi (by decide) win_odd_8 hno
-  · exact window_false (by decide) (one_dvd D) hnd1 (by decide) hr hDlo hhi (by decide) win_odd_9 hno
-  · exact window_false (by decide) (one_dvd D) hnd1 (by decide) hr hDlo hhi (by decide) win_odd_10 hno
-  · exact window_false (by decide) h4 hnd4 (by decide) hr hDlo hhi (by decide) win_4_7 hno
-  · exact window_false (by decide) h4 hnd4 (by decide) hr hDlo hhi (by decide) win_4_8 hno
-  · exact window_false (by decide) h4 hnd4 (by decide) hr hDlo hhi (by decide) win_4_9 hno
-  · exact window_false (by decide) h4 hnd4 (by decide) hr hDlo hhi (by decide) win_4_10 hno
-  · exact window_false (by decide) h32 hnd32 (by decide) hr hDlo hhi (by decide) win_32_6 hno
-  · exact window_false (by decide) h32 hnd32 (by decide) hr hDlo hhi (by decide) win_32_7 hno
-  · exact window_false (by decide) h32 hnd32 (by decide) hr hDlo hhi (by decide) win_32_8 hno
-  · exact window_false (by decide) h32 hnd32 (by decide) hr hDlo hhi (by decide) win_32_9 hno
+  · exact window_false (one_dvd D) hnd1 hr hDlo hhi win_odd_8 hno
+  · exact window_false (one_dvd D) hnd1 hr hDlo hhi win_odd_9 hno
+  · exact window_false (one_dvd D) hnd1 hr hDlo hhi win_odd_10 hno
+  · exact window_false h4 hnd4 hr hDlo hhi win_4_7 hno
+  · exact window_false h4 hnd4 hr hDlo hhi win_4_8 hno
+  · exact window_false h4 hnd4 hr hDlo hhi win_4_9 hno
+  · exact window_false h4 hnd4 hr hDlo hhi win_4_10 hno
+  · exact window_false h32 hnd32 hr hDlo hhi win_32_6 hno
+  · exact window_false h32 hnd32 hr hDlo hhi win_32_7 hno
+  · exact window_false h32 hnd32 hr hDlo hhi win_32_8 hno
+  · exact window_false h32 hnd32 hr hDlo hhi win_32_9 hno
 
 end A003171Sieve
 
@@ -4914,8 +4592,8 @@ private lemma log_le_of_exp_decomp {x : ℝ} (hx : 0 < x) (m : ℕ) (f : ℝ) (h
   have hlog := Real.log_le_log hx hprod
   rwa [Real.log_exp] at hlog
 
-private lemma bound_C_of_D0 {D D0 h : ℕ} {C : ℝ} (hC : 0 ≤ C) (hD0 : 3 ≤ D0) (hD : D0 ≤ D)
-    (h1 : (h : ℝ) * C * Real.log ((4 * D0 : ℕ) : ℝ) ≤ Real.sqrt (D0 : ℝ)) :
+private lemma bound_C_of_D0 {D D0 h : ℕ} {C : ℝ} (hD0 : 3 ≤ D0) (hD : D0 ≤ D)
+    (h1 : (h : ℝ) * C * Real.log ((4 * D0 : ℕ) : ℝ) ≤ Real.sqrt (D0 : ℝ)) (hC : 0 ≤ C := by norm_num) :
     (h : ℝ) * C * Real.log ((4 * D : ℕ) : ℝ) ≤ Real.sqrt (D : ℝ) := by
   have hmono := log_4D_mul_sqrt_le hD0 hD
   have hD0R : (0 : ℝ) < Real.sqrt (D0 : ℝ) := Real.sqrt_pos.mpr (by exact_mod_cast (show 0 < D0 by omega))
@@ -4930,11 +4608,11 @@ private lemma bound_C_of_D0 {D D0 h : ℕ} {C : ℝ} (hC : 0 ≤ C) (hD0 : 3 ≤
           mul_le_mul_of_nonneg_right h1 (Real.sqrt_nonneg _)
   exact le_of_mul_le_mul_left hmul hD0R
 
-private lemma bound_C28_of_D0 {D D0 h : ℕ} (hD0 : 3 ≤ D0) (hD : D0 ≤ D)
-    (hmax : ℕ) (hh : h ≤ hmax) (s0 : ℕ) (hs0 : s0 ^ 2 ≤ D0)
-    (m : ℕ) (f : ℝ) (hf : 0 ≤ f)
-    (hexp : ((4 * D0 : ℕ) : ℝ) ≤ (2.7182818283 : ℝ) ^ m * (1 + f + f ^ 2 / 2 + f ^ 3 / 6 + f ^ 4 / 24))
-    (hineq : (hmax : ℝ) * 28 * ((m : ℝ) + f) ≤ (s0 : ℝ)) :
+private lemma bound_C28_of_D0 {D D0 h : ℕ} (hD : D0 ≤ D)
+    (hmax : ℕ) (hh : h ≤ hmax) (s0 : ℕ)
+    (m : ℕ) (f : ℝ) (hD0 : 3 ≤ D0 := by decide) (hs0 : s0 ^ 2 ≤ D0 := by decide) (hf : 0 ≤ f := by norm_num)
+    (hexp : ((4 * D0 : ℕ) : ℝ) ≤ (2.7182818283 : ℝ) ^ m * (1 + f + f ^ 2 / 2 + f ^ 3 / 6 + f ^ 4 / 24) := by norm_num)
+    (hineq : (hmax : ℝ) * 28 * ((m : ℝ) + f) ≤ (s0 : ℝ) := by norm_num) :
     (h : ℝ) * 28 * Real.log ((4 * D : ℕ) : ℝ) ≤ Real.sqrt (D : ℝ) := by
   have hlog0 : Real.log ((4 * D0 : ℕ) : ℝ) ≤ (m : ℝ) + f :=
     log_le_of_exp_decomp (by exact_mod_cast (show 0 < 4 * D0 by omega)) m f hf hexp
@@ -4948,7 +4626,7 @@ private lemma bound_C28_of_D0 {D D0 h : ℕ} (hD0 : 3 ≤ D0) (hD : D0 ≤ D)
     have ha : (h : ℝ) * 28 * Real.log ((4 * D0 : ℕ) : ℝ) ≤ (hmax : ℝ) * 28 * ((m : ℝ) + f) := by
       nlinarith
     linarith
-  exact bound_C_of_D0 (by norm_num) hD0 hD h1
+  exact bound_C_of_D0 hD0 hD h1
 
 private lemma nat_linear_le_pow3 (k : ℕ) (hk : 1 ≤ k) :
     32768 * (35 + 4 * k) ≤ 1926231 * 3 ^ k := by
@@ -5029,7 +4707,7 @@ private lemma bound_C32_large_r {D mult r h : ℕ} (hmult_pos : 0 < mult) (hmult
         _ = Real.sqrt (mult : ℝ) * 1926231 * ((2 : ℝ) ^ k * (3 : ℝ) ^ k) := by ring
         _ = Real.sqrt (mult : ℝ) * 1926231 * (6 : ℝ) ^ k := by rw [h6]
     exact hstep1.trans (hstep2.le.trans (hstep3.trans hsqrtD0))
-  exact bound_C_of_D0 (by norm_num) hD0_ge3 hD_ge h1
+  exact bound_C_of_D0 hD0_ge3 hD_ge h1
 
 theorem analytic_bound_of_outside_windows {D : ℕ}
     (hD : 1652555776 ≤ D)
@@ -5098,19 +4776,19 @@ theorem analytic_bound_of_outside_windows {D : ℕ}
     refine ⟨hr11, ?_⟩
     -- 6 clean threshold helpers for h <= 64, 128, 256, 512, 1024, 2048:
     have h64 : h ≤ 64 → 1652555776 ≤ D → (h : ℝ) * 28 * Real.log ((4 * D : ℕ) : ℝ) ≤ Real.sqrt (D : ℝ) :=
-      fun hh hD' => bound_C28_of_D0 (by decide) hD' 64 hh 40651 (by decide) 22 (68 / 100) (by norm_num) (by norm_num) (by norm_num)
+      fun hh hD' => bound_C28_of_D0 hD' 64 hh 40651 22 (68 / 100)
     have h128 : h ≤ 128 → 7500000000 ≤ D → (h : ℝ) * 28 * Real.log ((4 * D : ℕ) : ℝ) ≤ Real.sqrt (D : ℝ) :=
-      fun hh hD' => bound_C28_of_D0 (by decide) hD' 128 hh 86602 (by decide) 24 (16 / 100) (by norm_num) (by norm_num) (by norm_num)
+      fun hh hD' => bound_C28_of_D0 hD' 128 hh 86602 24 (16 / 100)
     have h256 : h ≤ 256 → 34000000000 ≤ D → (h : ℝ) * 28 * Real.log ((4 * D : ℕ) : ℝ) ≤ Real.sqrt (D : ℝ) :=
-      fun hh hD' => bound_C28_of_D0 (by decide) hD' 256 hh 184390 (by decide) 25 (72 / 100) (by norm_num) (by norm_num) (by norm_num)
+      fun hh hD' => bound_C28_of_D0 hD' 256 hh 184390 25 (72 / 100)
     have h512 : h ≤ 512 → 152000000000 ≤ D → (h : ℝ) * 28 * Real.log ((4 * D : ℕ) : ℝ) ≤ Real.sqrt (D : ℝ) :=
-      fun hh hD' => bound_C28_of_D0 (by decide) hD' 512 hh 389871 (by decide) 27 (19 / 100) (by norm_num) (by norm_num) (by norm_num)
+      fun hh hD' => bound_C28_of_D0 hD' 512 hh 389871 27 (19 / 100)
     have h1024 : h ≤ 1024 → 676000000000 ≤ D → (h : ℝ) * 28 * Real.log ((4 * D : ℕ) : ℝ) ≤ Real.sqrt (D : ℝ) :=
-      fun hh hD' => bound_C28_of_D0 (by decide) hD' 1024 hh 822192 (by decide) 28 (67 / 100) (by norm_num) (by norm_num) (by norm_num)
+      fun hh hD' => bound_C28_of_D0 hD' 1024 hh 822192 28 (67 / 100)
     have h2048 : h ≤ 2048 → 3208967842080 ≤ D → (h : ℝ) * 28 * Real.log ((4 * D : ℕ) : ℝ) ≤ Real.sqrt (D : ℝ) :=
-      fun hh hD' => bound_C28_of_D0 (by decide) hD' 2048 hh 1791359 (by decide) 31 (23 / 100) (by norm_num) (by norm_num) (by norm_num)
+      fun hh hD' => bound_C28_of_D0 hD' 2048 hh 1791359 31 (23 / 100)
     have h4096 : h ≤ 4096 → 118731784520160 ≤ D → (h : ℝ) * 28 * Real.log ((4 * D : ℕ) : ℝ) ≤ Real.sqrt (D : ℝ) :=
-      fun hh hD' => bound_C28_of_D0 (by decide) hD' 4096 hh 10896411 (by decide) 34 (0 / 100) (by norm_num) (by norm_num) (by norm_num)
+      fun hh hD' => bound_C28_of_D0 hD' 4096 hh 10896411 34 (0 / 100)
     by_cases h32 : 32 ∣ D
     · have hh_eq : h = 2 ^ (r + 1) := by dsimp [h]; rw [if_pos h32]
       by_cases hr5 : r ≤ 5
@@ -5323,8 +5001,6 @@ private def hit (n : ℕ) (u : ℕ × ℕ) : Bool :=
   let c := (n-a*b)/(a+b)
   decide (0 < a ∧ a < b ∧ b < c ∧ n=a*b+b*c+a*c)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 3200000 in
 private theorem small_table : (List.range 1849).all
     (fun n => (n == 0) || pairs.any (hit n) || decide (n ∈ knownIdonealNumbers)) = true := by
   decide +kernel

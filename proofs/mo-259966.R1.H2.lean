@@ -126,28 +126,6 @@ lemma dbar_comp_holomorphic {f φ : ℂ → ℂ} {z : ℂ}
   ring_nf
   simp [Complex.I_sq]
   ring
-lemma abs_det_fderiv_real_of_differentiableAt {φ : ℂ → ℂ} {z : ℂ} (hφ : DifferentiableAt ℂ φ z) :
-    |(fderiv ℝ φ z).det| = ‖deriv φ z‖ ^ 2 := by
-  set a : ℂ := deriv φ z
-  have hφr : fderiv ℝ φ z = (fderiv ℂ φ z).restrictScalars ℝ :=
-    (hφ.hasFDerivAt.restrictScalars ℝ).fderiv
-  have happly : ∀ w : ℂ, fderiv ℝ φ z w = a * w := by
-    intro w
-    rw [hφr]
-    change fderiv ℂ φ z w = a * w
-    rw [hφ.hasDerivAt.hasFDerivAt.fderiv]
-    simp [a, mul_comm]
-  have hdet : (fderiv ℝ φ z).det = ‖a‖ ^ 2 := by
-    rw [ContinuousLinearMap.det, ← LinearMap.det_toMatrix Complex.basisOneI]
-    have hmat : LinearMap.toMatrix Complex.basisOneI Complex.basisOneI
-        (fderiv ℝ φ z).toLinearMap = Matrix.of ![![a.re, -a.im], ![a.im, a.re]] := by
-      ext i j
-      fin_cases i <;> fin_cases j <;>
-        simp [LinearMap.toMatrix_apply, Complex.basisOneI, happly]
-    rw [hmat, Matrix.det_fin_two_of]
-    rw [Complex.sq_norm, Complex.normSq_apply]
-    ring
-  rw [hdet, abs_of_nonneg (sq_nonneg _)]
 end MO259966.DbarCalc
 end
 end DbarSec
@@ -164,9 +142,6 @@ lemma locallyCompactSpace_surface {X : Type} [TopologicalSpace X] [ChartedSpace 
 lemma locallyConnectedSpace_surface {X : Type} [TopologicalSpace X] [ChartedSpace ℂ X] :
     LocallyConnectedSpace X :=
   ChartedSpace.locallyConnectedSpace ℂ X
-lemma locallyPathConnectedSpace_surface {X : Type} [TopologicalSpace X] [ChartedSpace ℂ X] :
-    LocallyPathConnectedSpace X :=
-  ChartedSpace.locallyPathConnectedSpace ℂ X
 lemma sigmaCompactSpace_surface {X : Type} [TopologicalSpace X] [SecondCountableTopology X]
     [ChartedSpace ℂ X] : SigmaCompactSpace X := by
   have : LocallyCompactSpace X := locallyCompactSpace_surface
@@ -175,13 +150,6 @@ lemma regularSpace_surface {X : Type} [TopologicalSpace X] [T2Space X] [ChartedS
     RegularSpace X := by
   have : LocallyCompactSpace X := locallyCompactSpace_surface
   infer_instance
-lemma no_compact_open_nonempty {X : Type} [TopologicalSpace X] [T2Space X] [ConnectedSpace X]
-    (hnc : ¬ IsCompact (Set.univ : Set X))
-    {U : Set X} (hUo : IsOpen U) (hUc : IsCompact U) (hUne : U.Nonempty) : False := by
-  have hclopen : IsClopen U := ⟨hUc.isClosed, hUo⟩
-  have huniv : U = Set.univ := hclopen.eq_univ hUne
-  rw [huniv] at hUc
-  exact hnc hUc
 lemma closure_connectedComponentIn_inter {X : Type} [TopologicalSpace X] {F : Set X} {x : X}
     (hx : x ∈ F) :
     closure (connectedComponentIn F x) ∩ F = connectedComponentIn F x := by
@@ -192,26 +160,6 @@ lemma closure_connectedComponentIn_inter {X : Type} [TopologicalSpace X] {F : Se
     exact hpre.subset_connectedComponentIn ⟨subset_closure (mem_connectedComponentIn hx), hx⟩
       Set.inter_subset_right
   · exact Set.subset_inter subset_closure (connectedComponentIn_subset F x)
-lemma exists_mem_diff_closure_of_connectedComponent {X : Type} [TopologicalSpace X] [T2Space X]
-    [ConnectedSpace X] [ChartedSpace ℂ X] (hnc : ¬ IsCompact (Set.univ : Set X))
-    {W W' : Set X} (hW'o : IsOpen W') (hsub : closure W ⊆ W') (hWc : IsCompact (closure W))
-    {x : X} (hx : x ∈ W') :
-    ∃ y ∈ connectedComponentIn W' x, y ∉ closure W := by
-  have hlc : LocallyConnectedSpace X := locallyConnectedSpace_surface
-  by_contra hall
-  push Not at hall
-  let C : Set X := connectedComponentIn W' x
-  have hCo : IsOpen C := hW'o.connectedComponentIn
-  have hCne : C.Nonempty := ⟨x, mem_connectedComponentIn hx⟩
-  have hCsub : C ⊆ closure W := fun y hy => hall y hy
-  have hcl_sub : closure C ⊆ closure W := closure_minimal hCsub isClosed_closure
-  have hCclosed : IsClosed C := by
-    rw [← closure_subset_iff_isClosed]
-    have hinter := closure_connectedComponentIn_inter hx
-    have heq : closure C ∩ W' = closure C := Set.inter_eq_left.mpr (hcl_sub.trans hsub)
-    rw [← heq]
-    exact hinter.subset
-  exact no_compact_open_nonempty hnc hCo (hWc.of_isClosed_subset hCclosed hCsub) hCne
 def rungeHull {X : Type} [TopologicalSpace X] (K : Set X) : Set X :=
   K ∪ {x ∈ Kᶜ | IsCompact (closure (connectedComponentIn Kᶜ x))}
 lemma subset_rungeHull {X : Type} [TopologicalSpace X] (K : Set X) : K ⊆ rungeHull K :=
@@ -329,48 +277,6 @@ lemma connectedComponentIn_compl_rungeHull {X : Type} [TopologicalSpace X] {K : 
     · exact isPreconnected_connectedComponentIn.subset_connectedComponentIn
         (mem_connectedComponentIn hx'.1) hsub
   exact ⟨heq, heq ▸ hx'.2⟩
-lemma rungeHull_component_meets_outside {X : Type} [TopologicalSpace X] [T2Space X]
-    [ChartedSpace ℂ X] {K W W' : Set X} (hK : IsCompact K)
-    (hW'o : IsOpen W') (hWW' : closure W ⊆ W')
-    (hWc : IsCompact (closure W)) {x : X} (hx : x ∈ W' \ rungeHull K) :
-    ∃ y ∈ connectedComponentIn (W' \ rungeHull K) x, y ∉ closure W := by
-  have hlc : LocallyConnectedSpace X := locallyConnectedSpace_surface
-  by_contra hall
-  push Not at hall
-  let H : Set X := rungeHull K
-  let C : Set X := connectedComponentIn (W' \ H) x
-  have hH_closed : IsClosed H := isClosed_rungeHull hK.isClosed
-  have hCo : IsOpen C := (hW'o.sdiff hH_closed).connectedComponentIn
-  have hCsub : C ⊆ closure W := fun y hy => hall y hy
-  have hcl_C : closure C ⊆ closure W := closure_minimal hCsub isClosed_closure
-  have hC_eq_H : C = connectedComponentIn Hᶜ x := by
-    apply Set.Subset.antisymm
-    · exact connectedComponentIn_mono x (Set.sdiff_subset_compl W' H)
-    · have hcl_inter : closure C ∩ Hᶜ = C := by
-        have h1 : closure C ∩ (W' \ H) = C := closure_connectedComponentIn_inter hx
-        have h2 : closure C ∩ Hᶜ = closure C ∩ (W' \ H) := by
-          ext z; constructor
-          · rintro ⟨hzcl, hzH⟩; exact ⟨hzcl, hWW' (hcl_C hzcl), hzH⟩
-          · rintro ⟨hzcl, _, hzH⟩; exact ⟨hzcl, hzH⟩
-        rw [h2, h1]
-      have hpre : IsPreconnected (connectedComponentIn Hᶜ x) := isPreconnected_connectedComponentIn
-      intro z hz
-      by_contra hzC
-      have hdisj : connectedComponentIn Hᶜ x ⊆ C ∪ (closure C)ᶜ := by
-        intro w hw
-        by_cases hwC : w ∈ C
-        · exact Or.inl hwC
-        · right; intro hwcl
-          exact hwC (hcl_inter ▸ ⟨hwcl, connectedComponentIn_subset Hᶜ x hw⟩)
-      have hsep := hpre C (closure C)ᶜ hCo isClosed_closure.isOpen_compl hdisj
-        ⟨x, mem_connectedComponentIn hx.2, mem_connectedComponentIn hx⟩
-        ⟨z, hz, fun hzcl => hzC (hcl_inter ▸ ⟨hzcl, connectedComponentIn_subset Hᶜ x hz⟩)⟩
-      obtain ⟨w, _, hwC, hwnot⟩ := hsep
-      exact hwnot (subset_closure hwC)
-  have hcomp_cl : IsCompact (closure (connectedComponentIn Hᶜ x)) := by
-    rw [← hC_eq_H]
-    exact hWc.of_isClosed_subset isClosed_closure hcl_C
-  exact (connectedComponentIn_compl_rungeHull hx.2).2 hcomp_cl
 structure RungeExhaustion (X : Type) [TopologicalSpace X] [T2Space X] [SecondCountableTopology X]
     [ConnectedSpace X] [ChartedSpace ℂ X] where
   K : ℕ → Set X
@@ -560,19 +466,6 @@ lemma toFun_image_open (c : DiscChart X) {U : Set X} (hUo : IsOpen U) :
   rw [heq]
   exact (c.continuousOn_invFun.mono Metric.ball_subset_closedBall).isOpen_inter_preimage
     Metric.isOpen_ball hUo
-lemma toFun_mem_ball_iff (c : DiscChart X) {ρ : ℝ} {x : X} (hx : x ∈ c.source) :
-    c.toFun x ∈ Metric.ball (0 : ℂ) ρ ↔ x ∈ c.subSource ρ := by
-  rw [Metric.mem_ball, dist_zero_right, toFun, norm_div, Complex.norm_real,
-    Real.norm_of_nonneg c.hradius.le, div_lt_iff₀ c.hradius]
-  simp only [subSource, Set.mem_inter_iff, Set.mem_preimage, Metric.mem_ball, dist_eq_norm,
-    hx.1, true_and]
-def shrink (c : DiscChart X) (ρ : ℝ) (hρ0 : 0 < ρ) (hρ1 : ρ ≤ 1) : DiscChart X where
-  base := c.base
-  hbase := c.hbase
-  center := c.center
-  radius := ρ * c.radius
-  hradius := mul_pos hρ0 c.hradius
-  hball := (Metric.closedBall_subset_closedBall (by nlinarith [c.hradius])).trans c.hball
 lemma exists_discChart_subset [T2Space X] {x : X} {O : Set X} (hOo : IsOpen O) (hxO : x ∈ O) :
     ∃ c : DiscChart X, x ∈ c.source ∧ c.toFun x = 0 ∧ closure c.source ⊆ O := by
   let e := chartAt ℂ x
@@ -615,15 +508,6 @@ lemma mem_transDom_of_mem (c₁ c₂ : DiscChart X) {x : X} (hx₁ : x ∈ c₁.
 lemma transMap_eq (c₁ c₂ : DiscChart X) {x : X} (hx₁ : x ∈ c₁.source) :
     transMap c₁ c₂ (c₁.toFun x) = c₂.toFun x := by
   simp [transMap, c₁.left_inv hx₁]
-lemma transMap_mapsTo (c₁ c₂ : DiscChart X) :
-    Set.MapsTo (transMap c₁ c₂) (transDom c₁ c₂) (transDom c₂ c₁) := by
-  rintro _ ⟨x, ⟨hx₂, hx₁⟩, rfl⟩
-  rw [transMap_eq c₁ c₂ hx₁]
-  exact ⟨x, ⟨hx₁, hx₂⟩, rfl⟩
-lemma transMap_left_inv (c₁ c₂ : DiscChart X) {z : ℂ} (hz : z ∈ transDom c₁ c₂) :
-    transMap c₂ c₁ (transMap c₁ c₂ z) = z := by
-  rcases hz with ⟨x, ⟨hx₂, hx₁⟩, rfl⟩
-  rw [transMap_eq c₁ c₂ hx₁, transMap_eq c₂ c₁ hx₂]
 lemma transMap_differentiableOn [IsManifold 𝓘(ℂ, ℂ) ω X] (c₁ c₂ : DiscChart X) :
     DifferentiableOn ℂ (transMap c₁ c₂) (transDom c₁ c₂) := by
   have hcomp := HasGroupoid.compatible (G := contDiffGroupoid ω 𝓘(ℂ, ℂ)) c₁.hbase c₂.hbase
@@ -686,66 +570,12 @@ lemma transMap_deriv_ne_zero [IsManifold 𝓘(ℂ, ℂ) ω X] (c₁ c₂ : DiscC
   intro h0
   rw [h0, mul_zero] at h1
   exact one_ne_zero h1
-lemma integral_transMap_eq [IsManifold 𝓘(ℂ, ℂ) ω X] {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] (c₁ c₂ : DiscChart X) {U : Set X} (hUo : IsOpen U) (f : ℂ → E) :
-    ∫ w in c₂.toFun '' ((U ∩ c₁.source) ∩ c₂.source), f w =
-      ∫ z in c₁.toFun '' ((U ∩ c₂.source) ∩ c₁.source),
-        ‖deriv (transMap c₁ c₂) z‖ ^ 2 • f (transMap c₁ c₂ z) := by
-  let S₁ : Set ℂ := c₁.toFun '' ((U ∩ c₂.source) ∩ c₁.source)
-  have hS₁_open : IsOpen S₁ := c₁.toFun_image_open (hUo.inter c₂.isOpen_source)
-  have him : transMap c₁ c₂ '' S₁ = c₂.toFun '' ((U ∩ c₁.source) ∩ c₂.source) := by
-    ext w; constructor
-    · rintro ⟨_, ⟨x, ⟨⟨hxU, hx₂⟩, hx₁⟩, rfl⟩, rfl⟩
-      exact ⟨x, ⟨⟨hxU, hx₁⟩, hx₂⟩, (transMap_eq c₁ c₂ hx₁).symm⟩
-    · rintro ⟨x, ⟨⟨hxU, hx₁⟩, hx₂⟩, rfl⟩
-      exact ⟨c₁.toFun x, ⟨x, ⟨⟨hxU, hx₂⟩, hx₁⟩, rfl⟩, transMap_eq c₁ c₂ hx₁⟩
-  have hinj : Set.InjOn (transMap c₁ c₂) S₁ := by
-    rintro z₁ ⟨x₁, ⟨⟨_, hx₁₂⟩, hx₁₁⟩, rfl⟩ z₂ ⟨x₂, ⟨⟨_, hx₂₂⟩, hx₂₁⟩, rfl⟩ heq
-    have h1 := transMap_left_inv c₁ c₂ (mem_transDom_of_mem c₁ c₂ hx₁₁ hx₁₂)
-    have h2 := transMap_left_inv c₁ c₂ (mem_transDom_of_mem c₁ c₂ hx₂₁ hx₂₂)
-    rw [← h1, heq, h2]
-  have hdiff : ∀ z ∈ S₁, DifferentiableAt ℂ (transMap c₁ c₂) z := by
-    rintro z ⟨x, ⟨⟨_, hx₂⟩, hx₁⟩, rfl⟩
-    exact (transMap_differentiableOn c₁ c₂).differentiableAt
-      ((isOpen_transDom c₁ c₂).mem_nhds (mem_transDom_of_mem c₁ c₂ hx₁ hx₂))
-  rw [← him]
-  rw [integral_image_eq_integral_abs_det_fderiv_smul volume hS₁_open.measurableSet
-    (fun z hz => ((hdiff z hz).restrictScalars ℝ).hasFDerivAt.hasFDerivWithinAt) hinj f]
-  refine setIntegral_congr_fun hS₁_open.measurableSet fun z hz => ?_
-  rw [abs_det_fderiv_real_of_differentiableAt (hdiff z hz)]
 end DiscChart
 structure HoloAtlas (X : Type) [TopologicalSpace X] [ChartedSpace ℂ X] [IsManifold 𝓘(ℂ, ℂ) ω X] where
   ι : Type
   countable_ι : Countable ι
   chart : ι → DiscChart X
   cover : ∀ x : X, ∃ i : ι, x ∈ (chart i).source
-lemma exists_holoAtlas_refining {X : Type} [TopologicalSpace X] [T2Space X]
-    [SecondCountableTopology X] [ChartedSpace ℂ X] [IsManifold 𝓘(ℂ, ℂ) ω X]
-    {α : Type*} (U : α → Set X) (hUo : ∀ a, IsOpen (U a)) (hUcov : ∀ x, ∃ a, x ∈ U a) :
-    ∃ (A : HoloAtlas X) (ref : A.ι → α), ∀ i, closure (A.chart i).source ⊆ U (ref i) := by
-  have hpt : ∀ x : X, ∃ (a : α) (c : DiscChart X), x ∈ c.source ∧ closure c.source ⊆ U a := by
-    intro x
-    obtain ⟨a, hxa⟩ := hUcov x
-    obtain ⟨c, hx, _, hsub⟩ := DiscChart.exists_discChart_subset (hUo a) hxa
-    exact ⟨a, c, hx, hsub⟩
-  choose a_of c_of hc_mem hc_sub using hpt
-  let ℬ : Set (Set X) := Set.range fun x : X => (c_of x).source
-  have hℬ_open : ∀ B ∈ ℬ, IsOpen B := by rintro _ ⟨x, rfl⟩; exact (c_of x).isOpen_source
-  obtain ⟨𝒞, h𝒞_cnt, h𝒞_sub, h𝒞_cov⟩ := TopologicalSpace.isOpen_sUnion_countable ℬ hℬ_open
-  have hpick : ∀ B : 𝒞, ∃ x : X, (c_of x).source = B.1 := fun B => h𝒞_sub B.2
-  choose x_of hx_of using hpick
-  have hcov_all : ∀ y : X, ∃ B : 𝒞, y ∈ (c_of (x_of B)).source := by
-    intro y
-    have hy : y ∈ ⋃₀ ℬ := Set.mem_sUnion.mpr ⟨(c_of y).source, ⟨y, rfl⟩, hc_mem y⟩
-    rw [← h𝒞_cov] at hy
-    obtain ⟨B, hB, hyB⟩ := Set.mem_sUnion.mp hy
-    exact ⟨⟨B, hB⟩, (hx_of ⟨B, hB⟩).symm ▸ hyB⟩
-  exact ⟨{
-    ι := 𝒞
-    countable_ι := h𝒞_cnt.to_subtype
-    chart := fun B => c_of (x_of B)
-    cover := hcov_all
-  }, fun B => a_of (x_of B), fun B => hc_sub (x_of B)⟩
 def chartPull {X : Type} [TopologicalSpace X] [ChartedSpace ℂ X] {E : Type*} [Zero E]
     (c : DiscChart X) (f : X → E) (z : ℂ) : E :=
   @dite _ (z ∈ Metric.ball (0 : ℂ) 1) (Classical.propDecidable _)
@@ -764,214 +594,6 @@ structure FiniteDiscCover {X : Type} [TopologicalSpace X] [ChartedSpace ℂ X]
     (Metric.ball (0 : ℂ) 1)
   pou_smooth_sub : ∀ k, ContDiff ℝ ∞ (chartPull (sub k) (pou k))
   pou_sum_eq_one : ∃ O : Set X, IsOpen O ∧ K ⊆ O ∧ ∀ x ∈ O, ∑ k : Fin N, pou k x = 1
-lemma exists_finiteDiscCover {X : Type} [TopologicalSpace X] [T2Space X]
-    [ChartedSpace ℂ X] [IsManifold 𝓘(ℂ, ℂ) ω X] (A : HoloAtlas X)
-    {K : Set X} (hK : IsCompact K) :
-    Nonempty (FiniteDiscCover A K) := by
-  have hpt : ∀ x : X, ∃ (i : A.ι) (c : DiscChart X),
-      x ∈ c.subSource (1 / 2) ∧ closure c.source ⊆ (A.chart i).source := by
-    intro x
-    obtain ⟨i, hxi⟩ := A.cover x
-    obtain ⟨c, hxc, hx0, hcl⟩ := DiscChart.exists_discChart_subset (A.chart i).isOpen_source hxi
-    refine ⟨i, c, ?_, hcl⟩
-    rw [← c.toFun_mem_ball_iff hxc, hx0]
-    exact Metric.mem_ball_self (by norm_num)
-  choose i_of c_of hc_half hc_cl using hpt
-  obtain ⟨F, hF_cov⟩ := hK.elim_finite_subcover (fun x : X => (c_of x).subSource (1 / 2))
-    (fun x => (c_of x).isOpen_subSource (1 / 2))
-    (fun x _ => Set.mem_iUnion.mpr ⟨x, hc_half x⟩)
-  let N := F.card
-  let eFin : Fin N ≃ F := (Fintype.equivFinOfCardEq (Fintype.card_coe F)).symm
-  let idx : Fin N → A.ι := fun k => i_of (eFin k).1
-  let sub : Fin N → DiscChart X := fun k => c_of (eFin k).1
-  let b : ContDiffBump (0 : ℂ) :=
-    { rIn := 1 / 2, rOut := 3 / 4, rIn_pos := by norm_num, rIn_lt_rOut := by norm_num }
-  let bump : Fin N → X → ℝ := fun k x =>
-    @dite _ (x ∈ (sub k).source) (Classical.propDecidable _)
-      (fun _ => b ((sub k).toFun x)) (fun _ => 0)
-  have hbump_nonneg : ∀ k x, 0 ≤ bump k x := fun k x => by
-    dsimp only [bump]; split_ifs
-    · exact b.nonneg
-    · exact le_rfl
-  have hbump_zero : ∀ k x, x ∉ (sub k).closedSubSource (3 / 4) → bump k x = 0 := by
-    intro k x hx
-    dsimp only [bump]; split_ifs with hxs
-    · apply b.zero_of_le_dist
-      rw [dist_zero_right]
-      by_contra hlt
-      rw [not_le] at hlt
-      apply hx
-      refine ⟨hxs.1, ?_⟩
-      simp only [Set.mem_preimage, Metric.mem_closedBall, dist_eq_norm]
-      have h1 : ‖(sub k).toFun x‖ < 3 / 4 := hlt
-      rw [DiscChart.toFun, norm_div, Complex.norm_real, Real.norm_of_nonneg (sub k).hradius.le,
-        div_lt_iff₀ (sub k).hradius] at h1
-      exact h1.le
-    · rfl
-  have hbump_pull : ∀ k, chartPull (sub k) (bump k) = (b : ℂ → ℝ) := by
-    intro k; ext z
-    dsimp only [chartPull, bump]
-    split_ifs with hz hmem
-    · rw [(sub k).right_inv hz]
-    · exact False.elim (hmem ((sub k).mem_source_of_invFun hz))
-    · symm; apply b.zero_of_le_dist
-      rw [Metric.mem_ball, dist_zero_right, not_lt] at hz
-      change (3 / 4 : ℝ) ≤ dist z 0
-      rw [dist_zero_right]; linarith
-  have hbump_smooth_chart : ∀ k (i : A.ι), ContDiffOn ℝ ∞ (fun z => bump k ((A.chart i).invFun z))
-      (Metric.ball (0 : ℂ) 1) := by
-    intro k i z hz
-    have hx := (A.chart i).mem_source_of_invFun hz
-    by_cases hmem : (A.chart i).invFun z ∈ (sub k).source
-    · have hdom : z ∈ DiscChart.transDom (A.chart i) (sub k) :=
-        ⟨(A.chart i).invFun z, ⟨hmem, hx⟩, (A.chart i).right_inv hz⟩
-      have hev : (fun w => bump k ((A.chart i).invFun w)) =ᶠ[𝓝 z]
-          fun w => b (DiscChart.transMap (A.chart i) (sub k) w) := by
-        filter_upwards [(DiscChart.isOpen_transDom (A.chart i) (sub k)).mem_nhds hdom] with w hw
-        rcases hw with ⟨y, ⟨hy_sub, hy_i⟩, rfl⟩
-        rw [(A.chart i).left_inv hy_i]
-        dsimp only [bump]
-        rw [dif_pos hy_sub, DiscChart.transMap_eq (A.chart i) (sub k) hy_i]
-      have htrans_cd : ContDiffAt ℝ ∞ (DiscChart.transMap (A.chart i) (sub k)) z := by
-        have hdiff := (DiscChart.transMap_differentiableOn (A.chart i) (sub k))
-        have han := (hdiff.analyticOnNhd (DiscChart.isOpen_transDom _ _)).contDiffOn (n := ∞)
-          (DiscChart.isOpen_transDom _ _).uniqueDiffOn
-        exact (han.restrict_scalars ℝ).contDiffAt ((DiscChart.isOpen_transDom _ _).mem_nhds hdom)
-      exact ((b.contDiff (n := ⊤)).contDiffAt.comp z htrans_cd).congr_of_eventuallyEq hev |>.contDiffWithinAt
-    · have hclosed_sub : IsClosed ((sub k).closedSubSource (3 / 4)) :=
-        ((sub k).isCompact_closedSubSource (by norm_num)).isClosed
-      have hnot_cl : (A.chart i).invFun z ∉ (sub k).closedSubSource (3 / 4) := by
-        intro hcl; apply hmem
-        refine ⟨hcl.1, ?_⟩
-        exact (Metric.closedBall_subset_ball (by nlinarith [(sub k).hradius])) hcl.2
-      have hO : IsOpen (Metric.ball (0 : ℂ) 1 ∩ (A.chart i).invFun ⁻¹' ((sub k).closedSubSource (3 / 4))ᶜ) :=
-        ((A.chart i).continuousOn_invFun.mono Metric.ball_subset_closedBall).isOpen_inter_preimage
-          Metric.isOpen_ball hclosed_sub.isOpen_compl
-      have hev : (fun w => bump k ((A.chart i).invFun w)) =ᶠ[𝓝 z] fun _ => 0 := by
-        filter_upwards [hO.mem_nhds ⟨hz, hnot_cl⟩] with w hw
-        exact hbump_zero k ((A.chart i).invFun w) hw.2
-      exact (contDiffAt_const.congr_of_eventuallyEq hev).contDiffWithinAt
-  let O : Set X := ⋃ k : Fin N, (sub k).subSource (1 / 2)
-  have hOo : IsOpen O := isOpen_iUnion fun k => (sub k).isOpen_subSource (1 / 2)
-  have hKO : K ⊆ O := by
-    intro x hx
-    obtain ⟨y, hyF, hxy⟩ := Set.mem_iUnion₂.mp (hF_cov hx)
-    exact Set.mem_iUnion.mpr ⟨eFin.symm ⟨y, hyF⟩, by simpa [sub] using hxy⟩
-  let S : X → ℝ := fun x => ∑ k : Fin N, bump k x
-  have hS_pos : ∀ x ∈ O, 1 ≤ S x := by
-    intro x hx
-    obtain ⟨k, hxk⟩ := Set.mem_iUnion.mp hx
-    have hxs : x ∈ (sub k).source := ⟨hxk.1, Metric.ball_subset_ball (by nlinarith [(sub k).hradius]) hxk.2⟩
-    have hb1 : bump k x = 1 := by
-      dsimp only [bump]; rw [dif_pos hxs]
-      apply b.one_of_mem_closedBall
-      rw [Metric.mem_closedBall, dist_zero_right]
-      have := ((sub k).toFun_mem_ball_iff hxs).mpr hxk
-      rw [Metric.mem_ball, dist_zero_right] at this
-      exact this.le
-    calc (1 : ℝ) = bump k x := hb1.symm
-      _ ≤ ∑ j : Fin N, bump j x := Finset.single_le_sum (fun j _ => hbump_nonneg j x) (Finset.mem_univ k)
-  let b₁ : ContDiffBump (0 : ℝ) :=
-    { rIn := 1 / 4, rOut := 1 / 2, rIn_pos := by norm_num, rIn_lt_rOut := by norm_num }
-  let θ : ℝ → ℝ := fun t => t + b₁ t
-  have hθ_cd : ContDiff ℝ ∞ θ := contDiff_id.add (b₁.contDiff (n := ⊤))
-  have hθ_pos : ∀ t : ℝ, 0 ≤ t → 0 < θ t := by
-    intro t ht
-    dsimp only [θ]
-    by_cases ht1 : t ≤ 1 / 4
-    · have hb : b₁ t = 1 := b₁.one_of_mem_closedBall (by
-        rw [Metric.mem_closedBall, Real.dist_eq, sub_zero, abs_of_nonneg ht]; exact ht1)
-      linarith
-    · linarith [b₁.nonneg (x := t)]
-  have hθ_id : ∀ t : ℝ, 1 / 2 ≤ t → θ t = t := by
-    intro t ht
-    dsimp only [θ]
-    have hb : b₁ t = 0 := b₁.zero_of_le_dist (by
-      rw [Real.dist_eq, sub_zero, abs_of_nonneg (by linarith)]; exact ht)
-    linarith
-  let pou : Fin N → X → ℝ := fun k x => bump k x / θ (S x)
-  have hS_nonneg : ∀ x, 0 ≤ S x := fun x => Finset.sum_nonneg fun k _ => hbump_nonneg k x
-  have hS_smooth_chart : ∀ (i : A.ι), ContDiffOn ℝ ∞ (fun z => S ((A.chart i).invFun z))
-      (Metric.ball (0 : ℂ) 1) := fun i =>
-    ContDiffOn.sum fun k _ => hbump_smooth_chart k i
-  refine ⟨{
-    N := N
-    idx := idx
-    sub := sub
-    sub_subset := fun k => subset_closure.trans (hc_cl (eFin k).1)
-    sub_half_cover := hKO
-    pou := pou
-    pou_nonneg := fun k x => div_nonneg (hbump_nonneg k x) (hθ_pos (S x) (hS_nonneg x)).le
-    pou_zero_outside := fun k x hx => by simp [pou, hbump_zero k x hx]
-    pou_smooth_chart := fun k i =>
-      (hbump_smooth_chart k i).div
-        ((hθ_cd.comp_contDiffOn (hS_smooth_chart i)))
-        (fun z _ => (hθ_pos _ (hS_nonneg _)).ne')
-    pou_smooth_sub := fun k => by
-      rw [contDiff_iff_contDiffAt]
-      intro z
-      by_cases hz : z ∈ Metric.ball (0 : ℂ) 1
-      · have hdom : z ∈ Metric.ball (0 : ℂ) 1 := hz
-        have hev : chartPull (sub k) (pou k) =ᶠ[𝓝 z]
-            fun w => b w / θ (∑ j : Fin N, bump j ((sub k).invFun w)) := by
-          filter_upwards [Metric.isOpen_ball.mem_nhds hz] with w hw
-          dsimp only [chartPull, pou, S]
-          rw [dif_pos hw]
-          have : bump k ((sub k).invFun w) = b w := by
-            have := congrFun (hbump_pull k) w
-            simpa [chartPull, hw] using this
-          rw [this]
-        have hS_sub_cd : ContDiffAt ℝ ∞ (fun w => ∑ j : Fin N, bump j ((sub k).invFun w)) z := by
-          have hx := (sub k).mem_source_of_invFun hz
-          have hxi : (sub k).invFun z ∈ (A.chart (idx k)).source :=
-            subset_closure.trans (hc_cl (eFin k).1) hx
-          have hdom_t : z ∈ DiscChart.transDom (sub k) (A.chart (idx k)) :=
-            ⟨(sub k).invFun z, ⟨hxi, hx⟩, (sub k).right_inv hz⟩
-          have hev_S : (fun w => ∑ j : Fin N, bump j ((sub k).invFun w)) =ᶠ[𝓝 z]
-              fun w => S ((A.chart (idx k)).invFun (DiscChart.transMap (sub k) (A.chart (idx k)) w)) := by
-            filter_upwards [(DiscChart.isOpen_transDom (sub k) (A.chart (idx k))).mem_nhds hdom_t] with w hw
-            rcases hw with ⟨y, ⟨hy_i, hy_sub⟩, rfl⟩
-            rw [(sub k).left_inv hy_sub, DiscChart.transMap_eq (sub k) (A.chart (idx k)) hy_sub,
-              (A.chart (idx k)).left_inv hy_i]
-          have htr_cd : ContDiffAt ℝ ∞ (DiscChart.transMap (sub k) (A.chart (idx k))) z := by
-            have hd := DiscChart.transMap_differentiableOn (sub k) (A.chart (idx k))
-            have ha := (hd.analyticOnNhd (DiscChart.isOpen_transDom _ _)).contDiffOn (n := ∞)
-              (DiscChart.isOpen_transDom _ _).uniqueDiffOn
-            exact (ha.restrict_scalars ℝ).contDiffAt ((DiscChart.isOpen_transDom _ _).mem_nhds hdom_t)
-          have hS_at : ContDiffAt ℝ ∞ (fun w => S ((A.chart (idx k)).invFun w))
-              (DiscChart.transMap (sub k) (A.chart (idx k)) z) := by
-            have hmem_b : DiscChart.transMap (sub k) (A.chart (idx k)) z ∈ Metric.ball (0 : ℂ) 1 :=
-              (A.chart (idx k)).toFun_mem_ball hxi
-            exact (hS_smooth_chart (idx k)).contDiffAt (Metric.isOpen_ball.mem_nhds hmem_b)
-          exact (hS_at.comp z htr_cd).congr_of_eventuallyEq hev_S
-        have hden_ne : θ (∑ j : Fin N, bump j ((sub k).invFun z)) ≠ 0 :=
-          (hθ_pos _ (hS_nonneg _)).ne'
-        exact (((b.contDiff (n := ⊤)).contDiffAt).div (hθ_cd.contDiffAt.comp z hS_sub_cd) hden_ne).congr_of_eventuallyEq hev
-      · have hopen_out : IsOpen (Metric.closedBall (0 : ℂ) (3 / 4))ᶜ :=
-          Metric.isClosed_closedBall.isOpen_compl
-        have hz_out : z ∈ (Metric.closedBall (0 : ℂ) (3 / 4))ᶜ := by
-          rw [Set.mem_compl_iff, Metric.mem_closedBall, dist_zero_right, not_le]
-          rw [Metric.mem_ball, dist_zero_right, not_lt] at hz; linarith
-        have hev : chartPull (sub k) (pou k) =ᶠ[𝓝 z] fun _ => 0 := by
-          filter_upwards [hopen_out.mem_nhds hz_out] with w hw
-          dsimp only [chartPull, pou]
-          split_ifs with hwb
-          · have hb0 : bump k ((sub k).invFun w) = 0 := by
-              have := congrFun (hbump_pull k) w
-              rw [chartPull, dif_pos hwb] at this
-              rw [this]
-              apply b.zero_of_le_dist
-              rw [Set.mem_compl_iff, Metric.mem_closedBall, not_le] at hw
-              exact hw.le
-            simp [hb0]
-          · rfl
-        exact contDiffAt_const.congr_of_eventuallyEq hev
-    pou_sum_eq_one := ⟨O, hOo, hKO, fun x hx => by
-      have hS1 : 1 ≤ S x := hS_pos x hx
-      have hθS : θ (S x) = S x := hθ_id (S x) (by linarith)
-      simp only [pou, hθS, ← Finset.sum_div]
-      exact div_self (by linarith)⟩
-  }⟩
 structure HoloCocycle {X : Type} [TopologicalSpace X] [ChartedSpace ℂ X]
     [IsManifold 𝓘(ℂ, ℂ) ω X] (A : HoloAtlas X) (r : ℕ) where
   g : A.ι → A.ι → X → Matrix (Fin r) (Fin r) ℂ
@@ -985,14 +607,6 @@ structure HoloCocycle {X : Type} [TopologicalSpace X] [ChartedSpace ℂ X]
 namespace HoloCocycle
 variable {X : Type} [TopologicalSpace X] [ChartedSpace ℂ X] [IsManifold 𝓘(ℂ, ℂ) ω X]
   {A : HoloAtlas X} {r : ℕ}
-lemma mul_inv_eq_one (E : HoloCocycle A r) {i j : A.ι} {x : X}
-    (hi : x ∈ (A.chart i).source) (hj : x ∈ (A.chart j).source) :
-    E.g i j x * E.g j i x = 1 :=
-  (E.cocycle i j i x hi hj hi).trans (E.diag i x hi)
-lemma mulVec_cancel (E : HoloCocycle A r) {i j : A.ι} {x : X}
-    (hi : x ∈ (A.chart i).source) (hj : x ∈ (A.chart j).source) (v : Fin r → ℂ) :
-    E.g i j x *ᵥ (E.g j i x *ᵥ v) = v := by
-  rw [Matrix.mulVec_mulVec, E.mul_inv_eq_one hi hj, Matrix.one_mulVec]
 lemma g_smooth_entry (E : HoloCocycle A r) (i j : A.ι) (a b : Fin r) :
     ContDiffOn ℝ ∞ (fun z => E.g i j ((A.chart i).invFun z) a b)
       (DiscChart.transDom (A.chart i) (A.chart j)) :=
@@ -1003,34 +617,6 @@ def trivial (A : HoloAtlas X) : HoloCocycle A 1 where
   holo _ _ a b := differentiableOn_const _
   diag _ _ _ := rfl
   cocycle _ _ _ _ _ _ _ := by simp
-def dualK (E : HoloCocycle A r) : HoloCocycle A r where
-  g i j x := deriv (DiscChart.transMap (A.chart i) (A.chart j)) ((A.chart i).toFun x) • (E.g j i x)ᵀ
-  holo i j a b := by
-    have htr := DiscChart.transMap_differentiableOn (A.chart i) (A.chart j)
-    have htr_an : AnalyticOnNhd ℂ (DiscChart.transMap (A.chart i) (A.chart j))
-        (DiscChart.transDom (A.chart i) (A.chart j)) :=
-      htr.analyticOnNhd (DiscChart.isOpen_transDom _ _)
-    have hder_diff : DifferentiableOn ℂ
-        (fun z => deriv (DiscChart.transMap (A.chart i) (A.chart j)) z)
-        (DiscChart.transDom (A.chart i) (A.chart j)) :=
-      (htr_an.deriv).differentiableOn
-    have hg_ji : DifferentiableOn ℂ (fun z => E.g j i ((A.chart i).invFun z) b a)
-        (DiscChart.transDom (A.chart i) (A.chart j)) := by
-      have hcomp := (E.holo j i b a).comp htr (DiscChart.transMap_mapsTo _ _)
-      refine hcomp.congr fun z hz => ?_
-      rcases hz with ⟨x, ⟨hxj, hxi⟩, rfl⟩
-      simp only [Function.comp_apply, (A.chart i).left_inv hxi,
-        DiscChart.transMap_eq (A.chart i) (A.chart j) hxi, (A.chart j).left_inv hxj]
-    refine (hder_diff.mul hg_ji).congr fun z hz => ?_
-    rcases hz with ⟨x, ⟨_, hxi⟩, rfl⟩
-    simp only [Pi.mul_apply, Matrix.smul_apply, Matrix.transpose_apply, smul_eq_mul,
-      (A.chart i).left_inv hxi]
-  diag i x hi := by
-    rw [DiscChart.transMap_deriv_self (A.chart i) hi, E.diag i x hi, Matrix.transpose_one, one_smul]
-  cocycle i j k x hi hj hk := by
-    simp only [Matrix.smul_mul, Matrix.mul_smul, smul_smul, ← Matrix.transpose_mul]
-    rw [E.cocycle k j i x hk hj hi,
-      ← DiscChart.transMap_deriv_comp (A.chart i) (A.chart j) (A.chart k) hi hj hk]
 structure SmoothSec (E : HoloCocycle A r) (W : Set X) where
   val : A.ι → X → (Fin r → ℂ)
   smooth : ∀ i a, ContDiffOn ℝ ∞ (fun z => val i ((A.chart i).invFun z) a)
@@ -1131,31 +717,6 @@ def dbarSec {E : HoloCocycle A r} {W : Set X} (hWo : IsOpen W) (s : SmoothSec E 
         ((A.chart i).toFun x) = _
     rw [hch, (A.chart i).left_inv hxi, DiscChart.transMap_eq (A.chart i) (A.chart j) hxi]
     ring
-def HoloSec.toSmooth {E : HoloCocycle A r} {W : Set X} (hWo : IsOpen W) (s : HoloSec E W) :
-    SmoothSec E W where
-  val := s.val
-  smooth i a :=
-    (((s.holo i a).analyticOnNhd ((A.chart i).toFun_image_open hWo)).contDiffOn (n := ∞)
-      ((A.chart i).toFun_image_open hWo).uniqueDiffOn).restrict_scalars ℝ
-  compat := s.compat
-lemma HoloSec.dbar_eq_zero {E : HoloCocycle A r} {W : Set X} (hWo : IsOpen W) (s : HoloSec E W)
-    (i : A.ι) {x : X} (hxW : x ∈ W) (hxi : x ∈ (A.chart i).source) :
-    (dbarSec hWo (s.toSmooth hWo)).val i x = 0 := by
-  ext a
-  exact dbar_eq_zero_of_differentiableAt
-    ((s.holo i a).differentiableAt (((A.chart i).toFun_image_open hWo).mem_nhds ⟨x, ⟨hxW, hxi⟩, rfl⟩))
-def SmoothSec.toHolo {E : HoloCocycle A r} {W : Set X} (hWo : IsOpen W) (s : SmoothSec E W)
-    (hd : ∀ i x, x ∈ W → x ∈ (A.chart i).source → (dbarSec hWo s).val i x = 0) :
-    HoloSec E W where
-  val := s.val
-  holo i a := by
-    rintro z ⟨x, ⟨hxW, hxi⟩, rfl⟩
-    apply DifferentiableAt.differentiableWithinAt
-    rw [differentiableAt_complex_iff_dbar_eq_zero]
-    refine ⟨((s.smooth i a).contDiffAt (((A.chart i).toFun_image_open hWo).mem_nhds
-      ⟨x, ⟨hxW, hxi⟩, rfl⟩)).differentiableAt (by simp), ?_⟩
-    exact congrFun (hd i x hxW hxi) a
-  compat := s.compat
 lemma HoloSec.eq_zero_on_connectedComponent {E : HoloCocycle A r} {W : Set X} (hWo : IsOpen W)
     (s : HoloSec E W) {x₀ : X} (hx₀ : x₀ ∈ W)
     {V : Set X} (hVo : IsOpen V) (hVne : V.Nonempty) (hVC : V ⊆ connectedComponentIn W x₀)
@@ -1333,18 +894,13 @@ section MalBasic
 variable {X : Type} [TopologicalSpace X] [ChartedSpace ℂ X]
 lemma subSource_subset_source (c : DiscChart X) {ρ : ℝ} (hρ : ρ ≤ 1) : c.subSource ρ ⊆ c.source := by
   intro x hx; refine ⟨hx.1, Metric.ball_subset_ball ?_ hx.2⟩; nlinarith [c.hradius]
-lemma toFun_mem_closedBall_of_closedSubSource (c : DiscChart X) {ρ : ℝ} {x : X}
-    (hx : x ∈ c.closedSubSource ρ) : c.toFun x ∈ Metric.closedBall (0 : ℂ) ρ := by
-  rw [Metric.mem_closedBall, dist_zero_right, DiscChart.toFun, norm_div, Complex.norm_real,
-    Real.norm_of_nonneg c.hradius.le, div_le_iff₀ c.hradius]
-  simpa [DiscChart.closedSubSource, Metric.mem_closedBall, dist_eq_norm] using hx.2
 lemma toFun_mem_ball_of_subSource (c : DiscChart X) {ρ : ℝ} {x : X}
     (hx : x ∈ c.subSource ρ) : c.toFun x ∈ Metric.ball (0 : ℂ) ρ := by
   rw [Metric.mem_ball, dist_zero_right, DiscChart.toFun, norm_div, Complex.norm_real,
     Real.norm_of_nonneg c.hradius.le, div_lt_iff₀ c.hradius]
   simpa [DiscChart.subSource, Metric.mem_ball, dist_eq_norm] using hx.2
-lemma invFun_mem_closedSubSource (c : DiscChart X) {ρ : ℝ} (hρ1 : ρ < 1) {w : ℂ}
-    (hw : w ∈ Metric.closedBall (0 : ℂ) ρ) : c.invFun w ∈ c.closedSubSource ρ := by
+lemma invFun_mem_closedSubSource (c : DiscChart X) {ρ : ℝ} {w : ℂ}
+    (hw : w ∈ Metric.closedBall (0 : ℂ) ρ) (hρ1 : ρ < 1 := by norm_num) : c.invFun w ∈ c.closedSubSource ρ := by
   have hw1 : w ∈ Metric.ball (0 : ℂ) 1 := Metric.closedBall_subset_ball hρ1 hw
   have hxs := c.mem_source_of_invFun hw1
   refine ⟨hxs.1, ?_⟩
@@ -1358,8 +914,8 @@ lemma invFun_mem_closedSubSource (c : DiscChart X) {ρ : ℝ} (hρ1 : ρ < 1) {w
   rw [Set.mem_preimage, Metric.mem_closedBall, dist_eq_norm, h2, add_sub_cancel_left, norm_mul,
     Complex.norm_real, Real.norm_of_nonneg c.hradius.le]
   nlinarith [c.hradius]
-lemma invFun_mem_subSource (c : DiscChart X) {ρ : ℝ} (hρ1 : ρ ≤ 1) {w : ℂ}
-    (hw : w ∈ Metric.ball (0 : ℂ) ρ) : c.invFun w ∈ c.subSource ρ := by
+lemma invFun_mem_subSource (c : DiscChart X) {ρ : ℝ} {w : ℂ}
+    (hw : w ∈ Metric.ball (0 : ℂ) ρ) (hρ1 : ρ ≤ 1 := by norm_num) : c.invFun w ∈ c.subSource ρ := by
   have hw1 : w ∈ Metric.ball (0 : ℂ) 1 := Metric.ball_subset_ball hρ1 hw
   have hxs := c.mem_source_of_invFun hw1
   refine ⟨hxs.1, ?_⟩
@@ -1952,7 +1508,7 @@ theorem weierstrass_theorem (hnc : ¬ IsCompact (Set.univ : Set X)) (hMal : Malg
         split_ifs with hq
         · have hnot34 : (d pt.1 pt.2).toFun q ∉ Metric.ball (0 : ℂ) (3 / 4) := fun hb =>
             hqK (subSource_subset_closedSubSource _ le_rfl (by
-              have := invFun_mem_subSource (d pt.1 pt.2) (by norm_num) hb
+              have := invFun_mem_subSource (d pt.1 pt.2) hb
               rwa [(d pt.1 pt.2).left_inv hq.1] at this))
           rw [(hdip_out pt _ hnot34).2, mul_zero]
         · rfl
@@ -2119,7 +1675,7 @@ theorem weierstrass_theorem (hnc : ¬ IsCompact (Set.univ : Set X)) (hMal : Malg
             split_ifs with hp'd
             · have hnot34 : (d pt.1 pt.2).toFun p' ∉ Metric.ball (0 : ℂ) (3 / 4) := fun hb =>
                 hp'K (subSource_subset_closedSubSource _ le_rfl (by
-                  have := invFun_mem_subSource (d pt.1 pt.2) (by norm_num) hb
+                  have := invFun_mem_subSource (d pt.1 pt.2) hb
                   rwa [(d pt.1 pt.2).left_inv hp'd] at this))
               exact (hdip_out pt _ hnot34).1
             · rfl
@@ -2278,7 +1834,7 @@ theorem weierstrass_theorem (hnc : ¬ IsCompact (Set.univ : Set X)) (hMal : Malg
                 split_ifs with hqd
                 · have hnot34 : (d pt.1 pt.2).toFun q ∉ Metric.ball (0 : ℂ) (3 / 4) := fun hb =>
                     hqK (subSource_subset_closedSubSource _ le_rfl (by
-                      have := invFun_mem_subSource (d pt.1 pt.2) (by norm_num) hb
+                      have := invFun_mem_subSource (d pt.1 pt.2) hb
                       rwa [(d pt.1 pt.2).left_inv hqd] at this))
                   exact (hdip_out pt _ hnot34).1
                 · rfl
@@ -2591,7 +2147,7 @@ lemma exists_global_pou (A : HoloAtlas X) :
     rw [Function.mem_support] at hx; dsimp only [ρ] at hx
     split_ifs at hx with hxc
     · have hb : (cOf n).toFun x ∈ Metric.ball (0 : ℂ) (1 / 2) := hβ_ts (subset_tsupport β hx)
-      have h1 := invFun_mem_closedSubSource (cOf n) (by norm_num) (Metric.ball_subset_closedBall hb)
+      have h1 := invFun_mem_closedSubSource (cOf n) (Metric.ball_subset_closedBall hb)
       rwa [(cOf n).left_inv hxc] at h1
     · exact (hx rfl).elim
   have hρ_ts_O : ∀ n, tsupport (ρ n) ⊆ O n.1 := fun n =>
@@ -2793,7 +2349,7 @@ theorem exists_nonzero_holoSec (hnc : ¬ IsCompact (Set.univ : Set X)) (hMal : M
             split_ifs with hq
             · have hnot : c.toFun q ∉ tsupport χ := fun hts => hqK (by
                 have hb : c.toFun q ∈ Metric.ball (0 : ℂ) (1 / 2) := hχ_sub hts
-                have h1 := invFun_mem_closedSubSource c (by norm_num) (Metric.ball_subset_closedBall hb)
+                have h1 := invFun_mem_closedSubSource c (Metric.ball_subset_closedBall hb)
                 rwa [c.left_inv hq.1] at h1)
               simp [hβ_zero_out _ hnot]
             · rfl
@@ -2886,7 +2442,7 @@ theorem exists_nonzero_holoSec (hnc : ¬ IsCompact (Set.univ : Set X)) (hMal : M
           split_ifs with hqc
           · have hnot : c.toFun q ∉ tsupport χ := fun hts => hqK (by
               have hb : c.toFun q ∈ Metric.ball (0 : ℂ) (1 / 2) := hχ_sub hts
-              have h1 := invFun_mem_closedSubSource c (by norm_num) (Metric.ball_subset_closedBall hb)
+              have h1 := invFun_mem_closedSubSource c (Metric.ball_subset_closedBall hb)
               rwa [c.left_inv hqc] at h1)
             simp [image_eq_zero_of_notMem_tsupport hnot]
           · rfl
