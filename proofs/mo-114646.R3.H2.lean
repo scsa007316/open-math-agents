@@ -1,7 +1,8 @@
 import OMAReductions.R_mo_114646_R3
+set_option maxHeartbeats 900000 in
+section
 
 -- Step mo-114646.R3.H2: hypothesis H2 of reduction mo-114646.R3
--- Credit: @damred
 
 /-!
 # Intersecting triangulations: the sharp Catalan bound
@@ -15,7 +16,6 @@ were handled in the merged reduction R3. All counting and extremal lemmas
 used below are proved in this file.
 
 The main combinatorial argument builds on the December 14, 2026 desk notes
-by @mariebks (triang_comp and audit_ears) on the parent problem, including
 the private-member argument, short-chord promotions, cavity counts,
 walk bounds, and long-chord product induction. The compression of adjacent
 ears comes from Leader and Tan, arXiv:2610.39116, Lemma 8. We supply a
@@ -73,7 +73,6 @@ def fibre (n : ℕ) (A : Tr) : Fam := {T ∈ tr n | A ⊆ T}
 @[simp] lemma mem_fibre {n : ℕ} {A T : Tr} :
     T ∈ fibre n A ↔ IsTriangulation n T ∧ A ⊆ T := by simp [fibre]
 
--- Adapted from @bigdegenenergy's merged reduction mo-114646.R3.
 lemma cross_symm {d e : ℕ × ℕ} (h : Cross d e) : Cross e d := by
   rcases h with h | h
   · exact Or.inr h
@@ -166,7 +165,7 @@ def avoids (i : ℕ) (d : D) : Prop := d.1 ≠ i ∧ d.2 ≠ i
 
 variable {n i : ℕ} {d e : D}
 
-lemma ear_diag (hn : 4 ≤ n) (hi : i < n) : IsDiagonal n (ear n i) := by
+lemma ear_diag (hn : 4 ≤ n) (hi : i < n := by omega) : IsDiagonal n (ear n i) := by
   unfold ear
   split_ifs <;> simp only [IsDiagonal] <;> omega
 
@@ -197,7 +196,6 @@ lemma up_cross : Cross (up i d) (up i e) ↔ Cross d e := by
     intro x y; unfold insV; split_ifs <;> omega
   simp only [Cross, up, ord]
 
-set_option maxHeartbeats 900000 in
 lemma up_diag (hn : 4 ≤ n) (hi : i < n) (hd : IsDiagonal (n-1) d) :
     IsDiagonal n (up i d) ∧ up i d ≠ ear n i := by
   rcases d with ⟨x,y⟩
@@ -207,7 +205,6 @@ lemma up_diag (hn : 4 ≤ n) (hi : i < n) (hd : IsDiagonal (n-1) d) :
   split_ifs <;> simp only [ne_eq, Prod.mk.injEq] <;> (refine ⟨⟨?_,?_,?_,?_⟩,?_⟩) <;> try omega
   all_goals simp
 
-set_option maxHeartbeats 900000 in
 lemma down_diag (hn : 4 ≤ n) (hi : i < n) (hd : IsDiagonal n d)
     (ha : avoids i d) (hne : d ≠ ear n i) : IsDiagonal (n-1) (down i d) := by
   rcases d with ⟨x,y⟩
@@ -230,7 +227,6 @@ variable {n i : ℕ} {A T U : Tr}
 
 def liftT (n i : ℕ) (U : Tr) : Tr := insert (ear n i) (U.image (up i))
 
-set_option maxHeartbeats 900000 in
 lemma lift_tri (hn : 4 ≤ n) (hi : i < n) (hU : IsTriangulation (n-1) U) :
     IsTriangulation n (liftT n i U) := by
   have hnot : ear n i ∉ U.image (up i) := by
@@ -258,7 +254,6 @@ lemma lift_tri (hn : 4 ≤ n) (hi : i < n) (hU : IsTriangulation (n-1) U) :
     obtain ⟨e, hex, rfl⟩ := mem_image.mp he
     exact fun h => hU.2.2 d hdx e hex (up_cross.mp h)
 
-set_option maxHeartbeats 900000 in
 lemma lower_tri (hn : 4 ≤ n) (hi : i < n) (hT : IsTriangulation n T) (he : ear n i ∈ T) :
     ∃ U, IsTriangulation (n-1) U ∧ liftT n i U = T := by
   have ha : ∀ d ∈ T, avoids i d := fun d hd =>
@@ -281,7 +276,6 @@ lemma lower_tri (hn : 4 ≤ n) (hi : i < n) (hT : IsTriangulation n T) (he : ear
       image_congr fun d hd => up_down (hm d hd)
     rw [h, image_id, insert_erase he]
 
-set_option maxHeartbeats 900000 in
 lemma lift_mem (hn : 4 ≤ n) (hi : i < n) (_hU : IsTriangulation (n-1) U)
     {d : D} (hd : IsDiagonal (n-1) d) : up i d ∈ liftT n i U ↔ d ∈ U := by
   rw [liftT, mem_insert, or_iff_right (up_diag hn hi hd).2]
@@ -290,7 +284,6 @@ lemma lift_mem (hn : 4 ≤ n) (hi : i < n) (_hU : IsTriangulation (n-1) U)
   obtain ⟨x,hx,hxd⟩ := mem_image.mp h
   exact (up_inj i hxd) ▸ hx
 
-set_option maxHeartbeats 900000 in
 lemma lift_inj (hn : 4 ≤ n) (hi : i < n) :
     Set.InjOn (liftT n i) (↑(tr (n-1))) := by
   intro U hu V hv h
@@ -301,9 +294,8 @@ lemma lift_inj (hn : 4 ≤ n) (hi : i < n) :
   · rw [← lift_mem hn hi hU hd, ← lift_mem hn hi hV hd, h]
   · exact iff_of_false (fun hu' => hd (hU.2.1 d hu')) (fun hv' => hd (hV.2.1 d hv'))
 
-set_option maxHeartbeats 900000 in
-lemma fibre_delete (hn : 4 ≤ n) (hi : i < n)
-    (ha : ∀ d ∈ A, avoids i d ∧ d ≠ ear n i) :
+lemma fibre_delete (hi : i < n)
+    (ha : ∀ d ∈ A, avoids i d ∧ d ≠ ear n i) (hn : 4 ≤ n := by omega) :
     (fibre n (insert (ear n i) A)).card = (fibre (n-1) (A.image (down i))).card := by
   have eq : fibre n (insert (ear n i) A) =
       (fibre (n-1) (A.image (down i))).image (liftT n i) := by
@@ -344,8 +336,7 @@ lemma isEar_ear (hn : 4 ≤ n) (hi : i < n) : isEar n (ear n i) := by
   refine ⟨ear_diag hn hi, ?_⟩
   unfold ear; split_ifs <;> dsimp <;> omega
 
-set_option maxHeartbeats 900000 in
-lemma ear_index (hn : 4 ≤ n) (hd : isEar n d) : ∃ i < n, d = ear n i := by
+lemma ear_index (hd : isEar n d) (hn : 4 ≤ n := by omega) : ∃ i < n, d = ear n i := by
   rcases d with ⟨x,y⟩
   simp only [isEar, IsDiagonal] at hd
   by_cases hy : y = x+2
@@ -364,7 +355,6 @@ lemma pair_ear (hn : 4 ≤ n) (hi : i < n) (hj : j < n) :
   rw [cross_ear hn hi (ear_diag hn hj)]
   unfold ear; split_ifs <;> simp only [avoids] <;> omega
 
-set_option maxHeartbeats 900000 in
 lemma down_isEar (hn : 4 ≤ n) (hi : i < n) (hd : isEar n d)
     (ha : avoids i d) (hne : d ≠ ear n i) : isEar (n-1) (down i d) := by
   refine ⟨down_diag hn hi hd.1 ha hne, ?_⟩
@@ -376,7 +366,6 @@ lemma down_isEar (hn : 4 ≤ n) (hi : i < n) (hd : isEar n d)
 lemma clean_le (h : clean n A) : A.card ≤ n-3 :=
   noncrossing_card_le _ _ (fun d hd => (h.1 d hd).1) h.2
 
-set_option maxHeartbeats 900000 in
 lemma clean_fibre (hn : 3 ≤ n) (h : clean n A) :
     (fibre n A).card = (tr (n-A.card)).card := by
   induction n using Nat.strong_induction_on generalizing A with
@@ -384,7 +373,7 @@ lemma clean_fibre (hn : 3 ≤ n) (h : clean n A) :
     by_cases hA : A.Nonempty
     · have hn4 : 4 ≤ n := by have := clean_le h; have := card_pos.mpr hA; omega
       obtain ⟨d, hd⟩ := hA
-      obtain ⟨i, hi, rfl⟩ := ear_index hn4 (h.1 _ hd)
+      obtain ⟨i, hi, rfl⟩ := ear_index (h.1 _ hd) hn4
       let B := A.erase (ear n i)
       have ha : ∀ e ∈ B, avoids i e ∧ e ≠ ear n i := by
         intro e he
@@ -405,7 +394,7 @@ lemma clean_fibre (hn : 3 ≤ n) (h : clean n A) :
           fun _ he _ hf => down_inj (ha _ he).1 (ha _ hf).1)]
         have : B.card + 1 = A.card := card_erase_add_one hd
         omega
-      have eq := fibre_delete hn4 hi ha
+      have eq := fibre_delete hi ha hn4
       rw [show insert (ear n i) B = A from insert_erase hd] at eq
       rw [eq, ih (n-1) (by omega) (by omega) hc, heq]
     · simp [not_nonempty_iff_eq_empty.mp hA, fibre]
@@ -423,7 +412,6 @@ def walk : ℕ → ℕ → ℤ
   | m+1,0 => walk m 1
   | m+1,h+1 => walk m h + walk m (h+2)
 
-set_option maxHeartbeats 900000 in
 lemma walk_far {m h : ℕ} (hm : m < h) : walk m h = 0 := by
   induction m generalizing h with
   | zero => simp [walk, hm.ne']
@@ -437,7 +425,6 @@ lemma walk_edge (h : ℕ) : walk h h = 1 := by
   | zero => simp [walk]
   | succ h ih => rw [walk, ih, walk_far (by omega), add_zero]
 
-set_option maxHeartbeats 900000 in
 lemma ballot (m h s : ℕ) (he : m = h + 2*s) :
     walk m h = (m.choose (h+s) : ℤ) - m.choose (h+s+1) := by
   induction m generalizing h s with
@@ -469,7 +456,6 @@ lemma ballot (m h s : ℕ) (he : m = h + 2*s) :
         push_cast
         ring
 
-set_option maxHeartbeats 900000 in
 lemma walk_catalan (s : ℕ) : walk (2*s) 0 = catalan s := by
   rw [ballot _ 0 s (by omega), zero_add]
   have h1 := Nat.choose_succ_right_eq (2*s) s
@@ -480,7 +466,6 @@ lemma walk_catalan (s : ℕ) : walk (2*s) 0 = catalan s := by
   have h4 := Nat.eq_of_mul_eq_mul_left (Nat.succ_pos s) h3
   omega
 
-set_option maxHeartbeats 900000 in
 lemma walk_lift {p q a : ℕ} (h : ∀ j, (p : ℤ)*walk a j ≤ q*walk (a+2) j)
     {N : ℕ} (ha : a ≤ N) (j : ℕ) : (p : ℤ)*walk N j ≤ q*walk (N+2) j := by
   induction N, ha using Nat.le_induction generalizing j with
@@ -492,7 +477,6 @@ lemma walk_lift {p q a : ℕ} (h : ∀ j, (p : ℤ)*walk a j ≤ q*walk (a+2) j)
       rw [walk, show n.succ+2=n+2+1 by omega, walk, mul_add, mul_add]
       exact add_le_add (ih _) (ih _)
 
-set_option maxHeartbeats 900000 in
 lemma walk3 {N : ℕ} (h : 7 ≤ N) (j : ℕ) : 3*walk N j ≤ walk (N+2) j := by
   have hp : ∀ j, (3:ℤ)*walk 7 j ≤ (1:ℕ)*walk (7+2) j := by
     intro j
@@ -502,7 +486,6 @@ lemma walk3 {N : ℕ} (h : 7 ≤ N) (j : ℕ) : 3*walk N j ≤ walk (N+2) j := b
     simp
   simpa using walk_lift (p:=3) (q:=1) hp h j
 
-set_option maxHeartbeats 900000 in
 lemma walk14 {N : ℕ} (h : 5 ≤ N) (j : ℕ) : 14*walk N j ≤ 5*walk (N+2) j := by
   have hp : ∀ j, (14:ℤ)*walk 5 j ≤ (5:ℕ)*walk (5+2) j := by
     intro j
@@ -512,7 +495,6 @@ lemma walk14 {N : ℕ} (h : 5 ≤ N) (j : ℕ) : 14*walk N j ≤ 5*walk (N+2) j 
     simp
   simpa using walk_lift (p:=14) (q:=5) hp h j
 
-set_option maxHeartbeats 900000 in
 lemma walk5 {N : ℕ} (h : 3 ≤ N) (j : ℕ) : 5*walk N j ≤ 2*walk (N+2) j := by
   have hp : ∀ j, (5:ℤ)*walk 3 j ≤ (2:ℕ)*walk (3+2) j := by
     intro j
@@ -544,7 +526,6 @@ inductive Good : Seq → Prop
   | one (j : ℕ) : Good (basis j)
   | add {f g : Seq} (hf : Good f) (hg : Good g) : Good (fun n => f n + g n)
 
-set_option maxHeartbeats 900000 in
 lemma U_one (h : ℕ) : U h (basis 0) = basis h := by
   induction h using Nat.twoStepInduction with
   | zero => rfl
@@ -555,7 +536,6 @@ lemma U_one (h : ℕ) : U h (basis 0) = basis h := by
     simp only [basis,walk]
     omega
 
-set_option maxHeartbeats 900000 in
 lemma U_walk (h j n : ℕ) : U h (basis (j+1)) (n+1) =
     U h (basis j) n + U h (basis (j+2)) n := by
   induction h using Nat.twoStepInduction generalizing n with
@@ -571,7 +551,6 @@ lemma U_walk0 (h n : ℕ) : U h (basis 0) (n+1) = U h (basis 1) n := by
   | one => simp only [U,basis,walk]
   | more h ih ih' => simp only [U, ih, ih']
 
-set_option maxHeartbeats 900000 in
 lemma U_next (h j n : ℕ) : U (h+1) (basis (j+1)) n =
     basis (h+j+2) n + U h (basis j) n := by
   induction h generalizing j n with
@@ -594,7 +573,6 @@ lemma U_next (h j n : ℕ) : U (h+1) (basis (j+1)) n =
         simp only [basis, walk]
       rw [hwalk]; ring
 
-set_option maxHeartbeats 900000 in
 lemma U_plus (h : ℕ) (f g : Seq) (n : ℕ) :
     U h (fun m => f m + g m) n = U h f n + U h g n := by
   induction h using Nat.twoStepInduction generalizing n with
@@ -610,7 +588,6 @@ lemma U_zero (h : ℕ) (n : ℕ) : U h (fun _ => 0) n = 0 := by
   | one => rfl
   | more h ih ih' => simp only [U,ih,ih',sub_zero]
 
-set_option maxHeartbeats 900000 in
 lemma U_basis_good (h j : ℕ) : Good (U h (basis j)) := by
   induction h generalizing j with
   | zero => exact Good.one j
@@ -628,7 +605,6 @@ lemma Good.U_good {f : Seq} (hf : Good f) (h : ℕ) : Good (U h f) := by
   | one j => exact U_basis_good h j
   | @add f g hf hg h1 h2 => rw [funext (U_plus h f g)]; exact Good.add h1 h2
 
-set_option maxHeartbeats 900000 in
 lemma Good.ineq {f : Seq} (hf : Good f) {p q : ℤ} {N : ℕ}
     (hw : ∀ j, p*walk N j ≤ q*walk (N+2) j) : p*f N ≤ q*f (N+2) := by
   induction hf with
@@ -650,7 +626,6 @@ def prof (X : Finset ℕ) : ℕ → Seq
     else if flag X m then fun n => prof X (m+1) (n+1)
     else fun n => prof X (m+1) (n+1) - prof X m n
 
-set_option maxHeartbeats 900000 in
 lemma prof_rep (X : Finset ℕ) (m : ℕ) : Good (prof X m) ∧ Good (prof X (m+1)) ∧
     (¬ flag X m → ∃ h f, Good f ∧ prof X (m+1) = U (h+1) f ∧ prof X m = U h f) := by
   induction m with
@@ -672,7 +647,6 @@ lemma prof_rep (X : Finset ℕ) (m : ℕ) : Good (prof X m) ∧ Good (prof X (m+
     rw [prof, if_neg hx, if_neg hy, h1, h0]
     exact ⟨hf.U_good (h+2), fun _ => ⟨h+1, f, hf, rfl, rfl⟩⟩
 
-set_option maxHeartbeats 900000 in
 lemma prof_empty (m : ℕ) : prof ∅ m = basis m := by
   induction m using Nat.twoStepInduction with
   | zero => rfl
@@ -706,7 +680,6 @@ lemma room.shrink (hr : room n A (m+2)) : room n A (m+1) :=
   ⟨hr.1, Nat.lt_of_succ_lt hr.2.1, by have := hr.2.2.1; omega,
     fun i hi hj => hr.2.2.2 i hi (Nat.lt_succ_of_lt hj)⟩
 
-set_option maxHeartbeats 900000 in
 lemma room.extend (hr : room n A (m+2)) (hn : 4 ≤ n) :
     room n (insert (ear n (m+1)) A) m := by
   have hh := hr.2.1
@@ -742,7 +715,6 @@ lemma room.extend (hr : room n A (m+2)) (hn : 4 ≤ n) :
 lemma trace_prev (h : traceOn n (m+1) X T) : traceOn n m X T :=
   fun i hi hj => h i hi (Nat.lt_succ_of_lt hj)
 
-set_option maxHeartbeats 900000 in
 lemma trace_extend (h : traceOn n m X T) (h' : 0 < m → (ear n m ∈ T ↔ m ∈ X)) :
     traceOn n (m+1) X T := by
   intro i hi hj
@@ -750,7 +722,6 @@ lemma trace_extend (h : traceOn n m X T) (h' : 0 < m → (ear n m ∈ T ↔ m �
   · exact h i hi hlt
   · exact h' hi
 
-set_option maxHeartbeats 900000 in
 lemma prior_absent (hn : 4 ≤ n) (hm : m+2 < n) (hT : IsTriangulation n T)
     (he : ear n (m+1) ∈ T) (_h : 0 < m) : ear n m ∉ T := by
   intro hd
@@ -761,7 +732,6 @@ lemma prior_absent (hn : 4 ≤ n) (hm : m+2 < n) (hT : IsTriangulation n T)
 def hits (n : ℕ) (A : Tr) (m : ℕ) (X : Finset ℕ) : Fam :=
   {T ∈ cyl n A (m+1) X | ear n (m+1) ∈ T}
 
-set_option maxHeartbeats 900000 in
 lemma hits_eq (hn : 4 ≤ n) (hm : m+2 < n) :
     hits n A m X = if flag X m then ∅ else cyl n (insert (ear n (m+1)) A) m X := by
   ext T
@@ -777,7 +747,6 @@ lemma hits_eq (hn : 4 ≤ n) (hm : m+2 < n) :
   exact ⟨⟨hT,ha,trace_extend h fun hi => iff_of_false (prior_absent hn hm hT he hi)
     (fun hx' => hx ⟨hi,hx'⟩)⟩,he⟩
 
-set_option maxHeartbeats 900000 in
 lemma cyl_step :
     (cyl n A (m+2) X).card = if flag X (m+1) then (hits n A m X).card else
       (cyl n A (m+1) X).card - (hits n A m X).card := by
@@ -826,8 +795,7 @@ def known (n : ℕ) : Prop := ∀ a, 3 ≤ a → a < n → (tr a).card = catalan
 
 variable {n m : ℕ} {A : Tr} {X : Finset ℕ}
 
-set_option maxHeartbeats 900000 in
-lemma cyl_base (hn : 4 ≤ n) (hc : known n) (hr : room n A m) (h : m ≤ 1) :
+lemma cyl_base (hn : 4 ≤ n) (hc : known n) (hr : room n A m) (h : m ≤ 1 := by omega) :
     ((cyl n A m X).card : ℤ) = prof X m (2*(n-2)-2*A.card-m) + err n A m X := by
   have he : cyl n A m X = fibre n A := by
     ext T
@@ -849,12 +817,11 @@ lemma cyl_base (hn : 4 ≤ n) (hc : known n) (hr : room n A m) (h : m ≤ 1) :
   rw [if_neg (fun hx => ha hx.1), add_zero, hc (n-A.card) (by omega)
     (by have : 0 < A.card := card_pos.mpr (nonempty_iff_ne_empty.mpr ha); omega)]
 
-set_option maxHeartbeats 900000 in
 lemma cyl_card (hn : 4 ≤ n) (hc : known n) (hr : room n A m) :
     ((cyl n A m X).card : ℤ) = prof X m (2*(n-2)-2*A.card-m) + err n A m X := by
   induction m using Nat.twoStepInduction generalizing A with
-  | zero => exact cyl_base hn hc hr (by omega)
-  | one => exact cyl_base hn hc hr (by omega)
+  | zero => exact cyl_base hn hc hr
+  | one => exact cyl_base hn hc hr
   | more m ih ih' =>
     have hbound := hr.2.2.1
     have hnext : 2*(n-2)-2*A.card-(m+1)=2*(n-2)-2*A.card-(m+2)+1 := by omega
@@ -881,8 +848,7 @@ end
 
 section
 
-set_option maxHeartbeats 900000 in
-lemma triang_ear {n : ℕ} (hn : 4 ≤ n) {T : Tr} (ht : IsTriangulation n T) :
+lemma triang_ear {n : ℕ} {T : Tr} (ht : IsTriangulation n T) (hn : 4 ≤ n := by omega) :
     ∃ i, 0 < i ∧ i < n-1 ∧ ear n i ∈ T := by
   have hp : T.Nonempty := card_pos.mp (by rw [ht.1]; omega)
   obtain ⟨⟨x,y⟩, hx, hmin⟩ := exists_min_image T (fun d => d.2-d.1) hp
@@ -907,7 +873,7 @@ lemma triang_ear {n : ℕ} (hn : 4 ≤ n) {T : Tr} (ht : IsTriangulation n T) :
     apply noncrossing_card_le
     · intro d h'
       rcases mem_insert.mp h' with rfl|h'
-      · exact ear_diag hn (by omega)
+      · exact ear_diag hn
       exact ht.2.1 _ h'
     intro d hd' e he'
     rcases mem_insert.mp hd' with rfl|hd' <;> rcases mem_insert.mp he' with rfl|he'
@@ -921,7 +887,6 @@ lemma triang_ear {n : ℕ} (hn : 4 ≤ n) {T : Tr} (ht : IsTriangulation n T) :
 lemma empty_room {n m : ℕ} (hn : 4 ≤ n) (hm : m < n) : room n ∅ m :=
   ⟨by simp [clean],hm, by simp; omega,by simp⟩
 
-set_option maxHeartbeats 900000 in
 lemma tr_card (n : ℕ) (hn : 3 ≤ n) : (tr n).card = catalan (n-2) := by
   induction n using Nat.strong_induction_on with
   | h n ih =>
@@ -931,7 +896,7 @@ lemma tr_card (n : ℕ) (hn : 3 ≤ n) : (tr n).card = catalan (n-2) := by
         apply eq_empty_of_forall_notMem
         intro T ht
         obtain ⟨hT, _, hx⟩ := mem_cyl.mp ht
-        obtain ⟨i,hi,hi',he⟩ := triang_ear hn4 hT
+        obtain ⟨i,hi,hi',he⟩ := triang_ear hT hn4
         exact notMem_empty _ ((hx i hi hi').mp he)
       have h := cyl_card (X := ∅) hn4 hc (empty_room hn4 (show n-1<n by omega))
       rw [hz, card_empty, prof_empty, basis, walk_far (by simp; omega),
@@ -952,7 +917,7 @@ lemma exact_cyl {n m : ℕ} (hn : 4 ≤ n) (hm : m < n) (X : Finset ℕ) :
   have hh := cyl_card (X := X) hn (fun a ha _ => tr_card a ha) (empty_room hn hm)
   simpa [err, tr_card n (by omega)] using hh
 
-lemma clean_count {n : ℕ} {A : Tr} (hn : 3 ≤ n) (hc : clean n A) :
+lemma clean_count {n : ℕ} {A : Tr} (hc : clean n A) (hn : 3 ≤ n := by omega) :
     (fibre n A).card = catalan (n-2-A.card) := by
   have := clean_le hc
   rw [clean_fibre hn hc, tr_card _ (by omega), show n-A.card-2=n-2-A.card by omega]
@@ -991,7 +956,6 @@ lemma proj_cross (hk : 2 ≤ k) (hd : extD n k d) (he : extD n k e)
   simp only [extD,IsDiagonal,Cross,proj] at hd he h ⊢
   split_ifs at h <;> dsimp only at h <;> omega
 
-set_option maxHeartbeats 900000 in
 lemma proj_inj (hk : 2 ≤ k) (hd : extD n k d) (he : extD n k e)
     (h : proj n k d = proj n k e) : d = e := by
   apply Prod.ext
@@ -999,7 +963,6 @@ lemma proj_inj (hk : 2 ≤ k) (hd : extD n k d) (he : extD n k e)
     simp only [extD,IsDiagonal,proj] at hd he h
     split_ifs at h <;> simp only [Prod.mk.injEq] at h <;> omega
 
-set_option maxHeartbeats 900000 in
 lemma ext_bound (hk : 2 ≤ k) (hD : ∀ d ∈ E, extD n k d)
     (hC : ∀ d ∈ E, ∀ e ∈ E, ¬ Cross d e) : E.card ≤ n-k-2 := by
   have h : (E.image (proj n k)).card ≤ (n-k+1)-3 := by
@@ -1015,7 +978,6 @@ lemma ext_bound (hk : 2 ≤ k) (hD : ∀ d ∈ E, extD n k d)
     fun _ hx _ hy => proj_inj hk (hD _ hx) (hD _ hy))] at h
   omega
 
-set_option maxHeartbeats 900000 in
 lemma Outer.triang (hk : 2 ≤ k) (hE : Outer n k E) :
     IsTriangulation (n-k+1) (E.image (proj n k)) := by
   refine ⟨?_, ?_, ?_⟩
@@ -1030,7 +992,6 @@ lemma Outer.triang (hk : 2 ≤ k) (hE : Outer n k E) :
   obtain ⟨y,hy,rfl⟩ := mem_image.mp he
   exact hE.nc _ hx _ hy (proj_cross hk (hE.diag _ hx) (hE.diag _ hy) h)
 
-set_option maxHeartbeats 900000 in
 lemma Outer.unique (hk : 2 ≤ k) (hE : Outer n k E) (hT : IsTriangulation n T)
     (h : E ⊆ T) : E = exterior n k T := by
   have hle : (exterior n k T).card ≤ n-k-2 :=
@@ -1039,7 +1000,6 @@ lemma Outer.unique (hk : 2 ≤ k) (hE : Outer n k E) (hT : IsTriangulation n T)
   exact eq_of_subset_of_card_le (fun d hd => mem_filter.mpr ⟨h hd,hE.diag _ hd⟩)
     (hle.trans hE.size.ge)
 
-set_option maxHeartbeats 900000 in
 lemma outer_of (hk : 2 ≤ k) (hn : k+2 ≤ n) (hT : IsTriangulation n T)
     (hd : (0,k) ∈ T) : Outer n k (exterior n k T) := by
   have hD : ∀ e ∈ exterior n k T, extD n k e := fun _ he => (mem_filter.mp he).2
@@ -1062,10 +1022,9 @@ lemma outer_of (hk : 2 ≤ k) (hn : k+2 ≤ n) (hT : IsTriangulation n T)
   rw [card_erase_of_mem hd,hT.1] at hb
   omega
 
-set_option maxHeartbeats 900000 in
 lemma Outer.has_ear (hk : 2 ≤ k) (hn : k+3 ≤ n) (hE : Outer n k E) :
     ∃ i, k < i ∧ i < n ∧ ear n i ∈ E := by
-  obtain ⟨j,hj,hj',hjE⟩ := triang_ear (by omega) (hE.triang hk)
+  obtain ⟨j,hj,hj',hjE⟩ := triang_ear (hE.triang hk)
   obtain ⟨d,hd,he⟩ := mem_image.mp hjE
   refine ⟨k+j,by omega,by omega,?_⟩
   have hx := hE.diag d hd
@@ -1083,7 +1042,6 @@ section
 
 variable {n k i : ℕ} {A T E : Tr}
 
-set_option maxHeartbeats 900000 in
 lemma trace_lift (hk : 3 ≤ k) (hn : k+2 ≤ n) (hi : k < i) (hi' : i < n)
     (hT : IsTriangulation (n-1) T) (X : Finset ℕ) :
     traceOn n k X (liftT n i T) ↔ traceOn (n-1) k X T := by
@@ -1095,11 +1053,10 @@ lemma trace_lift (hk : 3 ≤ k) (hn : k+2 ≤ n) (hi : k < i) (hi' : i < n)
         if_neg (show j+1 ≠ n-1 by omega),up,insV, if_pos (show j-1 < i by omega),
         if_pos (show j+1 < i by omega)]
     rw [eq]
-    exact lift_mem (by omega) hi' hT (ear_diag (by omega) (by omega))
+    exact lift_mem (by omega) hi' hT (ear_diag (by omega))
   exact ⟨fun h j hj hj' => (he j hj hj').symm.trans (h j hj hj'),
     fun h j hj hj' => (he j hj hj').trans (h j hj hj')⟩
 
-set_option maxHeartbeats 900000 in
 lemma cyl_delete (hk : 3 ≤ k) (hn' : k+2 ≤ n) (hi' : k < i) (hi : i < n)
     (ha : ∀ d ∈ A, avoids i d ∧ d ≠ ear n i) (X : Finset ℕ) :
     (cyl n (insert (ear n i) A) k X).card = (cyl (n-1) (A.image (down i)) k X).card := by
@@ -1128,7 +1085,6 @@ lemma cyl_delete (hk : 3 ≤ k) (hn' : k+2 ≤ n) (hi' : k < i) (hi : i < n)
   rw [eq, card_image_of_injOn]
   exact (lift_inj hn hi).mono fun T' hu => mem_tr.mpr (mem_cyl.mp hu).1
 
-set_option maxHeartbeats 900000 in
 lemma outer_down (hk : 3 ≤ k) (hn : k+3 ≤ n) (hE : Outer n k E)
     (hi : k < i) (hi' : i < n) (he : ear n i ∈ E) :
     Outer (n-1) k ((E.erase (ear n i)).image (down i)) := by
@@ -1154,7 +1110,6 @@ lemma outer_down (hk : 3 ≤ k) (hn : k+3 ≤ n) (hE : Outer n k E)
         fun _ hx _ hy => down_inj (ha _ hx) (ha _ hy)),card_erase_of_mem he,hE.size]
     omega
 
-set_option maxHeartbeats 900000 in
 lemma slice_counts (hk : 3 ≤ k) (hn : k+2 ≤ n) (hE : Outer n k E) (X : Finset ℕ) :
     ((cyl n E k X).card : ℤ) = prof X k k ∧
     ((cyl n (insert (0,k) E) k X).card : ℤ) = prof X k (k-2) := by
@@ -1239,7 +1194,6 @@ lemma strong.single (hs : strong n W) : single n W := by
   have hc : 0 ≤ C n := by unfold C; omega
   nlinarith
 
-set_option maxHeartbeats 900000 in
 lemma sat_pair (hf : F ⊆ tr n) (hg : G ⊆ tr n) (hm : mix W F G) :
     ∃ F' G', F ⊆ F' ∧ G ⊆ G' ∧ Pair n W F' G' := by
   let G' := {V ∈ tr n | ∀ T ∈ F, touch W V T}
@@ -1251,7 +1205,6 @@ lemma sat_pair (hf : F ⊆ tr n) (hg : G ⊆ tr n) (hm : mix W F G) :
     fun _ ht => (mem_filter.mp ht).2,fun _ ht hh => mem_filter.mpr ⟨ht,hh⟩,
     fun _ hv hh => mem_filter.mpr ⟨hv,fun _ ht => hh _ (hF ht)⟩⟩
 
-set_option maxHeartbeats 900000 in
 lemma sat_single (hf : F ⊆ tr n) (hm : mix W F F) (hp : ∀ T ∈ tr n, touch W T T) :
     ∃ F', F ⊆ F' ∧ Pair n W F' F' := by
   let S := {G ∈ (tr n).powerset | F ⊆ G ∧ mix W G G}
@@ -1275,7 +1228,6 @@ lemma sat_single (hf : F ⊆ tr n) (hm : mix W F F) (hp : ∀ T ∈ tr n, touch 
   rw [card_insert_of_notMem hnot] at this
   omega
 
-set_option maxHeartbeats 900000 in
 lemma strong_inductive (h : ∀ F G, Pair n W F G → G.card ≤ F.card →
     C n * C n < (F.card : ℤ) * G.card → False) : strong n W := by
   intro F G hF hG hm
@@ -1311,7 +1263,6 @@ lemma loss_part (W : Tr) (d : D) (F G : Fam) :
   have := card_le_card (keep_sub W d F G)
   omega
 
-set_option maxHeartbeats 900000 in
 lemma private_mate (hm : mix W F G) (h : T ∈ lost W d F G) :
     d ∈ T ∧ ∃ V ∈ G, d ∈ V ∧ ¬ touch (W.erase d) T V := by
   obtain ⟨ht,hn⟩ := mem_sdiff.mp h
@@ -1352,7 +1303,6 @@ lemma code_trace (n k : ℕ) (T : Tr) : traceOn n k (mid n k T) T := by
   intro i hi hi'
   simp only [mid,mem_filter,mem_Ico, show 1 ≤ i by omega, hi', and_self,true_and]
 
-set_option maxHeartbeats 900000 in
 lemma mem_cells (hk : 3 ≤ k) (hs : valid n k s) :
     T ∈ cells n k s ↔ IsTriangulation n T ∧ code n k T = s := by
   rw [cells,mem_cyl]
@@ -1367,7 +1317,6 @@ lemma mem_cells (hk : 3 ≤ k) (hs : valid n k s) :
   · rintro ⟨hT,rfl⟩
     exact ⟨hT,filter_subset _ _,code_trace n k T⟩
 
-set_option maxHeartbeats 900000 in
 lemma valid_marked (hs : s ∈ marked n k W F G) (hp : Pair n W F G)
     (hw : Short n k W) : valid n k s := by
   obtain ⟨T,hT,rfl⟩ := mem_image.mp hs
@@ -1375,7 +1324,6 @@ lemma valid_marked (hs : s ∈ marked n k W F G) (hp : Pair n W F G)
   exact ⟨outer_of (show 2 ≤ k from le_trans (by decide) hw.low) hw.high ht (private_mate hp.hit hT).1,
     filter_subset _ _⟩
 
-set_option maxHeartbeats 900000 in
 lemma Short.classify (hw : Short n k W) (ht : IsTriangulation n T)
     (hd : (0,k) ∈ T) (he : d ∈ W.erase (0,k)) (hx : d ∈ T) :
     extD n k d ∨ ∃ i ∈ Ico 1 k, d = ear n i := by
@@ -1398,7 +1346,6 @@ lemma Short.classify (hw : Short n k W) (ht : IsTriangulation n T)
   subst y
   rfl
 
-set_option maxHeartbeats 900000 in
 lemma code_preserve (hw : Short n k W) (ht : IsTriangulation n T)
     (hd : (0,k) ∈ T) (he : d ∈ W.erase (0,k)) (hx : d ∈ T)
     (hc : code n k T = code n k Z) : d ∈ Z := by
@@ -1416,7 +1363,6 @@ lemma code_touch (hw : Short n k W) (ht : IsTriangulation n T)
   obtain ⟨e,he,hE,hV⟩ := hx
   exact ⟨e,he,code_preserve hw ht hd he hE hc,hV⟩
 
-set_option maxHeartbeats 900000 in
 lemma code_miss (hw : Short n k W) (hv : IsTriangulation n V)
     (hd : (0,k) ∈ V) (hc : code n k T = code n k Z) (hx : ¬ touch (W.erase (0,k)) T V) :
     ¬ touch (W.erase (0,k)) Z V := by
@@ -1453,7 +1399,6 @@ def cost (k : ℕ) (s : Sig) : ℤ := prof s.2 k (k-2)
 
 variable {n k : ℕ} {T V W Z : Tr} {s : Sig} {F G : Fam} {P : Finset Sig}
 
-set_option maxHeartbeats 900000 in
 lemma copies_size (hw : Short n k W) (hp : Pair n W F G) (hs : P ⊆ marked n k W F G) :
     ((copies n k P).card : ℤ) = ∑ a ∈ P, wt k a := by
   rw [card_eq_sum_card_fiberwise (s:=copies n k P) (f:=code n k) (t:=P) (fun _ h => (mem_filter.mp h).2),
@@ -1469,7 +1414,6 @@ lemma copies_size (hw : Short n k W) (hp : Pair n W F G) (hs : P ⊆ marked n k 
   rw [heq]
   exact (slice_counts hw.low hw.high hc.1 a.2).1
 
-set_option maxHeartbeats 900000 in
 lemma loss_cover (hw : Short n k W) (hp : Pair n W F G) :
     ((lost W (0,k) F G).card : ℤ) ≤ ∑ a ∈ marked n k W F G, cost k a := by
   rw [card_eq_sum_card_image (code n k), Nat.cast_sum]
@@ -1489,7 +1433,6 @@ lemma enlarged_sub (hp : Pair n W F G) (P : Finset Sig) (k : ℕ) :
     enlarged n k W F G P ⊆ tr n :=
   union_subset ((keep_sub ..).trans hp.left) (filter_subset _ _)
 
-set_option maxHeartbeats 900000 in
 lemma enlarged_size (hw : Short n k W) (hp : Pair n W F G) (hs : P ⊆ marked n k W F G) :
     ((enlarged n k W F G P).card : ℤ) =
       ((keep W (0,k) F G).card : ℤ) + ∑ a ∈ P, wt k a := by
@@ -1501,7 +1444,6 @@ lemma enlarged_size (hw : Short n k W) (hp : Pair n W F G) (hs : P ⊆ marked n 
     exact code_miss hw (mem_tr.mp (hp.right hv)) hd he hx ((mem_keep.mp hz).2 V hv)
   rw [enlarged, card_union_of_disjoint hdis,Nat.cast_add,copies_size hw hp hs]
 
-set_option maxHeartbeats 900000 in
 lemma enlarged_hit (hw : Short n k W) (hp : Pair n W F G) (hs : P ⊆ marked n k W F G) :
     mix (W.erase (0,k)) (enlarged n k W F G P) (keep W (0,k) G F) := by
   intro Z hz V hv
@@ -1512,7 +1454,6 @@ lemma enlarged_hit (hw : Short n k W) (hp : Pair n W F G) (hs : P ⊆ marked n k
   exact code_touch hw (mem_tr.mp (hp.left hy')) (private_mate hp.hit hy).1 he
     ((mem_keep.mp hv).2 _ hy').flip
 
-set_option maxHeartbeats 900000 in
 lemma all_enlarged (hw : Short n k W) (hp : Pair n W F G)
     (hi : strong n (W.erase (0,k))) :
     (((keep W (0,k) F G).card : ℤ) + ∑ a ∈ marked n k W F G, wt k a) *
@@ -1521,7 +1462,6 @@ lemma all_enlarged (hw : Short n k W) (hp : Pair n W F G)
   exact hi _ _ (enlarged_sub hp _ _) ((keep_sub ..).trans hp.right)
     (enlarged_hit hw hp Subset.rfl)
 
-set_option maxHeartbeats 900000 in
 lemma chosen_enlarged (hw : Short n k W) (hp : Pair n W F F)
     (hi : single n (W.erase (0,k))) (hs : P ⊆ marked n k W F F)
     (hm : mix (W.erase (0,k)) (copies n k P) (copies n k P)) :
@@ -1545,7 +1485,6 @@ def gain (n : ℕ) (W : Tr) (d : D) (F G : Fam) (p q : ℤ) : Prop :=
 
 variable {n k : ℕ} {d : D} {W : Tr} {F G : Fam} {p q t u : ℤ}
 
-set_option maxHeartbeats 900000 in
 lemma push_gain (hw : Short n k W) (hp : Pair n W F G) (hi : strong n (W.erase (0,k)))
     (hq : 0 < q) (hb : (p+q)*(lost W (0,k) F G).card ≤
         q * ∑ a ∈ marked n k W F G, wt k a) :
@@ -1556,20 +1495,18 @@ lemma push_gain (hw : Short n k W) (hp : Pair n W F G) (hi : strong n (W.erase (
   rw [← loss_part W (0,k) F G]
   linarith
 
-set_option maxHeartbeats 900000 in
 lemma term_gain (hw : Short n k W) (hp : Pair n W F G) (hi : strong n (W.erase (0,k)))
-    (hp0 : 0 < p) (hq : 0 < q)
-    (hb : ∀ a ∈ marked n k W F G, (p+q)*cost k a ≤ q*wt k a) :
+    
+    (hb : ∀ a ∈ marked n k W F G, (p+q)*cost k a ≤ q*wt k a) (hp0 : 0 < p := by decide) (hq : 0 < q := by decide) :
     gain n W (0,k) F G p q := by
   apply push_gain hw hp hi hq
   refine le_trans (mul_le_mul_of_nonneg_left (loss_cover hw hp) (by omega : 0 ≤ p+q)) ?_
   rw [mul_sum,mul_sum]
   exact sum_le_sum hb
 
-set_option maxHeartbeats 900000 in
 lemma force_loss (h : C n * C n < (F.card : ℤ)*G.card)
-    (hp : 0 < p) (hq : 0 < q) (ht : 0 < t) (hu : 0 < u)
-    (hf : gain n W d F G p q) (hg : gain n W d G F t u) :
+    
+    (hf : gain n W d F G p q) (hg : gain n W d G F t u) (hp : 0 < p := by decide) (hq : 0 < q := by decide) (ht : 0 < t := by decide) (hu : 0 < u := by decide) :
     (p*t-q*u)*(F.card : ℤ) < p*(t+u)*(lost W d F G).card := by
   have h1 := lt_of_le_of_lt hf (mul_lt_mul_of_pos_left h hq)
   have h2 := lt_of_le_of_lt hg (mul_lt_mul_of_pos_left h hu)
@@ -1596,7 +1533,7 @@ lemma force_loss (h : C n * C n < (F.card : ℤ)*G.card)
   change l*G.card*((p*t-q*u)*(F.card : ℤ)) < l*G.card*(p*(t+u)*l)
   linarith only [hm1,hm2]
 
-lemma prof_ratio3 (hk : 9 ≤ k) (s : Sig) : 3*cost k s ≤ wt k s := by
+lemma prof_ratio3 (s : Sig) (hk : 9 ≤ k := by omega) : 3*cost k s ≤ wt k s := by
   have h := (prof_rep s.2 k).1.ineq (p:=3) (q:=1) (N:=k-2) (by
     intro j; simpa using walk3 (show 7 ≤ k-2 by omega) j)
   rw [show k-2+2=k by omega, one_mul] at h
@@ -1607,7 +1544,7 @@ lemma prof_ratio14 (hk : 7 ≤ k) (s : Sig) : 14*cost k s ≤ 5*wt k s := by
   rw [show k-2+2=k by omega] at h
   exact h
 
-lemma prof_ratio5 (hk : 5 ≤ k) (s : Sig) : 5*cost k s ≤ 2*wt k s := by
+lemma prof_ratio5 (s : Sig) (hk : 5 ≤ k := by decide) : 5*cost k s ≤ 2*wt k s := by
   have h := (prof_rep s.2 k).1.ineq (p:=5) (q:=2) (N:=k-2) (walk5 (by omega))
   rw [show k-2+2=k by omega] at h
   exact h
@@ -1624,7 +1561,6 @@ section
 
 abbrev cat (s : ℕ) : ℤ := (catalan s : ℤ)
 
-set_option maxHeartbeats 900000 in
 lemma cat_step (s : ℕ) : ((s : ℤ)+2)*cat (s+1) = (4*(s : ℤ)+2)*cat s := by
   have h := Nat.succ_mul_centralBinom_succ s
   rw [← succ_mul_catalan_eq_centralBinom,← succ_mul_catalan_eq_centralBinom] at h
@@ -1632,7 +1568,6 @@ lemma cat_step (s : ℕ) : ((s : ℤ)+2)*cat (s+1) = (4*(s : ℤ)+2)*cat s := by
     linarith only [h]
   exact_mod_cast Nat.eq_of_mul_eq_mul_left (Nat.succ_pos s) h'
 
-set_option maxHeartbeats 900000 in
 lemma cat_pos (s : ℕ) : 0 < cat s := by
   induction s with
   | zero => simp [cat]
@@ -1642,7 +1577,6 @@ lemma cat_pos (s : ℕ) : 0 < cat s := by
     rw [← cat_step] at hp
     exact (not_lt_of_ge (mul_nonpos_of_nonneg_of_nonpos (by positivity) h)) hp
 
-set_option maxHeartbeats 900000 in
 lemma cat_continue {a b : ℤ} {i j : ℕ} (ha : 0 ≤ a) (hij : i ≤ j)
     (h : a*cat i ≤ b*cat j) : a*cat (i+1) ≤ b*cat (j+1) := by
   have h1 : (4*(i : ℤ)+2)*(j+2) ≤ (4*(j : ℤ)+2)*(i+2) := by
@@ -1665,7 +1599,6 @@ lemma cat_ratio {a b : ℤ} {i j : ℕ} (ha : 0 ≤ a) (hij : i ≤ j)
 lemma cat5 : cat 5 = 42 := by unfold cat; rw [catalan_eq_centralBinom_div]; decide +kernel
 lemma cat9 : cat 9 = 4862 := by unfold cat; rw [catalan_eq_centralBinom_div]; decide +kernel
 
-set_option maxHeartbeats 900000 in
 lemma product_cap {a b : ℕ} (ha : 5 ≤ a) (hb : 5 ≤ b) :
     35*cat a*cat b ≤ 13*cat (a+b-1) := by
   have base : 35*cat 5*cat 5 ≤ 13*cat 9 := by rw [cat5,cat9]; decide
@@ -1681,7 +1614,6 @@ section
 
 variable {n k : ℕ} {E W : Tr} {F G : Fam}
 
-set_option maxHeartbeats 900000 in
 lemma outer_bound (hk : 3 ≤ k) (hn : k+2 ≤ n) (A : Fam)
     (hA : ∀ B ∈ A, Outer n k B) : A.card ≤ catalan (n-k-1) := by
   let f := fun B : Tr => B.image (proj n k)
@@ -1701,7 +1633,6 @@ lemma outer_bound (hk : 3 ≤ k) (hn : k+2 ≤ n) (A : Fam)
     tr_card _ (by omega),show n-k+1-2=n-k-1 by omega] at h
   exact h
 
-set_option maxHeartbeats 900000 in
 lemma outer_inner_count (hk : 3 ≤ k) (hn : k+2 ≤ n) (hE : Outer n k E) :
     (fibre n (insert (0,k) E)).card = catalan (k-1) := by
   induction n using Nat.strong_induction_on generalizing E with
@@ -1715,7 +1646,7 @@ lemma outer_inner_count (hk : 3 ≤ k) (hn : k+2 ≤ n) (hE : Outer n k E) :
         · unfold ear; split_ifs <;> simp only [avoids,ne_eq,Prod.mk.injEq] <;> omega
         exact ⟨(cross_ear (by omega) hj' (hE.diag _ (mem_of_mem_erase hd)).1).mp
           (hE.nc _ he _ (mem_of_mem_erase hd)),ne_of_mem_erase hd⟩
-      have h := fibre_delete (by omega) hj' hb
+      have h := fibre_delete hj' hb
       have hB : insert (ear n j) B = E := insert_erase he
       rw [insert_comm,hB,image_insert,show down j (0,k) = (0,k) by
         simp [down,delV,hj, show 0 < j by omega]] at h
@@ -1725,11 +1656,10 @@ lemma outer_inner_count (hk : 3 ≤ k) (hn : k+2 ≤ n) (hE : Outer n k E) :
     subst E
     have heq : ear n (n-1) = (0,k) := by
       rw [ear,if_neg (by omega),if_pos (by omega),show n-2=k by omega]
-    rw [← heq, fibre_delete (by omega) (by omega) (by simp), image_empty]
+    rw [← heq, fibre_delete (by omega) (by simp), image_empty]
     simp only [fibre,empty_subset,filter_true]
     rw [tr_card _ (by omega),show n-1-2=k-1 by omega]
 
-set_option maxHeartbeats 900000 in
 lemma cap_loss (hw : Short n k W) (hp : Pair n W F G) :
     ((lost W (0,k) F G).card : ℤ) ≤ cat (k-1) * cat (n-k-1) := by
   let B := lost W (0,k) F G
@@ -1754,7 +1684,6 @@ lemma cap_loss (hw : Short n k W) (hp : Pair n W F G) :
   rw [sum_const,nsmul_eq_mul,mul_comm]
   exact Nat.mul_le_mul_left _ (outer_bound hk hn A hA)
 
-set_option maxHeartbeats 900000 in
 lemma cap_scaled (hw : Short n k W) (hp : Pair n W F G)
     (hk : 6 ≤ k) (hn : 2*k ≤ n) :
     35*((lost W (0,k) F G).card : ℤ) ≤ 13*C n := by
@@ -1781,7 +1710,6 @@ lemma table6 (X : Finset ℕ) (h : X ⊆ Ico 1 6) :
 
 variable {n k : ℕ} {W : Tr} {F G : Fam}
 
-set_option maxHeartbeats 900000 in
 lemma exception_total (hw : Short n 6 W) (hp : Pair n W F G) :
     14*((lost W (0,6) F G).card : ℤ) ≤ 5*(∑ a ∈ marked n 6 W F G, wt 6 a)
       + 3 * cat (n-6-1) := by
@@ -1807,7 +1735,6 @@ lemma exception_total (hw : Short n 6 W) (hp : Pair n W F G) :
   have hh : ((lost W (0,6) F G).card : ℤ) ≤ ∑ a ∈ P, cost 6 a := loss_cover hw hp
   linarith only [hh,h1,h3]
 
-set_option maxHeartbeats 900000 in
 lemma long_reduce (hw : Short n k W) (hk : 6 ≤ k) (hn : 2*k ≤ n)
     (hi : strong n (W.erase (0,k))) : strong n W := by
   apply strong_inductive
@@ -1817,18 +1744,18 @@ lemma long_reduce (hw : Short n k W) (hk : 6 ≤ k) (hn : 2*k ≤ n)
   have hC : 0 ≤ C n := (cat_pos _).le
   by_cases h7 : 7 ≤ k
   · have hf : gain n W (0,k) F G 9 5 :=
-      term_gain hw hp hi (by decide) (by decide) (fun s _ => prof_ratio14 h7 s)
+      term_gain hw hp hi (fun s _ => prof_ratio14 h7 s)
     have hg : gain n W (0,k) G F 9 5 :=
-      term_gain hw hp.flip hi (by decide) (by decide) (fun s _ => prof_ratio14 h7 s)
-    have hl := force_loss h (by decide) (by decide) (by decide) (by decide) hf hg
+      term_gain hw hp.flip hi (fun s _ => prof_ratio14 h7 s)
+    have hl := force_loss h hf hg
     omega
   have heq : k=6 := by omega
   subst k
   have hf : gain n W (0,6) F G 3 2 :=
-    term_gain hw hp hi (by decide) (by decide) (fun s _ => prof_ratio5 (by decide) s)
+    term_gain hw hp hi (fun s _ => prof_ratio5 s)
   have hg : gain n W (0,6) G F 3 2 :=
-    term_gain hw hp.flip hi (by decide) (by decide) (fun s _ => prof_ratio5 (by decide) s)
-  have hl := force_loss h (by decide) (by decide) (by decide) (by decide) hf hg
+    term_gain hw hp.flip hi (fun s _ => prof_ratio5 s)
+  have hl := force_loss h hf hg
   have hD := product_cap (show 5 ≤ 5 by decide) (show 5 ≤ n-6-1 by omega)
   rw [cat5,show 5+(n-6-1)-1=n-3 by omega] at hD
   change 35*42*cat (n-6-1) ≤ 13*C n at hD
@@ -1836,7 +1763,7 @@ lemma long_reduce (hw : Short n k W) (hk : 6 ≤ k) (hn : 2*k ≤ n)
     apply push_gain hw hp hi (by decide)
     have := exception_total hw hp
     omega
-  have := force_loss h (by decide) (by decide) (by decide) (by decide) hf' hg
+  have := force_loss h hf' hg
   omega
 
 end
@@ -1857,7 +1784,6 @@ structure Ticket (k i j h : ℕ) : Prop where
 
 variable {n k i j h : ℕ} {W T V : Tr} {F : Fam}
 
-set_option maxHeartbeats 900000 in
 lemma inner_ear (hw : Short n k W) (hw' : earsIn n W) (hi : 0 < i) (hi' : i < k) :
     ear n i ∈ W.erase (0,k) := by
   have hh := hw.high
@@ -1873,7 +1799,6 @@ lemma inner_share (hw : Short n k W) (hw' : earsIn n W)
   obtain ⟨h1,h2⟩ := mem_Ico.mp hi
   exact ⟨ear n i,inner_ear hw hw' h1 h2,he,(mem_filter.mp hv).2⟩
 
-set_option maxHeartbeats 900000 in
 lemma private_extension (hw : Short n k W) (hp : Pair n W F F)
     (ht : T ∈ lost W (0,k) F F)
     (hx : mid n k T = {j}) (h0 : 0 < j) (h1 : j < k) (h2 : 0 < h) (h3 : h < k)
@@ -1919,7 +1844,6 @@ lemma private_extension (hw : Short n k W) (hp : Pair n W F F)
   have hyl : Y ∈ lost W (0,k) F F := mem_sdiff.mpr ⟨hyF,hbad⟩
   exact h5 (mem_image.mpr ⟨Y,hyl,Prod.ext hext hmid⟩)
 
-set_option maxHeartbeats 900000 in
 lemma extra_contact (hw : Short n k W) (hp : Pair n W F F) (hk : Ticket k i j h)
     (ht : T ∈ lost W (0,k) F F) (hv : V ∈ lost W (0,k) F F)
     (hi : i ∈ mid n k V) (hj : 0 < j) (hx : mid n k T = {j})
@@ -1963,7 +1887,6 @@ def credit (P : Finset Sig) (j h : ℕ) (s : Sig) : ℤ :=
 
 variable {n k i j h : ℕ} {W T V : Tr} {F : Fam} {P : Finset Sig}
 
-set_option maxHeartbeats 900000 in
 lemma credit_sum (P : Finset Sig) (j h : ℕ) : 0 ≤ ∑ s ∈ P, credit P j h s := by
   let A := {s ∈ P | s.2 = {j} ∧ (s.1,({j,h} : Finset ℕ)) ∈ P}
   let B := {s ∈ P | s.2 = {j,h}}
@@ -1979,7 +1902,6 @@ lemma credit_sum (P : Finset Sig) (j h : ℕ) : 0 ≤ ∑ s ∈ P, credit P j h 
     nsmul_eq_mul,mul_one,mul_one,sub_nonneg]
   exact_mod_cast hle
 
-set_option maxHeartbeats 900000 in
 lemma ticket_meet (hw : Short n k W) (he : earsIn n W) (hp : Pair n W F F)
     (hk : Ticket k i j h) (ht : T ∈ lost W (0,k) F F) (hv : V ∈ lost W (0,k) F F)
     (hts : selected (marked n k W F F) i j h (code n k T))
@@ -1994,7 +1916,6 @@ lemma ticket_meet (hw : Short n k W) (he : earsIn n W) (hp : Pair n W F F)
   · exact inner_share (i:=j) hw he (show j ∈ (code n k T).2 by simp [hT])
       (show j ∈ (code n k V).2 by simp [hV])
 
-set_option maxHeartbeats 900000 in
 lemma ticket_bound (hw : Short n k W) (he : earsIn n W) (hp : Pair n W F F)
     (hi : single n (W.erase (0,k))) (hk : Ticket k i j h) :
     ∑ s ∈ marked n k W F F, takeWt k (marked n k W F F) i j h s ≤
@@ -2027,7 +1948,6 @@ def prize (k : ℕ) (X : Finset ℕ) (i j _h : ℕ) (b : Bool) : ℤ :=
 def fee (X : Finset ℕ) (j h : ℕ) (b : Bool) : ℤ :=
   (if X = {j,h} then 1 else 0) - (if X = {j} ∧ b = true then 1 else 0)
 
-set_option maxHeartbeats 900000 in
 lemma budget3 (P : Finset Sig) (s : Sig) (hs : s.2 ⊆ Ico 1 3) :
     2*cost 3 s ≤
       1*takeWt 3 P 1 0 0 s +
@@ -2039,7 +1959,6 @@ lemma budget3 (P : Finset Sig) (s : Sig) (hs : s.2 ⊆ Ico 1 3) :
   have h := hx s.2 (mem_powerset.mpr hs)
   simpa [cost, takeWt, selected, wt, prize] using h
 
-set_option maxHeartbeats 900000 in
 lemma budget4 (P : Finset Sig) (s : Sig) (hs : s.2 ⊆ Ico 1 4) :
     10*cost 4 s + 1*credit P 1 3 s + 1*credit P 3 1 s ≤
       3*takeWt 4 P 1 0 0 s +
@@ -2055,7 +1974,6 @@ lemma budget4 (P : Finset Sig) (s : Sig) (hs : s.2 ⊆ Ico 1 4) :
   have h := hx (decide ((s.1,({1,3} : Finset ℕ)) ∈ P)) s.2 (mem_powerset.mpr hs)
   simpa [cost, takeWt, selected, wt, prize, credit, fee, show ({3,1} : Finset ℕ) = {1,3} by decide] using h
 
-set_option maxHeartbeats 900000 in
 lemma budget5 (P : Finset Sig) (s : Sig) (hs : s.2 ⊆ Ico 1 5) :
     20*cost 5 s + 4*credit P 1 3 s + 6*credit P 3 1 s + 6*credit P 2 4 s + 4*credit P 4 2 s ≤
       4*takeWt 5 P 1 0 0 s +
@@ -2085,7 +2003,6 @@ end
 
 section
 
-set_option maxHeartbeats 900000 in
 lemma rebate3 {n : ℕ} {W : Tr} {F : Fam} (hw : Short n 3 W) (he : earsIn n W)
     (hp : Pair n W F F) (hi : single n (W.erase (0,3))) : (F.card : ℤ) ≤ C n := by
   let P := marked n 3 W F F
@@ -2101,7 +2018,6 @@ lemma rebate3 {n : ℕ} {W : Tr} {F : Fam} (hw : Short n 3 W) (he : earsIn n W)
   dsimp only [P] at *
   linarith
 
-set_option maxHeartbeats 900000 in
 lemma rebate4 {n : ℕ} {W : Tr} {F : Fam} (hw : Short n 4 W) (he : earsIn n W)
     (hp : Pair n W F F) (hi : single n (W.erase (0,4))) : (F.card : ℤ) ≤ C n := by
   let P := marked n 4 W F F
@@ -2122,7 +2038,6 @@ lemma rebate4 {n : ℕ} {W : Tr} {F : Fam} (hw : Short n 4 W) (he : earsIn n W)
   dsimp only [P] at *
   linarith
 
-set_option maxHeartbeats 900000 in
 lemma rebate5 {n : ℕ} {W : Tr} {F : Fam} (hw : Short n 5 W) (he : earsIn n W)
     (hp : Pair n W F F) (hi : single n (W.erase (0,5))) : (F.card : ℤ) ≤ C n := by
   let P := marked n 5 W F F
@@ -2149,14 +2064,12 @@ lemma rebate5 {n : ℕ} {W : Tr} {F : Fam} (hw : Short n 5 W) (he : earsIn n W)
   dsimp only [P] at *
   linarith
 
-
 lemma earsIn.self {n : ℕ} {W : Tr} (he : earsIn n W) (hn : 4 ≤ n) :
     ∀ T ∈ tr n, touch W T T := by
   intro T ht
-  obtain ⟨i,h1,h2,h3⟩ := triang_ear hn (mem_tr.mp ht)
+  obtain ⟨i,h1,h2,h3⟩ := triang_ear (mem_tr.mp ht) hn
   exact ⟨_,he i (by omega),h3,h3⟩
 
-set_option maxHeartbeats 900000 in
 lemma short_remove {n k : ℕ} {W : Tr} (hw : Short n k W) (he : earsIn n W)
     (hk : k ≤ 5) (hi : single n (W.erase (0,k))) : single n W := by
   have h1 := hw.low
@@ -2186,14 +2099,13 @@ variable {n i j : ℕ} {d : D} {A W T : Tr}
 @[simp] lemma mem_tips : i ∈ tips n A ↔ i < n ∧ ear n i ∈ A := by
   simp [tips]
 
-set_option maxHeartbeats 900000 in
-lemma mem_allE (hn : 4 ≤ n) : d ∈ allE n ↔ isEar n d := by
+lemma mem_allE (hn : 4 ≤ n := by omega) : d ∈ allE n ↔ isEar n d := by
   constructor
   · intro h
     obtain ⟨x,hx,rfl⟩ := mem_image.mp h
     exact isEar_ear hn (mem_range.mp hx)
   intro h
-  obtain ⟨x,hx,h'⟩ := ear_index hn h
+  obtain ⟨x,hx,h'⟩ := ear_index h hn
   exact mem_image.mpr ⟨x,mem_range.mpr hx,h'.symm⟩
 
 lemma ears_all (n : ℕ) : earsIn n (allE n) :=
@@ -2204,7 +2116,6 @@ lemma tips_sub (n : ℕ) (A : Tr) : (tips n A).image (ear n) ⊆ A := by
   obtain ⟨i,hi,rfl⟩ := mem_image.mp hd
   exact (mem_tips.mp hi).2
 
-set_option maxHeartbeats 900000 in
 lemma tips_eq (n : ℕ) (A : Tr) : (tips n A).image (ear n) = A ∩ allE n := by
   ext d
   rw [mem_inter]
@@ -2231,12 +2142,11 @@ lemma nxt_lt (hi : i < n) : nxt n i < n := by unfold nxt; split <;> omega
 lemma nxt_inj (_hi : i < n) (_hj : j < n) (h : nxt n i = nxt n j) : i = j := by
   unfold nxt at h; split_ifs at h <;> omega
 
-lemma touching_nxt (hn : 4 ≤ n) (hi : i < n) : Cross (ear n i) (ear n (nxt n i)) := by
+lemma touching_nxt (hi : i < n) (hn : 4 ≤ n := by omega) : Cross (ear n i) (ear n (nxt n i)) := by
   by_contra h
   have H := (pair_ear hn hi (nxt_lt hi)).mp h
   unfold nxt at H;split at H <;> omega
 
-set_option maxHeartbeats 900000 in
 lemma tip_bound (hn : 4 ≤ n) (h : ∀ d ∈ A, ∀ e ∈ A, ¬ Cross d e) :
     2*(tips n A).card ≤ n := by
   let B := (tips n A).image (nxt n)
@@ -2247,7 +2157,7 @@ lemma tip_bound (hn : 4 ≤ n) (h : ∀ d ∈ A, ∀ e ∈ A, ¬ Cross d e) :
     intro x hx hy
     obtain ⟨i,hi,rfl⟩ := mem_image.mp hy
     obtain ⟨hi1,hi2⟩ := mem_tips.mp hi
-    exact h _ hi2 _ (mem_tips.mp hx).2 (touching_nxt hn hi1)
+    exact h _ hi2 _ (mem_tips.mp hx).2 (touching_nxt hi1 hn)
   have hs : tips n A ∪ B ⊆ range n := by
     intro x hx
     rcases mem_union.mp hx with h1|h2
@@ -2264,7 +2174,7 @@ lemma clean_bound (hn : 4 ≤ n) (h : clean n A) : 2*A.card ≤ n := by
   have := tip_bound hn h.2
   omega
 
-lemma allE_card (hn : 5 ≤ n) : (allE n).card = n := by
+lemma allE_card (hn : 5 ≤ n := by omega) : (allE n).card = n := by
   rw [allE,card_image_of_injOn (show Set.InjOn (ear n) (↑(range n)) from
     fun _ hi _ hj => ear_inj hn (mem_range.mp hi) (mem_range.mp hj)),card_range]
 
@@ -2276,8 +2186,8 @@ lemma single_clean (h : isEar n d) : clean n {d} := by
   · simpa using h
   simp [Cross]
 
-lemma count_single (hn : 4 ≤ n) (h : isEar n d) : (fibre n {d}).card = catalan (n-3) := by
-  rw [clean_count (by omega) (single_clean h),card_singleton,show n-2-1=n-3 by omega]
+lemma count_single (h : isEar n d) (hn : 4 ≤ n := by omega) : (fibre n {d}).card = catalan (n-3) := by
+  rw [clean_count (single_clean h),card_singleton,show n-2-1=n-3 by omega]
 
 end
 
@@ -2305,7 +2215,6 @@ variable {n : ℕ} {d : D} {A B T R X Y : Tr} {P : Fam}
 @[simp] lemma mem_slab : T ∈ slab n R P A ↔ IsTriangulation n T ∧ A ⊆ T ∧ T ∩ R ∈ P := by
   simp only [slab,mem_filter,mem_fibre,and_assoc]
 
-set_option maxHeartbeats 900000 in
 lemma cut_step (n : ℕ) (A B : Tr) (d : D) :
     (cut n (insert d A) B).card + (cut n A (insert d B)).card = (cut n A B).card := by
   have h1 : cut n (insert d A) B = {T ∈ cut n A B | d ∈ T} := by
@@ -2318,7 +2227,6 @@ lemma cut_step (n : ℕ) (A B : Tr) (d : D) :
     tauto
   rw [h1,h2, card_filter_add_card_filter_not]
 
-set_option maxHeartbeats 900000 in
 lemma face_cut (hx : X ⊆ R) : face n R X A = cut n (A ∪ X) (R \ X) := by
   ext T
   rw [mem_face,mem_cut, union_subset_iff]
@@ -2333,7 +2241,6 @@ lemma face_cut (hx : X ⊆ R) : face n R X A = cut n (A ∪ X) (R \ X) := by
   obtain ⟨ht',hr⟩ := mem_inter.mp hd
   exact Classical.byContradiction fun h => disjoint_left.mp hb ht' (mem_sdiff.mpr ⟨hr,h⟩)
 
-set_option maxHeartbeats 900000 in
 lemma slab_sum (n : ℕ) (R : Tr) (P : Fam) (A : Tr) :
     ((slab n R P A).card : ℤ) = ∑ X ∈ P, ((face n R X A).card : ℤ) := by
   rw [card_eq_sum_card_fiberwise (s:=slab n R P A) (f:=fun T => T ∩ R) (t:=P)
@@ -2347,7 +2254,6 @@ lemma slab_sum (n : ℕ) (R : Tr) (P : Fam) (A : Tr) :
       fun ⟨ht,ha,he⟩ => ⟨⟨ht,ha,he.symm ▸ hx⟩,he⟩⟩
   rw [h]
 
-set_option maxHeartbeats 900000 in
 lemma cut_compare (n : ℕ) (B : Tr) (h :
     ∀ X ⊆ B, (fibre n (A ∪ X)).card = (fibre n (Y ∪ X)).card) :
     (cut n A B).card = (cut n Y B).card := by
@@ -2373,7 +2279,6 @@ def delta (s : ℕ) : ℕ → ℤ
   | r+1 => delta (s+1) r - delta s r
 termination_by r => r
 
-set_option maxHeartbeats 900000 in
 lemma delta_rec (s r : ℕ) : ((s:ℤ)+r+2)*delta s (r+1) =
     (3*(s:ℤ)+2*r)*delta s r + 3*r*delta s (r-1) := by
   induction r generalizing s with
@@ -2393,7 +2298,6 @@ lemma delta_rec (s r : ℕ) : ((s:ℤ)+r+2)*delta s (r+1) =
     push_cast at h1 ⊢
     linear_combination h1 - h2 + h + ((s:ℤ)+r+3)*h4 - (3*(s:ℤ)+2*r+3)*h3
 
-set_option maxHeartbeats 900000 in
 lemma delta_growth (s r : ℕ) (hs : 2 ≤ s) :
     0 < delta s r ∧ 3*((s:ℤ)+r)*delta s r ≤ ((s:ℤ)+r+2)*delta s (r+1) ∧
     delta s (r+1) ≤ 3*delta s r := by
@@ -2422,17 +2326,16 @@ lemma delta_growth (s r : ℕ) (hs : 2 ≤ s) :
       apply le_of_mul_le_mul_left _ (show 0 < (s:ℤ)+(r+1)+2 by positivity)
       linarith only [h,h1,hmul,h3]
 
-lemma delta_low (s r : ℕ) (hs : 2 ≤ s) (a b : ℤ) (hb : 0 < b)
-    (h : a*((s:ℤ)+r+2) ≤ b*(3*((s:ℤ)+r))) : a*delta s r ≤ b*delta s (r+1) := by
+lemma delta_low (s r : ℕ) (hs : 2 ≤ s) (a b : ℤ) (hb : 0 < b := by decide)
+    (h : a*((s:ℤ)+r+2) ≤ b*(3*((s:ℤ)+r)) := by omega) : a*delta s r ≤ b*delta s (r+1) := by
   obtain ⟨h1,h2,_⟩ := delta_growth s r hs
   apply le_of_mul_le_mul_left _ (show 0 < (s:ℤ)+r+2 by positivity)
   linarith only [mul_le_mul_of_nonneg_right h h1.le, mul_le_mul_of_nonneg_left h2 hb.le]
 
-set_option maxHeartbeats 900000 in
 lemma delta_low2 (s r : ℕ) (hs : 2 ≤ s) (ha : 4 ≤ s ∨ 1 ≤ r) :
     2*delta s r ≤ delta s (r+1) := by
   by_cases h : 4 ≤ s+r
-  · simpa only [one_mul] using delta_low s r hs 2 1 (by decide) (by omega)
+  · simpa only [one_mul] using delta_low s r hs 2 1
   have hs' : s=2 := by omega
   have hr : r=1 := by omega
   subst s r
@@ -2449,13 +2352,12 @@ section
 
 variable {n : ℕ} {d : D} {A B T W X : Tr} {F G P : Fam}
 
-set_option maxHeartbeats 900000 in
 lemma cut_mass (hn : 4 ≤ n) (hc : clean n (A ∪ B)) (hd : Disjoint A B) :
     ((cut n A B).card : ℤ) = delta (n-2-A.card-B.card) B.card := by
   induction B using Finset.induction_on generalizing A with
   | empty =>
     have ha : clean n A := by simpa using hc
-    simp [cut,clean_count (by omega) ha,delta,cat]
+    simp [cut,clean_count ha,delta,cat]
   | @insert d B hdB ih =>
     obtain ⟨hnot,hdb⟩ := disjoint_insert_right.mp hd
     have h1 := ih (clean_of_sub hc (union_subset_union (Subset.refl A) (subset_insert d B))) hdb
@@ -2470,8 +2372,7 @@ lemma cut_mass (hn : 4 ≤ n) (hc : clean n (A ∪ B)) (hd : Disjoint A B) :
     have := cut_step n A B d
     omega
 
-set_option maxHeartbeats 900000 in
-lemma face_mass (hn : 4 ≤ n) (hc : clean n W) (hd : d ∈ W) (hx : X ⊆ W.erase d) :
+lemma face_mass (hc : clean n W) (hd : d ∈ W) (hx : X ⊆ W.erase d) (hn : 4 ≤ n := by omega) :
     let s := n-2-W.card
     let r := (W.erase d \ X).card
     ((face n (W.erase d) X {d}).card : ℤ) = delta s r ∧
@@ -2514,14 +2415,13 @@ lemma strips_sub (h : X ∈ strips W F) : X ⊆ W := by
   obtain ⟨Y,hy,rfl⟩ := mem_image.mp h
   exact inter_subset_right
 
-set_option maxHeartbeats 900000 in
 lemma slab_retain (hn : 7 ≤ n) (hc : clean n W) (hd : d ∈ W) (F : Fam) :
     ((slab n (W.erase d) (strips (W.erase d) F) ∅).card : ℤ) ≤
       4*(slab n (W.erase d) (strips (W.erase d) F) {d}).card := by
   rw [slab_sum,slab_sum,mul_sum]
   apply sum_le_sum
   intro X hx
-  obtain ⟨ha,hb⟩ := face_mass (by omega) hc hd (strips_sub hx)
+  obtain ⟨ha,hb⟩ := face_mass hc hd (strips_sub hx)
   rw [ha,hb]
   have hh := (delta_growth _ (W.erase d \ X).card (clean_s hn hc).1).2.2
   omega
@@ -2546,7 +2446,6 @@ variable {n : ℕ} {d : D} {W R T V Z : Tr} {F G : Fam}
 lemma Trim.id (n : ℕ) (W : Tr) (d : D) : Trim n W d (W.erase d) :=
   ⟨Subset.rfl,fun _ _ _ _ he _ => he⟩
 
-set_option maxHeartbeats 900000 in
 lemma Trim.move (hr : Trim n W d R) (ht : T ∈ tr n) (hd : d ∈ T) (hz : T ∩ R = Z ∩ R)
     (hh : touch (W.erase d) T V) : touch (W.erase d) Z V := by
   obtain ⟨e,he,het,hev⟩ := hh
@@ -2565,7 +2464,6 @@ lemma swap_sub (hp : Pair n W F G) (d : D) (R A : Tr) :
   union_subset ((keep_sub ..).trans hp.left)
     (fun _ h => mem_tr.mpr (mem_slab.mp h).1)
 
-set_option maxHeartbeats 900000 in
 lemma swap_size (hp : Pair n W F G) (hr : Trim n W d R) (A : Tr) :
     ((swapF n W d R A F G).card : ℤ) =
       ((keep W d F G).card : ℤ) + (slab n R (tags W d R F G) A).card := by
@@ -2582,7 +2480,6 @@ lemma swap_size (hp : Pair n W F G) (hr : Trim n W d R) (A : Tr) :
     exact ⟨e,h1,(mem_inter.mp hm).1,h3⟩
   rw [swapF,card_union_of_disjoint hx,Nat.cast_add]
 
-set_option maxHeartbeats 900000 in
 lemma swap_hit (hp : Pair n W F G) (hr : Trim n W d R) (A : Tr) :
     mix (W.erase d) (swapF n W d R A F G) (keep W d G F) := by
   intro Z hz V hv
@@ -2592,7 +2489,6 @@ lemma swap_hit (hp : Pair n W F G) (hr : Trim n W d R) (A : Tr) :
   have ht := lost_sub _ _ _ _ hy
   exact hr.move (hp.left ht) (private_mate hp.hit hy).1 he ((mem_keep.mp hv).2 _ ht).flip
 
-set_option maxHeartbeats 900000 in
 lemma swap_gain (hp : Pair n W F G) (hc : clean n W) (hn : 7 ≤ n) (hd : d ∈ W)
     (hi : strong n (W.erase d)) {p q : ℤ} (hp' : 0 < p) (hq : 0 < q)
     (hw : ∀ X ∈ tags W d (W.erase d) F G,
@@ -2608,7 +2504,7 @@ lemma swap_gain (hp : Pair n W F G) (hc : clean n W) (hn : 7 ≤ n) (hd : d ∈ 
     rw [slab_sum,slab_sum,mul_sum,mul_sum]
     apply sum_le_sum
     intro X hX
-    obtain ⟨hA,hB⟩ := face_mass (by omega) hc hd (strips_sub hX)
+    obtain ⟨hA,hB⟩ := face_mass hc hd (strips_sub hX)
     rw [hA,hB]
     linarith only [hw X hX]
   have h2 := hi _ _ (swap_sub hp d (W.erase d) ∅) ((keep_sub ..).trans hp.right)
@@ -2633,7 +2529,6 @@ def rich (W : Tr) (F : Fam) : Prop := ∀ T ∈ F, 2 ≤ (T ∩ W).card
 
 variable {n : ℕ} {d e : D} {W T V : Tr} {F G : Fam}
 
-set_option maxHeartbeats 900000 in
 lemma rich_more (hr : rich W F) (ht : T ∈ F) (d : D) : ∃ e ∈ W.erase d, e ∈ T := by
   have h := hr T ht
   by_contra! hnot
@@ -2646,7 +2541,6 @@ lemma rich_more (hr : rich W F) (ht : T ∈ F) (d : D) : ∃ e ∈ W.erase d, e 
   rw [card_singleton] at this
   omega
 
-set_option maxHeartbeats 900000 in
 lemma of_sparse (hp : Pair n W F G) (h : ¬ rich W G) (hf : F.Nonempty) :
     ∃ d ∈ W, F ⊆ fibre n {d} := by
   unfold rich at h
@@ -2665,7 +2559,6 @@ lemma of_sparse (hp : Pair n W F G) (h : ¬ rich W G) (hf : F.Nonempty) :
   rw [hd,mem_singleton] at h3
   exact mem_fibre.mpr ⟨mem_tr.mp (hp.left hy),singleton_subset_iff.mpr (h3 ▸ hy')⟩
 
-set_option maxHeartbeats 900000 in
 lemma gain2 (hp : Pair n W F G) (hc : clean n W) (hn : 7 ≤ n) (hd : d ∈ W)
     (hi : strong n (W.erase d)) (hr : rich W G) : gain n W d F G 2 1 := by
   apply swap_gain hp hc hn hd hi (by decide) (by decide)
@@ -2679,30 +2572,27 @@ lemma gain2 (hp : Pair n W F G) (hc : clean n W) (hn : 7 ≤ n) (hd : d ∈ W)
   rw [one_mul]
   exact delta_low2 _ _ (clean_s hn hc).1 (Or.inr (card_pos.mpr hh))
 
-set_option maxHeartbeats 900000 in
 lemma gain15 (hp : Pair n W F G) (hc : clean n W) (hn : 7 ≤ n) (hd : d ∈ W)
     (hi : strong n (W.erase d)) : gain n W d F G 3 2 := by
   apply swap_gain hp hc hn hd hi (by decide) (by decide)
   intro X hx
   have := (clean_s hn hc).1
-  exact delta_low _ _ this _ _ (by decide) (by omega)
+  exact delta_low _ _ this _ _
 
-set_option maxHeartbeats 900000 in
 lemma gain18 (hp : Pair n W F G) (hc : clean n W) (hn : 9 ≤ n) (hd : d ∈ W)
     (hi : strong n (W.erase d)) : gain n W d F G 9 5 := by
   apply swap_gain hp hc (by omega) hd hi (by decide) (by decide)
   intro X hx
   have h := clean_s (by omega) hc
   have := h.2.1 hn
-  exact delta_low _ _ h.1 _ _ (by decide) (by omega)
+  exact delta_low _ _ h.1 _ _
 
 lemma clean_two (hn : 4 ≤ n) (hc : clean n W) (hd : d ∈ W) (he : e ∈ W) (hne : d ≠ e) :
     (fibre n {d,e}).card = catalan (n-4) := by
   have hs : ({d,e} : Tr) ⊆ W := insert_subset_iff.mpr ⟨hd,singleton_subset_iff.mpr he⟩
-  rw [clean_count (by omega) (clean_of_sub hc hs),card_insert_of_notMem (by simpa using hne),
+  rw [clean_count (clean_of_sub hc hs),card_insert_of_notMem (by simpa using hne),
     card_singleton, show n-2-(1+1)=n-4 by omega]
 
-set_option maxHeartbeats 900000 in
 lemma sparse_loss (hp : Pair n W F G) (hc : clean n W) (hn : 7 ≤ n)
     (hd : d ∈ W) (he : e ∈ W) (hne : d ≠ e) (hg : G ⊆ fibre n {d}) :
     ((lost W e F G).card : ℤ) + C n ≤ F.card ∧
@@ -2731,9 +2621,9 @@ lemma sparse_loss (hp : Pair n W F G) (hc : clean n W) (hn : 7 ≤ n)
       singleton_subset_iff.mpr ((mem_fibre.mp hy).2 (by simp))⟩))
   have h4 := card_le_card h1
   have h5 := card_le_card h2
-  rw [count_single (by omega) (hc.1 _ hd)] at h4
+  rw [count_single (hc.1 _ hd)] at h4
   rw [card_union_of_disjoint h3,clean_two (by omega) hc hd he hne,
-    count_single (by omega) (hc.1 _ he)] at h5
+    count_single (hc.1 _ he)] at h5
   have := loss_part W e F G
   unfold C cat
   omega
@@ -2748,7 +2638,6 @@ def row (T W : Tr) : ℤ := (T ∩ W).card
 
 variable {n : ℕ} {d : D} {W : Tr} {F G : Fam}
 
-set_option maxHeartbeats 900000 in
 lemma cat_fourth (hn : 7 ≤ n) : C n ≤ 4*cat (n-4) := by
   have h := cat_step (n-4)
   rw [show n-4+1=n-3 by omega] at h
@@ -2760,7 +2649,6 @@ lemma cat_small (hn : 7 ≤ n) (hl : n ≤ 8) : C n ≤ 3*cat (n-4) := by
   rcases show n=7 ∨ n=8 by omega with rfl|rfl <;>
     simp only [C,cat,catalan_eq_centralBinom_div] <;> decide +kernel
 
-set_option maxHeartbeats 900000 in
 lemma both_rich (hp : Pair n W F G) (hc : clean n W) (hn : 7 ≤ n)
     (hle : G.card ≤ F.card) (h : C n*C n < (F.card : ℤ)*G.card)
     (hi : ∀ d ∈ W, strong n (W.erase d)) :
@@ -2776,7 +2664,7 @@ lemma both_rich (hp : Pair n W F G) (hc : clean n W) (hn : 7 ≤ n)
     by_contra he
     obtain ⟨a,ha,hh⟩ := of_sparse hp he hf
     have hb := card_le_card hh
-    rw [count_single (by omega) (hc.1 _ ha)] at hb
+    rw [count_single (hc.1 _ ha)] at hb
     unfold C at hl
     omega
   refine ⟨?_,hr,hf,hg⟩
@@ -2789,15 +2677,14 @@ lemma both_rich (hp : Pair n W F G) (hc : clean n W) (hn : 7 ≤ n)
   have hx := gain2 hp hc hn hew (hi _ hew) hr
   by_cases hn' : 9 ≤ n
   · have hy := gain18 hp.flip hc hn' hew (hi _ hew)
-    have hh' := force_loss h (by decide) (by decide) (by decide) (by decide) hx hy
+    have hh' := force_loss h hx hy
     have := cat_fourth hn
     omega
   have hy := gain15 hp.flip hc hn hew (hi _ hew)
-  have hh' := force_loss h (by decide) (by decide) (by decide) (by decide) hx hy
+  have hh' := force_loss h hx hy
   have := cat_small hn (by omega)
   omega
 
-set_option maxHeartbeats 900000 in
 lemma retain_col (hp : Pair n W F G) (hc : clean n W) (hn : 7 ≤ n) (hd : d ∈ W) :
     ((F.card : ℤ) - (col F d).card) + 3*(lost W d F G).card ≤ 3*(col F d).card := by
   let H := {T ∈ F | d ∉ T}
@@ -2844,13 +2731,12 @@ lemma retain_col (hp : Pair n W F G) (hc : clean n W) (hn : 7 ≤ n) (hd : d ∈
   have h3 : ((slab n R P ∅).card : ℤ) ≤ 4*J.card := slab_retain hn hc hd H
   omega
 
-set_option maxHeartbeats 900000 in
 lemma heavy_col (hp : Pair n W F G) (hc : clean n W) (hn : 7 ≤ n)
     (h : C n*C n < (F.card : ℤ)*G.card)
     (hi : ∀ d ∈ W, strong n (W.erase d))
     (hr : rich W F) (hr' : rich W G) (hd : d ∈ W) :
     5*(F.card : ℤ) < 8*(col F d).card := by
-  have h1 := force_loss h (by decide) (by decide) (by decide) (by decide)
+  have h1 := force_loss h
     (gain2 hp hc hn hd (hi _ hd) hr') (gain2 hp.flip hc hn hd (hi _ hd) hr)
   have h2 := retain_col hp hc hn hd
   omega
@@ -2869,7 +2755,6 @@ variable {n : ℕ} {d e : D} {W T : Tr} {F G : Fam}
 
 lemma filter_hit (T W : Tr) : {d ∈ W | d ∈ T} = T ∩ W := by ext; simp [and_comm]
 
-set_option maxHeartbeats 900000 in
 lemma first_count (F : Fam) (W : Tr) :
     ∑ T ∈ F, row T W = ∑ d ∈ W, ((col F d).card : ℤ) := by
   calc
@@ -2885,7 +2770,6 @@ lemma first_count (F : Fam) (W : Tr) :
       rw [← sum_filter,sum_const,nsmul_eq_mul,mul_one]
       rfl
 
-set_option maxHeartbeats 900000 in
 lemma row_erase (hd : d ∈ W) (ht : d ∈ T) : row T (W.erase d) = row T W - 1 := by
   have he : T ∩ W.erase d = (T ∩ W).erase d := by ext; simp; tauto
   unfold row
@@ -2895,7 +2779,6 @@ lemma row_erase (hd : d ∈ W) (ht : d ∈ T) : row T (W.erase d) = row T W - 1 
 
 def second (F : Fam) (W : Tr) : ℤ := ∑ T ∈ F, row T W * (row T W - 1)
 
-set_option maxHeartbeats 900000 in
 lemma second_count (F : Fam) (W : Tr) :
     second F W = ∑ d ∈ W, ∑ T ∈ col F d, row T (W.erase d) := by
   simp only [col,sum_filter]
@@ -2912,7 +2795,6 @@ lemma second_count (F : Fam) (W : Tr) :
   rw [eq,← sum_filter,filter_hit,sum_const,nsmul_eq_mul]
   rfl
 
-set_option maxHeartbeats 900000 in
 lemma cols_cap (hf : F ⊆ tr n) (hc : clean n W) (hn : 7 ≤ n)
     (hd : d ∈ W) (he : e ∈ W.erase d) :
     ((col (col F d) e).card : ℤ) ≤ cat (n-4) := by
@@ -2926,7 +2808,6 @@ lemma cols_cap (hf : F ⊆ tr n) (hc : clean n W) (hn : 7 ≤ n)
   rw [clean_two (by omega) hc hd (mem_of_mem_erase he) (ne_of_mem_erase he).symm] at h
   exact_mod_cast h
 
-set_option maxHeartbeats 900000 in
 lemma second_cap (hf : F ⊆ tr n) (hc : clean n W) (hn : 7 ≤ n) :
     second F W ≤ (W.card : ℤ) * (W.card - 1 : ℤ) * cat (n-4) := by
   rw [second_count,mul_assoc,← nsmul_eq_mul,← sum_const]
@@ -2936,11 +2817,10 @@ lemma second_cap (hf : F ⊆ tr n) (hc : clean n W) (hn : 7 ≤ n) :
   rw [hh,← nsmul_eq_mul,← sum_const,first_count]
   exact sum_le_sum fun e he => cols_cap hf hc hn hd he
 
-set_option maxHeartbeats 900000 in
 lemma full_in (hp : Pair n W F G) (hc : clean n W) (hn : 7 ≤ n) (hr : rich W G) :
     ∃ T ∈ F, row T W = W.card := by
   have h0 : (fibre n W).Nonempty := by
-    rw [← card_pos,clean_count (by omega) hc]
+    rw [← card_pos,clean_count hc]
     exact_mod_cast cat_pos (n-2-W.card)
   obtain ⟨T,ht⟩ := h0
   obtain ⟨hT,hW⟩ := mem_fibre.mp ht
@@ -2950,7 +2830,6 @@ lemma full_in (hp : Pair n W F G) (hc : clean n W) (hn : 7 ≤ n) (hr : rich W G
     exact ⟨d,mem_of_mem_erase hd,hW (mem_of_mem_erase hd),hv'⟩
   rw [row,inter_eq_right.mpr hW]
 
-set_option maxHeartbeats 900000 in
 lemma second_floor (hp : Pair n W F G) (hc : clean n W) (hn : 7 ≤ n)
     (hr : rich W F) (hr' : rich W G) :
     2*((F.card : ℤ)-1)+(W.card : ℤ)*(W.card-1:ℤ) ≤ second F W := by
@@ -2970,7 +2849,6 @@ end
 
 section
 
-set_option maxHeartbeats 900000 in
 lemma cat_third {n : ℕ} (hn : 8 ≤ n) : 3*cat (n-4) ≤ C n := by
   have h := cat_step (n-4)
   rw [show n-4+1=n-3 by omega] at h
@@ -2979,7 +2857,6 @@ lemma cat_third {n : ℕ} (hn : 8 ≤ n) : 3*cat (n-4) ≤ C n := by
   change _ ≤ _ * cat (n-3)
   linarith only [h,mul_nonneg hf (cat_pos (n-4)).le]
 
-set_option maxHeartbeats 900000 in
 lemma tangent {m : ℤ} (hm : 4 ≤ m) : ∃ a : ℤ, 0 < a ∧
     ∀ p : ℤ, a*(8*p-5*m)+8*m*(m-1) ≤ 24*(p*(p-1)) := by
   rcases show m=4 ∨ m=5 ∨ 6 ≤ m by omega with rfl|rfl|hm'
@@ -2990,7 +2867,6 @@ lemma tangent {m : ℤ} (hm : 4 ≤ m) : ∃ a : ℤ, 0 < a ∧
   refine ⟨4*m-3,by omega,fun p => ?_⟩
   nlinarith [sq_nonneg (3*p-2*m)]
 
-set_option maxHeartbeats 900000 in
 lemma dense_floor {F : Fam} {W : Tr} (hm : 4 ≤ W.card)
     (hh : ∀ d ∈ W, 5*(F.card : ℤ) < 8*(col F d).card) :
     8*(W.card : ℤ)*(W.card-1:ℤ)*F.card < 24*second F W := by
@@ -3005,7 +2881,6 @@ lemma dense_floor {F : Fam} {W : Tr} (hm : 4 ≤ W.card)
   unfold second
   linarith only [h2,mul_pos ha h1]
 
-set_option maxHeartbeats 900000 in
 lemma clean_ind {n : ℕ} {W : Tr} (hc : clean n W) (hn : 7 ≤ n)
     (hi : ∀ d ∈ W, strong n (W.erase d)) : strong n W := by
   apply strong_inductive
@@ -3051,7 +2926,6 @@ structure Twin (n : ℕ) (W : Tr) (a b : D) (R : Tr) : Prop where
 
 variable {n : ℕ} {W R X T : Tr} {a b : D} {F G : Fam}
 
-set_option maxHeartbeats 900000 in
 lemma clean_insert_count (hn : 4 ≤ n) (ha : isEar n a)
     (hx : ∀ d ∈ X, isEar n d ∧ a ≠ d ∧ ¬ Cross a d) :
     (fibre n (insert a X)).card =
@@ -3070,7 +2944,7 @@ lemma clean_insert_count (hn : 4 ≤ n) (ha : isEar n a)
       · exact (hx _ h2).2.2
       · exact fun h => (hx _ h1).2.2 (cross_symm h)
       exact hc.2 _ h1 _ h2
-    rw [if_pos hc,clean_count (by omega) hi,card_insert_of_notMem hnot]
+    rw [if_pos hc,clean_count hi,card_insert_of_notMem hnot]
   rw [if_neg hc,card_eq_zero]
   apply eq_empty_of_forall_notMem
   intro V hv
@@ -3078,7 +2952,6 @@ lemma clean_insert_count (hn : 4 ≤ n) (ha : isEar n a)
   have hs : X ⊆ V := (insert_subset_iff.mp ha').2
   exact hc ⟨fun d hd => (hx _ hd).1, fun d hd e he => ht.2.2 _ (hs hd) _ (hs he)⟩
 
-set_option maxHeartbeats 900000 in
 lemma Twin.face_eq (hn : 4 ≤ n) (ht : Twin n W a b R) (hx : X ⊆ R) :
     (face n R X {a}).card = (face n R X {b}).card := by
   rw [face_cut hx,face_cut hx]
@@ -3093,7 +2966,6 @@ lemma Twin.face_eq (hn : 4 ≤ n) (ht : Twin n W a b R) (hx : X ⊆ R) :
       (ht.sep _ (hs hd)).2.2.2⟩
   rw [clean_insert_count hn ht.ea ha,clean_insert_count hn ht.eb hb]
 
-set_option maxHeartbeats 900000 in
 lemma Twin.large (hn : 4 ≤ n) (ht : Twin n W a b R) (hp : Pair n W F G) :
     (F.card : ℤ) ≤ (swapF n W b R {a} F G).card := by
   rw [swap_size hp ht.trim,← loss_part W b F G]
@@ -3105,7 +2977,6 @@ lemma Twin.large (hn : 4 ≤ n) (ht : Twin n W a b R) (hp : Pair n W F G) :
   exact le_trans h1 (sum_le_sum fun X hx =>
     le_of_eq (congrArg Nat.cast (ht.face_eq hn (strips_sub hx)).symm))
 
-set_option maxHeartbeats 900000 in
 lemma Twin.elim (hn : 4 ≤ n) (ht : Twin n W a b R) (hi : strong n (W.erase b)) :
     strong n W := by
   apply strong_inductive
@@ -3131,13 +3002,12 @@ section
 
 variable {n i j : ℕ} {W : Tr}
 
-lemma nxt_cross (hn : 4 ≤ n) (hi : i < n) (hj : j < n)
-    (h : Cross (ear n i) (ear n j)) : nxt n i = j ∨ nxt n j = i := by
+lemma nxt_cross (hi : i < n) (hj : j < n)
+    (h : Cross (ear n i) (ear n j)) (hn : 4 ≤ n := by omega) : nxt n i = j ∨ nxt n j = i := by
   have h' := mt (pair_ear hn hi hj).mpr (not_not.mpr h)
   unfold nxt
   split_ifs <;> omega
 
-set_option maxHeartbeats 900000 in
 lemma nxt_full {P : ℕ → Prop} (h : ∀ j < n, P j → P (nxt n j))
     (hb : ∃ i < n, P i) : ∀ j < n, P j := by
   obtain ⟨i,hi,hp⟩ := hb
@@ -3153,18 +3023,17 @@ lemma nxt_full {P : ℕ → Prop} (h : ∀ j < n, P j → P (nxt n j))
   rw [nxt,if_pos (by omega)] at h0
   exact fun j hj => hf 0 j (Nat.zero_le _) hj h0
 
-set_option maxHeartbeats 900000 in
 lemma partial_twin (hn : 7 ≤ n) (hw : W ⊂ allE n) (hbad : ¬ clean n W) :
     ∃ b ∈ W, ∃ a R, Twin n W a b R := by
-  have hA : ∀ d ∈ W, isEar n d := fun _ hd => (mem_allE (by omega)).mp (hw.1 hd)
+  have hA : ∀ d ∈ W, isEar n d := fun _ hd => (mem_allE).mp (hw.1 hd)
   let P := fun i => ear n i ∈ W ∧ ear n (nxt n i) ∈ W
   have h0 : ∃ i < n, P i := by
     have hx : ¬ ∀ d ∈ W, ∀ e ∈ W, ¬ Cross d e := fun h => hbad ⟨hA,h⟩
     push Not at hx
     obtain ⟨d,hd,e,he,hc⟩ := hx
-    obtain ⟨i,hi,rfl⟩ := ear_index (by omega) (hA _ hd)
-    obtain ⟨j,hj,rfl⟩ := ear_index (by omega) (hA _ he)
-    rcases nxt_cross (by omega) hi hj hc with h|h
+    obtain ⟨i,hi,rfl⟩ := ear_index (hA _ hd)
+    obtain ⟨j,hj,rfl⟩ := ear_index (hA _ he)
+    rcases nxt_cross hi hj hc with h|h
     · exact ⟨i,hi,hd,h.symm ▸ he⟩
     · exact ⟨j,hj,he,h.symm ▸ hd⟩
   have h1 : ¬ ∀ j < n, P j → P (nxt n j) := by
@@ -3179,7 +3048,7 @@ lemma partial_twin (hn : 7 ≤ n) (hw : W ⊂ allE n) (hbad : ¬ clean n W) :
   let a := ear n (nxt n j)
   let b := ear n j
   let R := {d ∈ W.erase b | ¬ Cross b d}
-  have hab : Cross b a := touching_nxt (by omega) hj
+  have hab : Cross b a := touching_nxt hj
   have hne : a ≠ b := by intro h;rw [h] at hab;simp [Cross] at hab
   refine ⟨b,hp.1,a,R,mem_erase.mpr ⟨hne,hp.2⟩,hA _ hp.2,hA _ hp.1,?_,?_⟩
   · exact ⟨filter_subset _ _,fun T ht hb d hd hd' =>
@@ -3189,12 +3058,11 @@ lemma partial_twin (hn : 7 ≤ n) (hw : W ⊂ allE n) (hbad : ¬ clean n W) :
   have hd' := mem_of_mem_erase hdb
   refine ⟨hA _ hd',(fun h => hc (h ▸ hab)),?_,hc⟩
   intro ha
-  obtain ⟨i,hi,rfl⟩ := ear_index (by omega) (hA _ hd')
-  rcases nxt_cross (by omega) (nxt_lt hj) hi ha with h|h
+  obtain ⟨i,hi,rfl⟩ := ear_index (hA _ hd')
+  rcases nxt_cross (nxt_lt hj) hi ha with h|h
   · exact hm ⟨hp.2,h.symm ▸ hd'⟩
   · exact ne_of_mem_erase hdb (congrArg (ear n) (nxt_inj hi hj h))
 
-set_option maxHeartbeats 900000 in
 lemma proper_ears (hn : 7 ≤ n) (hw : W ⊂ allE n) : strong n W := by
   induction W using Finset.strongInductionOn with
   | _ W ih =>
@@ -3215,7 +3083,6 @@ section
 
 section
 
--- Rotation lemma from @Venkat-RJ's merged reduction mo-114646.R1.
 /-- The cyclic shift is injective, preserves triangulations and carries
 every triangulation to one with no shared diagonal. -/
 lemma rotate_tri (n : ℕ) (r : ℕ × ℕ → ℕ × ℕ)
@@ -3262,8 +3129,6 @@ lemma rotate_tri (n : ℕ) (r : ℕ × ℕ → ℕ × ℕ)
     unfold IsDiagonal at hg
     split_ifs at no <;> dsimp only at no <;> omega
 
-
-
 def rot (n : ℕ) (d : D) : D :=
   if d.1 < d.2 ∧ d.2 < n then
     if d.2+1=n then (0,d.1+1) else (d.1+1,d.2+1)
@@ -3279,7 +3144,6 @@ structure Spin (n : ℕ) (f : D → D) : Prop where
 
 variable {n : ℕ} {f g : D → D} {d : D}
 
-set_option maxHeartbeats 900000 in
 lemma rot_spin (n : ℕ) : Spin n (rot n) := by
   obtain ⟨h1,h2⟩ := rotate_tri n (rot n) (fun _ => rfl)
   refine ⟨h1,fun T ht => (h2 T ht).1,?_,?_⟩
@@ -3293,7 +3157,6 @@ lemma rot_spin (n : ℕ) : Spin n (rot n) := by
   unfold len
   split <;> dsimp only <;> omega
 
-set_option maxHeartbeats 900000 in
 lemma Spin.comp (hf : Spin n f) (hg : Spin n g) : Spin n (f ∘ g) := by
   refine ⟨hf.inj.comp hg.inj, ?_, fun d hd => hf.diag _ (hg.diag d hd),
     fun d hd => (hf.dist _ (hg.diag d hd)).trans (hg.dist d hd)⟩
@@ -3301,7 +3164,6 @@ lemma Spin.comp (hf : Spin n f) (hg : Spin n g) : Spin n (f ∘ g) := by
   rw [← image_image]
   exact hf.tri _ (hg.tri T ht)
 
-set_option maxHeartbeats 900000 in
 lemma turn_once (hd : IsDiagonal n d) : ∃ f, Spin n f ∧ f d = (0,n-(d.2-d.1)) := by
   have hr := rot_spin n
   suffices h : ∀ m e, IsDiagonal n e → n-e.2-1 = m →
@@ -3324,7 +3186,6 @@ lemma turn_once (hd : IsDiagonal n d) : ∃ f, Spin n f ∧ f d = (0,n-(d.2-d.1)
     rw [Function.comp_apply,heq,hx]
     simp
 
-set_option maxHeartbeats 900000 in
 lemma turn_min (hd : IsDiagonal n d) : ∃ f, Spin n f ∧ f d = (0,len n d) := by
   obtain ⟨f,hf,hx⟩ := turn_once hd
   obtain ⟨g,hg,hy⟩ := turn_once (hf.diag _ hd)
@@ -3340,7 +3201,6 @@ lemma ear_len (hd : IsDiagonal n d) : isEar n d ↔ len n d = 2 := by
   unfold IsDiagonal at hd
   omega
 
-set_option maxHeartbeats 900000 in
 lemma turn_ear (he : isEar n d) : ∃ f, Spin n f ∧ f d = (0,n-2) := by
   obtain ⟨f,hf,hx⟩ := turn_min he.1
   obtain ⟨g,hg,hy⟩ := turn_once (hf.diag _ he.1)
@@ -3348,14 +3208,13 @@ lemma turn_ear (he : isEar n d) : ∃ f, Spin n f ∧ f d = (0,n-2) := by
   rw [Function.comp_apply,hy,hx,(ear_len he.1).mp he]
   rfl
 
-set_option maxHeartbeats 900000 in
 lemma Spin.on_ears (hf : Spin n f) (hn : 5 ≤ n) :
     (allE n).image f = allE n := by
   refine eq_of_subset_of_card_le ?_ (by rw [card_image_of_injective _ hf.inj])
   intro e he
   obtain ⟨d,hd,rfl⟩ := mem_image.mp he
-  have h := (mem_allE (by omega)).mp hd
-  rw [mem_allE (by omega),ear_len (hf.diag _ h.1),hf.dist _ h.1]
+  have h := (mem_allE).mp hd
+  rw [mem_allE,ear_len (hf.diag _ h.1),hf.dist _ h.1]
   exact (ear_len h.1).mp h
 
 end
@@ -3383,7 +3242,6 @@ lemma Spin.image_mem (hf : Spin n f) : f d ∈ T.image f ↔ d ∈ T := by
   obtain ⟨a,ha,he⟩ := mem_image.mp h
   exact (hf.inj he) ▸ ha
 
-set_option maxHeartbeats 900000 in
 lemma Spin.touch (hf : Spin n f) :
     TriangEKR.touch (W.image f) (T.image f) (V.image f) ↔ TriangEKR.touch W T V := by
   constructor
@@ -3393,7 +3251,6 @@ lemma Spin.touch (hf : Spin n f) :
   rintro ⟨x,hx,ht,hv⟩
   exact ⟨f x,hf.image_mem.mpr hx,hf.image_mem.mpr ht,hf.image_mem.mpr hv⟩
 
-set_option maxHeartbeats 900000 in
 lemma Spin.mix (hf : Spin n f) (h : TriangEKR.mix W F G) :
     TriangEKR.mix (W.image f) (move f F) (move f G) := by
   intro Y hy Z hz
@@ -3401,7 +3258,6 @@ lemma Spin.mix (hf : Spin n f) (h : TriangEKR.mix W F G) :
   obtain ⟨V,hv,rfl⟩ := mem_image.mp hz
   exact hf.touch.mpr (h T ht V hv)
 
-set_option maxHeartbeats 900000 in
 lemma Spin.sat (hf : Spin n f) (h : TriangEKR.sat n W F G) :
     TriangEKR.sat n (W.image f) (move f F) (move f G) := by
   intro Y hy hhit
@@ -3428,7 +3284,6 @@ lemma Spin.strong (hf : Spin n f) (h : TriangEKR.strong n (W.image f)) :
   have hh := h _ _ (hf.image_sub hs) (hf.image_sub hg) (hf.mix hm)
   rwa [hf.move_card,hf.move_card] at hh
 
-set_option maxHeartbeats 900000 in
 lemma Spin.col (hf : Spin n f) (F : Fam) (d : D) :
     (TriangEKR.col (move f F) (f d)).card = (TriangEKR.col F d).card := by
   have heq : TriangEKR.col (move f F) (f d) = move f (TriangEKR.col F d) := by
@@ -3470,7 +3325,6 @@ lemma single_square (h : C n < (F.card : ℤ)) : C n*C n < (F.card : ℤ)*F.card
   have : 0 < C n := cat_pos _
   nlinarith
 
-set_option maxHeartbeats 900000 in
 lemma at_eight (hw : Short 8 6 (allE 8)) (hp : Pair 8 (allE 8) F F)
     (h : C 8*C 8 < (F.card : ℤ)*F.card) (hi : strong 8 ((allE 8).erase (0,6)))
     (hl : (F.card : ℤ) < 3*(lost (allE 8) (0,6) F F).card) :
@@ -3494,23 +3348,21 @@ lemma at_eight (hw : Short 8 6 (allE 8)) (hp : Pair 8 (allE 8) F F)
   have h6 := lost_col hp (0,6)
   unfold l at h5;omega
 
-set_option maxHeartbeats 900000 in
 lemma norm_data (hn : 7 ≤ n) :
     Short n (n-2) (allE n) ∧ strong n ((allE n).erase (0,n-2)) := by
-  refine ⟨⟨by omega,by omega,fun e he => Or.inl ((mem_allE (by omega)).mp he)⟩,?_⟩
+  refine ⟨⟨by omega,by omega,fun e he => Or.inl ((mem_allE).mp he)⟩,?_⟩
   apply proper_ears hn
   apply erase_ssubset
   have he : ear n (n-1) = (0,n-2) := by rw [ear,if_neg (by omega),if_pos (by omega)]
   rw [← he]
   exact ears_all _ _ (by omega)
 
-set_option maxHeartbeats 900000 in
 lemma full_single_pressure (hn : 7 ≤ n) (hp : Pair n (allE n) F F)
     (h : C n < (F.card : ℤ)) (hd : d ∈ allE n) :
     (F.card : ℤ) < 3*(col F d).card ∧
     (n=8 → 4*(F.card : ℤ) < 9*(col F d).card + 6) ∧
     (9 ≤ n → 4*(F.card : ℤ) < 9*(col F d).card) := by
-  obtain ⟨f,hf,hfd⟩ := turn_ear ((mem_allE (by omega)).mp hd)
+  obtain ⟨f,hf,hfd⟩ := turn_ear ((mem_allE).mp hd)
   have hp' := hf.pair hp
   rw [hf.on_ears (by omega)] at hp'
   obtain ⟨hw,hi⟩ := norm_data hn
@@ -3518,8 +3370,8 @@ lemma full_single_pressure (hn : 7 ≤ n) (hp : Pair n (allE n) F F)
   rw [← hf.move_card F] at hs ⊢
   rw [← hf.col F d,hfd]
   have hx : gain n (allE n) (0,n-2) (move f F) (move f F) 3 2 :=
-    term_gain hw hp' hi (by decide) (by decide) (fun s _ => prof_ratio5 (by omega) s)
-  have hl := force_loss hs (by decide) (by decide) (by decide) (by decide) hx hx
+    term_gain hw hp' hi (fun s _ => prof_ratio5 s (by omega))
+  have hl := force_loss hs hx hx
   have hc := lost_col hp' (0,n-2)
   refine ⟨by omega,?_,?_⟩
   · intro he
@@ -3528,26 +3380,25 @@ lemma full_single_pressure (hn : 7 ≤ n) (hp : Pair n (allE n) F F)
     exact at_eight hw hp' hs hi (by omega)
   intro hn'
   have hx' : gain n (allE n) (0,n-2) (move f F) (move f F) 9 5 :=
-    term_gain hw hp' hi (by decide) (by decide) (fun s _ => prof_ratio14 (by omega) s)
-  have := force_loss hs (by decide) (by decide) (by decide) (by decide) hx' hx'
+    term_gain hw hp' hi (fun s _ => prof_ratio14 (by omega) s)
+  have := force_loss hs hx' hx'
   omega
 
-set_option maxHeartbeats 900000 in
 lemma full_pressure (hn : 11 ≤ n) (hp : Pair n (allE n) F G)
     (h : C n*C n < (F.card : ℤ)*G.card) (hd : d ∈ allE n) :
     (F.card : ℤ) < 2*(col F d).card := by
-  obtain ⟨f,hf,hfd⟩ := turn_ear ((mem_allE (by omega)).mp hd)
+  obtain ⟨f,hf,hfd⟩ := turn_ear ((mem_allE).mp hd)
   have hp' := hf.pair hp
   rw [hf.on_ears (by omega)] at hp'
   obtain ⟨hw,hi⟩ := norm_data (show 7 ≤ n by omega)
   rw [← hf.move_card F, ← hf.move_card G] at h
   have hx : gain n (allE n) (0,n-2) (move f F) (move f G) 2 1 :=
-    term_gain hw hp' hi (by decide) (by decide) (fun s _ => by
-      simpa using prof_ratio3 (k:=n-2) (by omega) s)
+    term_gain hw hp' hi (fun s _ => by
+      simpa using prof_ratio3 (k:=n-2) s)
   have hy : gain n (allE n) (0,n-2) (move f G) (move f F) 2 1 :=
-    term_gain hw hp'.flip hi (by decide) (by decide) (fun s _ => by
-      simpa using prof_ratio3 (k:=n-2) (by omega) s)
-  have hl := force_loss h (by decide) (by decide) (by decide) (by decide) hx hy
+    term_gain hw hp'.flip hi (fun s _ => by
+      simpa using prof_ratio3 (k:=n-2) s)
+  have hl := force_loss h hx hy
   have hc := lost_col hp' (0,n-2)
   rw [← hf.move_card F, ← hf.col F d, hfd]
   omega
@@ -3561,17 +3412,16 @@ def peak (n k : ℕ) (F : Fam) : Fam :=
 
 variable {n k : ℕ} {T : Tr} {F : Fam}
 
-lemma row_le_half (hn : 5 ≤ n) (ht : T ∈ tr n) : 2*row T (allE n) ≤ n := by
+lemma row_le_half (ht : T ∈ tr n) (hn : 5 ≤ n := by omega) : 2*row T (allE n) ≤ n := by
   have hh := tip_bound (show 4 ≤ n by omega) (mem_tr.mp ht).2.2
   rw [tips_count hn] at hh
   unfold row;omega
 
-set_option maxHeartbeats 900000 in
 lemma two_ears (hn : 5 ≤ n) (ht : T ∈ tr n) : 2 ≤ row T (allE n) := by
   have hT := mem_tr.mp ht
-  obtain ⟨j,h1,h2,h3⟩ := triang_ear (by omega) hT
+  obtain ⟨j,h1,h2,h3⟩ := triang_ear hT
   obtain ⟨f,hf,he⟩ := turn_ear (isEar_ear (show 4 ≤ n by omega) (show j<n by omega))
-  obtain ⟨i,hi,hi',he'⟩ := triang_ear (by omega) (hf.tri T hT)
+  obtain ⟨i,hi,hi',he'⟩ := triang_ear (hf.tri T hT)
   have hneq : ear n i ≠ f (ear n j) := by
     rw [he,ear,if_neg (by omega),if_neg (by omega)]
     simp only [ne_eq,Prod.mk.injEq]
@@ -3587,20 +3437,18 @@ lemma two_ears (hn : 5 ≤ n) (ht : T ∈ tr n) : 2 ≤ row T (allE n) := by
   rw [← hf.row hn]
   unfold row;omega
 
-set_option maxHeartbeats 900000 in
-lemma peak_sum (hn : 5 ≤ n) (hk : n ≤ 2*k+1) (hf : F ⊆ tr n) :
+lemma peak_sum (hf : F ⊆ tr n) (hn : 5 ≤ n := by decide) (hk : n ≤ 2*k+1 := by decide) :
     ∑ T ∈ F, row T (allE n) ≤ ((k:ℤ)-1)*F.card + (peak n k F).card := by
   have hh : ∑ T ∈ F, row T (allE n) ≤
       ∑ T ∈ F, (((k:ℤ)-1) + if row T (allE n) = k then (1:ℤ) else 0) := by
     apply sum_le_sum
     intro T ht
-    have := row_le_half hn (hf ht)
+    have := row_le_half (hf ht) hn
     split <;> omega
   rw [sum_add_distrib,sum_const,nsmul_eq_mul,← sum_filter,sum_const,nsmul_eq_mul,mul_one,
     mul_comm (F.card : ℤ)] at hh
   exact hh
 
-set_option maxHeartbeats 900000 in
 lemma peak7_count : (peak 7 3 (tr 7)).card ≤ 14 := by
   have h : ∑ T ∈ tr 7, ((2:ℤ) + if row T (allE 7) = 3 then 1 else 0) ≤
       ∑ T ∈ tr 7, row T (allE 7) := by
@@ -3615,7 +3463,7 @@ lemma peak7_count : (peak 7 3 (tr 7)).card ≤ 14 := by
         apply sum_congr rfl
         intro d hd
         have h1 : col (tr 7) d = fibre 7 {d} := by ext; simp [col]
-        rw [h1,count_single (by decide) ((mem_allE (by decide)).mp hd)]
+        rw [h1,count_single ((mem_allE (by decide)).mp hd) (by decide)]
         simp only [catalan_eq_centralBinom_div]
         decide +kernel
       _ = _ := by rw [sum_const,nsmul_eq_mul,allE_card (by decide)]; decide
@@ -3627,7 +3475,6 @@ lemma peak7_count : (peak 7 3 (tr 7)).card ≤ 14 := by
   norm_num at h ⊢
   omega
 
-set_option maxHeartbeats 900000 in
 lemma seven_peak (hp : Pair 7 (allE 7) F F) : (peak 7 3 F).card ≤ 7 := by
   let A := peak 7 3 F
   let f := rot 7
@@ -3661,7 +3508,6 @@ section
 
 variable {n k : ℕ} {T V : Tr} {F : Fam}
 
-set_option maxHeartbeats 900000 in
 lemma alternate_peak (hn : 5 ≤ n) (he : n=2*k) (ht : T ∈ tr n)
     (h : row T (allE n) = k) {i : ℕ} (hi : i < n) :
     ear n (nxt n i) ∈ T ↔ ear n i ∉ T := by
@@ -3677,7 +3523,7 @@ lemma alternate_peak (hn : 5 ≤ n) (he : n=2*k) (ht : T ∈ tr n)
     omega
   have h1 : ∀ j < n, ear n j ∈ T → ear n (nxt n j) ∉ T := by
     intro j hj hjt hh'
-    exact ht' _ hjt _ hh' (touching_nxt (by omega) hj)
+    exact ht' _ hjt _ hh' (touching_nxt hj)
   have hd : Disjoint A B := by
     apply disjoint_left.mpr
     intro x hx hy
@@ -3700,7 +3546,6 @@ lemma alternate_peak (hn : 5 ≤ n) (he : n=2*k) (ht : T ∈ tr n)
   have hh' := nxt_inj (mem_tips.mp hj).1 hi hji
   exact False.elim (hx (hh' ▸ (mem_tips.mp hj).2))
 
-set_option maxHeartbeats 900000 in
 lemma peak_same (hn : 5 ≤ n) (he : n=2*k) (hp : Pair n (allE n) F F)
     (ht : T ∈ peak n k F) (hv : V ∈ peak n k F) : T ∩ allE n ⊆ V := by
   obtain ⟨ht1,ht2⟩ := mem_filter.mp ht
@@ -3718,8 +3563,7 @@ lemma peak_same (hn : 5 ≤ n) (he : n=2*k) (hp : Pair n (allE n) F F)
   obtain ⟨j,hj,rfl⟩ := mem_image.mp hE
   exact (nxt_full h1 h0 j (mem_range.mp hj)).mp hET
 
-set_option maxHeartbeats 900000 in
-lemma peak_even (hn : 5 ≤ n) (he : n=2*k) (hp : Pair n (allE n) F F) :
+lemma peak_even (he : n=2*k) (hp : Pair n (allE n) F F) (hn : 5 ≤ n := by decide) :
     ((peak n k F).card : ℤ) ≤ cat (n-2-k) := by
   by_cases hh : (peak n k F).Nonempty
   · obtain ⟨T,ht⟩ := hh
@@ -3728,14 +3572,14 @@ lemma peak_even (hn : 5 ≤ n) (he : n=2*k) (hp : Pair n (allE n) F F) :
       exact mem_fibre.mpr ⟨mem_tr.mp (hp.left (mem_filter.mp hv).1),peak_same hn he hp ht hv⟩
     have hc : clean n (T ∩ allE n) := by
       have hT := mem_tr.mp (hp.left (mem_filter.mp ht).1)
-      exact ⟨fun d hd => (mem_allE (by omega)).mp (mem_inter.mp hd).2, fun _ hd _ he' =>
+      exact ⟨fun d hd => (mem_allE).mp (mem_inter.mp hd).2, fun _ hd _ he' =>
         hT.2.2 _ (mem_inter.mp hd).1 _ (mem_inter.mp he').1⟩
     have hh' := card_le_card hs
     have hsize : (T ∩ allE n).card = k := by
       have ht' := (mem_filter.mp ht).2
       unfold row at ht'
       omega
-    rw [clean_count (by omega) hc,hsize] at hh'
+    rw [clean_count hc,hsize] at hh'
     exact_mod_cast hh'
   rw [not_nonempty_iff_eq_empty.mp hh,card_empty,Nat.cast_zero]
   exact (cat_pos _).le
@@ -3750,40 +3594,36 @@ def mass (n : ℕ) (F : Fam) : ℤ := ∑ T ∈ F, row T (allE n)
 
 variable {n : ℕ} {F G : Fam} {p q u : ℤ}
 
-set_option maxHeartbeats 900000 in
 lemma mass_gt (hn : 7 ≤ n)
     (h : ∀ d ∈ allE n, p < q*(col F d).card+u) :
     (n:ℤ)*p < q*mass n F + n*u := by
-  have h0 : (allE n).Nonempty := card_pos.mp (by rw [allE_card (by omega)]; omega)
+  have h0 : (allE n).Nonempty := card_pos.mp (by rw [allE_card]; omega)
   have hh := sum_lt_sum_of_nonempty h0 h
   rw [sum_add_distrib,← mul_sum,sum_const,sum_const,nsmul_eq_mul,nsmul_eq_mul,
-    allE_card (by omega),← first_count] at hh
+    allE_card,← first_count] at hh
   exact hh
 
-set_option maxHeartbeats 900000 in
 lemma mass_le (hn : 7 ≤ n) (hf : F ⊆ tr n) {k : ℤ} (hk : n ≤ 2*k+1) :
     mass n F ≤ k*(F.card : ℤ) := by
   have hh : ∑ T ∈ F, row T (allE n) ≤ ∑ _ ∈ F, k := by
     apply sum_le_sum
     intro T ht
-    have := row_le_half (by omega) (hf ht)
+    have := row_le_half (hf ht)
     omega
   rw [sum_const,nsmul_eq_mul,mul_comm] at hh
   exact hh
 
-set_option maxHeartbeats 900000 in
 lemma big_ears (hn : 11 ≤ n) : strong n (allE n) := by
   apply strong_inductive
   intro F G hp _ h
   have h1 := mass_gt (show 7 ≤ n by omega) (F:=F) (p:=F.card) (q:=2) (u:=0)
     (fun d hd => by simpa using full_pressure hn hp h hd)
   have h2 : ∑ T ∈ F, 2 * row T (allE n) ≤ ∑ _ ∈ F, (n:ℤ) :=
-    sum_le_sum fun _ ht => row_le_half (by omega) (hp.left ht)
+    sum_le_sum fun _ ht => row_le_half (hp.left ht)
   rw [← mul_sum,sum_const,nsmul_eq_mul,mul_comm (F.card : ℤ)] at h2
   unfold mass at h1
   linarith only [h1,h2]
 
-set_option maxHeartbeats 900000 in
 lemma full_ears (hn : 7 ≤ n) : single n (allE n) := by
   by_cases hb : 11 ≤ n
   · exact (big_ears hb).single
@@ -3800,15 +3640,15 @@ lemma full_ears (hn : 7 ≤ n) : single n (allE n) := by
       rw [sum_const,nsmul_eq_mul,allE_card (by decide),← first_count] at hh
       exact hh
     have h2 : mass 7 G ≤ 2*G.card + (peak 7 3 G).card :=
-      by simpa [mass] using peak_sum (k:=3) (n:=7) (by decide) (by decide) hp.left
+      by simpa [mass] using peak_sum (k:=3) (n:=7) hp.left
     have h3 := seven_peak hp
     rw [show C 7 = 14 by simp only [C,catalan_eq_centralBinom_div];decide +kernel] at h
     omega
   · have h1 := mass_gt hn (F:=G) (p:=4*(G.card : ℤ)) (q:=9) (u:=6)
       (fun d hd => (hc d hd).2.1 rfl)
     have h2 : mass 8 G ≤ 3*G.card + (peak 8 4 G).card :=
-      by simpa [mass] using peak_sum (k:=4) (n:=8) (by decide) (by decide) hp.left
-    have h3 := peak_even (n:=8) (k:=4) (by decide) rfl hp
+      by simpa [mass] using peak_sum (k:=4) (n:=8) hp.left
+    have h3 := peak_even (n:=8) (k:=4) rfl hp
     rw [show cat (8-2-4) = 2 by exact_mod_cast catalan_two] at h3
     rw [show C 8 = 42 from cat5] at h
     omega
@@ -3819,8 +3659,8 @@ lemma full_ears (hn : 7 ≤ n) : single n (allE n) := by
   · have h1 := mass_gt hn (F:=G) (p:=4*(G.card : ℤ)) (q:=9) (u:=0)
       (fun d hd => by simpa using (hc d hd).2.2 (by decide))
     have h2 : mass 10 G ≤ 4*G.card + (peak 10 5 G).card :=
-      by simpa [mass] using peak_sum (k:=5) (n:=10) (by decide) (by decide) hp.left
-    have h3 := peak_even (n:=10) (k:=5) (by decide) rfl hp
+      by simpa [mass] using peak_sum (k:=5) (n:=10) hp.left
+    have h3 := peak_even (n:=10) (k:=5) rfl hp
     rw [show cat (10-2-5) = 5 by exact_mod_cast catalan_three] at h3
     rw [show C 10 = 429 by simp only [C,catalan_eq_centralBinom_div];decide +kernel] at h
     omega
@@ -3839,7 +3679,6 @@ def longOnly (n : ℕ) (W : Tr) : Prop := ∀ d ∈ W, isEar n d ∨ 6 ≤ len n
 
 variable {n : ℕ} {W : Tr}
 
-set_option maxHeartbeats 900000 in
 lemma choose_cut (hn : 7 ≤ n) (hw : Pool n W) (h : W ≠ allE n) :
     ∃ f k, Spin n f ∧ Short n k (W.image f) ∧ earsIn n (W.image f) ∧
       2*k ≤ n ∧ (0,k) ∈ W.image f ∧ Pool n ((W.image f).erase (0,k)) ∧
@@ -3849,7 +3688,7 @@ lemma choose_cut (hn : 7 ≤ n) (hw : Pool n W) (h : W ≠ allE n) :
   obtain ⟨d,hd,hmin⟩ := exists_min_image B (len n) hB
   obtain ⟨hdw,hde⟩ := mem_sdiff.mp hd
   have hD := hw.diag d hdw
-  have hne : ¬ isEar n d := mt (mem_allE (by omega)).mpr hde
+  have hne : ¬ isEar n d := mt (mem_allE).mpr hde
   have hk : 3 ≤ len n d ∧ 2*len n d ≤ n := by
     rw [ear_len hD] at hne
     unfold len at hne ⊢
@@ -3865,7 +3704,7 @@ lemma choose_cut (hn : 7 ≤ n) (hw : Pool n W) (h : W ≠ allE n) :
     obtain ⟨x,hx,rfl⟩ := mem_image.mp he
     rw [ear_len (hf.diag _ (hw.diag _ hx)),hf.dist _ (hw.diag _ hx)]
     by_cases ht : x ∈ allE n
-    · exact Or.inl ((ear_len (hw.diag _ hx)).mp ((mem_allE (by omega)).mp ht))
+    · exact Or.inl ((ear_len (hw.diag _ hx)).mp ((mem_allE).mp ht))
     exact Or.inr (hmin x (mem_sdiff.mpr ⟨hx,ht⟩))
   refine ⟨f,len n d,hf,⟨hk.1,by omega,?_⟩,fun i hi => hsub (ears_all _ i hi),
     hk.2,hmem,⟨?_,?_⟩,?_,?_⟩
@@ -3875,7 +3714,7 @@ lemma choose_cut (hn : 7 ≤ n) (hw : Pool n W) (h : W ≠ allE n) :
     refine mem_erase.mpr ⟨?_,hsub he⟩
     intro heq
     rw [heq,← hfd] at he
-    have h1 := (mem_allE (by omega)).mp he
+    have h1 := (mem_allE).mp he
     rw [ear_len (hf.diag _ hD),hf.dist _ hD] at h1
     omega
   · intro e he
@@ -3886,7 +3725,6 @@ lemma choose_cut (hn : 7 ≤ n) (hw : Pool n W) (h : W ≠ allE n) :
   · intro hl
     exact (hl d hdw).resolve_left hne
 
-set_option maxHeartbeats 900000 in
 lemma eliminate (hn : 7 ≤ n) (hw : Pool n W) :
     single n W ∧ (11 ≤ n → longOnly n W → strong n W) := by
   suffices h : ∀ m (R : Tr), R.card ≤ m → Pool n R →
@@ -3896,7 +3734,7 @@ lemma eliminate (hn : 7 ≤ n) (hw : Pool n W) :
   | zero =>
     intro R hr hR
     have := card_le_card hR.ears
-    rw [allE_card (by omega)] at this
+    rw [allE_card] at this
     omega
   | succ m ih =>
     intro R hr hR
@@ -3913,7 +3751,6 @@ lemma eliminate (hn : 7 ≤ n) (hw : Pool n W) :
       exact ⟨hh.single, fun _ _ => hh⟩
     exact ⟨hf.single (short_remove hs he (by omega) h1),fun _ hL => False.elim (h6 (hl' hL))⟩
 
-set_option maxHeartbeats 900000 in
 lemma kalai (hn : 7 ≤ n) (F : Fam) (hf : ∀ T ∈ F, IsTriangulation n T)
     (hm : ∀ T ∈ F, ∀ V ∈ F, (T ∩ V).Nonempty) :
     F.card ≤ catalan (n-3) := by
@@ -3922,7 +3759,7 @@ lemma kalai (hn : 7 ≤ n) (F : Fam) (hf : ∀ T ∈ F, IsTriangulation n T)
     mem_filter.mpr ⟨mem_product.mpr ⟨mem_range.mpr (hd.1.trans hd.2.1),
       mem_range.mpr hd.2.1⟩,hd⟩
   have hw : Pool n R :=
-    ⟨fun _ hd => hR _ ((mem_allE (by omega)).mp hd).1, fun _ hd => (mem_filter.mp hd).2⟩
+    ⟨fun _ hd => hR _ ((mem_allE).mp hd).1, fun _ hd => (mem_filter.mp hd).2⟩
   have hh : mix R F F := by
     intro T ht V hv
     obtain ⟨d,hd⟩ := hm T ht V hv

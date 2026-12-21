@@ -1,112 +1,32 @@
 import OMAReductions.R_oeis_a223174_R1
+open Bool (and_eq_true or_eq_true)
+open List (mem_cons not_mem_nil)
+open Nat
 
 private def primesLeB0 : List ℕ := [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103, 107, 109, 113, 127, 131, 137, 139, 149, 151, 157, 163, 167, 173]
 private lemma primesLeB0_prime : ∀ p ∈ primesLeB0, p.Prime := by
-  intro p hp; simp only [primesLeB0, List.mem_cons, List.not_mem_nil, or_false] at hp
+  intro p hp; simp only [primesLeB0, mem_cons, not_mem_nil, or_false] at hp
   rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
+  all_goals norm_num
 private def primesLeB1 : List ℕ := [179, 181, 191, 193, 197, 199]
 private lemma primesLeB1_prime : ∀ p ∈ primesLeB1, p.Prime := by
-  intro p hp; simp only [primesLeB1, List.mem_cons, List.not_mem_nil, or_false] at hp
+  intro p hp; simp only [primesLeB1, mem_cons, not_mem_nil, or_false] at hp
   rcases hp with rfl | rfl | rfl | rfl | rfl | rfl
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
+  all_goals norm_num
 private def inPrimesLeB (n : ℕ) : Bool := primesLeB0.contains n || primesLeB1.contains n
 private lemma inPrimesLeB_prime {n : ℕ} (h : inPrimesLeB n = true) : n.Prime := by
-  simp only [inPrimesLeB, Bool.or_eq_true, List.contains_eq_mem, decide_eq_true_eq] at h
+  simp only [inPrimesLeB, or_eq_true, List.contains_eq_mem, decide_eq_true_eq] at h
   rcases h with h0 | h1
   · exact primesLeB0_prime n h0
   · exact primesLeB1_prime n h1
 private def goodQ0 : List ℕ := [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103, 107, 109, 113, 127, 131, 137, 139, 149, 151, 157, 163, 181, 199]
 private lemma goodQ0_prime : ∀ q ∈ goodQ0, q.Prime := by
-  intro q hq; simp only [goodQ0, List.mem_cons, List.not_mem_nil, or_false] at hq
+  intro q hq; simp only [goodQ0, mem_cons, not_mem_nil, or_false] at hq
   rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
+  all_goals norm_num
 private def isGoodQ (q : ℕ) : Bool := goodQ0.contains q
 private lemma isGoodQ_prime {q : ℕ} (h : isGoodQ q = true) : q.Prime := by
-  simp only [isGoodQ, Bool.or_eq_true, List.contains_eq_mem, decide_eq_true_eq] at h
+  simp only [isGoodQ, or_eq_true, List.contains_eq_mem, decide_eq_true_eq] at h
   exact goodQ0_prime q h
 
 private def checkRange (start : ℕ) : ℕ → Bool
@@ -117,12 +37,12 @@ private lemma checkRange_sound (start : ℕ) :
     ∀ k : ℕ, checkRange start k = true → ∀ d : ℕ, start ≤ d → d < start + k → ∃ q, (q ∈ primesLeB0 ∨ q ∈ primesLeB1) ∧ q ∣ d
   | 0, _, d, h1, h2 => by omega
   | k + 1, h, d, h1, h2 => by
-    simp only [checkRange, Bool.and_eq_true, Bool.or_eq_true, List.any_eq_true, beq_iff_eq] at h
+    simp only [checkRange, and_eq_true, or_eq_true, List.any_eq_true, beq_iff_eq] at h
     by_cases heq : d = start + k
     · subst heq
       rcases h.1 with ⟨q, hqm, hmod⟩ | ⟨q, hqm, hmod⟩
-      · exact ⟨q, Or.inl hqm, Nat.dvd_of_mod_eq_zero hmod⟩
-      · exact ⟨q, Or.inr hqm, Nat.dvd_of_mod_eq_zero hmod⟩
+      · exact ⟨q, Or.inl hqm, dvd_of_mod_eq_zero hmod⟩
+      · exact ⟨q, Or.inr hqm, dvd_of_mod_eq_zero hmod⟩
     · exact checkRange_sound start k h.2 d h1 (by omega)
 
 private lemma primorialB_covers : ∀ d : ℕ, 2 ≤ d → d ≤ 200 → ∃ q, (q ∈ primesLeB0 ∨ q ∈ primesLeB1) ∧ q ∣ d := by
@@ -134,19 +54,19 @@ private lemma primorialB_covers : ∀ d : ℕ, 2 ≤ d → d ≤ 200 → ∃ q, 
 
 private lemma isPrimeFast_sound {n : ℕ} (h : (inPrimesLeB n || (200 < n && n < 40401 && (primesLeB0.all (fun q => n % q != 0) && primesLeB1.all (fun q => n % q != 0)))) = true) :
     n.Prime := by
-  simp only [Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at h
+  simp only [or_eq_true, and_eq_true, decide_eq_true_eq, beq_iff_eq] at h
   rcases h with hmem | ⟨⟨hlo, hhi⟩, hgcd⟩
   · exact inPrimesLeB_prime hmem
   · by_contra hnp
     have hn1 : n ≠ 1 := by omega
     have hn0 : 0 < n := by omega
-    have hmin_prime : n.minFac.Prime := Nat.minFac_prime hn1
-    have hmin_sq : n.minFac ^ 2 ≤ n := Nat.minFac_sq_le_self hn0 hnp
+    have hmin_prime : n.minFac.Prime := minFac_prime hn1
+    have hmin_sq : n.minFac ^ 2 ≤ n := minFac_sq_le_self hn0 hnp
     have hmin_le : n.minFac ≤ 200 := by nlinarith
     rcases primorialB_covers n.minFac hmin_prime.two_le hmin_le with ⟨q, hqm, hqdvd⟩
-    have hq_dvd_n : q ∣ n := hqdvd.trans (Nat.minFac_dvd n)
-    have hmod0 : n % q = 0 := Nat.dvd_iff_mod_eq_zero.mp hq_dvd_n
-    simp only [Bool.and_eq_true, List.all_eq_true, bne_iff_ne, ne_eq] at hgcd
+    have hq_dvd_n : q ∣ n := hqdvd.trans (minFac_dvd n)
+    have hmod0 : n % q = 0 := dvd_iff_mod_eq_zero.1 hq_dvd_n
+    simp only [and_eq_true, List.all_eq_true, bne_iff_ne, ne_eq] at hgcd
     rcases hqm with hqm | hqm
     · exact hgcd.1 q hqm hmod0
     · exact hgcd.2 q hqm hmod0
@@ -165,1234 +85,823 @@ private lemma checkOddWits_sound :
         ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q
   | _, [], _, _, m, _, h1, h2 => by simp at h2; omega
   | start, q :: qs, hst, h, m, hm, h1, h2 => by
-    simp only [checkOddWits, Bool.and_eq_true, decide_eq_true_eq] at h
+    simp only [checkOddWits, and_eq_true, decide_eq_true_eq] at h
     by_cases heq : m = start
     · subst heq
       obtain ⟨⟨⟨hqg, hlt⟩, hpb⟩, _⟩ := h
       exact ⟨m - 8 * q, q, isPrimeFast_sound hpb, isGoodQ_prime hqg, by omega⟩
     · exact checkOddWits_sound (start + 2) qs (by omega) h.2 m hm (by omega) (by simp at h2; omega)
 
-private def wits0 : List ℕ := [5, 2, 3, 2, 2, 3, 2, 3, 3, 2, 3, 7, 2, 2, 7, 5, 2, 3, 2, 2, 3, 5, 2, 3, 2, 5, 3, 2, 3, 7, 5, 2, 7, 2, 2, 3, 2, 2, 3, 2, 3, 3, 7, 3, 7, 5, 2, 7, 2, 5]
-private lemma chunk0 : ∀ m : ℕ, m % 2 = 1 → 51 ≤ m → m < 151 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 51 wits0 (by omega) rfl
-private def wits1 : List ℕ := [3, 2, 2, 7, 7, 3, 3, 2, 2, 7, 5, 2, 3, 5, 2, 3, 2, 11, 3, 2, 3, 7, 2, 2, 19, 11, 3, 3, 2, 2, 13, 2, 2, 3, 5, 3, 3, 11, 2, 7, 5, 5, 3, 5, 2, 13, 2, 2, 3, 2]
-private lemma chunk1 : ∀ m : ℕ, m % 2 = 1 → 151 ≤ m → m < 251 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 151 wits1 (by omega) rfl
-private def wits2 : List ℕ := [3, 3, 2, 2, 19, 11, 3, 3, 2, 5, 13, 2, 3, 13, 2, 3, 7, 2, 2, 7, 5, 2, 3, 2, 2, 3, 5, 3, 3, 2, 5, 7, 11, 3, 7, 5, 2, 7, 2, 2, 3, 2, 3, 3, 7, 3, 13, 11, 2, 7]
-private lemma chunk2 : ∀ m : ℕ, m % 2 = 1 → 251 ≤ m → m < 351 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 251 wits2 (by omega) rfl
-private def wits3 : List ℕ := [5, 2, 3, 5, 11, 3, 2, 2, 7, 2, 3, 3, 2, 3, 19, 11, 2, 13, 5, 2, 3, 5, 2, 3, 2, 11, 3, 2, 3, 7, 13, 2, 7, 2, 5, 3, 5, 2, 31, 5, 29, 3, 2, 2, 7, 5, 3, 3, 2, 2]
-private lemma chunk3 : ∀ m : ℕ, m % 2 = 1 → 351 ≤ m → m < 451 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 351 wits3 (by omega) rfl
-private def wits4 : List ℕ := [13, 7, 2, 3, 2, 5, 3, 2, 3, 19, 5, 2, 7, 2, 2, 3, 2, 3, 3, 5, 3, 13, 2, 5, 7, 5, 2, 7, 2, 11, 3, 7, 2, 7, 2, 11, 3, 2, 3, 31, 5, 3, 7, 2, 2, 19, 5, 3, 3, 5]
-private lemma chunk4 : ∀ m : ℕ, m % 2 = 1 → 451 ≤ m → m < 551 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 451 wits4 (by omega) rfl
-private def wits5 : List ℕ := [11, 13, 7, 2, 7, 5, 2, 3, 11, 17, 3, 2, 11, 7, 2, 3, 13, 2, 2, 37, 11, 2, 3, 5, 17, 3, 2, 23, 13, 2, 3, 7, 2, 2, 7, 29, 2, 3, 5, 2, 3, 2, 2, 3, 5, 3, 3, 11, 2, 7]
-private lemma chunk5 : ∀ m : ℕ, m % 2 = 1 → 551 ≤ m → m < 651 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 551 wits5 (by omega) rfl
-private def wits6 : List ℕ := [11, 5, 3, 2, 2, 13, 2, 3, 3, 2, 3, 7, 2, 2, 31, 5, 3, 3, 5, 2, 13, 2, 11, 3, 2, 3, 7, 11, 2, 7, 13, 5, 3, 2, 11, 13, 5, 2, 31, 7, 5, 3, 2, 17, 7, 5, 2, 13, 7, 2]
-private lemma chunk6 : ∀ m : ℕ, m % 2 = 1 → 651 ≤ m → m < 751 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 651 wits6 (by omega) rfl
-private def wits7 : List ℕ := [3, 17, 2, 3, 2, 11, 3, 7, 2, 19, 11, 2, 3, 2, 5, 3, 5, 2, 13, 2, 5, 3, 7, 3, 7, 5, 2, 13, 7, 5, 3, 2, 11, 7, 17, 3, 13, 2, 2, 7, 11, 3, 3, 2, 2, 31, 2, 2, 3, 5]
-private lemma chunk7 : ∀ m : ℕ, m % 2 = 1 → 751 ≤ m → m < 851 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 751 wits7 (by omega) rfl
-private def wits8 : List ℕ := [3, 3, 2, 11, 37, 5, 3, 7, 5, 2, 19, 2, 2, 3, 2, 3, 3, 7, 3, 31, 13, 2, 7, 2, 2, 3, 2, 3, 3, 7, 3, 7, 7, 5, 7, 5, 2, 13, 2, 41, 3, 7, 2, 7, 7, 11, 3, 2, 5, 19]
-private lemma chunk8 : ∀ m : ℕ, m % 2 = 1 → 851 ≤ m → m < 951 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 851 wits8 (by omega) rfl
-private def wits9 : List ℕ := [5, 2, 37, 2, 5, 3, 2, 3, 7, 2, 3, 19, 7, 3, 19, 5, 2, 7, 2, 17, 3, 2, 3, 7, 2, 3, 7, 19, 2, 7, 5, 2, 3, 5, 17, 3, 5, 2, 7, 2, 5, 3, 2, 2, 7, 11, 3, 3, 2, 2]
-private lemma chunk9 : ∀ m : ℕ, m % 2 = 1 → 951 ≤ m → m < 1051 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 951 wits9 (by omega) rfl
-private def wits10 : List ℕ := [13, 5, 2, 3, 5, 5, 3, 2, 2, 7, 5, 3, 3, 2, 2, 13, 17, 2, 3, 5, 5, 3, 7, 11, 19, 5, 2, 7, 2, 2, 3, 2, 3, 3, 2, 3, 13, 2, 3, 19, 5, 2, 13, 5, 2, 3, 5, 2, 3, 5]
-private lemma chunk10 : ∀ m : ℕ, m % 2 = 1 → 1051 ≤ m → m < 1151 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 1051 wits10 (by omega) rfl
-private def wits11 : List ℕ := [11, 3, 13, 5, 7, 19, 5, 7, 2, 2, 19, 7, 3, 3, 2, 11, 19, 7, 2, 31, 5, 5, 3, 2, 17, 13, 2, 3, 7, 2, 3, 13, 19, 2, 7, 5, 17, 3, 5, 2, 31, 2, 23, 3, 2, 3, 7, 2, 2, 7]
-private lemma chunk11 : ∀ m : ℕ, m % 2 = 1 → 1151 ≤ m → m < 1251 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 1151 wits11 (by omega) rfl
-private def wits12 : List ℕ := [11, 2, 3, 5, 11, 3, 5, 2, 13, 5, 5, 3, 2, 5, 7, 11, 3, 7, 7, 5, 13, 2, 2, 13, 2, 3, 3, 2, 2, 31, 11, 2, 3, 2, 2, 3, 2, 3, 3, 5, 3, 7, 2, 2, 7, 5, 2, 3, 5, 17]
-private lemma chunk12 : ∀ m : ℕ, m % 2 = 1 → 1251 ≤ m → m < 1351 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 1251 wits12 (by omega) rfl
-private def wits13 : List ℕ := [3, 7, 23, 7, 5, 5, 7, 11, 5, 19, 11, 17, 7, 2, 11, 13, 2, 3, 13, 2, 3, 13, 11, 2, 31, 5, 29, 3, 5, 11, 13, 5, 2, 7, 17, 5, 3, 2, 17, 7, 13, 3, 19, 7, 2, 19, 2, 2, 3, 2]
-private lemma chunk13 : ∀ m : ℕ, m % 2 = 1 → 1351 ≤ m → m < 1451 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 1351 wits13 (by omega) rfl
-private def wits14 : List ℕ := [3, 3, 2, 3, 19, 11, 2, 7, 2, 2, 3, 5, 2, 3, 5, 23, 3, 7, 2, 7, 5, 5, 3, 2, 2, 61, 2, 2, 3, 2, 3, 3, 2, 3, 19, 5, 3, 19, 2, 5, 13, 5, 3, 7, 2, 11, 7, 7, 2, 7]
-private lemma chunk14 : ∀ m : ℕ, m % 2 = 1 → 1451 ≤ m → m < 1551 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 1451 wits14 (by omega) rfl
-private def wits15 : List ℕ := [5, 29, 3, 13, 2, 19, 5, 2, 3, 2, 5, 3, 2, 3, 7, 11, 2, 13, 2, 5, 3, 5, 2, 13, 2, 59, 3, 7, 3, 7, 5, 2, 7, 2, 5, 3, 2, 2, 7, 2, 3, 3, 2, 2, 7, 5, 2, 3, 5, 5]
-private lemma chunk15 : ∀ m : ℕ, m % 2 = 1 → 1551 ≤ m → m < 1651 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 1551 wits15 (by omega) rfl
-private def wits16 : List ℕ := [3, 2, 11, 7, 5, 3, 7, 7, 5, 7, 11, 2, 7, 5, 2, 3, 2, 2, 3, 11, 3, 3, 11, 5, 31, 11, 5, 13, 5, 2, 13, 2, 2, 3, 7, 3, 3, 2, 23, 31, 13, 3, 19, 2, 2, 13, 17, 3, 3, 2]
-private lemma chunk16 : ∀ m : ℕ, m % 2 = 1 → 1651 ≤ m → m < 1751 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 1651 wits16 (by omega) rfl
-private def wits17 : List ℕ := [11, 7, 7, 2, 19, 5, 2, 3, 13, 2, 3, 5, 2, 3, 7, 5, 3, 11, 5, 7, 23, 2, 37, 7, 2, 3, 2, 2, 3, 7, 3, 3, 7, 2, 19, 11, 5, 3, 2, 5, 31, 7, 3, 13, 2, 5, 7, 7, 2, 19]
-private lemma chunk17 : ∀ m : ℕ, m % 2 = 1 → 1751 ≤ m → m < 1851 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 1751 wits17 (by omega) rfl
-private def wits18 : List ℕ := [5, 23, 3, 7, 17, 19, 2, 11, 7, 17, 3, 19, 11, 2, 7, 13, 2, 3, 2, 2, 3, 2, 2, 3, 11, 3, 3, 2, 5, 37, 5, 3, 13, 2, 5, 61, 2, 3, 7, 2, 3, 7, 7, 3, 19, 5, 23, 7, 2, 2]
-private lemma chunk18 : ∀ m : ℕ, m % 2 = 1 → 1851 ≤ m → m < 1951 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 1851 wits18 (by omega) rfl
-private def wits19 : List ℕ := [13, 5, 3, 3, 11, 11, 7, 2, 2, 7, 5, 3, 3, 11, 29, 13, 13, 23, 7, 2, 5, 13, 2, 3, 19, 11, 2, 7, 7, 2, 3, 2, 2, 3, 2, 3, 3, 17, 2, 7, 19, 2, 3, 5, 5, 3, 2, 2, 61, 7]
-private lemma chunk19 : ∀ m : ℕ, m % 2 = 1 → 1951 ≤ m → m < 2051 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 1951 wits19 (by omega) rfl
-private def wits20 : List ℕ := [3, 3, 2, 5, 7, 11, 3, 19, 5, 2, 31, 7, 11, 3, 2, 11, 7, 2, 3, 61, 11, 3, 7, 2, 2, 13, 2, 2, 3, 5, 3, 3, 2, 11, 7, 5, 3, 7, 2, 2, 13, 13, 3, 3, 5, 11, 7, 2, 2, 19]
-private lemma chunk20 : ∀ m : ℕ, m % 2 = 1 → 2051 ≤ m → m < 2151 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 2051 wits20 (by omega) rfl
-private def wits21 : List ℕ := [5, 2, 3, 2, 2, 3, 17, 3, 3, 2, 5, 13, 11, 2, 19, 5, 5, 3, 7, 17, 13, 5, 2, 7, 7, 5, 3, 17, 41, 7, 23, 23, 13, 7, 2, 19, 2, 11, 3, 2, 3, 13, 7, 2, 19, 11, 5, 3, 5, 11]
-private lemma chunk21 : ∀ m : ℕ, m % 2 = 1 → 2151 ≤ m → m < 2251 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 2151 wits21 (by omega) rfl
-private def wits22 : List ℕ := [19, 2, 2, 13, 2, 3, 3, 13, 2, 7, 23, 17, 3, 5, 5, 19, 2, 2, 31, 2, 3, 3, 7, 2, 7, 11, 2, 3, 5, 2, 3, 2, 17, 3, 29, 3, 7, 2, 2, 7, 11, 3, 3, 5, 11, 13, 7, 23, 13, 2]
-private lemma chunk22 : ∀ m : ℕ, m % 2 = 1 → 2251 ≤ m → m < 2351 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 2251 wits22 (by omega) rfl
-private def wits23 : List ℕ := [5, 7, 2, 2, 19, 11, 2, 3, 2, 11, 3, 2, 3, 13, 5, 3, 37, 11, 2, 7, 5, 2, 3, 2, 2, 3, 7, 2, 3, 2, 5, 3, 2, 3, 19, 5, 3, 19, 2, 5, 43, 2, 3, 7, 2, 3, 13, 7, 3, 7]
-private lemma chunk23 : ∀ m : ℕ, m % 2 = 1 → 2351 ≤ m → m < 2451 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 2351 wits23 (by omega) rfl
-private def wits24 : List ℕ := [5, 2, 7, 2, 11, 3, 2, 3, 7, 11, 3, 7, 2, 5, 7, 5, 2, 13, 5, 2, 3, 2, 23, 3, 5, 3, 7, 11, 5, 19, 11, 5, 7, 5, 2, 13, 7, 11, 3, 7, 23, 7, 11, 2, 37, 13, 5, 3, 2, 41]
-private lemma chunk24 : ∀ m : ℕ, m % 2 = 1 → 2451 ≤ m → m < 2551 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 2451 wits24 (by omega) rfl
-private def wits25 : List ℕ := [13, 17, 2, 31, 2, 5, 3, 2, 2, 19, 5, 2, 3, 7, 5, 3, 5, 53, 7, 5, 5, 19, 2, 5, 7, 23, 3, 7, 2, 2, 19, 7, 3, 3, 5, 23, 67, 2, 11, 19, 5, 2, 7, 2, 11, 3, 13, 3, 7, 2]
-private lemma chunk25 : ∀ m : ℕ, m % 2 = 1 → 2551 ≤ m → m < 2651 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 2551 wits25 (by omega) rfl
-private def wits26 : List ℕ := [23, 13, 13, 3, 31, 5, 2, 7, 11, 29, 3, 2, 2, 7, 2, 3, 3, 17, 2, 7, 19, 2, 3, 5, 2, 3, 2, 2, 3, 2, 3, 3, 2, 3, 7, 11, 2, 13, 2, 2, 3, 5, 2, 3, 5, 23, 3, 2, 2, 7]
-private lemma chunk26 : ∀ m : ℕ, m % 2 = 1 → 2651 ≤ m → m < 2751 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 2651 wits26 (by omega) rfl
-private def wits27 : List ℕ := [5, 3, 3, 2, 5, 13, 7, 2, 7, 2, 5, 3, 7, 3, 31, 5, 2, 7, 7, 5, 3, 2, 11, 7, 11, 3, 13, 2, 2, 7, 13, 2, 3, 2, 2, 3, 7, 3, 3, 5, 5, 7, 2, 5, 19, 5, 3, 7, 7, 2]
-private lemma chunk27 : ∀ m : ℕ, m % 2 = 1 → 2751 ≤ m → m < 2851 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 2751 wits27 (by omega) rfl
-private def wits28 : List ℕ := [19, 2, 11, 3, 2, 3, 19, 11, 2, 31, 13, 2, 3, 2, 11, 3, 5, 3, 37, 7, 5, 7, 2, 5, 7, 5, 2, 13, 7, 29, 3, 2, 23, 7, 2, 3, 13, 2, 3, 19, 11, 2, 7, 5, 11, 3, 2, 11, 13, 5]
-private lemma chunk28 : ∀ m : ℕ, m % 2 = 1 → 2851 ≤ m → m < 2951 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 2851 wits28 (by omega) rfl
-private def wits29 : List ℕ := [3, 7, 2, 5, 7, 13, 3, 7, 5, 2, 19, 2, 11, 3, 2, 3, 7, 2, 2, 19, 11, 3, 3, 5, 29, 13, 5, 11, 13, 5, 5, 7, 2, 2, 7, 13, 3, 3, 2, 29, 13, 17, 2, 31, 2, 5, 3, 11, 3, 19]
-private lemma chunk29 : ∀ m : ℕ, m % 2 = 1 → 2951 ≤ m → m < 3051 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 2951 wits29 (by omega) rfl
-private def wits30 : List ℕ := [5, 2, 7, 2, 5, 3, 5, 2, 7, 19, 23, 3, 7, 2, 7, 5, 2, 3, 11, 5, 3, 7, 2, 7, 2, 5, 3, 2, 3, 19, 11, 3, 13, 7, 5, 19, 5, 2, 13, 5, 41, 3, 2, 2, 7, 13, 3, 3, 17, 5]
-private lemma chunk30 : ∀ m : ℕ, m % 2 = 1 → 3051 ≤ m → m < 3151 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 3051 wits30 (by omega) rfl
-private def wits31 : List ℕ := [19, 2, 11, 31, 5, 3, 19, 7, 11, 67, 11, 17, 7, 5, 2, 43, 2, 2, 3, 19, 3, 3, 23, 2, 37, 19, 2, 3, 2, 5, 3, 13, 3, 31, 2, 5, 7, 2, 3, 61, 5, 2, 19, 2, 59, 3, 5, 2, 7, 5]
-private lemma chunk31 : ∀ m : ℕ, m % 2 = 1 → 3151 ≤ m → m < 3251 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 3151 wits31 (by omega) rfl
-private def wits32 : List ℕ := [11, 3, 11, 5, 7, 5, 23, 7, 2, 2, 13, 2, 2, 3, 11, 3, 3, 7, 2, 19, 5, 5, 3, 5, 5, 43, 17, 11, 7, 7, 5, 7, 2, 2, 19, 13, 2, 3, 7, 2, 3, 13, 2, 3, 2, 5, 3, 2, 2, 61]
-private lemma chunk32 : ∀ m : ℕ, m % 2 = 1 → 3251 ≤ m → m < 3351 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 3251 wits32 (by omega) rfl
-private def wits33 : List ℕ := [23, 3, 3, 7, 2, 13, 2, 17, 3, 5, 3, 19, 2, 2, 7, 19, 3, 3, 2, 2, 61, 17, 3, 3, 5, 5, 7, 2, 2, 19, 5, 3, 3, 7, 11, 73, 2, 47, 7, 2, 3, 13, 11, 3, 31, 23, 17, 7, 5, 2]
-private lemma chunk33 : ∀ m : ℕ, m % 2 = 1 → 3351 ≤ m → m < 3451 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 3351 wits33 (by omega) rfl
-private def wits34 : List ℕ := [13, 5, 17, 3, 11, 11, 7, 2, 17, 7, 19, 2, 13, 2, 2, 3, 2, 2, 3, 5, 3, 3, 11, 5, 19, 5, 5, 7, 2, 5, 13, 7, 2, 7, 7, 11, 3, 7, 2, 61, 5, 2, 3, 11, 5, 3, 2, 2, 7, 2]
-private lemma chunk34 : ∀ m : ℕ, m % 2 = 1 → 3451 ≤ m → m < 3551 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 3451 wits34 (by omega) rfl
-private def wits35 : List ℕ := [3, 3, 2, 2, 19, 13, 2, 3, 5, 5, 3, 2, 2, 31, 5, 3, 3, 7, 2, 7, 23, 17, 3, 2, 2, 19, 7, 3, 3, 2, 5, 7, 7, 3, 19, 5, 2, 37, 7, 2, 3, 2, 11, 3, 2, 3, 13, 11, 2, 7]
-private lemma chunk35 : ∀ m : ℕ, m % 2 = 1 → 3551 ≤ m → m < 3651 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 3551 wits35 (by omega) rfl
-private def wits36 : List ℕ := [13, 2, 3, 5, 2, 3, 5, 17, 3, 7, 5, 7, 2, 5, 7, 11, 3, 13, 2, 2, 19, 2, 3, 3, 5, 3, 37, 11, 2, 19, 5, 2, 3, 2, 11, 3, 19, 2, 7, 7, 5, 3, 2, 5, 31, 5, 2, 19, 7, 2]
-private lemma chunk36 : ∀ m : ℕ, m % 2 = 1 → 3651 ≤ m → m < 3751 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 3651 wits36 (by omega) rfl
-private def wits37 : List ℕ := [3, 7, 2, 3, 5, 11, 3, 7, 5, 19, 29, 5, 7, 2, 5, 13, 2, 2, 31, 7, 3, 3, 2, 11, 79, 5, 3, 13, 5, 2, 19, 2, 11, 3, 2, 3, 7, 7, 3, 19, 13, 5, 7, 2, 2, 31, 5, 3, 3, 2]
-private lemma chunk37 : ∀ m : ℕ, m % 2 = 1 → 3751 ≤ m → m < 3851 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 3751 wits37 (by omega) rfl
-private def wits38 : List ℕ := [83, 7, 11, 3, 7, 5, 2, 13, 2, 2, 3, 5, 3, 3, 2, 11, 13, 11, 3, 7, 5, 2, 61, 2, 41, 3, 5, 2, 7, 7, 11, 3, 17, 5, 7, 5, 2, 13, 2, 5, 3, 2, 2, 7, 2, 3, 3, 2, 2, 19]
-private lemma chunk38 : ∀ m : ℕ, m % 2 = 1 → 3851 ≤ m → m < 3951 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 3851 wits38 (by omega) rfl
-private def wits39 : List ℕ := [5, 3, 3, 5, 2, 43, 2, 11, 3, 5, 3, 7, 7, 11, 7, 13, 2, 7, 5, 17, 3, 13, 11, 37, 7, 29, 7, 2, 5, 31, 11, 3, 13, 2, 2, 13, 2, 3, 3, 2, 3, 13, 2, 2, 79, 5, 2, 3, 5, 47]
-private lemma chunk39 : ∀ m : ℕ, m % 2 = 1 → 3951 ≤ m → m < 4051 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 3951 wits39 (by omega) rfl
-private def wits40 : List ℕ := [3, 5, 11, 7, 5, 5, 7, 2, 2, 7, 13, 2, 3, 7, 17, 3, 7, 29, 151, 2, 5, 13, 2, 3, 19, 11, 3, 7, 2, 2, 13, 5, 2, 3, 5, 29, 3, 13, 2, 7, 5, 5, 3, 11, 5, 19, 2, 2, 7, 2]
-private lemma chunk40 : ∀ m : ℕ, m % 2 = 1 → 4051 ≤ m → m < 4151 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 4051 wits40 (by omega) rfl
-private def wits41 : List ℕ := [3, 3, 2, 3, 19, 11, 3, 19, 5, 2, 19, 2, 2, 3, 5, 3, 3, 7, 11, 7, 23, 2, 7, 5, 5, 3, 13, 23, 37, 7, 23, 7, 7, 2, 37, 11, 47, 3, 2, 17, 13, 2, 2, 13, 29, 3, 3, 2, 2, 31]
-private lemma chunk41 : ∀ m : ℕ, m % 2 = 1 → 4151 ≤ m → m < 4251 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 4151 wits41 (by omega) rfl
-private def wits42 : List ℕ := [5, 3, 3, 2, 2, 13, 13, 3, 3, 2, 5, 7, 2, 2, 19, 5, 3, 3, 2, 2, 19, 5, 3, 3, 2, 5, 37, 2, 3, 7, 5, 2, 7, 7, 11, 3, 5, 29, 7, 5, 11, 13, 13, 5, 7, 11, 2, 7, 11, 11]
-private lemma chunk42 : ∀ m : ℕ, m % 2 = 1 → 4251 ≤ m → m < 4351 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 4251 wits42 (by omega) rfl
-private def wits43 : List ℕ := [3, 2, 2, 13, 11, 3, 3, 2, 5, 19, 11, 2, 13, 5, 2, 3, 7, 11, 3, 2, 29, 7, 7, 3, 61, 13, 5, 7, 2, 17, 19, 2, 3, 43, 7, 3, 19, 2, 11, 7, 5, 3, 19, 2, 2, 13, 13, 3, 3, 5]
-private lemma chunk43 : ∀ m : ℕ, m % 2 = 1 → 4351 ≤ m → m < 4451 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 4351 wits43 (by omega) rfl
-private def wits44 : List ℕ := [11, 7, 23, 2, 31, 5, 2, 3, 2, 47, 3, 2, 3, 7, 2, 3, 43, 11, 3, 19, 5, 17, 13, 2, 2, 13, 5, 3, 3, 2, 11, 7, 19, 3, 7, 5, 2, 13, 13, 2, 3, 2, 2, 3, 2, 3, 3, 11, 3, 7]
-private lemma chunk44 : ∀ m : ℕ, m % 2 = 1 → 4451 ≤ m → m < 4551 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 4451 wits44 (by omega) rfl
-private def wits45 : List ℕ := [11, 5, 13, 5, 5, 13, 2, 2, 13, 7, 3, 3, 7, 2, 7, 11, 2, 3, 5, 5, 3, 17, 11, 13, 2, 5, 7, 7, 2, 19, 11, 2, 3, 7, 2, 3, 5, 23, 3, 17, 5, 19, 11, 2, 7, 23, 5, 3, 7, 11]
-private lemma chunk45 : ∀ m : ℕ, m % 2 = 1 → 4551 ≤ m → m < 4651 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 4551 wits45 (by omega) rfl
-private def wits46 : List ℕ := [13, 2, 2, 31, 2, 3, 3, 2, 2, 19, 11, 2, 3, 5, 2, 3, 5, 11, 3, 2, 5, 7, 2, 3, 7, 13, 3, 7, 2, 11, 31, 5, 3, 37, 2, 53, 73, 11, 3, 7, 5, 17, 7, 2, 2, 13, 5, 2, 3, 2]
-private lemma chunk46 : ∀ m : ℕ, m % 2 = 1 → 4651 ≤ m → m < 4751 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 4651 wits46 (by omega) rfl
-private def wits47 : List ℕ := [11, 3, 13, 3, 7, 5, 5, 31, 2, 5, 31, 5, 2, 7, 7, 23, 3, 7, 17, 7, 5, 17, 13, 31, 2, 19, 2, 2, 3, 2, 3, 3, 2, 2, 37, 11, 3, 3, 5, 2, 19, 2, 23, 3, 5, 3, 7, 7, 2, 7]
-private lemma chunk47 : ∀ m : ℕ, m % 2 = 1 → 4751 ≤ m → m < 4851 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 4751 wits47 (by omega) rfl
-private def wits48 : List ℕ := [31, 5, 3, 5, 17, 43, 13, 17, 43, 7, 5, 7, 11, 2, 37, 11, 29, 3, 2, 11, 13, 2, 3, 13, 31, 3, 13, 2, 23, 61, 5, 3, 79, 5, 2, 13, 17, 2, 3, 5, 41, 3, 2, 17, 19, 19, 3, 7, 2, 2]
-private lemma chunk48 : ∀ m : ℕ, m % 2 = 1 → 4851 ≤ m → m < 4951 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 4851 wits48 (by omega) rfl
-private def wits49 : List ℕ := [19, 2, 3, 3, 2, 3, 103, 7, 2, 19, 5, 2, 3, 5, 41, 3, 2, 2, 7, 2, 3, 3, 43, 3, 7, 23, 2, 61, 5, 2, 3, 5, 2, 3, 2, 11, 3, 2, 2, 7, 11, 3, 3, 2, 2, 13, 5, 3, 3, 5]
-private lemma chunk49 : ∀ m : ℕ, m % 2 = 1 → 4951 ≤ m → m < 5051 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 4951 wits49 (by omega) rfl
-private def wits50 : List ℕ := [5, 67, 2, 11, 7, 5, 3, 7, 2, 17, 13, 13, 2, 7, 5, 11, 3, 19, 11, 19, 5, 2, 7, 2, 5, 3, 2, 3, 7, 11, 3, 13, 2, 2, 19, 5, 2, 3, 5, 2, 3, 7, 2, 3, 5, 5, 3, 17, 5, 79]
-private lemma chunk50 : ∀ m : ℕ, m % 2 = 1 → 5051 ≤ m → m < 5151 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 5051 wits50 (by omega) rfl
-private def wits51 : List ℕ := [19, 5, 7, 7, 5, 19, 2, 11, 31, 2, 3, 19, 7, 3, 31, 13, 2, 13, 2, 11, 3, 5, 2, 97, 29, 11, 3, 2, 5, 7, 5, 2, 31, 13, 5, 3, 7, 2, 7, 5, 29, 3, 7, 5, 19, 11, 2, 7, 2, 2]
-private lemma chunk51 : ∀ m : ℕ, m % 2 = 1 → 5151 ≤ m → m < 5251 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 5151 wits51 (by omega) rfl
-private def wits52 : List ℕ := [3, 2, 3, 3, 11, 3, 37, 7, 5, 31, 5, 5, 13, 2, 41, 43, 7, 3, 7, 2, 23, 7, 2, 2, 19, 5, 3, 3, 17, 29, 43, 2, 11, 7, 2, 3, 19, 2, 3, 7, 13, 3, 7, 5, 2, 13, 5, 17, 3, 2]
-private lemma chunk52 : ∀ m : ℕ, m % 2 = 1 → 5251 ≤ m → m < 5351 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 5251 wits52 (by omega) rfl
-private def wits53 : List ℕ := [23, 7, 23, 3, 7, 11, 2, 7, 2, 11, 3, 5, 3, 13, 7, 23, 13, 11, 5, 7, 5, 23, 31, 2, 29, 13, 2, 3, 7, 2, 3, 13, 2, 3, 31, 5, 2, 19, 5, 2, 3, 2, 2, 3, 5, 3, 3, 17, 2, 7]
-private lemma chunk53 : ∀ m : ℕ, m % 2 = 1 → 5351 ≤ m → m < 5451 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 5351 wits53 (by omega) rfl
-private def wits54 : List ℕ := [13, 2, 3, 2, 2, 3, 7, 2, 3, 7, 5, 3, 7, 5, 31, 5, 5, 13, 2, 5, 13, 2, 2, 7, 2, 3, 3, 7, 3, 31, 5, 29, 43, 2, 2, 13, 2, 3, 3, 11, 3, 7, 2, 2, 7, 5, 2, 3, 2, 17]
-private lemma chunk54 : ∀ m : ℕ, m % 2 = 1 → 5451 ≤ m → m < 5551 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 5451 wits54 (by omega) rfl
-private def wits55 : List ℕ := [3, 13, 3, 7, 5, 5, 7, 11, 5, 19, 5, 2, 7, 7, 2, 3, 7, 2, 3, 2, 11, 3, 11, 2, 31, 19, 5, 3, 2, 5, 13, 5, 3, 43, 7, 5, 13, 7, 23, 7, 5, 23, 13, 7, 2, 31, 17, 11, 3, 29]
-private lemma chunk55 : ∀ m : ℕ, m % 2 = 1 → 5551 ≤ m → m < 5651 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 5551 wits55 (by omega) rfl
-private def wits56 : List ℕ := [11, 19, 2, 2, 19, 11, 2, 3, 2, 2, 3, 2, 2, 3, 5, 3, 3, 2, 5, 31, 5, 3, 7, 5, 2, 103, 7, 2, 3, 2, 11, 3, 7, 2, 31, 19, 5, 3, 2, 5, 31, 2, 3, 37, 7, 3, 13, 7, 11, 7]
-private lemma chunk56 : ∀ m : ℕ, m % 2 = 1 → 5651 ≤ m → m < 5751 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 5651 wits56 (by omega) rfl
-private def wits57 : List ℕ := [5, 2, 13, 2, 2, 3, 13, 2, 3, 31, 11, 3, 17, 5, 31, 5, 5, 43, 13, 5, 19, 7, 2, 7, 2, 29, 3, 7, 2, 19, 19, 29, 3, 2, 5, 13, 2, 3, 37, 2, 3, 67, 7, 2, 7, 5, 2, 3, 5, 41]
-private lemma chunk57 : ∀ m : ℕ, m % 2 = 1 → 5751 ≤ m → m < 5851 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 5751 wits57 (by omega) rfl
-private def wits58 : List ℕ := [3, 5, 2, 7, 2, 5, 3, 2, 2, 7, 11, 2, 3, 2, 5, 3, 2, 2, 13, 5, 3, 3, 2, 2, 7, 5, 3, 3, 5, 5, 13, 2, 11, 7, 2, 3, 7, 7, 3, 61, 11, 23, 7, 5, 2, 31, 2, 11, 3, 11]
-private lemma chunk58 : ∀ m : ℕ, m % 2 = 1 → 5851 ≤ m → m < 5951 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 5851 wits58 (by omega) rfl
-private def wits59 : List ℕ := [3, 7, 2, 11, 7, 13, 3, 13, 5, 2, 13, 13, 17, 3, 5, 29, 7, 11, 17, 31, 11, 5, 7, 2, 47, 13, 2, 3, 13, 7, 3, 19, 11, 17, 19, 5, 2, 73, 2, 41, 3, 17, 3, 7, 17, 11, 7, 2, 5, 19]
-private lemma chunk59 : ∀ m : ℕ, m % 2 = 1 → 5951 ≤ m → m < 6051 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 5951 wits59 (by omega) rfl
-private def wits60 : List ℕ := [5, 2, 19, 13, 2, 3, 2, 23, 3, 2, 3, 79, 11, 3, 19, 23, 2, 7, 5, 2, 3, 5, 2, 3, 7, 29, 3, 2, 2, 7, 13, 3, 3, 2, 5, 103, 7, 3, 31, 2, 5, 13, 7, 2, 19, 5, 17, 3, 2, 2]
-private lemma chunk60 : ∀ m : ℕ, m % 2 = 1 → 6051 ≤ m → m < 6151 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 6051 wits60 (by omega) rfl
-private def wits61 : List ℕ := [13, 5, 3, 3, 2, 5, 19, 17, 2, 7, 5, 5, 3, 7, 2, 19, 5, 29, 3, 2, 5, 13, 13, 3, 7, 11, 5, 13, 7, 11, 43, 2, 2, 13, 2, 3, 3, 13, 2, 7, 11, 2, 3, 2, 5, 3, 5, 2, 13, 17]
-private lemma chunk61 : ∀ m : ℕ, m % 2 = 1 → 6151 ≤ m → m < 6251 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 6151 wits61 (by omega) rfl
-private def wits62 : List ℕ := [5, 3, 7, 5, 7, 5, 2, 19, 7, 5, 3, 2, 23, 7, 2, 3, 19, 2, 2, 61, 11, 2, 3, 5, 11, 3, 2, 11, 13, 5, 3, 7, 2, 2, 7, 13, 3, 3, 2, 47, 43, 2, 3, 31, 2, 3, 7, 2, 3, 19]
-private lemma chunk62 : ∀ m : ℕ, m % 2 = 1 → 6251 ≤ m → m < 6351 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 6251 wits62 (by omega) rfl
-private def wits63 : List ℕ := [5, 2, 7, 5, 2, 3, 5, 11, 3, 2, 41, 7, 2, 2, 7, 13, 2, 3, 11, 2, 3, 5, 2, 3, 5, 5, 3, 2, 5, 7, 11, 2, 7, 7, 5, 3, 7, 11, 13, 5, 11, 13, 7, 2, 19, 11, 2, 3, 11, 11]
-private lemma chunk63 : ∀ m : ℕ, m % 2 = 1 → 6351 ≤ m → m < 6451 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 6351 wits63 (by omega) rfl
-private def wits64 : List ℕ := [3, 7, 11, 13, 17, 5, 13, 2, 2, 19, 13, 3, 3, 7, 17, 19, 7, 2, 43, 2, 5, 3, 17, 2, 37, 13, 17, 3, 2, 5, 19, 5, 3, 31, 19, 5, 67, 7, 23, 7, 5, 17, 31, 2, 11, 19, 23, 2, 7, 19]
-private lemma chunk64 : ∀ m : ℕ, m % 2 = 1 → 6451 ≤ m → m < 6551 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 6451 wits64 (by omega) rfl
-private def wits65 : List ℕ := [23, 3, 13, 11, 31, 5, 2, 31, 2, 2, 3, 13, 3, 3, 2, 23, 37, 2, 2, 61, 5, 2, 3, 2, 29, 3, 5, 3, 7, 5, 5, 37, 2, 5, 7, 5, 2, 7, 7, 29, 3, 7, 2, 7, 5, 11, 3, 31, 5, 37]
-private lemma chunk65 : ∀ m : ℕ, m % 2 = 1 → 6551 ≤ m → m < 6651 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 6551 wits65 (by omega) rfl
-private def wits66 : List ℕ := [11, 2, 7, 11, 5, 3, 7, 11, 13, 2, 41, 13, 2, 2, 67, 13, 3, 3, 11, 2, 61, 5, 2, 3, 5, 5, 3, 2, 2, 7, 13, 3, 3, 2, 2, 19, 13, 2, 3, 5, 5, 3, 2, 23, 31, 5, 3, 7, 7, 2]
-private lemma chunk66 : ∀ m : ℕ, m % 2 = 1 → 6651 ≤ m → m < 6751 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 6651 wits66 (by omega) rfl
-private def wits67 : List ℕ := [19, 2, 17, 3, 5, 3, 13, 7, 11, 31, 19, 5, 7, 2, 2, 73, 13, 3, 3, 7, 11, 7, 2, 2, 31, 5, 3, 3, 2, 2, 19, 13, 3, 3, 2, 5, 13, 11, 3, 31, 5, 5, 7, 7, 2, 13, 2, 2, 3, 2]
-private lemma chunk67 : ∀ m : ℕ, m % 2 = 1 → 6751 ≤ m → m < 6851 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 6751 wits67 (by omega) rfl
-private def wits68 : List ℕ := [3, 3, 17, 2, 7, 19, 5, 3, 5, 5, 19, 2, 23, 37, 2, 3, 7, 2, 2, 7, 11, 3, 3, 5, 2, 31, 5, 29, 3, 5, 5, 7, 2, 11, 7, 11, 2, 7, 2, 11, 3, 2, 3, 13, 5, 3, 19, 11, 5, 31]
-private lemma chunk68 : ∀ m : ℕ, m % 2 = 1 → 6851 ≤ m → m < 6951 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 6851 wits68 (by omega) rfl
-private def wits69 : List ℕ := [5, 47, 7, 5, 11, 13, 2, 2, 7, 17, 3, 3, 2, 2, 19, 19, 2, 3, 2, 5, 3, 2, 3, 37, 2, 3, 7, 7, 2, 19, 5, 2, 3, 2, 17, 3, 5, 3, 7, 2, 5, 7, 2, 3, 7, 5, 2, 43, 7, 11]
-private lemma chunk69 : ∀ m : ℕ, m % 2 = 1 → 6951 ≤ m → m < 7051 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 6951 wits69 (by omega) rfl
-private def wits70 : List ℕ := [3, 5, 2, 7, 2, 29, 3, 11, 3, 7, 11, 2, 7, 31, 5, 3, 5, 2, 13, 11, 23, 3, 2, 5, 7, 11, 3, 13, 11, 5, 19, 7, 11, 13, 2, 41, 13, 2, 3, 19, 11, 3, 7, 2, 29, 61, 2, 2, 13, 5]
-private lemma chunk70 : ∀ m : ℕ, m % 2 = 1 → 7051 ≤ m → m < 7151 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 7051 wits70 (by omega) rfl
-private def wits71 : List ℕ := [3, 3, 17, 11, 7, 5, 17, 7, 2, 5, 19, 13, 2, 7, 17, 23, 3, 7, 53, 61, 5, 2, 19, 11, 5, 3, 2, 17, 7, 2, 3, 13, 7, 3, 31, 19, 2, 13, 2, 2, 3, 5, 2, 3, 11, 23, 3, 2, 5, 7]
-private lemma chunk71 : ∀ m : ℕ, m % 2 = 1 → 7151 ≤ m → m < 7251 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 7151 wits71 (by omega) rfl
-private def wits72 : List ℕ := [5, 2, 13, 17, 2, 3, 2, 11, 3, 2, 3, 19, 7, 3, 19, 11, 5, 7, 5, 29, 13, 5, 11, 13, 2, 11, 7, 23, 3, 7, 13, 2, 13, 11, 41, 3, 2, 2, 31, 17, 3, 3, 11, 2, 7, 11, 17, 3, 2, 2]
-private lemma chunk72 : ∀ m : ℕ, m % 2 = 1 → 7251 ≤ m → m < 7351 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 7251 wits72 (by omega) rfl
-private def wits73 : List ℕ := [13, 7, 3, 3, 19, 5, 7, 2, 2, 31, 5, 3, 3, 7, 17, 19, 17, 2, 7, 5, 5, 3, 11, 11, 19, 13, 23, 7, 7, 2, 13, 13, 47, 3, 11, 11, 37, 7, 2, 97, 23, 2, 3, 11, 11, 3, 17, 17, 37, 2]
-private lemma chunk73 : ∀ m : ℕ, m % 2 = 1 → 7351 ≤ m → m < 7451 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 7351 wits73 (by omega) rfl
-private def wits74 : List ℕ := [5, 13, 13, 3, 19, 19, 53, 43, 2, 17, 43, 2, 2, 31, 29, 3, 3, 17, 17, 7, 5, 2, 31, 2, 5, 3, 2, 2, 7, 37, 3, 3, 2, 5, 67, 5, 2, 37, 5, 5, 3, 2, 23, 7, 2, 3, 7, 2, 3, 37]
-private lemma chunk74 : ∀ m : ℕ, m % 2 = 1 → 7451 ≤ m → m < 7551 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 7451 wits74 (by omega) rfl
-private def wits75 : List ℕ := [43, 2, 7, 2, 71, 3, 2, 2, 61, 5, 3, 3, 2, 2, 7, 5, 3, 3, 5, 2, 13, 2, 11, 3, 2, 3, 7, 2, 2, 19, 11, 3, 3, 5, 2, 13, 2, 11, 3, 5, 3, 7, 11, 2, 7, 13, 5, 3, 5, 11]
-private lemma chunk75 : ∀ m : ℕ, m % 2 = 1 → 7551 ≤ m → m < 7651 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 7551 wits75 (by omega) rfl
-private def wits76 : List ℕ := [13, 13, 2, 67, 2, 5, 3, 2, 3, 19, 11, 3, 19, 7, 5, 13, 5, 2, 13, 2, 11, 3, 7, 2, 7, 19, 2, 3, 2, 5, 3, 5, 2, 61, 2, 5, 3, 7, 3, 7, 5, 2, 19, 7, 2, 3, 2, 23, 3, 29]
-private lemma chunk76 : ∀ m : ℕ, m % 2 = 1 → 7651 ≤ m → m < 7751 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 7651 wits76 (by omega) rfl
-private def wits77 : List ℕ := [3, 13, 7, 2, 7, 11, 5, 3, 5, 2, 31, 2, 2, 3, 7, 3, 3, 13, 11, 31, 11, 5, 13, 5, 5, 19, 13, 2, 13, 2, 11, 3, 7, 3, 37, 13, 17, 19, 13, 5, 13, 2, 17, 31, 2, 3, 19, 2, 3, 7]
-private lemma chunk77 : ∀ m : ℕ, m % 2 = 1 → 7751 ≤ m → m < 7851 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 7751 wits77 (by omega) rfl
-private def wits78 : List ℕ := [19, 3, 19, 2, 17, 13, 5, 3, 43, 2, 23, 7, 19, 3, 7, 5, 2, 7, 23, 2, 3, 2, 2, 3, 2, 3, 3, 11, 3, 7, 11, 5, 73, 2, 5, 13, 2, 3, 13, 7, 3, 7, 2, 23, 7, 5, 2, 13, 5, 2]
-private lemma chunk78 : ∀ m : ℕ, m % 2 = 1 → 7851 ≤ m → m < 7951 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 7851 wits78 (by omega) rfl
-private def wits79 : List ℕ := [3, 2, 11, 3, 5, 3, 7, 2, 2, 19, 11, 3, 3, 5, 2, 13, 7, 29, 3, 5, 5, 7, 11, 41, 37, 23, 5, 7, 7, 2, 13, 17, 11, 3, 7, 11, 13, 2, 2, 19, 13, 2, 3, 11, 11, 3, 17, 41, 43, 5]
-private lemma chunk79 : ∀ m : ℕ, m % 2 = 1 → 7951 ≤ m → m < 8051 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 7951 wits79 (by omega) rfl
-private def wits80 : List ℕ := [5, 13, 2, 5, 19, 23, 3, 7, 7, 2, 19, 7, 2, 3, 5, 11, 3, 2, 17, 19, 23, 3, 7, 2, 5, 19, 2, 2, 73, 2, 3, 3, 7, 2, 37, 5, 53, 3, 2, 5, 31, 2, 3, 7, 2, 3, 7, 7, 3, 7]
-private lemma chunk80 : ∀ m : ℕ, m % 2 = 1 → 8051 ≤ m → m < 8151 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 8051 wits80 (by omega) rfl
-private def wits81 : List ℕ := [5, 17, 31, 5, 29, 19, 2, 29, 7, 11, 3, 7, 11, 2, 7, 11, 2, 3, 2, 11, 3, 13, 2, 13, 11, 5, 3, 11, 2, 67, 5, 53, 3, 7, 5, 13, 7, 2, 7, 17, 5, 3, 2, 2, 19, 19, 3, 3, 2, 2]
-private lemma chunk81 : ∀ m : ℕ, m % 2 = 1 → 8151 ≤ m → m < 8251 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 8151 wits81 (by omega) rfl
-private def wits82 : List ℕ := [13, 2, 3, 3, 2, 3, 19, 7, 3, 19, 5, 5, 7, 5, 2, 43, 5, 2, 3, 2, 29, 3, 13, 3, 7, 23, 2, 37, 2, 2, 3, 2, 3, 3, 7, 3, 13, 7, 2, 7, 5, 2, 3, 5, 41, 3, 7, 2, 7, 7]
-private lemma chunk82 : ∀ m : ℕ, m % 2 = 1 → 8251 ≤ m → m < 8351 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 8251 wits82 (by omega) rfl
-private def wits83 : List ℕ := [5, 3, 17, 5, 31, 11, 23, 31, 7, 2, 19, 7, 11, 3, 2, 11, 19, 2, 3, 19, 13, 2, 13, 13, 11, 3, 2, 2, 37, 5, 3, 3, 13, 5, 7, 13, 17, 7, 5, 5, 43, 7, 2, 43, 2, 11, 3, 2, 2, 19]
-private lemma chunk83 : ∀ m : ℕ, m % 2 = 1 → 8351 ≤ m → m < 8451 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 8351 wits83 (by omega) rfl
-private def wits84 : List ℕ := [11, 3, 3, 11, 2, 43, 2, 11, 3, 5, 3, 13, 7, 2, 7, 13, 2, 3, 5, 17, 3, 13, 23, 61, 7, 5, 7, 17, 5, 79, 11, 17, 19, 2, 11, 19, 7, 3, 13, 2, 11, 13, 11, 2, 19, 5, 2, 3, 13, 11]
-private lemma chunk84 : ∀ m : ℕ, m % 2 = 1 → 8451 ≤ m → m < 8551 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 8451 wits84 (by omega) rfl
-private def wits85 : List ℕ := [3, 2, 2, 7, 2, 3, 3, 13, 3, 7, 13, 23, 19, 5, 2, 19, 5, 29, 3, 2, 41, 7, 7, 2, 7, 11, 5, 3, 23, 11, 31, 2, 2, 13, 7, 3, 3, 2, 11, 7, 11, 3, 31, 5, 2, 13, 2, 2, 3, 5]
-private lemma chunk85 : ∀ m : ℕ, m % 2 = 1 → 8551 ≤ m → m < 8651 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 8551 wits85 (by omega) rfl
-private def wits86 : List ℕ := [3, 3, 7, 2, 37, 11, 2, 3, 5, 5, 3, 17, 17, 13, 2, 5, 7, 2, 3, 19, 19, 2, 19, 2, 17, 3, 5, 2, 43, 2, 11, 3, 2, 3, 7, 5, 2, 7, 13, 2, 3, 5, 2, 3, 5, 53, 3, 7, 2, 7]
-private lemma chunk86 : ∀ m : ℕ, m % 2 = 1 → 8651 ≤ m → m < 8751 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 8651 wits86 (by omega) rfl
-private def wits87 : List ℕ := [11, 2, 3, 2, 5, 3, 2, 3, 13, 2, 3, 13, 7, 2, 19, 5, 17, 3, 5, 41, 31, 5, 2, 7, 2, 5, 3, 17, 3, 7, 13, 17, 19, 7, 2, 19, 2, 11, 3, 11, 3, 19, 2, 2, 7, 11, 3, 3, 2, 11]
-private lemma chunk87 : ∀ m : ℕ, m % 2 = 1 → 8751 ≤ m → m < 8851 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 8751 wits87 (by omega) rfl
-private def wits88 : List ℕ := [13, 2, 2, 13, 5, 3, 3, 2, 11, 37, 5, 3, 7, 2, 2, 43, 2, 3, 3, 5, 3, 7, 7, 17, 19, 5, 2, 7, 5, 2, 3, 19, 17, 3, 7, 23, 7, 11, 5, 31, 19, 5, 13, 11, 2, 13, 7, 2, 3, 2]
-private lemma chunk88 : ∀ m : ℕ, m % 2 = 1 → 8851 ≤ m → m < 8951 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 8851 wits88 (by omega) rfl
-private def wits89 : List ℕ := [11, 3, 11, 2, 19, 31, 5, 3, 2, 5, 13, 5, 3, 37, 2, 5, 19, 2, 2, 7, 5, 3, 3, 7, 17, 19, 5, 23, 7, 5, 5, 19, 2, 2, 7, 11, 2, 3, 2, 2, 3, 13, 3, 3, 5, 5, 37, 2, 5, 37]
-private lemma chunk89 : ∀ m : ℕ, m % 2 = 1 → 8951 ≤ m → m < 9051 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 8951 wits89 (by omega) rfl
-private def wits90 : List ℕ := [5, 3, 7, 2, 2, 61, 7, 2, 3, 5, 23, 3, 2, 17, 31, 5, 2, 7, 11, 5, 3, 19, 11, 7, 5, 11, 13, 7, 2, 31, 13, 23, 3, 11, 2, 19, 7, 2, 3, 11, 5, 3, 17, 11, 97, 31, 2, 13, 7, 2]
-private lemma chunk90 : ∀ m : ℕ, m % 2 = 1 → 9051 ≤ m → m < 9151 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 9051 wits90 (by omega) rfl
-private def wits91 : List ℕ := [3, 2, 11, 3, 7, 3, 13, 7, 2, 61, 13, 2, 3, 2, 11, 3, 7, 3, 61, 2, 5, 7, 13, 2, 31, 5, 2, 3, 7, 59, 3, 5, 2, 7, 2, 5, 3, 2, 3, 7, 13, 3, 61, 2, 5, 13, 2, 3, 31, 5]
-private lemma chunk91 : ∀ m : ℕ, m % 2 = 1 → 9151 ≤ m → m < 9251 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 9151 wits91 (by omega) rfl
-private def wits92 : List ℕ := [3, 73, 2, 2, 7, 5, 3, 3, 5, 11, 61, 2, 11, 7, 5, 3, 7, 13, 11, 19, 11, 2, 7, 2, 2, 3, 13, 3, 3, 2, 23, 7, 11, 3, 61, 5, 5, 13, 2, 11, 13, 5, 2, 7, 2, 23, 3, 11, 3, 7]
-private lemma chunk92 : ∀ m : ℕ, m % 2 = 1 → 9251 ≤ m → m < 9351 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 9251 wits92 (by omega) rfl
-private def wits93 : List ℕ := [5, 2, 19, 2, 2, 3, 5, 2, 3, 11, 11, 3, 7, 5, 7, 5, 5, 13, 2, 5, 19, 2, 3, 7, 7, 3, 43, 7, 2, 19, 5, 2, 3, 5, 2, 3, 13, 11, 3, 2, 5, 7, 2, 2, 61, 13, 3, 3, 2, 2]
-private lemma chunk93 : ∀ m : ℕ, m % 2 = 1 → 9351 ≤ m → m < 9451 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 9351 wits93 (by omega) rfl
-private def wits94 : List ℕ := [31, 2, 2, 3, 5, 3, 3, 11, 23, 7, 5, 5, 7, 2, 2, 13, 2, 3, 3, 2, 3, 7, 2, 3, 37, 5, 3, 31, 2, 11, 199, 2, 3, 7, 5, 3, 7, 11, 2, 7, 5, 17, 3, 2, 17, 13, 13, 3, 7, 2]
-private lemma chunk94 : ∀ m : ℕ, m % 2 = 1 → 9451 ≤ m → m < 9551 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 9451 wits94 (by omega) rfl
-private def wits95 : List ℕ := [5, 7, 2, 3, 31, 5, 2, 13, 2, 17, 3, 5, 3, 7, 5, 23, 13, 11, 5, 7, 5, 83, 7, 17, 11, 13, 2, 23, 7, 11, 3, 19, 13, 2, 19, 11, 23, 3, 5, 2, 19, 17, 2, 3, 2, 5, 3, 2, 2, 19]
-private lemma chunk95 : ∀ m : ℕ, m % 2 = 1 → 9551 ≤ m → m < 9651 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 9551 wits95 (by omega) rfl
-private def wits96 : List ℕ := [13, 3, 3, 7, 2, 31, 5, 2, 3, 5, 5, 3, 7, 2, 7, 23, 5, 3, 7, 5, 13, 2, 2, 61, 7, 3, 3, 2, 11, 31, 11, 2, 31, 5, 5, 3, 13, 41, 13, 5, 11, 7, 2, 2, 19, 41, 3, 3, 13, 2]
-private lemma chunk96 : ∀ m : ℕ, m % 2 = 1 → 9651 ≤ m → m < 9751 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 9651 wits96 (by omega) rfl
-private def wits97 : List ℕ := [151, 7, 2, 3, 2, 5, 3, 2, 3, 31, 19, 3, 7, 7, 5, 13, 2, 2, 31, 5, 3, 3, 7, 2, 7, 13, 2, 3, 2, 5, 3, 17, 3, 37, 2, 5, 7, 7, 2, 19, 5, 2, 3, 7, 41, 3, 5, 2, 7, 2]
-private lemma chunk97 : ∀ m : ℕ, m % 2 = 1 → 9751 ≤ m → m < 9851 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 9751 wits97 (by omega) rfl
-private def wits98 : List ℕ := [5, 3, 2, 3, 7, 23, 3, 43, 2, 5, 13, 2, 2, 31, 5, 3, 3, 7, 2, 7, 5, 29, 3, 5, 2, 19, 2, 11, 3, 29, 3, 7, 7, 2, 19, 11, 2, 3, 5, 29, 3, 13, 53, 13, 2, 5, 7, 2, 2, 61]
-private lemma chunk98 : ∀ m : ℕ, m % 2 = 1 → 9851 ≤ m → m < 9951 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 9851 wits98 (by omega) rfl
-private def wits99 : List ℕ := [23, 3, 3, 2, 11, 13, 5, 2, 31, 5, 5, 3, 11, 41, 7, 5, 2, 7, 7, 2, 3, 17, 11, 3, 29, 23, 19, 7, 5, 19, 11, 5, 31, 11, 11, 43, 2, 2, 13, 7, 3, 3, 13, 11, 19, 23, 17, 13, 5, 5]
-private lemma chunk99 : ∀ m : ℕ, m % 2 = 1 → 9951 ≤ m → m < 10051 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 9951 wits99 (by omega) rfl
-private def wits100 : List ℕ := [31, 2, 2, 67, 17, 3, 3, 7, 17, 67, 13, 47, 19, 2, 5, 19, 2, 2, 31, 29, 3, 3, 2, 11, 31, 5, 3, 31, 2, 2, 13, 13, 2, 3, 2, 53, 3, 7, 2, 37, 5, 5, 3, 61, 5, 13, 5, 17, 7, 2]
-private lemma chunk100 : ∀ m : ℕ, m % 2 = 1 → 10051 ≤ m → m < 10151 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 10051 wits100 (by omega) rfl
-private def wits101 : List ℕ := [5, 37, 2, 2, 7, 19, 3, 3, 2, 59, 13, 5, 2, 31, 2, 5, 3, 2, 3, 7, 5, 2, 7, 2, 5, 3, 5, 3, 7, 2, 41, 19, 7, 3, 7, 5, 23, 7, 2, 11, 19, 5, 3, 7, 2, 29, 13, 13, 3, 7]
-private lemma chunk101 : ∀ m : ℕ, m % 2 = 1 → 10151 ≤ m → m < 10251 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 10151 wits101 (by omega) rfl
-private def wits102 : List ℕ := [5, 23, 13, 11, 2, 73, 2, 11, 3, 2, 3, 13, 2, 3, 7, 11, 2, 13, 2, 2, 3, 5, 3, 3, 5, 29, 7, 2, 5, 7, 5, 3, 7, 2, 2, 19, 7, 3, 3, 2, 11, 19, 11, 2, 31, 5, 5, 3, 2, 2]
-private lemma chunk102 : ∀ m : ℕ, m % 2 = 1 → 10251 ≤ m → m < 10351 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 10251 wits102 (by omega) rfl
-private def wits103 : List ℕ := [13, 2, 3, 3, 2, 3, 13, 23, 3, 7, 5, 2, 13, 5, 17, 3, 5, 2, 7, 7, 11, 3, 17, 5, 7, 11, 17, 13, 2, 5, 19, 7, 2, 13, 11, 11, 3, 7, 23, 31, 5, 53, 13, 13, 5, 13, 2, 2, 7, 2]
-private lemma chunk103 : ∀ m : ℕ, m % 2 = 1 → 10351 ≤ m → m < 10451 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 10351 wits103 (by omega) rfl
-private def wits104 : List ℕ := [3, 3, 7, 3, 31, 13, 53, 19, 5, 2, 31, 2, 2, 3, 2, 3, 3, 7, 3, 7, 29, 2, 13, 5, 5, 3, 2, 17, 31, 7, 3, 7, 2, 2, 7, 11, 3, 3, 5, 2, 13, 7, 17, 3, 5, 5, 7, 2, 2, 31]
-private lemma chunk104 : ∀ m : ℕ, m % 2 = 1 → 10451 ≤ m → m < 10551 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 10451 wits104 (by omega) rfl
-private def wits105 : List ℕ := [11, 3, 3, 7, 131, 13, 13, 11, 13, 5, 5, 67, 2, 71, 19, 13, 2, 7, 7, 11, 3, 17, 17, 37, 5, 11, 13, 2, 5, 19, 19, 2, 7, 2, 11, 3, 2, 3, 37, 2, 3, 13, 13, 3, 19, 5, 2, 7, 2, 17]
-private lemma chunk105 : ∀ m : ℕ, m % 2 = 1 → 10551 ≤ m → m < 10651 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 10551 wits105 (by omega) rfl
-private def wits106 : List ℕ := [3, 5, 2, 7, 29, 23, 3, 17, 2, 7, 5, 2, 3, 11, 2, 3, 2, 11, 3, 11, 3, 13, 7, 5, 61, 11, 2, 13, 2, 29, 3, 7, 3, 13, 7, 89, 7, 2, 2, 37, 5, 3, 3, 17, 2, 19, 7, 2, 3, 2]
-private lemma chunk106 : ∀ m : ℕ, m % 2 = 1 → 10651 ≤ m → m < 10751 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 10651 wits106 (by omega) rfl
-private def wits107 : List ℕ := [5, 3, 2, 3, 19, 13, 3, 7, 7, 2, 13, 5, 11, 3, 5, 23, 19, 7, 2, 7, 13, 5, 3, 2, 11, 43, 17, 2, 31, 7, 5, 3, 2, 11, 19, 5, 3, 37, 7, 5, 43, 13, 23, 7, 5, 11, 13, 7, 2, 31]
-private lemma chunk107 : ∀ m : ℕ, m % 2 = 1 → 10751 ≤ m → m < 10851 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 10751 wits107 (by omega) rfl
-private def wits108 : List ℕ := [23, 2, 3, 13, 11, 3, 2, 17, 67, 2, 3, 43, 2, 2, 31, 19, 2, 3, 5, 17, 3, 5, 23, 37, 2, 5, 7, 2, 2, 7, 31, 3, 3, 7, 2, 61, 5, 2, 3, 5, 5, 3, 11, 23, 7, 11, 5, 7, 7, 5]
-private lemma chunk108 : ∀ m : ℕ, m % 2 = 1 → 10851 ≤ m → m < 10951 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 10851 wits108 (by omega) rfl
-private def wits109 : List ℕ := [13, 2, 2, 13, 7, 3, 3, 2, 17, 67, 11, 2, 43, 5, 5, 3, 17, 29, 13, 2, 11, 7, 2, 3, 19, 31, 2, 7, 13, 2, 3, 5, 23, 3, 2, 23, 67, 11, 3, 7, 23, 5, 7, 11, 17, 13, 2, 11, 31, 7]
-private lemma chunk109 : ∀ m : ℕ, m % 2 = 1 → 10951 ≤ m → m < 11051 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 10951 wits109 (by omega) rfl
-private def wits110 : List ℕ := [3, 13, 19, 41, 7, 11, 2, 67, 5, 29, 3, 2, 2, 13, 29, 3, 3, 2, 2, 19, 11, 3, 3, 5, 2, 19, 2, 47, 3, 2, 3, 7, 7, 3, 61, 23, 5, 7, 5, 2, 13, 2, 2, 3, 7, 3, 3, 11, 2, 7]
-private lemma chunk110 : ∀ m : ℕ, m % 2 = 1 → 11051 ≤ m → m < 11151 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 11051 wits110 (by omega) rfl
-private def wits111 : List ℕ := [13, 5, 3, 5, 5, 13, 13, 2, 67, 7, 5, 3, 2, 2, 19, 11, 3, 3, 2, 2, 13, 2, 3, 3, 5, 3, 43, 7, 11, 19, 5, 2, 7, 5, 11, 3, 13, 29, 7, 2, 23, 7, 13, 3, 19, 23, 23, 19, 11, 11]
-private lemma chunk111 : ∀ m : ℕ, m % 2 = 1 → 11151 ≤ m → m < 11251 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 11151 wits111 (by omega) rfl
-private def wits112 : List ℕ := [31, 5, 2, 103, 2, 11, 3, 11, 2, 7, 19, 2, 3, 2, 5, 3, 5, 3, 61, 2, 5, 43, 2, 3, 7, 5, 2, 31, 7, 17, 3, 5, 2, 7, 5, 41, 3, 19, 2, 7, 11, 2, 3, 2, 5, 3, 7, 2, 13, 11]
-private lemma chunk112 : ∀ m : ℕ, m % 2 = 1 → 11251 ≤ m → m < 11351 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 11251 wits112 (by omega) rfl
-private def wits113 : List ℕ := [5, 3, 7, 5, 109, 5, 29, 13, 2, 2, 43, 7, 3, 3, 17, 23, 13, 2, 11, 37, 5, 3, 19, 17, 2, 43, 13, 11, 3, 2, 41, 19, 2, 3, 31, 13, 3, 7, 2, 29, 19, 5, 3, 43, 2, 11, 73, 23, 3, 7]
-private lemma chunk113 : ∀ m : ℕ, m % 2 = 1 → 11351 ≤ m → m < 11451 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 11351 wits113 (by omega) rfl
-private def wits114 : List ℕ := [5, 2, 7, 11, 2, 3, 2, 17, 3, 19, 3, 13, 29, 5, 7, 11, 2, 67, 2, 17, 3, 7, 3, 13, 2, 23, 7, 2, 2, 31, 5, 2, 3, 43, 2, 3, 5, 11, 3, 5, 5, 73, 2, 5, 7, 13, 2, 7, 7, 29]
-private lemma chunk114 : ∀ m : ℕ, m % 2 = 1 → 11451 ≤ m → m < 11551 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 11451 wits114 (by omega) rfl
-private def wits115 : List ℕ := [3, 7, 11, 37, 5, 29, 19, 2, 2, 31, 11, 3, 3, 11, 11, 61, 7, 11, 13, 5, 5, 13, 2, 53, 19, 13, 2, 7, 7, 2, 3, 2, 11, 3, 5, 3, 13, 17, 5, 67, 13, 2, 7, 2, 11, 3, 7, 3, 31, 2]
-private lemma chunk115 : ∀ m : ℕ, m % 2 = 1 → 11551 ≤ m → m < 11651 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 11551 wits115 (by omega) rfl
-private def wits116 : List ℕ := [23, 7, 13, 3, 31, 5, 17, 37, 11, 29, 19, 2, 11, 7, 19, 3, 13, 11, 17, 7, 13, 2, 31, 2, 29, 3, 19, 2, 37, 11, 23, 3, 2, 2, 31, 5, 3, 3, 41, 5, 19, 2, 2, 7, 5, 3, 3, 7, 2, 19]
-private lemma chunk116 : ∀ m : ℕ, m % 2 = 1 → 11651 ≤ m → m < 11751 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 11651 wits116 (by omega) rfl
-private def wits117 : List ℕ := [29, 17, 3, 5, 2, 13, 23, 11, 3, 11, 5, 7, 7, 11, 37, 13, 5, 13, 7, 11, 43, 2, 2, 31, 2, 3, 3, 2, 3, 19, 29, 3, 37, 2, 5, 13, 2, 3, 31, 2, 3, 7, 7, 2, 7, 5, 2, 3, 2, 2]
-private lemma chunk117 : ∀ m : ℕ, m % 2 = 1 → 11751 ≤ m → m < 11851 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 11751 wits117 (by omega) rfl
-private def wits118 : List ℕ := [3, 5, 2, 3, 47, 5, 3, 11, 5, 7, 5, 5, 37, 7, 2, 13, 2, 23, 3, 7, 3, 13, 7, 71, 61, 11, 2, 13, 5, 11, 3, 2, 11, 13, 2, 3, 7, 2, 3, 19, 13, 3, 13, 5, 2, 19, 2, 41, 3, 2]
-private lemma chunk118 : ∀ m : ℕ, m % 2 = 1 → 11851 ≤ m → m < 11951 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 11851 wits118 (by omega) rfl
-private def wits119 : List ℕ := [3, 7, 2, 2, 7, 23, 3, 3, 5, 2, 13, 5, 2, 3, 5, 5, 3, 2, 2, 7, 11, 3, 3, 2, 5, 13, 2, 3, 13, 5, 3, 13, 7, 23, 19, 5, 2, 7, 2, 11, 3, 17, 3, 7, 17, 11, 7, 13, 5, 19]
-private lemma chunk119 : ∀ m : ℕ, m % 2 = 1 → 11951 ≤ m → m < 12051 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 11951 wits119 (by omega) rfl
-private def wits120 : List ℕ := [5, 2, 19, 2, 2, 3, 7, 2, 3, 11, 23, 3, 11, 5, 19, 5, 5, 13, 2, 2, 13, 7, 3, 3, 7, 53, 37, 7, 17, 37, 5, 2, 13, 2, 29, 3, 2, 2, 7, 2, 3, 3, 2, 3, 19, 5, 3, 13, 5, 5]
-private lemma chunk120 : ∀ m : ℕ, m % 2 = 1 → 12051 ≤ m → m < 12151 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 12051 wits120 (by omega) rfl
-private def wits121 : List ℕ := [31, 5, 23, 7, 2, 11, 7, 2, 3, 7, 23, 2, 7, 2, 2, 3, 5, 3, 3, 5, 23, 19, 11, 5, 7, 5, 5, 7, 11, 17, 13, 2, 41, 7, 2, 3, 13, 19, 2, 31, 11, 17, 3, 5, 29, 43, 2, 11, 13, 11]
-private lemma chunk121 : ∀ m : ℕ, m % 2 = 1 → 12151 ≤ m → m < 12251 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 12151 wits121 (by omega) rfl
-private def wits122 : List ℕ := [3, 7, 2, 2, 7, 13, 3, 3, 2, 2, 19, 29, 3, 3, 2, 5, 7, 2, 3, 31, 5, 2, 7, 2, 11, 3, 5, 2, 7, 5, 53, 3, 11, 2, 7, 5, 107, 3, 11, 5, 13, 7, 41, 7, 2, 5, 13, 2, 3, 19]
-private lemma chunk122 : ∀ m : ℕ, m % 2 = 1 → 12251 ≤ m → m < 12351 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 12251 wits122 (by omega) rfl
-private def wits123 : List ℕ := [11, 3, 13, 7, 2, 31, 2, 11, 3, 5, 3, 13, 17, 11, 7, 13, 5, 7, 5, 2, 19, 2, 2, 3, 7, 3, 3, 13, 2, 31, 11, 5, 3, 2, 5, 19, 23, 2, 13, 2, 5, 3, 7, 2, 37, 5, 29, 3, 7, 2]
-private lemma chunk123 : ∀ m : ℕ, m % 2 = 1 → 12351 ≤ m → m < 12451 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 12351 wits123 (by omega) rfl
-private def wits124 : List ℕ := [13, 2, 71, 3, 17, 3, 43, 7, 2, 7, 29, 2, 3, 5, 11, 3, 13, 23, 31, 2, 5, 7, 2, 3, 19, 11, 2, 13, 2, 11, 3, 2, 3, 13, 2, 3, 37, 11, 2, 7, 5, 2, 3, 5, 11, 3, 2, 11, 7, 17]
-private lemma chunk124 : ∀ m : ℕ, m % 2 = 1 → 12451 ≤ m → m < 12551 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 12451 wits124 (by omega) rfl
-private def wits125 : List ℕ := [3, 7, 2, 2, 7, 11, 2, 3, 5, 2, 3, 7, 11, 3, 5, 5, 7, 2, 5, 19, 11, 2, 7, 7, 2, 3, 7, 2, 3, 5, 29, 3, 11, 2, 37, 13, 5, 3, 2, 2, 13, 7, 2, 3, 7, 5, 3, 7, 17, 19]
-private lemma chunk125 : ∀ m : ℕ, m % 2 = 1 → 12551 ≤ m → m < 12651 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 12551 wits125 (by omega) rfl
-private def wits126 : List ℕ := [5, 2, 19, 2, 5, 3, 2, 3, 7, 2, 3, 13, 2, 3, 19, 5, 3, 31, 2, 11, 19, 5, 3, 7, 5, 11, 7, 2, 11, 7, 5, 2, 7, 13, 2, 3, 13, 11, 3, 2, 23, 37, 11, 2, 31, 11, 5, 3, 11, 17]
-private lemma chunk126 : ∀ m : ℕ, m % 2 = 1 → 12651 ≤ m → m < 12751 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 12651 wits126 (by omega) rfl
-private def wits127 : List ℕ := [13, 5, 2, 13, 2, 5, 3, 19, 3, 7, 19, 2, 13, 7, 2, 3, 5, 11, 3, 17, 11, 13, 7, 2, 7, 11, 5, 3, 2, 11, 19, 7, 2, 13, 7, 5, 3, 2, 11, 79, 5, 3, 37, 2, 2, 19, 13, 2, 3, 5]
-private lemma chunk127 : ∀ m : ℕ, m % 2 = 1 → 12751 ≤ m → m < 12851 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 12751 wits127 (by omega) rfl
-private def wits128 : List ℕ := [11, 3, 7, 2, 31, 5, 5, 3, 13, 2, 43, 19, 17, 3, 7, 5, 43, 7, 11, 31, 19, 5, 13, 7, 17, 31, 13, 2, 31, 2, 11, 3, 2, 3, 31, 29, 2, 13, 2, 5, 3, 2, 2, 31, 2, 3, 3, 7, 3, 7]
-private lemma chunk128 : ∀ m : ℕ, m % 2 = 1 → 12851 ≤ m → m < 12951 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 12851 wits128 (by omega) rfl
-private def wits129 : List ℕ := [5, 29, 7, 2, 5, 19, 5, 3, 7, 2, 29, 7, 2, 3, 7, 5, 2, 37, 11, 2, 3, 5, 2, 3, 2, 53, 3, 11, 3, 7, 11, 5, 7, 2, 2, 13, 2, 2, 3, 7, 3, 3, 7, 23, 7, 5, 5, 13, 5, 2]
-private lemma chunk129 : ∀ m : ℕ, m % 2 = 1 → 12951 ≤ m → m < 13051 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 12951 wits129 (by omega) rfl
-private def wits130 : List ℕ := [19, 2, 11, 3, 2, 3, 7, 2, 3, 19, 11, 3, 19, 5, 2, 73, 5, 29, 3, 5, 11, 7, 11, 11, 7, 23, 5, 7, 13, 2, 13, 13, 2, 3, 2, 11, 3, 2, 3, 61, 11, 3, 19, 2, 5, 13, 2, 3, 13, 5]
-private lemma chunk130 : ∀ m : ℕ, m % 2 = 1 → 13051 ≤ m → m < 13151 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 13051 wits130 (by omega) rfl
-private def wits131 : List ℕ := [3, 13, 7, 23, 7, 5, 2, 7, 2, 17, 3, 17, 2, 7, 2, 11, 3, 17, 2, 19, 5, 2, 3, 11, 2, 3, 2, 29, 3, 11, 3, 13, 7, 5, 7, 23, 5, 13, 5, 17, 13, 2, 2, 37, 7, 3, 3, 2, 11, 31]
-private lemma chunk131 : ∀ m : ℕ, m % 2 = 1 → 13151 ≤ m → m < 13251 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 13151 wits131 (by omega) rfl
-private def wits132 : List ℕ := [11, 3, 13, 2, 5, 19, 13, 2, 13, 5, 11, 3, 2, 23, 19, 5, 2, 7, 13, 5, 3, 23, 17, 7, 5, 41, 19, 7, 2, 61, 19, 2, 3, 11, 17, 3, 7, 2, 43, 2, 5, 3, 19, 3, 19, 29, 2, 13, 2, 5]
-private lemma chunk132 : ∀ m : ℕ, m % 2 = 1 → 13251 ≤ m → m < 13351 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 13251 wits132 (by omega) rfl
-private def wits133 : List ℕ := [3, 2, 2, 31, 29, 3, 3, 7, 5, 7, 5, 107, 31, 5, 5, 19, 2, 11, 7, 37, 3, 7, 7, 2, 31, 11, 17, 3, 5, 29, 19, 2, 2, 13, 11, 3, 3, 11, 2, 61, 13, 2, 3, 2, 5, 3, 13, 3, 37, 17]
-private lemma chunk133 : ∀ m : ℕ, m % 2 = 1 → 13351 ≤ m → m < 13451 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 13351 wits133 (by omega) rfl
-private def wits134 : List ℕ := [5, 7, 7, 2, 37, 5, 17, 3, 2, 11, 13, 2, 3, 7, 2, 3, 19, 2, 3, 19, 5, 2, 43, 5, 11, 3, 2, 11, 7, 5, 3, 7, 2, 5, 7, 13, 3, 7, 5, 2, 43, 7, 17, 3, 2, 29, 7, 11, 3, 19]
-private lemma chunk134 : ∀ m : ℕ, m % 2 = 1 → 13451 ≤ m → m < 13551 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 13451 wits134 (by omega) rfl
-private def wits135 : List ℕ := [11, 2, 7, 11, 29, 3, 5, 11, 13, 2, 29, 13, 11, 3, 7, 13, 2, 31, 11, 101, 3, 2, 23, 61, 17, 3, 13, 17, 2, 7, 11, 2, 3, 5, 41, 3, 7, 11, 13, 2, 5, 7, 2, 3, 19, 11, 2, 31, 7, 2]
-private lemma chunk135 : ∀ m : ℕ, m % 2 = 1 → 13551 ≤ m → m < 13651 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 13551 wits135 (by omega) rfl
-private def wits136 : List ℕ := [3, 5, 11, 3, 5, 23, 37, 2, 5, 7, 13, 3, 7, 37, 11, 13, 7, 2, 67, 5, 53, 3, 2, 2, 31, 11, 2, 3, 2, 2, 3, 2, 3, 3, 5, 3, 13, 2, 2, 19, 5, 3, 3, 2, 2, 43, 7, 2, 3, 5]
-private lemma chunk136 : ∀ m : ℕ, m % 2 = 1 → 13651 ≤ m → m < 13751 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 13651 wits136 (by omega) rfl
-private def wits137 : List ℕ := [5, 3, 17, 11, 37, 5, 5, 7, 2, 5, 19, 2, 2, 7, 2, 3, 3, 7, 3, 109, 5, 47, 13, 2, 5, 13, 5, 2, 7, 11, 11, 3, 2, 11, 7, 5, 2, 13, 13, 5, 3, 13, 53, 7, 5, 41, 19, 2, 2, 19]
-private lemma chunk137 : ∀ m : ℕ, m % 2 = 1 → 13751 ≤ m → m < 13851 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 13751 wits137 (by omega) rfl
-private def wits138 : List ℕ := [11, 3, 3, 2, 17, 13, 7, 3, 13, 5, 5, 19, 2, 11, 97, 5, 3, 7, 7, 2, 79, 2, 2, 3, 2, 3, 3, 23, 3, 19, 13, 5, 7, 2, 2, 43, 2, 3, 3, 2, 3, 7, 7, 2, 7, 5, 5, 3, 2, 2]
-private lemma chunk138 : ∀ m : ℕ, m % 2 = 1 → 13851 ≤ m → m < 13951 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 13851 wits138 (by omega) rfl
-private def wits139 : List ℕ := [19, 5, 3, 3, 7, 5, 7, 11, 11, 7, 5, 5, 37, 7, 2, 13, 2, 59, 3, 7, 3, 19, 11, 41, 31, 11, 5, 13, 5, 11, 13, 2, 2, 13, 7, 3, 3, 2, 2, 19, 19, 3, 3, 5, 5, 43, 17, 2, 31, 2]
-private lemma chunk139 : ∀ m : ℕ, m % 2 = 1 → 13951 ≤ m → m < 14051 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 13951 wits139 (by omega) rfl
-private def wits140 : List ℕ := [5, 3, 7, 3, 19, 23, 23, 7, 2, 5, 13, 2, 3, 31, 31, 3, 19, 7, 2, 7, 5, 53, 3, 2, 2, 13, 2, 3, 3, 29, 3, 7, 13, 11, 19, 5, 2, 31, 5, 89, 3, 13, 17, 7, 7, 59, 7, 11, 5, 19]
-private lemma chunk140 : ∀ m : ℕ, m % 2 = 1 → 14051 ≤ m → m < 14151 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 14051 wits140 (by omega) rfl
-private def wits141 : List ℕ := [19, 29, 13, 41, 2, 13, 7, 2, 3, 2, 11, 3, 2, 3, 31, 19, 3, 13, 13, 2, 13, 2, 11, 3, 5, 3, 19, 7, 17, 7, 13, 2, 7, 5, 17, 3, 2, 89, 37, 7, 3, 7, 19, 2, 19, 11, 17, 3, 5, 41]
-private lemma chunk141 : ∀ m : ℕ, m % 2 = 1 → 14151 ≤ m → m < 14251 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 14151 wits141 (by omega) rfl
-private def wits142 : List ℕ := [43, 7, 23, 13, 2, 5, 7, 2, 2, 61, 23, 3, 3, 7, 17, 13, 5, 11, 61, 5, 5, 37, 11, 2, 7, 13, 29, 3, 7, 2, 13, 17, 29, 3, 2, 5, 79, 13, 3, 19, 11, 5, 31, 2, 2, 43, 2, 3, 3, 7]
-private lemma chunk142 : ∀ m : ℕ, m % 2 = 1 → 14251 ≤ m → m < 14351 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 14251 wits142 (by omega) rfl
-private def wits143 : List ℕ := [3, 13, 13, 2, 7, 5, 2, 3, 5, 11, 3, 19, 29, 7, 7, 5, 7, 2, 5, 61, 11, 3, 19, 7, 41, 19, 2, 2, 13, 5, 3, 3, 11, 2, 61, 31, 2, 3, 2, 5, 3, 19, 2, 67, 2, 5, 3, 7, 2, 37]
-private lemma chunk143 : ∀ m : ℕ, m % 2 = 1 → 14351 ≤ m → m < 14451 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 14351 wits143 (by omega) rfl
-private def wits144 : List ℕ := [5, 2, 3, 7, 5, 3, 2, 2, 7, 31, 3, 3, 7, 2, 7, 29, 17, 3, 5, 5, 13, 7, 2, 31, 11, 5, 3, 2, 11, 79, 11, 3, 13, 7, 2, 19, 13, 11, 3, 5, 23, 67, 2, 11, 19, 13, 3, 7, 17, 2]
-private lemma chunk144 : ∀ m : ℕ, m % 2 = 1 → 14451 ≤ m → m < 14551 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 14451 wits144 (by omega) rfl
-private def wits145 : List ℕ := [13, 2, 17, 3, 2, 3, 19, 2, 2, 31, 19, 2, 3, 2, 2, 3, 5, 3, 3, 5, 5, 7, 23, 5, 7, 5, 5, 7, 2, 2, 139, 7, 3, 3, 7, 11, 13, 11, 47, 79, 5, 5, 31, 2, 11, 13, 2, 2, 7, 2]
-private lemma chunk145 : ∀ m : ℕ, m % 2 = 1 → 14551 ≤ m → m < 14651 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 14551 wits145 (by omega) rfl
-private def wits146 : List ℕ := [3, 3, 2, 3, 31, 5, 3, 13, 5, 2, 19, 2, 41, 3, 5, 3, 7, 2, 17, 7, 43, 3, 7, 5, 2, 19, 19, 53, 3, 5, 29, 7, 2, 11, 37, 11, 3, 7, 11, 2, 13, 2, 23, 3, 2, 3, 13, 11, 2, 109]
-private lemma chunk146 : ∀ m : ℕ, m % 2 = 1 → 14651 ≤ m → m < 14751 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 14651 wits146 (by omega) rfl
-private def wits147 : List ℕ := [29, 2, 3, 2, 41, 3, 2, 3, 31, 2, 3, 7, 2, 3, 7, 5, 2, 19, 2, 17, 3, 5, 2, 7, 2, 11, 3, 11, 3, 7, 5, 2, 7, 13, 5, 3, 5, 11, 7, 2, 41, 37, 7, 2, 7, 11, 2, 3, 2, 17]
-private lemma chunk147 : ∀ m : ℕ, m % 2 = 1 → 14751 ≤ m → m < 14851 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 14751 wits147 (by omega) rfl
-private def wits148 : List ℕ := [3, 5, 3, 13, 2, 5, 13, 19, 2, 7, 5, 17, 3, 7, 41, 31, 2, 2, 7, 17, 3, 3, 2, 23, 7, 11, 2, 19, 2, 5, 3, 2, 3, 13, 5, 3, 7, 7, 5, 37, 5, 17, 7, 5, 2, 139, 7, 2, 3, 17]
-private lemma chunk148 : ∀ m : ℕ, m % 2 = 1 → 14851 ≤ m → m < 14951 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 14851 wits148 (by omega) rfl
-private def wits149 : List ℕ := [23, 3, 2, 11, 67, 31, 2, 19, 2, 5, 3, 2, 3, 43, 5, 3, 13, 2, 5, 31, 5, 3, 7, 5, 2, 13, 7, 17, 3, 5, 11, 7, 17, 11, 19, 19, 5, 7, 11, 2, 19, 2, 11, 3, 7, 3, 13, 11, 2, 19]
-private lemma chunk149 : ∀ m : ℕ, m % 2 = 1 → 14951 ≤ m → m < 15051 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 14951 wits149 (by omega) rfl
-private def wits150 : List ℕ := [13, 5, 3, 5, 17, 13, 23, 17, 37, 2, 5, 7, 17, 2, 31, 19, 17, 3, 7, 2, 19, 2, 41, 3, 2, 3, 19, 11, 2, 7, 29, 5, 3, 2, 11, 13, 2, 3, 31, 7, 3, 7, 13, 2, 7, 5, 47, 3, 2, 11]
-private lemma chunk150 : ∀ m : ℕ, m % 2 = 1 → 15051 ≤ m → m < 15151 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 15051 wits150 (by omega) rfl
-private def wits151 : List ℕ := [79, 2, 2, 7, 41, 3, 3, 2, 17, 19, 5, 3, 37, 2, 5, 13, 19, 3, 7, 2, 53, 7, 7, 3, 31, 5, 2, 7, 41, 2, 3, 5, 2, 3, 11, 53, 3, 11, 5, 7, 31, 2, 13, 11, 5, 3, 2, 23, 37, 2]
-private lemma chunk151 : ∀ m : ℕ, m % 2 = 1 → 15151 ≤ m → m < 15251 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 15151 wits151 (by omega) rfl
-private def wits152 : List ℕ := [3, 13, 7, 2, 19, 11, 29, 3, 5, 59, 61, 5, 2, 13, 2, 5, 3, 2, 2, 7, 13, 2, 3, 7, 5, 3, 2, 2, 67, 5, 3, 3, 2, 5, 7, 11, 2, 7, 5, 2, 3, 7, 2, 3, 5, 41, 3, 2, 2, 31]
-private lemma chunk152 : ∀ m : ℕ, m % 2 = 1 → 15251 ≤ m → m < 15351 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 15251 wits152 (by omega) rfl
-private def wits153 : List ℕ := [11, 3, 3, 11, 5, 43, 7, 2, 13, 5, 5, 3, 2, 2, 19, 13, 3, 3, 7, 2, 13, 2, 11, 3, 2, 3, 13, 7, 2, 31, 13, 5, 3, 2, 11, 19, 5, 3, 37, 2, 5, 7, 13, 3, 7, 5, 2, 37, 7, 11]
-private lemma chunk153 : ∀ m : ℕ, m % 2 = 1 → 15351 ≤ m → m < 15451 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 15351 wits153 (by omega) rfl
-private def wits154 : List ℕ := [3, 5, 2, 7, 2, 11, 3, 11, 2, 7, 11, 23, 3, 2, 5, 13, 2, 3, 13, 2, 3, 43, 7, 3, 7, 5, 23, 13, 5, 2, 19, 2, 11, 3, 17, 3, 7, 19, 2, 7, 11, 5, 3, 5, 11, 61, 2, 23, 13, 7]
-private lemma chunk154 : ∀ m : ℕ, m % 2 = 1 → 15451 ≤ m → m < 15551 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 15451 wits154 (by omega) rfl
-private def wits155 : List ℕ := [3, 7, 11, 2, 37, 11, 17, 3, 2, 41, 13, 37, 2, 13, 17, 5, 3, 2, 17, 61, 5, 3, 19, 2, 2, 13, 17, 3, 3, 5, 23, 19, 7, 2, 19, 5, 2, 3, 23, 11, 3, 17, 2, 7, 7, 5, 3, 2, 5, 19]
-private lemma chunk155 : ∀ m : ℕ, m % 2 = 1 → 15551 ≤ m → m < 15651 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 15551 wits155 (by omega) rfl
-private def wits156 : List ℕ := [23, 3, 13, 2, 2, 31, 2, 2, 3, 5, 3, 3, 7, 2, 19, 5, 2, 3, 2, 5, 3, 19, 2, 7, 2, 5, 3, 7, 3, 31, 5, 53, 31, 7, 5, 19, 5, 23, 7, 11, 11, 13, 7, 11, 7, 31, 2, 13, 2, 2]
-private lemma chunk156 : ∀ m : ℕ, m % 2 = 1 → 15651 ≤ m → m < 15751 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 15651 wits156 (by omega) rfl
-private def wits157 : List ℕ := [3, 2, 2, 3, 11, 3, 3, 2, 5, 37, 5, 3, 13, 2, 5, 19, 2, 3, 7, 2, 3, 7, 7, 3, 19, 5, 2, 7, 2, 71, 3, 2, 3, 7, 2, 3, 7, 2, 3, 7, 5, 2, 13, 5, 2, 3, 5, 23, 3, 5]
-private lemma chunk157 : ∀ m : ℕ, m % 2 = 1 → 15751 ≤ m → m < 15851 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 15751 wits157 (by omega) rfl
-private def wits158 : List ℕ := [23, 7, 11, 5, 7, 11, 5, 7, 17, 17, 13, 7, 2, 13, 7, 29, 3, 11, 41, 19, 11, 2, 13, 2, 5, 3, 2, 2, 13, 17, 3, 3, 7, 2, 19, 5, 2, 3, 5, 2, 3, 7, 2, 3, 2, 5, 3, 7, 3, 19]
-private lemma chunk158 : ∀ m : ℕ, m % 2 = 1 → 15851 ≤ m → m < 15951 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 15851 wits158 (by omega) rfl
-private def wits159 : List ℕ := [23, 2, 19, 7, 5, 3, 5, 11, 37, 7, 23, 43, 2, 5, 7, 13, 3, 13, 2, 2, 13, 7, 3, 3, 5, 11, 67, 13, 2, 31, 5, 5, 3, 2, 29, 31, 2, 3, 7, 7, 3, 19, 29, 17, 19, 5, 17, 31, 5, 2]
-private lemma chunk159 : ∀ m : ℕ, m % 2 = 1 → 15951 ≤ m → m < 16051 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 15951 wits159 (by omega) rfl
-private def wits160 : List ℕ := [31, 19, 17, 3, 11, 11, 7, 19, 41, 37, 19, 2, 13, 2, 2, 3, 2, 2, 3, 2, 3, 3, 11, 3, 37, 5, 2, 13, 2, 5, 3, 2, 3, 7, 2, 3, 7, 7, 2, 7, 5, 29, 3, 5, 29, 43, 2, 11, 7, 11]
-private lemma chunk160 : ∀ m : ℕ, m % 2 = 1 → 16051 ≤ m → m < 16151 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 16051 wits160 (by omega) rfl
-private def wits161 : List ℕ := [3, 7, 2, 2, 7, 11, 3, 3, 5, 17, 13, 13, 11, 13, 5, 5, 7, 11, 41, 97, 11, 17, 7, 7, 2, 13, 2, 2, 3, 2, 3, 3, 11, 3, 19, 19, 5, 19, 5, 5, 13, 2, 41, 61, 2, 3, 7, 2, 2, 7]
-private lemma chunk161 : ∀ m : ℕ, m % 2 = 1 → 16151 ≤ m → m < 16251 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 16151 wits161 (by omega) rfl
-private def wits162 : List ℕ := [23, 3, 3, 5, 59, 61, 5, 2, 37, 2, 5, 3, 11, 3, 7, 11, 2, 7, 7, 2, 3, 5, 23, 3, 29, 29, 37, 7, 5, 7, 11, 5, 31, 2, 11, 13, 7, 3, 13, 7, 53, 13, 2, 11, 19, 5, 3, 19, 47, 2]
-private lemma chunk162 : ∀ m : ℕ, m % 2 = 1 → 16251 ≤ m → m < 16351 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 16251 wits162 (by omega) rfl
-private def wits163 : List ℕ := [31, 13, 2, 3, 5, 11, 3, 2, 17, 19, 13, 3, 7, 2, 2, 19, 19, 2, 3, 5, 41, 3, 7, 2, 37, 5, 5, 3, 11, 5, 43, 23, 23, 7, 7, 5, 13, 7, 2, 79, 31, 2, 3, 2, 41, 3, 2, 3, 43, 2]
-private lemma chunk163 : ∀ m : ℕ, m % 2 = 1 → 16351 ≤ m → m < 16451 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 16351 wits163 (by omega) rfl
-private def wits164 : List ℕ := [3, 13, 17, 3, 61, 5, 2, 13, 2, 2, 3, 5, 3, 3, 31, 29, 7, 13, 5, 7, 5, 2, 61, 2, 11, 3, 2, 3, 7, 2, 3, 19, 11, 3, 37, 5, 23, 13, 5, 59, 13, 5, 2, 7, 11, 11, 3, 2, 17, 7]
-private lemma chunk164 : ∀ m : ℕ, m % 2 = 1 → 16451 ≤ m → m < 16551 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 16451 wits164 (by omega) rfl
-private def wits165 : List ℕ := [13, 3, 13, 13, 5, 43, 2, 11, 31, 2, 3, 19, 7, 2, 19, 11, 2, 3, 5, 2, 3, 5, 23, 3, 19, 5, 7, 19, 5, 7, 23, 5, 37, 7, 2, 103, 2, 47, 3, 7, 3, 13, 2, 23, 19, 11, 3, 19, 2, 2]
-private lemma chunk165 : ∀ m : ℕ, m % 2 = 1 → 16551 ≤ m → m < 16651 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 16551 wits165 (by omega) rfl
-private def wits166 : List ℕ := [13, 29, 3, 3, 5, 11, 7, 2, 2, 31, 5, 2, 3, 2, 29, 3, 17, 3, 7, 2, 5, 43, 11, 3, 19, 5, 17, 7, 2, 2, 13, 5, 2, 3, 2, 11, 3, 19, 3, 7, 5, 5, 13, 11, 5, 31, 5, 2, 7, 7]
-private lemma chunk166 : ∀ m : ℕ, m % 2 = 1 → 16651 ≤ m → m < 16751 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 16651 wits166 (by omega) rfl
-private def wits167 : List ℕ := [23, 3, 7, 2, 7, 11, 2, 3, 17, 5, 3, 37, 2, 13, 2, 5, 3, 7, 3, 37, 11, 17, 13, 7, 5, 19, 2, 29, 13, 17, 3, 19, 7, 11, 7, 31, 47, 19, 2, 11, 43, 13, 3, 43, 2, 23, 7, 2, 2, 37]
-private lemma chunk167 : ∀ m : ℕ, m % 2 = 1 → 16751 ≤ m → m < 16851 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 16751 wits167 (by omega) rfl
-private def wits168 : List ℕ := [5, 3, 3, 23, 2, 79, 5, 17, 3, 5, 5, 43, 11, 17, 7, 19, 5, 7, 2, 29, 13, 19, 2, 31, 2, 41, 3, 2, 3, 31, 5, 3, 13, 2, 2, 31, 5, 3, 3, 5, 11, 13, 7, 2, 7, 5, 2, 3, 2, 47]
-private lemma chunk168 : ∀ m : ℕ, m % 2 = 1 → 16851 ≤ m → m < 16951 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 16851 wits168 (by omega) rfl
-private def wits169 : List ℕ := [3, 2, 3, 7, 2, 3, 19, 17, 3, 37, 5, 29, 13, 5, 2, 19, 5, 41, 3, 11, 11, 7, 2, 2, 7, 41, 2, 3, 13, 2, 3, 23, 11, 3, 5, 5, 19, 11, 2, 67, 11, 5, 3, 2, 17, 13, 2, 2, 13, 2]
-private lemma chunk169 : ∀ m : ℕ, m % 2 = 1 → 16951 ≤ m → m < 17051 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 16951 wits169 (by omega) rfl
-private def wits170 : List ℕ := [3, 3, 19, 2, 31, 5, 2, 3, 5, 2, 3, 5, 11, 3, 17, 5, 7, 7, 5, 7, 13, 2, 19, 7, 11, 3, 7, 23, 37, 2, 23, 73, 2, 3, 31, 11, 2, 13, 23, 11, 3, 2, 11, 13, 2, 3, 67, 13, 3, 7]
-private lemma chunk170 : ∀ m : ℕ, m % 2 = 1 → 17051 ≤ m → m < 17151 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 17051 wits170 (by omega) rfl
-private def wits171 : List ℕ := [13, 2, 7, 5, 29, 3, 5, 11, 37, 17, 23, 7, 2, 5, 7, 11, 2, 19, 11, 17, 3, 7, 11, 13, 2, 59, 13, 2, 2, 67, 11, 3, 3, 23, 2, 13, 2, 2, 3, 5, 3, 3, 17, 23, 7, 13, 5, 7, 2, 5]
-private lemma chunk171 : ∀ m : ℕ, m % 2 = 1 → 17151 ≤ m → m < 17251 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 17151 wits171 (by omega) rfl
-private def wits172 : List ℕ := [19, 17, 2, 73, 7, 23, 3, 7, 53, 19, 5, 2, 19, 11, 5, 3, 23, 29, 7, 19, 11, 13, 7, 5, 61, 23, 17, 79, 2, 2, 13, 7, 2, 3, 11, 23, 3, 17, 11, 37, 5, 2, 13, 2, 5, 3, 2, 3, 7, 2]
-private lemma chunk172 : ∀ m : ℕ, m % 2 = 1 → 17251 ≤ m → m < 17351 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 17251 wits172 (by omega) rfl
-private def wits173 : List ℕ := [3, 103, 7, 2, 19, 5, 47, 3, 2, 29, 31, 5, 2, 7, 11, 5, 3, 31, 11, 7, 5, 2, 13, 7, 2, 3, 2, 2, 3, 2, 3, 3, 7, 2, 37, 11, 5, 3, 5, 5, 13, 2, 2, 13, 7, 3, 3, 7, 2, 7]
-private lemma chunk173 : ∀ m : ℕ, m % 2 = 1 → 17351 ≤ m → m < 17451 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 17351 wits173 (by omega) rfl
-private def wits174 : List ℕ := [19, 17, 3, 5, 2, 43, 13, 2, 3, 17, 5, 3, 7, 11, 19, 11, 2, 19, 2, 5, 3, 2, 3, 13, 2, 3, 19, 2, 2, 61, 5, 2, 3, 5, 11, 3, 5, 2, 7, 5, 5, 3, 2, 5, 7, 19, 3, 7, 7, 5]
-private lemma chunk174 : ∀ m : ℕ, m % 2 = 1 → 17451 ≤ m → m < 17551 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 17451 wits174 (by omega) rfl
-private def wits175 : List ℕ := [43, 7, 2, 67, 5, 23, 3, 7, 2, 19, 11, 23, 3, 11, 5, 13, 19, 2, 13, 2, 5, 3, 2, 2, 31, 13, 3, 3, 7, 5, 61, 2, 2, 37, 5, 3, 3, 2, 11, 7, 31, 3, 7, 5, 2, 19, 2, 17, 3, 5]
-private lemma chunk175 : ∀ m : ℕ, m % 2 = 1 → 17551 ≤ m → m < 17651 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 17551 wits175 (by omega) rfl
-private def wits176 : List ℕ := [3, 7, 7, 11, 67, 11, 5, 7, 5, 11, 19, 2, 2, 13, 7, 3, 3, 2, 11, 37, 19, 3, 43, 2, 2, 13, 13, 3, 3, 5, 11, 7, 7, 17, 31, 5, 2, 7, 13, 2, 3, 17, 17, 3, 7, 29, 67, 2, 5, 19]
-private lemma chunk176 : ∀ m : ℕ, m % 2 = 1 → 17651 ≤ m → m < 17751 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 17651 wits176 (by omega) rfl
-private def wits177 : List ℕ := [19, 2, 79, 11, 17, 3, 2, 2, 31, 5, 3, 3, 19, 2, 19, 23, 23, 3, 5, 5, 73, 7, 11, 97, 2, 5, 7, 2, 2, 19, 13, 3, 3, 7, 17, 19, 2, 11, 31, 5, 3, 13, 11, 11, 7, 13, 2, 7, 5, 11]
-private lemma chunk177 : ∀ m : ℕ, m % 2 = 1 → 17751 ≤ m → m < 17851 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 17751 wits177 (by omega) rfl
-private def wits178 : List ℕ := [3, 2, 2, 31, 19, 3, 3, 13, 2, 37, 11, 17, 3, 5, 2, 19, 7, 17, 3, 19, 5, 7, 7, 2, 19, 19, 5, 3, 2, 41, 13, 19, 3, 31, 2, 5, 37, 2, 2, 31, 5, 3, 3, 2, 2, 13, 5, 2, 3, 5]
-private lemma chunk178 : ∀ m : ℕ, m % 2 = 1 → 17851 ≤ m → m < 17951 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 17851 wits178 (by omega) rfl
-private def wits179 : List ℕ := [5, 3, 2, 47, 7, 5, 3, 7, 7, 5, 43, 2, 2, 7, 5, 3, 3, 7, 2, 19, 11, 2, 3, 2, 5, 3, 2, 2, 13, 11, 3, 3, 7, 5, 67, 5, 23, 13, 5, 2, 31, 7, 23, 3, 17, 41, 7, 7, 11, 79]
-private lemma chunk179 : ∀ m : ℕ, m % 2 = 1 → 17951 ≤ m → m < 18051 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 17951 wits179 (by omega) rfl
-private def wits180 : List ℕ := [43, 5, 19, 2, 2, 13, 2, 2, 3, 7, 3, 3, 2, 2, 37, 5, 3, 3, 5, 5, 13, 2, 17, 7, 5, 3, 7, 2, 17, 19, 19, 2, 7, 5, 41, 3, 17, 17, 43, 5, 11, 7, 2, 2, 19, 19, 2, 3, 2, 2]
-private lemma chunk180 : ∀ m : ℕ, m % 2 = 1 → 18051 ≤ m → m < 18151 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 18051 wits180 (by omega) rfl
-private def wits181 : List ℕ := [3, 7, 3, 3, 2, 5, 13, 2, 3, 31, 5, 3, 7, 7, 17, 13, 5, 2, 7, 5, 29, 3, 17, 2, 7, 13, 29, 3, 2, 5, 19, 17, 2, 37, 11, 5, 3, 7, 2, 19, 5, 2, 3, 7, 2, 3, 23, 2, 3, 2]
-private lemma chunk181 : ∀ m : ℕ, m % 2 = 1 → 18151 ≤ m → m < 18251 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 18151 wits181 (by omega) rfl
-private def wits182 : List ℕ := [5, 3, 7, 3, 79, 23, 5, 43, 2, 2, 19, 2, 3, 3, 7, 3, 19, 2, 11, 7, 5, 3, 13, 5, 11, 19, 2, 2, 7, 5, 3, 3, 13, 2, 67, 11, 2, 3, 2, 2, 3, 13, 3, 3, 11, 5, 7, 2, 5, 97]
-private lemma chunk182 : ∀ m : ℕ, m % 2 = 1 → 18251 ≤ m → m < 18351 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 18251 wits182 (by omega) rfl
-private def wits183 : List ℕ := [5, 3, 13, 2, 17, 13, 7, 3, 7, 2, 41, 13, 11, 3, 31, 5, 2, 7, 2, 11, 3, 5, 2, 7, 11, 11, 3, 13, 5, 7, 5, 2, 13, 2, 5, 3, 7, 3, 7, 2, 29, 13, 7, 3, 19, 5, 2, 13, 17, 2]
-private lemma chunk183 : ∀ m : ℕ, m % 2 = 1 → 18351 ≤ m → m < 18451 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 18351 wits183 (by omega) rfl
-private def wits184 : List ℕ := [3, 5, 2, 3, 2, 29, 3, 17, 2, 7, 13, 2, 3, 2, 5, 3, 5, 3, 37, 7, 5, 19, 7, 2, 7, 5, 17, 3, 7, 2, 163, 7, 11, 3, 2, 5, 19, 23, 3, 37, 11, 2, 31, 2, 2, 3, 5, 3, 3, 7]
-private lemma chunk184 : ∀ m : ℕ, m % 2 = 1 → 18451 ≤ m → m < 18551 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 18451 wits184 (by omega) rfl
-private def wits185 : List ℕ := [23, 19, 2, 2, 7, 5, 3, 3, 43, 2, 73, 7, 17, 3, 5, 5, 37, 13, 17, 31, 11, 5, 7, 7, 2, 31, 2, 11, 3, 2, 3, 19, 31, 3, 31, 13, 5, 13, 5, 11, 43, 2, 23, 37, 7, 3, 7, 13, 53, 7]
-private lemma chunk185 : ∀ m : ℕ, m % 2 = 1 → 18551 ≤ m → m < 18651 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 18551 wits185 (by omega) rfl
-private def wits186 : List ℕ := [43, 2, 19, 5, 17, 3, 37, 23, 37, 19, 11, 7, 11, 2, 61, 11, 29, 3, 2, 17, 13, 7, 2, 13, 31, 5, 3, 11, 2, 31, 5, 29, 3, 2, 5, 13, 17, 3, 7, 2, 5, 73, 2, 3, 19, 5, 3, 19, 2, 11]
-private lemma chunk186 : ∀ m : ℕ, m % 2 = 1 → 18651 ≤ m → m < 18751 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 18651 wits186 (by omega) rfl
-private def wits187 : List ℕ := [31, 5, 3, 7, 2, 41, 79, 2, 3, 7, 5, 2, 7, 23, 11, 3, 5, 29, 7, 2, 53, 67, 13, 3, 7, 11, 2, 7, 11, 2, 3, 2, 17, 3, 2, 3, 13, 29, 3, 7, 11, 5, 13, 5, 59, 31, 5, 11, 13, 7]
-private lemma chunk187 : ∀ m : ℕ, m % 2 = 1 → 18751 ≤ m → m < 18851 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 18751 wits187 (by omega) rfl
-private def wits188 : List ℕ := [41, 7, 2, 47, 7, 11, 3, 19, 17, 29, 19, 59, 2, 13, 5, 11, 3, 2, 83, 37, 11, 3, 7, 13, 5, 13, 23, 53, 13, 5, 29, 37, 2, 47, 31, 41, 3, 7, 2, 2, 43, 2, 2, 3, 5, 3, 3, 19, 11, 19]
-private lemma chunk188 : ∀ m : ℕ, m % 2 = 1 → 18851 ≤ m → m < 18951 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 18851 wits188 (by omega) rfl
-private def wits189 : List ℕ := [5, 5, 7, 5, 5, 31, 2, 41, 7, 7, 3, 7, 2, 23, 31, 23, 3, 73, 5, 2, 19, 47, 2, 3, 5, 11, 3, 11, 11, 37, 19, 5, 7, 2, 5, 13, 13, 2, 37, 2, 83, 3, 7, 3, 37, 5, 23, 31, 2, 5]
-private lemma chunk189 : ∀ m : ℕ, m % 2 = 1 → 18951 ≤ m → m < 19051 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 18951 wits189 (by omega) rfl
-private def wits190 : List ℕ := [13, 2, 3, 7, 41, 3, 13, 7, 2, 7, 5, 107, 3, 5, 89, 61, 13, 2, 7, 2, 5, 3, 2, 2, 19, 11, 2, 3, 7, 5, 3, 5, 17, 13, 5, 5, 67, 7, 5, 7, 19, 47, 7, 2, 11, 13, 7, 3, 31, 17]
-private lemma chunk190 : ∀ m : ℕ, m % 2 = 1 → 19051 ≤ m → m < 19151 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 19051 wits190 (by omega) rfl
-private def wits191 : List ℕ := [29, 19, 2, 2, 31, 5, 3, 3, 11, 11, 73, 2, 11, 7, 2, 3, 13, 13, 3, 19, 13, 23, 7, 2, 2, 61, 5, 3, 3, 11, 29, 7, 17, 17, 7, 5, 2, 13, 2, 2, 3, 19, 2, 3, 7, 29, 3, 11, 2, 31]
-private lemma chunk191 : ∀ m : ℕ, m % 2 = 1 → 19151 ≤ m → m < 19251 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 19151 wits191 (by omega) rfl
-private def wits192 : List ℕ := [5, 2, 3, 17, 5, 3, 7, 2, 7, 7, 5, 3, 2, 5, 31, 61, 2, 13, 7, 2, 3, 7, 11, 3, 5, 11, 43, 2, 5, 19, 13, 3, 7, 2, 11, 31, 7, 2, 31, 5, 59, 3, 2, 11, 67, 5, 3, 7, 11, 2]
-private lemma chunk192 : ∀ m : ℕ, m % 2 = 1 → 19251 ≤ m → m < 19351 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 19251 wits192 (by omega) rfl
-private def wits193 : List ℕ := [79, 13, 11, 3, 5, 11, 13, 7, 17, 31, 13, 5, 7, 11, 41, 43, 19, 17, 31, 2, 23, 13, 2, 2, 61, 19, 2, 3, 2, 17, 3, 5, 3, 37, 2, 5, 13, 17, 3, 7, 5, 2, 7, 2, 2, 3, 2, 2, 3, 2]
-private lemma chunk193 : ∀ m : ℕ, m % 2 = 1 → 19351 ≤ m → m < 19451 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 19351 wits193 (by omega) rfl
-private def wits194 : List ℕ := [3, 3, 17, 2, 7, 5, 2, 3, 5, 5, 3, 2, 11, 7, 2, 3, 7, 2, 2, 7, 11, 2, 3, 5, 2, 3, 5, 2, 3, 5, 5, 3, 11, 2, 7, 11, 2, 3, 7, 5, 3, 7, 11, 13, 7, 5, 19, 7, 2, 31]
-private lemma chunk194 : ∀ m : ℕ, m % 2 = 1 → 19451 ≤ m → m < 19551 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 19451 wits194 (by omega) rfl
-private def wits195 : List ℕ := [11, 17, 3, 2, 2, 13, 7, 3, 3, 2, 5, 13, 2, 3, 19, 5, 3, 19, 2, 11, 79, 2, 3, 7, 2, 3, 43, 13, 3, 7, 5, 2, 7, 5, 2, 3, 5, 2, 3, 11, 11, 3, 13, 5, 7, 11, 5, 13, 11, 5]
-private lemma chunk195 : ∀ m : ℕ, m % 2 = 1 → 19551 ≤ m → m < 19651 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 19551 wits195 (by omega) rfl
-private def wits196 : List ℕ := [31, 7, 23, 13, 7, 23, 13, 7, 17, 31, 11, 23, 13, 2, 17, 13, 19, 3, 13, 17, 11, 19, 17, 2, 37, 5, 2, 3, 13, 29, 3, 2, 2, 7, 17, 3, 3, 2, 5, 19, 31, 2, 19, 5, 5, 3, 2, 17, 43, 5]
-private lemma chunk196 : ∀ m : ℕ, m % 2 = 1 → 19651 ≤ m → m < 19751 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 19651 wits196 (by omega) rfl
-private def wits197 : List ℕ := [3, 7, 2, 5, 37, 19, 3, 7, 2, 2, 43, 7, 2, 3, 2, 23, 3, 11, 3, 31, 5, 2, 7, 11, 5, 3, 5, 11, 7, 2, 41, 13, 7, 2, 7, 13, 17, 3, 11, 2, 13, 5, 2, 3, 11, 5, 3, 17, 11, 7]
-private lemma chunk197 : ∀ m : ℕ, m % 2 = 1 → 19751 ≤ m → m < 19851 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 19751 wits197 (by omega) rfl
-private def wits198 : List ℕ := [11, 5, 13, 2, 2, 19, 13, 3, 3, 2, 23, 37, 7, 2, 19, 5, 2, 3, 17, 11, 3, 5, 17, 7, 7, 5, 19, 2, 2, 7, 19, 3, 3, 7, 29, 43, 7, 41, 43, 2, 5, 79, 2, 3, 67, 11, 2, 7, 7, 11]
-private lemma chunk198 : ∀ m : ℕ, m % 2 = 1 → 19851 ≤ m → m < 19951 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 19851 wits198 (by omega) rfl
-private def wits199 : List ℕ := [3, 2, 11, 13, 5, 3, 67, 2, 5, 7, 13, 3, 7, 2, 2, 103, 7, 3, 3, 2, 29, 7, 2, 3, 31, 5, 3, 7, 2, 2, 31, 2, 3, 3, 5, 3, 13, 11, 2, 7, 5, 5, 3, 2, 2, 13, 19, 2, 3, 7]
-private lemma chunk199 : ∀ m : ℕ, m % 2 = 1 → 19951 ≤ m → m < 20051 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 19951 wits199 (by omega) rfl
-private def wits200 : List ℕ := [5, 3, 17, 47, 37, 5, 2, 13, 2, 5, 3, 17, 3, 7, 2, 11, 13, 7, 2, 19, 5, 29, 3, 13, 11, 13, 5, 2, 7, 11, 5, 3, 13, 2, 7, 23, 2, 3, 7, 2, 3, 2, 11, 3, 2, 3, 19, 2, 3, 19]
-private lemma chunk200 : ∀ m : ℕ, m % 2 = 1 → 20051 ≤ m → m < 20151 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 20051 wits200 (by omega) rfl
-private def wits201 : List ℕ := [11, 3, 13, 5, 2, 31, 2, 2, 3, 5, 3, 3, 13, 2, 7, 19, 5, 3, 5, 2, 79, 2, 11, 3, 2, 3, 7, 7, 3, 31, 11, 5, 19, 2, 41, 13, 5, 3, 13, 7, 11, 7, 2, 11, 7, 5, 3, 31, 2, 2]
-private lemma chunk201 : ∀ m : ℕ, m % 2 = 1 → 20151 ≤ m → m < 20251 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 20151 wits201 (by omega) rfl
-private def wits202 : List ℕ := [13, 13, 3, 3, 5, 11, 43, 2, 47, 19, 5, 3, 7, 2, 17, 13, 17, 2, 7, 5, 23, 3, 19, 17, 19, 5, 2, 7, 11, 5, 3, 2, 53, 7, 11, 3, 13, 7, 5, 19, 23, 23, 13, 5, 2, 43, 2, 23, 3, 2]
-private lemma chunk202 : ∀ m : ℕ, m % 2 = 1 → 20251 ≤ m → m < 20351 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 20251 wits202 (by omega) rfl
-private def wits203 : List ℕ := [3, 7, 17, 2, 37, 23, 2, 3, 5, 2, 3, 2, 2, 3, 7, 3, 3, 2, 5, 7, 13, 3, 31, 5, 5, 13, 7, 2, 43, 2, 11, 3, 2, 3, 37, 11, 2, 7, 2, 5, 3, 5, 3, 13, 5, 11, 37, 7, 2, 7]
-private lemma chunk203 : ∀ m : ℕ, m % 2 = 1 → 20351 ≤ m → m < 20451 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 20351 wits203 (by omega) rfl
-private def wits204 : List ℕ := [5, 23, 3, 2, 2, 13, 7, 3, 3, 17, 5, 13, 19, 11, 19, 5, 5, 19, 7, 17, 43, 2, 2, 7, 2, 3, 3, 17, 3, 19, 13, 53, 13, 5, 5, 19, 2, 2, 37, 11, 3, 3, 7, 2, 7, 19, 17, 3, 5, 2]
-private lemma chunk204 : ∀ m : ℕ, m % 2 = 1 → 20451 ≤ m → m < 20551 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 20451 wits204 (by omega) rfl
-private def wits205 : List ℕ := [19, 23, 29, 3, 2, 5, 7, 2, 2, 79, 11, 3, 3, 7, 2, 13, 5, 29, 3, 5, 5, 19, 11, 11, 7, 29, 5, 7, 7, 2, 13, 13, 2, 3, 7, 11, 3, 13, 2, 19, 11, 5, 3, 11, 5, 31, 2, 17, 13, 7]
-private lemma chunk205 : ∀ m : ℕ, m % 2 = 1 → 20551 ≤ m → m < 20651 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 20551 wits205 (by omega) rfl
-private def wits206 : List ℕ := [3, 13, 2, 2, 19, 19, 3, 3, 5, 17, 43, 19, 29, 43, 2, 5, 7, 17, 3, 31, 23, 23, 7, 2, 11, 19, 5, 3, 37, 2, 29, 43, 11, 3, 7, 5, 2, 31, 11, 11, 3, 2, 2, 7, 29, 3, 3, 13, 2, 7]
-private lemma chunk206 : ∀ m : ℕ, m % 2 = 1 → 20651 ≤ m → m < 20751 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 20651 wits206 (by omega) rfl
-private def wits207 : List ℕ := [11, 29, 3, 5, 2, 73, 2, 2, 3, 2, 3, 3, 2, 3, 19, 11, 3, 13, 2, 2, 19, 5, 3, 3, 5, 71, 7, 2, 11, 7, 5, 3, 7, 17, 11, 13, 2, 2, 7, 5, 3, 3, 11, 11, 37, 11, 17, 7, 5, 5]
-private lemma chunk207 : ∀ m : ℕ, m % 2 = 1 → 20751 ≤ m → m < 20851 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 20751 wits207 (by omega) rfl
-private def wits208 : List ℕ := [13, 13, 17, 13, 11, 11, 7, 2, 17, 19, 19, 2, 13, 11, 17, 3, 17, 17, 31, 2, 23, 13, 2, 3, 19, 19, 2, 7, 17, 17, 3, 2, 2, 73, 2, 3, 3, 17, 3, 7, 23, 23, 7, 2, 5, 19, 5, 2, 67, 29]
-private lemma chunk208 : ∀ m : ℕ, m % 2 = 1 → 20851 ≤ m → m < 20951 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 20851 wits208 (by omega) rfl
-private def wits209 : List ℕ := [29, 3, 2, 23, 7, 5, 2, 31, 11, 5, 3, 23, 2, 7, 2, 29, 3, 7, 3, 37, 11, 17, 7, 2, 2, 13, 5, 3, 3, 11, 71, 37, 7, 2, 7, 5, 5, 3, 2, 2, 19, 2, 2, 3, 2, 3, 3, 37, 2, 19]
-private lemma chunk209 : ∀ m : ℕ, m % 2 = 1 → 20951 ≤ m → m < 21051 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 20951 wits209 (by omega) rfl
-private def wits210 : List ℕ := [5, 5, 3, 5, 5, 43, 5, 17, 7, 7, 5, 7, 2, 2, 7, 19, 2, 3, 7, 11, 3, 43, 17, 31, 5, 5, 37, 2, 5, 79, 11, 3, 7, 2, 11, 13, 2, 3, 13, 5, 3, 19, 13, 2, 79, 5, 23, 3, 5, 11]
-private lemma chunk210 : ∀ m : ℕ, m % 2 = 1 → 21051 ≤ m → m < 21151 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 21051 wits210 (by omega) rfl
-private def wits211 : List ℕ := [31, 17, 2, 7, 2, 5, 3, 2, 3, 19, 13, 2, 19, 7, 2, 3, 5, 2, 3, 5, 29, 3, 2, 5, 7, 23, 2, 7, 2, 2, 3, 7, 3, 3, 5, 59, 43, 7, 2, 31, 5, 5, 3, 2, 101, 19, 2, 3, 7, 7]
-private lemma chunk211 : ∀ m : ℕ, m % 2 = 1 → 21151 ≤ m → m < 21251 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 21151 wits211 (by omega) rfl
-private def wits212 : List ℕ := [3, 13, 29, 11, 19, 5, 2, 31, 5, 137, 3, 13, 11, 7, 11, 11, 7, 2, 5, 67, 13, 2, 13, 13, 2, 3, 7, 17, 3, 5, 41, 37, 11, 5, 37, 19, 5, 7, 17, 2, 13, 2, 2, 3, 2, 3, 3, 19, 3, 31]
-private lemma chunk212 : ∀ m : ℕ, m % 2 = 1 → 21251 ≤ m → m < 21351 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 21251 wits212 (by omega) rfl
-private def wits213 : List ℕ := [13, 5, 31, 2, 5, 43, 2, 3, 43, 7, 3, 7, 7, 23, 7, 5, 17, 37, 5, 29, 31, 2, 2, 7, 2, 3, 3, 11, 2, 61, 11, 2, 3, 2, 5, 3, 2, 3, 13, 11, 3, 7, 2, 5, 7, 5, 3, 13, 5, 2]
-private lemma chunk213 : ∀ m : ℕ, m % 2 = 1 → 21351 ≤ m → m < 21451 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 21351 wits213 (by omega) rfl
-private def wits214 : List ℕ := [13, 7, 17, 3, 5, 23, 7, 11, 11, 19, 11, 5, 7, 17, 11, 13, 2, 11, 13, 7, 3, 19, 11, 2, 19, 13, 2, 3, 2, 2, 3, 17, 2, 3, 2, 5, 3, 23, 3, 19, 5, 2, 19, 2, 2, 3, 5, 2, 3, 7]
-private lemma chunk214 : ∀ m : ℕ, m % 2 = 1 → 21451 ≤ m → m < 21551 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 21451 wits214 (by omega) rfl
-private def wits215 : List ℕ := [29, 3, 7, 5, 7, 5, 5, 31, 23, 5, 13, 2, 2, 7, 2, 3, 3, 2, 3, 31, 11, 2, 13, 5, 5, 3, 2, 2, 13, 5, 3, 3, 2, 2, 7, 13, 3, 3, 2, 2, 31, 2, 3, 3, 5, 3, 7, 7, 11, 31]
-private lemma chunk215 : ∀ m : ℕ, m % 2 = 1 → 21551 ≤ m → m < 21651 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 21551 wits215 (by omega) rfl
-private def wits216 : List ℕ := [5, 5, 7, 5, 17, 13, 2, 2, 7, 7, 3, 3, 11, 2, 37, 13, 23, 3, 5, 2, 13, 13, 17, 3, 2, 5, 7, 7, 3, 19, 19, 5, 13, 2, 29, 13, 5, 3, 43, 2, 29, 73, 11, 3, 7, 5, 2, 43, 17, 11]
-private lemma chunk216 : ∀ m : ℕ, m % 2 = 1 → 21651 ≤ m → m < 21751 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 21651 wits216 (by omega) rfl
-private def wits217 : List ℕ := [3, 2, 2, 7, 47, 3, 3, 13, 2, 7, 11, 2, 3, 5, 5, 3, 2, 17, 13, 2, 3, 7, 7, 3, 19, 11, 2, 13, 5, 17, 3, 5, 2, 13, 2, 29, 3, 11, 3, 7, 13, 2, 19, 2, 5, 3, 5, 3, 31, 17]
-private lemma chunk217 : ∀ m : ℕ, m % 2 = 1 → 21751 ≤ m → m < 21851 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 21751 wits217 (by omega) rfl
-private def wits218 : List ℕ := [41, 19, 2, 2, 7, 5, 3, 3, 2, 47, 13, 7, 2, 7, 2, 5, 3, 23, 2, 19, 5, 17, 3, 2, 5, 43, 5, 3, 7, 2, 5, 37, 7, 3, 7, 5, 17, 13, 2, 11, 31, 5, 3, 7, 11, 23, 13, 2, 11, 7]
-private lemma chunk218 : ∀ m : ℕ, m % 2 = 1 → 21851 ≤ m → m < 21951 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 21851 wits218 (by omega) rfl
-private def wits219 : List ℕ := [5, 2, 13, 17, 2, 3, 13, 47, 3, 5, 23, 19, 13, 2, 37, 11, 5, 3, 17, 29, 19, 2, 17, 13, 7, 3, 19, 23, 2, 37, 19, 2, 3, 5, 2, 3, 19, 11, 3, 2, 5, 7, 23, 3, 67, 13, 2, 19, 2, 11]
-private lemma chunk219 : ∀ m : ℕ, m % 2 = 1 → 21951 ≤ m → m < 22051 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 21951 wits219 (by omega) rfl
-private def wits220 : List ℕ := [3, 2, 2, 43, 7, 3, 3, 11, 2, 7, 5, 17, 3, 5, 2, 13, 2, 11, 3, 2, 3, 7, 2, 3, 31, 11, 3, 61, 2, 2, 31, 5, 3, 3, 5, 23, 7, 2, 2, 7, 5, 3, 3, 37, 2, 13, 13, 2, 3, 2]
-private lemma chunk220 : ∀ m : ℕ, m % 2 = 1 → 22051 ≤ m → m < 22151 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 22051 wits220 (by omega) rfl
-private def wits221 : List ℕ := [5, 3, 11, 3, 31, 11, 2, 7, 7, 2, 3, 2, 2, 3, 7, 3, 3, 7, 2, 7, 19, 5, 3, 5, 5, 61, 7, 2, 37, 2, 5, 3, 7, 3, 19, 11, 23, 19, 7, 5, 19, 5, 11, 13, 31, 11, 19, 2, 11, 7]
-private lemma chunk221 : ∀ m : ℕ, m % 2 = 1 → 22151 ≤ m → m < 22251 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 22151 wits221 (by omega) rfl
-private def wits222 : List ℕ := [13, 3, 43, 13, 11, 13, 2, 17, 73, 5, 3, 37, 2, 11, 31, 11, 3, 7, 2, 2, 61, 2, 2, 3, 2, 3, 3, 19, 2, 19, 5, 5, 3, 5, 2, 31, 2, 17, 3, 7, 3, 7, 7, 23, 7, 19, 5, 19, 5, 107]
-private lemma chunk222 : ∀ m : ℕ, m % 2 = 1 → 22251 ≤ m → m < 22351 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 22251 wits222 (by omega) rfl
-private def wits223 : List ℕ := [13, 47, 23, 31, 2, 11, 7, 2, 3, 37, 11, 3, 13, 13, 11, 13, 2, 2, 13, 5, 3, 3, 11, 2, 7, 31, 29, 3, 2, 5, 13, 2, 3, 43, 17, 3, 7, 2, 17, 19, 5, 3, 19, 5, 17, 31, 17, 107, 7, 2]
-private lemma chunk223 : ∀ m : ℕ, m % 2 = 1 → 22351 ≤ m → m < 22451 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 22351 wits223 (by omega) rfl
-private def wits224 : List ℕ := [41, 7, 11, 2, 19, 23, 2, 3, 23, 2, 3, 5, 23, 3, 11, 5, 79, 2, 5, 7, 23, 3, 13, 2, 2, 13, 7, 3, 3, 5, 29, 13, 29, 2, 19, 5, 5, 3, 2, 11, 31, 17, 3, 7, 7, 5, 19, 13, 2, 19]
-private lemma chunk224 : ∀ m : ℕ, m % 2 = 1 → 22451 ≤ m → m < 22551 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 22451 wits224 (by omega) rfl
-private def wits225 : List ℕ := [5, 23, 3, 2, 2, 19, 59, 2, 3, 11, 5, 3, 23, 17, 37, 5, 2, 13, 2, 2, 3, 19, 3, 3, 7, 29, 37, 7, 5, 67, 5, 5, 13, 17, 11, 19, 7, 23, 7, 2, 11, 19, 2, 2, 31, 29, 3, 3, 13, 47]
-private lemma chunk225 : ∀ m : ℕ, m % 2 = 1 → 22551 ≤ m → m < 22651 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 22551 wits225 (by omega) rfl
-private def wits226 : List ℕ := [43, 2, 2, 31, 2, 3, 3, 23, 2, 7, 13, 29, 3, 5, 5, 31, 5, 2, 37, 31, 5, 3, 2, 41, 7, 11, 3, 37, 2, 5, 43, 2, 2, 13, 5, 3, 3, 2, 11, 31, 5, 2, 7, 2, 5, 3, 2, 3, 7, 5]
-private lemma chunk226 : ∀ m : ℕ, m % 2 = 1 → 22651 ≤ m → m < 22751 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 22651 wits226 (by omega) rfl
-private def wits227 : List ℕ := [3, 7, 2, 2, 31, 5, 3, 3, 2, 41, 19, 7, 3, 7, 5, 5, 7, 2, 11, 19, 5, 2, 7, 7, 2, 3, 2, 11, 3, 5, 3, 13, 11, 5, 31, 13, 2, 7, 2, 11, 3, 2, 3, 37, 7, 3, 7, 13, 5, 19]
-private lemma chunk227 : ∀ m : ℕ, m % 2 = 1 → 22751 ≤ m → m < 22851 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 22751 wits227 (by omega) rfl
-private def wits228 : List ℕ := [5, 17, 13, 5, 41, 19, 7, 11, 7, 2, 11, 7, 2, 2, 19, 13, 3, 3, 2, 131, 13, 2, 3, 61, 5, 3, 19, 11, 47, 7, 5, 17, 7, 2, 17, 13, 2, 3, 7, 19, 3, 7, 19, 2, 19, 5, 17, 3, 5, 11]
-private lemma chunk228 : ∀ m : ℕ, m % 2 = 1 → 22851 ≤ m → m < 22951 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 22851 wits228 (by omega) rfl
-private def wits229 : List ℕ := [73, 2, 53, 7, 2, 3, 7, 11, 3, 19, 23, 29, 13, 2, 2, 13, 5, 3, 3, 2, 23, 7, 11, 3, 7, 5, 5, 13, 17, 2, 13, 5, 29, 3, 2, 59, 19, 11, 2, 7, 11, 2, 3, 2, 29, 3, 2, 2, 13, 7]
-private lemma chunk229 : ∀ m : ℕ, m % 2 = 1 → 22951 ≤ m → m < 23051 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 22951 wits229 (by omega) rfl
-private def wits230 : List ℕ := [3, 3, 2, 2, 7, 5, 3, 3, 5, 2, 43, 2, 2, 3, 2, 3, 3, 7, 2, 19, 11, 5, 3, 2, 5, 31, 2, 3, 13, 7, 3, 7, 2, 11, 7, 5, 3, 13, 5, 11, 13, 2, 41, 7, 5, 3, 7, 11, 2, 31]
-private lemma chunk230 : ∀ m : ℕ, m % 2 = 1 → 23051 ≤ m → m < 23151 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 23051 wits230 (by omega) rfl
-private def wits231 : List ℕ := [11, 17, 3, 5, 2, 13, 13, 17, 3, 11, 5, 7, 2, 17, 19, 19, 2, 13, 7, 2, 3, 17, 17, 3, 5, 23, 13, 2, 5, 19, 19, 2, 7, 2, 2, 3, 7, 2, 3, 5, 11, 3, 13, 5, 19, 5, 2, 7, 11, 5]
-private lemma chunk231 : ∀ m : ℕ, m % 2 = 1 → 23151 ≤ m → m < 23251 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 23151 wits231 (by omega) rfl
-private def wits232 : List ℕ := [3, 7, 11, 7, 7, 11, 13, 7, 2, 19, 13, 29, 3, 11, 17, 43, 7, 2, 31, 11, 5, 3, 2, 11, 37, 13, 3, 13, 2, 2, 19, 2, 3, 3, 5, 3, 37, 7, 2, 31, 5, 5, 3, 2, 11, 19, 2, 3, 7, 2]
-private lemma chunk232 : ∀ m : ℕ, m % 2 = 1 → 23251 ≤ m → m < 23351 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 23251 wits232 (by omega) rfl
-private def wits233 : List ℕ := [3, 7, 2, 3, 37, 5, 3, 31, 5, 41, 43, 2, 29, 7, 5, 3, 7, 2, 2, 7, 29, 3, 3, 5, 11, 13, 19, 17, 31, 5, 5, 7, 2, 47, 79, 11, 3, 7, 7, 17, 13, 2, 23, 13, 5, 3, 13, 11, 2, 19]
-private lemma chunk233 : ∀ m : ℕ, m % 2 = 1 → 23351 ≤ m → m < 23451 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 23351 wits233 (by omega) rfl
-private def wits234 : List ℕ := [31, 23, 3, 5, 11, 13, 2, 53, 97, 17, 3, 7, 2, 23, 19, 23, 3, 19, 5, 2, 19, 17, 23, 3, 5, 29, 7, 11, 17, 19, 23, 2, 7, 23, 11, 3, 19, 2, 31, 7, 41, 3, 11, 5, 31, 23, 29, 31, 2, 5]
-private lemma chunk234 : ∀ m : ℕ, m % 2 = 1 → 23451 ≤ m → m < 23551 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 23451 wits234 (by omega) rfl
-private def wits235 : List ℕ := [13, 2, 2, 67, 29, 3, 3, 2, 17, 19, 5, 2, 31, 2, 2, 3, 2, 3, 3, 5, 3, 7, 7, 2, 19, 5, 5, 3, 5, 2, 19, 7, 2, 3, 2, 5, 3, 2, 3, 37, 23, 3, 13, 7, 2, 13, 2, 2, 3, 2]
-private lemma chunk235 : ∀ m : ℕ, m % 2 = 1 → 23551 ≤ m → m < 23651 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 23551 wits235 (by omega) rfl
-private def wits236 : List ℕ := [3, 3, 7, 3, 7, 13, 5, 7, 5, 5, 13, 5, 17, 43, 2, 11, 7, 2, 2, 7, 11, 2, 3, 11, 17, 3, 2, 2, 13, 5, 3, 3, 11, 5, 7, 11, 23, 7, 5, 5, 13, 7, 2, 13, 17, 23, 3, 7, 23, 79]
-private lemma chunk236 : ∀ m : ℕ, m % 2 = 1 → 23651 ≤ m → m < 23751 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 23651 wits236 (by omega) rfl
-private def wits237 : List ℕ := [11, 89, 19, 2, 2, 19, 2, 3, 3, 2, 3, 13, 7, 2, 19, 5, 2, 3, 5, 2, 3, 5, 29, 3, 7, 5, 7, 2, 5, 7, 23, 3, 19, 2, 71, 19, 7, 3, 37, 2, 11, 37, 2, 3, 19, 5, 2, 7, 2, 2]
-private lemma chunk237 : ∀ m : ℕ, m % 2 = 1 → 23751 ≤ m → m < 23851 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 23751 wits237 (by omega) rfl
-private def wits238 : List ℕ := [3, 5, 3, 3, 5, 11, 37, 13, 5, 7, 5, 2, 7, 11, 17, 3, 7, 2, 7, 2, 41, 3, 2, 3, 19, 11, 2, 13, 11, 2, 3, 5, 2, 3, 5, 11, 3, 2, 2, 7, 13, 2, 3, 13, 5, 3, 7, 2, 43, 5]
-private lemma chunk238 : ∀ m : ℕ, m % 2 = 1 → 23851 ≤ m → m < 23951 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 23851 wits238 (by omega) rfl
-private def wits239 : List ℕ := [5, 3, 7, 5, 37, 11, 17, 7, 7, 5, 19, 2, 11, 13, 19, 3, 13, 7, 2, 31, 13, 2, 3, 2, 11, 3, 13, 3, 43, 2, 5, 7, 13, 2, 61, 5, 2, 3, 7, 17, 3, 5, 2, 7, 2, 5, 3, 2, 3, 7]
-private lemma chunk239 : ∀ m : ℕ, m % 2 = 1 → 23951 ≤ m → m < 24051 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 23951 wits239 (by omega) rfl
-private def wits240 : List ℕ := [19, 3, 61, 7, 2, 13, 5, 2, 3, 5, 23, 3, 7, 2, 7, 11, 5, 3, 2, 5, 43, 2, 3, 13, 2, 3, 67, 7, 2, 19, 5, 2, 3, 5, 2, 3, 2, 2, 3, 2, 3, 3, 31, 2, 7, 23, 5, 3, 5, 2]
-private lemma chunk240 : ∀ m : ℕ, m % 2 = 1 → 24051 ≤ m → m < 24151 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 24051 wits240 (by omega) rfl
-private def wits241 : List ℕ := [61, 2, 17, 3, 7, 3, 7, 7, 2, 7, 11, 5, 3, 5, 11, 13, 37, 2, 13, 7, 5, 3, 2, 2, 67, 11, 3, 3, 7, 5, 13, 2, 41, 13, 2, 3, 19, 7, 3, 19, 43, 17, 7, 5, 2, 13, 5, 2, 3, 17]
-private lemma chunk241 : ∀ m : ℕ, m % 2 = 1 → 24151 ≤ m → m < 24251 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 24151 wits241 (by omega) rfl
-private def wits242 : List ℕ := [29, 3, 2, 11, 7, 19, 2, 19, 2, 5, 3, 13, 3, 31, 5, 23, 13, 7, 5, 19, 5, 23, 7, 2, 41, 13, 7, 3, 7, 29, 11, 97, 17, 11, 31, 5, 29, 31, 11, 29, 19, 2, 11, 7, 11, 3, 13, 2, 41, 19]
-private lemma chunk242 : ∀ m : ℕ, m % 2 = 1 → 24251 ≤ m → m < 24351 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 24251 wits242 (by omega) rfl
-private def wits243 : List ℕ := [13, 2, 13, 5, 17, 3, 23, 17, 37, 5, 41, 7, 2, 5, 37, 19, 3, 7, 2, 2, 19, 7, 2, 3, 5, 29, 3, 11, 2, 37, 5, 5, 3, 11, 5, 13, 2, 11, 7, 2, 3, 13, 2, 2, 97, 13, 3, 3, 5, 41]
-private lemma chunk243 : ∀ m : ℕ, m % 2 = 1 → 24351 ≤ m → m < 24451 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 24351 wits243 (by omega) rfl
-private def wits244 : List ℕ := [31, 5, 2, 43, 2, 5, 3, 17, 3, 7, 29, 17, 7, 7, 5, 19, 5, 2, 31, 2, 59, 3, 7, 2, 7, 11, 113, 3, 11, 5, 13, 5, 2, 13, 37, 5, 3, 2, 11, 7, 11, 2, 37, 7, 5, 3, 2, 47, 13, 2]
-private lemma chunk244 : ∀ m : ℕ, m % 2 = 1 → 24451 ≤ m → m < 24551 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 24451 wits244 (by omega) rfl
-private def wits245 : List ℕ := [3, 127, 7, 3, 19, 11, 2, 7, 2, 11, 3, 5, 3, 13, 17, 59, 7, 13, 2, 7, 5, 53, 3, 11, 47, 61, 7, 11, 7, 2, 5, 13, 11, 3, 31, 11, 23, 19, 2, 71, 13, 5, 3, 13, 2, 59, 67, 17, 2, 7]
-private lemma chunk245 : ∀ m : ℕ, m % 2 = 1 → 24551 ≤ m → m < 24651 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 24551 wits245 (by omega) rfl
-private def wits246 : List ℕ := [5, 17, 3, 23, 11, 19, 5, 23, 7, 17, 5, 43, 2, 71, 7, 11, 3, 19, 2, 71, 31, 2, 3, 13, 2, 3, 19, 29, 2, 37, 5, 2, 3, 5, 11, 3, 5, 2, 7, 17, 5, 3, 13, 5, 7, 29, 107, 19, 7, 2]
-private lemma chunk246 : ∀ m : ℕ, m % 2 = 1 → 24651 ≤ m → m < 24751 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 24651 wits246 (by omega) rfl
-private def wits247 : List ℕ := [43, 7, 23, 3, 11, 53, 13, 2, 17, 37, 11, 3, 13, 23, 2, 13, 2, 11, 3, 5, 3, 157, 13, 2, 31, 13, 5, 3, 5, 2, 19, 13, 2, 3, 7, 5, 3, 2, 17, 19, 53, 3, 19, 2, 5, 31, 19, 3, 37, 5]
-private lemma chunk247 : ∀ m : ℕ, m % 2 = 1 → 24751 ≤ m → m < 24851 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 24751 wits247 (by omega) rfl
-private def wits248 : List ℕ := [11, 13, 7, 2, 31, 5, 2, 3, 2, 11, 3, 67, 2, 7, 31, 5, 3, 13, 5, 37, 5, 2, 43, 7, 5, 3, 7, 2, 7, 11, 59, 3, 7, 5, 19, 41, 2, 13, 37, 5, 3, 2, 2, 43, 2, 3, 3, 7, 3, 67]
-private lemma chunk248 : ∀ m : ℕ, m % 2 = 1 → 24851 ≤ m → m < 24951 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 24851 wits248 (by omega) rfl
-private def wits249 : List ℕ := [13, 59, 13, 5, 2, 19, 5, 11, 3, 2, 53, 7, 7, 3, 7, 13, 2, 109, 2, 59, 3, 2, 2, 31, 7, 3, 3, 2, 5, 7, 5, 3, 31, 5, 5, 13, 7, 17, 7, 2, 11, 7, 7, 3, 61, 11, 17, 7, 2, 2]
-private lemma chunk249 : ∀ m : ℕ, m % 2 = 1 → 24951 ≤ m → m < 25051 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 24951 wits249 (by omega) rfl
-private def wits250 : List ℕ := [79, 2, 3, 3, 11, 3, 37, 11, 11, 7, 5, 2, 13, 5, 17, 3, 13, 47, 7, 2, 23, 7, 19, 3, 31, 11, 2, 19, 17, 29, 3, 2, 17, 13, 11, 3, 19, 11, 2, 7, 19, 2, 3, 2, 29, 3, 2, 3, 37, 17]
-private lemma chunk250 : ∀ m : ℕ, m % 2 = 1 → 25051 ≤ m → m < 25151 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 25051 wits250 (by omega) rfl
-private def wits251 : List ℕ := [3, 7, 23, 5, 61, 5, 2, 19, 5, 2, 3, 7, 11, 3, 2, 59, 7, 2, 2, 19, 13, 3, 3, 23, 2, 13, 5, 2, 3, 5, 5, 3, 11, 23, 7, 13, 5, 7, 7, 5, 13, 17, 2, 31, 7, 11, 3, 2, 17, 19]
-private lemma chunk251 : ∀ m : ℕ, m % 2 = 1 → 25151 ≤ m → m < 25251 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 25151 wits251 (by omega) rfl
-private def wits252 : List ℕ := [11, 2, 61, 11, 2, 3, 2, 29, 3, 2, 3, 13, 7, 2, 19, 23, 5, 3, 5, 17, 79, 5, 23, 43, 7, 5, 7, 17, 11, 7, 23, 53, 19, 2, 2, 19, 2, 2, 3, 29, 3, 3, 11, 2, 61, 5, 5, 3, 5, 5]
-private lemma chunk252 : ∀ m : ℕ, m % 2 = 1 → 25251 ≤ m → m < 25351 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 25251 wits252 (by omega) rfl
-private def wits253 : List ℕ := [13, 23, 2, 7, 2, 5, 3, 2, 3, 31, 19, 2, 31, 7, 5, 3, 2, 29, 67, 2, 3, 37, 7, 3, 7, 29, 23, 7, 2, 11, 13, 5, 3, 31, 31, 23, 7, 2, 2, 7, 5, 3, 3, 11, 2, 43, 13, 11, 3, 5]
-private lemma chunk253 : ∀ m : ℕ, m % 2 = 1 → 25351 ≤ m → m < 25451 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 25351 wits253 (by omega) rfl
-private def wits254 : List ℕ := [5, 13, 2, 17, 19, 11, 2, 7, 7, 2, 3, 2, 17, 3, 2, 3, 79, 2, 2, 67, 19, 3, 3, 5, 11, 19, 5, 23, 43, 5, 5, 7, 13, 41, 7, 53, 23, 7, 7, 47, 109, 23, 11, 73, 2, 11, 13, 11, 3, 31]
-private lemma chunk254 : ∀ m : ℕ, m % 2 = 1 → 25451 ≤ m → m < 25551 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 25451 wits254 (by omega) rfl
-private def wits255 : List ℕ := [11, 2, 31, 2, 11, 3, 5, 3, 13, 31, 29, 13, 13, 2, 7, 5, 17, 3, 31, 17, 19, 2, 2, 7, 2, 3, 3, 2, 3, 19, 11, 3, 19, 2, 2, 19, 5, 2, 3, 5, 23, 3, 7, 2, 7, 5, 5, 3, 23, 2]
-private lemma chunk255 : ∀ m : ℕ, m % 2 = 1 → 25551 ≤ m → m < 25651 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 25551 wits255 (by omega) rfl
-private def wits256 : List ℕ := [43, 23, 2, 3, 2, 5, 3, 7, 3, 37, 11, 2, 19, 7, 5, 3, 2, 29, 13, 2, 3, 13, 2, 3, 7, 29, 3, 13, 5, 2, 31, 5, 17, 3, 2, 11, 7, 13, 3, 7, 11, 2, 7, 13, 17, 3, 5, 11, 13, 2]
-private lemma chunk256 : ∀ m : ℕ, m % 2 = 1 → 25651 ≤ m → m < 25751 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 25651 wits256 (by omega) rfl
-private def wits257 : List ℕ := [41, 19, 11, 2, 7, 11, 2, 3, 11, 17, 3, 5, 2, 13, 2, 5, 3, 19, 2, 7, 11, 17, 3, 7, 5, 43, 5, 11, 13, 2, 5, 43, 2, 2, 7, 11, 3, 3, 7, 11, 19, 5, 2, 13, 5, 5, 3, 13, 11, 7]
-private lemma chunk257 : ∀ m : ℕ, m % 2 = 1 → 25751 ≤ m → m < 25851 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 25751 wits257 (by omega) rfl
-private def wits258 : List ℕ := [11, 17, 7, 2, 5, 61, 2, 2, 13, 17, 3, 3, 7, 17, 37, 5, 2, 19, 5, 2, 3, 19, 17, 3, 17, 23, 7, 2, 5, 67, 19, 3, 19, 23, 2, 31, 7, 23, 3, 2, 23, 43, 2, 3, 37, 31, 3, 7, 2, 2]
-private lemma chunk258 : ∀ m : ℕ, m % 2 = 1 → 25851 ≤ m → m < 25951 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 25851 wits258 (by omega) rfl
-private def wits259 : List ℕ := [13, 5, 2, 3, 2, 11, 3, 29, 2, 7, 5, 5, 3, 11, 5, 31, 5, 2, 7, 7, 5, 3, 7, 2, 7, 11, 17, 3, 7, 5, 31, 2, 2, 13, 2, 3, 3, 7, 3, 37, 11, 2, 13, 2, 5, 3, 5, 2, 13, 17]
-private lemma chunk259 : ∀ m : ℕ, m % 2 = 1 → 25951 ≤ m → m < 26051 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 25951 wits259 (by omega) rfl
-private def wits260 : List ℕ := [23, 3, 7, 2, 7, 5, 53, 3, 17, 2, 19, 7, 17, 3, 17, 5, 19, 7, 11, 31, 11, 5, 19, 7, 2, 13, 13, 11, 3, 7, 59, 67, 2, 11, 67, 13, 2, 13, 2, 2, 3, 13, 2, 3, 5, 11, 3, 13, 5, 19]
-private lemma chunk260 : ∀ m : ℕ, m % 2 = 1 → 26051 ≤ m → m < 26151 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 26051 wits260 (by omega) rfl
-private def wits261 : List ℕ := [5, 5, 7, 2, 5, 31, 7, 3, 7, 2, 11, 19, 7, 2, 31, 5, 23, 3, 2, 17, 31, 2, 3, 7, 2, 3, 13, 2, 3, 7, 5, 3, 13, 5, 2, 61, 5, 2, 3, 5, 29, 3, 17, 23, 7, 11, 2, 7, 17, 5]
-private lemma chunk261 : ∀ m : ℕ, m % 2 = 1 → 26151 ≤ m → m < 26251 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 26151 wits261 (by omega) rfl
-private def wits262 : List ℕ := [3, 2, 17, 13, 7, 3, 19, 2, 2, 31, 11, 3, 3, 2, 2, 13, 2, 3, 3, 5, 3, 7, 23, 11, 37, 5, 5, 7, 5, 2, 79, 2, 11, 3, 7, 3, 7, 2, 41, 19, 13, 2, 19, 2, 11, 3, 29, 3, 31, 5]
-private lemma chunk262 : ∀ m : ℕ, m % 2 = 1 → 26251 ≤ m → m < 26351 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 26251 wits262 (by omega) rfl
-private def wits263 : List ℕ := [11, 7, 2, 5, 31, 5, 2, 7, 13, 41, 3, 2, 47, 7, 5, 3, 67, 11, 2, 19, 59, 23, 3, 5, 17, 13, 2, 11, 37, 2, 3, 7, 2, 3, 19, 13, 2, 13, 5, 17, 3, 2, 11, 31, 2, 3, 7, 11, 2, 7]
-private lemma chunk263 : ∀ m : ℕ, m % 2 = 1 → 26351 ≤ m → m < 26451 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 26351 wits263 (by omega) rfl
-private def wits264 : List ℕ := [13, 2, 3, 5, 11, 3, 5, 2, 37, 19, 5, 3, 2, 5, 7, 11, 3, 31, 7, 5, 13, 7, 2, 13, 5, 23, 3, 2, 17, 19, 11, 2, 7, 2, 5, 3, 17, 3, 13, 2, 23, 37, 7, 3, 19, 5, 17, 7, 11, 29]
-private lemma chunk264 : ∀ m : ℕ, m % 2 = 1 → 26451 ≤ m → m < 26551 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 26451 wits264 (by omega) rfl
-private def wits265 : List ℕ := [19, 5, 2, 7, 17, 89, 3, 31, 11, 7, 23, 2, 19, 2, 5, 3, 13, 3, 31, 2, 23, 13, 7, 3, 61, 5, 29, 13, 2, 71, 19, 2, 3, 7, 29, 3, 97, 17, 11, 7, 5, 17, 31, 5, 29, 19, 2, 11, 7, 2]
-private lemma chunk265 : ∀ m : ℕ, m % 2 = 1 → 26551 ≤ m → m < 26651 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 26551 wits265 (by omega) rfl
-private def wits266 : List ℕ := [3, 7, 29, 2, 61, 11, 2, 3, 5, 29, 3, 5, 17, 13, 11, 5, 7, 2, 5, 7, 19, 3, 13, 2, 2, 13, 2, 3, 3, 2, 3, 19, 2, 2, 37, 5, 3, 3, 2, 2, 13, 2, 3, 3, 2, 3, 7, 2, 2, 7]
-private lemma chunk266 : ∀ m : ℕ, m % 2 = 1 → 26651 ≤ m → m < 26751 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 26651 wits266 (by omega) rfl
-private def wits267 : List ℕ := [5, 2, 3, 5, 41, 3, 5, 41, 7, 5, 5, 7, 2, 5, 7, 11, 3, 7, 7, 11, 13, 2, 53, 13, 2, 3, 13, 11, 3, 31, 11, 47, 7, 2, 11, 13, 5, 3, 13, 2, 23, 7, 13, 2, 7, 5, 59, 3, 11, 2]
-private lemma chunk267 : ∀ m : ℕ, m % 2 = 1 → 26751 ≤ m → m < 26851 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 26751 wits267 (by omega) rfl
-private def wits268 : List ℕ := [19, 5, 2, 3, 17, 5, 3, 2, 17, 7, 11, 3, 19, 2, 2, 13, 19, 3, 3, 5, 83, 37, 2, 2, 79, 5, 3, 3, 2, 2, 19, 17, 3, 3, 2, 5, 37, 13, 3, 19, 5, 5, 7, 2, 71, 31, 2, 3, 7, 7]
-private lemma chunk268 : ∀ m : ℕ, m % 2 = 1 → 26851 ≤ m → m < 26951 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 26851 wits268 (by omega) rfl
-private def wits269 : List ℕ := [3, 13, 29, 17, 7, 5, 2, 13, 2, 2, 3, 19, 2, 3, 11, 11, 3, 13, 5, 37, 5, 5, 13, 2, 5, 19, 2, 3, 7, 2, 3, 19, 7, 3, 37, 5, 23, 13, 2, 17, 13, 2, 3, 7, 11, 3, 7, 19, 2, 7]
-private lemma chunk269 : ∀ m : ℕ, m % 2 = 1 → 26951 ≤ m → m < 27051 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 26951 wits269 (by omega) rfl
-private def wits270 : List ℕ := [5, 29, 3, 5, 2, 31, 13, 23, 3, 11, 5, 7, 2, 2, 19, 11, 2, 3, 7, 2, 3, 2, 17, 3, 5, 3, 19, 11, 2, 31, 19, 5, 3, 5, 2, 13, 2, 2, 3, 7, 3, 3, 13, 23, 19, 31, 2, 19, 5, 5]
-private lemma chunk270 : ∀ m : ℕ, m % 2 = 1 → 27051 ≤ m → m < 27151 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 27051 wits270 (by omega) rfl
-private def wits271 : List ℕ := [3, 17, 11, 37, 2, 11, 7, 7, 3, 19, 13, 59, 31, 13, 11, 13, 5, 29, 37, 37, 11, 43, 2, 11, 7, 23, 3, 43, 2, 17, 13, 2, 3, 37, 5, 3, 37, 19, 2, 19, 5, 149, 3, 5, 17, 31, 17, 17, 7, 29]
-private lemma chunk271 : ∀ m : ℕ, m % 2 = 1 → 27151 ≤ m → m < 27251 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 27151 wits271 (by omega) rfl
-private def wits272 : List ℕ := [5, 7, 2, 2, 19, 19, 3, 3, 7, 2, 43, 53, 2, 3, 5, 5, 3, 11, 2, 37, 23, 2, 3, 2, 2, 3, 43, 3, 3, 7, 5, 37, 2, 5, 67, 5, 3, 31, 7, 11, 19, 7, 29, 7, 5, 11, 13, 2, 11, 19]
-private lemma chunk272 : ∀ m : ℕ, m % 2 = 1 → 27251 ≤ m → m < 27351 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 27251 wits272 (by omega) rfl
-private def wits273 : List ℕ := [31, 2, 7, 13, 11, 3, 13, 11, 61, 5, 11, 37, 13, 2, 61, 13, 2, 3, 11, 17, 3, 7, 17, 67, 37, 5, 13, 19, 5, 61, 19, 2, 61, 7, 17, 3, 2, 2, 31, 19, 3, 3, 17, 5, 31, 13, 2, 31, 2, 5]
-private lemma chunk273 : ∀ m : ℕ, m % 2 = 1 → 27351 ≤ m → m < 27451 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 27351 wits273 (by omega) rfl
-private def wits274 : List ℕ := [3, 2, 3, 67, 31, 3, 7, 2, 5, 61, 5, 2, 37, 5, 47, 3, 7, 11, 7, 5, 29, 7, 2, 2, 61, 13, 2, 3, 31, 29, 3, 7, 11, 67, 5, 5, 43, 2, 5, 31, 13, 3, 7, 7, 41, 13, 2, 2, 31, 5]
-private lemma chunk274 : ∀ m : ℕ, m % 2 = 1 → 27451 ≤ m → m < 27551 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 27451 wits274 (by omega) rfl
-private def wits275 : List ℕ := [3, 3, 2, 2, 19, 13, 3, 3, 2, 5, 73, 17, 3, 31, 5, 5, 7, 7, 41, 19, 5, 17, 7, 2, 2, 19, 43, 3, 3, 19, 23, 13, 11, 11, 79, 5, 5, 37, 2, 11, 13, 2, 3, 7, 7, 3, 13, 13, 2, 79]
-private lemma chunk275 : ∀ m : ℕ, m % 2 = 1 → 27551 ≤ m → m < 27651 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 27551 wits275 (by omega) rfl
-private def wits276 : List ℕ := [5, 47, 3, 5, 29, 19, 2, 17, 7, 2, 3, 7, 17, 3, 19, 19, 53, 13, 5, 2, 19, 5, 41, 3, 11, 53, 7, 2, 2, 7, 23, 2, 3, 2, 11, 3, 23, 3, 31, 5, 5, 19, 11, 5, 79, 5, 47, 7, 7, 2]
-private lemma chunk276 : ∀ m : ℕ, m % 2 = 1 → 27651 ≤ m → m < 27751 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 27651 wits276 (by omega) rfl
-private def wits277 : List ℕ := [13, 2, 2, 3, 2, 3, 3, 2, 2, 19, 29, 3, 3, 5, 2, 43, 2, 11, 3, 2, 3, 7, 2, 3, 7, 13, 3, 7, 2, 2, 79, 5, 2, 3, 2, 11, 3, 2, 3, 7, 5, 2, 7, 11, 2, 3, 2, 71, 3, 5]
-private lemma chunk277 : ∀ m : ℕ, m % 2 = 1 → 27751 ≤ m → m < 27851 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 27751 wits277 (by omega) rfl
-private def wits278 : List ℕ := [3, 13, 7, 5, 7, 11, 2, 7, 2, 17, 3, 7, 3, 13, 7, 11, 7, 17, 5, 19, 5, 149, 13, 11, 2, 19, 7, 11, 3, 2, 11, 13, 11, 2, 19, 13, 5, 3, 13, 17, 13, 2, 2, 31, 7, 3, 3, 17, 23, 7]
-private lemma chunk278 : ∀ m : ℕ, m % 2 = 1 → 27851 ≤ m → m < 27951 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 27851 wits278 (by omega) rfl
-private def wits279 : List ℕ := [13, 17, 13, 2, 2, 19, 2, 3, 3, 2, 3, 7, 7, 2, 19, 5, 2, 3, 5, 11, 3, 5, 29, 7, 2, 5, 7, 11, 3, 7, 23, 2, 31, 2, 17, 3, 5, 3, 31, 11, 11, 37, 2, 5, 7, 5, 2, 13, 2, 11]
-private lemma chunk279 : ∀ m : ℕ, m % 2 = 1 → 27951 ≤ m → m < 28051 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 27951 wits279 (by omega) rfl
-private def wits280 : List ℕ := [3, 7, 3, 7, 5, 41, 37, 13, 2, 19, 5, 2, 3, 17, 17, 3, 7, 2, 7, 11, 5, 3, 19, 2, 19, 13, 2, 3, 7, 5, 3, 2, 2, 43, 11, 3, 3, 2, 2, 139, 13, 3, 3, 5, 2, 31, 7, 11, 3, 5]
-private lemma chunk280 : ∀ m : ℕ, m % 2 = 1 → 28051 ≤ m → m < 28151 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 28051 wits280 (by omega) rfl
-private def wits281 : List ℕ := [5, 7, 7, 11, 79, 13, 5, 7, 2, 11, 19, 13, 3, 61, 2, 23, 19, 11, 3, 31, 5, 17, 31, 2, 2, 13, 5, 3, 3, 19, 11, 13, 13, 2, 7, 5, 5, 3, 2, 29, 31, 17, 2, 7, 7, 5, 3, 2, 17, 19]
-private lemma chunk281 : ∀ m : ℕ, m % 2 = 1 → 28151 ≤ m → m < 28251 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 28151 wits281 (by omega) rfl
-private def wits282 : List ℕ := [5, 3, 13, 7, 5, 19, 19, 23, 7, 5, 11, 67, 7, 47, 31, 23, 23, 7, 13, 11, 43, 2, 2, 37, 2, 3, 3, 2, 3, 67, 41, 2, 13, 5, 5, 3, 2, 2, 37, 5, 3, 3, 2, 5, 7, 29, 3, 7, 5, 5]
-private lemma chunk282 : ∀ m : ℕ, m % 2 = 1 → 28251 ≤ m → m < 28351 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 28251 wits282 (by omega) rfl
-private def wits283 : List ℕ := [73, 7, 17, 31, 5, 71, 7, 2, 2, 79, 11, 3, 3, 11, 41, 13, 13, 11, 13, 5, 5, 13, 11, 11, 31, 13, 2, 7, 7, 2, 3, 13, 17, 3, 2, 53, 13, 2, 2, 19, 19, 3, 3, 11, 11, 19, 5, 2, 37, 2]
-private lemma chunk283 : ∀ m : ℕ, m % 2 = 1 → 28351 ≤ m → m < 28451 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 28351 wits283 (by omega) rfl
-private def wits284 : List ℕ := [5, 3, 2, 3, 7, 19, 2, 7, 7, 5, 3, 5, 11, 31, 2, 11, 67, 7, 3, 7, 11, 2, 7, 11, 11, 3, 5, 53, 13, 2, 29, 13, 2, 3, 7, 11, 3, 31, 11, 2, 31, 2, 11, 3, 5, 3, 13, 17, 17, 7]
-private lemma chunk284 : ∀ m : ℕ, m % 2 = 1 → 28451 ≤ m → m < 28551 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 28451 wits284 (by omega) rfl
-private def wits285 : List ℕ := [11, 2, 7, 2, 47, 3, 2, 2, 13, 7, 3, 3, 2, 5, 37, 5, 3, 19, 2, 2, 19, 7, 2, 3, 5, 11, 3, 7, 2, 109, 5, 2, 3, 13, 2, 3, 2, 11, 3, 7, 3, 43, 2, 2, 61, 13, 2, 3, 2, 17]
-private lemma chunk285 : ∀ m : ℕ, m % 2 = 1 → 28551 ≤ m → m < 28651 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 28551 wits285 (by omega) rfl
-private def wits286 : List ℕ := [3, 7, 3, 31, 2, 5, 7, 2, 3, 19, 5, 2, 7, 2, 2, 3, 5, 2, 3, 5, 11, 3, 11, 5, 7, 5, 2, 7, 11, 5, 3, 2, 11, 7, 2, 3, 13, 7, 2, 37, 11, 17, 3, 5, 2, 31, 5, 2, 3, 11]
-private lemma chunk286 : ∀ m : ℕ, m % 2 = 1 → 28651 ≤ m → m < 28751 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 28651 wits286 (by omega) rfl
-private def wits287 : List ℕ := [5, 3, 17, 11, 7, 13, 5, 13, 2, 2, 19, 13, 2, 3, 7, 23, 3, 7, 2, 31, 5, 5, 3, 17, 5, 13, 23, 2, 7, 2, 5, 3, 7, 3, 31, 19, 2, 67, 7, 2, 3, 2, 29, 3, 11, 3, 37, 7, 5, 7]
-private lemma chunk287 : ∀ m : ℕ, m % 2 = 1 → 28751 ≤ m → m < 28851 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 28751 wits287 (by omega) rfl
-private def wits288 : List ℕ := [29, 2, 13, 5, 2, 3, 7, 17, 3, 7, 23, 7, 2, 5, 31, 11, 2, 43, 2, 17, 3, 7, 2, 13, 5, 11, 3, 11, 5, 31, 5, 23, 7, 2, 5, 13, 7, 2, 7, 17, 11, 3, 7, 2, 37, 5, 2, 3, 11, 2]
-private lemma chunk288 : ∀ m : ℕ, m % 2 = 1 → 28851 ≤ m → m < 28951 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 28851 wits288 (by omega) rfl
-private def wits289 : List ℕ := [3, 17, 11, 3, 11, 5, 13, 2, 5, 19, 13, 3, 13, 2, 17, 61, 7, 3, 43, 5, 23, 37, 2, 11, 31, 5, 3, 7, 17, 11, 19, 13, 11, 7, 5, 11, 19, 2, 23, 61, 13, 2, 7, 2, 2, 3, 2, 3, 3, 2]
-private lemma chunk289 : ∀ m : ℕ, m % 2 = 1 → 28951 ≤ m → m < 29051 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 28951 wits289 (by omega) rfl
-private def wits290 : List ℕ := [3, 13, 23, 3, 61, 5, 5, 7, 5, 17, 79, 5, 2, 7, 2, 41, 3, 17, 3, 7, 29, 2, 43, 11, 5, 3, 5, 11, 31, 11, 11, 13, 7, 2, 7, 11, 89, 3, 13, 47, 13, 7, 41, 13, 2, 5, 67, 2, 2, 31]
-private lemma chunk290 : ∀ m : ℕ, m % 2 = 1 → 29051 ≤ m → m < 29151 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 29051 wits290 (by omega) rfl
-private def wits291 : List ℕ := [11, 2, 3, 7, 17, 3, 2, 11, 13, 2, 3, 19, 19, 3, 7, 13, 2, 7, 5, 2, 3, 5, 2, 3, 17, 23, 3, 13, 2, 7, 11, 5, 3, 2, 5, 109, 2, 2, 13, 7, 3, 3, 7, 2, 61, 5, 23, 3, 2, 5]
-private lemma chunk291 : ∀ m : ℕ, m % 2 = 1 → 29151 ≤ m → m < 29251 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 29151 wits291 (by omega) rfl
-private def wits292 : List ℕ := [13, 19, 3, 7, 2, 5, 7, 7, 2, 31, 5, 17, 3, 7, 11, 19, 5, 2, 7, 11, 5, 3, 11, 11, 7, 61, 2, 13, 7, 5, 3, 2, 17, 37, 2, 3, 37, 7, 2, 37, 11, 29, 3, 5, 11, 103, 2, 17, 13, 2]
-private lemma chunk292 : ∀ m : ℕ, m % 2 = 1 → 29251 ≤ m → m < 29351 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 29251 wits292 (by omega) rfl
-private def wits293 : List ℕ := [3, 7, 2, 3, 7, 19, 2, 43, 5, 29, 3, 5, 11, 31, 2, 59, 7, 11, 3, 7, 11, 23, 7, 37, 2, 13, 2, 2, 3, 47, 3, 3, 2, 2, 7, 11, 3, 3, 2, 5, 13, 17, 3, 13, 2, 5, 7, 2, 3, 19]
-private lemma chunk293 : ∀ m : ℕ, m % 2 = 1 → 29351 ≤ m → m < 29451 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 29351 wits293 (by omega) rfl
-private def wits294 : List ℕ := [5, 2, 7, 7, 2, 3, 5, 41, 3, 2, 11, 43, 11, 3, 7, 23, 5, 7, 11, 2, 13, 5, 23, 3, 2, 29, 13, 13, 3, 7, 11, 5, 13, 2, 17, 61, 5, 3, 13, 7, 11, 13, 17, 17, 7, 5, 2, 31, 2, 41]
-private lemma chunk294 : ∀ m : ℕ, m % 2 = 1 → 29451 ≤ m → m < 29551 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 29451 wits294 (by omega) rfl
-private def wits295 : List ℕ := [3, 2, 3, 7, 17, 3, 19, 17, 5, 67, 5, 17, 19, 5, 17, 19, 2, 2, 7, 2, 3, 3, 19, 2, 37, 59, 2, 3, 5, 5, 3, 5, 2, 61, 11, 5, 3, 7, 2, 7, 13, 29, 3, 7, 5, 13, 7, 2, 31, 2]
-private lemma chunk295 : ∀ m : ℕ, m % 2 = 1 → 29551 ≤ m → m < 29651 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 29551 wits295 (by omega) rfl
-private def wits296 : List ℕ := [5, 3, 7, 2, 31, 11, 17, 3, 7, 5, 13, 5, 11, 13, 2, 5, 19, 2, 2, 7, 13, 3, 3, 7, 2, 31, 5, 17, 3, 5, 5, 73, 13, 11, 7, 11, 5, 7, 7, 11, 31, 2, 17, 13, 2, 3, 43, 13, 3, 31]
-private lemma chunk296 : ∀ m : ℕ, m % 2 = 1 → 29651 ≤ m → m < 29751 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 29651 wits296 (by omega) rfl
-private def wits297 : List ℕ := [11, 23, 43, 2, 11, 79, 5, 3, 13, 2, 11, 7, 2, 2, 7, 5, 3, 3, 13, 71, 61, 5, 23, 7, 5, 5, 97, 2, 17, 7, 11, 3, 7, 7, 2, 13, 19, 23, 3, 5, 29, 37, 2, 71, 67, 11, 3, 7, 11, 2]
-private lemma chunk297 : ∀ m : ℕ, m % 2 = 1 → 29751 ≤ m → m < 29851 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 29751 wits297 (by omega) rfl
-private def wits298 : List ℕ := [61, 2, 23, 3, 5, 3, 13, 13, 2, 19, 43, 5, 3, 5, 2, 31, 2, 83, 3, 2, 3, 7, 2, 2, 61, 23, 3, 3, 5, 41, 19, 5, 29, 31, 5, 5, 7, 11, 41, 7, 31, 2, 7, 2, 11, 3, 2, 3, 67, 29]
-private lemma chunk298 : ∀ m : ℕ, m % 2 = 1 → 29851 ≤ m → m < 29951 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 29851 wits298 (by omega) rfl
-private def wits299 : List ℕ := [3, 103, 11, 5, 37, 5, 2, 31, 5, 11, 3, 7, 2, 7, 37, 89, 3, 13, 5, 19, 29, 29, 73, 41, 2, 31, 7, 2, 3, 11, 41, 3, 7, 17, 19, 13, 5, 13, 2, 2, 13, 19, 3, 3, 7, 59, 79, 2, 11, 37]
-private lemma chunk299 : ∀ m : ℕ, m % 2 = 1 → 29951 ≤ m → m < 30051 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 29951 wits299 (by omega) rfl
-private def wits300 : List ℕ := [5, 3, 37, 17, 47, 43, 2, 23, 7, 5, 3, 19, 2, 11, 19, 31, 3, 7, 2, 41, 139, 13, 3, 43, 5, 11, 7, 2, 2, 67, 5, 2, 3, 11, 2, 3, 67, 2, 3, 2, 5, 3, 2, 3, 97, 19, 3, 7, 7, 2]
-private lemma chunk300 : ∀ m : ℕ, m % 2 = 1 → 30051 ≤ m → m < 30151 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 30051 wits300 (by omega) rfl
-private def wits301 : List ℕ := [13, 2, 2, 3, 5, 3, 3, 7, 23, 7, 61, 5, 7, 2, 5, 19, 17, 2, 97, 7, 11, 3, 7, 2, 19, 5, 2, 3, 11, 5, 3, 2, 29, 7, 2, 3, 13, 7, 2, 61, 23, 17, 3, 5, 2, 13, 5, 17, 3, 11]
-private lemma chunk301 : ∀ m : ℕ, m % 2 = 1 → 30151 ≤ m → m < 30251 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 30151 wits301 (by omega) rfl
-private def wits302 : List ℕ := [5, 7, 17, 2, 7, 19, 5, 3, 7, 2, 19, 13, 2, 3, 7, 5, 3, 2, 2, 19, 11, 3, 3, 7, 5, 13, 23, 17, 13, 2, 5, 19, 7, 3, 31, 19, 2, 7, 7, 2, 3, 5, 2, 3, 2, 11, 3, 13, 3, 7]
-private lemma chunk302 : ∀ m : ℕ, m % 2 = 1 → 30251 ≤ m → m < 30351 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 30251 wits302 (by omega) rfl
-private def wits303 : List ℕ := [29, 5, 19, 2, 5, 31, 2, 3, 31, 7, 3, 13, 7, 17, 7, 5, 2, 31, 5, 17, 3, 19, 11, 7, 37, 11, 7, 2, 2, 31, 11, 3, 3, 13, 2, 19, 7, 23, 3, 5, 5, 37, 11, 23, 97, 41, 2, 7, 2, 17]
-private lemma chunk303 : ∀ m : ℕ, m % 2 = 1 → 30351 ≤ m → m < 30451 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 30351 wits303 (by omega) rfl
-private def wits304 : List ℕ := [3, 23, 3, 37, 7, 41, 43, 2, 5, 79, 5, 3, 19, 11, 11, 43, 2, 2, 7, 5, 3, 3, 13, 23, 19, 29, 17, 7, 2, 2, 73, 2, 3, 3, 11, 3, 7, 2, 17, 97, 5, 2, 13, 5, 17, 3, 19, 2, 7, 5]
-private lemma chunk304 : ∀ m : ℕ, m % 2 = 1 → 30451 ≤ m → m < 30551 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 30451 wits304 (by omega) rfl
-private def wits305 : List ℕ := [23, 3, 2, 5, 61, 31, 3, 7, 17, 2, 13, 2, 2, 3, 5, 3, 3, 7, 23, 31, 59, 2, 7, 5, 5, 3, 17, 11, 61, 2, 23, 7, 7, 3, 19, 13, 29, 61, 11, 17, 73, 5, 29, 31, 31, 11, 13, 11, 2, 7]
-private lemma chunk305 : ∀ m : ℕ, m % 2 = 1 → 30551 ≤ m → m < 30651 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 30551 wits305 (by omega) rfl
-private def wits306 : List ℕ := [23, 2, 3, 13, 2, 3, 13, 2, 3, 19, 5, 3, 17, 2, 31, 11, 5, 3, 2, 5, 19, 2, 3, 13, 7, 3, 73, 2, 71, 19, 5, 2, 31, 5, 2, 3, 2, 11, 3, 2, 3, 7, 13, 3, 31, 13, 2, 7, 5, 11]
-private lemma chunk306 : ∀ m : ℕ, m % 2 = 1 → 30651 ≤ m → m < 30751 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 30651 wits306 (by omega) rfl
-private def wits307 : List ℕ := [3, 5, 41, 31, 7, 23, 7, 11, 5, 7, 29, 2, 13, 11, 2, 3, 7, 11, 3, 2, 11, 13, 11, 2, 109, 11, 5, 3, 13, 29, 13, 5, 11, 13, 2, 5, 19, 2, 3, 7, 13, 2, 37, 7, 17, 3, 5, 2, 97, 5]
-private lemma chunk307 : ∀ m : ℕ, m % 2 = 1 → 30751 ≤ m → m < 30851 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 30751 wits307 (by omega) rfl
-private def wits308 : List ℕ := [11, 3, 2, 2, 7, 11, 3, 3, 2, 2, 103, 7, 2, 3, 5, 5, 3, 2, 2, 37, 5, 3, 3, 2, 5, 43, 29, 3, 7, 2, 5, 13, 7, 3, 31, 5, 83, 7, 2, 11, 73, 5, 3, 7, 11, 11, 13, 13, 2, 7]
-private lemma chunk308 : ∀ m : ℕ, m % 2 = 1 → 30851 ≤ m → m < 30951 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 30851 wits308 (by omega) rfl
-private def wits309 : List ℕ := [5, 2, 3, 2, 11, 3, 13, 2, 7, 11, 5, 3, 13, 5, 61, 5, 53, 13, 2, 5, 19, 2, 3, 7, 2, 3, 19, 7, 3, 37, 5, 23, 13, 5, 11, 19, 5, 11, 7, 2, 41, 7, 2, 3, 7, 13, 3, 13, 17, 2]
-private lemma chunk309 : ∀ m : ℕ, m % 2 = 1 → 30951 ≤ m → m < 31051 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 30951 wits309 (by omega) rfl
-private def wits310 : List ℕ := [31, 5, 2, 3, 5, 29, 3, 11, 2, 7, 11, 5, 3, 17, 2, 13, 19, 2, 3, 7, 5, 3, 2, 2, 31, 11, 3, 3, 2, 5, 181, 17, 3, 13, 5, 5, 13, 7, 11, 19, 5, 23, 7, 2, 2, 31, 13, 3, 3, 17]
-private lemma chunk310 : ∀ m : ℕ, m % 2 = 1 → 31051 ≤ m → m < 31151 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 31051 wits310 (by omega) rfl
-private def wits311 : List ℕ := [11, 43, 2, 11, 31, 5, 2, 19, 2, 2, 3, 13, 2, 3, 5, 29, 3, 13, 5, 31, 5, 2, 7, 2, 2, 3, 7, 2, 3, 2, 11, 3, 7, 3, 31, 5, 5, 13, 11, 5, 19, 5, 2, 7, 2, 11, 3, 7, 2, 7]
-private lemma chunk311 : ∀ m : ℕ, m % 2 = 1 → 31151 ≤ m → m < 31251 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 31151 wits311 (by omega) rfl
-private def wits312 : List ℕ := [13, 2, 3, 13, 5, 3, 2, 2, 31, 2, 3, 3, 2, 3, 7, 11, 2, 13, 2, 5, 3, 2, 3, 13, 5, 3, 7, 7, 5, 7, 5, 17, 7, 5, 11, 43, 2, 11, 7, 17, 3, 7, 2, 2, 31, 11, 2, 3, 5, 2]
-private lemma chunk312 : ∀ m : ℕ, m % 2 = 1 → 31251 ≤ m → m < 31351 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 31251 wits312 (by omega) rfl
-private def wits313 : List ℕ := [3, 2, 11, 3, 5, 3, 7, 11, 5, 31, 13, 2, 7, 5, 29, 3, 7, 17, 31, 7, 29, 7, 2, 5, 19, 19, 2, 19, 2, 2, 3, 2, 3, 3, 5, 3, 13, 11, 5, 19, 5, 5, 7, 5, 47, 13, 7, 11, 7, 7]
-private lemma chunk313 : ∀ m : ℕ, m % 2 = 1 → 31351 ≤ m → m < 31451 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 31351 wits313 (by omega) rfl
-private def wits314 : List ℕ := [23, 7, 17, 17, 19, 13, 17, 43, 11, 17, 19, 17, 11, 37, 11, 11, 13, 2, 41, 19, 13, 2, 13, 2, 29, 3, 23, 2, 31, 5, 23, 3, 17, 5, 31, 5, 17, 7, 2, 2, 19, 2, 3, 3, 19, 3, 19, 7, 2, 19]
-private lemma chunk314 : ∀ m : ℕ, m % 2 = 1 → 31451 ≤ m → m < 31551 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 31451 wits314 (by omega) rfl
-private def wits315 : List ℕ := [5, 5, 3, 2, 2, 73, 2, 3, 3, 7, 3, 7, 23, 11, 61, 5, 2, 13, 5, 2, 3, 13, 41, 3, 2, 11, 7, 11, 3, 61, 29, 5, 13, 2, 11, 13, 2, 3, 31, 7, 3, 19, 11, 71, 7, 5, 2, 13, 5, 17]
-private lemma chunk315 : ∀ m : ℕ, m % 2 = 1 → 31551 ≤ m → m < 31651 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 31551 wits315 (by omega) rfl
-private def wits316 : List ℕ := [3, 17, 11, 7, 2, 11, 7, 2, 3, 19, 11, 2, 37, 13, 2, 3, 2, 41, 3, 5, 3, 19, 11, 5, 7, 23, 2, 7, 5, 17, 3, 7, 2, 31, 7, 29, 3, 19, 5, 31, 11, 47, 19, 2, 2, 43, 2, 2, 3, 29]
-private lemma chunk316 : ∀ m : ℕ, m % 2 = 1 → 31651 ≤ m → m < 31751 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 31651 wits316 (by omega) rfl
-private def wits317 : List ℕ := [3, 3, 7, 2, 19, 5, 5, 3, 2, 5, 13, 29, 3, 7, 7, 5, 7, 2, 2, 31, 5, 3, 3, 7, 17, 19, 13, 29, 7, 2, 5, 37, 2, 3, 19, 31, 3, 7, 7, 11, 13, 2, 17, 37, 5, 3, 37, 13, 23, 7]
-private lemma chunk317 : ∀ m : ℕ, m % 2 = 1 → 31751 ≤ m → m < 31851 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 31751 wits317 (by omega) rfl
-private def wits318 : List ℕ := [19, 47, 7, 5, 11, 43, 2, 2, 61, 37, 3, 3, 2, 17, 19, 11, 3, 43, 5, 2, 31, 19, 29, 3, 2, 41, 7, 7, 2, 79, 23, 5, 3, 43, 29, 13, 2, 23, 43, 7, 3, 67, 11, 11, 7, 53, 47, 19, 5, 47]
-private lemma chunk318 : ∀ m : ℕ, m % 2 = 1 → 31851 ≤ m → m < 31951 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 31851 wits318 (by omega) rfl
-private def wits319 : List ℕ := [13, 13, 23, 61, 29, 11, 7, 53, 53, 19, 11, 2, 31, 13, 2, 3, 17, 17, 3, 2, 41, 43, 11, 2, 19, 19, 5, 3, 2, 17, 13, 5, 3, 31, 2, 5, 37, 2, 3, 7, 5, 3, 19, 7, 47, 31, 2, 2, 7, 5]
-private lemma chunk319 : ∀ m : ℕ, m % 2 = 1 → 31951 ≤ m → m < 32051 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 31951 wits319 (by omega) rfl
-private def wits320 : List ℕ := [3, 3, 41, 23, 7, 11, 47, 7, 2, 5, 43, 2, 2, 13, 2, 3, 3, 2, 3, 37, 5, 2, 13, 5, 2, 3, 5, 2, 3, 5, 53, 3, 2, 5, 7, 31, 3, 7, 17, 5, 13, 2, 2, 43, 5, 3, 3, 7, 11, 79]
-private lemma chunk320 : ∀ m : ℕ, m % 2 = 1 → 32051 ≤ m → m < 32151 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 32051 wits320 (by omega) rfl
-private def wits321 : List ℕ := [11, 53, 7, 2, 2, 13, 13, 3, 3, 37, 11, 7, 2, 11, 19, 5, 3, 67, 11, 2, 43, 13, 17, 3, 2, 41, 13, 2, 2, 19, 19, 3, 3, 43, 2, 13, 5, 17, 3, 2, 5, 73, 17, 3, 7, 19, 5, 7, 7, 2]
-private lemma chunk321 : ∀ m : ℕ, m % 2 = 1 → 32151 ≤ m → m < 32251 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 32151 wits321 (by omega) rfl
-private def wits322 : List ℕ := [19, 2, 17, 3, 7, 3, 13, 59, 2, 7, 11, 2, 3, 2, 11, 3, 23, 3, 13, 7, 5, 7, 13, 5, 31, 5, 23, 31, 7, 17, 19, 2, 2, 7, 2, 3, 3, 2, 3, 67, 29, 3, 19, 2, 2, 13, 2, 3, 3, 5]
-private lemma chunk322 : ∀ m : ℕ, m % 2 = 1 → 32251 ≤ m → m < 32351 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 32251 wits322 (by omega) rfl
-private def wits323 : List ℕ := [3, 7, 7, 2, 7, 5, 5, 3, 5, 2, 43, 17, 2, 3, 2, 5, 3, 2, 2, 19, 11, 2, 3, 2, 5, 3, 5, 3, 13, 5, 5, 13, 7, 2, 7, 5, 29, 3, 2, 2, 13, 7, 3, 3, 2, 5, 43, 2, 3, 19]
-private lemma chunk323 : ∀ m : ℕ, m % 2 = 1 → 32351 ≤ m → m < 32451 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 32351 wits323 (by omega) rfl
-private def wits324 : List ℕ := [5, 3, 19, 2, 2, 19, 5, 3, 3, 5, 41, 13, 13, 17, 7, 5, 2, 7, 23, 11, 3, 19, 2, 7, 7, 11, 3, 13, 2, 31, 11, 2, 3, 11, 2, 3, 2, 23, 3, 11, 3, 13, 7, 5, 61, 29, 5, 13, 2, 2]
-private lemma chunk324 : ∀ m : ℕ, m % 2 = 1 → 32451 ≤ m → m < 32551 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 32451 wits324 (by omega) rfl
-private def wits325 : List ℕ := [31, 2, 3, 3, 7, 3, 7, 17, 11, 31, 5, 5, 19, 2, 2, 19, 13, 2, 3, 2, 11, 3, 2, 3, 37, 5, 2, 37, 13, 5, 3, 5, 17, 7, 2, 11, 37, 2, 2, 7, 19, 3, 3, 2, 17, 13, 5, 3, 43, 2]
-private lemma chunk325 : ∀ m : ℕ, m % 2 = 1 → 32551 ≤ m → m < 32651 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 32551 wits325 (by omega) rfl
-private def wits326 : List ℕ := [5, 43, 19, 3, 7, 5, 2, 7, 7, 2, 3, 5, 11, 3, 47, 23, 13, 19, 5, 7, 11, 5, 67, 11, 11, 61, 2, 17, 13, 2, 3, 13, 13, 3, 37, 11, 2, 13, 5, 2, 3, 2, 2, 3, 17, 3, 3, 17, 5, 7]
-private lemma chunk326 : ∀ m : ℕ, m % 2 = 1 → 32651 ≤ m → m < 32751 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 32651 wits326 (by omega) rfl
-private def wits327 : List ℕ := [13, 5, 19, 5, 5, 19, 7, 2, 43, 7, 23, 3, 7, 47, 31, 11, 17, 19, 2, 5, 13, 23, 2, 13, 2, 11, 3, 2, 3, 31, 5, 2, 61, 2, 2, 3, 5, 3, 3, 5, 23, 37, 7, 5, 7, 5, 5, 7, 2, 2]
-private lemma chunk327 : ∀ m : ℕ, m % 2 = 1 → 32751 ≤ m → m < 32851 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 32751 wits327 (by omega) rfl
-private def wits328 : List ℕ := [31, 7, 2, 3, 2, 41, 3, 19, 3, 19, 5, 5, 13, 11, 5, 31, 5, 2, 7, 7, 11, 3, 7, 23, 7, 13, 2, 13, 13, 5, 3, 43, 17, 37, 11, 11, 19, 2, 2, 37, 11, 2, 3, 13, 17, 3, 7, 29, 13, 2]
-private lemma chunk328 : ∀ m : ℕ, m % 2 = 1 → 32851 ≤ m → m < 32951 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 32851 wits328 (by omega) rfl
-private def wits329 : List ℕ := [5, 19, 2, 2, 67, 31, 3, 3, 7, 17, 109, 2, 11, 43, 5, 3, 19, 2, 2, 7, 13, 3, 3, 5, 2, 79, 2, 11, 3, 2, 3, 7, 2, 3, 31, 11, 3, 7, 5, 2, 31, 5, 29, 3, 2, 41, 7, 2, 3, 7]
-private lemma chunk329 : ∀ m : ℕ, m % 2 = 1 → 32951 ≤ m → m < 33051 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 32951 wits329 (by omega) rfl
-private def wits330 : List ℕ := [31, 2, 7, 11, 11, 3, 5, 2, 37, 2, 11, 3, 11, 3, 7, 11, 47, 7, 2, 2, 13, 5, 3, 3, 2, 11, 13, 7, 2, 7, 5, 5, 3, 11, 17, 19, 2, 11, 7, 2, 3, 13, 2, 3, 7, 11, 3, 19, 5, 17]
-private lemma chunk330 : ∀ m : ℕ, m % 2 = 1 → 33051 ≤ m → m < 33151 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 33051 wits330 (by omega) rfl
-private def wits331 : List ℕ := [19, 5, 23, 13, 5, 11, 7, 2, 2, 7, 11, 3, 3, 2, 11, 19, 23, 3, 13, 5, 5, 73, 2, 2, 97, 5, 3, 3, 2, 17, 13, 23, 2, 7, 2, 5, 3, 19, 2, 37, 5, 23, 3, 7, 2, 31, 5, 29, 3, 11]
-private lemma chunk331 : ∀ m : ℕ, m % 2 = 1 → 33151 ≤ m → m < 33251 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 33151 wits331 (by omega) rfl
-private def wits332 : List ℕ := [5, 13, 7, 23, 7, 29, 2, 13, 7, 11, 3, 59, 23, 31, 7, 29, 13, 13, 5, 37, 11, 47, 13, 17, 11, 19, 2, 2, 13, 37, 3, 3, 13, 2, 31, 31, 29, 3, 2, 5, 19, 2, 3, 43, 17, 3, 7, 2, 2, 37]
-private lemma chunk332 : ∀ m : ℕ, m % 2 = 1 → 33251 ≤ m → m < 33351 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 33251 wits332 (by omega) rfl
-private def wits333 : List ℕ := [5, 3, 3, 5, 2, 31, 2, 2, 3, 2, 3, 3, 2, 3, 37, 29, 3, 7, 5, 5, 13, 2, 23, 31, 5, 3, 7, 7, 2, 7, 29, 29, 3, 5, 2, 13, 17, 2, 3, 2, 5, 3, 11, 3, 19, 11, 2, 37, 7, 5]
-private lemma chunk333 : ∀ m : ℕ, m % 2 = 1 → 33351 ≤ m → m < 33451 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 33351 wits333 (by omega) rfl
-private def wits334 : List ℕ := [3, 5, 29, 13, 7, 53, 13, 7, 5, 7, 23, 2, 37, 2, 11, 3, 7, 2, 37, 17, 11, 3, 2, 5, 19, 5, 2, 19, 13, 2, 3, 7, 11, 3, 2, 29, 43, 7, 3, 19, 13, 5, 7, 2, 17, 61, 5, 2, 43, 2]
-private lemma chunk334 : ∀ m : ℕ, m % 2 = 1 → 33451 ≤ m → m < 33551 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 33451 wits334 (by omega) rfl
-private def wits335 : List ℕ := [41, 3, 19, 3, 7, 5, 2, 13, 11, 5, 3, 5, 11, 7, 2, 11, 13, 2, 3, 7, 11, 2, 31, 2, 47, 3, 2, 2, 13, 5, 3, 3, 2, 2, 7, 5, 3, 3, 5, 2, 19, 2, 2, 3, 2, 3, 3, 2, 3, 37]
-private lemma chunk335 : ∀ m : ℕ, m % 2 = 1 → 33551 ≤ m → m < 33651 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 33551 wits335 (by omega) rfl
-private def wits336 : List ℕ := [11, 2, 7, 2, 5, 3, 2, 3, 13, 5, 3, 7, 7, 5, 7, 5, 17, 7, 5, 11, 13, 7, 2, 7, 17, 11, 3, 11, 11, 31, 11, 17, 19, 11, 2, 13, 13, 11, 3, 2, 23, 13, 7, 2, 19, 13, 5, 3, 23, 17]
-private lemma chunk336 : ∀ m : ℕ, m % 2 = 1 → 33651 ≤ m → m < 33751 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 33651 wits336 (by omega) rfl
-private def wits337 : List ℕ := [13, 5, 2, 37, 7, 5, 3, 2, 2, 7, 19, 2, 3, 7, 5, 3, 2, 2, 73, 2, 3, 3, 7, 3, 19, 11, 23, 7, 2, 5, 31, 2, 3, 13, 29, 3, 7, 2, 2, 7, 5, 3, 3, 5, 11, 61, 2, 2, 7, 5]
-private lemma chunk337 : ∀ m : ℕ, m % 2 = 1 → 33751 ≤ m → m < 33851 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 33751 wits337 (by omega) rfl
-private def wits338 : List ℕ := [3, 3, 11, 11, 37, 11, 23, 7, 2, 5, 13, 2, 3, 13, 2, 3, 7, 7, 2, 31, 5, 17, 3, 5, 11, 13, 5, 2, 7, 2, 5, 3, 11, 3, 7, 19, 23, 19, 2, 5, 13, 5, 3, 37, 2, 23, 19, 7, 2, 7]
-private lemma chunk338 : ∀ m : ℕ, m % 2 = 1 → 33851 ≤ m → m < 33951 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 33851 wits338 (by omega) rfl
-private def wits339 : List ℕ := [5, 2, 3, 2, 11, 3, 5, 3, 7, 31, 5, 43, 13, 2, 7, 5, 2, 3, 7, 29, 3, 7, 23, 7, 11, 5, 19, 29, 5, 19, 11, 2, 13, 7, 11, 3, 7, 11, 13, 11, 41, 109, 2, 5, 31, 13, 3, 13, 2, 2]
-private lemma chunk339 : ∀ m : ℕ, m % 2 = 1 → 33951 ≤ m → m < 34051 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 33951 wits339 (by omega) rfl
-private def wits340 : List ℕ := [61, 7, 2, 3, 5, 29, 3, 13, 17, 37, 5, 2, 7, 2, 5, 3, 19, 3, 7, 7, 59, 19, 7, 5, 31, 5, 17, 31, 11, 59, 31, 7, 23, 7, 11, 11, 13, 23, 11, 61, 71, 17, 13, 13, 2, 31, 2, 2, 3, 11]
-private lemma chunk340 : ∀ m : ℕ, m % 2 = 1 → 34051 ≤ m → m < 34151 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 34051 wits340 (by omega) rfl
-private def wits341 : List ℕ := [3, 3, 17, 2, 31, 13, 2, 3, 5, 5, 3, 2, 2, 67, 7, 3, 3, 7, 2, 31, 19, 17, 3, 5, 2, 43, 7, 47, 3, 19, 5, 7, 7, 11, 37, 41, 5, 73, 2, 2, 13, 2, 3, 3, 7, 3, 157, 11, 2, 67]
-private lemma chunk341 : ∀ m : ℕ, m % 2 = 1 → 34151 ≤ m → m < 34251 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 34151 wits341 (by omega) rfl
-private def wits342 : List ℕ := [5, 5, 3, 5, 11, 13, 13, 17, 7, 2, 5, 7, 2, 2, 19, 19, 2, 3, 7, 2, 3, 5, 17, 3, 2, 5, 67, 11, 3, 7, 19, 2, 7, 2, 2, 3, 5, 3, 3, 2, 23, 67, 2, 3, 7, 5, 2, 61, 11, 11]
-private lemma chunk342 : ∀ m : ℕ, m % 2 = 1 → 34251 ≤ m → m < 34351 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 34251 wits342 (by omega) rfl
-private def wits343 : List ℕ := [3, 2, 11, 7, 5, 3, 13, 13, 2, 7, 11, 29, 3, 2, 29, 61, 2, 2, 13, 11, 3, 3, 17, 2, 61, 5, 17, 3, 5, 5, 19, 19, 11, 7, 2, 5, 7, 7, 3, 61, 13, 17, 19, 2, 11, 13, 5, 2, 67, 11]
-private lemma chunk343 : ∀ m : ℕ, m % 2 = 1 → 34351 ≤ m → m < 34451 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 34351 wits343 (by omega) rfl
-private def wits344 : List ℕ := [23, 3, 2, 11, 7, 5, 3, 13, 23, 5, 13, 2, 41, 7, 5, 3, 79, 2, 2, 19, 11, 3, 3, 5, 2, 31, 2, 17, 3, 5, 3, 7, 2, 2, 19, 19, 3, 3, 2, 2, 31, 13, 2, 3, 5, 5, 3, 11, 47, 31]
-private lemma chunk344 : ∀ m : ℕ, m % 2 = 1 → 34451 ≤ m → m < 34551 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 34451 wits344 (by omega) rfl
-private def wits345 : List ℕ := [5, 2, 7, 7, 2, 3, 37, 2, 3, 7, 11, 3, 7, 5, 37, 19, 5, 31, 11, 5, 13, 7, 41, 37, 2, 11, 13, 2, 2, 19, 41, 3, 3, 13, 2, 19, 2, 11, 3, 2, 3, 37, 17, 3, 7, 13, 5, 7, 2, 17]
-private lemma chunk345 : ∀ m : ℕ, m % 2 = 1 → 34551 ≤ m → m < 34651 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 34551 wits345 (by omega) rfl
-private def wits346 : List ℕ := [19, 5, 3, 37, 7, 29, 7, 2, 2, 7, 5, 3, 3, 11, 11, 43, 2, 17, 7, 2, 3, 13, 2, 3, 37, 11, 2, 7, 5, 2, 3, 5, 29, 3, 2, 23, 7, 17, 3, 7, 29, 5, 7, 2, 11, 19, 5, 2, 31, 7]
-private lemma chunk346 : ∀ m : ℕ, m % 2 = 1 → 34651 ≤ m → m < 34751 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 34651 wits346 (by omega) rfl
-private def wits347 : List ℕ := [29, 3, 2, 41, 7, 5, 2, 19, 11, 5, 3, 2, 2, 7, 2, 3, 3, 7, 3, 61, 11, 53, 7, 2, 5, 19, 5, 3, 13, 11, 41, 7, 7, 11, 7, 5, 2, 13, 11, 17, 3, 13, 2, 7, 17, 41, 3, 11, 5, 61]
-private lemma chunk347 : ∀ m : ℕ, m % 2 = 1 → 34751 ≤ m → m < 34851 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 34751 wits347 (by omega) rfl
-private def wits348 : List ℕ := [11, 53, 19, 2, 2, 13, 2, 2, 3, 11, 3, 3, 7, 23, 31, 5, 5, 13, 2, 5, 19, 2, 3, 7, 2, 3, 7, 7, 3, 19, 5, 2, 19, 5, 29, 3, 5, 29, 7, 2, 11, 7, 2, 3, 7, 23, 3, 13, 13, 71]
-private lemma chunk348 : ∀ m : ℕ, m % 2 = 1 → 34851 ≤ m → m < 34951 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 34851 wits348 (by omega) rfl
-private def wits349 : List ℕ := [13, 5, 2, 43, 5, 29, 3, 2, 47, 7, 11, 3, 7, 2, 2, 13, 17, 3, 3, 5, 23, 19, 7, 2, 19, 5, 5, 3, 11, 59, 31, 17, 41, 7, 7, 5, 13, 23, 11, 19, 23, 17, 19, 7, 2, 73, 2, 83, 3, 11]
-private lemma chunk349 : ∀ m : ℕ, m % 2 = 1 → 34951 ≤ m → m < 35051 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 34951 wits349 (by omega) rfl
-private def wits350 : List ℕ := [3, 13, 17, 41, 37, 23, 5, 13, 2, 2, 19, 29, 2, 3, 7, 23, 3, 2, 41, 31, 5, 3, 31, 2, 2, 19, 23, 2, 3, 5, 11, 3, 2, 17, 31, 5, 2, 7, 2, 5, 3, 2, 3, 7, 5, 3, 37, 2, 5, 67]
-private lemma chunk350 : ∀ m : ℕ, m % 2 = 1 → 35051 ≤ m → m < 35151 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 35051 wits350 (by omega) rfl
-private def wits351 : List ℕ := [5, 3, 7, 2, 17, 31, 7, 2, 7, 2, 11, 3, 2, 3, 19, 5, 3, 7, 2, 5, 43, 5, 3, 7, 5, 59, 13, 7, 23, 7, 5, 29, 7, 2, 17, 13, 47, 3, 7, 11, 53, 13, 17, 2, 67, 5, 2, 3, 11, 89]
-private lemma chunk351 : ∀ m : ℕ, m % 2 = 1 → 35151 ≤ m → m < 35251 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 35151 wits351 (by omega) rfl
-private def wits352 : List ℕ := [3, 13, 29, 7, 11, 5, 13, 17, 2, 19, 31, 2, 3, 7, 59, 3, 2, 17, 73, 11, 3, 19, 2, 2, 31, 19, 3, 3, 2, 11, 19, 7, 3, 31, 5, 5, 7, 13, 2, 31, 5, 2, 3, 7, 2, 3, 2, 11, 3, 29]
-private lemma chunk352 : ∀ m : ℕ, m % 2 = 1 → 35251 ≤ m → m < 35351 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 35251 wits352 (by omega) rfl
-private def wits353 : List ℕ := [3, 19, 2, 5, 31, 13, 3, 31, 5, 2, 13, 7, 71, 3, 2, 29, 7, 13, 3, 31, 29, 5, 7, 2, 11, 31, 5, 3, 31, 2, 11, 37, 11, 2, 7, 5, 2, 3, 11, 47, 3, 5, 2, 7, 2, 5, 3, 37, 3, 7]
-private lemma chunk353 : ∀ m : ℕ, m % 2 = 1 → 35351 ≤ m → m < 35451 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 35351 wits353 (by omega) rfl
-private def wits354 : List ℕ := [11, 2, 37, 7, 5, 3, 2, 2, 13, 11, 3, 3, 7, 2, 7, 11, 29, 3, 5, 5, 19, 7, 11, 13, 17, 5, 7, 7, 2, 79, 11, 29, 3, 7, 89, 109, 2, 2, 13, 17, 3, 3, 11, 2, 31, 13, 2, 3, 2, 2]
-private lemma chunk354 : ∀ m : ℕ, m % 2 = 1 → 35451 ≤ m → m < 35551 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 35451 wits354 (by omega) rfl
-private def wits355 : List ℕ := [3, 2, 3, 3, 2, 3, 7, 7, 3, 61, 5, 5, 19, 5, 11, 79, 5, 2, 7, 2, 23, 3, 11, 3, 7, 19, 23, 61, 2, 2, 13, 2, 3, 3, 2, 3, 37, 7, 3, 7, 5, 2, 13, 5, 29, 3, 5, 17, 7, 7]
-private lemma chunk355 : ∀ m : ℕ, m % 2 = 1 → 35551 ≤ m → m < 35651 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 35551 wits355 (by omega) rfl
-private def wits356 : List ℕ := [29, 7, 29, 5, 7, 11, 17, 67, 17, 17, 31, 7, 23, 13, 11, 11, 19, 11, 2, 19, 11, 2, 3, 13, 47, 3, 37, 11, 13, 17, 5, 73, 23, 5, 37, 13, 29, 19, 7, 17, 79, 7, 41, 43, 17, 29, 19, 2, 2, 19]
-private lemma chunk356 : ∀ m : ℕ, m % 2 = 1 → 35651 ≤ m → m < 35751 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 35651 wits356 (by omega) rfl
-private def wits357 : List ℕ := [41, 3, 3, 23, 11, 79, 2, 11, 43, 2, 3, 79, 2, 3, 31, 13, 3, 7, 2, 41, 31, 5, 3, 127, 5, 23, 7, 29, 17, 7, 5, 2, 7, 2, 2, 3, 19, 2, 3, 19, 53, 3, 11, 5, 31, 5, 5, 31, 2, 5]
-private lemma chunk357 : ∀ m : ℕ, m % 2 = 1 → 35751 ≤ m → m < 35851 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 35751 wits357 (by omega) rfl
-private def wits358 : List ℕ := [13, 2, 2, 7, 7, 3, 3, 7, 2, 37, 5, 53, 3, 5, 2, 19, 17, 2, 3, 11, 5, 3, 2, 11, 19, 13, 3, 13, 7, 5, 19, 2, 2, 43, 5, 3, 3, 7, 2, 67, 23, 17, 3, 5, 2, 13, 13, 17, 3, 2]
-private lemma chunk358 : ∀ m : ℕ, m % 2 = 1 → 35851 ≤ m → m < 35951 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 35851 wits358 (by omega) rfl
-private def wits359 : List ℕ := [5, 7, 7, 3, 67, 19, 5, 73, 2, 47, 79, 5, 3, 31, 2, 23, 13, 2, 3, 7, 5, 2, 31, 53, 2, 3, 5, 17, 3, 2, 11, 79, 2, 3, 7, 11, 2, 7, 2, 2, 3, 2, 3, 3, 5, 3, 37, 31, 5, 7]
-private lemma chunk359 : ∀ m : ℕ, m % 2 = 1 → 35951 ≤ m → m < 36051 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 35951 wits359 (by omega) rfl
-private def wits360 : List ℕ := [5, 2, 7, 5, 17, 3, 7, 11, 7, 7, 11, 7, 19, 2, 31, 11, 2, 3, 11, 2, 3, 7, 11, 3, 2, 5, 13, 11, 3, 67, 13, 2, 13, 7, 17, 3, 2, 2, 31, 7, 3, 3, 17, 5, 7, 13, 17, 19, 2, 5]
-private lemma chunk360 : ∀ m : ℕ, m % 2 = 1 → 36051 ≤ m → m < 36151 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 36051 wits360 (by omega) rfl
-private def wits361 : List ℕ := [19, 2, 3, 73, 19, 3, 7, 7, 2, 19, 5, 17, 3, 2, 41, 31, 23, 3, 7, 19, 5, 7, 11, 11, 31, 5, 2, 79, 2, 17, 3, 13, 3, 7, 11, 23, 43, 2, 5, 37, 5, 2, 13, 83, 11, 3, 7, 2, 7, 5]
-private lemma chunk361 : ∀ m : ℕ, m % 2 = 1 → 36151 ≤ m → m < 36251 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 36151 wits361 (by omega) rfl
-private def wits362 : List ℕ := [23, 3, 13, 2, 19, 19, 53, 3, 2, 5, 103, 7, 3, 43, 2, 5, 19, 2, 3, 19, 5, 2, 13, 7, 29, 3, 5, 11, 7, 2, 41, 13, 2, 3, 7, 13, 2, 7, 17, 2, 3, 5, 2, 3, 5, 29, 3, 13, 5, 7]
-private lemma chunk362 : ∀ m : ℕ, m % 2 = 1 → 36251 ≤ m → m < 36351 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 36251 wits362 (by omega) rfl
-private def wits363 : List ℕ := [11, 5, 7, 2, 2, 19, 7, 3, 3, 2, 23, 13, 7, 3, 31, 5, 5, 31, 11, 2, 79, 5, 11, 3, 2, 11, 13, 2, 3, 7, 13, 3, 19, 13, 29, 19, 5, 23, 37, 5, 11, 37, 17, 41, 7, 11, 17, 7, 13, 2]
-private lemma chunk363 : ∀ m : ℕ, m % 2 = 1 → 36351 ≤ m → m < 36451 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 36351 wits363 (by omega) rfl
-private def wits364 : List ℕ := [19, 23, 17, 3, 19, 11, 73, 19, 2, 67, 11, 2, 3, 11, 17, 3, 2, 2, 13, 2, 3, 3, 2, 3, 31, 29, 3, 19, 5, 2, 31, 2, 41, 3, 5, 3, 7, 7, 23, 7, 29, 5, 7, 5, 2, 19, 2, 2, 3, 7]
-private lemma chunk364 : ∀ m : ℕ, m % 2 = 1 → 36451 ≤ m → m < 36551 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 36451 wits364 (by omega) rfl
-private def wits365 : List ℕ := [3, 3, 11, 2, 37, 11, 5, 3, 2, 5, 13, 13, 2, 13, 2, 5, 3, 7, 2, 31, 5, 17, 3, 7, 2, 13, 2, 17, 3, 17, 3, 43, 2, 11, 7, 19, 2, 19, 5, 11, 3, 13, 23, 31, 5, 23, 7, 2, 5, 19]
-private lemma chunk365 : ∀ m : ℕ, m % 2 = 1 → 36551 ≤ m → m < 36651 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 36551 wits365 (by omega) rfl
-private def wits366 : List ℕ := [11, 2, 7, 23, 2, 3, 7, 17, 3, 2, 11, 67, 11, 3, 19, 19, 5, 7, 2, 29, 13, 2, 3, 43, 2, 3, 13, 29, 2, 7, 5, 2, 3, 5, 17, 3, 5, 2, 7, 2, 5, 3, 17, 2, 7, 11, 17, 3, 7, 5]
-private lemma chunk366 : ∀ m : ℕ, m % 2 = 1 → 36651 ≤ m → m < 36751 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 36651 wits366 (by omega) rfl
-private def wits367 : List ℕ := [19, 5, 2, 13, 11, 5, 3, 2, 23, 7, 11, 3, 13, 2, 5, 13, 2, 3, 13, 5, 3, 37, 2, 2, 31, 5, 2, 3, 2, 2, 3, 13, 3, 3, 5, 5, 7, 2, 5, 19, 5, 3, 7, 2, 29, 43, 7, 3, 7, 2]
-private lemma chunk367 : ∀ m : ℕ, m % 2 = 1 → 36751 ≤ m → m < 36851 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 36751 wits367 (by omega) rfl
-private def wits368 : List ℕ := [41, 13, 11, 3, 37, 5, 2, 7, 11, 11, 3, 2, 11, 7, 11, 3, 13, 13, 2, 7, 13, 2, 3, 5, 41, 3, 2, 23, 43, 11, 3, 7, 2, 2, 19, 11, 3, 3, 5, 2, 19, 7, 2, 3, 2, 5, 3, 2, 2, 37]
-private lemma chunk368 : ∀ m : ℕ, m % 2 = 1 → 36851 ≤ m → m < 36951 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 36851 wits368 (by omega) rfl
-private def wits369 : List ℕ := [13, 3, 3, 7, 2, 13, 2, 11, 3, 5, 3, 19, 7, 23, 7, 13, 5, 7, 5, 2, 13, 17, 2, 3, 7, 11, 3, 13, 11, 19, 11, 2, 31, 11, 2, 3, 13, 29, 3, 2, 11, 13, 2, 2, 19, 23, 3, 3, 13, 17]
-private lemma chunk369 : ∀ m : ℕ, m % 2 = 1 → 36951 ≤ m → m < 37051 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 36951 wits369 (by omega) rfl
-private def wits370 : List ℕ := [13, 5, 2, 31, 5, 5, 3, 2, 11, 7, 19, 2, 7, 2, 5, 3, 13, 3, 37, 5, 11, 43, 7, 5, 19, 5, 2, 7, 11, 11, 3, 2, 17, 7, 29, 3, 13, 13, 5, 37, 19, 2, 31, 5, 2, 3, 7, 11, 3, 11]
-private lemma chunk370 : ∀ m : ℕ, m % 2 = 1 → 37051 ≤ m → m < 37151 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 37051 wits370 (by omega) rfl
-private def wits371 : List ℕ := [29, 7, 2, 5, 61, 13, 3, 13, 31, 47, 19, 7, 2, 31, 5, 23, 3, 11, 2, 67, 13, 17, 3, 2, 5, 13, 23, 2, 67, 19, 5, 3, 2, 2, 37, 5, 3, 3, 7, 5, 43, 2, 29, 7, 2, 3, 13, 7, 3, 19]
-private lemma chunk371 : ∀ m : ℕ, m % 2 = 1 → 37151 ≤ m → m < 37251 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 37151 wits371 (by omega) rfl
-private def wits372 : List ℕ := [29, 17, 7, 5, 2, 31, 5, 59, 3, 2, 23, 7, 13, 3, 7, 23, 5, 13, 11, 2, 19, 2, 17, 3, 7, 3, 13, 11, 17, 7, 11, 5, 37, 5, 29, 13, 2, 2, 13, 2, 3, 3, 17, 2, 97, 11, 23, 3, 5, 5]
-private lemma chunk372 : ∀ m : ℕ, m % 2 = 1 → 37251 ≤ m → m < 37351 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 37251 wits372 (by omega) rfl
-private def wits373 : List ℕ := [19, 2, 2, 13, 17, 3, 3, 7, 41, 7, 29, 2, 19, 2, 2, 3, 23, 2, 3, 17, 29, 3, 2, 5, 79, 5, 3, 19, 23, 5, 13, 2, 41, 7, 5, 3, 67, 2, 11, 19, 29, 3, 7, 5, 2, 13, 13, 11, 3, 5]
-private lemma chunk373 : ∀ m : ℕ, m % 2 = 1 → 37351 ≤ m → m < 37451 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 37351 wits373 (by omega) rfl
-private def wits374 : List ℕ := [11, 7, 29, 2, 19, 13, 2, 3, 11, 59, 3, 13, 17, 37, 2, 5, 13, 11, 3, 19, 19, 17, 37, 7, 2, 13, 5, 2, 3, 2, 11, 3, 17, 2, 7, 19, 2, 3, 2, 5, 3, 2, 3, 61, 7, 3, 43, 2, 5, 7]
-private lemma chunk374 : ∀ m : ℕ, m % 2 = 1 → 37451 ≤ m → m < 37551 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 37451 wits374 (by omega) rfl
-private def wits375 : List ℕ := [5, 2, 31, 5, 17, 3, 2, 2, 7, 5, 3, 3, 19, 2, 79, 11, 2, 3, 2, 2, 3, 7, 2, 3, 11, 5, 3, 2, 2, 31, 5, 3, 3, 7, 5, 13, 2, 11, 7, 5, 3, 13, 2, 11, 109, 13, 3, 7, 5, 2]
-private lemma chunk375 : ∀ m : ℕ, m % 2 = 1 → 37551 ≤ m → m < 37651 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 37551 wits375 (by omega) rfl
-private def wits376 : List ℕ := [13, 13, 11, 3, 2, 11, 7, 2, 3, 19, 13, 2, 7, 11, 2, 3, 5, 17, 3, 5, 23, 13, 11, 5, 7, 19, 5, 7, 2, 2, 13, 7, 2, 3, 7, 11, 3, 17, 17, 79, 5, 2, 67, 11, 5, 3, 17, 11, 7, 7]
-private lemma chunk376 : ∀ m : ℕ, m % 2 = 1 → 37651 ≤ m → m < 37751 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 37651 wits376 (by omega) rfl
-private def wits377 : List ℕ := [11, 13, 7, 5, 19, 13, 2, 31, 13, 17, 3, 7, 23, 31, 11, 11, 73, 17, 5, 37, 23, 17, 13, 2, 2, 19, 7, 3, 3, 19, 29, 37, 2, 23, 31, 5, 3, 37, 2, 2, 79, 23, 3, 3, 5, 23, 19, 19, 2, 61]
-private lemma chunk377 : ∀ m : ℕ, m % 2 = 1 → 37751 ≤ m → m < 37851 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 37751 wits377 (by omega) rfl
-private def wits378 : List ℕ := [5, 5, 3, 37, 47, 43, 2, 29, 7, 2, 3, 43, 23, 2, 139, 29, 17, 3, 2, 29, 31, 5, 2, 31, 11, 5, 3, 2, 41, 7, 5, 2, 13, 7, 5, 3, 2, 29, 7, 5, 3, 19, 7, 5, 31, 11, 47, 7, 5, 11]
-private lemma chunk378 : ∀ m : ℕ, m % 2 = 1 → 37851 ≤ m → m < 37951 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 37851 wits378 (by omega) rfl
-private def wits379 : List ℕ := [13, 7, 47, 13, 11, 41, 7, 13, 2, 79, 41, 2, 3, 11, 2, 3, 2, 11, 3, 17, 3, 13, 11, 5, 19, 13, 2, 19, 2, 2, 3, 2, 3, 3, 7, 3, 7, 17, 2, 31, 5, 5, 3, 5, 11, 19, 7, 11, 7, 7]
-private lemma chunk379 : ∀ m : ℕ, m % 2 = 1 → 37951 ≤ m → m < 38051 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 37951 wits379 (by omega) rfl
-private def wits380 : List ℕ := [5, 7, 2, 53, 19, 13, 2, 67, 7, 2, 3, 23, 11, 3, 5, 11, 67, 2, 5, 97, 13, 3, 7, 13, 2, 13, 7, 59, 3, 5, 29, 73, 13, 53, 19, 29, 5, 7, 11, 2, 61, 17, 2, 3, 7, 11, 3, 19, 17, 19]
-private lemma chunk380 : ∀ m : ℕ, m % 2 = 1 → 38051 ≤ m → m < 38151 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 38051 wits380 (by omega) rfl
-private def wits381 : List ℕ := [13, 5, 31, 11, 5, 79, 19, 2, 37, 2, 11, 3, 7, 3, 61, 23, 2, 37, 13, 5, 3, 2, 23, 43, 2, 3, 37, 2, 3, 7, 31, 2, 31, 2, 17, 3, 5, 3, 67, 5, 23, 7, 2, 5, 7, 5, 3, 7, 2, 17]
-private lemma chunk381 : ∀ m : ℕ, m % 2 = 1 → 38151 ≤ m → m < 38251 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 38151 wits381 (by omega) rfl
-private def wits382 : List ℕ := [43, 2, 2, 7, 5, 3, 3, 11, 23, 61, 5, 47, 7, 2, 5, 13, 37, 3, 7, 2, 41, 7, 7, 2, 61, 5, 2, 3, 11, 101, 3, 5, 2, 7, 2, 5, 3, 11, 3, 7, 31, 2, 13, 2, 5, 3, 2, 2, 67, 2]
-private lemma chunk382 : ∀ m : ℕ, m % 2 = 1 → 38251 ≤ m → m < 38351 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 38251 wits382 (by omega) rfl
-private def wits383 : List ℕ := [3, 3, 7, 3, 7, 5, 47, 13, 2, 5, 19, 5, 3, 7, 37, 23, 7, 7, 2, 7, 5, 2, 3, 17, 29, 3, 13, 11, 7, 2, 5, 19, 11, 3, 97, 11, 17, 13, 7, 29, 13, 5, 17, 13, 11, 41, 67, 23, 2, 7]
-private lemma chunk383 : ∀ m : ℕ, m % 2 = 1 → 38351 ≤ m → m < 38451 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 38351 wits383 (by omega) rfl
-private def wits384 : List ℕ := [19, 17, 3, 17, 11, 109, 2, 2, 31, 2, 3, 3, 2, 2, 19, 11, 3, 3, 5, 5, 73, 5, 41, 13, 5, 5, 7, 7, 17, 7, 23, 17, 7, 2, 11, 31, 19, 3, 37, 17, 29, 37, 11, 11, 79, 5, 47, 19, 11, 11]
-private lemma chunk384 : ∀ m : ℕ, m % 2 = 1 → 38451 ≤ m → m < 38551 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 38451 wits384 (by omega) rfl
-private def wits385 : List ℕ := [13, 13, 23, 7, 2, 23, 13, 13, 3, 31, 61, 2, 31, 2, 71, 3, 2, 2, 97, 11, 3, 3, 17, 5, 7, 5, 29, 13, 5, 2, 19, 7, 23, 3, 2, 53, 7, 2, 2, 37, 11, 3, 3, 17, 59, 31, 5, 2, 13, 5]
-private lemma chunk385 : ∀ m : ℕ, m % 2 = 1 → 38551 ≤ m → m < 38651 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 38551 wits385 (by omega) rfl
-private def wits386 : List ℕ := [5, 3, 2, 11, 7, 13, 3, 7, 2, 2, 13, 13, 3, 3, 5, 11, 97, 2, 2, 37, 5, 2, 3, 11, 11, 3, 17, 17, 7, 2, 5, 13, 2, 3, 19, 19, 2, 7, 2, 2, 3, 5, 3, 3, 2, 11, 13, 2, 3, 7]
-private lemma chunk386 : ∀ m : ℕ, m % 2 = 1 → 38651 ≤ m → m < 38751 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 38651 wits386 (by omega) rfl
-private def wits387 : List ℕ := [5, 2, 7, 11, 11, 3, 2, 2, 7, 5, 3, 3, 13, 5, 7, 11, 2, 7, 5, 5, 3, 7, 11, 13, 2, 11, 7, 7, 2, 31, 11, 17, 3, 11, 2, 19, 5, 11, 3, 17, 5, 13, 11, 2, 7, 13, 5, 3, 7, 2]
-private lemma chunk387 : ∀ m : ℕ, m % 2 = 1 → 38751 ≤ m → m < 38851 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 38751 wits387 (by omega) rfl
-private def wits388 : List ℕ := [13, 13, 2, 3, 7, 5, 3, 17, 2, 67, 11, 5, 3, 2, 5, 19, 2, 3, 13, 2, 3, 79, 7, 3, 19, 5, 17, 37, 2, 11, 43, 5, 3, 7, 2, 11, 7, 13, 3, 7, 5, 2, 19, 2, 2, 3, 5, 3, 3, 2]
-private lemma chunk388 : ∀ m : ℕ, m % 2 = 1 → 38851 ≤ m → m < 38951 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 38851 wits388 (by omega) rfl
-private def wits389 : List ℕ := [23, 43, 11, 3, 7, 5, 5, 13, 23, 2, 13, 5, 2, 3, 7, 29, 3, 19, 2, 7, 11, 2, 3, 17, 5, 3, 17, 11, 13, 2, 5, 19, 7, 3, 19, 11, 23, 13, 7, 47, 31, 5, 2, 13, 2, 11, 3, 23, 3, 7]
-private lemma chunk389 : ∀ m : ℕ, m % 2 = 1 → 38951 ≤ m → m < 39051 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 38951 wits389 (by omega) rfl
-private def wits390 : List ℕ := [23, 17, 19, 2, 2, 103, 2, 3, 3, 17, 3, 19, 7, 41, 7, 5, 5, 19, 5, 17, 43, 29, 2, 7, 7, 23, 3, 2, 11, 31, 11, 2, 31, 23, 2, 3, 2, 47, 3, 2, 3, 79, 2, 3, 31, 59, 3, 7, 5, 2]
-private lemma chunk390 : ∀ m : ℕ, m % 2 = 1 → 39051 ≤ m → m < 39151 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 39051 wits390 (by omega) rfl
-private def wits391 : List ℕ := [13, 5, 2, 3, 5, 23, 3, 29, 11, 7, 19, 2, 7, 2, 2, 3, 13, 3, 3, 7, 11, 13, 7, 2, 19, 5, 5, 3, 2, 29, 13, 7, 2, 7, 7, 5, 3, 2, 11, 37, 5, 2, 43, 7, 5, 3, 2, 2, 7, 2]
-private lemma chunk391 : ∀ m : ℕ, m % 2 = 1 → 39151 ≤ m → m < 39251 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 39151 wits391 (by omega) rfl
-private def wits392 : List ℕ := [3, 3, 2, 2, 19, 13, 3, 3, 2, 5, 19, 5, 3, 43, 5, 5, 7, 7, 11, 7, 5, 17, 7, 7, 17, 79, 13, 11, 7, 2, 29, 13, 11, 2, 37, 11, 23, 3, 11, 2, 13, 2, 17, 3, 2, 3, 13, 13, 3, 7]
-private lemma chunk392 : ∀ m : ℕ, m % 2 = 1 → 39251 ≤ m → m < 39351 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 39251 wits392 (by omega) rfl
-private def wits393 : List ℕ := [19, 5, 13, 2, 2, 19, 5, 3, 3, 7, 29, 7, 2, 17, 7, 5, 2, 19, 2, 2, 3, 19, 3, 3, 2, 11, 19, 11, 3, 31, 5, 2, 7, 13, 47, 3, 5, 2, 7, 7, 11, 3, 2, 5, 7, 29, 3, 13, 11, 5]
-private lemma chunk393 : ∀ m : ℕ, m % 2 = 1 → 39351 ≤ m → m < 39451 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 39351 wits393 (by omega) rfl
-private def wits394 : List ℕ := [43, 7, 2, 31, 2, 11, 3, 7, 2, 19, 11, 29, 3, 2, 5, 31, 5, 3, 13, 31, 5, 19, 7, 11, 7, 5, 17, 37, 7, 17, 19, 13, 2, 7, 2, 53, 3, 2, 2, 37, 11, 3, 3, 2, 5, 31, 5, 3, 13, 5]
-private lemma chunk394 : ∀ m : ℕ, m % 2 = 1 → 39451 ≤ m → m < 39551 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 39451 wits394 (by omega) rfl
-private def wits395 : List ℕ := [5, 43, 7, 2, 7, 5, 53, 3, 2, 41, 19, 29, 3, 7, 2, 5, 43, 2, 3, 31, 5, 3, 19, 2, 11, 61, 5, 3, 7, 5, 59, 13, 13, 47, 7, 5, 2, 7, 23, 11, 3, 53, 2, 7, 2, 29, 3, 13, 2, 61]
-private lemma chunk395 : ∀ m : ℕ, m % 2 = 1 → 39551 ≤ m → m < 39651 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 39551 wits395 (by omega) rfl
-private def wits396 : List ℕ := [11, 53, 3, 11, 5, 19, 5, 53, 13, 11, 5, 13, 2, 17, 7, 59, 2, 13, 2, 47, 3, 19, 2, 61, 5, 41, 3, 17, 5, 31, 5, 59, 7, 17, 2, 19, 7, 2, 3, 61, 29, 3, 2, 41, 37, 29, 2, 67, 11, 2]
-private lemma chunk396 : ∀ m : ℕ, m % 2 = 1 → 39651 ≤ m → m < 39751 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 39651 wits396 (by omega) rfl
-private def wits397 : List ℕ := [3, 23, 11, 3, 5, 83, 13, 2, 5, 31, 13, 3, 7, 2, 41, 61, 7, 2, 43, 5, 11, 3, 2, 11, 31, 5, 3, 7, 2, 5, 19, 13, 2, 7, 5, 11, 3, 7, 41, 31, 5, 53, 7, 2, 5, 79, 2, 2, 7, 11]
-private lemma chunk397 : ∀ m : ℕ, m % 2 = 1 → 39751 ≤ m → m < 39851 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 39751 wits397 (by omega) rfl
-private def wits398 : List ℕ := [3, 3, 2, 2, 37, 5, 2, 3, 5, 5, 3, 2, 47, 7, 2, 3, 7, 2, 3, 97, 29, 2, 7, 5, 2, 3, 2, 17, 3, 5, 3, 7, 11, 2, 7, 19, 5, 3, 5, 11, 13, 7, 11, 97, 7, 5, 7, 2, 41, 61]
-private lemma chunk398 : ∀ m : ℕ, m % 2 = 1 → 39851 ≤ m → m < 39951 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 39851 wits398 (by omega) rfl
-private def wits399 : List ℕ := [11, 2, 37, 7, 29, 3, 17, 11, 13, 2, 11, 13, 11, 3, 19, 13, 17, 7, 2, 11, 13, 5, 2, 31, 2, 29]
-private lemma chunk399 : ∀ m : ℕ, m % 2 = 1 → 39951 ≤ m → m < 40003 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q :=
-  checkOddWits_sound 39951 wits399 (by omega) rfl
+def Q (ν2 ν3 : ℕ) : Prop := ∀ m : ℕ, m % 2 = 1 → ν2 ≤ m → m < ν3 → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q
+
+private lemma chunk0 : Q 51 151 :=
+  checkOddWits_sound 51 [5, 2, 3, 2, 2, 3, 2, 3, 3, 2, 3, 7, 2, 2, 7, 5, 2, 3, 2, 2, 3, 5, 2, 3, 2, 5, 3, 2, 3, 7, 5, 2, 7, 2, 2, 3, 2, 2, 3, 2, 3, 3, 7, 3, 7, 5, 2, 7, 2, 5] (by omega) rfl
+private lemma chunk1 : Q 151 251 :=
+  checkOddWits_sound 151 [3, 2, 2, 7, 7, 3, 3, 2, 2, 7, 5, 2, 3, 5, 2, 3, 2, 11, 3, 2, 3, 7, 2, 2, 19, 11, 3, 3, 2, 2, 13, 2, 2, 3, 5, 3, 3, 11, 2, 7, 5, 5, 3, 5, 2, 13, 2, 2, 3, 2] (by omega) rfl
+private lemma chunk2 : Q 251 351 :=
+  checkOddWits_sound 251 [3, 3, 2, 2, 19, 11, 3, 3, 2, 5, 13, 2, 3, 13, 2, 3, 7, 2, 2, 7, 5, 2, 3, 2, 2, 3, 5, 3, 3, 2, 5, 7, 11, 3, 7, 5, 2, 7, 2, 2, 3, 2, 3, 3, 7, 3, 13, 11, 2, 7] (by omega) rfl
+private lemma chunk3 : Q 351 451 :=
+  checkOddWits_sound 351 [5, 2, 3, 5, 11, 3, 2, 2, 7, 2, 3, 3, 2, 3, 19, 11, 2, 13, 5, 2, 3, 5, 2, 3, 2, 11, 3, 2, 3, 7, 13, 2, 7, 2, 5, 3, 5, 2, 31, 5, 29, 3, 2, 2, 7, 5, 3, 3, 2, 2] (by omega) rfl
+private lemma chunk4 : Q 451 551 :=
+  checkOddWits_sound 451 [13, 7, 2, 3, 2, 5, 3, 2, 3, 19, 5, 2, 7, 2, 2, 3, 2, 3, 3, 5, 3, 13, 2, 5, 7, 5, 2, 7, 2, 11, 3, 7, 2, 7, 2, 11, 3, 2, 3, 31, 5, 3, 7, 2, 2, 19, 5, 3, 3, 5] (by omega) rfl
+private lemma chunk5 : Q 551 651 :=
+  checkOddWits_sound 551 [11, 13, 7, 2, 7, 5, 2, 3, 11, 17, 3, 2, 11, 7, 2, 3, 13, 2, 2, 37, 11, 2, 3, 5, 17, 3, 2, 23, 13, 2, 3, 7, 2, 2, 7, 29, 2, 3, 5, 2, 3, 2, 2, 3, 5, 3, 3, 11, 2, 7] (by omega) rfl
+private lemma chunk6 : Q 651 751 :=
+  checkOddWits_sound 651 [11, 5, 3, 2, 2, 13, 2, 3, 3, 2, 3, 7, 2, 2, 31, 5, 3, 3, 5, 2, 13, 2, 11, 3, 2, 3, 7, 11, 2, 7, 13, 5, 3, 2, 11, 13, 5, 2, 31, 7, 5, 3, 2, 17, 7, 5, 2, 13, 7, 2] (by omega) rfl
+private lemma chunk7 : Q 751 851 :=
+  checkOddWits_sound 751 [3, 17, 2, 3, 2, 11, 3, 7, 2, 19, 11, 2, 3, 2, 5, 3, 5, 2, 13, 2, 5, 3, 7, 3, 7, 5, 2, 13, 7, 5, 3, 2, 11, 7, 17, 3, 13, 2, 2, 7, 11, 3, 3, 2, 2, 31, 2, 2, 3, 5] (by omega) rfl
+private lemma chunk8 : Q 851 951 :=
+  checkOddWits_sound 851 [3, 3, 2, 11, 37, 5, 3, 7, 5, 2, 19, 2, 2, 3, 2, 3, 3, 7, 3, 31, 13, 2, 7, 2, 2, 3, 2, 3, 3, 7, 3, 7, 7, 5, 7, 5, 2, 13, 2, 41, 3, 7, 2, 7, 7, 11, 3, 2, 5, 19] (by omega) rfl
+private lemma chunk9 : Q 951 1051 :=
+  checkOddWits_sound 951 [5, 2, 37, 2, 5, 3, 2, 3, 7, 2, 3, 19, 7, 3, 19, 5, 2, 7, 2, 17, 3, 2, 3, 7, 2, 3, 7, 19, 2, 7, 5, 2, 3, 5, 17, 3, 5, 2, 7, 2, 5, 3, 2, 2, 7, 11, 3, 3, 2, 2] (by omega) rfl
+private lemma chunk10 : Q 1051 1151 :=
+  checkOddWits_sound 1051 [13, 5, 2, 3, 5, 5, 3, 2, 2, 7, 5, 3, 3, 2, 2, 13, 17, 2, 3, 5, 5, 3, 7, 11, 19, 5, 2, 7, 2, 2, 3, 2, 3, 3, 2, 3, 13, 2, 3, 19, 5, 2, 13, 5, 2, 3, 5, 2, 3, 5] (by omega) rfl
+private lemma chunk11 : Q 1151 1251 :=
+  checkOddWits_sound 1151 [11, 3, 13, 5, 7, 19, 5, 7, 2, 2, 19, 7, 3, 3, 2, 11, 19, 7, 2, 31, 5, 5, 3, 2, 17, 13, 2, 3, 7, 2, 3, 13, 19, 2, 7, 5, 17, 3, 5, 2, 31, 2, 23, 3, 2, 3, 7, 2, 2, 7] (by omega) rfl
+private lemma chunk12 : Q 1251 1351 :=
+  checkOddWits_sound 1251 [11, 2, 3, 5, 11, 3, 5, 2, 13, 5, 5, 3, 2, 5, 7, 11, 3, 7, 7, 5, 13, 2, 2, 13, 2, 3, 3, 2, 2, 31, 11, 2, 3, 2, 2, 3, 2, 3, 3, 5, 3, 7, 2, 2, 7, 5, 2, 3, 5, 17] (by omega) rfl
+private lemma chunk13 : Q 1351 1451 :=
+  checkOddWits_sound 1351 [3, 7, 23, 7, 5, 5, 7, 11, 5, 19, 11, 17, 7, 2, 11, 13, 2, 3, 13, 2, 3, 13, 11, 2, 31, 5, 29, 3, 5, 11, 13, 5, 2, 7, 17, 5, 3, 2, 17, 7, 13, 3, 19, 7, 2, 19, 2, 2, 3, 2] (by omega) rfl
+private lemma chunk14 : Q 1451 1551 :=
+  checkOddWits_sound 1451 [3, 3, 2, 3, 19, 11, 2, 7, 2, 2, 3, 5, 2, 3, 5, 23, 3, 7, 2, 7, 5, 5, 3, 2, 2, 61, 2, 2, 3, 2, 3, 3, 2, 3, 19, 5, 3, 19, 2, 5, 13, 5, 3, 7, 2, 11, 7, 7, 2, 7] (by omega) rfl
+private lemma chunk15 : Q 1551 1651 :=
+  checkOddWits_sound 1551 [5, 29, 3, 13, 2, 19, 5, 2, 3, 2, 5, 3, 2, 3, 7, 11, 2, 13, 2, 5, 3, 5, 2, 13, 2, 59, 3, 7, 3, 7, 5, 2, 7, 2, 5, 3, 2, 2, 7, 2, 3, 3, 2, 2, 7, 5, 2, 3, 5, 5] (by omega) rfl
+private lemma chunk16 : Q 1651 1751 :=
+  checkOddWits_sound 1651 [3, 2, 11, 7, 5, 3, 7, 7, 5, 7, 11, 2, 7, 5, 2, 3, 2, 2, 3, 11, 3, 3, 11, 5, 31, 11, 5, 13, 5, 2, 13, 2, 2, 3, 7, 3, 3, 2, 23, 31, 13, 3, 19, 2, 2, 13, 17, 3, 3, 2] (by omega) rfl
+private lemma chunk17 : Q 1751 1851 :=
+  checkOddWits_sound 1751 [11, 7, 7, 2, 19, 5, 2, 3, 13, 2, 3, 5, 2, 3, 7, 5, 3, 11, 5, 7, 23, 2, 37, 7, 2, 3, 2, 2, 3, 7, 3, 3, 7, 2, 19, 11, 5, 3, 2, 5, 31, 7, 3, 13, 2, 5, 7, 7, 2, 19] (by omega) rfl
+private lemma chunk18 : Q 1851 1951 :=
+  checkOddWits_sound 1851 [5, 23, 3, 7, 17, 19, 2, 11, 7, 17, 3, 19, 11, 2, 7, 13, 2, 3, 2, 2, 3, 2, 2, 3, 11, 3, 3, 2, 5, 37, 5, 3, 13, 2, 5, 61, 2, 3, 7, 2, 3, 7, 7, 3, 19, 5, 23, 7, 2, 2] (by omega) rfl
+private lemma chunk19 : Q 1951 2051 :=
+  checkOddWits_sound 1951 [13, 5, 3, 3, 11, 11, 7, 2, 2, 7, 5, 3, 3, 11, 29, 13, 13, 23, 7, 2, 5, 13, 2, 3, 19, 11, 2, 7, 7, 2, 3, 2, 2, 3, 2, 3, 3, 17, 2, 7, 19, 2, 3, 5, 5, 3, 2, 2, 61, 7] (by omega) rfl
+private lemma chunk20 : Q 2051 2151 :=
+  checkOddWits_sound 2051 [3, 3, 2, 5, 7, 11, 3, 19, 5, 2, 31, 7, 11, 3, 2, 11, 7, 2, 3, 61, 11, 3, 7, 2, 2, 13, 2, 2, 3, 5, 3, 3, 2, 11, 7, 5, 3, 7, 2, 2, 13, 13, 3, 3, 5, 11, 7, 2, 2, 19] (by omega) rfl
+private lemma chunk21 : Q 2151 2251 :=
+  checkOddWits_sound 2151 [5, 2, 3, 2, 2, 3, 17, 3, 3, 2, 5, 13, 11, 2, 19, 5, 5, 3, 7, 17, 13, 5, 2, 7, 7, 5, 3, 17, 41, 7, 23, 23, 13, 7, 2, 19, 2, 11, 3, 2, 3, 13, 7, 2, 19, 11, 5, 3, 5, 11] (by omega) rfl
+private lemma chunk22 : Q 2251 2351 :=
+  checkOddWits_sound 2251 [19, 2, 2, 13, 2, 3, 3, 13, 2, 7, 23, 17, 3, 5, 5, 19, 2, 2, 31, 2, 3, 3, 7, 2, 7, 11, 2, 3, 5, 2, 3, 2, 17, 3, 29, 3, 7, 2, 2, 7, 11, 3, 3, 5, 11, 13, 7, 23, 13, 2] (by omega) rfl
+private lemma chunk23 : Q 2351 2451 :=
+  checkOddWits_sound 2351 [5, 7, 2, 2, 19, 11, 2, 3, 2, 11, 3, 2, 3, 13, 5, 3, 37, 11, 2, 7, 5, 2, 3, 2, 2, 3, 7, 2, 3, 2, 5, 3, 2, 3, 19, 5, 3, 19, 2, 5, 43, 2, 3, 7, 2, 3, 13, 7, 3, 7] (by omega) rfl
+private lemma chunk24 : Q 2451 2551 :=
+  checkOddWits_sound 2451 [5, 2, 7, 2, 11, 3, 2, 3, 7, 11, 3, 7, 2, 5, 7, 5, 2, 13, 5, 2, 3, 2, 23, 3, 5, 3, 7, 11, 5, 19, 11, 5, 7, 5, 2, 13, 7, 11, 3, 7, 23, 7, 11, 2, 37, 13, 5, 3, 2, 41] (by omega) rfl
+private lemma chunk25 : Q 2551 2651 :=
+  checkOddWits_sound 2551 [13, 17, 2, 31, 2, 5, 3, 2, 2, 19, 5, 2, 3, 7, 5, 3, 5, 53, 7, 5, 5, 19, 2, 5, 7, 23, 3, 7, 2, 2, 19, 7, 3, 3, 5, 23, 67, 2, 11, 19, 5, 2, 7, 2, 11, 3, 13, 3, 7, 2] (by omega) rfl
+private lemma chunk26 : Q 2651 2751 :=
+  checkOddWits_sound 2651 [23, 13, 13, 3, 31, 5, 2, 7, 11, 29, 3, 2, 2, 7, 2, 3, 3, 17, 2, 7, 19, 2, 3, 5, 2, 3, 2, 2, 3, 2, 3, 3, 2, 3, 7, 11, 2, 13, 2, 2, 3, 5, 2, 3, 5, 23, 3, 2, 2, 7] (by omega) rfl
+private lemma chunk27 : Q 2751 2851 :=
+  checkOddWits_sound 2751 [5, 3, 3, 2, 5, 13, 7, 2, 7, 2, 5, 3, 7, 3, 31, 5, 2, 7, 7, 5, 3, 2, 11, 7, 11, 3, 13, 2, 2, 7, 13, 2, 3, 2, 2, 3, 7, 3, 3, 5, 5, 7, 2, 5, 19, 5, 3, 7, 7, 2] (by omega) rfl
+private lemma chunk28 : Q 2851 2951 :=
+  checkOddWits_sound 2851 [19, 2, 11, 3, 2, 3, 19, 11, 2, 31, 13, 2, 3, 2, 11, 3, 5, 3, 37, 7, 5, 7, 2, 5, 7, 5, 2, 13, 7, 29, 3, 2, 23, 7, 2, 3, 13, 2, 3, 19, 11, 2, 7, 5, 11, 3, 2, 11, 13, 5] (by omega) rfl
+private lemma chunk29 : Q 2951 3051 :=
+  checkOddWits_sound 2951 [3, 7, 2, 5, 7, 13, 3, 7, 5, 2, 19, 2, 11, 3, 2, 3, 7, 2, 2, 19, 11, 3, 3, 5, 29, 13, 5, 11, 13, 5, 5, 7, 2, 2, 7, 13, 3, 3, 2, 29, 13, 17, 2, 31, 2, 5, 3, 11, 3, 19] (by omega) rfl
+private lemma chunk30 : Q 3051 3151 :=
+  checkOddWits_sound 3051 [5, 2, 7, 2, 5, 3, 5, 2, 7, 19, 23, 3, 7, 2, 7, 5, 2, 3, 11, 5, 3, 7, 2, 7, 2, 5, 3, 2, 3, 19, 11, 3, 13, 7, 5, 19, 5, 2, 13, 5, 41, 3, 2, 2, 7, 13, 3, 3, 17, 5] (by omega) rfl
+private lemma chunk31 : Q 3151 3251 :=
+  checkOddWits_sound 3151 [19, 2, 11, 31, 5, 3, 19, 7, 11, 67, 11, 17, 7, 5, 2, 43, 2, 2, 3, 19, 3, 3, 23, 2, 37, 19, 2, 3, 2, 5, 3, 13, 3, 31, 2, 5, 7, 2, 3, 61, 5, 2, 19, 2, 59, 3, 5, 2, 7, 5] (by omega) rfl
+private lemma chunk32 : Q 3251 3351 :=
+  checkOddWits_sound 3251 [11, 3, 11, 5, 7, 5, 23, 7, 2, 2, 13, 2, 2, 3, 11, 3, 3, 7, 2, 19, 5, 5, 3, 5, 5, 43, 17, 11, 7, 7, 5, 7, 2, 2, 19, 13, 2, 3, 7, 2, 3, 13, 2, 3, 2, 5, 3, 2, 2, 61] (by omega) rfl
+private lemma chunk33 : Q 3351 3451 :=
+  checkOddWits_sound 3351 [23, 3, 3, 7, 2, 13, 2, 17, 3, 5, 3, 19, 2, 2, 7, 19, 3, 3, 2, 2, 61, 17, 3, 3, 5, 5, 7, 2, 2, 19, 5, 3, 3, 7, 11, 73, 2, 47, 7, 2, 3, 13, 11, 3, 31, 23, 17, 7, 5, 2] (by omega) rfl
+private lemma chunk34 : Q 3451 3551 :=
+  checkOddWits_sound 3451 [13, 5, 17, 3, 11, 11, 7, 2, 17, 7, 19, 2, 13, 2, 2, 3, 2, 2, 3, 5, 3, 3, 11, 5, 19, 5, 5, 7, 2, 5, 13, 7, 2, 7, 7, 11, 3, 7, 2, 61, 5, 2, 3, 11, 5, 3, 2, 2, 7, 2] (by omega) rfl
+private lemma chunk35 : Q 3551 3651 :=
+  checkOddWits_sound 3551 [3, 3, 2, 2, 19, 13, 2, 3, 5, 5, 3, 2, 2, 31, 5, 3, 3, 7, 2, 7, 23, 17, 3, 2, 2, 19, 7, 3, 3, 2, 5, 7, 7, 3, 19, 5, 2, 37, 7, 2, 3, 2, 11, 3, 2, 3, 13, 11, 2, 7] (by omega) rfl
+private lemma chunk36 : Q 3651 3751 :=
+  checkOddWits_sound 3651 [13, 2, 3, 5, 2, 3, 5, 17, 3, 7, 5, 7, 2, 5, 7, 11, 3, 13, 2, 2, 19, 2, 3, 3, 5, 3, 37, 11, 2, 19, 5, 2, 3, 2, 11, 3, 19, 2, 7, 7, 5, 3, 2, 5, 31, 5, 2, 19, 7, 2] (by omega) rfl
+private lemma chunk37 : Q 3751 3851 :=
+  checkOddWits_sound 3751 [3, 7, 2, 3, 5, 11, 3, 7, 5, 19, 29, 5, 7, 2, 5, 13, 2, 2, 31, 7, 3, 3, 2, 11, 79, 5, 3, 13, 5, 2, 19, 2, 11, 3, 2, 3, 7, 7, 3, 19, 13, 5, 7, 2, 2, 31, 5, 3, 3, 2] (by omega) rfl
+private lemma chunk38 : Q 3851 3951 :=
+  checkOddWits_sound 3851 [83, 7, 11, 3, 7, 5, 2, 13, 2, 2, 3, 5, 3, 3, 2, 11, 13, 11, 3, 7, 5, 2, 61, 2, 41, 3, 5, 2, 7, 7, 11, 3, 17, 5, 7, 5, 2, 13, 2, 5, 3, 2, 2, 7, 2, 3, 3, 2, 2, 19] (by omega) rfl
+private lemma chunk39 : Q 3951 4051 :=
+  checkOddWits_sound 3951 [5, 3, 3, 5, 2, 43, 2, 11, 3, 5, 3, 7, 7, 11, 7, 13, 2, 7, 5, 17, 3, 13, 11, 37, 7, 29, 7, 2, 5, 31, 11, 3, 13, 2, 2, 13, 2, 3, 3, 2, 3, 13, 2, 2, 79, 5, 2, 3, 5, 47] (by omega) rfl
+private lemma chunk40 : Q 4051 4151 :=
+  checkOddWits_sound 4051 [3, 5, 11, 7, 5, 5, 7, 2, 2, 7, 13, 2, 3, 7, 17, 3, 7, 29, 151, 2, 5, 13, 2, 3, 19, 11, 3, 7, 2, 2, 13, 5, 2, 3, 5, 29, 3, 13, 2, 7, 5, 5, 3, 11, 5, 19, 2, 2, 7, 2] (by omega) rfl
+private lemma chunk41 : Q 4151 4251 :=
+  checkOddWits_sound 4151 [3, 3, 2, 3, 19, 11, 3, 19, 5, 2, 19, 2, 2, 3, 5, 3, 3, 7, 11, 7, 23, 2, 7, 5, 5, 3, 13, 23, 37, 7, 23, 7, 7, 2, 37, 11, 47, 3, 2, 17, 13, 2, 2, 13, 29, 3, 3, 2, 2, 31] (by omega) rfl
+private lemma chunk42 : Q 4251 4351 :=
+  checkOddWits_sound 4251 [5, 3, 3, 2, 2, 13, 13, 3, 3, 2, 5, 7, 2, 2, 19, 5, 3, 3, 2, 2, 19, 5, 3, 3, 2, 5, 37, 2, 3, 7, 5, 2, 7, 7, 11, 3, 5, 29, 7, 5, 11, 13, 13, 5, 7, 11, 2, 7, 11, 11] (by omega) rfl
+private lemma chunk43 : Q 4351 4451 :=
+  checkOddWits_sound 4351 [3, 2, 2, 13, 11, 3, 3, 2, 5, 19, 11, 2, 13, 5, 2, 3, 7, 11, 3, 2, 29, 7, 7, 3, 61, 13, 5, 7, 2, 17, 19, 2, 3, 43, 7, 3, 19, 2, 11, 7, 5, 3, 19, 2, 2, 13, 13, 3, 3, 5] (by omega) rfl
+private lemma chunk44 : Q 4451 4551 :=
+  checkOddWits_sound 4451 [11, 7, 23, 2, 31, 5, 2, 3, 2, 47, 3, 2, 3, 7, 2, 3, 43, 11, 3, 19, 5, 17, 13, 2, 2, 13, 5, 3, 3, 2, 11, 7, 19, 3, 7, 5, 2, 13, 13, 2, 3, 2, 2, 3, 2, 3, 3, 11, 3, 7] (by omega) rfl
+private lemma chunk45 : Q 4551 4651 :=
+  checkOddWits_sound 4551 [11, 5, 13, 5, 5, 13, 2, 2, 13, 7, 3, 3, 7, 2, 7, 11, 2, 3, 5, 5, 3, 17, 11, 13, 2, 5, 7, 7, 2, 19, 11, 2, 3, 7, 2, 3, 5, 23, 3, 17, 5, 19, 11, 2, 7, 23, 5, 3, 7, 11] (by omega) rfl
+private lemma chunk46 : Q 4651 4751 :=
+  checkOddWits_sound 4651 [13, 2, 2, 31, 2, 3, 3, 2, 2, 19, 11, 2, 3, 5, 2, 3, 5, 11, 3, 2, 5, 7, 2, 3, 7, 13, 3, 7, 2, 11, 31, 5, 3, 37, 2, 53, 73, 11, 3, 7, 5, 17, 7, 2, 2, 13, 5, 2, 3, 2] (by omega) rfl
+private lemma chunk47 : Q 4751 4851 :=
+  checkOddWits_sound 4751 [11, 3, 13, 3, 7, 5, 5, 31, 2, 5, 31, 5, 2, 7, 7, 23, 3, 7, 17, 7, 5, 17, 13, 31, 2, 19, 2, 2, 3, 2, 3, 3, 2, 2, 37, 11, 3, 3, 5, 2, 19, 2, 23, 3, 5, 3, 7, 7, 2, 7] (by omega) rfl
+private lemma chunk48 : Q 4851 4951 :=
+  checkOddWits_sound 4851 [31, 5, 3, 5, 17, 43, 13, 17, 43, 7, 5, 7, 11, 2, 37, 11, 29, 3, 2, 11, 13, 2, 3, 13, 31, 3, 13, 2, 23, 61, 5, 3, 79, 5, 2, 13, 17, 2, 3, 5, 41, 3, 2, 17, 19, 19, 3, 7, 2, 2] (by omega) rfl
+private lemma chunk49 : Q 4951 5051 :=
+  checkOddWits_sound 4951 [19, 2, 3, 3, 2, 3, 103, 7, 2, 19, 5, 2, 3, 5, 41, 3, 2, 2, 7, 2, 3, 3, 43, 3, 7, 23, 2, 61, 5, 2, 3, 5, 2, 3, 2, 11, 3, 2, 2, 7, 11, 3, 3, 2, 2, 13, 5, 3, 3, 5] (by omega) rfl
+private lemma chunk50 : Q 5051 5151 :=
+  checkOddWits_sound 5051 [5, 67, 2, 11, 7, 5, 3, 7, 2, 17, 13, 13, 2, 7, 5, 11, 3, 19, 11, 19, 5, 2, 7, 2, 5, 3, 2, 3, 7, 11, 3, 13, 2, 2, 19, 5, 2, 3, 5, 2, 3, 7, 2, 3, 5, 5, 3, 17, 5, 79] (by omega) rfl
+private lemma chunk51 : Q 5151 5251 :=
+  checkOddWits_sound 5151 [19, 5, 7, 7, 5, 19, 2, 11, 31, 2, 3, 19, 7, 3, 31, 13, 2, 13, 2, 11, 3, 5, 2, 97, 29, 11, 3, 2, 5, 7, 5, 2, 31, 13, 5, 3, 7, 2, 7, 5, 29, 3, 7, 5, 19, 11, 2, 7, 2, 2] (by omega) rfl
+private lemma chunk52 : Q 5251 5351 :=
+  checkOddWits_sound 5251 [3, 2, 3, 3, 11, 3, 37, 7, 5, 31, 5, 5, 13, 2, 41, 43, 7, 3, 7, 2, 23, 7, 2, 2, 19, 5, 3, 3, 17, 29, 43, 2, 11, 7, 2, 3, 19, 2, 3, 7, 13, 3, 7, 5, 2, 13, 5, 17, 3, 2] (by omega) rfl
+private lemma chunk53 : Q 5351 5451 :=
+  checkOddWits_sound 5351 [23, 7, 23, 3, 7, 11, 2, 7, 2, 11, 3, 5, 3, 13, 7, 23, 13, 11, 5, 7, 5, 23, 31, 2, 29, 13, 2, 3, 7, 2, 3, 13, 2, 3, 31, 5, 2, 19, 5, 2, 3, 2, 2, 3, 5, 3, 3, 17, 2, 7] (by omega) rfl
+private lemma chunk54 : Q 5451 5551 :=
+  checkOddWits_sound 5451 [13, 2, 3, 2, 2, 3, 7, 2, 3, 7, 5, 3, 7, 5, 31, 5, 5, 13, 2, 5, 13, 2, 2, 7, 2, 3, 3, 7, 3, 31, 5, 29, 43, 2, 2, 13, 2, 3, 3, 11, 3, 7, 2, 2, 7, 5, 2, 3, 2, 17] (by omega) rfl
+private lemma chunk55 : Q 5551 5651 :=
+  checkOddWits_sound 5551 [3, 13, 3, 7, 5, 5, 7, 11, 5, 19, 5, 2, 7, 7, 2, 3, 7, 2, 3, 2, 11, 3, 11, 2, 31, 19, 5, 3, 2, 5, 13, 5, 3, 43, 7, 5, 13, 7, 23, 7, 5, 23, 13, 7, 2, 31, 17, 11, 3, 29] (by omega) rfl
+private lemma chunk56 : Q 5651 5751 :=
+  checkOddWits_sound 5651 [11, 19, 2, 2, 19, 11, 2, 3, 2, 2, 3, 2, 2, 3, 5, 3, 3, 2, 5, 31, 5, 3, 7, 5, 2, 103, 7, 2, 3, 2, 11, 3, 7, 2, 31, 19, 5, 3, 2, 5, 31, 2, 3, 37, 7, 3, 13, 7, 11, 7] (by omega) rfl
+private lemma chunk57 : Q 5751 5851 :=
+  checkOddWits_sound 5751 [5, 2, 13, 2, 2, 3, 13, 2, 3, 31, 11, 3, 17, 5, 31, 5, 5, 43, 13, 5, 19, 7, 2, 7, 2, 29, 3, 7, 2, 19, 19, 29, 3, 2, 5, 13, 2, 3, 37, 2, 3, 67, 7, 2, 7, 5, 2, 3, 5, 41] (by omega) rfl
+private lemma chunk58 : Q 5851 5951 :=
+  checkOddWits_sound 5851 [3, 5, 2, 7, 2, 5, 3, 2, 2, 7, 11, 2, 3, 2, 5, 3, 2, 2, 13, 5, 3, 3, 2, 2, 7, 5, 3, 3, 5, 5, 13, 2, 11, 7, 2, 3, 7, 7, 3, 61, 11, 23, 7, 5, 2, 31, 2, 11, 3, 11] (by omega) rfl
+private lemma chunk59 : Q 5951 6051 :=
+  checkOddWits_sound 5951 [3, 7, 2, 11, 7, 13, 3, 13, 5, 2, 13, 13, 17, 3, 5, 29, 7, 11, 17, 31, 11, 5, 7, 2, 47, 13, 2, 3, 13, 7, 3, 19, 11, 17, 19, 5, 2, 73, 2, 41, 3, 17, 3, 7, 17, 11, 7, 2, 5, 19] (by omega) rfl
+private lemma chunk60 : Q 6051 6151 :=
+  checkOddWits_sound 6051 [5, 2, 19, 13, 2, 3, 2, 23, 3, 2, 3, 79, 11, 3, 19, 23, 2, 7, 5, 2, 3, 5, 2, 3, 7, 29, 3, 2, 2, 7, 13, 3, 3, 2, 5, 103, 7, 3, 31, 2, 5, 13, 7, 2, 19, 5, 17, 3, 2, 2] (by omega) rfl
+private lemma chunk61 : Q 6151 6251 :=
+  checkOddWits_sound 6151 [13, 5, 3, 3, 2, 5, 19, 17, 2, 7, 5, 5, 3, 7, 2, 19, 5, 29, 3, 2, 5, 13, 13, 3, 7, 11, 5, 13, 7, 11, 43, 2, 2, 13, 2, 3, 3, 13, 2, 7, 11, 2, 3, 2, 5, 3, 5, 2, 13, 17] (by omega) rfl
+private lemma chunk62 : Q 6251 6351 :=
+  checkOddWits_sound 6251 [5, 3, 7, 5, 7, 5, 2, 19, 7, 5, 3, 2, 23, 7, 2, 3, 19, 2, 2, 61, 11, 2, 3, 5, 11, 3, 2, 11, 13, 5, 3, 7, 2, 2, 7, 13, 3, 3, 2, 47, 43, 2, 3, 31, 2, 3, 7, 2, 3, 19] (by omega) rfl
+private lemma chunk63 : Q 6351 6451 :=
+  checkOddWits_sound 6351 [5, 2, 7, 5, 2, 3, 5, 11, 3, 2, 41, 7, 2, 2, 7, 13, 2, 3, 11, 2, 3, 5, 2, 3, 5, 5, 3, 2, 5, 7, 11, 2, 7, 7, 5, 3, 7, 11, 13, 5, 11, 13, 7, 2, 19, 11, 2, 3, 11, 11] (by omega) rfl
+private lemma chunk64 : Q 6451 6551 :=
+  checkOddWits_sound 6451 [3, 7, 11, 13, 17, 5, 13, 2, 2, 19, 13, 3, 3, 7, 17, 19, 7, 2, 43, 2, 5, 3, 17, 2, 37, 13, 17, 3, 2, 5, 19, 5, 3, 31, 19, 5, 67, 7, 23, 7, 5, 17, 31, 2, 11, 19, 23, 2, 7, 19] (by omega) rfl
+private lemma chunk65 : Q 6551 6651 :=
+  checkOddWits_sound 6551 [23, 3, 13, 11, 31, 5, 2, 31, 2, 2, 3, 13, 3, 3, 2, 23, 37, 2, 2, 61, 5, 2, 3, 2, 29, 3, 5, 3, 7, 5, 5, 37, 2, 5, 7, 5, 2, 7, 7, 29, 3, 7, 2, 7, 5, 11, 3, 31, 5, 37] (by omega) rfl
+private lemma chunk66 : Q 6651 6751 :=
+  checkOddWits_sound 6651 [11, 2, 7, 11, 5, 3, 7, 11, 13, 2, 41, 13, 2, 2, 67, 13, 3, 3, 11, 2, 61, 5, 2, 3, 5, 5, 3, 2, 2, 7, 13, 3, 3, 2, 2, 19, 13, 2, 3, 5, 5, 3, 2, 23, 31, 5, 3, 7, 7, 2] (by omega) rfl
+private lemma chunk67 : Q 6751 6851 :=
+  checkOddWits_sound 6751 [19, 2, 17, 3, 5, 3, 13, 7, 11, 31, 19, 5, 7, 2, 2, 73, 13, 3, 3, 7, 11, 7, 2, 2, 31, 5, 3, 3, 2, 2, 19, 13, 3, 3, 2, 5, 13, 11, 3, 31, 5, 5, 7, 7, 2, 13, 2, 2, 3, 2] (by omega) rfl
+private lemma chunk68 : Q 6851 6951 :=
+  checkOddWits_sound 6851 [3, 3, 17, 2, 7, 19, 5, 3, 5, 5, 19, 2, 23, 37, 2, 3, 7, 2, 2, 7, 11, 3, 3, 5, 2, 31, 5, 29, 3, 5, 5, 7, 2, 11, 7, 11, 2, 7, 2, 11, 3, 2, 3, 13, 5, 3, 19, 11, 5, 31] (by omega) rfl
+private lemma chunk69 : Q 6951 7051 :=
+  checkOddWits_sound 6951 [5, 47, 7, 5, 11, 13, 2, 2, 7, 17, 3, 3, 2, 2, 19, 19, 2, 3, 2, 5, 3, 2, 3, 37, 2, 3, 7, 7, 2, 19, 5, 2, 3, 2, 17, 3, 5, 3, 7, 2, 5, 7, 2, 3, 7, 5, 2, 43, 7, 11] (by omega) rfl
+private lemma chunk70 : Q 7051 7151 :=
+  checkOddWits_sound 7051 [3, 5, 2, 7, 2, 29, 3, 11, 3, 7, 11, 2, 7, 31, 5, 3, 5, 2, 13, 11, 23, 3, 2, 5, 7, 11, 3, 13, 11, 5, 19, 7, 11, 13, 2, 41, 13, 2, 3, 19, 11, 3, 7, 2, 29, 61, 2, 2, 13, 5] (by omega) rfl
+private lemma chunk71 : Q 7151 7251 :=
+  checkOddWits_sound 7151 [3, 3, 17, 11, 7, 5, 17, 7, 2, 5, 19, 13, 2, 7, 17, 23, 3, 7, 53, 61, 5, 2, 19, 11, 5, 3, 2, 17, 7, 2, 3, 13, 7, 3, 31, 19, 2, 13, 2, 2, 3, 5, 2, 3, 11, 23, 3, 2, 5, 7] (by omega) rfl
+private lemma chunk72 : Q 7251 7351 :=
+  checkOddWits_sound 7251 [5, 2, 13, 17, 2, 3, 2, 11, 3, 2, 3, 19, 7, 3, 19, 11, 5, 7, 5, 29, 13, 5, 11, 13, 2, 11, 7, 23, 3, 7, 13, 2, 13, 11, 41, 3, 2, 2, 31, 17, 3, 3, 11, 2, 7, 11, 17, 3, 2, 2] (by omega) rfl
+private lemma chunk73 : Q 7351 7451 :=
+  checkOddWits_sound 7351 [13, 7, 3, 3, 19, 5, 7, 2, 2, 31, 5, 3, 3, 7, 17, 19, 17, 2, 7, 5, 5, 3, 11, 11, 19, 13, 23, 7, 7, 2, 13, 13, 47, 3, 11, 11, 37, 7, 2, 97, 23, 2, 3, 11, 11, 3, 17, 17, 37, 2] (by omega) rfl
+private lemma chunk74 : Q 7451 7551 :=
+  checkOddWits_sound 7451 [5, 13, 13, 3, 19, 19, 53, 43, 2, 17, 43, 2, 2, 31, 29, 3, 3, 17, 17, 7, 5, 2, 31, 2, 5, 3, 2, 2, 7, 37, 3, 3, 2, 5, 67, 5, 2, 37, 5, 5, 3, 2, 23, 7, 2, 3, 7, 2, 3, 37] (by omega) rfl
+private lemma chunk75 : Q 7551 7651 :=
+  checkOddWits_sound 7551 [43, 2, 7, 2, 71, 3, 2, 2, 61, 5, 3, 3, 2, 2, 7, 5, 3, 3, 5, 2, 13, 2, 11, 3, 2, 3, 7, 2, 2, 19, 11, 3, 3, 5, 2, 13, 2, 11, 3, 5, 3, 7, 11, 2, 7, 13, 5, 3, 5, 11] (by omega) rfl
+private lemma chunk76 : Q 7651 7751 :=
+  checkOddWits_sound 7651 [13, 13, 2, 67, 2, 5, 3, 2, 3, 19, 11, 3, 19, 7, 5, 13, 5, 2, 13, 2, 11, 3, 7, 2, 7, 19, 2, 3, 2, 5, 3, 5, 2, 61, 2, 5, 3, 7, 3, 7, 5, 2, 19, 7, 2, 3, 2, 23, 3, 29] (by omega) rfl
+private lemma chunk77 : Q 7751 7851 :=
+  checkOddWits_sound 7751 [3, 13, 7, 2, 7, 11, 5, 3, 5, 2, 31, 2, 2, 3, 7, 3, 3, 13, 11, 31, 11, 5, 13, 5, 5, 19, 13, 2, 13, 2, 11, 3, 7, 3, 37, 13, 17, 19, 13, 5, 13, 2, 17, 31, 2, 3, 19, 2, 3, 7] (by omega) rfl
+private lemma chunk78 : Q 7851 7951 :=
+  checkOddWits_sound 7851 [19, 3, 19, 2, 17, 13, 5, 3, 43, 2, 23, 7, 19, 3, 7, 5, 2, 7, 23, 2, 3, 2, 2, 3, 2, 3, 3, 11, 3, 7, 11, 5, 73, 2, 5, 13, 2, 3, 13, 7, 3, 7, 2, 23, 7, 5, 2, 13, 5, 2] (by omega) rfl
+private lemma chunk79 : Q 7951 8051 :=
+  checkOddWits_sound 7951 [3, 2, 11, 3, 5, 3, 7, 2, 2, 19, 11, 3, 3, 5, 2, 13, 7, 29, 3, 5, 5, 7, 11, 41, 37, 23, 5, 7, 7, 2, 13, 17, 11, 3, 7, 11, 13, 2, 2, 19, 13, 2, 3, 11, 11, 3, 17, 41, 43, 5] (by omega) rfl
+private lemma chunk80 : Q 8051 8151 :=
+  checkOddWits_sound 8051 [5, 13, 2, 5, 19, 23, 3, 7, 7, 2, 19, 7, 2, 3, 5, 11, 3, 2, 17, 19, 23, 3, 7, 2, 5, 19, 2, 2, 73, 2, 3, 3, 7, 2, 37, 5, 53, 3, 2, 5, 31, 2, 3, 7, 2, 3, 7, 7, 3, 7] (by omega) rfl
+private lemma chunk81 : Q 8151 8251 :=
+  checkOddWits_sound 8151 [5, 17, 31, 5, 29, 19, 2, 29, 7, 11, 3, 7, 11, 2, 7, 11, 2, 3, 2, 11, 3, 13, 2, 13, 11, 5, 3, 11, 2, 67, 5, 53, 3, 7, 5, 13, 7, 2, 7, 17, 5, 3, 2, 2, 19, 19, 3, 3, 2, 2] (by omega) rfl
+private lemma chunk82 : Q 8251 8351 :=
+  checkOddWits_sound 8251 [13, 2, 3, 3, 2, 3, 19, 7, 3, 19, 5, 5, 7, 5, 2, 43, 5, 2, 3, 2, 29, 3, 13, 3, 7, 23, 2, 37, 2, 2, 3, 2, 3, 3, 7, 3, 13, 7, 2, 7, 5, 2, 3, 5, 41, 3, 7, 2, 7, 7] (by omega) rfl
+private lemma chunk83 : Q 8351 8451 :=
+  checkOddWits_sound 8351 [5, 3, 17, 5, 31, 11, 23, 31, 7, 2, 19, 7, 11, 3, 2, 11, 19, 2, 3, 19, 13, 2, 13, 13, 11, 3, 2, 2, 37, 5, 3, 3, 13, 5, 7, 13, 17, 7, 5, 5, 43, 7, 2, 43, 2, 11, 3, 2, 2, 19] (by omega) rfl
+private lemma chunk84 : Q 8451 8551 :=
+  checkOddWits_sound 8451 [11, 3, 3, 11, 2, 43, 2, 11, 3, 5, 3, 13, 7, 2, 7, 13, 2, 3, 5, 17, 3, 13, 23, 61, 7, 5, 7, 17, 5, 79, 11, 17, 19, 2, 11, 19, 7, 3, 13, 2, 11, 13, 11, 2, 19, 5, 2, 3, 13, 11] (by omega) rfl
+private lemma chunk85 : Q 8551 8651 :=
+  checkOddWits_sound 8551 [3, 2, 2, 7, 2, 3, 3, 13, 3, 7, 13, 23, 19, 5, 2, 19, 5, 29, 3, 2, 41, 7, 7, 2, 7, 11, 5, 3, 23, 11, 31, 2, 2, 13, 7, 3, 3, 2, 11, 7, 11, 3, 31, 5, 2, 13, 2, 2, 3, 5] (by omega) rfl
+private lemma chunk86 : Q 8651 8751 :=
+  checkOddWits_sound 8651 [3, 3, 7, 2, 37, 11, 2, 3, 5, 5, 3, 17, 17, 13, 2, 5, 7, 2, 3, 19, 19, 2, 19, 2, 17, 3, 5, 2, 43, 2, 11, 3, 2, 3, 7, 5, 2, 7, 13, 2, 3, 5, 2, 3, 5, 53, 3, 7, 2, 7] (by omega) rfl
+private lemma chunk87 : Q 8751 8851 :=
+  checkOddWits_sound 8751 [11, 2, 3, 2, 5, 3, 2, 3, 13, 2, 3, 13, 7, 2, 19, 5, 17, 3, 5, 41, 31, 5, 2, 7, 2, 5, 3, 17, 3, 7, 13, 17, 19, 7, 2, 19, 2, 11, 3, 11, 3, 19, 2, 2, 7, 11, 3, 3, 2, 11] (by omega) rfl
+private lemma chunk88 : Q 8851 8951 :=
+  checkOddWits_sound 8851 [13, 2, 2, 13, 5, 3, 3, 2, 11, 37, 5, 3, 7, 2, 2, 43, 2, 3, 3, 5, 3, 7, 7, 17, 19, 5, 2, 7, 5, 2, 3, 19, 17, 3, 7, 23, 7, 11, 5, 31, 19, 5, 13, 11, 2, 13, 7, 2, 3, 2] (by omega) rfl
+private lemma chunk89 : Q 8951 9051 :=
+  checkOddWits_sound 8951 [11, 3, 11, 2, 19, 31, 5, 3, 2, 5, 13, 5, 3, 37, 2, 5, 19, 2, 2, 7, 5, 3, 3, 7, 17, 19, 5, 23, 7, 5, 5, 19, 2, 2, 7, 11, 2, 3, 2, 2, 3, 13, 3, 3, 5, 5, 37, 2, 5, 37] (by omega) rfl
+private lemma chunk90 : Q 9051 9151 :=
+  checkOddWits_sound 9051 [5, 3, 7, 2, 2, 61, 7, 2, 3, 5, 23, 3, 2, 17, 31, 5, 2, 7, 11, 5, 3, 19, 11, 7, 5, 11, 13, 7, 2, 31, 13, 23, 3, 11, 2, 19, 7, 2, 3, 11, 5, 3, 17, 11, 97, 31, 2, 13, 7, 2] (by omega) rfl
+private lemma chunk91 : Q 9151 9251 :=
+  checkOddWits_sound 9151 [3, 2, 11, 3, 7, 3, 13, 7, 2, 61, 13, 2, 3, 2, 11, 3, 7, 3, 61, 2, 5, 7, 13, 2, 31, 5, 2, 3, 7, 59, 3, 5, 2, 7, 2, 5, 3, 2, 3, 7, 13, 3, 61, 2, 5, 13, 2, 3, 31, 5] (by omega) rfl
+private lemma chunk92 : Q 9251 9351 :=
+  checkOddWits_sound 9251 [3, 73, 2, 2, 7, 5, 3, 3, 5, 11, 61, 2, 11, 7, 5, 3, 7, 13, 11, 19, 11, 2, 7, 2, 2, 3, 13, 3, 3, 2, 23, 7, 11, 3, 61, 5, 5, 13, 2, 11, 13, 5, 2, 7, 2, 23, 3, 11, 3, 7] (by omega) rfl
+private lemma chunk93 : Q 9351 9451 :=
+  checkOddWits_sound 9351 [5, 2, 19, 2, 2, 3, 5, 2, 3, 11, 11, 3, 7, 5, 7, 5, 5, 13, 2, 5, 19, 2, 3, 7, 7, 3, 43, 7, 2, 19, 5, 2, 3, 5, 2, 3, 13, 11, 3, 2, 5, 7, 2, 2, 61, 13, 3, 3, 2, 2] (by omega) rfl
+private lemma chunk94 : Q 9451 9551 :=
+  checkOddWits_sound 9451 [31, 2, 2, 3, 5, 3, 3, 11, 23, 7, 5, 5, 7, 2, 2, 13, 2, 3, 3, 2, 3, 7, 2, 3, 37, 5, 3, 31, 2, 11, 199, 2, 3, 7, 5, 3, 7, 11, 2, 7, 5, 17, 3, 2, 17, 13, 13, 3, 7, 2] (by omega) rfl
+private lemma chunk95 : Q 9551 9651 :=
+  checkOddWits_sound 9551 [5, 7, 2, 3, 31, 5, 2, 13, 2, 17, 3, 5, 3, 7, 5, 23, 13, 11, 5, 7, 5, 83, 7, 17, 11, 13, 2, 23, 7, 11, 3, 19, 13, 2, 19, 11, 23, 3, 5, 2, 19, 17, 2, 3, 2, 5, 3, 2, 2, 19] (by omega) rfl
+private lemma chunk96 : Q 9651 9751 :=
+  checkOddWits_sound 9651 [13, 3, 3, 7, 2, 31, 5, 2, 3, 5, 5, 3, 7, 2, 7, 23, 5, 3, 7, 5, 13, 2, 2, 61, 7, 3, 3, 2, 11, 31, 11, 2, 31, 5, 5, 3, 13, 41, 13, 5, 11, 7, 2, 2, 19, 41, 3, 3, 13, 2] (by omega) rfl
+private lemma chunk97 : Q 9751 9851 :=
+  checkOddWits_sound 9751 [151, 7, 2, 3, 2, 5, 3, 2, 3, 31, 19, 3, 7, 7, 5, 13, 2, 2, 31, 5, 3, 3, 7, 2, 7, 13, 2, 3, 2, 5, 3, 17, 3, 37, 2, 5, 7, 7, 2, 19, 5, 2, 3, 7, 41, 3, 5, 2, 7, 2] (by omega) rfl
+private lemma chunk98 : Q 9851 9951 :=
+  checkOddWits_sound 9851 [5, 3, 2, 3, 7, 23, 3, 43, 2, 5, 13, 2, 2, 31, 5, 3, 3, 7, 2, 7, 5, 29, 3, 5, 2, 19, 2, 11, 3, 29, 3, 7, 7, 2, 19, 11, 2, 3, 5, 29, 3, 13, 53, 13, 2, 5, 7, 2, 2, 61] (by omega) rfl
+private lemma chunk99 : Q 9951 10051 :=
+  checkOddWits_sound 9951 [23, 3, 3, 2, 11, 13, 5, 2, 31, 5, 5, 3, 11, 41, 7, 5, 2, 7, 7, 2, 3, 17, 11, 3, 29, 23, 19, 7, 5, 19, 11, 5, 31, 11, 11, 43, 2, 2, 13, 7, 3, 3, 13, 11, 19, 23, 17, 13, 5, 5] (by omega) rfl
+private lemma chunk100 : Q 10051 10151 :=
+  checkOddWits_sound 10051 [31, 2, 2, 67, 17, 3, 3, 7, 17, 67, 13, 47, 19, 2, 5, 19, 2, 2, 31, 29, 3, 3, 2, 11, 31, 5, 3, 31, 2, 2, 13, 13, 2, 3, 2, 53, 3, 7, 2, 37, 5, 5, 3, 61, 5, 13, 5, 17, 7, 2] (by omega) rfl
+private lemma chunk101 : Q 10151 10251 :=
+  checkOddWits_sound 10151 [5, 37, 2, 2, 7, 19, 3, 3, 2, 59, 13, 5, 2, 31, 2, 5, 3, 2, 3, 7, 5, 2, 7, 2, 5, 3, 5, 3, 7, 2, 41, 19, 7, 3, 7, 5, 23, 7, 2, 11, 19, 5, 3, 7, 2, 29, 13, 13, 3, 7] (by omega) rfl
+private lemma chunk102 : Q 10251 10351 :=
+  checkOddWits_sound 10251 [5, 23, 13, 11, 2, 73, 2, 11, 3, 2, 3, 13, 2, 3, 7, 11, 2, 13, 2, 2, 3, 5, 3, 3, 5, 29, 7, 2, 5, 7, 5, 3, 7, 2, 2, 19, 7, 3, 3, 2, 11, 19, 11, 2, 31, 5, 5, 3, 2, 2] (by omega) rfl
+private lemma chunk103 : Q 10351 10451 :=
+  checkOddWits_sound 10351 [13, 2, 3, 3, 2, 3, 13, 23, 3, 7, 5, 2, 13, 5, 17, 3, 5, 2, 7, 7, 11, 3, 17, 5, 7, 11, 17, 13, 2, 5, 19, 7, 2, 13, 11, 11, 3, 7, 23, 31, 5, 53, 13, 13, 5, 13, 2, 2, 7, 2] (by omega) rfl
+private lemma chunk104 : Q 10451 10551 :=
+  checkOddWits_sound 10451 [3, 3, 7, 3, 31, 13, 53, 19, 5, 2, 31, 2, 2, 3, 2, 3, 3, 7, 3, 7, 29, 2, 13, 5, 5, 3, 2, 17, 31, 7, 3, 7, 2, 2, 7, 11, 3, 3, 5, 2, 13, 7, 17, 3, 5, 5, 7, 2, 2, 31] (by omega) rfl
+private lemma chunk105 : Q 10551 10651 :=
+  checkOddWits_sound 10551 [11, 3, 3, 7, 131, 13, 13, 11, 13, 5, 5, 67, 2, 71, 19, 13, 2, 7, 7, 11, 3, 17, 17, 37, 5, 11, 13, 2, 5, 19, 19, 2, 7, 2, 11, 3, 2, 3, 37, 2, 3, 13, 13, 3, 19, 5, 2, 7, 2, 17] (by omega) rfl
+private lemma chunk106 : Q 10651 10751 :=
+  checkOddWits_sound 10651 [3, 5, 2, 7, 29, 23, 3, 17, 2, 7, 5, 2, 3, 11, 2, 3, 2, 11, 3, 11, 3, 13, 7, 5, 61, 11, 2, 13, 2, 29, 3, 7, 3, 13, 7, 89, 7, 2, 2, 37, 5, 3, 3, 17, 2, 19, 7, 2, 3, 2] (by omega) rfl
+private lemma chunk107 : Q 10751 10851 :=
+  checkOddWits_sound 10751 [5, 3, 2, 3, 19, 13, 3, 7, 7, 2, 13, 5, 11, 3, 5, 23, 19, 7, 2, 7, 13, 5, 3, 2, 11, 43, 17, 2, 31, 7, 5, 3, 2, 11, 19, 5, 3, 37, 7, 5, 43, 13, 23, 7, 5, 11, 13, 7, 2, 31] (by omega) rfl
+private lemma chunk108 : Q 10851 10951 :=
+  checkOddWits_sound 10851 [23, 2, 3, 13, 11, 3, 2, 17, 67, 2, 3, 43, 2, 2, 31, 19, 2, 3, 5, 17, 3, 5, 23, 37, 2, 5, 7, 2, 2, 7, 31, 3, 3, 7, 2, 61, 5, 2, 3, 5, 5, 3, 11, 23, 7, 11, 5, 7, 7, 5] (by omega) rfl
+private lemma chunk109 : Q 10951 11051 :=
+  checkOddWits_sound 10951 [13, 2, 2, 13, 7, 3, 3, 2, 17, 67, 11, 2, 43, 5, 5, 3, 17, 29, 13, 2, 11, 7, 2, 3, 19, 31, 2, 7, 13, 2, 3, 5, 23, 3, 2, 23, 67, 11, 3, 7, 23, 5, 7, 11, 17, 13, 2, 11, 31, 7] (by omega) rfl
+private lemma chunk110 : Q 11051 11151 :=
+  checkOddWits_sound 11051 [3, 13, 19, 41, 7, 11, 2, 67, 5, 29, 3, 2, 2, 13, 29, 3, 3, 2, 2, 19, 11, 3, 3, 5, 2, 19, 2, 47, 3, 2, 3, 7, 7, 3, 61, 23, 5, 7, 5, 2, 13, 2, 2, 3, 7, 3, 3, 11, 2, 7] (by omega) rfl
+private lemma chunk111 : Q 11151 11251 :=
+  checkOddWits_sound 11151 [13, 5, 3, 5, 5, 13, 13, 2, 67, 7, 5, 3, 2, 2, 19, 11, 3, 3, 2, 2, 13, 2, 3, 3, 5, 3, 43, 7, 11, 19, 5, 2, 7, 5, 11, 3, 13, 29, 7, 2, 23, 7, 13, 3, 19, 23, 23, 19, 11, 11] (by omega) rfl
+private lemma chunk112 : Q 11251 11351 :=
+  checkOddWits_sound 11251 [31, 5, 2, 103, 2, 11, 3, 11, 2, 7, 19, 2, 3, 2, 5, 3, 5, 3, 61, 2, 5, 43, 2, 3, 7, 5, 2, 31, 7, 17, 3, 5, 2, 7, 5, 41, 3, 19, 2, 7, 11, 2, 3, 2, 5, 3, 7, 2, 13, 11] (by omega) rfl
+private lemma chunk113 : Q 11351 11451 :=
+  checkOddWits_sound 11351 [5, 3, 7, 5, 109, 5, 29, 13, 2, 2, 43, 7, 3, 3, 17, 23, 13, 2, 11, 37, 5, 3, 19, 17, 2, 43, 13, 11, 3, 2, 41, 19, 2, 3, 31, 13, 3, 7, 2, 29, 19, 5, 3, 43, 2, 11, 73, 23, 3, 7] (by omega) rfl
+private lemma chunk114 : Q 11451 11551 :=
+  checkOddWits_sound 11451 [5, 2, 7, 11, 2, 3, 2, 17, 3, 19, 3, 13, 29, 5, 7, 11, 2, 67, 2, 17, 3, 7, 3, 13, 2, 23, 7, 2, 2, 31, 5, 2, 3, 43, 2, 3, 5, 11, 3, 5, 5, 73, 2, 5, 7, 13, 2, 7, 7, 29] (by omega) rfl
+private lemma chunk115 : Q 11551 11651 :=
+  checkOddWits_sound 11551 [3, 7, 11, 37, 5, 29, 19, 2, 2, 31, 11, 3, 3, 11, 11, 61, 7, 11, 13, 5, 5, 13, 2, 53, 19, 13, 2, 7, 7, 2, 3, 2, 11, 3, 5, 3, 13, 17, 5, 67, 13, 2, 7, 2, 11, 3, 7, 3, 31, 2] (by omega) rfl
+private lemma chunk116 : Q 11651 11751 :=
+  checkOddWits_sound 11651 [23, 7, 13, 3, 31, 5, 17, 37, 11, 29, 19, 2, 11, 7, 19, 3, 13, 11, 17, 7, 13, 2, 31, 2, 29, 3, 19, 2, 37, 11, 23, 3, 2, 2, 31, 5, 3, 3, 41, 5, 19, 2, 2, 7, 5, 3, 3, 7, 2, 19] (by omega) rfl
+private lemma chunk117 : Q 11751 11851 :=
+  checkOddWits_sound 11751 [29, 17, 3, 5, 2, 13, 23, 11, 3, 11, 5, 7, 7, 11, 37, 13, 5, 13, 7, 11, 43, 2, 2, 31, 2, 3, 3, 2, 3, 19, 29, 3, 37, 2, 5, 13, 2, 3, 31, 2, 3, 7, 7, 2, 7, 5, 2, 3, 2, 2] (by omega) rfl
+private lemma chunk118 : Q 11851 11951 :=
+  checkOddWits_sound 11851 [3, 5, 2, 3, 47, 5, 3, 11, 5, 7, 5, 5, 37, 7, 2, 13, 2, 23, 3, 7, 3, 13, 7, 71, 61, 11, 2, 13, 5, 11, 3, 2, 11, 13, 2, 3, 7, 2, 3, 19, 13, 3, 13, 5, 2, 19, 2, 41, 3, 2] (by omega) rfl
+private lemma chunk119 : Q 11951 12051 :=
+  checkOddWits_sound 11951 [3, 7, 2, 2, 7, 23, 3, 3, 5, 2, 13, 5, 2, 3, 5, 5, 3, 2, 2, 7, 11, 3, 3, 2, 5, 13, 2, 3, 13, 5, 3, 13, 7, 23, 19, 5, 2, 7, 2, 11, 3, 17, 3, 7, 17, 11, 7, 13, 5, 19] (by omega) rfl
+private lemma chunk120 : Q 12051 12151 :=
+  checkOddWits_sound 12051 [5, 2, 19, 2, 2, 3, 7, 2, 3, 11, 23, 3, 11, 5, 19, 5, 5, 13, 2, 2, 13, 7, 3, 3, 7, 53, 37, 7, 17, 37, 5, 2, 13, 2, 29, 3, 2, 2, 7, 2, 3, 3, 2, 3, 19, 5, 3, 13, 5, 5] (by omega) rfl
+private lemma chunk121 : Q 12151 12251 :=
+  checkOddWits_sound 12151 [31, 5, 23, 7, 2, 11, 7, 2, 3, 7, 23, 2, 7, 2, 2, 3, 5, 3, 3, 5, 23, 19, 11, 5, 7, 5, 5, 7, 11, 17, 13, 2, 41, 7, 2, 3, 13, 19, 2, 31, 11, 17, 3, 5, 29, 43, 2, 11, 13, 11] (by omega) rfl
+private lemma chunk122 : Q 12251 12351 :=
+  checkOddWits_sound 12251 [3, 7, 2, 2, 7, 13, 3, 3, 2, 2, 19, 29, 3, 3, 2, 5, 7, 2, 3, 31, 5, 2, 7, 2, 11, 3, 5, 2, 7, 5, 53, 3, 11, 2, 7, 5, 107, 3, 11, 5, 13, 7, 41, 7, 2, 5, 13, 2, 3, 19] (by omega) rfl
+private lemma chunk123 : Q 12351 12451 :=
+  checkOddWits_sound 12351 [11, 3, 13, 7, 2, 31, 2, 11, 3, 5, 3, 13, 17, 11, 7, 13, 5, 7, 5, 2, 19, 2, 2, 3, 7, 3, 3, 13, 2, 31, 11, 5, 3, 2, 5, 19, 23, 2, 13, 2, 5, 3, 7, 2, 37, 5, 29, 3, 7, 2] (by omega) rfl
+private lemma chunk124 : Q 12451 12551 :=
+  checkOddWits_sound 12451 [13, 2, 71, 3, 17, 3, 43, 7, 2, 7, 29, 2, 3, 5, 11, 3, 13, 23, 31, 2, 5, 7, 2, 3, 19, 11, 2, 13, 2, 11, 3, 2, 3, 13, 2, 3, 37, 11, 2, 7, 5, 2, 3, 5, 11, 3, 2, 11, 7, 17] (by omega) rfl
+private lemma chunk125 : Q 12551 12651 :=
+  checkOddWits_sound 12551 [3, 7, 2, 2, 7, 11, 2, 3, 5, 2, 3, 7, 11, 3, 5, 5, 7, 2, 5, 19, 11, 2, 7, 7, 2, 3, 7, 2, 3, 5, 29, 3, 11, 2, 37, 13, 5, 3, 2, 2, 13, 7, 2, 3, 7, 5, 3, 7, 17, 19] (by omega) rfl
+private lemma chunk126 : Q 12651 12751 :=
+  checkOddWits_sound 12651 [5, 2, 19, 2, 5, 3, 2, 3, 7, 2, 3, 13, 2, 3, 19, 5, 3, 31, 2, 11, 19, 5, 3, 7, 5, 11, 7, 2, 11, 7, 5, 2, 7, 13, 2, 3, 13, 11, 3, 2, 23, 37, 11, 2, 31, 11, 5, 3, 11, 17] (by omega) rfl
+private lemma chunk127 : Q 12751 12851 :=
+  checkOddWits_sound 12751 [13, 5, 2, 13, 2, 5, 3, 19, 3, 7, 19, 2, 13, 7, 2, 3, 5, 11, 3, 17, 11, 13, 7, 2, 7, 11, 5, 3, 2, 11, 19, 7, 2, 13, 7, 5, 3, 2, 11, 79, 5, 3, 37, 2, 2, 19, 13, 2, 3, 5] (by omega) rfl
+private lemma chunk128 : Q 12851 12951 :=
+  checkOddWits_sound 12851 [11, 3, 7, 2, 31, 5, 5, 3, 13, 2, 43, 19, 17, 3, 7, 5, 43, 7, 11, 31, 19, 5, 13, 7, 17, 31, 13, 2, 31, 2, 11, 3, 2, 3, 31, 29, 2, 13, 2, 5, 3, 2, 2, 31, 2, 3, 3, 7, 3, 7] (by omega) rfl
+private lemma chunk129 : Q 12951 13051 :=
+  checkOddWits_sound 12951 [5, 29, 7, 2, 5, 19, 5, 3, 7, 2, 29, 7, 2, 3, 7, 5, 2, 37, 11, 2, 3, 5, 2, 3, 2, 53, 3, 11, 3, 7, 11, 5, 7, 2, 2, 13, 2, 2, 3, 7, 3, 3, 7, 23, 7, 5, 5, 13, 5, 2] (by omega) rfl
+private lemma chunk130 : Q 13051 13151 :=
+  checkOddWits_sound 13051 [19, 2, 11, 3, 2, 3, 7, 2, 3, 19, 11, 3, 19, 5, 2, 73, 5, 29, 3, 5, 11, 7, 11, 11, 7, 23, 5, 7, 13, 2, 13, 13, 2, 3, 2, 11, 3, 2, 3, 61, 11, 3, 19, 2, 5, 13, 2, 3, 13, 5] (by omega) rfl
+private lemma chunk131 : Q 13151 13251 :=
+  checkOddWits_sound 13151 [3, 13, 7, 23, 7, 5, 2, 7, 2, 17, 3, 17, 2, 7, 2, 11, 3, 17, 2, 19, 5, 2, 3, 11, 2, 3, 2, 29, 3, 11, 3, 13, 7, 5, 7, 23, 5, 13, 5, 17, 13, 2, 2, 37, 7, 3, 3, 2, 11, 31] (by omega) rfl
+private lemma chunk132 : Q 13251 13351 :=
+  checkOddWits_sound 13251 [11, 3, 13, 2, 5, 19, 13, 2, 13, 5, 11, 3, 2, 23, 19, 5, 2, 7, 13, 5, 3, 23, 17, 7, 5, 41, 19, 7, 2, 61, 19, 2, 3, 11, 17, 3, 7, 2, 43, 2, 5, 3, 19, 3, 19, 29, 2, 13, 2, 5] (by omega) rfl
+private lemma chunk133 : Q 13351 13451 :=
+  checkOddWits_sound 13351 [3, 2, 2, 31, 29, 3, 3, 7, 5, 7, 5, 107, 31, 5, 5, 19, 2, 11, 7, 37, 3, 7, 7, 2, 31, 11, 17, 3, 5, 29, 19, 2, 2, 13, 11, 3, 3, 11, 2, 61, 13, 2, 3, 2, 5, 3, 13, 3, 37, 17] (by omega) rfl
+private lemma chunk134 : Q 13451 13551 :=
+  checkOddWits_sound 13451 [5, 7, 7, 2, 37, 5, 17, 3, 2, 11, 13, 2, 3, 7, 2, 3, 19, 2, 3, 19, 5, 2, 43, 5, 11, 3, 2, 11, 7, 5, 3, 7, 2, 5, 7, 13, 3, 7, 5, 2, 43, 7, 17, 3, 2, 29, 7, 11, 3, 19] (by omega) rfl
+private lemma chunk135 : Q 13551 13651 :=
+  checkOddWits_sound 13551 [11, 2, 7, 11, 29, 3, 5, 11, 13, 2, 29, 13, 11, 3, 7, 13, 2, 31, 11, 101, 3, 2, 23, 61, 17, 3, 13, 17, 2, 7, 11, 2, 3, 5, 41, 3, 7, 11, 13, 2, 5, 7, 2, 3, 19, 11, 2, 31, 7, 2] (by omega) rfl
+private lemma chunk136 : Q 13651 13751 :=
+  checkOddWits_sound 13651 [3, 5, 11, 3, 5, 23, 37, 2, 5, 7, 13, 3, 7, 37, 11, 13, 7, 2, 67, 5, 53, 3, 2, 2, 31, 11, 2, 3, 2, 2, 3, 2, 3, 3, 5, 3, 13, 2, 2, 19, 5, 3, 3, 2, 2, 43, 7, 2, 3, 5] (by omega) rfl
+private lemma chunk137 : Q 13751 13851 :=
+  checkOddWits_sound 13751 [5, 3, 17, 11, 37, 5, 5, 7, 2, 5, 19, 2, 2, 7, 2, 3, 3, 7, 3, 109, 5, 47, 13, 2, 5, 13, 5, 2, 7, 11, 11, 3, 2, 11, 7, 5, 2, 13, 13, 5, 3, 13, 53, 7, 5, 41, 19, 2, 2, 19] (by omega) rfl
+private lemma chunk138 : Q 13851 13951 :=
+  checkOddWits_sound 13851 [11, 3, 3, 2, 17, 13, 7, 3, 13, 5, 5, 19, 2, 11, 97, 5, 3, 7, 7, 2, 79, 2, 2, 3, 2, 3, 3, 23, 3, 19, 13, 5, 7, 2, 2, 43, 2, 3, 3, 2, 3, 7, 7, 2, 7, 5, 5, 3, 2, 2] (by omega) rfl
+private lemma chunk139 : Q 13951 14051 :=
+  checkOddWits_sound 13951 [19, 5, 3, 3, 7, 5, 7, 11, 11, 7, 5, 5, 37, 7, 2, 13, 2, 59, 3, 7, 3, 19, 11, 41, 31, 11, 5, 13, 5, 11, 13, 2, 2, 13, 7, 3, 3, 2, 2, 19, 19, 3, 3, 5, 5, 43, 17, 2, 31, 2] (by omega) rfl
+private lemma chunk140 : Q 14051 14151 :=
+  checkOddWits_sound 14051 [5, 3, 7, 3, 19, 23, 23, 7, 2, 5, 13, 2, 3, 31, 31, 3, 19, 7, 2, 7, 5, 53, 3, 2, 2, 13, 2, 3, 3, 29, 3, 7, 13, 11, 19, 5, 2, 31, 5, 89, 3, 13, 17, 7, 7, 59, 7, 11, 5, 19] (by omega) rfl
+private lemma chunk141 : Q 14151 14251 :=
+  checkOddWits_sound 14151 [19, 29, 13, 41, 2, 13, 7, 2, 3, 2, 11, 3, 2, 3, 31, 19, 3, 13, 13, 2, 13, 2, 11, 3, 5, 3, 19, 7, 17, 7, 13, 2, 7, 5, 17, 3, 2, 89, 37, 7, 3, 7, 19, 2, 19, 11, 17, 3, 5, 41] (by omega) rfl
+private lemma chunk142 : Q 14251 14351 :=
+  checkOddWits_sound 14251 [43, 7, 23, 13, 2, 5, 7, 2, 2, 61, 23, 3, 3, 7, 17, 13, 5, 11, 61, 5, 5, 37, 11, 2, 7, 13, 29, 3, 7, 2, 13, 17, 29, 3, 2, 5, 79, 13, 3, 19, 11, 5, 31, 2, 2, 43, 2, 3, 3, 7] (by omega) rfl
+private lemma chunk143 : Q 14351 14451 :=
+  checkOddWits_sound 14351 [3, 13, 13, 2, 7, 5, 2, 3, 5, 11, 3, 19, 29, 7, 7, 5, 7, 2, 5, 61, 11, 3, 19, 7, 41, 19, 2, 2, 13, 5, 3, 3, 11, 2, 61, 31, 2, 3, 2, 5, 3, 19, 2, 67, 2, 5, 3, 7, 2, 37] (by omega) rfl
+private lemma chunk144 : Q 14451 14551 :=
+  checkOddWits_sound 14451 [5, 2, 3, 7, 5, 3, 2, 2, 7, 31, 3, 3, 7, 2, 7, 29, 17, 3, 5, 5, 13, 7, 2, 31, 11, 5, 3, 2, 11, 79, 11, 3, 13, 7, 2, 19, 13, 11, 3, 5, 23, 67, 2, 11, 19, 13, 3, 7, 17, 2] (by omega) rfl
+private lemma chunk145 : Q 14551 14651 :=
+  checkOddWits_sound 14551 [13, 2, 17, 3, 2, 3, 19, 2, 2, 31, 19, 2, 3, 2, 2, 3, 5, 3, 3, 5, 5, 7, 23, 5, 7, 5, 5, 7, 2, 2, 139, 7, 3, 3, 7, 11, 13, 11, 47, 79, 5, 5, 31, 2, 11, 13, 2, 2, 7, 2] (by omega) rfl
+private lemma chunk146 : Q 14651 14751 :=
+  checkOddWits_sound 14651 [3, 3, 2, 3, 31, 5, 3, 13, 5, 2, 19, 2, 41, 3, 5, 3, 7, 2, 17, 7, 43, 3, 7, 5, 2, 19, 19, 53, 3, 5, 29, 7, 2, 11, 37, 11, 3, 7, 11, 2, 13, 2, 23, 3, 2, 3, 13, 11, 2, 109] (by omega) rfl
+private lemma chunk147 : Q 14751 14851 :=
+  checkOddWits_sound 14751 [29, 2, 3, 2, 41, 3, 2, 3, 31, 2, 3, 7, 2, 3, 7, 5, 2, 19, 2, 17, 3, 5, 2, 7, 2, 11, 3, 11, 3, 7, 5, 2, 7, 13, 5, 3, 5, 11, 7, 2, 41, 37, 7, 2, 7, 11, 2, 3, 2, 17] (by omega) rfl
+private lemma chunk148 : Q 14851 14951 :=
+  checkOddWits_sound 14851 [3, 5, 3, 13, 2, 5, 13, 19, 2, 7, 5, 17, 3, 7, 41, 31, 2, 2, 7, 17, 3, 3, 2, 23, 7, 11, 2, 19, 2, 5, 3, 2, 3, 13, 5, 3, 7, 7, 5, 37, 5, 17, 7, 5, 2, 139, 7, 2, 3, 17] (by omega) rfl
+private lemma chunk149 : Q 14951 15051 :=
+  checkOddWits_sound 14951 [23, 3, 2, 11, 67, 31, 2, 19, 2, 5, 3, 2, 3, 43, 5, 3, 13, 2, 5, 31, 5, 3, 7, 5, 2, 13, 7, 17, 3, 5, 11, 7, 17, 11, 19, 19, 5, 7, 11, 2, 19, 2, 11, 3, 7, 3, 13, 11, 2, 19] (by omega) rfl
+private lemma chunk150 : Q 15051 15151 :=
+  checkOddWits_sound 15051 [13, 5, 3, 5, 17, 13, 23, 17, 37, 2, 5, 7, 17, 2, 31, 19, 17, 3, 7, 2, 19, 2, 41, 3, 2, 3, 19, 11, 2, 7, 29, 5, 3, 2, 11, 13, 2, 3, 31, 7, 3, 7, 13, 2, 7, 5, 47, 3, 2, 11] (by omega) rfl
+private lemma chunk151 : Q 15151 15251 :=
+  checkOddWits_sound 15151 [79, 2, 2, 7, 41, 3, 3, 2, 17, 19, 5, 3, 37, 2, 5, 13, 19, 3, 7, 2, 53, 7, 7, 3, 31, 5, 2, 7, 41, 2, 3, 5, 2, 3, 11, 53, 3, 11, 5, 7, 31, 2, 13, 11, 5, 3, 2, 23, 37, 2] (by omega) rfl
+private lemma chunk152 : Q 15251 15351 :=
+  checkOddWits_sound 15251 [3, 13, 7, 2, 19, 11, 29, 3, 5, 59, 61, 5, 2, 13, 2, 5, 3, 2, 2, 7, 13, 2, 3, 7, 5, 3, 2, 2, 67, 5, 3, 3, 2, 5, 7, 11, 2, 7, 5, 2, 3, 7, 2, 3, 5, 41, 3, 2, 2, 31] (by omega) rfl
+private lemma chunk153 : Q 15351 15451 :=
+  checkOddWits_sound 15351 [11, 3, 3, 11, 5, 43, 7, 2, 13, 5, 5, 3, 2, 2, 19, 13, 3, 3, 7, 2, 13, 2, 11, 3, 2, 3, 13, 7, 2, 31, 13, 5, 3, 2, 11, 19, 5, 3, 37, 2, 5, 7, 13, 3, 7, 5, 2, 37, 7, 11] (by omega) rfl
+private lemma chunk154 : Q 15451 15551 :=
+  checkOddWits_sound 15451 [3, 5, 2, 7, 2, 11, 3, 11, 2, 7, 11, 23, 3, 2, 5, 13, 2, 3, 13, 2, 3, 43, 7, 3, 7, 5, 23, 13, 5, 2, 19, 2, 11, 3, 17, 3, 7, 19, 2, 7, 11, 5, 3, 5, 11, 61, 2, 23, 13, 7] (by omega) rfl
+private lemma chunk155 : Q 15551 15651 :=
+  checkOddWits_sound 15551 [3, 7, 11, 2, 37, 11, 17, 3, 2, 41, 13, 37, 2, 13, 17, 5, 3, 2, 17, 61, 5, 3, 19, 2, 2, 13, 17, 3, 3, 5, 23, 19, 7, 2, 19, 5, 2, 3, 23, 11, 3, 17, 2, 7, 7, 5, 3, 2, 5, 19] (by omega) rfl
+private lemma chunk156 : Q 15651 15751 :=
+  checkOddWits_sound 15651 [23, 3, 13, 2, 2, 31, 2, 2, 3, 5, 3, 3, 7, 2, 19, 5, 2, 3, 2, 5, 3, 19, 2, 7, 2, 5, 3, 7, 3, 31, 5, 53, 31, 7, 5, 19, 5, 23, 7, 11, 11, 13, 7, 11, 7, 31, 2, 13, 2, 2] (by omega) rfl
+private lemma chunk157 : Q 15751 15851 :=
+  checkOddWits_sound 15751 [3, 2, 2, 3, 11, 3, 3, 2, 5, 37, 5, 3, 13, 2, 5, 19, 2, 3, 7, 2, 3, 7, 7, 3, 19, 5, 2, 7, 2, 71, 3, 2, 3, 7, 2, 3, 7, 2, 3, 7, 5, 2, 13, 5, 2, 3, 5, 23, 3, 5] (by omega) rfl
+private lemma chunk158 : Q 15851 15951 :=
+  checkOddWits_sound 15851 [23, 7, 11, 5, 7, 11, 5, 7, 17, 17, 13, 7, 2, 13, 7, 29, 3, 11, 41, 19, 11, 2, 13, 2, 5, 3, 2, 2, 13, 17, 3, 3, 7, 2, 19, 5, 2, 3, 5, 2, 3, 7, 2, 3, 2, 5, 3, 7, 3, 19] (by omega) rfl
+private lemma chunk159 : Q 15951 16051 :=
+  checkOddWits_sound 15951 [23, 2, 19, 7, 5, 3, 5, 11, 37, 7, 23, 43, 2, 5, 7, 13, 3, 13, 2, 2, 13, 7, 3, 3, 5, 11, 67, 13, 2, 31, 5, 5, 3, 2, 29, 31, 2, 3, 7, 7, 3, 19, 29, 17, 19, 5, 17, 31, 5, 2] (by omega) rfl
+private lemma chunk160 : Q 16051 16151 :=
+  checkOddWits_sound 16051 [31, 19, 17, 3, 11, 11, 7, 19, 41, 37, 19, 2, 13, 2, 2, 3, 2, 2, 3, 2, 3, 3, 11, 3, 37, 5, 2, 13, 2, 5, 3, 2, 3, 7, 2, 3, 7, 7, 2, 7, 5, 29, 3, 5, 29, 43, 2, 11, 7, 11] (by omega) rfl
+private lemma chunk161 : Q 16151 16251 :=
+  checkOddWits_sound 16151 [3, 7, 2, 2, 7, 11, 3, 3, 5, 17, 13, 13, 11, 13, 5, 5, 7, 11, 41, 97, 11, 17, 7, 7, 2, 13, 2, 2, 3, 2, 3, 3, 11, 3, 19, 19, 5, 19, 5, 5, 13, 2, 41, 61, 2, 3, 7, 2, 2, 7] (by omega) rfl
+private lemma chunk162 : Q 16251 16351 :=
+  checkOddWits_sound 16251 [23, 3, 3, 5, 59, 61, 5, 2, 37, 2, 5, 3, 11, 3, 7, 11, 2, 7, 7, 2, 3, 5, 23, 3, 29, 29, 37, 7, 5, 7, 11, 5, 31, 2, 11, 13, 7, 3, 13, 7, 53, 13, 2, 11, 19, 5, 3, 19, 47, 2] (by omega) rfl
+private lemma chunk163 : Q 16351 16451 :=
+  checkOddWits_sound 16351 [31, 13, 2, 3, 5, 11, 3, 2, 17, 19, 13, 3, 7, 2, 2, 19, 19, 2, 3, 5, 41, 3, 7, 2, 37, 5, 5, 3, 11, 5, 43, 23, 23, 7, 7, 5, 13, 7, 2, 79, 31, 2, 3, 2, 41, 3, 2, 3, 43, 2] (by omega) rfl
+private lemma chunk164 : Q 16451 16551 :=
+  checkOddWits_sound 16451 [3, 13, 17, 3, 61, 5, 2, 13, 2, 2, 3, 5, 3, 3, 31, 29, 7, 13, 5, 7, 5, 2, 61, 2, 11, 3, 2, 3, 7, 2, 3, 19, 11, 3, 37, 5, 23, 13, 5, 59, 13, 5, 2, 7, 11, 11, 3, 2, 17, 7] (by omega) rfl
+private lemma chunk165 : Q 16551 16651 :=
+  checkOddWits_sound 16551 [13, 3, 13, 13, 5, 43, 2, 11, 31, 2, 3, 19, 7, 2, 19, 11, 2, 3, 5, 2, 3, 5, 23, 3, 19, 5, 7, 19, 5, 7, 23, 5, 37, 7, 2, 103, 2, 47, 3, 7, 3, 13, 2, 23, 19, 11, 3, 19, 2, 2] (by omega) rfl
+private lemma chunk166 : Q 16651 16751 :=
+  checkOddWits_sound 16651 [13, 29, 3, 3, 5, 11, 7, 2, 2, 31, 5, 2, 3, 2, 29, 3, 17, 3, 7, 2, 5, 43, 11, 3, 19, 5, 17, 7, 2, 2, 13, 5, 2, 3, 2, 11, 3, 19, 3, 7, 5, 5, 13, 11, 5, 31, 5, 2, 7, 7] (by omega) rfl
+private lemma chunk167 : Q 16751 16851 :=
+  checkOddWits_sound 16751 [23, 3, 7, 2, 7, 11, 2, 3, 17, 5, 3, 37, 2, 13, 2, 5, 3, 7, 3, 37, 11, 17, 13, 7, 5, 19, 2, 29, 13, 17, 3, 19, 7, 11, 7, 31, 47, 19, 2, 11, 43, 13, 3, 43, 2, 23, 7, 2, 2, 37] (by omega) rfl
+private lemma chunk168 : Q 16851 16951 :=
+  checkOddWits_sound 16851 [5, 3, 3, 23, 2, 79, 5, 17, 3, 5, 5, 43, 11, 17, 7, 19, 5, 7, 2, 29, 13, 19, 2, 31, 2, 41, 3, 2, 3, 31, 5, 3, 13, 2, 2, 31, 5, 3, 3, 5, 11, 13, 7, 2, 7, 5, 2, 3, 2, 47] (by omega) rfl
+private lemma chunk169 : Q 16951 17051 :=
+  checkOddWits_sound 16951 [3, 2, 3, 7, 2, 3, 19, 17, 3, 37, 5, 29, 13, 5, 2, 19, 5, 41, 3, 11, 11, 7, 2, 2, 7, 41, 2, 3, 13, 2, 3, 23, 11, 3, 5, 5, 19, 11, 2, 67, 11, 5, 3, 2, 17, 13, 2, 2, 13, 2] (by omega) rfl
+private lemma chunk170 : Q 17051 17151 :=
+  checkOddWits_sound 17051 [3, 3, 19, 2, 31, 5, 2, 3, 5, 2, 3, 5, 11, 3, 17, 5, 7, 7, 5, 7, 13, 2, 19, 7, 11, 3, 7, 23, 37, 2, 23, 73, 2, 3, 31, 11, 2, 13, 23, 11, 3, 2, 11, 13, 2, 3, 67, 13, 3, 7] (by omega) rfl
+private lemma chunk171 : Q 17151 17251 :=
+  checkOddWits_sound 17151 [13, 2, 7, 5, 29, 3, 5, 11, 37, 17, 23, 7, 2, 5, 7, 11, 2, 19, 11, 17, 3, 7, 11, 13, 2, 59, 13, 2, 2, 67, 11, 3, 3, 23, 2, 13, 2, 2, 3, 5, 3, 3, 17, 23, 7, 13, 5, 7, 2, 5] (by omega) rfl
+private lemma chunk172 : Q 17251 17351 :=
+  checkOddWits_sound 17251 [19, 17, 2, 73, 7, 23, 3, 7, 53, 19, 5, 2, 19, 11, 5, 3, 23, 29, 7, 19, 11, 13, 7, 5, 61, 23, 17, 79, 2, 2, 13, 7, 2, 3, 11, 23, 3, 17, 11, 37, 5, 2, 13, 2, 5, 3, 2, 3, 7, 2] (by omega) rfl
+private lemma chunk173 : Q 17351 17451 :=
+  checkOddWits_sound 17351 [3, 103, 7, 2, 19, 5, 47, 3, 2, 29, 31, 5, 2, 7, 11, 5, 3, 31, 11, 7, 5, 2, 13, 7, 2, 3, 2, 2, 3, 2, 3, 3, 7, 2, 37, 11, 5, 3, 5, 5, 13, 2, 2, 13, 7, 3, 3, 7, 2, 7] (by omega) rfl
+private lemma chunk174 : Q 17451 17551 :=
+  checkOddWits_sound 17451 [19, 17, 3, 5, 2, 43, 13, 2, 3, 17, 5, 3, 7, 11, 19, 11, 2, 19, 2, 5, 3, 2, 3, 13, 2, 3, 19, 2, 2, 61, 5, 2, 3, 5, 11, 3, 5, 2, 7, 5, 5, 3, 2, 5, 7, 19, 3, 7, 7, 5] (by omega) rfl
+private lemma chunk175 : Q 17551 17651 :=
+  checkOddWits_sound 17551 [43, 7, 2, 67, 5, 23, 3, 7, 2, 19, 11, 23, 3, 11, 5, 13, 19, 2, 13, 2, 5, 3, 2, 2, 31, 13, 3, 3, 7, 5, 61, 2, 2, 37, 5, 3, 3, 2, 11, 7, 31, 3, 7, 5, 2, 19, 2, 17, 3, 5] (by omega) rfl
+private lemma chunk176 : Q 17651 17751 :=
+  checkOddWits_sound 17651 [3, 7, 7, 11, 67, 11, 5, 7, 5, 11, 19, 2, 2, 13, 7, 3, 3, 2, 11, 37, 19, 3, 43, 2, 2, 13, 13, 3, 3, 5, 11, 7, 7, 17, 31, 5, 2, 7, 13, 2, 3, 17, 17, 3, 7, 29, 67, 2, 5, 19] (by omega) rfl
+private lemma chunk177 : Q 17751 17851 :=
+  checkOddWits_sound 17751 [19, 2, 79, 11, 17, 3, 2, 2, 31, 5, 3, 3, 19, 2, 19, 23, 23, 3, 5, 5, 73, 7, 11, 97, 2, 5, 7, 2, 2, 19, 13, 3, 3, 7, 17, 19, 2, 11, 31, 5, 3, 13, 11, 11, 7, 13, 2, 7, 5, 11] (by omega) rfl
+private lemma chunk178 : Q 17851 17951 :=
+  checkOddWits_sound 17851 [3, 2, 2, 31, 19, 3, 3, 13, 2, 37, 11, 17, 3, 5, 2, 19, 7, 17, 3, 19, 5, 7, 7, 2, 19, 19, 5, 3, 2, 41, 13, 19, 3, 31, 2, 5, 37, 2, 2, 31, 5, 3, 3, 2, 2, 13, 5, 2, 3, 5] (by omega) rfl
+private lemma chunk179 : Q 17951 18051 :=
+  checkOddWits_sound 17951 [5, 3, 2, 47, 7, 5, 3, 7, 7, 5, 43, 2, 2, 7, 5, 3, 3, 7, 2, 19, 11, 2, 3, 2, 5, 3, 2, 2, 13, 11, 3, 3, 7, 5, 67, 5, 23, 13, 5, 2, 31, 7, 23, 3, 17, 41, 7, 7, 11, 79] (by omega) rfl
+private lemma chunk180 : Q 18051 18151 :=
+  checkOddWits_sound 18051 [43, 5, 19, 2, 2, 13, 2, 2, 3, 7, 3, 3, 2, 2, 37, 5, 3, 3, 5, 5, 13, 2, 17, 7, 5, 3, 7, 2, 17, 19, 19, 2, 7, 5, 41, 3, 17, 17, 43, 5, 11, 7, 2, 2, 19, 19, 2, 3, 2, 2] (by omega) rfl
+private lemma chunk181 : Q 18151 18251 :=
+  checkOddWits_sound 18151 [3, 7, 3, 3, 2, 5, 13, 2, 3, 31, 5, 3, 7, 7, 17, 13, 5, 2, 7, 5, 29, 3, 17, 2, 7, 13, 29, 3, 2, 5, 19, 17, 2, 37, 11, 5, 3, 7, 2, 19, 5, 2, 3, 7, 2, 3, 23, 2, 3, 2] (by omega) rfl
+private lemma chunk182 : Q 18251 18351 :=
+  checkOddWits_sound 18251 [5, 3, 7, 3, 79, 23, 5, 43, 2, 2, 19, 2, 3, 3, 7, 3, 19, 2, 11, 7, 5, 3, 13, 5, 11, 19, 2, 2, 7, 5, 3, 3, 13, 2, 67, 11, 2, 3, 2, 2, 3, 13, 3, 3, 11, 5, 7, 2, 5, 97] (by omega) rfl
+private lemma chunk183 : Q 18351 18451 :=
+  checkOddWits_sound 18351 [5, 3, 13, 2, 17, 13, 7, 3, 7, 2, 41, 13, 11, 3, 31, 5, 2, 7, 2, 11, 3, 5, 2, 7, 11, 11, 3, 13, 5, 7, 5, 2, 13, 2, 5, 3, 7, 3, 7, 2, 29, 13, 7, 3, 19, 5, 2, 13, 17, 2] (by omega) rfl
+private lemma chunk184 : Q 18451 18551 :=
+  checkOddWits_sound 18451 [3, 5, 2, 3, 2, 29, 3, 17, 2, 7, 13, 2, 3, 2, 5, 3, 5, 3, 37, 7, 5, 19, 7, 2, 7, 5, 17, 3, 7, 2, 163, 7, 11, 3, 2, 5, 19, 23, 3, 37, 11, 2, 31, 2, 2, 3, 5, 3, 3, 7] (by omega) rfl
+private lemma chunk185 : Q 18551 18651 :=
+  checkOddWits_sound 18551 [23, 19, 2, 2, 7, 5, 3, 3, 43, 2, 73, 7, 17, 3, 5, 5, 37, 13, 17, 31, 11, 5, 7, 7, 2, 31, 2, 11, 3, 2, 3, 19, 31, 3, 31, 13, 5, 13, 5, 11, 43, 2, 23, 37, 7, 3, 7, 13, 53, 7] (by omega) rfl
+private lemma chunk186 : Q 18651 18751 :=
+  checkOddWits_sound 18651 [43, 2, 19, 5, 17, 3, 37, 23, 37, 19, 11, 7, 11, 2, 61, 11, 29, 3, 2, 17, 13, 7, 2, 13, 31, 5, 3, 11, 2, 31, 5, 29, 3, 2, 5, 13, 17, 3, 7, 2, 5, 73, 2, 3, 19, 5, 3, 19, 2, 11] (by omega) rfl
+private lemma chunk187 : Q 18751 18851 :=
+  checkOddWits_sound 18751 [31, 5, 3, 7, 2, 41, 79, 2, 3, 7, 5, 2, 7, 23, 11, 3, 5, 29, 7, 2, 53, 67, 13, 3, 7, 11, 2, 7, 11, 2, 3, 2, 17, 3, 2, 3, 13, 29, 3, 7, 11, 5, 13, 5, 59, 31, 5, 11, 13, 7] (by omega) rfl
+private lemma chunk188 : Q 18851 18951 :=
+  checkOddWits_sound 18851 [41, 7, 2, 47, 7, 11, 3, 19, 17, 29, 19, 59, 2, 13, 5, 11, 3, 2, 83, 37, 11, 3, 7, 13, 5, 13, 23, 53, 13, 5, 29, 37, 2, 47, 31, 41, 3, 7, 2, 2, 43, 2, 2, 3, 5, 3, 3, 19, 11, 19] (by omega) rfl
+private lemma chunk189 : Q 18951 19051 :=
+  checkOddWits_sound 18951 [5, 5, 7, 5, 5, 31, 2, 41, 7, 7, 3, 7, 2, 23, 31, 23, 3, 73, 5, 2, 19, 47, 2, 3, 5, 11, 3, 11, 11, 37, 19, 5, 7, 2, 5, 13, 13, 2, 37, 2, 83, 3, 7, 3, 37, 5, 23, 31, 2, 5] (by omega) rfl
+private lemma chunk190 : Q 19051 19151 :=
+  checkOddWits_sound 19051 [13, 2, 3, 7, 41, 3, 13, 7, 2, 7, 5, 107, 3, 5, 89, 61, 13, 2, 7, 2, 5, 3, 2, 2, 19, 11, 2, 3, 7, 5, 3, 5, 17, 13, 5, 5, 67, 7, 5, 7, 19, 47, 7, 2, 11, 13, 7, 3, 31, 17] (by omega) rfl
+private lemma chunk191 : Q 19151 19251 :=
+  checkOddWits_sound 19151 [29, 19, 2, 2, 31, 5, 3, 3, 11, 11, 73, 2, 11, 7, 2, 3, 13, 13, 3, 19, 13, 23, 7, 2, 2, 61, 5, 3, 3, 11, 29, 7, 17, 17, 7, 5, 2, 13, 2, 2, 3, 19, 2, 3, 7, 29, 3, 11, 2, 31] (by omega) rfl
+private lemma chunk192 : Q 19251 19351 :=
+  checkOddWits_sound 19251 [5, 2, 3, 17, 5, 3, 7, 2, 7, 7, 5, 3, 2, 5, 31, 61, 2, 13, 7, 2, 3, 7, 11, 3, 5, 11, 43, 2, 5, 19, 13, 3, 7, 2, 11, 31, 7, 2, 31, 5, 59, 3, 2, 11, 67, 5, 3, 7, 11, 2] (by omega) rfl
+private lemma chunk193 : Q 19351 19451 :=
+  checkOddWits_sound 19351 [79, 13, 11, 3, 5, 11, 13, 7, 17, 31, 13, 5, 7, 11, 41, 43, 19, 17, 31, 2, 23, 13, 2, 2, 61, 19, 2, 3, 2, 17, 3, 5, 3, 37, 2, 5, 13, 17, 3, 7, 5, 2, 7, 2, 2, 3, 2, 2, 3, 2] (by omega) rfl
+private lemma chunk194 : Q 19451 19551 :=
+  checkOddWits_sound 19451 [3, 3, 17, 2, 7, 5, 2, 3, 5, 5, 3, 2, 11, 7, 2, 3, 7, 2, 2, 7, 11, 2, 3, 5, 2, 3, 5, 2, 3, 5, 5, 3, 11, 2, 7, 11, 2, 3, 7, 5, 3, 7, 11, 13, 7, 5, 19, 7, 2, 31] (by omega) rfl
+private lemma chunk195 : Q 19551 19651 :=
+  checkOddWits_sound 19551 [11, 17, 3, 2, 2, 13, 7, 3, 3, 2, 5, 13, 2, 3, 19, 5, 3, 19, 2, 11, 79, 2, 3, 7, 2, 3, 43, 13, 3, 7, 5, 2, 7, 5, 2, 3, 5, 2, 3, 11, 11, 3, 13, 5, 7, 11, 5, 13, 11, 5] (by omega) rfl
+private lemma chunk196 : Q 19651 19751 :=
+  checkOddWits_sound 19651 [31, 7, 23, 13, 7, 23, 13, 7, 17, 31, 11, 23, 13, 2, 17, 13, 19, 3, 13, 17, 11, 19, 17, 2, 37, 5, 2, 3, 13, 29, 3, 2, 2, 7, 17, 3, 3, 2, 5, 19, 31, 2, 19, 5, 5, 3, 2, 17, 43, 5] (by omega) rfl
+private lemma chunk197 : Q 19751 19851 :=
+  checkOddWits_sound 19751 [3, 7, 2, 5, 37, 19, 3, 7, 2, 2, 43, 7, 2, 3, 2, 23, 3, 11, 3, 31, 5, 2, 7, 11, 5, 3, 5, 11, 7, 2, 41, 13, 7, 2, 7, 13, 17, 3, 11, 2, 13, 5, 2, 3, 11, 5, 3, 17, 11, 7] (by omega) rfl
+private lemma chunk198 : Q 19851 19951 :=
+  checkOddWits_sound 19851 [11, 5, 13, 2, 2, 19, 13, 3, 3, 2, 23, 37, 7, 2, 19, 5, 2, 3, 17, 11, 3, 5, 17, 7, 7, 5, 19, 2, 2, 7, 19, 3, 3, 7, 29, 43, 7, 41, 43, 2, 5, 79, 2, 3, 67, 11, 2, 7, 7, 11] (by omega) rfl
+private lemma chunk199 : Q 19951 20051 :=
+  checkOddWits_sound 19951 [3, 2, 11, 13, 5, 3, 67, 2, 5, 7, 13, 3, 7, 2, 2, 103, 7, 3, 3, 2, 29, 7, 2, 3, 31, 5, 3, 7, 2, 2, 31, 2, 3, 3, 5, 3, 13, 11, 2, 7, 5, 5, 3, 2, 2, 13, 19, 2, 3, 7] (by omega) rfl
+private lemma chunk200 : Q 20051 20151 :=
+  checkOddWits_sound 20051 [5, 3, 17, 47, 37, 5, 2, 13, 2, 5, 3, 17, 3, 7, 2, 11, 13, 7, 2, 19, 5, 29, 3, 13, 11, 13, 5, 2, 7, 11, 5, 3, 13, 2, 7, 23, 2, 3, 7, 2, 3, 2, 11, 3, 2, 3, 19, 2, 3, 19] (by omega) rfl
+private lemma chunk201 : Q 20151 20251 :=
+  checkOddWits_sound 20151 [11, 3, 13, 5, 2, 31, 2, 2, 3, 5, 3, 3, 13, 2, 7, 19, 5, 3, 5, 2, 79, 2, 11, 3, 2, 3, 7, 7, 3, 31, 11, 5, 19, 2, 41, 13, 5, 3, 13, 7, 11, 7, 2, 11, 7, 5, 3, 31, 2, 2] (by omega) rfl
+private lemma chunk202 : Q 20251 20351 :=
+  checkOddWits_sound 20251 [13, 13, 3, 3, 5, 11, 43, 2, 47, 19, 5, 3, 7, 2, 17, 13, 17, 2, 7, 5, 23, 3, 19, 17, 19, 5, 2, 7, 11, 5, 3, 2, 53, 7, 11, 3, 13, 7, 5, 19, 23, 23, 13, 5, 2, 43, 2, 23, 3, 2] (by omega) rfl
+private lemma chunk203 : Q 20351 20451 :=
+  checkOddWits_sound 20351 [3, 7, 17, 2, 37, 23, 2, 3, 5, 2, 3, 2, 2, 3, 7, 3, 3, 2, 5, 7, 13, 3, 31, 5, 5, 13, 7, 2, 43, 2, 11, 3, 2, 3, 37, 11, 2, 7, 2, 5, 3, 5, 3, 13, 5, 11, 37, 7, 2, 7] (by omega) rfl
+private lemma chunk204 : Q 20451 20551 :=
+  checkOddWits_sound 20451 [5, 23, 3, 2, 2, 13, 7, 3, 3, 17, 5, 13, 19, 11, 19, 5, 5, 19, 7, 17, 43, 2, 2, 7, 2, 3, 3, 17, 3, 19, 13, 53, 13, 5, 5, 19, 2, 2, 37, 11, 3, 3, 7, 2, 7, 19, 17, 3, 5, 2] (by omega) rfl
+private lemma chunk205 : Q 20551 20651 :=
+  checkOddWits_sound 20551 [19, 23, 29, 3, 2, 5, 7, 2, 2, 79, 11, 3, 3, 7, 2, 13, 5, 29, 3, 5, 5, 19, 11, 11, 7, 29, 5, 7, 7, 2, 13, 13, 2, 3, 7, 11, 3, 13, 2, 19, 11, 5, 3, 11, 5, 31, 2, 17, 13, 7] (by omega) rfl
+private lemma chunk206 : Q 20651 20751 :=
+  checkOddWits_sound 20651 [3, 13, 2, 2, 19, 19, 3, 3, 5, 17, 43, 19, 29, 43, 2, 5, 7, 17, 3, 31, 23, 23, 7, 2, 11, 19, 5, 3, 37, 2, 29, 43, 11, 3, 7, 5, 2, 31, 11, 11, 3, 2, 2, 7, 29, 3, 3, 13, 2, 7] (by omega) rfl
+private lemma chunk207 : Q 20751 20851 :=
+  checkOddWits_sound 20751 [11, 29, 3, 5, 2, 73, 2, 2, 3, 2, 3, 3, 2, 3, 19, 11, 3, 13, 2, 2, 19, 5, 3, 3, 5, 71, 7, 2, 11, 7, 5, 3, 7, 17, 11, 13, 2, 2, 7, 5, 3, 3, 11, 11, 37, 11, 17, 7, 5, 5] (by omega) rfl
+private lemma chunk208 : Q 20851 20951 :=
+  checkOddWits_sound 20851 [13, 13, 17, 13, 11, 11, 7, 2, 17, 19, 19, 2, 13, 11, 17, 3, 17, 17, 31, 2, 23, 13, 2, 3, 19, 19, 2, 7, 17, 17, 3, 2, 2, 73, 2, 3, 3, 17, 3, 7, 23, 23, 7, 2, 5, 19, 5, 2, 67, 29] (by omega) rfl
+private lemma chunk209 : Q 20951 21051 :=
+  checkOddWits_sound 20951 [29, 3, 2, 23, 7, 5, 2, 31, 11, 5, 3, 23, 2, 7, 2, 29, 3, 7, 3, 37, 11, 17, 7, 2, 2, 13, 5, 3, 3, 11, 71, 37, 7, 2, 7, 5, 5, 3, 2, 2, 19, 2, 2, 3, 2, 3, 3, 37, 2, 19] (by omega) rfl
+private lemma chunk210 : Q 21051 21151 :=
+  checkOddWits_sound 21051 [5, 5, 3, 5, 5, 43, 5, 17, 7, 7, 5, 7, 2, 2, 7, 19, 2, 3, 7, 11, 3, 43, 17, 31, 5, 5, 37, 2, 5, 79, 11, 3, 7, 2, 11, 13, 2, 3, 13, 5, 3, 19, 13, 2, 79, 5, 23, 3, 5, 11] (by omega) rfl
+private lemma chunk211 : Q 21151 21251 :=
+  checkOddWits_sound 21151 [31, 17, 2, 7, 2, 5, 3, 2, 3, 19, 13, 2, 19, 7, 2, 3, 5, 2, 3, 5, 29, 3, 2, 5, 7, 23, 2, 7, 2, 2, 3, 7, 3, 3, 5, 59, 43, 7, 2, 31, 5, 5, 3, 2, 101, 19, 2, 3, 7, 7] (by omega) rfl
+private lemma chunk212 : Q 21251 21351 :=
+  checkOddWits_sound 21251 [3, 13, 29, 11, 19, 5, 2, 31, 5, 137, 3, 13, 11, 7, 11, 11, 7, 2, 5, 67, 13, 2, 13, 13, 2, 3, 7, 17, 3, 5, 41, 37, 11, 5, 37, 19, 5, 7, 17, 2, 13, 2, 2, 3, 2, 3, 3, 19, 3, 31] (by omega) rfl
+private lemma chunk213 : Q 21351 21451 :=
+  checkOddWits_sound 21351 [13, 5, 31, 2, 5, 43, 2, 3, 43, 7, 3, 7, 7, 23, 7, 5, 17, 37, 5, 29, 31, 2, 2, 7, 2, 3, 3, 11, 2, 61, 11, 2, 3, 2, 5, 3, 2, 3, 13, 11, 3, 7, 2, 5, 7, 5, 3, 13, 5, 2] (by omega) rfl
+private lemma chunk214 : Q 21451 21551 :=
+  checkOddWits_sound 21451 [13, 7, 17, 3, 5, 23, 7, 11, 11, 19, 11, 5, 7, 17, 11, 13, 2, 11, 13, 7, 3, 19, 11, 2, 19, 13, 2, 3, 2, 2, 3, 17, 2, 3, 2, 5, 3, 23, 3, 19, 5, 2, 19, 2, 2, 3, 5, 2, 3, 7] (by omega) rfl
+private lemma chunk215 : Q 21551 21651 :=
+  checkOddWits_sound 21551 [29, 3, 7, 5, 7, 5, 5, 31, 23, 5, 13, 2, 2, 7, 2, 3, 3, 2, 3, 31, 11, 2, 13, 5, 5, 3, 2, 2, 13, 5, 3, 3, 2, 2, 7, 13, 3, 3, 2, 2, 31, 2, 3, 3, 5, 3, 7, 7, 11, 31] (by omega) rfl
+private lemma chunk216 : Q 21651 21751 :=
+  checkOddWits_sound 21651 [5, 5, 7, 5, 17, 13, 2, 2, 7, 7, 3, 3, 11, 2, 37, 13, 23, 3, 5, 2, 13, 13, 17, 3, 2, 5, 7, 7, 3, 19, 19, 5, 13, 2, 29, 13, 5, 3, 43, 2, 29, 73, 11, 3, 7, 5, 2, 43, 17, 11] (by omega) rfl
+private lemma chunk217 : Q 21751 21851 :=
+  checkOddWits_sound 21751 [3, 2, 2, 7, 47, 3, 3, 13, 2, 7, 11, 2, 3, 5, 5, 3, 2, 17, 13, 2, 3, 7, 7, 3, 19, 11, 2, 13, 5, 17, 3, 5, 2, 13, 2, 29, 3, 11, 3, 7, 13, 2, 19, 2, 5, 3, 5, 3, 31, 17] (by omega) rfl
+private lemma chunk218 : Q 21851 21951 :=
+  checkOddWits_sound 21851 [41, 19, 2, 2, 7, 5, 3, 3, 2, 47, 13, 7, 2, 7, 2, 5, 3, 23, 2, 19, 5, 17, 3, 2, 5, 43, 5, 3, 7, 2, 5, 37, 7, 3, 7, 5, 17, 13, 2, 11, 31, 5, 3, 7, 11, 23, 13, 2, 11, 7] (by omega) rfl
+private lemma chunk219 : Q 21951 22051 :=
+  checkOddWits_sound 21951 [5, 2, 13, 17, 2, 3, 13, 47, 3, 5, 23, 19, 13, 2, 37, 11, 5, 3, 17, 29, 19, 2, 17, 13, 7, 3, 19, 23, 2, 37, 19, 2, 3, 5, 2, 3, 19, 11, 3, 2, 5, 7, 23, 3, 67, 13, 2, 19, 2, 11] (by omega) rfl
+private lemma chunk220 : Q 22051 22151 :=
+  checkOddWits_sound 22051 [3, 2, 2, 43, 7, 3, 3, 11, 2, 7, 5, 17, 3, 5, 2, 13, 2, 11, 3, 2, 3, 7, 2, 3, 31, 11, 3, 61, 2, 2, 31, 5, 3, 3, 5, 23, 7, 2, 2, 7, 5, 3, 3, 37, 2, 13, 13, 2, 3, 2] (by omega) rfl
+private lemma chunk221 : Q 22151 22251 :=
+  checkOddWits_sound 22151 [5, 3, 11, 3, 31, 11, 2, 7, 7, 2, 3, 2, 2, 3, 7, 3, 3, 7, 2, 7, 19, 5, 3, 5, 5, 61, 7, 2, 37, 2, 5, 3, 7, 3, 19, 11, 23, 19, 7, 5, 19, 5, 11, 13, 31, 11, 19, 2, 11, 7] (by omega) rfl
+private lemma chunk222 : Q 22251 22351 :=
+  checkOddWits_sound 22251 [13, 3, 43, 13, 11, 13, 2, 17, 73, 5, 3, 37, 2, 11, 31, 11, 3, 7, 2, 2, 61, 2, 2, 3, 2, 3, 3, 19, 2, 19, 5, 5, 3, 5, 2, 31, 2, 17, 3, 7, 3, 7, 7, 23, 7, 19, 5, 19, 5, 107] (by omega) rfl
+private lemma chunk223 : Q 22351 22451 :=
+  checkOddWits_sound 22351 [13, 47, 23, 31, 2, 11, 7, 2, 3, 37, 11, 3, 13, 13, 11, 13, 2, 2, 13, 5, 3, 3, 11, 2, 7, 31, 29, 3, 2, 5, 13, 2, 3, 43, 17, 3, 7, 2, 17, 19, 5, 3, 19, 5, 17, 31, 17, 107, 7, 2] (by omega) rfl
+private lemma chunk224 : Q 22451 22551 :=
+  checkOddWits_sound 22451 [41, 7, 11, 2, 19, 23, 2, 3, 23, 2, 3, 5, 23, 3, 11, 5, 79, 2, 5, 7, 23, 3, 13, 2, 2, 13, 7, 3, 3, 5, 29, 13, 29, 2, 19, 5, 5, 3, 2, 11, 31, 17, 3, 7, 7, 5, 19, 13, 2, 19] (by omega) rfl
+private lemma chunk225 : Q 22551 22651 :=
+  checkOddWits_sound 22551 [5, 23, 3, 2, 2, 19, 59, 2, 3, 11, 5, 3, 23, 17, 37, 5, 2, 13, 2, 2, 3, 19, 3, 3, 7, 29, 37, 7, 5, 67, 5, 5, 13, 17, 11, 19, 7, 23, 7, 2, 11, 19, 2, 2, 31, 29, 3, 3, 13, 47] (by omega) rfl
+private lemma chunk226 : Q 22651 22751 :=
+  checkOddWits_sound 22651 [43, 2, 2, 31, 2, 3, 3, 23, 2, 7, 13, 29, 3, 5, 5, 31, 5, 2, 37, 31, 5, 3, 2, 41, 7, 11, 3, 37, 2, 5, 43, 2, 2, 13, 5, 3, 3, 2, 11, 31, 5, 2, 7, 2, 5, 3, 2, 3, 7, 5] (by omega) rfl
+private lemma chunk227 : Q 22751 22851 :=
+  checkOddWits_sound 22751 [3, 7, 2, 2, 31, 5, 3, 3, 2, 41, 19, 7, 3, 7, 5, 5, 7, 2, 11, 19, 5, 2, 7, 7, 2, 3, 2, 11, 3, 5, 3, 13, 11, 5, 31, 13, 2, 7, 2, 11, 3, 2, 3, 37, 7, 3, 7, 13, 5, 19] (by omega) rfl
+private lemma chunk228 : Q 22851 22951 :=
+  checkOddWits_sound 22851 [5, 17, 13, 5, 41, 19, 7, 11, 7, 2, 11, 7, 2, 2, 19, 13, 3, 3, 2, 131, 13, 2, 3, 61, 5, 3, 19, 11, 47, 7, 5, 17, 7, 2, 17, 13, 2, 3, 7, 19, 3, 7, 19, 2, 19, 5, 17, 3, 5, 11] (by omega) rfl
+private lemma chunk229 : Q 22951 23051 :=
+  checkOddWits_sound 22951 [73, 2, 53, 7, 2, 3, 7, 11, 3, 19, 23, 29, 13, 2, 2, 13, 5, 3, 3, 2, 23, 7, 11, 3, 7, 5, 5, 13, 17, 2, 13, 5, 29, 3, 2, 59, 19, 11, 2, 7, 11, 2, 3, 2, 29, 3, 2, 2, 13, 7] (by omega) rfl
+private lemma chunk230 : Q 23051 23151 :=
+  checkOddWits_sound 23051 [3, 3, 2, 2, 7, 5, 3, 3, 5, 2, 43, 2, 2, 3, 2, 3, 3, 7, 2, 19, 11, 5, 3, 2, 5, 31, 2, 3, 13, 7, 3, 7, 2, 11, 7, 5, 3, 13, 5, 11, 13, 2, 41, 7, 5, 3, 7, 11, 2, 31] (by omega) rfl
+private lemma chunk231 : Q 23151 23251 :=
+  checkOddWits_sound 23151 [11, 17, 3, 5, 2, 13, 13, 17, 3, 11, 5, 7, 2, 17, 19, 19, 2, 13, 7, 2, 3, 17, 17, 3, 5, 23, 13, 2, 5, 19, 19, 2, 7, 2, 2, 3, 7, 2, 3, 5, 11, 3, 13, 5, 19, 5, 2, 7, 11, 5] (by omega) rfl
+private lemma chunk232 : Q 23251 23351 :=
+  checkOddWits_sound 23251 [3, 7, 11, 7, 7, 11, 13, 7, 2, 19, 13, 29, 3, 11, 17, 43, 7, 2, 31, 11, 5, 3, 2, 11, 37, 13, 3, 13, 2, 2, 19, 2, 3, 3, 5, 3, 37, 7, 2, 31, 5, 5, 3, 2, 11, 19, 2, 3, 7, 2] (by omega) rfl
+private lemma chunk233 : Q 23351 23451 :=
+  checkOddWits_sound 23351 [3, 7, 2, 3, 37, 5, 3, 31, 5, 41, 43, 2, 29, 7, 5, 3, 7, 2, 2, 7, 29, 3, 3, 5, 11, 13, 19, 17, 31, 5, 5, 7, 2, 47, 79, 11, 3, 7, 7, 17, 13, 2, 23, 13, 5, 3, 13, 11, 2, 19] (by omega) rfl
+private lemma chunk234 : Q 23451 23551 :=
+  checkOddWits_sound 23451 [31, 23, 3, 5, 11, 13, 2, 53, 97, 17, 3, 7, 2, 23, 19, 23, 3, 19, 5, 2, 19, 17, 23, 3, 5, 29, 7, 11, 17, 19, 23, 2, 7, 23, 11, 3, 19, 2, 31, 7, 41, 3, 11, 5, 31, 23, 29, 31, 2, 5] (by omega) rfl
+private lemma chunk235 : Q 23551 23651 :=
+  checkOddWits_sound 23551 [13, 2, 2, 67, 29, 3, 3, 2, 17, 19, 5, 2, 31, 2, 2, 3, 2, 3, 3, 5, 3, 7, 7, 2, 19, 5, 5, 3, 5, 2, 19, 7, 2, 3, 2, 5, 3, 2, 3, 37, 23, 3, 13, 7, 2, 13, 2, 2, 3, 2] (by omega) rfl
+private lemma chunk236 : Q 23651 23751 :=
+  checkOddWits_sound 23651 [3, 3, 7, 3, 7, 13, 5, 7, 5, 5, 13, 5, 17, 43, 2, 11, 7, 2, 2, 7, 11, 2, 3, 11, 17, 3, 2, 2, 13, 5, 3, 3, 11, 5, 7, 11, 23, 7, 5, 5, 13, 7, 2, 13, 17, 23, 3, 7, 23, 79] (by omega) rfl
+private lemma chunk237 : Q 23751 23851 :=
+  checkOddWits_sound 23751 [11, 89, 19, 2, 2, 19, 2, 3, 3, 2, 3, 13, 7, 2, 19, 5, 2, 3, 5, 2, 3, 5, 29, 3, 7, 5, 7, 2, 5, 7, 23, 3, 19, 2, 71, 19, 7, 3, 37, 2, 11, 37, 2, 3, 19, 5, 2, 7, 2, 2] (by omega) rfl
+private lemma chunk238 : Q 23851 23951 :=
+  checkOddWits_sound 23851 [3, 5, 3, 3, 5, 11, 37, 13, 5, 7, 5, 2, 7, 11, 17, 3, 7, 2, 7, 2, 41, 3, 2, 3, 19, 11, 2, 13, 11, 2, 3, 5, 2, 3, 5, 11, 3, 2, 2, 7, 13, 2, 3, 13, 5, 3, 7, 2, 43, 5] (by omega) rfl
+private lemma chunk239 : Q 23951 24051 :=
+  checkOddWits_sound 23951 [5, 3, 7, 5, 37, 11, 17, 7, 7, 5, 19, 2, 11, 13, 19, 3, 13, 7, 2, 31, 13, 2, 3, 2, 11, 3, 13, 3, 43, 2, 5, 7, 13, 2, 61, 5, 2, 3, 7, 17, 3, 5, 2, 7, 2, 5, 3, 2, 3, 7] (by omega) rfl
+private lemma chunk240 : Q 24051 24151 :=
+  checkOddWits_sound 24051 [19, 3, 61, 7, 2, 13, 5, 2, 3, 5, 23, 3, 7, 2, 7, 11, 5, 3, 2, 5, 43, 2, 3, 13, 2, 3, 67, 7, 2, 19, 5, 2, 3, 5, 2, 3, 2, 2, 3, 2, 3, 3, 31, 2, 7, 23, 5, 3, 5, 2] (by omega) rfl
+private lemma chunk241 : Q 24151 24251 :=
+  checkOddWits_sound 24151 [61, 2, 17, 3, 7, 3, 7, 7, 2, 7, 11, 5, 3, 5, 11, 13, 37, 2, 13, 7, 5, 3, 2, 2, 67, 11, 3, 3, 7, 5, 13, 2, 41, 13, 2, 3, 19, 7, 3, 19, 43, 17, 7, 5, 2, 13, 5, 2, 3, 17] (by omega) rfl
+private lemma chunk242 : Q 24251 24351 :=
+  checkOddWits_sound 24251 [29, 3, 2, 11, 7, 19, 2, 19, 2, 5, 3, 13, 3, 31, 5, 23, 13, 7, 5, 19, 5, 23, 7, 2, 41, 13, 7, 3, 7, 29, 11, 97, 17, 11, 31, 5, 29, 31, 11, 29, 19, 2, 11, 7, 11, 3, 13, 2, 41, 19] (by omega) rfl
+private lemma chunk243 : Q 24351 24451 :=
+  checkOddWits_sound 24351 [13, 2, 13, 5, 17, 3, 23, 17, 37, 5, 41, 7, 2, 5, 37, 19, 3, 7, 2, 2, 19, 7, 2, 3, 5, 29, 3, 11, 2, 37, 5, 5, 3, 11, 5, 13, 2, 11, 7, 2, 3, 13, 2, 2, 97, 13, 3, 3, 5, 41] (by omega) rfl
+private lemma chunk244 : Q 24451 24551 :=
+  checkOddWits_sound 24451 [31, 5, 2, 43, 2, 5, 3, 17, 3, 7, 29, 17, 7, 7, 5, 19, 5, 2, 31, 2, 59, 3, 7, 2, 7, 11, 113, 3, 11, 5, 13, 5, 2, 13, 37, 5, 3, 2, 11, 7, 11, 2, 37, 7, 5, 3, 2, 47, 13, 2] (by omega) rfl
+private lemma chunk245 : Q 24551 24651 :=
+  checkOddWits_sound 24551 [3, 127, 7, 3, 19, 11, 2, 7, 2, 11, 3, 5, 3, 13, 17, 59, 7, 13, 2, 7, 5, 53, 3, 11, 47, 61, 7, 11, 7, 2, 5, 13, 11, 3, 31, 11, 23, 19, 2, 71, 13, 5, 3, 13, 2, 59, 67, 17, 2, 7] (by omega) rfl
+private lemma chunk246 : Q 24651 24751 :=
+  checkOddWits_sound 24651 [5, 17, 3, 23, 11, 19, 5, 23, 7, 17, 5, 43, 2, 71, 7, 11, 3, 19, 2, 71, 31, 2, 3, 13, 2, 3, 19, 29, 2, 37, 5, 2, 3, 5, 11, 3, 5, 2, 7, 17, 5, 3, 13, 5, 7, 29, 107, 19, 7, 2] (by omega) rfl
+private lemma chunk247 : Q 24751 24851 :=
+  checkOddWits_sound 24751 [43, 7, 23, 3, 11, 53, 13, 2, 17, 37, 11, 3, 13, 23, 2, 13, 2, 11, 3, 5, 3, 157, 13, 2, 31, 13, 5, 3, 5, 2, 19, 13, 2, 3, 7, 5, 3, 2, 17, 19, 53, 3, 19, 2, 5, 31, 19, 3, 37, 5] (by omega) rfl
+private lemma chunk248 : Q 24851 24951 :=
+  checkOddWits_sound 24851 [11, 13, 7, 2, 31, 5, 2, 3, 2, 11, 3, 67, 2, 7, 31, 5, 3, 13, 5, 37, 5, 2, 43, 7, 5, 3, 7, 2, 7, 11, 59, 3, 7, 5, 19, 41, 2, 13, 37, 5, 3, 2, 2, 43, 2, 3, 3, 7, 3, 67] (by omega) rfl
+private lemma chunk249 : Q 24951 25051 :=
+  checkOddWits_sound 24951 [13, 59, 13, 5, 2, 19, 5, 11, 3, 2, 53, 7, 7, 3, 7, 13, 2, 109, 2, 59, 3, 2, 2, 31, 7, 3, 3, 2, 5, 7, 5, 3, 31, 5, 5, 13, 7, 17, 7, 2, 11, 7, 7, 3, 61, 11, 17, 7, 2, 2] (by omega) rfl
+private lemma chunk250 : Q 25051 25151 :=
+  checkOddWits_sound 25051 [79, 2, 3, 3, 11, 3, 37, 11, 11, 7, 5, 2, 13, 5, 17, 3, 13, 47, 7, 2, 23, 7, 19, 3, 31, 11, 2, 19, 17, 29, 3, 2, 17, 13, 11, 3, 19, 11, 2, 7, 19, 2, 3, 2, 29, 3, 2, 3, 37, 17] (by omega) rfl
+private lemma chunk251 : Q 25151 25251 :=
+  checkOddWits_sound 25151 [3, 7, 23, 5, 61, 5, 2, 19, 5, 2, 3, 7, 11, 3, 2, 59, 7, 2, 2, 19, 13, 3, 3, 23, 2, 13, 5, 2, 3, 5, 5, 3, 11, 23, 7, 13, 5, 7, 7, 5, 13, 17, 2, 31, 7, 11, 3, 2, 17, 19] (by omega) rfl
+private lemma chunk252 : Q 25251 25351 :=
+  checkOddWits_sound 25251 [11, 2, 61, 11, 2, 3, 2, 29, 3, 2, 3, 13, 7, 2, 19, 23, 5, 3, 5, 17, 79, 5, 23, 43, 7, 5, 7, 17, 11, 7, 23, 53, 19, 2, 2, 19, 2, 2, 3, 29, 3, 3, 11, 2, 61, 5, 5, 3, 5, 5] (by omega) rfl
+private lemma chunk253 : Q 25351 25451 :=
+  checkOddWits_sound 25351 [13, 23, 2, 7, 2, 5, 3, 2, 3, 31, 19, 2, 31, 7, 5, 3, 2, 29, 67, 2, 3, 37, 7, 3, 7, 29, 23, 7, 2, 11, 13, 5, 3, 31, 31, 23, 7, 2, 2, 7, 5, 3, 3, 11, 2, 43, 13, 11, 3, 5] (by omega) rfl
+private lemma chunk254 : Q 25451 25551 :=
+  checkOddWits_sound 25451 [5, 13, 2, 17, 19, 11, 2, 7, 7, 2, 3, 2, 17, 3, 2, 3, 79, 2, 2, 67, 19, 3, 3, 5, 11, 19, 5, 23, 43, 5, 5, 7, 13, 41, 7, 53, 23, 7, 7, 47, 109, 23, 11, 73, 2, 11, 13, 11, 3, 31] (by omega) rfl
+private lemma chunk255 : Q 25551 25651 :=
+  checkOddWits_sound 25551 [11, 2, 31, 2, 11, 3, 5, 3, 13, 31, 29, 13, 13, 2, 7, 5, 17, 3, 31, 17, 19, 2, 2, 7, 2, 3, 3, 2, 3, 19, 11, 3, 19, 2, 2, 19, 5, 2, 3, 5, 23, 3, 7, 2, 7, 5, 5, 3, 23, 2] (by omega) rfl
+private lemma chunk256 : Q 25651 25751 :=
+  checkOddWits_sound 25651 [43, 23, 2, 3, 2, 5, 3, 7, 3, 37, 11, 2, 19, 7, 5, 3, 2, 29, 13, 2, 3, 13, 2, 3, 7, 29, 3, 13, 5, 2, 31, 5, 17, 3, 2, 11, 7, 13, 3, 7, 11, 2, 7, 13, 17, 3, 5, 11, 13, 2] (by omega) rfl
+private lemma chunk257 : Q 25751 25851 :=
+  checkOddWits_sound 25751 [41, 19, 11, 2, 7, 11, 2, 3, 11, 17, 3, 5, 2, 13, 2, 5, 3, 19, 2, 7, 11, 17, 3, 7, 5, 43, 5, 11, 13, 2, 5, 43, 2, 2, 7, 11, 3, 3, 7, 11, 19, 5, 2, 13, 5, 5, 3, 13, 11, 7] (by omega) rfl
+private lemma chunk258 : Q 25851 25951 :=
+  checkOddWits_sound 25851 [11, 17, 7, 2, 5, 61, 2, 2, 13, 17, 3, 3, 7, 17, 37, 5, 2, 19, 5, 2, 3, 19, 17, 3, 17, 23, 7, 2, 5, 67, 19, 3, 19, 23, 2, 31, 7, 23, 3, 2, 23, 43, 2, 3, 37, 31, 3, 7, 2, 2] (by omega) rfl
+private lemma chunk259 : Q 25951 26051 :=
+  checkOddWits_sound 25951 [13, 5, 2, 3, 2, 11, 3, 29, 2, 7, 5, 5, 3, 11, 5, 31, 5, 2, 7, 7, 5, 3, 7, 2, 7, 11, 17, 3, 7, 5, 31, 2, 2, 13, 2, 3, 3, 7, 3, 37, 11, 2, 13, 2, 5, 3, 5, 2, 13, 17] (by omega) rfl
+private lemma chunk260 : Q 26051 26151 :=
+  checkOddWits_sound 26051 [23, 3, 7, 2, 7, 5, 53, 3, 17, 2, 19, 7, 17, 3, 17, 5, 19, 7, 11, 31, 11, 5, 19, 7, 2, 13, 13, 11, 3, 7, 59, 67, 2, 11, 67, 13, 2, 13, 2, 2, 3, 13, 2, 3, 5, 11, 3, 13, 5, 19] (by omega) rfl
+private lemma chunk261 : Q 26151 26251 :=
+  checkOddWits_sound 26151 [5, 5, 7, 2, 5, 31, 7, 3, 7, 2, 11, 19, 7, 2, 31, 5, 23, 3, 2, 17, 31, 2, 3, 7, 2, 3, 13, 2, 3, 7, 5, 3, 13, 5, 2, 61, 5, 2, 3, 5, 29, 3, 17, 23, 7, 11, 2, 7, 17, 5] (by omega) rfl
+private lemma chunk262 : Q 26251 26351 :=
+  checkOddWits_sound 26251 [3, 2, 17, 13, 7, 3, 19, 2, 2, 31, 11, 3, 3, 2, 2, 13, 2, 3, 3, 5, 3, 7, 23, 11, 37, 5, 5, 7, 5, 2, 79, 2, 11, 3, 7, 3, 7, 2, 41, 19, 13, 2, 19, 2, 11, 3, 29, 3, 31, 5] (by omega) rfl
+private lemma chunk263 : Q 26351 26451 :=
+  checkOddWits_sound 26351 [11, 7, 2, 5, 31, 5, 2, 7, 13, 41, 3, 2, 47, 7, 5, 3, 67, 11, 2, 19, 59, 23, 3, 5, 17, 13, 2, 11, 37, 2, 3, 7, 2, 3, 19, 13, 2, 13, 5, 17, 3, 2, 11, 31, 2, 3, 7, 11, 2, 7] (by omega) rfl
+private lemma chunk264 : Q 26451 26551 :=
+  checkOddWits_sound 26451 [13, 2, 3, 5, 11, 3, 5, 2, 37, 19, 5, 3, 2, 5, 7, 11, 3, 31, 7, 5, 13, 7, 2, 13, 5, 23, 3, 2, 17, 19, 11, 2, 7, 2, 5, 3, 17, 3, 13, 2, 23, 37, 7, 3, 19, 5, 17, 7, 11, 29] (by omega) rfl
+private lemma chunk265 : Q 26551 26651 :=
+  checkOddWits_sound 26551 [19, 5, 2, 7, 17, 89, 3, 31, 11, 7, 23, 2, 19, 2, 5, 3, 13, 3, 31, 2, 23, 13, 7, 3, 61, 5, 29, 13, 2, 71, 19, 2, 3, 7, 29, 3, 97, 17, 11, 7, 5, 17, 31, 5, 29, 19, 2, 11, 7, 2] (by omega) rfl
+private lemma chunk266 : Q 26651 26751 :=
+  checkOddWits_sound 26651 [3, 7, 29, 2, 61, 11, 2, 3, 5, 29, 3, 5, 17, 13, 11, 5, 7, 2, 5, 7, 19, 3, 13, 2, 2, 13, 2, 3, 3, 2, 3, 19, 2, 2, 37, 5, 3, 3, 2, 2, 13, 2, 3, 3, 2, 3, 7, 2, 2, 7] (by omega) rfl
+private lemma chunk267 : Q 26751 26851 :=
+  checkOddWits_sound 26751 [5, 2, 3, 5, 41, 3, 5, 41, 7, 5, 5, 7, 2, 5, 7, 11, 3, 7, 7, 11, 13, 2, 53, 13, 2, 3, 13, 11, 3, 31, 11, 47, 7, 2, 11, 13, 5, 3, 13, 2, 23, 7, 13, 2, 7, 5, 59, 3, 11, 2] (by omega) rfl
+private lemma chunk268 : Q 26851 26951 :=
+  checkOddWits_sound 26851 [19, 5, 2, 3, 17, 5, 3, 2, 17, 7, 11, 3, 19, 2, 2, 13, 19, 3, 3, 5, 83, 37, 2, 2, 79, 5, 3, 3, 2, 2, 19, 17, 3, 3, 2, 5, 37, 13, 3, 19, 5, 5, 7, 2, 71, 31, 2, 3, 7, 7] (by omega) rfl
+private lemma chunk269 : Q 26951 27051 :=
+  checkOddWits_sound 26951 [3, 13, 29, 17, 7, 5, 2, 13, 2, 2, 3, 19, 2, 3, 11, 11, 3, 13, 5, 37, 5, 5, 13, 2, 5, 19, 2, 3, 7, 2, 3, 19, 7, 3, 37, 5, 23, 13, 2, 17, 13, 2, 3, 7, 11, 3, 7, 19, 2, 7] (by omega) rfl
+private lemma chunk270 : Q 27051 27151 :=
+  checkOddWits_sound 27051 [5, 29, 3, 5, 2, 31, 13, 23, 3, 11, 5, 7, 2, 2, 19, 11, 2, 3, 7, 2, 3, 2, 17, 3, 5, 3, 19, 11, 2, 31, 19, 5, 3, 5, 2, 13, 2, 2, 3, 7, 3, 3, 13, 23, 19, 31, 2, 19, 5, 5] (by omega) rfl
+private lemma chunk271 : Q 27151 27251 :=
+  checkOddWits_sound 27151 [3, 17, 11, 37, 2, 11, 7, 7, 3, 19, 13, 59, 31, 13, 11, 13, 5, 29, 37, 37, 11, 43, 2, 11, 7, 23, 3, 43, 2, 17, 13, 2, 3, 37, 5, 3, 37, 19, 2, 19, 5, 149, 3, 5, 17, 31, 17, 17, 7, 29] (by omega) rfl
+private lemma chunk272 : Q 27251 27351 :=
+  checkOddWits_sound 27251 [5, 7, 2, 2, 19, 19, 3, 3, 7, 2, 43, 53, 2, 3, 5, 5, 3, 11, 2, 37, 23, 2, 3, 2, 2, 3, 43, 3, 3, 7, 5, 37, 2, 5, 67, 5, 3, 31, 7, 11, 19, 7, 29, 7, 5, 11, 13, 2, 11, 19] (by omega) rfl
+private lemma chunk273 : Q 27351 27451 :=
+  checkOddWits_sound 27351 [31, 2, 7, 13, 11, 3, 13, 11, 61, 5, 11, 37, 13, 2, 61, 13, 2, 3, 11, 17, 3, 7, 17, 67, 37, 5, 13, 19, 5, 61, 19, 2, 61, 7, 17, 3, 2, 2, 31, 19, 3, 3, 17, 5, 31, 13, 2, 31, 2, 5] (by omega) rfl
+private lemma chunk274 : Q 27451 27551 :=
+  checkOddWits_sound 27451 [3, 2, 3, 67, 31, 3, 7, 2, 5, 61, 5, 2, 37, 5, 47, 3, 7, 11, 7, 5, 29, 7, 2, 2, 61, 13, 2, 3, 31, 29, 3, 7, 11, 67, 5, 5, 43, 2, 5, 31, 13, 3, 7, 7, 41, 13, 2, 2, 31, 5] (by omega) rfl
+private lemma chunk275 : Q 27551 27651 :=
+  checkOddWits_sound 27551 [3, 3, 2, 2, 19, 13, 3, 3, 2, 5, 73, 17, 3, 31, 5, 5, 7, 7, 41, 19, 5, 17, 7, 2, 2, 19, 43, 3, 3, 19, 23, 13, 11, 11, 79, 5, 5, 37, 2, 11, 13, 2, 3, 7, 7, 3, 13, 13, 2, 79] (by omega) rfl
+private lemma chunk276 : Q 27651 27751 :=
+  checkOddWits_sound 27651 [5, 47, 3, 5, 29, 19, 2, 17, 7, 2, 3, 7, 17, 3, 19, 19, 53, 13, 5, 2, 19, 5, 41, 3, 11, 53, 7, 2, 2, 7, 23, 2, 3, 2, 11, 3, 23, 3, 31, 5, 5, 19, 11, 5, 79, 5, 47, 7, 7, 2] (by omega) rfl
+private lemma chunk277 : Q 27751 27851 :=
+  checkOddWits_sound 27751 [13, 2, 2, 3, 2, 3, 3, 2, 2, 19, 29, 3, 3, 5, 2, 43, 2, 11, 3, 2, 3, 7, 2, 3, 7, 13, 3, 7, 2, 2, 79, 5, 2, 3, 2, 11, 3, 2, 3, 7, 5, 2, 7, 11, 2, 3, 2, 71, 3, 5] (by omega) rfl
+private lemma chunk278 : Q 27851 27951 :=
+  checkOddWits_sound 27851 [3, 13, 7, 5, 7, 11, 2, 7, 2, 17, 3, 7, 3, 13, 7, 11, 7, 17, 5, 19, 5, 149, 13, 11, 2, 19, 7, 11, 3, 2, 11, 13, 11, 2, 19, 13, 5, 3, 13, 17, 13, 2, 2, 31, 7, 3, 3, 17, 23, 7] (by omega) rfl
+private lemma chunk279 : Q 27951 28051 :=
+  checkOddWits_sound 27951 [13, 17, 13, 2, 2, 19, 2, 3, 3, 2, 3, 7, 7, 2, 19, 5, 2, 3, 5, 11, 3, 5, 29, 7, 2, 5, 7, 11, 3, 7, 23, 2, 31, 2, 17, 3, 5, 3, 31, 11, 11, 37, 2, 5, 7, 5, 2, 13, 2, 11] (by omega) rfl
+private lemma chunk280 : Q 28051 28151 :=
+  checkOddWits_sound 28051 [3, 7, 3, 7, 5, 41, 37, 13, 2, 19, 5, 2, 3, 17, 17, 3, 7, 2, 7, 11, 5, 3, 19, 2, 19, 13, 2, 3, 7, 5, 3, 2, 2, 43, 11, 3, 3, 2, 2, 139, 13, 3, 3, 5, 2, 31, 7, 11, 3, 5] (by omega) rfl
+private lemma chunk281 : Q 28151 28251 :=
+  checkOddWits_sound 28151 [5, 7, 7, 11, 79, 13, 5, 7, 2, 11, 19, 13, 3, 61, 2, 23, 19, 11, 3, 31, 5, 17, 31, 2, 2, 13, 5, 3, 3, 19, 11, 13, 13, 2, 7, 5, 5, 3, 2, 29, 31, 17, 2, 7, 7, 5, 3, 2, 17, 19] (by omega) rfl
+private lemma chunk282 : Q 28251 28351 :=
+  checkOddWits_sound 28251 [5, 3, 13, 7, 5, 19, 19, 23, 7, 5, 11, 67, 7, 47, 31, 23, 23, 7, 13, 11, 43, 2, 2, 37, 2, 3, 3, 2, 3, 67, 41, 2, 13, 5, 5, 3, 2, 2, 37, 5, 3, 3, 2, 5, 7, 29, 3, 7, 5, 5] (by omega) rfl
+private lemma chunk283 : Q 28351 28451 :=
+  checkOddWits_sound 28351 [73, 7, 17, 31, 5, 71, 7, 2, 2, 79, 11, 3, 3, 11, 41, 13, 13, 11, 13, 5, 5, 13, 11, 11, 31, 13, 2, 7, 7, 2, 3, 13, 17, 3, 2, 53, 13, 2, 2, 19, 19, 3, 3, 11, 11, 19, 5, 2, 37, 2] (by omega) rfl
+private lemma chunk284 : Q 28451 28551 :=
+  checkOddWits_sound 28451 [5, 3, 2, 3, 7, 19, 2, 7, 7, 5, 3, 5, 11, 31, 2, 11, 67, 7, 3, 7, 11, 2, 7, 11, 11, 3, 5, 53, 13, 2, 29, 13, 2, 3, 7, 11, 3, 31, 11, 2, 31, 2, 11, 3, 5, 3, 13, 17, 17, 7] (by omega) rfl
+private lemma chunk285 : Q 28551 28651 :=
+  checkOddWits_sound 28551 [11, 2, 7, 2, 47, 3, 2, 2, 13, 7, 3, 3, 2, 5, 37, 5, 3, 19, 2, 2, 19, 7, 2, 3, 5, 11, 3, 7, 2, 109, 5, 2, 3, 13, 2, 3, 2, 11, 3, 7, 3, 43, 2, 2, 61, 13, 2, 3, 2, 17] (by omega) rfl
+private lemma chunk286 : Q 28651 28751 :=
+  checkOddWits_sound 28651 [3, 7, 3, 31, 2, 5, 7, 2, 3, 19, 5, 2, 7, 2, 2, 3, 5, 2, 3, 5, 11, 3, 11, 5, 7, 5, 2, 7, 11, 5, 3, 2, 11, 7, 2, 3, 13, 7, 2, 37, 11, 17, 3, 5, 2, 31, 5, 2, 3, 11] (by omega) rfl
+private lemma chunk287 : Q 28751 28851 :=
+  checkOddWits_sound 28751 [5, 3, 17, 11, 7, 13, 5, 13, 2, 2, 19, 13, 2, 3, 7, 23, 3, 7, 2, 31, 5, 5, 3, 17, 5, 13, 23, 2, 7, 2, 5, 3, 7, 3, 31, 19, 2, 67, 7, 2, 3, 2, 29, 3, 11, 3, 37, 7, 5, 7] (by omega) rfl
+private lemma chunk288 : Q 28851 28951 :=
+  checkOddWits_sound 28851 [29, 2, 13, 5, 2, 3, 7, 17, 3, 7, 23, 7, 2, 5, 31, 11, 2, 43, 2, 17, 3, 7, 2, 13, 5, 11, 3, 11, 5, 31, 5, 23, 7, 2, 5, 13, 7, 2, 7, 17, 11, 3, 7, 2, 37, 5, 2, 3, 11, 2] (by omega) rfl
+private lemma chunk289 : Q 28951 29051 :=
+  checkOddWits_sound 28951 [3, 17, 11, 3, 11, 5, 13, 2, 5, 19, 13, 3, 13, 2, 17, 61, 7, 3, 43, 5, 23, 37, 2, 11, 31, 5, 3, 7, 17, 11, 19, 13, 11, 7, 5, 11, 19, 2, 23, 61, 13, 2, 7, 2, 2, 3, 2, 3, 3, 2] (by omega) rfl
+private lemma chunk290 : Q 29051 29151 :=
+  checkOddWits_sound 29051 [3, 13, 23, 3, 61, 5, 5, 7, 5, 17, 79, 5, 2, 7, 2, 41, 3, 17, 3, 7, 29, 2, 43, 11, 5, 3, 5, 11, 31, 11, 11, 13, 7, 2, 7, 11, 89, 3, 13, 47, 13, 7, 41, 13, 2, 5, 67, 2, 2, 31] (by omega) rfl
+private lemma chunk291 : Q 29151 29251 :=
+  checkOddWits_sound 29151 [11, 2, 3, 7, 17, 3, 2, 11, 13, 2, 3, 19, 19, 3, 7, 13, 2, 7, 5, 2, 3, 5, 2, 3, 17, 23, 3, 13, 2, 7, 11, 5, 3, 2, 5, 109, 2, 2, 13, 7, 3, 3, 7, 2, 61, 5, 23, 3, 2, 5] (by omega) rfl
+private lemma chunk292 : Q 29251 29351 :=
+  checkOddWits_sound 29251 [13, 19, 3, 7, 2, 5, 7, 7, 2, 31, 5, 17, 3, 7, 11, 19, 5, 2, 7, 11, 5, 3, 11, 11, 7, 61, 2, 13, 7, 5, 3, 2, 17, 37, 2, 3, 37, 7, 2, 37, 11, 29, 3, 5, 11, 103, 2, 17, 13, 2] (by omega) rfl
+private lemma chunk293 : Q 29351 29451 :=
+  checkOddWits_sound 29351 [3, 7, 2, 3, 7, 19, 2, 43, 5, 29, 3, 5, 11, 31, 2, 59, 7, 11, 3, 7, 11, 23, 7, 37, 2, 13, 2, 2, 3, 47, 3, 3, 2, 2, 7, 11, 3, 3, 2, 5, 13, 17, 3, 13, 2, 5, 7, 2, 3, 19] (by omega) rfl
+private lemma chunk294 : Q 29451 29551 :=
+  checkOddWits_sound 29451 [5, 2, 7, 7, 2, 3, 5, 41, 3, 2, 11, 43, 11, 3, 7, 23, 5, 7, 11, 2, 13, 5, 23, 3, 2, 29, 13, 13, 3, 7, 11, 5, 13, 2, 17, 61, 5, 3, 13, 7, 11, 13, 17, 17, 7, 5, 2, 31, 2, 41] (by omega) rfl
+private lemma chunk295 : Q 29551 29651 :=
+  checkOddWits_sound 29551 [3, 2, 3, 7, 17, 3, 19, 17, 5, 67, 5, 17, 19, 5, 17, 19, 2, 2, 7, 2, 3, 3, 19, 2, 37, 59, 2, 3, 5, 5, 3, 5, 2, 61, 11, 5, 3, 7, 2, 7, 13, 29, 3, 7, 5, 13, 7, 2, 31, 2] (by omega) rfl
+private lemma chunk296 : Q 29651 29751 :=
+  checkOddWits_sound 29651 [5, 3, 7, 2, 31, 11, 17, 3, 7, 5, 13, 5, 11, 13, 2, 5, 19, 2, 2, 7, 13, 3, 3, 7, 2, 31, 5, 17, 3, 5, 5, 73, 13, 11, 7, 11, 5, 7, 7, 11, 31, 2, 17, 13, 2, 3, 43, 13, 3, 31] (by omega) rfl
+private lemma chunk297 : Q 29751 29851 :=
+  checkOddWits_sound 29751 [11, 23, 43, 2, 11, 79, 5, 3, 13, 2, 11, 7, 2, 2, 7, 5, 3, 3, 13, 71, 61, 5, 23, 7, 5, 5, 97, 2, 17, 7, 11, 3, 7, 7, 2, 13, 19, 23, 3, 5, 29, 37, 2, 71, 67, 11, 3, 7, 11, 2] (by omega) rfl
+private lemma chunk298 : Q 29851 29951 :=
+  checkOddWits_sound 29851 [61, 2, 23, 3, 5, 3, 13, 13, 2, 19, 43, 5, 3, 5, 2, 31, 2, 83, 3, 2, 3, 7, 2, 2, 61, 23, 3, 3, 5, 41, 19, 5, 29, 31, 5, 5, 7, 11, 41, 7, 31, 2, 7, 2, 11, 3, 2, 3, 67, 29] (by omega) rfl
+private lemma chunk299 : Q 29951 30051 :=
+  checkOddWits_sound 29951 [3, 103, 11, 5, 37, 5, 2, 31, 5, 11, 3, 7, 2, 7, 37, 89, 3, 13, 5, 19, 29, 29, 73, 41, 2, 31, 7, 2, 3, 11, 41, 3, 7, 17, 19, 13, 5, 13, 2, 2, 13, 19, 3, 3, 7, 59, 79, 2, 11, 37] (by omega) rfl
+private lemma chunk300 : Q 30051 30151 :=
+  checkOddWits_sound 30051 [5, 3, 37, 17, 47, 43, 2, 23, 7, 5, 3, 19, 2, 11, 19, 31, 3, 7, 2, 41, 139, 13, 3, 43, 5, 11, 7, 2, 2, 67, 5, 2, 3, 11, 2, 3, 67, 2, 3, 2, 5, 3, 2, 3, 97, 19, 3, 7, 7, 2] (by omega) rfl
+private lemma chunk301 : Q 30151 30251 :=
+  checkOddWits_sound 30151 [13, 2, 2, 3, 5, 3, 3, 7, 23, 7, 61, 5, 7, 2, 5, 19, 17, 2, 97, 7, 11, 3, 7, 2, 19, 5, 2, 3, 11, 5, 3, 2, 29, 7, 2, 3, 13, 7, 2, 61, 23, 17, 3, 5, 2, 13, 5, 17, 3, 11] (by omega) rfl
+private lemma chunk302 : Q 30251 30351 :=
+  checkOddWits_sound 30251 [5, 7, 17, 2, 7, 19, 5, 3, 7, 2, 19, 13, 2, 3, 7, 5, 3, 2, 2, 19, 11, 3, 3, 7, 5, 13, 23, 17, 13, 2, 5, 19, 7, 3, 31, 19, 2, 7, 7, 2, 3, 5, 2, 3, 2, 11, 3, 13, 3, 7] (by omega) rfl
+private lemma chunk303 : Q 30351 30451 :=
+  checkOddWits_sound 30351 [29, 5, 19, 2, 5, 31, 2, 3, 31, 7, 3, 13, 7, 17, 7, 5, 2, 31, 5, 17, 3, 19, 11, 7, 37, 11, 7, 2, 2, 31, 11, 3, 3, 13, 2, 19, 7, 23, 3, 5, 5, 37, 11, 23, 97, 41, 2, 7, 2, 17] (by omega) rfl
+private lemma chunk304 : Q 30451 30551 :=
+  checkOddWits_sound 30451 [3, 23, 3, 37, 7, 41, 43, 2, 5, 79, 5, 3, 19, 11, 11, 43, 2, 2, 7, 5, 3, 3, 13, 23, 19, 29, 17, 7, 2, 2, 73, 2, 3, 3, 11, 3, 7, 2, 17, 97, 5, 2, 13, 5, 17, 3, 19, 2, 7, 5] (by omega) rfl
+private lemma chunk305 : Q 30551 30651 :=
+  checkOddWits_sound 30551 [23, 3, 2, 5, 61, 31, 3, 7, 17, 2, 13, 2, 2, 3, 5, 3, 3, 7, 23, 31, 59, 2, 7, 5, 5, 3, 17, 11, 61, 2, 23, 7, 7, 3, 19, 13, 29, 61, 11, 17, 73, 5, 29, 31, 31, 11, 13, 11, 2, 7] (by omega) rfl
+private lemma chunk306 : Q 30651 30751 :=
+  checkOddWits_sound 30651 [23, 2, 3, 13, 2, 3, 13, 2, 3, 19, 5, 3, 17, 2, 31, 11, 5, 3, 2, 5, 19, 2, 3, 13, 7, 3, 73, 2, 71, 19, 5, 2, 31, 5, 2, 3, 2, 11, 3, 2, 3, 7, 13, 3, 31, 13, 2, 7, 5, 11] (by omega) rfl
+private lemma chunk307 : Q 30751 30851 :=
+  checkOddWits_sound 30751 [3, 5, 41, 31, 7, 23, 7, 11, 5, 7, 29, 2, 13, 11, 2, 3, 7, 11, 3, 2, 11, 13, 11, 2, 109, 11, 5, 3, 13, 29, 13, 5, 11, 13, 2, 5, 19, 2, 3, 7, 13, 2, 37, 7, 17, 3, 5, 2, 97, 5] (by omega) rfl
+private lemma chunk308 : Q 30851 30951 :=
+  checkOddWits_sound 30851 [11, 3, 2, 2, 7, 11, 3, 3, 2, 2, 103, 7, 2, 3, 5, 5, 3, 2, 2, 37, 5, 3, 3, 2, 5, 43, 29, 3, 7, 2, 5, 13, 7, 3, 31, 5, 83, 7, 2, 11, 73, 5, 3, 7, 11, 11, 13, 13, 2, 7] (by omega) rfl
+private lemma chunk309 : Q 30951 31051 :=
+  checkOddWits_sound 30951 [5, 2, 3, 2, 11, 3, 13, 2, 7, 11, 5, 3, 13, 5, 61, 5, 53, 13, 2, 5, 19, 2, 3, 7, 2, 3, 19, 7, 3, 37, 5, 23, 13, 5, 11, 19, 5, 11, 7, 2, 41, 7, 2, 3, 7, 13, 3, 13, 17, 2] (by omega) rfl
+private lemma chunk310 : Q 31051 31151 :=
+  checkOddWits_sound 31051 [31, 5, 2, 3, 5, 29, 3, 11, 2, 7, 11, 5, 3, 17, 2, 13, 19, 2, 3, 7, 5, 3, 2, 2, 31, 11, 3, 3, 2, 5, 181, 17, 3, 13, 5, 5, 13, 7, 11, 19, 5, 23, 7, 2, 2, 31, 13, 3, 3, 17] (by omega) rfl
+private lemma chunk311 : Q 31151 31251 :=
+  checkOddWits_sound 31151 [11, 43, 2, 11, 31, 5, 2, 19, 2, 2, 3, 13, 2, 3, 5, 29, 3, 13, 5, 31, 5, 2, 7, 2, 2, 3, 7, 2, 3, 2, 11, 3, 7, 3, 31, 5, 5, 13, 11, 5, 19, 5, 2, 7, 2, 11, 3, 7, 2, 7] (by omega) rfl
+private lemma chunk312 : Q 31251 31351 :=
+  checkOddWits_sound 31251 [13, 2, 3, 13, 5, 3, 2, 2, 31, 2, 3, 3, 2, 3, 7, 11, 2, 13, 2, 5, 3, 2, 3, 13, 5, 3, 7, 7, 5, 7, 5, 17, 7, 5, 11, 43, 2, 11, 7, 17, 3, 7, 2, 2, 31, 11, 2, 3, 5, 2] (by omega) rfl
+private lemma chunk313 : Q 31351 31451 :=
+  checkOddWits_sound 31351 [3, 2, 11, 3, 5, 3, 7, 11, 5, 31, 13, 2, 7, 5, 29, 3, 7, 17, 31, 7, 29, 7, 2, 5, 19, 19, 2, 19, 2, 2, 3, 2, 3, 3, 5, 3, 13, 11, 5, 19, 5, 5, 7, 5, 47, 13, 7, 11, 7, 7] (by omega) rfl
+private lemma chunk314 : Q 31451 31551 :=
+  checkOddWits_sound 31451 [23, 7, 17, 17, 19, 13, 17, 43, 11, 17, 19, 17, 11, 37, 11, 11, 13, 2, 41, 19, 13, 2, 13, 2, 29, 3, 23, 2, 31, 5, 23, 3, 17, 5, 31, 5, 17, 7, 2, 2, 19, 2, 3, 3, 19, 3, 19, 7, 2, 19] (by omega) rfl
+private lemma chunk315 : Q 31551 31651 :=
+  checkOddWits_sound 31551 [5, 5, 3, 2, 2, 73, 2, 3, 3, 7, 3, 7, 23, 11, 61, 5, 2, 13, 5, 2, 3, 13, 41, 3, 2, 11, 7, 11, 3, 61, 29, 5, 13, 2, 11, 13, 2, 3, 31, 7, 3, 19, 11, 71, 7, 5, 2, 13, 5, 17] (by omega) rfl
+private lemma chunk316 : Q 31651 31751 :=
+  checkOddWits_sound 31651 [3, 17, 11, 7, 2, 11, 7, 2, 3, 19, 11, 2, 37, 13, 2, 3, 2, 41, 3, 5, 3, 19, 11, 5, 7, 23, 2, 7, 5, 17, 3, 7, 2, 31, 7, 29, 3, 19, 5, 31, 11, 47, 19, 2, 2, 43, 2, 2, 3, 29] (by omega) rfl
+private lemma chunk317 : Q 31751 31851 :=
+  checkOddWits_sound 31751 [3, 3, 7, 2, 19, 5, 5, 3, 2, 5, 13, 29, 3, 7, 7, 5, 7, 2, 2, 31, 5, 3, 3, 7, 17, 19, 13, 29, 7, 2, 5, 37, 2, 3, 19, 31, 3, 7, 7, 11, 13, 2, 17, 37, 5, 3, 37, 13, 23, 7] (by omega) rfl
+private lemma chunk318 : Q 31851 31951 :=
+  checkOddWits_sound 31851 [19, 47, 7, 5, 11, 43, 2, 2, 61, 37, 3, 3, 2, 17, 19, 11, 3, 43, 5, 2, 31, 19, 29, 3, 2, 41, 7, 7, 2, 79, 23, 5, 3, 43, 29, 13, 2, 23, 43, 7, 3, 67, 11, 11, 7, 53, 47, 19, 5, 47] (by omega) rfl
+private lemma chunk319 : Q 31951 32051 :=
+  checkOddWits_sound 31951 [13, 13, 23, 61, 29, 11, 7, 53, 53, 19, 11, 2, 31, 13, 2, 3, 17, 17, 3, 2, 41, 43, 11, 2, 19, 19, 5, 3, 2, 17, 13, 5, 3, 31, 2, 5, 37, 2, 3, 7, 5, 3, 19, 7, 47, 31, 2, 2, 7, 5] (by omega) rfl
+private lemma chunk320 : Q 32051 32151 :=
+  checkOddWits_sound 32051 [3, 3, 41, 23, 7, 11, 47, 7, 2, 5, 43, 2, 2, 13, 2, 3, 3, 2, 3, 37, 5, 2, 13, 5, 2, 3, 5, 2, 3, 5, 53, 3, 2, 5, 7, 31, 3, 7, 17, 5, 13, 2, 2, 43, 5, 3, 3, 7, 11, 79] (by omega) rfl
+private lemma chunk321 : Q 32151 32251 :=
+  checkOddWits_sound 32151 [11, 53, 7, 2, 2, 13, 13, 3, 3, 37, 11, 7, 2, 11, 19, 5, 3, 67, 11, 2, 43, 13, 17, 3, 2, 41, 13, 2, 2, 19, 19, 3, 3, 43, 2, 13, 5, 17, 3, 2, 5, 73, 17, 3, 7, 19, 5, 7, 7, 2] (by omega) rfl
+private lemma chunk322 : Q 32251 32351 :=
+  checkOddWits_sound 32251 [19, 2, 17, 3, 7, 3, 13, 59, 2, 7, 11, 2, 3, 2, 11, 3, 23, 3, 13, 7, 5, 7, 13, 5, 31, 5, 23, 31, 7, 17, 19, 2, 2, 7, 2, 3, 3, 2, 3, 67, 29, 3, 19, 2, 2, 13, 2, 3, 3, 5] (by omega) rfl
+private lemma chunk323 : Q 32351 32451 :=
+  checkOddWits_sound 32351 [3, 7, 7, 2, 7, 5, 5, 3, 5, 2, 43, 17, 2, 3, 2, 5, 3, 2, 2, 19, 11, 2, 3, 2, 5, 3, 5, 3, 13, 5, 5, 13, 7, 2, 7, 5, 29, 3, 2, 2, 13, 7, 3, 3, 2, 5, 43, 2, 3, 19] (by omega) rfl
+private lemma chunk324 : Q 32451 32551 :=
+  checkOddWits_sound 32451 [5, 3, 19, 2, 2, 19, 5, 3, 3, 5, 41, 13, 13, 17, 7, 5, 2, 7, 23, 11, 3, 19, 2, 7, 7, 11, 3, 13, 2, 31, 11, 2, 3, 11, 2, 3, 2, 23, 3, 11, 3, 13, 7, 5, 61, 29, 5, 13, 2, 2] (by omega) rfl
+private lemma chunk325 : Q 32551 32651 :=
+  checkOddWits_sound 32551 [31, 2, 3, 3, 7, 3, 7, 17, 11, 31, 5, 5, 19, 2, 2, 19, 13, 2, 3, 2, 11, 3, 2, 3, 37, 5, 2, 37, 13, 5, 3, 5, 17, 7, 2, 11, 37, 2, 2, 7, 19, 3, 3, 2, 17, 13, 5, 3, 43, 2] (by omega) rfl
+private lemma chunk326 : Q 32651 32751 :=
+  checkOddWits_sound 32651 [5, 43, 19, 3, 7, 5, 2, 7, 7, 2, 3, 5, 11, 3, 47, 23, 13, 19, 5, 7, 11, 5, 67, 11, 11, 61, 2, 17, 13, 2, 3, 13, 13, 3, 37, 11, 2, 13, 5, 2, 3, 2, 2, 3, 17, 3, 3, 17, 5, 7] (by omega) rfl
+private lemma chunk327 : Q 32751 32851 :=
+  checkOddWits_sound 32751 [13, 5, 19, 5, 5, 19, 7, 2, 43, 7, 23, 3, 7, 47, 31, 11, 17, 19, 2, 5, 13, 23, 2, 13, 2, 11, 3, 2, 3, 31, 5, 2, 61, 2, 2, 3, 5, 3, 3, 5, 23, 37, 7, 5, 7, 5, 5, 7, 2, 2] (by omega) rfl
+private lemma chunk328 : Q 32851 32951 :=
+  checkOddWits_sound 32851 [31, 7, 2, 3, 2, 41, 3, 19, 3, 19, 5, 5, 13, 11, 5, 31, 5, 2, 7, 7, 11, 3, 7, 23, 7, 13, 2, 13, 13, 5, 3, 43, 17, 37, 11, 11, 19, 2, 2, 37, 11, 2, 3, 13, 17, 3, 7, 29, 13, 2] (by omega) rfl
+private lemma chunk329 : Q 32951 33051 :=
+  checkOddWits_sound 32951 [5, 19, 2, 2, 67, 31, 3, 3, 7, 17, 109, 2, 11, 43, 5, 3, 19, 2, 2, 7, 13, 3, 3, 5, 2, 79, 2, 11, 3, 2, 3, 7, 2, 3, 31, 11, 3, 7, 5, 2, 31, 5, 29, 3, 2, 41, 7, 2, 3, 7] (by omega) rfl
+private lemma chunk330 : Q 33051 33151 :=
+  checkOddWits_sound 33051 [31, 2, 7, 11, 11, 3, 5, 2, 37, 2, 11, 3, 11, 3, 7, 11, 47, 7, 2, 2, 13, 5, 3, 3, 2, 11, 13, 7, 2, 7, 5, 5, 3, 11, 17, 19, 2, 11, 7, 2, 3, 13, 2, 3, 7, 11, 3, 19, 5, 17] (by omega) rfl
+private lemma chunk331 : Q 33151 33251 :=
+  checkOddWits_sound 33151 [19, 5, 23, 13, 5, 11, 7, 2, 2, 7, 11, 3, 3, 2, 11, 19, 23, 3, 13, 5, 5, 73, 2, 2, 97, 5, 3, 3, 2, 17, 13, 23, 2, 7, 2, 5, 3, 19, 2, 37, 5, 23, 3, 7, 2, 31, 5, 29, 3, 11] (by omega) rfl
+private lemma chunk332 : Q 33251 33351 :=
+  checkOddWits_sound 33251 [5, 13, 7, 23, 7, 29, 2, 13, 7, 11, 3, 59, 23, 31, 7, 29, 13, 13, 5, 37, 11, 47, 13, 17, 11, 19, 2, 2, 13, 37, 3, 3, 13, 2, 31, 31, 29, 3, 2, 5, 19, 2, 3, 43, 17, 3, 7, 2, 2, 37] (by omega) rfl
+private lemma chunk333 : Q 33351 33451 :=
+  checkOddWits_sound 33351 [5, 3, 3, 5, 2, 31, 2, 2, 3, 2, 3, 3, 2, 3, 37, 29, 3, 7, 5, 5, 13, 2, 23, 31, 5, 3, 7, 7, 2, 7, 29, 29, 3, 5, 2, 13, 17, 2, 3, 2, 5, 3, 11, 3, 19, 11, 2, 37, 7, 5] (by omega) rfl
+private lemma chunk334 : Q 33451 33551 :=
+  checkOddWits_sound 33451 [3, 5, 29, 13, 7, 53, 13, 7, 5, 7, 23, 2, 37, 2, 11, 3, 7, 2, 37, 17, 11, 3, 2, 5, 19, 5, 2, 19, 13, 2, 3, 7, 11, 3, 2, 29, 43, 7, 3, 19, 13, 5, 7, 2, 17, 61, 5, 2, 43, 2] (by omega) rfl
+private lemma chunk335 : Q 33551 33651 :=
+  checkOddWits_sound 33551 [41, 3, 19, 3, 7, 5, 2, 13, 11, 5, 3, 5, 11, 7, 2, 11, 13, 2, 3, 7, 11, 2, 31, 2, 47, 3, 2, 2, 13, 5, 3, 3, 2, 2, 7, 5, 3, 3, 5, 2, 19, 2, 2, 3, 2, 3, 3, 2, 3, 37] (by omega) rfl
+private lemma chunk336 : Q 33651 33751 :=
+  checkOddWits_sound 33651 [11, 2, 7, 2, 5, 3, 2, 3, 13, 5, 3, 7, 7, 5, 7, 5, 17, 7, 5, 11, 13, 7, 2, 7, 17, 11, 3, 11, 11, 31, 11, 17, 19, 11, 2, 13, 13, 11, 3, 2, 23, 13, 7, 2, 19, 13, 5, 3, 23, 17] (by omega) rfl
+private lemma chunk337 : Q 33751 33851 :=
+  checkOddWits_sound 33751 [13, 5, 2, 37, 7, 5, 3, 2, 2, 7, 19, 2, 3, 7, 5, 3, 2, 2, 73, 2, 3, 3, 7, 3, 19, 11, 23, 7, 2, 5, 31, 2, 3, 13, 29, 3, 7, 2, 2, 7, 5, 3, 3, 5, 11, 61, 2, 2, 7, 5] (by omega) rfl
+private lemma chunk338 : Q 33851 33951 :=
+  checkOddWits_sound 33851 [3, 3, 11, 11, 37, 11, 23, 7, 2, 5, 13, 2, 3, 13, 2, 3, 7, 7, 2, 31, 5, 17, 3, 5, 11, 13, 5, 2, 7, 2, 5, 3, 11, 3, 7, 19, 23, 19, 2, 5, 13, 5, 3, 37, 2, 23, 19, 7, 2, 7] (by omega) rfl
+private lemma chunk339 : Q 33951 34051 :=
+  checkOddWits_sound 33951 [5, 2, 3, 2, 11, 3, 5, 3, 7, 31, 5, 43, 13, 2, 7, 5, 2, 3, 7, 29, 3, 7, 23, 7, 11, 5, 19, 29, 5, 19, 11, 2, 13, 7, 11, 3, 7, 11, 13, 11, 41, 109, 2, 5, 31, 13, 3, 13, 2, 2] (by omega) rfl
+private lemma chunk340 : Q 34051 34151 :=
+  checkOddWits_sound 34051 [61, 7, 2, 3, 5, 29, 3, 13, 17, 37, 5, 2, 7, 2, 5, 3, 19, 3, 7, 7, 59, 19, 7, 5, 31, 5, 17, 31, 11, 59, 31, 7, 23, 7, 11, 11, 13, 23, 11, 61, 71, 17, 13, 13, 2, 31, 2, 2, 3, 11] (by omega) rfl
+private lemma chunk341 : Q 34151 34251 :=
+  checkOddWits_sound 34151 [3, 3, 17, 2, 31, 13, 2, 3, 5, 5, 3, 2, 2, 67, 7, 3, 3, 7, 2, 31, 19, 17, 3, 5, 2, 43, 7, 47, 3, 19, 5, 7, 7, 11, 37, 41, 5, 73, 2, 2, 13, 2, 3, 3, 7, 3, 157, 11, 2, 67] (by omega) rfl
+private lemma chunk342 : Q 34251 34351 :=
+  checkOddWits_sound 34251 [5, 5, 3, 5, 11, 13, 13, 17, 7, 2, 5, 7, 2, 2, 19, 19, 2, 3, 7, 2, 3, 5, 17, 3, 2, 5, 67, 11, 3, 7, 19, 2, 7, 2, 2, 3, 5, 3, 3, 2, 23, 67, 2, 3, 7, 5, 2, 61, 11, 11] (by omega) rfl
+private lemma chunk343 : Q 34351 34451 :=
+  checkOddWits_sound 34351 [3, 2, 11, 7, 5, 3, 13, 13, 2, 7, 11, 29, 3, 2, 29, 61, 2, 2, 13, 11, 3, 3, 17, 2, 61, 5, 17, 3, 5, 5, 19, 19, 11, 7, 2, 5, 7, 7, 3, 61, 13, 17, 19, 2, 11, 13, 5, 2, 67, 11] (by omega) rfl
+private lemma chunk344 : Q 34451 34551 :=
+  checkOddWits_sound 34451 [23, 3, 2, 11, 7, 5, 3, 13, 23, 5, 13, 2, 41, 7, 5, 3, 79, 2, 2, 19, 11, 3, 3, 5, 2, 31, 2, 17, 3, 5, 3, 7, 2, 2, 19, 19, 3, 3, 2, 2, 31, 13, 2, 3, 5, 5, 3, 11, 47, 31] (by omega) rfl
+private lemma chunk345 : Q 34551 34651 :=
+  checkOddWits_sound 34551 [5, 2, 7, 7, 2, 3, 37, 2, 3, 7, 11, 3, 7, 5, 37, 19, 5, 31, 11, 5, 13, 7, 41, 37, 2, 11, 13, 2, 2, 19, 41, 3, 3, 13, 2, 19, 2, 11, 3, 2, 3, 37, 17, 3, 7, 13, 5, 7, 2, 17] (by omega) rfl
+private lemma chunk346 : Q 34651 34751 :=
+  checkOddWits_sound 34651 [19, 5, 3, 37, 7, 29, 7, 2, 2, 7, 5, 3, 3, 11, 11, 43, 2, 17, 7, 2, 3, 13, 2, 3, 37, 11, 2, 7, 5, 2, 3, 5, 29, 3, 2, 23, 7, 17, 3, 7, 29, 5, 7, 2, 11, 19, 5, 2, 31, 7] (by omega) rfl
+private lemma chunk347 : Q 34751 34851 :=
+  checkOddWits_sound 34751 [29, 3, 2, 41, 7, 5, 2, 19, 11, 5, 3, 2, 2, 7, 2, 3, 3, 7, 3, 61, 11, 53, 7, 2, 5, 19, 5, 3, 13, 11, 41, 7, 7, 11, 7, 5, 2, 13, 11, 17, 3, 13, 2, 7, 17, 41, 3, 11, 5, 61] (by omega) rfl
+private lemma chunk348 : Q 34851 34951 :=
+  checkOddWits_sound 34851 [11, 53, 19, 2, 2, 13, 2, 2, 3, 11, 3, 3, 7, 23, 31, 5, 5, 13, 2, 5, 19, 2, 3, 7, 2, 3, 7, 7, 3, 19, 5, 2, 19, 5, 29, 3, 5, 29, 7, 2, 11, 7, 2, 3, 7, 23, 3, 13, 13, 71] (by omega) rfl
+private lemma chunk349 : Q 34951 35051 :=
+  checkOddWits_sound 34951 [13, 5, 2, 43, 5, 29, 3, 2, 47, 7, 11, 3, 7, 2, 2, 13, 17, 3, 3, 5, 23, 19, 7, 2, 19, 5, 5, 3, 11, 59, 31, 17, 41, 7, 7, 5, 13, 23, 11, 19, 23, 17, 19, 7, 2, 73, 2, 83, 3, 11] (by omega) rfl
+private lemma chunk350 : Q 35051 35151 :=
+  checkOddWits_sound 35051 [3, 13, 17, 41, 37, 23, 5, 13, 2, 2, 19, 29, 2, 3, 7, 23, 3, 2, 41, 31, 5, 3, 31, 2, 2, 19, 23, 2, 3, 5, 11, 3, 2, 17, 31, 5, 2, 7, 2, 5, 3, 2, 3, 7, 5, 3, 37, 2, 5, 67] (by omega) rfl
+private lemma chunk351 : Q 35151 35251 :=
+  checkOddWits_sound 35151 [5, 3, 7, 2, 17, 31, 7, 2, 7, 2, 11, 3, 2, 3, 19, 5, 3, 7, 2, 5, 43, 5, 3, 7, 5, 59, 13, 7, 23, 7, 5, 29, 7, 2, 17, 13, 47, 3, 7, 11, 53, 13, 17, 2, 67, 5, 2, 3, 11, 89] (by omega) rfl
+private lemma chunk352 : Q 35251 35351 :=
+  checkOddWits_sound 35251 [3, 13, 29, 7, 11, 5, 13, 17, 2, 19, 31, 2, 3, 7, 59, 3, 2, 17, 73, 11, 3, 19, 2, 2, 31, 19, 3, 3, 2, 11, 19, 7, 3, 31, 5, 5, 7, 13, 2, 31, 5, 2, 3, 7, 2, 3, 2, 11, 3, 29] (by omega) rfl
+private lemma chunk353 : Q 35351 35451 :=
+  checkOddWits_sound 35351 [3, 19, 2, 5, 31, 13, 3, 31, 5, 2, 13, 7, 71, 3, 2, 29, 7, 13, 3, 31, 29, 5, 7, 2, 11, 31, 5, 3, 31, 2, 11, 37, 11, 2, 7, 5, 2, 3, 11, 47, 3, 5, 2, 7, 2, 5, 3, 37, 3, 7] (by omega) rfl
+private lemma chunk354 : Q 35451 35551 :=
+  checkOddWits_sound 35451 [11, 2, 37, 7, 5, 3, 2, 2, 13, 11, 3, 3, 7, 2, 7, 11, 29, 3, 5, 5, 19, 7, 11, 13, 17, 5, 7, 7, 2, 79, 11, 29, 3, 7, 89, 109, 2, 2, 13, 17, 3, 3, 11, 2, 31, 13, 2, 3, 2, 2] (by omega) rfl
+private lemma chunk355 : Q 35551 35651 :=
+  checkOddWits_sound 35551 [3, 2, 3, 3, 2, 3, 7, 7, 3, 61, 5, 5, 19, 5, 11, 79, 5, 2, 7, 2, 23, 3, 11, 3, 7, 19, 23, 61, 2, 2, 13, 2, 3, 3, 2, 3, 37, 7, 3, 7, 5, 2, 13, 5, 29, 3, 5, 17, 7, 7] (by omega) rfl
+private lemma chunk356 : Q 35651 35751 :=
+  checkOddWits_sound 35651 [29, 7, 29, 5, 7, 11, 17, 67, 17, 17, 31, 7, 23, 13, 11, 11, 19, 11, 2, 19, 11, 2, 3, 13, 47, 3, 37, 11, 13, 17, 5, 73, 23, 5, 37, 13, 29, 19, 7, 17, 79, 7, 41, 43, 17, 29, 19, 2, 2, 19] (by omega) rfl
+private lemma chunk357 : Q 35751 35851 :=
+  checkOddWits_sound 35751 [41, 3, 3, 23, 11, 79, 2, 11, 43, 2, 3, 79, 2, 3, 31, 13, 3, 7, 2, 41, 31, 5, 3, 127, 5, 23, 7, 29, 17, 7, 5, 2, 7, 2, 2, 3, 19, 2, 3, 19, 53, 3, 11, 5, 31, 5, 5, 31, 2, 5] (by omega) rfl
+private lemma chunk358 : Q 35851 35951 :=
+  checkOddWits_sound 35851 [13, 2, 2, 7, 7, 3, 3, 7, 2, 37, 5, 53, 3, 5, 2, 19, 17, 2, 3, 11, 5, 3, 2, 11, 19, 13, 3, 13, 7, 5, 19, 2, 2, 43, 5, 3, 3, 7, 2, 67, 23, 17, 3, 5, 2, 13, 13, 17, 3, 2] (by omega) rfl
+private lemma chunk359 : Q 35951 36051 :=
+  checkOddWits_sound 35951 [5, 7, 7, 3, 67, 19, 5, 73, 2, 47, 79, 5, 3, 31, 2, 23, 13, 2, 3, 7, 5, 2, 31, 53, 2, 3, 5, 17, 3, 2, 11, 79, 2, 3, 7, 11, 2, 7, 2, 2, 3, 2, 3, 3, 5, 3, 37, 31, 5, 7] (by omega) rfl
+private lemma chunk360 : Q 36051 36151 :=
+  checkOddWits_sound 36051 [5, 2, 7, 5, 17, 3, 7, 11, 7, 7, 11, 7, 19, 2, 31, 11, 2, 3, 11, 2, 3, 7, 11, 3, 2, 5, 13, 11, 3, 67, 13, 2, 13, 7, 17, 3, 2, 2, 31, 7, 3, 3, 17, 5, 7, 13, 17, 19, 2, 5] (by omega) rfl
+private lemma chunk361 : Q 36151 36251 :=
+  checkOddWits_sound 36151 [19, 2, 3, 73, 19, 3, 7, 7, 2, 19, 5, 17, 3, 2, 41, 31, 23, 3, 7, 19, 5, 7, 11, 11, 31, 5, 2, 79, 2, 17, 3, 13, 3, 7, 11, 23, 43, 2, 5, 37, 5, 2, 13, 83, 11, 3, 7, 2, 7, 5] (by omega) rfl
+private lemma chunk362 : Q 36251 36351 :=
+  checkOddWits_sound 36251 [23, 3, 13, 2, 19, 19, 53, 3, 2, 5, 103, 7, 3, 43, 2, 5, 19, 2, 3, 19, 5, 2, 13, 7, 29, 3, 5, 11, 7, 2, 41, 13, 2, 3, 7, 13, 2, 7, 17, 2, 3, 5, 2, 3, 5, 29, 3, 13, 5, 7] (by omega) rfl
+private lemma chunk363 : Q 36351 36451 :=
+  checkOddWits_sound 36351 [11, 5, 7, 2, 2, 19, 7, 3, 3, 2, 23, 13, 7, 3, 31, 5, 5, 31, 11, 2, 79, 5, 11, 3, 2, 11, 13, 2, 3, 7, 13, 3, 19, 13, 29, 19, 5, 23, 37, 5, 11, 37, 17, 41, 7, 11, 17, 7, 13, 2] (by omega) rfl
+private lemma chunk364 : Q 36451 36551 :=
+  checkOddWits_sound 36451 [19, 23, 17, 3, 19, 11, 73, 19, 2, 67, 11, 2, 3, 11, 17, 3, 2, 2, 13, 2, 3, 3, 2, 3, 31, 29, 3, 19, 5, 2, 31, 2, 41, 3, 5, 3, 7, 7, 23, 7, 29, 5, 7, 5, 2, 19, 2, 2, 3, 7] (by omega) rfl
+private lemma chunk365 : Q 36551 36651 :=
+  checkOddWits_sound 36551 [3, 3, 11, 2, 37, 11, 5, 3, 2, 5, 13, 13, 2, 13, 2, 5, 3, 7, 2, 31, 5, 17, 3, 7, 2, 13, 2, 17, 3, 17, 3, 43, 2, 11, 7, 19, 2, 19, 5, 11, 3, 13, 23, 31, 5, 23, 7, 2, 5, 19] (by omega) rfl
+private lemma chunk366 : Q 36651 36751 :=
+  checkOddWits_sound 36651 [11, 2, 7, 23, 2, 3, 7, 17, 3, 2, 11, 67, 11, 3, 19, 19, 5, 7, 2, 29, 13, 2, 3, 43, 2, 3, 13, 29, 2, 7, 5, 2, 3, 5, 17, 3, 5, 2, 7, 2, 5, 3, 17, 2, 7, 11, 17, 3, 7, 5] (by omega) rfl
+private lemma chunk367 : Q 36751 36851 :=
+  checkOddWits_sound 36751 [19, 5, 2, 13, 11, 5, 3, 2, 23, 7, 11, 3, 13, 2, 5, 13, 2, 3, 13, 5, 3, 37, 2, 2, 31, 5, 2, 3, 2, 2, 3, 13, 3, 3, 5, 5, 7, 2, 5, 19, 5, 3, 7, 2, 29, 43, 7, 3, 7, 2] (by omega) rfl
+private lemma chunk368 : Q 36851 36951 :=
+  checkOddWits_sound 36851 [41, 13, 11, 3, 37, 5, 2, 7, 11, 11, 3, 2, 11, 7, 11, 3, 13, 13, 2, 7, 13, 2, 3, 5, 41, 3, 2, 23, 43, 11, 3, 7, 2, 2, 19, 11, 3, 3, 5, 2, 19, 7, 2, 3, 2, 5, 3, 2, 2, 37] (by omega) rfl
+private lemma chunk369 : Q 36951 37051 :=
+  checkOddWits_sound 36951 [13, 3, 3, 7, 2, 13, 2, 11, 3, 5, 3, 19, 7, 23, 7, 13, 5, 7, 5, 2, 13, 17, 2, 3, 7, 11, 3, 13, 11, 19, 11, 2, 31, 11, 2, 3, 13, 29, 3, 2, 11, 13, 2, 2, 19, 23, 3, 3, 13, 17] (by omega) rfl
+private lemma chunk370 : Q 37051 37151 :=
+  checkOddWits_sound 37051 [13, 5, 2, 31, 5, 5, 3, 2, 11, 7, 19, 2, 7, 2, 5, 3, 13, 3, 37, 5, 11, 43, 7, 5, 19, 5, 2, 7, 11, 11, 3, 2, 17, 7, 29, 3, 13, 13, 5, 37, 19, 2, 31, 5, 2, 3, 7, 11, 3, 11] (by omega) rfl
+private lemma chunk371 : Q 37151 37251 :=
+  checkOddWits_sound 37151 [29, 7, 2, 5, 61, 13, 3, 13, 31, 47, 19, 7, 2, 31, 5, 23, 3, 11, 2, 67, 13, 17, 3, 2, 5, 13, 23, 2, 67, 19, 5, 3, 2, 2, 37, 5, 3, 3, 7, 5, 43, 2, 29, 7, 2, 3, 13, 7, 3, 19] (by omega) rfl
+private lemma chunk372 : Q 37251 37351 :=
+  checkOddWits_sound 37251 [29, 17, 7, 5, 2, 31, 5, 59, 3, 2, 23, 7, 13, 3, 7, 23, 5, 13, 11, 2, 19, 2, 17, 3, 7, 3, 13, 11, 17, 7, 11, 5, 37, 5, 29, 13, 2, 2, 13, 2, 3, 3, 17, 2, 97, 11, 23, 3, 5, 5] (by omega) rfl
+private lemma chunk373 : Q 37351 37451 :=
+  checkOddWits_sound 37351 [19, 2, 2, 13, 17, 3, 3, 7, 41, 7, 29, 2, 19, 2, 2, 3, 23, 2, 3, 17, 29, 3, 2, 5, 79, 5, 3, 19, 23, 5, 13, 2, 41, 7, 5, 3, 67, 2, 11, 19, 29, 3, 7, 5, 2, 13, 13, 11, 3, 5] (by omega) rfl
+private lemma chunk374 : Q 37451 37551 :=
+  checkOddWits_sound 37451 [11, 7, 29, 2, 19, 13, 2, 3, 11, 59, 3, 13, 17, 37, 2, 5, 13, 11, 3, 19, 19, 17, 37, 7, 2, 13, 5, 2, 3, 2, 11, 3, 17, 2, 7, 19, 2, 3, 2, 5, 3, 2, 3, 61, 7, 3, 43, 2, 5, 7] (by omega) rfl
+private lemma chunk375 : Q 37551 37651 :=
+  checkOddWits_sound 37551 [5, 2, 31, 5, 17, 3, 2, 2, 7, 5, 3, 3, 19, 2, 79, 11, 2, 3, 2, 2, 3, 7, 2, 3, 11, 5, 3, 2, 2, 31, 5, 3, 3, 7, 5, 13, 2, 11, 7, 5, 3, 13, 2, 11, 109, 13, 3, 7, 5, 2] (by omega) rfl
+private lemma chunk376 : Q 37651 37751 :=
+  checkOddWits_sound 37651 [13, 13, 11, 3, 2, 11, 7, 2, 3, 19, 13, 2, 7, 11, 2, 3, 5, 17, 3, 5, 23, 13, 11, 5, 7, 19, 5, 7, 2, 2, 13, 7, 2, 3, 7, 11, 3, 17, 17, 79, 5, 2, 67, 11, 5, 3, 17, 11, 7, 7] (by omega) rfl
+private lemma chunk377 : Q 37751 37851 :=
+  checkOddWits_sound 37751 [11, 13, 7, 5, 19, 13, 2, 31, 13, 17, 3, 7, 23, 31, 11, 11, 73, 17, 5, 37, 23, 17, 13, 2, 2, 19, 7, 3, 3, 19, 29, 37, 2, 23, 31, 5, 3, 37, 2, 2, 79, 23, 3, 3, 5, 23, 19, 19, 2, 61] (by omega) rfl
+private lemma chunk378 : Q 37851 37951 :=
+  checkOddWits_sound 37851 [5, 5, 3, 37, 47, 43, 2, 29, 7, 2, 3, 43, 23, 2, 139, 29, 17, 3, 2, 29, 31, 5, 2, 31, 11, 5, 3, 2, 41, 7, 5, 2, 13, 7, 5, 3, 2, 29, 7, 5, 3, 19, 7, 5, 31, 11, 47, 7, 5, 11] (by omega) rfl
+private lemma chunk379 : Q 37951 38051 :=
+  checkOddWits_sound 37951 [13, 7, 47, 13, 11, 41, 7, 13, 2, 79, 41, 2, 3, 11, 2, 3, 2, 11, 3, 17, 3, 13, 11, 5, 19, 13, 2, 19, 2, 2, 3, 2, 3, 3, 7, 3, 7, 17, 2, 31, 5, 5, 3, 5, 11, 19, 7, 11, 7, 7] (by omega) rfl
+private lemma chunk380 : Q 38051 38151 :=
+  checkOddWits_sound 38051 [5, 7, 2, 53, 19, 13, 2, 67, 7, 2, 3, 23, 11, 3, 5, 11, 67, 2, 5, 97, 13, 3, 7, 13, 2, 13, 7, 59, 3, 5, 29, 73, 13, 53, 19, 29, 5, 7, 11, 2, 61, 17, 2, 3, 7, 11, 3, 19, 17, 19] (by omega) rfl
+private lemma chunk381 : Q 38151 38251 :=
+  checkOddWits_sound 38151 [13, 5, 31, 11, 5, 79, 19, 2, 37, 2, 11, 3, 7, 3, 61, 23, 2, 37, 13, 5, 3, 2, 23, 43, 2, 3, 37, 2, 3, 7, 31, 2, 31, 2, 17, 3, 5, 3, 67, 5, 23, 7, 2, 5, 7, 5, 3, 7, 2, 17] (by omega) rfl
+private lemma chunk382 : Q 38251 38351 :=
+  checkOddWits_sound 38251 [43, 2, 2, 7, 5, 3, 3, 11, 23, 61, 5, 47, 7, 2, 5, 13, 37, 3, 7, 2, 41, 7, 7, 2, 61, 5, 2, 3, 11, 101, 3, 5, 2, 7, 2, 5, 3, 11, 3, 7, 31, 2, 13, 2, 5, 3, 2, 2, 67, 2] (by omega) rfl
+private lemma chunk383 : Q 38351 38451 :=
+  checkOddWits_sound 38351 [3, 3, 7, 3, 7, 5, 47, 13, 2, 5, 19, 5, 3, 7, 37, 23, 7, 7, 2, 7, 5, 2, 3, 17, 29, 3, 13, 11, 7, 2, 5, 19, 11, 3, 97, 11, 17, 13, 7, 29, 13, 5, 17, 13, 11, 41, 67, 23, 2, 7] (by omega) rfl
+private lemma chunk384 : Q 38451 38551 :=
+  checkOddWits_sound 38451 [19, 17, 3, 17, 11, 109, 2, 2, 31, 2, 3, 3, 2, 2, 19, 11, 3, 3, 5, 5, 73, 5, 41, 13, 5, 5, 7, 7, 17, 7, 23, 17, 7, 2, 11, 31, 19, 3, 37, 17, 29, 37, 11, 11, 79, 5, 47, 19, 11, 11] (by omega) rfl
+private lemma chunk385 : Q 38551 38651 :=
+  checkOddWits_sound 38551 [13, 13, 23, 7, 2, 23, 13, 13, 3, 31, 61, 2, 31, 2, 71, 3, 2, 2, 97, 11, 3, 3, 17, 5, 7, 5, 29, 13, 5, 2, 19, 7, 23, 3, 2, 53, 7, 2, 2, 37, 11, 3, 3, 17, 59, 31, 5, 2, 13, 5] (by omega) rfl
+private lemma chunk386 : Q 38651 38751 :=
+  checkOddWits_sound 38651 [5, 3, 2, 11, 7, 13, 3, 7, 2, 2, 13, 13, 3, 3, 5, 11, 97, 2, 2, 37, 5, 2, 3, 11, 11, 3, 17, 17, 7, 2, 5, 13, 2, 3, 19, 19, 2, 7, 2, 2, 3, 5, 3, 3, 2, 11, 13, 2, 3, 7] (by omega) rfl
+private lemma chunk387 : Q 38751 38851 :=
+  checkOddWits_sound 38751 [5, 2, 7, 11, 11, 3, 2, 2, 7, 5, 3, 3, 13, 5, 7, 11, 2, 7, 5, 5, 3, 7, 11, 13, 2, 11, 7, 7, 2, 31, 11, 17, 3, 11, 2, 19, 5, 11, 3, 17, 5, 13, 11, 2, 7, 13, 5, 3, 7, 2] (by omega) rfl
+private lemma chunk388 : Q 38851 38951 :=
+  checkOddWits_sound 38851 [13, 13, 2, 3, 7, 5, 3, 17, 2, 67, 11, 5, 3, 2, 5, 19, 2, 3, 13, 2, 3, 79, 7, 3, 19, 5, 17, 37, 2, 11, 43, 5, 3, 7, 2, 11, 7, 13, 3, 7, 5, 2, 19, 2, 2, 3, 5, 3, 3, 2] (by omega) rfl
+private lemma chunk389 : Q 38951 39051 :=
+  checkOddWits_sound 38951 [23, 43, 11, 3, 7, 5, 5, 13, 23, 2, 13, 5, 2, 3, 7, 29, 3, 19, 2, 7, 11, 2, 3, 17, 5, 3, 17, 11, 13, 2, 5, 19, 7, 3, 19, 11, 23, 13, 7, 47, 31, 5, 2, 13, 2, 11, 3, 23, 3, 7] (by omega) rfl
+private lemma chunk390 : Q 39051 39151 :=
+  checkOddWits_sound 39051 [23, 17, 19, 2, 2, 103, 2, 3, 3, 17, 3, 19, 7, 41, 7, 5, 5, 19, 5, 17, 43, 29, 2, 7, 7, 23, 3, 2, 11, 31, 11, 2, 31, 23, 2, 3, 2, 47, 3, 2, 3, 79, 2, 3, 31, 59, 3, 7, 5, 2] (by omega) rfl
+private lemma chunk391 : Q 39151 39251 :=
+  checkOddWits_sound 39151 [13, 5, 2, 3, 5, 23, 3, 29, 11, 7, 19, 2, 7, 2, 2, 3, 13, 3, 3, 7, 11, 13, 7, 2, 19, 5, 5, 3, 2, 29, 13, 7, 2, 7, 7, 5, 3, 2, 11, 37, 5, 2, 43, 7, 5, 3, 2, 2, 7, 2] (by omega) rfl
+private lemma chunk392 : Q 39251 39351 :=
+  checkOddWits_sound 39251 [3, 3, 2, 2, 19, 13, 3, 3, 2, 5, 19, 5, 3, 43, 5, 5, 7, 7, 11, 7, 5, 17, 7, 7, 17, 79, 13, 11, 7, 2, 29, 13, 11, 2, 37, 11, 23, 3, 11, 2, 13, 2, 17, 3, 2, 3, 13, 13, 3, 7] (by omega) rfl
+private lemma chunk393 : Q 39351 39451 :=
+  checkOddWits_sound 39351 [19, 5, 13, 2, 2, 19, 5, 3, 3, 7, 29, 7, 2, 17, 7, 5, 2, 19, 2, 2, 3, 19, 3, 3, 2, 11, 19, 11, 3, 31, 5, 2, 7, 13, 47, 3, 5, 2, 7, 7, 11, 3, 2, 5, 7, 29, 3, 13, 11, 5] (by omega) rfl
+private lemma chunk394 : Q 39451 39551 :=
+  checkOddWits_sound 39451 [43, 7, 2, 31, 2, 11, 3, 7, 2, 19, 11, 29, 3, 2, 5, 31, 5, 3, 13, 31, 5, 19, 7, 11, 7, 5, 17, 37, 7, 17, 19, 13, 2, 7, 2, 53, 3, 2, 2, 37, 11, 3, 3, 2, 5, 31, 5, 3, 13, 5] (by omega) rfl
+private lemma chunk395 : Q 39551 39651 :=
+  checkOddWits_sound 39551 [5, 43, 7, 2, 7, 5, 53, 3, 2, 41, 19, 29, 3, 7, 2, 5, 43, 2, 3, 31, 5, 3, 19, 2, 11, 61, 5, 3, 7, 5, 59, 13, 13, 47, 7, 5, 2, 7, 23, 11, 3, 53, 2, 7, 2, 29, 3, 13, 2, 61] (by omega) rfl
+private lemma chunk396 : Q 39651 39751 :=
+  checkOddWits_sound 39651 [11, 53, 3, 11, 5, 19, 5, 53, 13, 11, 5, 13, 2, 17, 7, 59, 2, 13, 2, 47, 3, 19, 2, 61, 5, 41, 3, 17, 5, 31, 5, 59, 7, 17, 2, 19, 7, 2, 3, 61, 29, 3, 2, 41, 37, 29, 2, 67, 11, 2] (by omega) rfl
+private lemma chunk397 : Q 39751 39851 :=
+  checkOddWits_sound 39751 [3, 23, 11, 3, 5, 83, 13, 2, 5, 31, 13, 3, 7, 2, 41, 61, 7, 2, 43, 5, 11, 3, 2, 11, 31, 5, 3, 7, 2, 5, 19, 13, 2, 7, 5, 11, 3, 7, 41, 31, 5, 53, 7, 2, 5, 79, 2, 2, 7, 11] (by omega) rfl
+private lemma chunk398 : Q 39851 39951 :=
+  checkOddWits_sound 39851 [3, 3, 2, 2, 37, 5, 2, 3, 5, 5, 3, 2, 47, 7, 2, 3, 7, 2, 3, 97, 29, 2, 7, 5, 2, 3, 2, 17, 3, 5, 3, 7, 11, 2, 7, 19, 5, 3, 5, 11, 13, 7, 11, 97, 7, 5, 7, 2, 41, 61] (by omega) rfl
+private lemma chunk399 : Q 39951 40003 :=
+  checkOddWits_sound 39951 [11, 2, 37, 7, 29, 3, 17, 11, 13, 2, 11, 13, 11, 3, 19, 13, 17, 7, 2, 11, 13, 5, 2, 31, 2, 29] (by omega) rfl
 
 theorem OMA.solution : OMA.R_oeis_a223174_R1.H1 := by
   intro m hodd h17 h25 h49 hhi
-  have hm_odd : m % 2 = 1 := Nat.odd_iff.mp hodd
+  have hm_odd : m % 2 = 1 := odd_iff.1 hodd
   if h51 : m < 51 then
     have hsm : m = 19 ∨ m = 21 ∨ m = 23 ∨ m = 27 ∨ m = 29 ∨ m = 31 ∨ m = 33 ∨ m = 35 ∨ m = 37 ∨ m = 39 ∨ m = 41 ∨ m = 43 ∨ m = 45 ∨ m = 47 := by omega
     rcases hsm with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    · exact ⟨3, 2, by norm_num, by norm_num, rfl⟩
-    · exact ⟨5, 2, by norm_num, by norm_num, rfl⟩
-    · exact ⟨7, 2, by norm_num, by norm_num, rfl⟩
-    · exact ⟨11, 2, by norm_num, by norm_num, rfl⟩
-    · exact ⟨13, 2, by norm_num, by norm_num, rfl⟩
-    · exact ⟨7, 3, by norm_num, by norm_num, rfl⟩
-    · exact ⟨17, 2, by norm_num, by norm_num, rfl⟩
-    · exact ⟨19, 2, by norm_num, by norm_num, rfl⟩
-    · exact ⟨13, 3, by norm_num, by norm_num, rfl⟩
-    · exact ⟨23, 2, by norm_num, by norm_num, rfl⟩
-    · exact ⟨17, 3, by norm_num, by norm_num, rfl⟩
-    · exact ⟨19, 3, by norm_num, by norm_num, rfl⟩
-    · exact ⟨29, 2, by norm_num, by norm_num, rfl⟩
-    · exact ⟨31, 2, by norm_num, by norm_num, rfl⟩
+    exacts [⟨3, 2, by norm_num, by norm_num, rfl⟩, ⟨5, 2, by norm_num, by norm_num, rfl⟩, ⟨7, 2, by norm_num, by norm_num, rfl⟩, ⟨11, 2, by norm_num, by norm_num, rfl⟩, ⟨13, 2, by norm_num, by norm_num, rfl⟩, ⟨7, 3, by norm_num, by norm_num, rfl⟩, ⟨17, 2, by norm_num, by norm_num, rfl⟩, ⟨19, 2, by norm_num, by norm_num, rfl⟩, ⟨13, 3, by norm_num, by norm_num, rfl⟩, ⟨23, 2, by norm_num, by norm_num, rfl⟩, ⟨17, 3, by norm_num, by norm_num, rfl⟩, ⟨19, 3, by norm_num, by norm_num, rfl⟩, ⟨29, 2, by norm_num, by norm_num, rfl⟩, ⟨31, 2, by norm_num, by norm_num, rfl⟩]
   else
     if hb1 : m < 20051 then
       if hb2 : m < 10051 then
