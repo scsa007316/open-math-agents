@@ -1,4 +1,5 @@
 import OMAStatements.S_oeis_a221516
+open Nat (lt_succ_of_le)
 
 namespace OMA.S_oeis_a221516
 
@@ -38,11 +39,7 @@ theorem good_iff (x : Fin 5 → ℕ) : good x ↔
   · rintro ⟨h12, h01, h43⟩ i
     unfold bad at *
     fin_cases i
-    · grind
-    · grind
-    · grind
-    · grind
-    · grind
+    all_goals grind
 
 /-- The tuples of a good array with values in 0..n, starting with 0: the middle values and the two arms. -/
 def T (n : ℕ) : Finset ((ℕ × ℕ × ℕ) × ℕ) :=
@@ -66,16 +63,16 @@ theorem ψ_inj : Function.Injective ψ := by
 theorem set_eq (n : ℕ) :
     {x : Fin 5 → ℕ | x 0 = 0 ∧ (∀ i, x i ≤ n) ∧ good x} = ψ '' (T n : Set _) := by
   ext x
-  simp only [Set.mem_setOf_eq, Set.mem_image, Finset.mem_coe, T, Finset.mem_filter,
-    Finset.mem_product, Finset.mem_range]
+  simp only [Set.mem_setOf_eq, Set.mem_image, mem_coe, T, mem_filter,
+    mem_product, mem_range]
   constructor
   · rintro ⟨h0, hb, hg⟩
     rw [good_iff, h0] at hg
     refine ⟨((x 1, x 2, x 3), x 4), ⟨⟨⟨?_, ?_, ?_⟩, ?_⟩, hg⟩, ?_⟩
-    · exact Nat.lt_succ_of_le (hb 1)
-    · exact Nat.lt_succ_of_le (hb 2)
-    · exact Nat.lt_succ_of_le (hb 3)
-    · exact Nat.lt_succ_of_le (hb 4)
+    · exact lt_succ_of_le (hb 1)
+    · exact lt_succ_of_le (hb 2)
+    · exact lt_succ_of_le (hb 3)
+    · exact lt_succ_of_le (hb 4)
     · funext i
       fin_cases i
       · exact h0.symm
@@ -240,29 +237,20 @@ theorem a_big (m : ℕ) : (a (m + 5) : ℤ) = ((m + 5 : ℕ) : ℤ) ^ 4 - ((m + 
   push_cast
   ring
 
-theorem small1 : (a 1 : ℤ) = 0 := by
-  rw [a_sum]
-  simp only [sum_range_succ, sum_range_zero]
-  simp (disch := omega) only [D_val, f_val, F_val, gz_val, G_val, E_val, if_pos, if_neg]
-  norm_num
+theorem ckm1 (ν0 ν1 : _) (h : (a ν0 : ℤ) = ν1 := by
+    rw [a_sum]
+    simp only [sum_range_succ, sum_range_zero]
+    simp (disch := omega) only [D_val, f_val, F_val, gz_val, G_val, E_val, if_pos, if_neg]
+    norm_num) :
+    (a ν0 : ℤ) = ν1 := h
 
-theorem small2 : (a 2 : ℤ) = 3 := by
-  rw [a_sum]
-  simp only [sum_range_succ, sum_range_zero]
-  simp (disch := omega) only [D_val, f_val, F_val, gz_val, G_val, E_val, if_pos, if_neg]
-  norm_num
+def small1 := ckm1 1 0
 
-theorem small3 : (a 3 : ℤ) = 30 := by
-  rw [a_sum]
-  simp only [sum_range_succ, sum_range_zero]
-  simp (disch := omega) only [D_val, f_val, F_val, gz_val, G_val, E_val, if_pos, if_neg]
-  norm_num
+def small2 := ckm1 2 3
 
-theorem small4 : (a 4 : ℤ) = 130 := by
-  rw [a_sum]
-  simp only [sum_range_succ, sum_range_zero]
-  simp (disch := omega) only [D_val, f_val, F_val, gz_val, G_val, E_val, if_pos, if_neg]
-  norm_num
+def small3 := ckm1 3 30
+
+def small4 := ckm1 4 130
 
 /-- The closed form for n >= 4 (Hardin's empirical polynomial). -/
 theorem a_poly (n : ℕ) (hn : 4 ≤ n) : (a n : ℤ) = (n : ℤ) ^ 4 - (n : ℤ) ^ 3 - 10 * (n : ℤ) ^ 2 + 33 * (n : ℤ) - 34 := by
@@ -303,14 +291,14 @@ theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * (1 - X
   ext n
   have hc : ∀ k, coeff k A = if k = 0 then (0 : ℤ) else a k := fun k => by rw [hA, coeff_mk]
   simp only [map_add, map_sub, coeff_C_mul, coeff_mul_C, coeff_X_pow, coeff_mul_X_pow', hc]
-  have v1 : a 1 = 0 := by exact_mod_cast small1
-  have v2 : a 2 = 3 := by exact_mod_cast small2
-  have v3 : a 3 = 30 := by exact_mod_cast small3
-  have v4 : a 4 = 130 := by exact_mod_cast small4
-  have v5 : a 5 = 381 := val 5 _ (by norm_num) (by norm_num)
-  have v6 : a 6 = 884 := val 6 _ (by norm_num) (by norm_num)
-  have v7 : a 7 = 1765 := val 7 _ (by norm_num) (by norm_num)
-  have v8 : a 8 = 3174 := val 8 _ (by norm_num) (by norm_num)
+  have v1 : a 1 = 0 := mod_cast small1
+  have v2 : a 2 = 3 := mod_cast small2
+  have v3 : a 3 = 30 := mod_cast small3
+  have v4 : a 4 = 130 := mod_cast small4
+  have v5 : a 5 = 381 := val 5 _ (by norm_num) rfl
+  have v6 : a 6 = 884 := val 6 _ (by norm_num) rfl
+  have v7 : a 7 = 1765 := val 7 _ (by norm_num) rfl
+  have v8 : a 8 = 3174 := val 8 _ (by norm_num) rfl
   rcases Nat.lt_or_ge n 9 with hn | hn
   · interval_cases n <;> simp [ v1, v2, v3, v4, v5, v6, v7, v8]
   · obtain ⟨q, rfl⟩ : ∃ q, n = q + 9 := ⟨n - 9, by omega⟩

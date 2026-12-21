@@ -14,6 +14,9 @@ import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
+open Bool (and_eq_true false_eq_true not_eq_true' or_eq_true)
+open List (Forall₂ all_eq_true append_assoc append_nil length_cons length_eq_zero_iff map_append map_id mem_append_left mem_append_right mem_toFinset nodup_append nodup_cons pairwise_append prod_append rel_append take_append_drop)
+open Nat (Deficient abundancyIndex add_sub_of_le cast_add cast_mul cast_sub cast_sum dvd_one dvd_prime le_of_dvd mem_divisors mem_properDivisors succ_le_succ sum_divisors_eq_sum_properDivisors_add_self sum_divisors_prime_pow)
 
 namespace OddWeirdSubproblems
 
@@ -61,20 +64,20 @@ def tailUpper : ℕ → ℕ → ℚ
 
 theorem index_le_limitingIndex {p e : ℕ} (hp : 1 < p) :
     index p e ≤ limitingIndex p := by
-  have hpq : (1 : ℚ) < p := by exact_mod_cast hp
+  have hpq : (1 : ℚ) < p := mod_cast hp
   have hpow : (0 : ℚ) < (p : ℚ) ^ e := pow_pos (by linarith) _
   unfold index limitingIndex
   rw [powerSum_eq_sum]
   push_cast
-  rw [div_le_div_iff₀ hpow (sub_pos.mpr hpq), geom_sum_mul, pow_succ]
+  rw [div_le_div_iff₀ hpow (sub_pos.2 hpq), geom_sum_mul, pow_succ]
   linarith
 
 theorem limitingIndex_antitone {p q : ℕ} (hp : 1 < p) (hpq : p ≤ q) :
     limitingIndex q ≤ limitingIndex p := by
-  have hp' : (1 : ℚ) < p := by exact_mod_cast hp
-  have hpq' : (p : ℚ) ≤ q := by exact_mod_cast hpq
+  have hp' : (1 : ℚ) < p := mod_cast hp
+  have hpq' : (p : ℚ) ≤ q := mod_cast hpq
   unfold limitingIndex
-  rw [div_le_div_iff₀ (sub_pos.mpr (hp'.trans_le hpq')) (sub_pos.mpr hp')]
+  rw [div_le_div_iff₀ (sub_pos.2 (hp'.trans_le hpq')) (sub_pos.2 hp')]
   nlinarith
 
 theorem slot_index_le {s : Slot} {x : ℕ × ℕ} (h : s.Fits x) :
@@ -87,8 +90,8 @@ theorem slot_index_le {s : Slot} {x : ℕ × ℕ} (h : s.Fits x) :
 theorem index_nonneg (p e : ℕ) : 0 ≤ index p e := by unfold index; positivity
 
 theorem limitingIndex_nonneg {p : ℕ} (hp : 1 < p) : 0 ≤ limitingIndex p := by
-  have hp' : (1 : ℚ) < p := by exact_mod_cast hp
-  exact div_nonneg (by positivity) (sub_nonneg.mpr hp'.le)
+  have hp' : (1 : ℚ) < p := mod_cast hp
+  exact div_nonneg (by positivity) (sub_nonneg.2 hp'.le)
 
 theorem coordinate_index_eq (xs : Coordinates) :
     (xs.map fun x => index x.1 x.2).prod = (divisorSum xs : ℚ) / (number xs : ℚ) := by
@@ -97,7 +100,7 @@ theorem coordinate_index_eq (xs : Coordinates) :
   | cons x xs ih =>
     rcases x with ⟨p, e⟩
     simp only [List.map_cons, List.prod_cons, ih]
-    simp only [index, divisorSum, number, List.map_cons, List.prod_cons, Nat.cast_mul,
+    simp only [index, divisorSum, number, List.map_cons, List.prod_cons, cast_mul,
       Nat.cast_pow, div_mul_div_comm]
 
 theorem coordinate_prod_nonneg (xs : Coordinates) :
@@ -107,7 +110,7 @@ theorem coordinate_prod_nonneg (xs : Coordinates) :
   | cons x xs ih => exact mul_nonneg (index_nonneg _ _) ih
 
 theorem slot_prod_upper {ss : List Slot} {xs : Coordinates}
-    (h : List.Forall₂ Slot.Fits ss xs) :
+    (h : Forall₂ Slot.Fits ss xs) :
     (xs.map fun x => index x.1 x.2).prod ≤ (ss.map Slot.upper).prod := by
   induction h with
   | nil => simp
@@ -123,11 +126,11 @@ theorem number_cons (x : ℕ × ℕ) (xs : Coordinates) :
     number (x :: xs) = x.1 ^ x.2 * number xs := rfl
 
 theorem number_append (xs ys : Coordinates) : number (xs ++ ys) = number xs * number ys := by
-  simp [number, List.prod_append]
+  simp [number, prod_append]
 
 theorem divisorSum_append (xs ys : Coordinates) :
     divisorSum (xs ++ ys) = divisorSum xs * divisorSum ys := by
-  simp [divisorSum, List.prod_append]
+  simp [divisorSum, prod_append]
 
 theorem number_pos {xs : Coordinates} (h : ∀ x ∈ xs, Nat.Prime x.1) : 0 < number xs := by
   induction xs with
@@ -143,12 +146,12 @@ theorem divisorSum_eq {xs : Coordinates} (hs : PrimeCoordinates xs) :
   | nil => decide
   | cons x xs ih =>
     obtain ⟨hp, hlt⟩ := hs
-    obtain ⟨horder, htail⟩ := List.pairwise_cons.mp hlt
+    obtain ⟨horder, htail⟩ := List.pairwise_cons.1 hlt
     have hp' : ∀ y ∈ xs, Nat.Prime y.1 := fun y hy => hp y (List.mem_cons_of_mem _ hy)
     have hcop : (x.1 ^ x.2).Coprime (number xs) := by
-      apply Nat.coprime_list_prod_right_iff.mpr
+      apply Nat.coprime_list_prod_right_iff.2
       intro m hm
-      obtain ⟨y, hy, rfl⟩ := List.mem_map.mp hm
+      obtain ⟨y, hy, rfl⟩ := List.mem_map.1 hm
       exact Nat.coprime_pow_primes _ _ (hp x (by simp)) (hp' y hy) (horder y hy).ne
     rw [number_cons, hcop.sum_divisors_mul, ← ih ⟨hp', htail⟩,
       ← ArithmeticFunction.sigma_one_apply, ArithmeticFunction.sigma_one_apply_prime_pow (hp x (by simp))]
@@ -157,8 +160,8 @@ theorem divisorSum_eq {xs : Coordinates} (hs : PrimeCoordinates xs) :
 
 theorem deficient_iff_divisorSum_lt {xs : Coordinates} (hs : PrimeCoordinates xs) :
     (number xs).Deficient ↔ divisorSum xs < 2 * number xs := by
-  rw [divisorSum_eq hs, Nat.sum_divisors_eq_sum_properDivisors_add_self]
-  unfold Nat.Deficient
+  rw [divisorSum_eq hs, sum_divisors_eq_sum_properDivisors_add_self]
+  unfold Deficient
   omega
 
 theorem slot_fits_split {s : Slot} {x : ℕ × ℕ} (h : s.Fits x) (hf : s.fixed = false) :
@@ -168,7 +171,7 @@ theorem slot_fits_split {s : Slot} {x : ℕ × ℕ} (h : s.Fits x) (hf : s.fixed
   · exact Or.inl ⟨hp, hq, he, fun _ => eq⟩
   · exact Or.inr ⟨hp, hq, by dsimp; omega, by simp [hf]⟩
 
-theorem minimum_dvd {ss : List Slot} {xs : Coordinates} (h : List.Forall₂ Slot.Fits ss xs) :
+theorem minimum_dvd {ss : List Slot} {xs : Coordinates} (h : Forall₂ Slot.Fits ss xs) :
     number (ss.map Slot.minimum) ∣ number xs := by
   induction h with
   | nil => exact dvd_rfl
@@ -177,23 +180,23 @@ theorem minimum_dvd {ss : List Slot} {xs : Coordinates} (h : List.Forall₂ Slot
     exact Nat.mul_dvd_mul (pow_dvd_pow _ hfit.2.2.1) ih
 
 theorem exists_fit_of_mem {s : Slot} {ss : List Slot} {xs : Coordinates}
-    (h : List.Forall₂ Slot.Fits ss xs) (hm : s ∈ ss) : ∃ x ∈ xs, s.Fits x := by
+    (h : Forall₂ Slot.Fits ss xs) (hm : s ∈ ss) : ∃ x ∈ xs, s.Fits x := by
   induction h with
   | nil => simp at hm
   | @cons t x ts xs hfit ht ih =>
-    rcases List.mem_cons.mp hm with rfl | hm
+    rcases List.mem_cons.1 hm with rfl | hm
     · exact ⟨x, by simp, hfit⟩
     · obtain ⟨y, hy, hsy⟩ := ih hm
       exact ⟨y, List.mem_cons_of_mem _ hy, hsy⟩
 
 theorem minimum_valid {ss : List Slot} {xs : Coordinates}
-    (h : List.Forall₂ Slot.Fits ss xs) (hxs : PrimeCoordinates xs) :
+    (h : Forall₂ Slot.Fits ss xs) (hxs : PrimeCoordinates xs) :
     PrimeCoordinates (ss.map Slot.minimum) := by
   induction h with
   | nil => simp [PrimeCoordinates]
   | @cons s x ss xs hfit ht ih =>
     obtain ⟨hp, hpw⟩ := hxs
-    obtain ⟨horder, htail⟩ := List.pairwise_cons.mp hpw
+    obtain ⟨horder, htail⟩ := List.pairwise_cons.1 hpw
     obtain ⟨htp, htw⟩ := ih ⟨fun y hy => hp y (List.mem_cons_of_mem _ hy), htail⟩
     constructor
     · simp only [List.map_cons, List.mem_cons, forall_eq_or_imp]
@@ -201,7 +204,7 @@ theorem minimum_valid {ss : List Slot} {xs : Coordinates}
     · simp only [List.map_cons, List.pairwise_cons]
       refine ⟨?_, htw⟩
       intro y hy
-      obtain ⟨t, htmem, rfl⟩ := List.mem_map.mp hy
+      obtain ⟨t, htmem, rfl⟩ := List.mem_map.1 hy
       obtain ⟨z, hzmem, hzfit⟩ := exists_fit_of_mem ht htmem
       simpa only [Slot.minimum, hfit.2.1, hzfit.2.1] using horder z hzmem
 
@@ -217,7 +220,7 @@ structure Box where
   remaining : ℕ
 
 def Box.Matches (b : Box) (xs ys : Coordinates) : Prop :=
-  List.Forall₂ Slot.Fits b.slots xs ∧ TailFits b.next ys ∧ ys.length = b.remaining
+  Forall₂ Slot.Fits b.slots xs ∧ TailFits b.next ys ∧ ys.length = b.remaining
 
 def Box.Closed (b : Box) : Prop :=
   ∀ xs ys, b.Matches xs ys → PrimeCoordinates (xs ++ ys) →
@@ -250,7 +253,7 @@ theorem Slot.upper_eq (s : Slot) (hp : 1 < s.prime) :
     s.upper = (s.upperNum : ℚ) / (s.upperDen : ℚ) := by
   cases hs : s.fixed
   · have h : 1 ≤ s.prime := by omega
-    simp [Slot.upper, Slot.upperNum, Slot.upperDen, hs, limitingIndex, Nat.cast_sub h]
+    simp [Slot.upper, Slot.upperNum, Slot.upperDen, hs, limitingIndex, cast_sub h]
   · simp [Slot.upper, Slot.upperNum, Slot.upperDen, hs, index]
 
 theorem slot_upper_eq {ss : List Slot} (h : ∀ s ∈ ss, 1 < s.prime) :
@@ -259,7 +262,7 @@ theorem slot_upper_eq {ss : List Slot} (h : ∀ s ∈ ss, 1 < s.prime) :
   induction ss with
   | nil => simp
   | cons s ss ih =>
-    simp only [List.map_cons, List.prod_cons, Nat.cast_mul]
+    simp only [List.map_cons, List.prod_cons, cast_mul]
     rw [s.upper_eq (h s (by simp)), ih (fun t ht => h t (by simp [ht])), div_mul_div_comm]
 
 theorem Slot.upperDen_pos (s : Slot) (hp : 1 < s.prime) : 0 < s.upperDen := by
@@ -277,7 +280,7 @@ theorem slot_den_pos {ss : List Slot} (h : ∀ s ∈ ss, 1 < s.prime) :
 
 theorem primeCoordinates_left {xs ys : Coordinates} (h : PrimeCoordinates (xs ++ ys)) :
     PrimeCoordinates xs :=
-  ⟨fun x hx => h.1 x (List.mem_append_left _ hx), (List.pairwise_append.mp h.2).1⟩
+  ⟨fun x hx => h.1 x (mem_append_left _ hx), (pairwise_append.1 h.2).1⟩
 
 theorem close_at_nondeficient_minimum {b : Box}
     (hnondef : 2 * number b.minimum ≤ divisorSum b.minimum)
@@ -290,14 +293,12 @@ theorem close_at_nondeficient_minimum {b : Box}
     exact dvd_mul_of_dvd_left (minimum_dvd hfit) _
   have hmin : PrimeCoordinates b.minimum := minimum_valid hfit (primeCoordinates_left hvalid)
   have hnd : ¬ (number b.minimum).Deficient :=
-    fun h => (deficient_iff_divisorSum_lt hmin).mp h |>.not_ge hnondef
-  obtain hlt | heq := lt_or_eq_of_le (Nat.le_of_dvd hw.1.pos hdvd)
-  · exact hnd (hprimitive _ (Nat.mem_properDivisors.mpr ⟨hdvd, hlt⟩))
+    fun h => (deficient_iff_divisorSum_lt hmin).1 h |>.not_ge hnondef
+  obtain hlt | heq := lt_or_eq_of_le (le_of_dvd hw.1.pos hdvd)
+  · exact hnd (hprimitive _ (mem_properDivisors.2 ⟨hdvd, hlt⟩))
   · rw [heq] at hpoint
     rcases hpoint with h | h | ⟨d, hd, h⟩
-    · exact h hw.1
-    · exact hw.2 h
-    · exact h (hprimitive d hd)
+    exacts [h hw.1, hw.2 h, h (hprimitive d hd)]
 
 def tightlySorted : List ℕ → Bool
   | [] => true
@@ -312,13 +313,13 @@ theorem tightlySorted_pairwise {ds : List ℕ} (h : tightlySorted ds = true) :
     cases ds with
     | nil => exact .cons (by simp) .nil
     | cons b ds =>
-      simp only [tightlySorted, Bool.and_eq_true, decide_eq_true_eq] at h
+      simp only [tightlySorted, and_eq_true, decide_eq_true_eq] at h
       have hpw := ih h.2
       refine .cons ?_ hpw
       intro c hc
-      rcases List.mem_cons.mp hc with rfl | hc
+      rcases List.mem_cons.1 hc with rfl | hc
       · exact h.1
-      · exact h.1.trans ((List.pairwise_cons.mp hpw).1 c hc)
+      · exact h.1.trans ((List.pairwise_cons.1 hpw).1 c hc)
 
 theorem tightlySorted_nodup {ds : List ℕ} (h : tightlySorted ds = true) : ds.Nodup :=
   (tightlySorted_pairwise h).imp Nat.ne_of_lt
@@ -331,15 +332,15 @@ theorem pseudoperfect_of_excess_list {n : ℕ} {ds : List ℕ}
     induction ds with
     | nil => simp
     | cons d ds ih =>
-      obtain ⟨hd, hnd⟩ := List.nodup_cons.mp hnodup
+      obtain ⟨hd, hnd⟩ := nodup_cons.1 hnodup
       have hd' : d ∉ ds.toFinset := by simpa using hd
       rw [List.toFinset_cons, sum_insert hd', List.sum_cons, ih hnd]
   have hsub : ds.toFinset ⊆ n.properDivisors := by
     intro d hd
-    exact Nat.mem_properDivisors.mpr (hdivs d (List.mem_toFinset.mp hd))
+    exact mem_properDivisors.2 (hdivs d (mem_toFinset.1 hd))
   refine ⟨hn, n.properDivisors \ ds.toFinset, sdiff_subset, ?_⟩
   have hdiff := sum_sdiff (f := fun d : ℕ => d) hsub
-  rw [Nat.sum_divisors_eq_sum_properDivisors_add_self] at hsum
+  rw [sum_divisors_eq_sum_properDivisors_add_self] at hsum
   omega
 
 theorem close_minimum_eq_two {b : Box}
@@ -366,12 +367,12 @@ theorem close_minimum_has_nondeficient_divisor {b : Box} {d : ℕ}
     (hdvd : d ∣ number b.minimum) (hdlt : d < number b.minimum) (hd : ¬ d.Deficient) :
     b.Closed :=
   close_at_nondeficient_minimum hnondef (Or.inr (Or.inr
-    ⟨d, Nat.mem_properDivisors.mpr ⟨hdvd, hdlt⟩, hd⟩))
+    ⟨d, mem_properDivisors.2 ⟨hdvd, hdlt⟩, hd⟩))
 
 theorem forall₂_slot_split {ss : List Slot} {xs : Coordinates} {i : ℕ} {s : Slot}
-    (h : List.Forall₂ Slot.Fits ss xs) (hi : ss[i]? = some s) (hf : s.fixed = false) :
-    List.Forall₂ Slot.Fits (ss.set i {s with fixed := true}) xs ∨
-    List.Forall₂ Slot.Fits (ss.set i {s with exponent := s.exponent + 1}) xs := by
+    (h : Forall₂ Slot.Fits ss xs) (hi : ss[i]? = some s) (hf : s.fixed = false) :
+    Forall₂ Slot.Fits (ss.set i {s with fixed := true}) xs ∨
+    Forall₂ Slot.Fits (ss.set i {s with exponent := s.exponent + 1}) xs := by
   induction h generalizing i with
   | nil => simp at hi
   | @cons t x ss xs hfit _ ih =>
@@ -414,14 +415,14 @@ theorem close_minimum_with_tail {b : Box} (hr : 0 < b.remaining)
   have hdvd := minimum_dvd hfit
   have hlt : number b.minimum < number (xs ++ ys) := by
     rw [number_append]
-    exact (Nat.le_of_dvd hxs hdvd).trans_lt (by
+    exact (le_of_dvd hxs hdvd).trans_lt (by
       simpa using (Nat.mul_lt_mul_of_pos_left hlarge hxs))
   have hmem : number b.minimum ∈ (number (xs ++ ys)).properDivisors :=
-    Nat.mem_properDivisors.mpr ⟨by
+    mem_properDivisors.2 ⟨by
       rw [number_append]
       exact dvd_mul_of_dvd_left hdvd _, hlt⟩
   have hv : PrimeCoordinates b.minimum := minimum_valid hfit (primeCoordinates_left hvalid)
-  exact (deficient_iff_divisorSum_lt hv).mp (hprimitive _ hmem) |>.not_ge hnondef
+  exact (deficient_iff_divisorSum_lt hv).1 (hprimitive _ hmem) |>.not_ge hnondef
 
 def decrement : Coordinates → ℕ → Coordinates
   | [], _ => []
@@ -446,7 +447,7 @@ theorem decrement_coordinates {xs : Coordinates} (h : PrimeCoordinates xs) (i : 
       ls.Pairwise (fun x y => x.1 < y.1) ↔ (ls.map Prod.fst).Pairwise (· < ·) :=
     List.pairwise_map.symm
   rw [PrimeCoordinates, hprime, hordered, decrement_primes]
-  exact ⟨(hprime xs).mp h.1, (hordered xs).mp h.2⟩
+  exact ⟨(hprime xs).1 h.1, (hordered xs).1 h.2⟩
 
 theorem decrement_dvd (xs : Coordinates) (i : ℕ) :
     number (decrement xs i) ∣ number xs := by
@@ -469,7 +470,7 @@ theorem close_minimum_decrement {b : Box} {i : ℕ}
   intro xs ys hfit hvalid hw hprim
   have hv : PrimeCoordinates b.minimum := minimum_valid hfit.1 (primeCoordinates_left hvalid)
   have hd : ¬ (number (decrement b.minimum i)).Deficient :=
-    fun h => (deficient_iff_divisorSum_lt (decrement_coordinates hv i)).mp h |>.not_ge hdec
+    fun h => (deficient_iff_divisorSum_lt (decrement_coordinates hv i)).1 h |>.not_ge hdec
   exact close_minimum_has_nondeficient_divisor hnondef (decrement_dvd b.minimum i)
     hlt hd xs ys hfit hvalid hw hprim
 
@@ -483,7 +484,7 @@ def witnessOk (n s : ℕ) (ds : List ℕ) : Bool :=
 theorem witnessOk_closes {b : Box} {ds : List ℕ}
     (h : witnessOk (number b.minimum) (divisorSum b.minimum) ds = true) :
     b.Closed := by
-  simp only [witnessOk, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true] at h
+  simp only [witnessOk, and_eq_true, decide_eq_true_eq, all_eq_true] at h
   exact close_minimum_witness (tightlySorted_nodup h.1.2) (by simpa using h.1.1) h.2
 
 def decrementOk (fs : Coordinates) (i : ℕ) : Bool :=
@@ -499,7 +500,7 @@ def minimumOk (witness : ℕ → List ℕ) (b : Box) : Bool :=
 theorem minimumOk_closes {witness : ℕ → List ℕ} {b : Box}
     (hnondef : 2 * number b.minimum ≤ divisorSum b.minimum)
     (h : minimumOk witness b = true) : b.Closed := by
-  simp only [minimumOk, Bool.or_eq_true, decide_eq_true_eq, List.any_eq_true] at h
+  simp only [minimumOk, or_eq_true, decide_eq_true_eq, List.any_eq_true] at h
   rcases h with ((h | h) | h) | h
   · exact close_minimum_with_tail h hnondef
   · exact close_minimum_eq_two h
@@ -529,9 +530,6 @@ def boxEqual (a b : Box) : Bool :=
 theorem boxEqual_iff_eq (a b : Box) : boxEqual a b = true ↔ a = b := by
   cases a; cases b; simp [boxEqual, slotsEqual_iff_eq, Box.mk.injEq, and_assoc]
 
-end OddWeirdSubproblems
-
-namespace OddWeirdSubproblems
 
 def Box.ClosedBelow (b : Box) (B : ℕ) : Prop :=
   ∀ xs ys, b.Matches xs ys → PrimeCoordinates (xs ++ ys) →
@@ -565,10 +563,10 @@ theorem closeBelow_split_next {ss : List Slot} {B p r : ℕ} (hodd : Odd p)
     by_cases heq : q = p
     · subst q
       have hfit : Slot.Fits ⟨p, 1, false⟩ (p, e) := ⟨hq, rfl, he, by simp⟩
-      have eq : xs ++ (p, e) :: ys = (xs ++ [(p, e)]) ++ ys := by simp [List.append_assoc]
+      have eq : xs ++ (p, e) :: ys = (xs ++ [(p, e)]) ++ ys := by simp [append_assoc]
       rw [eq] at hcoord hlt hw hprim
       exact htake hq (xs ++ [(p, e)]) ys
-        ⟨List.rel_append hx (.cons hfit .nil), ht, by simpa using hlen⟩ hcoord hlt hw hprim
+        ⟨rel_append hx (.cons hfit .nil), ht, by simpa using hlen⟩ hcoord hlt hw hprim
     · have hqmin : p + 2 ≤ q := by
         obtain ⟨a, ha⟩ := hodd
         obtain ⟨b, hb⟩ := hqodd
@@ -576,9 +574,6 @@ theorem closeBelow_split_next {ss : List Slot} {B p r : ℕ} (hodd : Odd p)
       exact hskip xs ((q, e) :: ys) ⟨hx, ⟨hqmin, hqlo, hq, hqodd, he, ht⟩, hlen⟩
         hcoord hlt hw hprim
 
-end OddWeirdSubproblems
-
-namespace OddWeirdSubproblems
 
 def RankFloor : List ℕ → Coordinates → Prop
   | [], _ => True
@@ -612,9 +607,9 @@ theorem number_ge_floor_product {ps : List ℕ} {xs : Coordinates}
         (ih ht (by simpa using hlen) (fun y hy => hp y (List.mem_cons_of_mem _ hy)))
 
 theorem one_le_limitingIndex {p : ℕ} (hp : 1 < p) : 1 ≤ limitingIndex p := by
-  have hp' : (1 : ℚ) < p := by exact_mod_cast hp
+  have hp' : (1 : ℚ) < p := mod_cast hp
   unfold limitingIndex
-  rw [le_div_iff₀ (sub_pos.mpr hp')]
+  rw [le_div_iff₀ (sub_pos.2 hp')]
   linarith
 
 theorem floorIndex_ge_one {ps : List ℕ} (hp : ∀ p ∈ ps, 1 < p) :
@@ -646,16 +641,13 @@ theorem floorIndex_upper {ps : List ℕ} {xs : Coordinates}
         (ih ht (by simpa using hlen) (fun r hr => hp r (by simp [hr])))
         (coordinate_prod_nonneg _) (limitingIndex_nonneg hp')
 
-end OddWeirdSubproblems
-
-namespace OddWeirdSubproblems
 
 open Finset
 
 theorem squarefreeExcess {m q s : ℕ} (hq : q.Prime) (hfresh : ¬ q ∣ m)
     (hs : (∑ d ∈ m.divisors, d) = s) (hdef : s ≤ 2 * m) :
     (∑ d ∈ (m * q).divisors, d) + (2 * m - s) * q = 2 * (m * q) + s := by
-  have hc : m.Coprime q := (hq.coprime_iff_not_dvd.mpr hfresh).symm
+  have hc : m.Coprime q := (hq.coprime_iff_not_dvd.2 hfresh).symm
   have hqsum : (∑ d ∈ q.divisors, d) = 1 + q := by
     rw [hq.divisors]
     simp [hq.ne_one.symm]
@@ -676,25 +668,25 @@ theorem squarefreePseudoperfectOfSubset {m q s h : ℕ} (hq : q.Prime) (hfresh :
   rw [Nat.add_mul] at htsum
   have hbase : t ⊆ (m * q).properDivisors := by
     intro d hd
-    have hdvd := (Nat.mem_divisors.mp (ht hd)).1
-    exact Nat.mem_properDivisors.mpr
+    have hdvd := (mem_divisors.1 (ht hd)).1
+    exact mem_properDivisors.2
       ⟨hdvd.trans (dvd_mul_right m q),
-        (Nat.le_of_dvd hm hdvd).trans_lt hltmq⟩
+        (le_of_dvd hm hdvd).trans_lt hltmq⟩
   suffices hex : ∃ u ⊆ (m * q).properDivisors, ∑ d ∈ u, d = (∑ d ∈ t, d) + h * q by
     obtain ⟨u, hu, hus⟩ := hex
     refine ⟨hmq, (m * q).properDivisors \ u, Finset.sdiff_subset, ?_⟩
-    have hc := Finset.sum_sdiff (f := fun d : ℕ => d) hu
-    rw [Nat.sum_divisors_eq_sum_properDivisors_add_self] at heq
+    have hc := sum_sdiff (f := fun d : ℕ => d) hu
+    rw [sum_divisors_eq_sum_properDivisors_add_self] at heq
     omega
   rcases hh with rfl | hh
   · exact ⟨t, hbase, by simp⟩
-  · obtain ⟨hdiv, hlt⟩ := Nat.mem_properDivisors.mp hh
-    have hmem : h * q ∈ (m * q).properDivisors := Nat.mem_properDivisors.mpr
+  · obtain ⟨hdiv, hlt⟩ := mem_properDivisors.1 hh
+    have hmem : h * q ∈ (m * q).properDivisors := mem_properDivisors.2
       ⟨Nat.mul_dvd_mul_right hdiv q, Nat.mul_lt_mul_of_pos_right hlt hq.pos⟩
     have hnot : h * q ∉ t := fun htq =>
-      hfresh ((dvd_mul_left q h).trans (Nat.mem_divisors.mp (ht htq)).1)
-    refine ⟨insert (h * q) t, Finset.insert_subset hmem hbase, ?_⟩
-    rw [Finset.sum_insert hnot, Nat.add_comm]
+      hfresh ((dvd_mul_left q h).trans (mem_divisors.1 (ht htq)).1)
+    refine ⟨insert (h * q) t, insert_subset hmem hbase, ?_⟩
+    rw [sum_insert hnot, Nat.add_comm]
 
 theorem squarefreePseudoperfectOfInterval {m q s h a b : ℕ} (hq : q.Prime)
     (hfresh : ¬ q ∣ m) (hs : (∑ d ∈ m.divisors, d) = s) (hdef : s ≤ 2 * m)
@@ -712,10 +704,10 @@ theorem subsetSumIntervalInsert {D : Finset ℕ} {v a b : ℕ} (hv : v ∉ D)
   intro x ha hb
   by_cases hx : x ≤ b
   · obtain ⟨t, ht, hs⟩ := hcover x ha hx
-    exact ⟨t, ht.trans (Finset.subset_insert v D), hs⟩
+    exact ⟨t, ht.trans (subset_insert v D), hs⟩
   · obtain ⟨t, ht, hs⟩ := hcover (x - v) (by omega) (by omega)
-    refine ⟨insert v t, Finset.insert_subset_insert _ ht, ?_⟩
-    rw [Finset.sum_insert (fun h => hv (ht h)), hs]
+    refine ⟨insert v t, insert_subset_insert _ ht, ?_⟩
+    rw [sum_insert (fun h => hv (ht h)), hs]
     omega
 
 theorem subsetSumIntervalReflect {D : Finset ℕ} {a b : ℕ}
@@ -726,7 +718,7 @@ theorem subsetSumIntervalReflect {D : Finset ℕ} {a b : ℕ}
   intro x hlow hhigh
   obtain ⟨t, ht, hs⟩ := hcover ((∑ d ∈ D, d) - x) (by omega) (by omega)
   refine ⟨D \ t, Finset.sdiff_subset, ?_⟩
-  have htotal := Finset.sum_sdiff (f := fun d : ℕ => d) ht
+  have htotal := sum_sdiff (f := fun d : ℕ => d) ht
   omega
 
 theorem squarefreePseudoperfectOfProperInterval {m q s h a b c : ℕ} (hq : q.Prime)
@@ -740,14 +732,14 @@ theorem squarefreePseudoperfectOfProperInterval {m q s h a b c : ℕ} (hq : q.Pr
   have hm : m ≠ 0 := fun hm => hfresh (hm ▸ dvd_zero q)
   obtain ⟨t, ht, hsum⟩ := hcover (x - c) (by omega) (by omega)
   have hbase : t ⊆ m.divisors := fun d hd =>
-    Nat.mem_divisors.mpr ⟨(Nat.mem_properDivisors.mp (ht hd)).1, hm⟩
+    mem_divisors.2 ⟨(mem_properDivisors.1 (ht hd)).1, hm⟩
   rcases hc with hz | he
   · subst c
     exact ⟨t, hbase, by simpa using hsum⟩
   · subst c
-    have hnot : m ∉ t := fun h => (lt_irrefl m) (Nat.mem_properDivisors.mp (ht h)).2
-    refine ⟨insert m t, Finset.insert_subset (Nat.mem_divisors.mpr ⟨dvd_rfl, hm⟩) hbase, ?_⟩
-    rw [Finset.sum_insert hnot, hsum]
+    have hnot : m ∉ t := fun h => (lt_irrefl m) (mem_properDivisors.1 (ht h)).2
+    refine ⟨insert m t, insert_subset (mem_divisors.2 ⟨dvd_rfl, hm⟩) hbase, ?_⟩
+    rw [sum_insert hnot, hsum]
     omega
 
 end OddWeirdSubproblems
@@ -775,17 +767,17 @@ theorem close_squarefree_interval
   have hq : q.Prime := hminimum.1 (q, 1) (by simp)
   have hqcop : q.Coprime m := by
     rw [← hm]
-    apply Nat.coprime_list_prod_right_iff.mpr
+    apply Nat.coprime_list_prod_right_iff.2
     intro w hw
-    obtain ⟨y, hy, rfl⟩ := List.mem_map.mp hw
-    have hyq := (List.pairwise_append.mp hminimum.2).2.2 y hy (q, 1) (by simp)
+    obtain ⟨y, hy, rfl⟩ := List.mem_map.1 hw
+    have hyq := (pairwise_append.1 hminimum.2).2.2 y hy (q, 1) (by simp)
     rw [← pow_one q]
-    exact Nat.coprime_pow_primes _ _ hq (hminimum.1 y (List.mem_append_left _ hy)) (Ne.symm hyq.ne)
+    exact Nat.coprime_pow_primes _ _ hq (hminimum.1 y (mem_append_left _ hy)) (Ne.symm hyq.ne)
   have hsum : ∑ d ∈ m.divisors, d = s := by
     rw [← hm, ← divisorSum_eq (primeCoordinates_left hminimum), hs]
-  have hnot : ¬ q ∣ m := hq.coprime_iff_not_dvd.mp hqcop
+  have hnot : ¬ q ∣ m := hq.coprime_iff_not_dvd.1 hqcop
   have hpp : (m * q).Pseudoperfect := squarefreePseudoperfectOfProperInterval hq hnot
-    hsum hdef (hh.imp_right Nat.mem_properDivisors.mpr) hc hcover hlo hhi
+    hsum hdef (hh.imp_right mem_properDivisors.2) hc hcover hlo hhi
   have hn : number box.minimum = m * q := by
     rw [hcoords, number_append, hm]
     simp [number]
@@ -804,7 +796,7 @@ theorem close_nondeficient_squarefree_prefix {ss : List Slot} {q next r : ℕ}
   apply close_minimum_with_tail (b := ⟨ss ++ [({ prime := q, exponent := 1, fixed := false } : Slot)], next, r⟩) hr
   change 2 * number ((ss ++ [({ prime := q, exponent := 1, fixed := false } : Slot)]).map Slot.minimum) ≤
     divisorSum ((ss ++ [({ prime := q, exponent := 1, fixed := false } : Slot)]).map Slot.minimum)
-  rw [List.map_append, number_append, divisorSum_append, ← Nat.mul_assoc]
+  rw [map_append, number_append, divisorSum_append, ← Nat.mul_assoc]
   simpa [Slot.minimum, number, divisorSum, powerSum] using hnondef
 
 def HeadRangeClosed (ss : List Slot) (r lo hi : ℕ) : Prop :=
@@ -858,7 +850,7 @@ theorem decrement_append_left {xs ys : Coordinates} {i : ℕ} (hi : i < xs.lengt
 theorem product_after_head (ss : List Slot) (q : ℕ) :
     number ((ss ++ [({ prime := q, exponent := 1, fixed := false } : Slot)]).map Slot.minimum)
     = number (ss.map Slot.minimum) * q := by
-  rw [List.map_append, number_append]
+  rw [map_append, number_append]
   simp [number, Slot.minimum]
 
 theorem headRange_decrement_nondeficient {ss : List Slot} {r lo hi i z t : ℕ}
@@ -901,12 +893,9 @@ theorem headRange_decrement_nondeficient {ss : List Slot} {r lo hi i z t : ℕ}
     rw [number_append]
     exact dvd_mul_of_dvd_left (minimum_dvd hfit.1) _
   have hdvd := (decrement_dvd b.minimum i).trans hminDvd
-  have hlt := hdnlt.trans_le (Nat.le_of_dvd hw.1.pos hminDvd)
-  exact hdnd (hprim _ (Nat.mem_properDivisors.mpr ⟨hdvd, hlt⟩))
+  have hlt := hdnlt.trans_le (le_of_dvd hw.1.pos hminDvd)
+  exact hdnd (hprim _ (mem_properDivisors.2 ⟨hdvd, hlt⟩))
 
-end OddWeirdSubproblems
-
-namespace OddWeirdSubproblems
 
 theorem closeBelow_jump_next {ss : List Slot} {B p stop r : ℕ}
     (hskip : (⟨ss, stop, r + 1⟩ : Box).ClosedBelow B)
@@ -921,16 +910,13 @@ theorem closeBelow_jump_next {ss : List Slot} {B p stop r : ℕ}
     obtain ⟨hpq, hqlo, hq, hqodd, he, ht⟩ := hy
     by_cases hqcut : q < stop
     · have hfit : Slot.Fits ⟨q, 1, false⟩ (q, e) := ⟨hq, rfl, he, by simp⟩
-      have hsplit : xs ++ (q, e) :: ys = (xs ++ [(q, e)]) ++ ys := by simp [List.append_assoc]
+      have hsplit : xs ++ (q, e) :: ys = (xs ++ [(q, e)]) ++ ys := by simp [append_assoc]
       rw [hsplit] at hcoord hsize hw hprim
       exact htake q hpq hqcut hq hqodd (xs ++ [(q, e)]) ys
-        ⟨List.rel_append hx (.cons hfit .nil), ht, by simpa using hlen⟩ hcoord hsize hw hprim
+        ⟨rel_append hx (.cons hfit .nil), ht, by simpa using hlen⟩ hcoord hsize hw hprim
     · exact hskip xs ((q, e) :: ys)
         ⟨hx, ⟨Nat.le_of_not_gt hqcut, hqlo, hq, hqodd, he, ht⟩, hlen⟩ hcoord hsize hw hprim
 
-end OddWeirdSubproblems
-
-namespace OddWeirdSubproblems
 
 def hasOddFactor (n : ℕ) : ℕ → ℕ → Bool
   | 0, _ => false
@@ -953,7 +939,7 @@ theorem hasOddFactor_false_of_prime {n : ℕ} (hp : n.Prime) (fuel d : ℕ)
         omega
       have hmod : n % d ≠ 0 := by
         intro hmod
-        rcases (Nat.dvd_prime hp).mp (Nat.dvd_of_mod_eq_zero hmod) with h₁ | hn
+        rcases (dvd_prime hp).1 (Nat.dvd_of_mod_eq_zero hmod) with h₁ | hn
         · omega
         · omega
       exact (if_neg hmod).trans (ih (d + 2) (by omega))
@@ -963,9 +949,6 @@ def mayBeOddPrime (n : ℕ) : Bool := !hasOddFactor n n 3
 theorem mayBeOddPrime_of_prime {n : ℕ} (hp : n.Prime) : mayBeOddPrime n = true := by
   simp [mayBeOddPrime, hasOddFactor_false_of_prime hp]
 
-end OddWeirdSubproblems
-
-namespace OddWeirdSubproblems
 
 def firstAllowedOdd (p : ℕ) : ℕ → ℕ
   | 0 => p
@@ -1015,7 +998,7 @@ def tailPrimeFloor (p : ℕ) : ℕ → List ℕ
 theorem tailPrimeFloor_length (p r : ℕ) : (tailPrimeFloor p r).length = r := by
   induction r generalizing p with
   | zero => rfl
-  | succ r ih => simp only [tailPrimeFloor, List.length_cons, ih]
+  | succ r ih => simp only [tailPrimeFloor, length_cons, ih]
 
 theorem tailPrimeFloor_gt_one {p : ℕ} (hp : 1 < p) (r : ℕ) :
     ∀ q ∈ tailPrimeFloor p r, 1 < q := by
@@ -1023,7 +1006,7 @@ theorem tailPrimeFloor_gt_one {p : ℕ} (hp : 1 < p) (r : ℕ) :
   | zero => simp [tailPrimeFloor]
   | succ r ih =>
     intro q hq
-    rcases List.mem_cons.mp hq with rfl | hq
+    rcases List.mem_cons.1 hq with rfl | hq
     · exact hp.trans_le (firstAllowedOdd_ge _ _)
     · apply ih (hp.trans_le ((firstAllowedOdd_ge _ _).trans (Nat.le_add_right _ _))) _ hq
 
@@ -1051,7 +1034,7 @@ private theorem tailFits_prime_pos {p : ℕ} {xs : Coordinates} (ht : TailFits p
     obtain ⟨q, e⟩ := x
     obtain ⟨_, _, hq, _, he, htail⟩ := ht
     intro y hy
-    rcases List.mem_cons.mp hy with rfl | hy
+    rcases List.mem_cons.1 hy with rfl | hy
     · exact ⟨hq, he⟩
     · exact ih htail y hy
 
@@ -1063,7 +1046,7 @@ theorem tailPrimeFloor_product_le {p : ℕ} (hp : Odd p) {xs : Coordinates} (ht 
 theorem closeBelow_of_ranked_minimum_ge {b : Box} {B : ℕ} (hodd : Odd b.next)
     (hB : B ≤ number b.minimum * (tailPrimeFloor b.next b.remaining).prod) : b.ClosedBelow B := by
   intro xs ys ⟨hf, ht, hy⟩ hcoord hlt _ _
-  have hx := Nat.le_of_dvd (number_pos (primeCoordinates_left hcoord).1) (minimum_dvd hf)
+  have hx := le_of_dvd (number_pos (primeCoordinates_left hcoord).1) (minimum_dvd hf)
   have hy' := tailPrimeFloor_product_le hodd ht hy.ge
   rw [number_append] at hlt
   exact hlt.not_ge (hB.trans (Nat.mul_le_mul hx hy'))
@@ -1080,8 +1063,8 @@ private theorem ranked_indices_eq {ps : List ℕ} (h : ∀ p ∈ ps, 1 < p) :
   | nil => simp
   | cons p ps ih =>
     have hp : 1 ≤ p := (h p (by simp)).le.trans (by omega)
-    simp only [List.map_cons, List.prod_cons, Nat.cast_mul]
-    rw [ih (fun q hq => h q (by simp [hq])), ← div_mul_div_comm, limitingIndex, Nat.cast_sub hp]
+    simp only [List.map_cons, List.prod_cons, cast_mul]
+    rw [ih (fun q hq => h q (by simp [hq])), ← div_mul_div_comm, limitingIndex, cast_sub hp]
     simp
 
 private theorem ranked_floor_den_pos {ps : List ℕ} (h : ∀ p ∈ ps, 1 < p) :
@@ -1103,22 +1086,19 @@ theorem close_of_ranked_upper {b : Box} (hnext : 1 < b.next) (hodd : Odd b.next)
     exact hx.1.one_lt
   have hden : 0 < rankedUpperDen b := Nat.mul_pos (slot_den_pos hslot) (ranked_floor_den_pos hp)
   have hupper : (b.slots.map Slot.upper).prod * (ps.map limitingIndex).prod ≤ 2 := by
-    rw [slot_upper_eq hslot, ranked_indices_eq hp, div_mul_div_comm, ← Nat.cast_mul, ← Nat.cast_mul]
+    rw [slot_upper_eq hslot, ranked_indices_eq hp, div_mul_div_comm, ← cast_mul, ← cast_mul]
     change (rankedUpperNum b : ℚ) / (rankedUpperDen b : ℚ) ≤ 2
     rw [div_le_iff₀ (by exact_mod_cast hden)]
     exact_mod_cast hbound
   have hrat := floorIndex_upper (tailPrimeFloor_correct hodd htail b.remaining)
     (by simpa only [tailPrimeFloor_length] using hlen.le) hp
   have hle : ((xs ++ ys).map (fun x => index x.1 x.2)).prod ≤ 2 := by
-    rw [List.map_append, List.prod_append]
+    rw [map_append, prod_append]
     exact (mul_le_mul (slot_prod_upper hslots) hrat (coordinate_prod_nonneg _)
       ((coordinate_prod_nonneg _).trans (slot_prod_upper hslots))).trans hupper
-  rw [coordinate_index_eq, divisorSum_eq hvalid, ← Nat.abundancyIndex] at hle
-  exact (Nat.abundant_iff_two_lt_abundancyIndex.mp hw.1).not_ge hle
+  rw [coordinate_index_eq, divisorSum_eq hvalid, ← abundancyIndex] at hle
+  exact (Nat.abundant_iff_two_lt_abundancyIndex.1 hw.1).not_ge hle
 
-end OddWeirdSubproblems
-
-namespace OddWeirdSubproblems
 
 theorem closeBelow_fix_slot_of_size {b : Box} {B i : ℕ} {s : Slot}
     (hi : b.slots[i]? = some s) (hf : s.fixed = false) (hodd : Odd b.next)
@@ -1141,15 +1121,12 @@ theorem sizeFixedSlot_closes {B i : ℕ} {b : Box} {s : Slot}
   unfold sizeFixedSlot at h
   have hmem := List.find?_some h
   have hprune := List.mem_of_find?_eq_some h
-  obtain ⟨j, _, hslot⟩ := List.mem_filterMap.mp hprune
-  obtain ⟨u, hu, he⟩ := Option.map_eq_some_iff.mp hslot
+  obtain ⟨j, _, hslot⟩ := List.mem_filterMap.1 hprune
+  obtain ⟨u, hu, he⟩ := Option.map_eq_some_iff.1 hslot
   cases he
-  simp only [Bool.and_eq_true, Bool.not_eq_true', decide_eq_true_eq] at hmem
+  simp only [and_eq_true, not_eq_true', decide_eq_true_eq] at hmem
   exact closeBelow_fix_slot_of_size hu hmem.1 hodd hmem.2 hfixed
 
-end OddWeirdSubproblems
-
-namespace OddWeirdSubproblems
 
 open Finset
 
@@ -1178,7 +1155,7 @@ private theorem index_succ_of_pos {p e : ℕ} (hp : 0 < p) :
     exact geom_sum_succ
   have hp0 : (p : ℚ) ≠ 0 := by exact_mod_cast hp.ne'
   unfold index
-  rw [hsum, Nat.cast_add, Nat.cast_mul, Nat.cast_one, add_div, pow_succ',
+  rw [hsum, cast_add, cast_mul, Nat.cast_one, add_div, pow_succ',
     mul_div_mul_left _ _ hp0]
 
 private theorem index_mono_exponent {p : ℕ} (hp : 0 < p) : Monotone (index p) := by
@@ -1193,8 +1170,8 @@ private theorem index_antitone_base {p q : ℕ} (hp : 0 < p) (hpq : p ≤ q) (e 
   | zero => simp [index, powerSum]
   | succ e ih =>
     rw [index_succ_of_pos hp, index_succ_of_pos (hp.trans_le hpq)]
-    have hpR : (0 : ℚ) < p := by exact_mod_cast hp
-    have hpqR : (p : ℚ) ≤ q := by exact_mod_cast hpq
+    have hpR : (0 : ℚ) < p := mod_cast hp
+    have hpqR : (p : ℚ) ≤ q := mod_cast hpq
     exact add_le_add ih (one_div_le_one_div_of_le (pow_pos hpR _)
       (pow_le_pow_left₀ hpR.le hpqR _))
 
@@ -1207,7 +1184,7 @@ theorem index_le_of_numericalFit {s : Slot} {x : ℕ × ℕ} {e : ℕ}
   (index_antitone_base hp hx.2.1 _).trans (index_mono_exponent hp he)
 
 private theorem numericalFit_of_slotFits {ss : List Slot} {xs : Coordinates}
-    (h : List.Forall₂ Slot.Fits ss xs) : List.Forall₂ NumericalFit ss xs := by
+    (h : Forall₂ Slot.Fits ss xs) : Forall₂ NumericalFit ss xs := by
   apply h.imp
   intro s x hx
   obtain ⟨hp, hq, he, hfix⟩ := hx
@@ -1216,10 +1193,10 @@ private theorem numericalFit_of_slotFits {ss : List Slot} {xs : Coordinates}
 private theorem numericalFit_of_rankFloor {ps : List ℕ} {xs : Coordinates} {p : ℕ}
     (hr : RankFloor ps xs) (hl : ps.length = xs.length)
     (hps : ∀ q ∈ ps, 1 < q) (ht : TailFits p xs) :
-    List.Forall₂ NumericalFit (ps.map floorSlot) xs := by
+    Forall₂ NumericalFit (ps.map floorSlot) xs := by
   induction ps generalizing xs p with
   | nil =>
-    have hx : xs = [] := List.length_eq_zero_iff.mp hl.symm
+    have hx : xs = [] := length_eq_zero_iff.1 hl.symm
     subst xs
     exact .nil
   | cons q ps ih =>
@@ -1238,7 +1215,7 @@ private theorem numericalFit_pow_le {s : Slot} {x : ℕ × ℕ} (h : NumericalFi
     (Nat.pow_le_pow_left h.2.1 _)
 
 private theorem numericalFit_minimum_pos_le {ss : List Slot} {xs : Coordinates}
-    (h : List.Forall₂ NumericalFit ss xs) :
+    (h : Forall₂ NumericalFit ss xs) :
     0 < number (ss.map Slot.minimum) ∧ number (ss.map Slot.minimum) ≤ number xs := by
   induction h with
   | nil => exact ⟨Nat.one_pos, le_rfl⟩
@@ -1248,9 +1225,9 @@ private theorem numericalFit_minimum_pos_le {ss : List Slot} {xs : Coordinates}
       Nat.mul_le_mul (numericalFit_pow_le hx) ih.2⟩
 
 private theorem numericalFit_cap {ss : List Slot} {xs : Coordinates} {R : ℕ}
-    (h : List.Forall₂ NumericalFit ss xs)
+    (h : Forall₂ NumericalFit ss xs)
     (hsize : number xs < number (ss.map Slot.minimum) * (R + 1)) :
-    List.Forall₂ (fun s x => NumericalFit s x ∧ x.2 ≤ (exponentCapSlot R s).2) ss xs := by
+    Forall₂ (fun s x => NumericalFit s x ∧ x.2 ≤ (exponentCapSlot R s).2) ss xs := by
   induction h with
   | nil => exact .nil
   | @cons s x ss xs hx ht ih =>
@@ -1267,20 +1244,20 @@ private theorem numericalFit_cap {ss : List Slot} {xs : Coordinates} {R : ℕ}
           s.prime ^ (x.2 - s.exponent) ≤ x.1 ^ x.2 * number xs := by
         calc
           _ = s.prime ^ x.2 * number (ss.map Slot.minimum) := by
-            rw [mul_right_comm, ← pow_add, Nat.add_sub_of_le hx.2.2.1]
+            rw [mul_right_comm, ← pow_add, add_sub_of_le hx.2.2.1]
           _ ≤ _ := Nat.mul_le_mul (Nat.pow_le_pow_left hx.2.1 _) htail.2
       exact hsize.not_ge ((Nat.mul_le_mul_left _ (Nat.succ_le_of_lt hh)).trans hmul)
     have he : x.2 ≤ (exponentCapSlot R s).2 := by
       cases hf : s.fixed
       · have hh := Nat.le_log_of_pow_le hx.1 hpower
-        simp only [exponentCapSlot, hf, Bool.false_eq_true, if_false]
+        simp only [exponentCapSlot, hf, false_eq_true, if_false]
         have hle := hx.2.2.1
         omega
       · simp [exponentCapSlot, hf, hx.2.2.2 hf]
     exact .cons ⟨hx, he⟩ (ih hsizeTail)
 
 private theorem indices_le_exponentCap {ss : List Slot} {xs : Coordinates} {R : ℕ}
-    (h : List.Forall₂ (fun s x => NumericalFit s x ∧ x.2 ≤ (exponentCapSlot R s).2) ss xs) :
+    (h : Forall₂ (fun s x => NumericalFit s x ∧ x.2 ≤ (exponentCapSlot R s).2) ss xs) :
     (xs.map (fun x => index x.1 x.2)).prod ≤
       ((ss.map (exponentCapSlot R)).map (fun x => index x.1 x.2)).prod := by
   induction h with
@@ -1293,9 +1270,9 @@ private theorem indices_le_exponentCap {ss : List Slot} {xs : Coordinates} {R : 
 
 theorem numericalFit_of_matches {b : Box} {xs ys : Coordinates}
     (hnext : 1 < b.next) (hodd : Odd b.next) (hmatch : b.Matches xs ys) :
-    List.Forall₂ NumericalFit (exponentCapSlots b) (xs ++ ys) := by
+    Forall₂ NumericalFit (exponentCapSlots b) (xs ++ ys) := by
   obtain ⟨hslots, ht, hl⟩ := hmatch
-  exact List.rel_append (numericalFit_of_slotFits hslots)
+  exact rel_append (numericalFit_of_slotFits hslots)
     (numericalFit_of_rankFloor (tailPrimeFloor_correct hodd ht b.remaining)
       ((tailPrimeFloor_length b.next b.remaining).trans hl.symm)
       (tailPrimeFloor_gt_one hnext _) ht)
@@ -1303,7 +1280,7 @@ theorem numericalFit_of_matches {b : Box} {xs ys : Coordinates}
 theorem exponentCapSlots_minimum_eq (b : Box) :
     number ((exponentCapSlots b).map Slot.minimum) =
       number b.minimum * (tailPrimeFloor b.next b.remaining).prod := by
-  simp only [exponentCapSlots, Box.minimum, List.map_append, number_append]
+  simp only [exponentCapSlots, Box.minimum, map_append, number_append]
   congr 1
   generalize tailPrimeFloor b.next b.remaining = ps
   induction ps with
@@ -1314,13 +1291,13 @@ theorem exponentCapSlots_minimum_eq (b : Box) :
 private theorem match_capped_numericalFit {b : Box} {B : ℕ} {xs ys : Coordinates}
     (hnext : 1 < b.next) (hodd : Odd b.next) (hmatch : b.Matches xs ys)
     (hsize : number (xs ++ ys) < B) :
-    List.Forall₂ (fun s x => NumericalFit s x ∧ x.2 ≤ (exponentCapSlot (exponentBudget B b) s).2)
+    Forall₂ (fun s x => NumericalFit s x ∧ x.2 ≤ (exponentCapSlot (exponentBudget B b) s).2)
       (exponentCapSlots b) (xs ++ ys) := by
   let ps := tailPrimeFloor b.next b.remaining
   let ss := exponentCapSlots b
   let A := number b.minimum * ps.prod
   let R := exponentBudget B b
-  have hfit : List.Forall₂ NumericalFit ss (xs ++ ys) := numericalFit_of_matches hnext hodd hmatch
+  have hfit : Forall₂ NumericalFit ss (xs ++ ys) := numericalFit_of_matches hnext hodd hmatch
   have hAeq : number (ss.map Slot.minimum) = A := exponentCapSlots_minimum_eq b
   have hA : 0 < A := hAeq ▸ (numericalFit_minimum_pos_le hfit).1
   have hnextSize : B - 1 < A * (R + 1) := by
@@ -1338,7 +1315,7 @@ theorem abundancyIndex_le_exponentCap_of_matches_below {b : Box} {B : ℕ} {xs y
       (divisorSum (exponentCapCoordinates B b) : ℚ) / (number (exponentCapCoordinates B b) : ℚ) := by
   have h := indices_le_exponentCap (match_capped_numericalFit hnext hodd hmatch hsize)
   change _ ≤ ((exponentCapCoordinates B b).map (fun x => index x.1 x.2)).prod at h
-  rw [coordinate_index_eq, coordinate_index_eq, divisorSum_eq hcoords, ← Nat.abundancyIndex] at h
+  rw [coordinate_index_eq, coordinate_index_eq, divisorSum_eq hcoords, ← abundancyIndex] at h
   exact h
 
 theorem closeBelow_of_exponentCap {b : Box} {B : ℕ} (hnext : 1 < b.next) (hodd : Odd b.next)
@@ -1356,7 +1333,7 @@ theorem closeBelow_of_exponentCap {b : Box} {B : ℕ} (hnext : 1 < b.next) (hodd
     by_cases h0 : z = 0
     · simp [h0]
     · simp [h0]
-  exact (Nat.abundant_iff_two_lt_abundancyIndex.mp hw.1).not_ge (h.trans hle)
+  exact (Nat.abundant_iff_two_lt_abundancyIndex.1 hw.1).not_ge (h.trans hle)
 
 theorem exponentCapOk_closes {b : Box} {B : ℕ} (hnext : 1 < b.next) (hodd : Odd b.next)
     (h : exponentCapOk B b = true) : b.ClosedBelow B :=
@@ -1369,9 +1346,9 @@ def freezeSizeSlots (B : ℕ) (b : Box) : Box :=
   {b with slots := b.slots.map (freezeSlot (exponentBudget B b))}
 
 private theorem slots_fit_frozen {ss : List Slot} {xs : Coordinates} {R : ℕ}
-    (hf : List.Forall₂ Slot.Fits ss xs)
-    (hcap : List.Forall₂ (fun s x => NumericalFit s x ∧ x.2 ≤ (exponentCapSlot R s).2) ss xs) :
-    List.Forall₂ Slot.Fits (ss.map (freezeSlot R)) xs := by
+    (hf : Forall₂ Slot.Fits ss xs)
+    (hcap : Forall₂ (fun s x => NumericalFit s x ∧ x.2 ≤ (exponentCapSlot R s).2) ss xs) :
+    Forall₂ Slot.Fits (ss.map (freezeSlot R)) xs := by
   induction hf with
   | nil => exact .nil
   | @cons s x ss xs hs _ ih =>
@@ -1380,7 +1357,7 @@ private theorem slots_fit_frozen {ss : List Slot} {xs : Coordinates} {R : ℕ}
       refine .cons ⟨hs.1, hs.2.1, hs.2.2.1, ?_⟩ (ih hcs)
       intro hfix
       change (s.fixed || decide (R < s.prime)) = true at hfix
-      obtain hf | hsmall := Bool.or_eq_true_iff.mp hfix
+      obtain hf | hsmall := Bool.or_eq_true_iff.1 hfix
       · exact hs.2.2.2 hf
       · have hlog : Nat.log s.prime R = 0 := Nat.log_of_lt (of_decide_eq_true hsmall)
         apply Nat.le_antisymm hs.2.2.1
@@ -1428,14 +1405,14 @@ theorem testBit_subsetBits {ds : List ℕ} (hnodup : ds.Nodup) {x : ℕ}
         simp [Nat.testBit_succ] at h
     exact ⟨∅, by simp, by simp [hx]⟩
   | cons w ws ih =>
-    obtain ⟨hnmem, hnd⟩ := List.nodup_cons.mp hnodup
+    obtain ⟨hnmem, hnd⟩ := nodup_cons.1 hnodup
     simp only [subsetBits, bitsStep, Nat.testBit_or, Nat.testBit_shiftLeft,
-      Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq] at h
+      or_eq_true, and_eq_true, decide_eq_true_eq] at h
     rcases h with hl | ⟨hlo, hr⟩
     · obtain ⟨t, ht, hs⟩ := ih hnd hl
       exact ⟨t, ht.trans (by simp), hs⟩
     · obtain ⟨t, ht, hs⟩ := ih hnd hr
-      have hnot : w ∉ t := fun hmem => hnmem (List.mem_toFinset.mp (ht hmem))
+      have hnot : w ∉ t := fun hmem => hnmem (mem_toFinset.1 (ht hmem))
       refine ⟨insert w t, by simpa using Finset.insert_subset_insert w ht, ?_⟩
       rw [sum_insert hnot, hs]
       omega
@@ -1467,15 +1444,15 @@ theorem cover_of_growIntervalOk {ds ws : List ℕ} {a b : ℕ}
   induction ws generalizing ds b with
   | nil => simpa using hcover
   | cons w ws ih =>
-    simp only [growIntervalOk, Bool.and_eq_true, decide_eq_true_eq] at h
-    have heq : ds ++ w :: ws = (ds ++ [w]) ++ ws := by simp [List.append_assoc]
+    simp only [growIntervalOk, and_eq_true, decide_eq_true_eq] at h
+    have heq : ds ++ w :: ws = (ds ++ [w]) ++ ws := by simp [append_assoc]
     rw [heq] at hnodup ⊢
     rw [List.sum_cons, ← Nat.add_assoc]
     apply ih hnodup _ h.2
     have hnot : w ∉ ds.toFinset := by
       intro hw
-      have hnd : (ds ++ [w]).Nodup := (List.nodup_append.mp hnodup).1
-      exact (List.nodup_append.mp hnd).2.2 _ (List.mem_toFinset.mp hw) _ (by simp) rfl
+      have hnd : (ds ++ [w]).Nodup := (nodup_append.1 hnodup).1
+      exact (nodup_append.1 hnd).2.2 _ (mem_toFinset.1 hw) _ (by simp) rfl
     have heq' : (ds ++ [w]).toFinset = insert w ds.toFinset := by
       ext d
       simp
@@ -1493,8 +1470,8 @@ def divisorListOk (n : ℕ) (ds : List ℕ) : Bool :=
 
 theorem divisorListOk_sound {n : ℕ} {ds : List ℕ} (h : divisorListOk n ds = true) :
     ds.Nodup ∧ ds.toFinset ⊆ n.properDivisors := by
-  simp only [divisorListOk, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true] at h
-  exact ⟨tightlySorted_nodup h.1, fun d hd => Nat.mem_properDivisors.mpr (h.2 d (List.mem_toFinset.mp hd))⟩
+  simp only [divisorListOk, and_eq_true, decide_eq_true_eq, all_eq_true] at h
+  exact ⟨tightlySorted_nodup h.1, fun d hd => mem_properDivisors.2 (h.2 d (mem_toFinset.1 hd))⟩
 
 theorem cover_of_validated_growth {n a b : ℕ} {ds ws : List ℕ}
     (hd : divisorListOk n (ds ++ ws) = true)
@@ -1502,7 +1479,7 @@ theorem cover_of_validated_growth {n a b : ℕ} {ds ws : List ℕ}
     Covered n.properDivisors a (b + ws.sum) := by
   obtain ⟨hnodup, hsub⟩ := divisorListOk_sound hd
   exact cover_mono hsub (cover_of_growIntervalOk hnodup
-    (cover_of_bitIntervalOk (List.nodup_append.mp hnodup).1 hb) hg)
+    (cover_of_bitIntervalOk (nodup_append.1 hnodup).1 hb) hg)
 
 theorem sum_toFinset_of_nodup {ds : List ℕ} (h : ds.Nodup) :
     ∑ d ∈ ds.toFinset, d = ds.sum := by
@@ -1555,9 +1532,6 @@ def effectiveLow (bits total : ℕ) : ℕ :=
   let missing := mask ^^^ (mask &&& bits)
   if missing = 0 then 0 else highestPresent 10 missing 0 + 1
 
-end OddWeirdSubproblems
-
-namespace OddWeirdSubproblems
 
 open Finset
 
@@ -1603,9 +1577,6 @@ def bestDeletionBound (ss : List Slot) (stop : ℕ) : Option (ℕ × ℕ) :=
     let jump := if d = 0 then stop else min stop (t / d + 1)
     if z < number fs && (best.map Prod.snd).getD 0 < jump then some (i, jump) else best) none
 
-end OddWeirdSubproblems
-
-namespace OddWeirdSubproblems
 
 def nextThreshold (b : Box) : ℕ :=
   let n := number b.minimum
@@ -1644,9 +1615,6 @@ def chooseWideSlot (b : Box) : Option ℕ :=
       then (key, some i) else best)
     (b.slots.foldl (fun n s => max n (s.prime ^ (s.exponent + 1) + 1)) 1, none)).2
 
-end OddWeirdSubproblems
-
-namespace OddWeirdSubproblems
 
 structure LiteralInterval where
   seed : List ℕ
@@ -1669,7 +1637,7 @@ def literalIntervalOk (n s first stop : ℕ) (a : LiteralInterval) : Bool :=
 theorem literalIntervalOk_closes {ss : List Slot} {first stop : ℕ} {a : LiteralInterval}
     (h : literalIntervalOk (number (ss.map Slot.minimum)) (divisorSum (ss.map Slot.minimum))
       first stop a = true) : HeadRangeClosed ss 0 first stop := by
-  simp only [literalIntervalOk, Bool.and_eq_true, decide_eq_true_eq] at h
+  simp only [literalIntervalOk, and_eq_true, decide_eq_true_eq] at h
   exact headRange_squarefree rfl rfl h.2.1 h.2.2.1 h.2.2.2.1
     (cover_of_validated_growth h.1.1.1 h.1.1.2 h.1.2) h.2.2.2.2.1 h.2.2.2.2.2
 
@@ -1710,23 +1678,20 @@ theorem sweepActionOk_closes {ss : List Slot} {first : ℕ} {a : SweepAction}
   | interval stop cert =>
     exact literalIntervalOk_closes h
   | composite stop =>
-    simp only [sweepActionOk, List.all_eq_true, Bool.or_eq_true, decide_eq_true_eq,
-      Bool.not_eq_true'] at h
+    simp only [sweepActionOk, all_eq_true, or_eq_true, decide_eq_true_eq,
+      not_eq_true'] at h
     intro q hlo hhi hp ho
     change q < stop at hhi
-    have hno := h (q - first) (List.mem_range.mpr (by omega))
+    have hno := h (q - first) (List.mem_range.2 (by omega))
     rw [show first + (q - first) = q by omega] at hno
     rcases hno with he | hnp
     · obtain ⟨k, hk⟩ := ho
       omega
     · exact (Bool.false_ne_true (hnp.symm.trans (mayBeOddPrime_of_prime hp))).elim
   | point ds =>
-    simp only [sweepActionOk, Bool.and_eq_true, decide_eq_true_eq] at h
+    simp only [sweepActionOk, and_eq_true, decide_eq_true_eq] at h
     exact headRange_single (fun _ _ => minimumOk_closes h.1 h.2)
 
-end OddWeirdSubproblems
-
-namespace OddWeirdSubproblems
 
 def divisorsAtMost : Coordinates → ℕ → List ℕ
   | [], B => if 1 ≤ B then [1] else []
@@ -1740,9 +1705,6 @@ def cappedExponent (p cap : ℕ) : ℕ → ℕ
   | 0 => 0
   | e + 1 => if p ^ (e + 1) ≤ cap then e + 1 else cappedExponent p cap e
 
-end OddWeirdSubproblems
-
-namespace OddWeirdSubproblems
 
 def readVarNat : ℕ → List ℕ → Option (ℕ × List ℕ)
   | 0, _ | _, [] => none
@@ -1828,9 +1790,6 @@ def decodeSweepAction : List ℕ → Option (SweepAction × List ℕ)
     pure (.point ds, rest)
   | _ => none
 
-end OddWeirdSubproblems
-
-namespace OddWeirdSubproblems
 
 def minimumNeedsWitness (b : Box) : Bool := !minimumOk (fun _ => []) b
 
@@ -1844,7 +1803,7 @@ def PointReplay.ofDivisors (read : Box → List ℕ → Option (List ℕ × List
     if witnessOk (number b.minimum) (divisorSum b.minimum) ds then some tail else none
   sound := by
     intro b data tail h
-    obtain ⟨⟨ds, tail'⟩, _, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain ⟨⟨ds, tail'⟩, _, h⟩ := Option.bind_eq_some_iff.1 h
     dsimp only at h
     split at h
     · exact witnessOk_closes ‹_›
@@ -1893,7 +1852,7 @@ def SweepVerifier.ofActions (reader : SweepReader) : SweepVerifier where
     if sweepActionOk b.slots first a then some (a.stop first, rest) else none
   sound := by
     intro b first top data stop tail h
-    obtain ⟨⟨a, rest⟩, _, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain ⟨⟨a, rest⟩, _, h⟩ := Option.bind_eq_some_iff.1 h
     dsimp only at h
     split at h
     · have he : a.stop first = stop := by simpa using congrArg (Option.map Prod.fst) h
@@ -1924,7 +1883,7 @@ theorem consumeSweep_closes {readSweep : SweepVerifier} {b : Box} {stop fuel fir
     split at h
     · contradiction
     · next hl =>
-      obtain ⟨⟨next, rest⟩, ha, h⟩ := Option.bind_eq_some_iff.mp h
+      obtain ⟨⟨next, rest⟩, ha, h⟩ := Option.bind_eq_some_iff.1 h
       dsimp only at h
       split at h
       · exact headRange_join (readSweep.sound ha) (ih h)
@@ -1978,13 +1937,10 @@ theorem ClosedCuts.closedOfMem {cuts : List Box} (hcuts : ClosedCuts cuts)
   induction hcuts with
   | nil => simp at hb
   | cons hd _ ih =>
-    rcases List.mem_cons.mp hb with rfl | hb
+    rcases List.mem_cons.1 hb with rfl | hb
     · exact hd
     · exact ih hb
 
-end OddWeirdSubproblems
-
-namespace OddWeirdSubproblems
 
 def boundedSweepEnd (B : ℕ) (b : Box) : ℕ :=
   min (nextThreshold b) (2 * (((B - 1) / number b.minimum + 1) / 2) + 1)
@@ -2002,11 +1958,11 @@ private theorem boundedSweep_closes {B : ℕ} {b : Box} {data tail : List ℕ}
   by_cases hcut : q < boundedSweepEnd B ⟨ss, p, 1⟩
   · exact closedBelow_of_closed (consumeWholeSweep_closes h q hq hcut hp hodd) B
   · intro xs ys hm hv hlt _ _
-    have hy : ys = [] := List.length_eq_zero_iff.mp hm.2.2
-    have hx := Nat.le_of_dvd (number_pos (primeCoordinates_left hv).1) (minimum_dvd hm.1)
+    have hy : ys = [] := length_eq_zero_iff.1 hm.2.2
+    have hx := le_of_dvd (number_pos (primeCoordinates_left hv).1) (minimum_dvd hm.1)
     have hmpos : 0 < number (ss.map Slot.minimum) := by
       have hvalid := minimum_valid hm.1 (primeCoordinates_left hv)
-      simp only [List.map_append, List.map_cons, List.map_nil] at hvalid
+      simp only [map_append, List.map_cons, List.map_nil] at hvalid
       exact number_pos (primeCoordinates_left hvalid).1
     have hu : (B - 1) / number (ss.map Slot.minimum) < q := by
       unfold boundedSweepEnd at hcut
@@ -2016,11 +1972,11 @@ private theorem boundedSweep_closes {B : ℕ} {b : Box} {data tail : List ℕ}
     have hsize := Nat.lt_mul_of_div_lt hu hmpos
     rw [Nat.mul_comm] at hsize
     dsimp only at hx
-    rw [List.map_append] at hx
+    rw [map_append] at hx
     change number (ss.map Slot.minimum ++ [(q, 1)]) ≤ number xs at hx
     rw [number_append, number_cons] at hx
     simp only [pow_one, show number [] = 1 from rfl, mul_one] at hx
-    simp only [hy, List.append_nil] at hlt
+    simp only [hy, append_nil] at hlt
     omega
 
 private theorem thresholdSweep_closes {B : ℕ} {b : Box} {data tail : List ℕ}
@@ -2147,9 +2103,9 @@ theorem replayWithSizeLimit_closes
     split at h
     · exact hcut b ‹_›
     split at h
-    · exact closeBelow_of_ranked_minimum_ge hodd (of_decide_eq_true (Bool.and_eq_true_iff.mp ‹_›).2)
+    · exact closeBelow_of_ranked_minimum_ge hodd (of_decide_eq_true (Bool.and_eq_true_iff.1 ‹_›).2)
     split at h
-    · exact exponentCapOk_closes hlo hodd ((Bool.and_eq_true_iff.mp ‹_›).2)
+    · exact exponentCapOk_closes hlo hodd ((Bool.and_eq_true_iff.1 ‹_›).2)
     apply normalizeSlots_closedBelow (limited && fast) hlo hodd
     have hlo' : 1 < (normalizeSlots (limited && fast) B b).next := by
       cases limited <;> cases fast <;> simpa [normalizeSlots, freezeSizeSlots] using hlo
@@ -2170,15 +2126,15 @@ theorem replayWithSizeLimit_closes
       exact sizeFixedSlot_closes hsize' hodd (ih hlo hodd h)
     · split at h
       · exact closedBelow_of_closed (close_of_ranked_upper hlo hodd ‹_›) B
-      obtain ⟨⟨closed, input⟩, hprune, h⟩ := Option.bind_eq_some_iff.mp h
+      obtain ⟨⟨closed, input⟩, hprune, h⟩ := Option.bind_eq_some_iff.1 h
       cases closed
-      · simp only [Bool.false_eq_true, if_false] at h
-        obtain ⟨⟨split, rest⟩, hsplit, h⟩ := Option.bind_eq_some_iff.mp h
+      · simp only [false_eq_true, if_false] at h
+        obtain ⟨⟨split, rest⟩, hsplit, h⟩ := Option.bind_eq_some_iff.1 h
         cases split with
         | some row =>
           obtain ⟨i, s⟩ := row
           dsimp only at h
-          obtain ⟨mid, hfixed, hraise⟩ := Option.bind_eq_some_iff.mp h
+          obtain ⟨mid, hfixed, hraise⟩ := Option.bind_eq_some_iff.1 h
           apply oddSplit.sound hsplit _ (ih hlo hodd hraise)
           intro heven
           rw [if_pos heven] at hfixed
@@ -2191,7 +2147,7 @@ theorem replayWithSizeLimit_closes
             split at h
             next hguard =>
               obtain ⟨hr, hnext⟩ : 0 < normalized.remaining ∧ normalized.next < nextThreshold normalized := by simpa using hguard
-              obtain ⟨mid, hmid, hend⟩ := Option.bind_eq_some_iff.mp h
+              obtain ⟨mid, hmid, hend⟩ := Option.bind_eq_some_iff.1 h
               have hskip := ih (hlo.trans hnext) (nextThreshold_odd _) hend
               rcases normalized with ⟨ss, p, r⟩
               cases r with
@@ -2218,12 +2174,12 @@ theorem replayWithSizeLimit_closes
               split at h
               next i s hs =>
                 have hi : normalized.slots[i]? = some s := by
-                  obtain ⟨j, _, hj⟩ := Option.bind_eq_some_iff.mp hs
+                  obtain ⟨j, _, hj⟩ := Option.bind_eq_some_iff.1 hs
                   cases hg : normalized.slots[j]? <;> simp_all
                 split at h
                 · contradiction
                 · have hf : s.fixed = false := by simp_all
-                  obtain ⟨mid, h₁, h₂⟩ := Option.bind_eq_some_iff.mp h
+                  obtain ⟨mid, h₁, h₂⟩ := Option.bind_eq_some_iff.1 h
                   exact closeBelow_split_slot hi hf (ih hlo hodd h₁) (ih hlo hodd h₂)
               next =>
                 rcases normalized with ⟨ss, p, r⟩
@@ -2234,7 +2190,7 @@ theorem replayWithSizeLimit_closes
                   split at h
                   · exact closeBelow_skip_composites hodd
                       (ih (hlo.trans_le (firstAllowedOdd_ge _ _)) (firstAllowedOdd_odd hodd _) h)
-                  · obtain ⟨mid, hskip, htake⟩ := Option.bind_eq_some_iff.mp h
+                  · obtain ⟨mid, hskip, htake⟩ := Option.bind_eq_some_iff.1 h
                     have hodd' : Odd (p + 2) := by
                       obtain ⟨k, hk⟩ := hodd
                       exact ⟨k + 1, by dsimp at hk; omega⟩
@@ -2244,9 +2200,6 @@ theorem replayWithSizeLimit_closes
                     exact ih hlo' hodd' (by simpa only [if_pos (mayBeOddPrime_of_prime hp)] using htake)
       · exact prune.sound hprune
 
-end OddWeirdSubproblems
-
-namespace OddWeirdSubproblems
 
 open Finset
 
@@ -2269,7 +2222,7 @@ private theorem growIntervalOk_of_prefixGapBound {C T G : ℕ} {ws : List ℕ}
   | nil => rfl
   | cons w ws ih =>
     obtain ⟨hw, htail⟩ := hgap
-    simp only [growIntervalOk, Bool.and_eq_true, decide_eq_true_eq]
+    simp only [growIntervalOk, and_eq_true, decide_eq_true_eq]
     refine ⟨by omega, ?_⟩
     rw [show T - C + w = T + w - C by omega]
     exact ih htail (by omega)
@@ -2279,21 +2232,21 @@ theorem cover_of_fresh_prefixGapBound {D : Finset ℕ} {ws : List ℕ} {C T G : 
     (hgap : PrefixGapBound G ws) (hwidth : G + 2 * C ≤ T + 1) :
     Covered (D ∪ ws.toFinset) C (T + ws.sum - C) := by
   have hnodup : (D.toList ++ ws).Nodup := by
-    apply List.nodup_append.mpr
-    refine ⟨Finset.nodup_toList _, hnd, ?_⟩
+    apply nodup_append.2
+    refine ⟨nodup_toList _, hnd, ?_⟩
     intro d hd d' hd' h
     subst d'
-    exact (Finset.disjoint_left.mp hfresh) (Finset.mem_toList.mp hd) (List.mem_toFinset.mpr hd')
+    exact (disjoint_left.1 hfresh) (mem_toList.1 hd) (mem_toFinset.2 hd')
   have hg := cover_of_growIntervalOk hnodup (by simpa using hcover)
     (growIntervalOk_of_prefixGapBound hgap hwidth)
-  simpa only [List.toFinset_append, Finset.toList_toFinset, show T - C + ws.sum = T + ws.sum - C by omega]
+  simpa only [List.toFinset_append, toList_toFinset, show T - C + ws.sum = T + ws.sum - C by omega]
     using hg
 
 private theorem sumDivisors_coprime_prime_power {u p : ℕ} (hp : p.Prime) (hpu : ¬ p ∣ u)
     (b : ℕ) : (∑ d ∈ (u * p ^ b).divisors, d) =
       (∑ d ∈ u.divisors, d) * ∑ j ∈ range (b + 1), p ^ j := by
-  rw [((hp.coprime_iff_not_dvd.mpr hpu).symm.pow_right b).sum_divisors_mul,
-    Nat.sum_divisors_prime_pow hp]
+  rw [((hp.coprime_iff_not_dvd.2 hpu).symm.pow_right b).sum_divisors_mul,
+    sum_divisors_prime_pow hp]
 
 private theorem sumProperDivisors_raise_coprime_prime_power {u p a : ℕ}
     (hp : p.Prime) (hpu : ¬ p ∣ u) :
@@ -2303,9 +2256,9 @@ private theorem sumProperDivisors_raise_coprime_prime_power {u p a : ℕ}
   have h : (∑ d ∈ (u * p ^ (a + 1)).divisors, d) =
       (∑ d ∈ (u * p ^ a).divisors, d) + (∑ d ∈ u.divisors, d) * p ^ (a + 1) := by
     rw [hsum, hsum, sum_range_succ, Nat.mul_add]
-  rw [Nat.sum_divisors_eq_sum_properDivisors_add_self (n := u),
-    Nat.sum_divisors_eq_sum_properDivisors_add_self (n := u * p ^ a),
-    Nat.sum_divisors_eq_sum_properDivisors_add_self (n := u * p ^ (a + 1)), Nat.add_mul,
+  rw [sum_divisors_eq_sum_properDivisors_add_self (n := u),
+    sum_divisors_eq_sum_properDivisors_add_self (n := u * p ^ a),
+    sum_divisors_eq_sum_properDivisors_add_self (n := u * p ^ (a + 1)), Nat.add_mul,
     mul_comm (∑ d ∈ u.properDivisors, d)] at h
   omega
 
@@ -2329,26 +2282,26 @@ theorem cover_raise_coprime_prime_power {u p a C G : ℕ} {ds : List ℕ}
   have hvnot : ¬ v ∣ m := by
     intro hvm
     apply hpu
-    apply (Nat.mul_dvd_mul_iff_left (pow_pos hp.pos a)).mp
+    apply (Nat.mul_dvd_mul_iff_left (pow_pos hp.pos a)).1
     simpa only [v, m, pow_succ, mul_comm p, mul_comm u] using hvm
   have hval {d : ℕ} (hd : d ∈ ws.toFinset) : ∃ e ∈ u.properDivisors, d = v * e := by
-    obtain ⟨e, he, heq⟩ := List.mem_map.mp (List.mem_toFinset.mp hd)
-    exact ⟨e, hds ▸ List.mem_toFinset.mpr he, heq.symm⟩
+    obtain ⟨e, he, heq⟩ := List.mem_map.1 (mem_toFinset.1 hd)
+    exact ⟨e, hds ▸ mem_toFinset.2 he, heq.symm⟩
   have hfresh : Disjoint m.properDivisors ws.toFinset := by
-    apply Finset.disjoint_left.mpr
+    apply disjoint_left.2
     intro d hd hd'
     obtain ⟨e, _, rfl⟩ := hval hd'
-    exact hvnot ((dvd_mul_right v e).trans (Nat.mem_properDivisors.mp hd).1)
+    exact hvnot ((dvd_mul_right v e).trans (mem_properDivisors.1 hd).1)
   have hws : ws.Nodup := hnd.map (mul_right_injective₀ hv.ne')
   have hsum : ws.sum = v * U := by
     unfold U
     rw [← hds, sum_toFinset_of_nodup hnd]
-    simpa only [List.map_id, ws, id_eq] using List.sum_map_mul_left ds id v
+    simpa only [map_id, ws, id_eq] using List.sum_map_mul_left ds id v
   have hc := cover_of_fresh_prefixGapBound hcover hws hfresh (hgap.scale v) hscaled
   rw [hsum] at hc
   have hnot : m ∉ m.properDivisors ∪ ws.toFinset := by
     intro h
-    rcases Finset.mem_union.mp h with h | h
+    rcases mem_union.1 h with h | h
     · exact Nat.self_notMem_properDivisors h
     · obtain ⟨e, _, he⟩ := hval h
       exact hvnot ⟨e, he⟩
@@ -2359,16 +2312,16 @@ theorem cover_raise_coprime_prime_power {u p a C G : ℕ} {ds : List ℕ}
       simpa only [mul_one] using Nat.mul_lt_mul_of_pos_left hp.one_lt hm
     have hmdvd : m ∣ n := hn ▸ dvd_mul_right m p
     intro d hd
-    rcases Finset.mem_insert.mp hd with rfl | hd
-    · exact Nat.mem_properDivisors.mpr ⟨hmdvd, hmlt⟩
-    rcases Finset.mem_union.mp hd with hd | hd
-    · exact Nat.mem_properDivisors.mpr
-        ⟨(Nat.mem_properDivisors.mp hd).1.trans hmdvd, (Nat.mem_properDivisors.mp hd).2.trans hmlt⟩
+    rcases mem_insert.1 hd with rfl | hd
+    · exact mem_properDivisors.2 ⟨hmdvd, hmlt⟩
+    rcases mem_union.1 hd with hd | hd
+    · exact mem_properDivisors.2
+        ⟨(mem_properDivisors.1 hd).1.trans hmdvd, (mem_properDivisors.1 hd).2.trans hmlt⟩
     · obtain ⟨e, he, rfl⟩ := hval hd
-      obtain ⟨hdvd, hlt⟩ := Nat.mem_properDivisors.mp he
+      obtain ⟨hdvd, hlt⟩ := mem_properDivisors.1 he
       change v * e ∈ (u * v).properDivisors
       rw [mul_comm u v]
-      exact Nat.mem_properDivisors.mpr ⟨mul_dvd_mul_left v hdvd, Nat.mul_lt_mul_of_pos_left hlt hv⟩
+      exact mem_properDivisors.2 ⟨mul_dvd_mul_left v hdvd, Nat.mul_lt_mul_of_pos_left hlt hv⟩
   have htotal : (∑ d ∈ n.properDivisors, d) = T + v * U + m :=
     sumProperDivisors_raise_coprime_prime_power (a := a) hp hpu
   rw [htotal, show T + v * U + m - C = T + v * U - C + m by omega]
@@ -2384,8 +2337,8 @@ private theorem mul_sumProperDivisors_le_raise_coprime_prime_power {u p a : ℕ}
   have hm : u * p ^ (a + 1) = p * (u * p ^ a) := by
     rw [pow_succ]
     ac_rfl
-  rw [Nat.sum_divisors_eq_sum_properDivisors_add_self (n := u * p ^ (a + 1)),
-    Nat.sum_divisors_eq_sum_properDivisors_add_self (n := u * p ^ a), Nat.mul_add] at h
+  rw [sum_divisors_eq_sum_properDivisors_add_self (n := u * p ^ (a + 1)),
+    sum_divisors_eq_sum_properDivisors_add_self (n := u * p ^ a), Nat.mul_add] at h
   conv at h =>
     lhs
     arg 2
@@ -2464,10 +2417,10 @@ private theorem prefixGapBound_of_sortedLT {ds : List ℕ} {g : ℕ} (hs : ds.So
   induction ds generalizing g with
   | nil => trivial
   | cons w ds ih =>
-    obtain ⟨hsmall, htail⟩ := List.pairwise_cons.mp hs.pairwise
+    obtain ⟨hsmall, htail⟩ := List.pairwise_cons.1 hs.pairwise
     refine ⟨?_, ih htail.sortedLT ?_⟩
     · have hnil : ds.filter (fun d => decide (d < w)) = [] := by
-        apply List.filter_eq_nil_iff.mpr
+        apply List.filter_eq_nil_iff.2
         intro d hd
         simpa only [decide_eq_true_eq] using not_lt_of_gt (hsmall d hd)
       have hw := hg w List.mem_cons_self
@@ -2479,11 +2432,11 @@ private theorem prefixGapBound_of_sortedLT {ds : List ℕ} {g : ℕ} (hs : ds.So
 theorem GapUpTo.prefixGapBound_sort {n g : ℕ} (hg : GapUpTo n g) :
     PrefixGapBound g n.properDivisors.sort := by
   let ds := n.properDivisors.sort
-  have hd : ds.toFinset = n.properDivisors := Finset.sort_toFinset _ _
-  apply prefixGapBound_of_sortedLT (Finset.sortedLT_sort n.properDivisors)
+  have hd : ds.toFinset = n.properDivisors := sort_toFinset _ _
+  apply prefixGapBound_of_sortedLT (sortedLT_sort n.properDivisors)
   intro d hmem
-  rw [← sum_filtered_toFinset_eq_listSum (Finset.sort_nodup _ _) d, hd]
-  exact hg d (hd ▸ List.mem_toFinset.mpr hmem)
+  rw [← sum_filtered_toFinset_eq_listSum (sort_nodup _ _) d, hd]
+  exact hg d (hd ▸ mem_toFinset.2 hmem)
 
 end OddWeirdSubproblems
 
@@ -2538,7 +2491,7 @@ theorem gapUpTo_of_central_and_low {n C G : ℕ}
         · omega
   have hsmall : t ⊆ D.filter (· < d) := by
     intro v hv
-    refine Finset.mem_filter.mpr ⟨hsub hv, ?_⟩
+    refine mem_filter.2 ⟨hsub hv, ?_⟩
     have hle : v ≤ ∑ k ∈ t, k := single_le_sum (f := fun k : ℕ => k) (fun _ _ => Nat.zero_le _) hv
     omega
   have hle : (∑ v ∈ t, v) ≤ S := sum_le_sum_of_subset hsmall
@@ -2554,7 +2507,7 @@ private theorem spreadLowBits_sound {g bits j : ℕ}
   induction g generalizing j with
   | zero => simp [spreadLowBits] at h
   | succ g ih =>
-    simp only [spreadLowBits, Nat.testBit_or, Nat.testBit_shiftRight, Bool.or_eq_true] at h
+    simp only [spreadLowBits, Nat.testBit_or, Nat.testBit_shiftRight, or_eq_true] at h
     rcases h with h | h
     · exact ⟨0, Nat.zero_lt_succ _, by simpa using h⟩
     · obtain ⟨i, hi, hbit⟩ := ih h
@@ -2583,8 +2536,8 @@ def lowModulusOk (ds : List ℕ) (C M : ℕ) : Bool :=
 theorem lowModulusOk_sound {ds : List ℕ} {C M : ℕ} (hn : ds.Nodup)
     (h : lowModulusOk ds C M = true) : ∀ i < C, M ∣ i → HasSubsetSum ds.toFinset i := by
   intro i hi hd
-  simp only [lowModulusOk, List.all_eq_true, List.mem_range, Bool.or_eq_true,
-    Bool.not_eq_true', decide_eq_false_iff_not] at h
+  simp only [lowModulusOk, all_eq_true, List.mem_range, or_eq_true,
+    not_eq_true', decide_eq_false_iff_not] at h
   exact testBit_subsetBits hn ((h i hi).resolve_left fun hno => hno hd)
 
 theorem pseudoperfect_of_central_and_modulus {n C M : ℕ}
@@ -2595,7 +2548,7 @@ theorem pseudoperfect_of_central_and_modulus {n C M : ℕ}
   let T := ∑ d ∈ n.properDivisors, d
   let excess := T - n
   have ha : n < T := hA
-  have heq := Nat.sum_divisors_eq_sum_properDivisors_add_self (n := n)
+  have heq := sum_divisors_eq_sum_properDivisors_add_self (n := n)
   change (∑ d ∈ n.divisors, d) = T + n at heq
   have hdvd : M ∣ excess := by
     have hd := Nat.dvd_sub hs hm
@@ -2626,18 +2579,18 @@ theorem cover_of_fresh_finset_steps {D E : Finset ℕ} {C T : ℕ}
   | insert d E hlt ih =>
     have hnd : d ∉ E := fun hd => (lt_irrefl d) (hlt d hd)
     have hfilter (x : ℕ) (hx : x ≤ d) : (insert d E).filter (· < x) = E.filter (· < x) := by
-      rw [Finset.filter_insert, if_neg (not_lt_of_ge hx)]
-    have hc := ih (hdis.mono_right (Finset.subset_insert _ _)) (fun x hx => by
-      have h := hstep x (Finset.mem_insert_of_mem hx)
+      rw [filter_insert, if_neg (not_lt_of_ge hx)]
+    have hc := ih (hdis.mono_right (subset_insert _ _)) (fun x hx => by
+      have h := hstep x (mem_insert_of_mem hx)
       rwa [hfilter x (hlt x hx).le] at h)
-    have hb := hstep d (Finset.mem_insert_self _ _)
-    rw [hfilter d le_rfl, Finset.filter_true_of_mem hlt] at hb
+    have hb := hstep d (mem_insert_self _ _)
+    rw [hfilter d le_rfl, filter_true_of_mem hlt] at hb
     have hnot : d ∉ D ∪ E := by
       have hdD : d ∉ D := fun hd =>
-        (Finset.disjoint_left.mp hdis) hd (Finset.mem_insert_self _ _)
+        (disjoint_left.1 hdis) hd (mem_insert_self _ _)
       simp [hdD, hnd]
     have hc' := subsetSumIntervalInsert hnot hc (by omega : C + d ≤ T + (∑ x ∈ E, x) - C + 1)
-    rw [Finset.sum_insert hnd, Finset.union_insert]
+    rw [sum_insert hnd, union_insert]
     rw [show T + (d + ∑ x ∈ E, x) - C = T + (∑ x ∈ E, x) - C + d by omega]
     exact hc'
 
@@ -2656,11 +2609,11 @@ theorem cover_raise_existing_prime {u q a C G : ℕ}
     simpa only [mul_one] using Nat.mul_lt_mul_of_pos_left hq.one_lt hn
   have hDn : D ⊆ (n * q).properDivisors := by
     intro d hd
-    obtain ⟨hdiv, hlt⟩ := Nat.mem_properDivisors.mp hd
-    exact Nat.mem_properDivisors.mpr ⟨hdiv.trans (dvd_mul_right n q), hlt.trans hnlt⟩
-  have hDis : Disjoint D E := Finset.sdiff_disjoint.symm
+    obtain ⟨hdiv, hlt⟩ := mem_properDivisors.1 hd
+    exact mem_properDivisors.2 ⟨hdiv.trans (dvd_mul_right n q), hlt.trans hnlt⟩
+  have hDis : Disjoint D E := sdiff_disjoint.symm
   have hUnion : D ∪ E = (n * q).properDivisors := by
-    exact (Finset.union_comm D E).trans (Finset.sdiff_union_of_subset hDn)
+    exact (union_comm D E).trans (sdiff_union_of_subset hDn)
   have hqn : q ∣ n := by
     have hqa : q ∣ q ^ a := by
       simpa only [pow_one] using pow_dvd_pow q ha
@@ -2672,56 +2625,56 @@ theorem cover_raise_existing_prime {u q a C G : ℕ}
       simpa only [mul_one] using Nat.mul_lt_mul_of_pos_left hpow hu
     intro d hd
     have hdu := Nat.dvd_of_mem_divisors hd
-    exact Nat.mem_properDivisors.mpr
-      ⟨hdu.trans (dvd_mul_right u (q ^ a)), (Nat.le_of_dvd hu hdu).trans_lt hult⟩
+    exact mem_properDivisors.2
+      ⟨hdu.trans (dvd_mul_right u (q ^ a)), (le_of_dvd hu hdu).trans_lt hult⟩
   have hstep (d : ℕ) (hd : d ∈ E) :
       d + 2 * C ≤ T + (∑ x ∈ E.filter (· < d), x) + 1 := by
-    obtain ⟨hdnq, hdn⟩ := Finset.mem_sdiff.mp hd
-    obtain ⟨hdiv, hlt⟩ := Nat.mem_properDivisors.mp hdnq
+    obtain ⟨hdnq, hdn⟩ := mem_sdiff.1 hd
+    obtain ⟨hdiv, hlt⟩ := mem_properDivisors.1 hdnq
     have hqd : q ∣ d := by
       by_contra hnot
-      have hcop := (hq.coprime_iff_not_dvd.mpr hnot).symm
+      have hcop := (hq.coprime_iff_not_dvd.2 hnot).symm
       have hdiv' := hcop.dvd_of_dvd_mul_right hdiv
-      have hdlt : d < n := lt_of_le_of_ne (Nat.le_of_dvd hn hdiv')
+      have hdlt : d < n := lt_of_le_of_ne (le_of_dvd hn hdiv')
         (fun heq => hnot (heq.symm ▸ hqn))
-      exact hdn (Nat.mem_properDivisors.mpr ⟨hdiv', hdlt⟩)
+      exact hdn (mem_properDivisors.2 ⟨hdiv', hdlt⟩)
     obtain ⟨w, rfl⟩ := hqd
-    have hw : w ∈ D := Nat.mem_properDivisors.mpr
-      ⟨(Nat.mul_dvd_mul_iff_left hq.pos).mp (by simpa only [mul_comm n q] using hdiv),
-        (Nat.mul_lt_mul_left hq.pos).mp (by simpa only [mul_comm n q] using hlt)⟩
+    have hw : w ∈ D := mem_properDivisors.2
+      ⟨(Nat.mul_dvd_mul_iff_left hq.pos).1 (by simpa only [mul_comm n q] using hdiv),
+        (Nat.mul_lt_mul_left hq.pos).1 (by simpa only [mul_comm n q] using hlt)⟩
     let I := (D.filter (· < w)).image (q * ·)
     have hscale : I ⊆ D ∪ E.filter (· < q * w) := by
       intro x hx
-      obtain ⟨y, hy, rfl⟩ := Finset.mem_image.mp hx
-      obtain ⟨hyD, hyw⟩ := Finset.mem_filter.mp hy
-      obtain ⟨hyd, hyn⟩ := Nat.mem_properDivisors.mp hyD
+      obtain ⟨y, hy, rfl⟩ := mem_image.1 hx
+      obtain ⟨hyD, hyw⟩ := mem_filter.1 hy
+      obtain ⟨hyd, hyn⟩ := mem_properDivisors.1 hyD
       by_cases hmem : q * y ∈ D
-      · exact Finset.mem_union_left _ hmem
+      · exact mem_union_left _ hmem
       · have hnew : q * y ∈ (n * q).properDivisors := by
           rw [mul_comm n q]
-          exact Nat.mem_properDivisors.mpr ⟨mul_dvd_mul_left q hyd, Nat.mul_lt_mul_of_pos_left hyn hq.pos⟩
-        exact Finset.mem_union_right _ (Finset.mem_filter.mpr
-          ⟨Finset.mem_sdiff.mpr ⟨hnew, hmem⟩, Nat.mul_lt_mul_of_pos_left hyw hq.pos⟩)
+          exact mem_properDivisors.2 ⟨mul_dvd_mul_left q hyd, Nat.mul_lt_mul_of_pos_left hyn hq.pos⟩
+        exact mem_union_right _ (mem_filter.2
+          ⟨mem_sdiff.2 ⟨hnew, hmem⟩, Nat.mul_lt_mul_of_pos_left hyw hq.pos⟩)
     have hIU : Disjoint u.divisors I := by
-      apply Finset.disjoint_left.mpr
+      apply disjoint_left.2
       intro x hx hxI
-      obtain ⟨y, _, rfl⟩ := Finset.mem_image.mp hxI
+      obtain ⟨y, _, rfl⟩ := mem_image.1 hxI
       exact hqu ((dvd_mul_right q y).trans (Nat.dvd_of_mem_divisors hx))
-    have htot := Finset.sum_le_sum_of_subset (f := fun x : ℕ => x)
-      (Finset.union_subset (hU.trans Finset.subset_union_left) hscale)
-    rw [Finset.sum_union hIU, Finset.sum_union (hDis.mono_right (Finset.filter_subset _ _))] at htot
+    have htot := sum_le_sum_of_subset (f := fun x : ℕ => x)
+      (union_subset (hU.trans subset_union_left) hscale)
+    rw [sum_union hIU, sum_union (hDis.mono_right (filter_subset _ _))] at htot
     have hgw := Nat.mul_le_mul_left q (hgap w hw)
     rw [Nat.mul_add] at hgw
     have hIsum : (∑ x ∈ I, x) = q * (∑ x ∈ D.filter (· < w), x) := by
       unfold I
-      rw [Finset.sum_image (fun _ _ _ _ h => mul_left_cancel₀ hq.ne_zero h), ← Finset.mul_sum]
+      rw [sum_image (fun _ _ _ _ h => mul_left_cancel₀ hq.ne_zero h), ← mul_sum]
     change _ ≤ q * G + q * (∑ x ∈ D.filter (· < w), x) at hgw
     rw [← hIsum] at hgw
     change _ ≤ T + (∑ x ∈ E.filter (· < q * w), x) at htot
     omega
   have hf := cover_of_fresh_finset_steps hcover hDis hstep
   change Covered (D ∪ E) C (((∑ x ∈ D, x) + ∑ x ∈ E, x) - C) at hf
-  rw [← Finset.sum_union hDis, hUnion] at hf
+  rw [← sum_union hDis, hUnion] at hf
   exact hf
 
 end OddWeirdSubproblems
@@ -2733,8 +2686,8 @@ open Finset
 private theorem properDivisorSubsetOfDvd {n m : ℕ} (hm : 0 < m) (h : n ∣ m) :
     n.properDivisors ⊆ m.properDivisors := by
   intro d hd
-  obtain ⟨hdvd, hdlt⟩ := Nat.mem_properDivisors.mp hd
-  exact Nat.mem_properDivisors.mpr ⟨hdvd.trans h, hdlt.trans_le (Nat.le_of_dvd hm h)⟩
+  obtain ⟨hdvd, hdlt⟩ := mem_properDivisors.1 hd
+  exact mem_properDivisors.2 ⟨hdvd.trans h, hdlt.trans_le (le_of_dvd hm h)⟩
 
 theorem cover_mul_existing_prime_factors {u k C G : ℕ} (hu : 0 < u) (hk : 0 < k)
     (hG : 0 < G) (hC : 2 * C ≤ ∑ d ∈ u.properDivisors, d)
@@ -2758,12 +2711,12 @@ theorem cover_mul_existing_prime_factors {u k C G : ℕ} (hu : 0 < u) (hk : 0 < 
     have hun : u ∣ n := dvd_mul_right u k
     have hsub := properDivisorSubsetOfDvd hn hun
     have hgap : GapUpTo n G :=
-      gapUpTo_of_central_and_low hG (hC.trans (Finset.sum_le_sum_of_subset hsub))
+      gapUpTo_of_central_and_low hG (hC.trans (sum_le_sum_of_subset hsub))
         hcov (hlow.mono hsub)
     obtain ⟨hqu, hbound⟩ := hprimes q hq (dvd_mul_right q k)
     let v := ordCompl[q] n
     have hv : 0 < v := Nat.ordCompl_pos q hn.ne'
-    have hqv : ¬ q ∣ v := hq.coprime_iff_not_dvd.mp (Nat.coprime_ordCompl hq hn.ne')
+    have hqv : ¬ q ∣ v := hq.coprime_iff_not_dvd.1 (Nat.coprime_ordCompl hq hn.ne')
     have hqn : q ∣ n := dvd_mul_of_dvd_left hqu k
     have ha : 0 < n.factorization q := hq.factorization_pos_of_dvd hn.ne' hqn
     have hvn : v * q ^ n.factorization q = n :=
@@ -2771,7 +2724,7 @@ theorem cover_mul_existing_prime_factors {u k C G : ℕ} (hu : 0 < u) (hk : 0 < 
     have hsubv : (ordCompl[q] u).divisors ⊆ v.divisors :=
       Nat.divisors_subset_of_dvd hv.ne' (Nat.ordCompl_dvd_ordCompl_of_dvd hun q)
     have hbudget : q * G + 2 * C ≤ (∑ d ∈ v.divisors, d) + 1 :=
-      hbound.trans (Nat.add_le_add_right (Finset.sum_le_sum_of_subset hsubv) 1)
+      hbound.trans (Nat.add_le_add_right (sum_le_sum_of_subset hsubv) 1)
     have hlift := cover_raise_existing_prime (C := C) (G := G) hv hq hqv ha
       (by simpa only [hvn] using hgap) (by simpa only [hvn] using hcov) hbudget
     simpa only [hvn, n, Nat.mul_assoc, mul_comm k q] using hlift
@@ -2784,10 +2737,10 @@ theorem freshPrime_deficiency_lt {u s t r : ℕ} (hu : 0 < u) (ht : 1 < t)
     (hs : s ≤ 2 * u)
     (hratio : 2 < ((s : ℚ) / u) * ((t : ℚ) / ((t : ℚ) - 1)) ^ r) :
     (2 * u - s) * t < 2 * r * u := by
-  have huq : (0 : ℚ) < u := by exact_mod_cast hu
-  have htq : (1 : ℚ) < t := by exact_mod_cast ht
+  have huq : (0 : ℚ) < u := mod_cast hu
+  have htq : (1 : ℚ) < t := mod_cast ht
   have htq0 : (0 : ℚ) < t := zero_lt_one.trans htq
-  have hz : (0 : ℚ) < ((t : ℚ) - 1) / t := div_pos (sub_pos.mpr htq) htq0
+  have hz : (0 : ℚ) < ((t : ℚ) - 1) / t := div_pos (sub_pos.2 htq) htq0
   have hrecip : ((t : ℚ) / ((t : ℚ) - 1)) ^ r =
       ((((t : ℚ) - 1) / t) ^ r)⁻¹ := by
     rw [← inv_pow, inv_div]
@@ -2797,7 +2750,7 @@ theorem freshPrime_deficiency_lt {u s t r : ℕ} (hu : 0 < u) (ht : 1 < t)
   have hbern := one_add_mul_sub_le_pow ((by norm_num : (-1 : ℚ) ≤ 0).trans hz.le) r
   rw [hzsub, mul_neg, ← sub_eq_add_neg, mul_one_div] at hbern
   have hmul := mul_lt_mul_of_pos_right
-    ((lt_div_iff₀ huq).mp ((mul_le_mul_of_nonneg_left hbern (by norm_num : (0 : ℚ) ≤ 2)).trans_lt
+    ((lt_div_iff₀ huq).1 ((mul_le_mul_of_nonneg_left hbern (by norm_num : (0 : ℚ) ≤ 2)).trans_lt
       hratio)) htq0
   have hclear : 2 * (1 - (r : ℚ) / t) * (u : ℚ) * (t : ℚ) =
       2 * (u : ℚ) * (t : ℚ) - 2 * (r : ℚ) * (u : ℚ) := by
@@ -2808,7 +2761,7 @@ theorem freshPrime_deficiency_lt {u s t r : ℕ} (hu : 0 < u) (ht : 1 < t)
   have hq : (2 * (u : ℚ) - s) * (t : ℚ) < 2 * (r : ℚ) * (u : ℚ) := by
     nlinarith only [hmul]
   exact_mod_cast (show (((2 * u - s : ℕ) : ℚ) * (t : ℚ)) < 2 * (r : ℚ) * (u : ℚ) by
-    simpa only [Nat.cast_sub hs, Nat.cast_mul, Nat.cast_ofNat] using hq)
+    simpa only [cast_sub hs, cast_mul, Nat.cast_ofNat] using hq)
 
 theorem freshPrimeBudget_of_ratio {u s t P r : ℕ} (hu : 0 < u) (ht : 1 < t)
     (hus : u ≤ s) (hs : s ≤ 2 * u) (hP : 2 * r ≤ P) (hPt : P ≤ t)
@@ -2829,10 +2782,10 @@ theorem freshPrimeBudget {u t P r : ℕ} (hu : 0 < u) (hdef : u.Deficient)
     (2 * u - ∑ d ∈ u.divisors, d) * t < 2 * r * u ∧
       (P - 2 * r) * u < P * (∑ d ∈ u.properDivisors, d) := by
   have hsum : (∑ d ∈ u.divisors, d) = (∑ d ∈ u.properDivisors, d) + u :=
-    Nat.sum_divisors_eq_sum_properDivisors_add_self
+    sum_divisors_eq_sum_properDivisors_add_self
   have hus : u ≤ ∑ d ∈ u.divisors, d := by omega
   have hs : (∑ d ∈ u.divisors, d) ≤ 2 * u := by
-    unfold Nat.Deficient at hdef
+    unfold Deficient at hdef
     omega
   have h := freshPrimeBudget_of_ratio hu ht hus hs hP hPt hratio
   simpa only [hsum, Nat.add_sub_cancel_right] using h
@@ -2848,12 +2801,12 @@ theorem abundancyIndex_le_pow_of_fresh_primes {v t r : ℕ} (hv : 0 < v) (ht : 1
       (k := 1) hv.ne'
     rw [ArithmeticFunction.sigma_one_apply] at hsigma
     simp only [mul_one] at hsigma
-    rw [Nat.abundancyIndex, hsigma]
+    rw [abundancyIndex, hsigma]
     conv_lhs => arg 2; rw [Nat.prod_primeFactors_pow_factorization hv.ne']
-    simp only [localIndex, Nat.cast_prod, Nat.cast_sum, Nat.cast_pow, ← Finset.prod_div_distrib]
-  have htq : (1 : ℚ) < t := by exact_mod_cast ht
+    simp only [localIndex, Nat.cast_prod, cast_sum, Nat.cast_pow, ← Finset.prod_div_distrib]
+  have htq : (1 : ℚ) < t := mod_cast ht
   have hone : (1 : ℚ) ≤ (t : ℚ) / ((t : ℚ) - 1) := by
-    exact (one_le_div (sub_pos.mpr htq)).mpr (by linarith)
+    exact (one_le_div (sub_pos.2 htq)).2 (by linarith)
   rw [hindex]
   refine (Finset.prod_le_prod (g := fun _ => (t : ℚ) / ((t : ℚ) - 1))
     (fun p _ => ?_) (fun p hp => ?_)).trans ?_
@@ -2865,11 +2818,11 @@ theorem abundancyIndex_le_pow_of_fresh_primes {v t r : ℕ} (hv : 0 < v) (ht : 1
     calc
       localIndex p ≤ (p : ℚ) / ((p : ℚ) - 1) := by
         unfold localIndex
-        rw [div_le_div_iff₀ (pow_pos (show (0 : ℚ) < p by linarith) _) (sub_pos.mpr hpq1),
+        rw [div_le_div_iff₀ (pow_pos (show (0 : ℚ) < p by linarith) _) (sub_pos.2 hpq1),
           geom_sum_mul, pow_succ]
         linarith
       _ ≤ (t : ℚ) / ((t : ℚ) - 1) := by
-        rw [div_le_div_iff₀ (sub_pos.mpr hpq1) (sub_pos.mpr htq)]
+        rw [div_le_div_iff₀ (sub_pos.2 hpq1) (sub_pos.2 htq)]
         nlinarith
   · rw [Finset.prod_const]
     exact pow_le_pow_right₀ hone hcard
@@ -2882,26 +2835,23 @@ theorem freshPrimeBudget_of_coprime_completion {u v t P r : ℕ}
       (P - 2 * r) * u < P * (∑ d ∈ u.properDivisors, d) := by
   have hu := Nat.pos_of_mul_pos_right habund.pos
   have hv := Nat.pos_of_mul_pos_left habund.pos
-  have hidx := Nat.abundant_iff_two_lt_abundancyIndex.mp habund
+  have hidx := Nat.abundant_iff_two_lt_abundancyIndex.1 habund
   have hmul : (u * v).abundancyIndex = u.abundancyIndex * v.abundancyIndex := by
-    simp only [Nat.abundancyIndex, hcop.sum_divisors_mul, Nat.cast_mul, div_mul_div_comm]
+    simp only [abundancyIndex, hcop.sum_divisors_mul, cast_mul, div_mul_div_comm]
   rw [hmul] at hidx
-  have huindex : 0 ≤ u.abundancyIndex := by unfold Nat.abundancyIndex; positivity
+  have huindex : 0 ≤ u.abundancyIndex := by unfold abundancyIndex; positivity
   exact freshPrimeBudget hu hdef ht hP hPt
     (hidx.trans_le (mul_le_mul_of_nonneg_left
       (abundancyIndex_le_pow_of_fresh_primes hv ht hcard hmin) huindex))
 
-end OddWeirdSubproblems
-
-namespace OddWeirdSubproblems
 
 open Finset
 
 theorem coprime_coordinateProduct {p : ℕ} {xs : Coordinates} (hp : p.Prime)
     (hv : ∀ x ∈ xs, x.1.Prime) (hf : ∀ x ∈ xs, p ≠ x.1) : p.Coprime (number xs) := by
-  apply Nat.coprime_list_prod_right_iff.mpr
+  apply Nat.coprime_list_prod_right_iff.2
   intro w hw
-  obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hw
+  obtain ⟨x, hx, rfl⟩ := List.mem_map.1 hw
   rw [← pow_one p]
   exact Nat.coprime_pow_primes _ _ hp (hv x hx) (hf x hx)
 
@@ -2914,17 +2864,17 @@ theorem erase_coordinate {fs : Coordinates} {p e : ℕ}
     ⟨fun x hx => hv.1 x (List.erase_subset hx), hv.2.erase (p, e)⟩
   have hp := hv.1 (p, e) hm
   have hpw : (fs.map Prod.fst).Pairwise (· ≠ ·) :=
-    List.pairwise_map.mpr (hv.2.imp fun h => Nat.ne_of_lt h)
+    List.pairwise_map.2 (hv.2.imp fun h => Nat.ne_of_lt h)
   have hperm := List.perm_cons_erase hm
   have hn : p ∉ rest.map Prod.fst := by
-    have hd := (hperm.map Prod.fst).nodup_iff.mp hpw
-    exact (List.nodup_cons.mp hd).1
+    have hd := (hperm.map Prod.fst).nodup_iff.1 hpw
+    exact (nodup_cons.1 hd).1
   have hfresh (x : ℕ × ℕ) (hx : x ∈ rest) : p ≠ x.1 := by
     intro he
     apply hn
     rw [he]
     exact List.mem_map_of_mem hx
-  refine ⟨hrest, hp, hp.coprime_iff_not_dvd.mp (coprime_coordinateProduct hp hrest.1 hfresh), ?_⟩
+  refine ⟨hrest, hp, hp.coprime_iff_not_dvd.1 (coprime_coordinateProduct hp hrest.1 hfresh), ?_⟩
   have hnum := (hperm.map (fun x => x.1 ^ x.2)).prod_nat
   simpa [number, Nat.mul_comm] using hnum
 
@@ -2954,7 +2904,7 @@ def CentralCoverData.ok (data : CentralCoverData) (n total : ℕ) : Bool :=
 theorem CentralCoverData.sound {data : CentralCoverData} {n total : ℕ}
     (hsum : ∑ d ∈ n.properDivisors, d = total) (h : data.ok n total = true) :
     Covered n.properDivisors data.low (total - data.low) := by
-  simp only [CentralCoverData.ok, Bool.and_eq_true, decide_eq_true_eq] at h
+  simp only [CentralCoverData.ok, and_eq_true, decide_eq_true_eq] at h
   rw [← hsum]
   exact cover_proper_central (cover_of_validated_growth h.1.1.1 h.1.1.2 h.1.2)
     h.2.1 (hsum.symm ▸ h.2.2.1) (hsum.symm ▸ h.2.2.2)
@@ -2968,7 +2918,7 @@ open Finset
 private theorem affine_mul_bound_of_le {base u a b c : ℕ}
     (hbase : 0 < base) (hu : base ≤ u) (h : a * base + c ≤ b * base) :
     a * u + c ≤ b * u := by
-  have hab : a ≤ b := (Nat.mul_le_mul_right_iff hbase).mp (le_trans (Nat.le_add_right _ _) h)
+  have hab : a ≤ b := (Nat.mul_le_mul_right_iff hbase).1 (le_trans (Nat.le_add_right _ _) h)
   have hd := Nat.mul_le_mul_left (b - a) hu
   have hb := Nat.sub_add_cancel hab
   have hb₁ := congrArg (· * base) hb
@@ -3001,10 +2951,10 @@ theorem FreshIntervalBudget.lift {base P r C G M u v p a : ℕ}
   have hu := hbase.trans_le hle
   have hp0 : 0 < P := Nat.zero_le _ |>.trans_lt hP
   have hT : T < u := hdef
-  have hs := Nat.sum_divisors_eq_sum_properDivisors_add_self (n := u)
+  have hs := sum_divisors_eq_sum_properDivisors_add_self (n := u)
   have hdelta : 0 < delta := by dsimp [delta, T] at *; omega
   have hM0 : 0 < M := Nat.pos_of_dvd_of_pos hM hdelta
-  have hMle := Nat.le_of_dvd hdelta hM
+  have hMle := le_of_dvd hdelta hM
   have ⟨hpbound, hTbound⟩ :=
     freshPrimeBudget_of_coprime_completion hdef hcop hA hp.one_lt hP.le hPt hcard hmin
   change delta * p < 2 * r * u at hpbound
@@ -3013,7 +2963,7 @@ theorem FreshIntervalBudget.lift {base P r C G M u v p a : ℕ}
     apply affine_mul_bound_of_le hbase hle
     simpa only [FreshIntervalBudget, k, Nat.mul_left_comm, Nat.mul_comm, Nat.mul_assoc] using hbudget.1
   have hb₁ : p * G + k ≤ T := by
-    apply (Nat.mul_le_mul_right_iff (Nat.mul_pos hM0 hp0)).mp
+    apply (Nat.mul_le_mul_right_iff (Nat.mul_pos hM0 hp0)).1
     calc
       (p * G + k) * (M * P) ≤ (2 * r * G * P) * u + M * (k * P) := by
         have hm := Nat.mul_le_mul_right (G * P)
@@ -3030,7 +2980,7 @@ theorem FreshIntervalBudget.lift {base P r C G M u v p a : ℕ}
     apply affine_mul_bound_of_le hbase hle
     simpa only [FreshIntervalBudget, k, Nat.mul_left_comm, Nat.mul_comm, Nat.mul_assoc] using hbudget.2
   have hb₂ : u + k ≤ (p + 1) * T := by
-    apply (Nat.mul_le_mul_right_iff hp0).mp
+    apply (Nat.mul_le_mul_right_iff hp0).1
     calc
       (u + k) * P = P * u + k * P := by rw [Nat.add_mul, mul_comm u P]
       _ ≤ ((P + 1) * (P - 2 * r)) * u := ha₂
@@ -3038,9 +2988,9 @@ theorem FreshIntervalBudget.lift {base P r C G M u v p a : ℕ}
         simpa only [Nat.mul_left_comm, Nat.mul_comm, Nat.mul_assoc] using
           Nat.mul_le_mul_left (P + 1) hTbound.le
       _ ≤ ((p + 1) * T) * P := by
-        exact Nat.mul_le_mul_right P (Nat.mul_le_mul_right T (Nat.succ_le_succ hPt))
+        exact Nat.mul_le_mul_right P (Nat.mul_le_mul_right T (succ_le_succ hPt))
   have ha := cover_raise_coprime_prime_power_add (a := 0) hu hp hpu hC
-    (Finset.sort_nodup _ _) (Finset.sort_toFinset _ _) hgap.prefixGapBound_sort
+    (sort_nodup _ _) (sort_toFinset _ _) hgap.prefixGapBound_sort
   simp only [pow_zero, mul_one, zero_add, pow_one] at ha
   refine ha hcover (by dsimp [k] at hb₁; omega) ?_ a
   change u + 2 * C ≤ T + p * T + 1
@@ -3052,12 +3002,12 @@ theorem coordinatePrime_dvd_exists {p : ℕ} {ys : Coordinates} (hp : p.Prime)
     (hvalid : ∀ x ∈ ys, x.1.Prime) (hd : p ∣ number ys) : ∃ x ∈ ys, x.1 = p := by
   induction ys with
   | nil =>
-    have h := Nat.dvd_one.mp (show p ∣ 1 by simpa [number] using hd)
+    have h := dvd_one.1 (show p ∣ 1 by simpa [number] using hd)
     exact (hp.ne_one h).elim
   | cons y ys ih =>
     rw [number_cons] at hd
-    rcases hp.dvd_mul.mp hd with h | h
-    · rcases (Nat.dvd_prime (hvalid y (by simp))).mp (hp.dvd_of_dvd_pow h) with h | h
+    rcases hp.dvd_mul.1 hd with h | h
+    · rcases (dvd_prime (hvalid y (by simp))).1 (hp.dvd_of_dvd_pow h) with h | h
       · exact (hp.ne_one h).elim
       · exact ⟨y, by simp, h.symm⟩
     · obtain ⟨q, hq, he⟩ := ih (fun x hx => hvalid x (List.mem_cons_of_mem _ hx)) h
@@ -3069,14 +3019,14 @@ theorem primeFactors_card_number_le {ys : Coordinates} (hv : ∀ x ∈ ys, x.1.P
     intro p hp
     obtain ⟨x, hx, he⟩ := coordinatePrime_dvd_exists
       (Nat.prime_of_mem_primeFactors hp) hv (Nat.dvd_of_mem_primeFactors hp)
-    exact List.mem_toFinset.mpr (List.mem_map.mpr ⟨x, hx, he⟩)
+    exact mem_toFinset.2 (List.mem_map.2 ⟨x, hx, he⟩)
   exact (card_le_card hsub).trans (by simpa using List.toFinset_card_le (ys.map Prod.fst))
 
 theorem properDivisors_subset_of_dvd {u v : ℕ} (hv : 0 < v) (huv : u ∣ v) :
     u.properDivisors ⊆ v.properDivisors := by
   intro d h
-  obtain ⟨hd, hlt⟩ := Nat.mem_properDivisors.mp h
-  exact Nat.mem_properDivisors.mpr ⟨hd.trans huv, hlt.trans_le (Nat.le_of_dvd hv huv)⟩
+  obtain ⟨hd, hlt⟩ := mem_properDivisors.1 h
+  exact mem_properDivisors.2 ⟨hd.trans huv, hlt.trans_le (le_of_dvd hv huv)⟩
 
 private theorem tailFits_mono_start {xs : Coordinates} {p q : ℕ} (hle : p ≤ q)
     (h : TailFits q xs) : TailFits p xs := by
@@ -3110,28 +3060,28 @@ theorem cover_fresh_tail_with_lift {base P r C G M u : ℕ} {ys : Coordinates}
     obtain ⟨hPt, _, hp, _, he, htail'⟩ := htail
     have hu : 0 < u := hbase.trans_le hbu
     have hv' : PrimeCoordinates ys :=
-      ⟨fun x hx => hv.1 x (List.mem_cons_of_mem _ hx), (List.pairwise_cons.mp hv.2).2⟩
+      ⟨fun x hx => hv.1 x (List.mem_cons_of_mem _ hx), (List.pairwise_cons.1 hv.2).2⟩
     have he' : 1 ≤ e := by omega
     have hnum : 1 < number ((p, e) :: ys) := by
       rw [number_cons]
       have hw : p ≤ p ^ e := by simpa using Nat.pow_le_pow_right hp.pos he'
       exact (hp.one_lt.trans_le hw).trans_le (Nat.le_mul_of_pos_right _ (number_pos hv'.1))
-    have hdef : u.Deficient := hprim u (Nat.mem_properDivisors.mpr
+    have hdef : u.Deficient := hprim u (mem_properDivisors.2
       ⟨dvd_mul_right _ _, by simpa using Nat.mul_lt_mul_of_pos_left hnum hu⟩)
     have hM := Nat.dvd_sub h2u hsigma
     have hpmin (q : ℕ) (hq : q ∈ (number ((p, e) :: ys)).primeFactors) : p ≤ q := by
       obtain ⟨x, hx, hxe⟩ := coordinatePrime_dvd_exists (Nat.prime_of_mem_primeFactors hq)
         hv.1 (Nat.dvd_of_mem_primeFactors hq)
-      rcases List.mem_cons.mp hx with rfl | hx
+      rcases List.mem_cons.1 hx with rfl | hx
       · exact hxe.symm ▸ le_rfl
-      · exact hxe ▸ ((List.pairwise_cons.mp hv.2).1 x hx).le
+      · exact hxe ▸ ((List.pairwise_cons.1 hv.2).1 x hx).le
     have hpu : u.Coprime p := by
       apply hcop.of_dvd_right
       rw [number_cons]
       exact (dvd_pow_self p (by omega : e ≠ 0)).trans (dvd_mul_right _ _)
     have hc : Covered (u * p ^ e).properDivisors C
         ((∑ d ∈ (u * p ^ e).properDivisors, d) - C) :=
-      lift hbu hPt hp (hp.coprime_iff_not_dvd.mp hpu.symm) hdef
+      lift hbu hPt hp (hp.coprime_iff_not_dvd.1 hpu.symm) hdef
         hcop hA ((primeFactors_card_number_le hv.1).trans hr) hpmin hM
         (gapUpTo_of_central_and_low hG hCT hcover hlow) hcover
     let u' := u * p ^ e
@@ -3141,7 +3091,7 @@ theorem cover_fresh_tail_with_lift {base P r C G M u : ℕ} {ys : Coordinates}
     have heq : u * number ((p, e) :: ys) = u' * number ys := by
       rw [number_cons, Nat.mul_assoc]
     rw [heq] at hA hprim ⊢
-    apply ih (hbu.trans (Nat.le_of_dvd hu' hdiv)) hv' _ _ _ hA hprim _ _
+    apply ih (hbu.trans (le_of_dvd hu' hdiv)) hv' _ _ _ hA hprim _ _
       (hCT.trans (sum_le_sum_of_subset hsub)) (hlow.mono hsub) hc
     · exact tailFits_mono_start (show P ≤ p + 2 by omega) htail'
     · exact (Nat.le_succ _).trans hr
@@ -3151,7 +3101,7 @@ theorem cover_fresh_tail_with_lift {base P r C G M u : ℕ} {ys : Coordinates}
         exact dvd_mul_left _ _
       · apply Nat.Coprime.pow_left
         exact coprime_coordinateProduct hp hv'.1
-          (fun x hx => ((List.pairwise_cons.mp hv.2).1 x hx).ne)
+          (fun x hx => ((List.pairwise_cons.1 hv.2).1 x hx).ne)
     · change M ∣ ∑ d ∈ (u * p ^ e).divisors, d
       rw [(hpu.pow_right e).sum_divisors_mul]
       exact hsigma.trans (dvd_mul_right _ _)
@@ -3184,8 +3134,8 @@ private theorem sumDivisors_fresh_pow {u q : ℕ} (hq : q.Prime) (hqu : ¬ q ∣
     (a : ℕ) :
     (∑ d ∈ (u * q ^ a).divisors, d) =
       (∑ d ∈ u.divisors, d) * ∑ j ∈ range (a + 1), q ^ j := by
-  rw [((hq.coprime_iff_not_dvd.mpr hqu).symm.pow_right a).sum_divisors_mul,
-    Nat.sum_divisors_prime_pow hq]
+  rw [((hq.coprime_iff_not_dvd.2 hqu).symm.pow_right a).sum_divisors_mul,
+    sum_divisors_prime_pow hq]
 
 private theorem properSum_fresh_pow_step {u q : ℕ} (hq : q.Prime) (hqu : ¬ q ∣ u)
     (a : ℕ) :
@@ -3197,9 +3147,9 @@ private theorem properSum_fresh_pow_step {u q : ℕ} (hq : q.Prime) (hqu : ¬ q 
       sumDivisors_fresh_pow hq hqu (a + 1)
     _ = (∑ d ∈ (u * q ^ a).divisors, d) + (∑ d ∈ u.divisors, d) * q ^ (a + 1) := by
       rw [sum_range_succ, Nat.mul_add, sumDivisors_fresh_pow hq hqu a]
-  rw [Nat.sum_divisors_eq_sum_properDivisors_add_self (n := u * q ^ (a + 1)),
-    Nat.sum_divisors_eq_sum_properDivisors_add_self (n := u * q ^ a),
-    Nat.sum_divisors_eq_sum_properDivisors_add_self (n := u), Nat.add_mul,
+  rw [sum_divisors_eq_sum_properDivisors_add_self (n := u * q ^ (a + 1)),
+    sum_divisors_eq_sum_properDivisors_add_self (n := u * q ^ a),
+    sum_divisors_eq_sum_properDivisors_add_self (n := u), Nat.add_mul,
     mul_comm (∑ d ∈ u.properDivisors, d)] at h
   unfold properSum
   omega
@@ -3213,8 +3163,8 @@ private theorem properSum_scale_le_fresh_pow {u q : ℕ} (hq : q.Prime) (hqu : �
   have hscale : u * q ^ (a + 1) = q * (u * q ^ a) := by
     rw [pow_succ]
     ac_rfl
-  rw [Nat.sum_divisors_eq_sum_properDivisors_add_self (n := u * q ^ (a + 1)),
-    Nat.sum_divisors_eq_sum_properDivisors_add_self (n := u * q ^ a), Nat.mul_add] at h
+  rw [sum_divisors_eq_sum_properDivisors_add_self (n := u * q ^ (a + 1)),
+    sum_divisors_eq_sum_properDivisors_add_self (n := u * q ^ a), Nat.mul_add] at h
   conv at h =>
     lhs
     arg 2
@@ -3242,13 +3192,13 @@ private theorem cover_raise_fresh_pow_alternate {u q a C G : ℕ} {ds : List ℕ
   have hvnot : ¬ v ∣ m := by
     intro h
     apply hqu
-    apply (Nat.mul_dvd_mul_iff_left (pow_pos hq.pos a)).mp
+    apply (Nat.mul_dvd_mul_iff_left (pow_pos hq.pos a)).1
     simpa only [v, m, pow_succ, mul_comm q, mul_comm u] using h
   have hvm : v ≠ m := fun he => hvnot (he ▸ dvd_rfl)
-  have hvfresh : v ∉ m.properDivisors := fun h => hvnot (Nat.mem_properDivisors.mp h).1
+  have hvfresh : v ∉ m.properDivisors := fun h => hvnot (mem_properDivisors.1 h).1
   have hmfresh : m ∉ insert v m.properDivisors := by
     intro h
-    rcases Finset.mem_insert.mp h with he | hm'
+    rcases mem_insert.1 h with he | hm'
     · exact hvm he.symm
     · exact Nat.self_notMem_properDivisors hm'
   have hcover₁ := subsetSumIntervalInsert hvfresh hcover (by omega : C + v ≤ T - C + 1)
@@ -3256,20 +3206,20 @@ private theorem cover_raise_fresh_pow_alternate {u q a C G : ℕ} {ds : List ℕ
   have hinterval : Covered (insert m (insert v m.properDivisors)) C (T + v + m - C) := by
     rwa [show T + v + m - C = T - C + v + m by omega]
   have hval {d : ℕ} (hd : d ∈ ws.toFinset) : ∃ e ∈ u.properDivisors, e ≠ 1 ∧ d = v * e := by
-    obtain ⟨e, he, heq⟩ := List.mem_map.mp (List.mem_toFinset.mp hd)
-    have hei := Finset.mem_erase.mp (hds ▸ List.mem_toFinset.mpr he)
+    obtain ⟨e, he, heq⟩ := List.mem_map.1 (mem_toFinset.1 hd)
+    have hei := mem_erase.1 (hds ▸ mem_toFinset.2 he)
     exact ⟨e, hei.2, hei.1, heq.symm⟩
   have hdisjoint : Disjoint (insert m (insert v m.properDivisors)) ws.toFinset := by
-    apply Finset.disjoint_left.mpr
+    apply disjoint_left.2
     intro d hd hd'
     obtain ⟨e, _, he, rfl⟩ := hval hd'
-    rcases Finset.mem_insert.mp hd with hm' | hd
+    rcases mem_insert.1 hd with hm' | hd
     · exact hvnot ⟨e, hm'.symm⟩
-    rcases Finset.mem_insert.mp hd with hv' | hd
+    rcases mem_insert.1 hd with hv' | hd
     · apply he
       apply mul_left_cancel₀ hv.ne'
       simpa only [mul_one] using hv'
-    · exact hvnot ((dvd_mul_right v e).trans (Nat.mem_properDivisors.mp hd).1)
+    · exact hvnot ((dvd_mul_right v e).trans (mem_properDivisors.1 hd).1)
   have hws : ws.Nodup := hnd.map (mul_right_injective₀ hv.ne')
   have hwidth : v * (G + 1) + 2 * C ≤ T + v + m + 1 := by
     rw [Nat.mul_add, Nat.mul_one]
@@ -3281,25 +3231,25 @@ private theorem cover_raise_fresh_pow_alternate {u q a C G : ℕ} {ds : List ℕ
       simpa only [mul_one] using Nat.mul_lt_mul_of_pos_left hq.one_lt hm
     have hmdvd : m ∣ n := hn ▸ dvd_mul_right m q
     intro d hd
-    rcases Finset.mem_union.mp hd with hd | hd
-    · rcases Finset.mem_insert.mp hd with rfl | hd
-      · exact Nat.mem_properDivisors.mpr ⟨hmdvd, hmlt⟩
-      rcases Finset.mem_insert.mp hd with rfl | hd
-      · refine Nat.mem_properDivisors.mpr ⟨dvd_mul_left v u, ?_⟩
+    rcases mem_union.1 hd with hd | hd
+    · rcases mem_insert.1 hd with rfl | hd
+      · exact mem_properDivisors.2 ⟨hmdvd, hmlt⟩
+      rcases mem_insert.1 hd with rfl | hd
+      · refine mem_properDivisors.2 ⟨dvd_mul_left v u, ?_⟩
         simpa only [one_mul] using Nat.mul_lt_mul_of_pos_right hu hv
-      · obtain ⟨hdvd, hlt⟩ := Nat.mem_properDivisors.mp hd
-        exact Nat.mem_properDivisors.mpr ⟨hdvd.trans hmdvd, hlt.trans hmlt⟩
+      · obtain ⟨hdvd, hlt⟩ := mem_properDivisors.1 hd
+        exact mem_properDivisors.2 ⟨hdvd.trans hmdvd, hlt.trans hmlt⟩
     · obtain ⟨e, he, _, rfl⟩ := hval hd
-      obtain ⟨hdvd, hlt⟩ := Nat.mem_properDivisors.mp he
+      obtain ⟨hdvd, hlt⟩ := mem_properDivisors.1 he
       change v * e ∈ (u * v).properDivisors
       rw [mul_comm u v]
-      exact Nat.mem_properDivisors.mpr ⟨mul_dvd_mul_left v hdvd, Nat.mul_lt_mul_of_pos_left hlt hv⟩
-  have hone : 1 ∈ u.properDivisors := Nat.mem_properDivisors.mpr ⟨one_dvd _, hu⟩
+      exact mem_properDivisors.2 ⟨mul_dvd_mul_left v hdvd, Nat.mul_lt_mul_of_pos_left hlt hv⟩
+  have hone : 1 ∈ u.properDivisors := mem_properDivisors.2 ⟨one_dvd _, hu⟩
   have hsum : ds.sum + 1 = properSum u := by
     rw [← sum_toFinset_of_nodup hnd, hds]
-    exact Finset.sum_erase_add _ (fun d => d) hone
+    exact sum_erase_add _ (fun d => d) hone
   have hscaled : ws.sum = v * ds.sum := by
-    simpa only [List.map_id, ws, id_eq] using List.sum_map_mul_left ds id v
+    simpa only [map_id, ws, id_eq] using List.sum_map_mul_left ds id v
   have htotal : properSum n = T + v + m + ws.sum := by
     rw [show properSum n = T + v * properSum u + m from properSum_fresh_pow_step hq hqu a,
       ← hsum, hscaled, Nat.mul_add, Nat.mul_one]
@@ -3325,17 +3275,17 @@ theorem cover_coprime_prime_power_alternate {u q C G : ℕ}
     have hp := hq.one_lt
     omega
   let ds := (u.properDivisors.erase 1).sort
-  have hone : 1 ∈ u.properDivisors := Nat.mem_properDivisors.mpr ⟨one_dvd _, hu'⟩
+  have hone : 1 ∈ u.properDivisors := mem_properDivisors.2 ⟨one_dvd _, hu'⟩
   have hs : u.properDivisors.sort = 1 :: ds := by
     calc
-      _ = (insert 1 (u.properDivisors.erase 1)).sort := by rw [Finset.insert_erase hone]
+      _ = (insert 1 (u.properDivisors.erase 1)).sort := by rw [insert_erase hone]
       _ = _ := by
-        apply Finset.sort_insert (· ≤ ·)
+        apply sort_insert (· ≤ ·)
         · intro d hd
-          have hdiv := (Nat.mem_properDivisors.mp ((Finset.mem_erase.mp hd).2)).1
+          have hdiv := (mem_properDivisors.1 ((mem_erase.1 hd).2)).1
           exact Nat.pos_of_dvd_of_pos hdiv hu
         · simp
-  have hds : ds.toFinset = u.properDivisors.erase 1 := Finset.sort_toFinset _ _
+  have hds : ds.toFinset = u.properDivisors.erase 1 := sort_toFinset _ _
   have hrest : PrefixGapBound (G + 1) ds := by
     have hg := hgap.prefixGapBound_sort
     rw [hs] at hg
@@ -3359,7 +3309,7 @@ theorem cover_coprime_prime_power_alternate {u q C G : ℕ}
       have hv : V (a + 1) = q * V a := by simp only [V, pow_succ']
       have hs : q * S a ≤ S (a + 1) := properSum_scale_le_fresh_pow hq hqu a
       refine ⟨cover_raise_fresh_pow_alternate (a := a) hu' hq hqu
-          (Finset.sort_nodup _ _) hds hrest hc h₁ h₂ h₃, ?_, ?_, ?_⟩
+          (sort_nodup _ _) hds hrest hc h₁ h₂ h₃, ?_, ?_, ?_⟩
       · rw [hv]
         exact (hpush h₁).trans (Nat.add_le_add_right hs 1)
       · rw [hm, hv]
@@ -3393,7 +3343,7 @@ instance (base P r C G M : ℕ) : Decidable (FreshTwoCaseBudget base P r C G M) 
 private theorem affine_mul_mono {base u a b c : ℕ}
     (hb : 0 < base) (hu : base ≤ u) (h : a * base + c ≤ b * base) :
     a * u + c ≤ b * u := by
-  have hab : a ≤ b := (Nat.mul_le_mul_right_iff hb).mp (le_trans (Nat.le_add_right _ _) h)
+  have hab : a ≤ b := (Nat.mul_le_mul_right_iff hb).1 (le_trans (Nat.le_add_right _ _) h)
   have hbase : c ≤ (b - a) * base := by
     have he := congrArg (· * base) (Nat.sub_add_cancel hab)
     rw [Nat.add_mul] at he
@@ -3416,7 +3366,7 @@ theorem FreshTwoCaseBudget.alternatives {base u T P r C G M p : ℕ}
   have hPpos : 0 < P := by omega
   have hdelta : 0 < u - T := by omega
   have hMpos : 0 < M := Nat.pos_of_dvd_of_pos hM hdelta
-  have hMle : M ≤ u - T := Nat.le_of_dvd hdelta hM
+  have hMle : M ≤ u - T := le_of_dvd hdelta hM
   have hMp : M * p ≤ 2 * r * u := ((Nat.mul_le_mul_right p hMle).trans_lt hprime).le
   have hk₂ : k + 1 = 2 * C := by dsimp [k]; omega
   change 2 * r * (base * P) + M * (k * P) ≤ M * (base * (P - 2 * r)) ∧
@@ -3443,7 +3393,7 @@ theorem FreshTwoCaseBudget.alternatives {base u T P r C G M p : ℕ}
     simpa only [Nat.mul_comm (P - 2 * r) base] using h.2.2.2
   have hR : R ≤ P * T := hratio.le
   have hqk : p + k ≤ T := by
-    apply (Nat.mul_le_mul_right_iff (Nat.mul_pos hMpos hPpos)).mp
+    apply (Nat.mul_le_mul_right_iff (Nat.mul_pos hMpos hPpos)).1
     calc
       (p + k) * (M * P) = (M * p) * P + M * (k * P) := by rw [Nat.add_mul]; ac_rfl
       _ ≤ 2 * r * (u * P) + M * (k * P) := by
@@ -3452,20 +3402,20 @@ theorem FreshTwoCaseBudget.alternatives {base u T P r C G M p : ℕ}
       _ ≤ T * (M * P) := by
         simpa only [Nat.mul_comm, Nat.mul_left_comm, Nat.mul_assoc] using Nat.mul_le_mul_left M hR
   have hlast : u + k ≤ (p + 1) * T := by
-    apply (Nat.mul_le_mul_right_iff hPpos).mp
+    apply (Nat.mul_le_mul_right_iff hPpos).1
     rw [Nat.add_mul]
     calc
       _ ≤ (P + 1) * R := hb
       _ ≤ (P + 1) * (P * T) := Nat.mul_le_mul_left _ hR
       _ ≤ (p + 1) * T * P := by
-        have hm := Nat.mul_le_mul_right (P * T) (Nat.succ_le_succ hPp)
+        have hm := Nat.mul_le_mul_right (P * T) (succ_le_succ hPp)
         simpa only [Nat.mul_comm, Nat.mul_left_comm, Nat.mul_assoc] using hm
   by_cases hsmall : p * G + k ≤ T
   · left
     omega
   · right
     have hscaled : p * G + k ≤ T + u := by
-      apply (Nat.mul_le_mul_right_iff (Nat.mul_pos hMpos hPpos)).mp
+      apply (Nat.mul_le_mul_right_iff (Nat.mul_pos hMpos hPpos)).1
       calc
         (p * G + k) * (M * P) = (M * p) * (G * P) + M * (k * P) := by rw [Nat.add_mul]; ac_rfl
         _ ≤ 2 * r * G * (u * P) + M * (k * P) := by
@@ -3476,14 +3426,14 @@ theorem FreshTwoCaseBudget.alternatives {base u T P r C G M p : ℕ}
           simpa only [Nat.mul_add, Nat.add_mul, Nat.mul_comm, Nat.mul_left_comm, Nat.mul_assoc] using
             Nat.mul_le_mul_left M (Nat.add_le_add_right hR (P * u))
     have hmiss : G * (u - T + k) + k ≤ T := by
-      apply (Nat.mul_le_mul_right_iff hPpos).mp
+      apply (Nat.mul_le_mul_right_iff hPpos).1
       have huT : (u - T) * P + T * P = u * P := by rw [← Nat.add_mul, Nat.sub_add_cancel hT.le]
       have hd₀ : P * u - T * P ≤ 2 * r * u := by
         have hsum : R + 2 * r * u = P * u := by
           unfold R
           rw [← Nat.add_mul, Nat.sub_add_cancel hP.le]
         have hRT : R ≤ T * P := by simpa only [Nat.mul_comm T P] using hR
-        exact Nat.sub_le_iff_le_add.mpr (by
+        exact Nat.sub_le_iff_le_add.2 (by
           rw [← hsum, Nat.add_comm]
           exact Nat.add_le_add_left hRT _)
       have he := Nat.mul_le_mul_left G hd₀
@@ -3519,7 +3469,7 @@ theorem FreshTwoCaseBudget.lift {base P r C G M u v p a : ℕ}
     (hcover : Covered u.properDivisors C ((∑ d ∈ u.properDivisors, d) - C)) :
     Covered (u * p ^ a).properDivisors C ((∑ d ∈ (u * p ^ a).properDivisors, d) - C) := by
   let T := ∑ d ∈ u.properDivisors, d
-  have hsum : (∑ d ∈ u.divisors, d) = T + u := Nat.sum_divisors_eq_sum_properDivisors_add_self
+  have hsum : (∑ d ∈ u.divisors, d) = T + u := sum_divisors_eq_sum_properDivisors_add_self
   have hdeficiency : 2 * u - (∑ d ∈ u.divisors, d) = u - T := by rw [hsum]; omega
   obtain ⟨hprime, hratio⟩ :=
     freshPrimeBudget_of_coprime_completion hdef hcop hA hp.one_lt hP.le hPt hcard hmin
@@ -3527,7 +3477,7 @@ theorem FreshTwoCaseBudget.lift {base P r C G M u v p a : ℕ}
   obtain ⟨hw, hlast⟩ | ⟨hfirst, hsecond, hthird⟩ :=
     hbudget.alternatives hbase hle hC hP hPt hdef hM hprime hratio
   · have hstep := cover_raise_coprime_prime_power_add (a := 0) (hbase.trans_le hle) hp hpu hC
-      (Finset.sort_nodup _ _) (Finset.sort_toFinset _ _) hgap.prefixGapBound_sort
+      (sort_nodup _ _) (sort_toFinset _ _) hgap.prefixGapBound_sort
     simp only [pow_zero, mul_one, zero_add, pow_one] at hstep
     apply hstep hcover hw _ a
     change u + 2 * C ≤ T + p * T + 1
@@ -3580,20 +3530,17 @@ theorem headRange_of_valid_core {ss : List Slot} {first stop : ℕ}
   have hc := minimum_valid hmatch.1 (primeCoordinates_left hvalid)
   have hpref : PrimeCoordinates (ss.map Slot.minimum) := by
     change PrimeCoordinates ((ss ++ [(⟨q, 1, false⟩ : Slot)]).map Slot.minimum) at hc
-    rw [List.map_append] at hc
+    rw [map_append] at hc
     exact primeCoordinates_left hc
   exact h hpref q hlo hhi hp ho xs ys hmatch hvalid hw hproper
 
-end OddWeirdSubproblems
-
-namespace OddWeirdSubproblems
 
 def paletteModulus (b : Box) : ℕ :=
   Nat.gcd (2 * number b.minimum)
     ((b.slots.filter Slot.fixed).map fun s => powerSum s.prime s.exponent).prod
 
 theorem fixedPowerSum_prod_dvd {ss : List Slot} {xs : Coordinates}
-    (hfit : List.Forall₂ Slot.Fits ss xs) :
+    (hfit : Forall₂ Slot.Fits ss xs) :
     ((ss.filter Slot.fixed).map fun s => powerSum s.prime s.exponent).prod ∣ divisorSum xs := by
   induction hfit with
   | nil => simp [divisorSum]
@@ -3607,7 +3554,7 @@ theorem fixedPowerSum_prod_dvd {ss : List Slot} {xs : Coordinates}
         Nat.mul_dvd_mul (dvd_rfl : powerSum x.1 x.2 ∣ powerSum x.1 x.2) ih
 
 theorem paletteModulus_dvd_append {b : Box} {xs : Coordinates}
-    (hfit : List.Forall₂ Slot.Fits b.slots xs) (tail : Coordinates) :
+    (hfit : Forall₂ Slot.Fits b.slots xs) (tail : Coordinates) :
     paletteModulus b ∣ 2 * number (xs ++ tail) ∧
       paletteModulus b ∣ divisorSum (xs ++ tail) := by
   constructor
@@ -3621,39 +3568,36 @@ theorem paletteModulus_dvd_append {b : Box} {xs : Coordinates}
     rw [divisorSum_append]
     exact dvd_mul_of_dvd_left (hg.trans (fixedPowerSum_prod_dvd hfit)) _
 
-end OddWeirdSubproblems
-
-namespace OddWeirdSubproblems
 
 open Finset
 
 private theorem number_of_fits_mul {ss : List Slot} {xs : Coordinates}
-    (h : List.Forall₂ Slot.Fits ss xs) :
+    (h : Forall₂ Slot.Fits ss xs) :
     ∃ k : ℕ, 0 < k ∧ number xs = number (ss.map Slot.minimum) * k ∧
       ∀ q, q.Prime → q ∣ k → ∃ s ∈ ss, s.fixed = false ∧ s.prime = q := by
   induction h with
   | nil =>
     refine ⟨1, Nat.one_pos, by simp [number], ?_⟩
-    exact fun q hq hd => (hq.ne_one (Nat.dvd_one.mp hd)).elim
+    exact fun q hq hd => (hq.ne_one (dvd_one.1 hd)).elim
   | @cons s x ss xs hx htail ih =>
     obtain ⟨hq, he, hle, hfix⟩ := hx
     obtain ⟨k, hk, hnumber, hprimes⟩ := ih
     let extra := x.2 - s.exponent
     refine ⟨s.prime ^ extra * k, Nat.mul_pos (pow_pos (he ▸ hq.pos) _) hk, ?_, ?_⟩
     · simp only [number_cons, List.map_cons, Slot.minimum, hnumber]
-      rw [← he, ← Nat.add_sub_of_le hle, pow_add]
+      rw [← he, ← add_sub_of_le hle, pow_add]
       dsimp [extra]
       ac_rfl
     · intro p hp hd
-      rcases hp.dvd_mul.mp hd with h | h
+      rcases hp.dvd_mul.1 hd with h | h
       · have hf : s.fixed = false := by
           cases hf : s.fixed
           · rfl
           · have hzero : extra = 0 := by dsimp [extra]; rw [hfix hf]; simp
             rw [hzero, pow_zero] at h
-            exact (hp.ne_one (Nat.dvd_one.mp h)).elim
+            exact (hp.ne_one (dvd_one.1 h)).elim
         have hs : s.prime.Prime := he ▸ hq
-        rcases (Nat.dvd_prime hs).mp (hp.dvd_of_dvd_pow h) with h | hp'
+        rcases (dvd_prime hs).1 (hp.dvd_of_dvd_pow h) with h | hp'
         · exact (hp.ne_one h).elim
         · exact ⟨s, by simp, hf, hp'.symm⟩
       · obtain ⟨t, ht, hfix', heq⟩ := hprimes p hp h
@@ -3661,19 +3605,19 @@ private theorem number_of_fits_mul {ss : List Slot} {xs : Coordinates}
 
 private theorem coprime_coordinate_concat {xs ys : Coordinates} (hv : PrimeCoordinates (xs ++ ys)) :
     (number xs).Coprime (number ys) := by
-  apply Nat.coprime_list_prod_right_iff.mpr
+  apply Nat.coprime_list_prod_right_iff.2
   intro z hz
-  obtain ⟨y, hy, rfl⟩ := List.mem_map.mp hz
-  have hy' := hv.1 y (List.mem_append_right _ hy)
+  obtain ⟨y, hy, rfl⟩ := List.mem_map.1 hz
+  have hy' := hv.1 y (mem_append_right _ hy)
   apply Nat.Coprime.pow_right
   apply Nat.Coprime.symm
   exact coprime_coordinateProduct hy'
     (primeCoordinates_left hv).1 (fun x hx =>
-      ((List.pairwise_append.mp hv.2).2.2 x hx y hy).ne.symm)
+      ((pairwise_append.1 hv.2).2.2 x hx y hy).ne.symm)
 
 theorem properSum_of_validCoordinates {fs : Coordinates} (hv : PrimeCoordinates fs) :
     ∑ d ∈ (number fs).properDivisors, d = divisorSum fs - number fs := by
-  have hs := Nat.sum_divisors_eq_sum_properDivisors_add_self (n := number fs)
+  have hs := sum_divisors_eq_sum_properDivisors_add_self (n := number fs)
   rw [← divisorSum_eq hv] at hs
   omega
 
@@ -3696,7 +3640,7 @@ def paletteBudgetsOkWith (useAlternate : Bool) (b : Box) (G : ℕ)
 
 theorem paletteBudgetsOkAt_excludes {useAlternate : Bool} {b : Box} {M G : ℕ}
     {data : CentralCoverData} {Q : Coordinates → Prop}
-    (hM : ∀ {xs}, List.Forall₂ Slot.Fits b.slots xs → Q xs → ∀ ys,
+    (hM : ∀ {xs}, Forall₂ Slot.Fits b.slots xs → Q xs → ∀ ys,
       M ∣ 2 * number (xs ++ ys) ∧ M ∣ divisorSum (xs ++ ys))
     (hdata : PrimeCoordinates b.minimum →
       Covered (number b.minimum).properDivisors data.low
@@ -3709,13 +3653,13 @@ theorem paletteBudgetsOkAt_excludes {useAlternate : Bool} {b : Box} {M G : ℕ}
   intro xs ys hmatch hQ hv hw hprim
   have hxs := primeCoordinates_left hv
   have hys : PrimeCoordinates ys :=
-    ⟨fun y hy => hv.1 y (List.mem_append_right _ hy), (List.pairwise_append.mp hv.2).2.1⟩
+    ⟨fun y hy => hv.1 y (mem_append_right _ hy), (pairwise_append.1 hv.2).2.1⟩
   have hbase := minimum_valid hmatch.1 hxs
   let n := number b.minimum
   let C := data.low
   let u := number xs
-  simp only [paletteBudgetsOkAt, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq,
-    List.all_eq_true] at hok
+  simp only [paletteBudgetsOkAt, and_eq_true, or_eq_true, decide_eq_true_eq,
+    all_eq_true] at hok
   obtain ⟨⟨⟨⟨hlow, hmod⟩, hc, hg, hcn, hcT⟩, hslots⟩, htail⟩ := hok
   obtain ⟨hcert, hsnd, hseedsub⟩ := hdata hbase
   have hbaseT := properSum_of_validCoordinates hbase
@@ -3729,14 +3673,14 @@ theorem paletteBudgetsOkAt_excludes {useAlternate : Bool} {b : Box} {M G : ℕ}
   obtain ⟨k, hk, heq, hprimes⟩ := number_of_fits_mul hmatch.1
   have heq' : u = n * k := heq
   have hnU : n ∣ u := ⟨k, heq'⟩
-  have hNle : n ≤ u := Nat.le_of_dvd hu hnU
+  have hNle : n ≤ u := le_of_dvd hu hnU
   have hsub := properDivisors_subset_of_dvd hu hnU
   have hcofactor (q : ℕ) (hp : q.Prime) (hd : q ∣ k) :
       q ∣ n ∧ q * G + 2 * C ≤ (∑ d ∈ (ordCompl[q] n).divisors, d) + 1 := by
     obtain ⟨s, hs, hfix, hp'⟩ := hprimes q hp hd
     obtain ⟨he, hbudget⟩ := (hslots s hs).resolve_left (by simp [hfix])
     have hsm : (q, s.exponent) ∈ b.minimum := by
-      exact List.mem_map.mpr ⟨s, hs, by simp [Slot.minimum, hp']⟩
+      exact List.mem_map.2 ⟨s, hs, by simp [Slot.minimum, hp']⟩
     let rest := b.minimum.erase (q, s.exponent)
     obtain ⟨hrest, hq, hnot, hnumber⟩ := erase_coordinate hbase hsm
     have hrest' : PrimeCoordinates rest := hrest
@@ -3759,10 +3703,10 @@ theorem paletteBudgetsOkAt_excludes {useAlternate : Bool} {b : Box} {M G : ℕ}
   have hfull : Covered (u * number ys).properDivisors C
       ((∑ d ∈ (u * number ys).properDivisors, d) - C) := by
     rcases htail with hzero | ⟨hf, hb⟩
-    · have he : ys = [] := List.length_eq_zero_iff.mp (hmatch.2.2.trans hzero)
+    · have he : ys = [] := length_eq_zero_iff.1 (hmatch.2.2.trans hzero)
       simpa [he, number] using hpreCover
     · have hmd := hM hmatch.1 hQ []
-      simp only [List.append_nil] at hmd
+      simp only [append_nil] at hmd
       have hsigma : M ∣ ∑ d ∈ u.divisors, d := by rw [← divisorSum_eq hxs]; exact hmd.2
       have hct := (hbaseT.symm ▸ hcT).trans (sum_le_sum_of_subset hsub)
       rcases hb with hb | ⟨_, hb⟩
@@ -3779,7 +3723,7 @@ theorem paletteBudgetsOkAt_excludes {useAlternate : Bool} {b : Box} {M G : ℕ}
   rw [number_append, hs] at hm
   apply hw.2
   apply pseudoperfect_of_central_and_modulus hw.1
-    (hcn.trans (Nat.le_of_dvd hw.1.pos hmul)) hfull _ hm.1 hm.2
+    (hcn.trans (le_of_dvd hw.1.pos hmul)) hfull _ hm.1 hm.2
   intro x hx hdx
   obtain ⟨t, ht, hs⟩ := hfixedMod x hx hdx
   exact ⟨t, ht.trans hfullSub, hs⟩
@@ -3796,11 +3740,11 @@ theorem paletteBudgetsOkWith_closes {useAlternate : Bool} {b : Box} {G : ℕ} {d
 
 theorem CentralCoverData.seed_sound {data : CentralCoverData} {n T : ℕ}
     (hok : data.ok n T = true) : data.seed.Nodup ∧ data.seed.toFinset ⊆ n.properDivisors := by
-  simp only [CentralCoverData.ok, Bool.and_eq_true, decide_eq_true_eq] at hok
+  simp only [CentralCoverData.ok, and_eq_true, decide_eq_true_eq] at hok
   obtain ⟨hnodup, hseed⟩ := divisorListOk_sound hok.1.1.1
-  refine ⟨(List.nodup_append.mp hnodup).1, ?_⟩
+  refine ⟨(nodup_append.1 hnodup).1, ?_⟩
   intro x hx
-  exact hseed (List.mem_toFinset.mpr (List.mem_append_left _ (List.mem_toFinset.mp hx)))
+  exact hseed (mem_toFinset.2 (mem_append_left _ (mem_toFinset.1 hx)))
 
 end OddWeirdSubproblems
 
@@ -3826,7 +3770,7 @@ theorem knownTailLiftOk_sound {pre ys : Coordinates} {C G : ℕ}
     Covered (number (pre ++ ys)).properDivisors C
       ((∑ d ∈ (number (pre ++ ys)).properDivisors, d) - C) := by
   induction ys generalizing pre with
-  | nil => simpa only [List.append_nil] using hcovered
+  | nil => simpa only [append_nil] using hcovered
   | cons y ys ih =>
     obtain ⟨p, e⟩ := y
     let m := number pre
@@ -3834,15 +3778,15 @@ theorem knownTailLiftOk_sound {pre ys : Coordinates} {C G : ℕ}
     let new := pre ++ [(p, e)]
     have hpre := primeCoordinates_left hv
     have hm : 0 < m := number_pos hpre.1
-    have hp : p.Prime := hv.1 (p, e) (List.mem_append_right _ (by simp))
+    have hp : p.Prime := hv.1 (p, e) (mem_append_right _ (by simp))
     have hnot : ¬ p ∣ m := by
-      apply hp.coprime_iff_not_dvd.mp
+      apply hp.coprime_iff_not_dvd.1
       exact coprime_coordinateProduct hp hpre.1 fun x hx =>
-        ((List.pairwise_append.mp hv.2).2.2 x hx (p, e) (by simp)).ne.symm
+        ((pairwise_append.1 hv.2).2.2 x hx (p, e) (by simp)).ne.symm
     have hT : T = divisorSum pre - m := properSum_of_validCoordinates hpre
-    simp only [knownTailLiftOk, Bool.and_eq_true, decide_eq_true_eq] at hok
+    simp only [knownTailLiftOk, and_eq_true, decide_eq_true_eq] at hok
     have hlift := cover_raise_coprime_prime_power_add (a := 0) hm hp hnot hC
-      (Finset.sort_nodup _ _) (Finset.sort_toFinset _ _)
+      (sort_nodup _ _) (sort_toFinset _ _)
       (gapUpTo_of_central_and_low hG hCT hcovered hlow).prefixGapBound_sort
     simp only [pow_zero, mul_one, zero_add, pow_one] at hlift
     have hs : p * G + 2 * C ≤ T + 1 := by rw [hT]; exact hok.1.1
@@ -3852,12 +3796,12 @@ theorem knownTailLiftOk_sound {pre ys : Coordinates} {C G : ℕ}
     have heq : number new = m * p ^ e := by
       rw [number_append, number_cons, show number [] = 1 from rfl, Nat.mul_one]
     have hv' : PrimeCoordinates (new ++ ys) := by
-      simpa only [new, List.append_assoc, List.singleton_append] using hv
+      simpa only [new, append_assoc, List.singleton_append] using hv
     have hm' : 0 < number new := number_pos (primeCoordinates_left hv').1
     have hsub := properDivisors_subset_of_dvd hm' (heq.symm ▸ dvd_mul_right m (p ^ e))
     have hnew := ih hv' (hCT.trans (sum_le_sum_of_subset hsub)) (hlow.mono hsub)
       (heq.symm ▸ hlift hcovered hs hl e) hok.2
-    simpa only [new, List.append_assoc, List.singleton_append] using hnew
+    simpa only [new, append_assoc, List.singleton_append] using hnew
 
 def prefixPaletteOkWith (useAlternate : Bool) (b : Box) (G k : ℕ) : Bool :=
   let pre := b.minimum.take k
@@ -3880,7 +3824,7 @@ theorem prefixCoverFromData {b : Box} {G k : ℕ}
     data.seed.Nodup ∧ data.seed.toFinset ⊆ (number b.minimum).properDivisors := by
   intro pre data hdata hCT hC hG hlow htail
   let ys := b.minimum.drop k
-  have heq : pre ++ ys = b.minimum := List.take_append_drop k _
+  have heq : pre ++ ys = b.minimum := take_append_drop k _
   have hv' : PrimeCoordinates (pre ++ ys) := heq.symm ▸ hv
   have hpre := primeCoordinates_left hv'
   have hsum := properSum_of_validCoordinates hpre
@@ -3897,12 +3841,12 @@ theorem prefixCoverFromData {b : Box} {G k : ℕ}
 
 theorem prefixPaletteOkWith_closes {useAlternate : Bool} {b : Box} {G k : ℕ}
     (hok : prefixPaletteOkWith useAlternate b G k = true) : b.Closed := by
-  simp only [prefixPaletteOkWith, Bool.and_eq_true, decide_eq_true_eq] at hok
+  simp only [prefixPaletteOkWith, and_eq_true, decide_eq_true_eq] at hok
   obtain ⟨⟨⟨hdata, hCT⟩, htail⟩, hbudget⟩ := hok
   apply paletteBudgetsOkWith_closes _ hbudget
   intro hv
   have hstats := hbudget
-  simp only [paletteBudgetsOkWith, paletteBudgetsOkAt, Bool.and_eq_true, decide_eq_true_eq] at hstats
+  simp only [paletteBudgetsOkWith, paletteBudgetsOkAt, and_eq_true, decide_eq_true_eq] at hstats
   exact prefixCoverFromData hv hdata hCT hstats.1.1.2.1 hstats.1.1.2.2.1 hstats.1.1.1.1 htail
 
 end OddWeirdSubproblems
@@ -3926,16 +3870,13 @@ def prefixSweepOk (b : Box) (first stop G k h shift : ℕ) : Bool :=
 
 theorem prefixSweepOk_closes {b : Box} {first stop G k h shift : ℕ}
     (hok : prefixSweepOk b first stop G k h shift = true) : HeadRangeClosed b.slots 0 first stop := by
-  simp only [prefixSweepOk, Bool.and_eq_true, decide_eq_true_eq] at hok
+  simp only [prefixSweepOk, and_eq_true, decide_eq_true_eq] at hok
   obtain ⟨⟨⟨hdata, hdense⟩, htail⟩, hwidth, hC, hG, hs, hh, hshift, hfirst, hstop⟩ := hok
   apply headRange_of_valid_core
   intro hv
   have hcover := (prefixCoverFromData hv hdata hwidth hC hG hdense htail).1
   exact headRange_squarefree rfl rfl hs hh hshift hcover hfirst hstop
 
-end OddWeirdSubproblems
-
-namespace OddWeirdSubproblems
 
 open Finset
 
@@ -3949,21 +3890,21 @@ def pointBitsOk (n s : ℕ) (seed picks : List ℕ) (shift : ℕ) : Bool :=
 theorem pointBitsOk_closes {b : Box} {seed picks : List ℕ} {shift : ℕ}
     (h : pointBitsOk (number b.minimum) (divisorSum b.minimum) seed picks shift = true) :
     b.Closed := by
-  simp only [pointBitsOk, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq,
-    Bool.not_eq_true'] at h
+  simp only [pointBitsOk, and_eq_true, or_eq_true, decide_eq_true_eq,
+    not_eq_true'] at h
   obtain ⟨⟨⟨hdiv, hshift⟩, hbudget⟩, hbits⟩ := h
   obtain ⟨hnd, hsub⟩ := divisorListOk_sound hdiv
-  obtain ⟨hseed, hpicks, hd⟩ := List.nodup_append.mp hnd
+  obtain ⟨hseed, hpicks, hd⟩ := nodup_append.1 hnd
   obtain ⟨t, ht, hsum⟩ := testBit_subsetBits hseed hbits
   have htdiv : t ⊆ (number b.minimum).properDivisors := by
     intro d hdmem
-    exact hsub (List.mem_toFinset.mpr (List.mem_append_left _ (List.mem_toFinset.mp (ht hdmem))))
+    exact hsub (mem_toFinset.2 (mem_append_left _ (mem_toFinset.1 (ht hdmem))))
   have hpdiv : picks.toFinset ⊆ (number b.minimum).properDivisors := by
     intro d hdmem
-    exact hsub (List.mem_toFinset.mpr (List.mem_append_right _ (List.mem_toFinset.mp hdmem)))
+    exact hsub (mem_toFinset.2 (mem_append_right _ (mem_toFinset.1 hdmem)))
   have hdisj : Disjoint t picks.toFinset := by
-    refine Finset.disjoint_left.mpr (fun d hdt hdp => ?_)
-    exact hd d (List.mem_toFinset.mp (ht hdt)) d (List.mem_toFinset.mp hdp) rfl
+    refine disjoint_left.2 (fun d hdt hdp => ?_)
+    exact hd d (mem_toFinset.1 (ht hdt)) d (mem_toFinset.1 hdp) rfl
   let u := t ∪ picks.toFinset
   have hudiv : u ⊆ (number b.minimum).properDivisors := union_subset htdiv hpdiv
   have husum : ∑ d ∈ u, d = (∑ d ∈ t, d) + picks.sum := by
@@ -3971,20 +3912,20 @@ theorem pointBitsOk_closes {b : Box} {seed picks : List ℕ} {shift : ℕ}
     rw [sum_union hdisj, sum_toFinset_of_nodup hpicks]
   have close (v : Finset ℕ) (hv : v ⊆ (number b.minimum).properDivisors)
       (hs : divisorSum b.minimum = 2 * number b.minimum + ∑ d ∈ v, d) : b.Closed := by
-    apply close_minimum_witness (ds := v.toList) (Finset.nodup_toList v)
+    apply close_minimum_witness (ds := v.toList) (nodup_toList v)
     · intro d hm
-      exact Nat.mem_properDivisors.mp (hv (Finset.mem_toList.mp hm))
-    · simpa only [Finset.sum_toList] using hs
+      exact mem_properDivisors.1 (hv (mem_toList.1 hm))
+    · simpa only [sum_toList] using hs
   rcases hshift with rfl | ⟨hproper, hnot⟩
   · apply close u hudiv
     omega
   · have hnot' : shift ∉ u := by
       intro hm
       have havoid : shift ∉ seed ++ picks := by simpa using hnot
-      rcases Finset.mem_union.mp hm with htm | hpm
-      · exact havoid (List.mem_append_left _ (List.mem_toFinset.mp (ht htm)))
-      · exact havoid (List.mem_append_right _ (List.mem_toFinset.mp hpm))
-    apply close (insert shift u) (insert_subset (Nat.mem_properDivisors.mpr hproper) hudiv)
+      rcases mem_union.1 hm with htm | hpm
+      · exact havoid (mem_append_left _ (mem_toFinset.1 (ht htm)))
+      · exact havoid (mem_append_right _ (mem_toFinset.1 hpm))
+    apply close (insert shift u) (insert_subset (mem_properDivisors.2 hproper) hudiv)
     rw [sum_insert hnot']
     omega
 
@@ -4031,18 +3972,15 @@ def guidedBitPoint : PointReplay where
   sound := by
     intro b data tail h
     unfold verifyGuidedBitPoint at h
-    obtain ⟨⟨tag, rest⟩, _, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain ⟨⟨tag, rest⟩, _, h⟩ := Option.bind_eq_some_iff.1 h
     dsimp only at h
-    obtain ⟨⟨ranks, rest'⟩, _, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain ⟨⟨ranks, rest'⟩, _, h⟩ := Option.bind_eq_some_iff.1 h
     dsimp only at h
     generalize hok : guidedBitPointOk b (tag / 8) _ ranks = ok at h
     cases ok
     · contradiction
     · exact pointBitsOk_closes (by simpa only [guidedBitPointOk] using hok)
 
-end OddWeirdSubproblems
-
-namespace OddWeirdSubproblems
 
 private def rankedBoundedPoint : PointReplay :=
   PointReplay.ofDivisors fun b data => do
@@ -4085,7 +4023,7 @@ private def verifyPrefixSweep (b : Box) (first : ℕ) (data : List ℕ) :
 private theorem verifyPrefixSweep_sound {b : Box} {first stop : ℕ} {data tail : List ℕ}
     (h : verifyPrefixSweep b first data = some (stop, tail)) : HeadRangeClosed b.slots 0 first stop := by
   unfold verifyPrefixSweep at h
-  obtain ⟨⟨params, rest⟩, _, h⟩ := Option.bind_eq_some_iff.mp h
+  obtain ⟨⟨params, rest⟩, _, h⟩ := Option.bind_eq_some_iff.1 h
   dsimp only at h
   split at h
   · split at h
@@ -4117,11 +4055,11 @@ def boundedPalettePruningWith (useAlternate : Bool) : BranchPruning where
       if prefixPaletteOkWith useAlternate b G k then some (true, rest) else none
   sound := by
     intro b data tail h
-    obtain ⟨⟨G, rest⟩, _, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain ⟨⟨G, rest⟩, _, h⟩ := Option.bind_eq_some_iff.1 h
     dsimp only at h
     split at h
     · simp at h
-    · obtain ⟨⟨k, input⟩, _, h⟩ := Option.bind_eq_some_iff.mp h
+    · obtain ⟨⟨k, input⟩, _, h⟩ := Option.bind_eq_some_iff.1 h
       dsimp only at h
       split at h
       · exact prefixPaletteOkWith_closes ‹_›
@@ -4137,7 +4075,7 @@ theorem ClosedBelowCuts.closedOfMem {B : ℕ} {cuts : List Box} (hcuts : ClosedB
   induction hcuts with
   | nil => simp at hb
   | cons hd _ ih =>
-    rcases List.mem_cons.mp hb with rfl | hb
+    rcases List.mem_cons.1 hb with rfl | hb
     · exact hd
     · exact ih hb
 
@@ -4167,9 +4105,6 @@ theorem checkBoundedBlockWithPruning_closes {oddSplit : OddSplitReplay} {fast : 
       exact (boxEqual_iff_eq q c).mp he ▸ hcuts.closedOfMem hc
     · contradiction
 
-end OddWeirdSubproblems
-
-namespace OddWeirdSubproblems
 
 theorem primeSucc_dvd_powerSum_of_odd (p : ℕ) {e : ℕ} (he : Odd e) :
     p + 1 ∣ powerSum p e := by
@@ -4192,7 +4127,7 @@ private def fixedSigma (ss : List Slot) : ℕ :=
   ((ss.filter Slot.fixed).map fun s => powerSum s.prime s.exponent).prod
 
 private theorem oddSlot_product_dvd {ss : List Slot} {xs : Coordinates} {i : ℕ} {s : Slot}
-    {x : ℕ × ℕ} (hfit : List.Forall₂ Slot.Fits ss xs)
+    {x : ℕ × ℕ} (hfit : Forall₂ Slot.Fits ss xs)
     (hi : ss[i]? = some s) (hx : xs[i]? = some x) (hopen : s.fixed = false) (he : Odd x.2) :
     fixedSigma ss * (s.prime + 1) ∣ divisorSum xs := by
   induction hfit generalizing i with
@@ -4207,13 +4142,13 @@ private theorem oddSlot_product_dvd {ss : List Slot} {xs : Coordinates} {i : ℕ
         rw [ht.2.1]
         exact primeSucc_dvd_powerSum_of_odd x.1 he
       have htail : fixedSigma ts ∣ divisorSum ys := fixedPowerSum_prod_dvd ‹_›
-      simpa only [fixedSigma, List.filter_cons, hopen, Bool.false_eq_true, if_false, divisorSum,
+      simpa only [fixedSigma, List.filter_cons, hopen, false_eq_true, if_false, divisorSum,
         List.map_cons, List.prod_cons, Nat.mul_comm] using Nat.mul_dvd_mul hd htail
     | succ i =>
       simp only [List.getElem?_cons_succ] at hi hx
       have hd := ih hi hx
       cases htFixed : t.fixed
-      · simpa only [fixedSigma, List.filter_cons, htFixed, Bool.false_eq_true, if_false, divisorSum,
+      · simpa only [fixedSigma, List.filter_cons, htFixed, false_eq_true, if_false, divisorSum,
           List.map_cons, List.prod_cons] using dvd_mul_of_dvd_right hd (powerSum y.1 y.2)
       · have heq : powerSum t.prime t.exponent = powerSum y.1 y.2 := by
           rw [ht.2.1, ht.2.2.2 htFixed]
@@ -4225,7 +4160,7 @@ def oddSlotModulus (b : Box) (s : Slot) : ℕ :=
   Nat.gcd (2 * number b.minimum) (fixedSigma b.slots * (s.prime + 1))
 
 theorem oddSlotModulus_dvd_append {b : Box} {xs : Coordinates} {i : ℕ} {s : Slot}
-    {x : ℕ × ℕ} (hfit : List.Forall₂ Slot.Fits b.slots xs)
+    {x : ℕ × ℕ} (hfit : Forall₂ Slot.Fits b.slots xs)
     (hi : b.slots[i]? = some s) (hx : xs[i]? = some x) (hopen : s.fixed = false) (he : Odd x.2)
     (tail : Coordinates) :
     oddSlotModulus b s ∣ 2 * number (xs ++ tail) ∧ oddSlotModulus b s ∣ divisorSum (xs ++ tail) := by
@@ -4237,9 +4172,6 @@ theorem oddSlotModulus_dvd_append {b : Box} {xs : Coordinates} {i : ℕ} {s : Sl
     exact dvd_mul_of_dvd_left
       ((Nat.gcd_dvd_right _ _).trans (oddSlot_product_dvd hfit hi hx hopen he)) _
 
-end OddWeirdSubproblems
-
-namespace OddWeirdSubproblems
 
 def oddPrefixPaletteOk (b : Box) (s : Slot) (G k : ℕ) : Bool :=
   let pre := b.minimum.take k
@@ -4255,7 +4187,7 @@ theorem oddPrefixPaletteOk_excludes {b : Box} {i G k : ℕ} {s : Slot}
     (hmatch : b.Matches xs ys) (hx : xs[i]? = some x) (he : Odd x.2)
     (hv : PrimeCoordinates (xs ++ ys)) (hw : (number (xs ++ ys)).Weird)
     (hproper : ∀ d ∈ (number (xs ++ ys)).properDivisors, d.Deficient) : False := by
-  simp only [oddPrefixPaletteOk, Bool.and_eq_true, decide_eq_true_eq] at hok
+  simp only [oddPrefixPaletteOk, and_eq_true, decide_eq_true_eq] at hok
   obtain ⟨⟨⟨hdata, hCT⟩, htail⟩, hbudget⟩ := hok
   apply paletteBudgetsOkAt_excludes
     (Q := fun cs => ∃ x, cs[i]? = some x ∧ Odd x.2) _ _ hbudget xs ys hmatch ⟨x, hx, he⟩
@@ -4264,14 +4196,14 @@ theorem oddPrefixPaletteOk_excludes {b : Box} {i G k : ℕ} {s : Slot}
     exact oddSlotModulus_dvd_append hfit hi hy hopen hyodd ts
   · intro hvalid
     have hstats := hbudget
-    simp only [paletteBudgetsOkAt, Bool.and_eq_true, decide_eq_true_eq] at hstats
+    simp only [paletteBudgetsOkAt, and_eq_true, decide_eq_true_eq] at hstats
     exact prefixCoverFromData hvalid hdata hCT hstats.1.1.2.1 hstats.1.1.2.2.1
       hstats.1.1.1.1 htail
 
 private theorem forall₂_slot_at {ss : List Slot} {xs : Coordinates} {i : ℕ} {s : Slot}
-    (hfit : List.Forall₂ Slot.Fits ss xs) (hi : ss[i]? = some s) :
+    (hfit : Forall₂ Slot.Fits ss xs) (hi : ss[i]? = some s) :
     ∃ x, xs[i]? = some x ∧ s.Fits x ∧
-      ∀ t : Slot, t.Fits x → List.Forall₂ Slot.Fits (ss.set i t) xs := by
+      ∀ t : Slot, t.Fits x → Forall₂ Slot.Fits (ss.set i t) xs := by
   induction hfit generalizing i with
   | nil => simp at hi
   | @cons t x ss xs hf rest ih =>
@@ -4315,9 +4247,6 @@ theorem closeBelow_of_oddSlotSplit {b : Box} {B i G k : ℕ} {s : Slot}
           hmatch.2⟩ hv hsize hw hproper
   · exact oddPrefixPaletteOk_excludes hi hopen hok hmatch hx hodd hv hw hproper
 
-end OddWeirdSubproblems
-
-namespace OddWeirdSubproblems
 
 private def readOddSplit (b : Box) (data : List ℕ) : Option (Option (ℕ × Slot) × List ℕ) := do
   let (tag, rest) ← readVarNat 64 data
@@ -4334,13 +4263,13 @@ def fangOddSplit : OddSplitReplay where
   sound := by
     intro b data i s rest B h
     unfold readOddSplit at h
-    obtain ⟨⟨tag, input⟩, _, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain ⟨⟨tag, input⟩, _, h⟩ := Option.bind_eq_some_iff.1 h
     dsimp only at h
     split at h
     · simp at h
-    · obtain ⟨s', hs, h⟩ := Option.bind_eq_some_iff.mp h
-      obtain ⟨⟨G, input⟩, _, h⟩ := Option.bind_eq_some_iff.mp h
-      obtain ⟨⟨k, remaining⟩, _, h⟩ := Option.bind_eq_some_iff.mp h
+    · obtain ⟨s', hs, h⟩ := Option.bind_eq_some_iff.1 h
+      obtain ⟨⟨G, input⟩, _, h⟩ := Option.bind_eq_some_iff.1 h
+      obtain ⟨⟨k, remaining⟩, _, h⟩ := Option.bind_eq_some_iff.1 h
       dsimp only at h
       split at h
       · have hgood : (!s'.fixed && oddPrefixPaletteOk b s' G k) = true := by assumption
@@ -4348,7 +4277,7 @@ def fangOddSplit : OddSplitReplay where
         have ⟨hi, hval⟩ := Prod.mk.inj (Option.some.inj he)
         subst i
         subst s
-        obtain ⟨hopen, hcheck⟩ := Bool.and_eq_true_iff.mp hgood
+        obtain ⟨hopen, hcheck⟩ := Bool.and_eq_true_iff.1 hgood
         exact closeBelow_of_oddSlotSplit hs (by simpa using hopen) hcheck
       · contradiction
 
@@ -4420,8 +4349,8 @@ theorem nondivisor {P D q : ℤ} (hD : 0<D)
     (low : D*(q-2)<2*P) (high : 2*P<D*(q-1)) : ¬D ∣ 2*P := by
   rintro ⟨x,h⟩
   rw [h] at low high
-  have a := (mul_lt_mul_iff_right₀ hD).mp low
-  have b := (mul_lt_mul_iff_right₀ hD).mp high
+  have a := (mul_lt_mul_iff_right₀ hD).1 low
+  have b := (mul_lt_mul_iff_right₀ hD).1 high
   omega
 
 theorem repeated_alternatives {P D q L g E : ℤ} (hg : 1≤g) (hL : 1≤L)
@@ -4525,10 +4454,10 @@ theorem pseudoperfect_of_excess {m : ℕ} (pos : 0 < m) {s : Finset ℕ}
     (sum : (∑ d ∈ s, (d : ℤ)) = (sigma 1 m : ℤ) - 2 * (m : ℤ)) : m.Pseudoperfect := by
   classical
   have total : (sigma 1 m : ℤ) = (∑ d ∈ m.properDivisors, (d : ℤ)) + m := by
-    rw [ArithmeticFunction.sigma_one_apply, Nat.sum_divisors_eq_sum_properDivisors_add_self]
+    rw [ArithmeticFunction.sigma_one_apply, sum_divisors_eq_sum_properDivisors_add_self]
     simp
   have rest := sum_sdiff subset (f := fun x : ℕ => (x : ℤ))
-  refine ⟨pos, m.properDivisors \ s, sdiff_subset, Int.ofNat_inj.mp ?_⟩
+  refine ⟨pos, m.properDivisors \ s, sdiff_subset, Int.ofNat_inj.1 ?_⟩
   push_cast
   linarith only [sum,total,rest]
 
@@ -4561,20 +4490,20 @@ theorem certified_prime_power {b q j : ℕ} (bpos : 1 < b) (hq : q.Prime)
       intro x hx
       have d := Nat.dvd_of_mem_divisors (hs hx)
       have dm := d.trans bm
-      refine Nat.mem_properDivisors.mpr ⟨dm.trans (dvd_mul_left _ _),?_⟩
-      exact lt_of_le_of_lt (Nat.le_of_dvd hm dm) (by simpa using Nat.mul_lt_mul_of_pos_right hq hm)
+      refine mem_properDivisors.2 ⟨dm.trans (dvd_mul_left _ _),?_⟩
+      exact lt_of_le_of_lt (le_of_dvd hm dm) (by simpa using Nat.mul_lt_mul_of_pos_right hq hm)
     have scaled : t.image f ⊆ (q*m).properDivisors := by
       intro x hx
-      obtain ⟨z,hz,rfl⟩ := mem_image.mp hx
-      obtain ⟨div,lt⟩ := Nat.mem_properDivisors.mp (ht hz)
-      exact Nat.mem_properDivisors.mpr ⟨Nat.mul_dvd_mul_left q div,Nat.mul_lt_mul_of_pos_left lt positive⟩
+      obtain ⟨z,hz,rfl⟩ := mem_image.1 hx
+      obtain ⟨div,lt⟩ := mem_properDivisors.1 (ht hz)
+      exact mem_properDivisors.2 ⟨Nat.mul_dvd_mul_left q div,Nat.mul_lt_mul_of_pos_left lt positive⟩
     have separate : Disjoint s (t.image f) := by
-      apply Finset.disjoint_left.mpr
+      apply disjoint_left.2
       intro x hx hx'
-      obtain ⟨z,hz,rfl⟩ := mem_image.mp hx'
+      obtain ⟨z,hz,rfl⟩ := mem_image.1 hx'
       exact hn ((dvd_mul_right q z).trans (Nat.dvd_of_mem_divisors (hs hx)))
-    refine ⟨s ∪ t.image f,Finset.union_subset subset scaled,?_⟩
-    rw [sum_union separate,sum_image (fun x _ y _ eq => inj eq),Finset.mul_sum]
+    refine ⟨s ∪ t.image f,union_subset subset scaled,?_⟩
+    rw [sum_union separate,sum_image (fun x _ y _ eq => inj eq),mul_sum]
     simp [f]
 
   have layers {b m q : ℕ} (hm : 0 < m) (bm : b ∣ m) (hn : ¬q ∣ b)
@@ -4588,7 +4517,7 @@ theorem certified_prime_power {b q j : ℕ} (bpos : 1 < b) (hq : q.Prime)
       exact hm.ne' (by simpa using bm)
     have full : insert b s ⊆ b.divisors := by
       rw [←Nat.insert_self_properDivisors hb]
-      exact Finset.insert_subset_insert _ hs
+      exact insert_subset_insert _ hs
     constructor
     · exact combine hm bm hn hq (hs.trans Nat.properDivisors_subset_divisors) ht
     · have nb : b ∉ s := fun h => Nat.self_notMem_properDivisors (hs h)
@@ -4598,11 +4527,11 @@ theorem certified_prime_power {b q j : ℕ} (bpos : 1 < b) (hq : q.Prime)
     obtain ⟨s,hs,h⟩ := rep
     rintro ⟨_,no⟩
     apply no (pseudoperfect_of_excess hn hs ?_)
-    rw [ArithmeticFunction.sigma_one_apply, Nat.sum_divisors_eq_sum_properDivisors_add_self]
+    rw [ArithmeticFunction.sigma_one_apply, sum_divisors_eq_sum_properDivisors_add_self]
     push_cast
     linarith only [h,total]
   have sigma_split (n : ℕ) : (sigma 1 n : ℤ) = properTotal n + n := by
-    rw [ArithmeticFunction.sigma_one_apply,Nat.sum_divisors_eq_sum_properDivisors_add_self]
+    rw [ArithmeticFunction.sigma_one_apply,sum_divisors_eq_sum_properDivisors_add_self]
     simp [properTotal]
 
   have excess_step {b q : ℕ} (prime : q.Prime) (cop : b.Coprime q) (j : ℕ) :
@@ -4630,9 +4559,9 @@ theorem certified_prime_power {b q j : ℕ} (bpos : 1 < b) (hq : q.Prime)
     let E (t : ℕ) := excess (b*q^t)
     have bpos : 0<b := by omega
     have qpos : 0<q := prime.pos
-    have hq : (3 : ℤ)≤q := by exact_mod_cast q3
+    have hq : (3 : ℤ)≤q := mod_cast q3
     have sig : (sigma 1 b : ℤ)=2*P+D := by rw [sigma_split]; dsimp [P,D]; ring
-    have sPos : 0<2*P+D := by rw [←sig]; exact_mod_cast (sigma_pos_iff.mpr bpos : 0<sigma 1 b)
+    have sPos : 0<2*P+D := by rw [←sig]; exact_mod_cast (sigma_pos_iff.2 bpos : 0<sigma 1 b)
     have dPos : 0<D := by dsimp [D,P]; omega
     have recurEq (t : ℕ) : E (t+1)=(q : ℤ)*E t+(2*P+D) := by rw [←sig]; exact excess_step prime cop t
     have e0 : E 0 = -D := by simp only [E,pow_zero,mul_one,excess,sig]; dsimp [D]; ring
@@ -4642,7 +4571,7 @@ theorem certified_prime_power {b q j : ℕ} (bpos : 1 < b) (hq : q.Prime)
     have alt := OddWeirdRepeatedFinal.repeated_alternatives (P:=P) (D:=D) (E:=E (j+1)) gpos lpos dPos hq large l h e
     have total : represented b P := ⟨_,fun _ h => h,rfl⟩
     have zero : represented b 0 := ⟨∅,by simp,by simp⟩
-    have unit : represented b 1 := ⟨{1},by simpa using Nat.one_mem_properDivisors_iff_one_lt.mpr basePos,by simp⟩
+    have unit : represented b 1 := ⟨{1},by simpa using Nat.one_mem_properDivisors_iff_one_lt.2 basePos,by simp⟩
     have translate (i y : ℤ) (hi : represented b i) (hy : represented b y) :
         represented (b*q^(j+1)) (y+q*i) ∧ represented (b*q^(j+1)) (b+y+q*i) := by
       have divis : b ∣ b*q^j := dvd_mul_right _ _
@@ -4650,9 +4579,9 @@ theorem certified_prime_power {b q j : ℕ} (bpos : 1 < b) (hq : q.Prime)
       obtain ⟨t,sub,ht⟩ := hi
       have inclusion : represented (b*q^j) i := by
         refine ⟨t,fun d hd => ?_,ht⟩
-        obtain ⟨dvd,lt⟩ := Nat.mem_properDivisors.mp (sub hd)
-        exact Nat.mem_properDivisors.mpr ⟨dvd.trans divis,lt_of_lt_of_le lt (Nat.le_of_dvd pos divis)⟩
-      have holds := layers pos divis (prime.coprime_iff_not_dvd.mp cop.symm) prime.one_lt inclusion hy
+        obtain ⟨dvd,lt⟩ := mem_properDivisors.1 (sub hd)
+        exact mem_properDivisors.2 ⟨dvd.trans divis,lt_of_lt_of_le lt (le_of_dvd pos divis)⟩
+      have holds := layers pos divis (prime.coprime_iff_not_dvd.1 cop.symm) prime.one_lt inclusion hy
       convert holds using 2 <;> ring
     have can : represented (b*q^(j+1)) (E (j+1)) := by
       rcases alt with ⟨wide,join,cap⟩|⟨wide,join,cap⟩
@@ -4687,7 +4616,7 @@ theorem certified_prime_power {b q j : ℕ} (bpos : 1 < b) (hq : q.Prime)
     let E := excess (b*q)
     have bpos : 0<b := by omega
     have qpos : 0<q := prime.pos
-    have hq : (3 : ℤ)≤q := by exact_mod_cast q3
+    have hq : (3 : ℤ)≤q := mod_cast q3
     have formula : E=2*P-D*(q-1) := by
       have first := excess_step prime cop 0
       simp only [pow_zero,pow_one,mul_one,zero_add] at first
@@ -4699,10 +4628,10 @@ theorem certified_prime_power {b q j : ℕ} (bpos : 1 < b) (hq : q.Prime)
     have cases' := OddWeirdFinalPrime.final_prime_alternatives gpos lpos deficient hq large formula high
     have total : represented b P := ⟨_,fun _ h => h,rfl⟩
     have zero : represented b 0 := ⟨∅,by simp,by simp⟩
-    have unit : represented b 1 := ⟨{1},by simpa using Nat.one_mem_properDivisors_iff_one_lt.mpr basePos,by simp⟩
+    have unit : represented b 1 := ⟨{1},by simpa using Nat.one_mem_properDivisors_iff_one_lt.2 basePos,by simp⟩
     have translate (i y : ℤ) (hi : represented b i) (hy : represented b y) :
         represented (b*q) (y+q*i) ∧ represented (b*q) (b+y+q*i) := by
-      simpa only [mul_comm q b] using layers bpos (dvd_refl _) (prime.coprime_iff_not_dvd.mp cop.symm) prime.one_lt hi hy
+      simpa only [mul_comm q b] using layers bpos (dvd_refl _) (prime.coprime_iff_not_dvd.1 cop.symm) prime.one_lt hi hy
     have can : represented (b*q) E := by
       rcases cases' with ⟨wide,join⟩|⟨wide,join,cap⟩|basic
       · have gb := mul_nonneg (show 0≤g-1 by omega) (show 0≤L by omega)
@@ -4740,13 +4669,13 @@ theorem certified_prime_power {b q j : ℕ} (bpos : 1 < b) (hq : q.Prime)
     exact not_weird_simple_final bpos hq coprime q3 L g gpos lpos
       (simple rfl) large middle gap high weird
   · have earlier (k : ℕ) (hk : k < j+1) : properTotal (b*q^k) < (b*q^k : ℕ) := by
-      have mem : b*q^k ∈ (b*q^(j+1)).properDivisors := Nat.mem_properDivisors.mpr
+      have mem : b*q^k ∈ (b*q^(j+1)).properDivisors := mem_properDivisors.2
         ⟨Nat.mul_dvd_mul_left b (pow_dvd_pow q hk.le),
          Nat.mul_lt_mul_of_pos_left (Nat.pow_lt_pow_right hq.one_lt hk) (by omega)⟩
       have defic := primitive _ mem
       change ∑ d ∈ (b*q^k).properDivisors, d < b*q^k at defic
       dsimp only [properTotal]
-      rw [← Nat.cast_sum]
+      rw [← cast_sum]
       exact_mod_cast defic
     have earlierEx (k : ℕ) (hk : k < j+1) : excess (b*q^k) < 0 := by
       dsimp only [excess]
@@ -4765,7 +4694,7 @@ theorem primePowerCompletionIdentity {m q a e s : ℕ} (hq : q.Prime) (hc : m.Co
     (hs : (∑ d ∈ m.divisors, d) = s)
     (he : (∑ d ∈ (m * q ^ a).divisors, d) = 2 * (m * q ^ a) + e) :
     (2 * (m : ℤ) - (2 * m - s) * q) * (q : ℤ) ^ a = s + e * (q - 1 : ℤ) := by
-  rw [(hc.pow_right a).sum_divisors_mul, hs, Nat.sum_divisors_prime_pow hq] at he
+  rw [(hc.pow_right a).sum_divisors_mul, hs, sum_divisors_prime_pow hq] at he
   have h := congrArg (fun v : ℕ => (v : ℤ)) he
   push_cast at h
   have hg := geom_sum_mul (q : ℤ) (a + 1)
@@ -4798,7 +4727,7 @@ theorem primePowerCompletionWindow {m q a e s : ℕ} (hq : q.Prime) (hc : m.Copr
   change S < D * Q ∧ D * Q < 2 * m
   refine ⟨?_, by dsimp [H] at hH; omega⟩
   by_contra! h
-  have hmul := mul_nonneg (sub_nonneg.mpr h) (by omega : 0 ≤ Q-1)
+  have hmul := mul_nonneg (sub_nonneg.2 h) (by omega : 0 ≤ Q-1)
   dsimp [H, D] at hl' hmul
   nlinarith
 
@@ -4818,7 +4747,7 @@ private theorem attained_below_of_prefixGap {ds : List ℕ} {G : ℕ}
     subst k
     exact ⟨0, by omega, le_rfl, ∅, by simp, by simp⟩
   | append_singleton ds d ih =>
-    rw [List.nodup_append] at hnd
+    rw [nodup_append] at hnd
     have split {ws : List ℕ} {R : ℕ} (h : PrefixGapBound R (ws ++ [d])) :
         PrefixGapBound R ws ∧ d ≤ R + ws.sum := by
       induction ws generalizing R with
@@ -4830,7 +4759,7 @@ private theorem attained_below_of_prefixGap {ds : List ℕ} {G : ℕ}
     obtain ⟨hp, hd⟩ := split hgap
     have old_subset : ds.toFinset ⊆ (ds ++ [d]).toFinset := by
       intro x hx
-      exact List.mem_toFinset.mpr (List.mem_append_left _ (List.mem_toFinset.mp hx))
+      exact mem_toFinset.2 (mem_append_left _ (mem_toFinset.1 hx))
     intro k hk
     simp only [List.sum_append, List.sum_cons, List.sum_nil, Nat.add_zero] at hk
     by_cases hsmall : k ≤ ds.sum
@@ -4842,7 +4771,7 @@ private theorem attained_below_of_prefixGap {ds : List ℕ} {G : ℕ}
     · obtain ⟨i, hg, hi, t, ht, hs⟩ := ih hp hnd.1 (k - d) (by omega)
       have hnot : d ∉ t := by
         intro h
-        exact hnd.2.2 d (List.mem_toFinset.mp (ht h)) d (by simp) rfl
+        exact hnd.2.2 d (mem_toFinset.1 (ht h)) d (by simp) rfl
       refine ⟨d + i, by omega, by omega, insert d t, ?_, ?_⟩
       · exact insert_subset (by simp) (ht.trans old_subset)
       · rw [sum_insert hnot, hs]
@@ -4851,8 +4780,8 @@ theorem attained_below_of_gapUpTo {n G k : ℕ}
     (hgap : GapUpTo n G) (hG : 0 < G) (hk : k ≤ ∑ d ∈ n.properDivisors, d) :
     ∃ i, k < i + G ∧ i ≤ k ∧ HasSubsetSum n.properDivisors i := by
   let ds := n.properDivisors.sort
-  have hnd : ds.Nodup := Finset.sort_nodup _ _
-  have hset : ds.toFinset = n.properDivisors := Finset.sort_toFinset _ _
+  have hnd : ds.Nodup := sort_nodup _ _
+  have hset : ds.toFinset = n.properDivisors := sort_toFinset _ _
   have hsum := sum_toFinset_of_nodup hnd
   rw [hset] at hsum
   have h : ∃ i, k < i + G ∧ i ≤ k ∧ HasSubsetSum ds.toFinset i :=
@@ -4873,7 +4802,7 @@ theorem lastPrime_dvd_of_excess {u p E : ℕ} (hp : p.Prime) (hc : u.Coprime p)
   dsimp only
   have primeSum : (∑ d ∈ p.divisors, d) = p + 1 := by
     simpa [Finset.sum_range_succ, Nat.add_comm] using
-      (Nat.sum_divisors_prime_pow (k := 1) (f := id) hp)
+      (sum_divisors_prime_pow (k := 1) (f := id) hp)
   rw [hc.sum_divisors_mul, primeSum, Nat.mul_add, Nat.mul_one] at he
   have hmul := Nat.sub_mul (2 * u) (∑ d ∈ u.divisors, d) p
   rw [Nat.mul_assoc] at hmul
@@ -4892,17 +4821,17 @@ theorem lastPrime_forced_of_small_excess {u p a E : ℕ} (hp : p.Prime)
   change p = (2 * u - 1) / D ∧ (2 * u - D * p) * p ^ a = s + E * (p - 1)
   have hss : s < 2 * u := by
     change (∑ d ∈ u.divisors, d) < 2 * u
-    rw [Nat.sum_divisors_eq_sum_properDivisors_add_self]
-    unfold Nat.Deficient at hdef
+    rw [sum_divisors_eq_sum_properDivisors_add_self]
+    unfold Deficient at hdef
     omega
   have hd : (D : ℤ) = 2 * (u : ℤ) - s := by
     dsimp [D]
-    push_cast [Nat.cast_sub hss.le]
+    push_cast [cast_sub hss.le]
     rfl
   obtain ⟨hl, hh⟩ := OddWeird.primePowerCompletionWindow hp hc (s := s) rfl ha hE he
   rw [← hd] at hl hh
-  have hl' : s < D * p := by exact_mod_cast hl
-  have hh' : D * p < 2 * u := by exact_mod_cast hh
+  have hl' : s < D * p := mod_cast hl
+  have hh' : D * p < 2 * u := mod_cast hh
   have hd' : D + s = 2 * u := Nat.sub_add_cancel hss.le
   constructor
   · symm
@@ -4917,7 +4846,7 @@ theorem lastPrime_forced_of_small_excess {u p a E : ℕ} (hp : p.Prime)
   have hpre : 1 ≤ p := hp.one_lt.le
   exact_mod_cast (show ((2 * u - D * p : ℕ) : ℤ) * (p : ℤ)^a =
       (s : ℤ) + (E : ℤ) * ((p - 1 : ℕ) : ℤ) by
-    push_cast [Nat.cast_sub hmul, Nat.cast_sub hpre]
+    push_cast [cast_sub hmul, cast_sub hpre]
     exact iden)
 
 end OddWeirdSubproblems
@@ -4950,7 +4879,7 @@ theorem lastPrime_not_weird_of_small_excess_check {B u p a C G : ℕ}
   let E := (∑ d ∈ n.properDivisors, d) - n
   let s := ∑ d ∈ u.divisors, d
   let D := 2 * u - s
-  have hs : s = T + u := Nat.sum_divisors_eq_sum_properDivisors_add_self
+  have hs : s = T + u := sum_divisors_eq_sum_properDivisors_add_self
   have hT : 2 * C ≤ T := by
     have h := (Nat.le_mul_of_pos_left (2 * C + 8 * G + 8) (by omega : 0 < 2 * G + 1)).trans hwidth
     omega
@@ -4958,7 +4887,7 @@ theorem lastPrime_not_weird_of_small_excess_check {B u p a C G : ℕ}
   have hsC : C ≤ s := by omega
   have he0 : 0 < E := Nat.sub_pos_of_lt hw.1
   have he : (∑ d ∈ n.divisors, d) = 2 * n + E := by
-    have h := Nat.sum_divisors_eq_sum_properDivisors_add_self (n := n)
+    have h := sum_divisors_eq_sum_properDivisors_add_self (n := n)
     have hab : n < ∑ d ∈ n.properDivisors, d := hw.1
     dsimp [E]
     omega
@@ -4969,7 +4898,7 @@ theorem lastPrime_not_weird_of_small_excess_check {B u p a C G : ℕ}
   by_cases hlow : E < C
   · rcases hsmall E he0 hlow with ⟨t, ht, hsum⟩ | ⟨hrem, hpower⟩
     · have hsub := properDivisors_subset_of_dvd hw.1.pos (dvd_mul_right u (p ^ a))
-      have hcast : (∑ d ∈ t, (d : ℤ)) = (E : ℤ) := by rw [← Nat.cast_sum, hsum]
+      have hcast : (∑ d ∈ t, (d : ℤ)) = (E : ℤ) := by rw [← cast_sum, hsum]
       exact hw.2 (pseudoperfect_of_excess hw.1.pos (ht.trans hsub) (hcast.trans hcastE.symm))
     by_cases hfirst : a = 1
     · have hfirstE : (∑ d ∈ (u * p).divisors, d) = 2 * (u * p) + E := by
@@ -5008,14 +4937,14 @@ theorem lastPrime_not_weird_of_small_excess_check {B u p a C G : ℕ}
       have hyn : y = (y.toNat : ℤ) := (Int.toNat_of_nonneg (by omega)).symm
       obtain ⟨t, ht, hs'⟩ := hcover y.toNat (by omega) (by omega)
       refine ⟨t, ht, ?_⟩
-      rw [hyn, ← Nat.cast_sum, hs']
+      rw [hyn, ← cast_sum, hs']
     · intro k hk hk'
       rw [hTZ] at hk'
       have hkn : k = (k.toNat : ℤ) := (Int.toNat_of_nonneg hk).symm
       obtain ⟨i, hi, hik, t, ht, hs'⟩ := attained_below_of_gapUpTo
         (gapUpTo_of_central_and_low hG hT hcover hdense) hG (k := k.toNat) (by omega)
       refine ⟨(i : ℤ), ⟨t, ht, ?_⟩, by omega, by omega⟩
-      rw [← Nat.cast_sum, hs']
+      rw [← cast_sum, hs']
 
 end OddWeirdSubproblems
 
@@ -5046,7 +4975,7 @@ def lastPrimeBoxOk (B : ℕ) (b : Box) (G k : ℕ) : Bool :=
       s + E * (q - 1) < (2 * u - D * q) * q ^ 2)))
 
 private theorem coordinates_eq_of_fixed {ss : List Slot} {xs : Coordinates}
-    (h : List.Forall₂ Slot.Fits ss xs) (hf : ∀ s ∈ ss, s.fixed = true) :
+    (h : Forall₂ Slot.Fits ss xs) (hf : ∀ s ∈ ss, s.fixed = true) :
     xs = ss.map Slot.minimum := by
   induction h with
   | nil => rfl
@@ -5057,7 +4986,7 @@ private theorem coordinates_eq_of_fixed {ss : List Slot} {xs : Coordinates}
 theorem lastPrimeBoxOk_closes {B G k : ℕ} {b : Box}
     (hok : lastPrimeBoxOk B b G k = true) : b.ClosedBelow B := by
   dsimp only [lastPrimeBoxOk] at hok
-  simp only [Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true] at hok
+  simp only [and_eq_true, decide_eq_true_eq, all_eq_true] at hok
   obtain ⟨⟨⟨⟨⟨⟨hu, hG, hC, hD, hr, hwidth, hpre⟩, hfixed⟩, hdata⟩, hden⟩, htail⟩, hlow⟩ := hok
   intro xs ys ⟨hfit, htailFit, hlen⟩ hv hB hw hprim
   have hxs : xs = b.minimum := coordinates_eq_of_fixed hfit hfixed
@@ -5067,7 +4996,7 @@ theorem lastPrimeBoxOk_closes {B G k : ℕ} {b : Box}
     cases ys with
     | nil => simp at hyLen
     | cons y rest =>
-      have he : rest = [] := List.length_eq_zero_iff.mp (by simpa using hyLen)
+      have he : rest = [] := length_eq_zero_iff.1 (by simpa using hyLen)
       exact ⟨y, by rw [he]⟩
   obtain ⟨hpNext, hp3, hp, hodd, ha, _⟩ := htailFit
   have hnum : number (b.minimum ++ [(p, a)]) = number b.minimum * p ^ a := by
@@ -5077,11 +5006,11 @@ theorem lastPrimeBoxOk_closes {B G k : ℕ} {b : Box}
   have hvm := primeCoordinates_left hv
   have hsum := divisorSum_eq hvm
   have hproperSum := properSum_of_validCoordinates hvm
-  have hsub := Nat.sum_divisors_eq_sum_properDivisors_add_self (n := number b.minimum)
+  have hsub := sum_divisors_eq_sum_properDivisors_add_self (n := number b.minimum)
   have hc : (number b.minimum).Coprime p := by
     apply Nat.Coprime.symm
     exact coprime_coordinateProduct hp hvm.1 fun x hx =>
-      ((List.pairwise_append.mp hv.2).2.2 x hx (p, a) (by simp)).ne.symm
+      ((pairwise_append.1 hv.2).2.2 x hx (p, a) (by simp)).ne.symm
   obtain ⟨hcover, hnd, hseed⟩ :=
     prefixCoverFromData hvm hdata hpre hC hG hden htail
   rw [← hproperSum] at hcover hwidth
@@ -5094,8 +5023,8 @@ theorem lastPrimeBoxOk_closes {B G k : ℕ} {b : Box}
   intro E hE0 hEC
   obtain h0 | hbit | ⟨hrem, hprime⟩ :=
     (by
-      have h := hlow E (List.mem_range.mpr hEC)
-      simpa only [Bool.or_eq_true, decide_eq_true_eq, or_assoc] using h :
+      have h := hlow E (List.mem_range.2 hEC)
+      simpa only [or_eq_true, decide_eq_true_eq, or_assoc] using h :
         E = 0 ∨ (subsetBits (buildCentralCover (b.minimum.take k)).seed).testBit E = true ∨
           ((divisorSum b.minimum - E) % (2 * number b.minimum - divisorSum b.minimum) ≠ 0 ∧ _))
   · omega
@@ -5132,17 +5061,14 @@ def lastPrimePruning (B : ℕ) : BoundedBranchPruning B where
     intro b data tail h
     unfold readLastPrimePruning at h
     split at h
-    · obtain ⟨⟨G, rest⟩, _, he⟩ := Option.bind_eq_some_iff.mp h
-      obtain ⟨⟨k, remaining⟩, _, he⟩ := Option.bind_eq_some_iff.mp he
+    · obtain ⟨⟨G, rest⟩, _, he⟩ := Option.bind_eq_some_iff.1 h
+      obtain ⟨⟨k, remaining⟩, _, he⟩ := Option.bind_eq_some_iff.1 he
       dsimp only at he
       split at he
       · exact lastPrimeBoxOk_closes ‹_›
       · contradiction
     · exact closedBelow_of_closed ((boundedPalettePruningWith true).sound h) B
 
-end OddWeirdSubproblems
-
-namespace OddWeirdSubproblems
 
 private def splitPivot {α : Type} : List α → ℕ → Option (List α × α × List α)
   | [], _ => none
@@ -5151,12 +5077,12 @@ private def splitPivot {α : Type} : List α → ℕ → Option (List α × α �
     (splitPivot as i).map fun (left, pivot, right) => (a :: left, pivot, right)
 
 private theorem splitPivot_rel {α β : Type} {rel : α → β → Prop}
-    {as : List α} {bs : List β} (h : List.Forall₂ rel as bs) (i : ℕ)
+    {as : List α} {bs : List β} (h : Forall₂ rel as bs) (i : ℕ)
     {left : List α} {s : α} {right : List α}
     (hs : splitPivot as i = some (left, s, right)) :
     as = left ++ s :: right ∧
-      ∃ ys x zs, bs = ys ++ x :: zs ∧ List.Forall₂ rel left ys ∧
-        rel s x ∧ List.Forall₂ rel right zs := by
+      ∃ ys x zs, bs = ys ++ x :: zs ∧ Forall₂ rel left ys ∧
+        rel s x ∧ Forall₂ rel right zs := by
   induction h generalizing i left s right with
   | nil => simp [splitPivot] at hs
   | @cons a b as bs hab habs ih =>
@@ -5199,7 +5125,7 @@ def exponentCost : List Slot → Coordinates → ℕ
   | _, _ => 1
 
 theorem cost_pos_and_bound {ss : List Slot} {xs : Coordinates}
-    (h : List.Forall₂ NumericalFit ss xs) :
+    (h : Forall₂ NumericalFit ss xs) :
     0 < number (ss.map Slot.minimum) ∧ 0 < exponentCost ss xs ∧
       number (ss.map Slot.minimum) * exponentCost ss xs ≤ number xs := by
   induction h with
@@ -5216,14 +5142,14 @@ theorem cost_pos_and_bound {ss : List Slot} {xs : Coordinates}
         (s.prime ^ s.exponent * s.prime ^ (x.2 - s.exponent)) *
           (number (ss.map Slot.minimum) * exponentCost ss xs) := by ac_rfl
       _ = s.prime ^ x.2 * (number (ss.map Slot.minimum) * exponentCost ss xs) := by
-        rw [← pow_add, Nat.add_sub_of_le he]
+        rw [← pow_add, add_sub_of_le he]
       _ ≤ _ := Nat.mul_le_mul (Nat.pow_le_pow_left hx.2.1 _) hbound
 
 def indexProduct (cs : Coordinates) : ℚ :=
   (cs.map fun x => index x.1 x.2).prod
 
 theorem indexProduct_cap {ss : List Slot} {xs : Coordinates} {room : ℕ}
-    (hf : List.Forall₂ NumericalFit ss xs) (hc : exponentCost ss xs ≤ room) :
+    (hf : Forall₂ NumericalFit ss xs) (hc : exponentCost ss xs ≤ room) :
     indexProduct xs ≤ indexProduct (ss.map (exponentCapSlot room)) := by
   induction hf with
   | nil => exact le_rfl
@@ -5238,7 +5164,7 @@ theorem indexProduct_cap {ss : List Slot} {xs : Coordinates} {room : ℕ}
       cases hs : s.fixed
       · have hl := Nat.le_log_of_pow_le hx.1 hhead
         have he := hx.2.2.1
-        simp only [exponentCapSlot, hs, Bool.false_eq_true, if_false]
+        simp only [exponentCapSlot, hs, false_eq_true, if_false]
         omega
       · simpa [exponentCapSlot, hs] using (hx.2.2.2 hs).ge
     simp only [indexProduct, List.map_cons, List.prod_cons]
@@ -5246,7 +5172,7 @@ theorem indexProduct_cap {ss : List Slot} {xs : Coordinates} {room : ℕ}
       (coordinate_prod_nonneg xs) (index_nonneg _ _)
 
 private theorem cost_append {ls rs : List Slot} {ys zs : Coordinates}
-    (h : List.Forall₂ NumericalFit ls ys) :
+    (h : Forall₂ NumericalFit ls ys) :
     exponentCost (ls ++ rs) (ys ++ zs) = exponentCost ls ys * exponentCost rs zs := by
   induction h with
   | nil => simp [exponentCost]
@@ -5261,7 +5187,7 @@ private theorem jointCaps_sound {B : ℕ} {b : Box} {xs ys : Coordinates} {i thr
   | none => simp [jointExponentCapOk, hp] at hcheck
   | some triple =>
     obtain ⟨left, pivot, right⟩ := triple
-    simp only [jointExponentCapOk, hp, Bool.and_eq_true, decide_eq_true_eq] at hcheck
+    simp only [jointExponentCapOk, hp, and_eq_true, decide_eq_true_eq] at hcheck
     obtain ⟨⟨⟨⟨ht, _⟩, _⟩, hlo⟩, hhi⟩ := hcheck
     have hf := numericalFit_of_matches hnext hodd hfit
     obtain ⟨hslots, before, actual, after, hactual, hb, hx, ha⟩ := splitPivot_rel hf i hp
@@ -5292,7 +5218,7 @@ private theorem jointCaps_sound {B : ℕ} {b : Box} {xs ys : Coordinates} {i thr
       have hright := indexProduct_cap ha hr
       have hpivot := index_le_of_numericalFit hx he
       rw [hactual]
-      simp only [capCoordinates, indexProduct, List.map_append, List.prod_append,
+      simp only [capCoordinates, indexProduct, map_append, prod_append,
         List.map_cons, List.prod_cons] at hleft hright ⊢
       exact mul_le_mul hleft
         (mul_le_mul hpivot hright (coordinate_prod_nonneg after) (index_nonneg _ _))
@@ -5322,18 +5248,15 @@ theorem jointExponentCapOk_closes {b : Box} {B i threshold : ℕ}
   intro xs ys hmatch hcoords hsize hw _
   obtain ⟨cs, hle, hcap⟩ := jointCaps_sound hnext hodd hmatch hsize hcheck
   unfold indexProduct at hle
-  rw [coordinate_index_eq, coordinate_index_eq, divisorSum_eq hcoords, ← Nat.abundancyIndex] at hle
+  rw [coordinate_index_eq, coordinate_index_eq, divisorSum_eq hcoords, ← abundancyIndex] at hle
   have hc : (divisorSum cs : ℚ) ≤ 2 * number cs := by
     exact_mod_cast (of_decide_eq_true hcap : divisorSum cs ≤ 2 * number cs)
   have hz : (0 : ℚ) ≤ number cs := by positivity
   have hupper : (divisorSum cs : ℚ) / number cs ≤ 2 := by
     refine (div_le_div_of_nonneg_right hc hz).trans ?_
     by_cases h0 : (number cs : ℚ) = 0 <;> simp [h0]
-  exact (Nat.abundant_iff_two_lt_abundancyIndex.mp hw.1).not_ge (hle.trans hupper)
+  exact (Nat.abundant_iff_two_lt_abundancyIndex.1 hw.1).not_ge (hle.trans hupper)
 
-end OddWeirdSubproblems
-
-namespace OddWeirdSubproblems
 
 private def readJointExponentPruning (B : ℕ) (b : Box) (data : List ℕ) :
     Option (Bool × List ℕ) :=
@@ -5353,8 +5276,8 @@ def jointExponentPruning (B : ℕ) : BoundedBranchPruning B where
     intro b data tail h
     unfold readJointExponentPruning at h
     split at h
-    · obtain ⟨⟨i, rest⟩, _, he⟩ := Option.bind_eq_some_iff.mp h
-      obtain ⟨⟨threshold, remaining⟩, _, he⟩ := Option.bind_eq_some_iff.mp he
+    · obtain ⟨⟨i, rest⟩, _, he⟩ := Option.bind_eq_some_iff.1 h
+      obtain ⟨⟨threshold, remaining⟩, _, he⟩ := Option.bind_eq_some_iff.1 he
       dsimp only at he
       split at he
       · rename_i hcheck
@@ -5362,9 +5285,6 @@ def jointExponentPruning (B : ℕ) : BoundedBranchPruning B where
       · contradiction
     · exact (lastPrimePruning B).sound h
 
-end OddWeirdSubproblems
-
-namespace OddWeirdSubproblems
 
 open Finset
 
@@ -5422,17 +5342,17 @@ theorem twoTail_dvd_of_excess {u p q E : ℕ}
     p = (x + s) / δ ∧ q = (K / x + s) / δ
   have primeSum {r : ℕ} (hr : r.Prime) : (∑ d ∈ r.divisors, d) = r + 1 := by
     simpa [Finset.sum_range_succ, Nat.add_comm] using
-      (Nat.sum_divisors_prime_pow (k := 1) (f := id) hr)
+      (sum_divisors_prime_pow (k := 1) (f := id) hr)
   have factor {r : ℕ} (hr : r.Prime) (hc : u.Coprime r) :
       (∑ d ∈ (u * r).divisors, d) = s * (r + 1) := by
     rw [hc.sum_divisors_mul, primeSum hr]
   have reduced {r : ℕ} (hr : r.Prime) (hc : u.Coprime r) (hd : (u * r).Deficient) :
       s * (r + 1) < 2 * (u * r) := by
-    rw [← factor hr hc, Nat.sum_divisors_eq_sum_properDivisors_add_self]
-    unfold Nat.Deficient at hd
+    rw [← factor hr hc, sum_divisors_eq_sum_properDivisors_add_self]
+    unfold Deficient at hd
     omega
-  have hmul : (u * p).Coprime q := huq.mul_left (hp.coprime_iff_not_dvd.mpr
-    fun hd => hp.ne_one (((Nat.dvd_prime hq).mp hd).resolve_right hpq.ne))
+  have hmul : (u * p).Coprime q := huq.mul_left (hp.coprime_iff_not_dvd.2
+    fun hd => hp.ne_one (((dvd_prime hq).1 hd).resolve_right hpq.ne))
   rw [hmul.sum_divisors_mul, factor hp hup, primeSum hq] at he
   obtain ⟨hδ, hx, hy, hxy⟩ :=
     twoTail_factorization (reduced hp hup hdefp) (reduced hq huq hdefq) he
@@ -5459,9 +5379,9 @@ theorem twoTail_sigma {u p q : ℕ} (hp : p.Prime) (hq : q.Prime) (hpq : p < q)
     ∑ d ∈ (u * p * q).divisors, d = (∑ d ∈ u.divisors, d) * (p + 1) * (q + 1) := by
   have primeSum {r : ℕ} (hr : r.Prime) : ∑ d ∈ r.divisors, d = r + 1 := by
     simpa [Finset.sum_range_succ, Nat.add_comm] using
-      (Nat.sum_divisors_prime_pow (k := 1) (f := id) hr)
-  have hmul : (u * p).Coprime q := huq.mul_left (hp.coprime_iff_not_dvd.mpr
-    fun hd => hp.ne_one (((Nat.dvd_prime hq).mp hd).resolve_right hpq.ne))
+      (sum_divisors_prime_pow (k := 1) (f := id) hr)
+  have hmul : (u * p).Coprime q := huq.mul_left (hp.coprime_iff_not_dvd.2
+    fun hd => hp.ne_one (((dvd_prime hq).1 hd).resolve_right hpq.ne))
   rw [hmul.sum_divisors_mul, hup.sum_divisors_mul, primeSum hp, primeSum hq]
 
 theorem twoTail_excess_affine {u s p q E : ℕ} (hs : s ≤ 2 * u)
@@ -5589,7 +5509,7 @@ theorem twoTail_not_weird_of_filtered_band {u p q C : ℕ}
   have ha : n < T := hw.1
   have hE : 0 < E := Nat.sub_pos_of_lt ha
   have he : s * (p + 1) * (q + 1) = 2 * n + E := by
-    rw [← twoTail_sigma hp hq hpq hup huq, Nat.sum_divisors_eq_sum_properDivisors_add_self]
+    rw [← twoTail_sigma hp hq hpq hup huq, sum_divisors_eq_sum_properDivisors_add_self]
     change T + n = 2 * n + E
     dsimp [E]
     omega
@@ -5597,9 +5517,9 @@ theorem twoTail_not_weird_of_filtered_band {u p q C : ℕ}
     have hsum := hup.sum_divisors_mul
     have hpp : ∑ d ∈ p.divisors, d = p + 1 := by
       simpa [Finset.sum_range_succ, Nat.add_comm] using
-        (Nat.sum_divisors_prime_pow (k := 1) (f := id) hp)
+        (sum_divisors_prime_pow (k := 1) (f := id) hp)
     change (∑ d ∈ (u * p).divisors, d) = s * (∑ d ∈ p.divisors, d) at hsum
-    rw [hpp, Nat.sum_divisors_eq_sum_properDivisors_add_self] at hsum
+    rw [hpp, sum_divisors_eq_sum_properDivisors_add_self] at hsum
     change (∑ d ∈ (u * p).properDivisors, d) < u * p at hdefp
     omega
   have hs : s ≤ 2 * u := by
@@ -5662,7 +5582,7 @@ private theorem liftPairOk_of_endpoints {fs : Coordinates} {L H Q C G p q : ℕ}
   have hhead' : p * G + 2 * C ≤ T + 1 :=
     (Nat.add_le_add_right (Nat.mul_le_mul_right G hpHi) _).trans hhead
   have hsize' : u + 2 * C ≤ (p + 1) * T + 1 :=
-    hsize.trans (Nat.add_le_add_right (Nat.mul_le_mul_right T (Nat.succ_le_succ hpLo)) 1)
+    hsize.trans (Nat.add_le_add_right (Nat.mul_le_mul_right T (succ_le_succ hpLo)) 1)
   change Q * G + 2 * C ≤ L * T + s + 1 at htail
   have htail' : q * G + 2 * C ≤ p * T + s + 1 :=
     (Nat.add_le_add_right (Nat.mul_le_mul_right G hqHi) _).trans
@@ -5680,9 +5600,9 @@ private theorem liftPairOk_of_endpoints {fs : Coordinates} {L H Q C G p q : ℕ}
       calc
         p * ((p + 1) * T) = (p + 1) * (p * T) := by ac_rfl
         _ ≤ (q + 1) * (p * T + s) :=
-          Nat.mul_le_mul (Nat.succ_le_succ hpq.le) (Nat.le_add_right _ _)
+          Nat.mul_le_mul (succ_le_succ hpq.le) (Nat.le_add_right _ _)
     omega
-  simp only [knownTailLiftOk, Bool.and_eq_true, decide_eq_true_eq, and_true]
+  simp only [knownTailLiftOk, and_eq_true, decide_eq_true_eq, and_true]
   refine ⟨⟨hhead', hsize'⟩, ?_⟩
   rw [number_append, divisorSum_append]
   rw [show number [(p, 1)] = p by simp [number],
@@ -5710,11 +5630,11 @@ theorem twoTailRemaindersOk_sound {s D L H C p : ℕ} {seed : List ℕ}
     dsimp [i]
     omega
   have himem : i ∈ List.range ((H - L) / 2 + 1) := by
-    apply List.mem_range.mpr
+    apply List.mem_range.2
     dsimp [i]
     omega
   unfold twoTailRemaindersOk at hok
-  have check := List.all_eq_true.mp (List.all_eq_true.mp hok E hE) i himem
+  have check := all_eq_true.mp (all_eq_true.mp hok E hE) i himem
   exact of_decide_eq_true (by simpa only [hi] using check)
 
 theorem twoTail_no_weird_of_prefix_band {b : Box} {L H Q G k p q : ℕ}
@@ -5741,18 +5661,18 @@ theorem twoTail_no_weird_of_prefix_band {b : Box} {L H Q G k p q : ℕ}
   intro pre data C u s T hC hG hCu hCT hhead hsize htail hdata hdense hknown hrem
   have hsum := properSum_of_validCoordinates hcore
   have hs : u ≤ s := by
-    have hs' := Nat.sum_divisors_eq_sum_properDivisors_add_self (n := u)
+    have hs' := sum_divisors_eq_sum_properDivisors_add_self (n := u)
     rw [← divisorSum_eq hcore] at hs'
     change s = _ at hs'
     omega
   obtain ⟨hcover, hnd, hseed⟩ :=
     prefixCoverFromData hcore hdata hCT hC hG hdense hknown
   have hCT' : 2 * C ≤ ∑ d ∈ u.properDivisors, d := by
-    have hp := primeCoordinates_left ((List.take_append_drop k b.minimum).symm ▸ hcore :
+    have hp := primeCoordinates_left ((take_append_drop k b.minimum).symm ▸ hcore :
       PrimeCoordinates (b.minimum.take k ++ b.minimum.drop k))
     have hdvd : number pre ∣ u := by
       dsimp only [u, pre]
-      conv_rhs => rw [← List.take_append_drop k b.minimum, number_append]
+      conv_rhs => rw [← take_append_drop k b.minimum, number_append]
       exact dvd_mul_right _ _
     have hsub := properDivisors_subset_of_dvd (number_pos hcore.1) hdvd
     have hsmall := properSum_of_validCoordinates hp
@@ -5823,7 +5743,7 @@ private theorem closeBelow_twoTailStart {B : ℕ} {b : Box}
   omega
 
 private theorem bandCoordinates_eq_of_fixed {ss : List Slot} {xs : Coordinates}
-    (h : List.Forall₂ Slot.Fits ss xs) (hf : ∀ s ∈ ss, s.fixed = true) :
+    (h : Forall₂ Slot.Fits ss xs) (hf : ∀ s ∈ ss, s.fixed = true) :
     xs = ss.map Slot.minimum := by
   induction h with
   | nil => rfl
@@ -5891,7 +5811,7 @@ private theorem twoTailCoreOk_closes {B : ℕ} {b : Box} {H Q G k : ℕ}
   dsimp only [twoTailCoreOk] at hok
   split at hok
   · exact closeBelow_of_ranked_minimum_ge hodd ‹_›
-  simp only [Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true] at hok
+  simp only [and_eq_true, decide_eq_true_eq, all_eq_true] at hok
   obtain ⟨⟨⟨huo, hL, hforce, hheadCut⟩, hf⟩, hband⟩ := hok
   intro xs ys ⟨hfit, ht, hlen⟩ hv hsize hw hprim
   have hxs : xs = b.minimum := bandCoordinates_eq_of_fixed hfit hf
@@ -5906,7 +5826,7 @@ private theorem twoTailCoreOk_closes {B : ℕ} {b : Box} {H Q G k : ℕ}
       | nil => simp at hyLen
       | cons second rest =>
         obtain ⟨q, e⟩ := second
-        have he : rest = [] := List.length_eq_zero_iff.mp (by simpa using hyLen)
+        have he : rest = [] := length_eq_zero_iff.1 (by simpa using hyLen)
         exact ⟨p, a, q, e, by rw [he]⟩
   obtain ⟨hpLo, hp3, hp, hpo, ha, hpq, hq3, hq, hqo, he, _⟩ := ht
   have hnum : number (b.minimum ++ [(p, a), (q, e)]) =
@@ -5932,17 +5852,17 @@ private theorem twoTailCoreOk_closes {B : ℕ} {b : Box} {H Q G k : ℕ}
       u.Coprime r := by
     apply Nat.Coprime.symm
     exact coprime_coordinateProduct hr hvCore.1 fun x hx =>
-      ((List.pairwise_append.mp hv.2).2.2 x hx (r, 1) hmem).ne.symm
+      ((pairwise_append.1 hv.2).2.2 x hx (r, 1) hmem).ne.symm
   have hup := hxsCoprime hp (by simp)
   have huq := hxsCoprime hq (by simp)
   have hdefp : (u * p).Deficient := by
     apply hprim
-    exact Nat.mem_properDivisors.mpr ⟨dvd_mul_right _ _, lt_mul_of_one_lt_right
+    exact mem_properDivisors.2 ⟨dvd_mul_right _ _, lt_mul_of_one_lt_right
       (Nat.mul_pos hu hp.pos) hq.one_lt⟩
   have hdefq : (u * q).Deficient := by
     apply hprim
     rw [Nat.mul_right_comm u p q]
-    exact Nat.mem_properDivisors.mpr ⟨dvd_mul_right _ _, lt_mul_of_one_lt_right
+    exact mem_properDivisors.2 ⟨dvd_mul_right _ _, lt_mul_of_one_lt_right
       (Nat.mul_pos hu hq.pos) hp.one_lt⟩
   let n := u * p * q
   let T := ∑ d ∈ n.properDivisors, d
@@ -5950,7 +5870,7 @@ private theorem twoTailCoreOk_closes {B : ℕ} {b : Box} {H Q G k : ℕ}
   have ha : n < T := hw.1
   have hpos : 0 < E := Nat.sub_pos_of_lt ha
   have hexcess : ∑ d ∈ n.divisors, d = 2 * n + E := by
-    rw [Nat.sum_divisors_eq_sum_properDivisors_add_self]
+    rw [sum_divisors_eq_sum_properDivisors_add_self]
     change T + n = 2 * n + E
     dsimp [E]
     omega
@@ -5961,7 +5881,7 @@ private theorem twoTailCoreOk_closes {B : ℕ} {b : Box} {H Q G k : ℕ}
       exact hheadCut)
   split at hband
   · omega
-  simp only [Bool.and_eq_true, decide_eq_true_eq] at hband
+  simp only [and_eq_true, decide_eq_true_eq] at hband
   obtain ⟨⟨⟨⟨⟨hC, hG, hCu, hCT, hhead, hsizeLift, htail, htailCut⟩,
     hdata⟩, hdens⟩, hknown⟩, hrem⟩ := hband
   have hexcess' : s * (p + 1) * (q + 1) = 2 * n + E := by
@@ -5979,7 +5899,7 @@ def twoTailBandOk (B : ℕ) (b : Box) (H Q G k : ℕ) : Bool :=
 theorem twoTailBandOk_closes {B : ℕ} {b : Box} {H Q G k : ℕ}
     (hnext : 1 < b.next) (hodd : Odd b.next) (hok : twoTailBandOk B b H Q G k = true) :
     b.ClosedBelow B := by
-  simp only [twoTailBandOk, Bool.and_eq_true, decide_eq_true_eq] at hok
+  simp only [twoTailBandOk, and_eq_true, decide_eq_true_eq] at hok
   obtain ⟨⟨hr, hdef⟩, hcheck⟩ := hok
   apply closeBelow_twoTailStart hr hodd hdef
   have h2 : 1 < twoTailStart b :=
@@ -6015,10 +5935,10 @@ def twoTailPruning (B : ℕ) : BoundedBranchPruning B where
     intro b data tail h
     unfold readTwoTailPruning at h
     split at h
-    · obtain ⟨⟨H, rest⟩, _, h⟩ := Option.bind_eq_some_iff.mp h
-      obtain ⟨⟨Q, rest⟩, _, h⟩ := Option.bind_eq_some_iff.mp h
-      obtain ⟨⟨G, rest⟩, _, h⟩ := Option.bind_eq_some_iff.mp h
-      obtain ⟨⟨k, rest⟩, _, h⟩ := Option.bind_eq_some_iff.mp h
+    · obtain ⟨⟨H, rest⟩, _, h⟩ := Option.bind_eq_some_iff.1 h
+      obtain ⟨⟨Q, rest⟩, _, h⟩ := Option.bind_eq_some_iff.1 h
+      obtain ⟨⟨G, rest⟩, _, h⟩ := Option.bind_eq_some_iff.1 h
+      obtain ⟨⟨k, rest⟩, _, h⟩ := Option.bind_eq_some_iff.1 h
       dsimp only at h
       split at h
       · rename_i hok
@@ -6026,13 +5946,10 @@ def twoTailPruning (B : ℕ) : BoundedBranchPruning B where
       · contradiction
     · exact (jointExponentPruning B).sound h
 
-end OddWeirdSubproblems
-
-namespace OddWeirdSubproblems
 
 def rawFangClosedBelow (slots : List (ℕ × ℕ × Bool)) (next remaining bound : ℕ) : Prop :=
   ∀ xs ys : List (ℕ × ℕ),
-    List.Forall₂ (fun s x =>
+    Forall₂ (fun s x =>
       x.1.Prime ∧ s.1 = x.1 ∧ s.2.1 ≤ x.2 ∧ (s.2.2 = true → s.2.1 = x.2)) slots xs ∧
     (ys.foldr (fun x rest cutoff =>
       cutoff ≤ x.1 ∧ 2 < x.1 ∧ x.1.Prime ∧ Odd x.1 ∧ 0 < x.2 ∧ rest (x.1 + 2))
@@ -6057,8 +5974,6 @@ theorem box_closedBelow_iff_raw {slots : List (ℕ × ℕ × Bool)} {next remain
   simp only [Box.ClosedBelow, Box.Matches, Slot.Fits, PrimeCoordinates, number,
     rawFangClosedBelow, List.forall₂_map_left_iff, rawTail_eq] <;> rfl
 
-end OddWeirdSubproblems
-namespace OddWeirdSubproblems
 private def cofactorEffectiveLow (bits total : ℕ) : ℕ :=
   let mask := 2 ^ (total / 2 + 1) - 1
   let missing := mask ^^^ (mask &&& bits)
@@ -6074,9 +5989,6 @@ def buildCofactorCover8192 (fs : Coordinates) : CentralCoverData :=
   let growth := CentralCoverData.growUntil low (total / 2) high (ds.drop seed.length)
   ⟨seed, growth, low, high⟩
 
-end OddWeirdSubproblems
-
-namespace OddWeirdSubproblems
 
 open Finset
 
@@ -6094,7 +6006,7 @@ private theorem suffixPower_le_number {ys : Coordinates} {p : ℕ}
   | cons y ys ih =>
     obtain ⟨q, e⟩ := y
     obtain ⟨hpq, _, hq, _, he, ht⟩ := ht
-    rw [List.length_cons, pow_succ', number_cons]
+    rw [length_cons, pow_succ', number_cons]
     exact Nat.mul_le_mul
       (hpq.trans (by simpa using Nat.pow_le_pow_right hq.pos he))
       (ih (tailFits_weaken (by omega) ht))
@@ -6120,8 +6032,8 @@ theorem freshSizeLiftOk_sound {B C G base total P : ℕ}
       | cons hi ceilings =>
         obtain ⟨hPp, hp3, hp, hpodd, ha, ht'⟩ := ht
         obtain ⟨hlo, hf'⟩ := hf
-        simp only [List.length_cons, Nat.succ.injEq] at hlen
-        simp only [freshSizeLiftOk, Bool.and_eq_true, decide_eq_true_eq] at hok
+        simp only [length_cons, Nat.succ.injEq] at hlen
+        simp only [freshSizeLiftOk, and_eq_true, decide_eq_true_eq] at hok
         obtain ⟨⟨hBhi, hGhi⟩, hok'⟩ := hok
         have hhi : p ≤ hi := by
           by_contra! h
@@ -6164,10 +6076,10 @@ theorem freshSizeLiftOk_sound {B C G base total P : ℕ}
           change 2 * C ≤ T at hCT
           change number pre ≤ 2 * T at hratio
           omega
-        simp only [knownTailLiftOk, Bool.and_eq_true, decide_eq_true_eq]
+        simp only [knownTailLiftOk, and_eq_true, decide_eq_true_eq]
         refine ⟨⟨hstep₁, hstep₂⟩, ?_⟩
         apply ih (P := p + 2) (by omega) ht' hf' hlen
-          (by simpa only [next, List.append_assoc, List.singleton_append] using hB)
+          (by simpa only [next, append_assoc, List.singleton_append] using hB)
           hb' hs' (hCT.trans htMono) hratio' hok'
 
 end OddWeirdSubproblems
@@ -6181,11 +6093,11 @@ theorem cofactor_ge_of_excess_residue {A S E L r t : ℕ}
     L + ((r % M + M - L % M) % M) ≤ t := by
   let M := S / Nat.gcd S A
   change L + ((r % M + M - L % M) % M) ≤ t
-  have h0 : 0 < M := Nat.div_pos (Nat.le_of_dvd hS (Nat.gcd_dvd_left _ _))
+  have h0 : 0 < M := Nat.div_pos (le_of_dvd hS (Nat.gcd_dvd_left _ _))
     (Nat.gcd_pos_of_pos_left _ hS)
   have he : A * t ≡ A * r [MOD S] :=
     Nat.ModEq.add_right_cancel' E
-      ((Nat.modEq_zero_iff_dvd.mpr ht).trans (Nat.modEq_zero_iff_dvd.mpr hr).symm)
+      ((Nat.modEq_zero_iff_dvd.2 ht).trans (Nat.modEq_zero_iff_dvd.2 hr).symm)
   have hmod : t ≡ r [MOD M] := he.cancel_left_div_gcd hS
   have hLmod : L % M < M := Nat.mod_lt _ h0
   have hsum : L % M ≤ r % M + M := by omega
@@ -6208,39 +6120,36 @@ theorem cofactor_residue_excludes {A S E L H r t : ℕ} (hS : 0 < S)
   intro ht
   exact hcut.not_ge ((cofactor_ge_of_excess_residue hS hL hr ht).trans hH)
 
-end OddWeirdSubproblems
-
-namespace OddWeirdSubproblems
 
 open Finset
 
 private theorem residue_number_of_fits_mul {ss : List Slot} {xs : Coordinates}
-    (h : List.Forall₂ Slot.Fits ss xs) :
+    (h : Forall₂ Slot.Fits ss xs) :
     ∃ k : ℕ, 0 < k ∧ number xs = number (ss.map Slot.minimum) * k ∧
       ∀ q, q.Prime → q ∣ k → ∃ s ∈ ss, s.fixed = false ∧ s.prime = q := by
   induction h with
   | nil =>
     refine ⟨1, Nat.one_pos, by simp [number], ?_⟩
-    exact fun q hq hd => (hq.ne_one (Nat.dvd_one.mp hd)).elim
+    exact fun q hq hd => (hq.ne_one (dvd_one.1 hd)).elim
   | @cons s x ss xs hx htail ih =>
     obtain ⟨hq, he, hle, hfix⟩ := hx
     obtain ⟨k, hk, hnumber, hprimes⟩ := ih
     let extra := x.2 - s.exponent
     refine ⟨s.prime ^ extra * k, Nat.mul_pos (pow_pos (he ▸ hq.pos) _) hk, ?_, ?_⟩
     · simp only [number_cons, List.map_cons, Slot.minimum, hnumber]
-      rw [← he, ← Nat.add_sub_of_le hle, pow_add]
+      rw [← he, ← add_sub_of_le hle, pow_add]
       dsimp [extra]
       ac_rfl
     · intro p hp hd
-      rcases hp.dvd_mul.mp hd with h | h
+      rcases hp.dvd_mul.1 hd with h | h
       · have hf : s.fixed = false := by
           cases hf : s.fixed
           · rfl
           · have hzero : extra = 0 := by dsimp [extra]; rw [hfix hf]; simp
             rw [hzero, pow_zero] at h
-            exact (hp.ne_one (Nat.dvd_one.mp h)).elim
+            exact (hp.ne_one (dvd_one.1 h)).elim
         have hs : s.prime.Prime := he ▸ hq
-        rcases (Nat.dvd_prime hs).mp (hp.dvd_of_dvd_pow h) with h | hp'
+        rcases (dvd_prime hs).1 (hp.dvd_of_dvd_pow h) with h | hp'
         · exact (hp.ne_one h).elim
         · exact ⟨s, by simp, hf, hp'.symm⟩
       · obtain ⟨t, ht, hfix', heq⟩ := hprimes p hp h
@@ -6251,15 +6160,15 @@ private theorem properSum_ratio_of_dvd {m u T : ℕ}
     (hT : T = ∑ d ∈ m.properDivisors, d) (hratio : m ≤ 2 * T) :
     u ≤ 2 * ∑ d ∈ u.properDivisors, d := by
   have h := Nat.abundancyIndex_le_of_dvd hu.ne' hdiv
-  rw [Nat.abundancyIndex, Nat.abundancyIndex, Nat.sum_divisors_eq_sum_properDivisors_add_self,
-    Nat.sum_divisors_eq_sum_properDivisors_add_self, ← hT, Nat.cast_add, Nat.cast_add,
+  rw [abundancyIndex, abundancyIndex, sum_divisors_eq_sum_properDivisors_add_self,
+    sum_divisors_eq_sum_properDivisors_add_self, ← hT, cast_add, cast_add,
     div_le_div_iff₀ (by exact_mod_cast hm) (by exact_mod_cast hu)] at h
-  have hr : (m : ℚ) ≤ 2 * T := by exact_mod_cast hratio
-  have hs : (0 : ℚ) < m := by exact_mod_cast hm
+  have hr : (m : ℚ) ≤ 2 * T := mod_cast hratio
+  have hs : (0 : ℚ) < m := mod_cast hm
   have hineq : (u : ℚ) ≤ 2 * ((∑ d ∈ u.properDivisors, d : ℕ) : ℚ) := by
     by_contra! hh
-    nlinarith [mul_nonneg (sub_nonneg.mpr hr) (show (0 : ℚ) ≤ u by positivity),
-      mul_pos (sub_pos.mpr hh) hs]
+    nlinarith [mul_nonneg (sub_nonneg.2 hr) (show (0 : ℚ) ≤ u by positivity),
+      mul_pos (sub_pos.2 hh) hs]
   exact_mod_cast hineq
 
 private theorem odd_number_of_factors {xs : Coordinates}
@@ -6271,13 +6180,13 @@ private theorem odd_number_of_factors {xs : Coordinates}
     exact (h x (by simp)).pow.mul (ih fun y hy => h y (List.mem_cons_of_mem _ hy))
 
 private theorem odd_of_fits {ss : List Slot} {xs : Coordinates}
-    (hfit : List.Forall₂ Slot.Fits ss xs) (h : ∀ s ∈ ss, Odd s.prime) :
+    (hfit : Forall₂ Slot.Fits ss xs) (h : ∀ s ∈ ss, Odd s.prime) :
     ∀ x ∈ xs, Odd x.1 := by
   induction hfit with
   | nil => simp
   | @cons s x ss xs hx _ ih =>
     intro y hy
-    rcases List.mem_cons.mp hy with rfl | hy
+    rcases List.mem_cons.1 hy with rfl | hy
     · exact hx.2.1 ▸ h s (by simp)
     · exact ih (fun t ht => h t (List.mem_cons_of_mem _ ht)) y hy
 
@@ -6289,7 +6198,7 @@ private theorem odd_of_residue_tail {p : ℕ} {ys : Coordinates} (ht : TailFits 
     obtain ⟨q, e⟩ := y
     obtain ⟨_, _, _, ho, _, ht⟩ := ht
     intro y hy
-    rcases List.mem_cons.mp hy with rfl | hy
+    rcases List.mem_cons.1 hy with rfl | hy
     · exact ho
     · exact ih ht y hy
 
@@ -6300,9 +6209,9 @@ private def cofactorHoles (S M C bits : ℕ) : List ℕ :=
 private theorem mem_cofactorHoles {S M C bits e : ℕ} (he : 0 < e) (hC : e < C)
     (hM : M ∣ e) (h4 : ¬ 4 ∣ S ∨ e % 4 = 2) (hb : bits.testBit e = false) :
     e ∈ cofactorHoles S M C bits := by
-  simp only [cofactorHoles, List.mem_filter, Bool.and_eq_true, decide_eq_true_eq,
-    Bool.not_eq_true', he, hC, h4, hb, and_true]
-  refine List.mem_map.mpr ⟨e / M, List.mem_range.mpr (Nat.lt_succ_of_le
+  simp only [cofactorHoles, List.mem_filter, and_eq_true, decide_eq_true_eq,
+    not_eq_true', he, hC, h4, hb, and_true]
+  refine List.mem_map.2 ⟨e / M, List.mem_range.2 (Nat.lt_succ_of_le
     (Nat.div_le_div_right hC.le)), ?_⟩
   exact Nat.mul_div_cancel' hM
 
@@ -6324,9 +6233,9 @@ private theorem cofactorResiduesOk_excludes {A S L H t : ℕ} {holes residues : 
     cases residues with
     | nil => simp [cofactorResiduesOk] at hok
     | cons r residues =>
-      simp only [cofactorResiduesOk, Bool.and_eq_true, decide_eq_true_eq] at hok
+      simp only [cofactorResiduesOk, and_eq_true, decide_eq_true_eq] at hok
       intro e he
-      rcases List.mem_cons.mp he with rfl | he
+      rcases List.mem_cons.1 he with rfl | he
       · exact cofactor_residue_excludes hS hL hH hok.1.1 hok.1.2
       · exact ih hok.2 e he
 
@@ -6373,7 +6282,7 @@ private theorem prefixCoverFromCofactorData8192 {b : Box} {G k : ℕ}
     data.seed.Nodup ∧ data.seed.toFinset ⊆ (number b.minimum).properDivisors := by
   intro pre data hdata hCT hC hG hlow htail
   let ys := b.minimum.drop k
-  have heq : pre ++ ys = b.minimum := List.take_append_drop k _
+  have heq : pre ++ ys = b.minimum := take_append_drop k _
   have hv' : PrimeCoordinates (pre ++ ys) := heq.symm ▸ hv
   have hpre := primeCoordinates_left hv'
   have hsum := properSum_of_validCoordinates hpre
@@ -6402,8 +6311,8 @@ theorem cofactorPaletteOk_closes {B : ℕ} {b : Box} {G k : ℕ}
   let T := divisorSum b.minimum - m
   let S := cofactorFixedSigma b
   let floors := tailPrimeFloor b.next b.remaining
-  simp only [cofactorPaletteOk, Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq,
-    Bool.or_eq_true] at hok
+  simp only [cofactorPaletteOk, and_eq_true, all_eq_true, decide_eq_true_eq,
+    or_eq_true] at hok
   obtain ⟨⟨⟨⟨⟨⟨hdata, hlow⟩, hP, hodd, hG, hC, hCm, hS, hpreT, hCT, hratio⟩, hslots⟩,
     hknown⟩, hfresh⟩, hresidue⟩ := hok
   have hxs := primeCoordinates_left hv
@@ -6412,7 +6321,7 @@ theorem cofactorPaletteOk_closes {B : ℕ} {b : Box} {G k : ℕ}
   have hu : 0 < u := number_pos hxs.1
   have hn : 0 < n := hw.1.pos
   have hnodd : Odd n :=
-    odd_number_of_factors fun x hx => (List.mem_append.mp hx).elim
+    odd_number_of_factors fun x hx => (List.mem_append.1 hx).elim
       (odd_of_fits hmatch.1 (fun s hs => (hslots s hs).1) x)
       (odd_of_residue_tail hmatch.2.1 x)
   obtain ⟨hcover, hnd, hseed⟩ := prefixCoverFromCofactorData8192 hvmin hdata hpreT hC hG hlow hknown
@@ -6423,7 +6332,7 @@ theorem cofactorPaletteOk_closes {B : ℕ} {b : Box} {G k : ℕ}
   have hmu : m ∣ u := ⟨extra, hEq⟩
   have hsub := properDivisors_subset_of_dvd hu hmu
   have hTu := properSum_of_validCoordinates hxs
-  have hleT : T ≤ divisorSum xs - u := hTm ▸ hTu ▸ Finset.sum_le_sum_of_subset hsub
+  have hleT : T ≤ divisorSum xs - u := hTm ▸ hTu ▸ sum_le_sum_of_subset hsub
   have hratio' : u ≤ 2 * (divisorSum xs - u) :=
     hTu ▸ properSum_ratio_of_dvd hm hu hmu hTm.symm hratio
   have hcofactor (q : ℕ) (hp : q.Prime) (hd : q ∣ extra) :
@@ -6431,7 +6340,7 @@ theorem cofactorPaletteOk_closes {B : ℕ} {b : Box} {G k : ℕ}
     obtain ⟨s, hs, hfix, hp'⟩ := hprimes q hp hd
     obtain ⟨he, hbudget⟩ := (hslots s hs).2.resolve_left (by simp [hfix])
     have hsm : (q, s.exponent) ∈ b.minimum := by
-      exact List.mem_map.mpr ⟨s, hs, by simp [Slot.minimum, hp']⟩
+      exact List.mem_map.2 ⟨s, hs, by simp [Slot.minimum, hp']⟩
     let rest := b.minimum.erase (q, s.exponent)
     obtain ⟨hrest, hq, hnot, hnumber⟩ := erase_coordinate hvmin hsm
     have hrest' : PrimeCoordinates rest := hrest
@@ -6450,7 +6359,7 @@ theorem cofactorPaletteOk_closes {B : ℕ} {b : Box} {G k : ℕ}
       (hTm.symm ▸ hcover) hdense hcofactor
   have htail : knownTailLiftOk C G xs ys = true :=
     freshSizeLiftOk_sound hP hmatch.2.1 (tailPrimeFloor_correct hodd hmatch.2.1 _)
-      (by rw [tailPrimeFloor_length, hmatch.2.2]) hsize (Nat.le_of_dvd hu hmu) hleT
+      (by rw [tailPrimeFloor_length, hmatch.2.2]) hsize (le_of_dvd hu hmu) hleT
       (hCT.trans hleT) hratio' hfresh
   have hfull := knownTailLiftOk_sound hv hC hG (hTu.symm ▸ hCT.trans hleT)
     (hdense.mono hsub) hcoverU htail
@@ -6460,14 +6369,14 @@ theorem cofactorPaletteOk_closes {B : ℕ} {b : Box} {G k : ℕ}
     change u * number ys = _
     rw [hEq, Nat.mul_assoc]
   have hdivN : m ∣ n := ⟨_, heqN⟩
-  have hCN : C ≤ n := hCm.trans (Nat.le_of_dvd hn hdivN)
+  have hCN : C ≤ n := hCm.trans (le_of_dvd hn hdivN)
   have hsubN := properDivisors_subset_of_dvd hn hdivN
   let total := ∑ d ∈ n.properDivisors, d
   let E := total - n
   have ha : n < total := hw.1
   have hE : 0 < E := Nat.sub_pos_of_lt ha
   have hσ : divisorSum (xs ++ ys) = 2 * n + E := by
-    rw [divisorSum_eq hv, Nat.sum_divisors_eq_sum_properDivisors_add_self]
+    rw [divisorSum_eq hv, sum_divisors_eq_sum_properDivisors_add_self]
     change total + n = _
     dsimp only [E]
     omega
@@ -6492,7 +6401,7 @@ theorem cofactorPaletteOk_closes {B : ℕ} {b : Box} {G k : ℕ}
           (tailPrimeFloor_product_le hodd hmatch.2.1 hmatch.2.2.ge).trans
             (Nat.le_mul_of_pos_left _ hExtra)
         have hH : t ≤ (B - 1) / m := by
-          apply (Nat.le_div_iff_mul_le hm).mpr
+          apply (Nat.le_div_iff_mul_le hm).2
           change n < B at hsize
           have hle : n ≤ B - 1 := by omega
           rwa [heqN, Nat.mul_comm] at hle
@@ -6505,7 +6414,7 @@ theorem cofactorPaletteOk_closes {B : ℕ} {b : Box} {G k : ℕ}
   obtain ⟨ds, hds, hs⟩ := hAttained
   apply hw.2
   refine ⟨hn, n.properDivisors \ ds, Finset.sdiff_subset, ?_⟩
-  have hsum := Finset.sum_sdiff (f := fun d : ℕ => d) hds
+  have hsum := sum_sdiff (f := fun d : ℕ => d) hds
   change _ + _ = total at hsum
   dsimp only [E] at hs
   omega
@@ -6532,10 +6441,10 @@ def cofactorPalettePruning {B : ℕ} (fallback : BoundedBranchPruning B) :
     intro b data tail h
     unfold readCofactorPalette at h
     split at h
-    · obtain ⟨⟨k, _⟩, _, h⟩ := Option.bind_eq_some_iff.mp h
-      obtain ⟨⟨G, _⟩, _, h⟩ := Option.bind_eq_some_iff.mp h
-      obtain ⟨⟨ceilings, _⟩, _, h⟩ := Option.bind_eq_some_iff.mp h
-      obtain ⟨⟨residues, _⟩, _, h⟩ := Option.bind_eq_some_iff.mp h
+    · obtain ⟨⟨k, _⟩, _, h⟩ := Option.bind_eq_some_iff.1 h
+      obtain ⟨⟨G, _⟩, _, h⟩ := Option.bind_eq_some_iff.1 h
+      obtain ⟨⟨ceilings, _⟩, _, h⟩ := Option.bind_eq_some_iff.1 h
+      obtain ⟨⟨residues, _⟩, _, h⟩ := Option.bind_eq_some_iff.1 h
       dsimp only at h
       split at h
       · exact cofactorPaletteOk_closes ‹_›
@@ -6544,1060 +6453,874 @@ def cofactorPalettePruning {B : ℕ} (fallback : BoundedBranchPruning B) :
 
 theorem checkRankNineCofactorBlock_closes {B : ℕ} {b : Box} {cuts : List Box}
     (hcuts : ClosedBelowCuts B cuts) (fuel count value : ℕ)
-    (hlo : 1 < b.next) (hodd : Odd b.next)
+    (hlo : 1 < b.next := by decide) (hodd : Odd b.next := by decide)
     (hc : checkBoundedBlockWithPruning fangOddSplit true B
-        (cofactorPalettePruning (twoTailPruning B)) fuel b cuts count value = true) :
+        (cofactorPalettePruning (twoTailPruning B)) fuel b cuts count value = true := by decide +kernel) :
     b.ClosedBelow B :=
   checkBoundedBlockWithPruning_closes hcuts fuel count value hlo hodd hc
 
-end OddWeirdSubproblems
+theorem cnl {B : ℕ} {b : Box} (fuel count value : ℕ) (hlo : 1 < b.next := by decide) (hodd : Odd b.next := by decide) (hc : checkBoundedBlockWithPruning fangOddSplit true B
+        (cofactorPalettePruning (twoTailPruning B)) fuel b [] count value = true := by decide +kernel) :
+    b.ClosedBelow B :=
+  checkRankNineCofactorBlock_closes .nil fuel count value hlo hodd hc
 
-namespace OddWeirdSubproblems
+
+abbrev Qq (b : Box) : Prop := b.ClosedBelow (10 ^ 21)
 
 set_option maxRecDepth 32000 in
 set_option maxHeartbeats 0 in
 mutual
-  private theorem rankEightOnceFiveonlycomponent_67Block0 : (⟨[⟨3,1,true⟩,⟨5,1,true⟩,⟨11,1,false⟩,⟨13,1,false⟩],55,4⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.nil)
+  private theorem rankEightOnceFiveonlycomponent_67Block0 : Qq ⟨[⟨3,1,true⟩,⟨5,1,true⟩,⟨11,1,false⟩,⟨13,1,false⟩],55,4⟩ :=
+    cnl
       15 77 0x4bec8bc01c49a1aaf020300890e000930014c8bb796b34fbc8d038fdb020300890f000b0101070401050100052201101e011016010a14010c1001030202000c0c0103020200130101000100
-      (by decide) ⟨27, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block1 : (⟨[⟨3,1,true⟩,⟨5,1,true⟩,⟨11,1,false⟩,⟨13,1,false⟩],45,4⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block0 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block1 : Qq ⟨[⟨3,1,true⟩,⟨5,1,true⟩,⟨11,1,false⟩,⟨13,1,false⟩],45,4⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block0 (.nil))
       26 22 0x602011642012c4001120201030202002b0101000100
-      (by decide) ⟨22, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block2 : (⟨[⟨3,1,true⟩,⟨5,1,true⟩,⟨11,1,false⟩,⟨13,1,false⟩,⟨41,1,false⟩],43,3⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.nil)
+  private theorem rankEightOnceFiveonlycomponent_67Block2 : Qq ⟨[⟨3,1,true⟩,⟨5,1,true⟩,⟨11,1,false⟩,⟨13,1,false⟩,⟨41,1,false⟩],43,3⟩ :=
+    cnl
       30 13 0x20020103020200390101000100
-      (by decide) ⟨21, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block3 : (⟨[⟨3,1,true⟩,⟨5,1,true⟩,⟨11,1,false⟩,⟨13,1,false⟩,⟨37,1,false⟩],39,3⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.nil)
+  private theorem rankEightOnceFiveonlycomponent_67Block3 : Qq ⟨[⟨3,1,true⟩,⟨5,1,true⟩,⟨11,1,false⟩,⟨13,1,false⟩,⟨37,1,false⟩],39,3⟩ :=
+    cnl
       40 19 0x220201030100070201040202004d0101000100
-      (by decide) ⟨19, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block4 : (⟨[⟨3,1,true⟩,⟨5,1,true⟩,⟨11,1,false⟩,⟨13,1,false⟩,⟨31,1,false⟩],49,3⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.nil)
+  private theorem rankEightOnceFiveonlycomponent_67Block4 : Qq ⟨[⟨3,1,true⟩,⟨5,1,true⟩,⟨11,1,false⟩,⟨13,1,false⟩,⟨31,1,false⟩],49,3⟩ :=
+    cnl
       46 35 0x1c02010301001102010402000cd3afa4a42fcb9c02f0e1020300891200590101000100
-      (by decide) ⟨24, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block5 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨73,1,true⟩,⟨127,1,true⟩],8235,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.nil)
+  private theorem rankEightOnceFiveonlycomponent_67Block5 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨73,1,true⟩,⟨127,1,true⟩],8235,2⟩ :=
+    cnl
       35 148 0xf019a01060a01cb040100000500051501c50100087601052101b30100062101b2040203000c6101065b01030207004299060006110198040200000107008142930b00060d01920402000042870200000302428604020000240c2f0c17300e101a171f180a0f0e21000508010800000300061a01ed01000b1a010b1201030241d504010000030200800302070f00420101000100
-      (by decide) ⟨4117, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block6 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨73,1,true⟩,⟨127,1,true⟩],8089,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block5 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block6 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨73,1,true⟩,⟨127,1,true⟩],8089,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block5 (.nil))
       33 167 0x448d0200050801448c02000d4801ff0100063301fe01000633010b0801082501076e010302040207000107008143b50c00061501b401000c640143a7020300050a01a60402030007320199040100003e1818392d051801330e2b03210d0e0000004e2c162a060609130e0414190c240008010105250143850401000003020302070042f9020f00051201f80402000003020080030207000000030242eb040115003f0101000100
-      (by decide) ⟨4044, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block7 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨73,1,true⟩,⟨127,1,true⟩],7907,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block6 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block7 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨73,1,true⟩,⟨127,1,true⟩],7907,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block6 (.nil))
       35 126 0xd019901060a01d1040100000500051d01c90401000400117d0145b3020005080145b2040200000302040207003e10690f464f19130815000508010800000300061201ff0100112001e904010000010700810900051201e104010004000b2601030244b704010007000906010c0801030200800302070700420101000100
-      (by decide) ⟨3953, rfl⟩ (by decide +kernel)
 end
 
 set_option maxRecDepth 32000 in
 set_option maxHeartbeats 0 in
 mutual
-  private theorem rankEightOnceFiveonlycomponent_67Block8 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨73,1,true⟩,⟨127,1,true⟩],7725,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block7 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block8 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨73,1,true⟩,⟨127,1,true⟩],7725,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block7 (.nil))
       36 109 0x621010107008147c90600062701c80402000400061001b704010300085801050d01af0401000047870700050801478602000856011316010b23010d1b019f0100061b019e0100061b010c1d01468f0200050801468e0402000500090801030200800302070700460101000100
-      (by decide) ⟨3862, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block9 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨73,1,true⟩,⟨127,1,true⟩],7579,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block8 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block9 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨73,1,true⟩,⟨127,1,true⟩],7579,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block8 (.nil))
       37 110 0xa75010e4501499102000c1f0148f7020300050a01f604020300073001db01000b30010b2801092201060a019d0100063b01030248950401000700050e0106060103020700030200800302070047eb020f00050e01ea04020000010700810000030247e104011100470101000100
-      (by decide) ⟨3789, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block10 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨73,1,true⟩,⟨127,1,true⟩],7479,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block9 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block10 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨73,1,true⟩,⟨127,1,true⟩],7479,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block9 (.nil))
       31 142 0x100186014ac5020300053601c4040203000a6901787a162e1a0513030e200a000000240c7c08391b0a0e280404010c1b000601010733014aa70200063301123d0130022d19018243021706010a0c0005080108000200073201f70100083201080e010606010302070300081c01060a01d1040100000000030249bf040100000302008003020716003a0101000100
-      (by decide) ⟨3739, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block11 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨73,1,true⟩,⟨127,1,true⟩],7285,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block10 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block11 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨73,1,true⟩,⟨127,1,true⟩],7285,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block10 (.nil))
       32 157 0x2b1836570f1a22181816070d06010e00000021090f5d3f0c28140c2226010c1f000701010665014d8f02000b24010a0e01f90100084f01051201e30100111201cd04010004000d4d014cad0200062b01030207004be5020700050a01e4040200000500050e01c50401000001070081000003024bbb0401001200110801030200800302070700060a01f50100060a0103024ad7040106003d0101000100
-      (by decide) ⟨3642, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block12 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨73,1,true⟩,⟨127,1,true⟩],7121,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block11 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block12 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨73,1,true⟩,⟨127,1,true⟩],7121,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block11 (.nil))
       35 131 0xe01a5014fd5020300051201d404020300062f01084a014f97040100002101ab175136073c04081000050801080002000737011553014eb9020300051001b80402000400064601060a01ad04010000000003024ea10b000e1c010402070001070081000003024df304010011000b080100800302070003020302070b00420101000100
-      (by decide) ⟨3560, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block13 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨73,1,true⟩,⟨127,1,true⟩],6963,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block12 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block13 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨73,1,true⟩,⟨127,1,true⟩],6963,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block12 (.nil))
       36 111 0xe06010d3201fd0100060d01fc0402000051ef0700062501ee040203001a5d0151ad020005080151ac04020000030208000b3a01062001eb04010000493c291304080c480a0e230e0c1200050801080100052401030250d10401000700110801030200800302070700460101000100
-      (by decide) ⟨3481, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block14 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨73,1,true⟩,⟨127,1,true⟩],6795,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block13 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block14 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨73,1,true⟩,⟨127,1,true⟩],6795,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block13 (.nil))
       36 103 0x81501558f0200050801558e040204000a1201053301ff0401000400050e01223b015497020005490154960200064901030253f904010007000924010401000f0801080e0106060103020700030200800302070052c1020000030252c004021700450101000100
-      (by decide) ⟨3397, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block15 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨73,1,true⟩,⟨127,1,true⟩],6655,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block14 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block15 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨73,1,true⟩,⟨127,1,true⟩],6655,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block14 (.nil))
       34 150 0x6550158c70200060d01c60402000058a5020800050a01a404020300067f01589302000d570107008157f1020600051201f004020004000d2c0157cf04010005000b14010c0601030207030008120105200156ab02000c280101c0112b1201a206442e12070a00000f00071801051b01fb04010000030200800302070003020800000055dd020000030255dc04021e003d0101000100
-      (by decide) ⟨3327, rfl⟩ (by decide +kernel)
 end
 
 set_option maxRecDepth 32000 in
 set_option maxHeartbeats 0 in
 mutual
-  private theorem rankEightOnceFiveonlycomponent_67Block16 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨73,1,true⟩,⟨127,1,true⟩],6475,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block15 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block16 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨73,1,true⟩,⟨127,1,true⟩],6475,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block15 (.nil))
       34 142 0x30200005cf906000508015cf8040204001242015bdb0200061301da0100061301080000005ba1020700051201a004020004000d1a015b8d040104000959010b510103025ad5040100070009060103020703000933010107008159e70600060d01e60100050d01c30100060d01c204020000598d0700050801598c04020000030200800302070d00400101000100
-      (by decide) ⟨3237, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block17 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨73,1,true⟩,⟨127,1,true⟩],6339,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block16 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block17 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨73,1,true⟩,⟨127,1,true⟩],6339,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block16 (.nil))
       30 117 0xb0601094201071b01a304010000100b102a01a271130d080000001200086001608d02000a50015ff70200061b01f60100091b010925015f9f02000508015f9e04020000030208000812015eb302000b2201061001df010006100106150103025da104010000030200800302070f00380101000100
-      (by decide) ⟨3169, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block18 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨73,1,true⟩,⟨127,1,true⟩],6213,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block17 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block18 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨73,1,true⟩,⟨127,1,true⟩],6213,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block17 (.nil))
       34 164 0x64e7020300054101e6041f0b0c040503044d0708032d1001170910051400053201b3040403000a018d010e32180431590e0a622a06010c0d0008010105300164b304329b020100030232990c00063b01040100155d01083501638304102a1209390f3010010f08090c050100030231c10403000003021d0014220100000302628b0401000900190801030200800302070060ff020000030260fe04021300410101000100
-      (by decide) ⟨3106, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block19 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨73,1,true⟩,⟨127,1,true⟩],6069,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block18 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block19 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨73,1,true⟩,⟨127,1,true⟩],6069,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block18 (.nil))
       33 211 0x6a8302002fb903026a81040100030235810403000069e5021800051c01e40434fb0400061c01f20100105b0169a90434e90500063f01d4010014018e0131180c0c3a2a202a0838150518010e0f0009019e0168990200053b0168980434910500051c01348c040404000a1c01051f01df0433fd0400061f01ef01000c3301678d0200054501678c0433c70500061401c60100064501030266d50433ab070005310133aa04030000030200800a001006010302030207006581020000030265800432c5020100030232c004041b003f0101000100
-      (by decide) ⟨3034, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block20 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨73,1,true⟩,⟨127,1,true⟩],5899,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block19 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block20 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨73,1,true⟩,⟨127,1,true⟩],5899,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block19 (.nil))
       32 137 0x12400170af04389905000540013897020016400103020703001b2a016cd70436af0500052a0136ab04030400114501051a0100000200051b01b90435e30400061b01dc04030300051b01006b9b02000003026b9a0435cf020e00052501cd040400040009080103020080030207006aa102002fb303026a9f0401000302359004031b003d0101000100
-      (by decide) ⟨2949, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block21 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨73,1,true⟩,⟨127,1,true⟩],5803,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block20 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block21 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨73,1,true⟩,⟨127,1,true⟩],5803,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block20 (.nil))
       29 191 0xe4d0175af020300052801ae043add0400062801d7040400002b5b011c0c0c3816121804150c0000001500080191017587043acb05000533013ac3040304000c3301082b010623010402070073c50600053e0173c40439f30500063e01e20100093e010958010b0192343a1725220503070a00000000100009250172f9020300052001f80439c90400062001bc0404000003020302070003020d00061f01030272ad0439990201000302399604030000030200800302071900360101000100
-      (by decide) ⟨2901, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block22 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨73,1,true⟩,⟨127,1,true⟩],5685,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block21 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block22 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨73,1,true⟩,⟨127,1,true⟩],5685,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block21 (.nil))
       27 181 0x53301eb043eb90400063301b501000e330112260e0401962f0e56080a000d01b80103027c8d043e8d0700052d013e8602000b71010525010a460179fd0200062301fc043d890400062301fe040403000e440179d1020005440179d0043ced05000544013ce80200064401082301000077cf02002d93030277cd040d00052301e70403000003020080030207000302000076fb020000030276fa043bc502010003023bbd0404000003020302072d00320101000100
-      (by decide) ⟨2842, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block23 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨73,1,true⟩,⟨127,1,true⟩],5571,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block22 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block23 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨73,1,true⟩,⟨127,1,true⟩],5571,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block22 (.nil))
       28 181 0x80180010e0d4f181e0c01941a09000e01ad01052701848104428d0500052701428004030005000f580101818d030005260101818c0440c7060005250140c604040400095301071d017fc102000003027fc0043fe10c00062e01e00404000003020700060e010402070300092201030202000830017edd043faf05000530013fae040300000302008003020700220204081077552018190a19000b1b0103027d9b043ed102010003023ecd040310002f0101000100
-      (by decide) ⟨2785, rfl⟩ (by decide +kernel)
 end
 
 set_option maxRecDepth 32000 in
 set_option maxHeartbeats 0 in
 mutual
-  private theorem rankEightOnceFiveonlycomponent_67Block24 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨73,1,true⟩,⟨127,1,true⟩],5479,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block23 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block24 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨73,1,true⟩,⟨127,1,true⟩],5479,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block23 (.nil))
       26 220 0x302061c18582c1b210c0c04022a11080e000013000a01d3018bf30200067b018bf204460400067b0145f90200067b010f44010c081601860c0f210c030702182a0601101100070101095c0189f70444ff0500063901fb040303000939010b3101040207030005460107580188850200065801888404448305000523014482040400000302008003020700030200000000140005350185e10442f30500063501f0040300000302030207001716150a1c5e48242a0303010c18000920010184f102000003020184f00442c1020100030242b8040417002b0101000100
-      (by decide) ⟨2739, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block25 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨73,1,true⟩,⟨127,1,true⟩],5401,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block24 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block25 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨73,1,true⟩,⟨127,1,true⟩],5401,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block24 (.nil))
       22 225 0x51b01073801d90448f90400063801ec040303000901de01081d410f22020183010612010c000a0195010b2d0191930448cd0500062d01c904030000187567070d02120604150a10000d66010531019087044885050005310148830403000003020404651f12040f0512070a0000001600093b018fc30200063b018fc20447e3020600054801e101000a48015a01412a0d0621262b101e030c0d0005070103020200084301018eff0200000302018efe041a0a060808351f04010c093220010e050100030247bf04040000030228000c0801030200800302070700280101000100
-      (by decide) ⟨2700, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block26 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨73,1,true⟩,⟨127,1,true⟩],5263,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block25 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block26 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨73,1,true⟩,⟨127,1,true⟩],5263,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block25 (.nil))
       29 149 0x1041011b0d1837372202305b120a0b00050701030202000766019fb70200000302019fb6044fe302010003024fdb14001e6e010a680131132504025731194d2c06010c0d00050f01076d0a110194040e0d080a000d530101989702121c2c1022360c0508050029e3030201989504010003024c8b04040020000d0801080e0106060103020700030200800302070b00360101000100
-      (by decide) ⟨2631, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block27 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨73,1,true⟩,⟨127,1,true⟩],5169,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block26 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block27 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨73,1,true⟩,⟨127,1,true⟩],5169,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block26 (.nil))
       22 211 0xa3801110a0c0b0101840c06144a14190c0e00070101097501acc70456a705000501bd0156a3040304000e01bd01072701aa87020028cd030201aa850b000531015501000755010f6b01a8b702201024376910100108050028d9030201a8b50401000302549b040400002000063e01054801a6870415101816080a510424080a05010003025383040317000a3f017f026c0a0214610310090a000000000f00052f010a300101a5a5020000030201a5a40452dd020100030252d204040000030200800302070003020302072600260101000100
-      (by decide) ⟨2584, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block28 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨73,1,true⟩,⟨127,1,true⟩],5013,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block27 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block28 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨73,1,true⟩,⟨127,1,true⟩],5013,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block27 (.nil))
       32 215 0xb3301c6f30200063301c6f20463c3050005330163b902001f3301bcdd02000601b101bcdc045ec10500050188015eae04040400090188010b0180010302070300062701b8cd02105f09171110101804050a050027ed030201b81600061b015ca60404040006320101b7cd020027f3030201b7cb0c00061701e60403000001b6cf020027f9030201b6cd04010003025ba71800071901000100052901b5d1045af105000529015ae80403000500090801030200800302070001aea5020000030201aea40457970201000302579204041f003d0101000100
-      (by decide) ⟨2506, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block29 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨73,1,true⟩,⟨127,1,true⟩],4919,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block28 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block29 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨73,1,true⟩,⟨127,1,true⟩],4919,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block28 (.nil))
       31 182 0x708010e7101db95024945140c240106050026c5030201db9313000529016dca02000e4601094001d6dd020026d7030201d6db04010003026bae0403001500062501d5a50200062501d5a4046ae505000525016ad2020010250101d2bf020400052101d2be0469a50500052101699f0404000500123501ceb90467a10500053501679c0403000003020409000506010f08018003020700030200000000030201c9ab0464d9020100030264d504031c00390101000100
-      (by decide) ⟨2459, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block30 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨73,1,true⟩,⟨127,1,true⟩],4761,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block29 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block30 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨73,1,true⟩,⟨127,1,true⟩],4761,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block29 (.nil))
       31 176 0x80601082d010288ad02040005290188ac040184990600062901849602000667011475010283e1040181f70700051a010181f004030006000a5a01ffad047fdd05000525017fd60403000500083101065201f987020300053501f986047cd705000535017cc304040005000906010f08018003020704000519010000030201e3870471c5020100030271c3040300000302000001e1b7020026ad030201e1b5040100030270db04032e003b0101000100
-      (by decide) ⟨2380, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block31 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨73,1,true⟩,⟨127,1,true⟩],4621,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block30 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block31 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨73,1,true⟩,⟨127,1,true⟩],4621,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block30 (.nil))
       35 174 0x52101e3d90401b1f10600062101b1ec02000a01a70102d6cd020400052701d6cc0401aba90600062701aba60404000500105201061701ceb90401a79f0600061701a79c04030400077901cac30401a5a50600067901a5a102000648010401000a0e010b3a0118320102a5a7020024f3030202a5a5040d0005310192d304030000030208000f0801800302070003020000000003020294d504018aab0201000302018aaa04031e00410101000100
-      (by decide) ⟨2310, rfl⟩ (by decide +kernel)
 end
 
 set_option maxRecDepth 32000 in
 set_option maxHeartbeats 0 in
 mutual
-  private theorem rankEightOnceFiveonlycomponent_67Block32 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨73,1,true⟩,⟨127,1,true⟩],4453,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block31 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block32 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨73,1,true⟩,⟨127,1,true⟩],4453,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block31 (.nil))
       35 206 0x17018201febf02002383030203febc0b00062001ff9f02000d5401d9dd0200239b030203d9db0b00066201ecee0403000500061d01d1b30401e8dd0600061d01e8d902000a018201057a01c9b10401e4e70600066501e4d802000b4601083e010755010398d3020023d103020398d10c00061801cca9020005180192cb020023d703020392c9040c00051f01c9a50200061f0100800200091d01fc950401be910600061d01be8a040300000302030207000000030202f1f90401b8fd020100030201b8fc04032100450101000100
-      (by decide) ⟨2226, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block33 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨73,1,true⟩,⟨127,1,true⟩],4275,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block32 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block33 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨73,1,true⟩,⟨127,1,true⟩],4275,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block32 (.nil))
       36 253 0xf01a801051c010ae6c7040021c903020ae6b90c00051c0105b3a3040300000000030208b3c3040021e7030208b3bb1700051e010499e1040300060007700107dcc9020021f3030207dcc10c00062a01eea402000c420106f2a502084f011e0a50070a0805002285030206f29f1600061801b9920404000006d3f70200228b030206d3f11200054c0103a9fb0300087c010e0e010b0801095e0104fca102235110560a040401080504fc9f020022c7030204fc9e1a00061801be900405000004d08b020022d9030204d0871200061801a8850403000004c2e1020022df030204c2de040100030202a1b004030000030200800302072500440101000100
-      (by decide) ⟨2137, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block34 : (⟨[⟨3,1,true⟩,⟨5,4,false⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨73,1,false⟩],2919,3⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.nil)
+  private theorem rankEightOnceFiveonlycomponent_67Block34 : Qq ⟨[⟨3,1,true⟩,⟨5,4,false⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨73,1,false⟩],2919,3⟩ :=
+    cnl
       47 111 0x60e0102fabc02b5ea06000b420191b202b4f10500070c01b5f502b3ab0500070c01cba002b2b60500070c01e08602b1c10500090e01face02b0a800820700060201050c01adef02adfa00820302030204ba8e02adaf0082005cff50904c9d02030089000004022200590101000100
-      (by decide) ⟨1459, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block35 : (⟨[⟨3,1,true⟩,⟨5,4,false⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨73,1,false⟩],2721,3⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block34 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block35 : Qq ⟨[⟨3,1,true⟩,⟨5,4,false⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨73,1,false⟩],2721,3⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block34 (.nil))
       48 45 0x80c010c2601101c010c1e010a10010a0a01051601820100060201030202cbb202b7dd00820a005d0101000100
-      (by decide) ⟨1360, rfl⟩ (by decide +kernel)
 
   private theorem rankEightOnceFiveonlycomponent_67Block36 (hcut04 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,false⟩,⟨13,1,false⟩,⟨73,1,false⟩],129,3⟩ : Box).ClosedBelow (10 ^ 21)) : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,false⟩,⟨13,1,false⟩,⟨73,1,false⟩],127,3⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons hcut04 (.cons rankEightOnceFiveonlycomponent_67Block33 (.nil)))
+    checkRankNineCofactorBlock_closes (.cons hcut04 (.cons rankEightOnceFiveonlycomponent_67Block33 (.nil)))
       29 214 0x6180128d8a202a5b9008203024df63ae80082030212000601fd0104020703001171012d9e8b02680816182604040508052d9e871100051f012d9e860300051f0116cf85040505000a3c011e98f902004903021e98f60b00051d010f8cbc040305000501a30102070016d8d302000b030216d8d10e000530010baca90403050009300109280110c88902100824018c080906050049030210c887140005240108a48404040000030200800302070e00054c010e86bd040021b103020e86a4040100030207839e04031600330101000302030000000700
-      (by decide) ⟨63, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block37 : (⟨[⟨3,1,true⟩,⟨5,2,false⟩,⟨11,1,true⟩,⟨13,1,false⟩,⟨73,1,false⟩],127,3⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.nil)
+  private theorem rankEightOnceFiveonlycomponent_67Block37 : Qq ⟨[⟨3,1,true⟩,⟨5,2,false⟩,⟨11,1,true⟩,⟨13,1,false⟩,⟨73,1,false⟩],127,3⟩ :=
+    cnl
       25 54 0x3999cab9c256c88a03efda0203008910000a02010918010be8f1fafd2dffc702e8bf020300890f00060201030202002f0101000100
-      (by decide) ⟨63, rfl⟩ (by decide +kernel)
 
   private theorem rankEightOnceFiveonlycomponent_67Block38 (hcut04 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,false⟩,⟨13,1,false⟩,⟨73,1,false⟩],129,3⟩ : Box).ClosedBelow (10 ^ 21)) : (⟨[⟨3,1,true⟩,⟨5,2,false⟩,⟨11,1,false⟩,⟨13,1,false⟩,⟨73,1,false⟩],75,3⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block37 (.cons (rankEightOnceFiveonlycomponent_67Block36 hcut04) (.cons rankEightOnceFiveonlycomponent_67Block35 (.nil))))
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block37 (.cons (rankEightOnceFiveonlycomponent_67Block36 hcut04) (.cons rankEightOnceFiveonlycomponent_67Block35 (.nil))))
       38 61 0x1b1601161001070a010302060300051401030100091a010b0601052a01020000000400060801030202000b060182010010120103020200390101000100
-      (by decide) ⟨37, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block39 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,false⟩,⟨13,1,true⟩,⟨71,1,false⟩],375,3⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.nil)
+  private theorem rankEightOnceFiveonlycomponent_67Block39 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,false⟩,⟨13,1,true⟩,⟨71,1,false⟩],375,3⟩ :=
+    cnl
       22 284 0x302059503e506000701bb010501c301018ecc97e9870105c383aa0488b002030089000003020517000965011895eb932c98a88539c4d0d10301e69b1ab91200076b010601f501a7cbdb96af0ba4a8ffa9d911f7bcc28bf50301dad61a85020300891b000a670104bb03d7008201d2c9f2990105a9fb2e9c1100106701118ea3a5b3cf0facdeefb791079dfeaa9cb90301c7df19a118000e6701048603cf008203020800072d01085101020500030006430103e403c7008202b2dac3b10104d6a92cf1110010470102b9dc849dcf03a6b9cff28d13f396be8cb90301a3a917c01800061f01060100052301030203cb03c1008202ecd3f5fd0104bb922ca1020300891700060401030003020500010400810302060d00280101000100
-      (by decide) ⟨187, rfl⟩ (by decide +kernel)
 end
 
 set_option maxRecDepth 32000 in
 set_option maxHeartbeats 0 in
 mutual
-  private theorem rankEightOnceFiveonlycomponent_67Block40 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,false⟩,⟨13,1,true⟩,⟨71,1,false⟩],315,3⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block39 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block40 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,false⟩,⟨13,1,true⟩,⟨71,1,false⟩],315,3⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block39 (.nil))
       20 235 0x8b4dee51adbdb8502038af81ffa0204008912000a620108850496008212e5b9bfdb0107cda432cf11000801850109019f01c4e2b590e90193cfd2aac71dc390bbdb03079887bf04acea18000d01a0010e1401050a01060100070184010838012ccb93bd13a1c0950202a5d41cd9020400890313000772010df5b3d714f58bdd19ca9be1030295dd1c9c020300891600054601065001e103ef008253f6c79b0106998b3089020300891300062c01030202bcf0acf8ed01d9ccd3b8c305b2f0bb99a70305eddc830490e802030089002100070801030100050a010302040206000302050900220101000100
-      (by decide) ⟨157, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block41 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,false⟩,⟨13,1,true⟩,⟨71,1,false⟩],271,3⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block40 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block41 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,false⟩,⟨13,1,true⟩,⟨71,1,false⟩],271,3⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block40 (.nil))
       18 327 0x3020a80058900821c87ffabbf010ba6a237f813000e630152baf387729f9abd0187b7b4e1030585e025b002030089739ba2c88d01d7bec5f7a3029aabb2ec87030ad796bd04e7b230000a4e010a01d6010a9b04fa00821de1be9bdd010af2e637aa11001001da013690ffeca7039dceb8d3c103c1c089fa95030aa6c2e304e0d819001201db0113b1dbab11e1819110d5efd50304cbef24860203008916000a37010a6401048f0391008212d5c1f8ff1cd8d88aa923b091c0c50303f2b7221a000a3701090a010402060300087401cb02fa00820dffa6c0c328c0c2f0e910b999b9990303b1f620c91a00062301030100074b0106000302098504b00082288fa9fd9d0108c69834870203008919000a2c01030202859acdeb9302f1e79aa8dd01d486e0a3e103088aadbe04bccf020300890021000508010302030003020507001a0101000100
-      (by decide) ⟨135, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block42 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨71,2,true⟩,⟨229,1,true⟩],543,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.nil)
+  private theorem rankEightOnceFiveonlycomponent_67Block42 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨71,2,true⟩,⟨229,1,true⟩],543,2⟩ :=
+    cnl
       27 174 0x63023a01ae121002060c341c01890c000000018e3a1d286f5c581e06011d000f7301f504010300112b010f01910105c30200065501c20402000400100801096601170f0d341101ac440c486c240c00053d010201aa0d43254643496a0d0a0c00060101082e01a104010000059b0208000521019a0402000001961b0c170b084542782448010c1300050801080100051a010302059304010000030200800302070003020302071500320101000100
-      (by decide) ⟨271, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block43 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨71,2,true⟩,⟨229,1,true⟩],435,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block42 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block43 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨71,2,true⟩,⟨229,1,true⟩],435,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block42 (.nil))
       34 94 0x1864010f560105770107f30200061d01f2040200040011310107910200050801079004020005000514010c06010e080100800302070500081301a90100061301a8040200050b010800000006810200000302068004020f003d0101000100
-      (by decide) ⟨217, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block44 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨71,2,true⟩,⟨229,1,true⟩],361,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block43 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block44 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨71,2,true⟩,⟨229,1,true⟩],361,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block43 (.nil))
       27 143 0x302000012a7060005080112a604020005000906010b08010d7d014e423d4754160e1014010a0b000b53010caf02000508010cae040204000c4e0106480103020700460c47535d019f120c04030a100007150115324001a85e6c1a25170d0a000000001000081e01091a010a890401000003020080030207000302081100070d01030209a5040106002d0101000100
-      (by decide) ⟨180, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block45 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,false⟩,⟨13,1,true⟩,⟨71,1,false⟩],231,3⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block41 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block45 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,false⟩,⟨13,1,true⟩,⟨71,1,false⟩],231,3⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block41 (.nil))
       17 179 0x30204f103f800820182a1e3a311c284a98d0cf0fae6810307f4b92bbd1d00063701030002000f4901e403ec008206e6def09eed8b01d8d0a4b9da8d03b5bea7abb8f10307baa22ab120000c41010b0e01116c0104d903d400824eb0cbef01a3c892cd20db9da90306abab28ae1900162f0104da03c9008201c896fce327e8bab578c687f90305f49f27b5020300891d00070c01000100070a010b0e0106060103020600030205000302060b001a0101000100
-      (by decide) ⟨115, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block46 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,false⟩,⟨13,1,true⟩,⟨71,1,false⟩],213,3⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block45 (.cons rankEightOnceFiveonlycomponent_67Block44 (.nil)))
+  private theorem rankEightOnceFiveonlycomponent_67Block46 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,false⟩,⟨13,1,true⟩,⟨71,1,false⟩],213,3⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block45 (.cons rankEightOnceFiveonlycomponent_67Block44 (.nil)))
       23 234 0x302099505cc00820b96dea6ef0110e0da3dd613000e7001019adbb2c3139398d574b5819903069e8a2db602030089028dc59d82dd02add0cd8893019eeb92c5b7030aeeb3c105a6b20203008935000b01c00107310104f1048600820285b7f9ab0190b687e101fe86e0bd0308d9a12cd0020300891f000a0193010601000701870109ac05c3008203020302060b0007790179a5d0bb0183f2d0c9018afba5fd0305f4e72c9e02030089030200003bb902000003023bb8041ded02010003021ddc04040032000f06010c08010302008003020707001a01010508010302030003020507000a0101000100
-      (by decide) ⟨106, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block47 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,false⟩,⟨13,1,true⟩,⟨71,1,false⟩],195,3⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block46 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block47 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,false⟩,⟨13,1,true⟩,⟨71,1,false⟩],195,3⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block46 (.nil))
       30 197 0x50199018206f9ecb1ab04d7d795890eaddef8a5030da4fc33b61600063501030002000b0e010549010601000701ac010600030208c205e0008219b8cbe7d3011283aa3fb302030089190007018d01072d0101e7c1040100000402419d0b00050801419c04020400061d0120d7020005080120d60403000504010000030218fd04010000030203020e001b01010b380101f4bd8696a10298d292ffcf0195aeacda93030aadaac805b9b50203008900000021000508010302030003020507000a0101000100
-      (by decide) ⟨97, rfl⟩ (by decide +kernel)
 end
 
 set_option maxRecDepth 32000 in
 set_option maxHeartbeats 0 in
 mutual
-  private theorem rankEightOnceFiveonlycomponent_67Block48 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,2,false⟩,⟨71,1,false⟩],1695,3⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.nil)
+  private theorem rankEightOnceFiveonlycomponent_67Block48 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,2,false⟩,⟨71,1,false⟩],1695,3⟩ :=
+    cnl
       39 268 0x50e0107040106010007240114c5c7acad01ffc098dcf3338cebac970302d2b543d816000a4501063f0173fafa97bd0198c5ea92d355b5d1888f0302c9fb439c1600081f017db1ede9cb0281ad979be501a1d5b5fab90302c7db438d17000a3e01028df0c1e1ab01f9cdfeedf931f5ffe2e50302bef742d31700091d01c5a4f3894e83d9e8f77fd7fd8ceb0302bd9342c514000a34012084dbbbc10102b9d042b60b0009630197b187ffe35ec59ac7e101f5aacf86dd0302b5e8429a16000a2201030201bce0e1a6993bd1f0f1c745bcffc38b0302aae641d41800082201030201f9c5a0f9a30290f9b69cf502a0c6ef8a810302a2eb41900203008903020500010400812600490101000100
-      (by decide) ⟨847, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block49 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,2,false⟩,⟨71,1,false⟩],1559,3⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block48 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block49 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,2,false⟩,⟨71,1,false⟩],1559,3⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block48 (.nil))
       36 195 0x3020600018ae6d0da9101c5b6b4cb9f01ecc0f796d303039abd46fd1c000e3a0126ec81d593010394a346da0b000c01900143b798fafb1ed3a2cf950690d3dcd103038b9c46a715000a1f010a19011fe3a8a7ed010385ad46850b000950010928012cbf83b4ff01e4d4f2fabd60d7cf948d0302ff9345e416000828010402020008220109b2f98dd301f181bce3853099f2c7810302eedb458316000c1d0103020302050012b4c097910102e5cf44e302030089030205000302061c00440101000100
-      (by decide) ⟨779, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block50 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,2,false⟩,⟨71,1,false⟩],1435,3⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block49 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block50 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,2,false⟩,⟨71,1,false⟩],1435,3⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block49 (.nil))
       35 227 0x302060030b799c7f901d08bf8f687578db2f3cb0303e1a449ee1a000c53015de0e7aa8f68f397e5f570aa8db8b90303dcd549db15000813011e91dae0eb0103d6eb49c70b00081f0101a8fbcdcbf176ebb080bf01a2beb3cff30303cfec49a117000c018f0101b2aac3c5953befb8a8833acbd2f58f0303ca9e48fb16000e190112e18898e10103c6c648e80b000a54010d4e010748014fa0e2e9dd01a7a393dde301e1fa89d5e70303abe147e71700081f0176e9c7a08901d0aaeaf39701bb96809abb0303a6e447c302030089030205000302060003020302052800440101000100
-      (by decide) ⟨717, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block51 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,3,false⟩,⟨13,2,false⟩,⟨71,1,false⟩],2013,3⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.nil)
+  private theorem rankEightOnceFiveonlycomponent_67Block51 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,3,false⟩,⟨13,2,false⟩,⟨71,1,false⟩],2013,3⟩ :=
+    cnl
       41 40 0xe2801100c010a08010e060106040103000302000abdbf01988b49c80203008911004f0101000100
-      (by decide) ⟨1006, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block52 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,3,false⟩,⟨13,2,false⟩,⟨71,1,false⟩],1833,3⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block51 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block52 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,3,false⟩,⟨13,2,false⟩,⟨71,1,false⟩],1833,3⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block51 (.nil))
       43 28 0x80e010608011418010c1401140c0109020102030200520101000100
-      (by decide) ⟨916, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block53 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,3,false⟩,⟨13,2,false⟩,⟨71,1,false⟩],1659,3⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block52 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block53 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,3,false⟩,⟨13,2,false⟩,⟨71,1,false⟩],1659,3⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block52 (.nil))
       42 28 0x1010010c0a011c0e01081001060a0107020102030200500101000100
-      (by decide) ⟨829, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block54 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,3,false⟩,⟨13,2,false⟩,⟨71,1,false⟩],1495,3⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block53 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block54 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,3,false⟩,⟨13,2,false⟩,⟨71,1,false⟩],1495,3⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block53 (.nil))
       44 34 0xc12010a0c01100801120a01030100090a0104010006020102030200540101000100
-      (by decide) ⟨747, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block55 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,3,false⟩,⟨13,2,false⟩,⟨71,1,false⟩],1361,3⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block54 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block55 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,3,false⟩,⟨13,2,false⟩,⟨71,1,false⟩],1361,3⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block54 (.nil))
       38 31 0xc1801100e010a08010c06010e080105020102030003020500490101000100
-      (by decide) ⟨680, rfl⟩ (by decide +kernel)
 end
 
 set_option maxRecDepth 32000 in
 set_option maxHeartbeats 0 in
 mutual
-  private theorem rankEightOnceFiveonlycomponent_67Block56 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,false⟩,⟨13,2,false⟩,⟨71,1,false⟩],1293,3⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block55 (.cons rankEightOnceFiveonlycomponent_67Block50 (.nil)))
+  private theorem rankEightOnceFiveonlycomponent_67Block56 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,false⟩,⟨13,2,false⟩,⟨71,1,false⟩],1293,3⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block55 (.cons rankEightOnceFiveonlycomponent_67Block50 (.nil)))
       34 187 0x401000b01810101b5c9d387990887a4d8d701a5bb89d5eb0304d1ae4deb1700165201060046ca82b8e70191abb4aba101c39780a29d0304c0ba4da719000c230148c0a69b810192dd9399ef01c49b86c3e30304afc14d901700063401030002000c06010a490120ef90c1ef01c0c4e9cfed51f5e5ffdd03048b844bcd020300891a00072b010527012cecb883a114b1a58d8f0489ede9830303f1d14abd020300890302051c00070a010302060003020302050900400101000100
-      (by decide) ⟨646, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block57 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,false⟩,⟨13,2,false⟩,⟨71,1,false⟩],1183,3⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block56 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block57 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,false⟩,⟨13,2,false⟩,⟨71,1,false⟩],1183,3⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block56 (.nil))
       31 166 0x5640107520124adf3edaf0199ea9e90c16aa499d1850305b5d251891600102601069b89aba7018dbfd6cd8968c8fecefd0305acc350d61600083a010a5b011055010401000549015cbfc8db4c88e5ed7fbfb7b503058e854ff112000750010c06010723010389ec96ff0104e7e64ec80b00062b010300020008060105000302030206007983cde55ac2e3fb0187a4a9970304dbbf4e990203008903020522003a0101000100
-      (by decide) ⟨591, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block58 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,false⟩,⟨13,2,false⟩,⟨71,1,false⟩],1089,3⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block57 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block58 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,false⟩,⟨13,2,false⟩,⟨71,1,false⟩],1089,3⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block57 (.nil))
       26 158 0x63801018be3e4fba36eb383b8b15ae7ed8be50306cae354fe160012580109520106060105460106000aa7fef9bd44f196d1d3318af19eef03069d8153ec1700101b010ad981b9f9010689d053cf0b00162c011f90faf3e70191fcaca98965d982c1ed0305f1ca52df1600162b01478580b2a541e19dad9b7bcce692e70305dad8528d020300891900070801000302050003020302050a00300101000100
-      (by decide) ⟨544, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block59 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,false⟩,⟨13,2,false⟩,⟨71,1,false⟩],999,3⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block58 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block59 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,false⟩,⟨13,2,false⟩,⟨71,1,false⟩],999,3⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block58 (.nil))
       26 185 0x3021ea096cbdd0107dcd258ba0d000c3201113e0194a1b6cab743b28d96990dbd9c9e850307bffb57f71500163e0104020302050500060601052c01060001879b9fedfd6ac385a2db57b2f3c5ef03078a9956d518000c2c0107240102050049b2ebd2f97cc298e897019eccb6f6ab0306f9a156961900101b0108e488dfb10106e5d055f70b00102801018895e2ebf101aad28f91bf0188d4c2aef30306d48b559c02030089030205000302030003020527002c0101000100
-      (by decide) ⟨499, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block60 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,false⟩,⟨13,2,false⟩,⟨71,1,false⟩],909,3⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block59 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block60 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,false⟩,⟨13,2,false⟩,⟨71,1,false⟩],909,3⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block59 (.nil))
       30 137 0x851011ad0ec95c701099fce5cd70b000c2e010c4001518d9d848f0182cf97e7ed72c2c5d0ad0308fa885be516000c51010906011112010601000f0601061f015b9fa283d10d92d5e7df40f9f6b4930307fee059a015000c2701061f015fe2c3ccfb0f848586bd41dab9c0810307ecc158fe0203008903020500030203000302052400340101000100
-      (by decide) ⟨454, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block61 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,false⟩,⟨13,2,false⟩,⟨71,1,false⟩],823,3⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block60 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block61 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,false⟩,⟨13,2,false⟩,⟨71,1,false⟩],823,3⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block60 (.nil))
       26 175 0x3024a9fdc9da9748debf59764eff8b09b030bccd761f8170018730117a6bbb589010baced61cb0b00182d011cb492d6fb198dcfa2a170a9fed8bd030ae6a9609a15000c23010c57011a8d8cf19b010ad3905fee0b00182e010185bcd3c9e71787d7adb557ada4eefd030a9bef5ef016000f3901060c01050601060003020400061f016aa384eedd16b094bce33dc2dbf5970309c6fb5da502030089030205000302030003020524002c0101000100
-      (by decide) ⟨411, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block62 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,false⟩,⟨13,2,false⟩,⟨71,1,false⟩],735,3⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block61 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block62 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,false⟩,⟨13,2,false⟩,⟨71,1,false⟩],735,3⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block61 (.nil))
       25 159 0xfb9ffb593010eb0b067ad0d001801c00159b9a1808173e984c0cf5e8489a5a3030df1bd66c315000c270106019901268dd9b4e731e59fb2cd39caa3b191030dda8f668f15001b3901092d0153f18dd9950fd08da18b34d0f396ff030ccb8564931500123301082d010600030253efd6d7dd03abd4decb4d98ad9ac7030bedd562d4020300891d00070801000302050003020302050a002e0101000100
-      (by decide) ⟨367, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block63 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,false⟩,⟨13,2,false⟩,⟨71,1,false⟩],645,3⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block62 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block63 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,false⟩,⟨13,2,false⟩,⟨71,1,false⟩],645,3⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block62 (.nil))
       29 147 0xb60010901990154eaa780eb4caf9ff3d52488ee96c50311dfc76da415001201990118c191d9ef3ba199eed50bed8596910311a9ef6ca715001233010625010666012cb1a0ef8d4fbaed9dd366ebf5bcd70310a6926af115000f3f01130601030203020600000016d6eb93b30aa7bcabdd0287f2bbf9030ec9bd67e30203008903020500030203000302052c00320101000100
-      (by decide) ⟨322, rfl⟩ (by decide +kernel)
 end
 
 set_option maxRecDepth 32000 in
 set_option maxHeartbeats 0 in
 mutual
-  private theorem rankEightOnceFiveonlycomponent_67Block64 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,false⟩,⟨13,2,false⟩,⟨71,1,false⟩],579,3⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block63 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block64 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,false⟩,⟨13,2,false⟩,⟨71,1,false⟩],579,3⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block63 (.nil))
       23 195 0x51601070187016cd91da200820302060900057b010600000029edbdc1ff1bcfbcbfa55195aab1d10315d1fd72ce1900122701259ae6b6912afac8f4df2ee58ac99303159be072851500124a01489ceefe9b43f2fabda520ef808eb50314efde71bd1500184a010bcdd98ee301149b9170f70b001254013ea0ede7b91ca69ad1f705d4b8c3cb0313c2ac6fed15000c2d010625010627014fffa4bacd4992a4b8c322edf29bdf0312fcfe6ee70203008903020500030203000302052400260101000100
-      (by decide) ⟨289, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block65 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,false⟩,⟨13,2,false⟩,⟨71,1,false⟩],463,3⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block64 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block65 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,false⟩,⟨13,2,false⟩,⟨71,1,false⟩],463,3⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block64 (.nil))
       36 145 0x51a01070a010a1c010512010601a5010a5a0105010108190146cb2ec0040008540101d1f77b8b0500080d0101dfb97aed0500090d01ce8a579b0400080d0102eff64eae008207000d0a0106160107330165d921e400820302060003020302060000001dcfb5fb933efddbbdd5559cc9ea810304828474fc02030089002c000508010302030003020507003e0101000100
-      (by decide) ⟨231, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block66 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,false⟩,⟨13,1,false⟩,⟨71,1,false⟩],165,3⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block47 (.cons rankEightOnceFiveonlycomponent_67Block65 (.nil)))
+  private theorem rankEightOnceFiveonlycomponent_67Block66 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,false⟩,⟨13,1,false⟩,⟨71,1,false⟩],165,3⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block47 (.cons rankEightOnceFiveonlycomponent_67Block65 (.nil)))
       17 236 0x63c0110d3c296e9bf148baad8ca990af3cfbcdda30315a2dd3cd41800066c010600020011390109330105019b010f0101050901ebdf0992008206000b66010a01c5018203bc86dad3048caad29509918b97cd0311d99438cc1600063701030002000e0e01072d0107250137b6e2f74caf9fd101b8939aa9030ec9e335850203008917000a210106010007570107af06820082030206fbbd09e700820f000a420151f6bdbf01f1f7fdf101a0fcaf850306b2a134be0203008940949bd8a343f8e1d4e502e2ee809a810309d1e49d05d99c020300890000003700050801030203000302050700160101000100
-      (by decide) ⟨82, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block67 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,false⟩,⟨13,1,false⟩,⟨71,1,false⟩],139,3⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block66 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block67 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,false⟩,⟨13,1,false⟩,⟨71,1,false⟩],139,3⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block66 (.nil))
       15 244 0x60101066601030201f8d7cb2eb000820a00187a011a8eb2cfa2d313acd9868ea70eebc88080df031eced043fe18000e6d010601000740010600030272ae4af8008203020fc70bcd008212000501ac01deddefd69501a281c9bc9b01e8f8d9d1bf0304e4eedd06b8b519001d5901b9a48487012192b249c00a000e590112f60bb000820000030202d4a6ca94e701f9b7deb18101bcedebeebd0305e9afec06a8c124001b53018203d8eaa8d9011f94ad48910203008910000a32010000030201e4ad85c5c102cda493feff029b83ddcee30306e288c50699bf020300892200050101050801030203000302050700100101000100
-      (by decide) ⟨69, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block68 : (⟨[⟨3,1,true⟩,⟨5,2,false⟩,⟨11,1,false⟩,⟨13,1,false⟩,⟨71,1,false⟩],105,3⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block67 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block68 : Qq ⟨[⟨3,1,true⟩,⟨5,2,false⟩,⟨11,1,false⟩,⟨13,1,false⟩,⟨71,1,false⟩],105,3⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block67 (.nil))
       33 103 0x50601070a010302060300050801030100050701086a01030210abf40395e60800080c017dd649f80082030206000302050d000c47013ae7e9b29057e38703f4a90b000c22010b1a010c93c0f1e92ed1f302ebec020300890f00080201030202003f0101000100
-      (by decide) ⟨52, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block69 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨67,1,true⟩,⟨151,1,true⟩],7213,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.nil)
+  private theorem rankEightOnceFiveonlycomponent_67Block69 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨67,1,true⟩,⟨151,1,true⟩],7213,2⟩ :=
+    cnl
       30 172 0x3aed0200065b01ec04020300072e01e501000e2e01040207000636110e197005074d2b18010c1100050801080000000400052301cb01000b6d01091b010302020005150193010006150192040203000a4a013a8702000003023a86040200005a210807030801018a1d1249190c0000001e111714362f1f0c05670c0c05010601102f00080101061201f90100111201ed0401000003020080030207000000030239db04011500390101000100
-      (by decide) ⟨3606, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block70 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨67,1,true⟩,⟨151,1,true⟩],7029,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block69 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block70 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨67,1,true⟩,⟨151,1,true⟩],7029,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block69 (.nil))
       35 118 0x30202000b2401060a019d01000864013c8f0200136401105401066101062a01c901000c340107321509064e2f070c441c2a06010e0f0005080108000200070a01a704010000000003023b930401000e0009080103020080030207003af30a000508013af20402000003020302070b00420101000100
-      (by decide) ⟨3514, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block71 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨67,1,true⟩,⟨151,1,true⟩],6885,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block70 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block71 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨67,1,true⟩,⟨151,1,true⟩],6885,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block70 (.nil))
       36 89 0x82401040207030015680112280101070081000003023d930401000d000f06010d3201ef0100060d01ee040200003ce70700062501e6040200040011080103020080030207003cc302000003023cc204021300450101000100
-      (by decide) ⟨3442, rfl⟩ (by decide +kernel)
 end
 
 set_option maxRecDepth 32000 in
 set_option maxHeartbeats 0 in
 mutual
-  private theorem rankEightOnceFiveonlycomponent_67Block72 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨67,1,true⟩,⟨151,1,true⟩],6735,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block71 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block72 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨67,1,true⟩,⟨151,1,true⟩],6735,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block71 (.nil))
       33 133 0xe018b013f9f0200061b019e040203000c5a01080000003f8506000508013f84040204000e1601051901f301000c2901010700813ecb0600064101ca0402000400072601053101c104010004000b0e01040100070e010606010302070003020080030207003e890e00050d013e88040200003df902000003023df8040211003f0101000100
-      (by decide) ⟨3367, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block73 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨67,1,true⟩,⟨151,1,true⟩],6583,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block72 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block73 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨67,1,true⟩,⟨151,1,true⟩],6583,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block72 (.nil))
       31 172 0x86601242109155e260c0a234b0c0d0c0000003b1365050824040864200c011c000820010650014189040100000c1f0f0f2a2d5001127e0f040c13000701880140f70200060d01f60402000040db020800051801da04020004000b5a01092a01b50401000400062001a30401000001070081090005120199010010120140870401000500051801061e0103023ff50401000003020a0006080100800302070003020302070b003a0101000100
-      (by decide) ⟨3291, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block74 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨67,1,true⟩,⟨151,1,true⟩],6423,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block73 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block74 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨67,1,true⟩,⟨151,1,true⟩],6423,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block73 (.nil))
       33 167 0x43bb020300051201ba0100106f01438f040100000600052901ef01000c65013c05180c41531e2d0b0706010c0d0007018e0142db0200061d01da04020300123c0142890200050d0142880402000041eb020900051201ea04020300091201063301e10401000400050801063101008003020700019b1a0b2f2a02300c06010a1200050c0108000107008100000000030241c30401001100070601030203020705003e0101000100
-      (by decide) ⟨3211, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block75 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨67,1,true⟩,⟨151,1,true⟩],6299,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block74 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block75 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨67,1,true⟩,⟨151,1,true⟩],6299,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block74 (.nil))
       33 151 0x8150145a9020005080145a804020005001508010c3b012a3218186c1006020c042c47010606020407121300077e0144e30200062101e2040203000735010f2f0144b5020300050a01b404020300070a01a904010300063001449d02000a300103020080030207000a0e18561b130c2f4601021503010e1700050801080100051201030243f10401000003020302070d003e0101000100
-      (by decide) ⟨3149, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block76 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨67,1,true⟩,⟨151,1,true⟩],6145,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block75 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block76 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨67,1,true⟩,⟨151,1,true⟩],6145,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block75 (.nil))
       34 119 0x470100067e0147e40200063d011457010c4301010700810400050d01e10401000046d5020800051201d401000e4e01030246bb040100000302040b000a0801052e010606010302070003020800000045e50c00060d01e40402000045d9070005080145d804020000030200800302070d00420101000100
-      (by decide) ⟨3072, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block77 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨67,1,true⟩,⟨151,1,true⟩],6009,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block76 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block77 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨67,1,true⟩,⟨151,1,true⟩],6009,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block76 (.nil))
       34 124 0x112a01ef0100060d01ee0402000049e10700061d01e001000b780109290149a7020300050a01a604020300070a019704010300063201498902000b1201062001ed0100082001060601030207000302080700050101051501a7040103000a1501488d0200050801488c04020000030200800302070d00400101000100
-      (by decide) ⟨3004, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block78 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨67,1,true⟩,⟨151,1,true⟩],5841,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block77 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block78 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨67,1,true⟩,⟨151,1,true⟩],5841,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block77 (.nil))
       35 105 0x125701040207004dcd0600062101cc0100143401010700814dab0600061301aa04020004000746014d8902000508014d880200162301080000004c9506000508014c9404020005000508010e0e010c08010302008003020700000003024ab904011000430101000100
-      (by decide) ⟨2920, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block79 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨67,1,true⟩,⟨151,1,true⟩],5695,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block78 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block79 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨67,1,true⟩,⟨151,1,true⟩],5695,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block78 (.nil))
       33 150 0x30251af0600083b01080e0112460150a7020005080150a602000a2501051501b504010004000921014f9102000508014f90040200050009060103020700030200800302070048040c11194e20040c4b230418070e1b00051b01080020381c019e502e0b070e010a0e00090101050d01b5040100004ea50700060d01a4040200004e8102000003024e80040210003f0101000100
-      (by decide) ⟨2847, rfl⟩ (by decide +kernel)
 end
 
 set_option maxRecDepth 32000 in
 set_option maxHeartbeats 0 in
 mutual
-  private theorem rankEightOnceFiveonlycomponent_67Block80 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨67,1,true⟩,⟨151,1,true⟩],5573,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block79 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block80 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨67,1,true⟩,⟨151,1,true⟩],5573,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block79 (.nil))
       28 174 0x5410105500154d902000c0188012838031a4c0e190c05672a070c0d000701ac0153bf020005080153be0200090191010933012101cd020903481816061103010c0e000e3001e90100063001063201040100052c010302070050280e245b0c60121e010a001000052b01054601030252bf04010600093201051301000051ed0400061701ec0100061701080001070081000051d90a0005080151d804020000030200800302070d00340101000100
-      (by decide) ⟨2786, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block81 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨67,1,true⟩,⟨151,1,true⟩],5445,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block80 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block81 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨67,1,true⟩,⟨151,1,true⟩],5445,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block80 (.nil))
       32 146 0x5019001113d01335e520467050c0a020512020c0d0009019b0157f10200062d01f0042c870400062d01f80100102d010857010000578d0200000302578c042bcd02010003022bc604040018000b080100800200062a01040207030005300156ab0200091401051801051c01b50401000003020302070003020800010700811300060c010302558704010600390101000100
-      (by decide) ⟨2722, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block82 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨67,1,true⟩,⟨151,1,true⟩],5299,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block81 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block82 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨67,1,true⟩,⟨151,1,true⟩],5299,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block81 (.nil))
       36 156 0x1233010a45015cc902000573015cc8042ea705000542012ea404040005002008010867010b1a015a910200081a012d880200064501094701f5042d930400061701fa0403000059c1020800051401c0042ce90400061401e00404000400061c01a5042cd5020500052701d204030000030200800302070000000302598b04030b3d46120741020a0f05010c05010003022cc504032a00450101000100
-      (by decide) ⟨2649, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block83 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨67,1,true⟩,⟨151,1,true⟩],5169,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block82 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block83 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨67,1,true⟩,⟨151,1,true⟩],5169,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block82 (.nil))
       28 210 0x81f0163df020005250163de0431f50500065a01ef040403000b01a7010501830162f3020300053501f20420052008510f172a021306050c051000052a01b90404000015291e244f36090e04090c010c12000d290162ab04319b050005290131950403000001b72603021a2a2a2c1c010a0000000016000a2401c30430e70400062401e101000c24010402080300075501030261a10430060006350130d004030005000b0e010b0801091f015f9b02000003025f9a042fd502010003022fcd04040000030200800302071e00340101000100
-      (by decide) ⟨2584, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block84 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨67,1,true⟩,⟨151,1,true⟩],5053,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block83 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block84 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨67,1,true⟩,⟨151,1,true⟩],5053,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block83 (.nil))
       28 199 0x52a0105590168f70434bf050005590134bb02000b01a5010b019d010302070014484c0c1b150662180a0e0110000801a00167d3020027ed030267d1040b00051a01e901000f1a01a90433db0400061a01d40100064c0108320167810433c70500063201c0040300007e0e34180e010e026b1a180c0c010e1400070c010c3b0166d90433b10500053b0133ac0403000500090801030200800302070004125c0a0e5b030d2302018e030c16000b1b01030264a704329502010003023293040310002f0101000100
-      (by decide) ⟨2526, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block85 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨67,1,true⟩,⟨151,1,true⟩],4953,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block84 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block85 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨67,1,true⟩,⟨151,1,true⟩],4953,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block84 (.nil))
       27 183 0xe750110683901470201543704010606010e0f000732016fab02000534016faa0437d70500063401d501000c019b01452b150601ef190a0206010b000a47016e9902000567016e980437910500054401378c02000667010402070300063e01115b01333423260613181203040a0b00090101052301db0436af0400062301ad04030000030207000725010000006c8102000003026c80043685020100030236800404001900090801030200800302070700320101000100
-      (by decide) ⟨2476, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block86 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨67,1,true⟩,⟨151,1,true⟩],4833,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block85 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block86 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨67,1,true⟩,⟨151,1,true⟩],4833,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block85 (.nil))
       29 205 0x30202000901a801115601040100052a0173e7020300052901e6040815150d73024601030c0c050c051000051e01f30100066201053f0107350173af0439e1050005440139d704030400094401093c01019e1d10252d1b1502011e0b080c0e0005070103020200084a0171db0200054d0171da0438f30500064d01ed0404000003020080030207000302030207005e07070c16021645051805020c060e2200050e01513d7121241e30010809000b200170c1020000030270c00438a7020100030238a0040415002f0101000100
-      (by decide) ⟨2416, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block87 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨67,1,true⟩,⟨151,1,true⟩],4723,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block86 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block87 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨67,1,true⟩,⟨151,1,true⟩],4723,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block86 (.nil))
       27 197 0x5c0d180f2e1c0a0a304e141806130e0f00070c010c6e010182ef04410500066d0141b70200066d010b08010b019f01000000007fbb0600057a017fba043fe10500053a013fdd04040400073a0109340104560c0c4749020a0c1a46220e010e0f000801010520017ce3043eb905000540013eb104030000030208000c420103027bdf042b590d0e0c08190904130a051100051701ef040300007adf02000003027ade043dbb02010003023daf04040000030200800302070003020302072900320101000100
-      (by decide) ⟨2361, rfl⟩ (by decide +kernel)
 end
 
 set_option maxRecDepth 32000 in
 set_option maxHeartbeats 0 in
 mutual
-  private theorem rankEightOnceFiveonlycomponent_67Block88 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨67,1,true⟩,⟨151,1,true⟩],4621,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block87 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block88 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨67,1,true⟩,⟨151,1,true⟩],4621,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block87 (.nil))
       25 200 0x7d2a040302240a185c060c0a02010e0f000a0185018dff0200060185018dfe0447830500053d0146ff02000601ab01063f010302023c1862162403391822200204010e11000f01010548018bed0445f70500064801f604030004001374010e0c0f091801840c5d030e080c08070e10000d7901018abd03000619018abc04459f0201000302459e040400000189e702000003020189e6042410020707560238110f040801040e050100030244f30404000003020439002308010302008003020707002e0101000100
-      (by decide) ⟨2310, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block89 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨67,1,true⟩,⟨151,1,true⟩],4515,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block88 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block89 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨67,1,true⟩,⟨151,1,true⟩],4515,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block88 (.nil))
       24 194 0xa2d010b6a019be90200066a019be8044df505000531014df402000b6a010862010901910109700195dd044af30500063901057001180603670226040a020f2144041101071000054101076001055c0194f50200065c0194f4044abd05000537014aba04040000030200800a000535010418036d200c0c30180a1c100d030310100009010105250191dd0448f90500062501ee0403000003020302070003020000000001909b020000030201909a0448970201000302488d040428002b0101000100
-      (by decide) ⟨2257, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block90 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨67,1,true⟩,⟨151,1,true⟩],4375,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block89 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block90 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨67,1,true⟩,⟨151,1,true⟩],4375,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block89 (.nil))
       33 189 0x70e01167001063201aca90200063201aca80456a70500051501569404040400075d01a8f30454cf0500055d0154b9040300050005440101a7e7020400054001a7e6043f042911160f012d220409050c050100030253f30404000003021d000b08010b27010d2101a1c50450e7050005210150e202000621010080030207000600061b010302019dd5044eeb020900052101ea04030000030203020900061b01019cdf020023a10302019cdd04010003024eaf04031500390101000100
-      (by decide) ⟨2187, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block91 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨67,1,true⟩,⟨151,1,true⟩],4245,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block90 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block91 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨67,1,true⟩,⟨151,1,true⟩],4245,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block90 (.nil))
       29 178 0x195501d4cf046aad05000555016aa70200156e01d0ef0421012e20261801034c1709010c050100030268b717000b4201123a01c9e90464f5050005190164f404030005000a2101c1df0460f1050005210160ef0200102101052501bedd045fb305000525015fae04030400094201061d01bab30200061d01bab2045d9d0500051d015d990200071d010001b981020000030201b980045cd702010003025cc004040000030200800302072100360101000100
-      (by decide) ⟨2122, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block92 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨67,1,true⟩,⟨151,1,true⟩],4113,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block91 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block92 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨67,1,true⟩,⟨151,1,true⟩],4113,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block91 (.nil))
       30 153 0x10019701028b93040185cb07000542010185c904030006001347010e3901093301f3f90200063301f3f8047a83050005330179fc02000633010401000a08010d250101e387020400052101e3860471c5050005210171c304040000030200800a000d1f01ded9046fc90500051f016fac04030000030203020700030200000000030201dac5046dad02010003026da204032300370101000100
-      (by decide) ⟨2056, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block93 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨67,1,true⟩,⟨151,1,true⟩],3991,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block92 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block93 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨67,1,true⟩,⟨151,1,true⟩],3991,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block92 (.nil))
       31 191 0x30200800400120601080187010901ae01d7c7020300053d01d7c60401abe70600063d01abe3040400050006018f01d28702001fbb030202d2850b0006018f01a9830403000500104c01bde904019ef50600061b019ef404030005000a3101b99504019ccf06000631019cca0403000500050801070e018003020704000b21010000030202a0910401908b020c000522019088040300000302030207000302000002959b0200208f03020295990401000302018acd04032600390101000100
-      (by decide) ⟨1995, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block94 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨67,1,true⟩,⟨151,1,true⟩],3835,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block93 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block94 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨67,1,true⟩,⟨151,1,true⟩],3835,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block93 (.nil))
       35 235 0xc01a2010590c502001e8d03020590c20c00062001c8a202000d2001c2bb02001ea5030204c2b80b00062001a19d02000c370104a2a302001eb1030204a2a10c000574010291910403000600062701f8bf0401fca90600062701fc9f02000b7501096d01051501e0990401f0a5020700053601f08c0200064e01065001054a01caa3022c103e0a1008400c03050c010c0503caa102001edb030203caa01d00061801e5910405000003b6af02001ee7030203b6ad1200062401db9702000c2401030200000393d102001eff03020393ce040100030201c9e804030000030200800302072300420101000100
-      (by decide) ⟨1917, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block95 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨67,1,true⟩,⟨151,1,true⟩],3685,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block94 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block95 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨67,1,true⟩,⟨151,1,true⟩],3685,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block94 (.nil))
       36 215 0x30202000601fb01030240988304004303024097fb0d00052401208c8103000a5c0121b6ff021a018028090405000d030221b6fd120005200110dbbf040405000a720113c1f9030006180113c1f7030005180109e0fc040300001193a90200019703021193a71300053a0108c9d404030006000616011334010626010302070007ea9f02001dd1030207ea971000064201f58f040300050010080109320106988902101046021002063010070f0b0c0506988702001def03020698840401000302038c8404050000030200800302073100440101000100
-      (by decide) ⟨1842, rfl⟩ (by decide +kernel)
 end
 
 set_option maxRecDepth 32000 in
 set_option maxHeartbeats 0 in
 mutual
-  private theorem rankEightOnceFiveonlycomponent_67Block96 : (⟨[⟨3,1,true⟩,⟨5,2,false⟩,⟨11,1,true⟩,⟨13,1,false⟩,⟨67,1,false⟩],127,3⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.nil)
+  private theorem rankEightOnceFiveonlycomponent_67Block96 : Qq ⟨[⟨3,1,true⟩,⟨5,2,false⟩,⟨11,1,true⟩,⟨13,1,false⟩,⟨67,1,false⟩],127,3⟩ :=
+    cnl
       29 50 0x3ea99fb8f85aadc903fe8a0c000822010f1e010cf0afdfe33081c302f2f9020300890f000c020103020200370101000100
-      (by decide) ⟨63, rfl⟩ (by decide +kernel)
 
   private theorem rankEightOnceFiveonlycomponent_67Block97 (hcut05 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,false⟩,⟨13,1,false⟩,⟨67,1,false⟩],153,3⟩ : Box).ClosedBelow (10 ^ 21)) : (⟨[⟨3,1,true⟩,⟨5,2,false⟩,⟨11,1,false⟩,⟨13,1,false⟩,⟨67,1,false⟩],79,3⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block96 (.cons hcut05 (.cons rankEightOnceFiveonlycomponent_67Block95 (.nil))))
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block96 (.cons hcut05 (.cons rankEightOnceFiveonlycomponent_67Block95 (.nil))))
       30 69 0x1b16011610010a35010b55010c3f010a0f01308ebf70f600820700092a010504010302060300071a0127d0da02aceb0082030203020c000c0f0103020303002c0101000100
-      (by decide) ⟨39, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block98 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨61,1,true⟩,⟨211,1,true⟩],2729,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.nil)
+  private theorem rankEightOnceFiveonlycomponent_67Block98 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨61,1,true⟩,⟨211,1,true⟩],2729,2⟩ :=
+    cnl
       34 135 0x92301c10100062301c001000e23010c1d0117970200050801179602000b3d01093501240a022e1f077e5d0d08240d0c0d0005080108000200075201fb0401000016f50700061901f401000619010080030207000107008116ef020d00052201ee040200040013060103020302070500060a01bb0100060a01030216b504010600410101000100
-      (by decide) ⟨1364, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block99 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨61,1,true⟩,⟨211,1,true⟩],2623,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block98 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block99 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨61,1,true⟩,⟨211,1,true⟩],2623,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block98 (.nil))
       33 162 0x81601010700810400051201ad01001112019d01000b5301054101188d0401000500090601063d0103020700040d0e018a5415270c48010a00000043183b223f0c4201351206010c2000060101085301f504010300091d010a1501df0100061501de040200050d0100800302070017d7020900052101d6040200001903131f0708019a440a1812070c1300050801080100050b01030217cf040106003d0101000100
-      (by decide) ⟨1311, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block100 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨61,1,true⟩,⟨211,1,true⟩],2461,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block99 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block100 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨61,1,true⟩,⟨211,1,true⟩],2461,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block99 (.nil))
       34 132 0x1ad30200061f01053801051501c7040103000a2e011a9102000508011a900200096d0107670119d30200063701d201001037010a4a012f170a36421818600b0706010c0d0007440119b5020005080119b404020005000608010b210118fd020005080118fc04020000030203090005060104020700030200800302070b00400101000100
-      (by decide) ⟨1230, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block101 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨61,1,true⟩,⟨211,1,true⟩],2359,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block100 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block101 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨61,1,true⟩,⟨211,1,true⟩],2359,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block100 (.nil))
       29 159 0x302080000001c9d0800060d019c040200001c8f0208000512018e040203000942010530011c8104010000313e0a6018263f040e1a0a000000342b0206572d04144f0419180c0d0e23000e5a01f304010004001d08010c48013d1a1404154e1518182c1c1602190e000000221b5d5b02031805130501130c1f000b280103021b8d0401000700050e0106060103020700030200800302070b00360101000100
-      (by decide) ⟨1179, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block102 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨61,1,true⟩,⟨211,1,true⟩],2253,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block101 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block102 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨61,1,true⟩,⟨211,1,true⟩],2253,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block101 (.nil))
       29 127 0x81901010700811ea7020700051201a6040203000951010537011e83040104000813011de3020300052c01e201000649010c2e0118247101085c0c1109010a000c00052d01072f011db10200142f011ce5020300051201e4040200000302080800071e0103021cd50401000700090801030200800302070700360101000100
-      (by decide) ⟨1126, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block103 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨61,1,true⟩,⟨211,1,true⟩],2131,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block102 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block103 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨61,1,true⟩,⟨211,1,true⟩],2131,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block102 (.nil))
       32 181 0x30202000e4201000100061a01ef0411830400061a01f704030300087601052901d70410f1020100030210eb04030d000c3601080001070081000021910a00050d0121900402000020cd020000030220cc0402001200062601f7040100040005140106060103010005060104020700030200800302070b000534011f810401000003020302070018550f21056d3e2e18190a000000141624181d7f3a1a182a06010c27000b110103021edb04010600370101000100
-      (by decide) ⟨1065, rfl⟩ (by decide +kernel)
 end
 
 set_option maxRecDepth 32000 in
 set_option maxHeartbeats 0 in
 mutual
-  private theorem rankEightOnceFiveonlycomponent_67Block104 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨61,1,true⟩,⟨211,1,true⟩],2013,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block103 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block104 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨61,1,true⟩,⟨211,1,true⟩],2013,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block103 (.nil))
       29 163 0x30208001d24172a1f03090c0c30121e10210e13000901a70126c3020005250126c20413a3050005250113a102000e25010800000025fd0600053b0125fc0413850500053b0112fe04040400097f011d330123e1020000030223e00411f50c00064401f004040004000906010b080109300118180c640b3f2c2e0c010a0b000b2401030222d50411ad020100030211aa04030000030200800302071900340101000100
-      (by decide) ⟨1006, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block105 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨61,1,true⟩,⟨211,1,true⟩],1913,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block104 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block105 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨61,1,true⟩,⟨211,1,true⟩],1913,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block104 (.nil))
       27 191 0x1201bd0104020803000b56012b8b0415cf050005560115c50200110185010f7701302443012f29540f19041c0b0005100131450641010e4018482a06010c0000000011000a1c01ff0414930400067401ff0100062f01080100075101030227d704050b154b08060205090c05010d0309170804040114051b00054501eb04030004000b0e0106080100800302070003020800060c7c143207571206010a1500091e0126e7020000030226e60413c7020100030213b3040415002d0101000100
-      (by decide) ⟨956, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block106 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨61,1,true⟩,⟨211,1,true⟩],1833,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block105 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block106 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨61,1,true⟩,⟨211,1,true⟩],1833,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block105 (.nil))
       20 202 0x862010273110206100b2e1b3c08050c000e000622010302080300096c01030230b70418a50700057501189b040300000302080900065601f70100065601f6042e0312410a0806020c550a050e00054d01fb01000c72013a18185d06091809030c080a1b0f30191011000510015b230b500c0b1f5a07120a0b000d5c012fb702000525012fb60417dd0500062501db0404000400092d01080100052f012ef902000003022ef80417c3020100030217bc04040000030200801b000a060103020302070500260101000100
-      (by decide) ⟨916, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block107 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨61,1,true⟩,⟨211,1,true⟩],1749,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block106 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block107 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨61,1,true⟩,⟨211,1,true⟩],1749,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block106 (.nil))
       26 179 0x30202000622013cf7041ec305000522011ebb04030005000a019601096c0139bd041ceb0500061701de0403000038d9070005310138d8041caf05000531011cac040404000a5501105951661b4518060e050a0b0007250137f7020000030237f6041bfd0c00062401fb040400040015320136bd041ba305000532011b9e04030000030200800a00060601030207030005040103020803000b1b010302339d0419e3020100030219ce04031000270101000100
-      (by decide) ⟨874, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block108 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨61,1,true⟩,⟨211,1,true⟩],1637,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block107 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block108 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨61,1,true⟩,⟨211,1,true⟩],1637,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block107 (.nil))
       33 172 0x302008004000c2401528904298d050005670129840200062d011243014ebf042439091e0f22221a0a010a0501000302279f0403001800140e010b260106200106460142850421850500055b0121820403000003020080030207000302030207001818230847060a020c1d221a37010e23000512014a0558130d0f152a412b06010c0d0005080103020803000d22013df102000003023df0041eff02010003021ef804041500310101000100
-      (by decide) ⟨818, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block109 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨61,1,true⟩,⟨211,1,true⟩],1545,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block108 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block109 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨61,1,true⟩,⟨211,1,true⟩],1545,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block108 (.nil))
       30 146 0x30203020705001501990101818302000003020181820440c70e0005200140c10404040012200177bb043b04000674013bdd04030005001154016bdb0435f30500052c0135ed0200162c0103020080040006280165990432d1050005280132cc04030005000c0801800302070003020000000003025fc1042fe102010003022fe004030000030204020722003a0101000100
-      (by decide) ⟨772, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block110 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨61,1,true⟩,⟨211,1,true⟩],1447,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block109 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block110 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨61,1,true⟩,⟨211,1,true⟩],1447,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block109 (.nil))
       29 238 0x302000007fb9b020808100848080808282c04010c050005030207fb991d0005240103fdcd030010620105e6eb02000bad030205e6e80c00061c01f3b50200081c0104c9b502000bb3030204c9b20c0005220102a4da030008019f01039cd302197002070405000bbf0302039cd1041300052301cea904040400132301bfe504019ffd06000623019ff20403000500113901029fe704018ffb0700053801018ff304030006000508010e0e01070801800302070400051901051d01abbf0455e30500051d0155df0403000003020000019aa70200000302019aa6044d9b02010003024d9304042100350101000100
-      (by decide) ⟨723, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block111 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨61,1,true⟩,⟨211,2,false⟩],2779,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.nil)
+  private theorem rankEightOnceFiveonlycomponent_67Block111 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨61,1,true⟩,⟨211,2,false⟩],2779,2⟩ :=
+    cnl
       41 98 0x72e01c90401000018c30700060801c2040200060701bb0100061201ba01000b3001050d0118810401000017fb0800061101fa010008110117d9020300051401d804020000030207000a1201030217b7040100000302030203020e004f0101000100
-      (by decide) ⟨1389, rfl⟩ (by decide +kernel)
 end
 
 set_option maxRecDepth 32000 in
 set_option maxHeartbeats 0 in
 mutual
-  private theorem rankEightOnceFiveonlycomponent_67Block112 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨61,1,true⟩,⟨211,2,false⟩],2661,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block111 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block112 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨61,1,true⟩,⟨211,2,false⟩],2661,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block111 (.nil))
       36 132 0x30201a61e7a431d28042418090a0e000c3701f101000a600119d70200064101d6040203000624013c30084b0c41102013511c1010010e0f00050101071001bb010008290100000200050d01b30401000019ab0700060c01aa0100051f0105130119990401000003020302030218e90e0005080118e80402000003020800450101000100
-      (by decide) ⟨1330, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block113 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨61,1,true⟩,⟨211,2,false⟩],2459,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block112 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block113 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨61,1,true⟩,⟨211,2,false⟩],2459,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block112 (.nil))
       42 112 0x3021ced0400060d01ec040200001cdf0700060801de0402000607019f01000508011c9e0200051a01073201051001d50100081001040100050e011bb3040100000600091201f1010006120104020302030500060f0197040103000507018502000003021a8404020a00510101000100
-      (by decide) ⟨1229, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block114 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨61,1,true⟩,⟨211,2,false⟩],2309,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block113 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block114 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨61,1,true⟩,⟨211,2,false⟩],2309,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block113 (.nil))
       40 103 0x302208b0400050801208a04020400061801050a01af04010300061b011f9d02000835011edb0200061601da040200081a01c90100060c01050e01b90401000005000818011ea904010000060008020108100103021db104010000030203020c004d0101000100
-      (by decide) ⟨1154, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block115 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨61,1,true⟩,⟨211,2,false⟩],2139,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block114 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block115 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨61,1,true⟩,⟨211,2,false⟩],2139,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block114 (.nil))
       39 133 0x30225a3040005080125a2040300060701cd010005170124cc040200000600050d01f904010000239307000508012392020006210103020402030500050f01228304010400050701d70100060801d604020006070197010005080121960200070f01ed0100060801ec040200060701c5010005080120c404020000030208004b0101000100
-      (by decide) ⟨1069, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block116 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨61,1,true⟩,⟨211,2,false⟩],1995,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block115 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block116 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨61,1,true⟩,⟨211,2,false⟩],1995,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block115 (.nil))
       40 119 0x62f012bd30200060d01d2040200002ba507000508012ba4040300060701cd01000508012acc0200082f01071601074701030227e9040100000800060201030226bf040005080126be040300051e0103024a01d6230809044040201a26010c100007120125c1020000030225c004020b00490101000100
-      (by decide) ⟨997, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block117 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨61,1,true⟩,⟨211,2,false⟩],1833,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block116 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block117 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨61,1,true⟩,⟨211,2,false⟩],1833,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block116 (.nil))
       36 118 0x65401389d0200063101000037c5040005080137c40200062f016b210b15403c0402320d0a0b00090101050801ef040103000507019d0100050801369c040300050c01071201051501319304010000060006020103022d950400050d012d94040200002ce302000003022ce204021100450101000100
-      (by decide) ⟨916, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block118 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨61,1,true⟩,⟨211,2,false⟩],1667,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block117 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block118 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨61,1,true⟩,⟨211,2,false⟩],1667,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block117 (.nil))
       42 141 0x302659f0400050801659e040200000600080201062a0151b7040104000650014b990200050d014b980402000049e7080005080149e6020005320105190144e50401040006400143d504010400050701cb0100050d0142ca0402000040c5080005080140c404020000030203021304201c046818760a20350c0c17000b110103023c83040106004b0101000100
-      (by decide) ⟨833, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block119 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨61,1,true⟩,⟨211,2,false⟩],1511,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block118 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block119 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨61,1,true⟩,⟨211,2,false⟩],1511,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block118 (.nil))
       43 108 0x302030202d0dd020800050b01d0dc040300056a0103020294a30500061101092d01ccc304010400060801c10100060d01b5c0040200000600070f019bd902000d0f018eb90200051d01070f010183b70401000004020302000003026ba10401000003021700530101000100
-      (by decide) ⟨755, rfl⟩ (by decide +kernel)
 end
 
 set_option maxRecDepth 32000 in
 set_option maxHeartbeats 0 in
 mutual
-  private theorem rankEightOnceFiveonlycomponent_67Block120 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨61,1,true⟩,⟨193,1,true⟩],7579,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.nil)
+  private theorem rankEightOnceFiveonlycomponent_67Block120 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨61,1,true⟩,⟨193,1,true⟩],7579,2⟩ :=
+    cnl
       37 115 0x1642013db90200061f01b801000c1f01050d01a5040100003d9307000508013d9202000b3601112e01053001e70100060d01e6040200003ce10700062301e00402000400050e010606010302070003020080030207003cc3020f00050a01c204020000000003023cbb04010d00470101000100
-      (by decide) ⟨3789, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block121 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨61,1,true⟩,⟨193,1,true⟩],7453,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block120 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block121 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨61,1,true⟩,⟨193,1,true⟩],7453,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block120 (.nil))
       36 125 0x92701d90100062701d80402000400062f01c3040103001254013eb70200063701b601000c3701052501a10401000003020700122f01010700813e8106000508013e8004020005000508010b0e0107250103020080030207000800050d01e5040100003dd907000508013dd80402000003020302070b00440101000100
-      (by decide) ⟨3726, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block122 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨61,1,true⟩,⟨193,1,true⟩],7245,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block121 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block122 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨61,1,true⟩,⟨193,1,true⟩],7245,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block121 (.nil))
       33 141 0x708010f5001550c0c3857013a3e18190a0b0007019601409d0203000512019c04020004000d3101408d04010000010700813fff0c00063301fe040203000c50010b4a01063001d90100063001030207003fa70600061301a6040200050b01080000003f91020700050a019004020000000003023f890401000e000908010302008003020707003e0101000100
-      (by decide) ⟨3622, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block123 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨61,1,true⟩,⟨193,1,true⟩],7071,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block122 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block123 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨61,1,true⟩,⟨193,1,true⟩],7071,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block122 (.nil))
       36 126 0xf0801104201084f01fd0100061f01fc01000c1f01050d01d30401000041bb0700061d01ba01000b3d0105350105130193010006130192010006200103020700418b0600060d018a040200004183070005080141820403000517010080030207000302040207000107008140e3020000030240e204021b00450101000100
-      (by decide) ⟨3535, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block124 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨61,1,true⟩,⟨193,1,true⟩],6951,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block123 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block124 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨61,1,true⟩,⟨193,1,true⟩],6951,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block123 (.nil))
       33 155 0x83a011107100205233e0b3d1830010c0d00050801080100084a01f504010004000c06010f48013003271d1f5412510f0609100c000000481223030a391515191a18310c1d00070101070a01c7040100000500052301bd040103000c23010c1b0143910200050801439004030005130103020700030200800302070042e50e00060d01e40402000042d3020000030242d2040210003f0101000100
-      (by decide) ⟨3475, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block125 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨61,1,true⟩,⟨193,1,true⟩],6793,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block124 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block125 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨61,1,true⟩,⟨193,1,true⟩],6793,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block124 (.nil))
       34 132 0x307103d49021030481008010c0d000701ad01468b0200050801468a02000d1501d70100061501d601000c150145cd0200063501cc0402000400050e011444010b3e01051101458702000511014586040200000107008144f30c0005080144f20402000003020800060e0104010015080100800302070003020302070b00400101000100
-      (by decide) ⟨3396, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block126 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨61,1,true⟩,⟨193,1,true⟩],6639,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block125 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block126 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨61,1,true⟩,⟨193,1,true⟩],6639,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block125 (.nil))
       33 126 0xd7501061701fb0401000047e50700061f01e4040200000500051501d901000c6c0147c30200062b01c2040203000a57015517012e0b270b19214b240b01010e0f0007590147ad020005080147ac04020005000b14010c060103020703000e1201bf01000e12010302469f04010000030200800302070f003e0101000100
-      (by decide) ⟨3319, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block127 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨61,1,true⟩,⟨193,1,true⟩],6475,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block126 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block127 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨61,1,true⟩,⟨193,1,true⟩],6475,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block126 (.nil))
       34 174 0x51d01eb040103001255014a8502000523014a84040200000212662421180e131203210606010e15000701990149df0200061501de01000c150149d3020300051e01d204020004000508010c2201010700810000030249ad0401000d0009060103020700030200800302070048e50e00061301e40402030008230148cd020300052001cc0402000001082544193e285c280606010c1200050801080100050b01030248a9040106003d0101000100
-      (by decide) ⟨3237, rfl⟩ (by decide +kernel)
 end
 
 set_option maxRecDepth 32000 in
 set_option maxHeartbeats 0 in
 mutual
-  private theorem rankEightOnceFiveonlycomponent_67Block128 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨61,1,true⟩,⟨193,1,true⟩],6329,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block127 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block128 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨61,1,true⟩,⟨193,1,true⟩],6329,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block127 (.nil))
       33 148 0x821014db902000508014db802000974010e4101061f01fd01000529013f200d01930c69050d220a0b0005080108000200070a01ef040100000500052d01e104010300072d01093701331b0c2411730e522a070a0b000747014ca902000508014ca80402000003020800091201e301000b1c01060a01ad04010000000003024b85040100000302008003020716003e0101000100
-      (by decide) ⟨3164, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block129 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨61,1,true⟩,⟨193,1,true⟩],6201,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block128 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block129 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨61,1,true⟩,⟨193,1,true⟩],6201,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block128 (.nil))
       34 115 0x92601fd0100061101fc04020000010700814fed0b00061501ec01000c50014fcd02000508014fcc0200063b010402070300134f0106270108000000000500062701dd040100004ecf020800051a01ce040200040013220103024e910401000700110801030200800302070700420101000100
-      (by decide) ⟨3100, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block130 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨61,1,true⟩,⟨193,1,true⟩],6049,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block129 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block130 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨61,1,true⟩,⟨193,1,true⟩],6049,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block129 (.nil))
       33 136 0x72901060a019d04010300065401538b0401000052f90800061501f801000c150152d5020005080152d4040204000f6601061a01fb01000b1a01063601083401d701000c340151a5020300051f01a4040200000c011b2917190197062a010a11000508010801000520010302518104010000030200800c000a0601030203020705003e0101000100
-      (by decide) ⟨3024, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block131 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨61,1,true⟩,⟨193,1,true⟩],5871,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block130 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block131 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨61,1,true⟩,⟨193,1,true⟩],5871,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block130 (.nil))
       33 108 0x91c01055101588f040100050012290100000056f9050005080156f802000869010e0e010302070300151a0154db04010400093901093101051f01fb040100001110552531246c0351010a1000071b0153e9020005080153e804020000030200800302070d003e0101000100
-      (by decide) ⟨2935, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block132 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨61,1,true⟩,⟨193,1,true⟩],5781,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block131 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block132 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨61,1,true⟩,⟨193,1,true⟩],5781,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block131 (.nil))
       30 142 0x836015aeb02000501a1015aea040e17090b0b015c01260130110c05010003022db50404001a000906010b4701060e01f30100062d01071f01db040100001301ce101a042d12072c0612070c130005010106240159ad02000b24010b1c01040100061601000100051d01e90401000400090801030200800302070058bd020000030258bc04021300390101000100
-      (by decide) ⟨2890, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block133 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨61,1,true⟩,⟨193,1,true⟩],5655,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block132 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block133 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨61,1,true⟩,⟨193,1,true⟩],5655,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block132 (.nil))
       31 242 0xb019101051c015fa5042fd50500064001d2040303000a4001052401b7041d2b18311f01270607160d0808010e0512000517019b040300005e9d07000531015e9c042f9505000531012f8e02000c310114221c2052642408031c0a000859015de702000527015de6042ef70500062701f301000b2701091f015ccb0200063401ca042ea70400063401a501000634010080030207000c3b2518018411046f0b0e0a12000933015cb102000533015cb0042ea305000533012e9804040000030203020700305808274f021815144f18010c1900091e015b9b02000003025b9a042dcf02010003022dcd04041500350101000100
-      (by decide) ⟨2827, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block134 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨61,1,true⟩,⟨193,1,true⟩],5523,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block133 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block134 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨61,1,true⟩,⟨193,1,true⟩],5523,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block133 (.nil))
       28 218 0x30264bb0432b10900053501329d02000c019a014318019b1d1d031812010f070601010e00000013000a3601639b0431d10500063601cd01000a3601187813030e34400b1105010103030e0f00060a0105750106710162dd0431b3020600052f01ae01000a71013316170d100875010e5430190c0d0007690162a102002bcd0302629f0401000302319011000b1c0105260160cf0430b5050005260130a7020006260100800302070500071e0104020000000003025fdd042ff302010003022fee0403000003020302070003020402072300340101000100
-      (by decide) ⟨2761, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block135 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨61,1,true⟩,⟨193,1,true⟩],5419,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block134 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block135 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨61,1,true⟩,⟨193,1,true⟩],5419,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block134 (.nil))
       27 221 0x3020000000069ad0800052d0169ac0434e90500062d01d60404000018183c042a09050c0327214f02010e140007490168e3020300054801e20434b50400064801b10404000068bf02002abd030268bd0410000533019f040303000c6e015e0180140e290b3008121f0a0c000b019401030268990434910700056201348c04030000030208000b08010c2d010066c7030005310166c604180e150189070d270804010a050100030233a3160014270165bf020000030265be0432f9020100030232df04040016000b080100800302070003020402070b00320101000100
-      (by decide) ⟨2709, rfl⟩ (by decide +kernel)
 end
 
 set_option maxRecDepth 32000 in
 set_option maxHeartbeats 0 in
 mutual
-  private theorem rankEightOnceFiveonlycomponent_67Block136 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨61,1,true⟩,⟨193,1,true⟩],5273,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block135 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block136 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨61,1,true⟩,⟨193,1,true⟩],5273,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block135 (.nil))
       34 105 0xc2a010e7e0170d50438ab050005380138aa04030005001b46010922010546016cff0436c1050005460136bf04030005000b0e01100801070e0180030207040007200103020200061d01030269d10434e9020100030234e80403000003020302071700400101000100
-      (by decide) ⟨2636, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block137 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨61,1,true⟩,⟨193,1,true⟩],5121,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block136 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block137 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨61,1,true⟩,⟨193,1,true⟩],5121,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block136 (.nil))
       27 207 0x70801085001077e0177f3020028af030277f1040b00052d01f904030004000701bd011a01a60e151e13181202050a0000000f000822017789043bc505000522013bc4040304000a5301040200000400071401ef043afb0400061401f70403000000000302758b043acb0e00051d013ac50403000003020800053501f90100063501f8043a890400063501fc01000c3501780828175001186c040701010c0d00092d0173c9020000030273c80439f3020100030239e404040000030200800302070003020302072400340101000100
-      (by decide) ⟨2560, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block138 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨61,1,true⟩,⟨193,1,true⟩],5011,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block137 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block138 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨61,1,true⟩,⟨193,1,true⟩],5011,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block137 (.nil))
       31 233 0x51b01848d04428d0500051b0142860403000500062b01055c010183850441c30600052d0141c204030400182d017ec702000570017ec6043fa50500052e013fa30404000500050801070e01800100060601030207030005018201054201d7043eb90400064201ab0403000062380430241a0f1c290a180111000613010532080808018e020c4e092d190c0e000b66017c9d02000517017c9c043e8f05000517013e8e040400007be3020900052f01e2043df70400062f01f104040000252501018b0d4c2314110d0a1100070c010a1a0103027ba9043ddd02010003023dd404031000330101000100
-      (by decide) ⟨2505, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block139 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨61,1,true⟩,⟨193,1,true⟩],4911,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block138 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block139 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨61,1,true⟩,⟨193,1,true⟩],4911,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block138 (.nil))
       30 174 0x1001cd01040200000005000623018bc50445e5050005230145e2020009590109019401061901dd0444f30400061901ee040300000189930800065a0189920444cb0500051d0144c9040404000a1d01053d0187fd0444830500063d01fe04030004000b4901081058023001050c041c1c0a0e1a2807101100093d010186a502000003020186a404439502010003024392040400000302041c000506010c0801030200800302070700380101000100
-      (by decide) ⟨2455, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block140 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨61,1,true⟩,⟨193,1,true⟩],4787,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block139 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block140 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨61,1,true⟩,⟨193,1,true⟩],4787,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block139 (.nil))
       29 223 0x63701560365023225030519040b0a0c00000010000801c8010901c4019ccb044eb505000544014ea504030005000b6901085b0100000200056d019afd020025c10302019afb0b000534014dbe040304000701800199b1044cd902010003024cd80403000f00092b0101978d020025df030201978b04010003024bc604030016000906010f0801800302070400072a01018edb020400062601da0445051109020c0907103c04210c0f00062801ad04040000030207000624010302018e8704172201021d071016091a07100e030e0501000302478304031e00330101000100
-      (by decide) ⟨2393, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block141 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨61,1,true⟩,⟨193,1,true⟩],4645,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block140 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block141 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨61,1,true⟩,⟨193,1,true⟩],4645,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block140 (.nil))
       32 167 0x5018701061d01b2e50200061d01b2e40459b30500051d0159b20404040006018c0101b1d50300064701b1d40458f7050005470158ea0200064701040100170801142f0101a6a90300064b01a6a804539b0500054b0153940200064b010c080103020080030207006d264f150618181701101f320c15000507010302020008260101a0eb020000030201a0ea0450bd020100030250b50404000003020302071e003a0101000100
-      (by decide) ⟨2322, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block142 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨61,1,true⟩,⟨193,1,true⟩],4515,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block141 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block142 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨61,1,true⟩,⟨193,1,true⟩],4515,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block141 (.nil))
       29 201 0xd6d01d0e50200062f01d0e40468b70500052f0168b204040005000c06010c6101c6810200063e01c6800463910500051901638002000d6701c4c90462a7050005250162a4020008018601092301bf89020300054201bf88045fcf05000542015fc4040404000c420101bcbb02190d0e02040106050023fb030201bcb904010003025e9d0404001e000a1f01b8d7045cad0500051f015cab0200061f0103020700030200000000030201b58b045ac902010003025ac504030000030200800302072400360101000100
-      (by decide) ⟨2257, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block143 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨61,1,true⟩,⟨193,1,true⟩],4365,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block142 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block143 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨61,1,true⟩,⟨193,1,true⟩],4365,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block142 (.nil))
       32 158 0x121601136e010a2401efc3040c13045808100b0e1601071a0c050100030277e117000d1901e8fd0474cb050005190174be0403000500053701053b01e6f10473bb0500053b0173b804030005001008010b2b01092501db99020000030201db98046dcd02010003026dcc0404000003020080030207000302000001d4910200239b030201d48f04010003026a8804030000030203020740003c0101000100
-      (by decide) ⟨2182, rfl⟩ (by decide +kernel)
 end
 
 set_option maxRecDepth 32000 in
 set_option maxHeartbeats 0 in
 mutual
-  private theorem rankEightOnceFiveonlycomponent_67Block144 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨61,1,true⟩,⟨193,1,true⟩],4233,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block143 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block144 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨61,1,true⟩,⟨193,1,true⟩],4233,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block143 (.nil))
       31 214 0x3020200094701d3a10401a9d10600064701a9d002000828010c450102c59b020021a5030202c599040d00051f01a2cd02000b6301062901bcc304019ea506000629019ea102000629010302070300123e01accd040196b10600061b0196a604030005000a23019b8504018dc706000623018dc2020010230105270194d104018aab06000627018aa804030400052701800302070400061f018bcf0200061f018bce040185f10600061f0185e704040000030200000288e102000003020288e0040184c302010003020184b004042300390101000100
-      (by decide) ⟨2116, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block145 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨61,1,true⟩,⟨193,1,true⟩],4075,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block144 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block145 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨61,1,true⟩,⟨193,1,true⟩],4075,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block144 (.nil))
       35 194 0xe018b01049ee702001ffd0302049ee50c00051e01028fb30403000600086d01f9a10200208f030203f99f0b00064701fcd0020010019a0103d8eb0401ecbd0700067b01ecb502000928010c4c01b3f7020020b9030203b3f50b00062601d9fb04030005000b2c0105260194d9020020d103020394d7040c00052d01caac0200062d010401000a08010e1f01e89d0401b4910600061f01b48e0403000003020080030207000000030202ddb30401aedf020100030201aed904032300430101000100
-      (by decide) ⟨2037, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block146 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨61,1,true⟩,⟨193,1,true⟩],3919,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block145 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block146 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨61,1,true⟩,⟨193,1,true⟩],3919,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block145 (.nil))
       35 247 0x3021199f104001ecf03021199d5100005250108ccf804030006000f71010e8dcd02003d03020e8dcb0b000520010786e6040300000bfbcf02000003020bfbce04001ee703020bfbc01b0005240105fde7040405000624010601b40103020999c104001eff03020999b80e0005420104cce00300085a01081a010f0601067601093801068be102001fb50302068bdc0c000518010385f00403000005eff902001fbb030205eff61300062001f7fc02000638010080030207000592d902001fd303020592d71200061801c9ac0403000004ff8502001fd9030204ff82040100030202bfc20403000003020302072300420101000100
-      (by decide) ⟨1959, rfl⟩ (by decide +kernel)
 
   private theorem rankEightOnceFiveonlycomponent_67Block147 (hcut06 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,false⟩,⟨13,1,true⟩,⟨61,1,false⟩],213,3⟩ : Box).ClosedBelow (10 ^ 21)) : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,false⟩,⟨13,1,true⟩,⟨61,1,false⟩],195,3⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons hcut06 (.cons rankEightOnceFiveonlycomponent_67Block110 (.cons rankEightOnceFiveonlycomponent_67Block119 (.nil))))
+    checkRankNineCofactorBlock_closes (.cons hcut06 (.cons rankEightOnceFiveonlycomponent_67Block110 (.cons rankEightOnceFiveonlycomponent_67Block119 (.nil))))
       22 138 0x62301062d0149e0de2ea10082070008019d01071001062001820302030206000302060a0007650104d0d524ac008203020900075201051d011db595040edae50700051d010edaca04030500060801f502000003020cdef40406afbd020100030206afba04041700061c0117010107060103020302070000000009000b0e0103020303000a0101000100
-      (by decide) ⟨97, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block148 : (⟨[⟨3,1,true⟩,⟨5,2,false⟩,⟨11,1,true⟩,⟨13,1,false⟩,⟨61,1,false⟩],127,3⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.nil)
+  private theorem rankEightOnceFiveonlycomponent_67Block148 : Qq ⟨[⟨3,1,true⟩,⟨5,2,false⟩,⟨11,1,true⟩,⟨13,1,false⟩,⟨61,1,false⟩],127,3⟩ :=
+    cnl
       36 51 0x44b9f2a3a15ed984048ea40203008910001326010e92c184bd32a8d702fede020300890f0014020103020200450101000100
-      (by decide) ⟨63, rfl⟩ (by decide +kernel)
 
   private theorem rankEightOnceFiveonlycomponent_67Block149 (hcut06 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,false⟩,⟨13,1,true⟩,⟨61,1,false⟩],213,3⟩ : Box).ClosedBelow (10 ^ 21)) : (⟨[⟨3,1,true⟩,⟨5,2,false⟩,⟨11,1,false⟩,⟨13,1,false⟩,⟨61,1,false⟩],99,3⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block148 (.cons (rankEightOnceFiveonlycomponent_67Block147 hcut06) (.cons rankEightOnceFiveonlycomponent_67Block146 (.nil))))
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block148 (.cons (rankEightOnceFiveonlycomponent_67Block147 hcut06) (.cons rankEightOnceFiveonlycomponent_67Block146 (.nil))))
       34 136 0x171001081c010801a001091401030206030005018e01030206000000000700055e01000000004de5f702000b03024de50e0006370126f202000d370126cff502003d030226cff30b0005180113a7fa040300001689f7020001c103021689f504010003020b84fb04030000030200800302070003020302072c001f22010302030300200101000100
-      (by decide) ⟨49, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block150 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,false⟩,⟨13,1,true⟩,⟨59,2,true⟩],663,3⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.nil)
+  private theorem rankEightOnceFiveonlycomponent_67Block150 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,false⟩,⟨13,1,true⟩,⟨59,2,true⟩],663,3⟩ :=
+    cnl
       32 204 0x7b9e191eb01fdf6a3b503bdf4cb810302d9882adc1500083f011cfeedaab3cb0d96e09ef4c502d1aceccac1033ce21280020300891b00083201049ba3b1f13cdcfddf03a1e9b6b30302c4c92a9414000e0183010302030004000c750105c399f59f07ee8392a906ced3f4fd0302a29f28f7150008130101b8bc91ef01029eab28e20b000c3d0102f6a7a48d07cbd8a8e304fb98b5c7030294c628b81500081c0104bee3c9cf0285a1d08134a0a9cd030290f528a3020300890302031b0005040103020603003c0101000100
-      (by decide) ⟨331, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block151 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,false⟩,⟨13,1,true⟩,⟨59,2,true⟩],589,3⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block150 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block151 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,false⟩,⟨13,1,true⟩,⟨59,2,true⟩],589,3⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block150 (.nil))
       26 508 0x6b9a9a696eb19ecafd0e6c511e2f9b38799035aa814c717000903dc01e5dba3dbe304d2f0fe9ea91ad38be1a1e503589c14ad16000801da0102fcf5c8c305decd9ab505a4a5ece90303aefc2d9a15000703c901f8eba1ef93058696f8c49501819e988dd1030397b3b603f1a419000a3e01068df2d3bd05a7b88bb302ba8db3d70303a6c42cfd150007019001c490dcb2d503fe81b38e9b6680a3e99f03038fb6cb03eee918000b018501ddddffa702e59285d10697aab5bd03039fd72ce114000701e201cdc9fbfaff04c0d1f8dab973a9fec5a5030388f9fb03ecb218000a470103af9df99bcf0df7d1f8d1d109cdf5fc96a90350dd13e11700080185014ca5dbe7010392c22cc50a0006330101a8d5cd85ef0102fcc1a303ea800e000a3e0104d3c6e6b5048ba9a09b03db95c6df030384da2c8f150006400105f6aef8dcad529d97eee304d1f4c8fee70302efb9d203e5a819000a5e01239c9da0ce8702cfe1bd85f91dfcdaa6c29503488013821700085e01078fb891c101f2d7a18f03aa89cfa30302f9f52bda150006410102cad78ab1b906dfc7aaaaf704b4ffdd93eb0302e59fec03e0e2020300890000030203000dc7a7d4c6d724ecbaa8c8950eefb1fab4d50345cc12eb020300893f000b06010203020600039eda909f05cddbe4a10797dcf1cd0302e1b62b8d020300890302032100300101000100
-      (by decide) ⟨294, rfl⟩ (by decide +kernel)
 end
 
 set_option maxRecDepth 32000 in
 set_option maxHeartbeats 0 in
 mutual
-  private theorem rankEightOnceFiveonlycomponent_67Block152 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,false⟩,⟨13,1,true⟩,⟨59,2,true⟩],489,3⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block151 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block152 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,false⟩,⟨13,1,true⟩,⟨59,2,true⟩],489,3⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block151 (.nil))
       28 440 0xac5f6a2b1af6ed8afd88908e8c5c3819d03019e9118ea17000a4c010a02d7010dd0fd88c8fb069995f8a195019ed19886d103018cf717f9180008200111a4f3f983cf10da9cb6add1089ab8aac1a90301868017b318000a02910104cb04b20082030251ff0885008203020300030204998dbae79102bcd7a2b8af05bddbcadee303048da3a004958a2e000a3e010188d9a8c701cec893990485f6c6ad030493a42f140007019c0111c283dfdf019e8488f9c1048eeb99d9d50303f69da1048c9119000a3e010580ecddb148a0c9af03f0abcad3030484822fb1140006410104b1f0debcf9039790edc39704c691f1cfdb0303e7e6d30489a01a000a019f0115bcaa8cfdbf16b2ecf0f9a504bdafb098a1036cf415f11700093c01d286fda3eb01d3ebf390a52aaf9783a10369bd15d31500081e010aa8f3dbaec704d8b4ccb889788ac2beb50366f315b6160008630103020302060004ac9ca4d303e3ee85e503b3cf9bf10303d0982e911b00074001b0fff3ce9b02f3aec097f54aa2f39eb10303b6e78e03fbc20203008900000302030012d4ebaba9c310f3d5ba8af10fddc6eecbe5035d8d14e2020300890302064000340101000100
-      (by decide) ⟨244, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block153 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨59,2,true⟩,⟨409,1,true⟩],799,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.nil)
+  private theorem rankEightOnceFiveonlycomponent_67Block153 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨59,2,true⟩,⟨409,1,true⟩],799,2⟩ :=
+    cnl
       33 106 0x63e01052601bb01000c018a01721227775c5201a60d080a000701850108a7020005080108a602001b2301f90100062301f8010011230109150107d9020300051e01d8040203000c1e010c1801030207b5040100000302008003020700030203020715003e0101000100
-      (by decide) ⟨399, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block154 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨59,2,true⟩,⟨409,1,true⟩],685,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block153 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block154 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨59,2,true⟩,⟨409,1,true⟩],685,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block153 (.nil))
       32 142 0xd01835d6c572714200224480c000f019a010b8102001163010f550109ef0200063001ee04020004000f4201170192561c052309161e3024250c0e00075c0109bd020300050a01bc0402030006370109ad020008370106060103020703000929010c1901ab1730434e48682206010c0e00060801051401030208e904010000030200800302070f003c0101000100
-      (by decide) ⟨342, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block155 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨59,2,true⟩,⟨409,1,true⟩],609,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block154 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block155 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨59,2,true⟩,⟨409,1,true⟩],609,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block154 (.nil))
       25 147 0xc01a3010eef040104001059011f265b34050c0c01b43c0606010c0e00090196010dd502000508010dd402000e2701080100093f01064e010cff020300053801fe040203000c4a01064401030207002a327203130222226e2405440c0012000614010107008104000612010c910200061201080100071e0103020bd304010007000908010302008003020707002e0101000100
-      (by decide) ⟨304, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block156 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨59,2,true⟩,⟨409,1,true⟩],505,2⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block155 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block156 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,true⟩,⟨13,1,true⟩,⟨59,2,true⟩,⟨409,1,true⟩],505,2⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block155 (.nil))
       29 140 0xf47010918011feb040ff702010003020ff504030e00060e010000030219a5040108000511010017df030005080117de02001e4201030207001f44201101bc50095b3c0606010c120009510112b7020005080112b6040200050013080100800302070003020809000713010fed020300050e01ec0402000001070081000003020fab04011100370101000100
-      (by decide) ⟨252, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block157 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,false⟩,⟨13,1,true⟩,⟨59,2,true⟩],411,3⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block152 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block157 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,false⟩,⟨13,1,true⟩,⟨59,2,true⟩],411,3⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block152 (.nil))
       26 469 0x601a00104b5d7cec97191c2f50206e2bb368102041100056101a49adae1c701f9d5a5889903b3c2b9caad0306929fa504d29419000c5f0110b4dbd69db304b7a08cd2a507c69bbcf8e90301ecc11ca418000902da01d1959dc303badeb3ad01d7e1bf910306bb8c35a114000648010293dedde2837dab87db8d1988ceabe903068def9304c9ee1800060185010601830103020302060001f69dea96c310efa987d4c503afeeceaac10301d7f21bc21e00081f0109969cdbe1b30495dec0fddd6adfd9e5f90301cebd1b931700085d015f91cbab0399b0b1f504eaefcbd10305eaa233eb14000701d601adebc6bcd304caa28885fd038c9ed4b5a90305c1ba9404baa319000a58010ab2e2a0caf704dcf2bdadd978fda5efc50301c1ab1ab8170008590102b7d3e5833eaaade70205d79033c002041100057e01bf9f8ed385019795949eab04d3c1fbc4ef0305afaef004b6c802031b0008780106b18e94c4fb089df4a19b9909bbe2feffad0301b68d1a8d1800082001069ad7eb979313d39581daf90885c6d8b4890301aaa019b91800061c01060003afcde0e50489a48eeb68a0e9af030591c0329c02030089030201cfe7a1e4b302d2e999ba970204edc6a804a8b702040089000003020339002e0101000100
-      (by decide) ⟨205, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block158 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,false⟩,⟨13,1,true⟩,⟨59,2,true⟩],369,3⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block157 (.cons rankEightOnceFiveonlycomponent_67Block156 (.nil)))
+  private theorem rankEightOnceFiveonlycomponent_67Block158 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,false⟩,⟨13,1,true⟩,⟨59,2,true⟩],369,3⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block157 (.cons rankEightOnceFiveonlycomponent_67Block156 (.nil)))
       31 272 0x3020402060022eeacb70108bb8e38f610000637016cd4eeee8f0105f0d6e104f29b0d000c790108b9f5cbc69f0584efbdbbcd0bc494faffb90302cdb11fea1800081f010ab4a79d92b704ddcc81ce99798f99f6850302bcd51fab1700075a010601b401820302048fa90bd700820302030003027ef8a4fcc703f2bfbf84c902d691c684a5030680dbe604e3ed020300892d0008019a01068dd2afc5d70da1d6af809908b5ec97aedd0302a1a01eb31800061201060026e59ddd010795b736e602030089030212000708010b2e0100004af302000003024af2041338190a19150235133e0a010c050100030225b9040400000302008028000a0601030203020705001d200103020303001c0101000100
-      (by decide) ⟨184, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block159 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,false⟩,⟨13,1,true⟩,⟨59,2,true⟩],285,3⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block158 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block159 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,false⟩,⟨13,1,true⟩,⟨59,2,true⟩],285,3⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block158 (.nil))
       26 294 0x93d0183e40da00400063d010601c2010402060008c2eea1f2ff04d4ecd1a0cd07f098d3d9b90304f4b227991c00105b0102ccb717ca05000901e801d2a9979ad301e281c882e501ecbcbdf2f1030594b4a905b118000d5b0106f993e3d7e705cefa90abb504ddbeae8de90304bbf826ba180011018d018bbf12d8040008018d0102d69ac1b3d101c9c1b5f1ef03bce2dfb2a30305bcbea9059e8a1a000b018c010d060103020302060006b3aaefe3bf06fcdcf3d6e103d0dafae8990303a9a022c41e0008200101bccef1efe705f6b08d86950197d6b5e7d10303929921fa020300890302061f00050101050901e2fc0de7008203020300030201d8da89f4a502e19debda8b46d2e2abcf0305ecc6e904fcaf020300890000000003020330002c0101000100
-      (by decide) ⟨142, rfl⟩ (by decide +kernel)
 end
 
 set_option maxRecDepth 32000 in
 set_option maxHeartbeats 0 in
 mutual
-  private theorem rankEightOnceFiveonlycomponent_67Block160 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,false⟩,⟨13,1,true⟩,⟨59,2,true⟩],229,3⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block159 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block160 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,false⟩,⟨13,1,true⟩,⟨59,2,true⟩],229,3⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block159 (.nil))
       24 240 0x100055f0141f0fb4182008207000a01900167f934a80400090d0186d526cc008206000701bf018fcc23c400820600091301b69d19e5040009130105510101c8ff16ac050005018c01110a01030206030007780161f943a80400053101c6b7d2d58501f0e99286eb018380f8efef0303f3f79605e4c71900083101064401018cf83eec0500052e0184d7c1d8d702a39dbe9ca9038cf6e6c9b5030493e19805dcbf1900104801051a01f88f0f9000820302030003020600030201b4b7308b008203020197abd69ca101badf90afff01d2ac8cbd930304b0bdb605d4d702030089000000000302033e00280101000100
-      (by decide) ⟨114, rfl⟩ (by decide +kernel)
 
   private theorem rankEightOnceFiveonlycomponent_67Block161 (hcut03 : (⟨[⟨3,1,true⟩,⟨5,2,false⟩,⟨11,1,false⟩,⟨13,1,false⟩],75,4⟩ : Box).ClosedBelow (10 ^ 21)) (hcut04 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,false⟩,⟨13,1,false⟩,⟨73,1,false⟩],129,3⟩ : Box).ClosedBelow (10 ^ 21)) (hcut05 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,false⟩,⟨13,1,false⟩,⟨67,1,false⟩],153,3⟩ : Box).ClosedBelow (10 ^ 21)) (hcut06 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,false⟩,⟨13,1,true⟩,⟨61,1,false⟩],213,3⟩ : Box).ClosedBelow (10 ^ 21)) : (⟨[⟨3,1,true⟩,⟨5,2,false⟩,⟨11,1,false⟩,⟨13,1,false⟩],61,4⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons hcut03 (.cons (rankEightOnceFiveonlycomponent_67Block38 hcut04) (.cons rankEightOnceFiveonlycomponent_67Block68 (.cons (rankEightOnceFiveonlycomponent_67Block97 hcut05) (.cons (rankEightOnceFiveonlycomponent_67Block149 hcut06) (.nil))))))
+    checkRankNineCofactorBlock_closes (.cons hcut03 (.cons (rankEightOnceFiveonlycomponent_67Block38 hcut04) (.cons rankEightOnceFiveonlycomponent_67Block68 (.cons (rankEightOnceFiveonlycomponent_67Block97 hcut05) (.cons (rankEightOnceFiveonlycomponent_67Block149 hcut06) (.nil))))))
       20 38 0x154801101e011414010801010606011616010d06010000030203000302060900240101000100
-      (by decide) ⟨30, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block162 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,1,true⟩,⟨13,1,false⟩,⟨53,1,false⟩],141,3⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.nil)
+  private theorem rankEightOnceFiveonlycomponent_67Block162 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,1,true⟩,⟨13,1,false⟩,⟨53,1,false⟩],141,3⟩ :=
+    cnl
       45 50 0xb380110a3e5b5ba35fdd803918c020300890f0026020103020052b4e9ebd30198dbf407af8e020300891300570101000100
-      (by decide) ⟨70, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block163 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,3,false⟩,⟨13,1,true⟩,⟨53,1,false⟩],1459,3⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.nil)
+  private theorem rankEightOnceFiveonlycomponent_67Block163 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,3,false⟩,⟨13,1,true⟩,⟨53,1,false⟩],1459,3⟩ :=
+    cnl
       33 84 0xc28010ea70ce504000d4e010d1a010a26010d3001092a010d830cc204000c10010cee0cbc0400061e010a0a01061401060003020cbc0caf00820302050003020300030203020300010400811c003d0101000100
-      (by decide) ⟨729, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block164 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,false⟩,⟨13,1,true⟩,⟨53,1,false⟩],1321,3⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block163 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block164 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,false⟩,⟨13,1,true⟩,⟨53,1,false⟩],1321,3⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block163 (.nil))
       33 93 0x30214810dd406000c100112f70dcf00820600060a010501000906010c2e0110f40da304000d3c01082401da0d8503000924010d0a010a14010f800cf504000a14010302060003020ee80cf100820302050003020313003e0101000100
-      (by decide) ⟨660, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block165 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,false⟩,⟨13,1,true⟩,⟨53,1,false⟩],1225,3⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block164 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block165 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,false⟩,⟨13,1,true⟩,⟨53,1,false⟩],1225,3⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block164 (.nil))
       28 162 0x76c010901980107c1cfa7a703b58ce3a957b5e0d5037e8d238a13000e4101054b01eed2dcaf058193e3c9058dbf93850304e9a34ebc1400061a01060100091e0101e9e78af30176dd22bf0a00135f01092c0104f1839c9906c8e9f8d703daaed3bb0374ad22ab14000c2f0104020603000d270109a88c80b5049dee97bb6cafd1bf0372b32296020300890302031a00090801030205000302060700340101000100
-      (by decide) ⟨612, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block166 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,false⟩,⟨13,1,true⟩,⟨53,1,false⟩],1119,3⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block165 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block166 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,false⟩,⟨13,1,true⟩,⟨53,1,false⟩],1119,3⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block165 (.nil))
       28 207 0x68bbdc1e107bfdd80df01bff98093030199d524e8020300890107008103020500210008160161c4a99d010195f724db0a00155101f1fdcfe366858f8502a5f3b1d9030191a524aa130014290108fda7cd91078596c6cf05dfe0c2a303018cf024861500156e01da9ecddb03e0eea4e1609687ad0305e7aa539e1300062501060100094a0106e6beb8cb08938dd0cd01d0cfc3a9030185de23cc15000c210101b7ad8d9705e19e95f10193b99dfd030183fd23b6020300890302031c000d0801030206000302050700320101000100
-      (by decide) ⟨559, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block167 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,false⟩,⟨13,1,true⟩,⟨53,1,false⟩],1053,3⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block166 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block167 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,false⟩,⟨13,1,true⟩,⟨53,1,false⟩],1053,3⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block166 (.nil))
       20 305 0x3020a9f099606000a02b20102d089a88508addc8feb05cea2e1ef0301abba25eb1500063d0101c7befcd3dd05ae9586f7b301899de7e4d70301a28a9203a09f1a0012300101e5a6e8c10101a7d525de0b00063a015ff4faeaf101019ec08a039f8a0d0012470107e8afa8bd079bc4bab303bac7c1d70301a4a425b5150006470102cb9ff9cbd508e4eb96f89b05f8e8b2e79f03019ba6fc039bd01a00136401d1eeffe303e0dcc69503ead09fe10307c0b35ac71400061d01060009d3daccc705a7c4df81099580a4ed0301a2bf25a802030089030207c5c9a2f0ef04b1ad84b5b909a5f09c9dc5030199cddc039abf02030089003c00070801030100081001b7098103000d1001a908fd0082030206000900060c01099908fa0082030205000302060003020302061300240101000100
-      (by decide) ⟨526, rfl⟩ (by decide +kernel)
 end
 
 set_option maxRecDepth 32000 in
 set_option maxHeartbeats 0 in
 mutual
-  private theorem rankEightOnceFiveonlycomponent_67Block168 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,false⟩,⟨13,1,true⟩,⟨53,1,false⟩],991,3⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block167 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block168 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,false⟩,⟨13,1,true⟩,⟨53,1,false⟩],991,3⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block167 (.nil))
       23 364 0x6abf480dd069cc0b293038ab3a5b70301c5982798150008490103f59792d2f503c1f1ad8afb06b6ea81e9ff0301bab4bf03af8d1a0012480107b291c6e70499c9a1e1089dcd94cd0301c1d62789020300890402030219f59b9bff0789bac0dd9105a0cec9deed0301b78aeb03ade7360012330101a4fa80cd0101becf26eb0b00065401030201f3e9c4d4cd0101b498d803ab9e100012790150d5b1f9028f9ca0e90209aaf361c402041100061d0101b0a7b48b02bae5a5ad03978ec69903099ac760fa1500061d01060004c09087b70197e3e7c10290c8b8b50301b98b26ce1700066b0176edf79fd704f280f2ff917d99e3e69d0301aefbd403a8dc02031a000b67010710010b8409a90082030700090a01040100050a010501000806010203020600039be28d89039de98b8706bedcd38b0301aedc268702030089030207b2a8c0bcdf05c3b0e4e4b30201a5959d03a2cf02040089003900050801030203000302050700240101000100
-      (by decide) ⟨495, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block169 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,false⟩,⟨13,1,true⟩,⟨53,1,false⟩],909,3⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block168 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block169 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,false⟩,⟨13,1,true⟩,⟨53,1,false⟩],909,3⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block168 (.nil))
       25 215 0x30210fe0a8b06000a019b0101b5a29bfb0101e49a28d90b000601b50103023cd0fdd3830101d7dd9c03bfd60f001459010fc709fa0082030205000a00055501c585abbb02b2fcdf9d07b6cdab990301dcfc28a70203008904020302059fb4afd88304ec95aebdc504ca80d8abf10301d0f1b203bbad02030089003b00070801030100081001e809ef03000c4d010eb909ea04000a3d0102f79fb68701eefdf8910291c9d3b1030b8ed867d60203008919000c06010b1001f409d003000a100103020cce09cc0082030206000302050f002e0101000100
-      (by decide) ⟨454, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block170 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,false⟩,⟨13,1,true⟩,⟨53,1,false⟩],831,3⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block169 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block170 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,false⟩,⟨13,1,true⟩,⟨53,1,false⟩],831,3⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block169 (.nil))
       23 286 0x1d5b9e9d5019faf9ef90210a0f375e1020400890302060001b3d5d8f751d5bfd910aad9c503028ac22a9f2b000801f40103aedf908ca701c3e5b5eea92794a4afd50301fbf99403d0d5190014410118e90ac800820600062d0106002691f9e7010286e92a8c020300890302030243f3a6daef0101f8b9a103cf852100144c0116c40ac104000c4c0101a8b614c40082030203000402030202edace0a4f743e595d3e101e5e2b4fdb50301eeb09303caa228000d680107100114d40aac008206000710010906010302060300054001068caa83b902e2d8f5f746f897cb0301ebe528fb020300890402030207d5b6d0f78101f2eabcdacf03efe1d7c1e30301def3af03c2d002030089003b00050801030203000302050700240101000100
-      (by decide) ⟨415, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block171 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,false⟩,⟨13,1,true⟩,⟨53,1,false⟩],759,3⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block170 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block171 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,false⟩,⟨13,1,true⟩,⟨53,1,false⟩],759,3⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block170 (.nil))
       24 289 0x30234f70bde06000c6e01060c0132900bc704000b01b60195ef829102c7c6ffaf06acc2f1e30302b6cf2bfd1400085d012d8ae3d8b904fdf5c29aa705c5dd8ed3cb0302a5d18703e3e11900145e012df00b9e0400055e0108460102060026daa2d9049eb7a3f706ee9ffa8b0302a4ce2ba90203190006540107d09eec87a104f1c3a8e5ef05d4fdacd9d3030294cecd03dcc61a0014540124df0af904000a5401049886a2fb06f8acd3ff02029ea12b800204008904020302059eecb0b8ed05fe8cabcee301999c88dcc703028ecd9b03d98832000d410107390121f60af00082030206090005290135bef5890102988f2aec020300890302030243bc9fe1f9010288e6d903d7ac02030089002400050801030203000302050700260101000100
-      (by decide) ⟨379, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block172 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,false⟩,⟨13,1,true⟩,⟨53,1,false⟩],701,3⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block171 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block172 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,false⟩,⟨13,1,true⟩,⟨53,1,false⟩],701,3⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block171 (.nil))
       22 249 0x3023ab70ce90600063f0107450186e21fe90400067f01018accd5e4d90102c18d8e03fdd60e0016500138af0cba0082030205000a00060601067401018eaf1d8c05000678010683c094e6cf689a9ba4d904b38bde9d9d0302bfa2d903f5a119001779018ffe1cc000820302030234edb9b6c70102c2b58503f31600174b01379f0c8300820302060900083b0193be1bb60400063b0103918caeaf85028abee6c2ab069a83e198ef0302c2a1fd03ef9c1a00063b010939010731010194c11af600820402030204e39895e69702ead4a8a8d106b39693d4fd0302bfdb8303eda002030089002a00050801030203000302050700220101000100
-      (by decide) ⟨350, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block173 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,false⟩,⟨13,1,true⟩,⟨53,1,false⟩],641,3⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block172 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block173 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,false⟩,⟨13,1,true⟩,⟨53,1,false⟩],641,3⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block172 (.nil))
       23 243 0x3023de10eb306000c4a0168cb2d8e0400075e01b2ece3faf901d3c7fe99c705a4d4dffa9b0302b7d7a70497991900165e013de80e9b008206000c0a01060100083c010205000300067f0172a5289a040007019301f6efe7dccf0388d99bfac90394ca948ec50302bbc792048fee1900163901788925cc040006590114b5d185bb02b786f6eef501e497e4f1e90302bd8ea8048b9019000f5a010710013c820db004000c10013b9f0d9d008203020609000732017ffe22b300820402030202ac88d2ecd905f487bb8dd703ec83b7cf8b0302bdd7ea0484a3020300890000002b00050801030203000302050700240101000100
-      (by decide) ⟨320, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block174 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,false⟩,⟨13,1,true⟩,⟨53,1,false⟩],589,3⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block173 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block174 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,false⟩,⟨13,1,true⟩,⟨53,1,false⟩],589,3⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block173 (.nil))
       20 253 0x3023ff410a706000c10013fdd10830082030205000a000601b9014cfe32a8040007730184d1f7c3a30588abeabc8504beb3c6ba890302acdeca04a9ca190016390151b33288040006390101d1b0b4fff503b3b9c9e6fb578bc1faff0302acdbe804a6eb1900163a0155f031e9040006780103ffebc0cdbf05c9dfa9f9f904d4accb8edd0302af97ae04a4911a00163e013fb10fa10082030206090007260159fa31ca0082030203020186f9b9bcff0102b2b6e404a1bc18000f390107310161cf318d00820402030202acbb98a5cd0188c9b9cba31ba8a58f870302b697c6049ca1020300890000002a000508010302030003020507001e0101000100
-      (by decide) ⟨294, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block175 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,false⟩,⟨13,1,true⟩,⟨53,1,false⟩],511,3⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block174 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block175 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,false⟩,⟨13,1,true⟩,⟨53,1,false⟩],511,3⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block174 (.nil))
       22 229 0x3023ef115c806000c02a801053801d1d1858ca104ef95a3ecbf01fdd5e4d9c3030282dfee04d1b619001e380101ccb2e9c4b701d69f98cf8903bba0f7ee8d03028eb3f104c7bc1a000f38010901bc01067401049b8c94abe902efdcbaafe703deb1ade5cb030293a7f104c4a11a00177401ab12b303000d1001c011ff0300056401085401bf11cf008205000a0a0103020500040006460138fc33ad0082040203020582c4d2939301a2d5acdced02bd99f8d9b90302a2fce804b4fd020300890000002b00070801030100051001030240ae10cd0082030206000302050f00240101000100
-      (by decide) ⟨255, rfl⟩ (by decide +kernel)
 end
 
 set_option maxRecDepth 32000 in
 set_option maxHeartbeats 0 in
 mutual
-  private theorem rankEightOnceFiveonlycomponent_67Block176 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,false⟩,⟨13,1,true⟩,⟨53,1,false⟩],445,3⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block175 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block176 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,false⟩,⟨13,1,true⟩,⟨53,1,false⟩],445,3⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block175 (.nil))
       24 160 0x30230c01e9b0600122f0138b6d821fc0500142f0134c61db70400103f01030231ee98208000820900125401369e1d86008206000a5e0139861c8d04000c680104020302028df1f8a1fd01b1a6c1f693048492f09fb70301dfb19604e6fc0203008900000025000818010710013b8119de00820600071401050a0105000200060601030206000400060c013db817800082030205000302060d002a0101000100
-      (by decide) ⟨222, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block177 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,false⟩,⟨13,1,true⟩,⟨53,1,false⟩],381,3⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block176 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block177 : Qq ⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,false⟩,⟨13,1,true⟩,⟨53,1,false⟩],381,3⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block176 (.nil))
       23 114 0x935010b27010e43013ca180789b00820700072001090193010b4b01051001155901092f014886b33997050014300128e81fbd04000c3a01040203020302019085a42e8d00820000001100080801000100060601030205000400060c012ea91ed00082030206000302050d00280101000100
-      (by decide) ⟨190, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block178 : (⟨[⟨3,1,true⟩,⟨5,2,false⟩,⟨11,1,false⟩,⟨13,1,false⟩,⟨53,1,false⟩],99,3⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block162 (.cons rankEightOnceFiveonlycomponent_67Block177 (.nil)))
+  private theorem rankEightOnceFiveonlycomponent_67Block178 : Qq ⟨[⟨3,1,true⟩,⟨5,2,false⟩,⟨11,1,false⟩,⟨13,1,false⟩,⟨53,1,false⟩],99,3⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block162 (.cons rankEightOnceFiveonlycomponent_67Block177 (.nil)))
       30 76 0x151001060a01092401030000000005000736012010010302060300090601090a01820302050000000008002239014ee4b8d48765cbd804a7c4020300890f0006020103020200210101000100
-      (by decide) ⟨49, rfl⟩ (by decide +kernel)
 
   private theorem rankEightOnceFiveonlycomponent_67Block179 (hcut02 : (⟨[⟨3,1,true⟩,⟨5,2,false⟩,⟨11,1,false⟩,⟨13,1,false⟩,⟨47,1,false⟩],49,3⟩ : Box).ClosedBelow (10 ^ 21)) (hcut03 : (⟨[⟨3,1,true⟩,⟨5,2,false⟩,⟨11,1,false⟩,⟨13,1,false⟩],75,4⟩ : Box).ClosedBelow (10 ^ 21)) (hcut04 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,false⟩,⟨13,1,false⟩,⟨73,1,false⟩],129,3⟩ : Box).ClosedBelow (10 ^ 21)) (hcut05 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,false⟩,⟨13,1,false⟩,⟨67,1,false⟩],153,3⟩ : Box).ClosedBelow (10 ^ 21)) (hcut06 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,false⟩,⟨13,1,true⟩,⟨61,1,false⟩],213,3⟩ : Box).ClosedBelow (10 ^ 21)) : (⟨[⟨3,1,true⟩,⟨5,2,false⟩,⟨11,1,false⟩,⟨13,1,false⟩],45,4⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons hcut02 (.cons (rankEightOnceFiveonlycomponent_67Block161 hcut03 hcut04 hcut05 hcut06) (.cons rankEightOnceFiveonlycomponent_67Block160 (.cons rankEightOnceFiveonlycomponent_67Block178 (.nil)))))
+    checkRankNineCofactorBlock_closes (.cons hcut02 (.cons (rankEightOnceFiveonlycomponent_67Block161 hcut03 hcut04 hcut05 hcut06) (.cons rankEightOnceFiveonlycomponent_67Block160 (.cons rankEightOnceFiveonlycomponent_67Block178 (.nil)))))
       33 106 0x61d010852019c01be01820203008904020302050e00161601191001061d01060100056101030100071f0104025295cd7ed8008203020300030243b435d900820302061800101f0105ffda8ce61c83f001e9e0020300890f001f010105040103020503000c0101000100
-      (by decide) ⟨22, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block180 : (⟨[⟨3,1,true⟩,⟨5,2,false⟩,⟨11,1,false⟩,⟨13,1,false⟩,⟨41,1,false⟩],43,3⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.nil)
+  private theorem rankEightOnceFiveonlycomponent_67Block180 : Qq ⟨[⟨3,1,true⟩,⟨5,2,false⟩,⟨11,1,false⟩,⟨13,1,false⟩,⟨41,1,false⟩],43,3⟩ :=
+    cnl
       41 33 0x6410128020103020050dee597ce01a3bd9a0883b00203008913004f0101000100
-      (by decide) ⟨21, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block181 : (⟨[⟨3,1,true⟩,⟨5,1,true⟩,⟨11,1,false⟩,⟨13,1,false⟩],29,4⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block3 (.cons rankEightOnceFiveonlycomponent_67Block2 (.cons rankEightOnceFiveonlycomponent_67Block1 (.cons rankEightOnceFiveonlycomponent_67Block4 (.nil)))))
+  private theorem rankEightOnceFiveonlycomponent_67Block181 : Qq ⟨[⟨3,1,true⟩,⟨5,1,true⟩,⟨11,1,false⟩,⟨13,1,false⟩],29,4⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block3 (.cons rankEightOnceFiveonlycomponent_67Block2 (.cons rankEightOnceFiveonlycomponent_67Block1 (.cons rankEightOnceFiveonlycomponent_67Block4 (.nil)))))
       35 81 0x29282fcd108f39943fe0b00062e0108018a010824010f48011a8d9ca603a4e8289b020300890d001a02010302004ca19389925cea9103edc702030089120031010105040103020503000e0101000100
-      (by decide) ⟨14, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block182 : (⟨[⟨3,1,true⟩,⟨5,1,true⟩,⟨11,2,false⟩,⟨13,1,false⟩,⟨23,1,false⟩],153,3⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.nil)
+  private theorem rankEightOnceFiveonlycomponent_67Block182 : Qq ⟨[⟨3,1,true⟩,⟨5,1,true⟩,⟨11,2,false⟩,⟨13,1,false⟩,⟨23,1,false⟩],153,3⟩ :=
+    cnl
       45 50 0x73c011186d0b6bc379fd40397ab020300890f002a02010402004ca89ecbfd0199889407bde6020300891300570101000100
-      (by decide) ⟨76, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block183 : (⟨[⟨3,1,true⟩,⟨5,1,true⟩,⟨11,1,true⟩,⟨13,1,false⟩,⟨23,1,false⟩],127,3⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.nil)
+  private theorem rankEightOnceFiveonlycomponent_67Block183 : Qq ⟨[⟨3,1,true⟩,⟨5,1,true⟩,⟨11,1,true⟩,⟨13,1,false⟩,⟨23,1,false⟩],127,3⟩ :=
+    cnl
       42 13 0x2e020103020200510101000100
-      (by decide) ⟨63, rfl⟩ (by decide +kernel)
 end
 
 set_option maxRecDepth 32000 in
 set_option maxHeartbeats 0 in
 mutual
-  private theorem rankEightOnceFiveonlycomponent_67Block184 : (⟨[⟨3,1,true⟩,⟨5,1,false⟩,⟨11,1,false⟩,⟨13,1,false⟩,⟨23,1,false⟩],25,3⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block183 (.cons rankEightOnceFiveonlycomponent_67Block182 (.nil)))
+  private theorem rankEightOnceFiveonlycomponent_67Block184 : Qq ⟨[⟨3,1,true⟩,⟨5,1,false⟩,⟨11,1,false⟩,⟨13,1,false⟩,⟨23,1,false⟩],25,3⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block183 (.cons rankEightOnceFiveonlycomponent_67Block182 (.nil)))
       40 23 0x2001c02010301000b0201040202004d0101000100
-      (by decide) ⟨12, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block185 : (⟨[⟨3,1,true⟩,⟨5,1,false⟩,⟨11,1,false⟩,⟨13,1,false⟩,⟨19,1,false⟩],21,3⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.nil)
+  private theorem rankEightOnceFiveonlycomponent_67Block185 : Qq ⟨[⟨3,1,true⟩,⟨5,1,false⟩,⟨11,1,false⟩,⟨13,1,false⟩,⟨19,1,false⟩],21,3⟩ :=
+    cnl
       46 95 0x1ae8ed69b0bdca877bd0d00055d011aa4eefbb23ad7bb02fec5020300890f00132a010bf9d3d5ab2ea08b02e9e9020300890f001802010302004fc3f793a4018da4e906d2e202030089130051010105040103020500000000000800
-      (by decide) ⟨10, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block186 : (⟨[⟨3,1,true⟩,⟨5,1,true⟩,⟨11,1,true⟩,⟨13,1,true⟩,⟨17,1,true⟩],451,3⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.nil)
+  private theorem rankEightOnceFiveonlycomponent_67Block186 : Qq ⟨[⟨3,1,true⟩,⟨5,1,true⟩,⟨11,1,true⟩,⟨13,1,true⟩,⟨17,1,true⟩],451,3⟩ :=
+    cnl
       47 13 0x300201030202005b0101000100
-      (by decide) ⟨225, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block187 : (⟨[⟨3,1,true⟩,⟨5,1,true⟩,⟨11,1,true⟩,⟨13,1,true⟩,⟨17,1,true⟩],295,3⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block186 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block187 : Qq ⟨[⟨3,1,true⟩,⟨5,1,true⟩,⟨11,1,true⟩,⟨13,1,true⟩,⟨17,1,true⟩],295,3⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block186 (.nil))
       47 13 0x300201030202005b0101000100
-      (by decide) ⟨147, rfl⟩ (by decide +kernel)
 
-  private theorem rankEightOnceFiveonlycomponent_67Block188 : (⟨[⟨3,1,true⟩,⟨5,1,false⟩,⟨11,1,false⟩,⟨13,1,false⟩,⟨17,1,false⟩],19,3⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons rankEightOnceFiveonlycomponent_67Block187 (.nil))
+  private theorem rankEightOnceFiveonlycomponent_67Block188 : Qq ⟨[⟨3,1,true⟩,⟨5,1,false⟩,⟨11,1,false⟩,⟨13,1,false⟩,⟨17,1,false⟩],19,3⟩ :=
+    checkRankNineCofactorBlock_closes (.cons rankEightOnceFiveonlycomponent_67Block187 (.nil))
       34 35 0x637011c020103020042e7b7c994018f9ba80794a00203008903021500410101000100
-      (by decide) ⟨9, rfl⟩ (by decide +kernel)
 
   private theorem rankEightOnceFiveonlycomponent_67Block189 (hcut01 : (⟨[⟨3,1,true⟩,⟨5,1,false⟩,⟨11,1,false⟩],15,5⟩ : Box).ClosedBelow (10 ^ 21)) (hcut02 : (⟨[⟨3,1,true⟩,⟨5,2,false⟩,⟨11,1,false⟩,⟨13,1,false⟩,⟨47,1,false⟩],49,3⟩ : Box).ClosedBelow (10 ^ 21)) (hcut03 : (⟨[⟨3,1,true⟩,⟨5,2,false⟩,⟨11,1,false⟩,⟨13,1,false⟩],75,4⟩ : Box).ClosedBelow (10 ^ 21)) (hcut04 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,false⟩,⟨13,1,false⟩,⟨73,1,false⟩],129,3⟩ : Box).ClosedBelow (10 ^ 21)) (hcut05 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,false⟩,⟨13,1,false⟩,⟨67,1,false⟩],153,3⟩ : Box).ClosedBelow (10 ^ 21)) (hcut06 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,false⟩,⟨13,1,true⟩,⟨61,1,false⟩],213,3⟩ : Box).ClosedBelow (10 ^ 21)) : (⟨[⟨3,1,true⟩,⟨5,1,false⟩,⟨11,1,false⟩],13,5⟩ : Box).ClosedBelow (10 ^ 21) :=
-    checkRankNineCofactorBlock_closes (B := 10 ^ 21) (.cons hcut01 (.cons rankEightOnceFiveonlycomponent_67Block188 (.cons rankEightOnceFiveonlycomponent_67Block185 (.cons rankEightOnceFiveonlycomponent_67Block184 (.cons rankEightOnceFiveonlycomponent_67Block181 (.cons rankEightOnceFiveonlycomponent_67Block180 (.cons (rankEightOnceFiveonlycomponent_67Block179 hcut02 hcut03 hcut04 hcut05 hcut06) (.nil))))))))
+    checkRankNineCofactorBlock_closes (.cons hcut01 (.cons rankEightOnceFiveonlycomponent_67Block188 (.cons rankEightOnceFiveonlycomponent_67Block185 (.cons rankEightOnceFiveonlycomponent_67Block184 (.cons rankEightOnceFiveonlycomponent_67Block181 (.cons rankEightOnceFiveonlycomponent_67Block180 (.cons (rankEightOnceFiveonlycomponent_67Block179 hcut02 hcut03 hcut04 hcut05 hcut06) (.nil))))))))
       20 100 0x3afc89c78b0199e39708a7910f000830012eb1eb8397229ea783e31a91a4aeeb032ea104b001f5020300891a00072e0133b0b160b717c2020300890000000e000618014bb4ffc7d53f9cab02a0d0020300890402050004020516001c0101000100
-      (by decide) ⟨6, rfl⟩ (by decide +kernel)
 end
 
 theorem rankEightOnceFiveonlycomponent_67_closed (hcut01 : (⟨[⟨3,1,true⟩,⟨5,1,false⟩,⟨11,1,false⟩],15,5⟩ : Box).ClosedBelow (10 ^ 21)) (hcut02 : (⟨[⟨3,1,true⟩,⟨5,2,false⟩,⟨11,1,false⟩,⟨13,1,false⟩,⟨47,1,false⟩],49,3⟩ : Box).ClosedBelow (10 ^ 21)) (hcut03 : (⟨[⟨3,1,true⟩,⟨5,2,false⟩,⟨11,1,false⟩,⟨13,1,false⟩],75,4⟩ : Box).ClosedBelow (10 ^ 21)) (hcut04 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,false⟩,⟨13,1,false⟩,⟨73,1,false⟩],129,3⟩ : Box).ClosedBelow (10 ^ 21)) (hcut05 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,false⟩,⟨13,1,false⟩,⟨67,1,false⟩],153,3⟩ : Box).ClosedBelow (10 ^ 21)) (hcut06 : (⟨[⟨3,1,true⟩,⟨5,2,true⟩,⟨11,2,false⟩,⟨13,1,true⟩,⟨61,1,false⟩],213,3⟩ : Box).ClosedBelow (10 ^ 21)) : (⟨[⟨3,1,true⟩,⟨5,1,false⟩,⟨11,1,false⟩],13,5⟩ : Box).ClosedBelow (10 ^ 21) :=
@@ -7616,10 +7339,10 @@ theorem OMA.solution : OMA.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_
     rawFangClosedBelow [(3, 1, true), (5, 2, true), (11, 2, false), (13, 1, true), (61, 1, false)] 213 3 (10 ^ 21)) → rawFangClosedBelow [(3, 1, true), (5, 1, false), (11, 1, false)] 13 5 (10 ^ 21)
   intro hcuts
   rcases hcuts with ⟨hraw01, hraw02, hraw03, hraw04, hraw05, hraw06⟩
-  have hcut01 := box_closedBelow_iff_raw.mpr hraw01
-  have hcut02 := box_closedBelow_iff_raw.mpr hraw02
-  have hcut03 := box_closedBelow_iff_raw.mpr hraw03
-  have hcut04 := box_closedBelow_iff_raw.mpr hraw04
-  have hcut05 := box_closedBelow_iff_raw.mpr hraw05
-  have hcut06 := box_closedBelow_iff_raw.mpr hraw06
-  exact box_closedBelow_iff_raw.mp (rankEightOnceFiveonlycomponent_67_closed hcut01 hcut02 hcut03 hcut04 hcut05 hcut06)
+  have hcut01 := box_closedBelow_iff_raw.2 hraw01
+  have hcut02 := box_closedBelow_iff_raw.2 hraw02
+  have hcut03 := box_closedBelow_iff_raw.2 hraw03
+  have hcut04 := box_closedBelow_iff_raw.2 hraw04
+  have hcut05 := box_closedBelow_iff_raw.2 hraw05
+  have hcut06 := box_closedBelow_iff_raw.2 hraw06
+  exact box_closedBelow_iff_raw.1 (rankEightOnceFiveonlycomponent_67_closed hcut01 hcut02 hcut03 hcut04 hcut05 hcut06)

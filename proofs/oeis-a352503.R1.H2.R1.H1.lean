@@ -1,4 +1,6 @@
 import OMAReductions.R_oeis_a352503_R1_H2_R1
+open Bool (and_eq_true or_eq_true)
+open Nat (rec testBit_or testBit_shiftLeft)
 
 /-!
 # A352503: four weighted cubes and a sixth power, through a billion
@@ -26,7 +28,7 @@ private def trim (lim b : ℕ) := b % (1 <<< lim)
 
 private theorem cut {P : ℕ → Prop} {lim b : ℕ} (h : Marks P b) : Marks P (trim lim b) := by
   intro n hn
-  rw [trim, Nat.one_shiftLeft, Nat.testBit_mod_two_pow, Bool.and_eq_true] at hn
+  rw [trim, Nat.one_shiftLeft, Nat.testBit_mod_two_pow, and_eq_true] at hn
   exact h _ hn.2
 
 -- A balanced tree for the sparse first set of cubes; offsets are relative
@@ -46,7 +48,7 @@ private theorem leaves (k i : ℕ) : Marks (fun n => ∃ x : ℕ, 2*i^3+n = 2*x^
   | succ k ih =>
     intro n hn
     let j := i + (1 <<< k)
-    rw [tree, Nat.testBit_or, Bool.or_eq_true, Nat.testBit_shiftLeft, Bool.and_eq_true,
+    rw [tree, testBit_or, or_eq_true, testBit_shiftLeft, and_eq_true,
       decide_eq_true_eq] at hn
     rcases hn with h|⟨h1,h2⟩
     · exact ih i n h
@@ -60,7 +62,7 @@ private def initial := tree 9 0 ||| (tree 6 512 <<< (2*512^3))
 
 private theorem initial_ok : Marks (fun n => ∃ x : ℕ, n = 2*x^3) initial := by
   intro n hn
-  rw [initial, Nat.testBit_or, Bool.or_eq_true, Nat.testBit_shiftLeft, Bool.and_eq_true,
+  rw [initial, testBit_or, or_eq_true, testBit_shiftLeft, and_eq_true,
     decide_eq_true_eq] at hn
   rcases hn with h|⟨h1,h2⟩
   · simpa using leaves 9 0 n h
@@ -69,7 +71,7 @@ private theorem initial_ok : Marks (fun n => ∃ x : ℕ, n = 2*x^3) initial := 
 
 -- Add one more term d*i³ for i in [start,start+k), keeping previous hits.
 private def grow (d base start prev : ℕ) : ℕ → ℕ :=
-  Nat.rec prev fun i a => a ||| (base <<< (d * (start+i)^3))
+  rec prev fun i a => a ||| (base <<< (d * (start+i)^3))
 
 private theorem grow_iff {d base start prev k n : ℕ} :
     (grow d base start prev k).testBit n = true ↔ prev.testBit n = true ∨
@@ -78,13 +80,11 @@ private theorem grow_iff {d base start prev k n : ℕ} :
   | zero => simp [grow]
   | succ k ih =>
     change (grow d base start prev k ||| (base <<< (d * (start+k)^3))).testBit n = true ↔ _
-    rw [Nat.testBit_or, Bool.or_eq_true, ih, Nat.testBit_shiftLeft, Bool.and_eq_true,
+    rw [testBit_or, or_eq_true, ih, testBit_shiftLeft, and_eq_true,
       decide_eq_true_eq]
     constructor
     · rintro ((h|⟨i,hi,m,hm,e⟩)|⟨hl,hb⟩)
-      · exact .inl h
-      · exact .inr ⟨i,by omega,m,hm,e⟩
-      · exact .inr ⟨k,by omega,_,hb,Nat.sub_add_cancel hl |>.symm⟩
+      exacts [.inl h, .inr ⟨i,by omega,m,hm,e⟩, .inr ⟨k,by omega,_,hb,Nat.sub_add_cancel hl |>.symm⟩]
     · rintro (h|⟨i,hi,m,hm,rfl⟩)
       · exact .inl (.inl h)
       · obtain rfl|lt := Nat.eq_or_lt_of_le (Nat.le_of_lt_succ hi)
@@ -100,7 +100,7 @@ private theorem extend {P : ℕ → Prop} {d base start prev k lim b : ℕ}
   rw [← e]
   apply cut
   intro n hn
-  rcases grow_iff.mp hn with h|⟨i,_,m,hm,rfl⟩
+  rcases grow_iff.1 hn with h|⟨i,_,m,hm,rfl⟩
   · exact hp _ h
   · exact ⟨m,start+i,hb _ hm,rfl⟩
 
@@ -124,7 +124,7 @@ private def step (b w a : ℕ) := (a >>> gap w) ||| b
 private theorem shift {w a b : ℕ} (ha : Fits w a) (hb : Fits (w+1) b) :
     Fits (w+1) (step b w a) := by
   intro r h
-  rw [step, Nat.testBit_or, Bool.or_eq_true, Nat.testBit_shiftRight] at h
+  rw [step, testBit_or, or_eq_true, Nat.testBit_shiftRight] at h
   rcases h with old | new
   · have hw : w^3 ≤ (w+1)^3 := Nat.pow_le_pow_left (Nat.le_succ w) 3
     rw [show (w+1)^3 + r = w^3 + (gap w + r) by unfold gap; omega]
@@ -141,7 +141,7 @@ private theorem fill {w a n : ℕ} (ha : Fits w a)
   simpa only [Nat.add_sub_of_le lo] using ha _ hmask
 
 -- Zero is a permanent failure: a nonempty gap cannot be filled from zero.
-private def roll (b s a : ℕ) : ℕ → ℕ := Nat.rec a fun i r =>
+private def roll (b s a : ℕ) : ℕ → ℕ := rec a fun i r =>
   if r % 2^(gap (s+i)) + 1 = 2^(gap (s+i)) then step b (s+i) r else 0
 
 private def Reached (w a : ℕ) : Prop := Fits w a ∧ ∀ n < w^3, Good n
@@ -154,7 +154,7 @@ private theorem beginAt {a b : ℕ} (hb : Fits 1 b) (e : b ||| ((1 <<< 400828)-1
   subst a
   constructor
   · intro r h
-    rw [Nat.testBit_or, Bool.or_eq_true, lowBits] at h
+    rw [testBit_or, or_eq_true, lowBits] at h
     exact h.elim (hb r) fun hr => .inl (by norm_num; omega)
   · intro n hn
     exact .inl (by norm_num at hn; omega)
@@ -245,63 +245,72 @@ private def r937 : ℕ := eval% (roll z388 898 r898 39)
 private def r976 : ℕ := eval% (roll z388 937 r937 39)
 private def r1001 : ℕ := eval% (roll z388 976 r976 25)
 
+theorem ckh1 (ν1 ν2 ν3 ν5 : _) (h : gen 4 x ν1 ν2 ν3 292000000 = ν5 := by decide +kernel) :
+    gen 4 x ν1 ν2 ν3 292000000 = ν5 := h
+
+theorem ckh2 (ν2 ν3 ν4 ν6 : _) (h : gen 5 y418 ν2 ν3 ν4 292000000 = ν6 := by decide +kernel) :
+    gen 5 y418 ν2 ν3 ν4 292000000 = ν6 := h
+
+theorem ckh3 (ν1 ν2 ν3 ν4 : _) (h : roll z388 ν1 ν2 ν3 = ν4 := by decide +kernel) :
+    roll z388 ν1 ν2 ν3 = ν4 := h
+
 set_option maxHeartbeats 8000000 in
 private theorem above {n : ℕ} (lo : 400828 < n) (hi : n ≤ 1000000000) : Four n := by
   have ex : trim 292000000 initial = x := by decide +kernel
-  have ey38 : gen 4 x 0 0 38 292000000 = y38 := by decide +kernel
-  have ey76 : gen 4 x 38 y38 38 292000000 = y76 := by decide +kernel
-  have ey114 : gen 4 x 76 y76 38 292000000 = y114 := by decide +kernel
-  have ey151 : gen 4 x 114 y114 37 292000000 = y151 := by decide +kernel
-  have ey187 : gen 4 x 151 y151 36 292000000 = y187 := by decide +kernel
-  have ey222 : gen 4 x 187 y187 35 292000000 = y222 := by decide +kernel
-  have ey255 : gen 4 x 222 y222 33 292000000 = y255 := by decide +kernel
-  have ey286 : gen 4 x 255 y255 31 292000000 = y286 := by decide +kernel
-  have ey315 : gen 4 x 286 y286 29 292000000 = y315 := by decide +kernel
-  have ey341 : gen 4 x 315 y315 26 292000000 = y341 := by decide +kernel
-  have ey365 : gen 4 x 341 y341 24 292000000 = y365 := by decide +kernel
-  have ey388 : gen 4 x 365 y365 23 292000000 = y388 := by decide +kernel
-  have ey409 : gen 4 x 388 y388 21 292000000 = y409 := by decide +kernel
-  have ey418 : gen 4 x 409 y409 9 292000000 = y418 := by decide +kernel
-  have ez38 : gen 5 y418 0 0 38 292000000 = z38 := by decide +kernel
-  have ez76 : gen 5 y418 38 z38 38 292000000 = z76 := by decide +kernel
-  have ez114 : gen 5 y418 76 z76 38 292000000 = z114 := by decide +kernel
-  have ez151 : gen 5 y418 114 z114 37 292000000 = z151 := by decide +kernel
-  have ez187 : gen 5 y418 151 z151 36 292000000 = z187 := by decide +kernel
-  have ez221 : gen 5 y418 187 z187 34 292000000 = z221 := by decide +kernel
-  have ez253 : gen 5 y418 221 z221 32 292000000 = z253 := by decide +kernel
-  have ez283 : gen 5 y418 253 z253 30 292000000 = z283 := by decide +kernel
-  have ez310 : gen 5 y418 283 z283 27 292000000 = z310 := by decide +kernel
-  have ez335 : gen 5 y418 310 z310 25 292000000 = z335 := by decide +kernel
-  have ez358 : gen 5 y418 335 z335 23 292000000 = z358 := by decide +kernel
-  have ez379 : gen 5 y418 358 z358 21 292000000 = z379 := by decide +kernel
-  have ez388 : gen 5 y418 379 z379 9 292000000 = z388 := by decide +kernel
+  have ey38 := ckh1 0 0 38 y38
+  have ey76 := ckh1 38 y38 38 y76
+  have ey114 := ckh1 76 y76 38 y114
+  have ey151 := ckh1 114 y114 37 y151
+  have ey187 := ckh1 151 y151 36 y187
+  have ey222 := ckh1 187 y187 35 y222
+  have ey255 := ckh1 222 y222 33 y255
+  have ey286 := ckh1 255 y255 31 y286
+  have ey315 := ckh1 286 y286 29 y315
+  have ey341 := ckh1 315 y315 26 y341
+  have ey365 := ckh1 341 y341 24 y365
+  have ey388 := ckh1 365 y365 23 y388
+  have ey409 := ckh1 388 y388 21 y409
+  have ey418 := ckh1 409 y409 9 y418
+  have ez38 := ckh2 0 0 38 z38
+  have ez76 := ckh2 38 z38 38 z76
+  have ez114 := ckh2 76 z76 38 z114
+  have ez151 := ckh2 114 z114 37 z151
+  have ez187 := ckh2 151 z151 36 z187
+  have ez221 := ckh2 187 z187 34 z221
+  have ez253 := ckh2 221 z221 32 z253
+  have ez283 := ckh2 253 z253 30 z283
+  have ez310 := ckh2 283 z283 27 z310
+  have ez335 := ckh2 310 z310 25 z335
+  have ez358 := ckh2 335 z335 23 z358
+  have ez379 := ckh2 358 z358 21 z379
+  have ez388 := ckh2 379 z379 9 z388
   have er1 : z388 ||| ((1 <<< 400828) - 1) = r1 := by decide +kernel
-  have er40 : roll z388 1 r1 39 = r40 := by decide +kernel
-  have er79 : roll z388 40 r40 39 = r79 := by decide +kernel
-  have er118 : roll z388 79 r79 39 = r118 := by decide +kernel
-  have er157 : roll z388 118 r118 39 = r157 := by decide +kernel
-  have er196 : roll z388 157 r157 39 = r196 := by decide +kernel
-  have er235 : roll z388 196 r196 39 = r235 := by decide +kernel
-  have er274 : roll z388 235 r235 39 = r274 := by decide +kernel
-  have er313 : roll z388 274 r274 39 = r313 := by decide +kernel
-  have er352 : roll z388 313 r313 39 = r352 := by decide +kernel
-  have er391 : roll z388 352 r352 39 = r391 := by decide +kernel
-  have er430 : roll z388 391 r391 39 = r430 := by decide +kernel
-  have er469 : roll z388 430 r430 39 = r469 := by decide +kernel
-  have er508 : roll z388 469 r469 39 = r508 := by decide +kernel
-  have er547 : roll z388 508 r508 39 = r547 := by decide +kernel
-  have er586 : roll z388 547 r547 39 = r586 := by decide +kernel
-  have er625 : roll z388 586 r586 39 = r625 := by decide +kernel
-  have er664 : roll z388 625 r625 39 = r664 := by decide +kernel
-  have er703 : roll z388 664 r664 39 = r703 := by decide +kernel
-  have er742 : roll z388 703 r703 39 = r742 := by decide +kernel
-  have er781 : roll z388 742 r742 39 = r781 := by decide +kernel
-  have er820 : roll z388 781 r781 39 = r820 := by decide +kernel
-  have er859 : roll z388 820 r820 39 = r859 := by decide +kernel
-  have er898 : roll z388 859 r859 39 = r898 := by decide +kernel
-  have er937 : roll z388 898 r898 39 = r937 := by decide +kernel
-  have er976 : roll z388 937 r937 39 = r976 := by decide +kernel
-  have er1001 : roll z388 976 r976 25 = r1001 := by decide +kernel
+  have er40 := ckh3 1 r1 39 r40
+  have er79 := ckh3 40 r40 39 r79
+  have er118 := ckh3 79 r79 39 r118
+  have er157 := ckh3 118 r118 39 r157
+  have er196 := ckh3 157 r157 39 r196
+  have er235 := ckh3 196 r196 39 r235
+  have er274 := ckh3 235 r235 39 r274
+  have er313 := ckh3 274 r274 39 r313
+  have er352 := ckh3 313 r313 39 r352
+  have er391 := ckh3 352 r352 39 r391
+  have er430 := ckh3 391 r391 39 r430
+  have er469 := ckh3 430 r430 39 r469
+  have er508 := ckh3 469 r469 39 r508
+  have er547 := ckh3 508 r508 39 r547
+  have er586 := ckh3 547 r547 39 r586
+  have er625 := ckh3 586 r586 39 r625
+  have er664 := ckh3 625 r625 39 r664
+  have er703 := ckh3 664 r664 39 r703
+  have er742 := ckh3 703 r703 39 r742
+  have er781 := ckh3 742 r742 39 r781
+  have er820 := ckh3 781 r781 39 r820
+  have er859 := ckh3 820 r820 39 r859
+  have er898 := ckh3 859 r859 39 r898
+  have er937 := ckh3 898 r898 39 r937
+  have er976 := ckh3 937 r937 39 r976
+  have er1001 := ckh3 976 r976 25 r1001
   have hx : Marks (fun n => ∃ i : ℕ, n = 2*i^3) x := by rw [← ex]; exact cut initial_ok
   have hy38 := extend hx empty ey38
   have hy76 := extend hx hy38 ey76
@@ -406,8 +415,8 @@ private theorem marked_iff {n : ℕ} {xs : List ℕ} :
   induction xs with
   | nil => simp [marked]
   | cons m ms ih =>
-    rw [marked, Nat.testBit_or, Bool.or_eq_true, Nat.testBit_shiftLeft,
-      Bool.and_eq_true, decide_eq_true_eq, Nat.testBit_one_eq_true_iff_self_eq_zero,
+    rw [marked, testBit_or, or_eq_true, testBit_shiftLeft,
+      and_eq_true, decide_eq_true_eq, Nat.testBit_one_eq_true_iff_self_eq_zero,
       ih, List.mem_cons]
     exact or_congr (by omega) Iff.rfl
 
@@ -415,8 +424,8 @@ private theorem misses {n : ℕ} {table : ℕ} {xs : List ℕ} (hn : 0 < n)
     (eq : domain ^^^ (domain &&& table) = marked xs) :
     n ∈ xs ↔ n ≤ 400828 ∧ ¬table.testBit n = true := by
   rw [← marked_iff, ← eq, Nat.testBit_xor, Nat.testBit_and]
-  have h : (1:ℕ).testBit n = false := Bool.eq_false_iff.mpr fun he =>
-    hn.ne' (Nat.testBit_one_eq_true_iff_self_eq_zero.mp he)
+  have h : (1:ℕ).testBit n = false := Bool.eq_false_iff.2 fun he =>
+    hn.ne' (Nat.testBit_one_eq_true_iff_self_eq_zero.1 he)
   rw [domain, Nat.testBit_xor, Nat.testBit_two_pow_sub_one, h]
   by_cases h' : n < 400829
   · have ht : n ≤ 400828 := by omega
@@ -484,11 +493,11 @@ theorem gap_counts : gaps.toFinset.card = 455 ∧ pairs.toFinset.card = 14 := by
 /-- The exceptional pairs can all be filled by adding 2⁶. -/
 theorem fill_pairs {n : ℕ} (hn : 0 < n) (h : n ∈ pairs) :
     ∃ m, Four m ∧ n = m+2^6 := by
-  have smallN := ((misses hn test1).mp h).1
-  have hit := marked_iff.mpr h
-  rw [← test2, Nat.testBit_and, Bool.and_eq_true, Nat.testBit_shiftLeft, Bool.and_eq_true,
+  have smallN := ((misses hn test1).1 h).1
+  have hit := marked_iff.2 h
+  rw [← test2, Nat.testBit_and, and_eq_true, testBit_shiftLeft, and_eq_true,
     decide_eq_true_eq] at hit
-  exact ⟨_, (small_iff (by omega : n-64 ≤ 400828)).mp hit.2.2, (Nat.sub_add_cancel hit.2.1).symm⟩
+  exact ⟨_, (small_iff (by omega : n-64 ≤ 400828)).1 hit.2.2, (Nat.sub_add_cancel hit.2.1).symm⟩
 
 /-- A classification by the least possible sixth-power index, through one billion.
 `gaps` contains precisely the inputs needing t ≥ 1, and `pairs` those needing t ≥ 2. -/
@@ -497,9 +506,9 @@ theorem classify {n : ℕ} (lo : 0 < n) (hi : n ≤ 1000000000) :
   rw [misses lo test0, misses lo test1]
   by_cases h : n ≤ 400828
   · have step1 : (small <<< 1).testBit n = true ↔ Four (n-1) := by
-      rw [Nat.testBit_shiftLeft, Bool.and_eq_true, decide_eq_true_eq]
+      rw [testBit_shiftLeft, and_eq_true, decide_eq_true_eq]
       exact (and_iff_right (show n ≥ 1 from lo)).trans (small_iff (by omega))
-    rw [adjacent, Nat.testBit_or, Bool.or_eq_true, step1, small_iff h, and_iff_right h,
+    rw [adjacent, testBit_or, or_eq_true, step1, small_iff h, and_iff_right h,
       and_iff_right h]
     exact ⟨Iff.rfl,Iff.rfl⟩
   · have rep := above (Nat.lt_of_not_ge h) hi
@@ -511,7 +520,7 @@ theorem bounded {n : ℕ} (lo : 0 < n) (hi : n ≤ 1000000000) :
   by_cases h : n ∈ pairs
   · obtain ⟨_, ⟨w,x,y,z,hw,rfl⟩, e⟩ := fill_pairs lo h
     exact ⟨w,x,y,z,2,hw,le_rfl,e⟩
-  · rcases not_not.mp (mt (classify lo hi).2.mpr h) with h0|h1
+  · rcases not_not.1 (mt (classify lo hi).2.2 h) with h0|h1
     · obtain ⟨w,x,y,z,hw,e⟩ := h0
       exact ⟨w,x,y,z,0,hw,by decide,by simpa using e⟩
     · obtain ⟨w,x,y,z,hw,e⟩ := h1
