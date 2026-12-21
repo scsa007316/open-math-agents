@@ -44,7 +44,6 @@ lemma tour_head (t : Fin q ≃ Arc G) (ht : IsEulerianTour G t) (hq : 0 < q) (k 
 
 end tour
 
-
 section tour2
 variable {n : ℕ} {G : Digraph (Fin n)} {q : ℕ}
 
@@ -300,92 +299,7 @@ theorem rot_of_succ (t t' : Fin q ≃ Arc G)
 
 end tour3
 
-section words
-variable {n : ℕ}
-
-def WP (W : ℕ → Fin n) (m : ℕ) : Prop :=
-  0 < m ∧ (∀ i, W (i + m) = W i) ∧ Good W m ∧ ∀ a, ∃ i j, i < j ∧ j < m ∧ W i = a ∧ W j = a
-
-def GW (W : ℕ → Fin n) (m : ℕ) : Digraph (Fin n) :=
-  ⟨fun a b => a ≠ b ∧ ∃ i < m, W i = a ∧ W (i + 1) = b⟩
-
-lemma per_mul {W : ℕ → Fin n} {m : ℕ} (hW : ∀ i, W (i + m) = W i) (i c : ℕ) :
-    W (i + m * c) = W i := by
-  induction c with
-  | zero => simp
-  | succ c ih => rw [Nat.mul_succ, ← add_assoc, hW, ih]
-
-lemma per_mod {W : ℕ → Fin n} {m : ℕ} (hW : ∀ i, W (i + m) = W i) (i : ℕ) :
-    W (i % m) = W i := by
-  conv_rhs => rw [← Nat.mod_add_div i m]
-  rw [per_mul hW]
-
-lemma per_mod_succ {W : ℕ → Fin n} {m : ℕ} (hW : ∀ i, W (i + m) = W i) (i : ℕ) :
-    W (i % m + 1) = W (i + 1) := by
-  conv_rhs => rw [← Nat.mod_add_div i m]
-  rw [add_right_comm, per_mul hW]
-
-lemma const_run (W : ℕ → Fin n) (a b : ℕ) (hab : a ≤ b)
-    (h : ∀ i, a ≤ i → i < b → W i = W (i + 1)) : W a = W b := by
-  induction b with
-  | zero => rw [Nat.le_zero.mp hab]
-  | succ b ih =>
-    rcases Nat.lt_or_ge a (b + 1) with h' | h'
-    · rw [ih (by omega) (fun i h1 h2 => h i h1 (by omega)), h b (by omega) (by omega)]
-    · rw [show a = b + 1 by omega]
-
-lemma ivt (W : ℕ → Fin n) (a : Fin n) (s e : ℕ) (hse : s ≤ e) (hs : W s = a) (he : W e ≠ a) :
-    ∃ i, s ≤ i ∧ i < e ∧ W i = a ∧ W (i + 1) ≠ a := by
-  by_contra hcon
-  push Not at hcon
-  apply he
-  have : ∀ k, s + k ≤ e → W (s + k) = a := by
-    intro k
-    induction k with
-    | zero => intro; simpa using hs
-    | succ k ih =>
-      intro hk
-      rw [← add_assoc]; exact hcon _ (by omega) (by omega) (ih (by omega))
-  have := this (e - s) (by omega)
-  rwa [show s + (e - s) = e by omega] at this
-
-lemma trans_inj {W : ℕ → Fin n} {m : ℕ} (hwp : WP W m) {i j : ℕ} (hi : i < m) (hj : j < m)
-    (hne : W i ≠ W (i + 1)) (h1 : W i = W j) (h2 : W (i + 1) = W (j + 1)) : i = j := by
-  obtain ⟨hm, hW, hg, -⟩ := hwp
-  have key : ∀ i j, i < j → j < m → W i ≠ W (i + 1) → W i = W j → W (i + 1) = W (j + 1) → False := by
-    intro i j hij hj hne h1 h2
-    rcases Nat.lt_or_ge (j + 1) m with hj1 | hj1
-    · exact hg i (i + 1) j (j + 1) (by omega) (by omega) (by omega) hj1 h1 h2
-    · have hjm : j + 1 = m := by omega
-      have hW0 : W (j + 1) = W 0 := by rw [hjm]; simpa using hW 0
-      have hi0 : i ≠ 0 := by
-        rintro rfl; exact hne (h2.trans hW0).symm
-      have hij1 : i + 1 ≠ j := by
-        intro h; apply hne; rw [h1, h]
-      exact hg 0 i (i + 1) j (by omega) (by omega) (by omega) hj (h2.trans hW0).symm h1
-  rcases lt_trichotomy i j with h | h | h
-  · exact (key i j h hj hne h1 h2).elim
-  · exact h
-  · exact (key j i h hi (by rwa [← h1, ← h2]) h1.symm h2.symm).elim
-
-lemma other_letter (hn : 2 ≤ n) (a : Fin n) : ∃ b : Fin n, b ≠ a := by
-  by_cases h : a.val = 0
-  · exact ⟨⟨1, by omega⟩, fun h' => by have := congrArg Fin.val h'; simp at this; omega⟩
-  · exact ⟨⟨0, by omega⟩, fun h' => by have := congrArg Fin.val h'; simp at this; omega⟩
-
-lemma exists_out {W : ℕ → Fin n} {m : ℕ} (hn : 2 ≤ n) (hwp : WP W m) (a : Fin n) :
-    ∃ i < m, W i = a ∧ W (i + 1) ≠ a := by
-  obtain ⟨hm, hW, hg, hall⟩ := hwp
-  obtain ⟨i0, j0, hij0, hj0, hi0a, -⟩ := hall a
-  obtain ⟨b, hb⟩ := other_letter hn a
-  obtain ⟨r, r2, hrr2, hr2, hrb, -⟩ := hall b
-  obtain ⟨i, -, -, hia, hi1⟩ := ivt W a i0 (r + m) (by omega) hi0a (by rw [hW, hrb]; exact hb)
-  exact ⟨i % m, Nat.mod_lt _ hm, by rw [per_mod hW, hia], by rw [per_mod_succ hW]; exact hi1⟩
-
-end words
-
 end OMA.S_mo_366383
-
 
 namespace OMA.S_mo_366383
 
@@ -395,9 +309,6 @@ variable {α : Type*} [DecidableEq α]
 
 /-- non-crossing list with every letter at most twice -/
 def NCL (l : List α) : Prop := (∀ a b : α, ¬ [a, b, a, b] <+ l) ∧ ∀ a, l.count a ≤ 2
-
-lemma two_le_count_of_sublist {l : List α} {a : α} (h : [a, a] <+ l) : 2 ≤ l.count a := by
-  have := h.count_le a; simpa using this
 
 lemma three_le_count_of_sublist {l : List α} {a : α} (h : [a, a, a] <+ l) : 3 ≤ l.count a := by
   have := h.count_le a; simpa using this
@@ -427,18 +338,6 @@ lemma sublist_of_idx3 (l : List α) (i j k : ℕ) (hij : i < j) (hjk : j < k)
   have hf : StrictMono f := by
     intro x y hxy
     fin_cases x <;> fin_cases y <;> simp_all [f, Fin.lt_def] <;> omega
-  refine ⟨OrderEmbedding.ofStrictMono f hf, ?_⟩
-  intro ix
-  fin_cases ix <;> rfl
-
-omit [DecidableEq α] in
-lemma sublist_of_idx2 (l : List α) (i j : ℕ) (hij : i < j) (hm : j < l.length) :
-    [l[i], l[j]] <+ l := by
-  rw [List.sublist_iff_exists_fin_orderEmbedding_get_eq]
-  let f : Fin 2 → Fin l.length := ![⟨i, by omega⟩, ⟨j, hm⟩]
-  have hf : StrictMono f := by
-    intro x y hxy
-    fin_cases x <;> fin_cases y <;> simp_all [f, Fin.lt_def]
   refine ⟨OrderEmbedding.ofStrictMono f hf, ?_⟩
   intro ix
   fin_cases ix <;> rfl
@@ -686,9 +585,7 @@ lemma count_flatMap_R (R : List (α × ℕ)) (a : α) :
   | nil => simp
   | cons p R ih =>
     rw [flatMap_cons, count_append, ih, filter_cons]
-    by_cases h : p.1 = a
-    · simp [h, count_replicate]
-    · simp [h, count_replicate]
+    by_cases h : p.1 = a <;> simp [h, count_replicate]
 
 lemma count_map_fst (R : List (α × ℕ)) (a : α) :
     (R.map Prod.fst).count a = (R.filter (fun p => p.1 = a)).length := by
@@ -718,17 +615,6 @@ lemma sum_ge (F : List (α × ℕ)) (hF : ∀ p ∈ F, 1 ≤ p.2) (p : α × ℕ
     · have := ih (fun q hq => hF q (by simp [hq])) hp
       have := hF q (by simp)
       omega
-
-omit [DecidableEq α] in
-lemma map_fst_sublist (R : List (α × ℕ)) (hR : ∀ p ∈ R, 1 ≤ p.2) :
-    R.map Prod.fst <+ R.flatMap (fun p => replicate p.2 p.1) := by
-  induction R with
-  | nil => simp
-  | cons p R ih =>
-    rw [map_cons, flatMap_cons]
-    obtain ⟨k, hk⟩ : ∃ k, p.2 = k + 1 := ⟨p.2 - 1, by have := hR p (by simp); omega⟩
-    rw [hk, replicate_succ, cons_append]
-    exact ((ih (fun q hq => hR q (by simp [hq]))).trans (sublist_append_right _ _)).cons_cons _
 
 lemma collapse {w : List α} (hw : w ∈ NCW α) (hne : w.head? ≠ w.getLast?) :
     ∃ X ∈ QS α, expd X = w := by
@@ -896,7 +782,6 @@ end expand3
 
 end OMA.S_mo_366383
 
-
 namespace OMA.S_mo_366383
 open List Nat
 
@@ -936,7 +821,6 @@ lemma NCL_wrap {a : α} {u : List α} (hu : NCL u) (ha : a ∉ u) : NCL (a :: (u
   rw [← h2, rotate_rotate, show 1 + ((a :: (u ++ [a])).length - 1) = (a :: (u ++ [a])).length by simp; omega,
     rotate_length] at h3
   exact h3
-
 
 lemma NC_mem_build {S : Finset α} {a : α} (ha : a ∈ S) {T : Finset α} (hT : T ⊆ S.erase a)
     {u v : List α} (hu : u ∈ NC T) (hv : v ∈ NC (S.erase a \ T)) :
@@ -996,7 +880,6 @@ lemma FD_inj (S : Finset α) : Function.Injective (FD S) := by
     · intro hx; rw [if_pos hx] at e1; rw [e1] at e2; by_contra hc; rw [if_neg hc] at e2; simp at e2
     · intro hx; rw [if_pos hx] at e2; rw [e2] at e1; by_contra hc; rw [if_neg hc] at e1; simp at e1
   rfl
-
 
 lemma count_build (a x : α) (u v : List α) :
     (a :: (u ++ a :: v)).count x = u.count x + v.count x + (if x = a then 2 else 0) := by
@@ -1118,14 +1001,13 @@ end ncount
 
 end OMA.S_mo_366383
 
-
 namespace OMA.S_mo_366383
 open List Nat
 
 section bridge
 variable {n : ℕ}
 
-lemma ext_lt {α : Type*} [DecidableEq α] (l : List α) (h : 0 < l.length) (i : ℕ) (hi : i < l.length) :
+lemma ext_lt {α : Type*} [DecidableEq α] (l : List α) (h : 0 < l.length) (i : ℕ) (hi : i < l.length := by omega) :
     ext l h i = l[i] := by simp [ext, Nat.mod_eq_of_lt hi]
 
 lemma ext_per {α : Type*} [DecidableEq α] (l : List α) (h : 0 < l.length) (i : ℕ) :
@@ -1153,13 +1035,13 @@ lemma QS_of_cyc {α : Type*} [DecidableEq α] {X : List α} (hpos : 0 < X.length
   constructor
   · rw [List.isChain_iff_getElem]; intro i hi
     have := h i (by omega)
-    rwa [ext_lt X hpos i (by omega), ext_lt X hpos (i + 1) hi] at this
+    rwa [ext_lt X hpos i, ext_lt X hpos (i + 1) hi] at this
   · rw [List.getLast?_eq_getElem?, getElem?_eq_getElem (by omega), List.head?_eq_getElem?,
       getElem?_eq_getElem hpos]
     intro h'
     have := h (X.length - 1) (by omega)
     rw [show X.length - 1 + 1 = 0 + X.length by omega, ext_per, ext_lt X hpos 0 hpos,
-      ext_lt X hpos _ (by omega)] at this
+      ext_lt X hpos _] at this
     exact this (Option.some_injective _ h').symm
 
 lemma trans_inj' {α : Type*} {W : ℕ → α} {m : ℕ} (hW : ∀ i, W (i + m) = W i) (hg : Good W m)
@@ -1241,7 +1123,6 @@ lemma grL_counted {X : List (Fin n)} (hX : X ∈ QS (Fin n)) : grL X ∈ Counted
 end bridge
 
 end OMA.S_mo_366383
-
 
 namespace OMA.S_mo_366383
 open List Nat
@@ -1361,7 +1242,6 @@ lemma Ls_inj {G : Digraph (Fin n)} {q : ℕ} (s1 s2 : Fin q ≃ Arc G) (h1 : IsE
 end bridge2
 
 end OMA.S_mo_366383
-
 
 namespace OMA.S_mo_366383
 open Nat

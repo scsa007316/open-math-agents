@@ -1,5 +1,9 @@
 import OMAStatements.S_mo_247897
 import Mathlib.Tactic
+set_option maxHeartbeats 1200000 in
+section
+set_option maxRecDepth 12000 in
+section
 
 open Finset OMA.S_mo_247897
 
@@ -11,16 +15,10 @@ private def distance (i j : Fin 5) : ℕ :=
 private def mixedThree : Finset (Fin 5) := {0, 1, 2, 3}
 private def balanced : Finset (Fin 5) := {0, 1, 3, 4}
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 1200000 in
 private theorem threeMst : mst4 distance mixedThree 16 := by decide
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 1200000 in
 private theorem balancedMst : mst4 distance balanced 14 := by decide
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 1200000 in
 private theorem shortTree : ∀ a b c x : Fin 5, distinct4 a b c x →
     ∃ (p : Fin 2) (q : Fin 3), tree4 distance a b c x p q ≤ 16 := by decide
 

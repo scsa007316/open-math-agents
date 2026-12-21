@@ -2,11 +2,6 @@ import OMAStatements.S_oeis_a315575
 
 namespace OMA.S_oeis_a315575
 
-
-
-
-
-
 /-- The vertex of class s in the cell (x, y) of the translation lattice is (x, y, s). -/
 abbrev V := ℤ × ℤ × Fin 25
 
@@ -66,7 +61,6 @@ theorem Bc_eq (i : Fin 12) : Bc i = (BcN i.val : ℤ) - 16 := rfl
 
 theorem Cc_eq (s : Fin 25) (i : Fin 12) : Cc s i = (CcN s.val i.val : ℤ) - 16 := rfl
 
-
 /-- The potential of facet i at v (facets in angular order around the growth polygon). -/
 def pot (v : V) (i : Fin 12) : ℤ := Ac i * v.1 + Bc i * v.2.1 + Cc v.2.2 i
 
@@ -102,12 +96,6 @@ theorem max_ex {v : V} {a b : ℤ} (ha : ∃ i, a = pot v i) (hb : ∃ i, b = po
 
 theorem exists_F (v : V) : ∃ i, F v = pot v i :=
   max_ex (max_ex (max_ex (max_ex (max_ex (max_ex (max_ex (max_ex (max_ex (max_ex (max_ex (⟨0, rfl⟩) ⟨1, rfl⟩) ⟨2, rfl⟩) ⟨3, rfl⟩) ⟨4, rfl⟩) ⟨5, rfl⟩) ⟨6, rfl⟩) ⟨7, rfl⟩) ⟨8, rfl⟩) ⟨9, rfl⟩) ⟨10, rfl⟩) ⟨11, rfl⟩
-
-/-- A statement about every vertex class follows from the statements about each class. -/
-theorem cls (P : Fin 25 → Prop) (h0 : P 0) (h1 : P 1) (h2 : P 2) (h3 : P 3) (h4 : P 4) (h5 : P 5) (h6 : P 6) (h7 : P 7) (h8 : P 8) (h9 : P 9) (h10 : P 10) (h11 : P 11) (h12 : P 12) (h13 : P 13) (h14 : P 14) (h15 : P 15) (h16 : P 16) (h17 : P 17) (h18 : P 18) (h19 : P 19) (h20 : P 20) (h21 : P 21) (h22 : P 22) (h23 : P 23) (h24 : P 24) : ∀ s, P s := by
-  intro s
-  fin_cases s
-  exacts [h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20, h21, h22, h23, h24]
 
 /-- The change of the potential of facet j along the edge e. -/
 def dl (e : Fin 25 × Fin 25 × ℤ × ℤ) (j : Fin 12) : ℤ := Ac j * e.2.2.1 + Bc j * e.2.2.2 + Cc e.2.1 j - Cc e.1 j
@@ -505,7 +493,7 @@ theorem farkas_ub (x y : ℤ) (s : Fin 25) (a1 a2 a3 : Fin 12) (t l1 l2 l3 px py
       l1 * Bc a1 + l2 * Bc a2 + l3 * Bc a3 + lq * py = 0 ∧
       0 < l1 * (Cc s a1 - t) + l2 * (Cc s a2 - t) + l3 * (Cc s a3 - t) + lq * q)
     (h1 : pot (x, y, s) a1 ≤ t) (h2 : pot (x, y, s) a2 ≤ t) (h3 : pot (x, y, s) a3 ≤ t)
-    (h4 : px * x + py * y + q ≤ 0) : False := by
+    (h4 : px * x + py * y + q ≤ 0 := by omega) : False := by
   obtain ⟨hl1, hl2, hl3, hlq, hx, hy, hk⟩ := hc
   have e1 := mul_le_mul_of_nonneg_left h1 hl1
   have e2 := mul_le_mul_of_nonneg_left h2 hl2
@@ -537,10 +525,10 @@ theorem near_box (x y : ℤ) (s : Fin 25) (hF : F (x, y, s) ≤ 10) :
     -2 ≤ x ∧ x ≤ 2 ∧ -2 ≤ y ∧ y ≤ 2 := by
   have u := fun k => (le_F (x, y, s) k).trans hF
   refine ⟨?_, ?_, ?_, ?_⟩ <;> by_contra hc
-  · exact farkas_ub x y s 3 11 0 10 1 6 0 1 0 3 31 ⟨by norm_num, by norm_num, by norm_num, by norm_num, by decide +kernel, by decide +kernel, box_c0 s⟩ (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y s 5 10 0 10 5 1 0 (-1) 0 3 24 ⟨by norm_num, by norm_num, by norm_num, by norm_num, by decide +kernel, by decide +kernel, box_c1 s⟩ (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y s 3 6 0 10 6 1 0 0 1 3 35 ⟨by norm_num, by norm_num, by norm_num, by norm_num, by decide +kernel, by decide +kernel, box_c2 s⟩ (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y s 9 11 0 10 5 1 0 0 (-1) 3 31 ⟨by norm_num, by norm_num, by norm_num, by norm_num, by decide +kernel, by decide +kernel, box_c3 s⟩ (u _) (u _) (u _) (by omega)
+  · exact farkas_ub x y s 3 11 0 10 1 6 0 1 0 3 31 ⟨by norm_num, by norm_num, by norm_num, by norm_num, by decide +kernel, by decide +kernel, box_c0 s⟩ (u _) (u _) (u _)
+  · exact farkas_ub x y s 5 10 0 10 5 1 0 (-1) 0 3 24 ⟨by norm_num, by norm_num, by norm_num, by norm_num, by decide +kernel, by decide +kernel, box_c1 s⟩ (u _) (u _) (u _)
+  · exact farkas_ub x y s 3 6 0 10 6 1 0 0 1 3 35 ⟨by norm_num, by norm_num, by norm_num, by norm_num, by decide +kernel, by decide +kernel, box_c2 s⟩ (u _) (u _) (u _)
+  · exact farkas_ub x y s 9 11 0 10 5 1 0 0 (-1) 3 31 ⟨by norm_num, by norm_num, by norm_num, by norm_num, by decide +kernel, by decide +kernel, box_c3 s⟩ (u _) (u _) (u _)
 
 theorem F_nonneg (v : V) : 0 ≤ F v := by
   obtain ⟨x, y, s⟩ := v
@@ -696,7 +684,6 @@ theorem dist_eq (v : V) : G.dist v0 v = (F v).toNat := by
     show (F w).toNat + 1 = (F v).toNat
     omega
 
-
 /-! ## Counting the spheres
 
 The sphere F = n splits into pieces: class s and the first facet i attaining the maximum. The
@@ -780,21 +767,16 @@ theorem ndiv (x y : ℕ) : Nat.div x y = x / y := rfl
 /-- f a && ... && f (a + w - 1): one piece of a kernel check. -/
 noncomputable def allI (a w : ℕ) (f : ℕ → Bool) : Bool := allR w fun t => f (Nat.add a t)
 
-theorem allI_get (a w : ℕ) (f : ℕ → Bool) (h : allI a w f = true) (k : ℕ) (h1 : a ≤ k)
-    (h2 : k < a + w) : f k = true := by
+theorem allI_get (a w : ℕ) (f : ℕ → Bool) (h : allI a w f = true) (k : ℕ) (h1 : a ≤ k := by omega)
+    (h2 : k < a + w := by omega) : f k = true := by
   have := (allR_iff _ _).1 h (k - a) (by omega)
   rwa [Nat.add_eq, Nat.add_sub_cancel' h1] at this
 
-/-- The potential tables of the distance part as natural numbers. -/
-def AW (i : ℕ) : ℕ := tgetN 413827270140472650 5 i
-
-def BW (i : ℕ) : ℕ := tgetN 636932433131153775 5 i
-
 def CW (s i : ℕ) : ℕ := tgetN (CcT s) 5 i
 
-theorem A_W (i : Fin 12) : Ac i = (AW i.val : ℤ) - 16 := rfl
+theorem A_W (i : Fin 12) : Ac i = (OMA.S_oeis_a315575.AcN i.val : ℤ) - 16 := rfl
 
-theorem B_W (i : Fin 12) : Bc i = (BW i.val : ℤ) - 16 := rfl
+theorem B_W (i : Fin 12) : Bc i = (OMA.S_oeis_a315575.BcN i.val : ℤ) - 16 := rfl
 
 theorem C_W (s : Fin 25) (i : Fin 12) : Cc s i = (CW s.val i.val : ℤ) - 16 := rfl
 
@@ -990,12 +972,12 @@ def certC (s : Fin 25) (i j : Fin 12) : Prop :=
 /-- j is i or a neighbour of i around the growth polygon. -/
 def nearB (i j : ℕ) : Bool := Nat.beq j i || Nat.beq j (nextF i) || Nat.beq j (prevF i)
 
-/-- certG in natural numbers: Ac = AW - 16, Bc = BW - 16, the negative terms moved across. -/
+/-- certG in natural numbers: Ac = OMA.S_oeis_a315575.AcN - 16, Bc = OMA.S_oeis_a315575.BcN - 16, the negative terms moved across. -/
 def certGN (i j : ℕ) : Bool :=
-  Nat.beq (Nat.add (Nat.add (Nat.add (Nat.mul (cf1V (Nat.add j (Nat.mul 12 i))) (AW (prevF i))) (Nat.mul (cf2V (Nat.add j (Nat.mul 12 i))) (AW (nextF i)))) (Nat.mul (cf3V (Nat.add j (Nat.mul 12 i))) (AW i))) (Nat.mul (cf0V (Nat.add j (Nat.mul 12 i))) 16))
-      (Nat.add (Nat.mul (Nat.add (Nat.add (cf1V (Nat.add j (Nat.mul 12 i))) (cf2V (Nat.add j (Nat.mul 12 i)))) (cf0V (Nat.add j (Nat.mul 12 i)))) (AW i)) (Nat.mul (cf3V (Nat.add j (Nat.mul 12 i))) (AW j))) &&
-    Nat.beq (Nat.add (Nat.add (Nat.add (Nat.mul (cf1V (Nat.add j (Nat.mul 12 i))) (BW (prevF i))) (Nat.mul (cf2V (Nat.add j (Nat.mul 12 i))) (BW (nextF i)))) (Nat.mul (cf3V (Nat.add j (Nat.mul 12 i))) (BW i))) (Nat.mul (cf0V (Nat.add j (Nat.mul 12 i))) 16))
-      (Nat.add (Nat.mul (Nat.add (Nat.add (cf1V (Nat.add j (Nat.mul 12 i))) (cf2V (Nat.add j (Nat.mul 12 i)))) (cf0V (Nat.add j (Nat.mul 12 i)))) (BW i)) (Nat.mul (cf3V (Nat.add j (Nat.mul 12 i))) (BW j)))
+  Nat.beq (Nat.add (Nat.add (Nat.add (Nat.mul (cf1V (Nat.add j (Nat.mul 12 i))) (OMA.S_oeis_a315575.AcN (prevF i))) (Nat.mul (cf2V (Nat.add j (Nat.mul 12 i))) (OMA.S_oeis_a315575.AcN (nextF i)))) (Nat.mul (cf3V (Nat.add j (Nat.mul 12 i))) (OMA.S_oeis_a315575.AcN i))) (Nat.mul (cf0V (Nat.add j (Nat.mul 12 i))) 16))
+      (Nat.add (Nat.mul (Nat.add (Nat.add (cf1V (Nat.add j (Nat.mul 12 i))) (cf2V (Nat.add j (Nat.mul 12 i)))) (cf0V (Nat.add j (Nat.mul 12 i)))) (OMA.S_oeis_a315575.AcN i)) (Nat.mul (cf3V (Nat.add j (Nat.mul 12 i))) (OMA.S_oeis_a315575.AcN j))) &&
+    Nat.beq (Nat.add (Nat.add (Nat.add (Nat.mul (cf1V (Nat.add j (Nat.mul 12 i))) (OMA.S_oeis_a315575.BcN (prevF i))) (Nat.mul (cf2V (Nat.add j (Nat.mul 12 i))) (OMA.S_oeis_a315575.BcN (nextF i)))) (Nat.mul (cf3V (Nat.add j (Nat.mul 12 i))) (OMA.S_oeis_a315575.BcN i))) (Nat.mul (cf0V (Nat.add j (Nat.mul 12 i))) 16))
+      (Nat.add (Nat.mul (Nat.add (Nat.add (cf1V (Nat.add j (Nat.mul 12 i))) (cf2V (Nat.add j (Nat.mul 12 i)))) (cf0V (Nat.add j (Nat.mul 12 i)))) (OMA.S_oeis_a315575.BcN i)) (Nat.mul (cf3V (Nat.add j (Nat.mul 12 i))) (OMA.S_oeis_a315575.BcN j)))
 
 /-- certC in natural numbers: Cc = CW - 16, the negative terms moved across. -/
 def certCN (s i j : ℕ) : Bool :=
@@ -1021,9 +1003,9 @@ def certCK2 : PLift (allI 20 5 certS = true) :=
 
 theorem cert_ok (s : ℕ) (hs : s < 25) : certS s = true := by
   rcases (show s < 10 ∨ (10 ≤ s ∧ s < 20) ∨ 20 ≤ s by omega) with h | h | h
-  · exact allI_get _ _ _ certCK0.down s (by omega) (by omega)
-  · exact allI_get _ _ _ certCK1.down s (by omega) (by omega)
-  · exact allI_get _ _ _ certCK2.down s (by omega) (by omega)
+  · exact allI_get _ _ _ certCK0.down s
+  · exact allI_get _ _ _ certCK1.down s
+  · exact allI_get _ _ _ certCK2.down s
 
 theorem beq_ff (x y : ℕ) (h : x ≠ y) : Nat.beq x y = false := by
   cases hb : Nat.beq x y
@@ -1573,13 +1555,6 @@ theorem b_shift (n : ℕ) (hn : 1 ≤ n) : b (n + 66) = b n + 2 * dv (n - 1) := 
     Nat.add_mul_div_left _ _ (by norm_num : 0 < 33)]
   ring
 
-/-- b on the residue class of 1 + j mod 33. -/
-theorem b_res (k j : ℕ) (hj : j < 33) : b (33 * k + (1 + j)) = dv j * k + tblV j := by
-  rw [b, if_neg (show ¬ (33 * k + (1 + j) < 1) by omega),
-    show 33 * k + (1 + j) - 1 = j + 33 * k by omega, dv, dv, Nat.add_mul_mod_self_left,
-    Nat.add_mul_div_left _ _ (by norm_num : 0 < 33), Nat.mod_eq_of_lt hj, Nat.div_eq_of_lt hj]
-  ring
-
 /-- The window at n = 5 + r: every piece length is nonnegative, the closed form agrees with b, and
 the growth over 66 terms agrees with the steps. -/
 noncomputable def periodR (r : ℕ) : Bool :=
@@ -1639,20 +1614,20 @@ theorem period_facts (r : ℕ) (hr : r < 66) :
     (sumR 25 fun s => sumR 12 fun i => cond (divN s i r) (mhkV i) 0) = 2 * dv (4 + r) := by
   have h : periodR r = true := by
     rcases (show r < 5 ∨ (5 ≤ r ∧ r < 10) ∨ (10 ≤ r ∧ r < 15) ∨ (15 ≤ r ∧ r < 20) ∨ (20 ≤ r ∧ r < 25) ∨ (25 ≤ r ∧ r < 30) ∨ (30 ≤ r ∧ r < 35) ∨ (35 ≤ r ∧ r < 40) ∨ (40 ≤ r ∧ r < 45) ∨ (45 ≤ r ∧ r < 50) ∨ (50 ≤ r ∧ r < 55) ∨ (55 ≤ r ∧ r < 60) ∨ (60 ≤ r ∧ r < 65) ∨ 65 ≤ r by omega) with h | h | h | h | h | h | h | h | h | h | h | h | h | h
-    · exact allI_get _ _ _ periodK0.down r (by omega) (by omega)
-    · exact allI_get _ _ _ periodK1.down r (by omega) (by omega)
-    · exact allI_get _ _ _ periodK2.down r (by omega) (by omega)
-    · exact allI_get _ _ _ periodK3.down r (by omega) (by omega)
-    · exact allI_get _ _ _ periodK4.down r (by omega) (by omega)
-    · exact allI_get _ _ _ periodK5.down r (by omega) (by omega)
-    · exact allI_get _ _ _ periodK6.down r (by omega) (by omega)
-    · exact allI_get _ _ _ periodK7.down r (by omega) (by omega)
-    · exact allI_get _ _ _ periodK8.down r (by omega) (by omega)
-    · exact allI_get _ _ _ periodK9.down r (by omega) (by omega)
-    · exact allI_get _ _ _ periodK10.down r (by omega) (by omega)
-    · exact allI_get _ _ _ periodK11.down r (by omega) (by omega)
-    · exact allI_get _ _ _ periodK12.down r (by omega) (by omega)
-    · exact allI_get _ _ _ periodK13.down r (by omega) (by omega)
+    · exact allI_get _ _ _ periodK0.down r
+    · exact allI_get _ _ _ periodK1.down r
+    · exact allI_get _ _ _ periodK2.down r
+    · exact allI_get _ _ _ periodK3.down r
+    · exact allI_get _ _ _ periodK4.down r
+    · exact allI_get _ _ _ periodK5.down r
+    · exact allI_get _ _ _ periodK6.down r
+    · exact allI_get _ _ _ periodK7.down r
+    · exact allI_get _ _ _ periodK8.down r
+    · exact allI_get _ _ _ periodK9.down r
+    · exact allI_get _ _ _ periodK10.down r
+    · exact allI_get _ _ _ periodK11.down r
+    · exact allI_get _ _ _ periodK12.down r
+    · exact allI_get _ _ _ periodK13.down r
   simp only [periodR, Bool.and_eq_true, Nat.beq_eq, Nat.add_eq, Nat.mul_eq, Nat.sub_eq] at h
   obtain ⟨⟨h1, h2⟩, h3⟩ := h
   refine ⟨fun s hs i hi hd => ?_, h2, h3⟩
@@ -1759,9 +1734,9 @@ theorem small_box (x y : ℤ) (s : Fin 25) (h : F (x, y, s) ≤ 4) :
   omega
 
 /-- Potential i at the box point ((a : ℤ) - 2, (b : ℤ) - 2, s) is PtN i a b s - NtN i a b. -/
-def PtN (i a b s : ℕ) : ℕ := Nat.add (Nat.add (Nat.add (Nat.mul (AW i) a) 64) (Nat.mul (BW i) b)) (CW s i)
+def PtN (i a b s : ℕ) : ℕ := Nat.add (Nat.add (Nat.add (Nat.mul (OMA.S_oeis_a315575.AcN i) a) 64) (Nat.mul (OMA.S_oeis_a315575.BcN i) b)) (CW s i)
 
-def NtN (i a b : ℕ) : ℕ := Nat.add (Nat.add (Nat.add (Nat.mul (AW i) 2) (Nat.mul (BW i) 2)) 16) (Nat.add (Nat.mul 16 a) (Nat.mul 16 b))
+def NtN (i a b : ℕ) : ℕ := Nat.add (Nat.add (Nat.add (Nat.mul (OMA.S_oeis_a315575.AcN i) 2) (Nat.mul (OMA.S_oeis_a315575.BcN i) 2)) 16) (Nat.add (Nat.mul 16 a) (Nat.mul 16 b))
 
 theorem pot_box (a b : ℕ) (s : Fin 25) (i : Fin 12) :
     pot ((a : ℤ) - 2, (b : ℤ) - 2, s) i = (PtN i.val a b s.val : ℤ) - NtN i.val a b := by
@@ -1804,7 +1779,7 @@ def smallK0 : PLift (allI 0 5 smallR = true) :=
 
 theorem small_eq (n : ℕ) (h1 : 0 ≤ n) (h2 : n < 5) : cntB n = b n := by
   have h : smallR n = true := by
-    exact allI_get _ _ _ smallK0.down n (by omega) (by omega)
+    exact allI_get _ _ _ smallK0.down n
   simpa only [smallR, Nat.beq_eq] using h
 
 /-- The box points by natural-number coordinates. -/
@@ -1879,178 +1854,8 @@ theorem a_eq_b (n : ℕ) : a n = b n := by
     rw [S_eq_b n h] at h1
     exact_mod_cast h1
 
-def dconst_baseK : PLift (∀ r : ℕ, r < 33 → dtabV r = 150) :=
-  ⟨by decide +kernel⟩
-
-theorem dconst_base : ∀ r : ℕ, r < 33 → dtabV r = 150 := dconst_baseK.down
-
-theorem dv_const : ∀ t : ℕ, dv t = 150 := by
-  intro t
-  rw [dv]
-  exact dconst_base _ (Nat.mod_lt _ (by norm_num))
-
-/-- The step a(n + 33) = a(n) + 150 for n ≥ 1. -/
-theorem a_step (n : ℕ) (hn : 1 ≤ n) : a (n + 33) = a n + 150 := by
-  rw [a_eq_b, a_eq_b, b_step n hn, dv_const]
-
 /-! The steps and the values on one period, by the kernel in pieces of 8 residues, and the closed form
 per residue on each piece. -/
-
-def closedK0 : PLift (dv 0 = 150 ∧ tblV 0 = 6 ∧ dv 1 = 150 ∧ tblV 1 = 12 ∧ dv 2 = 150 ∧ tblV 2 = 12 ∧ dv 3 = 150 ∧ tblV 3 = 18 ∧ dv 4 = 150 ∧ tblV 4 = 18 ∧ dv 5 = 150 ∧ tblV 5 = 30 ∧ dv 6 = 150 ∧ tblV 6 = 36 ∧ dv 7 = 150 ∧ tblV 7 = 36) :=
-  ⟨by decide +kernel⟩
-
-def closedK1 : PLift (dv 8 = 150 ∧ tblV 8 = 36 ∧ dv 9 = 150 ∧ tblV 9 = 48 ∧ dv 10 = 150 ∧ tblV 10 = 48 ∧ dv 11 = 150 ∧ tblV 11 = 54 ∧ dv 12 = 150 ∧ tblV 12 = 66 ∧ dv 13 = 150 ∧ tblV 13 = 60 ∧ dv 14 = 150 ∧ tblV 14 = 66 ∧ dv 15 = 150 ∧ tblV 15 = 72) :=
-  ⟨by decide +kernel⟩
-
-def closedK2 : PLift (dv 16 = 150 ∧ tblV 16 = 78 ∧ dv 17 = 150 ∧ tblV 17 = 84 ∧ dv 18 = 150 ∧ tblV 18 = 90 ∧ dv 19 = 150 ∧ tblV 19 = 84 ∧ dv 20 = 150 ∧ tblV 20 = 96 ∧ dv 21 = 150 ∧ tblV 21 = 102 ∧ dv 22 = 150 ∧ tblV 22 = 102 ∧ dv 23 = 150 ∧ tblV 23 = 114) :=
-  ⟨by decide +kernel⟩
-
-def closedK3 : PLift (dv 24 = 150 ∧ tblV 24 = 114 ∧ dv 25 = 150 ∧ tblV 25 = 114 ∧ dv 26 = 150 ∧ tblV 26 = 120 ∧ dv 27 = 150 ∧ tblV 27 = 132 ∧ dv 28 = 150 ∧ tblV 28 = 132 ∧ dv 29 = 150 ∧ tblV 29 = 138 ∧ dv 30 = 150 ∧ tblV 30 = 138 ∧ dv 31 = 150 ∧ tblV 31 = 144) :=
-  ⟨by decide +kernel⟩
-
-def closedK4 : PLift (dv 32 = 150 ∧ tblV 32 = 150) :=
-  ⟨by decide +kernel⟩
-
-theorem a_closed0 (k : ℕ) :
-    a (33 * k + 1) = 150 * k + 6 ∧
-    a (33 * k + 2) = 150 * k + 12 ∧
-    a (33 * k + 3) = 150 * k + 12 ∧
-    a (33 * k + 4) = 150 * k + 18 ∧
-    a (33 * k + 5) = 150 * k + 18 ∧
-    a (33 * k + 6) = 150 * k + 30 ∧
-    a (33 * k + 7) = 150 * k + 36 ∧
-    a (33 * k + 8) = 150 * k + 36 := by
-  obtain ⟨c0, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, c11, c12, c13, c14, c15⟩ := closedK0.down
-  simp only [a_eq_b]
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [show 33 * k + 1 = 33 * k + (1 + 0) from rfl, b_res k 0 (by decide), c0, c1]
-  · rw [show 33 * k + 2 = 33 * k + (1 + 1) from rfl, b_res k 1 (by decide), c2, c3]
-  · rw [show 33 * k + 3 = 33 * k + (1 + 2) from rfl, b_res k 2 (by decide), c4, c5]
-  · rw [show 33 * k + 4 = 33 * k + (1 + 3) from rfl, b_res k 3 (by decide), c6, c7]
-  · rw [show 33 * k + 5 = 33 * k + (1 + 4) from rfl, b_res k 4 (by decide), c8, c9]
-  · rw [show 33 * k + 6 = 33 * k + (1 + 5) from rfl, b_res k 5 (by decide), c10, c11]
-  · rw [show 33 * k + 7 = 33 * k + (1 + 6) from rfl, b_res k 6 (by decide), c12, c13]
-  · rw [show 33 * k + 8 = 33 * k + (1 + 7) from rfl, b_res k 7 (by decide), c14, c15]
-
-theorem a_closed1 (k : ℕ) :
-    a (33 * k + 9) = 150 * k + 36 ∧
-    a (33 * k + 10) = 150 * k + 48 ∧
-    a (33 * k + 11) = 150 * k + 48 ∧
-    a (33 * k + 12) = 150 * k + 54 ∧
-    a (33 * k + 13) = 150 * k + 66 ∧
-    a (33 * k + 14) = 150 * k + 60 ∧
-    a (33 * k + 15) = 150 * k + 66 ∧
-    a (33 * k + 16) = 150 * k + 72 := by
-  obtain ⟨c16, c17, c18, c19, c20, c21, c22, c23, c24, c25, c26, c27, c28, c29, c30, c31⟩ := closedK1.down
-  simp only [a_eq_b]
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [show 33 * k + 9 = 33 * k + (1 + 8) from rfl, b_res k 8 (by decide), c16, c17]
-  · rw [show 33 * k + 10 = 33 * k + (1 + 9) from rfl, b_res k 9 (by decide), c18, c19]
-  · rw [show 33 * k + 11 = 33 * k + (1 + 10) from rfl, b_res k 10 (by decide), c20, c21]
-  · rw [show 33 * k + 12 = 33 * k + (1 + 11) from rfl, b_res k 11 (by decide), c22, c23]
-  · rw [show 33 * k + 13 = 33 * k + (1 + 12) from rfl, b_res k 12 (by decide), c24, c25]
-  · rw [show 33 * k + 14 = 33 * k + (1 + 13) from rfl, b_res k 13 (by decide), c26, c27]
-  · rw [show 33 * k + 15 = 33 * k + (1 + 14) from rfl, b_res k 14 (by decide), c28, c29]
-  · rw [show 33 * k + 16 = 33 * k + (1 + 15) from rfl, b_res k 15 (by decide), c30, c31]
-
-theorem a_closed2 (k : ℕ) :
-    a (33 * k + 17) = 150 * k + 78 ∧
-    a (33 * k + 18) = 150 * k + 84 ∧
-    a (33 * k + 19) = 150 * k + 90 ∧
-    a (33 * k + 20) = 150 * k + 84 ∧
-    a (33 * k + 21) = 150 * k + 96 ∧
-    a (33 * k + 22) = 150 * k + 102 ∧
-    a (33 * k + 23) = 150 * k + 102 ∧
-    a (33 * k + 24) = 150 * k + 114 := by
-  obtain ⟨c32, c33, c34, c35, c36, c37, c38, c39, c40, c41, c42, c43, c44, c45, c46, c47⟩ := closedK2.down
-  simp only [a_eq_b]
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [show 33 * k + 17 = 33 * k + (1 + 16) from rfl, b_res k 16 (by decide), c32, c33]
-  · rw [show 33 * k + 18 = 33 * k + (1 + 17) from rfl, b_res k 17 (by decide), c34, c35]
-  · rw [show 33 * k + 19 = 33 * k + (1 + 18) from rfl, b_res k 18 (by decide), c36, c37]
-  · rw [show 33 * k + 20 = 33 * k + (1 + 19) from rfl, b_res k 19 (by decide), c38, c39]
-  · rw [show 33 * k + 21 = 33 * k + (1 + 20) from rfl, b_res k 20 (by decide), c40, c41]
-  · rw [show 33 * k + 22 = 33 * k + (1 + 21) from rfl, b_res k 21 (by decide), c42, c43]
-  · rw [show 33 * k + 23 = 33 * k + (1 + 22) from rfl, b_res k 22 (by decide), c44, c45]
-  · rw [show 33 * k + 24 = 33 * k + (1 + 23) from rfl, b_res k 23 (by decide), c46, c47]
-
-theorem a_closed3 (k : ℕ) :
-    a (33 * k + 25) = 150 * k + 114 ∧
-    a (33 * k + 26) = 150 * k + 114 ∧
-    a (33 * k + 27) = 150 * k + 120 ∧
-    a (33 * k + 28) = 150 * k + 132 ∧
-    a (33 * k + 29) = 150 * k + 132 ∧
-    a (33 * k + 30) = 150 * k + 138 ∧
-    a (33 * k + 31) = 150 * k + 138 ∧
-    a (33 * k + 32) = 150 * k + 144 := by
-  obtain ⟨c48, c49, c50, c51, c52, c53, c54, c55, c56, c57, c58, c59, c60, c61, c62, c63⟩ := closedK3.down
-  simp only [a_eq_b]
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [show 33 * k + 25 = 33 * k + (1 + 24) from rfl, b_res k 24 (by decide), c48, c49]
-  · rw [show 33 * k + 26 = 33 * k + (1 + 25) from rfl, b_res k 25 (by decide), c50, c51]
-  · rw [show 33 * k + 27 = 33 * k + (1 + 26) from rfl, b_res k 26 (by decide), c52, c53]
-  · rw [show 33 * k + 28 = 33 * k + (1 + 27) from rfl, b_res k 27 (by decide), c54, c55]
-  · rw [show 33 * k + 29 = 33 * k + (1 + 28) from rfl, b_res k 28 (by decide), c56, c57]
-  · rw [show 33 * k + 30 = 33 * k + (1 + 29) from rfl, b_res k 29 (by decide), c58, c59]
-  · rw [show 33 * k + 31 = 33 * k + (1 + 30) from rfl, b_res k 30 (by decide), c60, c61]
-  · rw [show 33 * k + 32 = 33 * k + (1 + 31) from rfl, b_res k 31 (by decide), c62, c63]
-
-theorem a_closed4 (k : ℕ) :
-    a (33 * k + 33) = 150 * k + 150 := by
-  obtain ⟨c64, c65⟩ := closedK4.down
-  simp only [a_eq_b]
-  rw [show 33 * k + 33 = 33 * k + (1 + 32) from rfl, b_res k 32 (by decide), c64, c65]
-
-/-- The closed form per residue of n mod 33, for n ≥ 1. -/
-theorem a_closed (k : ℕ) :
-    a (33 * k + 1) = 150 * k + 6 ∧
-    a (33 * k + 2) = 150 * k + 12 ∧
-    a (33 * k + 3) = 150 * k + 12 ∧
-    a (33 * k + 4) = 150 * k + 18 ∧
-    a (33 * k + 5) = 150 * k + 18 ∧
-    a (33 * k + 6) = 150 * k + 30 ∧
-    a (33 * k + 7) = 150 * k + 36 ∧
-    a (33 * k + 8) = 150 * k + 36 ∧
-    a (33 * k + 9) = 150 * k + 36 ∧
-    a (33 * k + 10) = 150 * k + 48 ∧
-    a (33 * k + 11) = 150 * k + 48 ∧
-    a (33 * k + 12) = 150 * k + 54 ∧
-    a (33 * k + 13) = 150 * k + 66 ∧
-    a (33 * k + 14) = 150 * k + 60 ∧
-    a (33 * k + 15) = 150 * k + 66 ∧
-    a (33 * k + 16) = 150 * k + 72 ∧
-    a (33 * k + 17) = 150 * k + 78 ∧
-    a (33 * k + 18) = 150 * k + 84 ∧
-    a (33 * k + 19) = 150 * k + 90 ∧
-    a (33 * k + 20) = 150 * k + 84 ∧
-    a (33 * k + 21) = 150 * k + 96 ∧
-    a (33 * k + 22) = 150 * k + 102 ∧
-    a (33 * k + 23) = 150 * k + 102 ∧
-    a (33 * k + 24) = 150 * k + 114 ∧
-    a (33 * k + 25) = 150 * k + 114 ∧
-    a (33 * k + 26) = 150 * k + 114 ∧
-    a (33 * k + 27) = 150 * k + 120 ∧
-    a (33 * k + 28) = 150 * k + 132 ∧
-    a (33 * k + 29) = 150 * k + 132 ∧
-    a (33 * k + 30) = 150 * k + 138 ∧
-    a (33 * k + 31) = 150 * k + 138 ∧
-    a (33 * k + 32) = 150 * k + 144 ∧
-    a (33 * k + 33) = 150 * k + 150 := by
-  obtain ⟨x0, x1, x2, x3, x4, x5, x6, x7⟩ := a_closed0 k
-  obtain ⟨x8, x9, x10, x11, x12, x13, x14, x15⟩ := a_closed1 k
-  obtain ⟨x16, x17, x18, x19, x20, x21, x22, x23⟩ := a_closed2 k
-  obtain ⟨x24, x25, x26, x27, x28, x29, x30, x31⟩ := a_closed3 k
-  have x32 := a_closed4 k
-  exact ⟨x0, x1, x2, x3, x4, x5, x6, x7, x8, x9, x10, x11, x12, x13, x14, x15, x16, x17, x18, x19, x20, x21, x22, x23, x24, x25, x26, x27, x28, x29, x30, x31, x32⟩
-
-def controlsK : PLift ((List.range 50).map b = [1, 6, 12, 12, 18, 18, 30, 36, 36, 36, 48, 48, 54, 66, 60, 66, 72, 78, 84, 90, 84, 96, 102, 102, 114, 114, 114, 120, 132, 132, 138, 138, 144, 150, 156, 162, 162, 168, 168, 180, 186, 186, 186, 198, 198, 204, 216, 210, 216, 222]) :=
-  ⟨by decide +kernel⟩
-
-/-- Controls: the entry's data a(0..49). -/
-theorem controls : (List.range 50).map a =
-    [1, 6, 12, 12, 18, 18, 30, 36, 36, 36, 48, 48, 54, 66, 60, 66, 72, 78, 84, 90, 84, 96, 102, 102, 114, 114, 114, 120, 132, 132, 138, 138, 144, 150, 156, 162, 162, 168, 168, 180, 186, 186, 186, 198, 198, 204, 216, 210, 216, 222] := by
-  rw [show a = b from funext a_eq_b]
-  exact controlsK.down
 
 /-! The steps satisfy the recurrence, on one period of the residues (negative terms moved across). -/
 
@@ -2204,49 +2009,6 @@ theorem gf : PowerSeries.mk (fun n => (a n : ℚ)) * (X ^ 14 - X ^ 11 - X ^ 3 + 
 
 /-- The recurrence. -/
 theorem recur : ∀ n : ℕ, 14 < n → (a n : ℤ) = a (n - 3) + a (n - 11) - a (n - 14) := Count.recur
-
-/-- Controls: the entry's data a(0..49). -/
-theorem controls : (List.range 50).map a =
-    [1, 6, 12, 12, 18, 18, 30, 36, 36, 36, 48, 48, 54, 66, 60, 66, 72, 78, 84, 90, 84, 96, 102, 102, 114, 114, 114, 120, 132, 132, 138, 138, 144, 150, 156, 162, 162, 168, 168, 180, 186, 186, 186, 198, 198, 204, 216, 210, 216, 222] := Count.controls
-
-/-- The step a(n + 33) = a(n) + 150 for n ≥ 1. -/
-theorem a_step (n : ℕ) (hn : 1 ≤ n) : a (n + 33) = a n + 150 := Count.a_step n hn
-
-/-- The closed form per residue of n mod 33, for n ≥ 1. -/
-theorem a_closed (k : ℕ) :
-    a (33 * k + 1) = 150 * k + 6 ∧
-    a (33 * k + 2) = 150 * k + 12 ∧
-    a (33 * k + 3) = 150 * k + 12 ∧
-    a (33 * k + 4) = 150 * k + 18 ∧
-    a (33 * k + 5) = 150 * k + 18 ∧
-    a (33 * k + 6) = 150 * k + 30 ∧
-    a (33 * k + 7) = 150 * k + 36 ∧
-    a (33 * k + 8) = 150 * k + 36 ∧
-    a (33 * k + 9) = 150 * k + 36 ∧
-    a (33 * k + 10) = 150 * k + 48 ∧
-    a (33 * k + 11) = 150 * k + 48 ∧
-    a (33 * k + 12) = 150 * k + 54 ∧
-    a (33 * k + 13) = 150 * k + 66 ∧
-    a (33 * k + 14) = 150 * k + 60 ∧
-    a (33 * k + 15) = 150 * k + 66 ∧
-    a (33 * k + 16) = 150 * k + 72 ∧
-    a (33 * k + 17) = 150 * k + 78 ∧
-    a (33 * k + 18) = 150 * k + 84 ∧
-    a (33 * k + 19) = 150 * k + 90 ∧
-    a (33 * k + 20) = 150 * k + 84 ∧
-    a (33 * k + 21) = 150 * k + 96 ∧
-    a (33 * k + 22) = 150 * k + 102 ∧
-    a (33 * k + 23) = 150 * k + 102 ∧
-    a (33 * k + 24) = 150 * k + 114 ∧
-    a (33 * k + 25) = 150 * k + 114 ∧
-    a (33 * k + 26) = 150 * k + 114 ∧
-    a (33 * k + 27) = 150 * k + 120 ∧
-    a (33 * k + 28) = 150 * k + 132 ∧
-    a (33 * k + 29) = 150 * k + 132 ∧
-    a (33 * k + 30) = 150 * k + 138 ∧
-    a (33 * k + 31) = 150 * k + 138 ∧
-    a (33 * k + 32) = 150 * k + 144 ∧
-    a (33 * k + 33) = 150 * k + 150 := Count.a_closed k
 
 open PowerSeries in
 /-- main of the statement, word for word. -/

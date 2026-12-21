@@ -70,7 +70,6 @@ section
 open LinearMap
 open scoped DirectSum
 
-
 variable (R M : Type*) [CommRing R] [AddCommGroup M] [Module R M]
 
 variable {R M} {P N : Type*} [AddCommGroup P] [Module R P] [AddCommGroup N] [Module R N]
@@ -216,28 +215,6 @@ theorem second_syzygy [IsDomain R] [IsDiscreteValuationRing R] [Module.Finite R 
     {g : N →ₗ[R] ker f} (hg : IsProjectiveCover g) : ker g = ⊥ := by
   have := projective_first_syzygy hM hf
   exact ker_cover_of_projective hg
-
-/-- In any sequence of projective covers, with the next syzygy identified up
-to linear equivalence with the kernel, all syzygies in degrees ≥ 2 vanish. -/
-theorem higher_syzygies [IsDomain R] [IsDiscreteValuationRing R]
-    (X F : ℕ → Type*) [∀ i, AddCommGroup (X i)] [∀ i, Module R (X i)]
-    [∀ i, AddCommGroup (F i)] [∀ i, Module R (F i)] [Module.Finite R (X 0)]
-    (hX : Indecomposable R (X 0)) (p : ∀ i, F i →ₗ[R] X i)
-    (cover : ∀ i, IsProjectiveCover (p i)) (next : ∀ i, X (i + 1) ≃ₗ[R] ker (p i)) :
-    ∀ n : ℕ, Subsingleton (X (n + 2)) := by
-  have step (i : ℕ) [Module.Projective R (X i)] : Subsingleton (X (i + 1)) := by
-    have := Submodule.subsingleton_iff_eq_bot.mpr (ker_cover_of_projective (cover i))
-    exact (next i).injective.subsingleton
-  intro n
-  induction n with
-  | zero =>
-    have := projective_first_syzygy hX (cover 0)
-    have := Module.Projective.of_equiv' (next 0).symm
-    exact step 1
-  | succ n ih =>
-    have : Subsingleton (X (n + 2)) := ih
-    exact step (n + 2)
-
 
 end
 end OMA.S_mo_507272

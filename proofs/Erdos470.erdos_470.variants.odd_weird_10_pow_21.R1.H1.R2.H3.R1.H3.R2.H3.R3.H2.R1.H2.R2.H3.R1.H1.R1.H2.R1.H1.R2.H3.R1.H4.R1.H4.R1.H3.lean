@@ -1,4 +1,6 @@
 import OMAReductions.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_H1_R2_H3_R1_H3_R2_H3_R3_H2_R1_H2_R2_H3_R1_H1_R1_H2_R1_H1_R2_H3_R1_H4_R1_H4_R1
+set_option maxHeartbeats 1800000 in
+section
 
 /-
 Erdős 470, odd weird numbers below 10^21, fixed prefix 3·5·7·11·1181·1297.
@@ -19,7 +21,7 @@ private def covers (n b S L : ℕ) : Prop :=
   ∀ t, t = S ∨ (L ≤ t ∧ t + L ≤ S) → reaches n b t
 
 private lemma addCoin {n b S L a c : ℕ} (h : covers n b S L)
-    (ha : a ∣ n) (hb : b ≤ a) (hc : a < c) (hs : a + 2*L ≤ S+1) :
+    (ha : a ∣ n := by decide) (hb : b ≤ a := by decide) (hc : a < c := by decide) (hs : a + 2*L ≤ S+1 := by decide) :
     covers n c (S+a) L := by
   intro t ht
   by_cases hlow : t + L ≤ S
@@ -116,7 +118,7 @@ private lemma grow {n p S L : ℕ} (h : covers n n S L) (hp : 1 < p)
 
 private def sig (n : ℕ) := ∑ d ∈ n.divisors, d
 
-private lemma sig_mul {a b : ℕ} (h : a.Coprime b) :
+private lemma sig_mul {a b : ℕ} (h : a.Coprime b := by decide) :
     sig (a*b) = sig a * sig b := h.sum_divisors_mul
 
 private lemma sig_prime {p : ℕ} (h : p.Prime) : sig p = 1+p := by
@@ -163,16 +165,16 @@ private lemma small : covers 1155 1155 1149 3 := by
     · exact ⟨{1,3,7,11},by decide,by decide⟩
     · exact ⟨{5,7,11},by decide,by decide⟩
     · exact ⟨{1,5,7,11},by decide,by decide⟩
-  have h6 : covers 1155 21 42 3 := addCoin h5 (a := 15) (by decide) (by decide) (by decide) (by decide)
-  have h7 : covers 1155 33 63 3 := addCoin h6 (a := 21) (by decide) (by decide) (by decide) (by decide)
-  have h8 : covers 1155 35 96 3 := addCoin h7 (a := 33) (by decide) (by decide) (by decide) (by decide)
-  have h9 : covers 1155 55 131 3 := addCoin h8 (a := 35) (by decide) (by decide) (by decide) (by decide)
-  have h10 : covers 1155 77 186 3 := addCoin h9 (a := 55) (by decide) (by decide) (by decide) (by decide)
-  have h11 : covers 1155 105 263 3 := addCoin h10 (a := 77) (by decide) (by decide) (by decide) (by decide)
-  have h12 : covers 1155 165 368 3 := addCoin h11 (a := 105) (by decide) (by decide) (by decide) (by decide)
-  have h13 : covers 1155 231 533 3 := addCoin h12 (a := 165) (by decide) (by decide) (by decide) (by decide)
-  have h14 : covers 1155 385 764 3 := addCoin h13 (a := 231) (by decide) (by decide) (by decide) (by decide)
-  have h15 : covers 1155 1155 1149 3 := addCoin h14 (a := 385) (by decide) (by decide) (by decide) (by decide)
+  have h6 : covers 1155 21 42 3 := addCoin h5 (a := 15)
+  have h7 : covers 1155 33 63 3 := addCoin h6 (a := 21)
+  have h8 : covers 1155 35 96 3 := addCoin h7 (a := 33)
+  have h9 : covers 1155 55 131 3 := addCoin h8 (a := 35)
+  have h10 : covers 1155 77 186 3 := addCoin h9 (a := 55)
+  have h11 : covers 1155 105 263 3 := addCoin h10 (a := 77)
+  have h12 : covers 1155 165 368 3 := addCoin h11 (a := 105)
+  have h13 : covers 1155 231 533 3 := addCoin h12 (a := 165)
+  have h14 : covers 1155 385 764 3 := addCoin h13 (a := 231)
+  have h15 : covers 1155 1155 1149 3 := addCoin h14 (a := 385)
   exact h15
 private lemma seed : covers 1769179335 1769179335 1765700409 1158 := by
   have patch (u : Finset ℕ) (hu : ∀ i ∈ u, 1155 ≤ i ∧ i ∣ 1769179335 ∧ i < 3891) (t : ℕ)
@@ -221,50 +223,50 @@ private lemma seed : covers 1769179335 1769179335 1765700409 1158 := by
       rw [show (∑ i ∈ ({1181,1297,3543} : Finset ℕ), i) = 6021 by decide]; omega
     apply patch {1155,1181,1297,3543} (by decide)
     rw [show (∑ i ∈ ({1155,1181,1297,3543} : Finset ℕ), i) = 7176 by decide]; omega
-  have h20 : covers 1769179335 5905 12216 1158 := addCoin h19 (a := 3891) (by decide) (by decide) (by decide) (by decide)
-  have h21 : covers 1769179335 6485 18121 1158 := addCoin h20 (a := 5905) (by decide) (by decide) (by decide) (by decide)
-  have h22 : covers 1769179335 8267 24606 1158 := addCoin h21 (a := 6485) (by decide) (by decide) (by decide) (by decide)
-  have h23 : covers 1769179335 9079 32873 1158 := addCoin h22 (a := 8267) (by decide) (by decide) (by decide) (by decide)
-  have h24 : covers 1769179335 12991 41952 1158 := addCoin h23 (a := 9079) (by decide) (by decide) (by decide) (by decide)
-  have h25 : covers 1769179335 14267 54943 1158 := addCoin h24 (a := 12991) (by decide) (by decide) (by decide) (by decide)
-  have h26 : covers 1769179335 17715 69210 1158 := addCoin h25 (a := 14267) (by decide) (by decide) (by decide) (by decide)
-  have h27 : covers 1769179335 19455 86925 1158 := addCoin h26 (a := 17715) (by decide) (by decide) (by decide) (by decide)
-  have h28 : covers 1769179335 24801 106380 1158 := addCoin h27 (a := 19455) (by decide) (by decide) (by decide) (by decide)
-  have h29 : covers 1769179335 27237 131181 1158 := addCoin h28 (a := 24801) (by decide) (by decide) (by decide) (by decide)
-  have h30 : covers 1769179335 38973 158418 1158 := addCoin h29 (a := 27237) (by decide) (by decide) (by decide) (by decide)
-  have h31 : covers 1769179335 41335 197391 1158 := addCoin h30 (a := 38973) (by decide) (by decide) (by decide) (by decide)
-  have h32 : covers 1769179335 42801 238726 1158 := addCoin h31 (a := 41335) (by decide) (by decide) (by decide) (by decide)
-  have h33 : covers 1769179335 45395 281527 1158 := addCoin h32 (a := 42801) (by decide) (by decide) (by decide) (by decide)
-  have h34 : covers 1769179335 64955 326922 1158 := addCoin h33 (a := 45395) (by decide) (by decide) (by decide) (by decide)
-  have h35 : covers 1769179335 71335 391877 1158 := addCoin h34 (a := 64955) (by decide) (by decide) (by decide) (by decide)
-  have h36 : covers 1769179335 90937 463212 1158 := addCoin h35 (a := 71335) (by decide) (by decide) (by decide) (by decide)
-  have h37 : covers 1769179335 99869 554149 1158 := addCoin h36 (a := 90937) (by decide) (by decide) (by decide) (by decide)
-  have h38 : covers 1769179335 124005 654018 1158 := addCoin h37 (a := 99869) (by decide) (by decide) (by decide) (by decide)
-  have h39 : covers 1769179335 136185 778023 1158 := addCoin h38 (a := 124005) (by decide) (by decide) (by decide) (by decide)
-  have h40 : covers 1769179335 194865 914208 1158 := addCoin h39 (a := 136185) (by decide) (by decide) (by decide) (by decide)
-  have h41 : covers 1769179335 214005 1109073 1158 := addCoin h40 (a := 194865) (by decide) (by decide) (by decide) (by decide)
-  have h42 : covers 1769179335 272811 1323078 1158 := addCoin h41 (a := 214005) (by decide) (by decide) (by decide) (by decide)
-  have h43 : covers 1769179335 299607 1595889 1158 := addCoin h42 (a := 272811) (by decide) (by decide) (by decide) (by decide)
-  have h44 : covers 1769179335 454685 1895496 1158 := addCoin h43 (a := 299607) (by decide) (by decide) (by decide) (by decide)
-  have h45 : covers 1769179335 499345 2350181 1158 := addCoin h44 (a := 454685) (by decide) (by decide) (by decide) (by decide)
-  have h46 : covers 1769179335 1364055 2849526 1158 := addCoin h45 (a := 499345) (by decide) (by decide) (by decide) (by decide)
-  have h47 : covers 1769179335 1498035 4213581 1158 := addCoin h46 (a := 1364055) (by decide) (by decide) (by decide) (by decide)
-  have h48 : covers 1769179335 1531757 5711616 1158 := addCoin h47 (a := 1498035) (by decide) (by decide) (by decide) (by decide)
-  have h49 : covers 1769179335 4595271 7243373 1158 := addCoin h48 (a := 1531757) (by decide) (by decide) (by decide) (by decide)
-  have h50 : covers 1769179335 7658785 11838644 1158 := addCoin h49 (a := 4595271) (by decide) (by decide) (by decide) (by decide)
-  have h51 : covers 1769179335 10722299 19497429 1158 := addCoin h50 (a := 7658785) (by decide) (by decide) (by decide) (by decide)
-  have h52 : covers 1769179335 16849327 30219728 1158 := addCoin h51 (a := 10722299) (by decide) (by decide) (by decide) (by decide)
-  have h53 : covers 1769179335 22976355 47069055 1158 := addCoin h52 (a := 16849327) (by decide) (by decide) (by decide) (by decide)
-  have h54 : covers 1769179335 32166897 70045410 1158 := addCoin h53 (a := 22976355) (by decide) (by decide) (by decide) (by decide)
-  have h55 : covers 1769179335 50547981 102212307 1158 := addCoin h54 (a := 32166897) (by decide) (by decide) (by decide) (by decide)
-  have h56 : covers 1769179335 53611495 152760288 1158 := addCoin h55 (a := 50547981) (by decide) (by decide) (by decide) (by decide)
-  have h57 : covers 1769179335 84246635 206371783 1158 := addCoin h56 (a := 53611495) (by decide) (by decide) (by decide) (by decide)
-  have h58 : covers 1769179335 117945289 290618418 1158 := addCoin h57 (a := 84246635) (by decide) (by decide) (by decide) (by decide)
-  have h59 : covers 1769179335 160834485 408563707 1158 := addCoin h58 (a := 117945289) (by decide) (by decide) (by decide) (by decide)
-  have h60 : covers 1769179335 252739905 569398192 1158 := addCoin h59 (a := 160834485) (by decide) (by decide) (by decide) (by decide)
-  have h61 : covers 1769179335 353835867 822138097 1158 := addCoin h60 (a := 252739905) (by decide) (by decide) (by decide) (by decide)
-  have h62 : covers 1769179335 589726445 1175973964 1158 := addCoin h61 (a := 353835867) (by decide) (by decide) (by decide) (by decide)
-  have h63 : covers 1769179335 1769179335 1765700409 1158 := addCoin h62 (a := 589726445) (by decide) (by decide) (by decide) (by decide)
+  have h20 : covers 1769179335 5905 12216 1158 := addCoin h19 (a := 3891)
+  have h21 : covers 1769179335 6485 18121 1158 := addCoin h20 (a := 5905)
+  have h22 : covers 1769179335 8267 24606 1158 := addCoin h21 (a := 6485)
+  have h23 : covers 1769179335 9079 32873 1158 := addCoin h22 (a := 8267)
+  have h24 : covers 1769179335 12991 41952 1158 := addCoin h23 (a := 9079)
+  have h25 : covers 1769179335 14267 54943 1158 := addCoin h24 (a := 12991)
+  have h26 : covers 1769179335 17715 69210 1158 := addCoin h25 (a := 14267)
+  have h27 : covers 1769179335 19455 86925 1158 := addCoin h26 (a := 17715)
+  have h28 : covers 1769179335 24801 106380 1158 := addCoin h27 (a := 19455)
+  have h29 : covers 1769179335 27237 131181 1158 := addCoin h28 (a := 24801)
+  have h30 : covers 1769179335 38973 158418 1158 := addCoin h29 (a := 27237)
+  have h31 : covers 1769179335 41335 197391 1158 := addCoin h30 (a := 38973)
+  have h32 : covers 1769179335 42801 238726 1158 := addCoin h31 (a := 41335)
+  have h33 : covers 1769179335 45395 281527 1158 := addCoin h32 (a := 42801)
+  have h34 : covers 1769179335 64955 326922 1158 := addCoin h33 (a := 45395)
+  have h35 : covers 1769179335 71335 391877 1158 := addCoin h34 (a := 64955)
+  have h36 : covers 1769179335 90937 463212 1158 := addCoin h35 (a := 71335)
+  have h37 : covers 1769179335 99869 554149 1158 := addCoin h36 (a := 90937)
+  have h38 : covers 1769179335 124005 654018 1158 := addCoin h37 (a := 99869)
+  have h39 : covers 1769179335 136185 778023 1158 := addCoin h38 (a := 124005)
+  have h40 : covers 1769179335 194865 914208 1158 := addCoin h39 (a := 136185)
+  have h41 : covers 1769179335 214005 1109073 1158 := addCoin h40 (a := 194865)
+  have h42 : covers 1769179335 272811 1323078 1158 := addCoin h41 (a := 214005)
+  have h43 : covers 1769179335 299607 1595889 1158 := addCoin h42 (a := 272811)
+  have h44 : covers 1769179335 454685 1895496 1158 := addCoin h43 (a := 299607)
+  have h45 : covers 1769179335 499345 2350181 1158 := addCoin h44 (a := 454685)
+  have h46 : covers 1769179335 1364055 2849526 1158 := addCoin h45 (a := 499345)
+  have h47 : covers 1769179335 1498035 4213581 1158 := addCoin h46 (a := 1364055)
+  have h48 : covers 1769179335 1531757 5711616 1158 := addCoin h47 (a := 1498035)
+  have h49 : covers 1769179335 4595271 7243373 1158 := addCoin h48 (a := 1531757)
+  have h50 : covers 1769179335 7658785 11838644 1158 := addCoin h49 (a := 4595271)
+  have h51 : covers 1769179335 10722299 19497429 1158 := addCoin h50 (a := 7658785)
+  have h52 : covers 1769179335 16849327 30219728 1158 := addCoin h51 (a := 10722299)
+  have h53 : covers 1769179335 22976355 47069055 1158 := addCoin h52 (a := 16849327)
+  have h54 : covers 1769179335 32166897 70045410 1158 := addCoin h53 (a := 22976355)
+  have h55 : covers 1769179335 50547981 102212307 1158 := addCoin h54 (a := 32166897)
+  have h56 : covers 1769179335 53611495 152760288 1158 := addCoin h55 (a := 50547981)
+  have h57 : covers 1769179335 84246635 206371783 1158 := addCoin h56 (a := 53611495)
+  have h58 : covers 1769179335 117945289 290618418 1158 := addCoin h57 (a := 84246635)
+  have h59 : covers 1769179335 160834485 408563707 1158 := addCoin h58 (a := 117945289)
+  have h60 : covers 1769179335 252739905 569398192 1158 := addCoin h59 (a := 160834485)
+  have h61 : covers 1769179335 353835867 822138097 1158 := addCoin h60 (a := 252739905)
+  have h62 : covers 1769179335 589726445 1175973964 1158 := addCoin h61 (a := 353835867)
+  have h63 : covers 1769179335 1769179335 1765700409 1158 := addCoin h62 (a := 589726445)
   exact h63
 private lemma excess_bound {N p : ℕ} (hp : p.Prime) (dp : p ∣ N) (hn : 0 < N)
     (defi : ∀ d ∈ (N*p).properDivisors, d.Deficient) :
@@ -301,9 +303,9 @@ private lemma excess_bound {N p : ℕ} (hp : p.Prime) (dp : p ∣ N) (hn : 0 < N
     _ = _ := by rw [ha]; ring
 
 private lemma conclude {n N S : ℕ} (hw : n.Weird) (hn : 0 < n) (D : N ∣ n)
-    (hnl : 1155 < N) (d0 : 1364055 ∣ N)
+    (d0 : 1364055 ∣ N)
     (cover : covers N N S 1158) (small : covers 1155 1155 1149 3)
-    (div : 12 ∣ sig n ∧ Odd n ∧ 3 ∣ n) (bound : sig n - 2*n + 1158 ≤ S) : False := by
+    (div : 12 ∣ sig n ∧ Odd n ∧ 3 ∣ n) (hnl : 1155 < N := by omega) (bound : sig n - 2*n + 1158 ≤ S := by omega) : False := by
   let t := sig n - 2*n
   have hsum : sig n = (∑ i ∈ n.properDivisors, i) + n :=
     Nat.sum_divisors_eq_sum_properDivisors_add_self
@@ -331,15 +333,15 @@ private lemma byExcess {N S n : ℕ} (cov : covers N N S 1158) (hw : n.Weird)
     (d0 : 1364055 ∣ N) (div : 12 ∣ sig n ∧ Odd n ∧ 3 ∣ n)
     (alt : n = N ∨ ∃ p : ℕ, p.Prime ∧ 1181 ≤ p ∧ p ∣ N ∧ n = N*p) : False := by
   rcases alt with rfl|⟨p,hp,hl,dp,rfl⟩
-  · exact conclude hw (by omega) (dvd_refl _) (by omega) d0 cov small div (by omega)
+  · exact conclude hw (by omega) (dvd_refl _) d0 cov small div
   · have hv := excess_bound hp dp (by omega) hd
     have := Nat.mul_le_mul_left (sig (N*p) - 2*(N*p)) hl
     exact conclude hw (Nat.mul_pos (by omega) hp.pos) (dvd_mul_right _ _)
-      (by omega) d0 cov small div (by omega)
+      d0 cov small div
 
 private lemma extend {N S p : ℕ} (cov : covers N N S 1158) (hp : p.Prime)
-    (hc : N.Coprime p) (hn : 10000 ≤ N) (hl : N ≤ 2*S)
-    (wide : p * 1158 + 2316 ≤ S) (sn : sig N = S+N) :
+    (hc : N.Coprime p) (hl : N ≤ 2*S)
+    (sn : sig N = S+N) (hn : 10000 ≤ N := by omega) (wide : p * 1158 + 2316 ≤ S := by omega) :
     covers (N*p) (N*p) (S+p*S+N) 1158 ∧ N*p ≤ 2*(S+p*S+N) ∧
     sig (N*p) = S+p*S+N+N*p := by
   have h := Nat.mul_le_mul_right S hp.two_le
@@ -395,13 +397,13 @@ private lemma radical {r p q a b c d : ℕ}
 
 private lemma sig_base : sig 1364055 = 2723328 := by
   change sig (3*5*7*11*1181) = _
-  rw [sig_mul (a:=3*5*7*11) (b:=1181) (by decide),
-      sig_mul (a:=3*5*7) (b:=11) (by decide), sig_mul (a:=3*5) (b:=7) (by decide),
-      sig_mul (a:=3) (b:=5) (by decide), sig_prime (by norm_num : Nat.Prime 3),
+  rw [sig_mul (a:=3*5*7*11) (b:=1181),
+      sig_mul (a:=3*5*7) (b:=11), sig_mul (a:=3*5) (b:=7),
+      sig_mul (a:=3) (b:=5), sig_prime (by norm_num : Nat.Prime 3),
       sig_prime (by norm_num : Nat.Prime 5), sig_prime (by norm_num : Nat.Prime 7),
       sig_prime (by norm_num : Nat.Prime 11), sig_prime (by norm_num : Nat.Prime 1181)]
 
-private lemma base_coprime {p : ℕ} (hp : p.Prime) (h : 1181 < p) : Nat.Coprime 1364055 p := by
+private lemma base_coprime {p : ℕ} (hp : p.Prime) (h : 1181 < p := by omega) : Nat.Coprime 1364055 p := by
   change Nat.Coprime (3*5*7*11*1181) p
   simp only [Nat.coprime_mul_iff_left]
   exact ⟨⟨⟨⟨(Nat.coprime_primes (by decide) hp).mpr (by omega),
@@ -454,19 +456,18 @@ private lemma closeBox {r p q a b c d S : ℕ}
     by_contra! h
     have := Nat.mul_le_mul bigP h.le
     omega
-  have copP := (base_coprime hpr (by omega)).mul_left ((Nat.coprime_primes hr hpr).mpr (by omega))
-  have copQ := ((base_coprime hqr (by omega)).mul_left
+  have copP := (base_coprime hpr).mul_left ((Nat.coprime_primes hr hpr).mpr (by omega))
+  have copQ := ((base_coprime hqr).mul_left
     ((Nat.coprime_primes hr hqr).mpr (by omega))).mul_left ((Nat.coprime_primes hpr hqr).mpr (by omega))
   have s : sig (1364055*r) = S + 1364055*r := by
-    rw [sig_mul (base_coprime hr (by omega)),sig_base,sig_prime hr,sum]
-  obtain ⟨covP,leP,sumP⟩ := extend cov hpr copP (by omega) (by omega) (by omega) s
+    rw [sig_mul (base_coprime hr),sig_base,sig_prime hr,sum]
+  obtain ⟨covP,leP,sumP⟩ := extend cov hpr copP (by omega) s
   have bigPS := Nat.mul_le_mul pl bigS
-  obtain ⟨covQ,leQ,sumQ⟩ := extend covP hqr copQ (by omega) leP (by omega) sumP
+  obtain ⟨covQ,leQ,sumQ⟩ := extend covP hqr copQ leP sumP
   exact byExcess covQ hw hf (by omega) leQ sumQ
     (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_right _ _) _) _)
     (congruence hr hpr hqr hr0 hp hq) alt
 
-set_option maxHeartbeats 1800000 in
 theorem OMA.solution : OMA.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_H1_R2_H3_R1_H3_R2_H3_R3_H2_R1_H2_R2_H3_R1_H1_R1_H2_R1_H1_R2_H3_R1_H4_R1_H4_R1.H3 := by
   intro xs ys h _
   rcases h with ⟨hs0, ht, hl0⟩

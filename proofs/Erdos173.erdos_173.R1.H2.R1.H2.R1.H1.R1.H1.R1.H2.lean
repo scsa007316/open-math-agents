@@ -1,5 +1,9 @@
 import OMAReductions.R_Erdos173_erdos_173_R1_H2_R1_H2_R1_H1_R1_H1_R1
 import Mathlib
+set_option maxHeartbeats 2400000 in
+section
+set_option synthInstance.maxHeartbeats 80000 in
+section
 /-! Modified from Jacob Parish, plasma-ai/erdos-173@4a368a652753 and OpenAI, openai/math@adc7f1241b42e322a6451854ab7e4b4c146bf78a, both Apache-2.0. -/
 -- OAI.Analysis.PlaneSpectrum.Carrier
 section
@@ -29,31 +33,6 @@ private class Carrier where
   
   template : TemplateProperty (E : Set ℂ)
 
-namespace Carrier
-
-variable [Carrier]
-
-theorem I_mem : Complex.I ∈ E :=
-  (mem_iff _).mpr ⟨by simp, by simp⟩
-
-theorem mem_of_pow_mem {w : ℂ} {n : ℕ} (hn : n ≠ 0) (hw : w ^ n ∈ E) : w ∈ E := by
-  classical
-  have hdeg : (Polynomial.X ^ n - Polynomial.C (w ^ n)).natDegree = n :=
-    Polynomial.natDegree_X_pow_sub_C
-  apply algClosed (Polynomial.X ^ n - Polynomial.C (w ^ n))
-  · intro h
-    rw [h, Polynomial.natDegree_zero] at hdeg
-    exact hn hdeg.symm
-  · intro k
-    rw [Polynomial.coeff_sub, Polynomial.coeff_X_pow, Polynomial.coeff_C]
-    split_ifs
-    · exact E.sub_mem E.one_mem hw
-    · simp
-    · simpa using E.neg_mem hw
-    · simp
-  · simp
-
-end Carrier
 end ParishOrth.PlaneFiveColor.Spectral
 end
 end
@@ -76,21 +55,6 @@ private def K : Subgroup Circle where
   mul_mem' := by intro a b ha hb; simpa using E.mul_mem ha hb
   inv_mem' := by intro a ha; simpa using E.inv_mem ha
 
-theorem K_pow_surjective (n : ℕ) (hn : n ≠ 0) :
-    Function.Surjective (fun u : K => u ^ n) := by
-  intro u
-  obtain ⟨z, hz⟩ := IsAlgClosed.exists_pow_nat_eq (u.val : ℂ) (Nat.pos_of_ne_zero hn)
-  have ha : z ∈ E := Carrier.mem_of_pow_mem hn (by
-    rw [hz]; exact u.property)
-  have hnrm : ‖z‖ = 1 := by
-    have hpow : ‖z‖ ^ n = (1 : ℝ) ^ n := by
-      simp only [← norm_pow, hz, Circle.norm_coe, one_pow]
-    exact (pow_left_inj₀ (norm_nonneg z) zero_le_one hn).mp hpow
-  refine ⟨⟨⟨z, mem_sphere_zero_iff_norm.mpr hnrm⟩, ha⟩, ?_⟩
-  apply Subtype.ext
-  apply Subtype.ext
-  exact hz
-
 omit [Carrier] in
 
 private def DiscreteE := Multiplicative E deriving CommGroup
@@ -98,7 +62,6 @@ private instance : TopologicalSpace DiscreteE := ⊥
 private instance : DiscreteTopology DiscreteE := ⟨rfl⟩
 private instance : IsTopologicalGroup DiscreteE := inferInstance
 private abbrev D := PontryaginDual DiscreteE
-
 
 private instance E_countable : Countable E := Carrier.countable
 
@@ -187,10 +150,6 @@ private instance : MulAction K D where
   smul u d := scalar (kCoeff u) d
   one_smul d := scalar_one d
   mul_smul u v d := (scalar_mul (kCoeff u) (kCoeff v) d).symm
-
-omit [Carrier] in
-
-private def imagUnit : E := ⟨Complex.I, Carrier.I_mem⟩
 
 @[simp] theorem j_neg (ξ : ℂ) : j (-ξ) = (j ξ)⁻¹ :=
   map_inv jHom (Multiplicative.ofAdd ξ)
@@ -341,15 +300,6 @@ variable {G H : Type*} [CommGroup G]
   (U : G →* unitary (H →L[ℂ] H))
 private abbrev algebra : StarSubalgebra ℂ (H →L[ℂ] H) :=
   (StarAlgebra.adjoin ℂ (Set.range (fun g => (U g : H →L[ℂ] H)))).topologicalClosure
-set_option synthInstance.maxHeartbeats 80000 in
-lemma adjoin_comm : IsMulCommutative (StarAlgebra.adjoin ℂ (Set.range (fun g => (U g : H →L[ℂ] H)))) := by
-  apply StarAlgebra.isMulCommutative_adjoin
-  · rintro _ ⟨left,rfl⟩ _ ⟨right,rfl⟩
-    change ((U left * U right : unitary _) : H →L[ℂ] H) = ((U right * U left : unitary _) : H →L[ℂ] H)
-    rw [← map_mul,← map_mul,mul_comm]
-  · rintro _ ⟨left,rfl⟩ _ ⟨right,rfl⟩
-    change ((U left * (U right)⁻¹ : unitary _) : H →L[ℂ] H) = (((U right)⁻¹ * U left : unitary _) : H →L[ℂ] H)
-    rw [← map_inv,← map_mul,← map_mul,mul_comm]
 open scoped IsMulCommutative in
 
 private def generator (g : G) : algebra U :=
@@ -496,9 +446,6 @@ lemma ext {f g : Func X} (h : ∀ x, f x = g x) : f = g := Subtype.ext (funext h
 @[simp] lemma mul_apply (f g : Func X) (x : X) : (f*g) x = f x * g x := rfl
 @[simp] lemma one_apply (x : X) : (1 : Func X) x = 1 := rfl
 @[simp] lemma smul_apply (c : ℂ) (f : Func X) (x : X) : (c • f) x = c * f x := rfl
-
-private def bmConj (f : Func X) : Func X :=
-  ⟨fun x => star (f x), continuous_star.measurable.comp (measurable f), bound f, fun x => by simpa using norm_le_bound f x⟩
 
 private def comp {Y : Type*} [MeasurableSpace Y] (f : Func Y) (q : X → Y) (hq : Measurable q) : Func X :=
   ⟨fun x => f (q x), (measurable f).comp hq, bound f, fun x => norm_le_bound f (q x)⟩
@@ -773,7 +720,6 @@ end
 end ParishOrth
 
 open MeasureTheory ParishOrth.PlaneFiveColor.Spectral ParishOrth.EuclideanFiveColor
-set_option maxHeartbeats 2400000 in
 theorem OMA.solution : OMA.R_Erdos173_erdos_173_R1_H2_R1_H2_R1_H1_R1_H1_R1.H2 := by
   intro E F hc hF ha ht H hN hI hC U v hv
   letI : Carrier := ⟨E,F,hc,hF,ha,ht⟩

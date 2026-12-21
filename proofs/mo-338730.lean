@@ -296,50 +296,6 @@ theorem zero_cases (n : ℕ) : labeledCount n 0 = n.factorial ∧
     obtain ⟨q,hq⟩ := sur v.2.2
     exact Subtype.ext (hq.symm.trans (congrArg A (h q (show canonical (A q) from hq.symm ▸ v.2.1))))
 
-/-- A maximum disjoint pivot determines the entire off-diagonal remainder.
-Duplicate row and column signatures thus force duplicate entries. -/
-theorem pivot {n m : ℕ} {w : Word n} (h : rankAtMost w m) :
-    ∃ k ≤ m, ∃ r c : Fin k ↪ Fin n, (∀ i j, r i ≠ c j) ∧
-      let O := (Set.range r ∪ Set.range c)ᶜ
-      ∀ a ∈ O, ∀ b ∈ O, ∀ x ∈ O, ∀ y ∈ O, a ≠ b → x ≠ y →
-      (∀ i, entry w a (c i) = entry w x (c i)) →
-      (∀ i, entry w (r i) b = entry w (r i) y) → entry w a b = entry w x y := by
-  let P (k : ℕ) := ∃ r c : Fin k ↪ Fin n, (∀ i j, r i ≠ c j) ∧ (minor w r c).det ≠ 0
-  let k := Nat.findGreatest P m
-  have best : P k := Nat.findGreatest_spec (Nat.zero_le m)
-    ⟨⟨Fin.elim0, isEmptyElim⟩, ⟨Fin.elim0, isEmptyElim⟩, fun i => i.elim0, by simp⟩
-  obtain ⟨r,c,dis,d⟩ := best
-  refine ⟨k,h k r c dis d,r,c,dis,?_⟩
-  let O := (Set.range r ∪ Set.range c)ᶜ
-  let N (a b : Fin n) : Matrix (Fin (k+1)) (Fin (k+1)) ℤ :=
-    Matrix.of fun i j => entry w (Fin.cons (α := fun _ => Fin n) a r i) (Fin.cons (α := fun _ => Fin n) b c j)
-  have z (a) (ha : a ∈ O) (b) (hb : b ∈ O) (ne : a ≠ b) : (N a b).det = 0 := by
-    by_contra hn
-    let r' := Fin.Embedding.cons r (a := a) (fun e => ha (.inl e))
-    let c' := Fin.Embedding.cons c (a := b) (fun e => hb (.inr e))
-    have dis' : ∀ i j, r' i ≠ c' j := by
-      intro i j
-      cases i using Fin.cases <;> cases j using Fin.cases
-      · exact ne
-      · exact fun eq => ha (.inr ⟨_, eq.symm⟩)
-      · exact fun eq => hb (.inl ⟨_, eq⟩)
-      · exact dis _ _
-    exact Nat.not_succ_le_self k (Nat.le_findGreatest (h _ r' c' dis' hn) ⟨r',c',dis',hn⟩)
-  intro _ a ha b hb x hx y hy ne ne' row col
-  have e := (z a ha b hb ne).trans (z x hx y hy ne').symm
-  rw [Matrix.det_succ_row_zero, Matrix.det_succ_row_zero, Fin.sum_univ_succ,
-    Fin.sum_univ_succ] at e
-  have sub (j : Fin k → Fin (k+1)) : (N a b).submatrix Fin.succ j = (N x y).submatrix Fin.succ j := by
-    ext i t
-    simp only [N, Matrix.submatrix_apply, Matrix.of_apply, Fin.cons_succ]
-    cases j t using Fin.cases with
-    | zero => exact col i
-    | succ => rfl
-  simp only [sub, Fin.val_zero, pow_zero, one_mul,
-    show ∀ a b, N a b 0 0 = entry w a b from fun _ _ => rfl,
-    show ∀ a b i, N a b 0 (Fin.succ i) = entry w a (c i) from fun _ _ _ => rfl, row] at e
-  exact mul_right_cancel₀ d (add_right_cancel e)
-
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/2f52d550c3075b4e38624fc69d743235682d3ccf/proofs/mo-338730.lean#L222-L223 (via LTS Wiki)
 def nests {n : ℕ} (w : Word n) (i j : Fin n) : Prop :=
   w.left i < w.left j ∧ w.right j < w.right i
@@ -544,53 +500,6 @@ theorem canonical_upper (n m : ℕ) : canonicalCount n m ≤ (4*m+2)^(2*n) := by
   have h := Fintype.card_le_of_injective f inj
   simp only [Fintype.card_fun,Fintype.card_sum,Fintype.card_fin] at h
   simpa only [canonicalCount, show 2*m+1+(2*m+1) = 4*m+2 by omega] using h
-
-/-- A set of at most 4m positions meets a side of every nested pair.
-In particular, a pair of nested letters with consecutive openings and
-consecutive closings must touch a marked endpoint. -/
-theorem marks {n m : ℕ} {w : Word n} (h : rankAtMost w m) :
-    ∃ s : Finset (Fin (2*n)), s.card ≤ 4*m ∧
-      ∀ i j, nests w i j → ∃ p ∈ s, (w.left i ≤ p ∧ p ≤ w.left j) ∨
-        (w.right j ≤ p ∧ p ≤ w.right i) := by
-  obtain ⟨k,hk,r,c,_,e⟩ := pivot h
-  let T := univ.image r ∪ univ.image c
-  let s := T.image w.left ∪ T.image w.right
-  have size : T.card ≤ k+k := by
-    simpa using (card_union_le _ _).trans
-      (add_le_add (card_image_le (f := r) (s := univ)) (card_image_le (f := c) (s := univ)))
-  refine ⟨s,(card_union_le _ _).trans ((add_le_add card_image_le card_image_le).trans
-    (by omega)),?_⟩
-  intro i j nst
-  by_contra! bad
-  have hit {a} (ha : a ∈ Set.range r ∪ Set.range c) :
-      w.left a ∈ s ∧ w.right a ∈ s := by
-    have ht : a ∈ T := by simpa [T,Set.mem_range] using ha
-    exact ⟨mem_union_left _ (mem_image_of_mem _ ht), mem_union_right _ (mem_image_of_mem _ ht)⟩
-  have l := nst.1
-  have u := nst.2
-  have ni : i ∉ Set.range r ∪ Set.range c := fun hi => by
-    have := bad _ (hit hi).1
-    omega
-  have nj : j ∉ Set.range r ∪ Set.range c := fun hj => by
-    have := bad _ (hit hj).1
-    omega
-  have ne : i ≠ j := fun a => l.ne (congrArg w.left a)
-  have eq : entry w i j = entry w j i := by
-    apply e i ni j nj j nj i ni ne ne.symm
-    · intro t
-      obtain ⟨a,b⟩ := hit (a := c t) (.inr (Set.mem_range_self t))
-      have := bad _ a
-      have := bad _ b
-      unfold entry inside
-      split_ifs <;> omega
-    · intro t
-      obtain ⟨a,b⟩ := hit (a := r t) (.inl (Set.mem_range_self t))
-      have := bad _ a
-      have := bad _ b
-      unfold entry inside
-      split_ifs <;> omega
-  rw [outer_entry nst,inner_entry nst] at eq
-  contradiction
 
 end WordRank
 

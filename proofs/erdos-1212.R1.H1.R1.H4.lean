@@ -82,31 +82,17 @@ open Filter
 def ell (N : ℝ) : ℝ := Real.log N
 def L (N : ℝ) : ℝ := Real.log (ell N)
 def u (N : ℝ) : ℝ := 1000 * L N
-def z (N : ℝ) : ℝ := N ^ (1 / u N)
 def degree (N : ℝ) : ℕ := Nat.ceil (4 * u N)
 def rows (N : ℝ) : ℕ := corridorInterpolationRowCount (degree N)
-def band (N : ℝ) : ℕ := Nat.ceil (10000 * ell N ^ 2)
-def supportGap (N : ℝ) : ℕ := Nat.ceil (Real.exp (L N ^ 2))
-def radius (N : ℝ) : ℕ := 2 * supportGap N + band N
 def height (N : ℝ) : ℕ := Nat.ceil (Real.exp (L N ^ 6))
 def rho (N : ℝ) : ℝ := Real.exp (-ell N / (20000 * L N))
-def coefficientBound (N : ℝ) : ℝ :=
-  ((rows N).factorial : ℝ) * (radius N : ℝ) ^ (degree N * rows N)
-def valueBound (N : ℝ) : ℝ :=
-  ((rows N : ℝ) + 1) * coefficientBound N * (4 * N) ^ degree N
 theorem ell_tendsto : Tendsto ell atTop atTop := Real.tendsto_log_atTop
 theorem L_tendsto : Tendsto L atTop atTop := Real.tendsto_log_atTop.comp ell_tendsto
 theorem eventually_large_domain : ∀ᶠ N : ℝ in atTop, 1 < N ∧ 1 ≤ ell N ∧ 1 ≤ L N := by
   filter_upwards [eventually_gt_atTop (1 : ℝ), ell_tendsto.eventually_ge_atTop 1,
     L_tendsto.eventually_ge_atTop 1] with N hN hell hL
   exact ⟨hN, hell, hL⟩
-theorem exp_ell {N : ℝ} (hN : 0 < N) : Real.exp (ell N) = N := Real.exp_log hN
 theorem exp_L {N : ℝ} (hell : 0 < ell N) : Real.exp (L N) = ell N := Real.exp_log hell
-theorem z_pos {N : ℝ} (hN : 0 < N) (_hu : 0 < u N) : 0 < z N := Real.rpow_pos_of_pos hN _
-theorem log_z {N : ℝ} (hN : 0 < N) (_hu : 0 < u N) : Real.log (z N) = ell N / u N := by
-  rw [z, Real.log_rpow hN]
-  simp only [ell, div_eq_mul_inv, one_mul, mul_comm]
-theorem degree_lower (N : ℝ) : 4 * u N ≤ (degree N : ℝ) := Nat.le_ceil _
 theorem degree_upper {N : ℝ} (hu : 0 ≤ u N) : (degree N : ℝ) ≤ 4 * u N + 1 :=
   (Nat.ceil_lt_add_one (mul_nonneg (by norm_num : (0 : ℝ) ≤ 4) hu)).le
 theorem degree_bounds {N : ℝ} (hL : 1 ≤ L N) :
@@ -132,14 +118,6 @@ theorem rows_bounds {N : ℝ} (hL : 1 ≤ L N) :
   have hrReal : (1 : ℝ) ≤ rows N := by nlinarith [sq_nonneg ((degree N : ℝ) - 1)]
   refine ⟨by exact_mod_cast hrReal, ?_⟩
   nlinarith
-theorem rows_div_u_ge_twice_degree {N : ℝ} (hu : 0 < u N) :
-    2 * (degree N : ℝ) ≤ (rows N : ℝ) / u N := by
-  apply (le_div_iff₀ hu).mpr
-  have hid := rows_identity N
-  have hlow := degree_lower N
-  have hd0 : (0 : ℝ) ≤ degree N := Nat.cast_nonneg _
-  have hprod := mul_nonneg hd0 (sub_nonneg.mpr hlow)
-  nlinarith
 theorem eventually_C_mul_L_pow_lt_ell (C : ℝ) (k : ℕ) :
     ∀ᶠ N : ℝ in atTop, C * L N ^ k < ell N := by
   have ht := (Real.tendsto_exp_div_pow_atTop k).comp L_tendsto
@@ -147,13 +125,6 @@ theorem eventually_C_mul_L_pow_lt_ell (C : ℝ) (k : ℕ) :
   change C < Real.exp (L N) / L N ^ k at h
   rw [exp_L (zero_lt_one.trans_le hdom.2.1)] at h
   exact (lt_div_iff₀ (pow_pos (zero_lt_one.trans_le hdom.2.2) k)).mp h
-theorem eventually_C_mul_ell_pow_lt_N (C : ℝ) (k : ℕ) :
-    ∀ᶠ N : ℝ in atTop, C * ell N ^ k < N := by
-  have ht := (Real.tendsto_exp_div_pow_atTop k).comp ell_tendsto
-  filter_upwards [ht.eventually_gt_atTop C, eventually_large_domain] with N h hdom
-  change C < Real.exp (ell N) / ell N ^ k at h
-  rw [exp_ell (zero_lt_one.trans hdom.1)] at h
-  exact (lt_div_iff₀ (pow_pos (zero_lt_one.trans_le hdom.2.1) k)).mp h
 end
 end E1212DirK.CorridorScale
 end AlgebraicCorridorScales
@@ -207,10 +178,6 @@ noncomputable section
 open Set MeasureTheory Polynomial Filter
 def rootNeighborhood (roots : Finset Real) (δ : Real) : Set Real :=
   ⋃ β : roots, Ioo ((β : Real) - δ) ((β : Real) + δ)
-theorem rootNeighborhood_measurable (roots : Finset Real) (δ : Real) :
-    MeasurableSet (rootNeighborhood roots δ) := by
-  unfold rootNeighborhood
-  exact MeasurableSet.iUnion (fun β => measurableSet_Ioo)
 theorem rootNeighborhood_measure_le (roots : Finset Real) {δ : Real} (hδ : 0 ≤ δ) :
     volume (rootNeighborhood roots δ) ≤
       ∑ β : roots, ENNReal.ofReal (2 * δ) := by
@@ -225,46 +192,6 @@ theorem rootNeighborhood_measure_le (roots : Finset Real) {δ : Real} (hδ : 0 �
       rw [Real.volume_Ioo]
       congr 1
       ring
-theorem polynomial_rootNeighborhood_measure_le {p : Polynomial Real}
-    (hp : p ≠ 0) {δ : Real} (hδ : 0 ≤ δ) :
-    volume (rootNeighborhood p.roots.toFinset δ) ≤
-      ∑ β : p.roots.toFinset, ENNReal.ofReal (2 * δ) :=
-  rootNeighborhood_measure_le _ hδ
-theorem polynomial_real_root_count_le (p : Polynomial Real) :
-    p.roots.toFinset.card ≤ p.natDegree := by
-  exact (Multiset.toFinset_card_le p.roots).trans (Polynomial.card_roots' p)
-theorem polynomial_rootNeighborhood_measure_le_degree {p : Polynomial Real}
-    (hp : p ≠ 0) {δ : Real} (hδ : 0 ≤ δ) :
-    volume (rootNeighborhood p.roots.toFinset δ) ≤
-      (p.natDegree : ℕ) • ENNReal.ofReal (2 * δ) := by
-  have hsum := polynomial_rootNeighborhood_measure_le hp hδ
-  calc
-    volume (rootNeighborhood p.roots.toFinset δ) ≤
-      ∑ β : p.roots.toFinset, ENNReal.ofReal (2 * δ) := hsum
-    _ = p.roots.toFinset.card • ENNReal.ofReal (2 * δ) := by simp
-    _ ≤ p.natDegree • ENNReal.ofReal (2 * δ) := by
-      exact nsmul_le_nsmul_left (by positivity) (polynomial_real_root_count_le p)
-theorem finite_polynomial_rootNeighborhood_measure_le
-    (family : Finset (Polynomial Real)) (hfamily : ∀ p ∈ family, p ≠ 0)
-    {δ : Real} (hδ : 0 ≤ δ) :
-    volume (⋃ p : family, rootNeighborhood p.val.roots.toFinset δ) ≤
-      ∑ p : family, (p.val.natDegree : ℕ) • ENNReal.ofReal (2 * δ) := by
-  calc
-    volume (⋃ p : family, rootNeighborhood p.val.roots.toFinset δ) ≤
-        ∑ p : family, volume (rootNeighborhood p.val.roots.toFinset δ) :=
-      measure_iUnion_fintype_le volume _
-    _ ≤ ∑ p : family, (p.val.natDegree : ℕ) • ENNReal.ofReal (2 * δ) := by
-      apply Finset.sum_le_sum
-      intro p _
-      exact polynomial_rootNeighborhood_measure_le_degree (hfamily p.val p.property) hδ
-theorem finite_polynomial_rootNeighborhood_measure_le_four_rho
-    (family : Finset (Polynomial Real)) (hfamily : ∀ p ∈ family, p ≠ 0)
-    {N : Real} (hN : 0 < N) (hδ : 0 ≤ rho N) :
-    volume (⋃ p : family, rootNeighborhood p.val.roots.toFinset (4 * rho N)) ≤
-      ∑ p : family, (p.val.natDegree : ℕ) • ENNReal.ofReal (8 * rho N) := by
-  simpa only [show 2 * (4 * rho N) = 8 * rho N by ring] using
-    finite_polynomial_rootNeighborhood_measure_le family hfamily
-      (δ := 4 * rho N) (by positivity)
 theorem ae_eventually_outside_exceptional_sets
     (sets : Nat → Set Real)
     (hsum : (∑' n, volume (sets n)) ≠ (⊤ : ENNReal)) :
@@ -366,16 +293,6 @@ theorem nonzeroBoundedIntegerPolynomialFamily_mem_of_int
   apply hp
   apply Polynomial.map_injective (Int.castRingHom ℝ) Int.cast_injective
   simpa using hmap
-theorem finite_nonzeroBoundedIntegerPolynomialFamily_rootNeighborhood_measure_le
-    (d H : ℕ) {δ : ℝ} (hδ : 0 ≤ δ) :
-    volume (⋃ p : nonzeroBoundedIntegerPolynomialFamily d H,
-      rootNeighborhood p.val.roots.toFinset δ) ≤
-      ∑ p : nonzeroBoundedIntegerPolynomialFamily d H,
-        (p.val.natDegree : ℕ) • ENNReal.ofReal (2 * δ) := by
-  apply finite_polynomial_rootNeighborhood_measure_le
-  · intro p hp
-    exact (Finset.mem_filter.mp hp).2
-  · exact hδ
 end
 end E1212DirK.CorridorScale
 end AlgebraicCorridorPolynomialFamily
@@ -466,10 +383,6 @@ theorem complexRootRealParts_card_le_natDegree (p : Polynomial ℝ) :
       (Polynomial.card_roots_map_le_natDegree p))
 def complexRootRealPartNeighborhood (p : Polynomial ℝ) (δ : ℝ) : Set ℝ :=
   rootNeighborhood (complexRootRealParts p) δ
-theorem complexRootRealPartNeighborhood_measurable
-    (p : Polynomial ℝ) (δ : ℝ) :
-    MeasurableSet (complexRootRealPartNeighborhood p δ) :=
-  rootNeighborhood_measurable _ _
 theorem complexRootRealPartNeighborhood_measure_le_degree
     (p : Polynomial ℝ) {δ : ℝ} (hδ : 0 ≤ δ) :
     volume (complexRootRealPartNeighborhood p δ) ≤
@@ -485,11 +398,6 @@ theorem complexRootRealPartNeighborhood_measure_le_degree
 def algebraicCorridorExceptionalSet (N : ℝ) : Set ℝ :=
   ⋃ p : nonzeroBoundedIntegerPolynomialFamily (degree N) (height N),
     complexRootRealPartNeighborhood p.val (4 * rho N)
-theorem algebraicCorridorExceptionalSet_measurable (N : ℝ) :
-    MeasurableSet (algebraicCorridorExceptionalSet N) := by
-  unfold algebraicCorridorExceptionalSet
-  exact MeasurableSet.iUnion fun p =>
-    complexRootRealPartNeighborhood_measurable p.val _
 theorem algebraicCorridorExceptionalSet_measure_le_sum (N : ℝ) :
     volume (algebraicCorridorExceptionalSet N) ≤
       ∑ p : nonzeroBoundedIntegerPolynomialFamily (degree N) (height N),
@@ -705,57 +613,6 @@ theorem corridorPolynomialHeight_le_of_coeff_bound
       · simpa only [Nat.cast_natAbs, Int.cast_abs] using hcoeff a
       · exact ih
   exact hsup H.support
-def corridorSparsePolynomial {ι : Type*} [Fintype ι]
-    (monomial : ι → (Fin 2 →₀ ℕ)) (weight : ι → ℤ) : MvPolynomial (Fin 2) ℤ :=
-  ∑ i, MvPolynomial.monomial (monomial i) (weight i)
-theorem corridorSparsePolynomial_coeff_at {ι : Type*} [Fintype ι]
-    (monomial : ι → (Fin 2 →₀ ℕ)) (weight : ι → ℤ)
-    (hinj : Function.Injective monomial) (i : ι) :
-    MvPolynomial.coeff (monomial i) (corridorSparsePolynomial monomial weight) = weight i := by
-  classical
-  simp [corridorSparsePolynomial, MvPolynomial.coeff_sum, hinj.eq_iff]
-theorem corridorSparsePolynomial_coeff_off {ι : Type*} [Fintype ι]
-    (monomial : ι → (Fin 2 →₀ ℕ)) (weight : ι → ℤ) (e : Fin 2 →₀ ℕ)
-    (hoff : e ∉ Set.range monomial) :
-    MvPolynomial.coeff e (corridorSparsePolynomial monomial weight) = 0 := by
-  classical
-  simp only [corridorSparsePolynomial, MvPolynomial.coeff_sum, MvPolynomial.coeff_monomial]
-  apply Finset.sum_eq_zero
-  intro i _
-  exact if_neg (fun heq => hoff ⟨i, heq⟩)
-theorem corridorSparsePolynomial_ne_zero {ι : Type*} [Fintype ι]
-    (monomial : ι → (Fin 2 →₀ ℕ)) (weight : ι → ℤ)
-    (hinj : Function.Injective monomial) (hweight : weight ≠ 0) :
-    corridorSparsePolynomial monomial weight ≠ 0 := by
-  intro hzero
-  apply hweight
-  funext i
-  have hi := (corridorSparsePolynomial_coeff_at monomial weight hinj i).symm
-  rw [hzero, MvPolynomial.coeff_zero] at hi
-  exact hi
-theorem corridorSparsePolynomial_totalDegree_le {ι : Type*} [Fintype ι]
-    (monomial : ι → (Fin 2 →₀ ℕ)) (weight : ι → ℤ) {d : ℕ}
-    (hdegree : ∀ i, (monomial i).sum (fun _ n => n) ≤ d) :
-    (corridorSparsePolynomial monomial weight).totalDegree ≤ d := by
-  apply MvPolynomial.totalDegree_finsetSum_le
-  intro i _
-  exact (MvPolynomial.totalDegree_monomial_le (monomial i) (weight i)).trans (hdegree i)
-theorem corridorSparsePolynomial_coeff_bound {ι : Type*} [Fintype ι]
-    (monomial : ι → (Fin 2 →₀ ℕ)) (weight : ι → ℤ)
-    (hinj : Function.Injective monomial) {B : ℝ} (hB : 0 ≤ B)
-    (hweight : ∀ i, |(weight i : ℝ)| ≤ B) (e : Fin 2 →₀ ℕ) :
-    |((MvPolynomial.coeff e (corridorSparsePolynomial monomial weight) : ℤ) : ℝ)| ≤ B := by
-  by_cases he : e ∈ Set.range monomial
-  · obtain ⟨i, rfl⟩ := he
-    rw [corridorSparsePolynomial_coeff_at monomial weight hinj]
-    exact hweight i
-  · rw [corridorSparsePolynomial_coeff_off monomial weight e he]
-    simpa using hB
-theorem corridorSparsePolynomial_eval {ι : Type*} [Fintype ι]
-    (monomial : ι → (Fin 2 →₀ ℕ)) (weight : ι → ℤ) (x : Fin 2 → ℤ) :
-    MvPolynomial.eval x (corridorSparsePolynomial monomial weight) =
-      ∑ i, weight i * MvPolynomial.eval x (MvPolynomial.monomial (monomial i) 1) := by
-  simp only [corridorSparsePolynomial, map_sum, MvPolynomial.eval_monomial, one_mul]
 end
 end E1212DirK
 end AlgebraicCorridorSparsePolynomial
@@ -766,25 +623,6 @@ structure LatticePoint where
   x : Nat
   y : Nat
 deriving DecidableEq, Repr
-def Composite (n : Nat) : Prop :=
-  ∃ a b : Nat, 1 < a ∧ 1 < b ∧ n = a * b
-def Visible (p : LatticePoint) : Prop :=
-  Nat.gcd p.x p.y = 1
-def SafePoint (p : LatticePoint) : Prop :=
-  1 < p.x ∧ 1 < p.y ∧ Visible p ∧ (Composite p.x ∨ Composite p.y)
-def Adjacent (p q : LatticePoint) : Prop :=
-  (q.x = p.x + 1 ∧ q.y = p.y) ∨
-  (p.x = q.x + 1 ∧ q.y = p.y) ∨
-  (q.y = p.y + 1 ∧ q.x = p.x) ∨
-  (p.y = q.y + 1 ∧ q.x = p.x)
-def GoesToInfinity (P : Nat → LatticePoint) : Prop :=
-  ∀ B : Nat, ∃ t : Nat, B ≤ (P t).x ∨ B ≤ (P t).y
-def SafeInfinitePath (P : Nat → LatticePoint) : Prop :=
-  (∀ t : Nat, SafePoint (P t)) ∧
-  (∀ t : Nat, Adjacent (P t) (P (t + 1))) ∧
-  GoesToInfinity P
-def Erdos1212FullClose : Prop :=
-  ∃ P : Nat → LatticePoint, SafeInfinitePath P
 end E1212DirK
 end Target
 
@@ -793,18 +631,6 @@ namespace E1212DirK
 open Filter MeasureTheory
 def algebraicCorridorSlopeInterval : Set ℝ :=
   Set.Ioo (4 / 3 : ℝ) (5 / 3 : ℝ)
-def AlgebraicCorridorRayAt (α : ℝ) : Prop :=
-  ∃ P : ℕ → LatticePoint,
-    Function.Injective P ∧
-    (∀ n, SafePoint (P n)) ∧
-    (∀ n, Adjacent (P n) (P (n + 1))) ∧
-    Tendsto (fun n => (P n).x / ((P n).y : ℝ)) atTop (nhds α)
-def AlgebraicCorridorPaperStatement : Prop :=
-  ∀ᵐ α : ℝ ∂(volume.restrict algebraicCorridorSlopeInterval),
-    AlgebraicCorridorRayAt α
-theorem algebraicCorridorSlopeInterval_volume_pos :
-    0 < volume algebraicCorridorSlopeInterval := by
-  norm_num [algebraicCorridorSlopeInterval, Real.volume_Ioo]
 end E1212DirK
 end AlgebraicCorridorTarget
 
@@ -960,9 +786,6 @@ section AlgebraicCorridorCofactors
 namespace E1212DirK
 noncomputable section
 open scoped BigOperators
-def corridorCofactorVector {t : ℕ}
-    (A : Matrix (Fin t) (Fin (t + 1)) ℤ) (j : Fin (t + 1)) : ℤ :=
-  (-1 : ℤ) ^ j.val * (A.submatrix id j.succAbove).det
 def corridorBorderMatrix {t : ℕ} (row : Fin (t + 1) → ℤ)
     (A : Matrix (Fin t) (Fin (t + 1)) ℤ) : Matrix (Fin (t + 1)) (Fin (t + 1)) ℤ :=
   Matrix.of (Fin.cons row (fun i => A i) : Fin (t + 1) → Fin (t + 1) → ℤ)
@@ -974,52 +797,6 @@ def corridorBorderMatrix {t : ℕ} (row : Fin (t + 1) → ℤ)
     (A : Matrix (Fin t) (Fin (t + 1)) ℤ) (i : Fin t) (k : Fin (t + 1)) :
     corridorBorderMatrix row A i.succ k = A i k := by
   simp [corridorBorderMatrix]
-theorem corridorCofactorVector_dot_eq_border_det {t : ℕ}
-    (A : Matrix (Fin t) (Fin (t + 1)) ℤ) (row : Fin (t + 1) → ℤ) :
-    (∑ j, row j * corridorCofactorVector A j) =
-      Matrix.det (corridorBorderMatrix row A) := by
-  rw [Matrix.det_succ_row_zero]
-  apply Finset.sum_congr rfl
-  intro j _
-  have hminor :
-      Matrix.submatrix (corridorBorderMatrix row A) Fin.succ j.succAbove =
-        A.submatrix id j.succAbove := by
-    ext i k
-    simp [Matrix.submatrix_apply]
-  rw [hminor, corridorBorderMatrix_zero]
-  simp only [corridorCofactorVector]
-  ring
-theorem corridorCofactorVector_annihilates_rows {t : ℕ}
-    (A : Matrix (Fin t) (Fin (t + 1)) ℤ) (i : Fin t) :
-    ∑ j, A i j * corridorCofactorVector A j = 0 := by
-  rw [corridorCofactorVector_dot_eq_border_det]
-  apply Matrix.det_zero_of_row_eq (M := corridorBorderMatrix (fun j => A i j) A)
-    (Fin.succ_ne_zero i).symm
-  funext k
-  simp
-theorem corridorCofactorVector_ne_zero_of_minor {t : ℕ}
-    (A : Matrix (Fin t) (Fin (t + 1)) ℤ) (j : Fin (t + 1))
-    (hminor : (A.submatrix id j.succAbove).det ≠ 0) :
-    corridorCofactorVector A ≠ 0 := by
-  have hj : corridorCofactorVector A j ≠ 0 :=
-    mul_ne_zero (pow_ne_zero _ (by decide : (-1 : ℤ) ≠ 0)) hminor
-  intro hzero
-  exact hj (congrFun hzero j)
-theorem corridorCofactorVector_height_bound {t d : ℕ} {R : ℝ}
-    (A : Matrix (Fin t) (Fin (t + 1)) ℤ)
-    (hA : ∀ i j, |(A i j : ℝ)| ≤ R ^ d) (j : Fin (t + 1)) :
-    |(corridorCofactorVector A j : ℝ)| ≤ (t.factorial : ℝ) * R ^ (d * t) := by
-  have hdet := Matrix.det_le
-    (A := (A.submatrix id j.succAbove).map (fun z : ℤ => (z : ℝ)))
-    (abv := (AbsoluteValue.abs : AbsoluteValue ℝ ℝ)) (x := R ^ d)
-    (fun i k => by simpa using hA i (j.succAbove k))
-  have habs : |(corridorCofactorVector A j : ℝ)| =
-      |((A.submatrix id j.succAbove).det : ℝ)| := by
-    simp [corridorCofactorVector, abs_mul, abs_pow]
-  rw [habs, Int.cast_det]
-  have hdet' : |((A.submatrix id j.succAbove).map (fun z : ℤ => (z : ℝ))).det| ≤
-      (Fintype.card (Fin t)).factorial • (R ^ d) ^ Fintype.card (Fin t) := hdet
-  simpa only [Fintype.card_fin, nsmul_eq_mul, ← pow_mul] using hdet'
 end
 end E1212DirK
 end AlgebraicCorridorCofactors
@@ -1028,229 +805,14 @@ section AlgebraicCorridorMaximalMinor
 namespace E1212DirK
 noncomputable section
 open scoped BigOperators
-theorem corridorMinor_rows_injective {r c t : ℕ}
-    (M : Matrix (Fin r) (Fin c) ℤ) (rows : Fin t → Fin r) (cols : Fin t → Fin c)
-    (hdet : (M.submatrix rows cols).det ≠ 0) : Function.Injective rows := by
-  intro i j heq
-  by_contra hij
-  apply hdet
-  apply Matrix.det_zero_of_row_eq hij
-  funext k
-  exact congrArg (fun a => M a (cols k)) heq
-theorem corridorMinor_cols_injective {r c t : ℕ}
-    (M : Matrix (Fin r) (Fin c) ℤ) (rows : Fin t → Fin r) (cols : Fin t → Fin c)
-    (hdet : (M.submatrix rows cols).det ≠ 0) : Function.Injective cols := by
-  intro i j heq
-  by_contra hij
-  apply hdet
-  apply Matrix.det_zero_of_column_eq hij
-  intro k
-  exact congrArg (M (rows k)) heq
-theorem corridorMinor_order_le_rows {r c t : ℕ}
-    (M : Matrix (Fin r) (Fin c) ℤ) (rows : Fin t → Fin r) (cols : Fin t → Fin c)
-    (hdet : (M.submatrix rows cols).det ≠ 0) : t ≤ r := by
-  simpa only [Fintype.card_fin] using
-    Fintype.card_le_of_injective rows (corridorMinor_rows_injective M rows cols hdet)
-theorem corridor_exists_maximal_minor {r : ℕ}
-    (M : Matrix (Fin r) (Fin (r + 1)) ℤ) :
-    ∃ t : ℕ, t ≤ r ∧ ∃ rows : Fin t → Fin r, ∃ cols : Fin t → Fin (r + 1),
-      Function.Injective rows ∧ Function.Injective cols ∧
-      (M.submatrix rows cols).det ≠ 0 ∧
-      ∀ (rows' : Fin (t + 1) → Fin r) (cols' : Fin (t + 1) → Fin (r + 1)),
-        (M.submatrix rows' cols').det = 0 := by
-  classical
-  let P : ℕ → Prop := fun t =>
-    ∃ rows : Fin t → Fin r, ∃ cols : Fin t → Fin (r + 1),
-      (M.submatrix rows cols).det ≠ 0
-  have hzero : P 0 := by
-    refine ⟨Fin.elim0, Fin.elim0, ?_⟩
-    simp
-  let t := Nat.findGreatest P r
-  have ht : P t := Nat.findGreatest_spec (Nat.zero_le r) hzero
-  obtain ⟨rows, cols, hdet⟩ := ht
-  refine ⟨t, Nat.findGreatest_le r, rows, cols,
-    corridorMinor_rows_injective M rows cols hdet,
-    corridorMinor_cols_injective M rows cols hdet, hdet, ?_⟩
-  intro rows' cols'
-  by_contra hnonzero
-  have hbound := corridorMinor_order_le_rows M rows' cols' hnonzero
-  have htoo := Nat.le_findGreatest hbound (show P (t + 1) from ⟨rows', cols', hnonzero⟩)
-  change t + 1 ≤ t at htoo
-  omega
-theorem corridor_exists_bounded_minor_kernel {r d : ℕ} {R : ℝ}
-    (M : Matrix (Fin r) (Fin (r + 1)) ℤ) (hR : 1 ≤ R)
-    (hM : ∀ i j, |(M i j : ℝ)| ≤ R ^ d) :
-    ∃ t : ℕ, t ≤ r ∧ ∃ cols : Fin (t + 1) → Fin (r + 1),
-      ∃ weight : Fin (t + 1) → ℤ,
-        Function.Injective cols ∧ weight ≠ 0 ∧
-        (∀ i, ∑ j, M i (cols j) * weight j = 0) ∧
-        (∀ j, |(weight j : ℝ)| ≤ (r.factorial : ℝ) * R ^ (d * r)) := by
-  classical
-  obtain ⟨t, htr, rows, oldCols, _hrows, hcols, hdet, hmax⟩ :=
-    corridor_exists_maximal_minor M
-  have hextra : ∃ extra : Fin (r + 1), extra ∉ Set.range oldCols := by
-    by_contra hnone
-    push_neg at hnone
-    have hsurj : Function.Surjective oldCols := hnone
-    have hcard := Fintype.card_le_of_surjective oldCols hsurj
-    simp only [Fintype.card_fin] at hcard
-    omega
-  obtain ⟨extra, hextra⟩ := hextra
-  let cols : Fin (t + 1) → Fin (r + 1) := Fin.cons extra oldCols
-  let A : Matrix (Fin t) (Fin (t + 1)) ℤ := M.submatrix rows cols
-  let weight : Fin (t + 1) → ℤ := corridorCofactorVector A
-  have hcols' : Function.Injective cols := Fin.cons_injective_of_injective hextra hcols
-  have hminor : (A.submatrix id (0 : Fin (t + 1)).succAbove).det ≠ 0 := by
-    simpa only [A, cols, Matrix.submatrix, Matrix.of_apply, Fin.succAbove_zero, Fin.cons_succ,
-      id_eq] using hdet
-  refine ⟨t, htr, cols, weight, hcols', corridorCofactorVector_ne_zero_of_minor A 0 hminor, ?_, ?_⟩
-  · intro i
-    change (∑ j, (fun j => M i (cols j)) j * corridorCofactorVector A j) = 0
-    rw [corridorCofactorVector_dot_eq_border_det]
-    have hborder :
-        corridorBorderMatrix (fun j => M i (cols j)) A =
-          M.submatrix (Fin.cons i rows) cols := by
-      ext j k
-      cases j using Fin.cases <;> simp [A, Matrix.submatrix_apply]
-    rw [hborder]
-    exact hmax (Fin.cons i rows) cols
-  · intro j
-    have hlocal := corridorCofactorVector_height_bound A
-      (fun i k => hM (rows i) (cols k)) j
-    have hfactorial : (t.factorial : ℝ) ≤ (r.factorial : ℝ) := by
-      exact_mod_cast Nat.factorial_le htr
-    have hpower : R ^ (d * t) ≤ R ^ (d * r) :=
-      pow_le_pow_right₀ hR (Nat.mul_le_mul_left d htr)
-    exact hlocal.trans (mul_le_mul hfactorial hpower
-      (pow_nonneg (zero_le_one.trans hR) _) (Nat.cast_nonneg _))
 end
 end E1212DirK
 end AlgebraicCorridorMaximalMinor
-
-section AlgebraicCorridorEvaluation
-namespace E1212DirK
-open scoped BigOperators
-theorem corridorPolynomial_eval_modEq {σ : Type*} (H : MvPolynomial σ ℤ)
-    {q : ℤ} {a b : σ → ℤ} (hab : ∀ i, a i ≡ b i [ZMOD q]) :
-    MvPolynomial.eval a H ≡ MvPolynomial.eval b H [ZMOD q] := by
-  refine MvPolynomial.induction_on
-    (motive := fun P => MvPolynomial.eval a P ≡ MvPolynomial.eval b P [ZMOD q]) H ?_ ?_ ?_
-  · intro c
-    simpa only [MvPolynomial.eval_C] using (Int.ModEq.refl (n := q) c)
-  · intro P Q hP hQ
-    simpa only [MvPolynomial.eval_add] using hP.add hQ
-  · intro P i hP
-    simpa only [MvPolynomial.eval_mul, MvPolynomial.eval_X] using hP.mul (hab i)
-theorem corridorPolynomial_dvd_eval_neg_root (H : MvPolynomial (Fin 2) ℤ)
-    (root offset : Fin 2 → ℤ) (q : ℤ)
-    (hzero : MvPolynomial.eval offset H = 0)
-    (hdiv : ∀ i, q ∣ root i + offset i) :
-    q ∣ MvPolynomial.eval (fun i => -root i) H := by
-  have hmod : ∀ i, offset i ≡ -root i [ZMOD q] := by
-    intro i
-    apply Int.modEq_iff_dvd.mpr
-    rw [show -root i - offset i = -(root i + offset i) by ring]
-    exact dvd_neg.mpr (hdiv i)
-  have heval := corridorPolynomial_eval_modEq H hmod
-  rw [hzero] at heval
-  exact Int.modEq_zero_iff_dvd.mp heval.symm
-theorem corridorPolynomial_prime_product_dvd_eval_neg_root
-    {ι : Type*} [Fintype ι] (H : MvPolynomial (Fin 2) ℤ)
-    (root : Fin 2 → ℤ) (offset : ι → Fin 2 → ℤ) (q : ι → ℕ)
-    (hq : ∀ i, (q i).Prime) (hinj : Function.Injective q)
-    (hzero : ∀ i, MvPolynomial.eval (offset i) H = 0)
-    (hdiv : ∀ i j, (q i : ℤ) ∣ root j + offset i j) :
-    ((∏ i, q i : ℕ) : ℤ) ∣ MvPolynomial.eval (fun j => -root j) H := by
-  apply Int.natCast_dvd.mpr
-  apply Fintype.prod_dvd_of_isRelPrime
-  · intro i j hij
-    apply Nat.coprime_iff_isRelPrime.mp
-    apply (Nat.coprime_primes (hq i) (hq j)).mpr
-    exact fun heq => hij (hinj heq)
-  · intro i
-    exact Int.natCast_dvd.mp
-      (corridorPolynomial_dvd_eval_neg_root H root (offset i) (q i) (hzero i) (hdiv i))
-theorem corridorPolynomial_eval_eq_zero_of_prime_product_large
-    {ι : Type*} [Fintype ι] (H : MvPolynomial (Fin 2) ℤ)
-    (root : Fin 2 → ℤ) (offset : ι → Fin 2 → ℤ) (q : ι → ℕ)
-    (hq : ∀ i, (q i).Prime) (hinj : Function.Injective q)
-    (hzero : ∀ i, MvPolynomial.eval (offset i) H = 0)
-    (hdiv : ∀ i j, (q i : ℤ) ∣ root j + offset i j)
-    (hsize : (MvPolynomial.eval (fun j => -root j) H).natAbs < ∏ i, q i) :
-    MvPolynomial.eval (fun j => -root j) H = 0 := by
-  apply Int.eq_zero_of_dvd_of_natAbs_lt_natAbs
-    (corridorPolynomial_prime_product_dvd_eval_neg_root H root offset q hq hinj hzero hdiv)
-  simpa only [Int.natAbs_natCast] using hsize
-end E1212DirK
-end AlgebraicCorridorEvaluation
 
 section AlgebraicCorridorInterpolation
 namespace E1212DirK
 noncomputable section
 open scoped BigOperators
-theorem corridor_integer_interpolation (d : ℕ) (_hd : 1 ≤ d) (R : ℝ) (hR : 1 ≤ R)
-    (point : Fin (corridorInterpolationRowCount d) → Fin 2 → ℤ)
-    (hpoint : ∀ i k, |(point i k : ℝ)| ≤ R) :
-    ∃ H : MvPolynomial (Fin 2) ℤ,
-      H ≠ 0 ∧ H.totalDegree ≤ d ∧
-      (∀ i, MvPolynomial.eval (point i) H = 0) ∧
-      (corridorPolynomialHeight H : ℝ) ≤
-        ((corridorInterpolationRowCount d).factorial : ℝ) *
-          R ^ (d * corridorInterpolationRowCount d) := by
-  classical
-  let r := corridorInterpolationRowCount d
-  have hcard : (corridorMonomialExponents d).card = r + 1 :=
-    (corridorMonomialExponents_card d).trans (corridorInterpolationRowCount_succ d).symm
-  let enumerate : Fin (r + 1) ≃ ↥(corridorMonomialExponents d) :=
-    (Finset.equivFinOfCardEq hcard).symm
-  let monomial : Fin (r + 1) → (Fin 2 →₀ ℕ) := fun j => (enumerate j).val
-  have hmono : Function.Injective monomial :=
-    Subtype.val_injective.comp enumerate.injective
-  have hdegree : ∀ j, (monomial j).sum (fun _ n => n) ≤ d :=
-    fun j => mem_corridorMonomialExponents.mp (enumerate j).property
-  let M : Matrix (Fin r) (Fin (r + 1)) ℤ :=
-    fun i j => MvPolynomial.eval (point i) (MvPolynomial.monomial (monomial j) 1)
-  have hM : ∀ i j, |(M i j : ℝ)| ≤ R ^ d :=
-    fun i j => corridor_eval_monomial_abs_le (point i) (monomial j) hR (hpoint i) (hdegree j)
-  obtain ⟨t, _htr, cols, weight, hcols, hweight, hkernel, hheight⟩ :=
-    corridor_exists_bounded_minor_kernel M hR hM
-  let selected : Fin (t + 1) → (Fin 2 →₀ ℕ) := monomial ∘ cols
-  have hselected : Function.Injective selected := hmono.comp hcols
-  let H := corridorSparsePolynomial selected weight
-  refine ⟨H, corridorSparsePolynomial_ne_zero selected weight hselected hweight,
-    corridorSparsePolynomial_totalDegree_le selected weight (fun j => hdegree (cols j)), ?_, ?_⟩
-  · intro i
-    rw [corridorSparsePolynomial_eval]
-    calc
-      (∑ j, weight j * MvPolynomial.eval (point i) (MvPolynomial.monomial (selected j) 1)) =
-          ∑ j, M i (cols j) * weight j := by
-        apply Finset.sum_congr rfl
-        intro j _
-        exact mul_comm _ _
-      _ = 0 := hkernel i
-  · have hB : 0 ≤ (r.factorial : ℝ) * R ^ (d * r) :=
-      mul_nonneg (Nat.cast_nonneg _) (pow_nonneg (zero_le_one.trans hR) _)
-    exact corridorPolynomialHeight_le_of_coeff_bound H hB
-      (corridorSparsePolynomial_coeff_bound selected weight hselected hB hheight)
-theorem corridor_integer_interpolation_and_divisibility
-    (d : ℕ) (hd : 1 ≤ d) (R : ℝ) (hR : 1 ≤ R)
-    (point : Fin (corridorInterpolationRowCount d) → Fin 2 → ℤ)
-    (hpoint : ∀ i k, |(point i k : ℝ)| ≤ R) :
-    ∃ H : MvPolynomial (Fin 2) ℤ,
-      H ≠ 0 ∧ H.totalDegree ≤ d ∧
-      (∀ i, MvPolynomial.eval (point i) H = 0) ∧
-      (corridorPolynomialHeight H : ℝ) ≤
-        ((corridorInterpolationRowCount d).factorial : ℝ) *
-          R ^ (d * corridorInterpolationRowCount d) ∧
-      ∀ (root : Fin 2 → ℤ) (q : Fin (corridorInterpolationRowCount d) → ℕ),
-        (∀ i, (q i).Prime) → Function.Injective q →
-        (∀ i k, (q i : ℤ) ∣ root k + point i k) →
-        ((∏ i, q i : ℕ) : ℤ) ∣ MvPolynomial.eval (fun k => -root k) H := by
-  obtain ⟨H, hnonzero, hdegree, hvanish, hheight⟩ :=
-    corridor_integer_interpolation d hd R hR point hpoint
-  refine ⟨H, hnonzero, hdegree, hvanish, hheight, ?_⟩
-  intro root q hq hinj hdiv
-  exact corridorPolynomial_prime_product_dvd_eval_neg_root H root point q hq hinj hvanish hdiv
 end
 end E1212DirK
 end AlgebraicCorridorInterpolation
@@ -1267,77 +829,6 @@ def corridorNegateVariables : MvPolynomial (Fin 2) ℤ →+* MvPolynomial (Fin 2
 @[simp] theorem corridorNegateVariables_X (i : Fin 2) :
     corridorNegateVariables (MvPolynomial.X i) = -MvPolynomial.X i := by
   simp [corridorNegateVariables]
-theorem corridorNegateVariables_eval (H : MvPolynomial (Fin 2) ℤ) (x : Fin 2 → ℤ) :
-    MvPolynomial.eval x (corridorNegateVariables H) =
-      MvPolynomial.eval (fun i => -x i) H := by
-  refine MvPolynomial.induction_on
-    (motive := fun P => MvPolynomial.eval x (corridorNegateVariables P) =
-      MvPolynomial.eval (fun i => -x i) P) H ?_ ?_ ?_
-  · intro a
-    simp
-  · intro P Q hP hQ
-    simpa only [map_add] using congrArg₂ (fun a b : ℤ => a + b) hP hQ
-  · intro P i hP
-    simp only [map_mul, corridorNegateVariables_X, map_neg, MvPolynomial.eval_X, hP]
-theorem corridorNegateVariables_monomial (e : Fin 2 →₀ ℕ) (a : ℤ) :
-    corridorNegateVariables (MvPolynomial.monomial e a) =
-      MvPolynomial.monomial e ((-1 : ℤ) ^ e.sum (fun _ n => n) * a) := by
-  classical
-  rw [corridorNegateVariables, MvPolynomial.eval₂Hom_monomial, Finsupp.prod]
-  have hpow (i : Fin 2) :
-      (-MvPolynomial.X i : MvPolynomial (Fin 2) ℤ) ^ e i =
-        MvPolynomial.C ((-1 : ℤ) ^ e i) * MvPolynomial.X i ^ e i := by
-    rw [neg_pow]
-    simp only [map_pow, map_neg, map_one]
-  simp_rw [hpow]
-  rw [Finset.prod_mul_distrib]
-  have hC : (∏ i ∈ e.support, MvPolynomial.C ((-1 : ℤ) ^ e i)) =
-      (MvPolynomial.C ((-1 : ℤ) ^ e.sum (fun _ n => n)) : MvPolynomial (Fin 2) ℤ) := by
-    rw [← map_prod, Finset.prod_pow_eq_pow_sum]
-    rfl
-  have hX : (∏ i ∈ e.support, (MvPolynomial.X i : MvPolynomial (Fin 2) ℤ) ^ e i) =
-      MvPolynomial.monomial e 1 := by
-    simpa only [Finsupp.prod] using (MvPolynomial.monic_monomial_eq (R := ℤ) e).symm
-  rw [hC, hX, ← mul_assoc, ← map_mul, MvPolynomial.C_mul_monomial]
-  simp only [mul_one, one_mul, mul_comm]
-theorem corridorNegateVariables_coeff (H : MvPolynomial (Fin 2) ℤ) (e : Fin 2 →₀ ℕ) :
-    MvPolynomial.coeff e (corridorNegateVariables H) =
-      (-1 : ℤ) ^ e.sum (fun _ n => n) * MvPolynomial.coeff e H := by
-  classical
-  refine MvPolynomial.induction_on'
-    (P := fun P => MvPolynomial.coeff e (corridorNegateVariables P) =
-      (-1 : ℤ) ^ e.sum (fun _ n => n) * MvPolynomial.coeff e P) H ?_ ?_
-  · intro u a
-    rw [corridorNegateVariables_monomial]
-    by_cases hue : u = e
-    · subst u
-      simp
-    · simp [MvPolynomial.coeff_monomial, hue]
-  · intro P Q hP hQ
-    simp only [map_add, MvPolynomial.coeff_add, hP, hQ, mul_add]
-theorem corridorNegateVariables_support (H : MvPolynomial (Fin 2) ℤ) :
-    (corridorNegateVariables H).support = H.support := by
-  ext e
-  have hsign : (-1 : ℤ) ^ e.sum (fun _ n => n) ≠ 0 := pow_ne_zero _ (by decide)
-  simp only [MvPolynomial.mem_support_iff, corridorNegateVariables_coeff, mul_ne_zero_iff]
-  exact ⟨And.right, fun h => ⟨hsign, h⟩⟩
-theorem corridorNegateVariables_ne_zero {H : MvPolynomial (Fin 2) ℤ} (hH : H ≠ 0) :
-    corridorNegateVariables H ≠ 0 := by
-  intro hz
-  apply hH
-  apply MvPolynomial.ext
-  intro e
-  have hsign : (-1 : ℤ) ^ e.sum (fun _ n => n) ≠ 0 := pow_ne_zero _ (by decide)
-  have hcoeff := corridorNegateVariables_coeff H e
-  rw [hz, MvPolynomial.coeff_zero] at hcoeff
-  exact (mul_eq_zero.mp hcoeff.symm).resolve_left hsign
-theorem corridorNegateVariables_totalDegree (H : MvPolynomial (Fin 2) ℤ) :
-    (corridorNegateVariables H).totalDegree = H.totalDegree := by
-  simp only [MvPolynomial.totalDegree, corridorNegateVariables_support]
-theorem corridorNegateVariables_height (H : MvPolynomial (Fin 2) ℤ) :
-    corridorPolynomialHeight (corridorNegateVariables H) = corridorPolynomialHeight H := by
-  simp [corridorPolynomialHeight, corridorNegateVariables_support,
-    corridorNegateVariables_coeff, Int.natAbs_mul, Int.natAbs_pow]
 end
 end E1212DirK
 end AlgebraicCorridorNegation
@@ -1399,41 +890,6 @@ theorem corridor_polynomial_eval_abs_le (H : MvPolynomial (Fin 2) ℤ)
     _ = ((d + 2).choose 2 : ℝ) * (corridorPolynomialHeight H : ℝ) * X ^ d := by
       rw [corridorMonomialExponents_card]
       exact (mul_assoc _ _ _).symm
-theorem corridor_algebraic_zero_of_large_prime_product
-    (d : ℕ) (hd : 1 ≤ d) (R X : ℝ) (hR : 1 ≤ R) (hX : 1 ≤ X)
-    (root : Fin 2 → ℤ) (point : Fin (corridorInterpolationRowCount d) → Fin 2 → ℤ)
-    (q : Fin (corridorInterpolationRowCount d) → ℕ)
-    (hpoint : ∀ i k, |(point i k : ℝ)| ≤ R)
-    (hroot : ∀ k, |(root k : ℝ)| ≤ X)
-    (hq : ∀ i, (q i).Prime) (hinj : Function.Injective q)
-    (hdiv : ∀ i k, (q i : ℤ) ∣ root k + point i k)
-    (hsize : ((d + 2).choose 2 : ℝ) *
-        (((corridorInterpolationRowCount d).factorial : ℝ) *
-          R ^ (d * corridorInterpolationRowCount d)) * X ^ d < ((∏ i, q i : ℕ) : ℝ)) :
-    ∃ F : MvPolynomial (Fin 2) ℤ,
-      F ≠ 0 ∧ F.totalDegree ≤ d ∧ MvPolynomial.eval root F = 0 ∧
-      (corridorPolynomialHeight F : ℝ) ≤
-        ((corridorInterpolationRowCount d).factorial : ℝ) *
-          R ^ (d * corridorInterpolationRowCount d) := by
-  obtain ⟨H, hH, hdegree, _hvanish, hheight, hdivisibility⟩ :=
-    corridor_integer_interpolation_and_divisibility d hd R hR point hpoint
-  have hvalue := corridor_polynomial_eval_abs_le H hdegree hX (fun k => -root k)
-    (fun k => by simpa only [Int.cast_neg, abs_neg] using hroot k)
-  have hupper := mul_le_mul_of_nonneg_right
-    (mul_le_mul_of_nonneg_left hheight (Nat.cast_nonneg ((d + 2).choose 2)))
-    (pow_nonneg (zero_le_one.trans hX) d)
-  have hsmall := (hvalue.trans hupper).trans_lt hsize
-  have hnat : (MvPolynomial.eval (fun k => -root k) H).natAbs < ∏ i, q i := by
-    have hcast : ((MvPolynomial.eval (fun k => -root k) H).natAbs : ℝ) < ((∏ i, q i : ℕ) : ℝ) := by
-      simpa only [Nat.cast_natAbs, Int.cast_abs] using hsmall
-    exact_mod_cast hcast
-  have hzero : MvPolynomial.eval (fun k => -root k) H = 0 := by
-    apply Int.eq_zero_of_dvd_of_natAbs_lt_natAbs (hdivisibility root q hq hinj hdiv)
-    simpa only [Int.natAbs_natCast] using hnat
-  refine ⟨corridorNegateVariables H, corridorNegateVariables_ne_zero hH, ?_, ?_, ?_⟩
-  · simpa only [corridorNegateVariables_totalDegree] using hdegree
-  · simpa only [corridorNegateVariables_eval] using hzero
-  · simpa only [corridorNegateVariables_height] using hheight
 end
 end E1212DirK
 end AlgebraicCorridorValueBound
@@ -1444,17 +900,6 @@ noncomputable section
 open scoped BigOperators
 def corridorBinaryExponent (m a : ℕ) : Fin 2 →₀ ℕ :=
   Finsupp.single 0 a + Finsupp.single 1 (m - a)
-theorem corridorBinaryExponent_apply_zero (m a : ℕ) :
-    corridorBinaryExponent m a 0 = a := by
-  simp [corridorBinaryExponent]
-theorem corridorBinaryExponent_apply_one (m a : ℕ) :
-    corridorBinaryExponent m a 1 = m - a := by
-  simp [corridorBinaryExponent]
-theorem corridorBinaryExponent_degree {m a : ℕ} (ha : a ≤ m) :
-    (corridorBinaryExponent m a).degree = m := by
-  rw [Finsupp.degree_eq_sum]
-  rw [Fin.sum_univ_two]
-  simp [corridorBinaryExponent, ha]
 def corridorTopPolynomial (F : MvPolynomial (Fin 2) ℤ) : Polynomial ℤ :=
   ∑ a ∈ Finset.range (F.totalDegree + 1),
     Polynomial.monomial a (MvPolynomial.coeff
@@ -2115,7 +1560,6 @@ theorem h4_proof : OMA.R_erdos_1212_R1_H1_R1.H4 := by
   exact hj ⟨x, y⟩ ⟨h1, h2, h3, h4, h5⟩ F hF hd hh
 end E1212DirK
 end E1212ProofH4
-
 
 theorem OMA.solution : OMA.R_erdos_1212_R1_H1_R1.H4 := E1212DirK.h4_proof
 

@@ -1,6 +1,9 @@
 import OMAReductions.R_oeis_a328899_R1_H3_R1
 import Mathlib.NumberTheory.LucasPrimality
-
+set_option maxHeartbeats 4000000 in
+section
+set_option maxRecDepth 100000 in
+section
 
 namespace RepRecord
 open OMA.S_oeis_a328899
@@ -41,7 +44,6 @@ theorem lower_bound {N : ℕ} (hN : N ≠ 0) (bs : List ℕ) (hc : audit bs 1 = 
 
 end RepRecord
 
-
 namespace RepRecord
 
 private def modPowAux (m : ℕ) : ℕ → ℕ → ℕ → ℕ → ℕ
@@ -80,23 +82,7 @@ theorem modPow_eq (m a e fuel : ℕ) (he : e < 2 ^ fuel) :
   exact (Nat.mod_modEq a m).pow e
 
 /- Check a base-two Fermat witness, where `fuel` bounds the bit length of `b - 1`. -/
-def fermatCert (b fuel : ℕ) : Bool :=
-  decide (2 < b) && decide (b - 1 < 2 ^ fuel) && (modPow b 2 (b - 1) fuel != 1)
-
-theorem not_prime_of_fermat_cert {b fuel : ℕ} (cert : fermatCert b fuel = true) :
-    ¬ b.Prime := by
-  simp only [fermatCert, Bool.and_eq_true, decide_eq_true_eq, bne_iff_ne] at cert
-  obtain ⟨⟨hb, hfuel⟩, hresidue⟩ := cert
-  intro hp
-  apply hresidue
-  rw [modPow_eq b 2 (b - 1) fuel hfuel]
-  have hc : Nat.Coprime 2 b := (hp.coprime_iff_not_dvd.mpr
-    (fun hd ↦ Nat.not_le_of_gt hb (Nat.le_of_dvd (by decide) hd))).symm
-  have hmod : 2 ^ (b - 1) % b = 1 % b := Nat.ModEq.pow_card_sub_one_eq_one hp hc
-  exact hmod.trans (Nat.mod_eq_of_lt (by omega : 1 < b))
-
 end RepRecord
-
 
 namespace RepRecord
 
@@ -111,20 +97,14 @@ noncomputable def recordCount (n : ℕ) : ℕ := Nat.count IsRecord n
 
 end RepRecord
 
-
 namespace RepRecord
 
-
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 private theorem lucas_residue {p a e fuel : ℕ} (hp : 1 < p) (hf : e < 2 ^ fuel) :
     modPow p a e fuel = 1 ↔ (a : ZMod p) ^ e = 1 := by
   rw [modPow_eq _ _ _ _ hf]
   simpa only [Nat.cast_pow, Nat.cast_one, Nat.ModEq, Nat.mod_eq_of_lt hp] using
     (ZMod.natCast_eq_natCast_iff (a ^ e) 1 p).symm
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 private theorem prime_dvd_of_factor_list {q : ℕ} (hq : q.Prime) (bs : List (ℕ × ℕ))
     (hpr : ∀ t ∈ bs, t.1.Prime)
     (hd : q ∣ (bs.map fun (p, m) => p ^ m).prod) : ∃ m, (q, m) ∈ bs := by
@@ -134,8 +114,6 @@ private theorem prime_dvd_of_factor_list {q : ℕ} (hq : q.Prime) (bs : List (�
   exact ⟨m, hqp ▸ hm⟩
 
 /- Verify a Lucas primality certificate using a factored predecessor and modular powers. -/
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 theorem prime_of_lucas_certificate {p : ℕ} (a fuel : ℕ) (bs : List (ℕ × ℕ))
     (hpr : ∀ t ∈ bs, t.1.Prime)
     (hf : p - 1 < 2 ^ fuel) (hp : 1 < p)
@@ -149,46 +127,28 @@ theorem prime_of_lucas_certificate {p : ℕ} (a fuel : ℕ) (bs : List (ℕ × �
     bne_iff_ne.mp (List.all_eq_true.mp hnot (q, m) hm)
   exact fun h => hn ((lucas_residue hp ((Nat.div_le_self _ _).trans_lt hf)).mpr h)
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 private theorem prime_9999999900000001 : Nat.Prime 9999999900000001 := by
   apply prime_of_lucas_certificate 7 54 [(2, 8), (3, 2), (5, 8), (11, 1), (73, 1), (101, 1), (137, 1)]
   · intro t ht
     simp only [List.mem_cons, List.not_mem_nil, or_false] at ht
-    rcases ht with rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
+    rcases ht with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide +kernel
   · decide +kernel
   · decide +kernel
   · decide +kernel
   · decide +kernel
   · decide +kernel
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 private theorem prime_30252491 : Nat.Prime 30252491 := by
   apply prime_of_lucas_certificate 6 25 [(2, 1), (5, 1), (47, 1), (191, 1), (337, 1)]
   · intro t ht
     simp only [List.mem_cons, List.not_mem_nil, or_false] at ht
-    rcases ht with rfl | rfl | rfl | rfl | rfl
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
+    rcases ht with rfl | rfl | rfl | rfl | rfl <;> decide +kernel
   · decide +kernel
   · decide +kernel
   · decide +kernel
   · decide +kernel
   · decide +kernel
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 private theorem prime_174091288547375684131 : Nat.Prime 174091288547375684131 := by
   apply prime_of_lucas_certificate 10 68 [(2, 1), (3, 1), (5, 1), (197233, 1), (972557, 1), (30252491, 1)]
   · intro t ht
@@ -206,8 +166,6 @@ private theorem prime_174091288547375684131 : Nat.Prime 174091288547375684131 :=
   · decide +kernel
   · decide +kernel
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 private theorem prime_19721061166646717498359681 : Nat.Prime 19721061166646717498359681 := by
   apply prime_of_lucas_certificate 11 85 [(2, 7), (3, 1), (5, 1), (59, 1), (174091288547375684131, 1)]
   · intro t ht
@@ -224,8 +182,6 @@ private theorem prime_19721061166646717498359681 : Nat.Prime 1972106116664671749
   · decide +kernel
   · decide +kernel
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 private theorem prime_1092479 : Nat.Prime 1092479 := by
   apply prime_of_lucas_certificate 11 21 [(2, 1), (546239, 1)]
   · intro t ht
@@ -239,8 +195,6 @@ private theorem prime_1092479 : Nat.Prime 1092479 := by
   · decide +kernel
   · decide +kernel
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 private theorem prime_53566430329 : Nat.Prime 53566430329 := by
   apply prime_of_lucas_certificate 35 36 [(2, 3), (3, 3), (227, 1), (1092479, 1)]
   · intro t ht
@@ -256,8 +210,6 @@ private theorem prime_53566430329 : Nat.Prime 53566430329 := by
   · decide +kernel
   · decide +kernel
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 private theorem prime_6963635942771 : Nat.Prime 6963635942771 := by
   apply prime_of_lucas_certificate 2 43 [(2, 1), (5, 1), (13, 1), (53566430329, 1)]
   · intro t ht
@@ -273,8 +225,6 @@ private theorem prime_6963635942771 : Nat.Prime 6963635942771 := by
   · decide +kernel
   · decide +kernel
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 private theorem prime_127522001020150503761 : Nat.Prime 127522001020150503761 := by
   apply prime_of_lucas_certificate 3 67 [(2, 4), (5, 1), (7, 1), (53, 1), (617, 1), (6963635942771, 1)]
   · intro t ht
@@ -292,24 +242,17 @@ private theorem prime_127522001020150503761 : Nat.Prime 127522001020150503761 :=
   · decide +kernel
   · decide +kernel
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 private theorem prime_1220347 : Nat.Prime 1220347 := by
   apply prime_of_lucas_certificate 12 21 [(2, 1), (3, 9), (31, 1)]
   · intro t ht
     simp only [List.mem_cons, List.not_mem_nil, or_false] at ht
-    rcases ht with rfl | rfl | rfl
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
+    rcases ht with rfl | rfl | rfl <;> decide +kernel
   · decide +kernel
   · decide +kernel
   · decide +kernel
   · decide +kernel
   · decide +kernel
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 private theorem prime_34169717 : Nat.Prime 34169717 := by
   apply prime_of_lucas_certificate 2 26 [(2, 2), (7, 1), (1220347, 1)]
   · intro t ht
@@ -324,8 +267,6 @@ private theorem prime_34169717 : Nat.Prime 34169717 := by
   · decide +kernel
   · decide +kernel
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 private theorem prime_213907579309 : Nat.Prime 213907579309 := by
   apply prime_of_lucas_certificate 2 38 [(2, 2), (3, 2), (61, 1), (173, 1), (563051, 1)]
   · intro t ht
@@ -342,8 +283,6 @@ private theorem prime_213907579309 : Nat.Prime 213907579309 := by
   · decide +kernel
   · decide +kernel
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 private theorem prime_1900381976777332243781 : Nat.Prime 1900381976777332243781 := by
   apply prime_of_lucas_certificate 2 71 [(2, 2), (5, 1), (13, 1), (34169717, 1), (213907579309, 1)]
   · intro t ht
@@ -360,8 +299,6 @@ private theorem prime_1900381976777332243781 : Nat.Prime 1900381976777332243781 
   · decide +kernel
   · decide +kernel
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 private theorem prime_2833843 : Nat.Prime 2833843 := by
   apply prime_of_lucas_certificate 2 22 [(2, 1), (3, 1), (11, 1), (42937, 1)]
   · intro t ht
@@ -377,8 +314,6 @@ private theorem prime_2833843 : Nat.Prime 2833843 := by
   · decide +kernel
   · decide +kernel
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 private theorem prime_900900900900990990990991 : Nat.Prime 900900900900990990990991 := by
   apply prime_of_lucas_certificate 17 80 [(2, 1), (3, 3), (5, 1), (7, 2), (11, 1), (13, 1), (101, 1), (9901, 1), (168037, 1), (2833843, 1)]
   · intro t ht
@@ -400,8 +335,6 @@ private theorem prime_900900900900990990990991 : Nat.Prime 900900900900990990990
   · decide +kernel
   · decide +kernel
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 private theorem prime_52189481 : Nat.Prime 52189481 := by
   apply prime_of_lucas_certificate 6 26 [(2, 3), (5, 1), (7, 1), (186391, 1)]
   · intro t ht
@@ -417,8 +350,6 @@ private theorem prime_52189481 : Nat.Prime 52189481 := by
   · decide +kernel
   · decide +kernel
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 private theorem prime_440334654777631 : Nat.Prime 440334654777631 := by
   apply prime_of_lucas_certificate 11 49 [(2, 1), (3, 3), (5, 1), (31249, 1), (52189481, 1)]
   · intro t ht
@@ -436,12 +367,8 @@ private theorem prime_440334654777631 : Nat.Prime 440334654777631 := by
   · decide +kernel
 
 /- Large factors whose exact primality is needed to bound the record prefix. -/
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 def prefixCertifiedPrimes : List ℕ := [440334654777631, 9999999900000001, 127522001020150503761, 1900381976777332243781, 900900900900990990990991, 19721061166646717498359681]
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 theorem prefixCertifiedPrimes_prime {p : ℕ} (hp : p ∈ prefixCertifiedPrimes) : p.Prime := by
   simp only [prefixCertifiedPrimes, List.mem_cons, List.not_mem_nil, or_false] at hp
   rcases hp with rfl | rfl | rfl | rfl | rfl | rfl
@@ -454,15 +381,11 @@ theorem prefixCertifiedPrimes_prime {p : ℕ} (hp : p ∈ prefixCertifiedPrimes)
 
 end RepRecord
 
-
 namespace RepRecord
 
 open OMA.S_oeis_a328899
 open scoped Classical
 
-
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 private def prefixFactorData : List (List (ℕ × ℕ)) := [
   [],
   [], -- 1
@@ -551,31 +474,19 @@ private def prefixFactorData : List (List (ℕ × ℕ)) := [
   [(3, 1), (7, 2), (11, 1), (13, 1), (29, 1), (37, 1), (43, 1), (101, 1), (127, 1), (239, 1), (281, 1), (1933, 1), (2689, 1), (4649, 1), (9901, 1), (226549, 1), (459691, 1), (909091, 1), (10838689, 1), (121499449, 1), (4458192223320340849, 1)] -- 84
 ]
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 private theorem prefixFactorData_length : prefixFactorData.length = 85 := rfl
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 private def prefixRow (k : Fin 85) : List (ℕ × ℕ) :=
   prefixFactorData[k.val]'(prefixFactorData_length.symm ▸ k.isLt)
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 private def prefixBases (k : Fin 85) : List ℕ := (prefixRow k).map Prod.fst
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 private def largeBases : List ℕ :=
   (prefixFactorData.flatten.map Prod.fst).filter (10000 < ·)
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 private theorem largeBases_coprime : largeBases.prod.Coprime ((10000 : ℕ).factorial) := by
   decide +kernel
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 private theorem largeBase_coprime {k : Fin 85} {b : ℕ} (hb : b ∈ prefixBases k)
     (hlarge : 10000 < b) : b.Coprime ((10000 : ℕ).factorial) := by
   apply largeBases_coprime.of_dvd_left
@@ -585,8 +496,6 @@ private theorem largeBase_coprime {k : Fin 85} {b : ℕ} (hb : b ∈ prefixBases
   obtain ⟨term, hterm, rfl⟩ := List.mem_map.mp hb
   exact List.mem_map.mpr ⟨term, List.mem_flatten.mpr ⟨prefixRow k, List.getElem_mem _, hterm⟩, rfl⟩
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 private theorem coprime_factor_count {b : ℕ} (hb : b ≠ 0)
     (hc : b.Coprime ((10000 : ℕ).factorial)) : b.primeFactors.card ≤ Nat.log 10001 b := by
   have hp : ∀ p ∈ b.primeFactors, 10001 ≤ p := by
@@ -603,13 +512,9 @@ private theorem coprime_factor_count {b : ℕ} (hb : b ≠ 0)
   exact (Nat.lt_pow_succ_log_self (by decide : 1 < 10001) b).not_ge
     ((pow_le_pow_right' (by decide : 1 ≤ (10001 : ℕ)) (Nat.succ_le_of_lt h)).trans hpow)
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 private def blockUpper (b : ℕ) : ℕ :=
   if b ≤ 10000 ∨ b ∈ prefixCertifiedPrimes then 1 else Nat.log 10001 b
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 private theorem blockUpper_sound {k : Fin 85} {b : ℕ} (hb : b ∈ prefixBases k)
     (hne : b ≠ 0) (hsmall : b ≤ 10000 → b.Prime) : b.primeFactors.card ≤ blockUpper b := by
   unfold blockUpper
@@ -620,12 +525,8 @@ private theorem blockUpper_sound {k : Fin 85} {b : ℕ} (hb : b ∈ prefixBases 
   · rename_i h
     exact coprime_factor_count hne (largeBase_coprime hb (lt_of_not_ge (fun hle => h (Or.inl hle))))
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 private def factorProduct (bs : List (ℕ × ℕ)) : ℕ := (bs.map fun (b, e) => b ^ e).prod
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 private theorem factorProduct_upper (bs : List (ℕ × ℕ)) (hne : factorProduct bs ≠ 0)
     (h : ∀ b ∈ bs.map Prod.fst, b ≠ 0 → b.primeFactors.card ≤ blockUpper b) :
     (factorProduct bs).primeFactors.card ≤ (bs.map fun t => blockUpper t.1).sum := by
@@ -645,16 +546,10 @@ private theorem factorProduct_upper (bs : List (ℕ × ℕ)) (hne : factorProduc
     exact (Finset.card_union_le _ _).trans (Nat.add_le_add hhead
       (ih hprod (fun q hq => h q (List.mem_cons_of_mem _ hq))))
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 private def prefixLower (k : Fin 85) : ℕ := (prefixBases k).length
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 private def prefixUpper (k : Fin 85) : ℕ := ((prefixRow k).map fun t => blockUpper t.1).sum
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 private def prefixBoundData : List (ℕ × ℕ) := [
   (0, 0), (0, 0), (1, 1), (2, 2), (2, 2), (2, 2), (5, 5), (2, 2), (4, 4), (3, 3),
   (4, 4), (2, 2), (7, 7), (3, 4), (4, 4), (6, 6), (6, 6), (2, 3), (8, 8), (1, 4),
@@ -667,18 +562,12 @@ private def prefixBoundData : List (ℕ × ℕ) := [
   (15, 16), (9, 18), (6, 20), (1, 20), (21, 25)
 ]
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 private def cachedBounds (k : ℕ) : ℕ × ℕ := prefixBoundData[k]?.getD (0, 0)
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 private theorem cachedBounds_check : (List.finRange 85).all (fun k =>
     decide (cachedBounds k.val = (prefixLower k, prefixUpper k))) = true := by
   decide +kernel
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 private theorem cachedBounds_eq (k : Fin 85) :
     cachedBounds k.val = (prefixLower k, prefixUpper k) :=
   of_decide_eq_true (List.all_eq_true.mp cachedBounds_check k (List.mem_finRange k))
@@ -688,20 +577,14 @@ private abbrev rowValid (k : Fin 85) : Prop :=
   audit (prefixBases k) 1 = true ∧ repunit k.val % (prefixBases k).prod = 0 ∧
   (prefixBases k).all (fun b => if b ≤ 10000 then decide (2 ≤ b ∧ b.minFac = b) else true) = true
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 private theorem prefixArithmetic_check : (List.finRange 85).all (fun k =>
     decide (k.val = 0 ∨ rowValid k)) = true := by
   decide +kernel
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 private theorem prefixArithmetic (k : Fin 85) (hk : k.val ≠ 0) : rowValid k := by
   have h := List.all_eq_true.mp prefixArithmetic_check k (List.mem_finRange k)
   exact (of_decide_eq_true h : k.val = 0 ∨ rowValid k).resolve_left hk
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 private theorem prefixBounds (k : Fin 85) (hk : 1 ≤ k.val) :
     prefixLower k ≤ repunitOmega k.val ∧ repunitOmega k.val ≤ prefixUpper k := by
   obtain ⟨hprod, hpos, haudit, hdvd, hsmall⟩ := prefixArithmetic k (by omega)
@@ -716,12 +599,8 @@ private theorem prefixBounds (k : Fin 85) (hk : 1 ≤ k.val) :
     exact Nat.prime_def_minFac.mpr (by simpa [hle] using List.all_eq_true.mp hsmall b hb)
 
 /- All repunit record indices through 84, in increasing order. -/
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 def prefixRecords : List ℕ := [1, 2, 3, 6, 12, 18, 24, 30, 42, 60, 84]
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 private def compareRecord (k : ℕ) : Bool :=
   if k ∈ prefixRecords then
     decide (1 ≤ k) && (List.range k).all (fun j =>
@@ -730,14 +609,10 @@ private def compareRecord (k : ℕ) : Bool :=
     decide (k = 0) || prefixRecords.any (fun j =>
       decide (1 ≤ j ∧ j < k ∧ (cachedBounds k).2 ≤ (cachedBounds j).1))
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 private theorem prefixComparisons : (List.range 85).all compareRecord = true := by
   decide +kernel
 
 /- The certified list agrees with the actual record predicate through index 84. -/
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 theorem isRecord_iff_mem_prefixRecords {k : ℕ} (hk : k < 85) :
     IsRecord k ↔ k ∈ prefixRecords := by
   let i : Fin 85 := ⟨k, hk⟩
@@ -763,8 +638,6 @@ theorem isRecord_iff_mem_prefixRecords {k : ℕ} (hk : k < 85) :
       exact (((prefixBounds i h.1).2.trans hjcmp).trans (prefixBounds u hj).1).not_gt (h.2 j hj hjk)
 
 /- Finite record counts through `85` can be computed from the certified record list. -/
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 theorem recordCount_prefix {k : ℕ} (hk : k ≤ 85) :
     recordCount k = Nat.count (fun n => n ∈ prefixRecords) k := by
   unfold recordCount
@@ -773,15 +646,7 @@ theorem recordCount_prefix {k : ℕ} (hk : k ≤ 85) :
   · exact (isRecord_iff_mem_prefixRecords (hn.trans_le hk)).mpr
 
 /- There are exactly eleven actual repunit records below 85. -/
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
-theorem count_records_lt_85 : Nat.count IsRecord 85 = 11 := by
-  change recordCount 85 = 11
-  rw [recordCount_prefix (by decide)]
-  decide +kernel
-
 end RepRecord
-
 
 open scoped BigOperators
 
@@ -890,139 +755,99 @@ def checkStrippedCoverage (multiple start count : ℕ) : Bool :=
 
 theorem dvd_of_stripped_coverage {multiple start count p : ℕ}
     (hcheck : checkStrippedCoverage multiple start count = true)
-    (hstart : start ≤ p) (hstop : p < start + count) : p ∣ multiple := by
+    (hstart : start ≤ p := by omega) (hstop : p < start + count := by omega) : p ∣ multiple := by
   have h := List.all_eq_true.mp hcheck p (List.mem_range'_1.mpr ⟨hstart, hstop⟩)
   simpa [Nat.dvd_iff_mod_eq_zero] using h
 
 end RepRecord
 
-
 namespace RepRecord
 
-
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 def strippedPrimeMultiple : ℕ := 3465491291225695180038116678552743309703409681700873547555672223328299522481269393362754275928061313385733557710669386861039952152922382156681557310056338212817181382028459239782200648083527384675822675421448077773370569995542567701130971007245209177142064913630846041932902754310037121465784570000868752466125867376524908691680249381018458050552231584982325897735225745665356783682177543408086329841666855316590070396928758283758225421001095886250248208646740070482522573568505991160765256520994646172719925332641710338934569443004867705969430842053939793190390640451723054932777734203060849878207669095527369619595533467596401618734934811755107807581225226320139266388473984282403937122914372335601130208124545433727427407339545773213104264016990731006749193077148571790662738270902454433902530676397933401934134788254337802196944527724452277794272639637595700735187854180252871860842052947178120211004466700093817461734883321009197940106856946462271384550163048144483645839111962323670309751019764987881197593846680893832492912059353262338847422247613230156114766208626879537005392514793979984015788685882359433710633464500000349577954520200610282231040500386894923787174826029263149594833206039548087888230503062312731425761142759874194868500928343917179390334426253929113556369698791714143405874409792172602463330982444230858602541876111969594861699719986403023121470851922745695243993147237143503010769358790307077311176915540563091307903606277493286539143018266399796879422504132491471481059377934657028133569730091410897453204188098835154022545681060386919851998871503874539048609298762567517915748865297933919323550287939815484863222968830139639644063968027609303833834211366926364881593526807029051040550838287844734856579541402163382325870174421839987669381603465157010604933721098592313234040142731213944680538328916848328308771958615673929743687293033592434335676036818941283608038955850558493029618940615567329861748743848506795835269500622559759244422820987581895110411092677582666767606101643387858399794854558352784610504699720417824556918009542119369438491296158559747107046491136743987562520810396211984962876971234025351744479597615709174184250581494278132300818629325400884670225466770175273195794952517918403925995223930811952004849436891849720877547868780303608503917571904870764956562223153933439969037901600065528699034422248962388583368485167279223914153691396145326420314013665297589064921393644667731585938205741007626463812311945361422089337035047459713953342424737751421155889419546738024641377239485091636004658755370004644109401575467646186462109132891336133112386767547896891107003182894019185660220761125443779381654145184594968881521714724212128458689585884039379058889590523404207461513968722463894208085345555363049915832519387173464900114706486418033466582513330701217442831835346204149673161705876387201286045798218651842884278239114049966147425734636153971806016315711100149264518774740608389203027898722375194149869192357049086769139053266090869969518657417888672405783611566197708615848881795972048210066062596380025699609187749795446437034580409842295227374355155475420863988096315339923666794177050443953961388503282765335342106415031382702272698057537760304637949716590239739081178147997804221347641734131969644400550139710328790754643958230123835211038193252369159284585978958402068036269362808271391086501199913976736802745272290486387301735468769036162088028930764264565550488479829129593294529666578584786429246752849833066897598601827664348617241404144205121208936611614972183145034504974937919560185611993777802169093570550185447891712485386905364260604390479421450945349849106713733414715045688375638015675493235158749260574373551497834533045415018847128163337545476243953918585363483014590799807357737589157501634483556484159851382126491045493000344202742189648720616102930745134901012704146726568829625184969640275767831308810973375193089825655345544674211462632215214767261735324914425766949050149557351979300076531126231182704791670904708694335502606984569075459174069831737675327826194478478256491043705506307023856898789110509130197751842401747706899964871975469252385394478009106677645581303428415917495943293589953635475945297666813822244158544826641022543530307936856258886675587297842184920629859951940034924290023384391831171503012634187824300380830521448686154591349220934183518298432841974722028146316817401410564283636683321688514025221023474389460023756821995826715489947079956879800929896613858075140859314539611791652182916943271516393764572294199637147291776944365224479527225529368395391438514422756415101064931598601401574618850755247046653485805984662643976346727540857146973293573760757462254512780398869045717546628397919646545684547210499613391037601170186073431603318957980935407741308195499744639983608471888433001026771766579437618125521734580087954699950046787658980170412663386096827229469426847314500725647257311369715018071421948923121194836751814049580949757512087619670770893158609580390913346988385481458864663375960041219863166970642577330630355769414565684558324678848045335335987034919691345943244567060937458105901251694105503733552636674731440368581784583294252822913670448347377229789005404812090016737663730621028390509379587858107698631682086095349670610700308592187982855537679295300984425078676921122062596224143012936300160605368640034776486076128196711965032559662777682549710296925275961276328884265177913691433875013826337048868845191250219521616521320119041438898741923614259346952720017554637491332316451333054939528499829612932094606993559826756295443988503674348369240978306639036547499055066823540085990093664705427911676219757458113008422193940870402677125605145816645038804872053676531489485394709606168555288180228996263445659857285931755591941107754957223764502371559011029582315168149774306732911637167040539711087413763762634649516463926525610913045706369341015852588234913804273682353461232406276984806310921099953882169676938198838925691740716340276060061220007334619823896174225045427487572618667907605345361729204031074246840157302168941405499690299363469993019721692916221630566474898475024686456896441299713922442307427202009052448101704766481485897932500341844700174034764189017989712878535483812469393879735900330270787470083702122691718429926880583635991819307175045813167163865247257209661180172008520556462588186919840731319547632290489662425205568022983719674628492406038309012620897867044275388407931761567345998733380001088514924700789072825927208840075102939197499926151556121318400000
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 private theorem coverage1 :
     checkStrippedCoverage strippedPrimeMultiple 1 1000 = true := rfl
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 private theorem coverage2 :
     checkStrippedCoverage strippedPrimeMultiple 1001 1000 = true := rfl
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 private theorem coverage3 :
     checkStrippedCoverage strippedPrimeMultiple 2001 1000 = true := rfl
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 private theorem coverage4 :
     checkStrippedCoverage strippedPrimeMultiple 3001 1000 = true := rfl
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 private theorem coverage5 :
     checkStrippedCoverage strippedPrimeMultiple 4001 1000 = true := rfl
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 private theorem coverage6 :
     checkStrippedCoverage strippedPrimeMultiple 5001 1000 = true := rfl
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 private theorem coverage7 :
     checkStrippedCoverage strippedPrimeMultiple 6001 1000 = true := rfl
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 private theorem coverage8 :
     checkStrippedCoverage strippedPrimeMultiple 7001 1000 = true := rfl
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 private theorem coverage9 :
     checkStrippedCoverage strippedPrimeMultiple 8001 1000 = true := rfl
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 private theorem coverage10 :
     checkStrippedCoverage strippedPrimeMultiple 9001 1000 = true := rfl
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 private theorem coverage11 :
     checkStrippedCoverage strippedPrimeMultiple 10001 1000 = true := rfl
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 private theorem coverage12 :
     checkStrippedCoverage strippedPrimeMultiple 11001 1000 = true := rfl
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 private theorem coverage13 :
     checkStrippedCoverage strippedPrimeMultiple 12001 1000 = true := rfl
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 private theorem coverage14 :
     checkStrippedCoverage strippedPrimeMultiple 13001 1000 = true := rfl
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 private theorem coverage15 :
     checkStrippedCoverage strippedPrimeMultiple 14001 1000 = true := rfl
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 theorem dvd_strippedPrimeMultiple (p : ℕ) (hp : p.Prime) (hcut : p ≤ 15000) :
     p ∣ strippedPrimeMultiple := by
   have hlo := hp.pos
   by_cases h1 : p ≤ 1000
-  · exact dvd_of_stripped_coverage coverage1 (by omega) (by omega)
+  · exact dvd_of_stripped_coverage coverage1
   by_cases h2 : p ≤ 2000
-  · exact dvd_of_stripped_coverage coverage2 (by omega) (by omega)
+  · exact dvd_of_stripped_coverage coverage2
   by_cases h3 : p ≤ 3000
-  · exact dvd_of_stripped_coverage coverage3 (by omega) (by omega)
+  · exact dvd_of_stripped_coverage coverage3
   by_cases h4 : p ≤ 4000
-  · exact dvd_of_stripped_coverage coverage4 (by omega) (by omega)
+  · exact dvd_of_stripped_coverage coverage4
   by_cases h5 : p ≤ 5000
-  · exact dvd_of_stripped_coverage coverage5 (by omega) (by omega)
+  · exact dvd_of_stripped_coverage coverage5
   by_cases h6 : p ≤ 6000
-  · exact dvd_of_stripped_coverage coverage6 (by omega) (by omega)
+  · exact dvd_of_stripped_coverage coverage6
   by_cases h7 : p ≤ 7000
-  · exact dvd_of_stripped_coverage coverage7 (by omega) (by omega)
+  · exact dvd_of_stripped_coverage coverage7
   by_cases h8 : p ≤ 8000
-  · exact dvd_of_stripped_coverage coverage8 (by omega) (by omega)
+  · exact dvd_of_stripped_coverage coverage8
   by_cases h9 : p ≤ 9000
-  · exact dvd_of_stripped_coverage coverage9 (by omega) (by omega)
+  · exact dvd_of_stripped_coverage coverage9
   by_cases h10 : p ≤ 10000
-  · exact dvd_of_stripped_coverage coverage10 (by omega) (by omega)
+  · exact dvd_of_stripped_coverage coverage10
   by_cases h11 : p ≤ 11000
-  · exact dvd_of_stripped_coverage coverage11 (by omega) (by omega)
+  · exact dvd_of_stripped_coverage coverage11
   by_cases h12 : p ≤ 12000
-  · exact dvd_of_stripped_coverage coverage12 (by omega) (by omega)
+  · exact dvd_of_stripped_coverage coverage12
   by_cases h13 : p ≤ 13000
-  · exact dvd_of_stripped_coverage coverage13 (by omega) (by omega)
+  · exact dvd_of_stripped_coverage coverage13
   by_cases h14 : p ≤ 14000
-  · exact dvd_of_stripped_coverage coverage14 (by omega) (by omega)
-  exact dvd_of_stripped_coverage coverage15 (by omega) (by omega)
+  · exact dvd_of_stripped_coverage coverage14
+  exact dvd_of_stripped_coverage coverage15
 
 end RepRecord
-
 
 namespace RepRecord
 open OMA.S_oeis_a328899
 
-
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 private def rows1To50 : List (List (ℕ × ℕ)) := [
   [],
   [(11, 1)],
@@ -1075,19 +900,13 @@ private def rows1To50 : List (List (ℕ × ℕ)) := [
   [(239, 1), (4649, 1)],
   [(11, 1), (41, 1), (251, 1), (271, 1), (5051, 1), (9091, 1)]]
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 private theorem rows1To50_ok :
     checkStrippedRows strippedPrimeMultiple 15000 1 rows1To50 = true := by decide +kernel
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 private theorem rows1To50_bound {k : ℕ} (hstart : 1 ≤ k) (hstop : k ≤ 50) :
     (repunit k).primeFactors.card < 159 :=
   stripped_bound_of_rows dvd_strippedPrimeMultiple rows1To50_ok hstart (show k < 51 by omega)
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 private def rows51To100 : List (List (ℕ × ℕ)) := [
   [(3, 1), (37, 1), (613, 1)],
   [(11, 1), (53, 1), (79, 1), (101, 1), (521, 1), (859, 1)],
@@ -1140,19 +959,13 @@ private def rows51To100 : List (List (ℕ × ℕ)) := [
   [(3, 2), (37, 1), (67, 1), (199, 1), (397, 1)],
   [(11, 1), (41, 1), (101, 1), (251, 1), (271, 1), (3541, 1), (5051, 1), (9091, 1)]]
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 private theorem rows51To100_ok :
     checkStrippedRows strippedPrimeMultiple 15000 51 rows51To100 = true := by decide +kernel
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 private theorem rows51To100_bound {k : ℕ} (hstart : 51 ≤ k) (hstop : k ≤ 100) :
     (repunit k).primeFactors.card < 159 :=
   stripped_bound_of_rows dvd_strippedPrimeMultiple rows51To100_ok hstart (show k < 101 by omega)
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 private def rows101To150 : List (List (ℕ × ℕ)) := [
   [],
   [(3, 1), (7, 1), (11, 1), (13, 1), (37, 1), (103, 1), (613, 1), (4013, 1)],
@@ -1205,19 +1018,13 @@ private def rows101To150 : List (List (ℕ × ℕ)) := [
   [(12517, 1)],
   [(3, 1), (7, 1), (11, 1), (13, 1), (31, 1), (37, 1), (41, 1), (151, 1), (211, 1), (241, 1), (251, 1), (271, 1), (2161, 1), (4201, 1), (5051, 1), (9091, 1)]]
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 private theorem rows101To150_ok :
     checkStrippedRows strippedPrimeMultiple 15000 101 rows101To150 = true := by decide +kernel
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 private theorem rows101To150_bound {k : ℕ} (hstart : 101 ≤ k) (hstop : k ≤ 150) :
     (repunit k).primeFactors.card < 159 :=
   stripped_bound_of_rows dvd_strippedPrimeMultiple rows101To150_ok hstart (show k < 151 by omega)
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 private def rows151To200 : List (List (ℕ × ℕ)) := [
   [(907, 1)],
   [(11, 1), (73, 1), (101, 1), (137, 1), (457, 1)],
@@ -1270,19 +1077,13 @@ private def rows151To200 : List (List (ℕ × ℕ)) := [
   [(797, 1)],
   [(11, 1), (41, 1), (73, 1), (101, 1), (137, 1), (251, 1), (271, 1), (401, 1), (1201, 1), (1601, 1), (3541, 1), (5051, 1), (9091, 1)]]
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 private theorem rows151To200_ok :
     checkStrippedRows strippedPrimeMultiple 15000 151 rows151To200 = true := by decide +kernel
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 private theorem rows151To200_bound {k : ℕ} (hstart : 151 ≤ k) (hstop : k ≤ 200) :
     (repunit k).primeFactors.card < 159 :=
   stripped_bound_of_rows dvd_strippedPrimeMultiple rows151To200_ok hstart (show k < 201 by omega)
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 private def rows201To250 : List (List (ℕ × ℕ)) := [
   [(3, 1), (37, 1), (1609, 1)],
   [(11, 1), (607, 1), (809, 1), (1213, 1)],
@@ -1335,19 +1136,13 @@ private def rows201To250 : List (List (ℕ × ℕ)) := [
   [(3, 1), (37, 1), (4483, 1)],
   [(11, 1), (41, 1), (251, 1), (271, 1), (751, 1), (5051, 1), (9091, 1)]]
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 private theorem rows201To250_ok :
     checkStrippedRows strippedPrimeMultiple 15000 201 rows201To250 = true := by decide +kernel
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 private theorem rows201To250_bound {k : ℕ} (hstart : 201 ≤ k) (hstop : k ≤ 250) :
     (repunit k).primeFactors.card < 159 :=
   stripped_bound_of_rows dvd_strippedPrimeMultiple rows201To250_ok hstart (show k < 251 by omega)
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 private def rows251To300 : List (List (ℕ × ℕ)) := [
   [],
   [(3, 2), (7, 2), (11, 1), (13, 1), (19, 1), (29, 1), (37, 1), (43, 1), (101, 1), (127, 1), (239, 1), (281, 1), (1009, 1), (1933, 1), (2689, 1), (4649, 1), (9901, 1), (10837, 1)],
@@ -1400,19 +1195,13 @@ private def rows251To300 : List (List (ℕ × ℕ)) := [
   [(53, 1), (79, 1), (599, 1)],
   [(3, 1), (7, 1), (11, 1), (13, 1), (31, 1), (37, 1), (41, 1), (61, 1), (101, 1), (151, 1), (211, 1), (241, 1), (251, 1), (271, 1), (601, 1), (2161, 1), (3541, 1), (4201, 1), (5051, 1), (9091, 1), (9901, 1)]]
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 private theorem rows251To300_ok :
     checkStrippedRows strippedPrimeMultiple 15000 251 rows251To300 = true := by decide +kernel
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 private theorem rows251To300_bound {k : ℕ} (hstart : 251 ≤ k) (hstop : k ≤ 300) :
     (repunit k).primeFactors.card < 159 :=
   stripped_bound_of_rows dvd_strippedPrimeMultiple rows251To300_ok hstart (show k < 301 by omega)
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 private def rows301To350 : List (List (ℕ × ℕ)) := [
   [(173, 1), (239, 1), (4649, 1)],
   [(11, 1), (907, 1)],
@@ -1465,19 +1254,13 @@ private def rows301To350 : List (List (ℕ × ℕ)) := [
   [],
   [(11, 1), (41, 1), (71, 1), (239, 1), (251, 1), (271, 1), (4649, 1), (5051, 1), (9091, 1)]]
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 private theorem rows301To350_ok :
     checkStrippedRows strippedPrimeMultiple 15000 301 rows301To350 = true := by decide +kernel
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 private theorem rows301To350_bound {k : ℕ} (hstart : 301 ≤ k) (hstop : k ≤ 350) :
     (repunit k).primeFactors.card < 159 :=
   stripped_bound_of_rows dvd_strippedPrimeMultiple rows301To350_ok hstart (show k < 351 by omega)
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 private def rows351To400 : List (List (ℕ × ℕ)) := [
   [(3, 3), (37, 1), (53, 1), (79, 1), (757, 1)],
   [(11, 2), (17, 1), (23, 1), (73, 1), (89, 1), (101, 1), (137, 1), (353, 1), (449, 1), (617, 1), (641, 1), (1409, 1), (4093, 1), (8779, 1), (11969, 1)],
@@ -1530,19 +1313,13 @@ private def rows351To400 : List (List (ℕ × ℕ)) := [
   [(3, 1), (37, 1), (43, 1), (239, 1), (1597, 1), (1933, 1), (4649, 1)],
   [(11, 1), (17, 1), (41, 1), (73, 1), (101, 1), (137, 1), (251, 1), (271, 1), (401, 1), (1201, 1), (1601, 1), (3541, 1), (5051, 1), (9091, 1)]]
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 private theorem rows351To400_ok :
     checkStrippedRows strippedPrimeMultiple 15000 351 rows351To400 = true := by decide +kernel
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 private theorem rows351To400_bound {k : ℕ} (hstart : 351 ≤ k) (hstop : k ≤ 400) :
     (repunit k).primeFactors.card < 159 :=
   stripped_bound_of_rows dvd_strippedPrimeMultiple rows351To400_ok hstart (show k < 401 by omega)
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 private def rows401To450 : List (List (ℕ × ℕ)) := [
   [],
   [(3, 1), (7, 1), (11, 1), (13, 1), (37, 1), (1609, 1), (7237, 1)],
@@ -1595,19 +1372,13 @@ private def rows401To450 : List (List (ℕ × ℕ)) := [
   [(14369, 1)],
   [(3, 2), (7, 1), (11, 1), (13, 1), (19, 1), (31, 1), (37, 1), (41, 1), (151, 1), (211, 1), (241, 1), (251, 1), (271, 1), (2161, 1), (4201, 1), (5051, 1), (9091, 1)]]
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 private theorem rows401To450_ok :
     checkStrippedRows strippedPrimeMultiple 15000 401 rows401To450 = true := by decide +kernel
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 private theorem rows401To450_bound {k : ℕ} (hstart : 401 ≤ k) (hstop : k ≤ 450) :
     (repunit k).primeFactors.card < 159 :=
   stripped_bound_of_rows dvd_strippedPrimeMultiple rows401To450_ok hstart (show k < 451 by omega)
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 private def rows451To500 : List (List (ℕ × ℕ)) := [
   [(83, 1), (1231, 1)],
   [(11, 1), (101, 1), (227, 1), (4973, 1)],
@@ -1660,19 +1431,13 @@ private def rows451To500 : List (List (ℕ × ℕ)) := [
   [],
   [(11, 1), (41, 1), (101, 1), (251, 1), (271, 1), (751, 1), (3541, 1), (4001, 1), (5051, 1), (9091, 1)]]
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 private theorem rows451To500_ok :
     checkStrippedRows strippedPrimeMultiple 15000 451 rows451To500 = true := by decide +kernel
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 private theorem rows451To500_bound {k : ℕ} (hstart : 451 ≤ k) (hstop : k ≤ 500) :
     (repunit k).primeFactors.card < 159 :=
   stripped_bound_of_rows dvd_strippedPrimeMultiple rows451To500_ok hstart (show k < 501 by omega)
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 private def rows501To550 : List (List (ℕ × ℕ)) := [
   [(3, 1), (37, 1)],
   [(11, 1), (503, 1)],
@@ -1725,19 +1490,13 @@ private def rows501To550 : List (List (ℕ × ℕ)) := [
   [(3, 2), (37, 1), (733, 1), (4637, 1)],
   [(11, 2), (23, 1), (41, 1), (251, 1), (271, 1), (331, 1), (1321, 1), (4093, 1), (5051, 1), (5171, 1), (7151, 1), (8779, 1), (9091, 1)]]
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 private theorem rows501To550_ok :
     checkStrippedRows strippedPrimeMultiple 15000 501 rows501To550 = true := by decide +kernel
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 private theorem rows501To550_bound {k : ℕ} (hstart : 501 ≤ k) (hstop : k ≤ 550) :
     (repunit k).primeFactors.card < 159 :=
   stripped_bound_of_rows dvd_strippedPrimeMultiple rows501To550_ok hstart (show k < 551 by omega)
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 private def rows551To600 : List (List (ℕ × ℕ)) := [
   [(3191, 1), (4409, 1)],
   [(3, 1), (7, 1), (11, 1), (13, 1), (37, 1), (47, 1), (73, 1), (101, 1), (137, 1), (139, 1), (277, 1), (829, 1), (1289, 1), (1657, 1), (2393, 1), (2531, 1), (9901, 1)],
@@ -1790,19 +1549,13 @@ private def rows551To600 : List (List (ℕ × ℕ)) := [
   [(8387, 1)],
   [(3, 1), (7, 1), (11, 1), (13, 1), (31, 1), (37, 1), (41, 1), (61, 1), (73, 1), (101, 1), (137, 1), (151, 1), (211, 1), (241, 1), (251, 1), (271, 1), (401, 1), (601, 1), (1201, 1), (1601, 1), (2161, 1), (3541, 1), (4201, 1), (5051, 1), (9091, 1), (9901, 1)]]
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 private theorem rows551To600_ok :
     checkStrippedRows strippedPrimeMultiple 15000 551 rows551To600 = true := by decide +kernel
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 private theorem rows551To600_bound {k : ℕ} (hstart : 551 ≤ k) (hstop : k ≤ 600) :
     (repunit k).primeFactors.card < 159 :=
   stripped_bound_of_rows dvd_strippedPrimeMultiple rows551To600_ok hstart (show k < 601 by omega)
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 private def rows601To629 : List (List (ℕ × ℕ)) := [
   [],
   [(11, 1), (173, 1), (239, 1), (3613, 1), (4649, 1)],
@@ -1834,19 +1587,13 @@ private def rows601To629 : List (List (ℕ × ℕ)) := [
   [(11, 1), (101, 1), (4397, 1)],
   []]
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 private theorem rows601To629_ok :
     checkStrippedRows strippedPrimeMultiple 15000 601 rows601To629 = true := by decide +kernel
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 private theorem rows601To629_bound {k : ℕ} (hstart : 601 ≤ k) (hstop : k ≤ 629) :
     (repunit k).primeFactors.card < 159 :=
   stripped_bound_of_rows dvd_strippedPrimeMultiple rows601To629_ok hstart (show k < 630 by omega)
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 theorem stripped_prefix_bound (k : ℕ) (hk : k ≤ 629) :
     (repunit k).primeFactors.card < 159 := by
   by_cases hz : k = 0

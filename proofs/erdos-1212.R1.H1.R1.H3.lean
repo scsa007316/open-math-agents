@@ -46,46 +46,6 @@ end Target
 section AlgebraicCorridorSupport
 namespace E1212GlueK
 noncomputable section
-theorem safePoint_of_composite_coprime {v y : Nat}
-    (hv : 1 < v) (hy : 1 < y) (hcomp : Composite v)
-    (hcop : Nat.Coprime v y) :
-    SafePoint {x := v, y := y} := by
-  exact ⟨hv, hy, hcop, Or.inl hcomp⟩
-theorem corridor_coprime_of_state_avoids
-    {Q : Finset Nat} {v y : Nat}
-    (havoid : ∀ q ∈ Q, ¬ q ∣ v)
-    (hstate : ∀ p, p.Prime → p ∣ y → p ∈ Q) :
-    Nat.Coprime v y := by
-  rw [← not_not (a := v.Coprime y), Nat.Prime.not_coprime_iff_dvd]
-  push Not
-  intro p hp hpv hpy
-  exact havoid p (hstate p hp hpy) hpv
-theorem safePoint_on_composite_support_column
-    {Q : Finset Nat} {v lower B y : Nat}
-    (hv : 1 < v) (hcomp : Composite v)
-    (havoid : ∀ q ∈ Q, ¬ q ∣ v)
-    (hlower : 1 < lower)
-    (hyband : lower ≤ y ∧ y < lower + B)
-    (hstate : ∀ p, p.Prime → p ∣ y → p ∈ Q) :
-    SafePoint {x := v, y := y} := by
-  apply safePoint_of_composite_coprime hv (by omega) hcomp
-  exact corridor_coprime_of_state_avoids havoid hstate
-theorem safe_segment_on_composite_support_column
-    {Q : Finset Nat} {v lower B length : Nat}
-    (hv : 1 < v) (hcomp : Composite v)
-    (havoid : ∀ q ∈ Q, ¬ q ∣ v)
-    (hlower : 1 < lower)
-    (hstate : ∀ y, lower ≤ y → y < lower + B →
-      ∀ p, p.Prime → p ∣ y → p ∈ Q)
-    (hsegment : length < B) :
-    ∀ i, i ≤ length →
-      SafePoint {x := v, y := lower + i} := by
-  intro i hi
-  have hiB : i < B := lt_of_le_of_lt hi hsegment
-  apply safePoint_on_composite_support_column hv hcomp havoid hlower
-  · have hiB : i < B := lt_of_le_of_lt hi hsegment
-    exact ⟨Nat.le_add_right _ _, Nat.add_lt_add_left hiB _⟩
-  · exact hstate (lower + i) (Nat.le_add_right _ _) (Nat.add_lt_add_left hiB _)
 end
 end E1212GlueK
 end AlgebraicCorridorSupport
@@ -225,336 +185,14 @@ abbrev starLatticeGraph : SimpleGraph LatticePoint where
 @[simp] theorem starLatticeGraph_adj {p q : LatticePoint} :
     starLatticeGraph.Adj p q ↔ StarAdjacent p q :=
   Iff.rfl
-theorem starAdjacent_x_le_succ {left right : LatticePoint}
-    (hadjacent : StarAdjacent left right) :
-    right.x ≤ left.x + 1 :=
-  hadjacent.2.2.1
-theorem starAdjacent_y_le_succ {left right : LatticePoint}
-    (hadjacent : StarAdjacent left right) :
-    right.y ≤ left.y + 1 :=
-  hadjacent.2.2.2.2
-theorem starWalk_hits_x_of_crosses_above
-    {start finish : LatticePoint}
-    (walk : starLatticeGraph.Walk start finish)
-    {width : Nat}
-    (hstart : start.x < width)
-    (hfinish : width ≤ finish.x) :
-    ∃ index ≤ walk.length, (walk.getVert index).x = width := by
-  have hexists :
-      ∃ index, index ≤ walk.length ∧ width ≤ (walk.getVert index).x :=
-    ⟨walk.length, Nat.le_refl _, by simpa using hfinish⟩
-  let first := Nat.find hexists
-  have hfirst := Nat.find_spec hexists
-  have hfirstPositive : 0 < first := by
-    by_contra hnot
-    have hzero : first = 0 := by omega
-    have hle : width ≤ start.x := by
-      simpa [first, hzero] using hfirst.2
-    omega
-  have hpreviousNot : ¬ width ≤ (walk.getVert (first - 1)).x := by
-    intro hprevious
-    exact (Nat.find_min hexists (by simpa [first] using hfirstPositive))
-      ⟨by omega, hprevious⟩
-  have hadjacent :
-      StarAdjacent (walk.getVert (first - 1)) (walk.getVert first) := by
-    have hindex : first - 1 < walk.length := by omega
-    have hstep := walk.adj_getVert_succ hindex
-    have hsucc : first - 1 + 1 = first := by omega
-    rw [hsucc] at hstep
-    exact hstep
-  refine ⟨first, hfirst.1, ?_⟩
-  have hcurrent : width ≤ (walk.getVert first).x := by
-    simpa [first] using hfirst.2
-  have hstep := starAdjacent_x_le_succ hadjacent
-  omega
-theorem starWalk_hits_x_of_crosses_below
-    {start finish : LatticePoint}
-    (walk : starLatticeGraph.Walk start finish)
-    {width : Nat}
-    (hstart : width < start.x)
-    (hfinish : finish.x ≤ width) :
-    ∃ index ≤ walk.length, (walk.getVert index).x = width := by
-  have hexists :
-      ∃ index, index ≤ walk.length ∧ (walk.getVert index).x ≤ width :=
-    ⟨walk.length, Nat.le_refl _, by simpa using hfinish⟩
-  let first := Nat.find hexists
-  have hfirst := Nat.find_spec hexists
-  have hfirstPositive : 0 < first := by
-    by_contra hnot
-    have hzero : first = 0 := by omega
-    have hle : start.x ≤ width := by
-      simpa [first, hzero] using hfirst.2
-    omega
-  have hpreviousNot : ¬ (walk.getVert (first - 1)).x ≤ width := by
-    intro hprevious
-    exact (Nat.find_min hexists (by simpa [first] using hfirstPositive))
-      ⟨by omega, hprevious⟩
-  have hadjacent :
-      StarAdjacent (walk.getVert (first - 1)) (walk.getVert first) := by
-    have hindex : first - 1 < walk.length := by omega
-    have hstep := walk.adj_getVert_succ hindex
-    have hsucc : first - 1 + 1 = first := by omega
-    rw [hsucc] at hstep
-    exact hstep
-  refine ⟨first, hfirst.1, ?_⟩
-  have hcurrent : (walk.getVert first).x ≤ width := by
-    simpa [first] using hfirst.2
-  have hstep := starAdjacent_x_le_succ (starAdjacent_symm hadjacent)
-  omega
-theorem starWalk_hits_y_of_crosses_above
-    {start finish : LatticePoint}
-    (walk : starLatticeGraph.Walk start finish)
-    {height : Nat}
-    (hstart : start.y < height)
-    (hfinish : height ≤ finish.y) :
-    ∃ index ≤ walk.length, (walk.getVert index).y = height := by
-  have hexists :
-      ∃ index, index ≤ walk.length ∧ height ≤ (walk.getVert index).y :=
-    ⟨walk.length, Nat.le_refl _, by simpa using hfinish⟩
-  let first := Nat.find hexists
-  have hfirst := Nat.find_spec hexists
-  have hfirstPositive : 0 < first := by
-    by_contra hnot
-    have hzero : first = 0 := by omega
-    have hle : height ≤ start.y := by
-      simpa [first, hzero] using hfirst.2
-    omega
-  have hpreviousNot : ¬ height ≤ (walk.getVert (first - 1)).y := by
-    intro hprevious
-    exact (Nat.find_min hexists (by simpa [first] using hfirstPositive))
-      ⟨by omega, hprevious⟩
-  have hadjacent :
-      StarAdjacent (walk.getVert (first - 1)) (walk.getVert first) := by
-    have hindex : first - 1 < walk.length := by omega
-    have hstep := walk.adj_getVert_succ hindex
-    have hsucc : first - 1 + 1 = first := by omega
-    rw [hsucc] at hstep
-    exact hstep
-  refine ⟨first, hfirst.1, ?_⟩
-  have hcurrent : height ≤ (walk.getVert first).y := by
-    simpa [first] using hfirst.2
-  have hstep := starAdjacent_y_le_succ hadjacent
-  omega
-theorem starWalk_hits_y_of_crosses_below
-    {start finish : LatticePoint}
-    (walk : starLatticeGraph.Walk start finish)
-    {height : Nat}
-    (hstart : height < start.y)
-    (hfinish : finish.y ≤ height) :
-    ∃ index ≤ walk.length, (walk.getVert index).y = height := by
-  have hexists :
-      ∃ index, index ≤ walk.length ∧ (walk.getVert index).y ≤ height :=
-    ⟨walk.length, Nat.le_refl _, by simpa using hfinish⟩
-  let first := Nat.find hexists
-  have hfirst := Nat.find_spec hexists
-  have hfirstPositive : 0 < first := by
-    by_contra hnot
-    have hzero : first = 0 := by omega
-    have hle : start.y ≤ height := by
-      simpa [first, hzero] using hfirst.2
-    omega
-  have hpreviousNot : ¬ (walk.getVert (first - 1)).y ≤ height := by
-    intro hprevious
-    exact (Nat.find_min hexists (by simpa [first] using hfirstPositive))
-      ⟨by omega, hprevious⟩
-  have hadjacent :
-      StarAdjacent (walk.getVert (first - 1)) (walk.getVert first) := by
-    have hindex : first - 1 < walk.length := by omega
-    have hstep := walk.adj_getVert_succ hindex
-    have hsucc : first - 1 + 1 = first := by omega
-    rw [hsucc] at hstep
-    exact hstep
-  refine ⟨first, hfirst.1, ?_⟩
-  have hcurrent : (walk.getVert first).y ≤ height := by
-    simpa [first] using hfirst.2
-  have hstep := starAdjacent_y_le_succ (starAdjacent_symm hadjacent)
-  omega
 end E1212GlueK
 end E1212Star
 
 section AlgebraicCorridorLocalizedCrossing
 namespace E1212GlueK
 noncomputable section
-def CorridorBad (p : LatticePoint) : Prop := ¬ SafePoint p
 def CorridorBandPoint (lower B : Nat) (p : LatticePoint) : Prop :=
   lower ≤ p.y ∧ p.y < lower + B
-theorem corridor_bad_walk_hit_west_contradiction
-    {lower B west : Nat}
-    (safeWest : ∀ y, CorridorBandPoint lower B {x := west, y := y} →
-      SafePoint {x := west, y := y})
-    {start finish : LatticePoint} (walk : starLatticeGraph.Walk start finish)
-    (hstart : west < start.x) (hfinish : finish.x ≤ west)
-    (hband : ∀ p, p ∈ walk.support → CorridorBandPoint lower B p)
-    (hbad : ∀ p, p ∈ walk.support → CorridorBad p) : False := by
-  obtain ⟨index, hindex, hhit⟩ := starWalk_hits_x_of_crosses_below walk hstart hfinish
-  have hmem := walk.getVert_mem_support index
-  have hbandHit := hband _ hmem
-  have hsafe := safeWest (walk.getVert index).y (by
-    exact ⟨hhit ▸ hbandHit.1, hhit ▸ hbandHit.2⟩)
-  have hbadHit := hbad _ hmem
-  have heq : walk.getVert index = {x := west, y := (walk.getVert index).y} :=
-    LatticePoint.ext hhit rfl
-  rw [heq] at hbadHit
-  exact hbadHit hsafe
-theorem corridor_bad_walk_hit_east_contradiction
-    {lower B east : Nat}
-    (safeEast : ∀ y, CorridorBandPoint lower B {x := east, y := y} →
-      SafePoint {x := east, y := y})
-    {start finish : LatticePoint} (walk : starLatticeGraph.Walk start finish)
-    (hstart : start.x < east) (hfinish : east ≤ finish.x)
-    (hband : ∀ p, p ∈ walk.support → CorridorBandPoint lower B p)
-    (hbad : ∀ p, p ∈ walk.support → CorridorBad p) : False := by
-  obtain ⟨index, hindex, hhit⟩ := starWalk_hits_x_of_crosses_above walk hstart hfinish
-  have hmem := walk.getVert_mem_support index
-  have hbandHit := hband _ hmem
-  have hsafe := safeEast (walk.getVert index).y (by
-    exact ⟨hhit ▸ hbandHit.1, hhit ▸ hbandHit.2⟩)
-  have hbadHit := hbad _ hmem
-  have heq : walk.getVert index = {x := east, y := (walk.getVert index).y} :=
-    LatticePoint.ext hhit rfl
-  rw [heq] at hbadHit
-  exact hbadHit hsafe
-theorem corridor_bad_walk_horizontal_span
-    {lower B west east : Nat}
-    (safeWest : ∀ y, CorridorBandPoint lower B {x := west, y := y} →
-      SafePoint {x := west, y := y})
-    (safeEast : ∀ y, CorridorBandPoint lower B {x := east, y := y} →
-      SafePoint {x := east, y := y})
-    {start finish : LatticePoint} (walk : starLatticeGraph.Walk start finish)
-    (hstartWest : west < start.x) (hstartEast : start.x < east)
-    (hwestEast : west < east)
-    (hband : ∀ p, p ∈ walk.support → CorridorBandPoint lower B p)
-    (hbad : ∀ p, p ∈ walk.support → CorridorBad p) :
-    ∀ i, i ≤ walk.length → west < (walk.getVert i).x ∧
-      (walk.getVert i).x < east := by
-  intro i hi
-  have hmem := walk.getVert_mem_support i
-  constructor
-  · by_contra hnot
-    have hle : (walk.getVert i).x ≤ west := by omega
-    have hmem := walk.getVert_mem_support i
-    exact corridor_bad_walk_hit_west_contradiction safeWest
-      (walk.takeUntil (walk.getVert i) hmem) hstartWest hle
-      (fun p hp => hband p ((walk.support_takeUntil_subset hmem) hp))
-      (fun p hp => hbad p ((walk.support_takeUntil_subset hmem) hp))
-  · by_contra hnot
-    have hge : east ≤ (walk.getVert i).x := by omega
-    have hmem := walk.getVert_mem_support i
-    exact corridor_bad_walk_hit_east_contradiction safeEast
-      (walk.takeUntil (walk.getVert i) hmem) hstartEast hge
-      (fun p hp => hband p ((walk.support_takeUntil_subset hmem) hp))
-      (fun p hp => hbad p ((walk.support_takeUntil_subset hmem) hp))
-theorem corridor_bad_walk_offset_bound_general
-    {lower bandWidth west east horizontalGap : Nat}
-    (safeWest : ∀ y, CorridorBandPoint lower bandWidth {x := west, y := y} →
-      SafePoint {x := west, y := y})
-    (safeEast : ∀ y, CorridorBandPoint lower bandWidth {x := east, y := y} →
-      SafePoint {x := east, y := y})
-    {start finish : LatticePoint} (walk : starLatticeGraph.Walk start finish)
-    (hstartWest : west < start.x) (hstartEast : start.x < east)
-    (hwestEast : west < east)
-    (hband : ∀ p, p ∈ walk.support → CorridorBandPoint lower bandWidth p)
-    (hbad : ∀ p, p ∈ walk.support → CorridorBad p)
-    (hwestNear : start.x ≤ west + horizontalGap)
-    (heastNear : east ≤ start.x + horizontalGap) :
-    ∀ i, i ≤ walk.length →
-      Nat.dist (walk.getVert i).x start.x ≤ 2 * horizontalGap := by
-  intro i hi
-  obtain ⟨hwest, heast⟩ := corridor_bad_walk_horizontal_span
-    safeWest safeEast walk hstartWest hstartEast hwestEast hband hbad i hi
-  rcases le_total (walk.getVert i).x start.x with hle | hge
-  · rw [Nat.dist_eq_sub_of_le hle]
-    have : (walk.getVert i).x ≥ west + 1 := by omega
-    omega
-  · rw [Nat.dist_eq_sub_of_le_right hge]
-    have : (walk.getVert i).x ≤ east - 1 := by omega
-    omega
-theorem corridor_bad_walk_offset_bound
-    {lower B west east : Nat}
-    (safeWest : ∀ y, CorridorBandPoint lower B {x := west, y := y} →
-      SafePoint {x := west, y := y})
-    (safeEast : ∀ y, CorridorBandPoint lower B {x := east, y := y} →
-      SafePoint {x := east, y := y})
-    {start finish : LatticePoint} (walk : starLatticeGraph.Walk start finish)
-    (hstartWest : west < start.x) (hstartEast : start.x < east)
-    (hwestEast : west < east)
-    (hband : ∀ p, p ∈ walk.support → CorridorBandPoint lower B p)
-    (hbad : ∀ p, p ∈ walk.support → CorridorBad p)
-    (hwestNear : start.x ≤ west + B) (heastNear : east ≤ start.x + B) :
-    ∀ i, i ≤ walk.length →
-      Nat.dist (walk.getVert i).x start.x ≤ 2 * B := by
-  intro i hi
-  obtain ⟨hwest, heast⟩ := corridor_bad_walk_horizontal_span
-    safeWest safeEast walk hstartWest hstartEast hwestEast hband hbad i hi
-  rcases le_total (walk.getVert i).x start.x with hle | hge
-  · rw [Nat.dist_eq_sub_of_le hle]
-    have : (walk.getVert i).x ≥ west + 1 := by omega
-    omega
-  · rw [Nat.dist_eq_sub_of_le_right hge]
-    have : (walk.getVert i).x ≤ east - 1 := by omega
-    omega
-theorem corridor_bad_walk_support_offset_bound
-    {lower bandWidth west east horizontalGap : Nat}
-    (safeWest : ∀ y, CorridorBandPoint lower bandWidth {x := west, y := y} →
-      SafePoint {x := west, y := y})
-    (safeEast : ∀ y, CorridorBandPoint lower bandWidth {x := east, y := y} →
-      SafePoint {x := east, y := y})
-    {start finish : LatticePoint} (walk : starLatticeGraph.Walk start finish)
-    (hstartWest : west < start.x) (hstartEast : start.x < east)
-    (hwestEast : west < east)
-    (hband : ∀ p, p ∈ walk.support → CorridorBandPoint lower bandWidth p)
-    (hbad : ∀ p, p ∈ walk.support → CorridorBad p)
-    (hwestNear : start.x ≤ west + horizontalGap)
-    (heastNear : east ≤ start.x + horizontalGap) :
-    ∀ p, p ∈ walk.support → Nat.dist p.x start.x ≤ 2 * horizontalGap := by
-  intro p hp
-  obtain ⟨k, hk, hkp⟩ := List.mem_iff_getElem.mp hp
-  have hklen : k ≤ walk.length := by
-    have hklt : k < walk.support.length := hk
-    simpa [SimpleGraph.Walk.length_support] using hklt
-  have hget : walk.getVert k = p := by
-    rw [walk.getVert_eq_support_getElem hklen]
-    exact hkp
-  rw [← hget]
-  exact corridor_bad_walk_offset_bound_general safeWest safeEast walk hstartWest
-    hstartEast hwestEast hband hbad hwestNear heastNear k hklen
-theorem corridor_bad_walk_support_band_distance
-    {lower B : Nat} {start finish p : LatticePoint}
-    (walk : starLatticeGraph.Walk start finish)
-    (hband : ∀ q, q ∈ walk.support → CorridorBandPoint lower B q)
-    (hp : p ∈ walk.support) :
-    Nat.dist p.y start.y ≤ B := by
-  have hpBand := hband p hp
-  have hstartBand := hband start (by simp)
-  rcases hpBand with ⟨hpLower, hpUpper⟩
-  rcases hstartBand with ⟨hstartLower, hstartUpper⟩
-  rcases le_total p.y start.y with hle | hge
-  · rw [Nat.dist_eq_sub_of_le hle]
-    omega
-  · rw [Nat.dist_eq_sub_of_le_right hge]
-    omega
-theorem corridor_bad_walk_support_span
-    {lower bandWidth west east horizontalGap : Nat}
-    (safeWest : ∀ y,
-      CorridorBandPoint lower bandWidth {x := west, y := y} →
-        SafePoint {x := west, y := y})
-    (safeEast : ∀ y,
-      CorridorBandPoint lower bandWidth {x := east, y := y} →
-        SafePoint {x := east, y := y})
-    {start finish : LatticePoint} (walk : starLatticeGraph.Walk start finish)
-    (hstartWest : west < start.x) (hstartEast : start.x < east)
-    (hwestEast : west < east)
-    (hband : ∀ p, p ∈ walk.support → CorridorBandPoint lower bandWidth p)
-    (hbad : ∀ p, p ∈ walk.support → CorridorBad p)
-    (hwestNear : start.x ≤ west + horizontalGap)
-    (heastNear : east ≤ start.x + horizontalGap)
-    {p : LatticePoint} (hp : p ∈ walk.support) :
-    Nat.dist p.x start.x ≤ 2 * horizontalGap ∧
-      Nat.dist p.y start.y ≤ bandWidth := by
-  constructor
-  · exact corridor_bad_walk_support_offset_bound safeWest safeEast walk
-      hstartWest hstartEast hwestEast hband hbad hwestNear heastNear p hp
-  · exact corridor_bad_walk_support_band_distance walk hband hp
 end
 end E1212GlueK
 end AlgebraicCorridorLocalizedCrossing
@@ -827,63 +465,10 @@ structure CorridorRectangle where
   vertical : bottom ≤ top
 def CorridorRectangle.Contains (R : CorridorRectangle) (p : LatticePoint) : Prop :=
   R.left ≤ p.x ∧ p.x ≤ R.right ∧ R.bottom ≤ p.y ∧ p.y ≤ R.top
-def CorridorRectangle.LeftReachable (R : CorridorRectangle) (p : LatticePoint) : Prop :=
-  ∃ a : LatticePoint, a.x = R.left ∧
-    ∃ w : latticeGraph.Walk a p,
-      ∀ v ∈ w.support, R.Contains v ∧ SafePoint v
-theorem CorridorRectangle.leftReachable_mem {R : CorridorRectangle} {p : LatticePoint}
-    (hp : R.LeftReachable p) : R.Contains p ∧ SafePoint p := by
-  obtain ⟨a, ha, w, hw⟩ := hp
-  exact hw p (by simpa using w.getVert_mem_support w.length)
-theorem CorridorRectangle.leftReachable_of_left {R : CorridorRectangle} {p : LatticePoint}
-    (hp : R.Contains p) (hs : SafePoint p) (hl : p.x = R.left) :
-    R.LeftReachable p := by
-  refine ⟨p, hl, .nil, ?_⟩
-  intro v hv
-  have heq : v = p := by simpa using hv
-  subst v
-  exact ⟨hp, hs⟩
-theorem CorridorRectangle.leftReachable_step {R : CorridorRectangle} {p q : LatticePoint}
-    (hp : R.LeftReachable p) (hpq : Adjacent p q)
-    (hq : R.Contains q) (hs : SafePoint q) : R.LeftReachable q := by
-  obtain ⟨a, ha, w, hw⟩ := hp
-  refine ⟨a, ha, w.concat hpq, ?_⟩
-  intro v hv
-  rw [SimpleGraph.Walk.support_concat, List.mem_append] at hv
-  rcases hv with hv | hv
-  · exact hw v hv
-  · have heq : v = q := by simpa using hv
-    subst v
-    exact ⟨hq, hs⟩
-theorem CorridorRectangle.frontier_bad {R : CorridorRectangle} {p q : LatticePoint}
-    (hp : R.LeftReachable p) (hpq : Adjacent p q)
-    (hq : R.Contains q) (hnot : ¬R.LeftReachable q) : CorridorBad q := by
-  intro hs
-  exact hnot (R.leftReachable_step hp hpq hq hs)
 def CorridorRectangle.SafeHorizontalCrossing (R : CorridorRectangle) : Prop :=
   ∃ a b : LatticePoint, a.x = R.left ∧ b.x = R.right ∧
     ∃ w : latticeGraph.Walk a b,
       ∀ v ∈ w.support, R.Contains v ∧ SafePoint v
-theorem CorridorRectangle.safeHorizontalCrossing_iff (R : CorridorRectangle) :
-    R.SafeHorizontalCrossing ↔ ∃ b : LatticePoint,
-      b.x = R.right ∧ R.LeftReachable b := by
-  constructor
-  · rintro ⟨a, b, ha, hb, w, hw⟩
-    exact ⟨b, hb, a, ha, w, hw⟩
-  · rintro ⟨b, hb, a, ha, w, hw⟩
-    exact ⟨a, b, ha, hb, w, hw⟩
-theorem CorridorRectangle.leftReachable_finite (R : CorridorRectangle) :
-    {p : LatticePoint | R.LeftReachable p}.Finite := by
-  have hfinite : {p : LatticePoint | R.Contains p}.Finite := by
-    let f : LatticePoint → ℕ × ℕ := fun p => (p.x, p.y)
-    have hinj : Function.Injective f := by
-      intro p q h
-      exact LatticePoint.ext (congrArg Prod.fst h) (congrArg Prod.snd h)
-    apply Set.Finite.of_finite_image (f := f) ?_ hinj.injOn
-    apply (Set.toFinite (Set.Icc R.left R.right ×ˢ Set.Icc R.bottom R.top)).subset
-    rintro v ⟨p, hp, rfl⟩
-    exact ⟨⟨hp.1, hp.2.1⟩, ⟨hp.2.2.1, hp.2.2.2⟩⟩
-  exact hfinite.subset (fun p hp => (R.leftReachable_mem hp).1)
 end
 end E1212GlueK
 end AlgebraicCorridorRectangleReachability
@@ -899,10 +484,6 @@ theorem walk_mem_support_map {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph 
 def corridorTranspose (p : LatticePoint) : LatticePoint := ⟨p.y, p.x⟩
 @[simp] theorem corridorTranspose_twice (p : LatticePoint) :
     corridorTranspose (corridorTranspose p) = p := by cases p; rfl
-theorem corridorTranspose_safe (p : LatticePoint) :
-    SafePoint (corridorTranspose p) ↔ SafePoint p := by
-  simp only [SafePoint, Visible, corridorTranspose, Nat.gcd_comm]
-  tauto
 theorem corridorTranspose_adjacent (p q : LatticePoint) :
     Adjacent (corridorTranspose p) (corridorTranspose q) ↔ Adjacent p q := by
   simp only [Adjacent, corridorTranspose]
@@ -931,21 +512,6 @@ def CorridorRectangle.SafeVerticalCrossing (R : CorridorRectangle) : Prop :=
   ∃ a b : LatticePoint, a.y = R.bottom ∧ b.y = R.top ∧
     ∃ w : latticeGraph.Walk a b,
       ∀ v ∈ w.support, R.Contains v ∧ SafePoint v
-theorem CorridorRectangle.safeVertical_of_transpose_horizontal (R : CorridorRectangle)
-    (h : R.transpose.SafeHorizontalCrossing) : R.SafeVerticalCrossing := by
-  obtain ⟨a, b, ha, hb, w, hw⟩ := h
-  refine ⟨corridorTranspose a, corridorTranspose b, ha, hb,
-    w.map corridorTransposeGraphHom, ?_⟩
-  intro v hv
-  obtain ⟨p, hp, hpv⟩ := walk_mem_support_map corridorTransposeGraphHom w hv
-  rw [corridorTransposeGraphHom_apply] at hpv
-  subst hpv
-  have hs := hw p hp
-  constructor
-  · have h := (R.transpose_contains (corridorTranspose p)).mp
-      (by simpa using hs.1)
-    exact h
-  · exact (corridorTranspose_safe p).mpr hs.2
 end
 end E1212GlueK
 end TransposeDefs
@@ -1007,60 +573,6 @@ section AlgebraicCorridorMonomials
 namespace E1212GlueK
 noncomputable section
 open scoped BigOperators
-def corridorMonomialExponents (d : ℕ) : Finset (Fin 2 →₀ ℕ) :=
-  (Finset.range (d + 1)).biUnion fun n => (Finset.univ : Finset (Fin 2)).finsuppAntidiag n
-theorem mem_corridorMonomialExponents {d : ℕ} {e : Fin 2 →₀ ℕ} :
-    e ∈ corridorMonomialExponents d ↔ e.sum (fun _ n => n) ≤ d := by
-  simp only [corridorMonomialExponents, Finset.mem_biUnion, Finset.mem_range,
-    Finset.mem_finsuppAntidiag', Finset.subset_univ, and_true]
-  constructor
-  · rintro ⟨n, hn, he⟩
-    omega
-  · intro he
-    exact ⟨e.sum (fun _ n => n), by omega, rfl⟩
-theorem corridorMonomialExponents_card (d : ℕ) :
-    (corridorMonomialExponents d).card = (d + 2).choose 2 := by
-  have hdisjoint : (Finset.range (d + 1) : Set ℕ).PairwiseDisjoint
-      (fun n => (Finset.univ : Finset (Fin 2)).finsuppAntidiag n) := by
-    intro a _ b _ hab
-    apply Finset.disjoint_left.mpr
-    intro e hea heb
-    exact hab ((Finset.mem_finsuppAntidiag.mp hea).1.symm.trans
-      (Finset.mem_finsuppAntidiag.mp heb).1)
-  calc
-    (corridorMonomialExponents d).card =
-        ∑ n ∈ Finset.range (d + 1), ((Finset.univ : Finset (Fin 2)).finsuppAntidiag n).card :=
-      Finset.card_biUnion hdisjoint
-    _ = ∑ n ∈ Finset.range (d + 1), (2 : ℕ).multichoose n := by
-      apply Finset.sum_congr rfl
-      intro n _
-      simpa only [Finset.card_univ, Fintype.card_fin] using
-        Finset.card_finsuppAntidiag_nat_eq_multichoose (s := (Finset.univ : Finset (Fin 2))) n
-    _ = (d + 2).choose 2 := Nat.sum_range_multichoose d 2
-def corridorInterpolationRowCount (d : ℕ) : ℕ := (d + 2).choose 2 - 1
-theorem corridorInterpolationRowCount_succ (d : ℕ) :
-    corridorInterpolationRowCount d + 1 = (d + 2).choose 2 := by
-  have hpositive : 0 < (d + 2).choose 2 := Nat.choose_pos (by omega)
-  unfold corridorInterpolationRowCount
-  omega
-theorem corridor_eval_monomial_abs_le {d : ℕ} {R : ℝ}
-    (x : Fin 2 → ℤ) (e : Fin 2 →₀ ℕ)
-    (hR : 1 ≤ R) (hx : ∀ i, |(x i : ℝ)| ≤ R)
-    (he : e.sum (fun _ n => n) ≤ d) :
-    |(MvPolynomial.eval x (MvPolynomial.monomial e (1 : ℤ)) : ℝ)| ≤ R ^ d := by
-  rw [MvPolynomial.eval_monomial, one_mul]
-  simp only [Finsupp.prod, Int.cast_prod, Int.cast_pow, Finset.abs_prod, abs_pow]
-  calc
-    (∏ i ∈ e.support, |(x i : ℝ)| ^ e i) ≤ ∏ i ∈ e.support, R ^ e i := by
-      apply Finset.prod_le_prod
-      · intro i _
-        exact pow_nonneg (abs_nonneg _) _
-      · intro i _
-        exact pow_le_pow_left₀ (abs_nonneg _) (hx i) _
-    _ = R ^ e.sum (fun _ n => n) := by
-      rw [Finset.prod_pow_eq_pow_sum]
-      rfl
-    _ ≤ R ^ d := pow_le_pow_right₀ hR he
 end
 end E1212GlueK
 end AlgebraicCorridorMonomials
@@ -1069,73 +581,6 @@ section AlgebraicCorridorSparsePolynomial
 namespace E1212GlueK
 noncomputable section
 open scoped BigOperators
-def corridorPolynomialHeight (H : MvPolynomial (Fin 2) ℤ) : ℕ :=
-  H.support.sup fun e => (MvPolynomial.coeff e H).natAbs
-theorem corridorPolynomialHeight_le_of_coeff_bound
-    (H : MvPolynomial (Fin 2) ℤ) {B : ℝ} (hB : 0 ≤ B)
-    (hcoeff : ∀ e, |((MvPolynomial.coeff e H : ℤ) : ℝ)| ≤ B) :
-    (corridorPolynomialHeight H : ℝ) ≤ B := by
-  have hsup (s : Finset (Fin 2 →₀ ℕ)) :
-      ((s.sup (fun e => (MvPolynomial.coeff e H).natAbs) : ℕ) : ℝ) ≤ B := by
-    induction s using Finset.induction_on with
-    | empty => simpa using hB
-    | @insert a s ha ih =>
-      rw [Finset.sup_insert, Nat.cast_max]
-      apply max_le
-      · simpa only [Nat.cast_natAbs, Int.cast_abs] using hcoeff a
-      · exact ih
-  exact hsup H.support
-def corridorSparsePolynomial {ι : Type*} [Fintype ι]
-    (monomial : ι → (Fin 2 →₀ ℕ)) (weight : ι → ℤ) : MvPolynomial (Fin 2) ℤ :=
-  ∑ i, MvPolynomial.monomial (monomial i) (weight i)
-theorem corridorSparsePolynomial_coeff_at {ι : Type*} [Fintype ι]
-    (monomial : ι → (Fin 2 →₀ ℕ)) (weight : ι → ℤ)
-    (hinj : Function.Injective monomial) (i : ι) :
-    MvPolynomial.coeff (monomial i) (corridorSparsePolynomial monomial weight) = weight i := by
-  classical
-  simp [corridorSparsePolynomial, MvPolynomial.coeff_sum, hinj.eq_iff]
-theorem corridorSparsePolynomial_coeff_off {ι : Type*} [Fintype ι]
-    (monomial : ι → (Fin 2 →₀ ℕ)) (weight : ι → ℤ) (e : Fin 2 →₀ ℕ)
-    (hoff : e ∉ Set.range monomial) :
-    MvPolynomial.coeff e (corridorSparsePolynomial monomial weight) = 0 := by
-  classical
-  simp only [corridorSparsePolynomial, MvPolynomial.coeff_sum, MvPolynomial.coeff_monomial]
-  apply Finset.sum_eq_zero
-  intro i _
-  exact if_neg (fun heq => hoff ⟨i, heq⟩)
-theorem corridorSparsePolynomial_ne_zero {ι : Type*} [Fintype ι]
-    (monomial : ι → (Fin 2 →₀ ℕ)) (weight : ι → ℤ)
-    (hinj : Function.Injective monomial) (hweight : weight ≠ 0) :
-    corridorSparsePolynomial monomial weight ≠ 0 := by
-  intro hzero
-  apply hweight
-  funext i
-  have hi := (corridorSparsePolynomial_coeff_at monomial weight hinj i).symm
-  rw [hzero, MvPolynomial.coeff_zero] at hi
-  exact hi
-theorem corridorSparsePolynomial_totalDegree_le {ι : Type*} [Fintype ι]
-    (monomial : ι → (Fin 2 →₀ ℕ)) (weight : ι → ℤ) {d : ℕ}
-    (hdegree : ∀ i, (monomial i).sum (fun _ n => n) ≤ d) :
-    (corridorSparsePolynomial monomial weight).totalDegree ≤ d := by
-  apply MvPolynomial.totalDegree_finsetSum_le
-  intro i _
-  exact (MvPolynomial.totalDegree_monomial_le (monomial i) (weight i)).trans (hdegree i)
-theorem corridorSparsePolynomial_coeff_bound {ι : Type*} [Fintype ι]
-    (monomial : ι → (Fin 2 →₀ ℕ)) (weight : ι → ℤ)
-    (hinj : Function.Injective monomial) {B : ℝ} (hB : 0 ≤ B)
-    (hweight : ∀ i, |(weight i : ℝ)| ≤ B) (e : Fin 2 →₀ ℕ) :
-    |((MvPolynomial.coeff e (corridorSparsePolynomial monomial weight) : ℤ) : ℝ)| ≤ B := by
-  by_cases he : e ∈ Set.range monomial
-  · obtain ⟨i, rfl⟩ := he
-    rw [corridorSparsePolynomial_coeff_at monomial weight hinj]
-    exact hweight i
-  · rw [corridorSparsePolynomial_coeff_off monomial weight e he]
-    simpa using hB
-theorem corridorSparsePolynomial_eval {ι : Type*} [Fintype ι]
-    (monomial : ι → (Fin 2 →₀ ℕ)) (weight : ι → ℤ) (x : Fin 2 → ℤ) :
-    MvPolynomial.eval x (corridorSparsePolynomial monomial weight) =
-      ∑ i, weight i * MvPolynomial.eval x (MvPolynomial.monomial (monomial i) 1) := by
-  simp only [corridorSparsePolynomial, map_sum, MvPolynomial.eval_monomial, one_mul]
 end
 end E1212GlueK
 end AlgebraicCorridorSparsePolynomial
@@ -1148,17 +593,7 @@ def ell (N : ℝ) : ℝ := Real.log N
 def L (N : ℝ) : ℝ := Real.log (ell N)
 def u (N : ℝ) : ℝ := 1000 * L N
 def z (N : ℝ) : ℝ := N ^ (1 / u N)
-def degree (N : ℝ) : ℕ := Nat.ceil (4 * u N)
-def rows (N : ℝ) : ℕ := corridorInterpolationRowCount (degree N)
-def band (N : ℝ) : ℕ := Nat.ceil (10000 * ell N ^ 2)
-def supportGap (N : ℝ) : ℕ := Nat.ceil (Real.exp (L N ^ 2))
-def radius (N : ℝ) : ℕ := 2 * supportGap N + band N
-def height (N : ℝ) : ℕ := Nat.ceil (Real.exp (L N ^ 6))
 def rho (N : ℝ) : ℝ := Real.exp (-ell N / (20000 * L N))
-def coefficientBound (N : ℝ) : ℝ :=
-  ((rows N).factorial : ℝ) * (radius N : ℝ) ^ (degree N * rows N)
-def valueBound (N : ℝ) : ℝ :=
-  ((rows N : ℝ) + 1) * coefficientBound N * (4 * N) ^ degree N
 theorem ell_tendsto : Tendsto ell atTop atTop := Real.tendsto_log_atTop
 theorem L_tendsto : Tendsto L atTop atTop := Real.tendsto_log_atTop.comp ell_tendsto
 theorem eventually_large_domain : ∀ᶠ N : ℝ in atTop, 1 < N ∧ 1 ≤ ell N ∧ 1 ≤ L N := by
@@ -1167,44 +602,6 @@ theorem eventually_large_domain : ∀ᶠ N : ℝ in atTop, 1 < N ∧ 1 ≤ ell N
   exact ⟨hN, hell, hL⟩
 theorem exp_ell {N : ℝ} (hN : 0 < N) : Real.exp (ell N) = N := Real.exp_log hN
 theorem exp_L {N : ℝ} (hell : 0 < ell N) : Real.exp (L N) = ell N := Real.exp_log hell
-theorem z_pos {N : ℝ} (hN : 0 < N) (_hu : 0 < u N) : 0 < z N := Real.rpow_pos_of_pos hN _
-theorem log_z {N : ℝ} (hN : 0 < N) (_hu : 0 < u N) : Real.log (z N) = ell N / u N := by
-  rw [z, Real.log_rpow hN]
-  simp only [ell, div_eq_mul_inv, one_mul, mul_comm]
-theorem degree_lower (N : ℝ) : 4 * u N ≤ (degree N : ℝ) := Nat.le_ceil _
-theorem degree_upper {N : ℝ} (hu : 0 ≤ u N) : (degree N : ℝ) ≤ 4 * u N + 1 :=
-  (Nat.ceil_lt_add_one (mul_nonneg (by norm_num : (0 : ℝ) ≤ 4) hu)).le
-theorem degree_bounds {N : ℝ} (hL : 1 ≤ L N) :
-    1 ≤ degree N ∧ (degree N : ℝ) ≤ 5000 * L N := by
-  have hu : 0 < u N := by unfold u; linarith
-  have hpos : 1 ≤ degree N := Nat.one_le_ceil_iff.mpr (mul_pos (by norm_num) hu)
-  have hupper := degree_upper hu.le
-  unfold u at hupper
-  exact ⟨hpos, by linarith⟩
-theorem rows_identity (N : ℝ) :
-    2 * (rows N : ℝ) = (degree N : ℝ) ^ 2 + 3 * (degree N : ℝ) := by
-  have hc := congrArg (fun n : ℕ => (n : ℝ)) (corridorInterpolationRowCount_succ (degree N))
-  simp only [Nat.cast_add, Nat.cast_one, Nat.cast_choose_two, Nat.cast_ofNat] at hc
-  unfold rows
-  nlinarith
-theorem rows_bounds {N : ℝ} (hL : 1 ≤ L N) :
-    1 ≤ rows N ∧ (rows N : ℝ) ≤ 20000000 * L N ^ 2 := by
-  obtain ⟨hd, hdUpper⟩ := degree_bounds hL
-  have hdReal : (1 : ℝ) ≤ degree N := by exact_mod_cast hd
-  have hidentity := rows_identity N
-  have hdsq := pow_le_pow_left₀ (Nat.cast_nonneg (degree N)) hdUpper 2
-  have hLsq : L N ≤ L N ^ 2 := by nlinarith
-  have hrReal : (1 : ℝ) ≤ rows N := by nlinarith [sq_nonneg ((degree N : ℝ) - 1)]
-  refine ⟨by exact_mod_cast hrReal, ?_⟩
-  nlinarith
-theorem rows_div_u_ge_twice_degree {N : ℝ} (hu : 0 < u N) :
-    2 * (degree N : ℝ) ≤ (rows N : ℝ) / u N := by
-  apply (le_div_iff₀ hu).mpr
-  have hid := rows_identity N
-  have hlow := degree_lower N
-  have hd0 : (0 : ℝ) ≤ degree N := Nat.cast_nonneg _
-  have hprod := mul_nonneg hd0 (sub_nonneg.mpr hlow)
-  nlinarith
 theorem eventually_C_mul_L_pow_lt_ell (C : ℝ) (k : ℕ) :
     ∀ᶠ N : ℝ in atTop, C * L N ^ k < ell N := by
   have ht := (Real.tendsto_exp_div_pow_atTop k).comp L_tendsto
@@ -1212,13 +609,6 @@ theorem eventually_C_mul_L_pow_lt_ell (C : ℝ) (k : ℕ) :
   change C < Real.exp (L N) / L N ^ k at h
   rw [exp_L (zero_lt_one.trans_le hdom.2.1)] at h
   exact (lt_div_iff₀ (pow_pos (zero_lt_one.trans_le hdom.2.2) k)).mp h
-theorem eventually_C_mul_ell_pow_lt_N (C : ℝ) (k : ℕ) :
-    ∀ᶠ N : ℝ in atTop, C * ell N ^ k < N := by
-  have ht := (Real.tendsto_exp_div_pow_atTop k).comp ell_tendsto
-  filter_upwards [ht.eventually_gt_atTop C, eventually_large_domain] with N h hdom
-  change C < Real.exp (ell N) / ell N ^ k at h
-  rw [exp_ell (zero_lt_one.trans hdom.1)] at h
-  exact (lt_div_iff₀ (pow_pos (zero_lt_one.trans_le hdom.2.1) k)).mp h
 end
 end E1212GlueK.CorridorScale
 end AlgebraicCorridorScales
@@ -1228,18 +618,6 @@ namespace E1212GlueK
 open Filter MeasureTheory
 def algebraicCorridorSlopeInterval : Set ℝ :=
   Set.Ioo (4 / 3 : ℝ) (5 / 3 : ℝ)
-def AlgebraicCorridorRayAt (α : ℝ) : Prop :=
-  ∃ P : ℕ → LatticePoint,
-    Function.Injective P ∧
-    (∀ n, SafePoint (P n)) ∧
-    (∀ n, Adjacent (P n) (P (n + 1))) ∧
-    Tendsto (fun n => (P n).x / ((P n).y : ℝ)) atTop (nhds α)
-def AlgebraicCorridorPaperStatement : Prop :=
-  ∀ᵐ α : ℝ ∂(volume.restrict algebraicCorridorSlopeInterval),
-    AlgebraicCorridorRayAt α
-theorem algebraicCorridorSlopeInterval_volume_pos :
-    0 < volume algebraicCorridorSlopeInterval := by
-  norm_num [algebraicCorridorSlopeInterval, Real.volume_Ioo]
 end E1212GlueK
 end AlgebraicCorridorTarget
 
@@ -1251,11 +629,6 @@ def directionCorridor (N α : ℝ) (p : LatticePoint) : Prop :=
   N / 2 ≤ (p.x : ℝ) ∧ (p.x : ℝ) ≤ 4 * N ∧
   N / 2 ≤ (p.y : ℝ) ∧ (p.y : ℝ) ≤ 4 * N ∧
   |(p.x : ℝ) / (p.y : ℝ) - α| ≤ rho N
-def DirectionAvoidance (N α : ℝ) : Prop :=
-  ∀ p : LatticePoint, directionCorridor N α p →
-    ∀ F : MvPolynomial (Fin 2) ℤ, F ≠ 0 →
-      F.totalDegree ≤ degree N → corridorPolynomialHeight F ≤ height N →
-      MvPolynomial.eval ![(p.x : ℤ), (p.y : ℤ)] F ≠ 0
 end
 end E1212GlueK.CorridorScale
 end DirectionDefs
@@ -1317,24 +690,6 @@ theorem corridor_safe_three_walk_bridge
     · exact bridge.safe z hz
     · exact right.safe z hz
   exact ⟨⟨w, hsafe⟩, hw⟩
-theorem corridor_three_walk_bridge_preserves
-    {a b c d e f p q : LatticePoint} (P : LatticePoint → Prop)
-    (left : CorridorSafeWalk a b) (bridge : CorridorSafeWalk c d)
-    (right : CorridorSafeWalk e f)
-    (hpLeft : p ∈ left.walk.support) (hpBridge : p ∈ bridge.walk.support)
-    (hqBridge : q ∈ bridge.walk.support) (hqRight : q ∈ right.walk.support)
-    (hleft : ∀ z ∈ left.walk.support, P z)
-    (hbridge : ∀ z ∈ bridge.walk.support, P z)
-    (hright : ∀ z ∈ right.walk.support, P z) :
-    ∃ joined : CorridorSafeWalk a f, ∀ z ∈ joined.walk.support, P z := by
-  obtain ⟨joined, hj⟩ := corridor_safe_three_walk_bridge left bridge right
-    hpLeft hpBridge hqBridge hqRight
-  refine ⟨joined, ?_⟩
-  intro z hz
-  rcases hj z hz with hz | hz | hz
-  · exact hleft z hz
-  · exact hbridge z hz
-  · exact hright z hz
 end
 end E1212GlueK
 end AlgebraicCorridorBridgeWalk
@@ -1553,28 +908,6 @@ theorem rho_tendsto_zero : Tendsto rho atTop (nhds 0) := by
   have h := Real.tendsto_exp_atBot.comp (tendsto_neg_atTop_atBot.comp decay_exponent_tendsto)
   change Tendsto (fun N : ℝ => Real.exp (-ell N / (20000 * L N))) atTop (nhds 0)
   simpa only [Function.comp_def, neg_div] using h
-theorem eventually_root_error_le_rho_sq :
-    ∀ᶠ N : ℝ in atTop, N ^ ((-1 : ℝ) / (2 * (degree N : ℝ))) ≤ rho N ^ 2 := by
-  filter_upwards [eventually_large_domain] with N hdom
-  have hN : 0 < N := zero_lt_one.trans hdom.1
-  have hL : 0 < L N := zero_lt_one.trans_le hdom.2.2
-  have hd : 0 < (degree N : ℝ) := by
-    exact_mod_cast (show 0 < degree N from (degree_bounds hdom.2.2).1)
-  have hden : 2 * (degree N : ℝ) ≤ 10000 * L N := by
-    linarith [(degree_bounds hdom.2.2).2]
-  have hcompare : ell N / (10000 * L N) ≤ ell N / (2 * (degree N : ℝ)) :=
-    div_le_div_of_nonneg_left (zero_le_one.trans hdom.2.1)
-      (mul_pos (by norm_num) hd) hden
-  rw [Real.rpow_def_of_pos hN, rho, pow_two, ← Real.exp_add]
-  apply Real.exp_le_exp.mpr
-  change ell N * ((-1 : ℝ) / (2 * (degree N : ℝ))) ≤
-    -ell N / (20000 * L N) + -ell N / (20000 * L N)
-  have e1 : ell N * ((-1 : ℝ) / (2 * (degree N : ℝ))) = -(ell N / (2 * (degree N : ℝ))) := by
-    ring
-  have e2 : -ell N / (20000 * L N) + -ell N / (20000 * L N) = -(ell N / (10000 * L N)) := by
-    ring
-  rw [e1, e2]
-  exact neg_le_neg hcompare
 end
 end E1212GlueK.CorridorScale
 end AlgebraicCorridorAngularScales
@@ -1629,15 +962,6 @@ theorem eventually_C_mul_nineTenths_lt_squareHalfSide (C : ℝ) :
   have hfloor := Nat.lt_floor_add_one (N * rho N / 100)
   change N * rho N / 100 < (squareHalfSide N : ℝ) + 1 at hfloor
   nlinarith
-theorem squareHalfSide_div_nineTenths_tendsto :
-    Tendsto (fun N : ℝ => (squareHalfSide N : ℝ) / N ^ (9 / 10 : ℝ))
-      atTop atTop := by
-  apply tendsto_atTop.mpr
-  intro C
-  filter_upwards [eventually_large_domain,
-    eventually_C_mul_nineTenths_lt_squareHalfSide C] with N hdom h
-  apply (le_div_iff₀ (Real.rpow_pos_of_pos (zero_lt_one.trans hdom.1) _)).mpr
-  exact h.le
 theorem eventually_squareHalfSide_bounds :
     ∀ᶠ N : ℝ in atTop,
       10 ≤ squareHalfSide N ∧ (squareHalfSide N : ℝ) ≤ N / 100 ∧
@@ -1658,11 +982,6 @@ theorem eventually_squareHalfSide_bounds :
   refine ⟨hten, ?_, Nat.div_pos hten (by norm_num)⟩
   have hmul := mul_le_mul_of_nonneg_left hrho.le hN.le
   nlinarith
-theorem dyadic_squareHalfSide_div_nineTenths_tendsto :
-    Tendsto (fun j : ℕ => (squareHalfSide (dyadicScale j) : ℝ) /
-      (dyadicScale j) ^ (9 / 10 : ℝ)) atTop atTop :=
-  squareHalfSide_div_nineTenths_tendsto.comp
-    (tendsto_pow_atTop_atTop_of_one_lt (by norm_num : (1 : ℝ) < 2))
 end
 end E1212GlueK.CorridorScale
 end AlgebraicCorridorSquareScale
@@ -1833,21 +1152,6 @@ def adjacentSquareBridge (N α : ℝ) (t u : ℕ)
   top := (corridorSquare N α u).top
   horizontal := hoverlap
   vertical := by dsimp [corridorSquare]; omega
-theorem adjacentSquareBridge_vertical_span {N α : ℝ} {t u : ℕ}
-    (htu : t ≤ u)
-    (hoverlap : (corridorSquare N α u).left ≤ (corridorSquare N α t).right)
-    (hstep : u - t ≤ squareStep N) (ht : squareHalfSide N ≤ t) :
-    ((adjacentSquareBridge N α t u htu hoverlap).top : ℝ) -
-        (adjacentSquareBridge N α t u htu hoverlap).bottom ≤
-      21 * (squareHalfSide N : ℝ) / 10 := by
-  have hsteps : 10 * squareStep N ≤ squareHalfSide N := Nat.mul_div_le _ _
-  have hn : 10 * (u - t) ≤ squareHalfSide N :=
-    (Nat.mul_le_mul_left 10 hstep).trans hsteps
-  have hr : 10 * ((u : ℝ) - t) ≤ (squareHalfSide N : ℝ) := by exact_mod_cast hn
-  change ((u + squareHalfSide N : ℕ) : ℝ) -
-    ((t - squareHalfSide N : ℕ) : ℝ) ≤ _
-  rw [Nat.cast_add, Nat.cast_sub ht]
-  linarith
 end
 end E1212GlueK.CorridorScale
 end AlgebraicCorridorSquareOverlap
@@ -2011,169 +1315,12 @@ end AlgebraicCorridorCrossingProduction
 
 section AlgebraicCorridorRoughBand
 namespace E1212GlueK
-def CorridorRough (z : ℝ) (n : ℕ) : Prop :=
-  ∀ p : ℕ, p.Prime → p ∣ n → z < (p : ℝ)
-theorem corridorRough_coprime_of_dist_lt {z : ℝ} {a b : ℕ}
-    (ha : CorridorRough z a) (hab : a ≠ b)
-    (hdist : (Nat.dist a b : ℝ) < z) : a.Coprime b := by
-  by_contra hcoprime
-  obtain ⟨p, hp, hpa, hpb⟩ := Nat.Prime.not_coprime_iff_dvd.mp hcoprime
-  have hpd : p ∣ Nat.dist a b := by
-    unfold Nat.dist
-    exact dvd_add (Nat.dvd_sub hpa hpb) (Nat.dvd_sub hpb hpa)
-  have hpdist : (p : ℝ) ≤ (Nat.dist a b : ℝ) := by
-    exact_mod_cast Nat.le_of_dvd (Nat.dist_pos_of_ne hab) hpd
-  exact (not_lt_of_ge (hpdist.trans hdist.le)) (ha p hp hpa)
-theorem corridorRough_coprime_of_mem_block {z : ℝ} {lower B a b : ℕ}
-    (ha : CorridorRough z a) (hab : a ≠ b)
-    (haL : lower ≤ a) (haU : a < lower + B)
-    (hbL : lower ≤ b) (hbU : b < lower + B)
-    (hB : (B : ℝ) < z) : a.Coprime b := by
-  apply corridorRough_coprime_of_dist_lt ha hab
-  have hdist : Nat.dist a b < B := by
-    rcases le_total a b with hab' | hba'
-    · rw [Nat.dist_eq_sub_of_le hab']
-      omega
-    · rw [Nat.dist_eq_sub_of_le_right hba']
-      omega
-  exact (by exact_mod_cast hdist : (Nat.dist a b : ℝ) < (B : ℝ)).trans hB
-theorem corridorRough_rows_pairwise_coprime {ι : Type*} {z : ℝ} {lower B : ℕ}
-    (row : ι → ℕ) (hrow : Function.Injective row)
-    (hrough : ∀ i, CorridorRough z (row i))
-    (hband : ∀ i, lower ≤ row i ∧ row i < lower + B)
-    (hB : (B : ℝ) < z) : Pairwise (fun i j => (row i).Coprime (row j)) := by
-  intro i j hij
-  exact corridorRough_coprime_of_mem_block (hrough i)
-    (fun heq => hij (hrow heq)) (hband i).1 (hband i).2
-    (hband j).1 (hband j).2 hB
-theorem corridorRough_selected_primes_injective {ι : Type*} {z : ℝ} {lower B : ℕ}
-    (row prime : ι → ℕ) (hrow : Function.Injective row)
-    (hrough : ∀ i, CorridorRough z (row i))
-    (hband : ∀ i, lower ≤ row i ∧ row i < lower + B)
-    (hB : (B : ℝ) < z)
-    (hprime : ∀ i, (prime i).Prime) (hdiv : ∀ i, prime i ∣ row i) :
-    Function.Injective prime := by
-  intro i j heq
-  by_contra hij
-  have hcoprime := corridorRough_rows_pairwise_coprime row hrow hrough hband hB hij
-  have hdj : prime i ∣ row j := by simpa only [heq] using hdiv j
-  exact (Nat.Prime.not_coprime_iff_dvd.mpr
-    ⟨prime i, hprime i, hdiv i, hdj⟩) hcoprime
 end E1212GlueK
 end AlgebraicCorridorRoughBand
 
 section AlgebraicCorridorLocalizedWitness
 namespace E1212GlueK
 noncomputable section
-theorem exists_large_common_prime_of_bad_composite_row
-    {z : ℝ} {x y : Nat} (hx : 1 < x) (hy : 1 < y)
-    (hrowComposite : Composite y) (hrough : CorridorRough z y)
-    (hbad : CorridorBad {x := x, y := y}) :
-    ∃ q : Nat, q.Prime ∧ z < (q : ℝ) ∧ q ∣ x ∧ q ∣ y := by
-  have hnotVisible : ¬ Visible {x := x, y := y} := by
-    intro hvis
-    apply hbad
-    exact ⟨hx, hy, hvis, Or.inr hrowComposite⟩
-  rw [Visible] at hnotVisible
-  obtain ⟨q, hq, hqx, hqy⟩ := Nat.Prime.not_coprime_iff_dvd.mp hnotVisible
-  exact ⟨q, hq, hrough q hq hqy, hqx, hqy⟩
-theorem corridor_bad_walk_selected_rows
-    {ι : Type*} {z : ℝ} {lower B : Nat}
-    (row : ι → Nat) (hrow : Function.Injective row)
-    (hrough : ∀ i, CorridorRough z (row i))
-    (hband : ∀ i, lower ≤ row i ∧ row i < lower + B)
-    (hB : (B : ℝ) < z)
-    (hrowComposite : ∀ i, Composite (row i))
-    {start finish : LatticePoint} (walk : starLatticeGraph.Walk start finish)
-    (hcrossBelow : ∀ i, start.y < row i)
-    (hcrossAbove : ∀ i, row i ≤ finish.y)
-    (hcoordinate : ∀ p, p ∈ walk.support → 1 < p.x ∧ 1 < p.y)
-    (hbad : ∀ p, p ∈ walk.support → CorridorBad p) :
-    ∃ point : ι → LatticePoint, ∃ q : ι → Nat,
-      (∀ i, point i ∈ walk.support) ∧
-      (∀ i, (point i).y = row i) ∧
-      (∀ i, (q i).Prime) ∧
-      (∀ i, z < (q i : ℝ)) ∧
-      (∀ i, (q i) ∣ (point i).x ∧ (q i) ∣ (point i).y) ∧
-      Function.Injective q := by
-  classical
-  choose index hindex hrowhit using fun i =>
-    starWalk_hits_y_of_crosses_above walk (hcrossBelow i) (hcrossAbove i)
-  choose q hqprime hqrough hqx hqy using fun i =>
-    let hhit := hrowhit i
-    have hcomp : Composite (walk.getVert (index i)).y := by
-      simpa [hhit] using hrowComposite i
-    have hroughPoint : CorridorRough z (walk.getVert (index i)).y := by
-      simpa [hhit] using hrough i
-    exists_large_common_prime_of_bad_composite_row
-      (hcoordinate _ (walk.getVert_mem_support (index i))).1
-      (hcoordinate _ (walk.getVert_mem_support (index i))).2
-      hcomp hroughPoint
-      (hbad _ (walk.getVert_mem_support (index i)))
-  let point : ι → LatticePoint := fun i => walk.getVert (index i)
-  have hpointmem : ∀ i, point i ∈ walk.support := by
-    intro i
-    exact walk.getVert_mem_support (index i)
-  have hpointrow : ∀ i, (point i).y = row i := by
-    intro i
-    exact hrowhit i
-  have hqinjective : Function.Injective q := by
-    exact corridorRough_selected_primes_injective row q hrow hrough hband hB
-      hqprime (fun i => by simpa only [point, hrowhit i] using hqy i)
-  refine ⟨point, q, hpointmem, hpointrow, hqprime, hqrough, ?_, hqinjective⟩
-  intro i
-  exact ⟨hqx i, hqy i⟩
-theorem corridor_bad_walk_selected_rows_closed
-    {ι : Type*} {z : ℝ} {lower B : Nat}
-    (row : ι → Nat) (hrow : Function.Injective row)
-    (hrough : ∀ i, CorridorRough z (row i))
-    (hband : ∀ i, lower ≤ row i ∧ row i < lower + B)
-    (hB : (B : ℝ) < z)
-    (hrowComposite : ∀ i, Composite (row i))
-    {start finish : LatticePoint} (walk : starLatticeGraph.Walk start finish)
-    (hcrossBelow : ∀ i, start.y ≤ row i)
-    (hcrossAbove : ∀ i, row i ≤ finish.y)
-    (hcoordinate : ∀ p, p ∈ walk.support → 1 < p.x ∧ 1 < p.y)
-    (hbad : ∀ p, p ∈ walk.support → CorridorBad p) :
-    ∃ point : ι → LatticePoint, ∃ q : ι → Nat,
-      (∀ i, point i ∈ walk.support) ∧
-      (∀ i, (point i).y = row i) ∧
-      (∀ i, (q i).Prime) ∧
-      (∀ i, z < (q i : ℝ)) ∧
-      (∀ i, (q i) ∣ (point i).x ∧ (q i) ∣ (point i).y) ∧
-      Function.Injective q := by
-  classical
-  have hexistsIndex : ∀ i, ∃ index ≤ walk.length,
-      (walk.getVert index).y = row i := by
-    intro i
-    rcases eq_or_lt_of_le (hcrossBelow i) with heq | hlt
-    · exact ⟨0, Nat.zero_le _, by simpa [heq]⟩
-    · exact starWalk_hits_y_of_crosses_above walk hlt (hcrossAbove i)
-  choose index hindex hrowhit using hexistsIndex
-  choose q hqprime hqrough hqx hqy using fun i =>
-    let hhit := hrowhit i
-    have hcomp : Composite (walk.getVert (index i)).y := by
-      simpa [hhit] using hrowComposite i
-    have hroughPoint : CorridorRough z (walk.getVert (index i)).y := by
-      simpa [hhit] using hrough i
-    exists_large_common_prime_of_bad_composite_row
-      (hcoordinate _ (walk.getVert_mem_support (index i))).1
-      (hcoordinate _ (walk.getVert_mem_support (index i))).2
-      hcomp hroughPoint
-      (hbad _ (walk.getVert_mem_support (index i)))
-  let point : ι → LatticePoint := fun i => walk.getVert (index i)
-  have hpointmem : ∀ i, point i ∈ walk.support := by
-    intro i
-    exact walk.getVert_mem_support (index i)
-  have hpointrow : ∀ i, (point i).y = row i := by
-    intro i
-    exact hrowhit i
-  have hqinjective : Function.Injective q := by
-    exact corridorRough_selected_primes_injective row q hrow hrough hband hB
-      hqprime (fun i => by simpa only [point, hrowhit i] using hqy i)
-  refine ⟨point, q, hpointmem, hpointrow, hqprime, hqrough, ?_, hqinjective⟩
-  intro i
-  exact ⟨hqx i, hqy i⟩
 end
 end E1212GlueK
 end AlgebraicCorridorLocalizedWitness
@@ -2208,247 +1355,6 @@ theorem corridorWalkInterval_support_subset
     (walk : G.Walk start finish) (i j : ℕ) (hij : i ≤ j) :
     (corridorWalkInterval walk i j hij).support ⊆ walk.support :=
   (corridorWalkInterval_isSubwalk walk i j hij).support_subset
-theorem corridor_bad_walk_interval
-    {start finish : LatticePoint}
-    (walk : starLatticeGraph.Walk start finish)
-    {i j lower B : ℕ} (hij : i ≤ j)
-    (hband : ∀ k, i ≤ k → k ≤ j →
-      CorridorBandPoint lower B (walk.getVert k))
-    (hcoordinate : ∀ p, p ∈ walk.support → 1 < p.x ∧ 1 < p.y)
-    (hbad : ∀ p, p ∈ walk.support → CorridorBad p) :
-    ∃ subwalk : starLatticeGraph.Walk (walk.getVert i) (walk.getVert j),
-      (∀ p, p ∈ subwalk.support → CorridorBandPoint lower B p) ∧
-      (∀ p, p ∈ subwalk.support → 1 < p.x ∧ 1 < p.y) ∧
-      (∀ p, p ∈ subwalk.support → CorridorBad p) := by
-  let subwalk := corridorWalkInterval walk i j hij
-  refine ⟨subwalk, ?_, ?_, ?_⟩
-  · intro p hp
-    have hpOriginal : p ∈ walk.support :=
-      corridorWalkInterval_support_subset walk i j hij hp
-    obtain ⟨k, hk, hpk⟩ := List.mem_iff_getElem.mp hp
-    have hklen : k ≤ subwalk.length := by
-      have hklt : k < subwalk.support.length := hk
-      simpa [SimpleGraph.Walk.length_support] using hklt
-    have hki : i ≤ i + k := Nat.le_add_right _ _
-    have hkj : i + k ≤ j := by
-      dsimp [subwalk, corridorWalkInterval] at hklen
-      simp only [SimpleGraph.Walk.length_copy, SimpleGraph.Walk.take_length,
-        SimpleGraph.Walk.drop_length] at hklen
-      omega
-    have hsubGet : subwalk.getVert k = p := by
-      rw [subwalk.getVert_eq_support_getElem hklen]
-      exact hpk
-    have hintervalGet : subwalk.getVert k = walk.getVert (i + k) := by
-      dsimp [subwalk, corridorWalkInterval]
-      rw [SimpleGraph.Walk.getVert_copy, SimpleGraph.Walk.take_getVert,
-        SimpleGraph.Walk.drop_getVert]
-      congr
-      omega
-    have hget : p = walk.getVert (i + k) := hsubGet.symm.trans hintervalGet
-    rw [hget]
-    exact hband (i + k) hki hkj
-  · intro p hp
-    exact hcoordinate p (corridorWalkInterval_support_subset walk i j hij hp)
-  · intro p hp
-    exact hbad p (corridorWalkInterval_support_subset walk i j hij hp)
-theorem exists_corridor_bad_band_subwalk
-    {start finish : LatticePoint}
-    (walk : starLatticeGraph.Walk start finish)
-    {lower B : ℕ} (hB : 2 ≤ B)
-    (hstartBelow : start.y ≤ lower)
-    (hfinishAbove : lower + B - 1 ≤ finish.y)
-    (hcoordinate : ∀ p, p ∈ walk.support → 1 < p.x ∧ 1 < p.y)
-    (hbad : ∀ p, p ∈ walk.support → CorridorBad p) :
-    ∃ bandStart bandFinish : LatticePoint,
-      ∃ subwalk : starLatticeGraph.Walk bandStart bandFinish,
-        bandStart.y = lower ∧ bandFinish.y = lower + B - 1 ∧
-        bandStart ∈ walk.support ∧
-        (∀ p, p ∈ subwalk.support → CorridorBandPoint lower B p) ∧
-        (∀ p, p ∈ subwalk.support → 1 < p.x ∧ 1 < p.y) ∧
-        (∀ p, p ∈ subwalk.support → CorridorBad p) := by
-  let upper := lower + B - 1
-  have hlowerUpper : lower < upper := by
-    dsimp [upper]
-    omega
-  have hexistsUpper :
-      ∃ k, k ≤ walk.length ∧ upper ≤ (walk.getVert k).y := by
-    refine ⟨walk.length, Nat.le_refl _, ?_⟩
-    simpa [upper] using hfinishAbove
-  let j := Nat.find hexistsUpper
-  have hj := Nat.find_spec hexistsUpper
-  have hjpos : 0 < j := by
-    by_contra hnot
-    have hjzero : j = 0 := by omega
-    have huStart : upper ≤ start.y := by
-      simpa [j, hjzero] using hj.2
-    omega
-  have hbeforeUpper : ∀ k, k < j → (walk.getVert k).y < upper := by
-    intro k hkj
-    have hklen : k ≤ walk.length := le_trans (Nat.le_of_lt hkj) hj.1
-    have hnot := Nat.find_min hexistsUpper hkj
-    push Not at hnot
-    exact hnot hklen
-  have hadjUpper :
-      StarAdjacent (walk.getVert (j - 1)) (walk.getVert j) := by
-    have hindex : j - 1 < walk.length := by omega
-    have hstep := walk.adj_getVert_succ hindex
-    have hsucc : j - 1 + 1 = j := by omega
-    rw [hsucc] at hstep
-    exact hstep
-  have hjUpper : (walk.getVert j).y = upper := by
-    have hprev := hbeforeUpper (j - 1) (by omega)
-    have hstep := starAdjacent_y_le_succ hadjUpper
-    have hjge : upper ≤ (walk.getVert j).y := by
-      simpa [j] using hj.2
-    omega
-  let lowerHit : ℕ → Prop := fun k => (walk.getVert k).y ≤ lower
-  let i := Nat.findGreatest lowerHit j
-  have hzeroLower : lowerHit 0 := by
-    dsimp [lowerHit]
-    simpa using hstartBelow
-  have hiLower : lowerHit i :=
-    Nat.findGreatest_spec (P := lowerHit) (Nat.zero_le j) hzeroLower
-  have hij : i ≤ j := Nat.findGreatest_le j
-  have hiltj : i < j := by
-    by_contra hnot
-    have hijEq : i = j := by omega
-    dsimp [lowerHit] at hiLower
-    rw [hijEq, hjUpper] at hiLower
-    omega
-  have hadjLower :
-      StarAdjacent (walk.getVert i) (walk.getVert (i + 1)) := by
-    have hindex : i < walk.length := lt_of_lt_of_le hiltj hj.1
-    exact walk.adj_getVert_succ hindex
-  have hafterLower : lower < (walk.getVert (i + 1)).y := by
-    have hnot := Nat.findGreatest_is_greatest (P := lowerHit)
-      (show i < i + 1 by omega) (show i + 1 ≤ j by omega)
-    dsimp [lowerHit] at hnot
-    omega
-  have hiEq : (walk.getVert i).y = lower := by
-    dsimp [lowerHit] at hiLower
-    have hstep := starAdjacent_y_le_succ hadjLower
-    omega
-  have hband : ∀ k, i ≤ k → k ≤ j →
-      CorridorBandPoint lower B (walk.getVert k) := by
-    intro k hik hkj
-    constructor
-    · rcases eq_or_lt_of_le hik with rfl | hiklt
-      · exact hiEq.ge
-      · have hnot := Nat.findGreatest_is_greatest (P := lowerHit) hiklt hkj
-        dsimp [lowerHit] at hnot
-        omega
-    · rcases eq_or_lt_of_le hkj with rfl | hkjlt
-      · rw [hjUpper]
-        dsimp [upper]
-        omega
-      · have hkUpper := hbeforeUpper k hkjlt
-        dsimp [upper] at hkUpper
-        omega
-  obtain ⟨subwalk, hsubBand, hsubCoordinate, hsubBad⟩ :=
-    corridor_bad_walk_interval walk hij hband hcoordinate hbad
-  exact ⟨walk.getVert i, walk.getVert j, subwalk,
-    hiEq, by simpa [upper] using hjUpper, walk.getVert_mem_support i,
-    hsubBand, hsubCoordinate, hsubBad⟩
-theorem corridor_bad_crossing_selected_rows
-    {ι : Type*} {z : ℝ} {lower B : ℕ}
-    (row : ι → ℕ) (hrow : Function.Injective row)
-    (hrough : ∀ i, CorridorRough z (row i))
-    (hrowBand : ∀ i, lower ≤ row i ∧ row i < lower + B)
-    (hBz : (B : ℝ) < z)
-    (hrowComposite : ∀ i, Composite (row i))
-    {start finish : LatticePoint}
-    (walk : starLatticeGraph.Walk start finish)
-    (hB : 2 ≤ B)
-    (hstartBelow : start.y ≤ lower)
-    (hfinishAbove : lower + B - 1 ≤ finish.y)
-    (hcoordinate : ∀ p, p ∈ walk.support → 1 < p.x ∧ 1 < p.y)
-    (hbad : ∀ p, p ∈ walk.support → CorridorBad p) :
-    ∃ bandStart bandFinish : LatticePoint,
-      ∃ subwalk : starLatticeGraph.Walk bandStart bandFinish,
-        bandStart.y = lower ∧ bandFinish.y = lower + B - 1 ∧
-        bandStart ∈ walk.support ∧
-        ∃ point : ι → LatticePoint, ∃ q : ι → ℕ,
-          (∀ i, point i ∈ subwalk.support) ∧
-          (∀ i, (point i).y = row i) ∧
-          (∀ i, (q i).Prime) ∧
-          (∀ i, z < (q i : ℝ)) ∧
-          (∀ i, (q i) ∣ (point i).x ∧ (q i) ∣ (point i).y) ∧
-          Function.Injective q := by
-  obtain ⟨bandStart, bandFinish, subwalk,
-      hstartRow, hfinishRow, hstartMem, hsubBand, hsubCoordinate, hsubBad⟩ :=
-    exists_corridor_bad_band_subwalk walk hB hstartBelow hfinishAbove
-      hcoordinate hbad
-  have hcrossBelow : ∀ i, bandStart.y ≤ row i := by
-    intro i
-    rw [hstartRow]
-    exact (hrowBand i).1
-  have hcrossAbove : ∀ i, row i ≤ bandFinish.y := by
-    intro i
-    rw [hfinishRow]
-    have hiUpper := (hrowBand i).2
-    omega
-  obtain ⟨point, q, hpointMem, hpointRow, hqPrime, hqLarge, hqDiv, hqInj⟩ :=
-    corridor_bad_walk_selected_rows_closed row hrow hrough hrowBand hBz
-      hrowComposite subwalk hcrossBelow hcrossAbove hsubCoordinate hsubBad
-  exact ⟨bandStart, bandFinish, subwalk, hstartRow, hfinishRow, hstartMem,
-    point, q, hpointMem, hpointRow, hqPrime, hqLarge, hqDiv, hqInj⟩
-theorem corridor_bad_crossing_localized_rows
-    {ι : Type*} {z : ℝ} {lower B D xLower : ℕ}
-    (row : ι → ℕ) (hrow : Function.Injective row)
-    (hrough : ∀ i, CorridorRough z (row i))
-    (hrowBand : ∀ i, lower ≤ row i ∧ row i < lower + B)
-    (hBz : (B : ℝ) < z)
-    (hrowComposite : ∀ i, Composite (row i))
-    (hsupports : ∀ x : ℕ, xLower ≤ x → ∃ west east : ℕ,
-      west < x ∧ x < east ∧ west < east ∧
-      x ≤ west + D ∧ east ≤ x + D ∧
-      (∀ y, CorridorBandPoint lower B {x := west, y := y} →
-        SafePoint {x := west, y := y}) ∧
-      (∀ y, CorridorBandPoint lower B {x := east, y := y} →
-        SafePoint {x := east, y := y}))
-    {start finish : LatticePoint}
-    (walk : starLatticeGraph.Walk start finish)
-    (hB : 2 ≤ B)
-    (hstartBelow : start.y ≤ lower)
-    (hfinishAbove : lower + B - 1 ≤ finish.y)
-    (hcoordinate : ∀ p, p ∈ walk.support → 1 < p.x ∧ 1 < p.y)
-    (hwalkXLower : ∀ p, p ∈ walk.support → xLower ≤ p.x)
-    (hbad : ∀ p, p ∈ walk.support → CorridorBad p) :
-    ∃ base : LatticePoint, ∃ point : ι → LatticePoint, ∃ q : ι → ℕ,
-      base ∈ walk.support ∧
-      (∀ i, Nat.dist (point i).x base.x ≤ 2 * D ∧
-        Nat.dist (point i).y base.y ≤ B) ∧
-      (∀ i, (point i).y = row i) ∧
-      (∀ i, (q i).Prime) ∧
-      (∀ i, z < (q i : ℝ)) ∧
-      (∀ i, (q i) ∣ (point i).x ∧ (q i) ∣ (point i).y) ∧
-      Function.Injective q := by
-  obtain ⟨base, bandFinish, subwalk,
-      hbaseRow, hfinishRow, hbaseMem, hsubBand, hsubCoordinate, hsubBad⟩ :=
-    exists_corridor_bad_band_subwalk walk hB hstartBelow hfinishAbove
-      hcoordinate hbad
-  obtain ⟨west, east, hwest, heast, hwestEast,
-      hwestNear, heastNear, safeWest, safeEast⟩ :=
-    hsupports base.x (hwalkXLower base hbaseMem)
-  have hcrossBelow : ∀ i, base.y ≤ row i := by
-    intro i
-    rw [hbaseRow]
-    exact (hrowBand i).1
-  have hcrossAbove : ∀ i, row i ≤ bandFinish.y := by
-    intro i
-    rw [hfinishRow]
-    have hiUpper := (hrowBand i).2
-    omega
-  obtain ⟨point, q, hpointMem, hpointRow, hqPrime, hqLarge, hqDiv, hqInj⟩ :=
-    corridor_bad_walk_selected_rows_closed row hrow hrough hrowBand hBz
-      hrowComposite subwalk hcrossBelow hcrossAbove hsubCoordinate hsubBad
-  have hspan : ∀ i, Nat.dist (point i).x base.x ≤ 2 * D ∧
-      Nat.dist (point i).y base.y ≤ B := by
-    intro i
-    exact corridor_bad_walk_support_span safeWest safeEast subwalk hwest
-      heast hwestEast hsubBand hsubBad hwestNear heastNear (hpointMem i)
-  exact ⟨base, point, q, hbaseMem, hspan, hpointRow,
-    hqPrime, hqLarge, hqDiv, hqInj⟩
 end
 end E1212GlueK
 end AlgebraicCorridorWalkInterval
@@ -2813,27 +1719,6 @@ theorem heightGrid_last (N s : ℕ) (hs : 0 < s) :
       nlinarith
   dsimp [heightGrid]
   omega
-theorem heightGrid_before_last (N s i : ℕ) (hi : i < heightGridLast N s) :
-    heightGrid N s i = N + i * s ∧ N + i * s < 2 * N := by
-  have hdiv := Nat.mod_add_div N s
-  have hprod : i * s < N := by
-    unfold heightGridLast at hi
-    split_ifs at hi with h
-    · have hi' : i + 1 ≤ N / s := by omega
-      have hmul := Nat.mul_le_mul_right s hi'
-      have hs : 0 < s := by
-        by_contra hn
-        have hz : s = 0 := by omega
-        simp [hz] at hi
-      simp only [Nat.add_mul, Nat.one_mul] at hmul
-      nlinarith
-    · have hi' : i ≤ N / s := by omega
-      have hmul := Nat.mul_le_mul_right s hi'
-      have hmod : 0 < N % s := by omega
-      nlinarith
-  constructor
-  · exact min_eq_left (by omega)
-  · omega
 end E1212GlueK.CorridorScale
 end AlgebraicCorridorHeightGrid
 
@@ -3424,24 +2309,10 @@ def ofG4 : G4 →g latticeGraph where
     omega
 @[simp] theorem toG4_apply (p : LatticePoint) : toG4 p = (p.x, p.y) := rfl
 @[simp] theorem ofG4_apply (p : ℕ × ℕ) : ofG4 p = ⟨p.1, p.2⟩ := rfl
-theorem mem_support_map_toG4 {a b : LatticePoint} (w : latticeGraph.Walk a b) (p : ℕ × ℕ)
-    (hp : p ∈ (w.map toG4).support) : ∃ q ∈ w.support, (q.x, q.y) = p := by
-  rw [SimpleGraph.Walk.support_map, List.mem_map] at hp
-  exact hp
 theorem mem_support_map_ofG4 {a b : ℕ × ℕ} (w : G4.Walk a b) (p : LatticePoint)
     (hp : p ∈ (w.map ofG4).support) : ∃ q ∈ w.support, (⟨q.1, q.2⟩ : LatticePoint) = p := by
   rw [SimpleGraph.Walk.support_map, List.mem_map] at hp
   exact hp
-theorem horizontal_to_G4 (R : CorridorRectangle) (h : R.SafeHorizontalCrossing) :
-    ∃ (u v : ℕ × ℕ) (w : G4.Walk u v), u.1 = R.left ∧ v.1 = R.right ∧ ∀ p ∈ w.support,
-      (R.left ≤ p.1 ∧ p.1 ≤ R.right ∧ R.bottom ≤ p.2 ∧ p.2 ≤ R.top) ∧
-      (Nat.gcd p.1 p.2 = 1 ∧ 1 < min p.1 p.2 ∧ (¬ p.1.Prime ∨ ¬ p.2.Prime)) := by
-  obtain ⟨a, c, ha, hc, w, hw⟩ := h
-  refine ⟨toG4 a, toG4 c, w.map toG4, ha, hc, ?_⟩
-  intro p hp
-  obtain ⟨q, hq, rfl⟩ := mem_support_map_toG4 w p hp
-  obtain ⟨hr, hs⟩ := hw q hq
-  exact ⟨hr, (safe_iff_good q).mp hs⟩
 theorem horizontal_of_G4 (R : CorridorRectangle)
     (h : ∃ (u v : ℕ × ℕ) (w : G4.Walk u v), u.1 = R.left ∧ v.1 = R.right ∧ ∀ p ∈ w.support,
       (R.left ≤ p.1 ∧ p.1 ≤ R.right ∧ R.bottom ≤ p.2 ∧ p.2 ≤ R.top) ∧
@@ -3458,16 +2329,6 @@ end E1212Glue
 
 section E1212GlueV
 namespace E1212GlueK
-theorem vertical_to_G4 (R : CorridorRectangle) (h : R.SafeVerticalCrossing) :
-    ∃ (u v : ℕ × ℕ) (w : G4.Walk u v), u.2 = R.bottom ∧ v.2 = R.top ∧ ∀ p ∈ w.support,
-      (R.left ≤ p.1 ∧ p.1 ≤ R.right ∧ R.bottom ≤ p.2 ∧ p.2 ≤ R.top) ∧
-      (Nat.gcd p.1 p.2 = 1 ∧ 1 < min p.1 p.2 ∧ (¬ p.1.Prime ∨ ¬ p.2.Prime)) := by
-  obtain ⟨a, c, ha, hc, w, hw⟩ := h
-  refine ⟨toG4 a, toG4 c, w.map toG4, ha, hc, ?_⟩
-  intro p hp
-  obtain ⟨q, hq, rfl⟩ := mem_support_map_toG4 w p hp
-  obtain ⟨hr, hs⟩ := hw q hq
-  exact ⟨hr, (safe_iff_good q).mp hs⟩
 theorem vertical_of_G4 (R : CorridorRectangle)
     (h : ∃ (u v : ℕ × ℕ) (w : G4.Walk u v), u.2 = R.bottom ∧ v.2 = R.top ∧ ∀ p ∈ w.support,
       (R.left ≤ p.1 ∧ p.1 ≤ R.right ∧ R.bottom ≤ p.2 ∧ p.2 ≤ R.top) ∧
@@ -3485,16 +2346,13 @@ end E1212GlueV
 section MainFinal
 namespace E1212GlueK.E1212Final
 open E1212GlueK
-theorem not_prime_of_composite {n : ℕ} (h : Composite n) : ¬ n.Prime := by
-  obtain ⟨a, b, ha, hb, rfl⟩ := h
-  exact Nat.not_prime_mul (by omega) (by omega)
 theorem good_of_safe {p : LatticePoint} (h : SafePoint p) :
     Nat.gcd p.x p.y = 1 ∧ 1 < min p.x p.y ∧ (¬ p.x.Prime ∨ ¬ p.y.Prime) := by
   obtain ⟨hx, hy, hv, hc⟩ := h
   refine ⟨hv, lt_min hx hy, ?_⟩
   rcases hc with hc | hc
-  · exact Or.inl (not_prime_of_composite hc)
-  · exact Or.inr (not_prime_of_composite hc)
+  · exact Or.inl (E1212GlueK.not_prime_of_composite' hc)
+  · exact Or.inr (E1212GlueK.not_prime_of_composite' hc)
 theorem adj_of_adjacent {p q : LatticePoint} (h : Adjacent p q) :
     ((p.x, p.y).1 = (q.x, q.y).1 ∧
         ((p.x, p.y).2 + 1 = (q.x, q.y).2 ∨ (q.x, q.y).2 + 1 = (p.x, p.y).2)) ∨
@@ -3555,7 +2413,6 @@ theorem h3_proof : OMA.R_erdos_1212_R1_H1_R1.H3 := by
     fun hlt hs => vertical_of_G4 R (hv hlt hs)⟩
 end E1212GlueK
 end E1212ProofGlue
-
 
 theorem OMA.solution : OMA.R_erdos_1212_R1_H1_R1.H3 := E1212GlueK.h3_proof
 

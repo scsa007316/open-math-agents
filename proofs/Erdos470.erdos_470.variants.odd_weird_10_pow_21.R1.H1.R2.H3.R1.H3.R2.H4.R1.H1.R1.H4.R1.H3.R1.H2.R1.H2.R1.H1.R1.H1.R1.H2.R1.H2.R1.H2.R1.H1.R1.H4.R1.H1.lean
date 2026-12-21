@@ -1,4 +1,8 @@
 import OMAReductions.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_H1_R2_H3_R1_H3_R2_H4_R1_H1_R1_H4_R1_H3_R1_H2_R1_H2_R1_H1_R1_H1_R1_H2_R1_H2_R1_H2_R1_H1_R1_H4_R1
+set_option maxHeartbeats 2500000 in
+section
+set_option maxRecDepth 5000 in
+section
 
 /-
 Proof by Astra 6.3 Medium, using the team's initial subset-sum lemmas.
@@ -14,7 +18,7 @@ private def hits (s : Finset ℕ) (i : ℕ) := ∃ t ⊆ s, wt t = i
 private def band (s : Finset ℕ) (a : ℕ) :=
   ∀ i, a ≤ i → i + a ≤ wt s → hits s i
 
-private lemma add_hit {s : Finset ℕ} {d i : ℕ} (hd : d ∉ s) (h : hits s i) :
+private lemma add_hit {s : Finset ℕ} {d i : ℕ} (h : hits s i) (hd : d ∉ s := by decide) :
     hits (insert d s) (d+i) := by
   obtain ⟨t,ht,rfl⟩ := h
   exact ⟨insert d t, insert_subset_insert d ht, sum_insert (fun h => hd (ht h))⟩
@@ -31,7 +35,7 @@ private lemma add_band {s : Finset ℕ} {d a : ℕ} (hd : d ∉ s) (h : band s a
   by_cases lo : i+a ≤ wt s
   · exact old_hit (h _ hi lo)
   · rw [show i=d+(i-d) by omega]
-    exact add_hit hd (h _ (by omega) (by omega))
+    exact add_hit (h _ (by omega) (by omega)) hd
 
 private def base : Finset ℕ := {105,63,45,35,21,15,9,7,5,3,1}
 private lemma base_band : band base 3 := by
@@ -54,13 +58,13 @@ private lemma base_band : band base 3 := by
   · exact ⟨{1,5,7}, by decide, by decide⟩
 
 private def allB := insert 315 base
-private lemma base_hit {i : ℕ} (h : (3 ≤ i ∧ i ≤ 306) ∨ (318 ≤ i ∧ i ≤ 621)) :
+private lemma base_hit {i : ℕ} (h : (3 ≤ i ∧ i ≤ 306) ∨ (318 ≤ i ∧ i ≤ 621) := by omega) :
     hits allB i := by
   have b : wt base = 309 := by decide
   rcases h with h|h
   · exact old_hit (base_band i h.1 (by omega))
   · rw [show i=315+(i-315) by omega]
-    exact add_hit (by decide : 315 ∉ base) (base_band _ (by omega) (by omega))
+    exact add_hit (base_band _ (by omega) (by omega)) (by decide : 315 ∉ base)
 
 /-- Ordered proper divisors which, when multiplied by m, expand a maximal
 band. The small entries are admitted using the initial weight. Later
@@ -114,8 +118,6 @@ private lemma expand {D n : ℕ} {l : List ℕ} {z : Finset ℕ}
       · exact le_rfl
       exact (hp _ h).trans hlt.le
 
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 2500000 in
 private lemma coverage {D n x y t : ℕ} {l : List ℕ} {z : Finset ℕ}
     (hc : checks D 0 0 l = true) (lo : 36000000 ≤ D) (hi : D ≤ 39000000)
     (closed : ∀ d ∈ n.properDivisors, d+2040 ≤ wt z → d ∈ z)
@@ -190,100 +192,98 @@ private def seed := (insert 1745 (insert 1685 (insert 1047 (insert 1011 (insert 
 private lemma seed_weight : wt seed = 6798 := by decide
 private lemma seed_sub : ∀ j ∈ seed, j ∣ 37048095 ∧ j ≤ 2000 := by decide
 
-set_option maxHeartbeats 1800000 in
 private lemma covered : band seed 1020 := by
   intro i lo hi
   rw [seed_weight] at hi
   by_cases hh0 : i ≤ 1317
   · rw [show i = 1011+(i-1011) by omega]
-    exact (old_hit (old_hit (old_hit (add_hit (by decide) (old_hit (old_hit (base_hit (by omega))))))))
+    exact (old_hit (old_hit (old_hit (add_hit (old_hit (old_hit (base_hit)))))))
   by_cases hh1 : i ≤ 1353
   · rw [show i = 1047+(i-1047) by omega]
-    exact (old_hit (old_hit (add_hit (by decide) (old_hit (old_hit (old_hit (base_hit (by omega))))))))
+    exact (old_hit (old_hit (add_hit (old_hit (old_hit (old_hit (base_hit)))))))
   by_cases hh2 : i ≤ 1654
   · rw [show i = (1011+(337+(i-1348))) by omega]
-    exact (old_hit (old_hit (old_hit (add_hit (by decide) (old_hit (add_hit (by decide) (base_hit (by omega))))))))
+    exact (old_hit (old_hit (old_hit (add_hit (old_hit (add_hit (base_hit)))))))
   by_cases hh3 : i ≤ 1702
   · rw [show i = (1047+(349+(i-1396))) by omega]
-    exact (old_hit (old_hit (add_hit (by decide) (old_hit (add_hit (by decide) (old_hit (base_hit (by omega))))))))
+    exact (old_hit (old_hit (add_hit (old_hit (add_hit (old_hit (base_hit)))))))
   by_cases hh4 : i ≤ 2005
   · rw [show i = (1047+(337+(i-1384))) by omega]
-    exact (old_hit (old_hit (add_hit (by decide) (old_hit (old_hit (add_hit (by decide) (base_hit (by omega))))))))
+    exact (old_hit (old_hit (add_hit (old_hit (old_hit (add_hit (base_hit)))))))
   by_cases hh5 : i ≤ 2306
   · rw [show i = 1685+(i-1685) by omega]
-    exact (old_hit (add_hit (by decide) (old_hit (old_hit (old_hit (old_hit (base_hit (by omega))))))))
+    exact (old_hit (add_hit (old_hit (old_hit (old_hit (old_hit (base_hit)))))))
   by_cases hh6 : i ≤ 2400
   · rw [show i = (1745+(349+(i-2094))) by omega]
-    exact (add_hit (by decide) (old_hit (old_hit (old_hit (add_hit (by decide) (old_hit (base_hit (by omega))))))))
+    exact (add_hit (old_hit (old_hit (old_hit (add_hit (old_hit (base_hit)))))))
   by_cases hh7 : i ≤ 2703
   · rw [show i = (1745+(337+(i-2082))) by omega]
-    exact (add_hit (by decide) (old_hit (old_hit (old_hit (old_hit (add_hit (by decide) (base_hit (by omega))))))))
+    exact (add_hit (old_hit (old_hit (old_hit (old_hit (add_hit (base_hit)))))))
   by_cases hh8 : i ≤ 3002
   · rw [show i = (1685+(1011+(i-2696))) by omega]
-    exact (old_hit (add_hit (by decide) (old_hit (add_hit (by decide) (old_hit (old_hit (base_hit (by omega))))))))
+    exact (old_hit (add_hit (old_hit (add_hit (old_hit (old_hit (base_hit)))))))
   by_cases hh9 : i ≤ 3098
   · rw [show i = (1745+(1047+(i-2792))) by omega]
-    exact (add_hit (by decide) (old_hit (add_hit (by decide) (old_hit (old_hit (old_hit (base_hit (by omega))))))))
+    exact (add_hit (old_hit (add_hit (old_hit (old_hit (old_hit (base_hit)))))))
   by_cases hh10 : i ≤ 3399
   · rw [show i = (1745+(1011+(337+(i-3093)))) by omega]
-    exact (add_hit (by decide) (old_hit (old_hit (add_hit (by decide) (old_hit (add_hit (by decide) (base_hit (by omega))))))))
+    exact (add_hit (old_hit (old_hit (add_hit (old_hit (add_hit (base_hit)))))))
   by_cases hh11 : i ≤ 3702
   · rw [show i = (1685+(1047+(349+(i-3081)))) by omega]
-    exact (old_hit (add_hit (by decide) (add_hit (by decide) (old_hit (add_hit (by decide) (old_hit (base_hit (by omega))))))))
+    exact (old_hit (add_hit (add_hit (old_hit (add_hit (old_hit (base_hit)))))))
   by_cases hh12 : i ≤ 4003
   · rw [show i = (1685+(1011+(349+(337+(i-3382))))) by omega]
-    exact (old_hit (add_hit (by decide) (old_hit (add_hit (by decide) (add_hit (by decide) (add_hit (by decide) (base_hit (by omega))))))))
+    exact (old_hit (add_hit (old_hit (add_hit (add_hit (add_hit (base_hit)))))))
   by_cases hh13 : i ≤ 4109
   · rw [show i = (1745+(1047+(1011+(i-3803)))) by omega]
-    exact (add_hit (by decide) (old_hit (add_hit (by decide) (add_hit (by decide) (old_hit (old_hit (base_hit (by omega))))))))
+    exact (add_hit (old_hit (add_hit (add_hit (old_hit (old_hit (base_hit)))))))
   by_cases hh14 : i ≤ 4400
   · rw [show i = (1745+(1685+(349+(i-3779)))) by omega]
-    exact (add_hit (by decide) (add_hit (by decide) (old_hit (old_hit (add_hit (by decide) (old_hit (base_hit (by omega))))))))
+    exact (add_hit (add_hit (old_hit (old_hit (add_hit (old_hit (base_hit)))))))
   by_cases hh15 : i ≤ 4701
   · rw [show i = (1685+(1047+(1011+(337+(i-4080))))) by omega]
-    exact (old_hit (add_hit (by decide) (add_hit (by decide) (add_hit (by decide) (old_hit (add_hit (by decide) (base_hit (by omega))))))))
+    exact (old_hit (add_hit (add_hit (add_hit (old_hit (add_hit (base_hit)))))))
   by_cases hh16 : i ≤ 4795
   · rw [show i = (1745+(1047+(1011+(349+(337+(i-4489)))))) by omega]
-    exact (add_hit (by decide) (old_hit (add_hit (by decide) (add_hit (by decide) (add_hit (by decide) (add_hit (by decide) (base_hit (by omega))))))))
+    exact (add_hit (old_hit (add_hit (add_hit (add_hit (add_hit (base_hit)))))))
   by_cases hh17 : i ≤ 5098
   · rw [show i = (1745+(1685+(1047+(i-4477)))) by omega]
-    exact (add_hit (by decide) (add_hit (by decide) (add_hit (by decide) (old_hit (old_hit (old_hit (base_hit (by omega))))))))
+    exact (add_hit (add_hit (add_hit (old_hit (old_hit (old_hit (base_hit)))))))
   by_cases hh18 : i ≤ 5399
   · rw [show i = (1745+(1685+(1011+(337+(i-4778))))) by omega]
-    exact (add_hit (by decide) (add_hit (by decide) (old_hit (add_hit (by decide) (old_hit (add_hit (by decide) (base_hit (by omega))))))))
+    exact (add_hit (add_hit (old_hit (add_hit (old_hit (add_hit (base_hit)))))))
   by_cases hh19 : i ≤ 5469
   · rw [show i = (1745+(1685+(1047+(349+(337+(i-5163)))))) by omega]
-    exact (add_hit (by decide) (add_hit (by decide) (add_hit (by decide) (old_hit (add_hit (by decide) (add_hit (by decide) (base_hit (by omega))))))))
+    exact (add_hit (add_hit (add_hit (old_hit (add_hit (add_hit (base_hit)))))))
   by_cases hh20 : i ≤ 5748
   · rw [show i = (1745+(1685+(1011+(349+(337+(i-5127)))))) by omega]
-    exact (add_hit (by decide) (add_hit (by decide) (old_hit (add_hit (by decide) (add_hit (by decide) (add_hit (by decide) (base_hit (by omega))))))))
+    exact (add_hit (add_hit (old_hit (add_hit (add_hit (add_hit (base_hit)))))))
   by_cases hh21 : i ≤ 5794
   · rw [show i = (1745+(1685+(1047+(1011+(i-5488))))) by omega]
-    exact (add_hit (by decide) (add_hit (by decide) (add_hit (by decide) (add_hit (by decide) (old_hit (old_hit (base_hit (by omega))))))))
+    exact (add_hit (add_hit (add_hit (add_hit (old_hit (old_hit (base_hit)))))))
   omega
 
-set_option maxHeartbeats 1000000 in
 private lemma small (i : ℕ) (lo : 0 < i) (hi : i < 1020)
     (h3 : 3 ∣ i) (h4 : i%4=2) : hits seed i := by
   by_cases special : i = 1002
   · subst i
     exact ⟨{337,349,315,1},by decide,by decide⟩
   by_cases hh0 : i ≤ 306
-  · exact (old_hit (old_hit (old_hit (old_hit (old_hit (old_hit (base_hit (by omega))))))))
+  · exact (old_hit (old_hit (old_hit (old_hit (old_hit (old_hit (base_hit)))))))
   by_cases hh1 : i ≤ 621
-  · exact (old_hit (old_hit (old_hit (old_hit (old_hit (old_hit (base_hit (by omega))))))))
+  · exact (old_hit (old_hit (old_hit (old_hit (old_hit (old_hit (base_hit)))))))
   by_cases hh2 : i ≤ 655
   · rw [show i = 349+(i-349) by omega]
-    exact (old_hit (old_hit (old_hit (old_hit (add_hit (by decide) (old_hit (base_hit (by omega))))))))
+    exact (old_hit (old_hit (old_hit (old_hit (add_hit (old_hit (base_hit)))))))
   by_cases hh3 : i ≤ 958
   · rw [show i = 337+(i-337) by omega]
-    exact (old_hit (old_hit (old_hit (old_hit (old_hit (add_hit (by decide) (base_hit (by omega))))))))
+    exact (old_hit (old_hit (old_hit (old_hit (old_hit (add_hit (base_hit)))))))
   by_cases hh4 : i ≤ 992
   · rw [show i = (349+(337+(i-686))) by omega]
-    exact (old_hit (old_hit (old_hit (old_hit (add_hit (by decide) (add_hit (by decide) (base_hit (by omega))))))))
+    exact (old_hit (old_hit (old_hit (old_hit (add_hit (add_hit (base_hit)))))))
   by_cases hh5 : i ≤ 1317
   · rw [show i = 1011+(i-1011) by omega]
-    exact (old_hit (old_hit (old_hit (add_hit (by decide) (old_hit (old_hit (base_hit (by omega))))))))
+    exact (old_hit (old_hit (old_hit (add_hit (old_hit (old_hit (base_hit)))))))
   omega
 
 private lemma excess_mod {n E : ℕ} (ha : n < wt n.properDivisors)
@@ -296,7 +296,6 @@ private lemma excess_mod {n E : ℕ} (ha : n < wt n.properDivisors)
 private lemma valid : ∃ l, checks 37048095 0 0 l = true := by
   exact ⟨[1, 3, 5, 7, 9, 15, 21, 35, 45, 63, 105, 315, 337, 349, 1011, 1047, 1685, 1745, 2359, 2443, 3033, 3141, 5055, 5235, 7077, 7329, 11795, 12215, 15165, 15705, 21231, 21987, 35385, 36645, 106155, 109935, 117613, 352839, 588065, 823291, 1058517, 1764195, 2469873, 4116455, 5292585, 7409619, 12349365], by decide⟩
 
-set_option maxHeartbeats 1200000 in
 private lemma conclude {n x y t : ℕ}
     (hx : 330 ≤ x) (hy : x ≤ y) (ht : y ≤ t)
     (hd : x*y*t*37048095 ∣ n) (hlim : n < 10^21) (hw : n.Weird)
@@ -346,7 +345,7 @@ private lemma conclude {n x y t : ℕ}
   unfold wt at e hE
   omega
 
-private lemma prime_cop {x : ℕ} (hx : x.Prime) (h : 330 ≤ x) : Nat.Coprime 315 x :=
+private lemma prime_cop {x : ℕ} (hx : x.Prime) (h : 330 ≤ x := by omega) : Nat.Coprime 315 x :=
   (hx.coprime_iff_not_dvd.mpr (fun h' => by have := Nat.le_of_dvd (by decide : 0 < 315) h'; omega)).symm
 
 private lemma sigma_factor (b : ℕ) (hc : Nat.Coprime 315 b) :
@@ -355,7 +354,6 @@ private lemma sigma_factor (b : ℕ) (hc : Nat.Coprime 315 b) :
   rw [hs, show wt (315:ℕ).divisors = 624 by decide]
   exact dvd_mul_right _ _
 
-set_option maxHeartbeats 1500000 in
 theorem OMA.solution : OMA.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_H1_R2_H3_R1_H3_R2_H4_R1_H1_R1_H4_R1_H3_R1_H2_R1_H2_R1_H1_R1_H1_R1_H2_R1_H2_R1_H2_R1_H1_R1_H4_R1.H1 := by
   intro xs ys h _
   rcases h with ⟨hs0, ht, hl0⟩
@@ -395,6 +393,6 @@ theorem OMA.solution : OMA.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_
   · rw [eq]
     exact sigma_factor b (((((prime_cop hp3 (by dsimp; decide)).pow_right _).mul_right
       ((prime_cop hp4 (by dsimp; decide)).pow_right _)).mul_right
-      ((prime_cop hpX (by omega)).pow_right _)).mul_right
-      ((prime_cop hpY (by omega)).pow_right _) |>.mul_right
-      ((prime_cop hpT (by omega)).pow_right _))
+      ((prime_cop hpX).pow_right _)).mul_right
+      ((prime_cop hpY).pow_right _) |>.mul_right
+      ((prime_cop hpT).pow_right _))
