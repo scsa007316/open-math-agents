@@ -64,7 +64,6 @@ for all `a ≥ 2`, prime `p > 2^a`, and `2^(m-1) < 2^a * p < 2^m` (`m ≥ 5`),
 Credits:
 - `93 ≤ g 64`: adapted from `Erdos1160H3Lower` in `proofs/Erdos1160.erdos_1160.R1.H2.R1.H1.R1.H3.lean`.
 - `SharpFamily`, `OMA.PC.g_le`, `g_two_pow_mul_prime_le`, `classify_order_8`:
-  adapted from `proofs/Erdos1160.erdos_1160.R2.H4.R1.H3.lean` (@Narden91).
 -/
 
 namespace Erdos1160H3Lower
@@ -226,31 +225,6 @@ private lemma powCard_mult_zmod (m k : ℕ) [NeZero m] :
       · rw [ZMod.val_natCast_of_lt hlt, Nat.mul_div_cancel r hqpos]
   rw [hbij, Finset.card_range]
 
-private lemma card_le_g_of_list {α : Type*} (n : ℕ) (l : List α)
-    (toGrp : α → FiniteGrp.{0})
-    (hcard : ∀ a ∈ l, Nat.card (toGrp a) = n)
-    (hkey : ∃ f : FiniteGrp.{0} → ℕ,
-      (∀ G H : FiniteGrp.{0}, Nonempty (G ≃* H) → f G = f H) ∧
-      (l.map (fun a => f (toGrp a))).Nodup) :
-    l.length ≤ g n := by
-  classical
-  rcases hkey with ⟨f, hfinv, hnodup⟩
-  have hqnodup : (l.map (fun a => Quotient.mk grpSetoid (toGrp a))).Nodup := by
-    refine List.Nodup.of_map
-      (Quotient.lift f (fun G H h => hfinv G H (mulEquiv_of_iso (Classical.choice h)))) ?_
-    rw [List.map_map]; exact hnodup
-  have hsub : ((l.map (fun a => Quotient.mk grpSetoid (toGrp a))).toFinset : Set (Quotient grpSetoid)) ⊆
-      Quotient.mk grpSetoid '' {G : FiniteGrp.{0} | Nat.card G = n} := by
-    intro q hq; simp only [Finset.mem_coe, List.mem_toFinset, List.mem_map] at hq
-    rcases hq with ⟨a, ha, rfl⟩; exact ⟨toGrp a, hcard a ha, rfl⟩
-  calc l.length
-      = (l.map (fun a => Quotient.mk grpSetoid (toGrp a))).length := (List.length_map _).symm
-    _ = (l.map (fun a => Quotient.mk grpSetoid (toGrp a))).toFinset.card :=
-        (List.toFinset_card_of_nodup hqnodup).symm
-    _ = ((l.map (fun a => Quotient.mk grpSetoid (toGrp a))).toFinset : Set (Quotient grpSetoid)).ncard :=
-        (Set.ncard_coe_finset _).symm
-    _ ≤ g n := Set.ncard_le_ncard hsub (classes_finite n)
-
 private lemma natCard_of (G : Type) [Group G] [Fintype G] :
     Nat.card (FiniteGrp.of G) = Fintype.card G := by
   change Nat.card G = Fintype.card G
@@ -259,31 +233,6 @@ private lemma natCard_of (G : Type) [Group G] [Fintype G] :
 private lemma card_mult_zmod (m : ℕ) [NeZero m] :
     Fintype.card (Multiplicative (ZMod m)) = m := by
   rw [Fintype.card_congr Multiplicative.toAdd, ZMod.card]
-
-private lemma g_16_ge_5 : 5 ≤ g 16 := by
-  let ab16 : List FiniteGrp.{0} := [
-    FiniteGrp.of (Multiplicative (ZMod 16)),
-    FiniteGrp.of (Multiplicative (ZMod 8) × Multiplicative (ZMod 2)),
-    FiniteGrp.of (Multiplicative (ZMod 4) × Multiplicative (ZMod 4)),
-    FiniteGrp.of (Multiplicative (ZMod 4) × Multiplicative (ZMod 2) × Multiplicative (ZMod 2)),
-    FiniteGrp.of (Multiplicative (ZMod 2) × Multiplicative (ZMod 2) × Multiplicative (ZMod 2) × Multiplicative (ZMod 2))
-  ]
-  refine card_le_g_of_list 16 ab16 id ?_ ?_
-  · intro G hG
-    simp only [ab16, List.mem_cons, List.not_mem_nil, or_false] at hG
-    rcases hG with rfl | rfl | rfl | rfl | rfl <;>
-      simp only [id_eq, natCard_of, Fintype.card_prod, card_mult_zmod]
-  · refine ⟨fun G => powCard G 2 * 100 + powCard G 4,
-      fun G H ⟨e⟩ => by dsimp only; rw [powCard_congr e 2, powCard_congr e 4], ?_⟩
-    change [
-      powCard (Multiplicative (ZMod 16)) 2 * 100 + powCard (Multiplicative (ZMod 16)) 4,
-      powCard (Multiplicative (ZMod 8) × Multiplicative (ZMod 2)) 2 * 100 + powCard (Multiplicative (ZMod 8) × Multiplicative (ZMod 2)) 4,
-      powCard (Multiplicative (ZMod 4) × Multiplicative (ZMod 4)) 2 * 100 + powCard (Multiplicative (ZMod 4) × Multiplicative (ZMod 4)) 4,
-      powCard (Multiplicative (ZMod 4) × Multiplicative (ZMod 2) × Multiplicative (ZMod 2)) 2 * 100 + powCard (Multiplicative (ZMod 4) × Multiplicative (ZMod 2) × Multiplicative (ZMod 2)) 4,
-      powCard (Multiplicative (ZMod 2) × Multiplicative (ZMod 2) × Multiplicative (ZMod 2) × Multiplicative (ZMod 2)) 2 * 100 + powCard (Multiplicative (ZMod 2) × Multiplicative (ZMod 2) × Multiplicative (ZMod 2) × Multiplicative (ZMod 2)) 4
-    ].Nodup
-    simp only [powCard_prod, powCard_mult_zmod]
-    decide
 
 /-! ### Full scalar group invariant (Finite-polymorphic) -/
 
@@ -722,11 +671,6 @@ private lemma evalMat3_right (m : Mat3) (x a b : Vec3) :
     evalMat3 m x (XorGrp.xadd a b) = xor (evalMat3 m x a) (evalMat3 m x b) := by
   simp only [evalMat3, XorGrp.xadd, bool_term_add_right]; simp only [xor_interchange]
 
-private def bi32 (m0 m1 : Mat3) : BiAdd Vec3 Vec2 where
-  toFun x y := (evalMat3 m0 x y, evalMat3 m1 x y)
-  map_left a b y := Prod.ext (evalMat3_left m0 a b y) (evalMat3_left m1 a b y)
-  map_right x a b := Prod.ext (evalMat3_right m0 x a b) (evalMat3_right m1 x a b)
-
 private def bi33 (m0 m1 m2 : Mat3) : BiAdd Vec3 Vec3 where
   toFun x y := (evalMat3 m0 x y, evalMat3 m1 x y, evalMat3 m2 x y)
   map_left a b y := Prod.ext (evalMat3_left m0 a b y) (Prod.ext (evalMat3_left m1 a b y) (evalMat3_left m2 a b y))
@@ -1118,17 +1062,6 @@ private lemma card_dot3_triple (r0 r1 r2 : Vec3) (v : Vec3) :
                   beq_eq_false_iff_ne.mpr h201, Bool.false_eq_true, ↓reduceIte]
                 simpa only [Prod.mk.injEq] using hcard_indep r0 r1 r2 h0 h1 h10 h2 h20 h21 h201 (v0, v1, v2)
 
-private def fastKey32 (m0 m1 : Mat3) : ℕ :=
-  let cX (x : Vec3) := fiber32 (altRow3 m0 x) (altRow3 m1 x) (false, false)
-  let isSq0 (x : Vec3) := (evalMat3 m0 x x == false) && (evalMat3 m1 x x == false)
-  let nZ := 4 * allVec3.countP (fun x => cX x == 8)
-  let nInv := 4 * allVec3.countP isSq0
-  let cc := 4 * (allVec3.map fun x => if isSq0 x then (4 * cX x) ^ 3 else 0).sum
-  let sqX (v : Vec2) := allVec3.countP fun x => (evalMat3 m0 x x == v.1) && (evalMat3 m1 x x == v.2)
-  let wX (v : Vec2) := (allVec3.map fun x => fiber32 (altRow3 m0 x) (altRow3 m1 x) v).sum
-  let sw := (allVec2NZ.map fun v => fPair (4 * sqX v) (16 * wX v)).sum
-  packKey nZ nInv cc sw
-
 private def fastKey33 (m0 m1 m2 : Mat3) : ℕ :=
   let cX (x : Vec3) := fiber33 (altRow3 m0 x) (altRow3 m1 x) (altRow3 m2 x) (false, false, false)
   let isSq0 (x : Vec3) := (evalMat3 m0 x x == false) && (evalMat3 m1 x x == false) && (evalMat3 m2 x x == false)
@@ -1152,50 +1085,10 @@ private def fastKey42 (m0 m1 : Mat4) : ℕ :=
   let sw := (allVec2NZ.map fun v => fPair (4 * sqX v) (16 * wX v)).sum
   packKey nZ nInv cc sw
 
-private lemma finset_card_prod_filter {α : Type} [Fintype α] [DecidableEq α]
-    (p : α → α → Prop) [DecidablePred (fun q : α × α => p q.1 q.2)] [∀ x, DecidablePred (p x)] :
-    (Finset.univ.filter fun q : α × α => p q.1 q.2).card =
-    ∑ x : α, (Finset.univ.filter fun y : α => p x y).card := by
-  rw [Finset.card_filter, Fintype.sum_prod_type]
-  exact Finset.sum_congr rfl fun _ _ => (Finset.card_filter _ _).symm
-
 private lemma packKey_congr {a1 a2 b1 b2 c1 c2 d1 d2 : ℕ}
     (ha : a1 = a2) (hb : b1 = b2) (hc : c1 = c2) (hd : d1 = d2) :
     packKey a1 b1 c1 d1 = packKey a2 b2 c2 d2 := by
   subst ha hb hc hd; rfl
-
-private lemma grpKey_bi32 (m0 m1 : Mat3) : grpKey (C2G (bi32 m0 m1)) = fastKey32 m0 m1 := by
-  rw [C2G.grpKey_eq]
-  have hY : Fintype.card Vec2 = 4 := by decide
-  have hX : Fintype.card Vec3 = 8 := by decide
-  have halt : ∀ x y : Vec3, (bi32 m0 m1).alt x y = (dot3 (altRow3 m0 x) y, dot3 (altRow3 m1 x) y) :=
-    fun x y => Prod.ext (xor_evalMat3_eq_dot3 m0 x y) (xor_evalMat3_eq_dot3 m1 x y)
-  have hcX : ∀ x : Vec3, (Finset.univ.filter fun x' : Vec3 => (bi32 m0 m1).alt x x' = XorGrp.zero).card =
-      fiber32 (altRow3 m0 x) (altRow3 m1 x) (false, false) := fun x => by
-    simp_rw [halt]; exact card_dot3_pair _ _ (false, false)
-  have hsqX : ∀ v : Vec2, (Finset.univ.filter fun x : Vec3 => (bi32 m0 m1).toFun x x = v).card =
-      allVec3.countP fun x => (evalMat3 m0 x x == v.1) && (evalMat3 m1 x x == v.2) := fun v => by
-    rw [list_countP_eq_filter_card _ nodup_allVec3, toFinset_allVec3]
-    congr 1; ext x; simp only [Finset.mem_filter, Finset.mem_univ, true_and, bi32, Prod.ext_iff,
-      Bool.and_eq_true, beq_iff_eq]
-  have hwX : ∀ v : Vec2, (Finset.univ.filter fun p : Vec3 × Vec3 => (bi32 m0 m1).alt p.1 p.2 = v).card =
-      (allVec3.map fun x => fiber32 (altRow3 m0 x) (altRow3 m1 x) v).sum := fun v => by
-    rw [Finset.card_filter, Fintype.sum_prod_type, list_sum_eq_finset_sum _ nodup_allVec3, toFinset_allVec3]
-    refine Finset.sum_congr rfl fun x _ => ?_
-    rw [← Finset.card_filter]; simp_rw [halt]; exact card_dot3_pair _ _ v
-  dsimp only [fastKey32]
-  apply packKey_congr
-  · rw [hY, hX]; congr 1
-    rw [list_countP_eq_filter_card _ nodup_allVec3, toFinset_allVec3]
-    congr 1; ext x; simp only [Finset.mem_filter, Finset.mem_univ, true_and, hcX, beq_iff_eq]
-  · rw [hY]; exact congrArg (4 * ·) (hsqX (false, false))
-  · rw [hY]; congr 1
-    rw [list_sum_eq_finset_sum _ nodup_allVec3, toFinset_allVec3, Finset.sum_filter]
-    refine Finset.sum_congr rfl fun x _ => ?_
-    rw [hcX x]; simp only [bi32, XorGrp.zero, Prod.ext_iff, Bool.and_eq_true, beq_iff_eq]
-  · rw [hY, list_sum_eq_finset_sum _ nodup_allVec2NZ, toFinset_allVec2NZ]
-    refine Finset.sum_congr rfl fun v _ => ?_
-    rw [hsqX v, hwX v]
 
 private lemma grpKey_bi33 (m0 m1 m2 : Mat3) : grpKey (C2G (bi33 m0 m1 m2)) = fastKey33 m0 m1 m2 := by
   rw [C2G.grpKey_eq]
@@ -1320,99 +1213,6 @@ private lemma add_le_g_of_exp4_split {α β : Type*} (n : ℕ)
     _ = ((q1 ∪ q2 : Finset (Quotient grpSetoid)) : Set (Quotient grpSetoid)).ncard :=
         (Set.ncard_coe_finset _).symm
     _ ≤ g n := Set.ncard_le_ncard hsub (classes_finite n)
-
-private def w32_0 : Mat3 × Mat3 := ((Mat3.mk true true false true false false), (Mat3.mk false true true false false true))
-private def w32_1 : Mat3 × Mat3 := ((Mat3.mk false true false false false false), (Mat3.mk true false true true true true))
-private def w32_2 : Mat3 × Mat3 := ((Mat3.mk false false true true false false), (Mat3.mk true true false false true false))
-private def w32_3 : Mat3 × Mat3 := ((Mat3.mk false true false false false false), (Mat3.mk true false true false false true))
-private def w32_4 : Mat3 × Mat3 := ((Mat3.mk false true false false false false), (Mat3.mk true false true false true true))
-private def w32_5 : Mat3 × Mat3 := ((Mat3.mk false true false false false false), (Mat3.mk false false true true false false))
-private def w32_6 : Mat3 × Mat3 := ((Mat3.mk false true false false false false), (Mat3.mk false false true false true false))
-private def w32_7 : Mat3 × Mat3 := ((Mat3.mk false true false false false false), (Mat3.mk false false true false true true))
-private def w32_8 : Mat3 × Mat3 := ((Mat3.mk false true false false false false), (Mat3.mk false false true false false false))
-private def w32_9 : Mat3 × Mat3 := ((Mat3.mk true false false false false false), (Mat3.mk false false false true true true))
-private def w32_10 : Mat3 × Mat3 := ((Mat3.mk true false false false false false), (Mat3.mk false false true true false false))
-private def w32_11 : Mat3 × Mat3 := ((Mat3.mk false false false false false false), (Mat3.mk true true false true false false))
-private def w32_12 : Mat3 × Mat3 := ((Mat3.mk true false false false false false), (Mat3.mk false true false true false false))
-private def w32_13 : Mat3 × Mat3 := ((Mat3.mk true false false false false false), (Mat3.mk false false false false true false))
-private def w32_14 : Mat3 × Mat3 := ((Mat3.mk false false false false false false), (Mat3.mk false false true true false false))
-private def w32_15 : Mat3 × Mat3 := ((Mat3.mk true false false false false false), (Mat3.mk false true false false false false))
-private def w32_16 : Mat3 × Mat3 := ((Mat3.mk false false false false false false), (Mat3.mk false true false false false false))
-private def w32_17 : Mat3 × Mat3 := ((Mat3.mk true false false false false false), (Mat3.mk false false false true false false))
-private def w32_18 : Mat3 × Mat3 := ((Mat3.mk false false false false false false), (Mat3.mk true false false false false false))
-private def w32_19 : Mat3 × Mat3 := ((Mat3.mk false false false false false false), (Mat3.mk false false false false false false))
-private lemma wk32_0 : fastKey32 w32_0.1 w32_0.2 = 80801310721422810281 := rfl
-private lemma wk32_1 : fastKey32 w32_1.1 w32_1.2 = 80801310721965210060 := rfl
-private lemma wk32_2 : fastKey32 w32_2.1 w32_2.2 = 81601331200830451081 := rfl
-private lemma wk32_3 : fastKey32 w32_3.1 w32_3.2 = 81601474560364244656 := rfl
-private lemma wk32_4 : fastKey32 w32_4.1 w32_4.2 = 82401351682138437078 := rfl
-private lemma wk32_5 : fastKey32 w32_5.1 w32_5.2 = 82401495042138437078 := rfl
-private lemma wk32_6 : fastKey32 w32_6.1 w32_6.2 = 83201515520560823111 := rfl
-private lemma wk32_7 : fastKey32 w32_7.1 w32_7.2 = 84001392642854063875 := rfl
-private lemma wk32_8 : fastKey32 w32_8.1 w32_8.2 = 84001822722854063875 := rfl
-private lemma wk32_9 : fastKey32 w32_9.1 w32_9.2 = 160801310721778883182 := rfl
-private lemma wk32_10 : fastKey32 w32_10.1 w32_10.2 = 161601474561451784253 := rfl
-private lemma wk32_11 : fastKey32 w32_11.1 w32_11.2 = 161602621440453412469 := rfl
-private lemma wk32_12 : fastKey32 w32_12.1 w32_12.2 = 161602621440958719861 := rfl
-private lemma wk32_13 : fastKey32 w32_13.1 w32_13.2 = 162401638401518316019 := rfl
-private lemma wk32_14 : fastKey32 w32_14.1 w32_14.2 = 163201802240082504046 := rfl
-private lemma wk32_15 : fastKey32 w32_15.1 w32_15.2 = 163202949121219391313 := rfl
-private lemma wk32_16 : fastKey32 w32_16.1 w32_16.2 = 164803276800289459565 := rfl
-private lemma wk32_17 : fastKey32 w32_17.1 w32_17.2 = 641602621441743487032 := rfl
-private lemma wk32_18 : fastKey32 w32_18.1 w32_18.2 = 643205242880669260296 := rfl
-private lemma wk32_19 : fastKey32 w32_19.1 w32_19.2 = 646410485760000000000 := rfl
-private def wits32 : List (Mat3 × Mat3) := [w32_0, w32_1, w32_2, w32_3, w32_4, w32_5, w32_6, w32_7, w32_8, w32_9, w32_10, w32_11, w32_12, w32_13, w32_14, w32_15, w32_16, w32_17, w32_18, w32_19]
-
-private lemma wits32_strict : isStrictInc (wits32.map fun p => fastKey32 p.1 p.2) = true := by
-  have hm : (wits32.map fun p => fastKey32 p.1 p.2) = [80801310721422810281, 80801310721965210060, 81601331200830451081, 81601474560364244656, 82401351682138437078, 82401495042138437078, 83201515520560823111, 84001392642854063875, 84001822722854063875, 160801310721778883182, 161601474561451784253, 161602621440453412469, 161602621440958719861, 162401638401518316019, 163201802240082504046, 163202949121219391313, 164803276800289459565, 641602621441743487032, 643205242880669260296, 646410485760000000000] := by
-    simp only [wits32, List.map_cons, List.map_nil, wk32_0, wk32_1, wk32_2, wk32_3, wk32_4, wk32_5, wk32_6, wk32_7, wk32_8, wk32_9, wk32_10, wk32_11, wk32_12, wk32_13, wk32_14, wk32_15, wk32_16, wk32_17, wk32_18, wk32_19]
-  rw [hm]; rfl
-
-private lemma g_32_ge_24 : 24 ≤ g 32 := by
-  let ab32 : List FiniteGrp.{0} := [
-    FiniteGrp.of (Multiplicative (ZMod 32)),
-    FiniteGrp.of (Multiplicative (ZMod 16) × Multiplicative (ZMod 2)),
-    FiniteGrp.of (Multiplicative (ZMod 8) × Multiplicative (ZMod 4)),
-    FiniteGrp.of (Multiplicative (ZMod 8) × Multiplicative (ZMod 2) × Multiplicative (ZMod 2))
-  ]
-  have h := add_le_g_of_exp4_split 32
-    wits32 (fun p => FiniteGrp.of (C2G (bi32 p.1 p.2)))
-    (fun p _ => by
-      change Nat.card (C2G (bi32 p.1 p.2)) = 32
-      rw [Nat.card_eq_fintype_card, C2G.card]; decide)
-    (fun p _ x => C2G.pow_four_eq_one (bi32 p.1 p.2) x)
-    (by
-      have heq : (wits32.map fun p => grpKey (FiniteGrp.of (C2G (bi32 p.1 p.2)))) =
-          wits32.map (fun p => fastKey32 p.1 p.2) :=
-        List.map_congr_left fun p _ => grpKey_bi32 p.1 p.2
-      rw [heq]; exact nodup_of_isStrictInc wits32_strict)
-    ab32 id
-    (fun G hG => by
-      simp only [ab32, List.mem_cons, List.not_mem_nil, or_false] at hG
-      rcases hG with rfl | rfl | rfl | rfl <;>
-        simp only [id_eq, natCard_of, Fintype.card_prod, card_mult_zmod])
-    (fun G hG => by
-      simp only [ab32, List.mem_cons, List.not_mem_nil, or_false] at hG
-      rcases hG with rfl | rfl | rfl | rfl
-      · change powCard (Multiplicative (ZMod 32)) 4 < 32
-        rw [powCard_mult_zmod]; decide
-      · change powCard (Multiplicative (ZMod 16) × Multiplicative (ZMod 2)) 4 < 32
-        simp only [powCard_prod, powCard_mult_zmod]; decide
-      · change powCard (Multiplicative (ZMod 8) × Multiplicative (ZMod 4)) 4 < 32
-        simp only [powCard_prod, powCard_mult_zmod]; decide
-      · change powCard (Multiplicative (ZMod 8) × Multiplicative (ZMod 2) × Multiplicative (ZMod 2)) 4 < 32
-        simp only [powCard_prod, powCard_mult_zmod]; decide)
-    ⟨fun G => (powCard G 2 * 100 + powCard G 4) * 100 + powCard G 8,
-     fun G H ⟨e⟩ => by dsimp only; rw [powCard_congr e 2, powCard_congr e 4, powCard_congr e 8],
-     by
-       change [
-         (powCard (Multiplicative (ZMod 32)) 2 * 100 + powCard (Multiplicative (ZMod 32)) 4) * 100 + powCard (Multiplicative (ZMod 32)) 8,
-         (powCard (Multiplicative (ZMod 16) × Multiplicative (ZMod 2)) 2 * 100 + powCard (Multiplicative (ZMod 16) × Multiplicative (ZMod 2)) 4) * 100 + powCard (Multiplicative (ZMod 16) × Multiplicative (ZMod 2)) 8,
-         (powCard (Multiplicative (ZMod 8) × Multiplicative (ZMod 4)) 2 * 100 + powCard (Multiplicative (ZMod 8) × Multiplicative (ZMod 4)) 4) * 100 + powCard (Multiplicative (ZMod 8) × Multiplicative (ZMod 4)) 8,
-         (powCard (Multiplicative (ZMod 8) × Multiplicative (ZMod 2) × Multiplicative (ZMod 2)) 2 * 100 + powCard (Multiplicative (ZMod 8) × Multiplicative (ZMod 2) × Multiplicative (ZMod 2)) 4) * 100 + powCard (Multiplicative (ZMod 8) × Multiplicative (ZMod 2) × Multiplicative (ZMod 2)) 8
-       ].Nodup
-       simp only [powCard_prod, powCard_mult_zmod]; decide⟩
-  exact le_trans (by decide) h
 
 private inductive Wit64
   | m42 (m0 m1 : Mat4)
@@ -1988,58 +1788,6 @@ theorem sharp_parameter_lower {d s : ℕ} (hs : s ≤ d) :
   change _ ≤ _ * Nat.card (Fin d → Fin d → ZMod 2) at h
   simpa only [Nat.card_fun, Nat.card_fin, Nat.card_zmod, ← pow_mul] using h
 
-private theorem converted_bound (m d s : ℕ) (hs : s ≤ d) (horder : d + s = m)
-    (hexp : 2 * m ^ 3 + (d * d) * 27 ≤ (s * (d * (d - 1) / 2 + d - s)) * 27 + 12 * m ^ 2) :
-    2 ^ (2 * m ^ 3) ≤ Erdos1160.g (2 ^ m) ^ 27 * 2 ^ (12 * m ^ 2) := by
-  have count := Nat.pow_le_pow_left (sharp_parameter_lower hs) 27
-  rw [Nat.mul_pow, ← Nat.pow_mul, ← Nat.pow_mul, horder] at count
-  apply Nat.le_of_mul_le_mul_right (c := 2 ^ ((d * d) * 27)) _ (Nat.pow_pos (by decide))
-  calc
-    2 ^ (2 * m ^ 3) * 2 ^ ((d * d) * 27) = 2 ^ (2 * m ^ 3 + (d * d) * 27) := (pow_add _ _ _).symm
-    _ ≤ 2 ^ ((s * (d * (d - 1) / 2 + d - s)) * 27 + 12 * m ^ 2) := Nat.pow_le_pow_right (by decide) hexp
-    _ = _ := pow_add _ _ _
-    _ ≤ (Erdos1160.g (2 ^ m) ^ 27 * 2 ^ ((d * d) * 27)) * 2 ^ (12 * m ^ 2) :=
-      Nat.mul_le_mul_right _ count
-    _ = _ := Nat.mul_right_comm _ _ _
-
-private theorem triangle_even (u : ℕ) :
-    (2 * u) * (2 * u - 1) / 2 = u * (2 * u - 1) := by
-  rw [Nat.mul_assoc, Nat.mul_div_cancel_left _ (by decide)]
-
-private theorem triangle_odd (u : ℕ) :
-    (2 * u + 1) * (2 * u + 1 - 1) / 2 = (2 * u + 1) * u := by
-  have h : 2 * u + 1 - 1 = 2 * u := by omega
-  rw [h, show (2 * u + 1) * (2 * u) = (2 * u + 1) * u * 2 by ring, Nat.mul_div_cancel _ (by decide)]
-
-/-- The sharp cubic and quadratic terms of Higman's lower bound, with all denominators
-cleared and a single estimate valid in each of the three residue classes. -/
-theorem higman_lower_all (m : ℕ) (hm : 3 ≤ m) :
-    2 ^ (2 * m ^ 3) ≤ Erdos1160.g (2 ^ m) ^ 27 * 2 ^ (12 * m ^ 2) := by
-  let k := m / 3 - 1
-  have cases_m : m = 3 * (k + 1) ∨ m = 3 * (k + 1) + 1 ∨ m = 3 * (k + 1) + 2 := by
-    dsimp [k]
-    omega
-  have even_pred : 2 * (k + 1) - 1 = 2 * k + 1 := by omega
-  rcases cases_m with h | h | h
-  · apply converted_bound m (2 * (k + 1)) (k + 1) (by omega) (by omega)
-    rw [h, triangle_even, even_pred]
-    have sub_id : (k + 1) * (2 * k + 1) + 2 * (k + 1) - (k + 1) = (k + 1) * (2 * k + 1) + (k + 1) := by omega
-    rw [sub_id]
-    exact le_of_eq (by ring)
-  · apply converted_bound m (2 * (k + 1)) (k + 2) (by omega) (by omega)
-    rw [h, triangle_even, even_pred]
-    have sub_id : (k + 1) * (2 * k + 1) + 2 * (k + 1) - (k + 2) = (k + 1) * (2 * k + 1) + k := by omega
-    rw [sub_id]
-    apply Nat.le.intro (k := 27 * k + 10)
-    ring
-  · apply converted_bound m (2 * (k + 1) + 1) (k + 2) (by omega) (by omega)
-    rw [h, triangle_odd]
-    have sub_id : (2 * (k + 1) + 1) * (k + 1) + (2 * (k + 1) + 1) - (k + 2) =
-        (2 * (k + 1) + 1) * (k + 1) + (k + 1) := by omega
-    rw [sub_id]
-    apply Nat.le.intro (k := 18 * k + 23)
-    ring
-
 end Erdos1160Growth.SharpFamily
 
 namespace OMA.PC
@@ -2330,7 +2078,6 @@ theorem nf_split [Fact p.Prime] (d : PCData p n G) {k : ℕ} (hk : k < n) (e : F
     nf d e = d.a k ^ (e ⟨k, hk⟩ : ℕ) * nf d (Function.update e ⟨k, hk⟩ 0) :=
   nf_split' d hk e he
 
-
 /-- Coordinates: the inverse of `nf`. -/
 noncomputable def coord [Fact p.Prime] [Finite G] (d : PCData p n G) : G → (Fin n → Fin p) :=
   (Equiv.ofBijective _ (nf_bijective d)).symm
@@ -2351,7 +2098,6 @@ def T (p n : ℕ) [Fact p.Prime] : Set (Code p n) :=
        (∀ i j t : Fin n, (¬ i < j ∨ t.val ≤ j.val) → c.2 i j t = 0)}
 
 /-! ## M3: rigidity -/
-
 
 section RigidHelpers
 
@@ -2409,7 +2155,6 @@ theorem decomp [Fact p.Prime] [Finite G] (d : PCData p n G) {k : ℕ} (hk : k < 
     exact hz i (by omega)
   · rw [← nf_update d hk _ hz _ (coord d x ⟨k, hk⟩).isLt, Function.update_idem]
     simp [nf_coord]
-
 
 theorem conj_mem' (d : PCData p n G) (m : ℕ) {x : G} (hx : x ∈ d.S m) (g : G) :
     g⁻¹ * x * g ∈ d.S m := by
@@ -2562,7 +2307,6 @@ theorem rigid [Fact p.Prime] [Finite G] [Finite H] (dG : PCData p n G) (dH : PCD
   have hbij : Function.Bijective (phi dG dH) :=
     (nf_bijective dH).comp (Equiv.ofBijective _ (nf_bijective dG)).symm.bijective
   exact ⟨MulEquiv.ofBijective (⟨phi dG dH, hmul⟩ : G →ₙ* H) hbij⟩
-
 
 /-! ## M4: counting -/
 
@@ -2805,18 +2549,6 @@ private lemma g_le_of_surj {n : ℕ} {α : Type*} [Finite α] (f : α → Finite
   rw [← c₁.property.choose_spec.2, ← c₂.property.choose_spec.2,
     mk_eq_of_mulEquiv e₁, mk_eq_of_mulEquiv e₂]
   exact congrArg (fun a => Quotient.mk (isIsomorphicSetoid FiniteGrp.{0}) (f a)) h
-
-private lemma le_g_of_inj {n : ℕ} {α : Type*} [Fintype α] (f : α → FiniteGrp.{0})
-    (hcard : ∀ a : α, Nat.card (f a) = n)
-    (hinj : ∀ a b : α, Nonempty (f a ≃* f b) → a = b) :
-    Fintype.card α ≤ g n := by
-  change Fintype.card α ≤ (classes n).ncard
-  rw [← Nat.card_coe_set_eq, ← Nat.card_eq_fintype_card]
-  have : Finite ↥(classes n) := (classes_finite n).to_subtype
-  let emb : α → classes n := fun a =>
-    ⟨Quotient.mk (isIsomorphicSetoid FiniteGrp.{0}) (f a), f a, hcard a, rfl⟩
-  refine Nat.card_le_card_of_injective emb fun a b h => hinj a b ?_
-  exact mulEquiv_of_mk_eq (congrArg Subtype.val h)
 
 /-! ## Section 2: Semidirect product `ZMod p ⋊_φ P` -/
 
@@ -3200,7 +2932,6 @@ private lemma pc_two_pow (a : ℕ) : g (2 ^ a) ^ 6 * 2 ^ a ≤ 2 ^ (a ^ 3) := by
     _ = 2 ^ (a ^ 3) := by
         rw [← pow_mul, ← pow_add, mul_comm, OMA.PC.choose_arith]
 
-
 private lemma zmod2_cases (b : ZMod 2) : b = 0 ∨ b = 1 := by
   fin_cases b
   · exact Or.inl rfl
@@ -3267,25 +2998,6 @@ private instance instFintypeDihGrp (n : ℕ) [NeZero n] : Fintype (DihGrp n) :=
 
 private lemma card_dihGrp (n : ℕ) [NeZero n] : Nat.card (DihGrp n) = 2 * n := by
   rw [Nat.card_congr (dihEquivProd n), Nat.card_prod, Nat.card_zmod, Nat.card_zmod, mul_comm]
-
-private lemma dih_rot_pow {n : ℕ} (a : ZMod n) (k : ℕ) :
-    (⟨a, 0⟩ : DihGrp n) ^ k = ⟨k • a, 0⟩ := by
-  induction k with
-  | zero => apply DihGrp.ext <;> simp; rfl; rfl
-  | succ k ih =>
-    rw [pow_succ, ih]
-    apply DihGrp.ext
-    · change k • a + (if (0 : ZMod 2) = 0 then a else -a) = (k + 1) • a
-      simp only [↓reduceIte, nsmul_eq_mul, Nat.cast_add, Nat.cast_one]
-      ring
-    · change (0 : ZMod 2) + 0 = 0; decide
-
-private lemma dih_refl_sq {n : ℕ} (a : ZMod n) : (⟨a, 1⟩ : DihGrp n) ^ 2 = 1 := by
-  rw [sq]
-  apply DihGrp.ext
-  · change a + (if (1 : ZMod 2) = 0 then a else -a) = 0; simp
-  · change (1 : ZMod 2) + 1 = 0; decide
-
 
 /-! ## Section 7: Classification of groups of order 8 and `g (8 * p) ≤ 28` for `p ∈ {11, 13}` -/
 
@@ -3757,7 +3469,6 @@ private lemma classify_order_8 (P : Type) [Group P] [Finite P] (hP : Nat.card P 
           have hbij := (Fintype.bijective_iff_injective_and_card f).mpr
             ⟨hinj, by rw [← Nat.card_eq_fintype_card, card_q8Grp, hPf]⟩
           exact ⟨(MulEquiv.ofBijective f hbij).symm⟩
-
 
 /-! ## Section 8: `8 ≤ g 16`, `g 8 ≤ 5`, `g 16 ≤ 124`, and `g (2^a * p) ≤ g (2^(m-1))` -/
 

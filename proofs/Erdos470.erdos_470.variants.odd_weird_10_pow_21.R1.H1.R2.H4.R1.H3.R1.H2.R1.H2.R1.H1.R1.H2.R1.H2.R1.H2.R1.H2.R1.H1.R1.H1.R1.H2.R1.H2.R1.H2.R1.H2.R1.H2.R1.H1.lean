@@ -1,7 +1,10 @@
 import OMAReductions.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_H1_R2_H4_R1_H3_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H2_R1_H2_R1_H1_R1_H1_R1_H2_R1_H2_R1_H2_R1_H2_R1_H2_R1
+set_option maxHeartbeats 0 in
+section
+set_option maxRecDepth 200000 in
+section
 
 -- Step Erdos470.erdos_470.variants.odd_weird_10_pow_21.R1.H1.R2.H4.R1.H3.R1.H2.R1.H2.R1.H1.R1.H2.R1.H2.R1.H2.R1.H2.R1.H1.R1.H1.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H1: hypothesis H1 of reduction Erdos470.erdos_470.variants.odd_weird_10_pow_21.R1.H1.R2.H4.R1.H3.R1.H2.R1.H2.R1.H1.R1.H2.R1.H2.R1.H2.R1.H2.R1.H1.R1.H1.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1
--- Credit: @survexman
 
 /-!
 Join `closed(…,85,6) → closed(…,81,6)`: only the first new prime `q₁ = 83` is not covered by the
@@ -14,7 +17,6 @@ hypothesis, so `n = D·83^a·q₂^a₂⋯q₆^a₆ < 10²¹` with `D = 3·5·13�
   `walk_ok`, ~31k nodes split per `q₂`).
 * square factor: size forces `q₅ ≤ 299`, so `σ(P)/P ≥ (84/83)(300/299)⁴ > 5283330/5160960`.
 Infrastructure (subset-sum certifier, lifting lemmas) from bdolan02's box proofs as reused in
-@survexman's reduction `…R1.H1.R1` and its leaf PRs #314403/#314448.
 -/
 
 namespace E470Q83
@@ -47,44 +49,6 @@ private lemma sigmaPE_succ_eq_u2 (p e : ℕ) :
     rw [ih]
     have hpow : p * p ^ (e + 1) = p ^ (e + 2) := by rw [← pow_succ']
     rw [mul_add, hpow]; ring
-private lemma sigmaPE_mul_sub_add_one_u2 {p : ℕ} (hp : 1 ≤ p) (e : ℕ) :
-    sigmaPE_u2 p e * (p - 1) + 1 = p ^ (e + 1) := by
-  induction e with
-  | zero => simp [sigmaPE_u2]; omega
-  | succ e ih =>
-    simp only [sigmaPE_u2]
-    have h1 : (sigmaPE_u2 p e + p ^ (e + 1)) * (p - 1) + 1 =
-        (sigmaPE_u2 p e * (p - 1) + 1) + p ^ (e + 1) * (p - 1) := by ring
-    rw [h1, ih]
-    have h2 : p ^ (e + 1) + p ^ (e + 1) * (p - 1) = p ^ (e + 1) * (1 + (p - 1)) := by ring
-    rw [h2, show 1 + (p - 1) = p by omega, ← pow_succ]
-private lemma sigmaPE_mul_sub_lt_u2 {p : ℕ} (hp : 1 ≤ p) (e : ℕ) :
-    sigmaPE_u2 p e * (p - 1) < p * p ^ e := by
-  have h := sigmaPE_mul_sub_add_one_u2 hp e
-  rw [pow_succ'] at h
-  omega
-private lemma sigmaPE_mul_sub_lt_of_le_u2 {p b : ℕ} (hb : 2 ≤ b) (hbp : b ≤ p) (e : ℕ) :
-    sigmaPE_u2 p e * (b - 1) < p ^ e * b := by
-  have hp1 : 1 ≤ p := by omega
-  have h1 : sigmaPE_u2 p e * (p - 1) < p * p ^ e := sigmaPE_mul_sub_lt_u2 hp1 e
-  have h2 : (b - 1) * p ≤ b * (p - 1) := by
-    have ha : (b - 1) * p + p = b * p := by
-      have : b - 1 + 1 = b := by omega
-      calc (b - 1) * p + p = (b - 1 + 1) * p := by ring
-        _ = b * p := by rw [this]
-    have hc : b * (p - 1) + b = b * p := by
-      have : p - 1 + 1 = p := by omega
-      calc b * (p - 1) + b = b * (p - 1 + 1) := by ring
-        _ = b * p := by rw [this]
-    omega
-  have h3 : (sigmaPE_u2 p e * (b - 1)) * p < (p ^ e * b) * p := by
-    calc (sigmaPE_u2 p e * (b - 1)) * p
-        = sigmaPE_u2 p e * ((b - 1) * p) := by ring
-      _ ≤ sigmaPE_u2 p e * (b * (p - 1)) := Nat.mul_le_mul_left _ h2
-      _ = b * (sigmaPE_u2 p e * (p - 1)) := by ring
-      _ < b * (p * p ^ e) := Nat.mul_lt_mul_of_pos_left h1 (by omega)
-      _ = (p ^ e * b) * p := by ring
-  exact Nat.lt_of_mul_lt_mul_right h3
 private lemma sum_divisors_mul_coprime_u2 {a b : ℕ} (h : Nat.Coprime a b) :
     ∑ d ∈ (a * b).divisors, d = (∑ d ∈ a.divisors, d) * (∑ d ∈ b.divisors, d) := by
   have h1 : (ArithmeticFunction.sigma 1) (a * b) =
@@ -225,17 +189,6 @@ private lemma validIvs_subsetSumIvs_u2 : ∀ (l : List ℕ), l.Nodup → ValidIv
     have ih := validIvs_subsetSumIvs_u2 xs hnd'
     have hstep := validIvs_stepIvs_u2 hnot ih
     simpa [subsetSumIvs_u2, List.toFinset_cons] using hstep
-private def nodupBool_u2 : List ℕ → Bool
-  | [] => true
-  | x :: xs => !(xs.contains x) && nodupBool_u2 xs
-private lemma nodup_of_nodupBool_u2 : ∀ {l : List ℕ}, nodupBool_u2 l = true → l.Nodup
-  | [], _ => List.nodup_nil
-  | x :: xs, h => by
-    simp only [nodupBool_u2, Bool.and_eq_true, Bool.not_eq_true'] at h
-    refine List.nodup_cons.mpr ⟨?_, nodup_of_nodupBool_u2 h.2⟩
-    intro hmem
-    have : xs.contains x = true := List.contains_iff_mem.mpr hmem
-    rw [h.1] at this; cases this
 /- ### Part 4: Symmetric multiplicative prime-power lifting & complement pseudoperfectness -/
 private lemma cover_mul_prime_pow_sym_u2 {A : Finset ℕ} {L p : ℕ}
     (hL : 0 < L) (hp : 2 ≤ p)
@@ -365,12 +318,6 @@ private lemma not_dvd_pp {q : ℕ} (hq : q.Prime) :
       have := (Nat.prime_dvd_prime_iff_eq hq hp.1).mp (hq.dvd_of_dvd_pow h1)
       exact hp.2 this.symm
     · exact not_dvd_pp hq t (fun x hx => hl x (List.mem_cons_of_mem _ hx)) h1
-private lemma pp_odd : ∀ l : List (ℕ × ℕ), (∀ x ∈ l, x.1 % 2 = 1) → pp l % 2 = 1
-  | [], _ => by simp [pp]
-  | (p, e) :: t, h => by
-    rw [pp_cons, Nat.mul_mod, Nat.pow_mod, h _ (List.mem_cons_self ..),
-      pp_odd t (fun x hx => h x (List.mem_cons_of_mem _ hx))]
-    simp
 private lemma pp_ge : ∀ l : List (ℕ × ℕ), (∀ x ∈ l, 85 ≤ x.1 ∧ 0 < x.2) → 85 ^ l.length ≤ pp l
   | [], _ => by simp [pp]
   | (p, e) :: t, h => by
@@ -486,8 +433,6 @@ private def chk (l : List ℕ) : Bool :=
   descB l && l.all (fun x => decide (2641665 % x = 0) && decide (x < 2641665)) &&
   decide (l.sum + 2641665 = 5160960) &&
   (subsetSumIvs_u2 l).any (fun iv => decide (iv.1 ≤ 31) && decide (l.sum - 31 ≤ iv.2))
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 200000 in
 private theorem cD : chk certL = true := by decide +kernel
 private lemma pp_base : pp baseFs = 2641665 := by decide
 private lemma ps_base : ps baseFs = 5160960 := by decide
@@ -1002,7 +947,7 @@ lemma smallF_dvd {q : ℕ} (h : smallF q = true) : ∃ p, 2 ≤ p ∧ p ≤ 31 �
   rcases h with (((((((((h|h)|h)|h)|h)|h)|h)|h)|h)|h)|h <;>
     exact ⟨_, by norm_num, by norm_num, Nat.dvd_of_mod_eq_zero (Nat.eq_of_beq_eq_true h)⟩
 
-lemma skip_false {q : ℕ} (hq : q.Prime) (h99 : 85 ≤ q) : skip q = false := by
+lemma skip_false {q : ℕ} (hq : q.Prime) (h99 : 85 ≤ q := by omega) : skip q = false := by
   unfold skip
   by_cases hlt : q < 1024
   · have hm : (MASK >>> q) % 2 ≠ 0 := by
@@ -1060,7 +1005,7 @@ theorem walk_ok : ∀ (rs : List ℕ) (A Q lo : ℕ), (∀ r ∈ rs, r.Prime ∧
           have hi0 : 0 < i := by have := start_ge A Q lo; omega
           exact stopQ_false (x :: y :: z :: r) hi0 hall
             (fun t ht => hix.trans (hxmin t ht)) hlt heq)
-      simp only [skip_false hx.1 (by omega), Bool.false_or] at hacc
+      simp only [skip_false hx.1, Bool.false_or] at hacc
       refine ih (A*(x+1)) (Q*x) (x+2) ?_ hpw'.2 (by omega) ?_ hacc heq'
       · intro t ht
         have htp := hpr t (List.mem_cons_of_mem _ ht)
@@ -1086,8 +1031,8 @@ lemma cert_of_walk {m A Q lo : ℕ} (h99 : 85 ≤ lo) (hw : walk m A Q lo = true
   subst hl
   exact walk_ok rs A Q lo hp hpw h99 hlt hw
 
-lemma cert_step {m A Q lo E : ℕ} (h99 : 85 ≤ lo) (hE0 : 0 < E) (hE : stopQ (m+1) A Q E = true)
-    (h : ∀ x, lo ≤ x → x < E → x.Prime → Cert m (A*(x+1)) (Q*x) (x+2)) :
+lemma cert_step {m A Q lo E : ℕ} (hE : stopQ (m+1) A Q E = true)
+    (h : ∀ x, lo ≤ x → x < E → x.Prime → Cert m (A*(x+1)) (Q*x) (x+2)) (h99 : 85 ≤ lo := by norm_num) (hE0 : 0 < E := by norm_num) :
     Cert (m+1) A Q lo := by
   intro rs hl hp hpw hlt heq
   rcases rs with _ | ⟨x, rest⟩
@@ -1137,428 +1082,329 @@ lemma seg_hit {acc : ℕ → Bool} {f lo hi x : ℕ} (h : segRun acc f lo hi = t
     · exact h.1
     · exact ih h.2 (by omega) (by omega)
 
-lemma cert_seg {m A Q lo hi f : ℕ} (h99 : 85 ≤ lo) (hlo : lo % 2 = 1)
-    (h : segRun (fun x => skip x || walk m (A*(x+1)) (Q*x) (x+2)) f lo hi = true) :
+lemma cert_seg {m A Q lo hi f : ℕ}
+    (h : segRun (fun x => skip x || walk m (A*(x+1)) (Q*x) (x+2)) f lo hi = true) (h99 : 85 ≤ lo := by norm_num) (hlo : lo % 2 = 1 := by norm_num) :
     ∀ x, lo ≤ x → x < hi → x.Prime → Cert m (A*(x+1)) (Q*x) (x+2) := by
   intro x h1 h2 hp
   have hxo := Nat.odd_iff.mp (odd_of_prime99 hp (by omega))
   have := seg_hit h h1 h2 (by omega)
-  simp only [skip_false hp (by omega), Bool.false_or] at this
+  simp only [skip_false hp, Bool.false_or] at this
   exact cert_of_walk (by omega) this
 
-lemma range_union {P : ℕ → Prop} {a b c : ℕ}
-    (h1 : ∀ x, a ≤ x → x < b → x.Prime → P x) (h2 : ∀ x, b ≤ x → x < c → x.Prime → P x) :
-    ∀ x, a ≤ x → x < c → x.Prime → P x := by
-  intro x ha hc hp
-  by_cases hb : x < b
-  · exact h1 x ha hb hp
-  · exact h2 x (by omega) hc hp
-
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_89_0 : PLift (segRun (fun x => skip x || walk 3 (7560*(x+1)) (7387*x) (x+2)) 195 91 477 = true) := ⟨by decide +kernel⟩
 
 theorem c4_89 : Cert 4 7560 7387 91 :=
-  cert_step (m := 3) (by norm_num) (by norm_num)
+  cert_step (m := 3)
     (by decide +kernel : stopQ 4 7560 7387 477 = true)
-    (cert_seg (by norm_num) (by norm_num) seg_89_0.down)
+    (cert_seg seg_89_0.down)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_97_0 : PLift (segRun (fun x => skip x || walk 3 (8232*(x+1)) (8051*x) (x+2)) 186 99 467 = true) := ⟨by decide +kernel⟩
 
 theorem c4_97 : Cert 4 8232 8051 99 :=
-  cert_step (m := 3) (by norm_num) (by norm_num)
+  cert_step (m := 3)
     (by decide +kernel : stopQ 4 8232 8051 467 = true)
-    (cert_seg (by norm_num) (by norm_num) seg_97_0.down)
+    (cert_seg seg_97_0.down)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_101_0 : PLift (segRun (fun x => skip x || walk 3 (8568*(x+1)) (8383*x) (x+2)) 181 103 461 = true) := ⟨by decide +kernel⟩
 
 theorem c4_101 : Cert 4 8568 8383 103 :=
-  cert_step (m := 3) (by norm_num) (by norm_num)
+  cert_step (m := 3)
     (by decide +kernel : stopQ 4 8568 8383 461 = true)
-    (cert_seg (by norm_num) (by norm_num) seg_101_0.down)
+    (cert_seg seg_101_0.down)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_103_0 : PLift (segRun (fun x => skip x || walk 3 (8736*(x+1)) (8549*x) (x+2)) 179 105 459 = true) := ⟨by decide +kernel⟩
 
 theorem c4_103 : Cert 4 8736 8549 105 :=
-  cert_step (m := 3) (by norm_num) (by norm_num)
+  cert_step (m := 3)
     (by decide +kernel : stopQ 4 8736 8549 459 = true)
-    (cert_seg (by norm_num) (by norm_num) seg_103_0.down)
+    (cert_seg seg_103_0.down)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_107_0 : PLift (segRun (fun x => skip x || walk 3 (9072*(x+1)) (8881*x) (x+2)) 175 109 455 = true) := ⟨by decide +kernel⟩
 
 theorem c4_107 : Cert 4 9072 8881 109 :=
-  cert_step (m := 3) (by norm_num) (by norm_num)
+  cert_step (m := 3)
     (by decide +kernel : stopQ 4 9072 8881 455 = true)
-    (cert_seg (by norm_num) (by norm_num) seg_107_0.down)
+    (cert_seg seg_107_0.down)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_109_0 : PLift (segRun (fun x => skip x || walk 3 (9240*(x+1)) (9047*x) (x+2)) 173 111 453 = true) := ⟨by decide +kernel⟩
 
 theorem c4_109 : Cert 4 9240 9047 111 :=
-  cert_step (m := 3) (by norm_num) (by norm_num)
+  cert_step (m := 3)
     (by decide +kernel : stopQ 4 9240 9047 453 = true)
-    (cert_seg (by norm_num) (by norm_num) seg_109_0.down)
+    (cert_seg seg_109_0.down)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_113_0 : PLift (segRun (fun x => skip x || walk 3 (9576*(x+1)) (9379*x) (x+2)) 169 115 449 = true) := ⟨by decide +kernel⟩
 
 theorem c4_113 : Cert 4 9576 9379 115 :=
-  cert_step (m := 3) (by norm_num) (by norm_num)
+  cert_step (m := 3)
     (by decide +kernel : stopQ 4 9576 9379 449 = true)
-    (cert_seg (by norm_num) (by norm_num) seg_113_0.down)
+    (cert_seg seg_113_0.down)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_127_0 : PLift (segRun (fun x => skip x || walk 3 (10752*(x+1)) (10541*x) (x+2)) 156 129 437 = true) := ⟨by decide +kernel⟩
 
 theorem c4_127 : Cert 4 10752 10541 129 :=
-  cert_step (m := 3) (by norm_num) (by norm_num)
+  cert_step (m := 3)
     (by decide +kernel : stopQ 4 10752 10541 437 = true)
-    (cert_seg (by norm_num) (by norm_num) seg_127_0.down)
+    (cert_seg seg_127_0.down)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_131_0 : PLift (segRun (fun x => skip x || walk 3 (11088*(x+1)) (10873*x) (x+2)) 152 133 433 = true) := ⟨by decide +kernel⟩
 
 theorem c4_131 : Cert 4 11088 10873 133 :=
-  cert_step (m := 3) (by norm_num) (by norm_num)
+  cert_step (m := 3)
     (by decide +kernel : stopQ 4 11088 10873 433 = true)
-    (cert_seg (by norm_num) (by norm_num) seg_131_0.down)
+    (cert_seg seg_131_0.down)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_137_0 : PLift (segRun (fun x => skip x || walk 3 (11592*(x+1)) (11371*x) (x+2)) 147 139 429 = true) := ⟨by decide +kernel⟩
 
 theorem c4_137 : Cert 4 11592 11371 139 :=
-  cert_step (m := 3) (by norm_num) (by norm_num)
+  cert_step (m := 3)
     (by decide +kernel : stopQ 4 11592 11371 429 = true)
-    (cert_seg (by norm_num) (by norm_num) seg_137_0.down)
+    (cert_seg seg_137_0.down)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_139_0 : PLift (segRun (fun x => skip x || walk 3 (11760*(x+1)) (11537*x) (x+2)) 145 141 427 = true) := ⟨by decide +kernel⟩
 
 theorem c4_139 : Cert 4 11760 11537 141 :=
-  cert_step (m := 3) (by norm_num) (by norm_num)
+  cert_step (m := 3)
     (by decide +kernel : stopQ 4 11760 11537 427 = true)
-    (cert_seg (by norm_num) (by norm_num) seg_139_0.down)
+    (cert_seg seg_139_0.down)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_149_0 : PLift (segRun (fun x => skip x || walk 3 (12600*(x+1)) (12367*x) (x+2)) 136 151 419 = true) := ⟨by decide +kernel⟩
 
 theorem c4_149 : Cert 4 12600 12367 151 :=
-  cert_step (m := 3) (by norm_num) (by norm_num)
+  cert_step (m := 3)
     (by decide +kernel : stopQ 4 12600 12367 419 = true)
-    (cert_seg (by norm_num) (by norm_num) seg_149_0.down)
+    (cert_seg seg_149_0.down)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_151_0 : PLift (segRun (fun x => skip x || walk 3 (12768*(x+1)) (12533*x) (x+2)) 134 153 417 = true) := ⟨by decide +kernel⟩
 
 theorem c4_151 : Cert 4 12768 12533 153 :=
-  cert_step (m := 3) (by norm_num) (by norm_num)
+  cert_step (m := 3)
     (by decide +kernel : stopQ 4 12768 12533 417 = true)
-    (cert_seg (by norm_num) (by norm_num) seg_151_0.down)
+    (cert_seg seg_151_0.down)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_157_0 : PLift (segRun (fun x => skip x || walk 3 (13272*(x+1)) (13031*x) (x+2)) 129 159 413 = true) := ⟨by decide +kernel⟩
 
 theorem c4_157 : Cert 4 13272 13031 159 :=
-  cert_step (m := 3) (by norm_num) (by norm_num)
+  cert_step (m := 3)
     (by decide +kernel : stopQ 4 13272 13031 413 = true)
-    (cert_seg (by norm_num) (by norm_num) seg_157_0.down)
+    (cert_seg seg_157_0.down)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_163_0 : PLift (segRun (fun x => skip x || walk 3 (13776*(x+1)) (13529*x) (x+2)) 124 165 409 = true) := ⟨by decide +kernel⟩
 
 theorem c4_163 : Cert 4 13776 13529 165 :=
-  cert_step (m := 3) (by norm_num) (by norm_num)
+  cert_step (m := 3)
     (by decide +kernel : stopQ 4 13776 13529 409 = true)
-    (cert_seg (by norm_num) (by norm_num) seg_163_0.down)
+    (cert_seg seg_163_0.down)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_167_0 : PLift (segRun (fun x => skip x || walk 3 (14112*(x+1)) (13861*x) (x+2)) 121 169 407 = true) := ⟨by decide +kernel⟩
 
 theorem c4_167 : Cert 4 14112 13861 169 :=
-  cert_step (m := 3) (by norm_num) (by norm_num)
+  cert_step (m := 3)
     (by decide +kernel : stopQ 4 14112 13861 407 = true)
-    (cert_seg (by norm_num) (by norm_num) seg_167_0.down)
+    (cert_seg seg_167_0.down)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_173_0 : PLift (segRun (fun x => skip x || walk 3 (14616*(x+1)) (14359*x) (x+2)) 116 175 403 = true) := ⟨by decide +kernel⟩
 
 theorem c4_173 : Cert 4 14616 14359 175 :=
-  cert_step (m := 3) (by norm_num) (by norm_num)
+  cert_step (m := 3)
     (by decide +kernel : stopQ 4 14616 14359 403 = true)
-    (cert_seg (by norm_num) (by norm_num) seg_173_0.down)
+    (cert_seg seg_173_0.down)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_179_0 : PLift (segRun (fun x => skip x || walk 3 (15120*(x+1)) (14857*x) (x+2)) 112 181 401 = true) := ⟨by decide +kernel⟩
 
 theorem c4_179 : Cert 4 15120 14857 181 :=
-  cert_step (m := 3) (by norm_num) (by norm_num)
+  cert_step (m := 3)
     (by decide +kernel : stopQ 4 15120 14857 401 = true)
-    (cert_seg (by norm_num) (by norm_num) seg_179_0.down)
+    (cert_seg seg_179_0.down)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_181_0 : PLift (segRun (fun x => skip x || walk 3 (15288*(x+1)) (15023*x) (x+2)) 110 183 399 = true) := ⟨by decide +kernel⟩
 
 theorem c4_181 : Cert 4 15288 15023 183 :=
-  cert_step (m := 3) (by norm_num) (by norm_num)
+  cert_step (m := 3)
     (by decide +kernel : stopQ 4 15288 15023 399 = true)
-    (cert_seg (by norm_num) (by norm_num) seg_181_0.down)
+    (cert_seg seg_181_0.down)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_191_0 : PLift (segRun (fun x => skip x || walk 3 (16128*(x+1)) (15853*x) (x+2)) 103 193 395 = true) := ⟨by decide +kernel⟩
 
 theorem c4_191 : Cert 4 16128 15853 193 :=
-  cert_step (m := 3) (by norm_num) (by norm_num)
+  cert_step (m := 3)
     (by decide +kernel : stopQ 4 16128 15853 395 = true)
-    (cert_seg (by norm_num) (by norm_num) seg_191_0.down)
+    (cert_seg seg_191_0.down)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_193_0 : PLift (segRun (fun x => skip x || walk 3 (16296*(x+1)) (16019*x) (x+2)) 101 195 393 = true) := ⟨by decide +kernel⟩
 
 theorem c4_193 : Cert 4 16296 16019 195 :=
-  cert_step (m := 3) (by norm_num) (by norm_num)
+  cert_step (m := 3)
     (by decide +kernel : stopQ 4 16296 16019 393 = true)
-    (cert_seg (by norm_num) (by norm_num) seg_193_0.down)
+    (cert_seg seg_193_0.down)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_197_0 : PLift (segRun (fun x => skip x || walk 3 (16632*(x+1)) (16351*x) (x+2)) 98 199 391 = true) := ⟨by decide +kernel⟩
 
 theorem c4_197 : Cert 4 16632 16351 199 :=
-  cert_step (m := 3) (by norm_num) (by norm_num)
+  cert_step (m := 3)
     (by decide +kernel : stopQ 4 16632 16351 391 = true)
-    (cert_seg (by norm_num) (by norm_num) seg_197_0.down)
+    (cert_seg seg_197_0.down)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_199_0 : PLift (segRun (fun x => skip x || walk 3 (16800*(x+1)) (16517*x) (x+2)) 97 201 391 = true) := ⟨by decide +kernel⟩
 
 theorem c4_199 : Cert 4 16800 16517 201 :=
-  cert_step (m := 3) (by norm_num) (by norm_num)
+  cert_step (m := 3)
     (by decide +kernel : stopQ 4 16800 16517 391 = true)
-    (cert_seg (by norm_num) (by norm_num) seg_199_0.down)
+    (cert_seg seg_199_0.down)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_211_0 : PLift (segRun (fun x => skip x || walk 3 (17808*(x+1)) (17513*x) (x+2)) 88 213 385 = true) := ⟨by decide +kernel⟩
 
 theorem c4_211 : Cert 4 17808 17513 213 :=
-  cert_step (m := 3) (by norm_num) (by norm_num)
+  cert_step (m := 3)
     (by decide +kernel : stopQ 4 17808 17513 385 = true)
-    (cert_seg (by norm_num) (by norm_num) seg_211_0.down)
+    (cert_seg seg_211_0.down)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_223_0 : PLift (segRun (fun x => skip x || walk 3 (18816*(x+1)) (18509*x) (x+2)) 79 225 379 = true) := ⟨by decide +kernel⟩
 
 theorem c4_223 : Cert 4 18816 18509 225 :=
-  cert_step (m := 3) (by norm_num) (by norm_num)
+  cert_step (m := 3)
     (by decide +kernel : stopQ 4 18816 18509 379 = true)
-    (cert_seg (by norm_num) (by norm_num) seg_223_0.down)
+    (cert_seg seg_223_0.down)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_227_0 : PLift (segRun (fun x => skip x || walk 3 (19152*(x+1)) (18841*x) (x+2)) 76 229 377 = true) := ⟨by decide +kernel⟩
 
 theorem c4_227 : Cert 4 19152 18841 229 :=
-  cert_step (m := 3) (by norm_num) (by norm_num)
+  cert_step (m := 3)
     (by decide +kernel : stopQ 4 19152 18841 377 = true)
-    (cert_seg (by norm_num) (by norm_num) seg_227_0.down)
+    (cert_seg seg_227_0.down)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_229_0 : PLift (segRun (fun x => skip x || walk 3 (19320*(x+1)) (19007*x) (x+2)) 75 231 377 = true) := ⟨by decide +kernel⟩
 
 theorem c4_229 : Cert 4 19320 19007 231 :=
-  cert_step (m := 3) (by norm_num) (by norm_num)
+  cert_step (m := 3)
     (by decide +kernel : stopQ 4 19320 19007 377 = true)
-    (cert_seg (by norm_num) (by norm_num) seg_229_0.down)
+    (cert_seg seg_229_0.down)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_233_0 : PLift (segRun (fun x => skip x || walk 3 (19656*(x+1)) (19339*x) (x+2)) 72 235 375 = true) := ⟨by decide +kernel⟩
 
 theorem c4_233 : Cert 4 19656 19339 235 :=
-  cert_step (m := 3) (by norm_num) (by norm_num)
+  cert_step (m := 3)
     (by decide +kernel : stopQ 4 19656 19339 375 = true)
-    (cert_seg (by norm_num) (by norm_num) seg_233_0.down)
+    (cert_seg seg_233_0.down)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_239_0 : PLift (segRun (fun x => skip x || walk 3 (20160*(x+1)) (19837*x) (x+2)) 68 241 373 = true) := ⟨by decide +kernel⟩
 
 theorem c4_239 : Cert 4 20160 19837 241 :=
-  cert_step (m := 3) (by norm_num) (by norm_num)
+  cert_step (m := 3)
     (by decide +kernel : stopQ 4 20160 19837 373 = true)
-    (cert_seg (by norm_num) (by norm_num) seg_239_0.down)
+    (cert_seg seg_239_0.down)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_241_0 : PLift (segRun (fun x => skip x || walk 3 (20328*(x+1)) (20003*x) (x+2)) 66 243 371 = true) := ⟨by decide +kernel⟩
 
 theorem c4_241 : Cert 4 20328 20003 243 :=
-  cert_step (m := 3) (by norm_num) (by norm_num)
+  cert_step (m := 3)
     (by decide +kernel : stopQ 4 20328 20003 371 = true)
-    (cert_seg (by norm_num) (by norm_num) seg_241_0.down)
+    (cert_seg seg_241_0.down)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_251_0 : PLift (segRun (fun x => skip x || walk 3 (21168*(x+1)) (20833*x) (x+2)) 60 253 369 = true) := ⟨by decide +kernel⟩
 
 theorem c4_251 : Cert 4 21168 20833 253 :=
-  cert_step (m := 3) (by norm_num) (by norm_num)
+  cert_step (m := 3)
     (by decide +kernel : stopQ 4 21168 20833 369 = true)
-    (cert_seg (by norm_num) (by norm_num) seg_251_0.down)
+    (cert_seg seg_251_0.down)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_257_0 : PLift (segRun (fun x => skip x || walk 3 (21672*(x+1)) (21331*x) (x+2)) 55 259 365 = true) := ⟨by decide +kernel⟩
 
 theorem c4_257 : Cert 4 21672 21331 259 :=
-  cert_step (m := 3) (by norm_num) (by norm_num)
+  cert_step (m := 3)
     (by decide +kernel : stopQ 4 21672 21331 365 = true)
-    (cert_seg (by norm_num) (by norm_num) seg_257_0.down)
+    (cert_seg seg_257_0.down)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_263_0 : PLift (segRun (fun x => skip x || walk 3 (22176*(x+1)) (21829*x) (x+2)) 51 265 363 = true) := ⟨by decide +kernel⟩
 
 theorem c4_263 : Cert 4 22176 21829 265 :=
-  cert_step (m := 3) (by norm_num) (by norm_num)
+  cert_step (m := 3)
     (by decide +kernel : stopQ 4 22176 21829 363 = true)
-    (cert_seg (by norm_num) (by norm_num) seg_263_0.down)
+    (cert_seg seg_263_0.down)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_269_0 : PLift (segRun (fun x => skip x || walk 3 (22680*(x+1)) (22327*x) (x+2)) 47 271 361 = true) := ⟨by decide +kernel⟩
 
 theorem c4_269 : Cert 4 22680 22327 271 :=
-  cert_step (m := 3) (by norm_num) (by norm_num)
+  cert_step (m := 3)
     (by decide +kernel : stopQ 4 22680 22327 361 = true)
-    (cert_seg (by norm_num) (by norm_num) seg_269_0.down)
+    (cert_seg seg_269_0.down)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_271_0 : PLift (segRun (fun x => skip x || walk 3 (22848*(x+1)) (22493*x) (x+2)) 46 273 361 = true) := ⟨by decide +kernel⟩
 
 theorem c4_271 : Cert 4 22848 22493 273 :=
-  cert_step (m := 3) (by norm_num) (by norm_num)
+  cert_step (m := 3)
     (by decide +kernel : stopQ 4 22848 22493 361 = true)
-    (cert_seg (by norm_num) (by norm_num) seg_271_0.down)
+    (cert_seg seg_271_0.down)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_277_0 : PLift (segRun (fun x => skip x || walk 3 (23352*(x+1)) (22991*x) (x+2)) 42 279 359 = true) := ⟨by decide +kernel⟩
 
 theorem c4_277 : Cert 4 23352 22991 279 :=
-  cert_step (m := 3) (by norm_num) (by norm_num)
+  cert_step (m := 3)
     (by decide +kernel : stopQ 4 23352 22991 359 = true)
-    (cert_seg (by norm_num) (by norm_num) seg_277_0.down)
+    (cert_seg seg_277_0.down)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_281_0 : PLift (segRun (fun x => skip x || walk 3 (23688*(x+1)) (23323*x) (x+2)) 39 283 357 = true) := ⟨by decide +kernel⟩
 
 theorem c4_281 : Cert 4 23688 23323 283 :=
-  cert_step (m := 3) (by norm_num) (by norm_num)
+  cert_step (m := 3)
     (by decide +kernel : stopQ 4 23688 23323 357 = true)
-    (cert_seg (by norm_num) (by norm_num) seg_281_0.down)
+    (cert_seg seg_281_0.down)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_283_0 : PLift (segRun (fun x => skip x || walk 3 (23856*(x+1)) (23489*x) (x+2)) 38 285 357 = true) := ⟨by decide +kernel⟩
 
 theorem c4_283 : Cert 4 23856 23489 285 :=
-  cert_step (m := 3) (by norm_num) (by norm_num)
+  cert_step (m := 3)
     (by decide +kernel : stopQ 4 23856 23489 357 = true)
-    (cert_seg (by norm_num) (by norm_num) seg_283_0.down)
+    (cert_seg seg_283_0.down)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_293_0 : PLift (segRun (fun x => skip x || walk 3 (24696*(x+1)) (24319*x) (x+2)) 32 295 355 = true) := ⟨by decide +kernel⟩
 
 theorem c4_293 : Cert 4 24696 24319 295 :=
-  cert_step (m := 3) (by norm_num) (by norm_num)
+  cert_step (m := 3)
     (by decide +kernel : stopQ 4 24696 24319 355 = true)
-    (cert_seg (by norm_num) (by norm_num) seg_293_0.down)
+    (cert_seg seg_293_0.down)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_307_0 : PLift (segRun (fun x => skip x || walk 3 (25872*(x+1)) (25481*x) (x+2)) 23 309 351 = true) := ⟨by decide +kernel⟩
 
 theorem c4_307 : Cert 4 25872 25481 309 :=
-  cert_step (m := 3) (by norm_num) (by norm_num)
+  cert_step (m := 3)
     (by decide +kernel : stopQ 4 25872 25481 351 = true)
-    (cert_seg (by norm_num) (by norm_num) seg_307_0.down)
+    (cert_seg seg_307_0.down)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_311_0 : PLift (segRun (fun x => skip x || walk 3 (26208*(x+1)) (25813*x) (x+2)) 20 313 349 = true) := ⟨by decide +kernel⟩
 
 theorem c4_311 : Cert 4 26208 25813 313 :=
-  cert_step (m := 3) (by norm_num) (by norm_num)
+  cert_step (m := 3)
     (by decide +kernel : stopQ 4 26208 25813 349 = true)
-    (cert_seg (by norm_num) (by norm_num) seg_311_0.down)
+    (cert_seg seg_311_0.down)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_313_0 : PLift (segRun (fun x => skip x || walk 3 (26376*(x+1)) (25979*x) (x+2)) 19 315 349 = true) := ⟨by decide +kernel⟩
 
 theorem c4_313 : Cert 4 26376 25979 315 :=
-  cert_step (m := 3) (by norm_num) (by norm_num)
+  cert_step (m := 3)
     (by decide +kernel : stopQ 4 26376 25979 349 = true)
-    (cert_seg (by norm_num) (by norm_num) seg_313_0.down)
+    (cert_seg seg_313_0.down)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_317_0 : PLift (segRun (fun x => skip x || walk 3 (26712*(x+1)) (26311*x) (x+2)) 16 319 347 = true) := ⟨by decide +kernel⟩
 
 theorem c4_317 : Cert 4 26712 26311 319 :=
-  cert_step (m := 3) (by norm_num) (by norm_num)
+  cert_step (m := 3)
     (by decide +kernel : stopQ 4 26712 26311 347 = true)
-    (cert_seg (by norm_num) (by norm_num) seg_317_0.down)
+    (cert_seg seg_317_0.down)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_331_0 : PLift (segRun (fun x => skip x || walk 3 (27888*(x+1)) (27473*x) (x+2)) 7 333 343 = true) := ⟨by decide +kernel⟩
 
 theorem c4_331 : Cert 4 27888 27473 333 :=
-  cert_step (m := 3) (by norm_num) (by norm_num)
+  cert_step (m := 3)
     (by decide +kernel : stopQ 4 27888 27473 343 = true)
-    (cert_seg (by norm_num) (by norm_num) seg_331_0.down)
+    (cert_seg seg_331_0.down)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private noncomputable def seg_337_0 : PLift (segRun (fun x => skip x || walk 3 (28392*(x+1)) (27971*x) (x+2)) 4 339 343 = true) := ⟨by decide +kernel⟩
 
 theorem c4_337 : Cert 4 28392 27971 339 :=
-  cert_step (m := 3) (by norm_num) (by norm_num)
+  cert_step (m := 3)
     (by decide +kernel : stopQ 4 28392 27971 343 = true)
-    (cert_seg (by norm_num) (by norm_num) seg_337_0.down)
+    (cert_seg seg_337_0.down)
 
 theorem top4 : ∀ x, 85 ≤ x → x < 341 → x.Prime → Cert 4 (84*(x+1)) (83*x) (x+2) := by
   intro x h1 h2 hp
@@ -1821,7 +1667,7 @@ theorem top4 : ∀ x, 85 ≤ x → x < 341 → x.Prime → Cert 4 (84*(x+1)) (83
   · exact absurd hp (by norm_num)
 
 theorem cert5 : Cert 5 84 83 85 :=
-  cert_step (m := 4) (by norm_num) (by norm_num) (by decide +kernel : stopQ 5 84 83 341 = true) top4
+  cert_step (m := 4) (by decide +kernel : stopQ 5 84 83 341 = true) top4
 
 /-! ### Squarefree and square-factor cases of `σ(n) = 2n + 30` -/
 lemma sigmaPE_one (p : ℕ) : sigmaPE_u2 p 1 = p + 1 := by
@@ -1845,7 +1691,7 @@ lemma sPE_mul83 (p e : ℕ) (he : 0 < e) : (p + 1) * p ^ e ≤ p * sigmaPE_u2 p 
   have : p * p ^ k = p ^ (k + 1) := by rw [pow_succ']
   nlinarith
 
-lemma sPE_ratioT {p e T : ℕ} (hp : 0 < p) (hpT : p ≤ T) (he : 0 < e) :
+lemma sPE_ratioT {p e T : ℕ} (hpT : p ≤ T) (he : 0 < e) (hp : 0 < p := by omega) :
     (T + 1) * p ^ e ≤ T * sigmaPE_u2 p e := by
   have h := sPE_mul83 p e he
   have h2 : p * ((T + 1) * p ^ e) ≤ p * (T * sigmaPE_u2 p e) := by
@@ -1856,7 +1702,7 @@ lemma sPE_ratioT {p e T : ℕ} (hp : 0 < p) (hpT : p ≤ T) (he : 0 < e) :
       _ = p * (T * sigmaPE_u2 p e) := by ring
   exact Nat.le_of_mul_le_mul_left h2 hp
 
-lemma pow_ge_self83 {p e : ℕ} (hp : 0 < p) (he : 0 < e) : p ≤ p ^ e := by
+lemma pow_ge_self83 {p e : ℕ} (he : 0 < e) (hp : 0 < p := by omega) : p ≤ p ^ e := by
   calc p = p ^ 1 := (pow_one p).symm
     _ ≤ p ^ e := Nat.pow_le_pow_right hp he
 
@@ -1886,12 +1732,12 @@ theorem square_case (a : ℕ) (ha : 0 < a) (ys : List (ℕ × ℕ)) (hlen : ys.l
       by_contra hc
       simp only [not_or, not_le] at hc
       exact hsf ⟨by omega, by omega, by omega, by omega, by omega, by omega⟩
-    have g0 := pow_ge_self83 (p := 83) (by norm_num) ha
-    have g1 := pow_ge_self83 (p := p1) (by omega) f1
-    have g2 := pow_ge_self83 (p := p2) (by omega) f2
-    have g3 := pow_ge_self83 (p := p3) (by omega) f3
-    have g4 := pow_ge_self83 (p := p4) (by omega) f4
-    have g5 := pow_ge_self83 (p := p5) (by omega) f5
+    have g0 := pow_ge_self83 (p := 83) ha (by norm_num)
+    have g1 := pow_ge_self83 (p := p1) f1
+    have g2 := pow_ge_self83 (p := p2) f2
+    have g3 := pow_ge_self83 (p := p3) f3
+    have g4 := pow_ge_self83 (p := p4) f4
+    have g5 := pow_ge_self83 (p := p5) f5
     have hM : 83 * (83 * (p1 * (p2 * (p3 * (p4 * p5))))) ≤
         83 ^ a * (p1 ^ e1 * (p2 ^ e2 * (p3 ^ e3 * (p4 ^ e4 * p5 ^ e5)))) := by
       rcases hsq with s | s | s | s | s | s
@@ -1927,11 +1773,11 @@ theorem square_case (a : ℕ) (ha : 0 < a) (ys : List (ℕ × ℕ)) (hlen : ys.l
           _ ≤ _ := by gcongr <;> omega
       have hY := (Nat.mul_le_mul_left 83 (Nat.mul_le_mul_left 83 hlow)).trans hM
       exact absurd ((Nat.mul_le_mul_left 2641665 hY).trans_lt hlt) (by norm_num)
-    have r0 := sPE_ratioT (p := 83) (e := a) (T := 83) (by norm_num) le_rfl ha
-    have r1 := sPE_ratioT (p := p1) (T := 299) (by omega) (by omega) f1
-    have r2 := sPE_ratioT (p := p2) (T := 299) (by omega) (by omega) f2
-    have r3 := sPE_ratioT (p := p3) (T := 299) (by omega) (by omega) f3
-    have r4 := sPE_ratioT (p := p4) (T := 299) (by omega) hp4 f4
+    have r0 := sPE_ratioT (p := 83) (e := a) (T := 83) le_rfl ha (by norm_num)
+    have r1 := sPE_ratioT (p := p1) (T := 299) (by omega) f1
+    have r2 := sPE_ratioT (p := p2) (T := 299) (by omega) f2
+    have r3 := sPE_ratioT (p := p3) (T := 299) (by omega) f3
+    have r4 := sPE_ratioT (p := p4) (T := 299) hp4 f4
     have r5 := sigmaPE_ge_pow_u2 p5 e5
     have hR : (84 * 300 ^ 4) * (83 ^ a * (p1 ^ e1 * (p2 ^ e2 * (p3 ^ e3 * (p4 ^ e4 * p5 ^ e5))))) ≤
         (83 * 299 ^ 4) * (sigmaPE_u2 83 a * (sigmaPE_u2 p1 e1 * (sigmaPE_u2 p2 e2 *
