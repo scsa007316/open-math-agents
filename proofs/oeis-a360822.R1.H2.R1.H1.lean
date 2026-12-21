@@ -1,8 +1,11 @@
 import OMAReductions.R_oeis_a360822_R1_H2_R1
+set_option maxHeartbeats 8000000 in
+section
+set_option maxRecDepth 8192 in
+section
 
 /-!
 Check the finite upper gap of A360822 by lifting a residue of the root
-one digit at a time, following the approach described by @i-kacba.
 At each step the residue determines one more low digit of the square.
 The budget records how many digits below eight are still allowed.
 -/
@@ -109,53 +112,33 @@ theorem bounded (verified : walk 8 900000000 1 2 = true) (n : ℕ)
     (by decide) (by omega) (by omega) (by omega) (by omega) cost
   omega
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 8192 in
 theorem row0 (j : ℕ) (h : j < 10) : part 0 j = true := by
   interval_cases j <;> decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 8192 in
 theorem row1 (j : ℕ) (h : j < 10) : part 1 j = true := by
   interval_cases j <;> decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 8192 in
 theorem row2 (j : ℕ) (h : j < 10) : part 2 j = true := by
   interval_cases j <;> decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 8192 in
 theorem row3 (j : ℕ) (h : j < 10) : part 3 j = true := by
   interval_cases j <;> decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 8192 in
 theorem row4 (j : ℕ) (h : j < 10) : part 4 j = true := by
   interval_cases j <;> decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 8192 in
 theorem row5 (j : ℕ) (h : j < 10) : part 5 j = true := by
   interval_cases j <;> decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 8192 in
 theorem row6 (j : ℕ) (h : j < 10) : part 6 j = true := by
   interval_cases j <;> decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 8192 in
 theorem row7 (j : ℕ) (h : j < 10) : part 7 j = true := by
   interval_cases j <;> decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 8192 in
 theorem row8 (j : ℕ) (h : j < 10) : part 8 j = true := by
   interval_cases j <;> decide +kernel
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 8192 in
 theorem row9 (j : ℕ) (h : j < 10) : part 9 j = true := by
   interval_cases j <;> decide +kernel
 

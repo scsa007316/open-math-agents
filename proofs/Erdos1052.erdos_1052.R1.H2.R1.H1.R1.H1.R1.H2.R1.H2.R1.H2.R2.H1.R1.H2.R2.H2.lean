@@ -1,15 +1,14 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H2_R1_H2_R1_H2_R2_H1_R1_H2_R2
+set_option maxHeartbeats 0 in
+section
 
 /-!
 Finite prime-chain certificate for the exponent-13 branch with a ≡ 8 (mod 16).
-This proof adapts @aroth01's window search, soundness theorem, and kernel-evaluated
 window transitions from PR #48667, commit b493e89f2eaf3b76171c4a7d228e89b69506d8eb.
 The base Graham path estimates and unitary-perfect balance are due to the authors
-of the merged ancestor reductions, including @adammcarter.
 -/
 
 namespace OMA.Erdos1052_LowEvenResidue_v13_53
-
 
 theorem dvd257 {m : ℕ} (hm : m % 16 = 8) : 257 ∣ 2 ^ m + 1 := by
   obtain ⟨k, rfl⟩ : ∃ k, m = 8 * k := ⟨m / 8, by omega⟩
@@ -17,7 +16,6 @@ theorem dvd257 {m : ℕ} (hm : m % 16 = 8) : 257 ∣ 2 ^ m + 1 := by
   rw [one_pow] at h
   rw [pow_mul]
   exact h
-
 
 end OMA.Erdos1052_LowEvenResidue_v13_53
 
@@ -190,7 +188,6 @@ theorem gen_nil (N w pw : ℕ) (acc : List ℕ) : gen N [] w pw acc =
 theorem gen_cons (N : ℕ) (e : ℕ × ℕ) (t : List (ℕ × ℕ)) (w pw : ℕ) (acc : List ℕ) : gen N (e :: t) w pw acc =
     cond (Nat.ble (e.1 * w) N) (gen N t (e.1 * w) (stepP N (e.1 * w) e.2 pw) (gen N t w pw acc))
       (gen N t w pw acc) := rfl
-theorem genZ_zero (N : ℕ) (OQ : List (ℕ × ℕ)) (S w pw : ℕ) (acc : List ℕ) : genZ N OQ S 0 w pw acc = acc := rfl
 theorem genZ_succ (N : ℕ) (OQ : List (ℕ × ℕ)) (S k w pw : ℕ) (acc : List ℕ) : genZ N OQ S (k + 1) w pw acc =
     cond (Nat.ble w N && !(Nat.beq (w * S % 3 ^ 14) 0))
       (genZ N OQ S k (3 * w) (stepP N (3 * w) 2 pw) (gen N OQ w pw acc)) acc := rfl
@@ -1406,8 +1403,8 @@ theorem sound {m : ℕ} {P : Finset ℕ} (C : Ctx P m) (holes : List (ℕ × ℕ
 theorem chunk_sound {m : ℕ} {P : Finset ℕ} (C : Ctx P m)
     (holes : List (ℕ × ℕ × ℕ × ℕ × ℕ × List ℕ × List (ℕ × ℕ)))
     (hh : ∀ Pi N S PN fu F OQ, (Pi, N, S, PN, fu, F, OQ) ∈ holes → ∀ X, Inv P X N PN fu F OQ S Pi → False)
-    (f N PN fu : ℕ) (F : List ℕ) (OQ : List (ℕ × ℕ)) (S Pi : ℕ) (hN : 1 ≤ N)
-    (h : search holes f N PN fu F OQ S Pi (genZ N OQ S 14 1 (2 * PN) []) = true) :
+    (f N PN fu : ℕ) (F : List ℕ) (OQ : List (ℕ × ℕ)) (S Pi : ℕ)
+    (h : search holes f N PN fu F OQ S Pi (genZ N OQ S 14 1 (2 * PN) []) = true) (hN : 1 ≤ N := by norm_num) :
     ∀ X, Inv P X N PN fu F OQ S Pi → False :=
   fun X i => sound C holes hh f N PN fu F OQ S Pi _ X hN (win_of_inv C hN i) h
 
@@ -1479,8 +1476,6 @@ def x20 : List ℕ := [131071, 105983, 6781, 3391, 127, 53, 23, 17, 19, 617, 43,
 def q20 : List (ℕ × ℕ) := [(131071, 65536), (105983, 65536), (6781, 4096), (127, 64)]
 def x21 : List ℕ := [6781, 3391, 127, 53, 23, 17, 19, 617, 43, 5, 103, 11, 13, 7, 257, 398581]
 def q21 : List (ℕ × ℕ) := [(6781, 4096), (127, 64), (23, 16)]
-def x22 : List ℕ := [6781, 3391, 127, 53, 23, 17, 19, 617, 43, 5, 103, 11, 13, 7, 257, 398581]
-def q22 : List (ℕ × ℕ) := [(6781, 4096), (127, 64), (23, 16)]
 def x23 : List ℕ := [94207, 27127, 8191, 3391, 127, 53, 23, 17, 19, 617, 43, 5, 103, 11, 13, 7, 257, 398581]
 def q23 : List (ℕ × ℕ) := [(94207, 65536), (27127, 16384), (8191, 4096), (127, 64)]
 def x24 : List ℕ := [786431, 524287, 196583, 131071, 27127, 8191, 3391, 127, 53, 23, 17, 19, 617, 43, 5, 103, 11, 13, 7, 257, 398581]
@@ -1499,8 +1494,6 @@ def x30 : List ℕ := [4194271, 1048573, 524287, 524221, 262111, 131071, 27127, 
 def q30 : List (ℕ × ℕ) := [(4194271, 2097152), (1048573, 524288), (524221, 262144), (27127, 16384), (127, 64), (23, 16)]
 def x31 : List ℕ := [2991103, 4194271, 1048573, 524287, 524221, 262111, 131071, 27127, 8191, 3391, 127, 53, 23, 17, 19, 617, 43, 5, 103, 11, 13, 7, 257, 398581]
 def q31 : List (ℕ × ℕ) := [(2991103, 2097152), (4194271, 2097152), (1048573, 524288), (524221, 262144), (27127, 16384)]
-def x32 : List ℕ := [786431, 524287, 524221, 262111, 131071, 27127, 8191, 3391, 127, 53, 23, 17, 19, 617, 43, 5, 103, 11, 13, 7, 257, 398581]
-def q32 : List (ℕ × ℕ) := [(786431, 524288), (524287, 262144), (524221, 262144), (131071, 65536), (27127, 16384), (127, 64), (23, 16)]
 def x33 : List ℕ := [1048573, 524287, 524221, 262111, 131071, 27127, 8191, 3391, 127, 53, 23, 17, 19, 617, 43, 5, 103, 11, 13, 7, 257, 398581]
 def q33 : List (ℕ × ℕ) := [(1048573, 524288), (524221, 262144), (131071, 65536), (27127, 16384), (127, 64), (23, 16)]
 def x34 : List ℕ := [780287, 524287, 524221, 262111, 131071, 27127, 8191, 3391, 127, 53, 23, 17, 19, 617, 43, 5, 103, 11, 13, 7, 257, 398581]
@@ -1517,10 +1510,6 @@ def x39 : List ℕ := [262111, 140207, 27127, 8191, 3391, 127, 53, 23, 17, 19, 6
 def q39 : List (ℕ × ℕ) := [(262111, 131072), (140207, 131072), (27127, 16384)]
 def x40 : List ℕ := [27127, 8191, 3391, 127, 53, 23, 17, 19, 617, 43, 5, 103, 11, 13, 7, 257, 398581]
 def q40 : List (ℕ × ℕ) := [(27127, 16384), (8191, 4096), (127, 64), (23, 16)]
-def x41 : List ℕ := [131071, 27127, 8191, 3391, 127, 53, 23, 17, 19, 617, 43, 5, 103, 11, 13, 7, 257, 398581]
-def q41 : List (ℕ × ℕ) := [(131071, 65536), (27127, 16384), (8191, 4096), (127, 64), (23, 16)]
-def x42 : List ℕ := [94207, 27127, 8191, 3391, 127, 53, 23, 17, 19, 617, 43, 5, 103, 11, 13, 7, 257, 398581]
-def q42 : List (ℕ × ℕ) := [(94207, 65536), (27127, 16384), (8191, 4096), (127, 64)]
 def x43 : List ℕ := [131071, 94207, 48767, 8191, 3391, 127, 53, 23, 17, 19, 617, 43, 5, 103, 11, 13, 7, 257, 398581]
 def q43 : List (ℕ × ℕ) := [(131071, 65536), (94207, 65536), (48767, 32768), (8191, 4096), (3391, 2048)]
 def x44 : List ℕ := [262111, 141307, 131071, 35327, 8191, 3391, 127, 53, 23, 17, 19, 617, 43, 5, 103, 11, 13, 7, 257, 398581]
@@ -1533,14 +1522,6 @@ def x47 : List ℕ := [48767, 8191, 3391, 127, 53, 23, 17, 19, 617, 43, 5, 103, 
 def q47 : List (ℕ × ℕ) := [(48767, 32768), (8191, 4096), (3391, 2048), (23, 16)]
 def x48 : List ℕ := [35327, 8191, 3391, 127, 53, 23, 17, 19, 617, 43, 5, 103, 11, 13, 7, 257, 398581]
 def q48 : List (ℕ × ℕ) := [(35327, 32768), (8191, 4096), (3391, 2048), (127, 64)]
-def x49 : List ℕ := [27127, 8191, 3391, 127, 53, 23, 17, 19, 617, 43, 5, 103, 11, 13, 7, 257, 398581]
-def q49 : List (ℕ × ℕ) := [(27127, 16384), (8191, 4096), (127, 64), (23, 16)]
-def x50 : List ℕ := [8191, 3391, 127, 53, 23, 17, 19, 617, 43, 5, 103, 11, 13, 7, 257, 398581]
-def q50 : List (ℕ × ℕ) := [(8191, 4096), (3391, 2048), (127, 64), (23, 16)]
-def x51 : List ℕ := [6781, 3391, 127, 53, 23, 17, 19, 617, 43, 5, 103, 11, 13, 7, 257, 398581]
-def q51 : List (ℕ × ℕ) := [(6781, 4096), (127, 64), (23, 16)]
-def x52 : List ℕ := [8191, 3391, 127, 53, 23, 17, 19, 617, 43, 5, 103, 11, 13, 7, 257, 398581]
-def q52 : List (ℕ × ℕ) := [(8191, 4096), (3391, 2048), (127, 64), (23, 16)]
 def x53 : List ℕ := [3391, 127, 53, 23, 17, 19, 617, 43, 5, 103, 11, 13, 7, 257, 398581]
 def q53 : List (ℕ × ℕ) := [(3391, 2048), (127, 64), (23, 16)]
 def x54 : List ℕ := [20347, 24571, 6143, 5087, 127, 53, 23, 17, 19, 617, 43, 5, 103, 11, 13, 7, 257, 398581]
@@ -1579,8 +1560,6 @@ def x70 : List ℕ := [49141, 24571, 8831, 8191, 6143, 127, 53, 23, 17, 19, 617,
 def q70 : List (ℕ × ℕ) := [(49141, 32768), (8831, 8192), (8191, 4096), (127, 64), (53, 32)]
 def x71 : List ℕ := [24571, 8831, 8191, 6143, 127, 53, 23, 17, 19, 617, 43, 5, 103, 11, 13, 7, 257, 398581]
 def q71 : List (ℕ × ℕ) := [(24571, 16384), (8831, 8192), (8191, 4096), (127, 64), (53, 32)]
-def x72 : List ℕ := [24571, 8831, 8191, 6143, 127, 53, 23, 17, 19, 617, 43, 5, 103, 11, 13, 7, 257, 398581]
-def q72 : List (ℕ × ℕ) := [(24571, 16384), (8831, 8192), (8191, 4096), (127, 64), (53, 32)]
 def x73 : List ℕ := [2991103, 4194271, 524287, 131071, 24571, 13567, 16381, 8191, 6143, 127, 53, 23, 17, 19, 617, 43, 5, 103, 11, 13, 7, 257, 398581]
 def q73 : List (ℕ × ℕ) := [(2991103, 2097152), (4194271, 2097152), (524287, 262144), (24571, 16384), (13567, 8192), (16381, 8192)]
 def x74 : List ℕ := [4194271, 524287, 131071, 24571, 13567, 16381, 8191, 6143, 127, 53, 23, 17, 19, 617, 43, 5, 103, 11, 13, 7, 257, 398581]
@@ -1617,8 +1596,6 @@ def x89 : List ℕ := [8831, 8191, 6143, 127, 53, 23, 17, 19, 617, 43, 5, 103, 1
 def q89 : List (ℕ × ℕ) := [(8831, 8192), (8191, 4096), (6143, 4096), (127, 64), (53, 32)]
 def x90 : List ℕ := [16381, 8831, 8191, 6143, 127, 53, 23, 17, 19, 617, 43, 5, 103, 11, 13, 7, 257, 398581]
 def q90 : List (ℕ × ℕ) := [(16381, 8192), (8831, 8192), (6143, 4096), (127, 64), (53, 32)]
-def x91 : List ℕ := [13567, 16381, 8191, 6143, 127, 53, 23, 17, 19, 617, 43, 5, 103, 11, 13, 7, 257, 398581]
-def q91 : List (ℕ × ℕ) := [(13567, 8192), (16381, 8192), (6143, 4096), (127, 64), (23, 16)]
 def x92 : List ℕ := [13567, 8191, 6143, 127, 53, 23, 17, 19, 617, 43, 5, 103, 11, 13, 7, 257, 398581]
 def q92 : List (ℕ × ℕ) := [(13567, 8192), (8191, 4096), (6143, 4096), (127, 64), (23, 16)]
 def x93 : List ℕ := [8191, 6143, 127, 53, 23, 17, 19, 617, 43, 5, 103, 11, 13, 7, 257, 398581]
@@ -1695,14 +1672,10 @@ def x128 : List ℕ := [1048447, 1048573, 648191, 524287, 131071, 8191, 6143, 14
 def q128 : List (ℕ × ℕ) := [(1048447, 524288), (1048573, 524288), (648191, 524288), (131071, 65536), (6143, 4096), (1471, 1024), (383, 256)]
 def x129 : List ℕ := [524287, 131071, 8191, 6143, 1471, 383, 211, 53, 23, 17, 19, 617, 43, 5, 103, 11, 13, 7, 257, 398581]
 def q129 : List (ℕ × ℕ) := [(524287, 262144), (131071, 65536), (8191, 4096), (6143, 4096), (1471, 1024), (383, 256), (211, 128)]
-def x130 : List ℕ := [262111, 131071, 8191, 6143, 1471, 383, 211, 53, 23, 17, 19, 617, 43, 5, 103, 11, 13, 7, 257, 398581]
-def q130 : List (ℕ × ℕ) := [(262111, 131072), (131071, 65536), (6143, 4096), (1471, 1024), (383, 256), (211, 128)]
 def x131 : List ℕ := [131071, 8191, 6143, 1471, 383, 211, 53, 23, 17, 19, 617, 43, 5, 103, 11, 13, 7, 257, 398581]
 def q131 : List (ℕ × ℕ) := [(131071, 65536), (8191, 4096), (6143, 4096), (1471, 1024), (383, 256), (211, 128)]
 def x132 : List ℕ := [98047, 8191, 6143, 1471, 383, 211, 53, 23, 17, 19, 617, 43, 5, 103, 11, 13, 7, 257, 398581]
 def q132 : List (ℕ × ℕ) := [(98047, 65536), (8191, 4096), (6143, 4096), (1471, 1024), (211, 128)]
-def x133 : List ℕ := [131071, 8191, 6143, 1471, 383, 211, 53, 23, 17, 19, 617, 43, 5, 103, 11, 13, 7, 257, 398581]
-def q133 : List (ℕ × ℕ) := [(131071, 65536), (8191, 4096), (6143, 4096), (1471, 1024), (383, 256), (211, 128)]
 def x134 : List ℕ := [383, 211, 53, 23, 17, 19, 617, 43, 5, 103, 11, 13, 7, 257, 398581]
 def q134 : List (ℕ × ℕ) := [(383, 256), (211, 128), (23, 16)]
 def x135 : List ℕ := [131071, 24571, 8191, 6143, 1151, 421, 211, 53, 23, 17, 19, 617, 43, 5, 103, 11, 13, 7, 257, 398581]
@@ -1785,60 +1758,47 @@ def x173 : List ℕ := [733, 367, 383, 53, 23, 17, 19, 617, 43, 5, 103, 11, 13, 
 def q173 : List (ℕ × ℕ) := [(733, 512), (383, 256), (53, 32)]
 def x174 : List ℕ := [191, 53, 23, 17, 19, 617, 43, 5, 103, 11, 13, 7, 257, 398581]
 def q174 : List (ℕ × ℕ) := [(191, 128), (53, 32), (23, 16)]
-def x175 : List ℕ := [53, 23, 17, 19, 617, 43, 5, 103, 11, 13, 7, 257, 398581]
 def q175 : List (ℕ × ℕ) := [(53, 32), (23, 16)]
-def x176 : List ℕ := [127, 53, 23, 17, 19, 617, 43, 5, 103, 11, 13, 7, 257, 398581]
-def q176 : List (ℕ × ℕ) := [(127, 64), (53, 32), (23, 16)]
-
-set_option maxHeartbeats 0 in
 theorem c172 : search []
       100000 2049 2048 2 [398581] q172 (succProd x172) x172.prod
       (genZ 2049 q172 (succProd x172) 14 1 (2 * 2048) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c169 : search []
       100000 8193 8192 2 [398581] q169 (succProd x169) x169.prod
       (genZ 8193 q169 (succProd x169) 14 1 (2 * 8192) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c171 : search [(x169.prod, 8193, succProd x169, 8192, 2, [398581], q169)]
       100000 4097 4096 2 [398581] q171 (succProd x171) x171.prod
       (genZ 4097 q171 (succProd x171) 14 1 (2 * 4096) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c162 : search []
       100000 131073 131072 3 [398581] q162 (succProd x162) x162.prod
       (genZ 131073 q162 (succProd x162) 14 1 (2 * 131072) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c161 : search []
       100000 524289 524288 3 [] q161 (succProd x161) x161.prod
       (genZ 524289 q161 (succProd x161) 14 1 (2 * 524288) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c158 : search []
       100000 4194305 4194304 3 [] q158 (succProd x158) x158.prod
       (genZ 4194305 q158 (succProd x158) 14 1 (2 * 4194304) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c159 : search [(x158.prod, 4194305, succProd x158, 4194304, 3, [], q158)]
       100000 2097153 2097152 3 [] q159 (succProd x159) x159.prod
       (genZ 2097153 q159 (succProd x159) 14 1 (2 * 2097152) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c160 : search []
       100000 1048577 1048576 3 [] q160 (succProd x160) x160.prod
       (genZ 1048577 q160 (succProd x160) 14 1 (2 * 1048576) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c163 : search [(x162.prod, 131073, succProd x162, 131072, 3, [398581], q162),
       (x161.prod, 524289, succProd x161, 524288, 3, [], q161),
       (x159.prod, 2097153, succProd x159, 2097152, 3, [], q159),
@@ -1847,68 +1807,57 @@ theorem c163 : search [(x162.prod, 131073, succProd x162, 131072, 3, [398581], q
       (genZ 32769 q163 (succProd x163) 14 1 (2 * 32768) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c157 : search []
       100000 65537 65536 3 [398581] q157 (succProd x157) x157.prod
       (genZ 65537 q157 (succProd x157) 14 1 (2 * 65536) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c164 : search [(x157.prod, 65537, succProd x157, 65536, 3, [398581], q157)]
       100000 16385 16384 2 [398581] q164 (succProd x164) x164.prod
       (genZ 16385 q164 (succProd x164) 14 1 (2 * 16384) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c153 : search []
       100000 524289 524288 3 [] q153 (succProd x153) x153.prod
       (genZ 524289 q153 (succProd x153) 14 1 (2 * 524288) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c154 : search [(x153.prod, 524289, succProd x153, 524288, 3, [], q153)]
       100000 131073 131072 3 [398581] q154 (succProd x154) x154.prod
       (genZ 131073 q154 (succProd x154) 14 1 (2 * 131072) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c156 : search [(x154.prod, 131073, succProd x154, 131072, 3, [398581], q154)]
       100000 32769 32768 3 [398581] q156 (succProd x156) x156.prod
       (genZ 32769 q156 (succProd x156) 14 1 (2 * 32768) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c150 : search []
       100000 2097153 2097152 3 [] q150 (succProd x150) x150.prod
       (genZ 2097153 q150 (succProd x150) 14 1 (2 * 2097152) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c149 : search []
       100000 33554433 33554432 4 [] q149 (succProd x149) x149.prod
       (genZ 33554433 q149 (succProd x149) 14 1 (2 * 33554432) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c151 : search [(x149.prod, 33554433, succProd x149, 33554432, 4, [], q149)]
       100000 1048577 1048576 3 [] q151 (succProd x151) x151.prod
       (genZ 1048577 q151 (succProd x151) 14 1 (2 * 1048576) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c152 : search [(x150.prod, 2097153, succProd x150, 2097152, 3, [], q150),
       (x151.prod, 1048577, succProd x151, 1048576, 3, [], q151)]
       100000 524289 524288 3 [] q152 (succProd x152) x152.prod
       (genZ 524289 q152 (succProd x152) 14 1 (2 * 524288) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c155 : search [(x152.prod, 524289, succProd x152, 524288, 3, [], q152)]
       100000 32769 32768 3 [398581] q155 (succProd x155) x155.prod
       (genZ 32769 q155 (succProd x155) 14 1 (2 * 32768) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c165 : search [(x163.prod, 32769, succProd x163, 32768, 3, [398581], q163),
       (x164.prod, 16385, succProd x164, 16384, 2, [398581], q164),
       (x156.prod, 32769, succProd x156, 32768, 3, [398581], q156),
@@ -1917,31 +1866,26 @@ theorem c165 : search [(x163.prod, 32769, succProd x163, 32768, 3, [398581], q16
       (genZ 8193 q165 (succProd x165) 14 1 (2 * 8192) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c148 : search []
       100000 65537 65536 3 [398581] q148 (succProd x148) x148.prod
       (genZ 65537 q148 (succProd x148) 14 1 (2 * 65536) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c166 : search [(x148.prod, 65537, succProd x148, 65536, 3, [398581], q148)]
       100000 8193 8192 2 [398581] q166 (succProd x166) x166.prod
       (genZ 8193 q166 (succProd x166) 14 1 (2 * 8192) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c167 : search []
       100000 8193 8192 2 [398581] q167 (succProd x167) x167.prod
       (genZ 8193 q167 (succProd x167) 14 1 (2 * 8192) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c168 : search []
       100000 8193 8192 2 [398581] q168 (succProd x168) x168.prod
       (genZ 8193 q168 (succProd x168) 14 1 (2 * 8192) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c170 : search [(x165.prod, 8193, succProd x165, 8192, 2, [398581], q165),
       (x166.prod, 8193, succProd x166, 8192, 2, [398581], q166),
       (x167.prod, 8193, succProd x167, 8192, 2, [398581], q167),
@@ -1950,44 +1894,37 @@ theorem c170 : search [(x165.prod, 8193, succProd x165, 8192, 2, [398581], q165)
       (genZ 4097 q170 (succProd x170) 14 1 (2 * 4096) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c147 : search []
       100000 8193 8192 2 [398581] q147 (succProd x147) x147.prod
       (genZ 8193 q147 (succProd x147) 14 1 (2 * 8192) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c142 : search []
       100000 1048577 1048576 3 [] q142 (succProd x142) x142.prod
       (genZ 1048577 q142 (succProd x142) 14 1 (2 * 1048576) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c144 : search [(x142.prod, 1048577, succProd x142, 1048576, 3, [], q142)]
       100000 524289 524288 3 [] q144 (succProd x144) x144.prod
       (genZ 524289 q144 (succProd x144) 14 1 (2 * 524288) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c143 : search []
       100000 524289 524288 3 [] q143 (succProd x143) x143.prod
       (genZ 524289 q143 (succProd x143) 14 1 (2 * 524288) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c146 : search [(x144.prod, 524289, succProd x144, 524288, 3, [], q144),
       (x143.prod, 524289, succProd x143, 524288, 3, [], q143)]
       100000 8193 8192 2 [398581] q146 (succProd x146) x146.prod
       (genZ 8193 q146 (succProd x146) 14 1 (2 * 8192) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c145 : search []
       100000 8193 8192 2 [398581] q145 (succProd x145) x145.prod
       (genZ 8193 q145 (succProd x145) 14 1 (2 * 8192) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c173 : search [(x171.prod, 4097, succProd x171, 4096, 2, [398581], q171),
       (x170.prod, 4097, succProd x170, 4096, 2, [398581], q170),
       (x147.prod, 8193, succProd x147, 8192, 2, [398581], q147),
@@ -1997,50 +1934,42 @@ theorem c173 : search [(x171.prod, 4097, succProd x171, 4096, 2, [398581], q171)
       (genZ 1025 q173 (succProd x173) 14 1 (2 * 1024) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c175 : search [(x172.prod, 2049, succProd x172, 2048, 2, [398581], q172),
       (x173.prod, 1025, succProd x173, 1024, 2, [398581], q173)]
-      100000 257 256 2 [617, 257, 398581] q175 (succProd x175) x175.prod
-      (genZ 257 q175 (succProd x175) 14 1 (2 * 256) []) = true := by
+      100000 257 256 2 [617, 257, 398581] q175 (succProd x0) x0.prod
+      (genZ 257 q175 (succProd x0) 14 1 (2 * 256) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c140 : search []
       100000 513 512 2 [617, 398581] q140 (succProd x140) x140.prod
       (genZ 513 q140 (succProd x140) 14 1 (2 * 512) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c137 : search []
       100000 8193 8192 2 [398581] q137 (succProd x137) x137.prod
       (genZ 8193 q137 (succProd x137) 14 1 (2 * 8192) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c138 : search []
       100000 2049 2048 2 [398581] q138 (succProd x138) x138.prod
       (genZ 2049 q138 (succProd x138) 14 1 (2 * 2048) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c135 : search []
       100000 131073 131072 3 [398581] q135 (succProd x135) x135.prod
       (genZ 131073 q135 (succProd x135) 14 1 (2 * 131072) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c136 : search [(x135.prod, 131073, succProd x135, 131072, 3, [398581], q135)]
       100000 8193 8192 2 [398581] q136 (succProd x136) x136.prod
       (genZ 8193 q136 (succProd x136) 14 1 (2 * 8192) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c139 : search [(x136.prod, 8193, succProd x136, 8192, 2, [398581], q136)]
       100000 2049 2048 2 [398581] q139 (succProd x139) x139.prod
       (genZ 2049 q139 (succProd x139) 14 1 (2 * 2048) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c141 : search [(x137.prod, 8193, succProd x137, 8192, 2, [398581], q137),
       (x138.prod, 2049, succProd x138, 2048, 2, [398581], q138),
       (x139.prod, 2049, succProd x139, 2048, 2, [398581], q139)]
@@ -2048,56 +1977,47 @@ theorem c141 : search [(x137.prod, 8193, succProd x137, 8192, 2, [398581], q137)
       (genZ 513 q141 (succProd x141) 14 1 (2 * 512) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c134 : search []
       100000 2049 2048 2 [398581] q134 (succProd x134) x134.prod
       (genZ 2049 q134 (succProd x134) 14 1 (2 * 2048) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c122 : search []
       100000 2097153 2097152 3 [] q122 (succProd x122) x122.prod
       (genZ 2097153 q122 (succProd x122) 14 1 (2 * 2097152) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c123 : search []
       100000 2097153 2097152 3 [] q123 (succProd x123) x123.prod
       (genZ 2097153 q123 (succProd x123) 14 1 (2 * 2097152) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c126 : search [(x122.prod, 2097153, succProd x122, 2097152, 3, [], q122),
       (x123.prod, 2097153, succProd x123, 2097152, 3, [], q123)]
       100000 1048577 1048576 3 [] q126 (succProd x126) x126.prod
       (genZ 1048577 q126 (succProd x126) 14 1 (2 * 1048576) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c125 : search []
       100000 1048577 1048576 3 [] q125 (succProd x125) x125.prod
       (genZ 1048577 q125 (succProd x125) 14 1 (2 * 1048576) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c127 : search []
       100000 1048577 1048576 3 [] q127 (succProd x127) x127.prod
       (genZ 1048577 q127 (succProd x127) 14 1 (2 * 1048576) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c124 : search []
       100000 1048577 1048576 3 [] q124 (succProd x124) x124.prod
       (genZ 1048577 q124 (succProd x124) 14 1 (2 * 1048576) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c128 : search []
       100000 1048577 1048576 3 [] q128 (succProd x128) x128.prod
       (genZ 1048577 q128 (succProd x128) 14 1 (2 * 1048576) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c129 : search [(x126.prod, 1048577, succProd x126, 1048576, 3, [], q126),
       (x125.prod, 1048577, succProd x125, 1048576, 3, [], q125),
       (x127.prod, 1048577, succProd x127, 1048576, 3, [], q127),
@@ -2107,93 +2027,78 @@ theorem c129 : search [(x126.prod, 1048577, succProd x126, 1048576, 3, [], q126)
       (genZ 524289 q129 (succProd x129) 14 1 (2 * 524288) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c131 : search [(x129.prod, 524289, succProd x129, 524288, 3, [], q129)]
       100000 262145 262144 3 [398581] q131 (succProd x131) x131.prod
       (genZ 262145 q131 (succProd x131) 14 1 (2 * 262144) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c121 : search []
       100000 524289 524288 3 [] q121 (succProd x121) x121.prod
       (genZ 524289 q121 (succProd x121) 14 1 (2 * 524288) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c119 : search []
       100000 16777217 16777216 4 [] q119 (succProd x119) x119.prod
       (genZ 16777217 q119 (succProd x119) 14 1 (2 * 16777216) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c120 : search [(x119.prod, 16777217, succProd x119, 16777216, 4, [], q119)]
       100000 4194305 4194304 3 [] q120 (succProd x120) x120.prod
       (genZ 4194305 q120 (succProd x120) 14 1 (2 * 4194304) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c130 : search [(x121.prod, 524289, succProd x121, 524288, 3, [], q121),
       (x120.prod, 4194305, succProd x120, 4194304, 3, [], q120)]
-      100000 262145 262144 3 [398581] q130 (succProd x130) x130.prod
-      (genZ 262145 q130 (succProd x130) 14 1 (2 * 262144) []) = true := by
+      100000 262145 262144 3 [398581] q121 (succProd x121) x121.prod
+      (genZ 262145 q121 (succProd x121) 14 1 (2 * 262144) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c133 : search [(x131.prod, 262145, succProd x131, 262144, 3, [398581], q131),
-      (x130.prod, 262145, succProd x130, 262144, 3, [398581], q130)]
-      100000 131073 131072 3 [398581] q133 (succProd x133) x133.prod
-      (genZ 131073 q133 (succProd x133) 14 1 (2 * 131072) []) = true := by
+      (x121.prod, 262145, succProd x121, 262144, 3, [398581], q121)]
+      100000 131073 131072 3 [398581] q131 (succProd x131) x131.prod
+      (genZ 131073 q131 (succProd x131) 14 1 (2 * 131072) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c132 : search []
       100000 131073 131072 3 [398581] q132 (succProd x132) x132.prod
       (genZ 131073 q132 (succProd x132) 14 1 (2 * 131072) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c117 : search []
       100000 8193 8192 2 [398581] q117 (succProd x117) x117.prod
       (genZ 8193 q117 (succProd x117) 14 1 (2 * 8192) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c113 : search []
       100000 131073 131072 3 [398581] q113 (succProd x113) x113.prod
       (genZ 131073 q113 (succProd x113) 14 1 (2 * 131072) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c114 : search [(x113.prod, 131073, succProd x113, 131072, 3, [398581], q113)]
       100000 65537 65536 3 [398581] q114 (succProd x114) x114.prod
       (genZ 65537 q114 (succProd x114) 14 1 (2 * 65536) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c109 : search []
       100000 262145 262144 3 [398581] q109 (succProd x109) x109.prod
       (genZ 262145 q109 (succProd x109) 14 1 (2 * 262144) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c110 : search [(x109.prod, 262145, succProd x109, 262144, 3, [398581], q109)]
       100000 131073 131072 3 [398581] q110 (succProd x110) x110.prod
       (genZ 131073 q110 (succProd x110) 14 1 (2 * 131072) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c112 : search []
       100000 131073 131072 3 [398581] q112 (succProd x112) x112.prod
       (genZ 131073 q112 (succProd x112) 14 1 (2 * 131072) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c111 : search []
       100000 131073 131072 3 [398581] q111 (succProd x111) x111.prod
       (genZ 131073 q111 (succProd x111) 14 1 (2 * 131072) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c116 : search [(x110.prod, 131073, succProd x110, 131072, 3, [398581], q110),
       (x112.prod, 131073, succProd x112, 131072, 3, [398581], q112),
       (x111.prod, 131073, succProd x111, 131072, 3, [398581], q111)]
@@ -2201,19 +2106,16 @@ theorem c116 : search [(x110.prod, 131073, succProd x110, 131072, 3, [398581], q
       (genZ 65537 q116 (succProd x116) 14 1 (2 * 65536) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c115 : search []
       100000 65537 65536 3 [398581] q115 (succProd x115) x115.prod
       (genZ 65537 q115 (succProd x115) 14 1 (2 * 65536) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c108 : search []
       100000 524289 524288 3 [] q108 (succProd x108) x108.prod
       (genZ 524289 q108 (succProd x108) 14 1 (2 * 524288) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c118 : search [(x117.prod, 8193, succProd x117, 8192, 2, [398581], q117),
       (x114.prod, 65537, succProd x114, 65536, 3, [398581], q114),
       (x116.prod, 65537, succProd x116, 65536, 3, [398581], q116),
@@ -2223,37 +2125,31 @@ theorem c118 : search [(x117.prod, 8193, succProd x117, 8192, 2, [398581], q117)
       (genZ 4097 q118 (succProd x118) 14 1 (2 * 4096) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c105 : search []
       100000 8193 8192 2 [398581] q105 (succProd x105) x105.prod
       (genZ 8193 q105 (succProd x105) 14 1 (2 * 8192) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c102 : search []
       100000 1048577 1048576 3 [] q102 (succProd x102) x102.prod
       (genZ 1048577 q102 (succProd x102) 14 1 (2 * 1048576) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c103 : search [(x102.prod, 1048577, succProd x102, 1048576, 3, [], q102)]
       100000 16385 16384 2 [398581] q103 (succProd x103) x103.prod
       (genZ 16385 q103 (succProd x103) 14 1 (2 * 16384) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c104 : search [(x103.prod, 16385, succProd x103, 16384, 2, [398581], q103)]
       100000 8193 8192 2 [398581] q104 (succProd x104) x104.prod
       (genZ 8193 q104 (succProd x104) 14 1 (2 * 8192) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c106 : search []
       100000 8193 8192 2 [398581] q106 (succProd x106) x106.prod
       (genZ 8193 q106 (succProd x106) 14 1 (2 * 8192) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c107 : search [(x105.prod, 8193, succProd x105, 8192, 2, [398581], q105),
       (x104.prod, 8193, succProd x104, 8192, 2, [398581], q104),
       (x106.prod, 8193, succProd x106, 8192, 2, [398581], q106)]
@@ -2261,31 +2157,26 @@ theorem c107 : search [(x105.prod, 8193, succProd x105, 8192, 2, [398581], q105)
       (genZ 513 q107 (succProd x107) 14 1 (2 * 512) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c101 : search []
       100000 4097 4096 2 [398581] q101 (succProd x101) x101.prod
       (genZ 4097 q101 (succProd x101) 14 1 (2 * 4096) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c98 : search []
       100000 32769 32768 3 [398581] q98 (succProd x98) x98.prod
       (genZ 32769 q98 (succProd x98) 14 1 (2 * 32768) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c99 : search [(x98.prod, 32769, succProd x98, 32768, 3, [398581], q98)]
       100000 16385 16384 2 [398581] q99 (succProd x99) x99.prod
       (genZ 16385 q99 (succProd x99) 14 1 (2 * 16384) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c100 : search []
       100000 8193 8192 2 [398581] q100 (succProd x100) x100.prod
       (genZ 8193 q100 (succProd x100) 14 1 (2 * 8192) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c174 : search [(x107.prod, 513, succProd x107, 512, 2, [617, 398581], q107),
       (x101.prod, 4097, succProd x101, 4096, 2, [398581], q101),
       (x99.prod, 16385, succProd x99, 16384, 2, [398581], q99),
@@ -2294,43 +2185,36 @@ theorem c174 : search [(x107.prod, 513, succProd x107, 512, 2, [617, 398581], q1
       (genZ 257 q174 (succProd x174) 14 1 (2 * 256) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c84 : search []
       100000 65537 65536 3 [398581] q84 (succProd x84) x84.prod
       (genZ 65537 q84 (succProd x84) 14 1 (2 * 65536) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c86 : search []
       100000 65537 65536 3 [398581] q86 (succProd x86) x86.prod
       (genZ 65537 q86 (succProd x86) 14 1 (2 * 65536) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c81 : search []
       100000 262145 262144 3 [398581] q81 (succProd x81) x81.prod
       (genZ 262145 q81 (succProd x81) 14 1 (2 * 262144) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c82 : search [(x81.prod, 262145, succProd x81, 262144, 3, [398581], q81)]
       100000 131073 131072 3 [398581] q82 (succProd x82) x82.prod
       (genZ 131073 q82 (succProd x82) 14 1 (2 * 131072) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c85 : search [(x82.prod, 131073, succProd x82, 131072, 3, [398581], q82)]
       100000 65537 65536 3 [398581] q85 (succProd x85) x85.prod
       (genZ 65537 q85 (succProd x85) 14 1 (2 * 65536) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c83 : search []
       100000 65537 65536 3 [398581] q83 (succProd x83) x83.prod
       (genZ 65537 q83 (succProd x83) 14 1 (2 * 65536) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c87 : search [(x84.prod, 65537, succProd x84, 65536, 3, [398581], q84),
       (x86.prod, 65537, succProd x86, 65536, 3, [398581], q86),
       (x85.prod, 65537, succProd x85, 65536, 3, [398581], q85),
@@ -2339,124 +2223,104 @@ theorem c87 : search [(x84.prod, 65537, succProd x84, 65536, 3, [398581], q84),
       (genZ 32769 q87 (succProd x87) 14 1 (2 * 32768) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c92 : search [(x87.prod, 32769, succProd x87, 32768, 3, [398581], q87)]
       100000 16385 16384 2 [398581] q92 (succProd x92) x92.prod
       (genZ 16385 q92 (succProd x92) 14 1 (2 * 16384) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c88 : search []
       100000 16385 16384 2 [398581] q88 (succProd x88) x88.prod
       (genZ 16385 q88 (succProd x88) 14 1 (2 * 16384) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c78 : search []
       100000 524289 524288 3 [] q78 (succProd x78) x78.prod
       (genZ 524289 q78 (succProd x78) 14 1 (2 * 524288) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c79 : search [(x78.prod, 524289, succProd x78, 524288, 3, [], q78)]
       100000 65537 65536 3 [398581] q79 (succProd x79) x79.prod
       (genZ 65537 q79 (succProd x79) 14 1 (2 * 65536) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c80 : search [(x79.prod, 65537, succProd x79, 65536, 3, [398581], q79)]
       100000 32769 32768 3 [398581] q80 (succProd x80) x80.prod
       (genZ 32769 q80 (succProd x80) 14 1 (2 * 32768) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c75 : search []
       100000 1048577 1048576 3 [] q75 (succProd x75) x75.prod
       (genZ 1048577 q75 (succProd x75) 14 1 (2 * 1048576) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c74 : search []
       100000 4194305 4194304 3 [] q74 (succProd x74) x74.prod
       (genZ 4194305 q74 (succProd x74) 14 1 (2 * 4194304) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c73 : search []
       100000 4194305 4194304 3 [] q73 (succProd x73) x73.prod
       (genZ 4194305 q73 (succProd x73) 14 1 (2 * 4194304) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c76 : search [(x74.prod, 4194305, succProd x74, 4194304, 3, [], q74),
       (x73.prod, 4194305, succProd x73, 4194304, 3, [], q73)]
       100000 524289 524288 3 [] q76 (succProd x76) x76.prod
       (genZ 524289 q76 (succProd x76) 14 1 (2 * 524288) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c77 : search [(x75.prod, 1048577, succProd x75, 1048576, 3, [], q75),
       (x76.prod, 524289, succProd x76, 524288, 3, [], q76)]
       100000 131073 131072 3 [398581] q77 (succProd x77) x77.prod
       (genZ 131073 q77 (succProd x77) 14 1 (2 * 131072) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c91 : search [(x80.prod, 32769, succProd x80, 32768, 3, [398581], q80),
       (x77.prod, 131073, succProd x77, 131072, 3, [398581], q77)]
-      100000 16385 16384 2 [398581] q91 (succProd x91) x91.prod
-      (genZ 16385 q91 (succProd x91) 14 1 (2 * 16384) []) = true := by
+      100000 16385 16384 2 [398581] q80 (succProd x80) x80.prod
+      (genZ 16385 q80 (succProd x80) 14 1 (2 * 16384) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c71 : search []
       100000 65537 65536 3 [398581] q71 (succProd x71) x71.prod
       (genZ 65537 q71 (succProd x71) 14 1 (2 * 65536) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c70 : search []
       100000 131073 131072 3 [398581] q70 (succProd x70) x70.prod
       (genZ 131073 q70 (succProd x70) 14 1 (2 * 131072) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c64 : search []
       100000 2097153 2097152 3 [] q64 (succProd x64) x64.prod
       (genZ 2097153 q64 (succProd x64) 14 1 (2 * 2097152) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c65 : search [(x64.prod, 2097153, succProd x64, 2097152, 3, [], q64)]
       100000 1048577 1048576 3 [] q65 (succProd x65) x65.prod
       (genZ 1048577 q65 (succProd x65) 14 1 (2 * 1048576) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c66 : search []
       100000 1048577 1048576 3 [] q66 (succProd x66) x66.prod
       (genZ 1048577 q66 (succProd x66) 14 1 (2 * 1048576) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c62 : search []
       100000 536870913 536870912 4 [] q62 (succProd x62) x62.prod
       (genZ 536870913 q62 (succProd x62) 14 1 (2 * 536870912) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c63 : search [(x62.prod, 536870913, succProd x62, 536870912, 4, [], q62)]
       100000 8388609 8388608 4 [] q63 (succProd x63) x63.prod
       (genZ 8388609 q63 (succProd x63) 14 1 (2 * 8388608) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c67 : search [(x63.prod, 8388609, succProd x63, 8388608, 4, [], q63)]
       100000 1048577 1048576 3 [] q67 (succProd x67) x67.prod
       (genZ 1048577 q67 (succProd x67) 14 1 (2 * 1048576) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c68 : search [(x65.prod, 1048577, succProd x65, 1048576, 3, [], q65),
       (x66.prod, 1048577, succProd x66, 1048576, 3, [], q66),
       (x67.prod, 1048577, succProd x67, 1048576, 3, [], q67)]
@@ -2464,104 +2328,88 @@ theorem c68 : search [(x65.prod, 1048577, succProd x65, 1048576, 3, [], q65),
       (genZ 524289 q68 (succProd x68) 14 1 (2 * 524288) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c69 : search [(x68.prod, 524289, succProd x68, 524288, 3, [], q68)]
       100000 262145 262144 3 [398581] q69 (succProd x69) x69.prod
       (genZ 262145 q69 (succProd x69) 14 1 (2 * 262144) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c72 : search [(x71.prod, 65537, succProd x71, 65536, 3, [398581], q71),
       (x70.prod, 131073, succProd x70, 131072, 3, [398581], q70),
       (x69.prod, 262145, succProd x69, 262144, 3, [398581], q69)]
-      100000 32769 32768 3 [398581] q72 (succProd x72) x72.prod
-      (genZ 32769 q72 (succProd x72) 14 1 (2 * 32768) []) = true := by
+      100000 32769 32768 3 [398581] q71 (succProd x71) x71.prod
+      (genZ 32769 q71 (succProd x71) 14 1 (2 * 32768) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
-theorem c89 : search [(x72.prod, 32769, succProd x72, 32768, 3, [398581], q72)]
+theorem c89 : search [(x71.prod, 32769, succProd x71, 32768, 3, [398581], q71)]
       100000 16385 16384 2 [398581] q89 (succProd x89) x89.prod
       (genZ 16385 q89 (succProd x89) 14 1 (2 * 16384) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c59 : search []
       100000 4194305 4194304 3 [] q59 (succProd x59) x59.prod
       (genZ 4194305 q59 (succProd x59) 14 1 (2 * 4194304) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c60 : search [(x59.prod, 4194305, succProd x59, 4194304, 3, [], q59)]
       100000 1048577 1048576 3 [] q60 (succProd x60) x60.prod
       (genZ 1048577 q60 (succProd x60) 14 1 (2 * 1048576) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c61 : search [(x60.prod, 1048577, succProd x60, 1048576, 3, [], q60)]
       100000 524289 524288 3 [] q61 (succProd x61) x61.prod
       (genZ 524289 q61 (succProd x61) 14 1 (2 * 524288) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c90 : search [(x61.prod, 524289, succProd x61, 524288, 3, [], q61)]
       100000 16385 16384 2 [398581] q90 (succProd x90) x90.prod
       (genZ 16385 q90 (succProd x90) 14 1 (2 * 16384) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c93 : search [(x92.prod, 16385, succProd x92, 16384, 2, [398581], q92),
       (x88.prod, 16385, succProd x88, 16384, 2, [398581], q88),
-      (x91.prod, 16385, succProd x91, 16384, 2, [398581], q91),
+      (x80.prod, 16385, succProd x80, 16384, 2, [398581], q80),
       (x89.prod, 16385, succProd x89, 16384, 2, [398581], q89),
       (x90.prod, 16385, succProd x90, 16384, 2, [398581], q90)]
       100000 8193 8192 2 [398581] q93 (succProd x93) x93.prod
       (genZ 8193 q93 (succProd x93) 14 1 (2 * 8192) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c55 : search []
       100000 131073 131072 3 [398581] q55 (succProd x55) x55.prod
       (genZ 131073 q55 (succProd x55) 14 1 (2 * 131072) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c56 : search [(x55.prod, 131073, succProd x55, 131072, 3, [398581], q55)]
       100000 65537 65536 3 [398581] q56 (succProd x56) x56.prod
       (genZ 65537 q56 (succProd x56) 14 1 (2 * 65536) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c58 : search [(x56.prod, 65537, succProd x56, 65536, 3, [398581], q56)]
       100000 16385 16384 2 [398581] q58 (succProd x58) x58.prod
       (genZ 16385 q58 (succProd x58) 14 1 (2 * 16384) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c57 : search []
       100000 16385 16384 2 [398581] q57 (succProd x57) x57.prod
       (genZ 16385 q57 (succProd x57) 14 1 (2 * 16384) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c94 : search [(x58.prod, 16385, succProd x58, 16384, 2, [398581], q58),
       (x57.prod, 16385, succProd x57, 16384, 2, [398581], q57)]
       100000 8193 8192 2 [398581] q94 (succProd x94) x94.prod
       (genZ 8193 q94 (succProd x94) 14 1 (2 * 8192) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c54 : search []
       100000 32769 32768 3 [398581] q54 (succProd x54) x54.prod
       (genZ 32769 q54 (succProd x54) 14 1 (2 * 32768) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c95 : search [(x54.prod, 32769, succProd x54, 32768, 3, [398581], q54)]
       100000 8193 8192 2 [398581] q95 (succProd x95) x95.prod
       (genZ 8193 q95 (succProd x95) 14 1 (2 * 8192) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c96 : search [(x93.prod, 8193, succProd x93, 8192, 2, [398581], q93),
       (x94.prod, 8193, succProd x94, 8192, 2, [398581], q94),
       (x95.prod, 8193, succProd x95, 8192, 2, [398581], q95)]
@@ -2569,237 +2417,200 @@ theorem c96 : search [(x93.prod, 8193, succProd x93, 8192, 2, [398581], q93),
       (genZ 4097 q96 (succProd x96) 14 1 (2 * 4096) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c53 : search []
       100000 8193 8192 2 [398581] q53 (succProd x53) x53.prod
       (genZ 8193 q53 (succProd x53) 14 1 (2 * 8192) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c46 : search []
       100000 65537 65536 3 [398581] q46 (succProd x46) x46.prod
       (genZ 65537 q46 (succProd x46) 14 1 (2 * 65536) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c44 : search []
       100000 262145 262144 3 [398581] q44 (succProd x44) x44.prod
       (genZ 262145 q44 (succProd x44) 14 1 (2 * 262144) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c45 : search [(x44.prod, 262145, succProd x44, 262144, 3, [398581], q44)]
       100000 131073 131072 3 [398581] q45 (succProd x45) x45.prod
       (genZ 131073 q45 (succProd x45) 14 1 (2 * 131072) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c48 : search [(x45.prod, 131073, succProd x45, 131072, 3, [398581], q45)]
       100000 65537 65536 3 [398581] q48 (succProd x48) x48.prod
       (genZ 65537 q48 (succProd x48) 14 1 (2 * 65536) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c43 : search []
       100000 131073 131072 3 [398581] q43 (succProd x43) x43.prod
       (genZ 131073 q43 (succProd x43) 14 1 (2 * 131072) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c47 : search [(x43.prod, 131073, succProd x43, 131072, 3, [398581], q43)]
       100000 65537 65536 3 [398581] q47 (succProd x47) x47.prod
       (genZ 65537 q47 (succProd x47) 14 1 (2 * 65536) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c50 : search [(x46.prod, 65537, succProd x46, 65536, 3, [398581], q46),
       (x48.prod, 65537, succProd x48, 65536, 3, [398581], q48),
       (x47.prod, 65537, succProd x47, 65536, 3, [398581], q47)]
-      100000 32769 32768 3 [398581] q50 (succProd x50) x50.prod
-      (genZ 32769 q50 (succProd x50) 14 1 (2 * 32768) []) = true := by
+      100000 32769 32768 3 [398581] q46 (succProd x46) x46.prod
+      (genZ 32769 q46 (succProd x46) 14 1 (2 * 32768) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c39 : search []
       100000 262145 262144 3 [398581] q39 (succProd x39) x39.prod
       (genZ 262145 q39 (succProd x39) 14 1 (2 * 262144) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c40 : search [(x39.prod, 262145, succProd x39, 262144, 3, [398581], q39)]
       100000 131073 131072 3 [398581] q40 (succProd x40) x40.prod
       (genZ 131073 q40 (succProd x40) 14 1 (2 * 131072) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c37 : search []
       100000 262145 262144 3 [398581] q37 (succProd x37) x37.prod
       (genZ 262145 q37 (succProd x37) 14 1 (2 * 262144) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c35 : search []
       100000 524289 524288 3 [] q35 (succProd x35) x35.prod
       (genZ 524289 q35 (succProd x35) 14 1 (2 * 524288) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c30 : search []
       100000 4194305 4194304 3 [] q30 (succProd x30) x30.prod
       (genZ 4194305 q30 (succProd x30) 14 1 (2 * 4194304) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c31 : search []
       100000 4194305 4194304 3 [] q31 (succProd x31) x31.prod
       (genZ 4194305 q31 (succProd x31) 14 1 (2 * 4194304) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c33 : search [(x30.prod, 4194305, succProd x30, 4194304, 3, [], q30),
       (x31.prod, 4194305, succProd x31, 4194304, 3, [], q31)]
       100000 1048577 1048576 3 [] q33 (succProd x33) x33.prod
       (genZ 1048577 q33 (succProd x33) 14 1 (2 * 1048576) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c29 : search []
       100000 4194305 4194304 3 [] q29 (succProd x29) x29.prod
       (genZ 4194305 q29 (succProd x29) 14 1 (2 * 4194304) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c32 : search [(x29.prod, 4194305, succProd x29, 4194304, 3, [], q29)]
-      100000 1048577 1048576 3 [] q32 (succProd x32) x32.prod
-      (genZ 1048577 q32 (succProd x32) 14 1 (2 * 1048576) []) = true := by
+      100000 1048577 1048576 3 [] q29 (succProd x29) x29.prod
+      (genZ 1048577 q29 (succProd x29) 14 1 (2 * 1048576) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c34 : search []
       100000 1048577 1048576 3 [] q34 (succProd x34) x34.prod
       (genZ 1048577 q34 (succProd x34) 14 1 (2 * 1048576) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c36 : search [(x35.prod, 524289, succProd x35, 524288, 3, [], q35),
       (x33.prod, 1048577, succProd x33, 1048576, 3, [], q33),
-      (x32.prod, 1048577, succProd x32, 1048576, 3, [], q32),
+      (x29.prod, 1048577, succProd x29, 1048576, 3, [], q29),
       (x34.prod, 1048577, succProd x34, 1048576, 3, [], q34)]
       100000 262145 262144 3 [398581] q36 (succProd x36) x36.prod
       (genZ 262145 q36 (succProd x36) 14 1 (2 * 262144) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c28 : search []
       100000 524289 524288 3 [] q28 (succProd x28) x28.prod
       (genZ 524289 q28 (succProd x28) 14 1 (2 * 524288) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c26 : search []
       100000 1048577 1048576 3 [] q26 (succProd x26) x26.prod
       (genZ 1048577 q26 (succProd x26) 14 1 (2 * 1048576) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c27 : search [(x26.prod, 1048577, succProd x26, 1048576, 3, [], q26)]
       100000 524289 524288 3 [] q27 (succProd x27) x27.prod
       (genZ 524289 q27 (succProd x27) 14 1 (2 * 524288) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c38 : search []
       100000 262145 262144 3 [398581] q38 (succProd x38) x38.prod
       (genZ 262145 q38 (succProd x38) 14 1 (2 * 262144) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c24 : search []
       100000 1048577 1048576 3 [] q24 (succProd x24) x24.prod
       (genZ 1048577 q24 (succProd x24) 14 1 (2 * 1048576) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c25 : search [(x24.prod, 1048577, succProd x24, 1048576, 3, [], q24)]
       100000 524289 524288 3 [] q25 (succProd x25) x25.prod
       (genZ 524289 q25 (succProd x25) 14 1 (2 * 524288) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c41 : search [(x37.prod, 262145, succProd x37, 262144, 3, [398581], q37),
       (x36.prod, 262145, succProd x36, 262144, 3, [398581], q36),
       (x28.prod, 524289, succProd x28, 524288, 3, [], q28),
       (x27.prod, 524289, succProd x27, 524288, 3, [], q27),
       (x38.prod, 262145, succProd x38, 262144, 3, [398581], q38),
       (x25.prod, 524289, succProd x25, 524288, 3, [], q25)]
-      100000 131073 131072 3 [398581] q41 (succProd x41) x41.prod
-      (genZ 131073 q41 (succProd x41) 14 1 (2 * 131072) []) = true := by
+      100000 131073 131072 3 [398581] q37 (succProd x37) x37.prod
+      (genZ 131073 q37 (succProd x37) 14 1 (2 * 131072) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c23 : search []
       100000 262145 262144 3 [398581] q23 (succProd x23) x23.prod
       (genZ 262145 q23 (succProd x23) 14 1 (2 * 262144) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c42 : search [(x23.prod, 262145, succProd x23, 262144, 3, [398581], q23)]
-      100000 131073 131072 3 [398581] q42 (succProd x42) x42.prod
-      (genZ 131073 q42 (succProd x42) 14 1 (2 * 131072) []) = true := by
+      100000 131073 131072 3 [398581] q23 (succProd x23) x23.prod
+      (genZ 131073 q23 (succProd x23) 14 1 (2 * 131072) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c49 : search [(x40.prod, 131073, succProd x40, 131072, 3, [398581], q40),
-      (x41.prod, 131073, succProd x41, 131072, 3, [398581], q41),
-      (x42.prod, 131073, succProd x42, 131072, 3, [398581], q42)]
-      100000 32769 32768 3 [398581] q49 (succProd x49) x49.prod
-      (genZ 32769 q49 (succProd x49) 14 1 (2 * 32768) []) = true := by
+      (x37.prod, 131073, succProd x37, 131072, 3, [398581], q37),
+      (x23.prod, 131073, succProd x23, 131072, 3, [398581], q23)]
+      100000 32769 32768 3 [398581] q40 (succProd x40) x40.prod
+      (genZ 32769 q40 (succProd x40) 14 1 (2 * 32768) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
-theorem c52 : search [(x50.prod, 32769, succProd x50, 32768, 3, [398581], q50),
-      (x49.prod, 32769, succProd x49, 32768, 3, [398581], q49)]
-      100000 8193 8192 2 [398581] q52 (succProd x52) x52.prod
-      (genZ 8193 q52 (succProd x52) 14 1 (2 * 8192) []) = true := by
+theorem c52 : search [(x46.prod, 32769, succProd x46, 32768, 3, [398581], q46),
+      (x40.prod, 32769, succProd x40, 32768, 3, [398581], q40)]
+      100000 8193 8192 2 [398581] q46 (succProd x46) x46.prod
+      (genZ 8193 q46 (succProd x46) 14 1 (2 * 8192) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c21 : search []
       100000 131073 131072 3 [398581] q21 (succProd x21) x21.prod
       (genZ 131073 q21 (succProd x21) 14 1 (2 * 131072) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c18 : search []
       100000 131073 131072 3 [398581] q18 (succProd x18) x18.prod
       (genZ 131073 q18 (succProd x18) 14 1 (2 * 131072) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c15 : search []
       100000 524289 524288 3 [] q15 (succProd x15) x15.prod
       (genZ 524289 q15 (succProd x15) 14 1 (2 * 524288) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c12 : search []
       100000 4194305 4194304 3 [] q12 (succProd x12) x12.prod
       (genZ 4194305 q12 (succProd x12) 14 1 (2 * 4194304) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c11 : search []
       100000 4194305 4194304 3 [] q11 (succProd x11) x11.prod
       (genZ 4194305 q11 (succProd x11) 14 1 (2 * 4194304) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c13 : search []
       100000 1048577 1048576 3 [] q13 (succProd x13) x13.prod
       (genZ 1048577 q13 (succProd x13) 14 1 (2 * 1048576) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c14 : search [(x12.prod, 4194305, succProd x12, 4194304, 3, [], q12),
       (x11.prod, 4194305, succProd x11, 4194304, 3, [], q11),
       (x13.prod, 1048577, succProd x13, 1048576, 3, [], q13)]
@@ -2807,90 +2618,76 @@ theorem c14 : search [(x12.prod, 4194305, succProd x12, 4194304, 3, [], q12),
       (genZ 524289 q14 (succProd x14) 14 1 (2 * 524288) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c16 : search [(x15.prod, 524289, succProd x15, 524288, 3, [], q15),
       (x14.prod, 524289, succProd x14, 524288, 3, [], q14)]
       100000 262145 262144 3 [398581] q16 (succProd x16) x16.prod
       (genZ 262145 q16 (succProd x16) 14 1 (2 * 262144) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c19 : search [(x16.prod, 262145, succProd x16, 262144, 3, [398581], q16)]
       100000 131073 131072 3 [398581] q19 (succProd x19) x19.prod
       (genZ 131073 q19 (succProd x19) 14 1 (2 * 131072) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c10 : search []
       100000 524289 524288 3 [] q10 (succProd x10) x10.prod
       (genZ 524289 q10 (succProd x10) 14 1 (2 * 524288) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c17 : search [(x10.prod, 524289, succProd x10, 524288, 3, [], q10)]
       100000 131073 131072 3 [398581] q17 (succProd x17) x17.prod
       (genZ 131073 q17 (succProd x17) 14 1 (2 * 131072) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c20 : search []
       100000 131073 131072 3 [398581] q20 (succProd x20) x20.prod
       (genZ 131073 q20 (succProd x20) 14 1 (2 * 131072) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c22 : search [(x21.prod, 131073, succProd x21, 131072, 3, [398581], q21),
       (x18.prod, 131073, succProd x18, 131072, 3, [398581], q18),
       (x19.prod, 131073, succProd x19, 131072, 3, [398581], q19),
       (x17.prod, 131073, succProd x17, 131072, 3, [398581], q17),
       (x20.prod, 131073, succProd x20, 131072, 3, [398581], q20)]
-      100000 65537 65536 3 [398581] q22 (succProd x22) x22.prod
-      (genZ 65537 q22 (succProd x22) 14 1 (2 * 65536) []) = true := by
+      100000 65537 65536 3 [398581] q21 (succProd x21) x21.prod
+      (genZ 65537 q21 (succProd x21) 14 1 (2 * 65536) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
-theorem c51 : search [(x22.prod, 65537, succProd x22, 65536, 3, [398581], q22)]
-      100000 8193 8192 2 [398581] q51 (succProd x51) x51.prod
-      (genZ 8193 q51 (succProd x51) 14 1 (2 * 8192) []) = true := by
+theorem c51 : search [(x21.prod, 65537, succProd x21, 65536, 3, [398581], q21)]
+      100000 8193 8192 2 [398581] q21 (succProd x21) x21.prod
+      (genZ 8193 q21 (succProd x21) 14 1 (2 * 8192) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c6 : search []
       100000 1048577 1048576 3 [] q6 (succProd x6) x6.prod
       (genZ 1048577 q6 (succProd x6) 14 1 (2 * 1048576) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c4 : search []
       100000 1048577 1048576 3 [] q4 (succProd x4) x4.prod
       (genZ 1048577 q4 (succProd x4) 14 1 (2 * 1048576) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c2 : search []
       100000 1048577 1048576 3 [] q2 (succProd x2) x2.prod
       (genZ 1048577 q2 (succProd x2) 14 1 (2 * 1048576) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c1 : search []
       100000 1048577 1048576 3 [] q1 (succProd x1) x1.prod
       (genZ 1048577 q1 (succProd x1) 14 1 (2 * 1048576) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c3 : search []
       100000 1048577 1048576 3 [] q3 (succProd x3) x3.prod
       (genZ 1048577 q3 (succProd x3) 14 1 (2 * 1048576) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c5 : search []
       100000 1048577 1048576 3 [] q5 (succProd x5) x5.prod
       (genZ 1048577 q5 (succProd x5) 14 1 (2 * 1048576) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c7 : search [(x6.prod, 1048577, succProd x6, 1048576, 3, [], q6),
       (x4.prod, 1048577, succProd x4, 1048576, 3, [], q4),
       (x2.prod, 1048577, succProd x2, 1048576, 3, [], q2),
@@ -2901,80 +2698,74 @@ theorem c7 : search [(x6.prod, 1048577, succProd x6, 1048576, 3, [], q6),
       (genZ 524289 q7 (succProd x7) 14 1 (2 * 524288) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c8 : search [(x7.prod, 524289, succProd x7, 524288, 3, [], q7)]
       100000 131073 131072 3 [398581] q8 (succProd x8) x8.prod
       (genZ 131073 q8 (succProd x8) 14 1 (2 * 131072) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c9 : search []
       100000 131073 131072 3 [398581] q9 (succProd x9) x9.prod
       (genZ 131073 q9 (succProd x9) 14 1 (2 * 131072) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c97 : search []
       100000 4097 4096 2 [398581] q97 (succProd x97) x97.prod
       (genZ 4097 q97 (succProd x97) 14 1 (2 * 4096) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem c176 : search [(x96.prod, 4097, succProd x96, 4096, 2, [398581], q96),
       (x53.prod, 8193, succProd x53, 8192, 2, [398581], q53),
-      (x52.prod, 8193, succProd x52, 8192, 2, [398581], q52),
-      (x51.prod, 8193, succProd x51, 8192, 2, [398581], q51),
+      (x46.prod, 8193, succProd x46, 8192, 2, [398581], q46),
+      (x21.prod, 8193, succProd x21, 8192, 2, [398581], q21),
       (x8.prod, 131073, succProd x8, 131072, 3, [398581], q8),
       (x9.prod, 131073, succProd x9, 131072, 3, [398581], q9),
       (x97.prod, 4097, succProd x97, 4096, 2, [398581], q97)]
-      100000 129 128 2 [617, 257, 398581] q176 (succProd x176) x176.prod
-      (genZ 129 q176 (succProd x176) 14 1 (2 * 128) []) = true := by
+      100000 129 128 2 [617, 257, 398581] q96 (succProd x96) x96.prod
+      (genZ 129 q96 (succProd x96) 14 1 (2 * 128) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
-theorem c0 : search [(x175.prod, 257, succProd x175, 256, 2, [617, 257, 398581], q175),
+theorem c0 : search [(x0.prod, 257, succProd x0, 256, 2, [617, 257, 398581], q175),
       (x140.prod, 513, succProd x140, 512, 2, [617, 398581], q140),
       (x141.prod, 513, succProd x141, 512, 2, [617, 398581], q141),
       (x134.prod, 2049, succProd x134, 2048, 2, [398581], q134),
-      (x133.prod, 131073, succProd x133, 131072, 3, [398581], q133),
+      (x131.prod, 131073, succProd x131, 131072, 3, [398581], q131),
       (x132.prod, 131073, succProd x132, 131072, 3, [398581], q132),
       (x118.prod, 4097, succProd x118, 4096, 2, [398581], q118),
       (x174.prod, 257, succProd x174, 256, 2, [617, 257, 398581], q174),
-      (x176.prod, 129, succProd x176, 128, 2, [617, 257, 398581], q176)]
+      (x96.prod, 129, succProd x96, 128, 2, [617, 257, 398581], q96)]
       100000 3 (2 ^ Nat.log2 3) 1 (keepGe 3 x0) (mkOQ x0) (succProd x0) x0.prod
       (genZ 3 (mkOQ x0) (succProd x0) 14 1 (2 * 2 ^ Nat.log2 3) []) = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 theorem root_false {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 3 (2 ^ Nat.log2 3) 1 (keepGe 3 x0) (mkOQ x0) (succProd x0) x0.prod → False := by
   have d172 : ∀ X, Inv P X 2049 2048 2 [398581] q172 (succProd x172) x172.prod → False :=
     chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
-      (by norm_num) c172
+      c172
   have d169 : ∀ X, Inv P X 8193 8192 2 [398581] q169 (succProd x169) x169.prod → False :=
     chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
-      (by norm_num) c169
+      c169
   have d171 : ∀ X, Inv P X 4097 4096 2 [398581] q171 (succProd x171) x171.prod → False :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
       simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-      · exact d169) _ _ _ _ _ _ _ _ (by norm_num) c171
+      · exact d169) _ _ _ _ _ _ _ _ c171
   have d162 : ∀ X, Inv P X 131073 131072 3 [398581] q162 (succProd x162) x162.prod → False :=
     chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
-      (by norm_num) c162
+      c162
   have d161 : ∀ X, Inv P X 524289 524288 3 [] q161 (succProd x161) x161.prod → False :=
     chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
-      (by norm_num) c161
+      c161
   have d158 : ∀ X, Inv P X 4194305 4194304 3 [] q158 (succProd x158) x158.prod → False :=
     chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
-      (by norm_num) c158
+      c158
   have d159 : ∀ X, Inv P X 2097153 2097152 3 [] q159 (succProd x159) x159.prod → False :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
       simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-      · exact d158) _ _ _ _ _ _ _ _ (by norm_num) c159
+      · exact d158) _ _ _ _ _ _ _ _ c159
   have d160 : ∀ X, Inv P X 1048577 1048576 3 [] q160 (succProd x160) x160.prod → False :=
     chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
-      (by norm_num) c160
+      c160
   have d163 : ∀ X, Inv P X 32769 32768 3 [398581] q163 (succProd x163) x163.prod → False :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
       simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
@@ -2982,50 +2773,50 @@ theorem root_false {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 3 (
       · exact d162
       · exact d161
       · exact d159
-      · exact d160) _ _ _ _ _ _ _ _ (by norm_num) c163
+      · exact d160) _ _ _ _ _ _ _ _ c163
   have d157 : ∀ X, Inv P X 65537 65536 3 [398581] q157 (succProd x157) x157.prod → False :=
     chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
-      (by norm_num) c157
+      c157
   have d164 : ∀ X, Inv P X 16385 16384 2 [398581] q164 (succProd x164) x164.prod → False :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
       simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-      · exact d157) _ _ _ _ _ _ _ _ (by norm_num) c164
+      · exact d157) _ _ _ _ _ _ _ _ c164
   have d153 : ∀ X, Inv P X 524289 524288 3 [] q153 (succProd x153) x153.prod → False :=
     chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
-      (by norm_num) c153
+      c153
   have d154 : ∀ X, Inv P X 131073 131072 3 [398581] q154 (succProd x154) x154.prod → False :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
       simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-      · exact d153) _ _ _ _ _ _ _ _ (by norm_num) c154
+      · exact d153) _ _ _ _ _ _ _ _ c154
   have d156 : ∀ X, Inv P X 32769 32768 3 [398581] q156 (succProd x156) x156.prod → False :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
       simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-      · exact d154) _ _ _ _ _ _ _ _ (by norm_num) c156
+      · exact d154) _ _ _ _ _ _ _ _ c156
   have d150 : ∀ X, Inv P X 2097153 2097152 3 [] q150 (succProd x150) x150.prod → False :=
     chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
-      (by norm_num) c150
+      c150
   have d149 : ∀ X, Inv P X 33554433 33554432 4 [] q149 (succProd x149) x149.prod → False :=
     chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
-      (by norm_num) c149
+      c149
   have d151 : ∀ X, Inv P X 1048577 1048576 3 [] q151 (succProd x151) x151.prod → False :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
       simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-      · exact d149) _ _ _ _ _ _ _ _ (by norm_num) c151
+      · exact d149) _ _ _ _ _ _ _ _ c151
   have d152 : ∀ X, Inv P X 524289 524288 3 [] q152 (succProd x152) x152.prod → False :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
       simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
       · exact d150
-      · exact d151) _ _ _ _ _ _ _ _ (by norm_num) c152
+      · exact d151) _ _ _ _ _ _ _ _ c152
   have d155 : ∀ X, Inv P X 32769 32768 3 [398581] q155 (succProd x155) x155.prod → False :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
       simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-      · exact d152) _ _ _ _ _ _ _ _ (by norm_num) c155
+      · exact d152) _ _ _ _ _ _ _ _ c155
   have d165 : ∀ X, Inv P X 8193 8192 2 [398581] q165 (succProd x165) x165.prod → False :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
       simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
@@ -3033,21 +2824,21 @@ theorem root_false {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 3 (
       · exact d163
       · exact d164
       · exact d156
-      · exact d155) _ _ _ _ _ _ _ _ (by norm_num) c165
+      · exact d155) _ _ _ _ _ _ _ _ c165
   have d148 : ∀ X, Inv P X 65537 65536 3 [398581] q148 (succProd x148) x148.prod → False :=
     chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
-      (by norm_num) c148
+      c148
   have d166 : ∀ X, Inv P X 8193 8192 2 [398581] q166 (succProd x166) x166.prod → False :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
       simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-      · exact d148) _ _ _ _ _ _ _ _ (by norm_num) c166
+      · exact d148) _ _ _ _ _ _ _ _ c166
   have d167 : ∀ X, Inv P X 8193 8192 2 [398581] q167 (succProd x167) x167.prod → False :=
     chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
-      (by norm_num) c167
+      c167
   have d168 : ∀ X, Inv P X 8193 8192 2 [398581] q168 (succProd x168) x168.prod → False :=
     chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
-      (by norm_num) c168
+      c168
   have d170 : ∀ X, Inv P X 4097 4096 2 [398581] q170 (succProd x170) x170.prod → False :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
       simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
@@ -3055,30 +2846,30 @@ theorem root_false {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 3 (
       · exact d165
       · exact d166
       · exact d167
-      · exact d168) _ _ _ _ _ _ _ _ (by norm_num) c170
+      · exact d168) _ _ _ _ _ _ _ _ c170
   have d147 : ∀ X, Inv P X 8193 8192 2 [398581] q147 (succProd x147) x147.prod → False :=
     chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
-      (by norm_num) c147
+      c147
   have d142 : ∀ X, Inv P X 1048577 1048576 3 [] q142 (succProd x142) x142.prod → False :=
     chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
-      (by norm_num) c142
+      c142
   have d144 : ∀ X, Inv P X 524289 524288 3 [] q144 (succProd x144) x144.prod → False :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
       simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-      · exact d142) _ _ _ _ _ _ _ _ (by norm_num) c144
+      · exact d142) _ _ _ _ _ _ _ _ c144
   have d143 : ∀ X, Inv P X 524289 524288 3 [] q143 (succProd x143) x143.prod → False :=
     chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
-      (by norm_num) c143
+      c143
   have d146 : ∀ X, Inv P X 8193 8192 2 [398581] q146 (succProd x146) x146.prod → False :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
       simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
       · exact d144
-      · exact d143) _ _ _ _ _ _ _ _ (by norm_num) c146
+      · exact d143) _ _ _ _ _ _ _ _ c146
   have d145 : ∀ X, Inv P X 8193 8192 2 [398581] q145 (succProd x145) x145.prod → False :=
     chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
-      (by norm_num) c145
+      c145
   have d173 : ∀ X, Inv P X 1025 1024 2 [398581] q173 (succProd x173) x173.prod → False :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
       simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
@@ -3087,69 +2878,69 @@ theorem root_false {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 3 (
       · exact d170
       · exact d147
       · exact d146
-      · exact d145) _ _ _ _ _ _ _ _ (by norm_num) c173
-  have d175 : ∀ X, Inv P X 257 256 2 [617, 257, 398581] q175 (succProd x175) x175.prod → False :=
+      · exact d145) _ _ _ _ _ _ _ _ c173
+  have d175 : ∀ X, Inv P X 257 256 2 [617, 257, 398581] q175 (succProd x0) x0.prod → False :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
       simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
       · exact d172
-      · exact d173) _ _ _ _ _ _ _ _ (by norm_num) c175
+      · exact d173) _ _ _ _ _ _ _ _ c175
   have d140 : ∀ X, Inv P X 513 512 2 [617, 398581] q140 (succProd x140) x140.prod → False :=
     chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
-      (by norm_num) c140
+      c140
   have d137 : ∀ X, Inv P X 8193 8192 2 [398581] q137 (succProd x137) x137.prod → False :=
     chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
-      (by norm_num) c137
+      c137
   have d138 : ∀ X, Inv P X 2049 2048 2 [398581] q138 (succProd x138) x138.prod → False :=
     chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
-      (by norm_num) c138
+      c138
   have d135 : ∀ X, Inv P X 131073 131072 3 [398581] q135 (succProd x135) x135.prod → False :=
     chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
-      (by norm_num) c135
+      c135
   have d136 : ∀ X, Inv P X 8193 8192 2 [398581] q136 (succProd x136) x136.prod → False :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
       simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-      · exact d135) _ _ _ _ _ _ _ _ (by norm_num) c136
+      · exact d135) _ _ _ _ _ _ _ _ c136
   have d139 : ∀ X, Inv P X 2049 2048 2 [398581] q139 (succProd x139) x139.prod → False :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
       simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-      · exact d136) _ _ _ _ _ _ _ _ (by norm_num) c139
+      · exact d136) _ _ _ _ _ _ _ _ c139
   have d141 : ∀ X, Inv P X 513 512 2 [617, 398581] q141 (succProd x141) x141.prod → False :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
       simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
       · exact d137
       · exact d138
-      · exact d139) _ _ _ _ _ _ _ _ (by norm_num) c141
+      · exact d139) _ _ _ _ _ _ _ _ c141
   have d134 : ∀ X, Inv P X 2049 2048 2 [398581] q134 (succProd x134) x134.prod → False :=
     chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
-      (by norm_num) c134
+      c134
   have d122 : ∀ X, Inv P X 2097153 2097152 3 [] q122 (succProd x122) x122.prod → False :=
     chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
-      (by norm_num) c122
+      c122
   have d123 : ∀ X, Inv P X 2097153 2097152 3 [] q123 (succProd x123) x123.prod → False :=
     chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
-      (by norm_num) c123
+      c123
   have d126 : ∀ X, Inv P X 1048577 1048576 3 [] q126 (succProd x126) x126.prod → False :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
       simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
       · exact d122
-      · exact d123) _ _ _ _ _ _ _ _ (by norm_num) c126
+      · exact d123) _ _ _ _ _ _ _ _ c126
   have d125 : ∀ X, Inv P X 1048577 1048576 3 [] q125 (succProd x125) x125.prod → False :=
     chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
-      (by norm_num) c125
+      c125
   have d127 : ∀ X, Inv P X 1048577 1048576 3 [] q127 (succProd x127) x127.prod → False :=
     chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
-      (by norm_num) c127
+      c127
   have d124 : ∀ X, Inv P X 1048577 1048576 3 [] q124 (succProd x124) x124.prod → False :=
     chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
-      (by norm_num) c124
+      c124
   have d128 : ∀ X, Inv P X 1048577 1048576 3 [] q128 (succProd x128) x128.prod → False :=
     chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
-      (by norm_num) c128
+      c128
   have d129 : ∀ X, Inv P X 524289 524288 3 [] q129 (succProd x129) x129.prod → False :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
       simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
@@ -3158,76 +2949,76 @@ theorem root_false {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 3 (
       · exact d125
       · exact d127
       · exact d124
-      · exact d128) _ _ _ _ _ _ _ _ (by norm_num) c129
+      · exact d128) _ _ _ _ _ _ _ _ c129
   have d131 : ∀ X, Inv P X 262145 262144 3 [398581] q131 (succProd x131) x131.prod → False :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
       simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-      · exact d129) _ _ _ _ _ _ _ _ (by norm_num) c131
+      · exact d129) _ _ _ _ _ _ _ _ c131
   have d121 : ∀ X, Inv P X 524289 524288 3 [] q121 (succProd x121) x121.prod → False :=
     chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
-      (by norm_num) c121
+      c121
   have d119 : ∀ X, Inv P X 16777217 16777216 4 [] q119 (succProd x119) x119.prod → False :=
     chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
-      (by norm_num) c119
+      c119
   have d120 : ∀ X, Inv P X 4194305 4194304 3 [] q120 (succProd x120) x120.prod → False :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
       simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-      · exact d119) _ _ _ _ _ _ _ _ (by norm_num) c120
-  have d130 : ∀ X, Inv P X 262145 262144 3 [398581] q130 (succProd x130) x130.prod → False :=
+      · exact d119) _ _ _ _ _ _ _ _ c120
+  have d130 : ∀ X, Inv P X 262145 262144 3 [398581] q121 (succProd x121) x121.prod → False :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
       simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
       · exact d121
-      · exact d120) _ _ _ _ _ _ _ _ (by norm_num) c130
-  have d133 : ∀ X, Inv P X 131073 131072 3 [398581] q133 (succProd x133) x133.prod → False :=
+      · exact d120) _ _ _ _ _ _ _ _ c130
+  have d133 : ∀ X, Inv P X 131073 131072 3 [398581] q131 (succProd x131) x131.prod → False :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
       simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
       · exact d131
-      · exact d130) _ _ _ _ _ _ _ _ (by norm_num) c133
+      · exact d130) _ _ _ _ _ _ _ _ c133
   have d132 : ∀ X, Inv P X 131073 131072 3 [398581] q132 (succProd x132) x132.prod → False :=
     chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
-      (by norm_num) c132
+      c132
   have d117 : ∀ X, Inv P X 8193 8192 2 [398581] q117 (succProd x117) x117.prod → False :=
     chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
-      (by norm_num) c117
+      c117
   have d113 : ∀ X, Inv P X 131073 131072 3 [398581] q113 (succProd x113) x113.prod → False :=
     chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
-      (by norm_num) c113
+      c113
   have d114 : ∀ X, Inv P X 65537 65536 3 [398581] q114 (succProd x114) x114.prod → False :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
       simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-      · exact d113) _ _ _ _ _ _ _ _ (by norm_num) c114
+      · exact d113) _ _ _ _ _ _ _ _ c114
   have d109 : ∀ X, Inv P X 262145 262144 3 [398581] q109 (succProd x109) x109.prod → False :=
     chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
-      (by norm_num) c109
+      c109
   have d110 : ∀ X, Inv P X 131073 131072 3 [398581] q110 (succProd x110) x110.prod → False :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
       simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-      · exact d109) _ _ _ _ _ _ _ _ (by norm_num) c110
+      · exact d109) _ _ _ _ _ _ _ _ c110
   have d112 : ∀ X, Inv P X 131073 131072 3 [398581] q112 (succProd x112) x112.prod → False :=
     chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
-      (by norm_num) c112
+      c112
   have d111 : ∀ X, Inv P X 131073 131072 3 [398581] q111 (succProd x111) x111.prod → False :=
     chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
-      (by norm_num) c111
+      c111
   have d116 : ∀ X, Inv P X 65537 65536 3 [398581] q116 (succProd x116) x116.prod → False :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
       simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
       · exact d110
       · exact d112
-      · exact d111) _ _ _ _ _ _ _ _ (by norm_num) c116
+      · exact d111) _ _ _ _ _ _ _ _ c116
   have d115 : ∀ X, Inv P X 65537 65536 3 [398581] q115 (succProd x115) x115.prod → False :=
     chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
-      (by norm_num) c115
+      c115
   have d108 : ∀ X, Inv P X 524289 524288 3 [] q108 (succProd x108) x108.prod → False :=
     chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
-      (by norm_num) c108
+      c108
   have d118 : ∀ X, Inv P X 4097 4096 2 [398581] q118 (succProd x118) x118.prod → False :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
       simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
@@ -3236,47 +3027,47 @@ theorem root_false {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 3 (
       · exact d114
       · exact d116
       · exact d115
-      · exact d108) _ _ _ _ _ _ _ _ (by norm_num) c118
+      · exact d108) _ _ _ _ _ _ _ _ c118
   have d105 : ∀ X, Inv P X 8193 8192 2 [398581] q105 (succProd x105) x105.prod → False :=
     chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
-      (by norm_num) c105
+      c105
   have d102 : ∀ X, Inv P X 1048577 1048576 3 [] q102 (succProd x102) x102.prod → False :=
     chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
-      (by norm_num) c102
+      c102
   have d103 : ∀ X, Inv P X 16385 16384 2 [398581] q103 (succProd x103) x103.prod → False :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
       simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-      · exact d102) _ _ _ _ _ _ _ _ (by norm_num) c103
+      · exact d102) _ _ _ _ _ _ _ _ c103
   have d104 : ∀ X, Inv P X 8193 8192 2 [398581] q104 (succProd x104) x104.prod → False :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
       simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-      · exact d103) _ _ _ _ _ _ _ _ (by norm_num) c104
+      · exact d103) _ _ _ _ _ _ _ _ c104
   have d106 : ∀ X, Inv P X 8193 8192 2 [398581] q106 (succProd x106) x106.prod → False :=
     chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
-      (by norm_num) c106
+      c106
   have d107 : ∀ X, Inv P X 513 512 2 [617, 398581] q107 (succProd x107) x107.prod → False :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
       simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
       · exact d105
       · exact d104
-      · exact d106) _ _ _ _ _ _ _ _ (by norm_num) c107
+      · exact d106) _ _ _ _ _ _ _ _ c107
   have d101 : ∀ X, Inv P X 4097 4096 2 [398581] q101 (succProd x101) x101.prod → False :=
     chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
-      (by norm_num) c101
+      c101
   have d98 : ∀ X, Inv P X 32769 32768 3 [398581] q98 (succProd x98) x98.prod → False :=
     chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
-      (by norm_num) c98
+      c98
   have d99 : ∀ X, Inv P X 16385 16384 2 [398581] q99 (succProd x99) x99.prod → False :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
       simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-      · exact d98) _ _ _ _ _ _ _ _ (by norm_num) c99
+      · exact d98) _ _ _ _ _ _ _ _ c99
   have d100 : ∀ X, Inv P X 8193 8192 2 [398581] q100 (succProd x100) x100.prod → False :=
     chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
-      (by norm_num) c100
+      c100
   have d174 : ∀ X, Inv P X 257 256 2 [617, 257, 398581] q174 (succProd x174) x174.prod → False :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
       simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
@@ -3284,29 +3075,29 @@ theorem root_false {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 3 (
       · exact d107
       · exact d101
       · exact d99
-      · exact d100) _ _ _ _ _ _ _ _ (by norm_num) c174
+      · exact d100) _ _ _ _ _ _ _ _ c174
   have d84 : ∀ X, Inv P X 65537 65536 3 [398581] q84 (succProd x84) x84.prod → False :=
     chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
-      (by norm_num) c84
+      c84
   have d86 : ∀ X, Inv P X 65537 65536 3 [398581] q86 (succProd x86) x86.prod → False :=
     chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
-      (by norm_num) c86
+      c86
   have d81 : ∀ X, Inv P X 262145 262144 3 [398581] q81 (succProd x81) x81.prod → False :=
     chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
-      (by norm_num) c81
+      c81
   have d82 : ∀ X, Inv P X 131073 131072 3 [398581] q82 (succProd x82) x82.prod → False :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
       simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-      · exact d81) _ _ _ _ _ _ _ _ (by norm_num) c82
+      · exact d81) _ _ _ _ _ _ _ _ c82
   have d85 : ∀ X, Inv P X 65537 65536 3 [398581] q85 (succProd x85) x85.prod → False :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
       simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-      · exact d82) _ _ _ _ _ _ _ _ (by norm_num) c85
+      · exact d82) _ _ _ _ _ _ _ _ c85
   have d83 : ∀ X, Inv P X 65537 65536 3 [398581] q83 (succProd x83) x83.prod → False :=
     chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
-      (by norm_num) c83
+      c83
   have d87 : ∀ X, Inv P X 32769 32768 3 [398581] q87 (succProd x87) x87.prod → False :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
       simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
@@ -3314,127 +3105,127 @@ theorem root_false {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 3 (
       · exact d84
       · exact d86
       · exact d85
-      · exact d83) _ _ _ _ _ _ _ _ (by norm_num) c87
+      · exact d83) _ _ _ _ _ _ _ _ c87
   have d92 : ∀ X, Inv P X 16385 16384 2 [398581] q92 (succProd x92) x92.prod → False :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
       simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-      · exact d87) _ _ _ _ _ _ _ _ (by norm_num) c92
+      · exact d87) _ _ _ _ _ _ _ _ c92
   have d88 : ∀ X, Inv P X 16385 16384 2 [398581] q88 (succProd x88) x88.prod → False :=
     chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
-      (by norm_num) c88
+      c88
   have d78 : ∀ X, Inv P X 524289 524288 3 [] q78 (succProd x78) x78.prod → False :=
     chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
-      (by norm_num) c78
+      c78
   have d79 : ∀ X, Inv P X 65537 65536 3 [398581] q79 (succProd x79) x79.prod → False :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
       simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-      · exact d78) _ _ _ _ _ _ _ _ (by norm_num) c79
+      · exact d78) _ _ _ _ _ _ _ _ c79
   have d80 : ∀ X, Inv P X 32769 32768 3 [398581] q80 (succProd x80) x80.prod → False :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
       simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-      · exact d79) _ _ _ _ _ _ _ _ (by norm_num) c80
+      · exact d79) _ _ _ _ _ _ _ _ c80
   have d75 : ∀ X, Inv P X 1048577 1048576 3 [] q75 (succProd x75) x75.prod → False :=
     chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
-      (by norm_num) c75
+      c75
   have d74 : ∀ X, Inv P X 4194305 4194304 3 [] q74 (succProd x74) x74.prod → False :=
     chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
-      (by norm_num) c74
+      c74
   have d73 : ∀ X, Inv P X 4194305 4194304 3 [] q73 (succProd x73) x73.prod → False :=
     chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
-      (by norm_num) c73
+      c73
   have d76 : ∀ X, Inv P X 524289 524288 3 [] q76 (succProd x76) x76.prod → False :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
       simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
       · exact d74
-      · exact d73) _ _ _ _ _ _ _ _ (by norm_num) c76
+      · exact d73) _ _ _ _ _ _ _ _ c76
   have d77 : ∀ X, Inv P X 131073 131072 3 [398581] q77 (succProd x77) x77.prod → False :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
       simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
       · exact d75
-      · exact d76) _ _ _ _ _ _ _ _ (by norm_num) c77
-  have d91 : ∀ X, Inv P X 16385 16384 2 [398581] q91 (succProd x91) x91.prod → False :=
+      · exact d76) _ _ _ _ _ _ _ _ c77
+  have d91 : ∀ X, Inv P X 16385 16384 2 [398581] q80 (succProd x80) x80.prod → False :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
       simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
       · exact d80
-      · exact d77) _ _ _ _ _ _ _ _ (by norm_num) c91
+      · exact d77) _ _ _ _ _ _ _ _ c91
   have d71 : ∀ X, Inv P X 65537 65536 3 [398581] q71 (succProd x71) x71.prod → False :=
     chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
-      (by norm_num) c71
+      c71
   have d70 : ∀ X, Inv P X 131073 131072 3 [398581] q70 (succProd x70) x70.prod → False :=
     chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
-      (by norm_num) c70
+      c70
   have d64 : ∀ X, Inv P X 2097153 2097152 3 [] q64 (succProd x64) x64.prod → False :=
     chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
-      (by norm_num) c64
+      c64
   have d65 : ∀ X, Inv P X 1048577 1048576 3 [] q65 (succProd x65) x65.prod → False :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
       simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-      · exact d64) _ _ _ _ _ _ _ _ (by norm_num) c65
+      · exact d64) _ _ _ _ _ _ _ _ c65
   have d66 : ∀ X, Inv P X 1048577 1048576 3 [] q66 (succProd x66) x66.prod → False :=
     chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
-      (by norm_num) c66
+      c66
   have d62 : ∀ X, Inv P X 536870913 536870912 4 [] q62 (succProd x62) x62.prod → False :=
     chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
-      (by norm_num) c62
+      c62
   have d63 : ∀ X, Inv P X 8388609 8388608 4 [] q63 (succProd x63) x63.prod → False :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
       simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-      · exact d62) _ _ _ _ _ _ _ _ (by norm_num) c63
+      · exact d62) _ _ _ _ _ _ _ _ c63
   have d67 : ∀ X, Inv P X 1048577 1048576 3 [] q67 (succProd x67) x67.prod → False :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
       simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-      · exact d63) _ _ _ _ _ _ _ _ (by norm_num) c67
+      · exact d63) _ _ _ _ _ _ _ _ c67
   have d68 : ∀ X, Inv P X 524289 524288 3 [] q68 (succProd x68) x68.prod → False :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
       simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
       · exact d65
       · exact d66
-      · exact d67) _ _ _ _ _ _ _ _ (by norm_num) c68
+      · exact d67) _ _ _ _ _ _ _ _ c68
   have d69 : ∀ X, Inv P X 262145 262144 3 [398581] q69 (succProd x69) x69.prod → False :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
       simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-      · exact d68) _ _ _ _ _ _ _ _ (by norm_num) c69
-  have d72 : ∀ X, Inv P X 32769 32768 3 [398581] q72 (succProd x72) x72.prod → False :=
+      · exact d68) _ _ _ _ _ _ _ _ c69
+  have d72 : ∀ X, Inv P X 32769 32768 3 [398581] q71 (succProd x71) x71.prod → False :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
       simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
       · exact d71
       · exact d70
-      · exact d69) _ _ _ _ _ _ _ _ (by norm_num) c72
+      · exact d69) _ _ _ _ _ _ _ _ c72
   have d89 : ∀ X, Inv P X 16385 16384 2 [398581] q89 (succProd x89) x89.prod → False :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
       simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-      · exact d72) _ _ _ _ _ _ _ _ (by norm_num) c89
+      · exact d72) _ _ _ _ _ _ _ _ c89
   have d59 : ∀ X, Inv P X 4194305 4194304 3 [] q59 (succProd x59) x59.prod → False :=
     chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
-      (by norm_num) c59
+      c59
   have d60 : ∀ X, Inv P X 1048577 1048576 3 [] q60 (succProd x60) x60.prod → False :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
       simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-      · exact d59) _ _ _ _ _ _ _ _ (by norm_num) c60
+      · exact d59) _ _ _ _ _ _ _ _ c60
   have d61 : ∀ X, Inv P X 524289 524288 3 [] q61 (succProd x61) x61.prod → False :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
       simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-      · exact d60) _ _ _ _ _ _ _ _ (by norm_num) c61
+      · exact d60) _ _ _ _ _ _ _ _ c61
   have d90 : ∀ X, Inv P X 16385 16384 2 [398581] q90 (succProd x90) x90.prod → False :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
       simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-      · exact d61) _ _ _ _ _ _ _ _ (by norm_num) c90
+      · exact d61) _ _ _ _ _ _ _ _ c90
   have d93 : ∀ X, Inv P X 8193 8192 2 [398581] q93 (succProd x93) x93.prod → False :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
       simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
@@ -3443,115 +3234,115 @@ theorem root_false {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 3 (
       · exact d88
       · exact d91
       · exact d89
-      · exact d90) _ _ _ _ _ _ _ _ (by norm_num) c93
+      · exact d90) _ _ _ _ _ _ _ _ c93
   have d55 : ∀ X, Inv P X 131073 131072 3 [398581] q55 (succProd x55) x55.prod → False :=
     chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
-      (by norm_num) c55
+      c55
   have d56 : ∀ X, Inv P X 65537 65536 3 [398581] q56 (succProd x56) x56.prod → False :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
       simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-      · exact d55) _ _ _ _ _ _ _ _ (by norm_num) c56
+      · exact d55) _ _ _ _ _ _ _ _ c56
   have d58 : ∀ X, Inv P X 16385 16384 2 [398581] q58 (succProd x58) x58.prod → False :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
       simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-      · exact d56) _ _ _ _ _ _ _ _ (by norm_num) c58
+      · exact d56) _ _ _ _ _ _ _ _ c58
   have d57 : ∀ X, Inv P X 16385 16384 2 [398581] q57 (succProd x57) x57.prod → False :=
     chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
-      (by norm_num) c57
+      c57
   have d94 : ∀ X, Inv P X 8193 8192 2 [398581] q94 (succProd x94) x94.prod → False :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
       simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
       · exact d58
-      · exact d57) _ _ _ _ _ _ _ _ (by norm_num) c94
+      · exact d57) _ _ _ _ _ _ _ _ c94
   have d54 : ∀ X, Inv P X 32769 32768 3 [398581] q54 (succProd x54) x54.prod → False :=
     chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
-      (by norm_num) c54
+      c54
   have d95 : ∀ X, Inv P X 8193 8192 2 [398581] q95 (succProd x95) x95.prod → False :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
       simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-      · exact d54) _ _ _ _ _ _ _ _ (by norm_num) c95
+      · exact d54) _ _ _ _ _ _ _ _ c95
   have d96 : ∀ X, Inv P X 4097 4096 2 [398581] q96 (succProd x96) x96.prod → False :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
       simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
       · exact d93
       · exact d94
-      · exact d95) _ _ _ _ _ _ _ _ (by norm_num) c96
+      · exact d95) _ _ _ _ _ _ _ _ c96
   have d53 : ∀ X, Inv P X 8193 8192 2 [398581] q53 (succProd x53) x53.prod → False :=
     chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
-      (by norm_num) c53
+      c53
   have d46 : ∀ X, Inv P X 65537 65536 3 [398581] q46 (succProd x46) x46.prod → False :=
     chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
-      (by norm_num) c46
+      c46
   have d44 : ∀ X, Inv P X 262145 262144 3 [398581] q44 (succProd x44) x44.prod → False :=
     chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
-      (by norm_num) c44
+      c44
   have d45 : ∀ X, Inv P X 131073 131072 3 [398581] q45 (succProd x45) x45.prod → False :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
       simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-      · exact d44) _ _ _ _ _ _ _ _ (by norm_num) c45
+      · exact d44) _ _ _ _ _ _ _ _ c45
   have d48 : ∀ X, Inv P X 65537 65536 3 [398581] q48 (succProd x48) x48.prod → False :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
       simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-      · exact d45) _ _ _ _ _ _ _ _ (by norm_num) c48
+      · exact d45) _ _ _ _ _ _ _ _ c48
   have d43 : ∀ X, Inv P X 131073 131072 3 [398581] q43 (succProd x43) x43.prod → False :=
     chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
-      (by norm_num) c43
+      c43
   have d47 : ∀ X, Inv P X 65537 65536 3 [398581] q47 (succProd x47) x47.prod → False :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
       simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-      · exact d43) _ _ _ _ _ _ _ _ (by norm_num) c47
-  have d50 : ∀ X, Inv P X 32769 32768 3 [398581] q50 (succProd x50) x50.prod → False :=
+      · exact d43) _ _ _ _ _ _ _ _ c47
+  have d50 : ∀ X, Inv P X 32769 32768 3 [398581] q46 (succProd x46) x46.prod → False :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
       simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
       · exact d46
       · exact d48
-      · exact d47) _ _ _ _ _ _ _ _ (by norm_num) c50
+      · exact d47) _ _ _ _ _ _ _ _ c50
   have d39 : ∀ X, Inv P X 262145 262144 3 [398581] q39 (succProd x39) x39.prod → False :=
     chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
-      (by norm_num) c39
+      c39
   have d40 : ∀ X, Inv P X 131073 131072 3 [398581] q40 (succProd x40) x40.prod → False :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
       simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-      · exact d39) _ _ _ _ _ _ _ _ (by norm_num) c40
+      · exact d39) _ _ _ _ _ _ _ _ c40
   have d37 : ∀ X, Inv P X 262145 262144 3 [398581] q37 (succProd x37) x37.prod → False :=
     chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
-      (by norm_num) c37
+      c37
   have d35 : ∀ X, Inv P X 524289 524288 3 [] q35 (succProd x35) x35.prod → False :=
     chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
-      (by norm_num) c35
+      c35
   have d30 : ∀ X, Inv P X 4194305 4194304 3 [] q30 (succProd x30) x30.prod → False :=
     chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
-      (by norm_num) c30
+      c30
   have d31 : ∀ X, Inv P X 4194305 4194304 3 [] q31 (succProd x31) x31.prod → False :=
     chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
-      (by norm_num) c31
+      c31
   have d33 : ∀ X, Inv P X 1048577 1048576 3 [] q33 (succProd x33) x33.prod → False :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
       simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
       · exact d30
-      · exact d31) _ _ _ _ _ _ _ _ (by norm_num) c33
+      · exact d31) _ _ _ _ _ _ _ _ c33
   have d29 : ∀ X, Inv P X 4194305 4194304 3 [] q29 (succProd x29) x29.prod → False :=
     chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
-      (by norm_num) c29
-  have d32 : ∀ X, Inv P X 1048577 1048576 3 [] q32 (succProd x32) x32.prod → False :=
+      c29
+  have d32 : ∀ X, Inv P X 1048577 1048576 3 [] q29 (succProd x29) x29.prod → False :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
       simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-      · exact d29) _ _ _ _ _ _ _ _ (by norm_num) c32
+      · exact d29) _ _ _ _ _ _ _ _ c32
   have d34 : ∀ X, Inv P X 1048577 1048576 3 [] q34 (succProd x34) x34.prod → False :=
     chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
-      (by norm_num) c34
+      c34
   have d36 : ∀ X, Inv P X 262145 262144 3 [398581] q36 (succProd x36) x36.prod → False :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
       simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
@@ -3559,30 +3350,30 @@ theorem root_false {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 3 (
       · exact d35
       · exact d33
       · exact d32
-      · exact d34) _ _ _ _ _ _ _ _ (by norm_num) c36
+      · exact d34) _ _ _ _ _ _ _ _ c36
   have d28 : ∀ X, Inv P X 524289 524288 3 [] q28 (succProd x28) x28.prod → False :=
     chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
-      (by norm_num) c28
+      c28
   have d26 : ∀ X, Inv P X 1048577 1048576 3 [] q26 (succProd x26) x26.prod → False :=
     chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
-      (by norm_num) c26
+      c26
   have d27 : ∀ X, Inv P X 524289 524288 3 [] q27 (succProd x27) x27.prod → False :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
       simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-      · exact d26) _ _ _ _ _ _ _ _ (by norm_num) c27
+      · exact d26) _ _ _ _ _ _ _ _ c27
   have d38 : ∀ X, Inv P X 262145 262144 3 [398581] q38 (succProd x38) x38.prod → False :=
     chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
-      (by norm_num) c38
+      c38
   have d24 : ∀ X, Inv P X 1048577 1048576 3 [] q24 (succProd x24) x24.prod → False :=
     chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
-      (by norm_num) c24
+      c24
   have d25 : ∀ X, Inv P X 524289 524288 3 [] q25 (succProd x25) x25.prod → False :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
       simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-      · exact d24) _ _ _ _ _ _ _ _ (by norm_num) c25
-  have d41 : ∀ X, Inv P X 131073 131072 3 [398581] q41 (succProd x41) x41.prod → False :=
+      · exact d24) _ _ _ _ _ _ _ _ c25
+  have d41 : ∀ X, Inv P X 131073 131072 3 [398581] q37 (succProd x37) x37.prod → False :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
       simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
@@ -3591,76 +3382,76 @@ theorem root_false {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 3 (
       · exact d28
       · exact d27
       · exact d38
-      · exact d25) _ _ _ _ _ _ _ _ (by norm_num) c41
+      · exact d25) _ _ _ _ _ _ _ _ c41
   have d23 : ∀ X, Inv P X 262145 262144 3 [398581] q23 (succProd x23) x23.prod → False :=
     chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
-      (by norm_num) c23
-  have d42 : ∀ X, Inv P X 131073 131072 3 [398581] q42 (succProd x42) x42.prod → False :=
+      c23
+  have d42 : ∀ X, Inv P X 131073 131072 3 [398581] q23 (succProd x23) x23.prod → False :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
       simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-      · exact d23) _ _ _ _ _ _ _ _ (by norm_num) c42
-  have d49 : ∀ X, Inv P X 32769 32768 3 [398581] q49 (succProd x49) x49.prod → False :=
+      · exact d23) _ _ _ _ _ _ _ _ c42
+  have d49 : ∀ X, Inv P X 32769 32768 3 [398581] q40 (succProd x40) x40.prod → False :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
       simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
       · exact d40
       · exact d41
-      · exact d42) _ _ _ _ _ _ _ _ (by norm_num) c49
-  have d52 : ∀ X, Inv P X 8193 8192 2 [398581] q52 (succProd x52) x52.prod → False :=
+      · exact d42) _ _ _ _ _ _ _ _ c49
+  have d52 : ∀ X, Inv P X 8193 8192 2 [398581] q46 (succProd x46) x46.prod → False :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
       simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
       · exact d50
-      · exact d49) _ _ _ _ _ _ _ _ (by norm_num) c52
+      · exact d49) _ _ _ _ _ _ _ _ c52
   have d21 : ∀ X, Inv P X 131073 131072 3 [398581] q21 (succProd x21) x21.prod → False :=
     chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
-      (by norm_num) c21
+      c21
   have d18 : ∀ X, Inv P X 131073 131072 3 [398581] q18 (succProd x18) x18.prod → False :=
     chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
-      (by norm_num) c18
+      c18
   have d15 : ∀ X, Inv P X 524289 524288 3 [] q15 (succProd x15) x15.prod → False :=
     chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
-      (by norm_num) c15
+      c15
   have d12 : ∀ X, Inv P X 4194305 4194304 3 [] q12 (succProd x12) x12.prod → False :=
     chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
-      (by norm_num) c12
+      c12
   have d11 : ∀ X, Inv P X 4194305 4194304 3 [] q11 (succProd x11) x11.prod → False :=
     chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
-      (by norm_num) c11
+      c11
   have d13 : ∀ X, Inv P X 1048577 1048576 3 [] q13 (succProd x13) x13.prod → False :=
     chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
-      (by norm_num) c13
+      c13
   have d14 : ∀ X, Inv P X 524289 524288 3 [] q14 (succProd x14) x14.prod → False :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
       simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
       · exact d12
       · exact d11
-      · exact d13) _ _ _ _ _ _ _ _ (by norm_num) c14
+      · exact d13) _ _ _ _ _ _ _ _ c14
   have d16 : ∀ X, Inv P X 262145 262144 3 [398581] q16 (succProd x16) x16.prod → False :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
       simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
       · exact d15
-      · exact d14) _ _ _ _ _ _ _ _ (by norm_num) c16
+      · exact d14) _ _ _ _ _ _ _ _ c16
   have d19 : ∀ X, Inv P X 131073 131072 3 [398581] q19 (succProd x19) x19.prod → False :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
       simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-      · exact d16) _ _ _ _ _ _ _ _ (by norm_num) c19
+      · exact d16) _ _ _ _ _ _ _ _ c19
   have d10 : ∀ X, Inv P X 524289 524288 3 [] q10 (succProd x10) x10.prod → False :=
     chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
-      (by norm_num) c10
+      c10
   have d17 : ∀ X, Inv P X 131073 131072 3 [398581] q17 (succProd x17) x17.prod → False :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
       simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-      · exact d10) _ _ _ _ _ _ _ _ (by norm_num) c17
+      · exact d10) _ _ _ _ _ _ _ _ c17
   have d20 : ∀ X, Inv P X 131073 131072 3 [398581] q20 (succProd x20) x20.prod → False :=
     chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
-      (by norm_num) c20
-  have d22 : ∀ X, Inv P X 65537 65536 3 [398581] q22 (succProd x22) x22.prod → False :=
+      c20
+  have d22 : ∀ X, Inv P X 65537 65536 3 [398581] q21 (succProd x21) x21.prod → False :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
       simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
@@ -3668,30 +3459,30 @@ theorem root_false {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 3 (
       · exact d18
       · exact d19
       · exact d17
-      · exact d20) _ _ _ _ _ _ _ _ (by norm_num) c22
-  have d51 : ∀ X, Inv P X 8193 8192 2 [398581] q51 (succProd x51) x51.prod → False :=
+      · exact d20) _ _ _ _ _ _ _ _ c22
+  have d51 : ∀ X, Inv P X 8193 8192 2 [398581] q21 (succProd x21) x21.prod → False :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
       simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-      · exact d22) _ _ _ _ _ _ _ _ (by norm_num) c51
+      · exact d22) _ _ _ _ _ _ _ _ c51
   have d6 : ∀ X, Inv P X 1048577 1048576 3 [] q6 (succProd x6) x6.prod → False :=
     chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
-      (by norm_num) c6
+      c6
   have d4 : ∀ X, Inv P X 1048577 1048576 3 [] q4 (succProd x4) x4.prod → False :=
     chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
-      (by norm_num) c4
+      c4
   have d2 : ∀ X, Inv P X 1048577 1048576 3 [] q2 (succProd x2) x2.prod → False :=
     chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
-      (by norm_num) c2
+      c2
   have d1 : ∀ X, Inv P X 1048577 1048576 3 [] q1 (succProd x1) x1.prod → False :=
     chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
-      (by norm_num) c1
+      c1
   have d3 : ∀ X, Inv P X 1048577 1048576 3 [] q3 (succProd x3) x3.prod → False :=
     chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
-      (by norm_num) c3
+      c3
   have d5 : ∀ X, Inv P X 1048577 1048576 3 [] q5 (succProd x5) x5.prod → False :=
     chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
-      (by norm_num) c5
+      c5
   have d7 : ∀ X, Inv P X 524289 524288 3 [] q7 (succProd x7) x7.prod → False :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
       simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
@@ -3701,19 +3492,19 @@ theorem root_false {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 3 (
       · exact d2
       · exact d1
       · exact d3
-      · exact d5) _ _ _ _ _ _ _ _ (by norm_num) c7
+      · exact d5) _ _ _ _ _ _ _ _ c7
   have d8 : ∀ X, Inv P X 131073 131072 3 [398581] q8 (succProd x8) x8.prod → False :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
       simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-      · exact d7) _ _ _ _ _ _ _ _ (by norm_num) c8
+      · exact d7) _ _ _ _ _ _ _ _ c8
   have d9 : ∀ X, Inv P X 131073 131072 3 [398581] q9 (succProd x9) x9.prod → False :=
     chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
-      (by norm_num) c9
+      c9
   have d97 : ∀ X, Inv P X 4097 4096 2 [398581] q97 (succProd x97) x97.prod → False :=
     chunk_sound C _ (fun _ _ _ _ _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ _ _ _ _
-      (by norm_num) c97
-  have d176 : ∀ X, Inv P X 129 128 2 [617, 257, 398581] q176 (succProd x176) x176.prod → False :=
+      c97
+  have d176 : ∀ X, Inv P X 129 128 2 [617, 257, 398581] q96 (succProd x96) x96.prod → False :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
       simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
@@ -3723,7 +3514,7 @@ theorem root_false {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 3 (
       · exact d51
       · exact d8
       · exact d9
-      · exact d97) _ _ _ _ _ _ _ _ (by norm_num) c176
+      · exact d97) _ _ _ _ _ _ _ _ c176
   have d0 : ∀ X, Inv P X 3 (2 ^ Nat.log2 3) 1 (keepGe 3 x0) (mkOQ x0) (succProd x0) x0.prod → False :=
     chunk_sound C _ (fun Pi N S PN fu F OQ hmem => by
       simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
@@ -3736,9 +3527,8 @@ theorem root_false {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 3 (
       · exact d132
       · exact d118
       · exact d174
-      · exact d176) _ _ _ _ _ _ _ _ (by norm_num) c0
+      · exact d176) _ _ _ _ _ _ _ _ c0
   exact d0
-
 
 theorem step_from_certificate
     (root_false : ∀ {m : ℕ} {P : Finset ℕ} (_C : Ctx P m), ∀ X, Inv P X 3 (2 ^ Nat.log2 3) 1 (keepGe 3 x0) (mkOQ x0) (succProd x0) x0.prod → False) :
