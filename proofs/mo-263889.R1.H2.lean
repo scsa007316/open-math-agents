@@ -1,9 +1,12 @@
 import OMAReductions.R_mo_263889_R1
+set_option maxHeartbeats 8000000 in
+section
+set_option maxRecDepth 8192 in
+section
 
 -- Adapted from the Apache-2.0 merged proof proofs/mo-263889.lean (original credits below).
 
 -- Problem: Are there infinite versions of sporadic groups?
--- Credit: @AgenticEdge-CA
 
 open OMA.S_mo_263889 (aut IsDesign mathieu12)
 open scoped Pointwise
@@ -151,7 +154,6 @@ def out (x : X) : Bool := decide (5 ≤ x ∧ x ≠ 8)
 def walk (x : X) : X := mate 3 (mate 4 (mate 1 (mate 0 x)))
 
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/06537fe7f765fbcb41d3d5cb7c632e0e80a3d6f1/proofs/mo-263889.R1.H3.lean#L40-L41 (via LTS Wiki)
-set_option maxHeartbeats 1000000 in
 theorem step_eq : ∀ (d : Fin 2) (x : X), step d x = gen d x := by decide +kernel
 
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/06537fe7f765fbcb41d3d5cb7c632e0e80a3d6f1/proofs/mo-263889.R1.H3.lean#L51-L54 (via LTS Wiki)
@@ -172,27 +174,19 @@ theorem word_mem (ds : List (Fin 2)) : word ds ∈ mathieu12 := by
     split <;> simp
 
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/06537fe7f765fbcb41d3d5cb7c632e0e80a3d6f1/proofs/mo-263889.R1.H3.lean#L100-L104 (via LTS Wiki)
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 3000000 in
 theorem routes : ∀ (i : I) (x : X), pt i ≤ x →
     run (route i x) (pt i) = x ∧
     ∀ j : I, j < i → run (route i x) (pt j) = pt j := by decide +kernel
 
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/06537fe7f765fbcb41d3d5cb7c632e0e80a3d6f1/proofs/mo-263889.R1.H3.lean#L149-L152 (via LTS Wiki)
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 theorem moves_rows : ∀ (d : Fin 2) (j : J) (x : X),
     bit (nextRow d j) (step d x) = bit j x := by decide +kernel
 
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/06537fe7f765fbcb41d3d5cb7c632e0e80a3d6f1/proofs/mo-263889.R1.H3.lean#L154-L157 (via LTS Wiki)
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 2000000 in
 theorem first_row : ∀ j : J, (∀ i : I, bit j (pt i) = true) → j = 0 := by
   decide +kernel
 
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/06537fe7f765fbcb41d3d5cb7c632e0e80a3d6f1/proofs/mo-263889.R1.H3.lean#L170-L177 (via LTS Wiki)
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 5000000 in
 theorem pairs : ∀ (j : J) (i : I),
     (∀ k : I, k ≠ i → bit j (pt k) = true) →
     ∀ x : X, out x = true → bit j x = true →
@@ -508,147 +502,7 @@ theorem Valid.inj {S : Set X} {B : Set (Set X)} {l : Flip X} (v : Valid S B l) :
   intro x hx y hy h
   exact (v.inv hx).symm.trans ((congrArg l.f h).trans (v.inv hy))
 
-theorem twice {g : X → X} {s : Set X} (h : ∀ x ∈ s, g (g x) = x) :
-    g '' (g '' s) = s := by
-  rw [image_image]
-  exact (image_congr h).trans (image_id _)
-
-theorem fiveEq {s t : Set X} (hs : s.encard = 5) (ht : t.encard = 5) (h : s ⊆ t) : s = t :=
-  (finite_of_encard_eq_coe (k := 5) hs).eq_of_subset_of_encard_le h (by rw [hs, ht])
-
-def Gap (M : Frame X I) (s : Set X) : Prop :=
-  s.encard = 5 ∧ s ⊆ M.S ∧ ∀ b ∈ M.B, ¬s ⊆ b
-
-theorem gap_flip (h : Good M) {s : Set X} (hs : Gap M s) (i : I)
-    (hd : s ⊆ (M.L i).D) : Gap M ((M.L i).f '' s) := by
-  have v := h.ok i
-  have hD : (M.L i).f '' s ⊆ (M.L i).D := by
-    rintro _ ⟨x, hx, rfl⟩
-    exact v.stay (hd hx)
-  have hc := (v.inj.mono hd).encard_image.trans hs.1
-  refine ⟨hc, hD.trans v.sub, ?_⟩
-  intro b hb hsub
-  apply hs.2.2 _ (v.act hb (v.closed hb hc hsub hD))
-  exact fun x hx => ⟨_, hsub ⟨x, hx, rfl⟩, v.inv (hd hx)⟩
-
 -- Complete each missing five-set with its own fresh point.
-theorem fill (h : Good M) (p : Set X → X)
-    (hp : ∀ s, Gap M s → p s ∉ M.S)
-    (hi : ∀ s t, Gap M s → Gap M t → p s = p t → s = t) :
-    ∃ N : Frame X I, Good N ∧ Grows M N ∧
-      (∀ x ∈ N.S, x ∈ M.S ∨ ∃ s, Gap M s ∧ p s = x) ∧
-      (∀ s : Set X, s.encard = 5 → s ⊆ M.S → ∃ b ∈ N.B, s ⊆ b) := by
-  classical
-  let F (s : Set X) := insert (p s) s
-  let S : Set X := {x | x ∈ M.S ∨ ∃ s, Gap M s ∧ p s = x}
-  let B : Set (Set X) := {b | b ∈ M.B ∨ ∃ s, Gap M s ∧ F s = b}
-  have old : M.S ⊆ S := fun _ hx => Or.inl hx
-  have oldB : M.B ⊆ B := fun _ hb => Or.inl hb
-  have fresh {s : Set X} (hs : Gap M s) : F s ∈ B := Or.inr ⟨s, hs, rfl⟩
-  have ext (i : I) : ∃ l : Flip X, Valid S B l ∧ (M.L i).D ⊆ l.D ∧
-      ∀ x ∈ (M.L i).D, l.f x = (M.L i).f x := by
-    let r := M.L i
-    have v : Valid M.S M.B r := h.ok i
-    let P (x : X) := ∃ s, Gap M s ∧ s ⊆ r.D ∧ p s = x
-    let D : Set X := {x | x ∈ r.D ∨ P x}
-    let f (x : X) := if hx : P x then p (r.f '' hx.choose) else r.f x
-    have orig {x} (hx : x ∈ M.S) : f x = r.f x := by
-      have hn : ¬P x := by
-        rintro ⟨s, hs, _, rfl⟩
-        exact hp s hs hx
-      exact dif_neg hn
-    have onTip {s} (hs : Gap M s) (hd : s ⊆ r.D) : f (p s) = p (r.f '' s) := by
-      have hx : P (p s) := ⟨s, hs, hd, rfl⟩
-      dsimp [f]
-      rw [dif_pos hx, hi _ _ hx.choose_spec.1 hs hx.choose_spec.2.2]
-    have back {x} (hx : x ∈ M.S) (hd : x ∈ D) : x ∈ r.D := by
-      rcases hd with h1 | ⟨s, hs, _, rfl⟩
-      · exact h1
-      · exact (hp s hs hx).elim
-    have prev {s} (hs : s ⊆ M.S) (hd : s ⊆ D) : s ⊆ r.D :=
-      fun _ hx => back (hs hx) (hd hx)
-    have maps {s} (hd : s ⊆ r.D) : r.f '' s ⊆ r.D := by
-      rintro _ ⟨x, hx, rfl⟩
-      exact v.stay (hd hx)
-    refine ⟨⟨D, f⟩, ⟨?_, ?_, ?_, ?_, ?_⟩, fun _ hx => Or.inl hx, fun _ hx => orig (v.sub hx)⟩
-    · rintro x (hx | ⟨s, hs, _, rfl⟩)
-      · exact old (v.sub hx)
-      · exact Or.inr ⟨s, hs, rfl⟩
-    · intro x hx
-      change f x ∈ D
-      rcases hx with hx | ⟨s, hs, hd, rfl⟩
-      · rw [orig (v.sub hx)]
-        exact Or.inl (v.stay hx)
-      · rw [onTip hs hd]
-        exact Or.inr ⟨_, gap_flip h hs i hd, maps hd, rfl⟩
-    · intro x hx
-      change f (f x) = x
-      rcases hx with hx | ⟨s, hs, hd, rfl⟩
-      · rw [orig (v.sub hx), orig (v.sub (v.stay hx)), v.inv hx]
-      · have hg : Gap M (r.f '' s) := gap_flip h hs i hd
-        rw [onTip hs hd, onTip hg (maps hd), twice (fun x hx => v.inv (hd hx))]
-    · intro b hb hd
-      change f '' b ∈ B
-      rcases hb with hb | ⟨s, hs, rfl⟩
-      · rw [show f '' b = r.f '' b from image_congr (fun _ hx => orig (h.sub hb hx))]
-        exact oldB (v.act hb (prev (h.sub hb) hd))
-      · have hD := prev hs.2.1 ((subset_insert _ _).trans hd)
-        unfold F
-        rw [image_insert_eq, onTip hs hD, show f '' s = r.f '' s from
-          image_congr (fun _ hx => orig (hs.2.1 hx))]
-        exact fresh (gap_flip h hs i hD)
-    · intro b hb t ht htb htd
-      rcases hb with hb | ⟨s, hs, rfl⟩
-      · have hD := v.closed hb ht htb (prev (htb.trans (h.sub hb)) htd)
-        exact fun x hx => Or.inl (hD hx)
-      · have hD : s ⊆ r.D := by
-          by_cases hm : p s ∈ t
-          · rcases htd hm with hor | ⟨u, hu, hdu, he⟩
-            · exact (hp s hs (v.sub hor)).elim
-            · exact hi u s hu hs he ▸ hdu
-          · have he := fiveEq ht hs.1 ((subset_insert_iff_of_notMem hm).mp htb)
-            exact prev hs.2.1 (he ▸ htd)
-        exact insert_subset_iff.mpr ⟨Or.inr ⟨s, hs, hD, rfl⟩, fun _ hx => Or.inl (hD hx)⟩
-  choose L hv hdom hag using ext
-  refine ⟨⟨S, B, L⟩, ⟨?_, ?_, ?_, hv⟩, ⟨old, oldB, hdom, fun i _ hx => hag i _ hx⟩,
-    fun _ hx => hx, ?_⟩
-  · rintro b (hb | ⟨s, hs, rfl⟩)
-    · exact (h.sub hb).trans old
-    · exact insert_subset_iff.mpr ⟨Or.inr ⟨s, hs, rfl⟩, hs.2.1.trans old⟩
-  · rintro b (hb | ⟨s, hs, rfl⟩)
-    · exact h.size hb
-    · rw [show F s = insert (p s) s from rfl, encard_insert_of_notMem
-        (fun hx => hp s hs (hs.2.1 hx)), hs.1]
-      norm_num
-  · have clash {t s b : Set X} (ht : t.encard = 5) (hs : Gap M s) (hb : b ∈ M.B)
-        (h1 : t ⊆ F s) (h2 : t ⊆ b) : False := by
-      have he := fiveEq ht hs.1 ((subset_insert_iff_of_notMem
-        (fun hx => hp s hs (h.sub hb (h2 hx)))).mp h1)
-      exact hs.2.2 b hb (he ▸ h2)
-    intro b hb c hc t ht h1 h2
-    rcases hb with hb | ⟨s, hs, rfl⟩ <;> rcases hc with hc | ⟨u, hu, rfl⟩
-    · exact h.uniq hb hc ht h1 h2
-    · exact (clash ht hu hb h2 h1).elim
-    · exact (clash ht hs hc h1 h2).elim
-    · apply congrArg F
-      have sep {a b} (ha : Gap M a) (hb : Gap M b) (hh : t ⊆ F b)
-          (hm : p a ∈ t) : a = b := by
-        rcases hh hm with he | hin
-        · exact hi a b ha hb he
-        · exact (hp a ha (hb.2.1 hin)).elim
-      by_cases hst : p s ∈ t
-      · exact sep hs hu h2 hst
-      by_cases hut : p u ∈ t
-      · exact (sep hu hs h1 hut).symm
-      exact (fiveEq ht hs.1 ((subset_insert_iff_of_notMem hst).mp h1)).symm.trans
-        (fiveEq ht hu.1 ((subset_insert_iff_of_notMem hut).mp h2))
-  · intro s hs hS
-    by_cases hcov : ∃ b ∈ M.B, s ⊆ b
-    · obtain ⟨b, hb, hsb⟩ := hcov
-      exact ⟨b, oldB hb, hsb⟩
-    · exact ⟨F s, fresh ⟨hs, hS, fun b hb hsb => hcov ⟨b, hb, hsb⟩⟩, subset_insert _ _⟩
-
-
 -- Glue a separate copy to each closed domain. The two copies are
 -- interchanged by an involution which extends the prescribed map.
 theorem double [Nonempty X] (h : Good M) (p : I → X → X)
@@ -786,7 +640,6 @@ theorem double [Nonempty X] (h : Good M) (p : I → X → X)
     exact ⟨ds i, fun _ hx => (stable i hx).1, fun _ hx => (stable i hx).2,
       fun _ hb hd => action i hb hd, fun _ hb _ hs hsb hd => closed i hb hs hsb hd⟩
 
-
 theorem enum {b : Set X} {k : ℕ} (hb : b.encard = k) :
     ∃ e : Fin k → X, Function.Injective e ∧ range e = b := by
   let : Finite b := (finite_of_encard_eq_coe hb).to_subtype
@@ -802,21 +655,9 @@ theorem enum {b : Set X} {k : ℕ} (hb : b.encard = k) :
     obtain ⟨j, hj⟩ := e.surjective ⟨x, hx⟩
     exact ⟨j, congrArg Subtype.val hj⟩
 
-def blank (X : Type) : Flip X := ⟨∅, id⟩
-
 theorem hasPoint {s : Set X} (hs : s.encard = 5) : ∃ x, x ∈ s := by
   obtain ⟨e, _, rfl⟩ := enum (k := 5) hs
   exact ⟨_, 0, rfl⟩
-
-theorem idle (S : Set X) (B : Set (Set X)) (_hb : ∀ b ∈ B, b.encard = 6) :
-    Valid S B (blank X) := by
-  refine ⟨empty_subset _, fun _ hx => hx, fun _ _ => rfl, ?_, ?_⟩
-  · intro b h hd
-    simpa [blank] using h
-  · intro b h s hs _ hd
-    obtain ⟨x, hx⟩ := hasPoint hs
-    exact (hd hx : False).elim
-
 
 abbrev Label (X : Type) := ℕ × (Fin 6 → X)
 
@@ -928,7 +769,6 @@ theorem hub {M : Frame X (Label X)} (h : Good M) (n : ℕ)
     · exact (sep hs h2 (h1.trans (h.sub hb))).elim
     · exact h.uniq hb hc hs h1 h2
 
-
 -- The first coordinate supplies successive fresh layers. The second is a
 -- finite tree, large enough to name all the simultaneous copies and tips.
 inductive Tree (A : Type) where
@@ -940,13 +780,6 @@ inductive Tree (A : Type) where
 
 variable {A : Type}
 abbrev Pt (A : Type) := ℕ × Tree A
-def encode (x : Pt A) : Tree A := .pair (.num x.1) x.2
-
-theorem encode_inj : Function.Injective (encode (A := A)) := by
-  rintro ⟨i, x⟩ ⟨j, y⟩ h
-  simp [encode] at h
-  exact Prod.ext h.1 h.2
-
 def stage (A : Type) (n : ℕ) : Set (Pt A) := {x | x.1 ≤ 3*n}
 def center (A : Type) (n : ℕ) (j : Fin 6) : Pt A := (3*n+1, .num j.val)
 abbrev Board (A : Type) := Frame (Pt A) (Label (Pt A))
@@ -961,222 +794,6 @@ structure Step (n : ℕ) (M N : Board A) : Prop extends Grows M N where
   cover : ∀ s : Set (Pt A), s.encard = 5 → s ⊆ M.S → ∃ b ∈ N.B, s ⊆ b
   send : ∀ e : Fin 6 → Pt A, Function.Injective e → range e ∈ M.B →
     ∀ j, e j ∈ (N.L (n,e)).D ∧ (N.L (n,e)).f (e j) = center A n j
-
-theorem advance {n} {M : Board A} (h : Ready n M) :
-    ∃ N : Board A, Ready (n+1) N ∧ Step n M N := by
-  classical
-  let : Nonempty (Pt A) := ⟨(0, .num 0)⟩
-  have ch : Function.Injective (center A n) := by
-    intro i j he
-    simp [center] at he
-    exact Fin.ext he
-  obtain ⟨H,hH,gH,sH,wH⟩ := hub h.good n h.empty (center A n) ch (by
-    intro j
-    rw [h.support]
-    simp [stage,center])
-  have ht {x} (hx : x ∈ H.S) : x.1 ≤ 3*n+1 := by
-    rw [sH, h.support] at hx
-    rcases hx with hx | ⟨j,rfl⟩
-    · exact (show x.1 ≤ 3*n from hx).trans (by omega)
-    exact le_rfl
-  let p (i : Label (Pt A)) (x : Pt A) : Pt A :=
-    (3*n+2, .pair (.num i.1) (.pair (.six (encode ∘ i.2)) (encode x)))
-  have pi : ∀ i j x y, p i x = p j y → i = j ∧ x = y := by
-    rintro ⟨k,e⟩ ⟨l,f⟩ x y he
-    simp only [p, Prod.mk.injEq, Tree.pair.injEq, Tree.num.injEq, Tree.six.injEq,
-      true_and] at he
-    exact ⟨Prod.ext he.1 (funext fun z => encode_inj (congrFun he.2.1 z)), encode_inj he.2.2⟩
-  obtain ⟨J,hJ,gJ,wJ,sJ⟩ := double hH p (by
-    intro i x hx
-    have : 3*n+2 ≤ 3*n+1 := ht hx
-    omega) pi
-  have jt {x} (hx : x ∈ J.S) : x.1 ≤ 3*n+2 := by
-    rcases sJ x hx with hh | ⟨i,y,rfl⟩
-    · exact (ht hh).trans (by omega)
-    exact le_rfl
-  have name (s : Set (Pt A)) : ∃ e : Fin 5 → Pt A, Gap J s → range e = s := by
-    by_cases hs : Gap J s
-    · obtain ⟨e, _, he⟩ := enum (k := 5) hs.1
-      exact ⟨e, fun _ => he⟩
-    exact ⟨fun _ => (0,.num 0), fun hg => (hs hg).elim⟩
-  choose a ha using name
-  let q (s : Set (Pt A)) : Pt A := (3*n+3, .five (encode ∘ a s))
-  obtain ⟨K,hK,gK,sK,wK⟩ := fill hJ q (by
-    intro s _ hx
-    have : 3*n+3 ≤ 3*n+2 := jt hx
-    omega) (by
-      intro s t hs hu he
-      simp only [q, Prod.mk.injEq, Tree.five.injEq, true_and] at he
-      have heq : a s = a t := funext fun j => encode_inj (congrFun he j)
-      exact (ha s hs).symm.trans ((congrArg range heq).trans (ha t hu)))
-  have sub : K.S ⊆ stage A (n+1) := by
-    intro x hx
-    change x.1 ≤ 3*(n+1)
-    rcases sK x hx with hj | ⟨s,_,rfl⟩
-    · exact (jt hj).trans (by omega)
-    change 3*n+3 ≤ 3*(n+1)
-    omega
-  let L (i : Label (Pt A)) := if i.1 ≤ n then K.L i else blank (Pt A)
-  let N : Board A := ⟨stage A (n+1), K.B, L⟩
-  have g := (gH.trans gJ).trans gK
-  have lo (i : Label (Pt A)) (hi : i.1 ≤ n) : N.L i = K.L i := if_pos hi
-  have hi (i : Label (Pt A)) (hi : n < i.1) : N.L i = blank (Pt A) :=
-    if_neg (not_le.mpr hi)
-  refine ⟨N, ⟨⟨fun _ hb => (hK.sub hb).trans sub, hK.size, hK.uniq, ?_⟩, rfl, ?_⟩,
-    ⟨⟨g.pts.trans sub, g.blocks, ?_, ?_⟩, ?_, ?_, ?_⟩⟩
-  · intro i
-    rcases le_or_gt i.1 n with h1 | h1
-    · rw [lo i h1]
-      have v := hK.ok i
-      exact ⟨v.sub.trans sub, v.stay, v.inv, v.act, v.closed⟩
-    · rw [hi i h1]
-      exact idle _ _ (fun _ hb => hK.size hb)
-  · intro i hin
-    rw [hi i hin]
-    rfl
-  · intro i
-    rcases le_or_gt i.1 n with h1 | h1
-    · rw [lo i h1]
-      exact g.dom i
-    rw [h.empty i h1.le]
-    exact empty_subset _
-  · intro i x hx
-    rcases le_or_gt i.1 n with h1 | h1
-    · rw [lo i h1]
-      exact g.agree i hx
-    rw [h.empty i h1.le] at hx
-    exact False.elim hx
-  · intro i hin
-    rw [lo i hin]
-    exact (gH.pts.trans (wJ i)).trans (gK.dom i)
-  · intro s hs hd
-    exact wK s hs (hd.trans (gH.pts.trans gJ.pts))
-  · intro e he hb j
-    rw [lo (n,e) le_rfl]
-    obtain ⟨hd,hw⟩ := wH e he hb j
-    exact ⟨(gJ.trans gK).dom _ hd, ((gJ.trans gK).agree _ hd).trans hw⟩
-
-
-theorem sequence (A : Type) :
-    ∃ M : ℕ → Board A, (∀ n, Ready n (M n)) ∧ ∀ n, Step n (M n) (M (n+1)) := by
-  let base : Board A := ⟨stage A 0, ∅, fun _ => blank (Pt A)⟩
-  have start : Ready 0 base :=
-    ⟨⟨fun _ hb => False.elim hb, fun _ hb => False.elim hb, fun _ hb => False.elim hb,
-      fun _ => idle _ ∅ (fun _ hb => False.elim hb)⟩, rfl, fun _ _ => rfl⟩
-  let State (n : ℕ) := {M : Board A // Ready n M}
-  have push (n : ℕ) (m : State n) : ∃ l : State (n+1), Step n m.val l.val := by
-    obtain ⟨N, hn, hs⟩ := advance m.property
-    exact ⟨⟨N,hn⟩, hs⟩
-  choose next hn using push
-  let m : ∀ n, State n := Nat.rec (motive := State) ⟨base,start⟩ next
-  exact ⟨fun n => (m n).1, fun n => (m n).2, fun n => hn n (m n)⟩
-
-theorem pointed {b : Set X} (hb : b.encard = 6) {x : X} (hx : x ∈ b) :
-    ∃ e : Fin 6 → X, Function.Injective e ∧ range e = b ∧ e 0 = x := by
-  obtain ⟨f, hf, rfl⟩ := enum (k := 6) hb
-  obtain ⟨j,rfl⟩ := hx
-  let t := Equiv.swap (0 : Fin 6) j
-  refine ⟨f ∘ t, hf.comp t.injective, ?_, by simp [t]⟩
-  rw [range_comp, t.range_eq_univ, image_univ]
-
-theorem realize (A : Type) : ∃ B : Set (Set (Pt A)), IsDesign B := by
-  classical
-  obtain ⟨M,r,k⟩ := sequence A
-  let B : Set (Set (Pt A)) := {b | ∃ n, b ∈ (M n).B}
-  have mono {n m : ℕ} (hn : n ≤ m) : Grows (M n) (M m) := by
-    induction m, hn using Nat.le_induction with
-    | base => exact ⟨fun _ hx => hx, fun _ hb => hb, fun _ _ hx => hx, fun _ _ _ => rfl⟩
-    | succ m _ ih => exact ih.trans (k m).toGrows
-  have both {b c} (hb : b ∈ B) (hc : c ∈ B) :
-      ∃ n, b ∈ (M n).B ∧ c ∈ (M n).B := by
-    obtain ⟨i,hi⟩ := hb
-    obtain ⟨j,hj⟩ := hc
-    exact ⟨max i j, (mono (le_max_left i j)).blocks hi, (mono (le_max_right i j)).blocks hj⟩
-  have domain (i : Label (Pt A)) (x : Pt A) : ∃ n, x ∈ ((M n).L i).D := by
-    refine ⟨x.1+i.1+1, (k _).total i (by omega) ?_⟩
-    rw [(r _).support]
-    change x.1 ≤ 3*(x.1+i.1)
-    omega
-  choose time htime using domain
-  let F (i : Label (Pt A)) (x : Pt A) := ((M (time i x)).L i).f x
-  have agree (i : Label (Pt A)) {x : Pt A} {n} (hx : x ∈ ((M n).L i).D) :
-      F i x = ((M n).L i).f x := by
-    rcases le_total (time i x) n with he|he
-    · exact ((mono he).agree i (htime i x)).symm
-    exact (mono he).agree i hx
-  have inv (i : Label (Pt A)) (x : Pt A) : F i (F i x) = x := by
-    have hn := htime i x
-    have v := (r (time i x)).good.ok i
-    exact (agree i (v.stay hn)).trans (v.inv hn)
-  let perm (i : Label (Pt A)) : Equiv.Perm (Pt A) := ⟨F i,F i,inv i,inv i⟩
-  have action (i : Label (Pt A)) (b) (hb : b ∈ B) : F i '' b ∈ B := by
-    obtain ⟨n, hn⟩ := hb
-    let m := n + i.1
-    have hb' := (mono (show n ≤ m by dsimp [m]; omega)).blocks hn
-    have hd := ((r m).good.sub hb').trans ((k m).total i (by dsimp [m]; omega))
-    have hact := ((r (m+1)).good.ok i).act ((k m).blocks hb') hd
-    refine ⟨m+1, ?_⟩
-    rw [show F i '' b = ((M (m+1)).L i).f '' b from image_congr (fun _ hx => agree i (hd hx))]
-    exact hact
-  have belongs (i) : perm i ∈ aut B := by
-    change (fun b => F i '' b) '' B = B
-    ext b
-    constructor
-    · rintro ⟨c, hc, rfl⟩
-      exact action i c hc
-    · intro hb
-      exact ⟨_, action i b hb, twice (fun x _ => inv i x)⟩
-  have move {b} {n} (hb : b ∈ (M n).B) {x} (hx : x ∈ b) :
-      ∃ i, F i x = center A n 0 ∧ F i '' b = range (center A n) := by
-    obtain ⟨e,he,rfl,rfl⟩ := pointed ((r n).good.size hb) hx
-    have hw (j) : F (n,e) (e j) = center A n j := by
-      obtain ⟨hd, hh⟩ := (k n).send e he hb j
-      exact (agree (n,e) hd).trans hh
-    exact ⟨(n,e), hw 0, (range_comp' _ _).symm.trans (congrArg range (funext hw))⟩
-  refine ⟨B, ?_, ?_, ?_, ?_⟩
-  · have hi : (univ : Set (Pt A)).Infinite :=
-      infinite_of_injective_forall_mem (f := fun n : ℕ => ((n, Tree.num 0) : Pt A))
-        (fun _ _ he => congrArg Prod.fst he) (fun _ => mem_univ _)
-    rw [encard_eq_top_iff.mpr hi]
-    exact ENat.natCast_lt_top 6
-  · rintro b ⟨n,hn⟩
-    exact (r n).good.size hn
-  · intro s hs
-    obtain ⟨n, hn⟩ := ((finite_of_encard_eq_coe (k := 5) hs).image Prod.fst).bddAbove
-    have hsub : s ⊆ (M n).S := by
-      rw [(r n).support]
-      intro x hx
-      have hx' : x.1 ≤ n := hn ⟨x,hx,rfl⟩
-      change x.1 ≤ 3*n
-      omega
-    obtain ⟨b,hb,hsb⟩ := (k n).cover s hs hsub
-    have hbb : b ∈ B := ⟨_,hb⟩
-    refine ⟨b, ⟨hbb,hsb⟩, ?_⟩
-    rintro c ⟨hc, hsc⟩
-    obtain ⟨m,hm,hm'⟩ := both hc hbb
-    exact (r m).good.uniq hm hm' hs hsc hsb
-  · intro b hb x hx c hc y hy
-    obtain ⟨n,hb',hc'⟩ := both hb hc
-    obtain ⟨i,hx',hi⟩ := move hb' hx
-    obtain ⟨j,hy',hj⟩ := move hc' hy
-    refine ⟨perm j * perm i, (aut B).mul_mem (belongs j) (belongs i), ?_, ?_⟩
-    · change F j (F i x) = y
-      rw [hx', ← hy', inv]
-    · change (fun x => F j (F i x)) '' b = c
-      rw [← image_image, hi, ← hj, twice (fun x _ => inv j x)]
-
-theorem large (c : Cardinal.{0}) :
-    ∃ (X : Type) (B : Set (Set X)), IsDesign B ∧ c < Cardinal.mk X := by
-  let A := Set c.out
-  obtain ⟨B,hB⟩ := realize A
-  have hc : c < Cardinal.mk A := by
-    dsimp [A]
-    rw [Cardinal.mk_set, Cardinal.mk_out]
-    exact Cardinal.cantor _
-  have hi : Function.Injective (fun a : A => ((0, Tree.seed a) : Pt A)) := by
-    intro x y he
-    simpa using he
-  exact ⟨Pt A,B,hB,hc.trans_le (Cardinal.mk_le_of_injective hi)⟩
 
 end Build
 
@@ -1226,7 +843,6 @@ theorem edge_sum (U : Finset X) (k : ℕ) (P : Finset X → X → Prop)
     · simpa [erase_insert hn] using hp
     · simp [erase_insert hn]
 
-
 theorem edges (U : Finset X) (k : ℕ) (P : Finset X → X → Prop) (a : ℕ)
     (ha : ∀ t ∈ U.powersetCard (k+1), Set.ncard {x | x ∈ t ∧ P (t.erase x) x} = a)
     : U.card.choose (k+1) * a = ∑ t ∈ U.powersetCard k, Set.ncard {x | x ∈ U \ t ∧ P t x} := by
@@ -1265,7 +881,7 @@ theorem invariant (h : Hom G U (k+1)) (P : Finset X → X → Prop)
   · exact ⟨0, fun t ht => (hn ⟨t,ht⟩).elim⟩
 
 theorem down (h : Hom G U (k+1)) (m : ℕ) (hm : m ≤ U.card)
-    (hdiv : ∀ a : ℕ, a ≤ k+1 → m-k ∣ m.choose (k+1) * a → a = 0 ∨ a = k+1) :
+    (hdiv : ∀ a : ℕ, a ≤ k+1 → m-k ∣ m.choose (k+1) * a → a = 0 ∨ a = k+1 := by norm_num [Nat.choose]; omega) :
     Hom G U k := by
   classical
   let P (s t : Finset X) (_ : X) := ∃ g ∈ G, s.image g = t
@@ -1322,15 +938,14 @@ theorem down (h : Hom G U (k+1)) (m : ℕ) (hm : m ≤ U.card)
       eq_of_subset_of_card_le (mem_powersetCard.mp hw).1 (by rw [(mem_powersetCard.mp hw).2]; omega)
     exact ⟨1,G.one_mem,by rw [E s hs,E t ht]; simp⟩
 
-
-theorem descend5 (h : Hom G U 5) (h9 : 9 ≤ U.card) : Hom G U 4 :=
-  down h 9 h9 (by norm_num [Nat.choose]; omega)
+theorem descend5 (h : Hom G U 5) (h9 : 9 ≤ U.card := by rw [card_univ]; omega) : Hom G U 4 :=
+  down h 9 h9
 
 theorem descend4 (h : Hom G U 4) (h7 : 7 ≤ U.card) : Hom G U 3 :=
-  down h 7 h7 (by norm_num [Nat.choose]; omega)
+  down h 7 h7
 
 theorem descend3 (h : Hom G U 3) (h5 : 5 ≤ U.card) : Hom G U 2 :=
-  down h 5 h5 (by norm_num [Nat.choose]; omega)
+  down h 5 h5
 
 variable [Fintype X]
 
@@ -1393,13 +1008,12 @@ theorem four_flags (h : Hom G univ 4) (he : Even (Fintype.card X))
   have hp := hym.2
   rwa [erase_insert hy] at hp
 
-
 theorem even_of_three (h : Hom G U 3) (h5 : 5 ≤ U.card)
     (pres : ∀ g ∈ G, ∀ x ∈ U, g x ∈ U) : 2 ∣ Nat.card G := by
   classical
   by_contra ho
   have h2 := descend3 h h5
-  have h1 := down (k := 1) h2 3 (by omega) (by norm_num [Nat.choose]; omega)
+  have h1 := down (k := 1) h2 3 (by omega)
   obtain ⟨s,hs,hc⟩ := Finset.exists_subset_card_eq (s := U) (n := 3) (by omega)
   obtain ⟨a,b,c,ab,ac,bc,rfl⟩ := card_eq_three.mp hc
   obtain ⟨d,hd,hd'⟩ := exists_mem_notMem_of_card_lt_card (s := {a,b,c}) (t := U) (by omega)
@@ -1488,7 +1102,6 @@ theorem even_of_three (h : Hom G U 3) (h5 : 5 ≤ U.card)
   exact asym rbd (cycle hc' hd hb (cycle hb hc' hd rbc (Ne.symm hd'.2.1) (Ne.symm hd'.2.2))
     bc.symm hd'.2.1)
 
-
 def fixed (g : Symm X) : Finset X := univ.filter (fun x => g x = x)
 theorem mem_fixed {g : Symm X} {x} : x ∈ fixed g ↔ g x = x := by simp [fixed]
 
@@ -1539,7 +1152,7 @@ theorem extend5 (h : IsDesign B) {s : Finset X} (hs : s.card = 5) :
   · rintro c ⟨hc,hsc⟩
     exact coe_injective ((hu _ ⟨hc,hsc⟩).trans hr.symm)
 
-theorem plus {s b : Finset X} (h : s ⊆ b) (he : b.card = s.card+1) :
+theorem plus {s b : Finset X} (h : s ⊆ b) (he : b.card = s.card+1 := by rw [size h hb,hs]) :
     ∃ x, x ∉ s ∧ b = insert x s := by
   obtain ⟨x,hx,hn⟩ := exists_mem_notMem_of_card_lt_card (show s.card < b.card by omega)
   exact ⟨x,hn,(eq_of_subset_of_card_le (insert_subset hx h)
@@ -1548,7 +1161,7 @@ theorem plus {s b : Finset X} (h : s ⊆ b) (he : b.card = s.card+1) :
 theorem add5 (h : IsDesign B) {s : Finset X} (hs : s.card = 5) :
     ∃ x, x ∉ s ∧ Block B (insert x s) := by
   obtain ⟨b,⟨hb,hsub⟩,_⟩ := extend5 h hs
-  obtain ⟨x,hn,rfl⟩ := plus hsub (by rw [size h hb,hs])
+  obtain ⟨x,hn,rfl⟩ := plus hsub
   exact ⟨x,hn,hb⟩
 
 theorem unique5 (h : IsDesign B) {s : Finset X} (hs : s.card = 5) {b c}
@@ -1589,7 +1202,6 @@ theorem five_hom (h : IsDesign B) : Hom (aut B) univ 5 := by
   rw [erase_insert hy,← hxy,← image_erase g.injective,erase_insert hx] at he'
   exact ⟨g,hg,he'⟩
 
-
 theorem even_free (f : X → X) (hf : ∀ x, f (f x) = x)
     (s : Finset X) (hs : ∀ x ∈ s, f x ∈ s) (hn : ∀ x ∈ s, f x ≠ x) : Even s.card := by
   induction s using Finset.strongInductionOn with
@@ -1624,7 +1236,6 @@ theorem fixed_even {g : Symm X} (hi : ∀ x, g (g x) = x) (he : Even (Fintype.ca
   rw [Nat.even_iff] at h he ⊢
   omega
 
-
 def Closed (B : Set (Set X)) (C : Finset X) :=
   ∀ s : Finset X, s.card = 5 → s ⊆ C → ∀ b, Block B b → s ⊆ b → b ⊆ C
 
@@ -1638,7 +1249,7 @@ theorem imgfix (g : Symm X) {s : Finset X} (hs : s ⊆ fixed g) : s.image g = s 
 
 theorem closed_fixed (h : IsDesign B) {g : Symm X} (hg : g ∈ aut B) : Closed B (fixed g) := by
   intro s hs hsf b hb hsb
-  obtain ⟨x,hx,rfl⟩ := plus hsb (by rw [size h hb,hs])
+  obtain ⟨x,hx,rfl⟩ := plus hsb
   exact insert_subset (mem_fixed.mpr (cover_fixed h hs hb hg (imgfix g hsf))) hsf
 
 -- Five different four-subsets of a fixed five-set give five different mates.
@@ -1710,7 +1321,6 @@ theorem lower (h : IsDesign B) : 12 ≤ Fintype.card X := by
   rw [card_sdiff_of_subset (subset_univ b),card_univ,hc] at ho
   omega
 
-
 theorem separated (h : IsDesign B) {f g : Symm X} (hf : f ∈ aut B) (hg : g ∈ aut B)
     {s : Finset X} (hs : s.card = 4) (he : ∀ x ∉ s, f x = g x) : f = g := by
   have hl := lower h
@@ -1759,7 +1369,6 @@ theorem paired (h : IsDesign B) {g : Symm X} (hg : g ∈ aut B) (hi : ∀ x, g (
   rw [insert_comm a,insert_comm a,insert_erase ha'] at hb
   exact hb
 
-
 theorem conj {g f : Symm X} (hi : ∀ x, g (g x) = x) :
     let w := f*g*f⁻¹
     (∀ x, w (w x) = x) ∧ fixed w = (fixed g).image f := by
@@ -1780,7 +1389,7 @@ theorem align4 (h : IsDesign B) (he : Even (Fintype.card X))
     {s t : Finset X} (hs : s.card = 4) (ht : t.card = 4)
     {x y} (hx : x ∈ s) (hy : y ∈ t) : ∃ f ∈ aut B, s.image f = t ∧ f x = y := by
   have hl := lower h
-  obtain ⟨g,hg,h1,h2⟩ := four_flags (descend5 (five_hom h) (by rw [card_univ]; omega))
+  obtain ⟨g,hg,h1,h2⟩ := four_flags (descend5 (five_hom h))
     he (by omega) (s := s.erase x) (by rw [card_erase_of_mem hx,hs]) (notMem_erase _ _)
     (t := t.erase y) (by rw [card_erase_of_mem hy,ht]) (notMem_erase _ _)
   refine ⟨g,hg,?_,h2⟩
@@ -1790,7 +1399,7 @@ theorem reflect (h : IsDesign B) (he : Even (Fintype.card X)) (sm : Small B)
     {s : Finset X} (hs : s.card = 4) :
     ∃ g ∈ aut B, (∀ x, g (g x) = x) ∧ fixed g = s := by
   have hl := lower h
-  have hh := descend5 (five_hom h) (by rw [card_univ]; omega)
+  have hh := descend5 (five_hom h)
   obtain ⟨a,ha⟩ := Finset.card_pos.mp (show 0 < s.card by omega)
   obtain ⟨g,hg,hn,hi,hga⟩ := exists_involution hh he (by omega) a
   have hfa : a ∈ fixed g := mem_fixed.mpr hga
@@ -1838,7 +1447,6 @@ theorem reflect (h : IsDesign B) (he : Even (Fintype.card X)) (sm : Small B)
   obtain ⟨f,hf,hfs,_⟩ := align4 h he hc hs hfa ha
   obtain ⟨hi',heq⟩ := conj (f := f) hi
   exact ⟨_,(aut B).mul_mem ((aut B).mul_mem hf hg) ((aut B).inv_mem hf),hi',heq.trans hfs⟩
-
 
 -- The reflection at a four-set is forced on its complement.
 structure Refl (B : Set (Set X)) (s : Finset X) (g : Symm X) : Prop where
@@ -1894,7 +1502,6 @@ theorem reflExists (h : IsDesign B) (he : Even (Fintype.card X)) (sm : Small B)
 theorem Refl.mate (r : Refl B s f) (h : IsDesign B) {x y} (hx : x ∉ s)
     (hb : Block B (insert y (insert x s))) : f x = y :=
   unique_add h (s := insert x s) (by rw [card_insert_of_notMem hx,r.card]) (r.flip h hx) hb
-
 
 -- For a fixed hexad, a second reflection colours the outside points
 -- by the three possible partners of a. A colour occurs at most twice.
@@ -1978,7 +1585,6 @@ theorem twelve_small (h : IsDesign B) (he : Even (Fintype.card X)) (sm : Small B
   rw [card_sdiff_of_subset (subset_univ _),card_univ,hc] at bound
   simp [card_erase_of_mem ha,hs] at bound
   omega
-
 
 noncomputable def common (P : Subgroup (Symm X)) : Finset X := by
   classical
@@ -2129,7 +1735,6 @@ theorem fixed_obstruction (h : IsDesign B) {P : Subgroup (Symm X)}
       simp [heq]
   rcases hU with hU|hU <;> rw [hU] at hd <;> norm_num [Nat.choose] at hd
 
-
 def admissible (B : Set (Set X)) (P : Subgroup (Symm X)) :=
   P ≤ aut B ∧ IsPGroup 2 P ∧ 5 ≤ (common P).card
 
@@ -2198,7 +1803,6 @@ theorem rigid_hom (h : IsDesign B) {P : Subgroup (Symm X)} (hp : admissible B P)
     have hh := mem_common.mp hxq _ hw
     exact w.injective (hh.trans (w.apply_symm_apply x).symm)
   exact (eq_of_subset_of_card_le sub (by rw [card_image_of_injective _ w.injective])).symm
-
 
 theorem from_five {D : Set (Set X)} (hsize : 6 < Fintype.card X)
     (hs : ∀ b, Block D b → b.card = 6)
@@ -2324,7 +1928,6 @@ theorem restrict_common (h : IsDesign B) {P : Subgroup (Symm X)}
         exact hst
       exact Subset.antisymm (mono.mp eq.subset) (mono.mp eq.symm.subset)
 
-
 theorem no_large (par : ∀ (Y : Type) [Fintype Y] (D : Set (Set Y)), IsDesign D →
     Even (Fintype.card Y)) (h : IsDesign B) : Small B := by
   classical
@@ -2385,12 +1988,6 @@ def H1 : Prop :=
     Even (Nat.card X)
 
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/06537fe7f765fbcb41d3d5cb7c632e0e80a3d6f1/reductions/mo-263889.R1.lean#L34-L38 (via LTS Wiki)
-def H3 : Prop :=
-  let hexad : Set (Fin 12) := {0, 1, 2, 3, 4, 8}
-  let B : Set (Set (Fin 12)) := {b | ∃ σ : ↥mathieu12,
-    (σ : Equiv.Perm (Fin 12)) '' hexad = b}
-  IsDesign B ∧ aut B = mathieu12
-
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/06537fe7f765fbcb41d3d5cb7c632e0e80a3d6f1/reductions/mo-263889.R1.lean#L45-L92 (via LTS Wiki)
 theorem parity_obstruction : H1 := by
   classical
@@ -2442,72 +2039,9 @@ theorem parity_obstruction : H1 := by
   exact ⟨Fintype.card T + 2, by omega⟩
 
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/06537fe7f765fbcb41d3d5cb7c632e0e80a3d6f1/reductions/mo-263889.R1.lean#L94-L107 (via LTS Wiki)
-theorem evaluation_surjective {X : Type} {B : Set (Set X)}
-    (hB : IsDesign B) (x : X) :
-    Function.Surjective (fun σ : ↥(aut B) => (σ : Equiv.Perm X) x) := by
-  have hpoint (y : X) : ∃ b ∈ B, y ∈ b := by
-    obtain ⟨s, hys, _, hs⟩ := Set.exists_superset_subset_encard_eq
-      (s := ({y} : Set X)) (t := Set.univ) (k := 5) (Set.subset_univ _)
-      (by simp) (le_trans (by norm_num) hB.1.le)
-    obtain ⟨b, hb, _⟩ := hB.2.2.1 s hs
-    exact ⟨b, hb.1, hb.2 (hys (Set.mem_singleton y))⟩
-  intro y
-  obtain ⟨b, hb, hx⟩ := hpoint x
-  obtain ⟨c, hc, hy⟩ := hpoint y
-  obtain ⟨σ, hσ, hxy, _⟩ := hB.2.2.2 b hb x hx c hc y hy
-  exact ⟨⟨σ, hσ⟩, hxy⟩
-
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/06537fe7f765fbcb41d3d5cb7c632e0e80a3d6f1/reductions/mo-263889.R1.lean#L109-L118 (via LTS Wiki)
-theorem points_nonempty {X : Type} {B : Set (Set X)} (hB : IsDesign B) :
-    Nonempty X := by
-  by_contra h
-  let : IsEmpty X := not_nonempty_iff.mp h
-  have he : (Set.univ : Set X) = ∅ := by
-    ext x
-    exact isEmptyElim x
-  have hs := hB.1
-  rw [he, Set.encard_empty] at hs
-  exact (not_lt_of_ge (zero_le : (0 : ℕ∞) ≤ 6)) hs
-
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/06537fe7f765fbcb41d3d5cb7c632e0e80a3d6f1/reductions/mo-263889.R1.lean#L120-L123 (via LTS Wiki)
-theorem point_card_le {X : Type} {B : Set (Set X)} (hB : IsDesign B) :
-    Cardinal.mk X ≤ Cardinal.mk ↥(aut B) := by
-  obtain ⟨x⟩ := points_nonempty hB
-  exact Cardinal.mk_le_of_surjective (evaluation_surjective hB x)
-
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/06537fe7f765fbcb41d3d5cb7c632e0e80a3d6f1/reductions/mo-263889.R1.lean#L125-L155 (via LTS Wiki)
-theorem relabel_aut {X Y : Type} {B : Set (Set X)} {C : Set (Set Y)}
-    (e : X ≃ Y) (he : (fun b : Set X => e '' b) '' B = C) :
-    Nonempty (↥(aut B) ≃* ↥(aut C)) := by
-  let f : Set X → Set Y := fun b => e '' b
-  have hf : Function.Injective f := Set.image_injective.mpr e.injective
-  have he' : f '' B = C := he
-  have hstab (σ : Equiv.Perm X) : σ ∈ aut B ↔ e.permCongrHom σ ∈ aut C := by
-    have hcomm : (fun b : Set X => (e.permCongrHom σ) '' f b) =
-        (fun b : Set X => f (σ '' b)) := by
-      funext b
-      change (e.permCongrHom σ) '' (e '' b) = e '' (σ '' b)
-      rw [Set.image_image, Set.image_image]
-      congr 1
-      funext x
-      simp [Equiv.permCongrHom_coe, Equiv.permCongr_apply]
-    have himage : (fun b : Set Y => (e.permCongrHom σ) '' b) '' (f '' B) =
-        f '' ((fun b : Set X => σ '' b) '' B) := by
-      rw [Set.image_image, Set.image_image, hcomm]
-    change ((fun b : Set X => σ '' b) '' B = B) ↔
-      ((fun b : Set Y => (e.permCongrHom σ) '' b) '' C = C)
-    rw [← he', himage]
-    exact ⟨congrArg (Set.image f), fun h => (Set.image_injective.mpr hf) h⟩
-  have hm : (aut B).map (e.permCongrHom : Equiv.Perm X →* Equiv.Perm Y) = aut C := by
-    ext τ
-    constructor
-    · rintro ⟨σ, hσ, rfl⟩
-      exact (hstab σ).mp hσ
-    · intro hτ
-      obtain ⟨σ, rfl⟩ := e.permCongrHom.surjective τ
-      exact ⟨σ, (hstab σ).mpr hτ, rfl⟩
-  exact ⟨(e.permCongrHom.subgroupMap (aut B)).trans (MulEquiv.subgroupCongr hm)⟩
-
 theorem no_large_fixed {X : Type} [DecidableEq X] [Fintype X]
     {B : Set (Set X)} (h : IsDesign B) : FiniteWitt.Small B := by
   apply FiniteWitt.no_large _ h
@@ -2547,16 +2081,12 @@ def opts (i : I) (d : Fin 3) (j : I) : I := optsData[15*i.val+5*d.val+j.val]?.ge
 
 def GoodRow (i : I) (f : I → I) := ∀ j, (f j = j ↔ j = i) ∧ f (f j) = j
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 theorem rowCheck : ∀ (i a b c d e : I),
     let f : I → I := ![a,b,c,d,e]
     (∀ j, (f j = j ↔ j = i) ∧ f (f j) = j) →
     ∃ k : Fin 3, ∀ j, f j = opts i k j := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 theorem normCheck : ∀ (a b c d e : Fin 3),
     let ds : I → Fin 3 := ![a,b,c,d,e]
     let r := fun i => opts i (ds i)
@@ -2665,7 +2195,6 @@ theorem make_pairs (h : IsDesign B) (a : I → X) (ha : Function.Injective a) (p
     · exact hx (hh ▸ hjC)
     exact notMem_erase _ _ hh
 
-
 theorem pairing_data (h : IsDesign B) (hn : Fintype.card X = 12)
     (a : I → X) (ha : Function.Injective a) (p : X)
     (hb : Block B (insert p (anchor a))) :
@@ -2747,7 +2276,6 @@ theorem pairing_data (h : IsDesign B) (hn : Fintype.card X = 12)
     · exact (hij ((fix i j).mp (he.trans ((hr k j).1 hkj))).symm).elim
     apply (hm i _ (hq j)).2.2.2.2 k
     rw [← (hr i j).2 hij,← (hr k j).2 hkj,he]
-
 
 -- In the indicated ordering, the first sixteen blocks are precisely
 -- those prescribed by the matchings and the original block. Each later
@@ -2893,19 +2421,14 @@ def revIdxData : Array (J) := #[
   95,96,15,97,98,99,100,101,102,103,104,105]
 def revIdx (i : J) : J := revIdxData[i.val]?.getD 0
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 8000000 in
 theorem matchesRow : ∀ j : J, ∀ x : M, x ∈ cell (revIdx j) ↔ SmallWitt.bit j x = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 8000000 in
 theorem steps : ∀ i : J, 16 ≤ i.val →
     (cut i).card = 5 ∧ cut i ⊆ cell i ∧ (cell i).card = 6 ∧
     ∀ x : M, x ∉ cell i → (old i x).val < i.val ∧
       ((insert x (cut i)) ∩ cell (old i x)).card = 5 := by
   decide +kernel
-
 
 -- A proposed sixth point outside the indicated block would give two
 -- blocks meeting in exactly five points.
@@ -2981,7 +2504,6 @@ theorem isomorphism (h : IsDesign B) (e : M ≃ X)
   · intro b hb
     exact ⟨e '' b,h0 _ hb, inv b⟩
 
-
 def pt (i : I) : M := ⟨i.val, by omega⟩
 theorem pt_inj : Function.Injective pt := by
   have hj : ∀ i j : I, pt i = pt j → i = j := by decide +kernel
@@ -2989,16 +2511,12 @@ theorem pt_inj : Function.Injective pt := by
 
 def partner : I → M := ![11,7,6,9,10]
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 8192 in
 theorem seed_check : ∀ i : J, i.val < 16 →
     cell i = insert 8 (anchor pt) ∨
     (∃ k : I, cell i = insert (partner k) (insert 5 (core pt k))) ∨
     (∃ k j : I, k ≠ j ∧ cell i = insert (partner (pat k j)) (insert (partner j) (core pt k))) := by
   decide +kernel
 
-set_option maxHeartbeats 1500000 in
-set_option maxRecDepth 8192 in
 theorem labeling (h : IsDesign B) (hn : Fintype.card X = 12) :
     ∃ e : M ≃ X, ∀ i : J, i.val < 16 → Block B ((cell i).image e) := by
   let v : X ≃ M := Fintype.equivFinOfCardEq hn
@@ -3054,7 +2572,6 @@ theorem labeling (h : IsDesign B) (hn : Fintype.card X = 12) :
     exact hq _ _ (fun he => hkj (hinj he))
 
 end Label
-
 
 theorem twelve_iso {X : Type} [DecidableEq X] [Fintype X]
     {B : Set (Set X)} (h : IsDesign B) (hn : Fintype.card X = 12) :

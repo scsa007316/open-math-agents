@@ -1,4 +1,8 @@
 import OMAReductions.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_H1_R2_H4_R1_H1_R3_H2_R1_H2_R1_H1_R1_H2_R1_H2_R4_H2_R1_H2_R1_H2_R1_H3_R1_H2_R1_H4_R1_H1_R1_H3_R1
+set_option maxHeartbeats 3000000 in
+section
+set_option maxRecDepth 5000 in
+section
 /-
 Erdős 470, Fang's bound (arXiv:2207.12906).
 Astra 6.3 Medium, extending the team's maximal subset-sum argument.
@@ -98,7 +102,7 @@ private lemma bound_prod {W x y : ℕ} (hx : bounded W x) (hy : bounded W y) :
     bounded W (x*y) := by
   intro p hp hd
   exact (hp.dvd_mul.mp hd).elim (hx p hp) (hy p hp)
-private lemma bound_pwr {W x : ℕ} (hx : x.Prime) (hl : x ≤ W) (e : ℕ) :
+private lemma bound_pwr {W x : ℕ} (hx : x.Prime) (e : ℕ) (hl : x ≤ W := by omega) :
     bounded W (x^e) := by
   intro p hp hd
   rw [(Nat.prime_dvd_prime_iff_eq hp hx).mp (hp.dvd_of_dvd_pow hd)]
@@ -248,7 +252,6 @@ private lemma sig2 {p : ℕ} (P : p.Prime) : sig (p^2) = 1+p+p^2 := by
 private lemma sig3 {p : ℕ} (P : p.Prime) : sig (p^3) = 1+p+p^2+p^3 := by
   simpa [sig,Finset.sum_range_succ] using
     (Nat.sum_divisors_prime_pow (k:=3) (f := fun i => i) P)
-
 
 private def lowAd (m j : ℕ) : Prop :=
   (∃ x : ℕ, x^2 + m = x*j) ∨ (∃ x : ℕ, (x+1)*(x^3+m) = x^2*j) ∨
@@ -451,9 +454,9 @@ private def barrier (N D a : ℕ) := ∀ p m j : ℕ,
     3*(N*p^a)*m < 10^21 → N*p^a*m+5 = D*geom p a*(1+m+j) →
     rough p m → admissible m j → False
 
-private lemma block {N D a n : ℕ} (s : safe N D a 129 n)
+private lemma block {N D a n : ℕ} (s : safe N D a 129 n := by intro i hi; omega)
     (cap : 10^21 ≤ 3*(N*(129+2*n)^a)*(129+2*n)^2 ∨
-      D*(129+2*n)^3 ≤ N*(128+2*n)^3) : barrier N D a := by
+      D*(129+2*n)^3 ≤ N*(128+2*n)^3 := by decide) : barrier N D a := by
   intro p m j hp P pm rt top eq rg ad
   have le : p < 129+2*n := by
     by_contra! h
@@ -472,7 +475,7 @@ private lemma block {N D a n : ℕ} (s : safe N D a 129 n)
   rw [show 129+2*(k-64)=p by omega] at bad
   exact bad ⟨P,m,j,top,eq,rg,ad⟩
 
-private lemma common {N D a : ℕ} (f : ℕ) (lo : ¬ f ∣ 5) (hn : f ∣ N) (hd : f ∣ D) :
+private lemma common {N D a : ℕ} (f : ℕ) (lo : ¬ f ∣ 5 := by decide) (hn : f ∣ N := by decide) (hd : f ∣ D := by decide) :
     barrier N D a := by
   intro p m j _ _ _ _ _ eq _ _
   have dn : f ∣ N*p^a*m := dvd_mul_of_dvd_left (dvd_mul_of_dvd_left hn _) _
@@ -508,8 +511,8 @@ private lemma disallow {N D p q r a b c : ℕ} (P : p.Prime) (Q : q.Prime) (R : 
   · convert top using 1 <;> ring
   · nlinarith only [eq]
 
-private lemma wide {N D a : ℕ} (x : ℕ) (lo : 0<x) (hi : x<period D)
-    (inv : N*x%D=5) (cap : 10^21 ≤ 3*N*(period D-x)) : barrier N D a := by
+private lemma wide {N D a : ℕ} (x : ℕ) (lo : 0<x := by decide) (hi : x<period D := by decide)
+    (inv : N*x%D=5 := by decide) (cap : 10^21 ≤ 3*N*(period D-x) := by decide) : barrier N D a := by
   intro p m j _ _ _ _ top eq _ _
   rw [mul_assoc N, mul_assoc D] at eq
   obtain ⟨k,hk⟩ := progression eq inv
@@ -522,15 +525,6 @@ private lemma wide {N D a : ℕ} (x : ℕ) (lo : 0<x) (hi : x<period D)
   rw [mul_assoc 3,mul_assoc N,← mul_assoc 3] at top
   exact top.not_ge (cap.trans (Nat.mul_le_mul_left _ (by omega)))
 
-private lemma abundantPrefix {N D a : ℕ} (hi : N+5 < D) : barrier N D a := by
-  intro p m j hp _ _ _ _ eq _ _
-  have good : p^a ≤ geom p a := geomBig p a
-  have pos : 0 < geom p a := (pow_pos (by omega : 0 < p) a).trans_le good
-  have gt := Nat.mul_le_mul (Nat.mul_le_mul (show N ≤ D by omega) good) (show m ≤ m+j by omega)
-  rw [show 1+m+j=1+(m+j) by omega,mul_add,mul_one] at eq
-  have f := Nat.mul_le_mul_left D (show 1≤geom p a from pos)
-  rw [mul_one] at f
-  omega
 private def certified (N D : ℕ) : List ℕ → Prop
   | [] => 3*N*129^3 < 10^21 → ∀ a, 1 ≤ a → a ≤ 5 → barrier N D a
   | x::xs => ∀ e : ℕ, 1≤e → 0<x → certified (N*x^e) (D*geomSum x e) xs
@@ -550,7 +544,7 @@ private lemma vacant {N D : ℕ} (xs : List ℕ) (size : 10^21 ≤ 3*N*xs.prod*1
     rw [List.prod_cons,← mul_assoc, mul_assoc 3 N x] at size
     exact size.trans (Nat.mul_le_mul_right _ (Nat.mul_le_mul_right _ (Nat.mul_le_mul_left 3 (Nat.mul_le_mul_left _ (Nat.le_self_pow (by omega : e ≠ 0) x)))))
 
-private lemma capEnd {N D x k : ℕ} {xs : List ℕ} (size : 10^21 ≤ 3*(N*x^k)*xs.prod*129^3) :
+private lemma capEnd {N D x k : ℕ} {xs : List ℕ} (size : 10^21 ≤ 3*(N*x^k)*xs.prod*129^3 := by decide) :
     above N D x k xs := by
   intro e h hx
   apply vacant
@@ -568,763 +562,627 @@ private lemma takeCase {N D x k : ℕ} {xs : List ℕ}
 private lemma branch {N D x : ℕ} {xs : List ℕ}
     (h : above N D x 1 xs) : certified N D (x::xs) := h
 
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 3000000 in
 private lemma z_1_1_1_1_1_1_129 : safe 85413835 84295680 1 129 48 :=
   scan_sound 85413835 84295680 1 129 [(3,[]),(692857765,[(59,0),(404,304),(19,0),(303,303),(5,0),(303,303),(23,0),(67,0),(202,302),(5,0),(53,0),(303,303),(17,0)]),(7,[]),(3,[]),(115,[]),(794646317,[(202,402),(404,404),(202,402),(11,0),(13,0),(403,404),(202,402),(905,407),(202,402),(29,0),(202,402),(503,405)]),(3,[]),(11,[]),(5,[]),(3,[]),(1198434547,[(202,302),(11,0),(23,0),(411,313),(97,0),(13,0),(202,302),(17,0),(202,302),(504,304)]),(95,[]),(3,[]),(5,[]),(1105367675,[(29,0),(139,0),(13,0),(202,502),(5,0),(11,0),(704,804),(202,802),(305,503)]),(3,[]),(7,[]),(1171212485,[(11,0),(202,402),(905,407),(23,0),(5,0),(202,402),(803,411),(202,402),(59,0)]),(3,[]),(1599870457,[(202,302),(29,0),(202,302),(5,0),(202,302),(303,303),(202,302),(17,0)]),(13,[]),(3,[]),(1380664843,[(202,302),(5,0),(202,302),(405,308),(11,0),(23,0),(5,0),(303,303)]),(5,[]),(3,[]),(2444262997,[(202,302),(13,0),(202,302),(17,0),(202,302),(303,303),(202,302)]),(65,[]),(3,[]),(5,[]),(11,[]),(3,[]),(2720737105,[(37,0),(23,0),(202,302),(13,0),(5,0),(11,0),(31,0)]),(485,[]),(3,[]),(788330659,[(17,0),(29,0),(5,0),(19,0),(103,0),(303,303)]),(761769497,[(11,0),(202,402),(17,0),(109,0),(803,405),(29,0)]),(3,[]),(7,[]),(5,[]),(3,[]),(11,[]),(3388741493,[(404,404),(202,402),(109,0),(5,0),(403,404),(29,0)]),(3,[]),(5,[]),(7,[]),(3,[]),(13,[]),(3704450417,[(202,402),(403,404),(5,0),(13,0),(23,0)])] (by decide)
 
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 3000000 in
 private lemma z_1_1_1_1_1_1_225 : safe 85413835 84295680 1 225 2 :=
   scan_sound 85413835 84295680 1 225 [(3,[]),(95,[])] (by decide)
 
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 3000000 in
 private lemma z_1_1_1_1_1_2_129 : safe 85413835 84295680 2 129 48 :=
   scan_sound 85413835 84295680 2 129 [(3,[]),(68257634999,[]),(7,[]),(3,[]),(129978745535,[]),(65,[]),(3,[]),(11,[]),(5,[]),(3,[]),(155,[]),(80610920063,[]),(3,[]),(5,[]),(220226336759,[]),(3,[]),(7,[]),(95,[]),(3,[]),(141543843935,[]),(13,[]),(3,[]),(364651602071,[]),(5,[]),(3,[]),(461148322007,[]),(417737452199,[]),(3,[]),(5,[]),(11,[]),(3,[]),(2015,[]),(214939369199,[]),(3,[]),(95,[]),(96891927071,[]),(3,[]),(7,[]),(5,[]),(3,[]),(11,[]),(2015,[]),(3,[]),(5,[]),(7,[]),(3,[]),(13,[]),(320140381103,[])] (by decide)
 
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 3000000 in
 private lemma z_1_1_1_1_1_2_225 : safe 85413835 84295680 2 225 2 :=
   scan_sound 85413835 84295680 2 225 [(3,[]),(18370896119,[])] (by decide)
 
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 3000000 in
 private lemma z_1_1_1_1_1_3_129 : safe 85413835 84295680 3 129 48 :=
   scan_sound 85413835 84295680 3 129 [(3,[]),(23233261780669,[]),(7,[]),(3,[]),(115,[]),(18600729413717,[]),(3,[]),(11,[]),(5,[]),(3,[]),(44987732846347,[]),(1235,[]),(3,[]),(5,[]),(51578426795171,[]),(3,[]),(7,[]),(24585101233949,[]),(3,[]),(68593521154441,[]),(13,[]),(3,[]),(29156561607379,[]),(5,[]),(3,[]),(71302654603597,[]),(65,[]),(3,[]),(5,[]),(11,[]),(3,[]),(86115779268817,[]),(485,[]),(3,[]),(129504397166491,[]),(103669333611497,[]),(3,[]),(7,[]),(5,[]),(3,[]),(11,[]),(57886789167533,[]),(3,[]),(5,[]),(7,[]),(3,[]),(13,[]),(35992941264689,[])] (by decide)
 
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 3000000 in
 private lemma z_1_1_1_1_1_3_225 : safe 85413835 84295680 3 225 2 :=
   scan_sound 85413835 84295680 3 225 [(3,[]),(95,[])] (by decide)
 
 private lemma row_1_1_1_1_1 : certified 85413835 84295680 [] := by
   intro _ a lo hi
   interval_cases a
-  · exact block (n:=50) (join z_1_1_1_1_1_1_129 z_1_1_1_1_1_1_225) (by decide)
-  · exact block (n:=50) (join z_1_1_1_1_1_2_129 z_1_1_1_1_1_2_225) (by decide)
-  · exact block (n:=50) (join z_1_1_1_1_1_3_129 z_1_1_1_1_1_3_225) (by decide)
-  · exact block (n:=0) (by intro i hi; omega) (by decide)
-  · exact block (n:=0) (by intro i hi; omega) (by decide)
+  · exact block (n:=50) (join z_1_1_1_1_1_1_129 z_1_1_1_1_1_1_225)
+  · exact block (n:=50) (join z_1_1_1_1_1_2_129 z_1_1_1_1_1_2_225)
+  · exact block (n:=50) (join z_1_1_1_1_1_3_129 z_1_1_1_1_1_3_225)
+  · exact block (n:=0)
+  · exact block (n:=0)
 
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 3000000 in
 private lemma z_1_1_1_1_2_1_129 : safe 8285141995 8177541120 1 129 48 :=
   scan_sound 8285141995 8177541120 1 129 [(3,[]),(71792755141,[]),(7,[]),(3,[]),(115,[]),(144988568141,[]),(3,[]),(11,[]),(5,[]),(3,[]),(49091754451,[]),(95,[]),(3,[]),(5,[]),(164305186907,[]),(3,[]),(7,[]),(106583110373,[]),(3,[]),(163731168409,[]),(13,[]),(3,[]),(249773444587,[]),(5,[]),(3,[]),(248911696501,[]),(65,[]),(3,[]),(5,[]),(11,[]),(3,[]),(59721010417,[]),(485,[]),(3,[]),(253216647043,[]),(271399151801,[]),(3,[]),(7,[]),(5,[]),(3,[]),(11,[]),(72818212757,[]),(3,[]),(5,[]),(7,[]),(3,[]),(13,[]),(38008440593,[])] (by decide)
 
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 3000000 in
 private lemma z_1_1_1_1_2_1_225 : safe 8285141995 8177541120 1 225 3 :=
   scan_sound 8285141995 8177541120 1 225 [(3,[]),(95,[]),(115,[])] (by decide)
 
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 3000000 in
 private lemma z_1_1_1_1_2_2_129 : safe 8285141995 8177541120 2 129 48 :=
   scan_sound 8285141995 8177541120 2 129 [(3,[]),(14040624566807,[]),(7,[]),(3,[]),(9764431591199,[]),(65,[]),(3,[]),(11,[]),(5,[]),(3,[]),(155,[]),(1555459519199,[]),(3,[]),(5,[]),(10557491656535,[]),(3,[]),(7,[]),(95,[]),(3,[]),(7267984171199,[]),(13,[]),(3,[]),(44078324237303,[]),(5,[]),(3,[]),(30546407130167,[]),(45372338563079,[]),(3,[]),(5,[]),(11,[]),(3,[]),(2015,[]),(16521669280079,[]),(3,[]),(95,[]),(51901110659711,[]),(3,[]),(7,[]),(5,[]),(3,[]),(11,[]),(2015,[]),(3,[]),(5,[]),(7,[]),(3,[]),(13,[]),(36742346745359,[])] (by decide)
 
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 3000000 in
 private lemma z_1_1_1_1_2_2_225 : safe 8285141995 8177541120 2 225 3 :=
   scan_sound 8285141995 8177541120 2 225 [(3,[]),(5767687798871,[]),(485,[])] (by decide)
 
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 3000000 in
 private lemma z_1_1_1_1_2_3_129 : safe 8285141995 8177541120 3 129 2 :=
   scan_sound 8285141995 8177541120 3 129 [(3,[]),(2057816808508381,[])] (by decide)
 
 private lemma row_1_1_1_1_2 : certified 8285141995 8177541120 [] := by
   intro _ a lo hi
   interval_cases a
-  · exact block (n:=51) (join z_1_1_1_1_2_1_129 z_1_1_1_1_2_1_225) (by decide)
-  · exact block (n:=51) (join z_1_1_1_1_2_2_129 z_1_1_1_1_2_2_225) (by decide)
-  · exact block (n:=2) z_1_1_1_1_2_3_129 (by decide)
-  · exact block (n:=0) (by intro i hi; omega) (by decide)
-  · exact block (n:=0) (by intro i hi; omega) (by decide)
+  · exact block (n:=51) (join z_1_1_1_1_2_1_129 z_1_1_1_1_2_1_225)
+  · exact block (n:=51) (join z_1_1_1_1_2_2_129 z_1_1_1_1_2_2_225)
+  · exact block (n:=2) z_1_1_1_1_2_3_129
+  · exact block (n:=0)
+  · exact block (n:=0)
 
-private lemma row_1_1_1_1 : certified 880555 860160 [97] := branch (takeCase row_1_1_1_1_1 (takeCase row_1_1_1_1_2 (takeCase (fun _ _ _ _ => wide 44271244847 (by decide) (by decide) (by decide) (by decide)) (takeCase (fun _ _ _ _ => common 155 (by decide) (by decide) (by decide)) (capEnd (by decide))))))
+private lemma row_1_1_1_1 : certified 880555 860160 [97] := branch (takeCase row_1_1_1_1_1 (takeCase row_1_1_1_1_2 (takeCase (fun _ _ _ _ => wide 44271244847) (takeCase (fun _ _ _ _ => common 155) (capEnd)))))
 
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 3000000 in
 private lemma z_1_1_1_2_1_1_129 : safe 2647828885 2615800320 1 129 48 :=
   scan_sound 2647828885 2615800320 1 129 [(3,[]),(27169162171,[]),(7,[]),(3,[]),(115,[]),(22022387507,[]),(3,[]),(11,[]),(5,[]),(3,[]),(50073073837,[]),(95,[]),(3,[]),(5,[]),(74086114853,[]),(3,[]),(7,[]),(51812731547,[]),(3,[]),(49468999399,[]),(13,[]),(3,[]),(68020471957,[]),(5,[]),(3,[]),(80172659467,[]),(65,[]),(3,[]),(5,[]),(11,[]),(3,[]),(18272791183,[]),(485,[]),(3,[]),(51719007997,[]),(21849676487,[]),(3,[]),(7,[]),(5,[]),(3,[]),(11,[]),(37814296043,[]),(3,[]),(5,[]),(7,[]),(3,[]),(13,[]),(37571797103,[])] (by decide)
 
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 3000000 in
 private lemma z_1_1_1_2_1_1_225 : safe 2647828885 2615800320 1 225 12 :=
   scan_sound 2647828885 2615800320 1 225 [(3,[]),(95,[]),(115,[]),(3,[]),(65,[]),(5,[]),(3,[]),(86575757407,[]),(119882227649,[]),(3,[]),(5,[]),(13,[])] (by decide)
 
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 3000000 in
 private lemma z_1_1_1_2_1_2_129 : safe 2647828885 2615800320 2 129 48 :=
   scan_sound 2647828885 2615800320 2 129 [(3,[]),(4529966847593,[]),(7,[]),(3,[]),(6572102326625,[]),(65,[]),(3,[]),(11,[]),(5,[]),(3,[]),(155,[]),(3226681443233,[]),(3,[]),(5,[]),(9182327544617,[]),(3,[]),(7,[]),(95,[]),(3,[]),(693110515649,[]),(13,[]),(3,[]),(6475871891081,[]),(5,[]),(3,[]),(13677471130697,[]),(8520692044409,[]),(3,[]),(5,[]),(11,[]),(3,[]),(2015,[]),(8699439128369,[]),(3,[]),(95,[]),(16166901995009,[]),(3,[]),(7,[]),(5,[]),(3,[]),(11,[]),(2015,[]),(3,[]),(5,[]),(7,[]),(3,[]),(13,[]),(17407134878321,[])] (by decide)
 
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 3000000 in
 private lemma z_1_1_1_2_1_2_225 : safe 2647828885 2615800320 2 225 12 :=
   scan_sound 2647828885 2615800320 2 225 [(3,[]),(1715842295849,[]),(485,[]),(3,[]),(19521867677345,[]),(5,[]),(3,[]),(95,[]),(20717514406865,[]),(3,[]),(5,[]),(13,[])] (by decide)
 
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 3000000 in
 private lemma z_1_1_1_2_1_3_129 : safe 2647828885 2615800320 3 129 19 :=
   scan_sound 2647828885 2615800320 3 129 [(3,[]),(613676151403939,[]),(7,[]),(3,[]),(115,[]),(1300167512054027,[]),(3,[]),(11,[]),(5,[]),(3,[]),(103894992313237,[]),(1235,[]),(3,[]),(5,[]),(1989373646514941,[]),(3,[]),(7,[]),(337746931808579,[]),(3,[])] (by decide)
 
 private lemma row_1_1_1_2_1 : certified 2647828885 2615800320 [] := by
   intro _ a lo hi
   interval_cases a
-  · exact block (n:=60) (join z_1_1_1_2_1_1_129 z_1_1_1_2_1_1_225) (by decide)
-  · exact block (n:=60) (join z_1_1_1_2_1_2_129 z_1_1_1_2_1_2_225) (by decide)
-  · exact block (n:=19) z_1_1_1_2_1_3_129 (by decide)
-  · exact block (n:=0) (by intro i hi; omega) (by decide)
-  · exact block (n:=0) (by intro i hi; omega) (by decide)
+  · exact block (n:=60) (join z_1_1_1_2_1_1_129 z_1_1_1_2_1_1_225)
+  · exact block (n:=60) (join z_1_1_1_2_1_2_129 z_1_1_1_2_1_2_225)
+  · exact block (n:=19) z_1_1_1_2_1_3_129
+  · exact block (n:=0)
+  · exact block (n:=0)
 
-private lemma row_1_1_1_2 : certified 27297205 26691840 [97] := branch (takeCase row_1_1_1_2_1 (takeCase (fun _ _ _ _ => wide 27415005521 (by decide) (by decide) (by decide) (by decide)) (takeCase (fun _ _ _ _ => wide 1479924196337 (by decide) (by decide) (by decide) (by decide)) (capEnd (by decide)))))
+private lemma row_1_1_1_2 : certified 27297205 26691840 [97] := branch (takeCase row_1_1_1_2_1 (takeCase (fun _ _ _ _ => wide 27415005521) (takeCase (fun _ _ _ _ => wide 1479924196337) (capEnd))))
 
-private lemma row_1_1_1_3 : certified 846213355 827473920 [97] := branch (takeCase (fun _ _ _ _ => common 65 (by decide) (by decide) (by decide)) (takeCase (fun _ _ _ _ => common 65 (by decide) (by decide) (by decide)) (capEnd (by decide))))
+private lemma row_1_1_1_3 : certified 846213355 827473920 [97] := branch (takeCase (fun _ _ _ _ => common 65) (takeCase (fun _ _ _ _ => common 65) (capEnd)))
 
-private lemma row_1_1_1_4 : certified 26232614005 25651718400 [97] := branch (takeCase (fun _ _ _ _ => wide 402646677233 (by decide) (by decide) (by decide) (by decide)) (capEnd (by decide)))
+private lemma row_1_1_1_4 : certified 26232614005 25651718400 [97] := branch (takeCase (fun _ _ _ _ => wide 402646677233) (capEnd))
 
-private lemma row_1_1_1_5 : certified 813211034155 795203297280 [97] := branch (takeCase (fun _ _ _ _ => common 95 (by decide) (by decide) (by decide)) (capEnd (by decide)))
+private lemma row_1_1_1_5 : certified 813211034155 795203297280 [97] := branch (takeCase (fun _ _ _ _ => common 95) (capEnd))
 
-private lemma row_1_1_1 : certified 28405 26880 [31, 97] := branch (takeCase row_1_1_1_1 (takeCase row_1_1_1_2 (takeCase row_1_1_1_3 (takeCase row_1_1_1_4 (takeCase row_1_1_1_5 (capEnd (by decide)))))))
+private lemma row_1_1_1 : certified 28405 26880 [31, 97] := branch (takeCase row_1_1_1_1 (takeCase row_1_1_1_2 (takeCase row_1_1_1_3 (takeCase row_1_1_1_4 (takeCase row_1_1_1_5 (capEnd))))))
 
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 3000000 in
 private lemma z_1_1_2_1_1_1_129 : safe 1964518205 1942312960 1 129 48 :=
   scan_sound 1964518205 1942312960 1 129 [(3,[]),(40986463139,[]),(7,[]),(3,[]),(115,[]),(45491300699,[]),(3,[]),(11,[]),(5,[]),(3,[]),(43872115589,[]),(95,[]),(3,[]),(5,[]),(7204457277,[]),(3,[]),(7,[]),(19269970819,[]),(3,[]),(14872613999,[]),(13,[]),(3,[]),(43174886957,[]),(5,[]),(3,[]),(27209165939,[]),(65,[]),(3,[]),(5,[]),(11,[]),(3,[]),(40973110487,[]),(485,[]),(3,[]),(25432930133,[]),(70621589839,[]),(3,[]),(7,[]),(5,[]),(3,[]),(11,[]),(79904976979,[]),(3,[]),(5,[]),(7,[]),(3,[]),(13,[]),(3431246775,[])] (by decide)
 
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 3000000 in
 private lemma z_1_1_2_1_1_1_225 : safe 1964518205 1942312960 1 225 20 :=
   scan_sound 1964518205 1942312960 1 225 [(3,[]),(95,[]),(115,[]),(3,[]),(65,[]),(5,[]),(3,[]),(11211345959,[]),(73697856249,[]),(3,[]),(5,[]),(13,[]),(3,[]),(78407125739,[]),(11,[]),(3,[]),(54493191017,[]),(7,[]),(3,[]),(333419279,[])] (by decide)
 
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 3000000 in
 private lemma z_1_1_2_1_1_2_129 : safe 1964518205 1942312960 2 129 48 :=
   scan_sound 1964518205 1942312960 2 129 [(3,[]),(1809279376993,[]),(7,[]),(3,[]),(3902901455769,[]),(65,[]),(3,[]),(11,[]),(5,[]),(3,[]),(155,[]),(1144779269593,[]),(3,[]),(5,[]),(5736675875617,[]),(3,[]),(7,[]),(95,[]),(3,[]),(4414122032889,[]),(13,[]),(3,[]),(11328191492993,[]),(5,[]),(3,[]),(1815031874881,[]),(7110459157489,[]),(3,[]),(5,[]),(11,[]),(3,[]),(2015,[]),(5477948815081,[]),(3,[]),(95,[]),(9164964352825,[]),(3,[]),(7,[]),(5,[]),(3,[]),(11,[]),(2015,[]),(3,[]),(5,[]),(7,[]),(3,[]),(13,[]),(12930158250025,[])] (by decide)
 
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 3000000 in
 private lemma z_1_1_2_1_1_2_225 : safe 1964518205 1942312960 2 225 20 :=
   scan_sound 1964518205 1942312960 2 225 [(3,[]),(9066444679713,[]),(485,[]),(3,[]),(2979618151129,[]),(5,[]),(3,[]),(95,[]),(8584966410889,[]),(3,[]),(5,[]),(13,[]),(3,[]),(5295206083281,[]),(11,[]),(3,[]),(16520396962409,[]),(7,[]),(3,[]),(65,[])] (by decide)
 
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 3000000 in
 private lemma z_1_1_2_1_1_3_129 : safe 1964518205 1942312960 3 129 24 :=
   scan_sound 1964518205 1942312960 3 129 [(3,[]),(104586316040267,[]),(7,[]),(3,[]),(115,[]),(803363069735539,[]),(3,[]),(11,[]),(5,[]),(3,[]),(57695114073389,[]),(1235,[]),(3,[]),(5,[]),(936488318184277,[]),(3,[]),(7,[]),(555238085580523,[]),(3,[]),(827981178492767,[]),(13,[]),(3,[]),(1603287621014693,[]),(5,[])] (by decide)
 
 private lemma row_1_1_2_1_1 : certified 1964518205 1942312960 [] := by
   intro _ a lo hi
   interval_cases a
-  · exact block (n:=68) (join z_1_1_2_1_1_1_129 z_1_1_2_1_1_1_225) (by decide)
-  · exact block (n:=68) (join z_1_1_2_1_1_2_129 z_1_1_2_1_1_2_225) (by decide)
-  · exact block (n:=24) z_1_1_2_1_1_3_129 (by decide)
-  · exact block (n:=0) (by intro i hi; omega) (by decide)
-  · exact block (n:=0) (by intro i hi; omega) (by decide)
+  · exact block (n:=68) (join z_1_1_2_1_1_1_129 z_1_1_2_1_1_1_225)
+  · exact block (n:=68) (join z_1_1_2_1_1_2_129 z_1_1_2_1_1_2_225)
+  · exact block (n:=24) z_1_1_2_1_1_3_129
+  · exact block (n:=0)
+  · exact block (n:=0)
 
-private lemma row_1_1_2_1 : certified 20252765 19819520 [97] := branch (takeCase row_1_1_2_1_1 (takeCase (fun _ _ _ _ => wide 10209952009 (by decide) (by decide) (by decide) (by decide)) (takeCase (fun _ _ _ _ => wide 1336607658409 (by decide) (by decide) (by decide) (by decide)) (capEnd (by decide)))))
+private lemma row_1_1_2_1 : certified 20252765 19819520 [97] := branch (takeCase row_1_1_2_1_1 (takeCase (fun _ _ _ _ => wide 10209952009) (takeCase (fun _ _ _ _ => wide 1336607658409) (capEnd))))
 
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 3000000 in
 private lemma z_1_1_2_2_1_1_129 : safe 60900064355 60272399040 1 129 48 :=
   scan_sound 60900064355 60272399040 1 129 [(3,[]),(1521438921725,[]),(7,[]),(3,[]),(115,[]),(80303438149,[]),(3,[]),(11,[]),(5,[]),(3,[]),(510978685019,[]),(95,[]),(3,[]),(5,[]),(1702827915811,[]),(3,[]),(7,[]),(710399157277,[]),(3,[]),(471061466033,[]),(13,[]),(3,[]),(389504460851,[]),(5,[]),(3,[]),(1655704861229,[]),(65,[]),(3,[]),(5,[]),(11,[]),(3,[]),(1819025898569,[]),(485,[]),(3,[]),(365549197835,[]),(1148869314769,[]),(3,[]),(7,[]),(5,[]),(3,[]),(11,[]),(2120787341389,[]),(3,[]),(5,[]),(7,[]),(3,[]),(13,[]),(1288152392041,[])] (by decide)
 
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 3000000 in
 private lemma z_1_1_2_2_1_1_225 : safe 60900064355 60272399040 1 225 33 :=
   scan_sound 60900064355 60272399040 1 225 [(3,[]),(95,[]),(115,[]),(3,[]),(65,[]),(5,[]),(3,[]),(383623862009,[]),(647639560807,[]),(3,[]),(5,[]),(13,[]),(3,[]),(2148962084021,[]),(11,[]),(3,[]),(1067641241207,[]),(7,[]),(3,[]),(1205538621713,[]),(5,[]),(3,[]),(137841299219,[]),(3248481143833,[]),(3,[]),(5,[]),(2513423340763,[]),(3,[]),(1619674979471,[]),(1568103707605,[]),(3,[]),(7,[]),(17,[])] (by decide)
 
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 3000000 in
 private lemma z_1_1_2_2_1_2_129 : safe 60900064355 60272399040 2 129 48 :=
   scan_sound 60900064355 60272399040 2 129 [(3,[]),(37073342254591,[]),(7,[]),(3,[]),(28275502654663,[]),(65,[]),(3,[]),(11,[]),(5,[]),(3,[]),(155,[]),(225553078790023,[]),(3,[]),(5,[]),(86778377454655,[]),(3,[]),(7,[]),(95,[]),(3,[]),(125141386169383,[]),(13,[]),(3,[]),(151006769011615,[]),(5,[]),(3,[]),(151053295954783,[]),(247928524845487,[]),(3,[]),(5,[]),(11,[]),(3,[]),(2015,[]),(23622053315383,[]),(3,[]),(95,[]),(240536501881639,[]),(3,[]),(7,[]),(5,[]),(3,[]),(11,[]),(2015,[]),(3,[]),(5,[]),(7,[]),(3,[]),(13,[]),(398060484069559,[])] (by decide)
 
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 3000000 in
 private lemma z_1_1_2_2_1_2_225 : safe 60900064355 60272399040 2 225 24 :=
   scan_sound 60900064355 60272399040 2 225 [(3,[]),(411039716572735,[]),(485,[]),(3,[]),(520589661914503,[]),(5,[]),(3,[]),(95,[]),(286289930268823,[]),(3,[]),(5,[]),(13,[]),(3,[]),(318682854916303,[]),(11,[]),(3,[]),(423796746594871,[]),(7,[]),(3,[]),(65,[]),(5,[]),(3,[]),(65,[]),(232730125041175,[])] (by decide)
 
 private lemma row_1_1_2_2_1 : certified 60900064355 60272399040 [] := by
   intro _ a lo hi
   interval_cases a
-  · exact block (n:=81) (join z_1_1_2_2_1_1_129 z_1_1_2_2_1_1_225) (by decide)
-  · exact block (n:=72) (join z_1_1_2_2_1_2_129 z_1_1_2_2_1_2_225) (by decide)
-  · exact block (n:=0) (by intro i hi; omega) (by decide)
-  · exact block (n:=0) (by intro i hi; omega) (by decide)
-  · exact block (n:=0) (by intro i hi; omega) (by decide)
+  · exact block (n:=81) (join z_1_1_2_2_1_1_129 z_1_1_2_2_1_1_225)
+  · exact block (n:=72) (join z_1_1_2_2_1_2_129 z_1_1_2_2_1_2_225)
+  · exact block (n:=0)
+  · exact block (n:=0)
+  · exact block (n:=0)
 
-private lemma row_1_1_2_2 : certified 627835715 615024480 [97] := branch (takeCase row_1_1_2_2_1 (takeCase (fun _ _ _ _ => wide 122463169399 (by decide) (by decide) (by decide) (by decide)) (capEnd (by decide))))
+private lemma row_1_1_2_2 : certified 627835715 615024480 [97] := branch (takeCase row_1_1_2_2_1 (takeCase (fun _ _ _ _ => wide 122463169399) (capEnd)))
 
-private lemma row_1_1_2_3 : certified 19462907165 19066378240 [97] := branch (takeCase (fun _ _ _ _ => common 65 (by decide) (by decide) (by decide)) (capEnd (by decide)))
+private lemma row_1_1_2_3 : certified 19462907165 19066378240 [97] := branch (takeCase (fun _ _ _ _ => common 65) (capEnd))
 
-private lemma row_1_1_2_4 : certified 603350122115 591058344800 [97] := branch (takeCase (fun _ _ _ _ => wide 8836994691831 (by decide) (by decide) (by decide) (by decide)) (capEnd (by decide)))
+private lemma row_1_1_2_4 : certified 603350122115 591058344800 [97] := branch (takeCase (fun _ _ _ _ => wide 8836994691831) (capEnd))
 
-private lemma row_1_1_2 : certified 653315 619360 [31, 97] := branch (takeCase row_1_1_2_1 (takeCase row_1_1_2_2 (takeCase row_1_1_2_3 (takeCase row_1_1_2_4 (capEnd (by decide))))))
+private lemma row_1_1_2 : certified 653315 619360 [31, 97] := branch (takeCase row_1_1_2_1 (takeCase row_1_1_2_2 (takeCase row_1_1_2_3 (takeCase row_1_1_2_4 (capEnd)))))
 
-private lemma row_1_1_3_1 : certified 465813595 455884800 [97] := branch (takeCase (fun _ _ _ _ => wide 692903807 (by decide) (by decide) (by decide) (by decide)) (takeCase (fun _ _ _ _ => wide 864075213791 (by decide) (by decide) (by decide) (by decide)) (capEnd (by decide))))
+private lemma row_1_1_3_1 : certified 465813595 455884800 [97] := branch (takeCase (fun _ _ _ _ => wide 692903807) (takeCase (fun _ _ _ _ => wide 864075213791) (capEnd)))
 
-private lemma row_1_1_3_2 : certified 14440221445 14146675200 [97] := branch (takeCase (fun _ _ _ _ => wide 223694140577 (by decide) (by decide) (by decide) (by decide)) (takeCase (fun _ _ _ _ => wide 25542246836801 (by decide) (by decide) (by decide) (by decide)) (capEnd (by decide))))
+private lemma row_1_1_3_2 : certified 14440221445 14146675200 [97] := branch (takeCase (fun _ _ _ _ => wide 223694140577) (takeCase (fun _ _ _ _ => wide 25542246836801) (capEnd)))
 
-private lemma row_1_1_3_3 : certified 447646864795 438561177600 [97] := branch (takeCase (fun _ _ _ _ => common 65 (by decide) (by decide) (by decide)) (capEnd (by decide)))
+private lemma row_1_1_3_3 : certified 447646864795 438561177600 [97] := branch (takeCase (fun _ _ _ _ => common 65) (capEnd))
 
-private lemma row_1_1_3 : certified 15026245 14246400 [31, 97] := branch (takeCase row_1_1_3_1 (takeCase row_1_1_3_2 (takeCase row_1_1_3_3 (capEnd (by decide)))))
+private lemma row_1_1_3 : certified 15026245 14246400 [31, 97] := branch (takeCase row_1_1_3_1 (takeCase row_1_1_3_2 (takeCase row_1_1_3_3 (capEnd))))
 
-private lemma row_1_1_4_1 : certified 10713712685 10485386240 [97] := branch (takeCase (fun _ _ _ _ => wide 129301583065 (by decide) (by decide) (by decide) (by decide)) (takeCase (fun _ _ _ _ => wide 15583222300537 (by decide) (by decide) (by decide) (by decide)) (capEnd (by decide))))
+private lemma row_1_1_4_1 : certified 10713712685 10485386240 [97] := branch (takeCase (fun _ _ _ _ => wide 129301583065) (takeCase (fun _ _ _ _ => wide 15583222300537) (capEnd)))
 
-private lemma row_1_1_4_2 : certified 332125093235 325374641760 [97] := branch (takeCase (fun _ _ _ _ => wide 4732640503303 (by decide) (by decide) (by decide) (by decide)) (capEnd (by decide)))
+private lemma row_1_1_4_2 : certified 332125093235 325374641760 [97] := branch (takeCase (fun _ _ _ _ => wide 4732640503303) (capEnd))
 
-private lemma row_1_1_4 : certified 345603635 327668320 [31, 97] := branch (takeCase row_1_1_4_1 (takeCase row_1_1_4_2 (capEnd (by decide))))
+private lemma row_1_1_4 : certified 345603635 327668320 [31, 97] := branch (takeCase row_1_1_4_1 (takeCase row_1_1_4_2 (capEnd)))
 
-private lemma row_1_1_5_1 : certified 246415391755 241163919360 [97] := branch (takeCase (fun _ _ _ _ => common 65 (by decide) (by decide) (by decide)) (capEnd (by decide)))
+private lemma row_1_1_5_1 : certified 246415391755 241163919360 [97] := branch (takeCase (fun _ _ _ _ => common 65) (capEnd))
 
-private lemma row_1_1_5 : certified 7948883605 7536372480 [31, 97] := branch (takeCase row_1_1_5_1 (capEnd (by decide)))
+private lemma row_1_1_5 : certified 7948883605 7536372480 [31, 97] := branch (takeCase row_1_1_5_1 (capEnd))
 
-private lemma row_1_1 : certified 1235 1120 [23, 31, 97] := branch (takeCase row_1_1_1 (takeCase row_1_1_2 (takeCase row_1_1_3 (takeCase row_1_1_4 (takeCase row_1_1_5 (capEnd (by decide)))))))
+private lemma row_1_1 : certified 1235 1120 [23, 31, 97] := branch (takeCase row_1_1_1 (takeCase row_1_1_2 (takeCase row_1_1_3 (takeCase row_1_1_4 (takeCase row_1_1_5 (capEnd))))))
 
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 3000000 in
 private lemma z_1_2_1_1_1_1_129 : safe 1622862865 1605832704 1 129 48 :=
   scan_sound 1622862865 1605832704 1 129 [(3,[]),(153794448487,[]),(7,[]),(3,[]),(23,[]),(3352425407,[]),(3,[]),(11,[]),(5,[]),(3,[]),(26902376353,[]),(19,[]),(3,[]),(5,[]),(114844492025,[]),(3,[]),(7,[]),(257742888647,[]),(3,[]),(175912569667,[]),(13,[]),(3,[]),(57700299049,[]),(5,[]),(3,[]),(10174915831,[]),(13,[]),(3,[]),(5,[]),(11,[]),(3,[]),(127576969099,[]),(97,[]),(3,[]),(86129563441,[]),(46207506083,[]),(3,[]),(7,[]),(5,[]),(3,[]),(11,[]),(118924348247,[]),(3,[]),(5,[]),(7,[]),(3,[]),(13,[]),(26083505387,[])] (by decide)
 
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 3000000 in
 private lemma z_1_2_1_1_1_1_225 : safe 1622862865 1605832704 1 225 30 :=
   scan_sound 1622862865 1605832704 1 225 [(3,[]),(19,[]),(115,[]),(3,[]),(13,[]),(5,[]),(3,[]),(48095590555,[]),(65127404549,[]),(3,[]),(5,[]),(13,[]),(3,[]),(19232783887,[]),(11,[]),(3,[]),(155810661301,[]),(7,[]),(3,[]),(16157144419,[]),(5,[]),(3,[]),(8382471241,[]),(216865538555,[]),(3,[]),(5,[]),(282140655905,[]),(3,[]),(62714248189,[]),(299003689583,[])] (by decide)
 
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 3000000 in
 private lemma z_1_2_1_1_1_2_129 : safe 1622862865 1605832704 2 129 48 :=
   scan_sound 1622862865 1605832704 2 129 [(3,[]),(874391504717,[]),(7,[]),(3,[]),(28552251351077,[]),(13,[]),(3,[]),(11,[]),(5,[]),(3,[]),(31,[]),(4479830193509,[]),(3,[]),(5,[]),(14071641111821,[]),(3,[]),(7,[]),(19,[]),(3,[]),(18803642726405,[]),(13,[]),(3,[]),(45962254407149,[]),(5,[]),(3,[]),(22267627594925,[]),(6883982177693,[]),(3,[]),(5,[]),(11,[]),(3,[]),(403,[]),(51732826155317,[]),(3,[]),(19,[]),(61234805139269,[]),(3,[]),(7,[]),(5,[]),(3,[]),(11,[]),(403,[]),(3,[]),(5,[]),(7,[]),(3,[]),(13,[]),(24760969904501,[])] (by decide)
 
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 3000000 in
 private lemma z_1_2_1_1_1_2_225 : safe 1622862865 1605832704 2 225 30 :=
   scan_sound 1622862865 1605832704 2 225 [(3,[]),(57522247057421,[]),(97,[]),(3,[]),(3540384357989,[]),(5,[]),(3,[]),(19,[]),(64008868430933,[]),(3,[]),(5,[]),(13,[]),(3,[]),(53859705516797,[]),(11,[]),(3,[]),(79169951858357,[]),(7,[]),(3,[]),(13,[]),(5,[]),(3,[]),(13,[]),(115944659089493,[]),(3,[]),(5,[]),(19,[]),(3,[]),(88075203775109,[]),(84108876567869,[])] (by decide)
 
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 3000000 in
 private lemma z_1_2_1_1_1_3_129 : safe 1622862865 1605832704 3 129 28 :=
   scan_sound 1622862865 1605832704 3 129 [(3,[]),(1304287765708783,[]),(7,[]),(3,[]),(115,[]),(471793821151991,[]),(3,[]),(11,[]),(5,[]),(3,[]),(365543618481193,[]),(247,[]),(3,[]),(5,[]),(572412628253489,[]),(3,[]),(7,[]),(176252715547151,[]),(3,[]),(154322076666739,[]),(13,[]),(3,[]),(54676265079361,[]),(5,[]),(3,[]),(855591995208991,[]),(13,[]),(3,[])] (by decide)
 
 private lemma row_1_2_1_1_1 : certified 1622862865 1605832704 [] := by
   intro _ a lo hi
   interval_cases a
-  · exact block (n:=78) (join z_1_2_1_1_1_1_129 z_1_2_1_1_1_1_225) (by decide)
-  · exact block (n:=78) (join z_1_2_1_1_1_2_129 z_1_2_1_1_1_2_225) (by decide)
-  · exact block (n:=28) z_1_2_1_1_1_3_129 (by decide)
-  · exact block (n:=0) (by intro i hi; omega) (by decide)
-  · exact block (n:=0) (by intro i hi; omega) (by decide)
+  · exact block (n:=78) (join z_1_2_1_1_1_1_129 z_1_2_1_1_1_1_225)
+  · exact block (n:=78) (join z_1_2_1_1_1_2_129 z_1_2_1_1_1_2_225)
+  · exact block (n:=28) z_1_2_1_1_1_3_129
+  · exact block (n:=0)
+  · exact block (n:=0)
 
-private lemma row_1_2_1_1 : certified 16730545 16386048 [97] := branch (takeCase row_1_2_1_1_1 (takeCase (fun _ _ _ _ => wide 55083481301 (by decide) (by decide) (by decide) (by decide)) (takeCase (fun _ _ _ _ => wide 1676446706933 (by decide) (by decide) (by decide) (by decide)) (capEnd (by decide)))))
+private lemma row_1_2_1_1 : certified 16730545 16386048 [97] := branch (takeCase row_1_2_1_1_1 (takeCase (fun _ _ _ _ => wide 55083481301) (takeCase (fun _ _ _ _ => wide 1676446706933) (capEnd))))
 
-private lemma row_1_2_1_2 : certified 518646895 508479552 [97] := branch (takeCase (fun _ _ _ _ => wide 8857804715 (by decide) (by decide) (by decide) (by decide)) (takeCase (fun _ _ _ _ => wide 1017815761931 (by decide) (by decide) (by decide) (by decide)) (capEnd (by decide))))
+private lemma row_1_2_1_2 : certified 518646895 508479552 [97] := branch (takeCase (fun _ _ _ _ => wide 8857804715) (takeCase (fun _ _ _ _ => wide 1017815761931) (capEnd)))
 
-private lemma row_1_2_1_3 : certified 16078053745 15763378176 [97] := branch (takeCase (fun _ _ _ _ => common 13 (by decide) (by decide) (by decide)) (takeCase (fun _ _ _ _ => common 13 (by decide) (by decide) (by decide)) (capEnd (by decide))))
+private lemma row_1_2_1_3 : certified 16078053745 15763378176 [97] := branch (takeCase (fun _ _ _ _ => common 13) (takeCase (fun _ _ _ _ => common 13) (capEnd)))
 
-private lemma row_1_2_1_4 : certified 498419666095 488665235520 [97] := branch (takeCase (fun _ _ _ _ => wide 7292887058795 (by decide) (by decide) (by decide) (by decide)) (capEnd (by decide)))
+private lemma row_1_2_1_4 : certified 498419666095 488665235520 [97] := branch (takeCase (fun _ _ _ _ => wide 7292887058795) (capEnd))
 
-private lemma row_1_2_1 : certified 539695 512064 [31, 97] := branch (takeCase row_1_2_1_1 (takeCase row_1_2_1_2 (takeCase row_1_2_1_3 (takeCase row_1_2_1_4 (capEnd (by decide))))))
+private lemma row_1_2_1 : certified 539695 512064 [31, 97] := branch (takeCase row_1_2_1_1 (takeCase row_1_2_1_2 (takeCase row_1_2_1_3 (takeCase row_1_2_1_4 (capEnd)))))
 
-private lemma row_1_2_2_1 : certified 384802535 377561856 [97] := branch (takeCase (fun _ _ _ _ => wide 26450911507 (by decide) (by decide) (by decide) (by decide)) (takeCase (fun _ _ _ _ => wide 1031911806451 (by decide) (by decide) (by decide) (by decide)) (capEnd (by decide))))
+private lemma row_1_2_2_1 : certified 384802535 377561856 [97] := branch (takeCase (fun _ _ _ _ => wide 26450911507) (takeCase (fun _ _ _ _ => wide 1031911806451) (capEnd)))
 
-private lemma row_1_2_2_2 : certified 11928878585 11716216344 [97] := branch (takeCase (fun _ _ _ _ => wide 399845552605 (by decide) (by decide) (by decide) (by decide)) (takeCase (fun _ _ _ _ => wide 104406842817541 (by decide) (by decide) (by decide) (by decide)) (capEnd (by decide))))
+private lemma row_1_2_2_2 : certified 11928878585 11716216344 [97] := branch (takeCase (fun _ _ _ _ => wide 399845552605) (takeCase (fun _ _ _ _ => wide 104406842817541) (capEnd)))
 
-private lemma row_1_2_2_3 : certified 369795236135 363214505472 [97] := branch (takeCase (fun _ _ _ _ => common 13 (by decide) (by decide) (by decide)) (capEnd (by decide)))
+private lemma row_1_2_2_3 : certified 369795236135 363214505472 [97] := branch (takeCase (fun _ _ _ _ => common 13) (capEnd))
 
-private lemma row_1_2_2 : certified 12412985 11798808 [31, 97] := branch (takeCase row_1_2_2_1 (takeCase row_1_2_2_2 (takeCase row_1_2_2_3 (capEnd (by decide)))))
+private lemma row_1_2_2 : certified 12412985 11798808 [31, 97] := branch (takeCase row_1_2_2_1 (takeCase row_1_2_2_2 (takeCase row_1_2_2_3 (capEnd))))
 
-private lemma row_1_2_3_1 : certified 8850458305 8684605440 [97] := branch (takeCase (fun _ _ _ _ => wide 15579261029 (by decide) (by decide) (by decide) (by decide)) (takeCase (fun _ _ _ _ => wide 7251483838085 (by decide) (by decide) (by decide) (by decide)) (capEnd (by decide))))
+private lemma row_1_2_3_1 : certified 8850458305 8684605440 [97] := branch (takeCase (fun _ _ _ _ => wide 15579261029) (takeCase (fun _ _ _ _ => wide 7251483838085) (capEnd)))
 
-private lemma row_1_2_3_2 : certified 274364207455 269494162560 [97] := branch (takeCase (fun _ _ _ _ => wide 4089172775675 (by decide) (by decide) (by decide) (by decide)) (capEnd (by decide)))
+private lemma row_1_2_3_2 : certified 274364207455 269494162560 [97] := branch (takeCase (fun _ _ _ _ => wide 4089172775675) (capEnd))
 
-private lemma row_1_2_3 : certified 285498655 271393920 [31, 97] := branch (takeCase row_1_2_3_1 (takeCase row_1_2_3_2 (capEnd (by decide))))
+private lemma row_1_2_3 : certified 285498655 271393920 [31, 97] := branch (takeCase row_1_2_3_1 (takeCase row_1_2_3_2 (capEnd)))
 
-private lemma row_1_2_4_1 : certified 203560541015 199746607872 [97] := branch (takeCase (fun _ _ _ _ => wide 9660534898915 (by decide) (by decide) (by decide) (by decide)) (capEnd (by decide)))
+private lemma row_1_2_4_1 : certified 203560541015 199746607872 [97] := branch (takeCase (fun _ _ _ _ => wide 9660534898915) (capEnd))
 
-private lemma row_1_2_4 : certified 6566469065 6242081496 [31, 97] := branch (takeCase row_1_2_4_1 (capEnd (by decide)))
+private lemma row_1_2_4 : certified 6566469065 6242081496 [31, 97] := branch (takeCase row_1_2_4_1 (capEnd))
 
-private lemma row_1_2 : certified 23465 21336 [23, 31, 97] := branch (takeCase row_1_2_1 (takeCase row_1_2_2 (takeCase row_1_2_3 (takeCase row_1_2_4 (capEnd (by decide))))))
+private lemma row_1_2 : certified 23465 21336 [23, 31, 97] := branch (takeCase row_1_2_1 (takeCase row_1_2_2 (takeCase row_1_2_3 (takeCase row_1_2_4 (capEnd)))))
 
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 3000000 in
 private lemma z_1_3_1_1_1_1_129 : safe 30834394435 30515036160 1 129 48 :=
   scan_sound 30834394435 30515036160 1 129 [(3,[]),(633521362141,[]),(7,[]),(3,[]),(115,[]),(523121109797,[]),(3,[]),(11,[]),(5,[]),(3,[]),(460159660027,[]),(95,[]),(3,[]),(5,[]),(318228173891,[]),(3,[]),(7,[]),(571601929469,[]),(3,[]),(995134688785,[]),(13,[]),(3,[]),(398015801683,[]),(5,[]),(3,[]),(393266433037,[]),(11765,[]),(3,[]),(5,[]),(11,[]),(3,[]),(414570795433,[]),(485,[]),(3,[]),(376293055531,[]),(1187922051377,[]),(3,[]),(7,[]),(5,[]),(3,[]),(11,[]),(1227167789,[]),(3,[]),(5,[]),(7,[]),(3,[]),(13,[]),(423390708425,[])] (by decide)
 
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 3000000 in
 private lemma z_1_3_1_1_1_1_225 : safe 30834394435 30515036160 1 225 32 :=
   scan_sound 30834394435 30515036160 1 225 [(3,[]),(95,[]),(115,[]),(3,[]),(65,[]),(5,[]),(3,[]),(674508113497,[]),(437401439879,[]),(3,[]),(5,[]),(13,[]),(3,[]),(662101565845,[]),(11,[]),(3,[]),(1543572280855,[]),(7,[]),(3,[]),(922051313521,[]),(5,[]),(3,[]),(73835656627,[]),(1497115575161,[]),(3,[]),(5,[]),(1315262548091,[]),(3,[]),(940393641391,[]),(370804637621,[]),(3,[]),(7,[])] (by decide)
 
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 3000000 in
 private lemma z_1_3_1_1_1_2_129 : safe 30834394435 30515036160 2 129 48 :=
   scan_sound 30834394435 30515036160 2 129 [(3,[]),(88012063840031,[]),(7,[]),(3,[]),(83313912952295,[]),(65,[]),(3,[]),(11,[]),(5,[]),(3,[]),(155,[]),(53917372294055,[]),(3,[]),(5,[]),(30429055394399,[]),(3,[]),(7,[]),(95,[]),(3,[]),(94497613879943,[]),(13,[]),(3,[]),(55627542729215,[]),(5,[]),(3,[]),(30162679144511,[]),(905,[]),(3,[]),(5,[]),(11,[]),(3,[]),(2015,[]),(158269397375639,[]),(3,[]),(95,[]),(232346473391687,[]),(3,[]),(7,[]),(5,[]),(3,[]),(11,[]),(2015,[]),(3,[]),(5,[]),(7,[]),(3,[]),(13,[]),(276125837830487,[])] (by decide)
 
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 3000000 in
 private lemma z_1_3_1_1_1_2_225 : safe 30834394435 30515036160 2 225 32 :=
   scan_sound 30834394435 30515036160 2 225 [(3,[]),(131457235182431,[]),(485,[]),(3,[]),(159173497665191,[]),(5,[]),(3,[]),(95,[]),(233403577485047,[]),(3,[]),(5,[]),(13,[]),(3,[]),(197086248010415,[]),(11,[]),(3,[]),(29422073528087,[]),(7,[]),(3,[]),(65,[]),(5,[]),(3,[]),(65,[]),(390664197006071,[]),(3,[]),(5,[]),(95,[]),(3,[]),(116030701166087,[]),(164889599287151,[]),(3,[]),(7,[])] (by decide)
 
 private lemma row_1_3_1_1_1 : certified 30834394435 30515036160 [] := by
   intro _ a lo hi
   interval_cases a
-  · exact block (n:=80) (join z_1_3_1_1_1_1_129 z_1_3_1_1_1_1_225) (by decide)
-  · exact block (n:=80) (join z_1_3_1_1_1_2_129 z_1_3_1_1_1_2_225) (by decide)
-  · exact block (n:=0) (by intro i hi; omega) (by decide)
-  · exact block (n:=0) (by intro i hi; omega) (by decide)
-  · exact block (n:=0) (by intro i hi; omega) (by decide)
+  · exact block (n:=80) (join z_1_3_1_1_1_1_129 z_1_3_1_1_1_1_225)
+  · exact block (n:=80) (join z_1_3_1_1_1_2_129 z_1_3_1_1_1_2_225)
+  · exact block (n:=0)
+  · exact block (n:=0)
+  · exact block (n:=0)
 
-private lemma row_1_3_1_1 : certified 317880355 311377920 [97] := branch (takeCase row_1_3_1_1_1 (takeCase (fun _ _ _ _ => wide 378334347383 (by decide) (by decide) (by decide) (by decide)) (capEnd (by decide))))
+private lemma row_1_3_1_1 : certified 317880355 311377920 [97] := branch (takeCase row_1_3_1_1_1 (takeCase (fun _ _ _ _ => wide 378334347383) (capEnd)))
 
-private lemma row_1_3_1_2 : certified 9854291005 9662446080 [97] := branch (takeCase (fun _ _ _ _ => wide 7639000073 (by decide) (by decide) (by decide) (by decide)) (takeCase (fun _ _ _ _ => wide 7168179318953 (by decide) (by decide) (by decide) (by decide)) (capEnd (by decide))))
+private lemma row_1_3_1_2 : certified 9854291005 9662446080 [97] := branch (takeCase (fun _ _ _ _ => wide 7639000073) (takeCase (fun _ _ _ _ => wide 7168179318953) (capEnd)))
 
-private lemma row_1_3_1_3 : certified 305483021155 299545559040 [97] := branch (takeCase (fun _ _ _ _ => common 65 (by decide) (by decide) (by decide)) (capEnd (by decide)))
+private lemma row_1_3_1_3 : certified 305483021155 299545559040 [97] := branch (takeCase (fun _ _ _ _ => common 65) (capEnd))
 
-private lemma row_1_3_1 : certified 10254205 9730560 [31, 97] := branch (takeCase row_1_3_1_1 (takeCase row_1_3_1_2 (takeCase row_1_3_1_3 (capEnd (by decide)))))
+private lemma row_1_3_1 : certified 10254205 9730560 [31, 97] := branch (takeCase row_1_3_1_1 (takeCase row_1_3_1_2 (takeCase row_1_3_1_3 (capEnd))))
 
-private lemma row_1_3_2_1 : certified 7311248165 7174666240 [97] := branch (takeCase (fun _ _ _ _ => wide 98712255233 (by decide) (by decide) (by decide) (by decide)) (takeCase (fun _ _ _ _ => wide 2886624034465 (by decide) (by decide) (by decide) (by decide)) (capEnd (by decide))))
+private lemma row_1_3_2_1 : certified 7311248165 7174666240 [97] := branch (takeCase (fun _ _ _ _ => wide 98712255233) (takeCase (fun _ _ _ _ => wide 2886624034465) (capEnd)))
 
-private lemma row_1_3_2_2 : certified 226648693115 222638861760 [97] := branch (takeCase (fun _ _ _ _ => wide 3959211333727 (by decide) (by decide) (by decide) (by decide)) (capEnd (by decide)))
+private lemma row_1_3_2_2 : certified 226648693115 222638861760 [97] := branch (takeCase (fun _ _ _ _ => wide 3959211333727) (capEnd))
 
-private lemma row_1_3_2 : certified 235846715 224208320 [31, 97] := branch (takeCase row_1_3_2_1 (takeCase row_1_3_2_2 (capEnd (by decide))))
+private lemma row_1_3_2 : certified 235846715 224208320 [31, 97] := branch (takeCase row_1_3_2_1 (takeCase row_1_3_2_2 (capEnd)))
 
-private lemma row_1_3_3_1 : certified 168158707795 165030297600 [97] := branch (takeCase (fun _ _ _ _ => wide 1788382172327 (by decide) (by decide) (by decide) (by decide)) (capEnd (by decide)))
+private lemma row_1_3_3_1 : certified 168158707795 165030297600 [97] := branch (takeCase (fun _ _ _ _ => wide 1788382172327) (capEnd))
 
-private lemma row_1_3_3 : certified 5424474445 5157196800 [31, 97] := branch (takeCase row_1_3_3_1 (capEnd (by decide)))
+private lemma row_1_3_3 : certified 5424474445 5157196800 [31, 97] := branch (takeCase row_1_3_3_1 (capEnd))
 
-private lemma row_1_3 : certified 445835 405440 [23, 31, 97] := branch (takeCase row_1_3_1 (takeCase row_1_3_2 (takeCase row_1_3_3 (capEnd (by decide)))))
+private lemma row_1_3 : certified 445835 405440 [23, 31, 97] := branch (takeCase row_1_3_1 (takeCase row_1_3_2 (takeCase row_1_3_3 (capEnd))))
 
-private lemma row_1_4_1_1 : certified 6039726745 5916223488 [97] := branch (takeCase (fun _ _ _ _ => wide 339805718381 (by decide) (by decide) (by decide) (by decide)) (takeCase (fun _ _ _ _ => wide 52000947419789 (by decide) (by decide) (by decide) (by decide)) (capEnd (by decide))))
+private lemma row_1_4_1_1 : certified 6039726745 5916223488 [97] := branch (takeCase (fun _ _ _ _ => wide 339805718381) (takeCase (fun _ _ _ _ => wide 52000947419789) (capEnd)))
 
-private lemma row_1_4_1_2 : certified 187231529095 183587810112 [97] := branch (takeCase (fun _ _ _ _ => wide 15902581868531 (by decide) (by decide) (by decide) (by decide)) (capEnd (by decide)))
+private lemma row_1_4_1_2 : certified 187231529095 183587810112 [97] := branch (takeCase (fun _ _ _ _ => wide 15902581868531) (capEnd))
 
-private lemma row_1_4_1 : certified 194829895 184881984 [31, 97] := branch (takeCase row_1_4_1_1 (takeCase row_1_4_1_2 (capEnd (by decide))))
+private lemma row_1_4_1 : certified 194829895 184881984 [31, 97] := branch (takeCase row_1_4_1_1 (takeCase row_1_4_1_2 (capEnd)))
 
-private lemma row_1_4_2_1 : certified 138913715135 136319649536 [97] := branch (takeCase (fun _ _ _ _ => wide 3934658063131 (by decide) (by decide) (by decide) (by decide)) (capEnd (by decide)))
+private lemma row_1_4_2_1 : certified 138913715135 136319649536 [97] := branch (takeCase (fun _ _ _ _ => wide 3934658063131) (capEnd))
 
-private lemma row_1_4_2 : certified 4481087585 4259989048 [31, 97] := branch (takeCase row_1_4_2_1 (capEnd (by decide)))
+private lemma row_1_4_2 : certified 4481087585 4259989048 [31, 97] := branch (takeCase row_1_4_2_1 (capEnd))
 
-private lemma row_1_4 : certified 8470865 7703416 [23, 31, 97] := branch (takeCase row_1_4_1 (takeCase row_1_4_2 (capEnd (by decide))))
+private lemma row_1_4 : certified 8470865 7703416 [23, 31, 97] := branch (takeCase row_1_4_1 (takeCase row_1_4_2 (capEnd)))
 
-private lemma row_1_5_1_1 : certified 114754808155 112408289280 [97] := branch (takeCase (fun _ _ _ _ => wide 2071651592831 (by decide) (by decide) (by decide) (by decide)) (capEnd (by decide)))
+private lemma row_1_5_1_1 : certified 114754808155 112408289280 [97] := branch (takeCase (fun _ _ _ _ => wide 2071651592831) (capEnd))
 
-private lemma row_1_5_1 : certified 3701768005 3512759040 [31, 97] := branch (takeCase row_1_5_1_1 (capEnd (by decide)))
+private lemma row_1_5_1 : certified 3701768005 3512759040 [31, 97] := branch (takeCase row_1_5_1_1 (capEnd))
 
-private lemma row_1_5 : certified 160946435 146364960 [23, 31, 97] := branch (takeCase row_1_5_1 (capEnd (by decide)))
+private lemma row_1_5 : certified 160946435 146364960 [23, 31, 97] := branch (takeCase row_1_5_1 (capEnd))
 
-private lemma row_1 : certified 65 56 [19, 23, 31, 97] := branch (takeCase row_1_1 (takeCase row_1_2 (takeCase row_1_3 (takeCase row_1_4 (takeCase row_1_5 (capEnd (by decide)))))))
+private lemma row_1 : certified 65 56 [19, 23, 31, 97] := branch (takeCase row_1_1 (takeCase row_1_2 (takeCase row_1_3 (takeCase row_1_4 (takeCase row_1_5 (capEnd))))))
 
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 3000000 in
 private lemma z_2_1_1_1_1_1_129 : safe 1110379855 1101864960 1 129 48 :=
   scan_sound 1110379855 1101864960 1 129 [(3,[]),(26855988217,[(31,0)]),(7,[]),(3,[]),(115,[]),(14326549409,[]),(3,[]),(11,[]),(5,[]),(3,[]),(3440856319,[]),(95,[]),(3,[]),(5,[]),(20780266151,[]),(3,[]),(7,[]),(17089660313,[]),(3,[]),(28477539997,[]),(13,[]),(3,[]),(2008137847,[]),(5,[]),(3,[]),(35920125289,[]),(65,[]),(3,[]),(5,[]),(11,[]),(3,[]),(2912677717,[]),(485,[]),(3,[]),(37128322927,[]),(2077988669,[]),(3,[]),(7,[]),(5,[]),(3,[]),(11,[]),(44701725449,[]),(3,[]),(5,[]),(7,[]),(3,[]),(13,[]),(13689267701,[])] (by decide)
 
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 3000000 in
 private lemma z_2_1_1_1_1_1_225 : safe 1110379855 1101864960 1 225 48 :=
   scan_sound 1110379855 1101864960 1 225 [(3,[]),(95,[]),(115,[]),(3,[]),(65,[]),(5,[]),(3,[]),(31936983109,[]),(5002241819,[]),(3,[]),(5,[]),(13,[]),(3,[]),(49258591057,[]),(11,[]),(3,[]),(38477342059,[]),(7,[]),(3,[]),(50319159421,[]),(5,[]),(3,[]),(30611736919,[]),(36714021605,[]),(3,[]),(5,[]),(31605189503,[]),(3,[]),(13762296355,[]),(10584486641,[]),(3,[]),(7,[]),(17,[]),(3,[]),(17084137039,[]),(5,[]),(3,[]),(13,[]),(7,[]),(3,[]),(5,[]),(58804741097,[]),(3,[]),(65,[]),(42200691395,[]),(3,[]),(28796183239,[]),(11,[])] (by decide)
 
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 3000000 in
 private lemma z_2_1_1_1_1_1_321 : safe 1110379855 1101864960 1 321 35 :=
   scan_sound 1110379855 1101864960 1 321 [(3,[]),(17,[]),(5,[]),(3,[]),(7,[]),(2277267809,[]),(3,[]),(5,[]),(845,[]),(3,[]),(11,[]),(7,[]),(3,[]),(64430492209,[]),(37398025319,[]),(3,[]),(27005651275,[]),(5,[]),(3,[]),(35920462429,[]),(19,[]),(3,[]),(5,[]),(115,[]),(3,[]),(7,[]),(57810071135,[]),(3,[]),(13,[]),(95,[]),(3,[]),(25535909653,[]),(5,[]),(3,[]),(65,[])] (by decide)
 
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 3000000 in
 private lemma z_2_1_1_1_1_2_129 : safe 1110379855 1101864960 2 129 48 :=
   scan_sound 1110379855 1101864960 2 129 [(3,[]),(261553918163,[]),(7,[]),(3,[]),(1099372187387,[]),(65,[]),(3,[]),(11,[]),(5,[]),(3,[]),(155,[]),(4783764197819,[]),(3,[]),(5,[]),(5155128267539,[]),(3,[]),(7,[]),(95,[]),(3,[]),(2274611143451,[]),(13,[]),(3,[]),(2175210231347,[]),(5,[]),(3,[]),(2987356577651,[]),(1469435483267,[]),(3,[]),(5,[]),(11,[]),(3,[]),(26195,[]),(5555637297131,[]),(3,[]),(95,[]),(5917506997211,[]),(3,[]),(7,[]),(5,[]),(3,[]),(11,[]),(2015,[]),(3,[]),(5,[]),(7,[]),(3,[]),(13,[]),(10931118157739,[])] (by decide)
 
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 3000000 in
 private lemma z_2_1_1_1_1_2_225 : safe 1110379855 1101864960 2 225 48 :=
   scan_sound 1110379855 1101864960 2 225 [(3,[]),(7581337845779,[]),(485,[]),(3,[]),(5575931250875,[]),(5,[]),(3,[]),(95,[]),(10842835568843,[]),(3,[]),(5,[]),(13,[]),(3,[]),(11236578755363,[]),(11,[]),(3,[]),(12622469872235,[]),(7,[]),(3,[]),(65,[]),(5,[]),(3,[]),(65,[]),(12340052899019,[]),(3,[]),(5,[]),(95,[]),(3,[]),(15435901882523,[]),(10156501420259,[]),(3,[]),(7,[]),(17,[]),(3,[]),(8911150115171,[]),(5,[]),(3,[]),(13,[]),(7,[]),(3,[]),(5,[]),(8160513711731,[]),(3,[]),(95,[]),(13762847096795,[]),(3,[]),(6710666038355,[]),(11,[])] (by decide)
 
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 3000000 in
 private lemma z_2_1_1_1_1_2_321 : safe 1110379855 1101864960 2 321 35 :=
   scan_sound 1110379855 1101864960 2 321 [(3,[]),(17,[]),(5,[]),(3,[]),(7,[]),(3723175956611,[]),(3,[]),(5,[]),(605495627915,[]),(3,[]),(11,[]),(7,[]),(3,[]),(65,[]),(95,[]),(3,[]),(95,[]),(5,[]),(3,[]),(28276273450907,[]),(19,[]),(3,[]),(5,[]),(65,[]),(3,[]),(7,[]),(65,[]),(3,[]),(13,[]),(18166592899619,[]),(3,[]),(26356029206891,[]),(5,[]),(3,[]),(16855960682531,[])] (by decide)
 
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 3000000 in
 private lemma z_2_1_1_1_1_3_129 : safe 1110379855 1101864960 3 129 35 :=
   scan_sound 1110379855 1101864960 3 129 [(3,[]),(170295475133809,[]),(7,[]),(3,[]),(115,[]),(172576033197929,[]),(3,[]),(11,[]),(5,[]),(3,[]),(191642178233719,[]),(1235,[]),(3,[]),(5,[]),(822208099801967,[]),(3,[]),(7,[]),(301799224915793,[]),(3,[]),(692349036438637,[]),(13,[]),(3,[]),(764456911973983,[]),(5,[]),(3,[]),(580353063478849,[]),(65,[]),(3,[]),(5,[]),(11,[]),(3,[]),(203874456723157,[]),(485,[]),(3,[]),(933197886166087,[])] (by decide)
 
 private lemma row_2_1_1_1_1 : certified 1110379855 1101864960 [] := by
   intro _ a lo hi
   interval_cases a
-  · exact block (n:=131) (join z_2_1_1_1_1_1_129 (join z_2_1_1_1_1_1_225 z_2_1_1_1_1_1_321)) (by decide)
-  · exact block (n:=131) (join z_2_1_1_1_1_2_129 (join z_2_1_1_1_1_2_225 z_2_1_1_1_1_2_321)) (by decide)
-  · exact block (n:=35) z_2_1_1_1_1_3_129 (by decide)
-  · exact block (n:=0) (by intro i hi; omega) (by decide)
-  · exact block (n:=0) (by intro i hi; omega) (by decide)
+  · exact block (n:=131) (join z_2_1_1_1_1_1_129 (join z_2_1_1_1_1_1_225 z_2_1_1_1_1_1_321))
+  · exact block (n:=131) (join z_2_1_1_1_1_2_129 (join z_2_1_1_1_1_2_225 z_2_1_1_1_1_2_321))
+  · exact block (n:=35) z_2_1_1_1_1_3_129
+  · exact block (n:=0)
+  · exact block (n:=0)
 
-private lemma row_2_1_1_1 : certified 11447215 11243520 [97] := branch (takeCase row_2_1_1_1_1 (takeCase (fun _ _ _ _ => wide 14484214859 (by decide) (by decide) (by decide) (by decide)) (takeCase (fun _ _ _ _ => wide 724278977579 (by decide) (by decide) (by decide) (by decide)) (capEnd (by decide)))))
+private lemma row_2_1_1_1 : certified 11447215 11243520 [97] := branch (takeCase row_2_1_1_1_1 (takeCase (fun _ _ _ _ => wide 14484214859) (takeCase (fun _ _ _ _ => wide 724278977579) (capEnd))))
 
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 3000000 in
 private lemma z_2_1_1_2_1_1_129 : safe 34421775505 34192247040 1 129 48 :=
   scan_sound 34421775505 34192247040 1 129 [(3,[]),(451720140007,[]),(7,[]),(3,[]),(115,[]),(464489471039,[]),(3,[]),(11,[]),(5,[]),(3,[]),(247897321249,[]),(95,[]),(3,[]),(5,[]),(765528560249,[]),(3,[]),(7,[]),(239695074119,[]),(3,[]),(301765085635,[]),(13,[]),(3,[]),(465383239849,[]),(5,[]),(3,[]),(974243206519,[]),(65,[]),(3,[]),(5,[]),(11,[]),(3,[]),(701221294603,[]),(485,[]),(3,[]),(410353025713,[]),(783546334499,[]),(3,[]),(7,[]),(5,[]),(3,[]),(11,[]),(1021208237015,[]),(3,[]),(5,[]),(7,[]),(3,[]),(13,[]),(1079473063787,[])] (by decide)
 
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 3000000 in
 private lemma z_2_1_1_2_1_1_225 : safe 34421775505 34192247040 1 225 48 :=
   scan_sound 34421775505 34192247040 1 225 [(3,[]),(95,[]),(115,[]),(3,[]),(65,[]),(5,[]),(3,[]),(1551994016539,[]),(681896320901,[]),(3,[]),(5,[]),(13,[]),(3,[]),(1427446675087,[]),(11,[]),(3,[]),(551634748213,[]),(7,[]),(3,[]),(1230643375075,[]),(5,[]),(3,[]),(508722850249,[]),(615342525563,[]),(3,[]),(5,[]),(1178122309793,[]),(3,[]),(314114242429,[]),(1451426499311,[]),(3,[]),(7,[]),(17,[]),(3,[]),(1176757734865,[]),(5,[]),(3,[]),(13,[]),(7,[]),(3,[]),(5,[]),(1107190108919,[]),(3,[]),(65,[]),(1531929050333,[]),(3,[]),(414477489241,[]),(11,[])] (by decide)
 
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 3000000 in
 private lemma z_2_1_1_2_1_1_321 : safe 34421775505 34192247040 1 321 48 :=
   scan_sound 34421775505 34192247040 1 321 [(3,[]),(17,[]),(5,[]),(3,[]),(7,[]),(1655,[]),(3,[]),(5,[]),(845,[]),(3,[]),(11,[]),(7,[]),(3,[]),(835538833327,[]),(2356253912249,[]),(3,[]),(1104599950165,[]),(5,[]),(3,[]),(2285857947139,[]),(19,[]),(3,[]),(5,[]),(115,[]),(3,[]),(7,[]),(932656824257,[]),(3,[]),(13,[]),(95,[]),(3,[]),(1035325651531,[]),(5,[]),(3,[]),(65,[]),(17,[]),(3,[]),(5,[]),(1672669686089,[]),(3,[]),(36448882789,[]),(13,[]),(3,[]),(11,[]),(2006747608829,[]),(3,[]),(7,[]),(5,[])] (by decide)
 
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 3000000 in
 private lemma z_2_1_1_2_1_1_417 : safe 34421775505 34192247040 1 417 16 :=
   scan_sound 34421775505 34192247040 1 417 [(3,[]),(2379606199879,[]),(308612674385,[]),(3,[]),(5,[]),(7,[]),(3,[]),(1051777745755,[]),(155,[]),(3,[]),(19,[]),(2607043204979,[]),(3,[]),(547219929295,[]),(5,[]),(3,[])] (by decide)
 
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 3000000 in
 private lemma z_2_1_1_2_1_2_129 : safe 34421775505 34192247040 2 129 48 :=
   scan_sound 34421775505 34192247040 2 129 [(3,[]),(23761317728717,[]),(7,[]),(3,[]),(57897332159909,[]),(65,[]),(3,[]),(11,[]),(5,[]),(3,[]),(155,[]),(114061175149541,[]),(3,[]),(5,[]),(61959790233485,[]),(3,[]),(7,[]),(95,[]),(3,[]),(6424667025029,[]),(13,[]),(3,[]),(140592236910701,[]),(5,[]),(3,[]),(64589057831981,[]),(8609804921117,[]),(3,[]),(5,[]),(11,[]),(3,[]),(26195,[]),(5835433500341,[]),(3,[]),(95,[]),(135558843078341,[]),(3,[]),(7,[]),(5,[]),(3,[]),(11,[]),(2015,[]),(3,[]),(5,[]),(7,[]),(3,[]),(13,[]),(269134715719157,[])] (by decide)
 
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 3000000 in
 private lemma z_2_1_1_2_1_2_225 : safe 34421775505 34192247040 2 225 45 :=
   scan_sound 34421775505 34192247040 2 225 [(3,[]),(182531117540237,[]),(485,[]),(3,[]),(45855333205733,[]),(5,[]),(3,[]),(95,[]),(256421357741525,[]),(3,[]),(5,[]),(13,[]),(3,[]),(122710327820669,[]),(11,[]),(3,[]),(325471307563061,[]),(7,[]),(3,[]),(65,[]),(5,[]),(3,[]),(65,[]),(325285153408469,[]),(3,[]),(5,[]),(95,[]),(3,[]),(471946579911941,[]),(106082068546493,[]),(3,[]),(7,[]),(17,[]),(3,[]),(281137432642109,[]),(5,[]),(3,[]),(13,[]),(7,[]),(3,[]),(5,[]),(144069331536173,[]),(3,[]),(95,[]),(175025328239813,[])] (by decide)
 
 private lemma row_2_1_1_2_1 : certified 34421775505 34192247040 [] := by
   intro _ a lo hi
   interval_cases a
-  · exact block (n:=160) (join (join z_2_1_1_2_1_1_129 z_2_1_1_2_1_1_225) (join z_2_1_1_2_1_1_321 z_2_1_1_2_1_1_417)) (by decide)
-  · exact block (n:=93) (join z_2_1_1_2_1_2_129 z_2_1_1_2_1_2_225) (by decide)
-  · exact block (n:=0) (by intro i hi; omega) (by decide)
-  · exact block (n:=0) (by intro i hi; omega) (by decide)
-  · exact block (n:=0) (by intro i hi; omega) (by decide)
+  · exact block (n:=160) (join (join z_2_1_1_2_1_1_129 z_2_1_1_2_1_1_225) (join z_2_1_1_2_1_1_321 z_2_1_1_2_1_1_417))
+  · exact block (n:=93) (join z_2_1_1_2_1_2_129 z_2_1_1_2_1_2_225)
+  · exact block (n:=0)
+  · exact block (n:=0)
+  · exact block (n:=0)
 
-private lemma row_2_1_1_2 : certified 354863665 348900480 [97] := branch (takeCase row_2_1_1_2_1 (takeCase (fun _ _ _ _ => wide 472818447701 (by decide) (by decide) (by decide) (by decide)) (capEnd (by decide))))
+private lemma row_2_1_1_2 : certified 354863665 348900480 [97] := branch (takeCase row_2_1_1_2_1 (takeCase (fun _ _ _ _ => wide 472818447701) (capEnd)))
 
-private lemma row_2_1_1_3 : certified 11000773615 10816266240 [97] := branch (takeCase (fun _ _ _ _ => common 65 (by decide) (by decide) (by decide)) (takeCase (fun _ _ _ _ => common 65 (by decide) (by decide) (by decide)) (capEnd (by decide))))
+private lemma row_2_1_1_3 : certified 11000773615 10816266240 [97] := branch (takeCase (fun _ _ _ _ => common 65) (takeCase (fun _ _ _ _ => common 65) (capEnd)))
 
-private lemma row_2_1_1_4 : certified 341023982065 335304604800 [97] := branch (takeCase (fun _ _ _ _ => wide 3785200469621 (by decide) (by decide) (by decide) (by decide)) (capEnd (by decide)))
+private lemma row_2_1_1_4 : certified 341023982065 335304604800 [97] := branch (takeCase (fun _ _ _ _ => wide 3785200469621) (capEnd))
 
-private lemma row_2_1_1 : certified 369265 351360 [31, 97] := branch (takeCase row_2_1_1_1 (takeCase row_2_1_1_2 (takeCase row_2_1_1_3 (takeCase row_2_1_1_4 (capEnd (by decide))))))
+private lemma row_2_1_1 : certified 369265 351360 [31, 97] := branch (takeCase row_2_1_1_1 (takeCase row_2_1_1_2 (takeCase row_2_1_1_3 (takeCase row_2_1_1_4 (capEnd)))))
 
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 3000000 in
 private lemma z_2_1_2_1_1_1_129 : safe 25538736665 25388805120 1 129 48 :=
   scan_sound 25538736665 25388805120 1 129 [(3,[]),(341806808687,[]),(7,[]),(3,[]),(115,[]),(53999467783,[]),(3,[]),(11,[]),(5,[]),(3,[]),(162495032153,[]),(95,[]),(3,[]),(5,[]),(307776873457,[]),(3,[]),(7,[]),(477191034319,[]),(3,[]),(360800643947,[]),(13,[]),(3,[]),(453071181473,[]),(5,[]),(3,[]),(619492404863,[]),(65,[]),(3,[]),(5,[]),(11,[]),(3,[]),(219119903603,[]),(485,[]),(3,[]),(348076548713,[]),(41290515403,[]),(3,[]),(7,[]),(5,[]),(3,[]),(11,[]),(573575125471,[]),(3,[]),(5,[]),(7,[]),(3,[]),(13,[]),(552000349651,[])] (by decide)
 
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 3000000 in
 private lemma z_2_1_2_1_1_1_225 : safe 25538736665 25388805120 1 225 48 :=
   scan_sound 25538736665 25388805120 1 225 [(3,[]),(95,[]),(115,[]),(3,[]),(65,[]),(5,[]),(3,[]),(636062781443,[]),(279428472733,[]),(3,[]),(5,[]),(13,[]),(3,[]),(377700372695,[]),(11,[]),(3,[]),(928779709901,[]),(7,[]),(3,[]),(1276317359243,[]),(5,[]),(3,[]),(1122358773953,[]),(1126367237731,[]),(3,[]),(5,[]),(1036086816985,[]),(3,[]),(846200670677,[]),(422121558583,[]),(3,[]),(7,[]),(17,[]),(3,[]),(347578738313,[]),(5,[]),(3,[]),(13,[]),(7,[]),(3,[]),(5,[]),(292131630079,[]),(3,[]),(65,[]),(118040844853,[]),(3,[]),(48986714321,[]),(11,[])] (by decide)
 
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 3000000 in
 private lemma z_2_1_2_1_1_1_321 : safe 25538736665 25388805120 1 321 48 :=
   scan_sound 25538736665 25388805120 1 321 [(3,[]),(17,[]),(5,[]),(3,[]),(7,[]),(1034731046215,[]),(3,[]),(5,[]),(845,[]),(3,[]),(11,[]),(7,[]),(3,[]),(376108383479,[]),(1332267669553,[]),(3,[]),(1265760619757,[]),(5,[]),(3,[]),(1782989956523,[]),(19,[]),(3,[]),(5,[]),(115,[]),(3,[]),(7,[]),(419836850425,[]),(3,[]),(13,[]),(95,[]),(3,[]),(1740945447347,[]),(5,[]),(3,[]),(65,[]),(17,[]),(3,[]),(5,[]),(1004145737281,[]),(3,[]),(636356104061,[]),(13,[]),(3,[]),(11,[]),(291979899733,[]),(3,[]),(7,[]),(5,[])] (by decide)
 
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 3000000 in
 private lemma z_2_1_2_1_1_1_417 : safe 25538736665 25388805120 1 417 47 :=
   scan_sound 25538736665 25388805120 1 417 [(3,[]),(228295602383,[]),(1463314189321,[]),(3,[]),(5,[]),(7,[]),(3,[]),(2049226432067,[]),(155,[]),(3,[]),(19,[]),(2142817419163,[]),(3,[]),(1125660483863,[]),(5,[]),(3,[]),(885138519053,[]),(11,[]),(3,[]),(5,[]),(423734112997,[]),(3,[]),(1548157523201,[]),(1125334889635,[]),(3,[]),(65,[]),(7,[]),(3,[]),(11,[]),(5,[]),(3,[]),(1945643210963,[]),(13,[]),(3,[]),(5,[]),(1375168165675,[]),(3,[]),(543415531559,[]),(17,[]),(3,[]),(7,[]),(2333513021503,[]),(3,[]),(2048086098011,[]),(5,[]),(3,[]),(1220739599633,[])] (by decide)
 
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 3000000 in
 private lemma z_2_1_2_1_1_2_129 : safe 25538736665 25388805120 2 129 48 :=
   scan_sound 25538736665 25388805120 2 129 [(3,[]),(72335818899109,[]),(7,[]),(3,[]),(4093620163261,[]),(65,[]),(3,[]),(11,[]),(5,[]),(3,[]),(155,[]),(74358581489149,[]),(3,[]),(5,[]),(48147705612901,[]),(3,[]),(7,[]),(95,[]),(3,[]),(125259943742365,[]),(13,[]),(3,[]),(28949584350277,[]),(5,[]),(3,[]),(117534820984069,[]),(64954457419381,[]),(3,[]),(5,[]),(11,[]),(3,[]),(26195,[]),(135164322146125,[]),(3,[]),(95,[]),(162537883434205,[]),(3,[]),(7,[]),(5,[]),(3,[]),(11,[]),(2015,[]),(3,[]),(5,[]),(7,[]),(3,[]),(13,[]),(213382016247181,[])] (by decide)
 
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 3000000 in
 private lemma z_2_1_2_1_1_2_225 : safe 25538736665 25388805120 2 225 48 :=
   scan_sound 25538736665 25388805120 2 225 [(3,[]),(25000961911141,[]),(485,[]),(3,[]),(166411884639997,[]),(5,[]),(3,[]),(95,[]),(91908022971757,[]),(3,[]),(5,[]),(13,[]),(3,[]),(40639655692501,[]),(11,[]),(3,[]),(23631957326029,[]),(7,[]),(3,[]),(65,[]),(5,[]),(3,[]),(65,[]),(273806586684781,[]),(3,[]),(5,[]),(95,[]),(3,[]),(161254956454429,[]),(356768013444373,[]),(3,[]),(7,[]),(17,[]),(3,[]),(262615482441877,[]),(5,[]),(3,[]),(13,[]),(7,[]),(3,[]),(5,[]),(285326942942725,[]),(3,[]),(95,[]),(494751324916957,[]),(3,[]),(242766803835685,[]),(11,[])] (by decide)
 
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 3000000 in
 private lemma z_2_1_2_1_1_2_321 : safe 25538736665 25388805120 2 321 9 :=
   scan_sound 25538736665 25388805120 2 321 [(3,[]),(17,[]),(5,[]),(3,[]),(7,[]),(262298216035957,[]),(3,[]),(5,[]),(465641630800813,[])] (by decide)
 
 private lemma row_2_1_2_1_1 : certified 25538736665 25388805120 [] := by
   intro _ a lo hi
   interval_cases a
-  · exact block (n:=191) (join (join z_2_1_2_1_1_1_129 z_2_1_2_1_1_1_225) (join z_2_1_2_1_1_1_321 z_2_1_2_1_1_1_417)) (by decide)
-  · exact block (n:=105) (join z_2_1_2_1_1_2_129 (join z_2_1_2_1_1_2_225 z_2_1_2_1_1_2_321)) (by decide)
-  · exact block (n:=0) (by intro i hi; omega) (by decide)
-  · exact block (n:=0) (by intro i hi; omega) (by decide)
-  · exact block (n:=0) (by intro i hi; omega) (by decide)
+  · exact block (n:=191) (join (join z_2_1_2_1_1_1_129 z_2_1_2_1_1_1_225) (join z_2_1_2_1_1_1_321 z_2_1_2_1_1_1_417))
+  · exact block (n:=105) (join z_2_1_2_1_1_2_129 (join z_2_1_2_1_1_2_225 z_2_1_2_1_1_2_321))
+  · exact block (n:=0)
+  · exact block (n:=0)
+  · exact block (n:=0)
 
-private lemma row_2_1_2_1 : certified 263285945 259069440 [97] := branch (takeCase row_2_1_2_1_1 (takeCase (fun _ _ _ _ => wide 323591195629 (by decide) (by decide) (by decide) (by decide)) (capEnd (by decide))))
+private lemma row_2_1_2_1 : certified 263285945 259069440 [97] := branch (takeCase row_2_1_2_1_1 (takeCase (fun _ _ _ _ => wide 323591195629) (capEnd)))
 
-private lemma row_2_1_2_2 : certified 8161864295 8039248560 [97] := branch (takeCase (fun _ _ _ _ => wide 80585254579 (by decide) (by decide) (by decide) (by decide)) (takeCase (fun _ _ _ _ => wide 9345404665411 (by decide) (by decide) (by decide) (by decide)) (capEnd (by decide))))
+private lemma row_2_1_2_2 : certified 8161864295 8039248560 [97] := branch (takeCase (fun _ _ _ _ => wide 80585254579) (takeCase (fun _ _ _ _ => wide 9345404665411) (capEnd)))
 
-private lemma row_2_1_2_3 : certified 253017793145 249224801280 [97] := branch (takeCase (fun _ _ _ _ => common 65 (by decide) (by decide) (by decide)) (capEnd (by decide)))
+private lemma row_2_1_2_3 : certified 253017793145 249224801280 [97] := branch (takeCase (fun _ _ _ _ => common 65) (capEnd))
 
-private lemma row_2_1_2 : certified 8493095 8095920 [31, 97] := branch (takeCase row_2_1_2_1 (takeCase row_2_1_2_2 (takeCase row_2_1_2_3 (capEnd (by decide)))))
+private lemma row_2_1_2 : certified 8493095 8095920 [31, 97] := branch (takeCase row_2_1_2_1 (takeCase row_2_1_2_2 (takeCase row_2_1_2_3 (capEnd))))
 
-private lemma row_2_1_3_1 : certified 6055576735 5959065600 [97] := branch (takeCase (fun _ _ _ _ => wide 55629164219 (by decide) (by decide) (by decide) (by decide)) (takeCase (fun _ _ _ _ => wide 5024483546267 (by decide) (by decide) (by decide) (by decide)) (capEnd (by decide))))
+private lemma row_2_1_3_1 : certified 6055576735 5959065600 [97] := branch (takeCase (fun _ _ _ _ => wide 55629164219) (takeCase (fun _ _ _ _ => wide 5024483546267) (capEnd)))
 
-private lemma row_2_1_3_2 : certified 187722878785 184917254400 [97] := branch (takeCase (fun _ _ _ _ => wide 2506586794469 (by decide) (by decide) (by decide) (by decide)) (capEnd (by decide)))
+private lemma row_2_1_3_2 : certified 187722878785 184917254400 [97] := branch (takeCase (fun _ _ _ _ => wide 2506586794469) (capEnd))
 
-private lemma row_2_1_3 : certified 195341185 186220800 [31, 97] := branch (takeCase row_2_1_3_1 (takeCase row_2_1_3_2 (capEnd (by decide))))
+private lemma row_2_1_3 : certified 195341185 186220800 [31, 97] := branch (takeCase row_2_1_3_1 (takeCase row_2_1_3_2 (capEnd)))
 
-private lemma row_2_1_4_1 : certified 139278264905 137058977280 [97] := branch (takeCase (fun _ _ _ _ => wide 1060098035965 (by decide) (by decide) (by decide) (by decide)) (capEnd (by decide)))
+private lemma row_2_1_4_1 : certified 139278264905 137058977280 [97] := branch (takeCase (fun _ _ _ _ => wide 1060098035965) (capEnd))
 
-private lemma row_2_1_4 : certified 4492847255 4283093040 [31, 97] := branch (takeCase row_2_1_4_1 (capEnd (by decide)))
+private lemma row_2_1_4 : certified 4492847255 4283093040 [31, 97] := branch (takeCase row_2_1_4_1 (capEnd))
 
-private lemma row_2_1 : certified 16055 14640 [23, 31, 97] := branch (takeCase row_2_1_1 (takeCase row_2_1_2 (takeCase row_2_1_3 (takeCase row_2_1_4 (capEnd (by decide))))))
+private lemma row_2_1 : certified 16055 14640 [23, 31, 97] := branch (takeCase row_2_1_1 (takeCase row_2_1_2 (takeCase row_2_1_3 (takeCase row_2_1_4 (capEnd)))))
 
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 3000000 in
 private lemma z_2_2_1_1_1_1_129 : safe 21097217245 20990527488 1 129 48 :=
   scan_sound 21097217245 20990527488 1 129 [(3,[]),(2695229730115,[]),(7,[]),(3,[]),(23,[]),(542535230459,[]),(3,[]),(11,[]),(5,[]),(3,[]),(102654538981,[]),(19,[]),(3,[]),(5,[]),(369899498909,[]),(3,[]),(7,[]),(1106533953827,[]),(3,[]),(2271085466767,[]),(13,[]),(3,[]),(3492518875789,[]),(5,[]),(3,[]),(227575673875,[]),(13,[]),(3,[]),(5,[]),(11,[]),(3,[]),(3196350386167,[]),(97,[]),(3,[]),(2038391944885,[]),(796235797871,[]),(3,[]),(7,[]),(5,[]),(3,[]),(11,[]),(1795504561139,[]),(3,[]),(5,[]),(7,[]),(3,[]),(13,[]),(3782877762263,[])] (by decide)
 
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 3000000 in
 private lemma z_2_2_1_1_1_1_225 : safe 21097217245 20990527488 1 225 48 :=
   scan_sound 21097217245 20990527488 1 225 [(3,[]),(19,[]),(115,[]),(3,[]),(13,[]),(5,[]),(3,[]),(235786602823,[]),(863371496921,[]),(3,[]),(5,[]),(13,[]),(3,[]),(2880861008779,[]),(11,[]),(3,[]),(1853593202761,[]),(7,[]),(3,[]),(2817414610735,[]),(5,[]),(3,[]),(758209618477,[]),(3671768956967,[]),(3,[]),(5,[]),(3519489100901,[]),(3,[]),(62051815345,[]),(2521287747947,[]),(3,[]),(7,[]),(17,[]),(3,[]),(5184924432469,[]),(5,[]),(3,[]),(13,[]),(7,[]),(3,[]),(5,[]),(3090509005715,[]),(3,[]),(13,[]),(614069303441,[]),(3,[]),(2451500728573,[]),(11,[])] (by decide)
 
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 3000000 in
 private lemma z_2_2_1_1_1_1_321 : safe 21097217245 20990527488 1 321 48 :=
   scan_sound 21097217245 20990527488 1 321 [(3,[]),(17,[]),(5,[]),(3,[]),(7,[]),(3742064858939,[]),(3,[]),(5,[]),(169,[]),(3,[]),(11,[]),(7,[]),(3,[]),(3446359522603,[]),(602571709661,[]),(3,[]),(6852110158057,[]),(5,[]),(3,[]),(332380447183,[]),(19,[]),(3,[]),(5,[]),(23,[]),(3,[]),(7,[]),(281750678021,[]),(3,[]),(13,[]),(95,[]),(3,[]),(3898466380087,[]),(5,[]),(3,[]),(65,[]),(17,[]),(3,[]),(5,[]),(3085696741805,[]),(3,[]),(6013063082041,[]),(13,[]),(3,[]),(11,[]),(289488991025,[]),(3,[]),(7,[]),(5,[])] (by decide)
 
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 3000000 in
 private lemma z_2_2_1_1_1_1_417 : safe 21097217245 20990527488 1 417 48 :=
   scan_sound 21097217245 20990527488 1 417 [(3,[]),(1292329521187,[]),(5888350875605,[]),(3,[]),(5,[]),(7,[]),(3,[]),(8815275776647,[]),(31,[]),(3,[]),(19,[]),(261482065151,[]),(3,[]),(1121675370187,[]),(5,[]),(3,[]),(1193920965001,[]),(11,[]),(3,[]),(5,[]),(3385707187073,[]),(3,[]),(2815402858861,[]),(5191355818343,[]),(3,[]),(13,[]),(7,[]),(3,[]),(11,[]),(5,[]),(3,[]),(1337639422423,[]),(13,[]),(3,[]),(5,[]),(8100218139983,[]),(3,[]),(7693934084251,[]),(17,[]),(3,[]),(7,[]),(870273456851,[]),(3,[]),(943308758719,[]),(5,[]),(3,[]),(656549351485,[]),(7,[])] (by decide)
 
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 3000000 in
 private lemma z_2_2_1_1_1_1_513 : safe 21097217245 20990527488 1 513 40 :=
   scan_sound 21097217245 20990527488 1 513 [(3,[]),(5,[]),(11,[]),(3,[]),(4784014658881,[]),(4139536190075,[]),(3,[]),(17,[]),(23,[]),(3,[]),(13,[]),(5,[]),(3,[]),(7,[]),(4883020864541,[]),(3,[]),(5,[]),(1006957703075,[]),(3,[]),(19,[]),(7,[]),(3,[]),(31,[]),(13,[]),(3,[]),(9693249880723,[]),(5,[]),(3,[]),(95,[]),(13,[]),(3,[]),(5,[]),(642255103241,[]),(3,[]),(7,[]),(11,[]),(3,[]),(12165519246907,[]),(19,[]),(3,[])] (by decide)
 
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 3000000 in
 private lemma z_2_2_1_1_1_2_129 : safe 21097217245 20990527488 2 129 48 :=
   scan_sound 21097217245 20990527488 2 129 [(3,[]),(38975307930689,[]),(7,[]),(3,[]),(340676770753145,[]),(13,[]),(3,[]),(11,[]),(5,[]),(3,[]),(31,[]),(59885543795897,[]),(3,[]),(5,[]),(117088053166337,[]),(3,[]),(7,[]),(19,[]),(3,[]),(484672058450393,[]),(13,[]),(3,[]),(107653303637345,[]),(5,[]),(3,[]),(103490200633121,[]),(375196132605905,[]),(3,[]),(5,[]),(11,[]),(3,[]),(5239,[]),(744006450453449,[]),(3,[]),(19,[]),(249478951900697,[]),(3,[]),(7,[]),(5,[]),(3,[]),(11,[]),(403,[]),(3,[]),(5,[]),(7,[]),(3,[]),(13,[]),(195393122446601,[])] (by decide)
 
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 3000000 in
 private lemma z_2_2_1_1_1_2_225 : safe 21097217245 20990527488 2 225 48 :=
   scan_sound 21097217245 20990527488 2 225 [(3,[]),(464286737926145,[]),(97,[]),(3,[]),(136415266243001,[]),(5,[]),(3,[]),(19,[]),(488132028158825,[]),(3,[]),(5,[]),(13,[]),(3,[]),(1105827421938353,[]),(11,[]),(3,[]),(767231819288393,[]),(7,[]),(3,[]),(13,[]),(5,[]),(3,[]),(13,[]),(1454732933130089,[]),(3,[]),(5,[]),(19,[]),(3,[]),(855581142978137,[]),(709948304698865,[]),(3,[]),(7,[]),(17,[]),(3,[]),(1757700063449969,[]),(5,[]),(3,[]),(13,[]),(7,[]),(3,[]),(5,[]),(1556684815324193,[]),(3,[]),(19,[]),(380040424669721,[]),(3,[]),(1212539856478913,[]),(11,[])] (by decide)
 
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 3000000 in
 private lemma z_2_2_1_1_1_2_321 : safe 21097217245 20990527488 2 321 17 :=
   scan_sound 21097217245 20990527488 2 321 [(3,[]),(17,[]),(5,[]),(3,[]),(7,[]),(762089654797265,[]),(3,[]),(5,[]),(253694450756777,[]),(3,[]),(11,[]),(7,[]),(3,[]),(13,[]),(19,[]),(3,[]),(19,[])] (by decide)
 
 private lemma row_2_2_1_1_1 : certified 21097217245 20990527488 [] := by
   intro _ a lo hi
   interval_cases a
-  · exact block (n:=232) (join (join z_2_2_1_1_1_1_129 z_2_2_1_1_1_1_225) (join z_2_2_1_1_1_1_321 (join z_2_2_1_1_1_1_417 z_2_2_1_1_1_1_513))) (by decide)
-  · exact block (n:=113) (join z_2_2_1_1_1_2_129 (join z_2_2_1_1_1_2_225 z_2_2_1_1_1_2_321)) (by decide)
-  · exact block (n:=0) (by intro i hi; omega) (by decide)
-  · exact block (n:=0) (by intro i hi; omega) (by decide)
-  · exact block (n:=0) (by intro i hi; omega) (by decide)
+  · exact block (n:=232) (join (join z_2_2_1_1_1_1_129 z_2_2_1_1_1_1_225) (join z_2_2_1_1_1_1_321 (join z_2_2_1_1_1_1_417 z_2_2_1_1_1_1_513)))
+  · exact block (n:=113) (join z_2_2_1_1_1_2_129 (join z_2_2_1_1_1_2_225 z_2_2_1_1_1_2_321))
+  · exact block (n:=0)
+  · exact block (n:=0)
+  · exact block (n:=0)
 
-private lemma row_2_2_1_1 : certified 217497085 214189056 [97] := branch (takeCase row_2_2_1_1_1 (takeCase (fun _ _ _ _ => wide 1554355260905 (by decide) (by decide) (by decide) (by decide)) (capEnd (by decide))))
+private lemma row_2_2_1_1 : certified 217497085 214189056 [97] := branch (takeCase row_2_2_1_1_1 (takeCase (fun _ _ _ _ => wide 1554355260905) (capEnd)))
 
-private lemma row_2_2_1_2 : certified 6742409635 6646554144 [97] := branch (takeCase (fun _ _ _ _ => wide 101164751831 (by decide) (by decide) (by decide) (by decide)) (takeCase (fun _ _ _ _ => wide 56998670779223 (by decide) (by decide) (by decide) (by decide)) (capEnd (by decide))))
+private lemma row_2_2_1_2 : certified 6742409635 6646554144 [97] := branch (takeCase (fun _ _ _ _ => wide 101164751831) (takeCase (fun _ _ _ _ => wide 56998670779223) (capEnd)))
 
-private lemma row_2_2_1_3 : certified 209014698685 206049871872 [97] := branch (takeCase (fun _ _ _ _ => common 13 (by decide) (by decide) (by decide)) (capEnd (by decide)))
+private lemma row_2_2_1_3 : certified 209014698685 206049871872 [97] := branch (takeCase (fun _ _ _ _ => common 13) (capEnd))
 
-private lemma row_2_2_1 : certified 7016035 6693408 [31, 97] := branch (takeCase row_2_2_1_1 (takeCase row_2_2_1_2 (takeCase row_2_2_1_3 (capEnd (by decide)))))
+private lemma row_2_2_1 : certified 7016035 6693408 [31, 97] := branch (takeCase row_2_2_1_1 (takeCase row_2_2_1_2 (takeCase row_2_2_1_3 (capEnd))))
 
-private lemma row_2_2_2_1 : certified 5002432955 4935272832 [97] := branch (takeCase (fun _ _ _ _ => wide 22568241823 (by decide) (by decide) (by decide) (by decide)) (takeCase (fun _ _ _ _ => wide 10374481429759 (by decide) (by decide) (by decide) (by decide)) (capEnd (by decide))))
+private lemma row_2_2_2_1 : certified 5002432955 4935272832 [97] := branch (takeCase (fun _ _ _ _ => wide 22568241823) (takeCase (fun _ _ _ _ => wide 10374481429759) (capEnd)))
 
-private lemma row_2_2_2_2 : certified 155075421605 153147685068 [97] := branch (takeCase (fun _ _ _ _ => wide 3740291694193 (by decide) (by decide) (by decide) (by decide)) (capEnd (by decide)))
+private lemma row_2_2_2_2 : certified 155075421605 153147685068 [97] := branch (takeCase (fun _ _ _ _ => wide 3740291694193) (capEnd))
 
-private lemma row_2_2_2 : certified 161368805 154227276 [31, 97] := branch (takeCase row_2_2_2_1 (takeCase row_2_2_2_2 (capEnd (by decide))))
+private lemma row_2_2_2 : certified 161368805 154227276 [31, 97] := branch (takeCase row_2_2_2_1 (takeCase row_2_2_2_2 (capEnd)))
 
-private lemma row_2_2_3_1 : certified 115055957965 113520199680 [97] := branch (takeCase (fun _ _ _ _ => wide 1389131963321 (by decide) (by decide) (by decide) (by decide)) (capEnd (by decide)))
+private lemma row_2_2_3_1 : certified 115055957965 113520199680 [97] := branch (takeCase (fun _ _ _ _ => wide 1389131963321) (capEnd))
 
-private lemma row_2_2_3 : certified 3711482515 3547506240 [31, 97] := branch (takeCase row_2_2_3_1 (capEnd (by decide)))
+private lemma row_2_2_3 : certified 3711482515 3547506240 [31, 97] := branch (takeCase row_2_2_3_1 (capEnd))
 
-private lemma row_2_2 : certified 305045 278892 [23, 31, 97] := branch (takeCase row_2_2_1 (takeCase row_2_2_2 (takeCase row_2_2_3 (capEnd (by decide)))))
+private lemma row_2_2 : certified 305045 278892 [23, 31, 97] := branch (takeCase row_2_2_1 (takeCase row_2_2_2 (takeCase row_2_2_3 (capEnd))))
 
-private lemma row_2_3_1_1 : certified 4132444615 4070154240 [97] := branch (takeCase (fun _ _ _ _ => wide 74073683123 (by decide) (by decide) (by decide) (by decide)) (takeCase (fun _ _ _ _ => wide 6047233727891 (by decide) (by decide) (by decide) (by decide)) (capEnd (by decide))))
+private lemma row_2_3_1_1 : certified 4132444615 4070154240 [97] := branch (takeCase (fun _ _ _ _ => wide 74073683123) (takeCase (fun _ _ _ _ => wide 6047233727891) (capEnd)))
 
-private lemma row_2_3_1_2 : certified 128105783065 126301973760 [97] := branch (takeCase (fun _ _ _ _ => wide 2228450375405 (by decide) (by decide) (by decide) (by decide)) (capEnd (by decide)))
+private lemma row_2_3_1_2 : certified 128105783065 126301973760 [97] := branch (takeCase (fun _ _ _ _ => wide 2228450375405) (capEnd))
 
-private lemma row_2_3_1 : certified 133304665 127192320 [31, 97] := branch (takeCase row_2_3_1_1 (takeCase row_2_3_1_2 (capEnd (by decide))))
+private lemma row_2_3_1 : certified 133304665 127192320 [31, 97] := branch (takeCase row_2_3_1_1 (takeCase row_2_3_1_2 (capEnd)))
 
-private lemma row_2_3_2_1 : certified 95046226145 93783137280 [97] := branch (takeCase (fun _ _ _ _ => wide 1751478664645 (by decide) (by decide) (by decide) (by decide)) (capEnd (by decide)))
+private lemma row_2_3_2_1 : certified 95046226145 93783137280 [97] := branch (takeCase (fun _ _ _ _ => wide 1751478664645) (capEnd))
 
-private lemma row_2_3_2 : certified 3066007295 2930723040 [31, 97] := branch (takeCase row_2_3_2_1 (capEnd (by decide)))
+private lemma row_2_3_2 : certified 3066007295 2930723040 [31, 97] := branch (takeCase row_2_3_2_1 (capEnd))
 
-private lemma row_2_3 : certified 5795855 5299680 [23, 31, 97] := branch (takeCase row_2_3_1 (takeCase row_2_3_2 (capEnd (by decide))))
+private lemma row_2_3 : certified 5795855 5299680 [23, 31, 97] := branch (takeCase row_2_3_1 (takeCase row_2_3_2 (capEnd)))
 
-private lemma row_2_4_1_1 : certified 78516447685 77333492736 [97] := branch (takeCase (fun _ _ _ _ => wide 5811295284449 (by decide) (by decide) (by decide) (by decide)) (capEnd (by decide)))
+private lemma row_2_4_1_1 : certified 78516447685 77333492736 [97] := branch (takeCase (fun _ _ _ _ => wide 5811295284449) (capEnd))
 
-private lemma row_2_4_1 : certified 2532788635 2416671648 [31, 97] := branch (takeCase row_2_4_1_1 (capEnd (by decide)))
+private lemma row_2_4_1 : certified 2532788635 2416671648 [31, 97] := branch (takeCase row_2_4_1_1 (capEnd))
 
-private lemma row_2_4 : certified 110121245 100694652 [23, 31, 97] := branch (takeCase row_2_4_1 (capEnd (by decide)))
+private lemma row_2_4 : certified 110121245 100694652 [23, 31, 97] := branch (takeCase row_2_4_1 (capEnd))
 
-private lemma row_2_5_1_1 : certified 1491812506015 1469336924160 [97] := branch (takeCase (fun _ _ _ _ => wide 22578758772155 (by decide) (by decide) (by decide) (by decide)) (capEnd (by decide)))
+private lemma row_2_5_1_1 : certified 1491812506015 1469336924160 [97] := branch (takeCase (fun _ _ _ _ => wide 22578758772155) (capEnd))
 
-private lemma row_2_5_1 : certified 48122984065 45916778880 [31, 97] := branch (takeCase row_2_5_1_1 (capEnd (by decide)))
+private lemma row_2_5_1 : certified 48122984065 45916778880 [31, 97] := branch (takeCase row_2_5_1_1 (capEnd))
 
-private lemma row_2_5 : certified 2092303655 1913199120 [23, 31, 97] := branch (takeCase row_2_5_1 (capEnd (by decide)))
+private lemma row_2_5 : certified 2092303655 1913199120 [23, 31, 97] := branch (takeCase row_2_5_1 (capEnd))
 
-private lemma row_2 : certified 845 732 [19, 23, 31, 97] := branch (takeCase row_2_1 (takeCase row_2_2 (takeCase row_2_3 (takeCase row_2_4 (takeCase row_2_5 (capEnd (by decide)))))))
+private lemma row_2 : certified 845 732 [19, 23, 31, 97] := branch (takeCase row_2_1 (takeCase row_2_2 (takeCase row_2_3 (takeCase row_2_4 (takeCase row_2_5 (capEnd))))))
 
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 3000000 in
 private lemma z_3_1_1_1_1_1_129 : safe 14434938115 14330265600 1 129 48 :=
   scan_sound 14434938115 14330265600 1 129 [(3,[]),(312008647837,[]),(7,[]),(3,[]),(115,[]),(196564271333,[]),(3,[]),(11,[]),(5,[]),(3,[]),(29874696763,[]),(95,[]),(3,[]),(5,[]),(125360102531,[]),(3,[]),(7,[]),(407526763709,[]),(3,[]),(358224407761,[]),(13,[]),(3,[]),(177614478739,[]),(5,[]),(3,[]),(452374011853,[]),(65,[]),(3,[]),(5,[]),(11,[]),(3,[]),(96052122217,[]),(485,[]),(3,[]),(50965144171,[]),(54053500913,[]),(3,[]),(7,[]),(5,[]),(3,[]),(11,[]),(367902360557,[]),(3,[]),(5,[]),(7,[]),(3,[]),(13,[]),(467630906249,[])] (by decide)
 
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 3000000 in
 private lemma z_3_1_1_1_1_1_225 : safe 14434938115 14330265600 1 225 48 :=
   scan_sound 14434938115 14330265600 1 225 [(3,[]),(95,[]),(115,[]),(3,[]),(65,[]),(5,[]),(3,[]),(231600139033,[]),(6863327687,[]),(3,[]),(5,[]),(13,[]),(3,[]),(304522390357,[]),(11,[]),(3,[]),(672185607511,[]),(7,[]),(3,[]),(418652137009,[]),(5,[]),(3,[]),(734446055923,[]),(402232279097,[]),(3,[]),(5,[]),(251065445051,[]),(3,[]),(541583288047,[]),(587238302069,[]),(3,[]),(7,[]),(17,[]),(3,[]),(513122518219,[]),(5,[]),(3,[]),(13,[]),(7,[]),(3,[]),(5,[]),(525011656781,[]),(3,[]),(65,[]),(275700775439,[]),(3,[]),(849609549091,[]),(11,[])] (by decide)
 
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 3000000 in
 private lemma z_3_1_1_1_1_1_321 : safe 14434938115 14330265600 1 321 46 :=
   scan_sound 14434938115 14330265600 1 321 [(3,[]),(17,[]),(5,[]),(3,[]),(7,[]),(115933336997,[]),(3,[]),(5,[]),(845,[]),(3,[]),(11,[]),(7,[]),(3,[]),(539818395061,[]),(84611159363,[]),(3,[]),(840469037239,[]),(5,[]),(3,[]),(586248546193,[]),(19,[]),(3,[]),(5,[]),(115,[]),(3,[]),(7,[]),(372441850139,[]),(3,[]),(13,[]),(95,[]),(3,[]),(736112607529,[]),(5,[]),(3,[]),(65,[]),(17,[]),(3,[]),(5,[]),(1055408697971,[]),(3,[]),(440107985767,[]),(13,[]),(3,[]),(11,[]),(224470975343,[]),(3,[])] (by decide)
 
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 3000000 in
 private lemma z_3_1_1_1_1_2_129 : safe 14434938115 14330265600 2 129 48 :=
   scan_sound 14434938115 14330265600 2 129 [(3,[]),(27210699144287,[]),(7,[]),(3,[]),(51758016053543,[]),(65,[]),(3,[]),(11,[]),(5,[]),(3,[]),(155,[]),(38365238099687,[]),(3,[]),(5,[]),(2028083804063,[]),(3,[]),(7,[]),(95,[]),(3,[]),(57017552330183,[]),(13,[]),(3,[]),(62981516844863,[]),(5,[]),(3,[]),(39493729066367,[]),(70717815902927,[]),(3,[]),(5,[]),(11,[]),(3,[]),(26195,[]),(34761474148823,[]),(3,[]),(95,[]),(77492356643207,[]),(3,[]),(7,[]),(5,[]),(3,[]),(11,[]),(2015,[]),(3,[]),(5,[]),(7,[]),(3,[]),(13,[]),(105810634811543,[])] (by decide)
 
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 3000000 in
 private lemma z_3_1_1_1_1_2_225 : safe 14434938115 14330265600 2 225 48 :=
   scan_sound 14434938115 14330265600 2 225 [(3,[]),(110925979941023,[]),(485,[]),(3,[]),(90365096022503,[]),(5,[]),(3,[]),(95,[]),(68793520963127,[]),(3,[]),(5,[]),(13,[]),(3,[]),(77263645225967,[]),(11,[]),(3,[]),(125092351479383,[]),(7,[]),(3,[]),(65,[]),(5,[]),(3,[]),(65,[]),(32775605443127,[]),(3,[]),(5,[]),(95,[]),(3,[]),(154192474358087,[]),(7146882162863,[]),(3,[]),(7,[]),(17,[]),(3,[]),(208946394637103,[]),(5,[]),(3,[]),(13,[]),(7,[]),(3,[]),(5,[]),(71146941700223,[]),(3,[]),(95,[]),(178017236319623,[]),(3,[]),(108865205413343,[]),(11,[])] (by decide)
 
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 3000000 in
 private lemma z_3_1_1_1_1_2_321 : safe 14434938115 14330265600 2 321 35 :=
   scan_sound 14434938115 14330265600 2 321 [(3,[]),(17,[]),(5,[]),(3,[]),(7,[]),(299772466142927,[]),(3,[]),(5,[]),(36058857420023,[]),(3,[]),(11,[]),(7,[]),(3,[]),(65,[]),(95,[]),(3,[]),(95,[]),(5,[]),(3,[]),(162491237293127,[]),(19,[]),(3,[]),(5,[]),(65,[]),(3,[]),(7,[]),(65,[]),(3,[]),(13,[]),(187811808696047,[]),(3,[]),(348465894523223,[]),(5,[]),(3,[]),(324946108351727,[])] (by decide)
 
 private lemma row_3_1_1_1_1 : certified 14434938115 14330265600 [] := by
   intro _ a lo hi
   interval_cases a
-  · exact block (n:=142) (join z_3_1_1_1_1_1_129 (join z_3_1_1_1_1_1_225 z_3_1_1_1_1_1_321)) (by decide)
-  · exact block (n:=131) (join z_3_1_1_1_1_2_129 (join z_3_1_1_1_1_2_225 z_3_1_1_1_1_2_321)) (by decide)
-  · exact block (n:=0) (by intro i hi; omega) (by decide)
-  · exact block (n:=0) (by intro i hi; omega) (by decide)
-  · exact block (n:=0) (by intro i hi; omega) (by decide)
+  · exact block (n:=142) (join z_3_1_1_1_1_1_129 (join z_3_1_1_1_1_1_225 z_3_1_1_1_1_1_321))
+  · exact block (n:=131) (join z_3_1_1_1_1_2_129 (join z_3_1_1_1_1_2_225 z_3_1_1_1_1_2_321))
+  · exact block (n:=0)
+  · exact block (n:=0)
+  · exact block (n:=0)
 
-private lemma row_3_1_1_1 : certified 148813795 146227200 [97] := branch (takeCase row_3_1_1_1_1 (takeCase (fun _ _ _ _ => wide 69895378871 (by decide) (by decide) (by decide) (by decide)) (takeCase (fun _ _ _ _ => wide 23474949861143 (by decide) (by decide) (by decide) (by decide)) (capEnd (by decide)))))
+private lemma row_3_1_1_1 : certified 148813795 146227200 [97] := branch (takeCase row_3_1_1_1_1 (takeCase (fun _ _ _ _ => wide 69895378871) (takeCase (fun _ _ _ _ => wide 23474949861143) (capEnd))))
 
-private lemma row_3_1_1_2 : certified 4613227645 4537612800 [97] := branch (takeCase (fun _ _ _ _ => wide 19784723657 (by decide) (by decide) (by decide) (by decide)) (takeCase (fun _ _ _ _ => wide 5406587177321 (by decide) (by decide) (by decide) (by decide)) (capEnd (by decide))))
+private lemma row_3_1_1_2 : certified 4613227645 4537612800 [97] := branch (takeCase (fun _ _ _ _ => wide 19784723657) (takeCase (fun _ _ _ _ => wide 5406587177321) (capEnd)))
 
-private lemma row_3_1_1_3 : certified 143010056995 140670566400 [97] := branch (takeCase (fun _ _ _ _ => common 65 (by decide) (by decide) (by decide)) (capEnd (by decide)))
+private lemma row_3_1_1_3 : certified 143010056995 140670566400 [97] := branch (takeCase (fun _ _ _ _ => common 65) (capEnd))
 
-private lemma row_3_1_1 : certified 4800445 4569600 [31, 97] := branch (takeCase row_3_1_1_1 (takeCase row_3_1_1_2 (takeCase row_3_1_1_3 (capEnd (by decide)))))
+private lemma row_3_1_1 : certified 4800445 4569600 [31, 97] := branch (takeCase row_3_1_1_1 (takeCase row_3_1_1_2 (takeCase row_3_1_1_3 (capEnd))))
 
-private lemma row_3_1_2_1 : certified 3422717285 3369318400 [97] := branch (takeCase (fun _ _ _ _ => wide 58333138369 (by decide) (by decide) (by decide) (by decide)) (takeCase (fun _ _ _ _ => wide 2008729033057 (by decide) (by decide) (by decide) (by decide)) (capEnd (by decide))))
+private lemma row_3_1_2_1 : certified 3422717285 3369318400 [97] := branch (takeCase (fun _ _ _ _ => wide 58333138369) (takeCase (fun _ _ _ _ => wide 2008729033057) (capEnd)))
 
-private lemma row_3_1_2_2 : certified 106104235835 104554161600 [97] := branch (takeCase (fun _ _ _ _ => wide 1035399754399 (by decide) (by decide) (by decide) (by decide)) (capEnd (by decide)))
+private lemma row_3_1_2_2 : certified 106104235835 104554161600 [97] := branch (takeCase (fun _ _ _ _ => wide 1035399754399) (capEnd))
 
-private lemma row_3_1_2 : certified 110410235 105291200 [31, 97] := branch (takeCase row_3_1_2_1 (takeCase row_3_1_2_2 (capEnd (by decide))))
+private lemma row_3_1_2 : certified 110410235 105291200 [31, 97] := branch (takeCase row_3_1_2_1 (takeCase row_3_1_2_2 (capEnd)))
 
-private lemma row_3_1_3_1 : certified 78722497555 77500416000 [97] := branch (takeCase (fun _ _ _ _ => wide 472942768103 (by decide) (by decide) (by decide) (by decide)) (capEnd (by decide)))
+private lemma row_3_1_3_1 : certified 78722497555 77500416000 [97] := branch (takeCase (fun _ _ _ _ => wide 472942768103) (capEnd))
 
-private lemma row_3_1_3 : certified 2539435405 2421888000 [31, 97] := branch (takeCase row_3_1_3_1 (capEnd (by decide)))
+private lemma row_3_1_3 : certified 2539435405 2421888000 [31, 97] := branch (takeCase row_3_1_3_1 (capEnd))
 
-private lemma row_3_1 : certified 208715 190400 [23, 31, 97] := branch (takeCase row_3_1_1 (takeCase row_3_1_2 (takeCase row_3_1_3 (capEnd (by decide)))))
+private lemma row_3_1 : certified 208715 190400 [23, 31, 97] := branch (takeCase row_3_1_1 (takeCase row_3_1_2 (takeCase row_3_1_3 (capEnd))))
 
-private lemma row_3_2_1_1 : certified 2827462105 2785628160 [97] := branch (takeCase (fun _ _ _ _ => wide 22426395437 (by decide) (by decide) (by decide) (by decide)) (takeCase (fun _ _ _ _ => wide 2304795735629 (by decide) (by decide) (by decide) (by decide)) (capEnd (by decide))))
+private lemma row_3_2_1_1 : certified 2827462105 2785628160 [97] := branch (takeCase (fun _ _ _ _ => wide 22426395437) (takeCase (fun _ _ _ _ => wide 2304795735629) (capEnd)))
 
-private lemma row_3_2_1_2 : certified 87651325255 86441523840 [97] := branch (takeCase (fun _ _ _ _ => wide 96765825587 (by decide) (by decide) (by decide) (by decide)) (capEnd (by decide)))
+private lemma row_3_2_1_2 : certified 87651325255 86441523840 [97] := branch (takeCase (fun _ _ _ _ => wide 96765825587) (capEnd))
 
-private lemma row_3_2_1 : certified 91208455 87050880 [31, 97] := branch (takeCase row_3_2_1_1 (takeCase row_3_2_1_2 (capEnd (by decide))))
+private lemma row_3_2_1 : certified 91208455 87050880 [31, 97] := branch (takeCase row_3_2_1_1 (takeCase row_3_2_1_2 (capEnd)))
 
-private lemma row_3_2_2_1 : certified 65031628415 64185515520 [97] := branch (takeCase (fun _ _ _ _ => wide 674057511259 (by decide) (by decide) (by decide) (by decide)) (capEnd (by decide)))
+private lemma row_3_2_2_1 : certified 65031628415 64185515520 [97] := branch (takeCase (fun _ _ _ _ => wide 674057511259) (capEnd))
 
-private lemma row_3_2_2 : certified 2097794465 2005797360 [31, 97] := branch (takeCase row_3_2_2_1 (capEnd (by decide)))
+private lemma row_3_2_2 : certified 2097794465 2005797360 [31, 97] := branch (takeCase row_3_2_2_1 (capEnd))
 
-private lemma row_3_2_3_1 : certified 1495727453545 1476382924800 [97] := branch (takeCase (fun _ _ _ _ => wide 8683238200157 (by decide) (by decide) (by decide) (by decide)) (capEnd (by decide)))
+private lemma row_3_2_3_1 : certified 1495727453545 1476382924800 [97] := branch (takeCase (fun _ _ _ _ => wide 8683238200157) (capEnd))
 
-private lemma row_3_2_3 : certified 48249272695 46136966400 [31, 97] := branch (takeCase row_3_2_3_1 (capEnd (by decide)))
+private lemma row_3_2_3 : certified 48249272695 46136966400 [31, 97] := branch (takeCase row_3_2_3_1 (capEnd))
 
-private lemma row_3_2 : certified 3965585 3627120 [23, 31, 97] := branch (takeCase row_3_2_1 (takeCase row_3_2_2 (takeCase row_3_2_3 (capEnd (by decide)))))
+private lemma row_3_2 : certified 3965585 3627120 [23, 31, 97] := branch (takeCase row_3_2_1 (takeCase row_3_2_2 (takeCase row_3_2_3 (capEnd))))
 
-private lemma row_3_3_1_1 : certified 53721779995 52934246400 [97] := branch (takeCase (fun _ _ _ _ => wide 355145439167 (by decide) (by decide) (by decide) (by decide)) (capEnd (by decide)))
+private lemma row_3_3_1_1 : certified 53721779995 52934246400 [97] := branch (takeCase (fun _ _ _ _ => wide 355145439167) (capEnd))
 
-private lemma row_3_3_1 : certified 1732960645 1654195200 [31, 97] := branch (takeCase row_3_3_1_1 (capEnd (by decide)))
+private lemma row_3_3_1 : certified 1732960645 1654195200 [31, 97] := branch (takeCase row_3_3_1_1 (capEnd))
 
-private lemma row_3_3_2_1 : certified 1235600939885 1219693260800 [97] := branch (takeCase (fun _ _ _ _ => wide 3879794525849 (by decide) (by decide) (by decide) (by decide)) (capEnd (by decide)))
+private lemma row_3_3_2_1 : certified 1235600939885 1219693260800 [97] := branch (takeCase (fun _ _ _ _ => wide 3879794525849) (capEnd))
 
-private lemma row_3_3_2 : certified 39858094835 38115414400 [31, 97] := branch (takeCase row_3_3_2_1 (capEnd (by decide)))
+private lemma row_3_3_2 : certified 39858094835 38115414400 [31, 97] := branch (takeCase row_3_3_2_1 (capEnd))
 
-private lemma row_3_3 : certified 75346115 68924800 [23, 31, 97] := branch (takeCase row_3_3_1 (takeCase row_3_3_2 (capEnd (by decide))))
+private lemma row_3_3 : certified 75346115 68924800 [23, 31, 97] := branch (takeCase row_3_3_1 (takeCase row_3_3_2 (capEnd)))
 
-private lemma row_3_4_1_1 : certified 1020713819905 1005757992960 [97] := branch (takeCase (fun _ _ _ _ => wide 13100459472677 (by decide) (by decide) (by decide) (by decide)) (capEnd (by decide)))
+private lemma row_3_4_1_1 : certified 1020713819905 1005757992960 [97] := branch (takeCase (fun _ _ _ _ => wide 13100459472677) (capEnd))
 
-private lemma row_3_4_1 : certified 32926252255 31429937280 [31, 97] := branch (takeCase row_3_4_1_1 (capEnd (by decide)))
+private lemma row_3_4_1 : certified 32926252255 31429937280 [31, 97] := branch (takeCase row_3_4_1_1 (capEnd))
 
-private lemma row_3_4 : certified 1431576185 1309580720 [23, 31, 97] := branch (takeCase row_3_4_1 (capEnd (by decide)))
+private lemma row_3_4 : certified 1431576185 1309580720 [23, 31, 97] := branch (takeCase row_3_4_1 (capEnd))
 
-private lemma row_3 : certified 10985 9520 [19, 23, 31, 97] := branch (takeCase row_3_1 (takeCase row_3_2 (takeCase row_3_3 (takeCase row_3_4 (capEnd (by decide))))))
+private lemma row_3 : certified 10985 9520 [19, 23, 31, 97] := branch (takeCase row_3_1 (takeCase row_3_2 (takeCase row_3_3 (takeCase row_3_4 (capEnd)))))
 
-private lemma row_4_1_1_1 : certified 1934579335 1901015040 [97] := branch (takeCase (fun _ _ _ _ => wide 27067535603 (by decide) (by decide) (by decide) (by decide)) (takeCase (fun _ _ _ _ => wide 1168043188691 (by decide) (by decide) (by decide) (by decide)) (capEnd (by decide))))
+private lemma row_4_1_1_1 : certified 1934579335 1901015040 [97] := branch (takeCase (fun _ _ _ _ => wide 27067535603) (takeCase (fun _ _ _ _ => wide 1168043188691) (capEnd)))
 
-private lemma row_4_1_1_2 : certified 59971959385 58990872960 [97] := branch (takeCase (fun _ _ _ _ => wide 1045464813485 (by decide) (by decide) (by decide) (by decide)) (capEnd (by decide)))
+private lemma row_4_1_1_2 : certified 59971959385 58990872960 [97] := branch (takeCase (fun _ _ _ _ => wide 1045464813485) (capEnd))
 
-private lemma row_4_1_1 : certified 62405785 59406720 [31, 97] := branch (takeCase row_4_1_1_1 (takeCase row_4_1_1_2 (capEnd (by decide))))
+private lemma row_4_1_1 : certified 62405785 59406720 [31, 97] := branch (takeCase row_4_1_1_1 (takeCase row_4_1_1_2 (capEnd)))
 
-private lemma row_4_1_2_1 : certified 44495324705 43802554880 [97] := branch (takeCase (fun _ _ _ _ => wide 332195914629 (by decide) (by decide) (by decide) (by decide)) (capEnd (by decide)))
+private lemma row_4_1_2_1 : certified 44495324705 43802554880 [97] := branch (takeCase (fun _ _ _ _ => wide 332195914629) (capEnd))
 
-private lemma row_4_1_2_2 : certified 1379355065855 1359248031120 [97] := branch (takeCase (fun _ _ _ _ => wide 12575372890651 (by decide) (by decide) (by decide) (by decide)) (capEnd (by decide)))
+private lemma row_4_1_2_2 : certified 1379355065855 1359248031120 [97] := branch (takeCase (fun _ _ _ _ => wide 12575372890651) (capEnd))
 
-private lemma row_4_1_2 : certified 1435333055 1368829840 [31, 97] := branch (takeCase row_4_1_2_1 (takeCase row_4_1_2_2 (capEnd (by decide))))
+private lemma row_4_1_2 : certified 1435333055 1368829840 [31, 97] := branch (takeCase row_4_1_2_1 (takeCase row_4_1_2_2 (capEnd)))
 
-private lemma row_4_1_3_1 : certified 1023392468215 1007537971200 [97] := branch (takeCase (fun _ _ _ _ => wide 18789110283971 (by decide) (by decide) (by decide) (by decide)) (capEnd (by decide)))
+private lemma row_4_1_3_1 : certified 1023392468215 1007537971200 [97] := branch (takeCase (fun _ _ _ _ => wide 18789110283971) (capEnd))
 
-private lemma row_4_1_3 : certified 33012660265 31485561600 [31, 97] := branch (takeCase row_4_1_3_1 (capEnd (by decide)))
+private lemma row_4_1_3 : certified 33012660265 31485561600 [31, 97] := branch (takeCase row_4_1_3_1 (capEnd))
 
-private lemma row_4_1 : certified 2713295 2475280 [23, 31, 97] := branch (takeCase row_4_1_1 (takeCase row_4_1_2 (takeCase row_4_1_3 (capEnd (by decide)))))
+private lemma row_4_1 : certified 2713295 2475280 [23, 31, 97] := branch (takeCase row_4_1_1 (takeCase row_4_1_2 (takeCase row_4_1_3 (capEnd))))
 
-private lemma row_4_2_1_1 : certified 36757007365 36214336512 [97] := branch (takeCase (fun _ _ _ _ => wide 3066050953121 (by decide) (by decide) (by decide) (by decide)) (capEnd (by decide)))
+private lemma row_4_2_1_1 : certified 36757007365 36214336512 [97] := branch (takeCase (fun _ _ _ _ => wide 3066050953121) (capEnd))
 
-private lemma row_4_2_1_2 : certified 1139467228315 1123776129888 [97] := branch (takeCase (fun _ _ _ _ => wide 62399683790783 (by decide) (by decide) (by decide) (by decide)) (capEnd (by decide)))
+private lemma row_4_2_1_2 : certified 1139467228315 1123776129888 [97] := branch (takeCase (fun _ _ _ _ => wide 62399683790783) (capEnd))
 
-private lemma row_4_2_1 : certified 1185709915 1131698016 [31, 97] := branch (takeCase row_4_2_1_1 (takeCase row_4_2_1_2 (capEnd (by decide))))
+private lemma row_4_2_1 : certified 1185709915 1131698016 [31, 97] := branch (takeCase row_4_2_1_1 (takeCase row_4_2_1_2 (capEnd)))
 
-private lemma row_4_2_2_1 : certified 845411169395 834438670464 [97] := branch (takeCase (fun _ _ _ _ => wide 46366811632135 (by decide) (by decide) (by decide) (by decide)) (capEnd (by decide)))
+private lemma row_4_2_2_1 : certified 845411169395 834438670464 [97] := branch (takeCase (fun _ _ _ _ => wide 46366811632135) (capEnd))
 
-private lemma row_4_2_2 : certified 27271328045 26076208452 [31, 97] := branch (takeCase row_4_2_2_1 (capEnd (by decide)))
+private lemma row_4_2_2 : certified 27271328045 26076208452 [31, 97] := branch (takeCase row_4_2_2_1 (capEnd))
 
-private lemma row_4_2 : certified 51552605 47154084 [23, 31, 97] := branch (takeCase row_4_2_1 (takeCase row_4_2_2 (capEnd (by decide))))
+private lemma row_4_2 : certified 51552605 47154084 [23, 31, 97] := branch (takeCase row_4_2_1 (takeCase row_4_2_2 (capEnd)))
 
-private lemma row_4_3_1_1 : certified 698383139935 688167444480 [97] := branch (takeCase (fun _ _ _ _ => wide 13078298048507 (by decide) (by decide) (by decide) (by decide)) (capEnd (by decide)))
+private lemma row_4_3_1_1 : certified 698383139935 688167444480 [97] := branch (takeCase (fun _ _ _ _ => wide 13078298048507) (capEnd))
 
-private lemma row_4_3_1 : certified 22528488385 21505232640 [31, 97] := branch (takeCase row_4_3_1_1 (capEnd (by decide)))
+private lemma row_4_3_1 : certified 22528488385 21505232640 [31, 97] := branch (takeCase row_4_3_1_1 (capEnd))
 
-private lemma row_4_3 : certified 979499495 896051360 [23, 31, 97] := branch (takeCase row_4_3_1 (capEnd (by decide)))
+private lemma row_4_3 : certified 979499495 896051360 [23, 31, 97] := branch (takeCase row_4_3_1 (capEnd))
 
-private lemma row_4 : certified 142805 123764 [19, 23, 31, 97] := branch (takeCase row_4_1 (takeCase row_4_2 (takeCase row_4_3 (capEnd (by decide)))))
+private lemma row_4 : certified 142805 123764 [19, 23, 31, 97] := branch (takeCase row_4_1 (takeCase row_4_2 (takeCase row_4_3 (capEnd))))
 
-private lemma row_5_1_1_1 : certified 25149531355 24713256960 [97] := branch (takeCase (fun _ _ _ _ => wide 379651454207 (by decide) (by decide) (by decide) (by decide)) (capEnd (by decide)))
+private lemma row_5_1_1_1 : certified 25149531355 24713256960 [97] := branch (takeCase (fun _ _ _ _ => wide 379651454207) (capEnd))
 
-private lemma row_5_1_1_2 : certified 779635472005 766883255040 [97] := branch (takeCase (fun _ _ _ _ => wide 14113461837089 (by decide) (by decide) (by decide) (by decide)) (capEnd (by decide)))
+private lemma row_5_1_1_2 : certified 779635472005 766883255040 [97] := branch (takeCase (fun _ _ _ _ => wide 14113461837089) (capEnd))
 
-private lemma row_5_1_1 : certified 811275205 772289280 [31, 97] := branch (takeCase row_5_1_1_1 (takeCase row_5_1_1_2 (capEnd (by decide))))
+private lemma row_5_1_1 : certified 811275205 772289280 [31, 97] := branch (takeCase row_5_1_1_1 (takeCase row_5_1_1_2 (capEnd)))
 
-private lemma row_5_1_2_1 : certified 578439221165 569434629120 [97] := branch (takeCase (fun _ _ _ _ => wide 1440688603993 (by decide) (by decide) (by decide) (by decide)) (capEnd (by decide)))
+private lemma row_5_1_2_1 : certified 578439221165 569434629120 [97] := branch (takeCase (fun _ _ _ _ => wide 1440688603993) (capEnd))
 
-private lemma row_5_1_2 : certified 18659329715 17794832160 [31, 97] := branch (takeCase row_5_1_2_1 (capEnd (by decide)))
+private lemma row_5_1_2 : certified 18659329715 17794832160 [31, 97] := branch (takeCase row_5_1_2_1 (capEnd))
 
-private lemma row_5_1 : certified 35272835 32178720 [23, 31, 97] := branch (takeCase row_5_1_1 (takeCase row_5_1_2 (capEnd (by decide))))
+private lemma row_5_1 : certified 35272835 32178720 [23, 31, 97] := branch (takeCase row_5_1_1 (takeCase row_5_1_2 (capEnd)))
 
-private lemma row_5_2_1_1 : certified 477841095745 470787545088 [97] := branch (takeCase (fun _ _ _ _ => wide 16380547972325 (by decide) (by decide) (by decide) (by decide)) (capEnd (by decide)))
+private lemma row_5_2_1_1 : certified 477841095745 470787545088 [97] := branch (takeCase (fun _ _ _ _ => wide 16380547972325) (capEnd))
 
-private lemma row_5_2_1 : certified 15414228895 14712110784 [31, 97] := branch (takeCase row_5_2_1_1 (capEnd (by decide)))
+private lemma row_5_2_1 : certified 15414228895 14712110784 [31, 97] := branch (takeCase row_5_2_1_1 (capEnd))
 
-private lemma row_5_2 : certified 670183865 613004616 [23, 31, 97] := branch (takeCase row_5_2_1 (capEnd (by decide)))
+private lemma row_5_2 : certified 670183865 613004616 [23, 31, 97] := branch (takeCase row_5_2_1 (capEnd))
 
-private lemma row_5 : certified 1856465 1608936 [19, 23, 31, 97] := branch (takeCase row_5_1 (takeCase row_5_2 (capEnd (by decide))))
+private lemma row_5 : certified 1856465 1608936 [19, 23, 31, 97] := branch (takeCase row_5_1 (takeCase row_5_2 (capEnd)))
 
-private lemma row_6_1_1_1 : certified 326943907615 321272401920 [97] := branch (takeCase (fun _ _ _ _ => wide 3516221667899 (by decide) (by decide) (by decide) (by decide)) (capEnd (by decide)))
+private lemma row_6_1_1_1 : certified 326943907615 321272401920 [97] := branch (takeCase (fun _ _ _ _ => wide 3516221667899) (capEnd))
 
-private lemma row_6_1_1 : certified 10546577665 10039762560 [31, 97] := branch (takeCase row_6_1_1_1 (capEnd (by decide)))
+private lemma row_6_1_1 : certified 10546577665 10039762560 [31, 97] := branch (takeCase row_6_1_1_1 (capEnd))
 
-private lemma row_6_1 : certified 458546855 418323440 [23, 31, 97] := branch (takeCase row_6_1_1 (capEnd (by decide)))
+private lemma row_6_1 : certified 458546855 418323440 [23, 31, 97] := branch (takeCase row_6_1_1 (capEnd))
 
-private lemma row_6 : certified 24134045 20916172 [19, 23, 31, 97] := branch (takeCase row_6_1 (capEnd (by decide)))
+private lemma row_6 : certified 24134045 20916172 [19, 23, 31, 97] := branch (takeCase row_6_1 (capEnd))
 
-private lemma row : certified 5 4 [13, 19, 23, 31, 97] := branch (takeCase row_1 (takeCase row_2 (takeCase row_3 (takeCase row_4 (takeCase row_5 (takeCase row_6 (capEnd (by decide))))))))
+private lemma row : certified 5 4 [13, 19, 23, 31, 97] := branch (takeCase row_1 (takeCase row_2 (takeCase row_3 (takeCase row_4 (takeCase row_5 (takeCase row_6 (capEnd)))))))
 private def start : Finset ℕ := {1,3,5,13,15,19,23,39,31}
 private lemma initial : band start 31 := by
   intro i lo hi
@@ -1421,8 +1279,6 @@ private lemma initial : band start 31 := by
   · exact ⟨{1,5,19,23,39,31},by decide,by decide⟩
 
 private def coinsK : List ℕ := [1, 3, 5, 13, 15, 19, 23, 31, 39, 57, 65, 69, 93, 95, 97, 115, 155, 195, 247, 285, 291, 299, 345, 403, 437, 465, 485, 589, 713, 741, 897, 1209, 1235, 1261, 1311, 1455, 1495, 1767, 1843, 2015, 2139, 2185, 2231, 2945, 3007, 3565, 3705, 3783, 4485, 5529, 5681, 6045, 6305, 6555, 6693, 7657, 8835, 9021, 9215, 9269, 10695, 11155, 13547, 15035, 17043, 18915, 22971, 23959, 27645, 27807, 28405, 29003, 33465, 38285, 39091, 40641, 42389, 45105, 46345, 57133, 67735, 69161, 71877, 85215, 87009, 114855, 117273, 119795, 127167, 139035, 145015, 171399, 176111, 195455, 203205, 207483, 211945, 285665, 345805, 359385, 435045, 528333, 551057, 586365, 635835, 742729, 856995, 880555, 899093, 1037415, 1314059, 1653171, 2228187, 2641665, 2697279, 2755285, 3713645, 3942177, 4495465, 6570295, 8265855, 11140935, 13486395, 17082767, 19710885, 51248301, 85413835]
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 1200000 in
 private lemma certK : testChain 256241505 31 31 249532575 0 0 coinsK := by decide
 private lemma smallB {A E : ℕ} (hE : 0 < E) (h6 : 6 ∣ E) (lo : E < 50)
     (he : 2*A*5+E = sig (A*5)) (ho : Odd A) (mult : 12 ∣ sig (A*5))
@@ -1430,8 +1286,6 @@ private lemma smallB {A E : ℕ} (hE : 0 < E) (h6 : 6 ∣ E) (lo : E < 50)
   obtain ⟨v,hv⟩ := ho
   omega
 
-
-set_option maxHeartbeats 1500000 in
 private lemma boxJ (p q r : ℕ) (P : p.Prime) (Q : q.Prime) (R : r.Prime)
     (hp : 129 ≤ p) (hq : p+2 ≤ q) (hr : q+2 ≤ r)
     (d e f g h a b c : ℕ) (hd0 : 0 < d) (he : 0 < e) (hf : 0 < f) (hg : 0 < g) (hh : 0 < h)
@@ -1528,10 +1382,10 @@ private lemma boxJ (p q r : ℕ) (P : p.Prime) (Q : q.Prime) (R : r.Prime)
       have hh := (Nat.mul_le_mul_right r (show 3000000 ≤ p*q by omega)).trans chain
       clear * - hh small;omega
   have bound : bounded (3000000*t) M := bound_prod
-    (bound_prod (bound_prod (bound_prod (bound_prod (bound_pwr (by norm_num : Nat.Prime 13) (by omega) _)
-      (bound_pwr (by norm_num : Nat.Prime 19) (by omega) _)) (bound_pwr (by norm_num : Nat.Prime 23) (by omega) _))
-      (bound_pwr (by norm_num : Nat.Prime 31) (by omega) _)) (bound_pwr (by norm_num : Nat.Prime 97) (by omega) _))
-    (bound_prod (bound_pwr P (by omega) _) (bound_prod (bound_pwr Q (by omega) _) (bound_pwr R le _)))
+    (bound_prod (bound_prod (bound_prod (bound_prod (bound_pwr (by norm_num : Nat.Prime 13) _)
+      (bound_pwr (by norm_num : Nat.Prime 19) _)) (bound_pwr (by norm_num : Nat.Prime 23) _))
+      (bound_pwr (by norm_num : Nat.Prime 31) _)) (bound_pwr (by norm_num : Nat.Prime 97) _))
+    (bound_prod (bound_pwr P _) (bound_prod (bound_pwr Q _) (bound_pwr R _ le)))
   have cp {x : ℕ} (X : x.Prime) (lo : 5 < x) : x.Coprime 5 :=
     X.coprime_iff_not_dvd.mpr (fun h => by have := Nat.le_of_dvd (by decide : 0 < 5) h; omega)
   have co : (51248301*M).Coprime 5 := Nat.Coprime.mul_left (by decide)

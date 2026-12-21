@@ -1,4 +1,6 @@
 import OMAReductions.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_H1_R2_H4_R1
+set_option maxRecDepth 32000 in
+section
 
 /-
 # The ten-prime case of the odd weird number search
@@ -273,9 +275,6 @@ def powers12 (k s p u : ℕ) (step : ℕ → ℕ → ℕ → Bool) : ℕ → ℕ
       let y := Nat.mul s gg
       Nat.ble (10^21) (Nat.mul x u) || Nat.ble (Nat.mul 2 x) y ||
         (step (e+1) x y && more (e+1) zz gg))
-
-theorem powers12_zero (k s p u : ℕ) (step : ℕ → ℕ → ℕ → Bool) (e z g : ℕ) :
-    powers12 k s p u step 0 e z g = true := rfl
 
 theorem powers12_succ (k s p u : ℕ) (step : ℕ → ℕ → ℕ → Bool) (fuel e z g : ℕ) :
     powers12 k s p u step (fuel+1) e z g =
@@ -953,210 +952,180 @@ private def part0 : List ℕ := [5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 4
 /- The large finite certificates are stored in PLift so each data declaration
 contains an actual proof. The later theorems use its down projection.
 The large Boolean tests still use decide +kernel. -/
-set_option maxRecDepth 10000 in
 private def cert0 : PLift (Atlas 4 431 part0) := ⟨by
   have h : part0 = (List.range' 4 427).filter primeFilter := by decide +kernel
   rw [h]
   exact atlasRange 4 427⟩
 
 private def part1 : List ℕ := [431, 433, 439, 443, 449, 457, 461, 463, 467, 479, 487, 491, 499, 503, 509, 521, 523, 541, 547, 557, 563, 569, 571, 577, 587, 593, 599, 601, 607, 613, 617, 619, 631, 641, 643, 647, 653, 659, 661, 673, 677, 683, 691, 701, 709, 719, 727, 733, 739, 743, 751, 757, 761, 769, 773, 787, 797, 809, 811, 821, 823, 827, 829, 839, 853, 857, 859, 863, 877, 881, 883, 887, 907, 911, 919, 929, 937, 941, 947, 953]
-set_option maxRecDepth 10000 in
 private def cert1 : PLift (Atlas 431 967 part1) := ⟨by
   have h : part1 = (List.range' 431 536).filter primeFilter := by decide +kernel
   rw [h]
   exact atlasRange 431 536⟩
 
 private def part2 : List ℕ := [967, 971, 977, 983, 991, 997, 1009, 1013, 1019, 1021, 1031, 1033, 1039, 1049, 1051, 1061, 1063, 1069, 1087, 1091, 1093, 1097, 1103, 1109, 1117, 1123, 1129, 1151, 1153, 1163, 1171, 1181, 1187, 1193, 1201, 1213, 1217, 1223, 1229, 1231, 1237, 1249, 1259, 1277, 1279, 1283, 1289, 1291, 1297, 1301, 1303, 1307, 1319, 1321, 1327, 1361, 1367, 1373, 1381, 1399, 1409, 1423, 1427, 1429, 1433, 1439, 1447, 1451, 1453, 1459, 1471, 1481, 1483, 1487, 1489, 1493, 1499, 1511, 1523, 1531]
-set_option maxRecDepth 10000 in
 private def cert2 : PLift (Atlas 967 1543 part2) := ⟨by
   have h : part2 = (List.range' 967 576).filter primeFilter := by decide +kernel
   rw [h]
   exact atlasRange 967 576⟩
 
 private def part3 : List ℕ := [1543, 1549, 1553, 1559, 1567, 1571, 1579, 1583, 1597, 1601, 1607, 1609, 1613, 1619, 1621, 1627, 1637, 1657, 1663, 1667, 1669, 1693, 1697, 1699, 1709, 1721, 1723, 1733, 1741, 1747, 1753, 1759, 1777, 1783, 1787, 1789, 1801, 1811, 1823, 1831, 1847, 1861, 1867, 1871, 1873, 1877, 1879, 1889, 1901, 1907, 1913, 1931, 1933, 1949, 1951, 1973, 1979, 1987, 1993, 1997, 1999, 2003, 2011, 2017, 2027, 2029, 2039, 2053, 2063, 2069, 2081, 2083, 2087, 2089, 2099, 2111, 2113, 2129, 2131, 2137]
-set_option maxRecDepth 10000 in
 private def cert3 : PLift (Atlas 1543 2141 part3) := ⟨by
   have h : part3 = (List.range' 1543 598).filter primeFilter := by decide +kernel
   rw [h]
   exact atlasRange 1543 598⟩
 
 private def part4 : List ℕ := [2141, 2143, 2153, 2161, 2179, 2203, 2207, 2213, 2221, 2237, 2239, 2243, 2251, 2267, 2269, 2273, 2281, 2287, 2293, 2297, 2309, 2311, 2333, 2339, 2341, 2347, 2351, 2357, 2371, 2377, 2381, 2383, 2389, 2393, 2399, 2411, 2417, 2423, 2437, 2441, 2447, 2459, 2467, 2473, 2477, 2503, 2521, 2531, 2539, 2543, 2549, 2551, 2557, 2579, 2591, 2593, 2609, 2617, 2621, 2633, 2647, 2657, 2659, 2663, 2671, 2677, 2683, 2687, 2689, 2693, 2699, 2707, 2711, 2713, 2719, 2729, 2731, 2741, 2749, 2753]
-set_option maxRecDepth 10000 in
 private def cert4 : PLift (Atlas 2141 2767 part4) := ⟨by
   have h : part4 = (List.range' 2141 626).filter primeFilter := by decide +kernel
   rw [h]
   exact atlasRange 2141 626⟩
 
 private def part5 : List ℕ := [2767, 2777, 2789, 2791, 2797, 2801, 2803, 2819, 2833, 2837, 2843, 2851, 2857, 2861, 2879, 2887, 2897, 2903, 2909, 2917, 2927, 2939, 2953, 2957, 2963, 2969, 2971, 2999, 3001, 3011, 3019, 3023, 3037, 3041, 3049, 3061, 3067, 3079, 3083, 3089, 3109, 3119, 3121, 3137, 3163, 3167, 3169, 3181, 3187, 3191, 3203, 3209, 3217, 3221, 3229, 3251, 3253, 3257, 3259, 3271, 3299, 3301, 3307, 3313, 3319, 3323, 3329, 3331, 3343, 3347, 3359, 3361, 3371, 3373, 3389, 3391, 3407, 3413, 3433, 3449]
-set_option maxRecDepth 10000 in
 private def cert5 : PLift (Atlas 2767 3457 part5) := ⟨by
   have h : part5 = (List.range' 2767 690).filter primeFilter := by decide +kernel
   rw [h]
   exact atlasRange 2767 690⟩
 
 private def part6 : List ℕ := [3457, 3461, 3463, 3467, 3469, 3491, 3499, 3511, 3517, 3527, 3529, 3533, 3539, 3541, 3547, 3557, 3559, 3571, 3581, 3583, 3593, 3607, 3613, 3617, 3623, 3631, 3637, 3643, 3659, 3671, 3673, 3677, 3691, 3697, 3701, 3709, 3719, 3727, 3733, 3739, 3761, 3767, 3769, 3779, 3793, 3797, 3803, 3821, 3823, 3833, 3847, 3851, 3853, 3863, 3877, 3881, 3889, 3907, 3911, 3917, 3919, 3923, 3929, 3931, 3943, 3947, 3967, 3989, 4001, 4003, 4007, 4013, 4019, 4021, 4027, 4049, 4051, 4057, 4073, 4079]
-set_option maxRecDepth 10000 in
 private def cert6 : PLift (Atlas 3457 4091 part6) := ⟨by
   have h : part6 = (List.range' 3457 634).filter primeFilter := by decide +kernel
   rw [h]
   exact atlasRange 3457 634⟩
 
 private def part7 : List ℕ := [4091, 4093, 4099, 4111, 4127, 4129, 4133, 4139, 4153, 4157, 4159, 4177, 4201, 4211, 4217, 4219, 4229, 4231, 4241, 4243, 4253, 4259, 4261, 4271, 4273, 4283, 4289, 4297, 4327, 4337, 4339, 4349, 4357, 4363, 4373, 4391, 4397, 4409, 4421, 4423, 4441, 4447, 4451, 4457, 4463, 4481, 4483, 4493, 4507, 4513, 4517, 4519, 4523, 4547, 4549, 4561, 4567, 4583, 4591, 4597, 4603, 4621, 4637, 4639, 4643, 4649, 4651, 4657, 4663, 4673, 4679, 4691, 4703, 4721, 4723, 4729, 4733, 4751, 4759, 4783]
-set_option maxRecDepth 10000 in
 private def cert7 : PLift (Atlas 4091 4787 part7) := ⟨by
   have h : part7 = (List.range' 4091 696).filter primeFilter := by decide +kernel
   rw [h]
   exact atlasRange 4091 696⟩
 
 private def part8 : List ℕ := [4787, 4789, 4793, 4799, 4801, 4813, 4817, 4831, 4861, 4871, 4877, 4889, 4903, 4909, 4919, 4931, 4933, 4937, 4943, 4951, 4957, 4967, 4969, 4973, 4987, 4993, 4999, 5003, 5009, 5011, 5021, 5023, 5039, 5051, 5059, 5077, 5081, 5087, 5099, 5101, 5107, 5113, 5119, 5147, 5153, 5167, 5171, 5179, 5189, 5197, 5209, 5227, 5231, 5233, 5237, 5261, 5273, 5279, 5281, 5297, 5303, 5309, 5323, 5333, 5347, 5351, 5381, 5387, 5393, 5399, 5407, 5413, 5417, 5419, 5431, 5437, 5441, 5443, 5449, 5471]
-set_option maxRecDepth 10000 in
 private def cert8 : PLift (Atlas 4787 5477 part8) := ⟨by
   have h : part8 = (List.range' 4787 690).filter primeFilter := by decide +kernel
   rw [h]
   exact atlasRange 4787 690⟩
 
 private def part9 : List ℕ := [5477, 5479, 5483, 5501, 5503, 5507, 5519, 5521, 5527, 5531, 5557, 5563, 5569, 5573, 5581, 5591, 5623, 5639, 5641, 5647, 5651, 5653, 5657, 5659, 5669, 5683, 5689, 5693, 5701, 5711, 5717, 5737, 5741, 5743, 5749, 5779, 5783, 5791, 5801, 5807, 5813, 5821, 5827, 5839, 5843, 5849, 5851, 5857, 5861, 5867, 5869, 5879, 5881, 5897, 5903, 5923, 5927, 5939, 5953, 5981, 5987, 6007, 6011, 6029, 6037, 6043, 6047, 6053, 6067, 6073, 6079, 6089, 6091, 6101, 6113, 6121, 6131, 6133, 6143, 6151]
-set_option maxRecDepth 10000 in
 private def cert9 : PLift (Atlas 5477 6163 part9) := ⟨by
   have h : part9 = (List.range' 5477 686).filter primeFilter := by decide +kernel
   rw [h]
   exact atlasRange 5477 686⟩
 
 private def part10 : List ℕ := [6163, 6173, 6197, 6199, 6203, 6211, 6217, 6221, 6229, 6247, 6257, 6263, 6269, 6271, 6277, 6287, 6299, 6301, 6311, 6317, 6323, 6329, 6337, 6343, 6353, 6359, 6361, 6367, 6373, 6379, 6389, 6397, 6421, 6427, 6449, 6451, 6469, 6473, 6481, 6491, 6521, 6529, 6547, 6551, 6553, 6563, 6569, 6571, 6577, 6581, 6599, 6607, 6619, 6637, 6653, 6659, 6661, 6673, 6679, 6689, 6691, 6701, 6703, 6709, 6719, 6733, 6737, 6761, 6763, 6779, 6781, 6791, 6793, 6803, 6823, 6827, 6829, 6833, 6841, 6857]
-set_option maxRecDepth 10000 in
 private def cert10 : PLift (Atlas 6163 6863 part10) := ⟨by
   have h : part10 = (List.range' 6163 700).filter primeFilter := by decide +kernel
   rw [h]
   exact atlasRange 6163 700⟩
 
 private def part11 : List ℕ := [6863, 6869, 6871, 6883, 6899, 6907, 6911, 6917, 6947, 6949, 6959, 6961, 6967, 6971, 6977, 6983, 6991, 6997, 7001, 7013, 7019, 7027, 7039, 7043, 7057, 7069, 7079, 7103, 7109, 7121, 7127, 7129, 7151, 7159, 7177, 7187, 7193, 7207, 7211, 7213, 7219, 7229, 7237, 7243, 7247, 7253, 7283, 7297, 7307, 7309, 7321, 7331, 7333, 7349, 7351, 7369, 7393, 7411, 7417, 7433, 7451, 7457, 7459, 7477, 7481, 7487, 7489, 7499, 7507, 7517, 7523, 7529, 7537, 7541, 7547, 7549, 7559, 7561, 7573, 7577]
-set_option maxRecDepth 10000 in
 private def cert11 : PLift (Atlas 6863 7583 part11) := ⟨by
   have h : part11 = (List.range' 6863 720).filter primeFilter := by decide +kernel
   rw [h]
   exact atlasRange 6863 720⟩
 
 private def part12 : List ℕ := [7583, 7589, 7591, 7603, 7607, 7621, 7639, 7643, 7649, 7669, 7673, 7681, 7687, 7691, 7699, 7703, 7717, 7723, 7727, 7741, 7753, 7757, 7759, 7789, 7793, 7817, 7823, 7829, 7841, 7853, 7867, 7873, 7877, 7879, 7883, 7901, 7907, 7919, 7927, 7933, 7937, 7949, 7951, 7963, 7993, 8009, 8011, 8017, 8039, 8053, 8059, 8069, 8081, 8087, 8089, 8093, 8101, 8111, 8117, 8123, 8147, 8161, 8167, 8171, 8179, 8191, 8209, 8219, 8221, 8231, 8233, 8237, 8243, 8263, 8269, 8273, 8287, 8291, 8293, 8297]
-set_option maxRecDepth 10000 in
 private def cert12 : PLift (Atlas 7583 8311 part12) := ⟨by
   have h : part12 = (List.range' 7583 728).filter primeFilter := by decide +kernel
   rw [h]
   exact atlasRange 7583 728⟩
 
 private def part13 : List ℕ := [8311, 8317, 8329, 8353, 8363, 8369, 8377, 8387, 8389, 8419, 8423, 8429, 8431, 8443, 8447, 8461, 8467, 8501, 8513, 8521, 8527, 8537, 8539, 8543, 8563, 8573, 8581, 8597, 8599, 8609, 8623, 8627, 8629, 8641, 8647, 8663, 8669, 8677, 8681, 8689, 8693, 8699, 8707, 8713, 8719, 8731, 8737, 8741, 8747, 8753, 8761, 8779, 8783, 8803, 8807, 8819, 8821, 8831, 8837, 8839, 8849, 8861, 8863, 8867, 8887, 8893, 8923, 8929, 8933, 8941, 8951, 8963, 8969, 8971, 8999, 9001, 9007, 9011, 9013, 9029]
-set_option maxRecDepth 10000 in
 private def cert13 : PLift (Atlas 8311 9041 part13) := ⟨by
   have h : part13 = (List.range' 8311 730).filter primeFilter := by decide +kernel
   rw [h]
   exact atlasRange 8311 730⟩
 
 private def part14 : List ℕ := [9041, 9043, 9049, 9059, 9067, 9091, 9103, 9109, 9127, 9133, 9137, 9151, 9157, 9161, 9173, 9181, 9187, 9199, 9203, 9209, 9221, 9227, 9239, 9241, 9257, 9277, 9281, 9283, 9293, 9311, 9319, 9323, 9337, 9341, 9343, 9349, 9371, 9377, 9391, 9397, 9403, 9413, 9419, 9421, 9431, 9433, 9437, 9439, 9461, 9463, 9467, 9473, 9479, 9491, 9497, 9511, 9521, 9533, 9539, 9547, 9551, 9587, 9601, 9613, 9619, 9623, 9629, 9631, 9643, 9649, 9661, 9677, 9679, 9689, 9697, 9719, 9721, 9733, 9739, 9743]
-set_option maxRecDepth 10000 in
 private def cert14 : PLift (Atlas 9041 9749 part14) := ⟨by
   have h : part14 = (List.range' 9041 708).filter primeFilter := by decide +kernel
   rw [h]
   exact atlasRange 9041 708⟩
 
 private def part15 : List ℕ := [9749, 9767, 9769, 9781, 9787, 9791, 9803, 9811, 9817, 9829, 9833, 9839, 9851, 9857, 9859, 9871, 9883, 9887, 9901, 9907, 9923, 9929, 9931, 9941, 9949, 9967, 9973, 10007, 10009, 10037, 10039, 10061, 10067, 10069, 10079, 10091, 10093, 10099, 10103, 10111, 10133, 10139, 10141, 10151, 10159, 10163, 10169, 10177, 10181, 10193, 10211, 10223, 10243, 10247, 10253, 10259, 10267, 10271, 10273, 10289, 10301, 10303, 10313, 10321, 10331, 10333, 10337, 10343, 10357, 10369, 10391, 10399, 10427, 10429, 10433, 10453, 10457, 10459, 10463, 10477]
-set_option maxRecDepth 10000 in
 private def cert15 : PLift (Atlas 9749 10487 part15) := ⟨by
   have h : part15 = (List.range' 9749 738).filter primeFilter := by decide +kernel
   rw [h]
   exact atlasRange 9749 738⟩
 
 private def part16 : List ℕ := [10487, 10499, 10501, 10513, 10529, 10531, 10559, 10567, 10589, 10597, 10601, 10607, 10613, 10627, 10631, 10639, 10651, 10657, 10663, 10667, 10687, 10691, 10709, 10711, 10723, 10729, 10733, 10739, 10753, 10771, 10781, 10789, 10799, 10831, 10837, 10847, 10853, 10859, 10861, 10867, 10883, 10889, 10891, 10903, 10909, 10937, 10939, 10949, 10957, 10973, 10979, 10987, 10993, 11003, 11027, 11047, 11057, 11059, 11069, 11071, 11083, 11087, 11093, 11113, 11117, 11119, 11131, 11149, 11159, 11161, 11171, 11173, 11177, 11197, 11213, 11239, 11243, 11251, 11257, 11261]
-set_option maxRecDepth 10000 in
 private def cert16 : PLift (Atlas 10487 11273 part16) := ⟨by
   have h : part16 = (List.range' 10487 786).filter primeFilter := by decide +kernel
   rw [h]
   exact atlasRange 10487 786⟩
 
 private def part17 : List ℕ := [11273, 11279, 11287, 11299, 11311, 11317, 11321, 11329, 11351, 11353, 11369, 11383, 11393, 11399, 11411, 11423, 11437, 11443, 11447, 11467, 11471, 11483, 11489, 11491, 11497, 11503, 11519, 11527, 11549, 11551, 11579, 11587, 11593, 11597, 11617, 11621, 11633, 11657, 11677, 11681, 11689, 11699, 11701, 11717, 11719, 11731, 11743, 11777, 11779, 11783, 11789, 11801, 11807, 11813, 11821, 11827, 11831, 11833, 11839, 11863, 11867, 11887, 11897, 11903, 11909, 11923, 11927, 11933, 11939, 11941, 11953, 11959, 11969, 11971, 11981, 11987, 12007, 12011, 12037, 12041]
-set_option maxRecDepth 10000 in
 private def cert17 : PLift (Atlas 11273 12043 part17) := ⟨by
   have h : part17 = (List.range' 11273 770).filter primeFilter := by decide +kernel
   rw [h]
   exact atlasRange 11273 770⟩
 
 private def part18 : List ℕ := [12043, 12049, 12071, 12073, 12097, 12101, 12107, 12109, 12113, 12119, 12143, 12149, 12157, 12161, 12163, 12197, 12203, 12211, 12227, 12239, 12241, 12251, 12253, 12263, 12269, 12277, 12281, 12289, 12301, 12323, 12329, 12343, 12347, 12373, 12377, 12379, 12391, 12401, 12409, 12413, 12421, 12433, 12437, 12451, 12457, 12473, 12479, 12487, 12491, 12497, 12503, 12511, 12517, 12527, 12539, 12541, 12547, 12553, 12569, 12577, 12583, 12589, 12601, 12611, 12613, 12619, 12637, 12641, 12647, 12653, 12659, 12671, 12689, 12697, 12703, 12713, 12721, 12739, 12743, 12757]
-set_option maxRecDepth 10000 in
 private def cert18 : PLift (Atlas 12043 12763 part18) := ⟨by
   have h : part18 = (List.range' 12043 720).filter primeFilter := by decide +kernel
   rw [h]
   exact atlasRange 12043 720⟩
 
 private def part19 : List ℕ := [12763, 12781, 12791, 12799, 12809, 12821, 12823, 12829, 12841, 12853, 12889, 12893, 12899, 12907, 12911, 12917, 12919, 12923, 12941, 12953, 12959, 12967, 12973, 12979, 12983, 13001, 13003, 13007, 13009, 13033, 13037, 13043, 13049, 13063, 13093, 13099, 13103, 13109, 13121, 13127, 13147, 13151, 13159, 13163, 13171, 13177, 13183, 13187, 13217, 13219, 13229, 13241, 13249, 13259, 13267, 13291, 13297, 13309, 13313, 13327, 13331, 13337, 13339, 13367, 13381, 13397, 13399, 13411, 13417, 13421, 13441, 13451, 13457, 13463, 13469, 13477, 13487, 13499, 13513, 13523]
-set_option maxRecDepth 10000 in
 private def cert19 : PLift (Atlas 12763 13537 part19) := ⟨by
   have h : part19 = (List.range' 12763 774).filter primeFilter := by decide +kernel
   rw [h]
   exact atlasRange 12763 774⟩
 
 private def part20 : List ℕ := [13537, 13553, 13567, 13577, 13591, 13597, 13613, 13619, 13627, 13633, 13649, 13669, 13679, 13681, 13687, 13691, 13693, 13697, 13709, 13711, 13721, 13723, 13729, 13751, 13757, 13759, 13763, 13781, 13789, 13799, 13807, 13829, 13831, 13841, 13859, 13873, 13877, 13879, 13883, 13901, 13903, 13907, 13913, 13921, 13931, 13933, 13963, 13967, 13997, 13999, 14009, 14011, 14029, 14033, 14051, 14057, 14071, 14081, 14083, 14087, 14107, 14143, 14149, 14153, 14159, 14173, 14177, 14197, 14207, 14221, 14243, 14249, 14251, 14281, 14293, 14303, 14321, 14323, 14327, 14341]
-set_option maxRecDepth 10000 in
 private def cert20 : PLift (Atlas 13537 14347 part20) := ⟨by
   have h : part20 = (List.range' 13537 810).filter primeFilter := by decide +kernel
   rw [h]
   exact atlasRange 13537 810⟩
 
 private def part21 : List ℕ := [14347, 14369, 14387, 14389, 14401, 14407, 14411, 14419, 14423, 14431, 14437, 14447, 14449, 14461, 14479, 14489, 14503, 14519, 14533, 14537, 14543, 14549, 14551, 14557, 14561, 14563, 14591, 14593, 14621, 14627, 14629, 14633, 14639, 14653, 14657, 14669, 14683, 14699, 14713, 14717, 14723, 14731, 14737, 14741, 14747, 14753, 14759, 14767, 14771, 14779, 14783, 14797, 14813, 14821, 14827, 14831, 14843, 14851, 14867, 14869, 14879, 14887, 14891, 14897, 14923, 14929, 14939, 14947, 14951, 14957, 14969, 14983, 15013, 15017, 15031, 15053, 15061, 15073, 15077, 15083]
-set_option maxRecDepth 10000 in
 private def cert21 : PLift (Atlas 14347 15091 part21) := ⟨by
   have h : part21 = (List.range' 14347 744).filter primeFilter := by decide +kernel
   rw [h]
   exact atlasRange 14347 744⟩
 
 private def part22 : List ℕ := [15091, 15101, 15107, 15121, 15131, 15137, 15139, 15149, 15161, 15173, 15187, 15193, 15199, 15217, 15227, 15233, 15241, 15259, 15263, 15269, 15271, 15277, 15287, 15289, 15299, 15307, 15313, 15319, 15329, 15331, 15349, 15359, 15361, 15373, 15377, 15383, 15391, 15401, 15413, 15427, 15439, 15443, 15451, 15461, 15467, 15473, 15493, 15497, 15511, 15527, 15541, 15551, 15559, 15569, 15581, 15583, 15601, 15607, 15619, 15629, 15641, 15643, 15647, 15649, 15661, 15667, 15671, 15679, 15683, 15727, 15731, 15733, 15737, 15739, 15749, 15761, 15767, 15773, 15787, 15791]
-set_option maxRecDepth 10000 in
 private def cert22 : PLift (Atlas 15091 15797 part22) := ⟨by
   have h : part22 = (List.range' 15091 706).filter primeFilter := by decide +kernel
   rw [h]
   exact atlasRange 15091 706⟩
 
 private def part23 : List ℕ := [15797, 15803, 15809, 15817, 15823, 15859, 15877, 15881, 15887, 15889, 15901, 15907, 15913, 15919, 15923, 15937, 15959, 15971, 15973, 15991, 16001, 16007, 16033, 16057, 16061, 16063, 16067, 16069, 16073, 16087, 16091, 16097, 16103, 16111, 16127, 16139, 16141, 16183, 16187, 16189, 16193, 16217, 16223, 16229, 16231, 16249, 16253, 16267, 16273, 16301, 16319, 16333, 16339, 16349, 16361, 16363, 16369, 16381, 16411, 16417, 16421, 16427, 16433, 16447, 16451, 16453, 16477, 16481, 16487, 16493, 16519, 16529, 16547, 16553, 16561, 16567, 16573, 16603, 16607, 16619]
-set_option maxRecDepth 10000 in
 private def cert23 : PLift (Atlas 15797 16631 part23) := ⟨by
   have h : part23 = (List.range' 15797 834).filter primeFilter := by decide +kernel
   rw [h]
   exact atlasRange 15797 834⟩
 
 private def part24 : List ℕ := [16631, 16633, 16649, 16651, 16657, 16661, 16673, 16691, 16693, 16699, 16703, 16729, 16741, 16747, 16759, 16763, 16787, 16811, 16823, 16829, 16831, 16843, 16871, 16879, 16883, 16889, 16901, 16903, 16921, 16927, 16931, 16937, 16943, 16963, 16979, 16981, 16987, 16993, 17011, 17021, 17027, 17029, 17033, 17041, 17047, 17053, 17077, 17093, 17099, 17107, 17117, 17123, 17137, 17159, 17167, 17183, 17189, 17191, 17203, 17207, 17209, 17231, 17239, 17257, 17291, 17293, 17299, 17317, 17321, 17327, 17333, 17341, 17351, 17359, 17377, 17383, 17387, 17389, 17393, 17401]
-set_option maxRecDepth 10000 in
 private def cert24 : PLift (Atlas 16631 17417 part24) := ⟨by
   have h : part24 = (List.range' 16631 786).filter primeFilter := by decide +kernel
   rw [h]
   exact atlasRange 16631 786⟩
 
 private def part25 : List ℕ := [17417, 17419, 17431, 17443, 17449, 17467, 17471, 17477, 17483, 17489, 17491, 17497, 17509, 17519, 17539, 17551, 17569, 17573, 17579, 17581, 17597, 17599, 17609, 17623, 17627, 17657, 17659, 17669, 17681, 17683, 17707, 17713, 17729, 17737, 17747, 17749, 17761, 17783, 17789, 17791, 17807, 17827, 17837, 17839, 17851, 17863, 17881, 17891, 17903, 17909, 17911, 17921, 17923, 17929, 17939, 17957, 17959, 17971, 17977, 17981, 17987, 17989, 18013, 18041, 18043, 18047, 18049, 18059, 18061, 18077, 18089, 18097, 18119, 18121, 18127, 18131, 18133, 18143, 18149, 18169]
-set_option maxRecDepth 10000 in
 private def cert25 : PLift (Atlas 17417 18181 part25) := ⟨by
   have h : part25 = (List.range' 17417 764).filter primeFilter := by decide +kernel
   rw [h]
   exact atlasRange 17417 764⟩
 
 private def part26 : List ℕ := [18181, 18191, 18199, 18211, 18217, 18223, 18229, 18233, 18251, 18253, 18257, 18269, 18287, 18289, 18301, 18307, 18311, 18313, 18329, 18341, 18353, 18367, 18371, 18379, 18397, 18401, 18413, 18427, 18433, 18439, 18443, 18451, 18457, 18461, 18481, 18493, 18503, 18517, 18521, 18523, 18539, 18541, 18553, 18583, 18587, 18593, 18617, 18637, 18661, 18671, 18679, 18691, 18701, 18713, 18719, 18731, 18743, 18749, 18757, 18773, 18787, 18793, 18797, 18803, 18839, 18859, 18869, 18899, 18911, 18913, 18917, 18919, 18947, 18959, 18973, 18979, 19001, 19009, 19013, 19031]
-set_option maxRecDepth 10000 in
 private def cert26 : PLift (Atlas 18181 19037 part26) := ⟨by
   have h : part26 = (List.range' 18181 856).filter primeFilter := by decide +kernel
   rw [h]
   exact atlasRange 18181 856⟩
 
 private def part27 : List ℕ := [19037, 19051, 19069, 19073, 19079, 19081, 19087, 19121, 19139, 19141, 19157, 19163, 19181, 19183, 19207, 19211, 19213, 19219, 19231, 19237, 19249, 19259, 19267, 19273, 19289, 19301, 19309, 19319, 19333, 19373, 19379, 19381, 19387, 19391, 19403, 19417, 19421, 19423, 19427, 19429, 19433, 19441, 19447, 19457, 19463, 19469, 19471, 19477, 19483, 19489, 19501, 19507, 19531, 19541, 19543, 19553, 19559, 19571, 19577, 19583, 19597, 19603, 19609, 19661, 19681, 19687, 19697, 19699, 19709, 19717, 19727, 19739, 19751, 19753, 19759, 19763, 19777, 19793, 19801, 19813]
-set_option maxRecDepth 10000 in
 private def cert27 : PLift (Atlas 19037 19819 part27) := ⟨by
   have h : part27 = (List.range' 19037 782).filter primeFilter := by decide +kernel
   rw [h]
   exact atlasRange 19037 782⟩
 
 private def part28 : List ℕ := [19819, 19841, 19843, 19853, 19861, 19867, 19889, 19891, 19913, 19919, 19927, 19937, 19949, 19961, 19963, 19973, 19979, 19991, 19993, 19997]
-set_option maxRecDepth 10000 in
 private def cert28 : PLift (Atlas 19819 20000 part28) := ⟨by
   have h : part28 = (List.range' 19819 181).filter primeFilter := by decide +kernel
   rw [h]
   exact atlasRange 19819 181⟩
 
 def wide : List ℕ := (part0 ++ (part1 ++ (part2 ++ (part3 ++ (part4 ++ (part5 ++ (part6 ++ (part7 ++ (part8 ++ (part9 ++ (part10 ++ (part11 ++ (part12 ++ (part13 ++ (part14 ++ (part15 ++ (part16 ++ (part17 ++ (part18 ++ (part19 ++ (part20 ++ (part21 ++ (part22 ++ (part23 ++ (part24 ++ (part25 ++ (part26 ++ (part27 ++ part28))))))))))))))))))))))))))))
-set_option maxRecDepth 10000 in
 theorem wideAtlas : Atlas 4 20000 wide := (atlasJoin cert0.down (atlasJoin cert1.down (atlasJoin cert2.down (atlasJoin cert3.down (atlasJoin cert4.down (atlasJoin cert5.down (atlasJoin cert6.down (atlasJoin cert7.down (atlasJoin cert8.down (atlasJoin cert9.down (atlasJoin cert10.down (atlasJoin cert11.down (atlasJoin cert12.down (atlasJoin cert13.down (atlasJoin cert14.down (atlasJoin cert15.down (atlasJoin cert16.down (atlasJoin cert17.down (atlasJoin cert18.down (atlasJoin cert19.down (atlasJoin cert20.down (atlasJoin cert21.down (atlasJoin cert22.down (atlasJoin cert23.down (atlasJoin cert24.down (atlasJoin cert25.down (atlasJoin cert26.down (atlasJoin cert27.down cert28.down))))))))))))))))))))))))))))
 end OMA.WeirdEleven.Replay
 end
@@ -2437,64 +2406,44 @@ end
 section
 namespace OMA.WeirdTen.PairTab
 
-set_option maxRecDepth 20000 in
 def row_9_0 : PLift ((List.range 7).all (rowOK 9 0) = true) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 20000 in
 def row_9_1 : PLift ((List.range 7).all (rowOK 9 1) = true) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 20000 in
 def row_9_2 : PLift ((List.range 7).all (rowOK 9 2) = true) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 20000 in
 def row_9_3 : PLift ((List.range 7).all (rowOK 9 3) = true) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 20000 in
 def row_9_4 : PLift ((List.range 7).all (rowOK 9 4) = true) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 20000 in
 def row_9_5 : PLift ((List.range 7).all (rowOK 9 5) = true) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 20000 in
 def row_9_6 : PLift ((List.range 7).all (rowOK 9 6) = true) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 20000 in
 def row_9_7 : PLift ((List.range 7).all (rowOK 9 7) = true) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 20000 in
 def row_9_8 : PLift ((List.range 7).all (rowOK 9 8) = true) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 20000 in
 def row_9_9 : PLift ((List.range 7).all (rowOK 9 9) = true) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 20000 in
 def row_16_0 : PLift ((List.range 7).all (rowOK 16 0) = true) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 20000 in
 def row_16_1 : PLift ((List.range 7).all (rowOK 16 1) = true) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 20000 in
 def row_16_2 : PLift ((List.range 7).all (rowOK 16 2) = true) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 20000 in
 def row_16_3 : PLift ((List.range 7).all (rowOK 16 3) = true) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 20000 in
 def row_16_4 : PLift ((List.range 7).all (rowOK 16 4) = true) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 20000 in
 def row_16_5 : PLift ((List.range 7).all (rowOK 16 5) = true) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 20000 in
 def row_16_6 : PLift ((List.range 7).all (rowOK 16 6) = true) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 20000 in
 def row_16_7 : PLift ((List.range 7).all (rowOK 16 7) = true) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 20000 in
 def row_16_8 : PLift ((List.range 7).all (rowOK 16 8) = true) := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 20000 in
 def row_16_9 : PLift ((List.range 7).all (rowOK 16 9) = true) := ⟨by decide +kernel⟩
 
 end OMA.WeirdTen.PairTab
@@ -2879,7 +2828,6 @@ theorem check_sound {b W : ℕ} (wheel : ∀ q : ℕ, 2 ≤ q → q ≤ b → ¬
 /-- Packed product of all primes through 4093. -/
 def product4093 : ℕ := 0x4fe43c99ab1d4b82fb62181608cdf254da35e2509ca1ed2c61a2bc632b4ab01e7665bdc31494e92728925dd7211e8f94b33cf972e2da39b982cb3198b48b74f444d48c40a4286b87bea0b342dd5b00cfd3fe713196fe1a8ef91bfdb256567e83d0f5e4ef8f6f9ff93a21acff3cb617353bc083f1ab635e8507d26ee4308e43ea5d24dde0b1c0b54c1ae384925f2bc1b4283dd5a1d6818e43ed2055fb92d7615f7aeeeb20453336aede273f9dbc43147355bed9561b3167d47f61365a5992721e1c3cd5e6b1b79446b05bc870771d736d4107df5b51059b9a3bff8319130832b54f6820037de9ea7b9cf653b6d1c0d9a37e82d299f2b2116364710c914889f6c5c434731116567cef6d762085c1ce7e7f208db9f843b93d4478594a76af1793d223c27d0702cd452d627568648bad61b1ef7ec587d8ee97c3ad83eef04dd264c0ea1dad1adea22ae802a68734da7e4a1312de6e133630b46620919769a561060cc0caedfd396a9ade2550c1603d29840d68d64c2926fe0d7d245f1819f8ec09ed98e718eb0c68415bd6dbcceb2ae3a354611db9601f72512100a679c9baadc7e2ef50684dae00f67df611174a37f0e0d4ab9828a78c8e5d7a07fd94fd92813231964f0475240b9a774bf08d679d0ff0f27ba0923366a8e3d56f04134f2f87b6acb0e79f4806136de2f7443a0a3d2f3a4716ec861f62dcfc63f58a181987d26ec1c05015a9223b822688cd18e8934197b55f94bd3fbbf956d93c74cb54193fa4235492be0371bac7c60c03b2d3ab16fac739a8b664739ac4334684779568f7ba8358664e5012ef9447d20db63182edebe75ec48aa62444146a198b25836d74d954225debb8bde3fd1fc702db92d856c497cf39a316cdb72d61f205a8eeffbbf4e1c08e4fdc500a6931ff93603bdb5302749b6faa6674a337c963c027a1af07146ea2a7db8fb555d5fc9a6c63def4697757c11e623c79733d1a9e1ed585af2fe3667580230c2bfdb9bb81938dbf0a7cbf93ef619c08baa76
 
-set_option maxRecDepth 12000 in
 private theorem product4093_checks : covers product4093 4092 = true := by decide +kernel
 
 private theorem product4093_spec : ∀ q : ℕ, 2 ≤ q → q ≤ 4093 → ¬q.Coprime product4093 :=
@@ -2904,9 +2852,9 @@ namespace OMA.WeirdTen
 private def initialOddPrimes (k : ℕ) : Finset ℕ :=
   (range (k+1)).filter fun p => p.Prime ∧ p % 2 = 1
 
-private theorem primorial_floor {k : ℕ} (hk : 0 < k) (t : Finset ℕ)
+private theorem primorial_floor {k : ℕ} (t : Finset ℕ)
     (h : ∀ p ∈ t, p.Prime ∧ p % 2 = 1)
-    (hc : (initialOddPrimes k).card ≤ t.card) :
+    (hc : (initialOddPrimes k).card ≤ t.card) (hk : 0 < k := by decide) :
     (initialOddPrimes k).prod id ≤ t.prod id := by
   let s := initialOddPrimes k
   have small : ∀ p ∈ s \ t, p ≤ k := by
@@ -2970,10 +2918,10 @@ theorem two_single_factors {n : ℕ} (hn : n < 10^21) (ho : Odd n)
       rcases mem_insert.mp hp with rfl | hp
       · exact hq
       · exact hF p hp
-    have h10 := primorial_floor (k := 31) (by decide) (insert q t)
+    have h10 := primorial_floor (k := 31) (insert q t)
       (ext t (fun p hp => elig p (mem_filter.mp hp).1))
       (by rw [card_insert_of_notMem hmt, show (initialOddPrimes 31).card = 10 by decide]; omega)
-    have h11 := primorial_floor (k := 37) (by decide) (insert q n.primeFactors)
+    have h11 := primorial_floor (k := 37) (insert q n.primeFactors)
       (ext n.primeFactors elig) (by rw [card_insert_of_notMem hmiss, hc]; decide)
     rw [prod_insert hmt] at h10
     rw [prod_insert hmiss] at h11
@@ -2990,7 +2938,7 @@ theorem two_single_factors {n : ℕ} (hn : n < 10^21) (ho : Odd n)
   have d105 : 15*7 ∣ n := (by decide : Nat.Coprime 15 7).mul_dvd_of_dvd_of_dvd d15 (hd 7 (by decide) (by decide))
   have d1155 : 105*11 ∣ n := (by decide : Nat.Coprime 105 11).mul_dvd_of_dvd_of_dvd d105 (hd 11 (by decide) (by decide))
   have d15015 : 1155*13 ∣ n := (by decide : Nat.Coprime 1155 13).mul_dvd_of_dvd_of_dvd d1155 (hd 13 (by decide) (by decide))
-  have h11 := primorial_floor (k := 31) (by decide) n.primeFactors elig (by rw [hc]; decide)
+  have h11 := primorial_floor (k := 31) n.primeFactors elig (by rw [hc]; decide)
   have prodpos : 0 < t.prod id := Finset.prod_pos (fun p hp => (elig p (mem_filter.mp hp).1).1.pos)
   have hn' := (Nat.le_mul_of_pos_right (n.primeFactors.prod id) prodpos).trans hpows
   have floor : 15015 < (initialOddPrimes 31).prod id := by decide +kernel
@@ -3426,32 +3374,6 @@ theorem slot_prod_upper {ss : List Slot} {xs : Coordinates}
     refine mul_le_mul (slot_index_le h₁) ih ?_ ((index_nonneg _ _).trans (slot_index_le h₁))
     exact coordinate_prod_nonneg _
 
-theorem tailUpper_nonneg {p : ℕ} (hp : 1 < p) (r : ℕ) : 0 ≤ tailUpper p r := by
-  induction r generalizing p with
-  | zero => simp [tailUpper]
-  | succ r ih => exact mul_nonneg (limitingIndex_nonneg hp) (ih (by omega))
-
-theorem tailUpper_antitone {p q : ℕ} (hp : 1 < p) (hpq : p ≤ q) (r : ℕ) :
-    tailUpper q r ≤ tailUpper p r := by
-  induction r generalizing p q with
-  | zero => simp [tailUpper]
-  | succ r ih =>
-    exact mul_le_mul (limitingIndex_antitone hp hpq) (ih (by omega) (by omega))
-      (tailUpper_nonneg (show 1 < q + 2 by omega) r) (limitingIndex_nonneg hp)
-
-theorem tail_prod_upper {p : ℕ} {xs : Coordinates} (hp : 1 < p) (h : TailFits p xs) :
-    (xs.map fun x => index x.1 x.2).prod ≤ tailUpper p xs.length := by
-  induction xs generalizing p with
-  | nil => simp [tailUpper]
-  | cons x xs ih =>
-    rcases x with ⟨q, e⟩
-    obtain ⟨hpq, _, hq, _, _, ht⟩ := h
-    simp only [List.map_cons, List.prod_cons, List.length_cons, tailUpper]
-    exact mul_le_mul ((index_le_limitingIndex hq.one_lt).trans (limitingIndex_antitone hp hpq))
-      ((ih (show 1 < q + 2 by omega) ht).trans
-        (tailUpper_antitone (show 1 < p + 2 by omega) (by omega) xs.length))
-      (coordinate_prod_nonneg xs) (limitingIndex_nonneg hp)
-
 theorem tailFits_of_sorted {xs : Coordinates} {p : ℕ}
     (hp : 2 < p)
     (hlo : ∀ x ∈ xs, p ≤ x.1)
@@ -3618,15 +3540,6 @@ theorem slot_upper_eq {ss : List Slot} (h : ∀ s ∈ ss, 1 < s.prime) :
     simp only [List.map_cons, List.prod_cons, Nat.cast_mul]
     rw [s.upper_eq (h s (by simp)), ih (fun t ht => h t (by simp [ht])), div_mul_div_comm]
 
-theorem tailUpper_eq {p : ℕ} (hp : 1 < p) (r : ℕ) :
-    tailUpper p r = (tailNum p r : ℚ) / (tailDen p r : ℚ) := by
-  induction r generalizing p with
-  | zero => simp [tailUpper, tailNum, tailDen]
-  | succ r ih =>
-    simp only [tailUpper, tailNum, tailDen, Nat.cast_mul, limitingIndex]
-    rw [ih (by omega), div_mul_div_comm, Nat.cast_sub (show 1 ≤ p by omega)]
-    simp
-
 theorem Slot.upperDen_pos (s : Slot) (hp : 1 < s.prime) : 0 < s.upperDen := by
   unfold Slot.upperDen
   split
@@ -3639,38 +3552,6 @@ theorem slot_den_pos {ss : List Slot} (h : ∀ s ∈ ss, 1 < s.prime) :
   | nil => decide
   | cons s ss ih =>
     exact Nat.mul_pos (s.upperDen_pos (h s (by simp))) (ih (fun t ht => h t (by simp [ht])))
-
-theorem tail_den_pos {p : ℕ} (hp : 1 < p) (r : ℕ) : 0 < tailDen p r := by
-  induction r generalizing p with
-  | zero => simp [tailDen]
-  | succ r ih => exact Nat.mul_pos (by omega) (ih (by omega))
-
-theorem close_of_upper_le_two {b : Box} (hnext : 1 < b.next) (hbound : b.upper ≤ 2) :
-    b.Closed := by
-  intro xs ys ⟨hxs, hys, hylen⟩ hvalid hw _
-  have hprod :
-      ((xs ++ ys).map fun x => index x.1 x.2).prod ≤ b.upper := by
-    rw [List.map_append, List.prod_append, Box.upper, ← hylen]
-    have h := slot_prod_upper hxs
-    exact mul_le_mul h (tail_prod_upper hnext hys) (coordinate_prod_nonneg _)
-      ((coordinate_prod_nonneg _).trans h)
-  rw [coordinate_index_eq, divisorSum_eq hvalid, ← Nat.abundancyIndex] at hprod
-  exact (Nat.abundant_iff_two_lt_abundancyIndex.mp hw.1).not_ge (hprod.trans hbound)
-
-theorem close_of_upperNum_le {b : Box} (hnext : 1 < b.next)
-    (hbound : b.upperNum ≤ 2 * b.upperDen) : b.Closed := by
-  intro xs ys hmatch hcoord hw hprim
-  have hslot (s : Slot) (hs : s ∈ b.slots) : 1 < s.prime := by
-    obtain ⟨x, _, hfit⟩ := exists_fit_of_mem hmatch.1 hs
-    rw [hfit.2.1]
-    exact hfit.1.one_lt
-  have hden : 0 < b.upperDen := Nat.mul_pos (slot_den_pos hslot) (tail_den_pos hnext _)
-  have h : b.upper ≤ 2 := by
-    rw [Box.upper, slot_upper_eq hslot, tailUpper_eq hnext, div_mul_div_comm, ← Nat.cast_mul, ← Nat.cast_mul]
-    change (b.upperNum : ℚ) / (b.upperDen : ℚ) ≤ 2
-    rw [div_le_iff₀ (by exact_mod_cast hden)]
-    exact_mod_cast hbound
-  exact close_of_upper_le_two hnext h xs ys hmatch hcoord hw hprim
 
 theorem primeCoordinates_left {xs ys : Coordinates} (h : PrimeCoordinates (xs ++ ys)) :
     PrimeCoordinates xs :=
@@ -3719,42 +3600,6 @@ theorem forall₂_slot_split {ss : List Slot} {xs : Coordinates} {i : ℕ} {s : 
       rcases ih hi with h | h
       · exact Or.inl (.cons hfit h)
       · exact Or.inr (.cons hfit h)
-
-theorem close_split_slot {b : Box} {i : ℕ} {s : Slot}
-    (hi : b.slots[i]? = some s) (hf : s.fixed = false)
-    (h₁ : ({b with slots := b.slots.set i {s with fixed := true}} : Box).Closed)
-    (h₂ : ({b with slots := b.slots.set i {s with exponent := s.exponent + 1}} : Box).Closed) :
-    b.Closed := by
-  intro xs ys ⟨hf₂, ht, hr⟩ hp hw hprim
-  rcases forall₂_slot_split hf₂ hi hf with h | h
-  · exact h₁ xs ys ⟨h, ht, hr⟩ hp hw hprim
-  · exact h₂ xs ys ⟨h, ht, hr⟩ hp hw hprim
-
-theorem close_split_next {ss : List Slot} {p r : ℕ} (hodd : Odd p)
-    (hskip : (⟨ss, p + 2, r + 1⟩ : Box).Closed)
-    (htake : p.Prime → (⟨ss ++ [⟨p, 1, false⟩], p + 2, r⟩ : Box).Closed) :
-    (⟨ss, p, r + 1⟩ : Box).Closed := by
-  intro xs ys ⟨hx, hy, hlen⟩ hcoord hw hprim
-  cases ys with
-  | nil => simp at hlen
-  | cons y ys =>
-    obtain ⟨q, e⟩ := y
-    obtain ⟨hpq, hqlo, hq, hqodd, he, ht⟩ := hy
-    change p ≤ q at hpq
-    by_cases heq : q = p
-    · subst q
-      have hfit : Slot.Fits ⟨p, 1, false⟩ (p, e) :=
-        ⟨hq, rfl, he, by simp⟩
-      have eq : xs ++ (p, e) :: ys = (xs ++ [(p, e)]) ++ ys := by
-        simp [List.append_assoc]
-      rw [eq] at hcoord hw hprim
-      exact htake hq (xs ++ [(p, e)]) ys
-        ⟨List.rel_append hx (.cons hfit .nil), ht, by simpa using hlen⟩ hcoord hw hprim
-    · have hlt : p + 2 ≤ q := by
-        obtain ⟨a, ha⟩ := hodd
-        obtain ⟨b, hb⟩ := hqodd
-        omega
-      exact hskip xs ((q, e) :: ys) ⟨hx, ⟨hlt, hqlo, hq, hqodd, he, ht⟩, hlen⟩ hcoord hw hprim
 
 theorem number_gt_one_of_tail {p : ℕ} {ys : Coordinates} (h : TailFits p ys)
     (hne : ys ≠ []) : 1 < number ys := by
@@ -3857,13 +3702,6 @@ theorem primeCoordinates_prod {n : ℕ} (hn : n ≠ 0) :
   rw [primeCoordinates_prod_map]
   exact (Nat.prod_primeFactors_pow_factorization hn).symm
 
-theorem primeCoordinates_sigma {n : ℕ} (hn : n ≠ 0) :
-    ((primeCoordinates n).map (fun x => ∑ i ∈ Finset.range (x.2 + 1), x.1 ^ i)).prod =
-      ArithmeticFunction.sigma 1 n := by
-  rw [primeCoordinates_prod_map,
-    ArithmeticFunction.sigma_eq_prod_primeFactors_sum_range_factorization_pow_mul hn]
-  simp
-
 /-- A nonzero natural number has an exact increasing coordinate list for its
 prime powers and divisor sum. When the number is odd, so is every row prime. -/
 
@@ -3887,82 +3725,13 @@ theorem primeCoordinates_three {n : ℕ} (hodd : Odd n) (hthree : 3 ∣ n) :
     obtain ⟨p, hp, rfl⟩ := List.mem_map.mp hx
     exact htail p ((Finset.mem_sort (· ≤ ·)).mp hp)
 
-def tailMinimum : ℕ → ℕ → ℕ
-  | _, 0 => 1
-  | p, r + 1 => p * tailMinimum (p + 2) r
-
-theorem tailMinimum_mono {p q : ℕ} (hpq : p ≤ q) (r : ℕ) :
-    tailMinimum p r ≤ tailMinimum q r := by
-  induction r generalizing p q with
-  | zero => simp [tailMinimum]
-  | succ r ih => exact Nat.mul_le_mul hpq (ih (by omega))
-
-theorem tailMinimum_le_number {ys : Coordinates} {p : ℕ} (h : TailFits p ys) :
-    tailMinimum p ys.length ≤ number ys := by
-  induction ys generalizing p with
-  | nil => simp [tailMinimum, number]
-  | cons y ys ih =>
-    obtain ⟨q, e⟩ := y
-    obtain ⟨hpq, _, hprime, _, he, ht⟩ := h
-    rw [number_cons]
-    simp only [List.length_cons, tailMinimum]
-    refine Nat.mul_le_mul (hpq.trans ?_) ?_
-    · simpa using (Nat.pow_le_pow_right hprime.pos (show 1 ≤ e by omega))
-    · exact (tailMinimum_mono (show p + 2 ≤ q + 2 by omega) _).trans (ih ht)
-
 def Box.ClosedBelow (b : Box) (B : ℕ) : Prop :=
   ∀ xs ys, b.Matches xs ys → PrimeCoordinates (xs ++ ys) →
     number (xs ++ ys) < B → (number (xs ++ ys)).Weird →
     (∀ d ∈ (number (xs ++ ys)).properDivisors, d.Deficient) → False
 
-theorem closeBelow_of_minimum_ge {b : Box} {B : ℕ}
-    (hB : B ≤ number b.minimum * tailMinimum b.next b.remaining) :
-    b.ClosedBelow B := by
-  intro xs ys ⟨hf, ht, hy⟩ hcoord hlt hw _
-  have hxpos : 0 < number xs := number_pos (primeCoordinates_left hcoord).1
-  have hx : number b.minimum ≤ number xs := Nat.le_of_dvd hxpos (minimum_dvd hf)
-  have hy' := tailMinimum_le_number ht
-  rw [hy] at hy'
-  rw [number_append] at hlt
-  exact hlt.not_ge (hB.trans (Nat.mul_le_mul hx hy'))
-
 theorem closedBelow_of_closed {b : Box} (h : b.Closed) (B : ℕ) : b.ClosedBelow B :=
   fun xs ys hm hv _ hw hp => h xs ys hm hv hw hp
-
-theorem closeBelow_split_slot {b : Box} {B i : ℕ} {s : Slot}
-    (hi : b.slots[i]? = some s) (hf : s.fixed = false)
-    (h₁ : ({b with slots := b.slots.set i {s with fixed := true}} : Box).ClosedBelow B)
-    (h₂ : ({b with slots := b.slots.set i {s with exponent := s.exponent + 1}} : Box).ClosedBelow B) :
-    b.ClosedBelow B := by
-  intro xs ys ⟨hf₂, ht, hr⟩ hp hlt hw hprim
-  rcases forall₂_slot_split hf₂ hi hf with h | h
-  · exact h₁ xs ys ⟨h, ht, hr⟩ hp hlt hw hprim
-  · exact h₂ xs ys ⟨h, ht, hr⟩ hp hlt hw hprim
-
-theorem closeBelow_split_next {ss : List Slot} {B p r : ℕ} (hodd : Odd p)
-    (hskip : (⟨ss, p + 2, r + 1⟩ : Box).ClosedBelow B)
-    (htake : p.Prime → (⟨ss ++ [⟨p, 1, false⟩], p + 2, r⟩ : Box).ClosedBelow B) :
-    (⟨ss, p, r + 1⟩ : Box).ClosedBelow B := by
-  intro xs ys ⟨hx, hy, hlen⟩ hcoord hlt hw hprim
-  cases ys with
-  | nil => simp at hlen
-  | cons y ys =>
-    obtain ⟨q, e⟩ := y
-    obtain ⟨hpq, hqlo, hq, hqodd, he, ht⟩ := hy
-    change p ≤ q at hpq
-    by_cases heq : q = p
-    · subst q
-      have hfit : Slot.Fits ⟨p, 1, false⟩ (p, e) := ⟨hq, rfl, he, by simp⟩
-      have eq : xs ++ (p, e) :: ys = (xs ++ [(p, e)]) ++ ys := by simp [List.append_assoc]
-      rw [eq] at hcoord hlt hw hprim
-      exact htake hq (xs ++ [(p, e)]) ys
-        ⟨List.rel_append hx (.cons hfit .nil), ht, by simpa using hlen⟩ hcoord hlt hw hprim
-    · have hqmin : p + 2 ≤ q := by
-        obtain ⟨a, ha⟩ := hodd
-        obtain ⟨b, hb⟩ := hqodd
-        omega
-      exact hskip xs ((q, e) :: ys) ⟨hx, ⟨hqmin, hqlo, hq, hqodd, he, ht⟩, hlen⟩
-        hcoord hlt hw hprim
 
 /-- A rank list specifies a lower bound for each initial prime coordinate.
 When fewer coordinates occur, the unused lower bounds have no effect. -/
@@ -4070,27 +3839,6 @@ theorem close_nondeficient_squarefree_prefix {ss : List Slot} {q next r : ℕ}
     divisorSum ((ss ++ [({ prime := q, exponent := 1, fixed := false } : Slot)]).map Slot.minimum)
   rw [List.map_append, number_append, divisorSum_append, ← Nat.mul_assoc]
   simpa [Slot.minimum, number, divisorSum, powerSum] using hnondef
-
-/-- A jump at a fixed size cutoff closes the skipped heads and the continuation. -/
-theorem closeBelow_jump_next {ss : List Slot} {B p stop r : ℕ}
-    (hskip : (⟨ss, stop, r + 1⟩ : Box).ClosedBelow B)
-    (htake : ∀ q, p ≤ q → q < stop → q.Prime → Odd q →
-      (⟨ss ++ [⟨q, 1, false⟩], q + 2, r⟩ : Box).ClosedBelow B) :
-    (⟨ss, p, r + 1⟩ : Box).ClosedBelow B := by
-  intro xs ys ⟨hx, hy, hlen⟩ hcoord hsize hw hprim
-  cases ys with
-  | nil => simp at hlen
-  | cons y ys =>
-    obtain ⟨q, e⟩ := y
-    obtain ⟨hpq, hqlo, hq, hqodd, he, ht⟩ := hy
-    by_cases hqcut : q < stop
-    · have hfit : Slot.Fits ⟨q, 1, false⟩ (q, e) := ⟨hq, rfl, he, by simp⟩
-      have hsplit : xs ++ (q, e) :: ys = (xs ++ [(q, e)]) ++ ys := by simp [List.append_assoc]
-      rw [hsplit] at hcoord hsize hw hprim
-      exact htake q hpq hqcut hq hqodd (xs ++ [(q, e)]) ys
-        ⟨List.rel_append hx (.cons hfit .nil), ht, by simpa using hlen⟩ hcoord hsize hw hprim
-    · exact hskip xs ((q, e) :: ys)
-        ⟨hx, ⟨Nat.le_of_not_gt hqcut, hqlo, hq, hqodd, he, ht⟩, hlen⟩ hcoord hsize hw hprim
 
 /-- Test against a product of smaller primes. False positives cost a branch
 but cannot lead to a prime being skipped. -/
@@ -4261,39 +4009,6 @@ def floorSlot (p : ℕ) : Slot := ⟨p, 1, false⟩
 def exponentCapSlot (R : ℕ) (s : Slot) : ℕ × ℕ :=
   (s.prime, if s.fixed then s.exponent else s.exponent + Nat.log s.prime R)
 
-/-- Keep fixed exponents and cap each open exponent by the integer logarithm
-of the leftover size budget. Fresh slots use the ranked prime floors. -/
-def exponentCapCoordinates (B : ℕ) (b : Box) : Coordinates :=
-  ((b.slots ++ (tailPrimeFloor b.next b.remaining).map floorSlot).map
-    (exponentCapSlot (exponentBudget B b)))
-
-theorem index_succ_of_pos {p e : ℕ} (hp : 0 < p) :
-    index p (e + 1) = index p e + 1 / (p : ℚ) ^ (e + 1) := by
-  have hsum : powerSum p (e + 1) = p * powerSum p e + 1 := by
-    simp only [powerSum_eq_sum]
-    exact geom_sum_succ
-  have hp0 : (p : ℚ) ≠ 0 := by exact_mod_cast hp.ne'
-  unfold index
-  rw [hsum, Nat.cast_add, Nat.cast_mul, Nat.cast_one, add_div, pow_succ',
-    mul_div_mul_left _ _ hp0]
-
-theorem index_mono_exponent {p : ℕ} (hp : 0 < p) : Monotone (index p) := by
-  apply monotone_nat_of_le_succ
-  intro e
-  rw [index_succ_of_pos hp]
-  exact le_add_of_nonneg_right (by positivity)
-
-theorem index_antitone_base {p q : ℕ} (hp : 0 < p) (hpq : p ≤ q) (e : ℕ) :
-    index q e ≤ index p e := by
-  induction e with
-  | zero => simp [index, powerSum]
-  | succ e ih =>
-    rw [index_succ_of_pos hp, index_succ_of_pos (hp.trans_le hpq)]
-    have hpR : (0 : ℚ) < p := by exact_mod_cast hp
-    have hpqR : (p : ℚ) ≤ q := by exact_mod_cast hpq
-    exact add_le_add ih (one_div_le_one_div_of_le (pow_pos hpR _)
-      (pow_le_pow_left₀ hpR.le hpqR _))
-
 def NumericalFit (s : Slot) (x : ℕ × ℕ) : Prop :=
   1 < s.prime ∧ s.prime ≤ x.1 ∧ s.exponent ≤ x.2 ∧ (s.fixed = true → s.exponent = x.2)
 
@@ -4430,18 +4145,6 @@ theorem slots_fit_frozen {ss : List Slot} {xs : Coordinates} {R : ℕ}
         simp only [exponentCapSlot, hlog, Nat.add_zero, ite_self] at hre
         exact hre
 
-theorem freezeSizeSlots_closes {B : ℕ} {b : Box} (hnext : 1 < b.next) (hodd : Odd b.next)
-    (h : (freezeSizeSlots B b).ClosedBelow B) : b.ClosedBelow B := by
-  intro xs ys hmatch hcoords hsize hw hproper
-  have hslots := List.forall₂_take b.slots.length
-    (match_capped_numericalFit hnext hodd hmatch hsize)
-  rw [hmatch.1.length_eq] at hslots
-  have hx : (b.slots ++ (tailPrimeFloor b.next b.remaining).map floorSlot).take xs.length = b.slots := by
-    rw [← hmatch.1.length_eq]
-    simp
-  rw [hx, List.take_left] at hslots
-  exact h xs ys ⟨slots_fit_frozen hmatch.1 hslots, hmatch.2⟩ hcoords hsize hw hproper
-
 open Finset
 
 def Covered (D : Finset ℕ) (a b : ℕ) : Prop :=
@@ -4521,18 +4224,6 @@ theorem cover_of_growIntervalOk {ds ws : List ℕ} {a b : ℕ}
     rw [heq']
     exact subsetSumIntervalInsert hnot hcover h.1
 
-theorem cover_of_verified_divisor_interval {n a b : ℕ} {ds ws : List ℕ}
-    (hnodup : (ds ++ ws).Nodup)
-    (hdiv : ∀ d ∈ ds ++ ws, d ∣ n ∧ d < n)
-    (hbit : bitIntervalOk ds a b = true)
-    (hgrow : growIntervalOk a b ws = true) :
-    Covered n.properDivisors a (b + ws.sum) := by
-  have hnd := (List.nodup_append.mp hnodup).1
-  have hc := cover_of_growIntervalOk hnodup (cover_of_bitIntervalOk hnd hbit) hgrow
-  intro x hlo hhi
-  obtain ⟨t, ht, hs⟩ := hc x hlo hhi
-  exact ⟨t, fun d hd => Nat.mem_properDivisors.mpr (hdiv d (List.mem_toFinset.mp (ht hd))), hs⟩
-
 theorem cover_mono {D E : Finset ℕ} {a b : ℕ} (hDE : D ⊆ E)
     (h : Covered D a b) : Covered E a b := by
   intro x hx hy
@@ -4547,11 +4238,6 @@ theorem divisorListOk_sound {n : ℕ} {ds : List ℕ} (h : divisorListOk n ds = 
   simp only [divisorListOk, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true] at h
   exact ⟨tightlySorted_nodup h.1, fun d hd => Nat.mem_properDivisors.mpr (h.2 d (List.mem_toFinset.mp hd))⟩
 
-theorem cover_of_validated_bits {n a b : ℕ} {ds : List ℕ}
-    (hd : divisorListOk n ds = true) (hb : bitIntervalOk ds a b = true) :
-    Covered n.properDivisors a b :=
-  cover_mono (divisorListOk_sound hd).2 (cover_of_bitIntervalOk (divisorListOk_sound hd).1 hb)
-
 theorem cover_of_validated_growth {n a b : ℕ} {ds ws : List ℕ}
     (hd : divisorListOk n (ds ++ ws) = true)
     (hb : bitIntervalOk ds a b = true) (hg : growIntervalOk a b ws = true) :
@@ -4563,16 +4249,6 @@ theorem cover_of_validated_growth {n a b : ℕ} {ds ws : List ℕ}
 theorem sum_toFinset_of_nodup {ds : List ℕ} (h : ds.Nodup) :
     ∑ d ∈ ds.toFinset, d = ds.sum := by
   simpa using List.sum_toFinset (fun x : ℕ => x) h
-
-theorem cover_reflected_bits {n a b : ℕ} {small ds : List ℕ}
-    (hd : divisorListOk n ds = true) (hsmall : small.toFinset ⊆ ds.toFinset)
-    (hs : small.Nodup) (hb : bitIntervalOk small a b = true)
-    (hab : a ≤ b) (hb' : b ≤ ds.sum) :
-    Covered n.properDivisors (ds.sum - b) (ds.sum - a) := by
-  obtain ⟨hnd, hsub⟩ := divisorListOk_sound hd
-  have hc := cover_mono hsmall (cover_of_bitIntervalOk hs hb)
-  rw [← sum_toFinset_of_nodup hnd] at hb' ⊢
-  exact cover_mono hsub (subsetSumIntervalReflect hc hab hb')
 
 def mergeDivisors : ℕ → List ℕ → List ℕ → List ℕ :=
   Nat.rec (motive := fun _ => List ℕ → List ℕ → List ℕ)
@@ -4964,41 +4640,6 @@ theorem lowDensityOk_sound {ds : List ℕ} {C G : ℕ} (hn : ds.Nodup)
   obtain ⟨i, hi, hbit⟩ := windowBits_hit bit
   exact ⟨j+i, by omega, by omega, testBit_subsetBits hn hbit⟩
 
-def lowModulusOk (ds : List ℕ) (C M : ℕ) : Bool :=
-  let bits := subsetBits ds
-  (List.range C).all (fun i => !(decide (M ∣ i)) || bits.testBit i)
-
-theorem lowModulusOk_sound {ds : List ℕ} {C M : ℕ} (hn : ds.Nodup)
-    (h : lowModulusOk ds C M = true) : ∀ i < C, M ∣ i → HasSubsetSum ds.toFinset i := by
-  intro i hi hd
-  simp only [lowModulusOk, List.all_eq_true, List.mem_range, Bool.or_eq_true,
-    Bool.not_eq_true', decide_eq_false_iff_not] at h
-  exact testBit_subsetBits hn ((h i hi).resolve_left fun hno => hno hd)
-
-theorem pseudoperfect_of_central_and_modulus {n C M : ℕ}
-    (hA : n.Abundant) (hc : C ≤ n)
-    (hcover : Covered n.properDivisors C ((∑ d ∈ n.properDivisors, d) - C))
-    (hsmall : ∀ x < C, M ∣ x → HasSubsetSum n.properDivisors x)
-    (hm : M ∣ 2 * n) (hs : M ∣ ∑ d ∈ n.divisors, d) : n.Pseudoperfect := by
-  let T := ∑ d ∈ n.properDivisors, d
-  let excess := T - n
-  have ha : n < T := hA
-  have heq := Nat.sum_divisors_eq_sum_properDivisors_add_self (n := n)
-  change (∑ d ∈ n.divisors, d) = T + n at heq
-  have hdvd : M ∣ excess := by
-    have hd := Nat.dvd_sub hs hm
-    rwa [heq, show T + n - 2 * n = excess by dsimp [excess]; omega] at hd
-  have hwitness : HasSubsetSum n.properDivisors excess := by
-    by_cases h : excess < C
-    · exact hsmall excess h hdvd
-    · exact hcover excess (by omega) (by dsimp [excess]; omega : excess ≤ T - C)
-  obtain ⟨t, ht, hsum⟩ := hwitness
-  refine ⟨hA.pos, n.properDivisors \ t, sdiff_subset, ?_⟩
-  have hdiff := sum_sdiff (f := fun v : ℕ => v) ht
-  change (∑ v ∈ n.properDivisors \ t, v) + (∑ v ∈ t, v) = T at hdiff
-  dsimp [excess] at hsum
-  omega
-
 open Finset
 
 /-- Append fresh weights in increasing order. The sum of the fresh weights
@@ -5247,43 +4888,6 @@ def buildCentralCover (fs : Coordinates) : CentralCoverData :=
   let high := seed.sum - low
   let growth := CentralCoverData.growUntil low (total / 2) high (ds.drop seed.length)
   ⟨seed, growth, low, high⟩
-
-/-- The modulus carried by the minimum prefix and the divisor sums at its
-fixed exponents. -/
-def paletteModulus (b : Box) : ℕ :=
-  Nat.gcd (2 * number b.minimum)
-    ((b.slots.filter Slot.fixed).map fun s => powerSum s.prime s.exponent).prod
-
-theorem fixedPowerSum_prod_dvd {ss : List Slot} {xs : Coordinates}
-    (hfit : List.Forall₂ Slot.Fits ss xs) :
-    ((ss.filter Slot.fixed).map fun s => powerSum s.prime s.exponent).prod ∣ divisorSum xs := by
-  induction hfit with
-  | nil => simp [divisorSum]
-  | @cons s x ss xs hs _ ih =>
-    cases hf : s.fixed
-    · simpa [List.filter_cons, hf, divisorSum] using
-        dvd_mul_of_dvd_right ih (powerSum x.1 x.2)
-    · have hsum : powerSum s.prime s.exponent = powerSum x.1 x.2 := by
-        rw [hs.2.1, hs.2.2.2 hf]
-      simpa [List.filter_cons, hf, hsum, divisorSum] using
-        Nat.mul_dvd_mul (dvd_rfl : powerSum x.1 x.2 ∣ powerSum x.1 x.2) ih
-
-/-- The modulus survives all admissible exponent increases, and adjoining
-any tail preserves both divisibilities. -/
-theorem paletteModulus_dvd_append {b : Box} {xs : Coordinates}
-    (hfit : List.Forall₂ Slot.Fits b.slots xs) (tail : Coordinates) :
-    paletteModulus b ∣ 2 * number (xs ++ tail) ∧
-      paletteModulus b ∣ divisorSum (xs ++ tail) := by
-  constructor
-  · have hmin : number b.minimum ∣ number xs := minimum_dvd hfit
-    have hg : paletteModulus b ∣ 2 * number b.minimum := Nat.gcd_dvd_left _ _
-    rw [number_append]
-    exact hg.trans (Nat.mul_dvd_mul_left 2 (dvd_mul_of_dvd_left hmin _))
-  · have hg : paletteModulus b ∣
-        ((b.slots.filter Slot.fixed).map fun s => powerSum s.prime s.exponent).prod :=
-      Nat.gcd_dvd_right _ _
-    rw [divisorSum_append]
-    exact dvd_mul_of_dvd_left (hg.trans (fixedPowerSum_prod_dvd hfit)) _
 
 theorem number_of_fits_mul {ss : List Slot} {xs : Coordinates}
     (h : List.Forall₂ Slot.Fits ss xs) :
@@ -5970,8 +5574,8 @@ def ten80Hint (b : Box) : ℕ := ten80HintNum (number b.minimum)
 
 theorem ten80Block {fuel : ℕ} {b : Box} {cuts : List Box}
     (hf : VerifiedBoxes (10^21) (residualCondition 80 []) cuts)
-    (hnext : 1 < b.next) (hodd : Odd b.next)
-    (h : replayCentral (10^21) 80 [] (fun q => cuts.any (boxEqual q)) ten80Hint fuel b = true) :
+    (hnext : 1 < b.next := by decide) (hodd : Odd b.next := by decide)
+    (h : replayCentral (10^21) 80 [] (fun q => cuts.any (boxEqual q)) ten80Hint fuel b = true := by decide +kernel) :
     b.ClosedWhere (10^21) (residualCondition 80 []) := by
   apply replayCentral_sound (fun _ h => h.1) (fun _ h => h.2) _ hnext hodd h
   intro q hq
@@ -5988,649 +5592,488 @@ namespace OMA.WeirdTen.High
 used below has its own certificate in an earlier declaration. -/
 abbrev Region80 (b : Box) := PLift (b.ClosedWhere (10^21) (residualCondition 80 []))
 
-set_option maxRecDepth 32000 in
 def ten80Block0 : Region80 ⟨[⟨3,2,true⟩,⟨5,1,true⟩,⟨7,1,true⟩,⟨311,1,true⟩],421,6⟩ :=
-  ⟨ten80Block (fuel := 160) .nil (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) .nil⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block1 : Region80 ⟨[⟨3,2,true⟩,⟨5,1,true⟩,⟨7,1,true⟩,⟨313,1,true⟩],421,6⟩ :=
-  ⟨ten80Block (fuel := 160) .nil (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) .nil⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block2 : Region80 ⟨[⟨3,2,true⟩,⟨5,1,true⟩,⟨7,1,true⟩,⟨317,1,true⟩],421,6⟩ :=
-  ⟨ten80Block (fuel := 160) .nil (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) .nil⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block3 : Region80 ⟨[⟨3,2,true⟩,⟨5,1,true⟩,⟨7,1,true⟩,⟨331,1,true⟩],419,6⟩ :=
-  ⟨ten80Block (fuel := 160) .nil (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) .nil⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block4 : Region80 ⟨[⟨3,2,true⟩,⟨5,1,true⟩,⟨7,1,true⟩,⟨337,1,true⟩],419,6⟩ :=
-  ⟨ten80Block (fuel := 160) .nil (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) .nil⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block5 : Region80 ⟨[⟨3,2,true⟩,⟨5,1,true⟩,⟨7,1,true⟩,⟨347,1,true⟩],419,6⟩ :=
-  ⟨ten80Block (fuel := 160) .nil (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) .nil⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block6 : Region80 ⟨[⟨3,2,true⟩,⟨5,1,true⟩,⟨7,1,true⟩,⟨349,1,true⟩],419,6⟩ :=
-  ⟨ten80Block (fuel := 160) .nil (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) .nil⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block7 : Region80 ⟨[⟨3,2,true⟩,⟨5,1,true⟩,⟨7,1,true⟩,⟨353,1,true⟩],419,6⟩ :=
-  ⟨ten80Block (fuel := 160) .nil (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) .nil⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block8 : Region80 ⟨[⟨3,2,true⟩,⟨5,1,true⟩,⟨7,1,true⟩,⟨359,1,true⟩],419,6⟩ :=
-  ⟨ten80Block (fuel := 160) .nil (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) .nil⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block9 : Region80 ⟨[⟨3,2,true⟩,⟨5,1,true⟩,⟨7,1,true⟩,⟨367,1,true⟩],419,6⟩ :=
-  ⟨ten80Block (fuel := 160) .nil (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) .nil⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block10 : Region80 ⟨[⟨3,2,true⟩,⟨5,1,true⟩,⟨7,1,true⟩,⟨373,1,true⟩],419,6⟩ :=
-  ⟨ten80Block (fuel := 160) .nil (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) .nil⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block11 : Region80 ⟨[⟨3,2,true⟩,⟨5,1,true⟩,⟨7,1,true⟩,⟨379,1,true⟩],419,6⟩ :=
-  ⟨ten80Block (fuel := 160) .nil (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) .nil⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block12 : Region80 ⟨[⟨3,2,true⟩,⟨5,1,true⟩,⟨7,1,true⟩,⟨383,1,true⟩],419,6⟩ :=
-  ⟨ten80Block (fuel := 160) .nil (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) .nil⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block13 : Region80 ⟨[⟨3,2,true⟩,⟨5,1,true⟩,⟨7,1,true⟩,⟨389,1,true⟩],419,6⟩ :=
-  ⟨ten80Block (fuel := 160) .nil (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) .nil⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block14 : Region80 ⟨[⟨3,2,true⟩,⟨5,1,true⟩,⟨7,1,true⟩,⟨397,1,true⟩],419,6⟩ :=
-  ⟨ten80Block (fuel := 160) .nil (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) .nil⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block15 : Region80 ⟨[⟨3,2,true⟩,⟨5,1,true⟩,⟨7,1,true⟩,⟨401,1,true⟩],419,6⟩ :=
-  ⟨ten80Block (fuel := 160) .nil (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) .nil⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block16 : Region80 ⟨[⟨3,2,true⟩,⟨5,1,true⟩,⟨7,1,true⟩],409,7⟩ :=
-  ⟨ten80Block (fuel := 160) .nil (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) .nil⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block17 : Region80 ⟨[⟨3,2,true⟩,⟨5,1,true⟩,⟨7,1,true⟩,⟨311,1,true⟩],401,6⟩ :=
-  ⟨ten80Block (fuel := 160) (.cons ten80Block0.down .nil) (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) (.cons ten80Block0.down .nil)⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block18 : Region80 ⟨[⟨3,2,true⟩,⟨5,1,true⟩,⟨7,1,true⟩,⟨313,1,true⟩],401,6⟩ :=
-  ⟨ten80Block (fuel := 160) (.cons ten80Block1.down .nil) (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) (.cons ten80Block1.down .nil)⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block19 : Region80 ⟨[⟨3,2,true⟩,⟨5,1,true⟩,⟨7,1,true⟩,⟨317,1,true⟩],401,6⟩ :=
-  ⟨ten80Block (fuel := 160) (.cons ten80Block2.down .nil) (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) (.cons ten80Block2.down .nil)⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block20 : Region80 ⟨[⟨3,2,true⟩,⟨5,1,true⟩,⟨7,1,true⟩,⟨389,1,true⟩],401,6⟩ :=
-  ⟨ten80Block (fuel := 160) (.cons ten80Block13.down .nil) (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) (.cons ten80Block13.down .nil)⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block21 : Region80 ⟨[⟨3,2,true⟩,⟨5,1,true⟩,⟨7,1,true⟩,⟨397,1,false⟩],401,6⟩ :=
-  ⟨ten80Block (fuel := 160) (.cons ten80Block14.down .nil) (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) (.cons ten80Block14.down .nil)⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block22 : Region80 ⟨[⟨3,2,true⟩,⟨5,1,true⟩,⟨7,1,true⟩,⟨331,1,true⟩],397,6⟩ :=
-  ⟨ten80Block (fuel := 160) (.cons ten80Block3.down .nil) (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) (.cons ten80Block3.down .nil)⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block23 : Region80 ⟨[⟨3,2,true⟩,⟨5,1,true⟩,⟨7,1,true⟩,⟨337,1,true⟩],397,6⟩ :=
-  ⟨ten80Block (fuel := 160) (.cons ten80Block4.down .nil) (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) (.cons ten80Block4.down .nil)⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block24 : Region80 ⟨[⟨3,2,true⟩,⟨5,1,true⟩,⟨7,1,true⟩,⟨347,1,true⟩],397,6⟩ :=
-  ⟨ten80Block (fuel := 160) (.cons ten80Block5.down .nil) (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) (.cons ten80Block5.down .nil)⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block25 : Region80 ⟨[⟨3,2,true⟩,⟨5,1,true⟩,⟨7,1,true⟩,⟨349,1,true⟩],397,6⟩ :=
-  ⟨ten80Block (fuel := 160) (.cons ten80Block6.down .nil) (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) (.cons ten80Block6.down .nil)⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block26 : Region80 ⟨[⟨3,2,true⟩,⟨5,1,true⟩,⟨7,1,true⟩,⟨353,1,true⟩],397,6⟩ :=
-  ⟨ten80Block (fuel := 160) (.cons ten80Block7.down .nil) (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) (.cons ten80Block7.down .nil)⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block27 : Region80 ⟨[⟨3,2,true⟩,⟨5,1,true⟩,⟨7,1,true⟩,⟨359,1,true⟩],397,6⟩ :=
-  ⟨ten80Block (fuel := 160) (.cons ten80Block8.down .nil) (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) (.cons ten80Block8.down .nil)⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block28 : Region80 ⟨[⟨3,2,true⟩,⟨5,1,true⟩,⟨7,1,true⟩,⟨367,1,true⟩],397,6⟩ :=
-  ⟨ten80Block (fuel := 160) (.cons ten80Block9.down .nil) (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) (.cons ten80Block9.down .nil)⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block29 : Region80 ⟨[⟨3,2,true⟩,⟨5,1,true⟩,⟨7,1,true⟩,⟨373,1,true⟩],397,6⟩ :=
-  ⟨ten80Block (fuel := 160) (.cons ten80Block10.down .nil) (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) (.cons ten80Block10.down .nil)⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block30 : Region80 ⟨[⟨3,2,true⟩,⟨5,1,true⟩,⟨7,1,true⟩,⟨379,1,true⟩],397,6⟩ :=
-  ⟨ten80Block (fuel := 160) (.cons ten80Block11.down .nil) (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) (.cons ten80Block11.down .nil)⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block31 : Region80 ⟨[⟨3,2,true⟩,⟨5,1,true⟩,⟨7,1,true⟩,⟨383,1,true⟩],397,6⟩ :=
-  ⟨ten80Block (fuel := 160) (.cons ten80Block12.down .nil) (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) (.cons ten80Block12.down .nil)⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block32 : Region80 ⟨[⟨3,2,true⟩,⟨5,1,true⟩,⟨7,1,true⟩,⟨311,1,true⟩],389,6⟩ :=
-  ⟨ten80Block (fuel := 160) (.cons ten80Block17.down .nil) (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) (.cons ten80Block17.down .nil)⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block33 : Region80 ⟨[⟨3,2,true⟩,⟨5,1,true⟩,⟨7,1,true⟩,⟨313,1,true⟩],389,6⟩ :=
-  ⟨ten80Block (fuel := 160) (.cons ten80Block18.down .nil) (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) (.cons ten80Block18.down .nil)⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block34 : Region80 ⟨[⟨3,2,true⟩,⟨5,1,true⟩,⟨7,1,true⟩,⟨317,1,true⟩],389,6⟩ :=
-  ⟨ten80Block (fuel := 160) (.cons ten80Block19.down .nil) (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) (.cons ten80Block19.down .nil)⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block35 : Region80 ⟨[⟨3,2,true⟩,⟨5,1,true⟩,⟨7,1,true⟩],389,7⟩ :=
-  ⟨ten80Block (fuel := 160) (.cons ten80Block20.down (.cons ten80Block21.down (.cons ten80Block15.down (.cons ten80Block16.down .nil)))) (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) (.cons ten80Block20.down (.cons ten80Block21.down (.cons ten80Block15.down (.cons ten80Block16.down .nil))))⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block36 : Region80 ⟨[⟨3,2,true⟩,⟨5,1,true⟩,⟨7,1,true⟩,⟨331,1,true⟩],383,6⟩ :=
-  ⟨ten80Block (fuel := 160) (.cons ten80Block22.down .nil) (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) (.cons ten80Block22.down .nil)⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block37 : Region80 ⟨[⟨3,2,true⟩,⟨5,1,true⟩,⟨7,1,true⟩,⟨337,1,true⟩],383,6⟩ :=
-  ⟨ten80Block (fuel := 160) (.cons ten80Block23.down .nil) (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) (.cons ten80Block23.down .nil)⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block38 : Region80 ⟨[⟨3,2,true⟩,⟨5,1,true⟩,⟨7,1,true⟩,⟨347,1,true⟩],383,6⟩ :=
-  ⟨ten80Block (fuel := 160) (.cons ten80Block24.down .nil) (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) (.cons ten80Block24.down .nil)⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block39 : Region80 ⟨[⟨3,2,true⟩,⟨5,1,true⟩,⟨7,1,true⟩,⟨349,1,true⟩],383,6⟩ :=
-  ⟨ten80Block (fuel := 160) (.cons ten80Block25.down .nil) (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) (.cons ten80Block25.down .nil)⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block40 : Region80 ⟨[⟨3,2,true⟩,⟨5,1,true⟩,⟨7,1,true⟩,⟨353,1,true⟩],383,6⟩ :=
-  ⟨ten80Block (fuel := 160) (.cons ten80Block26.down .nil) (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) (.cons ten80Block26.down .nil)⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block41 : Region80 ⟨[⟨3,2,true⟩,⟨5,1,true⟩,⟨7,1,true⟩,⟨311,1,true⟩],379,6⟩ :=
-  ⟨ten80Block (fuel := 160) (.cons ten80Block32.down .nil) (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) (.cons ten80Block32.down .nil)⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block42 : Region80 ⟨[⟨3,2,true⟩,⟨5,1,true⟩,⟨7,1,true⟩,⟨313,1,true⟩],379,6⟩ :=
-  ⟨ten80Block (fuel := 160) (.cons ten80Block33.down .nil) (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) (.cons ten80Block33.down .nil)⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block43 : Region80 ⟨[⟨3,2,true⟩,⟨5,1,true⟩,⟨7,1,true⟩,⟨317,1,true⟩],379,6⟩ :=
-  ⟨ten80Block (fuel := 160) (.cons ten80Block34.down .nil) (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) (.cons ten80Block34.down .nil)⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block44 : Region80 ⟨[⟨3,2,true⟩,⟨5,1,true⟩,⟨7,1,true⟩,⟨359,1,true⟩],379,6⟩ :=
-  ⟨ten80Block (fuel := 160) (.cons ten80Block27.down .nil) (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) (.cons ten80Block27.down .nil)⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block45 : Region80 ⟨[⟨3,2,true⟩,⟨5,1,true⟩,⟨7,1,true⟩,⟨367,1,true⟩],379,6⟩ :=
-  ⟨ten80Block (fuel := 160) (.cons ten80Block28.down .nil) (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) (.cons ten80Block28.down .nil)⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block46 : Region80 ⟨[⟨3,2,true⟩,⟨5,1,true⟩,⟨7,1,true⟩,⟨373,1,false⟩],379,6⟩ :=
-  ⟨ten80Block (fuel := 160) (.cons ten80Block29.down .nil) (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) (.cons ten80Block29.down .nil)⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block47 : Region80 ⟨[⟨3,2,true⟩,⟨5,1,true⟩,⟨7,1,true⟩],379,7⟩ :=
-  ⟨ten80Block (fuel := 160) (.cons ten80Block30.down (.cons ten80Block31.down (.cons ten80Block35.down .nil))) (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) (.cons ten80Block30.down (.cons ten80Block31.down (.cons ten80Block35.down .nil)))⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block48 : Region80 ⟨[⟨3,2,true⟩,⟨5,1,true⟩,⟨7,1,true⟩,⟨331,1,true⟩],373,6⟩ :=
-  ⟨ten80Block (fuel := 160) (.cons ten80Block36.down .nil) (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) (.cons ten80Block36.down .nil)⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block49 : Region80 ⟨[⟨3,2,true⟩,⟨5,1,true⟩,⟨7,1,true⟩,⟨337,1,true⟩],373,6⟩ :=
-  ⟨ten80Block (fuel := 160) (.cons ten80Block37.down .nil) (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) (.cons ten80Block37.down .nil)⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block50 : Region80 ⟨[⟨3,2,true⟩,⟨5,1,true⟩,⟨7,1,true⟩,⟨347,1,true⟩],373,6⟩ :=
-  ⟨ten80Block (fuel := 160) (.cons ten80Block38.down .nil) (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) (.cons ten80Block38.down .nil)⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block51 : Region80 ⟨[⟨3,2,true⟩,⟨5,1,true⟩,⟨7,1,true⟩,⟨349,1,true⟩],373,6⟩ :=
-  ⟨ten80Block (fuel := 160) (.cons ten80Block39.down .nil) (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) (.cons ten80Block39.down .nil)⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block52 : Region80 ⟨[⟨3,2,true⟩,⟨5,1,true⟩,⟨7,1,true⟩,⟨353,1,true⟩],373,6⟩ :=
-  ⟨ten80Block (fuel := 160) (.cons ten80Block40.down .nil) (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) (.cons ten80Block40.down .nil)⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block53 : Region80 ⟨[⟨3,2,true⟩,⟨5,1,true⟩,⟨7,1,true⟩,⟨311,1,true⟩],367,6⟩ :=
-  ⟨ten80Block (fuel := 160) (.cons ten80Block41.down .nil) (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) (.cons ten80Block41.down .nil)⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block54 : Region80 ⟨[⟨3,2,true⟩,⟨5,1,true⟩,⟨7,1,true⟩,⟨313,1,true⟩],367,6⟩ :=
-  ⟨ten80Block (fuel := 160) (.cons ten80Block42.down .nil) (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) (.cons ten80Block42.down .nil)⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block55 : Region80 ⟨[⟨3,2,true⟩,⟨5,1,true⟩,⟨7,1,true⟩,⟨317,1,true⟩],367,6⟩ :=
-  ⟨ten80Block (fuel := 160) (.cons ten80Block43.down .nil) (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) (.cons ten80Block43.down .nil)⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block56 : Region80 ⟨[⟨3,2,true⟩,⟨5,1,true⟩,⟨7,1,true⟩,⟨359,1,false⟩],367,6⟩ :=
-  ⟨ten80Block (fuel := 160) (.cons ten80Block44.down .nil) (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) (.cons ten80Block44.down .nil)⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block57 : Region80 ⟨[⟨3,2,true⟩,⟨5,1,true⟩,⟨7,1,true⟩,⟨331,1,true⟩],359,6⟩ :=
-  ⟨ten80Block (fuel := 160) (.cons ten80Block48.down .nil) (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) (.cons ten80Block48.down .nil)⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block58 : Region80 ⟨[⟨3,2,true⟩,⟨5,1,true⟩,⟨7,1,true⟩,⟨337,1,true⟩],359,6⟩ :=
-  ⟨ten80Block (fuel := 160) (.cons ten80Block49.down .nil) (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) (.cons ten80Block49.down .nil)⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block59 : Region80 ⟨[⟨3,2,true⟩,⟨5,1,true⟩,⟨7,1,true⟩,⟨347,1,true⟩],359,6⟩ :=
-  ⟨ten80Block (fuel := 160) (.cons ten80Block50.down .nil) (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) (.cons ten80Block50.down .nil)⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block60 : Region80 ⟨[⟨3,2,true⟩,⟨5,1,true⟩,⟨7,1,true⟩,⟨349,1,true⟩],359,6⟩ :=
-  ⟨ten80Block (fuel := 160) (.cons ten80Block51.down .nil) (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) (.cons ten80Block51.down .nil)⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block61 : Region80 ⟨[⟨3,2,true⟩,⟨5,1,true⟩,⟨7,1,true⟩,⟨353,1,false⟩],359,6⟩ :=
-  ⟨ten80Block (fuel := 160) (.cons ten80Block52.down .nil) (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) (.cons ten80Block52.down .nil)⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block62 : Region80 ⟨[⟨3,2,true⟩,⟨5,1,true⟩,⟨7,1,true⟩,⟨311,1,true⟩],353,6⟩ :=
-  ⟨ten80Block (fuel := 160) (.cons ten80Block53.down .nil) (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) (.cons ten80Block53.down .nil)⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block63 : Region80 ⟨[⟨3,2,true⟩,⟨5,1,true⟩,⟨7,1,true⟩,⟨313,1,true⟩],353,6⟩ :=
-  ⟨ten80Block (fuel := 160) (.cons ten80Block54.down .nil) (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) (.cons ten80Block54.down .nil)⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block64 : Region80 ⟨[⟨3,2,true⟩,⟨5,1,true⟩,⟨7,1,true⟩,⟨317,1,true⟩],353,6⟩ :=
-  ⟨ten80Block (fuel := 160) (.cons ten80Block55.down .nil) (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) (.cons ten80Block55.down .nil)⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block65 : Region80 ⟨[⟨3,2,true⟩,⟨5,1,true⟩,⟨7,1,true⟩,⟨331,1,true⟩],349,6⟩ :=
-  ⟨ten80Block (fuel := 160) (.cons ten80Block57.down .nil) (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) (.cons ten80Block57.down .nil)⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block66 : Region80 ⟨[⟨3,2,true⟩,⟨5,1,true⟩,⟨7,1,true⟩,⟨337,1,true⟩],349,6⟩ :=
-  ⟨ten80Block (fuel := 160) (.cons ten80Block58.down .nil) (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) (.cons ten80Block58.down .nil)⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block67 : Region80 ⟨[⟨3,2,true⟩,⟨5,1,true⟩,⟨7,1,true⟩,⟨347,1,false⟩],349,6⟩ :=
-  ⟨ten80Block (fuel := 160) (.cons ten80Block59.down .nil) (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) (.cons ten80Block59.down .nil)⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block68 : Region80 ⟨[⟨3,2,true⟩,⟨5,1,true⟩,⟨7,1,true⟩],349,7⟩ :=
-  ⟨ten80Block (fuel := 160) (.cons ten80Block60.down (.cons ten80Block61.down (.cons ten80Block56.down (.cons ten80Block45.down (.cons ten80Block46.down (.cons ten80Block47.down .nil)))))) (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) (.cons ten80Block60.down (.cons ten80Block61.down (.cons ten80Block56.down (.cons ten80Block45.down (.cons ten80Block46.down (.cons ten80Block47.down .nil))))))⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block69 : Region80 ⟨[⟨3,2,true⟩,⟨5,1,true⟩,⟨7,1,true⟩,⟨311,1,true⟩,⟨313,1,true⟩],347,5⟩ :=
-  ⟨ten80Block (fuel := 160) .nil (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) .nil⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block70 : Region80 ⟨[⟨3,2,true⟩,⟨5,1,true⟩,⟨7,1,true⟩,⟨311,1,true⟩,⟨317,1,true⟩],347,5⟩ :=
-  ⟨ten80Block (fuel := 160) .nil (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) .nil⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block71 : Region80 ⟨[⟨3,2,true⟩,⟨5,1,true⟩,⟨7,1,true⟩,⟨311,1,true⟩,⟨331,1,true⟩],347,5⟩ :=
-  ⟨ten80Block (fuel := 160) .nil (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) .nil⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block72 : Region80 ⟨[⟨3,2,true⟩,⟨5,1,true⟩,⟨7,1,true⟩,⟨311,1,true⟩],347,6⟩ :=
-  ⟨ten80Block (fuel := 160) (.cons ten80Block62.down .nil) (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) (.cons ten80Block62.down .nil)⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block73 : Region80 ⟨[⟨3,2,true⟩,⟨5,1,true⟩,⟨7,1,true⟩,⟨313,1,true⟩,⟨317,1,true⟩],347,5⟩ :=
-  ⟨ten80Block (fuel := 160) .nil (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) .nil⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block74 : Region80 ⟨[⟨3,2,true⟩,⟨5,1,true⟩,⟨7,1,true⟩,⟨313,1,true⟩,⟨331,1,true⟩],347,5⟩ :=
-  ⟨ten80Block (fuel := 160) .nil (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) .nil⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block75 : Region80 ⟨[⟨3,2,true⟩,⟨5,1,true⟩,⟨7,1,true⟩,⟨313,1,true⟩],347,6⟩ :=
-  ⟨ten80Block (fuel := 160) (.cons ten80Block63.down .nil) (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) (.cons ten80Block63.down .nil)⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block76 : Region80 ⟨[⟨3,2,true⟩,⟨5,1,true⟩,⟨7,1,true⟩,⟨317,1,true⟩],347,6⟩ :=
-  ⟨ten80Block (fuel := 160) (.cons ten80Block64.down .nil) (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) (.cons ten80Block64.down .nil)⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block77 : Region80 ⟨[⟨3,2,true⟩,⟨5,1,true⟩,⟨7,1,true⟩,⟨317,1,true⟩,⟨331,1,false⟩],337,5⟩ :=
-  ⟨ten80Block (fuel := 160) .nil (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) .nil⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block78 : Region80 ⟨[⟨3,2,true⟩,⟨5,1,true⟩,⟨7,1,true⟩,⟨331,1,false⟩],337,6⟩ :=
-  ⟨ten80Block (fuel := 160) (.cons ten80Block65.down .nil) (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) (.cons ten80Block65.down .nil)⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block79 : Region80 ⟨[⟨3,2,true⟩,⟨5,1,true⟩,⟨7,1,true⟩,⟨311,1,true⟩],331,6⟩ :=
-  ⟨ten80Block (fuel := 160) (.cons ten80Block71.down (.cons ten80Block72.down .nil)) (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) (.cons ten80Block71.down (.cons ten80Block72.down .nil))⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block80 : Region80 ⟨[⟨3,2,true⟩,⟨5,1,true⟩,⟨7,1,true⟩,⟨313,1,true⟩],331,6⟩ :=
-  ⟨ten80Block (fuel := 160) (.cons ten80Block74.down (.cons ten80Block75.down .nil)) (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) (.cons ten80Block74.down (.cons ten80Block75.down .nil))⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block96 : Region80 ⟨[⟨3,2,true⟩,⟨5,1,true⟩,⟨7,1,true⟩,⟨317,1,true⟩,⟨337,1,true⟩],367,5⟩ :=
-  ⟨ten80Block (fuel := 160) .nil (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) .nil⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block97 : Region80 ⟨[⟨3,2,true⟩,⟨5,1,true⟩,⟨7,1,true⟩,⟨337,1,true⟩,⟨347,1,true⟩],359,5⟩ :=
-  ⟨ten80Block (fuel := 160) .nil (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) .nil⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block81 : Region80 ⟨[⟨3,2,true⟩,⟨5,1,true⟩,⟨7,1,true⟩],317,7⟩ :=
-  ⟨ten80Block (fuel := 160) (.cons ten80Block77.down (.cons ten80Block96.down (.cons ten80Block76.down (.cons ten80Block78.down (.cons ten80Block97.down (.cons ten80Block66.down (.cons ten80Block67.down (.cons ten80Block68.down .nil)))))))) (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) (.cons ten80Block77.down (.cons ten80Block96.down (.cons ten80Block76.down (.cons ten80Block78.down (.cons ten80Block97.down (.cons ten80Block66.down (.cons ten80Block67.down (.cons ten80Block68.down .nil))))))))⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block98 : Region80 ⟨[⟨3,1,true⟩,⟨5,1,true⟩,⟨7,1,true⟩,⟨11,1,true⟩],883,6⟩ :=
-  ⟨ten80Block (fuel := 160) .nil (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) .nil⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block99 : Region80 ⟨[⟨3,1,true⟩,⟨5,1,true⟩,⟨7,1,true⟩,⟨11,1,true⟩],821,6⟩ :=
-  ⟨ten80Block (fuel := 160) (.cons ten80Block98.down .nil) (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) (.cons ten80Block98.down .nil)⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block100 : Region80 ⟨[⟨3,1,true⟩,⟨5,1,true⟩,⟨7,1,true⟩,⟨11,1,true⟩],739,6⟩ :=
-  ⟨ten80Block (fuel := 160) (.cons ten80Block99.down .nil) (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) (.cons ten80Block99.down .nil)⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block101 : Region80 ⟨[⟨3,1,true⟩,⟨5,1,true⟩,⟨7,1,true⟩,⟨11,1,true⟩],659,6⟩ :=
-  ⟨ten80Block (fuel := 160) (.cons ten80Block100.down .nil) (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) (.cons ten80Block100.down .nil)⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block82 : Region80 ⟨[⟨3,1,true⟩,⟨5,1,true⟩,⟨7,1,true⟩,⟨11,1,true⟩],617,6⟩ :=
-  ⟨ten80Block (fuel := 160) (.cons ten80Block101.down .nil) (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) (.cons ten80Block101.down .nil)⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block102 : Region80 ⟨[⟨3,1,true⟩,⟨5,1,true⟩,⟨7,1,true⟩,⟨13,1,true⟩],277,6⟩ :=
-  ⟨ten80Block (fuel := 160) .nil (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) .nil⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block103 : Region80 ⟨[⟨3,1,true⟩,⟨5,1,true⟩,⟨7,1,true⟩,⟨13,1,true⟩],191,6⟩ :=
-  ⟨ten80Block (fuel := 160) (.cons ten80Block102.down .nil) (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) (.cons ten80Block102.down .nil)⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block104 : Region80 ⟨[⟨3,1,true⟩,⟨5,1,true⟩,⟨7,1,true⟩,⟨13,1,false⟩],107,6⟩ :=
-  ⟨ten80Block (fuel := 160) (.cons ten80Block103.down .nil) (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) (.cons ten80Block103.down .nil)⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block83 : Region80 ⟨[⟨3,1,true⟩,⟨5,1,true⟩,⟨7,1,true⟩,⟨13,1,false⟩],101,6⟩ :=
-  ⟨ten80Block (fuel := 160) (.cons ten80Block104.down .nil) (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) (.cons ten80Block104.down .nil)⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block105 : Region80 ⟨[⟨3,2,true⟩,⟨5,1,true⟩,⟨7,1,true⟩],263,7⟩ :=
-  ⟨ten80Block (fuel := 160) (.cons ten80Block69.down (.cons ten80Block70.down (.cons ten80Block79.down (.cons ten80Block73.down (.cons ten80Block80.down (.cons ten80Block81.down .nil)))))) (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) (.cons ten80Block69.down (.cons ten80Block70.down (.cons ten80Block79.down (.cons ten80Block73.down (.cons ten80Block80.down (.cons ten80Block81.down .nil))))))⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block106 : Region80 ⟨[⟨3,2,true⟩,⟨5,1,true⟩,⟨7,1,true⟩],197,7⟩ :=
-  ⟨ten80Block (fuel := 160) (.cons ten80Block105.down .nil) (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) (.cons ten80Block105.down .nil)⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block107 : Region80 ⟨[⟨3,2,true⟩,⟨5,1,true⟩,⟨7,1,true⟩],131,7⟩ :=
-  ⟨ten80Block (fuel := 160) (.cons ten80Block106.down .nil) (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) (.cons ten80Block106.down .nil)⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block84 : Region80 ⟨[⟨3,2,true⟩,⟨5,1,true⟩,⟨7,1,true⟩],113,7⟩ :=
-  ⟨ten80Block (fuel := 160) (.cons ten80Block107.down .nil) (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) (.cons ten80Block107.down .nil)⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block108 : Region80 ⟨[⟨3,2,true⟩,⟨5,1,true⟩,⟨29,1,false⟩,⟨37,1,false⟩],41,6⟩ :=
-  ⟨ten80Block (fuel := 160) .nil (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) .nil⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block109 : Region80 ⟨[⟨3,2,true⟩,⟨5,1,true⟩,⟨29,1,false⟩,⟨41,1,false⟩],59,6⟩ :=
-  ⟨ten80Block (fuel := 160) .nil (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) .nil⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block110 : Region80 ⟨[⟨3,2,true⟩,⟨5,1,true⟩,⟨29,1,false⟩],41,7⟩ :=
-  ⟨ten80Block (fuel := 160) (.cons ten80Block109.down .nil) (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) (.cons ten80Block109.down .nil)⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block111 : Region80 ⟨[⟨3,2,true⟩,⟨5,1,true⟩,⟨37,1,false⟩],41,7⟩ :=
-  ⟨ten80Block (fuel := 160) .nil (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) .nil⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block112 : Region80 ⟨[⟨3,2,true⟩,⟨5,1,true⟩,⟨41,1,false⟩,⟨43,1,false⟩,⟨47,1,false⟩],53,5⟩ :=
-  ⟨ten80Block (fuel := 160) .nil (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) .nil⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block113 : Region80 ⟨[⟨3,2,true⟩,⟨5,1,true⟩],31,8⟩ :=
-  ⟨ten80Block (fuel := 160) (.cons ten80Block111.down (.cons ten80Block112.down .nil)) (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) (.cons ten80Block111.down (.cons ten80Block112.down .nil))⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block114 : Region80 ⟨[⟨3,3,false⟩,⟨5,1,true⟩,⟨37,1,false⟩],41,7⟩ :=
-  ⟨ten80Block (fuel := 160) .nil (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) .nil⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block115 : Region80 ⟨[⟨3,3,false⟩,⟨5,1,true⟩,⟨41,1,false⟩,⟨53,1,false⟩],67,6⟩ :=
-  ⟨ten80Block (fuel := 160) .nil (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) .nil⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block116 : Region80 ⟨[⟨3,3,false⟩,⟨5,1,true⟩,⟨41,1,false⟩],47,7⟩ :=
-  ⟨ten80Block (fuel := 160) (.cons ten80Block115.down .nil) (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) (.cons ten80Block115.down .nil)⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block117 : Region80 ⟨[⟨3,3,false⟩,⟨5,1,true⟩],47,8⟩ :=
-  ⟨ten80Block (fuel := 160) .nil (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) .nil⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block85 : Region80 ⟨[⟨3,2,false⟩,⟨5,1,true⟩],29,8⟩ :=
-  ⟨ten80Block (fuel := 160) (.cons ten80Block108.down (.cons ten80Block110.down (.cons ten80Block113.down (.cons ten80Block114.down (.cons ten80Block116.down (.cons ten80Block117.down .nil)))))) (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) (.cons ten80Block108.down (.cons ten80Block110.down (.cons ten80Block113.down (.cons ten80Block114.down (.cons ten80Block116.down (.cons ten80Block117.down .nil))))))⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block118 : Region80 ⟨[⟨3,1,true⟩,⟨5,1,true⟩,⟨7,1,true⟩,⟨37,1,false⟩],53,6⟩ :=
-  ⟨ten80Block (fuel := 160) .nil (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) .nil⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block119 : Region80 ⟨[⟨3,1,true⟩,⟨5,1,true⟩,⟨7,1,false⟩],53,7⟩ :=
-  ⟨ten80Block (fuel := 160) .nil (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) .nil⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block120 : Region80 ⟨[⟨3,1,true⟩,⟨5,2,false⟩,⟨7,1,false⟩],47,7⟩ :=
-  ⟨ten80Block (fuel := 160) .nil (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) .nil⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block86 : Region80 ⟨[⟨3,1,true⟩,⟨5,1,false⟩,⟨7,1,false⟩],29,7⟩ :=
-  ⟨ten80Block (fuel := 160) (.cons ten80Block118.down (.cons ten80Block119.down (.cons ten80Block120.down .nil))) (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) (.cons ten80Block118.down (.cons ten80Block119.down (.cons ten80Block120.down .nil)))⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block121 : Region80 ⟨[⟨3,2,false⟩,⟨5,1,true⟩,⟨19,1,false⟩],29,7⟩ :=
-  ⟨ten80Block (fuel := 160) .nil (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) .nil⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block122 : Region80 ⟨[⟨3,2,false⟩,⟨5,1,false⟩,⟨23,1,false⟩],29,7⟩ :=
-  ⟨ten80Block (fuel := 160) .nil (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) .nil⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block123 : Region80 ⟨[⟨3,2,true⟩,⟨5,2,false⟩],43,8⟩ :=
-  ⟨ten80Block (fuel := 160) .nil (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) .nil⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block124 : Region80 ⟨[⟨3,3,false⟩,⟨5,2,false⟩],41,8⟩ :=
-  ⟨ten80Block (fuel := 160) .nil (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) .nil⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block87 : Region80 ⟨[⟨3,2,false⟩,⟨5,1,false⟩],19,8⟩ :=
-  ⟨ten80Block (fuel := 160) (.cons ten80Block121.down (.cons ten80Block122.down (.cons ten80Block85.down (.cons ten80Block123.down (.cons ten80Block124.down .nil))))) (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) (.cons ten80Block121.down (.cons ten80Block122.down (.cons ten80Block85.down (.cons ten80Block123.down (.cons ten80Block124.down .nil)))))⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block125 : Region80 ⟨[⟨3,1,true⟩,⟨5,1,true⟩,⟨17,1,false⟩,⟨23,1,false⟩,⟨31,1,false⟩],37,5⟩ :=
-  ⟨ten80Block (fuel := 160) .nil (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) .nil⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block126 : Region80 ⟨[⟨3,1,true⟩,⟨5,1,false⟩,⟨17,1,false⟩],29,7⟩ :=
-  ⟨ten80Block (fuel := 160) .nil (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) .nil⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block127 : Region80 ⟨[⟨3,1,true⟩,⟨5,1,false⟩,⟨17,1,false⟩],19,7⟩ :=
-  ⟨ten80Block (fuel := 160) (.cons ten80Block125.down (.cons ten80Block126.down .nil)) (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) (.cons ten80Block125.down (.cons ten80Block126.down .nil))⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block128 : Region80 ⟨[⟨3,1,true⟩,⟨5,1,false⟩,⟨23,1,false⟩],29,7⟩ :=
-  ⟨ten80Block (fuel := 160) .nil (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) .nil⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block129 : Region80 ⟨[⟨3,1,true⟩,⟨5,1,false⟩],19,8⟩ :=
-  ⟨ten80Block (fuel := 160) (.cons ten80Block128.down .nil) (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) (.cons ten80Block128.down .nil)⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block88 : Region80 ⟨[⟨3,1,true⟩,⟨5,1,false⟩],17,8⟩ :=
-  ⟨ten80Block (fuel := 160) (.cons ten80Block127.down (.cons ten80Block129.down .nil)) (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) (.cons ten80Block127.down (.cons ten80Block129.down .nil))⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block130 : Region80 ⟨[⟨3,2,false⟩,⟨7,1,false⟩,⟨17,1,false⟩],23,7⟩ :=
-  ⟨ten80Block (fuel := 160) .nil (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) .nil⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block131 : Region80 ⟨[⟨3,2,true⟩,⟨7,1,false⟩,⟨29,1,false⟩],31,7⟩ :=
-  ⟨ten80Block (fuel := 160) .nil (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) .nil⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block132 : Region80 ⟨[⟨3,3,false⟩,⟨7,1,false⟩],31,8⟩ :=
-  ⟨ten80Block (fuel := 160) .nil (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) .nil⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block133 : Region80 ⟨[⟨3,2,false⟩,⟨7,1,false⟩],23,8⟩ :=
-  ⟨ten80Block (fuel := 160) (.cons ten80Block131.down (.cons ten80Block132.down .nil)) (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) (.cons ten80Block131.down (.cons ten80Block132.down .nil))⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block89 : Region80 ⟨[⟨3,2,false⟩,⟨7,1,false⟩],17,8⟩ :=
-  ⟨ten80Block (fuel := 160) (.cons ten80Block130.down (.cons ten80Block133.down .nil)) (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) (.cons ten80Block130.down (.cons ten80Block133.down .nil))⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block134 : Region80 ⟨[⟨3,1,true⟩,⟨5,1,true⟩,⟨7,1,true⟩,⟨11,1,true⟩],577,6⟩ :=
-  ⟨ten80Block (fuel := 160) (.cons ten80Block82.down .nil) (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) (.cons ten80Block82.down .nil)⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block135 : Region80 ⟨[⟨3,1,true⟩,⟨5,1,true⟩,⟨7,1,true⟩,⟨11,1,true⟩],487,6⟩ :=
-  ⟨ten80Block (fuel := 160) (.cons ten80Block134.down .nil) (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) (.cons ten80Block134.down .nil)⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block136 : Region80 ⟨[⟨3,1,true⟩,⟨5,1,true⟩,⟨7,1,true⟩,⟨11,1,true⟩],409,6⟩ :=
-  ⟨ten80Block (fuel := 160) (.cons ten80Block135.down .nil) (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) (.cons ten80Block135.down .nil)⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block137 : Region80 ⟨[⟨3,1,true⟩,⟨5,1,true⟩,⟨7,1,true⟩,⟨17,1,false⟩],127,6⟩ :=
-  ⟨ten80Block (fuel := 160) .nil (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) .nil⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block138 : Region80 ⟨[⟨3,1,true⟩,⟨5,1,true⟩,⟨7,1,true⟩,⟨17,1,false⟩],61,6⟩ :=
-  ⟨ten80Block (fuel := 160) (.cons ten80Block137.down .nil) (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) (.cons ten80Block137.down .nil)⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block139 : Region80 ⟨[⟨3,1,true⟩,⟨5,1,false⟩,⟨7,1,false⟩],13,7⟩ :=
-  ⟨ten80Block (fuel := 160) (.cons ten80Block83.down (.cons ten80Block138.down (.cons ten80Block86.down .nil))) (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) (.cons ten80Block83.down (.cons ten80Block138.down (.cons ten80Block86.down .nil)))⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block90 : Region80 ⟨[⟨3,1,true⟩,⟨5,1,false⟩,⟨7,1,false⟩],11,7⟩ :=
-  ⟨ten80Block (fuel := 160) (.cons ten80Block136.down (.cons ten80Block139.down .nil)) (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) (.cons ten80Block136.down (.cons ten80Block139.down .nil))⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block140 : Region80 ⟨[⟨3,1,true⟩,⟨5,1,true⟩,⟨11,1,false⟩],29,7⟩ :=
-  ⟨ten80Block (fuel := 160) .nil (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) .nil⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block141 : Region80 ⟨[⟨3,1,true⟩,⟨5,1,false⟩,⟨11,1,false⟩],17,7⟩ :=
-  ⟨ten80Block (fuel := 160) (.cons ten80Block140.down .nil) (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) (.cons ten80Block140.down .nil)⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block142 : Region80 ⟨[⟨3,1,true⟩,⟨5,1,false⟩,⟨13,1,false⟩,⟨17,1,false⟩],23,6⟩ :=
-  ⟨ten80Block (fuel := 160) .nil (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) .nil⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block143 : Region80 ⟨[⟨3,1,true⟩,⟨5,1,false⟩,⟨13,1,false⟩,⟨19,1,false⟩],29,6⟩ :=
-  ⟨ten80Block (fuel := 160) .nil (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) .nil⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block144 : Region80 ⟨[⟨3,1,true⟩,⟨5,1,false⟩,⟨13,1,false⟩],29,7⟩ :=
-  ⟨ten80Block (fuel := 160) .nil (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) .nil⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block91 : Region80 ⟨[⟨3,1,true⟩,⟨5,1,false⟩],11,8⟩ :=
-  ⟨ten80Block (fuel := 160) (.cons ten80Block141.down (.cons ten80Block142.down (.cons ten80Block143.down (.cons ten80Block144.down (.cons ten80Block88.down .nil))))) (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) (.cons ten80Block141.down (.cons ten80Block142.down (.cons ten80Block143.down (.cons ten80Block144.down (.cons ten80Block88.down .nil)))))⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block145 : Region80 ⟨[⟨3,2,true⟩,⟨5,1,true⟩,⟨11,1,false⟩],59,7⟩ :=
-  ⟨ten80Block (fuel := 160) .nil (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) .nil⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block146 : Region80 ⟨[⟨3,2,true⟩,⟨5,1,true⟩,⟨13,1,false⟩],31,7⟩ :=
-  ⟨ten80Block (fuel := 160) .nil (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) .nil⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block147 : Region80 ⟨[⟨3,2,true⟩,⟨5,1,true⟩,⟨17,1,false⟩],41,7⟩ :=
-  ⟨ten80Block (fuel := 160) .nil (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) .nil⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block148 : Region80 ⟨[⟨3,2,false⟩,⟨5,1,false⟩],13,8⟩ :=
-  ⟨ten80Block (fuel := 160) (.cons ten80Block146.down (.cons ten80Block147.down (.cons ten80Block87.down .nil))) (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) (.cons ten80Block146.down (.cons ten80Block147.down (.cons ten80Block87.down .nil)))⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block92 : Region80 ⟨[⟨3,2,false⟩,⟨5,1,false⟩],11,8⟩ :=
-  ⟨ten80Block (fuel := 160) (.cons ten80Block145.down (.cons ten80Block148.down .nil)) (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) (.cons ten80Block145.down (.cons ten80Block148.down .nil))⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block149 : Region80 ⟨[⟨3,1,true⟩,⟨7,1,false⟩,⟨11,1,false⟩,⟨13,1,false⟩],17,6⟩ :=
-  ⟨ten80Block (fuel := 160) .nil (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) .nil⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block150 : Region80 ⟨[⟨3,1,true⟩,⟨7,1,false⟩,⟨11,1,false⟩,⟨23,1,false⟩,⟨29,1,false⟩],37,5⟩ :=
-  ⟨ten80Block (fuel := 160) .nil (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) .nil⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block151 : Region80 ⟨[⟨3,1,true⟩,⟨7,1,false⟩,⟨11,1,false⟩,⟨23,1,false⟩],37,6⟩ :=
-  ⟨ten80Block (fuel := 160) .nil (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) .nil⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block152 : Region80 ⟨[⟨3,1,true⟩,⟨7,1,false⟩,⟨11,1,false⟩],23,7⟩ :=
-  ⟨ten80Block (fuel := 160) (.cons ten80Block150.down (.cons ten80Block151.down .nil)) (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) (.cons ten80Block150.down (.cons ten80Block151.down .nil))⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block153 : Region80 ⟨[⟨3,1,true⟩,⟨7,1,false⟩],17,8⟩ :=
-  ⟨ten80Block (fuel := 160) .nil (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) .nil⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block93 : Region80 ⟨[⟨3,1,true⟩,⟨7,1,false⟩],11,8⟩ :=
-  ⟨ten80Block (fuel := 160) (.cons ten80Block149.down (.cons ten80Block152.down (.cons ten80Block153.down .nil))) (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) (.cons ten80Block149.down (.cons ten80Block152.down (.cons ten80Block153.down .nil)))⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block154 : Region80 ⟨[⟨3,2,false⟩,⟨11,1,false⟩,⟨13,1,false⟩],29,7⟩ :=
-  ⟨ten80Block (fuel := 160) .nil (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) .nil⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block155 : Region80 ⟨[⟨3,2,false⟩,⟨11,1,false⟩],19,8⟩ :=
-  ⟨ten80Block (fuel := 160) .nil (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) .nil⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block156 : Region80 ⟨[⟨3,2,false⟩,⟨11,1,false⟩],13,8⟩ :=
-  ⟨ten80Block (fuel := 160) (.cons ten80Block154.down (.cons ten80Block155.down .nil)) (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) (.cons ten80Block154.down (.cons ten80Block155.down .nil))⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block157 : Region80 ⟨[⟨3,2,false⟩,⟨13,1,false⟩],17,8⟩ :=
-  ⟨ten80Block (fuel := 160) .nil (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) .nil⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block94 : Region80 ⟨[⟨3,2,false⟩],11,9⟩ :=
-  ⟨ten80Block (fuel := 160) (.cons ten80Block156.down (.cons ten80Block157.down .nil)) (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) (.cons ten80Block156.down (.cons ten80Block157.down .nil))⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block158 : Region80 ⟨[⟨3,2,false⟩,⟨7,1,false⟩,⟨11,1,false⟩],23,7⟩ :=
-  ⟨ten80Block (fuel := 160) .nil (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) .nil⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block159 : Region80 ⟨[⟨3,2,false⟩,⟨7,1,false⟩,⟨13,1,false⟩],19,7⟩ :=
-  ⟨ten80Block (fuel := 160) .nil (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) .nil⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block160 : Region80 ⟨[⟨3,1,false⟩],7,9⟩ :=
-  ⟨ten80Block (fuel := 160) (.cons ten80Block93.down (.cons ten80Block158.down (.cons ten80Block159.down (.cons ten80Block89.down (.cons ten80Block94.down .nil))))) (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) (.cons ten80Block93.down (.cons ten80Block158.down (.cons ten80Block159.down (.cons ten80Block89.down (.cons ten80Block94.down .nil)))))⟩
 
-set_option maxRecDepth 32000 in
 def ten80Block95 : Region80 ⟨[⟨3,1,false⟩],5,9⟩ :=
-  ⟨ten80Block (fuel := 160) (.cons ten80Block90.down (.cons ten80Block84.down (.cons ten80Block91.down (.cons ten80Block92.down (.cons ten80Block160.down .nil))))) (by decide) (by decide) (by decide +kernel)⟩
+  ⟨ten80Block (fuel := 160) (.cons ten80Block90.down (.cons ten80Block84.down (.cons ten80Block91.down (.cons ten80Block92.down (.cons ten80Block160.down .nil)))))⟩
 
 theorem ten_high80 {n : ℕ} (hn : n < 10^21) (ho : Odd n) (ha : n.Abundant)
     (hd : ∀ d ∈ n.properDivisors, d.Deficient) (h3 : 3 ∣ n) (hc : n.primeFactors.card = 10)

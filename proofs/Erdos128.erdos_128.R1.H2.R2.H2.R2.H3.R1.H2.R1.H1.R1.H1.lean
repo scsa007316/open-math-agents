@@ -4,6 +4,7 @@ import Mathlib.Combinatorics.SimpleGraph.Clique
 import Mathlib.Combinatorics.SimpleGraph.Coloring.Constructions
 import Mathlib.Data.Nat.Choose.Basic
 import Mathlib.Tactic
+open OMA.R_Erdos128_erdos_128_R1_H2_R2_H2_R2_H3_R1_H2_R1_H1_R1.FlagEngine (foldl_add_eq_sum sum_sub_union2 sum_sub_union3 sum_deg_lin ncard_compl_eq sum_add_nonneg sum_const_mul_nonneg sum_zero_nonneg foldr_add_eq_sum int_add_eq int_mul_eq int_neg_eq fin3_beq_eq_nat_beq fin3_beq_zero fin3_beq_one fin71_of_chunks)
 
 -- Proof of step Erdos128.erdos_128.R1.H2.R2.H2.R2.H3.R1.H2.R1.H1.R1.H1
 
@@ -269,7 +270,6 @@ private def canon71 (k : Nat) : CG5 :=
 private def sortCol5 (c0 c1 c2 c3 c4 : Fin 3) : ColPerm3 × Perm5 × Fin 5 :=
   (match c0.val with | 0 => (match c1.val with | 0 => (match c2.val with | 0 => (match c3.val with | 0 => (match c4.val with | 0 => (⟨0, 1, 2⟩, ⟨0, 1, 2, 3, 4⟩, 0) | 1 => (⟨0, 1, 2⟩, ⟨0, 1, 2, 3, 4⟩, 1) | _ => (⟨0, 2, 1⟩, ⟨0, 1, 2, 3, 4⟩, 1)) | 1 => (match c4.val with | 0 => (⟨0, 1, 2⟩, ⟨0, 1, 2, 4, 3⟩, 1) | 1 => (⟨0, 1, 2⟩, ⟨0, 1, 2, 3, 4⟩, 2) | _ => (⟨0, 1, 2⟩, ⟨0, 1, 2, 3, 4⟩, 3)) | _ => (match c4.val with | 0 => (⟨0, 2, 1⟩, ⟨0, 1, 2, 4, 3⟩, 1) | 1 => (⟨0, 1, 2⟩, ⟨0, 1, 2, 4, 3⟩, 3) | _ => (⟨0, 2, 1⟩, ⟨0, 1, 2, 3, 4⟩, 2))) | 1 => (match c3.val with | 0 => (match c4.val with | 0 => (⟨0, 1, 2⟩, ⟨0, 1, 3, 4, 2⟩, 1) | 1 => (⟨0, 1, 2⟩, ⟨0, 1, 3, 2, 4⟩, 2) | _ => (⟨0, 1, 2⟩, ⟨0, 1, 3, 2, 4⟩, 3)) | 1 => (match c4.val with | 0 => (⟨0, 1, 2⟩, ⟨0, 1, 4, 2, 3⟩, 2) | 1 => (⟨1, 0, 2⟩, ⟨2, 3, 4, 0, 1⟩, 2) | _ => (⟨0, 1, 2⟩, ⟨0, 1, 2, 3, 4⟩, 4)) | _ => (match c4.val with | 0 => (⟨0, 1, 2⟩, ⟨0, 1, 4, 2, 3⟩, 3) | 1 => (⟨0, 1, 2⟩, ⟨0, 1, 2, 4, 3⟩, 4) | _ => (⟨0, 2, 1⟩, ⟨0, 1, 3, 4, 2⟩, 4))) | _ => (match c3.val with | 0 => (match c4.val with | 0 => (⟨0, 2, 1⟩, ⟨0, 1, 3, 4, 2⟩, 1) | 1 => (⟨0, 1, 2⟩, ⟨0, 1, 3, 4, 2⟩, 3) | _ => (⟨0, 2, 1⟩, ⟨0, 1, 3, 2, 4⟩, 2)) | 1 => (match c4.val with | 0 => (⟨0, 1, 2⟩, ⟨0, 1, 4, 3, 2⟩, 3) | 1 => (⟨0, 1, 2⟩, ⟨0, 1, 3, 4, 2⟩, 4) | _ => (⟨0, 2, 1⟩, ⟨0, 1, 2, 4, 3⟩, 4)) | _ => (match c4.val with | 0 => (⟨0, 2, 1⟩, ⟨0, 1, 4, 2, 3⟩, 2) | 1 => (⟨0, 2, 1⟩, ⟨0, 1, 2, 3, 4⟩, 4) | _ => (⟨1, 2, 0⟩, ⟨2, 3, 4, 0, 1⟩, 2)))) | 1 => (match c2.val with | 0 => (match c3.val with | 0 => (match c4.val with | 0 => (⟨0, 1, 2⟩, ⟨0, 2, 3, 4, 1⟩, 1) | 1 => (⟨0, 1, 2⟩, ⟨0, 2, 3, 1, 4⟩, 2) | _ => (⟨0, 1, 2⟩, ⟨0, 2, 3, 1, 4⟩, 3)) | 1 => (match c4.val with | 0 => (⟨0, 1, 2⟩, ⟨0, 2, 4, 1, 3⟩, 2) | 1 => (⟨1, 0, 2⟩, ⟨1, 3, 4, 0, 2⟩, 2) | _ => (⟨0, 1, 2⟩, ⟨0, 2, 1, 3, 4⟩, 4)) | _ => (match c4.val with | 0 => (⟨0, 1, 2⟩, ⟨0, 2, 4, 1, 3⟩, 3) | 1 => (⟨0, 1, 2⟩, ⟨0, 2, 1, 4, 3⟩, 4) | _ => (⟨0, 2, 1⟩, ⟨0, 2, 3, 4, 1⟩, 4))) | 1 => (match c3.val with | 0 => (match c4.val with | 0 => (⟨0, 1, 2⟩, ⟨0, 3, 4, 1, 2⟩, 2) | 1 => (⟨1, 0, 2⟩, ⟨1, 2, 4, 0, 3⟩, 2) | _ => (⟨0, 1, 2⟩, ⟨0, 3, 1, 2, 4⟩, 4)) | 1 => (match c4.val with | 0 => (⟨1, 0, 2⟩, ⟨1, 2, 3, 0, 4⟩, 2) | 1 => (⟨1, 0, 2⟩, ⟨1, 2, 3, 4, 0⟩, 1) | _ => (⟨1, 0, 2⟩, ⟨1, 2, 3, 0, 4⟩, 3)) | _ => (match c4.val with | 0 => (⟨0, 1, 2⟩, ⟨0, 4, 1, 2, 3⟩, 4) | 1 => (⟨1, 0, 2⟩, ⟨1, 2, 4, 0, 3⟩, 3) | _ => (⟨2, 0, 1⟩, ⟨1, 2, 3, 4, 0⟩, 4))) | _ => (match c3.val with | 0 => (match c4.val with | 0 => (⟨0, 1, 2⟩, ⟨0, 3, 4, 1, 2⟩, 3) | 1 => (⟨0, 1, 2⟩, ⟨0, 3, 1, 4, 2⟩, 4) | _ => (⟨0, 2, 1⟩, ⟨0, 3, 2, 4, 1⟩, 4)) | 1 => (match c4.val with | 0 => (⟨0, 1, 2⟩, ⟨0, 4, 1, 3, 2⟩, 4) | 1 => (⟨1, 0, 2⟩, ⟨1, 3, 4, 0, 2⟩, 3) | _ => (⟨2, 0, 1⟩, ⟨1, 3, 2, 4, 0⟩, 4)) | _ => (match c4.val with | 0 => (⟨0, 2, 1⟩, ⟨0, 4, 2, 3, 1⟩, 4) | 1 => (⟨2, 0, 1⟩, ⟨1, 4, 2, 3, 0⟩, 4) | _ => (⟨1, 2, 0⟩, ⟨2, 3, 4, 0, 1⟩, 3)))) | _ => (match c2.val with | 0 => (match c3.val with | 0 => (match c4.val with | 0 => (⟨0, 2, 1⟩, ⟨0, 2, 3, 4, 1⟩, 1) | 1 => (⟨0, 1, 2⟩, ⟨0, 2, 3, 4, 1⟩, 3) | _ => (⟨0, 2, 1⟩, ⟨0, 2, 3, 1, 4⟩, 2)) | 1 => (match c4.val with | 0 => (⟨0, 1, 2⟩, ⟨0, 2, 4, 3, 1⟩, 3) | 1 => (⟨0, 1, 2⟩, ⟨0, 2, 3, 4, 1⟩, 4) | _ => (⟨0, 2, 1⟩, ⟨0, 2, 1, 4, 3⟩, 4)) | _ => (match c4.val with | 0 => (⟨0, 2, 1⟩, ⟨0, 2, 4, 1, 3⟩, 2) | 1 => (⟨0, 2, 1⟩, ⟨0, 2, 1, 3, 4⟩, 4) | _ => (⟨1, 2, 0⟩, ⟨1, 3, 4, 0, 2⟩, 2))) | 1 => (match c3.val with | 0 => (match c4.val with | 0 => (⟨0, 1, 2⟩, ⟨0, 3, 4, 2, 1⟩, 3) | 1 => (⟨0, 1, 2⟩, ⟨0, 3, 2, 4, 1⟩, 4) | _ => (⟨0, 2, 1⟩, ⟨0, 3, 1, 4, 2⟩, 4)) | 1 => (match c4.val with | 0 => (⟨0, 1, 2⟩, ⟨0, 4, 2, 3, 1⟩, 4) | 1 => (⟨1, 0, 2⟩, ⟨2, 3, 4, 0, 1⟩, 3) | _ => (⟨2, 0, 1⟩, ⟨2, 3, 1, 4, 0⟩, 4)) | _ => (match c4.val with | 0 => (⟨0, 2, 1⟩, ⟨0, 4, 1, 3, 2⟩, 4) | 1 => (⟨2, 0, 1⟩, ⟨2, 4, 1, 3, 0⟩, 4) | _ => (⟨1, 2, 0⟩, ⟨1, 3, 4, 0, 2⟩, 3))) | _ => (match c3.val with | 0 => (match c4.val with | 0 => (⟨0, 2, 1⟩, ⟨0, 3, 4, 1, 2⟩, 2) | 1 => (⟨0, 2, 1⟩, ⟨0, 3, 1, 2, 4⟩, 4) | _ => (⟨1, 2, 0⟩, ⟨1, 2, 4, 0, 3⟩, 2)) | 1 => (match c4.val with | 0 => (⟨0, 2, 1⟩, ⟨0, 4, 1, 2, 3⟩, 4) | 1 => (⟨2, 0, 1⟩, ⟨3, 4, 1, 2, 0⟩, 4) | _ => (⟨1, 2, 0⟩, ⟨1, 2, 4, 0, 3⟩, 3)) | _ => (match c4.val with | 0 => (⟨1, 2, 0⟩, ⟨1, 2, 3, 0, 4⟩, 2) | 1 => (⟨1, 2, 0⟩, ⟨1, 2, 3, 0, 4⟩, 3) | _ => (⟨1, 2, 0⟩, ⟨1, 2, 3, 4, 0⟩, 1))))) | 1 => (match c1.val with | 0 => (match c2.val with | 0 => (match c3.val with | 0 => (match c4.val with | 0 => (⟨0, 1, 2⟩, ⟨1, 2, 3, 4, 0⟩, 1) | 1 => (⟨0, 1, 2⟩, ⟨1, 2, 3, 0, 4⟩, 2) | _ => (⟨0, 1, 2⟩, ⟨1, 2, 3, 0, 4⟩, 3)) | 1 => (match c4.val with | 0 => (⟨0, 1, 2⟩, ⟨1, 2, 4, 0, 3⟩, 2) | 1 => (⟨1, 0, 2⟩, ⟨0, 3, 4, 1, 2⟩, 2) | _ => (⟨0, 1, 2⟩, ⟨1, 2, 0, 3, 4⟩, 4)) | _ => (match c4.val with | 0 => (⟨0, 1, 2⟩, ⟨1, 2, 4, 0, 3⟩, 3) | 1 => (⟨0, 1, 2⟩, ⟨1, 2, 0, 4, 3⟩, 4) | _ => (⟨0, 2, 1⟩, ⟨1, 2, 3, 4, 0⟩, 4))) | 1 => (match c3.val with | 0 => (match c4.val with | 0 => (⟨0, 1, 2⟩, ⟨1, 3, 4, 0, 2⟩, 2) | 1 => (⟨1, 0, 2⟩, ⟨0, 2, 4, 1, 3⟩, 2) | _ => (⟨0, 1, 2⟩, ⟨1, 3, 0, 2, 4⟩, 4)) | 1 => (match c4.val with | 0 => (⟨1, 0, 2⟩, ⟨0, 2, 3, 1, 4⟩, 2) | 1 => (⟨1, 0, 2⟩, ⟨0, 2, 3, 4, 1⟩, 1) | _ => (⟨1, 0, 2⟩, ⟨0, 2, 3, 1, 4⟩, 3)) | _ => (match c4.val with | 0 => (⟨0, 1, 2⟩, ⟨1, 4, 0, 2, 3⟩, 4) | 1 => (⟨1, 0, 2⟩, ⟨0, 2, 4, 1, 3⟩, 3) | _ => (⟨2, 0, 1⟩, ⟨0, 2, 3, 4, 1⟩, 4))) | _ => (match c3.val with | 0 => (match c4.val with | 0 => (⟨0, 1, 2⟩, ⟨1, 3, 4, 0, 2⟩, 3) | 1 => (⟨0, 1, 2⟩, ⟨1, 3, 0, 4, 2⟩, 4) | _ => (⟨0, 2, 1⟩, ⟨1, 3, 2, 4, 0⟩, 4)) | 1 => (match c4.val with | 0 => (⟨0, 1, 2⟩, ⟨1, 4, 0, 3, 2⟩, 4) | 1 => (⟨1, 0, 2⟩, ⟨0, 3, 4, 1, 2⟩, 3) | _ => (⟨2, 0, 1⟩, ⟨0, 3, 2, 4, 1⟩, 4)) | _ => (match c4.val with | 0 => (⟨0, 2, 1⟩, ⟨1, 4, 2, 3, 0⟩, 4) | 1 => (⟨2, 0, 1⟩, ⟨0, 4, 2, 3, 1⟩, 4) | _ => (⟨1, 2, 0⟩, ⟨2, 3, 4, 1, 0⟩, 3)))) | 1 => (match c2.val with | 0 => (match c3.val with | 0 => (match c4.val with | 0 => (⟨0, 1, 2⟩, ⟨2, 3, 4, 0, 1⟩, 2) | 1 => (⟨1, 0, 2⟩, ⟨0, 1, 4, 2, 3⟩, 2) | _ => (⟨0, 1, 2⟩, ⟨2, 3, 0, 1, 4⟩, 4)) | 1 => (match c4.val with | 0 => (⟨1, 0, 2⟩, ⟨0, 1, 3, 2, 4⟩, 2) | 1 => (⟨1, 0, 2⟩, ⟨0, 1, 3, 4, 2⟩, 1) | _ => (⟨1, 0, 2⟩, ⟨0, 1, 3, 2, 4⟩, 3)) | _ => (match c4.val with | 0 => (⟨0, 1, 2⟩, ⟨2, 4, 0, 1, 3⟩, 4) | 1 => (⟨1, 0, 2⟩, ⟨0, 1, 4, 2, 3⟩, 3) | _ => (⟨2, 0, 1⟩, ⟨0, 1, 3, 4, 2⟩, 4))) | 1 => (match c3.val with | 0 => (match c4.val with | 0 => (⟨1, 0, 2⟩, ⟨0, 1, 2, 3, 4⟩, 2) | 1 => (⟨1, 0, 2⟩, ⟨0, 1, 2, 4, 3⟩, 1) | _ => (⟨1, 0, 2⟩, ⟨0, 1, 2, 3, 4⟩, 3)) | 1 => (match c4.val with | 0 => (⟨1, 0, 2⟩, ⟨0, 1, 2, 3, 4⟩, 1) | 1 => (⟨1, 0, 2⟩, ⟨0, 1, 2, 3, 4⟩, 0) | _ => (⟨2, 0, 1⟩, ⟨0, 1, 2, 3, 4⟩, 1)) | _ => (match c4.val with | 0 => (⟨1, 0, 2⟩, ⟨0, 1, 2, 4, 3⟩, 3) | 1 => (⟨2, 0, 1⟩, ⟨0, 1, 2, 4, 3⟩, 1) | _ => (⟨2, 0, 1⟩, ⟨0, 1, 2, 3, 4⟩, 2))) | _ => (match c3.val with | 0 => (match c4.val with | 0 => (⟨0, 1, 2⟩, ⟨3, 4, 0, 1, 2⟩, 4) | 1 => (⟨1, 0, 2⟩, ⟨0, 1, 4, 3, 2⟩, 3) | _ => (⟨2, 0, 1⟩, ⟨0, 1, 2, 4, 3⟩, 4)) | 1 => (match c4.val with | 0 => (⟨1, 0, 2⟩, ⟨0, 1, 3, 4, 2⟩, 3) | 1 => (⟨2, 0, 1⟩, ⟨0, 1, 3, 4, 2⟩, 1) | _ => (⟨2, 0, 1⟩, ⟨0, 1, 3, 2, 4⟩, 2)) | _ => (match c4.val with | 0 => (⟨2, 0, 1⟩, ⟨0, 1, 2, 3, 4⟩, 4) | 1 => (⟨2, 0, 1⟩, ⟨0, 1, 4, 2, 3⟩, 2) | _ => (⟨2, 1, 0⟩, ⟨2, 3, 4, 0, 1⟩, 2)))) | _ => (match c2.val with | 0 => (match c3.val with | 0 => (match c4.val with | 0 => (⟨0, 1, 2⟩, ⟨2, 3, 4, 0, 1⟩, 3) | 1 => (⟨0, 1, 2⟩, ⟨2, 3, 0, 4, 1⟩, 4) | _ => (⟨0, 2, 1⟩, ⟨2, 3, 1, 4, 0⟩, 4)) | 1 => (match c4.val with | 0 => (⟨0, 1, 2⟩, ⟨2, 4, 0, 3, 1⟩, 4) | 1 => (⟨1, 0, 2⟩, ⟨0, 3, 4, 2, 1⟩, 3) | _ => (⟨2, 0, 1⟩, ⟨0, 3, 1, 4, 2⟩, 4)) | _ => (match c4.val with | 0 => (⟨0, 2, 1⟩, ⟨2, 4, 1, 3, 0⟩, 4) | 1 => (⟨2, 0, 1⟩, ⟨0, 4, 1, 3, 2⟩, 4) | _ => (⟨1, 2, 0⟩, ⟨1, 3, 4, 2, 0⟩, 3))) | 1 => (match c3.val with | 0 => (match c4.val with | 0 => (⟨0, 1, 2⟩, ⟨3, 4, 0, 2, 1⟩, 4) | 1 => (⟨1, 0, 2⟩, ⟨0, 2, 4, 3, 1⟩, 3) | _ => (⟨2, 0, 1⟩, ⟨0, 2, 1, 4, 3⟩, 4)) | 1 => (match c4.val with | 0 => (⟨1, 0, 2⟩, ⟨0, 2, 3, 4, 1⟩, 3) | 1 => (⟨2, 0, 1⟩, ⟨0, 2, 3, 4, 1⟩, 1) | _ => (⟨2, 0, 1⟩, ⟨0, 2, 3, 1, 4⟩, 2)) | _ => (match c4.val with | 0 => (⟨2, 0, 1⟩, ⟨0, 2, 1, 3, 4⟩, 4) | 1 => (⟨2, 0, 1⟩, ⟨0, 2, 4, 1, 3⟩, 2) | _ => (⟨2, 1, 0⟩, ⟨1, 3, 4, 0, 2⟩, 2))) | _ => (match c3.val with | 0 => (match c4.val with | 0 => (⟨0, 2, 1⟩, ⟨3, 4, 1, 2, 0⟩, 4) | 1 => (⟨2, 0, 1⟩, ⟨0, 4, 1, 2, 3⟩, 4) | _ => (⟨1, 2, 0⟩, ⟨1, 2, 4, 3, 0⟩, 3)) | 1 => (match c4.val with | 0 => (⟨2, 0, 1⟩, ⟨0, 3, 1, 2, 4⟩, 4) | 1 => (⟨2, 0, 1⟩, ⟨0, 3, 4, 1, 2⟩, 2) | _ => (⟨2, 1, 0⟩, ⟨1, 2, 4, 0, 3⟩, 2)) | _ => (match c4.val with | 0 => (⟨1, 2, 0⟩, ⟨1, 2, 3, 4, 0⟩, 3) | 1 => (⟨2, 1, 0⟩, ⟨1, 2, 3, 0, 4⟩, 2) | _ => (⟨2, 1, 0⟩, ⟨1, 2, 3, 4, 0⟩, 1))))) | _ => (match c1.val with | 0 => (match c2.val with | 0 => (match c3.val with | 0 => (match c4.val with | 0 => (⟨0, 2, 1⟩, ⟨1, 2, 3, 4, 0⟩, 1) | 1 => (⟨0, 1, 2⟩, ⟨1, 2, 3, 4, 0⟩, 3) | _ => (⟨0, 2, 1⟩, ⟨1, 2, 3, 0, 4⟩, 2)) | 1 => (match c4.val with | 0 => (⟨0, 1, 2⟩, ⟨1, 2, 4, 3, 0⟩, 3) | 1 => (⟨0, 1, 2⟩, ⟨1, 2, 3, 4, 0⟩, 4) | _ => (⟨0, 2, 1⟩, ⟨1, 2, 0, 4, 3⟩, 4)) | _ => (match c4.val with | 0 => (⟨0, 2, 1⟩, ⟨1, 2, 4, 0, 3⟩, 2) | 1 => (⟨0, 2, 1⟩, ⟨1, 2, 0, 3, 4⟩, 4) | _ => (⟨1, 2, 0⟩, ⟨0, 3, 4, 1, 2⟩, 2))) | 1 => (match c3.val with | 0 => (match c4.val with | 0 => (⟨0, 1, 2⟩, ⟨1, 3, 4, 2, 0⟩, 3) | 1 => (⟨0, 1, 2⟩, ⟨1, 3, 2, 4, 0⟩, 4) | _ => (⟨0, 2, 1⟩, ⟨1, 3, 0, 4, 2⟩, 4)) | 1 => (match c4.val with | 0 => (⟨0, 1, 2⟩, ⟨1, 4, 2, 3, 0⟩, 4) | 1 => (⟨1, 0, 2⟩, ⟨2, 3, 4, 1, 0⟩, 3) | _ => (⟨2, 0, 1⟩, ⟨2, 3, 0, 4, 1⟩, 4)) | _ => (match c4.val with | 0 => (⟨0, 2, 1⟩, ⟨1, 4, 0, 3, 2⟩, 4) | 1 => (⟨2, 0, 1⟩, ⟨2, 4, 0, 3, 1⟩, 4) | _ => (⟨1, 2, 0⟩, ⟨0, 3, 4, 1, 2⟩, 3))) | _ => (match c3.val with | 0 => (match c4.val with | 0 => (⟨0, 2, 1⟩, ⟨1, 3, 4, 0, 2⟩, 2) | 1 => (⟨0, 2, 1⟩, ⟨1, 3, 0, 2, 4⟩, 4) | _ => (⟨1, 2, 0⟩, ⟨0, 2, 4, 1, 3⟩, 2)) | 1 => (match c4.val with | 0 => (⟨0, 2, 1⟩, ⟨1, 4, 0, 2, 3⟩, 4) | 1 => (⟨2, 0, 1⟩, ⟨3, 4, 0, 2, 1⟩, 4) | _ => (⟨1, 2, 0⟩, ⟨0, 2, 4, 1, 3⟩, 3)) | _ => (match c4.val with | 0 => (⟨1, 2, 0⟩, ⟨0, 2, 3, 1, 4⟩, 2) | 1 => (⟨1, 2, 0⟩, ⟨0, 2, 3, 1, 4⟩, 3) | _ => (⟨1, 2, 0⟩, ⟨0, 2, 3, 4, 1⟩, 1)))) | 1 => (match c2.val with | 0 => (match c3.val with | 0 => (match c4.val with | 0 => (⟨0, 1, 2⟩, ⟨2, 3, 4, 1, 0⟩, 3) | 1 => (⟨0, 1, 2⟩, ⟨2, 3, 1, 4, 0⟩, 4) | _ => (⟨0, 2, 1⟩, ⟨2, 3, 0, 4, 1⟩, 4)) | 1 => (match c4.val with | 0 => (⟨0, 1, 2⟩, ⟨2, 4, 1, 3, 0⟩, 4) | 1 => (⟨1, 0, 2⟩, ⟨1, 3, 4, 2, 0⟩, 3) | _ => (⟨2, 0, 1⟩, ⟨1, 3, 0, 4, 2⟩, 4)) | _ => (match c4.val with | 0 => (⟨0, 2, 1⟩, ⟨2, 4, 0, 3, 1⟩, 4) | 1 => (⟨2, 0, 1⟩, ⟨1, 4, 0, 3, 2⟩, 4) | _ => (⟨1, 2, 0⟩, ⟨0, 3, 4, 2, 1⟩, 3))) | 1 => (match c3.val with | 0 => (match c4.val with | 0 => (⟨0, 1, 2⟩, ⟨3, 4, 1, 2, 0⟩, 4) | 1 => (⟨1, 0, 2⟩, ⟨1, 2, 4, 3, 0⟩, 3) | _ => (⟨2, 0, 1⟩, ⟨1, 2, 0, 4, 3⟩, 4)) | 1 => (match c4.val with | 0 => (⟨1, 0, 2⟩, ⟨1, 2, 3, 4, 0⟩, 3) | 1 => (⟨2, 0, 1⟩, ⟨1, 2, 3, 4, 0⟩, 1) | _ => (⟨2, 0, 1⟩, ⟨1, 2, 3, 0, 4⟩, 2)) | _ => (match c4.val with | 0 => (⟨2, 0, 1⟩, ⟨1, 2, 0, 3, 4⟩, 4) | 1 => (⟨2, 0, 1⟩, ⟨1, 2, 4, 0, 3⟩, 2) | _ => (⟨2, 1, 0⟩, ⟨0, 3, 4, 1, 2⟩, 2))) | _ => (match c3.val with | 0 => (match c4.val with | 0 => (⟨0, 2, 1⟩, ⟨3, 4, 0, 2, 1⟩, 4) | 1 => (⟨2, 0, 1⟩, ⟨1, 4, 0, 2, 3⟩, 4) | _ => (⟨1, 2, 0⟩, ⟨0, 2, 4, 3, 1⟩, 3)) | 1 => (match c4.val with | 0 => (⟨2, 0, 1⟩, ⟨1, 3, 0, 2, 4⟩, 4) | 1 => (⟨2, 0, 1⟩, ⟨1, 3, 4, 0, 2⟩, 2) | _ => (⟨2, 1, 0⟩, ⟨0, 2, 4, 1, 3⟩, 2)) | _ => (match c4.val with | 0 => (⟨1, 2, 0⟩, ⟨0, 2, 3, 4, 1⟩, 3) | 1 => (⟨2, 1, 0⟩, ⟨0, 2, 3, 1, 4⟩, 2) | _ => (⟨2, 1, 0⟩, ⟨0, 2, 3, 4, 1⟩, 1)))) | _ => (match c2.val with | 0 => (match c3.val with | 0 => (match c4.val with | 0 => (⟨0, 2, 1⟩, ⟨2, 3, 4, 0, 1⟩, 2) | 1 => (⟨0, 2, 1⟩, ⟨2, 3, 0, 1, 4⟩, 4) | _ => (⟨1, 2, 0⟩, ⟨0, 1, 4, 2, 3⟩, 2)) | 1 => (match c4.val with | 0 => (⟨0, 2, 1⟩, ⟨2, 4, 0, 1, 3⟩, 4) | 1 => (⟨2, 0, 1⟩, ⟨3, 4, 0, 1, 2⟩, 4) | _ => (⟨1, 2, 0⟩, ⟨0, 1, 4, 2, 3⟩, 3)) | _ => (match c4.val with | 0 => (⟨1, 2, 0⟩, ⟨0, 1, 3, 2, 4⟩, 2) | 1 => (⟨1, 2, 0⟩, ⟨0, 1, 3, 2, 4⟩, 3) | _ => (⟨1, 2, 0⟩, ⟨0, 1, 3, 4, 2⟩, 1))) | 1 => (match c3.val with | 0 => (match c4.val with | 0 => (⟨0, 2, 1⟩, ⟨3, 4, 0, 1, 2⟩, 4) | 1 => (⟨2, 0, 1⟩, ⟨2, 4, 0, 1, 3⟩, 4) | _ => (⟨1, 2, 0⟩, ⟨0, 1, 4, 3, 2⟩, 3)) | 1 => (match c4.val with | 0 => (⟨2, 0, 1⟩, ⟨2, 3, 0, 1, 4⟩, 4) | 1 => (⟨2, 0, 1⟩, ⟨2, 3, 4, 0, 1⟩, 2) | _ => (⟨2, 1, 0⟩, ⟨0, 1, 4, 2, 3⟩, 2)) | _ => (match c4.val with | 0 => (⟨1, 2, 0⟩, ⟨0, 1, 3, 4, 2⟩, 3) | 1 => (⟨2, 1, 0⟩, ⟨0, 1, 3, 2, 4⟩, 2) | _ => (⟨2, 1, 0⟩, ⟨0, 1, 3, 4, 2⟩, 1))) | _ => (match c3.val with | 0 => (match c4.val with | 0 => (⟨1, 2, 0⟩, ⟨0, 1, 2, 3, 4⟩, 2) | 1 => (⟨1, 2, 0⟩, ⟨0, 1, 2, 3, 4⟩, 3) | _ => (⟨1, 2, 0⟩, ⟨0, 1, 2, 4, 3⟩, 1)) | 1 => (match c4.val with | 0 => (⟨1, 2, 0⟩, ⟨0, 1, 2, 4, 3⟩, 3) | 1 => (⟨2, 1, 0⟩, ⟨0, 1, 2, 3, 4⟩, 2) | _ => (⟨2, 1, 0⟩, ⟨0, 1, 2, 4, 3⟩, 1)) | _ => (match c4.val with | 0 => (⟨1, 2, 0⟩, ⟨0, 1, 2, 3, 4⟩, 1) | 1 => (⟨2, 1, 0⟩, ⟨0, 1, 2, 3, 4⟩, 1) | _ => (⟨1, 2, 0⟩, ⟨0, 1, 2, 3, 4⟩, 0))))))
 
-
 lemma sortCol5_ok :
     ∀ c0 c1 c2 c3 c4 : Fin 3,
       let r := sortCol5 c0 c1 c2 c3 c4
@@ -322,8 +322,6 @@ lemma partCanon4_ok : ∀ b0 b1 b2 b3 b4 b5 b6 b7 : Bool,
     let r := partCanon4 b0 b1 b2 b3 b4 b5 b6 b7
     r.1.isBij = true ∧ r.2.1.isBij = true ∧ r.2.2 < 71 ∧
     permCG5 r.1 r.2.1 (partBuild4 b0 b1 b2 b3 b4 b5 b6 b7) = canon71 r.2.2 := by decide +kernel
-
-
 
 lemma allColPerms3_nodup : allColPerms3.Nodup := by decide +kernel
 lemma allColPerms3_length : allColPerms3.length = 6 := by decide +kernel
@@ -431,15 +429,6 @@ lemma allPerms5_toFinset_eq_image :
 private def symEval720 (F : CG5 → ℤ) (g : CG5) : ℤ :=
   allColPerms3.foldl (fun acc cp =>
     allPerms5.foldl (fun acc2 vp => acc2 + F (permCG5 cp vp g)) acc) 0
-
-lemma foldl_add_eq_sum {α : Type*} (l : List α) (f : α → ℤ) (init : ℤ) :
-    l.foldl (fun acc x => acc + f x) init = init + (l.map f).sum := by
-  induction l generalizing init with
-  | nil => simp
-  | cons a t ih =>
-    simp only [List.foldl_cons, List.map_cons, List.sum_cons]
-    rw [ih]
-    ring
 
 lemma symEval720_eq_sum_equiv (F : CG5 → ℤ) (g : CG5) :
     symEval720 F g =
@@ -636,7 +625,6 @@ lemma flag5_3col_refute {V : Type} [Fintype V] (H : SimpleGraph V) [DecidableRel
     omega
   omega
 
-
 /- ### Linear and PSD term definitions and finite-`n` nonnegativity lemmas -/
 
 lemma sum_fin5_maskCG5 {V : Type} [Fintype V] (H : SimpleGraph V) [DecidableRel H.Adj]
@@ -794,82 +782,9 @@ lemma sum_pair_q_kernels {V : Type} [Fintype V] (H : SimpleGraph V) [DecidableRe
       dsimp [q3b_kern]; split_ifs <;> ring
     rw [heq, h]; ring
 
-lemma sum_sub_union2 {V : Type} [Fintype V] (H : SimpleGraph V) [DecidableRel H.Adj]
-    (a b : V) :
-    (∑ e : V, (1 - 2 * (if decide (H.Adj a e) || decide (H.Adj b e) then (1 : ℤ) else 0))) =
-      (Fintype.card V : ℤ) - 2 * ((H.neighborSet a ∪ H.neighborSet b).ncard : ℤ) := by
-  have hcard : (∑ e : V, if decide (H.Adj a e) || decide (H.Adj b e) then (1 : ℤ) else 0) =
-      ((H.neighborSet a ∪ H.neighborSet b).ncard : ℤ) := by
-    have h1 : (Finset.univ.filter (fun e : V => H.Adj a e ∨ H.Adj b e) : Set V) =
-        H.neighborSet a ∪ H.neighborSet b := by
-      ext e; simp [SimpleGraph.mem_neighborSet]
-    have h2 : #(Finset.univ.filter (fun e : V => H.Adj a e ∨ H.Adj b e)) =
-        (H.neighborSet a ∪ H.neighborSet b).ncard := by
-      rw [← h1, Set.ncard_coe_finset]
-    rw [← h2, Finset.card_filter]; push_cast
-    refine Finset.sum_congr rfl (fun e _ => ?_)
-    by_cases h1 : H.Adj a e <;> by_cases h2 : H.Adj b e <;> simp [h1, h2]
-  simp only [Finset.sum_sub_distrib, ← Finset.mul_sum, hcard, Finset.sum_const,
-    Finset.card_univ, nsmul_eq_mul, mul_one]
-
-lemma sum_sub_union3 {V : Type} [Fintype V] (H : SimpleGraph V) [DecidableRel H.Adj]
-    (a b c : V) :
-    (∑ d : V, (1 - 2 * (if decide (H.Adj a d) || decide (H.Adj b d) || decide (H.Adj c d) then (1 : ℤ) else 0))) =
-      (Fintype.card V : ℤ) - 2 * ((H.neighborSet a ∪ H.neighborSet b ∪ H.neighborSet c).ncard : ℤ) := by
-  have hcard : (∑ d : V, if decide (H.Adj a d) || decide (H.Adj b d) || decide (H.Adj c d) then (1 : ℤ) else 0) =
-      ((H.neighborSet a ∪ H.neighborSet b ∪ H.neighborSet c).ncard : ℤ) := by
-    have h1 : (Finset.univ.filter (fun d : V => H.Adj a d ∨ H.Adj b d ∨ H.Adj c d) : Set V) =
-        H.neighborSet a ∪ H.neighborSet b ∪ H.neighborSet c := by
-      ext d; simp [SimpleGraph.mem_neighborSet, or_assoc]
-    have h2 : #(Finset.univ.filter (fun d : V => H.Adj a d ∨ H.Adj b d ∨ H.Adj c d)) =
-        (H.neighborSet a ∪ H.neighborSet b ∪ H.neighborSet c).ncard := by
-      rw [← h1, Set.ncard_coe_finset]
-    rw [← h2, Finset.card_filter]; push_cast
-    refine Finset.sum_congr rfl (fun d _ => ?_)
-    by_cases h1 : H.Adj a d <;> by_cases h2 : H.Adj b d <;> by_cases h3 : H.Adj c d <;> simp [h1, h2, h3]
-  simp only [Finset.sum_sub_distrib, ← Finset.mul_sum, hcard, Finset.sum_const,
-    Finset.card_univ, nsmul_eq_mul, mul_one]
-
-lemma sum_deg_lin {V : Type} [Fintype V] (H : SimpleGraph V) [DecidableRel H.Adj]
-    (a : V) (num den : ℤ) :
-    (∑ e : V, (if decide (H.Adj a e) then den - num else -num)) =
-      den * ((H.neighborSet a).ncard : ℤ) - num * (Fintype.card V : ℤ) := by
-  classical
-  have h1 : (∑ e : V, if decide (H.Adj a e) then den - num else -num) =
-      (∑ e : V, if H.Adj a e then den else 0) - (∑ _e : V, num) := by
-    rw [← Finset.sum_sub_distrib]
-    refine Finset.sum_congr rfl (fun e _ => ?_)
-    by_cases h : H.Adj a e <;> simp [h]
-  rw [h1]
-  have h2 : (∑ e : V, if H.Adj a e then den else 0) = den * ((H.neighborSet a).ncard : ℤ) := by
-    rw [ncard_neighborSet_eq_card_filter H a, Finset.card_filter]
-    push_cast; rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl (fun e _ => ?_)
-    by_cases h : H.Adj a e <;> simp [h]
-  rw [h2, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]; ring
-
-lemma ncard_compl_eq {V : Type} [Fintype V] (S : Set V) :
-    (Set.univ \ S).ncard = Fintype.card V - S.ncard := by
-  have h1 : (Set.univ \ S : Set V) ∪ S = Set.univ := Set.sdiff_union_of_subset (Set.subset_univ S)
-  have h2 : Disjoint (Set.univ \ S) S := Set.disjoint_sdiff_left
-  have h3 := Set.ncard_union_eq h2 (Set.toFinite _) (Set.toFinite _)
-  rw [h1, Set.ncard_univ, Nat.card_eq_fintype_card] at h3
-  omega
-
 -- The 11 linear term functions:
 private def t_e_ge (num den : ℤ) (g : CG5) : ℤ :=
   if g.ab then den - 2 * num else -2 * num
-
-private def t_cb (r0 r1 r2 r3 : Fin 3) (rac rad rbc rbd rcd : Bool) (g : CG5) : ℤ :=
-  if !g.ab && g.c0 == r0 && g.c1 == r1 && g.c2 == r2 && g.c3 == r3 &&
-     g.ac == rac && g.ad == rad && g.bc == rbc && g.bd == rbd && g.cd == rcd then
-    1 - 2 * (if g.ae || g.be then 1 else 0)
-  else 0
-
-private def t_mindeg (r1 r2 : Fin 3) (rab rac rbc : Bool) (num den : ℤ) (g : CG5) : ℤ :=
-  if g.c0 == 0 && g.c1 == r1 && g.c2 == r2 && g.ab == rab && g.ac == rac && g.bc == rbc then
-    if g.ae then den - num else -num
-  else 0
 
 private def t_floor (r3 r4 : Fin 3) (rde : Bool) (g : CG5) : ℤ :=
   if g.c3 == r3 && g.c4 == r4 && g.de == rde then
@@ -877,40 +792,9 @@ private def t_floor (r3 r4 : Fin 3) (rde : Bool) (g : CG5) : ℤ :=
     (if g.c0 == 1 then 1 else 0)
   else 0
 
-private def t_q0_ab (r0 r1 re : Fin 3) (rae rbe : Bool) (g : CG5) : ℤ :=
-  if !g.ab && g.c0 == r0 && g.c1 == r1 && g.c4 == re && g.ae == rae && g.be == rbe then
-    q0_kern (!g.ac && !g.bc) (!g.ad && !g.bd) g.cd
-  else 0
-
-private def t_q3a_ab (r0 r1 re : Fin 3) (rae rbe : Bool) (g : CG5) : ℤ :=
-  if !g.ab && g.c0 == r0 && g.c1 == r1 && g.c4 == re && g.ae == rae && g.be == rbe then
-    q3a_kern (!g.ac && !g.bc) (!g.ad && !g.bd) g.cd
-  else 0
-
-private def t_q3a_a (r1 r2 : Fin 3) (rab rac rbc : Bool) (g : CG5) : ℤ :=
-  if g.c0 == 0 && g.c1 == r1 && g.c2 == r2 && g.ab == rab && g.ac == rac && g.bc == rbc then
-    q3a_kern (!g.ad) (!g.ae) g.de
-  else 0
-
-private def t_q3b_a (r1 r2 : Fin 3) (rab rac rbc : Bool) (g : CG5) : ℤ :=
-  if g.c0 == 0 && g.c1 == r1 && g.c2 == r2 && g.ab == rab && g.ac == rac && g.bc == rbc then
-    q3b_kern (!g.ad) (!g.ae) g.de
-  else 0
-
-private def t_b3_q0 (r0 r1 r2 : Fin 3) (g : CG5) : ℤ :=
-  if !g.ab && !g.ac && !g.bc && g.c0 == r0 && g.c1 == r1 && g.c2 == r2 then
-    q0_kern (!g.ad && !g.bd && !g.cd) (!g.ae && !g.be && !g.ce) g.de
-  else 0
-
 private def t_b3_q3a (r0 r1 r2 : Fin 3) (g : CG5) : ℤ :=
   if !g.ab && !g.ac && !g.bc && g.c0 == r0 && g.c1 == r1 && g.c2 == r2 then
     q3a_kern (!g.ad && !g.bd && !g.cd) (!g.ae && !g.be && !g.ce) g.de
-  else 0
-
-private def t_b3_ts (r0 r1 r2 re : Fin 3) (rae rbe rce : Bool) (g : CG5) : ℤ :=
-  if !g.ab && !g.ac && !g.bc && g.c0 == r0 && g.c1 == r1 && g.c2 == r2 &&
-     g.c4 == re && g.ae == rae && g.be == rbe && g.ce == rce then
-    1 - 2 * (if g.ad || g.bd || g.cd then 1 else 0)
   else 0
 
 -- Nonnegativity lemmas for all 11 linear term kinds (valid for ANY proper 3-coloring `col`):
@@ -952,42 +836,6 @@ lemma sum_t_e_ge_nonneg {V : Type} [Fintype V] (H : SimpleGraph V) [DecidableRel
   rw [hab]
   have hn3 : (0 : ℤ) ≤ (Fintype.card V : ℤ) ^ 3 := by positivity
   nlinarith
-
-lemma sum_t_cb_nonneg {V : Type} [Fintype V] (H : SimpleGraph V) [DecidableRel H.Adj]
-    (col : V → Fin 3)
-    (hCaseB : ∀ u w : V, ¬ H.Adj u w → 2 * (H.neighborSet u ∪ H.neighborSet w).ncard < Fintype.card V)
-    (r0 r1 r2 r3 : Fin 3) (rac rad rbc rbd rcd : Bool) :
-    0 ≤ ∑ v : Fin 5 → V, t_cb r0 r1 r2 r3 rac rad rbc rbd rcd (maskCG5 H col v) := by
-  rw [sum_fin5_maskCG5]
-  refine Finset.sum_nonneg (fun a _ => Finset.sum_nonneg (fun b _ =>
-    Finset.sum_nonneg (fun c _ => Finset.sum_nonneg (fun d _ => ?_))))
-  simp only [t_cb]
-  by_cases hcond : (!decide (H.Adj a b) && (col a == r0) && (col b == r1) && (col c == r2) &&
-      (col d == r3) && (decide (H.Adj a c) == rac) && (decide (H.Adj a d) == rad) &&
-      (decide (H.Adj b c) == rbc) && (decide (H.Adj b d) == rbd) && (decide (H.Adj c d) == rcd)) = true
-  · simp only [hcond, ↓reduceIte]
-    rw [sum_sub_union2 H a b]
-    have hna : ¬ H.Adj a b := by
-      simp only [Bool.and_eq_true, Bool.not_eq_true', decide_eq_false_iff_not] at hcond
-      exact hcond.1.1.1.1.1.1.1.1.1
-    have := hCaseB a b hna; omega
-  · simp [hcond]
-
-lemma sum_t_mindeg_nonneg {V : Type} [Fintype V] (H : SimpleGraph V) [DecidableRel H.Adj]
-    (col : V → Fin 3) (num den : ℤ)
-    (hmd : ∀ a : V, num * (Fintype.card V : ℤ) ≤ den * ((H.neighborSet a).ncard : ℤ))
-    (r1 r2 : Fin 3) (rab rac rbc : Bool) :
-    0 ≤ ∑ v : Fin 5 → V, t_mindeg r1 r2 rab rac rbc num den (maskCG5 H col v) := by
-  rw [sum_fin5_maskCG5]
-  refine Finset.sum_nonneg (fun a _ => Finset.sum_nonneg (fun b _ =>
-    Finset.sum_nonneg (fun c _ => Finset.sum_nonneg (fun _d _ => ?_))))
-  simp only [t_mindeg]
-  by_cases hcond : ((col a == 0) && (col b == r1) && (col c == r2) &&
-      (decide (H.Adj a b) == rab) && (decide (H.Adj a c) == rac) && (decide (H.Adj b c) == rbc)) = true
-  · simp only [hcond, ↓reduceIte]
-    rw [sum_deg_lin H a num den]
-    linarith [hmd a]
-  · simp [hcond]
 
 lemma sum_t_floor_nonneg {V : Type} [Fintype V] (H : SimpleGraph V) [DecidableRel H.Adj]
     (col : V → Fin 3) (hcol : ∀ u v : V, H.Adj u v → col u ≠ col v)
@@ -1141,240 +989,13 @@ lemma sum_t_floor_nonneg {V : Type} [Fintype V] (H : SimpleGraph V) [DecidableRe
     rw [Finset.sum_mul]
     refine Finset.sum_congr rfl (fun e _ => ?_)
     simp only [t_floor]
-    by_cases h : ((col d == r3) && (col e == r4) && (decide (H.Adj d e) == rde)) = true
-    · simp [h]
-    · simp [h]
+    by_cases h : ((col d == r3) && (col e == r4) && (decide (H.Adj d e) == rde)) = true <;> simp [h]
   rw [hmatch]
   have hde_nn : 0 ≤ ∑ d : V, ∑ e : V,
       if (col d == r3) && (col e == r4) && (decide (H.Adj d e) == rde) then (1 : ℤ) else 0 := by
     refine Finset.sum_nonneg (fun d _ => Finset.sum_nonneg (fun e _ => ?_))
     split_ifs <;> norm_num
   exact mul_nonneg hde_nn hbase_nn
-
-lemma sum_t_q0_ab_nonneg {V : Type} [Fintype V] (H : SimpleGraph V) [DecidableRel H.Adj]
-    (col : V → Fin 3)
-    (hCaseB : ∀ u w : V, ¬ H.Adj u w → 2 * (H.neighborSet u ∪ H.neighborSet w).ncard < Fintype.card V)
-    (hQ0 : ∀ W : Set V, Fintype.card V ≤ 2 * W.ncard →
-      8 * (W.ncard : ℤ) ^ 2 - 4 * (W.ncard : ℤ) * (Fintype.card V : ℤ) + (Fintype.card V : ℤ) ^ 2 <
-        50 * ((H.induce W).edgeSet.ncard : ℤ))
-    (r0 r1 re : Fin 3) (rae rbe : Bool) :
-    0 ≤ ∑ v : Fin 5 → V, t_q0_ab r0 r1 re rae rbe (maskCG5 H col v) := by
-  rw [sum_fin5_maskCG5]
-  refine Finset.sum_nonneg (fun a _ => Finset.sum_nonneg (fun b _ => ?_))
-  have hswap : (∑ c : V, ∑ d : V, ∑ e : V,
-      t_q0_ab r0 r1 re rae rbe ⟨col a, col b, col c, col d, col e,
-        decide (H.Adj a b), decide (H.Adj a c), decide (H.Adj a d), decide (H.Adj a e),
-        decide (H.Adj b c), decide (H.Adj b d), decide (H.Adj b e),
-        decide (H.Adj c d), decide (H.Adj c e), decide (H.Adj d e)⟩) =
-      ∑ e : V, ∑ c : V, ∑ d : V,
-        t_q0_ab r0 r1 re rae rbe ⟨col a, col b, col c, col d, col e,
-          decide (H.Adj a b), decide (H.Adj a c), decide (H.Adj a d), decide (H.Adj a e),
-          decide (H.Adj b c), decide (H.Adj b d), decide (H.Adj b e),
-          decide (H.Adj c d), decide (H.Adj c e), decide (H.Adj d e)⟩ := by
-    calc (∑ c : V, ∑ d : V, ∑ e : V,
-        t_q0_ab r0 r1 re rae rbe ⟨col a, col b, col c, col d, col e,
-          decide (H.Adj a b), decide (H.Adj a c), decide (H.Adj a d), decide (H.Adj a e),
-          decide (H.Adj b c), decide (H.Adj b d), decide (H.Adj b e),
-          decide (H.Adj c d), decide (H.Adj c e), decide (H.Adj d e)⟩)
-        = ∑ c : V, ∑ e : V, ∑ d : V,
-          t_q0_ab r0 r1 re rae rbe ⟨col a, col b, col c, col d, col e,
-            decide (H.Adj a b), decide (H.Adj a c), decide (H.Adj a d), decide (H.Adj a e),
-            decide (H.Adj b c), decide (H.Adj b d), decide (H.Adj b e),
-            decide (H.Adj c d), decide (H.Adj c e), decide (H.Adj d e)⟩ :=
-            Finset.sum_congr rfl (fun _ _ => Finset.sum_comm)
-      _ = ∑ e : V, ∑ c : V, ∑ d : V,
-          t_q0_ab r0 r1 re rae rbe ⟨col a, col b, col c, col d, col e,
-            decide (H.Adj a b), decide (H.Adj a c), decide (H.Adj a d), decide (H.Adj a e),
-            decide (H.Adj b c), decide (H.Adj b d), decide (H.Adj b e),
-            decide (H.Adj c d), decide (H.Adj c e), decide (H.Adj d e)⟩ := Finset.sum_comm
-  rw [hswap]
-  refine Finset.sum_nonneg (fun e _ => ?_)
-  simp only [t_q0_ab]
-  by_cases hcond : (!decide (H.Adj a b) && (col a == r0) && (col b == r1) && (col e == re) &&
-      (decide (H.Adj a e) == rae) && (decide (H.Adj b e) == rbe)) = true
-  · simp only [hcond, ↓reduceIte]
-    have hna : ¬ H.Adj a b := by
-      simp only [Bool.and_eq_true, Bool.not_eq_true', decide_eq_false_iff_not] at hcond
-      exact hcond.1.1.1.1.1
-    let P : V → Prop := fun x => ¬ H.Adj a x ∧ ¬ H.Adj b x
-    have hW_eq : {x : V | P x} = Set.univ \ (H.neighborSet a ∪ H.neighborSet b) := by
-      ext x; simp [P, SimpleGraph.mem_neighborSet, not_or]
-    have hW_ge : Fintype.card V ≤ 2 * ({x : V | P x}).ncard := by
-      rw [hW_eq, ncard_compl_eq]; have := hCaseB a b hna; omega
-    have hker := (sum_pair_q_kernels H P).1
-    have hmatch : (∑ c : V, ∑ d : V, q0_kern (!decide (H.Adj a c) && !decide (H.Adj b c))
-        (!decide (H.Adj a d) && !decide (H.Adj b d)) (decide (H.Adj c d))) =
-        ∑ c : V, ∑ d : V, q0_kern (decide (P c)) (decide (P d)) (decide (H.Adj c d)) := by
-      refine Finset.sum_congr rfl (fun c _ => Finset.sum_congr rfl (fun d _ => ?_))
-      have hc : (!decide (H.Adj a c) && !decide (H.Adj b c)) = decide (P c) := by
-        by_cases h1 : H.Adj a c <;> by_cases h2 : H.Adj b c <;> simp [P, h1, h2]
-      have hd : (!decide (H.Adj a d) && !decide (H.Adj b d)) = decide (P d) := by
-        by_cases h1 : H.Adj a d <;> by_cases h2 : H.Adj b d <;> simp [P, h1, h2]
-      rw [hc, hd]
-    rw [hmatch, hker]
-    linarith [hQ0 {x : V | P x} hW_ge]
-  · simp [hcond]
-
-lemma sum_t_q3a_ab_nonneg {V : Type} [Fintype V] (H : SimpleGraph V) [DecidableRel H.Adj]
-    (col : V → Fin 3)
-    (hCaseB : ∀ u w : V, ¬ H.Adj u w → 2 * (H.neighborSet u ∪ H.neighborSet w).ncard < Fintype.card V)
-    (hQ3a : ∀ W : Set V, Fintype.card V ≤ 2 * W.ncard →
-      48 * (W.ncard : ℤ) ^ 2 - 34 * (W.ncard : ℤ) * (Fintype.card V : ℤ) + 9 * (Fintype.card V : ℤ) ^ 2 <
-        200 * ((H.induce W).edgeSet.ncard : ℤ))
-    (r0 r1 re : Fin 3) (rae rbe : Bool) :
-    0 ≤ ∑ v : Fin 5 → V, t_q3a_ab r0 r1 re rae rbe (maskCG5 H col v) := by
-  rw [sum_fin5_maskCG5]
-  refine Finset.sum_nonneg (fun a _ => Finset.sum_nonneg (fun b _ => ?_))
-  have hswap : (∑ c : V, ∑ d : V, ∑ e : V,
-      t_q3a_ab r0 r1 re rae rbe ⟨col a, col b, col c, col d, col e,
-        decide (H.Adj a b), decide (H.Adj a c), decide (H.Adj a d), decide (H.Adj a e),
-        decide (H.Adj b c), decide (H.Adj b d), decide (H.Adj b e),
-        decide (H.Adj c d), decide (H.Adj c e), decide (H.Adj d e)⟩) =
-      ∑ e : V, ∑ c : V, ∑ d : V,
-        t_q3a_ab r0 r1 re rae rbe ⟨col a, col b, col c, col d, col e,
-          decide (H.Adj a b), decide (H.Adj a c), decide (H.Adj a d), decide (H.Adj a e),
-          decide (H.Adj b c), decide (H.Adj b d), decide (H.Adj b e),
-          decide (H.Adj c d), decide (H.Adj c e), decide (H.Adj d e)⟩ := by
-    calc (∑ c : V, ∑ d : V, ∑ e : V,
-        t_q3a_ab r0 r1 re rae rbe ⟨col a, col b, col c, col d, col e,
-          decide (H.Adj a b), decide (H.Adj a c), decide (H.Adj a d), decide (H.Adj a e),
-          decide (H.Adj b c), decide (H.Adj b d), decide (H.Adj b e),
-          decide (H.Adj c d), decide (H.Adj c e), decide (H.Adj d e)⟩)
-        = ∑ c : V, ∑ e : V, ∑ d : V,
-          t_q3a_ab r0 r1 re rae rbe ⟨col a, col b, col c, col d, col e,
-            decide (H.Adj a b), decide (H.Adj a c), decide (H.Adj a d), decide (H.Adj a e),
-            decide (H.Adj b c), decide (H.Adj b d), decide (H.Adj b e),
-            decide (H.Adj c d), decide (H.Adj c e), decide (H.Adj d e)⟩ :=
-            Finset.sum_congr rfl (fun _ _ => Finset.sum_comm)
-      _ = ∑ e : V, ∑ c : V, ∑ d : V,
-          t_q3a_ab r0 r1 re rae rbe ⟨col a, col b, col c, col d, col e,
-            decide (H.Adj a b), decide (H.Adj a c), decide (H.Adj a d), decide (H.Adj a e),
-            decide (H.Adj b c), decide (H.Adj b d), decide (H.Adj b e),
-            decide (H.Adj c d), decide (H.Adj c e), decide (H.Adj d e)⟩ := Finset.sum_comm
-  rw [hswap]
-  refine Finset.sum_nonneg (fun e _ => ?_)
-  simp only [t_q3a_ab]
-  by_cases hcond : (!decide (H.Adj a b) && (col a == r0) && (col b == r1) && (col e == re) &&
-      (decide (H.Adj a e) == rae) && (decide (H.Adj b e) == rbe)) = true
-  · simp only [hcond, ↓reduceIte]
-    have hna : ¬ H.Adj a b := by
-      simp only [Bool.and_eq_true, Bool.not_eq_true', decide_eq_false_iff_not] at hcond
-      exact hcond.1.1.1.1.1
-    let P : V → Prop := fun x => ¬ H.Adj a x ∧ ¬ H.Adj b x
-    have hW_eq : {x : V | P x} = Set.univ \ (H.neighborSet a ∪ H.neighborSet b) := by
-      ext x; simp [P, SimpleGraph.mem_neighborSet, not_or]
-    have hW_ge : Fintype.card V ≤ 2 * ({x : V | P x}).ncard := by
-      rw [hW_eq, ncard_compl_eq]; have := hCaseB a b hna; omega
-    have hker := (sum_pair_q_kernels H P).2.1
-    have hmatch : (∑ c : V, ∑ d : V, q3a_kern (!decide (H.Adj a c) && !decide (H.Adj b c))
-        (!decide (H.Adj a d) && !decide (H.Adj b d)) (decide (H.Adj c d))) =
-        ∑ c : V, ∑ d : V, q3a_kern (decide (P c)) (decide (P d)) (decide (H.Adj c d)) := by
-      refine Finset.sum_congr rfl (fun c _ => Finset.sum_congr rfl (fun d _ => ?_))
-      have hc : (!decide (H.Adj a c) && !decide (H.Adj b c)) = decide (P c) := by
-        by_cases h1 : H.Adj a c <;> by_cases h2 : H.Adj b c <;> simp [P, h1, h2]
-      have hd : (!decide (H.Adj a d) && !decide (H.Adj b d)) = decide (P d) := by
-        by_cases h1 : H.Adj a d <;> by_cases h2 : H.Adj b d <;> simp [P, h1, h2]
-      rw [hc, hd]
-    rw [hmatch, hker]
-    linarith [hQ3a {x : V | P x} hW_ge]
-  · simp [hcond]
-
-lemma sum_t_q3a_a_nonneg {V : Type} [Fintype V] (H : SimpleGraph V) [DecidableRel H.Adj]
-    (col : V → Fin 3)
-    (hdeg : ∀ v : V, 5 * (H.neighborSet v).ncard < 2 * Fintype.card V)
-    (hQ3a : ∀ W : Set V, Fintype.card V ≤ 2 * W.ncard →
-      48 * (W.ncard : ℤ) ^ 2 - 34 * (W.ncard : ℤ) * (Fintype.card V : ℤ) + 9 * (Fintype.card V : ℤ) ^ 2 <
-        200 * ((H.induce W).edgeSet.ncard : ℤ))
-    (r1 r2 : Fin 3) (rab rac rbc : Bool) :
-    0 ≤ ∑ v : Fin 5 → V, t_q3a_a r1 r2 rab rac rbc (maskCG5 H col v) := by
-  rw [sum_fin5_maskCG5]
-  refine Finset.sum_nonneg (fun a _ => Finset.sum_nonneg (fun b _ => Finset.sum_nonneg (fun c _ => ?_)))
-  simp only [t_q3a_a]
-  by_cases hcond : ((col a == 0) && (col b == r1) && (col c == r2) &&
-      (decide (H.Adj a b) == rab) && (decide (H.Adj a c) == rac) && (decide (H.Adj b c) == rbc)) = true
-  · simp only [hcond, ↓reduceIte]
-    let P : V → Prop := fun x => ¬ H.Adj a x
-    have hW_eq : {x : V | P x} = Set.univ \ H.neighborSet a := by
-      ext x; simp [P, SimpleGraph.mem_neighborSet]
-    have hW_ge : Fintype.card V ≤ 2 * ({x : V | P x}).ncard := by
-      rw [hW_eq, ncard_compl_eq]; have := hdeg a; omega
-    have hker := (sum_pair_q_kernels H P).2.1
-    have hmatch : (∑ d : V, ∑ e : V, q3a_kern (!decide (H.Adj a d)) (!decide (H.Adj a e)) (decide (H.Adj d e))) =
-        ∑ d : V, ∑ e : V, q3a_kern (decide (P d)) (decide (P e)) (decide (H.Adj d e)) := by
-      refine Finset.sum_congr rfl (fun d _ => Finset.sum_congr rfl (fun e _ => ?_))
-      have hd : (!decide (H.Adj a d)) = decide (P d) := by by_cases h1 : H.Adj a d <;> simp [P, h1]
-      have he : (!decide (H.Adj a e)) = decide (P e) := by by_cases h1 : H.Adj a e <;> simp [P, h1]
-      rw [hd, he]
-    rw [hmatch, hker]
-    linarith [hQ3a {x : V | P x} hW_ge]
-  · simp [hcond]
-
-lemma sum_t_q3b_a_nonneg {V : Type} [Fintype V] (H : SimpleGraph V) [DecidableRel H.Adj]
-    (col : V → Fin 3)
-    (hdeg : ∀ v : V, 5 * (H.neighborSet v).ncard < 2 * Fintype.card V)
-    (hQ3b : ∀ W : Set V, Fintype.card V ≤ 2 * W.ncard →
-      22 * (W.ncard : ℤ) * (Fintype.card V : ℤ) - 11 * (Fintype.card V : ℤ) ^ 2 <
-        100 * ((H.induce W).edgeSet.ncard : ℤ))
-    (r1 r2 : Fin 3) (rab rac rbc : Bool) :
-    0 ≤ ∑ v : Fin 5 → V, t_q3b_a r1 r2 rab rac rbc (maskCG5 H col v) := by
-  rw [sum_fin5_maskCG5]
-  refine Finset.sum_nonneg (fun a _ => Finset.sum_nonneg (fun b _ => Finset.sum_nonneg (fun c _ => ?_)))
-  simp only [t_q3b_a]
-  by_cases hcond : ((col a == 0) && (col b == r1) && (col c == r2) &&
-      (decide (H.Adj a b) == rab) && (decide (H.Adj a c) == rac) && (decide (H.Adj b c) == rbc)) = true
-  · simp only [hcond, ↓reduceIte]
-    let P : V → Prop := fun x => ¬ H.Adj a x
-    have hW_eq : {x : V | P x} = Set.univ \ H.neighborSet a := by
-      ext x; simp [P, SimpleGraph.mem_neighborSet]
-    have hW_ge : Fintype.card V ≤ 2 * ({x : V | P x}).ncard := by
-      rw [hW_eq, ncard_compl_eq]; have := hdeg a; omega
-    have hker := (sum_pair_q_kernels H P).2.2
-    have hmatch : (∑ d : V, ∑ e : V, q3b_kern (!decide (H.Adj a d)) (!decide (H.Adj a e)) (decide (H.Adj d e))) =
-        ∑ d : V, ∑ e : V, q3b_kern (decide (P d)) (decide (P e)) (decide (H.Adj d e)) := by
-      refine Finset.sum_congr rfl (fun d _ => Finset.sum_congr rfl (fun e _ => ?_))
-      have hd : (!decide (H.Adj a d)) = decide (P d) := by by_cases h1 : H.Adj a d <;> simp [P, h1]
-      have he : (!decide (H.Adj a e)) = decide (P e) := by by_cases h1 : H.Adj a e <;> simp [P, h1]
-      rw [hd, he]
-    rw [hmatch, hker]
-    linarith [hQ3b {x : V | P x} hW_ge]
-  · simp [hcond]
-
-lemma sum_t_b3_q0_nonneg {V : Type} [Fintype V] (H : SimpleGraph V) [DecidableRel H.Adj]
-    (col : V → Fin 3) (r0 r1 r2 : Fin 3)
-    (hb3 : ∀ a b c : V, ¬ H.Adj a b → ¬ H.Adj a c → ¬ H.Adj b c →
-      col a = r0 → col b = r1 → col c = r2 →
-      2 * (H.neighborSet a ∪ H.neighborSet b ∪ H.neighborSet c).ncard < Fintype.card V)
-    (hQ0 : ∀ W : Set V, Fintype.card V ≤ 2 * W.ncard →
-      8 * (W.ncard : ℤ) ^ 2 - 4 * (W.ncard : ℤ) * (Fintype.card V : ℤ) + (Fintype.card V : ℤ) ^ 2 <
-        50 * ((H.induce W).edgeSet.ncard : ℤ)) :
-    0 ≤ ∑ v : Fin 5 → V, t_b3_q0 r0 r1 r2 (maskCG5 H col v) := by
-  rw [sum_fin5_maskCG5]
-  refine Finset.sum_nonneg (fun a _ => Finset.sum_nonneg (fun b _ => Finset.sum_nonneg (fun c _ => ?_)))
-  simp only [t_b3_q0]
-  by_cases hcond : (!decide (H.Adj a b) && !decide (H.Adj a c) && !decide (H.Adj b c) &&
-      (col a == r0) && (col b == r1) && (col c == r2)) = true
-  · simp only [hcond, ↓reduceIte]
-    simp only [Bool.and_eq_true, Bool.not_eq_true', decide_eq_false_iff_not, beq_iff_eq] at hcond
-    rcases hcond with ⟨⟨⟨⟨⟨hab, hac⟩, hbc⟩, ha⟩, hb⟩, hc⟩
-    let P : V → Prop := fun x => ¬ H.Adj a x ∧ ¬ H.Adj b x ∧ ¬ H.Adj c x
-    have hW_eq : {x : V | P x} = Set.univ \ (H.neighborSet a ∪ H.neighborSet b ∪ H.neighborSet c) := by
-      ext x; simp [P, SimpleGraph.mem_neighborSet, not_or, and_assoc]
-    have hW_ge : Fintype.card V ≤ 2 * ({x : V | P x}).ncard := by
-      rw [hW_eq, ncard_compl_eq]; have := hb3 a b c hab hac hbc ha hb hc; omega
-    have hker := (sum_pair_q_kernels H P).1
-    have hmatch : (∑ d : V, ∑ e : V,
-        q0_kern (!decide (H.Adj a d) && !decide (H.Adj b d) && !decide (H.Adj c d))
-          (!decide (H.Adj a e) && !decide (H.Adj b e) && !decide (H.Adj c e)) (decide (H.Adj d e))) =
-        ∑ d : V, ∑ e : V, q0_kern (decide (P d)) (decide (P e)) (decide (H.Adj d e)) := by
-      refine Finset.sum_congr rfl (fun d _ => Finset.sum_congr rfl (fun e _ => ?_))
-      have hd : (!decide (H.Adj a d) && !decide (H.Adj b d) && !decide (H.Adj c d)) = decide (P d) := by
-        by_cases h1 : H.Adj a d <;> by_cases h2 : H.Adj b d <;> by_cases h3 : H.Adj c d <;> simp [P, h1, h2, h3]
-      have he : (!decide (H.Adj a e) && !decide (H.Adj b e) && !decide (H.Adj c e)) = decide (P e) := by
-        by_cases h1 : H.Adj a e <;> by_cases h2 : H.Adj b e <;> by_cases h3 : H.Adj c e <;> simp [P, h1, h2, h3]
-      rw [hd, he]
-    rw [hmatch, hker]
-    linarith [hQ0 {x : V | P x} hW_ge]
-  · simp [hcond]
 
 lemma sum_t_b3_q3a_nonneg {V : Type} [Fintype V] (H : SimpleGraph V) [DecidableRel H.Adj]
     (col : V → Fin 3) (r0 r1 r2 : Fin 3)
@@ -1413,28 +1034,6 @@ lemma sum_t_b3_q3a_nonneg {V : Type} [Fintype V] (H : SimpleGraph V) [DecidableR
     linarith [hQ3a {x : V | P x} hW_ge]
   · simp [hcond]
 
-lemma sum_t_b3_ts_nonneg {V : Type} [Fintype V] (H : SimpleGraph V) [DecidableRel H.Adj]
-    (col : V → Fin 3) (r0 r1 r2 re : Fin 3) (rae rbe rce : Bool)
-    (hb3 : ∀ a b c : V, ¬ H.Adj a b → ¬ H.Adj a c → ¬ H.Adj b c →
-      col a = r0 → col b = r1 → col c = r2 →
-      2 * (H.neighborSet a ∪ H.neighborSet b ∪ H.neighborSet c).ncard < Fintype.card V) :
-    0 ≤ ∑ v : Fin 5 → V, t_b3_ts r0 r1 r2 re rae rbe rce (maskCG5 H col v) := by
-  rw [sum_fin5_maskCG5]
-  refine Finset.sum_nonneg (fun a _ => Finset.sum_nonneg (fun b _ => Finset.sum_nonneg (fun c _ => ?_)))
-  rw [Finset.sum_comm]
-  refine Finset.sum_nonneg (fun e _ => ?_)
-  simp only [t_b3_ts]
-  by_cases hcond : (!decide (H.Adj a b) && !decide (H.Adj a c) && !decide (H.Adj b c) &&
-      (col a == r0) && (col b == r1) && (col c == r2) && (col e == re) &&
-      (decide (H.Adj a e) == rae) && (decide (H.Adj b e) == rbe) && (decide (H.Adj c e) == rce)) = true
-  · simp only [hcond, ↓reduceIte]
-    rw [sum_sub_union3 H a b c]
-    simp only [Bool.and_eq_true, Bool.not_eq_true', decide_eq_false_iff_not, beq_iff_eq] at hcond
-    rcases hcond with ⟨⟨⟨⟨⟨⟨⟨⟨⟨hab, hac⟩, hbc⟩, ha⟩, hb⟩, hc⟩, _⟩, _⟩, _⟩, _⟩
-    have := hb3 a b c hab hac hbc ha hb hc; omega
-  · simp [hcond]
-
-
 private def idx_r1_0 (cb cc : Fin 3) (eab eac ebc : Bool) : Nat :=
   (match cb.val with | 0 => (match cc.val with | 0 => 0 | 1 => (if eab then 0 else (if eac then (if ebc then 4 else 3) else (if ebc then 2 else 1))) | _ => (if eab then 0 else (if eac then (if ebc then 8 else 7) else (if ebc then 6 else 5)))) | 1 => (match cc.val with | 0 => (if eab then (if eac then 0 else (if ebc then 4 else 3)) else (if eac then 0 else (if ebc then 2 else 1))) | 1 => (if eab then (if eac then (if ebc then 0 else 11) else (if ebc then 0 else 10)) else (if eac then (if ebc then 0 else 10) else (if ebc then 0 else 9))) | _ => (if eab then (if eac then (if ebc then 0 else 18) else (if ebc then 17 else 16)) else (if eac then (if ebc then 15 else 14) else (if ebc then 13 else 12)))) | _ => (match cc.val with | 0 => (if eab then (if eac then 0 else (if ebc then 8 else 7)) else (if eac then 0 else (if ebc then 6 else 5))) | 1 => (if eab then (if eac then (if ebc then 0 else 18) else (if ebc then 15 else 14)) else (if eac then (if ebc then 17 else 16) else (if ebc then 13 else 12))) | _ => (if eab then (if eac then (if ebc then 0 else 21) else (if ebc then 0 else 20)) else (if eac then (if ebc then 0 else 20) else (if ebc then 0 else 19)))))
 
@@ -1444,17 +1043,8 @@ private def idx_cb_r2_00 (rc : Fin 3) (rac rbc : Bool) : Nat :=
 private def idx_cb_r2_01 (rc : Fin 3) (rac rbc : Bool) : Nat :=
   (match rc.val with | 0 => (if rac then 0 else (if rbc then 1 else 0)) | 1 => (if rac then (if rbc then 0 else 3) else (if rbc then 0 else 2)) | _ => (if rac then (if rbc then 7 else 6) else (if rbc then 5 else 4)))
 
-private def idx_deg_r2_00_0 (rc : Fin 3) (rac rbc : Bool) : Nat :=
-  (match rc.val with | 0 => 0 | 1 => (if rac then (if rbc then 4 else 3) else (if rbc then 2 else 1)) | _ => (if rac then (if rbc then 8 else 7) else (if rbc then 6 else 5)))
-
-private def idx_deg_r2_01_0 (rc : Fin 3) (rac rbc : Bool) : Nat :=
-  (match rc.val with | 0 => (if rac then 0 else (if rbc then 1 else 0)) | 1 => (if rac then (if rbc then 0 else 3) else (if rbc then 0 else 2)) | _ => (if rac then (if rbc then 7 else 6) else (if rbc then 5 else 4)))
-
 private def idx_deg_r2_01_1 (rc : Fin 3) (rac rbc : Bool) : Nat :=
   (match rc.val with | 0 => (if rac then 0 else (if rbc then 1 else 0)) | 1 => (if rac then (if rbc then 0 else 3) else (if rbc then 0 else 2)) | _ => (if rac then (if rbc then 0 else 6) else (if rbc then 5 else 4)))
-
-private def idx_r3_000_000 (rc : Fin 3) (rad rbd rcd : Bool) : Nat :=
-  (match rc.val with | 0 => 0 | 1 => (if rad then (if rbd then (if rcd then 8 else 7) else (if rcd then 6 else 5)) else (if rbd then (if rcd then 4 else 3) else (if rcd then 2 else 1))) | _ => (if rad then (if rbd then (if rcd then 16 else 15) else (if rcd then 14 else 13)) else (if rbd then (if rcd then 12 else 11) else (if rcd then 10 else 9))))
 
 private def idx_r3_001_000 (rc : Fin 3) (rad rbd rcd : Bool) : Nat :=
   (match rc.val with | 0 => (if rad then 0 else (if rbd then 0 else (if rcd then 1 else 0))) | 1 => (if rad then (if rbd then (if rcd then 0 else 5) else (if rcd then 0 else 4)) else (if rbd then (if rcd then 0 else 3) else (if rcd then 0 else 2))) | _ => (if rad then (if rbd then (if rcd then 13 else 12) else (if rcd then 11 else 10)) else (if rbd then (if rcd then 9 else 8) else (if rcd then 7 else 6))))
@@ -1476,8 +1066,6 @@ private def idx_r3_012_011 (rc : Fin 3) (rad rbd rcd : Bool) : Nat :=
 
 private def idx_u2_one (ca cb : Fin 3) (eab : Bool) : Nat :=
   (match ca.val with | 0 => (match cb.val with | 0 => 0 | 1 => (if eab then 2 else 1) | _ => (if eab then 4 else 3)) | 1 => (match cb.val with | 0 => (if eab then 2 else 1) | 1 => (if eab then 0 else 5) | _ => (if eab then 7 else 6)) | _ => (match cb.val with | 0 => (if eab then 4 else 3) | 1 => (if eab then 7 else 6) | _ => (if eab then 0 else 8)))
-
-
 
 -- The 5 grouped PSD block families (each computes flag indices ONCE per block for fast kernel evaluation):
 private def evalPairs (ws : List (ℤ × (Nat → ℤ))) (i j : Nat) : ℤ :=
@@ -1641,31 +1229,13 @@ lemma sum_t_sos_u2_one_list_nonneg {V : Type} [Fintype V] (H : SimpleGraph V) [D
       simp_rw [← Finset.mul_sum, ← Finset.sum_mul, sq]; ring
     exact add_nonneg (hfac ▸ mul_nonneg hp (mul_nonneg (Nat.cast_nonneg _) (sq_nonneg _))) hrest
 
-
 /- ## Section 4: Six Exact 71-Orbit 3-Colored Flag Algebra Certificates -/
-
-
-lemma sum_add_nonneg {α : Type*} [Fintype α] {f g : α → ℤ}
-    (hf : 0 ≤ ∑ x : α, f x) (hg : 0 ≤ ∑ x : α, g x) :
-    0 ≤ ∑ x : α, (f x + g x) := by
-  rw [Finset.sum_add_distrib]; linarith
-
-lemma sum_const_mul_nonneg {α : Type*} [Fintype α] {c : ℤ} {f : α → ℤ}
-    (hc : 0 ≤ c) (hf : 0 ≤ ∑ x : α, f x) :
-    0 ≤ ∑ x : α, c * f x := by
-  rw [← Finset.mul_sum]; exact mul_nonneg hc hf
-
-lemma sum_zero_nonneg {α : Type*} [Fintype α] :
-    (0 : ℤ) ≤ ∑ _x : α, (0 : ℤ) := by simp
-
 
 /- ### Universal Coset-Reduced & Matrix-Evaluated `symEval720` Engine -/
 
 private def Perm5.comp (p q : Perm5) : Perm5 :=
   ⟨p.apply q.p0, p.apply q.p1, p.apply q.p2, p.apply q.p3, p.apply q.p4⟩
 
-private def swap01 : Perm5 := ⟨1, 0, 2, 3, 4⟩
-private def swap12 : Perm5 := ⟨0, 2, 1, 3, 4⟩
 private def swap23 : Perm5 := ⟨0, 1, 3, 2, 4⟩
 private def swap34 : Perm5 := ⟨0, 1, 2, 4, 3⟩
 
@@ -1719,7 +1289,6 @@ private def reps60_cd : List Perm5 := [
   ⟨4, 0, 1, 2, 3⟩, ⟨4, 0, 1, 3, 2⟩, ⟨4, 0, 2, 3, 1⟩, ⟨4, 1, 0, 2, 3⟩, ⟨4, 1, 0, 3, 2⟩, ⟨4, 1, 2, 3, 0⟩,
   ⟨4, 2, 0, 1, 3⟩, ⟨4, 2, 0, 3, 1⟩, ⟨4, 2, 1, 3, 0⟩, ⟨4, 3, 0, 1, 2⟩, ⟨4, 3, 0, 2, 1⟩, ⟨4, 3, 1, 2, 0⟩
 ]
-
 
 private def perm5Code (p : Perm5) : Nat :=
   p.p4.val + 5 * (p.p3.val + 5 * (p.p2.val + 5 * (p.p1.val + 5 * p.p0.val)))
@@ -1802,12 +1371,6 @@ lemma sum_allPerms5_coset (reps stab : List Perm5) (f : Perm5 → ℤ)
       rw [List.map_map]; rfl
   exact hflat reps
 
-lemma foldr_add_eq_sum {α : Type*} (l : List α) (f : α → ℤ) :
-    l.foldr (fun x acc => Int.add (f x) acc) 0 = (l.map f).sum := by
-  induction l with
-  | nil => rfl
-  | cons a t ih => simp only [List.foldr_cons, List.map_cons, List.sum_cons, ih]; rfl
-
 lemma symEval720_eq_vp_outer (F : CG5 → ℤ) (g : CG5) :
     symEval720 F g = (allPerms5.map (fun vp => (allColPerms3.map (fun cp => F (permCG5 cp vp g))).sum)).sum := by
   rw [symEval720_eq_sum_equiv, Finset.sum_comm]
@@ -1824,9 +1387,6 @@ lemma symEval720_add (F G : CG5 → ℤ) (g : CG5) :
 lemma symEval720_const_mul (c : ℤ) (F : CG5 → ℤ) (g : CG5) :
     symEval720 (fun x => c * F x) g = c * symEval720 F g := by
   simp only [symEval720_eq_sum_equiv, Finset.mul_sum]
-
-lemma symEval720_zero (g : CG5) : symEval720 (fun _ => 0) g = 0 := by
-  simp only [symEval720_eq_sum_equiv, Finset.sum_const_zero]
 
 lemma symEval720_congr {F G : CG5 → ℤ} (h : ∀ x : CG5, F x = G x) (g : CG5) :
     symEval720 F g = symEval720 G g := by
@@ -1940,10 +1500,6 @@ lemma withCP_eq (cp : ColPerm3) (vp : Perm5) (g : CG5) (F : CG5 → ℤ) :
     F (permCG5 cp vp g) := by
   simp only [withCP, forceF3_eq, permCG5]
 
-lemma int_add_eq (a b : ℤ) : Int.add a b = a + b := rfl
-lemma int_mul_eq (a b : ℤ) : Int.mul a b = a * b := rfl
-lemma int_neg_eq (a : ℤ) : Int.neg a = -a := rfl
-
 private def cpOf1 (u : Fin 3) (flip : Bool) : ColPerm3 :=
   match u.val with
   | 0 => if flip then ⟨1, 2, 0⟩ else ⟨1, 0, 2⟩
@@ -2024,17 +1580,13 @@ lemma idx_u2_one_lt : ∀ ca cb : Fin 3, ∀ eab : Bool, idx_u2_one ca cb eab < 
 lemma idx_u2_one_comm : ∀ ca cb : Fin 3, ∀ eab : Bool, idx_u2_one cb ca eab = idx_u2_one ca cb eab := by decide +kernel
 lemma idx_cb_r2_00_lt : ∀ rc : Fin 3, ∀ rac rbc : Bool, idx_cb_r2_00 rc rac rbc < 9 := by decide +kernel
 lemma idx_cb_r2_01_lt : ∀ rc : Fin 3, ∀ rac rbc : Bool, idx_cb_r2_01 rc rac rbc < 8 := by decide +kernel
-lemma idx_deg_r2_00_0_lt : ∀ rc : Fin 3, ∀ rac rbc : Bool, idx_deg_r2_00_0 rc rac rbc < 9 := by decide +kernel
-lemma idx_deg_r2_01_0_lt : ∀ rc : Fin 3, ∀ rac rbc : Bool, idx_deg_r2_01_0 rc rac rbc < 8 := by decide +kernel
 lemma idx_deg_r2_01_1_lt : ∀ rc : Fin 3, ∀ rac rbc : Bool, idx_deg_r2_01_1 rc rac rbc < 7 := by decide +kernel
-lemma idx_r3_000_000_lt : ∀ rc : Fin 3, ∀ rad rbd rcd : Bool, idx_r3_000_000 rc rad rbd rcd < 17 := by decide +kernel
 lemma idx_r3_001_000_lt : ∀ rc : Fin 3, ∀ rad rbd rcd : Bool, idx_r3_001_000 rc rad rbd rcd < 14 := by decide +kernel
 lemma idx_r3_001_001_lt : ∀ rc : Fin 3, ∀ rad rbd rcd : Bool, idx_r3_001_001 rc rad rbd rcd < 12 := by decide +kernel
 lemma idx_r3_001_011_lt : ∀ rc : Fin 3, ∀ rad rbd rcd : Bool, idx_r3_001_011 rc rad rbd rcd < 11 := by decide +kernel
 lemma idx_r3_012_000_lt : ∀ rc : Fin 3, ∀ rad rbd rcd : Bool, idx_r3_012_000 rc rad rbd rcd < 12 := by decide +kernel
 lemma idx_r3_012_001_lt : ∀ rc : Fin 3, ∀ rad rbd rcd : Bool, idx_r3_012_001 rc rad rbd rcd < 11 := by decide +kernel
 lemma idx_r3_012_011_lt : ∀ rc : Fin 3, ∀ rad rbd rcd : Bool, idx_r3_012_011 rc rad rbd rcd < 10 := by decide +kernel
-
 
 private def t_sos_u2_one_mat (Q : Nat → Nat → ℤ) (g : CG5) : ℤ :=
   Q (idx_u2_one g.c0 g.c1 g.ab) (idx_u2_one g.c2 g.c3 g.cd)
@@ -2062,15 +1614,6 @@ private def t_sos_deg_r2_mat (r0 r1 : Fin 3) (rab : Bool)
   if Nat.beq g.c0.val r0.val && Nat.beq g.c1.val r1.val && g.ab == rab then
     (if g.ae then -3 else 2) * Q (idx g.c2 g.ac g.bc) (idx g.c3 g.ad g.bd)
   else 0
-
-lemma fin3_beq_eq_nat_beq (a b : Fin 3) : (a == b) = Nat.beq a.val b.val := by
-  fin_cases a <;> fin_cases b <;> rfl
-
-lemma fin3_beq_zero (a : Fin 3) : (a == (0 : Fin 3)) = Nat.beq a.val 0 := by
-  fin_cases a <;> rfl
-
-lemma fin3_beq_one (a : Fin 3) : (a == (1 : Fin 3)) = Nat.beq a.val 1 := by
-  fin_cases a <;> rfl
 
 lemma t_sos_u2_one_mat_eq (ws : List (ℤ × (Nat → ℤ))) (Q : Nat → Nat → ℤ)
     (hQ : ∀ i j : Fin 9, evalPairs ws i.val j.val = Q i.val j.val) (g : CG5) :
@@ -2386,56 +1929,6 @@ lemma symEval720_cd_fast
     simp only [hbf, Bool.false_eq_true, ↓reduceIte, int_add_eq, int_mul_eq]; ring
 
 -- 5. Tree-packed linear term wrappers (replace 26 separate linear terms by 1 O(1) lookup!):
-private def t_cb_tree (r1 : Fin 3) (coeff : Fin 3 → Fin 3 → Bool → Bool → Bool → Bool → Bool → ℤ) (g : CG5) : ℤ :=
-  if !g.ab && Nat.beq g.c0.val 0 && Nat.beq g.c1.val r1.val then
-    (if g.ae || g.be then -1 else 1) * coeff g.c2 g.c3 g.ac g.ad g.bc g.bd g.cd
-  else 0
-
-lemma sum_t_cb_tree_nonneg {V : Type} [Fintype V] (H : SimpleGraph V) [DecidableRel H.Adj]
-    (col : V → Fin 3)
-    (hCaseB : ∀ u w : V, ¬ H.Adj u w → 2 * (H.neighborSet u ∪ H.neighborSet w).ncard < Fintype.card V)
-    (r1 : Fin 3) (coeff : Fin 3 → Fin 3 → Bool → Bool → Bool → Bool → Bool → ℤ)
-    (hnn : ∀ c2 c3 ac ad bc bd cd, 0 ≤ coeff c2 c3 ac ad bc bd cd) :
-    0 ≤ ∑ v : Fin 5 → V, t_cb_tree r1 coeff (maskCG5 H col v) := by
-  rw [sum_fin5_maskCG5]
-  refine Finset.sum_nonneg fun a _ => Finset.sum_nonneg fun b _ =>
-    Finset.sum_nonneg fun c _ => Finset.sum_nonneg fun d _ => ?_
-  simp only [t_cb_tree]
-  by_cases hcond : (!decide (H.Adj a b) && Nat.beq (col a).val 0 && Nat.beq (col b).val r1.val) = true
-  · simp only [hcond, ↓reduceIte, ← Finset.sum_mul]
-    have hna : ¬ H.Adj a b := by
-      simp only [Bool.and_eq_true, Bool.not_eq_true', decide_eq_false_iff_not] at hcond
-      exact hcond.1.1
-    have hsum_e : (∑ e : V, if (decide (H.Adj a e) || decide (H.Adj b e)) = true then (-1 : ℤ) else 1) =
-        (Fintype.card V : ℤ) - 2 * ((H.neighborSet a ∪ H.neighborSet b).ncard : ℤ) := by
-      rw [← sum_sub_union2 H a b]
-      refine Finset.sum_congr rfl fun e _ => ?_
-      cases decide (H.Adj a e) <;> cases decide (H.Adj b e) <;> decide
-    rw [hsum_e]
-    have := hCaseB a b hna
-    exact mul_nonneg (by omega) (hnn _ _ _ _ _ _ _)
-  · simp [hcond]
-
-private def t_mindeg_tree (r1 : Fin 3) (num den : ℤ) (coeff : Fin 3 → Bool → Bool → Bool → ℤ) (g : CG5) : ℤ :=
-  if Nat.beq g.c0.val 0 && Nat.beq g.c1.val r1.val then
-    (if g.ae then den - num else -num) * coeff g.c2 g.ab g.ac g.bc
-  else 0
-
-lemma sum_t_mindeg_tree_nonneg {V : Type} [Fintype V] (H : SimpleGraph V) [DecidableRel H.Adj]
-    (col : V → Fin 3) (r1 : Fin 3) (num den : ℤ)
-    (hmd : ∀ a : V, num * (Fintype.card V : ℤ) ≤ den * ((H.neighborSet a).ncard : ℤ))
-    (coeff : Fin 3 → Bool → Bool → Bool → ℤ) (hnn : ∀ c2 ab ac bc, 0 ≤ coeff c2 ab ac bc) :
-    0 ≤ ∑ v : Fin 5 → V, t_mindeg_tree r1 num den coeff (maskCG5 H col v) := by
-  rw [sum_fin5_maskCG5]
-  refine Finset.sum_nonneg fun a _ => Finset.sum_nonneg fun b _ =>
-    Finset.sum_nonneg fun c _ => Finset.sum_nonneg fun _d _ => ?_
-  simp only [t_mindeg_tree]
-  by_cases hcond : (Nat.beq (col a).val 0 && Nat.beq (col b).val r1.val) = true
-  · simp only [hcond, ↓reduceIte, ← Finset.sum_mul]
-    rw [sum_deg_lin H a num den]
-    exact mul_nonneg (by linarith [hmd a]) (hnn _ _ _ _)
-  · simp [hcond]
-
 private def t_floor_tree (coeff : Fin 3 → Fin 3 → ℤ) (g : CG5) : ℤ :=
   if !g.de then
     coeff g.c3 g.c4 *
@@ -2817,29 +2310,6 @@ lemma q3a_kern_comm (b1 b2 e : Bool) : q3a_kern b1 b2 e = q3a_kern b2 b1 e := by
 
 lemma q3b_kern_comm (b1 b2 e : Bool) : q3b_kern b1 b2 e = q3b_kern b2 b1 e := by
   cases b1 <;> cases b2 <;> cases e <;> rfl
-
-lemma fin71_of_chunks (P : Nat → Prop)
-    (h0 : ∀ i : Fin 10, P i.val) (h1 : ∀ i : Fin 10, P (10 + i.val))
-    (h2 : ∀ i : Fin 10, P (20 + i.val)) (h3 : ∀ i : Fin 10, P (30 + i.val))
-    (h4 : ∀ i : Fin 10, P (40 + i.val)) (h5 : ∀ i : Fin 10, P (50 + i.val))
-    (h6 : ∀ i : Fin 11, P (60 + i.val)) :
-    ∀ k : Fin 71, P k.val := by
-  intro ⟨k, hk⟩
-  by_cases c10 : k < 10
-  · exact h0 ⟨k, c10⟩
-  · by_cases c20 : k < 20
-    · simpa [Nat.add_sub_cancel' (show 10 ≤ k by omega)] using h1 ⟨k - 10, by omega⟩
-    · by_cases c30 : k < 30
-      · simpa [Nat.add_sub_cancel' (show 20 ≤ k by omega)] using h2 ⟨k - 20, by omega⟩
-      · by_cases c40 : k < 40
-        · simpa [Nat.add_sub_cancel' (show 30 ≤ k by omega)] using h3 ⟨k - 30, by omega⟩
-        · by_cases c50 : k < 50
-          · simpa [Nat.add_sub_cancel' (show 40 ≤ k by omega)] using h4 ⟨k - 40, by omega⟩
-          · by_cases c60 : k < 60
-            · simpa [Nat.add_sub_cancel' (show 50 ≤ k by omega)] using h5 ⟨k - 50, by omega⟩
-            · simpa [Nat.add_sub_cancel' (show 60 ≤ k by omega)] using h6 ⟨k - 60, by omega⟩
-
-
 
 end FlagEngine
 
@@ -3638,12 +3108,12 @@ private def c_b3_21_de01s (g : CG5) : ℤ :=
 private def c_b3_21_de01a (_g : CG5) : ℤ := 0
 private def c_b3_21_cd00s (g : CG5) : ℤ :=
   t_sos_cb_r2_mat 0 0 idx_cb_r2_00 Q_b3_21_cb_r2_00 g +
-  t_sos_deg_r2_mat 0 0 false idx_deg_r2_00_0 Q_b3_21_deg_r2_00_0 g +
+  t_sos_deg_r2_mat 0 0 false idx_cb_r2_00 Q_b3_21_deg_r2_00_0 g +
   t_q3a_ab_tree 0 coeff_b3_21_q3aab00 g
 private def c_b3_21_cd00a (_g : CG5) : ℤ := 0
 private def c_b3_21_cd01s (g : CG5) : ℤ :=
   t_sos_cb_r2_mat 0 1 idx_cb_r2_01 Q_b3_21_cb_r2_01 g +
-  t_sos_deg_r2_mat 0 1 false idx_deg_r2_01_0 Q_b3_21_deg_r2_01_0 g +
+  t_sos_deg_r2_mat 0 1 false idx_cb_r2_01 Q_b3_21_deg_r2_01_0 g +
   t_sos_deg_r2_mat 0 1 true idx_deg_r2_01_1 Q_b3_21_deg_r2_01_1 g +
   t_q0_ab_tree 1 coeff_b3_21_q0ab01 g +
   t_q3a_ab_tree 1 coeff_b3_21_q3aab01 g
@@ -3746,8 +3216,8 @@ private lemma c_b3_21_cd00s_sym (x : CG5) : c_b3_21_cd00s (swap23CG5 x) = c_b3_2
   dsimp only [c_b3_21_cd00s]
   have hs_0 : t_sos_cb_r2_mat 0 0 idx_cb_r2_00 Q_b3_21_cb_r2_00 (swap23CG5 x) = t_sos_cb_r2_mat 0 0 idx_cb_r2_00 Q_b3_21_cb_r2_00 x := by
     dsimp only [t_sos_cb_r2_mat, swap23CG5]; split_ifs <;> first | rfl | (congr 1; exact hQsym_b3_21_cb_r2_00 ⟨_, idx_cb_r2_00_lt _ _ _⟩ ⟨_, idx_cb_r2_00_lt _ _ _⟩)
-  have hs_1 : t_sos_deg_r2_mat 0 0 false idx_deg_r2_00_0 Q_b3_21_deg_r2_00_0 (swap23CG5 x) = t_sos_deg_r2_mat 0 0 false idx_deg_r2_00_0 Q_b3_21_deg_r2_00_0 x := by
-    dsimp only [t_sos_deg_r2_mat, swap23CG5]; split_ifs <;> first | rfl | (congr 1; exact hQsym_b3_21_deg_r2_00_0 ⟨_, idx_deg_r2_00_0_lt _ _ _⟩ ⟨_, idx_deg_r2_00_0_lt _ _ _⟩)
+  have hs_1 : t_sos_deg_r2_mat 0 0 false idx_cb_r2_00 Q_b3_21_deg_r2_00_0 (swap23CG5 x) = t_sos_deg_r2_mat 0 0 false idx_cb_r2_00 Q_b3_21_deg_r2_00_0 x := by
+    dsimp only [t_sos_deg_r2_mat, swap23CG5]; split_ifs <;> first | rfl | (congr 1; exact hQsym_b3_21_deg_r2_00_0 ⟨_, idx_cb_r2_00_lt _ _ _⟩ ⟨_, idx_cb_r2_00_lt _ _ _⟩)
   have hs_2 : t_q3a_ab_tree 0 coeff_b3_21_q3aab00 (swap23CG5 x) = t_q3a_ab_tree 0 coeff_b3_21_q3aab00 x := by
     dsimp only [t_q3a_ab_tree, swap23CG5]; split_ifs <;> first | rfl | (congr 1; exact q3a_kern_comm _ _ _)
   rw [hs_0, hs_1, hs_2]
@@ -3755,8 +3225,8 @@ private lemma c_b3_21_cd01s_sym (x : CG5) : c_b3_21_cd01s (swap23CG5 x) = c_b3_2
   dsimp only [c_b3_21_cd01s]
   have hs_0 : t_sos_cb_r2_mat 0 1 idx_cb_r2_01 Q_b3_21_cb_r2_01 (swap23CG5 x) = t_sos_cb_r2_mat 0 1 idx_cb_r2_01 Q_b3_21_cb_r2_01 x := by
     dsimp only [t_sos_cb_r2_mat, swap23CG5]; split_ifs <;> first | rfl | (congr 1; exact hQsym_b3_21_cb_r2_01 ⟨_, idx_cb_r2_01_lt _ _ _⟩ ⟨_, idx_cb_r2_01_lt _ _ _⟩)
-  have hs_1 : t_sos_deg_r2_mat 0 1 false idx_deg_r2_01_0 Q_b3_21_deg_r2_01_0 (swap23CG5 x) = t_sos_deg_r2_mat 0 1 false idx_deg_r2_01_0 Q_b3_21_deg_r2_01_0 x := by
-    dsimp only [t_sos_deg_r2_mat, swap23CG5]; split_ifs <;> first | rfl | (congr 1; exact hQsym_b3_21_deg_r2_01_0 ⟨_, idx_deg_r2_01_0_lt _ _ _⟩ ⟨_, idx_deg_r2_01_0_lt _ _ _⟩)
+  have hs_1 : t_sos_deg_r2_mat 0 1 false idx_cb_r2_01 Q_b3_21_deg_r2_01_0 (swap23CG5 x) = t_sos_deg_r2_mat 0 1 false idx_cb_r2_01 Q_b3_21_deg_r2_01_0 x := by
+    dsimp only [t_sos_deg_r2_mat, swap23CG5]; split_ifs <;> first | rfl | (congr 1; exact hQsym_b3_21_deg_r2_01_0 ⟨_, idx_cb_r2_01_lt _ _ _⟩ ⟨_, idx_cb_r2_01_lt _ _ _⟩)
   have hs_2 : t_sos_deg_r2_mat 0 1 true idx_deg_r2_01_1 Q_b3_21_deg_r2_01_1 (swap23CG5 x) = t_sos_deg_r2_mat 0 1 true idx_deg_r2_01_1 Q_b3_21_deg_r2_01_1 x := by
     dsimp only [t_sos_deg_r2_mat, swap23CG5]; split_ifs <;> first | rfl | (congr 1; exact hQsym_b3_21_deg_r2_01_1 ⟨_, idx_deg_r2_01_1_lt _ _ _⟩ ⟨_, idx_deg_r2_01_1_lt _ _ _⟩)
   have hs_3 : t_q0_ab_tree 1 coeff_b3_21_q0ab01 (swap23CG5 x) = t_q0_ab_tree 1 coeff_b3_21_q0ab01 x := by
@@ -3868,7 +3338,7 @@ private lemma caseB_3col_exists_21_cov {V : Type} [Fintype V] (H : SimpleGraph V
   have h_cd00s : 0 ≤ ∑ v : Fin 5 → V, c_b3_21_cd00s (maskCG5 H col' v) := by
     dsimp only [c_b3_21_cd00s]
     have hs_0 := (by have h := sum_t_sos_cb_r2_list_nonneg H col' hCaseB 0 0 idx_cb_r2_00 [(90, w_b3_21_58), (88, w_b3_21_59)] (by intro p hp; simp only [List.mem_cons, List.not_mem_nil, or_false] at hp; rcases hp with rfl | rfl <;> norm_num); simpa only [t_sos_cb_r2_mat_eq 0 0 9 idx_cb_r2_00 idx_cb_r2_00_lt [(90, w_b3_21_58), (88, w_b3_21_59)] Q_b3_21_cb_r2_00 hQeq_b3_21_cb_r2_00] using h)
-    have hs_1 := (by have h := sum_t_sos_deg_r2_list_nonneg H col' hdeg 0 0 false idx_deg_r2_00_0 [(56, w_b3_21_63), (13, w_b3_21_64)] (by intro p hp; simp only [List.mem_cons, List.not_mem_nil, or_false] at hp; rcases hp with rfl | rfl <;> norm_num); simpa only [t_sos_deg_r2_mat_eq 0 0 false 9 idx_deg_r2_00_0 idx_deg_r2_00_0_lt [(56, w_b3_21_63), (13, w_b3_21_64)] Q_b3_21_deg_r2_00_0 hQeq_b3_21_deg_r2_00_0] using h)
+    have hs_1 := (by have h := sum_t_sos_deg_r2_list_nonneg H col' hdeg 0 0 false idx_cb_r2_00 [(56, w_b3_21_63), (13, w_b3_21_64)] (by intro p hp; simp only [List.mem_cons, List.not_mem_nil, or_false] at hp; rcases hp with rfl | rfl <;> norm_num); simpa only [t_sos_deg_r2_mat_eq 0 0 false 9 idx_cb_r2_00 idx_cb_r2_00_lt [(56, w_b3_21_63), (13, w_b3_21_64)] Q_b3_21_deg_r2_00_0 hQeq_b3_21_deg_r2_00_0] using h)
     have hs_2 := sum_t_q3a_ab_tree_nonneg H col' hCaseB hQ3a 0 coeff_b3_21_q3aab00 hnn_b3_21_q3aab00
     simp only [Finset.sum_add_distrib]
     exact add_nonneg (add_nonneg (hs_0) hs_1) hs_2
@@ -3877,7 +3347,7 @@ private lemma caseB_3col_exists_21_cov {V : Type} [Fintype V] (H : SimpleGraph V
   have h_cd01s : 0 ≤ ∑ v : Fin 5 → V, c_b3_21_cd01s (maskCG5 H col' v) := by
     dsimp only [c_b3_21_cd01s]
     have hs_0 := (by have h := sum_t_sos_cb_r2_list_nonneg H col' hCaseB 0 1 idx_cb_r2_01 [(42, w_b3_21_60), (411, w_b3_21_61), (4660, w_b3_21_62)] (by intro p hp; simp only [List.mem_cons, List.not_mem_nil, or_false] at hp; rcases hp with rfl | rfl | rfl <;> norm_num); simpa only [t_sos_cb_r2_mat_eq 0 1 8 idx_cb_r2_01 idx_cb_r2_01_lt [(42, w_b3_21_60), (411, w_b3_21_61), (4660, w_b3_21_62)] Q_b3_21_cb_r2_01 hQeq_b3_21_cb_r2_01] using h)
-    have hs_1 := (by have h := sum_t_sos_deg_r2_list_nonneg H col' hdeg 0 1 false idx_deg_r2_01_0 [(288, w_b3_21_65), (278, w_b3_21_66)] (by intro p hp; simp only [List.mem_cons, List.not_mem_nil, or_false] at hp; rcases hp with rfl | rfl <;> norm_num); simpa only [t_sos_deg_r2_mat_eq 0 1 false 8 idx_deg_r2_01_0 idx_deg_r2_01_0_lt [(288, w_b3_21_65), (278, w_b3_21_66)] Q_b3_21_deg_r2_01_0 hQeq_b3_21_deg_r2_01_0] using h)
+    have hs_1 := (by have h := sum_t_sos_deg_r2_list_nonneg H col' hdeg 0 1 false idx_cb_r2_01 [(288, w_b3_21_65), (278, w_b3_21_66)] (by intro p hp; simp only [List.mem_cons, List.not_mem_nil, or_false] at hp; rcases hp with rfl | rfl <;> norm_num); simpa only [t_sos_deg_r2_mat_eq 0 1 false 8 idx_cb_r2_01 idx_cb_r2_01_lt [(288, w_b3_21_65), (278, w_b3_21_66)] Q_b3_21_deg_r2_01_0 hQeq_b3_21_deg_r2_01_0] using h)
     have hs_2 := (by have h := sum_t_sos_deg_r2_list_nonneg H col' hdeg 0 1 true idx_deg_r2_01_1 [(18, w_b3_21_67), (110, w_b3_21_68)] (by intro p hp; simp only [List.mem_cons, List.not_mem_nil, or_false] at hp; rcases hp with rfl | rfl <;> norm_num); simpa only [t_sos_deg_r2_mat_eq 0 1 true 7 idx_deg_r2_01_1 idx_deg_r2_01_1_lt [(18, w_b3_21_67), (110, w_b3_21_68)] Q_b3_21_deg_r2_01_1 hQeq_b3_21_deg_r2_01_1] using h)
     have hs_3 := sum_t_q0_ab_tree_nonneg H col' hCaseB hQ0 1 coeff_b3_21_q0ab01 hnn_b3_21_q0ab01
     have hs_4 := sum_t_q3a_ab_tree_nonneg H col' hCaseB hQ3a 1 coeff_b3_21_q3aab01 hnn_b3_21_q3aab01
@@ -3887,8 +3357,6 @@ private lemma caseB_3col_exists_21_cov {V : Type} [Fintype V] (H : SimpleGraph V
     exact sum_zero_nonneg
   simp only [Finset.sum_add_distrib]
   linarith
-
-
 
 end CertsB3_21
 

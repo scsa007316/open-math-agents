@@ -1,5 +1,11 @@
 import OMAReductions.R_arxiv_2609_07551_R1_H2_R1_H2_R1_H1_R1_H2_R1
 import Mathlib
+set_option maxHeartbeats 6400000 in
+section
+set_option maxRecDepth 100000 in
+section
+set_option synthInstance.maxHeartbeats 180000 in
+section
 
 /-
 JD Jones proved Euclidean midpoint rigidity. Source commit 4929a3c843e8b8c2905581575d9d5644694e0c79.
@@ -142,7 +148,6 @@ private theorem registeredRows_from_local_parts {d : ℕ}
   subst J
   subst K
   exact (registeredRows_iff X h).mpr zero
-
 
 def quarticTensor {d : ℕ} (B : Space d → ConnectionTensor d) (p h : Space d) : Space d :=
   2 • B p h ((fderiv ℝ B p h) h h) + 5 • (fderiv ℝ B p (B p h h)) h h -
@@ -1333,10 +1338,6 @@ def coefficientTail (J : (Space dim) →L[ℝ] (Cubic dim)) (H : (SpatialHessian
   J (d₃ + ε • d₄) + (1 / 2 : ℝ) • (H d₁ D + H D d₁) +
     (ε / 2) • H D D
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 16000 in
-set_option synthInstance.maxHeartbeats 180000 in
-
 theorem coefficient_expansion (c : (Cubic dim)) (J : (Space dim) →L[ℝ] (Cubic dim)) (H : (SpatialHessian dim))
     (d₁ d₂ d₃ d₄ : (Space dim)) (ε : ℝ) :
     let δ := ε • d₁ + ε ^ 2 • d₂ + ε ^ 3 • d₃ + ε ^ 4 • d₄
@@ -1464,19 +1465,12 @@ theorem hasDerivAt_approxVelocity (c : (Cubic dim)) (J : (Space dim) →L[ℝ] (
   simpa [approxVelocity, approxAcceleration, fourthJetVelocity] using
     ((h₁.fun_add h₂).fun_add h₃).fun_add h₄
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 16000 in
-set_option synthInstance.maxHeartbeats 180000 in
 private theorem cubic_force_coefficient (c : (Cubic dim)) (J : (Space dim) →L[ℝ] (Cubic dim)) (h : (Space dim)) (t : ℝ) :
     2 • K c h (secondJetVelocity c h t) + K (J ((t - 1 / 2) • h)) h h =
       -((t - 1 / 2) • cubicJetVector c J h) := by
   simp [secondJetVelocity, cubicJetVector, sub_eq_add_neg, K]
   module
 
-set_option synthInstance.maxHeartbeats 100000 in
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 16000 in
-set_option synthInstance.maxHeartbeats 180000 in
 private theorem quartic_force_coefficient (c : (Cubic dim)) (J : (Space dim) →L[ℝ] (Cubic dim))
     (H : (SpatialHessian dim)) (h : (Space dim)) (t : ℝ) :
     2 • K c h (thirdJetVelocity c J h t) +
@@ -1673,7 +1667,6 @@ open scoped Topology
 
 namespace EuclideanMidpointRigidity
 
-set_option maxHeartbeats 800000 in
 theorem second_order_line_remainder {V : Type*}
     [NormedAddCommGroup V] [NormedSpace ℝ V]
     {x v a : ℝ → V} {M : ℝ} (hM : 0 ≤ M)
@@ -1707,7 +1700,6 @@ theorem second_order_line_remainder {V : Type*}
     (fun s hs ↦ hvBound s (Ico_subset_Icc_self hs))
   simpa [xErr, sub_eq_add_neg, add_comm, add_left_comm, add_assoc] using h
 
-set_option maxHeartbeats 800000 in
 theorem second_order_spatial_remainder {U V : Type*}
     [NormedAddCommGroup U] [NormedSpace ℝ U]
     [NormedAddCommGroup V] [NormedSpace ℝ V]
@@ -1746,7 +1738,6 @@ theorem second_order_spatial_remainder {U V : Type*}
     hfline hJline hvar
   simpa using h
 
-set_option maxHeartbeats 800000 in
 theorem exists_second_order_spatial_remainder {U V : Type*}
     [NormedAddCommGroup U] [NormedSpace ℝ U]
     [NormedAddCommGroup V] [NormedSpace ℝ V]
@@ -1891,7 +1882,7 @@ theorem geodesic_polynomial_comparison
     (hvsmall : ∀ t ∈ Icc (0 : ℝ) 1, ‖v t‖ ≤ r)
     (hwsmall : ∀ t ∈ Icc (0 : ℝ) 1, ‖w t‖ ≤ r)
     (hres : ∀ t ∈ Icc (0 : ℝ) 1, ‖b t + K (C (y t)) (w t) (w t)‖ ≤ R)
-    (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) :
+    (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1 := by norm_num) :
     ‖x t-y t‖ ≤ R / (1-8*L*r^2-16*M*r) ∧
       ‖v t-w t‖ ≤ R / (1-8*L*r^2-16*M*r) := by
   apply bvp_stability x v (fun s ↦ -K (C (x s)) (v s) (v s)) y w b
@@ -2014,7 +2005,7 @@ theorem short_geodesic_approximation
     (by simpa [y, approxDisplacement_one] using hγ.2.2.1)
     (fun t ht ↦ hγ.2.2.2 t ht |>.1) hyS
     (fun t ht ↦ (hγ.2.2.2 t ht).2.le)
-    (fun t ht ↦ (hsize t ht).2.1.trans hεr.le) hres (1/2) (by norm_num)
+    (fun t ht ↦ (hsize t ht).2.1.trans hεr.le) hres (1/2)
   have hden : 0 < 1-8*L*r^2-16*M*r := by linarith
   have hR : 0 ≤ (8*η*B^4+T*ε)*ε^4 := by positivity
   refine hcmp.1.trans ?_
@@ -3458,285 +3449,107 @@ section
 namespace EuclideanMidpointRigidity.Jet.DirichletTables
 open EuclideanMidpointRigidity.Jet.Tree (direction)
 
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private def withSign (negative : Bool) (q : ℚ) : ℚ := if negative then -q else q
 
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private def tree1 : Tree := .k direction direction
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private def tree2 : Tree := .j direction direction direction
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private def tree3 : Tree := .k direction tree1
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private def tree4 : Tree := .hess direction direction direction direction
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private def tree5 : Tree := .j tree1 direction direction
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private def tree6 : Tree := .j direction direction tree1
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private def tree7 : Tree := .k direction tree2
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private def tree8 : Tree := .k direction tree3
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private def tree9 : Tree := .k tree1 tree1
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private def tree10 : Tree := .third direction direction direction direction direction
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private def tree11 : Tree := .hess direction tree1 direction direction
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private def tree12 : Tree := .hess direction direction direction tree1
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private def tree13 : Tree := .j tree2 direction direction
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private def tree14 : Tree := .j tree3 direction direction
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private def tree15 : Tree := .j tree1 direction tree1
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private def tree16 : Tree := .j direction direction tree2
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private def tree17 : Tree := .j direction direction tree3
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private def tree18 : Tree := .j direction tree1 tree1
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private def tree19 : Tree := .k direction tree4
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private def tree20 : Tree := .k direction tree5
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private def tree21 : Tree := .k direction tree6
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private def tree22 : Tree := .k direction tree7
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private def tree23 : Tree := .k direction tree8
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private def tree24 : Tree := .k direction tree9
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private def tree25 : Tree := .k tree1 tree2
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private def tree26 : Tree := .k tree1 tree3
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private def tree27 : Tree := .fourth direction direction direction direction direction direction
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private def tree28 : Tree := .third direction direction tree1 direction direction
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private def tree29 : Tree := .third direction direction direction direction tree1
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private def tree30 : Tree := .hess direction tree2 direction direction
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private def tree31 : Tree := .hess direction tree3 direction direction
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private def tree32 : Tree := .hess tree1 tree1 direction direction
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private def tree33 : Tree := .hess direction tree1 direction tree1
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private def tree34 : Tree := .hess direction direction direction tree2
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private def tree35 : Tree := .hess direction direction direction tree3
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private def tree36 : Tree := .hess direction direction tree1 tree1
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private def tree37 : Tree := .j tree4 direction direction
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private def tree38 : Tree := .j tree5 direction direction
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private def tree39 : Tree := .j tree6 direction direction
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private def tree40 : Tree := .j tree7 direction direction
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private def tree41 : Tree := .j tree8 direction direction
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private def tree42 : Tree := .j tree9 direction direction
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private def tree43 : Tree := .j tree2 direction tree1
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private def tree44 : Tree := .j tree3 direction tree1
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private def tree45 : Tree := .j tree1 direction tree2
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private def tree46 : Tree := .j tree1 direction tree3
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private def tree47 : Tree := .j tree1 tree1 tree1
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private def tree48 : Tree := .j direction direction tree4
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private def tree49 : Tree := .j direction direction tree5
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private def tree50 : Tree := .j direction direction tree6
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private def tree51 : Tree := .j direction direction tree7
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private def tree52 : Tree := .j direction direction tree8
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private def tree53 : Tree := .j direction direction tree9
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private def tree54 : Tree := .j direction tree1 tree2
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private def tree55 : Tree := .j direction tree1 tree3
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private def tree56 : Tree := .k direction tree10
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private def tree57 : Tree := .k direction tree11
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private def tree58 : Tree := .k direction tree12
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private def tree59 : Tree := .k direction tree13
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private def tree60 : Tree := .k direction tree14
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private def tree61 : Tree := .k direction tree15
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private def tree62 : Tree := .k direction tree16
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private def tree63 : Tree := .k direction tree17
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private def tree64 : Tree := .k direction tree18
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private def tree65 : Tree := .k direction tree19
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private def tree66 : Tree := .k direction tree20
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private def tree67 : Tree := .k direction tree21
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private def tree68 : Tree := .k direction tree22
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private def tree69 : Tree := .k direction tree23
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private def tree70 : Tree := .k direction tree24
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private def tree71 : Tree := .k direction tree25
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private def tree72 : Tree := .k direction tree26
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private def tree73 : Tree := .k tree1 tree4
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private def tree74 : Tree := .k tree1 tree5
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private def tree75 : Tree := .k tree1 tree6
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private def tree76 : Tree := .k tree1 tree7
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private def tree77 : Tree := .k tree1 tree8
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private def tree78 : Tree := .k tree1 tree9
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private def tree79 : Tree := .k tree2 tree2
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private def tree80 : Tree := .k tree3 tree2
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private def tree81 : Tree := .k tree3 tree3
 
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private def force2 (negative : Bool) : TimePolynomial :=
   [⟨tree1, 0, withSign negative (-1)⟩]
 
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private def path2 (negative : Bool) : TimePolynomial := dirichlet (force2 negative)
 
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private def force3 (negative : Bool) : TimePolynomial :=
   [⟨tree2, 1, withSign negative (-1)⟩, ⟨tree3, 1, 2⟩]
 
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private def path3 (negative : Bool) : TimePolynomial := dirichlet (force3 negative)
 
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private def force4 (negative : Bool) : TimePolynomial :=
   [⟨tree4, 2, withSign negative (-1/2)⟩, ⟨tree5, 2, 1/2⟩, ⟨tree5, 0, -1/2⟩,
     ⟨tree6, 2, 2⟩, ⟨tree7, 2, 1⟩, ⟨tree7, 0, -1/3⟩,
     ⟨tree8, 2, withSign negative (-2)⟩, ⟨tree8, 0, withSign negative (2/3)⟩, ⟨tree9, 2, withSign negative (-1)⟩]
 
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private def path4 (negative : Bool) : TimePolynomial := dirichlet (force4 negative)
 
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private def force5 (negative : Bool) : TimePolynomial :=
   [⟨tree10, 3, withSign negative (-1/6)⟩, ⟨tree11, 3, 1/2⟩, ⟨tree11, 1, -1/2⟩,
     ⟨tree12, 3, 1⟩, ⟨tree13, 3, 1/6⟩, ⟨tree13, 1, -1/6⟩,
@@ -3749,12 +3562,8 @@ private def force5 (negative : Bool) : TimePolynomial :=
     ⟨tree25, 3, withSign negative (-1)⟩, ⟨tree25, 1, withSign negative (1/3)⟩, ⟨tree26, 3, 2⟩,
     ⟨tree26, 1, -2/3⟩]
 
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private def path5 (negative : Bool) : TimePolynomial := dirichlet (force5 negative)
 
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private def force6 (negative : Bool) : TimePolynomial :=
   [⟨tree27, 4, withSign negative (-1/24)⟩, ⟨tree28, 4, 1/4⟩, ⟨tree28, 2, -1/4⟩,
     ⟨tree29, 4, 1/3⟩, ⟨tree30, 4, 1/6⟩, ⟨tree30, 2, -1/6⟩,
@@ -3798,114 +3607,76 @@ private def force6 (negative : Bool) : TimePolynomial :=
     ⟨tree80, 0, 1/9⟩, ⟨tree81, 4, withSign negative (-1)⟩, ⟨tree81, 2, withSign negative (2/3)⟩,
     ⟨tree81, 0, withSign negative (-1/9)⟩]
 
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private def path6 (negative : Bool) : TimePolynomial := dirichlet (force6 negative)
 
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private def paths (negative : Bool) : List TimePolynomial :=
   [[], [⟨direction, 1, 1⟩], path2 negative, path3 negative, path4 negative, path5 negative, path6 negative]
 
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private theorem force2_prefix (negative : Bool) :
     forcing (withSign negative 1) [[], [⟨direction, 1, 1⟩]] 2 = force2 negative := by
   cases negative <;> decide +kernel
 
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private theorem integrate2 (negative : Bool) : dirichlet (force2 negative) = path2 negative := rfl
 
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private theorem step2 (negative : Bool) :
     [[], [⟨direction, 1, 1⟩]] ++ [dirichlet (forcing (withSign negative 1) [[], [⟨direction, 1, 1⟩]] 2)] =
       [[], [⟨direction, 1, 1⟩], path2 negative] := by
   rw [force2_prefix, integrate2]
   simp only [List.cons_append, List.nil_append]
 
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private theorem force3_prefix (negative : Bool) :
     forcing (withSign negative 1) [[], [⟨direction, 1, 1⟩], path2 negative] 3 = force3 negative := by
   cases negative <;> decide +kernel
 
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private theorem integrate3 (negative : Bool) : dirichlet (force3 negative) = path3 negative := rfl
 
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private theorem step3 (negative : Bool) :
     [[], [⟨direction, 1, 1⟩], path2 negative] ++ [dirichlet (forcing (withSign negative 1) [[], [⟨direction, 1, 1⟩], path2 negative] 3)] =
       [[], [⟨direction, 1, 1⟩], path2 negative, path3 negative] := by
   rw [force3_prefix, integrate3]
   simp only [List.cons_append, List.nil_append]
 
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private theorem force4_prefix (negative : Bool) :
     forcing (withSign negative 1) [[], [⟨direction, 1, 1⟩], path2 negative, path3 negative] 4 = force4 negative := by
   cases negative <;> decide +kernel
 
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private theorem integrate4 (negative : Bool) : dirichlet (force4 negative) = path4 negative := rfl
 
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private theorem step4 (negative : Bool) :
     [[], [⟨direction, 1, 1⟩], path2 negative, path3 negative] ++ [dirichlet (forcing (withSign negative 1) [[], [⟨direction, 1, 1⟩], path2 negative, path3 negative] 4)] =
       [[], [⟨direction, 1, 1⟩], path2 negative, path3 negative, path4 negative] := by
   rw [force4_prefix, integrate4]
   simp only [List.cons_append, List.nil_append]
 
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private theorem force5_prefix (negative : Bool) :
     forcing (withSign negative 1) [[], [⟨direction, 1, 1⟩], path2 negative, path3 negative, path4 negative] 5 = force5 negative := by
   cases negative <;> decide +kernel
 
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private theorem integrate5 (negative : Bool) : dirichlet (force5 negative) = path5 negative := rfl
 
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private theorem step5 (negative : Bool) :
     [[], [⟨direction, 1, 1⟩], path2 negative, path3 negative, path4 negative] ++ [dirichlet (forcing (withSign negative 1) [[], [⟨direction, 1, 1⟩], path2 negative, path3 negative, path4 negative] 5)] =
       [[], [⟨direction, 1, 1⟩], path2 negative, path3 negative, path4 negative, path5 negative] := by
   rw [force5_prefix, integrate5]
   simp only [List.cons_append, List.nil_append]
 
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private theorem force6_prefix (negative : Bool) :
     forcing (withSign negative 1) [[], [⟨direction, 1, 1⟩], path2 negative, path3 negative, path4 negative, path5 negative] 6 = force6 negative := by
   cases negative <;> decide +kernel
 
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private theorem integrate6 (negative : Bool) : dirichlet (force6 negative) = path6 negative := rfl
 
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private theorem step6 (negative : Bool) :
     [[], [⟨direction, 1, 1⟩], path2 negative, path3 negative, path4 negative, path5 negative] ++ [dirichlet (forcing (withSign negative 1) [[], [⟨direction, 1, 1⟩], path2 negative, path3 negative, path4 negative, path5 negative] 6)] =
       [[], [⟨direction, 1, 1⟩], path2 negative, path3 negative, path4 negative, path5 negative, path6 negative] := by
   rw [force6_prefix, integrate6]
   simp only [List.cons_append, List.nil_append]
 
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private theorem paths_checked (negative : Bool) : signedPaths (withSign negative 1) = paths negative := by
   unfold signedPaths paths
   rw [List.foldl_cons, step2, List.foldl_cons, step3, List.foldl_cons, step4, List.foldl_cons, step5, List.foldl_cons, step6]
   rfl
 
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private theorem lookup_after_prefix {α : Type} (beforeList suffix : List α) (value fallback : α) :
     ((beforeList ++ value :: suffix)[beforeList.length]?).getD fallback = value := by
   induction beforeList with
@@ -3913,21 +3684,15 @@ private theorem lookup_after_prefix {α : Type} (beforeList suffix : List α) (v
   | cons a l ih =>
     simpa only [List.cons_append, List.length_cons, List.getElem?_cons_succ] using ih
 
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private def boundaryTest (negative : Bool) (n : ℕ) : Bool :=
   let p := (paths negative)[n]?.getD []
   same (differentiate (differentiate p)) (forcing (withSign negative 1) (paths negative) n) &&
     same (atTime p (-1)) [] && same (atTime p 1) []
 
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private theorem force2_full (negative : Bool) :
     forcing (withSign negative 1) (paths negative) 2 = force2 negative := by
   cases negative <;> decide +kernel
 
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private theorem boundary2 (negative : Bool) : boundaryTest negative 2 = true := by
   have hindex : ((paths negative)[2]?).getD [] = path2 negative := by
     exact lookup_after_prefix [[], [⟨Tree.direction,1,1⟩]]
@@ -3938,14 +3703,10 @@ private theorem boundary2 (negative : Bool) : boundaryTest negative 2 = true := 
   repeat' apply And.intro
   all_goals cases negative <;> as_aux_lemma => decide +kernel
 
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private theorem force3_full (negative : Bool) :
     forcing (withSign negative 1) (paths negative) 3 = force3 negative := by
   cases negative <;> decide +kernel
 
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private theorem boundary3 (negative : Bool) : boundaryTest negative 3 = true := by
   have hindex : ((paths negative)[3]?).getD [] = path3 negative := by
     exact lookup_after_prefix [[], [⟨Tree.direction,1,1⟩], path2 negative]
@@ -3956,14 +3717,10 @@ private theorem boundary3 (negative : Bool) : boundaryTest negative 3 = true := 
   repeat' apply And.intro
   all_goals cases negative <;> as_aux_lemma => decide +kernel
 
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private theorem force4_full (negative : Bool) :
     forcing (withSign negative 1) (paths negative) 4 = force4 negative := by
   cases negative <;> decide +kernel
 
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private theorem boundary4 (negative : Bool) : boundaryTest negative 4 = true := by
   have hindex : ((paths negative)[4]?).getD [] = path4 negative := by
     exact lookup_after_prefix [[], [⟨Tree.direction,1,1⟩], path2 negative, path3 negative]
@@ -3974,14 +3731,10 @@ private theorem boundary4 (negative : Bool) : boundaryTest negative 4 = true := 
   repeat' apply And.intro
   all_goals cases negative <;> as_aux_lemma => decide +kernel
 
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private theorem force5_full (negative : Bool) :
     forcing (withSign negative 1) (paths negative) 5 = force5 negative := by
   cases negative <;> decide +kernel
 
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private theorem boundary5 (negative : Bool) : boundaryTest negative 5 = true := by
   have hindex : ((paths negative)[5]?).getD [] = path5 negative := by
     exact lookup_after_prefix [[], [⟨Tree.direction,1,1⟩], path2 negative, path3 negative, path4 negative]
@@ -3992,14 +3745,10 @@ private theorem boundary5 (negative : Bool) : boundaryTest negative 5 = true := 
   repeat' apply And.intro
   all_goals cases negative <;> as_aux_lemma => decide +kernel
 
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private theorem force6_full (negative : Bool) :
     forcing (withSign negative 1) (paths negative) 6 = force6 negative := by
   cases negative <;> decide +kernel
 
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private theorem boundary6 (negative : Bool) : boundaryTest negative 6 = true := by
   have hindex : ((paths negative)[6]?).getD [] = path6 negative := by
     exact lookup_after_prefix [[], [⟨Tree.direction,1,1⟩], path2 negative, path3 negative, path4 negative, path5 negative]
@@ -4010,23 +3759,15 @@ private theorem boundary6 (negative : Bool) : boundaryTest negative 6 = true := 
   repeat' apply And.intro
   all_goals cases negative <;> as_aux_lemma => decide +kernel
 
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 private theorem boundaries (negative : Bool) : boundaryEquations (withSign negative 1) = true := by
   unfold boundaryEquations
   rw [paths_checked]
   change [2, 3, 4, 5, 6].all (boundaryTest negative) = true
   simp only [List.all_cons, List.all_nil, boundary2, boundary3, boundary4, boundary5, boundary6, Bool.and_self]
 
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 theorem positiveBoundary : boundaryEquations 1 = true := boundaries false
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 theorem negativeBoundary : boundaryEquations (-1) = true := boundaries true
 
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 theorem sixthCoefficient : same (midpointCoefficient 6) (affineSixth ++ higherSixth) = true := by
   have hp : signedPaths 1 = paths false := paths_checked false
   have hm : signedPaths (-1) = paths true := paths_checked true
@@ -4040,23 +3781,15 @@ section
 
 namespace EuclideanMidpointRigidity.Jet
 
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 theorem positive_boundary_equations : boundaryEquations 1 = true :=
   DirichletTables.positiveBoundary
 
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 theorem negative_boundary_equations : boundaryEquations (-1) = true :=
   DirichletTables.negativeBoundary
 
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 theorem sixth_recursion : same (midpointCoefficient 6) (affineSixth ++ higherSixth) = true :=
   DirichletTables.sixthCoefficient
 
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 theorem sixth_value {V : Type*} [AddCommGroup V] [Module ℝ V] (f : Tree → V) :
     value (midpointCoefficient 6) f 0 = value affineSixth f 0 + value higherSixth f 0 := by
   rw [same_sound sixth_recursion]
@@ -4374,9 +4107,6 @@ private theorem uniform_sixth_force_residual {ι V : Type*}
       T*|ε|^7 at bound
   exact residual_of_force_sum q (full ε t) (low ε t) bound
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 16000 in
-set_option synthInstance.maxHeartbeats 180000 in
 private theorem model_residual_on_paths (σ : ℚ) (D : Derivatives d) (z : Space d)
     (paths : List TimePolynomial) :
     let f := Tree.realize D z
@@ -4406,9 +4136,6 @@ private theorem model_residual_on_paths (σ : ℚ) (D : Derivatives d) (z : Spac
       (amplitudeSum 6 ε (V t)) (amplitudeSum 6 ε (V t)))
     (fun ε t ↦ full_force_expansion σ D (X t) (V t) 6 4 ε) low
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 16000 in
-set_option synthInstance.maxHeartbeats 180000 in
 theorem model_residual (σ : ℚ) (D : Derivatives d) (z : (Space d)) :
     let f := Tree.realize D z
     ∃ T : ℝ, 0≤ T ∧ ∀ ε t : ℝ, |ε|≤1 → t ∈ Icc (-1:ℝ) 1 →
@@ -4417,9 +4144,6 @@ theorem model_residual (σ : ℚ) (D : Derivatives d) (z : (Space d)) :
   unfold acceleration displacement velocity
   exact model_residual_on_paths σ D z (signedPaths σ)
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 16000 in
-set_option synthInstance.maxHeartbeats 180000 in
 private theorem force_error (c a : (Cubic d)) (x v : (Space d)) (η B ε : ℝ)
     (hη : 0≤η) (hB : 0≤ B) (hε : 0≤ε) (hc : ‖c-a‖ ≤ η*‖x‖^5)
     (hx : ‖x‖≤ B*ε) (hv : ‖v‖≤ B*ε) :
@@ -4432,9 +4156,6 @@ private theorem force_error (c a : (Cubic d)) (x v : (Space d)) (η B ε : ℝ)
       exact hc.trans (by gcongr)
     _ = _ := by ring
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 16000 in
-set_option synthInstance.maxHeartbeats 180000 in
 private theorem actual_residual_for_paths (C : (Space d) → (Cubic d)) (p : (Space d)) (model : (Space d) → (Cubic d)) (q : ℝ)
     (X V A : ℝ → ℝ → (Space d)) (ρ η B T : ℝ) (hρ : 0<ρ) (hη : 0≤η) (hB : 1≤B) (hT : 0≤T)
     (hq : |q|=1)
@@ -4462,9 +4183,6 @@ private theorem actual_residual_for_paths (C : (Space d) → (Cubic d)) (p : (Sp
       residual_of_force_error q hq hlow hdiff
     _ = (T+8*η*B^7)*ε^7 := (add_mul _ _ _).symm
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 16000 in
-set_option synthInstance.maxHeartbeats 180000 in
 private theorem actual_residual_of_estimates (C : Space d → Cubic d) (p : Space d)
     (model spatial : Space d → Cubic d) (q : ℝ) (X V A : ℝ → ℝ → Space d)
     (agree : ∀ x, model x = spatial x) (hq : |q| = 1)
@@ -4485,9 +4203,6 @@ private theorem actual_residual_of_estimates (C : Space d → Cubic d) (p : Spac
 private theorem cast_sign_abs_one {σ : ℚ} (hσ : σ = 1 ∨ σ = -1) : |(σ : ℝ)| = 1 := by
   rcases hσ with rfl | rfl <;> norm_num
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 16000 in
-set_option synthInstance.maxHeartbeats 180000 in
 private theorem actual_residual_with_evaluator {Ω : Set (Space d)} {C : Space d → Cubic d}
     (hΩ : IsOpen Ω) (hC : ContDiffOn ℝ ∞ C Ω) {p : Space d} (hp : p ∈ Ω)
     {σ : ℚ} (hσ : σ = 1 ∨ σ = -1) (f : Tree → Space d)
@@ -4503,9 +4218,6 @@ private theorem actual_residual_with_evaluator {Ω : Set (Space d)} {C : Space d
     (taylorModel_field C p 4) (cast_sign_abs_one hσ)
     (exists_spatialTaylor_bound hΩ hC hp 4) (trajectory_size σ f) modelBound
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 16000 in
-set_option synthInstance.maxHeartbeats 180000 in
 theorem actual_residual {Ω : Set (Space d)} {C : (Space d) → (Cubic d)} (hΩ : IsOpen Ω) (hC : ContDiffOn ℝ ∞ C Ω)
     {p : (Space d)} (hp : p ∈ Ω) {σ : ℚ} (hσ : σ=1 ∨ σ= -1) (z : (Space d)) :
     let f := Tree.realize (fieldDerivatives C p) z
@@ -4541,9 +4253,6 @@ private theorem rescale_seventh_bound (L M r T ε : ℝ)
   apply (div_le_iff₀ (by linarith only [hsmall] : 0 < 1-8*L*r^2-16*M*r)).mpr
   nlinarith only [mul_nonneg hR hgap]
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 16000 in
-set_option synthInstance.maxHeartbeats 180000 in
 private theorem sixth_comparison_for_paths (C : (Space d) → (Cubic d)) (p z : (Space d)) (q : ℝ) (hq : |q|=1)
     (X V A : ℝ → ℝ → (Space d)) (r M L : ℝ) (hr : 0<r) (hM : 0≤M) (hL : 0≤L)
     (hbound : ∀ x ∈ ball p r, ‖C x‖ ≤ M)
@@ -4620,16 +4329,13 @@ private theorem sixth_comparison_for_paths (C : (Space d) → (Cubic d)) (p z : 
     hM hL hr.le hcM hcL (by linarith only [hsmall]) γ v y w b hγ.1.1
     (by simpa only [Cs,K_smul_coeff,neg_smul] using hγ.1.2) hy hw hy0 hy1
     (fun t ht ↦ (hγ.2.2.2 t ht).1) hyS (fun t ht ↦ (hγ.2.2.2 t ht).2.le) hwS hres
-    (1/2) (by norm_num)
+    (1/2)
   have hmid : τ (1/2)=0 := by norm_num [τ]
   have hR : 0≤4*T*ε^7 := by positivity
   have hmidBound := hc.1
   rw [show y (1/2)=p+X ε 0 by simp only [y,hmid]] at hmidBound
   exact hmidBound.trans (rescale_seventh_bound L M r T ε hsmall hR)
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 16000 in
-set_option synthInstance.maxHeartbeats 180000 in
 private theorem sixth_comparison_with_tree (C : Space d → Cubic d) (p z : Space d)
     (σ : ℚ) (hσ : σ = 1 ∨ σ = -1) (f : Tree → Space d) (direction : f .direction = z)
     (r M L : ℝ) (hr : 0 < r) (hM : 0 ≤ M) (hL : 0 ≤ L)
@@ -4651,9 +4357,6 @@ private theorem sixth_comparison_with_tree (C : Space d → Cubic d) (p z : Spac
     (displacement σ f) (velocity σ f) (acceleration σ f) r M L hr hM hL bound lip small
     δ T B hδ hT hB error size (hasDerivAt_displacement σ f) (hasDerivAt_velocity hσ f) endpoints
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 16000 in
-set_option synthInstance.maxHeartbeats 180000 in
 theorem sixth_geodesic_comparison {Ω : Set (Space d)} {C : (Space d) → (Cubic d)} (hΩ : IsOpen Ω)
     (hC : ContDiffOn ℝ ∞ C Ω) {p : (Space d)} (hp : p ∈ Ω) (z : (Space d)) {σ : ℚ} (hσ : σ=1 ∨ σ= -1)
     (r M L : ℝ) (hr : 0< r) (hM : 0≤ M) (hL : 0≤ L)
@@ -5124,8 +4827,6 @@ open Jet
 namespace Represented
 variable {d : ℕ}
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 3000 in
 theorem cubicProduct {A : LineChart (Space d) (Cubic d)} {c : (Space d → Cubic d) → Space d → Cubic d}
     {u v : (Space d → Cubic d) → Space d → Space d}
     (hc : Represented A c) (hu : Represented A u) (hv : Represented A v) :
@@ -5135,8 +4836,6 @@ theorem cubicProduct {A : LineChart (Space d) (Cubic d)} {c : (Space d → Cubic
   have h₂ := Represented.applyCLM hl hu
   exact Represented.applyCLM h₂ hv
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 3000 in
 theorem quartic (A : LineChart (Space d) (Cubic d)) (z : (Space d)) :
     Represented A (fun G x ↦ obstruction (G x) (fderiv ℝ G x) z) := by
   let F := ClearedExpression.field A
@@ -5153,8 +4852,6 @@ theorem quartic (A : LineChart (Space d) (Cubic d)) (z : (Space d)) :
   simp only [obstruction,← Nat.cast_smul_eq_nsmul ℝ]
   norm_num
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 3000 in
 theorem realized (A : LineChart (Space d) (Cubic d)) (z : (Space d)) (tree : Tree) :
     Represented A (fun C x ↦ tree.realize (fieldDerivatives C x) z) := by
   induction tree with
@@ -5185,16 +4882,12 @@ theorem realized (A : LineChart (Space d) (Cubic d)) (z : (Space d)) (tree : Tre
     intro i
     fin_cases i <;> assumption
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 3000 in
 theorem timePolynomial (A : LineChart (Space d) (Cubic d)) (z : (Space d)) (t : ℝ) (P : TimePolynomial) :
     Represented A (fun C x ↦ value P (Tree.realize (fieldDerivatives C x) z) t) := by
   induction P with
   | nil => exact ⟨ClearedExpression.const A 0⟩
   | cons m ms ih => exact ((realized A z m.tree).scale ((m.coeff:ℝ)*t^m.power)).add ih
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 3000 in
 theorem sixth (A : LineChart (Space d) (Cubic d)) (z : (Space d)) :
     Represented A (fun C x ↦ value affineSixth (Tree.realize (fieldDerivatives C x) z) 0+
       value higherSixth (Tree.realize (fieldDerivatives C x) z) 0) :=
@@ -5290,7 +4983,6 @@ end EuclideanMidpointRigidity
 
 end
 end
-
 
 noncomputable section
 open Set Filter Metric
@@ -5435,8 +5127,6 @@ private abbrev checkedCatalogJet_mapPoint (d : ℕ) :=
     (EuclideanMidpointRigidity.cubicNormedAddCommGroup d)
     (EuclideanMidpointRigidity.cubicNormedSpace d) inferInstance inferInstance
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 6400000 in
 private theorem checkedNativeNode_map
     (L : NativeJetMap d)
     (evaluate : ∀ c u v, L c u v = K c u v)
@@ -5469,7 +5159,6 @@ private theorem transportSixthNode {A N : Type*} (x y : A) (f : N → A) (n m : 
 
 section
 
-set_option maxHeartbeats 1600000 in
 theorem sixth_value_as_catalog_tensor
     (L : NativeJetMap d)
     (evaluate : ∀ c u v, L c u v = K c u v)
@@ -5490,7 +5179,6 @@ end
 
 end EuclideanMidpointRigidity.Jet
 end
-
 
 noncomputable section
 open Set Filter Metric
@@ -5540,7 +5228,6 @@ theorem cubic_readout {n d : ℕ} {Ω : Set (Space n)} {C : Space n → Cubic d}
     (EuclideanMidpointRigidity.cubicNormedAddCommGroup d)
     (EuclideanMidpointRigidity.cubicNormedSpace d) _ _
     (fun c ↦ c.val) (fun _ _ ↦ rfl) (fun _ _ ↦ rfl) (fun _ ↦ le_rfl) Ω C smooth
-
 
 private theorem raw_jet_data {d : ℕ} {U : Set (Space d)} {G : Space d → Cubic d}
     (hU : IsOpen U) (smooth : ContDiffOn ℝ ∞ G U) (jets : MidpointJetEquations U G) :
@@ -5620,7 +5307,5 @@ theorem build_registered_polynomial_jet_neighborhoods : OMA.R_arxiv_2609_07551_R
 end MidpointCatalogJets
 end
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1600000 in
 theorem OMA.solution : OMA.R_arxiv_2609_07551_R1_H2_R1_H2_R1_H1_R1_H2_R1.H1 :=
   MidpointCatalogJets.build_registered_polynomial_jet_neighborhoods

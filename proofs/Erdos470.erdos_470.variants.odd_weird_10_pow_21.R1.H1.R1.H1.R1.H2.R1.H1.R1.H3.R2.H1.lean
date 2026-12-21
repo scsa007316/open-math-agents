@@ -73,20 +73,20 @@ def tailUpper : ℕ → ℕ → ℚ
 
 theorem index_le_limitingIndex {p e : ℕ} (hp : 1 < p) :
     index p e ≤ limitingIndex p := by
-  have hpq : (1 : ℚ) < p := by exact_mod_cast hp
+  have hpq : (1 : ℚ) < p := mod_cast hp
   have hpow : (0 : ℚ) < (p : ℚ) ^ e := pow_pos (by linarith) _
   unfold index limitingIndex
   rw [powerSum_eq_sum]
   push_cast
-  rw [div_le_div_iff₀ hpow (sub_pos.mpr hpq), geom_sum_mul, pow_succ]
+  rw [div_le_div_iff₀ hpow (sub_pos.2 hpq), geom_sum_mul, pow_succ]
   linarith
 
 theorem limitingIndex_antitone {p q : ℕ} (hp : 1 < p) (hpq : p ≤ q) :
     limitingIndex q ≤ limitingIndex p := by
-  have hp' : (1 : ℚ) < p := by exact_mod_cast hp
-  have hpq' : (p : ℚ) ≤ q := by exact_mod_cast hpq
+  have hp' : (1 : ℚ) < p := mod_cast hp
+  have hpq' : (p : ℚ) ≤ q := mod_cast hpq
   unfold limitingIndex
-  rw [div_le_div_iff₀ (sub_pos.mpr (hp'.trans_le hpq')) (sub_pos.mpr hp')]
+  rw [div_le_div_iff₀ (sub_pos.2 (hp'.trans_le hpq')) (sub_pos.2 hp')]
   nlinarith
 
 theorem slot_index_le {s : Slot} {x : ℕ × ℕ} (h : s.Fits x) :
@@ -99,8 +99,8 @@ theorem slot_index_le {s : Slot} {x : ℕ × ℕ} (h : s.Fits x) :
 theorem index_nonneg (p e : ℕ) : 0 ≤ index p e := by unfold index; positivity
 
 theorem limitingIndex_nonneg {p : ℕ} (hp : 1 < p) : 0 ≤ limitingIndex p := by
-  have hp' : (1 : ℚ) < p := by exact_mod_cast hp
-  exact div_nonneg (by positivity) (sub_nonneg.mpr hp'.le)
+  have hp' : (1 : ℚ) < p := mod_cast hp
+  exact div_nonneg (by positivity) (sub_nonneg.2 hp'.le)
 
 theorem coordinate_index_eq (xs : Coordinates) :
     (xs.map fun x => index x.1 x.2).prod = (divisorSum xs : ℚ) / (number xs : ℚ) := by
@@ -182,7 +182,7 @@ theorem divisorSum_eq {xs : Coordinates} (hs : PrimeCoordinates xs) :
     obtain ⟨horder, htail⟩ := 𝒵.mp hlt
     have hp' : ∀ y ∈ xs, 𝓾 y.1 := fun y hy => hp y (𝒧 _ hy)
     have hcop : (x.1 ^ x.2).Coprime (number xs) := by
-      apply 𝓅.mpr
+      apply 𝓅.2
       intro m hm
       obtain ⟨y, hy, rfl⟩ := 𝒼.mp hm
       exact 𝓰 _ _ (hp x (by simp)) (hp' y hy) (horder y hy).ne
@@ -326,14 +326,12 @@ theorem close_at_nondeficient_minimum {b : Box}
     exact dvd_mul_of_dvd_left (minimum_dvd hfit) _
   have hmin : PrimeCoordinates b.minimum := minimum_valid hfit (primeCoordinates_left hvalid)
   have hnd : ¬ (number b.minimum).Deficient :=
-    fun h => (deficient_iff_divisorSum_lt hmin).mp h |>.not_ge hnondef
+    fun h => (deficient_iff_divisorSum_lt hmin).1 h |>.not_ge hnondef
   obtain hlt | heq := lt_or_eq_of_le (𝒰 hw.1.pos hdvd)
   · exact hnd (hprimitive _ (𝒝.mpr ⟨hdvd, hlt⟩))
   · rw [heq] at hpoint
     rcases hpoint with h | h | ⟨d, hd, h⟩
-    · exact h hw.1
-    · exact hw.2 h
-    · exact h (hprimitive d hd)
+    exacts [h hw.1, hw.2 h, h (hprimitive d hd)]
 
 def tightlySorted : List ℕ → Bool
   | [] => true
@@ -457,7 +455,7 @@ theorem close_minimum_with_tail {b : Box} (hr : 0 < b.remaining)
       rw [number_append]
       exact dvd_mul_of_dvd_left hdvd _, hlt⟩
   have hv : PrimeCoordinates b.minimum := minimum_valid hfit (primeCoordinates_left hvalid)
-  exact (deficient_iff_divisorSum_lt hv).mp (hprimitive _ hmem) |>.not_ge hnondef
+  exact (deficient_iff_divisorSum_lt hv).1 (hprimitive _ hmem) |>.not_ge hnondef
 
 def decrement : Coordinates → ℕ → Coordinates
   | [], _ => []
@@ -482,7 +480,7 @@ theorem decrement_coordinates {xs : Coordinates} (h : PrimeCoordinates xs) (i : 
       ls.Pairwise (fun x y => x.1 < y.1) ↔ (ls.map Prod.fst).Pairwise (· < ·) :=
     𝓽.symm
   rw [PrimeCoordinates, hprime, hordered, decrement_primes]
-  exact ⟨(hprime xs).mp h.1, (hordered xs).mp h.2⟩
+  exact ⟨(hprime xs).1 h.1, (hordered xs).1 h.2⟩
 
 theorem decrement_dvd (xs : Coordinates) (i : ℕ) :
     number (decrement xs i) ∣ number xs := by
@@ -505,7 +503,7 @@ theorem close_minimum_decrement {b : Box} {i : ℕ}
   intro xs ys hfit hvalid hw hprim
   have hv : PrimeCoordinates b.minimum := minimum_valid hfit.1 (primeCoordinates_left hvalid)
   have hd : ¬ (number (decrement b.minimum i)).Deficient :=
-    fun h => (deficient_iff_divisorSum_lt (decrement_coordinates hv i)).mp h |>.not_ge hdec
+    fun h => (deficient_iff_divisorSum_lt (decrement_coordinates hv i)).1 h |>.not_ge hdec
   exact close_minimum_has_nondeficient_divisor hnondef (decrement_dvd b.minimum i)
     hlt hd xs ys hfit hvalid hw hprim
 
@@ -565,9 +563,6 @@ def boxEqual (a b : Box) : Bool :=
 theorem boxEqual_iff_eq (a b : Box) : boxEqual a b = true ↔ a = b := by
   cases a; cases b; simp [boxEqual, slotsEqual_iff_eq, Box.mk.injEq, and_assoc]
 
-end OddWeirdSubproblems
-
-namespace OddWeirdSubproblems
 
 open scoped BigOperators
 
@@ -594,7 +589,7 @@ theorem primeCoordinates_length (n : ℕ) :
 theorem primeCoordinates_prime_pos {n : ℕ} {x : ℕ × ℕ}
     (hx : x ∈ primeCoordinates n) : x.1.Prime ∧ 0 < x.2 := by
   obtain ⟨p, a⟩ := x
-  obtain ⟨hp, rfl⟩ := mem_primeCoordinates.mp hx
+  obtain ⟨hp, rfl⟩ := mem_primeCoordinates.1 hx
   exact ⟨𝒴 hp, by
     rw [Nat.pos_iff_ne_zero, ← Finsupp.mem_support_iff, Nat.support_factorization]
     exact hp⟩
@@ -602,7 +597,7 @@ theorem primeCoordinates_prime_pos {n : ℕ} {x : ℕ × ℕ}
 theorem primeCoordinates_odd {n : ℕ} (hn : Odd n) {x : ℕ × ℕ}
     (hx : x ∈ primeCoordinates n) : Odd x.1 := by
   obtain ⟨p, a⟩ := x
-  exact hn.of_dvd_nat (𝒷 (mem_primeCoordinates.mp hx).1)
+  exact hn.of_dvd_nat (𝒷 (mem_primeCoordinates.1 hx).1)
 
 theorem primeCoordinates_prod_map (n : ℕ) (f : ℕ × ℕ → ℕ) :
     ((primeCoordinates n).map f).prod =
@@ -662,9 +657,6 @@ theorem closeBelow_split_next {ss : List Slot} {B p r : ℕ} (hodd : Odd p)
       exact hskip xs ((q, e) :: ys) ⟨hx, ⟨hqmin, hqlo, hq, hqodd, he, ht⟩, hlen⟩
         hcoord hlt hw hprim
 
-end OddWeirdSubproblems
-
-namespace OddWeirdSubproblems
 
 def RankFloor : List ℕ → Coordinates → Prop
   | [], _ => True
@@ -698,9 +690,9 @@ theorem number_ge_floor_product {ps : List ℕ} {xs : Coordinates}
         (ih ht (by simpa using hlen) (fun y hy => hp y (𝒧 _ hy)))
 
 theorem one_le_limitingIndex {p : ℕ} (hp : 1 < p) : 1 ≤ limitingIndex p := by
-  have hp' : (1 : ℚ) < p := by exact_mod_cast hp
+  have hp' : (1 : ℚ) < p := mod_cast hp
   unfold limitingIndex
-  rw [le_div_iff₀ (sub_pos.mpr hp')]
+  rw [le_div_iff₀ (sub_pos.2 hp')]
   linarith
 
 theorem floorIndex_ge_one {ps : List ℕ} (hp : ∀ p ∈ ps, 1 < p) :
@@ -732,16 +724,13 @@ theorem floorIndex_upper {ps : List ℕ} {xs : Coordinates}
         (ih ht (by simpa using hlen) (fun r hr => hp r (by simp [hr])))
         (coordinate_prod_nonneg _) (limitingIndex_nonneg hp')
 
-end OddWeirdSubproblems
-
-namespace OddWeirdSubproblems
 
 open Finset
 
 theorem squarefreeExcess {m q s : ℕ} (hq : q.Prime) (hfresh : ¬ q ∣ m)
     (hs : (∑ d ∈ m.divisors, d) = s) (hdef : s ≤ 2 * m) :
     (∑ d ∈ (m * q).divisors, d) + (2 * m - s) * q = 2 * (m * q) + s := by
-  have hc : m.Coprime q := (hq.coprime_iff_not_dvd.mpr hfresh).symm
+  have hc : m.Coprime q := (hq.coprime_iff_not_dvd.2 hfresh).symm
   have hqsum : (∑ d ∈ q.divisors, d) = 1 + q := by
     rw [hq.divisors]
     simp [hq.ne_one.symm]
@@ -861,7 +850,7 @@ theorem close_squarefree_interval
   have hq : q.Prime := hminimum.1 (q, 1) (by simp)
   have hqcop : q.Coprime m := by
     rw [← hm]
-    apply 𝓅.mpr
+    apply 𝓅.2
     intro w hw
     obtain ⟨y, hy, rfl⟩ := 𝒼.mp hw
     have hyq := (𝒱.mp hminimum.2).2.2 y hy (q, 1) (by simp)
@@ -869,7 +858,7 @@ theorem close_squarefree_interval
     exact 𝓰 _ _ hq (hminimum.1 y (𝓄 _ hy)) (Ne.symm hyq.ne)
   have hsum : ∑ d ∈ m.divisors, d = s := by
     rw [← hm, ← divisorSum_eq (primeCoordinates_left hminimum), hs]
-  have hnot : ¬ q ∣ m := hq.coprime_iff_not_dvd.mp hqcop
+  have hnot : ¬ q ∣ m := hq.coprime_iff_not_dvd.1 hqcop
   have hpp : (m * q).Pseudoperfect := squarefreePseudoperfectOfProperInterval hq hnot
     hsum hdef (hh.imp_right 𝒝.mpr) hc hcover hlo hhi
   have hn : number box.minimum = m * q := by
@@ -990,9 +979,6 @@ theorem headRange_decrement_nondeficient {ss : List Slot} {r lo hi i z t : ℕ}
   have hlt := hdnlt.trans_le (𝒰 hw.1.pos hminDvd)
   exact hdnd (hprim _ (𝒝.mpr ⟨hdvd, hlt⟩))
 
-end OddWeirdSubproblems
-
-namespace OddWeirdSubproblems
 
 theorem closeBelow_jump_next {ss : List Slot} {B p stop r : ℕ}
     (hskip : (⟨ss, stop, r + 1⟩ : Box).ClosedBelow B)
@@ -1014,9 +1000,6 @@ theorem closeBelow_jump_next {ss : List Slot} {B p stop r : ℕ}
     · exact hskip xs ((q, e) :: ys)
         ⟨hx, ⟨𝓪 hqcut, hqlo, hq, hqodd, he, ht⟩, hlen⟩ hcoord hsize hw hprim
 
-end OddWeirdSubproblems
-
-namespace OddWeirdSubproblems
 
 def hasOddFactor (n : ℕ) : ℕ → ℕ → Bool
   | 0, _ => false
@@ -1049,9 +1032,6 @@ def mayBeOddPrime (n : ℕ) : Bool := !hasOddFactor n n 3
 theorem mayBeOddPrime_of_prime {n : ℕ} (hp : n.Prime) : mayBeOddPrime n = true := by
   simp [mayBeOddPrime, hasOddFactor_false_of_prime hp]
 
-end OddWeirdSubproblems
-
-namespace OddWeirdSubproblems
 
 def firstAllowedOdd (p : ℕ) : ℕ → ℕ
   | 0 => p
@@ -1202,9 +1182,6 @@ theorem close_of_ranked_upper {b : Box} (hnext : 1 < b.next) (hodd : Odd b.next)
   rw [coordinate_index_eq, divisorSum_eq hvalid, ← 𝓑] at hle
   exact (𝓏.mp hw.1).not_ge hle
 
-end OddWeirdSubproblems
-
-namespace OddWeirdSubproblems
 
 theorem closeBelow_fix_slot_of_size {b : Box} {B i : ℕ} {s : Slot}
     (hi : b.slots[i]? = some s) (hf : s.fixed = false) (hodd : Odd b.next)
@@ -1227,15 +1204,12 @@ theorem sizeFixedSlot_closes {B i : ℕ} {b : Box} {s : Slot}
   unfold sizeFixedSlot at h
   have hmem := List.find?_some h
   have hprune := List.mem_of_find?_eq_some h
-  obtain ⟨j, _, hslot⟩ := List.mem_filterMap.mp hprune
-  obtain ⟨u, hu, he⟩ := Option.map_eq_some_iff.mp hslot
+  obtain ⟨j, _, hslot⟩ := List.mem_filterMap.1 hprune
+  obtain ⟨u, hu, he⟩ := Option.map_eq_some_iff.1 hslot
   cases he
   simp only [𝒦, 𝓧, decide_eq_true_eq] at hmem
   exact closeBelow_fix_slot_of_size hu hmem.1 hodd hmem.2 hfixed
 
-end OddWeirdSubproblems
-
-namespace OddWeirdSubproblems
 
 open Finset
 
@@ -1277,8 +1251,8 @@ private theorem index_antitone_base {p q : ℕ} (hp : 0 < p) (hpq : p ≤ q) (e 
   | zero => simp [index, powerSum]
   | succ e ih =>
     rw [index_succ_of_pos hp, index_succ_of_pos (hp.trans_le hpq)]
-    have hpR : (0 : ℚ) < p := by exact_mod_cast hp
-    have hpqR : (p : ℚ) ≤ q := by exact_mod_cast hpq
+    have hpR : (0 : ℚ) < p := mod_cast hp
+    have hpqR : (p : ℚ) ≤ q := mod_cast hpq
     exact add_le_add ih (one_div_le_one_div_of_le (pow_pos hpR _)
       (pow_le_pow_left₀ hpR.le hpqR _))
 
@@ -1298,7 +1272,7 @@ private theorem numericalFit_of_rankFloor {ps : List ℕ} {xs : Coordinates} {p 
     List.Forall₂ NumericalFit (ps.map floorSlot) xs := by
   induction ps generalizing xs p with
   | nil =>
-    have hx : xs = [] := 𝓓.mp hl.symm
+    have hx : xs = [] := 𝓓.1 hl.symm
     subst xs
     exact .nil
   | cons q ps ih =>
@@ -1449,7 +1423,7 @@ private theorem slots_fit_frozen {ss : List Slot} {xs : Coordinates} {R : ℕ}
       refine .cons ⟨hs.1, hs.2.1, hs.2.2.1, ?_⟩ (ih hcs)
       intro hfix
       change (s.fixed || decide (R < s.prime)) = true at hfix
-      obtain hf | hsmall := Bool.or_eq_true_iff.mp hfix
+      obtain hf | hsmall := Bool.or_eq_true_iff.1 hfix
       · exact hs.2.2.2 hf
       · have hlog : Nat.log s.prime R = 0 := Nat.log_of_lt (of_decide_eq_true hsmall)
         apply Nat.le_antisymm hs.2.2.1
@@ -1621,9 +1595,6 @@ def effectiveLow (bits total : ℕ) : ℕ :=
   let missing := mask ^^^ (mask &&& bits)
   if missing = 0 then 0 else highestPresent 10 missing 0 + 1
 
-end OddWeirdSubproblems
-
-namespace OddWeirdSubproblems
 
 open Finset
 
@@ -1669,9 +1640,6 @@ def bestDeletionBound (ss : List Slot) (stop : ℕ) : Option (ℕ × ℕ) :=
     let jump := if d = 0 then stop else min stop (t / d + 1)
     if z < number fs && (best.map Prod.snd).getD 0 < jump then some (i, jump) else best) none
 
-end OddWeirdSubproblems
-
-namespace OddWeirdSubproblems
 
 def nextThreshold (b : Box) : ℕ :=
   let n := number b.minimum
@@ -1710,9 +1678,6 @@ def chooseWideSlot (b : Box) : Option ℕ :=
       then (key, some i) else best)
     (b.slots.foldl (fun n s => max n (s.prime ^ (s.exponent + 1) + 1)) 1, none)).2
 
-end OddWeirdSubproblems
-
-namespace OddWeirdSubproblems
 
 structure LiteralInterval where
   seed : List ℕ
@@ -1789,9 +1754,6 @@ theorem sweepActionOk_closes {ss : List Slot} {first : ℕ} {a : SweepAction}
     simp only [sweepActionOk, 𝒦, decide_eq_true_eq] at h
     exact headRange_single (fun _ _ => minimumOk_closes h.1 h.2)
 
-end OddWeirdSubproblems
-
-namespace OddWeirdSubproblems
 
 def divisorsAtMost : Coordinates → ℕ → List ℕ
   | [], B => if 1 ≤ B then [1] else []
@@ -1805,9 +1767,6 @@ def cappedExponent (p cap : ℕ) : ℕ → ℕ
   | 0 => 0
   | e + 1 => if p ^ (e + 1) ≤ cap then e + 1 else cappedExponent p cap e
 
-end OddWeirdSubproblems
-
-namespace OddWeirdSubproblems
 
 def readVarNat : ℕ → List ℕ → Option (ℕ × List ℕ)
   | 0, _ | _, [] => none
@@ -1885,9 +1844,6 @@ def decodeSweepAction : List ℕ → Option (SweepAction × List ℕ)
     pure (.point ds, rest)
   | _ => none
 
-end OddWeirdSubproblems
-
-namespace OddWeirdSubproblems
 
 def minimumNeedsWitness (b : Box) : Bool := !minimumOk (fun _ => []) b
 
@@ -1901,7 +1857,7 @@ def PointReplay.ofDivisors (read : Box → List ℕ → Option (List ℕ × List
     if witnessOk (number b.minimum) (divisorSum b.minimum) ds then some tail else none
   sound := by
     intro b data tail h
-    obtain ⟨⟨ds, tail'⟩, _, h⟩ := 𝒞.mp h
+    obtain ⟨⟨ds, tail'⟩, _, h⟩ := 𝒞.1 h
     dsimp only at h
     split at h
     · exact witnessOk_closes ‹_›
@@ -1950,7 +1906,7 @@ def SweepVerifier.ofActions (reader : SweepReader) : SweepVerifier where
     if sweepActionOk b.slots first a then some (a.stop first, rest) else none
   sound := by
     intro b first top data stop tail h
-    obtain ⟨⟨a, rest⟩, _, h⟩ := 𝒞.mp h
+    obtain ⟨⟨a, rest⟩, _, h⟩ := 𝒞.1 h
     dsimp only at h
     split at h
     · have he : a.stop first = stop := by simpa using congrArg (Option.map Prod.fst) h
@@ -1981,7 +1937,7 @@ theorem consumeSweep_closes {readSweep : SweepVerifier} {b : Box} {stop fuel fir
     split at h
     · contradiction
     · next hl =>
-      obtain ⟨⟨next, rest⟩, ha, h⟩ := 𝒞.mp h
+      obtain ⟨⟨next, rest⟩, ha, h⟩ := 𝒞.1 h
       dsimp only at h
       split at h
       · exact headRange_join (readSweep.sound ha) (ih h)
@@ -2039,9 +1995,6 @@ theorem ClosedCuts.closedOfMem {cuts : List Box} (hcuts : ClosedCuts cuts)
     · exact hd
     · exact ih hb
 
-end OddWeirdSubproblems
-
-namespace OddWeirdSubproblems
 
 def boundedSweepEnd (B : ℕ) (b : Box) : ℕ :=
   min (nextThreshold b) (2 * (((B - 1) / number b.minimum + 1) / 2) + 1)
@@ -2059,7 +2012,7 @@ private theorem boundedSweep_closes {B : ℕ} {b : Box} {data tail : List ℕ}
   by_cases hcut : q < boundedSweepEnd B ⟨ss, p, 1⟩
   · exact closedBelow_of_closed (consumeWholeSweep_closes h q hq hcut hp hodd) B
   · intro xs ys hm hv hlt _ _
-    have hy : ys = [] := 𝓓.mp hm.2.2
+    have hy : ys = [] := 𝓓.1 hm.2.2
     have hx := 𝒰 (number_pos (primeCoordinates_left hv).1) (minimum_dvd hm.1)
     have hmpos : 0 < number (ss.map Slot.minimum) := by
       have hvalid := minimum_valid hm.1 (primeCoordinates_left hv)
@@ -2204,9 +2157,9 @@ theorem replayWithSizeLimit_closes
     split at h
     · exact hcut b ‹_›
     split at h
-    · exact closeBelow_of_ranked_minimum_ge hodd (of_decide_eq_true (𝓸.mp ‹_›).2)
+    · exact closeBelow_of_ranked_minimum_ge hodd (of_decide_eq_true (𝓸.1 ‹_›).2)
     split at h
-    · exact exponentCapOk_closes hlo hodd ((𝓸.mp ‹_›).2)
+    · exact exponentCapOk_closes hlo hodd ((𝓸.1 ‹_›).2)
     apply normalizeSlots_closedBelow (limited && fast) hlo hodd
     have hlo' : 1 < (normalizeSlots (limited && fast) B b).next := by
       cases limited <;> cases fast <;> simpa [normalizeSlots, freezeSizeSlots] using hlo
@@ -2227,15 +2180,15 @@ theorem replayWithSizeLimit_closes
       exact sizeFixedSlot_closes hsize' hodd (ih hlo hodd h)
     · split at h
       · exact closedBelow_of_closed (close_of_ranked_upper hlo hodd ‹_›) B
-      obtain ⟨⟨closed, input⟩, hprune, h⟩ := 𝒞.mp h
+      obtain ⟨⟨closed, input⟩, hprune, h⟩ := 𝒞.1 h
       cases closed
       · simp only [𝓣, if_false] at h
-        obtain ⟨⟨split, rest⟩, hsplit, h⟩ := 𝒞.mp h
+        obtain ⟨⟨split, rest⟩, hsplit, h⟩ := 𝒞.1 h
         cases split with
         | some row =>
           obtain ⟨i, s⟩ := row
           dsimp only at h
-          obtain ⟨mid, hfixed, hraise⟩ := 𝒞.mp h
+          obtain ⟨mid, hfixed, hraise⟩ := 𝒞.1 h
           apply oddSplit.sound hsplit _ (ih hlo hodd hraise)
           intro heven
           rw [if_pos heven] at hfixed
@@ -2248,7 +2201,7 @@ theorem replayWithSizeLimit_closes
             split at h
             next hguard =>
               obtain ⟨hr, hnext⟩ : 0 < normalized.remaining ∧ normalized.next < nextThreshold normalized := by simpa using hguard
-              obtain ⟨mid, hmid, hend⟩ := 𝒞.mp h
+              obtain ⟨mid, hmid, hend⟩ := 𝒞.1 h
               have hskip := ih (hlo.trans hnext) (nextThreshold_odd _) hend
               rcases normalized with ⟨ss, p, r⟩
               cases r with
@@ -2275,12 +2228,12 @@ theorem replayWithSizeLimit_closes
               split at h
               next i s hs =>
                 have hi : normalized.slots[i]? = some s := by
-                  obtain ⟨j, _, hj⟩ := 𝒞.mp hs
+                  obtain ⟨j, _, hj⟩ := 𝒞.1 hs
                   cases hg : normalized.slots[j]? <;> simp_all
                 split at h
                 · contradiction
                 · have hf : s.fixed = false := by simp_all
-                  obtain ⟨mid, h₁, h₂⟩ := 𝒞.mp h
+                  obtain ⟨mid, h₁, h₂⟩ := 𝒞.1 h
                   exact closeBelow_split_slot hi hf (ih hlo hodd h₁) (ih hlo hodd h₂)
               next =>
                 rcases normalized with ⟨ss, p, r⟩
@@ -2291,7 +2244,7 @@ theorem replayWithSizeLimit_closes
                   split at h
                   · exact closeBelow_skip_composites hodd
                       (ih (hlo.trans_le (firstAllowedOdd_ge _ _)) (firstAllowedOdd_odd hodd _) h)
-                  · obtain ⟨mid, hskip, htake⟩ := 𝒞.mp h
+                  · obtain ⟨mid, hskip, htake⟩ := 𝒞.1 h
                     have hodd' : Odd (p + 2) := by
                       obtain ⟨k, hk⟩ := hodd
                       exact ⟨k + 1, by dsimp at hk; omega⟩
@@ -2301,9 +2254,6 @@ theorem replayWithSizeLimit_closes
                     exact ih hlo' hodd' (by simpa only [if_pos (mayBeOddPrime_of_prime hp)] using htake)
       · exact prune.sound hprune
 
-end OddWeirdSubproblems
-
-namespace OddWeirdSubproblems
 
 open Finset
 
@@ -2343,13 +2293,13 @@ theorem cover_of_fresh_prefixGapBound {D : Finset ℕ} {ws : List ℕ} {C T G : 
     exact (𝒾.mp hfresh) (𝔥.mp hd) (𝒠.mpr hd')
   have hg := cover_of_growIntervalOk hnodup (by simpa using hcover)
     (growIntervalOk_of_prefixGapBound hgap hwidth)
-  simpa only [List.toFinset_append, Finset.toList_toFinset, show T - C + ws.sum = T + ws.sum - C by omega]
+  simpa only [List.toFinset_append, toList_toFinset, show T - C + ws.sum = T + ws.sum - C by omega]
     using hg
 
 private theorem sumDivisors_coprime_prime_power {u p : ℕ} (hp : p.Prime) (hpu : ¬ p ∣ u)
     (b : ℕ) : (∑ d ∈ (u * p ^ b).divisors, d) =
       (∑ d ∈ u.divisors, d) * ∑ j ∈ range (b + 1), p ^ j := by
-  rw [((hp.coprime_iff_not_dvd.mpr hpu).symm.pow_right b).sum_divisors_mul, 𝓎 hp]
+  rw [((hp.coprime_iff_not_dvd.2 hpu).symm.pow_right b).sum_divisors_mul, 𝓎 hp]
 
 private theorem sumProperDivisors_raise_coprime_prime_power {u p a : ℕ}
     (hp : p.Prime) (hpu : ¬ p ∣ u) :
@@ -2520,7 +2470,7 @@ private theorem prefixGapBound_of_sortedLT {ds : List ℕ} {g : ℕ} (hs : ds.So
     obtain ⟨hsmall, htail⟩ := 𝒵.mp hs.pairwise
     refine ⟨?_, ih htail.sortedLT ?_⟩
     · have hnil : ds.filter (fun d => decide (d < w)) = [] := by
-        apply List.filter_eq_nil_iff.mpr
+        apply List.filter_eq_nil_iff.2
         intro d hd
         simpa only [decide_eq_true_eq] using not_lt_of_gt (hsmall d hd)
       have hw := hg w List.mem_cons_self
@@ -2533,7 +2483,7 @@ theorem GapUpTo.prefixGapBound_sort {n g : ℕ} (hg : GapUpTo n g) :
     PrefixGapBound g n.properDivisors.sort := by
   let ds := n.properDivisors.sort
   have hd : ds.toFinset = n.properDivisors := 𝒽 _ _
-  apply prefixGapBound_of_sortedLT (Finset.sortedLT_sort n.properDivisors)
+  apply prefixGapBound_of_sortedLT (sortedLT_sort n.properDivisors)
   intro d hmem
   rw [← sum_filtered_toFinset_eq_listSum (𝓂 _ _) d, hd]
   exact hg d (hd ▸ 𝒠.mpr hmem)
@@ -2658,18 +2608,18 @@ theorem cover_of_fresh_finset_steps {D E : Finset ℕ} {C T : ℕ}
   | insert d E hlt ih =>
     have hnd : d ∉ E := fun hd => (lt_irrefl d) (hlt d hd)
     have hfilter (x : ℕ) (hx : x ≤ d) : (insert d E).filter (· < x) = E.filter (· < x) := by
-      rw [Finset.filter_insert, if_neg (not_lt_of_ge hx)]
+      rw [filter_insert, if_neg (not_lt_of_ge hx)]
     have hc := ih (hdis.mono_right (𝔗 _ _)) (fun x hx => by
       have h := hstep x (Finset.mem_insert_of_mem hx)
       rwa [hfilter x (hlt x hx).le] at h)
     have hb := hstep d (𝔐 _ _)
-    rw [hfilter d le_rfl, Finset.filter_true_of_mem hlt] at hb
+    rw [hfilter d le_rfl, filter_true_of_mem hlt] at hb
     have hnot : d ∉ D ∪ E := by
       have hdD : d ∉ D := fun hd =>
         (𝒾.mp hdis) hd (𝔐 _ _)
       simp [hdD, hnd]
     have hc' := subsetSumIntervalInsert hnot hc (by omega : C + d ≤ T + (∑ x ∈ E, x) - C + 1)
-    rw [𝓦 hnd, Finset.union_insert]
+    rw [𝓦 hnd, union_insert]
     rw [show T + (d + ∑ x ∈ E, x) - C = T + (∑ x ∈ E, x) - C + d by omega]
     exact hc'
 
@@ -2690,9 +2640,9 @@ theorem cover_raise_existing_prime {u q a C G : ℕ}
     intro d hd
     obtain ⟨hdiv, hlt⟩ := 𝒝.mp hd
     exact 𝒝.mpr ⟨hdiv.trans (dvd_mul_right n q), hlt.trans hnlt⟩
-  have hDis : Disjoint D E := Finset.sdiff_disjoint.symm
+  have hDis : Disjoint D E := sdiff_disjoint.symm
   have hUnion : D ∪ E = (n * q).properDivisors := by
-    exact (Finset.union_comm D E).trans (Finset.sdiff_union_of_subset hDn)
+    exact (union_comm D E).trans (sdiff_union_of_subset hDn)
   have hqn : q ∣ n := by
     have hqa : q ∣ q ^ a := by
       simpa only [pow_one] using pow_dvd_pow q ha
@@ -2712,7 +2662,7 @@ theorem cover_raise_existing_prime {u q a C G : ℕ}
     obtain ⟨hdiv, hlt⟩ := 𝒝.mp hdnq
     have hqd : q ∣ d := by
       by_contra hnot
-      have hcop := (hq.coprime_iff_not_dvd.mpr hnot).symm
+      have hcop := (hq.coprime_iff_not_dvd.2 hnot).symm
       have hdiv' := hcop.dvd_of_dvd_mul_right hdiv
       have hdlt : d < n := lt_of_le_of_ne (𝒰 hn hdiv')
         (fun heq => hnot (heq.symm ▸ hqn))
@@ -2720,7 +2670,7 @@ theorem cover_raise_existing_prime {u q a C G : ℕ}
     obtain ⟨w, rfl⟩ := hqd
     have hw : w ∈ D := 𝒝.mpr
       ⟨(𝓨 hq.pos).mp (by simpa only [mul_comm n q] using hdiv),
-        (Nat.mul_lt_mul_left hq.pos).mp (by simpa only [mul_comm n q] using hlt)⟩
+        (Nat.mul_lt_mul_left hq.pos).1 (by simpa only [mul_comm n q] using hlt)⟩
     let I := (D.filter (· < w)).image (q * ·)
     have hscale : I ⊆ D ∪ E.filter (· < q * w) := by
       intro x hx
@@ -2733,20 +2683,20 @@ theorem cover_raise_existing_prime {u q a C G : ℕ}
           rw [mul_comm n q]
           exact 𝒝.mpr ⟨mul_dvd_mul_left q hyd, 𝒣 hyn hq.pos⟩
         exact Finset.mem_union_right _ (𝒹.mpr
-          ⟨𝔫.mpr ⟨hnew, hmem⟩, 𝒣 hyw hq.pos⟩)
+          ⟨𝔫.2 ⟨hnew, hmem⟩, 𝒣 hyw hq.pos⟩)
     have hIU : Disjoint u.divisors I := by
       apply 𝒾.mpr
       intro x hx hxI
       obtain ⟨y, _, rfl⟩ := 𝔬.mp hxI
       exact hqu ((dvd_mul_right q y).trans (𝓒 hx))
     have htot := 𝓠 (f := fun x : ℕ => x)
-      (𝔛 (hU.trans Finset.subset_union_left) hscale)
+      (𝔛 (hU.trans subset_union_left) hscale)
     rw [𝔁 hIU, 𝔁 (hDis.mono_right (Finset.filter_subset _ _))] at htot
     have hgw := 𝒡 q (hgap w hw)
     rw [𝒪] at hgw
     have hIsum : (∑ x ∈ I, x) = q * (∑ x ∈ D.filter (· < w), x) := by
       unfold I
-      rw [Finset.sum_image (fun _ _ _ _ h => mul_left_cancel₀ hq.ne_zero h), ← 𝔰]
+      rw [sum_image (fun _ _ _ _ h => mul_left_cancel₀ hq.ne_zero h), ← 𝔰]
     change _ ≤ q * G + q * (∑ x ∈ D.filter (· < w), x) at hgw
     rw [← hIsum] at hgw
     change _ ≤ T + (∑ x ∈ E.filter (· < q * w), x) at htot
@@ -2795,7 +2745,7 @@ theorem cover_mul_existing_prime_factors {u k C G : ℕ} (hu : 0 < u) (hk : 0 < 
     obtain ⟨hqu, hbound⟩ := hprimes q hq (dvd_mul_right q k)
     let v := ordCompl[q] n
     have hv : 0 < v := Nat.ordCompl_pos q hn.ne'
-    have hqv : ¬ q ∣ v := hq.coprime_iff_not_dvd.mp (Nat.coprime_ordCompl hq hn.ne')
+    have hqv : ¬ q ∣ v := hq.coprime_iff_not_dvd.1 (Nat.coprime_ordCompl hq hn.ne')
     have hqn : q ∣ n := dvd_mul_of_dvd_left hqu k
     have ha : 0 < n.factorization q := hq.factorization_pos_of_dvd hn.ne' hqn
     have hvn : v * q ^ n.factorization q = n :=
@@ -2816,10 +2766,10 @@ theorem freshPrime_deficiency_lt {u s t r : ℕ} (hu : 0 < u) (ht : 1 < t)
     (hs : s ≤ 2 * u)
     (hratio : 2 < ((s : ℚ) / u) * ((t : ℚ) / ((t : ℚ) - 1)) ^ r) :
     (2 * u - s) * t < 2 * r * u := by
-  have huq : (0 : ℚ) < u := by exact_mod_cast hu
-  have htq : (1 : ℚ) < t := by exact_mod_cast ht
+  have huq : (0 : ℚ) < u := mod_cast hu
+  have htq : (1 : ℚ) < t := mod_cast ht
   have htq0 : (0 : ℚ) < t := zero_lt_one.trans htq
-  have hz : (0 : ℚ) < ((t : ℚ) - 1) / t := div_pos (sub_pos.mpr htq) htq0
+  have hz : (0 : ℚ) < ((t : ℚ) - 1) / t := div_pos (sub_pos.2 htq) htq0
   have hrecip : ((t : ℚ) / ((t : ℚ) - 1)) ^ r =
       ((((t : ℚ) - 1) / t) ^ r)⁻¹ := by
     rw [← inv_pow, inv_div]
@@ -2829,7 +2779,7 @@ theorem freshPrime_deficiency_lt {u s t r : ℕ} (hu : 0 < u) (ht : 1 < t)
   have hbern := one_add_mul_sub_le_pow ((by norm_num : (-1 : ℚ) ≤ 0).trans hz.le) r
   rw [hzsub, mul_neg, ← sub_eq_add_neg, mul_one_div] at hbern
   have hmul := mul_lt_mul_of_pos_right
-    ((lt_div_iff₀ huq).mp ((mul_le_mul_of_nonneg_left hbern (by norm_num : (0 : ℚ) ≤ 2)).trans_lt
+    ((lt_div_iff₀ huq).1 ((mul_le_mul_of_nonneg_left hbern (by norm_num : (0 : ℚ) ≤ 2)).trans_lt
       hratio)) htq0
   have hclear : 2 * (1 - (r : ℚ) / t) * (u : ℚ) * (t : ℚ) =
       2 * (u : ℚ) * (t : ℚ) - 2 * (r : ℚ) * (u : ℚ) := by
@@ -2882,9 +2832,9 @@ theorem abundancyIndex_le_pow_of_fresh_primes {v t r : ℕ} (hv : 0 < v) (ht : 1
     rw [𝓑, hsigma]
     conv_lhs => arg 2; rw [𝓲 hv.ne']
     simp only [localIndex, Nat.cast_prod, 𝓮, Nat.cast_pow, ← Finset.prod_div_distrib]
-  have htq : (1 : ℚ) < t := by exact_mod_cast ht
+  have htq : (1 : ℚ) < t := mod_cast ht
   have hone : (1 : ℚ) ≤ (t : ℚ) / ((t : ℚ) - 1) := by
-    exact (one_le_div (sub_pos.mpr htq)).mpr (by linarith)
+    exact (one_le_div (sub_pos.2 htq)).2 (by linarith)
   rw [hindex]
   refine (Finset.prod_le_prod (g := fun _ => (t : ℚ) / ((t : ℚ) - 1))
     (fun p _ => ?_) (fun p hp => ?_)).trans ?_
@@ -2896,11 +2846,11 @@ theorem abundancyIndex_le_pow_of_fresh_primes {v t r : ℕ} (hv : 0 < v) (ht : 1
     calc
       localIndex p ≤ (p : ℚ) / ((p : ℚ) - 1) := by
         unfold localIndex
-        rw [div_le_div_iff₀ (pow_pos (show (0 : ℚ) < p by linarith) _) (sub_pos.mpr hpq1),
+        rw [div_le_div_iff₀ (pow_pos (show (0 : ℚ) < p by linarith) _) (sub_pos.2 hpq1),
           geom_sum_mul, pow_succ]
         linarith
       _ ≤ (t : ℚ) / ((t : ℚ) - 1) := by
-        rw [div_le_div_iff₀ (sub_pos.mpr hpq1) (sub_pos.mpr htq)]
+        rw [div_le_div_iff₀ (sub_pos.2 hpq1) (sub_pos.2 htq)]
         nlinarith
   · rw [Finset.prod_const]
     exact pow_le_pow_right₀ hone hcard
@@ -2922,15 +2872,12 @@ theorem freshPrimeBudget_of_coprime_completion {u v t P r : ℕ}
     (hidx.trans_le (mul_le_mul_of_nonneg_left
       (abundancyIndex_le_pow_of_fresh_primes hv ht hcard hmin) huindex))
 
-end OddWeirdSubproblems
-
-namespace OddWeirdSubproblems
 
 open Finset
 
 theorem coprime_coordinateProduct {p : ℕ} {xs : Coordinates} (hp : p.Prime)
     (hv : ∀ x ∈ xs, x.1.Prime) (hf : ∀ x ∈ xs, p ≠ x.1) : p.Coprime (number xs) := by
-  apply 𝓅.mpr
+  apply 𝓅.2
   intro w hw
   obtain ⟨x, hx, rfl⟩ := 𝒼.mp hw
   rw [← pow_one p]
@@ -2948,14 +2895,14 @@ theorem erase_coordinate {fs : Coordinates} {p e : ℕ}
     𝓽.mpr (hv.2.imp fun h => Nat.ne_of_lt h)
   have hperm := List.perm_cons_erase hm
   have hn : p ∉ rest.map Prod.fst := by
-    have hd := (hperm.map Prod.fst).nodup_iff.mp hpw
+    have hd := (hperm.map Prod.fst).nodup_iff.1 hpw
     exact (𝔄.mp hd).1
   have hfresh (x : ℕ × ℕ) (hx : x ∈ rest) : p ≠ x.1 := by
     intro he
     apply hn
     rw [he]
     exact List.mem_map_of_mem hx
-  refine ⟨hrest, hp, hp.coprime_iff_not_dvd.mp (coprime_coordinateProduct hp hrest.1 hfresh), ?_⟩
+  refine ⟨hrest, hp, hp.coprime_iff_not_dvd.1 (coprime_coordinateProduct hp hrest.1 hfresh), ?_⟩
   have hnum := (hperm.map (fun x => x.1 ^ x.2)).prod_nat
   simpa [number, 𝒤] using hnum
 
@@ -2999,7 +2946,7 @@ open Finset
 private theorem affine_mul_bound_of_le {base u a b c : ℕ}
     (hbase : 0 < base) (hu : base ≤ u) (h : a * base + c ≤ b * base) :
     a * u + c ≤ b * u := by
-  have hab : a ≤ b := (𝒳 hbase).mp (le_trans (𝓫 _ _) h)
+  have hab : a ≤ b := (𝒳 hbase).1 (le_trans (𝓫 _ _) h)
   have hd := 𝒡 (b - a) hu
   have hb := 𝒻 hab
   have hb₁ := congrArg (· * base) hb
@@ -3044,7 +2991,7 @@ theorem FreshIntervalBudget.lift {base P r C G M u v p a : ℕ}
     apply affine_mul_bound_of_le hbase hle
     simpa only [FreshIntervalBudget, k, 𝒬, 𝒤, 𝒥] using hbudget.1
   have hb₁ : p * G + k ≤ T := by
-    apply (𝒳 (𝒶 hM0 hp0)).mp
+    apply (𝒳 (𝒶 hM0 hp0)).1
     calc
       (p * G + k) * (M * P) ≤ (2 * r * G * P) * u + M * (k * P) := by
         have hm := 𝒨 (G * P)
@@ -3060,7 +3007,7 @@ theorem FreshIntervalBudget.lift {base P r C G M u v p a : ℕ}
     apply affine_mul_bound_of_le hbase hle
     simpa only [FreshIntervalBudget, k, 𝒬, 𝒤, 𝒥] using hbudget.2
   have hb₂ : u + k ≤ (p + 1) * T := by
-    apply (𝒳 hp0).mp
+    apply (𝒳 hp0).1
     calc
       (u + k) * P = P * u + k * P := by rw [𝒯, mul_comm u P]
       _ ≤ ((P + 1) * (P - 2 * r)) * u := ha₂
@@ -3085,7 +3032,7 @@ theorem coordinatePrime_dvd_exists {p : ℕ} {ys : Coordinates} (hp : p.Prime)
     exact (hp.ne_one h).elim
   | cons y ys ih =>
     rw [number_cons] at hd
-    rcases hp.dvd_mul.mp hd with h | h
+    rcases hp.dvd_mul.1 hd with h | h
     · rcases (𝔇 (hvalid y (by simp))).mp (hp.dvd_of_dvd_pow h) with h | h
       · exact (hp.ne_one h).elim
       · exact ⟨y, by simp, h.symm⟩
@@ -3160,7 +3107,7 @@ theorem cover_fresh_tail_with_lift {base P r C G M u : ℕ} {ys : Coordinates}
       exact (dvd_pow_self p (by omega : e ≠ 0)).trans (dvd_mul_right _ _)
     have hc : Covered (u * p ^ e).properDivisors C
         ((∑ d ∈ (u * p ^ e).properDivisors, d) - C) :=
-      lift hbu hPt hp (hp.coprime_iff_not_dvd.mp hpu.symm) hdef
+      lift hbu hPt hp (hp.coprime_iff_not_dvd.1 hpu.symm) hdef
         hcop hA ((primeFactors_card_number_le hv.1).trans hr) hpmin hM
         (gapUpTo_of_central_and_low hG hCT hcover hlow) hcover
     let u' := u * p ^ e
@@ -3213,7 +3160,7 @@ private theorem sumDivisors_fresh_pow {u q : ℕ} (hq : q.Prime) (hqu : ¬ q ∣
     (a : ℕ) :
     (∑ d ∈ (u * q ^ a).divisors, d) =
       (∑ d ∈ u.divisors, d) * ∑ j ∈ range (a + 1), q ^ j := by
-  rw [((hq.coprime_iff_not_dvd.mpr hqu).symm.pow_right a).sum_divisors_mul, 𝓎 hq]
+  rw [((hq.coprime_iff_not_dvd.2 hqu).symm.pow_right a).sum_divisors_mul, 𝓎 hq]
 
 private theorem properSum_fresh_pow_step {u q : ℕ} (hq : q.Prime) (hqu : ¬ q ∣ u)
     (a : ℕ) :
@@ -3322,7 +3269,7 @@ private theorem cover_raise_fresh_pow_alternate {u q a C G : ℕ} {ds : List ℕ
   have hone : 1 ∈ u.properDivisors := 𝒝.mpr ⟨one_dvd _, hu⟩
   have hsum : ds.sum + 1 = properSum u := by
     rw [← sum_toFinset_of_nodup hnd, hds]
-    exact Finset.sum_erase_add _ (fun d => d) hone
+    exact sum_erase_add _ (fun d => d) hone
   have hscaled : ws.sum = v * ds.sum := by
     simpa only [List.map_id, ws, id_eq] using 𝔒 ds id v
   have htotal : properSum n = T + v + m + ws.sum := by
@@ -3353,9 +3300,9 @@ theorem cover_coprime_prime_power_alternate {u q C G : ℕ}
   have hone : 1 ∈ u.properDivisors := 𝒝.mpr ⟨one_dvd _, hu'⟩
   have hs : u.properDivisors.sort = 1 :: ds := by
     calc
-      _ = (insert 1 (u.properDivisors.erase 1)).sort := by rw [Finset.insert_erase hone]
+      _ = (insert 1 (u.properDivisors.erase 1)).sort := by rw [insert_erase hone]
       _ = _ := by
-        apply Finset.sort_insert (· ≤ ·)
+        apply sort_insert (· ≤ ·)
         · intro d hd
           have hdiv := (𝒝.mp ((𝔭.mp hd).2)).1
           exact 𝓱 hdiv hu
@@ -3418,7 +3365,7 @@ instance (base P r C G M : ℕ) : Decidable (FreshTwoCaseBudget base P r C G M) 
 private theorem affine_mul_mono {base u a b c : ℕ}
     (hb : 0 < base) (hu : base ≤ u) (h : a * base + c ≤ b * base) :
     a * u + c ≤ b * u := by
-  have hab : a ≤ b := (𝒳 hb).mp (le_trans (𝓫 _ _) h)
+  have hab : a ≤ b := (𝒳 hb).1 (le_trans (𝓫 _ _) h)
   have hbase : c ≤ (b - a) * base := by
     have he := congrArg (· * base) (𝒻 hab)
     rw [𝒯] at he
@@ -3468,7 +3415,7 @@ theorem FreshTwoCaseBudget.alternatives {base u T P r C G M p : ℕ}
     simpa only [𝒤 (P - 2 * r) base] using h.2.2.2
   have hR : R ≤ P * T := hratio.le
   have hqk : p + k ≤ T := by
-    apply (𝒳 (𝒶 hMpos hPpos)).mp
+    apply (𝒳 (𝒶 hMpos hPpos)).1
     calc
       (p + k) * (M * P) = (M * p) * P + M * (k * P) := by rw [𝒯]; ac_rfl
       _ ≤ 2 * r * (u * P) + M * (k * P) := by
@@ -3477,7 +3424,7 @@ theorem FreshTwoCaseBudget.alternatives {base u T P r C G M p : ℕ}
       _ ≤ T * (M * P) := by
         simpa only [𝒤, 𝒬, 𝒥] using 𝒡 M hR
   have hlast : u + k ≤ (p + 1) * T := by
-    apply (𝒳 hPpos).mp
+    apply (𝒳 hPpos).1
     rw [𝒯]
     calc
       _ ≤ (P + 1) * R := hb
@@ -3490,7 +3437,7 @@ theorem FreshTwoCaseBudget.alternatives {base u T P r C G M p : ℕ}
     omega
   · right
     have hscaled : p * G + k ≤ T + u := by
-      apply (𝒳 (𝒶 hMpos hPpos)).mp
+      apply (𝒳 (𝒶 hMpos hPpos)).1
       calc
         (p * G + k) * (M * P) = (M * p) * (G * P) + M * (k * P) := by rw [𝒯]; ac_rfl
         _ ≤ 2 * r * G * (u * P) + M * (k * P) := by
@@ -3499,14 +3446,14 @@ theorem FreshTwoCaseBudget.alternatives {base u T P r C G M p : ℕ}
         _ ≤ (T + u) * (M * P) := by
           simpa only [𝒪, 𝒯, 𝒤, 𝒬, 𝒥] using 𝒡 M (𝒩 hR (P * u))
     have hmiss : G * (u - T + k) + k ≤ T := by
-      apply (𝒳 hPpos).mp
+      apply (𝒳 hPpos).1
       have huT : (u - T) * P + T * P = u * P := by rw [← 𝒯, 𝒻 hT.le]
       have hd₀ : P * u - T * P ≤ 2 * r * u := by
         have hsum : R + 2 * r * u = P * u := by
           unfold R
           rw [← 𝒯, 𝒻 hP.le]
         have hRT : R ≤ T * P := by simpa only [𝒤 T P] using hR
-        exact Nat.sub_le_iff_le_add.mpr (by
+        exact Nat.sub_le_iff_le_add.2 (by
           rw [← hsum, 𝓜]
           exact Nat.add_le_add_left hRT _)
       have he := 𝒡 G hd₀
@@ -3606,9 +3553,6 @@ theorem headRange_of_valid_core {ss : List Slot} {first stop : ℕ}
     exact primeCoordinates_left hc
   exact h hpref q hlo hhi hp ho xs ys hmatch hvalid hw hproper
 
-end OddWeirdSubproblems
-
-namespace OddWeirdSubproblems
 
 def paletteModulus (b : Box) : ℕ :=
   Nat.gcd (2 * number b.minimum)
@@ -3641,9 +3585,6 @@ theorem paletteModulus_dvd_append {b : Box} {xs : Coordinates}
     rw [divisorSum_append]
     exact dvd_mul_of_dvd_left (hg.trans (fixedPowerSum_prod_dvd hfit)) _
 
-end OddWeirdSubproblems
-
-namespace OddWeirdSubproblems
 
 open Finset
 
@@ -3665,7 +3606,7 @@ private theorem number_of_fits_mul {ss : List Slot} {xs : Coordinates}
       dsimp [extra]
       ac_rfl
     · intro p hp hd
-      rcases hp.dvd_mul.mp hd with h | h
+      rcases hp.dvd_mul.1 hd with h | h
       · have hf : s.fixed = false := by
           cases hf : s.fixed
           · rfl
@@ -3681,7 +3622,7 @@ private theorem number_of_fits_mul {ss : List Slot} {xs : Coordinates}
 
 private theorem coprime_coordinate_concat {xs ys : Coordinates} (hv : PrimeCoordinates (xs ++ ys)) :
     (number xs).Coprime (number ys) := by
-  apply 𝓅.mpr
+  apply 𝓅.2
   intro z hz
   obtain ⟨y, hy, rfl⟩ := 𝒼.mp hz
   have hy' := hv.1 y (𝒺 _ hy)
@@ -3778,7 +3719,7 @@ theorem paletteBudgetsOkAt_excludes {useAlternate : Bool} {b : Box} {M G : ℕ}
   have hfull : Covered (u * number ys).properDivisors C
       ((∑ d ∈ (u * number ys).properDivisors, d) - C) := by
     rcases htail with hzero | ⟨hf, hb⟩
-    · have he : ys = [] := 𝓓.mp (hmatch.2.2.trans hzero)
+    · have he : ys = [] := 𝓓.1 (hmatch.2.2.trans hzero)
       simpa [he, number] using hpreCover
     · have hmd := hM hmatch.1 hQ []
       simp only [𝔅] at hmd
@@ -3855,7 +3796,7 @@ theorem knownTailLiftOk_sound {pre ys : Coordinates} {C G : ℕ}
     have hm : 0 < m := number_pos hpre.1
     have hp : p.Prime := hv.1 (p, e) (𝒺 _ (by simp))
     have hnot : ¬ p ∣ m := by
-      apply hp.coprime_iff_not_dvd.mp
+      apply hp.coprime_iff_not_dvd.1
       exact coprime_coordinateProduct hp hpre.1 fun x hx =>
         ((𝒱.mp hv.2).2.2 x hx (p, e) (by simp)).ne.symm
     have hT : T = divisorSum pre - m := properSum_of_validCoordinates hpre
@@ -3952,9 +3893,6 @@ theorem prefixSweepOk_closes {b : Box} {first stop G k h shift : ℕ}
   have hcover := (prefixCoverFromData hv hdata hwidth hC hG hdense htail).1
   exact headRange_squarefree rfl rfl hs hh hshift hcover hfirst hstop
 
-end OddWeirdSubproblems
-
-namespace OddWeirdSubproblems
 
 open Finset
 
@@ -3992,7 +3930,7 @@ theorem pointBitsOk_closes {b : Box} {seed picks : List ℕ} {shift : ℕ}
     apply close_minimum_witness (ds := v.toList) (𝔝 v)
     · intro d hm
       exact 𝒝.mp (hv (𝔥.mp hm))
-    · simpa only [Finset.sum_toList] using hs
+    · simpa only [sum_toList] using hs
   rcases hshift with rfl | ⟨hproper, hnot⟩
   · apply close u hudiv
     omega
@@ -4049,18 +3987,15 @@ def guidedBitPoint : PointReplay where
   sound := by
     intro b data tail h
     unfold verifyGuidedBitPoint at h
-    obtain ⟨⟨tag, rest⟩, _, h⟩ := 𝒞.mp h
+    obtain ⟨⟨tag, rest⟩, _, h⟩ := 𝒞.1 h
     dsimp only at h
-    obtain ⟨⟨ranks, rest'⟩, _, h⟩ := 𝒞.mp h
+    obtain ⟨⟨ranks, rest'⟩, _, h⟩ := 𝒞.1 h
     dsimp only at h
     generalize hok : guidedBitPointOk b (tag / 8) _ ranks = ok at h
     cases ok
     · contradiction
     · exact pointBitsOk_closes (by simpa only [guidedBitPointOk] using hok)
 
-end OddWeirdSubproblems
-
-namespace OddWeirdSubproblems
 
 private def rankedBoundedPoint : PointReplay :=
   PointReplay.ofDivisors fun b data => do
@@ -4103,7 +4038,7 @@ private def verifyPrefixSweep (b : Box) (first : ℕ) (data : List ℕ) :
 private theorem verifyPrefixSweep_sound {b : Box} {first stop : ℕ} {data tail : List ℕ}
     (h : verifyPrefixSweep b first data = some (stop, tail)) : HeadRangeClosed b.slots 0 first stop := by
   unfold verifyPrefixSweep at h
-  obtain ⟨⟨params, rest⟩, _, h⟩ := 𝒞.mp h
+  obtain ⟨⟨params, rest⟩, _, h⟩ := 𝒞.1 h
   dsimp only at h
   split at h
   · split at h
@@ -4135,11 +4070,11 @@ def boundedPalettePruningWith (useAlternate : Bool) : BranchPruning where
       if prefixPaletteOkWith useAlternate b G k then some (true, rest) else none
   sound := by
     intro b data tail h
-    obtain ⟨⟨G, rest⟩, _, h⟩ := 𝒞.mp h
+    obtain ⟨⟨G, rest⟩, _, h⟩ := 𝒞.1 h
     dsimp only at h
     split at h
     · simp at h
-    · obtain ⟨⟨k, input⟩, _, h⟩ := 𝒞.mp h
+    · obtain ⟨⟨k, input⟩, _, h⟩ := 𝒞.1 h
       dsimp only at h
       split at h
       · exact prefixPaletteOkWith_closes ‹_›
@@ -4185,9 +4120,6 @@ theorem checkBoundedBlockWithPruning_closes {oddSplit : OddSplitReplay} {fast : 
       exact (boxEqual_iff_eq q c).mp he ▸ hcuts.closedOfMem hc
     · contradiction
 
-end OddWeirdSubproblems
-
-namespace OddWeirdSubproblems
 
 theorem primeSucc_dvd_powerSum_of_odd (p : ℕ) {e : ℕ} (he : Odd e) :
     p + 1 ∣ powerSum p e := by
@@ -4251,9 +4183,6 @@ theorem oddSlotModulus_dvd_append {b : Box} {xs : Coordinates} {i : ℕ} {s : Sl
     exact dvd_mul_of_dvd_left
       ((𝔣 _ _).trans (oddSlot_product_dvd hfit hi hx hopen he)) _
 
-end OddWeirdSubproblems
-
-namespace OddWeirdSubproblems
 
 def oddPrefixPaletteOk (b : Box) (s : Slot) (G k : ℕ) : Bool :=
   let pre := b.minimum.take k
@@ -4329,9 +4258,6 @@ theorem closeBelow_of_oddSlotSplit {b : Box} {B i G k : ℕ} {s : Slot}
           hmatch.2⟩ hv hsize hw hproper
   · exact oddPrefixPaletteOk_excludes hi hopen hok hmatch hx hodd hv hw hproper
 
-end OddWeirdSubproblems
-
-namespace OddWeirdSubproblems
 
 private def readOddSplit (b : Box) (data : List ℕ) : Option (Option (ℕ × Slot) × List ℕ) := do
   let (tag, rest) ← readVarNat 64 data
@@ -4348,13 +4274,13 @@ def fangOddSplit : OddSplitReplay where
   sound := by
     intro b data i s rest B h
     unfold readOddSplit at h
-    obtain ⟨⟨tag, input⟩, _, h⟩ := 𝒞.mp h
+    obtain ⟨⟨tag, input⟩, _, h⟩ := 𝒞.1 h
     dsimp only at h
     split at h
     · simp at h
-    · obtain ⟨s', hs, h⟩ := 𝒞.mp h
-      obtain ⟨⟨G, input⟩, _, h⟩ := 𝒞.mp h
-      obtain ⟨⟨k, remaining⟩, _, h⟩ := 𝒞.mp h
+    · obtain ⟨s', hs, h⟩ := 𝒞.1 h
+      obtain ⟨⟨G, input⟩, _, h⟩ := 𝒞.1 h
+      obtain ⟨⟨k, remaining⟩, _, h⟩ := 𝒞.1 h
       dsimp only at h
       split at h
       · have hgood : (!s'.fixed && oddPrefixPaletteOk b s' G k) = true := by assumption
@@ -4362,7 +4288,7 @@ def fangOddSplit : OddSplitReplay where
         have ⟨hi, hval⟩ := Prod.mk.inj (𝔂 he)
         subst i
         subst s
-        obtain ⟨hopen, hcheck⟩ := 𝓸.mp hgood
+        obtain ⟨hopen, hcheck⟩ := 𝓸.1 hgood
         exact closeBelow_of_oddSlotSplit hs (by simpa using hopen) hcheck
       · contradiction
 
@@ -4434,8 +4360,8 @@ theorem nondivisor {P D q : ℤ} (hD : 0<D)
     (low : D*(q-2)<2*P) (high : 2*P<D*(q-1)) : ¬D ∣ 2*P := by
   rintro ⟨x,h⟩
   rw [h] at low high
-  have a := (mul_lt_mul_iff_right₀ hD).mp low
-  have b := (mul_lt_mul_iff_right₀ hD).mp high
+  have a := (mul_lt_mul_iff_right₀ hD).1 low
+  have b := (mul_lt_mul_iff_right₀ hD).1 high
   omega
 
 theorem repeated_alternatives {P D q L g E : ℤ} (hg : 1≤g) (hL : 1≤L)
@@ -4542,7 +4468,7 @@ theorem pseudoperfect_of_excess {m : ℕ} (pos : 0 < m) {s : Finset ℕ}
     rw [𝒲, 𝒜]
     simp
   have rest := sum_sdiff subset (f := fun x : ℕ => (x : ℤ))
-  refine ⟨pos, m.properDivisors \ s, sdiff_subset, Int.ofNat_inj.mp ?_⟩
+  refine ⟨pos, m.properDivisors \ s, sdiff_subset, Int.ofNat_inj.1 ?_⟩
   push_cast
   linarith only [sum,total,rest]
 
@@ -4579,13 +4505,13 @@ theorem certified_prime_power {b q j : ℕ} (bpos : 1 < b) (hq : q.Prime)
       exact lt_of_le_of_lt (𝒰 hm dm) (by simpa using 𝓊 hq hm)
     have scaled : t.image f ⊆ (q*m).properDivisors := by
       intro x hx
-      obtain ⟨z,hz,rfl⟩ := mem_image.mp hx
+      obtain ⟨z,hz,rfl⟩ := mem_image.1 hx
       obtain ⟨div,lt⟩ := 𝒝.mp (ht hz)
       exact 𝒝.mpr ⟨𝓍 q div,𝒣 lt positive⟩
     have separate : Disjoint s (t.image f) := by
       apply 𝒾.mpr
       intro x hx hx'
-      obtain ⟨z,hz,rfl⟩ := mem_image.mp hx'
+      obtain ⟨z,hz,rfl⟩ := mem_image.1 hx'
       exact hn ((dvd_mul_right q z).trans (𝓒 (hs hx)))
     refine ⟨s ∪ t.image f,𝔛 subset scaled,?_⟩
     rw [sum_union separate,sum_image (fun x _ y _ eq => inj eq),𝔰]
@@ -4644,9 +4570,9 @@ theorem certified_prime_power {b q j : ℕ} (bpos : 1 < b) (hq : q.Prime)
     let E (t : ℕ) := excess (b*q^t)
     have bpos : 0<b := by omega
     have qpos : 0<q := prime.pos
-    have hq : (3 : ℤ)≤q := by exact_mod_cast q3
+    have hq : (3 : ℤ)≤q := mod_cast q3
     have sig : (sigma 1 b : ℤ)=2*P+D := by rw [sigma_split]; dsimp [P,D]; ring
-    have sPos : 0<2*P+D := by rw [←sig]; exact_mod_cast (sigma_pos_iff.mpr bpos : 0<sigma 1 b)
+    have sPos : 0<2*P+D := by rw [←sig]; exact_mod_cast (sigma_pos_iff.2 bpos : 0<sigma 1 b)
     have dPos : 0<D := by dsimp [D,P]; omega
     have recurEq (t : ℕ) : E (t+1)=(q : ℤ)*E t+(2*P+D) := by rw [←sig]; exact excess_step prime cop t
     have e0 : E 0 = -D := by simp only [E,pow_zero,mul_one,excess,sig]; dsimp [D]; ring
@@ -4666,7 +4592,7 @@ theorem certified_prime_power {b q j : ℕ} (bpos : 1 < b) (hq : q.Prime)
         refine ⟨t,fun d hd => ?_,ht⟩
         obtain ⟨dvd,lt⟩ := 𝒝.mp (sub hd)
         exact 𝒝.mpr ⟨dvd.trans divis,lt_of_lt_of_le lt (𝒰 pos divis)⟩
-      have holds := layers pos divis (prime.coprime_iff_not_dvd.mp cop.symm) prime.one_lt inclusion hy
+      have holds := layers pos divis (prime.coprime_iff_not_dvd.1 cop.symm) prime.one_lt inclusion hy
       convert holds using 2 <;> ring
     have can : represented (b*q^(j+1)) (E (j+1)) := by
       rcases alt with ⟨wide,join,cap⟩|⟨wide,join,cap⟩
@@ -4701,7 +4627,7 @@ theorem certified_prime_power {b q j : ℕ} (bpos : 1 < b) (hq : q.Prime)
     let E := excess (b*q)
     have bpos : 0<b := by omega
     have qpos : 0<q := prime.pos
-    have hq : (3 : ℤ)≤q := by exact_mod_cast q3
+    have hq : (3 : ℤ)≤q := mod_cast q3
     have formula : E=2*P-D*(q-1) := by
       have first := excess_step prime cop 0
       simp only [pow_zero,pow_one,mul_one,zero_add] at first
@@ -4716,7 +4642,7 @@ theorem certified_prime_power {b q j : ℕ} (bpos : 1 < b) (hq : q.Prime)
     have unit : represented b 1 := ⟨{1},by simpa using 𝓹.mpr basePos,by simp⟩
     have translate (i y : ℤ) (hi : represented b i) (hy : represented b y) :
         represented (b*q) (y+q*i) ∧ represented (b*q) (b+y+q*i) := by
-      simpa only [mul_comm q b] using layers bpos (dvd_refl _) (prime.coprime_iff_not_dvd.mp cop.symm) prime.one_lt hi hy
+      simpa only [mul_comm q b] using layers bpos (dvd_refl _) (prime.coprime_iff_not_dvd.1 cop.symm) prime.one_lt hi hy
     have can : represented (b*q) E := by
       rcases cases' with ⟨wide,join⟩|⟨wide,join,cap⟩|basic
       · have gb := mul_nonneg (show 0≤g-1 by omega) (show 0≤L by omega)
@@ -4811,7 +4737,7 @@ theorem primePowerCompletionWindow {m q a e s : ℕ} (hq : q.Prime) (hc : m.Copr
   change S < D * Q ∧ D * Q < 2 * m
   refine ⟨?_, by dsimp [H] at hH; omega⟩
   by_contra! h
-  have hmul := mul_nonneg (sub_nonneg.mpr h) (by omega : 0 ≤ Q-1)
+  have hmul := mul_nonneg (sub_nonneg.2 h) (by omega : 0 ≤ Q-1)
   dsimp [H, D] at hl' hmul
   nlinarith
 
@@ -4914,8 +4840,8 @@ theorem lastPrime_forced_of_small_excess {u p a E : ℕ} (hp : p.Prime)
     rfl
   obtain ⟨hl, hh⟩ := OddWeird.primePowerCompletionWindow hp hc (s := s) rfl ha hE he
   rw [← hd] at hl hh
-  have hl' : s < D * p := by exact_mod_cast hl
-  have hh' : D * p < 2 * u := by exact_mod_cast hh
+  have hl' : s < D * p := mod_cast hl
+  have hh' : D * p < 2 * u := mod_cast hh
   have hd' : D + s = 2 * u := 𝒻 hss.le
   constructor
   · symm
@@ -5080,7 +5006,7 @@ theorem lastPrimeBoxOk_closes {B G k : ℕ} {b : Box}
     cases ys with
     | nil => simp at hyLen
     | cons y rest =>
-      have he : rest = [] := 𝓓.mp (by simpa using hyLen)
+      have he : rest = [] := 𝓓.1 (by simpa using hyLen)
       exact ⟨y, by rw [he]⟩
   obtain ⟨hpNext, hp3, hp, hodd, ha, _⟩ := htailFit
   have hnum : number (b.minimum ++ [(p, a)]) = number b.minimum * p ^ a := by
@@ -5145,8 +5071,8 @@ def lastPrimePruning (B : ℕ) : BoundedBranchPruning B where
     intro b data tail h
     unfold readLastPrimePruning at h
     split at h
-    · obtain ⟨⟨G, rest⟩, _, he⟩ := 𝒞.mp h
-      obtain ⟨⟨k, remaining⟩, _, he⟩ := 𝒞.mp he
+    · obtain ⟨⟨G, rest⟩, _, he⟩ := 𝒞.1 h
+      obtain ⟨⟨k, remaining⟩, _, he⟩ := 𝒞.1 he
       dsimp only at he
       split at he
       · exact lastPrimeBoxOk_closes ‹_›
@@ -5158,13 +5084,10 @@ def checkLastPrimeBlock (B : ℕ) : ℕ → Box → List Box → ℕ → ℕ →
 
 theorem checkLastPrimeBlock_closes {B : ℕ} {b : Box} {cuts : List Box}
     (hcuts : ClosedBelowCuts B cuts) (fuel count value : ℕ)
-    (hlo : 1 < b.next) (hodd : Odd b.next)
-    (hc : checkLastPrimeBlock B fuel b cuts count value = true) : b.ClosedBelow B :=
+    (hlo : 1 < b.next := by decide) (hodd : Odd b.next := by decide)
+    (hc : checkLastPrimeBlock B fuel b cuts count value = true := by decide +kernel) : b.ClosedBelow B :=
   checkBoundedBlockWithPruning_closes hcuts fuel count value hlo hodd hc
 
-end OddWeirdSubproblems
-
-namespace OddWeirdSubproblems
 
 private theorem oddPrimesBelowThirtyThree {p : ℕ} (hp : p.Prime) (hlt : p < 33)
     (h2 : p ≠ 2) :
@@ -5186,11 +5109,11 @@ theorem fangSupportPrefix_of_divisibility {n next : ℕ} {ps : List ℕ}
     have hp := 𝒴 hmem
     have hd := 𝒷 hmem
     have h2' : p ≠ 2 := fun e => ho.not_two_dvd_nat (e ▸ hd)
-    exact (hdiv p (oddPrimesBelowThirtyThree hp (hlt.trans_le hnext) h2') hlt).mp hd
+    exact (hdiv p (oddPrimesBelowThirtyThree hp (hlt.trans_le hnext) h2') hlt).1 hd
   · intro hmem
     obtain ⟨hp, h3, hlt⟩ := of_decide_eq_true (𝓀.mp hvalid p hmem)
     have hp' := oddPrimesBelowThirtyThree hp (hlt.trans_le hnext) (by omega)
-    exact ⟨𝓷.mpr ⟨hp, (hdiv p hp' hlt).mpr hmem, ho.pos.ne'⟩, hlt⟩
+    exact ⟨𝓷.2 ⟨hp, (hdiv p hp' hlt).2 hmem, ho.pos.ne'⟩, hlt⟩
 
 theorem pseudoperfect_of_fangSupportPrefix {n next remaining : ℕ} {ps : List ℕ} {head : Slot}
     (root : Box.ClosedBelow
@@ -5211,7 +5134,7 @@ theorem pseudoperfect_of_fangSupportPrefix {n next remaining : ℕ} {ps : List �
     apply n.primeFactors.sortedLT_sort.pairwise.eq_of_mem_iff
     · refine 𝒱.mpr ⟨hsorted, tailPrimes.sortedLT_sort.pairwise, ?_⟩
       intro p hp q hq
-      exact ((memSmall p).mp hp).2.trans_le ((memLarge q).mp hq).2
+      exact ((memSmall p).1 hp).2.trans_le ((memLarge q).1 hq).2
     · intro p
       rw [𝓚, 𝔯, memSmall, memLarge]
       constructor
@@ -5232,7 +5155,7 @@ theorem pseudoperfect_of_fangSupportPrefix {n next remaining : ℕ} {ps : List �
     apply List.Forall₂.cons hfirst
     rw [List.forall₂_map_left_iff, List.forall₂_map_right_iff, List.forall₂_same]
     intro p hp
-    have hmem := ((memSmall p).mp (𝒧 head.prime hp)).1
+    have hmem := ((memSmall p).1 (𝒧 head.prime hp)).1
     have hp' := 𝒴 hmem
     have he : 1 ≤ n.factorization p :=
       hp'.factorization_pos_of_dvd ho.pos.ne' (𝒷 hmem)
@@ -5241,7 +5164,7 @@ theorem pseudoperfect_of_fangSupportPrefix {n next remaining : ℕ} {ps : List �
     apply tailFits_of_sorted hnext _ _ (𝒱.mp hvalid.2).2.1
     · intro x hx
       obtain ⟨p, hp, rfl⟩ := 𝒼.mp hx
-      exact ((memLarge p).mp hp).2
+      exact ((memLarge p).1 hp).2
     · intro x hx
       have hmem : x ∈ primeCoordinates n := hcoords.symm ▸ 𝒺 xs hx
       exact ⟨(primeCoordinates_prime_pos hmem).1, primeCoordinates_odd ho hmem,
@@ -5258,9 +5181,6 @@ theorem pseudoperfect_of_fangSupportPrefix {n next remaining : ℕ} {ps : List �
   exact root xs ys ⟨hslots, htail, hlength⟩ hvalid (hnumber.symm ▸ hn)
     (hnumber.symm ▸ ⟨ha, hno⟩) (hnumber.symm ▸ hproper)
 
-end OddWeirdSubproblems
-
-namespace OddWeirdSubproblems
 
 /-- `pseudoperfect_of_fangSupportPrefix` (merged sibling) with an arbitrary list of prefix slots. -/
 theorem pseudoperfect_of_slotPrefix {n next remaining : ℕ} {ss : List Slot}
@@ -5282,7 +5202,7 @@ theorem pseudoperfect_of_slotPrefix {n next remaining : ℕ} {ss : List Slot}
     apply n.primeFactors.sortedLT_sort.pairwise.eq_of_mem_iff
     · refine 𝒱.mpr ⟨hsorted, tailPrimes.sortedLT_sort.pairwise, ?_⟩
       intro p hp q hq
-      exact ((memSmall p).mp hp).2.trans_le ((memLarge q).mp hq).2
+      exact ((memSmall p).1 hp).2.trans_le ((memLarge q).1 hq).2
     · intro p
       rw [𝓚, 𝔯, memSmall, memLarge]
       constructor
@@ -5302,7 +5222,7 @@ theorem pseudoperfect_of_slotPrefix {n next remaining : ℕ} {ss : List Slot}
     apply tailFits_of_sorted hnext _ _ (𝒱.mp hvalid.2).2.1
     · intro x hx
       obtain ⟨p, hp, rfl⟩ := 𝒼.mp hx
-      exact ((memLarge p).mp hp).2
+      exact ((memLarge p).1 hp).2
     · intro x hx
       have hmem : x ∈ primeCoordinates n := hcoords.symm ▸ 𝒺 xs hx
       exact ⟨(primeCoordinates_prime_pos hmem).1, primeCoordinates_odd ho hmem,
@@ -5319,9 +5239,6 @@ theorem pseudoperfect_of_slotPrefix {n next remaining : ℕ} {ss : List Slot}
   exact root xs ys ⟨hfits, htail, hlength⟩ hvalid (hnumber.symm ▸ hn)
     (hnumber.symm ▸ ⟨ha, hno⟩) (hnumber.symm ▸ hproper)
 
-end OddWeirdSubproblems
-
-namespace OddWeirdSubproblems
 
 open Finset
 
@@ -5335,7 +5252,7 @@ theorem card_primeFactors_le_44 {n : ℕ} (ho : Odd n) (hn : n < 10 ^ 21) :
     have hpd := 𝒷 hp
     have h2 : p ≠ 2 := by
       rintro rfl
-      exact (𝔖.mpr ho) (even_iff_two_dvd.mpr hpd)
+      exact (𝔖.mpr ho) (even_iff_two_dvd.2 hpd)
     have := hpp.two_le
     omega
   have h2 : ∏ p ∈ n.primeFactors, p ≤ n := 𝒰 ho.pos (Nat.prod_primeFactors_dvd n)
@@ -5356,7 +5273,7 @@ theorem pseudoperfect_of_fiveBox (K r : ℕ)
   have hb0 : b ≠ 0 := by omega
   have hq0 : q ≠ 0 := hq.ne_zero
   have hn0 : b * q ≠ 0 := mul_ne_zero hb0 hq0
-  have h5d : 5 ∣ b := (𝓢.dvd_iff_one_le_factorization hb0).mpr (by omega)
+  have h5d : 5 ∣ b := (𝓢.dvd_iff_one_le_factorization hb0).2 (by omega)
   have h5b : 5 ∈ b.primeFactors := 𝓷.mpr ⟨𝓢, h5d, hb0⟩
   have h5q : 5 < q := hlt 5 h5b
   have hq3 : ¬ 3 ∣ q := fun h => by
@@ -5365,9 +5282,9 @@ theorem pseudoperfect_of_fiveBox (K r : ℕ)
   have hq5 : ¬ 5 ∣ q := fun h => by
     have := (𝔆 𝓢 hq).mp h
     omega
-  have h3d : 3 ∣ b := ((𝓾.dvd_mul 𝓘).mp h3n).resolve_right hq3
+  have h3d : 3 ∣ b := ((𝓾.dvd_mul 𝓘).1 h3n).resolve_right hq3
   have h3pos : 1 ≤ b.factorization 3 :=
-    (𝓘.dvd_iff_one_le_factorization hb0).mp h3d
+    (𝓘.dvd_iff_one_le_factorization hb0).1 h3d
   have hv3 : (b * q).factorization 3 = 1 := by
     rw [𝔑 hb0 hq0, Finsupp.add_apply, 𝓺 hq3]
     omega
@@ -5389,15 +5306,9 @@ theorem pseudoperfect_of_fiveBox (K r : ℕ)
     · rintro ⟨⟨hp, hpd, _⟩, hp7⟩
       have h2 : p ≠ 2 := by
         rintro rfl
-        exact (𝔖.mpr ho) (even_iff_two_dvd.mpr hpd)
+        exact (𝔖.mpr ho) (even_iff_two_dvd.2 hpd)
       interval_cases p
-      · exact absurd hp Nat.not_prime_zero
-      · exact absurd hp Nat.not_prime_one
-      · exact absurd rfl h2
-      · exact Or.inl rfl
-      · exact absurd hp (by decide)
-      · exact Or.inr rfl
-      · exact absurd hp (by decide)
+      exacts [absurd hp Nat.not_prime_zero, absurd hp Nat.not_prime_one, absurd rfl h2, Or.inl rfl, absurd hp (by decide), Or.inr rfl, absurd hp (by decide)]
     · rintro (rfl | rfl)
       · exact ⟨⟨𝓘, h3n, hn0⟩, by norm_num⟩
       · exact ⟨⟨𝓢, dvd_trans h5d (dvd_mul_right b q), hn0⟩, by norm_num⟩
@@ -5407,1003 +5318,676 @@ end OddWeirdSubproblems
 namespace OddWeirdSubproblems
 
 set_option maxRecDepth 32000 in
+section
 set_option maxHeartbeats 0 in
+section
 private theorem fiveExp15Tail3Block0 : (⟨[⟨3,1,true⟩,⟨5,15,true⟩],7,3⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.nil)
+  checkLastPrimeBlock_closes (.nil)
     6 16 0x3020000030203040800070101000100
-    (by decide) ⟨3, rfl⟩ (by decide +kernel)
 
 theorem fiveExp15Tail3_closed : (⟨[⟨3,1,true⟩,⟨5,15,true⟩],7,3⟩ : Box).ClosedBelow (10 ^ 21) :=
   fiveExp15Tail3Block0
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp15Tail4Block0 : (⟨[⟨3,1,true⟩,⟨5,15,true⟩],7,4⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.nil)
+  checkLastPrimeBlock_closes (.nil)
     38 46 0x24020103020200220101060801030202001f0101000100080201030202000f0101000304030605000b0101000100
-    (by decide) ⟨3, rfl⟩ (by decide +kernel)
 
 theorem fiveExp15Tail4_closed : (⟨[⟨3,1,true⟩,⟨5,15,true⟩],7,4⟩ : Box).ClosedBelow (10 ^ 21) :=
   fiveExp15Tail4Block0
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp15Tail5Block0 : (⟨[⟨3,1,true⟩,⟨5,15,true⟩,⟨7,2,false⟩],61,4⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.nil)
+  checkLastPrimeBlock_closes (.nil)
     33 92 0x200201030202003b01010001001c0201030202003301010001001a0201030202002f0101000100160201030202002b01010001000e0201030202000b0101000302030203020700090101000302030008080103020200270101000100
-    (by decide) ⟨30, rfl⟩ (by decide +kernel)
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp15Tail5Block1 : (⟨[⟨3,1,true⟩,⟨5,15,true⟩,⟨7,1,false⟩],43,4⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.cons fiveExp15Tail5Block0 (.nil))
+  checkLastPrimeBlock_closes (.cons fiveExp15Tail5Block0 (.nil))
     33 142 0x1202010302020021010100010018020103020200330101000100180201030202002b0101000100160201030202002b01010001001a0201030202002c010108080100000000000006000e0201030202001b010100030203020302070009010100030204000500080201030202001101010003020302030207000901010003020300080801030202001f0101000100
-    (by decide) ⟨21, rfl⟩ (by decide +kernel)
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp15Tail5Block2 : (⟨[⟨3,1,true⟩,⟨5,15,true⟩,⟨7,1,false⟩],23,4⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.cons fiveExp15Tail5Block1 (.nil))
+  checkLastPrimeBlock_closes (.cons fiveExp15Tail5Block1 (.nil))
     78 93 0x2005002010302020001950101000100100201030202001f010100030204000302040000000b002c020103020200510101000302000005001e0201030202003f010100010014020103020200250101000302040400100101000100
-    (by decide) ⟨11, rfl⟩ (by decide +kernel)
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp15Tail5Block3 : (⟨[⟨3,1,true⟩,⟨5,15,true⟩],7,5⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.cons fiveExp15Tail5Block2 (.nil))
+  checkLastPrimeBlock_closes (.cons fiveExp15Tail5Block2 (.nil))
     29 108 0x400160201030202002301010704010400020012020103020200210101000100060201030202000b010100030204000500060201030202000d01010003020300080801030202001b010100030403060306008000000306050e000904010306030300180101000100
-    (by decide) ⟨3, rfl⟩ (by decide +kernel)
 
 theorem fiveExp15Tail5_closed : (⟨[⟨3,1,true⟩,⟨5,15,true⟩],7,5⟩ : Box).ClosedBelow (10 ^ 21) :=
   fiveExp15Tail5Block3
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp15Tail6Block0 : (⟨[⟨3,1,true⟩,⟨5,15,true⟩,⟨11,1,false⟩],23,5⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.nil)
+  checkLastPrimeBlock_closes (.nil)
     33 191 0x30205000600180201030202002f01010001001a02010302020031010100010016020103020200290101000100100201030202001b01010001000a0201030202001301010001000602010302020009010100030203020500270101000100120201030202001d01010001000c0201030202001701010001000602010302020009010100030203020500170101000100080201030202000f0101000302030203020700110101000302030200000000090006080103020200110101000100
-    (by decide) ⟨11, rfl⟩ (by decide +kernel)
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp15Tail6Block1 : (⟨[⟨3,1,true⟩,⟨5,15,true⟩],7,6⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.cons fiveExp15Tail6Block0 (.nil))
+  checkLastPrimeBlock_closes (.cons fiveExp15Tail6Block0 (.nil))
     26 147 0x302030203020800140101060801030202001a01010a060103020200180101060801030202000e010106080106060103020200080101060801030202002101010003020302030207000901010003020404000a0101000304030403040000000000000306030603060000000000001900060201030600000400060801030600000000060006080103060200150101000100
-    (by decide) ⟨3, rfl⟩ (by decide +kernel)
 
 theorem fiveExp15Tail6_closed : (⟨[⟨3,1,true⟩,⟨5,15,true⟩],7,6⟩ : Box).ClosedBelow (10 ^ 21) :=
   fiveExp15Tail6Block1
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp15Tail7Block0 : (⟨[⟨3,1,true⟩,⟨5,15,true⟩],7,7⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.nil)
+  checkLastPrimeBlock_closes (.nil)
     11 35 0x701010003020302030207000b010100030403040500060801030602000d0101000100
-    (by decide) ⟨3, rfl⟩ (by decide +kernel)
 
 theorem fiveExp15Tail7_closed : (⟨[⟨3,1,true⟩,⟨5,15,true⟩],7,7⟩ : Box).ClosedBelow (10 ^ 21) :=
   fiveExp15Tail7Block0
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp15Tail8Block0 : (⟨[⟨3,1,true⟩,⟨5,15,true⟩],7,8⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.nil)
+  checkLastPrimeBlock_closes (.nil)
     4 6 0x400
-    (by decide) ⟨3, rfl⟩ (by decide +kernel)
 
 theorem fiveExp15Tail8_closed : (⟨[⟨3,1,true⟩,⟨5,15,true⟩],7,8⟩ : Box).ClosedBelow (10 ^ 21) :=
   fiveExp15Tail8Block0
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp15Tail9Block0 : (⟨[⟨3,1,true⟩,⟨5,15,true⟩],7,9⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.nil)
+  checkLastPrimeBlock_closes (.nil)
     2 0 0x0
-    (by decide) ⟨3, rfl⟩ (by decide +kernel)
 
 theorem fiveExp15Tail9_closed : (⟨[⟨3,1,true⟩,⟨5,15,true⟩],7,9⟩ : Box).ClosedBelow (10 ^ 21) :=
   fiveExp15Tail9Block0
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp15Tail10Block0 : (⟨[⟨3,1,true⟩,⟨5,15,true⟩],7,10⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.nil)
+  checkLastPrimeBlock_closes (.nil)
     2 0 0x0
-    (by decide) ⟨3, rfl⟩ (by decide +kernel)
 
 theorem fiveExp15Tail10_closed : (⟨[⟨3,1,true⟩,⟨5,15,true⟩],7,10⟩ : Box).ClosedBelow (10 ^ 21) :=
   fiveExp15Tail10Block0
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp15Tail11Block0 : (⟨[⟨3,1,true⟩,⟨5,15,true⟩],7,11⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.nil)
+  checkLastPrimeBlock_closes (.nil)
     2 0 0x0
-    (by decide) ⟨3, rfl⟩ (by decide +kernel)
 
 theorem fiveExp15Tail11_closed : (⟨[⟨3,1,true⟩,⟨5,15,true⟩],7,11⟩ : Box).ClosedBelow (10 ^ 21) :=
   fiveExp15Tail11Block0
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp15Tail12Block0 : (⟨[⟨3,1,true⟩,⟨5,15,true⟩],7,12⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.nil)
+  checkLastPrimeBlock_closes (.nil)
     2 0 0x0
-    (by decide) ⟨3, rfl⟩ (by decide +kernel)
 
 theorem fiveExp15Tail12_closed : (⟨[⟨3,1,true⟩,⟨5,15,true⟩],7,12⟩ : Box).ClosedBelow (10 ^ 21) :=
   fiveExp15Tail12Block0
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp15Tail13Block0 : (⟨[⟨3,1,true⟩,⟨5,15,true⟩],7,13⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.nil)
+  checkLastPrimeBlock_closes (.nil)
     2 0 0x0
-    (by decide) ⟨3, rfl⟩ (by decide +kernel)
 
 theorem fiveExp15Tail13_closed : (⟨[⟨3,1,true⟩,⟨5,15,true⟩],7,13⟩ : Box).ClosedBelow (10 ^ 21) :=
   fiveExp15Tail13Block0
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp15Tail14Block0 : (⟨[⟨3,1,true⟩,⟨5,15,true⟩],7,14⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.nil)
+  checkLastPrimeBlock_closes (.nil)
     2 0 0x0
-    (by decide) ⟨3, rfl⟩ (by decide +kernel)
 
 theorem fiveExp15Tail14_closed : (⟨[⟨3,1,true⟩,⟨5,15,true⟩],7,14⟩ : Box).ClosedBelow (10 ^ 21) :=
   fiveExp15Tail14Block0
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp15Tail15Block0 : (⟨[⟨3,1,true⟩,⟨5,15,true⟩],7,15⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.nil)
+  checkLastPrimeBlock_closes (.nil)
     2 0 0x0
-    (by decide) ⟨3, rfl⟩ (by decide +kernel)
 
 theorem fiveExp15Tail15_closed : (⟨[⟨3,1,true⟩,⟨5,15,true⟩],7,15⟩ : Box).ClosedBelow (10 ^ 21) :=
   fiveExp15Tail15Block0
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp15Tail16Block0 : (⟨[⟨3,1,true⟩,⟨5,15,true⟩],7,16⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.nil)
+  checkLastPrimeBlock_closes (.nil)
     2 0 0x0
-    (by decide) ⟨3, rfl⟩ (by decide +kernel)
 
 theorem fiveExp15Tail16_closed : (⟨[⟨3,1,true⟩,⟨5,15,true⟩],7,16⟩ : Box).ClosedBelow (10 ^ 21) :=
   fiveExp15Tail16Block0
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp15Tail17Block0 : (⟨[⟨3,1,true⟩,⟨5,15,true⟩],7,17⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.nil)
+  checkLastPrimeBlock_closes (.nil)
     2 0 0x0
-    (by decide) ⟨3, rfl⟩ (by decide +kernel)
 
 theorem fiveExp15Tail17_closed : (⟨[⟨3,1,true⟩,⟨5,15,true⟩],7,17⟩ : Box).ClosedBelow (10 ^ 21) :=
   fiveExp15Tail17Block0
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp15Tail18Block0 : (⟨[⟨3,1,true⟩,⟨5,15,true⟩],7,18⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.nil)
+  checkLastPrimeBlock_closes (.nil)
     2 0 0x0
-    (by decide) ⟨3, rfl⟩ (by decide +kernel)
 
 theorem fiveExp15Tail18_closed : (⟨[⟨3,1,true⟩,⟨5,15,true⟩],7,18⟩ : Box).ClosedBelow (10 ^ 21) :=
   fiveExp15Tail18Block0
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp15Tail19Block0 : (⟨[⟨3,1,true⟩,⟨5,15,true⟩],7,19⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.nil)
+  checkLastPrimeBlock_closes (.nil)
     2 0 0x0
-    (by decide) ⟨3, rfl⟩ (by decide +kernel)
 
 theorem fiveExp15Tail19_closed : (⟨[⟨3,1,true⟩,⟨5,15,true⟩],7,19⟩ : Box).ClosedBelow (10 ^ 21) :=
   fiveExp15Tail19Block0
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp15Tail20Block0 : (⟨[⟨3,1,true⟩,⟨5,15,true⟩],7,20⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.nil)
+  checkLastPrimeBlock_closes (.nil)
     2 0 0x0
-    (by decide) ⟨3, rfl⟩ (by decide +kernel)
 
 theorem fiveExp15Tail20_closed : (⟨[⟨3,1,true⟩,⟨5,15,true⟩],7,20⟩ : Box).ClosedBelow (10 ^ 21) :=
   fiveExp15Tail20Block0
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp15Tail21Block0 : (⟨[⟨3,1,true⟩,⟨5,15,true⟩],7,21⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.nil)
+  checkLastPrimeBlock_closes (.nil)
     2 0 0x0
-    (by decide) ⟨3, rfl⟩ (by decide +kernel)
 
 theorem fiveExp15Tail21_closed : (⟨[⟨3,1,true⟩,⟨5,15,true⟩],7,21⟩ : Box).ClosedBelow (10 ^ 21) :=
   fiveExp15Tail21Block0
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp15Tail22Block0 : (⟨[⟨3,1,true⟩,⟨5,15,true⟩],7,22⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.nil)
+  checkLastPrimeBlock_closes (.nil)
     2 0 0x0
-    (by decide) ⟨3, rfl⟩ (by decide +kernel)
 
 theorem fiveExp15Tail22_closed : (⟨[⟨3,1,true⟩,⟨5,15,true⟩],7,22⟩ : Box).ClosedBelow (10 ^ 21) :=
   fiveExp15Tail22Block0
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp15Tail23Block0 : (⟨[⟨3,1,true⟩,⟨5,15,true⟩],7,23⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.nil)
+  checkLastPrimeBlock_closes (.nil)
     2 0 0x0
-    (by decide) ⟨3, rfl⟩ (by decide +kernel)
 
 theorem fiveExp15Tail23_closed : (⟨[⟨3,1,true⟩,⟨5,15,true⟩],7,23⟩ : Box).ClosedBelow (10 ^ 21) :=
   fiveExp15Tail23Block0
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp15Tail24Block0 : (⟨[⟨3,1,true⟩,⟨5,15,true⟩],7,24⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.nil)
+  checkLastPrimeBlock_closes (.nil)
     2 0 0x0
-    (by decide) ⟨3, rfl⟩ (by decide +kernel)
 
 theorem fiveExp15Tail24_closed : (⟨[⟨3,1,true⟩,⟨5,15,true⟩],7,24⟩ : Box).ClosedBelow (10 ^ 21) :=
   fiveExp15Tail24Block0
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp15Tail25Block0 : (⟨[⟨3,1,true⟩,⟨5,15,true⟩],7,25⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.nil)
+  checkLastPrimeBlock_closes (.nil)
     2 0 0x0
-    (by decide) ⟨3, rfl⟩ (by decide +kernel)
 
 theorem fiveExp15Tail25_closed : (⟨[⟨3,1,true⟩,⟨5,15,true⟩],7,25⟩ : Box).ClosedBelow (10 ^ 21) :=
   fiveExp15Tail25Block0
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp15Tail26Block0 : (⟨[⟨3,1,true⟩,⟨5,15,true⟩],7,26⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.nil)
+  checkLastPrimeBlock_closes (.nil)
     2 0 0x0
-    (by decide) ⟨3, rfl⟩ (by decide +kernel)
 
 theorem fiveExp15Tail26_closed : (⟨[⟨3,1,true⟩,⟨5,15,true⟩],7,26⟩ : Box).ClosedBelow (10 ^ 21) :=
   fiveExp15Tail26Block0
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp15Tail27Block0 : (⟨[⟨3,1,true⟩,⟨5,15,true⟩],7,27⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.nil)
+  checkLastPrimeBlock_closes (.nil)
     2 0 0x0
-    (by decide) ⟨3, rfl⟩ (by decide +kernel)
 
 theorem fiveExp15Tail27_closed : (⟨[⟨3,1,true⟩,⟨5,15,true⟩],7,27⟩ : Box).ClosedBelow (10 ^ 21) :=
   fiveExp15Tail27Block0
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp15Tail28Block0 : (⟨[⟨3,1,true⟩,⟨5,15,true⟩],7,28⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.nil)
+  checkLastPrimeBlock_closes (.nil)
     2 0 0x0
-    (by decide) ⟨3, rfl⟩ (by decide +kernel)
 
 theorem fiveExp15Tail28_closed : (⟨[⟨3,1,true⟩,⟨5,15,true⟩],7,28⟩ : Box).ClosedBelow (10 ^ 21) :=
   fiveExp15Tail28Block0
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp15Tail29Block0 : (⟨[⟨3,1,true⟩,⟨5,15,true⟩],7,29⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.nil)
+  checkLastPrimeBlock_closes (.nil)
     2 0 0x0
-    (by decide) ⟨3, rfl⟩ (by decide +kernel)
 
 theorem fiveExp15Tail29_closed : (⟨[⟨3,1,true⟩,⟨5,15,true⟩],7,29⟩ : Box).ClosedBelow (10 ^ 21) :=
   fiveExp15Tail29Block0
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp15Tail30Block0 : (⟨[⟨3,1,true⟩,⟨5,15,true⟩],7,30⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.nil)
+  checkLastPrimeBlock_closes (.nil)
     2 0 0x0
-    (by decide) ⟨3, rfl⟩ (by decide +kernel)
 
 theorem fiveExp15Tail30_closed : (⟨[⟨3,1,true⟩,⟨5,15,true⟩],7,30⟩ : Box).ClosedBelow (10 ^ 21) :=
   fiveExp15Tail30Block0
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp15Tail31Block0 : (⟨[⟨3,1,true⟩,⟨5,15,true⟩],7,31⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.nil)
+  checkLastPrimeBlock_closes (.nil)
     2 0 0x0
-    (by decide) ⟨3, rfl⟩ (by decide +kernel)
 
 theorem fiveExp15Tail31_closed : (⟨[⟨3,1,true⟩,⟨5,15,true⟩],7,31⟩ : Box).ClosedBelow (10 ^ 21) :=
   fiveExp15Tail31Block0
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp15Tail32Block0 : (⟨[⟨3,1,true⟩,⟨5,15,true⟩],7,32⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.nil)
+  checkLastPrimeBlock_closes (.nil)
     2 0 0x0
-    (by decide) ⟨3, rfl⟩ (by decide +kernel)
 
 theorem fiveExp15Tail32_closed : (⟨[⟨3,1,true⟩,⟨5,15,true⟩],7,32⟩ : Box).ClosedBelow (10 ^ 21) :=
   fiveExp15Tail32Block0
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp15Tail33Block0 : (⟨[⟨3,1,true⟩,⟨5,15,true⟩],7,33⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.nil)
+  checkLastPrimeBlock_closes (.nil)
     2 0 0x0
-    (by decide) ⟨3, rfl⟩ (by decide +kernel)
 
 theorem fiveExp15Tail33_closed : (⟨[⟨3,1,true⟩,⟨5,15,true⟩],7,33⟩ : Box).ClosedBelow (10 ^ 21) :=
   fiveExp15Tail33Block0
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp15Tail34Block0 : (⟨[⟨3,1,true⟩,⟨5,15,true⟩],7,34⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.nil)
+  checkLastPrimeBlock_closes (.nil)
     2 0 0x0
-    (by decide) ⟨3, rfl⟩ (by decide +kernel)
 
 theorem fiveExp15Tail34_closed : (⟨[⟨3,1,true⟩,⟨5,15,true⟩],7,34⟩ : Box).ClosedBelow (10 ^ 21) :=
   fiveExp15Tail34Block0
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp15Tail35Block0 : (⟨[⟨3,1,true⟩,⟨5,15,true⟩],7,35⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.nil)
+  checkLastPrimeBlock_closes (.nil)
     2 0 0x0
-    (by decide) ⟨3, rfl⟩ (by decide +kernel)
 
 theorem fiveExp15Tail35_closed : (⟨[⟨3,1,true⟩,⟨5,15,true⟩],7,35⟩ : Box).ClosedBelow (10 ^ 21) :=
   fiveExp15Tail35Block0
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp15Tail36Block0 : (⟨[⟨3,1,true⟩,⟨5,15,true⟩],7,36⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.nil)
+  checkLastPrimeBlock_closes (.nil)
     2 0 0x0
-    (by decide) ⟨3, rfl⟩ (by decide +kernel)
 
 theorem fiveExp15Tail36_closed : (⟨[⟨3,1,true⟩,⟨5,15,true⟩],7,36⟩ : Box).ClosedBelow (10 ^ 21) :=
   fiveExp15Tail36Block0
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp15Tail37Block0 : (⟨[⟨3,1,true⟩,⟨5,15,true⟩],7,37⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.nil)
+  checkLastPrimeBlock_closes (.nil)
     2 0 0x0
-    (by decide) ⟨3, rfl⟩ (by decide +kernel)
 
 theorem fiveExp15Tail37_closed : (⟨[⟨3,1,true⟩,⟨5,15,true⟩],7,37⟩ : Box).ClosedBelow (10 ^ 21) :=
   fiveExp15Tail37Block0
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp15Tail38Block0 : (⟨[⟨3,1,true⟩,⟨5,15,true⟩],7,38⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.nil)
+  checkLastPrimeBlock_closes (.nil)
     2 0 0x0
-    (by decide) ⟨3, rfl⟩ (by decide +kernel)
 
 theorem fiveExp15Tail38_closed : (⟨[⟨3,1,true⟩,⟨5,15,true⟩],7,38⟩ : Box).ClosedBelow (10 ^ 21) :=
   fiveExp15Tail38Block0
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp15Tail39Block0 : (⟨[⟨3,1,true⟩,⟨5,15,true⟩],7,39⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.nil)
+  checkLastPrimeBlock_closes (.nil)
     2 0 0x0
-    (by decide) ⟨3, rfl⟩ (by decide +kernel)
 
 theorem fiveExp15Tail39_closed : (⟨[⟨3,1,true⟩,⟨5,15,true⟩],7,39⟩ : Box).ClosedBelow (10 ^ 21) :=
   fiveExp15Tail39Block0
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp15Tail40Block0 : (⟨[⟨3,1,true⟩,⟨5,15,true⟩],7,40⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.nil)
+  checkLastPrimeBlock_closes (.nil)
     2 0 0x0
-    (by decide) ⟨3, rfl⟩ (by decide +kernel)
 
 theorem fiveExp15Tail40_closed : (⟨[⟨3,1,true⟩,⟨5,15,true⟩],7,40⟩ : Box).ClosedBelow (10 ^ 21) :=
   fiveExp15Tail40Block0
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp15Tail41Block0 : (⟨[⟨3,1,true⟩,⟨5,15,true⟩],7,41⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.nil)
+  checkLastPrimeBlock_closes (.nil)
     2 0 0x0
-    (by decide) ⟨3, rfl⟩ (by decide +kernel)
 
 theorem fiveExp15Tail41_closed : (⟨[⟨3,1,true⟩,⟨5,15,true⟩],7,41⟩ : Box).ClosedBelow (10 ^ 21) :=
   fiveExp15Tail41Block0
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp15Tail42Block0 : (⟨[⟨3,1,true⟩,⟨5,15,true⟩],7,42⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.nil)
+  checkLastPrimeBlock_closes (.nil)
     2 0 0x0
-    (by decide) ⟨3, rfl⟩ (by decide +kernel)
 
 theorem fiveExp15Tail42_closed : (⟨[⟨3,1,true⟩,⟨5,15,true⟩],7,42⟩ : Box).ClosedBelow (10 ^ 21) :=
   fiveExp15Tail42Block0
 
-end OddWeirdSubproblems
 
-namespace OddWeirdSubproblems
-
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp11Tail7Block0 : (⟨[⟨3,1,true⟩,⟨5,11,true⟩,⟨19,1,false⟩,⟨23,1,false⟩],41,5⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.nil)
+  checkLastPrimeBlock_closes (.nil)
     24 241 0x2004010306008004002101010001001c04010306008004001b01010003060300100401030600800400110101000100080401030600800400090101000306008005001701010003060300050018040103060080040017010100030603000c04010306008004000d010100030600800306008009001301010003060300030603060080030600800f000c01010608010306000003060307000c010100010018040103060080040017010100030603000804010306008004000901010003060080050011010100030603000306030600800b0009010100030603000000000009000606010000000003060307000c0101000100
-    (by decide) ⟨20, rfl⟩ (by decide +kernel)
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp11Tail7Block1 : (⟨[⟨3,1,true⟩,⟨5,11,true⟩,⟨17,1,false⟩,⟨29,1,false⟩],37,5⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.nil)
+  checkLastPrimeBlock_closes (.nil)
     20 259 0x1004010306008004001101010001001404010306008004001501010001001004010306008004000f0101000306030600800700130101000306040005001404010306008004001301010001000c04010306008004000d0101000306030600800700110101000306040005000804010306008000000000080006080103060200070101000306040003060000000003060400030611000f010100010010040103060080040011010100010008040103060080000000000800060801030602000b0101000306040003060080030600800d000608010306020007010100030604000306070009010100030600800306008009000901010003060400030607000f0101000100
-    (by decide) ⟨18, rfl⟩ (by decide +kernel)
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp11Tail7Block2 : (⟨[⟨3,1,true⟩,⟨5,11,true⟩,⟨17,1,false⟩,⟨23,1,false⟩,⟨41,1,false⟩],43,4⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.nil)
+  checkLastPrimeBlock_closes (.nil)
     30 354 0x98f05000608010393020006080101ef0201000006000c04010306008004000901010001001804010306008004003101010003060def02010000030602e102010000000000030601cf1800060801019902010400060601000002000c04010306008004002d0101000306030601bf020100000000000306000000030603060080030600801d001d01010003067f0201000003060a00070101060801030600000000000700060801030602001b0101000306039102010000030600000001c302010000030600000003067702010000030600800306008028002501010003060306000000018502010c00070501030602001501010003060306008000000000000306030600801200090101060801030602001701010003060306030600800000000000030600800000000000030603060080000057020122001301010003060306008000005302010000030610001301010003060306030607001d0101000100
-    (by decide) ⟨21, rfl⟩ (by decide +kernel)
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp11Tail7Block3 : (⟨[⟨3,1,true⟩,⟨5,11,true⟩,⟨17,1,false⟩,⟨23,1,false⟩,⟨37,1,false⟩],43,4⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.nil)
+  checkLastPrimeBlock_closes (.nil)
     33 320 0x306000000000007003004010306008004003a01010003060306000000030601fb0201000010000804010306008004000701010001001c04010306008004003101010707010000000306030601d50900060801019d02010400060601000002000c04010306008004002701010003060306030600000003060c00080401030600800400170101000306030603060080090023010100030603c70201000003060b0008050100000306008003060080000000000e001004010306008004002d0101000306030601d90201000003060306019702010000030617000804010306008004001f01010003060306030671020100000306008010000d0101000306030605001501010c0701030600000003060080090015010100030603060500080801030602000f010100030603060306000000000b0006080103060200130101000100
-    (by decide) ⟨21, rfl⟩ (by decide +kernel)
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp11Tail7Block4 : (⟨[⟨3,1,true⟩,⟨5,11,true⟩,⟨17,1,false⟩,⟨23,1,false⟩,⟨37,1,false⟩,⟨41,1,false⟩],47,3⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.nil)
+  checkLastPrimeBlock_closes (.nil)
     36 160 0x601010001003c0401030600800400410101000306000000030602db020100000e000c0401030600800400090101000100240401030600800400330101070701000000030603060297090006080101bd0201000003060080030600800000000012001004010306008004002d01010003060306030601ab0201000003060f001004010306008004001d0101000306030603060080030600800d00250101000100
-    (by decide) ⟨23, rfl⟩ (by decide +kernel)
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp11Tail7Block5 : (⟨[⟨3,1,true⟩,⟨5,11,true⟩,⟨17,1,false⟩,⟨23,1,false⟩],37,5⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.cons fiveExp11Tail7Block2 (.cons fiveExp11Tail7Block3 (.cons fiveExp11Tail7Block4 (.nil))))
+  checkLastPrimeBlock_closes (.cons fiveExp11Tail7Block2 (.cons fiveExp11Tail7Block3 (.cons fiveExp11Tail7Block4 (.nil))))
     40 218 0x2004804010306008004004b0101000306000000030601ab0201000001a10201000003060000000306030600801f001f01010003060306790201000000000003060306008013001601010003060306008007000d08010306020017010100030603060306008000005f020100000306008000005b020100000306030600802100130101000306030600800700110101000306030605001101010003060306030600800000000000030600800000000000030619000d0101000306030605001301010003060306050008010106080103060200130101000100
-    (by decide) ⟨18, rfl⟩ (by decide +kernel)
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp11Tail7Block6 : (⟨[⟨3,1,true⟩,⟨5,11,true⟩,⟨17,1,false⟩],23,6⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.cons fiveExp11Tail7Block1 (.cons fiveExp11Tail7Block5 (.nil)))
+  checkLastPrimeBlock_closes (.cons fiveExp11Tail7Block1 (.cons fiveExp11Tail7Block5 (.nil)))
     25 183 0xc04010306020015010100030605040007010106040103060200190101070801050000000400060401030602001b0101000306050005000604010306020013010100030605000306000003060b000801010608010306000003060507001101010608010306000000000600060601000000000306030600800000570201000003060306008000000000000306030620001001010608010606010306020012010106080103060200080101060801030602001d0101000100
-    (by decide) ⟨11, rfl⟩ (by decide +kernel)
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp11Tail7Block7 : (⟨[⟨3,1,true⟩,⟨5,11,true⟩,⟨17,1,false⟩,⟨19,1,false⟩],41,5⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.nil)
+  checkLastPrimeBlock_closes (.nil)
     21 292 0x3060600080601030602001b0101000306040000000306000003060d0008080103060080040019010100030604000306030600800000000003060306008003060080000000000000030600802300130101000306040003060306030600800d000d01010003060404000e01010003060000030603060080030600800f0009010100030600800306008009001b01010003060400030603060080030600800f000901010003060306008003060080000000000000030600801500130101000306040003060306030600800d000d01010003060404000a010100030603000c04010306008004000d01010003060306008007000f01010003060400030603060900070101000306040400060101000306000003060400000003060d000f0101000100
-    (by decide) ⟨20, rfl⟩ (by decide +kernel)
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp11Tail7Block8 : (⟨[⟨3,1,true⟩,⟨5,11,true⟩],17,7⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.cons fiveExp11Tail7Block0 (.cons fiveExp11Tail7Block6 (.cons fiveExp11Tail7Block7 (.nil))))
+  checkLastPrimeBlock_closes (.cons fiveExp11Tail7Block0 (.cons fiveExp11Tail7Block6 (.cons fiveExp11Tail7Block7 (.nil))))
     27 252 0x3060605001306010000030604000306080007010100030603000a0801030602001101010003060404001601010003060306030606080019060103060306040500160101000100080201030602000d01010003060504001401010608010606020019060103060306030500160101000100060201030602000901010003060504000c01010608010605020007060103060306030500060101000306030603060010010100030603060406000e010100040603000c04010406008004000d010100040600800406008009000d010100040604000406008009000701010004060404000601010004060404000701010e0801040602000d0101000100
-    (by decide) ⟨8, rfl⟩ (by decide +kernel)
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp11Tail7Block9 : (⟨[⟨3,1,true⟩,⟨5,11,true⟩,⟨11,1,false⟩,⟨37,1,false⟩],41,5⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.nil)
+  checkLastPrimeBlock_closes (.nil)
     32 205 0x302000000000000030206000c001c02010302020033010100010016020103020200290101000100100201030202001d01010001000a020103020200150101000100060201030202000d0101000302030205001801010608010302020007010100030205000500100201030202001f01010001000a020103020200110101000100060201030202000d0101000302030008080103020200130101000100080201030202000d010100030203020302000000000b00060801030202000f01010003020302030207001b0101000100
-    (by decide) ⟨20, rfl⟩ (by decide +kernel)
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp11Tail7Block10 : (⟨[⟨3,1,true⟩,⟨5,11,true⟩,⟨11,1,false⟩,⟨23,1,true⟩],61,5⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.nil)
+  checkLastPrimeBlock_closes (.nil)
     28 205 0x180201030202002d010100010014020103020200250101000100100201030202001f01010001000c02010302020013010100010006020103020200090101000302030008080103020200230101000100120201030202002101010001000e0201030202001b01010001000a02010302020011010100030203020500080801030202001b01010001000e0201030202001b01010001000a020103020200110101000302030205001501010001000a0201030202000c0101060801030202000b010100030203020500170101000100
-    (by decide) ⟨30, rfl⟩ (by decide +kernel)
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp11Tail7Block11 : (⟨[⟨3,1,true⟩,⟨5,11,true⟩,⟨11,1,false⟩,⟨23,1,false⟩,⟨53,1,true⟩],61,4⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.nil)
+  checkLastPrimeBlock_closes (.nil)
     38 106 0x260201030202004501010001001e0201030202003701010001001a0201030202002f0101000100180201030202002d0101000100100201030202001b01010001000a0201030202000f0101000100060201030202000b0101000302030008080103020200270101000100
-    (by decide) ⟨30, rfl⟩ (by decide +kernel)
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp11Tail7Block12 : (⟨[⟨3,1,true⟩,⟨5,11,true⟩,⟨11,1,false⟩,⟨23,1,true⟩,⟨47,1,true⟩],71,4⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.nil)
+  checkLastPrimeBlock_closes (.nil)
     34 101 0x220201030202003d01010001001e020103020200370101000100160201030202002501010001000e0201030202001701010001000a0201030202001301010001000802010302020011010100030203020302000000000b00060801030202001f0101000100
-    (by decide) ⟨35, rfl⟩ (by decide +kernel)
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp11Tail7Block13 : (⟨[⟨3,1,true⟩,⟨5,11,true⟩,⟨11,1,false⟩,⟨23,1,false⟩,⟨47,1,true⟩],53,4⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.cons fiveExp11Tail7Block12 (.nil))
+  checkLastPrimeBlock_closes (.cons fiveExp11Tail7Block12 (.nil))
     51 39 0x320201030202005b01010001003202010302020059010100010026020103020200530101000100
-    (by decide) ⟨26, rfl⟩ (by decide +kernel)
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp11Tail7Block14 : (⟨[⟨3,1,true⟩,⟨5,11,true⟩,⟨11,1,false⟩,⟨23,1,true⟩,⟨41,1,true⟩],73,4⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.nil)
+  checkLastPrimeBlock_closes (.nil)
     43 110 0x2c0201030202004f0101000100220201030202003b010100010018020103020200270101000100120201030202001f0101000100100201030202001d01010001000c020103020200170101000100080201030202000d010100030203020000070006080103020200290101000100
-    (by decide) ⟨36, rfl⟩ (by decide +kernel)
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp11Tail7Block15 : (⟨[⟨3,1,true⟩,⟨5,11,true⟩,⟨11,1,false⟩,⟨23,1,false⟩,⟨41,1,true⟩],61,4⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.cons fiveExp11Tail7Block14 (.nil))
+  checkLastPrimeBlock_closes (.cons fiveExp11Tail7Block14 (.nil))
     50 39 0x3002010302020057010100010032020103020200590101000100300201030202005f0101000100
-    (by decide) ⟨30, rfl⟩ (by decide +kernel)
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp11Tail7Block16 : (⟨[⟨3,1,true⟩,⟨5,11,true⟩,⟨11,1,true⟩,⟨23,1,true⟩,⟨37,1,true⟩],97,4⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.nil)
+  checkLastPrimeBlock_closes (.nil)
     32 90 0x200201030202003901010001001c020103020200330101000100180201030202002d010100010016020103020200290101000100120201030202001f01010001000a0201030202001301010003020302030207001f0101000100
-    (by decide) ⟨48, rfl⟩ (by decide +kernel)
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp11Tail7Block17 : (⟨[⟨3,1,true⟩,⟨5,11,true⟩,⟨11,1,false⟩,⟨23,1,false⟩,⟨37,1,true⟩],67,4⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.cons fiveExp11Tail7Block16 (.nil))
+  checkLastPrimeBlock_closes (.cons fiveExp11Tail7Block16 (.nil))
     48 49 0x2e0201030202005101010001002e0201030202005101010001002e02010302020046010106080103020200150101000100
-    (by decide) ⟨33, rfl⟩ (by decide +kernel)
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp11Tail7Block18 : (⟨[⟨3,1,true⟩,⟨5,11,true⟩,⟨11,1,false⟩,⟨23,1,false⟩],37,5⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.cons fiveExp11Tail7Block10 (.cons fiveExp11Tail7Block11 (.cons fiveExp11Tail7Block13 (.cons fiveExp11Tail7Block15 (.cons fiveExp11Tail7Block17 (.nil))))))
+  checkLastPrimeBlock_closes (.cons fiveExp11Tail7Block10 (.cons fiveExp11Tail7Block11 (.cons fiveExp11Tail7Block13 (.cons fiveExp11Tail7Block15 (.cons fiveExp11Tail7Block17 (.nil))))))
     51 105 0x302060008000c020103020200190101000100240201030202004101010001002c02010302020063010100030206000500240201030202004101010001002e0201030202004c01010608010302020019010100030205040009060103020200130101000100
-    (by decide) ⟨18, rfl⟩ (by decide +kernel)
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp11Tail7Block19 : (⟨[⟨3,1,true⟩,⟨5,11,true⟩,⟨11,1,false⟩],23,6⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.cons fiveExp11Tail7Block9 (.cons fiveExp11Tail7Block18 (.nil)))
+  checkLastPrimeBlock_closes (.cons fiveExp11Tail7Block9 (.cons fiveExp11Tail7Block18 (.nil)))
     27 185 0x3020000030206000b0101000302050003020700060101080401080601030202000e01010c08010302030200000600060801030202000d010100030203020302070019010100030204000302000009000e020103020200170101000100080201030202000d010100030203020302000000000b000608010302020013010100010006020103020200090101000302030205000f01010003020302050017010100010006020103020200080101060801030202001d0101000100
-    (by decide) ⟨11, rfl⟩ (by decide +kernel)
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp11Tail7Block20 : (⟨[⟨3,1,true⟩,⟨5,11,true⟩,⟨11,1,true⟩,⟨17,1,true⟩],83,5⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.nil)
+  checkLastPrimeBlock_closes (.nil)
     27 201 0x18020103020200270101000100120201030202001d01010001000e0201030202001901010001000c02010302020013010100030203020302070009010100030203020500250101000100120201030202001b01010001000a020103020200130101000100080201030202000d0101000302030200000700060801030202001701010001000c020103020200130101000100080201030202000801010608010302020011010100010006020103020200060101060801030202000d010100030203020500210101000100
-    (by decide) ⟨41, rfl⟩ (by decide +kernel)
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp11Tail7Block21 : (⟨[⟨3,1,true⟩,⟨5,11,true⟩,⟨11,1,true⟩,⟨17,1,true⟩,⟨73,1,true⟩],83,4⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.nil)
+  checkLastPrimeBlock_closes (.nil)
     33 95 0x200201030202003b01010001001a0201030202002b010100010016020103020200250101000100100201030202001d01010001000e020103020200170101000100080201030202000f01010003020302050008080103020200270101000100
-    (by decide) ⟨41, rfl⟩ (by decide +kernel)
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp11Tail7Block22 : (⟨[⟨3,1,true⟩,⟨5,11,true⟩,⟨11,1,true⟩,⟨17,1,true⟩,⟨71,1,true⟩],83,4⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.nil)
+  checkLastPrimeBlock_closes (.nil)
     35 95 0x220201030202003f01010001001c0201030202002f010100010016020103020200250101000100120201030202002101010001000e020103020200170101000100080201030202000f01010003020302050008080103020200270101000100
-    (by decide) ⟨41, rfl⟩ (by decide +kernel)
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp11Tail7Block23 : (⟨[⟨3,1,true⟩,⟨5,11,true⟩,⟨11,1,true⟩,⟨17,1,true⟩,⟨61,1,true⟩],83,4⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.nil)
+  checkLastPrimeBlock_closes (.nil)
     33 101 0x200201030202003901010001001e0201030202003301010001001a0201030202002d010100010014020103020200250101000100120201030202001f01010001000c020103020200170101000100080201030202000b0101000302030205002b0101000100
-    (by decide) ⟨41, rfl⟩ (by decide +kernel)
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp11Tail7Block24 : (⟨[⟨3,1,true⟩,⟨5,11,true⟩,⟨11,1,true⟩,⟨17,1,true⟩,⟨53,1,true⟩],97,4⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.nil)
+  checkLastPrimeBlock_closes (.nil)
     32 90 0x1a0201030202003101010001001e020103020200330101000100180201030202002d0101000100140201030202002301010001000e0201030202001b01010001000a0201030202000f0101000302030203020700290101000100
-    (by decide) ⟨48, rfl⟩ (by decide +kernel)
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp11Tail7Block25 : (⟨[⟨3,1,true⟩,⟨5,11,true⟩,⟨11,1,false⟩,⟨17,1,false⟩],53,5⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.cons fiveExp11Tail7Block20 (.cons fiveExp11Tail7Block21 (.cons fiveExp11Tail7Block22 (.cons fiveExp11Tail7Block23 (.cons fiveExp11Tail7Block24 (.nil))))))
+  checkLastPrimeBlock_closes (.cons fiveExp11Tail7Block20 (.cons fiveExp11Tail7Block21 (.cons fiveExp11Tail7Block22 (.cons fiveExp11Tail7Block23 (.cons fiveExp11Tail7Block24 (.nil))))))
     43 123 0x30200000400080201030202000d01010001000c0201030202001701010001001a020103020200280101060801030202001d0101000100200201030202003301010001001a0201030202002c0101060801030202000f0101000100240201030202003a01010608010302000004000e080103020200170101000100
-    (by decide) ⟨26, rfl⟩ (by decide +kernel)
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp11Tail7Block26 : (⟨[⟨3,1,true⟩,⟨5,11,true⟩,⟨11,1,true⟩,⟨17,1,true⟩,⟨47,1,true⟩],97,4⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.nil)
+  checkLastPrimeBlock_closes (.nil)
     33 100 0x120201030202002301010001001602010302020027010100010014020103020200270101000100180201030202002b0101000100100201030202001f01010001000e020103020200170101000100060201030200000400060801030202002d0101000100
-    (by decide) ⟨48, rfl⟩ (by decide +kernel)
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp11Tail7Block27 : (⟨[⟨3,1,true⟩,⟨5,11,true⟩,⟨11,1,false⟩,⟨17,1,false⟩],37,5⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.cons fiveExp11Tail7Block25 (.cons fiveExp11Tail7Block26 (.nil)))
+  checkLastPrimeBlock_closes (.cons fiveExp11Tail7Block25 (.cons fiveExp11Tail7Block26 (.nil)))
     44 134 0x30202000c0601000003020000030203020a004401010a04010302000000000302030203020000000000001200080201030202001301010001000e0201030202001b01010001000a0201030202000f010100030203020302070006010106080103020200430101000302050003020000090006080103020200080801030202002b0101000100
-    (by decide) ⟨18, rfl⟩ (by decide +kernel)
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp11Tail7Block28 : (⟨[⟨3,1,true⟩,⟨5,11,true⟩],7,7⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.cons fiveExp11Tail7Block8 (.cons fiveExp11Tail7Block19 (.cons fiveExp11Tail7Block27 (.nil))))
+  checkLastPrimeBlock_closes (.cons fiveExp11Tail7Block8 (.cons fiveExp11Tail7Block19 (.cons fiveExp11Tail7Block27 (.nil))))
     32 116 0x3020302040007010100030200000302050003020b000b010100030204000302040000000302050e00070401040003020302030208001201010604010302020012010106080103020200080101060801030202001f01010003020404001201010003040000050008020103040200190101000100
-    (by decide) ⟨3, rfl⟩ (by decide +kernel)
 
 theorem fiveExp11Tail7_closed : (⟨[⟨3,1,true⟩,⟨5,11,true⟩],7,7⟩ : Box).ClosedBelow (10 ^ 21) :=
   fiveExp11Tail7Block28
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp11Tail8Block0 : (⟨[⟨3,1,true⟩,⟨5,11,true⟩],13,8⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.nil)
+  checkLastPrimeBlock_closes (.nil)
     20 175 0x602010304020008010106060100000000030404000304030403040000000000000304030418000a0101060801030602001b010100010006020103060200170101000306030603060700090101000306030603060700090101000306030600000700060801030602000e0101060801030602002b01010003060306030607000a0101060801030602000b010100030603060306070009010100030603060500090101000406040605001b0101000100
-    (by decide) ⟨6, rfl⟩ (by decide +kernel)
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp11Tail8Block1 : (⟨[⟨3,1,true⟩,⟨5,11,true⟩],7,8⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.cons fiveExp11Tail8Block0 (.nil))
+  checkLastPrimeBlock_closes (.cons fiveExp11Tail8Block0 (.nil))
     22 92 0x3020302030208000f0101000302000003020700060601030202001301010003020302030207000b01010003020302000003020900060101060801030200000400060801030202000c01010c0801030203020400210101000100
-    (by decide) ⟨3, rfl⟩ (by decide +kernel)
 
 theorem fiveExp11Tail8_closed : (⟨[⟨3,1,true⟩,⟨5,11,true⟩],7,8⟩ : Box).ClosedBelow (10 ^ 21) :=
   fiveExp11Tail8Block1
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp11Tail9Block0 : (⟨[⟨3,1,true⟩,⟨5,11,true⟩],7,9⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.nil)
+  checkLastPrimeBlock_closes (.nil)
     9 6 0x190101000100
-    (by decide) ⟨3, rfl⟩ (by decide +kernel)
 
 theorem fiveExp11Tail9_closed : (⟨[⟨3,1,true⟩,⟨5,11,true⟩],7,9⟩ : Box).ClosedBelow (10 ^ 21) :=
   fiveExp11Tail9Block0
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp11Tail10Block0 : (⟨[⟨3,1,true⟩,⟨5,11,true⟩],7,10⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.nil)
+  checkLastPrimeBlock_closes (.nil)
     2 0 0x0
-    (by decide) ⟨3, rfl⟩ (by decide +kernel)
 
 theorem fiveExp11Tail10_closed : (⟨[⟨3,1,true⟩,⟨5,11,true⟩],7,10⟩ : Box).ClosedBelow (10 ^ 21) :=
   fiveExp11Tail10Block0
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp11Tail11Block0 : (⟨[⟨3,1,true⟩,⟨5,11,true⟩],7,11⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.nil)
+  checkLastPrimeBlock_closes (.nil)
     2 0 0x0
-    (by decide) ⟨3, rfl⟩ (by decide +kernel)
 
 theorem fiveExp11Tail11_closed : (⟨[⟨3,1,true⟩,⟨5,11,true⟩],7,11⟩ : Box).ClosedBelow (10 ^ 21) :=
   fiveExp11Tail11Block0
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp11Tail12Block0 : (⟨[⟨3,1,true⟩,⟨5,11,true⟩],7,12⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.nil)
+  checkLastPrimeBlock_closes (.nil)
     2 0 0x0
-    (by decide) ⟨3, rfl⟩ (by decide +kernel)
 
 theorem fiveExp11Tail12_closed : (⟨[⟨3,1,true⟩,⟨5,11,true⟩],7,12⟩ : Box).ClosedBelow (10 ^ 21) :=
   fiveExp11Tail12Block0
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp11Tail13Block0 : (⟨[⟨3,1,true⟩,⟨5,11,true⟩],7,13⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.nil)
+  checkLastPrimeBlock_closes (.nil)
     2 0 0x0
-    (by decide) ⟨3, rfl⟩ (by decide +kernel)
 
 theorem fiveExp11Tail13_closed : (⟨[⟨3,1,true⟩,⟨5,11,true⟩],7,13⟩ : Box).ClosedBelow (10 ^ 21) :=
   fiveExp11Tail13Block0
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp11Tail14Block0 : (⟨[⟨3,1,true⟩,⟨5,11,true⟩],7,14⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.nil)
+  checkLastPrimeBlock_closes (.nil)
     2 0 0x0
-    (by decide) ⟨3, rfl⟩ (by decide +kernel)
 
 theorem fiveExp11Tail14_closed : (⟨[⟨3,1,true⟩,⟨5,11,true⟩],7,14⟩ : Box).ClosedBelow (10 ^ 21) :=
   fiveExp11Tail14Block0
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp11Tail15Block0 : (⟨[⟨3,1,true⟩,⟨5,11,true⟩],7,15⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.nil)
+  checkLastPrimeBlock_closes (.nil)
     2 0 0x0
-    (by decide) ⟨3, rfl⟩ (by decide +kernel)
 
 theorem fiveExp11Tail15_closed : (⟨[⟨3,1,true⟩,⟨5,11,true⟩],7,15⟩ : Box).ClosedBelow (10 ^ 21) :=
   fiveExp11Tail15Block0
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp11Tail16Block0 : (⟨[⟨3,1,true⟩,⟨5,11,true⟩],7,16⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.nil)
+  checkLastPrimeBlock_closes (.nil)
     2 0 0x0
-    (by decide) ⟨3, rfl⟩ (by decide +kernel)
 
 theorem fiveExp11Tail16_closed : (⟨[⟨3,1,true⟩,⟨5,11,true⟩],7,16⟩ : Box).ClosedBelow (10 ^ 21) :=
   fiveExp11Tail16Block0
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp11Tail17Block0 : (⟨[⟨3,1,true⟩,⟨5,11,true⟩],7,17⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.nil)
+  checkLastPrimeBlock_closes (.nil)
     2 0 0x0
-    (by decide) ⟨3, rfl⟩ (by decide +kernel)
 
 theorem fiveExp11Tail17_closed : (⟨[⟨3,1,true⟩,⟨5,11,true⟩],7,17⟩ : Box).ClosedBelow (10 ^ 21) :=
   fiveExp11Tail17Block0
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp11Tail18Block0 : (⟨[⟨3,1,true⟩,⟨5,11,true⟩],7,18⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.nil)
+  checkLastPrimeBlock_closes (.nil)
     2 0 0x0
-    (by decide) ⟨3, rfl⟩ (by decide +kernel)
 
 theorem fiveExp11Tail18_closed : (⟨[⟨3,1,true⟩,⟨5,11,true⟩],7,18⟩ : Box).ClosedBelow (10 ^ 21) :=
   fiveExp11Tail18Block0
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp11Tail19Block0 : (⟨[⟨3,1,true⟩,⟨5,11,true⟩],7,19⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.nil)
+  checkLastPrimeBlock_closes (.nil)
     2 0 0x0
-    (by decide) ⟨3, rfl⟩ (by decide +kernel)
 
 theorem fiveExp11Tail19_closed : (⟨[⟨3,1,true⟩,⟨5,11,true⟩],7,19⟩ : Box).ClosedBelow (10 ^ 21) :=
   fiveExp11Tail19Block0
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp11Tail20Block0 : (⟨[⟨3,1,true⟩,⟨5,11,true⟩],7,20⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.nil)
+  checkLastPrimeBlock_closes (.nil)
     2 0 0x0
-    (by decide) ⟨3, rfl⟩ (by decide +kernel)
 
 theorem fiveExp11Tail20_closed : (⟨[⟨3,1,true⟩,⟨5,11,true⟩],7,20⟩ : Box).ClosedBelow (10 ^ 21) :=
   fiveExp11Tail20Block0
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp11Tail21Block0 : (⟨[⟨3,1,true⟩,⟨5,11,true⟩],7,21⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.nil)
+  checkLastPrimeBlock_closes (.nil)
     2 0 0x0
-    (by decide) ⟨3, rfl⟩ (by decide +kernel)
 
 theorem fiveExp11Tail21_closed : (⟨[⟨3,1,true⟩,⟨5,11,true⟩],7,21⟩ : Box).ClosedBelow (10 ^ 21) :=
   fiveExp11Tail21Block0
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp11Tail22Block0 : (⟨[⟨3,1,true⟩,⟨5,11,true⟩],7,22⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.nil)
+  checkLastPrimeBlock_closes (.nil)
     2 0 0x0
-    (by decide) ⟨3, rfl⟩ (by decide +kernel)
 
 theorem fiveExp11Tail22_closed : (⟨[⟨3,1,true⟩,⟨5,11,true⟩],7,22⟩ : Box).ClosedBelow (10 ^ 21) :=
   fiveExp11Tail22Block0
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp11Tail23Block0 : (⟨[⟨3,1,true⟩,⟨5,11,true⟩],7,23⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.nil)
+  checkLastPrimeBlock_closes (.nil)
     2 0 0x0
-    (by decide) ⟨3, rfl⟩ (by decide +kernel)
 
 theorem fiveExp11Tail23_closed : (⟨[⟨3,1,true⟩,⟨5,11,true⟩],7,23⟩ : Box).ClosedBelow (10 ^ 21) :=
   fiveExp11Tail23Block0
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp11Tail24Block0 : (⟨[⟨3,1,true⟩,⟨5,11,true⟩],7,24⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.nil)
+  checkLastPrimeBlock_closes (.nil)
     2 0 0x0
-    (by decide) ⟨3, rfl⟩ (by decide +kernel)
 
 theorem fiveExp11Tail24_closed : (⟨[⟨3,1,true⟩,⟨5,11,true⟩],7,24⟩ : Box).ClosedBelow (10 ^ 21) :=
   fiveExp11Tail24Block0
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp11Tail25Block0 : (⟨[⟨3,1,true⟩,⟨5,11,true⟩],7,25⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.nil)
+  checkLastPrimeBlock_closes (.nil)
     2 0 0x0
-    (by decide) ⟨3, rfl⟩ (by decide +kernel)
 
 theorem fiveExp11Tail25_closed : (⟨[⟨3,1,true⟩,⟨5,11,true⟩],7,25⟩ : Box).ClosedBelow (10 ^ 21) :=
   fiveExp11Tail25Block0
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp11Tail26Block0 : (⟨[⟨3,1,true⟩,⟨5,11,true⟩],7,26⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.nil)
+  checkLastPrimeBlock_closes (.nil)
     2 0 0x0
-    (by decide) ⟨3, rfl⟩ (by decide +kernel)
 
 theorem fiveExp11Tail26_closed : (⟨[⟨3,1,true⟩,⟨5,11,true⟩],7,26⟩ : Box).ClosedBelow (10 ^ 21) :=
   fiveExp11Tail26Block0
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp11Tail27Block0 : (⟨[⟨3,1,true⟩,⟨5,11,true⟩],7,27⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.nil)
+  checkLastPrimeBlock_closes (.nil)
     2 0 0x0
-    (by decide) ⟨3, rfl⟩ (by decide +kernel)
 
 theorem fiveExp11Tail27_closed : (⟨[⟨3,1,true⟩,⟨5,11,true⟩],7,27⟩ : Box).ClosedBelow (10 ^ 21) :=
   fiveExp11Tail27Block0
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp11Tail28Block0 : (⟨[⟨3,1,true⟩,⟨5,11,true⟩],7,28⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.nil)
+  checkLastPrimeBlock_closes (.nil)
     2 0 0x0
-    (by decide) ⟨3, rfl⟩ (by decide +kernel)
 
 theorem fiveExp11Tail28_closed : (⟨[⟨3,1,true⟩,⟨5,11,true⟩],7,28⟩ : Box).ClosedBelow (10 ^ 21) :=
   fiveExp11Tail28Block0
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp11Tail29Block0 : (⟨[⟨3,1,true⟩,⟨5,11,true⟩],7,29⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.nil)
+  checkLastPrimeBlock_closes (.nil)
     2 0 0x0
-    (by decide) ⟨3, rfl⟩ (by decide +kernel)
 
 theorem fiveExp11Tail29_closed : (⟨[⟨3,1,true⟩,⟨5,11,true⟩],7,29⟩ : Box).ClosedBelow (10 ^ 21) :=
   fiveExp11Tail29Block0
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp11Tail30Block0 : (⟨[⟨3,1,true⟩,⟨5,11,true⟩],7,30⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.nil)
+  checkLastPrimeBlock_closes (.nil)
     2 0 0x0
-    (by decide) ⟨3, rfl⟩ (by decide +kernel)
 
 theorem fiveExp11Tail30_closed : (⟨[⟨3,1,true⟩,⟨5,11,true⟩],7,30⟩ : Box).ClosedBelow (10 ^ 21) :=
   fiveExp11Tail30Block0
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp11Tail31Block0 : (⟨[⟨3,1,true⟩,⟨5,11,true⟩],7,31⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.nil)
+  checkLastPrimeBlock_closes (.nil)
     2 0 0x0
-    (by decide) ⟨3, rfl⟩ (by decide +kernel)
 
 theorem fiveExp11Tail31_closed : (⟨[⟨3,1,true⟩,⟨5,11,true⟩],7,31⟩ : Box).ClosedBelow (10 ^ 21) :=
   fiveExp11Tail31Block0
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp11Tail32Block0 : (⟨[⟨3,1,true⟩,⟨5,11,true⟩],7,32⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.nil)
+  checkLastPrimeBlock_closes (.nil)
     2 0 0x0
-    (by decide) ⟨3, rfl⟩ (by decide +kernel)
 
 theorem fiveExp11Tail32_closed : (⟨[⟨3,1,true⟩,⟨5,11,true⟩],7,32⟩ : Box).ClosedBelow (10 ^ 21) :=
   fiveExp11Tail32Block0
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp11Tail33Block0 : (⟨[⟨3,1,true⟩,⟨5,11,true⟩],7,33⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.nil)
+  checkLastPrimeBlock_closes (.nil)
     2 0 0x0
-    (by decide) ⟨3, rfl⟩ (by decide +kernel)
 
 theorem fiveExp11Tail33_closed : (⟨[⟨3,1,true⟩,⟨5,11,true⟩],7,33⟩ : Box).ClosedBelow (10 ^ 21) :=
   fiveExp11Tail33Block0
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp11Tail34Block0 : (⟨[⟨3,1,true⟩,⟨5,11,true⟩],7,34⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.nil)
+  checkLastPrimeBlock_closes (.nil)
     2 0 0x0
-    (by decide) ⟨3, rfl⟩ (by decide +kernel)
 
 theorem fiveExp11Tail34_closed : (⟨[⟨3,1,true⟩,⟨5,11,true⟩],7,34⟩ : Box).ClosedBelow (10 ^ 21) :=
   fiveExp11Tail34Block0
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp11Tail35Block0 : (⟨[⟨3,1,true⟩,⟨5,11,true⟩],7,35⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.nil)
+  checkLastPrimeBlock_closes (.nil)
     2 0 0x0
-    (by decide) ⟨3, rfl⟩ (by decide +kernel)
 
 theorem fiveExp11Tail35_closed : (⟨[⟨3,1,true⟩,⟨5,11,true⟩],7,35⟩ : Box).ClosedBelow (10 ^ 21) :=
   fiveExp11Tail35Block0
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp11Tail36Block0 : (⟨[⟨3,1,true⟩,⟨5,11,true⟩],7,36⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.nil)
+  checkLastPrimeBlock_closes (.nil)
     2 0 0x0
-    (by decide) ⟨3, rfl⟩ (by decide +kernel)
 
 theorem fiveExp11Tail36_closed : (⟨[⟨3,1,true⟩,⟨5,11,true⟩],7,36⟩ : Box).ClosedBelow (10 ^ 21) :=
   fiveExp11Tail36Block0
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp11Tail37Block0 : (⟨[⟨3,1,true⟩,⟨5,11,true⟩],7,37⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.nil)
+  checkLastPrimeBlock_closes (.nil)
     2 0 0x0
-    (by decide) ⟨3, rfl⟩ (by decide +kernel)
 
 theorem fiveExp11Tail37_closed : (⟨[⟨3,1,true⟩,⟨5,11,true⟩],7,37⟩ : Box).ClosedBelow (10 ^ 21) :=
   fiveExp11Tail37Block0
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp11Tail38Block0 : (⟨[⟨3,1,true⟩,⟨5,11,true⟩],7,38⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.nil)
+  checkLastPrimeBlock_closes (.nil)
     2 0 0x0
-    (by decide) ⟨3, rfl⟩ (by decide +kernel)
 
 theorem fiveExp11Tail38_closed : (⟨[⟨3,1,true⟩,⟨5,11,true⟩],7,38⟩ : Box).ClosedBelow (10 ^ 21) :=
   fiveExp11Tail38Block0
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp11Tail39Block0 : (⟨[⟨3,1,true⟩,⟨5,11,true⟩],7,39⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.nil)
+  checkLastPrimeBlock_closes (.nil)
     2 0 0x0
-    (by decide) ⟨3, rfl⟩ (by decide +kernel)
 
 theorem fiveExp11Tail39_closed : (⟨[⟨3,1,true⟩,⟨5,11,true⟩],7,39⟩ : Box).ClosedBelow (10 ^ 21) :=
   fiveExp11Tail39Block0
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp11Tail40Block0 : (⟨[⟨3,1,true⟩,⟨5,11,true⟩],7,40⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.nil)
+  checkLastPrimeBlock_closes (.nil)
     2 0 0x0
-    (by decide) ⟨3, rfl⟩ (by decide +kernel)
 
 theorem fiveExp11Tail40_closed : (⟨[⟨3,1,true⟩,⟨5,11,true⟩],7,40⟩ : Box).ClosedBelow (10 ^ 21) :=
   fiveExp11Tail40Block0
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp11Tail41Block0 : (⟨[⟨3,1,true⟩,⟨5,11,true⟩],7,41⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.nil)
+  checkLastPrimeBlock_closes (.nil)
     2 0 0x0
-    (by decide) ⟨3, rfl⟩ (by decide +kernel)
 
 theorem fiveExp11Tail41_closed : (⟨[⟨3,1,true⟩,⟨5,11,true⟩],7,41⟩ : Box).ClosedBelow (10 ^ 21) :=
   fiveExp11Tail41Block0
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 0 in
 private theorem fiveExp11Tail42Block0 : (⟨[⟨3,1,true⟩,⟨5,11,true⟩],7,42⟩ : Box).ClosedBelow (10 ^ 21) :=
-  checkLastPrimeBlock_closes (B := 10 ^ 21) (.nil)
+  checkLastPrimeBlock_closes (.nil)
     2 0 0x0
-    (by decide) ⟨3, rfl⟩ (by decide +kernel)
+end
+end
 
 theorem fiveExp11Tail42_closed : (⟨[⟨3,1,true⟩,⟨5,11,true⟩],7,42⟩ : Box).ClosedBelow (10 ^ 21) :=
   fiveExp11Tail42Block0
 
-end OddWeirdSubproblems
-
-namespace OddWeirdSubproblems
 
 theorem fiveExp15From3_boxes (r : ℕ) (h1 : 3 ≤ r) (h2 : r ≤ 42) :
     (⟨[⟨3,1,true⟩,⟨5,15,true⟩],7,r⟩ : Box).ClosedBelow (10 ^ 21) := by
@@ -6422,7 +6006,7 @@ theorem OMA.solution : OMA.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_
   dsimp only
   intro hn ho ha hd h3n hnot _ _ _ _
   have hc5 : 5 ≤ (b * q).primeFactors.card := by
-    have := (not_or.mp hnot).1
+    have := (not_or.1 hnot).1
     omega
   have hc44 := OddWeirdSubproblems.card_primeFactors_le_44 ho hn
   rcases hK15 with hK | ⟨hK, hc⟩
