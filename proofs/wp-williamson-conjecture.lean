@@ -1,5 +1,11 @@
 import OMAStatements.S_wp_williamson_conjecture
 import Mathlib
+open Bool (and_eq_true or_eq_true)
+open Matrix (circulant_apply)
+open List (all_eq_true mem_range'_1 range')
+open Int (cast_natCast)
+open Nat (ModEq beq ble ble_eq blt cast_add cast_mul land lor mod_lt mod_modEq mul_eq shiftLeft shiftRight testBit)
+open Finset (card_filter mul_sum range sum_comm sum_congr sum_mul sum_nonneg sum_range_succ' sum_sub_distrib univ)
 
 namespace OMAW
 open OMA.S_wp_williamson_conjecture
@@ -25,7 +31,7 @@ and `x (pos t) = 1 ↔ f t`. -/
 def Yof (f : Fin 17 → Bool) : ℕ :=
   1 + ∑ t : Fin 17, if f t then Bb ^ (pos t) + Bb ^ (35 - pos t) else 0
 /-- number of `+1` entries of the full sequence -/
-def wtOf (f : Fin 17 → Bool) : ℕ := 1 + 2 * (Finset.univ.filter fun t => f t = true).card
+def wtOf (f : Fin 17 → Bool) : ℕ := 1 + 2 * (univ.filter fun t => f t = true).card
 
 /-- residue of `x*x + 140·J` in `ℤ/(Bb^35-1)`: its base-`Bb` digits are `PAF_x(s) + 140`. -/
 def keyOf (Y wt : ℕ) : ℕ := (4 * (Y * Y) + (175 - 4 * wt) * Jj) % Mm
@@ -75,21 +81,21 @@ lemma ev_conv (b : R) (hb : b ^ 35 = 1) (u v : Fin 35 → ℤ) :
       = ∑ i : Fin 35, ((u i : R) * b ^ (i : ℕ)) * ((v j : R) * b ^ (j : ℕ)) := by
     intro j
     rw [← Fintype.sum_equiv (Equiv.addRight j) _ _ (fun _ => rfl)]
-    refine Finset.sum_congr rfl fun i _ => ?_
+    refine sum_congr rfl fun i _ => ?_
     simp only [Equiv.coe_addRight, add_sub_cancel_right, pow_fin_add b hb]
     ring
-  rw [Finset.sum_mul_sum, Finset.sum_comm (f := fun i j => ((u i : R) * b ^ (i : ℕ)) * ((v j : R) * b ^ (j : ℕ)))]
+  rw [Finset.sum_mul_sum, sum_comm (f := fun i j => ((u i : R) * b ^ (i : ℕ)) * ((v j : R) * b ^ (j : ℕ)))]
   simp_rw [← key]
   push_cast
-  simp_rw [Finset.sum_mul]
-  rw [Finset.sum_comm]
+  simp_rw [sum_mul]
+  rw [sum_comm]
 
 lemma mul_JR (b : R) (hb : b ^ 35 = 1) : b * JR b = JR b := by
   unfold JR
-  rw [Finset.mul_sum, Fin.sum_univ_eq_sum_range (fun j => b * b ^ j),
+  rw [mul_sum, Fin.sum_univ_eq_sum_range (fun j => b * b ^ j),
     Fin.sum_univ_eq_sum_range (fun j => b ^ j)]
   have h1 := Finset.sum_range_succ (fun j => b ^ j) 35
-  have h2 := Finset.sum_range_succ' (fun j => b ^ j) 35
+  have h2 := sum_range_succ' (fun j => b ^ j) 35
   simp only [hb, pow_zero] at h1 h2
   simp_rw [← pow_succ']
   linear_combination h2.symm.trans h1
@@ -102,8 +108,8 @@ lemma pow_mul_JR (b : R) (hb : b ^ 35 = 1) (k : ℕ) : b ^ k * JR b = JR b := by
 lemma ev_mul_JR (b : R) (hb : b ^ 35 = 1) (u : Fin 35 → ℤ) :
     ev b u * JR b = ((∑ j, u j : ℤ) : R) * JR b := by
   unfold ev
-  rw [Finset.sum_mul, Int.cast_sum, Finset.sum_mul]
-  refine Finset.sum_congr rfl fun j _ => ?_
+  rw [sum_mul, Int.cast_sum, sum_mul]
+  refine sum_congr rfl fun j _ => ?_
   rw [mul_assoc, pow_mul_JR b hb]
 
 lemma JR_mul_JR (b : R) (hb : b ^ 35 = 1) : JR b * JR b = 35 * JR b := by
@@ -112,7 +118,7 @@ lemma JR_mul_JR (b : R) (hb : b ^ 35 = 1) : JR b * JR b = 35 * JR b := by
   rw [this]; simp
 
 lemma ev_const (b : R) (k : ℤ) : ev b (fun _ => k) = (k : R) * JR b := by
-  simp [ev, JR, Finset.mul_sum]
+  simp [ev, JR, mul_sum]
 
 lemma ev_add (b : R) (u v : Fin 35 → ℤ) : ev b (fun s => u s + v s) = ev b u + ev b v := by
   simp [ev, add_mul, Finset.sum_add_distrib]
@@ -132,7 +138,7 @@ lemma one_le_pow_Bb : 1 ≤ Bb ^ 35 := Nat.one_le_pow _ _ (by have := two_le_Bb;
 lemma Mm_add_one : Mm + 1 = Bb ^ 35 := by
   unfold Mm; have := one_le_pow_Bb; omega
 
-lemma Jj_eq : Jj = ∑ k ∈ Finset.range 35, Bb ^ k := by
+lemma Jj_eq : Jj = ∑ k ∈ range 35, Bb ^ k := by
   rw [Nat.geomSum_eq two_le_Bb]; rfl
 
 lemma Mm_int : (Mm : ℤ) = ((Bb : ℤ) - 1) * ∑ s : Fin 35, (Bb : ℤ) ^ (s : ℕ) := by
@@ -165,11 +171,11 @@ lemma digit (c : Fin 35 → ℤ) (h0 : ∀ s, 0 ≤ c s) (h1 : ∀ s, c s ≤ (B
   set S : ℤ := ∑ s : Fin 35, c s * (Bb : ℤ) ^ (s : ℕ) with hS
   have hev : ev bZ c = ((S : ℤ) : ZMod Mm) := by
     rw [hS]; push_cast [ev]; rfl
-  have hS0 : 0 ≤ S := Finset.sum_nonneg fun s _ => mul_nonneg (h0 s) (by positivity)
+  have hS0 : 0 ≤ S := sum_nonneg fun s _ => mul_nonneg (h0 s) (by positivity)
   have hSM : S < Mm := by
     have : (Mm : ℤ) - S = ∑ s : Fin 35, ((Bb : ℤ) - 1 - c s) * (Bb : ℤ) ^ (s : ℕ) := by
-      rw [Mm_int, hS, Finset.mul_sum, ← Finset.sum_sub_distrib]
-      refine Finset.sum_congr rfl fun s _ => ?_
+      rw [Mm_int, hS, mul_sum, ← sum_sub_distrib]
+      refine sum_congr rfl fun s _ => ?_
       ring
     have hpos : 0 < ∑ s : Fin 35, ((Bb : ℤ) - 1 - c s) * (Bb : ℤ) ^ (s : ℕ) := by
       apply Finset.sum_pos _ Finset.univ_nonempty
@@ -179,14 +185,14 @@ lemma digit (c : Fin 35 → ℤ) (h0 : ∀ s, 0 ≤ c s) (h1 : ∀ s, c s ≤ (B
       exact mul_pos (by linarith) hb
     linarith
   have hmod : ((N : ℤ)) % (Mm : ℤ) = S := by
-    have : ((N : ℤ) : ZMod Mm) = ((S : ℤ) : ZMod Mm) := by rw [Int.cast_natCast, hN, hev]
+    have : ((N : ℤ) : ZMod Mm) = ((S : ℤ) : ZMod Mm) := by rw [cast_natCast, hN, hev]
     rw [ZMod.intCast_eq_intCast_iff'] at this
     rw [this]; exact Int.emod_eq_of_lt hS0 hSM
   have hsplit : S = c 0 + (Bb : ℤ) * ∑ i : Fin 34, c i.succ * (Bb : ℤ) ^ (i : ℕ) := by
-    rw [hS, Fin.sum_univ_succ, Finset.mul_sum]
+    rw [hS, Fin.sum_univ_succ, mul_sum]
     simp only [Fin.val_zero, pow_zero, mul_one, Fin.val_succ, pow_succ]
     congr 1
-    refine Finset.sum_congr rfl fun i _ => ?_
+    refine sum_congr rfl fun i _ => ?_
     ring
   push_cast
   rw [hmod, hsplit, Int.add_mul_emod_self_left]
@@ -217,7 +223,7 @@ lemma sum_split_sym {M : Type*} [AddCommMonoid M] (y : Fin 35 → M) (hy : ∀ j
   simp only [Fin.cast_val_eq_self, Nat.cast_zero] at this
   rw [this]
   congr 1
-  refine Finset.sum_congr rfl fun t _ => ?_
+  refine sum_congr rfl fun t _ => ?_
   rw [pos_neg t, hy]
 
 lemma Yof_eq (x : Fin 35 → ℤ) (hx : Good x) :
@@ -226,20 +232,20 @@ lemma Yof_eq (x : Fin 35 → ℤ) (hx : Good x) :
   have := sum_split_sym (yN x) hy (fun k a => a * Bb ^ k)
   rw [this, Yof]
   simp only [yN, hx.2.2, if_true, pow_zero, mul_one]
-  refine congrArg (1 + ·) (Finset.sum_congr rfl fun t _ => ?_)
+  refine congrArg (1 + ·) (sum_congr rfl fun t _ => ?_)
   by_cases h : x ((pos t : ℕ) : Fin 35) = 1 <;> simp [fOf, h]
 
 lemma wtOf_eq (x : Fin 35 → ℤ) (hx : Good x) :
     wtOf (fOf x) = ∑ j : Fin 35, yN x j := by
   have hy : ∀ j, yN x (-j) = yN x j := fun j => by simp [yN, hx.2.1 j]
   have := sum_split_sym (yN x) hy (fun _ a => a)
-  rw [this, wtOf, Finset.card_filter, Finset.mul_sum]
+  rw [this, wtOf, card_filter, mul_sum]
   simp only [yN, hx.2.2, if_true]
-  refine congrArg (1 + ·) (Finset.sum_congr rfl fun t _ => ?_)
+  refine congrArg (1 + ·) (sum_congr rfl fun t _ => ?_)
   by_cases h : x ((pos t : ℕ) : Fin 35) = 1 <;> simp [fOf, h]
 
 lemma wtOf_le (f : Fin 17 → Bool) : wtOf f ≤ 35 := by
-  have := Finset.card_le_univ (Finset.univ.filter fun t => f t = true)
+  have := Finset.card_le_univ (univ.filter fun t => f t = true)
   simp only [Fintype.card_fin] at this
   unfold wtOf; omega
 
@@ -252,8 +258,8 @@ lemma Yof_cast (x : Fin 35 → ℤ) (hx : Good x) :
 
 lemma ev_x (x : Fin 35 → ℤ) (hx : Good x) :
     ev bZ x = 2 * (Yof (fOf x) : ZMod Mm) - JR bZ := by
-  rw [Yof_cast x hx, ev, ev, JR, Finset.mul_sum, ← Finset.sum_sub_distrib]
-  refine Finset.sum_congr rfl fun j _ => ?_
+  rw [Yof_cast x hx, ev, ev, JR, mul_sum, ← sum_sub_distrib]
+  refine sum_congr rfl fun j _ => ?_
   rw [x_eq_y x hx j]; push_cast; ring
 
 lemma Y_JR (x : Fin 35 → ℤ) (hx : Good x) :
@@ -264,7 +270,7 @@ lemma Y_JR (x : Fin 35 → ℤ) (hx : Good x) :
 lemma keyF_eq (x : Fin 35 → ℤ) (hx : Good x) :
     (keyF (fOf x) : ZMod Mm) = ev bZ (conv x x) + 140 * JR bZ := by
   have hw := wtOf_le (fOf x)
-  rw [keyF, keyOf, ZMod.natCast_mod, Nat.cast_add, Nat.cast_mul, Nat.cast_mul, Nat.cast_mul,
+  rw [keyF, keyOf, ZMod.natCast_mod, cast_add, cast_mul, cast_mul, cast_mul,
     Nat.cast_sub (by omega), Jj_cast, ev_conv bZ hbZ, ev_x x hx]
   push_cast
   linear_combination (4 : ZMod Mm) * Y_JR x hx - JR_mul_JR bZ hbZ
@@ -285,14 +291,14 @@ lemma conv_sym (u v : Fin 35 → ℤ) (hu : ∀ j, u (-j) = u j) (hv : ∀ j, v 
     (s : Fin 35) : conv u v (-s) = conv u v s := by
   unfold conv
   rw [← Fintype.sum_equiv (Equiv.neg (Fin 35)) _ _ (fun _ => rfl)]
-  refine Finset.sum_congr rfl fun j _ => ?_
+  refine sum_congr rfl fun j _ => ?_
   simp only [Equiv.neg_apply]
   rw [show -s - -j = -(s - j) by abel, hu, hv]
 
 lemma conv_zero_sym (u : Fin 35 → ℤ) (hu : ∀ j, u (-j) = u j) :
     conv u u 0 = ∑ j, u j ^ 2 := by
   unfold conv
-  refine Finset.sum_congr rfl fun j _ => ?_
+  refine sum_congr rfl fun j _ => ?_
   rw [zero_sub, hu, sq]
 
 lemma Bb_int_ge : (2 : ℤ) ^ 41 ≤ (Bb : ℤ) := by exact_mod_cast Bb_ge
@@ -301,7 +307,7 @@ lemma hh_int : (hh : ℤ) = 2 ^ 39 := by unfold hh; push_cast
 lemma Wres_cast (w : Fin 35 → ℤ) : (Wres w : ZMod Mm) = ev bZ w := by
   unfold Wres
   have hM : (0 : ℤ) < (Mm : ℤ) := by exact_mod_cast Mm_pos
-  rw [← Int.cast_natCast, Int.toNat_of_nonneg (Int.emod_nonneg _ hM.ne'), ZMod.intCast_mod]
+  rw [← cast_natCast, Int.toNat_of_nonneg (Int.emod_nonneg _ hM.ne'), ZMod.intCast_mod]
   push_cast [ev]; rfl
 
 lemma x_abs (x : Fin 35 → ℤ) (hx : Good x) (j : Fin 35) : |x j| ≤ 1 := by
@@ -321,19 +327,19 @@ lemma q_eq (x : Fin 35 → ℤ) (hx : Good x) (w : Fin 35 → ℤ) (hws : ∀ j,
     rw [← sq_abs]; exact pow_le_pow_left₀ (abs_nonneg _) hS 2
   set K : ℤ := 140 * (∑ j, w j) ^ 2 + 2 ^ 39 with hK
   have hd := digit (fun s => conv u u s + K)
-    (fun s => by have := abs_le.mp (huub s); have : 0 ≤ (∑ j, w j) ^ 2 := sq_nonneg _; linarith)
-    (fun s => by have := abs_le.mp (huub s); have := Bb_int_ge; linarith)
+    (fun s => by have := abs_le.1 (huub s); have : 0 ≤ (∑ j, w j) ^ 2 := sq_nonneg _; linarith)
+    (fun s => by have := abs_le.1 (huub s); have := Bb_int_ge; linarith)
     (Wsq w * keyF (fOf x) + Hh) (by
       have e1 : ev bZ (fun s => conv u u s + K) = ev bZ (conv u u) + (K : ZMod Mm) * JR bZ := by
         rw [show (fun s => conv u u s + K) = fun s => conv u u s + (fun _ => K) s from rfl,
           ev_add, ev_const]
       rw [e1, ev_conv bZ hbZ, hu, ev_conv bZ hbZ]
       unfold Wsq Hh
-      rw [Nat.cast_add, Nat.cast_mul, ZMod.natCast_mod, Nat.cast_mul, Wres_cast, keyF_eq x hx,
-        ev_conv bZ hbZ, Nat.cast_mul, Jj_cast, hK]
+      rw [cast_add, cast_mul, ZMod.natCast_mod, cast_mul, Wres_cast, keyF_eq x hx,
+        ev_conv bZ hbZ, cast_mul, Jj_cast, hK]
       have hwJ := ev_mul_JR bZ hbZ w
       have hhz : (hh : ZMod Mm) = ((2 ^ 39 : ℤ) : ZMod Mm) := by
-        rw [← Int.cast_natCast, hh_int]
+        rw [← cast_natCast, hh_int]
       rw [hhz]
       push_cast at hwJ ⊢
       linear_combination (140 * (ev bZ w + ∑ j, (w j : ZMod Mm))) * hwJ)
@@ -342,11 +348,11 @@ lemma q_eq (x : Fin 35 → ℤ) (hx : Good x) (w : Fin 35 → ℤ) (hws : ∀ j,
 
 lemma cOf_int (w : Fin 35 → ℤ) : ((cOf w : ℕ) : ℤ) = 140 * (∑ j, w j) ^ 2 + 2 ^ 39 := by
   unfold cOf
-  rw [Nat.cast_add, Int.toNat_of_nonneg (by positivity), hh_int]
+  rw [cast_add, Int.toNat_of_nonneg (by positivity), hh_int]
 
 lemma nOf_int (w : Fin 35 → ℤ) : ((nOf w : ℕ) : ℤ) = ∑ j, w j ^ 2 := by
   unfold nOf
-  rw [Int.toNat_of_nonneg (Finset.sum_nonneg fun j _ => sq_nonneg _)]
+  rw [Int.toNat_of_nonneg (sum_nonneg fun j _ => sq_nonneg _)]
 
 lemma digit_unique (c c' : Fin 35 → ℤ) (h0 : ∀ s, 0 ≤ c s) (h1 : ∀ s, c s ≤ (Bb : ℤ) - 2)
     (h0' : ∀ s, 0 ≤ c' s) (h1' : ∀ s, c' s ≤ (Bb : ℤ) - 2) (h : ev bZ c = ev bZ c') :
@@ -354,8 +360,8 @@ lemma digit_unique (c c' : Fin 35 → ℤ) (h0 : ∀ s, 0 ≤ c s) (h1 : ∀ s, 
   set N : ℕ := (∑ s : Fin 35, c s * (Bb : ℤ) ^ (s : ℕ)).toNat
   have hN : (N : ZMod Mm) = ev bZ c := by
     have hnn : 0 ≤ ∑ s : Fin 35, c s * (Bb : ℤ) ^ (s : ℕ) :=
-      Finset.sum_nonneg fun s _ => mul_nonneg (h0 s) (by positivity)
-    rw [← Int.cast_natCast, Int.toNat_of_nonneg hnn]
+      sum_nonneg fun s _ => mul_nonneg (h0 s) (by positivity)
+    rw [← cast_natCast, Int.toNat_of_nonneg hnn]
     push_cast [ev]; rfl
   rw [← digit c h0 h1 N hN, digit c' h0' h1' N (hN.trans h)]
 
@@ -381,15 +387,15 @@ lemma sum_id (x1 x2 x3 x4 : Fin 35 → ℤ) (g1 : Good x1) (g2 : Good x2) (g3 : 
       + conv (conv w x3) (conv w x3) s + conv (conv w x4) (conv w x4) s) + 2 ^ 39)
     (fun s => 140 * conv w w s + 2 ^ 39)
     (fun s => by
-      have := abs_le.mp (huub x1 g1 s); have := abs_le.mp (huub x2 g2 s)
-      have := abs_le.mp (huub x3 g3 s); have := abs_le.mp (huub x4 g4 s)
+      have := abs_le.1 (huub x1 g1 s); have := abs_le.1 (huub x2 g2 s)
+      have := abs_le.1 (huub x3 g3 s); have := abs_le.1 (huub x4 g4 s)
       linarith)
     (fun s => by
-      have := abs_le.mp (huub x1 g1 s); have := abs_le.mp (huub x2 g2 s)
-      have := abs_le.mp (huub x3 g3 s); have := abs_le.mp (huub x4 g4 s)
+      have := abs_le.1 (huub x1 g1 s); have := abs_le.1 (huub x2 g2 s)
+      have := abs_le.1 (huub x3 g3 s); have := abs_le.1 (huub x4 g4 s)
       linarith)
-    (fun s => by have := abs_le.mp (hwwb s); linarith)
-    (fun s => by have := abs_le.mp (hwwb s); linarith)
+    (fun s => by have := abs_le.1 (hwwb s); linarith)
+    (fun s => by have := abs_le.1 (hwwb s); linarith)
     (by
       have hx : ev bZ (conv x1 x1) + ev bZ (conv x2 x2) + ev bZ (conv x3 x3)
           + ev bZ (conv x4 x4) = 140 := by
@@ -405,7 +411,7 @@ lemma sum_id (x1 x2 x3 x4 : Fin 35 → ℤ) (g1 : Good x1) (g2 : Good x2) (g3 : 
           = fun s => (fun s => 140 * conv w w s) s + (fun _ => (2 : ℤ) ^ 39) s from rfl,
         ev_add, ev_add4, ev_add, ev_const]
       have e140 : ev bZ (fun s => 140 * conv w w s) = 140 * ev bZ (conv w w) := by
-        simp [ev, Finset.mul_sum, mul_assoc]
+        simp [ev, mul_sum, mul_assoc]
       simp only [e140, ev_conv bZ hbZ] at hx ⊢
       linear_combination (ev bZ w * ev bZ w) * hx)
   rw [conv_zero_sym _ (conv_sym w x1 hws g1.2.1), conv_zero_sym _ (conv_sym w x2 hws g2.2.1),
@@ -417,14 +423,14 @@ lemma extract (A : SqMatrix 35) (hA : IsWilliamsonMatrix A) :
     ∃ x, Good x ∧ ∀ s, (A * A) s 0 = conv x x s := by
   obtain ⟨hpm, hsym, v, rfl⟩ := hA
   have hv : ∀ j, v j = 1 ∨ v j = -1 := fun j => by
-    have := hpm j 0; simpa [Matrix.circulant_apply] using this
+    have := hpm j 0; simpa [circulant_apply] using this
   have hvs : ∀ j, v (-j) = v j := fun j => by
-    have := hsym.apply j 0; simpa [Matrix.circulant_apply] using this
+    have := hsym.apply j 0; simpa [circulant_apply] using this
   have hv0 : v 0 * v 0 = 1 := by rcases hv 0 with h | h <;> simp [h]
   refine ⟨fun j => v 0 * v j, ⟨fun j => ?_, fun j => by simp [hvs], hv0⟩, fun s => ?_⟩
   · rcases hv 0 with h | h <;> rcases hv j with h' | h' <;> simp [h, h']
-  · simp only [Matrix.mul_apply, Matrix.circulant_apply, sub_zero, conv]
-    refine Finset.sum_congr rfl fun j _ => ?_
+  · simp only [Matrix.mul_apply, circulant_apply, sub_zero, conv]
+    refine sum_congr rfl fun j _ => ?_
     linear_combination (-(v (s - j) * v j)) * hv0
 
 /-- THE BRIDGE (to be proved): Williamson matrices of order 35 give four bit-vectors whose keys sum
@@ -450,7 +456,7 @@ theorem bridge (h : HasWilliamson 35) :
     rw [this]; split_ifs <;> norm_num
   refine ⟨fOf x1, fOf x2, fOf x3, fOf x4, ?_, ?_⟩
   · unfold Tkey
-    apply (ZMod.natCast_eq_natCast_iff' _ _ _).mp
+    apply (ZMod.natCast_eq_natCast_iff' _ _ _).1
     have hx : ev bZ (conv x1 x1) + ev bZ (conv x2 x2) + ev bZ (conv x3 x3)
         + ev bZ (conv x4 x4) = 140 := by
       rw [← ev_add4, show (fun s => conv x1 x1 s + conv x2 x2 s + conv x3 x3 s
@@ -467,10 +473,10 @@ theorem bridge (h : HasWilliamson 35) :
     have hc := cOf_int w
     have hn := nOf_int w
     have hs := sum_id x1 x2 x3 x4 g1 g2 g3 g4 hsum w hws hwb
-    have p1 : 0 ≤ ∑ j, conv w x1 j ^ 2 := Finset.sum_nonneg fun j _ => sq_nonneg _
-    have p2 : 0 ≤ ∑ j, conv w x2 j ^ 2 := Finset.sum_nonneg fun j _ => sq_nonneg _
-    have p3 : 0 ≤ ∑ j, conv w x3 j ^ 2 := Finset.sum_nonneg fun j _ => sq_nonneg _
-    have p4 : 0 ≤ ∑ j, conv w x4 j ^ 2 := Finset.sum_nonneg fun j _ => sq_nonneg _
+    have p1 : 0 ≤ ∑ j, conv w x1 j ^ 2 := sum_nonneg fun j _ => sq_nonneg _
+    have p2 : 0 ≤ ∑ j, conv w x2 j ^ 2 := sum_nonneg fun j _ => sq_nonneg _
+    have p3 : 0 ≤ ∑ j, conv w x3 j ^ 2 := sum_nonneg fun j _ => sq_nonneg _
+    have p4 : 0 ≤ ∑ j, conv w x4 j ^ 2 := sum_nonneg fun j _ => sq_nonneg _
     refine ⟨?_, ?_, ?_, ?_, ?_⟩
     · have : ((cOf w : ℕ) : ℤ) ≤ ((qOf (Wsq w) (keyF (fOf x1)) : ℕ) : ℤ) := by linarith
       exact_mod_cast this
@@ -490,10 +496,10 @@ lemma ev_one (u : Fin 35 → ℤ) : ev (1 : ℤ) u = ∑ j, u j := by simp [ev]
 lemma rowsum (x : Fin 35 → ℤ) (hx : Good x) : ∑ j, x j = 2 * (wtOf (fOf x) : ℤ) - 35 := by
   rw [wtOf_eq x hx]
   push_cast
-  rw [Finset.mul_sum]
+  rw [mul_sum]
   have : ∑ j : Fin 35, x j = ∑ j : Fin 35, (2 * (yN x j : ℤ) - 1) :=
-    Finset.sum_congr rfl fun j _ => x_eq_y x hx j
-  rw [this, Finset.sum_sub_distrib]
+    sum_congr rfl fun j _ => x_eq_y x hx j
+  rw [this, sum_sub_distrib]
   simp
 
 lemma rowsum_sq (x1 x2 x3 x4 : Fin 35 → ℤ)
@@ -513,7 +519,7 @@ lemma sol_of_good (x1 x2 x3 x4 : Fin 35 → ℤ) (g1 : Good x1) (g2 : Good x2) (
     Sol (fOf x1) (fOf x2) (fOf x3) (fOf x4) := by
   refine ⟨?_, ?_, ?_⟩
   · unfold Tkey
-    apply (ZMod.natCast_eq_natCast_iff' _ _ _).mp
+    apply (ZMod.natCast_eq_natCast_iff' _ _ _).1
     have hx : ev bZ (conv x1 x1) + ev bZ (conv x2 x2) + ev bZ (conv x3 x3)
         + ev bZ (conv x4 x4) = 140 := by
       rw [← ev_add4, show (fun s => conv x1 x1 s + conv x2 x2 s + conv x3 x3 s
@@ -532,10 +538,10 @@ lemma sol_of_good (x1 x2 x3 x4 : Fin 35 → ℤ) (g1 : Good x1) (g2 : Good x2) (
     have hc := cOf_int w
     have hn := nOf_int w
     have hs := sum_id x1 x2 x3 x4 g1 g2 g3 g4 hsum w hws hwb
-    have p1 : 0 ≤ ∑ j, conv w x1 j ^ 2 := Finset.sum_nonneg fun j _ => sq_nonneg _
-    have p2 : 0 ≤ ∑ j, conv w x2 j ^ 2 := Finset.sum_nonneg fun j _ => sq_nonneg _
-    have p3 : 0 ≤ ∑ j, conv w x3 j ^ 2 := Finset.sum_nonneg fun j _ => sq_nonneg _
-    have p4 : 0 ≤ ∑ j, conv w x4 j ^ 2 := Finset.sum_nonneg fun j _ => sq_nonneg _
+    have p1 : 0 ≤ ∑ j, conv w x1 j ^ 2 := sum_nonneg fun j _ => sq_nonneg _
+    have p2 : 0 ≤ ∑ j, conv w x2 j ^ 2 := sum_nonneg fun j _ => sq_nonneg _
+    have p3 : 0 ≤ ∑ j, conv w x3 j ^ 2 := sum_nonneg fun j _ => sq_nonneg _
+    have p4 : 0 ≤ ∑ j, conv w x4 j ^ 2 := sum_nonneg fun j _ => sq_nonneg _
     refine ⟨?_, ?_, ?_, ?_, ?_⟩
     · have : ((cOf w : ℕ) : ℤ) ≤ ((qOf (Wsq w) (keyF (fOf x1)) : ℕ) : ℤ) := by linarith
       exact_mod_cast this
@@ -634,8 +640,8 @@ def Tr.force {α β : Type} (t : Tr α) (f : Tr α → β) : β :=
 def Tr.ins {α : Type} (k : ℕ) (v : α) : Tr α → Tr α
   | .leaf => .node .leaf k [v] .leaf
   | .node l k' vs r =>
-      cond (Nat.blt k k') (Tr.force (Tr.ins k v l) fun l' => .node l' k' vs r)
-        (cond (Nat.blt k' k) (Tr.force (Tr.ins k v r) fun r' => .node l k' vs r') (.node l k' (v :: vs) r))
+      cond (blt k k') (Tr.force (Tr.ins k v l) fun l' => .node l' k' vs r)
+        (cond (blt k' k) (Tr.force (Tr.ins k v r) fun r' => .node l k' vs r') (.node l k' (v :: vs) r))
 
 /-- Insert `(key x, val x)` for every `x` in the list, forcing the tree after each step. -/
 def Tr.insAll {α β : Type} (key : β → ℕ) (val : β → α) : List β → Tr α → Tr α
@@ -644,7 +650,7 @@ def Tr.insAll {α β : Type} (key : β → ℕ) (val : β → α) : List β → 
 
 def Tr.find {α : Type} (k : ℕ) : Tr α → List α
   | .leaf => []
-  | .node l k' vs r => cond (Nat.blt k k') (Tr.find k l) (cond (Nat.blt k' k) (Tr.find k r) vs)
+  | .node l k' vs r => cond (blt k k') (Tr.find k l) (cond (blt k' k) (Tr.find k r) vs)
 
 def Tr.toList {α : Type} : Tr α → List (ℕ × List α)
   | .leaf => []
@@ -656,19 +662,19 @@ def groupP (l : List (ℕ × ℕ)) : List (ℕ × List ℕ) :=
 
 /-- Bits at the residues `b % m`, `b ∈ B`. -/
 def maskOf1 (m : ℕ) (B : List ℕ) : ℕ :=
-  B.foldl (fun acc b => Nat.lor acc (Nat.shiftLeft 1 (Nat.mod b m))) 0
+  B.foldl (fun acc b => lor acc (shiftLeft 1 (Nat.mod b m))) 0
 
 /-- Bits at `a % m + b % m` (no reduction), given the mask `mb = maskOf1 m B`. -/
 def maskSum (m : ℕ) (A : List ℕ) (mb : ℕ) : ℕ :=
-  A.foldl (fun acc a => Nat.lor acc (Nat.shiftLeft mb (Nat.mod a m))) 0
+  A.foldl (fun acc a => lor acc (shiftLeft mb (Nat.mod a m))) 0
 
 /-- Bits at `m - d % m`, `d ∈ D`. -/
 def maskNeg (m : ℕ) (D : List ℕ) : ℕ :=
-  D.foldl (fun acc d => Nat.lor acc (Nat.shiftLeft 1 (Nat.sub m (Nat.mod d m)))) 0
+  D.foldl (fun acc d => lor acc (shiftLeft 1 (Nat.sub m (Nat.mod d m)))) 0
 
 /-- Copies of a mask shifted by `-m, 0, m, 2m`. -/
 def spread (m x : ℕ) : ℕ :=
-  Nat.lor (Nat.lor x (Nat.shiftLeft x m)) (Nat.lor (Nat.shiftLeft x (Nat.mul 2 m)) (Nat.shiftRight x m))
+  lor (lor x (shiftLeft x m)) (lor (shiftLeft x (Nat.mul 2 m)) (shiftRight x m))
 
 /-- The spread mask of all residue sums `a % m + b % m`. -/
 def mabOf (m : ℕ) (A B : List ℕ) : ℕ := spread m (maskSum m A (maskOf1 m B))
@@ -678,15 +684,15 @@ def offC (T m c : ℕ) : ℕ := Nat.sub (Nat.add (Nat.mod T m) m) (Nat.mod c m)
 
 /-- Some `d ∈ D` (through its mask `md`) may complete `c` to a solution modulo `m`. -/
 def hitC (T m mab md c : ℕ) : Bool :=
-  !(Nat.beq (Nat.land mab (Nat.shiftLeft md (offC T m c))) 0)
+  !(beq (land mab (shiftLeft md (offC T m c))) 0)
 
 /-- The pair `(c, d)` may complete to a solution modulo `m`. -/
 def hitD (T m mab c d : ℕ) : Bool :=
-  Nat.beq (Nat.land (Nat.shiftRight mab (Nat.add (offC T m c) (Nat.sub m (Nat.mod d m)))) 1) 1
+  beq (land (shiftRight mab (Nat.add (offC T m c) (Nat.sub m (Nat.mod d m)))) 1) 1
 
 /-- No `a ∈ A`, `b ∈ B` with `(a + b + s) % M = T`. -/
 def exactNone (M T : ℕ) (A B : List ℕ) (s : ℕ) : Bool :=
-  A.all fun a => B.all fun b => !(Nat.beq (Nat.mod (Nat.add (Nat.add a b) s) M) T)
+  A.all fun a => B.all fun b => !(beq (Nat.mod (Nat.add (Nat.add a b) s) M) T)
 
 /-- Exclusion of `(a + b + c + d) % M = T` over four lists. Residues modulo `m1` and `m2` are used
 as filters through bit masks; an exact scan is done only when both filters hit. -/
@@ -731,17 +737,17 @@ def labIns (m7 : ℕ) (Ld : List (ℕ × ℕ)) : List (ℕ × ℕ) → Tr (ℕ �
   | [], t => t
   | c :: cs, t =>
       Tr.force (Tr.insAll (fun d => Nat.mod (Nat.add c.2 d.2) m7) (fun d => (c.1, d.1))
-          (Ld.filter fun d => Nat.ble c.1 d.1) t)
+          (Ld.filter fun d => ble c.1 d.1) t)
         fun t' => labIns m7 Ld cs t'
 
 /-- Every quadruple `a ∈ La, b ∈ Lb, c ∈ Lc, d ∈ Ld` of labelled keys `(label, key)` with sorted
 labels whose keys sum to `T7` mod `m7` has a label quadruple accepted by `ok`. -/
 def cover4 (m7 T7 : ℕ) (ok : ℕ × ℕ × ℕ × ℕ → Bool) (La Lb Lc Ld : List (ℕ × ℕ)) : Bool :=
   La.all fun a => Lb.all fun b =>
-    cond (Nat.ble a.1 b.1)
+    cond (ble a.1 b.1)
       ((Tr.find (Nat.mod (Nat.sub (Nat.add (Nat.mod T7 m7) m7) (Nat.mod (Nat.add a.2 b.2) m7)) m7)
           (labIns m7 Ld Lc Tr.leaf)).all fun cd =>
-        cond (Nat.ble b.1 cd.1) (ok (a.1, b.1, cd.1, cd.2)) true)
+        cond (ble b.1 cd.1) (ok (a.1, b.1, cd.1, cd.2)) true)
       true
 
 /-- Survivor mask: bit `j` is set iff the `j`-th element passes `ok`. -/
@@ -752,26 +758,26 @@ def maskOf (ok : ℕ → Bool) : List ℕ → ℕ
 /-- The elements selected by a mask. -/
 def survOf : ℕ → List ℕ → List ℕ
   | _, [] => []
-  | m, y :: ys => cond (Nat.beq (Nat.mod m 2) 1) (y :: survOf (Nat.div m 2) ys) (survOf (Nat.div m 2) ys)
+  | m, y :: ys => cond (beq (Nat.mod m 2) 1) (y :: survOf (Nat.div m 2) ys) (survOf (Nat.div m 2) ys)
 
 /-! ### Helper lemmas -/
 
 lemma force_eq {α β : Type} (t : Tr α) (f : Tr α → β) : Tr.force t f = f t := by
   cases t <;> rfl
 
-lemma blt_iff (a b : ℕ) : Nat.blt a b = true ↔ a < b := by
+lemma blt_iff (a b : ℕ) : blt a b = true ↔ a < b := by
   simp [Nat.blt_eq]
 
-lemma blt_false_iff (a b : ℕ) : Nat.blt a b = false ↔ ¬ a < b := by
+lemma blt_false_iff (a b : ℕ) : blt a b = false ↔ ¬ a < b := by
   rw [← Bool.not_eq_true, blt_iff]
 
-lemma ble_iff (a b : ℕ) : Nat.ble a b = true ↔ a ≤ b := by
-  simp [Nat.ble_eq]
+lemma ble_iff (a b : ℕ) : ble a b = true ↔ a ≤ b := by
+  simp [ble_eq]
 
-lemma beq_iff (a b : ℕ) : Nat.beq a b = true ↔ a = b := by
+lemma beq_iff (a b : ℕ) : beq a b = true ↔ a = b := by
   simp [Nat.beq_eq]
 
-lemma blt_self (k : ℕ) : Nat.blt k k = false := by
+lemma blt_self (k : ℕ) : blt k k = false := by
   rw [blt_false_iff]; omega
 
 lemma find_ins_self {α : Type} (k : ℕ) (v : α) (t : Tr α) : v ∈ Tr.find k (Tr.ins k v t) := by
@@ -779,12 +785,12 @@ lemma find_ins_self {α : Type} (k : ℕ) (v : α) (t : Tr α) : v ∈ Tr.find k
   | leaf => simp [Tr.ins, Tr.find, blt_self]
   | node l k' vs r ihl ihr =>
     rw [Tr.ins]
-    cases h1 : Nat.blt k k' with
+    cases h1 : blt k k' with
     | true =>
       simp only [cond_true, force_eq]
       simp only [Tr.find, h1, cond_true]; exact ihl
     | false =>
-      cases h2 : Nat.blt k' k with
+      cases h2 : blt k' k with
       | true =>
         simp only [cond_true, cond_false, force_eq]
         simp only [Tr.find, h1, h2, cond_true, cond_false]; exact ihr
@@ -799,33 +805,33 @@ lemma find_ins_mono {α : Type} (k k' : ℕ) (v x : α) (t : Tr α) (hx : x ∈ 
   | node l k0 vs r ihl ihr =>
     rw [Tr.ins]
     simp only [Tr.find] at hx
-    cases h1 : Nat.blt k' k0 with
+    cases h1 : blt k' k0 with
     | true =>
       simp only [cond_true, force_eq]
       simp only [Tr.find]
-      cases h3 : Nat.blt k k0 with
+      cases h3 : blt k k0 with
       | true => rw [h3] at hx; simp only [cond_true] at hx ⊢; exact ihl hx
       | false => rw [h3] at hx; simpa only [cond_false] using hx
     | false =>
-      cases h2 : Nat.blt k0 k' with
+      cases h2 : blt k0 k' with
       | true =>
         simp only [cond_true, cond_false, force_eq]
         simp only [Tr.find]
-        cases h3 : Nat.blt k k0 with
+        cases h3 : blt k k0 with
         | true => rw [h3] at hx; simpa only [cond_true] using hx
         | false =>
           rw [h3] at hx; simp only [cond_false] at hx ⊢
-          cases h4 : Nat.blt k0 k with
+          cases h4 : blt k0 k with
           | true => rw [h4] at hx; simp only [cond_true] at hx ⊢; exact ihr hx
           | false => rw [h4] at hx; simpa only [cond_false] using hx
       | false =>
         simp only [cond_false]
         simp only [Tr.find]
-        cases h3 : Nat.blt k k0 with
+        cases h3 : blt k k0 with
         | true => rw [h3] at hx; simpa only [cond_true] using hx
         | false =>
           rw [h3] at hx; simp only [cond_false] at hx ⊢
-          cases h4 : Nat.blt k0 k with
+          cases h4 : blt k0 k with
           | true => rw [h4] at hx; simpa only [cond_true] using hx
           | false => rw [h4] at hx; simp only [cond_false] at hx ⊢; exact List.mem_cons_of_mem _ hx
 
@@ -852,14 +858,14 @@ lemma toList_of_find {α : Type} (k : ℕ) (x : α) (t : Tr α) (hx : x ∈ Tr.f
   | node l k0 vs r ihl ihr =>
     simp only [Tr.find] at hx
     simp only [Tr.toList, List.mem_append, List.mem_cons]
-    cases h1 : Nat.blt k k0 with
+    cases h1 : blt k k0 with
     | true =>
       rw [h1] at hx; simp only [cond_true] at hx
       obtain ⟨ws, h, h'⟩ := ihl hx
       exact ⟨ws, Or.inl h, h'⟩
     | false =>
       rw [h1] at hx; simp only [cond_false] at hx
-      cases h2 : Nat.blt k0 k with
+      cases h2 : blt k0 k with
       | true =>
         rw [h2] at hx; simp only [cond_true] at hx
         obtain ⟨ws, h, h'⟩ := ihr hx
@@ -918,7 +924,7 @@ lemma labIns_mem (m7 : ℕ) (Ld Lc : List (ℕ × ℕ)) (t : Tr (ℕ × ℕ)) (c
   | cons g Lc ih =>
     rw [labIns, force_eq]
     rcases List.mem_cons.1 hc with rfl | h
-    · have hdf : d ∈ Ld.filter (fun d => Nat.ble c.1 d.1) :=
+    · have hdf : d ∈ Ld.filter (fun d => ble c.1 d.1) :=
         List.mem_filter.2 ⟨hd, (ble_iff _ _).2 hcd⟩
       exact labIns_mono _ _ _ _ _ _ (find_insAll_mem (fun d => Nat.mod (Nat.add c.2 d.2) m7)
         (fun d => (c.1, d.1)) _ t d hdf)
@@ -926,26 +932,26 @@ lemma labIns_mem (m7 : ℕ) (Ld Lc : List (ℕ × ℕ)) (t : Tr (ℕ × ℕ)) (c
 
 lemma key_lemma (m t s r : ℕ) (hm : 0 < m) (ht : t % m = (s + r) % m) :
     (t % m + m - r % m) % m = s % m := by
-  have h1 := Nat.mod_lt r hm
+  have h1 := mod_lt r hm
   have e : (t % m + m - r % m) + r % m = t % m + m := by omega
-  have : Nat.ModEq m ((t % m + m - r % m) + r) (s + r) := by
-    have h2 : Nat.ModEq m ((t % m + m - r % m) + r) ((t % m + m - r % m) + r % m) :=
-      Nat.ModEq.add_left _ (Nat.mod_modEq r m).symm
+  have : ModEq m ((t % m + m - r % m) + r) (s + r) := by
+    have h2 : ModEq m ((t % m + m - r % m) + r) ((t % m + m - r % m) + r % m) :=
+      Nat.ModEq.add_left _ (mod_modEq r m).symm
     rw [e] at h2
     refine h2.trans ?_
-    unfold Nat.ModEq; rw [Nat.add_mod_right, Nat.mod_mod, ht]
+    unfold ModEq; rw [Nat.add_mod_right, Nat.mod_mod, ht]
   exact Nat.ModEq.add_right_cancel' r this
 
 /-! ### Bit masks -/
 
-lemma lor_eq (a b : ℕ) : Nat.lor a b = a ||| b := rfl
-lemma land_eq (a b : ℕ) : Nat.land a b = a &&& b := rfl
-lemma shl_eq (a b : ℕ) : Nat.shiftLeft a b = a <<< b := rfl
-lemma shr_eq (a b : ℕ) : Nat.shiftRight a b = a >>> b := rfl
+lemma lor_eq (a b : ℕ) : lor a b = a ||| b := rfl
+lemma land_eq (a b : ℕ) : land a b = a &&& b := rfl
+lemma shl_eq (a b : ℕ) : shiftLeft a b = a <<< b := rfl
+lemma shr_eq (a b : ℕ) : shiftRight a b = a >>> b := rfl
 
 lemma foldl_lor_testBit {β : Type} (g : β → ℕ) (l : List β) (acc i : ℕ)
     (h : acc.testBit i = true ∨ ∃ x ∈ l, (g x).testBit i = true) :
-    (l.foldl (fun acc x => Nat.lor acc (g x)) acc).testBit i = true := by
+    (l.foldl (fun acc x => lor acc (g x)) acc).testBit i = true := by
   induction l generalizing acc with
   | nil => simpa using h
   | cons y ys ih =>
@@ -957,45 +963,45 @@ lemma foldl_lor_testBit {β : Type} (g : β → ℕ) (l : List β) (acc i : ℕ)
       · left; simp [hxi]
       · right; exact ⟨x, hx', hxi⟩
 
-lemma one_shl_bit (n : ℕ) : (Nat.shiftLeft 1 n).testBit n = true := by
+lemma one_shl_bit (n : ℕ) : (shiftLeft 1 n).testBit n = true := by
   rw [shl_eq, Nat.one_shiftLeft, Nat.testBit_two_pow_self]
 
-lemma shl_bit (x s i : ℕ) (h : x.testBit i = true) : (Nat.shiftLeft x s).testBit (s + i) = true := by
+lemma shl_bit (x s i : ℕ) (h : x.testBit i = true) : (shiftLeft x s).testBit (s + i) = true := by
   rw [shl_eq, Nat.testBit_shiftLeft]; simp [h]
 
 lemma maskOf1_bit (m : ℕ) (B : List ℕ) (b : ℕ) (hb : b ∈ B) :
     (maskOf1 m B).testBit (b % m) = true := by
   unfold maskOf1
-  exact foldl_lor_testBit (fun b => Nat.shiftLeft 1 (Nat.mod b m)) B 0 _
+  exact foldl_lor_testBit (fun b => shiftLeft 1 (Nat.mod b m)) B 0 _
     (Or.inr ⟨b, hb, one_shl_bit _⟩)
 
 lemma maskSum_bit (m : ℕ) (A : List ℕ) (mb a i : ℕ) (ha : a ∈ A) (hi : mb.testBit i = true) :
     (maskSum m A mb).testBit (a % m + i) = true := by
   unfold maskSum
-  exact foldl_lor_testBit (fun a => Nat.shiftLeft mb (Nat.mod a m)) A 0 _
+  exact foldl_lor_testBit (fun a => shiftLeft mb (Nat.mod a m)) A 0 _
     (Or.inr ⟨a, ha, shl_bit _ _ _ hi⟩)
 
 lemma maskNeg_bit (m : ℕ) (D : List ℕ) (d : ℕ) (hd : d ∈ D) :
     (maskNeg m D).testBit (m - d % m) = true := by
   unfold maskNeg
-  exact foldl_lor_testBit (fun d => Nat.shiftLeft 1 (Nat.sub m (Nat.mod d m))) D 0 _
+  exact foldl_lor_testBit (fun d => shiftLeft 1 (Nat.sub m (Nat.mod d m))) D 0 _
     (Or.inr ⟨d, hd, one_shl_bit _⟩)
 
 lemma spread_bit (m x v u : ℕ) (hv : x.testBit v = true)
     (h : v = u ∨ v + m = u ∨ v + 2 * m = u ∨ v = u + m) : (spread m x).testBit u = true := by
   unfold spread
   simp only [lor_eq, shl_eq, shr_eq, Nat.testBit_lor, Nat.testBit_shiftLeft,
-    Nat.testBit_shiftRight, Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq]
+    Nat.testBit_shiftRight, or_eq_true, and_eq_true, decide_eq_true_eq]
   rcases h with rfl | rfl | rfl | rfl
   · left; left; exact hv
   · left; right; refine ⟨by omega, ?_⟩; simpa using hv
-  · right; left; refine ⟨by first | omega | simp [Nat.mul_eq], ?_⟩; simpa [Nat.mul_eq] using hv
+  · right; left; refine ⟨by first | omega | simp [mul_eq], ?_⟩; simpa [mul_eq] using hv
   · right; right; rw [Nat.add_comm]; exact hv
 
 lemma hitD_of (T m mab c d : ℕ) (h : mab.testBit (offC T m c + (m - d % m)) = true) :
     hitD T m mab c d = true := by
   unfold hitD
-  change Nat.beq (Nat.land (Nat.shiftRight mab (offC T m c + (m - d % m))) 1) 1 = true
+  change beq (land (shiftRight mab (offC T m c + (m - d % m))) 1) 1 = true
   rw [beq_iff, land_eq, shr_eq, Nat.and_one_is_mod, Nat.shiftRight_eq_div_pow]
   rw [Nat.testBit_eq_decide_div_mod_eq] at h
   simpa using h
@@ -1003,9 +1009,9 @@ lemma hitD_of (T m mab c d : ℕ) (h : mab.testBit (offC T m c + (m - d % m)) = 
 lemma hitC_of (T m mab md c u : ℕ) (hu : mab.testBit u = true) (hle : offC T m c ≤ u)
     (hmd : md.testBit (u - offC T m c) = true) : hitC T m mab md c = true := by
   unfold hitC
-  have hb : (Nat.land mab (Nat.shiftLeft md (offC T m c))).testBit u = true := by
+  have hb : (land mab (shiftLeft md (offC T m c))).testBit u = true := by
     rw [land_eq, shl_eq, Nat.testBit_land, Nat.testBit_shiftLeft]; simp [hu, hmd, hle]
-  cases h : Nat.beq (Nat.land mab (Nat.shiftLeft md (offC T m c))) 0 with
+  cases h : beq (land mab (shiftLeft md (offC T m c))) 0 with
   | false => rfl
   | true =>
     rw [beq_iff] at h
@@ -1015,15 +1021,15 @@ lemma hitC_of (T m mab md c u : ℕ) (hu : mab.testBit u = true) (hle : offC T m
 lemma hits (M T m : ℕ) (A B D : List ℕ) (a b c d : ℕ) (hm : m ∣ M) (pm : 0 < m)
     (ha : a ∈ A) (hb : b ∈ B) (hd : d ∈ D) (hs : (a + b + c + d) % M = T) :
     hitC T m (mabOf m A B) (maskNeg m D) c = true ∧ hitD T m (mabOf m A B) c d = true := by
-  have hra := Nat.mod_lt a pm
-  have hrb := Nat.mod_lt b pm
-  have hrc := Nat.mod_lt c pm
-  have hrd := Nat.mod_lt d pm
-  have htm := Nat.mod_lt T pm
+  have hra := mod_lt a pm
+  have hrb := mod_lt b pm
+  have hrc := mod_lt c pm
+  have hrd := mod_lt d pm
+  have htm := mod_lt T pm
   have hsum : (a % m + b % m + c % m + d % m) % m = T % m := by
     rw [← hs, Nat.mod_mod_of_dvd _ hm]
-    have := (((Nat.mod_modEq a m).add (Nat.mod_modEq b m)).add (Nat.mod_modEq c m)).add
-      (Nat.mod_modEq d m)
+    have := (((mod_modEq a m).add (mod_modEq b m)).add (mod_modEq c m)).add
+      (mod_modEq d m)
     exact this
   have hx : (maskSum m A (maskOf1 m B)).testBit (a % m + b % m) = true :=
     maskSum_bit m A _ a _ ha (maskOf1_bit m B b hb)
@@ -1052,17 +1058,17 @@ lemma subOK_sound (M T m1 m2 : ℕ) (A B C D : List ℕ) (h1 : m1 ∣ M) (h2 : m
   obtain ⟨hC1, hD1⟩ := hits M T m1 A B D a b c d h1 p1 ha hb hd hs
   obtain ⟨hC2, hD2⟩ := hits M T m2 A B D a b c d h2 p2 ha hb hd hs
   unfold subOK at h
-  rw [List.all_eq_true] at h
+  rw [all_eq_true] at h
   have hcC := h c hc
-  rw [hC1, hC2, Bool.and_true, cond_true, List.all_eq_true] at hcC
+  rw [hC1, hC2, Bool.and_true, cond_true, all_eq_true] at hcC
   have hdD := hcC d hd
   rw [hD1, hD2, Bool.and_true, cond_true] at hdD
   unfold exactNone at hdD
-  rw [List.all_eq_true] at hdD
+  rw [all_eq_true] at hdD
   have hab := hdD a ha
-  rw [List.all_eq_true] at hab
+  rw [all_eq_true] at hab
   have hab' := hab b hb
-  have e : Nat.beq (Nat.mod (Nat.add (Nat.add a b) (Nat.add c d)) M) T = true := by
+  have e : beq (Nat.mod (Nat.add (Nat.add a b) (Nat.add c d)) M) T = true := by
     rw [beq_iff]; rw [← hs]; show (a + b + (c + d)) % M = _; rw [Nat.add_assoc (a + b)]
   rw [e] at hab'
   exact absurd hab' (by decide)
@@ -1097,16 +1103,16 @@ theorem caseOK_sound (M T m5 m1 m2 : ℕ) (h5 : m5 ∣ M) (h1 : m1 ∣ M) (h2 : 
   obtain ⟨gc, hgc, hgc1, C, hC, hcC⟩ := cg_mem m5 S3 c hc
   obtain ⟨gd, hgd, hgd1, D, hD, hdD⟩ := cg_mem m5 S4 d hd
   unfold caseOK at h
-  rw [List.all_eq_true] at h
+  rw [all_eq_true] at h
   have h' := h gc hgc
-  rw [List.all_eq_true] at h'
+  rw [all_eq_true] at h'
   have h'' := h' gd hgd
-  rw [List.all_eq_true] at h''
+  rw [all_eq_true] at h''
   have e : (ga.1 + gb.1 + (gc.1 + gd.1)) % m5 = (a.2 + b.2 + c.2 + d.2) % m5 := by
     rw [hga1, hgb1, hgc1, hgd1]
-    have := ((Nat.mod_modEq a.2 m5).add (Nat.mod_modEq b.2 m5)).add
-      ((Nat.mod_modEq c.2 m5).add (Nat.mod_modEq d.2 m5))
-    unfold Nat.ModEq at this
+    have := ((mod_modEq a.2 m5).add (mod_modEq b.2 m5)).add
+      ((mod_modEq c.2 m5).add (mod_modEq d.2 m5))
+    unfold ModEq at this
     rw [this, ← Nat.add_assoc]
   have hT : T % m5 = (ga.1 + gb.1 + (gc.1 + gd.1)) % m5 := by
     rw [e, ← hs, Nat.mod_mod_of_dvd _ h5]
@@ -1115,7 +1121,7 @@ theorem caseOK_sound (M T m5 m1 m2 : ℕ) (h5 : m5 ∣ M) (h1 : m1 ∣ M) (h2 : 
     key_lemma m5 T (ga.1 + gb.1) (gc.1 + gd.1) p5 hT
   rw [hkey] at h''
   have h3 := h'' _ (pairIns_mem m5 (cg m5 S2) (cg m5 S1) Tr.leaf ga gb hga hgb)
-  simp only [List.all_eq_true] at h3
+  simp only [all_eq_true] at h3
   exact subOK_sound M T m1 m2 A B C D h1 h2 p1 p2 (h3 A hA B hB C hC D hD)
     a.2 b.2 c.2 d.2 haA hbB hcC hdD hs
 
@@ -1126,19 +1132,19 @@ theorem cover4_sound (m7 T7 : ℕ) (p7 : 0 < m7) (ok : ℕ × ℕ × ℕ × ℕ 
     (hs : (a.2 + b.2 + c.2 + d.2) % m7 = T7 % m7) :
     ok (a.1, b.1, c.1, d.1) = true := by
   unfold cover4 at h
-  rw [List.all_eq_true] at h
+  rw [all_eq_true] at h
   have h1 := h a ha
-  rw [List.all_eq_true] at h1
+  rw [all_eq_true] at h1
   have h2 := h1 b hb
-  have hab' : Nat.ble a.1 b.1 = true := (ble_iff _ _).2 hab
-  rw [hab', cond_true, List.all_eq_true] at h2
+  have hab' : ble a.1 b.1 = true := (ble_iff _ _).2 hab
+  rw [hab', cond_true, all_eq_true] at h2
   have hkey : Nat.mod (Nat.sub (Nat.add (Nat.mod T7 m7) m7) (Nat.mod (Nat.add a.2 b.2) m7)) m7
       = (c.2 + d.2) % m7 := by
     refine key_lemma m7 T7 (c.2 + d.2) (a.2 + b.2) p7 ?_
     rw [← hs]; congr 1; ring
   rw [hkey] at h2
   have h3 := h2 _ (labIns_mem m7 Ld Lc Tr.leaf c d hc hd hcd)
-  have hbc' : Nat.ble b.1 c.1 = true := (ble_iff _ _).2 hbc
+  have hbc' : ble b.1 c.1 = true := (ble_iff _ _).2 hbc
   simpa [hbc'] using h3
 
 
@@ -1152,11 +1158,11 @@ def PwN (t : ℕ) : ℕ := Nat.add (Nat.pow Bb (posL.getD t 0)) (Nat.pow Bb (Nat
 /-- contribution of the bit pattern `p` of a group of `len` positions starting at `off` -/
 def gvN (off : ℕ) : ℕ → ℕ → ℕ
   | 0, _ => 0
-  | len + 1, p => Nat.add (gvN off len p) (cond (Nat.testBit p len) (PwN (Nat.add off len)) 0)
+  | len + 1, p => Nat.add (gvN off len p) (cond (testBit p len) (PwN (Nat.add off len)) 0)
 /-- number of set bits among the lowest `len` bits -/
 def popN : ℕ → ℕ → ℕ
   | 0, _ => 0
-  | len + 1, p => Nat.add (popN len p) (cond (Nat.testBit p len) 1 0)
+  | len + 1, p => Nat.add (popN len p) (cond (testBit p len) 1 0)
 def gl0 : ℕ → List ℕ
   | 0 => [0]
   | 1 => [16222627248595243481035255203761269986150836683072611312314513612189390204629042130737770790881139108483561129606815044674994250815203951249681331223898513726032575061441269392233735551779714286382141226831841395546011549780385843560715138320884100000000000000, 4106718354134393414763370027908820067984279862530323040684586355587793508115127033291605664238687945739399287192005650163054217901081811318637346794045170128108440034180156872813694822999985651261511184174343922422036902403389574941384892452246738688561016261502319805723089716520521523180237644250972518876739598064227014780157954916760290000000]
@@ -1228,7 +1234,7 @@ def wvL : List (List ℤ) := [
   [8, -8, 8, -8, 7, -7, 7, -6, 6, -6, 5, -4, 4, -3, 2, -2, 1, 0, 0, 1, -2, 2, -3, 4, -4, 5, -6, 6, -6, 7, -7, 7, -8, 8, -8]]
 def okEl (K : ℕ) : List (ℕ × ℕ) → Bool
   | [] => true
-  | x :: t => Nat.ble (qOf x.1 K) x.2 && okEl K t
+  | x :: t => ble (qOf x.1 K) x.2 && okEl K t
 def wtL (n0 n1 n2 n3 : ℕ) : ℕ := 1 + 2 * (n0 + n1 + n2 + n3)
 def lid (n0 n1 n2 n3 : ℕ) : ℕ := n0 + 3 * (n1 + 6 * (n2 + 6 * n3))
 def nid (n0 n1 n2 n3 : ℕ) : ℕ := (n0 + n1 + n2 + n3) * 1000 + lid n0 n1 n2 n3
@@ -1887,13 +1893,13 @@ def k7of (n0 n1 n2 n3 : ℕ) : ℕ :=
   | [] => 0
   | y :: _ => Nat.mod (keyOf y (wtL n0 n1 n2 n3)) M7
 def chk1 (n0 n1 n2 n3 : ℕ) : Bool :=
-  Nat.beq (maskOf (fun y => okEl (keyOf y (wtL n0 n1 n2 n3)) filt) (bucketY n0 n1 n2 n3)) (tab (lid n0 n1 n2 n3)) &&
-  (bucketY n0 n1 n2 n3).all fun y => Nat.beq (Nat.mod (keyOf y (wtL n0 n1 n2 n3)) M7) (k7of n0 n1 n2 n3)
+  beq (maskOf (fun y => okEl (keyOf y (wtL n0 n1 n2 n3)) filt) (bucketY n0 n1 n2 n3)) (tab (lid n0 n1 n2 n3)) &&
+  (bucketY n0 n1 n2 n3).all fun y => beq (Nat.mod (keyOf y (wtL n0 n1 n2 n3)) M7) (k7of n0 n1 n2 n3)
 def allLabs : List (ℕ × ℕ × ℕ × ℕ) :=
   (List.range 3).flatMap fun a => (List.range 6).flatMap fun b => (List.range 6).flatMap fun c =>
     (List.range 6).map fun d => (a, b, c, d)
 def labsBy (s : ℕ) : List (ℕ × ℕ) :=
-  (allLabs.filter fun l => Nat.beq (l.1 + l.2.1 + l.2.2.1 + l.2.2.2) s).map fun l =>
+  (allLabs.filter fun l => beq (l.1 + l.2.1 + l.2.2.1 + l.2.2.2) s).map fun l =>
     (nid l.1 l.2.1 l.2.2.1 l.2.2.2, k7of l.1 l.2.1 l.2.2.1 l.2.2.2)
 /-- canonical representatives (up to the multiplier and reordering) of the label quadruples -/
 def cases7 : List (ℕ × ℕ × ℕ × ℕ) := [(6046, 7184, 7349, 9370), (6046, 8277, 9372, 10300), (6046, 8277, 9372, 10476), (6046, 8365, 9370, 10386), (6046, 8365, 9370, 10390), (6046, 8367, 9295, 10313), (6046, 8367, 9295, 10463), (6048, 7259, 7351, 9475), (6048, 7261, 7366, 9282), (6048, 8260, 9295, 10388), (6048, 8262, 9282, 10373), (6048, 8262, 9282, 10403), (6048, 8264, 9475, 10388), (6048, 8367, 9278, 10298), (6048, 8367, 9278, 10478), (6061, 7154, 7274, 9460), (6061, 7156, 7261, 9475), (6061, 7244, 7274, 9190), (6061, 7257, 7259, 9402), (6061, 7257, 7366, 9475), (6061, 7291, 7366, 9295), (6061, 8187, 9265, 10298), (6061, 8187, 9265, 10478), (6061, 8264, 9402, 10298), (6061, 8264, 9402, 10478), (6061, 8294, 9477, 10373), (6061, 8294, 9477, 10403), (6061, 8365, 9280, 10281), (6061, 8365, 9280, 10495), (6061, 8369, 9460, 10281), (6061, 8369, 9460, 10495), (6061, 8459, 9280, 10371), (6061, 8459, 9280, 10405), (6061, 8472, 9295, 10373), (6061, 8472, 9295, 10403), (6063, 7154, 7246, 9280), (6063, 7154, 7274, 9278), (6063, 7366, 7379, 9385), (6063, 8170, 9385, 10373), (6063, 8170, 9385, 10403), (6063, 8277, 9400, 10281), (6063, 8277, 9400, 10495), (6063, 8369, 9278, 10281), (6063, 8369, 9278, 10495), (6134, 7169, 7274, 9368), (6134, 7244, 7349, 9372), (6134, 7257, 7364, 9370), (6134, 8187, 9280, 10386), (6134, 8187, 9280, 10390), (6134, 8279, 9355, 10373), (6134, 8279, 9355, 10403), (6134, 8292, 9370, 10371), (6134, 8292, 9370, 10405), (6134, 8367, 9385, 10285), (6134, 8367, 9385, 10491), (6136, 7079, 7259, 9295), (6136, 8264, 9265, 10300), (6136, 8264, 9265, 10476), (6136, 8294, 9475, 10296), (6136, 8294, 9475, 10480), (6138, 7154, 7364, 9297), (6138, 7244, 7349, 9402), (6138, 7366, 7454, 9385), (6138, 8262, 9190, 10371), (6138, 8262, 9190, 10405), (6138, 8279, 9385, 10193), (6138, 8279, 9385, 10583), (6138, 8367, 9280, 10356), (6138, 8367, 9280, 10420), (6138, 8472, 9370, 10371), (6138, 8472, 9370, 10405), (6151, 7079, 7276, 9477), (6151, 7242, 7257, 9265), (6151, 7257, 7456, 9475), (6151, 7261, 7469, 9282), (6151, 7291, 7456, 9295), (6151, 7349, 7349, 9250), (6151, 7379, 7454, 9385), (6151, 8174, 9355, 10281), (6151, 8174, 9355, 10495), (6151, 8174, 9490, 10386), (6151, 8174, 9490, 10390), (6151, 8245, 9355, 10386), (6151, 8245, 9355, 10390), (6151, 8247, 9477, 10300), (6151, 8247, 9477, 10476), (6151, 8260, 9263, 10313), (6151, 8260, 9263, 10463), (6151, 8292, 9492, 10300), (6151, 8292, 9492, 10476), (6151, 8294, 9282, 10268), (6151, 8294, 9282, 10508), (6151, 8384, 9205, 10281), (6151, 8384, 9205, 10495), (6151, 8457, 9263, 10296), (6151, 8457, 9263, 10480), (6151, 8457, 9295, 10268), (6151, 8457, 9295, 10508), (6151, 8459, 9385, 10356), (6151, 8459, 9385, 10420), (6151, 8472, 9265, 10313), (6151, 8472, 9265, 10463), (6153, 7064, 7274, 9282), (6153, 7154, 7291, 9355), (6153, 7154, 7379, 9297), (6153, 7242, 7274, 9490), (6153, 7257, 7364, 9175), (6153, 8170, 9190, 10298), (6153, 8170, 9190, 10478), (6153, 8174, 9370, 10268), (6153, 8174, 9370, 10508), (6153, 8247, 9460, 10281), (6153, 8247, 9460, 10495), (6153, 8262, 9400, 10356), (6153, 8262, 9400, 10420), (6153, 8279, 9492, 10285), (6153, 8279, 9492, 10491), (6153, 8292, 9175, 10371), (6153, 8292, 9175, 10405), (6153, 8369, 9477, 10356), (6153, 8369, 9477, 10420), (6153, 8399, 9355, 10298), (6153, 8399, 9355, 10478), (6168, 7064, 7169, 9372), (6168, 7139, 7274, 9368), (6168, 7152, 7244, 9355), (6168, 7154, 7184, 9263), (6168, 7154, 7291, 9400), (6168, 7156, 7169, 9490), (6168, 7156, 7274, 9175), (6168, 7184, 7471, 9370), (6168, 7244, 7379, 9402), (6168, 7349, 7366, 9250), (6168, 8157, 9385, 10285), (6168, 8157, 9385, 10491), (6168, 8170, 9368, 10281), (6168, 8170, 9368, 10495), (6168, 8369, 9190, 10268), (6168, 8369, 9190, 10508), (6168, 8399, 9400, 10298), (6168, 8399, 9400, 10478), (6168, 8459, 9175, 10373), (6168, 8459, 9175, 10403), (6258, 7079, 7381, 9295), (6258, 7152, 7291, 9282), (6258, 8082, 9278, 10373), (6258, 8082, 9278, 10403), (6258, 8082, 9372, 10283), (6258, 8082, 9372, 10493), (6258, 8264, 9173, 10300), (6258, 8264, 9173, 10476), (8082, 9370, 9385, 11376), (8082, 9370, 9400, 11391), (8082, 9385, 9400, 11406), (8157, 9205, 9280, 11391), (8157, 9205, 9385, 11496), (8157, 9278, 9295, 11479), (8157, 9278, 9297, 11481), (8157, 9280, 9385, 11571), (8157, 9295, 9297, 11498), (8157, 9355, 9385, 11316), (8157, 9355, 9460, 11391), (8157, 9385, 9460, 11421), (8170, 9385, 9402, 11316), (8170, 9385, 9460, 11374), (8170, 9402, 9460, 11391), (8174, 9175, 9280, 11404), (8174, 9175, 9372, 11496), (8174, 9263, 9370, 11376), (8174, 9263, 9400, 11406), (8174, 9280, 9372, 11601), (8174, 9370, 9400, 11513), (8187, 9175, 9280, 11421), (8187, 9175, 9355, 11496), (8187, 9263, 9265, 11494), (8187, 9263, 9278, 11301), (8187, 9263, 9282, 11511), (8187, 9263, 9475, 11498), (8187, 9265, 9282, 11513), (8187, 9278, 9475, 11513), (8187, 9280, 9355, 11601), (8260, 9263, 9278, 11408), (8260, 9282, 9402, 11299), (8260, 9297, 9372, 11284), (8264, 9263, 9282, 11374), (8264, 9263, 9402, 11494), (8264, 9265, 9265, 11423), (8264, 9265, 9353, 11511), (8264, 9282, 9402, 11513), (8279, 9190, 9278, 11286), (8279, 9190, 9490, 11498), (8279, 9278, 9490, 11586), (8279, 9400, 9460, 11284), (8279, 9400, 9492, 11316), (8279, 9460, 9492, 11376)]
@@ -1901,7 +1907,7 @@ def cases7 : List (ℕ × ℕ × ℕ × ℕ) := [(6046, 7184, 7349, 9370), (6046
 def rotid (j : ℕ) : ℕ :=
   nid (j % 1000 % 3) (j % 1000 / 18 % 6) (j % 1000 / 108) (j % 1000 / 3 % 6)
 /-- compare-and-swap sorting network on four items, by a key -/
-def cswap {α : Type} (key : α → ℕ) (x y : α) : α × α := cond (Nat.ble (key x) (key y)) (x, y) (y, x)
+def cswap {α : Type} (key : α → ℕ) (x y : α) : α × α := cond (ble (key x) (key y)) (x, y) (y, x)
 def sort4By {α : Type} (key : α → ℕ) (q : α × α × α × α) : α × α × α × α :=
   let p1 := cswap key q.1 q.2.1
   let p2 := cswap key q.2.2.1 q.2.2.2
@@ -1928,156 +1934,162 @@ def tg0 : (List.range 4).all (fun p => (gl0 (popN 2 p)).contains (gvN 0 2 p)) = 
 def tg1 : (List.range 32).all (fun p => (gl1 (popN 5 p)).contains (gvN 2 5 p)) = true := by decide +kernel
 def tg2 : (List.range 32).all (fun p => (gl2 (popN 5 p)).contains (gvN 7 5 p)) = true := by decide +kernel
 def tg3 : (List.range 32).all (fun p => (gl3 (popN 5 p)).contains (gvN 12 5 p)) = true := by decide +kernel
-def t1_0_0_0 : (List.range 6).all (fun n3 => chk1 0 0 0 n3) = true := by decide +kernel
-def t1_0_0_1 : (List.range 6).all (fun n3 => chk1 0 0 1 n3) = true := by decide +kernel
-def t1_0_0_2 : (List.range 6).all (fun n3 => chk1 0 0 2 n3) = true := by decide +kernel
-def t1_0_0_3 : (List.range 6).all (fun n3 => chk1 0 0 3 n3) = true := by decide +kernel
-def t1_0_0_4 : (List.range 6).all (fun n3 => chk1 0 0 4 n3) = true := by decide +kernel
-def t1_0_0_5 : (List.range 6).all (fun n3 => chk1 0 0 5 n3) = true := by decide +kernel
-def t1_0_1_0 : (List.range 6).all (fun n3 => chk1 0 1 0 n3) = true := by decide +kernel
-def t1_0_1_1 : (List.range 6).all (fun n3 => chk1 0 1 1 n3) = true := by decide +kernel
-def t1_0_1_2 : (List.range 6).all (fun n3 => chk1 0 1 2 n3) = true := by decide +kernel
-def t1_0_1_3 : (List.range 6).all (fun n3 => chk1 0 1 3 n3) = true := by decide +kernel
-def t1_0_1_4 : (List.range 6).all (fun n3 => chk1 0 1 4 n3) = true := by decide +kernel
-def t1_0_1_5 : (List.range 6).all (fun n3 => chk1 0 1 5 n3) = true := by decide +kernel
-def t1_0_2_0 : (List.range 6).all (fun n3 => chk1 0 2 0 n3) = true := by decide +kernel
-def t1_0_2_1 : (List.range 6).all (fun n3 => chk1 0 2 1 n3) = true := by decide +kernel
-def t1_0_2_2 : (List.range 6).all (fun n3 => chk1 0 2 2 n3) = true := by decide +kernel
-def t1_0_2_3 : (List.range 6).all (fun n3 => chk1 0 2 3 n3) = true := by decide +kernel
-def t1_0_2_4 : (List.range 6).all (fun n3 => chk1 0 2 4 n3) = true := by decide +kernel
-def t1_0_2_5 : (List.range 6).all (fun n3 => chk1 0 2 5 n3) = true := by decide +kernel
-def t1_0_3_0 : (List.range 6).all (fun n3 => chk1 0 3 0 n3) = true := by decide +kernel
-def t1_0_3_1 : (List.range 6).all (fun n3 => chk1 0 3 1 n3) = true := by decide +kernel
-def t1_0_3_2 : (List.range 6).all (fun n3 => chk1 0 3 2 n3) = true := by decide +kernel
-def t1_0_3_3 : (List.range 6).all (fun n3 => chk1 0 3 3 n3) = true := by decide +kernel
-def t1_0_3_4 : (List.range 6).all (fun n3 => chk1 0 3 4 n3) = true := by decide +kernel
-def t1_0_3_5 : (List.range 6).all (fun n3 => chk1 0 3 5 n3) = true := by decide +kernel
-def t1_0_4_0 : (List.range 6).all (fun n3 => chk1 0 4 0 n3) = true := by decide +kernel
-def t1_0_4_1 : (List.range 6).all (fun n3 => chk1 0 4 1 n3) = true := by decide +kernel
-def t1_0_4_2 : (List.range 6).all (fun n3 => chk1 0 4 2 n3) = true := by decide +kernel
-def t1_0_4_3 : (List.range 6).all (fun n3 => chk1 0 4 3 n3) = true := by decide +kernel
-def t1_0_4_4 : (List.range 6).all (fun n3 => chk1 0 4 4 n3) = true := by decide +kernel
-def t1_0_4_5 : (List.range 6).all (fun n3 => chk1 0 4 5 n3) = true := by decide +kernel
-def t1_0_5_0 : (List.range 6).all (fun n3 => chk1 0 5 0 n3) = true := by decide +kernel
-def t1_0_5_1 : (List.range 6).all (fun n3 => chk1 0 5 1 n3) = true := by decide +kernel
-def t1_0_5_2 : (List.range 6).all (fun n3 => chk1 0 5 2 n3) = true := by decide +kernel
-def t1_0_5_3 : (List.range 6).all (fun n3 => chk1 0 5 3 n3) = true := by decide +kernel
-def t1_0_5_4 : (List.range 6).all (fun n3 => chk1 0 5 4 n3) = true := by decide +kernel
-def t1_0_5_5 : (List.range 6).all (fun n3 => chk1 0 5 5 n3) = true := by decide +kernel
-def t1_1_0_0 : (List.range 6).all (fun n3 => chk1 1 0 0 n3) = true := by decide +kernel
-def t1_1_0_1 : (List.range 6).all (fun n3 => chk1 1 0 1 n3) = true := by decide +kernel
-def t1_1_0_2 : (List.range 6).all (fun n3 => chk1 1 0 2 n3) = true := by decide +kernel
-def t1_1_0_3 : (List.range 6).all (fun n3 => chk1 1 0 3 n3) = true := by decide +kernel
-def t1_1_0_4 : (List.range 6).all (fun n3 => chk1 1 0 4 n3) = true := by decide +kernel
-def t1_1_0_5 : (List.range 6).all (fun n3 => chk1 1 0 5 n3) = true := by decide +kernel
-def t1_1_1_0 : (List.range 6).all (fun n3 => chk1 1 1 0 n3) = true := by decide +kernel
-def t1_1_1_1 : (List.range 6).all (fun n3 => chk1 1 1 1 n3) = true := by decide +kernel
-def t1_1_1_2 : (List.range 6).all (fun n3 => chk1 1 1 2 n3) = true := by decide +kernel
-def t1_1_1_3 : (List.range 6).all (fun n3 => chk1 1 1 3 n3) = true := by decide +kernel
-def t1_1_1_4 : (List.range 6).all (fun n3 => chk1 1 1 4 n3) = true := by decide +kernel
-def t1_1_1_5 : (List.range 6).all (fun n3 => chk1 1 1 5 n3) = true := by decide +kernel
-def t1_1_2_0 : (List.range 6).all (fun n3 => chk1 1 2 0 n3) = true := by decide +kernel
-def t1_1_2_1 : (List.range 6).all (fun n3 => chk1 1 2 1 n3) = true := by decide +kernel
-def t1_1_2_2 : (List.range 6).all (fun n3 => chk1 1 2 2 n3) = true := by decide +kernel
-def t1_1_2_3 : (List.range 6).all (fun n3 => chk1 1 2 3 n3) = true := by decide +kernel
-def t1_1_2_4 : (List.range 6).all (fun n3 => chk1 1 2 4 n3) = true := by decide +kernel
-def t1_1_2_5 : (List.range 6).all (fun n3 => chk1 1 2 5 n3) = true := by decide +kernel
-def t1_1_3_0 : (List.range 6).all (fun n3 => chk1 1 3 0 n3) = true := by decide +kernel
-def t1_1_3_1 : (List.range 6).all (fun n3 => chk1 1 3 1 n3) = true := by decide +kernel
-def t1_1_3_2 : (List.range 6).all (fun n3 => chk1 1 3 2 n3) = true := by decide +kernel
-def t1_1_3_3 : (List.range 6).all (fun n3 => chk1 1 3 3 n3) = true := by decide +kernel
-def t1_1_3_4 : (List.range 6).all (fun n3 => chk1 1 3 4 n3) = true := by decide +kernel
-def t1_1_3_5 : (List.range 6).all (fun n3 => chk1 1 3 5 n3) = true := by decide +kernel
-def t1_1_4_0 : (List.range 6).all (fun n3 => chk1 1 4 0 n3) = true := by decide +kernel
-def t1_1_4_1 : (List.range 6).all (fun n3 => chk1 1 4 1 n3) = true := by decide +kernel
-def t1_1_4_2 : (List.range 6).all (fun n3 => chk1 1 4 2 n3) = true := by decide +kernel
-def t1_1_4_3 : (List.range 6).all (fun n3 => chk1 1 4 3 n3) = true := by decide +kernel
-def t1_1_4_4 : (List.range 6).all (fun n3 => chk1 1 4 4 n3) = true := by decide +kernel
-def t1_1_4_5 : (List.range 6).all (fun n3 => chk1 1 4 5 n3) = true := by decide +kernel
-def t1_1_5_0 : (List.range 6).all (fun n3 => chk1 1 5 0 n3) = true := by decide +kernel
-def t1_1_5_1 : (List.range 6).all (fun n3 => chk1 1 5 1 n3) = true := by decide +kernel
-def t1_1_5_2 : (List.range 6).all (fun n3 => chk1 1 5 2 n3) = true := by decide +kernel
-def t1_1_5_3 : (List.range 6).all (fun n3 => chk1 1 5 3 n3) = true := by decide +kernel
-def t1_1_5_4 : (List.range 6).all (fun n3 => chk1 1 5 4 n3) = true := by decide +kernel
-def t1_1_5_5 : (List.range 6).all (fun n3 => chk1 1 5 5 n3) = true := by decide +kernel
-def t1_2_0_0 : (List.range 6).all (fun n3 => chk1 2 0 0 n3) = true := by decide +kernel
-def t1_2_0_1 : (List.range 6).all (fun n3 => chk1 2 0 1 n3) = true := by decide +kernel
-def t1_2_0_2 : (List.range 6).all (fun n3 => chk1 2 0 2 n3) = true := by decide +kernel
-def t1_2_0_3 : (List.range 6).all (fun n3 => chk1 2 0 3 n3) = true := by decide +kernel
-def t1_2_0_4 : (List.range 6).all (fun n3 => chk1 2 0 4 n3) = true := by decide +kernel
-def t1_2_0_5 : (List.range 6).all (fun n3 => chk1 2 0 5 n3) = true := by decide +kernel
-def t1_2_1_0 : (List.range 6).all (fun n3 => chk1 2 1 0 n3) = true := by decide +kernel
-def t1_2_1_1 : (List.range 6).all (fun n3 => chk1 2 1 1 n3) = true := by decide +kernel
-def t1_2_1_2 : (List.range 6).all (fun n3 => chk1 2 1 2 n3) = true := by decide +kernel
-def t1_2_1_3 : (List.range 6).all (fun n3 => chk1 2 1 3 n3) = true := by decide +kernel
-def t1_2_1_4 : (List.range 6).all (fun n3 => chk1 2 1 4 n3) = true := by decide +kernel
-def t1_2_1_5 : (List.range 6).all (fun n3 => chk1 2 1 5 n3) = true := by decide +kernel
-def t1_2_2_0 : (List.range 6).all (fun n3 => chk1 2 2 0 n3) = true := by decide +kernel
-def t1_2_2_1 : (List.range 6).all (fun n3 => chk1 2 2 1 n3) = true := by decide +kernel
-def t1_2_2_2 : (List.range 6).all (fun n3 => chk1 2 2 2 n3) = true := by decide +kernel
-def t1_2_2_3 : (List.range 6).all (fun n3 => chk1 2 2 3 n3) = true := by decide +kernel
-def t1_2_2_4 : (List.range 6).all (fun n3 => chk1 2 2 4 n3) = true := by decide +kernel
-def t1_2_2_5 : (List.range 6).all (fun n3 => chk1 2 2 5 n3) = true := by decide +kernel
-def t1_2_3_0 : (List.range 6).all (fun n3 => chk1 2 3 0 n3) = true := by decide +kernel
-def t1_2_3_1 : (List.range 6).all (fun n3 => chk1 2 3 1 n3) = true := by decide +kernel
-def t1_2_3_2 : (List.range 6).all (fun n3 => chk1 2 3 2 n3) = true := by decide +kernel
-def t1_2_3_3 : (List.range 6).all (fun n3 => chk1 2 3 3 n3) = true := by decide +kernel
-def t1_2_3_4 : (List.range 6).all (fun n3 => chk1 2 3 4 n3) = true := by decide +kernel
-def t1_2_3_5 : (List.range 6).all (fun n3 => chk1 2 3 5 n3) = true := by decide +kernel
-def t1_2_4_0 : (List.range 6).all (fun n3 => chk1 2 4 0 n3) = true := by decide +kernel
-def t1_2_4_1 : (List.range 6).all (fun n3 => chk1 2 4 1 n3) = true := by decide +kernel
-def t1_2_4_2 : (List.range 6).all (fun n3 => chk1 2 4 2 n3) = true := by decide +kernel
-def t1_2_4_3 : (List.range 6).all (fun n3 => chk1 2 4 3 n3) = true := by decide +kernel
-def t1_2_4_4 : (List.range 6).all (fun n3 => chk1 2 4 4 n3) = true := by decide +kernel
-def t1_2_4_5 : (List.range 6).all (fun n3 => chk1 2 4 5 n3) = true := by decide +kernel
-def t1_2_5_0 : (List.range 6).all (fun n3 => chk1 2 5 0 n3) = true := by decide +kernel
-def t1_2_5_1 : (List.range 6).all (fun n3 => chk1 2 5 1 n3) = true := by decide +kernel
-def t1_2_5_2 : (List.range 6).all (fun n3 => chk1 2 5 2 n3) = true := by decide +kernel
-def t1_2_5_3 : (List.range 6).all (fun n3 => chk1 2 5 3 n3) = true := by decide +kernel
-def t1_2_5_4 : (List.range 6).all (fun n3 => chk1 2 5 4 n3) = true := by decide +kernel
-def t1_2_5_5 : (List.range 6).all (fun n3 => chk1 2 5 5 n3) = true := by decide +kernel
+theorem ckd1 (ν3 : _) (ν4 : _) (ν5 : _) (h : (List.range 6).all (fun n3 => chk1 ν3 ν4 ν5 n3) = true := by decide +kernel) :
+    (List.range 6).all (fun n3 => chk1 ν3 ν4 ν5 n3) = true := h
+
+def t1_0_0_0 := ckd1 0 0 0
+def t1_0_0_1 := ckd1 0 0 1
+def t1_0_0_2 := ckd1 0 0 2
+def t1_0_0_3 := ckd1 0 0 3
+def t1_0_0_4 := ckd1 0 0 4
+def t1_0_0_5 := ckd1 0 0 5
+def t1_0_1_0 := ckd1 0 1 0
+def t1_0_1_1 := ckd1 0 1 1
+def t1_0_1_2 := ckd1 0 1 2
+def t1_0_1_3 := ckd1 0 1 3
+def t1_0_1_4 := ckd1 0 1 4
+def t1_0_1_5 := ckd1 0 1 5
+def t1_0_2_0 := ckd1 0 2 0
+def t1_0_2_1 := ckd1 0 2 1
+def t1_0_2_2 := ckd1 0 2 2
+def t1_0_2_3 := ckd1 0 2 3
+def t1_0_2_4 := ckd1 0 2 4
+def t1_0_2_5 := ckd1 0 2 5
+def t1_0_3_0 := ckd1 0 3 0
+def t1_0_3_1 := ckd1 0 3 1
+def t1_0_3_2 := ckd1 0 3 2
+def t1_0_3_3 := ckd1 0 3 3
+def t1_0_3_4 := ckd1 0 3 4
+def t1_0_3_5 := ckd1 0 3 5
+def t1_0_4_0 := ckd1 0 4 0
+def t1_0_4_1 := ckd1 0 4 1
+def t1_0_4_2 := ckd1 0 4 2
+def t1_0_4_3 := ckd1 0 4 3
+def t1_0_4_4 := ckd1 0 4 4
+def t1_0_4_5 := ckd1 0 4 5
+def t1_0_5_0 := ckd1 0 5 0
+def t1_0_5_1 := ckd1 0 5 1
+def t1_0_5_2 := ckd1 0 5 2
+def t1_0_5_3 := ckd1 0 5 3
+def t1_0_5_4 := ckd1 0 5 4
+def t1_0_5_5 := ckd1 0 5 5
+def t1_1_0_0 := ckd1 1 0 0
+def t1_1_0_1 := ckd1 1 0 1
+def t1_1_0_2 := ckd1 1 0 2
+def t1_1_0_3 := ckd1 1 0 3
+def t1_1_0_4 := ckd1 1 0 4
+def t1_1_0_5 := ckd1 1 0 5
+def t1_1_1_0 := ckd1 1 1 0
+def t1_1_1_1 := ckd1 1 1 1
+def t1_1_1_2 := ckd1 1 1 2
+def t1_1_1_3 := ckd1 1 1 3
+def t1_1_1_4 := ckd1 1 1 4
+def t1_1_1_5 := ckd1 1 1 5
+def t1_1_2_0 := ckd1 1 2 0
+def t1_1_2_1 := ckd1 1 2 1
+def t1_1_2_2 := ckd1 1 2 2
+def t1_1_2_3 := ckd1 1 2 3
+def t1_1_2_4 := ckd1 1 2 4
+def t1_1_2_5 := ckd1 1 2 5
+def t1_1_3_0 := ckd1 1 3 0
+def t1_1_3_1 := ckd1 1 3 1
+def t1_1_3_2 := ckd1 1 3 2
+def t1_1_3_3 := ckd1 1 3 3
+def t1_1_3_4 := ckd1 1 3 4
+def t1_1_3_5 := ckd1 1 3 5
+def t1_1_4_0 := ckd1 1 4 0
+def t1_1_4_1 := ckd1 1 4 1
+def t1_1_4_2 := ckd1 1 4 2
+def t1_1_4_3 := ckd1 1 4 3
+def t1_1_4_4 := ckd1 1 4 4
+def t1_1_4_5 := ckd1 1 4 5
+def t1_1_5_0 := ckd1 1 5 0
+def t1_1_5_1 := ckd1 1 5 1
+def t1_1_5_2 := ckd1 1 5 2
+def t1_1_5_3 := ckd1 1 5 3
+def t1_1_5_4 := ckd1 1 5 4
+def t1_1_5_5 := ckd1 1 5 5
+def t1_2_0_0 := ckd1 2 0 0
+def t1_2_0_1 := ckd1 2 0 1
+def t1_2_0_2 := ckd1 2 0 2
+def t1_2_0_3 := ckd1 2 0 3
+def t1_2_0_4 := ckd1 2 0 4
+def t1_2_0_5 := ckd1 2 0 5
+def t1_2_1_0 := ckd1 2 1 0
+def t1_2_1_1 := ckd1 2 1 1
+def t1_2_1_2 := ckd1 2 1 2
+def t1_2_1_3 := ckd1 2 1 3
+def t1_2_1_4 := ckd1 2 1 4
+def t1_2_1_5 := ckd1 2 1 5
+def t1_2_2_0 := ckd1 2 2 0
+def t1_2_2_1 := ckd1 2 2 1
+def t1_2_2_2 := ckd1 2 2 2
+def t1_2_2_3 := ckd1 2 2 3
+def t1_2_2_4 := ckd1 2 2 4
+def t1_2_2_5 := ckd1 2 2 5
+def t1_2_3_0 := ckd1 2 3 0
+def t1_2_3_1 := ckd1 2 3 1
+def t1_2_3_2 := ckd1 2 3 2
+def t1_2_3_3 := ckd1 2 3 3
+def t1_2_3_4 := ckd1 2 3 4
+def t1_2_3_5 := ckd1 2 3 5
+def t1_2_4_0 := ckd1 2 4 0
+def t1_2_4_1 := ckd1 2 4 1
+def t1_2_4_2 := ckd1 2 4 2
+def t1_2_4_3 := ckd1 2 4 3
+def t1_2_4_4 := ckd1 2 4 4
+def t1_2_4_5 := ckd1 2 4 5
+def t1_2_5_0 := ckd1 2 5 0
+def t1_2_5_1 := ckd1 2 5 1
+def t1_2_5_2 := ckd1 2 5 2
+def t1_2_5_3 := ckd1 2 5 3
+def t1_2_5_4 := ckd1 2 5 4
+def t1_2_5_5 := ckd1 2 5 5
 def t2a : cover4 M7 (Nat.mod Tkey M7) okc (labsBy 8) (labsBy 9) (labsBy 9) (labsBy 11) = true := by decide +kernel
 def t2b : cover4 M7 (Nat.mod Tkey M7) okc (labsBy 6) (labsBy 8) (labsBy 9) (labsBy 10) = true := by decide +kernel
 def t2c : cover4 M7 (Nat.mod Tkey M7) okc (labsBy 6) (labsBy 7) (labsBy 7) (labsBy 9) = true := by decide +kernel
-def t3_0 : (List.range' 0 5).all (fun i => caseChk (caseAt i)) = true := by decide +kernel
-def t3_1 : (List.range' 5 5).all (fun i => caseChk (caseAt i)) = true := by decide +kernel
-def t3_2 : (List.range' 10 5).all (fun i => caseChk (caseAt i)) = true := by decide +kernel
-def t3_3 : (List.range' 15 5).all (fun i => caseChk (caseAt i)) = true := by decide +kernel
-def t3_4 : (List.range' 20 5).all (fun i => caseChk (caseAt i)) = true := by decide +kernel
-def t3_5 : (List.range' 25 5).all (fun i => caseChk (caseAt i)) = true := by decide +kernel
-def t3_6 : (List.range' 30 5).all (fun i => caseChk (caseAt i)) = true := by decide +kernel
-def t3_7 : (List.range' 35 5).all (fun i => caseChk (caseAt i)) = true := by decide +kernel
-def t3_8 : (List.range' 40 5).all (fun i => caseChk (caseAt i)) = true := by decide +kernel
-def t3_9 : (List.range' 45 5).all (fun i => caseChk (caseAt i)) = true := by decide +kernel
-def t3_10 : (List.range' 50 5).all (fun i => caseChk (caseAt i)) = true := by decide +kernel
-def t3_11 : (List.range' 55 5).all (fun i => caseChk (caseAt i)) = true := by decide +kernel
-def t3_12 : (List.range' 60 5).all (fun i => caseChk (caseAt i)) = true := by decide +kernel
-def t3_13 : (List.range' 65 5).all (fun i => caseChk (caseAt i)) = true := by decide +kernel
-def t3_14 : (List.range' 70 5).all (fun i => caseChk (caseAt i)) = true := by decide +kernel
-def t3_15 : (List.range' 75 5).all (fun i => caseChk (caseAt i)) = true := by decide +kernel
-def t3_16 : (List.range' 80 5).all (fun i => caseChk (caseAt i)) = true := by decide +kernel
-def t3_17 : (List.range' 85 5).all (fun i => caseChk (caseAt i)) = true := by decide +kernel
-def t3_18 : (List.range' 90 5).all (fun i => caseChk (caseAt i)) = true := by decide +kernel
-def t3_19 : (List.range' 95 5).all (fun i => caseChk (caseAt i)) = true := by decide +kernel
-def t3_20 : (List.range' 100 5).all (fun i => caseChk (caseAt i)) = true := by decide +kernel
-def t3_21 : (List.range' 105 5).all (fun i => caseChk (caseAt i)) = true := by decide +kernel
-def t3_22 : (List.range' 110 5).all (fun i => caseChk (caseAt i)) = true := by decide +kernel
-def t3_23 : (List.range' 115 5).all (fun i => caseChk (caseAt i)) = true := by decide +kernel
-def t3_24 : (List.range' 120 5).all (fun i => caseChk (caseAt i)) = true := by decide +kernel
-def t3_25 : (List.range' 125 5).all (fun i => caseChk (caseAt i)) = true := by decide +kernel
-def t3_26 : (List.range' 130 5).all (fun i => caseChk (caseAt i)) = true := by decide +kernel
-def t3_27 : (List.range' 135 5).all (fun i => caseChk (caseAt i)) = true := by decide +kernel
-def t3_28 : (List.range' 140 5).all (fun i => caseChk (caseAt i)) = true := by decide +kernel
-def t3_29 : (List.range' 145 5).all (fun i => caseChk (caseAt i)) = true := by decide +kernel
-def t3_30 : (List.range' 150 5).all (fun i => caseChk (caseAt i)) = true := by decide +kernel
-def t3_31 : (List.range' 155 5).all (fun i => caseChk (caseAt i)) = true := by decide +kernel
-def t3_32 : (List.range' 160 5).all (fun i => caseChk (caseAt i)) = true := by decide +kernel
-def t3_33 : (List.range' 165 5).all (fun i => caseChk (caseAt i)) = true := by decide +kernel
-def t3_34 : (List.range' 170 5).all (fun i => caseChk (caseAt i)) = true := by decide +kernel
-def t3_35 : (List.range' 175 5).all (fun i => caseChk (caseAt i)) = true := by decide +kernel
-def t3_36 : (List.range' 180 5).all (fun i => caseChk (caseAt i)) = true := by decide +kernel
-def t3_37 : (List.range' 185 5).all (fun i => caseChk (caseAt i)) = true := by decide +kernel
-def t3_38 : (List.range' 190 5).all (fun i => caseChk (caseAt i)) = true := by decide +kernel
+theorem ckd2 (ν0 : _) (h : (range' ν0 5).all (fun i => caseChk (caseAt i)) = true := by decide +kernel) :
+    (range' ν0 5).all (fun i => caseChk (caseAt i)) = true := h
+
+def t3_0 := ckd2 0
+def t3_1 := ckd2 5
+def t3_2 := ckd2 10
+def t3_3 := ckd2 15
+def t3_4 := ckd2 20
+def t3_5 := ckd2 25
+def t3_6 := ckd2 30
+def t3_7 := ckd2 35
+def t3_8 := ckd2 40
+def t3_9 := ckd2 45
+def t3_10 := ckd2 50
+def t3_11 := ckd2 55
+def t3_12 := ckd2 60
+def t3_13 := ckd2 65
+def t3_14 := ckd2 70
+def t3_15 := ckd2 75
+def t3_16 := ckd2 80
+def t3_17 := ckd2 85
+def t3_18 := ckd2 90
+def t3_19 := ckd2 95
+def t3_20 := ckd2 100
+def t3_21 := ckd2 105
+def t3_22 := ckd2 110
+def t3_23 := ckd2 115
+def t3_24 := ckd2 120
+def t3_25 := ckd2 125
+def t3_26 := ckd2 130
+def t3_27 := ckd2 135
+def t3_28 := ckd2 140
+def t3_29 := ckd2 145
+def t3_30 := ckd2 150
+def t3_31 := ckd2 155
+def t3_32 := ckd2 160
+def t3_33 := ckd2 165
+def t3_34 := ckd2 170
+def t3_35 := ckd2 175
+def t3_36 := ckd2 180
+def t3_37 := ckd2 185
+def t3_38 := ckd2 190
 
 /-! ### Glue between the mathematics and the search (statements) -/
 
@@ -2105,7 +2117,7 @@ def sumN (g : ℕ → Bool) (off : ℕ) : ℕ → ℕ
   | len + 1 => sumN g off len + cond (g (off + len)) (PwN (off + len)) 0
 
 theorem patN_testBit (g : ℕ → Bool) : ∀ (len off i : ℕ),
-    Nat.testBit (patN g off len) i = (decide (i < len) && g (off + i))
+    testBit (patN g off len) i = (decide (i < len) && g (off + i))
   | 0, off, i => by simp [patN]
   | len + 1, off, 0 => by simp [patN]
   | len + 1, off, i + 1 => by
@@ -2122,26 +2134,26 @@ theorem patN_lt (g : ℕ → Bool) : ∀ (len off : ℕ), patN g off len < 2 ^ l
       cases g off <;> simp <;> omega
 
 theorem popN_eq (g : ℕ → Bool) (off p : ℕ) : ∀ len : ℕ,
-    (∀ i < len, Nat.testBit p i = g (off + i)) → popN len p = cntN g off len
+    (∀ i < len, testBit p i = g (off + i)) → popN len p = cntN g off len
   | 0, _ => rfl
   | len + 1, h => by
       have ih := popN_eq g off p len (fun i hi => h i (by omega))
-      show Nat.add (popN len p) (cond (Nat.testBit p len) 1 0) = cntN g off len + cond (g (off + len)) 1 0
+      show Nat.add (popN len p) (cond (testBit p len) 1 0) = cntN g off len + cond (g (off + len)) 1 0
       rw [ih, h len (by omega)]
       rfl
 
 theorem gvN_eq (g : ℕ → Bool) (off p : ℕ) : ∀ len : ℕ,
-    (∀ i < len, Nat.testBit p i = g (off + i)) → gvN off len p = sumN g off len
+    (∀ i < len, testBit p i = g (off + i)) → gvN off len p = sumN g off len
   | 0, _ => rfl
   | len + 1, h => by
       have ih := gvN_eq g off p len (fun i hi => h i (by omega))
-      show Nat.add (gvN off len p) (cond (Nat.testBit p len) (PwN (Nat.add off len)) 0) =
+      show Nat.add (gvN off len p) (cond (testBit p len) (PwN (Nat.add off len)) 0) =
         sumN g off len + cond (g (off + len)) (PwN (off + len)) 0
       rw [ih, h len (by omega)]
       rfl
 
 theorem patN_bits (g : ℕ → Bool) (off len : ℕ) :
-    ∀ i < len, Nat.testBit (patN g off len) i = g (off + i) := by
+    ∀ i < len, testBit (patN g off len) i = g (off + i) := by
   intro i hi
   simp [patN_testBit, hi]
 
@@ -2171,7 +2183,7 @@ theorem sumN_add2 (g : ℕ → Bool) (off a c : ℕ) (hc : off + a = c) : ∀ b,
       ring
 
 theorem cntN_range (g : ℕ → Bool) (off : ℕ) : ∀ len,
-    cntN g off len = ∑ i ∈ Finset.range len, if g (off + i) = true then 1 else 0
+    cntN g off len = ∑ i ∈ range len, if g (off + i) = true then 1 else 0
   | 0 => rfl
   | len + 1 => by
       rw [Finset.sum_range_succ, ← cntN_range g off len]
@@ -2179,7 +2191,7 @@ theorem cntN_range (g : ℕ → Bool) (off : ℕ) : ∀ len,
       rcases Bool.eq_false_or_eq_true (g (off + len)) with h | h <;> simp [h]
 
 theorem sumN_range (g : ℕ → Bool) (off : ℕ) : ∀ len,
-    sumN g off len = ∑ i ∈ Finset.range len, if g (off + i) = true then PwN (off + i) else 0
+    sumN g off len = ∑ i ∈ range len, if g (off + i) = true then PwN (off + i) else 0
   | 0 => rfl
   | len + 1 => by
       rw [Finset.sum_range_succ, ← sumN_range g off len]
@@ -2212,23 +2224,23 @@ theorem sumN_split (g : ℕ → Bool) :
   ring
 
 theorem card_cnt (f : Fin 17 → Bool) :
-    (Finset.univ.filter fun t => f t = true).card = cntN (ext f) 0 17 := by
-  rw [Finset.card_filter, cntN_range]
+    (univ.filter fun t => f t = true).card = cntN (ext f) 0 17 := by
+  rw [card_filter, cntN_range]
   rw [← Fin.sum_univ_eq_sum_range (fun i => if ext f (0 + i) = true then 1 else 0) 17]
-  refine Finset.sum_congr rfl (fun t _ => ?_)
+  refine sum_congr rfl (fun t _ => ?_)
   rw [Nat.zero_add, ext_fin]
 
 theorem Yof_sum (f : Fin 17 → Bool) : Yof f = 1 + sumN (ext f) 0 17 := by
   unfold Yof
   rw [sumN_range]
   rw [← Fin.sum_univ_eq_sum_range (fun i => if ext f (0 + i) = true then PwN (0 + i) else 0) 17]
-  refine congrArg (fun s => 1 + s) (Finset.sum_congr rfl (fun t _ => ?_))
+  refine congrArg (fun s => 1 + s) (sum_congr rfl (fun t _ => ?_))
   rw [Nat.zero_add, ext_fin, PwN_fin]
 
 theorem tg_mem (gl : ℕ → List ℕ) (off len N : ℕ) (g : ℕ → Bool) (hN : 2 ^ len ≤ N)
     (h : (List.range N).all (fun p => (gl (popN len p)).contains (gvN off len p)) = true) :
     sumN g off len ∈ gl (cntN g off len) := by
-  rw [List.all_eq_true] at h
+  rw [all_eq_true] at h
   have hp := h (patN g off len) (List.mem_range.2 (lt_of_lt_of_le (patN_lt g len off) hN))
   rw [popN_eq g off _ len (patN_bits g off len), gvN_eq g off _ len (patN_bits g off len)] at hp
   simpa using hp
@@ -2385,26 +2397,26 @@ def gBpair (l : List ℤ) : ℕ × ℕ :=
   ((gBhor l % (Mm : ℤ)).toNat * (gBhor l % (Mm : ℤ)).toNat % Mm,
     140 * (gBsq l).toNat + ((140 * (gBsum l) ^ 2).toNat + hh))
 def gBok (l : List ℤ) : Bool :=
-  Nat.beq l.length 35 && (List.range 35).all fun j =>
+  beq l.length 35 && (List.range 35).all fun j =>
     decide (l.getD ((35 - j) % 35) 0 = l.getD j 0) && decide (-16 ≤ l.getD j 0) &&
       decide (l.getD j 0 ≤ 16)
 theorem gB_hor_sum (b : ℤ) : ∀ l : List ℤ,
-    ∑ i ∈ Finset.range l.length, l.getD i 0 * b ^ i =
+    ∑ i ∈ range l.length, l.getD i 0 * b ^ i =
       (List.foldr (fun a acc => a + b * acc) 0 l)
   | [] => by simp
   | a :: t => by
-    rw [List.length_cons, Finset.sum_range_succ']
+    rw [List.length_cons, sum_range_succ']
     simp only [List.getD_cons_succ, List.getD_cons_zero, pow_zero, mul_one, List.foldr_cons]
-    rw [← gB_hor_sum b t, Finset.mul_sum, add_comm]
-    congr 1; apply Finset.sum_congr rfl; intro i _; ring
+    rw [← gB_hor_sum b t, mul_sum, add_comm]
+    congr 1; apply sum_congr rfl; intro i _; ring
 theorem gB_hor_eq : ∀ l : List ℤ, gBhor l = List.foldr (fun a acc => a + (Bb : ℤ) * acc) 0 l
   | [] => rfl
   | a :: t => by simp only [gBhor, List.foldr_cons, gB_hor_eq t]
 theorem gB_map_sum (g : ℤ → ℤ) : ∀ l : List ℤ,
-    ∑ i ∈ Finset.range l.length, g (l.getD i 0) = (l.map g).sum
+    ∑ i ∈ range l.length, g (l.getD i 0) = (l.map g).sum
   | [] => by simp
   | a :: t => by
-    rw [List.length_cons, Finset.sum_range_succ']
+    rw [List.length_cons, sum_range_succ']
     simp only [List.getD_cons_succ, List.getD_cons_zero, List.map_cons, List.sum_cons]
     rw [gB_map_sum g t]
     ring
@@ -2434,7 +2446,7 @@ theorem gB_pair_eq (l : List ℤ) (hl : l.length = 35) :
 theorem gB_ok_spec (l : List ℤ) (h : gBok l = true) :
     l.length = 35 ∧ (∀ j, gBw l (-j) = gBw l j) ∧ (∀ j, |gBw l j| ≤ 16) := by
   unfold gBok at h
-  simp only [Bool.and_eq_true, List.all_eq_true, List.mem_range, decide_eq_true_eq] at h
+  simp only [and_eq_true, all_eq_true, List.mem_range, decide_eq_true_eq] at h
   obtain ⟨h1, h2⟩ := h
   refine ⟨by simpa using h1, fun j => ?_, fun j => ?_⟩
   · have := (h2 j j.isLt).1.1
@@ -2457,12 +2469,12 @@ theorem gB_okEl_gen {f1 f2 f3 f4 : Fin 17 → Bool} (h : Sol f1 f2 f3 f4) :
   | [] => fun _ => rfl
   | l :: t => by
     intro hok
-    simp only [gBallok, Bool.and_eq_true] at hok
+    simp only [gBallok, and_eq_true] at hok
     obtain ⟨hl, ht⟩ := hok
     obtain ⟨hlen, hs, hb⟩ := gB_ok_spec l hl
     obtain ⟨p1, p2⟩ := gB_pair_eq l hlen
     obtain ⟨a, b, c, d, e⟩ := h.2.2 (gBw l) hs hb
-    simp only [gBfilt, okEl, Bool.and_eq_true, Nat.ble_eq]
+    simp only [gBfilt, okEl, and_eq_true, ble_eq]
     refine ⟨?_, gB_okEl_gen h t ht⟩
     rw [← p1, ← p2]
     omega
@@ -2489,14 +2501,14 @@ theorem sort4By_sorted {α : Type} (key : α → ℕ) (q : α × α × α × α)
     key (sort4By key q).2.2.1 ≤ key (sort4By key q).2.2.2 := by
   obtain ⟨a, b, c, d⟩ := q
   simp only [sort4By, cswap, Bool.cond_eq_ite]
-  split_ifs <;> simp only [Nat.ble_eq] at * <;> omega
+  split_ifs <;> simp only [ble_eq] at * <;> omega
 theorem sort4By_map {α : Type} (key : α → ℕ) (q : α × α × α × α) :
     (key (sort4By key q).1, key (sort4By key q).2.1, key (sort4By key q).2.2.1,
         key (sort4By key q).2.2.2) =
       sort4By (fun x => x) (key q.1, key q.2.1, key q.2.2.1, key q.2.2.2) := by
   obtain ⟨a, b, c, d⟩ := q
   simp only [sort4By, cswap, Bool.cond_eq_ite]
-  split_ifs <;> simp only [Nat.ble_eq] at *
+  split_ifs <;> simp only [ble_eq] at *
 theorem gB_sq_bound (s : ℕ) (hs : s ≤ 17) (h : (2 * ((1 + 2 * s : ℕ) : ℤ) - 35) ^ 2 ≤ 140) :
     6 ≤ s ∧ s ≤ 11 := by
   interval_cases s <;> revert h <;> norm_num
@@ -2550,162 +2562,17 @@ theorem nid_sum_mono (a0 a1 a2 a3 b0 b1 b2 b3 : ℕ) (ha0 : a0 ≤ 2) (ha1 : a1 
 /-! ### Assembly -/
 theorem chk1_all (n0 n1 n2 n3 : ℕ) (h0 : n0 ≤ 2) (h1 : n1 ≤ 5) (h2 : n2 ≤ 5) (h3 : n3 ≤ 5) :
     chk1 n0 n1 n2 n3 = true := by
-  have hn3 : n3 ∈ List.range 6 := List.mem_range.mpr (by omega)
+  have hn3 : n3 ∈ List.range 6 := List.mem_range.2 (by omega)
   interval_cases n0 <;> interval_cases n1 <;> interval_cases n2
-  · exact List.all_eq_true.mp t1_0_0_0 n3 hn3
-  · exact List.all_eq_true.mp t1_0_0_1 n3 hn3
-  · exact List.all_eq_true.mp t1_0_0_2 n3 hn3
-  · exact List.all_eq_true.mp t1_0_0_3 n3 hn3
-  · exact List.all_eq_true.mp t1_0_0_4 n3 hn3
-  · exact List.all_eq_true.mp t1_0_0_5 n3 hn3
-  · exact List.all_eq_true.mp t1_0_1_0 n3 hn3
-  · exact List.all_eq_true.mp t1_0_1_1 n3 hn3
-  · exact List.all_eq_true.mp t1_0_1_2 n3 hn3
-  · exact List.all_eq_true.mp t1_0_1_3 n3 hn3
-  · exact List.all_eq_true.mp t1_0_1_4 n3 hn3
-  · exact List.all_eq_true.mp t1_0_1_5 n3 hn3
-  · exact List.all_eq_true.mp t1_0_2_0 n3 hn3
-  · exact List.all_eq_true.mp t1_0_2_1 n3 hn3
-  · exact List.all_eq_true.mp t1_0_2_2 n3 hn3
-  · exact List.all_eq_true.mp t1_0_2_3 n3 hn3
-  · exact List.all_eq_true.mp t1_0_2_4 n3 hn3
-  · exact List.all_eq_true.mp t1_0_2_5 n3 hn3
-  · exact List.all_eq_true.mp t1_0_3_0 n3 hn3
-  · exact List.all_eq_true.mp t1_0_3_1 n3 hn3
-  · exact List.all_eq_true.mp t1_0_3_2 n3 hn3
-  · exact List.all_eq_true.mp t1_0_3_3 n3 hn3
-  · exact List.all_eq_true.mp t1_0_3_4 n3 hn3
-  · exact List.all_eq_true.mp t1_0_3_5 n3 hn3
-  · exact List.all_eq_true.mp t1_0_4_0 n3 hn3
-  · exact List.all_eq_true.mp t1_0_4_1 n3 hn3
-  · exact List.all_eq_true.mp t1_0_4_2 n3 hn3
-  · exact List.all_eq_true.mp t1_0_4_3 n3 hn3
-  · exact List.all_eq_true.mp t1_0_4_4 n3 hn3
-  · exact List.all_eq_true.mp t1_0_4_5 n3 hn3
-  · exact List.all_eq_true.mp t1_0_5_0 n3 hn3
-  · exact List.all_eq_true.mp t1_0_5_1 n3 hn3
-  · exact List.all_eq_true.mp t1_0_5_2 n3 hn3
-  · exact List.all_eq_true.mp t1_0_5_3 n3 hn3
-  · exact List.all_eq_true.mp t1_0_5_4 n3 hn3
-  · exact List.all_eq_true.mp t1_0_5_5 n3 hn3
-  · exact List.all_eq_true.mp t1_1_0_0 n3 hn3
-  · exact List.all_eq_true.mp t1_1_0_1 n3 hn3
-  · exact List.all_eq_true.mp t1_1_0_2 n3 hn3
-  · exact List.all_eq_true.mp t1_1_0_3 n3 hn3
-  · exact List.all_eq_true.mp t1_1_0_4 n3 hn3
-  · exact List.all_eq_true.mp t1_1_0_5 n3 hn3
-  · exact List.all_eq_true.mp t1_1_1_0 n3 hn3
-  · exact List.all_eq_true.mp t1_1_1_1 n3 hn3
-  · exact List.all_eq_true.mp t1_1_1_2 n3 hn3
-  · exact List.all_eq_true.mp t1_1_1_3 n3 hn3
-  · exact List.all_eq_true.mp t1_1_1_4 n3 hn3
-  · exact List.all_eq_true.mp t1_1_1_5 n3 hn3
-  · exact List.all_eq_true.mp t1_1_2_0 n3 hn3
-  · exact List.all_eq_true.mp t1_1_2_1 n3 hn3
-  · exact List.all_eq_true.mp t1_1_2_2 n3 hn3
-  · exact List.all_eq_true.mp t1_1_2_3 n3 hn3
-  · exact List.all_eq_true.mp t1_1_2_4 n3 hn3
-  · exact List.all_eq_true.mp t1_1_2_5 n3 hn3
-  · exact List.all_eq_true.mp t1_1_3_0 n3 hn3
-  · exact List.all_eq_true.mp t1_1_3_1 n3 hn3
-  · exact List.all_eq_true.mp t1_1_3_2 n3 hn3
-  · exact List.all_eq_true.mp t1_1_3_3 n3 hn3
-  · exact List.all_eq_true.mp t1_1_3_4 n3 hn3
-  · exact List.all_eq_true.mp t1_1_3_5 n3 hn3
-  · exact List.all_eq_true.mp t1_1_4_0 n3 hn3
-  · exact List.all_eq_true.mp t1_1_4_1 n3 hn3
-  · exact List.all_eq_true.mp t1_1_4_2 n3 hn3
-  · exact List.all_eq_true.mp t1_1_4_3 n3 hn3
-  · exact List.all_eq_true.mp t1_1_4_4 n3 hn3
-  · exact List.all_eq_true.mp t1_1_4_5 n3 hn3
-  · exact List.all_eq_true.mp t1_1_5_0 n3 hn3
-  · exact List.all_eq_true.mp t1_1_5_1 n3 hn3
-  · exact List.all_eq_true.mp t1_1_5_2 n3 hn3
-  · exact List.all_eq_true.mp t1_1_5_3 n3 hn3
-  · exact List.all_eq_true.mp t1_1_5_4 n3 hn3
-  · exact List.all_eq_true.mp t1_1_5_5 n3 hn3
-  · exact List.all_eq_true.mp t1_2_0_0 n3 hn3
-  · exact List.all_eq_true.mp t1_2_0_1 n3 hn3
-  · exact List.all_eq_true.mp t1_2_0_2 n3 hn3
-  · exact List.all_eq_true.mp t1_2_0_3 n3 hn3
-  · exact List.all_eq_true.mp t1_2_0_4 n3 hn3
-  · exact List.all_eq_true.mp t1_2_0_5 n3 hn3
-  · exact List.all_eq_true.mp t1_2_1_0 n3 hn3
-  · exact List.all_eq_true.mp t1_2_1_1 n3 hn3
-  · exact List.all_eq_true.mp t1_2_1_2 n3 hn3
-  · exact List.all_eq_true.mp t1_2_1_3 n3 hn3
-  · exact List.all_eq_true.mp t1_2_1_4 n3 hn3
-  · exact List.all_eq_true.mp t1_2_1_5 n3 hn3
-  · exact List.all_eq_true.mp t1_2_2_0 n3 hn3
-  · exact List.all_eq_true.mp t1_2_2_1 n3 hn3
-  · exact List.all_eq_true.mp t1_2_2_2 n3 hn3
-  · exact List.all_eq_true.mp t1_2_2_3 n3 hn3
-  · exact List.all_eq_true.mp t1_2_2_4 n3 hn3
-  · exact List.all_eq_true.mp t1_2_2_5 n3 hn3
-  · exact List.all_eq_true.mp t1_2_3_0 n3 hn3
-  · exact List.all_eq_true.mp t1_2_3_1 n3 hn3
-  · exact List.all_eq_true.mp t1_2_3_2 n3 hn3
-  · exact List.all_eq_true.mp t1_2_3_3 n3 hn3
-  · exact List.all_eq_true.mp t1_2_3_4 n3 hn3
-  · exact List.all_eq_true.mp t1_2_3_5 n3 hn3
-  · exact List.all_eq_true.mp t1_2_4_0 n3 hn3
-  · exact List.all_eq_true.mp t1_2_4_1 n3 hn3
-  · exact List.all_eq_true.mp t1_2_4_2 n3 hn3
-  · exact List.all_eq_true.mp t1_2_4_3 n3 hn3
-  · exact List.all_eq_true.mp t1_2_4_4 n3 hn3
-  · exact List.all_eq_true.mp t1_2_4_5 n3 hn3
-  · exact List.all_eq_true.mp t1_2_5_0 n3 hn3
-  · exact List.all_eq_true.mp t1_2_5_1 n3 hn3
-  · exact List.all_eq_true.mp t1_2_5_2 n3 hn3
-  · exact List.all_eq_true.mp t1_2_5_3 n3 hn3
-  · exact List.all_eq_true.mp t1_2_5_4 n3 hn3
-  · exact List.all_eq_true.mp t1_2_5_5 n3 hn3
+  exacts [all_eq_true.mp t1_0_0_0 n3 hn3, all_eq_true.mp t1_0_0_1 n3 hn3, all_eq_true.mp t1_0_0_2 n3 hn3, all_eq_true.mp t1_0_0_3 n3 hn3, all_eq_true.mp t1_0_0_4 n3 hn3, all_eq_true.mp t1_0_0_5 n3 hn3, all_eq_true.mp t1_0_1_0 n3 hn3, all_eq_true.mp t1_0_1_1 n3 hn3, all_eq_true.mp t1_0_1_2 n3 hn3, all_eq_true.mp t1_0_1_3 n3 hn3, all_eq_true.mp t1_0_1_4 n3 hn3, all_eq_true.mp t1_0_1_5 n3 hn3, all_eq_true.mp t1_0_2_0 n3 hn3, all_eq_true.mp t1_0_2_1 n3 hn3, all_eq_true.mp t1_0_2_2 n3 hn3, all_eq_true.mp t1_0_2_3 n3 hn3, all_eq_true.mp t1_0_2_4 n3 hn3, all_eq_true.mp t1_0_2_5 n3 hn3, all_eq_true.mp t1_0_3_0 n3 hn3, all_eq_true.mp t1_0_3_1 n3 hn3, all_eq_true.mp t1_0_3_2 n3 hn3, all_eq_true.mp t1_0_3_3 n3 hn3, all_eq_true.mp t1_0_3_4 n3 hn3, all_eq_true.mp t1_0_3_5 n3 hn3, all_eq_true.mp t1_0_4_0 n3 hn3, all_eq_true.mp t1_0_4_1 n3 hn3, all_eq_true.mp t1_0_4_2 n3 hn3, all_eq_true.mp t1_0_4_3 n3 hn3, all_eq_true.mp t1_0_4_4 n3 hn3, all_eq_true.mp t1_0_4_5 n3 hn3, all_eq_true.mp t1_0_5_0 n3 hn3, all_eq_true.mp t1_0_5_1 n3 hn3, all_eq_true.mp t1_0_5_2 n3 hn3, all_eq_true.mp t1_0_5_3 n3 hn3, all_eq_true.mp t1_0_5_4 n3 hn3, all_eq_true.mp t1_0_5_5 n3 hn3, all_eq_true.mp t1_1_0_0 n3 hn3, all_eq_true.mp t1_1_0_1 n3 hn3, all_eq_true.mp t1_1_0_2 n3 hn3, all_eq_true.mp t1_1_0_3 n3 hn3, all_eq_true.mp t1_1_0_4 n3 hn3, all_eq_true.mp t1_1_0_5 n3 hn3, all_eq_true.mp t1_1_1_0 n3 hn3, all_eq_true.mp t1_1_1_1 n3 hn3, all_eq_true.mp t1_1_1_2 n3 hn3, all_eq_true.mp t1_1_1_3 n3 hn3, all_eq_true.mp t1_1_1_4 n3 hn3, all_eq_true.mp t1_1_1_5 n3 hn3, all_eq_true.mp t1_1_2_0 n3 hn3, all_eq_true.mp t1_1_2_1 n3 hn3, all_eq_true.mp t1_1_2_2 n3 hn3, all_eq_true.mp t1_1_2_3 n3 hn3, all_eq_true.mp t1_1_2_4 n3 hn3, all_eq_true.mp t1_1_2_5 n3 hn3, all_eq_true.mp t1_1_3_0 n3 hn3, all_eq_true.mp t1_1_3_1 n3 hn3, all_eq_true.mp t1_1_3_2 n3 hn3, all_eq_true.mp t1_1_3_3 n3 hn3, all_eq_true.mp t1_1_3_4 n3 hn3, all_eq_true.mp t1_1_3_5 n3 hn3, all_eq_true.mp t1_1_4_0 n3 hn3, all_eq_true.mp t1_1_4_1 n3 hn3, all_eq_true.mp t1_1_4_2 n3 hn3, all_eq_true.mp t1_1_4_3 n3 hn3, all_eq_true.mp t1_1_4_4 n3 hn3, all_eq_true.mp t1_1_4_5 n3 hn3, all_eq_true.mp t1_1_5_0 n3 hn3, all_eq_true.mp t1_1_5_1 n3 hn3, all_eq_true.mp t1_1_5_2 n3 hn3, all_eq_true.mp t1_1_5_3 n3 hn3, all_eq_true.mp t1_1_5_4 n3 hn3, all_eq_true.mp t1_1_5_5 n3 hn3, all_eq_true.mp t1_2_0_0 n3 hn3, all_eq_true.mp t1_2_0_1 n3 hn3, all_eq_true.mp t1_2_0_2 n3 hn3, all_eq_true.mp t1_2_0_3 n3 hn3, all_eq_true.mp t1_2_0_4 n3 hn3, all_eq_true.mp t1_2_0_5 n3 hn3, all_eq_true.mp t1_2_1_0 n3 hn3, all_eq_true.mp t1_2_1_1 n3 hn3, all_eq_true.mp t1_2_1_2 n3 hn3, all_eq_true.mp t1_2_1_3 n3 hn3, all_eq_true.mp t1_2_1_4 n3 hn3, all_eq_true.mp t1_2_1_5 n3 hn3, all_eq_true.mp t1_2_2_0 n3 hn3, all_eq_true.mp t1_2_2_1 n3 hn3, all_eq_true.mp t1_2_2_2 n3 hn3, all_eq_true.mp t1_2_2_3 n3 hn3, all_eq_true.mp t1_2_2_4 n3 hn3, all_eq_true.mp t1_2_2_5 n3 hn3, all_eq_true.mp t1_2_3_0 n3 hn3, all_eq_true.mp t1_2_3_1 n3 hn3, all_eq_true.mp t1_2_3_2 n3 hn3, all_eq_true.mp t1_2_3_3 n3 hn3, all_eq_true.mp t1_2_3_4 n3 hn3, all_eq_true.mp t1_2_3_5 n3 hn3, all_eq_true.mp t1_2_4_0 n3 hn3, all_eq_true.mp t1_2_4_1 n3 hn3, all_eq_true.mp t1_2_4_2 n3 hn3, all_eq_true.mp t1_2_4_3 n3 hn3, all_eq_true.mp t1_2_4_4 n3 hn3, all_eq_true.mp t1_2_4_5 n3 hn3, all_eq_true.mp t1_2_5_0 n3 hn3, all_eq_true.mp t1_2_5_1 n3 hn3, all_eq_true.mp t1_2_5_2 n3 hn3, all_eq_true.mp t1_2_5_3 n3 hn3, all_eq_true.mp t1_2_5_4 n3 hn3, all_eq_true.mp t1_2_5_5 n3 hn3]
 def cases7_length : cases7.length = 195 := by decide +kernel
 theorem case_at (i : ℕ) (hi : i < 195) : caseChk (caseAt i) = true := by
   obtain ⟨k, hk⟩ : ∃ k, k = i / 5 := ⟨_, rfl⟩
   have hk2 : k < 39 := by omega
   interval_cases k
-  · exact List.all_eq_true.mp t3_0 i (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
-  · exact List.all_eq_true.mp t3_1 i (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
-  · exact List.all_eq_true.mp t3_2 i (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
-  · exact List.all_eq_true.mp t3_3 i (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
-  · exact List.all_eq_true.mp t3_4 i (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
-  · exact List.all_eq_true.mp t3_5 i (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
-  · exact List.all_eq_true.mp t3_6 i (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
-  · exact List.all_eq_true.mp t3_7 i (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
-  · exact List.all_eq_true.mp t3_8 i (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
-  · exact List.all_eq_true.mp t3_9 i (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
-  · exact List.all_eq_true.mp t3_10 i (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
-  · exact List.all_eq_true.mp t3_11 i (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
-  · exact List.all_eq_true.mp t3_12 i (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
-  · exact List.all_eq_true.mp t3_13 i (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
-  · exact List.all_eq_true.mp t3_14 i (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
-  · exact List.all_eq_true.mp t3_15 i (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
-  · exact List.all_eq_true.mp t3_16 i (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
-  · exact List.all_eq_true.mp t3_17 i (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
-  · exact List.all_eq_true.mp t3_18 i (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
-  · exact List.all_eq_true.mp t3_19 i (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
-  · exact List.all_eq_true.mp t3_20 i (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
-  · exact List.all_eq_true.mp t3_21 i (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
-  · exact List.all_eq_true.mp t3_22 i (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
-  · exact List.all_eq_true.mp t3_23 i (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
-  · exact List.all_eq_true.mp t3_24 i (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
-  · exact List.all_eq_true.mp t3_25 i (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
-  · exact List.all_eq_true.mp t3_26 i (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
-  · exact List.all_eq_true.mp t3_27 i (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
-  · exact List.all_eq_true.mp t3_28 i (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
-  · exact List.all_eq_true.mp t3_29 i (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
-  · exact List.all_eq_true.mp t3_30 i (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
-  · exact List.all_eq_true.mp t3_31 i (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
-  · exact List.all_eq_true.mp t3_32 i (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
-  · exact List.all_eq_true.mp t3_33 i (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
-  · exact List.all_eq_true.mp t3_34 i (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
-  · exact List.all_eq_true.mp t3_35 i (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
-  · exact List.all_eq_true.mp t3_36 i (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
-  · exact List.all_eq_true.mp t3_37 i (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
-  · exact List.all_eq_true.mp t3_38 i (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
+  exacts [all_eq_true.mp t3_0 i (mem_range'_1.2 ⟨by omega, by omega⟩), all_eq_true.mp t3_1 i (mem_range'_1.2 ⟨by omega, by omega⟩), all_eq_true.mp t3_2 i (mem_range'_1.2 ⟨by omega, by omega⟩), all_eq_true.mp t3_3 i (mem_range'_1.2 ⟨by omega, by omega⟩), all_eq_true.mp t3_4 i (mem_range'_1.2 ⟨by omega, by omega⟩), all_eq_true.mp t3_5 i (mem_range'_1.2 ⟨by omega, by omega⟩), all_eq_true.mp t3_6 i (mem_range'_1.2 ⟨by omega, by omega⟩), all_eq_true.mp t3_7 i (mem_range'_1.2 ⟨by omega, by omega⟩), all_eq_true.mp t3_8 i (mem_range'_1.2 ⟨by omega, by omega⟩), all_eq_true.mp t3_9 i (mem_range'_1.2 ⟨by omega, by omega⟩), all_eq_true.mp t3_10 i (mem_range'_1.2 ⟨by omega, by omega⟩), all_eq_true.mp t3_11 i (mem_range'_1.2 ⟨by omega, by omega⟩), all_eq_true.mp t3_12 i (mem_range'_1.2 ⟨by omega, by omega⟩), all_eq_true.mp t3_13 i (mem_range'_1.2 ⟨by omega, by omega⟩), all_eq_true.mp t3_14 i (mem_range'_1.2 ⟨by omega, by omega⟩), all_eq_true.mp t3_15 i (mem_range'_1.2 ⟨by omega, by omega⟩), all_eq_true.mp t3_16 i (mem_range'_1.2 ⟨by omega, by omega⟩), all_eq_true.mp t3_17 i (mem_range'_1.2 ⟨by omega, by omega⟩), all_eq_true.mp t3_18 i (mem_range'_1.2 ⟨by omega, by omega⟩), all_eq_true.mp t3_19 i (mem_range'_1.2 ⟨by omega, by omega⟩), all_eq_true.mp t3_20 i (mem_range'_1.2 ⟨by omega, by omega⟩), all_eq_true.mp t3_21 i (mem_range'_1.2 ⟨by omega, by omega⟩), all_eq_true.mp t3_22 i (mem_range'_1.2 ⟨by omega, by omega⟩), all_eq_true.mp t3_23 i (mem_range'_1.2 ⟨by omega, by omega⟩), all_eq_true.mp t3_24 i (mem_range'_1.2 ⟨by omega, by omega⟩), all_eq_true.mp t3_25 i (mem_range'_1.2 ⟨by omega, by omega⟩), all_eq_true.mp t3_26 i (mem_range'_1.2 ⟨by omega, by omega⟩), all_eq_true.mp t3_27 i (mem_range'_1.2 ⟨by omega, by omega⟩), all_eq_true.mp t3_28 i (mem_range'_1.2 ⟨by omega, by omega⟩), all_eq_true.mp t3_29 i (mem_range'_1.2 ⟨by omega, by omega⟩), all_eq_true.mp t3_30 i (mem_range'_1.2 ⟨by omega, by omega⟩), all_eq_true.mp t3_31 i (mem_range'_1.2 ⟨by omega, by omega⟩), all_eq_true.mp t3_32 i (mem_range'_1.2 ⟨by omega, by omega⟩), all_eq_true.mp t3_33 i (mem_range'_1.2 ⟨by omega, by omega⟩), all_eq_true.mp t3_34 i (mem_range'_1.2 ⟨by omega, by omega⟩), all_eq_true.mp t3_35 i (mem_range'_1.2 ⟨by omega, by omega⟩), all_eq_true.mp t3_36 i (mem_range'_1.2 ⟨by omega, by omega⟩), all_eq_true.mp t3_37 i (mem_range'_1.2 ⟨by omega, by omega⟩), all_eq_true.mp t3_38 i (mem_range'_1.2 ⟨by omega, by omega⟩)]
 theorem case_all (q : ℕ × ℕ × ℕ × ℕ) (hq : q ∈ cases7) : caseChk q = true := by
-  obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.mp hq
+  obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.1 hq
   have h := case_at i (by rw [← cases7_length]; exact hi)
   have e : caseAt i = cases7[i] := by
     unfold caseAt
@@ -2734,12 +2601,12 @@ theorem mem_sv_of_ok (f : Fin 17 → Bool) (hok : okEl (keyF f) filt = true) :
   obtain ⟨b0, b1, b2, b3⟩ := lab_bounds f
   have hchk := chk1_all _ _ _ _ b0 b1 b2 b3
   unfold chk1 at hchk
-  rw [Bool.and_eq_true] at hchk
+  rw [and_eq_true] at hchk
   have hmask := Nat.eq_of_beq_eq_true hchk.1
   unfold nidF
   rw [sv_nid _ _ _ _ b0 b1 b2 b3]
   unfold svL
-  refine List.mem_map.mpr ⟨Yof f, ?_, ?_⟩
+  refine List.mem_map.2 ⟨Yof f, ?_, ?_⟩
   · rw [← hmask]
     refine survOf_maskOf _ _ _ (Yof_mem_bucket f) ?_
     show okEl (keyOf (Yof f) (wtL (lab0 f) (lab1 f) (lab2 f) (lab3 f))) filt = true
@@ -2752,8 +2619,8 @@ theorem key7_of (f : Fin 17 → Bool) :
   obtain ⟨b0, b1, b2, b3⟩ := lab_bounds f
   have hchk := chk1_all _ _ _ _ b0 b1 b2 b3
   unfold chk1 at hchk
-  rw [Bool.and_eq_true] at hchk
-  have h := List.all_eq_true.mp hchk.2 (Yof f) (Yof_mem_bucket f)
+  rw [and_eq_true] at hchk
+  have h := all_eq_true.mp hchk.2 (Yof f) (Yof_mem_bucket f)
   have h2 := Nat.eq_of_beq_eq_true h
   rw [← wtOf_lab] at h2
   exact h2
@@ -2793,7 +2660,7 @@ theorem no_sol_in_cases (h1 h2 h3 h4 : Fin 17 → Bool) (hS : Sol h1 h2 h3 h4)
 theorem mem_cases_of_inCases (q : ℕ × ℕ × ℕ × ℕ) (h : inCases q = true) :
     sort4By (fun x => x) q ∈ cases7 := by
   unfold inCases at h
-  exact List.contains_iff_mem.mp h
+  exact List.contains_iff_mem.1 h
 
 /-- a solution (in any order) whose sorted label quadruple is one of the cases is impossible -/
 theorem no_sol_of_inCases (g1 g2 g3 g4 : Fin 17 → Bool) (hS : Sol g1 g2 g3 g4)
@@ -2815,8 +2682,8 @@ theorem stage7 (g1 g2 g3 g4 : Fin 17 → Bool) (hS : Sol g1 g2 g3 g4) :
   rw [← key7_of g1, ← key7_of g2, ← key7_of g3, ← key7_of g4]
   have hm : (keyF g1 % M7 + keyF g2 % M7 + keyF g3 % M7 + keyF g4 % M7) % M7 =
       (keyF g1 + keyF g2 + keyF g3 + keyF g4) % M7 :=
-    Nat.ModEq.add (Nat.ModEq.add (Nat.ModEq.add (Nat.mod_modEq _ _) (Nat.mod_modEq _ _))
-      (Nat.mod_modEq _ _)) (Nat.mod_modEq _ _)
+    Nat.ModEq.add (Nat.ModEq.add (Nat.ModEq.add (mod_modEq _ _) (mod_modEq _ _))
+      (mod_modEq _ _)) (mod_modEq _ _)
   rw [hm, h7]
   exact (Nat.mod_mod _ _).symm
 
@@ -2854,7 +2721,7 @@ theorem core (g1 g2 g3 g4 : Fin 17 → Bool) (hsort : SolAll g1 g2 g3 g4)
   have h0 : Sol g1 g2 g3 g4 := hsort 0
   have hok := okc_of_sorted g1 g2 g3 g4 h0 o12 o23 o34
   unfold okc at hok
-  rw [Bool.or_eq_true, Bool.or_eq_true] at hok
+  rw [or_eq_true, or_eq_true] at hok
   rcases hok with (hin | hin) | hin
   · exact no_sol_of_inCases g1 g2 g3 g4 h0 hin
   · have h1 : Sol (g1 ∘ tau) (g2 ∘ tau) (g3 ∘ tau) (g4 ∘ tau) := hsort 1

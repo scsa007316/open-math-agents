@@ -1,8 +1,11 @@
 import OMAReductions.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_H1_R2_H4_R1_H1_R3_H2_R1_H2_R1_H1_R1_H2_R1_H2_R4_H2_R1_H2_R1_H2_R1_H3_R1_H2_R1_H3_R1
 import Mathlib
+set_option maxHeartbeats 12000000 in
+section
+set_option maxRecDepth 20000 in
+section
 
 -- Step Erdos470.erdos_470.variants.odd_weird_10_pow_21.R1.H1.R2.H4.R1.H1.R3.H2.R1.H2.R1.H1.R1.H2.R1.H2.R4.H2.R1.H2.R1.H2.R1.H3.R1.H2.R1.H3.R1.H2: hypothesis H2 of reduction Erdos470.erdos_470.variants.odd_weird_10_pow_21.R1.H1.R2.H4.R1.H1.R3.H2.R1.H2.R1.H1.R1.H2.R1.H2.R4.H2.R1.H2.R1.H2.R1.H3.R1.H2.R1.H3.R1
--- Credit: @minimumnz
 
 /-!
 # The full branch with first seven primes 3, 5, 13, 19, 23, 31, 47
@@ -36,7 +39,7 @@ lemma skip {s : Finset ℕ} {e x} (h : Rep s e) : Rep (insert x s) e := by
   obtain ⟨t,u,r⟩ := h
   exact ⟨t, u.trans (subset_insert _ _), r⟩
 
-lemma take_one {s : Finset ℕ} {e x} (h : Rep s (e-x)) (hx : x ≤ e) (hs : x ∉ s) :
+lemma take_one {s : Finset ℕ} {e x} (h : Rep s (e-x)) (hs : x ∉ s) (hx : x ≤ e := by omega) :
     Rep (insert x s) e := by
   obtain ⟨t,u,r⟩ := h
   refine ⟨insert x t, insert_subset_insert x u, ?_⟩
@@ -57,7 +60,7 @@ lemma can_ok {l : List ℕ} (h : l.Nodup) (e : ℕ) (v : can l e) : Rep l.toFins
     simp [can] at v
     rcases v with hv|⟨hle,hv⟩
     · exact skip (ih hl e hv)
-    · exact take_one (ih hl _ hv) hle (by simpa)
+    · exact take_one (ih hl _ hv) (by simpa) hle
 
 def small : List ℕ := [47,39,31,23,19,15,13,5,3,1]
 
@@ -78,14 +81,12 @@ lemma grow_ok (l : List ℕ) (H : ℕ) (hn : (l ++ small).Nodup) (hg : grow l H)
     simp only [grow,Bool.and_eq_true,decide_eq_true_eq] at hg
     by_cases k : e ≤ H-x
     · exact skip (ih _ hl hg.2 e lo k)
-    · exact take_one (ih _ hl hg.2 (e-x) (by omega) (by omega)) (by omega) (fun w => hx (List.mem_toFinset.mp w))
+    · exact take_one (ih _ hl hg.2 (e-x) (by omega) (by omega)) (fun w => hx (List.mem_toFinset.mp w))
 
 def big : List ℕ := [41386085, 24831651, 9550635, 8277217, 6534645, 5398185, 4005105, 3183545, 2641665, 2178215, 1910127, 1799395, 1335035, 1306929, 1079637, 880555, 801021, 636709, 528333, 502665, 435643, 415245, 359879, 308085, 284115, 267007, 210795, 203205, 176111, 174135, 167555, 139035, 138415, 114855, 102695, 100533, 94705, 85215, 83049, 70265, 67735, 61617, 58045, 56823, 46345, 42159, 40641, 38285, 34827, 33511, 28405, 27807, 27683, 22971, 21855, 20539, 18941, 17043, 16215, 14053, 13547, 13395, 11609, 10695, 9269, 9165, 8835, 7657, 7285, 6555, 6045, 5681, 5405, 4485, 4465, 4371, 3705, 3565, 3243, 3055, 2945, 2679, 2185, 2139, 2015, 1833, 1767, 1495, 1457, 1311, 1235, 1209, 1081, 897, 893, 741, 713, 705, 611, 589, 465, 437, 403, 345, 299, 285, 247, 235, 195, 155, 141, 115, 95, 93, 69, 65, 57]
 
 def Covers (n H : ℕ) := ∀ e : ℕ, 31 ≤ e → e ≤ H → Rep n.properDivisors e
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 2000000 in
 lemma initial : Covers 124158255 123567794 := by
   intro e h k
   obtain ⟨t,s,r⟩ := grow_ok big 123567794 (by decide +kernel) (by decide +kernel) e h k
@@ -112,11 +113,9 @@ lemma grow_low (l : List ℕ) (H : ℕ) (hn : (l ++ small).Nodup) (hg : grow l H
       · exact skip r
       · exact r
     · rw [if_pos (show x < d by omega)]
-      exact take_one (ih _ hl hg.2 (e-x) (by omega) (by omega) (by omega)) (by omega)
+      exact take_one (ih _ hl hg.2 (e-x) (by omega) (by omega) (by omega))
         (fun w => hx (List.mem_toFinset.mp (Finset.mem_filter.mp w).1))
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 2000000 in
 lemma initial_low {e d : ℕ} (hd : 47 < d) (he : e ≤ d+30)
     (lo : 31 ≤ e) (hi : e ≤ 123567794) :
     Rep ((124158255 : ℕ).properDivisors.filter (· < d)) e := by
@@ -157,7 +156,7 @@ lemma combine {n p e f : ℕ} (hp : p.Prime) (co : n.Coprime p)
     exact fun _ _ _ _ h => Nat.eq_of_mul_eq_mul_left hp.pos h
 
 lemma lift_cover {n H p : ℕ} (hp : p.Prime) (co : n.Coprime p)
-    (bound : 31*p+31 ≤ H) (h : Covers n H) : Covers (n*p) (H*p) := by
+    (h : Covers n H) (bound : 31*p+31 ≤ H := by omega) : Covers (n*p) (H*p) := by
   intro e he hE
   by_cases k : e ≤ H
   · simpa using combine hp co (h e he k)
@@ -176,7 +175,7 @@ lemma lift_cover {n H p : ℕ} (hp : p.Prime) (co : n.Coprime p)
 
 def total (n : ℕ) := ∑ x ∈ n.divisors, x
 
-lemma more {n p : ℕ} (hp : p.Prime) (co : n.Coprime p) :
+lemma more {n p : ℕ} (hp : p.Prime) (co : n.Coprime p := by decide) :
     total (n*p) = total n * (p+1) := by
   unfold total
   rw [← sigma_one_apply, isMultiplicative_sigma.map_mul_of_coprime co, sigma_one_apply,
@@ -241,7 +240,7 @@ lemma expand {b c d : ℕ} (hd : 420 ≤ d) (du : d ≤ 50000000)
   · rw [sum_union dis,sum_image,es,←Finset.mul_sum,et,←eq]
     exact fun _ _ _ _ h => Nat.eq_of_mul_eq_mul_left pd h
 
-lemma cop {p : ℕ} (h : p.Prime) (l : 49 ≤ p) : Coprime 124158255 p := by
+lemma cop {p : ℕ} (h : p.Prime) (l : 49 ≤ p := by omega) : Coprime 124158255 p := by
   apply Coprime.symm
   rw [h.coprime_iff_not_dvd, show 124158255 = 3*5*13*19*23*31*47 by decide]
   simp only [h.dvd_mul, not_or]
@@ -262,9 +261,9 @@ lemma global_cover {b c d : ℕ} (hb : 420 ≤ b) (bc : b < c) (hd : 420 ≤ d)
     by_contra! k
     have := Nat.mul_le_mul (Nat.mul_le_mul (Nat.mul_le_mul_left 124158255 k.le) (k.le.trans bc.le)) hd
     omega
-  have u := lift_cover pb (cop pb (by omega)) (by omega) initial
+  have u := lift_cover pb (cop pb) initial
   exact expand hd du hb hc (lift_cover pc
-    ((cop pc (by omega)).mul_left ((coprime_primes pb pc).mpr bc.ne)) (by omega) u)
+    ((cop pc).mul_left ((coprime_primes pb pc).mpr bc.ne)) u)
 
 end OddCover
 
@@ -294,7 +293,6 @@ def afterA (n s a : ℕ) :=
 def firstOK (n s a : ℕ) :=
   afterA (n*a) (s*(a+1)) a && (decide (10^21 ≤ n*a*a*a*a) ||
     afterA (n*a^2) (s*(a^2+a+1)) a)
-
 
 end OddCover
 
@@ -408,7 +406,7 @@ end OddCover
 namespace OddCover
 open Nat
 
-lemma pow_min {x p : ℕ} (l : x=1 ∨ x=2) (h : 0 < p) : p ≤ p^x := by
+lemma pow_min {x p : ℕ} (l : x=1 ∨ x=2) (h : 0 < p := by omega) : p ≤ p^x := by
   simpa using Nat.pow_le_pow_right h (show 1 ≤ x by omega)
 
 lemma geom_min {x p : ℕ} (l : x=1 ∨ x=2) : 1 ≤ geom p x := by
@@ -425,8 +423,8 @@ lemma candidate {n s a b c x y z : ℕ}
     (lim : n*a^x*b^y*c^z < 10^21)
     (eqn : s*geom a x*geom b y*geom c z = 2*(n*a^x*b^y*c^z)+30) :
     firstOK n s a = false := by
-  have lc : b ≤ c^z := bc.le.trans (pow_min hz (by omega))
-  have ly : a ≤ b^y := ab.le.trans (pow_min hy (by omega))
+  have lc : b ≤ c^z := bc.le.trans (pow_min hz)
+  have ly : a ≤ b^y := ab.le.trans (pow_min hy)
   have small := lt_of_le_of_lt (Nat.mul_le_mul_left _ lc) lim
   have lb : 30 < s*geom a x*geom b y := by
     exact sp.trans_le ((Nat.le_mul_of_pos_right _ (geom_min hx)).trans
@@ -500,10 +498,10 @@ namespace OddCover
 open Nat ArithmeticFunction
 lemma base_total : total 124158255 = 247726080 := by
   rw [show 124158255 = 1*3*5*13*19*23*31*47 by decide]
-  rw [more (p:=47) (by decide) (by decide), more (p:=31) (by decide) (by decide),
-    more (p:=23) (by decide) (by decide), more (p:=19) (by decide) (by decide),
-    more (p:=13) (by decide) (by decide), more (p:=5) (by decide) (by decide),
-    more (p:=3) (by decide) (by decide)]
+  rw [more (p:=47) (by decide), more (p:=31) (by decide),
+    more (p:=23) (by decide), more (p:=19) (by decide),
+    more (p:=13) (by decide), more (p:=5) (by decide),
+    more (p:=3) (by decide)]
   simp [total]
 
 lemma below {m n : ℕ} (hd : ∀ d ∈ n.properDivisors, d.Deficient) (dv : m ∣ n) (lt : m < n) :
@@ -530,15 +528,14 @@ lemma repeated {p t : ℕ} (hp : p.Prime) (co : t.Coprime p) (e : t*p = 12415825
   apply le_of_mul_le_mul_right _ (by omega : 0 < p+1)
   nlinarith only [h,congrArg (fun x : ℕ => x*p*(p+1)) val]
 
-lemma single {i p t s n : ℕ} (hp : p.Prime) (co : t.Coprime p) (e : t*p = 124158255)
-    (pl : p ≤ 19) (hi : 1 ≤ i) (div : 2 ≤ i → 124158255*p ∣ s)
-    (hs : s ∣ n) (sl : s < n) (hd : ∀ d ∈ n.properDivisors, d.Deficient) : i = 1 := by
+lemma single {i p t s n : ℕ}
+    (hi : 1 ≤ i) (div : 2 ≤ i → 124158255*p ∣ s)
+    (hs : s ∣ n) (sl : s < n) (hd : ∀ d ∈ n.properDivisors, d.Deficient) (hp : p.Prime := by decide) (co : t.Coprime p := by decide) (e : t*p = 124158255 := by decide) (pl : p ≤ 19 := by decide) : i = 1 := by
   by_contra! h
   have d := div (by omega)
   exact (not_lt.mpr (repeated hp co e pl)) (below hd (dvd_trans d hs)
     ((Nat.le_of_dvd (by have := Nat.pos_of_ne_zero (show s ≠ 0 from by
       intro eq;rw [eq,zero_dvd_iff] at hs;omega);omega) d).trans_lt sl))
-
 
 lemma begin_case {i j k l m a w n : ℕ}
     (hi : 1 ≤ i) (hj : 1 ≤ j) (hk : 1 ≤ k) (hl : 1 ≤ l) (hm : 1 ≤ m)
@@ -556,10 +553,10 @@ lemma begin_case {i j k l m a w n : ℕ}
     ((Nat.le_of_dvd (by positivity) (Nat.mul_dvd_mul dp hw)).trans_lt sl)
   rw [more pa (cop pa ha),base_total] at cu
   have hq := (Nat.le_mul_of_pos_right _ wp).trans_lt sl
-  refine ⟨single (p:=13) (t:=9550635) (by decide) (by decide) (by decide)
-      (by decide) hi ?_ (dvd_trans sp hs) hq hd,
-    single (p:=19) (t:=6534645) (by decide) (by decide) (by decide)
-      (by decide) hj ?_ (dvd_trans sp hs) hq hd,by omega⟩
+  refine ⟨single (p:=13) (t:=9550635)
+      hi ?_ (dvd_trans sp hs) hq hd,
+    single (p:=19) (t:=6534645)
+      hj ?_ (dvd_trans sp hs) hq hd,by omega⟩
   · intro he
     rw [show 124158255*13 = 3*5*13^2*19^1*23^1*31^1*47^1 by decide]
     repeat' first | apply Nat.mul_dvd_mul | exact dvd_refl _ | exact pow_dvd_pow _ (by omega)
@@ -567,7 +564,7 @@ lemma begin_case {i j k l m a w n : ℕ}
     rw [show 124158255*19 = 3*5*13^1*19^2*23^1*31^1*47^1 by decide]
     repeat' first | apply Nat.mul_dvd_mul | exact dvd_refl _ | exact pow_dvd_pow _ (by omega)
 
-lemma addpp {p n : ℕ} (i : ℕ) (hp : p.Prime) (h : Coprime n p) :
+lemma addpp {p n : ℕ} (i : ℕ) (h : Coprime n p) (hp : p.Prime := by decide) :
     total (n*p^i) = total n * geom p i := by
   unfold total geom
   rw [←sigma_one_apply,isMultiplicative_sigma.map_mul_of_coprime (h.pow_right i),
@@ -580,13 +577,13 @@ lemma sig0 (k l m : ℕ) :
   have h2 : Coprime (3705*23^k*31^l) 47 :=
     ((show Coprime 3705 47 by decide).mul_left ((show Coprime 23 47 by decide).pow_left k)).mul_left
       ((show Coprime 31 47 by decide).pow_left l)
-  rw [addpp _ (by decide) h2,addpp _ (by decide) h1,addpp _ (by decide) (by decide)]
+  rw [addpp _ h2,addpp _ h1,addpp _ (by decide)]
   rw [show 3705 = 1*3*5*13*19 by decide]
-  rw [more (p:=19) (by decide) (by decide),more (p:=13) (by decide) (by decide),
-    more (p:=5) (by decide) (by decide),more (p:=3) (by decide) (by decide)]
+  rw [more (p:=19) (by decide),more (p:=13) (by decide),
+    more (p:=5) (by decide),more (p:=3) (by decide)]
   simp [total]
 
-lemma sigcop {p : ℕ} (h : p.Prime) (l : 49 ≤ p) (k i j : ℕ) :
+lemma sigcop {p : ℕ} (h : p.Prime) (k i j : ℕ) (l : 49 ≤ p := by omega) :
     Coprime (3705*23^k*31^i*47^j) p := by
   have c := cop h l
   rw [show 124158255 = 3705*23*31*47 by decide] at c
@@ -719,12 +716,12 @@ lemma resolved (cert : Certified) {k l m a b c x y z : ℕ}
   let P := 3705*23^k*31^l*47^m
   let S := 6720*geom 23 k*geom 31 l*geom 47 m
   have hp : 0 < P := by unfold P;positivity
-  have al := pow_min (p:=a) ex (by omega)
-  have bl := pow_min (p:=b) ey (by omega)
-  have cl := pow_min (p:=c) ez (by omega)
-  have ca := sigcop pa (by omega) k l m
-  have cb := (sigcop pb (by omega) k l m).mul_left (((coprime_primes pa pb).mpr ab.ne).pow_left x)
-  have cc := ((sigcop pc (by omega) k l m).mul_left
+  have al := pow_min (p:=a) ex
+  have bl := pow_min (p:=b) ey
+  have cl := pow_min (p:=c) ez
+  have ca := sigcop pa k l m
+  have cb := (sigcop pb k l m).mul_left (((coprime_primes pa pb).mpr ab.ne).pow_left x)
+  have cc := ((sigcop pc k l m).mul_left
     (((coprime_primes pa pc).mpr (ab.trans bc).ne).pow_left x)).mul_left
     (((coprime_primes pb pc).mpr bc.ne).pow_left y)
   have bp := pb.pos
@@ -742,8 +739,8 @@ lemma resolved (cert : Certified) {k l m a b c x y z : ℕ}
   have st : total P = S := sig0 _ _ _
   rw [st] at dp
   rw [more pa ca,st] at ua
-  rw [addpp _ pa ca,st] at da
-  rw [addpp _ pb cb,addpp _ pa ca,st] at db
+  rw [addpp _ ca pa,st] at da
+  rw [addpp _ cb pb,addpp _ ca pa,st] at db
   have pl : P*a^3 < 10^21 := by
     rw [pow_succ,sq,←Nat.mul_assoc,←Nat.mul_assoc]
     exact lt_of_le_of_lt (Nat.mul_le_mul (Nat.mul_le_mul (Nat.mul_le_mul_left _ al)
@@ -754,7 +751,7 @@ lemma resolved (cert : Certified) {k l m a b c x y z : ℕ}
     change (30 : ℕ) < (prefixes k l m).2
     exact (show ∀ q ∈ choices, 30 < q.2 by decide) _ hq
   have sig : total (P*a^x*b^y*c^z) = S * geom a x * geom b y * geom c z := by
-    rw [addpp _ pc cc,addpp _ pb cb,addpp _ pa ca,st]
+    rw [addpp _ cc pc,addpp _ cb pb,addpp _ ca pa,st]
   have neq : total (P*a^x*b^y*c^z) ≠ 2*(P*a^x*b^y*c^z)+30 := by
     rw [sig]
     intro eq
@@ -782,269 +779,147 @@ end OddCover
 
 namespace OddCover
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part0_420 : trial 124158255 247726080 420 461 = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part0_461 : trial 124158255 247726080 461 691 = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part0_691 : trial 124158255 247726080 691 4493 = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part0_4493 : trial 124158255 247726080 4493 8297 = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part0_8297 : trial 124158255 247726080 8297 12101 = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part0_12101 : trial 124158255 247726080 12101 15907 = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part0_15907 : trial 124158255 247726080 15907 19709 = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part0_19709 : trial 124158255 247726080 19709 21000 = true := by decide +kernel
 
 lemma row0 : success 124158255 247726080 420 21000 :=
   joinSuccess (certify part0_420) (joinSuccess (certify part0_461) (joinSuccess (certify part0_691) (joinSuccess (certify part0_4493) (joinSuccess (certify part0_8297) (joinSuccess (certify part0_12101) (joinSuccess (certify part0_15907) (certify part0_19709)))))))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part1_420 : trial 5835437985 11648286720 420 757 = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part1_757 : trial 5835437985 11648286720 757 4561 = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part1_4561 : trial 5835437985 11648286720 4561 8363 = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part1_8363 : trial 5835437985 11648286720 8363 12197 = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part1_12197 : trial 5835437985 11648286720 12197 16001 = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part1_16001 : trial 5835437985 11648286720 16001 19813 = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part1_19813 : trial 5835437985 11648286720 19813 21000 = true := by decide +kernel
 
 lemma row1 : success 5835437985 11648286720 420 21000 :=
   joinSuccess (certify part1_420) (joinSuccess (certify part1_757) (joinSuccess (certify part1_4561) (joinSuccess (certify part1_8363) (joinSuccess (certify part1_12197) (joinSuccess (certify part1_16001) (certify part1_19813))))))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part2_420 : trial 274265585295 547474636800 420 4229 = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part2_4229 : trial 274265585295 547474636800 4229 8039 = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part2_8039 : trial 274265585295 547474636800 8039 11863 = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part2_11863 : trial 274265585295 547474636800 11863 15667 = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part2_15667 : trial 274265585295 547474636800 15667 19469 = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part2_19469 : trial 274265585295 547474636800 19469 21000 = true := by decide +kernel
 
 lemma row2 : success 274265585295 547474636800 420 21000 :=
   joinSuccess (certify part2_420) (joinSuccess (certify part2_4229) (joinSuccess (certify part2_8039) (joinSuccess (certify part2_11863) (joinSuccess (certify part2_15667) (certify part2_19469)))))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part3_420 : trial 3848905905 7687249920 420 877 = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part3_877 : trial 3848905905 7687249920 877 1231 = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part3_1231 : trial 3848905905 7687249920 1231 2399 = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part3_2399 : trial 3848905905 7687249920 2399 6203 = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part3_6203 : trial 3848905905 7687249920 6203 10007 = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part3_10007 : trial 3848905905 7687249920 10007 13829 = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part3_13829 : trial 3848905905 7687249920 13829 17657 = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part3_17657 : trial 3848905905 7687249920 17657 21000 = true := by decide +kernel
 
 lemma row3 : success 3848905905 7687249920 420 21000 :=
   joinSuccess (certify part3_420) (joinSuccess (certify part3_877) (joinSuccess (certify part3_1231) (joinSuccess (certify part3_2399) (joinSuccess (certify part3_6203) (joinSuccess (certify part3_10007) (joinSuccess (certify part3_13829) (certify part3_17657)))))))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part4_420 : trial 180898577535 361460897280 420 4229 = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part4_4229 : trial 180898577535 361460897280 4229 8039 = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part4_8039 : trial 180898577535 361460897280 8039 11863 = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part4_11863 : trial 180898577535 361460897280 11863 15667 = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part4_15667 : trial 180898577535 361460897280 15667 19469 = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part4_19469 : trial 180898577535 361460897280 19469 21000 = true := by decide +kernel
 
 lemma row4 : success 180898577535 361460897280 420 21000 :=
   joinSuccess (certify part4_420) (joinSuccess (certify part4_4229) (joinSuccess (certify part4_8039) (joinSuccess (certify part4_11863) (joinSuccess (certify part4_15667) (certify part4_19469)))))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part5_420 : trial 119316083055 238312488960 420 4229 = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part5_4229 : trial 119316083055 238312488960 4229 8039 = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part5_8039 : trial 119316083055 238312488960 8039 11863 = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part5_11863 : trial 119316083055 238312488960 11863 15667 = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part5_15667 : trial 119316083055 238312488960 15667 19469 = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part5_19469 : trial 119316083055 238312488960 19469 21000 = true := by decide +kernel
 
 lemma row5 : success 119316083055 238312488960 420 21000 :=
   joinSuccess (certify part5_420) (joinSuccess (certify part5_4229) (joinSuccess (certify part5_8039) (joinSuccess (certify part5_11863) (joinSuccess (certify part5_15667) (certify part5_19469)))))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part6_420 : trial 2855639865 5708021760 420 1997 = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part6_1997 : trial 2855639865 5708021760 1997 2243 = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part6_2243 : trial 2855639865 5708021760 2243 2521 = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part6_2521 : trial 2855639865 5708021760 2521 2801 = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part6_2801 : trial 2855639865 5708021760 2801 3187 = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part6_3187 : trial 2855639865 5708021760 3187 3581 = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part6_3581 : trial 2855639865 5708021760 3581 4051 = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part6_4051 : trial 2855639865 5708021760 4051 4691 = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part6_4691 : trial 2855639865 5708021760 4691 5701 = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part6_5701 : trial 2855639865 5708021760 5701 9511 = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part6_9511 : trial 2855639865 5708021760 9511 13313 = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part6_13313 : trial 2855639865 5708021760 13313 17117 = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part6_17117 : trial 2855639865 5708021760 17117 20921 = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part6_20921 : trial 2855639865 5708021760 20921 21000 = true := by decide +kernel
 
 lemma row6 : success 2855639865 5708021760 420 21000 :=
   joinSuccess (certify part6_420) (joinSuccess (certify part6_1997) (joinSuccess (certify part6_2243) (joinSuccess (certify part6_2521) (joinSuccess (certify part6_2801) (joinSuccess (certify part6_3187) (joinSuccess (certify part6_3581) (joinSuccess (certify part6_4051) (joinSuccess (certify part6_4691) (joinSuccess (certify part6_5701) (joinSuccess (certify part6_9511) (joinSuccess (certify part6_13313) (joinSuccess (certify part6_17117) (certify part6_20921)))))))))))))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part7_420 : trial 65679716895 131294822400 420 4229 = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part7_4229 : trial 65679716895 131294822400 4229 8039 = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part7_8039 : trial 65679716895 131294822400 8039 11863 = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part7_11863 : trial 65679716895 131294822400 11863 15667 = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part7_15667 : trial 65679716895 131294822400 15667 19469 = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 lemma part7_19469 : trial 65679716895 131294822400 19469 21000 = true := by decide +kernel
 
 lemma row7 : success 65679716895 131294822400 420 21000 :=

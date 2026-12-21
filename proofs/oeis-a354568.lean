@@ -1,4 +1,6 @@
 import OMAStatements.S_oeis_a354568
+set_option maxHeartbeats 800000 in
+section
 
 namespace KneserProof
 open SimpleGraph Equiv
@@ -106,159 +108,6 @@ theorem joinOrbits [DecidableEq V] (p : Perm V) {u v : V}
 def Separate (e d : V × V) : Prop :=
   d.1 ≠ e.1 ∧ d.1 ≠ e.2 ∧ d.2 ≠ e.1 ∧ d.2 ≠ e.2
 
-def Spans (p : Perm V) (es : List (V × V)) : Prop :=
-  ∀ R : V → V → Prop, Equivalence R →
-    (∀ x y, p.SameCycle x y → R x y) →
-    (∀ e ∈ es, R e.1 e.2) → ∀ x y, R x y
-
-theorem glue [DecidableEq V] (p : Perm V) (es : List (V × V))
-    (hn : 3 ≤ Fintype.card V) (ha : ∀ x, G.Adj x (p x))
-    (hg : ∀ e ∈ es, G.Adj e.1 (p e.2) ∧ G.Adj e.2 (p e.1))
-    (hd : es.Pairwise Separate) (hc : Spans p es) : G.IsHamiltonian := by
-  classical
-  induction es generalizing p with
-  | nil =>
-    exact hamiltonOfOrbit p ha (hc _ (Perm.SameCycle.equivalence p)
-      (fun _ _ h => h) (by simp)) hn
-  | cons e es ih =>
-    rcases e with ⟨u,v⟩
-    obtain ⟨hd₁,hd₂⟩ := List.pairwise_cons.mp hd
-    by_cases h : p.SameCycle u v
-    · refine ih p ha (fun d hmem => hg d (List.mem_cons_of_mem _ hmem)) hd₂ ?_
-      intro R hr hp he
-      apply hc R hr hp
-      intro d hm
-      rcases List.mem_cons.mp hm with rfl | hm
-      · exact hp _ _ h
-      · exact he _ hm
-    let q := p * swap u v
-    obtain ⟨h₁,h₂⟩ := joinOrbits p h
-    refine ih q ?_ ?_ hd₂ ?_
-    · intro x
-      have hpair : G.Adj u (p v) ∧ G.Adj v (p u) := hg (u,v) (by simp)
-      by_cases xu : x = u
-      · subst x
-        simpa [q] using hpair.1
-      by_cases xv : x = v
-      · subst x
-        simpa [q] using hpair.2
-      simpa [q, swap_apply_of_ne_of_ne xu xv] using ha x
-    · intro d hm
-      obtain ⟨h₃,h₄,h₅,h₆⟩ := hd₁ d hm
-      simpa only [q, Perm.mul_apply, swap_apply_of_ne_of_ne h₃ h₄,
-        swap_apply_of_ne_of_ne h₅ h₆] using hg d (List.mem_cons_of_mem _ hm)
-    · intro R hr hp he
-      apply hc R hr (fun x y hxy => hp x y (h₂ x y hxy))
-      intro d hm
-      rcases List.mem_cons.mp hm with rfl | hm
-      · exact hp _ _ h₁
-      · exact he _ hm
-
-end KneserProof
-
-namespace KneserProof
-open Equiv SimpleGraph
-variable {V : Type*} {G : SimpleGraph V}
-
-def Alternate (G : SimpleGraph V) (p : Perm V) (x : V) : List V → V → Prop
-  | [], z => G.Adj x z
-  | y :: l, z => G.Adj x (p y) ∧ Alternate G p y l z
-
-theorem Alternate.transfer {p q : Perm V} {x z : V} {l : List V}
-    (h : Alternate G p x l z) (he : ∀ y ∈ l, q y = p y) : Alternate G q x l z := by
-  induction l generalizing x with
-  | nil => exact h
-  | cons y l ih =>
-    rw [Alternate] at h ⊢
-    rw [he y List.mem_cons_self]
-    exact ⟨h.1,ih h.2 (fun w hw => he w (List.mem_cons_of_mem _ hw))⟩
-
-variable [Fintype V] [DecidableEq V]
-
-theorem unaffected (p : Perm V) {a b x y : V}
-    (ha : ¬p.SameCycle a x) (hb : ¬p.SameCycle b x)
-    (h : (p * swap a b).SameCycle x y) : p.SameCycle x y := by
-  apply orbitClosed (s := p.SameCycle x) _ h (.refl _ _)
-  intro z hz
-  have h₁ : z ≠ a := fun e => ha (e ▸ hz.symm)
-  have h₂ : z ≠ b := fun e => hb (e ▸ hz.symm)
-  rw [Perm.mul_apply,swap_apply_of_ne_of_ne h₁ h₂]
-  exact hz.apply_right
-
-theorem dropSource (p : Perm V) (a b : V) (l : List V)
-    (hd : (a :: b :: l).Pairwise (fun x y => ¬p.SameCycle x y)) :
-    (b :: l).Pairwise (fun x y => ¬(p * swap a b).SameCycle x y) := by
-  obtain ⟨ha,ht⟩ := List.pairwise_cons.mp hd
-  obtain ⟨hb,hl⟩ := List.pairwise_cons.mp ht
-  apply List.pairwise_cons.mpr
-  constructor
-  · intro y hy e
-    exact hb y hy (unaffected p (ha y (List.mem_cons_of_mem _ hy)) (hb y hy) e.symm).symm
-  · exact hl.imp_of_mem (fun {x _} hx _ hxy e =>
-      hxy (unaffected p (ha x (List.mem_cons_of_mem _ hx)) (hb x hx) e))
-
-theorem joinMany (p : Perm V) (a : V) (l : List V)
-    (ha : ∀ x, x ≠ a → G.Adj x (p x))
-    (hd : (a :: l).Pairwise (fun x y => ¬p.SameCycle x y))
-    (hc : Alternate G p a l (p a)) :
-    ∃ q : Perm V, (∀ x, G.Adj x (q x)) ∧
-      (∀ x y, p.SameCycle x y → q.SameCycle x y) ∧
-      (∀ x ∈ l, q.SameCycle a x) ∧ (∀ x ∉ a :: l, q x = p x) := by
-  induction l generalizing p a with
-  | nil =>
-    refine ⟨p,?_,fun _ _ e => e,by simp,by simp⟩
-    intro x
-    by_cases hx : x = a
-    · subst x
-      exact hc
-    · exact ha x hx
-  | cons b l ih =>
-    let r := p * swap a b
-    obtain ⟨h₁,h₂⟩ := List.pairwise_cons.mp hd
-    have hab := h₁ b List.mem_cons_self
-    obtain ⟨h₃,_⟩ := List.pairwise_cons.mp h₂
-    obtain ⟨hjoin,hkeep⟩ := joinOrbits p hab
-    have other (x : V) (h : x ≠ a) (h' : x ≠ b) : r x = p x := by
-      simp [r,swap_apply_of_ne_of_ne h h']
-    rw [Alternate] at hc
-    have hr : ∀ x, x ≠ b → G.Adj x (r x) := by
-      intro x hx
-      by_cases h : x = a
-      · subst x
-        simpa [r] using hc.1
-      · rw [other x h hx]
-        exact ha _ h
-    have ht : Alternate G r b l (r b) := by
-      rw [show r b = p a by simp [r]]
-      apply hc.2.transfer
-      intro x hx
-      apply other
-      · exact fun e => h₁ x (List.mem_cons_of_mem _ hx) (e ▸ Perm.SameCycle.rfl)
-      · exact fun e => h₃ x hx (e ▸ Perm.SameCycle.rfl)
-    obtain ⟨q,hq,hk,hm,ho⟩ := ih r b hr (dropSource p a b l hd) ht
-    refine ⟨q,hq,fun x y h => hk x y (hkeep x y h),?_,?_⟩
-    · intro x hx
-      have hj := hk _ _ hjoin
-      rcases List.mem_cons.mp hx with rfl | hx
-      · exact hj
-      · exact hj.trans (hm x hx)
-    · intro x hx
-      simp only [List.mem_cons,not_or] at hx
-      exact (ho x (by simp [hx])).trans (other x hx.1 hx.2.1)
-
-theorem hamiltonOfAlternating (p : Perm V) (a : V) (l : List V)
-    (hn : 3 ≤ Fintype.card V) (ha : ∀ x, G.Adj x (p x))
-    (hd : (a :: l).Pairwise (fun x y => ¬p.SameCycle x y))
-    (hc : Alternate G p a l (p a))
-    (hs : ∀ x, ∃ y ∈ a :: l, p.SameCycle y x) : G.IsHamiltonian := by
-  obtain ⟨q,hq,hk,hm,_⟩ := joinMany p a l (fun x _ => ha x) hd hc
-  have all (x : V) : q.SameCycle a x := by
-    obtain ⟨y,hy,e⟩ := hs x
-    rcases List.mem_cons.mp hy with rfl | hy
-    · exact hk _ _ e
-    · exact (hm _ hy).trans (hk _ _ e)
-  exact hamiltonOfOrbit q hq (fun x y => (all x).symm.trans (all y)) hn
-
 end KneserProof
 
 namespace KneserProof
@@ -270,14 +119,6 @@ def Link (G : SimpleGraph V) (p : Perm V) (x y : V) : Prop :=
 
 def Reorients (p q : Perm V) (g : V → V) : Prop :=
   ∀ x, (g x = x ∧ q (g x) = p x) ∨ (g x = p x ∧ q (g x) = x)
-
-omit [Fintype V] in
-theorem reorientLink {p q : Perm V} {g : V → V} (hg : Reorients p q g)
-    {x y : V} (h : Link G p x y) : Link G q (g x) (g y) := by
-  unfold Link at *
-  have hx := hg x
-  have hy := hg y
-  grind [SimpleGraph.Adj.symm]
 
 theorem prepareLink {p : Perm V} {u v : V} (ha : ∀ x, G.Adj x (p x))
     (h : ¬ p.SameCycle u v) (hc : Link G p u v) :
@@ -352,62 +193,6 @@ theorem prepareLink {p : Perm V} {u v : V} (ha : ∀ x, G.Adj x (p x))
     exact h₁
   · rw [gu,gv,hq,if_neg hvu]
     exact h₂.symm
-
-theorem glueFlexible [DecidableEq V] (p : Perm V) (es : List (V × V))
-    (hn : 3 ≤ Fintype.card V) (ha : ∀ x, G.Adj x (p x))
-    (hd : es.Pairwise Separate) (hc : Spans p es)
-    (f : V → V) (hi : Function.Injective f) (hf : ∀ x, p.SameCycle x (f x))
-    (hg : ∀ e ∈ es, Link G p (f e.1) (f e.2)) : G.IsHamiltonian := by
-  induction es generalizing p f with
-  | nil =>
-    exact hamiltonOfOrbit p ha (hc _ (Perm.SameCycle.equivalence p)
-      (fun _ _ h => h) (by simp)) hn
-  | cons e es ih =>
-    obtain ⟨hd₁,hd₂⟩ := List.pairwise_cons.mp hd
-    have hs (r : Perm V) (hp : ∀ x y, p.SameCycle x y → r.SameCycle x y)
-        (he : r.SameCycle e.1 e.2) : Spans r es := by
-      intro R hr ht hm
-      apply hc R hr (fun x y h => ht x y (hp x y h))
-      intro d h
-      rcases List.mem_cons.mp h with rfl | h
-      · exact ht _ _ he
-      · exact hm d h
-    by_cases h : p.SameCycle (f e.1) (f e.2)
-    · have he := (hf e.1).trans (h.trans (hf e.2).symm)
-      exact ih p ha hd₂ (hs p (fun _ _ z => z) he) f hi hf
-        (fun d m => hg d (List.mem_cons_of_mem _ m))
-    obtain ⟨q,g,gi,go,qa,pq,hne,hu,hv⟩ := prepareLink ha h (hg e (by simp))
-    let t := g ∘ f
-    have ti := gi.comp hi
-    have ht (x : V) : q.SameCycle x (t x) := by
-      apply pq
-      change p.SameCycle x (g (f x))
-      rcases go (f x) with a | a
-      · rw [a.1]
-        exact hf x
-      · rw [a.1]
-        exact (hf x).apply_right
-    let r := q * swap (t e.1) (t e.2)
-    obtain ⟨he,qr⟩ := joinOrbits q hne
-    have pr (x y : V) (hxy : p.SameCycle x y) : r.SameCycle x y := qr x y (pq x y hxy)
-    have er : r.SameCycle e.1 e.2 :=
-      (qr _ _ (ht e.1)).trans (he.trans (qr _ _ (ht e.2)).symm)
-    have other (x : V) (h₁ : x ≠ e.1) (h₂ : x ≠ e.2) : r (t x) = q (t x) := by
-      exact congrArg q (swap_apply_of_ne_of_ne (ti.ne h₁) (ti.ne h₂))
-    refine ih r ?_ hd₂ (hs r pr er) t ti (fun x => qr _ _ (ht x)) ?_
-    · intro x
-      by_cases h₁ : x = t e.1
-      · rw [h₁, show r (t e.1) = q (t e.2) by simp [r]]
-        exact hu
-      by_cases h₂ : x = t e.2
-      · rw [h₂, show r (t e.2) = q (t e.1) by simp [r]]
-        exact hv
-      simpa [r,swap_apply_of_ne_of_ne h₁ h₂] using qa x
-    · intro d hm
-      obtain ⟨a,b,c,d'⟩ := hd₁ d hm
-      unfold Link
-      rw [other _ a b,other _ c d']
-      exact reorientLink go (hg d (List.mem_cons_of_mem _ hm))
 
 end KneserProof
 
@@ -509,7 +294,6 @@ theorem bestFirst
   simp only [hab, hbv, hua.symm, if_false, if_true] at h
   omega
 
-
 theorem bestChain
     (hd : ∀ x, Fintype.card V ≤ 2 * (Finset.univ.filter (G.Adj x)).card)
     (a : V) (l r : List V) (hf : OrderFull (a :: (l ++ r)))
@@ -558,36 +342,6 @@ theorem dirac (hn : 3 ≤ Fintype.card V)
     exact hamiltonOfChain (a := a) (l := b :: (l ++ [a]))
       (List.isChain_cons_cons.mpr ⟨bestFirst G hd a b l hf hb, hc⟩)
       (by simp) hu.1 hu.length hn
-
-end KneserProof
-
-namespace KneserProof
-
-theorem chooseLoss (n k t : ℕ) (ht : t ≤ n) :
-    n.choose (k+1) ≤ (n-t).choose (k+1) + t * (n-1).choose k := by
-  induction t with
-  | zero => simp
-  | succ t ih =>
-    have h := ih (by omega)
-    have hm := Nat.choose_le_choose k (show n-(t+1) ≤ n-1 by omega)
-    rw [show n-t = (n-(t+1))+1 by omega, Nat.choose_succ_succ] at h
-    rw [Nat.succ_mul]
-    simp only [Nat.succ_eq_add_one] at h
-    omega
-
-theorem largeBound (n k : ℕ) (hk : 1 ≤ k) (hn : 2*k < n) (hb : 2*k*k ≤ n) :
-    n.choose k ≤ 2 * (n-k).choose k := by
-  have hl := chooseLoss n (k-1) k (by omega)
-  rw [Nat.sub_add_cancel hk] at hl
-  have h := Nat.add_one_mul_choose_eq (n-1) (k-1)
-  rw [Nat.sub_add_cancel (show 1 ≤ n by omega), Nat.sub_add_cancel hk] at h
-  have hc : 2 * (k * (n-1).choose (k-1)) ≤ n.choose k := by
-    apply Nat.le_of_mul_le_mul_right _ (show 0 < k by omega)
-    calc
-      _ = 2*k*k * (n-1).choose (k-1) := by ring
-      _ ≤ n * (n-1).choose (k-1) := Nat.mul_le_mul_right _ hb
-      _ = _ := h
-  omega
 
 end KneserProof
 
@@ -891,7 +645,6 @@ theorem pairBound (n : ℕ) (hn : 8 ≤ n) : n.choose 2 ≤ 2 * (n-2).choose 2 :
     simp only [show Nat.succ 1 = 2 by rfl]
     omega
 
-
 theorem cert6_2 : (kneser 6 2).IsHamiltonian := by
   let a : Vertex 6 2 := ⟨{3,4}, by decide⟩
   let l : List (Vertex 6 2) := [⟨{1,5}, by decide⟩,
@@ -995,11 +748,6 @@ theorem Block.wrap {x y : V} (h : Block A B l) (hx : Up A B x) (hy : Down A B y)
   exact ⟨i+1, Or.inl ⟨hx.1,hx.2,rfl⟩, (h (i+1)).append
     (show Scan A B [y] (i+1) i from ⟨i, Or.inr (Or.inl ⟨hy.1,hy.2,rfl⟩),rfl⟩)⟩
 
-theorem Scan.wrapIdle {x y : V} (h : Scan A B l 0 0) (hx : Idle A B x) (hy : Idle A B y) :
-    Scan A B (x :: (l ++ [y])) 0 0 := by
-  exact ⟨0, Or.inr (Or.inr ⟨hx.1,hx.2,rfl,rfl⟩), h.append
-    (show Scan A B [y] 0 0 from ⟨0, Or.inr (Or.inr ⟨hy.1,hy.2,rfl,rfl⟩),rfl⟩)⟩
-
 structure Compatible (A B C D : Finset V) (l : List V) : Prop where
   first : Scan A B l 0 0
   second : Scan C D l 0 0
@@ -1026,29 +774,6 @@ theorem Compatible.same (h : Scan A B l 0 0)
     rw [← (he x hx).1, ← (he x hx).2]
     exact ⟨this,this⟩
 
-theorem Compatible.visible {x y : V}
-    (h : Block A B l) (hx : Up A B x) (hy : Down A B y)
-    (ix : Idle C D x) (iy : Idle C D y)
-    (he : ∀ z ∈ l, (z ∈ A ↔ z ∈ C) ∧ (z ∈ B ↔ z ∈ D)) :
-    Compatible A B C D (x :: (l ++ [y])) := by
-  have hi := Compatible.same (h 0) he
-  refine ⟨h.wrap hx hy 0,hi.second.wrapIdle ix iy,?_⟩
-  intro z hz
-  rw [List.mem_cons,List.mem_append,List.mem_singleton] at hz
-  rcases hz with rfl | hz | rfl
-  · exact ⟨fun _ => ix.2,fun _ => hx.2⟩
-  · exact hi.cross _ hz
-  · exact ⟨fun _ => iy.2,fun hc => (iy.1 hc).elim⟩
-
-theorem Compatible.rotated {k : ℕ} {a b c d : Layer V k}
-    (h : Compatible a.val b.val c.val d.val (l ++ r)) (hl : ∀ x, x ∈ r ++ l) :
-    Matched (r ++ l) a b ∧ Matched (r ++ l) c d ∧
-    Disjoint a.val d.val ∧ Disjoint c.val b.val := by
-  have hm (x : V) : x ∈ l ++ r := List.mem_append.mpr (List.mem_append.mp (hl x)).symm
-  exact ⟨Matched.rotate ⟨0,h.first⟩,Matched.rotate ⟨0,h.second⟩,
-    Finset.disjoint_left.mpr (fun x => (h.cross x (hm x)).1),
-    Finset.disjoint_left.mpr (fun x => (h.cross x (hm x)).2)⟩
-
 end KneserProof
 
 namespace KneserProof
@@ -1060,30 +785,6 @@ def Connector (l : List V) (a c : Layer V k) : Prop :=
     ((Disjoint a.val d.val ∧ Disjoint c.val b.val) ∨
      (Disjoint a.val c.val ∧ Disjoint b.val d.val))
 
-theorem visibleConnector {a b c d : Layer V k} {s t : List V}
-    (h : Compatible a.val b.val c.val d.val (s ++ t)) (hl : ∀ x, x ∈ t ++ s) :
-    Connector (t ++ s) a c := by
-  obtain ⟨ab,cd,ad,cb⟩ := h.rotated hl
-  exact ⟨b,d,ab,cd,Or.inl ⟨ad,cb⟩⟩
-
-def ConnectedBy (l : List V) (es : List (Layer V k × Layer V k)) : Prop :=
-  ∀ R : Layer V k → Layer V k → Prop, Equivalence R →
-    (∀ a b, Matched l a b → R a b) →
-    (∀ e ∈ es, R e.1 e.2) → ∀ a b, R a b
-
-def HasConnectors (l : List V) (k : ℕ) : Prop :=
-  ∃ es : List (Layer V k × Layer V k),
-    es.Pairwise Separate ∧ ConnectedBy l es ∧ ∀ e ∈ es, Connector l e.1 e.2
-
-theorem ConnectedBy.spans {es : List (Layer V k × Layer V k)}
-    (h : ConnectedBy l es) (hl : ∀ x, x ∈ l)
-    (p : Perm (Layer V k)) (hm : ∀ a, Matched l a (p a)) : Spans p es := by
-  intro R hr hp
-  apply h R hr
-  intro a b hab
-  rw [hab.unique hl (hm a)]
-  exact hp _ _ (Perm.SameCycle.refl p a).apply_right
-
 theorem Connector.link {a c : Layer V k} (h : Connector l a c)
     (G : SimpleGraph (Layer V k)) (ha : ∀ x y : Layer V k, Disjoint x.val y.val → G.Adj x y)
     (hl : ∀ x, x ∈ l) (p : Perm (Layer V k)) (hm : ∀ x, Matched l x (p x)) :
@@ -1094,31 +795,10 @@ theorem Connector.link {a c : Layer V k} (h : Connector l a c)
   · exact Or.inl ⟨ha _ _ h₁,ha _ _ h₂⟩
   · exact Or.inr ⟨ha _ _ h₁,ha _ _ h₂⟩
 
-theorem assemble [Fintype V] [DecidableEq V] (G : SimpleGraph (Layer V k))
-    (ha : ∀ x y : Layer V k, Disjoint x.val y.val → G.Adj x y)
-    (hn : l.Nodup) (hl : ∀ x, x ∈ l) (hk : 1 ≤ k) (hs : 2*k < l.length)
-    (hv : 3 ≤ Fintype.card (Layer V k)) (h : HasConnectors l k) : G.IsHamiltonian := by
-  obtain ⟨p,hm,hd,_⟩ := factorExists hn hl hk hs
-  obtain ⟨es,he,hc,hg⟩ := h
-  exact glueFlexible p es hv (fun x => ha _ _ (hd x)) he (hc.spans hl p hm)
-    id Function.injective_id (fun x => Perm.SameCycle.refl p x)
-    (fun e he => (hg e he).link G ha hl p hm)
-
 end KneserProof
 
 namespace KneserProof
 open OMA.S_oeis_a354568
-
-theorem kneserFactor (n k : ℕ) (hk : 1 ≤ k) (hn : 2*k < n) :
-    ∃ p : Equiv.Perm (Vertex n k), (∀ a, Matched (List.finRange n) a (p a)) ∧
-      (∀ a, (kneser n k).Adj a (p a)) ∧ ∀ a, p (p a) ≠ a := by
-  obtain ⟨p,hm,hd,ht⟩ := factorExists (List.nodup_finRange n) (by simp) hk (by simpa using hn)
-  exact ⟨p,hm,fun a => (adjacent hk a _).mpr (hd a),ht⟩
-
-theorem ofConnectors (n k : ℕ) (hk : 1 ≤ k) (hn : 2*k < n)
-    (h : HasConnectors (List.finRange n) k) : (kneser n k).IsHamiltonian :=
-  assemble (kneser n k) (fun x y => (adjacent hk x y).mpr)
-    (List.nodup_finRange n) (by simp) hk (by simpa using hn) (vertexLower hk hn) h
 
 theorem smallOrDense (n k : ℕ) (hk : 1 ≤ k) (hn : 2*k < n) (he : (n,k) ≠ (5,2))
     (hs : k ≤ 2 ∨ n.choose k ≤ 2 * (n-k).choose k) : (kneser n k).IsHamiltonian := by
@@ -1129,30 +809,6 @@ theorem smallOrDense (n k : ℕ) (hk : 1 ≤ k) (hn : 2*k < n) (he : (n,k) ≠ (
     · have : n ≠ 5 := fun e => he (by rw [e])
       exact pairs _ (by omega)
   · exact dense hk hn hs
-
-theorem large (n k : ℕ) (hk : 1 ≤ k) (hn : 2*k < n) (hs : 2*k*k ≤ n) :
-    (kneser n k).IsHamiltonian :=
-  dense hk hn (largeBound n k hk hn hs)
-
-theorem reduction
-    (odd : ∀ k, 3 ≤ k → (kneser (2*k+1) k).IsHamiltonian)
-    (even : ∀ k, 3 ≤ k → (kneser (2*k+2) k).IsHamiltonian)
-    (trees : ∀ n k : ℕ, 3 ≤ k → 2*k+3 ≤ n → n < 2*k*k →
-      2 * (n-k).choose k < n.choose k → HasConnectors (List.finRange n) k) :
-    ∀ n k : ℕ, 1 ≤ k → 2*k < n → (n,k) ≠ (5,2) → (kneser n k).IsHamiltonian := by
-  intro n k hk hn he
-  by_cases hs : k ≤ 2 ∨ n.choose k ≤ 2 * (n-k).choose k
-  · exact smallOrDense n k hk hn he hs
-  have h3 : 3 ≤ k := by omega
-  by_cases hl : 2*k*k ≤ n
-  · exact large n k hk hn hl
-  by_cases h1 : n = 2*k+1
-  · subst n
-    exact odd k h3
-  by_cases h2 : n = 2*k+2
-  · subst n
-    exact even k h3
-  exact ofConnectors n k hk hn (trees n k h3 (by omega) (by omega) (by omega))
 
 end KneserProof
 
@@ -1207,13 +863,10 @@ theorem unloadBound (A : Finset V) (l : List V) (h : v ≤ w) :
 
 theorem loopGain (hv : run A r v l = v) (hw : run A r w l = w) :
     gain A r v l = gain A r w l := by
-  rcases le_total v w with h | h
-  · have := (compareRun (r := r) A l h).2
+  rcases le_total v w with h | h <;> (
+    have := (compareRun (r := r) A l h).2
     have := unloadBound (r := r) A l h
-    omega
-  · have := (compareRun (r := r) A l h).2
-    have := unloadBound (r := r) A l h
-    omega
+    omega)
 
 theorem fixedInterval (f : ℕ → ℕ) (hm : Monotone f) {a b : ℕ}
     (hab : a ≤ b) (ha : a ≤ f a) (hb : f b ≤ b) :
@@ -1304,105 +957,6 @@ end KneserProof
 
 namespace KneserProof.Carrier
 variable {V : Type*} [DecidableEq V] {A B : Finset V} {l : List V} {r u v w i j : ℕ}
-
-def Near (r u v : ℕ) := u ≤ r ∧ u ≤ v ∧ v ≤ u+1
-
-theorem nearStep (h : Near r u v) (A : Finset V) (x : V) :
-    Near r (step A r u x) (step A (r+1) v x) ∧ load A r u x ≤ load A (r+1) v x := by
-  unfold Near at *
-  by_cases ha : x ∈ A <;> simp [step,load,ha] <;> (try split_ifs) <;> omega
-
-theorem nearRun (h : Near r u v) (A : Finset V) (l : List V) :
-    Near r (run A r u l) (run A (r+1) v l) ∧ gain A r u l ≤ gain A (r+1) v l := by
-  induction l generalizing u v with
-  | nil => exact ⟨h,le_rfl⟩
-  | cons x l ih =>
-    obtain ⟨hn,hl⟩ := nearStep h A x
-    obtain ⟨hr,hg⟩ := ih hn
-    exact ⟨hr,Nat.add_le_add hl hg⟩
-
-theorem nextFixed (hu : u ≤ r) (he : run A r u l = u) :
-    ∃ v, Near r u v ∧ run A (r+1) v l = v := by
-  have h₁ := (nearRun (show Near r u u from ⟨hu,le_rfl,by omega⟩) A l).1
-  have h₂ := (nearRun (show Near r u (u+1) from ⟨hu,by omega,le_rfl⟩) A l).1
-  rw [he] at h₁ h₂
-  obtain ⟨v,hv,hv',hf⟩ := fixedInterval (fun v => run A (r+1) v l)
-    (fun _ _ h => (compareRun A l h).1) (Nat.le_succ u) h₁.2.1 h₂.2.2
-  exact ⟨v,⟨hu,hv,hv'⟩,hf⟩
-
-theorem increasing (A : Finset V) (l : List V) (r : ℕ) :
-    energy A l r ≤ energy A l (r+1) := by
-  obtain ⟨_,hu,he⟩ := fixed A l r
-  obtain ⟨_,hn,hf⟩ := nextFixed hu he
-  rw [energy_eq he,energy_eq hf]
-  exact (nearRun hn A l).2
-
-def credit (u v w : ℕ) := if u < v ∧ v = w then 1 else 0
-
-theorem creditStep (h : Near r u v) (g : Near (r+1) v w) (A : Finset V) (x : V) :
-    load A r u x + load A (r+2) w x +
-        credit (step A r u x) (step A (r+1) v x) (step A (r+2) w x) ≤
-      2 * load A (r+1) v x + credit u v w := by
-  unfold Near at *
-  by_cases ha : x ∈ A <;> simp only [credit,step,load,ha,if_true,if_false,true_and,false_and]
-  · by_cases h₁ : u < r
-    · have h₂ : v < r+1 := by omega
-      have h₃ : w < r+2 := by omega
-      simp [h₁,h₂,h₃,
-        min_eq_right (show v+1 ≤ r+1 by omega),min_eq_right (show w+1 ≤ r+2 by omega)]
-    · split_ifs <;> omega
-  · split_ifs <;> omega
-
-theorem creditRun (h : Near r u v) (g : Near (r+1) v w) (A : Finset V) (l : List V) :
-    gain A r u l + gain A (r+2) w l +
-        credit (run A r u l) (run A (r+1) v l) (run A (r+2) w l) ≤
-      2 * gain A (r+1) v l + credit u v w := by
-  induction l generalizing u v w with
-  | nil => simp [gain,run]
-  | cons x l ih =>
-    have ht := ih (nearStep h A x).1 (nearStep g A x).1
-    rw [show r+1+1 = r+2 by rfl] at ht
-    have hs := creditStep h g A x
-    simp only [gain,run]
-    omega
-
-noncomputable def column (A : Finset V) (l : List V) (r : ℕ) := energy A l (r+1) - energy A l r
-
-theorem concave (A : Finset V) (l : List V) (r : ℕ) :
-    column A l (r+1) ≤ column A l r := by
-  obtain ⟨u,hu,he⟩ := fixed A l r
-  obtain ⟨v,hv,hf⟩ := nextFixed hu he
-  obtain ⟨w,hw,hg⟩ := nextFixed (show v ≤ r+1 by unfold Near at hv; omega) hf
-  have hc := creditRun hv hw A l
-  rw [he,hf,hg,← energy_eq he,← energy_eq hf,← energy_eq hg] at hc
-  unfold column
-  omega
-
-theorem sumColumns (A : Finset V) (l : List V) (r : ℕ) :
-    ∑ i ∈ Finset.range r, column A l i = energy A l r := by
-  induction r with
-  | zero =>
-    have h (v : ℕ) : gain A 0 v l = 0 := by
-      induction l generalizing v with
-      | nil => rfl
-      | cons x l ih => simp [gain,load,ih]
-    simp [energy,h]
-  | succ r ih =>
-    rw [Finset.sum_range_succ,ih,column,Nat.add_sub_of_le (increasing A l r)]
-
-theorem fullGain (h : Scan A B l i j) (hi : i + tally A l ≤ r) :
-    run A r i l = j ∧ gain A r i l = tally A l := by
-  induction l generalizing i with
-  | nil => exact ⟨h,rfl⟩
-  | cons x l ih =>
-    obtain ⟨t,hs,ht⟩ := h
-    rw [tallyCons] at hi
-    have hh : step A r i x = t ∧ load A r i x = if x ∈ A then 1 else 0 := by
-      rcases hs with ⟨ha,_,he⟩ | ⟨ha,_,he⟩ | ⟨ha,_,_,_⟩ <;>
-        simp [step,load,ha] at hi ⊢ <;> omega
-    obtain ⟨hr,hg⟩ := ih ht (by rw [← hh.1]; unfold step; split <;> simp_all <;> omega)
-    rw [run,gain,hh.1,hh.2,hr,hg,tallyCons,add_comm]
-    exact ⟨rfl,rfl⟩
 
 end KneserProof.Carrier
 
@@ -1530,80 +1084,7 @@ theorem rotate (A : Finset V) (u v : List V) (r : ℕ) :
   have hh : run A r (run A r i u) (v ++ u) = run A r i u := by rw [run_append,hi]
   rw [energy_eq hh,gain_append,gain_append,hi,add_comm]
 
-theorem saturated (h : Matched l a b) (hn : l.Nodup) (hl : ∀ x, x ∈ l)
-    (hs : 2*k < l.length) {r : ℕ} (hr : k ≤ r) : energy a.val l r = k := by
-  obtain ⟨u,v,he,ht,ha,_⟩ := h.cut hn hl hs
-  obtain ⟨hf,hg⟩ := fullGain (r := r) ht (by omega)
-  rw [he,rotate,energy_eq hf,hg,ha]
-
-theorem columns (h : Matched l a b) (hn : l.Nodup) (hl : ∀ x, x ∈ l)
-    (hs : 2*k < l.length) : ∑ i ∈ Finset.range k, column a.val l i = k := by
-  rw [sumColumns,saturated h hn hl hs le_rfl]
-
-theorem colBound (h : Matched l a b) (hn : l.Nodup) (hl : ∀ x, x ∈ l)
-    (hs : 2*k < l.length) (i : ℕ) : column a.val l i ≤ k := by
-  by_cases hi : i < k
-  · refine le_trans ?_ (columns h hn hl hs).le
-    exact Finset.single_le_sum (f := column a.val l) (fun _ _ => Nat.zero_le _)
-      (Finset.mem_range.mpr hi)
-  · unfold column
-    rw [saturated h hn hl hs (show k ≤ i+1 by omega),saturated h hn hl hs (by omega)]
-    omega
-
-noncomputable def speed (a : Layer V k) (l : List V) (j : ℕ) :=
-  ∑ i ∈ Finset.range k, if j < column a.val l i then 1 else 0
-
-theorem speed_antitone (a : Layer V k) (l : List V) : Antitone (speed a l) := by
-  intro u v huv
-  apply Finset.sum_le_sum
-  intro i _
-  split_ifs <;> omega
-
-theorem countUnder {c d : ℕ} (hc : c ≤ d) :
-    (∑ j ∈ Finset.range d, if j < c then 1 else 0) = c := by
-  have he : (Finset.range d).filter (· < c) = Finset.range c := by
-    ext j
-    simp only [Finset.mem_filter, Finset.mem_range]
-    omega
-  rw [← Finset.sum_filter,he]
-  simp
-
-theorem speedSum (h : Matched l a b) (hn : l.Nodup) (hl : ∀ x, x ∈ l)
-    (hs : 2*k < l.length) : ∑ j ∈ Finset.range k, speed a l j = k := by
-  unfold speed
-  rw [Finset.sum_comm]
-  exact (Finset.sum_congr rfl (fun i _ => countUnder (colBound h hn hl hs i))).trans
-    (columns h hn hl hs)
-
-theorem speed_positive (a : Layer V k) (l : List V) (hk : 0 < k) (j : ℕ) :
-    0 < speed a l j ↔ j < column a.val l 0 := by
-  have hm : Antitone (column a.val l) := antitone_nat_of_succ_le (concave a.val l)
-  constructor
-  · intro h
-    by_contra! h'
-    have hz : speed a l j = 0 := by
-      apply Finset.sum_eq_zero
-      intro i _
-      exact if_neg (not_lt.mpr ((hm (Nat.zero_le i)).trans h'))
-    omega
-  · intro h
-    have ht := Finset.single_le_sum
-      (f := fun i => if j < column a.val l i then 1 else 0) (fun _ _ => Nat.zero_le _)
-      (Finset.mem_range.mpr hk)
-    rw [if_pos h] at ht
-    exact ht
-
 end Carrier
-
-theorem Matched.speeds {V : Type*} [DecidableEq V] {k : ℕ} {a b : Layer V k} {l : List V}
-    (h : Matched l a b) : Carrier.speed a l = Carrier.speed b l := by
-  funext j
-  have hc : Carrier.column a.val l = Carrier.column b.val l := by
-    funext i
-    unfold Carrier.column
-    rw [h.energy]
-  unfold Carrier.speed
-  rw [hc]
 
 end KneserProof
 
@@ -1640,23 +1121,6 @@ def Last (l : List V) (p : V) (x : Layer V k) (i : V) (z : Layer V k) :=
 
 def Selected (l : List V) (p : V) (x z : Layer V k) :=
   ∃ i, Last l p x i z ∧ ∀ j y, Last l p y j z → j ≤ i
-
-theorem Candidate.valid (hl : ∀ t, t ∈ l) (h : Candidate l p x i z) :
-    Connector l x z := by
-  obtain ⟨hp,y,w,hy,hw,hm,hi⟩ := h
-  refine ⟨y,w,hy,hw,Or.inr ⟨Finset.disjoint_left.mpr ?_,Finset.disjoint_left.mpr ?_⟩⟩
-  · intro t ht hz
-    rcases (hm.2.2 t).mp hz with rfl | ⟨ht',_⟩
-    · exact hp ht
-    · exact Finset.disjoint_left.mp (hy.disjoint hl) ht ht'
-  · intro t ht ht'
-    by_cases hi' : t = i
-    · exact hi (hi' ▸ ht')
-    exact Finset.disjoint_left.mp (hw.disjoint hl) ((hm.2.2 t).mpr (.inr ⟨ht,hi'⟩)) ht'
-
-theorem Selected.valid (hl : ∀ t, t ∈ l) (h : Selected l p x z) : Connector l x z := by
-  obtain ⟨_,⟨hc,_⟩,_⟩ := h
-  exact hc.valid hl
 
 theorem Selected.mark (h : Selected l p x z) : p ∉ x.val ∧ p ∈ z.val := by
   obtain ⟨_,⟨⟨hp,_,_,_,_,hm,_⟩,_⟩,_⟩ := h
@@ -1709,30 +1173,6 @@ theorem lastExists (h : Candidate l p x i z) : ∃ j w, Last l p x j w := by
   have hn : s.Nonempty := ⟨i,hs⟩
   obtain ⟨w,hw⟩ := (Finset.mem_filter.mp (s.max'_mem hn)).2
   exact ⟨_,w,hw,fun j y hy => s.le_max' j (Finset.mem_filter.mpr ⟨Finset.mem_univ _,y,hy⟩)⟩
-
-theorem selectedExists (h : Last l p x i z) : ∃ y, Selected l p y z := by
-  classical
-  let s := Finset.univ.filter (fun j => ∃ y, Last l p y j z)
-  have hs : i ∈ s := Finset.mem_filter.mpr ⟨Finset.mem_univ _,x,h⟩
-  have hn : s.Nonempty := ⟨i,hs⟩
-  obtain ⟨y,hy⟩ := (Finset.mem_filter.mp (s.max'_mem hn)).2
-  exact ⟨y,_,hy,fun j w hw => s.le_max' j (Finset.mem_filter.mpr ⟨Finset.mem_univ _,w,hw⟩)⟩
-
-noncomputable def family (l : List V) (p : V) (k : ℕ) : List (Layer V k × Layer V k) := by
-  classical
-  exact (Finset.univ.filter (fun e : Layer V k × Layer V k => Selected l p e.1 e.2)).toList
-
-theorem mem_family {e : Layer V k × Layer V k} :
-    e ∈ family l p k ↔ Selected l p e.1 e.2 := by
-  classical
-  simp [family]
-
-theorem disjointFamily (hl : ∀ t, t ∈ l) (p : V) (k : ℕ) :
-    (family l p k).Pairwise Separate := by
-  classical
-  have hn : (family l p k).Nodup := by unfold family; exact Finset.nodup_toList _
-  exact hn.pairwise_of_forall_ne (fun _ hx _ hy hne =>
-    (mem_family.mp hx).apart hl (mem_family.mp hy) hne)
 
 end KneserProof.Pivot
 
@@ -1898,32 +1338,6 @@ theorem Always.all (hp : Always f a p) (r : List V) (hm : ∀ x, Matched ((p :: 
 
 variable [DecidableEq V]
 
-omit [Fintype V] in
-theorem coveredLength {A B : Finset V} {i j : ℕ} (h : Scan A B l i j)
-    (hc : ∀ p ∈ l, p ∈ A ∨ p ∈ B) : l.length = tally A l + tally B l := by
-  induction l generalizing i with
-  | nil => simp [tally]
-  | cons x l ih =>
-    obtain ⟨_,hs,ht⟩ := h
-    have hh := ih ht (fun p hp => hc p (List.mem_cons_of_mem _ hp))
-    have := hc x List.mem_cons_self
-    rw [List.length_cons,tallyCons,tallyCons]
-    unfold Step at hs
-    grind
-
-theorem gapOrbit (hn : (p :: l).Nodup) (hl : ∀ t, t ∈ p :: l)
-    (hs : 2*k < (p :: l).length) (hm : ∀ x, Matched (p :: l) x (f x)) (a : Layer V k) :
-    ∃ x, f.SameCycle a x ∧ p ∉ x.val ∧ p ∉ (f x).val := by
-  by_contra! hh
-  have hp : Always f a p := by
-    intro x hx
-    exact or_iff_not_imp_left.mpr (hh x hx)
-  have ha := hp.all [] (by simpa using hm)
-  obtain ⟨_,hi⟩ := hm a
-  have hc := coveredLength hi (fun t ht => ha t ht a (.refl _ _))
-  rw [tallyTotal _ hn hl,tallyTotal _ hn hl,a.property,(f a).property] at hc
-  omega
-
 end KneserProof.Pivot
 
 namespace KneserProof.Pivot
@@ -2069,60 +1483,7 @@ open Equiv
 variable {V : Type*} [Fintype V] {k : ℕ} {l : List V}
   {p q : V} {f : Perm (Layer V k)}
 
-omit [Fintype V] in
-theorem zeroScanOrbit (a : Layer V k)
-    (h : ∀ x, f.SameCycle a x → Scan x.val (f x).val l 0 0) :
-    ∀ t ∈ l, t ∉ a.val := by
-  induction l with
-  | nil => simp
-  | cons p l ih =>
-    have hn (x : Layer V k) (hx : f.SameCycle a x) : p ∉ x.val := by
-      obtain ⟨_,hs,_⟩ := h (f.symm x) hx.symm_apply_right
-      rw [f.apply_symm_apply] at hs
-      unfold Step at hs
-      grind
-    intro t ht
-    rcases List.mem_cons.mp ht with rfl | ht
-    · exact hn a (.refl _ _)
-    apply ih _ t ht
-    intro x hx
-    obtain ⟨i,hs,ht⟩ := h x hx
-    have he : i = 0 := by
-      have := hn x hx
-      unfold Step at hs
-      grind
-    exact he ▸ ht
-
 variable [LinearOrder V]
-
-theorem readyOrbit (hn : (p :: l).Nodup) (hl : ∀ t, t ∈ p :: l)
-    (hk : 0 < k) (hs : 2*k < (p :: l).length) (hm : ∀ x, Matched (p :: l) x (f x))
-    (a : Layer V k) :
-    ∃ x, f.SameCycle a x ∧ p ∉ x.val ∧ p ∉ (f x).val ∧ p ∈ (f (f x)).val := by
-  obtain ⟨u,hu,hu₁,hu₂⟩ := gapOrbit hn hl hs hm a
-  by_contra! hh
-  have step (x : Layer V k) (hx : f.SameCycle a x ∧ p ∉ x.val ∧ p ∉ (f x).val) :
-      f.SameCycle a (f x) ∧ p ∉ (f x).val ∧ p ∉ (f (f x)).val :=
-    ⟨hx.1.apply_right,hx.2.2,hh x hx.1 hx.2.1 hx.2.2⟩
-  have hz : ∀ x, f.SameCycle a x → Scan x.val (f x).val (p :: l) 0 0 := by
-    intro x hx
-    obtain ⟨_,hx₁,hx₂⟩ := orbitClosed (s := fun x =>
-      f.SameCycle a x ∧ p ∉ x.val ∧ p ∉ (f x).val) step (hu.symm.trans hx) ⟨hu,hu₁,hu₂⟩
-    obtain ⟨i,t,hi,ht⟩ := hm x
-    have he : i = 0 := by unfold Step at hi; grind
-    subst i
-    exact ⟨t,hi,ht⟩
-  obtain ⟨t,ht⟩ := Finset.card_pos.mp (show 0 < a.val.card by rw [a.property]; exact hk)
-  exact zeroScanOrbit a hz t (hl t) ht
-
-theorem activeOrbit (hn : (p :: q :: l).Nodup) (hl : ∀ t, t ∈ p :: q :: l)
-    (hs : (p :: q :: l).Pairwise (· < ·)) (hk : 0 < k) (hlen : 2*k ≤ l.length)
-    (hm : ∀ x, Matched (p :: q :: l) x (f x)) (a : Layer V k) :
-    ∃ x z, f.SameCycle a x ∧ Selected (p :: q :: l) p x z := by
-  obtain ⟨x,hx,h₁,h₂,h₃⟩ := readyOrbit hn hl hk (by simp; omega) hm a
-  obtain ⟨_,_,hc⟩ := candidateExists hn hl hk hlen (hm x) h₁ h₂
-  obtain ⟨_,z,hz⟩ := lastExists hc
-  exact ⟨x,z,hx,hz.ready hn hl hs (by simp; omega) (hm x) (hm (f x)) h₃⟩
 
 end KneserProof.Pivot
 
@@ -2131,72 +1492,6 @@ open Equiv OMA.S_oeis_a354568
 
 variable {V : Type*} [Fintype V] [LinearOrder V] {k : ℕ}
   {l : List V} {p : V} {f : Perm (Layer V k)}
-
-def Descent (l : List V) (p : V) (f : Perm (Layer V k)) :=
-  ∃ (root : Layer V k) (rank : Layer V k → ℕ), ∀ a,
-    p ∉ a.val → p ∉ (f a).val →
-    f.SameCycle a root ∨ ∃ x z b, f.SameCycle a x ∧ Selected l p x z ∧
-      f.SameCycle z b ∧ p ∉ b.val ∧ p ∉ (f b).val ∧ rank b < rank a
-
-theorem Descent.connected (hn : (p :: l).Nodup) (hl : ∀ t, t ∈ p :: l)
-    (hs : 2*k < (p :: l).length) (hm : ∀ x, Matched (p :: l) x (f x))
-    (hd : Descent (p :: l) p f) :
-    ConnectedBy (p :: l) (family (p :: l) p k) := by
-  obtain ⟨root,rank,hstep⟩ := hd
-  intro R hr hf he
-  have hc (a b : Layer V k) (hab : f.SameCycle a b) : R a b :=
-    orbitClosed (s := R a) (fun x hx => hr.trans hx (hf _ _ (hm x))) hab (hr.refl _)
-  have go (n : ℕ) (a : Layer V k) (hn : rank a = n)
-      (ha : p ∉ a.val) (hb : p ∉ (f a).val) : R a root := by
-    induction n using Nat.strong_induction_on generalizing a with
-    | h n ih =>
-      rcases hstep a ha hb with h | ⟨x,z,b,hax,hxz,hzb,hb,hb',hlt⟩
-      · exact hc a root h
-      have he' : R x z := he (x,z) (mem_family.mpr hxz)
-      exact hr.trans (hc a x hax) (hr.trans he' (hr.trans (hc z b hzb)
-        (ih (rank b) (by omega) b rfl hb hb')))
-  have all (x : Layer V k) : R x root := by
-    obtain ⟨a,hxa,ha,hb⟩ := gapOrbit hn hl hs hm x
-    exact hr.trans (hc x a hxa) (go _ a rfl ha hb)
-  exact fun a b => hr.trans (all a) (hr.symm (all b))
-
-theorem Descent.connectors (hn : (p :: l).Nodup) (hl : ∀ t, t ∈ p :: l)
-    (hs : 2*k < (p :: l).length) (hm : ∀ x, Matched (p :: l) x (f x))
-    (hd : Descent (p :: l) p f) : HasConnectors (p :: l) k :=
-  ⟨_,disjointFamily hl p k,hd.connected hn hl hs hm,
-    fun _ he => (mem_family.mp he).valid hl⟩
-
-def Ranked (n k : ℕ) :=
-  ∀ (p : Fin n) (l : List (Fin n)), List.finRange n = p :: l →
-    ∀ f : Perm (Vertex n k), (∀ x, Matched (p :: l) x (f x)) → Descent (p :: l) p f
-
-theorem Ranked.hasConnectors {n : ℕ} (hk : 1 ≤ k) (hs : 2*k < n) (h : Ranked n k) :
-    HasConnectors (List.finRange n) k := by
-  obtain ⟨g,hm,_⟩ := kneserFactor n k hk hs
-  have hn := List.nodup_finRange n
-  have hl : ∀ t, t ∈ List.finRange n := by simp
-  have ht : 2*k < (List.finRange n).length := by simpa using hs
-  cases he : List.finRange n with
-  | nil => simp [he] at ht
-  | cons p l =>
-    rw [he] at hn hl ht hm
-    exact (h p l he g hm).connectors hn hl ht hm
-
-theorem reduction
-    (odd : ∀ k, 3 ≤ k → (kneser (2*k+1) k).IsHamiltonian)
-    (links : ∀ n k : ℕ, 3 ≤ k → 2*k+2 ≤ n → n < 2*k*k →
-      2 * (n-k).choose k < n.choose k → Ranked n k) :
-    ∀ n k : ℕ, 1 ≤ k → 2*k < n → (n,k) ≠ (5,2) → (kneser n k).IsHamiltonian := by
-  intro n k hk hn he
-  by_cases hs : k ≤ 2 ∨ n.choose k ≤ 2 * (n-k).choose k
-  · exact smallOrDense n k hk hn he hs
-  by_cases hl : 2*k*k ≤ n
-  · exact large n k hk hn hl
-  by_cases h1 : n = 2*k+1
-  · subst n
-    exact odd k (by omega)
-  exact ofConnectors n k hk hn
-    ((links n k (by omega) (by omega) (by omega) (by omega)).hasConnectors hk hn)
 
 end KneserProof.Pivot
 
@@ -2767,29 +2062,11 @@ theorem doubleGain {r : ℕ} (h : Scan A B l a 0) (g : Scan B C l b 0)
     rw [run,gain,heq.1,heq.2,h₂,h₃,tallyCons,add_comm]
     exact ⟨rfl,rfl⟩
 
-theorem consecutive {r : ℕ} (hn : (p :: l).Nodup) (hl : ∀ a, a ∈ p :: l)
-    (hs : (p :: l).length = 2*k+r+1) (hx : Matched (p :: l) x y)
-    (hy : Matched (p :: l) y z) (h₁ : p ∉ x.val) (h₂ : p ∉ y.val) (h₃ : p ∉ z.val) :
-    energy x.val (p :: l) r = k := by
-  obtain ⟨a,t,ha,ht⟩ := hx
-  obtain ⟨b,u,hb,hu⟩ := hy
-  have he : a = 0 ∧ t = 0 ∧ b = 0 ∧ u = 0 := by unfold Step at ha hb; grind
-  obtain ⟨rfl,rfl,rfl,rfl⟩ := he
-  have hc := (tallyTotal x.val hn hl).trans x.property
-  have hd := (tallyTotal y.val hn hl).trans y.property
-  rw [tallyCons,if_neg h₁] at hc
-  rw [tallyCons,if_neg h₂] at hd
-  rw [List.length_cons] at hs
-  obtain ⟨hr,hg⟩ := doubleGain (r := r) ht hu (by omega)
-  have hf : run x.val r 0 (p :: l) = 0 := by simp [run,step,h₁,hr]
-  rw [energy_eq hf]
-  simp [gain,load,step,h₁,hg,← hc]
-
 theorem earlierIdle (hn : (p :: l).Nodup) (hl : ∀ a, a ∈ p :: l)
-    (hs : (p :: l).Pairwise (· < ·)) (hsize : 2*k+2 ≤ (p :: l).length)
+    (hs : (p :: l).Pairwise (· < ·))
     (h : Last (p :: l) p x i z) (hx : Matched (p :: l) x y)
     {b d : Layer V k} (hy : Matched (p :: l) y b) (hp : p ∈ b.val)
-    (hz : Matched (p :: l) z d) :
+    (hz : Matched (p :: l) z d) (hsize : 2*k+2 ≤ (p :: l).length := by simp; omega) :
     ∃ j, j < i ∧ j ∉ z.val ∧ j ∉ d.val := by
   by_contra! hh
   have he : (p :: l).toFinset ⊆ insert i (z.val ∪ d.val) := by
@@ -2904,7 +2181,7 @@ theorem Live.all {a : V} (hl : ∀ t, t ∈ u ++ a :: v)
 
 theorem noDrive (hn : (p :: l).Nodup) (hl : ∀ t, t ∈ p :: l)
     (hs : (p :: l).Pairwise (· < ·)) (hm : ∀ x, Matched (p :: l) x (f x))
-    (hsize : 2*k < (p :: l).length) (h : Live f p [p]) : False := by
+    (h : Live f p [p]) (hsize : 2*k < (p :: l).length := by simp; omega) : False := by
   obtain ⟨P,⟨x,hx⟩,hstep⟩ := Live.all (u := []) (a := p) (v := l) hl hs hm h
   obtain ⟨z,_,_,hc⟩ := hstep x hx
   have he : (p :: l).toFinset ⊆ x.val ∪ z.val := fun t _ => Finset.mem_union.mpr (hc t (hl t))
@@ -2919,93 +2196,11 @@ open Equiv Carrier OMA.S_oeis_a354568
 variable {V : Type*} [Fintype V] [LinearOrder V] {k : ℕ} {p q : V} {l : List V}
   {f : Perm (Layer V k)} {P : Layer V k → Prop}
 
-theorem Closed.pause (hc : Closed f p (p :: q :: l) P) (hne : ∃ x, P x)
-    (hn : (p :: q :: l).Nodup) (hl : ∀ a, a ∈ p :: q :: l)
-    (hs : (p :: q :: l).Pairwise (· < ·)) (hk : 0 < k) (hlen : 2*k ≤ l.length)
-    (hm : ∀ x, Matched (p :: q :: l) x (f x)) :
-    ∃ x, P x ∧ p ∉ x.val ∧ p ∉ (f x).val ∧ p ∉ (f (f x)).val := by
-  by_contra! hh
-  refine noDrive hn hl hs hm (by simp; omega) ⟨P,hne,?_⟩
-  intro x hx
-  by_cases he : p ∈ x.val ∨ p ∈ (f x).val
-  · exact ⟨f x,hc.cycle x _ (Perm.SameCycle.refl _ _).apply_right hx,
-      ⟨fun _ => rfl,he,.inl rfl⟩,by simpa using he⟩
-  push Not at he
-  have hp := hh x hx he.1 he.2
-  obtain ⟨_,_,ht⟩ := candidateExists hn hl hk hlen (hm x) he.1 he.2
-  obtain ⟨i,z,hz⟩ := lastExists ht
-  have hsel := hz.ready hn hl hs (by simp; omega) (hm x) (hm (f x)) hp
-  have hj := earlierIdle hn hl hs (by simp; omega) hz (hm x) (hm (f x)) hp (hm z)
-  obtain ⟨_,y,_,hy,_,hmove,_⟩ := hz.1
-  cases (hm x).unique hl hy
-  have hmark := hsel.mark.2
-  exact ⟨z,hc.pivot _ _ hsel hp hx,⟨fun h => (h.elim he.1 he.2).elim,.inr hmark,
-    .inr ⟨i,hmove,hj⟩⟩,by simp [hmark]⟩
-
 inductive Route (l : List V) (p : V) (f : Perm (Layer V k)) (root : Layer V k) :
     Layer V k → ℕ → Prop
   | stop {a} : f.SameCycle a root → Route l p f root a 0
   | step {a x z b n} : f.SameCycle a x → Selected l p x z → f.SameCycle z b →
       p ∉ b.val → p ∉ (f b).val → Route l p f root b n → Route l p f root a (n+1)
-
-omit [Fintype V] in
-theorem Route.prepend {a x root : Layer V k} {n : ℕ} (hx : f.SameCycle a x)
-    (hr : Route l p f root x n) : Route l p f root a n := by
-  cases hr with
-  | stop h => exact .stop (hx.trans h)
-  | step h hs hb h₁ h₂ ht => exact .step (hx.trans h) hs hb h₁ h₂ ht
-
-theorem ofClosed (hn : (p :: l).Nodup) (hl : ∀ a, a ∈ p :: l)
-    (hlen : 2*k < (p :: l).length) (hm : ∀ x, Matched (p :: l) x (f x))
-    (hne : Nonempty (Layer V k))
-    (hc : ∀ P, Closed f p (p :: l) P → (∃ x, P x) →
-      Reads (p :: l) P (target (p :: l).length k)) : Descent (p :: l) p f := by
-  classical
-  obtain ⟨root,_,he⟩ := hc (fun _ => True) ⟨by simp,by simp⟩ ⟨hne.some,trivial⟩
-  let R := Route (p :: l) p f root
-  have hex (a : Layer V k) : ∃ n, R a n := by
-    by_contra ha
-    let P := fun x => ¬ ∃ n, R x n
-    have hp : Closed f p (p :: l) P := by
-      constructor
-      · rintro x y h hx ⟨n,hn⟩
-        exact hx ⟨n,Route.prepend h hn⟩
-      · rintro x z h _ hx ⟨n,ht⟩
-        obtain ⟨b,hb,h₁,h₂⟩ := gapOrbit hn hl hlen hm z
-        exact hx ⟨n+1,.step (.refl _ _) h hb h₁ h₂ (Route.prepend hb.symm ht)⟩
-    obtain ⟨x,hx,he'⟩ := hc P hp ⟨a,ha⟩
-    cases bits_unique hl (he'.trans he.symm)
-    exact hx ⟨0,.stop (.refl _ _)⟩
-  refine ⟨root,fun x => Nat.find (hex x),?_⟩
-  intro a _ _
-  have ht (n : ℕ) (hr : R a n) (he : n = Nat.find (hex a)) :
-      f.SameCycle a root ∨ ∃ x z b, f.SameCycle a x ∧ Selected (p :: l) p x z ∧
-        f.SameCycle z b ∧ p ∉ b.val ∧ p ∉ (f b).val ∧ Nat.find (hex b) < Nat.find (hex a) := by
-    cases hr with
-    | stop h => exact .inl h
-    | step h hs hb h₁ h₂ hr =>
-      exact .inr ⟨_,_,_,h,hs,hb,h₁,h₂,he ▸ Nat.lt_succ_of_le (Nat.find_min' (hex _) hr)⟩
-  exact ht _ (Nat.find_spec (hex a)) rfl
-
-theorem rankedTwo (k : ℕ) (hk : 1 ≤ k) : Ranked (2*k+2) k := by
-  intro p l he f hm
-  have hn := List.nodup_finRange (2*k+2)
-  have hl : ∀ a, a ∈ List.finRange (2*k+2) := by simp
-  have hs := List.pairwise_lt_finRange (2*k+2)
-  have hlen : (List.finRange (2*k+2)).length = 2*k+2 := by simp
-  rw [he] at hn hl hs hlen
-  have hne : Nonempty (Vertex (2*k+2) k) :=
-    Fintype.card_pos_iff.mp (lt_of_lt_of_le (by decide : 0 < 3) (vertexLower hk (by omega)))
-  apply ofClosed hn hl (by omega) hm hne
-  intro P hc hP
-  cases l with
-  | nil => simp at hlen
-  | cons q l =>
-    obtain ⟨x,hx,h₁,h₂,h₃⟩ := hc.pause hP hn hl hs hk (by simp at hlen; omega) hm
-    exact hc.flat hn hl hs hm hx h₁ h₂ (consecutive (r := 1) hn hl hlen (hm x) (hm (f x)) h₁ h₂ h₃)
-
-theorem gapTwo (k : ℕ) (hk : 1 ≤ k) : (kneser (2*k+2) k).IsHamiltonian :=
-  ofConnectors _ _ hk (by omega) ((rankedTwo k hk).hasConnectors hk (by omega))
 
 end KneserProof.Pivot
 
@@ -3745,9 +2940,6 @@ theorem Built.change (h : Built P R) (he : ∀ a, Q a ↔ P a)
   exact ⟨l,p,g,b.distinct,fun x => by simp only [b.mem,Contains,he],
     fun t i x y ht hi => b.free t i x y ((he t).mp ht) (fun j e => hr t j ht (hi j e))⟩
 
-theorem Spot.localLayers {t : Tree} (h : Spot t.path i x y) : LayerWord x ∧ LayerWord y :=
-  ⟨(layers t _ (List.mem_of_getElem? h.1)).2,(layers t _ (List.mem_of_getElem? h.2)).2⟩
-
 theorem Run.ends {l p} (h : Run x y l p) : x ∈ l ∧ y ∈ l := by
   induction h with
   | one => simp
@@ -3856,10 +3048,6 @@ theorem aMirror (n : ℕ) : mirror (A (n+1)).word = mirror (A n).word ++ [true,f
   rw [A,word,show true :: (mirror leaf.word ++ false :: (A n).word) =
     [true,false] ++ (A n).word from rfl,mirror_append]
   rfl
-
-theorem flipBack {x y : Word} (h : Flip x y) : Flip y x := by
-  obtain ⟨u,v,b,rfl,rfl⟩ := h
-  exact ⟨u,v,!b,rfl,by simp⟩
 
 def splice3 (P Q H : Family) (R S U : Free) (a b c : Tree) (i j k : ℕ) :=
   together (unionF P Q) (together P (removeMark R a i) Q (removeMark S b j))
@@ -4107,9 +3295,6 @@ def stage (k n : ℕ) (l : List Tree) : Family
 def front (n : ℕ) (l : List Tree) : Free := fun t i =>
   saveF t i ∨ (i = 1 ∧ ((∃ b, t = node (A (n+2)) b) ∨
     ∃ b, t = D n b ∧ b ∉ l))
-
-theorem insideF (n : ℕ) (v : Tree) (h : Built (F (n+2)) saveF) :
-    Built (imageF (innerCtx v) (F (n+2))) (liftFree (innerCtx v) saveF) := h.lift _
 
 theorem onInner (P : Family) (a b v : Tree) :
     imageF (innerCtx v) P (node a b) ↔ P a ∧ b = v := by
@@ -4460,59 +3645,6 @@ theorem Moved.absent (h : Moved p i y z) : i ∉ z.val := by
 omit [LinearOrder V] in
 theorem Moved.present (h : Moved p i y z) : p ∈ z.val := (h.2.2 p).mpr (.inl rfl)
 
-theorem bridgeScan (hy : Scan A B v 0 0) (hu : Block A B u)
-    (hv : ∀ t ∈ v, t ∈ A ↔ t ∈ C) (hw : ∀ t ∈ u, t ∈ A ↔ t ∈ C)
-    (hr : r ∉ C) (hi : i ∉ C)
-    (he : (p ∈ C ∧ q ∉ C) ∨ (p ∉ C ∧ q ∈ C))
-    {s : ℕ} (hz : Scan C D (p :: r :: (v ++ i :: (u ++ [q]))) s s) :
-    i ∉ D ∧ (q ∉ C → q ∉ D) ∧ (q ∈ C → p ∈ D) ∧
-      ∀ t ∈ u, t ∈ C ∨ t ∈ D := by
-  obtain ⟨a,ha,c,hc,hz⟩ := hz
-  obtain ⟨d,hd,g,hg,hz⟩ := hz.split
-  obtain ⟨j,hj,k,hk,hh⟩ := hz.split
-  change k = s at hh
-  have h₁ := hy.contract hd hv
-  have h₂ := (hu 0).contract hj hw
-  have h₃ := (hu g).contract hj hw
-  have h₄ := hj.contract (hu g) (fun t ht => (hw _ ht).symm)
-  unfold Step at ha hc hg hk
-  have h₀ : g = 0 ∧ j = 0 ∧ i ∉ D ∧ (q ∉ C → q ∉ D) ∧ (q ∈ C → p ∈ D) := by
-    grind
-  refine ⟨h₀.2.2.1,h₀.2.2.2.1,h₀.2.2.2.2,?_⟩
-  intro t ht
-  by_contra! h
-  obtain ⟨l,m,rfl⟩ := List.mem_iff_append.mp ht
-  obtain ⟨a,hl,b,hb,hm⟩ := hj.split
-  obtain ⟨d,hl',e,he',hm'⟩ := (hu 1).split
-  have := hl.contract hl' (fun x hx => (hw x (by simp [hx])).symm)
-  have := hm.contract hm' (fun x hx => (hw x (by simp [hx])).symm)
-  have := hw t (by simp)
-  unfold Step at hb he'
-  grind
-
-omit [LinearOrder V] in
-theorem bridgeBack (hx : Scan x.val y.val (r :: (v ++ i :: (u ++ [q]))) 0 0)
-    (hz : Matched (p :: r :: (v ++ i :: (u ++ [q]))) a z)
-    (h : Moved q i y z) (hp : p ∉ z.val)
-    (hv : ∀ t ∈ r :: v, t ∈ y.val ↔ t ∈ z.val)
-    (hu : ∀ t ∈ u, t ∈ y.val ↔ t ∈ z.val) : p ∉ a.val := by
-  obtain ⟨j,g,hg,ht⟩ := hz
-  change Scan _ _ ((r :: v) ++ i :: (u ++ [q])) _ _ at ht hx
-  obtain ⟨b,hb,c,hc,ht⟩ := ht.split
-  obtain ⟨d,hd,e,he,he'⟩ := ht.split
-  obtain ⟨b',hb',c',hc',ht'⟩ := hx.split
-  obtain ⟨d',hd',e',he₁,he₂⟩ := ht'.split
-  change e = j at he'
-  change e' = 0 at he₂
-  have := hd'.reverse.contract hd.reverse (fun t ht => hu t (List.mem_reverse.mp ht))
-  have := hb'.reverse.contract hb.reverse (fun t ht => hv t (List.mem_reverse.mp ht))
-  have := h.present
-  have := h.absent
-  have := h.1
-  have := h.2.1
-  unfold Step at hg hc hc' he he₁
-  grind
-
 omit [LinearOrder V] in
 theorem lastBlock (h : Scan A B (l ++ [q]) 0 0) (hq : q ∈ B) :
     ∃ v i u, l = v ++ i :: u ∧ Scan A B v 0 0 ∧ i ∈ A ∧ Block A B u := by
@@ -4542,7 +3674,6 @@ theorem Port.locate (h : Port p a b) : ∃ x, (x = a ∧ p x = b) ∨ (x = b ∧
   h.elim (fun e => ⟨a,.inl ⟨rfl,e⟩⟩) (fun e => ⟨b,.inr ⟨rfl,e⟩⟩)
 
 variable [Fintype V]
-set_option maxHeartbeats 800000 in
 theorem crossJoin (hp : ∀ x, G.Adj x (p x))
     (hu : Port p a b) (hv : Port p c d) (hne : ¬p.SameCycle b d)
     (hac : G.Adj a c) (hbd : G.Adj b d) :
@@ -5241,7 +4372,7 @@ theorem zigFlat (hc : Closed f p (p :: q :: l) P) (hne : ∃ x, P x)
     (hm : ∀ x, Matched (p :: q :: l) x (f x)) :
     ∃ x, P x ∧ p ∉ x.val ∧ p ∉ (f x).val ∧ energy x.val (p :: q :: l) 1 = k := by
   by_contra! hh
-  refine noDrive hn hl hs hm (by simp; omega) ⟨P,hne,?_⟩
+  refine noDrive hn hl hs hm ⟨P,hne,?_⟩
   intro x hx
   by_cases he : p ∈ x.val ∨ p ∈ (f x).val
   · exact ⟨f x,hc.cycle x _ (Perm.SameCycle.refl _ _).apply_right hx,
@@ -5251,7 +4382,7 @@ theorem zigFlat (hc : Closed f p (p :: q :: l) P) (hne : ∃ x, P x)
   · obtain ⟨_,_,ht⟩ := candidateExists hn hl hk hlen (hm x) he.1 he.2
     obtain ⟨i,z,hz⟩ := lastExists ht
     have hsel := hz.ready hn hl hs (by simp; omega) (hm x) (hm (f x)) hp
-    have hj := earlierIdle hn hl hs (by simp; omega) hz (hm x) (hm (f x)) hp (hm z)
+    have hj := earlierIdle hn hl hs hz (hm x) (hm (f x)) hp (hm z)
     obtain ⟨_,y,_,hy,_,hmove,_⟩ := hz.1
     cases (hm x).unique hl hy
     have hmark := hsel.mark.2

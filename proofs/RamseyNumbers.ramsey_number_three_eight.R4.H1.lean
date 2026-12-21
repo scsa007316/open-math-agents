@@ -3,6 +3,10 @@ import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 import Mathlib.Data.Fin.Embedding
 import Mathlib.Data.Nat.Dist
 import Mathlib.Tactic
+open Sym2 (mem_iff)
+open Bool (and_eq_true_iff)
+open Fintype (card_coe)
+open Function (comp_def)
 
 /-!
 A hypothetical triangle-free graph on 28 vertices with independence number
@@ -12,7 +16,6 @@ among its nonneighbors.
 
 The counting identities and graph restriction lemmas below are reused
 from the merged reduction RamseyNumbers.ramsey_number_three_nine.R2 in
-lefttosolve2/open-math-agents, credited there to @sturdy4days and @physbuzz.
 The certificate RamseyNumbers.ramsey_number_three_nine.R2.H1 from the
 same repository supplies the finite lower edge bounds. Its catalogue,
 certificate, and supporting lemma credits are retained below.
@@ -34,38 +37,38 @@ theorem removed {n : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G.Adj] (ht : G
   let W (X Y : Finset (Fin n)) := ∑ i ∈ X, ∑ j ∈ Y, (if G.Adj i j then 1 else 0 : ℕ)
   have flip (X Y) : W X Y = W Y X := by
     unfold W
-    rw [Finset.sum_comm]
+    rw [sum_comm]
     simp only [G.adj_comm]
-  have partition (X Y) : W X Y + W Xᶜ Y = W U Y := Finset.sum_add_sum_compl X _
+  have partition (X Y) : W X Y + W Xᶜ Y = W U Y := sum_add_sum_compl X _
   have total (X) : W X U=∑ i ∈ X, G.degree i := by
-    simp [W,U,SimpleGraph.degree,SimpleGraph.neighborFinset_eq_filter]
+    simp [W,U,degree,neighborFinset_eq_filter]
   have vanish : W N N=0 := by
-    apply Finset.sum_eq_zero
+    apply sum_eq_zero
     intro a ha
-    apply Finset.sum_eq_zero
+    apply sum_eq_zero
     intro b hb
     have un : ¬G.Adj a b := fun adj => G.isIndepSet_neighborSet_of_triangleFree ht v
-      ((G.mem_neighborFinset _ _).mp ha) ((G.mem_neighborFinset _ _).mp hb) adj.ne adj
+      ((G.mem_neighborFinset _ _).1 ha) ((G.mem_neighborFinset _ _).1 hb) adj.ne adj
     simp [un]
-  have inside : B ⊆ Nᶜ := fun i hi => Finset.mem_compl.mpr fun h =>
-    ((Gᶜ.mem_neighborFinset _ _).mp hi).2 ((G.mem_neighborFinset _ _).mp h)
+  have inside : B ⊆ Nᶜ := fun i hi => Finset.mem_compl.2 fun h =>
+    ((Gᶜ.mem_neighborFinset _ _).1 hi).2 ((G.mem_neighborFinset _ _).1 h)
   have inc (X Y Z : Finset (Fin n)) (sub : X ⊆ Y) : W X Z ≤ W Y Z :=
-    Finset.sum_le_sum_of_subset_of_nonneg sub (by intros; omega)
+    sum_le_sum_of_subset_of_nonneg sub (by intros; omega)
   have le : W B B ≤ W Nᶜ Nᶜ :=
     (inc B Nᶜ B inside).trans ((flip Nᶜ B) ▸ inc B Nᶜ Nᶜ inside)
   have db : W B B = 2*D.edgeFinset.card := by
     calc
       W B B = ∑ i : B, ∑ j ∈ B, (if G.Adj i.val j then 1 else 0 : ℕ) :=
-        (Finset.sum_coe_sort B _).symm
+        (sum_coe_sort B _).symm
       _ = ∑ i : B, ∑ j : B, (if D.Adj i j then 1 else 0 : ℕ) := by
-        apply Finset.sum_congr rfl
+        apply sum_congr rfl
         intro i _
-        exact (Finset.sum_coe_sort B (fun j => if G.Adj i.val j then 1 else 0)).symm
+        exact (sum_coe_sort B (fun j => if G.Adj i.val j then 1 else 0)).symm
       _ = ∑ i : B, D.degree i := by
-        apply Finset.sum_congr rfl
+        apply sum_congr rfl
         intro i _
-        rw [SimpleGraph.degree,SimpleGraph.neighborFinset_eq_filter]
-        exact Finset.sum_boole (R:=ℕ) (D.Adj i) univ
+        rw [degree,neighborFinset_eq_filter]
+        exact sum_boole (R:=ℕ) (D.Adj i) univ
       _ = _ := D.sum_degrees_eq_twice_card_edges
   have p1 := partition N U
   have p2 := partition N N
@@ -81,17 +84,17 @@ theorem removed {n : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G.Adj] (ht : G
 
 theorem sum_neighbor_degrees {n : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G.Adj] :
     (∑ v, ∑ w ∈ G.neighborFinset v, G.degree w) = ∑ v, G.degree v ^ 2 := by
-  simp only [SimpleGraph.neighborFinset_eq_filter,Finset.sum_filter]
-  rw [Finset.sum_comm]
-  apply Finset.sum_congr rfl
+  simp only [neighborFinset_eq_filter,sum_filter]
+  rw [sum_comm]
+  apply sum_congr rfl
   intro w _
   calc
     (∑ v, if G.Adj v w then G.degree w else 0) =
         ∑ v ∈ univ.filter (G.Adj w), G.degree w := by
-          rw [Finset.sum_filter]
+          rw [sum_filter]
           simp only [G.adj_comm]
     _ = G.degree w^2 := by
-      rw [← G.neighborFinset_eq_filter,Finset.sum_const,G.card_neighborFinset_eq_degree,nsmul_eq_mul,pow_two]
+      rw [← G.neighborFinset_eq_filter,sum_const,G.card_neighborFinset_eq_degree,nsmul_eq_mul,pow_two]
       norm_cast
 
 /-- Restrict the anti-neighbourhood of v to any m of its vertices. An
@@ -105,7 +108,7 @@ theorem extract_anti {n m k : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G.Adj
   classical
   let B := Gᶜ.neighborFinset v
   let D := G.induce (B : Set (Fin n))
-  have card : m ≤ Fintype.card B := by rw [Fintype.card_coe]; exact enough
+  have card : m ≤ Fintype.card B := by rw [card_coe]; exact enough
   obtain ⟨f,_⟩ := Function.Embedding.exists_of_card_le_finset (α:=Fin m) (s:=(univ : Finset B)) (by simpa using card)
   let K := D.comap f
   let e : K ↪g D := SimpleGraph.Embedding.comap f D
@@ -118,14 +121,14 @@ theorem extract_anti {n m k : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G.Adj
   have mapped : Gᶜ.IsNClique k (S.map all.toEmbedding) := by
     refine ⟨?_,(card_map _).trans cl.card_eq⟩
     intro x hx y hy ne
-    obtain ⟨a,ha,rfl⟩ := mem_map.mp hx
-    obtain ⟨b,hb,rfl⟩ := mem_map.mp hy
-    exact (SimpleGraph.Embedding.complEquiv all).map_adj_iff.mpr
+    obtain ⟨a,ha,rfl⟩ := mem_map.1 hx
+    obtain ⟨b,hb,rfl⟩ := mem_map.1 hy
+    exact (SimpleGraph.Embedding.complEquiv all).map_adj_iff.2
       (cl.isClique ha hb (fun h => ne (congrArg all h)))
   apply ind _ (mapped.insert (a:=v) ?_)
   intro w hw
-  obtain ⟨i,_,rfl⟩ := mem_map.mp hw
-  exact (Gᶜ.mem_neighborFinset _ _).mp (f i).property
+  obtain ⟨i,_,rfl⟩ := mem_map.1 hw
+  exact (Gᶜ.mem_neighborFinset _ _).1 (f i).property
 
 /-- Deleting a vertex removes at least the incident edges counted by its degree. -/
 theorem delete_edge_budget {n : ℕ} (G : SimpleGraph (Fin (n+1))) [DecidableRel G.Adj]
@@ -136,22 +139,22 @@ theorem delete_edge_budget {n : ℕ} (G : SimpleGraph (Fin (n+1))) [DecidableRel
   let S := H.edgeFinset.map f.sym2Map
   have sub : S ⊆ G.edgeFinset := by
     intro e he
-    obtain ⟨xy,hxy,rfl⟩ := Finset.mem_map.mp he
+    obtain ⟨xy,hxy,rfl⟩ := mem_map.1 he
     induction xy using Sym2.inductionOn with
     | _ i j =>
-      exact G.mem_edgeFinset.mpr (show G.Adj (f i) (f j) from H.mem_edgeSet.mp (H.mem_edgeFinset.mp hxy))
+      exact G.mem_edgeFinset.2 (show G.Adj (f i) (f j) from H.mem_edgeSet.1 (H.mem_edgeFinset.1 hxy))
   have apart : Disjoint S (G.incidenceFinset v) := by
-    apply Finset.disjoint_left.mpr
+    apply Finset.disjoint_left.2
     intro e he hv
-    obtain ⟨xy,_,rfl⟩ := Finset.mem_map.mp he
+    obtain ⟨xy,_,rfl⟩ := mem_map.1 he
     induction xy using Sym2.inductionOn with
     | _ i j =>
-      have touch : v ∈ s(f i,f j) := ((G.mem_incidenceFinset v _).mp hv).2
-      rcases Sym2.mem_iff.mp touch with left|right
+      have touch : v ∈ s(f i,f j) := ((G.mem_incidenceFinset v _).1 hv).2
+      rcases mem_iff.1 touch with left|right
       · exact Fin.succAbove_ne v i left.symm
       · exact Fin.succAbove_ne v j right.symm
-  have bound := Finset.card_le_card (Finset.union_subset sub (G.incidenceFinset_subset v))
-  rw [Finset.card_union_of_disjoint apart, G.card_incidenceFinset_eq_degree] at bound
+  have bound := card_le_card (union_subset sub (G.incidenceFinset_subset v))
+  rw [card_union_of_disjoint apart, G.card_incidenceFinset_eq_degree] at bound
   simpa only [S,H,f,Finset.card_map] using bound
 
 /-- Average an exact-order edge bound across every one-vertex deletion. -/
@@ -167,9 +170,9 @@ theorem delete_average {a b n e : ℕ}
     have min := prev H (CliqueFree.comap emb.isContained tri)
       (CliqueFree.comap (SimpleGraph.Embedding.complEquiv emb).isContained ind)
     exact (Nat.add_le_add_right min _).trans (delete_edge_budget G v)
-  have sum := Finset.sum_le_sum (s:=univ) (fun v _ => each v)
-  rw [Finset.sum_add_distrib,G.sum_degrees_eq_twice_card_edges] at sum
-  simpa only [Finset.sum_const,Finset.card_univ,Fintype.card_fin,nsmul_eq_mul,Nat.cast_id] using sum
+  have sum := sum_le_sum (s:=univ) (fun v _ => each v)
+  rw [sum_add_distrib,G.sum_degrees_eq_twice_card_edges] at sum
+  simpa only [sum_const,card_univ,Fintype.card_fin,nsmul_eq_mul,Nat.cast_id] using sum
 
 theorem removed_eq {n : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G.Adj] (ht : G.CliqueFree 3) (v : Fin n) :
     let N := G.neighborFinset v
@@ -183,46 +186,46 @@ theorem removed_eq {n : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G.Adj] (ht 
   let W (X Y : Finset (Fin n)) := ∑ i ∈ X, ∑ j ∈ Y, (if G.Adj i j then 1 else 0 : ℕ)
   have flip (X Y) : W X Y = W Y X := by
     unfold W
-    rw [Finset.sum_comm]
+    rw [sum_comm]
     simp only [G.adj_comm]
-  have partition (X Y) : W X Y + W Xᶜ Y = W U Y := Finset.sum_add_sum_compl X _
+  have partition (X Y) : W X Y + W Xᶜ Y = W U Y := sum_add_sum_compl X _
   have total (X) : W X U=∑ i ∈ X, G.degree i := by
-    simp [W,U,SimpleGraph.degree,SimpleGraph.neighborFinset_eq_filter]
+    simp [W,U,degree,neighborFinset_eq_filter]
   have vanish : W N N=0 := by
-    apply Finset.sum_eq_zero
+    apply sum_eq_zero
     intro a ha
-    apply Finset.sum_eq_zero
+    apply sum_eq_zero
     intro b hb
     have un : ¬G.Adj a b := fun adj => G.isIndepSet_neighborSet_of_triangleFree ht v
-      ((G.mem_neighborFinset _ _).mp ha) ((G.mem_neighborFinset _ _).mp hb) adj.ne adj
+      ((G.mem_neighborFinset _ _).1 ha) ((G.mem_neighborFinset _ _).1 hb) adj.ne adj
     simp [un]
   have complement : Nᶜ=insert v B := by
     ext x
     by_cases h : x=v
     · subst x
       simp [N]
-    · simp only [N,B,mem_compl,mem_insert,G.mem_neighborFinset,Gᶜ.mem_neighborFinset,SimpleGraph.compl_adj]; tauto
+    · simp only [N,B,mem_compl,mem_insert,G.mem_neighborFinset,Gᶜ.mem_neighborFinset,compl_adj]; tauto
   have absent : v∉B := by simp [B]
   have drop {Z : Finset (Fin n)} (isolated : ∀ j∈Z,¬G.Adj v j) : W Nᶜ Z=W B Z := by
     rw [complement]
     simp [W,sum_insert absent]
     exact fun x hx => isolated x hx
-  have outside : ∀ j∈Nᶜ,¬G.Adj v j := fun j hj adj => (mem_compl.mp hj) ((G.mem_neighborFinset ..).mpr adj)
-  have outB : ∀ j∈B,¬G.Adj v j := fun j hj => ((Gᶜ.mem_neighborFinset ..).mp hj).2
+  have outside : ∀ j∈Nᶜ,¬G.Adj v j := fun j hj adj => (mem_compl.1 hj) ((G.mem_neighborFinset ..).2 adj)
+  have outB : ∀ j∈B,¬G.Adj v j := fun j hj => ((Gᶜ.mem_neighborFinset ..).1 hj).2
   have exactCut : W Nᶜ Nᶜ=W B B := (drop outside).trans ((flip B Nᶜ).trans (drop outB))
   have db : W B B = 2*D.edgeFinset.card := by
     calc
       W B B = ∑ i : B, ∑ j ∈ B, (if G.Adj i.val j then 1 else 0 : ℕ) :=
-        (Finset.sum_coe_sort B _).symm
+        (sum_coe_sort B _).symm
       _ = ∑ i : B, ∑ j : B, (if D.Adj i j then 1 else 0 : ℕ) := by
-        apply Finset.sum_congr rfl
+        apply sum_congr rfl
         intro i _
-        exact (Finset.sum_coe_sort B (fun j => if G.Adj i.val j then 1 else 0)).symm
+        exact (sum_coe_sort B (fun j => if G.Adj i.val j then 1 else 0)).symm
       _ = ∑ i : B, D.degree i := by
-        apply Finset.sum_congr rfl
+        apply sum_congr rfl
         intro i _
-        rw [SimpleGraph.degree,SimpleGraph.neighborFinset_eq_filter]
-        exact Finset.sum_boole (R:=ℕ) (D.Adj i) univ
+        rw [degree,neighborFinset_eq_filter]
+        exact sum_boole (R:=ℕ) (D.Adj i) univ
       _ = _ := D.sum_degrees_eq_twice_card_edges
   have p1 := partition N U
   have p2 := partition N N
@@ -253,9 +256,6 @@ outside closed neighborhoods forces any potential counterexample at orders
 A budgeted enumeration classifies both graphs. Four integer weighted inequalities
 on their independent sets rule out all the required extensions.
 
-The smaller density bounds and enumeration adapt @dasante78's #12460,
-@Deldor14's #5749 and budgeted traversal #6220, and @physbuzz's neighborhood identity. The coding
-and contact lemmas adapt the parent reduction of @sturdy4days (#13293).
 The two reference codes are from Brendan McKay's Ramsey graph catalogue:
 https://users.cecs.anu.edu.au/~bdm/data/r36_14.g6.gz and
 https://users.cecs.anu.edu.au/~bdm/data/r36_15.g6.gz .
@@ -264,8 +264,7 @@ The numerical entries are also tabulated by Goedgebeur and Radziszowski,
 Electronic Journal of Combinatorics 20(1), P30 (2013).
 -/
 /- Small triangle-free graph edge bounds. The Graver–Yackel lemma and lower-order
-    estimates below adapt the checked framework of @dasante78 (#12460) and its
-    use of @physbuzz's neighborhood degree identities. -/
+    use of 's neighborhood degree identities. -/
 namespace Ramsey39Children
 
 open RamseyNumbers SimpleGraph Finset
@@ -288,7 +287,7 @@ lemma nonneighbors_lt {n k m : ℕ} (hr : IsGraphRamsey m 3 k)
   obtain ⟨f, hf⟩ := Function.Embedding.exists_of_card_le_finset
     (α := Fin m) (s := Gᶜ.neighborFinset v) (by simpa using h)
   have hv (i : Fin m) : Gᶜ.Adj v (f i) :=
-    (Gᶜ.mem_neighborFinset v (f i)).mp (hf ⟨i, rfl⟩)
+    (Gᶜ.mem_neighborFinset v (f i)).1 (hf ⟨i, rfl⟩)
   let H := G.comap f
   let e : H ↪g G := SimpleGraph.Embedding.comap f G
   let ec : Hᶜ ↪g Gᶜ := SimpleGraph.Embedding.complEquiv e
@@ -298,12 +297,12 @@ lemma nonneighbors_lt {n k m : ℕ} (hr : IsGraphRamsey m 3 k)
   have hs : Gᶜ.IsNClique k (t.map f) := by
     refine ⟨?_, (Finset.card_map _).trans ht.card_eq⟩
     intro x hx y hy hxy
-    obtain ⟨i, hi, rfl⟩ := Finset.mem_map.mp hx
-    obtain ⟨j, hj, rfl⟩ := Finset.mem_map.mp hy
-    exact ec.map_adj_iff.mpr (ht.isClique hi hj (fun he => hxy (congrArg f he)))
+    obtain ⟨i, hi, rfl⟩ := mem_map.1 hx
+    obtain ⟨j, hj, rfl⟩ := mem_map.1 hy
+    exact ec.map_adj_iff.2 (ht.isClique hi hj (fun he => hxy (congrArg f he)))
   apply hc _ (hs.insert (a := v) ?_)
   intro w hw
-  obtain ⟨i, _, rfl⟩ := Finset.mem_map.mp hw
+  obtain ⟨i, _, rfl⟩ := mem_map.1 hw
   exact hv i
 
 lemma three_works : IsGraphRamsey 3 3 2 := by
@@ -314,15 +313,12 @@ lemma three_works : IsGraphRamsey 3 3 2 := by
   intro u _ v _ hne
   by_contra h
   apply hc {u, v}
-  refine ⟨?_, Finset.card_pair hne⟩
+  refine ⟨?_, card_pair hne⟩
   intro a ha b hb hab
-  simp only [Finset.coe_insert, Finset.coe_singleton, Set.mem_insert_iff, Set.mem_singleton_iff] at ha hb
+  simp only [coe_insert, coe_singleton, Set.mem_insert_iff, Set.mem_singleton_iff] at ha hb
   refine ⟨hab, ?_⟩
   rcases ha with rfl | rfl <;> rcases hb with rfl | rfl
-  · exact (hab rfl).elim
-  · exact h
-  · exact fun h' => h h'.symm
-  · exact (hab rfl).elim
+  exacts [(hab rfl).elim, h, fun h' => h h'.symm, (hab rfl).elim]
 
 lemma six_works : IsGraphRamsey 6 3 3 := by
   classical
@@ -356,25 +352,25 @@ lemma card_edgeFinset_ge_sub {n k : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel
     (hc : Gᶜ.CliqueFree k) : n + 1 - k ≤ G.edgeFinset.card := by
   classical
   let S : Finset (Fin n) := G.edgeFinset.image (fun e => e.out.1)
-  have hS : S.card ≤ G.edgeFinset.card := Finset.card_image_le
+  have hS : S.card ≤ G.edgeFinset.card := card_image_le
   have hindep : Gᶜ.IsClique ((Sᶜ : Finset (Fin n)) : Set (Fin n)) := by
     intro u hu v hv hne
     refine ⟨hne, fun hadj => ?_⟩
     let e : Sym2 (Fin n) := s(u, v)
-    have hmem : e ∈ G.edgeFinset := G.mem_edgeFinset.mpr hadj
+    have hmem : e ∈ G.edgeFinset := G.mem_edgeFinset.2 hadj
     have hpt : e.out.1 ∈ e := by
       have hq : s(e.out.1, e.out.2) = e := Quot.out_eq e
       exact Eq.mp (congrArg (fun x => e.out.1 ∈ x) hq) (by simp)
-    have hinS : e.out.1 ∈ S := Finset.mem_image.mpr ⟨e, hmem, rfl⟩
-    rcases Sym2.mem_iff.mp hpt with heq | heq
+    have hinS : e.out.1 ∈ S := mem_image.2 ⟨e, hmem, rfl⟩
+    rcases mem_iff.1 hpt with heq | heq
     · rw [heq] at hinS
-      exact (Finset.mem_compl.mp (Finset.mem_coe.mp hu)) hinS
+      exact (Finset.mem_compl.1 (mem_coe.1 hu)) hinS
     · rw [heq] at hinS
-      exact (Finset.mem_compl.mp (Finset.mem_coe.mp hv)) hinS
+      exact (Finset.mem_compl.1 (mem_coe.1 hv)) hinS
   have hlt : Sᶜ.card < k := by
     by_contra! hge
     exact hc.mono hge Sᶜ ⟨hindep, rfl⟩
-  have hcompl := Finset.card_compl_add_card S
+  have hcompl := card_compl_add_card S
   rw [Fintype.card_fin] at hcompl
   omega
 
@@ -394,17 +390,17 @@ lemma gy_step {n k m : ℕ} (hr : IsGraphRamsey m 3 k) (lb : ℕ → ℕ)
       (m := n - 1 - G.degree v) G ht hc v (by rw [G.degree_compl,Fintype.card_fin])
     have he := @hlb (G.degree v) hdc H dec htH hiH
     exact (Nat.add_le_add_right (he.trans heH) _).trans (removed G ht v)
-  have hsum_local := Finset.sum_le_sum (s := (Finset.univ : Finset (Fin n))) (fun v _ => hlocal v)
-  rw [Finset.sum_add_distrib, sum_neighbor_degrees, Finset.sum_const, Finset.card_univ,
+  have hsum_local := sum_le_sum (s := (Finset.univ : Finset (Fin n))) (fun v _ => hlocal v)
+  rw [sum_add_distrib, sum_neighbor_degrees, sum_const, card_univ,
     Fintype.card_fin, smul_eq_mul] at hsum_local
   have hpoint (v : Fin n) : a + b * G.degree v ≤ G.degree v ^ 2 + lb (n - 1 - G.degree v) := by
     have hd := degree_lt G ht hc v
     have hdc := nonneighbors_lt hr G ht hc v
     rw [G.degree_compl, Fintype.card_fin] at hdc
     exact hstep (G.degree v) (by omega) hdc
-  have hsum_pt := Finset.sum_le_sum (s := (Finset.univ : Finset (Fin n))) (fun v _ => hpoint v)
-  rw [Finset.sum_add_distrib, Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ,
-    Fintype.card_fin, smul_eq_mul, ← Finset.mul_sum, G.sum_degrees_eq_twice_card_edges] at hsum_pt
+  have hsum_pt := sum_le_sum (s := (Finset.univ : Finset (Fin n))) (fun v _ => hpoint v)
+  rw [sum_add_distrib, sum_add_distrib, sum_const, card_univ,
+    Fintype.card_fin, smul_eq_mul, ← mul_sum, G.sum_degrees_eq_twice_card_edges] at hsum_pt
   have hcomm : b * (2 * G.edgeFinset.card) = 2 * b * G.edgeFinset.card := by ring
   omega
 
@@ -424,7 +420,7 @@ lemma e33_5 (G : SimpleGraph (Fin 5)) [DecidableRel G.Adj]
     have hdc := nonneighbors_lt three_works G ht hc v
     rw [G.degree_compl, Fintype.card_fin] at hdc
     omega
-  have hsum := Finset.sum_le_sum (s := (Finset.univ : Finset (Fin 5))) (fun v _ => hdeg v)
+  have hsum := sum_le_sum (s := (Finset.univ : Finset (Fin 5))) (fun v _ => hdeg v)
   have htot := G.sum_degrees_eq_twice_card_edges
   simp at hsum
   omega
@@ -513,7 +509,7 @@ lemma e35_13 (G : SimpleGraph (Fin 13)) [DecidableRel G.Adj]
     have hdc := nonneighbors_lt nine_works G ht hc v
     rw [G.degree_compl, Fintype.card_fin] at hdc
     omega
-  have hsum := Finset.sum_le_sum (s := (Finset.univ : Finset (Fin 13))) (fun v _ => hdeg v)
+  have hsum := sum_le_sum (s := (Finset.univ : Finset (Fin 13))) (fun v _ => hdeg v)
   have htot := G.sum_degrees_eq_twice_card_edges
   simp at hsum
   omega
@@ -660,8 +656,8 @@ theorem contacts {V : Type*} (G : SimpleGraph V) [DecidableRel G.Adj]
   | cons a as ih =>
     have nh (x) (hx : x∈as) := hi a (by simp) x (by simp [hx])
     have nils : as.map (fun x => decide (G.Adj a x)) = List.replicate as.length false := by
-      apply List.eq_replicate_iff.mpr
-      exact ⟨by simp, fun x hx => by obtain ⟨b,hb,rfl⟩ := List.mem_map.mp hx; simp [nh b hb]⟩
+      apply List.eq_replicate_iff.2
+      exact ⟨by simp, fun x hx => by obtain ⟨b,hb,rfl⟩ := List.mem_map.1 hx; simp [nh b hb]⟩
     simp [encode, shifted, bits_append, nils, bits_replicate_false,
       ih (fun x hx y hy => hi x (by simp [hx]) y (by simp [hy]))]
 
@@ -671,11 +667,11 @@ theorem root_encoding {V : Type*} (G : SimpleGraph V) [DecidableRel G.Adj]
     encode G (r::front++base) = attach
       (front.map fun x => bits (base.map fun y => decide (G.Adj x y))) (encode G base) := by
   have hf : front.map (fun x => decide (G.Adj r x)) = List.replicate front.length true := by
-    apply List.eq_replicate_iff.mpr
-    exact ⟨by simp, fun x hx => by obtain ⟨b,hb,rfl⟩ := List.mem_map.mp hx; simp [hfront b hb]⟩
+    apply List.eq_replicate_iff.2
+    exact ⟨by simp, fun x hx => by obtain ⟨b,hb,rfl⟩ := List.mem_map.1 hx; simp [hfront b hb]⟩
   have hb : base.map (fun x => decide (G.Adj r x)) = List.replicate base.length false := by
-    apply List.eq_replicate_iff.mpr
-    exact ⟨by simp, fun x hx => by obtain ⟨b,hb,rfl⟩ := List.mem_map.mp hx; simp [hbase b hb]⟩
+    apply List.eq_replicate_iff.2
+    exact ⟨by simp, fun x hx => by obtain ⟨b,hb,rfl⟩ := List.mem_map.1 hx; simp [hbase b hb]⟩
   have hi (x) (hx : x ∈ front) (y) (hy : y ∈ front) (h : G.Adj x y) : False :=
     G.isIndepSet_neighborSet_of_triangleFree ht r (hfront x hx) (hfront y hy) h.ne h
   simp [encode, attach, bits_append, hf, hb, bits_replicate_false, contacts G front base hi]
@@ -720,25 +716,25 @@ theorem inds_sound {V : Type*} [DecidableEq V] (G : SimpleGraph V) [DecidableRel
     simp [encode,inds] at hp
     exact ⟨∅,by simp,by simp,by simp [hp,mark,bits]⟩
   | cons a l ih =>
-    have hn' := List.nodup_cons.mp hn
+    have hn' := List.nodup_cons.1 hn
     simp only [encode,inds,List.mem_append,List.mem_map,List.mem_filter] at hp
     rcases hp with ⟨q,hq,rfl⟩ | ⟨q,⟨hq,hd⟩,rfl⟩
     · obtain ⟨S,hS,hI,rfl⟩ := ih hn'.2 hq
-      have ha : a ∉ S := fun h => hn'.1 (List.mem_toFinset.mp (hS h))
-      exact ⟨S,by simpa using hS.trans (Finset.subset_insert a _),hI,by simp [ind0,mark,bits,ha]⟩
+      have ha : a ∉ S := fun h => hn'.1 (List.mem_toFinset.1 (hS h))
+      exact ⟨S,by simpa using hS.trans (subset_insert a _),hI,by simp [ind0,mark,bits,ha]⟩
     · obtain ⟨S,hS,hI,rfl⟩ := ih hn'.2 hq
-      have ha : a ∉ S := fun h => hn'.1 (List.mem_toFinset.mp (hS h))
-      have hz := (and_mask l (fun x => decide (G.Adj a x)) (fun x => decide (x∈S))).mp (beq_iff_eq.mp hd)
+      have ha : a ∉ S := fun h => hn'.1 (List.mem_toFinset.1 (hS h))
+      have hz := (and_mask l (fun x => decide (G.Adj a x)) (fun x => decide (x∈S))).1 (beq_iff_eq.mp hd)
       have hi : Gᶜ.IsClique (insert a S : Finset V) := by
-        rw [Finset.coe_insert, SimpleGraph.isClique_insert_of_notMem ha]
+        rw [coe_insert, isClique_insert_of_notMem ha]
         refine ⟨hI,fun x hx => ⟨?_,?_⟩⟩
         · exact fun e => ha (e ▸ hx)
         · intro adj
-          have := hz x (List.mem_toFinset.mp (hS hx)) (by simpa using adj)
+          have := hz x (List.mem_toFinset.1 (hS hx)) (by simpa using adj)
           exact (of_decide_eq_false this) hx
       have hm := mark_congr l (insert a S) S (by intro x hx; simp [show x ≠ a from fun e => hn'.1 (e ▸ hx)])
       refine ⟨insert a S, by simpa using Finset.insert_subset_insert a hS, hi, ?_⟩
-      simp [ind1,mark,bits,Finset.card_insert_of_notMem ha] at hm ⊢
+      simp [ind1,mark,bits,card_insert_of_notMem ha] at hm ⊢
       omega
 
 theorem inds_complete {V : Type*} [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
@@ -746,36 +742,36 @@ theorem inds_complete {V : Type*} [DecidableEq V] (G : SimpleGraph V) [Decidable
     (mark vs S,S.card) ∈ inds (encode G vs) := by
   induction vs generalizing S with
   | nil =>
-    have e : S=∅ := Finset.subset_empty.mp (by simpa using hS)
+    have e : S=∅ := subset_empty.1 (by simpa using hS)
     simp [e,encode,inds,mark,bits]
   | cons a l ih =>
-    have hn' := List.nodup_cons.mp hn
+    have hn' := List.nodup_cons.1 hn
     simp only [encode,inds,List.mem_append,List.mem_map,List.mem_filter]
     by_cases ha : a ∈ S
     · let T := S.erase a
       have hT : T ⊆ l.toFinset := by
         intro x hx
-        have m := Finset.mem_erase.mp hx
-        have h := List.mem_cons.mp (List.mem_toFinset.mp (hS m.2))
-        exact List.mem_toFinset.mpr (h.resolve_left m.1)
-      have hI' := hI.subset (show (T : Set V) ⊆ (S : Set V) from Finset.erase_subset ..)
+        have m := mem_erase.1 hx
+        have h := List.mem_cons.1 (List.mem_toFinset.1 (hS m.2))
+        exact List.mem_toFinset.2 (h.resolve_left m.1)
+      have hI' := hI.subset (show (T : Set V) ⊆ (S : Set V) from erase_subset ..)
       have hmark := mark_congr l S T (by intro x hx; simp [T,show x≠a from fun e => hn'.1 (e ▸ hx)])
-      have hcard : T.card + 1 = S.card := Finset.card_erase_add_one ha
+      have hcard : T.card + 1 = S.card := card_erase_add_one ha
       right
       refine ⟨(mark l T,T.card),⟨ih hn'.2 T hT hI', ?_⟩,?_⟩
       · apply beq_iff_eq.mpr
-        apply (and_mask l (fun x => decide (G.Adj a x)) (fun x => decide (x∈T))).mpr
+        apply (and_mask l (fun x => decide (G.Adj a x)) (fun x => decide (x∈T))).2
         intro x _ hx
         apply decide_eq_false
         intro hm
-        have hmem := Finset.mem_erase.mp hm
+        have hmem := mem_erase.1 hm
         exact (hI ha hmem.2 hmem.1.symm).2 (of_decide_eq_true hx)
       · simp [ind1,mark,bits,ha,hcard] at hmark ⊢
         omega
     · have hT : S ⊆ l.toFinset := by
         intro x hx
-        have h := List.mem_cons.mp (List.mem_toFinset.mp (hS hx))
-        exact List.mem_toFinset.mpr (h.resolve_left (fun e => ha (e ▸ hx)))
+        have h := List.mem_cons.1 (List.mem_toFinset.1 (hS hx))
+        exact List.mem_toFinset.2 (h.resolve_left (fun e => ha (e ▸ hx)))
       exact Or.inl ⟨_,ih hn'.2 S hT hI,by simp [ind0,mark,bits,ha]⟩
 
 
@@ -847,7 +843,7 @@ theorem neighbors_small {V : Type*} [DecidableEq V] (G : SimpleGraph V) [Decidab
     Gᶜ.IsClique ((A.filter (G.Adj x) : Finset V) : Set V) := by
   rw [G.isClique_compl]
   intro y hy z hz hn
-  exact G.isIndepSet_neighborSet_of_triangleFree ht x (Finset.mem_filter.mp hy).2 (Finset.mem_filter.mp hz).2 hn
+  exact G.isIndepSet_neighborSet_of_triangleFree ht x (Finset.mem_filter.1 hy).2 (Finset.mem_filter.1 hz).2 hn
 
 theorem degrees_bound {V : Type*} [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
     (ht : G.CliqueFree 3) (A : Finset V) (k : Nat) (hs : Small G A k)
@@ -855,9 +851,9 @@ theorem degrees_bound {V : Type*} [DecidableEq V] (G : SimpleGraph V) [Decidable
     (degrees (encode G l)).all (· < k) = true := by
   rw [degrees_encode, List.all_eq_true]
   intro y hy
-  obtain ⟨x,_,rfl⟩ := List.mem_map.mp hy
+  obtain ⟨x,_,rfl⟩ := List.mem_map.1 hy
   simp only [decide_eq_true_eq, sizeAt_finset G hn]
-  exact hs _ ((Finset.filter_subset _ _).trans hsub) (neighbors_small G ht _ x)
+  exact hs _ ((filter_subset _ _).trans hsub) (neighbors_small G ht _ x)
 
 def okContacts (k : Nat) (isets : List (Nat × Nat)) (cs : List Nat) : Bool :=
   isets.all fun p => p.2 + (cs.filter fun v => v &&& p.1 == 0).length < k
@@ -869,33 +865,33 @@ theorem ok_contacts {V : Type*} [DecidableEq V] (G : SimpleGraph V) [DecidableRe
     okContacts k (inds (encode G base)) (front.map fun x => bits (base.map fun y => decide (G.Adj x y))) := by
   rw [okContacts,List.all_eq_true]
   intro q hq
-  obtain ⟨hh,hb,hd⟩ := List.nodup_append.mp hn
+  obtain ⟨hh,hb,hd⟩ := List.nodup_append.1 hn
   obtain ⟨S,hS,hI,rfl⟩ := inds_sound G base hb hq
   let pred (v : V) : Bool := bits (base.map fun y => decide (G.Adj v y)) &&& mark base S == 0
   let F := front.filter pred
-  have hF (x) (hx : x∈F) : x∈front := (List.mem_filter.mp hx).1
+  have hF (x) (hx : x∈F) : x∈front := (List.mem_filter.1 hx).1
   have sep (x) (hx : x∈F) (y) (hy : y∈S) : Gᶜ.Adj x y := by
-    have hx' := List.mem_filter.mp hx
-    have hy' := List.mem_toFinset.mp (hS hy)
+    have hx' := List.mem_filter.1 hx
+    have hy' := List.mem_toFinset.1 (hS hy)
     have neq : x ≠ y := hd x hx'.1 y hy'
     exact ⟨neq,fun ha => by
-      have e := (and_mask base (fun z => decide (G.Adj x z)) (fun z => decide (z ∈ S))).mp
+      have e := (and_mask base (fun z => decide (G.Adj x z)) (fun z => decide (z ∈ S))).1
         (beq_iff_eq.mp hx'.2) y hy' (by simpa using ha)
       exact of_decide_eq_false e hy⟩
   have sub : F.toFinset ∪ S ⊆ A := by
-    apply Finset.union_subset
-    · exact fun x hx => hsub (by simp [hF x (List.mem_toFinset.mp hx)])
-    · exact fun x hx => hsub (by simp [List.mem_toFinset.mp (hS hx)])
+    apply union_subset
+    · exact fun x hx => hsub (by simp [hF x (List.mem_toFinset.1 hx)])
+    · exact fun x hx => hsub (by simp [List.mem_toFinset.1 (hS hx)])
   have together : Gᶜ.IsClique ((F.toFinset ∪ S : Finset V) : Set V) := by
-    rw [Finset.coe_union, SimpleGraph.IsClique, Set.pairwise_union]
+    rw [coe_union, SimpleGraph.IsClique, Set.pairwise_union]
     refine ⟨hi.subset ?_,hI,?_⟩
-    · exact fun x hx => List.mem_toFinset.mpr (hF x (List.mem_toFinset.mp hx))
+    · exact fun x hx => List.mem_toFinset.2 (hF x (List.mem_toFinset.1 hx))
     · intro x hx y hy _
-      exact ⟨sep x (List.mem_toFinset.mp hx) y hy,(sep x (List.mem_toFinset.mp hx) y hy).symm⟩
-  have dis : Disjoint F.toFinset S := Finset.disjoint_left.mpr fun x hx hy =>
-    (sep x (List.mem_toFinset.mp hx) x hy).ne rfl
+      exact ⟨sep x (List.mem_toFinset.1 hx) y hy,(sep x (List.mem_toFinset.1 hx) y hy).symm⟩
+  have dis : Disjoint F.toFinset S := Finset.disjoint_left.2 fun x hx hy =>
+    (sep x (List.mem_toFinset.1 hx) x hy).ne rfl
   have w := hs _ sub together
-  rw [Finset.card_union_of_disjoint dis,List.toFinset_card_of_nodup (hh.filter _)] at w
+  rw [card_union_of_disjoint dis,List.toFinset_card_of_nodup (hh.filter _)] at w
   simp only [decide_eq_true_eq,List.filter_map,List.length_map]
   change S.card + F.length < k
   simpa only [F, Nat.add_comm S.card] using w
@@ -933,7 +929,7 @@ theorem threshold_cons (k : Nat) (I : List (Nat × Nat)) (a : Nat) (acc : List N
   congr 1
   apply List.map_congr_left
   intro p _
-  apply Bool.eq_iff_iff.mpr
+  apply Bool.eq_iff_iff.2
   by_cases e : a &&& p.1=0 <;> simp [e]
   omega
 
@@ -959,7 +955,7 @@ theorem tick_cells (k : Nat) (I : List (Nat × Nat)) (acc : List Nat) (a n j : N
 
 theorem can_add (k : Nat) (I : List (Nat × Nat)) (acc : List Nat) (a : Nat)
     (h : okContacts k I (a::acc)) : compat I a &&& threshold k I acc 1=0 := by
-  apply (and_mask I _ _).mpr
+  apply (and_mask I _ _).2
   intro p hp e
   have b := List.all_eq_true.mp h p hp
   simp only [List.filter_cons,e,if_true,List.length_cons,decide_eq_true_eq] at b
@@ -990,7 +986,7 @@ theorem traverse_complete (opts : List (Nat × Nat)) (I : List (Nat × Nat)) (k 
     have allow := can_add k I (acc.map Prod.fst) a.1 (by simpa using hg [a] rest rfl)
     simp only [hl a (by simp),decide_true,Bool.true_and,an,hd,allow,beq_self_eq_true,if_true,tick_cells k I (acc.map Prod.fst) a.1 k 1 (by omega)]
     simpa [List.append_assoc] using ih (a::acc) a.1 (fun x hx => hc x (by simp [hx]))
-      (fun x hx => vals x (by simp [hx])) (List.pairwise_cons.mp hs).1 (List.pairwise_cons.mp hs).2
+      (fun x hx => vals x (by simp [hx])) (List.pairwise_cons.1 hs).1 (List.pairwise_cons.1 hs).2
       (by intro u w h; simpa [List.append_assoc] using hg (a::u) w (by simp [h]))
       (by simpa [List.append_assoc] using hf)
 
@@ -1026,70 +1022,70 @@ theorem grow_complete {V : Type*} [DecidableEq V] (G : SimpleGraph V) [Decidable
   let cs := contactsOf G base front
   have split := root_encoding G r front base ha hb ht
   change encode G (r::front++base) = attach cs (encode G base) at split
-  have hbnd := (List.nodup_append.mp (List.nodup_cons.mp hn).2).2.1
+  have hbnd := (List.nodup_append.1 (List.nodup_cons.1 hn).2).2.1
   have hc (s) (mem : s ∈ cs) : s ∈ usable k d (encode G base) := by
-    obtain ⟨x,hx,rfl⟩ := List.mem_map.mp mem
+    obtain ⟨x,hx,rfl⟩ := List.mem_map.1 mem
     let S := base.toFinset.filter (G.Adj x)
-    have row := inds_complete G base hbnd S (Finset.filter_subset ..) (neighbors_small G ht _ x)
+    have row := inds_complete G base hbnd S (filter_subset ..) (neighbors_small G ht _ x)
     have m := hcount x hx
     rw [sizeAt_finset G hbnd] at m
     change bits (base.map fun y => decide (G.Adj x y)) ∈ _
     rw [row_mark]
-    exact List.mem_map.mpr ⟨_,List.mem_filter.mpr ⟨row,by simpa [S] using m⟩,rfl⟩
+    exact List.mem_map.2 ⟨_,List.mem_filter.2 ⟨row,by simpa [S] using m⟩,rfl⟩
   have guard_ (u w : List Nat) (h : cs=u++w) : guardRows k (encode G base) (inds (encode G base)) u := by
     let sl := front.take u.length
     have hu : contactsOf G base sl = u := by
       change (front.take u.length).map _=u
       rw [List.map_take, show front.map _=u++w from h, List.take_left]
     have ssub := (List.take_sublist u.length front).append (List.Sublist.refl base)
-    have nodup : (sl++base).Nodup := (List.nodup_cons.mp hn).2.sublist ssub
+    have nodup : (sl++base).Nodup := (List.nodup_cons.1 hn).2.sublist ssub
     have sub : (sl++base).toFinset ⊆ A := by
       intro x hx
       rw [← hall]
-      exact List.mem_toFinset.mpr (List.mem_cons_of_mem _ (ssub.subset (List.mem_toFinset.mp hx)))
+      exact List.mem_toFinset.2 (List.mem_cons_of_mem _ (ssub.subset (List.mem_toFinset.1 hx)))
     have ha' (x) (hx : x∈sl) := ha x ((List.take_sublist u.length front).subset hx)
     have indep : Gᶜ.IsClique (sl.toFinset : Set V) := by
       rw [G.isClique_compl]
       intro x hx y hy hxy
-      exact G.isIndepSet_neighborSet_of_triangleFree ht r (ha' x (List.mem_toFinset.mp hx)) (ha' y (List.mem_toFinset.mp hy)) hxy
+      exact G.isIndepSet_neighborSet_of_triangleFree ht r (ha' x (List.mem_toFinset.1 hx)) (ha' y (List.mem_toFinset.1 hy)) hxy
     have em := contacts G sl base (by intro x hx y hy adj; exact G.isIndepSet_neighborSet_of_triangleFree ht r (ha' x hx) (ha' y hy) adj.ne adj)
     change encode G (sl++base)=shifted (contactsOf G base sl)++encode G base at em
     rw [← hu]
-    apply Bool.and_eq_true_iff.mpr
+    apply and_eq_true_iff.2
     refine ⟨ok_contacts G A k hs sl base nodup sub indep,?_⟩
     rw [← em]
     exact degrees_bound G ht A k hs _ nodup sub
   have final_ : (degrees (attach cs (encode G base))).all (d≤·) = true := by
     rw [← split,degrees_encode,List.all_eq_true]
     intro n hh
-    obtain ⟨x,hx,rfl⟩ := List.mem_map.mp hh
-    simpa only [decide_eq_true_eq,sizeAt_finset G hn,hall] using hmin x (hall ▸ List.mem_toFinset.mpr hx)
+    obtain ⟨x,hx,rfl⟩ := List.mem_map.1 hh
+    simpa only [decide_eq_true_eq,sizeAt_finset G hn,hall] using hmin x (hall ▸ List.mem_toFinset.2 hx)
   have csl : cs.length=d := by simp [cs,contactsOf,hd]
   let base' := encode G base
   let tag (x : Nat) := (x,compat (inds base') x)
   let ts := cs.map tag
-  have ret (ss : List Nat) : (ss.map tag).map Prod.fst = ss := by simp [tag,Function.comp_def]
+  have ret (ss : List Nat) : (ss.map tag).map Prod.fst = ss := by simp [tag,comp_def]
   have tg (a) (ma : a∈ts) : a ∈ tagged k d base' := by
-    obtain ⟨x,hx,rfl⟩ := List.mem_map.mp ma
-    exact List.mem_map.mpr ⟨x,hc x hx,rfl⟩
+    obtain ⟨x,hx,rfl⟩ := List.mem_map.1 ma
+    exact List.mem_map.2 ⟨x,hc x hx,rfl⟩
   have gg (u w : List (Nat × Nat)) (h : ts=u++w) : okContacts k (inds base') (u.reverse.map Prod.fst) := by
     let sl := cs.take u.length
     have split_ : cs=sl++cs.drop u.length := (List.take_append_drop u.length cs).symm
     have hu : sl.map tag=u := by
       change (cs.take u.length).map tag=u
       rw [List.map_take,show cs.map tag=u++w from h,List.take_left]
-    have gh := Bool.and_eq_true_iff.mp (guard_ sl (cs.drop u.length) split_)
+    have gh := and_eq_true_iff.1 (guard_ sl (cs.drop u.length) split_)
     rw [← hu,List.map_reverse,ret]
     simpa [okContacts] using gh.1
   have tslen : ts.length=d := by simp [ts,csl]
-  have tsord : ts.Pairwise (fun a b => a.1 ≤ b.1) := List.pairwise_map.mpr horder
+  have tsord : ts.Pairwise (fun a b => a.1 ≤ b.1) := List.pairwise_map.2 horder
   rw [split]
-  apply List.mem_map.mpr
+  apply List.mem_map.2
   refine ⟨ts.reverse,?_,by simp [ts,ret]⟩
   have hk : 0<k := hs ∅ (by simp) (by simp)
   simpa only [List.append_nil,tslen,List.map_nil] using traverse_complete (tagged k d base') (inds base') k hk
     (fun u => (degrees (attach (u.reverse.map Prod.fst) base')).all (d≤·)) ts [] 0 tg
-    (by intro a ha; obtain ⟨x,_,rfl⟩ := List.mem_map.mp ha; rfl) (by simp) tsord
+    (by intro a ha; obtain ⟨x,_,rfl⟩ := List.mem_map.1 ha; rfl) (by simp) tsord
     (by simpa using gg) (by simpa only [List.append_nil,List.reverse_reverse,ts,ret,base'] using final_)
 
 def levels (norm : List Nat → List Nat) : Nat → Nat → Nat → List (List Nat)
@@ -1105,13 +1101,13 @@ theorem sorted_neigh {V : Type*} [DecidableEq V] (G : SimpleGraph V) [DecidableR
   let ord (a b : V) := decide (key a ≤ key b)
   let l := N.toList.mergeSort ord
   have h := List.mergeSort_perm N.toList ord
-  refine ⟨l,h.nodup_iff.mpr N.nodup_toList,?_,?_⟩
+  refine ⟨l,h.nodup_iff.2 N.nodup_toList,?_,?_⟩
   · ext x
     simp [l]
   · have htr (a b c) : ord a b → ord b c → ord a c := by simp only [ord,decide_eq_true_eq]; omega
     have htot (a b) : ord a b || ord b a := by simp [ord,le_total]
     have sort_ := List.pairwise_mergeSort htr htot N.toList
-    apply List.pairwise_map.mpr
+    apply List.pairwise_map.2
     simpa only [ord,decide_eq_true_eq] using sort_
 
 theorem levels_complete {V : Type*} [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
@@ -1125,84 +1121,84 @@ theorem levels_complete {V : Type*} [DecidableEq V] (G : SimpleGraph V) [Decidab
   | succ k ih =>
     by_cases empty : A=∅
     · subst A; exact ⟨[],by simp,by simp,by simp [encode,levels]⟩
-    have non := Finset.nonempty_iff_ne_empty.mpr empty
+    have non := nonempty_iff_ne_empty.2 empty
     obtain ⟨r,hr,hmin⟩ := A.exists_min_image (fun x => (A.filter (G.Adj x)).card) non
     let N := A.filter (G.Adj r)
     let B := A \ insert r N
     let d := N.card
     have hNr : r∉N := by simp [N]
-    have hNA : N⊆A := Finset.filter_subset ..
-    have hBA : B⊆A := Finset.sdiff_subset
+    have hNA : N⊆A := filter_subset ..
+    have hBA : B⊆A := sdiff_subset
     have hu' : d≤cap := by obtain ⟨x,hx,hh⟩ := hu non; exact (hmin x hx).trans hh
     have hdk : d≤k := Nat.le_of_lt_succ (hs N hNA (neighbors_small G ht A r))
     have hBcard : B.card + d + 1 = A.card := by
-      have hh := Finset.card_sdiff_add_card_eq_card (Finset.insert_subset hr hNA)
-      rw [Finset.card_insert_of_notMem hNr] at hh
+      have hh := card_sdiff_add_card_eq_card (insert_subset hr hNA)
+      rw [card_insert_of_notMem hNr] at hh
       omega
     have rB : r∉B := by simp [B]
     have hbase (x) (hx : x∈B) : ¬G.Adj r x := by
-      have h := Finset.mem_sdiff.mp hx
-      exact fun ha => h.2 (Finset.mem_insert_of_mem (Finset.mem_filter.mpr ⟨h.1,ha⟩))
+      have h := mem_sdiff.1 hx
+      exact fun ha => h.2 (mem_insert_of_mem (Finset.mem_filter.2 ⟨h.1,ha⟩))
     have noK : Small G B k := by
       intro S hS hI
       have rn : r∉S := fun h => rB (hS h)
       have indep : Gᶜ.IsClique (insert r S : Finset V) := by
-        rw [Finset.coe_insert,SimpleGraph.isClique_insert_of_notMem rn]
+        rw [coe_insert,isClique_insert_of_notMem rn]
         exact ⟨hI,fun x hx => ⟨fun e => rn (e ▸ hx),hbase x (hS hx)⟩⟩
-      have hh := hs (insert r S) (Finset.insert_subset hr (hS.trans hBA)) indep
-      rw [Finset.card_insert_of_notMem rn] at hh
+      have hh := hs (insert r S) (insert_subset hr (hS.trans hBA)) indep
+      rw [card_insert_of_notMem rn] at hh
       omega
     obtain ⟨base,hbn,hb,cls⟩ := ih B (k-1) noK (by
       rintro ⟨x,hx⟩
-      have mm := noK (B.filter (G.Adj x)) (Finset.filter_subset ..) (neighbors_small G ht B x)
+      have mm := noK (B.filter (G.Adj x)) (filter_subset ..) (neighbors_small G ht B x)
       exact ⟨x,hx,by omega⟩)
     obtain ⟨front,hfn,hf,sorted_⟩ := sorted_neigh G N base
-    have ha (x) (hx : x∈front) : G.Adj r x := (Finset.mem_filter.mp (hf ▸ List.mem_toFinset.mpr hx)).2
-    have hnot (x) (hx : x∈base) := hbase x (hb ▸ List.mem_toFinset.mpr hx)
+    have ha (x) (hx : x∈front) : G.Adj r x := (Finset.mem_filter.1 (hf ▸ List.mem_toFinset.2 hx)).2
+    have hnot (x) (hx : x∈base) := hbase x (hb ▸ List.mem_toFinset.2 hx)
     have dl : front.length=d := by rw [← List.toFinset_card_of_nodup hfn,hf]
     have nodup : (r::front++base).Nodup := by
-      apply List.nodup_cons.mpr
+      apply List.nodup_cons.2
       constructor
       · change r ∉ front++base
         rw [List.mem_append,not_or]
-        exact ⟨fun h => hNr (hf ▸ List.mem_toFinset.mpr h), fun h => rB (hb ▸ List.mem_toFinset.mpr h)⟩
-      · exact List.nodup_append.mpr ⟨hfn,hbn,fun x hx y hy e => hnot y hy (e ▸ ha x hx)⟩
+        exact ⟨fun h => hNr (hf ▸ List.mem_toFinset.2 h), fun h => rB (hb ▸ List.mem_toFinset.2 h)⟩
+      · exact List.nodup_append.2 ⟨hfn,hbn,fun x hx y hy e => hnot y hy (e ▸ ha x hx)⟩
     have cover : (r::front++base).toFinset=A := by
       ext x
-      simp only [List.toFinset_cons,List.toFinset_append,hf,hb,B,Finset.mem_insert,Finset.mem_union,Finset.mem_sdiff]
+      simp only [List.toFinset_cons,List.toFinset_append,hf,hb,B,Finset.mem_insert,mem_union,mem_sdiff]
       have h1 : x=r → x∈A := fun h => h ▸ hr
       have h2 : x∈N → x∈A := fun h => hNA h
       grind
     have hcount (x) (hx : x∈front) : d≤ sizeAt G base x+1 ∧ sizeAt G base x+1 < k+1 := by
-      have xN : x∈N := hf ▸ List.mem_toFinset.mpr hx
+      have xN : x∈N := hf ▸ List.mem_toFinset.2 hx
       have adj := ha x hx
       have eq : A.filter (G.Adj x)=insert r (B.filter (G.Adj x)) := by
         ext y
-        simp only [Finset.mem_filter,Finset.mem_insert,Finset.mem_sdiff,B]
+        simp only [Finset.mem_filter,Finset.mem_insert,mem_sdiff,B]
         constructor
         · rintro ⟨yA,xy⟩
           by_cases yr : y=r
           · exact Or.inl yr
-          · exact Or.inr ⟨⟨yA,not_or.mpr ⟨yr,fun yN => G.isIndepSet_neighborSet_of_triangleFree ht r adj (Finset.mem_filter.mp yN).2 xy.ne xy⟩⟩,xy⟩
+          · exact Or.inr ⟨⟨yA,not_or.2 ⟨yr,fun yN => G.isIndepSet_neighborSet_of_triangleFree ht r adj (Finset.mem_filter.1 yN).2 xy.ne xy⟩⟩,xy⟩
         · rintro (rfl|⟨⟨yA,_⟩,xy⟩)
           · exact ⟨hr,adj.symm⟩
           · exact ⟨yA,xy⟩
       have mm := hmin x (hNA xN)
-      have mx := hs (A.filter (G.Adj x)) (Finset.filter_subset ..) (neighbors_small G ht A x)
-      have rn : r∉B.filter (G.Adj x) := fun h => rB (Finset.mem_filter.mp h).1
-      rw [eq,Finset.card_insert_of_notMem rn] at mm mx
+      have mx := hs (A.filter (G.Adj x)) (filter_subset ..) (neighbors_small G ht A x)
+      have rn : r∉B.filter (G.Adj x) := fun h => rB (Finset.mem_filter.1 h).1
+      rw [eq,card_insert_of_notMem rn] at mm mx
       rw [sizeAt_finset G hbn,hb]
       exact ⟨mm,mx⟩
     have grown := grow_complete G A (k+1) d ht hs r front base nodup cover dl ha hnot hcount hmin sorted_
     obtain ⟨l,hperm,heq⟩ := hnorm (r::front++base)
-    refine ⟨l,hperm.nodup_iff.mpr nodup,?_,?_⟩
+    refine ⟨l,hperm.nodup_iff.2 nodup,?_,?_⟩
     · rw [← cover]
       ext x
       exact List.mem_toFinset.trans (hperm.mem_iff.trans List.mem_toFinset.symm)
-    · rw [heq,levels,if_neg (Finset.card_ne_zero.mpr non)]
-      apply List.mem_eraseDups.mpr
-      apply List.mem_flatMap.mpr
-      refine ⟨d,List.mem_range.mpr (by omega),List.mem_flatMap.mpr ⟨encode G base,?_,List.mem_map.mpr ⟨_,grown,rfl⟩⟩⟩
+    · rw [heq,levels,if_neg (card_ne_zero.2 non)]
+      apply List.mem_eraseDups.2
+      apply List.mem_flatMap.2
+      refine ⟨d,List.mem_range.2 (by omega),List.mem_flatMap.2 ⟨encode G base,?_,List.mem_map.2 ⟨_,grown,rfl⟩⟩⟩
       simpa only [show A.card-1-d=B.card by omega] using cls
 
 
@@ -1452,41 +1448,41 @@ theorem graphExtension {V : Type*} [DecidableEq V] (G : SimpleGraph V) [Decidabl
   let cs := contactsOf G base front
   have split := root_encoding G r front base ha hb ht
   change encode G (r::front++base) = attach cs (encode G base) at split
-  have hbnd := (List.nodup_append.mp (List.nodup_cons.mp hn).2).2.1
+  have hbnd := (List.nodup_append.1 (List.nodup_cons.1 hn).2).2.1
   have hc (s) (mem : s ∈ cs) : s ∈ usable k d (encode G base) := by
-    obtain ⟨x,hx,rfl⟩ := List.mem_map.mp mem
+    obtain ⟨x,hx,rfl⟩ := List.mem_map.1 mem
     let S := base.toFinset.filter (G.Adj x)
-    have row := inds_complete G base hbnd S (Finset.filter_subset ..) (neighbors_small G ht _ x)
+    have row := inds_complete G base hbnd S (filter_subset ..) (neighbors_small G ht _ x)
     have m := hcount x hx
     rw [sizeAt_finset G hbnd] at m
     change bits (base.map fun y => decide (G.Adj x y)) ∈ _
     rw [row_mark]
-    exact List.mem_map.mpr ⟨_,List.mem_filter.mpr ⟨row,by simpa [S] using m⟩,rfl⟩
+    exact List.mem_map.2 ⟨_,List.mem_filter.2 ⟨row,by simpa [S] using m⟩,rfl⟩
   have guard_ (u w : List Nat) (h : cs=u++w) : guardRows k (encode G base) (inds (encode G base)) u := by
     let sl := front.take u.length
     have hu : contactsOf G base sl = u := by
       change (front.take u.length).map _=u
       rw [List.map_take, show front.map _=u++w from h, List.take_left]
     have ssub := (List.take_sublist u.length front).append (List.Sublist.refl base)
-    have nodup : (sl++base).Nodup := (List.nodup_cons.mp hn).2.sublist ssub
+    have nodup : (sl++base).Nodup := (List.nodup_cons.1 hn).2.sublist ssub
     have sub : (sl++base).toFinset ⊆ A := by
       intro x hx
       rw [← hall]
-      exact List.mem_toFinset.mpr (List.mem_cons_of_mem _ (ssub.subset (List.mem_toFinset.mp hx)))
+      exact List.mem_toFinset.2 (List.mem_cons_of_mem _ (ssub.subset (List.mem_toFinset.1 hx)))
     have ha' (x) (hx : x∈sl) := ha x ((List.take_sublist u.length front).subset hx)
     have indep : Gᶜ.IsClique (sl.toFinset : Set V) := by
       rw [G.isClique_compl]
       intro x hx y hy hxy
-      exact G.isIndepSet_neighborSet_of_triangleFree ht r (ha' x (List.mem_toFinset.mp hx)) (ha' y (List.mem_toFinset.mp hy)) hxy
+      exact G.isIndepSet_neighborSet_of_triangleFree ht r (ha' x (List.mem_toFinset.1 hx)) (ha' y (List.mem_toFinset.1 hy)) hxy
     have em := contacts G sl base (by intro x hx y hy adj; exact G.isIndepSet_neighborSet_of_triangleFree ht r (ha' x hx) (ha' y hy) adj.ne adj)
     change encode G (sl++base)=shifted (contactsOf G base sl)++encode G base at em
     rw [← hu]
-    apply Bool.and_eq_true_iff.mpr
+    apply and_eq_true_iff.2
     refine ⟨ok_contacts G A k hs sl base nodup sub indep,?_⟩
     rw [← em]
     exact degrees_bound G ht A k hs _ nodup sub
   exact ⟨cs, ⟨by simp [cs,contactsOf,hd], hc,
-    (Bool.and_eq_true_iff.mp (guard_ cs [] (by simp))).1⟩, split,horder⟩
+    (and_eq_true_iff.1 (guard_ cs [] (by simp))).1⟩, split,horder⟩
 
 theorem rootSplitting {V : Type*} [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
     (ht : G.CliqueFree 3) (norm : List Nat → List Nat)
@@ -1500,66 +1496,66 @@ theorem rootSplitting {V : Type*} [DecidableEq V] (G : SimpleGraph V) [Decidable
     let B := A \ insert r N
     let d := N.card
     have hNr : r∉N := by simp [N]
-    have hNA : N⊆A := Finset.filter_subset ..
-    have hBA : B⊆A := Finset.sdiff_subset
+    have hNA : N⊆A := filter_subset ..
+    have hBA : B⊆A := sdiff_subset
     have hu' : d≤cap := by obtain ⟨x,hx,hh⟩ := hu non; exact (hmin x hx).trans hh
     have hdk : d≤k := Nat.le_of_lt_succ (hs N hNA (neighbors_small G ht A r))
     have hBcard : B.card + d + 1 = A.card := by
-      have hh := Finset.card_sdiff_add_card_eq_card (Finset.insert_subset hr hNA)
-      rw [Finset.card_insert_of_notMem hNr] at hh
+      have hh := card_sdiff_add_card_eq_card (insert_subset hr hNA)
+      rw [card_insert_of_notMem hNr] at hh
       omega
     have rB : r∉B := by simp [B]
     have hbase (x) (hx : x∈B) : ¬G.Adj r x := by
-      have h := Finset.mem_sdiff.mp hx
-      exact fun ha => h.2 (Finset.mem_insert_of_mem (Finset.mem_filter.mpr ⟨h.1,ha⟩))
+      have h := mem_sdiff.1 hx
+      exact fun ha => h.2 (mem_insert_of_mem (Finset.mem_filter.2 ⟨h.1,ha⟩))
     have noK : Small G B k := by
       intro S hS hI
       have rn : r∉S := fun h => rB (hS h)
       have indep : Gᶜ.IsClique (insert r S : Finset V) := by
-        rw [Finset.coe_insert,SimpleGraph.isClique_insert_of_notMem rn]
+        rw [coe_insert,isClique_insert_of_notMem rn]
         exact ⟨hI,fun x hx => ⟨fun e => rn (e ▸ hx),hbase x (hS hx)⟩⟩
-      have hh := hs (insert r S) (Finset.insert_subset hr (hS.trans hBA)) indep
-      rw [Finset.card_insert_of_notMem rn] at hh
+      have hh := hs (insert r S) (insert_subset hr (hS.trans hBA)) indep
+      rw [card_insert_of_notMem rn] at hh
       omega
     obtain ⟨base,hbn,hb,cls⟩ := levels_complete G ht norm hnorm k B (k-1) noK (by
       rintro ⟨x,hx⟩
-      have mm := noK (B.filter (G.Adj x)) (Finset.filter_subset ..) (neighbors_small G ht B x)
+      have mm := noK (B.filter (G.Adj x)) (filter_subset ..) (neighbors_small G ht B x)
       exact ⟨x,hx,by omega⟩)
     obtain ⟨front,hfn,hf,sorted_⟩ := sorted_neigh G N base
-    have ha (x) (hx : x∈front) : G.Adj r x := (Finset.mem_filter.mp (hf ▸ List.mem_toFinset.mpr hx)).2
-    have hnot (x) (hx : x∈base) := hbase x (hb ▸ List.mem_toFinset.mpr hx)
+    have ha (x) (hx : x∈front) : G.Adj r x := (Finset.mem_filter.1 (hf ▸ List.mem_toFinset.2 hx)).2
+    have hnot (x) (hx : x∈base) := hbase x (hb ▸ List.mem_toFinset.2 hx)
     have dl : front.length=d := by rw [← List.toFinset_card_of_nodup hfn,hf]
     have nodup : (r::front++base).Nodup := by
-      apply List.nodup_cons.mpr
+      apply List.nodup_cons.2
       constructor
       · change r ∉ front++base
         rw [List.mem_append,not_or]
-        exact ⟨fun h => hNr (hf ▸ List.mem_toFinset.mpr h), fun h => rB (hb ▸ List.mem_toFinset.mpr h)⟩
-      · exact List.nodup_append.mpr ⟨hfn,hbn,fun x hx y hy e => hnot y hy (e ▸ ha x hx)⟩
+        exact ⟨fun h => hNr (hf ▸ List.mem_toFinset.2 h), fun h => rB (hb ▸ List.mem_toFinset.2 h)⟩
+      · exact List.nodup_append.2 ⟨hfn,hbn,fun x hx y hy e => hnot y hy (e ▸ ha x hx)⟩
     have cover : (r::front++base).toFinset=A := by
       ext x
-      simp only [List.toFinset_cons,List.toFinset_append,hf,hb,B,Finset.mem_insert,Finset.mem_union,Finset.mem_sdiff]
+      simp only [List.toFinset_cons,List.toFinset_append,hf,hb,B,Finset.mem_insert,mem_union,mem_sdiff]
       have h1 : x=r → x∈A := fun h => h ▸ hr
       have h2 : x∈N → x∈A := fun h => hNA h
       grind
     have hcount (x) (hx : x∈front) : d≤ sizeAt G base x+1 ∧ sizeAt G base x+1 < k+1 := by
-      have xN : x∈N := hf ▸ List.mem_toFinset.mpr hx
+      have xN : x∈N := hf ▸ List.mem_toFinset.2 hx
       have adj := ha x hx
       have eq : A.filter (G.Adj x)=insert r (B.filter (G.Adj x)) := by
         ext y
-        simp only [Finset.mem_filter,Finset.mem_insert,Finset.mem_sdiff,B]
+        simp only [Finset.mem_filter,Finset.mem_insert,mem_sdiff,B]
         constructor
         · rintro ⟨yA,xy⟩
           by_cases yr : y=r
           · exact Or.inl yr
-          · exact Or.inr ⟨⟨yA,not_or.mpr ⟨yr,fun yN => G.isIndepSet_neighborSet_of_triangleFree ht r adj (Finset.mem_filter.mp yN).2 xy.ne xy⟩⟩,xy⟩
+          · exact Or.inr ⟨⟨yA,not_or.2 ⟨yr,fun yN => G.isIndepSet_neighborSet_of_triangleFree ht r adj (Finset.mem_filter.1 yN).2 xy.ne xy⟩⟩,xy⟩
         · rintro (rfl|⟨⟨yA,_⟩,xy⟩)
           · exact ⟨hr,adj.symm⟩
           · exact ⟨yA,xy⟩
       have mm := hmin x (hNA xN)
-      have mx := hs (A.filter (G.Adj x)) (Finset.filter_subset ..) (neighbors_small G ht A x)
-      have rn : r∉B.filter (G.Adj x) := fun h => rB (Finset.mem_filter.mp h).1
-      rw [eq,Finset.card_insert_of_notMem rn] at mm mx
+      have mx := hs (A.filter (G.Adj x)) (filter_subset ..) (neighbors_small G ht A x)
+      have rn : r∉B.filter (G.Adj x) := fun h => rB (Finset.mem_filter.1 h).1
+      rw [eq,card_insert_of_notMem rn] at mm mx
       rw [sizeAt_finset G hbn,hb]
       exact ⟨mm,mx⟩
     obtain ⟨cs,hcs,enc,ord⟩ := graphExtension G A (k+1) d ht hs r front base nodup cover dl ha hnot hcount hmin sorted_
@@ -1631,8 +1627,8 @@ theorem viaDual {limit : Nat} (b cs : List Nat) (d edgeWeight low : Nat) (W : Li
     limit+1 ≤ edges_ (attach cs b) := by
   by_contra! small
   obtain ⟨len, mem, good⟩ := ext
-  obtain ⟨both, last⟩ := Bool.and_eq_true_iff.mp check
-  obtain ⟨valid, opts⟩ := Bool.and_eq_true_iff.mp both
+  obtain ⟨both, last⟩ := and_eq_true_iff.1 check
+  obtain ⟨valid, opts⟩ := and_eq_true_iff.1 both
   have upper := rowScore_le b cs W (fun w hw => of_decide_eq_true (List.all_eq_true.mp valid w hw)) good
   have lower := rowScore_ge b (fun _ => false) edgeWeight 0 low W cs (fun x hx => by
     have hx' := of_decide_eq_true (List.all_eq_true.mp opts x (mem x hx))
@@ -1669,8 +1665,11 @@ theorem smaller3 : (levels normalized 5 13 4).all (fun b => decide (b ∈ roots3
 theorem smaller4 : (levels normalized 5 12 4).all (fun b => decide (b ∈ roots4)) = true := by
   decide +kernel
 
-private theorem b3_0_32_cert : dualCheckSimple 31 b3_0 2 4 26 (allInd4 b3_0) = true := by
-  decide +kernel
+theorem ckm1 (ν1 ν2 ν3 ν4 ν5 : _) (h : dualCheckSimple 31 ν1 ν2 ν3 ν4 (allInd4 ν5) = true := by
+    decide +kernel) :
+    dualCheckSimple 31 ν1 ν2 ν3 ν4 (allInd4 ν5) = true := h
+
+private def b3_0_32_cert := ckm1 b3_0 2 4 26 b3_0
 
 private def b4_0_32_w : List WeightedRow :=
   [((1224,4),3),((1576,4),2),((1128,4),1),((2244,4),2),((2340,4),2),((804,4),2),((204,4),1),
@@ -1710,26 +1709,23 @@ private def b4_4_32_w : List WeightedRow :=
 private theorem b4_4_32_cert : dualCheckSimple 31 b4_4 3 2 7 b4_4_32_w = true := by
   decide +kernel
 
-private theorem b4_5_32_cert : dualCheckSimple 31 b4_5 3 3 15 (allInd4 b4_5) = true := by
-  decide +kernel
+private def b4_5_32_cert := ckm1 b4_5 3 3 15 b4_5
 
-private theorem b4_6_32_cert : dualCheckSimple 31 b4_6 3 3 15 (allInd4 b4_6) = true := by
-  decide +kernel
+private def b4_6_32_cert := ckm1 b4_6 3 3 15 b4_6
 
-private theorem b4_7_32_cert : dualCheckSimple 31 b4_7 3 1 2 [] = true := by
-  decide +kernel
+theorem ckm2 (ν1 : _) (h : dualCheckSimple 31 ν1 3 1 2 [] = true := by
+    decide +kernel) :
+    dualCheckSimple 31 ν1 3 1 2 [] = true := h
 
-private theorem b4_8_32_cert : dualCheckSimple 31 b4_8 3 2 13 (allInd4 b4_8) = true := by
-  decide +kernel
+private def b4_7_32_cert := ckm2 b4_7
 
-private theorem b4_9_32_cert : dualCheckSimple 31 b4_9 3 1 2 [] = true := by
-  decide +kernel
+private def b4_8_32_cert := ckm1 b4_8 3 2 13 b4_8
 
-private theorem b4_10_32_cert : dualCheckSimple 31 b4_10 3 1 2 [] = true := by
-  decide +kernel
+private def b4_9_32_cert := ckm2 b4_9
 
-private theorem b4_11_32_cert : dualCheckSimple 31 b4_11 3 1 2 [] = true := by
-  decide +kernel
+private def b4_10_32_cert := ckm2 b4_10
+
+private def b4_11_32_cert := ckm2 b4_11
 
 theorem density16_of_min_deg (G : SimpleGraph (Fin 16)) [DecidableRel G.Adj]
     (ht : G.CliqueFree 3) (hi : Gᶜ.CliqueFree 6)
@@ -1746,9 +1742,9 @@ theorem density16_of_min_deg (G : SimpleGraph (Fin 16)) [DecidableRel G.Adj]
     by_contra! hn
     have h4 (x : Fin 16) : 4 ≤ G.degree x := by
       have hh := hn x (Finset.mem_univ _)
-      simp only [U, ← SimpleGraph.neighborFinset_eq_filter, SimpleGraph.card_neighborFinset_eq_degree] at hh
+      simp only [U, ← neighborFinset_eq_filter, card_neighborFinset_eq_degree] at hh
       omega
-    have w := Finset.sum_le_sum (s := U) (f := fun _ => 4) (g := fun x => G.degree x) (fun x _ => h4 x)
+    have w := sum_le_sum (s := U) (f := fun _ => 4) (g := fun x => G.degree x) (fun x _ => h4 x)
     have tot := G.sum_degrees_eq_twice_card_edges
     simp [U] at w
     omega
@@ -1757,7 +1753,7 @@ theorem density16_of_min_deg (G : SimpleGraph (Fin 16)) [DecidableRel G.Adj]
     rootSplitting G ht normalized hn 5 U (by simp [U]) 3 bounded low
   have hdlb : 2 ≤ d := by
     have hmr := hmin r
-    simp only [U, ← SimpleGraph.neighborFinset_eq_filter, SimpleGraph.card_neighborFinset_eq_degree] at hr
+    simp only [U, ← neighborFinset_eq_filter, card_neighborFinset_eq_degree] at hr
     omega
   have h32 : 32 ≤ edges_ (attach cs b) := by
     have hb' : b ∈ levels normalized 5 (15 - d) 4 := by simpa [U] using hb
@@ -1769,25 +1765,14 @@ theorem density16_of_min_deg (G : SimpleGraph (Fin 16)) [DecidableRel G.Adj]
     · have ok := of_decide_eq_true (List.all_eq_true.mp smaller4 b hb')
       simp only [roots4, List.mem_cons, List.not_mem_nil, or_false] at ok
       rcases ok with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-      · exact viaDual (limit:=31) b4_0 cs 3 5 30 b4_0_32_w hcs b4_0_32_cert
-      · exact viaDual (limit:=31) b4_1 cs 3 2 10 b4_1_32_w hcs b4_1_32_cert
-      · exact viaDual (limit:=31) b4_2 cs 3 5 25 b4_2_32_w hcs b4_2_32_cert
-      · exact viaDual (limit:=31) b4_3 cs 3 3 11 b4_3_32_w hcs b4_3_32_cert
-      · exact viaDual (limit:=31) b4_4 cs 3 2 7 b4_4_32_w hcs b4_4_32_cert
-      · exact viaDual (limit:=31) b4_5 cs 3 3 15 (allInd4 b4_5) hcs b4_5_32_cert
-      · exact viaDual (limit:=31) b4_6 cs 3 3 15 (allInd4 b4_6) hcs b4_6_32_cert
-      · exact viaDual (limit:=31) b4_7 cs 3 1 2 [] hcs b4_7_32_cert
-      · exact viaDual (limit:=31) b4_8 cs 3 2 13 (allInd4 b4_8) hcs b4_8_32_cert
-      · exact viaDual (limit:=31) b4_9 cs 3 1 2 [] hcs b4_9_32_cert
-      · exact viaDual (limit:=31) b4_10 cs 3 1 2 [] hcs b4_10_32_cert
-      · exact viaDual (limit:=31) b4_11 cs 3 1 2 [] hcs b4_11_32_cert
+      exacts [viaDual (limit:=31) b4_0 cs 3 5 30 b4_0_32_w hcs b4_0_32_cert, viaDual (limit:=31) b4_1 cs 3 2 10 b4_1_32_w hcs b4_1_32_cert, viaDual (limit:=31) b4_2 cs 3 5 25 b4_2_32_w hcs b4_2_32_cert, viaDual (limit:=31) b4_3 cs 3 3 11 b4_3_32_w hcs b4_3_32_cert, viaDual (limit:=31) b4_4 cs 3 2 7 b4_4_32_w hcs b4_4_32_cert, viaDual (limit:=31) b4_5 cs 3 3 15 (allInd4 b4_5) hcs b4_5_32_cert, viaDual (limit:=31) b4_6 cs 3 3 15 (allInd4 b4_6) hcs b4_6_32_cert, viaDual (limit:=31) b4_7 cs 3 1 2 [] hcs b4_7_32_cert, viaDual (limit:=31) b4_8 cs 3 2 13 (allInd4 b4_8) hcs b4_8_32_cert, viaDual (limit:=31) b4_9 cs 3 1 2 [] hcs b4_9_32_cert, viaDual (limit:=31) b4_10 cs 3 1 2 [] hcs b4_10_32_cert, viaDual (limit:=31) b4_11 cs 3 1 2 [] hcs b4_11_32_cert]
   rw [← enc] at h32
   have dg : degrees (encode G vs) = vs.map (fun x => G.degree x) := by
     rw [degrees_encode]
     apply List.map_congr_left
     intro x _
     rw [sizeAt_finset G hv, cover]
-    simp only [U, ← SimpleGraph.neighborFinset_eq_filter, SimpleGraph.card_neighborFinset_eq_degree]
+    simp only [U, ← neighborFinset_eq_filter, card_neighborFinset_eq_degree]
   have w := List.sum_toFinset (fun x => G.degree x) hv
   rw [cover] at w
   have tot := G.sum_degrees_eq_twice_card_edges
@@ -1823,7 +1808,7 @@ theorem edges_encode_univ {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGrap
     apply List.map_congr_left
     intro x _
     rw [sizeAt_finset G nd,full]
-    simp only [← SimpleGraph.neighborFinset_eq_filter, SimpleGraph.card_neighborFinset_eq_degree]
+    simp only [← neighborFinset_eq_filter, card_neighborFinset_eq_degree]
   have hs := List.sum_toFinset (fun x => G.degree x) nd
   rw [full] at hs
   have ht := G.sum_degrees_eq_twice_card_edges
@@ -1846,7 +1831,7 @@ theorem classify_from_grow {V : Type} [Fintype V] [DecidableEq V]
   classical
   let U : Finset V := univ
   have hnU : U.card=n := by simpa [U] using hn
-  have non : U.Nonempty := Finset.card_pos.mp (hnU ▸ hp)
+  have non : U.Nonempty := card_pos.1 (hnU ▸ hp)
   have bounded : Small G U 6 := by
     intro I _ hi
     by_contra! h
@@ -1856,12 +1841,12 @@ theorem classify_from_grow {V : Type} [Fintype V] [DecidableEq V]
     by_contra! h
     have each (x : V) : cap+1≤G.degree x := by
       have l := h x (Finset.mem_univ _)
-      simpa only [U,← SimpleGraph.neighborFinset_eq_filter, SimpleGraph.card_neighborFinset_eq_degree]
+      simpa only [U,← neighborFinset_eq_filter, card_neighborFinset_eq_degree]
         using (Nat.succ_le_of_lt l)
-    have sum := Finset.sum_le_sum (s:=univ) (f:=fun _ : V => cap+1)
+    have sum := sum_le_sum (s:=univ) (f:=fun _ : V => cap+1)
       (g:=fun x => G.degree x) (fun x _ => each x)
     rw [G.sum_degrees_eq_twice_card_edges] at sum
-    simp only [Finset.sum_const,Finset.card_univ,hn,nsmul_eq_mul,Nat.cast_id] at sum
+    simp only [sum_const,card_univ,hn,nsmul_eq_mul,Nat.cast_id] at sum
     omega
   have nearby (l : List V) := relabel_real G (renumber (encode G l)) l
   obtain ⟨vs,d,b,cs,nd,full,hd,hb,hcs,eq,grown,ord,_⟩ :=
@@ -1870,8 +1855,8 @@ theorem classify_from_grow {V : Type} [Fintype V] [DecidableEq V]
   rw [eq] at ec
   have finalCode := check d hd b (hnU ▸ hb) cs hcs ord grown (ec ▸ small)
   obtain ⟨t,perm,te⟩ := canNormalize vs
-  refine ⟨t,perm.nodup_iff.mpr nd,fun x => perm.mem_iff.mpr ?_,by rw [te,eq,finalCode]⟩
-  exact List.mem_toFinset.mp (full ▸ Finset.mem_univ x)
+  refine ⟨t,perm.nodup_iff.2 nd,fun x => perm.mem_iff.2 ?_,by rw [te,eq,finalCode]⟩
+  exact List.mem_toFinset.1 (full ▸ Finset.mem_univ x)
 end OMA.RamseyFinite
 
 
@@ -1912,7 +1897,6 @@ end OMA.RamseyFinite
 
 
 /- Budgeted traversal of neighbor contacts, from the checked Ramsey(3,7)
-enumeration by @Deldor14 (PR 6220). The parent bound now allows arbitrary
 edge budgets. Append to the finite graph enumeration of PR 12460. -/
 namespace OMA.RamseyFinite
 
@@ -1927,11 +1911,11 @@ theorem trace_size (opts : List (Nat × Nat)) (u : Nat) (ending : List (Nat × N
   | zero =>
     simp only [traverse] at hx
     split at hx
-    · obtain rfl := List.mem_singleton.mp hx
+    · obtain rfl := List.mem_singleton.1 hx
       simp
     · contradiction
   | succ n ih =>
-    obtain ⟨a,ha,mem⟩ := List.mem_flatMap.mp hx
+    obtain ⟨a,ha,mem⟩ := List.mem_flatMap.1 hx
     split at mem
     · obtain ⟨lh,wh⟩ := ih _ _ _ mem
       have h := positive a ha
@@ -1959,7 +1943,7 @@ theorem trace_trim (opts : List (Nat × Nat)) (u : Nat) (ending : List (Nat × N
     have needed := (trace_size opts u ending cost floor positive _ _ _ _ hx).2
     have enough : (n+1)*floor ≤ budget := by omega
     simp only [trimmed,if_pos enough,List.mem_flatMap]
-    obtain ⟨a,ha,mem⟩ := List.mem_flatMap.mp hx
+    obtain ⟨a,ha,mem⟩ := List.mem_flatMap.1 hx
     split at mem
     next hok =>
       have lower := (trace_size opts u ending cost floor positive _ _ _ _ mem).2
@@ -1981,16 +1965,16 @@ theorem cut_contains {k d edgeBound : Nat} {base : List Nat} {opts : List (Nat �
     (minimum : ∀ a∈opts,d-1≤costAt base a)
     (hg : g∈assemble k d base opts u lims) (he : edges_ g ≤ edgeBound) :
     g∈cutGrow d edgeBound base opts u lims := by
-  obtain ⟨xs,hx,rfl⟩ := List.mem_map.mp hg
+  obtain ⟨xs,hx,rfl⟩ := List.mem_map.1 hg
   have sz := (trace_size opts u _ (costAt base) (d-1) minimum _ _ _ _ hx).1
   have ln : xs.length=d := by simpa using sz
   rw [edges_attached] at he
   have sum' : ((xs.reverse.map Prod.fst).map (countBits base.length)).sum = weighted (costAt base) xs := by
-    simp [weighted,List.map_reverse,List.sum_reverse,Function.comp_def]
+    simp [weighted,List.map_reverse,List.sum_reverse,comp_def]
     rfl
   rw [sum'] at he
   simp only [List.length_map,List.length_reverse,ln] at he
-  apply List.mem_map.mpr
+  apply List.mem_map.2
   refine ⟨xs,trace_trim _ _ _ _ _ minimum _ _ _ _ _ hx ?_,rfl⟩
   change weighted (costAt base) xs ≤ edgeBound-edges_ base-d+0
   omega
@@ -1999,7 +1983,7 @@ theorem cut_contains {k d edgeBound : Nat} {base : List Nat} {opts : List (Nat �
 theorem point_weight (b : List Nat) {a : Nat × Nat} (ha : a∈inds b) :
     countBits b.length a.1=a.2 := by
   induction b generalizing a with
-  | nil => obtain rfl := List.mem_singleton.mp ha; rfl
+  | nil => obtain rfl := List.mem_singleton.1 ha; rfl
   | cons m b ih =>
     simp only [inds,List.mem_append,List.mem_map,List.mem_filter] at ha
     rcases ha with ⟨t,ht,rfl⟩|⟨t,⟨ht,_⟩,rfl⟩
@@ -2007,21 +1991,21 @@ theorem point_weight (b : List Nat) {a : Nat × Nat} (ha : a∈inds b) :
     · simp [ind1,countBits,half_step,ih ht]; omega
 theorem tag_floor (k d : Nat) (b : List Nat) (a : Nat × Nat) (ha : a∈tagged k d b) :
     d-1 ≤ costAt b a := by
-  obtain ⟨x,hx,rfl⟩ := List.mem_map.mp ha
-  obtain ⟨t,hh,rfl⟩ := List.mem_map.mp hx
-  obtain ⟨ht,sz⟩ := List.mem_filter.mp hh
-  have ds := of_decide_eq_true (Bool.and_eq_true_iff.mp sz).1
+  obtain ⟨x,hx,rfl⟩ := List.mem_map.1 ha
+  obtain ⟨t,hh,rfl⟩ := List.mem_map.1 hx
+  obtain ⟨ht,sz⟩ := List.mem_filter.1 hh
+  have ds := of_decide_eq_true (and_eq_true_iff.1 sz).1
   change d-1≤countBits b.length t.1
   rw [point_weight b ht]
   omega
 theorem parent_low {k d edgeBound : Nat} {b g : List Nat} (hg : g∈grow k d b) (he : edges_ g≤edgeBound) :
     edges_ b+d*(d-1)+d≤edgeBound := by
-  obtain ⟨xs,hx,rfl⟩ := List.mem_map.mp hg
+  obtain ⟨xs,hx,rfl⟩ := List.mem_map.1 hg
   have ⟨len,wt⟩ := trace_size _ _ _ (costAt b) (d-1) (tag_floor k d b) _ _ _ _ hx
   have e : xs.length=d := by simpa using len
   rw [edges_attached] at he
   have sum' : ((xs.reverse.map Prod.fst).map (countBits b.length)).sum=weighted (costAt b) xs := by
-    simp [weighted,List.map_reverse,List.sum_reverse,Function.comp_def]
+    simp [weighted,List.map_reverse,List.sum_reverse,comp_def]
     rfl
   simp only [List.length_map,List.length_reverse,e,sum'] at he
   change 0+d*(d-1)≤weighted (costAt b) xs at wt
@@ -2108,10 +2092,6 @@ theorem edges_normalized (g : List ℕ) : edges_ (normalized g) = edges_ g :=
 theorem norm_edges_seed (g : List Nat) : edges_ (normalized g) = edges_ g :=
   edges_normalized g
 
-end OMA.RamseyFinite
-
-
-namespace OMA.RamseyFinite
 
 def final14 : List Nat := [129,512,65,64,259,66,18,6,8,8,4,1,1,0]
 def final15 : List Nat := [515,2112,260,67,528,64,131,34,4,4,3,2,2,1,0]
@@ -2246,9 +2226,7 @@ private theorem lower2_2 : (lowerCut 2 [7,20,18,10,1,1,1,0]).all (fun t => decid
 private theorem sub_checked2 (z t : List Nat) (hz : z ∈ sub2) (ht : t ∈ lowerCut 2 z) : normalized t ∈ narrow11 := by
   simp only [sub2,List.mem_cons,List.not_mem_nil,or_false] at hz
   rcases hz with rfl | rfl | rfl
-  · exact of_decide_eq_true (List.all_eq_true.mp lower2_0 _ ht)
-  · exact of_decide_eq_true (List.all_eq_true.mp lower2_1 _ ht)
-  · exact of_decide_eq_true (List.all_eq_true.mp lower2_2 _ ht)
+  exacts [of_decide_eq_true (List.all_eq_true.mp lower2_0 _ ht), of_decide_eq_true (List.all_eq_true.mp lower2_1 _ ht), of_decide_eq_true (List.all_eq_true.mp lower2_2 _ ht)]
 
 private def sub3 : List (List Nat) := [[1,0,3,2,2,1,0],[1,1,3,2,2,1,0],[3,2,8,1,1,1,0]]
 private theorem sub_fits3 : (levels normalized 4 7 3).all
@@ -2263,9 +2241,7 @@ private theorem lower3_2 : (lowerCut 3 [3,2,8,1,1,1,0]).all (fun t => decide (no
 private theorem sub_checked3 (z t : List Nat) (hz : z ∈ sub3) (ht : t ∈ lowerCut 3 z) : normalized t ∈ narrow11 := by
   simp only [sub3,List.mem_cons,List.not_mem_nil,or_false] at hz
   rcases hz with rfl | rfl | rfl
-  · exact of_decide_eq_true (List.all_eq_true.mp lower3_0 _ ht)
-  · exact of_decide_eq_true (List.all_eq_true.mp lower3_1 _ ht)
-  · exact of_decide_eq_true (List.all_eq_true.mp lower3_2 _ ht)
+  exacts [of_decide_eq_true (List.all_eq_true.mp lower3_0 _ ht), of_decide_eq_true (List.all_eq_true.mp lower3_1 _ ht), of_decide_eq_true (List.all_eq_true.mp lower3_2 _ ht)]
 
 private def sub4 : List (List Nat) := []
 private theorem sub_fits4 : (levels normalized 4 6 3).all
@@ -2321,319 +2297,234 @@ private theorem base13_floor {b : List Nat} (h : b ∈ levels normalized 5 13 4)
 private def cutCatalog (d E : Nat) (b : List Nat) :=
   cutGrow d E b (tagged 6 d b) (universal (inds b)) (cells 6 (inds b) [] 6 1)
 
-end OMA.RamseyFinite
-namespace OMA.RamseyFinite
 
 /-- Order-eleven bases that survive the contact inequalities. -/
 def viable11 : List (List Nat) := [[3,128,144,3,2,6,3,2,2,1,0],[3,192,128,3,2,6,3,2,2,1,0],[3,4,9,3,2,6,3,2,2,1,0],[3,2,6,3,2,6,3,2,2,1,0]]
 
-private theorem cert11_3_1 : dualCheckSimple 25 [3,128,146,3,2,6,3,2,2,1,0] 3 14 54
-    [((102,4),5),((270,4),5),((394,4),6),((401,4),6),((561,4),5),((612,4),10),((780,4),5),((785,4),5),((1074,4),4),((1097,4),3),((1161,4),9),((1170,4),11)] = true := by decide +kernel
+theorem ckd1 (ν2 ν3 ν5 ν6 ν13 ν14 ν15 ν17 ν18 ν20 ν21 ν23 ν24 ν26 ν27 ν29 ν30 ν32 ν33 ν35 ν36 ν38 ν39 ν41 ν42 ν44 ν45 ν47 ν48 ν50 : _) (h : dualCheckSimple 25 [3,ν2,ν3,3,ν5,ν6,3,2,2,1,0] 3 ν13 ν14
+    [((ν15,4),ν17),((ν18,4),ν20),((ν21,4),ν23),((ν24,4),ν26),((ν27,4),ν29),((ν30,4),ν32),((ν33,4),ν35),((ν36,4),ν38),((ν39,4),ν41),((ν42,4),ν44),((ν45,4),ν47),((ν48,4),ν50)] = true := by decide +kernel) :
+    dualCheckSimple 25 [3,ν2,ν3,3,ν5,ν6,3,2,2,1,0] 3 ν13 ν14
+    [((ν15,4),ν17),((ν18,4),ν20),((ν21,4),ν23),((ν24,4),ν26),((ν27,4),ν29),((ν30,4),ν32),((ν33,4),ν35),((ν36,4),ν38),((ν39,4),ν41),((ν42,4),ν44),((ν45,4),ν47),((ν48,4),ν50)] = true := h
 
-private theorem cert11_3_2 : dualCheckSimple 25 [3,128,145,3,2,6,3,2,2,1,0] 3 14 54
-    [((102,4),4),((278,4),5),((394,4),7),((401,4),5),((585,4),5),((612,4),10),((777,4),5),((788,4),5),((1098,4),4),((1121,4),4),((1161,4),7),((1162,4),5),((1169,4),5),((1170,4),6)] = true := by decide +kernel
+private def cert11_3_1 := ckd1 128 146 2 6 14 54 102 5 270 5 394 6 401 6 561 5 612 10 780 5 785 5 1074 4 1097 3 1161 9 1170 11
 
-private theorem cert11_3_3 : dualCheckSimple 25 [3,64,140,3,2,6,3,2,2,1,0] 3 9 35
-    [((150,4),2),((393,4),3),((396,4),4),((401,4),2),((404,4),4),((534,4),3),((585,4),3),((609,4),3),((610,4),3),((780,4),3),((788,4),3),((1073,4),3),((1074,4),2),((1098,4),4),((1121,4),4),((1122,4),4)] = true := by decide +kernel
+theorem ckd2 (ν2 ν3 ν5 ν6 ν13 ν14 ν15 ν17 ν18 ν20 ν21 ν23 ν24 ν26 ν27 ν29 ν30 ν32 ν33 ν35 ν36 ν38 ν39 ν41 ν42 ν44 ν45 ν47 ν48 ν50 ν51 ν53 ν54 ν56 : _) (h : dualCheckSimple 25 [3,ν2,ν3,3,ν5,ν6,3,2,2,1,0] 3 ν13 ν14
+    [((ν15,4),ν17),((ν18,4),ν20),((ν21,4),ν23),((ν24,4),ν26),((ν27,4),ν29),((ν30,4),ν32),((ν33,4),ν35),((ν36,4),ν38),((ν39,4),ν41),((ν42,4),ν44),((ν45,4),ν47),((ν48,4),ν50),((ν51,4),ν53),((ν54,4),ν56)] = true := by decide +kernel) :
+    dualCheckSimple 25 [3,ν2,ν3,3,ν5,ν6,3,2,2,1,0] 3 ν13 ν14
+    [((ν15,4),ν17),((ν18,4),ν20),((ν21,4),ν23),((ν24,4),ν26),((ν27,4),ν29),((ν30,4),ν32),((ν33,4),ν35),((ν36,4),ν38),((ν39,4),ν41),((ν42,4),ν44),((ν45,4),ν47),((ν48,4),ν50),((ν51,4),ν53),((ν54,4),ν56)] = true := h
 
-private theorem cert11_3_5 : dualCheckSimple 25 [3,192,144,3,2,6,3,2,2,1,0] 3 2 9
-    [((54,4),1),((78,4),1),((393,4),1),((401,4),1),((609,4),1),((612,4),1),((780,4),1),((788,4),1),((1073,4),1),((1097,4),1),((1122,4),1),((1162,4),1),((1170,4),1)] = true := by decide +kernel
+private def cert11_3_2 := ckd2 128 145 2 6 14 54 102 4 278 5 394 7 401 5 585 5 612 10 777 5 788 5 1098 4 1121 4 1161 7 1162 5 1169 5 1170 6
 
-private theorem cert11_3_6 : dualCheckSimple 25 [3,192,136,3,2,6,3,2,2,1,0] 3 11 43
-    [((54,4),4),((393,4),5),((396,4),4),((401,4),2),((404,4),7),((564,4),4),((585,4),4),((609,4),4),((780,4),6),((785,4),5),((1097,4),2),((1098,4),4),((1122,4),8),((1170,4),3)] = true := by decide +kernel
+theorem ckd3 (ν2 ν3 ν13 ν14 ν15 ν17 ν18 ν20 ν21 ν23 ν24 ν26 ν27 ν29 ν30 ν32 ν33 ν35 ν36 ν38 ν39 ν41 ν42 ν44 ν45 ν47 ν48 ν50 ν51 ν53 ν54 ν56 ν57 ν60 ν62 : _) (h : dualCheckSimple 25 [3,ν2,ν3,3,2,6,3,2,2,1,0] 3 ν13 ν14
+    [((ν15,4),ν17),((ν18,4),ν20),((ν21,4),ν23),((ν24,4),ν26),((ν27,4),ν29),((ν30,4),ν32),((ν33,4),ν35),((ν36,4),ν38),((ν39,4),ν41),((ν42,4),ν44),((ν45,4),ν47),((ν48,4),ν50),((ν51,4),ν53),((ν54,4),ν56),((ν57,4),4),((ν60,4),ν62)] = true := by decide +kernel) :
+    dualCheckSimple 25 [3,ν2,ν3,3,2,6,3,2,2,1,0] 3 ν13 ν14
+    [((ν15,4),ν17),((ν18,4),ν20),((ν21,4),ν23),((ν24,4),ν26),((ν27,4),ν29),((ν30,4),ν32),((ν33,4),ν35),((ν36,4),ν38),((ν39,4),ν41),((ν42,4),ν44),((ν45,4),ν47),((ν48,4),ν50),((ν51,4),ν53),((ν54,4),ν56),((ν57,4),4),((ν60,4),ν62)] = true := h
 
-private theorem cert11_3_7 : dualCheckSimple 25 [3,192,132,3,2,6,3,2,2,1,0] 3 11 43
-    [((78,4),4),((393,4),2),((396,4),7),((401,4),5),((404,4),4),((561,4),4),((588,4),4),((609,4),4),((777,4),5),((788,4),6),((1073,4),2),((1074,4),4),((1122,4),8),((1162,4),3)] = true := by decide +kernel
+private def cert11_3_3 := ckd3 64 140 9 35 150 2 393 3 396 4 401 2 404 4 534 3 585 3 609 3 610 3 780 3 788 3 1073 3 1074 2 1098 4 1121 1122 4
 
-private theorem cert11_3_8 : dualCheckSimple 25 [3,192,130,3,2,6,3,2,2,1,0] 3 2 9
-    [((102,4),1),((142,4),1),((388,3),1),((393,4),1),((401,4),1),((561,4),1),((585,4),1),((612,4),1),((780,4),1),((1074,4),1),((1098,4),1),((1121,4),1),((1170,4),1)] = true := by decide +kernel
+theorem ckd4 (ν2 ν3 ν5 ν6 ν13 ν14 ν15 ν16 ν17 ν18 ν20 ν21 ν22 ν23 ν24 ν26 ν27 ν29 ν30 ν32 ν33 ν34 ν35 ν36 ν38 ν39 ν41 ν42 ν44 ν45 ν47 ν48 ν50 ν51 ν53 : _) (h : dualCheckSimple 25 [3,ν2,ν3,3,ν5,ν6,3,2,2,1,0] 3 ν13 ν14
+    [((ν15,ν16),ν17),((ν18,4),ν20),((ν21,ν22),ν23),((ν24,4),ν26),((ν27,4),ν29),((ν30,4),ν32),((ν33,ν34),ν35),((ν36,4),ν38),((ν39,4),ν41),((ν42,4),ν44),((ν45,4),ν47),((ν48,4),ν50),((ν51,4),ν53)] = true := by decide +kernel) :
+    dualCheckSimple 25 [3,ν2,ν3,3,ν5,ν6,3,2,2,1,0] 3 ν13 ν14
+    [((ν15,ν16),ν17),((ν18,4),ν20),((ν21,ν22),ν23),((ν24,4),ν26),((ν27,4),ν29),((ν30,4),ν32),((ν33,ν34),ν35),((ν36,4),ν38),((ν39,4),ν41),((ν42,4),ν44),((ν45,4),ν47),((ν48,4),ν50),((ν51,4),ν53)] = true := h
 
-private theorem cert11_3_9 : dualCheckSimple 25 [3,192,129,3,2,6,3,2,2,1,0] 3 2 9
-    [((102,4),1),((150,4),1),((393,4),1),((561,4),1),((585,4),1),((612,4),1),((776,3),1),((788,4),1),((1074,4),1),((1098,4),1),((1121,4),1),((1162,4),1),((1169,4),1)] = true := by decide +kernel
+private def cert11_3_5 := ckd4 192 144 2 6 2 9 54 4 1 78 1 393 4 1 401 1 609 1 612 1 780 4 1 788 1 1073 1 1097 1 1122 1 1162 1 1170 1
 
-private theorem cert11_3_10 : dualCheckSimple 25 [3,32,76,3,2,6,3,2,2,1,0] 3 12 50
-    [((278,4),6),((393,4),6),((396,4),7),((404,4),7),((561,4),4),((562,4),2),((586,4),4),((609,4),6),((610,4),6),((1038,4),4),((1073,4),4),((1121,4),4),((1122,4),4),((1161,4),4),((1164,4),4),((1172,4),4)] = true := by decide +kernel
+private def cert11_3_6 := ckd2 192 136 2 6 11 43 54 4 393 5 396 4 401 2 404 7 564 4 585 4 609 4 780 6 785 5 1097 2 1098 4 1122 8 1170 3
 
-private theorem cert11_3_11 : dualCheckSimple 25 [3,16,50,3,2,6,3,2,2,1,0] 3 12 51
-    [((393,4),4),((394,4),4),((401,4),7),((402,4),7),((550,4),6),((609,4),6),((612,4),7),((777,4),4),((778,4),4),((1038,4),4),((1062,4),3),((1097,4),4),((1100,4),4),((1124,4),7),((1169,4),4),((1170,4),4)] = true := by decide +kernel
+private def cert11_3_7 := ckd2 192 132 2 6 11 43 78 4 393 2 396 7 401 5 404 4 561 4 588 4 609 4 777 5 788 6 1073 2 1074 4 1122 8 1162 3
 
-private theorem cert11_3_12 : dualCheckSimple 25 [3,144,144,3,2,6,3,2,2,1,0] 3 11 43
-    [((54,4),4),((270,4),3),((393,4),5),((394,4),4),((401,4),2),((402,4),7),((588,4),4),((612,4),8),((785,4),2),((1074,4),4),((1097,4),4),((1121,4),4),((1162,4),6),((1169,4),5)] = true := by decide +kernel
+private def cert11_3_8 := ckd4 192 130 2 6 2 9 102 4 1 142 1 388 3 1 393 1 401 1 561 1 585 4 1 612 1 780 1 1074 1 1098 1 1121 1 1170 1
 
-private theorem cert11_3_13 : dualCheckSimple 25 [3,8,49,3,2,6,3,2,2,1,0] 3 24 94
-    [((393,4),14),((394,4),14),((402,4),8),((534,4),8),((564,4),8),((609,4),11),((612,4),14),((785,4),8),((1094,4),11),((1124,4),14),((1161,4),11),((1169,4),8),((1170,4),8)] = true := by decide +kernel
+private def cert11_3_9 := ckd4 192 129 2 6 2 9 102 4 1 150 1 393 4 1 561 1 585 1 612 1 776 3 1 788 1 1074 1 1098 1 1121 1 1162 1 1169 1
 
-private theorem cert11_3_14 : dualCheckSimple 25 [3,136,144,3,2,6,3,2,2,1,0] 3 21 78
-    [((78,4),7),((393,4),13),((402,4),12),((561,4),4),((564,4),8),((612,4),14),((777,4),4),((1073,4),7),((1098,4),7),((1121,4),7),((1162,4),9),((1169,4),4),((1170,4),7)] = true := by decide +kernel
+private def cert11_3_10 := ckd3 32 76 12 50 278 6 393 6 396 7 404 7 561 4 562 2 586 4 609 6 610 6 1038 4 1073 4 1121 4 1122 4 1161 4 1164 1172 4
 
-private theorem cert11_3_15 : dualCheckSimple 25 [3,24,48,3,2,6,3,2,2,1,0] 3 12 48
-    [((393,4),4),((394,4),6),((401,4),4),((402,4),6),((561,4),4),((585,4),4),((588,4),4),((612,4),6),((786,4),6),((1076,4),3),((1097,4),4),((1100,4),3),((1121,4),4),((1124,4),6),((1162,4),4),((1170,4),3)] = true := by decide +kernel
+private def cert11_3_11 := ckd3 16 50 12 51 393 4 394 4 401 7 402 7 550 6 609 6 612 7 777 4 778 4 1038 4 1062 3 1097 4 1100 4 1124 7 1169 1170 4
 
-private theorem cert11_3_17 : dualCheckSimple 25 [3,4,137,3,2,6,3,2,2,1,0] 3 21 75
-    [((393,4),5),((404,4),14),((550,4),13),((564,4),7),((585,4),13),((774,4),4),((1073,4),7),((1098,4),14),((1121,4),9),((1162,4),5),((1169,4),7)] = true := by decide +kernel
+private def cert11_3_12 := ckd2 144 144 2 6 11 43 54 4 270 3 393 5 394 4 401 2 402 7 588 4 612 8 785 2 1074 4 1097 4 1121 4 1162 6 1169 5
 
-private theorem cert11_3_18 : dualCheckSimple 25 [3,4,73,3,2,6,3,2,2,1,0] 3 11 41
-    [((393,4),3),((404,4),8),((561,4),4),((586,4),8),((609,4),5),((778,4),3),((785,4),4),((1062,4),7),((1076,4),4),((1097,4),7),((1158,4),2)] = true := by decide +kernel
+private def cert11_3_13 := ckd4 8 49 2 6 24 94 393 4 14 394 14 402 4 8 534 8 564 8 609 11 612 4 14 785 8 1094 11 1124 14 1161 11 1169 8 1170 8
 
-private theorem cert11_3_19 : dualCheckSimple 25 [3,132,144,3,2,6,3,2,2,1,0] 3 2 9
-    [((102,4),1),((270,4),1),((386,3),1),((401,4),1),((564,4),1),((588,4),1),((609,4),1),((777,4),1),((788,4),1),((1073,4),1),((1122,4),1),((1161,4),1),((1162,4),1)] = true := by decide +kernel
+private def cert11_3_14 := ckd4 136 144 2 6 21 78 78 4 7 393 13 402 4 12 561 4 564 8 612 14 777 4 4 1073 7 1098 7 1121 7 1162 9 1169 4 1170 7
+
+private def cert11_3_15 := ckd3 24 48 12 48 393 4 394 6 401 4 402 6 561 4 585 4 588 4 612 6 786 6 1076 3 1097 4 1100 3 1121 4 1124 6 1162 1170 3
+
+theorem ckd5 (ν2 ν3 ν5 ν6 ν13 ν14 ν15 ν17 ν18 ν20 ν21 ν23 ν24 ν26 ν27 ν29 ν30 ν32 ν33 ν35 ν36 ν38 ν39 ν41 ν42 ν44 ν45 ν47 : _) (h : dualCheckSimple 25 [3,ν2,ν3,3,ν5,ν6,3,2,2,1,0] 3 ν13 ν14
+    [((ν15,4),ν17),((ν18,4),ν20),((ν21,4),ν23),((ν24,4),ν26),((ν27,4),ν29),((ν30,4),ν32),((ν33,4),ν35),((ν36,4),ν38),((ν39,4),ν41),((ν42,4),ν44),((ν45,4),ν47)] = true := by decide +kernel) :
+    dualCheckSimple 25 [3,ν2,ν3,3,ν5,ν6,3,2,2,1,0] 3 ν13 ν14
+    [((ν15,4),ν17),((ν18,4),ν20),((ν21,4),ν23),((ν24,4),ν26),((ν27,4),ν29),((ν30,4),ν32),((ν33,4),ν35),((ν36,4),ν38),((ν39,4),ν41),((ν42,4),ν44),((ν45,4),ν47)] = true := h
+
+private def cert11_3_17 := ckd5 4 137 2 6 21 75 393 5 404 14 550 13 564 7 585 13 774 4 1073 7 1098 14 1121 9 1162 5 1169 7
+
+private def cert11_3_18 := ckd5 4 73 2 6 11 41 393 3 404 8 561 4 586 8 609 5 778 3 785 4 1062 7 1076 4 1097 7 1158 2
+
+private def cert11_3_19 := ckd4 132 144 2 6 2 9 102 4 1 270 1 386 3 1 401 1 564 1 588 1 609 4 1 777 1 788 1 1073 1 1122 1 1161 1 1162 1
 
 private theorem cert11_3_20 : dualCheckSimple 25 [3,132,129,3,2,6,3,2,2,1,0] 3 2 8
     [((102,4),1),((390,4),1),((564,4),1),((585,4),1),((777,4),1),((788,4),1),((1073,4),1),((1098,4),1),((1162,4),1),((1169,4),1)] = true := by decide +kernel
 
-private theorem cert11_3_21 : dualCheckSimple 25 [3,68,136,3,2,6,3,2,2,1,0] 3 2 9
-    [((142,4),1),((396,4),1),((401,4),1),((404,4),1),((564,4),1),((586,4),1),((609,4),1),((777,4),1),((788,4),1),((1097,4),1),((1122,4),2),((1169,4),1)] = true := by decide +kernel
+private def cert11_3_21 := ckd1 68 136 2 6 2 9 142 1 396 1 401 1 404 1 564 1 586 1 609 1 777 1 788 1 1097 1 1122 2 1169 1
 
-private theorem cert11_3_22 : dualCheckSimple 25 [3,196,128,3,2,6,3,2,2,1,0] 3 10 38
-    [((102,4),4),((142,4),8),((401,4),5),((564,4),3),((585,4),2),((777,4),6),((788,4),8),((1073,4),3),((1122,4),7),((1162,4),3),((1169,4),3)] = true := by decide +kernel
+private def cert11_3_22 := ckd5 196 128 2 6 10 38 102 4 142 8 401 5 564 3 585 2 777 6 788 8 1073 3 1122 7 1162 3 1169 3
 
-private theorem cert11_3_23 : dualCheckSimple 25 [3,36,72,3,2,6,3,2,2,1,0] 3 2 9
-    [((270,4),1),((393,4),1),((404,4),2),((586,4),1),((609,4),1),((610,4),1),((785,4),1),((1076,4),1),((1097,4),1),((1122,4),1),((1164,4),1),((1169,4),1)] = true := by decide +kernel
+private def cert11_3_23 := ckd1 36 72 2 6 2 9 270 1 393 1 404 2 586 1 609 1 610 1 785 1 1076 1 1097 1 1122 1 1164 1 1169 1
 
-private theorem cert11_3_24 : dualCheckSimple 25 [3,12,129,3,2,6,3,2,2,1,0] 3 2 9
-    [((100,3),1),((390,4),1),((393,4),1),((404,4),1),((564,4),1),((582,4),1),((585,4),1),((778,4),1),((785,4),1),((1098,4),1),((1121,4),1),((1162,4),1),((1169,4),1)] = true := by decide +kernel
+private def cert11_3_24 := ckd4 12 129 2 6 2 9 100 3 1 390 1 393 4 1 404 1 564 1 582 1 585 4 1 778 1 785 1 1098 1 1121 1 1162 1 1169 1
 
-private theorem cert11_3_25 : dualCheckSimple 25 [3,12,65,3,2,6,3,2,2,1,0] 3 2 8
-    [((390,4),1),((393,4),1),((404,4),1),((561,4),1),((586,4),1),((609,4),1),((778,4),1),((1076,4),1),((1124,4),1),((1161,4),1),((1162,4),1)] = true := by decide +kernel
+private def cert11_3_25 := ckd5 12 65 2 6 2 8 390 1 393 1 404 1 561 1 586 1 609 1 778 1 1076 1 1124 1 1161 1 1162 1
 
-private theorem cert11_3_26 : dualCheckSimple 25 [3,12,33,3,2,6,3,2,2,1,0] 3 11 43
-    [((394,4),8),((401,4),4),((564,4),6),((609,4),5),((612,4),4),((777,4),2),((778,4),4),((785,4),4),((1073,4),5),((1098,4),3),((1121,4),2),((1124,4),7),((1158,4),4),((1172,4),4)] = true := by decide +kernel
+private def cert11_3_26 := ckd2 12 33 2 6 11 43 394 8 401 4 564 6 609 5 612 4 777 2 778 4 785 4 1073 5 1098 3 1121 2 1124 7 1158 4 1172 4
 
-private theorem cert11_3_27 : dualCheckSimple 25 [3,12,17,3,2,6,3,2,2,1,0] 3 11 43
-    [((394,4),8),((401,4),4),((564,4),5),((586,4),3),((609,4),7),((612,4),2),((774,4),4),((788,4),4),((1076,4),4),((1121,4),3),((1124,4),6),((1161,4),2),((1162,4),4),((1169,4),6)] = true := by decide +kernel
+private def cert11_3_27 := ckd2 12 17 2 6 11 43 394 8 401 4 564 5 586 3 609 7 612 2 774 4 788 4 1076 4 1121 3 1124 6 1161 2 1162 4 1169 6
 
-private theorem cert11_3_28 : dualCheckSimple 25 [3,12,9,3,2,6,3,2,2,1,0] 3 2 9
-    [((393,4),1),((394,4),1),((404,4),1),((561,4),1),((564,4),1),((586,4),1),((609,4),1),((774,4),1),((1076,4),1),((1098,4),1),((1121,4),1),((1158,4),1),((1169,4),1)] = true := by decide +kernel
+private def cert11_3_28 := ckd4 12 9 2 6 2 9 393 4 1 394 1 404 4 1 561 1 564 1 586 1 609 4 1 774 1 1076 1 1098 1 1121 1 1158 1 1169 1
 
-private theorem cert11_3_30 : dualCheckSimple 25 [3,2,134,3,2,6,3,2,2,1,0] 3 11 43
-    [((390,4),4),((396,4),8),((401,4),3),((561,4),2),((562,4),5),((582,4),4),((588,4),4),((609,4),5),((774,4),2),((1073,4),7),((1074,4),4),((1097,4),4),((1122,4),6),((1161,4),4)] = true := by decide +kernel
+private def cert11_3_30 := ckd2 2 134 2 6 11 43 390 4 396 8 401 3 561 2 562 5 582 4 588 4 609 5 774 2 1073 7 1074 4 1097 4 1122 6 1161 4
 
-private theorem cert11_3_31 : dualCheckSimple 25 [3,2,70,3,2,6,3,2,2,1,0] 3 11 41
-    [((390,4),3),((396,4),8),((562,4),8),((585,4),4),((609,4),5),((777,4),4),((786,4),3),((1073,4),7),((1094,4),7),((1100,4),4),((1158,4),2)] = true := by decide +kernel
+private def cert11_3_31 := ckd5 2 70 2 6 11 41 390 3 396 8 562 8 585 4 609 5 777 4 786 3 1073 7 1094 7 1100 4 1158 2
 
-private theorem cert11_3_32 : dualCheckSimple 25 [3,130,144,3,2,6,3,2,2,1,0] 3 2 9
-    [((102,4),1),((278,4),1),((386,3),1),((393,4),1),((401,4),1),((564,4),1),((588,4),1),((609,4),1),((780,4),1),((1073,4),1),((1097,4),1),((1122,4),1),((1170,4),1)] = true := by decide +kernel
+private def cert11_3_32 := ckd4 130 144 2 6 2 9 102 4 1 278 1 386 3 1 393 1 401 1 564 1 588 4 1 609 1 780 1 1073 1 1097 1 1122 1 1170 1
 
 private theorem cert11_3_33 : dualCheckSimple 25 [3,130,130,3,2,6,3,2,2,1,0] 3 2 8
     [((102,4),1),((390,4),1),((561,4),1),((588,4),1),((780,4),1),((785,4),1),((1074,4),1),((1097,4),1),((1161,4),1),((1170,4),1)] = true := by decide +kernel
 
-private theorem cert11_3_34 : dualCheckSimple 25 [3,66,132,3,2,6,3,2,2,1,0] 3 2 9
-    [((150,4),1),((393,4),1),((396,4),1),((404,4),1),((562,4),1),((588,4),1),((609,4),1),((780,4),1),((785,4),1),((1073,4),1),((1122,4),2),((1161,4),1)] = true := by decide +kernel
+private def cert11_3_34 := ckd1 66 132 2 6 2 9 150 1 393 1 396 1 404 1 562 1 588 1 609 1 780 1 785 1 1073 1 1122 2 1161 1
 
 private theorem cert11_3_35 : dualCheckSimple 25 [3,194,128,3,2,6,3,2,2,1,0] 3 11 43
     [((54,4),2),((102,4),4),((150,4),4),((393,4),3),((396,4),6),((401,4),2),((609,4),3),((777,4),4),((780,4),4),((785,4),5),((788,4),5),((1097,4),4),((1122,4),8),((1161,4),4),((1170,4),4)] = true := by decide +kernel
 
-private theorem cert11_3_36 : dualCheckSimple 25 [3,34,68,3,2,6,3,2,2,1,0] 3 2 9
-    [((278,4),1),((396,4),2),((401,4),1),((562,4),1),((609,4),1),((610,4),1),((777,4),1),((1100,4),1),((1122,4),1),((1161,4),1),((1169,4),1),((1172,4),1)] = true := by decide +kernel
+private def cert11_3_36 := ckd1 34 68 2 6 2 9 278 1 396 2 401 1 562 1 609 1 610 1 777 1 1100 1 1122 1 1161 1 1169 1 1172 1
 
-private theorem cert11_3_37 : dualCheckSimple 25 [3,18,130,3,2,6,3,2,2,1,0] 3 2 9
-    [((100,3),1),((390,4),1),((396,4),1),((401,4),1),((550,4),1),((561,4),1),((588,4),1),((777,4),1),((786,4),1),((1074,4),1),((1121,4),1),((1161,4),1),((1170,4),1)] = true := by decide +kernel
+private def cert11_3_37 := ckd4 18 130 2 6 2 9 100 3 1 390 1 396 4 1 401 1 550 1 561 1 588 4 1 777 1 786 1 1074 1 1121 1 1161 1 1170 1
 
-private theorem cert11_3_38 : dualCheckSimple 25 [3,18,66,3,2,6,3,2,2,1,0] 3 2 8
-    [((390,4),1),((396,4),1),((401,4),1),((562,4),1),((585,4),1),((609,4),1),((786,4),1),((1100,4),1),((1124,4),1),((1169,4),1),((1170,4),1)] = true := by decide +kernel
+private def cert11_3_38 := ckd5 18 66 2 6 2 8 390 1 396 1 401 1 562 1 585 1 609 1 786 1 1100 1 1124 1 1169 1 1170 1
 
-private theorem cert11_3_39 : dualCheckSimple 25 [3,18,34,3,2,6,3,2,2,1,0] 3 14 54
-    [((393,4),5),((402,4),10),((550,4),4),((588,4),7),((609,4),6),((612,4),5),((777,4),5),((786,4),4),((1074,4),4),((1097,4),5),((1121,4),5),((1124,4),7),((1158,4),5),((1164,4),5)] = true := by decide +kernel
+private def cert11_3_39 := ckd2 18 34 2 6 14 54 393 5 402 10 550 4 588 7 609 6 612 5 777 5 786 4 1074 4 1097 5 1121 5 1124 7 1158 5 1164 5
 
-private theorem cert11_3_40 : dualCheckSimple 25 [3,18,18,3,2,6,3,2,2,1,0] 3 11 43
-    [((393,4),4),((402,4),8),((561,4),2),((562,4),3),((585,4),5),((612,4),7),((774,4),4),((780,4),4),((1100,4),6),((1121,4),5),((1124,4),4),((1161,4),4),((1169,4),2),((1170,4),4)] = true := by decide +kernel
+private def cert11_3_40 := ckd2 18 18 2 6 11 43 393 4 402 8 561 2 562 3 585 5 612 7 774 4 780 4 1100 6 1121 5 1124 4 1161 4 1169 2 1170 4
 
-private theorem cert11_3_41 : dualCheckSimple 25 [3,128,144,3,12,9,3,2,2,1,0] 3 11 43
-    [((54,4),4),((294,4),4),((394,4),5),((417,4),6),((585,4),2),((593,4),4),((596,4),8),((777,4),4),((780,4),4),((1098,4),2),((1106,4),3),((1161,4),5),((1185,4),4),((1186,4),7)] = true := by decide +kernel
+private def cert11_3_41 := ckd2 128 144 12 9 11 43 54 4 294 4 394 5 417 6 585 2 593 4 596 8 777 4 780 4 1098 2 1106 3 1161 5 1185 4 1186 7
 
-private theorem cert11_3_42 : dualCheckSimple 25 [3,64,136,3,12,9,3,2,2,1,0] 3 16 61
-    [((54,4),5),((393,4),3),((417,4),6),((420,4),11),((534,4),5),((585,4),7),((594,4),7),((777,4),5),((780,4),5),((1098,4),10),((1105,4),13),((1106,4),3),((1186,4),4)] = true := by decide +kernel
+private def cert11_3_42 := ckd4 64 136 12 9 16 61 54 4 5 393 3 417 4 6 420 11 534 5 585 7 594 4 7 777 5 780 5 1098 10 1105 13 1106 3 1186 4
 
-private theorem cert11_3_43 : dualCheckSimple 25 [3,192,128,3,12,9,3,2,2,1,0] 3 32 69
-    [((54,4),1),((396,4),1),((417,4),1),((420,4),1),((593,4),1),((596,4),1),((777,4),1),((780,4),1),((1073,4),1),((1098,4),1),((1106,4),1),((1161,4),1),((1186,4),1)] = true := by decide +kernel
+private def cert11_3_43 := ckd4 192 128 12 9 32 69 54 4 1 396 1 417 4 1 420 1 593 1 596 1 777 4 1 780 1 1073 1 1098 1 1106 1 1161 1 1186 1
 
-private theorem cert11_3_44 : dualCheckSimple 25 [3,8,9,3,12,9,3,2,2,1,0] 3 10 38
-    [((417,4),4),((420,4),7),((534,4),3),((585,4),8),((594,4),5),((774,4),3),((777,4),3),((1073,4),8),((1076,4),3),((1098,4),6),((1162,4),2)] = true := by decide +kernel
+private def cert11_3_44 := ckd5 8 9 12 9 10 38 417 4 420 7 534 3 585 8 594 5 774 3 777 3 1073 8 1076 3 1098 6 1162 2
 
-private theorem cert11_3_45 : dualCheckSimple 25 [3,4,17,3,12,9,3,2,2,1,0] 3 11 41
-    [((294,4),4),((393,4),6),((417,4),4),((418,4),5),((593,4),4),((596,4),8),((774,4),4),((1073,4),6),((1076,4),4),((1098,4),2),((1105,4),2),((1162,4),7)] = true := by decide +kernel
+private def cert11_3_45 := ckd1 4 17 12 9 11 41 294 4 393 6 417 4 418 5 593 4 596 8 774 4 1073 6 1076 4 1098 2 1105 2 1162 7
 
-private theorem cert11_3_46 : dualCheckSimple 25 [3,2,6,3,12,9,3,2,2,1,0] 3 2 9
-    [((396,4),1),((417,4),1),((418,4),1),((588,4),1),((593,4),1),((594,4),1),((774,4),1),((777,4),1),((1073,4),1),((1074,4),1),((1100,4),1),((1161,4),1),((1186,4),1)] = true := by decide +kernel
+private def cert11_3_46 := ckd4 2 6 12 9 2 9 396 4 1 417 1 418 4 1 588 1 593 1 594 1 774 4 1 777 1 1073 1 1074 1 1100 1 1161 1 1186 1
 
 theorem prune11_3 {b : List Nat} (hb : b ∈ narrow11) :
     b ∈ viable11 ∨ ∃ (edgeWeight low : Nat) (W : List ((Nat × Nat) × Nat)),
       dualCheckSimple 25 b 3 edgeWeight low W = true := by
   simp only [narrow11, List.mem_cons, List.not_mem_nil, or_false] at hb
   rcases hb with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact Or.inl (by decide)
-  · exact Or.inr ⟨_, _, _, cert11_3_1⟩
-  · exact Or.inr ⟨_, _, _, cert11_3_2⟩
-  · exact Or.inr ⟨_, _, _, cert11_3_3⟩
-  · exact Or.inl (by decide)
-  · exact Or.inr ⟨_, _, _, cert11_3_5⟩
-  · exact Or.inr ⟨_, _, _, cert11_3_6⟩
-  · exact Or.inr ⟨_, _, _, cert11_3_7⟩
-  · exact Or.inr ⟨_, _, _, cert11_3_8⟩
-  · exact Or.inr ⟨_, _, _, cert11_3_9⟩
-  · exact Or.inr ⟨_, _, _, cert11_3_10⟩
-  · exact Or.inr ⟨_, _, _, cert11_3_11⟩
-  · exact Or.inr ⟨_, _, _, cert11_3_12⟩
-  · exact Or.inr ⟨_, _, _, cert11_3_13⟩
-  · exact Or.inr ⟨_, _, _, cert11_3_14⟩
-  · exact Or.inr ⟨_, _, _, cert11_3_15⟩
-  · exact Or.inl (by decide)
-  · exact Or.inr ⟨_, _, _, cert11_3_17⟩
-  · exact Or.inr ⟨_, _, _, cert11_3_18⟩
-  · exact Or.inr ⟨_, _, _, cert11_3_19⟩
-  · exact Or.inr ⟨_, _, _, cert11_3_20⟩
-  · exact Or.inr ⟨_, _, _, cert11_3_21⟩
-  · exact Or.inr ⟨_, _, _, cert11_3_22⟩
-  · exact Or.inr ⟨_, _, _, cert11_3_23⟩
-  · exact Or.inr ⟨_, _, _, cert11_3_24⟩
-  · exact Or.inr ⟨_, _, _, cert11_3_25⟩
-  · exact Or.inr ⟨_, _, _, cert11_3_26⟩
-  · exact Or.inr ⟨_, _, _, cert11_3_27⟩
-  · exact Or.inr ⟨_, _, _, cert11_3_28⟩
-  · exact Or.inl (by decide)
-  · exact Or.inr ⟨_, _, _, cert11_3_30⟩
-  · exact Or.inr ⟨_, _, _, cert11_3_31⟩
-  · exact Or.inr ⟨_, _, _, cert11_3_32⟩
-  · exact Or.inr ⟨_, _, _, cert11_3_33⟩
-  · exact Or.inr ⟨_, _, _, cert11_3_34⟩
-  · exact Or.inr ⟨_, _, _, cert11_3_35⟩
-  · exact Or.inr ⟨_, _, _, cert11_3_36⟩
-  · exact Or.inr ⟨_, _, _, cert11_3_37⟩
-  · exact Or.inr ⟨_, _, _, cert11_3_38⟩
-  · exact Or.inr ⟨_, _, _, cert11_3_39⟩
-  · exact Or.inr ⟨_, _, _, cert11_3_40⟩
-  · exact Or.inr ⟨_, _, _, cert11_3_41⟩
-  · exact Or.inr ⟨_, _, _, cert11_3_42⟩
-  · exact Or.inr ⟨_, _, _, cert11_3_43⟩
-  · exact Or.inr ⟨_, _, _, cert11_3_44⟩
-  · exact Or.inr ⟨_, _, _, cert11_3_45⟩
-  · exact Or.inr ⟨_, _, _, cert11_3_46⟩
+  exacts [Or.inl (by decide), Or.inr ⟨_, _, _, cert11_3_1⟩, Or.inr ⟨_, _, _, cert11_3_2⟩, Or.inr ⟨_, _, _, cert11_3_3⟩, Or.inl (by decide), Or.inr ⟨_, _, _, cert11_3_5⟩, Or.inr ⟨_, _, _, cert11_3_6⟩, Or.inr ⟨_, _, _, cert11_3_7⟩, Or.inr ⟨_, _, _, cert11_3_8⟩, Or.inr ⟨_, _, _, cert11_3_9⟩, Or.inr ⟨_, _, _, cert11_3_10⟩, Or.inr ⟨_, _, _, cert11_3_11⟩, Or.inr ⟨_, _, _, cert11_3_12⟩, Or.inr ⟨_, _, _, cert11_3_13⟩, Or.inr ⟨_, _, _, cert11_3_14⟩, Or.inr ⟨_, _, _, cert11_3_15⟩, Or.inl (by decide), Or.inr ⟨_, _, _, cert11_3_17⟩, Or.inr ⟨_, _, _, cert11_3_18⟩, Or.inr ⟨_, _, _, cert11_3_19⟩, Or.inr ⟨_, _, _, cert11_3_20⟩, Or.inr ⟨_, _, _, cert11_3_21⟩, Or.inr ⟨_, _, _, cert11_3_22⟩, Or.inr ⟨_, _, _, cert11_3_23⟩, Or.inr ⟨_, _, _, cert11_3_24⟩, Or.inr ⟨_, _, _, cert11_3_25⟩, Or.inr ⟨_, _, _, cert11_3_26⟩, Or.inr ⟨_, _, _, cert11_3_27⟩, Or.inr ⟨_, _, _, cert11_3_28⟩, Or.inl (by decide), Or.inr ⟨_, _, _, cert11_3_30⟩, Or.inr ⟨_, _, _, cert11_3_31⟩, Or.inr ⟨_, _, _, cert11_3_32⟩, Or.inr ⟨_, _, _, cert11_3_33⟩, Or.inr ⟨_, _, _, cert11_3_34⟩, Or.inr ⟨_, _, _, cert11_3_35⟩, Or.inr ⟨_, _, _, cert11_3_36⟩, Or.inr ⟨_, _, _, cert11_3_37⟩, Or.inr ⟨_, _, _, cert11_3_38⟩, Or.inr ⟨_, _, _, cert11_3_39⟩, Or.inr ⟨_, _, _, cert11_3_40⟩, Or.inr ⟨_, _, _, cert11_3_41⟩, Or.inr ⟨_, _, _, cert11_3_42⟩, Or.inr ⟨_, _, _, cert11_3_43⟩, Or.inr ⟨_, _, _, cert11_3_44⟩, Or.inr ⟨_, _, _, cert11_3_45⟩, Or.inr ⟨_, _, _, cert11_3_46⟩]
 
-private theorem cert11_2_1 : dualCheckSimple 20 [3,128,146,3,2,6,3,2,2,1,0] 2 4 12
-    [((102,4),2),((402,4),3),((612,4),2),((780,4),2),((785,4),2),((1161,4),2),((1162,4),2)] = true := by decide +kernel
+theorem ckd6 (ν2 ν3 ν5 ν6 ν13 ν14 ν15 ν17 ν18 ν20 ν21 ν23 ν24 ν26 ν27 ν29 ν30 ν32 ν33 ν35 : _) (h : dualCheckSimple 20 [3,ν2,ν3,3,ν5,ν6,3,2,2,1,0] 2 ν13 ν14
+    [((ν15,4),ν17),((ν18,4),ν20),((ν21,4),ν23),((ν24,4),ν26),((ν27,4),ν29),((ν30,4),ν32),((ν33,4),ν35)] = true := by decide +kernel) :
+    dualCheckSimple 20 [3,ν2,ν3,3,ν5,ν6,3,2,2,1,0] 2 ν13 ν14
+    [((ν15,4),ν17),((ν18,4),ν20),((ν21,4),ν23),((ν24,4),ν26),((ν27,4),ν29),((ν30,4),ν32),((ν33,4),ν35)] = true := h
 
-private theorem cert11_2_2 : dualCheckSimple 20 [3,128,145,3,2,6,3,2,2,1,0] 2 4 12
-    [((278,4),2),((585,4),2),((612,4),3),((788,4),2),((1073,4),2),((1122,4),2),((1162,4),2)] = true := by decide +kernel
+private def cert11_2_1 := ckd6 128 146 2 6 4 12 102 2 402 3 612 2 780 2 785 2 1161 2 1162 2
 
-private theorem cert11_2_3 : dualCheckSimple 20 [3,64,140,3,2,6,3,2,2,1,0] 2 3 7
-    [((142,4),1),((401,4),1),((404,4),1),((609,4),1),((610,4),1),((1074,4),1),((1097,4),1)] = true := by decide +kernel
+private def cert11_2_2 := ckd6 128 145 2 6 4 12 278 2 585 2 612 3 788 2 1073 2 1122 2 1162 2
 
-private theorem cert11_2_5 : dualCheckSimple 20 [3,192,144,3,2,6,3,2,2,1,0] 2 5 13
-    [((78,4),2),((393,4),2),((401,4),2),((564,4),2),((609,4),2),((780,4),2),((1122,4),2)] = true := by decide +kernel
+private def cert11_2_3 := ckd6 64 140 2 6 3 7 142 1 401 1 404 1 609 1 610 1 1074 1 1097 1
 
-private theorem cert11_2_6 : dualCheckSimple 20 [3,192,136,3,2,6,3,2,2,1,0] 2 7 17
-    [((393,4),2),((404,4),3),((609,4),4),((780,4),4),((1122,4),4),((1170,4),2)] = true := by decide +kernel
+private def cert11_2_5 := ckd6 192 144 2 6 5 13 78 2 393 2 401 2 564 2 609 2 780 2 1122 2
 
-private theorem cert11_2_7 : dualCheckSimple 20 [3,192,132,3,2,6,3,2,2,1,0] 2 10 24
-    [((78,4),4),((396,4),4),((609,4),7),((788,4),4),((1162,4),4),((1169,4),4)] = true := by decide +kernel
+theorem ckd7 (ν2 ν3 ν5 ν6 ν13 ν14 ν15 ν17 ν18 ν20 ν21 ν23 ν24 ν26 ν27 ν29 ν30 ν32 : _) (h : dualCheckSimple 20 [3,ν2,ν3,3,ν5,ν6,3,2,2,1,0] 2 ν13 ν14
+    [((ν15,4),ν17),((ν18,4),ν20),((ν21,4),ν23),((ν24,4),ν26),((ν27,4),ν29),((ν30,4),ν32)] = true := by decide +kernel) :
+    dualCheckSimple 20 [3,ν2,ν3,3,ν5,ν6,3,2,2,1,0] 2 ν13 ν14
+    [((ν15,4),ν17),((ν18,4),ν20),((ν21,4),ν23),((ν24,4),ν26),((ν27,4),ν29),((ν30,4),ν32)] = true := h
 
-private theorem cert11_2_8 : dualCheckSimple 20 [3,192,130,3,2,6,3,2,2,1,0] 2 8 19
-    [((102,4),3),((393,4),2),((396,4),3),((612,4),3),((785,4),3),((1074,4),2),((1098,4),2),((1169,4),2)] = true := by decide +kernel
+private def cert11_2_6 := ckd7 192 136 2 6 7 17 393 2 404 3 609 4 780 4 1122 4 1170 2
 
-private theorem cert11_2_9 : dualCheckSimple 20 [3,192,129,3,2,6,3,2,2,1,0] 2 6 15
-    [((404,4),3),((609,4),2),((612,4),2),((788,4),2),((1074,4),2),((1097,4),2),((1162,4),3)] = true := by decide +kernel
+private def cert11_2_7 := ckd7 192 132 2 6 10 24 78 4 396 4 609 7 788 4 1162 4 1169 4
 
-private theorem cert11_2_10 : dualCheckSimple 20 [3,32,76,3,2,6,3,2,2,1,0] 2 7 18
-    [((404,4),4),((562,4),2),((610,4),3),((778,4),2),((785,4),2),((1121,4),4),((1164,4),3)] = true := by decide +kernel
+theorem ckd8 (ν2 ν3 ν13 ν14 ν15 ν17 ν18 ν20 ν21 ν23 ν24 ν26 ν27 ν29 ν30 ν32 ν33 ν35 ν36 ν38 : _) (h : dualCheckSimple 20 [3,ν2,ν3,3,2,6,3,2,2,1,0] 2 ν13 ν14
+    [((ν15,4),ν17),((ν18,4),ν20),((ν21,4),ν23),((ν24,4),ν26),((ν27,4),ν29),((ν30,4),ν32),((ν33,4),ν35),((ν36,4),ν38)] = true := by decide +kernel) :
+    dualCheckSimple 20 [3,ν2,ν3,3,2,6,3,2,2,1,0] 2 ν13 ν14
+    [((ν15,4),ν17),((ν18,4),ν20),((ν21,4),ν23),((ν24,4),ν26),((ν27,4),ν29),((ν30,4),ν32),((ν33,4),ν35),((ν36,4),ν38)] = true := h
 
-private theorem cert11_2_11 : dualCheckSimple 20 [3,16,50,3,2,6,3,2,2,1,0] 2 8 19
-    [((394,4),3),((402,4),3),((612,4),4),((785,4),3),((1100,4),3),((1121,4),3),((1170,4),2)] = true := by decide +kernel
+private def cert11_2_8 := ckd8 192 130 8 19 102 3 393 2 396 3 612 3 785 3 1074 2 1098 2 1169 2
 
-private theorem cert11_2_12 : dualCheckSimple 20 [3,144,144,3,2,6,3,2,2,1,0] 2 3 7
-    [((278,4),1),((394,4),1),((612,4),2),((785,4),1),((1161,4),1),((1162,4),1)] = true := by decide +kernel
+private def cert11_2_9 := ckd6 192 129 2 6 6 15 404 3 609 2 612 2 788 2 1074 2 1097 2 1162 3
 
-private theorem cert11_2_13 : dualCheckSimple 20 [3,8,49,3,2,6,3,2,2,1,0] 2 5 14
-    [((394,4),3),((401,4),3),((609,4),2),((612,4),2),((786,4),1),((1076,4),2),((1124,4),2),((1161,4),2)] = true := by decide +kernel
+private def cert11_2_10 := ckd6 32 76 2 6 7 18 404 4 562 2 610 3 778 2 785 2 1121 4 1164 3
 
-private theorem cert11_2_14 : dualCheckSimple 20 [3,136,144,3,2,6,3,2,2,1,0] 2 11 24
-    [((394,4),5),((612,4),7),((780,4),3),((1121,4),4),((1170,4),5)] = true := by decide +kernel
+private def cert11_2_11 := ckd6 16 50 2 6 8 19 394 3 402 3 612 4 785 3 1100 3 1121 3 1170 2
 
-private theorem cert11_2_15 : dualCheckSimple 20 [3,24,48,3,2,6,3,2,2,1,0] 2 21 46
-    [((393,4),7),((394,4),7),((402,4),7),((526,4),4),((612,4),11),((1121,4),11)] = true := by decide +kernel
+private def cert11_2_12 := ckd7 144 144 2 6 3 7 278 1 394 1 612 2 785 1 1161 1 1162 1
 
-private theorem cert11_2_17 : dualCheckSimple 20 [3,4,137,3,2,6,3,2,2,1,0] 2 9 20
-    [((404,4),6),((564,4),3),((609,4),5),((778,4),2),((1098,4),5)] = true := by decide +kernel
+private def cert11_2_13 := ckd8 8 49 5 14 394 3 401 3 609 2 612 2 786 1 1076 2 1124 2 1161 2
 
-private theorem cert11_2_18 : dualCheckSimple 20 [3,4,73,3,2,6,3,2,2,1,0] 2 9 20
-    [((393,4),4),((404,4),3),((585,4),2),((610,4),5),((778,4),2),((1076,4),4)] = true := by decide +kernel
+theorem ckd9 (ν2 ν3 ν13 ν14 ν15 ν17 ν18 ν20 ν21 ν23 ν24 ν26 ν27 ν29 : _) (h : dualCheckSimple 20 [3,ν2,ν3,3,2,6,3,2,2,1,0] 2 ν13 ν14
+    [((ν15,4),ν17),((ν18,4),ν20),((ν21,4),ν23),((ν24,4),ν26),((ν27,4),ν29)] = true := by decide +kernel) :
+    dualCheckSimple 20 [3,ν2,ν3,3,2,6,3,2,2,1,0] 2 ν13 ν14
+    [((ν15,4),ν17),((ν18,4),ν20),((ν21,4),ν23),((ν24,4),ν26),((ν27,4),ν29)] = true := h
 
-private theorem cert11_2_19 : dualCheckSimple 20 [3,132,144,3,2,6,3,2,2,1,0] 2 10 22
-    [((393,4),4),((564,4),4),((588,4),4),((1122,4),7),((1169,4),4)] = true := by decide +kernel
+private def cert11_2_14 := ckd9 136 144 11 24 394 5 612 7 780 3 1121 4 1170 5
 
-private theorem cert11_2_20 : dualCheckSimple 20 [3,132,129,3,2,6,3,2,2,1,0] 2 5 13
-    [((102,4),2),((394,4),2),((404,4),2),((564,4),2),((609,4),2),((777,4),2),((1098,4),2)] = true := by decide +kernel
+private def cert11_2_15 := ckd7 24 48 2 6 21 46 393 7 394 7 402 7 526 4 612 11 1121 11
 
-private theorem cert11_2_21 : dualCheckSimple 20 [3,68,136,3,2,6,3,2,2,1,0] 2 6 13
-    [((396,4),3),((586,4),2),((785,4),2),((1122,4),4),((1169,4),2)] = true := by decide +kernel
+private def cert11_2_17 := ckd9 4 137 9 20 404 6 564 3 609 5 778 2 1098 5
 
-private theorem cert11_2_22 : dualCheckSimple 20 [3,196,128,3,2,6,3,2,2,1,0] 2 4 10
-    [((142,4),2),((401,4),2),((564,4),1),((609,4),1),((777,4),2),((1122,4),3)] = true := by decide +kernel
+private def cert11_2_18 := ckd7 4 73 2 6 9 20 393 4 404 3 585 2 610 5 778 2 1076 4
 
-private theorem cert11_2_23 : dualCheckSimple 20 [3,36,72,3,2,6,3,2,2,1,0] 2 5 13
-    [((270,4),2),((586,4),2),((609,4),2),((785,4),2),((1076,4),2),((1122,4),2),((1164,4),2)] = true := by decide +kernel
+private def cert11_2_19 := ckd9 132 144 10 22 393 4 564 4 588 4 1122 7 1169 4
 
-private theorem cert11_2_24 : dualCheckSimple 20 [3,12,129,3,2,6,3,2,2,1,0] 2 10 22
-    [((394,4),4),((404,4),4),((612,4),4),((1073,4),5),((1098,4),4)] = true := by decide +kernel
+private def cert11_2_20 := ckd6 132 129 2 6 5 13 102 2 394 2 404 2 564 2 609 2 777 2 1098 2
 
-private theorem cert11_2_25 : dualCheckSimple 20 [3,12,65,3,2,6,3,2,2,1,0] 2 5 11
-    [((390,4),1),((401,4),2),((561,4),2),((778,4),2),((1124,4),2),((1158,4),1),((1161,4),1)] = true := by decide +kernel
+private def cert11_2_21 := ckd9 68 136 6 13 396 3 586 2 785 2 1122 4 1169 2
 
-private theorem cert11_2_26 : dualCheckSimple 20 [3,12,33,3,2,6,3,2,2,1,0] 2 3 7
-    [((401,4),1),((564,4),1),((582,4),1),((777,4),1),((1098,4),1),((1121,4),1),((1172,4),1)] = true := by decide +kernel
+private def cert11_2_22 := ckd7 196 128 2 6 4 10 142 2 401 2 564 1 609 1 777 2 1122 3
 
-private theorem cert11_2_27 : dualCheckSimple 20 [3,12,17,3,2,6,3,2,2,1,0] 2 10 25
-    [((394,4),7),((612,4),4),((788,4),4),((1073,4),4),((1094,4),4),((1161,4),4)] = true := by decide +kernel
+private def cert11_2_23 := ckd6 36 72 2 6 5 13 270 2 586 2 609 2 785 2 1076 2 1122 2 1164 2
 
-private theorem cert11_2_28 : dualCheckSimple 20 [3,12,9,3,2,6,3,2,2,1,0] 2 13 33
-    [((393,4),5),((404,4),5),((564,4),5),((609,4),9),((1098,4),9),((1172,4),5)] = true := by decide +kernel
+private def cert11_2_24 := ckd9 12 129 10 22 394 4 404 4 612 4 1073 5 1098 4
 
-private theorem cert11_2_30 : dualCheckSimple 20 [3,2,134,3,2,6,3,2,2,1,0] 2 6 12
-    [((396,4),4),((562,4),2),((785,4),1),((1121,4),3),((1170,4),1)] = true := by decide +kernel
+private def cert11_2_25 := ckd6 12 65 2 6 5 11 390 1 401 2 561 2 778 2 1124 2 1158 1 1161 1
 
-private theorem cert11_2_31 : dualCheckSimple 20 [3,2,70,3,2,6,3,2,2,1,0] 2 3 7
-    [((401,4),1),((561,4),1),((610,4),1),((786,4),1),((1100,4),1),((1121,4),1),((1158,4),1)] = true := by decide +kernel
+private def cert11_2_26 := ckd6 12 33 2 6 3 7 401 1 564 1 582 1 777 1 1098 1 1121 1 1172 1
 
-private theorem cert11_2_32 : dualCheckSimple 20 [3,130,144,3,2,6,3,2,2,1,0] 2 5 11
-    [((393,4),2),((561,4),1),((612,4),2),((780,4),2),((1122,4),2),((1170,4),2)] = true := by decide +kernel
+private def cert11_2_27 := ckd7 12 17 2 6 10 25 394 7 612 4 788 4 1073 4 1094 4 1161 4
 
-private theorem cert11_2_33 : dualCheckSimple 20 [3,130,130,3,2,6,3,2,2,1,0] 2 4 9
-    [((102,4),1),((393,4),1),((402,4),1),((561,4),1),((588,4),1),((780,4),1),((1122,4),1),((1169,4),1)] = true := by decide +kernel
+private def cert11_2_28 := ckd7 12 9 2 6 13 33 393 5 404 5 564 5 609 9 1098 9 1172 5
 
-private theorem cert11_2_34 : dualCheckSimple 20 [3,66,132,3,2,6,3,2,2,1,0] 2 2 6
-    [((396,4),1),((582,4),1),((610,4),1),((785,4),1),((1073,4),1),((1097,4),1),((1170,4),1)] = true := by decide +kernel
+private def cert11_2_30 := ckd9 2 134 6 12 396 4 562 2 785 1 1121 3 1170 1
 
-private theorem cert11_2_35 : dualCheckSimple 20 [3,194,128,3,2,6,3,2,2,1,0] 2 4 10
-    [((393,4),2),((609,4),2),((788,4),2),((1122,4),3),((1170,4),2)] = true := by decide +kernel
+private def cert11_2_31 := ckd6 2 70 2 6 3 7 401 1 561 1 610 1 786 1 1100 1 1121 1 1158 1
 
-private theorem cert11_2_36 : dualCheckSimple 20 [3,34,68,3,2,6,3,2,2,1,0] 2 4 9
-    [((396,4),1),((401,4),1),((562,4),1),((585,4),1),((786,4),1),((1094,4),1),((1121,4),1),((1164,4),1)] = true := by decide +kernel
+private def cert11_2_32 := ckd7 130 144 2 6 5 11 393 2 561 1 612 2 780 2 1122 2 1170 2
 
-private theorem cert11_2_37 : dualCheckSimple 20 [3,18,130,3,2,6,3,2,2,1,0] 2 9 21
-    [((393,4),2),((396,4),3),((401,4),2),((402,4),2),((612,4),5),((1074,4),3),((1097,4),5)] = true := by decide +kernel
+private def cert11_2_33 := ckd8 130 130 4 9 102 1 393 1 402 1 561 1 588 1 780 1 1122 1 1169 1
 
-private theorem cert11_2_38 : dualCheckSimple 20 [3,18,66,3,2,6,3,2,2,1,0] 2 7 16
-    [((396,4),3),((402,4),3),((562,4),3),((585,4),4),((1124,4),4)] = true := by decide +kernel
+private def cert11_2_34 := ckd6 66 132 2 6 2 6 396 1 582 1 610 1 785 1 1073 1 1097 1 1170 1
 
-private theorem cert11_2_39 : dualCheckSimple 20 [3,18,34,3,2,6,3,2,2,1,0] 2 8 19
-    [((402,4),5),((562,4),2),((612,4),4),((777,4),4),((1074,4),2),((1100,4),4)] = true := by decide +kernel
+private def cert11_2_35 := ckd9 194 128 4 10 393 2 609 2 788 2 1122 3 1170 2
 
-private theorem cert11_2_40 : dualCheckSimple 20 [3,18,18,3,2,6,3,2,2,1,0] 2 10 22
-    [((393,4),4),((402,4),7),((561,4),4),((1100,4),4),((1124,4),4)] = true := by decide +kernel
+private def cert11_2_36 := ckd8 34 68 4 9 396 1 401 1 562 1 585 1 786 1 1094 1 1121 1 1164 1
 
-private theorem cert11_2_41 : dualCheckSimple 20 [3,128,144,3,12,9,3,2,2,1,0] 2 5 13
-    [((294,4),2),((393,4),2),((593,4),2),((780,4),2),((1074,4),2),((1162,4),2),((1185,4),2)] = true := by decide +kernel
+private def cert11_2_37 := ckd6 18 130 2 6 9 21 393 2 396 3 401 2 402 2 612 5 1074 3 1097 5
 
-private theorem cert11_2_42 : dualCheckSimple 20 [3,64,136,3,12,9,3,2,2,1,0] 2 3 8
-    [((420,4),2),((586,4),1),((594,4),1),((777,4),1),((780,4),1),((1105,4),2),((1185,4),1)] = true := by decide +kernel
+private def cert11_2_38 := ckd9 18 66 7 16 396 3 402 3 562 3 585 4 1124 4
 
-private theorem cert11_2_43 : dualCheckSimple 20 [3,192,128,3,12,9,3,2,2,1,0] 2 4 10
-    [((86,4),1),((420,4),2),((593,4),2),((780,4),2),((1106,4),2),((1186,4),2)] = true := by decide +kernel
+private def cert11_2_39 := ckd7 18 34 2 6 8 19 402 5 562 2 612 4 777 4 1074 2 1100 4
 
-private theorem cert11_2_44 : dualCheckSimple 20 [3,8,9,3,12,9,3,2,2,1,0] 2 3 8
-    [((393,4),1),((420,4),2),((594,4),2),((1073,4),1),((1076,4),1),((1097,4),1),((1162,4),1)] = true := by decide +kernel
+private def cert11_2_40 := ckd9 18 18 10 22 393 4 402 7 561 4 1100 4 1124 4
 
-private theorem cert11_2_45 : dualCheckSimple 20 [3,4,17,3,12,9,3,2,2,1,0] 2 3 8
-    [((393,4),1),((394,4),1),((593,4),1),((596,4),2),((778,4),1),((1076,4),1),((1185,4),2)] = true := by decide +kernel
+private def cert11_2_41 := ckd6 128 144 12 9 5 13 294 2 393 2 593 2 780 2 1074 2 1162 2 1185 2
+
+private def cert11_2_42 := ckd6 64 136 12 9 3 8 420 2 586 1 594 1 777 1 780 1 1105 2 1185 1
+
+private def cert11_2_43 := ckd7 192 128 12 9 4 10 86 1 420 2 593 2 780 2 1106 2 1186 2
+
+private def cert11_2_44 := ckd6 8 9 12 9 3 8 393 1 420 2 594 2 1073 1 1076 1 1097 1 1162 1
+
+private def cert11_2_45 := ckd6 4 17 12 9 3 8 393 1 394 1 593 1 596 2 778 1 1076 1 1185 2
 
 private theorem cert11_2_46 : dualCheckSimple 20 [3,2,6,3,12,9,3,2,2,1,0] 2 4 9
     [((396,4),1),((418,4),1),((582,4),1),((593,4),1),((780,4),1),((1073,4),1),((1074,4),1),((1097,4),1),((1164,4),1)] = true := by decide +kernel
@@ -2643,56 +2534,8 @@ theorem prune11_2 {b : List Nat} (hb : b ∈ narrow11) :
       dualCheckSimple 20 b 2 edgeWeight low W = true := by
   simp only [narrow11, List.mem_cons, List.not_mem_nil, or_false] at hb
   rcases hb with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact Or.inl (by decide)
-  · exact Or.inr ⟨_, _, _, cert11_2_1⟩
-  · exact Or.inr ⟨_, _, _, cert11_2_2⟩
-  · exact Or.inr ⟨_, _, _, cert11_2_3⟩
-  · exact Or.inl (by decide)
-  · exact Or.inr ⟨_, _, _, cert11_2_5⟩
-  · exact Or.inr ⟨_, _, _, cert11_2_6⟩
-  · exact Or.inr ⟨_, _, _, cert11_2_7⟩
-  · exact Or.inr ⟨_, _, _, cert11_2_8⟩
-  · exact Or.inr ⟨_, _, _, cert11_2_9⟩
-  · exact Or.inr ⟨_, _, _, cert11_2_10⟩
-  · exact Or.inr ⟨_, _, _, cert11_2_11⟩
-  · exact Or.inr ⟨_, _, _, cert11_2_12⟩
-  · exact Or.inr ⟨_, _, _, cert11_2_13⟩
-  · exact Or.inr ⟨_, _, _, cert11_2_14⟩
-  · exact Or.inr ⟨_, _, _, cert11_2_15⟩
-  · exact Or.inl (by decide)
-  · exact Or.inr ⟨_, _, _, cert11_2_17⟩
-  · exact Or.inr ⟨_, _, _, cert11_2_18⟩
-  · exact Or.inr ⟨_, _, _, cert11_2_19⟩
-  · exact Or.inr ⟨_, _, _, cert11_2_20⟩
-  · exact Or.inr ⟨_, _, _, cert11_2_21⟩
-  · exact Or.inr ⟨_, _, _, cert11_2_22⟩
-  · exact Or.inr ⟨_, _, _, cert11_2_23⟩
-  · exact Or.inr ⟨_, _, _, cert11_2_24⟩
-  · exact Or.inr ⟨_, _, _, cert11_2_25⟩
-  · exact Or.inr ⟨_, _, _, cert11_2_26⟩
-  · exact Or.inr ⟨_, _, _, cert11_2_27⟩
-  · exact Or.inr ⟨_, _, _, cert11_2_28⟩
-  · exact Or.inl (by decide)
-  · exact Or.inr ⟨_, _, _, cert11_2_30⟩
-  · exact Or.inr ⟨_, _, _, cert11_2_31⟩
-  · exact Or.inr ⟨_, _, _, cert11_2_32⟩
-  · exact Or.inr ⟨_, _, _, cert11_2_33⟩
-  · exact Or.inr ⟨_, _, _, cert11_2_34⟩
-  · exact Or.inr ⟨_, _, _, cert11_2_35⟩
-  · exact Or.inr ⟨_, _, _, cert11_2_36⟩
-  · exact Or.inr ⟨_, _, _, cert11_2_37⟩
-  · exact Or.inr ⟨_, _, _, cert11_2_38⟩
-  · exact Or.inr ⟨_, _, _, cert11_2_39⟩
-  · exact Or.inr ⟨_, _, _, cert11_2_40⟩
-  · exact Or.inr ⟨_, _, _, cert11_2_41⟩
-  · exact Or.inr ⟨_, _, _, cert11_2_42⟩
-  · exact Or.inr ⟨_, _, _, cert11_2_43⟩
-  · exact Or.inr ⟨_, _, _, cert11_2_44⟩
-  · exact Or.inr ⟨_, _, _, cert11_2_45⟩
-  · exact Or.inr ⟨_, _, _, cert11_2_46⟩
+  exacts [Or.inl (by decide), Or.inr ⟨_, _, _, cert11_2_1⟩, Or.inr ⟨_, _, _, cert11_2_2⟩, Or.inr ⟨_, _, _, cert11_2_3⟩, Or.inl (by decide), Or.inr ⟨_, _, _, cert11_2_5⟩, Or.inr ⟨_, _, _, cert11_2_6⟩, Or.inr ⟨_, _, _, cert11_2_7⟩, Or.inr ⟨_, _, _, cert11_2_8⟩, Or.inr ⟨_, _, _, cert11_2_9⟩, Or.inr ⟨_, _, _, cert11_2_10⟩, Or.inr ⟨_, _, _, cert11_2_11⟩, Or.inr ⟨_, _, _, cert11_2_12⟩, Or.inr ⟨_, _, _, cert11_2_13⟩, Or.inr ⟨_, _, _, cert11_2_14⟩, Or.inr ⟨_, _, _, cert11_2_15⟩, Or.inl (by decide), Or.inr ⟨_, _, _, cert11_2_17⟩, Or.inr ⟨_, _, _, cert11_2_18⟩, Or.inr ⟨_, _, _, cert11_2_19⟩, Or.inr ⟨_, _, _, cert11_2_20⟩, Or.inr ⟨_, _, _, cert11_2_21⟩, Or.inr ⟨_, _, _, cert11_2_22⟩, Or.inr ⟨_, _, _, cert11_2_23⟩, Or.inr ⟨_, _, _, cert11_2_24⟩, Or.inr ⟨_, _, _, cert11_2_25⟩, Or.inr ⟨_, _, _, cert11_2_26⟩, Or.inr ⟨_, _, _, cert11_2_27⟩, Or.inr ⟨_, _, _, cert11_2_28⟩, Or.inl (by decide), Or.inr ⟨_, _, _, cert11_2_30⟩, Or.inr ⟨_, _, _, cert11_2_31⟩, Or.inr ⟨_, _, _, cert11_2_32⟩, Or.inr ⟨_, _, _, cert11_2_33⟩, Or.inr ⟨_, _, _, cert11_2_34⟩, Or.inr ⟨_, _, _, cert11_2_35⟩, Or.inr ⟨_, _, _, cert11_2_36⟩, Or.inr ⟨_, _, _, cert11_2_37⟩, Or.inr ⟨_, _, _, cert11_2_38⟩, Or.inr ⟨_, _, _, cert11_2_39⟩, Or.inr ⟨_, _, _, cert11_2_40⟩, Or.inr ⟨_, _, _, cert11_2_41⟩, Or.inr ⟨_, _, _, cert11_2_42⟩, Or.inr ⟨_, _, _, cert11_2_43⟩, Or.inr ⟨_, _, _, cert11_2_44⟩, Or.inr ⟨_, _, _, cert11_2_45⟩, Or.inr ⟨_, _, _, cert11_2_46⟩]
 
-end OMA.RamseyFinite
-namespace OMA.RamseyFinite
 private def pair14_0base : List Nat := [3,128,144,3,2,6,3,2,2,1,0]
 private def pair14_0ind : List (Nat × Nat) := [(0,0),(1024,1),(512,1),(256,1),(768,2),(128,1),(1152,2),(384,2),(64,1),(1088,2),(576,2),(32,1),(1056,2),(544,2),(96,2),(1120,3),(608,3),(16,1),(1040,2),(528,2),(272,2),(784,3),(144,2),(1168,3),(400,3),(48,2),(1072,3),(560,3),(8,1),(1032,2),(520,2),(264,2),(776,3),(136,2),(1160,3),(392,3),(72,2),(1096,3),(584,3),(4,1),(516,2),(260,2),(772,3),(68,2),(580,3),(36,2),(548,3),(100,3),(612,4),(20,2),(532,3),(276,3),(788,4),(52,3),(564,4),(12,2),(524,3),(268,3),(780,4),(76,3),(588,4),(2,1),(1026,2),(258,2),(130,2),(1154,3),(386,3),(66,2),(1090,3),(34,2),(1058,3),(98,3),(1122,4),(18,2),(1042,3),(274,3),(146,3),(1170,4),(402,4),(50,3),(1074,4),(10,2),(1034,3),(266,3),(138,3),(1162,4),(394,4),(74,3),(1098,4),(6,2),(262,3),(70,3),(38,3),(102,4),(22,3),(278,4),(54,4),(14,3),(270,4),(78,4),(1,1),(1025,2),(513,2),(257,2),(769,3),(129,2),(1153,3),(385,3),(65,2),(1089,3),(577,3),(33,2),(1057,3),(545,3),(97,3),(1121,4),(609,4),(17,2),(1041,3),(529,3),(273,3),(785,4),(145,3),(1169,4),(401,4),(49,3),(1073,4),(561,4),(9,2),(1033,3),(521,3),(265,3),(777,4),(137,3),(1161,4),(393,4),(73,3),(1097,4),(585,4)]
 private def pair14_0use : List Nat := [1024,512,256,768,128,1152,384,64,1088,576,32,1056,544,96,1120,608,16,1040,528,272,784,144,1168,400,48,1072,560,8,1032,520,264,776,136,1160,392,72,1096,584,4,516,260,772,68,580,36,548,100,612,20,532,276,788,52,564,12,524,268,780,76,588,2,1026,258,130,1154,386,66,1090,34,1058,98,1122,18,1042,274,146,1170,402,50,1074,10,1034,266,138,1162,394,74,1098,6,262,70,38,102,22,278,54,14,270,78,1,1025,513,257,769,129,1153,385,65,1089,577,33,1057,545,97,1121,609,17,1041,529,273,785,145,1169,401,49,1073,561,9,1033,521,265,777,137,1161,393,73,1097,585]
@@ -2752,10 +2595,7 @@ private theorem pairScan14_3 : (cutCatalog 2 20 pair14_3base).all (fun g => deci
 private theorem scan14_surviving {b g : List Nat} (hb : b ∈ viable11) (hg : g ∈ cutCatalog 2 20 b) : normalizeFinal g = final14 := by
   simp only [viable11,List.mem_cons,List.not_mem_nil,or_false] at hb
   rcases hb with rfl | rfl | rfl | rfl
-  · exact of_decide_eq_true (List.all_eq_true.mp pairScan14_0 _ hg)
-  · exact of_decide_eq_true (List.all_eq_true.mp pairScan14_1 _ hg)
-  · exact of_decide_eq_true (List.all_eq_true.mp pairScan14_2 _ hg)
-  · exact of_decide_eq_true (List.all_eq_true.mp pairScan14_3 _ hg)
+  exacts [of_decide_eq_true (List.all_eq_true.mp pairScan14_0 _ hg), of_decide_eq_true (List.all_eq_true.mp pairScan14_1 _ hg), of_decide_eq_true (List.all_eq_true.mp pairScan14_2 _ hg), of_decide_eq_true (List.all_eq_true.mp pairScan14_3 _ hg)]
 
 private def pair15_0base : List Nat := [7,24,130,145,3,2,6,3,2,2,1,0]
 private def pair15_0ind : List (Nat × Nat) := [(0,0),(2048,1),(1024,1),(512,1),(1536,2),(256,1),(2304,2),(768,2),(128,1),(2176,2),(1152,2),(64,1),(2112,2),(1088,2),(192,2),(2240,3),(1216,3),(32,1),(2080,2),(1056,2),(544,2),(1568,3),(288,2),(2336,3),(800,3),(96,2),(2144,3),(1120,3),(16,1),(2064,2),(1040,2),(528,2),(1552,3),(272,2),(2320,3),(784,3),(144,2),(2192,3),(1168,3),(8,1),(1032,2),(520,2),(1544,3),(136,2),(1160,3),(72,2),(1096,3),(200,3),(1224,4),(40,2),(1064,3),(552,3),(1576,4),(104,3),(1128,4),(4,1),(2052,2),(516,2),(260,2),(2308,3),(772,3),(132,2),(2180,3),(68,2),(2116,3),(196,3),(2244,4),(36,2),(2084,3),(548,3),(292,3),(2340,4),(804,4),(100,3),(2148,4),(12,2),(524,3),(140,3),(76,3),(204,4),(44,3),(556,4),(108,4),(2,1),(2050,2),(1026,2),(514,2),(1538,3),(258,2),(2306,3),(770,3),(130,2),(2178,3),(1154,3),(18,2),(2066,3),(1042,3),(530,3),(1554,4),(274,3),(2322,4),(786,4),(146,3),(2194,4),(1170,4),(10,2),(1034,3),(522,3),(1546,4),(138,3),(1162,4),(6,2),(2054,3),(518,3),(262,3),(2310,4),(774,4),(134,3),(2182,4),(14,3),(526,4),(142,4),(1,1),(2049,2),(1025,2),(513,2),(1537,3),(257,2),(2305,3),(769,3),(129,2),(2177,3),(1153,3),(65,2),(2113,3),(1089,3),(193,3),(2241,4),(1217,4),(33,2),(2081,3),(1057,3),(545,3),(1569,4),(289,3),(2337,4),(801,4),(97,3),(2145,4),(1121,4),(17,2),(2065,3),(1041,3),(529,3),(1553,4),(273,3),(2321,4),(785,4),(145,3),(2193,4),(1169,4)]
@@ -2802,13 +2642,9 @@ private theorem pairScan15_2 : (cutCatalog 2 25 pair15_2base).all (fun g => deci
 private theorem scan15_twoneighbors {b g : List Nat} (hb : b ∈ narrow12) (hg : g ∈ cutCatalog 2 25 b) : normalizeFinal g = final15 := by
   simp only [narrow12,List.mem_cons,List.not_mem_nil,or_false] at hb
   rcases hb with rfl | rfl | rfl
-  · exact of_decide_eq_true (List.all_eq_true.mp pairScan15_0 _ hg)
-  · exact of_decide_eq_true (List.all_eq_true.mp pairScan15_1 _ hg)
-  · exact of_decide_eq_true (List.all_eq_true.mp pairScan15_2 _ hg)
+  exacts [of_decide_eq_true (List.all_eq_true.mp pairScan15_0 _ hg), of_decide_eq_true (List.all_eq_true.mp pairScan15_1 _ hg), of_decide_eq_true (List.all_eq_true.mp pairScan15_2 _ hg)]
 
 
-end OMA.RamseyFinite
-namespace OMA.RamseyFinite
 
 /- Split a three-row extension at its first chosen contact. Each row certificate
    covers only the completions of the indicated initial contacts. -/
@@ -2828,11 +2664,11 @@ private theorem three_by_first {b g : List Nat} {options : List (Nat × Nat)}
     {u : Nat} {st : List Nat} (edgeB : edges_ b=15)
     (mem : g ∈ cutGrow 3 25 b options u st)
     (allRows : options.all (tailAgrees b options u st)=true) : normalizeFinal g=final15 := by
-  obtain ⟨cs,hcs,rfl⟩ := List.mem_map.mp mem
+  obtain ⟨cs,hcs,rfl⟩ := List.mem_map.1 mem
   change cs ∈ trimmed options u _ (costAt b) 2 3 0 (25-edges_ b-3) [] st at hcs
   rw [edgeB] at hcs
   change cs ∈ options.flatMap (tailTriples b options u st) at hcs
-  obtain ⟨a,ha,hc⟩ := List.mem_flatMap.mp hcs
+  obtain ⟨a,ha,hc⟩ := List.mem_flatMap.1 hcs
   exact of_decide_eq_true (List.all_eq_true.mp (List.all_eq_true.mp allRows a ha) cs hc)
 
 private abbrev triSeed0 : List Nat := [3,128,144,3,2,6,3,2,2,1,0]
@@ -2856,28 +2692,37 @@ private def triSeed0O14 : List (Nat × Nat) := [(401,0xa3b8601f87981f9f07001ff07
 private def triSeed0O15 : List (Nat × Nat) := [(777,0x17a01b7fb6022a88006c6db63),(137,0x1fe018ff8e07fff800e3fff1f),(1161,0x1fe008aa8a07fff800a3b6d1d),(393,0x17a0187f86067f9800e0fff07),(73,0x1d601fe67e07e67800ffe38ff),(1097,0x1d600da25a07e67800b7a28bd),(585,0x1d601fe67e02a228007d618eb)]
 private def triSeed0Opts := triSeed0O0 ++ triSeed0O1 ++ triSeed0O2 ++ triSeed0O3 ++ triSeed0O4 ++ triSeed0O5 ++ triSeed0O6 ++ triSeed0O7 ++ triSeed0O8 ++ triSeed0O9 ++ triSeed0O10 ++ triSeed0O11 ++ triSeed0O12 ++ triSeed0O13 ++ triSeed0O14 ++ triSeed0O15
 private def triSeed0Cells : List Nat := [0x0,0x6d0da18000da16161001451000000000000,0x7feffdf6d0ffdfdfdd61f7dd46d0da18000,0x7ffffffffefffffffffdfffff7feffdf6d0,0x7fffffffffffffffffffffffffffffffffe,0x7ffffffffffffffffffffffffffffffffff]
-private theorem triSeed0op0 : ([768,1152,384,1088,576,1056,544,96] : List Nat).map (fun x => (x,compat triSeed0I x)) = triSeed0O0 := by decide +kernel
-private theorem triSeed0op1 : ([1120,608,1040,528,272,784,144,1168] : List Nat).map (fun x => (x,compat triSeed0I x)) = triSeed0O1 := by decide +kernel
-private theorem triSeed0op2 : ([400,48,1072,560,1032,520,264,776] : List Nat).map (fun x => (x,compat triSeed0I x)) = triSeed0O2 := by decide +kernel
-private theorem triSeed0op3 : ([136,1160,392,72,1096,584,516,260] : List Nat).map (fun x => (x,compat triSeed0I x)) = triSeed0O3 := by decide +kernel
-private theorem triSeed0op4 : ([772,68,580,36,548,100,612,20] : List Nat).map (fun x => (x,compat triSeed0I x)) = triSeed0O4 := by decide +kernel
-private theorem triSeed0op5 : ([532,276,788,52,564,12,524,268] : List Nat).map (fun x => (x,compat triSeed0I x)) = triSeed0O5 := by decide +kernel
-private theorem triSeed0op6 : ([780,76,588,1026,258,130,1154,386] : List Nat).map (fun x => (x,compat triSeed0I x)) = triSeed0O6 := by decide +kernel
-private theorem triSeed0op7 : ([66,1090,34,1058,98,1122,18,1042] : List Nat).map (fun x => (x,compat triSeed0I x)) = triSeed0O7 := by decide +kernel
-private theorem triSeed0op8 : ([274,146,1170,402,50,1074,10,1034] : List Nat).map (fun x => (x,compat triSeed0I x)) = triSeed0O8 := by decide +kernel
-private theorem triSeed0op9 : ([266,138,1162,394,74,1098,6,262] : List Nat).map (fun x => (x,compat triSeed0I x)) = triSeed0O9 := by decide +kernel
-private theorem triSeed0op10 : ([70,38,102,22,278,54,14,270] : List Nat).map (fun x => (x,compat triSeed0I x)) = triSeed0O10 := by decide +kernel
-private theorem triSeed0op11 : ([78,1025,513,257,769,129,1153,385] : List Nat).map (fun x => (x,compat triSeed0I x)) = triSeed0O11 := by decide +kernel
-private theorem triSeed0op12 : ([65,1089,577,33,1057,545,97,1121] : List Nat).map (fun x => (x,compat triSeed0I x)) = triSeed0O12 := by decide +kernel
-private theorem triSeed0op13 : ([609,17,1041,529,273,785,145,1169] : List Nat).map (fun x => (x,compat triSeed0I x)) = triSeed0O13 := by decide +kernel
-private theorem triSeed0op14 : ([401,49,1073,561,9,1033,521,265] : List Nat).map (fun x => (x,compat triSeed0I x)) = triSeed0O14 := by decide +kernel
+theorem ckd10 (ν0 ν1 ν2 ν3 ν4 ν5 ν6 ν7 ν8 : _) (h : ([ν0,ν1,ν2,ν3,ν4,ν5,ν6,ν7] : List Nat).map (fun x => (x,compat triSeed0I x)) = ν8 := by decide +kernel) :
+    ([ν0,ν1,ν2,ν3,ν4,ν5,ν6,ν7] : List Nat).map (fun x => (x,compat triSeed0I x)) = ν8 := h
+
+private def triSeed0op0 := ckd10 768 1152 384 1088 576 1056 544 96 triSeed0O0
+private def triSeed0op1 := ckd10 1120 608 1040 528 272 784 144 1168 triSeed0O1
+private def triSeed0op2 := ckd10 400 48 1072 560 1032 520 264 776 triSeed0O2
+private def triSeed0op3 := ckd10 136 1160 392 72 1096 584 516 260 triSeed0O3
+private def triSeed0op4 := ckd10 772 68 580 36 548 100 612 20 triSeed0O4
+private def triSeed0op5 := ckd10 532 276 788 52 564 12 524 268 triSeed0O5
+private def triSeed0op6 := ckd10 780 76 588 1026 258 130 1154 386 triSeed0O6
+private def triSeed0op7 := ckd10 66 1090 34 1058 98 1122 18 1042 triSeed0O7
+private def triSeed0op8 := ckd10 274 146 1170 402 50 1074 10 1034 triSeed0O8
+private def triSeed0op9 := ckd10 266 138 1162 394 74 1098 6 262 triSeed0O9
+private def triSeed0op10 := ckd10 70 38 102 22 278 54 14 270 triSeed0O10
+private def triSeed0op11 := ckd10 78 1025 513 257 769 129 1153 385 triSeed0O11
+private def triSeed0op12 := ckd10 65 1089 577 33 1057 545 97 1121 triSeed0O12
+private def triSeed0op13 := ckd10 609 17 1041 529 273 785 145 1169 triSeed0O13
+private def triSeed0op14 := ckd10 401 49 1073 561 9 1033 521 265 triSeed0O14
 private theorem triSeed0op15 : ([777,137,1161,393,73,1097,585] : List Nat).map (fun x => (x,compat triSeed0I x)) = triSeed0O15 := by decide +kernel
-private theorem triSeed0usable : usable 6 3 triSeed0=([768,1152,384,1088,576,1056,544,96] : List Nat) ++ ([1120,608,1040,528,272,784,144,1168] : List Nat) ++ ([400,48,1072,560,1032,520,264,776] : List Nat) ++ ([136,1160,392,72,1096,584,516,260] : List Nat) ++ ([772,68,580,36,548,100,612,20] : List Nat) ++ ([532,276,788,52,564,12,524,268] : List Nat) ++ ([780,76,588,1026,258,130,1154,386] : List Nat) ++ ([66,1090,34,1058,98,1122,18,1042] : List Nat) ++ ([274,146,1170,402,50,1074,10,1034] : List Nat) ++ ([266,138,1162,394,74,1098,6,262] : List Nat) ++ ([70,38,102,22,278,54,14,270] : List Nat) ++ ([78,1025,513,257,769,129,1153,385] : List Nat) ++ ([65,1089,577,33,1057,545,97,1121] : List Nat) ++ ([609,17,1041,529,273,785,145,1169] : List Nat) ++ ([401,49,1073,561,9,1033,521,265] : List Nat) ++ ([777,137,1161,393,73,1097,585] : List Nat) := by decide +kernel
+theorem ckd11 (ν2 ν33 ν34 ν35 ν36 ν37 ν38 ν39 ν40 ν41 ν42 ν43 ν44 ν45 ν46 ν47 ν48 ν49 ν50 ν51 ν52 ν53 ν54 ν55 ν56 ν57 ν58 ν59 ν60 ν61 ν62 ν63 ν64 ν65 ν66 ν67 ν68 ν69 ν70 ν71 ν72 ν73 ν74 ν75 ν76 ν77 ν78 ν79 ν80 ν82 ν83 ν84 ν85 ν86 ν87 ν88 ν89 ν90 ν91 : _) (h : usable 6 3 ν2=([768,1152,384,1088,576,1056,544,96] : List Nat) ++ ([1120,608,1040,528,272,784,144,1168] : List Nat) ++ ([400,48,1072,560,1032,520,264,776] : List Nat) ++ ([136,1160,392,72,1096,584,ν33,ν34] : List Nat) ++ ([ν35,ν36,ν37,ν38,ν39,ν40,ν41,ν42] : List Nat) ++ ([ν43,ν44,ν45,ν46,ν47,ν48,ν49,ν50] : List Nat) ++ ([ν51,ν52,ν53,ν54,ν55,ν56,ν57,ν58] : List Nat) ++ ([ν59,ν60,ν61,ν62,ν63,ν64,ν65,ν66] : List Nat) ++ ([ν67,ν68,ν69,ν70,ν71,ν72,ν73,ν74] : List Nat) ++ ([ν75,ν76,ν77,ν78,ν79,ν80,6,ν82] : List Nat) ++ ([ν83,ν84,ν85,ν86,ν87,ν88,ν89,ν90] : List Nat) ++ ([ν91,1025,513,257,769,129,1153,385] : List Nat) ++ ([65,1089,577,33,1057,545,97,1121] : List Nat) ++ ([609,17,1041,529,273,785,145,1169] : List Nat) ++ ([401,49,1073,561,9,1033,521,265] : List Nat) ++ ([777,137,1161,393,73,1097,585] : List Nat) := by decide +kernel) :
+    usable 6 3 ν2=([768,1152,384,1088,576,1056,544,96] : List Nat) ++ ([1120,608,1040,528,272,784,144,1168] : List Nat) ++ ([400,48,1072,560,1032,520,264,776] : List Nat) ++ ([136,1160,392,72,1096,584,ν33,ν34] : List Nat) ++ ([ν35,ν36,ν37,ν38,ν39,ν40,ν41,ν42] : List Nat) ++ ([ν43,ν44,ν45,ν46,ν47,ν48,ν49,ν50] : List Nat) ++ ([ν51,ν52,ν53,ν54,ν55,ν56,ν57,ν58] : List Nat) ++ ([ν59,ν60,ν61,ν62,ν63,ν64,ν65,ν66] : List Nat) ++ ([ν67,ν68,ν69,ν70,ν71,ν72,ν73,ν74] : List Nat) ++ ([ν75,ν76,ν77,ν78,ν79,ν80,6,ν82] : List Nat) ++ ([ν83,ν84,ν85,ν86,ν87,ν88,ν89,ν90] : List Nat) ++ ([ν91,1025,513,257,769,129,1153,385] : List Nat) ++ ([65,1089,577,33,1057,545,97,1121] : List Nat) ++ ([609,17,1041,529,273,785,145,1169] : List Nat) ++ ([401,49,1073,561,9,1033,521,265] : List Nat) ++ ([777,137,1161,393,73,1097,585] : List Nat) := h
+
+private def triSeed0usable := ckd11 triSeed0 516 260 772 68 580 36 548 100 612 20 532 276 788 52 564 12 524 268 780 76 588 1026 258 130 1154 386 66 1090 34 1058 98 1122 18 1042 274 146 1170 402 50 1074 10 1034 266 138 1162 394 74 1098 262 70 38 102 22 278 54 14 270 78
 private theorem triSeed0opts_eq : tagged 6 3 triSeed0=triSeed0Opts := by
   unfold tagged
   rw [triSeed0usable, triSeed0inds]
   simp only [List.map_append,triSeed0op0, triSeed0op1, triSeed0op2, triSeed0op3, triSeed0op4, triSeed0op5, triSeed0op6, triSeed0op7, triSeed0op8, triSeed0op9, triSeed0op10, triSeed0op11, triSeed0op12, triSeed0op13, triSeed0op14, triSeed0op15, triSeed0Opts]
-private theorem triSeed0univ_eq : universal (inds triSeed0)=0x7ffffffffffffffffffffffffffffffffff := by decide +kernel
+theorem ckd12 (ν0 : _) (h : universal (inds ν0)=0x7ffffffffffffffffffffffffffffffffff := by decide +kernel) :
+    universal (inds ν0)=0x7ffffffffffffffffffffffffffffffffff := h
+
+private def triSeed0univ_eq := ckd12 triSeed0
 private theorem triSeed0cells_eq : cells 6 (inds triSeed0) [] 6 1=triSeed0Cells := by decide +kernel
 private theorem triSeed0sc0 : triSeed0O0.all (tailAgrees triSeed0 triSeed0Opts 0x7ffffffffffffffffffffffffffffffffff triSeed0Cells)=true := by decide +kernel
 private theorem triSeed0sc1 : triSeed0O1.all (tailAgrees triSeed0 triSeed0Opts 0x7ffffffffffffffffffffffffffffffffff triSeed0Cells)=true := by decide +kernel
@@ -2925,28 +2770,31 @@ private def triSeed4O14 : List (Nat × Nat) := [(401,0xa3b981f9e1807e1f07001ff07
 private def triSeed4O15 : List (Nat × Nat) := [(777,0x1fe07fff8028aa88006c6db63),(137,0x17a067f98067fe7800e3fff1f),(1161,0x17a022a88067fe7800a3b6d1d),(393,0x17a067f98061fe1800e0fff07),(73,0x1d607e67807f99f800ffe38ff),(1097,0x1d602a22807f99f800b7a28bd),(585,0x1d607e67803a89a8007d618eb)]
 private def triSeed4Opts := triSeed4O0 ++ triSeed4O1 ++ triSeed4O2 ++ triSeed4O3 ++ triSeed4O4 ++ triSeed4O5 ++ triSeed4O6 ++ triSeed4O7 ++ triSeed4O8 ++ triSeed4O9 ++ triSeed4O10 ++ triSeed4O11 ++ triSeed4O12 ++ triSeed4O13 ++ triSeed4O14 ++ triSeed4O15
 private def triSeed4Cells : List Nat := [0x0,0x6d0da18000da14510054544000000000000,0x7feffdf6d0ffdf7dd47f7f7546d0da18000,0x7ffffffffeffffffff7ffffff7feffdf6d0,0x7fffffffffffffffffffffffffffffffffe,0x7ffffffffffffffffffffffffffffffffff]
-private theorem triSeed4op0 : ([768,1152,384,1088,576,1056,544,96] : List Nat).map (fun x => (x,compat triSeed4I x)) = triSeed4O0 := by decide +kernel
-private theorem triSeed4op1 : ([1120,608,1040,528,272,784,144,1168] : List Nat).map (fun x => (x,compat triSeed4I x)) = triSeed4O1 := by decide +kernel
-private theorem triSeed4op2 : ([400,48,1072,560,1032,520,264,776] : List Nat).map (fun x => (x,compat triSeed4I x)) = triSeed4O2 := by decide +kernel
-private theorem triSeed4op3 : ([136,1160,392,72,1096,584,516,260] : List Nat).map (fun x => (x,compat triSeed4I x)) = triSeed4O3 := by decide +kernel
-private theorem triSeed4op4 : ([772,132,388,68,580,36,548,100] : List Nat).map (fun x => (x,compat triSeed4I x)) = triSeed4O4 := by decide +kernel
-private theorem triSeed4op5 : ([612,20,532,276,788,148,404,52] : List Nat).map (fun x => (x,compat triSeed4I x)) = triSeed4O5 := by decide +kernel
-private theorem triSeed4op6 : ([564,12,524,268,780,140,396,76] : List Nat).map (fun x => (x,compat triSeed4I x)) = triSeed4O6 := by decide +kernel
-private theorem triSeed4op7 : ([588,1026,130,1154,66,1090,34,1058] : List Nat).map (fun x => (x,compat triSeed4I x)) = triSeed4O7 := by decide +kernel
-private theorem triSeed4op8 : ([98,1122,18,1042,146,1170,50,1074] : List Nat).map (fun x => (x,compat triSeed4I x)) = triSeed4O8 := by decide +kernel
-private theorem triSeed4op9 : ([10,1034,138,1162,74,1098,6,134] : List Nat).map (fun x => (x,compat triSeed4I x)) = triSeed4O9 := by decide +kernel
-private theorem triSeed4op10 : ([70,38,102,22,150,54,14,142] : List Nat).map (fun x => (x,compat triSeed4I x)) = triSeed4O10 := by decide +kernel
-private theorem triSeed4op11 : ([78,1025,513,257,769,129,1153,385] : List Nat).map (fun x => (x,compat triSeed4I x)) = triSeed4O11 := by decide +kernel
-private theorem triSeed4op12 : ([65,1089,577,33,1057,545,97,1121] : List Nat).map (fun x => (x,compat triSeed4I x)) = triSeed4O12 := by decide +kernel
-private theorem triSeed4op13 : ([609,17,1041,529,273,785,145,1169] : List Nat).map (fun x => (x,compat triSeed4I x)) = triSeed4O13 := by decide +kernel
-private theorem triSeed4op14 : ([401,49,1073,561,9,1033,521,265] : List Nat).map (fun x => (x,compat triSeed4I x)) = triSeed4O14 := by decide +kernel
+theorem ckd13 (ν0 ν1 ν2 ν3 ν4 ν5 ν6 ν7 ν8 : _) (h : ([ν0,ν1,ν2,ν3,ν4,ν5,ν6,ν7] : List Nat).map (fun x => (x,compat triSeed4I x)) = ν8 := by decide +kernel) :
+    ([ν0,ν1,ν2,ν3,ν4,ν5,ν6,ν7] : List Nat).map (fun x => (x,compat triSeed4I x)) = ν8 := h
+
+private def triSeed4op0 := ckd13 768 1152 384 1088 576 1056 544 96 triSeed4O0
+private def triSeed4op1 := ckd13 1120 608 1040 528 272 784 144 1168 triSeed4O1
+private def triSeed4op2 := ckd13 400 48 1072 560 1032 520 264 776 triSeed4O2
+private def triSeed4op3 := ckd13 136 1160 392 72 1096 584 516 260 triSeed4O3
+private def triSeed4op4 := ckd13 772 132 388 68 580 36 548 100 triSeed4O4
+private def triSeed4op5 := ckd13 612 20 532 276 788 148 404 52 triSeed4O5
+private def triSeed4op6 := ckd13 564 12 524 268 780 140 396 76 triSeed4O6
+private def triSeed4op7 := ckd13 588 1026 130 1154 66 1090 34 1058 triSeed4O7
+private def triSeed4op8 := ckd13 98 1122 18 1042 146 1170 50 1074 triSeed4O8
+private def triSeed4op9 := ckd13 10 1034 138 1162 74 1098 6 134 triSeed4O9
+private def triSeed4op10 := ckd13 70 38 102 22 150 54 14 142 triSeed4O10
+private def triSeed4op11 := ckd13 78 1025 513 257 769 129 1153 385 triSeed4O11
+private def triSeed4op12 := ckd13 65 1089 577 33 1057 545 97 1121 triSeed4O12
+private def triSeed4op13 := ckd13 609 17 1041 529 273 785 145 1169 triSeed4O13
+private def triSeed4op14 := ckd13 401 49 1073 561 9 1033 521 265 triSeed4O14
 private theorem triSeed4op15 : ([777,137,1161,393,73,1097,585] : List Nat).map (fun x => (x,compat triSeed4I x)) = triSeed4O15 := by decide +kernel
-private theorem triSeed4usable : usable 6 3 triSeed4=([768,1152,384,1088,576,1056,544,96] : List Nat) ++ ([1120,608,1040,528,272,784,144,1168] : List Nat) ++ ([400,48,1072,560,1032,520,264,776] : List Nat) ++ ([136,1160,392,72,1096,584,516,260] : List Nat) ++ ([772,132,388,68,580,36,548,100] : List Nat) ++ ([612,20,532,276,788,148,404,52] : List Nat) ++ ([564,12,524,268,780,140,396,76] : List Nat) ++ ([588,1026,130,1154,66,1090,34,1058] : List Nat) ++ ([98,1122,18,1042,146,1170,50,1074] : List Nat) ++ ([10,1034,138,1162,74,1098,6,134] : List Nat) ++ ([70,38,102,22,150,54,14,142] : List Nat) ++ ([78,1025,513,257,769,129,1153,385] : List Nat) ++ ([65,1089,577,33,1057,545,97,1121] : List Nat) ++ ([609,17,1041,529,273,785,145,1169] : List Nat) ++ ([401,49,1073,561,9,1033,521,265] : List Nat) ++ ([777,137,1161,393,73,1097,585] : List Nat) := by decide +kernel
+private def triSeed4usable := ckd11 triSeed4 516 260 772 132 388 68 580 36 548 100 612 20 532 276 788 148 404 52 564 12 524 268 780 140 396 76 588 1026 130 1154 66 1090 34 1058 98 1122 18 1042 146 1170 50 1074 10 1034 138 1162 74 1098 134 70 38 102 22 150 54 14 142 78
 private theorem triSeed4opts_eq : tagged 6 3 triSeed4=triSeed4Opts := by
   unfold tagged
   rw [triSeed4usable, triSeed4inds]
   simp only [List.map_append,triSeed4op0, triSeed4op1, triSeed4op2, triSeed4op3, triSeed4op4, triSeed4op5, triSeed4op6, triSeed4op7, triSeed4op8, triSeed4op9, triSeed4op10, triSeed4op11, triSeed4op12, triSeed4op13, triSeed4op14, triSeed4op15, triSeed4Opts]
-private theorem triSeed4univ_eq : universal (inds triSeed4)=0x7ffffffffffffffffffffffffffffffffff := by decide +kernel
+private def triSeed4univ_eq := ckd12 triSeed4
 private theorem triSeed4cells_eq : cells 6 (inds triSeed4) [] 6 1=triSeed4Cells := by decide +kernel
 private theorem triSeed4sc0 : triSeed4O0.all (tailAgrees triSeed4 triSeed4Opts 0x7ffffffffffffffffffffffffffffffffff triSeed4Cells)=true := by decide +kernel
 private theorem triSeed4sc1 : triSeed4O1.all (tailAgrees triSeed4 triSeed4Opts 0x7ffffffffffffffffffffffffffffffffff triSeed4Cells)=true := by decide +kernel
@@ -2994,28 +2842,31 @@ private def triSeed16O14 : List (Nat × Nat) := [(401,0xe0fc1ffe0e00383f07001ff0
 private def triSeed16O15 : List (Nat × Nat) := [(777,0x6c6001b6c6d8db18006c6db63),(137,0xe3e003fe3fc7f8f800e3fff1f),(1161,0xa3a002da3b4768e800a3b6d1d),(393,0xe0e003fe0fc1f83800e0fff07),(73,0xffe00071fffffff800ffe38ff),(1097,0xb7a000517b6f6de800b7a28bd),(585,0x7d600031d6fadf58007d618eb)]
 private def triSeed16Opts := triSeed16O0 ++ triSeed16O1 ++ triSeed16O2 ++ triSeed16O3 ++ triSeed16O4 ++ triSeed16O5 ++ triSeed16O6 ++ triSeed16O7 ++ triSeed16O8 ++ triSeed16O9 ++ triSeed16O10 ++ triSeed16O11 ++ triSeed16O12 ++ triSeed16O13 ++ triSeed16O14 ++ triSeed16O15
 private def triSeed16Cells : List Nat := [0x0,0x6d0da18000da1b430001b40000000000000,0x7feffdf6d0ffdffbeda1ffb686d0da18000,0x7ffffffffefffffffffdfffff7feffdf6d0,0x7fffffffffffffffffffffffffffffffffe,0x7ffffffffffffffffffffffffffffffffff]
-private theorem triSeed16op0 : ([768,1152,384,1088,576,1056,544,96] : List Nat).map (fun x => (x,compat triSeed16I x)) = triSeed16O0 := by decide +kernel
-private theorem triSeed16op1 : ([1120,608,1040,528,272,784,144,1168] : List Nat).map (fun x => (x,compat triSeed16I x)) = triSeed16O1 := by decide +kernel
-private theorem triSeed16op2 : ([400,48,1072,560,1032,520,264,776] : List Nat).map (fun x => (x,compat triSeed16I x)) = triSeed16O2 := by decide +kernel
-private theorem triSeed16op3 : ([136,1160,392,72,1096,584,1028,516] : List Nat).map (fun x => (x,compat triSeed16I x)) = triSeed16O3 := by decide +kernel
-private theorem triSeed16op4 : ([260,772,132,1156,388,36,1060,548] : List Nat).map (fun x => (x,compat triSeed16I x)) = triSeed16O4 := by decide +kernel
-private theorem triSeed16op5 : ([20,1044,532,276,788,148,1172,404] : List Nat).map (fun x => (x,compat triSeed16I x)) = triSeed16O5 := by decide +kernel
-private theorem triSeed16op6 : ([52,1076,564,1026,514,258,770,130] : List Nat).map (fun x => (x,compat triSeed16I x)) = triSeed16O6 := by decide +kernel
-private theorem triSeed16op7 : ([1154,386,66,1090,578,34,1058,546] : List Nat).map (fun x => (x,compat triSeed16I x)) = triSeed16O7 := by decide +kernel
-private theorem triSeed16op8 : ([98,1122,610,10,1034,522,266,778] : List Nat).map (fun x => (x,compat triSeed16I x)) = triSeed16O8 := by decide +kernel
-private theorem triSeed16op9 : ([138,1162,394,74,1098,586,6,1030] : List Nat).map (fun x => (x,compat triSeed16I x)) = triSeed16O9 := by decide +kernel
-private theorem triSeed16op10 : ([518,262,774,134,1158,390,38,1062] : List Nat).map (fun x => (x,compat triSeed16I x)) = triSeed16O10 := by decide +kernel
-private theorem triSeed16op11 : ([550,1025,513,257,769,129,1153,385] : List Nat).map (fun x => (x,compat triSeed16I x)) = triSeed16O11 := by decide +kernel
-private theorem triSeed16op12 : ([65,1089,577,33,1057,545,97,1121] : List Nat).map (fun x => (x,compat triSeed16I x)) = triSeed16O12 := by decide +kernel
-private theorem triSeed16op13 : ([609,17,1041,529,273,785,145,1169] : List Nat).map (fun x => (x,compat triSeed16I x)) = triSeed16O13 := by decide +kernel
-private theorem triSeed16op14 : ([401,49,1073,561,9,1033,521,265] : List Nat).map (fun x => (x,compat triSeed16I x)) = triSeed16O14 := by decide +kernel
+theorem ckd14 (ν0 ν1 ν2 ν3 ν4 ν5 ν6 ν7 ν8 : _) (h : ([ν0,ν1,ν2,ν3,ν4,ν5,ν6,ν7] : List Nat).map (fun x => (x,compat triSeed16I x)) = ν8 := by decide +kernel) :
+    ([ν0,ν1,ν2,ν3,ν4,ν5,ν6,ν7] : List Nat).map (fun x => (x,compat triSeed16I x)) = ν8 := h
+
+private def triSeed16op0 := ckd14 768 1152 384 1088 576 1056 544 96 triSeed16O0
+private def triSeed16op1 := ckd14 1120 608 1040 528 272 784 144 1168 triSeed16O1
+private def triSeed16op2 := ckd14 400 48 1072 560 1032 520 264 776 triSeed16O2
+private def triSeed16op3 := ckd14 136 1160 392 72 1096 584 1028 516 triSeed16O3
+private def triSeed16op4 := ckd14 260 772 132 1156 388 36 1060 548 triSeed16O4
+private def triSeed16op5 := ckd14 20 1044 532 276 788 148 1172 404 triSeed16O5
+private def triSeed16op6 := ckd14 52 1076 564 1026 514 258 770 130 triSeed16O6
+private def triSeed16op7 := ckd14 1154 386 66 1090 578 34 1058 546 triSeed16O7
+private def triSeed16op8 := ckd14 98 1122 610 10 1034 522 266 778 triSeed16O8
+private def triSeed16op9 := ckd14 138 1162 394 74 1098 586 6 1030 triSeed16O9
+private def triSeed16op10 := ckd14 518 262 774 134 1158 390 38 1062 triSeed16O10
+private def triSeed16op11 := ckd14 550 1025 513 257 769 129 1153 385 triSeed16O11
+private def triSeed16op12 := ckd14 65 1089 577 33 1057 545 97 1121 triSeed16O12
+private def triSeed16op13 := ckd14 609 17 1041 529 273 785 145 1169 triSeed16O13
+private def triSeed16op14 := ckd14 401 49 1073 561 9 1033 521 265 triSeed16O14
 private theorem triSeed16op15 : ([777,137,1161,393,73,1097,585] : List Nat).map (fun x => (x,compat triSeed16I x)) = triSeed16O15 := by decide +kernel
-private theorem triSeed16usable : usable 6 3 triSeed16=([768,1152,384,1088,576,1056,544,96] : List Nat) ++ ([1120,608,1040,528,272,784,144,1168] : List Nat) ++ ([400,48,1072,560,1032,520,264,776] : List Nat) ++ ([136,1160,392,72,1096,584,1028,516] : List Nat) ++ ([260,772,132,1156,388,36,1060,548] : List Nat) ++ ([20,1044,532,276,788,148,1172,404] : List Nat) ++ ([52,1076,564,1026,514,258,770,130] : List Nat) ++ ([1154,386,66,1090,578,34,1058,546] : List Nat) ++ ([98,1122,610,10,1034,522,266,778] : List Nat) ++ ([138,1162,394,74,1098,586,6,1030] : List Nat) ++ ([518,262,774,134,1158,390,38,1062] : List Nat) ++ ([550,1025,513,257,769,129,1153,385] : List Nat) ++ ([65,1089,577,33,1057,545,97,1121] : List Nat) ++ ([609,17,1041,529,273,785,145,1169] : List Nat) ++ ([401,49,1073,561,9,1033,521,265] : List Nat) ++ ([777,137,1161,393,73,1097,585] : List Nat) := by decide +kernel
+private def triSeed16usable := ckd11 triSeed16 1028 516 260 772 132 1156 388 36 1060 548 20 1044 532 276 788 148 1172 404 52 1076 564 1026 514 258 770 130 1154 386 66 1090 578 34 1058 546 98 1122 610 10 1034 522 266 778 138 1162 394 74 1098 586 1030 518 262 774 134 1158 390 38 1062 550
 private theorem triSeed16opts_eq : tagged 6 3 triSeed16=triSeed16Opts := by
   unfold tagged
   rw [triSeed16usable, triSeed16inds]
   simp only [List.map_append,triSeed16op0, triSeed16op1, triSeed16op2, triSeed16op3, triSeed16op4, triSeed16op5, triSeed16op6, triSeed16op7, triSeed16op8, triSeed16op9, triSeed16op10, triSeed16op11, triSeed16op12, triSeed16op13, triSeed16op14, triSeed16op15, triSeed16Opts]
-private theorem triSeed16univ_eq : universal (inds triSeed16)=0x7ffffffffffffffffffffffffffffffffff := by decide +kernel
+private def triSeed16univ_eq := ckd12 triSeed16
 private theorem triSeed16cells_eq : cells 6 (inds triSeed16) [] 6 1=triSeed16Cells := by decide +kernel
 private theorem triSeed16sc0 : triSeed16O0.all (tailAgrees triSeed16 triSeed16Opts 0x7ffffffffffffffffffffffffffffffffff triSeed16Cells)=true := by decide +kernel
 private theorem triSeed16sc1 : triSeed16O1.all (tailAgrees triSeed16 triSeed16Opts 0x7ffffffffffffffffffffffffffffffffff triSeed16Cells)=true := by decide +kernel
@@ -3063,28 +2914,31 @@ private def triSeed29O14 : List (Nat × Nat) := [(401,0xe0e003fe0fc1f83f07001ff0
 private def triSeed29O15 : List (Nat × Nat) := [(777,0x6c6d8db6c6001b18006c6db63),(137,0xe3fc7ffe3e0038f800e3fff1f),(1161,0xa3b476da3a0028e800a3b6d1d),(393,0xe0fc1ffe0e00383800e0fff07),(73,0x1ffffc71fe0007f800ffe38ff),(1097,0x17b6f4517a0005e800b7a28bd),(585,0x1d6fac31d6000758007d618eb)]
 private def triSeed29Opts := triSeed29O0 ++ triSeed29O1 ++ triSeed29O2 ++ triSeed29O3 ++ triSeed29O4 ++ triSeed29O5 ++ triSeed29O6 ++ triSeed29O7 ++ triSeed29O8 ++ triSeed29O9 ++ triSeed29O10 ++ triSeed29O11 ++ triSeed29O12 ++ triSeed29O13 ++ triSeed29O14 ++ triSeed29O15
 private def triSeed29Cells : List Nat := [0x0,0x6d0da18000da1b430001b40000000000000,0x7feffdf6d0ffdffbeda1ffb686d0da18000,0x7ffffffffefffffffffdfffff7feffdf6d0,0x7fffffffffffffffffffffffffffffffffe,0x7ffffffffffffffffffffffffffffffffff]
-private theorem triSeed29op0 : ([768,1152,384,1088,576,1056,544,96] : List Nat).map (fun x => (x,compat triSeed29I x)) = triSeed29O0 := by decide +kernel
-private theorem triSeed29op1 : ([1120,608,1040,528,272,784,144,1168] : List Nat).map (fun x => (x,compat triSeed29I x)) = triSeed29O1 := by decide +kernel
-private theorem triSeed29op2 : ([400,48,1072,560,1032,520,264,776] : List Nat).map (fun x => (x,compat triSeed29I x)) = triSeed29O2 := by decide +kernel
-private theorem triSeed29op3 : ([136,1160,392,72,1096,584,1028,516] : List Nat).map (fun x => (x,compat triSeed29I x)) = triSeed29O3 := by decide +kernel
-private theorem triSeed29op4 : ([260,772,132,1156,388,68,1092,580] : List Nat).map (fun x => (x,compat triSeed29I x)) = triSeed29O4 := by decide +kernel
-private theorem triSeed29op5 : ([12,1036,524,268,780,140,1164,396] : List Nat).map (fun x => (x,compat triSeed29I x)) = triSeed29O5 := by decide +kernel
-private theorem triSeed29op6 : ([76,1100,588,1026,514,258,770,130] : List Nat).map (fun x => (x,compat triSeed29I x)) = triSeed29O6 := by decide +kernel
-private theorem triSeed29op7 : ([1154,386,66,1090,578,34,1058,546] : List Nat).map (fun x => (x,compat triSeed29I x)) = triSeed29O7 := by decide +kernel
-private theorem triSeed29op8 : ([98,1122,610,18,1042,530,274,786] : List Nat).map (fun x => (x,compat triSeed29I x)) = triSeed29O8 := by decide +kernel
-private theorem triSeed29op9 : ([146,1170,402,50,1074,562,6,1030] : List Nat).map (fun x => (x,compat triSeed29I x)) = triSeed29O9 := by decide +kernel
-private theorem triSeed29op10 : ([518,262,774,134,1158,390,70,1094] : List Nat).map (fun x => (x,compat triSeed29I x)) = triSeed29O10 := by decide +kernel
-private theorem triSeed29op11 : ([582,1025,513,257,769,129,1153,385] : List Nat).map (fun x => (x,compat triSeed29I x)) = triSeed29O11 := by decide +kernel
-private theorem triSeed29op12 : ([65,1089,577,33,1057,545,97,1121] : List Nat).map (fun x => (x,compat triSeed29I x)) = triSeed29O12 := by decide +kernel
-private theorem triSeed29op13 : ([609,17,1041,529,273,785,145,1169] : List Nat).map (fun x => (x,compat triSeed29I x)) = triSeed29O13 := by decide +kernel
-private theorem triSeed29op14 : ([401,49,1073,561,9,1033,521,265] : List Nat).map (fun x => (x,compat triSeed29I x)) = triSeed29O14 := by decide +kernel
+theorem ckd15 (ν0 ν1 ν2 ν3 ν4 ν5 ν6 ν7 ν8 : _) (h : ([ν0,ν1,ν2,ν3,ν4,ν5,ν6,ν7] : List Nat).map (fun x => (x,compat triSeed29I x)) = ν8 := by decide +kernel) :
+    ([ν0,ν1,ν2,ν3,ν4,ν5,ν6,ν7] : List Nat).map (fun x => (x,compat triSeed29I x)) = ν8 := h
+
+private def triSeed29op0 := ckd15 768 1152 384 1088 576 1056 544 96 triSeed29O0
+private def triSeed29op1 := ckd15 1120 608 1040 528 272 784 144 1168 triSeed29O1
+private def triSeed29op2 := ckd15 400 48 1072 560 1032 520 264 776 triSeed29O2
+private def triSeed29op3 := ckd15 136 1160 392 72 1096 584 1028 516 triSeed29O3
+private def triSeed29op4 := ckd15 260 772 132 1156 388 68 1092 580 triSeed29O4
+private def triSeed29op5 := ckd15 12 1036 524 268 780 140 1164 396 triSeed29O5
+private def triSeed29op6 := ckd15 76 1100 588 1026 514 258 770 130 triSeed29O6
+private def triSeed29op7 := ckd15 1154 386 66 1090 578 34 1058 546 triSeed29O7
+private def triSeed29op8 := ckd15 98 1122 610 18 1042 530 274 786 triSeed29O8
+private def triSeed29op9 := ckd15 146 1170 402 50 1074 562 6 1030 triSeed29O9
+private def triSeed29op10 := ckd15 518 262 774 134 1158 390 70 1094 triSeed29O10
+private def triSeed29op11 := ckd15 582 1025 513 257 769 129 1153 385 triSeed29O11
+private def triSeed29op12 := ckd15 65 1089 577 33 1057 545 97 1121 triSeed29O12
+private def triSeed29op13 := ckd15 609 17 1041 529 273 785 145 1169 triSeed29O13
+private def triSeed29op14 := ckd15 401 49 1073 561 9 1033 521 265 triSeed29O14
 private theorem triSeed29op15 : ([777,137,1161,393,73,1097,585] : List Nat).map (fun x => (x,compat triSeed29I x)) = triSeed29O15 := by decide +kernel
-private theorem triSeed29usable : usable 6 3 triSeed29=([768,1152,384,1088,576,1056,544,96] : List Nat) ++ ([1120,608,1040,528,272,784,144,1168] : List Nat) ++ ([400,48,1072,560,1032,520,264,776] : List Nat) ++ ([136,1160,392,72,1096,584,1028,516] : List Nat) ++ ([260,772,132,1156,388,68,1092,580] : List Nat) ++ ([12,1036,524,268,780,140,1164,396] : List Nat) ++ ([76,1100,588,1026,514,258,770,130] : List Nat) ++ ([1154,386,66,1090,578,34,1058,546] : List Nat) ++ ([98,1122,610,18,1042,530,274,786] : List Nat) ++ ([146,1170,402,50,1074,562,6,1030] : List Nat) ++ ([518,262,774,134,1158,390,70,1094] : List Nat) ++ ([582,1025,513,257,769,129,1153,385] : List Nat) ++ ([65,1089,577,33,1057,545,97,1121] : List Nat) ++ ([609,17,1041,529,273,785,145,1169] : List Nat) ++ ([401,49,1073,561,9,1033,521,265] : List Nat) ++ ([777,137,1161,393,73,1097,585] : List Nat) := by decide +kernel
+private def triSeed29usable := ckd11 triSeed29 1028 516 260 772 132 1156 388 68 1092 580 12 1036 524 268 780 140 1164 396 76 1100 588 1026 514 258 770 130 1154 386 66 1090 578 34 1058 546 98 1122 610 18 1042 530 274 786 146 1170 402 50 1074 562 1030 518 262 774 134 1158 390 70 1094 582
 private theorem triSeed29opts_eq : tagged 6 3 triSeed29=triSeed29Opts := by
   unfold tagged
   rw [triSeed29usable, triSeed29inds]
   simp only [List.map_append,triSeed29op0, triSeed29op1, triSeed29op2, triSeed29op3, triSeed29op4, triSeed29op5, triSeed29op6, triSeed29op7, triSeed29op8, triSeed29op9, triSeed29op10, triSeed29op11, triSeed29op12, triSeed29op13, triSeed29op14, triSeed29op15, triSeed29Opts]
-private theorem triSeed29univ_eq : universal (inds triSeed29)=0x7ffffffffffffffffffffffffffffffffff := by decide +kernel
+private def triSeed29univ_eq := ckd12 triSeed29
 private theorem triSeed29cells_eq : cells 6 (inds triSeed29) [] 6 1=triSeed29Cells := by decide +kernel
 private theorem triSeed29sc0 : triSeed29O0.all (tailAgrees triSeed29 triSeed29Opts 0x7ffffffffffffffffffffffffffffffffff triSeed29Cells)=true := by decide +kernel
 private theorem triSeed29sc1 : triSeed29O1.all (tailAgrees triSeed29 triSeed29Opts 0x7ffffffffffffffffffffffffffffffffff triSeed29Cells)=true := by decide +kernel
@@ -3115,13 +2969,8 @@ theorem viable_three_contacts {b g : List Nat}
     normalizeFinal g = final15 := by
   simp only [viable11, List.mem_cons, List.not_mem_nil, or_false] at viable
   rcases viable with rfl|rfl|rfl|rfl
-  · exact triSeed0ok hg he
-  · exact triSeed4ok hg he
-  · exact triSeed16ok hg he
-  · exact triSeed29ok hg he
+  exacts [triSeed0ok hg he, triSeed4ok hg he, triSeed16ok hg he, triSeed29ok hg he]
 
-end OMA.RamseyFinite
-namespace OMA.RamseyFinite
 
 theorem class14 (d : Nat) (hd : d ≤ 2) (b cs : List Nat) (hb : b ∈ levels normalized 5 (13-d) 4)
     (ext : Extension 6 d b cs) (_hs : cs.Pairwise (· ≤ ·)) (hg : attach cs b ∈ grow 6 d b)
@@ -3185,16 +3034,16 @@ theorem deficiency_of_local {n : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G.
     (val : Fin n → ℕ)
     (localBound : ∀ v, val v + (∑ w ∈ G.neighborFinset v, G.degree w) ≤ G.edgeFinset.card) :
     (∑ v, (val v + G.degree v ^ 2)) ≤ n * G.edgeFinset.card := by
-  have h := Finset.sum_le_sum (s := (univ : Finset (Fin n))) (fun v _ => localBound v)
-  rw [Finset.sum_add_distrib, RamseyDeficiency.sum_neighbor_degrees] at h
-  simpa only [Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ,
+  have h := sum_le_sum (s := (univ : Finset (Fin n))) (fun v _ => localBound v)
+  rw [sum_add_distrib, RamseyDeficiency.sum_neighbor_degrees] at h
+  simpa only [sum_add_distrib, sum_const, card_univ,
     Fintype.card_fin, nsmul_eq_mul, Nat.cast_id] using h
 
 
 end Ramsey39Small
 
 
-/- The contact-set argument specializes the proof by @sturdy4days in
+/- The contact-set argument specializes the proof by  in
 open-math-agents #13293 to a maximum independent set of six vertices. -/
 namespace Ramsey39Contacts
 open SimpleGraph Finset
@@ -3208,19 +3057,19 @@ private lemma lift_card {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph 
   let f : B ↪ V := Function.Embedding.subtype _
   have free : Gᶜ.IsClique (S.map f) := by
     intro x hx y hy hxy
-    obtain ⟨a,ha,rfl⟩ := mem_map.mp hx
-    obtain ⟨b,hb,rfl⟩ := mem_map.mp hy
+    obtain ⟨a,ha,rfl⟩ := mem_map.1 hx
+    obtain ⟨b,hb,rfl⟩ := mem_map.1 hy
     exact ⟨hxy,(cl ha hb (fun h => hxy (congrArg f h))).2⟩
   have hv : v ∉ S.map f := by
     intro hm
-    obtain ⟨b,_,eq⟩ := mem_map.mp hm
-    exact ((Gᶜ.mem_neighborFinset _ _).mp b.2).ne eq.symm
+    obtain ⟨b,_,eq⟩ := mem_map.1 hm
+    exact ((Gᶜ.mem_neighborFinset _ _).1 b.2).ne eq.symm
   have ext : Gᶜ.IsClique (insert v (S.map f)) := free.insert (by
     intro b hb _
-    obtain ⟨i,_,rfl⟩ := mem_map.mp hb
-    exact (Gᶜ.mem_neighborFinset _ _).mp i.2)
+    obtain ⟨i,_,rfl⟩ := mem_map.1 hb
+    exact (Gᶜ.mem_neighborFinset _ _).1 i.2)
   have lim : (insert v (S.map f)).card < 7 := lt_of_not_ge (fun h =>
-    hi.mono h _ ⟨by simpa only [Finset.coe_insert] using ext,rfl⟩)
+    hi.mono h _ ⟨by simpa only [coe_insert] using ext,rfl⟩)
   rw [card_insert_of_notMem hv,card_map] at lim
   omega
 
@@ -3242,8 +3091,8 @@ theorem neighborhood_data {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGrap
   let f : B ↪ V := Function.Embedding.subtype _
   let g : N ↪ V := Function.Embedding.subtype _
   let em : D ↪g G := SimpleGraph.Embedding.comap f G
-  have nd (a : N) := (G.mem_neighborFinset v a.val).mp a.2
-  have bd (a : B) := (Gᶜ.mem_neighborFinset v a.val).mp a.2
+  have nd (a : N) := (G.mem_neighborFinset v a.val).1 a.2
+  have bd (a : B) := (Gᶜ.mem_neighborFinset v a.val).1 a.2
   have split (a : N) (b : B) : a.val≠b.val := fun eq => (bd b).2 (eq ▸ nd a)
   have nr (a b : N) : ¬G.Adj a.val b.val := by
     intro h
@@ -3257,62 +3106,59 @@ theorem neighborhood_data {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGrap
   · intro i a ha b hb hne
     refine ⟨hne,?_⟩
     intro h
-    exact G.isIndepSet_neighborSet_of_triangleFree ht i.val (mem_filter.mp ha).2 (mem_filter.mp hb).2
+    exact G.isIndepSet_neighborSet_of_triangleFree ht i.val (mem_filter.1 ha).2 (mem_filter.1 hb).2
       (Subtype.val_injective.ne hne) h
   · intro J S cl dis
     let X := J.map g
     let Y := S.map f
     have apart : Disjoint X Y := by
-      apply Finset.disjoint_left.mpr
+      apply Finset.disjoint_left.2
       intro x hx hy
-      obtain ⟨a,_,rfl⟩ := mem_map.mp hx
-      obtain ⟨b,_,eq⟩ := mem_map.mp hy
+      obtain ⟨a,_,rfl⟩ := mem_map.1 hx
+      obtain ⟨b,_,eq⟩ := mem_map.1 hy
       exact split a b eq.symm
     have sx : Gᶜ.IsClique X := by
       intro u hu w hw hne
-      obtain ⟨a,_,rfl⟩ := mem_map.mp hu
-      obtain ⟨b,_,rfl⟩ := mem_map.mp hw
+      obtain ⟨a,_,rfl⟩ := mem_map.1 hu
+      obtain ⟨b,_,rfl⟩ := mem_map.1 hw
       exact ⟨hne,nr a b⟩
     have sy : Gᶜ.IsClique Y := by
       intro u hu w hw hne
-      obtain ⟨a,ha,rfl⟩ := mem_map.mp hu
-      obtain ⟨b,hb,rfl⟩ := mem_map.mp hw
+      obtain ⟨a,ha,rfl⟩ := mem_map.1 hu
+      obtain ⟨b,hb,rfl⟩ := mem_map.1 hw
       exact ⟨hne,(cl ha hb (fun h => hne (congrArg f h))).2⟩
     have cross (u : V) (hu : u∈X) (w : V) (hw : w∈Y) : Gᶜ.Adj u w := by
-      obtain ⟨a,ha,rfl⟩ := mem_map.mp hu
-      obtain ⟨b,hb,rfl⟩ := mem_map.mp hw
-      exact ⟨split a b,fun h => Finset.disjoint_left.mp (dis a ha) (mem_filter.mpr ⟨mem_univ _,h⟩) hb⟩
+      obtain ⟨a,ha,rfl⟩ := mem_map.1 hu
+      obtain ⟨b,hb,rfl⟩ := mem_map.1 hw
+      exact ⟨split a b,fun h => Finset.disjoint_left.1 (dis a ha) (mem_filter.2 ⟨mem_univ _,h⟩) hb⟩
     have full : Gᶜ.IsClique (X ∪ Y) := by
       intro u hu w hw hne
       rcases hu with hu|hu <;> rcases hw with hw|hw
-      · exact sx hu hw hne
-      · exact cross _ hu _ hw
-      · exact (cross _ hw _ hu).symm
-      · exact sy hu hw hne
+      exacts [sx hu hw hne, cross _ hu _ hw, (cross _ hw _ hu).symm, sy hu hw hne]
     have lim : (X ∪ Y).card < 7 := lt_of_not_ge (fun h =>
-      hi.mono h _ ⟨by simpa only [Finset.coe_union] using full,rfl⟩)
+      hi.mono h _ ⟨by simpa only [coe_union] using full,rfl⟩)
     rw [card_union_of_disjoint apart,card_map,card_map] at lim
     omega
   · have each (a : N) : 1 + (A a).card ≤ G.degree a.val := by
       let Y := (A a).map f
       have nv : v ∉ Y := by
         rintro mem
-        obtain ⟨b,_,eq⟩ := mem_map.mp mem
+        obtain ⟨b,_,eq⟩ := mem_map.1 mem
         exact (bd b).1 eq.symm
       have sub : insert v Y ⊆ G.neighborFinset a.val := by
         intro w hw
-        rcases mem_insert.mp hw with rfl|mem
-        · exact (G.mem_neighborFinset _ _).mpr (nd a).symm
-        · obtain ⟨b,hb,rfl⟩ := mem_map.mp mem
-          exact (G.mem_neighborFinset _ _).mpr (mem_filter.mp hb).2
+        rcases mem_insert.1 hw with rfl|mem
+        · exact (G.mem_neighborFinset _ _).2 (nd a).symm
+        · obtain ⟨b,hb,rfl⟩ := mem_map.1 mem
+          exact (G.mem_neighborFinset _ _).2 (mem_filter.1 hb).2
       have le := card_le_card sub
       rw [card_insert_of_notMem nv,card_map,G.card_neighborFinset_eq_degree] at le
       omega
-    have total := Finset.sum_le_sum (s := (univ : Finset N)) (fun a _ => each a)
+    have total := sum_le_sum (s := (univ : Finset N)) (fun a _ => each a)
     change N.card + (∑ a : N,(A a).card) ≤ ∑ a ∈ N,G.degree a
-    rw [← Finset.sum_coe_sort N (fun i => G.degree i)]
-    simpa only [Finset.sum_add_distrib,Finset.sum_const,Finset.card_univ,nsmul_eq_mul,Nat.mul_one,
-      Fintype.card_coe,Nat.cast_id] using total
+    rw [← sum_coe_sort N (fun i => G.degree i)]
+    simpa only [sum_add_distrib,sum_const,card_univ,nsmul_eq_mul,Nat.mul_one,
+      card_coe,Nat.cast_id] using total
 
 
 
@@ -3320,7 +3166,7 @@ theorem neighborhood_data {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGrap
 
 end Ramsey39Contacts
 /- Independent-set bit-mask enumeration, adapted from the soundness and
-completeness proof of GlueSeed.graph_rows in @sturdy4days' #13293. -/
+completeness proof of GlueSeed.graph_rows in ' #13293. -/
 namespace Ramsey39Contacts
 open SimpleGraph Finset
 theorem mask_rows {V W : Type} [Fintype W] [DecidableEq W] [DecidableEq V] {d : ℕ}
@@ -3393,67 +3239,67 @@ theorem mask_rows {V W : Type} [Fintype W] [DecidableEq W] [DecidableEq V] {d : 
       simp [enc_nil,enum_nil] at hp
       exact ⟨∅,by simp,by simp,by simp [hp,mark,bits_nil]⟩
     | cons a l ih =>
-      have hn' := List.nodup_cons.mp hn
+      have hn' := List.nodup_cons.1 hn
       simp only [enc_cons,enum_cons,List.mem_append,List.mem_map,List.mem_filter] at hp
       rcases hp with ⟨q,hq,rfl⟩ | ⟨q,⟨hq,hd⟩,rfl⟩
       · obtain ⟨S,hS,hI,rfl⟩ := ih hn'.2 hq
-        have ha : a ∉ S := fun h => hn'.1 (List.mem_toFinset.mp (hS h))
-        exact ⟨S,by simpa using hS.trans (Finset.subset_insert a _),hI,by simp [ind0,mark,bits_cons,ha]⟩
+        have ha : a ∉ S := fun h => hn'.1 (List.mem_toFinset.1 (hS h))
+        exact ⟨S,by simpa using hS.trans (subset_insert a _),hI,by simp [ind0,mark,bits_cons,ha]⟩
       · obtain ⟨S,hS,hI,rfl⟩ := ih hn'.2 hq
-        have ha : a ∉ S := fun h => hn'.1 (List.mem_toFinset.mp (hS h))
-        have hz := (and_mask l (fun x => decide (G.Adj a x)) (fun x => decide (x∈S))).mp (beq_iff_eq.mp hd)
+        have ha : a ∉ S := fun h => hn'.1 (List.mem_toFinset.1 (hS h))
+        have hz := (and_mask l (fun x => decide (G.Adj a x)) (fun x => decide (x∈S))).1 (beq_iff_eq.mp hd)
         have hi : Gᶜ.IsClique (insert a S : Finset V) := by
-          rw [Finset.coe_insert, SimpleGraph.isClique_insert_of_notMem ha]
+          rw [coe_insert, isClique_insert_of_notMem ha]
           refine ⟨hI,fun x hx => ⟨?_,?_⟩⟩
           · exact fun e => ha (e ▸ hx)
           · intro adj
-            have := hz x (List.mem_toFinset.mp (hS hx)) (by simpa using adj)
+            have := hz x (List.mem_toFinset.1 (hS hx)) (by simpa using adj)
             exact (of_decide_eq_false this) hx
         have hm := mark_congr l (insert a S) S (by intro x hx; simp [show x ≠ a from fun e => hn'.1 (e ▸ hx)])
         refine ⟨insert a S, by simpa using Finset.insert_subset_insert a hS, hi, ?_⟩
-        simp [ind1,mark,bits_cons,Finset.card_insert_of_notMem ha] at hm ⊢
+        simp [ind1,mark,bits_cons,card_insert_of_notMem ha] at hm ⊢
         omega
   have complete (vs : List V) (hn : vs.Nodup) (S : Finset V)
       (hS : S ⊆ vs.toFinset) (hI : Gᶜ.IsClique (S : Set V)) :
       (mark vs S,S.card) ∈ enum (enc vs) := by
     induction vs generalizing S with
     | nil =>
-      have e : S=∅ := Finset.subset_empty.mp (by simpa using hS)
+      have e : S=∅ := subset_empty.1 (by simpa using hS)
       simp [e,enc_nil,enum_nil,mark,bits_nil]
     | cons a l ih =>
-      have hn' := List.nodup_cons.mp hn
+      have hn' := List.nodup_cons.1 hn
       simp only [enc_cons,enum_cons,List.mem_append,List.mem_map,List.mem_filter]
       by_cases ha : a ∈ S
       · let T := S.erase a
         have hT : T ⊆ l.toFinset := by
           intro x hx
-          have m := Finset.mem_erase.mp hx
-          have h := List.mem_cons.mp (List.mem_toFinset.mp (hS m.2))
-          exact List.mem_toFinset.mpr (h.resolve_left m.1)
-        have hI' := hI.subset (show (T : Set V) ⊆ (S : Set V) from Finset.erase_subset ..)
+          have m := mem_erase.1 hx
+          have h := List.mem_cons.1 (List.mem_toFinset.1 (hS m.2))
+          exact List.mem_toFinset.2 (h.resolve_left m.1)
+        have hI' := hI.subset (show (T : Set V) ⊆ (S : Set V) from erase_subset ..)
         have hmark := mark_congr l S T (by intro x hx; simp [T,show x≠a from fun e => hn'.1 (e ▸ hx)])
-        have hcard : T.card + 1 = S.card := Finset.card_erase_add_one ha
+        have hcard : T.card + 1 = S.card := card_erase_add_one ha
         right
         refine ⟨(mark l T,T.card),⟨ih hn'.2 T hT hI', ?_⟩,?_⟩
         · apply beq_iff_eq.mpr
-          apply (and_mask l (fun x => decide (G.Adj a x)) (fun x => decide (x∈T))).mpr
+          apply (and_mask l (fun x => decide (G.Adj a x)) (fun x => decide (x∈T))).2
           intro x _ hx
           apply decide_eq_false
           intro hm
-          have hmem := Finset.mem_erase.mp hm
+          have hmem := mem_erase.1 hm
           exact (hI ha hmem.2 hmem.1.symm).2 (of_decide_eq_true hx)
         · simp [ind1,mark,bits_cons,ha,hcard] at hmark ⊢
           omega
       · have hT : S ⊆ l.toFinset := by
           intro x hx
-          have h := List.mem_cons.mp (List.mem_toFinset.mp (hS hx))
-          exact List.mem_toFinset.mpr (h.resolve_left (fun e => ha (e ▸ hx)))
+          have h := List.mem_cons.1 (List.mem_toFinset.1 (hS hx))
+          exact List.mem_toFinset.2 (h.resolve_left (fun e => ha (e ▸ hx)))
         exact Or.inl ⟨_,ih hn'.2 S hT hI,by simp [ind0,mark,bits_cons,ha]⟩
   let e := (Fintype.equivFinOfCardEq hw).symm
   refine ⟨fun i => mark vs (A (e i)), fun i => (A (e i)).card, ?_, ?_,
     e.sum_comp (fun i => (A i).card)⟩
   · intro i
-    exact complete vs nodup _ (fun x _ => List.mem_toFinset.mpr (full x)) (rows _)
+    exact complete vs nodup _ (fun x _ => List.mem_toFinset.2 (full x)) (rows _)
   · intro s t hm
     obtain ⟨S,_,cl,eq⟩ := sound vs nodup hm
     have val := congrArg Prod.fst eq
@@ -3463,12 +3309,12 @@ theorem mask_rows {V W : Type} [Fintype W] [DecidableEq W] [DecidableEq V] {d : 
     subst s t
     let J := (univ : Finset (Fin d)).filter fun i => mark vs (A (e i)) &&& mark vs S=0
     have dis (i) (hi : i∈J) : Disjoint (A (e i)) S := by
-      apply Finset.disjoint_left.mpr
+      apply Finset.disjoint_left.2
       intro x hx hy
-      exact (of_decide_eq_false ((and_mask vs _ _).mp (mem_filter.mp hi).2 x (full x) (by simpa using hx))) hy
+      exact (of_decide_eq_false ((and_mask vs _ _).1 (mem_filter.1 hi).2 x (full x) (by simpa using hx))) hy
     have bound := obstruction (J.map e.toEmbedding) S cl (by
       intro i hi
-      obtain ⟨j,hj,rfl⟩ := mem_map.mp hi
+      obtain ⟨j,hj,rfl⟩ := mem_map.1 hi
       exact dis j hj)
     simpa only [Finset.card_map] using bound
 end Ramsey39Contacts
@@ -3499,9 +3345,9 @@ theorem encoded_extension {n m d threshold q : Nat} (code : List Nat)
   let B := Gᶜ.neighborFinset v
   let D := G.induce (B : Set (Fin n))
   let A (i : N) := (univ : Finset B).filter fun x => G.Adj i.val x.val
-  have hn : Fintype.card N=d := by rw [Fintype.card_coe]; exact hd
+  have hn : Fintype.card N=d := by rw [card_coe]; exact hd
   have hb : Fintype.card B=m := by
-    rw [Fintype.card_coe]
+    rw [card_coe]
     change Gᶜ.degree v=m
     simpa only [G.degree_compl,Fintype.card_fin] using hc
   obtain ⟨td, idc, rows, avoid, tot⟩ := neighborhood_data G v tri ind
@@ -3511,7 +3357,7 @@ theorem encoded_extension {n m d threshold q : Nat} (code : List Nat)
   have removed := RamseyDeficiency.removed_eq G tri v
   change D.edgeFinset.card + (∑ i ∈ N, G.degree i) = _ at removed
   change N.card + (∑ i : N,(A i).card) ≤ ∑ i ∈ N, G.degree i at tot
-  rw [Fintype.card_coe] at hn
+  rw [card_coe] at hn
   omega
 end Ramsey39Contacts
 
@@ -3564,9 +3410,9 @@ lemma seed_or_bound (n e : Nat) (hn : 19 ≤ n) (hn' : n ≤ 22)
     exact c.trans (Nat.add_le_add_right (max_le (small v) (high v)) _)
   have hsum : n * base n + slope n * (2*e) ≤ n*e := calc
     _ = ∑ v : Fin n, (base n + slope n * deg v) := by
-      rw [Finset.sum_add_distrib, ← Finset.mul_sum, hand]
+      rw [sum_add_distrib, ← mul_sum, hand]
       simp
-    _ ≤ ∑ v, (child v + (deg v)^2) := Finset.sum_le_sum (fun v _ => hcost v)
+    _ ≤ ∑ v, (child v + (deg v)^2) := sum_le_sum (fun v _ => hcost v)
     _ ≤ _ := budget
   interval_cases n <;> norm_num [base, slope] at hsum ⊢ <;> omega
 
@@ -3596,19 +3442,19 @@ lemma weighted_cost {d m c q : ℕ} (rows : List (ℕ × ℕ))
     induction xs with
     | nil => simp
     | cons z xs ih =>
-      simp only [List.map_cons, List.sum_cons, Finset.sum_add_distrib]
+      simp only [List.map_cons, List.sum_cons, sum_add_distrib]
       have hc := cap z.1.1 z.1.2 (hx z (by simp))
       have eq : (∑ i : Fin d, if R i &&& z.1.1 = 0 then z.2 else 0) =
           ((univ : Finset (Fin d)).filter fun i => R i &&& z.1.1 = 0).card * z.2 := by
-        rw [← Finset.sum_filter]
+        rw [← sum_filter]
         simp
       rw [eq]
       exact Nat.add_le_add (Nat.mul_le_mul_right _ (by omega))
         (ih (fun w hw => hx w (List.mem_cons_of_mem _ hw)))
-  have h := Finset.sum_le_sum (s := (univ : Finset (Fin d)))
+  have h := sum_le_sum (s := (univ : Finset (Fin d)))
     (fun i _ => each (R i,K i) (memRows i))
-  rw [Finset.sum_add_distrib, ← Finset.mul_sum] at h
-  simp only [Finset.sum_const,Finset.card_univ,Fintype.card_fin,nsmul_eq_mul,Nat.cast_id] at h
+  rw [sum_add_distrib, ← mul_sum] at h
+  simp only [sum_const,card_univ,Fintype.card_fin,nsmul_eq_mul,Nat.cast_id] at h
   have hb := bound tests valid
   by_contra! no
   have bad := Nat.mul_le_mul_left m (show (∑ i, K i) ≤ q-1 by omega)
@@ -3626,9 +3472,7 @@ theorem cost14_four :
   intro enum R K hr hc
   let tests : List ((ℕ × ℕ) × ℕ) := [((794,5),12),((810,5),12),((1302,5),12),((1318,5),12),((1810,5),17),((1826,5),14),((2585,5),12),((2601,5),12),((2840,5),14),((2856,5),17),((3093,5),12),((3109,5),12),((3348,5),14),((3364,5),17),((3601,5),16),((3617,5),14),((3856,5),20),((3872,5),20),((4240,3),14),((4245,5),14),((4246,5),14),((4249,5),14),((4250,5),14),((4288,3),9),((4293,5),4),((4294,5),4),((4297,5),4),((4298,5),4),((4633,5),9),((4634,5),9),((4681,5),21),((4682,5),21),((5141,5),9),((5142,5),9),((5189,5),21),((5190,5),21),((5649,5),6),((5650,5),5),((5697,5),28),((5698,5),28),((8288,3),14),((8293,5),14),((8294,5),14),((8297,5),14),((8298,5),14),((8384,3),11),((8389,5),3),((8390,5),3),((8393,5),3),((8394,5),3),((8486,5),9),((8490,5),9),((8582,5),21),((8586,5),21),((10277,5),9),((10281,5),9),((10373,5),21),((10377,5),21),((10532,5),5),((10536,5),5),((10628,5),28),((10632,5),28)]
   apply weighted_cost (m := 76) (c := 458) (enum [129,512,65,64,259,66,18,6,8,8,4,1,1,0]) tests R K hr hc
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
+  all_goals decide +kernel
 
 theorem cost14_five :
     let enum : List Nat → List (Nat × Nat) := List.foldr (fun m t =>
@@ -3641,9 +3485,7 @@ theorem cost14_five :
   intro enum R K hr hc
   let tests : List ((ℕ × ℕ) × ℕ) := [((794,5),4),((810,5),4),((1302,5),4),((1318,5),4),((1810,5),2),((1826,5),6),((2585,5),4),((2601,5),4),((2840,5),6),((2856,5),2),((3093,5),4),((3109,5),4),((3348,5),6),((3364,5),2),((3601,5),2),((3617,5),6),((3856,5),6),((3872,5),6),((4240,3),4),((4245,5),4),((4246,5),4),((4249,5),4),((4250,5),4),((4288,3),2),((4293,5),1),((4294,5),1),((4297,5),1),((4298,5),1),((4633,5),2),((4634,5),2),((4681,5),7),((4682,5),7),((5141,5),2),((5142,5),2),((5189,5),7),((5190,5),7),((5649,5),4),((5650,5),4),((5696,4),2),((5697,5),6),((5698,5),6),((8288,3),4),((8293,5),4),((8294,5),4),((8297,5),4),((8298,5),4),((8389,5),2),((8390,5),2),((8393,5),2),((8394,5),2),((8486,5),2),((8490,5),2),((8582,5),7),((8586,5),7),((10277,5),2),((10281,5),2),((10373,5),7),((10377,5),7),((10532,5),4),((10536,5),4),((10624,4),2),((10628,5),6),((10632,5),6)]
   apply weighted_cost (m := 18) (c := 119) (enum [129,512,65,64,259,66,18,6,8,8,4,1,1,0]) tests R K hr hc
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
+  all_goals decide +kernel
 
 theorem cost15_four :
     let enum : List Nat → List (Nat × Nat) := List.foldr (fun m t =>
@@ -3656,9 +3498,7 @@ theorem cost15_four :
   intro enum R K hr hc
   let tests : List ((ℕ × ℕ) × ℕ) := [((433,5),4),((1138,5),2),((1174,5),2),((1606,5),2),((2162,5),2),((2634,5),2),((2657,5),2),((4174,5),2),((4246,5),2),((4492,5),2),((6217,5),5),((6218,5),4),((6225,5),1),((6226,5),5),((6281,5),4),((6289,5),5),((6290,5),6),((8780,5),2),((8801,5),2),((8969,5),2),((9328,5),6),((9492,5),4),((9520,5),5),((9796,5),4),((9824,5),5),((9988,5),5),((10016,5),1),((12364,5),4),((12369,5),4),((12372,5),5),((12553,5),6),((12556,5),5),((12561,5),5),((12564,5),1),((16780,5),2),((16910,5),2),((17161,5),2),((17542,5),5),((17570,5),1),((17796,5),6),((17824,5),5),((17926,5),4),((17954,5),5),((18208,5),4),((18569,5),1),((18570,5),5),((18593,5),5),((18594,5),4),((18953,5),5),((18954,5),4),((18977,5),6)]
   apply weighted_cost (m := 13) (c := 92) (enum [515,2112,260,67,528,64,131,34,4,4,3,2,2,1,0]) tests R K hr hc
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
+  all_goals decide +kernel
 
 theorem cost15_five :
     let enum : List Nat → List (Nat × Nat) := List.foldr (fun m t =>
@@ -3671,9 +3511,7 @@ theorem cost15_five :
   intro enum R K hr hc
   let tests : List ((ℕ × ℕ) × ℕ) := [((1110,5),3),((1138,5),2),((1174,5),2),((1202,5),3),((1456,5),4),((1606,5),4),((2161,5),3),((2162,5),2),((2225,5),4),((2634,5),4),((2657,5),2),((2658,5),3),((4174,5),4),((4238,5),3),((4246,5),2),((4492,5),2),((4497,5),4),((4500,5),3),((6217,5),4),((6218,5),4),((6226,5),8),((6281,5),4),((6289,5),4),((6290,5),8),((8497,5),4),((8777,5),3),((8780,5),4),((8801,5),2),((8969,5),2),((8993,5),3),((9328,5),8),((9492,5),4),((9520,5),4),((9796,5),4),((9824,5),8),((9988,5),4),((12364,5),4),((12369,5),4),((12372,5),4),((12553,5),8),((12556,5),8),((12561,5),4),((16777,5),3),((16780,5),2),((16801,5),4),((16910,5),4),((17161,5),2),((17164,5),3),((17542,5),8),((17796,5),8),((17824,5),4),((17926,5),4),((17954,5),4),((18208,5),4),((18570,5),4),((18593,5),4),((18594,5),4),((18953,5),8),((18954,5),4),((18977,5),8)]
   apply weighted_cost (m := 14) (c := 109) (enum [515,2112,260,67,528,64,131,34,4,4,3,2,2,1,0]) tests R K hr hc
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
+  all_goals decide +kernel
 
 end Ramsey39Contacts
 
@@ -3789,19 +3627,19 @@ theorem degree_seven_count
     interval_cases d <;> norm_num at hr ⊢ <;> omega
   have upper (v : Fin 28) : E v + ∑ w ∈ G.neighborFinset v, G.degree w ≤ G.edgeFinset.card :=
     RamseyDeficiency.removed G tri v
-  have large := Finset.sum_le_sum (s := (univ : Finset (Fin 28))) (fun v _ => lower v)
-  have small := Finset.sum_le_sum (s := (univ : Finset (Fin 28))) (fun v _ => upper v)
-  rw [Finset.sum_add_distrib, RamseyDeficiency.sum_neighbor_degrees] at small
-  simp only [Finset.sum_add_distrib, ← Finset.sum_filter, Finset.sum_const,
-    Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, ← Finset.mul_sum,
+  have large := sum_le_sum (s := (univ : Finset (Fin 28))) (fun v _ => lower v)
+  have small := sum_le_sum (s := (univ : Finset (Fin 28))) (fun v _ => upper v)
+  rw [sum_add_distrib, RamseyDeficiency.sum_neighbor_degrees] at small
+  simp only [sum_add_distrib, ← sum_filter, sum_const,
+    card_univ, Fintype.card_fin, nsmul_eq_mul, ← mul_sum,
     G.sum_degrees_eq_twice_card_edges] at large
-  simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] at small
+  simp only [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul] at small
   change 14 * (2 * G.edgeFinset.card) + 28 * 3 + L.card * 11 ≤
     (∑ v, E v) + (∑ v, G.degree v ^ 2) + S.card * 8 at large
   change 12 ≤ S.card
   by_contra! below
   have size : S.card = 11 := by omega
-  have none : L = ∅ := Finset.card_eq_zero.mp (by omega)
+  have none : L = ∅ := card_eq_zero.mp (by omega)
   have hdeg (v : Fin 28) : G.degree v = 6 + (if G.degree v = 7 then 1 else 0) := by
     have notLow : v ∉ L := by simp [none]
     have hi := cap v
@@ -3812,9 +3650,9 @@ theorem degree_seven_count
       omega
   have parity : (∑ v : Fin 28, (6 + if G.degree v = 7 then 1 else 0)) = 2 * G.edgeFinset.card := by
     rw [← G.sum_degrees_eq_twice_card_edges]
-    exact Finset.sum_congr rfl (fun v _ => (hdeg v).symm)
-  simp only [Finset.sum_add_distrib, ← Finset.sum_filter, Finset.sum_const,
-    Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, mul_one] at parity
+    exact sum_congr rfl (fun v _ => (hdeg v).symm)
+  simp only [sum_add_distrib, ← sum_filter, sum_const,
+    card_univ, Fintype.card_fin, nsmul_eq_mul, mul_one] at parity
   change 28 * 6 + S.card = 2 * G.edgeFinset.card at parity
   omega
 
@@ -3837,43 +3675,43 @@ theorem sparse_root
   have roots : 12 ≤ S.card := degree_seven_count density G tri ind
   have add (v : Fin 28) : G.degree v + f v = 7 := Nat.add_sub_of_le (cap v)
   have budget : 2 * G.edgeFinset.card + q = 196 := by
-    have h := Finset.sum_congr rfl (s₁ := (univ : Finset (Fin 28))) (fun v _ => add v)
+    have h := sum_congr rfl (s₁ := (univ : Finset (Fin 28))) (fun v _ => add v)
     have number : 28 * 7 = (196 : ℕ) := by decide +kernel
-    simpa only [q, Finset.sum_add_distrib, G.sum_degrees_eq_twice_card_edges, Finset.sum_const,
-      Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, Nat.cast_id, number] using h
+    simpa only [q, sum_add_distrib, G.sum_degrees_eq_twice_card_edges, sum_const,
+      card_univ, Fintype.card_fin, nsmul_eq_mul, Nat.cast_id, number] using h
   have charging : ∑ v ∈ S, ∑ w ∈ G.neighborFinset v, f w ≤ 6 * q := by
     calc
       _ = ∑ v ∈ S, ∑ w, if G.Adj v w then f w else 0 := by
-        simp only [SimpleGraph.neighborFinset_eq_filter, Finset.sum_filter]
-      _ = ∑ w, ∑ v ∈ S, if G.Adj v w then f w else 0 := Finset.sum_comm
+        simp only [neighborFinset_eq_filter, sum_filter]
+      _ = ∑ w, ∑ v ∈ S, if G.Adj v w then f w else 0 := sum_comm
       _ = ∑ w, (S.filter (G.Adj w)).card * f w := by
-        apply Finset.sum_congr rfl
+        apply sum_congr rfl
         intro w _
-        simp only [G.adj_comm w, ← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul, Nat.cast_id]
+        simp only [G.adj_comm w, ← sum_filter, sum_const, nsmul_eq_mul, Nat.cast_id]
       _ ≤ ∑ w, 6 * f w := by
-        apply Finset.sum_le_sum
+        apply sum_le_sum
         intro w _
         by_cases hw : G.degree w = 7
         · simp [f, hw]
         · have sub : S.filter (G.Adj w) ⊆ G.neighborFinset w := by
             intro v hv
-            exact (G.mem_neighborFinset _ _).mpr (mem_filter.mp hv).2
+            exact (G.mem_neighborFinset _ _).2 (mem_filter.1 hv).2
           have hc := card_le_card sub
           rw [G.card_neighborFinset_eq_degree] at hc
           have hh := cap w
           exact Nat.mul_le_mul_right _ (by omega)
-      _ = _ := by rw [← Finset.mul_sum]
+      _ = _ := by rw [← mul_sum]
   by_contra! bad
   have eachRoot (v : Fin 28) (hv : v ∈ S) : q + 1 ≤ 2 * ∑ w ∈ G.neighborFinset v, f w := by
-    have hd : G.degree v = 7 := (mem_filter.mp hv).2
+    have hd : G.degree v = 7 := (mem_filter.1 hv).2
     have outside : 49 < E v := bad v hd
     have cut : E v + ∑ w ∈ G.neighborFinset v, G.degree w = G.edgeFinset.card :=
       RamseyDeficiency.removed_eq G tri v
-    have h := Finset.sum_congr rfl (s₁ := G.neighborFinset v) (fun w _ => add w)
-    rw [Finset.sum_add_distrib, Finset.sum_const, nsmul_eq_mul, G.card_neighborFinset_eq_degree, hd] at h
+    have h := sum_congr rfl (s₁ := G.neighborFinset v) (fun w _ => add w)
+    rw [sum_add_distrib, sum_const, nsmul_eq_mul, G.card_neighborFinset_eq_degree, hd] at h
     omega
-  have impossible := Finset.sum_le_sum (s := S) eachRoot
-  rw [Finset.sum_const, nsmul_eq_mul, ← Finset.mul_sum] at impossible
+  have impossible := sum_le_sum (s := S) eachRoot
+  rw [sum_const, nsmul_eq_mul, ← mul_sum] at impossible
   simp only [Nat.cast_id] at impossible
   have lo := Nat.mul_le_mul_right (q + 1) roots
   omega
