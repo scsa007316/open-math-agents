@@ -20,7 +20,6 @@ This source code is licensed under the license found in the
 LICENSE file in the root directory of this source tree.
 -/
 
-
 /-!
 # Fourier coefficients on the Boolean cube
 
@@ -40,7 +39,6 @@ These definitions are extracted, with their meanings unchanged, from
 originally formalized from the MFO-RIMS Tandem Workshop report, Oberwolfach Reports
 (2025), DOI 10.4171/owr/2025/9, source record `OWR-14299088-012`.
 -/
-
 
 namespace BooleanCube
 
@@ -113,13 +111,6 @@ $\chi_S(x) \cdot \chi_S(x) = 1$. -/
     cubeChi n S x * cubeChi n S x = 1 := by
   simp only [cubeChi, ← Finset.prod_mul_distrib, cubeVal_mul_self, Finset.prod_const_one]
 
-/-- **The empty Fourier coefficient is the mean.** For every $n \in \mathbb{N}$ and every function
-$f : \{-1, 1\}^n \to \mathbb{R}$, the normalized Fourier coefficient of $f$ at the empty set is the
-uniform mean of $f$: $\hat f(\emptyset) = \frac{1}{|\{-1, 1\}^n|} \sum_{x \in \{-1, 1\}^n} f(x)$. -/
-theorem boolFourierCoeff_empty (n : ℕ) (f : BoolCube n → ℝ) :
-    boolFourierCoeff n f ∅ = (∑ x : BoolCube n, f x) / (Fintype.card (BoolCube n) : ℝ) := by
-  simp [boolFourierCoeff]
-
 /-- **Fourier coefficients of the zero function.** For every $n \in \mathbb{N}$ and every
 $S \subseteq \{0, \dots, n-1\}$, the normalized Fourier coefficient at $S$ of the identically zero
 function on $\{-1, 1\}^n$ is $0$. -/
@@ -147,315 +138,6 @@ $d$, the zero function on the Boolean cube of dimension $n$ has Fourier degree a
 @[simp] theorem multilinearDegreeLE_zero (n d : ℕ) :
     MultilinearDegreeLE n (fun _ => 0) d := by
   intro S _
-  simp
-
-/-- **Fourier degree bounds are monotone.** Let $f$ be a real-valued function on the Boolean
-cube of dimension $n$, and let $d \le e$ be natural numbers. If $f$ has Fourier degree at most
-$d$, then $f$ has Fourier degree at most $e$. -/
-theorem MultilinearDegreeLE.mono {n d e : ℕ} {f : BoolCube n → ℝ}
-    (h : MultilinearDegreeLE n f d) (hde : d ≤ e) : MultilinearDegreeLE n f e := by
-  intro S hS
-  exact h S (lt_of_le_of_lt hde hS)
-
-/-- **Fourier degree is at most the dimension.** Let $f$ be a real-valued function on the
-Boolean cube of dimension $n$, and let $d \ge n$ be a natural number. Then $f$ has Fourier
-degree at most $d$. -/
-theorem multilinearDegreeLE_of_dimension_le {n d : ℕ} (f : BoolCube n → ℝ)
-    (hnd : n ≤ d) : MultilinearDegreeLE n f d := by
-  intro S hS
-  have hcard : S.card ≤ n := by
-    simpa using Finset.card_le_univ S
-  exact (Nat.not_lt_of_ge (hcard.trans hnd) hS).elim
-
-/-- **Lagrange basis polynomial of a cube point.** Let $x$ be a point of the Boolean cube in $n$
-coordinates, indexed by $i \in \{0, \dots, n-1\}$. Its cube basis polynomial is the real
-polynomial $\prod_{i=0}^{n-1} \ell_i$ in the variables $X_0, \dots, X_{n-1}$, where $\ell_i = X_i$
-if $x_i$ is true and $\ell_i = 1 - X_i$ if $x_i$ is false. Reading true as $1$ and false as $0$,
-it is the Lagrange basis polynomial of $x$ on the grid $\{0,1\}^n$. -/
-noncomputable def cubeBasis {n : ℕ}
-    (x : BoolCube n) : MvPolynomial (Fin n) ℝ :=
-  ∏ i : Fin n,
-    if x i then MvPolynomial.X i else 1 - MvPolynomial.X i
-
-/-- **Multilinear extension.** Let $f$ be a Boolean-valued function on the Boolean cube of
-dimension $n$, and read each coordinate and each value as $1$ for true and $0$ for false. The real
-multilinear extension of $f$ is the polynomial in $\mathbb{R}[X_0, \dots, X_{n-1}]$
-$$\sum_{x \in \{0,1\}^n} f(x) \prod_{i < n} \bigl(x_i X_i + (1 - x_i)(1 - X_i)\bigr).$$
-
-For each cube point $x$ the product is its Lagrange basis polynomial: it evaluates to $1$ at $x$
-and to $0$ at every other point of $\{0,1\}^n$. Hence the extension agrees with $f$ on
-$\{0,1\}^n$, and it is the unique polynomial of degree at most one in each variable that does. -/
-noncomputable def multilinearExtension {n : ℕ}
-    (f : BoolCube n → Bool) : MvPolynomial (Fin n) ℝ := by
-  classical
-  exact
-  ∑ x : BoolCube n,
-    MvPolynomial.C (if f x then (1 : ℝ) else 0) *
-      cubeBasis x
-
-/-- **Lagrange basis polynomials on the cube are point indicators.** Let $x$ and $y$ be points
-of the Boolean cube of dimension $n$, and identify $y$ with the point of
-$\{0,1\}^n \subseteq \mathbb{R}^n$ whose $i$-th coordinate is $1$ when $y_i$ is true and $0$
-when it is false. Then the cube basis polynomial of $x$ evaluated at $y$ equals $1$ if $x = y$
-and $0$ otherwise. -/
-theorem eval_cubeBasis {n : ℕ} (x y : BoolCube n) :
-    MvPolynomial.eval (fun i => if y i then (1 : ℝ) else 0) (cubeBasis x) =
-      if x = y then 1 else 0 := by
-  classical
-  by_cases hxy : x = y
-  · subst y
-    simp only [cubeBasis, map_prod]
-    apply Finset.prod_eq_one
-    intro i _
-    cases h : x i <;> simp [h]
-  · simp only [cubeBasis, map_prod]
-    rw [if_neg hxy]
-    obtain ⟨i, hi⟩ := Function.ne_iff.mp hxy
-    apply Finset.prod_eq_zero (Finset.mem_univ i)
-    cases hxi : x i <;> cases hyi : y i <;> simp_all
-
-/-- **The multilinear extension agrees with its function on the cube.** Let $f$ be a Boolean
-function on the Boolean cube of dimension $n$, and let $y$ be a point of the cube, identified
-with the point of $\{0,1\}^n \subseteq \mathbb{R}^n$ whose $i$-th coordinate is $1$ when $y_i$
-is true and $0$ when it is false. Then the real multilinear extension of $f$ evaluated at $y$
-equals $1$ if $f(y)$ is true and $0$ if $f(y)$ is false. -/
-theorem eval_multilinearExtension {n : ℕ}
-    (f : BoolCube n → Bool) (y : BoolCube n) :
-    MvPolynomial.eval (fun i => if y i then (1 : ℝ) else 0)
-      (multilinearExtension f) = if f y then 1 else 0 := by
-  classical
-  simp only [multilinearExtension, map_sum, map_mul, MvPolynomial.eval_C]
-  simp_rw [eval_cubeBasis]
-  simp
-
-private theorem sum_cubeBasis (n : ℕ) :
-    ∑ x : BoolCube n, cubeBasis x = (1 : MvPolynomial (Fin n) ℝ) := by
-  classical
-  have h := Finset.sum_prod_piFinset (R := MvPolynomial (Fin n) ℝ)
-    (Finset.univ : Finset Bool)
-    (fun i b => if b then MvPolynomial.X i else 1 - MvPolynomial.X i)
-  rw [Fintype.piFinset_univ] at h
-  simpa [cubeBasis] using h
-
-private theorem sum_projection_cubeBasis {n : ℕ} (i : Fin n) :
-    ∑ x : BoolCube n,
-      (if x i then (1 : MvPolynomial (Fin n) ℝ) else 0) * cubeBasis x =
-        MvPolynomial.X i := by
-  classical
-  let g : Fin n → Bool → MvPolynomial (Fin n) ℝ := fun j b =>
-    if b then MvPolynomial.X j else if j = i then 0 else 1 - MvPolynomial.X j
-  have h := Finset.sum_prod_piFinset (R := MvPolynomial (Fin n) ℝ)
-    (Finset.univ : Finset Bool) g
-  rw [Fintype.piFinset_univ] at h
-  have hl : (∑ x : BoolCube n, ∏ j, g j (x j)) =
-      ∑ x : BoolCube n,
-        (if x i then (1 : MvPolynomial (Fin n) ℝ) else 0) * cubeBasis x := by
-    apply Finset.sum_congr rfl
-    intro x _
-    by_cases hxi : x i
-    · simp only [hxi, ite_true, one_mul, g, cubeBasis]
-      apply Finset.prod_congr rfl
-      intro j _
-      by_cases hji : j = i <;> simp [hxi, hji]
-    · simp [hxi, g, Finset.prod_eq_zero (Finset.mem_univ i)]
-  rw [hl] at h
-  calc
-    _ = ∏ j : Fin n,
-        (MvPolynomial.X j + if j = i then 0 else 1 - MvPolynomial.X j) := by
-      simpa [g] using h
-    _ = ∏ j : Fin n,
-        if j = i then MvPolynomial.X i else (1 : MvPolynomial (Fin n) ℝ) := by
-      apply Finset.prod_congr rfl
-      intro j _
-      by_cases hji : j = i
-      · subst j; simp
-      · simp [hji]
-    _ = MvPolynomial.X i := by simp
-
-/-- **Multilinear extension of a constant function.** For every natural number $n$ and every
-Boolean value $b$, the real multilinear extension of the constant function $b$ on the Boolean
-cube of dimension $n$ is the constant polynomial $1$ if $b$ is true and the constant
-polynomial $0$ if $b$ is false. -/
-theorem multilinearExtension_const {n : ℕ} (b : Bool) :
-    multilinearExtension (n := n) (fun _ => b) =
-      MvPolynomial.C (if b then (1 : ℝ) else 0) := by
-  classical
-  cases b
-  · simp [multilinearExtension]
-  · simp [multilinearExtension, sum_cubeBasis]
-
-/-- **Multilinear extension of a coordinate projection.** For every coordinate $i$ of the
-Boolean cube of dimension $n$, the real multilinear extension of the projection $x \mapsto x_i$
-is the variable $X_i$. -/
-theorem multilinearExtension_projection {n : ℕ} (i : Fin n) :
-    multilinearExtension (fun x => x i) = MvPolynomial.X i := by
-  classical
-  rw [multilinearExtension]
-  convert sum_projection_cubeBasis i using 1
-  apply Finset.sum_congr rfl
-  intro x _
-  cases x i <;> simp
-
-/-- **Boolean degree.** Let $f$ be a Boolean-valued function on the Boolean cube in $n$
-coordinates, and read true as $1$ and false as $0$. The Boolean degree of $f$ is the total degree
-of the multilinear extension of $f$: the real multilinear polynomial in $n$ variables that takes
-the value $f(x)$ at every point $x \in \{0,1\}^n$. -/
-noncomputable def booleanDegree {n : ℕ}
-    (f : BoolCube n → Bool) : ℕ :=
-  (multilinearExtension f).totalDegree
-
-/-- **Constant functions have Boolean degree zero.** For every $n \in \mathbb{N}$ and every Boolean
-value $b$, the constant function $x \mapsto b$ on the Boolean cube of dimension $n$ has Boolean
-degree $0$. -/
-theorem booleanDegree_const {n : ℕ} (b : Bool) :
-    booleanDegree (n := n) (fun _ => b) = 0 := by
-  rw [booleanDegree, multilinearExtension_const]
-  cases b <;> simp
-
-/-- **Coordinate projections have Boolean degree one.** For every $n \in \mathbb{N}$ and every
-$i < n$, the coordinate projection $x \mapsto x_i$ on the Boolean cube of dimension $n$ has
-Boolean degree $1$. -/
-theorem booleanDegree_projection {n : ℕ} (i : Fin n) :
-    booleanDegree (fun x => x i) = 1 := by
-  rw [booleanDegree, multilinearExtension_projection]
-  simp
-
-/-- **All-true function.** For $n \in \mathbb{N}$, the all-true function on the Boolean cube of
-dimension $n$ is the Boolean AND of all coordinates: it sends $x = (x_0, \dots, x_{n-1})$ to true
-exactly when $x_i$ is true for every $i < n$. In dimension $0$ it is constantly true. -/
-def allTrueFunction {n : ℕ} (x : BoolCube n) : Bool :=
-  decide (∀ i, x i = true)
-
-private theorem sum_allTrue_cubeBasis (n : ℕ) :
-    ∑ x : BoolCube n,
-      (if allTrueFunction x then (1 : MvPolynomial (Fin n) ℝ) else 0) *
-        cubeBasis x = ∏ i : Fin n, MvPolynomial.X i := by
-  classical
-  let g : Fin n → Bool → MvPolynomial (Fin n) ℝ := fun i b =>
-    if b then MvPolynomial.X i else 0
-  have h := Finset.sum_prod_piFinset (R := MvPolynomial (Fin n) ℝ)
-    (Finset.univ : Finset Bool) g
-  rw [Fintype.piFinset_univ] at h
-  have hl : (∑ x : BoolCube n, ∏ i, g i (x i)) =
-      ∑ x : BoolCube n,
-        (if allTrueFunction x then (1 : MvPolynomial (Fin n) ℝ) else 0) *
-          cubeBasis x := by
-    apply Finset.sum_congr rfl
-    intro x _
-    by_cases hx : ∀ i, x i = true
-    · simp [allTrueFunction, hx, g, cubeBasis]
-    · simp only [allTrueFunction, decide_eq_true_eq, hx, ite_false, zero_mul]
-      push Not at hx
-      obtain ⟨i, hi⟩ := hx
-      apply Finset.prod_eq_zero (Finset.mem_univ i)
-      simp [g, hi]
-  rw [hl] at h
-  simpa [g] using h
-
-/-- **Multilinear extension of the AND function.** For every natural number $n$, the real
-multilinear extension of the AND function on the Boolean cube of dimension $n$ (true exactly
-when every coordinate is true) is the monomial $\prod_{i=0}^{n-1} X_i$. -/
-theorem multilinearExtension_allTrue (n : ℕ) :
-    multilinearExtension (n := n) allTrueFunction =
-      ∏ i : Fin n, MvPolynomial.X i := by
-  classical
-  rw [multilinearExtension]
-  convert sum_allTrue_cubeBasis n using 1
-  apply Finset.sum_congr rfl
-  intro x _
-  cases allTrueFunction x <;> simp
-
-/-- **The two-bit AND has Boolean degree two.** The all-true function on the Boolean cube of
-dimension $2$, $(x_0, x_1) \mapsto x_0 \wedge x_1$, has Boolean degree $2$; that is, its real
-multilinear extension has total degree $2$. -/
-theorem booleanDegree_allTrue_two :
-    booleanDegree (allTrueFunction (n := 2)) = 2 := by
-  rw [booleanDegree, multilinearExtension_allTrue, Fin.prod_univ_two]
-  simp [MvPolynomial.X, Finsupp.sum_add_index]
-
-private theorem sum_ind_pow_mul_cubeChi_eq_zero {n : ℕ} (m : Fin n →₀ ℕ)
-    (S : Finset (Fin n)) (hS : m.sum (fun _ e => e) < S.card) :
-    (∑ x : BoolCube n,
-      (∏ i, (if x i then (1 : ℝ) else 0) ^ m i) * cubeChi n S x) = 0 := by
-  classical
-  obtain ⟨i, hiS, hi0⟩ : ∃ i ∈ S, m i = 0 := by
-    by_contra hcon
-    push Not at hcon
-    have hsub : S ⊆ m.support := by
-      intro j hj
-      exact Finsupp.mem_support_iff.mpr (hcon j hj)
-    have hle : S.card ≤ m.sum (fun _ e => e) := by
-      rw [Finsupp.sum]
-      calc S.card = ∑ _j ∈ S, 1 := by simp
-        _ ≤ ∑ j ∈ S, m j :=
-            Finset.sum_le_sum fun j hj => Nat.one_le_iff_ne_zero.mpr (hcon j hj)
-        _ ≤ ∑ j ∈ m.support, m j :=
-            Finset.sum_le_sum_of_subset_of_nonneg hsub (fun j _ _ => Nat.zero_le _)
-    exact (Nat.not_lt_of_ge hle) hS
-  have hfac : (∑ x : BoolCube n,
-        (∏ i, (if x i then (1 : ℝ) else 0) ^ m i) * cubeChi n S x) =
-      ∏ i, ∑ b : Bool,
-        ((if b then (1 : ℝ) else 0) ^ m i *
-          (if i ∈ S then cubeVal b else 1)) := by
-    have h := Finset.sum_prod_piFinset (R := ℝ) (Finset.univ : Finset Bool)
-      (fun i b => (if b then (1 : ℝ) else 0) ^ m i *
-        (if i ∈ S then cubeVal b else 1))
-    rw [Fintype.piFinset_univ] at h
-    rw [← h]
-    apply Finset.sum_congr rfl
-    intro x _
-    have hchi : cubeChi n S x =
-        ∏ i, (if i ∈ S then cubeVal (x i) else 1) := by
-      simp [cubeChi, Finset.prod_ite_mem]
-    rw [hchi, ← Finset.prod_mul_distrib]
-  rw [hfac]
-  apply Finset.prod_eq_zero (Finset.mem_univ i)
-  have hsum : (∑ b : Bool,
-      ((if b then (1 : ℝ) else 0) ^ m i *
-        (if i ∈ S then cubeVal b else 1))) = 0 := by
-    have huniv : (Finset.univ : Finset Bool) = {false, true} := by decide
-    rw [huniv, Finset.sum_pair (by decide : (false : Bool) ≠ true), hi0]
-    simp [cubeVal, hiS]
-  exact hsum
-
-/-- **Fourier degree is at most Boolean degree.** Let $f$ be a Boolean function on the Boolean
-cube of dimension $n$, and let $g$ be the real function with $g(x) = 1$ if $f(x)$ is true and
-$g(x) = 0$ otherwise. Then $g$ has Fourier degree at most the Boolean degree of $f$: every
-Fourier coefficient $\hat g(S)$ with $|S|$ greater than the total degree of the multilinear
-extension of $f$ vanishes. -/
-theorem multilinearDegreeLE_indicator {n : ℕ} (f : BoolCube n → Bool) :
-    MultilinearDegreeLE n (fun x => if f x then (1 : ℝ) else 0)
-      (booleanDegree f) := by
-  classical
-  intro S hS
-  rw [boolFourierCoeff, div_eq_zero_iff]
-  left
-  have hsum : (∑ x : BoolCube n,
-        (if f x then (1 : ℝ) else 0) * cubeChi n S x) =
-      ∑ m ∈ (multilinearExtension f).support,
-        (multilinearExtension f).coeff m *
-          (∑ x : BoolCube n,
-            (∏ i, (if x i then (1 : ℝ) else 0) ^ m i) * cubeChi n S x) := by
-    have hpt : ∀ x : BoolCube n,
-        (if f x then (1 : ℝ) else 0) * cubeChi n S x =
-          ∑ m ∈ (multilinearExtension f).support,
-            ((multilinearExtension f).coeff m *
-              ∏ i, (if x i then (1 : ℝ) else 0) ^ m i) * cubeChi n S x := by
-      intro x
-      rw [← eval_multilinearExtension f x, MvPolynomial.eval_eq',
-        Finset.sum_mul]
-    rw [Finset.sum_congr rfl (fun x _ => hpt x), Finset.sum_comm]
-    apply Finset.sum_congr rfl
-    intro m _
-    rw [Finset.mul_sum]
-    apply Finset.sum_congr rfl
-    intro x _
-    rw [mul_assoc]
-  rw [hsum]
-  apply Finset.sum_eq_zero
-  intro m hm
-  rw [sum_ind_pow_mul_cubeChi_eq_zero m S
-    (lt_of_le_of_lt (MvPolynomial.le_totalDegree hm) hS)]
   simp
 
 section FinsetFourier
@@ -539,22 +221,6 @@ noncomputable def powersetEquivBoolCube (E : Finset ι) :
   (powersetEquivIndicator E).trans
     ((Finset.equivFin E).arrowCongr (Equiv.refl Bool))
 
-/-- Applying the reindexing equivalence reads off subset membership. -/
-theorem powersetEquivBoolCube_apply (E : Finset ι) (T : Finset ι)
-    (hT : T ∈ E.powerset) (j : Fin E.card) :
-    powersetEquivBoolCube E ⟨T, hT⟩ j
-      = decide (((Finset.equivFin E).symm j).val ∉ T) := rfl
-
-/-- Reindex a sub-cube of `E` as a `Fin`-indexed set. -/
-noncomputable def reindexFinset (E S : Finset ι) (hS : S ⊆ E) :
-    Finset (Fin E.card) :=
-  S.attach.map
-    ⟨fun a => Finset.equivFin E ⟨a.val, hS a.property⟩,
-      fun a b h => by
-        have h' := (Finset.equivFin E).injective h
-        simp only [Subtype.mk.injEq] at h'
-        exact Subtype.ext h'⟩
-
 /-- Decode a `Fin`-indexed cube point back to a subset of `E`. -/
 noncomputable def decodeBoolCube (E : Finset ι) (x : BoolCube E.card) :
     Finset ι :=
@@ -568,98 +234,6 @@ noncomputable def decodeBoolCube (E : Finset ι) (x : BoolCube E.card) :
       ((powersetEquivBoolCube E) ⟨T, hT⟩) = ⟨T, hT⟩ :=
     Equiv.symm_apply_apply _ _
   exact congrArg Subtype.val h
-
-/-- A product of membership-gated signs is a parity power. -/
-private theorem prod_ite_neg_one (S T : Finset ι) :
-    ∏ a ∈ S, (if a ∈ T then (-1 : ℝ) else 1)
-      = (-1 : ℝ) ^ (S ∩ T).card := by
-  have hsplit : (∏ x ∈ S.filter (· ∈ T),
-          (if x ∈ T then (-1 : ℝ) else 1))
-        * ∏ x ∈ S.filter (fun x => ¬x ∈ T),
-          (if x ∈ T then (-1 : ℝ) else 1)
-      = ∏ x ∈ S, (if x ∈ T then (-1 : ℝ) else 1) :=
-    Finset.prod_filter_mul_prod_filter_not _ _ _
-  have hpos : ∏ a ∈ S.filter (· ∈ T),
-      (if a ∈ T then (-1 : ℝ) else 1)
-      = (-1 : ℝ) ^ (S ∩ T).card := by
-    rw [Finset.prod_congr rfl
-      (fun a ha => if_pos (Finset.mem_filter.mp ha).2),
-      Finset.prod_const, Finset.filter_mem_eq_inter]
-  have hneg : ∏ a ∈ S.filter (fun a => a ∉ T),
-      (if a ∈ T then (-1 : ℝ) else 1) = 1 :=
-    Finset.prod_eq_one (fun a ha => if_neg (Finset.mem_filter.mp ha).2)
-  rw [← hsplit, hpos, hneg, mul_one]
-
-/-- Reindexing identifies `fourierChar` with the canonical `cubeChi`. -/
-theorem fourierChar_eq_cubeChi (E : Finset ι) (S T : Finset ι)
-    (hS : S ⊆ E) (hT : T ∈ E.powerset) :
-    fourierChar S T
-      = cubeChi E.card (reindexFinset E S hS)
-        (powersetEquivBoolCube E ⟨T, hT⟩) := by
-  have hfactor : ∀ a ∈ S.attach,
-      cubeVal (powersetEquivBoolCube E ⟨T, hT⟩
-        (Finset.equivFin E ⟨a.val, hS a.property⟩))
-        = (if a.val ∈ T then (-1 : ℝ) else 1) := by
-    intro a _
-    rw [powersetEquivBoolCube_apply E T hT, Equiv.symm_apply_apply]
-    by_cases haT : a.val ∈ T <;> simp [haT, cubeVal]
-  have hprod : (∏ x ∈ S.attach, cubeVal
-        (powersetEquivBoolCube E ⟨T, hT⟩
-          (Finset.equivFin E ⟨x.val, hS x.property⟩)))
-      = ∏ a ∈ S, (if a ∈ T then (-1 : ℝ) else 1) := by
-    have h1 : (∏ x ∈ S.attach, cubeVal
-          (powersetEquivBoolCube E ⟨T, hT⟩
-            (Finset.equivFin E ⟨x.val, hS x.property⟩)))
-        = ∏ x ∈ S.attach,
-          (fun a : ι => if a ∈ T then (-1 : ℝ) else 1) x.val :=
-      Finset.prod_congr rfl (fun a _ => hfactor a (Finset.mem_attach S a))
-    rw [h1]
-    exact Finset.prod_attach S (fun a => if a ∈ T then (-1 : ℝ) else 1)
-  have hmap : cubeChi E.card (reindexFinset E S hS)
-        (powersetEquivBoolCube E ⟨T, hT⟩)
-      = ∏ x ∈ S.attach, cubeVal
-        (powersetEquivBoolCube E ⟨T, hT⟩
-          (Finset.equivFin E ⟨x.val, hS x.property⟩)) := by
-    exact Finset.prod_map S.attach _ _
-  calc fourierChar S T = (-1 : ℝ) ^ (S ∩ T).card := rfl
-    _ = ∏ a ∈ S, (if a ∈ T then (-1 : ℝ) else 1) :=
-        (prod_ite_neg_one S T).symm
-    _ = ∏ x ∈ S.attach, cubeVal
-          (powersetEquivBoolCube E ⟨T, hT⟩
-            (Finset.equivFin E ⟨x.val, hS x.property⟩)) := hprod.symm
-    _ = cubeChi E.card (reindexFinset E S hS)
-          (powersetEquivBoolCube E ⟨T, hT⟩) := hmap.symm
-
-/-- Reindexing identifies `fourierCoeff` with the canonical
-`boolFourierCoeff`. -/
-theorem fourierCoeff_eq_boolFourierCoeff (E : Finset ι)
-    (f : Finset ι → ℝ) (S : Finset ι) (hS : S ⊆ E) :
-    fourierCoeff E f S
-      = boolFourierCoeff E.card (fun x => f (decodeBoolCube E x))
-        (reindexFinset E S hS) := by
-  have hcard : (Fintype.card (BoolCube E.card) : ℝ) = 2 ^ E.card := by
-    exact_mod_cast card_boolCube E.card
-  have hsum : (∑ U ∈ E.powerset, f U * fourierChar S U)
-      = ∑ x : BoolCube E.card,
-        f (decodeBoolCube E x)
-          * cubeChi E.card (reindexFinset E S hS) x := by
-    calc (∑ U ∈ E.powerset, f U * fourierChar S U)
-        = ∑ U : ↥E.powerset,
-          (fun V => f V * fourierChar S V) U.val :=
-            (Finset.sum_coe_sort E.powerset _).symm
-      _ = ∑ x : BoolCube E.card,
-          f (decodeBoolCube E x)
-            * cubeChi E.card (reindexFinset E S hS) x :=
-            Fintype.sum_equiv _ _ _ (fun U => by
-              obtain ⟨T, hT⟩ := U
-              change f T * fourierChar S T
-                = f (decodeBoolCube E (powersetEquivBoolCube E ⟨T, hT⟩))
-                  * cubeChi E.card (reindexFinset E S hS)
-                    (powersetEquivBoolCube E ⟨T, hT⟩)
-              rw [decode_encode E T hT,
-                fourierChar_eq_cubeChi E S T hS hT])
-  unfold fourierCoeff boolFourierCoeff
-  rw [hcard, hsum]
 
 section FourierLaws
 
@@ -972,7 +546,6 @@ This source code is licensed under the license found in the
 LICENSE file in the root directory of this source tree.
 -/
 
-
 /-!
 # Influences, variance and the noise operator on the Boolean cube
 
@@ -1014,7 +587,6 @@ OSSS modules under `CSLibExt.Complexity.BooleanFunctions`).
 * R. O'Donnell, *Analysis of Boolean Functions*, Cambridge University Press, 2014,
   Chapters 1 and 2.
 -/
-
 
 namespace BooleanCube
 
@@ -1062,12 +634,6 @@ which flips the $i$-th coordinate, is an involution: applying it twice gives the
 theorem flipCoord_involutive (i : Fin n) : Function.Involutive (flipCoord · i) :=
   fun x => flipCoord_flipCoord x i
 
-/-- **A coordinate flip moves every point.** For every point $x$ of the Boolean cube of dimension
-$n$ and every coordinate $i \in \{0, \dots, n-1\}$, the point $x^{\oplus i}$ obtained from $x$ by
-flipping its $i$-th coordinate is different from $x$. -/
-theorem flipCoord_ne_self (x : BoolCube n) (i : Fin n) : flipCoord x i ≠ x := fun h => by
-  simpa using congrFun h i
-
 /-- **Sign of a negated Boolean value.** For every Boolean value $b$, the sign of its negation
 is the negative of its sign: $\sigma(\lnot b) = -\sigma(b)$, where $\sigma(\text{true}) = 1$
 and $\sigma(\text{false}) = -1$. -/
@@ -1099,15 +665,6 @@ theorem cubeChi_flipCoord (S : Finset (Fin n)) (x : BoolCube n) (i : Fin n) :
     simp
   · exact Finset.prod_congr rfl fun j hj => by
       rw [flipCoord_apply_of_ne x (ne_of_mem_of_not_mem hj hi)]
-
-/-- **Flipping a coordinate preserves sums over the cube.** Let $M$ be an additive commutative
-monoid, $n \in \mathbb{N}$, $f$ a function from the Boolean cube of dimension $n$ to $M$, and
-$i \in \{0, \dots, n-1\}$. For a point $x$ of the cube write $x^{\oplus i}$ for the point $x$ with
-its $i$-th coordinate flipped. Then $\sum_x f(x^{\oplus i}) = \sum_x f(x)$, both sums ranging over
-all points $x$ of the cube. -/
-theorem sum_comp_flipCoord {M : Type*} [AddCommMonoid M] (f : BoolCube n → M) (i : Fin n) :
-    ∑ x, f (flipCoord x i) = ∑ x, f x :=
-  Fintype.sum_bijective _ (flipCoord_involutive i).bijective _ _ fun _ => rfl
 
 /-- **Averages are invariant under flipping a coordinate.** Let $M$ be an additive commutative
 monoid that is a module over the nonnegative rationals, let $f$ be a function from the Boolean
@@ -1253,23 +810,6 @@ theorem expect_sq_eq_sum_boolFourierCoeff_sq (f : BoolCube n → ℝ) :
     𝔼 x, f x ^ 2 = ∑ S, boolFourierCoeff n f S ^ 2 := by
   simpa [sq] using expect_mul_eq_sum_boolFourierCoeff_mul f f
 
-/-- **Fourier coefficients determine the function.** If two real-valued functions $f$ and $g$ on
-the Boolean cube in $n$ coordinates have the same Fourier coefficient $\hat f(S) = \hat g(S)$ at
-every set $S$ of the $n$ coordinates, then $f = g$. -/
-theorem boolFourierCoeff_injective : Function.Injective (boolFourierCoeff n) := by
-  intro f g h
-  funext x
-  rw [← sum_boolFourierCoeff_mul_cubeChi f x, ← sum_boolFourierCoeff_mul_cubeChi g x, h]
-
-/-- **Additivity of Fourier coefficients.** For all real-valued functions $f$ and $g$ on the
-Boolean cube in $n$ coordinates and every set $S$ of the $n$ coordinates, the Fourier coefficient
-of $f + g$ at $S$ is the sum of the Fourier coefficients of $f$ and $g$ at $S$:
-$\widehat{f + g}(S) = \hat f(S) + \hat g(S)$. -/
-theorem boolFourierCoeff_add (f g : BoolCube n → ℝ) (S : Finset (Fin n)) :
-    boolFourierCoeff n (fun x => f x + g x) S =
-      boolFourierCoeff n f S + boolFourierCoeff n g S := by
-  simp only [boolFourierCoeff_eq_expect, add_mul, Finset.expect_add_distrib]
-
 /-- **Fourier coefficients of a difference.** For real-valued functions $f$ and $g$ on the
 Boolean cube $\{-1, 1\}^n$ and every set $S \subseteq \{0, \dots, n-1\}$, the Fourier coefficient
 of $f - g$ at $S$ is $\widehat{f - g}(S) = \hat f(S) - \hat g(S)$. -/
@@ -1357,23 +897,6 @@ denotes the uniform average over the $2^n$ points $x$ of the cube. -/
 noncomputable def boolVariance (f : BoolCube n → ℝ) : ℝ :=
   𝔼 x, (f x - 𝔼 y, f y) ^ 2
 
-/-- **Influences are nonnegative.** For every real-valued function $f$ on the Boolean cube
-$\{-1, 1\}^n$ and every coordinate $i \in \{0, \dots, n-1\}$, the influence $\mathrm{Inf}_i[f]$ of
-coordinate $i$ on $f$ satisfies $\mathrm{Inf}_i[f] \ge 0$. -/
-theorem boolInfluence_nonneg (f : BoolCube n → ℝ) (i : Fin n) : 0 ≤ boolInfluence f i :=
-  Finset.expect_nonneg fun _ _ => sq_nonneg _
-
-/-- **Total influence is nonnegative.** For every function $f$ from the Boolean cube
-$\{-1, 1\}^n$ to $\mathbb{R}$, the total influence of $f$ is nonnegative. -/
-theorem boolTotalInfluence_nonneg (f : BoolCube n → ℝ) : 0 ≤ boolTotalInfluence f :=
-  Finset.sum_nonneg fun i _ => boolInfluence_nonneg f i
-
-/-- **Variance on the Boolean cube is nonnegative.** For every function
-$f : \{-1, 1\}^n \to \mathbb{R}$ on the Boolean cube, the variance of $f$ under the uniform
-distribution is at least $0$. -/
-theorem boolVariance_nonneg (f : BoolCube n → ℝ) : 0 ≤ boolVariance f :=
-  Finset.expect_nonneg fun _ _ => sq_nonneg _
-
 /-- **Constant functions have zero influence.** For every real number $c$ and every coordinate
 $i \in \{0, \dots, n-1\}$, the influence of coordinate $i$ on the constant function with value $c$
 on the Boolean cube $\{-1, 1\}^n$ is $0$. -/
@@ -1391,17 +914,6 @@ with value $c$ on the Boolean cube $\{-1, 1\}^n$ has variance $0$ under the unif
 distribution. -/
 @[simp] theorem boolVariance_const (c : ℝ) : boolVariance (fun _ : BoolCube n => c) = 0 := by
   simp [boolVariance]
-
-/-- **Influence of a Boolean function as a flip probability.** Let $f$ be a real-valued function
-on the Boolean cube $\{-1, 1\}^n$ that takes only the values $1$ and $-1$, and let
-$i \in \{0, \dots, n-1\}$. Then the influence of coordinate $i$ on $f$ equals the probability,
-for $x$ uniform on the cube, that $f(x^{\oplus i}) \ne f(x)$, where $x^{\oplus i}$ is $x$ with
-its $i$-th coordinate flipped. -/
-theorem boolInfluence_eq_expect_ite_ne {f : BoolCube n → ℝ} (hf : ∀ x, f x = 1 ∨ f x = -1)
-    (i : Fin n) :
-    boolInfluence f i = 𝔼 x, if f (flipCoord x i) ≠ f x then (1 : ℝ) else 0 := by
-  refine Finset.expect_congr rfl fun x _ => ?_
-  rcases hf x with h1 | h1 <;> rcases hf (flipCoord x i) with h2 | h2 <;> norm_num [h1, h2]
 
 /-- **Fourier coefficients of the coordinate Laplacian.** For `f : BoolCube n → ℝ` and a
 coordinate `i`, the function `L_i f(x) = (f x - f x^{⊕i}) / 2` has Fourier coefficient `f̂(S)` at
@@ -1472,18 +984,6 @@ theorem boolTotalInfluence_eq_sum_card_mul_sq (f : BoolCube n → ℝ) :
   refine Finset.sum_congr rfl fun S _ => ?_
   rw [Finset.sum_ite_mem, Finset.univ_inter, Finset.sum_const, nsmul_eq_mul]
 
-/-- **Poincaré inequality on the Boolean cube.** For every function
-$f : \{-1, 1\}^n \to \mathbb{R}$ on the Boolean cube, the variance of $f$ under the uniform
-distribution is at most the total influence of $f$: $\mathrm{Var}[f] \le I[f]$. -/
-theorem boolVariance_le_boolTotalInfluence (f : BoolCube n → ℝ) :
-    boolVariance f ≤ boolTotalInfluence f := by
-  rw [boolVariance_eq_sum_sq, boolTotalInfluence_eq_sum_card_mul_sq, Finset.sum_filter]
-  refine Finset.sum_le_sum fun S _ => ?_
-  split_ifs with hS
-  · have h1 : (1 : ℝ) ≤ S.card := by exact_mod_cast hS.card_pos
-    nlinarith [sq_nonneg (boolFourierCoeff n f S)]
-  · positivity
-
 /-! ### The noise operator -/
 
 /-- **Noise operator on the Boolean cube.** For a real number $\rho$ and a function $f$ from the
@@ -1550,25 +1050,6 @@ uniform distribution. -/
     simp [Finset.card_ne_zero.mpr (Finset.nonempty_iff_ne_empty.mpr hS)]
   · simp
 
-/-- **Semigroup property of the noise operator.** For all real numbers $\rho$ and $\sigma$ and every
-real-valued function $f$ on the Boolean cube $\{-1, 1\}^n$, applying the noise operator $T_\sigma$
-and then $T_\rho$ to $f$ gives $T_{\rho\sigma} f$: $T_\rho(T_\sigma f) = T_{\rho\sigma} f$. -/
-theorem boolNoiseOp_boolNoiseOp (ρ σ : ℝ) (f : BoolCube n → ℝ) :
-    boolNoiseOp ρ (boolNoiseOp σ f) = boolNoiseOp (ρ * σ) f :=
-  boolFourierCoeff_injective <| funext fun S => by
-    simp only [boolFourierCoeff_boolNoiseOp, mul_pow]
-    ring
-
-/-- **The noise operator preserves the mean.** For every real $\rho$ and every function
-$f : \{-1, 1\}^n \to \mathbb{R}$ on the Boolean cube, the uniform average over the cube of
-$T_\rho f$, the image of $f$ under the noise operator with parameter $\rho$, equals the uniform
-average of $f$. -/
-theorem expect_boolNoiseOp (ρ : ℝ) (f : BoolCube n → ℝ) :
-    𝔼 x, boolNoiseOp ρ f x = 𝔼 x, f x := by
-  rw [expect_eq_boolFourierCoeff_empty, expect_eq_boolFourierCoeff_empty,
-    boolFourierCoeff_boolNoiseOp]
-  simp
-
 /-- **Characters are eigenfunctions of the noise operator.** For every real number $\rho$ and every
 set $S \subseteq \{0, \dots, n-1\}$, the noise operator $T_\rho$ maps the Fourier character $\chi_S$
 on the Boolean cube $\{-1, 1\}^n$ to the function $x \mapsto \rho^{|S|} \chi_S(x)$, so $\chi_S$ is
@@ -1586,18 +1067,6 @@ $\{-1, 1\}^n$ to itself. -/
   funext x
   simp [boolNoiseOp_eq_sum, boolFourierCoeff_const]
 
-/-- **Positivity of the noise operator.** For every real number $\rho$ with $|\rho| \le 1$, the
-noise operator $T_\rho$ on the Boolean cube maps nonnegative functions to nonnegative functions:
-if $f$ is a real function on the cube with $f(y) \ge 0$ for every point $y$, then
-$T_\rho f(x) \ge 0$ for every point $x$ of the cube. -/
-theorem boolNoiseOp_nonneg {ρ : ℝ} (hρ : |ρ| ≤ 1) {f : BoolCube n → ℝ} (hf : ∀ x, 0 ≤ f x)
-    (x : BoolCube n) : 0 ≤ boolNoiseOp ρ f x := by
-  refine Finset.sum_nonneg fun y _ => mul_nonneg (Finset.prod_nonneg fun i _ => ?_) (hf y)
-  have h : |ρ * cubeVal (x i) * cubeVal (y i)| ≤ 1 := by
-    simpa [abs_mul] using hρ
-  have := neg_abs_le (ρ * cubeVal (x i) * cubeVal (y i))
-  linarith
-
 end BooleanCube
 
 end
@@ -1612,7 +1081,6 @@ All rights reserved.
 This source code is licensed under the license found in the
 LICENSE file in the root directory of this source tree.
 -/
-
 
 /-!
 # Tensorization of two-point hypercontractivity on the uniform cube
@@ -1706,22 +1174,6 @@ theorem bnt_noiseOp_eq_boolNoiseOp {n : ℕ} (ρ : ℝ) (f : (Fin n → Bool) �
   refine Finset.prod_congr rfl fun i _ => ?_
   cases x i <;> cases y i <;> simp [BooleanCube.cubeVal] <;> ring
 
-theorem bnt_noiseOp_one (f : (ι → Bool) → ℝ) (x : ι → Bool) :
-    bnt_noiseOp 1 f x = f x := by
-  unfold bnt_noiseOp bnt_noiseKernel
-  have hker : ∀ y : ι → Bool,
-      (∏ i : ι, (if x i = y i then (1 + (1 : ℝ)) / 2 else (1 - 1) / 2))
-        = (if x = y then 1 else 0) := by
-    intro y
-    by_cases hxy : x = y
-    · subst hxy; simp
-    · rw [if_neg hxy, Finset.prod_eq_zero_iff]
-      obtain ⟨i, hi⟩ := Function.ne_iff.mp hxy
-      exact ⟨i, mem_univ i, by simp [hi]⟩
-  simp_rw [hker, ite_mul, one_mul, zero_mul]
-  rw [Finset.sum_ite_eq univ x (fun y => f y)]
-  simp
-
 theorem bnt_sum_cons_split {n : ℕ} {M : Type*} [AddCommMonoid M]
     (F : (Fin (n + 1) → Bool) → M) :
     (∑ y : Fin (n + 1) → Bool, F y)
@@ -1780,43 +1232,10 @@ theorem bnt_noiseOp_cons_true {n : ℕ} (ρ : ℝ) (f : (Fin (n + 1) → Bool) �
   rw [bnt_noiseOp_cons ρ f true ω, Fintype.sum_bool]
   simp only [Bool.true_eq_false, ite_true, ite_false]; ring
 
-theorem bnt_qnorm_rpow_self {n : ℕ} {q : ℝ} (hq : q ≠ 0) (g : (Fin n → Bool) → ℝ) :
+theorem bnt_qnorm_rpow_self {n : ℕ} {q : ℝ} (g : (Fin n → Bool) → ℝ) (hq : q ≠ 0 := by norm_num) :
     bnt_qnorm q g ^ q = bnt_qnormPow q g := by
   unfold bnt_qnorm
   rw [← Real.rpow_mul (bnt_qnormPow_nonneg q g), one_div, inv_mul_cancel₀ hq, Real.rpow_one]
-
-theorem bnt_qnorm_add_le {n : ℕ} {p : ℝ} (hp : 1 ≤ p) (u v : (Fin n → Bool) → ℝ) :
-    bnt_qnorm p (fun ω => u ω + v ω) ≤ bnt_qnorm p u + bnt_qnorm p v := by
-  have hp0 : 0 < p := lt_of_lt_of_le one_pos hp
-  unfold bnt_qnorm bnt_qnormPow bnt_uexp
-  set N := Fintype.card (Fin n)
-  have hc : (0 : ℝ) < 2 ^ N := by positivity
-  rw [Real.div_rpow (Finset.sum_nonneg (fun ω _ => Real.rpow_nonneg (abs_nonneg _) p)) hc.le,
-      Real.div_rpow (Finset.sum_nonneg (fun ω _ => Real.rpow_nonneg (abs_nonneg _) p)) hc.le,
-      Real.div_rpow (Finset.sum_nonneg (fun ω _ => Real.rpow_nonneg (abs_nonneg _) p)) hc.le]
-  rw [← add_div, div_le_div_iff_of_pos_right (by positivity)]
-  calc (∑ ω : Fin n → Bool, |u ω + v ω| ^ p) ^ (1 / p)
-      ≤ (∑ ω : Fin n → Bool, (|u ω| + |v ω|) ^ p) ^ (1 / p) := by
-        apply Real.rpow_le_rpow (Finset.sum_nonneg (fun ω _ => Real.rpow_nonneg (abs_nonneg _) p))
-        · apply Finset.sum_le_sum; intro ω _
-          exact Real.rpow_le_rpow (abs_nonneg _) (abs_add_le _ _) (le_of_lt hp0)
-        · positivity
-    _ ≤ (∑ ω : Fin n → Bool, |u ω| ^ p) ^ (1 / p) + (∑ ω : Fin n → Bool, |v ω| ^ p) ^ (1 / p) :=
-        Real.Lp_add_le_of_nonneg (s := Finset.univ) (f := fun ω => |u ω|) (g := fun ω => |v ω|) hp
-          (fun ω _ => abs_nonneg _) (fun ω _ => abs_nonneg _)
-
-theorem bnt_qnorm_const_mul {n : ℕ} {p : ℝ} (hp : 0 < p) (c : ℝ) (f : (Fin n → Bool) → ℝ) :
-    bnt_qnorm p (fun ω => c * f ω) = |c| * bnt_qnorm p f := by
-  unfold bnt_qnorm bnt_qnormPow bnt_uexp
-  have hcabs : ∀ ω : Fin n → Bool, |c * f ω| ^ p = |c| ^ p * |f ω| ^ p := by
-    intro ω; rw [abs_mul, Real.mul_rpow (abs_nonneg _) (abs_nonneg _)]
-  simp_rw [hcabs]
-  rw [← Finset.mul_sum, mul_div_assoc,
-      Real.mul_rpow (Real.rpow_nonneg (abs_nonneg c) p)
-        (div_nonneg (Finset.sum_nonneg (fun ω _ => Real.rpow_nonneg (abs_nonneg _) p))
-          (by positivity))]
-  congr 1
-  rw [← Real.rpow_mul (abs_nonneg c), mul_one_div, div_self (ne_of_gt hp), Real.rpow_one]
 
 /-- The vector-valued two-point inequality at noise `ρ`, with `q = 1 + ρ²`: for all `n` and
 `u v : (Fin n → Bool) → ℝ`, the average of `‖((1+ρ)/2) u + ((1-ρ)/2) v‖₂²` and
@@ -1826,60 +1245,6 @@ def bnt_VectorTwoPoint (ρ : ℝ) : Prop :=
     (bnt_qnormPow 2 (fun ω => (1 + ρ) / 2 * u ω + (1 - ρ) / 2 * v ω)
         + bnt_qnormPow 2 (fun ω => (1 - ρ) / 2 * u ω + (1 + ρ) / 2 * v ω)) / 2
       ≤ ((bnt_qnorm 2 u ^ (1 + ρ ^ 2) + bnt_qnorm 2 v ^ (1 + ρ ^ 2)) / 2) ^ (2 / (1 + ρ ^ 2))
-
-theorem bnt_vectorTwoPoint_zero : bnt_VectorTwoPoint 0 := by
-  intro n u v
-  have hq : (1 : ℝ) + 0 ^ 2 = 1 := by norm_num
-  rw [hq, show (2 : ℝ) / 1 = 2 by norm_num, Real.rpow_two]
-  have e1 : (fun ω : Fin n → Bool => (1 + (0 : ℝ)) / 2 * u ω + (1 - 0) / 2 * v ω)
-          = (fun ω => (1 / 2) * u ω + (1 / 2) * v ω) := by funext ω; norm_num
-  have e2 : (fun ω : Fin n → Bool => (1 - (0 : ℝ)) / 2 * u ω + (1 + 0) / 2 * v ω)
-          = (fun ω => (1 / 2) * u ω + (1 / 2) * v ω) := by funext ω; norm_num
-  rw [e1, e2]
-  set m := (fun ω : Fin n → Bool => (1 / 2 : ℝ) * u ω + (1 / 2) * v ω) with hm
-  rw [show (bnt_qnormPow 2 m + bnt_qnormPow 2 m) / 2 = bnt_qnormPow 2 m by ring]
-  rw [Real.rpow_one, Real.rpow_one]
-  have htri : bnt_qnorm 2 m ≤ (bnt_qnorm 2 u + bnt_qnorm 2 v) / 2 := by
-    have hmink := bnt_qnorm_add_le (n := n) (p := 2) (by norm_num)
-      (fun ω => (1 / 2 : ℝ) * u ω) (fun ω => (1 / 2 : ℝ) * v ω)
-    have hh1 := bnt_qnorm_const_mul (n := n) (p := 2) (by norm_num) (1 / 2 : ℝ) u
-    have hh2 := bnt_qnorm_const_mul (n := n) (p := 2) (by norm_num) (1 / 2 : ℝ) v
-    rw [hm]
-    rw [hh1, hh2] at hmink
-    simp only [abs_of_pos (by norm_num : (0 : ℝ) < 1 / 2)] at hmink
-    calc bnt_qnorm 2 (fun ω => (1 / 2 : ℝ) * u ω + (1 / 2 : ℝ) * v ω)
-        ≤ 1 / 2 * bnt_qnorm 2 u + 1 / 2 * bnt_qnorm 2 v := hmink
-      _ = (bnt_qnorm 2 u + bnt_qnorm 2 v) / 2 := by ring
-  have hmnn : 0 ≤ bnt_qnorm 2 m := bnt_qnorm_nonneg 2 m
-  have hrhs_nn : 0 ≤ (bnt_qnorm 2 u + bnt_qnorm 2 v) / 2 := by
-    have := bnt_qnorm_nonneg 2 u; have := bnt_qnorm_nonneg 2 v; linarith
-  have hsq : bnt_qnorm 2 m ^ 2 ≤ ((bnt_qnorm 2 u + bnt_qnorm 2 v) / 2) ^ 2 := by
-    nlinarith [htri, hmnn, hrhs_nn]
-  have hmpow : bnt_qnorm 2 m ^ (2 : ℝ) = bnt_qnormPow 2 m :=
-    bnt_qnorm_rpow_self (by norm_num) m
-  rw [Real.rpow_two] at hmpow
-  rw [← hmpow]; exact hsq
-
-theorem bnt_vectorTwoPoint_one : bnt_VectorTwoPoint 1 := by
-  intro n u v
-  have hq : (1 : ℝ) + 1 ^ 2 = 2 := by norm_num
-  rw [hq, show (2 : ℝ) / 2 = 1 by norm_num, Real.rpow_one]
-  have e1 : (fun ω : Fin n → Bool => (1 + (1 : ℝ)) / 2 * u ω + (1 - 1) / 2 * v ω) = u := by
-    funext ω; norm_num
-  have e2 : (fun ω : Fin n → Bool => (1 - (1 : ℝ)) / 2 * u ω + (1 + 1) / 2 * v ω) = v := by
-    funext ω; norm_num
-  rw [e1, e2]
-  have hu : bnt_qnorm 2 u ^ (2 : ℝ) = bnt_qnormPow 2 u := bnt_qnorm_rpow_self (by norm_num) u
-  have hv : bnt_qnorm 2 v ^ (2 : ℝ) = bnt_qnormPow 2 v := bnt_qnorm_rpow_self (by norm_num) v
-  rw [hu, hv]
-
-/-- The induction step of tensorization: `‖T_ρ g‖₂ ≤ ‖g‖_(1+ρ²)` in dimension `n` implies the
-same in dimension `n + 1`. -/
-def bnt_TensorStep (ρ : ℝ) : Prop :=
-  ∀ n : ℕ,
-    (∀ g : (Fin n → Bool) → ℝ, bnt_qnorm 2 (bnt_noiseOp ρ g) ≤ bnt_qnorm (1 + ρ ^ 2) g) →
-    (∀ f : (Fin (n + 1) → Bool) → ℝ,
-      bnt_qnorm 2 (bnt_noiseOp ρ f) ≤ bnt_qnorm (1 + ρ ^ 2) f)
 
 /-- The vector two-point inequality gives the tensorization step. -/
 theorem bnt_tensorStep_of_vec {ρ : ℝ} (Hvec : bnt_VectorTwoPoint ρ) (n : ℕ)
@@ -1908,10 +1273,10 @@ theorem bnt_tensorStep_of_vec {ρ : ℝ} (Hvec : bnt_VectorTwoPoint ρ) (n : ℕ
   have hb0 : bnt_qnorm 2 F₀ ≤ bnt_qnorm q g₀ := ih g₀
   have hb1 : bnt_qnorm 2 F₁ ≤ bnt_qnorm q g₁ := ih g₁
   have hpow0 : bnt_qnorm 2 F₀ ^ q ≤ bnt_qnormPow q g₀ := by
-    rw [← bnt_qnorm_rpow_self (ne_of_gt hq0) g₀]
+    rw [← bnt_qnorm_rpow_self g₀ (ne_of_gt hq0)]
     exact Real.rpow_le_rpow (bnt_qnorm_nonneg 2 F₀) hb0 (le_of_lt hq0)
   have hpow1 : bnt_qnorm 2 F₁ ^ q ≤ bnt_qnormPow q g₁ := by
-    rw [← bnt_qnorm_rpow_self (ne_of_gt hq0) g₁]
+    rw [← bnt_qnorm_rpow_self g₁ (ne_of_gt hq0)]
     exact Real.rpow_le_rpow (bnt_qnorm_nonneg 2 F₁) hb1 (le_of_lt hq0)
   have hbase : (bnt_qnorm 2 F₀ ^ q + bnt_qnorm 2 F₁ ^ q) / 2 ≤ bnt_qnormPow q f := by
     have hsplit : bnt_qnormPow q f = (bnt_qnormPow q g₀ + bnt_qnormPow q g₁) / 2 := by
@@ -1928,11 +1293,6 @@ theorem bnt_tensorStep_of_vec {ρ : ℝ} (Hvec : bnt_VectorTwoPoint ρ) (n : ℕ
     _ = ((bnt_qnorm 2 F₀ ^ q + bnt_qnorm 2 F₁ ^ q) / 2) ^ (1 / q) := by
         rw [← Real.rpow_mul hB]; congr 1; field_simp
     _ ≤ (bnt_qnormPow q f) ^ (1 / q) := Real.rpow_le_rpow hB hbase (by positivity)
-
-theorem bnt_tensorStep_one : bnt_TensorStep 1 := by
-  intro n _ f
-  have hid : bnt_noiseOp 1 f = f := by funext x; exact bnt_noiseOp_one f x
-  rw [hid, show (1 : ℝ) + 1 ^ 2 = 2 by norm_num]
 
 theorem bnt_qnorm_fin_zero {q : ℝ} (hq : 0 < q) (f : (Fin 0 → Bool) → ℝ) :
     bnt_qnorm q f = |f default| := by
@@ -1966,14 +1326,6 @@ theorem bnt_hypercontractivity {ρ : ℝ} (Hvec : bnt_VectorTwoPoint ρ) (n : �
   | zero => exact bnt_hypercontractivity_fin_zero ρ f
   | succ m ih => exact bnt_tensorStep_of_vec Hvec m (fun g => ih g) f
 
-/-- Hypercontractivity `‖T_ρ f‖₂ ≤ ‖f‖_(1+ρ²)` on `Fin n → Bool`, from the tensorization step. -/
-theorem bnt_hypercontractivity_of_twoPoint {ρ : ℝ} (Hstep : bnt_TensorStep ρ)
-    (n : ℕ) (f : (Fin n → Bool) → ℝ) :
-    bnt_qnorm 2 (bnt_noiseOp ρ f) ≤ bnt_qnorm (1 + ρ ^ 2) f := by
-  induction n with
-  | zero => exact bnt_hypercontractivity_fin_zero ρ f
-  | succ m ih => exact Hstep m (fun g => ih g) f
-
 end Probability
 end StatMech
 
@@ -1989,7 +1341,6 @@ All rights reserved.
 This source code is licensed under the license found in the
 LICENSE file in the root directory of this source tree.
 -/
-
 
 /-!
 # The two-point Bonami inequality
@@ -2270,7 +1621,6 @@ This source code is licensed under the license found in the
 LICENSE file in the root directory of this source tree.
 -/
 
-
 /-!
 # Bonami–Beckner hypercontractivity on the uniform cube
 
@@ -2396,13 +1746,6 @@ theorem vtp_vectorTwoPoint {ρ : ℝ} (h0 : 0 ≤ ρ) (h1 : ρ ≤ 1) :
     bnt_VectorTwoPoint ρ :=
   fun n u v => vtp_vectorTwoPoint_aux h0 h1 n u v
 
-/-- The **Bonami–Beckner hypercontractive inequality** (Bonami 1970; Beckner 1975): for
-`0 ≤ ρ ≤ 1` and `f : (Fin n → Bool) → ℝ`, `‖T_ρ f‖₂ ≤ ‖f‖_(1 + ρ²)` under the uniform measure. -/
-theorem vtp_hypercontractivity {ρ : ℝ} (h0 : 0 ≤ ρ) (h1 : ρ ≤ 1)
-    (n : ℕ) (f : (Fin n → Bool) → ℝ) :
-    bnt_qnorm 2 (bnt_noiseOp ρ f) ≤ bnt_qnorm (1 + ρ ^ 2) f :=
-  bnt_hypercontractivity (vtp_vectorTwoPoint h0 h1) n f
-
 end StatMech.Probability
 
 end
@@ -2437,7 +1780,6 @@ standard Borel; all of these are found by instance search from the Pi-type insta
   coordinate projections.
 -/
 
-
 open MeasureTheory TopologicalSpace
 
 namespace StatMech
@@ -2454,12 +1796,6 @@ variable {E : Type*}
 def eval (e : E) (ω : ConfigSpace E) : Bool := ω e
 
 @[simp] lemma eval_apply (e : E) (ω : ConfigSpace E) : eval e ω = ω e := rfl
-
-/-- The product σ-algebra on `ConfigSpace E` is generated by the coordinate projections; this
-holds by definition of `MeasurableSpace.pi`. -/
-theorem measurableSpace_eq_iSup_comap :
-    (inferInstance : MeasurableSpace (ConfigSpace E))
-      = ⨆ e, MeasurableSpace.comap (eval e) inferInstance := rfl
 
 end ConfigSpace
 
@@ -2478,144 +1814,9 @@ This source code is licensed under the license found in the
 LICENSE file in the root directory of this source tree.
 -/
 
-
 universe u
 
-
 open MeasureTheory
-
-namespace MathlibExt.Probability.ProductBondPercolation
-
-/-- **The integer line graph.** The integer line is the simple graph on $\mathbb{Z}$ in which
-$m$ and $n$ are adjacent exactly when $|m - n| = 1$. -/
-def intLine : SimpleGraph ℤ where
-  Adj a b := b = a + 1 ∨ a = b + 1
-  symm := ⟨by
-    intro a b h
-    rcases h with h | h
-    · exact Or.inr h
-    · exact Or.inl h⟩
-  loopless := ⟨by
-    intro a h
-    rcases h with h | h <;> omega⟩
-
-/-- **The product graph $G \times \mathbb{Z}$.** For a simple graph $G$ on $V$, the graph
-$G \times \mathbb{Z}$ is the box product of $G$ with the integer line: its vertex set is
-$V \times \mathbb{Z}$, and $(v, m)$ and $(w, n)$ are adjacent exactly when either $v$ and $w$
-are adjacent in $G$ and $m = n$, or $v = w$ and $|m - n| = 1$. -/
-def prodGraph {V : Type u} (G : SimpleGraph V) : SimpleGraph (V × ℤ) :=
-  G □ intLine
-
-/-- **Open subgraph of the product graph.** Let $G$ be a simple graph on $V$, let
-$G \times \mathbb{Z}$ denote the box product of $G$ with the integer line, and let $\omega$
-assign true or false to every unordered pair of points of $V \times \mathbb{Z}$. The open
-subgraph of $G \times \mathbb{Z}$ determined by $\omega$ is the simple graph on
-$V \times \mathbb{Z}$ in which $a$ and $b$ are adjacent exactly when they are adjacent in
-$G \times \mathbb{Z}$ and $\omega(\{a, b\})$ is true. -/
-def configGraph {V : Type u} (G : SimpleGraph V) (ω : Sym2 (V × ℤ) → Bool) :
-    SimpleGraph (V × ℤ) :=
-  SimpleGraph.fromEdgeSet {e | ω e = true} ⊓ prodGraph G
-
-theorem configGraph_adj {V : Type u} (G : SimpleGraph V) (ω : Sym2 (V × ℤ) → Bool)
-    (a b : V × ℤ) :
-    (configGraph G ω).Adj a b ↔ (prodGraph G).Adj a b ∧ ω s(a, b) = true := by
-  simp only [configGraph, SimpleGraph.inf_adj, SimpleGraph.fromEdgeSet_adj,
-    Set.mem_ofPred_eq]
-  constructor
-  · rintro ⟨⟨hω, -⟩, hG⟩
-    exact ⟨hG, hω⟩
-  · rintro ⟨hG, hω⟩
-    exact ⟨⟨hω, (prodGraph G).ne_of_adj hG⟩, hG⟩
-
-theorem configGraph_le_prodGraph {V : Type u} (G : SimpleGraph V)
-    (ω : Sym2 (V × ℤ) → Bool) :
-    configGraph G ω ≤ prodGraph G := inf_le_right
-
-/-- **Open cluster in the product graph.** Let $G$ be a simple graph on $V$, let
-$G \times \mathbb{Z}$ denote the box product of $G$ with the integer line, let $\omega$ assign
-true or false to every unordered pair of points of $V \times \mathbb{Z}$, and let
-$x \in V \times \mathbb{Z}$. The open cluster of $x$ is the set of points
-$y \in V \times \mathbb{Z}$ that are reachable from $x$ (including $x$ itself) in the open
-subgraph of $G \times \mathbb{Z}$ determined by $\omega$, that is, joined to $x$ by a path whose
-edges $e$ are edges of $G \times \mathbb{Z}$ with $\omega(e)$ true. -/
-def cluster {V : Type u} (G : SimpleGraph V) (ω : Sym2 (V × ℤ) → Bool)
-    (x : V × ℤ) : Set (V × ℤ) :=
-  {y | (configGraph G ω).Reachable x y}
-
-theorem self_mem_cluster {V : Type u} (G : SimpleGraph V) (ω : Sym2 (V × ℤ) → Bool)
-    (x : V × ℤ) : x ∈ cluster G ω x := by
-  change (configGraph G ω).Reachable x x
-  exact SimpleGraph.Reachable.refl x
-
-/-- **Bernoulli bond law on $V \times \mathbb{Z}$.** For a type $V$ and $0 \le p \le 1$, the
-Bernoulli($p$) bond law on $V \times \mathbb{Z}$ is the product measure on configurations
-$\omega$, which assign true (open) or false (closed) to every unordered pair $\{a, b\}$ of
-points of $V \times \mathbb{Z}$ (with $a = b$ allowed), under which the values $\omega(e)$ are
-independent and each is true with probability $p$ and false with probability $1 - p$. -/
-noncomputable def bernoulliLaw {V : Type u} (p : ℝ)
-    (hp0 : 0 ≤ p) (hp1 : p ≤ 1) : Measure (Sym2 (V × ℤ) → Bool) :=
-  Measure.infinitePi fun _ => ProbabilityTheory.bernoulliMeasure true false ⟨p, hp0, hp1⟩
-
-/-- **Almost-sure properties under the Bernoulli bond law.** Let $V$ be a type, let $p$ be a real
-number with $0 \le p \le 1$, and let $P$ be a property of configurations $\omega$, that is, of
-functions assigning true or false to every unordered pair $\{a, b\}$ of points of
-$V \times \mathbb{Z}$ (with $a = b$ allowed). We say that $P$ holds almost surely if $P(\omega)$
-holds for almost every $\omega$ with respect to the Bernoulli($p$) bond law on
-$V \times \mathbb{Z}$. -/
-def AlmostSurely {V : Type u} (p : ℝ) (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
-    (P : (Sym2 (V × ℤ) → Bool) → Prop) : Prop :=
-  ∀ᵐ ω ∂(bernoulliLaw p hp0 hp1), P ω
-
-section GeneralGraph
-
-variable {V : Type u} (G : SimpleGraph V)
-
-/-- **Open subgraph of a graph.** Let $G$ be a simple graph on $V$ and let $\omega$ assign true or
-false to every unordered pair of elements of $V$. The open subgraph of $G$ determined by
-$\omega$ is the simple graph on $V$ in which $a$ and $b$ are adjacent exactly when they are
-adjacent in $G$ and $\omega(\{a, b\})$ is true. -/
-def openSubgraph (ω : Sym2 V → Bool) : SimpleGraph V :=
-  SimpleGraph.fromEdgeSet {e | ω e = true} ⊓ G
-
-theorem openSubgraph_le (ω : Sym2 V → Bool) : openSubgraph G ω ≤ G :=
-  inf_le_right
-
-/-- **Open cluster in a graph.** Let $G$ be a simple graph on $V$, let $\omega$ assign true or
-false to every unordered pair of elements of $V$, and let $x \in V$. The open cluster of $x$ is
-the set of vertices $y \in V$ that are reachable from $x$ (including $x$ itself) in the open
-subgraph of $G$ determined by $\omega$, that is, joined to $x$ by a path whose edges $e$ are
-edges of $G$ with $\omega(e)$ true. -/
-def gcluster (ω : Sym2 V → Bool) (x : V) : Set V :=
-  {y | (openSubgraph G ω).Reachable x y}
-
-theorem self_mem_gcluster (ω : Sym2 V → Bool) (x : V) : x ∈ gcluster G ω x := by
-  change (openSubgraph G ω).Reachable x x
-  exact SimpleGraph.Reachable.refl x
-
-/-- **Bernoulli bond law on $V$.** For a type $V$ and $0 \le p \le 1$, the Bernoulli($p$) bond
-law on $V$ is the product measure on configurations $\omega$, which assign true (open) or false
-(closed) to every unordered pair $\{a, b\}$ of elements of $V$ (with $a = b$ allowed), under
-which the values $\omega(e)$ are independent and each is true with probability $p$ and false
-with probability $1 - p$. -/
-noncomputable def gbernoulliLaw (p : ℝ) (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
-    Measure (Sym2 V → Bool) :=
-  Measure.infinitePi fun _ => ProbabilityTheory.bernoulliMeasure true false ⟨p, hp0, hp1⟩
-
-end GeneralGraph
-
-/-- **Critical probability for bond percolation.** For a simple graph $G$ on a countable vertex
-set $V$, the critical probability $p_c(G)$ is the infimum of the set consisting of $1$ together
-with every $p \in [0, 1]$ for which, under the Bernoulli($p$) bond law on $V$, the event that
-the open cluster in $G$ of some vertex is infinite has positive probability. In particular
-$p_c(G) = 1$ when no such $p$ exists.
-
-Countability of $V$ makes the event that some open cluster is infinite measurable for the
-product law. -/
-noncomputable def criticalProb {V : Type u} [Countable V] (G : SimpleGraph V) : ℝ :=
-  sInf (insert 1 {p : ℝ | ∃ hp0 : 0 ≤ p, ∃ hp1 : p ≤ 1,
-    0 < gbernoulliLaw p hp0 hp1 {ω | ∃ x : V, (gcluster G ω x).Infinite}})
-
-end MathlibExt.Probability.ProductBondPercolation
 
 end
 
@@ -2659,7 +1860,6 @@ Mathlib's `ProbabilityTheory.setBernoulli` is the same product measure on `Set E
 `E → Bool`.
 -/
 
-
 open MeasureTheory ProbabilityTheory
 open scoped ENNReal NNReal
 
@@ -2672,10 +1872,6 @@ variable {E : Type*}
 parameter given as an `ℝ≥0` bounded by `1`. -/
 noncomputable def bernoulliMeasure (p : ℝ≥0) (hp : p ≤ 1) : Measure Bool :=
   ProbabilityTheory.bernoulliMeasure true false ⟨p, p.2, hp⟩
-
-/-- `bernoulliMeasure p hp` is Mathlib's `ProbabilityTheory.bernoulliMeasure true false p`. -/
-lemma bernoulliMeasure_eq (p : ℝ≥0) (hp : p ≤ 1) :
-    bernoulliMeasure p hp = ProbabilityTheory.bernoulliMeasure true false ⟨p, p.2, hp⟩ := rfl
 
 /-- The Bernoulli distribution is a probability measure. -/
 instance (p : ℝ≥0) (hp : p ≤ 1) : IsProbabilityMeasure (bernoulliMeasure p hp) := by
@@ -2710,84 +1906,6 @@ instance (p : ℝ≥0) (hp : p ≤ 1) :
     IsProbabilityMeasure (bernoulliProductMeasure (E := E) p hp) := by
   unfold bernoulliProductMeasure; infer_instance
 
-/-- On bond configurations `Sym2 V → Bool`, `bernoulliProductMeasure` is the bond percolation law
-`MathlibExt.Probability.ProductBondPercolation.gbernoulliLaw`. -/
-lemma bernoulliProductMeasure_eq_gbernoulliLaw {V : Type*} (p : ℝ≥0) (hp : p ≤ 1) :
-    bernoulliProductMeasure (E := Sym2 V) p hp
-      = MathlibExt.Probability.ProductBondPercolation.gbernoulliLaw (p : ℝ) p.2 hp := rfl
-
-namespace bernoulliProductMeasure
-
-variable {p : ℝ≥0} {hp : p ≤ 1}
-
-/-- For finite `E`, the mass of a configuration is the product of its coordinate masses. -/
-theorem apply_singleton [Fintype E] (ω : ConfigSpace E) :
-    bernoulliProductMeasure (E := E) p hp {ω} = ∏ e, bernoulliMeasure p hp {ω e} := by
-  unfold bernoulliProductMeasure
-  rw [Measure.infinitePi_singleton_of_fintype]
-
-/-- For finite `E`, the mass of a configuration is the product of its coordinate masses. -/
-theorem real_singleton [Fintype E] (ω : ConfigSpace E) :
-    (bernoulliProductMeasure (E := E) p hp).real {ω}
-      = ∏ e, (bernoulliMeasure p hp).real {ω e} := by
-  rw [Measure.real, apply_singleton, ENNReal.toReal_prod]
-  rfl
-
-/-- For finite `E`, the probability of an event is the sum of the masses of its configurations. -/
-theorem real_eq_sum [Fintype E] [DecidableEq E] (S : Set (ConfigSpace E)) :
-    (bernoulliProductMeasure (E := E) p hp).real S
-      = ∑ ω : ConfigSpace E,
-          S.indicator (fun _ => (1 : ℝ)) ω * (bernoulliProductMeasure (E := E) p hp).real {ω} := by
-  classical
-  set μ := bernoulliProductMeasure (E := E) p hp with hμ
-  have key : μ.real S = ∑ ω ∈ Finset.univ.filter (· ∈ S), μ.real {ω} := by
-    have h1 : μ S = ∑ ω ∈ Finset.univ.filter (· ∈ S), μ {ω} := by
-      rw [sum_measure_singleton]; congr 1; ext x; simp
-    rw [Measure.real, h1, ENNReal.toReal_sum (fun a _ => measure_ne_top _ _)]
-    rfl
-  rw [key, Finset.sum_filter]
-  refine Finset.sum_congr rfl (fun ω _ => ?_)
-  by_cases h : ω ∈ S
-  · rw [if_pos h, Set.indicator_of_mem h]; ring
-  · rw [if_neg h, Set.indicator_of_notMem h]; ring
-
-/-- Configuration masses are nonnegative. -/
-theorem real_singleton_nonneg (ω : ConfigSpace E) :
-    0 ≤ (bernoulliProductMeasure (E := E) p hp).real {ω} :=
-  ENNReal.toReal_nonneg
-
-/-- For finite `E`, the configuration masses sum to `1`. -/
-theorem sum_real_singleton [Fintype E] [DecidableEq E] :
-    ∑ ω : ConfigSpace E, (bernoulliProductMeasure (E := E) p hp).real {ω} = 1 := by
-  classical
-  set μ := bernoulliProductMeasure (E := E) p hp with hμ
-  have h : ∑ ω : ConfigSpace E, μ {ω} = μ Set.univ := by
-    rw [← Finset.coe_univ, ← sum_measure_singleton]
-  have h2 : ∑ ω : ConfigSpace E, μ.real {ω} = (μ Set.univ).toReal := by
-    simp only [Measure.real]
-    rw [← ENNReal.toReal_sum (fun a _ => measure_ne_top _ _), h]
-  rw [h2, measure_univ, ENNReal.toReal_one]
-
-/-- The configuration weights of a Bernoulli product measure are log-modular:
-`w(a) w(b) = w(a ⊔ b) w(a ⊓ b)`. In particular they satisfy the FKG lattice condition. -/
-theorem real_singleton_logModular [Fintype E] (a b : ConfigSpace E) :
-    (bernoulliProductMeasure (E := E) p hp).real {a}
-        * (bernoulliProductMeasure (E := E) p hp).real {b}
-      = (bernoulliProductMeasure (E := E) p hp).real {a ⊔ b}
-        * (bernoulliProductMeasure (E := E) p hp).real {a ⊓ b} := by
-  have coord : ∀ (φ : Bool → ℝ) (x y : Bool), φ x * φ y = φ (x ⊔ y) * φ (x ⊓ y) := by
-    intro φ x y
-    rcases le_total x y with h | h
-    · rw [sup_eq_right.mpr h, inf_eq_left.mpr h]; ring
-    · rw [sup_eq_left.mpr h, inf_eq_right.mpr h]
-  simp_rw [real_singleton]
-  rw [← Finset.prod_mul_distrib, ← Finset.prod_mul_distrib]
-  refine Finset.prod_congr rfl (fun e _ => ?_)
-  simp only [Pi.sup_apply, Pi.inf_apply]
-  exact coord (fun b => (bernoulliMeasure p hp).real {b}) (a e) (b e)
-
-end bernoulliProductMeasure
-
 end StatMech
 
 end
@@ -2802,7 +1920,6 @@ All rights reserved.
 This source code is licensed under the license found in the
 LICENSE file in the root directory of this source tree.
 -/
-
 
 /-!
 # Increasing events and the FKG lattice condition
@@ -2840,73 +1957,6 @@ open ConfigSpace
 
 variable {E : Type*}
 
-/-- An event `A ⊆ ConfigSpace E` is *increasing* if it is an upper set for the coordinatewise
-order: `ω ∈ A` and `ω ≤ ω'` imply `ω' ∈ A`. This is `IsUpperSet A`. -/
-def IsIncreasing (A : Set (ConfigSpace E)) : Prop := IsUpperSet A
-
-/-- An event `A ⊆ ConfigSpace E` is *decreasing* if it is a lower set for the coordinatewise
-order. This is `IsLowerSet A`. -/
-def IsDecreasing (A : Set (ConfigSpace E)) : Prop := IsLowerSet A
-
-/-- The complement of an increasing event is decreasing (`IsUpperSet.compl`). -/
-lemma IsIncreasing.compl {A : Set (ConfigSpace E)} (hA : IsIncreasing A) :
-    IsDecreasing Aᶜ := IsUpperSet.compl hA
-
-/-- The complement of a decreasing event is increasing (`IsLowerSet.compl`). -/
-lemma IsDecreasing.compl {A : Set (ConfigSpace E)} (hA : IsDecreasing A) :
-    IsIncreasing Aᶜ := IsLowerSet.compl hA
-
-/-- The intersection of two increasing events is increasing (`IsUpperSet.inter`). -/
-lemma IsIncreasing.inter {A B : Set (ConfigSpace E)}
-    (hA : IsIncreasing A) (hB : IsIncreasing B) : IsIncreasing (A ∩ B) :=
-  IsUpperSet.inter hA hB
-
-/-- The union of two increasing events is increasing (`IsUpperSet.union`). -/
-lemma IsIncreasing.union {A B : Set (ConfigSpace E)}
-    (hA : IsIncreasing A) (hB : IsIncreasing B) : IsIncreasing (A ∪ B) :=
-  IsUpperSet.union hA hB
-
-/-- An intersection of increasing events is increasing (`isUpperSet_iInter`). -/
-lemma isIncreasing_iInter {ι : Sort*} {A : ι → Set (ConfigSpace E)}
-    (hA : ∀ i, IsIncreasing (A i)) : IsIncreasing (⋂ i, A i) :=
-  isUpperSet_iInter hA
-
-/-- The real indicator function of an increasing event is monotone. -/
-lemma IsIncreasing.indicator_monotone {A : Set (ConfigSpace E)} (hA : IsIncreasing A) :
-    Monotone (A.indicator (fun _ => (1 : ℝ))) := by
-  intro x y hxy
-  simp only [Set.indicator]
-  split_ifs with hxA hyA
-  · exact le_refl _
-  · exact absurd (hA hxy hxA) hyA
-  · exact zero_le_one
-  · exact le_refl _
-
-/-- An event is increasing iff its real indicator function is monotone. See also
-`Set.monotone_mem`, the analogous statement for the `Prop`-valued membership predicate. -/
-theorem isIncreasing_iff_indicator_monotone {A : Set (ConfigSpace E)} :
-    IsIncreasing A ↔ Monotone (A.indicator (fun _ => (1 : ℝ))) := by
-  refine ⟨IsIncreasing.indicator_monotone, fun h x y hxy hx => ?_⟩
-  have h1 : A.indicator (fun _ => (1 : ℝ)) x = 1 := by rw [Set.indicator_of_mem hx]
-  have hle := h hxy
-  rw [h1] at hle
-  by_contra hy
-  rw [Set.indicator_of_notMem hy] at hle
-  linarith
-
-/-- The *FKG lattice condition* on a weight `π : ConfigSpace E → ℝ`:
-`π ω * π ω' ≤ π (ω ⊔ ω') * π (ω ⊓ ω')` for all configurations `ω ω'`. For a positive weight this
-is log-supermodularity. Mathlib's `fkg` and `holley` state it in the form
-`π a * π b ≤ π (a ⊓ b) * π (a ⊔ b)`. -/
-def FKGLatticeCondition (π : ConfigSpace E → ℝ) : Prop :=
-  ∀ ω ω', π ω * π ω' ≤ π (ω ⊔ ω') * π (ω ⊓ ω')
-
-/-- A log-modular weight, `π ω * π ω' = π (ω ⊔ ω') * π (ω ⊓ ω')`, satisfies the FKG lattice
-condition. -/
-lemma FKGLatticeCondition.of_logModular {π : ConfigSpace E → ℝ}
-    (h : ∀ ω ω', π ω * π ω' = π (ω ⊔ ω') * π (ω ⊓ ω')) : FKGLatticeCondition π :=
-  fun ω ω' => le_of_eq (h ω ω')
-
 end StatMech
 
 end
@@ -2921,7 +1971,6 @@ All rights reserved.
 This source code is licensed under the license found in the
 LICENSE file in the root directory of this source tree.
 -/
-
 
 /-!
 # Opening and closing a coordinate; pivotal coordinates
@@ -2968,29 +2017,6 @@ lemma setOpen_of_ne {e e' : E} (h : e' ≠ e) (ω : ConfigSpace E) :
 lemma setClosed_of_ne {e e' : E} (h : e' ≠ e) (ω : ConfigSpace E) :
     setClosed e ω e' = ω e' := Function.update_of_ne h _ _
 
-/-- Closing a coordinate gives a smaller configuration than opening it. -/
-lemma setClosed_le_setOpen (e : E) (ω : ConfigSpace E) :
-    setClosed e ω ≤ setOpen e ω := by
-  unfold setClosed setOpen
-  rw [update_le_update_iff']
-  decide
-
-/-- `setOpen e ω` depends only on the values of `ω` off `e`. -/
-lemma setOpen_congr {e : E} {ω ω' : ConfigSpace E}
-    (h : ∀ e', e' ≠ e → ω e' = ω' e') : setOpen e ω = setOpen e ω' := by
-  funext e'
-  by_cases he : e' = e
-  · subst he; simp
-  · rw [setOpen_of_ne he, setOpen_of_ne he, h e' he]
-
-/-- `setClosed e ω` depends only on the values of `ω` off `e`. -/
-lemma setClosed_congr {e : E} {ω ω' : ConfigSpace E}
-    (h : ∀ e', e' ≠ e → ω e' = ω' e') : setClosed e ω = setClosed e ω' := by
-  funext e'
-  by_cases he : e' = e
-  · subst he; simp
-  · rw [setClosed_of_ne he, setClosed_of_ne he, h e' he]
-
 @[simp] lemma setOpen_setClosed (e : E) (ω : ConfigSpace E) :
     setOpen e (setClosed e ω) = setOpen e ω := by
   unfold setOpen setClosed; rw [Function.update_idem]
@@ -3012,17 +2038,6 @@ lemma setClosed_congr {e : E} {ω ω' : ConfigSpace E}
 def IsPivotal (e : E) (A : Set (ConfigSpace E)) (ω : ConfigSpace E) : Prop :=
   (setOpen e ω ∈ A) ≠ (setClosed e ω ∈ A)
 
-/-- Pivotality with the two sides swapped. -/
-lemma isPivotal_comm (e : E) (A : Set (ConfigSpace E)) (ω : ConfigSpace E) :
-    IsPivotal e A ω ↔ (setClosed e ω ∈ A) ≠ (setOpen e ω ∈ A) :=
-  ⟨fun h => h.symm, fun h => h.symm⟩
-
-/-- Pivotality of `e` depends only on the values of `ω` off `e`. -/
-lemma isPivotal_congr {e : E} {A : Set (ConfigSpace E)} {ω ω' : ConfigSpace E}
-    (h : ∀ e', e' ≠ e → ω e' = ω' e') : IsPivotal e A ω ↔ IsPivotal e A ω' := by
-  unfold IsPivotal
-  rw [setOpen_congr h, setClosed_congr h]
-
 /-- Opening `e` does not change whether `e` is pivotal. -/
 @[simp] lemma isPivotal_setOpen (e : E) (A : Set (ConfigSpace E)) (ω : ConfigSpace E) :
     IsPivotal e A (setOpen e ω) ↔ IsPivotal e A ω := by
@@ -3032,23 +2047,6 @@ lemma isPivotal_congr {e : E} {A : Set (ConfigSpace E)} {ω ω' : ConfigSpace E}
 @[simp] lemma isPivotal_setClosed (e : E) (A : Set (ConfigSpace E)) (ω : ConfigSpace E) :
     IsPivotal e A (setClosed e ω) ↔ IsPivotal e A ω := by
   unfold IsPivotal; rw [setOpen_setClosed, setClosed_setClosed]
-
-/-- For an increasing event `A`, the coordinate `e` is pivotal at `ω` iff `setClosed e ω ∉ A`
-and `setOpen e ω ∈ A`. -/
-theorem isPivotal_iff_of_isIncreasing {e : E} {A : Set (ConfigSpace E)}
-    (hA : IsIncreasing A) (ω : ConfigSpace E) :
-    IsPivotal e A ω ↔ (setClosed e ω ∉ A ∧ setOpen e ω ∈ A) := by
-  have hle : setClosed e ω ≤ setOpen e ω := setClosed_le_setOpen e ω
-  unfold IsPivotal
-  constructor
-  · intro h
-    by_cases hc : setClosed e ω ∈ A
-    · exact absurd (h.symm) (by simp [hc, hA hle hc])
-    · refine ⟨hc, ?_⟩
-      by_contra ho
-      exact h (by simp [hc, ho])
-  · rintro ⟨hc, ho⟩
-    simp [hc, ho]
 
 end StatMech
 
@@ -3109,7 +2107,6 @@ covariance into a martingale increment (`claimA`) and the covariances of the two
   and Potts models via decision trees*, Ann. of Math. 189 (2019).
 -/
 
-
 open scoped BigOperators
 open Finset
 
@@ -3142,13 +2139,6 @@ lemma weight_factor (ν : E → Bool → ℝ) (e : E) (ω : ConfigSpace E) :
     weight ν ω = ν e (ω e) * ∏ e' ∈ univ.erase e, ν e' (ω e') := by
   unfold weight
   rw [← Finset.prod_erase_mul univ _ (Finset.mem_univ e), mul_comm]
-
-lemma restrict_update (ν : E → Bool → ℝ) (e : E) (ω : ConfigSpace E) (b : Bool) :
-    (∏ e' ∈ univ.erase e, ν e' (Function.update ω e b e'))
-      = ∏ e' ∈ univ.erase e, ν e' (ω e') := by
-  apply Finset.prod_congr rfl
-  intro e' he'
-  rw [Function.update_of_ne (Finset.ne_of_mem_erase he')]
 
 lemma weight_cond (ν : E → Bool → ℝ) (e : E) (b : Bool) (ω : ConfigSpace E) :
     weight (Function.update ν e (pt b)) ω
@@ -3240,11 +2230,6 @@ lemma condMean_setClosed (ν : E → Bool → ℝ) (e : E) (g : ConfigSpace E �
     condMean ν e g (setClosed e ω) = condMean ν e g ω := by
   unfold condMean
   rw [setOpen_setClosed, setClosed_setClosed]
-
-omit [Fintype E] in
-lemma condMean_eq (ν : E → Bool → ℝ) (e : E) (g : ConfigSpace E → ℝ)
-    (ω : ConfigSpace E) :
-    condMean ν e g ω = ν e true * g (setOpen e ω) + ν e false * g (setClosed e ω) := rfl
 
 /-- A binary decision tree on the variables `E`: a leaf outputs a Boolean value, and a node queries
   a variable and continues in the first subtree if it is `true` and in the second otherwise. -/
@@ -3357,16 +2342,6 @@ lemma infl_cond (ν : E → Bool → ℝ) (e : E) (h : ConfigSpace E → ℝ) (i
                + ν e false * infl (Function.update ν e (pt false)) h i := by
   unfold infl
   exact expect_cond ν e _
-
-lemma infl_condMean_self (ν : E → Bool → ℝ) (e : E) (g : ConfigSpace E → ℝ) :
-    infl ν (condMean ν e g) e = 0 := by
-  unfold infl
-  have : (fun ω => |condMean ν e g (setOpen e ω) - condMean ν e g (setClosed e ω)|)
-       = (fun _ => (0 : ℝ)) := by
-    funext ω
-    rw [condMean_setOpen, condMean_setClosed, sub_self, abs_zero]
-  rw [this]
-  unfold expect; simp
 
 /-- The configuration `ω` with coordinate `e` flipped.
 
@@ -3559,12 +2534,6 @@ lemma expect_condMean {ν : E → Bool → ℝ} (hν : IsProbWeight ν) (e : E) 
   rw [h1, expect_const_mul ν (ν e true) (fun ω => g (setOpen e ω)),
       expect_const_mul ν (ν e false) (fun ω => g (setClosed e ω)),
       expect_setOpen hν, expect_setClosed hν, ← expect_cond ν e g]
-
-omit [Fintype E] in
-lemma diff_flip (e : E) (g : ConfigSpace E → ℝ) (ω : ConfigSpace E) :
-    (g (setOpen e (flipAt e ω)) - g (setClosed e (flipAt e ω)))
-      = g (setOpen e ω) - g (setClosed e ω) := by
-  rw [setOpen_flipAt, setClosed_flipAt]
 
 lemma expect_fluct_condT {ν : E → Bool → ℝ} (hν : IsProbWeight ν) (e : E)
     (F g : ConfigSpace E → ℝ) :
@@ -3954,17 +2923,6 @@ theorem osss_var {ν : E → Bool → ℝ} (hν : IsProbWeight ν) (T : Decision
     var ν T.evalR ≤ ∑ i, reveal ν T i * infl ν T.evalR i :=
   osss_cov T ν hν T.evalR
 
-/-- **OSSS inequality**, covariance form (O'Donnell, Saks, Schramm, Servedio, *Every decision tree
-  has an influential variable*, FOCS 2005; in this form Duminil-Copin, Raoufi, Tassion, Ann. of
-  Math. 2019): if the decision tree `T` computes the Boolean function `f`, then for every real
-  function `g` and every product probability measure, `Cov(f, g) ≤ ∑ᵢ δᵢ(T) Infᵢ(g)`, where
-  `Infᵢ(g) = 𝔼 |g(ω^{i ↦ 1}) - g(ω^{i ↦ 0})|`.
-
-  This is `osss_cov` with the weight and its hypothesis as leading arguments. -/
-theorem osss {ν : E → Bool → ℝ} (hν : IsProbWeight ν) (T : DecisionTree E) (g : ConfigSpace E → ℝ) :
-    cov ν T.evalR g ≤ ∑ i, reveal ν T i * infl ν g i :=
-  osss_cov T ν hν g
-
 /-- The Bernoulli(`p`) product weight: every coordinate is `true` with probability `p`. -/
 noncomputable def bernoulliWeight (p : ℝ) : E → Bool → ℝ :=
   fun _ b => if b then p else 1 - p
@@ -3975,53 +2933,6 @@ lemma bernoulliWeight_isProbWeight {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
   constructor
   · intro e b; unfold bernoulliWeight; cases b <;> simp <;> linarith
   · intro e; unfold bernoulliWeight; simp
-
-/-- The OSSS inequality for the Bernoulli(`p`) product measure. -/
-theorem osss_bernoulli {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
-    (T : DecisionTree E) (g : ConfigSpace E → ℝ) :
-    cov (bernoulliWeight p) T.evalR g
-      ≤ ∑ i, reveal (bernoulliWeight p) T i * infl (bernoulliWeight p) g i :=
-  osss_cov T (bernoulliWeight p) (bernoulliWeight_isProbWeight hp0 hp1) g
-
-omit [Fintype E] in
-lemma abs_indicator_diff_eq_pivotal (A : Set (ConfigSpace E)) (e : E) (ω : ConfigSpace E) :
-    |A.indicator (fun _ => (1 : ℝ)) (setOpen e ω) - A.indicator (fun _ => (1 : ℝ)) (setClosed e ω)|
-      = {ω | IsPivotal e A ω}.indicator (fun _ => (1 : ℝ)) ω := by
-  by_cases hp : IsPivotal e A ω
-  · rw [Set.indicator_of_mem (show ω ∈ {ω | IsPivotal e A ω} from hp)]
-    unfold IsPivotal at hp
-    by_cases hO : setOpen e ω ∈ A <;> by_cases hC : setClosed e ω ∈ A <;>
-      simp_all [Set.indicator_of_mem, Set.indicator_of_notMem]
-  · rw [Set.indicator_of_notMem (show ω ∉ {ω | IsPivotal e A ω} from hp)]
-    unfold IsPivotal at hp
-    by_cases hO : setOpen e ω ∈ A <;> by_cases hC : setClosed e ω ∈ A <;>
-      simp_all [Set.indicator_of_mem, Set.indicator_of_notMem]
-
-/-- The influence of `e` on the indicator of `A` is the probability that `e` is pivotal for `A`. -/
-theorem infl_indicator_eq_pivotal (ν : E → Bool → ℝ) (A : Set (ConfigSpace E)) (e : E) :
-    infl ν (A.indicator (fun _ => (1 : ℝ))) e
-      = expect ν ({ω | IsPivotal e A ω}.indicator (fun _ => (1 : ℝ))) := by
-  unfold infl
-  apply Finset.sum_congr rfl
-  intro ω _
-  simp only []
-  rw [abs_indicator_diff_eq_pivotal]
-
-open MeasureTheory in
-/-- The Bernoulli(`p`) product weight computes integrals against
-`StatMech.bernoulliProductMeasure`, the corresponding product probability measure. -/
-theorem expect_bernoulliWeight_eq_integral (p : NNReal) (hp : p ≤ 1) (g : ConfigSpace E → ℝ) :
-    expect (bernoulliWeight (p : ℝ)) g = ∫ ω, g ω ∂(bernoulliProductMeasure p hp) := by
-  rw [integral_fintype (f := g) (.of_finite)]
-  refine Finset.sum_congr rfl fun ω _ => ?_
-  rw [smul_eq_mul, bernoulliProductMeasure.real_singleton]
-  congr 1
-  refine Finset.prod_congr rfl fun e _ => ?_
-  cases ω e
-  · simp only [bernoulliWeight, Bool.false_eq_true, ↓reduceIte, Measure.real,
-      bernoulliMeasure_apply_false]
-    rw [ENNReal.coe_toReal, NNReal.coe_sub hp, NNReal.coe_one]
-  · simp [bernoulliWeight, Measure.real]
 
 end OSSS
 end StatMech
@@ -4064,7 +2975,6 @@ See also `BooleanCube.boolVariance_le_boolTotalInfluence` (uniform measure, shar
 `efron_stein_finite_iid` (the Efron–Stein inequality for finite i.i.d. products), which are
 stronger in their settings.
 -/
-
 
 open scoped BigOperators
 open Finset
@@ -4198,25 +3108,6 @@ theorem poincare {ν : E → Bool → ℝ} (hν : IsProbWeight ν) (φ : ConfigS
   intro e _
   rw [reveal_fullTreeUniv hν φ e, one_mul]
 
-/-- Covariance form of `poincare`: `Cov(1_A, g) ≤ ∑ₑ Infₑ(g)` for every real function `g`. -/
-theorem poincare_cov {ν : E → Bool → ℝ} (hν : IsProbWeight ν) (φ : ConfigSpace E → Bool)
-    (g : ConfigSpace E → ℝ) :
-    cov ν (fun ω => if φ ω then (1 : ℝ) else 0) g ≤ ∑ e, infl ν g e := by
-  have hfun : (fun ω => if φ ω then (1 : ℝ) else 0) = (fullTreeUniv φ).evalR := by
-    funext ω; rw [evalR_fullTreeUniv]
-  rw [hfun]
-  refine (osss hν (fullTreeUniv φ) g).trans ?_
-  apply le_of_eq
-  apply Finset.sum_congr rfl
-  intro e _
-  rw [reveal_fullTreeUniv hν φ e, one_mul]
-
-/-- `poincare` for the Bernoulli(`p`) product measure. -/
-theorem poincare_bernoulli {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) (φ : ConfigSpace E → Bool) :
-    var (bernoulliWeight p) (fun ω => if φ ω then (1 : ℝ) else 0)
-      ≤ ∑ e, infl (bernoulliWeight p) (fun ω => if φ ω then (1 : ℝ) else 0) e :=
-  poincare (bernoulliWeight_isProbWeight hp0 hp1) φ
-
 end Poincare
 end OSSS
 end StatMech
@@ -4269,7 +3160,6 @@ The predicate is proved for `p = 1/2` with `c = 2` in
   Comput. 16 (2007).
 -/
 
-
 open scoped BigOperators
 open Finset
 
@@ -4283,10 +3173,6 @@ variable {E : Type*} [Fintype E] [DecidableEq E]
 /-- The total influence `∑ₑ Infₑ(g)` of `g` under the product weight `ν`. -/
 noncomputable def totalInfl (ν : E → Bool → ℝ) (g : ConfigSpace E → ℝ) : ℝ :=
   ∑ e, OSSS.infl ν g e
-
-theorem kkl_totalInfl_nonneg {ν : E → Bool → ℝ} (hν : IsProbWeight ν)
-    (g : ConfigSpace E → ℝ) : 0 ≤ totalInfl ν g :=
-  Finset.sum_nonneg (fun e _ => OSSS.infl_nonneg hν g e)
 
 /-- The maximal influence `maxₑ Infₑ(g)` of `g` under the product weight `ν`. -/
 noncomputable def maxInfl [Nonempty E] (ν : E → Bool → ℝ) (g : ConfigSpace E → ℝ) : ℝ :=
@@ -4407,13 +3293,6 @@ theorem kkl_inequality_max {p c : ℝ} (H : KKLHypercontractive p c)
   le_trans (kkl_inequality_total H φ)
     (kkl_maxInfl_ge_avg (bernoulliWeight p) (fun ω => if φ ω then (1 : ℝ) else 0))
 
-/-- `KKLHypercontractive p 0` holds trivially, since total influence is nonnegative. -/
-theorem kkl_hypercontractive_zero (p : ℝ) (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
-    KKLHypercontractive p 0 := by
-  intro E _ _ _ φ
-  simp only [zero_mul]
-  exact kkl_totalInfl_nonneg (bernoulliWeight_isProbWeight hp0 hp1) _
-
 end Probability
 end StatMech
 
@@ -4476,7 +3355,6 @@ transporting the canonical Fourier weights. These weights reduce KKL at `p = 1/2
 * J. Kahn, G. Kalai, N. Linial, *The influence of variables on Boolean functions*, FOCS 1988.
 -/
 
-
 open scoped BigOperators
 open Finset
 
@@ -4505,13 +3383,6 @@ omit [Fintype ι] [DecidableEq ι] in
 @[simp] theorem khc_walshChar_empty (x : ι → Bool) :
     khc_walshChar (∅ : Finset ι) x = 1 := by
   simp [khc_walshChar]
-
-omit [Fintype ι] [DecidableEq ι] in
-theorem khc_walshChar_sq (S : Finset ι) (x : ι → Bool) :
-    (khc_walshChar S x) ^ 2 = 1 := by
-  unfold khc_walshChar
-  rw [← Finset.prod_pow]
-  exact Finset.prod_eq_one (fun i _ => by rw [sq]; exact khc_sign_sq (x i))
 
 omit [Fintype ι] in
 theorem khc_walshChar_mul (S T : Finset ι) (x : ι → Bool) :
@@ -4662,24 +3533,6 @@ theorem khc_orthonormal (S T : Finset ι) :
     intro hsd
     exact h (symmDiff_eq_bot.mp (by simpa using hsd))
 
-omit [DecidableEq ι] in
-theorem khc_sum_walshChar_mul (x y : ι → Bool) :
-    (∑ S : Finset ι, khc_walshChar S x * khc_walshChar S y)
-      = if x = y then (2 ^ Fintype.card ι : ℝ) else 0 := by
-  classical
-  let e := Fintype.equivFin ι
-  calc
-    _ = ∑ S : Finset (Fin (Fintype.card ι)),
-        khc_walshChar S (khc_cubeEquiv e.symm x) *
-          khc_walshChar S (khc_cubeEquiv e.symm y) := by
-      apply Fintype.sum_equiv e.finsetCongr
-      intro S
-      rw [← khc_walshChar_reindex, khc_reindex_cubeEquiv, khc_reindex_cubeEquiv]
-    _ = _ := by
-      simp_rw [khc_walshChar_eq_cubeChi, khc_phase_mul]
-      rw [BooleanCube.sum_cubeChi_apply_mul_cubeChi_apply_eq_ite]
-      simp only [Equiv.apply_eq_iff_eq]
-
 /-- Fourier inversion: `f = ∑_S f̂(S) χ_S`. -/
 theorem khc_fourier_expansion (f : (ι → Bool) → ℝ) (x : ι → Bool) :
     (∑ S : Finset ι, khc_fourierCoeff f S * khc_walshChar S x) = f x := by
@@ -4703,28 +3556,6 @@ theorem khc_uexp_finset_sum {κ : Type*} (s : Finset κ) (g : κ → (ι → Boo
 theorem khc_uexp_const_mul (c : ℝ) (g : (ι → Bool) → ℝ) :
     bnt_uexp (fun x => c * g x) = c * bnt_uexp g := by
   unfold bnt_uexp; rw [← Finset.mul_sum, mul_div_assoc]
-
-/-- Parseval's identity: `𝔼[f g] = ∑_S f̂(S) ĝ(S)`.
-
-  Transported from `BooleanCube.expect_mul_eq_sum_boolFourierCoeff_mul`. -/
-theorem khc_parseval (f g : (ι → Bool) → ℝ) :
-    bnt_uexp (fun x => f x * g x)
-      = ∑ S : Finset ι, khc_fourierCoeff f S * khc_fourierCoeff g S := by
-  let e := Fintype.equivFin ι
-  rw [← khc_uexp_reindex e.symm, bnt_uexp_eq_expect]
-  change (𝔼 x, khc_reindex e.symm f x * khc_reindex e.symm g x) = _
-  rw [BooleanCube.expect_mul_eq_sum_boolFourierCoeff_mul]
-  symm
-  apply Fintype.sum_equiv e.finsetCongr
-  intro S
-  rw [← khc_coeff_product, khc_fourierCoeff_reindex e,
-    khc_fourierCoeff_reindex e]
-
-theorem khc_parseval_sq (f : (ι → Bool) → ℝ) :
-    bnt_uexp (fun x => (f x) ^ 2) = ∑ S : Finset ι, (khc_fourierCoeff f S) ^ 2 := by
-  have h := khc_parseval f f
-  simp_rw [← sq] at h
-  exact h
 
 theorem khc_noiseOp_const_mul (ρ c : ℝ) (g : (ι → Bool) → ℝ) :
     bnt_noiseOp ρ (fun x => c * g x) = fun x => c * bnt_noiseOp ρ g x := by
@@ -4757,24 +3588,6 @@ theorem khc_noiseOp_walshChar_apply (ρ : ℝ) (S : Finset ι) (x : ι → Bool)
 theorem khc_noiseOp_finset_sum {κ : Type*} (ρ : ℝ) (s : Finset κ) (g : κ → (ι → Bool) → ℝ) :
     bnt_noiseOp ρ (fun x => ∑ k ∈ s, g k x) = fun x => ∑ k ∈ s, bnt_noiseOp ρ (g k) x := by
   funext x; unfold bnt_noiseOp; simp_rw [Finset.mul_sum]; rw [Finset.sum_comm]
-
-/-- The noise operator acts diagonally on the Walsh basis: `T_ρ f = ∑_S ρ^{|S|} f̂(S) χ_S`.
-
-  Transported from `BooleanCube.boolNoiseOp_eq_sum`, for every real `ρ`. -/
-theorem khc_noiseOp_fourier (ρ : ℝ) (f : (ι → Bool) → ℝ) :
-    bnt_noiseOp ρ f
-      = fun x => ∑ S : Finset ι, (ρ ^ S.card * khc_fourierCoeff f S) * khc_walshChar S x := by
-  let e := Fintype.equivFin ι
-  funext x
-  rw [← khc_reindex_cubeEquiv e.symm (bnt_noiseOp ρ f) x,
-    ← khc_noiseOp_reindex, bnt_noiseOp_eq_boolNoiseOp, BooleanCube.boolNoiseOp_eq_sum]
-  symm
-  apply Fintype.sum_equiv e.finsetCongr
-  intro S
-  simp only [mul_assoc]
-  rw [← khc_coeff_char_product, khc_fourierCoeff_reindex,
-    ← khc_walshChar_reindex, khc_reindex_cubeEquiv]
-  simp only [Equiv.finsetCongr_apply, Finset.card_map]
 
 theorem khc_noiseOp_l2sq (ρ : ℝ) (f : (ι → Bool) → ℝ) :
     bnt_uexp (fun x => (bnt_noiseOp ρ f x) ^ 2)
@@ -5018,22 +3831,6 @@ theorem khc_infl_eq_four_boolInfluence {n : ℕ} (e : ι ≃ Fin n)
     ring
 
 open StatMech.OSSS in
-/-- The influence of `e` on a Boolean function is `∑_{S ∋ e} 4 f̂(S)²`. -/
-theorem khc_infl_eq_fourierWeight (φ : ConfigSpace ι → Bool) (e : ι) :
-    OSSS.infl (OSSS.bernoulliWeight (1 / 2 : ℝ)) (fun ω => if φ ω then (1 : ℝ) else 0) e
-      = ∑ S ∈ univ.filter (fun S : Finset ι => e ∈ S),
-          4 * (khc_fourierCoeff (fun ω => if φ ω then (1 : ℝ) else 0) S) ^ 2 := by
-  let e' := Fintype.equivFin ι
-  rw [khc_infl_eq_four_boolInfluence e', BooleanCube.boolInfluence_eq_sum_sq,
-    Finset.mul_sum]
-  symm
-  apply Finset.sum_equiv e'.finsetCongr
-  · intro S
-    simp [Equiv.finsetCongr_apply]
-  · intro S _
-    rw [sq, sq, ← khc_coeff_product, khc_fourierCoeff_reindex]
-
-open StatMech.OSSS in
 /-- The total influence of a Boolean function is `∑_S 4 |S| f̂(S)²`. -/
 theorem khc_totalInfl_eq_fourierWeight (φ : ConfigSpace ι → Bool) :
     totalInfl (OSSS.bernoulliWeight (1 / 2 : ℝ)) (fun ω => if φ ω then (1 : ℝ) else 0)
@@ -5068,14 +3865,6 @@ def khc_LogSobolevStep (c : ℝ) : Prop :=
         ≤ ∑ S : Finset E, 4 * (S.card : ℝ)
             * (khc_fourierCoeff (fun ω => if φ ω then (1 : ℝ) else 0) S) ^ 2
 
-/-- `khc_LogSobolevStep 0` holds trivially. -/
-theorem khc_logSobolevStep_zero : khc_LogSobolevStep 0 := by
-  intro E _ _ _ φ _
-  rw [zero_mul, zero_mul]
-  rw [← khc_totalInfl_eq_fourierWeight φ]
-  exact kkl_totalInfl_nonneg
-    (OSSS.bernoulliWeight_isProbWeight (by norm_num) (by norm_num)) _
-
 /-- The Fourier form `khc_LogSobolevStep c` implies the KKL inequality `KKLHypercontractive (1/2)
   c`. -/
 theorem khc_KKL {c : ℝ} (H : khc_LogSobolevStep c) :
@@ -5092,16 +3881,6 @@ theorem khc_KKL {c : ℝ} (H : khc_LogSobolevStep c) :
   exact H φ (fun ρ h0 h1 => khc_lowDegreeWeight_le h0 h1 _)
 
 /-! ### Comparison with `BooleanCube` on `Fin n` -/
-
-/-- On `Fin n`, the variance under the uniform product weight is `BooleanCube.boolVariance`. -/
-theorem khc_var_half_eq_boolVariance {n : ℕ} (f : (Fin n → Bool) → ℝ) :
-    OSSS.var (OSSS.bernoulliWeight (1 / 2 : ℝ)) f = BooleanCube.boolVariance f := by
-  rw [BooleanCube.boolVariance_eq_expect_sq_sub_sq, BooleanCube.expect_eq_sum_div_two_pow,
-    BooleanCube.expect_eq_sum_div_two_pow]
-  unfold OSSS.var OSSS.cov
-  rw [khc_expect_half, khc_expect_half]
-  unfold bnt_uexp
-  simp only [Fintype.card_fin, sq]
 
 end Probability
 end StatMech
@@ -5142,7 +3921,6 @@ the KKL inequality to the predicate `kls_LogOptimisation`.
 * `StatMech.Probability.kls_logSobolevStep`: `kls_LogOptimisation c` implies
   `KKLHypercontractive (1/2) c`.
 -/
-
 
 open scoped BigOperators
 open Finset
@@ -5203,46 +3981,6 @@ theorem kls_fluctWeight_le_pow {ρ : ℝ} (h0 : 0 ≤ ρ) (h1 : ρ ≤ 1) (φ : 
   rw [← kls_mean_eq_coeff_empty φ] at hbase
   exact hbase
 
-theorem kls_var_nonneg_fourier (φ : ConfigSpace ι → Bool) :
-    0 ≤ ∑ S ∈ (univ.erase (∅ : Finset ι)),
-        (khc_fourierCoeff (fun ω => if φ ω then (1 : ℝ) else 0) S) ^ 2 :=
-  Finset.sum_nonneg (fun _S _ => sq_nonneg _)
-
-theorem kls_W_nonneg (φ : ConfigSpace ι → Bool) :
-    0 ≤ ∑ S : Finset ι, 4 * (S.card : ℝ)
-        * (khc_fourierCoeff (fun ω => if φ ω then (1 : ℝ) else 0) S) ^ 2 :=
-  Finset.sum_nonneg (fun S _ => by positivity)
-
-/-- Poincaré inequality in Fourier form: `∑_{S ≠ ∅} f̂(S)² ≤ ∑_S 4 |S| f̂(S)²`. -/
-theorem kls_var_le_W (φ : ConfigSpace ι → Bool) :
-    (∑ S ∈ (univ.erase (∅ : Finset ι)),
-        (khc_fourierCoeff (fun ω => if φ ω then (1 : ℝ) else 0) S) ^ 2)
-      ≤ ∑ S : Finset ι, 4 * (S.card : ℝ)
-          * (khc_fourierCoeff (fun ω => if φ ω then (1 : ℝ) else 0) S) ^ 2 := by
-  set c := fun S : Finset ι =>
-      (khc_fourierCoeff (fun ω => if φ ω then (1 : ℝ) else 0) S) ^ 2 with hc
-  calc (∑ S ∈ (univ.erase (∅ : Finset ι)), c S)
-      ≤ ∑ S ∈ (univ.erase (∅ : Finset ι)), 4 * (S.card : ℝ) * c S := by
-        apply Finset.sum_le_sum
-        intro S hS
-        have hSne : S ≠ ∅ := Finset.ne_of_mem_erase hS
-        have hcard : 1 ≤ (S.card : ℝ) := by
-          have : 1 ≤ S.card := Finset.card_pos.mpr (Finset.nonempty_iff_ne_empty.mpr hSne)
-          exact_mod_cast this
-        have hcnn : 0 ≤ c S := by rw [hc]; exact sq_nonneg _
-        nlinarith [hcnn, hcard]
-    _ ≤ ∑ S : Finset ι, 4 * (S.card : ℝ) * c S := by
-        apply Finset.sum_le_sum_of_subset_of_nonneg (Finset.erase_subset _ _)
-        intro S _ _; positivity
-
-open StatMech.OSSS in
-theorem kls_fourierInflWeight_le_maxInfl [Nonempty ι] (φ : ConfigSpace ι → Bool) (e : ι) :
-    (∑ S ∈ univ.filter (fun S : Finset ι => e ∈ S),
-        4 * (khc_fourierCoeff (fun ω => if φ ω then (1 : ℝ) else 0) S) ^ 2)
-      ≤ maxInfl (OSSS.bernoulliWeight (1 / 2 : ℝ)) (fun ω => if φ ω then (1 : ℝ) else 0) := by
-  rw [← khc_infl_eq_fourierWeight φ e]
-  exact kkl_infl_le_maxInfl _ _ e
-
 /-- The KKL inequality at `p = 1/2` in Fourier form, with the indicator hypercontractive bound `∑_{S
   ≠ ∅} ρ^{2|S|} f̂(S)² ≤ m^{2/(1+ρ²)} - m²` (for all `ρ ∈ [0, 1]`) as a hypothesis, where `f =
   1_φ` and `m = 𝔼 f`. The hypothesis always holds (`kls_fluctWeight_le_pow`). -/
@@ -5259,12 +3997,6 @@ def kls_LogOptimisation (c : ℝ) : Prop :=
               (fun ω => if φ ω then (1 : ℝ) else 0))
         ≤ ∑ S : Finset E, 4 * (S.card : ℝ)
             * (khc_fourierCoeff (fun ω => if φ ω then (1 : ℝ) else 0) S) ^ 2
-
-/-- `kls_LogOptimisation 0` holds trivially. -/
-theorem kls_logOptimisation_zero : kls_LogOptimisation 0 := by
-  intro E _ _ _ φ _
-  rw [zero_mul, zero_mul]
-  exact kls_W_nonneg φ
 
 /-- `kls_LogOptimisation c` implies `khc_LogSobolevStep c`. -/
 theorem kls_logOptimisation_implies_step {c : ℝ} (H : kls_LogOptimisation c) :
@@ -5318,7 +4050,6 @@ total influence. Letting `ρ → 1` yields the edge-isoperimetric inequality
 * S. Hart, *A note on the edges of the n-cube*, Discrete Math. 14 (1976).
 -/
 
-
 open scoped BigOperators
 open Finset
 open Real Filter Topology
@@ -5326,202 +4057,6 @@ open Real Filter Topology
 namespace StatMech.Probability
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
-
-omit [Fintype ι] [DecidableEq ι] in
-theorem klo_indicator_sq (φ : ConfigSpace ι → Bool) (ω : ConfigSpace ι) :
-    ((fun ω => if φ ω then (1 : ℝ) else 0) ω) ^ 2
-      = (fun ω => if φ ω then (1 : ℝ) else 0) ω := by
-  by_cases h : φ ω <;> simp [h]
-
-theorem klo_uexp_sq_eq_mean (φ : ConfigSpace ι → Bool) :
-    bnt_uexp (fun x => ((fun ω => if φ ω then (1 : ℝ) else 0) x) ^ 2)
-      = bnt_uexp (fun ω => if φ ω then (1 : ℝ) else 0) := by
-  congr 1; funext ω; exact klo_indicator_sq φ ω
-
-theorem klo_var_eq (φ : ConfigSpace ι → Bool) :
-    (∑ S ∈ (univ.erase (∅ : Finset ι)),
-        (khc_fourierCoeff (fun ω => if φ ω then (1 : ℝ) else 0) S) ^ 2)
-      = bnt_uexp (fun ω => if φ ω then (1 : ℝ) else 0)
-        - (bnt_uexp (fun ω => if φ ω then (1 : ℝ) else 0)) ^ 2 := by
-  set f := fun ω => if φ ω then (1 : ℝ) else 0 with hf
-  set m := bnt_uexp f with hm
-  have hpars : bnt_uexp (fun x => (f x) ^ 2) = ∑ S : Finset ι, (khc_fourierCoeff f S) ^ 2 :=
-    khc_parseval_sq f
-  rw [klo_uexp_sq_eq_mean φ] at hpars
-  have hempty : khc_fourierCoeff f ∅ = m := (khc_uexp_eq_coeff_empty f).symm
-  have hsplit : (∑ S : Finset ι, (khc_fourierCoeff f S) ^ 2)
-      = (khc_fourierCoeff f ∅) ^ 2
-        + ∑ S ∈ (univ.erase (∅ : Finset ι)), (khc_fourierCoeff f S) ^ 2 :=
-    (Finset.add_sum_erase univ (fun S => (khc_fourierCoeff f S) ^ 2) (Finset.mem_univ ∅)).symm
-  rw [hsplit, hempty] at hpars
-  linarith
-
-omit [Fintype ι] [DecidableEq ι] in
-/-- Bernoulli's inequality in the form `1 - x^k ≤ k (1 - x)` for `0 ≤ x` (the hypothesis
-`x ≤ 1` is not needed). See also `one_add_mul_le_pow`. -/
-theorem klo_one_sub_pow_le (x : ℝ) (h0 : 0 ≤ x) (_h1 : x ≤ 1) (k : ℕ) :
-    1 - x ^ k ≤ (1 - x) * k := by
-  have h := one_add_mul_le_pow (show (-2 : ℝ) ≤ x - 1 by linarith) k
-  rw [add_sub_cancel] at h
-  linarith
-
-omit [Fintype ι] [DecidableEq ι] in
-theorem klo_one_sub_rhopow (ρ : ℝ) (h0 : 0 ≤ ρ) (h1 : ρ ≤ 1) (k : ℕ) :
-    1 - (ρ ^ k) ^ 2 ≤ (1 - ρ ^ 2) * k := by
-  rw [← pow_mul, mul_comm, pow_mul]
-  exact klo_one_sub_pow_le (ρ ^ 2) (sq_nonneg _) (by nlinarith) k
-
-theorem klo_var_sub_damped_le (φ : ConfigSpace ι → Bool) (ρ : ℝ) (h0 : 0 ≤ ρ) (h1 : ρ ≤ 1) :
-    (∑ S ∈ (univ.erase (∅ : Finset ι)),
-        (khc_fourierCoeff (fun ω => if φ ω then (1 : ℝ) else 0) S) ^ 2)
-      - (∑ S ∈ (univ.erase (∅ : Finset ι)), (ρ ^ S.card) ^ 2
-          * (khc_fourierCoeff (fun ω => if φ ω then (1 : ℝ) else 0) S) ^ 2)
-      ≤ (1 - ρ ^ 2) * (∑ S : Finset ι, 4 * (S.card : ℝ)
-          * (khc_fourierCoeff (fun ω => if φ ω then (1 : ℝ) else 0) S) ^ 2) / 4 := by
-  set c := fun S : Finset ι =>
-      (khc_fourierCoeff (fun ω => if φ ω then (1 : ℝ) else 0) S) ^ 2 with hc
-  have hcnn : ∀ S, 0 ≤ c S := fun S => sq_nonneg _
-  rw [← Finset.sum_sub_distrib]
-  have step1 : (∑ S ∈ (univ.erase (∅ : Finset ι)), (c S - (ρ ^ S.card) ^ 2 * c S))
-      ≤ ∑ S ∈ (univ.erase (∅ : Finset ι)), (1 - ρ ^ 2) * (S.card : ℝ) * c S := by
-    apply Finset.sum_le_sum
-    intro S _
-    have hpow := klo_one_sub_rhopow ρ h0 h1 S.card
-    nlinarith [hcnn S, hpow]
-  refine step1.trans ?_
-  have hsub : (∑ S ∈ (univ.erase (∅ : Finset ι)), (1 - ρ ^ 2) * (S.card : ℝ) * c S)
-      ≤ ∑ S : Finset ι, (1 - ρ ^ 2) * (S.card : ℝ) * c S := by
-    apply Finset.sum_le_sum_of_subset_of_nonneg (Finset.erase_subset _ _)
-    intro S _ _
-    have : 0 ≤ 1 - ρ ^ 2 := by nlinarith
-    positivity
-  refine hsub.trans ?_
-  rw [Finset.mul_sum, Finset.sum_div]
-  apply le_of_eq
-  apply Finset.sum_congr rfl
-  intro S _; ring
-
-/-- For an event of uniform measure `m` and total influence `I = ∑_S 4 |S| f̂(S)²`, `m -
-  m^{2/(1+ρ²)} ≤ (1 - ρ²) I / 4` for `0 ≤ ρ ≤ 1`. -/
-theorem klo_master_le (φ : ConfigSpace ι → Bool) (ρ : ℝ) (h0 : 0 ≤ ρ) (h1 : ρ ≤ 1) :
-    bnt_uexp (fun ω => if φ ω then (1 : ℝ) else 0)
-        - (bnt_uexp (fun ω => if φ ω then (1 : ℝ) else 0)) ^ (2 / (1 + ρ ^ 2))
-      ≤ (1 - ρ ^ 2) * (∑ S : Finset ι, 4 * (S.card : ℝ)
-          * (khc_fourierCoeff (fun ω => if φ ω then (1 : ℝ) else 0) S) ^ 2) / 4 := by
-  have Hfluct := kls_fluctWeight_le_pow h0 h1 φ
-  have Hvar := klo_var_eq (ι := ι) φ
-  have Hsub := klo_var_sub_damped_le φ ρ h0 h1
-  rw [Hvar] at Hsub
-  linarith [Hfluct, Hsub]
-
-theorem klo_master_sub (φ : ConfigSpace ι → Bool) (u : ℝ) (hu0 : 0 < u) (hu1 : u ≤ 1) :
-    bnt_uexp (fun ω => if φ ω then (1 : ℝ) else 0)
-        - (bnt_uexp (fun ω => if φ ω then (1 : ℝ) else 0)) ^ (1 / (1 - u / 2))
-      ≤ u * ((∑ S : Finset ι, 4 * (S.card : ℝ)
-          * (khc_fourierCoeff (fun ω => if φ ω then (1 : ℝ) else 0) S) ^ 2) / 4) := by
-  have hu1' : (1 : ℝ) - u ≥ 0 := by linarith
-  set ρ := Real.sqrt (1 - u) with hρ
-  have hρ0 : 0 ≤ ρ := Real.sqrt_nonneg _
-  have hρ1 : ρ ≤ 1 := Real.sqrt_le_one.mpr (by linarith)
-  have hρsq : ρ ^ 2 = 1 - u := Real.sq_sqrt hu1'
-  have H := klo_master_le φ ρ hρ0 hρ1
-  rw [hρsq] at H
-  have he1 : (2 : ℝ) / (1 + (1 - u)) = 1 / (1 - u / 2) := by
-    rw [div_eq_div_iff (by linarith) (by intro h; linarith [h])]; ring
-  have he2 : (1 : ℝ) - (1 - u) = u := by ring
-  rw [he1, he2] at H
-  linarith
-
-/-- **Edge-isoperimetric inequality** on the discrete cube (S. Hart, *A note on the edges of the
-  n-cube*, Discrete Math. 1976): an event of uniform measure `m > 0` has total influence at least
-  `2 m log (1 / m)`. Here `log` is the natural logarithm, so this is weaker by the factor `log 2`
-  than the sharp bound `2 m log₂ (1 / m)`. -/
-theorem klo_edge_isoperimetric (φ : ConfigSpace ι → Bool)
-    (hm0 : 0 < bnt_uexp (fun ω => if φ ω then (1 : ℝ) else 0)) :
-    2 * bnt_uexp (fun ω => if φ ω then (1 : ℝ) else 0)
-        * Real.log (1 / bnt_uexp (fun ω => if φ ω then (1 : ℝ) else 0))
-      ≤ ∑ S : Finset ι, 4 * (S.card : ℝ)
-          * (khc_fourierCoeff (fun ω => if φ ω then (1 : ℝ) else 0) S) ^ 2 := by
-  set m := bnt_uexp (fun ω => if φ ω then (1 : ℝ) else 0) with hm
-  set W := ∑ S : Finset ι, 4 * (S.card : ℝ)
-      * (khc_fourierCoeff (fun ω => if φ ω then (1 : ℝ) else 0) S) ^ 2 with hW
-  have Hg : ∀ u : ℝ, 0 < u → u ≤ 1 → m - m ^ (1 / (1 - u / 2)) ≤ u * (W / 4) :=
-    fun u hu0 hu1 => klo_master_sub φ u hu0 hu1
-  have hd : HasDerivAt (fun u : ℝ => m ^ (1 / (1 - u / 2))) (m * Real.log m / 2) 0 := by
-    have hrw : (fun u : ℝ => m ^ (1 / (1 - u / 2)))
-        = (fun u => Real.exp (Real.log m * (1 / (1 - u / 2)))) := by
-      funext u; rw [Real.rpow_def_of_pos hm0, mul_comm]
-    rw [hrw]
-    have hden : HasDerivAt (fun u : ℝ => 1 - u / 2) (-(1 / 2)) (0 : ℝ) := by
-      have : HasDerivAt (fun u : ℝ => 1 - u / 2) (0 - 1 / 2) (0 : ℝ) :=
-        HasDerivAt.sub (hasDerivAt_const _ _)
-          (by simpa using (hasDerivAt_id (0 : ℝ)).div_const 2)
-      simpa using this
-    have hinv : HasDerivAt (fun u : ℝ => 1 / (1 - u / 2)) (1 / 2) (0 : ℝ) := by
-      have := hden.inv (by norm_num)
-      simp only [one_div]; convert this using 1 <;> first | rfl | norm_num
-    have hphi : HasDerivAt (fun u : ℝ => Real.log m * (1 / (1 - u / 2)))
-        (Real.log m * (1 / 2)) (0 : ℝ) := hinv.const_mul (Real.log m)
-    have hexp := (Real.hasDerivAt_exp (Real.log m * (1 / ((1 : ℝ) - 0 / 2)))).comp 0 hphi
-    simp only [sub_zero, zero_div, mul_one, div_one] at hexp ⊢
-    rw [Real.exp_log hm0] at hexp
-    convert hexp using 1
-    all_goals first | rfl | ring
-  have hlim : Filter.Tendsto (fun u : ℝ => (m - m ^ (1 / (1 - u / 2))) / u)
-      (nhdsWithin 0 (Set.Ioi 0)) (nhds (-(m * Real.log m / 2))) := by
-    have hslope := hd.tendsto_slope
-    have hh0 : (fun u : ℝ => m ^ (1 / (1 - u / 2))) 0 = m := by norm_num
-    have hsub : nhdsWithin (0 : ℝ) (Set.Ioi 0) ≤ nhdsWithin (0 : ℝ) {0}ᶜ := by
-      apply nhdsWithin_mono; intro x hx
-      simp only [Set.mem_compl_iff, Set.mem_singleton_iff] at hx ⊢; exact ne_of_gt hx
-    have hslope2 := hslope.mono_left hsub
-    have hrw : (fun u => (m - m ^ (1 / (1 - u / 2))) / u)
-        = (fun u => -(slope (fun u : ℝ => m ^ (1 / (1 - u / 2))) 0 u)) := by
-      funext u; rw [slope_def_field]; simp only [hh0, sub_zero]; rw [← neg_div, neg_sub]
-    rw [hrw]; exact hslope2.neg
-  have hL : -(m * Real.log m / 2) ≤ W / 4 := by
-    have hev : ∀ᶠ u in nhdsWithin (0 : ℝ) (Set.Ioi 0),
-        (m - m ^ (1 / (1 - u / 2))) / u ≤ W / 4 := by
-      filter_upwards [Ioc_mem_nhdsGT (show (0 : ℝ) < 1 by norm_num)] with u hu
-      obtain ⟨hu0, huU⟩ := hu
-      rw [div_le_iff₀ hu0, mul_comm]; exact Hg u hu0 huU
-    exact le_of_tendsto hlim hev
-  rw [Real.log_div (by norm_num) (ne_of_gt hm0), Real.log_one, zero_sub]
-  nlinarith [hL]
-
-/-- The KKL inequality at `p = 1/2` in Fourier form, with the bound `m - m^{2/(1+ρ²)} ≤ (1 - ρ²) I /
-  4` (for all `ρ ∈ [0, 1]`) as a hypothesis, where `m` is the measure and `I` the total influence
-  of `φ`. The hypothesis always holds (`klo_master_le`). -/
-def klo_DeltaUpgrade (c : ℝ) : Prop :=
-  ∀ {E : Type} [Fintype E] [DecidableEq E] [Nonempty E] (φ : ConfigSpace E → Bool),
-    (∀ ρ : ℝ, 0 ≤ ρ → ρ ≤ 1 →
-        bnt_uexp (fun ω => if φ ω then (1 : ℝ) else 0)
-            - (bnt_uexp (fun ω => if φ ω then (1 : ℝ) else 0)) ^ (2 / (1 + ρ ^ 2))
-          ≤ (1 - ρ ^ 2) * (∑ S : Finset E, 4 * (S.card : ℝ)
-              * (khc_fourierCoeff (fun ω => if φ ω then (1 : ℝ) else 0) S) ^ 2) / 4) →
-      c * (∑ S ∈ (univ.erase (∅ : Finset E)),
-            (khc_fourierCoeff (fun ω => if φ ω then (1 : ℝ) else 0) S) ^ 2)
-          * Real.log (1 / maxInfl (OSSS.bernoulliWeight (1 / 2 : ℝ))
-              (fun ω => if φ ω then (1 : ℝ) else 0))
-        ≤ ∑ S : Finset E, 4 * (S.card : ℝ)
-            * (khc_fourierCoeff (fun ω => if φ ω then (1 : ℝ) else 0) S) ^ 2
-
-/-- `klo_DeltaUpgrade 0` holds trivially. -/
-theorem klo_deltaUpgrade_zero : klo_DeltaUpgrade 0 := by
-  intro E _ _ _ φ _
-  rw [zero_mul, zero_mul]
-  exact kls_W_nonneg φ
-
-/-- `klo_DeltaUpgrade c` implies `kls_LogOptimisation c`. -/
-theorem klo_logOptimisation_of_deltaUpgrade {c : ℝ} (H : klo_DeltaUpgrade c) :
-    kls_LogOptimisation c := by
-  intro E _ _ _ φ _hfluct
-  exact H φ (fun ρ h0 h1 => klo_master_le φ ρ h0 h1)
-
-/-- `klo_DeltaUpgrade c` implies the KKL inequality `KKLHypercontractive (1/2) c`. -/
-theorem klo_logOptimisation {c : ℝ} (H : klo_DeltaUpgrade c) :
-    KKLHypercontractive (1 / 2 : ℝ) c :=
-  kls_logSobolevStep (klo_logOptimisation_of_deltaUpgrade H)
 
 end StatMech.Probability
 
@@ -5568,7 +4103,6 @@ the remaining one-variable optimization over `ρ`; it is proved with `c = 2` in
 * D. Falik, A. Samorodnitsky, *Edge-isoperimetric inequalities and influences*, Combin. Probab.
   Comput. 16 (2007).
 -/
-
 
 open scoped BigOperators
 open Finset
@@ -5789,12 +4323,6 @@ def bph_RhoOptimise (c : ℝ) : Prop :=
         ≤ ∑ S : Finset E, 4 * (S.card : ℝ)
             * (khc_fourierCoeff (fun ω => if φ ω then (1 : ℝ) else 0) S) ^ 2
 
-/-- `bph_RhoOptimise 0` holds trivially. -/
-theorem bph_rhoOptimise_zero : bph_RhoOptimise 0 := by
-  intro E _ _ _ φ _
-  rw [zero_mul, zero_mul]
-  exact kls_W_nonneg φ
-
 /-- `bph_RhoOptimise c` implies `kls_LogOptimisation c`. -/
 theorem bph_logOptimisation_of_rho {c : ℝ} (H : bph_RhoOptimise c) :
     kls_LogOptimisation c := by
@@ -5843,7 +4371,6 @@ No unproved predicate is defined in this file.
 * `StatMech.Probability.roe_logGain`, `StatMech.Probability.roe_logGain_four`.
 -/
 
-
 open scoped BigOperators
 open Finset
 open Real Filter Topology
@@ -5856,25 +4383,6 @@ theorem roe_integral_exp_mul (c : ℝ) (hc : c ≠ 0) (a b : ℝ) :
     ∫ x in a..b, Real.exp (c * x) = (Real.exp (c * b) - Real.exp (c * a)) / c := by
   rw [intervalIntegral.integral_comp_mul_left (fun x => Real.exp x) hc, integral_exp]
   rw [smul_eq_mul]; field_simp
-
-/-- `∫₀¹ exp(-(t/2) u) du ≤ 2/t` for `t > 0`. -/
-theorem roe_integral_exp_le (t : ℝ) (ht : 0 < t) :
-    (∫ u in (0:ℝ)..1, Real.exp (-(t / 2) * u)) ≤ 2 / t := by
-  have hc : -(t / 2) ≠ 0 := by intro h; nlinarith
-  rw [roe_integral_exp_mul (-(t / 2)) hc 0 1]
-  rw [mul_one, mul_zero, Real.exp_zero]
-  have hexp : (0:ℝ) < Real.exp (-(t / 2)) := Real.exp_pos _
-  have key : (Real.exp (-(t / 2)) - 1) / -(t / 2) = (1 - Real.exp (-(t / 2))) / (t / 2) := by
-    field_simp; ring
-  rw [key, div_le_div_iff₀ (by linarith) (by linarith)]
-  nlinarith [hexp]
-
-/-- `∫₀¹ (1 - u)ⁿ du = 1/(n + 1)`. -/
-theorem roe_integral_one_sub_pow (n : ℕ) :
-    ∫ u in (0:ℝ)..1, (1 - u) ^ n = 1 / (n + 1) := by
-  have h := intervalIntegral.integral_comp_sub_left (a := (0:ℝ)) (b := 1) (fun x => x ^ n) 1
-  rw [h]
-  norm_num [integral_pow]
 
 /-- `u ↦ δ^(u/(2-u))` is interval integrable on `[0, 1]` for `δ > 0`. -/
 theorem roe_rpow_integrable (δ : ℝ) (hδ0 : 0 < δ) :
@@ -5891,149 +4399,7 @@ theorem roe_rpow_integrable (δ : ℝ) (hδ0 : 0 < δ) :
     · exact Set.mapsTo_univ _ _
   · intro u _; simp only; rw [Real.rpow_def_of_pos hδ0]
 
-/-- `∫₀¹ δ^(u/(2-u)) du ≤ 2 / (-log δ)` for `0 < δ < 1`. -/
-theorem roe_integral_rhs_le (δ : ℝ) (hδ0 : 0 < δ) (hδ1 : δ < 1) :
-    (∫ u in (0:ℝ)..1, δ ^ (u / (2 - u))) ≤ 2 / (-(Real.log δ)) := by
-  have ht : 0 < -(Real.log δ) := by have := Real.log_neg hδ0 hδ1; linarith
-  refine le_trans ?_ (roe_integral_exp_le _ ht)
-  apply intervalIntegral.integral_mono_on (by norm_num)
-  · exact roe_rpow_integrable δ hδ0
-  · apply Continuous.intervalIntegrable; fun_prop
-  · intro u hu
-    simp only [Set.mem_Icc] at hu
-    rw [Real.rpow_def_of_pos hδ0]
-    apply Real.exp_le_exp.mpr
-    have hlogneg : Real.log δ < 0 := Real.log_neg hδ0 hδ1
-    have h2u : (0:ℝ) < 2 - u := by linarith [hu.2]
-    rw [show -(-(Real.log δ) / 2) * u = Real.log δ * (u / 2) from by ring]
-    apply mul_le_mul_of_nonpos_left _ (le_of_lt hlogneg)
-    rw [div_le_div_iff₀ (by norm_num) h2u]
-    nlinarith [hu.1]
-
 variable {ι : Type*} [Fintype ι]
-
-/-- The function `u ↦ ∑ d_i (1-u)^(d_i - 1) c_i`. -/
-noncomputable def roe_lhs (d : ι → ℕ) (c : ι → ℝ) (u : ℝ) : ℝ :=
-  ∑ i : ι, (d i : ℝ) * (1 - u) ^ (d i - 1) * c i
-
-/-- The weighted total `W = ∑ d_i c_i`. -/
-noncomputable def roe_W (d : ι → ℕ) (c : ι → ℝ) : ℝ :=
-  ∑ i : ι, (d i : ℝ) * c i
-
-/-- The total `V = ∑_{d_i ≠ 0} c_i`. -/
-noncomputable def roe_V (d : ι → ℕ) (c : ι → ℝ) : ℝ :=
-  ∑ i ∈ univ.filter (fun i => d i ≠ 0), c i
-
-theorem roe_W_nonneg {d : ι → ℕ} {c : ι → ℝ} (hc : ∀ i, 0 ≤ c i) :
-    0 ≤ roe_W d c :=
-  Finset.sum_nonneg fun i _ => mul_nonneg (by positivity) (hc i)
-
-theorem roe_V_nonneg {d : ι → ℕ} {c : ι → ℝ} (hc : ∀ i, 0 ≤ c i) :
-    0 ≤ roe_V d c :=
-  Finset.sum_nonneg fun i _ => hc i
-
-omit [Fintype ι] in
-/-- Each summand of `roe_lhs` is interval integrable on `[0, 1]`. -/
-theorem roe_summand_intervalIntegrable (d : ι → ℕ) (c : ι → ℝ) (i : ι) :
-    IntervalIntegrable (fun u => (d i : ℝ) * (1 - u) ^ (d i - 1) * c i)
-      MeasureTheory.volume 0 1 := by
-  apply Continuous.intervalIntegrable; fun_prop
-
-omit [Fintype ι] in
-/-- `∫₀¹ d (1-u)^(d-1) c du` is `c` if `d ≠ 0` and `0` otherwise. -/
-theorem roe_integral_summand (d : ι → ℕ) (c : ι → ℝ) (i : ι) :
-    (∫ u in (0:ℝ)..1, (d i : ℝ) * (1 - u) ^ (d i - 1) * c i)
-      = (if d i = 0 then 0 else c i) := by
-  rw [show (fun u => (d i : ℝ) * (1 - u) ^ (d i - 1) * c i)
-      = (fun u => ((d i : ℝ) * c i) * (1 - u) ^ (d i - 1)) from by funext u; ring]
-  rw [intervalIntegral.integral_const_mul, roe_integral_one_sub_pow]
-  by_cases hi : d i = 0
-  · rw [if_pos hi, hi]; simp
-  · rw [if_neg hi]
-    have hpos : 0 < d i := Nat.pos_of_ne_zero hi
-    have hh : (d i - 1 : ℕ) + 1 = d i := Nat.succ_pred_eq_of_pos hpos
-    have hc1 : (↑(d i - 1) + 1 : ℝ) = (d i : ℝ) := by
-      have := congrArg (Nat.cast (R := ℝ)) hh
-      push_cast at this; linarith
-    rw [hc1]
-    have hcardpos : (0:ℝ) < (d i : ℝ) := by exact_mod_cast hpos
-    field_simp
-
-/-- `∫₀¹ roe_lhs d c = roe_V d c`. -/
-theorem roe_integral_lhs (d : ι → ℕ) (c : ι → ℝ) :
-    (∫ u in (0:ℝ)..1, roe_lhs d c u) = roe_V d c := by
-  unfold roe_lhs roe_V
-  rw [intervalIntegral.integral_finsetSum
-      (fun i _ => roe_summand_intervalIntegrable d c i)]
-  rw [show (∑ i : ι, ∫ u in (0:ℝ)..1, (d i : ℝ) * (1 - u) ^ (d i - 1) * c i)
-      = ∑ i : ι, (if d i = 0 then (0:ℝ) else c i) from by
-    apply Finset.sum_congr rfl; intro i _; rw [roe_integral_summand]]
-  rw [Finset.sum_ite, Finset.sum_const_zero, zero_add]
-
-/-- Integration step: if `roe_lhs d c u ≤ δ^(u/(2-u)) W` for all `u ∈ [0, 1]` (`Hmaster`), then
-`V log(1/δ) ≤ 2W`. -/
-theorem roe_logGain {d : ι → ℕ} {c : ι → ℝ} (hc : ∀ i, 0 ≤ c i) {δ : ℝ} (hδ : 0 ≤ δ)
-    (Hmaster : ∀ u : ℝ, 0 ≤ u → u ≤ 1 → roe_lhs d c u ≤ δ ^ (u / (2 - u)) * roe_W d c) :
-    roe_V d c * Real.log (1 / δ) ≤ 2 * roe_W d c := by
-  set W := roe_W d c with hW
-  set V := roe_V d c with hV
-  have hWnn : 0 ≤ W := roe_W_nonneg hc
-  have hVnn : 0 ≤ V := roe_V_nonneg hc
-  rcases lt_trichotomy δ 1 with hδ1 | hδ1 | hδ1
-  · rcases eq_or_lt_of_le hδ with hδ0 | hδ0
-    · rw [← hδ0, div_zero, Real.log_zero, mul_zero]; linarith
-    · have ht : 0 < -(Real.log δ) := by have := Real.log_neg hδ0 hδ1; linarith
-      have hlogeq : Real.log (1 / δ) = -(Real.log δ) := by
-        rw [Real.log_div one_ne_zero (ne_of_gt hδ0), Real.log_one, zero_sub]
-      have hIntLhs : (∫ u in (0:ℝ)..1, roe_lhs d c u) = V := roe_integral_lhs d c
-      have hIntRhs : (∫ u in (0:ℝ)..1, δ ^ (u / (2 - u)) * W) ≤ W * (2 / (-(Real.log δ))) := by
-        rw [intervalIntegral.integral_mul_const, mul_comm W _]
-        exact mul_le_mul_of_nonneg_right (roe_integral_rhs_le δ hδ0 hδ1) hWnn
-      have hmono : (∫ u in (0:ℝ)..1, roe_lhs d c u)
-          ≤ (∫ u in (0:ℝ)..1, δ ^ (u / (2 - u)) * W) := by
-        apply intervalIntegral.integral_mono_on (by norm_num)
-        · unfold roe_lhs
-          apply Continuous.intervalIntegrable; fun_prop
-        · exact (roe_rpow_integrable δ hδ0).mul_const W
-        · intro u hu
-          simp only [Set.mem_Icc] at hu
-          exact Hmaster u hu.1 hu.2
-      rw [hIntLhs] at hmono
-      have hfin : V ≤ W * (2 / (-(Real.log δ))) := le_trans hmono hIntRhs
-      rw [hlogeq]
-      rw [mul_div_assoc'] at hfin
-      rw [le_div_iff₀ ht] at hfin
-      nlinarith [hfin, ht]
-  · rw [hδ1, div_one, Real.log_one, mul_zero]; linarith
-  · have hlog : Real.log (1 / δ) ≤ 0 := by
-      rw [Real.log_div one_ne_zero (by linarith), Real.log_one, zero_sub, neg_nonpos]
-      exact Real.log_nonneg (by linarith)
-    nlinarith [hVnn, hWnn, hlog]
-
-/-- `roe_logGain` with coefficients `4 c_i`, in the form used by the KKL applications. -/
-theorem roe_logGain_four {d : ι → ℕ} {c : ι → ℝ} (hc : ∀ i, 0 ≤ c i) {δ : ℝ} (hδ : 0 ≤ δ)
-    (Hmaster : ∀ u : ℝ, 0 ≤ u → u ≤ 1 →
-      (∑ i : ι, 4 * (d i : ℝ) * (1 - u) ^ (d i - 1) * c i)
-        ≤ δ ^ (u / (2 - u)) * (∑ i : ι, 4 * (d i : ℝ) * c i)) :
-    2 * (∑ i ∈ univ.filter (fun i => d i ≠ 0), c i) * Real.log (1 / δ)
-      ≤ ∑ i : ι, 4 * (d i : ℝ) * c i := by
-  set c' : ι → ℝ := fun i => 4 * c i with hc'
-  have hc'nn : ∀ i, 0 ≤ c' i := fun i => by rw [hc']; exact mul_nonneg (by norm_num) (hc i)
-  have hWeq : roe_W d c' = ∑ i : ι, 4 * (d i : ℝ) * c i := by
-    unfold roe_W; apply Finset.sum_congr rfl; intro i _; rw [hc']; ring
-  have hVeq : roe_V d c' = 4 * ∑ i ∈ univ.filter (fun i => d i ≠ 0), c i := by
-    unfold roe_V; rw [Finset.mul_sum]
-  have hmaster' : ∀ u : ℝ, 0 ≤ u → u ≤ 1 → roe_lhs d c' u ≤ δ ^ (u / (2 - u)) * roe_W d c' := by
-    intro u hu0 hu1
-    have h := Hmaster u hu0 hu1
-    rw [hWeq]
-    calc roe_lhs d c' u
-        = ∑ i : ι, 4 * (d i : ℝ) * (1 - u) ^ (d i - 1) * c i := by
-          unfold roe_lhs; apply Finset.sum_congr rfl; intro i _; rw [hc']; ring
-      _ ≤ δ ^ (u / (2 - u)) * (∑ i : ι, 4 * (d i : ℝ) * c i) := h
-  have hgain := roe_logGain hc'nn hδ hmaster'
-  rw [hVeq, hWeq] at hgain
-  linarith [hgain]
 
 end StatMech.Probability
 
@@ -6049,7 +4415,6 @@ All rights reserved.
 This source code is licensed under the license found in the
 LICENSE file in the root directory of this source tree.
 -/
-
 
 /-!
 # The KKL inequality on the uniform cube with constant 2
@@ -6076,7 +4441,6 @@ constant `2` (`cro2_rhoOptimise`).
 * R. Rossignol, *Threshold for monotone symmetric properties through a logarithmic Sobolev
   inequality*, Ann. Probab. 34 (2006).
 -/
-
 
 open scoped BigOperators
 open Finset
@@ -6401,7 +4765,6 @@ theorem cube_flip_KKL : ∃ K : ℝ, 0 < K ∧ ∃ N₀ : ℕ, ∀ N ≥ N₀, 0
     (kkl_var_le_quarter ν φ) (kkl_maxInfl_nonneg hν f) hp hlog
 
 end OMA.CubeTransfer
-
 
 end
 

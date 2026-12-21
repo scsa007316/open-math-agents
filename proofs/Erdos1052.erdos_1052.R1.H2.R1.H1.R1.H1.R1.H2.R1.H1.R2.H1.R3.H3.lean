@@ -1,8 +1,8 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H2_R1_H1_R2_H1_R3
+open List (all_eq_true mem_append_right mem_toFinset)
+open Nat (prime_three prime_two succ_ne_zero)
 
 /-! Exact H3 with witness 255, by a finite rational forest replay.
-The six-prime cancellation is due to @studer and @npnelson (PRs 35627 and 42323).
-The path bound follows Graham and its Lean formulation by @adammcarter.
 The prior dyadic search appears in note #212760. -/
 
 /- Dyadic support search adapted from the exponent-eleven band and uniform replay. -/
@@ -38,12 +38,12 @@ structure Support (b : ℕ) (reserved P : Finset ℕ) : Prop where
   reserve : ∀ q ∈ reserved, ∀ p ∈ P, ¬ q ∣ p + 1
 
 lemma kids_dvd {p q : ℕ} (h : q ∈ kids p) : q ∣ p + 1 :=
-  Nat.dvd_of_mem_primeFactors (mem_erase.mp (mem_erase.mp h).2).2
+  Nat.dvd_of_mem_primeFactors (mem_erase.1 (mem_erase.1 h).2).2
 
 lemma mem_kids {p q : ℕ} (hq : q.Prime) (h3 : 3 < q) (h : q ∣ p + 1) :
     q ∈ kids p := by
-  exact mem_erase.mpr ⟨by omega, mem_erase.mpr ⟨by omega,
-    Nat.mem_primeFactors.mpr ⟨hq, h, Nat.succ_ne_zero _⟩⟩⟩
+  exact mem_erase.2 ⟨by omega, mem_erase.2 ⟨by omega,
+    Nat.mem_primeFactors.2 ⟨hq, h, succ_ne_zero _⟩⟩⟩
 
 /-- Factor the successor using each simple child exactly once. -/
 theorem decompose (p : ℕ) (hsq : ∀ q ∈ kids p, ¬q * q ∣ p + 1) :
@@ -59,9 +59,9 @@ theorem decompose (p : ℕ) (hsq : ∀ q ∈ kids p, ¬q * q ∣ p + 1) :
   have he : p + 1 = ∏ q ∈ W, q ^ (p + 1).factorization q := by
     calc
       _ = ∏ q ∈ (p + 1).primeFactors, q ^ (p + 1).factorization q :=
-        Nat.prod_primeFactors_pow_factorization (Nat.succ_ne_zero p)
+        Nat.prod_primeFactors_pow_factorization (succ_ne_zero p)
       _ = _ := prod_subset hsub (fun q _ hn => by
-        have hz := Finsupp.notMem_support_iff.mp
+        have hz := Finsupp.notMem_support_iff.1
           (show q ∉ (p + 1).factorization.support from hn)
         simp [hz])
   have h2 : 2 ∉ insert 3 (kids p) := by simp [kids]
@@ -70,12 +70,12 @@ theorem decompose (p : ℕ) (hsq : ∀ q ∈ kids p, ¬q * q ∣ p + 1) :
     ← mul_assoc] at he
   refine he.trans (congrArg (_ * ·) (prod_congr rfl ?_))
   intro q hq
-  have hqm := (mem_erase.mp (mem_erase.mp hq).2).2
+  have hqm := (mem_erase.1 (mem_erase.1 hq).2).2
   have hp := Nat.prime_of_mem_primeFactors hqm
-  have hp1 := hp.factorization_pos_of_dvd (Nat.succ_ne_zero p) (Nat.dvd_of_mem_primeFactors hqm)
+  have hp1 := hp.factorization_pos_of_dvd (succ_ne_zero p) (Nat.dvd_of_mem_primeFactors hqm)
   have hp2 : ¬2 ≤ (p + 1).factorization q := fun hh =>
     hsq q hq (by
-      simpa only [pow_two] using (hp.pow_dvd_iff_le_factorization (Nat.succ_ne_zero p)).mpr hh)
+      simpa only [pow_two] using (hp.pow_dvd_iff_le_factorization (succ_ne_zero p)).2 hh)
   rw [show (p + 1).factorization q = 1 from
     Nat.le_antisymm (Nat.le_of_lt_succ (Nat.lt_of_not_ge hp2)) hp1, pow_one]
 
@@ -124,7 +124,7 @@ theorem screen_of_prime {p : ℕ} (hp : p.Prime) (h3 : 3 < p) (hb : p ∉ banned
   have aux (a : ℕ) (ha : 0 < a) (hap : a < p) : modPow a p (p-1) = 1 := by
     rw [modPow_eq]
     have hnd : ¬p ∣ a := fun h => (Nat.not_le_of_lt hap) (Nat.le_of_dvd ha h)
-    have hc : a.Coprime p := (hp.coprime_iff_not_dvd.mpr hnd).symm
+    have hc : a.Coprime p := (hp.coprime_iff_not_dvd.2 hnd).symm
     have h := Nat.ModEq.pow_card_sub_one_eq_one hp hc
     calc
       _ = 1 % p := h
@@ -169,10 +169,10 @@ theorem mem_boundedSublists {os cs : List ℕ} {b : ℕ}
     exact ih (fun q hq => hp q (List.mem_cons_of_mem p hq)) hb hz
   | cons_cons p h ih =>
     rw [boundedSublists, if_neg hz]
-    apply List.mem_append_right
-    apply List.mem_map.mpr
+    apply mem_append_right
+    apply List.mem_map.2
     have hpos : ∀ q ∈ _, 0 < q := fun q hq => hp q (List.mem_cons_of_mem p hq)
-    have hle := (Nat.le_div_iff_mul_le (hp p List.mem_cons_self)).mpr
+    have hle := (Nat.le_div_iff_mul_le (hp p List.mem_cons_self)).2
       (by simpa [List.prod_cons, Nat.mul_comm] using hb)
     exact ⟨_, ih hpos hle (lt_of_lt_of_le (list_prod_pos fun q hq => hpos q (h.subset hq)) hle).ne', rfl⟩
 
@@ -185,10 +185,10 @@ theorem band_channel_index {k b j : ℕ} (hb : 0 < b)
     calc
       2 * (2 ^ j * b) = (2 ^ j * 2) * b := by ring
       _ ≤ 2 * (k + 1) := hhi
-  have hleft : 2^j ≤ (k+1)/b := (Nat.le_div_iff_mul_le hb).mpr (by omega)
-  have hright := (Nat.div_lt_iff_lt_mul hb).mpr hlo
+  have hleft : 2^j ≤ (k+1)/b := (Nat.le_div_iff_mul_le hb).2 (by omega)
+  have hright := (Nat.div_lt_iff_lt_mul hb).2 hlo
   have hpos : 0 < 2^j := by positivity
-  exact (Nat.log2_eq_iff (by omega)).mpr ⟨hleft, hright⟩
+  exact (Nat.log2_eq_iff (by omega)).2 ⟨hleft, hright⟩
 
 def channel (k oddPart : ℕ) : ℕ :=
   2^(((k+1)/oddPart).log2+1) * oddPart - 1
@@ -216,10 +216,10 @@ theorem actual_mem_candidates {P R : Finset ℕ} {b k ceiling p rem : ℕ} {root
   let v := charge p
   have hcs : cs.toFinset = kids p := by
     ext q
-    simp only [cs, List.mem_toFinset, List.mem_filter, decide_eq_true_eq]
-    exact ⟨And.right, fun h => ⟨List.mem_toFinset.mp (hchildren h), h⟩⟩
+    simp only [cs, mem_toFinset, List.mem_filter, decide_eq_true_eq]
+    exact ⟨And.right, fun h => ⟨mem_toFinset.1 (hchildren h), h⟩⟩
   have ha : 0 < a := by
-    apply Nat.prime_two.factorization_pos_of_dvd (Nat.succ_ne_zero p)
+    apply prime_two.factorization_pos_of_dvd (succ_ne_zero p)
     rcases hp'.eq_two_or_odd with h | h <;> omega
   have hprod : p+1 = 2^a * 3^v * cs.prod := by
     rw [decompose p (H.noSquare p hp), ← hcs, List.prod_toFinset _ (hn.filter _)]
@@ -228,14 +228,14 @@ theorem actual_mem_candidates {P R : Finset ℕ} {b k ceiling p rem : ℕ} {root
     have h1 : 2 ^ 1 ≤ 2^a := Nat.pow_le_pow_right (by decide) ha
     exact h1.trans (Nat.le_mul_of_pos_right _ (pow_pos (by decide) _))
   have hprodle : cs.prod ≤ (ceiling+1)/2 := by
-    apply (Nat.le_div_iff_mul_le (by decide)).mpr
+    apply (Nat.le_div_iff_mul_le (by decide)).2
     have hh := Nat.mul_le_mul_right cs.prod hpow
     rw [← hprod] at hh
     omega
   have hi : a-1+1 = a := by omega
   let oddPart := 3^v * cs.prod
   have hOdd : 0 < oddPart := Nat.mul_pos (pow_pos (by decide) _)
-    (list_prod_pos fun q hq => hpos q (List.mem_filter.mp hq).1)
+    (list_prod_pos fun q hq => hpos q (List.mem_filter.1 hq).1)
   have hform : p+1 = 2^a * oddPart := hprod.trans (Nat.mul_assoc ..)
   have hidx : ((k+1)/oddPart).log2 = a-1 := by
     apply band_channel_index hOdd
@@ -245,10 +245,10 @@ theorem actual_mem_candidates {P R : Finset ℕ} {b k ceiling p rem : ℕ} {root
     unfold channel
     rw [hidx, hi, ← hform] <;> omega
   refine ⟨⟨p,cs,charge p⟩, ?_, rfl, hcs, rfl⟩
-  apply List.mem_flatMap.mpr
+  apply List.mem_flatMap.2
   refine ⟨cs, mem_boundedSublists List.filter_sublist hpos hprodle, ?_⟩
-  apply List.mem_filterMap.mpr
-  refine ⟨v, List.mem_range.mpr (by omega), ?_⟩
+  apply List.mem_filterMap.2
+  refine ⟨v, List.mem_range.2 (by omega), ?_⟩
   change (if (decide (k < channel k oddPart) && decide (channel k oddPart ≤ ceiling)) &&
       screen (channel k oddPart) then some (⟨channel k oddPart, cs, v⟩ : Candidate) else none) = _
   simp [he, hlo, hhi, screen_of_prime hp' hp3 hban, v]
@@ -260,10 +260,10 @@ lemma kids_in_free_frontier {P R : Finset ℕ} {b k p q : ℕ}
   obtain ⟨hqpr, hq3, _⟩ := H.prime q hqP
   obtain ⟨hppr, hp3, _⟩ := H.prime p hp
   have hsmall := two_mul_le hqpr (by omega) hppr (by omega) (kids_dvd hq)
-  refine mem_sdiff.mpr ⟨mem_filter.mpr ⟨mem_filter.mpr ⟨hqP, by omega⟩, ?_⟩,
+  refine mem_sdiff.2 ⟨mem_filter.2 ⟨mem_filter.2 ⟨hqP, by omega⟩, ?_⟩,
     fun hr => H.reserve q hr p hp (kids_dvd hq)⟩
   intro r hr hd
-  obtain ⟨hrP, hrk⟩ := mem_filter.mp hr
+  obtain ⟨hrP, hrk⟩ := mem_filter.1 hr
   have h := H.unique p hp r hrP q hq hd
   omega
 
@@ -344,12 +344,12 @@ private theorem allowed_of_matches {P W : Finset ℕ} {s : State} {c : Candidate
     {f : Config} (H : Support b f.reserved.toFinset P) (hW : W ⊆ P)
     (hp : p ∈ P) (hnp : p ∉ W) (hs : Represents b f.reserved.toFinset W s)
     (hc : Matches c p) (hchild : kids p ⊆ W) : allowed s c = true := by
-  rw [allowed, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true]
+  rw [allowed, Bool.and_eq_true, decide_eq_true_eq, all_eq_true]
   refine ⟨by rw [hc.2.2, hs.rem]; exact charge_le_rem H hW hp hnp, ?_⟩
   intro q hq
-  have hqk : q ∈ kids p := hc.2.1 ▸ List.mem_toFinset.mpr hq
-  rw [List.contains_eq_mem, decide_eq_true_eq, ← List.mem_toFinset, hs.roots]
-  refine mem_sdiff.mpr ⟨mem_filter.mpr ⟨hchild hqk, ?_⟩,
+  have hqk : q ∈ kids p := hc.2.1 ▸ mem_toFinset.2 hq
+  rw [List.contains_eq_mem, decide_eq_true_eq, ← mem_toFinset, hs.roots]
+  refine mem_sdiff.2 ⟨mem_filter.2 ⟨hchild hqk, ?_⟩,
     fun hR => H.reserve q hR p hp (kids_dvd hqk)⟩
   intro r hr hd
   exact hnp ((H.unique p hp r (hW hr) q hqk hd).symm ▸ hr)
@@ -359,7 +359,7 @@ private theorem bump_represents {P W : Finset ℕ} {s : State} {c : Candidate} {
     (hp : p ∈ P) (hpX : X < p) (hnp : p ∉ W)
     (hs : Represents b f.reserved.toFinset W s) (hc : Matches c p) :
     Represents b f.reserved.toFinset (insert p W) (bump f s c) := by
-  have hsub : W ⊆ P := fun _ h => (mem_filter.mp (hW h)).1
+  have hsub : W ⊆ P := fun _ h => (mem_filter.1 (hW h)).1
   obtain ⟨hppr, hp3, _⟩ := H.prime p hp
   have hself : ¬ p ∣ p+1 := by
     intro hd
@@ -367,7 +367,7 @@ private theorem bump_represents {P W : Finset ℕ} {s : State} {c : Candidate} {
     omega
   have hprior : ∀ r ∈ W, ¬ p ∣ r+1 := by
     intro r hr hd
-    have ⟨hrP, hrX⟩ := mem_filter.mp (hW hr)
+    have ⟨hrP, hrX⟩ := mem_filter.1 (hW hr)
     obtain ⟨hrpr, hr3, _⟩ := H.prime r hrP
     have := two_mul_le hppr (by omega) hrpr (by omega) hd
     omega
@@ -381,18 +381,18 @@ private theorem bump_represents {P W : Finset ℕ} {s : State} {c : Candidate} {
     constructor
     · rintro ⟨rfl | hq, hnd, hnq⟩
       · exact Or.inl rfl
-      · exact Or.inr ⟨⟨hq, hnq⟩, fun h => hnd ((hiff hq).mp h)⟩
+      · exact Or.inr ⟨⟨hq, hnq⟩, fun h => hnd ((hiff hq).1 h)⟩
     · rintro (rfl | ⟨⟨hq, hnq⟩, hnd⟩)
       · exact ⟨Or.inl rfl, hself, hprior⟩
-      · exact ⟨Or.inr hq, fun h => hnd ((hiff hq).mpr h), hnq⟩
+      · exact ⟨Or.inr hq, fun h => hnd ((hiff hq).2 h), hnq⟩
   let retained := s.roots.filter fun q => !c.children.contains q
   have hr (q : ℕ) : q ∈ retained ↔ q ∈ frontier W ∧ q ∉ f.reserved.toFinset ∧ q ∉ kids p := by
     have he : q ∈ s.roots ↔ q ∈ frontier W \ f.reserved.toFinset := by
-      rw [← hs.roots, List.mem_toFinset]
-    have hcc : q ∈ c.children ↔ q ∈ kids p := by rw [← hc.2.1, List.mem_toFinset]
+      rw [← hs.roots, mem_toFinset]
+    have hcc : q ∈ c.children ↔ q ∈ kids p := by rw [← hc.2.1, mem_toFinset]
     simp only [retained, List.mem_filter, Bool.not_eq_true', List.contains_eq_mem,
       decide_eq_false_iff_not, he, hcc, mem_sdiff, and_assoc]
-  have hnroot : p ∉ retained := fun h => hnp (mem_filter.mp (hr p |>.mp h).1).1
+  have hnroot : p ∉ retained := fun h => hnp (mem_filter.1 (hr p |>.1 h).1).1
   have hn : retained.Nodup := hs.nodup.filter _
   have heq : (if f.reserved.contains p then retained else p :: retained).toFinset =
       frontier (insert p W) \ f.reserved.toFinset := by
@@ -400,18 +400,18 @@ private theorem bump_represents {P W : Finset ℕ} {s : State} {c : Candidate} {
     ext q
     by_cases hpR : p ∈ f.reserved.toFinset
     · have hb : f.reserved.contains p = true := by simpa using hpR
-      simp only [hb, if_true, List.mem_toFinset, hr, mem_sdiff, mem_insert]
-      rw [List.mem_toFinset] at hpR
+      simp only [hb, if_true, mem_toFinset, hr, mem_sdiff, mem_insert]
+      rw [mem_toFinset] at hpR
       aesop
     · have hb : f.reserved.contains p = false := by simpa using hpR
-      simp only [hb, Bool.false_eq_true, if_false, List.mem_toFinset, List.mem_cons, hr,
+      simp only [hb, Bool.false_eq_true, if_false, mem_toFinset, List.mem_cons, hr,
         mem_sdiff, mem_insert]
-      rw [List.mem_toFinset] at hpR
+      rw [mem_toFinset] at hpR
       aesop
   have hn' : (if f.reserved.contains p then retained else p :: retained).Nodup := by
     split
     · exact hn
-    · exact List.nodup_cons.mpr ⟨hnroot, hn⟩
+    · exact List.nodup_cons.2 ⟨hnroot, hn⟩
   refine ⟨?_, ?_, ?_, ?_⟩
   · simpa only [bump, hc.1] using heq
   · simpa only [bump, hc.1] using hn'
@@ -451,15 +451,15 @@ private theorem pick_complete {P : Finset ℕ} {b : ℕ} {f : Config}
     intro W s missing hlo hW hs hm hcover
     by_cases h : ∃ p ∈ pref P (2*X), p ∉ W ∧ Matches c p
     · obtain ⟨p, hp, hnp, hc⟩ := h
-      have hpP := (mem_filter.mp hp).1
+      have hpP := (mem_filter.1 hp).1
       have hpX : X < p := by
         by_contra! hle
-        exact hnp (hlo (mem_filter.mpr ⟨hpP, hle⟩))
+        exact hnp (hlo (mem_filter.2 ⟨hpP, hle⟩))
       have hchild : kids p ⊆ W := by
         intro q hq
-        exact hlo ((mem_filter.mp (mem_sdiff.mp
-          (kids_in_free_frontier H hpP hpX (mem_filter.mp hp).2 hq)).1).1)
-      have hallow := allowed_of_matches H (fun _ h => (mem_filter.mp (hW h)).1)
+        exact hlo ((mem_filter.1 (mem_sdiff.1
+          (kids_in_free_frontier H hpP hpX (mem_filter.1 hp).2 hq)).1).1)
+      have hallow := allowed_of_matches H (fun _ h => (mem_filter.1 (hW h)).1)
         hpP hnp hs hc hchild
       have hiW : insert p W ⊆ pref P (2*X) := insert_subset hp hW
       have hiL : pref P X ⊆ insert p W := hlo.trans (subset_insert _ _)
@@ -469,22 +469,22 @@ private theorem pick_complete {P : Finset ℕ} {b : ℕ} {f : Config}
         exact (weight_mono hiW).trans_lt hhi
       have hm' : ∀ q ∈ missing.filter (· != c.p), q ∈ pref P (2*X) ∧ q ∉ insert p W := by
         intro q hq
-        obtain ⟨hq, hne⟩ := List.mem_filter.mp hq
+        obtain ⟨hq, hne⟩ := List.mem_filter.1 hq
         obtain ⟨hqB, hqW⟩ := hm q hq
         simp only [bne_iff_ne, hc.1] at hne
-        exact ⟨hqB, fun h => (mem_insert.mp h).elim hne hqW⟩
+        exact ⟨hqB, fun h => (mem_insert.1 h).elim hne hqW⟩
       have hcover' : ∀ q ∈ pref P (2*X), q ∉ insert p W → ∃ d ∈ cs, Matches d q := by
         intro q hq hqi
         obtain ⟨d, hd, hdq⟩ := hcover q hq (fun h => hqi (mem_insert_of_mem h))
-        rcases List.mem_cons.mp hd with rfl | hd
-        · exact (hqi (mem_insert.mpr (Or.inl (hdq.1.symm.trans hc.1)))).elim
+        rcases List.mem_cons.1 hd with rfl | hd
+        · exact (hqi (mem_insert.2 (Or.inl (hdq.1.symm.trans hc.1)))).elim
         · exact ⟨d, hd, hdq⟩
       have hind := ih hiL hiW hnext hm' hcover'
       simp only [pick, hallow, if_true, if_neg (not_le_of_gt hlt), hind, Bool.and_false]
     · have hcover' : ∀ p ∈ pref P (2*X), p ∉ W → ∃ d ∈ cs, Matches d p := by
         intro p hp hnp
         obtain ⟨d, hd, hdp⟩ := hcover p hp hnp
-        rcases List.mem_cons.mp hd with rfl | hd
+        rcases List.mem_cons.1 hd with rfl | hd
         · exact (h ⟨p, hp, hnp, hdp⟩).elim
         · exact ⟨d, hd, hdp⟩
       simp only [pick, ih hlo hW hs hm hcover', Bool.false_and]
@@ -510,24 +510,24 @@ private theorem band_pick_complete {P : Finset ℕ} {b k : ℕ} {f : Config} {s 
       (required.filter fun p => (k < p) && (p ≤ 2*k)) s = false := by
   refine pick_complete H k hhi follow hfollow _ (W := pref P k) (Subset.rfl) ?_ hs ?_ ?_
   · intro p hp
-    obtain ⟨hp, hle⟩ := mem_filter.mp hp
-    exact mem_filter.mpr ⟨hp, by omega⟩
+    obtain ⟨hp, hle⟩ := mem_filter.1 hp
+    exact mem_filter.2 ⟨hp, by omega⟩
   · intro p hp
-    obtain ⟨hp, hband⟩ := List.mem_filter.mp hp
-    obtain ⟨hlo, hup⟩ := Bool.and_eq_true_iff.mp hband
+    obtain ⟨hp, hband⟩ := List.mem_filter.1 hp
+    obtain ⟨hlo, hup⟩ := Bool.and_eq_true_iff.1 hband
     simp only [decide_eq_true_eq] at hlo hup
-    exact ⟨mem_filter.mpr ⟨hreq p hp, hup⟩, fun hh =>
-      (not_le_of_gt hlo) (mem_filter.mp hh).2⟩
+    exact ⟨mem_filter.2 ⟨hreq p hp, hup⟩, fun hh =>
+      (not_le_of_gt hlo) (mem_filter.1 hh).2⟩
   · intro p hp hnp
-    obtain ⟨hpP, hup⟩ := mem_filter.mp hp
+    obtain ⟨hpP, hup⟩ := mem_filter.1 hp
     have hlo : k < p := by
       by_contra! hle
-      exact hnp (mem_filter.mpr ⟨hpP, hle⟩)
+      exact hnp (mem_filter.2 ⟨hpP, hle⟩)
     have hpos : ∀ q ∈ s.roots, 0 < q := by
       intro q hq
       have hq' : q ∈ frontier (pref P k) \ f.reserved.toFinset :=
-        hs.roots ▸ List.mem_toFinset.mpr hq
-      exact (H.prime q (mem_filter.mp (mem_filter.mp (mem_sdiff.mp hq').1).1).1).1.pos
+        hs.roots ▸ mem_toFinset.2 hq
+      exact (H.prime q (mem_filter.1 (mem_filter.1 (mem_sdiff.1 hq').1).1).1).1.pos
     have hcost : charge p ≤ s.rem := by
       rw [hs.rem]
       exact charge_le_rem H (filter_subset _ _) hpP hnp
@@ -559,9 +559,9 @@ lemma initial_represents {P : Finset ℕ} {b : ℕ} {f : Config}
     (H : Support b f.reserved.toFinset P) :
     Represents b f.reserved.toFinset (pref P (2^2)) ⟨[], b, 1⟩ := by
   have he : pref P (2^2) = ∅ := by
-    apply eq_empty_iff_forall_notMem.mpr
+    apply eq_empty_iff_forall_notMem.2
     intro p hp
-    obtain ⟨hpP, hle⟩ := mem_filter.mp hp
+    obtain ⟨hpP, hle⟩ := mem_filter.1 hp
     obtain ⟨hppr, hp3, _⟩ := H.prime p hpP
     have hn : ¬ Nat.Prime 4 := by decide
     have hp4 : p = 4 := by omega
@@ -625,41 +625,41 @@ theorem prefix_remainder_le {P X O : Finset ℕ} {child lower leafLower : ℕ �
     · simp [hp, hXP hp]
     · simp [hp]
   have hdisj : Disjoint A L := by
-    apply disjoint_left.mpr
+    apply disjoint_left.2
     intro p hpA hpL
-    exact (mem_filter.mp hpL).2 (hXP (mem_filter.mp hpA).2)
+    exact (mem_filter.1 hpL).2 (hXP (mem_filter.1 hpA).2)
   have hA : ∏ p ∈ A, cap p ≤ ∏ q ∈ O, cap (lower q) := by
     have hsub : A.image child ⊆ O := by
       intro q hq
-      obtain ⟨p, hp, rfl⟩ := mem_image.mp hq
-      exact (hopen p (mem_filter.mp hp).1 (mem_filter.mp hp).2).1
+      obtain ⟨p, hp, rfl⟩ := mem_image.1 hq
+      exact (hopen p (mem_filter.1 hp).1 (mem_filter.1 hp).2).1
     calc
       (∏ p ∈ A, cap p) ≤ ∏ p ∈ A, cap (lower (child p)) := by
         apply prod_le_prod
-        · exact fun p hp => (one_le_cap (hP p (hy (mem_filter.mp hp).1))).trans' (by norm_num)
+        · exact fun p hp => (one_le_cap (hP p (hy (mem_filter.1 hp).1))).trans' (by norm_num)
         · intro p hp
-          obtain ⟨ho, hlo⟩ := hopen p (mem_filter.mp hp).1 (mem_filter.mp hp).2
+          obtain ⟨ho, hlo⟩ := hopen p (mem_filter.1 hp).1 (mem_filter.1 hp).2
           exact B_anti (hlower _ ho) hlo
       _ = ∏ q ∈ A.image child, cap (lower q) := by
         symm
         apply prod_image
         intro p hp q hq he
-        exact hinj p (hy (mem_filter.mp hp).1) q (hy (mem_filter.mp hq).1)
-          (hXP (mem_filter.mp hp).2) he
+        exact hinj p (hy (mem_filter.1 hp).1) q (hy (mem_filter.1 hq).1)
+          (hXP (mem_filter.1 hp).2) he
       _ ≤ ∏ q ∈ O, cap (lower q) :=
         prod_le_prod_of_subset_of_one_le hsub
           (fun q hq => zero_le_one.trans (one_le_cap (hlower q (hsub hq))))
           (fun q hq _ => one_le_cap (hlower q hq))
   have hL : ∏ p ∈ L, cap p ≤ ∏ p ∈ L, cap (leafLower p) := by
     apply prod_le_prod
-    · exact fun p hp => (one_le_cap (hP p (hy (mem_filter.mp hp).1))).trans' (by norm_num)
+    · exact fun p hp => (one_le_cap (hP p (hy (mem_filter.1 hp).1))).trans' (by norm_num)
     · intro p hp
-      exact B_anti (hleafLower p (mem_filter.mp hp).1 (mem_filter.mp hp).2).1
-        (hleafLower p (mem_filter.mp hp).1 (mem_filter.mp hp).2).2
+      exact B_anti (hleafLower p (mem_filter.1 hp).1 (mem_filter.1 hp).2).1
+        (hleafLower p (mem_filter.1 hp).1 (mem_filter.1 hp).2).2
   rw [hsplit, prod_union hdisj] at hpath
   apply hpath.trans
   exact mul_le_mul hA hL
-    (prod_nonneg (fun p hp => zero_le_one.trans (one_le_cap (hP p (hy (mem_filter.mp hp).1)))))
+    (prod_nonneg (fun p hp => zero_le_one.trans (one_le_cap (hP p (hy (mem_filter.1 hp).1)))))
     (prod_nonneg (fun q hq => zero_le_one.trans (one_le_cap (hlower q hq))))
 
 
@@ -669,7 +669,7 @@ theorem mersenne_prod_le {M : Finset ℕ} {t : ℕ} (ht : 3 ≤ t)
     (∏ p ∈ M, cap p) ≤ (2:ℚ)^t / (2^t-2) := by
   let x := 2^t
   have hx : 8 ≤ x := Nat.pow_le_pow_right (by decide : 0<2) ht
-  have hxQ : (8:ℚ) ≤ x := by exact_mod_cast hx
+  have hxQ : (8:ℚ) ≤ x := mod_cast hx
   have hh := tail_bound M.card M (2*x-1) rfl (by omega) (fun p hp => by
     obtain ⟨hle,k,hk⟩ := hM p hp
     have htk : t+1 ≤ k := by
@@ -735,7 +735,7 @@ private theorem smallMersenneCheck :
 theorem small_mersenne_exponent {k : ℕ} (hk : k < 84)
     (hp : (mersenne k).Prime) (h2 : k ≠ 2) (h3 : k ≠ 3) :
     k ∈ smallMersenneExponents := by
-  have h := (smallMersenneCheck k (mem_range.mpr hk) hp.of_mersenne).resolve_left h2
+  have h := (smallMersenneCheck k (mem_range.2 hk) hp.of_mersenne).resolve_left h2
   rcases h.resolve_left h3 with h | ⟨hd1, hdlt, hd⟩
   · exact h
   · exact False.elim ((hp.eq_one_or_self_of_dvd _ hd).elim
@@ -755,7 +755,7 @@ theorem mersenne_screened_prod_le {M : Finset ℕ} {t : ℕ}
   have hLM : L ⊆ M := filter_subset _ _
   have hL : L ⊆ smallHighMersennes t := by
     intro p hp
-    obtain ⟨hpM, hp83⟩ := mem_filter.mp hp
+    obtain ⟨hpM, hp83⟩ := mem_filter.1 hp
     obtain ⟨hpPrime, hp3, hp7, htp, k, hk⟩ := hM p hpM
     have hpEq : p = mersenne k := by unfold mersenne; omega
     have hkt : t < k := by
@@ -779,14 +779,14 @@ theorem mersenne_screened_prod_le {M : Finset ℕ} {t : ℕ}
       norm_num at hk
       omega
     have hpk : (mersenne k).Prime := hpEq ▸ hpPrime
-    exact mem_image.mpr ⟨k, mem_filter.mpr ⟨small_mersenne_exponent hk83 hpk hk2 hk3, hkt⟩,
+    exact mem_image.2 ⟨k, mem_filter.2 ⟨small_mersenne_exponent hk83 hpk hk2 hk3, hkt⟩,
       hpEq.symm⟩
   have h2small : ∀ p ∈ smallHighMersennes t, 2 ≤ p := by
     intro p hp
-    obtain ⟨k, hk, rfl⟩ := mem_image.mp hp
+    obtain ⟨k, hk, rfl⟩ := mem_image.1 hp
     have hk2 : 2 ≤ k := by
       have h : ∀ j ∈ smallMersenneExponents, 2 ≤ j := by decide
-      exact h _ (mem_filter.mp hk).1
+      exact h _ (mem_filter.1 hk).1
     have he := Nat.pow_le_pow_right (by decide : 0 < 2) hk2
     unfold mersenne
     omega
@@ -797,8 +797,8 @@ theorem mersenne_screened_prod_le {M : Finset ℕ} {t : ℕ}
   have hHs : (∏ p ∈ H, cap p) ≤ ((2 : ℚ)^83 / (2^83-2)) := by
     apply mersenne_prod_le (t := 83) (by decide)
     intro p hp
-    obtain ⟨hpM, hpL⟩ := mem_sdiff.mp hp
-    have hlt : 2^83 < p := lt_of_not_ge fun h => hpL (mem_filter.mpr ⟨hpM, h⟩)
+    obtain ⟨hpM, hpL⟩ := mem_sdiff.1 hp
+    have hlt : 2^83 < p := lt_of_not_ge fun h => hpL (mem_filter.2 ⟨hpM, h⟩)
     exact ⟨hlt, (hM p hpM).2.2.2.2⟩
   unfold mersenneTail
   calc
@@ -806,7 +806,7 @@ theorem mersenne_screened_prod_le {M : Finset ℕ} {t : ℕ}
       rw [mul_comm]
       exact (prod_sdiff hLM).symm
     _ ≤ _ := mul_le_mul hLs hHs
-      (prod_nonneg fun p hp => zero_le_one.trans (one_le_cap ((hM p (mem_sdiff.mp hp).1).1).two_le))
+      (prod_nonneg fun p hp => zero_le_one.trans (one_le_cap ((hM p (mem_sdiff.1 hp).1).1).two_le))
       (prod_nonneg fun p hp => zero_le_one.trans (one_le_cap (h2small p hp)))
 
 end ElevenBand
@@ -842,7 +842,7 @@ lemma firstCandidate_le_match {accept : Candidate → Bool} {fallback : ℕ}
   | nil => simp at hc
   | cons q qs ih =>
     rw [firstCandidate]
-    rcases List.mem_cons.mp hc with rfl | hq
+    rcases List.mem_cons.1 hc with rfl | hq
     · rw [if_pos ha]
       exact min_le_left _ _
     · split
@@ -869,10 +869,10 @@ lemma positiveLeafLower_ge (X : ℕ) (cs : List Candidate) :
 theorem lookahead_child_free {P R : Finset ℕ} {b X p q : ℕ}
     (H : Support b R P) (hp : p ∈ P) (hXp : X < p) (hq : q ∈ kids p) (hqX : q ≤ X) :
     q ∈ frontier (pref P X) \ R := by
-  refine mem_sdiff.mpr ⟨mem_filter.mpr ⟨mem_filter.mpr ⟨H.closed p hp hq, hqX⟩, ?_⟩,
+  refine mem_sdiff.2 ⟨mem_filter.2 ⟨mem_filter.2 ⟨H.closed p hp hq, hqX⟩, ?_⟩,
     fun hr => H.reserve q hr p hp (kids_dvd hq)⟩
   intro r hr hd
-  obtain ⟨hrP, hrX⟩ := mem_filter.mp hr
+  obtain ⟨hrP, hrX⟩ := mem_filter.1 hr
   have h := H.unique p hp r hrP q hq hd
   omega
 
@@ -886,11 +886,11 @@ theorem lookahead_actual {P R : Finset ℕ} {b X p : ℕ} {roots : List ℕ}
     exact fun q hq => lookahead_child_free H hp hXp hq (hchildren q hq)
   have hpos : ∀ q ∈ roots, 0 < q := by
     intro q hq
-    have hq' := List.mem_toFinset.mpr hq
+    have hq' := mem_toFinset.2 hq
     rw [hroots] at hq'
-    exact (H.prime q (mem_filter.mp (mem_filter.mp (mem_sdiff.mp hq').1).1).1).1.pos
+    exact (H.prime q (mem_filter.1 (mem_filter.1 (mem_sdiff.1 hq').1).1).1).1.pos
   have hcost := charge_le_rem H (filter_subset _ _ : pref P X ⊆ P) hp
-    (fun h => Nat.not_lt_of_ge (mem_filter.mp h).2 hXp)
+    (fun h => Nat.not_lt_of_ge (mem_filter.1 h).2 hXp)
   unfold lookaheadCandidates
   by_cases hp2 : p ≤ 2 * X
   · obtain ⟨c, hc, hm⟩ := actual_mem_candidates H hp hXp hp2 (by omega)
@@ -899,10 +899,10 @@ theorem lookahead_actual {P R : Finset ℕ} {b X p : ℕ} {roots : List ℕ}
   by_cases hp4 : p ≤ 4 * X
   · obtain ⟨c, hc, hm⟩ := actual_mem_candidates H hp (show 2 * X < p by omega) hp4
       (by omega) hcost hn hpos hsub
-    exact ⟨c, List.mem_append_right _ (List.mem_append_left _ hc), hm⟩
+    exact ⟨c, mem_append_right _ (List.mem_append_left _ hc), hm⟩
   · obtain ⟨c, hc, hm⟩ := actual_mem_candidates H hp (show 4 * X < p by omega) hp8
       (by omega) hcost hn hpos hsub
-    exact ⟨c, List.mem_append_right _ (List.mem_append_right _ hc), hm⟩
+    exact ⟨c, mem_append_right _ (mem_append_right _ hc), hm⟩
 
 /-- Two distinct children and the binary factor all divide the successor jointly. -/
 theorem two_mul_children_dvd {P R : Finset ℕ} {b p q r : ℕ}
@@ -912,7 +912,7 @@ theorem two_mul_children_dvd {P R : Finset ℕ} {b p q r : ℕ}
     obtain ⟨hprime, hgt, _⟩ := H.prime p hp
     rcases hprime.eq_two_or_odd with h | h <;> omega
   have hpos : 0 < (p+1).factorization 2 :=
-    Nat.prime_two.factorization_pos_of_dvd (Nat.succ_ne_zero p) hd2
+    prime_two.factorization_pos_of_dvd (succ_ne_zero p) hd2
   obtain ⟨i, hi⟩ : ∃ i, (p+1).factorization 2 = i+1 :=
     ⟨(p+1).factorization 2 - 1, (Nat.sub_add_cancel (Nat.succ_le_of_lt hpos)).symm⟩
   have hsub : ({q,r} : Finset ℕ) ⊆ kids p := by
@@ -950,9 +950,9 @@ theorem lookahead_parent_le {P R : Finset ℕ} {b X p q : ℕ} {roots : List ℕ
         exact le_of_not_gt (fun h => hhigh ⟨r, hr, h⟩)
       obtain ⟨c, hc, hm⟩ := lookahead_actual H hp hXp hp8 hn hroots hlow
       have hmem : q ∈ c.children := by
-        apply List.mem_toFinset.mp
+        apply mem_toFinset.1
         simpa only [hm.2.1] using hq
-      have hf : (fun c : Candidate => c.children.contains q) c = true := List.contains_iff_mem.mpr hmem
+      have hf : (fun c : Candidate => c.children.contains q) c = true := List.contains_iff_mem.2 hmem
       exact (min_le_left _ _).trans ((firstCandidate_le_match hc hf).trans (le_of_eq hm.1))
   · exact (min_le_left _ _).trans ((firstCandidate_le_fallback _ _ _).trans (by omega))
 
@@ -965,7 +965,7 @@ theorem lookahead_positive_leaf_le {P R : Finset ℕ} {b X p : ℕ} {roots : Lis
   refine Nat.max_le_of_le_of_le (by omega) ?_
   by_cases hp8 : p ≤ 8 * X
   · obtain ⟨c, hc, hm⟩ := lookahead_actual H hp hXp hp8 hn hroots (by simp [hleaf])
-    have hnil : c.children = [] := (List.toFinset_eq_empty_iff _).mp (hm.2.1.trans hleaf)
+    have hnil : c.children = [] := (List.toFinset_eq_empty_iff _).1 (hm.2.1.trans hleaf)
     have hf : (fun c : Candidate => c.children.isEmpty && decide (0 < c.cost)) c = true := by
       simp [hnil, hm.2.2, hcharge]
     exact (firstCandidate_le_match hc hf).trans (le_of_eq hm.1)
@@ -1002,7 +1002,7 @@ theorem weight_le_prefix_mul_tail {b : ℕ} {R P : Finset ℕ}
   have hWP : W ⊆ P := filter_subset _ _
   have hYP : Y ⊆ P := sdiff_subset
   have hhigh (p : ℕ) (hp : p ∈ Y) : X < p :=
-    lt_of_not_ge fun h => (mem_sdiff.mp hp).2 (mem_filter.mpr ⟨hYP hp,h⟩)
+    lt_of_not_ge fun h => (mem_sdiff.1 hp).2 (mem_filter.2 ⟨hYP hp,h⟩)
   have hX2 : 2 ≤ X+1 := by
     have h := Nat.two_pow_pos t
     change 0 < X at h
@@ -1023,23 +1023,23 @@ theorem weight_le_prefix_mul_tail {b : ℕ} {R P : Finset ℕ}
   have hopen (p : ℕ) (hp : p ∈ Y) (hc : g p ∈ W) :
       g p ∈ O ∧ parentLower X (g p) scan ≤ p := by
     have hk := hgkids p (hWP hc)
-    have hqX := (mem_filter.mp hc).2
+    have hqX := (mem_filter.1 hc).2
     exact ⟨lookahead_child_free H (hYP hp) (hhigh p hp) hk hqX,
       lookahead_parent_le H (hYP hp) (hhigh p hp) hn hroots hk hqX⟩
   have hnoKids (p : ℕ) (hp : p ∈ P) (hout : g p ∉ P) : kids p = ∅ := by
     have hg1 : g p = 1 := by
       by_contra hn1
       exact hout (H.closed p hp (hchild p hn1))
-    apply eq_empty_iff_forall_notMem.mpr
+    apply eq_empty_iff_forall_notMem.2
     intro q hq
-    obtain ⟨hq3,hq'⟩ := mem_erase.mp hq
-    obtain ⟨hq2,hqpf⟩ := mem_erase.mp hq'
-    exact hq3 (mem_singleton.mp ((hg p).2.1 hg1 q
+    obtain ⟨hq3,hq'⟩ := mem_erase.1 hq
+    obtain ⟨hq2,hqpf⟩ := mem_erase.1 hq'
+    exact hq3 (mem_singleton.1 ((hg p).2.1 hg1 q
       (Nat.prime_of_mem_primeFactors hqpf) hq2 (kids_dvd hq)))
   have hleaf (p : ℕ) (hp : p ∈ Y) (hout : g p ∉ P) :
       2 ≤ leafLower p ∧ leafLower p ≤ p := by
     by_cases h3 : 3 ∣ p+1
-    · have hpos : 0 < charge p := Nat.prime_three.factorization_pos_of_dvd (Nat.succ_ne_zero p) h3
+    · have hpos : 0 < charge p := prime_three.factorization_pos_of_dvd (succ_ne_zero p) h3
       have hle := lookahead_positive_leaf_le H (hYP hp) (hhigh p hp) hn hroots
         (hnoKids p (hYP hp) hout) hpos
       exact ⟨by simpa [leafLower,h3,leafMin] using
@@ -1054,11 +1054,11 @@ theorem weight_le_prefix_mul_tail {b : ℕ} {R P : Finset ℕ}
     ext p
     simp only [Z,M,mem_union,mem_filter]
     tauto
-  have hZM : Disjoint Z M := disjoint_left.mpr fun p hp hm =>
-    (mem_filter.mp hm).2 (mem_filter.mp hp).2
+  have hZM : Disjoint Z M := disjoint_left.2 fun p hp hm =>
+    (mem_filter.1 hm).2 (mem_filter.1 hp).2
   have hZP : Z ⊆ P := (filter_subset _ _).trans ((filter_subset _ _).trans hYP)
-  have hWZ : Disjoint W Z := disjoint_left.mpr fun p hp hz =>
-    (mem_sdiff.mp (mem_filter.mp (mem_filter.mp hz).1).1).2 hp
+  have hWZ : Disjoint W Z := disjoint_left.2 fun p hp hz =>
+    (mem_sdiff.1 (mem_filter.1 (mem_filter.1 hz).1).1).2 hp
   have hcost : used (W ∪ Z) ≤ b :=
     (sum_le_sum_of_subset_of_nonneg (union_subset hWP hZP) (fun _ _ _ => Nat.zero_le _)).trans
       H.budget
@@ -1068,24 +1068,24 @@ theorem weight_le_prefix_mul_tail {b : ℕ} {R P : Finset ℕ}
     calc
       Z.card = ∑ _ ∈ Z, 1 := by simp
       _ ≤ used Z := sum_le_sum fun p hp =>
-        Nat.prime_three.factorization_pos_of_dvd (Nat.succ_ne_zero p) (mem_filter.mp hp).2
+        prime_three.factorization_pos_of_dvd (succ_ne_zero p) (mem_filter.1 hp).2
   have hboundZ : (∏ p ∈ Z, cap (leafLower p)) ≤ cap leafMin ^ rem := by
     calc
       (∏ p ∈ Z, cap (leafLower p)) = cap leafMin ^ Z.card := by
         calc
           _ = ∏ _p ∈ Z, cap leafMin :=
-            prod_congr rfl fun p hp => by simp [leafLower,(mem_filter.mp hp).2]
+            prod_congr rfl fun p hp => by simp [leafLower,(mem_filter.1 hp).2]
           _ = _ := by simp
       _ ≤ _ := pow_le_pow_right₀
         (one_le_cap (hX2.trans (positiveLeafLower_ge X scan))) (by dsimp [rem]; omega)
   have hboundM : (∏ p ∈ M, cap (leafLower p)) ≤ mersenneTail t := by
     have he : (∏ p ∈ M, cap (leafLower p)) = ∏ p ∈ M, cap p :=
-      prod_congr rfl fun p hp => by simp [leafLower,(mem_filter.mp hp).2]
+      prod_congr rfl fun p hp => by simp [leafLower,(mem_filter.1 hp).2]
     rw [he]
     apply ElevenBand.mersenne_screened_prod_le
     intro p hp
-    obtain ⟨hpL, hn3⟩ := mem_filter.mp hp
-    obtain ⟨hpY, hno⟩ := mem_filter.mp hpL
+    obtain ⟨hpL, hn3⟩ := mem_filter.1 hp
+    obtain ⟨hpY, hno⟩ := mem_filter.1 hpL
     have hpP := hYP hpY
     obtain ⟨hpp, hp3, hbanned⟩ := H.prime p hpP
     have hp7 : p ≠ 7 := by
@@ -1102,7 +1102,7 @@ theorem weight_le_prefix_mul_tail {b : ℕ} {R P : Finset ℕ}
     rw [hLsplit,prod_union hZM]
     apply mul_le_mul hboundZ hboundM
     · exact prod_nonneg fun p hp => zero_le_one.trans (one_le_cap
-        (hleaf p (mem_filter.mp (mem_filter.mp hp).1).1 (mem_filter.mp (mem_filter.mp hp).1).2).1)
+        (hleaf p (mem_filter.1 (mem_filter.1 hp).1).1 (mem_filter.1 (mem_filter.1 hp).1).2).1)
     · exact pow_nonneg (zero_le_one.trans (one_le_cap
         (hX2.trans (positiveLeafLower_ge X scan)))) _
   have hboundO (q : ℕ) : 2 ≤ parentLower X q scan := hX2.trans (parentLower_ge X q scan)
@@ -1142,7 +1142,6 @@ end H3Band
 
 /- Normalize the exact H3 hypotheses to a restricted finite support. -/
 
--- The normalization is due to @studer (#35627) and @npnelson (#42323).
 namespace H3Arithmetic
 
 open Finset
@@ -1178,25 +1177,25 @@ private theorem budget {a : ℕ} {P : Finset ℕ}
   have hq0 (p : ℕ) (_ : p ∈ P) : p+1 ≠ 0 := by omega
   have hz : ∑ p ∈ P, p.factorization 3 = 0 := sum_eq_zero (fun p hp =>
     Nat.factorization_eq_zero_of_not_dvd (fun hd => (hP p hp).2
-      ((Nat.prime_dvd_prime_iff_eq Nat.prime_three (hP p hp).1).mp hd).symm))
+      ((Nat.prime_dvd_prime_iff_eq prime_three (hP p hp).1).1 hd).symm))
   have h2 : (2^(a+1) : ℕ).factorization 3 = 0 :=
     Nat.factorization_eq_zero_of_not_dvd (fun hd => (by decide : ¬ 3 ∣ 2)
-      (Nat.prime_three.dvd_of_dvd_pow hd))
+      (prime_three.dvd_of_dvd_pow hd))
   have h8192 : (8192 : ℕ).factorization 3 = 0 :=
     Nat.factorization_eq_zero_of_not_dvd (by decide)
   have hv := congrArg (fun m : ℕ => m.factorization 3) E
   change ((2^a+1)*8192*(∏ p ∈ P,(p+1)) : ℕ).factorization 3 =
     (2^(a+1)*3^8*(∏ p ∈ P,p) : ℕ).factorization 3 at hv
   rw [Nat.factorization_mul (by positivity : (2^a+1)*8192 ≠ (0 : ℕ))
-      (prod_ne_zero_iff.mpr hq0),
+      (prod_ne_zero_iff.2 hq0),
     Nat.factorization_mul (by positivity : 2^(a+1)*3^8 ≠ (0 : ℕ))
-      (prod_ne_zero_iff.mpr hp0),
+      (prod_ne_zero_iff.2 hp0),
     Finsupp.add_apply, Finsupp.add_apply,
     Nat.factorization_mul (by positivity : (2^a+1 : ℕ) ≠ 0) (by decide : (8192 : ℕ) ≠ 0),
     Nat.factorization_mul (by positivity : (2^(a+1) : ℕ) ≠ 0) (by decide : (3^8 : ℕ) ≠ 0),
-    Finsupp.add_apply, Finsupp.add_apply, h8192, h2, Nat.factorization_pow_self Nat.prime_three,
+    Finsupp.add_apply, Finsupp.add_apply, h8192, h2, Nat.factorization_pow_self prime_three,
     Nat.factorization_prod_apply hp0, Nat.factorization_prod_apply hq0, hz] at hv
-  have hv3 := Nat.prime_three.factorization_pos_of_dvd
+  have hv3 := prime_three.factorization_pos_of_dvd
     (by positivity : (2^a+1 : ℕ) ≠ 0) (three_dvd_two_pow_add_one ha)
   unfold used
   omega
@@ -1205,7 +1204,7 @@ private theorem abundance {a : ℕ} {P : Finset ℕ}
     (hP : ∀ p ∈ P, p.Prime) (ha : 256 ≤ a)
     (E : (2^a+1)*8192*(∏ p ∈ P, (p+1)) = 2^(a+1)*3^8*(∏ p ∈ P, p)) :
     lower ≤ mass P ∧ mass P < upper := by
-  have hprod : (∏ p ∈ P, (p : ℚ)) ≠ 0 := prod_ne_zero_iff.mpr
+  have hprod : (∏ p ∈ P, (p : ℚ)) ≠ 0 := prod_ne_zero_iff.2
     (fun p hp => by exact_mod_cast (hP p hp).ne_zero)
   have he : ((2:ℚ)^a+1)*8192*(∏ p ∈ P, ((p : ℚ)+1)) =
       2^(a+1)*3^8*(∏ p ∈ P, (p : ℚ)) := by
@@ -1228,7 +1227,7 @@ private theorem abundance {a : ℕ} {P : Finset ℕ}
   have hu : 0 < upper := by norm_num [upper]
   constructor
   · rw [heq, lower, div_le_div_iff₀ (by positivity) (by positivity)]
-    have h : (1:ℚ) ≤ 2^a / 2^256 := (le_div_iff₀ (by positivity)).mpr (by simpa using hpow)
+    have h : (1:ℚ) ≤ 2^a / 2^256 := (le_div_iff₀ (by positivity)).2 (by simpa using hpow)
     rw [mul_assoc]
     apply mul_le_mul_of_nonneg_left _ hu.le
     rw [mul_add, mul_one, ← mul_div_assoc, mul_one]
@@ -1253,43 +1252,40 @@ theorem candidate_of_unitary {n : ℕ}
     have prime := Nat.prime_of_mem_primeFactors hr
     have pos := prime.factorization_pos_of_dvd hn0 (Nat.dvd_of_mem_primeFactors hr)
     have small : ¬ 2 ≤ n.factorization r := fun h2 =>
-      hr3 ((uniq r).mp ⟨prime, hr2, (prime.pow_dvd_iff_le_factorization hn0).mpr h2⟩)
+      hr3 ((uniq r).1 ⟨prime, hr2, (prime.pow_dvd_iff_le_factorization hn0).2 h2⟩)
     omega
   have h3n : 3 ∣ n := Nat.dvd_of_factorization_pos (by omega)
-  have h3 : 3 ∈ n.primeFactors := Nat.mem_primeFactors.mpr ⟨Nat.prime_three,h3n,hn0⟩
+  have h3 : 3 ∈ n.primeFactors := Nat.mem_primeFactors.2 ⟨prime_three,h3n,hn0⟩
   obtain ⟨hP, bal⟩ := kernel_balance_one hn h3 (by norm_num) simple
   change ∀ p ∈ P, p.Prime ∧ p ≠ 2 at hP
-  rw [he, Nat.factorization_def n Nat.prime_two] at bal
+  rw [he, Nat.factorization_def n prime_two] at bal
   change (2^a+1)*(1+3^11)*(∏ p ∈ P,(p+1)) = 2^(a+1)*3^11*(∏ p ∈ P,p) at bal
-  obtain ⟨child,_,_,_,_,_,seed,_⟩ := facts hP (prime_dvd_prime_pow (e:=11) Nat.prime_three) bal
+  obtain ⟨child,_,_,_,_,_,seed,_⟩ := facts hP (prime_dvd_prime_pow (e:=11) prime_three) bal
   have hf : F ⊆ P := E1052Strip.forced_fixed child seed
   have E : (2^a+1)*8192*(∏ p ∈ R,(p+1)) = 2^(a+1)*3^8*(∏ p ∈ R,p) :=
     E1052Strip.strip_eleven hf bal
   have np (p : ℕ) (hp : p ∈ R) : p ∈ n.primeFactors :=
-    mem_of_mem_erase (mem_filter.mp (mem_sdiff.mp hp).1).1
+    mem_of_mem_erase (mem_filter.1 (mem_sdiff.1 hp).1).1
   have nr (p : ℕ) (hp : p ∈ R) : p ≠ 3 :=
-    fun h => (mem_filter.mp (mem_sdiff.mp hp).1).2 (mem_singleton.mpr h)
-  have pr (p : ℕ) (hp : p ∈ R) : p.Prime ∧ p ≠ 2 := hP p (mem_sdiff.mp hp).1
+    fun h => (mem_filter.1 (mem_sdiff.1 hp).1).2 (mem_singleton.2 h)
+  have pr (p : ℕ) (hp : p ∈ R) : p.Prime ∧ p ≠ 2 := hP p (mem_sdiff.1 hp).1
   have req (p : ℕ) (hp : p ∈ ({5,11,23,31} : Finset ℕ)) : p ∈ R := by
     have mem (q : ℕ) (hq : q.Prime) (hqd : q ∣ n) (h2 : q ≠ 2) (h3 : q ≠ 3)
         (hF : q ∉ F) : q ∈ R :=
-      mem_sdiff.mpr ⟨mem_filter.mpr ⟨mem_erase.mpr
-        ⟨h2,Nat.mem_primeFactors.mpr ⟨hq,hqd,hn0⟩⟩,
-        fun h => h3 (mem_singleton.mp h)⟩,hF⟩
+      mem_sdiff.2 ⟨mem_filter.2 ⟨mem_erase.2
+        ⟨h2,Nat.mem_primeFactors.2 ⟨hq,hqd,hn0⟩⟩,
+        fun h => h3 (mem_singleton.1 h)⟩,hF⟩
     simp only [mem_insert, mem_singleton] at hp
     rcases hp with rfl | rfl | rfl | rfl
-    · exact mem 5 (by decide) h5 (by decide) (by decide) (by decide)
-    · exact mem 11 (by decide) h11 (by decide) (by decide) (by decide)
-    · exact mem 23 (by decide) h23 (by decide) (by decide) (by decide)
-    · exact mem 31 (by decide) h31 (by decide) (by decide) (by decide)
+    exacts [mem 5 (by decide) h5 (by decide) (by decide) (by decide), mem 11 (by decide) h11 (by decide) (by decide) (by decide), mem 23 (by decide) h23 (by decide) (by decide) (by decide), mem 31 (by decide) h31 (by decide) (by decide) (by decide)]
   have hnine (p : ℕ) (hp : p ∈ R) : p ∉ banned := by
     intro hb
     have h : p ∈ F ∨ p = 19 := by
       simpa [banned,F,or_assoc,or_left_comm,or_comm] using hb
-    exact h.elim (mem_sdiff.mp hp).2 (fun h =>
+    exact h.elim (mem_sdiff.1 hp).2 (fun h =>
       h19 (h ▸ Nat.dvd_of_mem_primeFactors (np p hp)))
   obtain ⟨step,_,fresh,_,_,square,_,_⟩ :=
-    facts pr (prime_dvd_prime_pow (e:=8) Nat.prime_three) E
+    facts pr (prime_dvd_prime_pow (e:=8) prime_three) E
   have hab := abundance (fun p hp => (pr p hp).1) ha E
   refine ⟨R,⟨?_,req,?_,?_,?_,budget (fun p hp => ⟨(pr p hp).1,nr p hp⟩) ho E,hab.1,hab.2⟩⟩
   · intro p hp
@@ -1299,11 +1295,11 @@ theorem candidate_of_unitary {n : ℕ}
     have h3 := nr p hp
     exact ⟨hprime.1, by omega, hnine p hp⟩
   · intro p hp q hq h2 h3 hd
-    exact step q hq h2 (fun h => h3 (mem_singleton.mp h)) p hp hd
+    exact step q hq h2 (fun h => h3 (mem_singleton.1 h)) p hp hd
   · intro p hp q hq h2 h3
-    exact square q hq h2 (fun h => h3 (mem_singleton.mp h)) p hp
+    exact square q hq h2 (fun h => h3 (mem_singleton.1 h)) p hp
   · intro p hp r hr q hq h2 h3 hdp hdr
-    exact fresh q hq h2 (fun h => h3 (mem_singleton.mp h)) p hp r hr hdp hdr
+    exact fresh q hq h2 (fun h => h3 (mem_singleton.1 h)) p hp r hr hdp hdr
 
 theorem solve_of_no_candidate (empty : ∀ R, ¬ Candidate R) :
     OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H2_R1_H1_R2_H1_R3.H3 := by
@@ -1371,11 +1367,11 @@ def canonical (s : State) : State := { s with roots := sortRoots s.roots }
 lemma canonical_represents {b : ℕ} {R W : Finset ℕ} {s : State} (hs : Represents b R W s) :
     Represents b R W (canonical s) := by
   have hperm := sortRoots_perm s.roots
-  refine ⟨?_, hperm.nodup_iff.mpr hs.nodup, hs.rem, hs.mass⟩
+  refine ⟨?_, hperm.nodup_iff.2 hs.nodup, hs.rem, hs.mass⟩
   change (sortRoots s.roots).toFinset = frontier W \ R
   rw [← hs.roots]
   ext q
-  simpa only [List.mem_toFinset] using hperm.mem_iff (a := q)
+  simpa only [mem_toFinset] using hperm.mem_iff (a := q)
 
 /-- Canonical next states that survive their tail and upper-endpoint checks. -/
 def advance (f : Config) (t : ℕ) (s : State) : List State :=
@@ -1405,7 +1401,7 @@ theorem advance_complete {P : Finset ℕ} {b t : ℕ} {f : Config} {s : State}
       Represents b f.reserved.toFinset (pref P (2*k)) s' := by
     by_contra! hnone
     have hall : (selections f opts wanted s).all follow = true := by
-      apply List.all_eq_true.mpr
+      apply all_eq_true.2
       intro s' hm
       simpa only [follow, decide_eq_true_eq] using hnone s' hm
     rw [all_selections, hpick] at hall
@@ -1414,7 +1410,7 @@ theorem advance_complete {P : Finset ℕ} {b t : ℕ} {f : Config} {s : State}
   have hc : Represents b f.reserved.toFinset (pref P (2^(t+1))) (canonical s') := by
     rw [hpow]
     exact canonical_represents hs'
-  refine ⟨canonical s', List.mem_filter.mpr ⟨List.mem_map.mpr ⟨s', hm, rfl⟩, ?_⟩, hc⟩
+  refine ⟨canonical s', List.mem_filter.2 ⟨List.mem_map.2 ⟨s', hm, rfl⟩, ?_⟩, hc⟩
   simp [bad_false hhi htail (by omega) hc]
 
 /-- A certified stage can be split into arbitrary batches of source states. -/
@@ -1504,7 +1500,7 @@ theorem advanceMany_complete {P : Finset ℕ} {b : ℕ} {f : Config}
       apply ih (t+1) (by omega)
       exact huRep
     obtain ⟨v, hv, hvRep⟩ := hrest
-    refine ⟨v, List.mem_flatMap.mpr ⟨u, hu, hv⟩, ?_⟩
+    refine ⟨v, List.mem_flatMap.2 ⟨u, hu, hv⟩, ?_⟩
     rwa [show t + (depth+1) = t+1+depth by omega]
 
 def checkpointCoverMany (f : Config) (depth t : ℕ) (before after : List State) : Bool :=
@@ -1532,8 +1528,8 @@ theorem checkpoint_stepMany {P : Finset ℕ} {b depth t : ℕ} {f : Config} {bef
   obtain ⟨s, hm, hs⟩ := hin
   obtain ⟨s', hm', hs'⟩ := advanceMany_complete H hreq hhi htail depth t ht hs
   rw [checkpointCoverMany] at hcover
-  have hlocal := List.all_eq_true.mp hcover s hm
-  exact ⟨s', containsState_true.mp (List.all_eq_true.mp hlocal s' hm'), hs'⟩
+  have hlocal := all_eq_true.1 hcover s hm
+  exact ⟨s', containsState_true.1 (all_eq_true.1 hlocal s' hm'), hs'⟩
 
 end H3Band
 
@@ -1548,8 +1544,8 @@ private theorem support {R : Finset ℕ} (h : H3Arithmetic.Candidate R) :
     H3Band.Support 7 config.reserved.toFinset R := by
   have props (p q : ℕ) (hq : q ∈ H3Band.kids p) :
       q.Prime ∧ q ≠ 2 ∧ q ≠ 3 := by
-    obtain ⟨h3,hq⟩ := mem_erase.mp hq
-    obtain ⟨h2,hq⟩ := mem_erase.mp hq
+    obtain ⟨h3,hq⟩ := mem_erase.1 hq
+    obtain ⟨h2,hq⟩ := mem_erase.1 hq
     exact ⟨Nat.prime_of_mem_primeFactors hq,h2,h3⟩
   refine ⟨h.primes,?_,?_,?_,h.budget,?_⟩
   · intro p hp q hq
@@ -3311,998 +3307,678 @@ private def checkpoint47 : List H3Band.State := checkpoint47_0
 private def checkpoint51 : List H3Band.State := []
 
 set_option maxRecDepth 100000 in
+section
 set_option maxHeartbeats 0 in
+section
 private theorem checkpoint2_cert_0 :
     H3Band.checkpointCoverMany config 6 2 checkpoint2_0 checkpoint8 = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 private theorem checkpoint2_cert :
     H3Band.checkpointCoverMany config 6 2 checkpoint2 checkpoint8 = true :=
   checkpoint2_cert_0
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint8_cert_0 :
     H3Band.checkpointCoverMany config 4 8 checkpoint8_0 checkpoint12 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint8_cert_1 :
     H3Band.checkpointCoverMany config 4 8 checkpoint8_1 checkpoint12 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint8_cert_2 :
     H3Band.checkpointCoverMany config 4 8 checkpoint8_2 checkpoint12 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint8_cert_3 :
     H3Band.checkpointCoverMany config 4 8 checkpoint8_3 checkpoint12 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint8_cert_4 :
     H3Band.checkpointCoverMany config 4 8 checkpoint8_4 checkpoint12 = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 private theorem checkpoint8_cert :
     H3Band.checkpointCoverMany config 4 8 checkpoint8 checkpoint12 = true :=
   H3Band.checkpointCoverMany_join checkpoint8_cert_0 (H3Band.checkpointCoverMany_join checkpoint8_cert_1 (H3Band.checkpointCoverMany_join checkpoint8_cert_2 (H3Band.checkpointCoverMany_join checkpoint8_cert_3 (checkpoint8_cert_4))))
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint12_cert_0 :
     H3Band.checkpointCoverMany config 6 12 checkpoint12_0 checkpoint18 = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 private theorem checkpoint12_cert :
     H3Band.checkpointCoverMany config 6 12 checkpoint12 checkpoint18 = true :=
   checkpoint12_cert_0
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint18_cert_0 :
     H3Band.checkpointCoverMany config 5 18 checkpoint18_0 checkpoint23 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint18_cert_1 :
     H3Band.checkpointCoverMany config 5 18 checkpoint18_1 checkpoint23 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint18_cert_2 :
     H3Band.checkpointCoverMany config 5 18 checkpoint18_2 checkpoint23 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint18_cert_3 :
     H3Band.checkpointCoverMany config 5 18 checkpoint18_3 checkpoint23 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint18_cert_4 :
     H3Band.checkpointCoverMany config 5 18 checkpoint18_4 checkpoint23 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint18_cert_5 :
     H3Band.checkpointCoverMany config 5 18 checkpoint18_5 checkpoint23 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint18_cert_6 :
     H3Band.checkpointCoverMany config 5 18 checkpoint18_6 checkpoint23 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint18_cert_7 :
     H3Band.checkpointCoverMany config 5 18 checkpoint18_7 checkpoint23 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint18_cert_8 :
     H3Band.checkpointCoverMany config 5 18 checkpoint18_8 checkpoint23 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint18_cert_9 :
     H3Band.checkpointCoverMany config 5 18 checkpoint18_9 checkpoint23 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint18_cert_10 :
     H3Band.checkpointCoverMany config 5 18 checkpoint18_10 checkpoint23 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint18_cert_11 :
     H3Band.checkpointCoverMany config 5 18 checkpoint18_11 checkpoint23 = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 private theorem checkpoint18_cert :
     H3Band.checkpointCoverMany config 5 18 checkpoint18 checkpoint23 = true :=
   H3Band.checkpointCoverMany_join checkpoint18_cert_0 (H3Band.checkpointCoverMany_join checkpoint18_cert_1 (H3Band.checkpointCoverMany_join checkpoint18_cert_2 (H3Band.checkpointCoverMany_join checkpoint18_cert_3 (H3Band.checkpointCoverMany_join checkpoint18_cert_4 (H3Band.checkpointCoverMany_join checkpoint18_cert_5 (H3Band.checkpointCoverMany_join checkpoint18_cert_6 (H3Band.checkpointCoverMany_join checkpoint18_cert_7 (H3Band.checkpointCoverMany_join checkpoint18_cert_8 (H3Band.checkpointCoverMany_join checkpoint18_cert_9 (H3Band.checkpointCoverMany_join checkpoint18_cert_10 (checkpoint18_cert_11)))))))))))
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint23_cert_0 :
     H3Band.checkpointCoverMany config 6 23 checkpoint23_0 checkpoint29 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint23_cert_1 :
     H3Band.checkpointCoverMany config 6 23 checkpoint23_1 checkpoint29 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint23_cert_2 :
     H3Band.checkpointCoverMany config 6 23 checkpoint23_2 checkpoint29 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint23_cert_3 :
     H3Band.checkpointCoverMany config 6 23 checkpoint23_3 checkpoint29 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint23_cert_4 :
     H3Band.checkpointCoverMany config 6 23 checkpoint23_4 checkpoint29 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint23_cert_5 :
     H3Band.checkpointCoverMany config 6 23 checkpoint23_5 checkpoint29 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint23_cert_6 :
     H3Band.checkpointCoverMany config 6 23 checkpoint23_6 checkpoint29 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint23_cert_7 :
     H3Band.checkpointCoverMany config 6 23 checkpoint23_7 checkpoint29 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint23_cert_8 :
     H3Band.checkpointCoverMany config 6 23 checkpoint23_8 checkpoint29 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint23_cert_9 :
     H3Band.checkpointCoverMany config 6 23 checkpoint23_9 checkpoint29 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint23_cert_10 :
     H3Band.checkpointCoverMany config 6 23 checkpoint23_10 checkpoint29 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint23_cert_11 :
     H3Band.checkpointCoverMany config 6 23 checkpoint23_11 checkpoint29 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint23_cert_12 :
     H3Band.checkpointCoverMany config 6 23 checkpoint23_12 checkpoint29 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint23_cert_13 :
     H3Band.checkpointCoverMany config 6 23 checkpoint23_13 checkpoint29 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint23_cert_14 :
     H3Band.checkpointCoverMany config 6 23 checkpoint23_14 checkpoint29 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint23_cert_15 :
     H3Band.checkpointCoverMany config 6 23 checkpoint23_15 checkpoint29 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint23_cert_16 :
     H3Band.checkpointCoverMany config 6 23 checkpoint23_16 checkpoint29 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint23_cert_17 :
     H3Band.checkpointCoverMany config 6 23 checkpoint23_17 checkpoint29 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint23_cert_18 :
     H3Band.checkpointCoverMany config 6 23 checkpoint23_18 checkpoint29 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint23_cert_19 :
     H3Band.checkpointCoverMany config 6 23 checkpoint23_19 checkpoint29 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint23_cert_20 :
     H3Band.checkpointCoverMany config 6 23 checkpoint23_20 checkpoint29 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint23_cert_21 :
     H3Band.checkpointCoverMany config 6 23 checkpoint23_21 checkpoint29 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint23_cert_22 :
     H3Band.checkpointCoverMany config 6 23 checkpoint23_22 checkpoint29 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint23_cert_23 :
     H3Band.checkpointCoverMany config 6 23 checkpoint23_23 checkpoint29 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint23_cert_24 :
     H3Band.checkpointCoverMany config 6 23 checkpoint23_24 checkpoint29 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint23_cert_25 :
     H3Band.checkpointCoverMany config 6 23 checkpoint23_25 checkpoint29 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint23_cert_26 :
     H3Band.checkpointCoverMany config 6 23 checkpoint23_26 checkpoint29 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint23_cert_27 :
     H3Band.checkpointCoverMany config 6 23 checkpoint23_27 checkpoint29 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint23_cert_28 :
     H3Band.checkpointCoverMany config 6 23 checkpoint23_28 checkpoint29 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint23_cert_29 :
     H3Band.checkpointCoverMany config 6 23 checkpoint23_29 checkpoint29 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint23_cert_30 :
     H3Band.checkpointCoverMany config 6 23 checkpoint23_30 checkpoint29 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint23_cert_31 :
     H3Band.checkpointCoverMany config 6 23 checkpoint23_31 checkpoint29 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint23_cert_32 :
     H3Band.checkpointCoverMany config 6 23 checkpoint23_32 checkpoint29 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint23_cert_33 :
     H3Band.checkpointCoverMany config 6 23 checkpoint23_33 checkpoint29 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint23_cert_34 :
     H3Band.checkpointCoverMany config 6 23 checkpoint23_34 checkpoint29 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint23_cert_35 :
     H3Band.checkpointCoverMany config 6 23 checkpoint23_35 checkpoint29 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint23_cert_36 :
     H3Band.checkpointCoverMany config 6 23 checkpoint23_36 checkpoint29 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint23_cert_37 :
     H3Band.checkpointCoverMany config 6 23 checkpoint23_37 checkpoint29 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint23_cert_38 :
     H3Band.checkpointCoverMany config 6 23 checkpoint23_38 checkpoint29 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint23_cert_39 :
     H3Band.checkpointCoverMany config 6 23 checkpoint23_39 checkpoint29 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint23_cert_40 :
     H3Band.checkpointCoverMany config 6 23 checkpoint23_40 checkpoint29 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint23_cert_41 :
     H3Band.checkpointCoverMany config 6 23 checkpoint23_41 checkpoint29 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint23_cert_42 :
     H3Band.checkpointCoverMany config 6 23 checkpoint23_42 checkpoint29 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint23_cert_43 :
     H3Band.checkpointCoverMany config 6 23 checkpoint23_43 checkpoint29 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint23_cert_44 :
     H3Band.checkpointCoverMany config 6 23 checkpoint23_44 checkpoint29 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint23_cert_45 :
     H3Band.checkpointCoverMany config 6 23 checkpoint23_45 checkpoint29 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint23_cert_46 :
     H3Band.checkpointCoverMany config 6 23 checkpoint23_46 checkpoint29 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint23_cert_47 :
     H3Band.checkpointCoverMany config 6 23 checkpoint23_47 checkpoint29 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint23_cert_48 :
     H3Band.checkpointCoverMany config 6 23 checkpoint23_48 checkpoint29 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint23_cert_49 :
     H3Band.checkpointCoverMany config 6 23 checkpoint23_49 checkpoint29 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint23_cert_50 :
     H3Band.checkpointCoverMany config 6 23 checkpoint23_50 checkpoint29 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint23_cert_51 :
     H3Band.checkpointCoverMany config 6 23 checkpoint23_51 checkpoint29 = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 private theorem checkpoint23_cert :
     H3Band.checkpointCoverMany config 6 23 checkpoint23 checkpoint29 = true :=
   H3Band.checkpointCoverMany_join checkpoint23_cert_0 (H3Band.checkpointCoverMany_join checkpoint23_cert_1 (H3Band.checkpointCoverMany_join checkpoint23_cert_2 (H3Band.checkpointCoverMany_join checkpoint23_cert_3 (H3Band.checkpointCoverMany_join checkpoint23_cert_4 (H3Band.checkpointCoverMany_join checkpoint23_cert_5 (H3Band.checkpointCoverMany_join checkpoint23_cert_6 (H3Band.checkpointCoverMany_join checkpoint23_cert_7 (H3Band.checkpointCoverMany_join checkpoint23_cert_8 (H3Band.checkpointCoverMany_join checkpoint23_cert_9 (H3Band.checkpointCoverMany_join checkpoint23_cert_10 (H3Band.checkpointCoverMany_join checkpoint23_cert_11 (H3Band.checkpointCoverMany_join checkpoint23_cert_12 (H3Band.checkpointCoverMany_join checkpoint23_cert_13 (H3Band.checkpointCoverMany_join checkpoint23_cert_14 (H3Band.checkpointCoverMany_join checkpoint23_cert_15 (H3Band.checkpointCoverMany_join checkpoint23_cert_16 (H3Band.checkpointCoverMany_join checkpoint23_cert_17 (H3Band.checkpointCoverMany_join checkpoint23_cert_18 (H3Band.checkpointCoverMany_join checkpoint23_cert_19 (H3Band.checkpointCoverMany_join checkpoint23_cert_20 (H3Band.checkpointCoverMany_join checkpoint23_cert_21 (H3Band.checkpointCoverMany_join checkpoint23_cert_22 (H3Band.checkpointCoverMany_join checkpoint23_cert_23 (H3Band.checkpointCoverMany_join checkpoint23_cert_24 (H3Band.checkpointCoverMany_join checkpoint23_cert_25 (H3Band.checkpointCoverMany_join checkpoint23_cert_26 (H3Band.checkpointCoverMany_join checkpoint23_cert_27 (H3Band.checkpointCoverMany_join checkpoint23_cert_28 (H3Band.checkpointCoverMany_join checkpoint23_cert_29 (H3Band.checkpointCoverMany_join checkpoint23_cert_30 (H3Band.checkpointCoverMany_join checkpoint23_cert_31 (H3Band.checkpointCoverMany_join checkpoint23_cert_32 (H3Band.checkpointCoverMany_join checkpoint23_cert_33 (H3Band.checkpointCoverMany_join checkpoint23_cert_34 (H3Band.checkpointCoverMany_join checkpoint23_cert_35 (H3Band.checkpointCoverMany_join checkpoint23_cert_36 (H3Band.checkpointCoverMany_join checkpoint23_cert_37 (H3Band.checkpointCoverMany_join checkpoint23_cert_38 (H3Band.checkpointCoverMany_join checkpoint23_cert_39 (H3Band.checkpointCoverMany_join checkpoint23_cert_40 (H3Band.checkpointCoverMany_join checkpoint23_cert_41 (H3Band.checkpointCoverMany_join checkpoint23_cert_42 (H3Band.checkpointCoverMany_join checkpoint23_cert_43 (H3Band.checkpointCoverMany_join checkpoint23_cert_44 (H3Band.checkpointCoverMany_join checkpoint23_cert_45 (H3Band.checkpointCoverMany_join checkpoint23_cert_46 (H3Band.checkpointCoverMany_join checkpoint23_cert_47 (H3Band.checkpointCoverMany_join checkpoint23_cert_48 (H3Band.checkpointCoverMany_join checkpoint23_cert_49 (H3Band.checkpointCoverMany_join checkpoint23_cert_50 (checkpoint23_cert_51)))))))))))))))))))))))))))))))))))))))))))))))))))
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint29_cert_0 :
     H3Band.checkpointCoverMany config 6 29 checkpoint29_0 checkpoint35 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint29_cert_1 :
     H3Band.checkpointCoverMany config 6 29 checkpoint29_1 checkpoint35 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint29_cert_2 :
     H3Band.checkpointCoverMany config 6 29 checkpoint29_2 checkpoint35 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint29_cert_3 :
     H3Band.checkpointCoverMany config 6 29 checkpoint29_3 checkpoint35 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint29_cert_4 :
     H3Band.checkpointCoverMany config 6 29 checkpoint29_4 checkpoint35 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint29_cert_5 :
     H3Band.checkpointCoverMany config 6 29 checkpoint29_5 checkpoint35 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint29_cert_6 :
     H3Band.checkpointCoverMany config 6 29 checkpoint29_6 checkpoint35 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint29_cert_7 :
     H3Band.checkpointCoverMany config 6 29 checkpoint29_7 checkpoint35 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint29_cert_8 :
     H3Band.checkpointCoverMany config 6 29 checkpoint29_8 checkpoint35 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint29_cert_9 :
     H3Band.checkpointCoverMany config 6 29 checkpoint29_9 checkpoint35 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint29_cert_10 :
     H3Band.checkpointCoverMany config 6 29 checkpoint29_10 checkpoint35 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint29_cert_11 :
     H3Band.checkpointCoverMany config 6 29 checkpoint29_11 checkpoint35 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint29_cert_12 :
     H3Band.checkpointCoverMany config 6 29 checkpoint29_12 checkpoint35 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint29_cert_13 :
     H3Band.checkpointCoverMany config 6 29 checkpoint29_13 checkpoint35 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint29_cert_14 :
     H3Band.checkpointCoverMany config 6 29 checkpoint29_14 checkpoint35 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint29_cert_15 :
     H3Band.checkpointCoverMany config 6 29 checkpoint29_15 checkpoint35 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint29_cert_16 :
     H3Band.checkpointCoverMany config 6 29 checkpoint29_16 checkpoint35 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint29_cert_17 :
     H3Band.checkpointCoverMany config 6 29 checkpoint29_17 checkpoint35 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint29_cert_18 :
     H3Band.checkpointCoverMany config 6 29 checkpoint29_18 checkpoint35 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint29_cert_19 :
     H3Band.checkpointCoverMany config 6 29 checkpoint29_19 checkpoint35 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint29_cert_20 :
     H3Band.checkpointCoverMany config 6 29 checkpoint29_20 checkpoint35 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint29_cert_21 :
     H3Band.checkpointCoverMany config 6 29 checkpoint29_21 checkpoint35 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint29_cert_22 :
     H3Band.checkpointCoverMany config 6 29 checkpoint29_22 checkpoint35 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint29_cert_23 :
     H3Band.checkpointCoverMany config 6 29 checkpoint29_23 checkpoint35 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint29_cert_24 :
     H3Band.checkpointCoverMany config 6 29 checkpoint29_24 checkpoint35 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint29_cert_25 :
     H3Band.checkpointCoverMany config 6 29 checkpoint29_25 checkpoint35 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint29_cert_26 :
     H3Band.checkpointCoverMany config 6 29 checkpoint29_26 checkpoint35 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint29_cert_27 :
     H3Band.checkpointCoverMany config 6 29 checkpoint29_27 checkpoint35 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint29_cert_28 :
     H3Band.checkpointCoverMany config 6 29 checkpoint29_28 checkpoint35 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint29_cert_29 :
     H3Band.checkpointCoverMany config 6 29 checkpoint29_29 checkpoint35 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint29_cert_30 :
     H3Band.checkpointCoverMany config 6 29 checkpoint29_30 checkpoint35 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint29_cert_31 :
     H3Band.checkpointCoverMany config 6 29 checkpoint29_31 checkpoint35 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint29_cert_32 :
     H3Band.checkpointCoverMany config 6 29 checkpoint29_32 checkpoint35 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint29_cert_33 :
     H3Band.checkpointCoverMany config 6 29 checkpoint29_33 checkpoint35 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint29_cert_34 :
     H3Band.checkpointCoverMany config 6 29 checkpoint29_34 checkpoint35 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint29_cert_35 :
     H3Band.checkpointCoverMany config 6 29 checkpoint29_35 checkpoint35 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint29_cert_36 :
     H3Band.checkpointCoverMany config 6 29 checkpoint29_36 checkpoint35 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint29_cert_37 :
     H3Band.checkpointCoverMany config 6 29 checkpoint29_37 checkpoint35 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint29_cert_38 :
     H3Band.checkpointCoverMany config 6 29 checkpoint29_38 checkpoint35 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint29_cert_39 :
     H3Band.checkpointCoverMany config 6 29 checkpoint29_39 checkpoint35 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint29_cert_40 :
     H3Band.checkpointCoverMany config 6 29 checkpoint29_40 checkpoint35 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint29_cert_41 :
     H3Band.checkpointCoverMany config 6 29 checkpoint29_41 checkpoint35 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint29_cert_42 :
     H3Band.checkpointCoverMany config 6 29 checkpoint29_42 checkpoint35 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint29_cert_43 :
     H3Band.checkpointCoverMany config 6 29 checkpoint29_43 checkpoint35 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint29_cert_44 :
     H3Band.checkpointCoverMany config 6 29 checkpoint29_44 checkpoint35 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint29_cert_45 :
     H3Band.checkpointCoverMany config 6 29 checkpoint29_45 checkpoint35 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint29_cert_46 :
     H3Band.checkpointCoverMany config 6 29 checkpoint29_46 checkpoint35 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint29_cert_47 :
     H3Band.checkpointCoverMany config 6 29 checkpoint29_47 checkpoint35 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint29_cert_48 :
     H3Band.checkpointCoverMany config 6 29 checkpoint29_48 checkpoint35 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint29_cert_49 :
     H3Band.checkpointCoverMany config 6 29 checkpoint29_49 checkpoint35 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint29_cert_50 :
     H3Band.checkpointCoverMany config 6 29 checkpoint29_50 checkpoint35 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint29_cert_51 :
     H3Band.checkpointCoverMany config 6 29 checkpoint29_51 checkpoint35 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint29_cert_52 :
     H3Band.checkpointCoverMany config 6 29 checkpoint29_52 checkpoint35 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint29_cert_53 :
     H3Band.checkpointCoverMany config 6 29 checkpoint29_53 checkpoint35 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint29_cert_54 :
     H3Band.checkpointCoverMany config 6 29 checkpoint29_54 checkpoint35 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint29_cert_55 :
     H3Band.checkpointCoverMany config 6 29 checkpoint29_55 checkpoint35 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint29_cert_56 :
     H3Band.checkpointCoverMany config 6 29 checkpoint29_56 checkpoint35 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint29_cert_57 :
     H3Band.checkpointCoverMany config 6 29 checkpoint29_57 checkpoint35 = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 private theorem checkpoint29_cert :
     H3Band.checkpointCoverMany config 6 29 checkpoint29 checkpoint35 = true :=
   H3Band.checkpointCoverMany_join checkpoint29_cert_0 (H3Band.checkpointCoverMany_join checkpoint29_cert_1 (H3Band.checkpointCoverMany_join checkpoint29_cert_2 (H3Band.checkpointCoverMany_join checkpoint29_cert_3 (H3Band.checkpointCoverMany_join checkpoint29_cert_4 (H3Band.checkpointCoverMany_join checkpoint29_cert_5 (H3Band.checkpointCoverMany_join checkpoint29_cert_6 (H3Band.checkpointCoverMany_join checkpoint29_cert_7 (H3Band.checkpointCoverMany_join checkpoint29_cert_8 (H3Band.checkpointCoverMany_join checkpoint29_cert_9 (H3Band.checkpointCoverMany_join checkpoint29_cert_10 (H3Band.checkpointCoverMany_join checkpoint29_cert_11 (H3Band.checkpointCoverMany_join checkpoint29_cert_12 (H3Band.checkpointCoverMany_join checkpoint29_cert_13 (H3Band.checkpointCoverMany_join checkpoint29_cert_14 (H3Band.checkpointCoverMany_join checkpoint29_cert_15 (H3Band.checkpointCoverMany_join checkpoint29_cert_16 (H3Band.checkpointCoverMany_join checkpoint29_cert_17 (H3Band.checkpointCoverMany_join checkpoint29_cert_18 (H3Band.checkpointCoverMany_join checkpoint29_cert_19 (H3Band.checkpointCoverMany_join checkpoint29_cert_20 (H3Band.checkpointCoverMany_join checkpoint29_cert_21 (H3Band.checkpointCoverMany_join checkpoint29_cert_22 (H3Band.checkpointCoverMany_join checkpoint29_cert_23 (H3Band.checkpointCoverMany_join checkpoint29_cert_24 (H3Band.checkpointCoverMany_join checkpoint29_cert_25 (H3Band.checkpointCoverMany_join checkpoint29_cert_26 (H3Band.checkpointCoverMany_join checkpoint29_cert_27 (H3Band.checkpointCoverMany_join checkpoint29_cert_28 (H3Band.checkpointCoverMany_join checkpoint29_cert_29 (H3Band.checkpointCoverMany_join checkpoint29_cert_30 (H3Band.checkpointCoverMany_join checkpoint29_cert_31 (H3Band.checkpointCoverMany_join checkpoint29_cert_32 (H3Band.checkpointCoverMany_join checkpoint29_cert_33 (H3Band.checkpointCoverMany_join checkpoint29_cert_34 (H3Band.checkpointCoverMany_join checkpoint29_cert_35 (H3Band.checkpointCoverMany_join checkpoint29_cert_36 (H3Band.checkpointCoverMany_join checkpoint29_cert_37 (H3Band.checkpointCoverMany_join checkpoint29_cert_38 (H3Band.checkpointCoverMany_join checkpoint29_cert_39 (H3Band.checkpointCoverMany_join checkpoint29_cert_40 (H3Band.checkpointCoverMany_join checkpoint29_cert_41 (H3Band.checkpointCoverMany_join checkpoint29_cert_42 (H3Band.checkpointCoverMany_join checkpoint29_cert_43 (H3Band.checkpointCoverMany_join checkpoint29_cert_44 (H3Band.checkpointCoverMany_join checkpoint29_cert_45 (H3Band.checkpointCoverMany_join checkpoint29_cert_46 (H3Band.checkpointCoverMany_join checkpoint29_cert_47 (H3Band.checkpointCoverMany_join checkpoint29_cert_48 (H3Band.checkpointCoverMany_join checkpoint29_cert_49 (H3Band.checkpointCoverMany_join checkpoint29_cert_50 (H3Band.checkpointCoverMany_join checkpoint29_cert_51 (H3Band.checkpointCoverMany_join checkpoint29_cert_52 (H3Band.checkpointCoverMany_join checkpoint29_cert_53 (H3Band.checkpointCoverMany_join checkpoint29_cert_54 (H3Band.checkpointCoverMany_join checkpoint29_cert_55 (H3Band.checkpointCoverMany_join checkpoint29_cert_56 (checkpoint29_cert_57)))))))))))))))))))))))))))))))))))))))))))))))))))))))))
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint35_cert_0 :
     H3Band.checkpointCoverMany config 6 35 checkpoint35_0 checkpoint41 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint35_cert_1 :
     H3Band.checkpointCoverMany config 6 35 checkpoint35_1 checkpoint41 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint35_cert_2 :
     H3Band.checkpointCoverMany config 6 35 checkpoint35_2 checkpoint41 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint35_cert_3 :
     H3Band.checkpointCoverMany config 6 35 checkpoint35_3 checkpoint41 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint35_cert_4 :
     H3Band.checkpointCoverMany config 6 35 checkpoint35_4 checkpoint41 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint35_cert_5 :
     H3Band.checkpointCoverMany config 6 35 checkpoint35_5 checkpoint41 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint35_cert_6 :
     H3Band.checkpointCoverMany config 6 35 checkpoint35_6 checkpoint41 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint35_cert_7 :
     H3Band.checkpointCoverMany config 6 35 checkpoint35_7 checkpoint41 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint35_cert_8 :
     H3Band.checkpointCoverMany config 6 35 checkpoint35_8 checkpoint41 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint35_cert_9 :
     H3Band.checkpointCoverMany config 6 35 checkpoint35_9 checkpoint41 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint35_cert_10 :
     H3Band.checkpointCoverMany config 6 35 checkpoint35_10 checkpoint41 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint35_cert_11 :
     H3Band.checkpointCoverMany config 6 35 checkpoint35_11 checkpoint41 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint35_cert_12 :
     H3Band.checkpointCoverMany config 6 35 checkpoint35_12 checkpoint41 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint35_cert_13 :
     H3Band.checkpointCoverMany config 6 35 checkpoint35_13 checkpoint41 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint35_cert_14 :
     H3Band.checkpointCoverMany config 6 35 checkpoint35_14 checkpoint41 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint35_cert_15 :
     H3Band.checkpointCoverMany config 6 35 checkpoint35_15 checkpoint41 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint35_cert_16 :
     H3Band.checkpointCoverMany config 6 35 checkpoint35_16 checkpoint41 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint35_cert_17 :
     H3Band.checkpointCoverMany config 6 35 checkpoint35_17 checkpoint41 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint35_cert_18 :
     H3Band.checkpointCoverMany config 6 35 checkpoint35_18 checkpoint41 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint35_cert_19 :
     H3Band.checkpointCoverMany config 6 35 checkpoint35_19 checkpoint41 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint35_cert_20 :
     H3Band.checkpointCoverMany config 6 35 checkpoint35_20 checkpoint41 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint35_cert_21 :
     H3Band.checkpointCoverMany config 6 35 checkpoint35_21 checkpoint41 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint35_cert_22 :
     H3Band.checkpointCoverMany config 6 35 checkpoint35_22 checkpoint41 = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 private theorem checkpoint35_cert :
     H3Band.checkpointCoverMany config 6 35 checkpoint35 checkpoint41 = true :=
   H3Band.checkpointCoverMany_join checkpoint35_cert_0 (H3Band.checkpointCoverMany_join checkpoint35_cert_1 (H3Band.checkpointCoverMany_join checkpoint35_cert_2 (H3Band.checkpointCoverMany_join checkpoint35_cert_3 (H3Band.checkpointCoverMany_join checkpoint35_cert_4 (H3Band.checkpointCoverMany_join checkpoint35_cert_5 (H3Band.checkpointCoverMany_join checkpoint35_cert_6 (H3Band.checkpointCoverMany_join checkpoint35_cert_7 (H3Band.checkpointCoverMany_join checkpoint35_cert_8 (H3Band.checkpointCoverMany_join checkpoint35_cert_9 (H3Band.checkpointCoverMany_join checkpoint35_cert_10 (H3Band.checkpointCoverMany_join checkpoint35_cert_11 (H3Band.checkpointCoverMany_join checkpoint35_cert_12 (H3Band.checkpointCoverMany_join checkpoint35_cert_13 (H3Band.checkpointCoverMany_join checkpoint35_cert_14 (H3Band.checkpointCoverMany_join checkpoint35_cert_15 (H3Band.checkpointCoverMany_join checkpoint35_cert_16 (H3Band.checkpointCoverMany_join checkpoint35_cert_17 (H3Band.checkpointCoverMany_join checkpoint35_cert_18 (H3Band.checkpointCoverMany_join checkpoint35_cert_19 (H3Band.checkpointCoverMany_join checkpoint35_cert_20 (H3Band.checkpointCoverMany_join checkpoint35_cert_21 (checkpoint35_cert_22))))))))))))))))))))))
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint41_cert_0 :
     H3Band.checkpointCoverMany config 6 41 checkpoint41_0 checkpoint47 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint41_cert_1 :
     H3Band.checkpointCoverMany config 6 41 checkpoint41_1 checkpoint47 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint41_cert_2 :
     H3Band.checkpointCoverMany config 6 41 checkpoint41_2 checkpoint47 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint41_cert_3 :
     H3Band.checkpointCoverMany config 6 41 checkpoint41_3 checkpoint47 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint41_cert_4 :
     H3Band.checkpointCoverMany config 6 41 checkpoint41_4 checkpoint47 = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint41_cert_5 :
     H3Band.checkpointCoverMany config 6 41 checkpoint41_5 checkpoint47 = true := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
 private theorem checkpoint41_cert :
     H3Band.checkpointCoverMany config 6 41 checkpoint41 checkpoint47 = true :=
   H3Band.checkpointCoverMany_join checkpoint41_cert_0 (H3Band.checkpointCoverMany_join checkpoint41_cert_1 (H3Band.checkpointCoverMany_join checkpoint41_cert_2 (H3Band.checkpointCoverMany_join checkpoint41_cert_3 (H3Band.checkpointCoverMany_join checkpoint41_cert_4 (checkpoint41_cert_5)))))
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checkpoint47_cert_0 :
     H3Band.checkpointCoverMany config 4 47 checkpoint47_0 checkpoint51 = true := by
   decide +kernel
+end
+end
 
 set_option maxHeartbeats 0 in
 private theorem checkpoint47_cert :

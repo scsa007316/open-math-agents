@@ -94,7 +94,6 @@ theorem box_bounds (hI : I ≠ ⊥) (b : Basis (Fin d) ℤ I) :
     exact h.trans (mul_le_mul_of_nonneg_right
       (by unfold C; linarith [norm_nonneg e.toContinuousLinearMap]) (norm_nonneg _))
 
-
 open scoped Classical in
 theorem balanced (K : Type) [Field K] [NumberField K] :
     ∃ M : ℝ, 0 < M ∧ ∀ (a : 𝓞 K), a ≠ 0 → ∀ R : ℝ, 0 < R →
@@ -1244,7 +1243,6 @@ theorem logDerivative_sum (χ : Character K) {s : ℂ} (hs : 1 < s.re) :
   rw [logDeriv_apply, (localFactor_deriv χ P s).deriv]
   rfl
 
-
 theorem prime_norm_gt_one (P : Places K) : 1 < absNorm P.val.val := by
   have h := absNorm_pos_of_nonZeroDivisors P.val
   have hn : absNorm P.val.val ≠ 1 := fun he ↦ P.property.ne_top (absNorm_eq_one_iff.mp he)
@@ -1256,14 +1254,6 @@ theorem norm_twisted_lt_one (χ : Character K) (P : Places K) {s : ℂ} (hs : 0 
   have hn : (1 : ℝ) < absNorm P.val.val := by exact_mod_cast prime_norm_gt_one P
   rw [one_div]
   exact inv_lt_one_of_one_lt₀ (Real.one_lt_rpow hn hs)
-
-theorem local_series (χ : Character K) (P : Places K) {s : ℂ} (hs : 0 < s.re) :
-    HasSum (fun k : ℕ ↦ Complex.log (absNorm P.val.val) * twistedTerm χ s P.val ^ (k + 1))
-      (Complex.log (absNorm P.val.val) * twistedTerm χ s P.val /
-        (1 - twistedTerm χ s P.val)) := by
-  have h := (hasSum_geometric_of_norm_lt_one (norm_twisted_lt_one χ P hs)).mul_left
-    (Complex.log (absNorm P.val.val) * twistedTerm χ s P.val)
-  simpa only [pow_succ', div_eq_mul_inv, mul_assoc] using h
 
 end PrimeBoxes
 end
@@ -1285,11 +1275,6 @@ open scoped Topology
 def firstPower (χ : Character K) (P : Places K) (s : ℂ) :=
   Complex.log (absNorm P.val.val) * twistedTerm χ s P.val
 
-def higherPowers (χ : Character K) (P : Places K) (s : ℂ) :=
-  firstPower χ P s * twistedTerm χ s P.val / localFactor χ P s
-
-def tailSum (χ : Character K) (s : ℂ) := ∑' P, higherPowers χ P s
-
 theorem firstPower_summable (χ : Character K) {s : ℂ} (hs : 1 < s.re) :
     Summable fun P ↦ firstPower χ P s := by
   refine ((logDerivative_sum χ hs).summable.norm.mul_right 2).of_norm_bounded ?_
@@ -1301,95 +1286,6 @@ theorem firstPower_summable (χ : Character K) {s : ℂ} (hs : 1 < s.re) :
   change ‖firstPower χ P s‖ ≤ ‖firstPower χ P s / localFactor χ P s‖ * 2
   rw [norm_div, div_mul_eq_mul_div, le_div_iff₀ (norm_pos_iff.mpr (localFactor_ne_zero χ P hs))]
   exact mul_le_mul_of_nonneg_left h (norm_nonneg _)
-
-theorem norm_sq (χ : Character K) (A : (Ideal (𝓞 K))⁰) (r : ℝ) :
-    ‖twistedTerm χ (r : ℂ) A‖ ^ 2 = ‖twistedTerm χ ((2 * r : ℝ) : ℂ) A‖ := by
-  have ha : (0 : ℝ) < absNorm A.val := Nat.cast_pos.mpr (absNorm_pos_of_nonZeroDivisors A)
-  rw [norm_term, norm_term, Complex.ofReal_re, Complex.ofReal_re, div_pow, one_pow,
-    ← Real.rpow_mul_natCast ha.le]
-  norm_num [mul_comm]
-
-theorem gap (χ : Character K) {r : ℝ} (hr : 0 < r) :
-    ∃ δ : ℝ, 0 < δ ∧ ∀ P : Places K, ∀ z : ℂ, r ≤ z.re → δ ≤ ‖localFactor χ P z‖ := by
-  have h2 := Real.one_lt_rpow (show (1 : ℝ) < 2 by norm_num) hr
-  refine ⟨1 - 1 / (2 : ℝ) ^ r, sub_pos.mpr (by rw [one_div]; exact inv_lt_one_of_one_lt₀ h2), ?_⟩
-  intro P z hz
-  refine le_trans ?_ (norm_sub_norm_le (1 : ℂ) (twistedTerm χ z P.val))
-  rw [norm_one, norm_term]
-  have hp : (2 : ℝ) ≤ absNorm P.val.val := by exact_mod_cast prime_norm_gt_one P
-  apply sub_le_sub_left
-  exact one_div_le_one_div_of_le (by positivity)
-    ((Real.rpow_le_rpow (by norm_num) hp hr.le).trans
-      (Real.rpow_le_rpow_of_exponent_le (by linarith) hz))
-
-theorem majorant (χ : Character K) {r : ℝ} (hr : 1 / 2 < r) :
-    ∃ u : Places K → ℝ, Summable u ∧ ∀ P (z : ℂ), r ≤ z.re → ‖higherPowers χ P z‖ ≤ u P := by
-  obtain ⟨δ, hδ, hgap⟩ := gap χ (show 0 < r by linarith)
-  have h := firstPower_summable χ (s := ((2 * r : ℝ) : ℂ)) (by rw [Complex.ofReal_re]; linarith)
-  refine ⟨_, h.norm.div_const δ, ?_⟩
-  intro P z hz
-  simp only [higherPowers, firstPower, norm_div, norm_mul]
-  refine div_le_div₀ (by positivity) ?_ hδ (hgap P z hz)
-  rw [mul_assoc, ← sq, ← norm_sq]
-  exact mul_le_mul_of_nonneg_left
-    (pow_le_pow_left₀ (norm_nonneg _) (norm_anti χ P.val (z := (r : ℂ)) (w := z) hz) 2)
-    (norm_nonneg _)
-
-theorem tail_analytic (χ : Character K) :
-    AnalyticOnNhd ℂ (tailSum χ) {s | 1 / 2 < s.re} := by
-  intro s hs
-  obtain ⟨r, hr, hrs⟩ := exists_between (show 1 / 2 < s.re from hs)
-  let V := {z : ℂ | r < z.re}
-  have ho : IsOpen V := isOpen_lt continuous_const Complex.continuous_re
-  obtain ⟨u, hu, hb⟩ := majorant χ hr
-  have hd (P : Places K) : DifferentiableOn ℂ (higherPowers χ P) V := by
-    intro z hz
-    change r < z.re at hz
-    have h := (localFactor_deriv χ P z).differentiableAt
-    have ht : DifferentiableAt ℂ (fun w ↦ twistedTerm χ w P.val) z := by
-      have he : (fun w ↦ twistedTerm χ w P.val) = fun w ↦ 1 - localFactor χ P w := by
-        ext1 w
-        simp [localFactor]
-      rw [he]
-      exact h.const_sub _
-    have hn : localFactor χ P z ≠ 0 :=
-      sub_ne_zero.mpr (fun he ↦ (norm_twisted_lt_one χ P (s := z) (by linarith)).ne
-        (by rw [← he, norm_one]))
-    exact (((ht.const_mul _).mul ht).div h hn).differentiableWithinAt
-  have h := Complex.differentiableOn_tsum_of_summable_norm hu hd ho
-    (fun P z hz ↦ hb P z (le_of_lt hz))
-  exact h.analyticOnNhd ho s hrs
-
-def primeSum (χ : Character K) (s : ℂ) := ∑' P, firstPower χ P s
-
-theorem primeSum_eq (χ : Character K) {s : ℂ} (hs : 1 < s.re) :
-    primeSum χ s = -logDeriv (classL χ) s - tailSum χ s := by
-  obtain ⟨u, hu, hb⟩ := majorant χ (r := 1) (by norm_num)
-  have h : Summable fun P ↦ higherPowers χ P s :=
-    hu.of_norm_bounded fun P ↦ hb P s hs.le
-  have h' := (logDerivative_sum χ hs).sub h.hasSum
-  refine (HasSum.congr_fun h' ?_).tsum_eq
-  intro P
-  symm
-  change firstPower χ P s / localFactor χ P s - higherPowers χ P s = firstPower χ P s
-  unfold higherPowers
-  rw [← sub_div, div_eq_iff (localFactor_ne_zero χ P hs)]
-  unfold localFactor
-  ring
-
-/-- A regularized logarithmic derivative yields the same continuation
-for the regularized series over primes, with the tail removed. -/
-theorem subtract_tail (χ : Character K) (F pole : ℂ → ℂ)
-    (ha : AnalyticOnNhd ℂ F {z | 1 ≤ z.re})
-    (he : ∀ z : ℂ, 1 < z.re → F z = -logDeriv (classL χ) z - pole z) :
-    ∃ G : ℂ → ℂ, AnalyticOnNhd ℂ G {z | 1 ≤ z.re} ∧
-      ∀ z : ℂ, 1 < z.re → G z = primeSum χ z - pole z := by
-  refine ⟨fun z ↦ F z - tailSum χ z, fun z hz ↦ ?_, fun z hz ↦ ?_⟩
-  · change 1 ≤ z.re at hz
-    exact (ha z hz).sub (tail_analytic χ z (show 1 / 2 < z.re by linarith))
-  · change F z - tailSum χ z = _
-    rw [he z hz, primeSum_eq χ hz]
-    ring
 
 end PrimeBoxes
 end
@@ -1434,82 +1330,6 @@ theorem from_twisted_mertens
   from_prime_lower fun L _ _ C ↦ primeLower_of_twisted C (H L)
 
 open scoped Topology
-
-/-- A convergent remainder for the weighted prime sum is sufficient. -/
-def ConvergentRemainder (χ : Character K) : Prop :=
-  ∃ z : ℂ, Tendsto (fun X : ℝ ↦ twistedMass χ X - mainTerm χ X) atTop (𝓝 z)
-
-theorem bounded_remainder {χ : Character K} (h : ConvergentRemainder χ) :
-    TwistedMertens χ := by
-  obtain ⟨z, hz⟩ := h
-  refine ⟨‖z‖ + 1, by positivity, ?_⟩
-  exact hz.norm.eventually (ge_mem_nhds (by linarith : ‖z‖ < ‖z‖ + 1))
-
-theorem from_convergent_remainders
-    (H : ∀ (L : Type) [Field L] [NumberField L] (χ : Character L), ConvergentRemainder χ) :
-    ∀ (L : Type) [Field L] [NumberField L] (J : Ideal (𝓞 L)), J ≠ ⊥ →
-      ∀ (n : ℕ) (b : Basis (Fin n) ℤ J), Estimate b :=
-  from_twisted_mertens fun L _ _ χ ↦ bounded_remainder (H L χ)
-
-/-- The original estimate for one field with a prime count for its inverse class. -/
-theorem estimate_of_class (hI : I ≠ ⊥) (b : Basis (Fin d) ℤ I)
-    (h : PrimeLower (invClass hI)) : Estimate b :=
-  assemble hI b (lower_bound hI b h)
-
-omit [NumberField K] in
-theorem basis_one (b : Basis (Fin 1) ℤ I) : Ideal.span {(b 0).val} = I := by
-  apply le_antisymm (Ideal.span_le.mpr (Set.singleton_subset_iff.mpr (b 0).property))
-  intro a ha
-  let z : I := ⟨a, ha⟩
-  have h := b.equivFun.symm_apply_apply z
-  rw [Basis.equivFun_symm_apply, Fin.sum_univ_one] at h
-  have hz := congrArg Subtype.val h
-  change b.equivFun z 0 • (b 0).val = a at hz
-  rw [← hz]
-  rw [zsmul_eq_mul]
-  exact Ideal.mul_mem_left _ _ (Ideal.mem_span_singleton_self _)
-
-theorem one_dim_count (hI : I ≠ ⊥) (b : Basis (Fin 1) ℤ I) (B : ℕ) :
-    B.primeCounting ≤ goodTuples b B := by
-  have hd := degree_eq hI b
-  have h (p : ↥B.primesLE) :
-      InBox B (fun _ : Fin 1 ↦ (p.val : ℤ)) ∧
-      ∃ P : Ideal (𝓞 K), P.IsPrime ∧ P ≠ ⊥ ∧
-        Ideal.span {((∑ i : Fin 1, (p.val : ℤ) • b i : I) : 𝓞 K)} = I * P := by
-    obtain ⟨hp, hprime⟩ := Nat.mem_primesLE.mp p.property
-    refine ⟨fun _ ↦ by dsimp; omega, Ideal.span {(p.val : 𝓞 K)}, ?_, ?_, ?_⟩
-    · apply Ideal.isPrime_of_irreducible_absNorm
-      rw [Ideal.absNorm_span_natCast, RingOfIntegers.rank, ← hd, pow_one]
-      exact hprime
-    · exact mt Ideal.span_singleton_eq_bot.mp (Nat.cast_ne_zero.mpr hprime.ne_zero)
-    · rw [Fin.sum_univ_one, mul_comm]
-      conv_rhs => rw [← basis_one b, Ideal.span_singleton_mul_span_singleton]
-      change Ideal.span {(p.val : ℤ) • (b 0).val} = _
-      simp [zsmul_eq_mul]
-  let f : ↥B.primesLE → Good b B := fun p ↦ ⟨fun _ ↦ (p.val : ℤ), h p⟩
-  rw [← Nat.primesLE_card_eq_primeCounting, ← Fintype.card_coe, ← Nat.card_eq_fintype_card]
-  refine Nat.card_le_card_of_injective (β := Good b B) f ?_
-  intro p q he
-  have hh : (p.val : ℤ) = q.val := congrFun (congrArg Subtype.val he) 0
-  exact Subtype.ext (by exact_mod_cast hh)
-
-/-- Every nonzero ideal in a degree-one field satisfies the requested estimate.
-The positive prime coefficients suffice for the lower bound. -/
-theorem one_dim (hI : I ≠ ⊥) (b : Basis (Fin 1) ℤ I) : Estimate b := by
-  apply assemble hI b
-  refine ⟨1 / 20, by norm_num, ?_⟩
-  filter_upwards [eventually_ge_atTop 16] with B hB
-  have hb : (16 : ℝ) ≤ B := by exact_mod_cast hB
-  have hlog := Real.log_pos (show (1 : ℝ) < B by linarith)
-  have h : Real.log ((B : ℝ) + 1) ≤ B / 2 := by
-    have h' := Real.log_le_sub_one_of_pos (show 0 < ((B : ℝ) + 1) / 4 by positivity)
-    rw [Real.log_div (by positivity) (by norm_num)] at h'
-    linarith [Real.log_le_sub_one_of_pos (show (0 : ℝ) < 4 by norm_num)]
-  rw [pow_one, le_div_iff₀ (by positivity)]
-  refine le_trans ?_ ((Chebyshev.pi_ge B).trans (Nat.cast_le.mpr (one_dim_count hI b B)))
-  rw [div_mul_eq_mul_div]
-  apply div_le_div_of_nonneg_right _ hlog.le
-  nlinarith [Real.log_two_gt_d9]
 
 end PrimeBoxes
 end
@@ -2034,16 +1854,6 @@ theorem twisted_of_power_saving {χ : Character K} {c : ℂ} (hc : c ≠ 0)
   exact div_le_div_of_nonneg_right (mul_le_of_le_one_right hb (sub_le_self _ (exp_pos _).le))
     (mul_nonneg hd.le (exp_pos _).le)
 
-theorem from_mean_error
-    (H : ∀ (L : Type) [Field L] [NumberField L] (χ : Character L),
-      ∃ c : ℂ, c ≠ 0 ∧ MeanError χ c) :
-    ∀ (L : Type) [Field L] [NumberField L] (J : Ideal (𝓞 L)), J ≠ ⊥ →
-      ∀ (n : ℕ) (b : Basis (Fin n) ℤ J), Estimate b := by
-  apply from_twisted_mertens
-  intro L _ _ χ
-  obtain ⟨_, hc, he⟩ := H L χ
-  exact twisted_of_power_saving hc he
-
 end PrimeBoxes
 end
 end
@@ -2160,11 +1970,6 @@ theorem avg_limit {χ : Character K} {c : ℂ} (h : MeanError χ c) :
     (by filter_upwards [eventually_ge_atTop 1] with X hx; exact he X hx)
     (by simpa using (decay_limit hd).const_mul B)
 
-/-- The power-saving constant term is unique. -/
-theorem unique_mean {χ : Character K} {c d : ℂ} (hc : MeanError χ c)
-    (hd : MeanError χ d) : c = d :=
-  tendsto_nhds_unique (avg_limit hc) (avg_limit hd)
-
 end PrimeBoxes
 end
 end
@@ -2220,13 +2025,6 @@ theorem sum_density (χ : Character K) :
     AddChar.sum_eq_ite, principalCoeff]
   simp [ite_mul]
 
-theorem normalized_limit (χ : Character K) :
-    Tendsto (normalizedSum χ) atTop (𝓝 (principalCoeff χ)) := by
-  rw [show normalizedSum χ = fun X ↦ ∑ C : ClassGroup (𝓞 K),
-      χ (Additive.ofMul C) * classRatio C X from funext (normalized_by_class χ), ← sum_density]
-  exact tendsto_finsetSum _ fun C _ ↦
-    (Complex.continuous_ofReal.continuousAt.tendsto.comp (ratio_limit C)).const_mul _
-
 theorem normalized_error (h : IdealClassError K) (χ : Character K) :
     ∃ δ D : ℝ, 0 < δ ∧ 0 ≤ D ∧ ∀ X : ℝ, 1 ≤ X →
       ‖normalizedSum χ X - principalCoeff χ‖ ≤ D * decay δ X := by
@@ -2272,22 +2070,6 @@ theorem twisted_of_count (h : IdealClassError K) (χ : Character K)
     exact trivial_mertens h
   obtain ⟨c, hc⟩ := nontrivial_mean h hχ
   exact twisted_of_power_saving (fun he ↦ hn hχ (he ▸ hc)) hc
-
-theorem mean_nonzero_of_limit {χ : Character K} {c : ℂ} (hc : c ≠ 0)
-    (h : Tendsto (avg χ) atTop (𝓝 c)) : MeanNonzero χ :=
-  fun he ↦ hc (tendsto_nhds_unique h (avg_limit he))
-
-theorem nontrivial_mertens_of_limit (h : IdealClassError K)
-    {χ : Character K} {c : ℂ} (hc : c ≠ 0) (ht : Tendsto (avg χ) atTop (𝓝 c)) :
-    TwistedMertens χ :=
-  twisted_of_count h χ (fun _ ↦ mean_nonzero_of_limit hc ht)
-
-theorem from_count_nonzero
-    (H : ∀ (L : Type) [Field L] [NumberField L], IdealClassError L)
-    (Hn : ∀ (L : Type) [Field L] [NumberField L] (χ : Character L), χ ≠ 0 → MeanNonzero χ) :
-    ∀ (L : Type) [Field L] [NumberField L] (J : Ideal (𝓞 L)), J ≠ ⊥ →
-      ∀ (n : ℕ) (b : Basis (Fin n) ℤ J), Estimate b :=
-  from_twisted_mertens fun L _ _ χ ↦ twisted_of_count (H L) χ (Hn L χ)
 
 end PrimeBoxes
 end
@@ -2520,22 +2302,6 @@ theorem complex_mean_nonzero (χ : Character K) (hne : χ + χ ≠ 0) : MeanNonz
         (by positivity)) (norm_nonneg _)) (by positivity)) ?_
     exact le_of_eq (by ring)
   norm_num at hh
-
-theorem complex_mertens (h : IdealClassError K) (χ : Character K) (hne : χ + χ ≠ 0) :
-    TwistedMertens χ :=
-  twisted_of_count h χ (fun _ ↦ complex_mean_nonzero χ hne)
-
-theorem from_count_quadratic
-    (H : ∀ (L : Type) [Field L] [NumberField L], IdealClassError L)
-    (Hq : ∀ (L : Type) [Field L] [NumberField L] (χ : Character L),
-      χ ≠ 0 → χ + χ = 0 → MeanNonzero χ) :
-    ∀ (L : Type) [Field L] [NumberField L] (J : Ideal (𝓞 L)), J ≠ ⊥ →
-      ∀ (n : ℕ) (b : Basis (Fin n) ℤ J), Estimate b := by
-  apply from_count_nonzero H
-  intro L _ _ χ hχ
-  by_cases h : χ + χ = 0
-  · exact Hq L χ hχ h
-  exact complex_mean_nonzero χ h
 
 end PrimeBoxes
 end
@@ -2779,14 +2545,6 @@ theorem quadratic_mean_nonzero {χ : Character K} (hq : χ + χ = 0)
     (fun s hs ↦ (hF s hs).trans (product_series χ hs).tsum_eq.symm) y
   exact hp.ne hy.symm
 
-theorem from_count_continuation
-    (H : ∀ (L : Type) [Field L] [NumberField L], IdealClassError L)
-    (Hq : ∀ (L : Type) [Field L] [NumberField L] (χ : Character L),
-      χ ≠ 0 → χ + χ = 0 → ProductContinuation χ) :
-    ∀ (L : Type) [Field L] [NumberField L] (J : Ideal (𝓞 L)), J ≠ ⊥ →
-      ∀ (n : ℕ) (b : Basis (Fin n) ℤ J), Estimate b :=
-  from_count_quadratic H fun L _ _ χ hn hq ↦ quadratic_mean_nonzero hq (Hq L χ hn hq)
-
 end PrimeBoxes
 end
 end
@@ -2833,14 +2591,6 @@ theorem right_value {G : ℂ → ℂ} (hg : Differentiable ℂ G) {f : ℝ → �
     filter_upwards [self_mem_nhdsWithin] with s hs
     exact (he s hs).symm))
 
-theorem regularized_value (C : ClassGroup (𝓞 K)) {G : ℂ → ℂ}
-    (hg : Differentiable ℂ G)
-    (he : ∀ s : ℂ, 1 < s.re → G s = (s - 1) * LSeries (zetaCoeff C) s) :
-    G 1 = density K := by
-  apply right_value hg (zeta_residue C)
-  intro s hs
-  exact he s (by simpa)
-
 theorem unscale {G : ℂ → ℂ} (h : G 1 = 0) {s : ℂ} (hs : 1 < s.re) :
     dslope G 1 s = G s / (s - 1) := by
   have hn : s ≠ 1 := by rintro rfl; simp at hs
@@ -2885,10 +2635,6 @@ theorem product_of_continuation (h : ZetaContinuation K) {χ : Character K} (hn 
   · push_cast
     rw [hz, mul_zero]
 
-theorem quadratic_of_zeta (h : ZetaContinuation K) {χ : Character K} (hn : χ ≠ 0)
-    (hq : χ + χ = 0) : MeanNonzero χ :=
-  quadratic_mean_nonzero hq (product_of_continuation h hn)
-
 theorem mertens_of_zeta (h : IdealClassError K) (hz : ZetaContinuation K)
     (χ : Character K) : TwistedMertens χ := by
   apply twisted_of_count h χ
@@ -2896,17 +2642,6 @@ theorem mertens_of_zeta (h : IdealClassError K) (hz : ZetaContinuation K)
   by_cases hq : χ + χ = 0
   · exact quadratic_mean_nonzero hq (product_of_continuation hz hn)
   exact complex_mean_nonzero χ hq
-
-theorem estimate_of_zeta (h : IdealClassError K) (hz : ZetaContinuation K)
-    {I : Ideal (𝓞 K)} (hi : I ≠ ⊥) {d : ℕ} (b : Basis (Fin d) ℤ I) : Estimate b :=
-  estimate_of_class hi b (primeLower_of_twisted _ (mertens_of_zeta h hz))
-
-theorem from_zeta
-    (H : ∀ (L : Type) [Field L] [NumberField L], IdealClassError L)
-    (Hz : ∀ (L : Type) [Field L] [NumberField L], ZetaContinuation L) :
-    ∀ (L : Type) [Field L] [NumberField L] (J : Ideal (𝓞 L)), J ≠ ⊥ →
-      ∀ (n : ℕ) (b : Basis (Fin n) ℤ J), Estimate b :=
-  from_twisted_mertens fun L _ _ χ ↦ mertens_of_zeta (H L) (Hz L) χ
 
 end PrimeBoxes
 end
@@ -3004,30 +2739,9 @@ theorem count_of_cone (h : ConeRate K) : IdealClassError K := by
       (Real.log_nonneg hx))
   exact mul_le_mul (hd' E (mem_univ _)) hle (Real.exp_pos _).le (hb _)
 
-theorem cone_of_count (h : IdealClassError K) : ConeRate K := by
-  obtain ⟨δ, B, hd, hb, he⟩ := h
-  intro J
-  refine ⟨density K, δ, B, hd, hb, fun X hx ↦ ?_⟩
-  rw [cone_eq_ratio]
-  exact he _ X hx
-
-theorem count_iff_cone (K : Type) [Field K] [NumberField K] :
-    IdealClassError K ↔ ConeRate K := ⟨cone_of_count, count_of_cone⟩
-
-theorem trivial_mertens_of_cone (h : ConeRate K) : TwistedMertens (0 : Character K) :=
-  trivial_mertens (count_of_cone h)
-
-theorem character_mean_of_cone (h : ConeRate K) {χ : Character K} (hne : χ ≠ 0) :
-    ∃ c, MeanError χ c := nontrivial_mean (count_of_cone h) hne
-
 theorem decay_eq_rpow (δ : ℝ) {X : ℝ} (hx : 0 < X) :
     decay δ X = X ^ (-δ) := by
   rw [decay, Real.rpow_def_of_pos hx, mul_comm]
-
-/-- Multiplication by the cutoff recovers the error in the count. -/
-theorem rate_as_power {δ : ℝ} {X : ℝ} (hx : 0 < X) :
-    X * decay δ X = X ^ (1 - δ) := by
-  rw [decay_eq_rpow δ hx, sub_eq_add_neg, Real.rpow_add hx, Real.rpow_one]
 
 end PrimeBoxes
 end
@@ -3128,19 +2842,6 @@ theorem zeta_of_theta (h : ThetaMellin K) : ZetaContinuation K := by
 theorem twisted_of_theta (h : ConeRate K) (ht : ThetaMellin K) (χ : Character K) :
     TwistedMertens χ :=
   mertens_of_zeta (count_of_cone h) (zeta_of_theta ht) χ
-
-theorem estimate_of_theta (h : ConeRate K) (ht : ThetaMellin K)
-    {I : Ideal (𝓞 K)} (hi : I ≠ ⊥) {d : ℕ} (b : Basis (Fin d) ℤ I) : Estimate b :=
-  estimate_of_zeta (count_of_cone h) (zeta_of_theta ht) hi b
-
-theorem estimate_without_quadratic (h : ConeRate K)
-    (hq : ∀ χ : Character K, χ + χ = 0 → χ = 0)
-    {I : Ideal (𝓞 K)} (hi : I ≠ ⊥) {d : ℕ} (b : Basis (Fin d) ℤ I) : Estimate b := by
-  apply estimate_of_class hi b
-  apply primeLower_of_twisted
-  intro χ
-  apply twisted_of_count (count_of_cone h) χ
-  exact fun hn ↦ complex_mean_nonzero χ (mt (hq χ) hn)
 
 theorem from_theta
     (H : ∀ (L : Type) [Field L] [NumberField L], ConeRate L)
@@ -3609,23 +3310,6 @@ theorem cone_rate (K : Type) [Field K] [NumberField K] : ConeRate K := by
   obtain ⟨a, B, hb, he⟩ := cone_rate_degree J
   have hd : 0 < Module.finrank ℚ K := Module.finrank_pos
   exact ⟨a, _, B, inv_pos.mpr (Nat.cast_pos.mpr hd), hb, he⟩
-
-theorem ideal_class_error (K : Type) [Field K] [NumberField K] : IdealClassError K :=
-  count_of_cone (cone_rate K)
-
-theorem estimate_odd (hq : ∀ χ : Character K, χ + χ = 0 → χ = 0)
-    {I : Ideal (𝓞 K)} (hi : I ≠ ⊥) {d : ℕ} (b : Module.Basis (Fin d) ℤ I) : Estimate b :=
-  estimate_without_quadratic (cone_rate K) hq hi b
-
-theorem estimate_of_mellin (ht : ThetaMellin K)
-    {I : Ideal (𝓞 K)} (hi : I ≠ ⊥) {d : ℕ} (b : Module.Basis (Fin d) ℤ I) : Estimate b :=
-  estimate_of_theta (cone_rate K) ht hi b
-
-theorem from_mellin
-    (Ht : ∀ (L : Type) [Field L] [NumberField L], ThetaMellin L) :
-    ∀ (L : Type) [Field L] [NumberField L] (J : Ideal (𝓞 L)), J ≠ ⊥ →
-      ∀ (n : ℕ) (b : Module.Basis (Fin n) ℤ J), Estimate b :=
-  from_theta cone_rate Ht
 
 end PrimeBoxes
 end
@@ -4972,10 +4656,6 @@ def archConstant (J : NI K) : ℂ :=
 
 def logFactor (J : NI K) (s : ℂ) :=
   (logVolume K : ℂ) * gammaShape K s * Complex.exp (-(archConstant J * s))
-
-theorem logFactor_ne (J : NI K) {s : ℂ} (hs : 0 < s.re) : logFactor J s ≠ 0 :=
-  mul_ne_zero (mul_ne_zero (Complex.ofReal_ne_zero.mpr (logVolume_pos K).ne')
-    (gammaShape_ne hs)) (Complex.exp_ne_zero _)
 
 theorem log_eval {J : NI K} (P : Factors J) {s : ℂ} (hs : 0 < s.re) :
     ∫ q, logTerm P s q = logFactor J s * idealTerm s P.val := by
