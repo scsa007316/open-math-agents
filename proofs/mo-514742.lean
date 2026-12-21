@@ -1,4 +1,6 @@
 import OMAStatements.S_mo_514742
+open Bool (and_eq_true)
+open List (all_eq_true mem_cons mem_singleton range)
 
 namespace OMA.S_mo_514742
 
@@ -21,18 +23,18 @@ theorem scanCorners_iff (f : Cell → Bool) (stones : List Cell) :
       ∀ x ∈ stones, ∀ y ∈ stones, ∀ z ∈ stones, angle x y z → f (z.1, y.2) = true := by
   constructor
   · intro h x hx y hy z hz hxyz
-    simp only [scanCorners, List.all_eq_true] at h
+    simp only [scanCorners, all_eq_true] at h
     have hxy := h x hx y hy
     rcases hxyz with ⟨hr, hc, hcol, hlength⟩
     rw [if_pos ⟨hr, hc⟩] at hxy
-    rw [List.all_eq_true] at hxy
+    rw [all_eq_true] at hxy
     simpa [hcol, hlength] using hxy z hz
   · intro h
-    simp only [scanCorners, List.all_eq_true]
+    simp only [scanCorners, all_eq_true]
     intro x hx y hy
     split
     next hxy =>
-      rw [List.all_eq_true]
+      rw [all_eq_true]
       intro z hz
       split
       next hxz => exact h x hx y hy z hz ⟨hxy.1, hxy.2, hxz.1, hxz.2⟩
@@ -78,7 +80,7 @@ theorem finishes_square {a : List Cell} {p : Cell} (h : finishes a p = true) :
     square (p :: a) := by
   by_contra hn
   have hall : scanCorners (fun q => decide (q ≠ p)) a = true := by
-    apply (scanCorners_iff _ _).mpr
+    apply (scanCorners_iff _ _).2
     intro x hx y hy z hz hxyz
     apply decide_eq_true
     intro he
@@ -92,13 +94,13 @@ def opponentSafe (a b : List Cell) : Bool :=
 
 theorem opponent_safe {a b : List Cell} {p : Cell} (h : opponentSafe a b = true)
     (hab : List.Disjoint a b) (hp : p ∉ a) : ¬ square (p :: b) := by
-  have hh := (scanCorners_iff _ _).mp h
+  have hh := (scanCorners_iff _ _).1 h
   rintro ⟨r, c, d, hd, h00, h10, h01, h11⟩
   have a00 : angle (r+d, c+d) (r+d, c) (r, c+d) := by simp [angle]; omega
   have a10 : angle (r, c+d) (r, c) (r+d, c+d) := by simp [angle]; omega
   have a01 : angle (r+d, c) (r+d, c+d) (r, c) := by simp [angle]; omega
   have a11 : angle (r, c) (r, c+d) (r+d, c) := by simp [angle]; omega
-  simp only [List.mem_cons] at h00 h10 h01 h11
+  simp only [mem_cons] at h00 h10 h01 h11
   obtain h00 | h00 := h00
   · have hh10 := h10.resolve_left (by intro e; rw [← h00, Prod.mk.injEq] at e; omega)
     have hh01 := h01.resolve_left (by intro e; rw [← h00, Prod.mk.injEq] at e; omega)
@@ -132,7 +134,7 @@ theorem legal_of_certified {n : ℕ} (hn : 6 ≤ n) {a b : List Cell} {p : Cell}
 theorem disjoint_insert {a b : List Cell} {p : Cell} (h : List.Disjoint a b)
     (hp : p ∉ b) : List.Disjoint (p :: a) b := by
   intro q hq hqb
-  rcases List.mem_cons.mp hq with rfl | hqa
+  rcases mem_cons.1 hq with rfl | hqa
   · exact hp hqb
   · exact h hqa hqb
 
@@ -156,7 +158,7 @@ def verifyLine (a b : List Cell) : List (ℕ × ℕ × ℕ) → Bool
 
 theorem legal_after_other {n : ℕ} {a b : List Cell} {p q : Cell}
     (h : legal n a b p) (hne : p ≠ q) : legal n a (q :: b) p := by
-  exact ⟨h.1, h.2.1, h.2.2.1, fun hq => (List.mem_cons.mp hq).elim hne h.2.2.2⟩
+  exact ⟨h.1, h.2.1, h.2.2.1, fun hq => (mem_cons.1 hq).elim hne h.2.2.2⟩
 
 theorem verifyLine_sound {n : ℕ} (hn : 6 ≤ n) (line : List (ℕ × ℕ × ℕ)) :
     ∀ a b : List Cell, List.Disjoint a b → verifyLine a b line = true →
@@ -181,7 +183,7 @@ theorem verifyLine_sound {n : ℕ} (hn : 6 ≤ n) (line : List (ℕ × ℕ × �
       simp [hf'] at hf
     rw [checks] at hf
     simp only [Bool.not_true, Bool.false_eq_true, if_false] at hf
-    simp only [Bool.and_eq_true] at checks
+    simp only [and_eq_true] at checks
     obtain ⟨⟨⟨hp, hq⟩, hsafe⟩, hw⟩ := checks
     have hp' := legal_of_certified hn hp
     have hq' := legal_of_certified hn hq
@@ -197,10 +199,10 @@ theorem verifyLine_sound {n : ℕ} (hn : 6 ≤ n) (line : List (ℕ × ℕ × �
       next he =>
         have hb : List.Disjoint played (q :: b) := by
           intro y hy hb
-          exact (List.mem_cons.mp hb).elim (fun h => hq'.2.2.1 (h ▸ hy)) (hab' hy)
+          exact (mem_cons.1 hb).elim (fun h => hq'.2.2.1 (h ▸ hy)) (hab' hy)
         exact ih _ _ hb hf fuel
       next he =>
-        rw [Bool.and_eq_true] at hf
+        rw [and_eq_true] at hf
         rw [show rest.length + 1 + fuel = (rest.length + fuel) + 1 by omega]
         exact current_threat_wins
           (legal_after_other (legal_of_certified hn hf.1) (Ne.symm he)) (finishes_square hf.2)
@@ -510,7 +512,7 @@ def verifyRepliesAt (i : ℕ) : Bool :=
     let b := [decode i]
     certifiedLegal [opener] b (secondAt i) &&
     [(0, 0), (0, 1), (0, 2), (0, 3)].any (certifiedLegal a b) &&
-    (List.range 196).all fun j =>
+    (range 196).all fun j =>
       if decode j ∈ a ∨ decode j ∈ b then true
       else (lineAt i j).length ≤ 7 && verifyLine a (decode j :: b) (lineAt i j)
 
@@ -525,12 +527,12 @@ theorem index_cell {n : ℕ} (hn : n ≤ 14) (p : Cell) (hr : p.1 < n) (hc : p.2
 
 theorem single_no_square (p : Cell) : ¬ square [p] := by
   rintro ⟨r, c, d, hd, h0, h1, _, _⟩
-  simp only [List.mem_singleton, Prod.ext_iff] at h0 h1
+  simp only [mem_singleton, Prod.ext_iff] at h0 h1
   omega
 
 theorem pair_no_square (p q : Cell) : ¬ square [p, q] := by
   rintro ⟨r, c, d, hd, h0, h1, h2, _⟩
-  simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.ext_iff] at h0 h1 h2
+  simp only [mem_cons, List.not_mem_nil, or_false, Prod.ext_iff] at h0 h1 h2
   rcases h0 with h0 | h0 <;> rcases h1 with h1 | h1 <;> rcases h2 with h2 | h2 <;> omega
 
 set_option maxRecDepth 8192 in
@@ -548,9 +550,9 @@ theorem winning_from_checked_rows (rows : ∀ i < 196, verifyRepliesAt i = true)
   have checked := rows i hi
   unfold verifyRepliesAt at checked
   have hnot : decode i ≠ opener := by
-    simpa [List.mem_singleton] using hr₁.2.2.1
+    simpa [mem_singleton] using hr₁.2.2.1
   rw [if_neg hnot] at checked
-  simp only [Bool.and_eq_true] at checked
+  simp only [and_eq_true] at checked
   obtain ⟨⟨hmove, havailable⟩, hchecked⟩ := checked
   have hmove' := legal_of_certified hn hmove
   change firstWins n (8 + 1) [opener] [decode i]
@@ -561,92 +563,60 @@ theorem winning_from_checked_rows (rows : ∀ i < 196, verifyRepliesAt i = true)
   intro r₂ hr₂
   refine ⟨pair_no_square _ _, ?_⟩
   obtain ⟨j, hj, rfl⟩ := index_cell hmax r₂ hr₂.1 hr₂.2.1
-  have hline := List.all_eq_true.mp hchecked j (List.mem_range.mpr hj)
-  rw [if_neg (not_or.mpr ⟨hr₂.2.2.1, hr₂.2.2.2⟩)] at hline
-  rw [Bool.and_eq_true] at hline
+  have hline := all_eq_true.mp hchecked j (List.mem_range.2 hj)
+  rw [if_neg (not_or.2 ⟨hr₂.2.2.1, hr₂.2.2.2⟩)] at hline
+  rw [and_eq_true] at hline
   have hlen : (lineAt i j).length ≤ 7 := of_decide_eq_true hline.1
   have hdis : List.Disjoint [secondAt i, opener] [decode j, decode i] := by
     intro q hq hqb
-    rcases List.mem_cons.mp hqb with hqj | hqi
+    rcases mem_cons.1 hqb with hqj | hqi
     · exact hr₂.2.2.1 (hqj ▸ hq)
-    · rcases List.mem_cons.mp hq with hq2 | hq0
-      · exact hmove'.2.2.2 (List.mem_singleton.mpr (hq2.symm.trans (List.mem_singleton.mp hqi)))
-      · exact hnot ((List.mem_singleton.mp hqi).symm.trans (List.mem_singleton.mp hq0))
+    · rcases mem_cons.1 hq with hq2 | hq0
+      · exact hmove'.2.2.2 (mem_singleton.2 (hq2.symm.trans (mem_singleton.1 hqi)))
+      · exact hnot ((mem_singleton.1 hqi).symm.trans (mem_singleton.1 hq0))
   have proofOfLine := verifyLine_sound hn (lineAt i j) _ _ hdis hline.2 (7 - (lineAt i j).length)
   rwa [show (lineAt i j).length + 1 + (7 - (lineAt i j).length) = 8 by omega] at proofOfLine
 
 def verifyBlock (block : ℕ) : Bool :=
-  (List.range 14).all fun offset => verifyRepliesAt (14 * block + offset)
+  (range 14).all fun offset => verifyRepliesAt (14 * block + offset)
+
+theorem ckm1 (ν0 : _) (h : verifyBlock ν0 = true := by
+    decide +kernel) :
+    verifyBlock ν0 = true := h
 
 set_option maxHeartbeats 0 in
+section
 set_option maxRecDepth 8192 in
-theorem block_0 : verifyBlock 0 = true := by
-  decide +kernel
+section
+def block_0 := ckm1 0
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
-theorem block_1 : verifyBlock 1 = true := by
-  decide +kernel
+def block_1 := ckm1 1
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
-theorem block_2 : verifyBlock 2 = true := by
-  decide +kernel
+def block_2 := ckm1 2
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
-theorem block_3 : verifyBlock 3 = true := by
-  decide +kernel
+def block_3 := ckm1 3
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
-theorem block_4 : verifyBlock 4 = true := by
-  decide +kernel
+def block_4 := ckm1 4
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
-theorem block_5 : verifyBlock 5 = true := by
-  decide +kernel
+def block_5 := ckm1 5
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
-theorem block_6 : verifyBlock 6 = true := by
-  decide +kernel
+def block_6 := ckm1 6
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
-theorem block_7 : verifyBlock 7 = true := by
-  decide +kernel
+def block_7 := ckm1 7
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
-theorem block_8 : verifyBlock 8 = true := by
-  decide +kernel
+def block_8 := ckm1 8
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
-theorem block_9 : verifyBlock 9 = true := by
-  decide +kernel
+def block_9 := ckm1 9
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
-theorem block_10 : verifyBlock 10 = true := by
-  decide +kernel
+def block_10 := ckm1 10
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
-theorem block_11 : verifyBlock 11 = true := by
-  decide +kernel
+def block_11 := ckm1 11
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
-theorem block_12 : verifyBlock 12 = true := by
-  decide +kernel
+def block_12 := ckm1 12
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
-theorem block_13 : verifyBlock 13 = true := by
-  decide +kernel
+def block_13 := ckm1 13
+end
+end
 
 theorem checked_rows : ∀ i < 196, verifyRepliesAt i = true := by
   intro i hi
@@ -655,23 +625,10 @@ theorem checked_rows : ∀ i < 196, verifyRepliesAt i = true := by
   have hblock : block < 14 := by dsimp [block]; omega
   have h : verifyBlock block = true := by
     interval_cases block
-    · exact block_0
-    · exact block_1
-    · exact block_2
-    · exact block_3
-    · exact block_4
-    · exact block_5
-    · exact block_6
-    · exact block_7
-    · exact block_8
-    · exact block_9
-    · exact block_10
-    · exact block_11
-    · exact block_12
-    · exact block_13
+    exacts [block_0, block_1, block_2, block_3, block_4, block_5, block_6, block_7, block_8, block_9, block_10, block_11, block_12, block_13]
 
-  have hoffset : offset ∈ List.range 14 := List.mem_range.mpr (Nat.mod_lt _ (by decide))
-  have hrow := List.all_eq_true.mp h offset hoffset
+  have hoffset : offset ∈ range 14 := List.mem_range.2 (Nat.mod_lt _ (by decide))
+  have hrow := all_eq_true.mp h offset hoffset
   have he : 14 * block + offset = i := by dsimp [block, offset]; omega
   exact he ▸ hrow
 
