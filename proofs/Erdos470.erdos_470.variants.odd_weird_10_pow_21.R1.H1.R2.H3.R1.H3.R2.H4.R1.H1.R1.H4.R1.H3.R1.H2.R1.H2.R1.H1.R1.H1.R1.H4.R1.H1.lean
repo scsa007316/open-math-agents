@@ -1,10 +1,14 @@
 import OMAReductions.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_H1_R2_H3_R1_H3_R2_H4_R1_H1_R1_H4_R1_H3_R1_H2_R1_H2_R1_H1_R1_H1_R1_H4_R1
 import Mathlib
+open Bool (and_eq_true or_eq_true)
+open List (all_eq_true nodup_cons)
+open Nat (ble ble_eq blt le_of_dvd)
+open Finset (empty_subset mem_image range sum_insert)
+open ArithmeticFunction (sigma sigma_apply)
 
 /-
 # The 353 case of the odd weird number bound
 
-Credit: @sturdy4days. This is one subcase of Wenjie Fang's Theorem 1.1
 (https://arxiv.org/abs/2207.12906), for 315 * 353^u * p^v * q^i * r^j * s^k
 below 10^21, with 355 ≤ p < q < r < s prime and all exponents positive.
 
@@ -17,7 +21,6 @@ each larger prime power. Below 1100 we only need the residue 6 modulo
 12. Four gaps are resolved using divisibility or an extra divisor q.
 
 The divisor-sum, coprimality, complement and disjoint-union lemmas
-adapt @tic-top's 311 case and its cited earlier work in this repository.
 Source: proofs/Erdos470.erdos_470.variants.odd_weird_10_pow_21.R1.H1.R2.H3.R1.H4.R2.H4.R1.H1.R1.H4.R1.H3.R1.H2.R1.H2.R1.H1.lean
 -/
 
@@ -35,7 +38,7 @@ private def mask : List ℕ → ℕ
 
 private def ordered (A : ℕ) : ℕ → List ℕ → Bool
   | _, [] => true
-  | b, d :: l => Nat.blt d b && (A % d == 0) && ordered A d l
+  | b, d :: l => blt d b && (A % d == 0) && ordered A d l
 
 /-- Test a central interval in the exact subset-sum bitset of the small divisors. -/
 private def central (l : List ℕ) (s : ℕ) : Bool :=
@@ -46,22 +49,22 @@ private def spans : List ℕ → ℕ → Bool
   | [], _ => false
   | d :: l, s =>
     if d ≤ 2500 then central (d :: l) s
-    else Nat.ble (d + 2199) (s - d) && spans l (s - d)
+    else ble (d + 2199) (s - d) && spans l (s - d)
 
 private def put (x : ℕ) : List ℕ → List ℕ
   | [] => [x]
-  | y :: ys => if Nat.ble y x then x :: y :: ys else y :: put x ys
+  | y :: ys => if ble y x then x :: y :: ys else y :: put x ys
 
 private def candidate (p u v : ℕ) : List ℕ :=
   let a := 315 * 353 ^ u * p ^ v
   let all := (List.range (u+1)).flatMap fun i =>
     (List.range (v+1)).flatMap fun j => ds.map fun d => d * 353 ^ i * p ^ j
-  (all.filter (fun x => Nat.blt x a)).foldr put []
+  (all.filter (fun x => blt x a)).foldr put []
 
 private def checkCore (p u v : ℕ) : Bool :=
   let a := 315 * 353 ^ u * p ^ v
   let l := candidate p u v
-  ordered a a l && Nat.ble (9*a + 11000) (10*l.sum) && spans l l.sum
+  ordered a a l && ble (9*a + 11000) (10*l.sum) && spans l l.sum
 
 private def checkP (p : ℕ) : Bool :=
   checkCore p 1 1 && checkCore p 1 2 && checkCore p 1 3 &&
@@ -84,11 +87,11 @@ private lemma skip {l : List ℕ} {d t : ℕ} (ht : Reach l t) : Reach (d :: l) 
 private lemma addHead {l : List ℕ} {d t : ℕ} (hd : d ∉ l) (ht : Reach l (t-d))
     (h : d ≤ t) : Reach (d :: l) t := by
   obtain ⟨s, hs, he⟩ := ht
-  have hn : d ∉ s := fun hx => hd (List.mem_toFinset.mp (hs hx))
+  have hn : d ∉ s := fun hx => hd (List.mem_toFinset.1 (hs hx))
   refine ⟨insert d s, ?_, ?_⟩
   · rw [List.toFinset_cons]
     exact Finset.insert_subset_insert d hs
-  · rw [Finset.sum_insert hn, he]; omega
+  · rw [sum_insert hn, he]; omega
 
 private lemma ofMask {l : List ℕ} (hl : l.Nodup) (t : ℕ) (h : (mask l).testBit t = true) :
     Reach l t := by
@@ -96,10 +99,10 @@ private lemma ofMask {l : List ℕ} (hl : l.Nodup) (t : ℕ) (h : (mask l).testB
   | nil =>
     change (2 ^ 0 : ℕ).testBit t = true at h
     rw [Nat.testBit_two_pow, decide_eq_true_eq] at h
-    exact ⟨∅, Finset.empty_subset _, by simp [h]⟩
+    exact ⟨∅, empty_subset _, by simp [h]⟩
   | cons x xs ih =>
-    obtain ⟨hx, hn⟩ := List.nodup_cons.mp hl
-    rw [mask, Nat.testBit_or, Nat.testBit_shiftLeft, Bool.or_eq_true, Bool.and_eq_true,
+    obtain ⟨hx, hn⟩ := nodup_cons.1 hl
+    rw [mask, Nat.testBit_or, Nat.testBit_shiftLeft, or_eq_true, and_eq_true,
       decide_eq_true_eq] at h
     rcases h with hh | ⟨hh, hy⟩
     · exact skip (ih hn t hh)
@@ -110,11 +113,11 @@ private lemma ofOrdered {a b : ℕ} {l : List ℕ} (h : ordered a b l = true) :
   induction l generalizing b with
   | nil => simp
   | cons x xs ih =>
-    simp only [ordered, Bool.and_eq_true, Nat.blt_eq, beq_iff_eq] at h
+    simp only [ordered, and_eq_true, Nat.blt_eq, beq_iff_eq] at h
     obtain ⟨hn, hh⟩ := ih h.2
-    refine ⟨List.nodup_cons.mpr ⟨fun hx => (Nat.lt_irrefl _) (hh x hx).2, hn⟩, ?_⟩
+    refine ⟨nodup_cons.2 ⟨fun hx => (Nat.lt_irrefl _) (hh x hx).2, hn⟩, ?_⟩
     intro y hy
-    rcases List.mem_cons.mp hy with rfl | h'
+    rcases List.mem_cons.1 hy with rfl | h'
     · exact ⟨Nat.dvd_of_mod_eq_zero h.1.2, h.1.1⟩
     · exact ⟨(hh y h').1, lt_trans (hh y h').2 h.1.1⟩
 
@@ -123,8 +126,8 @@ private lemma pay {l : List ℕ} {a n t : ℕ} (h : ordered a a l = true)
   obtain ⟨s, hs, he⟩ := hr
   refine ⟨s, ?_, he⟩
   intro x hx
-  obtain ⟨hd, hlt⟩ := (ofOrdered h).2 x (List.mem_toFinset.mp (hs hx))
-  exact Nat.mem_properDivisors.mpr ⟨dvd_trans hd ha, lt_of_lt_of_le hlt (Nat.le_of_dvd hn ha)⟩
+  obtain ⟨hd, hlt⟩ := (ofOrdered h).2 x (List.mem_toFinset.1 (hs hx))
+  exact Nat.mem_properDivisors.2 ⟨dvd_trans hd ha, lt_of_lt_of_le hlt (le_of_dvd hn ha)⟩
 
 private lemma ofCentral {l : List ℕ} {t : ℕ} (hn : l.Nodup) (h : central l l.sum = true)
     (hl : 1100 ≤ t) (hu : t + 1100 ≤ l.sum) : Reach l t := by
@@ -145,16 +148,16 @@ private lemma ofSpans {l : List ℕ} (hn : l.Nodup) (h : spans l l.sum = true)
     rw [spans] at h
     split at h
     · exact ofCentral hn h hl hu
-    · rw [Bool.and_eq_true, Nat.ble_eq, List.sum_cons, Nat.add_sub_cancel_left] at h
+    · rw [and_eq_true, ble_eq, List.sum_cons, Nat.add_sub_cancel_left] at h
       rw [List.sum_cons] at hu
-      obtain ⟨hx, hxs⟩ := List.nodup_cons.mp hn
+      obtain ⟨hx, hxs⟩ := nodup_cons.1 hn
       by_cases hz : t + 1100 ≤ xs.sum
       · exact skip (ih hxs h.2 t hl hz)
       · exact addHead hx (ih hxs h.2 (t-x) (by omega) (by omega)) (by omega)
 
 private lemma ofCheckCore {p u v : ℕ} (h : checkCore p u v = true) :
     Full (315 * 353 ^ u * p ^ v) := by
-  simp only [checkCore, Bool.and_eq_true, Nat.ble_eq] at h
+  simp only [checkCore, and_eq_true, ble_eq] at h
   intro t hl hu
   exact pay h.1.1 (dvd_refl _) (by omega)
     (ofSpans (ofOrdered h.1.1).1 h.2 t hl (by omega))
@@ -172,44 +175,31 @@ private lemma inside {p : ℕ} (hp : p.Prime) (hl : 355 ≤ p) (hu : p < 601) :
 
 /- The small certificates are separated to bound peak memory in kernel reduction. -/
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-private def band0 : PLift ([359, 367, 373, 379].all checkP = true) := ⟨by decide +kernel⟩
+private def ckp1 (ν0 ν1 ν2 ν3 : _) (h : [ν0, ν1, ν2, ν3].all checkP = true := by decide +kernel) :
+    PLift ([ν0, ν1, ν2, ν3].all checkP = true) := ⟨h⟩
 
 set_option maxHeartbeats 0 in
+section
 set_option maxRecDepth 100000 in
-private def band1 : PLift ([383, 389, 397, 401].all checkP = true) := ⟨by decide +kernel⟩
+section
+private def band0 := ckp1 359 367 373 379
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-private def band2 : PLift ([409, 419, 421, 431].all checkP = true) := ⟨by decide +kernel⟩
+private def band1 := ckp1 383 389 397 401
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-private def band3 : PLift ([433, 439, 443, 449].all checkP = true) := ⟨by decide +kernel⟩
+private def band2 := ckp1 409 419 421 431
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-private def band4 : PLift ([457, 461, 463, 467].all checkP = true) := ⟨by decide +kernel⟩
+private def band3 := ckp1 433 439 443 449
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-private def band5 : PLift ([479, 487, 491, 499].all checkP = true) := ⟨by decide +kernel⟩
+private def band4 := ckp1 457 461 463 467
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-private def band6 : PLift ([503, 509, 521, 523].all checkP = true) := ⟨by decide +kernel⟩
+private def band5 := ckp1 479 487 491 499
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-private def band7 : PLift ([541, 547, 557, 563].all checkP = true) := ⟨by decide +kernel⟩
+private def band6 := ckp1 503 509 521 523
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-private def band8 : PLift ([569, 571, 577, 587].all checkP = true) := ⟨by decide +kernel⟩
+private def band7 := ckp1 541 547 557 563
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
+private def band8 := ckp1 569 571 577 587
+
 private def band9 : PLift ([593, 599].all checkP = true) := ⟨by decide +kernel⟩
 
 private lemma tested (p : ℕ) (hp : p ∈ primeList) : checkP p = true := by
@@ -225,13 +215,13 @@ private lemma tested (p : ℕ) (hp : p ∈ primeList) : checkP p = true := by
             [569, 571, 577, 587] ++
             [593, 599]).all checkP = true
     simp only [List.all_append, band0.down, band1.down, band2.down, band3.down, band4.down, band5.down, band6.down, band7.down, band8.down, band9.down, Bool.true_and]
-  exact List.all_eq_true.mp h p hp
+  exact all_eq_true.mp h p hp
 
 private lemma coreFull {p u v : ℕ} (hp : p ∈ primeList)
     (hu : 1 ≤ u) (hv : 1 ≤ v) (hs : u + v ≤ 4) : Full (315 * 353 ^ u * p ^ v) := by
   apply ofCheckCore
   have h := tested p hp
-  simp only [checkP, Bool.and_eq_true] at h
+  simp only [checkP, and_eq_true] at h
   have cases : (u = 1 ∧ v = 1) ∨ (u = 1 ∧ v = 2) ∨ (u = 1 ∧ v = 3) ∨
       (u = 2 ∧ v = 1) ∨ (u = 2 ∧ v = 2) ∨ (u = 3 ∧ v = 1) := by omega
   rcases cases with (⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩) <;>
@@ -243,7 +233,7 @@ private def sigmaPE (p : ℕ) : ℕ → ℕ
   | e + 1 => sigmaPE p e + p ^ (e + 1)
 
 private lemma sigmaPE_eq_sum (p e : ℕ) :
-    sigmaPE p e = ∑ i ∈ Finset.range (e + 1), p ^ i := by
+    sigmaPE p e = ∑ i ∈ range (e + 1), p ^ i := by
   induction e with
   | zero => simp [sigmaPE]
   | succ e ih => rw [sigmaPE, Finset.sum_range_succ, ih]
@@ -254,10 +244,10 @@ private lemma sum_divisors_prime_pow_eq_sigmaPE {p : ℕ} (hp : p.Prime) (e : �
 
 private lemma sum_divisors_mul_coprime {a b : ℕ} (h : Nat.Coprime a b) :
     ∑ d ∈ (a * b).divisors, d = (∑ d ∈ a.divisors, d) * (∑ d ∈ b.divisors, d) := by
-  have h1 : (ArithmeticFunction.sigma 1) (a * b) =
-      (ArithmeticFunction.sigma 1) a * (ArithmeticFunction.sigma 1) b :=
+  have h1 : (sigma 1) (a * b) =
+      (sigma 1) a * (sigma 1) b :=
     ArithmeticFunction.isMultiplicative_sigma.map_mul_of_coprime h
-  simpa [ArithmeticFunction.sigma_apply] using h1
+  simpa [sigma_apply] using h1
 
 private lemma pseudoperfect_of_complement {n : ℕ} (hn : 0 < n)
     (hAb : 2 * n < ∑ d ∈ n.divisors, d)
@@ -265,7 +255,7 @@ private lemma pseudoperfect_of_complement {n : ℕ} (hn : 0 < n)
     (hsum : ∑ d ∈ T, d = (∑ d ∈ n.divisors, d) - 2 * n) :
     n.Pseudoperfect := by
   have hsplit : ∑ d ∈ n.divisors, d = (∑ d ∈ n.properDivisors, d) + n := by
-    rw [← Nat.insert_self_properDivisors hn.ne', Finset.sum_insert Nat.self_notMem_properDivisors]; omega
+    rw [← Nat.insert_self_properDivisors hn.ne', sum_insert Nat.self_notMem_properDivisors]; omega
   refine ⟨hn, n.properDivisors \ T, Finset.sdiff_subset, ?_⟩
   have hsdiff := Finset.sum_sdiff (f := fun d : ℕ => d) hT
   omega
@@ -275,33 +265,33 @@ private lemma combine {A q B : ℕ} (hA : 0 < A) (hq : q.Prime) (hqA : ¬ q ∣ 
     ∃ T ⊆ (q * B).properDivisors, ∑ d ∈ T, d = ∑ d ∈ U, d + q * ∑ d ∈ V, d := by
   refine ⟨U ∪ V.image (fun v => q * v), ?_, ?_⟩
   · intro x hx
-    rcases Finset.mem_union.mp hx with hx | hx
-    · have hxA := Nat.mem_divisors.mp (hU hx)
-      have h1 := Nat.le_of_dvd hA hxA.1
-      have h2 := Nat.le_of_dvd hB hAB
+    rcases Finset.mem_union.1 hx with hx | hx
+    · have hxA := Nat.mem_divisors.1 (hU hx)
+      have h1 := le_of_dvd hA hxA.1
+      have h2 := le_of_dvd hB hAB
       have h3 := hq.two_le
       rw [Nat.mem_properDivisors]
       refine ⟨dvd_trans hxA.1 (dvd_trans hAB (dvd_mul_left B q)), ?_⟩
       nlinarith
-    · obtain ⟨v, hv, rfl⟩ := Finset.mem_image.mp hx
-      have hv' := Nat.mem_properDivisors.mp (hV hv)
+    · obtain ⟨v, hv, rfl⟩ := mem_image.1 hx
+      have hv' := Nat.mem_properDivisors.1 (hV hv)
       rw [Nat.mem_properDivisors]
       exact ⟨Nat.mul_dvd_mul_left q hv'.1, Nat.mul_lt_mul_of_pos_left hv'.2 hq.pos⟩
   · have hdisj : Disjoint U (V.image (fun v => q * v)) := by
       rw [Finset.disjoint_left]
       intro x hxU hxV
-      obtain ⟨v, _, rfl⟩ := Finset.mem_image.mp hxV
-      exact hqA (dvd_trans (dvd_mul_right q v) (Nat.mem_divisors.mp (hU hxU)).1)
+      obtain ⟨v, _, rfl⟩ := mem_image.1 hxV
+      exact hqA (dvd_trans (dvd_mul_right q v) (Nat.mem_divisors.1 (hU hxU)).1)
     rw [Finset.sum_union hdisj, Finset.sum_image
       (fun a _ b _ h => Nat.eq_of_mul_eq_mul_left hq.pos h), Finset.mul_sum]
 
 private lemma sig_mul_pow {A q : ℕ} (hq : q.Prime) (hqA : ¬ q ∣ A) (j : ℕ) :
     ∑ d ∈ (A * q ^ j).divisors, d = (∑ d ∈ A.divisors, d) * sigmaPE q j := by
   rw [sum_divisors_mul_coprime
-    (Nat.Coprime.pow_right _ ((Nat.Prime.coprime_iff_not_dvd hq).mpr hqA).symm),
+    (Nat.Coprime.pow_right _ ((Nat.Prime.coprime_iff_not_dvd hq).2 hqA).symm),
     sum_divisors_prime_pow_eq_sigmaPE hq]
 private lemma ndvd_mul2 {q a b : ℕ} (hq : q.Prime) (h1 : ¬ q ∣ a) (h2 : ¬ q ∣ b) : ¬ q ∣ a * b :=
-  fun h => ((Nat.Prime.dvd_mul hq).mp h).elim h1 h2
+  fun h => ((Nat.Prime.dvd_mul hq).1 h).elim h1 h2
 
 private lemma ndvd_pow {q p e : ℕ} (hq : q.Prime) (hp : p.Prime) (hne : q ≠ p) : ¬ q ∣ p ^ e :=
   fun h => hne ((Nat.prime_dvd_prime_iff_eq hq hp).mp (hq.dvd_of_dvd_pow h))
@@ -327,7 +317,7 @@ private lemma extend {a q : ℕ} (ha : 0 < a) (hp : q.Prime) (hna : ¬ q ∣ a)
       · have hdm := Nat.div_add_mod (t-1100) q
         have hm := Nat.mod_lt (t-1100) hq
         refine ⟨1100 + (t-1100)%q, (t-1100)/q, by omega, by omega, by omega, Or.inr ?_⟩
-        exact (Nat.le_div_iff_mul_le hq).mpr (by omega)
+        exact (Nat.le_div_iff_mul_le hq).2 (by omega)
     have hyl : 10*y ≤ 9 * (a * q^j) := by
       apply Nat.le_of_mul_le_mul_left _ hq
       rw [show q * (10*y) = 10 * (q*y) by ring,
@@ -336,7 +326,7 @@ private lemma extend {a q : ℕ} (ha : 0 < a) (hp : q.Prime) (hna : ¬ q ∣ a)
     obtain ⟨u,hu,hs⟩ := base x hx hx'
     have hpay : Paid (a * q^j) y := by
       rcases hy with rfl | hh
-      · exact ⟨∅, Finset.empty_subset _, by simp⟩
+      · exact ⟨∅, empty_subset _, by simp⟩
       · exact ih y hh hyl
     obtain ⟨v,hv,hs'⟩ := hpay
     obtain ⟨s,hsub,heq⟩ := combine ha hp hna (dvd_mul_right a (q^j)) hB
@@ -472,8 +462,6 @@ private def quick (p : ℕ) : Bool :=
   ordered b b (tiny p) && (List.range 92).all fun j =>
     (mask (tiny p)).testBit (12*j+6) || leftOver p (12*j+6)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private def smallOKData : PLift (primeList.all quick = true) := ⟨by decide +kernel⟩
 
 private theorem smallOK : primeList.all quick = true := smallOKData.down
@@ -482,38 +470,36 @@ private lemma tinyCases {p t n : ℕ} (hp : p ∈ primeList)
     (hd : 315 * 353 * p ∣ n) (hn : 0 < n) (h : t < 1100) (hr : t % 12 = 6) :
     Paid n t ∨ (p = 359 ∧ (t = 666 ∨ t = 1026)) ∨
       (p = 373 ∧ t = 1038) ∨ (p = 383 ∧ t = 1050) := by
-  have chk := List.all_eq_true.mp smallOK p hp
-  simp only [quick, Bool.and_eq_true, List.all_eq_true] at chk
-  have k := chk.2 (t/12) (List.mem_range.mpr (by omega))
-  rw [show 12*(t/12)+6 = t by omega, Bool.or_eq_true] at k
+  have chk := all_eq_true.mp smallOK p hp
+  simp only [quick, and_eq_true, all_eq_true] at chk
+  have k := chk.2 (t/12) (List.mem_range.2 (by omega))
+  rw [show 12*(t/12)+6 = t by omega, or_eq_true] at k
   rcases k with k | k
   · exact Or.inl (pay chk.1 hd hn (ofMask (ofOrdered chk.1).1 t k))
-  · right; simpa only [leftOver, Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq, or_assoc] using k
+  · right; simpa only [leftOver, or_eq_true, and_eq_true, beq_iff_eq, or_assoc] using k
 
 private def repair (p q t : ℕ) : Bool :=
   let b := 315 * 353 * p * q
   let l := [1059,q,p,353] ++ ds
   ordered b b l && (mask l).testBit t
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private def repair373Data : PLift (∀ i : Fin 743, 375 ≤ i.val → i.val.Prime → i.val ≠ 727 →
     repair 373 i.val 1038 = true) := ⟨by decide +kernel⟩
 
 private theorem repair373 : ∀ i : Fin 743, 375 ≤ i.val → i.val.Prime → i.val ≠ 727 →
     repair 373 i.val 1038 = true := repair373Data.down
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 private def repair383Data : PLift (∀ i : Fin 729, 385 ≤ i.val → i.val.Prime →
     repair 383 i.val 1050 = true) := ⟨by decide +kernel⟩
+end
+end
 
 private theorem repair383 : ∀ i : Fin 729, 385 ≤ i.val → i.val.Prime →
     repair 383 i.val 1050 = true := repair383Data.down
 
 private lemma ofRepair {p q t n : ℕ} (hd : 315 * 353 * p * q ∣ n) (hn : 0 < n)
     (h : repair p q t = true) : Paid n t := by
-  simp only [repair, Bool.and_eq_true] at h
+  simp only [repair, and_eq_true] at h
   exact pay h.1 hd hn (ofMask (ofOrdered h.1).1 t h.2)
 
 
@@ -577,7 +563,7 @@ private lemma lowPay {n w p q : ℕ} (hn : 0 < n) (hd : 315 * 353 * p * q ∣ n)
 
 
 private lemma bigPrime {p : ℕ} (hp : 315 < p) : ¬ p ∣ 315 :=
-  fun h => (Nat.not_lt_of_ge (Nat.le_of_dvd (by decide : 0 < 315) h)) hp
+  fun h => (Nat.not_lt_of_ge (le_of_dvd (by decide : 0 < 315) h)) hp
 
 private lemma sig315 : ∑ d ∈ (315 : ℕ).divisors, d = 624 := by decide
 
@@ -612,7 +598,7 @@ theorem notWeird {p q r s u v i j k : ℕ}
   have hn : 0 < n := by unfold n value; positivity
   have hab : 2*n < w := by
     have ha : n < ∑ d ∈ n.properDivisors, d := hw.1
-    rw [← hsig, ← Nat.insert_self_properDivisors hn.ne', Finset.sum_insert
+    rw [← hsig, ← Nat.insert_self_properDivisors hn.ne', sum_insert
       Nat.self_notMem_properDivisors]
     omega
   obtain ⟨hex, h7, cq, cr, cs⟩ := sizes hp hq hr hs hu hv hi hj hk bound

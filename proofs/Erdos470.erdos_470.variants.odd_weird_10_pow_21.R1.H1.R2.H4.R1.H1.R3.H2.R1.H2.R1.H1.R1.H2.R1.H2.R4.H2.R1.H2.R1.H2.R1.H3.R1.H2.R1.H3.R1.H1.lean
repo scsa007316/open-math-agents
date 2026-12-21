@@ -1,8 +1,11 @@
 import OMAReductions.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_H1_R2_H4_R1_H1_R3_H2_R1_H2_R1_H1_R1_H2_R1_H2_R4_H2_R1_H2_R1_H2_R1_H3_R1_H2_R1_H3_R1
 import Mathlib
+set_option maxHeartbeats 5000000 in
+section
+set_option maxRecDepth 10000 in
+section
 
 -- Step Erdos470.erdos_470.variants.odd_weird_10_pow_21.R1.H1.R2.H4.R1.H1.R3.H2.R1.H2.R1.H1.R1.H2.R1.H2.R4.H2.R1.H2.R1.H2.R1.H3.R1.H2.R1.H3.R1.H1: hypothesis H1 of reduction Erdos470.erdos_470.variants.odd_weird_10_pow_21.R1.H1.R2.H4.R1.H1.R3.H2.R1.H2.R1.H1.R1.H2.R1.H2.R4.H2.R1.H2.R1.H2.R1.H3.R1.H2.R1.H3.R1
--- Credit: @minimumnz
 
 /-!
 # All primitive candidates with first seven primes 3, 5, 13, 19, 23, 31, 43
@@ -80,8 +83,6 @@ def big : List ℕ := [37863865, 22718319, 8737815, 7572773, 5978505, 4938765, 3
 
 def Covers (n H : ℕ) := ∀ e : ℕ, 31 ≤ e → e ≤ H → Rep n.properDivisors e
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 2000000 in
 lemma initial : Covers 113591595 113490614 := by
   intro e h k
   obtain ⟨t,s,r⟩ := grow_ok big 113490614 (by decide +kernel) (by decide +kernel) e h k
@@ -118,7 +119,7 @@ lemma combine {n p e f : ℕ} (hp : p.Prime) (co : n.Coprime p)
     exact fun _ _ _ _ h => Nat.eq_of_mul_eq_mul_left hp.pos h
 
 lemma lift_cover {n H p : ℕ} (hp : p.Prime) (co : n.Coprime p)
-    (bound : 31*p+31 ≤ H) (h : Covers n H) : Covers (n*p) (H*p) := by
+    (h : Covers n H) (bound : 31*p+31 ≤ H := by omega) : Covers (n*p) (H*p) := by
   intro e he hE
   by_cases k : e ≤ H
   · simpa using combine hp co (h e he k)
@@ -137,7 +138,7 @@ lemma lift_cover {n H p : ℕ} (hp : p.Prime) (co : n.Coprime p)
 
 def total (n : ℕ) := ∑ x ∈ n.divisors, x
 
-lemma more {n p : ℕ} (hp : p.Prime) (co : n.Coprime p) :
+lemma more {n p : ℕ} (hp : p.Prime) (co : n.Coprime p := by decide) :
     total (n*p) = total n * (p+1) := by
   unfold total
   rw [← sigma_one_apply, isMultiplicative_sigma.map_mul_of_coprime co, sigma_one_apply,
@@ -245,13 +246,13 @@ lemma gap {a b c : ℕ} (test : CheckAll) (pa : a.Prime) (pb : b.Prime)
 
 lemma base_total : total 113591595 = 227082240 := by
   rw [show 113591595 = 1*3*5*13*19*23*31*43 by decide]
-  rw [more (p:=43) (by decide) (by decide), more (p:=31) (by decide) (by decide),
-    more (p:=23) (by decide) (by decide), more (p:=19) (by decide) (by decide),
-    more (p:=13) (by decide) (by decide), more (p:=5) (by decide) (by decide),
-    more (p:=3) (by decide) (by decide)]
+  rw [more (p:=43) (by decide), more (p:=31) (by decide),
+    more (p:=23) (by decide), more (p:=19) (by decide),
+    more (p:=13) (by decide), more (p:=5) (by decide),
+    more (p:=3) (by decide)]
   simp [total]
 
-lemma cop {p : ℕ} (h : p.Prime) (l : 45 ≤ p) : Coprime 113591595 p := by
+lemma cop {p : ℕ} (h : p.Prime) (l : 45 ≤ p := by omega) : Coprime 113591595 p := by
   apply Coprime.symm
   rw [h.coprime_iff_not_dvd, show 113591595 = 3*5*13*19*23*31*43 by decide]
   simp only [h.dvd_mul, not_or]
@@ -270,17 +271,17 @@ lemma close_three {a b c : ℕ} (test : CheckAll) (pa : a.Prime) (pb : b.Prime) 
     ¬ (113591595*a*b*c).Weird := by
   have hb := ha.trans ab.le
   have hc := hb.trans bc.le
-  have ca := cop pa (by omega)
-  have cb := (cop pb (by omega)).mul_left ((coprime_primes pa pb).mpr ab.ne)
-  have cc := ((cop pc (by omega)).mul_left ((coprime_primes pa pc).mpr (ab.trans bc).ne)).mul_left
+  have ca := cop pa
+  have cb := (cop pb).mul_left ((coprime_primes pa pb).mpr ab.ne)
+  have cc := ((cop pc).mul_left ((coprime_primes pa pc).mpr (ab.trans bc).ne)).mul_left
     ((coprime_primes pb pc).mpr bc.ne)
   have cu : c ≤ 2000000 := by
     have := Nat.mul_le_mul_right c (Nat.mul_le_mul (Nat.mul_le_mul_left 113591595 ha) hb)
     omega
-  have st := lift_cover pa ca (by omega) initial
-  have st' := lift_cover pb cb (by omega) st
+  have st := lift_cover pa ca initial
+  have st' := lift_cover pb cb st
   have big : 2250*2250 ≤ a*b := Nat.mul_le_mul ha hb
-  have last := lift_cover pc cc (by rw [Nat.mul_assoc];omega) st'
+  have last := lift_cover pc cc st' (by rw [Nat.mul_assoc];omega)
   have sig : total (113591595*a*b*c) = 227082240*(a+1)*(b+1)*(c+1) := by
     rw [more pc cc,more pb cb,more pa ca,base_total]
   intro w
@@ -427,112 +428,58 @@ end OddCover
 
 namespace OddCover
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 5000000 in
 lemma block0 : chunk 0 = true := by decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 5000000 in
 lemma block1 : chunk 1 = true := by decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 5000000 in
 lemma block2 : chunk 2 = true := by decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 5000000 in
 lemma block3 : chunk 3 = true := by decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 5000000 in
 lemma block4 : chunk 4 = true := by decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 5000000 in
 lemma block5 : chunk 5 = true := by decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 5000000 in
 lemma block6 : chunk 6 = true := by decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 5000000 in
 lemma block7 : chunk 7 = true := by decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 5000000 in
 lemma block8 : chunk 8 = true := by decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 5000000 in
 lemma block9 : chunk 9 = true := by decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 5000000 in
 lemma block10 : chunk 10 = true := by decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 5000000 in
 lemma block11 : chunk 11 = true := by decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 5000000 in
 lemma block12 : chunk 12 = true := by decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 5000000 in
 lemma block13 : chunk 13 = true := by decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 5000000 in
 lemma block14 : chunk 14 = true := by decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 5000000 in
 lemma block15 : chunk 15 = true := by decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 5000000 in
 lemma block16 : chunk 16 = true := by decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 5000000 in
 lemma block17 : chunk 17 = true := by decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 5000000 in
 lemma block18 : chunk 18 = true := by decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 5000000 in
 lemma block19 : chunk 19 = true := by decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 5000000 in
 lemma block20 : chunk 20 = true := by decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 5000000 in
 lemma block21 : chunk 21 = true := by decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 5000000 in
 lemma block22 : chunk 22 = true := by decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 5000000 in
 lemma block23 : chunk 23 = true := by decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 5000000 in
 lemma block24 : chunk 24 = true := by decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 5000000 in
 lemma block25 : chunk 25 = true := by decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 5000000 in
 lemma block26 : chunk 26 = true := by decide +kernel
 
 lemma checked : CheckAll := by
