@@ -1,7 +1,10 @@
 import OMAStatements.S_oeis_a354255
+set_option maxHeartbeats 40000000 in
+section
+set_option maxRecDepth 100000 in
+section
 
 -- Problem: oeis-a354255
--- Credit: @FahadSirafy
 
 /-!
 # Even indices of the Two-Up sequence
@@ -117,21 +120,6 @@ lemma first : A090252 1 = 1 := by
   apply (chosen 0).unique
   exact ⟨⟨by decide, by intros; omega, by intros; omega⟩, fun _ hm => hm.1⟩
 
-lemma second : A090252 2 = 2 := by
-  apply (chosen 1).unique
-  refine ⟨⟨by decide, ?_, ?_⟩, ?_⟩
-  · intro i hi hin
-    rw [show i = 1 by omega, first]
-    decide
-  · intro i hi hin _
-    rw [show i = 1 by omega, first]
-    exact Nat.coprime_one_right _
-  · intro m hm
-    obtain ⟨hp, h, _⟩ := hm
-    have hne := h 1 (by decide) (by decide)
-    rw [first] at hne
-    omega
-
 end TwoUp
 end
 
@@ -139,7 +127,7 @@ section
 open OMA.S_oeis_a354255 (terms)
 namespace TwoUp
 
-lemma posTerm {n : ℕ} (hn : 0 < n) : 0 < A090252 n := by
+lemma posTerm {n : ℕ} (hn : 0 < n := by omega) : 0 < A090252 n := by
   obtain ⟨k,rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn.ne'
   exact (chosen k).1.1
 
@@ -246,7 +234,7 @@ theorem delayWitness {i r : ℕ} (hi : 0 < i) (he : 2 ∣ A090252 i) (hr : 0 < r
     (not_le_of_gt (lt_of_lt_of_le lt bound)) (primeIndex (by omega) hp)
   have p := Nat.minFac_prime ne
   have dv := Nat.minFac_dvd (A090252 (2*i+1))
-  refine ⟨_,p,fun e => bad (by rw [e] at dv; exact dv),lt_of_le_of_lt (Nat.minFac_sq_le_self (posTerm (by omega)) np) lt,dv,?_⟩
+  refine ⟨_,p,fun e => bad (by rw [e] at dv; exact dv),lt_of_le_of_lt (Nat.minFac_sq_le_self (posTerm) np) lt,dv,?_⟩
   intro j hj hj' d
   exact Nat.not_coprime_of_dvd_of_dvd p.one_lt dv d
     ((chosen (2*i)).1.2.2 j (by omega) hj' (by omega))
@@ -327,24 +315,6 @@ lemma rec_all_lt {j m : ℕ} (t : ∀ i : ℕ, 0 < i → i ≤ j → Thin i)
     · exact (ih tt hx ht i hi (by omega)).trans hxm
     · exact (ih tt (rec_back hy) ht i hi (by omega)).trans hym
 
-lemma record {j m : ℕ} (t : ∀ i : ℕ, 0 < i → i ≤ j → Thin i)
-    (h : OK (2*j) m) (h' : Nat.Coprime m (A090252 j)) : 2*j < m := by
-  have hc : (Finset.Icc 1 (2*j)).card ≤ (Finset.Ico 1 m).card := by
-    apply Finset.card_le_card_of_injOn A090252
-    · intro i hi
-      obtain ⟨hpos, hi'⟩ := Finset.mem_Icc.mp hi
-      exact Finset.mem_Ico.mpr ⟨posTerm hpos, rec_all_lt t h h' i hpos hi'⟩
-    · intro i hi k hk he
-      obtain ⟨hi, _⟩ := Finset.mem_Icc.mp hi
-      obtain ⟨hk, _⟩ := Finset.mem_Icc.mp hk
-      rcases lt_trichotomy i k with hlt | heq | hlt
-      · exact (different hi hlt he).elim
-      · exact heq
-      · exact (different hk hlt he.symm).elim
-  rw [Nat.card_Icc, Nat.card_Ico] at hc
-  have := h.1
-  omega
-
 end TwoUp
 end
 
@@ -358,7 +328,7 @@ def Few (n : ℕ) : Prop := (A090252 n).primeFactors.card ≤ 2
 def Free (j p : ℕ) : Prop :=
   ∀ i : ℕ, j ≤ i → i ≤ 2*j → ¬p ∣ A090252 i
 
-lemma leV {j i : ℕ} (hi : 0 < i) (h : i ≤ 2*j) : A090252 i ≤ V j :=
+lemma leV {j i : ℕ} (hi : 0 < i) (h : i ≤ 2*j := by omega) : A090252 i ≤ V j :=
   Finset.le_sup (f := A090252) (Finset.mem_Icc.mpr ⟨hi,h⟩)
 
 end TwoUp
@@ -417,7 +387,7 @@ lemma primeBefore {n p : ℕ} (hn : 0 < n) (hp : p.Prime) (hlt : p ≤ A090252 n
     exact no r hr (by omega) eq
   exact no _ hn le_rfl (le_antisymm ((chosen k).2 ok) hlt)
 
-lemma vCount {j : ℕ} (hj : 2 ≤ j) :
+lemma vCount {j : ℕ} (hj : 2 ≤ j := by omega) :
     j+1 ≤ Nat.primeCounting (V j) ∧ Nat.primeCounting (V j) ≤ 2*j := by
   rw [← Nat.primesLE_card_eq_primeCounting]
   have pf (i : ℕ) (hi : j ≤ i) : (A090252 i).minFac.Prime :=
@@ -427,7 +397,7 @@ lemma vCount {j : ℕ} (hj : 2 ≤ j) :
       apply Finset.card_le_card_of_injOn (fun i => (A090252 i).minFac)
       · intro i h
         obtain ⟨hl,hu⟩ := Finset.mem_Icc.mp h
-        exact Nat.mem_primesLE.mpr ⟨(Nat.minFac_le (posTerm (by omega))).trans (leV (by omega) hu),pf i hl⟩
+        exact Nat.mem_primesLE.mpr ⟨(Nat.minFac_le (posTerm)).trans (leV (by omega) hu),pf i hl⟩
       · intro i hi k hk e
         obtain ⟨hi,hi'⟩ := Finset.mem_Icc.mp hi
         obtain ⟨hk,hk'⟩ := Finset.mem_Icc.mp hk
@@ -573,7 +543,7 @@ lemma log_aux {y : ℝ} (hy : 512 ≤ y) : 6 < log y ∧ 80 * log y < y ∧ 13 *
   rw [mul_pow, Real.sq_sqrt (by positivity)] at h4
   exact ⟨lo, by linarith, by linarith⟩
 
-lemma pi_upper (x : ℕ) (hx : 512 ≤ x) : (Nat.primeCounting x : ℝ)*Real.log x < 1.8*x := by
+lemma pi_upper (x : ℕ) (hx : 512 ≤ x := by omega) : (Nat.primeCounting x : ℝ)*Real.log x < 1.8*x := by
   have hx' : (512:ℝ) ≤ x := by exact_mod_cast hx
   have h : (2:ℝ) ≤ x := by linarith
   have hθ := Chebyshev.theta_eq_primeCounting_mul_log_sub_integral h
@@ -730,7 +700,7 @@ lemma count7lower (v : ℕ) (hv : 25600 ≤ v) :
 
 lemma smallV {v j : ℕ} (hv : 25600 ≤ v) (hl : j+1 ≤ Nat.primeCounting v) :
     16 * (j+1) ≤ 6*v := by
-  have hu := pi_upper v (by omega)
+  have hu := pi_upper v
   have h0 : (25600:ℝ) ≤ v := by exact_mod_cast hv
   have he := Real.log_le_log (by norm_num : (0:ℝ) < 2^14) (show (2:ℝ)^14 ≤ v by linarith)
   rw [Real.log_pow] at he
@@ -743,7 +713,7 @@ lemma smallV {v j : ℕ} (hv : 25600 ≤ v) (hl : j+1 ≤ Nat.primeCounting v) :
 
 lemma largeV {v j : ℕ} (hv : 4194304 ≤ v) (hl : j+1 ≤ Nat.primeCounting v) :
     49 * (j+1) ≤ 6*v := by
-  have hu := pi_upper v (by omega)
+  have hu := pi_upper v
   have h0 : (4194304:ℝ) ≤ v := by exact_mod_cast hv
   have he := Real.log_le_log (by norm_num : (0:ℝ) < 2^22) (show (2:ℝ)^22 ≤ v by linarith)
   rw [Real.log_pow] at he
@@ -758,8 +728,8 @@ lemma boundsFromStarts (mid : ∀ x : ℕ, 160 ≤ x → x < 2048 →
     2*Nat.primeCounting x + Nat.log 2 ((x+1)^2) + 2 < Nat.primeCounting (16*x/5))
     (st : Starts) : Bounds := by
   intro j hj
-  obtain ⟨hl,hu⟩ := vCount (j := j) (by omega)
-  have hv : 25600 ≤ V j := st.2.2.1.trans (leV (by decide) (by omega))
+  obtain ⟨hl,hu⟩ := vCount (j := j)
+  have hv : 25600 ≤ V j := st.2.2.1.trans (leV (by decide))
   have hx : 160 ≤ X j := Nat.le_sqrt.mpr hv
   have h0 := smallV hv hl
   have hh : V j < (X j+1)^2 := by
@@ -968,9 +938,9 @@ section
 namespace TwoUp
 open PiSieve
 
-lemma midInterval (x lo hi z : ℕ) (hl : lo ≤ x) (hh : x ≤ hi) (hc : hi < 2048)
+lemma midInterval (x lo hi z : ℕ) (hh : x ≤ hi) (hl : lo ≤ x := by omega) (hc : hi < 2048 := by decide)
     (test : (hi+1)^2 < 2^(z+1) ∧
-      2 * piCheck 13 6553 80 hi + z + 2 < piCheck 13 6553 80 (16*lo/5)) :
+      2 * piCheck 13 6553 80 hi + z + 2 < piCheck 13 6553 80 (16*lo/5) := by decide +kernel) :
     2*Nat.primeCounting x + Nat.log 2 ((x+1)^2) + 2 < Nat.primeCounting (16*x/5) := by
   obtain ⟨powt,ct⟩ := test
   have eq : ∀ y ≤ 6553, piCheck 13 6553 80 y = Nat.primeCounting y :=
@@ -985,31 +955,31 @@ lemma midInterval (x lo hi z : ℕ) (hl : lo ≤ x) (hh : x ≤ hi) (hc : hi < 2
 lemma midCount (x : ℕ) (hx : 160 ≤ x) (hx' : x < 2048) :
     2*Nat.primeCounting x + Nat.log 2 ((x+1)^2) + 2 < Nat.primeCounting (16*x/5) := by
   by_cases h178 : x ≤ 178
-  · exact midInterval x 160 178 14 (by omega) h178 (by decide) (by decide +kernel)
+  · exact midInterval x 160 178 14 h178
   by_cases h192 : x ≤ 192
-  · exact midInterval x 179 192 15 (by omega) h192 (by decide) (by decide +kernel)
+  · exact midInterval x 179 192 15 h192
   by_cases h222 : x ≤ 222
-  · exact midInterval x 193 222 15 (by omega) h222 (by decide) (by decide +kernel)
+  · exact midInterval x 193 222 15 h222
   by_cases h256 : x ≤ 256
-  · exact midInterval x 223 256 16 (by omega) h256 (by decide) (by decide +kernel)
+  · exact midInterval x 223 256 16 h256
   by_cases h292 : x ≤ 292
-  · exact midInterval x 257 292 16 (by omega) h292 (by decide) (by decide +kernel)
+  · exact midInterval x 257 292 16 h292
   by_cases h352 : x ≤ 352
-  · exact midInterval x 293 352 16 (by omega) h352 (by decide) (by decide +kernel)
+  · exact midInterval x 293 352 16 h352
   by_cases h438 : x ≤ 438
-  · exact midInterval x 353 438 17 (by omega) h438 (by decide) (by decide +kernel)
+  · exact midInterval x 353 438 17 h438
   by_cases h546 : x ≤ 546
-  · exact midInterval x 439 546 18 (by omega) h546 (by decide) (by decide +kernel)
+  · exact midInterval x 439 546 18 h546
   by_cases h700 : x ≤ 700
-  · exact midInterval x 547 700 18 (by omega) h700 (by decide) (by decide +kernel)
+  · exact midInterval x 547 700 18 h700
   by_cases h918 : x ≤ 918
-  · exact midInterval x 701 918 19 (by omega) h918 (by decide) (by decide +kernel)
+  · exact midInterval x 701 918 19 h918
   by_cases h1228 : x ≤ 1228
-  · exact midInterval x 919 1228 20 (by omega) h1228 (by decide) (by decide +kernel)
+  · exact midInterval x 919 1228 20 h1228
   by_cases h1666 : x ≤ 1666
-  · exact midInterval x 1229 1666 21 (by omega) h1666 (by decide) (by decide +kernel)
+  · exact midInterval x 1229 1666 21 h1666
   by_cases h2047 : x ≤ 2047
-  · exact midInterval x 1667 2047 22 (by omega) h2047 (by decide) (by decide +kernel)
+  · exact midInterval x 1667 2047 22 h2047
   omega
 end TwoUp
 end
@@ -1113,7 +1083,7 @@ lemma partners (b : Bounds) : Partners := by
     apply h₃
     unfold extra
     rw [if_pos eq]
-    exact Nat.mem_primeFactors.mpr ⟨hprime,hd,(posTerm (by omega)).ne'⟩
+    exact Nat.mem_primeFactors.mpr ⟨hprime,hd,(posTerm).ne'⟩
   · intro i hi hin heq
     apply h₂
     exact Finset.mem_image.mpr ⟨i, Finset.mem_filter.mpr
@@ -1813,8 +1783,6 @@ lemma bLoop_sound {s n m : ℕ} (hm : bValid s n m)
     intro i hi hu
     exact ih valid hf' prev' ht.2 i hi (by omega)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 40000000 in
 lemma b_certified : bLoop bseed 0 0 3071 = true := by decide +kernel
 
 lemma bVerified : ∀ i, 0 < i → i ≤ 3071 → bFact bseed i ∧ A090252 i = bx bseed i := by
@@ -1849,8 +1817,6 @@ def sweep : ℕ → Bool
   | 0 => true
   | i+1 => cert (i+1) && sweep i
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
 lemma sweep_checked : sweep 3071 := by decide +kernel
 
 lemma takeCert {n : ℕ} (hn : 0 < n) (h : n ≤ 3071) :
@@ -1885,8 +1851,6 @@ lemma factorIn {x p q r t : ℕ} (hx : 0 < x)
     · rw [max_eq_right hqp.pos] at hd
       exact Or.inr ((Nat.prime_dvd_prime_iff_eq ht hqp).mp hd)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1200000 in
 lemma makeStarts (sm : ∀ n : ℕ, 0 < n → n ≤ 3071 → A090252 n = bx bseed n)
     (sf : ∀ n : ℕ, 0 < n → n ≤ 3071 →
       (bp bseed n = 0 ∨ (bp bseed n).Prime) ∧
@@ -1942,278 +1906,20 @@ theorem parityLaw (n : ℕ) (hn : 1 ≤ n) :
     2 ∣ OMA.S_oeis_a354255.b n ↔ ∃ k : ℕ, n = 3 * 2^k - 1 :=
   evenPositions initialConditions n hn
 
-theorem twoPrimeBound (n : ℕ) (hn : 1 ≤ n) :
-    (OMA.S_oeis_a354255.b n).primeFactors.card ≤ 2 := by
-  have b := boundsFromStarts midCount initialConditions
-  exact (ind_both b initialConditions (partners b) n hn).1
-
 end TwoUp.Proof
 
 /-! ## Recurrence of each prime and occurrence of every prime power -/
 
 section
-namespace TwoUp.Proof
-
-/-- Every sufficiently late interval [j, 2j] contains a multiple of p. -/
-theorem primeInWindow {p j : ℕ} (hp : p.Prime) (hj : 1535 ≤ j) (h : 6*p^2 ≤ j) :
-    ∃ i, j ≤ i ∧ i ≤ 2*j ∧ p ∣ A090252 i := by
-  by_contra! hn
-  have b := boundsFromStarts midCount initialConditions
-  have hf : Free j p := hn
-  have := freeSquare b (partners b) hj hp hf (fun i hi _ => twoPrimeBound i hi)
-  omega
-
-/-- Multiples of each prime occur arbitrarily late in the sequence. -/
-theorem lateMultiple {p : ℕ} (hp : p.Prime) (N : ℕ) :
-    ∃ n : ℕ, N ≤ n ∧ p ∣ A090252 n := by
-  obtain ⟨i,hi,_,hd⟩ := primeInWindow (j := 6*p^2 + N + 1535) hp (by omega) (by omega)
-  exact ⟨i, by omega, hd⟩
-
-/-- Distinct positive terms eventually exceed every fixed bound. -/
-lemma eventuallyAbove (m : ℕ) : ∃ N : ℕ, ∀ i : ℕ, N < i → m < A090252 i := by
-  induction m with
-  | zero => exact ⟨0, fun _ hi => posTerm hi⟩
-  | succ m ih =>
-    obtain ⟨N,hN⟩ := ih
-    by_cases h : ∃ r, N < r ∧ A090252 r = m+1
-    · obtain ⟨r,hr,he⟩ := h
-      refine ⟨r, fun i hi => ?_⟩
-      have := hN i (hr.trans hi)
-      have ne := different (show 0 < r by omega) hi
-      omega
-    · refine ⟨N, fun i hi => ?_⟩
-      have := hN i hi
-      have ne : A090252 i ≠ m+1 := fun he => h ⟨i,hi,he⟩
-      omega
-
-/-- At an occurrence of a multiple of p, a missing power of p would also
-be admissible. Applying this after the terms have exceeded the power
-shows that every prime power occurs. -/
-theorem powerOccurs {p : ℕ} (hp : p.Prime) (k : ℕ) :
-    ∃ n : ℕ, 0 < n ∧ A090252 n = p^k := by
-  by_contra! missing
-  obtain ⟨N,hN⟩ := eventuallyAbove (p^k)
-  obtain ⟨i,hi,hd⟩ := lateMultiple hp (N+1)
-  obtain ⟨n,rfl⟩ := Nat.exists_eq_succ_of_ne_zero (show i ≠ 0 by omega)
-  have good : OK n (p^k) := by
-    refine ⟨pow_pos hp.pos _, fun r hr _ => missing r hr, ?_⟩
-    intro r hr hrn hw
-    exact (Nat.Coprime.coprime_dvd_left hd ((chosen n).1.2.2 r hr hrn hw)).pow_left _
-  exact (hN _ hi).not_ge ((chosen n).2 good)
-
-end TwoUp.Proof
 end
-
-namespace TwoUp.Proof
-
-/-- A quantitative form of the fact that the prime count dominates every
-constant multiple of the square root. -/
-lemma countAboveRoot (C v : ℕ) (hv : (512 + (8*C)^2)^2 ≤ v) :
-    2 * C * v.sqrt < v.primeCounting := by
-  have hp : (512 + (8*(C:ℝ))^2)^2 ≤ v := by exact_mod_cast hv
-  have hs : 512 + (8*(C:ℝ))^2 ≤ Real.sqrt v := Real.le_sqrt_of_sq_le hp
-  have hs' : 512 ≤ Real.sqrt v := by linarith [sq_nonneg (8*(C:ℝ))]
-  have hs0 : 0 < Real.sqrt v := by linarith
-  have vs := Real.sq_sqrt (show 0 ≤ (v:ℝ) by positivity)
-  have hv' : (512:ℝ) ≤ v := by nlinarith
-  have hlog : (Real.log v)^2 ≤ Real.sqrt v := by
-    have h := (log_aux hs').2.2
-    rw [Real.log_sqrt (by positivity)] at h
-    nlinarith only [h, sq_nonneg (Real.log v)]
-  have hu : 8 * (C:ℝ) * Real.log v ≤ Real.sqrt v := by
-    have hsq := mul_le_mul (show (8*(C:ℝ))^2 ≤ Real.sqrt v by linarith)
-      hlog (sq_nonneg _) hs0.le
-    nlinarith only [hsq, hs0]
-  have hr : (v.sqrt : ℝ) ≤ Real.sqrt v := by
-    apply Real.le_sqrt_of_sq_le
-    rw [sq]
-    exact_mod_cast Nat.sqrt_le v
-  have ha := Real.log_le_log (show (0:ℝ) < v + 1 by positivity)
-    (show (v:ℝ) + 1 ≤ 2 * v by linarith)
-  rw [Real.log_mul (by norm_num) (by linarith)] at ha
-  have he : 2 * (C:ℝ) * v.sqrt < (Nat.primeCounting v : ℝ) := by
-    refine lt_of_le_of_lt (mul_le_mul_of_nonneg_left hr (by positivity)) ?_
-    apply lt_of_lt_of_le _ (Chebyshev.pi_ge v)
-    rw [lt_div_iff₀ (Real.log_pos (show (1:ℝ) < v by linarith))]
-    linarith only [mul_le_mul_of_nonneg_left hu hs0.le, vs, ha, (log_aux hv').2.1,
-      Real.log_two_lt_d9, mul_lt_mul_of_pos_left Real.log_two_gt_d9
-        (show (0:ℝ) < v by linarith), hv']
-  exact_mod_cast he
-
-theorem eventually_mul_X (C : ℕ) : ∃ j₀ : ℕ, ∀ j ≥ j₀, C * X j < j := by
-  refine ⟨(512 + (8*C)^2)^2, ?_⟩
-  intro j hj
-  have h0 : 3 ≤ j := le_trans (by nlinarith [Nat.zero_le ((8*C)^2)]) hj
-  obtain ⟨hl,hu⟩ := vCount (j := j) (by omega)
-  have hv : j ≤ V j := by have := pi_simple (V j); omega
-  have h := (countAboveRoot C _ (hj.trans hv)).trans_le hu
-  unfold X
-  nlinarith only [h]
-
-end TwoUp.Proof
 
 /-! ## Backward propagation of small factors and production of new partners -/
 
 section
-namespace TwoUp.Proof
-
-/-- After a fixed threshold a prime cannot first enter at either of the two
-children. It must be released by the parent. -/
-lemma fromParent {j n p : ℕ} (hj : 1535 ≤ j) (h : 6*p^2 ≤ j)
-    (lo : 2*j < n) (hi : n ≤ 2*j+2) (hp : p.Prime) (d : p ∣ A090252 n) :
-    p ∣ A090252 j := by
-  obtain ⟨u,hu,hu',du⟩ := primeInWindow hp hj h
-  have := spacing (show 0 < u by omega) (show u < n by omega) hp.one_lt du d
-  exact (show u = j by omega) ▸ du
-
-/-- A fixed pair of small primes cannot rejoin after a late pure power. -/
-lemma noReunion {p q i M : ℕ} (hp : p.Prime) (hq : q.Prime)
-    (pm : p ≤ M) (qm : q ≤ M) (hi : 1535 ≤ i) (hm : 6*M^2 ≤ i)
-    (di : p ∣ A090252 i) (ni : ¬ q ∣ A090252 i) :
-    ∀ n : ℕ, i ≤ n → p ∣ A090252 n → ¬ q ∣ A090252 n := by
-  intro n
-  induction n using Nat.strong_induction_on with
-  | h n ih =>
-    intro hn dp dq
-    rcases hn.eq_or_lt with rfl|lt
-    · exact ni dq
-    have hs := spacing (by omega) lt hp.one_lt di dp
-    let j := (n-1)/2
-    have ij : i ≤ j := by unfold j; omega
-    have lo : 2*j < n := by unfold j; omega
-    have hu : n ≤ 2*j+2 := by unfold j; omega
-    have back {r : ℕ} (hr : r.Prime) (rm : r ≤ M) :=
-      fromParent (hi.trans ij) ((Nat.mul_le_mul_left 6 (Nat.pow_le_pow_left rm 2)).trans
-        (hm.trans ij)) lo hu hr
-    exact ih j (by omega) ij (back hp pm dp) (back hq qm dq)
-
-/-- Any two successive occurrences of powers of one prime grow at
-least by a factor of two, by divisor closure and uniqueness. -/
-lemma growPower {p i n : ℕ} (hp : p.Prime) (hi : 0 < i) (lt : i < n)
-    (pi : ∃ k, A090252 i = p^k) (pn : ∃ k, A090252 n = p^k) :
-    2*A090252 i ≤ A090252 n := by
-  obtain ⟨a,ea⟩ := pi
-  obtain ⟨b,eb⟩ := pn
-  have ab : a < b := by
-    by_contra! le
-    have d : A090252 n ∣ A090252 i := by
-      rw [ea, eb]
-      exact pow_dvd_pow p le
-    obtain ⟨r,hr,ri,e⟩ := divisorOccurs hi (posTerm (hi.trans lt)) d
-    exact different hr (ri.trans_lt lt) e
-  rw [ea, eb, mul_comm]
-  exact (Nat.mul_le_mul_left _ hp.two_le).trans
-    (by rw [← pow_succ]; exact Nat.pow_le_pow_right hp.pos ab)
-
-/-- If all multiples of p in a tail were pure powers, their size would
-grow at least linearly in their index. -/
-lemma linearIfPure {p i : ℕ} (hp : p.Prime) (hi : 1535 ≤ i) (hm : 6*p^2 ≤ i)
-    (di : p ∣ A090252 i) (pureTail : ∀ n, i ≤ n → p ∣ A090252 n → ∃ k, A090252 n = p^k) :
-    ∀ n, i ≤ n → p ∣ A090252 n → n+2 ≤ (i+2)*A090252 n := by
-  intro n
-  induction n using Nat.strong_induction_on with
-  | h n ih =>
-    intro hn dn
-    rcases hn.eq_or_lt with rfl|lt
-    · exact Nat.le_mul_of_pos_right _ (posTerm (by omega))
-    have hs := spacing (by omega) lt hp.one_lt di dn
-    let j := (n-1)/2
-    have ij : i ≤ j := by unfold j; omega
-    have lo : 2*j < n := by unfold j; omega
-    have hu : n ≤ 2*j+2 := by unfold j; omega
-    have dj := fromParent (hi.trans ij) (hm.trans ij) lo hu hp dn
-    have h1 := ih j (by omega) ij dj
-    have h2 := Nat.mul_le_mul_left (i+2) (growPower hp (by omega) (by omega : j < n)
-      (pureTail j ij dj) (pureTail n (by omega) dn))
-    rw [← mul_assoc,mul_comm (i+2) 2,mul_assoc] at h2
-    omega
-
-end TwoUp.Proof
 end
 
 section
-namespace TwoUp.Proof
-
-lemma latePower {p : ℕ} (hp : p.Prime) (N : ℕ) :
-    ∃ i, N ≤ i ∧ p ∣ A090252 i ∧ ∃ k, A090252 i = p^k := by
-  let k := V N + 1
-  have hk : 0 < k := by unfold k; omega
-  obtain ⟨i,hi,e⟩ := powerOccurs hp k
-  refine ⟨i,?_,e.symm ▸ dvd_pow_self p hk.ne',k,e⟩
-  by_contra! lt
-  have h := leV (j:=N) hi (by omega)
-  rw [e] at h
-  have hl := (Nat.lt_two_pow_self (n:=k)).trans_le (Nat.pow_le_pow_left hp.two_le k)
-  unfold k at hl h
-  omega
-
-/-- No fixed prime can occur only as pure powers from some point on. -/
-lemma lateMixed {p : ℕ} (hp : p.Prime) (N : ℕ) :
-    ∃ n, N ≤ n ∧ p ∣ A090252 n ∧ ¬ ∃ k, A090252 n = p^k := by
-  by_contra! pureOnly
-  obtain ⟨i,hi,di⟩ := lateMultiple hp (N+1535+6*p^2)
-  have hlin := linearIfPure hp (by omega : 1535 ≤ i) (by omega) di
-    (fun n hn dn => pureOnly n (by omega) dn)
-  obtain ⟨j₀,hj₀⟩ := eventually_mul_X ((i+2)*p*7)
-  obtain ⟨n,hn,dn⟩ := lateMultiple hp (2*j₀+2*i+1)
-  let j := (n-1)/2
-  have lo : 2*j < n := by unfold j; omega
-  have hu : n ≤ 2*j+2 := by unfold j; omega
-  have hX := hj₀ j (by omega)
-  have b := boundsFromStarts midCount initialConditions
-  have up := ind_upper (partners b) (by omega : 1535 ≤ j) lo hu
-    (fun u hu _ => twoPrimeBound u hu) hp dn
-  have hle := (hlin n (by omega) dn).trans (Nat.mul_le_mul_left (i+2) up)
-  simp only [mul_assoc] at hX hle
-  omega
-
-/-- For every prime p, the Two-Up sequence contains products p*q with
-arbitrarily large primes q. In particular, this proves the infinitude
-of the subsequence of terms of the form 2*q. -/
-theorem arbitrarilyLargePartners {p : ℕ} (hp : p.Prime) (B : ℕ) :
-    ∃ q : ℕ, q.Prime ∧ B < q ∧ p ≠ q ∧ ∃ n : ℕ, 0 < n ∧ A090252 n = p*q := by
-  let M := max p B
-  obtain ⟨i,hi,di,k,e⟩ := latePower hp (1535+6*M^2)
-  obtain ⟨n,hn,dn,hnp⟩ := lateMixed hp i
-  have hn0 : 0 < n := by omega
-  have ex : ∃ q : ℕ, q.Prime ∧ q ∣ A090252 n ∧ q ≠ p := by
-    by_contra! hs
-    exact hnp ⟨_, Nat.eq_prime_pow_of_unique_prime_dvd (posTerm hn0).ne'
-      (fun hq dq => hs _ hq dq)⟩
-  obtain ⟨q,hq,dq,ne⟩ := ex
-  have ni : ¬ q ∣ A090252 i := by
-    rw [e]
-    exact fun d => ne (Nat.prime_eq_prime_of_dvd_pow hq hp d)
-  have pm : p ≤ M := le_max_left _ _
-  have bm : B ≤ M := le_max_right _ _
-  have lt : B < q := by
-    by_contra! le
-    exact noReunion hp hq pm (le.trans bm) (by omega) (by omega) di ni n hn dn dq
-  have dv := ((Nat.coprime_primes hp hq).mpr ne.symm).mul_dvd_of_dvd_of_dvd dn dq
-  obtain ⟨u,hu,_,eu⟩ := divisorOccurs hn0 (Nat.mul_pos hp.pos hq.pos) dv
-  exact ⟨q,hq,lt,ne.symm,u,hu,eu⟩
-
-end TwoUp.Proof
 end
-
-namespace TwoUp.Proof
-
-/-- Both families are present on the index progression of A354255. -/
-theorem twoFamilies :
-    (∀ r : ℕ, 0 < r → ∃ k, A090252 (E k) = 2^r) ∧
-    (∀ B : ℕ, ∃ q : ℕ, q.Prime ∧ B < q ∧ q ≠ 2 ∧ ∃ k, A090252 (E k) = 2*q) := by
-  constructor
-  · intro r hr
-    obtain ⟨n,hn,e⟩ := powerOccurs Nat.prime_two r
-    obtain ⟨k,h⟩ := (evenPositions initialConditions n hn).mp
-      (by rw [e]; exact dvd_pow_self 2 hr.ne')
-    exact ⟨k, h ▸ e⟩
-  · intro B
-    obtain ⟨q,hq,hb,hne,n,hn,e⟩ := arbitrarilyLargePartners Nat.prime_two B
-    obtain ⟨k,h⟩ := (evenPositions initialConditions n hn).mp ⟨q,e⟩
-    exact ⟨q,hq,hb,hne.symm,k,h ▸ e⟩
-
-end TwoUp.Proof
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a354255.main := by
   intro n hn

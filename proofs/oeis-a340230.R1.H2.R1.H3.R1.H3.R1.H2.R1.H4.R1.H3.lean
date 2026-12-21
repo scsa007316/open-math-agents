@@ -1,10 +1,13 @@
 import OMAReductions.R_oeis_a340230_R1_H2_R1_H3_R1_H3_R1_H2_R1_H4_R1
 import Mathlib
+set_option maxHeartbeats 0 in
+section
+set_option maxRecDepth 32768 in
+section
 
 /-!
 This file treats the small-prime part in [3440151, 144247125) of the shared odd term.
 The divisor-chain enumeration and the elementary stripping lemmas below are
-adapted from @Mik-pe’s merged companion proof for the case with 3 not dividing
 that term (#199290, proofs/oeis-a340230.R1.H2.R1.H3.R1.H3.R1.H1.lean).
 -/
 section
@@ -76,18 +79,6 @@ theorem DivisorChain.rough_power {lo t n h : ℕ} (c : DivisorChain lo t n) (pos
       omega
   exact (Nat.pow_le_pow_right positive hle).trans hn
 
-/-- A prime divisor of the divisor count forces a prime power in the integer. -/
-theorem DivisorChain.forced_power {ℓ lo t n : ℕ} (hℓ : ℓ.Prime) (chain : DivisorChain lo t n)
-    (hd : ℓ ∣ t) : ∃ p, p.Prime ∧ p^(ℓ-1) ∣ n := by
-  induction chain with
-  | one => exact False.elim (hℓ.not_dvd_one hd)
-  | @step lo p e t r hp hlo he tail ih =>
-    rcases hℓ.dvd_mul.mp hd with h | h
-    · have lb := Nat.le_of_dvd (by omega : 0 < e+1) h
-      exact ⟨p, hp, dvd_mul_of_dvd_left (pow_dvd_pow p (by omega : ℓ-1 ≤ e)) r⟩
-    · obtain ⟨p, hp, hw⟩ := ih h
-      exact ⟨p, hp, dvd_mul_of_dvd_right hw _⟩
-
 end A340230
 
 end
@@ -113,10 +104,7 @@ theorem scan_mem (visit : ℕ → Bool) (cap exp step fuel start j : ℕ)
       rw [eq] at hu ⊢
       exact ih _ j hh.2 (by omega) hu
 
-
 namespace A340230.ExactEnumeration
-
-
 
 /-- Possible factors e+1 consumed from the divisor count when peeling p^e. -/
 def divisorChoices (t : ℕ) : List ℕ :=
@@ -271,7 +259,6 @@ theorem stripPow_eq (p k n : ℕ) (hp : 1 < p) (hn : n ≠ 0) :
       exact (eq ▸ Nat.maxPowDvdDiv_base_mul hp nz).symm
     · rw [stripPow,if_neg hd,Nat.maxPowDvdDiv_of_not_dvd (fun dv => hd (Nat.mod_eq_zero_of_dvd dv))]
 
-
 end A340230.StripCounts
 
 namespace FirstBin
@@ -319,11 +306,6 @@ private theorem part_dvd {n : ℕ} (hn : 0 < n) : smallPart n ∣ n := by
   rw [smallPart_factor]
   split <;> omega
 
-private theorem part_idempotent (n : ℕ) : smallPart (smallPart n) = smallPart n := by
-  apply Nat.eq_of_factorization_eq (smallPart_pos _).ne' (smallPart_pos _).ne'
-  intro p
-  by_cases hp : p∈smallSet <;> simp [smallPart_factor,hp]
-
 private theorem reconstruct {q : ℕ} (hq : 0 < q) (hodd : q%2=1) (h3 : 3 ∣ q)
     (ht : q.divisors.card=384) :
     let d := smallPart q
@@ -367,14 +349,6 @@ private theorem reconstruct {q : ℕ} (hq : 0 < q) (hodd : q%2=1) (h3 : 3 ∣ q)
       omega
     · exact hsmall hp hs hpr
 
-/-- The compact divisor counter is used only for the small part. -/
-private def smallTau (d : ℕ) : ℕ :=
-  ∏ p ∈ d.primeFactorsList.toFinset, (d.primeFactorsList.count p + 1)
-
-private theorem smallTau_eq {d : ℕ} (hd : d ≠ 0) : smallTau d = d.divisors.card := by
-  rw [Nat.card_divisors hd]
-  simp only [smallTau,Nat.primeFactorsList_count_eq,Nat.primeFactors]
-
 private theorem odd_chain_square {lo t n : ℕ} (c : DivisorChain lo t n) (ho : Odd t) :
     ∃ x : ℕ, x^2=n := by
   induction c with
@@ -385,9 +359,6 @@ private theorem odd_chain_square {lo t n : ℕ} (c : DivisorChain lo t n) (ho : 
       obtain ⟨s,hs⟩ := ih oddT
       refine ⟨p^k*s,?_⟩
       rw [mul_pow,hs,← pow_mul,show k*2=e by omega]
-
-private def checkPrimes : List ℕ :=
-  [2,3,5,7,11,13,17,19,23,29,31,37,41,43,47,53,59,61,67,71,73,79,83,89]
 
 /-- Divisor-count capacity and parity for an integer all of whose prime
 factors are at least `lo`. -/
@@ -478,7 +449,6 @@ private theorem rejectCount_false {n t : ℕ} (hn : n≠0) (ht : n.divisors.card
   intro p hp hd hlo
   have allPrimes : ∀ p : Fin 97, p.val.Prime → p.val∣stripMask := by decide
   exact Nat.dvd_gcd hd (allPrimes ⟨p,hlo⟩ hp)
-
 
 private def qBound : ℕ := 213536830506
 
@@ -652,7 +622,6 @@ private theorem trialProduct_eq : trialProduct = ∏ q ∈ trialPrimes, q := by 
 private def primeOK (p : ℕ) : Bool :=
   if p≤137 then trialBitMask.testBit p else p.gcd trialProduct == 1
 
-set_option maxRecDepth 8192 in
 private theorem primeOK_true {p : ℕ} (h : p.Prime) : primeOK p=true := by
   by_cases hp : p≤137
   · have table : ∀ q : Fin 138, q.val.Prime → trialBitMask.testBit q.val=true := by decide
@@ -690,11 +659,6 @@ private theorem residues_complete (base p e : ℕ) (lower : 29≤p) (hp : p.Prim
 
 private def checkState (d t : ℕ) : Bool :=
   verify qBound 30 primeOK reject divisorChoices residues 12 t 29 d
-
-private def verifyStart (d : ℕ) : Bool :=
-  if d=0 ∨ d%3≠0 ∨ smallPart d ≠ d then true else
-  let t := smallTau d
-  if 384%t≠0 then true else checkState d (384/t)
 
 end FirstBin
 
@@ -860,7 +824,7 @@ private def CheckedExponents (lo hi start stop : ℕ) : Prop :=
   ∀ e : ℕ, start ≤ e → e < stop → firstCheck lo hi e=true
 
 private theorem exponent_block (lo hi start count : ℕ)
-    (h : (List.range' start count).all (firstCheck lo hi)=true) :
+    (h : (List.range' start count).all (firstCheck lo hi)=true := by decide +kernel) :
     CheckedExponents lo hi start (start+count) := by
   intro e hlo hhi
   exact List.all_eq_true.mp h e (List.mem_range'_1.mpr ⟨hlo,hhi⟩)
@@ -873,8 +837,6 @@ private theorem join_exponents {lo hi start mid stop : ℕ}
   · exact left e hlo hm
   · exact right e (by omega) hhi
 
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
 private theorem certified (lo hi : ℕ) (all_exponents : CheckedExponents lo hi 0 40) :
     verifySmooth lo hi smallPrimes 1 1=true := by
   change powers 3 1 (min qBound (hi-1)) (firstVisit lo hi) 40 0=true
@@ -883,157 +845,101 @@ private theorem certified (lo hi : ℕ) (all_exponents : CheckedExponents lo hi 
   have h := all_exponents e hlo hhi
   rwa [firstCheck,if_pos (by simpa only [one_mul] using hcap)] at h
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem check_e0_part1 : CheckedExponents 3440151 5014576 0 1 :=
-  exponent_block 3440151 5014576 0 1 (by decide +kernel)
+  exponent_block 3440151 5014576 0 1
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem check_e1_part1 : CheckedExponents 3440151 5014576 1 2 :=
-  exponent_block 3440151 5014576 1 1 (by decide +kernel)
+  exponent_block 3440151 5014576 1 1
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem check_e2_part1 : CheckedExponents 3440151 5014576 2 3 :=
-  exponent_block 3440151 5014576 2 1 (by decide +kernel)
+  exponent_block 3440151 5014576 2 1
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem check_e3_part1 : CheckedExponents 3440151 5014576 3 4 :=
-  exponent_block 3440151 5014576 3 1 (by decide +kernel)
+  exponent_block 3440151 5014576 3 1
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem check_e4_part1 : CheckedExponents 3440151 5014576 4 6 :=
-  exponent_block 3440151 5014576 4 2 (by decide +kernel)
+  exponent_block 3440151 5014576 4 2
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem check_e6_part1 : CheckedExponents 3440151 5014576 6 8 :=
-  exponent_block 3440151 5014576 6 2 (by decide +kernel)
+  exponent_block 3440151 5014576 6 2
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem check_e8_part1 : CheckedExponents 3440151 5014576 8 40 :=
-  exponent_block 3440151 5014576 8 32 (by decide +kernel)
+  exponent_block 3440151 5014576 8 32
 
 private theorem all_exponents_part1 : CheckedExponents 3440151 5014576 0 40 :=
   join_exponents (join_exponents (join_exponents check_e0_part1 check_e1_part1) (join_exponents check_e2_part1 check_e3_part1))
     (join_exponents (join_exponents check_e4_part1 check_e6_part1) check_e8_part1)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem check_e0_part2 : CheckedExponents 5014576 8357626 0 1 :=
-  exponent_block 5014576 8357626 0 1 (by decide +kernel)
+  exponent_block 5014576 8357626 0 1
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem check_e1_part2 : CheckedExponents 5014576 8357626 1 2 :=
-  exponent_block 5014576 8357626 1 1 (by decide +kernel)
+  exponent_block 5014576 8357626 1 1
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem check_e2_part2 : CheckedExponents 5014576 8357626 2 3 :=
-  exponent_block 5014576 8357626 2 1 (by decide +kernel)
+  exponent_block 5014576 8357626 2 1
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem check_e3_part2 : CheckedExponents 5014576 8357626 3 4 :=
-  exponent_block 5014576 8357626 3 1 (by decide +kernel)
+  exponent_block 5014576 8357626 3 1
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem check_e4_part2 : CheckedExponents 5014576 8357626 4 6 :=
-  exponent_block 5014576 8357626 4 2 (by decide +kernel)
+  exponent_block 5014576 8357626 4 2
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem check_e6_part2 : CheckedExponents 5014576 8357626 6 8 :=
-  exponent_block 5014576 8357626 6 2 (by decide +kernel)
+  exponent_block 5014576 8357626 6 2
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem check_e8_part2 : CheckedExponents 5014576 8357626 8 40 :=
-  exponent_block 5014576 8357626 8 32 (by decide +kernel)
+  exponent_block 5014576 8357626 8 32
 
 private theorem all_exponents_part2 : CheckedExponents 5014576 8357626 0 40 :=
   join_exponents (join_exponents (join_exponents check_e0_part2 check_e1_part2) (join_exponents check_e2_part2 check_e3_part2))
     (join_exponents (join_exponents check_e4_part2 check_e6_part2) check_e8_part2)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem check_e0_part3 : CheckedExponents 8357626 21396376 0 1 :=
-  exponent_block 8357626 21396376 0 1 (by decide +kernel)
+  exponent_block 8357626 21396376 0 1
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem check_e1_part3 : CheckedExponents 8357626 21396376 1 2 :=
-  exponent_block 8357626 21396376 1 1 (by decide +kernel)
+  exponent_block 8357626 21396376 1 1
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem check_e2_part3 : CheckedExponents 8357626 21396376 2 3 :=
-  exponent_block 8357626 21396376 2 1 (by decide +kernel)
+  exponent_block 8357626 21396376 2 1
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem check_e3_part3 : CheckedExponents 8357626 21396376 3 4 :=
-  exponent_block 8357626 21396376 3 1 (by decide +kernel)
+  exponent_block 8357626 21396376 3 1
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem check_e4_part3 : CheckedExponents 8357626 21396376 4 6 :=
-  exponent_block 8357626 21396376 4 2 (by decide +kernel)
+  exponent_block 8357626 21396376 4 2
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem check_e6_part3 : CheckedExponents 8357626 21396376 6 8 :=
-  exponent_block 8357626 21396376 6 2 (by decide +kernel)
+  exponent_block 8357626 21396376 6 2
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem check_e8_part3 : CheckedExponents 8357626 21396376 8 40 :=
-  exponent_block 8357626 21396376 8 32 (by decide +kernel)
+  exponent_block 8357626 21396376 8 32
 
 private theorem all_exponents_part3 : CheckedExponents 8357626 21396376 0 40 :=
   join_exponents (join_exponents (join_exponents check_e0_part3 check_e1_part3) (join_exponents check_e2_part3 check_e3_part3))
     (join_exponents (join_exponents check_e4_part3 check_e6_part3) check_e8_part3)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem check_e0_part4 : CheckedExponents 21396376 144247125 0 1 :=
-  exponent_block 21396376 144247125 0 1 (by decide +kernel)
+  exponent_block 21396376 144247125 0 1
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem check_e1_part4 : CheckedExponents 21396376 144247125 1 2 :=
-  exponent_block 21396376 144247125 1 1 (by decide +kernel)
+  exponent_block 21396376 144247125 1 1
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem check_e2_part4 : CheckedExponents 21396376 144247125 2 3 :=
-  exponent_block 21396376 144247125 2 1 (by decide +kernel)
+  exponent_block 21396376 144247125 2 1
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem check_e3_part4 : CheckedExponents 21396376 144247125 3 4 :=
-  exponent_block 21396376 144247125 3 1 (by decide +kernel)
+  exponent_block 21396376 144247125 3 1
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem check_e4_part4 : CheckedExponents 21396376 144247125 4 6 :=
-  exponent_block 21396376 144247125 4 2 (by decide +kernel)
+  exponent_block 21396376 144247125 4 2
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem check_e6_part4 : CheckedExponents 21396376 144247125 6 8 :=
-  exponent_block 21396376 144247125 6 2 (by decide +kernel)
+  exponent_block 21396376 144247125 6 2
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem check_e8_part4 : CheckedExponents 21396376 144247125 8 40 :=
-  exponent_block 21396376 144247125 8 32 (by decide +kernel)
+  exponent_block 21396376 144247125 8 32
 
 private theorem all_exponents_part4 : CheckedExponents 21396376 144247125 0 40 :=
   join_exponents (join_exponents (join_exponents check_e0_part4 check_e1_part4) (join_exponents check_e2_part4 check_e3_part4))

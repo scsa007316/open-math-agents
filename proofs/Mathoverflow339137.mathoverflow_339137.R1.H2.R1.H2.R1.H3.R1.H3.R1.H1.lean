@@ -1,8 +1,11 @@
 import OMAReductions.R_Mathoverflow339137_mathoverflow_339137_R1_H2_R1_H2_R1_H3_R1_H3_R1
 import Mathlib
+set_option maxHeartbeats 8000000 in
+section
+set_option maxRecDepth 20000 in
+section
 
 -- Step Mathoverflow339137.mathoverflow_339137.R1.H2.R1.H2.R1.H3.R1.H3.R1.H1: hypothesis H1 of reduction Mathoverflow339137.mathoverflow_339137.R1.H2.R1.H2.R1.H3.R1.H3.R1
--- Credit: @minimumnz
 
 /-!
 # Binary factors of degree nine
@@ -156,8 +159,6 @@ def sieve (p : List ℕ) : Bool :=
   !(p.contains 2) || !(possible (p ++ [1]) 12 [1]) ||
   !(possible (p.reverse ++ [1]) 12 [1]) || patterns.contains p || patterns.contains p.reverse
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 5000000 in
 lemma table : ∀ a : Fin 2, ∀ b c d e f g : Fin 3, ∀ h : Fin 2,
     sieve [a.val,b.val,c.val,d.val,e.val,f.val,g.val,h.val] = true := by
   decide +kernel
@@ -599,252 +600,128 @@ end Nine
 
 namespace Nine
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 lemma cert0 : search9 (uni 115 0 1 8) [0,0,0,0,0,0,2,0,1] 160 [num9 1] = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 lemma cert1 : search9 (uni 184 8 9 64) [0,0,0,0,0,0,2,0,1] 160 [num9 1] = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 lemma cert2 : search9 (uni 835 9 10 64) [0,2,0,0,0,0,0,0,1] 222 [num9 1] = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 lemma cert3 : search9 (uni 702 10 11 64) [0,2,0,0,0,0,0,0,1] 186 [num9 1] = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 lemma cert4 : search9 (uni 724 11 12 64) [0,2,0,0,0,0,0,0,1] 193 [num9 1] = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 lemma cert5 : search9 (uni 590 12 13 64) [0,2,0,0,0,0,0,0,1] 157 [num9 1] = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 lemma cert6 : search9 (uni 523 13 14 64) [0,2,0,0,0,0,0,0,1] 139 [num9 1] = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 lemma cert7 : search9 (uni 434 14 15 64) [0,2,0,0,0,0,0,0,1] 114 [num9 1] = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 lemma cert8 : search9 (uni 390 15 16 64) [0,2,0,0,0,0,0,0,1] 103 [num9 1] = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 lemma cert9 : search9 (uni 194 2 3 8) [0,2,0,0,0,0,0,0,1] 85 [num9 1] = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 lemma cert10 : search9 (uni 114 3 4 8) [0,2,0,0,0,0,0,0,1] 49 [num9 1] = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 lemma cert11 : search9 (uni 93 0 1 8) [0,0,0,0,2,0,0,0,1] 91 [num9 1] = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 lemma cert12 : search9 (uni 123 2 3 16) [0,0,0,0,2,0,0,0,1] 104 [num9 1] = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 lemma cert13 : search9 (uni 163 3 4 16) [0,0,0,0,2,0,0,0,1] 136 [num9 1] = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 lemma cert14 : search9 (uni 242 8 9 32) [0,0,0,2,0,0,0,0,1] 143 [num9 1] = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 lemma cert15 : search9 (uni 183 9 10 32) [0,0,0,2,0,0,0,0,1] 107 [num9 1] = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 lemma cert16 : search9 (uni 156 10 11 32) [0,0,0,2,0,0,0,0,1] 89 [num9 1] = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 lemma cert17 : search9 (uni 149 11 12 32) [0,0,0,2,0,0,0,0,1] 84 [num9 1] = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 lemma cert18 : search9 (uni 105 6 7 16) [0,0,0,2,0,0,0,0,1] 71 [num9 1] = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 lemma cert19 : search9 (uni 82 7 8 16) [0,0,0,2,0,0,0,0,1] 53 [num9 1] = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 lemma cert20 : search9 (uni 20 1 2 2) [0,2,0,0,0,0,0,0,1] 13 [num9 1] = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 lemma cert21 : search9 (uni 16 1 2 2) [0,0,0,2,0,0,0,0,1] 17 [num9 1] = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 lemma cert22 : search9 (rect 58 12 0 1 0 1 4) [0,0,0,0,3,0,2,0,1] 50 [num9 1] = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 lemma cert23 : search9 (rect 69 12 0 1 2 3 8) [0,0,0,0,3,0,2,0,1] 50 [num9 1] = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 lemma cert24 : search9 (rect 69 12 0 1 3 4 8) [0,0,0,0,3,0,2,0,1] 50 [num9 1] = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 lemma cert25 : search9 (rect 45 8 1 2 2 3 8) [0,0,0,0,3,0,2,0,1] 32 [num9 1] = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 lemma cert26 : search9 (rect 52 8 2 3 6 7 16) [0,0,0,0,3,0,2,0,1] 32 [num9 1] = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 lemma cert27 : search9 (rect 80 12 2 3 7 8 16) [0,0,0,0,3,0,2,0,1] 50 [num9 1] = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 lemma cert28 : search9 (rect 52 8 3 4 6 7 16) [0,0,0,0,3,0,2,0,1] 32 [num9 1] = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 lemma cert29 : search9 (rect 125 19 3 4 7 8 16) [0,2,0,3,0,0,0,0,1] 35 [num9 1] = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 lemma cert30 : search9 (rect 38 8 1 2 0 1 4) [0,0,0,0,3,0,2,0,1] 32 [num9 1] = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 lemma cert31 : search9 (rect 45 8 2 3 2 3 8) [0,0,0,0,3,0,2,0,1] 32 [num9 1] = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 lemma cert32 : search9 (rect 153 27 2 3 3 4 8) [0,2,0,3,0,0,0,0,1] 51 [num9 1] = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 lemma cert33 : search9 (rect 27 5 3 4 2 3 8) [0,0,0,0,3,0,2,0,1] 19 [num9 1] = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 lemma cert34 : search9 (rect 27 5 3 4 3 4 8) [0,0,0,0,3,0,2,0,1] 19 [num9 1] = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 lemma cert35 : search9 (rect 19 5 0 1 1 2 2) [0,0,0,0,3,0,2,0,1] 19 [num9 1] = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 lemma cert36 : search9 (rect 23 5 2 3 0 1 4) [0,0,0,0,3,0,2,0,1] 19 [num9 1] = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 lemma cert37 : search9 (rect 23 5 2 3 1 2 4) [0,0,0,0,3,0,2,0,1] 19 [num9 1] = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 lemma cert38 : search9 (rect 23 5 3 4 0 1 4) [0,0,0,0,3,0,2,0,1] 19 [num9 1] = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 lemma cert39 : search9 (rect 23 5 3 4 1 2 4) [0,0,0,0,3,0,2,0,1] 19 [num9 1] = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 lemma cert40 : search9 (rect 19 5 1 2 1 2 2) [0,0,0,0,3,0,2,0,1] 19 [num9 1] = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 lemma cert41 : search9 (rect 22 6 0 1 0 1 2) [0,2,3,0,0,0,0,0,1] 9 [num9 1] = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 lemma cert42 : search9 (rect 22 6 0 1 1 2 2) [0,2,3,0,0,0,0,0,1] 9 [num9 1] = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 lemma cert43 : search9 (rect 27 6 2 3 0 1 4) [0,2,3,0,0,0,0,0,1] 9 [num9 1] = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 lemma cert44 : search9 (rect 27 6 2 3 1 2 4) [0,2,3,0,0,0,0,0,1] 9 [num9 1] = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 lemma cert45 : search9 (rect 27 6 2 3 2 3 4) [0,2,3,0,0,0,0,0,1] 9 [num9 1] = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 lemma cert46 : search9 (rect 27 6 2 3 3 4 4) [0,2,3,0,0,0,0,0,1] 9 [num9 1] = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 lemma cert47 : search9 (rect 31 7 3 4 0 1 4) [0,2,3,0,0,0,0,0,1] 10 [num9 1] = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 lemma cert48 : search9 (rect 37 8 3 4 1 2 4) [0,2,3,0,0,0,0,0,1] 13 [num9 1] = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 lemma cert49 : search9 (rect 37 8 3 4 2 3 4) [0,2,3,0,0,0,0,0,1] 13 [num9 1] = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 lemma cert50 : search9 (rect 22 5 3 4 3 4 4) [0,2,3,0,0,0,0,0,1] 7 [num9 1] = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 lemma cert51 : search9 (uni 17 0 1 4) [1,0,2,0,0,0,0,0,1] 8 [num9 1] = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 lemma cert52 : search9 (uni 31 1 2 4) [0,0,0,0,0,2,0,1,1] 37 [num9 1] = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 lemma cert53 : search9 (uni 16 1 2 2) [1,0,2,0,0,0,0,0,1] 9 [num9 1] = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 lemma cert54 : search9 (uni 13 0 1 2) [0,0,1,0,2,0,0,0,1] 14 [num9 1] = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 lemma cert55 : search9 (uni 13 1 2 2) [0,0,1,0,2,0,0,0,1] 13 [num9 1] = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 lemma cert56 : search9 (uni 15 0 1 2) [0,0,1,2,0,0,0,0,1] 13 [num9 1] = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 lemma cert57 : search9 (uni 13 1 2 2) [0,0,1,2,0,0,0,0,1] 11 [num9 1] = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 lemma cert58 : search9 (uni 36 0 1 4) [0,0,1,0,2,1,0,0,1] 32 [num9 1] = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 lemma cert59 : search9 (uni 34 1 2 4) [0,0,1,2,0,1,0,0,1] 25 [num9 1] = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 lemma cert60 : search9 (uni 13 1 2 2) [0,0,1,2,0,1,0,0,1] 11 [num9 1] = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 lemma cert61 : search9 (uni 11 0 1 1) [0,0,0,0,2,0,1,0,1] 19 [num9 1] = true := by decide +kernel
 
 end Nine
@@ -1012,7 +889,6 @@ end Nine
 
 namespace Nine
 
-set_option maxHeartbeats 5000000 in
 lemma excl0 {x : ℝ} (hx : Frac9 x)
     (hf : Has [0,x,0,0,0,0,0,0]) (hr : Has [0,x,0,0,0,0,0,0].reverse) : False := by
   obtain ⟨q,front⟩ := hf
@@ -1087,7 +963,6 @@ lemma excl0 {x : ℝ} (hx : Frac9 x)
             (by unfold InBox; constructor <;> norm_num <;> linarith only [hx.1, hx.2.1, x2, x4, x6, x8])
           exact search9_start A [0,2,0,0,0,0,0,0,1] cert20 front
 
-set_option maxHeartbeats 5000000 in
 lemma excl1 {x y : ℝ} (hx : Frac9 x) (hy : Frac9 y)
     (hf : Has [0,x,0,y,0,0,0,0]) (hr : Has [0,x,0,y,0,0,0,0].reverse) : False := by
   obtain ⟨q,front⟩ := hf
@@ -1223,7 +1098,6 @@ lemma excl1 {x y : ℝ} (hx : Frac9 x) (hy : Frac9 y)
           (by unfold InBox; constructor <;> norm_num <;> linarith only [hy.1, hy.2.1, y4, y6])
         exact search9_start A [0,0,0,0,3,0,2,0,1] cert40 back
 
-set_option maxHeartbeats 5000000 in
 lemma excl2 {x y : ℝ} (hx : Frac9 x) (hy : Frac9 y)
     (hf : Has [0,x,y,0,0,0,0,0]) (hr : Has [0,x,y,0,0,0,0,0].reverse) : False := by
   obtain ⟨q,front⟩ := hf
@@ -1296,7 +1170,6 @@ lemma excl2 {x y : ℝ} (hx : Frac9 x) (hy : Frac9 y)
           (by unfold InBox; constructor <;> norm_num <;> linarith only [hy.1, hy.2.1, y2, y6])
         exact search9_start A [0,2,3,0,0,0,0,0,1] cert50 front
 
-set_option maxHeartbeats 5000000 in
 lemma excl5 {x : ℝ} (hx : Frac9 x)
     (hf : Has [1,0,x,0,0,0,0,0]) (hr : Has [1,0,x,0,0,0,0,0].reverse) : False := by
   obtain ⟨q,front⟩ := hf
@@ -1317,7 +1190,6 @@ lemma excl5 {x : ℝ} (hx : Frac9 x)
         (by unfold InBox; constructor <;> norm_num <;> linarith only [hx.1, hx.2.1, x2, x4])
       exact search9_start A [1,0,2,0,0,0,0,0,1] cert53 front
 
-set_option maxHeartbeats 5000000 in
 lemma excl6 {x : ℝ} (hx : Frac9 x)
     (hf : Has [0,0,0,x,0,0,0,0]) (hr : Has [0,0,0,x,0,0,0,0].reverse) : False := by
   obtain ⟨q,front⟩ := hf
@@ -1380,7 +1252,6 @@ lemma excl6 {x : ℝ} (hx : Frac9 x)
             (by unfold InBox; constructor <;> norm_num <;> linarith only [hx.1, hx.2.1, x2, x4, x6, x8])
           exact search9_start A [0,0,0,2,0,0,0,0,1] cert21 front
 
-set_option maxHeartbeats 5000000 in
 lemma excl7 {x : ℝ} (hx : Frac9 x)
     (hf : Has [0,0,0,x,0,1,0,0]) (hr : Has [0,0,0,x,0,1,0,0].reverse) : False := by
   obtain ⟨q,front⟩ := hf
@@ -1395,7 +1266,6 @@ lemma excl7 {x : ℝ} (hx : Frac9 x)
       (by unfold InBox; constructor <;> norm_num <;> linarith only [hx.1, hx.2.1, x2])
     exact search9_start A [0,0,1,0,2,0,0,0,1] cert55 back
 
-set_option maxHeartbeats 5000000 in
 lemma excl8 {x : ℝ} (hx : Frac9 x)
     (hf : Has [0,0,1,x,0,0,0,0]) (hr : Has [0,0,1,x,0,0,0,0].reverse) : False := by
   obtain ⟨q,front⟩ := hf
@@ -1410,7 +1280,6 @@ lemma excl8 {x : ℝ} (hx : Frac9 x)
       (by unfold InBox; constructor <;> norm_num <;> linarith only [hx.1, hx.2.1, x2])
     exact search9_start A [0,0,1,2,0,0,0,0,1] cert57 front
 
-set_option maxHeartbeats 5000000 in
 lemma excl9 {x : ℝ} (hx : Frac9 x)
     (hf : Has [0,0,1,x,0,1,0,0]) (hr : Has [0,0,1,x,0,1,0,0].reverse) : False := by
   obtain ⟨q,front⟩ := hf
@@ -1431,7 +1300,6 @@ lemma excl9 {x : ℝ} (hx : Frac9 x)
         (by unfold InBox; constructor <;> norm_num <;> linarith only [hx.1, hx.2.1, x2, x4])
       exact search9_start A [0,0,1,2,0,1,0,0,1] cert60 front
 
-set_option maxHeartbeats 5000000 in
 lemma excl10 {x : ℝ} (hx : Frac9 x)
     (hf : Has [0,1,0,x,0,0,0,0]) (hr : Has [0,1,0,x,0,0,0,0].reverse) : False := by
   obtain ⟨q,front⟩ := hf
@@ -1452,7 +1320,6 @@ lemma rich2 {x} (h : Rich 2 x) : Frac9 x :=
   let z : 0<x ∧ x<1 := h.1
   ⟨z.1,z.2,h.2⟩
 
-set_option maxHeartbeats 4000000 in
 lemma no_pattern {a b c d e f g h : ℝ} {ts : List ℕ}
     (mem : ts ∈ patterns) (rel : List.Forall₂ Rich ts [a,b,c,d,e,f,g,h])
     (hf : Has [a,b,c,d,e,f,g,h]) (hr : Has [a,b,c,d,e,f,g,h].reverse) : False := by

@@ -1,4 +1,6 @@
 import OMAStatements.S_mo_373935
+set_option maxHeartbeats 1000000 in
+section
 
 open Finset MvPolynomial OMA.S_mo_373935
 
@@ -962,8 +964,8 @@ lemma growth (hp : p.Prime) (A e k : ℕ) :
   exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left
     (pow_le_pow_left₀ (by positivity) he _) (by positivity)) (by positivity)
 
-theorem quantitative (hp : p.Prime) (hlt : k + 1 < p)
-    (h : PolynomialSplit p k) : Target p (k + 1) := by
+theorem quantitative (hp : p.Prime)
+    (h : PolynomialSplit p k) (hlt : k + 1 < p := by omega) : Target p (k + 1) := by
   obtain ⟨A, e, hs⟩ := h
   refine ⟨fun δ => 2 * (A * (1 + budget p δ * 2 ^ k) ^ e) + 1, ?_, fun _ => growth hp A e k⟩
   intro δ hδ n hn P hP hrank
@@ -988,7 +990,7 @@ theorem reduction
   · exact qualitative hp hd hle (low p d hp (by omega) hle)
   cases d with
   | zero => omega
-  | succ k => exact quantitative hp (by omega) (high p k hp (by omega) (by omega))
+  | succ k => exact quantitative hp (high p k hp (by omega) (by omega))
 
 end MO373935
 
@@ -1954,7 +1956,6 @@ def resolves (f : V → ZMod p) (U : Finset V) :=
   ∀ x y, (∀ a ∈ U, inc f a x = inc f a y) → f x = f y
 
 open scoped Classical in
-set_option maxHeartbeats 1000000 in
 lemma prune [NeZero p] (hp : p.Prime) (hA : ClosedUnderInc A) (S : Finset (Entry k d A))
     (s : Face k) (c : ↥(live S) → ZMod p)
     (hs : ∀ i, c i ≠ 0 → i.val.s = s) (hc : ∃ i, c i ≠ 0)
@@ -2047,7 +2048,6 @@ lemma scale_pos (p k m : ℕ) [NeZero p] : 0 < scale p k m := by
   unfold scale tol
   positivity
 
-set_option maxHeartbeats 800000 in
 lemma bad_face (hp : p.Prime) (S : Finset (Entry k d A)) {m : ℕ} (hm : S.card ≤ m)
     (h : ¬regular S) :
     ∃ (s : Face k) (c : ↥(live S) → ZMod p), (∀ i, c i ≠ 0 → i.val.s = s) ∧
@@ -2601,7 +2601,6 @@ lemma bil.symm_idx [NeZero p] (hp : p.Prime) (hn : 0 < n)
   exact Nat.eq_of_mul_eq_mul_right (card_pos.mpr
     ⟨0,(in_ker _ _).mpr (by simpa using (h.1 0 0).symm)⟩) hf
 
-set_option maxHeartbeats 600000 in
 lemma pivot [NeZero p] {A B : Vec p n → Vec p n → ZMod p} (ha : bil A) (hb : bil B)
     (P Q : Vec p n → Vec p n) (hp : ∀ x, A (P x) = 0) (hq : ∀ z x, A x (Q z) = 0)
     (x : Vec p n) (hx : A x ≠ 0) :
@@ -2956,28 +2955,6 @@ namespace MO373935
 
 open MvPolynomial OMA.S_mo_373935
 
-theorem all_qualitative (p d : ℕ) [NeZero p] (hp : p.Prime) (hd : 0 < d) :
-    ∃ R : ℝ → ℕ, ∀ δ : ℝ, 0 < δ → ∀ n : ℕ, 0 < n →
-      ∀ P : Poly p n, P.totalDegree = d →
-        ¬HasRankAtMost P d (R δ) → IsEquidistributed P δ := by
-  obtain ⟨ε, he, h⟩ := exact_upgrade hp hd
-  choose r hr using h
-  refine ⟨fun δ => r (sampleSize p δ ε), ?_⟩
-  intro δ hδ n hn P hP hrank
-  by_contra bad
-  obtain ⟨Q, B, hQ, hB⟩ := approximate hp hn P (hP.symm ▸ hd) hδ he bad
-  exact hrank (hr _ n hn P hP Q B (by rwa [← hP]) hB)
-
-theorem verified_range (p d : ℕ) [NeZero p] (hp : p.Prime) (hd : 0 < d)
-    (h : d ≤ 3 ∨ p ≤ d) : Target p d := by
-  by_cases hle : p ≤ d
-  · exact qualitative hp hd hle (exact_upgrade hp hd)
-  by_cases h2 : d ≤ 2
-  · exact degree_le_two p d hp hd h2
-  have he : d = 3 := by omega
-  subst d
-  exact quantitative hp (by omega) (polynomial_split_of_inverse hp (inverse_two hp))
-
 theorem main_of_higher
     (high : ∀ p k : ℕ, ∀ hp : p.Prime, 3 ≤ k → k + 1 < p →
       letI : NeZero p := ⟨hp.ne_zero⟩
@@ -3003,65 +2980,6 @@ variable {V W Y : Type} [AddCommGroup V] [Fintype V] [AddCommGroup W]
 
 noncomputable def zerosOf (f : Y → W) := univ.filter fun y => f y = 0
 
-lemma dense_kernel (F : V → Y → W) (h₁ : ∀ x y, F (x+y) = F x + F y)
-    (R : ℕ) (h : Fintype.card V * Fintype.card Y ≤ R * ∑ x, (zerosOf (F x)).card) :
-    ∃ y, idx (fun x => F x y) ≤ 2*R ∧ ∀ x, F x y = 0 →
-      ∃ a b, x = a+b ∧ Fintype.card Y ≤ 4*R*(zerosOf (F a)).card ∧
-        Fintype.card Y ≤ 4*R*(zerosOf (F b)).card := by
-  let N := Fintype.card V
-  let M := Fintype.card Y
-  let K := fun y => kerSet (fun x => F x y)
-  let cost := fun x => if M ≤ 4*R*(zerosOf (F x)).card then 0 else 4*R
-  have swap (f : V → ℕ) :
-      ∑ y, ∑ x ∈ K y, f x = ∑ x, (zerosOf (F x)).card * f x := by
-    unfold K kerSet zerosOf
-    simp only [sum_filter]
-    rw [sum_comm]
-    apply sum_congr rfl
-    intro x _
-    rw [← sum_filter,sum_const,smul_eq_mul]
-  have ht : ∑ y, (K y).card = ∑ x, (zerosOf (F x)).card := by
-    simpa using swap (fun _ => 1)
-  have he : ∑ y, (N + ∑ x ∈ K y, cost x) ≤ ∑ y, 2*R*(K y).card := by
-    rw [sum_add_distrib,swap,← mul_sum,ht]
-    have hb : ∑ x, (zerosOf (F x)).card * cost x < N*M := by
-      rw [show N*M = ∑ _ : V, M by simp [N]]
-      apply sum_lt_sum_of_nonempty univ_nonempty
-      intro x _
-      unfold cost
-      split
-      · rw [mul_zero]; exact Fintype.card_pos
-      rw [mul_comm]
-      exact lt_of_not_ge (by assumption)
-    rw [sum_const,card_univ,smul_eq_mul,mul_comm _ N,mul_assoc]
-    unfold N M at *
-    omega
-  obtain ⟨y,_,hy⟩ := exists_le_of_sum_le univ_nonempty he
-  have hky (x z) : F (x+z) y = F x y + F z y := congrFun (h₁ x z) _
-  have h0 : F 0 y = 0 := by simpa using (hky 0 0).symm
-  have hn : (K y).Nonempty := ⟨0,(in_ker _ _).mpr h0⟩
-  refine ⟨y,Nat.le_of_mul_le_mul_right ?_ (card_pos.mpr hn),?_⟩
-  · change idx (fun x => F x y) * (kerSet (fun x => F x y)).card ≤ _
-    rw [idx_ker (fun x => F x y) hky]
-    exact (Nat.le_add_right _ _).trans hy
-  intro x hx
-  have shift : ∑ z ∈ K y, cost (x-z) = ∑ z ∈ K y, cost z := by
-    have he (z) (hz : z ∈ K y) : x-z ∈ K y := by
-      have h' := hky (x-z) z
-      rw [sub_add_cancel,hx,(in_ker (fun x => F x y) z).mp hz,add_zero] at h'
-      exact (in_ker _ _).mpr h'.symm
-    exact sum_bij' (fun z _ => x-z) (fun z _ => x-z) he he
-      (fun _ _ => sub_sub_cancel _ _) (fun _ _ => sub_sub_cancel _ _) (fun _ _ => rfl)
-  obtain ⟨a,_,ha⟩ : ∃ a ∈ K y, cost (x-a) + cost a < 4*R := by
-    apply exists_lt_of_sum_lt
-    rw [sum_add_distrib,shift,sum_const,smul_eq_mul,mul_comm (K y).card,mul_assoc]
-    rw [mul_assoc] at hy
-    have : 0 < N := Fintype.card_pos
-    omega
-  refine ⟨a,x-a,(add_sub_cancel _ _).symm,?_⟩
-  unfold cost at ha
-  change M ≤ _ ∧ M ≤ _
-  split at ha <;> split at ha <;> omega
 end
 
 end MO373935
@@ -3074,15 +2992,6 @@ variable {p n k r : ℕ}
 def linesOf : (k : ℕ) → Form p n (k+1) → Hops k (Vec p n) → Vec p n → ZMod p
   | 0,T,_,z => T (Fin.cons z Fin.elim0)
   | k+1,T,u,z => linesOf k (fun v => T (Fin.cons (u 0) v)) (fun i => u i.succ) z
-
-lemma lines_add (k : ℕ) (S T : Form p n (k+1)) :
-    linesOf k (S+T) = linesOf k S + linesOf k T := by
-  induction k with
-  | zero => rfl
-  | succ k ih =>
-    funext u z
-    exact congrFun (congrFun (ih (fun v => S (Fin.cons (u 0) v))
-      (fun v => T (Fin.cons (u 0) v))) (fun i => u i.succ)) z
 
 variable [NeZero p]
 
@@ -3131,33 +3040,6 @@ lemma null_iff (T : Form p n (k+1)) :
   rw [he,div_le_div_iff₀ (by positivity) hc,one_mul,mul_comm]
   norm_cast
 
-lemma null_fibers (T : Form p n (k+2)) (h : 1 / (2:ℝ)^r ≤ nullProb (k+1) T) :
-    Fintype.card (Vec p n) * Fintype.card (Hops k (Vec p n)) ≤
-      2^r * ∑ x, (zerosOf (linesOf k (fun u => T (Fin.cons x u)))).card := by
-  classical
-  let e := Fin.consEquiv (fun _ : Fin (k+1) => Vec p n)
-  have hh (z : Vec p n × Hops k (Vec p n)) :
-      linesOf (k+1) T (e z) = linesOf k (fun u => T (Fin.cons z.1 u)) z.2 := by
-    funext x
-    change linesOf (k+1) T (Fin.cons z.1 z.2) x = _
-    simp only [linesOf,Fin.cons_zero,Fin.cons_succ]
-  have hc : (zerosOf (linesOf (k+1) T)).card =
-      ∑ x, (zerosOf (linesOf k (fun u => T (Fin.cons x u)))).card := by
-    let f := fun u => if linesOf (k+1) T u = 0 then 1 else (0:ℕ)
-    have count {Y : Type} [Fintype Y] (g : Y → Vec p n → ZMod p) :
-        ∑ v, (if g v = 0 then 1 else (0:ℕ)) = (zerosOf g).card := by
-      rw [sum_boole,Nat.cast_id]
-      apply congrArg Finset.card
-      ext
-      simp [zerosOf]
-    calc
-      _ = ∑ u, f u := (count _).symm
-      _ = ∑ z, f (e z) := (Fintype.sum_equiv e _ f (fun _ => rfl)).symm
-      _ = _ := by rw [Fintype.sum_prod_type]; simp only [f,hh]; exact sum_congr rfl fun x _ => count _
-  have hh' := (null_iff _).mp h
-  rw [hc,← Fintype.card_congr e,Fintype.card_prod] at hh'
-  exact hh'
-
 end MO373935
 
 open Finset
@@ -3201,128 +3083,9 @@ lemma PartitionBound.add {S T : Form p n k} (h : PartitionBound S a) (g : Partit
   rw [Pi.add_apply,hF,hG,Fin.sum_univ_add]
   simp only [Fin.append_left,Fin.append_right]
 
-def front (P : Vec p n → Vec p n) (T : Form p n (k+1)) : Form p n (k+1) :=
-  fun u => T (Fin.cons (P (u 0)) (Fin.tail u))
-
-lemma multi_front {T : Form p n (k+1)} (h : Multi (k+1) T) {P}
-    (hP : Cut p n a P) : Multi (k+1) (front P T) := by
-  rw [Multi] at *
-  have he (x) (u : Hops k (Vec p n)) : front P T (Fin.cons x u) = T (Fin.cons (P x) u) := by
-    simp [front]
-  simp_rw [he]
-  exact ⟨fun x y u => by rw [hP.add,h.1],fun x => h.2 _⟩
-
-lemma restore_front [NeZero p] {T : Form p n (k+1)} (hk : 0 < k)
-    (h : Multi (k+1) T) {P} (hP : Cut p n a P) (hb : PartitionBound (front P T) b) :
-    PartitionBound T (b+a) := by
-  induction hP generalizing b with
-  | start =>
-    have he : front id T = T := funext fun u => by simp [front]
-    rwa [he] at hb
-  | @more r Q _ L hl v ih =>
-    rw [show b+(r+1) = b+1+r by omega]
-    apply ih
-    obtain ⟨m,hm,F,hF⟩ := pieces.mp hb
-    rw [Multi] at h
-    let e := (finSumFinEquiv (m := 1) (n := k)).trans (finCongr (Nat.add_comm _ _))
-    let G : Piece p n (k+1) := ⟨1,k,by omega,by omega,e,fun u => L (u 0),
-      fun u => T (Fin.cons v u),by
-        simp only [Multi,Fin.cons_zero]
-        exact ⟨fun x y _ => hl x y,fun _ => trivial⟩,h.2 v⟩
-    refine pieces.mpr ⟨m+1,by omega,Fin.cons G F,fun u => ?_⟩
-    rw [Fin.sum_univ_succ]
-    simp only [Fin.cons_zero,Fin.cons_succ,← hF]
-    have he : G.evalForm u = L (u 0) * T (Fin.cons v (Fin.tail u)) := by
-      have h₁ : e (.inl 0) = 0 := rfl
-      have h₂ (j : Fin k) : e (.inr j) = j.succ := by
-        apply Fin.ext
-        change 1 + j.val = j.val + 1
-        omega
-      simp only [G,Piece.evalForm,h₁,h₂]
-      rfl
-    rw [he]
-    have hf : lin (fun x => T (Fin.cons x (Fin.tail u))) := fun x y => h.1 _ _ _
-    exact hf.cut (Q (u 0)) v (L (u 0))
-
 end MO373935
 
 open Finset
-namespace MO373935
-
-variable {p k : ℕ} [NeZero p]
-
-def UniformBound (p k : ℕ) :=
-  ∃ C e : ℕ, ∀ m n : ℕ, 0 < n → ∀ T : Form p n (k+2), Multi (k+2) T →
-    (∀ x, PartitionBound (fun u => T (Fin.cons x u) : Form p n (k+1)) m) →
-    PartitionBound T (C * (1+m)^e)
-
-lemma compose_bound (A a C e r : ℕ) :
-    C * (1 + (A * (1 + (r+2))^a + A * (1 + (r+2))^a))^e + (r+2) ≤
-      (C * (1 + 2*A*3^a)^e + 2) * (1+r)^(a*e+1) := by
-  have hp : 1 ≤ (1+r)^a := by exact Nat.one_le_pow _ _ (by omega)
-  have h : A * (1 + (r+2))^a ≤ A * (3 * (1+r))^a :=
-    Nat.mul_le_mul_left _ (Nat.pow_le_pow_left (by omega) _)
-  rw [mul_pow] at h
-  have he : 1 + (A * (1 + (r+2))^a + A * (1 + (r+2))^a) ≤
-      (1 + 2*A*3^a) * (1+r)^a := by linarith
-  rw [add_mul]
-  refine Nat.add_le_add ?_ ?_
-  · rw [mul_assoc C]
-    refine Nat.mul_le_mul_left _ ((Nat.pow_le_pow_left he _).trans ?_)
-    rw [mul_pow,← pow_mul]
-    exact Nat.mul_le_mul_left _ (Nat.pow_le_pow_right (by omega) (by omega))
-  · have : 1+r ≤ (1+r)^(a*e+1) := by
-      simpa only [pow_one] using Nat.pow_le_pow_right (show 0 < 1+r by omega)
-        (show 1 ≤ a*e+1 by omega)
-    omega
-
-theorem lift_inverse (hp : p.Prime) (ih : InverseBound p k) (hu : UniformBound p k) :
-    InverseBound p (k+1) := by
-  classical
-  obtain ⟨A,a,hA⟩ := ih
-  obtain ⟨C,e,hC⟩ := hu
-  refine ⟨C * (1 + 2*A*3^a)^e + 2,a*e+1,fun r n hn T h ht => ?_⟩
-  let G := fun x (u : Hops (k+1) (Vec p n)) => T (Fin.cons x u)
-  let F := fun x => linesOf k (G x)
-  have hg (x y) : G (x+y) = G x + G y := funext fun u => h.1 x y u
-  have hf (x y) : F (x+y) = F x + F y := by unfold F; rw [hg,lines_add]
-  obtain ⟨y,hy,hh⟩ := dense_kernel F hf (2^r) (null_fibers T ht)
-  rw [← pow_succ'] at hy
-  obtain ⟨s,hs,P,hP,hk⟩ := cut_kernel hp (fun x => F x y)
-    (fun u v => congrFun (hf u v) y) hy
-  let m := A * (1+(r+2))^a
-  have good (x) (hx : Fintype.card (Hops k (Vec p n)) ≤ 4*2^r*(zerosOf (F x)).card) :
-      PartitionBound (G x) m := by
-    apply hA (r+2) n hn (G x) (h.2 x)
-    apply (null_iff _).mpr
-    rw [pow_add,mul_comm (2^r)]
-    exact hx
-  have hall (x) : PartitionBound (fun u => front P T (Fin.cons x u) : Form p n (k+1)) (m+m) := by
-    obtain ⟨u,v,he,hu,hv⟩ := hh (P x) (hk x)
-    have eq : (fun w => front P T (Fin.cons x w) : Form p n (k+1)) = G (P x) := by
-      funext w
-      simp [front,G]
-    rw [eq,he,hg]
-    exact (good u hu).add (good v hv)
-  have hr := restore_front (Nat.succ_pos _) h hP (hC (m+m) n hn _ (multi_front h hP) hall)
-  exact hr.mono ((Nat.add_le_add_left hs _).trans (compose_bound A a C e r))
-
-theorem inverse_of_uniform (hp : p.Prime) (hk : 2 ≤ k)
-    (hu : ∀ j, 2 ≤ j → j < k → UniformBound p j) : InverseBound p k := by
-  induction k, hk using Nat.le_induction with
-  | base => exact inverse_two hp
-  | succ k hk ih =>
-    exact lift_inverse hp (ih (fun j hj hj' => hu j hj (by omega))) (hu k hk (by omega))
-
-theorem main_of_uniform
-    (hu : ∀ p j : ℕ, p.Prime → 2 ≤ j → j+2 < p → UniformBound p j) :
-    type_of% @OMA.S_mo_373935.main := by
-  apply main_of_higher
-  intro p k hp hk hlt
-  have : NeZero p := ⟨hp.ne_zero⟩
-  exact inverse_of_uniform hp (by omega) fun j hj hj' => hu p j hp hj (by omega)
-
-end MO373935
 
 open Finset Function
 namespace MO373935
@@ -4242,7 +4005,6 @@ def Decomp (i : Fin k) (m : ℕ) (G : MapV p n k) :=
     ∃ (L : J → Test p n k) (R : J → MapV p n k),
       (∀ b, Pairing i ∅ (L b) (R b)) ∧ ∀ x z, G x z = ∑ b, L b x * R b x z
 
-set_option maxHeartbeats 800000 in
 lemma separate (h2 : IsUnit (2 : ZMod p)) (ht : Full T) (h : Within s D)
     (hi : i ∉ t) (a : X p n k) (ha : ∀ j ∈ s, j ∉ t → a j = 0)
     (A : I → Test p n k) (B : I → MapV p n k)
@@ -4304,7 +4066,6 @@ open scoped Classical
 variable [NeZero p] {s : Face k} {D : Finset (Test p n k)} {i : Fin k}
   {T : MapV p n k}
 
-set_option maxHeartbeats 800000 in
 lemma eliminate (hp : p.Prime) (h2 : IsUnit (2 : ZMod p)) (ht : Full T)
     (hi : i ∉ s) (hd : System (insert i s) D)
     (he : ∀ x, OK D x → T x = 0) :

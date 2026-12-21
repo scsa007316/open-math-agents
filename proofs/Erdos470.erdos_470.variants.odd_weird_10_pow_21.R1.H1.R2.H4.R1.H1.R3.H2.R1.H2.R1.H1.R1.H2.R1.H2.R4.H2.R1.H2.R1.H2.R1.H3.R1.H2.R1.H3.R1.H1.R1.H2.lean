@@ -1,4 +1,6 @@
 import OMAReductions.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_H1_R2_H4_R1_H1_R3_H2_R1_H2_R1_H1_R1_H2_R1_H2_R4_H2_R1_H2_R1_H2_R1_H3_R1_H2_R1_H3_R1_H1_R1
+set_option maxHeartbeats 2400000 in
+section
 /-
 Erdős 470, a case of the known bound in Fang (arXiv:2207.12906).
 Astra 6.3 Medium, adapting our team's subset-sum interval lemmas.
@@ -16,7 +18,7 @@ private def covers (n b S L : ℕ) : Prop :=
   ∀ t, t = S ∨ (L ≤ t ∧ t + L ≤ S) → reaches n b t
 
 private lemma addCoin {n b S L a c : ℕ} (h : covers n b S L)
-    (ha : a ∣ n) (hb : b ≤ a) (hc : a < c) (hs : a + 2*L ≤ S+1) :
+    (ha : a ∣ n := by decide) (hb : b ≤ a := by decide) (hc : a < c := by decide) (hs : a + 2*L ≤ S+1 := by decide) :
     covers n c (S+a) L := by
   intro t ht
   by_cases hlow : t + L ≤ S
@@ -132,8 +134,8 @@ private lemma sig_def {n d z : ℕ} (hn : 0 < n) (hz : 1 < z)
   omega
 
 private lemma extend {N S p : ℕ} (cov : covers N N S 31) (hp : p.Prime)
-    (hc : N.Coprime p) (hn : 10000 ≤ N) (hl : N ≤ 2*S)
-    (wide : p * 31 + 62 ≤ S) (sn : sig N = S+N) :
+    (hc : N.Coprime p) (hl : N ≤ 2*S)
+    (wide : p * 31 + 62 ≤ S) (sn : sig N = S+N) (hn : 10000 ≤ N := by decide) :
     covers (N*p) (N*p) (S+p*S+N) 31 ∧ N*p ≤ 2*(S+p*S+N) ∧
     sig (N*p) = S+p*S+N+N*p := by
   have h := Nat.mul_le_mul_right S hp.two_le
@@ -143,8 +145,6 @@ private lemma extend {N S p : ℕ} (cov : covers N N S 31) (hp : p.Prime)
   rw [sig_mul hc, sn, sig_prime hp]
   ring
 
-
-set_option maxHeartbeats 1500000 in
 private lemma seed : covers 2641665 2641665 2519295 31 := by
   have start : covers 2641665 32 110 31 := by
     intro t ht
@@ -201,61 +201,61 @@ private lemma seed : covers 2641665 2641665 2519295 31 := by
     · exact ⟨{1,3,19,23,31},by decide,by decide⟩
     · exact ⟨{5,19,23,31},by decide,by decide⟩
     · exact ⟨{1,5,19,23,31},by decide,by decide⟩
-  have s8 := addCoin (a:=39) (c:=40) start (by decide) (by decide) (by decide) (by decide)
-  have s9 := addCoin (a:=57) (c:=58) s8 (by decide) (by decide) (by decide) (by decide)
-  have s10 := addCoin (a:=65) (c:=66) s9 (by decide) (by decide) (by decide) (by decide)
-  have s11 := addCoin (a:=69) (c:=70) s10 (by decide) (by decide) (by decide) (by decide)
-  have s12 := addCoin (a:=93) (c:=94) s11 (by decide) (by decide) (by decide) (by decide)
-  have s13 := addCoin (a:=95) (c:=96) s12 (by decide) (by decide) (by decide) (by decide)
-  have s14 := addCoin (a:=115) (c:=116) s13 (by decide) (by decide) (by decide) (by decide)
-  have s15 := addCoin (a:=155) (c:=156) s14 (by decide) (by decide) (by decide) (by decide)
-  have s16 := addCoin (a:=195) (c:=196) s15 (by decide) (by decide) (by decide) (by decide)
-  have s17 := addCoin (a:=247) (c:=248) s16 (by decide) (by decide) (by decide) (by decide)
-  have s18 := addCoin (a:=285) (c:=286) s17 (by decide) (by decide) (by decide) (by decide)
-  have s19 := addCoin (a:=299) (c:=300) s18 (by decide) (by decide) (by decide) (by decide)
-  have s20 := addCoin (a:=345) (c:=346) s19 (by decide) (by decide) (by decide) (by decide)
-  have s21 := addCoin (a:=403) (c:=404) s20 (by decide) (by decide) (by decide) (by decide)
-  have s22 := addCoin (a:=437) (c:=438) s21 (by decide) (by decide) (by decide) (by decide)
-  have s23 := addCoin (a:=465) (c:=466) s22 (by decide) (by decide) (by decide) (by decide)
-  have s24 := addCoin (a:=589) (c:=590) s23 (by decide) (by decide) (by decide) (by decide)
-  have s25 := addCoin (a:=713) (c:=714) s24 (by decide) (by decide) (by decide) (by decide)
-  have s26 := addCoin (a:=741) (c:=742) s25 (by decide) (by decide) (by decide) (by decide)
-  have s27 := addCoin (a:=897) (c:=898) s26 (by decide) (by decide) (by decide) (by decide)
-  have s28 := addCoin (a:=1209) (c:=1210) s27 (by decide) (by decide) (by decide) (by decide)
-  have s29 := addCoin (a:=1235) (c:=1236) s28 (by decide) (by decide) (by decide) (by decide)
-  have s30 := addCoin (a:=1311) (c:=1312) s29 (by decide) (by decide) (by decide) (by decide)
-  have s31 := addCoin (a:=1495) (c:=1496) s30 (by decide) (by decide) (by decide) (by decide)
-  have s32 := addCoin (a:=1767) (c:=1768) s31 (by decide) (by decide) (by decide) (by decide)
-  have s33 := addCoin (a:=2015) (c:=2016) s32 (by decide) (by decide) (by decide) (by decide)
-  have s34 := addCoin (a:=2139) (c:=2140) s33 (by decide) (by decide) (by decide) (by decide)
-  have s35 := addCoin (a:=2185) (c:=2186) s34 (by decide) (by decide) (by decide) (by decide)
-  have s36 := addCoin (a:=2945) (c:=2946) s35 (by decide) (by decide) (by decide) (by decide)
-  have s37 := addCoin (a:=3565) (c:=3566) s36 (by decide) (by decide) (by decide) (by decide)
-  have s38 := addCoin (a:=3705) (c:=3706) s37 (by decide) (by decide) (by decide) (by decide)
-  have s39 := addCoin (a:=4485) (c:=4486) s38 (by decide) (by decide) (by decide) (by decide)
-  have s40 := addCoin (a:=5681) (c:=5682) s39 (by decide) (by decide) (by decide) (by decide)
-  have s41 := addCoin (a:=6045) (c:=6046) s40 (by decide) (by decide) (by decide) (by decide)
-  have s42 := addCoin (a:=6555) (c:=6556) s41 (by decide) (by decide) (by decide) (by decide)
-  have s43 := addCoin (a:=7657) (c:=7658) s42 (by decide) (by decide) (by decide) (by decide)
-  have s44 := addCoin (a:=8835) (c:=8836) s43 (by decide) (by decide) (by decide) (by decide)
-  have s45 := addCoin (a:=9269) (c:=9270) s44 (by decide) (by decide) (by decide) (by decide)
-  have s46 := addCoin (a:=10695) (c:=10696) s45 (by decide) (by decide) (by decide) (by decide)
-  have s47 := addCoin (a:=13547) (c:=13548) s46 (by decide) (by decide) (by decide) (by decide)
-  have s48 := addCoin (a:=17043) (c:=17044) s47 (by decide) (by decide) (by decide) (by decide)
-  have s49 := addCoin (a:=22971) (c:=22972) s48 (by decide) (by decide) (by decide) (by decide)
-  have s50 := addCoin (a:=27807) (c:=27808) s49 (by decide) (by decide) (by decide) (by decide)
-  have s51 := addCoin (a:=28405) (c:=28406) s50 (by decide) (by decide) (by decide) (by decide)
-  have s52 := addCoin (a:=38285) (c:=38286) s51 (by decide) (by decide) (by decide) (by decide)
-  have s53 := addCoin (a:=40641) (c:=40642) s52 (by decide) (by decide) (by decide) (by decide)
-  have s54 := addCoin (a:=46345) (c:=46346) s53 (by decide) (by decide) (by decide) (by decide)
-  have s55 := addCoin (a:=67735) (c:=67736) s54 (by decide) (by decide) (by decide) (by decide)
-  have s56 := addCoin (a:=85215) (c:=85216) s55 (by decide) (by decide) (by decide) (by decide)
-  have s57 := addCoin (a:=114855) (c:=114856) s56 (by decide) (by decide) (by decide) (by decide)
-  have s58 := addCoin (a:=139035) (c:=139036) s57 (by decide) (by decide) (by decide) (by decide)
-  have s59 := addCoin (a:=176111) (c:=176112) s58 (by decide) (by decide) (by decide) (by decide)
-  have s60 := addCoin (a:=203205) (c:=203206) s59 (by decide) (by decide) (by decide) (by decide)
-  have s61 := addCoin (a:=528333) (c:=528334) s60 (by decide) (by decide) (by decide) (by decide)
-  have s62 := addCoin (a:=880555) (c:=2641665) s61 (by decide) (by decide) (by decide) (by decide)
+  have s8 := addCoin (a:=39) (c:=40) start
+  have s9 := addCoin (a:=57) (c:=58) s8
+  have s10 := addCoin (a:=65) (c:=66) s9
+  have s11 := addCoin (a:=69) (c:=70) s10
+  have s12 := addCoin (a:=93) (c:=94) s11
+  have s13 := addCoin (a:=95) (c:=96) s12
+  have s14 := addCoin (a:=115) (c:=116) s13
+  have s15 := addCoin (a:=155) (c:=156) s14
+  have s16 := addCoin (a:=195) (c:=196) s15
+  have s17 := addCoin (a:=247) (c:=248) s16
+  have s18 := addCoin (a:=285) (c:=286) s17
+  have s19 := addCoin (a:=299) (c:=300) s18
+  have s20 := addCoin (a:=345) (c:=346) s19
+  have s21 := addCoin (a:=403) (c:=404) s20
+  have s22 := addCoin (a:=437) (c:=438) s21
+  have s23 := addCoin (a:=465) (c:=466) s22
+  have s24 := addCoin (a:=589) (c:=590) s23
+  have s25 := addCoin (a:=713) (c:=714) s24
+  have s26 := addCoin (a:=741) (c:=742) s25
+  have s27 := addCoin (a:=897) (c:=898) s26
+  have s28 := addCoin (a:=1209) (c:=1210) s27
+  have s29 := addCoin (a:=1235) (c:=1236) s28
+  have s30 := addCoin (a:=1311) (c:=1312) s29
+  have s31 := addCoin (a:=1495) (c:=1496) s30
+  have s32 := addCoin (a:=1767) (c:=1768) s31
+  have s33 := addCoin (a:=2015) (c:=2016) s32
+  have s34 := addCoin (a:=2139) (c:=2140) s33
+  have s35 := addCoin (a:=2185) (c:=2186) s34
+  have s36 := addCoin (a:=2945) (c:=2946) s35
+  have s37 := addCoin (a:=3565) (c:=3566) s36
+  have s38 := addCoin (a:=3705) (c:=3706) s37
+  have s39 := addCoin (a:=4485) (c:=4486) s38
+  have s40 := addCoin (a:=5681) (c:=5682) s39
+  have s41 := addCoin (a:=6045) (c:=6046) s40
+  have s42 := addCoin (a:=6555) (c:=6556) s41
+  have s43 := addCoin (a:=7657) (c:=7658) s42
+  have s44 := addCoin (a:=8835) (c:=8836) s43
+  have s45 := addCoin (a:=9269) (c:=9270) s44
+  have s46 := addCoin (a:=10695) (c:=10696) s45
+  have s47 := addCoin (a:=13547) (c:=13548) s46
+  have s48 := addCoin (a:=17043) (c:=17044) s47
+  have s49 := addCoin (a:=22971) (c:=22972) s48
+  have s50 := addCoin (a:=27807) (c:=27808) s49
+  have s51 := addCoin (a:=28405) (c:=28406) s50
+  have s52 := addCoin (a:=38285) (c:=38286) s51
+  have s53 := addCoin (a:=40641) (c:=40642) s52
+  have s54 := addCoin (a:=46345) (c:=46346) s53
+  have s55 := addCoin (a:=67735) (c:=67736) s54
+  have s56 := addCoin (a:=85215) (c:=85216) s55
+  have s57 := addCoin (a:=114855) (c:=114856) s56
+  have s58 := addCoin (a:=139035) (c:=139036) s57
+  have s59 := addCoin (a:=176111) (c:=176112) s58
+  have s60 := addCoin (a:=203205) (c:=203206) s59
+  have s61 := addCoin (a:=528333) (c:=528334) s60
+  have s62 := addCoin (a:=880555) (c:=2641665) s61
   exact s62
 
 private lemma finish {n S : ℕ} (hw : n.Weird) (sn : sig n = S + n)
@@ -298,17 +298,9 @@ private lemma rangeBound {N M v z m : ℕ} (tiny : 0 < v) (rel : m+v = M*z)
 private lemma pairGap {p q m j : ℕ} (hm : p*q = m) (hj : p+q = j) :
     ∃ v : ℕ, j^2 = 4*m+v^2 := by
   subst m j
-  rcases le_total p q with h|h
-  · obtain ⟨d,rfl⟩ := Nat.exists_eq_add_of_le h
-    exact ⟨d,by ring⟩
-  · obtain ⟨d,rfl⟩ := Nat.exists_eq_add_of_le h
-    exact ⟨d,by ring⟩
-
-private lemma noSquare {v a b : ℕ} (h : a + v^2 = b)
-    (d : ℕ) (lo : a+d^2 < b) (hi : b < a+(d+1)^2) : False := by
-  by_cases hv : v ≤ d
-  · have := Nat.pow_le_pow_left hv 2; omega
-  · have := Nat.pow_le_pow_left (show d+1 ≤ v by omega) 2; omega
+  rcases le_total p q with h|h <;> (
+    obtain ⟨d,rfl⟩ := Nat.exists_eq_add_of_le h
+    exact ⟨d,by ring⟩)
 
 private lemma sigK : sig 2641665 = 5160960 := by
   change sig (3*5*13*19*23*31) = _
@@ -349,8 +341,6 @@ private lemma pair2473 {p q : ℕ} (top : 280912014435*p*q < 10^21)
     obtain ⟨v,hv⟩ := pairGap hm hj
     exact (by decide : 61330^2 < 4*1526816923).not_ge ((Nat.le_add_right _ _).trans_eq hv.symm)
 
-
-set_option maxHeartbeats 2400000 in
 private lemma box2473 (p q : ℕ) (P : p.Prime) (Q : q.Prime)
     (hp : 2475 ≤ p) (hq : p+2 ≤ q)
     (e7 b c : ℕ) (he7 : 0 < e7) (he8 : 0 < b) (he9 : 0 < c) :
@@ -416,11 +406,11 @@ private lemma box2473 (p q : ℕ) (P : p.Prime) (Q : q.Prime)
     ring
   rw [en] at top hw
   clear weak lim div hd hn
-  have sa := extend seed (by norm_num : Nat.Prime 43) (by decide) (by decide) (by decide) (by decide) sigK
-  have st := extend sa.1 (by norm_num : Nat.Prime 2473) (by decide) (by decide) sa.2.1 (by decide) sa.2.2
+  have sa := extend seed (by norm_num : Nat.Prime 43) (by decide) (by decide) (by decide) sigK
+  have st := extend sa.1 (by norm_num : Nat.Prime 2473) (by decide) sa.2.1 (by decide) sa.2.2
   have ST : covers 280912014435 280912014435 280889447325 31 := st.1
-  have sp := extend ST P cp (by decide) (by decide) (by omega) sg
-  have sq := extend sp.1 Q cq (by omega) sp.2.1 (by omega) sp.2.2
+  have sp := extend ST P cp (by decide) (by omega) sg
+  have sq := extend sp.1 Q cq sp.2.1 (by omega) sp.2.2 (by omega)
   have eq : sig (280912014435*p*q) = 561801461760*(1+p)*(1+q) := by
     rw [sig_mul cq,sig_mul cp,sg,sig_prime P,sig_prime Q]
   refine finish hw sq.2.2 sq.1 (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (by decide) _) _) ?_ ?_ ?_ ?_
@@ -429,7 +419,6 @@ private lemma box2473 (p q : ℕ) (P : p.Prime) (Q : q.Prime)
   · rw [eq]; exact dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (by decide) _) _
   · rw [eq]; exact pair2473 top
 
-set_option maxHeartbeats 1500000 in
 private lemma case2473 :
   let closes := fun (slots : List (ℕ × ℕ × Bool)) (next remaining bound : ℕ) =>
     ∀ xs ys : List (ℕ × ℕ),
