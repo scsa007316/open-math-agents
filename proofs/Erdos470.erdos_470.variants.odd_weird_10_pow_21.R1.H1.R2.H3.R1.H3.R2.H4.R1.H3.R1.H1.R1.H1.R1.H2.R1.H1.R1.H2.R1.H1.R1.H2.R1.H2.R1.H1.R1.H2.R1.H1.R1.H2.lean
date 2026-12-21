@@ -1,5 +1,8 @@
 import OMAReductions.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_H1_R2_H3_R1_H3_R2_H4_R1_H3_R1_H1_R1_H1_R1_H2_R1_H1_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R1_H2_R1_H1_R1
--- Credit: @KOTATOYADA
+set_option maxHeartbeats 30000000 in
+section
+set_option maxRecDepth 8192 in
+section
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/Erdos470.erdos_470.variants.odd_weird_10_pow_21.R1.H1.R2.H3.R1.H3.R2.H3.R3.H2.R1.H2.R2.H3.R1.H1.R1.H4.R1.H1.R2.H3.R1.H4.R1.H4.R1.H1.lean
 -- Reusing divisor sum, interval and complement lemmas from the cited proof
 -- and bdolan02 (PRs 235310 and 235023). The residue lift below permits repeated primes.
@@ -23,11 +26,6 @@ private def sigmaPE (p : ℕ) : ℕ → ℕ
   | 0 => 1
   | e + 1 => sigmaPE p e + p ^ (e + 1)
 
-private lemma sigmaPE_pos (p e : ℕ) : 0 < sigmaPE p e := by
-  induction e with
-  | zero => simp [sigmaPE]
-  | succ e ih => simp only [sigmaPE]; exact Nat.add_pos_left ih _
-
 private lemma sigmaPE_ge_pow (p e : ℕ) : p ^ e ≤ sigmaPE p e := by
   cases e with
   | zero => simp [sigmaPE]
@@ -42,16 +40,6 @@ private lemma sigmaPE_eq_sum (p e : ℕ) :
 private lemma sum_divisors_prime_pow_eq_sigmaPE {p : ℕ} (hp : p.Prime) (e : ℕ) :
     ∑ d ∈ (p ^ e).divisors, d = sigmaPE p e := by
   rw [Nat.sum_divisors_prime_pow hp, sigmaPE_eq_sum]
-
-private lemma sigmaPE_succ_eq (p e : ℕ) :
-    sigmaPE p (e + 1) = 1 + p * sigmaPE p e := by
-  induction e with
-  | zero => simp [sigmaPE]
-  | succ e ih =>
-    change sigmaPE p (e + 1) + p ^ (e + 2) = 1 + p * (sigmaPE p e + p ^ (e + 1))
-    rw [ih]
-    have hpow : p * p ^ (e + 1) = p ^ (e + 2) := by rw [← pow_succ']
-    rw [mul_add, hpow]; ring
 
 private lemma sigmaPE_mul_sub_add_one {p : ℕ} (hp : 1 ≤ p) (e : ℕ) :
     sigmaPE p e * (p - 1) + 1 = p ^ (e + 1) := by
@@ -275,8 +263,6 @@ private lemma pseudoperfect_of_complement {n : ℕ} (hn : 0 < n)
   have hsdiff := Finset.sum_sdiff (f := fun d : ℕ => d) hT
   omega
 
-
-
 private def seed : List ℕ :=
   [29601, 9867, 8073, 6831, 3861, 3289, 2691, 2277, 1287, 897, 759, 621, 429, 351, 299, 297, 253, 207, 143, 117, 99, 69, 39, 33, 27, 23, 13, 11, 9, 3, 1]
 
@@ -307,7 +293,6 @@ private def residueTest (p : ℕ) : Bool :=
   (List.range p).all fun r => (List.range 6).any fun k =>
     ivs.any fun iv => decide (iv.1 ≤ r + p*k ∧ r + p*k ≤ iv.2)
 
-set_option maxHeartbeats 6000000 in
 private theorem residues : (List.range 193).all (fun p => decide (p < 2) || residueTest p) = true := by
   decide +kernel
 
@@ -373,7 +358,6 @@ private theorem liftOne {n p m : ℕ} (h : Good n) (hp : 2 ≤ p) (hu : 84*p ≤
       ← Finset.sum_mul,htq]
     exact eq
 
-
 private theorem liftMany {n p m : ℕ} (h : Good n) (hp : 2 ≤ p) (hu : 84*p ≤ n)
     (hm : m ∣ n) (hmn : m ≤ n) (res : Res m p) (e : ℕ) : Good (n*p^e) := by
   induction e with
@@ -398,7 +382,6 @@ private theorem lastLift {m v : ℕ} (g : Good m) (room : 84*v ≤ m)
   intro d hd
   obtain ⟨dv,lt⟩ := Nat.mem_properDivisors.mp (hS hd)
   exact ⟨dv,lt,fun h => nd (h.trans dv)⟩
-
 
 private def Ratio (s n u v : ℕ) : Prop := s*v ≤ n*u
 
@@ -445,7 +428,6 @@ private theorem scan_ok {p cost e : ℕ} (hp : 2 ≤ p) (h : cost*p^e < LIMIT)
     by_cases hx : a=e
     · exact hx ▸ ok.1
     exact ih (a+1) (by omega) (by omega) ok.2
-
 
 private theorem expBound {n v j : ℕ} (hn : 0 < n) (hv : 2 ≤ v) (h : n*v^j < LIMIT) :
     j < 1+70 := by
@@ -635,189 +617,72 @@ private def row (k u : ℕ) :=
 private def sweep (k : ℕ) := (options (k+2) 193).all (row k)
 
 -- Certificates for the possible penultimate primes.
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
 private theorem c41_43 : row 41 43 = true := by decide +kernel
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
 private theorem c41_47 : row 41 47 = true := by decide +kernel
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
 private theorem c41_53 : row 41 53 = true := by decide +kernel
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
 private theorem c41_59 : row 41 59 = true := by decide +kernel
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
 private theorem c41_61 : row 41 61 = true := by decide +kernel
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
 private theorem c41_67 : row 41 67 = true := by decide +kernel
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
 private theorem c41_71 : row 41 71 = true := by decide +kernel
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
 private theorem c41_73 : row 41 73 = true := by decide +kernel
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
 private theorem c41_79 : row 41 79 = true := by decide +kernel
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
 private theorem c41_83 : row 41 83 = true := by decide +kernel
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
 private theorem c41_89 : row 41 89 = true := by decide +kernel
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
 private theorem c41_97 : row 41 97 = true := by decide +kernel
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
 private theorem c41_101 : row 41 101 = true := by decide +kernel
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
 private theorem c41_103 : row 41 103 = true := by decide +kernel
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
 private theorem c41_107 : row 41 107 = true := by decide +kernel
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
 private theorem c41_109 : row 41 109 = true := by decide +kernel
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
 private theorem c41_113 : row 41 113 = true := by decide +kernel
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
 private theorem c41_127 : row 41 127 = true := by decide +kernel
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
 private theorem c41_131 : row 41 131 = true := by decide +kernel
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
 private theorem c41_137 : row 41 137 = true := by decide +kernel
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
 private theorem c41_139 : row 41 139 = true := by decide +kernel
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
 private theorem c41_149 : row 41 149 = true := by decide +kernel
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
 private theorem c41_151 : row 41 151 = true := by decide +kernel
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
 private theorem c41_157 : row 41 157 = true := by decide +kernel
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
 private theorem c41_163 : row 41 163 = true := by decide +kernel
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
 private theorem c41_167 : row 41 167 = true := by decide +kernel
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
 private theorem c41_173 : row 41 173 = true := by decide +kernel
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
 private theorem c41_179 : row 41 179 = true := by decide +kernel
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
 private theorem c41_181 : row 41 181 = true := by decide +kernel
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
 private theorem c41_191 : row 41 191 = true := by decide +kernel
 private theorem sweep41 : sweep 41 = true := by
   unfold sweep
   rw [show options (41+2) 193 = [43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103, 107, 109, 113, 127, 131, 137, 139, 149, 151, 157, 163, 167, 173, 179, 181, 191] by decide +kernel]
   simp only [List.all_cons,List.all_nil,Bool.true_and,c41_43,c41_47,c41_53,c41_59,c41_61,c41_67,c41_71,c41_73,c41_79,c41_83,c41_89,c41_97,c41_101,c41_103,c41_107,c41_109,c41_113,c41_127,c41_131,c41_137,c41_139,c41_149,c41_151,c41_157,c41_163,c41_167,c41_173,c41_179,c41_181,c41_191]
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
 private theorem c47_53 : row 47 53 = true := by decide +kernel
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
 private theorem c47_59 : row 47 59 = true := by decide +kernel
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
 private theorem c47_61 : row 47 61 = true := by decide +kernel
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
 private theorem c47_67 : row 47 67 = true := by decide +kernel
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
 private theorem c47_71 : row 47 71 = true := by decide +kernel
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
 private theorem c47_73 : row 47 73 = true := by decide +kernel
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
 private theorem c47_79 : row 47 79 = true := by decide +kernel
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
 private theorem c47_83 : row 47 83 = true := by decide +kernel
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
 private theorem c47_89 : row 47 89 = true := by decide +kernel
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
 private theorem c47_97 : row 47 97 = true := by decide +kernel
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
 private theorem c47_101 : row 47 101 = true := by decide +kernel
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
 private theorem c47_103 : row 47 103 = true := by decide +kernel
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
 private theorem c47_107 : row 47 107 = true := by decide +kernel
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
 private theorem c47_109 : row 47 109 = true := by decide +kernel
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
 private theorem c47_113 : row 47 113 = true := by decide +kernel
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
 private theorem c47_127 : row 47 127 = true := by decide +kernel
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
 private theorem c47_131 : row 47 131 = true := by decide +kernel
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
 private theorem c47_137 : row 47 137 = true := by decide +kernel
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
 private theorem c47_139 : row 47 139 = true := by decide +kernel
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
 private theorem c47_149 : row 47 149 = true := by decide +kernel
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
 private theorem c47_151 : row 47 151 = true := by decide +kernel
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
 private theorem c47_157 : row 47 157 = true := by decide +kernel
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
 private theorem c47_163 : row 47 163 = true := by decide +kernel
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
 private theorem c47_167 : row 47 167 = true := by decide +kernel
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
 private theorem c47_173 : row 47 173 = true := by decide +kernel
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
 private theorem c47_179 : row 47 179 = true := by decide +kernel
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
 private theorem c47_181 : row 47 181 = true := by decide +kernel
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
 private theorem c47_191 : row 47 191 = true := by decide +kernel
 private theorem sweep47 : sweep 47 = true := by
   unfold sweep
   rw [show options (47+2) 193 = [53, 59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103, 107, 109, 113, 127, 131, 137, 139, 149, 151, 157, 163, 167, 173, 179, 181, 191] by decide +kernel]
   simp only [List.all_cons,List.all_nil,Bool.true_and,c47_53,c47_59,c47_61,c47_67,c47_71,c47_73,c47_79,c47_83,c47_89,c47_97,c47_101,c47_103,c47_107,c47_109,c47_113,c47_127,c47_131,c47_137,c47_139,c47_149,c47_151,c47_157,c47_163,c47_167,c47_173,c47_179,c47_181,c47_191]
-
 
 /-- Small multiples of 11 and 13 have direct witnesses among seed divisors.
 We can skip the rest of a branch when its current divisor sum is divisible
@@ -850,7 +715,6 @@ private theorem coverAll {n s : ℕ} (h : Good n) (ab : 2*n < s) (up : 2*(s-2*n)
 
   · exact ⟨{1,3,9,13},Finset.Subset.trans (by decide +kernel) sub,by decide +kernel⟩
 
-set_option maxHeartbeats 3000000 in
 private theorem finish (a b c d e f i j k u v : ℕ)
     (ha : 3 ≤ a) (hb : 1 ≤ b) (hc : 1 ≤ c) (hd : 1 ≤ d) (he : 1 ≤ e) (hf : 1 ≤ f)
     (hi : 1 ≤ i) (hj : 1 ≤ j) (low : 41 ≤ k) (high : k < 193)

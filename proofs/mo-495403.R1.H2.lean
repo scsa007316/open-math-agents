@@ -30,7 +30,6 @@ the cusp, so the possible affine difference vanishes.
 The factor 1/(2k+1) is handled by an integral in U. Combining it with
 the differentiated harmonic identity reduces the desired sum to a period
 of the Fourier primitive F at p. The modular inversion polynomial fixes
-this period. The last part follows @UlteriorAI's reduction mo-495403.R1,
 which is incorporated below, including its proof of the inversion formula.
 Its cusp estimate is also adapted for the first derivative.
 
@@ -40,7 +39,6 @@ The theta identities, Clausen expansion and elliptic change of variable
 adapt the merged proof of mo-495403.R1.H3, blob
 f5b7f3a5521af8998b622c143237db8beaac3903 in lefttosolve2/open-math-agents.
 We extract both parts of the duplication formula. The lemmas weight_four_S
-and deriv_neg_conj come from @UlteriorAI's reduction mo-495403.R1.
 Both sources are used under Apache-2.0.
 -/
 
@@ -50,21 +48,6 @@ namespace SunCompanion
 
 open Complex Real Filter
 open scoped Topology ComplexConjugate
-
-/-- The level 15 singular value and Ramanujan's unweighted series
-(1914, §13, equation (30)). The variable is one quarter
-of the imaginary part of the argument of the modular lambda function. -/
-private def H1 : Prop :=
-  let X := fun y : ℝ =>
-    let τ : ℂ := 4 * y * I
-    let b := ((jacobiTheta (τ + 1)).re / (jacobiTheta τ).re) ^ 4
-    4 * b * (1 - b)
-  let C := fun k : ℕ => ((2*k).choose k : ℝ) ^ 3 / 64 ^ k
-  let v := Real.sqrt 15 / 4
-  let a := 6 * (7 * Real.sqrt 5 + 5)
-  let b := 5 * Real.sqrt 5 - 1
-  X v = (8 / (12 + 4 * Real.sqrt 5) ^ 2) ^ 2 ∧
-    HasSum (fun k : ℕ => (a * k + b) * (C k * X v ^ k)) (32 / π)
 
 /-- The harmonic generating function on the imaginary axis. This is the
 linear combination of Sun and Zhou (2.30) and (2.31) obtained by separating
@@ -80,24 +63,6 @@ private def H2 : Prop :=
     let X := 4 * b * (1 - b)
     (∑' k : ℕ, (C k * (35 * h k - 136 * h (2*k))) * X ^ k) =
       (∑' k : ℕ, C k * X ^ k) * (240 / π) * (deriv F (1/4 + y * I)).im
-
-/-- The derivative of the elliptic parameter and the imaginary part of the
-weight-four Eisenstein series on the line of real part 1/4. These theta
-identities follow from Clausen's square formula and Jacobi duplication. -/
-private def H3 : Prop :=
-  let X := fun y : ℝ =>
-    let τ : ℂ := 4 * y * I
-    let b := ((jacobiTheta (τ + 1)).re / (jacobiTheta τ).re) ^ 4
-    4 * b * (1 - b)
-  let U := fun y => Real.sqrt (X y)
-  let C := fun k : ℕ => ((2*k).choose k : ℝ) ^ 3 / 64 ^ k
-  (∀ (y : ℝ) (hy : 1/4 < y),
-    let p : UpperHalfPlane := ⟨1/4 + (y : ℂ) * I, by norm_num [mul_im]; linarith⟩
-    let A := ∑' k : ℕ, C k * X y ^ k
-    let s := Real.sqrt (1 - X y)
-    0 < X y ∧ X y < 1 ∧ HasDerivAt X (-(4 * π * s * A * X y)) y ∧
-      (ModularForm.E₄ p).im = 30 * U y * s * A ^ 2) ∧
-    Tendsto U atTop (𝓝 0)
 
 section
 
@@ -148,59 +113,6 @@ private lemma fourier_regular (b : ℕ → ℝ) (hb : ∀ n, |b n| ≤ n)
     intro n
     simp only [map_mul, map_pow, Complex.conj_ofReal, ← Complex.exp_conj, Complex.conj_I,
       map_ofNat, mul_neg, neg_mul]
-
-/-- A twice differentiated Fourier series still has zero constant at the
-cusp. This also follows by differentiating its power series in the nome. -/
-private lemma fourier_cusp (b : ℕ → ℝ) (hb : ∀ n, |b n| ≤ (n : ℝ))
-    (F : ℂ → ℂ) (hF : ∀ z, F z = ∑' n : ℕ, (b n : ℂ) * Complex.exp (2 * π * I * z) ^ n) :
-    Tendsto (fun y : ℝ => (deriv (deriv F) (1 / 4 + y * I)).im) atTop (𝓝 0) := by
-  let a : ℂ := 2 * π * I
-  let q := fun z : ℂ => Complex.exp (a * z)
-  let p := fun y : ℝ => (1/4 : ℂ) + y * I
-  let g := fun z : ℂ => ∑' n : ℕ, (b n : ℂ) * z ^ n
-  let V := {z : ℂ | ‖z‖ < 1/2}
-  have hV : IsOpen V := isOpen_lt continuous_norm continuous_const
-  have h0 : (0 : ℂ) ∈ V := by norm_num [V]
-  have hm : Summable fun n : ℕ => (n : ℝ) * (1 / 2 : ℝ) ^ n := by
-    simpa using summable_pow_mul_geometric_of_norm_lt_one 1 (r := (1/2 : ℝ)) (by norm_num)
-  have hg : DifferentiableOn ℂ g V := by
-    apply Complex.differentiableOn_tsum_of_summable_norm hm (fun n => by fun_prop) hV
-    intro n z hz
-    simp only [norm_mul, Complex.norm_real, Real.norm_eq_abs, norm_pow]
-    exact mul_le_mul (hb n) (pow_le_pow_left₀ (norm_nonneg _) hz.le _) (by positivity) (by positivity)
-  have hg' := hg.deriv hV
-  have hg'' := hg'.deriv hV
-  have hq (z : ℂ) : HasDerivAt q (q z * a) z := by
-    simpa [q] using! ((hasDerivAt_id z).const_mul a).cexp
-  have h₁ (z : ℂ) (hz : q z ∈ V) : deriv F z = deriv g (q z) * (q z * a) := by
-    rw [show F = g ∘ q from funext hF]
-    exact ((hg.differentiableAt (hV.mem_nhds hz)).hasDerivAt.comp z (hq z)).deriv
-  have h₂ (z : ℂ) (hz : q z ∈ V) : deriv (deriv F) z =
-      deriv (deriv g) (q z) * (q z * a) * (q z * a) + deriv g (q z) * (q z * a * a) := by
-    have he : deriv F =ᶠ[𝓝 z] (fun t => deriv g (q t) * (q t * a)) :=
-      (show ∀ᶠ t in 𝓝 z, q t ∈ V from (hq z).continuousAt (hV.mem_nhds hz)).mono fun t ht => h₁ t ht
-    rw [he.deriv_eq]
-    exact ((((hg'.differentiableAt (hV.mem_nhds hz)).hasDerivAt.comp z (hq z)).mul
-      ((hq z).mul_const a)).deriv)
-  have ht : Tendsto (fun y : ℝ => q (p y)) atTop (𝓝 0) := by
-    rw [tendsto_zero_iff_norm_tendsto_zero]
-    have ht' : Tendsto (fun y : ℝ => -(2 * π) * y) atTop atBot :=
-      (tendsto_const_mul_atBot_of_neg (by linarith [Real.pi_pos])).mpr tendsto_id
-    have he (y : ℝ) : ‖q (p y)‖ = Real.exp (-(2 * π) * y) := by
-      simp [q, p, a, Complex.norm_exp, mul_re, mul_im]
-    simp_rw [he]
-    exact Real.tendsto_exp_atBot.comp ht'
-  have h₁t := (hg'.differentiableAt (hV.mem_nhds h0)).continuousAt.tendsto.comp ht
-  have h₂t := (hg''.differentiableAt (hV.mem_nhds h0)).continuousAt.tendsto.comp ht
-  have hqa := ht.mul_const a
-  have htotal := (((h₂t.mul hqa).mul hqa).add (h₁t.mul (hqa.mul_const a)))
-  have hlim : Tendsto (fun y : ℝ => deriv (deriv F) (p y)) atTop (𝓝 0) := by
-    apply (show Tendsto (fun y : ℝ =>
-        deriv (deriv g) (q (p y)) * (q (p y) * a) * (q (p y) * a) +
-        deriv g (q (p y)) * (q (p y) * a * a)) atTop (𝓝 0) by
-      simpa [Function.comp_def] using htotal).congr'
-    exact (show ∀ᶠ y : ℝ in atTop, q (p y) ∈ V from ht (hV.mem_nhds h0)).mono fun t ht' => (h₂ (p t) ht').symm
-  simpa [p, Function.comp_def] using (Complex.continuous_im.tendsto 0).comp hlim
 
 /-- Differentiate a Fourier series with polynomially bounded coefficients
 inside the upper half-plane. -/
@@ -302,321 +214,6 @@ private lemma fourier_E₄ (F : ℂ → ℂ)
   ring_nf
   simp [mul_comm]
 
-
-/-- The third derivative of z² G(-1/z) is z⁻⁴ G'''(-1/z).
-Consequently the period of a triple primitive of a weight-four modular
-form is a quadratic polynomial. -/
-private lemma quadratic_period (g g₁ g₂ g₃ : ℂ → ℂ)
-    (hg : ∀ z : ℂ, 0 < z.im → HasDerivAt g (g₁ z) z)
-    (hg₁ : ∀ z : ℂ, 0 < z.im → HasDerivAt g₁ (g₂ z) z)
-    (hg₂ : ∀ z : ℂ, 0 < z.im → HasDerivAt g₂ (g₃ z) z)
-    (hS : ∀ z : ℂ, 0 < z.im → g₃ (-z⁻¹) = z^4 * g₃ z) :
-    ∃ A B C : ℂ, ∀ z : ℂ, 0 < z.im →
-      g z - z^2 * g (-z⁻¹) = A * z^2 + B*z + C := by
-  let s := fun z : ℂ => -z⁻¹
-  let P := fun z : ℂ => g z - z^2 * g (s z)
-  let P₁ := fun z : ℂ => g₁ z - 2*z*g (s z) - g₁ (s z)
-  let P₂ := fun z : ℂ => g₂ z - 2*g (s z) - (2*z⁻¹)*g₁ (s z) - z⁻¹^2*g₂ (s z)
-  have nz (z : ℂ) (hz : 0 < z.im) : z ≠ 0 := by rintro rfl; simp at hz
-  have hs (z : ℂ) (hz : 0 < z.im) : 0 < (s z).im := by
-    simp only [s, neg_im, inv_im, neg_div, neg_neg]
-    exact div_pos hz (normSq_pos.mpr (nz z hz))
-  have hsd (z : ℂ) (hz : 0 < z.im) : HasDerivAt s (z⁻¹ ^ 2) z := by
-    simpa only [s, neg_neg, inv_pow] using! (hasDerivAt_inv (nz z hz)).fun_neg
-  have d₀ (z : ℂ) (hz : 0 < z.im) : HasDerivAt P (P₁ z) z := by
-    have he := (hg z hz).sub (((hasDerivAt_id z).pow 2).mul ((hg _ (hs z hz)).comp z (hsd z hz)))
-    convert! he using 1
-    dsimp [P₁]; field_simp [nz z hz]; ring
-  have d₁ (z : ℂ) (hz : 0 < z.im) : HasDerivAt P₁ (P₂ z) z := by
-    have he := ((hg₁ z hz).sub (((hasDerivAt_id z).const_mul 2).mul
-      ((hg _ (hs z hz)).comp z (hsd z hz)))).sub ((hg₁ _ (hs z hz)).comp z (hsd z hz))
-    convert! he using 1
-    dsimp [P₂]; field_simp [nz z hz]; ring
-  have d₂ (z : ℂ) (hz : 0 < z.im) : HasDerivAt P₂ 0 z := by
-    have he := (((hg₂ z hz).sub (((hg _ (hs z hz)).comp z (hsd z hz)).const_mul 2)).sub
-      (((hasDerivAt_inv (nz z hz)).const_mul 2).mul ((hg₁ _ (hs z hz)).comp z (hsd z hz)))).sub
-      (((hasDerivAt_inv (nz z hz)).pow 2).mul ((hg₂ _ (hs z hz)).comp z (hsd z hz)))
-    convert! he using 1
-    dsimp [s]
-    rw [hS z hz]
-    field_simp [nz z hz]
-    ring
-  have konst (f : ℂ → ℂ) (h : ∀ z : ℂ, 0 < z.im → HasDerivAt f 0 z) :
-      ∃ k, ∀ z : ℂ, 0 < z.im → f z = k :=
-    (isOpen_lt continuous_const continuous_im).exists_is_const_of_deriv_eq_zero
-      (convex_halfSpace_im_gt 0).isPreconnected
-      (fun z hz => (h z hz).differentiableAt.differentiableWithinAt)
-      (fun z hz => (h z hz).deriv)
-  obtain ⟨k, hk⟩ := konst P₂ d₂
-  obtain ⟨b, hb⟩ := konst (fun z => P₁ z - k*z) (by
-    intro z hz
-    simpa [hk z hz] using! (d₁ z hz).sub ((hasDerivAt_id z).const_mul k))
-  obtain ⟨c, hc⟩ := konst (fun z => P z - k/2*z^2 - b*z) (by
-    intro z hz
-    have he := ((d₀ z hz).sub (((hasDerivAt_id z).pow 2).const_mul (k/2))).sub
-      ((hasDerivAt_id z).const_mul b)
-    convert! he using 1
-    dsimp; linear_combination -(hb z hz))
-  refine ⟨k/2, b, c, fun z hz => ?_⟩
-  change P z = _
-  linear_combination hc z hz
-
-
-/-- Translation and inversion fix the linear part of the Eisenstein
-period polynomial. The remaining multiple of z²-1 can be arbitrary. -/
-private lemma period_relations (F : ℂ → ℂ) (c A B C : ℂ)
-    (hT : ∀ z, F (z+1) = F z)
-    (hpoly : ∀ z : ℂ, 0 < z.im →
-      F z - z^2 * F (-z⁻¹) = c * (z^3 + z⁻¹) + A*z^2 + B*z + C) :
-    ∀ z : ℂ, 0 < z.im →
-      F z - z^2 * F (-z⁻¹) = c * (z^3 - 5*z + z⁻¹) + A * (z^2-1) := by
-  let P := fun z : ℂ => c * (z^3 + z⁻¹) + A*z^2 + B*z + C
-  have nz (z : ℂ) (hz : 0 < z.im) : z ≠ 0 := by rintro rfl; simp at hz
-  have up (z : ℂ) (hz : 0 < z.im) : 0 < (-z⁻¹).im := by
-    rw [neg_im, inv_im, neg_div, neg_neg]
-    exact div_pos hz (normSq_pos.mpr (nz z hz))
-  have even_term (z : ℂ) (hz : 0 < z.im) : (A+C)*(z^2+1) = 0 := by
-    calc
-      _ = P z + z^2 * P (-z⁻¹) := by dsimp [P]; field_simp [nz z hz]; ring
-      _ = 0 := by
-        rw [show P z = _ from (hpoly z hz).symm,
-          show P (-z⁻¹) = _ from (hpoly _ (up z hz)).symm]
-        simp only [inv_neg, inv_inv, neg_neg, neg_sq]
-        field_simp [nz z hz]; ring
-  have hC : C = -A := by
-    have he := even_term (2*I) (by norm_num [mul_im])
-    have hn : (2*I)^2 + 1 ≠ 0 := by norm_num [mul_pow]
-    linear_combination (mul_eq_zero.mp he).resolve_right hn
-  have odd_term (z : ℂ) (hz : 0 < z.im) : (5*c+B)*(z^2+z+1) = 0 := by
-    have hz' : 0 < (z+1).im := by simpa using hz
-    let w := z / (z+1)
-    have hw : w = -(z+1)⁻¹ + 1 := by dsimp [w]; field_simp [nz _ hz']; ring
-    have hw' : 0 < w.im := by rw [hw]; simpa using up _ hz'
-    have hwinv : -w⁻¹ + 1 = -z⁻¹ := by dsimp [w]; field_simp [nz _ hz, nz _ hz']; ring
-    have hf₁ : F w = F (-(z+1)⁻¹) := by rw [hw, hT]
-    have hf₂ : F (-w⁻¹) = F (-z⁻¹) := by rw [← hwinv, hT]
-    calc
-      _ = P (z+1) + (z+1)^2 * P w - P z := by
-        dsimp [P, w]; rw [hC]; field_simp [nz _ hz, nz _ hz']; ring
-      _ = 0 := by
-        rw [show P (z+1) = _ from (hpoly _ hz').symm,
-          show P w = _ from (hpoly _ hw').symm,
-          show P z = _ from (hpoly _ hz).symm, hf₁, hf₂, hT]
-        dsimp [w]; field_simp [nz _ hz']; ring
-  have hB : B = -5*c := by
-    have he := odd_term I (by simp)
-    have hn : Complex.I ^ 2 + I + 1 ≠ 0 := by rw [I_sq]; simp [add_comm, add_left_comm]
-    linear_combination (mul_eq_zero.mp he).resolve_right hn
-  intro z hz
-  rw [hpoly z hz, hB, hC]
-  ring
-
-open ModularForm CongruenceSubgroup UpperHalfPlane ModularGroup in
-open scoped MatrixGroups in
-private lemma weight_four_S (z : UpperHalfPlane) :
-    E₄ (S • z) = (z : ℂ)^4 * E₄ z := by
-  have : SlashInvariantFormClass (ModularForm 𝒮ℒ 4) Γ(1) (4 : ℤ) := Gamma_one_coe_eq_SL ▸ inferInstance
-  simpa [denom_S] using SlashInvariantForm.slash_action_eqn_SL'' E₄ (mem_Gamma_one S) z
-
-private lemma eisenstein_inversion (F : ℂ → ℂ)
-    (hd : DifferentiableOn ℂ F {z : ℂ | 0 < z.im})
-    (hb : ∀ n : ℕ, |∑ d ∈ n.divisors, 1 / (d : ℝ)^3| ≤ (n : ℝ))
-    (hF : ∀ z, F z = ∑' n : ℕ, ((∑ d ∈ n.divisors, 1/(d : ℝ)^3 : ℝ) : ℂ) *
-      Complex.exp (2*π*I*z)^n) :
-    ∃ d : ℂ, ∀ z : ℂ, 0 < z.im →
-      F z - z^2 * F (-z⁻¹) = (I * (π : ℂ)^3 / 180) *
-        (z^3 - 5*z + z⁻¹) + d * (z^2-1) := by
-  let c := I * (π : ℂ)^3 / 180
-  let G := fun z => F z - c*z^3
-  let G₁ := fun z => deriv F z - 3*c*z^2
-  let G₂ := fun z => deriv (deriv F) z - 6*c*z
-  let G₃ := fun z => deriv (deriv (deriv F)) z - 6*c
-  have hU : IsOpen {z : ℂ | 0 < z.im} := isOpen_lt continuous_const continuous_im
-  have hg (z : ℂ) (hz : 0 < z.im) : HasDerivAt G (G₁ z) z := by
-    have he := (hd.differentiableAt (hU.mem_nhds hz)).hasDerivAt.sub
-      (((hasDerivAt_id z).pow 3).const_mul c)
-    convert! he using 1; dsimp [G₁]; ring
-  have hg₁ (z : ℂ) (hz : 0 < z.im) : HasDerivAt G₁ (G₂ z) z := by
-    have he := ((hd.deriv hU).differentiableAt (hU.mem_nhds hz)).hasDerivAt.sub
-      (((hasDerivAt_id z).pow 2).const_mul (3*c))
-    convert! he using 1; dsimp [G₂]; ring
-  have hg₂ (z : ℂ) (hz : 0 < z.im) : HasDerivAt G₂ (G₃ z) z := by
-    have he := (((hd.deriv hU).deriv hU).differentiableAt (hU.mem_nhds hz)).hasDerivAt.sub
-      ((hasDerivAt_id z).const_mul (6*c))
-    convert! he using 1; dsimp [G₃]; ring
-  have hG (w : UpperHalfPlane) : G₃ (w : ℂ) = -(6*c) * ModularForm.E₄ w := by
-    dsimp [G₃, c]
-    rw [fourier_E₄ F hb hF w]
-    ring
-  have hS (z : ℂ) (hz : 0 < z.im) : G₃ (-z⁻¹) = z^4 * G₃ z := by
-    let w : UpperHalfPlane := ⟨z, hz⟩
-    have hs : ((ModularGroup.S • w : UpperHalfPlane) : ℂ) = -z⁻¹ := by
-      rw [UpperHalfPlane.modular_S_smul]
-      exact inv_neg
-    rw [← hs, hG, weight_four_S, show G₃ z = _ from hG w]
-    ring
-  obtain ⟨A, B, C, hpoly⟩ := quadratic_period G G₁ G₂ G₃ hg hg₁ hg₂ hS
-  have hT (z : ℂ) : F (z+1) = F z := by
-    rw [hF, hF]
-    simp [mul_add, Complex.exp_add, Complex.exp_two_pi_mul_I]
-  refine ⟨A, period_relations F c A B C hT ?_⟩
-  intro z hz
-  have he := hpoly z hz
-  dsimp only [G] at he
-  have hn : z ≠ 0 := by rintro rfl; simp at hz
-  field_simp [hn] at he ⊢
-  linear_combination he
-
-/-- Differentiate the weight minus two transformation twice. The operator
-  f' - z f'' removes the undifferentiated reflected function. -/
-private lemma reflect_derivatives (F : ℂ → ℂ) (c d : ℂ)
-    (hF : ∀ z : ℂ, 0 < z.im → DifferentiableAt ℂ F z)
-    (hF' : ∀ z : ℂ, 0 < z.im → DifferentiableAt ℂ (deriv F) z)
-    (h : ∀ z : ℂ, 0 < z.im →
-      F z - z ^ 2 * F (-z⁻¹) =
-        c * (z ^ 3 - 5 * z + z⁻¹) + d * (z ^ 2 - 1))
-    (z : ℂ) (hz : 0 < z.im) :
-    (deriv F z - z * deriv (deriv F) z) +
-      (deriv F (-z⁻¹) - (-z⁻¹) * deriv (deriv F) (-z⁻¹)) =
-      c * (-3 * z ^ 2 - 5 - 3 * (z⁻¹) ^ 2) := by
-  have nonzero (w : ℂ) (hw : 0 < w.im) : w ≠ 0 := by
-    rintro rfl
-    simp at hw
-  have up (w : ℂ) (hw : 0 < w.im) : 0 < (-w⁻¹).im := by
-    rw [neg_im, inv_im, neg_div, neg_neg]
-    exact div_pos hw (normSq_pos.mpr (nonzero w hw))
-  have nearby (w : ℂ) (hw : 0 < w.im) : ∀ᶠ t : ℂ in 𝓝 w, 0 < t.im :=
-    (isOpen_lt continuous_const continuous_im).mem_nhds hw
-  have inversion (w : ℂ) (hw : 0 < w.im) :
-      HasDerivAt (fun t : ℂ => -t⁻¹) (w⁻¹ ^ 2) w := by
-    simpa only [neg_neg, inv_pow] using! (hasDerivAt_inv (nonzero w hw)).fun_neg
-  have first (w : ℂ) (hw : 0 < w.im) :
-      deriv F w - 2 * w * F (-w⁻¹) - deriv F (-w⁻¹) =
-        c * (3 * w ^ 2 - 5 - w⁻¹ ^ 2) + 2 * d * w := by
-    have hL := (hF w hw).hasDerivAt.sub (((hasDerivAt_id w).pow 2).mul
-      (((hF _ (up w hw)).hasDerivAt).comp w (inversion w hw)))
-    have hR := ((((hasDerivAt_id w).pow 3).sub ((hasDerivAt_id w).const_mul 5)).add
-      ((hasDerivAt_id w).inv (nonzero w hw))).const_mul c
-    have hR' := hR.add ((((hasDerivAt_id w).pow 2).sub_const 1).const_mul d)
-    have heq : (fun t : ℂ => F t - t ^ 2 * F (-t⁻¹)) =ᶠ[𝓝 w]
-        (fun t => c * (t ^ 3 - 5 * t + t⁻¹) + d * (t ^ 2 - 1)) :=
-      (nearby w hw).mono fun t ht => h t ht
-    have he := hL.unique (hR'.congr_of_eventuallyEq heq)
-    dsimp at he
-    field_simp [nonzero w hw] at he ⊢
-    linear_combination he
-  have hL := ((hF' z hz).hasDerivAt.sub (((hasDerivAt_id z).const_mul 2).mul
-    ((hF _ (up z hz)).hasDerivAt.comp z (inversion z hz)))).sub
-    ((hF' _ (up z hz)).hasDerivAt.comp z (inversion z hz))
-  have hR := (((((hasDerivAt_id z).pow 2).const_mul 3).sub_const 5).sub
-    (((hasDerivAt_id z).inv (nonzero z hz)).pow 2)).const_mul c
-  have hR' := hR.add ((hasDerivAt_id z).const_mul (2 * d))
-  have heq : (fun w : ℂ => deriv F w - 2 * w * F (-w⁻¹) - deriv F (-w⁻¹)) =ᶠ[𝓝 z]
-      (fun w => c * (3 * w ^ 2 - 5 - w⁻¹ ^ 2) + 2 * d * w) :=
-    (nearby z hz).mono fun w hw => first w hw
-  have he := hL.unique (hR'.congr_of_eventuallyEq heq)
-  have h₁ := first z hz
-  dsimp at he
-  field_simp [nonzero z hz] at he h₁ ⊢
-  linear_combination h₁ - he
-
-private lemma deriv_neg_conj (F : ℂ → ℂ) (e : ℂ)
-    (h : ∀ w, F (-conj w) = e * conj (F w))
-    (w : ℂ) : deriv F (-conj w) = -e * conj (deriv F w) := by
-  have heq : F = fun z : ℂ => e * (conj ∘ F ∘ conj) (-z) := by
-    funext z
-    simpa [Function.comp_def] using h (-conj z)
-  calc
-    deriv F (-conj w) = deriv (fun z : ℂ => e * (conj ∘ F ∘ conj) (-z)) (-conj w) :=
-      congrArg (fun f : ℂ → ℂ => deriv f (-conj w)) heq
-    _ = -e * conj (deriv F w) := by
-      rw [deriv_const_mul_field, deriv_comp_neg, deriv_conj_conj]
-      simp [Function.comp_def]
-
-/-- On the unit circle the inversion exchanges a point with its negative
-conjugate. The quadratic term in the period polynomial drops out. -/
-private lemma cm_period (F : ℂ → ℂ) (d : ℂ)
-    (hsym : ∀ w, F (-conj w) = conj (F w))
-    (hd : DifferentiableOn ℂ F {z : ℂ | 0 < z.im})
-    (h : ∀ z : ℂ, 0 < z.im →
-      F z - z ^ 2 * F (-z⁻¹) =
-        (I * (π : ℂ) ^ 3 / 180) * (z ^ 3 - 5 * z + z⁻¹) + d * (z ^ 2 - 1))
-    (v : ℝ) (hv : 0 < v) (hv2 : v ^ 2 = 15 / 16) :
-    let p : ℂ := 1 / 4 + v * I
-    (deriv F p - p * deriv (deriv F) p).im = π ^ 3 / 1440 := by
-  let p : ℂ := 1 / 4 + v * I
-  change (deriv F p - p * deriv (deriv F) p).im = _
-  have hpr : p.re = 1 / 4 := by norm_num [p, mul_re]
-  have hpi : p.im = v := by norm_num [p, mul_im]
-  have hn : normSq p = 1 := by rw [normSq_apply, hpr, hpi]; nlinarith
-  have hi : p⁻¹ = conj p := by simp [inv_def, hn]
-  have hp : -3 * p ^ 2 - 5 - 3 * (p⁻¹) ^ 2 = (1 / 4 : ℂ) := by
-    rw [hi]; apply Complex.ext <;>
-      norm_num [pow_two, sub_re, sub_im, mul_re, mul_im, hpr, hpi] <;> nlinarith
-  have hU : IsOpen {z : ℂ | 0 < z.im} := isOpen_lt continuous_const continuous_im
-  have hs₁ (w : ℂ) : deriv F (-conj w) = -conj (deriv F w) := by
-    simpa using deriv_neg_conj F 1 (by simpa using hsym) w
-  have hs₂ (w : ℂ) : deriv (deriv F) (-conj w) = conj (deriv (deriv F) w) := by
-    simpa using deriv_neg_conj (deriv F) (-1) (by simpa using hs₁) w
-  have he := reflect_derivatives F _ d (fun z hz => hd.differentiableAt (hU.mem_nhds hz))
-    (fun z hz => (hd.deriv hU).differentiableAt (hU.mem_nhds hz)) h p (hpi.symm ▸ hv)
-  rw [hp, hi, hs₁, hs₂] at he
-  have him := congrArg Complex.im he
-  norm_num [sub_im, add_im, mul_im, mul_re, ← Complex.ofReal_pow] at him ⊢
-  linarith
-
-/-- Local uniform convergence gives the first moment of a power series
-whose coefficients grow at most linearly. -/
-private lemma power_moment (c : ℕ → ℝ) (L : ℝ) (hc : ∀ n : ℕ, |c n| ≤ L * (n + 1))
-    (s : ℝ) (hs : |s| < 1) :
-    let A := fun t : ℝ => ∑' n : ℕ, c n * t ^ n
-    HasSum (fun n : ℕ => c n * s ^ n) (A s) ∧ DifferentiableAt ℝ A s ∧
-      HasSum (fun n : ℕ => n * (c n * s ^ n)) (s * deriv A s) := by
-  let A := fun t : ℝ => ∑' n : ℕ, c n * t ^ n
-  let g := fun (n : ℕ) (z : ℂ) => (c n : ℂ) * z ^ n
-  let B := fun z : ℂ => ∑' n : ℕ, g n z
-  obtain ⟨r, hsr, hr⟩ := exists_between hs
-  have hr0 : 0 < r := lt_of_le_of_lt (abs_nonneg _) hsr
-  let U := {z : ℂ | ‖z‖ < r}
-  have hU : IsOpen U := isOpen_lt continuous_norm continuous_const
-  have hsU : (s : ℂ) ∈ U := by simpa [U, Real.norm_eq_abs] using hsr
-  have hnorm : ‖r‖ < 1 := by simpa [Real.norm_eq_abs, abs_of_pos hr0] using hr
-  have hs₁ : Summable fun n : ℕ => (n : ℝ) * r ^ n := by
-    simpa using summable_pow_mul_geometric_of_norm_lt_one 1 hnorm
-  have hmajor : Summable fun n : ℕ => L * (n + 1) * r ^ n := by
-    apply ((hs₁.add (summable_geometric_of_norm_lt_one hnorm)).mul_left L).congr
-    intro n; ring
-  have hb (n : ℕ) (z : ℂ) (hz : z ∈ U) : ‖g n z‖ ≤ L * (n + 1) * r ^ n := by
-    simp only [g, norm_mul, norm_pow, Complex.norm_real, Real.norm_eq_abs]
-    exact mul_le_mul (hc _) (pow_le_pow_left₀ (norm_nonneg _) hz.le _) (by positivity)
-      ((abs_nonneg _).trans (hc n))
-  have hg (n : ℕ) : DifferentiableOn ℂ (g n) U := by dsimp [g]; fun_prop
-  have hB := (Complex.differentiableOn_tsum_of_summable_norm hmajor hg hU hb).differentiableAt
-    (hU.mem_nhds hsU)
-  have hB' : HasSum (fun n : ℕ => deriv (g n) (s : ℂ)) (deriv B (s : ℂ)) :=
-    Complex.hasSum_deriv_of_summable_norm hmajor hg hU hb hsU
-  have hreal (t : ℝ) : B t = (A t : ℂ) := by
-    simp [B, A, g, Complex.ofReal_tsum]
-  have hA : HasDerivAt A (deriv B (s : ℂ)).re s := by
-    convert! hB.hasDerivAt.real_of_complex using 1
-    funext t
-    change A t = (B t).re
-    rw [hreal, Complex.ofReal_re]
-  have hsum : Summable fun n : ℕ => c n * s ^ n := by
-    apply Summable.of_norm_bounded hmajor
-    intro n
-    simpa only [g, ← Complex.ofReal_pow, ← Complex.ofReal_mul, Complex.norm_real] using hb n s hsU
-  refine ⟨hsum.hasSum, hA.differentiableAt, ?_⟩
-  rw [hA.deriv]
-  have ht := Complex.hasSum_re (hB'.mul_left (s : ℂ))
-  convert! ht using 1
-  · ext n
-    rw [show deriv (g n) (s : ℂ) = c n * (n * (s : ℂ) ^ (n-1)) by
-      simp [g]]
-    cases n <;> simp [Complex.mul_re, pow_succ, ← Complex.ofReal_pow]
-    ring
-  · simp [Complex.mul_re]
-
 private lemma vertical_derivative (f : ℂ → ℂ) (v : ℝ)
     (hf : DifferentiableAt ℂ f (1 / 4 + v * I)) :
     HasDerivAt (fun t : ℝ => (f (1 / 4 + t * I)).im)
@@ -625,15 +222,6 @@ private lemma vertical_derivative (f : ℂ → ℂ) (v : ℝ)
     simpa using! (((hasDerivAt_id (v : ℂ)).mul_const I).const_add (1 / 4))
   have h := ((hf.hasDerivAt.comp (v : ℂ) hp).const_mul (-I)).real_of_complex
   simpa [Function.comp_def, Complex.mul_re, Complex.mul_im] using h
-
-private lemma normalized_binom_bound (n : ℕ) :
-    |(((2*n).choose n : ℝ) ^ 3 / 64 ^ n)| ≤ 1 := by
-  rw [abs_of_nonneg (by positivity), div_le_iff₀ (by positivity), one_mul]
-  have hc : ((2*n).choose n : ℝ) ≤ (4 : ℝ) ^ n := by
-    exact_mod_cast (show (2*n).choose n ≤ 4 ^ n from Nat.centralBinom_le_four_pow n)
-  calc
-    _ ≤ ((4 : ℝ) ^ n) ^ 3 := pow_le_pow_left₀ (by positivity) hc 3
-    _ = 64 ^ n := by rw [← pow_mul, Nat.mul_comm, pow_mul]; norm_num
 
 private lemma harmonic_bound (n : ℕ) :
     |35 * OMA.S_mo_495403.H2 n - 136 * OMA.S_mo_495403.H2 (2*n)| ≤
@@ -653,257 +241,9 @@ private lemma harmonic_bound (n : ℕ) :
   rw [abs_le]
   constructor <;> linarith [(h n).1, (h n).2, h₂.1, h₂.2]
 
-/-- Integrate the weight-four identity along the imaginary axis. Dividing
-the kth coefficient by 2k+1 is the primitive of the even power series. -/
-private lemma reciprocal_sum (C : ℕ → ℝ) (hC : ∀ n, |C n| ≤ 1) (X : ℝ → ℝ) (F : ℂ → ℂ)
-    (hd : DifferentiableOn ℂ F {z : ℂ | 0 < z.im})
-    (base : ∀ y : ℝ, 1/4 < y → 0 < X y ∧ X y < 1 ∧
-      DifferentiableAt ℝ (fun t => Real.sqrt (X t)) y ∧
-      (∑' k : ℕ, C k * X y ^ k) * deriv (fun t => Real.sqrt (X t)) y =
-        -(2/π^2) * (deriv (deriv (deriv F)) (1/4 + y * I)).re)
-    (hzero : Tendsto (fun y => Real.sqrt (X y)) atTop (𝓝 0))
-    (hcusp : Tendsto (fun y : ℝ => (deriv (deriv F) (1/4 + y * I)).im) atTop (𝓝 0))
-    (v : ℝ) (hv : 1/4 < v) :
-    HasSum (fun n : ℕ => Real.sqrt (X v) * (C n / (2*n+1) * X v ^ n))
-      (-(2 / π^2) * (deriv (deriv F) (1/4 + v * I)).im) := by
-  let U := fun y => Real.sqrt (X y)
-  let d := fun n : ℕ => C n / (2*n+1)
-  let G := fun s : ℝ => ∑' n : ℕ, d n * s ^ n
-  let A := fun s : ℝ => ∑' n : ℕ, C n * s ^ n
-  let W := fun y : ℝ => U y * G (U y ^ 2) + (2/π^2) * (deriv (deriv F) (1/4 + y * I)).im
-  have hcb (n : ℕ) : |C n| ≤ 1 * ((n : ℝ) + 1) := by linarith [hC n, Nat.cast_nonneg (α := ℝ) n]
-  have hdb (n : ℕ) : |d n| ≤ 1 * ((n : ℝ) + 1) := by
-    rw [show |d n| = |C n| / (2*n+1) by simp [d, abs_div, abs_of_nonneg (show (0 : ℝ) ≤ 2*n+1 by positivity)]]
-    exact (div_le_self (abs_nonneg _) (by linarith [Nat.cast_nonneg (α := ℝ) n])).trans (hcb n)
-  have hU : IsOpen {z : ℂ | 0 < z.im} := isOpen_lt continuous_const continuous_im
-  have hF₂ := (hd.deriv hU).deriv hU
-  have hder (y : ℝ) (hy : 1/4 < y) : HasDerivAt W 0 y := by
-    obtain ⟨hpos, hlt, hud, he⟩ := base y hy
-    have hx : U y ^ 2 = X y := Real.sq_sqrt hpos.le
-    have hr : |X y| < 1 := by simpa [abs_of_pos hpos]
-    obtain ⟨hG, hg, hM⟩ := power_moment d 1 hdb (X y) hr
-    have hA := (power_moment C 1 hcb (X y) hr).1
-    have ha : G (X y) + 2 * (X y * deriv G (X y)) = A (X y) := by
-      apply (hG.add (hM.mul_left 2)).unique
-      apply hA.congr_fun
-      intro n
-      dsimp [d]
-      field_simp
-      ring
-    have hgg : HasDerivAt (fun t => G (U t ^ 2))
-        (deriv G (X y) * (2 * U y * deriv U y)) y := by
-      have hdG : HasDerivAt G (deriv G (X y)) (U y ^ 2) := hx.symm ▸ hg.hasDerivAt
-      convert! hdG.comp y (hud.hasDerivAt.pow 2) using 1
-      simp [U]
-    have hpy : 0 < ((1/4 : ℂ) + y * I).im := by norm_num [mul_im]; linarith
-    have hf := vertical_derivative (deriv (deriv F)) y (hF₂.differentiableAt (hU.mem_nhds hpy))
-    have hh := (hud.hasDerivAt.mul hgg).add (hf.const_mul (2/π^2))
-    change HasDerivAt W _ y at hh
-    convert! hh using 1
-    change 0 = deriv U y * G (U y ^ 2) + U y * (deriv G (X y) * (2 * U y * deriv U y)) + _
-    rw [hx]
-    change A (X y) * deriv U y = _ at he
-    linear_combination -(deriv U y) * ha - he + (2 * deriv G (X y) * deriv U y) * (hx.symm)
-  obtain ⟨K, hK⟩ := isOpen_Ioi.exists_is_const_of_deriv_eq_zero isPreconnected_Ioi
-    (fun y hy => (hder y hy).differentiableAt.differentiableWithinAt)
-    (fun _ hy => (hder _ hy).deriv)
-  have hG₀ := (power_moment d 1 hdb 0 (by norm_num)).2.1.continuousAt
-  have hU₂ : Tendsto (fun y => U y ^ 2) atTop (𝓝 0) := by simpa [U] using hzero.pow 2
-  have hW : Tendsto W atTop (𝓝 0) := by
-    simpa [W, U, Function.comp_def] using
-      (hzero.mul (hG₀.tendsto.comp hU₂)).add (hcusp.const_mul (2/π^2))
-  have hK₀ : K = 0 := tendsto_nhds_unique_of_eventuallyEq tendsto_const_nhds hW
-    ((eventually_gt_atTop (1/4 : ℝ)).mono fun y hy => (hK y hy).symm)
-  have hw := (hK v hv).trans hK₀
-  obtain ⟨hp, hlt, _, _⟩ := base v hv
-  have hr : |X v| < 1 := by rwa [abs_of_pos hp]
-  have hsum := ((power_moment d 1 hdb (X v) hr).1).mul_left (U v)
-  change W v = 0 at hw
-  dsimp only [W] at hw
-  rw [show U v ^ 2 = X v from Real.sq_sqrt hp.le] at hw
-  convert! hsum using 1
-  change _ = U v * G (X v)
-  linarith
-
-/-- Differentiate the harmonic generating function, then eliminate the
-unweighted moment with Ramanujan's series. -/
-private lemma harmonic_sum (C H : ℕ → ℝ) (X : ℝ → ℝ) (F : ℂ → ℂ) (v a b : ℝ)
-    (hC : ∀ n, |C n| ≤ 1) (hH : ∀ n : ℕ, |H n| ≤ 307 * ((n : ℝ) + 1))
-    (hc₀ : C 0 = 1) (hcpos : ∀ n, 0 ≤ C n) (hv : 1/4 < v)
-    (hx : 0 < X v) (hx₁ : X v < 1)
-    (hd : DifferentiableOn ℂ F {z : ℂ | 0 < z.im})
-    (hX : HasDerivAt X (-(π * a * (∑' k : ℕ, C k * X v ^ k) * X v) / (32*v)) v)
-    (hprior : HasSum (fun k : ℕ => (a*k+b) * (C k * X v ^ k)) (32/π))
-    (hid : ∀ y : ℝ, 1/4 < y →
-      (∑' k : ℕ, (C k * H k) * X y ^ k) =
-        (∑' k : ℕ, C k * X y ^ k) * (240/π) * (deriv F (1/4 + y * I)).im) :
-    HasSum (fun k : ℕ => (a*k+b) * ((C k * H k) * X v ^ k))
-      ((7680/π^2) * ((deriv F (1/4 + v * I)).im - v * (deriv (deriv F) (1/4 + v * I)).re)) := by
-  let A := fun s : ℝ => ∑' k : ℕ, C k * s ^ k
-  let B := fun s : ℝ => ∑' k : ℕ, (C k * H k) * s ^ k
-  let Q := fun y : ℝ => (240/π) * (deriv F (1/4 + y * I)).im
-  let q' := (240/π) * (deriv (deriv F) (1/4 + v * I)).re
-  let x := X v
-  have hcb (n : ℕ) : |C n| ≤ 1 * ((n : ℝ) + 1) := by linarith [hC n, Nat.cast_nonneg (α := ℝ) n]
-  have hdb (n : ℕ) : |C n * H n| ≤ 307 * ((n : ℝ) + 1) := by
-    calc
-      _ = |C n| * |H n| := abs_mul _ _
-      _ ≤ 1 * |H n| := mul_le_mul_of_nonneg_right (hC _) (abs_nonneg _)
-      _ ≤ _ := by simpa using hH n
-  have hr : |x| < 1 := by simpa [x, abs_of_pos hx]
-  obtain ⟨hsA, hdA, hmA⟩ := power_moment C 1 hcb x hr
-  obtain ⟨hsB, hdB, hmB⟩ := power_moment (fun k => C k * H k) 307 hdb x hr
-  have hApos : 0 < A x := by
-    apply hsA.summable.tsum_pos (fun n => mul_nonneg (hcpos n) (pow_nonneg hx.le _)) 0
-    simp [hc₀]
-  have prior : a * (x * deriv A x) + b * A x = 32 / π := by
-    apply ((hmA.mul_left a).add (hsA.mul_left b)).unique
-    apply hprior.congr_fun
-    intro n
-    ring
-  have hU : IsOpen {z : ℂ | 0 < z.im} := isOpen_lt continuous_const continuous_im
-  have hpy : 0 < ((1/4 : ℂ) + v * I).im := by norm_num [mul_im]; linarith
-  have hQ : HasDerivAt Q q' v :=
-    (vertical_derivative (deriv F) v ((hd.deriv hU).differentiableAt (hU.mem_nhds hpy))).const_mul _
-  have heq : (fun y => B (X y)) =ᶠ[𝓝 v] (fun y => A (X y) * Q y) :=
-    (lt_mem_nhds hv).mono fun y hy => by simpa [B, A, Q, mul_assoc] using hid y hy
-  have hval : B x = A x * Q v := heq.eq_of_nhds
-  have hc := (hdB.hasDerivAt.comp v hX).unique
-    (((hdA.hasDerivAt.comp v hX).mul hQ).congr_of_eventuallyEq heq)
-  change deriv B x * (-(π * a * A x * x) / (32*v)) =
-    (deriv A x * (-(π * a * A x * x) / (32*v))) * Q v + A x * q' at hc
-  have hv₀ : v ≠ 0 := by linarith
-  field_simp [hv₀] at hc
-  have hrel : π * a * (x * deriv B x) - π * a * (x * deriv A x) * Q v + 32*v*q' = 0 := by
-    linear_combination -hc
-  have hvalue : a * (x * deriv B x) + b * B x = (32/π)*Q v - (32*v/π)*q' := by
-    rw [hval]
-    field_simp [Real.pi_ne_zero] at prior ⊢
-    linear_combination hrel + (Q v) * prior
-  have hsum := (hmB.mul_left a).add (hsB.mul_left b)
-  have hfinish : (32/π)*Q v - (32*v/π)*q' =
-      (7680/π^2) * ((deriv F (1/4 + v * I)).im - v * (deriv (deriv F) (1/4 + v * I)).re) := by
-    dsimp [Q, q']
-    ring
-  rw [← hfinish, ← hvalue]
-  apply hsum.congr_fun
-  intro k
-  ring
-
 end
 
-private lemma assemble_solution : H1 → H2 → H3 → type_of% @OMA.S_mo_495403.main := by
-  intro h₁ h₂ h₃
-  let X := fun y : ℝ =>
-    let τ : ℂ := 4 * y * I
-    let b := ((jacobiTheta (τ + 1)).re / (jacobiTheta τ).re) ^ 4
-    4 * b * (1 - b)
-  let C := fun k : ℕ => ((2*k).choose k : ℝ) ^ 3 / 64 ^ k
-  let H := fun k : ℕ => 35 * OMA.S_mo_495403.H2 k - 136 * OMA.S_mo_495403.H2 (2*k)
-  let f := fun n : ℕ => ∑ d ∈ n.divisors, 1 / (d : ℝ)^3
-  let F := fun z : ℂ => ∑' n : ℕ, (f n : ℂ) * Complex.exp (2 * π * I * z) ^ n
-  let v := Real.sqrt 15 / 4
-  let p : ℂ := 1/4 + v * I
-  let a := 6 * (7 * Real.sqrt 5 + 5)
-  let b := 5 * Real.sqrt 5 - 1
-  let D := 12 + 4 * Real.sqrt 5
-  have hv₂ : v ^ 2 = 15/16 := by dsimp [v]; rw [div_pow, Real.sq_sqrt (by norm_num)]; norm_num
-  have hvpos : 0 < v := by dsimp [v]; positivity
-  have hv : 1/4 < v := by nlinarith
-  have hD : 0 < D := by dsimp [D]; positivity
-  obtain ⟨hspecial, hsum⟩ := h₁
-  obtain ⟨htheta, hlim⟩ := h₃
-  have ⟨hhol, hconj⟩ := fourier_regular f divisor_bound F (fun _ => rfl)
-  obtain ⟨d, hreflect⟩ := eisenstein_inversion F hhol divisor_bound (fun _ => rfl)
-  have hcusp := fourier_cusp f divisor_bound F (fun _ => rfl)
-  have hcm := cm_period F d hconj hhol hreflect v hvpos hv₂
-  change (deriv F p - p * deriv (deriv F) p).im = π^3 / 1440 at hcm
-  have hx := (htheta v hv).1
-  have hx₁ := (htheta v hv).2.1
-  change X v = (8 / D ^ 2) ^ 2 at hspecial
-  have hu : Real.sqrt (X v) = 8 / D^2 := by rw [hspecial, Real.sqrt_sq (by positivity)]
-  have hcoef : 60 * (7 - 3 * Real.sqrt 5) = 960 * Real.sqrt (X v) := by
-    rw [hu]
-    dsimp [D]
-    have hs : (Real.sqrt 5)^2 = 5 := Real.sq_sqrt (by norm_num)
-    have ht : (Real.sqrt 5)^3 = 5 * Real.sqrt 5 := by rw [pow_succ, hs]
-    field_simp
-    ring_nf
-    rw [ht, hs]
-    ring
-  have hxrad : X v = ((7 - 3 * Real.sqrt 5) / 16)^2 := by
-    have hu' : Real.sqrt (X v) = (7 - 3 * Real.sqrt 5) / 16 := by linarith
-    rw [← hu', Real.sq_sqrt hx.le]
-  have hscale : 128 * v * Real.sqrt (1-X v) = a := by
-    have he : (128 * v * Real.sqrt (1-X v))^2 = a^2 := by
-      rw [mul_pow, mul_pow, hv₂, Real.sq_sqrt (by linarith), hxrad]
-      dsimp [a]
-      ring_nf
-      rw [Real.sq_sqrt (by norm_num : (0:ℝ) ≤ 5)]
-      ring
-    rw [← Real.sqrt_sq (show 0 ≤ 128 * v * Real.sqrt (1-X v) by positivity), he,
-      Real.sqrt_sq (show 0 ≤ a by dsimp [a]; positivity)]
-  have hdiff : HasDerivAt X (-(π * a * (∑' k : ℕ, C k * X v ^ k) * X v) / (32*v)) v := by
-    let A := ∑' k : ℕ, C k * X v ^ k
-    convert! (htheta v hv).2.2.1 using 1
-    change -(π * a * A * X v) / (32*v) = -(4 * π * Real.sqrt (1-X v) * A * X v)
-    rw [← hscale]
-    field_simp [hvpos.ne']
-    ring
-  have hh := harmonic_sum C H X F v a b normalized_binom_bound harmonic_bound
-    (by norm_num [C]) (fun n => by dsimp [C]; positivity) hv hx hx₁ hhol hdiff hsum h₂
-  have hbridge (y : ℝ) (hy : 1/4 < y) :
-      0 < X y ∧ X y < 1 ∧ DifferentiableAt ℝ (fun t => Real.sqrt (X t)) y ∧
-      (∑' k : ℕ, C k * X y ^ k) * deriv (fun t => Real.sqrt (X t)) y =
-        -(2/π^2) * (deriv (deriv (deriv F)) (1/4 + y * I)).re := by
-    let w : UpperHalfPlane := ⟨1/4 + (y : ℂ) * I, by norm_num [mul_im]; linarith⟩
-    obtain ⟨hpos, hlt, hd, he⟩ := htheta y hy
-    let A := ∑' k : ℕ, C k * X y ^ k
-    have hud := hd.sqrt hpos.ne'
-    refine ⟨hpos, hlt, hud.differentiableAt, ?_⟩
-    trans -(π/15) * (ModularForm.E₄ w).im
-    · rw [hud.deriv, he]
-      change A * (-(4 * π * Real.sqrt (1-X y) * A * X y) / (2 * Real.sqrt (X y))) =
-        -(π/15) * (30 * Real.sqrt (X y) * Real.sqrt (1-X y) * A^2)
-      have halg (x u t b : ℝ) (hu : u ≠ 0) (heq : u^2=x) :
-          b * (-(4*π*t*b*x)/(2*u)) = -(π/15)*(30*u*t*b^2) := by
-        rw [← heq]
-        field_simp [hu]
-        ring
-      exact halg _ _ _ _ (Real.sqrt_pos.2 hpos).ne' (Real.sq_sqrt hpos.le)
-    change -(π/15) * (ModularForm.E₄ w).im =
-      -(2/π^2) * (deriv (deriv (deriv F)) (w : ℂ)).re
-    rw [fourier_E₄ F divisor_bound (fun _ => rfl)]
-    norm_num [mul_re, mul_im, ← Complex.ofReal_pow]
-    field_simp [Real.pi_ne_zero]
-    ring
-  have hj := reciprocal_sum C normalized_binom_bound X F hhol hbridge hlim hcusp v hv
-  have hxval : X v = 64 / D^4 := by rw [hspecial]; ring
-  have hc (k : ℕ) : C k * X v ^ k = ((2*k).choose k : ℝ)^3 / D^(4*k) := by
-    rw [hxval, div_pow, ← pow_mul]
-    dsimp [C]
-    field_simp
-  have hval : 7680/π^2 * ((deriv F p).im - v*(deriv (deriv F) p).re) +
-      960 * (-(2/π^2) * (deriv (deriv F) p).im) = 16/3 * π := by
-    have hr : p.re = 1/4 := by norm_num [p, mul_re]
-    have hi : p.im = v := by norm_num [p, mul_im]
-    rw [sub_im, mul_im, hr, hi] at hcm
-    field_simp [Real.pi_ne_zero] at hcm ⊢
-    linear_combination 4 * hcm
-  rw [← hval]
-  apply (hh.add (hj.mul_left 960)).congr_fun
-  intro k
-  have pterm : (a * k + b) * ((C k * H k) * X v ^ k) +
-      960 * (Real.sqrt (X v) * (C k / (2*k+1) * X v ^ k)) =
-      ((a*k+b)*H k + 60*(7-3*Real.sqrt 5)/(2*k+1)) * (C k * X v ^ k) := by
-    rw [hcoef]
-    ring
-  rw [pterm, hc]
-  dsimp [a, b, D, H]
-  ring
-
 /-! ### Elliptic parameter and the real Eisenstein identity -/
-
 
 open Complex Real Filter Topology MeasureTheory ModularGroup
 open scoped BigOperators UpperHalfPlane ModularForm MatrixGroups
@@ -1914,12 +1254,6 @@ private lemma tVal_inv {u : ℝ} (hu : 0 < u) : tVal (1 / u) = bVal u := by
   simp only [Complex.re_ofReal_mul] at h2 h3
   rw [h2, h3, mul_div_mul_left _ _ (Real.sqrt_pos.mpr hu).ne']
 
-private lemma bVal_inv {u : ℝ} (hu : 0 < u) : bVal (1 / u) = tVal u := by
-  have h := tVal_inv (one_div_pos.mpr hu)
-  rw [one_div_one_div] at h
-  unfold tVal at h ⊢
-  linarith
-
 private lemma E4_re_eq_theta {y : ℝ} (hy : 1 / 4 < y) :
     let p : ℍ := ⟨1 / 4 + (y : ℂ) * I, by norm_num [mul_im]; linarith⟩
     let u := 4 * y
@@ -2240,9 +1574,7 @@ private lemma agmIntFull_agm {a g : ℝ} (ha : 0 < a) (hg : 0 < g) :
     have hxpos : 0 < x := hx
     have hypos : 0 < y := hy
     have hpos : 0 < x * y + a * g := by positivity
-    rcases mul_eq_zero.mp h1 with hsub | hsum
-    · linarith
-    · linarith
+    rcases mul_eq_zero.mp h1 with hsub | hsum <;> linarith
   have himg : φ '' Set.Ioi (0 : ℝ) = Set.univ := by
     ext u
     simp only [Set.mem_image, Set.mem_Ioi, Set.mem_univ, iff_true]
@@ -2705,7 +2037,7 @@ private lemma summable_powerSeries_ball {a : ℕ → ℝ} {R C : ℝ} {d : ℕ}
 
 private lemma hasDerivAt_powerSeries_ball {a : ℕ → ℝ} {R C : ℝ} {d : ℕ}
     (hR : 0 < R) (ha : ∀ k : ℕ, |a k| * R ^ k ≤ C * ((k : ℝ) + 1) ^ d)
-    {t : ℝ} (ht : |t| < R) :
+    {t : ℝ} (ht : |t| < R := by simpa using hR) :
     HasDerivAt (fun x : ℝ => ∑' k : ℕ, a k * x ^ k)
       (∑' k : ℕ, ((k : ℝ) + 1) * a (k + 1) * t ^ k) t := by
   set r : ℝ := (|t| + R) / 2
@@ -3462,13 +2794,13 @@ private lemma clausen_ode_coeff_step {a : ℕ → ℝ} {R C : ℝ} {w : ℝ → 
   let S3 : ℝ → ℝ := fun z => ∑' j : ℕ,
     ((j : ℝ) + (n : ℝ)) * ((j : ℝ) + (n : ℝ) - 1) * ((j : ℝ) + (n : ℝ) - 2) * a (j + n) * z ^ j
   have hS0_cont : ContinuousAt S0 0 :=
-    (hasDerivAt_powerSeries_ball hR hb0 (by simpa using hR)).continuousAt
+    (hasDerivAt_powerSeries_ball hR hb0).continuousAt
   have hS1_cont : ContinuousAt S1 0 :=
-    (hasDerivAt_powerSeries_ball hR hb1 (by simpa using hR)).continuousAt
+    (hasDerivAt_powerSeries_ball hR hb1).continuousAt
   have hS2_cont : ContinuousAt S2 0 :=
-    (hasDerivAt_powerSeries_ball hR hb2 (by simpa using hR)).continuousAt
+    (hasDerivAt_powerSeries_ball hR hb2).continuousAt
   have hS3_cont : ContinuousAt S3 0 :=
-    (hasDerivAt_powerSeries_ball hR hb3 (by simpa using hR)).continuousAt
+    (hasDerivAt_powerSeries_ball hR hb3).continuousAt
   have hrel : ∀ z : ℝ, 0 < z → z < R →
       (1 - z) ^ 2 * S3 z + 3 * (1 - z) * (1 - 2 * z) * S2 z +
         (1 - 7 * z * (1 - z)) * S1 z - (1 / 2) * (1 - 2 * z) * (z * S0 z) = 0 := by
@@ -4315,86 +3647,6 @@ private lemma hasDerivAt_X_val {y : ℝ} (hy : 1 / 4 < y) :
   rw [hs_eq, hA_eq]
   ring
 
-private lemma E4_im_eq_theta {y : ℝ} (hy : 1 / 4 < y) :
-    let p : ℍ := ⟨1 / 4 + (y : ℂ) * I, by norm_num [mul_im]; linarith⟩
-    let u := 4 * y
-    let Xy := 4 * bVal u * (1 - bVal u)
-    (ModularForm.E₄ p).im =
-      30 * Real.sqrt Xy * (2 * bVal u - 1) * (theta3 (I * (u : ℂ))).re ^ 8 := by
-  intro p u Xy
-  have hu : 0 < u := by dsimp [u]; linarith
-  have hdup := E4_eq_duplication p
-  dsimp only at hdup
-  have h4p : 4 * (p : ℂ) = I * (u : ℂ) + 1 := by
-    change 4 * (1 / 4 + (y : ℂ) * I) = I * ((4 * y : ℝ) : ℂ) + 1
-    push_cast; ring
-  rw [h4p] at hdup
-  have hl : theta3 (I * (u : ℂ) + 1) ^ 2 = (((theta4 (I * (u : ℂ))).re ^ 2 : ℝ) : ℂ) := by
-    rw [theta3_add_one, theta4_pure_imag_ofReal hu]; push_cast; rfl
-  have hm : theta2 (I * (u : ℂ) + 1) ^ 2 = I * (((theta2 (I * (u : ℂ))).re ^ 2 : ℝ) : ℂ) := by
-    rw [theta2_add_one, mul_pow, ← Complex.exp_nat_mul, theta2_pure_imag_ofReal]
-    have hexp : cexp ((2 : ℕ) * (π * I / 4)) = I := by
-      have : (2 : ℕ) * (π * I / 4) = (π / 2 : ℂ) * I := by push_cast; ring
-      rw [this, Complex.exp_mul_I, Complex.cos_pi_div_two, Complex.sin_pi_div_two]
-      simp
-    rw [hexp]; push_cast; rfl
-  rw [hl, hm] at hdup
-  set L : ℝ := (theta4 (I * (u : ℂ))).re ^ 2
-  set M : ℝ := (theta2 (I * (u : ℂ))).re ^ 2
-  have him : (ModularForm.E₄ p).im = 60 * L * M * (L ^ 2 - M ^ 2) := by
-    have hE := congrArg Complex.im hdup
-    have hexp : (L : ℂ) ^ 4 + 60 * (L : ℂ) ^ 3 * (I * (M : ℂ)) +
-        134 * (L : ℂ) ^ 2 * (I * (M : ℂ)) ^ 2 +
-        60 * (L : ℂ) * (I * (M : ℂ)) ^ 3 + (I * (M : ℂ)) ^ 4 =
-        (((L ^ 4 - 134 * L ^ 2 * M ^ 2 + M ^ 4 : ℝ) : ℂ)) +
-        (((60 * L ^ 3 * M - 60 * L * M ^ 3 : ℝ) : ℂ)) * I := by
-      push_cast
-      have hI2 : I ^ 2 = -1 := I_sq
-      have hI3 : I ^ 3 = -I := by rw [show (3 : ℕ) = 2 + 1 by rfl, pow_succ, I_sq]; ring
-      have hI4 : I ^ 4 = 1 := by rw [show (4 : ℕ) = 2 * 2 by rfl, pow_mul, I_sq]; ring
-      linear_combination (134 * (L : ℂ) ^ 2 * (M : ℂ) ^ 2) * hI2 +
-        (60 * (L : ℂ) * (M : ℂ) ^ 3) * hI3 + ((M : ℂ) ^ 4) * hI4
-    rw [hexp] at hE
-    simp only [Complex.add_im, Complex.ofReal_im, Complex.mul_im, Complex.I_re, Complex.I_im,
-      Complex.ofReal_re, mul_zero, mul_one, zero_add] at hE
-    linarith
-  set T3 : ℝ := (theta3 (I * (u : ℂ))).re
-  have hT3pos : 0 < T3 := zero_lt_one.trans (theta3_pure_imag_re_pos hu)
-  have hLpos : 0 < L := pow_pos (theta4_pure_imag_re_pos hu) 2
-  have hMpos : 0 < M := pow_pos (theta2_pure_imag_re_pos hu) 2
-  have hT3ne : (theta3 (I * (u : ℂ))).re ≠ 0 := hT3pos.ne'
-  have hL2 : L ^ 2 = bVal u * T3 ^ 4 := by
-    dsimp [L, bVal, T3]
-    rw [div_pow]
-    field_simp [hT3ne]
-  have hM2 : M ^ 2 = (1 - bVal u) * T3 ^ 4 := by
-    have ht := tVal_eq_theta2 hu
-    dsimp [tVal] at ht
-    dsimp [M, T3]
-    rw [ht, div_pow]
-    field_simp [hT3ne]
-  have hLM : 2 * L * M = Real.sqrt Xy * T3 ^ 4 := by
-    have hsq : (2 * L * M) ^ 2 = (Real.sqrt Xy * T3 ^ 4) ^ 2 := by
-      have hXy_nn : 0 ≤ Xy := by
-        dsimp [Xy]
-        have hb0 := (bVal_pos hu).le
-        have hb1 : 0 ≤ 1 - bVal u := by linarith [bVal_lt_one hu]
-        positivity
-      rw [mul_pow (Real.sqrt Xy), Real.sq_sqrt hXy_nn]
-      dsimp [Xy]
-      calc (2 * L * M) ^ 2 = 4 * L ^ 2 * M ^ 2 := by ring
-        _ = 4 * (bVal u * T3 ^ 4) * ((1 - bVal u) * T3 ^ 4) := by rw [hL2, hM2]
-        _ = 4 * bVal u * (1 - bVal u) * (T3 ^ 4) ^ 2 := by ring
-    have hlhs : 0 ≤ 2 * L * M := by positivity
-    have hrhs : 0 ≤ Real.sqrt Xy * T3 ^ 4 := by positivity
-    nlinarith
-  rw [him]
-  calc 60 * L * M * (L ^ 2 - M ^ 2)
-      = 30 * (2 * L * M) * (L ^ 2 - M ^ 2) := by ring
-    _ = 30 * (Real.sqrt Xy * T3 ^ 4) * (bVal u * T3 ^ 4 - (1 - bVal u) * T3 ^ 4) := by
-        rw [hLM, hL2, hM2]
-    _ = 30 * Real.sqrt Xy * (2 * bVal u - 1) * T3 ^ 8 := by ring
-
 /-- A differentiated Fourier series still has zero constant at the
 cusp. This also follows by differentiating its power series in the nome. -/
 private lemma first_fourier_cusp (b : ℕ → ℝ) (hb : ∀ n, |b n| ≤ (n : ℝ))
@@ -4744,250 +3996,9 @@ private lemma ratio_cusp : Tendsto ratio atTop (𝓝 0) := by
 
 open scoped ComplexConjugate
 
-private noncomputable def eis (z : ℂ) : ℂ :=
-  1 + 240 * ∑' n : ℕ+, (ArithmeticFunction.sigma 3 n : ℂ) * cexp (2 * π * I * z) ^ (n : ℕ)
-
-private lemma eis_eq (z : UpperHalfPlane) : eis z = ModularForm.E₄ z := by
-  have hs := EisensteinSeries.q_expansion_bernoulli (k := 4) (by norm_num) ⟨2, rfl⟩ z
-  change ModularForm.E₄ z = _ at hs
-  rw [show bernoulli 4 = -1/30 from by decide +kernel] at hs
-  norm_num at hs
-  exact hs.symm
-
-private lemma eis_conj (z : ℂ) : eis (-conj z) = conj (eis z) := by
-  unfold eis
-  simp only [map_add, map_one, map_mul, map_ofNat, Complex.conj_tsum]
-  congr 2
-  apply tsum_congr
-  intro n
-  simp only [map_mul, map_pow, Complex.conj_ofReal, ← Complex.exp_conj, Complex.conj_I,
-    map_ofNat, map_natCast, mul_neg, neg_mul]
-
-private lemma eis_diff {z : ℂ} (hz : 0 < z.im) : DifferentiableAt ℂ eis z := by
-  refine (UpperHalfPlane.mdifferentiableAt_iff.mp
-    (ModularFormClass.holo ModularForm.E₄ (⟨z, hz⟩ : ℍ))).congr_of_eventuallyEq ?_
-  change eis =ᶠ[𝓝 z] (ModularForm.E₄ ∘ UpperHalfPlane.ofComplex)
-  filter_upwards [(isOpen_lt continuous_const continuous_im).mem_nhds hz] with w hw
-  change eis w = ModularForm.E₄ (UpperHalfPlane.ofComplex (⟨w, hw⟩ : ℍ))
-  rw [UpperHalfPlane.ofComplex_apply]
-  exact eis_eq ⟨w, hw⟩
-
-private lemma eis_reflect {z : ℂ} (hz : 0 < z.im) : eis (-z⁻¹) = z^4 * eis z := by
-  let w : UpperHalfPlane := ⟨z, hz⟩
-  have hs : ((ModularGroup.S • w : UpperHalfPlane) : ℂ) = -z⁻¹ := by
-    rw [UpperHalfPlane.modular_S_smul]
-    exact inv_neg
-  rw [← hs, eis_eq, weight_four_S]
-  exact congrArg ((z^4) * ·) (eis_eq w).symm
-
-private lemma eis_differentiated {z : ℂ} (hz : 0 < z.im) :
-    deriv eis (-z⁻¹) = 4 * z^5 * eis z + z^6 * deriv eis z := by
-  have hn : z ≠ 0 := by rintro rfl; simp at hz
-  have ht : 0 < (-z⁻¹).im := by
-    rw [Complex.neg_im, Complex.inv_im]
-    have hn' := Complex.normSq_pos.mpr hn
-    simp only [neg_div, neg_neg]
-    positivity
-  have h := (eis_diff ht).hasDerivAt.comp z ((hasDerivAt_id' z).fun_inv hn).neg
-  have h' := (((hasDerivAt_id' z).pow 4).mul (eis_diff hz).hasDerivAt).congr_of_eventuallyEq
-    (show (eis ∘ (fun w : ℂ => -w⁻¹)) =ᶠ[𝓝 z] fun w => w^4 * eis w by
-      filter_upwards [(isOpen_lt continuous_const continuous_im).mem_nhds hz] with w hw
-      exact eis_reflect hw)
-  have he := h.unique h'
-  norm_num at he
-  field_simp [hn] at he
-  rw [one_div] at he
-  linear_combination he
-
-private lemma eis_on_circle {p : ℂ} (hp : 0 < p.im) (hi : p⁻¹ = conj p) :
-    (p^2 * eis p).im = 0 ∧
-    (p^3 * (deriv eis p * I)).im = -2 * (p^2 * eis p).re := by
-  have h0 : p ≠ 0 := by rintro rfl; simp at hp
-  have hr := eis_reflect hp
-  have hd := eis_differentiated hp
-  rw [hi, eis_conj] at hr
-  rw [hi, show deriv eis (-conj p) = -conj (deriv eis p) from
-    by simpa using deriv_neg_conj eis 1 (by simpa using eis_conj) p] at hd
-  have hc : conj (p^2 * eis p) = p^2 * eis p := by
-    rw [map_mul, map_pow, ← hi, hr]
-    field_simp
-  have hc' : conj (p^3 * (deriv eis p * I)) =
-      4 * (p^2 * eis p) * I + p^3 * (deriv eis p * I) := by
-    rw [map_mul, map_pow, map_mul, Complex.conj_I, ← hi, neg_eq_iff_eq_neg.mp hd]
-    field_simp
-  have hu := congrArg Complex.im hc
-  have hv := congrArg Complex.im hc'
-  rw [Complex.conj_im] at hu
-  have h4 (z : ℂ) : (4*z).re = 4*z.re := by norm_num [mul_re]
-  simp only [Complex.conj_im, Complex.add_im, Complex.mul_I_im, h4] at hv
-  constructor <;> linarith
-
-private lemma eis_level15 {v : ℝ} (hv : 1/4 < v) (hv2 : v^2 = 15/16) :
-    let p : ℂ := 1/4 + v * I
-    let d := deriv eis p * I
-    7 * (eis p).im = 4*v * (eis p).re ∧
-    11 * d.im + 12*v * d.re + 28 * (eis p).re + 16*v * (eis p).im = 0 := by
-  intro p d
-  have hpr : p.re = 1/4 := by norm_num [p, mul_re]
-  have hpi : p.im = v := by norm_num [p, mul_im]
-  have hn : normSq p = 1 := by rw [normSq_apply, hpr, hpi]; nlinarith
-  have hi : p⁻¹ = conj p := by simp [inv_def, hn]
-  obtain ⟨he,hd⟩ := eis_on_circle (by linarith : 0 < p.im) hi
-  change (p^3 * d).im = _ at hd
-  have hr₂ : (p^2).re = -7/8 := by rw [pow_two, mul_re, hpr, hpi]; nlinarith
-  have hi₂ : (p^2).im = v/2 := by rw [pow_two, mul_im, hpr, hpi]; ring
-  have hr₃ : (p^3).re = -11/16 := by rw [pow_succ, mul_re, hr₂, hi₂, hpr, hpi]; nlinarith
-  have hi₃ : (p^3).im = -3*v/4 := by rw [pow_succ, mul_im, hr₂, hi₂, hpr, hpi]; ring
-  rw [mul_im, hr₂, hi₂] at he
-  rw [mul_im, hr₃, hi₃, mul_re (p^2) (eis p), hr₂, hi₂] at hd
-  constructor <;> linarith
-
 /-! ### Real and imaginary derivatives on the vertical line -/
 
-private noncomputable def uVal (y : ℝ) : ℝ := Real.sqrt (xVal y)
-
-private lemma uVal_deriv {y : ℝ} (hy : 1/4 < y) :
-    HasDerivAt uVal (-(2 * π) * sVal y * jet gCoeff 0 y * uVal y) y := by
-  have hx := (xVal_mem hy).1
-  have hpos : 0 < uVal y := Real.sqrt_pos.mpr hx
-  have hsq : uVal y ^ 2 = xVal y := Real.sq_sqrt hx.le
-  refine ((xVal_deriv hy).sqrt hx.ne').congr_deriv ?_
-  change -(4 * π * sVal y * jet gCoeff 0 y * xVal y) / (2 * uVal y) = _
-  rw [← hsq]
-  field_simp
-  ring
-
-private lemma eis_re {y : ℝ} (hy : 1/4 < y) :
-    (eis (1/4 + y*I)).re = (1-34*xVal y) * jet gCoeff 0 y ^ 2 := by
-  let p : ℍ := ⟨1 / 4 + (y : ℂ) * I, by norm_num [mul_im]; linarith⟩
-  change (eis p).re = _
-  rw [eis_eq, jetA_theta hy, ← pow_mul]
-  exact E4_re_eq_theta hy
-
-private lemma eis_im {y : ℝ} (hy : 1/4 < y) :
-    (eis (1/4 + y*I)).im = 30 * uVal y * sVal y * jet gCoeff 0 y ^ 2 := by
-  let p : ℍ := ⟨1 / 4 + (y : ℂ) * I, by norm_num [mul_im]; linarith⟩
-  have hs : sVal y = 2 * bVal (4*y) - 1 := by
-    have hsq : (2 * bVal (4*y) - 1)^2 = 1 - xVal y := by unfold xVal; ring
-    rw [sVal, ← hsq, Real.sqrt_sq (by linarith [half_lt_bVal (by linarith : 1 < 4*y)])]
-  change (eis p).im = _
-  rw [eis_eq, jetA_theta hy, hs, ← pow_mul]
-  exact E4_im_eq_theta hy
-
-private lemma eis_line {y : ℝ} (hy : 1/4 < y) :
-    let d := deriv eis (1/4 + y*I) * I
-    HasDerivAt (fun t : ℝ => (eis (1/4 + t*I)).re) d.re y ∧
-    HasDerivAt (fun t : ℝ => (eis (1/4 + t*I)).im) d.im y := by
-  have hp : HasDerivAt (fun t : ℂ => 1/4 + t*I) I (y : ℂ) := by
-    simpa using! (((hasDerivAt_id (y : ℂ)).mul_const I).const_add (1/4))
-  have hd := (eis_diff (show 0 < (1/4 + y*I).im by norm_num [mul_im]; linarith)).hasDerivAt.comp (y : ℂ) hp
-  refine ⟨hd.real_of_complex, ?_⟩
-  simpa [Function.comp_def, Complex.mul_re, Complex.mul_im] using (hd.const_mul (-I)).real_of_complex
-
-private lemma eis_slope_re {y : ℝ} (hy : 1/4 < y) :
-    (deriv eis (1/4 + y*I) * I).re =
-    4 * π * sVal y * jet gCoeff 0 y ^ 2 *
-      (34*xVal y * jet gCoeff 0 y - 2*(1-34*xVal y) * jet gCoeff 1 y) := by
-  apply (eis_line hy).1.unique
-  have hd := (((xVal_deriv hy).const_mul 34).const_sub 1).mul ((jet_deriv growsA 0 hy).pow 2)
-  refine (hd.congr_of_eventuallyEq ?_).congr_deriv ?_
-  · filter_upwards [lt_mem_nhds hy] with t ht
-    exact eis_re ht
-  · norm_num
-    ring
-
-private lemma eis_slope_im {y : ℝ} (hy : 1/4 < y) :
-    (deriv eis (1/4 + y*I) * I).im =
-    60 * π * uVal y * jet gCoeff 0 y ^ 2 *
-      ((2*xVal y-1) * jet gCoeff 0 y - 4*(1-xVal y) * jet gCoeff 1 y) := by
-  apply (eis_line hy).2.unique
-  have hd := (((uVal_deriv hy).const_mul 30).mul (sVal_deriv hy)).mul ((jet_deriv growsA 0 hy).pow 2)
-  refine (hd.congr_of_eventuallyEq ?_).congr_deriv ?_
-  · filter_upwards [lt_mem_nhds hy] with t ht
-    exact eis_im ht
-  · have hs : sVal y ^ 2 = 1-xVal y := Real.sq_sqrt (sub_nonneg.mpr (xVal_mem hy).2.le)
-    norm_num
-    linear_combination -(60 * π * uVal y * jet gCoeff 0 y ^ 2 *
-      (jet gCoeff 0 y + 4*jet gCoeff 1 y)) * hs
-
 /-! ### Solving the two algebraic equations -/
-
-private lemma level15_values {x u s v r : ℝ} (hv : 0 < v) (hv2 : v^2 = 15/16)
-    (hu : 0 < u) (hu2 : u^2 = x) (hs : 0 < s) (hs2 : s^2 = 1-x)
-    (hr : 0 < r) (hr2 : r^2 = 5)
-    (he : 7 * (30*u*s) = 4*v * (1-34*x)) :
-    x = (47-21*r)/128 ∧ u = (7-3*r)/16 ∧ v*s = 3*(7*r+5)/64 := by
-  have hx : 0 < 1-34*x := pos_of_mul_pos_right
-    (show 0 < 4*v * (1-34*x) from he ▸ by positivity) (by positivity)
-  have he2 := congrArg (fun z : ℝ => z^2) he
-  simp only [mul_pow, hu2, hs2, hv2] at he2
-  have hroot : (x-(47-21*r)/128) * (x-(47+21*r)/128) = 0 := by
-    linear_combination -(1/61440) * he2 - (441/16384) * hr2
-  have hx' := sub_eq_zero.mp ((mul_eq_zero.mp hroot).resolve_right (by linarith))
-  refine ⟨hx', ?_, ?_⟩
-  · have hpos : 0 < 7-3*r := by nlinarith
-    have hu' : u^2 = ((7-3*r)/16)^2 := by rw [hu2, hx']; linear_combination -(9/256)*hr2
-    nlinarith
-  · have hs' : (v*s)^2 = (3*(7*r+5)/64)^2 := by
-      rw [mul_pow, hv2, hs2, hx']
-      linear_combination -(441/4096)*hr2
-    nlinarith [mul_pos hv hs]
-
-private lemma level15_convert {r : ℝ} (hr : 0 < r) (hr2 : r^2 = 5) :
-    (7-3*r)/16 = 8/(12+4*r)^2 := by
-  rw [eq_div_iff (by positivity)]
-  linear_combination (-3*r-11)*hr2
-
-private lemma level15_weight {x u h r A B : ℝ}
-    (hx : x = (47-21*r)/128) (hu : u = (7-3*r)/16) (hh : h = 3*(7*r+5)/64)
-    (hr : 0 < r) (hr2 : r^2 = 5)
-    (he : 660 * π * u * ((2*x-1) * A - 4*(1-x) * B) +
-      48 * h * π * (34*x * A - 2*(1-34*x) * B) + 28 * (1-34*x) + 480*h*u = 0) :
-    6*(7*r+5) * B + (5*r-1) * A = 32/π := by
-  have hpos : 0 < 3*(17*r-35)/8 := by nlinarith
-  rw [eq_div_iff Real.pi_ne_zero]
-  apply mul_left_cancel₀ hpos.ne'
-  rw [hx, hu, hh] at he
-  linear_combination -he + (-945/32 - 123/8 * π * A + 693/4 * π * B) * hr2
-
-private lemma ramanujan {v : ℝ} (hv : 1/4 < v) (hv2 : v^2 = 15/16) :
-    xVal v = (8 / (12 + 4 * Real.sqrt 5)^2)^2 ∧
-    HasSum (fun k : ℕ => (6 * (7 * Real.sqrt 5 + 5) * k + (5 * Real.sqrt 5 - 1)) *
-      (gCoeff k * xVal v ^ k)) (32/π) := by
-  obtain ⟨he,hd⟩ := eis_level15 hv hv2
-  rw [eis_im hv, eis_re hv] at he
-  rw [eis_slope_re hv, eis_slope_im hv, eis_im hv, eis_re hv] at hd
-  have ha := (sq_pos_of_pos (jetA_pos hv)).ne'
-  have he' : 7 * (30*uVal v*sVal v) = 4*v * (1-34*xVal v) := by
-    apply mul_right_cancel₀ ha
-    linear_combination he
-  have hx := xVal_mem hv
-  have hu : uVal v ^ 2 = xVal v := Real.sq_sqrt hx.1.le
-  have hr : 0 < Real.sqrt 5 := by positivity
-  have hr₂ : Real.sqrt 5 ^ 2 = 5 := Real.sq_sqrt (by norm_num)
-  obtain ⟨hx', hu', hh⟩ := level15_values (s := sVal v) (u := uVal v) (by linarith) hv2
-    (Real.sqrt_pos.mpr hx.1) hu (Real.sqrt_pos.mpr (sub_pos.mpr hx.2))
-    (Real.sq_sqrt (sub_nonneg.mpr hx.2.le)) hr hr₂ he'
-  have hw : 6 * (7 * Real.sqrt 5 + 5) * jet gCoeff 1 v +
-      (5 * Real.sqrt 5 - 1) * jet gCoeff 0 v = 32/π := by
-    apply level15_weight hx' hu' hh hr hr₂
-    apply mul_right_cancel₀ ha
-    linear_combination hd
-  refine ⟨hu.symm.trans (congrArg (·^2) (hu'.trans (level15_convert hr hr₂))), ?_⟩
-  rw [← hw]
-  exact (((moment_sum growsA 1 (xVal_abs hv)).mul_left (6 * (7 * Real.sqrt 5 + 5))).add
-    ((moment_sum growsA 0 (xVal_abs hv)).mul_left (5 * Real.sqrt 5 - 1))).congr_fun fun k => by ring
-
-private lemma prove_H1 : H1 := by
-  let v := Real.sqrt 15 / 4
-  have hv₂ : v ^ 2 = 15/16 := by dsimp [v]; rw [div_pow, Real.sq_sqrt (by norm_num)]; norm_num
-  have hvpos : 0 < v := by dsimp [v]; positivity
-  have hv : 1/4 < v := by nlinarith
-  have hτ : 4 * (v : ℂ) * I = I * ((4*v : ℝ) : ℂ) := by push_cast; ring
-  unfold H1
-  dsimp only
-  rw [hτ]
-  exact ramanujan hv hv₂
 
 /-! ### Identification with the vertical Fourier derivative -/
 
@@ -5097,28 +4108,6 @@ private lemma prove_H2 : H2 := by
   dsimp only
   rw [hτ]
   exact companion hy
-
-private lemma prove_H3 : H3 := by
-  have hX_eq : (fun y : ℝ =>
-      let τ : ℂ := 4 * (y : ℂ) * I
-      let b := ((jacobiTheta (τ + 1)).re / (jacobiTheta τ).re) ^ 4
-      4 * b * (1 - b)) =
-      fun y : ℝ => 4 * bVal (4 * y) * (1 - bVal (4 * y)) := by
-    ext y
-    have hτ : 4 * (y : ℂ) * I = I * ((4 * y : ℝ) : ℂ) := by push_cast; ring
-    dsimp only
-    rw [hτ]
-    rfl
-  unfold H3
-  rw [hX_eq]
-  refine ⟨?_, tendsto_U_atTop⟩
-  intro y hy
-  refine ⟨(xVal_mem hy).1, (xVal_mem hy).2, hasDerivAt_X_val hy, ?_⟩
-  let p : ℍ := ⟨1 / 4 + (y : ℂ) * I, by norm_num [mul_im]; linarith⟩
-  have he := eis_im hy
-  change (eis p).im = _ at he
-  rw [eis_eq, jet, momentA] at he
-  exact he
 
 end SunCompanion
 

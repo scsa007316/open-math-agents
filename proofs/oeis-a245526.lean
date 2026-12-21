@@ -1,5 +1,7 @@
 import OMAStatements.S_oeis_a245526
 import Mathlib
+open List (all_eq_true)
+open Nat (mem_primesLE)
 
 -- Bjorn Poonen found this counterexample in July 2014, as recorded by Zhi-Wei Sun
 -- in OEIS A245526. The Lucas congruence and the exact prime index are checked here.
@@ -16,12 +18,12 @@ lemma rec_matrix (p : ℕ) : companion p ^ 2 = companion p + 1 := by
   ext i j
   fin_cases i <;> fin_cases j <;> simp [companion,pow_two,Matrix.mul_apply,Fin.sum_univ_two]
 
-lemma lucas_trace (p n : ℕ) : (lucas n : ZMod p) = Matrix.trace (companion p ^ n) := by
+lemma lucas_trace (p n : ℕ) : (lucas n : ZMod p) = trace (companion p ^ n) := by
   induction n using Nat.twoStepInduction with
-  | zero => simp [lucas,Matrix.trace]
-  | one => simp [lucas,companion,Matrix.trace,Fin.sum_univ_two]
+  | zero => simp [lucas,trace]
+  | one => simp [lucas,companion,trace,Fin.sum_univ_two]
   | more n ih jh =>
-    rw [lucas,Nat.cast_add,pow_add,rec_matrix,mul_add,mul_one,Matrix.trace_add,← pow_succ,← ih,← jh]
+    rw [lucas,Nat.cast_add,pow_add,rec_matrix,mul_add,mul_one,trace_add,← pow_succ,← ih,← jh]
 
 lemma fast_pow {M : Type*} [Monoid M] (a : M) (n : ℕ) : a^n = npowBinRec n a := by
   induction n with
@@ -29,7 +31,7 @@ lemma fast_pow {M : Type*} [Monoid M] (a : M) (n : ℕ) : a^n = npowBinRec n a :
   | succ n h => rw [pow_succ,npowBinRec_succ,h]
 
 theorem residue : 261399601 ∣ lucas (2*14268177) := by
-  apply (ZMod.natCast_eq_zero_iff _ _).mp
+  apply (ZMod.natCast_eq_zero_iff _ _).1
   rw [lucas_trace,fast_pow]
   decide +kernel
 
@@ -54,27 +56,27 @@ lemma sieve_step (n m p : ℕ) (hp : p.Prime) (free : p.Coprime m) :
     simp only [kept,old,mem_filter,mem_survivors,Nat.coprime_mul_iff_right,Nat.coprime_comm (n:=t) (m:=p),hp.coprime_iff_not_dvd]
     tauto
   have count : (survivors (n/p) m).card = banned.card := by
-    apply Finset.card_bij (fun t _ => p*t)
+    apply card_bij (fun t _ => p*t)
     · intro t ht
-      obtain ⟨pos,cap,cop⟩ := (mem_survivors _ _ _).mp ht
-      have le := (Nat.le_div_iff_mul_le hp.pos).mp cap
-      exact Finset.mem_filter.mpr ⟨(mem_survivors _ _ _).mpr
-        ⟨Nat.mul_pos hp.pos pos,by simpa [Nat.mul_comm] using le,Nat.coprime_mul_iff_left.mpr ⟨free,cop⟩⟩,
+      obtain ⟨pos,cap,cop⟩ := (mem_survivors _ _ _).1 ht
+      have le := (Nat.le_div_iff_mul_le hp.pos).1 cap
+      exact Finset.mem_filter.2 ⟨(mem_survivors _ _ _).2
+        ⟨Nat.mul_pos hp.pos pos,by simpa [Nat.mul_comm] using le,Nat.coprime_mul_iff_left.2 ⟨free,cop⟩⟩,
         dvd_mul_right p t⟩
     · intro a ha b hb eq
       exact Nat.eq_of_mul_eq_mul_left hp.pos eq
     · intro t ht
-      obtain ⟨mem,⟨a,rfl⟩⟩ := Finset.mem_filter.mp ht
-      obtain ⟨pos,cap,cop⟩ := (mem_survivors _ _ _).mp mem
-      refine ⟨a,(mem_survivors _ _ _).mpr ⟨?_,?_,(Nat.coprime_mul_iff_left.mp cop).2⟩,rfl⟩
+      obtain ⟨mem,⟨a,rfl⟩⟩ := Finset.mem_filter.1 ht
+      obtain ⟨pos,cap,cop⟩ := (mem_survivors _ _ _).1 mem
+      refine ⟨a,(mem_survivors _ _ _).2 ⟨?_,?_,(Nat.coprime_mul_iff_left.1 cop).2⟩,rfl⟩
       · exact Nat.pos_of_mul_pos_left pos
-      · exact (Nat.le_div_iff_mul_le hp.pos).mpr (by simpa [Nat.mul_comm] using cap)
+      · exact (Nat.le_div_iff_mul_le hp.pos).2 (by simpa [Nat.mul_comm] using cap)
   have union : banned ∪ kept = old := by ext; simp [banned,kept]; tauto
   have disj : Disjoint banned kept := by
-    rw [Finset.disjoint_left]; intro t ht ht'
-    exact (Finset.mem_filter.mp ht').2 (Finset.mem_filter.mp ht).2
+    rw [disjoint_left]; intro t ht ht'
+    exact (Finset.mem_filter.1 ht').2 (Finset.mem_filter.1 ht).2
   rw [← kept_eq, count]
-  have eq := Finset.card_union_of_disjoint disj
+  have eq := card_union_of_disjoint disj
   rw [union] at eq
   change (survivors n m).card = banned.card + kept.card at eq
   omega
@@ -86,12 +88,12 @@ lemma survivors_period (n w : ℕ) :
     simp only [mem_survivors,mem_union,mem_filter,mem_Ico,Nat.coprime_comm (n:=w) (m:=t)]
     by_cases h : t.Coprime w <;> simp [h]; omega
   have disj : Disjoint (survivors n w) ((Ico (n+1) (n+1+w)).filter (fun t => w.Coprime t)) := by
-    rw [Finset.disjoint_left]
+    rw [disjoint_left]
     intro t h h'
-    have a := ((mem_survivors _ _ _).mp h).2.1
-    have b := (Finset.mem_Ico.mp (Finset.mem_filter.mp h').1).1
+    have a := ((mem_survivors _ _ _).1 h).2.1
+    have b := (Finset.mem_Ico.1 (Finset.mem_filter.1 h').1).1
     omega
-  rw [s,Finset.card_union_of_disjoint disj,Nat.filter_coprime_Ico_eq_totient]
+  rw [s,card_union_of_disjoint disj,Nat.filter_coprime_Ico_eq_totient]
 
 lemma wheel_count (n w : ℕ) :
     (survivors n w).card = (n/w)*w.totient + (survivors (n%w) w).card := by
@@ -112,15 +114,15 @@ lemma singleton_count (m k n : ℕ) (spec : complete m k) (hn : n ≤ k) :
   · simp [zero,survivors]
   have eq : survivors n m = {1} := by
     ext t
-    rw [mem_survivors, Finset.mem_singleton]
+    rw [mem_survivors, mem_singleton]
     constructor
     · rintro ⟨pos,le,cop⟩
       by_contra ne
       have prime := Nat.minFac_prime ne
-      have dm := (spec _ prime).mpr ((Nat.minFac_le pos).trans (le.trans hn))
+      have dm := (spec _ prime).2 ((Nat.minFac_le pos).trans (le.trans hn))
       have div := Nat.dvd_gcd (Nat.minFac_dvd t) dm
       rw [cop.gcd_eq_one] at div
-      exact prime.ne_one (Nat.dvd_one.mp div)
+      exact prime.ne_one (Nat.dvd_one.1 div)
     · rintro rfl
       exact ⟨by decide,by omega,Nat.coprime_one_left _⟩
   simp [eq, Nat.min_eq_right (by omega : 1 ≤ n)]
@@ -130,7 +132,7 @@ lemma saturated (m k n : ℕ) (spec : complete m k) (kn : k ≤ n) (hn : 0 < n)
     (survivors n m).card = 1 + n.primeCounting - k.primeCounting := by
   have interval : survivors n m = insert 1 (n.primesLE \ k.primesLE) := by
     ext t
-    simp only [mem_survivors,Finset.mem_insert,Finset.mem_sdiff,Nat.mem_primesLE]
+    simp only [mem_survivors,mem_insert,mem_sdiff,mem_primesLE]
     constructor
     · rintro ⟨pos,le,cop⟩
       by_cases one : t=1
@@ -140,26 +142,26 @@ lemma saturated (m k n : ℕ) (spec : complete m k) (kn : k ≤ n) (hn : 0 < n)
         intro dm
         have div := Nat.dvd_gcd (Nat.minFac_dvd t) dm
         rw [cop.gcd_eq_one] at div
-        exact mf.ne_one (Nat.dvd_one.mp div)
-      have lower : k < t.minFac := by by_contra! h; exact no ((spec _ mf).mpr h)
+        exact mf.ne_one (Nat.dvd_one.1 div)
+      have lower : k < t.minFac := by by_contra! h; exact no ((spec _ mf).2 h)
       have prime : t.Prime := by
-        refine Nat.prime_def_le_sqrt.mpr ⟨by omega,?_⟩
+        refine Nat.prime_def_le_sqrt.2 ⟨by omega,?_⟩
         intro v two lim dv
-        have bound : t.sqrt < k+1 := Nat.sqrt_lt.mpr (by simpa only [pow_two] using le.trans_lt cap)
+        have bound : t.sqrt < k+1 := Nat.sqrt_lt.2 (by simpa only [pow_two] using le.trans_lt cap)
         have minle := Nat.minFac_le_of_dvd two dv
         omega
       have kt : k < t := lower.trans_le (Nat.minFac_le pos)
-      exact Or.inr ⟨⟨le,prime⟩,fun h => (Nat.not_le.mpr kt) h.1⟩
+      exact Or.inr ⟨⟨le,prime⟩,fun h => (Nat.not_le.2 kt) h.1⟩
     · rintro (rfl | h)
       · exact ⟨by decide, hn, Nat.coprime_one_left _⟩
       · obtain ⟨⟨le,prime⟩,out⟩ := h
-        exact ⟨prime.pos,le,prime.coprime_iff_not_dvd.mpr (fun dm => out ⟨(spec _ prime).mp dm,prime⟩)⟩
+        exact ⟨prime.pos,le,prime.coprime_iff_not_dvd.2 (fun dm => out ⟨(spec _ prime).1 dm,prime⟩)⟩
   have incl : k.primesLE ⊆ n.primesLE := by
     intro t ht
-    obtain ⟨le,prime⟩ := Nat.mem_primesLE.mp ht
-    exact Nat.mem_primesLE.mpr ⟨le.trans kn,prime⟩
-  have one : 1 ∉ n.primesLE \ k.primesLE := by simp [Nat.mem_primesLE,Nat.not_prime_one]
-  rw [interval,Finset.card_insert_of_notMem one,Finset.card_sdiff_of_subset incl,
+    obtain ⟨le,prime⟩ := mem_primesLE.1 ht
+    exact mem_primesLE.2 ⟨le.trans kn,prime⟩
+  have one : 1 ∉ n.primesLE \ k.primesLE := by simp [mem_primesLE,Nat.not_prime_one]
+  rw [interval,card_insert_of_notMem one,card_sdiff_of_subset incl,
       Nat.primesLE_card_eq_primeCounting,Nat.primesLE_card_eq_primeCounting]
   have le := Nat.monotone_primeCounting kn
   omega
@@ -209,14 +211,14 @@ lemma partial_correct (wheel rank : ℕ → ℕ)
   induction ps generalizing n with
   | nil => simpa [partialSieve] using hw n
   | cons p ps ih =>
-    obtain ⟨smaller,sorted⟩ := List.pairwise_cons.mp desc
+    obtain ⟨smaller,sorted⟩ := List.pairwise_cons.1 desc
     have tailpr (t : ℕ) (h : t ∈ ps) := pr t (List.mem_cons_of_mem p h)
     have tailcovered (v : ℕ) (hv : v ∈ ps) (q : ℕ) (hq : q.Prime) (le : q ≤ v) :
         q ≤ 11 ∨ q ∈ ps := by
       have vp := smaller v hv
       rcases covered v (List.mem_cons_of_mem p hv) q hq le with h | h
       · exact Or.inl h
-      · rcases List.mem_cons.mp h with eq|rest
+      · rcases List.mem_cons.1 h with eq|rest
         · omega
         · exact Or.inr rest
     have piv := pr p List.mem_cons_self
@@ -226,7 +228,7 @@ lemma partial_correct (wheel rank : ℕ → ℕ)
       refine ⟨covered p List.mem_cons_self q hq,?_⟩
       rintro (le|mem)
       · omega
-      · rcases List.mem_cons.mp mem with eq|rest
+      · rcases List.mem_cons.1 mem with eq|rest
         · omega
         · exact (smaller q rest).le
     rw [partialSieve]
@@ -2314,10 +2316,10 @@ lemma smallPrime_true {n : ℕ} (h : n ≤ 65535) : smallPrime n = true ↔ n.Pr
     change n.Coprime (Nat.factorial 256) ↔ n.Prime
     constructor
     · intro free
-      have cut := (Nat.coprime_factorial_iff (by omega : n ≠ 1)).mp free
-      refine Nat.prime_def_le_sqrt.mpr ⟨by omega,?_⟩
+      have cut := (Nat.coprime_factorial_iff (by omega : n ≠ 1)).1 free
+      refine Nat.prime_def_le_sqrt.2 ⟨by omega,?_⟩
       intro t ht hs dv
-      have bound : n.sqrt < 257 := Nat.sqrt_lt.mpr (by omega)
+      have bound : n.sqrt < 257 := Nat.sqrt_lt.2 (by omega)
       have le := Nat.minFac_le_of_dvd ht dv
       omega
     · intro hp
@@ -2326,518 +2328,148 @@ lemma smallPrime_true {n : ℕ} (h : n ≤ 65535) : smallPrime n = true ↔ n.Pr
 def rankTick (n : ℕ) : Bool :=
   rank (n+1) == rank n + (if smallPrime (n+1) then 1 else 0)
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-lemma rank_check_0 : ∀ i : Fin 1024, rankTick (0+i.val) = true := by decide +kernel
+theorem ckd1 (ν0 : _) (ν1 : _) (h : ∀ i : Fin ν0, rankTick (ν1+i.val) = true := by decide +kernel) :
+    ∀ i : Fin ν0, rankTick (ν1+i.val) = true := h
 
 set_option maxRecDepth 16000 in
+section
 set_option maxHeartbeats 4000000 in
-lemma rank_check_1024 : ∀ i : Fin 1024, rankTick (1024+i.val) = true := by decide +kernel
+section
+def rank_check_0 := ckd1 1024 0
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-lemma rank_check_2048 : ∀ i : Fin 1024, rankTick (2048+i.val) = true := by decide +kernel
+def rank_check_1024 := ckd1 1024 1024
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-lemma rank_check_3072 : ∀ i : Fin 1024, rankTick (3072+i.val) = true := by decide +kernel
+def rank_check_2048 := ckd1 1024 2048
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-lemma rank_check_4096 : ∀ i : Fin 1024, rankTick (4096+i.val) = true := by decide +kernel
+def rank_check_3072 := ckd1 1024 3072
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-lemma rank_check_5120 : ∀ i : Fin 1024, rankTick (5120+i.val) = true := by decide +kernel
+def rank_check_4096 := ckd1 1024 4096
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-lemma rank_check_6144 : ∀ i : Fin 1024, rankTick (6144+i.val) = true := by decide +kernel
+def rank_check_5120 := ckd1 1024 5120
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-lemma rank_check_7168 : ∀ i : Fin 1024, rankTick (7168+i.val) = true := by decide +kernel
+def rank_check_6144 := ckd1 1024 6144
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-lemma rank_check_8192 : ∀ i : Fin 1024, rankTick (8192+i.val) = true := by decide +kernel
+def rank_check_7168 := ckd1 1024 7168
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-lemma rank_check_9216 : ∀ i : Fin 1024, rankTick (9216+i.val) = true := by decide +kernel
+def rank_check_8192 := ckd1 1024 8192
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-lemma rank_check_10240 : ∀ i : Fin 1024, rankTick (10240+i.val) = true := by decide +kernel
+def rank_check_9216 := ckd1 1024 9216
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-lemma rank_check_11264 : ∀ i : Fin 1024, rankTick (11264+i.val) = true := by decide +kernel
+def rank_check_10240 := ckd1 1024 10240
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-lemma rank_check_12288 : ∀ i : Fin 1024, rankTick (12288+i.val) = true := by decide +kernel
+def rank_check_11264 := ckd1 1024 11264
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-lemma rank_check_13312 : ∀ i : Fin 1024, rankTick (13312+i.val) = true := by decide +kernel
+def rank_check_12288 := ckd1 1024 12288
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-lemma rank_check_14336 : ∀ i : Fin 1024, rankTick (14336+i.val) = true := by decide +kernel
+def rank_check_13312 := ckd1 1024 13312
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-lemma rank_check_15360 : ∀ i : Fin 1024, rankTick (15360+i.val) = true := by decide +kernel
+def rank_check_14336 := ckd1 1024 14336
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-lemma rank_check_16384 : ∀ i : Fin 1024, rankTick (16384+i.val) = true := by decide +kernel
+def rank_check_15360 := ckd1 1024 15360
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-lemma rank_check_17408 : ∀ i : Fin 1024, rankTick (17408+i.val) = true := by decide +kernel
+def rank_check_16384 := ckd1 1024 16384
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-lemma rank_check_18432 : ∀ i : Fin 1024, rankTick (18432+i.val) = true := by decide +kernel
+def rank_check_17408 := ckd1 1024 17408
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-lemma rank_check_19456 : ∀ i : Fin 1024, rankTick (19456+i.val) = true := by decide +kernel
+def rank_check_18432 := ckd1 1024 18432
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-lemma rank_check_20480 : ∀ i : Fin 1024, rankTick (20480+i.val) = true := by decide +kernel
+def rank_check_19456 := ckd1 1024 19456
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-lemma rank_check_21504 : ∀ i : Fin 1024, rankTick (21504+i.val) = true := by decide +kernel
+def rank_check_20480 := ckd1 1024 20480
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-lemma rank_check_22528 : ∀ i : Fin 1024, rankTick (22528+i.val) = true := by decide +kernel
+def rank_check_21504 := ckd1 1024 21504
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-lemma rank_check_23552 : ∀ i : Fin 1024, rankTick (23552+i.val) = true := by decide +kernel
+def rank_check_22528 := ckd1 1024 22528
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-lemma rank_check_24576 : ∀ i : Fin 1024, rankTick (24576+i.val) = true := by decide +kernel
+def rank_check_23552 := ckd1 1024 23552
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-lemma rank_check_25600 : ∀ i : Fin 1024, rankTick (25600+i.val) = true := by decide +kernel
+def rank_check_24576 := ckd1 1024 24576
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-lemma rank_check_26624 : ∀ i : Fin 1024, rankTick (26624+i.val) = true := by decide +kernel
+def rank_check_25600 := ckd1 1024 25600
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-lemma rank_check_27648 : ∀ i : Fin 1024, rankTick (27648+i.val) = true := by decide +kernel
+def rank_check_26624 := ckd1 1024 26624
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-lemma rank_check_28672 : ∀ i : Fin 1024, rankTick (28672+i.val) = true := by decide +kernel
+def rank_check_27648 := ckd1 1024 27648
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-lemma rank_check_29696 : ∀ i : Fin 1024, rankTick (29696+i.val) = true := by decide +kernel
+def rank_check_28672 := ckd1 1024 28672
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-lemma rank_check_30720 : ∀ i : Fin 1024, rankTick (30720+i.val) = true := by decide +kernel
+def rank_check_29696 := ckd1 1024 29696
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-lemma rank_check_31744 : ∀ i : Fin 1024, rankTick (31744+i.val) = true := by decide +kernel
+def rank_check_30720 := ckd1 1024 30720
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-lemma rank_check_32768 : ∀ i : Fin 1024, rankTick (32768+i.val) = true := by decide +kernel
+def rank_check_31744 := ckd1 1024 31744
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-lemma rank_check_33792 : ∀ i : Fin 1024, rankTick (33792+i.val) = true := by decide +kernel
+def rank_check_32768 := ckd1 1024 32768
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-lemma rank_check_34816 : ∀ i : Fin 1024, rankTick (34816+i.val) = true := by decide +kernel
+def rank_check_33792 := ckd1 1024 33792
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-lemma rank_check_35840 : ∀ i : Fin 1024, rankTick (35840+i.val) = true := by decide +kernel
+def rank_check_34816 := ckd1 1024 34816
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-lemma rank_check_36864 : ∀ i : Fin 1024, rankTick (36864+i.val) = true := by decide +kernel
+def rank_check_35840 := ckd1 1024 35840
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-lemma rank_check_37888 : ∀ i : Fin 1024, rankTick (37888+i.val) = true := by decide +kernel
+def rank_check_36864 := ckd1 1024 36864
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-lemma rank_check_38912 : ∀ i : Fin 1024, rankTick (38912+i.val) = true := by decide +kernel
+def rank_check_37888 := ckd1 1024 37888
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-lemma rank_check_39936 : ∀ i : Fin 1024, rankTick (39936+i.val) = true := by decide +kernel
+def rank_check_38912 := ckd1 1024 38912
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-lemma rank_check_40960 : ∀ i : Fin 1024, rankTick (40960+i.val) = true := by decide +kernel
+def rank_check_39936 := ckd1 1024 39936
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-lemma rank_check_41984 : ∀ i : Fin 1024, rankTick (41984+i.val) = true := by decide +kernel
+def rank_check_40960 := ckd1 1024 40960
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-lemma rank_check_43008 : ∀ i : Fin 1024, rankTick (43008+i.val) = true := by decide +kernel
+def rank_check_41984 := ckd1 1024 41984
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-lemma rank_check_44032 : ∀ i : Fin 1024, rankTick (44032+i.val) = true := by decide +kernel
+def rank_check_43008 := ckd1 1024 43008
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-lemma rank_check_45056 : ∀ i : Fin 1024, rankTick (45056+i.val) = true := by decide +kernel
+def rank_check_44032 := ckd1 1024 44032
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-lemma rank_check_46080 : ∀ i : Fin 1024, rankTick (46080+i.val) = true := by decide +kernel
+def rank_check_45056 := ckd1 1024 45056
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-lemma rank_check_47104 : ∀ i : Fin 1024, rankTick (47104+i.val) = true := by decide +kernel
+def rank_check_46080 := ckd1 1024 46080
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-lemma rank_check_48128 : ∀ i : Fin 1024, rankTick (48128+i.val) = true := by decide +kernel
+def rank_check_47104 := ckd1 1024 47104
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-lemma rank_check_49152 : ∀ i : Fin 1024, rankTick (49152+i.val) = true := by decide +kernel
+def rank_check_48128 := ckd1 1024 48128
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-lemma rank_check_50176 : ∀ i : Fin 1024, rankTick (50176+i.val) = true := by decide +kernel
+def rank_check_49152 := ckd1 1024 49152
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-lemma rank_check_51200 : ∀ i : Fin 1024, rankTick (51200+i.val) = true := by decide +kernel
+def rank_check_50176 := ckd1 1024 50176
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-lemma rank_check_52224 : ∀ i : Fin 1024, rankTick (52224+i.val) = true := by decide +kernel
+def rank_check_51200 := ckd1 1024 51200
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-lemma rank_check_53248 : ∀ i : Fin 1024, rankTick (53248+i.val) = true := by decide +kernel
+def rank_check_52224 := ckd1 1024 52224
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-lemma rank_check_54272 : ∀ i : Fin 1024, rankTick (54272+i.val) = true := by decide +kernel
+def rank_check_53248 := ckd1 1024 53248
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-lemma rank_check_55296 : ∀ i : Fin 1024, rankTick (55296+i.val) = true := by decide +kernel
+def rank_check_54272 := ckd1 1024 54272
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-lemma rank_check_56320 : ∀ i : Fin 1024, rankTick (56320+i.val) = true := by decide +kernel
+def rank_check_55296 := ckd1 1024 55296
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-lemma rank_check_57344 : ∀ i : Fin 1024, rankTick (57344+i.val) = true := by decide +kernel
+def rank_check_56320 := ckd1 1024 56320
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-lemma rank_check_58368 : ∀ i : Fin 1024, rankTick (58368+i.val) = true := by decide +kernel
+def rank_check_57344 := ckd1 1024 57344
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-lemma rank_check_59392 : ∀ i : Fin 1024, rankTick (59392+i.val) = true := by decide +kernel
+def rank_check_58368 := ckd1 1024 58368
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-lemma rank_check_60416 : ∀ i : Fin 1024, rankTick (60416+i.val) = true := by decide +kernel
+def rank_check_59392 := ckd1 1024 59392
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-lemma rank_check_61440 : ∀ i : Fin 1024, rankTick (61440+i.val) = true := by decide +kernel
+def rank_check_60416 := ckd1 1024 60416
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-lemma rank_check_62464 : ∀ i : Fin 1024, rankTick (62464+i.val) = true := by decide +kernel
+def rank_check_61440 := ckd1 1024 61440
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-lemma rank_check_63488 : ∀ i : Fin 1024, rankTick (63488+i.val) = true := by decide +kernel
+def rank_check_62464 := ckd1 1024 62464
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-lemma rank_check_64512 : ∀ i : Fin 1023, rankTick (64512+i.val) = true := by decide +kernel
+def rank_check_63488 := ckd1 1024 63488
+
+def rank_check_64512 := ckd1 1023 64512
+end
+end
 
 lemma rank_tick_true (n : ℕ) (hn : n < 65535) : rankTick n = true := by
-  by_cases lt1024 : n < 1024
-  · have h := rank_check_0 ⟨n-0,by omega⟩
-    change rankTick (0+(n-0)) = true at h
-    rwa [show 0+(n-0)=n by omega] at h
-  by_cases lt2048 : n < 2048
-  · have h := rank_check_1024 ⟨n-1024,by omega⟩
-    change rankTick (1024+(n-1024)) = true at h
-    rwa [show 1024+(n-1024)=n by omega] at h
-  by_cases lt3072 : n < 3072
-  · have h := rank_check_2048 ⟨n-2048,by omega⟩
-    change rankTick (2048+(n-2048)) = true at h
-    rwa [show 2048+(n-2048)=n by omega] at h
-  by_cases lt4096 : n < 4096
-  · have h := rank_check_3072 ⟨n-3072,by omega⟩
-    change rankTick (3072+(n-3072)) = true at h
-    rwa [show 3072+(n-3072)=n by omega] at h
-  by_cases lt5120 : n < 5120
-  · have h := rank_check_4096 ⟨n-4096,by omega⟩
-    change rankTick (4096+(n-4096)) = true at h
-    rwa [show 4096+(n-4096)=n by omega] at h
-  by_cases lt6144 : n < 6144
-  · have h := rank_check_5120 ⟨n-5120,by omega⟩
-    change rankTick (5120+(n-5120)) = true at h
-    rwa [show 5120+(n-5120)=n by omega] at h
-  by_cases lt7168 : n < 7168
-  · have h := rank_check_6144 ⟨n-6144,by omega⟩
-    change rankTick (6144+(n-6144)) = true at h
-    rwa [show 6144+(n-6144)=n by omega] at h
-  by_cases lt8192 : n < 8192
-  · have h := rank_check_7168 ⟨n-7168,by omega⟩
-    change rankTick (7168+(n-7168)) = true at h
-    rwa [show 7168+(n-7168)=n by omega] at h
-  by_cases lt9216 : n < 9216
-  · have h := rank_check_8192 ⟨n-8192,by omega⟩
-    change rankTick (8192+(n-8192)) = true at h
-    rwa [show 8192+(n-8192)=n by omega] at h
-  by_cases lt10240 : n < 10240
-  · have h := rank_check_9216 ⟨n-9216,by omega⟩
-    change rankTick (9216+(n-9216)) = true at h
-    rwa [show 9216+(n-9216)=n by omega] at h
-  by_cases lt11264 : n < 11264
-  · have h := rank_check_10240 ⟨n-10240,by omega⟩
-    change rankTick (10240+(n-10240)) = true at h
-    rwa [show 10240+(n-10240)=n by omega] at h
-  by_cases lt12288 : n < 12288
-  · have h := rank_check_11264 ⟨n-11264,by omega⟩
-    change rankTick (11264+(n-11264)) = true at h
-    rwa [show 11264+(n-11264)=n by omega] at h
-  by_cases lt13312 : n < 13312
-  · have h := rank_check_12288 ⟨n-12288,by omega⟩
-    change rankTick (12288+(n-12288)) = true at h
-    rwa [show 12288+(n-12288)=n by omega] at h
-  by_cases lt14336 : n < 14336
-  · have h := rank_check_13312 ⟨n-13312,by omega⟩
-    change rankTick (13312+(n-13312)) = true at h
-    rwa [show 13312+(n-13312)=n by omega] at h
-  by_cases lt15360 : n < 15360
-  · have h := rank_check_14336 ⟨n-14336,by omega⟩
-    change rankTick (14336+(n-14336)) = true at h
-    rwa [show 14336+(n-14336)=n by omega] at h
-  by_cases lt16384 : n < 16384
-  · have h := rank_check_15360 ⟨n-15360,by omega⟩
-    change rankTick (15360+(n-15360)) = true at h
-    rwa [show 15360+(n-15360)=n by omega] at h
-  by_cases lt17408 : n < 17408
-  · have h := rank_check_16384 ⟨n-16384,by omega⟩
-    change rankTick (16384+(n-16384)) = true at h
-    rwa [show 16384+(n-16384)=n by omega] at h
-  by_cases lt18432 : n < 18432
-  · have h := rank_check_17408 ⟨n-17408,by omega⟩
-    change rankTick (17408+(n-17408)) = true at h
-    rwa [show 17408+(n-17408)=n by omega] at h
-  by_cases lt19456 : n < 19456
-  · have h := rank_check_18432 ⟨n-18432,by omega⟩
-    change rankTick (18432+(n-18432)) = true at h
-    rwa [show 18432+(n-18432)=n by omega] at h
-  by_cases lt20480 : n < 20480
-  · have h := rank_check_19456 ⟨n-19456,by omega⟩
-    change rankTick (19456+(n-19456)) = true at h
-    rwa [show 19456+(n-19456)=n by omega] at h
-  by_cases lt21504 : n < 21504
-  · have h := rank_check_20480 ⟨n-20480,by omega⟩
-    change rankTick (20480+(n-20480)) = true at h
-    rwa [show 20480+(n-20480)=n by omega] at h
-  by_cases lt22528 : n < 22528
-  · have h := rank_check_21504 ⟨n-21504,by omega⟩
-    change rankTick (21504+(n-21504)) = true at h
-    rwa [show 21504+(n-21504)=n by omega] at h
-  by_cases lt23552 : n < 23552
-  · have h := rank_check_22528 ⟨n-22528,by omega⟩
-    change rankTick (22528+(n-22528)) = true at h
-    rwa [show 22528+(n-22528)=n by omega] at h
-  by_cases lt24576 : n < 24576
-  · have h := rank_check_23552 ⟨n-23552,by omega⟩
-    change rankTick (23552+(n-23552)) = true at h
-    rwa [show 23552+(n-23552)=n by omega] at h
-  by_cases lt25600 : n < 25600
-  · have h := rank_check_24576 ⟨n-24576,by omega⟩
-    change rankTick (24576+(n-24576)) = true at h
-    rwa [show 24576+(n-24576)=n by omega] at h
-  by_cases lt26624 : n < 26624
-  · have h := rank_check_25600 ⟨n-25600,by omega⟩
-    change rankTick (25600+(n-25600)) = true at h
-    rwa [show 25600+(n-25600)=n by omega] at h
-  by_cases lt27648 : n < 27648
-  · have h := rank_check_26624 ⟨n-26624,by omega⟩
-    change rankTick (26624+(n-26624)) = true at h
-    rwa [show 26624+(n-26624)=n by omega] at h
-  by_cases lt28672 : n < 28672
-  · have h := rank_check_27648 ⟨n-27648,by omega⟩
-    change rankTick (27648+(n-27648)) = true at h
-    rwa [show 27648+(n-27648)=n by omega] at h
-  by_cases lt29696 : n < 29696
-  · have h := rank_check_28672 ⟨n-28672,by omega⟩
-    change rankTick (28672+(n-28672)) = true at h
-    rwa [show 28672+(n-28672)=n by omega] at h
-  by_cases lt30720 : n < 30720
-  · have h := rank_check_29696 ⟨n-29696,by omega⟩
-    change rankTick (29696+(n-29696)) = true at h
-    rwa [show 29696+(n-29696)=n by omega] at h
-  by_cases lt31744 : n < 31744
-  · have h := rank_check_30720 ⟨n-30720,by omega⟩
-    change rankTick (30720+(n-30720)) = true at h
-    rwa [show 30720+(n-30720)=n by omega] at h
-  by_cases lt32768 : n < 32768
-  · have h := rank_check_31744 ⟨n-31744,by omega⟩
-    change rankTick (31744+(n-31744)) = true at h
-    rwa [show 31744+(n-31744)=n by omega] at h
-  by_cases lt33792 : n < 33792
-  · have h := rank_check_32768 ⟨n-32768,by omega⟩
-    change rankTick (32768+(n-32768)) = true at h
-    rwa [show 32768+(n-32768)=n by omega] at h
-  by_cases lt34816 : n < 34816
-  · have h := rank_check_33792 ⟨n-33792,by omega⟩
-    change rankTick (33792+(n-33792)) = true at h
-    rwa [show 33792+(n-33792)=n by omega] at h
-  by_cases lt35840 : n < 35840
-  · have h := rank_check_34816 ⟨n-34816,by omega⟩
-    change rankTick (34816+(n-34816)) = true at h
-    rwa [show 34816+(n-34816)=n by omega] at h
-  by_cases lt36864 : n < 36864
-  · have h := rank_check_35840 ⟨n-35840,by omega⟩
-    change rankTick (35840+(n-35840)) = true at h
-    rwa [show 35840+(n-35840)=n by omega] at h
-  by_cases lt37888 : n < 37888
-  · have h := rank_check_36864 ⟨n-36864,by omega⟩
-    change rankTick (36864+(n-36864)) = true at h
-    rwa [show 36864+(n-36864)=n by omega] at h
-  by_cases lt38912 : n < 38912
-  · have h := rank_check_37888 ⟨n-37888,by omega⟩
-    change rankTick (37888+(n-37888)) = true at h
-    rwa [show 37888+(n-37888)=n by omega] at h
-  by_cases lt39936 : n < 39936
-  · have h := rank_check_38912 ⟨n-38912,by omega⟩
-    change rankTick (38912+(n-38912)) = true at h
-    rwa [show 38912+(n-38912)=n by omega] at h
-  by_cases lt40960 : n < 40960
-  · have h := rank_check_39936 ⟨n-39936,by omega⟩
-    change rankTick (39936+(n-39936)) = true at h
-    rwa [show 39936+(n-39936)=n by omega] at h
-  by_cases lt41984 : n < 41984
-  · have h := rank_check_40960 ⟨n-40960,by omega⟩
-    change rankTick (40960+(n-40960)) = true at h
-    rwa [show 40960+(n-40960)=n by omega] at h
-  by_cases lt43008 : n < 43008
-  · have h := rank_check_41984 ⟨n-41984,by omega⟩
-    change rankTick (41984+(n-41984)) = true at h
-    rwa [show 41984+(n-41984)=n by omega] at h
-  by_cases lt44032 : n < 44032
-  · have h := rank_check_43008 ⟨n-43008,by omega⟩
-    change rankTick (43008+(n-43008)) = true at h
-    rwa [show 43008+(n-43008)=n by omega] at h
-  by_cases lt45056 : n < 45056
-  · have h := rank_check_44032 ⟨n-44032,by omega⟩
-    change rankTick (44032+(n-44032)) = true at h
-    rwa [show 44032+(n-44032)=n by omega] at h
-  by_cases lt46080 : n < 46080
-  · have h := rank_check_45056 ⟨n-45056,by omega⟩
-    change rankTick (45056+(n-45056)) = true at h
-    rwa [show 45056+(n-45056)=n by omega] at h
-  by_cases lt47104 : n < 47104
-  · have h := rank_check_46080 ⟨n-46080,by omega⟩
-    change rankTick (46080+(n-46080)) = true at h
-    rwa [show 46080+(n-46080)=n by omega] at h
-  by_cases lt48128 : n < 48128
-  · have h := rank_check_47104 ⟨n-47104,by omega⟩
-    change rankTick (47104+(n-47104)) = true at h
-    rwa [show 47104+(n-47104)=n by omega] at h
-  by_cases lt49152 : n < 49152
-  · have h := rank_check_48128 ⟨n-48128,by omega⟩
-    change rankTick (48128+(n-48128)) = true at h
-    rwa [show 48128+(n-48128)=n by omega] at h
-  by_cases lt50176 : n < 50176
-  · have h := rank_check_49152 ⟨n-49152,by omega⟩
-    change rankTick (49152+(n-49152)) = true at h
-    rwa [show 49152+(n-49152)=n by omega] at h
-  by_cases lt51200 : n < 51200
-  · have h := rank_check_50176 ⟨n-50176,by omega⟩
-    change rankTick (50176+(n-50176)) = true at h
-    rwa [show 50176+(n-50176)=n by omega] at h
-  by_cases lt52224 : n < 52224
-  · have h := rank_check_51200 ⟨n-51200,by omega⟩
-    change rankTick (51200+(n-51200)) = true at h
-    rwa [show 51200+(n-51200)=n by omega] at h
-  by_cases lt53248 : n < 53248
-  · have h := rank_check_52224 ⟨n-52224,by omega⟩
-    change rankTick (52224+(n-52224)) = true at h
-    rwa [show 52224+(n-52224)=n by omega] at h
-  by_cases lt54272 : n < 54272
-  · have h := rank_check_53248 ⟨n-53248,by omega⟩
-    change rankTick (53248+(n-53248)) = true at h
-    rwa [show 53248+(n-53248)=n by omega] at h
-  by_cases lt55296 : n < 55296
-  · have h := rank_check_54272 ⟨n-54272,by omega⟩
-    change rankTick (54272+(n-54272)) = true at h
-    rwa [show 54272+(n-54272)=n by omega] at h
-  by_cases lt56320 : n < 56320
-  · have h := rank_check_55296 ⟨n-55296,by omega⟩
-    change rankTick (55296+(n-55296)) = true at h
-    rwa [show 55296+(n-55296)=n by omega] at h
-  by_cases lt57344 : n < 57344
-  · have h := rank_check_56320 ⟨n-56320,by omega⟩
-    change rankTick (56320+(n-56320)) = true at h
-    rwa [show 56320+(n-56320)=n by omega] at h
-  by_cases lt58368 : n < 58368
-  · have h := rank_check_57344 ⟨n-57344,by omega⟩
-    change rankTick (57344+(n-57344)) = true at h
-    rwa [show 57344+(n-57344)=n by omega] at h
-  by_cases lt59392 : n < 59392
-  · have h := rank_check_58368 ⟨n-58368,by omega⟩
-    change rankTick (58368+(n-58368)) = true at h
-    rwa [show 58368+(n-58368)=n by omega] at h
-  by_cases lt60416 : n < 60416
-  · have h := rank_check_59392 ⟨n-59392,by omega⟩
-    change rankTick (59392+(n-59392)) = true at h
-    rwa [show 59392+(n-59392)=n by omega] at h
-  by_cases lt61440 : n < 61440
-  · have h := rank_check_60416 ⟨n-60416,by omega⟩
-    change rankTick (60416+(n-60416)) = true at h
-    rwa [show 60416+(n-60416)=n by omega] at h
-  by_cases lt62464 : n < 62464
-  · have h := rank_check_61440 ⟨n-61440,by omega⟩
-    change rankTick (61440+(n-61440)) = true at h
-    rwa [show 61440+(n-61440)=n by omega] at h
-  by_cases lt63488 : n < 63488
-  · have h := rank_check_62464 ⟨n-62464,by omega⟩
-    change rankTick (62464+(n-62464)) = true at h
-    rwa [show 62464+(n-62464)=n by omega] at h
-  by_cases lt64512 : n < 64512
-  · have h := rank_check_63488 ⟨n-63488,by omega⟩
-    change rankTick (63488+(n-63488)) = true at h
-    rwa [show 63488+(n-63488)=n by omega] at h
-  have h := rank_check_64512 ⟨n-64512,by omega⟩
-  change rankTick (64512+(n-64512)) = true at h
-  rwa [show 64512+(n-64512)=n by omega] at h
+  obtain ⟨q, r, hr, rfl⟩ : ∃ q r, r < 1024 ∧ n = 1024 * q + r := ⟨(n - 0) / 1024, (n - 0) % 1024, by omega, by omega⟩
+  have : q < 64 := by omega
+  interval_cases q
+  exacts [rank_check_0 ⟨r, by omega⟩, rank_check_1024 ⟨r, by omega⟩, rank_check_2048 ⟨r, by omega⟩, rank_check_3072 ⟨r, by omega⟩, rank_check_4096 ⟨r, by omega⟩, rank_check_5120 ⟨r, by omega⟩, rank_check_6144 ⟨r, by omega⟩, rank_check_7168 ⟨r, by omega⟩, rank_check_8192 ⟨r, by omega⟩, rank_check_9216 ⟨r, by omega⟩, rank_check_10240 ⟨r, by omega⟩, rank_check_11264 ⟨r, by omega⟩, rank_check_12288 ⟨r, by omega⟩, rank_check_13312 ⟨r, by omega⟩, rank_check_14336 ⟨r, by omega⟩, rank_check_15360 ⟨r, by omega⟩, rank_check_16384 ⟨r, by omega⟩, rank_check_17408 ⟨r, by omega⟩, rank_check_18432 ⟨r, by omega⟩, rank_check_19456 ⟨r, by omega⟩, rank_check_20480 ⟨r, by omega⟩, rank_check_21504 ⟨r, by omega⟩, rank_check_22528 ⟨r, by omega⟩, rank_check_23552 ⟨r, by omega⟩, rank_check_24576 ⟨r, by omega⟩, rank_check_25600 ⟨r, by omega⟩, rank_check_26624 ⟨r, by omega⟩, rank_check_27648 ⟨r, by omega⟩, rank_check_28672 ⟨r, by omega⟩, rank_check_29696 ⟨r, by omega⟩, rank_check_30720 ⟨r, by omega⟩, rank_check_31744 ⟨r, by omega⟩, rank_check_32768 ⟨r, by omega⟩, rank_check_33792 ⟨r, by omega⟩, rank_check_34816 ⟨r, by omega⟩, rank_check_35840 ⟨r, by omega⟩, rank_check_36864 ⟨r, by omega⟩, rank_check_37888 ⟨r, by omega⟩, rank_check_38912 ⟨r, by omega⟩, rank_check_39936 ⟨r, by omega⟩, rank_check_40960 ⟨r, by omega⟩, rank_check_41984 ⟨r, by omega⟩, rank_check_43008 ⟨r, by omega⟩, rank_check_44032 ⟨r, by omega⟩, rank_check_45056 ⟨r, by omega⟩, rank_check_46080 ⟨r, by omega⟩, rank_check_47104 ⟨r, by omega⟩, rank_check_48128 ⟨r, by omega⟩, rank_check_49152 ⟨r, by omega⟩, rank_check_50176 ⟨r, by omega⟩, rank_check_51200 ⟨r, by omega⟩, rank_check_52224 ⟨r, by omega⟩, rank_check_53248 ⟨r, by omega⟩, rank_check_54272 ⟨r, by omega⟩, rank_check_55296 ⟨r, by omega⟩, rank_check_56320 ⟨r, by omega⟩, rank_check_57344 ⟨r, by omega⟩, rank_check_58368 ⟨r, by omega⟩, rank_check_59392 ⟨r, by omega⟩, rank_check_60416 ⟨r, by omega⟩, rank_check_61440 ⟨r, by omega⟩, rank_check_62464 ⟨r, by omega⟩, rank_check_63488 ⟨r, by omega⟩, rank_check_64512 ⟨r, by omega⟩]
 
 lemma rank_correct (n : ℕ) (hn : n ≤ 65535) : rank n = n.primeCounting := by
   induction n with
@@ -2904,10 +2536,10 @@ lemma survivor_succ (n w : ℕ) :
       by_cases e : t=n+1
       · subst t; simpa using h
       · simp only [e,false_or]; omega
-    rw [eq, Finset.card_insert_of_notMem]
+    rw [eq, card_insert_of_notMem]
     simp [mem_survivors]
   · simp only [if_neg h, Nat.add_zero]
-    apply congrArg Finset.card
+    apply congrArg card
     ext t
     simp only [mem_survivors]
     by_cases e : t=n+1
@@ -2938,7 +2570,7 @@ lemma batch_eq (n : ℕ) (large : 65535 < n) (old batch : List ℕ) (less : ∀ 
   induction batch with
   | nil => simp [removed]
   | cons p ps ih =>
-    rw [List.cons_append,partialSieve,if_neg (Nat.not_le.mpr (less p List.mem_cons_self)),
+    rw [List.cons_append,partialSieve,if_neg (Nat.not_le.2 (less p List.mem_cons_self)),
       if_neg (by omega),removed, ih (fun q h => less q (List.mem_cons_of_mem p h)), Nat.sub_sub]
 def stage0 : List ℕ := []
 
@@ -3225,7 +2857,7 @@ set_option maxRecDepth 24000 in
 set_option maxHeartbeats 6000000 in
 lemma stage48_count : partialSieve wheel rank stage48 261399600 = 26337651 := by
   have small : (batch0.all (fun p => decide (p < 261399600))) = true := by decide +kernel
-  rw [stage48,batch_eq _ (by decide) _ _ (fun p hp => of_decide_eq_true (List.all_eq_true.mp small p hp)), stage0_count]
+  rw [stage48,batch_eq _ (by decide) _ _ (fun p hp => of_decide_eq_true (all_eq_true.1 small p hp)), stage0_count]
   have skipped : removed 261399600 stage0 batch0 = 27979149 := by decide +kernel
   rw [skipped]
 
@@ -3233,7 +2865,7 @@ set_option maxRecDepth 24000 in
 set_option maxHeartbeats 6000000 in
 lemma stage96_count : partialSieve wheel rank stage96 261399600 = 23280917 := by
   have small : (batch48.all (fun p => decide (p < 261399600))) = true := by decide +kernel
-  rw [stage96,batch_eq _ (by decide) _ _ (fun p hp => of_decide_eq_true (List.all_eq_true.mp small p hp)), stage48_count]
+  rw [stage96,batch_eq _ (by decide) _ _ (fun p hp => of_decide_eq_true (all_eq_true.1 small p hp)), stage48_count]
   have skipped : removed 261399600 stage48 batch48 = 3056734 := by decide +kernel
   rw [skipped]
 
@@ -3241,7 +2873,7 @@ set_option maxRecDepth 24000 in
 set_option maxHeartbeats 6000000 in
 lemma stage144_count : partialSieve wheel rank stage144 261399600 = 21740319 := by
   have small : (batch96.all (fun p => decide (p < 261399600))) = true := by decide +kernel
-  rw [stage144,batch_eq _ (by decide) _ _ (fun p hp => of_decide_eq_true (List.all_eq_true.mp small p hp)), stage96_count]
+  rw [stage144,batch_eq _ (by decide) _ _ (fun p hp => of_decide_eq_true (all_eq_true.1 small p hp)), stage96_count]
   have skipped : removed 261399600 stage96 batch96 = 1540598 := by decide +kernel
   rw [skipped]
 
@@ -3249,7 +2881,7 @@ set_option maxRecDepth 24000 in
 set_option maxHeartbeats 6000000 in
 lemma stage192_count : partialSieve wheel rank stage192 261399600 = 20669869 := by
   have small : (batch144.all (fun p => decide (p < 261399600))) = true := by decide +kernel
-  rw [stage192,batch_eq _ (by decide) _ _ (fun p hp => of_decide_eq_true (List.all_eq_true.mp small p hp)), stage144_count]
+  rw [stage192,batch_eq _ (by decide) _ _ (fun p hp => of_decide_eq_true (all_eq_true.1 small p hp)), stage144_count]
   have skipped : removed 261399600 stage144 batch144 = 1070450 := by decide +kernel
   rw [skipped]
 
@@ -3257,7 +2889,7 @@ set_option maxRecDepth 24000 in
 set_option maxHeartbeats 6000000 in
 lemma stage240_count : partialSieve wheel rank stage240 261399600 = 19855870 := by
   have small : (batch192.all (fun p => decide (p < 261399600))) = true := by decide +kernel
-  rw [stage240,batch_eq _ (by decide) _ _ (fun p hp => of_decide_eq_true (List.all_eq_true.mp small p hp)), stage192_count]
+  rw [stage240,batch_eq _ (by decide) _ _ (fun p hp => of_decide_eq_true (all_eq_true.1 small p hp)), stage192_count]
   have skipped : removed 261399600 stage192 batch192 = 813999 := by decide +kernel
   rw [skipped]
 
@@ -3265,7 +2897,7 @@ set_option maxRecDepth 24000 in
 set_option maxHeartbeats 6000000 in
 lemma stage288_count : partialSieve wheel rank stage288 261399600 = 19197840 := by
   have small : (batch240.all (fun p => decide (p < 261399600))) = true := by decide +kernel
-  rw [stage288,batch_eq _ (by decide) _ _ (fun p hp => of_decide_eq_true (List.all_eq_true.mp small p hp)), stage240_count]
+  rw [stage288,batch_eq _ (by decide) _ _ (fun p hp => of_decide_eq_true (all_eq_true.1 small p hp)), stage240_count]
   have skipped : removed 261399600 stage240 batch240 = 658030 := by decide +kernel
   rw [skipped]
 
@@ -3273,7 +2905,7 @@ set_option maxRecDepth 24000 in
 set_option maxHeartbeats 6000000 in
 lemma stage336_count : partialSieve wheel rank stage336 261399600 = 18653387 := by
   have small : (batch288.all (fun p => decide (p < 261399600))) = true := by decide +kernel
-  rw [stage336,batch_eq _ (by decide) _ _ (fun p hp => of_decide_eq_true (List.all_eq_true.mp small p hp)), stage288_count]
+  rw [stage336,batch_eq _ (by decide) _ _ (fun p hp => of_decide_eq_true (all_eq_true.1 small p hp)), stage288_count]
   have skipped : removed 261399600 stage288 batch288 = 544453 := by decide +kernel
   rw [skipped]
 
@@ -3281,7 +2913,7 @@ set_option maxRecDepth 24000 in
 set_option maxHeartbeats 6000000 in
 lemma stage384_count : partialSieve wheel rank stage384 261399600 = 18188250 := by
   have small : (batch336.all (fun p => decide (p < 261399600))) = true := by decide +kernel
-  rw [stage384,batch_eq _ (by decide) _ _ (fun p hp => of_decide_eq_true (List.all_eq_true.mp small p hp)), stage336_count]
+  rw [stage384,batch_eq _ (by decide) _ _ (fun p hp => of_decide_eq_true (all_eq_true.1 small p hp)), stage336_count]
   have skipped : removed 261399600 stage336 batch336 = 465137 := by decide +kernel
   rw [skipped]
 
@@ -3289,7 +2921,7 @@ set_option maxRecDepth 24000 in
 set_option maxHeartbeats 6000000 in
 lemma stage432_count : partialSieve wheel rank stage432 261399600 = 17782321 := by
   have small : (batch384.all (fun p => decide (p < 261399600))) = true := by decide +kernel
-  rw [stage432,batch_eq _ (by decide) _ _ (fun p hp => of_decide_eq_true (List.all_eq_true.mp small p hp)), stage384_count]
+  rw [stage432,batch_eq _ (by decide) _ _ (fun p hp => of_decide_eq_true (all_eq_true.1 small p hp)), stage384_count]
   have skipped : removed 261399600 stage384 batch384 = 405929 := by decide +kernel
   rw [skipped]
 
@@ -3297,7 +2929,7 @@ set_option maxRecDepth 24000 in
 set_option maxHeartbeats 6000000 in
 lemma stage480_count : partialSieve wheel rank stage480 261399600 = 17427748 := by
   have small : (batch432.all (fun p => decide (p < 261399600))) = true := by decide +kernel
-  rw [stage480,batch_eq _ (by decide) _ _ (fun p hp => of_decide_eq_true (List.all_eq_true.mp small p hp)), stage432_count]
+  rw [stage480,batch_eq _ (by decide) _ _ (fun p hp => of_decide_eq_true (all_eq_true.1 small p hp)), stage432_count]
   have skipped : removed 261399600 stage432 batch432 = 354573 := by decide +kernel
   rw [skipped]
 
@@ -3305,7 +2937,7 @@ set_option maxRecDepth 24000 in
 set_option maxHeartbeats 6000000 in
 lemma stage528_count : partialSieve wheel rank stage528 261399600 = 17111517 := by
   have small : (batch480.all (fun p => decide (p < 261399600))) = true := by decide +kernel
-  rw [stage528,batch_eq _ (by decide) _ _ (fun p hp => of_decide_eq_true (List.all_eq_true.mp small p hp)), stage480_count]
+  rw [stage528,batch_eq _ (by decide) _ _ (fun p hp => of_decide_eq_true (all_eq_true.1 small p hp)), stage480_count]
   have skipped : removed 261399600 stage480 batch480 = 316231 := by decide +kernel
   rw [skipped]
 
@@ -3313,7 +2945,7 @@ set_option maxRecDepth 24000 in
 set_option maxHeartbeats 6000000 in
 lemma stage576_count : partialSieve wheel rank stage576 261399600 = 16827451 := by
   have small : (batch528.all (fun p => decide (p < 261399600))) = true := by decide +kernel
-  rw [stage576,batch_eq _ (by decide) _ _ (fun p hp => of_decide_eq_true (List.all_eq_true.mp small p hp)), stage528_count]
+  rw [stage576,batch_eq _ (by decide) _ _ (fun p hp => of_decide_eq_true (all_eq_true.1 small p hp)), stage528_count]
   have skipped : removed 261399600 stage528 batch528 = 284066 := by decide +kernel
   rw [skipped]
 
@@ -3321,7 +2953,7 @@ set_option maxRecDepth 24000 in
 set_option maxHeartbeats 6000000 in
 lemma stage624_count : partialSieve wheel rank stage624 261399600 = 16571170 := by
   have small : (batch576.all (fun p => decide (p < 261399600))) = true := by decide +kernel
-  rw [stage624,batch_eq _ (by decide) _ _ (fun p hp => of_decide_eq_true (List.all_eq_true.mp small p hp)), stage576_count]
+  rw [stage624,batch_eq _ (by decide) _ _ (fun p hp => of_decide_eq_true (all_eq_true.1 small p hp)), stage576_count]
   have skipped : removed 261399600 stage576 batch576 = 256281 := by decide +kernel
   rw [skipped]
 
@@ -3329,7 +2961,7 @@ set_option maxRecDepth 24000 in
 set_option maxHeartbeats 6000000 in
 lemma stage672_count : partialSieve wheel rank stage672 261399600 = 16339671 := by
   have small : (batch624.all (fun p => decide (p < 261399600))) = true := by decide +kernel
-  rw [stage672,batch_eq _ (by decide) _ _ (fun p hp => of_decide_eq_true (List.all_eq_true.mp small p hp)), stage624_count]
+  rw [stage672,batch_eq _ (by decide) _ _ (fun p hp => of_decide_eq_true (all_eq_true.1 small p hp)), stage624_count]
   have skipped : removed 261399600 stage624 batch624 = 231499 := by decide +kernel
   rw [skipped]
 
@@ -3337,7 +2969,7 @@ set_option maxRecDepth 24000 in
 set_option maxHeartbeats 6000000 in
 lemma stage720_count : partialSieve wheel rank stage720 261399600 = 16129373 := by
   have small : (batch672.all (fun p => decide (p < 261399600))) = true := by decide +kernel
-  rw [stage720,batch_eq _ (by decide) _ _ (fun p hp => of_decide_eq_true (List.all_eq_true.mp small p hp)), stage672_count]
+  rw [stage720,batch_eq _ (by decide) _ _ (fun p hp => of_decide_eq_true (all_eq_true.1 small p hp)), stage672_count]
   have skipped : removed 261399600 stage672 batch672 = 210298 := by decide +kernel
   rw [skipped]
 
@@ -3345,7 +2977,7 @@ set_option maxRecDepth 24000 in
 set_option maxHeartbeats 6000000 in
 lemma stage768_count : partialSieve wheel rank stage768 261399600 = 15936995 := by
   have small : (batch720.all (fun p => decide (p < 261399600))) = true := by decide +kernel
-  rw [stage768,batch_eq _ (by decide) _ _ (fun p hp => of_decide_eq_true (List.all_eq_true.mp small p hp)), stage720_count]
+  rw [stage768,batch_eq _ (by decide) _ _ (fun p hp => of_decide_eq_true (all_eq_true.1 small p hp)), stage720_count]
   have skipped : removed 261399600 stage720 batch720 = 192378 := by decide +kernel
   rw [skipped]
 
@@ -3353,7 +2985,7 @@ set_option maxRecDepth 24000 in
 set_option maxHeartbeats 6000000 in
 lemma stage816_count : partialSieve wheel rank stage816 261399600 = 15760749 := by
   have small : (batch768.all (fun p => decide (p < 261399600))) = true := by decide +kernel
-  rw [stage816,batch_eq _ (by decide) _ _ (fun p hp => of_decide_eq_true (List.all_eq_true.mp small p hp)), stage768_count]
+  rw [stage816,batch_eq _ (by decide) _ _ (fun p hp => of_decide_eq_true (all_eq_true.1 small p hp)), stage768_count]
   have skipped : removed 261399600 stage768 batch768 = 176246 := by decide +kernel
   rw [skipped]
 
@@ -3361,7 +2993,7 @@ set_option maxRecDepth 24000 in
 set_option maxHeartbeats 6000000 in
 lemma stage864_count : partialSieve wheel rank stage864 261399600 = 15599330 := by
   have small : (batch816.all (fun p => decide (p < 261399600))) = true := by decide +kernel
-  rw [stage864,batch_eq _ (by decide) _ _ (fun p hp => of_decide_eq_true (List.all_eq_true.mp small p hp)), stage816_count]
+  rw [stage864,batch_eq _ (by decide) _ _ (fun p hp => of_decide_eq_true (all_eq_true.1 small p hp)), stage816_count]
   have skipped : removed 261399600 stage816 batch816 = 161419 := by decide +kernel
   rw [skipped]
 
@@ -3369,7 +3001,7 @@ set_option maxRecDepth 24000 in
 set_option maxHeartbeats 6000000 in
 lemma stage912_count : partialSieve wheel rank stage912 261399600 = 15451198 := by
   have small : (batch864.all (fun p => decide (p < 261399600))) = true := by decide +kernel
-  rw [stage912,batch_eq _ (by decide) _ _ (fun p hp => of_decide_eq_true (List.all_eq_true.mp small p hp)), stage864_count]
+  rw [stage912,batch_eq _ (by decide) _ _ (fun p hp => of_decide_eq_true (all_eq_true.1 small p hp)), stage864_count]
   have skipped : removed 261399600 stage864 batch864 = 148132 := by decide +kernel
   rw [skipped]
 
@@ -3377,7 +3009,7 @@ set_option maxRecDepth 24000 in
 set_option maxHeartbeats 6000000 in
 lemma stage960_count : partialSieve wheel rank stage960 261399600 = 15315770 := by
   have small : (batch912.all (fun p => decide (p < 261399600))) = true := by decide +kernel
-  rw [stage960,batch_eq _ (by decide) _ _ (fun p hp => of_decide_eq_true (List.all_eq_true.mp small p hp)), stage912_count]
+  rw [stage960,batch_eq _ (by decide) _ _ (fun p hp => of_decide_eq_true (all_eq_true.1 small p hp)), stage912_count]
   have skipped : removed 261399600 stage912 batch912 = 135428 := by decide +kernel
   rw [skipped]
 
@@ -3385,7 +3017,7 @@ set_option maxRecDepth 24000 in
 set_option maxHeartbeats 6000000 in
 lemma stage1008_count : partialSieve wheel rank stage1008 261399600 = 15191327 := by
   have small : (batch960.all (fun p => decide (p < 261399600))) = true := by decide +kernel
-  rw [stage1008,batch_eq _ (by decide) _ _ (fun p hp => of_decide_eq_true (List.all_eq_true.mp small p hp)), stage960_count]
+  rw [stage1008,batch_eq _ (by decide) _ _ (fun p hp => of_decide_eq_true (all_eq_true.1 small p hp)), stage960_count]
   have skipped : removed 261399600 stage960 batch960 = 124443 := by decide +kernel
   rw [skipped]
 
@@ -3393,7 +3025,7 @@ set_option maxRecDepth 24000 in
 set_option maxHeartbeats 6000000 in
 lemma stage1056_count : partialSieve wheel rank stage1056 261399600 = 15077928 := by
   have small : (batch1008.all (fun p => decide (p < 261399600))) = true := by decide +kernel
-  rw [stage1056,batch_eq _ (by decide) _ _ (fun p hp => of_decide_eq_true (List.all_eq_true.mp small p hp)), stage1008_count]
+  rw [stage1056,batch_eq _ (by decide) _ _ (fun p hp => of_decide_eq_true (all_eq_true.1 small p hp)), stage1008_count]
   have skipped : removed 261399600 stage1008 batch1008 = 113399 := by decide +kernel
   rw [skipped]
 
@@ -3401,7 +3033,7 @@ set_option maxRecDepth 24000 in
 set_option maxHeartbeats 6000000 in
 lemma stage1104_count : partialSieve wheel rank stage1104 261399600 = 14974035 := by
   have small : (batch1056.all (fun p => decide (p < 261399600))) = true := by decide +kernel
-  rw [stage1104,batch_eq _ (by decide) _ _ (fun p hp => of_decide_eq_true (List.all_eq_true.mp small p hp)), stage1056_count]
+  rw [stage1104,batch_eq _ (by decide) _ _ (fun p hp => of_decide_eq_true (all_eq_true.1 small p hp)), stage1056_count]
   have skipped : removed 261399600 stage1056 batch1056 = 103893 := by decide +kernel
   rw [skipped]
 
@@ -3409,7 +3041,7 @@ set_option maxRecDepth 24000 in
 set_option maxHeartbeats 6000000 in
 lemma stage1152_count : partialSieve wheel rank stage1152 261399600 = 14878845 := by
   have small : (batch1104.all (fun p => decide (p < 261399600))) = true := by decide +kernel
-  rw [stage1152,batch_eq _ (by decide) _ _ (fun p hp => of_decide_eq_true (List.all_eq_true.mp small p hp)), stage1104_count]
+  rw [stage1152,batch_eq _ (by decide) _ _ (fun p hp => of_decide_eq_true (all_eq_true.1 small p hp)), stage1104_count]
   have skipped : removed 261399600 stage1104 batch1104 = 95190 := by decide +kernel
   rw [skipped]
 
@@ -3417,7 +3049,7 @@ set_option maxRecDepth 24000 in
 set_option maxHeartbeats 6000000 in
 lemma stage1200_count : partialSieve wheel rank stage1200 261399600 = 14791851 := by
   have small : (batch1152.all (fun p => decide (p < 261399600))) = true := by decide +kernel
-  rw [stage1200,batch_eq _ (by decide) _ _ (fun p hp => of_decide_eq_true (List.all_eq_true.mp small p hp)), stage1152_count]
+  rw [stage1200,batch_eq _ (by decide) _ _ (fun p hp => of_decide_eq_true (all_eq_true.1 small p hp)), stage1152_count]
   have skipped : removed 261399600 stage1152 batch1152 = 86994 := by decide +kernel
   rw [skipped]
 
@@ -3425,7 +3057,7 @@ set_option maxRecDepth 24000 in
 set_option maxHeartbeats 6000000 in
 lemma stage1248_count : partialSieve wheel rank stage1248 261399600 = 14712725 := by
   have small : (batch1200.all (fun p => decide (p < 261399600))) = true := by decide +kernel
-  rw [stage1248,batch_eq _ (by decide) _ _ (fun p hp => of_decide_eq_true (List.all_eq_true.mp small p hp)), stage1200_count]
+  rw [stage1248,batch_eq _ (by decide) _ _ (fun p hp => of_decide_eq_true (all_eq_true.1 small p hp)), stage1200_count]
   have skipped : removed 261399600 stage1200 batch1200 = 79126 := by decide +kernel
   rw [skipped]
 
@@ -3433,7 +3065,7 @@ set_option maxRecDepth 24000 in
 set_option maxHeartbeats 6000000 in
 lemma stage1296_count : partialSieve wheel rank stage1296 261399600 = 14641166 := by
   have small : (batch1248.all (fun p => decide (p < 261399600))) = true := by decide +kernel
-  rw [stage1296,batch_eq _ (by decide) _ _ (fun p hp => of_decide_eq_true (List.all_eq_true.mp small p hp)), stage1248_count]
+  rw [stage1296,batch_eq _ (by decide) _ _ (fun p hp => of_decide_eq_true (all_eq_true.1 small p hp)), stage1248_count]
   have skipped : removed 261399600 stage1248 batch1248 = 71559 := by decide +kernel
   rw [skipped]
 
@@ -3441,7 +3073,7 @@ set_option maxRecDepth 24000 in
 set_option maxHeartbeats 6000000 in
 lemma stage1344_count : partialSieve wheel rank stage1344 261399600 = 14576774 := by
   have small : (batch1296.all (fun p => decide (p < 261399600))) = true := by decide +kernel
-  rw [stage1344,batch_eq _ (by decide) _ _ (fun p hp => of_decide_eq_true (List.all_eq_true.mp small p hp)), stage1296_count]
+  rw [stage1344,batch_eq _ (by decide) _ _ (fun p hp => of_decide_eq_true (all_eq_true.1 small p hp)), stage1296_count]
   have skipped : removed 261399600 stage1296 batch1296 = 64392 := by decide +kernel
   rw [skipped]
 
@@ -3449,7 +3081,7 @@ set_option maxRecDepth 24000 in
 set_option maxHeartbeats 6000000 in
 lemma stage1392_count : partialSieve wheel rank stage1392 261399600 = 14519485 := by
   have small : (batch1344.all (fun p => decide (p < 261399600))) = true := by decide +kernel
-  rw [stage1392,batch_eq _ (by decide) _ _ (fun p hp => of_decide_eq_true (List.all_eq_true.mp small p hp)), stage1344_count]
+  rw [stage1392,batch_eq _ (by decide) _ _ (fun p hp => of_decide_eq_true (all_eq_true.1 small p hp)), stage1344_count]
   have skipped : removed 261399600 stage1344 batch1344 = 57289 := by decide +kernel
   rw [skipped]
 
@@ -3457,7 +3089,7 @@ set_option maxRecDepth 24000 in
 set_option maxHeartbeats 6000000 in
 lemma stage1440_count : partialSieve wheel rank stage1440 261399600 = 14469000 := by
   have small : (batch1392.all (fun p => decide (p < 261399600))) = true := by decide +kernel
-  rw [stage1440,batch_eq _ (by decide) _ _ (fun p hp => of_decide_eq_true (List.all_eq_true.mp small p hp)), stage1392_count]
+  rw [stage1440,batch_eq _ (by decide) _ _ (fun p hp => of_decide_eq_true (all_eq_true.1 small p hp)), stage1392_count]
   have skipped : removed 261399600 stage1392 batch1392 = 50485 := by decide +kernel
   rw [skipped]
 
@@ -3465,7 +3097,7 @@ set_option maxRecDepth 24000 in
 set_option maxHeartbeats 6000000 in
 lemma stage1488_count : partialSieve wheel rank stage1488 261399600 = 14424802 := by
   have small : (batch1440.all (fun p => decide (p < 261399600))) = true := by decide +kernel
-  rw [stage1488,batch_eq _ (by decide) _ _ (fun p hp => of_decide_eq_true (List.all_eq_true.mp small p hp)), stage1440_count]
+  rw [stage1488,batch_eq _ (by decide) _ _ (fun p hp => of_decide_eq_true (all_eq_true.1 small p hp)), stage1440_count]
   have skipped : removed 261399600 stage1440 batch1440 = 44198 := by decide +kernel
   rw [skipped]
 
@@ -3473,7 +3105,7 @@ set_option maxRecDepth 24000 in
 set_option maxHeartbeats 6000000 in
 lemma stage1536_count : partialSieve wheel rank stage1536 261399600 = 14386283 := by
   have small : (batch1488.all (fun p => decide (p < 261399600))) = true := by decide +kernel
-  rw [stage1536,batch_eq _ (by decide) _ _ (fun p hp => of_decide_eq_true (List.all_eq_true.mp small p hp)), stage1488_count]
+  rw [stage1536,batch_eq _ (by decide) _ _ (fun p hp => of_decide_eq_true (all_eq_true.1 small p hp)), stage1488_count]
   have skipped : removed 261399600 stage1488 batch1488 = 38519 := by decide +kernel
   rw [skipped]
 
@@ -3481,7 +3113,7 @@ set_option maxRecDepth 24000 in
 set_option maxHeartbeats 6000000 in
 lemma stage1584_count : partialSieve wheel rank stage1584 261399600 = 14353453 := by
   have small : (batch1536.all (fun p => decide (p < 261399600))) = true := by decide +kernel
-  rw [stage1584,batch_eq _ (by decide) _ _ (fun p hp => of_decide_eq_true (List.all_eq_true.mp small p hp)), stage1536_count]
+  rw [stage1584,batch_eq _ (by decide) _ _ (fun p hp => of_decide_eq_true (all_eq_true.1 small p hp)), stage1536_count]
   have skipped : removed 261399600 stage1536 batch1536 = 32830 := by decide +kernel
   rw [skipped]
 
@@ -3489,7 +3121,7 @@ set_option maxRecDepth 24000 in
 set_option maxHeartbeats 6000000 in
 lemma stage1632_count : partialSieve wheel rank stage1632 261399600 = 14326381 := by
   have small : (batch1584.all (fun p => decide (p < 261399600))) = true := by decide +kernel
-  rw [stage1632,batch_eq _ (by decide) _ _ (fun p hp => of_decide_eq_true (List.all_eq_true.mp small p hp)), stage1584_count]
+  rw [stage1632,batch_eq _ (by decide) _ _ (fun p hp => of_decide_eq_true (all_eq_true.1 small p hp)), stage1584_count]
   have skipped : removed 261399600 stage1584 batch1584 = 27072 := by decide +kernel
   rw [skipped]
 
@@ -3497,7 +3129,7 @@ set_option maxRecDepth 24000 in
 set_option maxHeartbeats 6000000 in
 lemma stage1680_count : partialSieve wheel rank stage1680 261399600 = 14304303 := by
   have small : (batch1632.all (fun p => decide (p < 261399600))) = true := by decide +kernel
-  rw [stage1680,batch_eq _ (by decide) _ _ (fun p hp => of_decide_eq_true (List.all_eq_true.mp small p hp)), stage1632_count]
+  rw [stage1680,batch_eq _ (by decide) _ _ (fun p hp => of_decide_eq_true (all_eq_true.1 small p hp)), stage1632_count]
   have skipped : removed 261399600 stage1632 batch1632 = 22078 := by decide +kernel
   rw [skipped]
 
@@ -3505,7 +3137,7 @@ set_option maxRecDepth 24000 in
 set_option maxHeartbeats 6000000 in
 lemma stage1728_count : partialSieve wheel rank stage1728 261399600 = 14287676 := by
   have small : (batch1680.all (fun p => decide (p < 261399600))) = true := by decide +kernel
-  rw [stage1728,batch_eq _ (by decide) _ _ (fun p hp => of_decide_eq_true (List.all_eq_true.mp small p hp)), stage1680_count]
+  rw [stage1728,batch_eq _ (by decide) _ _ (fun p hp => of_decide_eq_true (all_eq_true.1 small p hp)), stage1680_count]
   have skipped : removed 261399600 stage1680 batch1680 = 16627 := by decide +kernel
   rw [skipped]
 
@@ -3513,7 +3145,7 @@ set_option maxRecDepth 24000 in
 set_option maxHeartbeats 6000000 in
 lemma stage1776_count : partialSieve wheel rank stage1776 261399600 = 14275917 := by
   have small : (batch1728.all (fun p => decide (p < 261399600))) = true := by decide +kernel
-  rw [stage1776,batch_eq _ (by decide) _ _ (fun p hp => of_decide_eq_true (List.all_eq_true.mp small p hp)), stage1728_count]
+  rw [stage1776,batch_eq _ (by decide) _ _ (fun p hp => of_decide_eq_true (all_eq_true.1 small p hp)), stage1728_count]
   have skipped : removed 261399600 stage1728 batch1728 = 11759 := by decide +kernel
   rw [skipped]
 
@@ -3521,7 +3153,7 @@ set_option maxRecDepth 24000 in
 set_option maxHeartbeats 6000000 in
 lemma stage1824_count : partialSieve wheel rank stage1824 261399600 = 14268861 := by
   have small : (batch1776.all (fun p => decide (p < 261399600))) = true := by decide +kernel
-  rw [stage1824,batch_eq _ (by decide) _ _ (fun p hp => of_decide_eq_true (List.all_eq_true.mp small p hp)), stage1776_count]
+  rw [stage1824,batch_eq _ (by decide) _ _ (fun p hp => of_decide_eq_true (all_eq_true.1 small p hp)), stage1776_count]
   have skipped : removed 261399600 stage1776 batch1776 = 7056 := by decide +kernel
   rw [skipped]
 
@@ -3529,7 +3161,7 @@ set_option maxRecDepth 24000 in
 set_option maxHeartbeats 6000000 in
 lemma stage1872_count : partialSieve wheel rank stage1872 261399600 = 14266311 := by
   have small : (batch1824.all (fun p => decide (p < 261399600))) = true := by decide +kernel
-  rw [stage1872,batch_eq _ (by decide) _ _ (fun p hp => of_decide_eq_true (List.all_eq_true.mp small p hp)), stage1824_count]
+  rw [stage1872,batch_eq _ (by decide) _ _ (fun p hp => of_decide_eq_true (all_eq_true.1 small p hp)), stage1824_count]
   have skipped : removed 261399600 stage1824 batch1824 = 2550 := by decide +kernel
   rw [skipped]
 
@@ -3537,7 +3169,7 @@ set_option maxRecDepth 24000 in
 set_option maxHeartbeats 6000000 in
 lemma stage1874_count : partialSieve wheel rank stage1874 261399600 = 14266298 := by
   have small : (batch1872.all (fun p => decide (p < 261399600))) = true := by decide +kernel
-  rw [stage1874,batch_eq _ (by decide) _ _ (fun p hp => of_decide_eq_true (List.all_eq_true.mp small p hp)), stage1872_count]
+  rw [stage1874,batch_eq _ (by decide) _ _ (fun p hp => of_decide_eq_true (all_eq_true.1 small p hp)), stage1872_count]
   have skipped : removed 261399600 stage1872 batch1872 = 13 := by decide +kernel
   rw [skipped]
 
@@ -3546,15 +3178,15 @@ lemma all_primes : stage1874.toFinset = (16167 : ℕ).primesLE \ (11 : ℕ).prim
   have sorted : stage1874.IsChain (· > ·) := by decide +kernel
   have incl : stage1874.toFinset ⊆ (16167 : ℕ).primesLE \ (11 : ℕ).primesLE := by
     intro p h
-    have hp := of_decide_eq_true (List.all_eq_true.mp test p (List.mem_toFinset.mp h))
-    rw [Finset.mem_sdiff,Nat.mem_primesLE,Nat.mem_primesLE]
-    exact ⟨⟨hp.2.1,(smallPrime_true (by omega)).mp hp.2.2⟩,fun h => (Nat.not_le.mpr hp.1) h.1⟩
-  apply Finset.eq_of_subset_of_card_le incl
+    have hp := of_decide_eq_true (all_eq_true.1 test p (List.mem_toFinset.1 h))
+    rw [mem_sdiff,mem_primesLE,mem_primesLE]
+    exact ⟨⟨hp.2.1,(smallPrime_true (by omega)).1 hp.2.2⟩,fun h => (Nat.not_le.2 hp.1) h.1⟩
+  apply eq_of_subset_of_card_le incl
   have sub : (11 : ℕ).primesLE ⊆ (16167 : ℕ).primesLE := by
-    intro p h; obtain ⟨le,prime⟩ := Nat.mem_primesLE.mp h
-    exact Nat.mem_primesLE.mpr ⟨by omega,prime⟩
+    intro p h; obtain ⟨le,prime⟩ := mem_primesLE.1 h
+    exact mem_primesLE.2 ⟨by omega,prime⟩
   have nd : stage1874.Nodup := sorted.pairwise.imp (fun h => Nat.ne_of_gt h)
-  rw [Finset.card_sdiff_of_subset sub,Nat.primesLE_card_eq_primeCounting,Nat.primesLE_card_eq_primeCounting,
+  rw [card_sdiff_of_subset sub,Nat.primesLE_card_eq_primeCounting,Nat.primesLE_card_eq_primeCounting,
     ← rank_correct _ (by decide), ← rank_correct _ (by decide),List.toFinset_card_of_nodup nd]
   decide +kernel
 
@@ -3562,21 +3194,21 @@ theorem below_count : Nat.primeCounting 261399600 = 14268176 := by
   let ps := stage1874
   have all : ps.toFinset = (16167 : ℕ).primesLE \ (11 : ℕ).primesLE := all_primes
   have mem (p : ℕ) : p ∈ ps ↔ 11 < p ∧ p ≤ 16167 ∧ p.Prime := by
-    rw [← List.mem_toFinset,all,Finset.mem_sdiff,Nat.mem_primesLE,Nat.mem_primesLE]
+    rw [← List.mem_toFinset,all,mem_sdiff,mem_primesLE,mem_primesLE]
     constructor
     · rintro ⟨⟨hp,hq⟩,h⟩
       exact ⟨by by_contra! le; exact h ⟨le,hq⟩,hp,hq⟩
-    · rintro ⟨a,b,c⟩; exact ⟨⟨b,c⟩,fun h => (Nat.not_le.mpr a) h.1⟩
+    · rintro ⟨a,b,c⟩; exact ⟨⟨b,c⟩,fun h => (Nat.not_le.2 a) h.1⟩
   have cover (q : ℕ) (prime : q.Prime) : q ≤ 16167 ↔ q ≤ 11 ∨ q ∈ ps := by
     rw [mem]
     by_cases small : q ≤ 11
     · simp only [small,true_or,iff_true]; omega
     · simp [small, Nat.lt_of_not_ge small, prime]
-  have spec := modulus_spec ps 16167 (fun q h => ((mem q).mp h).2.2) cover
+  have spec := modulus_spec ps 16167 (fun q h => ((mem q).1 h).2.2) cover
   have sorted : ps.IsChain (· > ·) := by decide +kernel
   have correctness := partial_correct wheel rank wheel_correct rank_correct ps sorted.pairwise
-    (fun p h => ⟨((mem p).mp h).2.2,((mem p).mp h).1⟩)
-    (fun p hp q hq le => (cover q hq).mp (le.trans ((mem p).mp hp).2.1)) 261399600
+    (fun p h => ⟨((mem p).1 h).2.2,((mem p).1 h).1⟩)
+    (fun p hp q hq le => (cover q hq).1 (le.trans ((mem p).1 hp).2.1)) 261399600
   have num := stage1874_count
   have link := saturated (2310*ps.prod) 16167 261399600 spec (by decide) (by decide) (by decide)
   have small : Nat.primeCounting 16167 = 1879 := (rank_correct _ (by decide)).symm.trans (by decide +kernel)
