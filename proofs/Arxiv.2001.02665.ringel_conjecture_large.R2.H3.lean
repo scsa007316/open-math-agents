@@ -1,5 +1,4 @@
 -- Formalizes Section 7 of Richard Montgomery, Alexey Pokrovskiy, and Benny Sudakov, A proof of Ringel’s Conjecture, arXiv:2001.02665, DOI 10.1007/s00039-021-00576-2.
--- Credit: @MBimrose
 import OMAReductions.R_Arxiv_2001_02665_ringel_conjecture_large_R2
 import Mathlib
 
@@ -11,10 +10,7 @@ leaf-attachment, slot-embedding, large-hub and low-risk assembly components.
 The root theorem below is the unconditional H3 target.
 -/
 
-
-
 -- ===== BEGIN H3_leaf_partition.lean =====
-
 
 /-!
  MPS Case C (Ringel R2.H3) pruned-core leaf partition structure
@@ -191,12 +187,6 @@ lemma mem_compl_core_iff {n : ℕ} {T : SimpleGraph (Fin (n + 1))}
     rw [mem_h3Hubs] at hv
     exact ⟨leafNbrs_degree hwleaf, v, leafNbrs_adj hwleaf, hv⟩
 
-/-- Every vertex outside the core is a leaf (has degree one). -/
-lemma degree_eq_one_of_not_mem_core {n : ℕ} {T : SimpleGraph (Fin (n + 1))}
-    {w : Fin (n + 1)} (hw : w ∉ h3Core T) : h3Degree T w = 1 := by
-  obtain ⟨v, -, hwleaf⟩ := (mem_compl_core_iff).mp hw
-  exact leafNbrs_degree hwleaf
-
 /-  Partition of the complement of the core -/
 
 /-- The complement of the core is the disjoint union of the hub leaf-stars. -/
@@ -240,108 +230,16 @@ theorem h3Core_nonempty {n : ℕ} {T : SimpleGraph (Fin (n + 1))}
     rintro ⟨_, v, _, hlarge⟩
     exact hhub ⟨v, (mem_h3Hubs).mpr hlarge⟩
 
-/-- The graph induced by `T` on the pruned core. -/
-abbrev h3CoreGraph {n : ℕ} (T : SimpleGraph (Fin (n + 1))) :
-    SimpleGraph {v : Fin (n + 1) // v ∈ h3Core T} :=
-  T.induce {v | v ∈ h3Core T}
-
-/-- The induced subgraph on the pruned core of a tree is a tree. -/
-theorem h3CoreGraph_isTree {n : ℕ} {T : SimpleGraph (Fin (n + 1))}
-    (hT : T.IsTree) (hn : 2 ^ 196 ≤ n) :
-    (h3CoreGraph T).IsTree := by
-  classical
-  have hne : Nonempty {v : Fin (n + 1) // v ∈ h3Core T} := by
-    obtain ⟨v, hv⟩ := h3Core_nonempty (T := T) hn
-    exact ⟨⟨v, hv⟩⟩
-  have hpre : (h3CoreGraph T).Preconnected := by
-    apply hT.connected.preconnected.induce_of_degree_eq_one
-      (s := {v | v ∈ h3Core T})
-    intro v hv
-    have hvc : v ∉ h3Core T := hv
-    have hdeg := degree_eq_one_of_not_mem_core (T := T) hvc
-    intro a ha b hb
-    rw [SimpleGraph.mem_neighborSet] at ha hb
-    exact adj_eq_of_degree_one hdeg ha hb
-  refine SimpleGraph.IsTree.mk ?_ ?_
-  · exact SimpleGraph.Connected.mk (nonempty := hne) hpre
-  · exact hT.isAcyclic.induce {v | v ∈ h3Core T}
-
 /-  Counting bounds on hubs -/
 
-/-- `|Hubs| * L^4 ≤ n`. -/
-theorem h3Hubs_card_mul_L4_le {n : ℕ} {T : SimpleGraph (Fin (n + 1))}
-    (hn : 2 ^ 196 ≤ n) :
-    (h3Hubs T).card * (h3L n) ^ 4 ≤ n := by
-  classical
-  have hsum := sum_leafNbrs_hubs (T := T) (n := n)
-  have hsum_ge : (h3Hubs T).card * (h3L n) ^ 4 ≤
-      ∑ v ∈ h3Hubs T, (h3LeafNbrs T v).card := by
-    have hconst : ∑ v ∈ h3Hubs T, (h3L n) ^ 4 =
-        (h3Hubs T).card * (h3L n) ^ 4 := by
-      simp [Finset.sum_const]
-    rw [← hconst]
-    exact Finset.sum_le_sum fun v hv => (mem_h3Hubs).mp hv
-  have hcore_pos : 1 ≤ (h3Core T).card :=
-    Finset.card_pos.mpr (h3Core_nonempty (T := T) hn)
-  calc
-    (h3Hubs T).card * (h3L n) ^ 4
-        ≤ ∑ v ∈ h3Hubs T, (h3LeafNbrs T v).card := hsum_ge
-    _ = n + 1 - (h3Core T).card := hsum
-    _ ≤ n := by omega
-
-/-- For `L ≥ 16384`, the hubs occupy at most `n/100` of the scaled budget:
-`|Hubs| * (8L) ≤ n/100`. -/
-theorem h3Hubs_card_mul_eight_L_le_div {n : ℕ} {T : SimpleGraph (Fin (n + 1))}
-    (hn : 2 ^ 196 ≤ n) (hL : 16384 ≤ h3L n) :
-    (h3Hubs T).card * (8 * h3L n) ≤ n / 100 := by
-  have hL3 : (800 : ℕ) ≤ (h3L n) ^ 3 := by
-    have hpow3 : (16384 : ℕ) ^ 3 ≤ (h3L n) ^ 3 :=
-      Nat.pow_le_pow_left hL 3
-    have h16384 : (16384 : ℕ) ≤ (16384 : ℕ) ^ 3 := by norm_num
-    omega
-  have h800L : 800 * h3L n ≤ (h3L n) ^ 4 := by
-    calc
-      800 * h3L n ≤ (h3L n) ^ 3 * h3L n := Nat.mul_le_mul_right _ hL3
-      _ = (h3L n) ^ 4 := by ring
-  have hmain : (h3Hubs T).card * (800 * h3L n) ≤ n := by
-    calc
-      (h3Hubs T).card * (800 * h3L n)
-          ≤ (h3Hubs T).card * (h3L n) ^ 4 :=
-            Nat.mul_le_mul_left _ h800L
-      _ ≤ n := h3Hubs_card_mul_L4_le (T := T) hn
-  rw [Nat.le_div_iff_mul_le (by norm_num)]
-  have hcomm : ((h3Hubs T).card * (8 * h3L n)) * 100 =
-      (h3Hubs T).card * (800 * h3L n) := by ring
-  rw [hcomm]
-  exact hmain
-
-/-- The same bound with `L ≥ 16384` derived automatically from `n ≥ 2^196`. -/
-theorem h3Hubs_card_mul_eight_L_le_div' {n : ℕ} {T : SimpleGraph (Fin (n + 1))}
-    (hn : 2 ^ 196 ≤ n) :
-    (h3Hubs T).card * (8 * h3L n) ≤ n / 100 :=
-  h3Hubs_card_mul_eight_L_le_div (T := T) hn (h3L_ge_16384 hn)
-
 /-  Case C core-size bounds -/
-
-lemma h3CaseC_iff {n : ℕ} {T : SimpleGraph (Fin (n + 1))} :
-    h3CaseC T ↔ (h3Core T).card ≤ n / 100 := Iff.rfl
-
-lemma core_card_le_n_div_100 {n : ℕ} {T : SimpleGraph (Fin (n + 1))}
-    (h : h3CaseC T) : (h3Core T).card ≤ n / 100 := h
-
-/-- Under Case C, the complement has at least `n + 1 - n/100` vertices. -/
-lemma caseC_compl_card_ge {n : ℕ} {T : SimpleGraph (Fin (n + 1))}
-    (h : h3CaseC T) : n + 1 - n / 100 ≤ n + 1 - (h3Core T).card := by
-  exact Nat.sub_le_sub_left h (n + 1)
 
 end H3LeafPartition
 end OMA.R_Arxiv_2001_02665_ringel_conjecture_large_R2
 
 -- ===== END H3_leaf_partition.lean =====
 
-
 -- ===== BEGIN H3_structure.lean =====
-
 
 /-!
  Structure of the pruned core and rainbow bridge for Ringel `R2.H3`
@@ -512,13 +410,6 @@ lemma leaf_of_hub_not_mem_core {n : ℕ} (T : SimpleGraph (Fin (n + 1)))
   apply hnot
   exact ⟨hmem.2, v, hmem.1, (mem_h3Hub T v).mp hv⟩
 
-lemma h3LeafNbrs_subset_compl_core {n : ℕ} (T : SimpleGraph (Fin (n + 1)))
-    {v : Fin (n + 1)} (hv : v ∈ h3Hub T) :
-    h3LeafNbrs T v ⊆ Finset.univ \ h3Core T := by
-  intro u hu
-  exact Finset.mem_sdiff.mpr
-    ⟨Finset.mem_univ _, leaf_of_hub_not_mem_core T hv hu⟩
-
 /-- The outside-core vertices are partitioned by the leaf-neighbour sets of hubs. -/
 lemma outside_core_eq_biUnion_hub {n : ℕ} (T : SimpleGraph (Fin (n + 1)))
     (hn : 2 ≤ n) :
@@ -571,16 +462,6 @@ lemma outside_core_card_sum_hubs {n : ℕ} (T : SimpleGraph (Fin (n + 1)))
   have hout := outside_core_card_eq T
   omega
 
-lemma hub_card_le_core_card {n : ℕ} (T : SimpleGraph (Fin (n + 1)))
-    (hn : 2 ≤ n) :
-    (h3Hub T).card ≤ (h3Core T).card :=
-  Finset.card_le_card (h3Hub_subset_h3Core T hn)
-
-lemma hub_card_le_div100 {n : ℕ} (T : SimpleGraph (Fin (n + 1)))
-    (hn : 2 ≤ n) (hcase : h3CaseC T) :
-    (h3Hub T).card ≤ n / 100 :=
-  le_trans (hub_card_le_core_card T hn) hcase
-
 /-  The pruned core induces a nonempty tree -/
 
 lemma h3Core_nonempty {n : ℕ} (T : SimpleGraph (Fin (n + 1)))
@@ -616,13 +497,6 @@ lemma h3Core_induce_isTree {n : ℕ} (T : SimpleGraph (Fin (n + 1)))
 
 /-  Rainbow bridge -/
 
-/-- Near-distance colour of an edge between two residues of `Fin (2*n+1)`. -/
-def ndColour {n : ℕ} (x y : Fin (2 * n + 1)) : ℕ :=
-  let a := x.val
-  let b := y.val
-  let d := (a + (2 * n + 1) - b) % (2 * n + 1)
-  min d (2 * n + 1 - d)
-
 /-- Local mirror of the reduction's signed-difference rainbow predicate. -/
 def h3Rainbow (n : ℕ) {V : Type} (T : SimpleGraph V)
     (g : V → Fin (2 * n + 1)) : Prop :=
@@ -630,304 +504,13 @@ def h3Rainbow (n : ℕ) {V : Type} (T : SimpleGraph V)
     (g x - g y = g x' - g y' ∨ g x - g y = g y' - g x') →
     s(x, y) = s(x', y')
 
-lemma ndColour_eq_min_sub {n : ℕ} (x y : Fin (2 * n + 1)) :
-    ndColour x y = min (x - y).val (y - x).val := by
-  unfold ndColour
-  by_cases hxy : x = y
-  · subst y
-    simp
-  · have hd : (x.val + (2 * n + 1) - y.val) % (2 * n + 1) = (x - y).val := by
-      rw [Fin.val_sub]
-      congr 1
-      have := y.isLt
-      omega
-    have hdiff : (x - y).val + (y - x).val = 2 * n + 1 := by
-      have hsum : (x - y) + (y - x) = 0 := by abel
-      have hv := congrArg Fin.val hsum
-      simp only [Fin.val_add, Fin.val_zero] at hv
-      have ha : (x - y).val ≠ 0 := by
-        intro h0
-        have hxy0 : x - y = 0 := Fin.ext (by simpa using h0)
-        exact hxy (sub_eq_zero.mp hxy0)
-      have hb : (y - x).val ≠ 0 := by
-        intro h0
-        have hxy0 : y - x = 0 := Fin.ext (by simpa using h0)
-        exact hxy (sub_eq_zero.mp hxy0).symm
-      have hlt1 := (x - y).isLt
-      have hlt2 := (y - x).isLt
-      have hSpos : 0 < (x - y).val + (y - x).val := by omega
-      have hSlt : (x - y).val + (y - x).val < 2 * (2 * n + 1) := by omega
-      by_cases hSltm : (x - y).val + (y - x).val < 2 * n + 1
-      · rw [Nat.mod_eq_of_lt hSltm] at hv; omega
-      · have hSge : 2 * n + 1 ≤ (x - y).val + (y - x).val := le_of_not_gt hSltm
-        have hmod : ((x - y).val + (y - x).val) % (2 * n + 1) =
-            (x - y).val + (y - x).val - (2 * n + 1) := by
-          rw [Nat.mod_eq_sub_mod hSge, Nat.mod_eq_of_lt (by omega)]
-        rw [hmod] at hv
-        omega
-    have hmd : 2 * n + 1 - (x - y).val = (y - x).val := by omega
-    dsimp only
-    rw [hd, hmd]
-
-lemma ndColour_symm {n : ℕ} (x y : Fin (2 * n + 1)) :
-    ndColour x y = ndColour y x := by
-  rw [ndColour_eq_min_sub, ndColour_eq_min_sub, Nat.min_comm]
-
-lemma ndColour_self {n : ℕ} (x : Fin (2 * n + 1)) : ndColour x x = 0 := by
-  unfold ndColour
-  simp
-
-lemma ndColour_eq_zero_iff {n : ℕ} (x y : Fin (2 * n + 1)) :
-    ndColour x y = 0 ↔ x = y := by
-  rw [ndColour_eq_min_sub]
-  constructor
-  · intro h
-    by_cases hxy : x = y
-    · exact hxy
-    · exfalso
-      have hsum : (x - y) + (y - x) = 0 := by abel
-      have hv := congrArg Fin.val hsum
-      simp only [Fin.val_add, Fin.val_zero] at hv
-      have ha : (x - y).val ≠ 0 := by
-        intro h0
-        have hxy0 : x - y = 0 := Fin.ext (by simpa using h0)
-        exact hxy (sub_eq_zero.mp hxy0)
-      have hb : (y - x).val ≠ 0 := by
-        intro h0
-        have hxy0 : y - x = 0 := Fin.ext (by simpa using h0)
-        exact hxy (sub_eq_zero.mp hxy0).symm
-      have hlt1 := (x - y).isLt
-      have hlt2 := (y - x).isLt
-      have hSpos : 0 < (x - y).val + (y - x).val := by omega
-      have hSlt : (x - y).val + (y - x).val < 2 * (2 * n + 1) := by omega
-      have hsumval : (x - y).val + (y - x).val = 2 * n + 1 := by
-        by_cases hSltm : (x - y).val + (y - x).val < 2 * n + 1
-        · rw [Nat.mod_eq_of_lt hSltm] at hv; omega
-        · have hSge : 2 * n + 1 ≤ (x - y).val + (y - x).val := le_of_not_gt hSltm
-          have hmod : ((x - y).val + (y - x).val) % (2 * n + 1) =
-              (x - y).val + (y - x).val - (2 * n + 1) := by
-            rw [Nat.mod_eq_sub_mod hSge, Nat.mod_eq_of_lt (by omega)]
-          rw [hmod] at hv
-          omega
-      omega
-  · intro h
-    subst y
-    simp
-
-lemma ndColour_eq_of_sub_eq {n : ℕ} {a b c d : Fin (2 * n + 1)}
-    (h : a - b = c - d ∨ a - b = d - c) :
-    ndColour a b = ndColour c d := by
-  rw [ndColour_eq_min_sub, ndColour_eq_min_sub]
-  rcases h with h | h
-  · have hneg : b - a = d - c := by
-      rw [← neg_sub a b, h, neg_sub c d]
-    rw [h, hneg]
-  · have hneg : b - a = c - d := by
-      rw [← neg_sub a b, h, neg_sub d c]
-    rw [h, hneg, Nat.min_comm]
-
-/-- Equality of nonzero near-distance colours is equivalent to equality of the signed
-differences up to sign. -/
-lemma ndColour_eq_iff_sub_of_ne {n : ℕ} {x y x' y' : Fin (2 * n + 1)}
-    (hxy : x ≠ y) (hxy' : x' ≠ y') :
-    ndColour x y = ndColour x' y' ↔
-      x - y = x' - y' ∨ x - y = y' - x' := by
-  rw [ndColour_eq_min_sub, ndColour_eq_min_sub]
-  have hsum1 : (x - y).val + (y - x).val = 2 * n + 1 := by
-    have h := ndColour_eq_min_sub x y
-    -- derive from the same subtraction relation
-    have hsum : (x - y) + (y - x) = 0 := by abel
-    have hv := congrArg Fin.val hsum
-    simp only [Fin.val_add, Fin.val_zero] at hv
-    have ha : (x - y).val ≠ 0 := by
-      intro h0
-      exact hxy (sub_eq_zero.mp (Fin.ext (by simpa using h0)))
-    have hb : (y - x).val ≠ 0 := by
-      intro h0
-      exact hxy (sub_eq_zero.mp (Fin.ext (by simpa using h0))).symm
-    have hlt1 := (x - y).isLt
-    have hlt2 := (y - x).isLt
-    have hSpos : 0 < (x - y).val + (y - x).val := by omega
-    have hSlt : (x - y).val + (y - x).val < 2 * (2 * n + 1) := by omega
-    by_cases hSltm : (x - y).val + (y - x).val < 2 * n + 1
-    · rw [Nat.mod_eq_of_lt hSltm] at hv; omega
-    · have hSge : 2 * n + 1 ≤ (x - y).val + (y - x).val := le_of_not_gt hSltm
-      have hmod : ((x - y).val + (y - x).val) % (2 * n + 1) =
-          (x - y).val + (y - x).val - (2 * n + 1) := by
-        rw [Nat.mod_eq_sub_mod hSge, Nat.mod_eq_of_lt (by omega)]
-      rw [hmod] at hv
-      omega
-  have hsum2 : (x' - y').val + (y' - x').val = 2 * n + 1 := by
-    have hsum : (x' - y') + (y' - x') = 0 := by abel
-    have hv := congrArg Fin.val hsum
-    simp only [Fin.val_add, Fin.val_zero] at hv
-    have ha : (x' - y').val ≠ 0 := by
-      intro h0
-      exact hxy' (sub_eq_zero.mp (Fin.ext (by simpa using h0)))
-    have hb : (y' - x').val ≠ 0 := by
-      intro h0
-      exact hxy' (sub_eq_zero.mp (Fin.ext (by simpa using h0))).symm
-    have hlt1 := (x' - y').isLt
-    have hlt2 := (y' - x').isLt
-    have hSpos : 0 < (x' - y').val + (y' - x').val := by omega
-    have hSlt : (x' - y').val + (y' - x').val < 2 * (2 * n + 1) := by omega
-    by_cases hSltm : (x' - y').val + (y' - x').val < 2 * n + 1
-    · rw [Nat.mod_eq_of_lt hSltm] at hv; omega
-    · have hSge : 2 * n + 1 ≤ (x' - y').val + (y' - x').val := le_of_not_gt hSltm
-      have hmod : ((x' - y').val + (y' - x').val) % (2 * n + 1) =
-          (x' - y').val + (y' - x').val - (2 * n + 1) := by
-        rw [Nat.mod_eq_sub_mod hSge, Nat.mod_eq_of_lt (by omega)]
-      rw [hmod] at hv
-      omega
-  constructor
-  · intro hmin
-    have hcase : (x - y).val = (x' - y').val ∨ (x - y).val = (y' - x').val := by
-      by_cases h1 : (x - y).val ≤ (y - x).val <;>
-      by_cases h2 : (x' - y').val ≤ (y' - x').val
-      · left
-        simp only [min_eq_left h1, min_eq_left h2] at hmin
-        exact hmin
-      · right
-        simp only [min_eq_left h1, min_eq_right (le_of_not_ge h2)] at hmin
-        exact hmin
-      · right
-        simp only [min_eq_right (le_of_not_ge h1), min_eq_left h2] at hmin
-        omega
-      · left
-        simp only [min_eq_right (le_of_not_ge h1), min_eq_right (le_of_not_ge h2)] at hmin
-        omega
-    rcases hcase with h | h
-    · left; exact Fin.ext h
-    · right; exact Fin.ext h
-  · intro h
-    rcases h with h | h
-    · have hneg : y - x = y' - x' := by
-        rw [← neg_sub x y, h, neg_sub x' y']
-      rw [h, hneg]
-    · have hneg : y - x = x' - y' := by
-        rw [← neg_sub x y, h, neg_sub y' x']
-      rw [h, hneg, Nat.min_comm]
-
-/-- **Rainbow bridge.** A labelling into `Fin (2*n+1)` is rainbow in the signed-difference
-sense iff its near-distance edge colours distinguish distinct edges of `T`. -/
-theorem rainbow_bridge {n : ℕ} {T : SimpleGraph (Fin (n + 1))}
-    (g : Fin (n + 1) → Fin (2 * n + 1)) :
-    h3Rainbow n T g ↔
-      ∀ u v u' v', T.Adj u v → T.Adj u' v' →
-        ndColour (g u) (g v) = ndColour (g u') (g v') → s(u, v) = s(u', v') := by
-  constructor
-  · intro hRain u v u' v' huv hu'v' hcol
-    by_cases h1 : g u = g v
-    · have hcol0 : ndColour (g u') (g v') = 0 := by
-        rw [← hcol, (ndColour_eq_zero_iff _ _).mpr h1]
-      have h2 : g u' = g v' := (ndColour_eq_zero_iff _ _).mp hcol0
-      refine hRain u v u' v' huv hu'v' ?_
-      left
-      rw [h1, h2]
-      simp
-    · by_cases h2 : g u' = g v'
-      · have hcol0 : ndColour (g u) (g v) = 0 := by
-          rw [hcol, (ndColour_eq_zero_iff _ _).mpr h2]
-        exact absurd ((ndColour_eq_zero_iff _ _).mp hcol0) h1
-      · have hsub := (ndColour_eq_iff_sub_of_ne h1 h2).mp hcol
-        exact hRain u v u' v' huv hu'v' hsub
-  · intro hInj u₁ v₁ u₂ v₂ h1 h2 hdiff
-    exact hInj u₁ v₁ u₂ v₂ h1 h2 (ndColour_eq_of_sub_eq hdiff)
-
-/-- Embedding version of `rainbow_bridge`. -/
-theorem rainbow_bridge_embedding {n : ℕ} {T : SimpleGraph (Fin (n + 1))}
-    (g : Fin (n + 1) ↪ Fin (2 * n + 1)) :
-    h3Rainbow n T g ↔
-      ∀ u v u' v', T.Adj u v → T.Adj u' v' →
-        ndColour (g u) (g v) = ndColour (g u') (g v') → s(u, v) = s(u', v') := by
-  exact rainbow_bridge (T := T) (g := ⇑g)
-
-/-- Named skeleton bridge lemma: if edge colours are present and distinct colours force
-the same unordered edge, the labelling is rainbow. -/
-lemma rainbow_core_leaf_bridge
-    {n : ℕ} {T : SimpleGraph (Fin (n + 1))} {g : Fin (n + 1) → Fin (2 * n + 1)}
-    {core : Finset (Fin (n + 1))}
-    (hEdge : ∀ u v, T.Adj u v → ∃ c : ℕ, ndColour (g u) (g v) = c)
-    (hUnique : ∀ u v u' v', T.Adj u v → T.Adj u' v' →
-      ndColour (g u) (g v) = ndColour (g u') (g v') → s(u, v) = s(u', v')) :
-    h3Rainbow n T g := by
-  have _ := hEdge
-  have _ := core
-  exact (rainbow_bridge g).mpr hUnique
-
-/-- Explicit contrapositive form: rainbow iff distinct edges receive distinct
-near-distance colours. -/
-theorem rainbow_bridge_distinct {n : ℕ} {T : SimpleGraph (Fin (n + 1))}
-    (g : Fin (n + 1) → Fin (2 * n + 1)) :
-    h3Rainbow n T g ↔
-      ∀ u v u' v', T.Adj u v → T.Adj u' v' →
-        s(u, v) ≠ s(u', v') → ndColour (g u) (g v) ≠ ndColour (g u') (g v') := by
-  rw [rainbow_bridge]
-  constructor
-  · intro h u v u' v' huv hu'v' hne hcol
-    exact hne (h u v u' v' huv hu'v' hcol)
-  · intro h u v u' v' huv hu'v' hcol
-    by_contra hne
-    exact h u v u' v' huv hu'v' hne hcol
-
-/-- Embedding version of `rainbow_bridge_distinct`. -/
-theorem rainbow_bridge_distinct_embedding {n : ℕ} {T : SimpleGraph (Fin (n + 1))}
-    (g : Fin (n + 1) ↪ Fin (2 * n + 1)) :
-    h3Rainbow n T g ↔
-      ∀ u v u' v', T.Adj u v → T.Adj u' v' →
-        s(u, v) ≠ s(u', v') → ndColour (g u) (g v) ≠ ndColour (g u') (g v') := by
-  exact rainbow_bridge_distinct (T := T) (g := ⇑g)
-
 /-  Assembly from the two Section 7 cases -/
-
-/-- **H3 assembly shape.** From the large-hub case and the bounded-hubs case (as explicit
-hypotheses, matching MPS Section 7), obtain the local Case C statement for all
-`n ≥ 2^196`. -/
-theorem H3_assembly
-    (large_hub_case : ∀ {n : ℕ} {T : SimpleGraph (Fin (n + 1))},
-      T.IsTree → 2 ^ 196 ≤ n →
-      (∃ v : Fin (n + 1),
-        75 * (n / 100) ≤ (h3LeafNbrs T v).card) →
-      ∃ g : Fin (n + 1) ↪ Fin (2 * n + 1), h3Rainbow n T g)
-    (bounded_hubs_case : ∀ {n : ℕ} {T : SimpleGraph (Fin (n + 1))},
-      T.IsTree → 2 ^ 196 ≤ n → h3CaseC T →
-      (∀ v : Fin (n + 1), (h3LeafNbrs T v).card < 75 * (n / 100)) →
-      ∃ g : Fin (n + 1) ↪ Fin (2 * n + 1), h3Rainbow n T g) :
-    ∀ᶠ n in Filter.atTop, ∀ (T : SimpleGraph (Fin (n + 1))),
-      T.IsTree → h3CaseC T →
-        ∃ g : Fin (n + 1) ↪ Fin (2 * n + 1), h3Rainbow n T g := by
-  filter_upwards [Filter.eventually_ge_atTop (2 ^ 196)] with n hn T hT hcase
-  by_cases hbig : ∃ v : Fin (n + 1),
-      75 * (n / 100) ≤ (h3LeafNbrs T v).card
-  · exact large_hub_case hT hn hbig
-  · have hbound : ∀ v : Fin (n + 1), (h3LeafNbrs T v).card < 75 * (n / 100) := by
-      intro v
-      exact lt_of_not_ge (fun hv => hbig ⟨v, hv⟩)
-    exact bounded_hubs_case hT hn hcase hbound
-
-
-/-- The same assembly, stated directly as the target reduction's `H3` predicate. -/
-theorem H3_target_from_cases
-    (large_hub_case : ∀ {n : ℕ} {T : SimpleGraph (Fin (n + 1))},
-      T.IsTree → 2 ^ 196 ≤ n →
-      (∃ v : Fin (n + 1),
-        75 * (n / 100) ≤ (h3LeafNbrs T v).card) →
-      ∃ g : Fin (n + 1) ↪ Fin (2 * n + 1), h3Rainbow n T g)
-    (bounded_hubs_case : ∀ {n : ℕ} {T : SimpleGraph (Fin (n + 1))},
-      T.IsTree → 2 ^ 196 ≤ n → h3CaseC T →
-      (∀ v : Fin (n + 1), (h3LeafNbrs T v).card < 75 * (n / 100)) →
-      ∃ g : Fin (n + 1) ↪ Fin (2 * n + 1), h3Rainbow n T g) :
-    H3 := by
-  unfold H3
-  exact H3_assembly large_hub_case bounded_hubs_case
 
 end OMA.R_Arxiv_2001_02665_ringel_conjecture_large_R2
 
 -- ===== END H3_structure.lean =====
 
-
 -- ===== BEGIN H3_hub_split.lean =====
-
 
 /-!
  Hub splitting for the bounded-hubs Case C reduction
@@ -1269,7 +852,6 @@ end RingelHubSplit
 
 -- ===== END H3_hub_split.lean =====
 
-
 -- ===== BEGIN H3_core_slot_wrapper.lean =====
 
 /-!
@@ -1282,17 +864,12 @@ for leaf attachment.  Arithmetic helpers are from H3_arithmetic.lean (same run).
 namespace H3CoreSlotWrapper
 open SimpleGraph
 
-
 /-  1. Natural distance arithmetic -/
 
 /-- The absolute difference of two natural numbers. -/
 def h3Dist (a b : ℕ) : ℕ := (a - b) + (b - a)
 
 lemma h3Dist_comm (a b : ℕ) : h3Dist a b = h3Dist b a := by
-  unfold h3Dist
-  omega
-
-lemma h3Dist_pos_iff_ne (a b : ℕ) : 0 < h3Dist a b ↔ a ≠ b := by
   unfold h3Dist
   omega
 
@@ -1305,87 +882,7 @@ lemma h3Dist_solutions {x y c : ℕ} (h : h3Dist x y = c) :
   unfold h3Dist at h
   omega
 
-lemma h3Dist_of_eq_add (x c : ℕ) : h3Dist x (x + c) = c := by
-  unfold h3Dist
-  omega
-
-lemma h3Dist_of_eq_sub {x c : ℕ} (hc : c ≤ x) : h3Dist x (x - c) = c := by
-  unfold h3Dist
-  omega
-
 /-  Cyclic difference on `Fin m` versus `Fin` subtraction -/
-
-/-- The two sides of the cyclic difference on `Fin m`. -/
-def h3CycDist {m : ℕ} (x y : Fin m) : ℕ :=
-  min (x - y).val (y - x).val
-
-lemma h3Fin_sub_val_formula {m : ℕ} (x y : Fin m) :
-    (x - y).val = (x.val + m - y.val) % m := by
-  rw [Fin.val_sub]
-  congr 1
-  omega
-
-lemma h3Fin_sub_val_sum {m : ℕ} [NeZero m] {x y : Fin m} (hxy : x ≠ y) :
-    (x - y).val + (y - x).val = m := by
-  have hzero : (x - y) + (y - x) = 0 := by abel
-  have hv := congrArg Fin.val hzero
-  simp only [Fin.val_add, Fin.val_zero] at hv
-  have hpos : 0 < (x - y).val + (y - x).val := by
-    have hne : x - y ≠ 0 := sub_ne_zero.mpr hxy
-    have hvalpos : 0 < (x - y).val := by
-      by_contra hc
-      have h0 : (x - y).val = 0 := by omega
-      exact hne (Fin.ext h0)
-    omega
-  have hlt1 := (x - y).isLt
-  have hlt2 := (y - x).isLt
-  have hmpos : 0 < m := Nat.pos_of_ne_zero (NeZero.ne m)
-  obtain ⟨k, hk⟩ := Nat.dvd_of_mod_eq_zero hv
-  have hk_pos : 0 < k := by
-    by_contra hk0
-    have hk_eq : k = 0 := by omega
-    rw [hk_eq, mul_zero] at hk
-    omega
-  have hk_lt : k < 2 := by
-    nlinarith
-  have hk_one : k = 1 := by omega
-  rw [hk_one, mul_one] at hk
-  exact hk
-
-lemma h3Fin_sub_val_complement {m : ℕ} [NeZero m] {x y : Fin m} (hxy : x ≠ y) :
-    (y - x).val = m - (x - y).val := by
-  have hs := h3Fin_sub_val_sum hxy
-  have hlt := (x - y).isLt
-  omega
-
-lemma h3CycDist_comm {m : ℕ} (x y : Fin m) : h3CycDist x y = h3CycDist y x := by
-  unfold h3CycDist
-  exact Nat.min_comm _ _
-
-lemma h3CycDist_eq_min_formula {m : ℕ} [NeZero m] (x y : Fin m) :
-    h3CycDist x y =
-      min ((x.val + m - y.val) % m) (m - ((x.val + m - y.val) % m)) := by
-  by_cases hxy : x = y
-  · subst hxy
-    have hmpos : 0 < m := Nat.pos_of_ne_zero (NeZero.ne m)
-    have hxlt := x.isLt
-    have hd0 : (x.val + m - x.val) % m = 0 := by
-      have hsum : x.val + m - x.val = m := by omega
-      rw [hsum, Nat.mod_self]
-    have hsub0 : (x - x).val = 0 := by
-      rw [h3Fin_sub_val_formula]
-      exact hd0
-    unfold h3CycDist
-    rw [hsub0, hd0]
-    simp
-  · have hmpos : 0 < m := Nat.pos_of_ne_zero (NeZero.ne m)
-    have hsum := h3Fin_sub_val_sum hxy
-    have hdlt : (x.val + m - y.val) % m < m := Nat.mod_lt _ hmpos
-    have hform := h3Fin_sub_val_formula (x := x) (y := y)
-    have hcomp : (y - x).val = m - (x.val + m - y.val) % m := by
-      omega
-    unfold h3CycDist
-    rw [hform, hcomp]
 
 /-  2. Generic greedy avoidance over a finite candidate set -/
 
@@ -1551,10 +1048,6 @@ def slotIco (base L : ℕ) {N : ℕ} (j : Fin N) : Finset ℕ :=
   let lo := base + j.val * (8 * L)
   Finset.Ico lo (lo + 8 * L)
 
-lemma slotIco_eq_interval (base L : ℕ) {N : ℕ} (j : Fin N) :
-    slotIco base L j =
-      Finset.Ico (base + j.val * (8 * L)) ((base + j.val * (8 * L)) + 8 * L) := rfl
-
 lemma slotIco_mem {base L : ℕ} {N : ℕ} {j : Fin N} {y : ℕ} :
     y ∈ slotIco base L j ↔
       base + j.val * (8 * L) ≤ y ∧ y < base + j.val * (8 * L) + 8 * L := by
@@ -1628,11 +1121,9 @@ lemma h3_halfStart_disjoint {base L : ℕ} {m : ℕ}
       omega
     · have hm := h3_slot_step (4 * L) hgt
       omega
-  constructor
-  · ext
-    omega
-  · ext
-    omega
+  constructor <;> (
+    ext
+    omega)
 
 /-- Used colours falling in a fixed residue class modulo `M`. -/
 abbrev h3ResidueCols (S : Finset ℕ) (M r : ℕ) : Finset ℕ :=
@@ -1722,10 +1213,10 @@ in a dyadic colour class `2*(a+s) mod (4L)`, while maintaining the dyadic capaci
 invariant for every `s < L` after incrementing `U.card`. -/
 theorem h3_dyadicSlot {L b a N x : ℕ} (hL : 16384 ≤ L)
     (colors : Finset ℕ) (U : Finset (Fin N))
-    (hUcard : U.card < N) (hN : N < 2 ^ (L - 2)) (haLe : a ≤ L)
+    (hUcard : U.card < N) (hN : N < 2 ^ (L - 2))
     (havoid : ∀ j ∉ U, x ∉ slotIco b L j)
     (hinv : ∀ s < L,
-      h3DyadicCount colors L a s ≤ N / 2 ^ s - (N - U.card)) :
+      h3DyadicCount colors L a s ≤ N / 2 ^ s - (N - U.card)) (haLe : a ≤ L := by omega) :
     ∃ j₀ ∉ U, ∃ y ∈ slotIco b L j₀,
       h3Dist x y ∉ colors ∧
       (∃ s < L, h3Dist x y % (4 * L) = 2 * (a + s)) ∧
@@ -1816,8 +1307,6 @@ theorem h3_dyadicSlot {L b a N x : ℕ} (hL : 16384 ≤ L)
     exact le_trans (hinv s hs_lt)
       (Nat.sub_le_sub_left (by omega : D - 1 ≤ D) (N / 2 ^ s))
 
-
-
 /-  5. Residue arithmetic -/
 
 /-- Candidate interval for a `V0` position: `3q0` numbers of parity opposite to `x`
@@ -1878,59 +1367,8 @@ lemma even_residue_not_odd {d L a s : ℕ} (hodd : d % 2 = 1) :
   rw [heven] at h2
   exact absurd h2 (by norm_num)
 
-lemma mod_residue_cases_lt {L s₀ s : ℕ} (hs₀ : s₀ < L) (hs : s < L) :
-    2 * s₀ ≠ 2 * (L + s) := by omega
-
 lemma mod_residue_cases_lt' {L s₀ s : ℕ} (hs₀ : s₀ < L) (hs : s < L) :
     2 * (L + s₀) ≠ 2 * s := by omega
-
-/-- `h3Dist` equals the cyclic near-distance on `Fin N` when both coordinates lie in
-`[base, base + N)` and their difference is less than `N/2`.  We only use the easy
-form needed for positions in `[77q0, 99q0)`. -/
-def hdColour {N : ℕ} (x y : Fin N) : ℕ := min (x - y).val (y - x).val
-
-private lemma fin_sub_val_of_le' {N : ℕ} {x y : Fin N} (h : y.val ≤ x.val) :
-    (x - y).val = x.val - y.val := by
-  have hx := x.isLt
-  have hy := y.isLt
-  rw [Fin.val_sub]
-  have hN : N - y.val + x.val = N + (x.val - y.val) := by omega
-  rw [hN, Nat.add_mod_left, Nat.mod_eq_of_lt (by omega)]
-
-private lemma fin_sub_val_of_lt' {N : ℕ} {x y : Fin N} (h : x.val < y.val) :
-    (x - y).val = N - (y.val - x.val) := by
-  have hx := x.isLt
-  have hy := y.isLt
-  rw [Fin.val_sub]
-  have hN : N - y.val + x.val = N - (y.val - x.val) := by omega
-  rw [hN, Nat.mod_eq_of_lt (by omega)]
-
-lemma hdColour_eq_h3Dist {N x y : Fin N} (hdiff : (x.val - y.val) + (y.val - x.val) < N / 2) :
-    hdColour x y = h3Dist x.val y.val := by
-  unfold hdColour h3Dist
-  have hx := x.isLt
-  have hy := y.isLt
-  rcases lt_trichotomy x.val y.val with hlt | heq | hgt
-  · have hsub1 : (x - y).val = N - (y.val - x.val) := fin_sub_val_of_lt' hlt
-    have hsub2 : (y - x).val = y.val - x.val := fin_sub_val_of_le' (le_of_lt hlt)
-    rw [hsub1, hsub2]
-    have h0 : x.val - y.val = 0 := by omega
-    have hdlt : y.val - x.val < N - (y.val - x.val) := by omega
-    rw [Nat.min_eq_right (le_of_lt hdlt), h0, zero_add]
-  · have hxy : x = y := Fin.ext heq
-    subst hxy
-    have hself : (x - x).val = 0 := by
-      rw [Fin.val_sub]
-      have hx' := x.isLt
-      have h : N - x.val + x.val = N := by omega
-      rw [h, Nat.mod_self]
-    simp [hdColour, h3Dist, hself]
-  · have hsub1 : (x - y).val = x.val - y.val := fin_sub_val_of_le' (le_of_lt hgt)
-    have hsub2 : (y - x).val = N - (x.val - y.val) := fin_sub_val_of_lt' hgt
-    rw [hsub1, hsub2]
-    have h0 : y.val - x.val = 0 := by omega
-    have hdlt : x.val - y.val < N - (x.val - y.val) := by omega
-    rw [Nat.min_eq_left (le_of_lt hdlt), h0, add_zero]
 
 /-  6. Rooted ordering and prefix state -/
 
@@ -1977,12 +1415,6 @@ lemma node_inj (W : CoreOrder (T := T) core) {i j : ℕ} (hi : i < core.card) (h
     exact h
   have hfin := W.rank.injective hsub
   exact congrArg Fin.val hfin
-
-lemma edgeCol_eq_edgeCol_parent
-    (W : CoreOrder (T := T) core) (p : ℕ → ℕ) (i : ℕ)
-    (hi : i < core.card) (hi0 : 0 < i) :
-    W.edgeCol p i hi hi0 =
-      h3Dist (p (W.parentIdx i hi hi0)) (p i) := rfl
 
 /-- The absolute distance of the tree edge entering the `(t.val + 1)`-th vertex. -/
 noncomputable def edgeDist (W : CoreOrder (T := T) core)
@@ -2435,7 +1867,7 @@ lemma step_v1 {n : ℕ} {T : SimpleGraph (Fin (n + 1))}
     omega
   obtain ⟨j0, hj0notU, y, hyBlock, hdnotK, ⟨s0, hs0lt, hdmod⟩, hinv_new⟩ :=
     h3_dyadicSlot (L := L) (b := 77 * q0) (a := 0) (N := V1.card) (x := x)
-      hL S.K S.U1 hUcard_lt hpow1 (by omega) hx_out S.inv1
+      hL S.K S.U1 hUcard_lt hpow1 hx_out S.inv1
   let d : ℕ := h3Dist x y
   have hd_eq : d = h3Dist x y := rfl
   have hyU_not : y ∈ slotIco (77 * q0) L j0 := hyBlock
@@ -3015,7 +2447,7 @@ lemma step_v2 {n : ℕ} {T : SimpleGraph (Fin (n + 1))}
     omega
   obtain ⟨j0, hj0notU, y, hyBlock, hdnotK, ⟨s0, hs0lt, hdmod⟩, hinv_new⟩ :=
     h3_dyadicSlot (L := L) (b := 98 * q0) (a := L) (N := V2.card) (x := x)
-      hL S.K S.U2 hUcard_lt hpow2 (by omega) hx_out S.inv2
+      hL S.K S.U2 hUcard_lt hpow2 hx_out S.inv2
   let d : ℕ := h3Dist x y
   have hd_eq : d = h3Dist x y := rfl
   have hyU_not : y ∈ slotIco (98 * q0) L j0 := hyBlock
@@ -3844,9 +3276,7 @@ lemma CoreSlotEmbedding.coreCols_sub_Icc {n : ℕ} {T : SimpleGraph (Fin (n + 1)
 
 end H3CoreSlotWrapper
 
-
 -- ===== BEGIN H3_attach_leaves.lean =====
-
 
 /-!
  MPS Section 7, bounded-hubs leaf attachment for Ringel `R2.H3`
@@ -3907,7 +3337,7 @@ private lemma finDiff_le {N : ℕ} {x y : Fin N} (q_h : y.val ≤ x.val) :
   have q_hN : N - y.val + x.val = N + (x.val - y.val) := by omega
   rw [q_hN, Nat.add_mod_left, Nat.mod_eq_of_lt (by omega)]
 
-private lemma finDiff_lt {N : ℕ} {x y : Fin N} (q_h : x.val < y.val) :
+private lemma finDiff_lt {N : ℕ} {x y : Fin N} (q_h : x.val < y.val := by simp <;> omega) :
     (x - y).val = N - (y.val - x.val) := by
   have q_hx := x.isLt
   have q_hy := y.isLt
@@ -3984,7 +3414,7 @@ lemma cycGap_plus {n : ℕ} {a c : ℕ} (q_ha : a < 2 * n + 1)
   unfold cycGap
   have q_h1 : (⟨a, q_ha⟩ - ⟨a + c, q_hac⟩ : Fin (2 * n + 1)).val = 2 * n + 1 - c := by
     have q_h := finDiff_lt (N := 2 * n + 1) (x := (⟨a, q_ha⟩ : Fin (2 * n + 1)))
-      (y := ⟨a + c, q_hac⟩) (by simp <;> omega)
+      (y := ⟨a + c, q_hac⟩)
     rw [q_h]
     simp
   have q_h2 : (⟨a + c, q_hac⟩ - ⟨a, q_ha⟩ : Fin (2 * n + 1)).val = c := by
@@ -4008,7 +3438,7 @@ lemma cycGap_minus {n : ℕ} {a c : ℕ} (q_ha : a < 2 * n + 1)
     omega
   have q_h2 : (⟨a - c, by omega⟩ - ⟨a, q_ha⟩ : Fin (2 * n + 1)).val = 2 * n + 1 - c := by
     have q_h := finDiff_lt (N := 2 * n + 1) (x := (⟨a - c, by omega⟩ : Fin (2 * n + 1)))
-      (y := ⟨a, q_ha⟩) (by simp <;> omega)
+      (y := ⟨a, q_ha⟩)
     simp only at q_h
     rw [q_h]
     omega
@@ -4177,8 +3607,6 @@ private lemma slotDiff_lt {base step s t p q : ℕ}
   · rw [Nat.sub_eq_zero_of_le hqp]
     exact hXpos
 
-
-
 /-!  Leaf neighbourhoods and the bounded-hub slot interface -/
 
 /-- Leaf neighbours of a vertex in a graph on `Fin (n+1)`. -/
@@ -4248,7 +3676,6 @@ structure HubSlotData (n : ℕ) (T : SimpleGraph (Fin (n + 1))) where
   V1_cases :
     (V1.card = 1 ∧ ∑ v ∈ V1, (twigLeaves T v).card < 75 * (n / 100)) ∨
     (2 ≤ V1.card ∧ ∑ v ∈ V1, (twigLeaves T v).card ≤ 10 * (n / 100))
-
 
 /-- Attach all outside-core leaves to their hubs, extending the core-slot
 embedding to a rainbow embedding of the whole tree. -/
@@ -5350,7 +4777,6 @@ end H3LeafAttach
 
 -- ===== END H3_attach_leaves.lean =====
 
-
 -- ===== BEGIN H3_large_hub.lean =====
 
 /-!
@@ -5377,10 +4803,6 @@ private def sepDist (a b : ℕ) : ℕ := (a - b) + (b - a)
 private def cycDist {n : ℕ} (p q : Fin (2 * n + 1)) : ℕ :=
   min (p - q).val (q - p).val
 
-private lemma sepDist_comm (a b : ℕ) : sepDist a b = sepDist b a := by
-  unfold sepDist
-  exact Nat.add_comm (a - b) (b - a)
-
 private lemma sepDist_pos {a b : ℕ} (h : a ≠ b) : 1 ≤ sepDist a b := by
   unfold sepDist
   have : a < b ∨ b < a := lt_or_gt_of_ne h
@@ -5406,7 +4828,7 @@ private lemma cycDist_of_signedDiff {n : ℕ} {p q r s : Fin (2 * n + 1)}
     rw [hpq, hqp]
     exact Nat.min_comm _ _
 
-private lemma mod_double {N x : ℕ} (_hN : 0 < N) (hx : x < 2 * N) :
+private lemma mod_double {N x : ℕ} (hx : x < 2 * N) (_hN : 0 < N := by omega) :
     x % N = if x < N then x else x - N := by
   split_ifs with h
   · exact Nat.mod_eq_of_lt h
@@ -5420,7 +4842,7 @@ private lemma cycDist_of_nat {N i j : ℕ} (hi : i < 2 * N + 1) (hj : j < 2 * N 
   have hs' : (i - j) + (j - i) ≤ N := hs
   have h1 : 2 * N + 1 - j + i < 2 * (2 * N + 1) := by omega
   have h2 : 2 * N + 1 - i + j < 2 * (2 * N + 1) := by omega
-  rw [mod_double (by omega) h1, mod_double (by omega) h2]
+  rw [mod_double h1, mod_double h2]
   unfold sepDist
   split_ifs <;> omega
 
@@ -5432,7 +4854,7 @@ private lemma cycDist_zero_far {n c : ℕ} (hc1 : 1 ≤ c) (hcn : c ≤ n) :
   have h2 : 2 * n + 1 - 0 + (2 * n + 1 - c) < 2 * (2 * n + 1) := by omega
   rw [h1]
   rw [Nat.mod_eq_of_lt (by omega)]
-  rw [mod_double (by omega) h2]
+  rw [mod_double h2]
   split_ifs <;> omega
 
 private lemma cycDist_comm {n : ℕ} (x y : Fin (2 * n + 1)) :
@@ -5697,9 +5119,7 @@ private lemma separated_heights {n m : ℕ} (hm : 1 ≤ m) (hbound : 3 * m + 5 �
           intro c hc heq
           apply hyNot
           refine Finset.mem_union_right _ (Finset.mem_biUnion.mpr ⟨c, hc, ?_⟩)
-          rcases sepDist_alt heq with h | h
-          · simp [h]
-          · simp [h]
+          rcases sepDist_alt heq with h | h <;> simp [h]
         let ext : Fin (k + 1) → ℕ := fun i =>
           if hi : i.val < k then lev ⟨i.val, hi⟩ else y
         have hext_inj : Function.Injective ext := by
@@ -6189,7 +5609,6 @@ theorem large_hub_embedding {n : ℕ} (hn : 10000 ≤ n)
   exact ⟨g, rainbow_from_core_coloring hT M v1 hv1_M R hrem_deg hrem_adj g Ccore
     hcore_mem hcore_inj hleaf_notMem hleaf_inj⟩
 
-
 theorem large_hub_embedding_exists {n : ℕ} (hn : 10000 ≤ n)
     {T : SimpleGraph (Fin (n + 1))} (hT : T.IsTree)
     (hbig : ∃ v : Fin (n + 1), 75 * (n / 100) ≤ (hubLeafSet T v).card) :
@@ -6197,21 +5616,9 @@ theorem large_hub_embedding_exists {n : ℕ} (hn : 10000 ≤ n)
   obtain ⟨v, hv⟩ := hbig
   exact large_hub_embedding hn hT v hv
 
-theorem large_hub_embedding_pow {n : ℕ} (hn : 2 ^ 196 ≤ n)
-    {T : SimpleGraph (Fin (n + 1))} (hT : T.IsTree)
-    (hbig : ∃ v : Fin (n + 1), 75 * (n / 100) ≤ (hubLeafSet T v).card) :
-    ∃ g : Fin (n + 1) → Fin (2 * n + 1),
-      (∀ u v, T.Adj u v → g u ≠ g v) ∧ largeHubRainbow n T g := by
-  have h10000 : 10000 ≤ n := by
-    have hpow : 10000 ≤ 2 ^ 196 := by norm_num
-    omega
-  obtain ⟨g, hg⟩ := large_hub_embedding_exists h10000 hT hbig
-  exact ⟨g, fun u v huv h => huv.ne (g.injective h), hg⟩
-
 end OMA.R_Arxiv_2001_02665_ringel_conjecture_large_R2
 
 -- ===== END H3_large_hub.lean =====
-
 
 -- ===== BEGIN H3_final_scaffold_assembly.lean =====
 
@@ -6242,27 +5649,6 @@ lemma h3LeafNbrs_eq_hubLeafSet {n : ℕ} (T : SimpleGraph (Fin (n + 1)))
   ext u
   simp only [h3LeafNbrs, hubLeafSet, Finset.mem_filter, Finset.mem_univ, true_and]
 
-lemma h3Scale_eq_mpsScale (n : ℕ) : h3Scale n = RingelHubSplit.mpsScale n := rfl
-
-lemma h3LeafNbrs_eq_ringel_leafNbrs {n : ℕ} (T : SimpleGraph (Fin (n + 1)))
-    (v : Fin (n + 1)) :
-    h3LeafNbrs T v = RingelHubSplit.leafNbrs T v := by
-  ext u
-  rw [mem_h3LeafNbrs, RingelHubSplit.mem_leafNbrs]
-  simp [RingelHubSplit.vdeg]
-
-lemma h3Hub_eq_ringel_hubSet {n : ℕ} (T : SimpleGraph (Fin (n + 1))) :
-    h3Hub T = RingelHubSplit.hubSet T := by
-  ext v
-  rw [mem_h3Hub, RingelHubSplit.mem_hubSet]
-  simp [h3LeafNbrs_eq_ringel_leafNbrs, h3Scale_eq_mpsScale]
-
-lemma h3Core_eq_ringel_prunedCore {n : ℕ} (T : SimpleGraph (Fin (n + 1))) :
-    h3Core T = RingelHubSplit.prunedCore T := by
-  ext w
-  rw [mem_h3Core, RingelHubSplit.mem_prunedCore]
-  simp [h3LeafNbrs_eq_ringel_leafNbrs, h3Scale_eq_mpsScale, RingelHubSplit.vdeg]
-
 /-  Pointwise large-hub case -/
 
 private theorem h3_large_hub_case_aux {n : ℕ} (hn : 2 ^ 196 ≤ n)
@@ -6277,12 +5663,6 @@ private theorem h3_large_hub_case_aux {n : ℕ} (hn : 2 ^ 196 ≤ n)
     exact ⟨v, by simpa [h3LeafNbrs_eq_hubLeafSet] using hv⟩
   obtain ⟨g, hg⟩ := large_hub_embedding_exists h10000 hT hbig'
   exact ⟨g, (largeHubRainbow_iff_h3Rainbow (T := T) (g := g)).mp hg⟩
-
-theorem h3_large_hub_case {n : ℕ} (hn : 2 ^ 196 ≤ n)
-    {T : SimpleGraph (Fin (n + 1))} (hT : T.IsTree) (_hcase : h3CaseC T)
-    (hbig : ∃ v : Fin (n + 1), 75 * (n / 100) ≤ (h3LeafNbrs T v).card) :
-    ∃ g : Fin (n + 1) ↪ Fin (2 * n + 1), h3Rainbow n T g :=
-  h3_large_hub_case_aux hn hT hbig
 
 /-  Final eventual assembly -/
 
@@ -6313,104 +5693,6 @@ namespace CoreOrderBuilder
 
 open SimpleGraph
 
-private lemma walk_crosses_finset {U : Type*} {G : SimpleGraph U} {S : Finset U}
-    {x y : U} (p : G.Walk x y) (hx : x ∉ S) (hy : y ∈ S) :
-    ∃ a b : U, G.Adj a b ∧ a ∉ S ∧ b ∈ S := by
-  induction p with
-  | nil => exact absurd hy hx
-  | @cons u v w hadj _ ih =>
-      by_cases hv : v ∈ S
-      · exact ⟨u, v, hadj, hx, hv⟩
-      · exact ih hv hy
-
-private lemma growing_embedding {W : Type*} [Fintype W] [DecidableEq W]
-    {G : SimpleGraph W} (hG : G.Preconnected) (r : W) :
-    ∀ k (hk : 1 ≤ k), k ≤ Fintype.card W →
-      ∃ emb : Fin k ↪ W,
-        emb ⟨0, by omega⟩ = r ∧
-        ∀ t : Fin k, 0 < t.val →
-          ∃ s : Fin k, s.val < t.val ∧ G.Adj (emb s) (emb t) := by
-  intro k hk1
-  induction k, hk1 using Nat.le_induction with
-  | base =>
-      intro _
-      refine ⟨⟨fun _ => r, fun a b _ => Subsingleton.elim a b⟩, rfl, ?_⟩
-      intro i hi; omega
-  | succ k hk1 ih =>
-      intro hk
-      obtain ⟨e, he0, hpred⟩ := ih (by omega)
-      have him : (Finset.univ.image e).card = k := by
-        rw [Finset.card_image_of_injective _ e.injective, Finset.card_fin]
-      have hlt : (Finset.univ.image e).card < (Finset.univ : Finset W).card := by
-        rw [him, Finset.card_univ]; omega
-      obtain ⟨z, -, hz⟩ := Finset.exists_mem_notMem_of_card_lt_card hlt
-      obtain ⟨q⟩ := hG z r
-      obtain ⟨a, b, hab, ha_not, hb_in⟩ :=
-        walk_crosses_finset (S := Finset.univ.image e) q hz (by
-          rw [← he0]
-          exact Finset.mem_image_of_mem e (Finset.mem_univ _))
-      obtain ⟨j0, -, hj0⟩ := Finset.mem_image.mp hb_in
-      subst hj0
-      let e' : Fin (k + 1) → W := fun i =>
-        if h : i.val < k then e ⟨i.val, h⟩ else a
-      have he'_inj : Function.Injective e' := by
-        intro i₁ i₂ h
-        dsimp only [e'] at h
-        by_cases h1 : i₁.val < k <;> by_cases h2 : i₂.val < k
-        · rw [dif_pos h1, dif_pos h2] at h
-          have hsub := e.injective h
-          exact Fin.ext (congrArg (Fin.val : Fin k → ℕ) hsub)
-        · rw [dif_pos h1, dif_neg h2] at h
-          exact absurd (by rw [← h]; exact Finset.mem_image_of_mem e (Finset.mem_univ _)) ha_not
-        · rw [dif_neg h1, dif_pos h2] at h
-          exact absurd (by rw [h]; exact Finset.mem_image_of_mem e (Finset.mem_univ _)) ha_not
-        · exact Fin.ext (by omega)
-      have he'_zero : (⟨e', he'_inj⟩ : Fin (k + 1) ↪ W) ⟨0, by omega⟩ = r := by
-        change e' ⟨0, by omega⟩ = r
-        rw [show e' ⟨0, by omega⟩ = e ⟨0, by omega⟩ from by
-          dsimp only [e']; rw [dif_pos (by omega)]]
-        exact he0
-      have he'_pred : ∀ i : Fin (k + 1), 0 < i.val →
-          ∃ j : Fin (k + 1), j.val < i.val ∧
-            G.Adj ((⟨e', he'_inj⟩ : Fin (k + 1) ↪ W) j)
-                  ((⟨e', he'_inj⟩ : Fin (k + 1) ↪ W) i) := by
-        intro i hi
-        change ∃ j : Fin (k + 1), j.val < i.val ∧ G.Adj (e' j) (e' i)
-        by_cases hik : i.val < k
-        · rw [show e' i = e ⟨i.val, hik⟩ from by dsimp only [e']; rw [dif_pos hik]]
-          obtain ⟨j, hjlt, hadj⟩ := hpred ⟨i.val, hik⟩ hi
-          refine ⟨⟨j.val, by omega⟩, hjlt, ?_⟩
-          have hjk : (⟨j.val, by omega⟩ : Fin (k + 1)).val < k := j.isLt
-          rw [show e' ⟨j.val, by omega⟩ = e j from by
-            dsimp only [e']; rw [dif_pos hjk]]
-          exact hadj
-        · have hik_eq : i.val = k := by omega
-          refine ⟨⟨j0.val, by omega⟩, ?_, ?_⟩
-          · rw [hik_eq]; exact j0.isLt
-          · have hj0k : (⟨j0.val, by omega⟩ : Fin (k + 1)).val < k := j0.isLt
-            rw [show e' i = a from by dsimp only [e']; rw [dif_neg hik]]
-            rw [show e' ⟨j0.val, by omega⟩ = e j0 from by
-              dsimp only [e']; rw [dif_pos hj0k]]
-            exact hab.symm
-      exact ⟨⟨e', he'_inj⟩, he'_zero, he'_pred⟩
-
-private lemma tree_of_leaf_complement (m : ℕ)
-    {T : SimpleGraph (Fin (m + 1))} [DecidableRel T.Adj] (hT : T.IsTree)
-    (U : Finset (Fin (m + 1))) (hUne : U.Nonempty)
-    (hleaf : ∀ x : Fin (m + 1), x ∉ U → T.degree x = 1) :
-    (T.induce (U : Set (Fin (m + 1)))).IsTree := by
-  classical
-  have hne : Nonempty ↥(U : Set (Fin (m + 1))) := by
-    obtain ⟨x, hx⟩ := hUne
-    exact ⟨⟨x, by simpa using hx⟩⟩
-  have hpre : (T.induce (U : Set (Fin (m + 1)))).Preconnected := by
-    refine hT.connected.preconnected.induce_of_degree_eq_one ?_
-    intro x hx a ha b hb
-    have hxdeg : T.degree x = 1 := hleaf x (by simpa using hx)
-    obtain ⟨u, -, hu⟩ := degree_eq_one_iff_existsUnique_adj.mp hxdeg
-    exact (hu a ha).trans (hu b hb).symm
-  exact ⟨⟨hpre⟩, hT.isAcyclic.induce _⟩
-
 private lemma prunedCore_nonempty {n : ℕ} (hn : 2 ^ 196 ≤ n)
     {T : SimpleGraph (Fin (n + 1))} (hT : T.IsTree) :
     (RingelHubSplit.prunedCore T).Nonempty := by
@@ -6434,142 +5716,6 @@ private lemma prunedCore_nonempty {n : ℕ} (hn : 2 ^ 196 ≤ n)
     omega
   omega
 
-private lemma prunedCore_induce_isTree {n : ℕ} (hn : 2 ^ 196 ≤ n)
-    {T : SimpleGraph (Fin (n + 1))} (hT : T.IsTree) :
-    (T.induce (RingelHubSplit.prunedCore T : Set (Fin (n + 1)))).IsTree := by
-  classical
-  have hne := prunedCore_nonempty (T := T) hn hT
-  apply tree_of_leaf_complement n hT (RingelHubSplit.prunedCore T) hne
-  intro w hw
-  have hv : RingelHubSplit.vdeg T w = 1 := by
-    by_contra hnot
-    exact hw ((RingelHubSplit.mem_prunedCore).mpr (fun h => hnot h.1))
-  simpa [RingelHubSplit.vdeg] using hv
-
-theorem coreOrder_of_isTree_root {n : ℕ} {T : SimpleGraph (Fin (n + 1))}
-    (core : Finset (Fin (n + 1))) (r : ↥core)
-    (hG : (T.induce (core : Set (Fin (n + 1)))).IsTree) :
-    Nonempty (H3CoreSlotWrapper.CoreOrder (T := T) core) := by
-  classical
-  let W := ↥core
-  let G : SimpleGraph W := T.induce (core : Set (Fin (n + 1)))
-  have hG' : G.IsTree := hG
-  have hcardW : Fintype.card W = core.card := Fintype.card_coe core
-  have hk1 : 1 ≤ core.card := by
-    have : 0 < Fintype.card W := Fintype.card_pos_iff.mpr ⟨r⟩
-    omega
-  have hpre : G.Preconnected := hG'.connected.preconnected
-  let hex := growing_embedding hpre r core.card hk1 (by omega)
-  let e : Fin core.card ↪ W := Classical.choose hex
-  have he0 : e ⟨0, by omega⟩ = r := (Classical.choose_spec hex).1
-  have hpredSpec : ∀ i : Fin core.card, 0 < i.val →
-      ∃ j : Fin core.card, j.val < i.val ∧ G.Adj (e j) (e i) :=
-    (Classical.choose_spec hex).2
-  have he_inj : Function.Injective e := e.injective
-  have he_bij : Function.Bijective e := by
-    -- finite injective => bijective
-    rw [Fintype.bijective_iff_injective_and_card]
-    refine ⟨he_inj, ?_⟩
-    rw [Fintype.card_fin, hcardW]
-  let rank : Fin core.card ≃ W := Equiv.ofBijective e he_bij
-  have hrank_apply : ∀ i, rank i = e i := fun i => rfl
-  let pred : (i : Fin core.card) → 0 < i.val → Fin core.card :=
-    fun i hi => Classical.choose (hpredSpec i hi)
-  have hpred_lt : ∀ i hi, (pred i hi).val < i.val :=
-    fun i hi => (Classical.choose_spec (hpredSpec i hi)).1
-  have hpred_adj : ∀ i hi, G.Adj (rank (pred i hi)) (rank i) := by
-    intro i hi
-    have hadj := (Classical.choose_spec (hpredSpec i hi)).2
-    change G.Adj (e (pred i hi)) (e i)
-    exact hadj
-  refine ⟨{
-    card_pos := by omega
-    rank := rank
-    prev := pred
-    prev_lt := hpred_lt
-    prev_adj := ?_
-    edge_cover := ?_ }⟩
-  · intro i hi
-    have hadj := hpred_adj i hi
-    exact SimpleGraph.induce_adj.mp hadj
-  · intro x y hxy
-    have hxyG : G.Adj x y := SimpleGraph.induce_adj.mpr hxy
-    let edgeOf : Fin (core.card - 1) → Sym2 W := fun t =>
-      s(rank (pred ⟨t.val + 1, by omega⟩ (by simp)),
-        rank ⟨t.val + 1, by omega⟩)
-    have hinj : Function.Injective edgeOf := by
-      intro t₁ t₂ h
-      rcases Sym2.eq_iff.1 h with ⟨h1, h2⟩ | ⟨h1, h2⟩
-      · have hv := congrArg Fin.val (rank.injective h2)
-        simp at hv
-        exact Fin.ext (by omega)
-      · have hlt1 := hpred_lt ⟨t₁.val + 1, by omega⟩ (by simp)
-        have hlt2 := hpred_lt ⟨t₂.val + 1, by omega⟩ (by simp)
-        have e1 := congrArg Fin.val (rank.injective h1)
-        have e2 := congrArg Fin.val (rank.injective h2)
-        simp at hlt1 hlt2 e1 e2
-        omega
-    have hsub : Finset.univ.image edgeOf ⊆ G.edgeFinset := by
-      intro ed he
-      obtain ⟨t, -, rfl⟩ := Finset.mem_image.mp he
-      exact G.mem_edgeFinset.mpr (hpred_adj ⟨t.val + 1, by omega⟩ (by simp))
-    have hcard : (Finset.univ.image edgeOf).card = G.edgeFinset.card := by
-      rw [Finset.card_image_of_injective _ hinj, Finset.card_fin]
-      have hc := hG'.card_edgeFinset
-      omega
-    have heq : Finset.univ.image edgeOf = G.edgeFinset :=
-      Finset.eq_of_subset_of_card_le hsub (le_of_eq hcard.symm)
-    have hmem : s(x, y) ∈ Finset.univ.image edgeOf := by
-      rw [heq]
-      exact G.mem_edgeFinset.mpr hxyG
-    obtain ⟨t, -, ht⟩ := Finset.mem_image.mp hmem
-    let i : Fin core.card := ⟨t.val + 1, by omega⟩
-    have hi0 : 0 < i.val := by simp [i]
-    refine ⟨i, hi0, ?_⟩
-    have hsym : s(x, y) = s(rank (pred i hi0), rank i) := by
-      rw [← ht]
-    rcases Sym2.eq_iff.mp hsym with ⟨hx, hy⟩ | ⟨hx, hy⟩
-    · right
-      exact ⟨hy.symm, hx.symm⟩
-    · left
-      exact ⟨hx.symm, hy.symm⟩
-
-theorem coreOrder_exists {n : ℕ} (hn : 2 ^ 196 ≤ n)
-    {T : SimpleGraph (Fin (n + 1))} (hT : T.IsTree)
-    (hcore : (RingelHubSplit.prunedCore T).card ≤ n / 100) :
-    Nonempty (H3CoreSlotWrapper.CoreOrder (T := T) (RingelHubSplit.prunedCore T)) := by
-  classical
-  obtain ⟨r0, hr0⟩ := prunedCore_nonempty (T := T) hn hT
-  exact coreOrder_of_isTree_root (RingelHubSplit.prunedCore T) ⟨r0, hr0⟩
-    (prunedCore_induce_isTree (T := T) hn hT)
-
-theorem coreOrder_h3Core_exists {n : ℕ} (hn : 2 ^ 196 ≤ n)
-    {T : SimpleGraph (Fin (n + 1))} (hT : T.IsTree)
-    (hcore : (_root_.OMA.R_Arxiv_2001_02665_ringel_conjecture_large_R2.h3Core T).card ≤ n / 100) :
-    Nonempty (H3CoreSlotWrapper.CoreOrder (T := T)
-      (_root_.OMA.R_Arxiv_2001_02665_ringel_conjecture_large_R2.h3Core T)) := by
-  classical
-  have hn2 : 2 ≤ n := by
-    have hpow : 2 ≤ 2 ^ 196 := by norm_num
-    omega
-  obtain ⟨r0, hr0⟩ :=
-    _root_.OMA.R_Arxiv_2001_02665_ringel_conjecture_large_R2.h3Core_nonempty (T := T) hn2
-  exact coreOrder_of_isTree_root _ ⟨r0, hr0⟩
-    (_root_.OMA.R_Arxiv_2001_02665_ringel_conjecture_large_R2.h3Core_induce_isTree (T := T) hT hn2)
-
-theorem coreOrder_leafPartition_h3Core_exists {n : ℕ} (hn : 2 ^ 196 ≤ n)
-    {T : SimpleGraph (Fin (n + 1))} (hT : T.IsTree)
-    (hcore : (_root_.OMA.R_Arxiv_2001_02665_ringel_conjecture_large_R2.H3LeafPartition.h3Core T).card ≤ n / 100) :
-    Nonempty (H3CoreSlotWrapper.CoreOrder (T := T)
-      (_root_.OMA.R_Arxiv_2001_02665_ringel_conjecture_large_R2.H3LeafPartition.h3Core T)) := by
-  classical
-  obtain ⟨r0, hr0⟩ :=
-    _root_.OMA.R_Arxiv_2001_02665_ringel_conjecture_large_R2.H3LeafPartition.h3Core_nonempty
-      (T := T) hn
-  exact coreOrder_of_isTree_root _ ⟨r0, hr0⟩
-    (_root_.OMA.R_Arxiv_2001_02665_ringel_conjecture_large_R2.H3LeafPartition.h3CoreGraph_isTree
-      (T := T) hT hn)
-
 end CoreOrderBuilder
 
 namespace OMA.R_Arxiv_2001_02665_ringel_conjecture_large_R2
@@ -6589,9 +5735,7 @@ private lemma h3B_leafNbrs_eq {n : ℕ} (T : SimpleGraph (Fin (n + 1)))
   classical
   ext u
   rw [RingelHubSplit.mem_leafNbrs, mem_h3LeafNbrs]
-  constructor
-  · intro h; exact ⟨h.1, by simpa [RingelHubSplit.vdeg] using h.2⟩
-  · intro h; exact ⟨h.1, by simpa [RingelHubSplit.vdeg] using h.2⟩
+  constructor <;> (intro h; exact ⟨h.1, by simpa [RingelHubSplit.vdeg] using h.2⟩)
 
 private lemma h3B_prunedCore_eq {n : ℕ} (T : SimpleGraph (Fin (n + 1))) :
     RingelHubSplit.prunedCore T = h3Core T := by
@@ -7350,29 +6494,11 @@ theorem h3_bounded_case :
   intro n hn T hT hcase hbound
   exact h3_bounded_case_pointwise hT hn hcase hbound
 
-theorem h3_target_assembled_from_cases
-    (large_hub_case : ∀ {n : ℕ} {T : SimpleGraph (Fin (n + 1))},
-      T.IsTree → 2 ^ 196 ≤ n →
-      (∃ v : Fin (n + 1),
-        75 * (n / 100) ≤ (h3LeafNbrs T v).card) →
-      ∃ g : Fin (n + 1) ↪ Fin (2 * n + 1), h3Rainbow n T g) :
-    H3 := by
-  unfold H3
-  exact H3_assembly large_hub_case
-    (fun {n} {T} hT hn hcase hbound =>
-      h3_bounded_case_pointwise hT hn hcase hbound)
-
 -- ===== END H3_bounded_assembly.lean =====
 
 /-  Unconditional assembly (merged bounded-hubs section) -/
 
 theorem h3_target_unconditional : H3 :=
-  h3_target_from_large_and_bounded h3_bounded_case
-
-theorem h3_target_unconditional_atTop :
-    ∀ᶠ n in Filter.atTop, ∀ (T : SimpleGraph (Fin (n + 1))),
-      T.IsTree → h3CaseC T →
-        ∃ g : Fin (n + 1) ↪ Fin (2 * n + 1), h3Rainbow n T g :=
   h3_target_from_large_and_bounded h3_bounded_case
 
 end OMA.R_Arxiv_2001_02665_ringel_conjecture_large_R2

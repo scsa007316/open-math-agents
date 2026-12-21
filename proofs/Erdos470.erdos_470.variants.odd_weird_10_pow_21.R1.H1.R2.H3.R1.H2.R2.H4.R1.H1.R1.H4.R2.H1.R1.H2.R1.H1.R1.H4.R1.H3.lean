@@ -3,22 +3,11 @@ import OMAReductions.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_H1_R2_
 /-! Proof of Erdos470.erdos_470.variants.odd_weird_10_pow_21.R1.H1.R2.H3.R1.H2.R2.H4.R1.H1.R1.H4.R2.H1.R1.H2.R1.H1.R1.H4.R1.H3: odd weird numbers below 10^21 with prefix 3^2*5*7 and first new prime and exponent as listed in the statement. A kernel-checked exhaustive search over the remaining primes with abundance and size caps; the last prime uses subset-sum interval lists; the search is cut into PLift checks joined by ext_split, ext_peel, ext_from, and linkI. Divisor-sum lemmas, subset-sum intervals and the complement lemma follow the sibling proofs H1/H2 (PRs 235310, 235023). -/
 namespace Erdos470S173H3
 
-
 /- ### Part 1: Pure-`ℕ` `sigmaPE` and multiplicative divisor sum -/
 
 private def sigmaPE (p : ℕ) : ℕ → ℕ
   | 0 => 1
   | e + 1 => sigmaPE p e + p ^ (e + 1)
-
-private lemma sigmaPE_pos (p e : ℕ) : 0 < sigmaPE p e := by
-  induction e with
-  | zero => simp [sigmaPE]
-  | succ e ih => simp only [sigmaPE]; exact Nat.add_pos_left ih _
-
-private lemma sigmaPE_ge_pow (p e : ℕ) : p ^ e ≤ sigmaPE p e := by
-  cases e with
-  | zero => simp [sigmaPE]
-  | succ e => simp only [sigmaPE]; exact Nat.le_add_left _ _
 
 private lemma sigmaPE_eq_sum (p e : ℕ) :
     sigmaPE p e = ∑ i ∈ Finset.range (e + 1), p ^ i := by
@@ -115,7 +104,6 @@ private lemma sum_divisors_eq_prod_sigmaPE : ∀ (l : List (ℕ × ℕ)),
     rw [sum_divisors_mul_coprime hcop, sum_divisors_prime_pow_eq_sigmaPE hp e,
       sum_divisors_eq_prod_sigmaPE tl htl_primes hpw'.2]
 
-
 private lemma pseudoperfect_of_complement {n : ℕ} (hn : 0 < n)
     (hAb : 2 * n < ∑ d ∈ n.divisors, d)
     {T : Finset ℕ} (hT : T ⊆ n.properDivisors)
@@ -126,9 +114,6 @@ private lemma pseudoperfect_of_complement {n : ℕ} (hn : 0 < n)
   refine ⟨hn, n.properDivisors \ T, Finset.sdiff_subset, ?_⟩
   have hsdiff := Finset.sum_sdiff (f := fun d : ℕ => d) hT
   omega
-
-
-
 
 /- ### Part 2a: verified subset-sum interval lists (from the s156 box files of `bdolan02`) -/
 
@@ -278,12 +263,6 @@ private lemma validIvs_sub {A B : Finset ℕ} {ivs : List (ℕ × ℕ)} (hAB : A
   intro iv hiv t h1 h2
   obtain ⟨T, hT, hs⟩ := h iv hiv t h1 h2
   exact ⟨T, hT.trans hAB, hs⟩
-
-private lemma validIvs_mul {N : ℕ} {ivs : List (ℕ × ℕ)} (hv : ValidIvs N.divisors ivs) {m : ℕ}
-    (hm : m ≠ 0) : ValidIvs (N * m).divisors ivs := by
-  by_cases hN0 : N = 0
-  · rw [hN0, zero_mul]; rw [hN0] at hv; exact hv
-  · exact validIvs_sub (Nat.divisors_subset_of_dvd (mul_ne_zero hN0 hm) (dvd_mul_right N m)) hv
 
 /- ### Part 2: products over factor lists, the search and its soundness (s165) -/
 
@@ -1390,47 +1369,7 @@ theorem ext_peel {fs : List (ℕ × ℕ)} {s U k p E : ℕ} (hp : p.Prime) (hodd
     simp only [List.foldr_cons, F]
     exact ⟨hge, h2q, hqp, hqodd, ha, hF'⟩
 
-theorem ext_all_e {fs : List (ℕ × ℕ)} {p s U k E : ℕ} (hp : 0 < p)
-    (hE : 10 ^ 21 ≤ pp fs * p ^ (E + 1) * s ^ k)
-    (h : ∀ e, 0 < e → e ≤ E → Ext (fs ++ [(p, e)]) s U k) :
-    ∀ e, 0 < e → Ext (fs ++ [(p, e)]) s U k := by
-  intro e he
-  by_cases heE : e ≤ E
-  · exact h e he heE
-  intro ys hU hF hlen hpr hpw hlt hW hD
-  have hall := foldr_all ys _ hF
-  have h5 := tail_size ys hall
-  rw [hlen] at h5
-  have h6 : p ^ (E + 1) ≤ p ^ e := Nat.pow_le_pow_right hp (by omega)
-  have h7 : pp fs * p ^ (E + 1) * s ^ k ≤ pp fs * p ^ e * pp ys :=
-    Nat.mul_le_mul (Nat.mul_le_mul_left _ h6) h5
-  rw [pp_append, pp_append, pp_cons, pp_nil] at hlt
-  have h8 : pp fs * (p ^ e * 1) * pp ys = pp fs * p ^ e * pp ys := by ring
-  exact lt_irrefl _ (lt_of_le_of_lt (hE.trans (h7.trans h8.symm.le)) hlt)
-
-theorem ext_peel' {fs : List (ℕ × ℕ)} {s U k p : ℕ} (hodd : p % 2 = 1)
-    (h1 : Ext fs s p (k + 1)) (h2 : Ext fs (p + 2) U (k + 1))
-    (h3 : ∀ e, 0 < e → Ext (fs ++ [(p, e)]) (p + 2) 0 k) : Ext fs s U (k + 1) := by
-  intro ys hU hF hlen hpr hpw hlt hW hD
-  rcases ys with _ | ⟨⟨q, a⟩, ys⟩
-  · simp at hlen
-  have hF0 := hF
-  simp only [List.foldr_cons, F] at hF0
-  obtain ⟨hsq, h2q, hqp, hqodd, ha, hF'⟩ := hF0
-  have hlen' : ys.length = k := by simpa using hlen
-  rcases lt_trichotomy q p with hqlt | heq | hgt
-  · exact h1 _ (Or.inr (by simpa using hqlt)) hF hlen hpr hpw hlt hW hD
-  · rw [heq] at hF' hpr hpw hlt hW hD
-    have e1 : fs ++ (p, a) :: ys = (fs ++ [(p, a)]) ++ ys := by simp
-    rw [e1] at hpr hpw hlt hW hD
-    exact h3 a ha ys (Or.inl rfl) hF' hlen' hpr hpw hlt hW hD
-  · have hge : p + 2 ≤ q := by obtain ⟨j, hj⟩ := hqodd; omega
-    refine h2 _ hU ?_ hlen hpr hpw hlt hW hD
-    simp only [List.foldr_cons, F]
-    exact ⟨hge, h2q, hqp, hqodd, ha, hF'⟩
-
-
-theorem ext_empty {fs : List (ℕ × ℕ)} {p k : ℕ} (hp : 0 < p) : Ext fs p p (k + 1) := by
+theorem ext_empty {fs : List (ℕ × ℕ)} {p k : ℕ} (hp : 0 < p := by norm_num) : Ext fs p p (k + 1) := by
   intro ys hU hF hlen _ _ _ _ _
   rcases ys with _ | ⟨⟨q, a⟩, ys⟩
   · simp at hlen
@@ -1503,36 +1442,35 @@ private def RootOK (fs : List (ℕ × ℕ)) (ivs : List (ℕ × ℕ)) : Bool :=
 
 private lemma runD {k : ℕ} {fs : List (ℕ × ℕ)} {ivs : List (ℕ × ℕ)} {s u : ℕ} {ws : List (List ℕ)}
     (hR : RootOK fs ivs = true) (h : (go k fs (pp fs) (ps fs) s u ivs ws).isSome = true)
-    (hodd : s % 2 = 1) (h3 : 3 ≤ s) : Ext fs s u k := by
+    (hodd : s % 2 = 1 := by decide) (h3 : 3 ≤ s := by decide) : Ext fs s u k := by
   simp only [RootOK, Bool.and_eq_true, decide_eq_true_eq] at hR
   obtain ⟨⟨⟨⟨hI, hdl⟩, hdv⟩, hpos⟩, hN0⟩ := hR
   exact run_sound h hI hdl hdv rfl rfl (fun x hx => by simpa using List.all_eq_true.mp hpos x hx) hodd h3 hN0
-
 
 private def F_h3r0 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (241, 1)]
 private def I_h3r0 : List (ℕ × ℕ) := [(0, 1), (3, 18098232), (18098234, 18098235), (18143685, 18143686), (18143688, 36241917), (36241919, 36241920)]
 private def V_h3r0 : PLift (RootOK F_h3r0 I_h3r0 = true) := ⟨by decide +kernel⟩
 private def c_h3w0 : PLift ((go 2 F_h3r0 (pp F_h3r0) (ps F_h3r0) 243 0 I_h3r0 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n0 : Ext F_h3r0 243 0 2 :=
-  (runD V_h3r0.down c_h3w0.down (by decide) (by decide))
+  (runD V_h3r0.down c_h3w0.down)
 private def F_h3r1 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (241, 2)]
 private def I_h3r1 : List (ℕ × ℕ) := [(0, 1), (3, 4361824392), (4361824394, 4361824395), (4372628085, 4372628086), (4372628088, 8734452477), (8734452479, 8734452480)]
 private def V_h3r1 : PLift (RootOK F_h3r1 I_h3r1 = true) := ⟨by decide +kernel⟩
 private def c_h3w1 : PLift ((go 2 F_h3r1 (pp F_h3r1) (ps F_h3r1) 243 0 I_h3r1 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n1 : Ext F_h3r1 243 0 2 :=
-  (runD V_h3r1.down c_h3w1.down (by decide) (by decide))
+  (runD V_h3r1.down c_h3w1.down)
 private def F_h3r2 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (241, 3)]
 private def I_h3r2 : List (ℕ × ℕ) := [(0, 1), (3, 1051199828952), (1051199828954, 1051199828955), (1053803368485, 1053803368486), (1053803368488, 2105003197437), (2105003197439, 2105003197440)]
 private def V_h3r2 : PLift (RootOK F_h3r2 I_h3r2 = true) := ⟨by decide +kernel⟩
 private def c_h3w2 : PLift ((go 2 F_h3r2 (pp F_h3r2) (ps F_h3r2) 243 0 I_h3r2 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n2 : Ext F_h3r2 243 0 2 :=
-  (runD V_h3r2.down c_h3w2.down (by decide) (by decide))
+  (runD V_h3r2.down c_h3w2.down)
 private def F_h3r3 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (241, 4)]
 private def I_h3r3 : List (ℕ × ℕ) := [(0, 1), (3, 253339158927912), (253339158927914, 253339158927915), (253966611804885, 253966611804886), (253966611804888, 507305770732797), (507305770732799, 507305770732800)]
 private def V_h3r3 : PLift (RootOK F_h3r3 I_h3r3 = true) := ⟨by decide +kernel⟩
 private def c_h3w3 : PLift ((go 2 F_h3r3 (pp F_h3r3) (ps F_h3r3) 243 0 I_h3r3 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n3 : Ext F_h3r3 243 0 2 :=
-  (runD V_h3r3.down c_h3w3.down (by decide) (by decide))
+  (runD V_h3r3.down c_h3w3.down)
 private def F_h3r4 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1)]
 private def I_h3r4 : List (ℕ × ℕ) := [(0, 1), (3, 74472), (74474, 74475), (75285, 75286), (75288, 149757), (149759, 149760)]
 private def V_h3r4 : PLift (RootOK F_h3r4 I_h3r4 = true) := ⟨by decide +kernel⟩
@@ -1542,596 +1480,596 @@ private def I_h3r5 : List (ℕ × ℕ) := [(0, 1), (3, 18842982), (18842984, 188
 private def V_h3r5 : PLift (RootOK F_h3r5 I_h3r5 = true) := ⟨by decide +kernel⟩
 private def c_h3w5 : PLift ((go 2 F_h3r5 (pp F_h3r5) (ps F_h3r5) 253 0 I_h3r5 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n4 : Ext F_h3r5 253 0 2 :=
-  (runD V_h3r5.down c_h3w5.down (by decide) (by decide))
+  (runD V_h3r5.down c_h3w5.down)
 private def F_h3r6 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (251, 2)]
 private def I_h3r6 : List (ℕ × ℕ) := [(0, 1), (3, 4729738992), (4729738994, 4729738995), (4743030285, 4743030286), (4743030288, 9472769277), (9472769279, 9472769280)]
 private def V_h3r6 : PLift (RootOK F_h3r6 I_h3r6 = true) := ⟨by decide +kernel⟩
 private def c_h3w6 : PLift ((go 2 F_h3r6 (pp F_h3r6) (ps F_h3r6) 253 0 I_h3r6 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n5 : Ext F_h3r6 253 0 2 :=
-  (runD V_h3r6.down c_h3w6.down (by decide) (by decide))
+  (runD V_h3r6.down c_h3w6.down)
 private def F_h3r7 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (251, 3)]
 private def I_h3r7 : List (ℕ × ℕ) := [(0, 1), (3, 1187164637502), (1187164637504, 1187164637505), (1190500601535, 1190500601536), (1190500601538, 2377665239037), (2377665239039, 2377665239040)]
 private def V_h3r7 : PLift (RootOK F_h3r7 I_h3r7 = true) := ⟨by decide +kernel⟩
 private def c_h3w7 : PLift ((go 2 F_h3r7 (pp F_h3r7) (ps F_h3r7) 253 0 I_h3r7 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n6 : Ext F_h3r7 253 0 2 :=
-  (runD V_h3r7.down c_h3w7.down (by decide) (by decide))
+  (runD V_h3r7.down c_h3w7.down)
 private def F_h3r8 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (251, 4)]
 private def I_h3r8 : List (ℕ × ℕ) := [(0, 1), (3, 297978324163512), (297978324163514, 297978324163515), (298815650985285, 298815650985286), (298815650985288, 596793975148797), (596793975148799, 596793975148800)]
 private def V_h3r8 : PLift (RootOK F_h3r8 I_h3r8 = true) := ⟨by decide +kernel⟩
 private def c_h3w8 : PLift ((go 2 F_h3r8 (pp F_h3r8) (ps F_h3r8) 253 0 I_h3r8 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n7 : Ext F_h3r8 253 0 2 :=
-  (runD V_h3r8.down c_h3w8.down (by decide) (by decide))
+  (runD V_h3r8.down c_h3w8.down)
 private def c_h3w9 : PLift ((go 3 F_h3r4 (pp F_h3r4) (ps F_h3r4) 253 257 I_h3r4 []).isSome = true) := ⟨by decide +kernel⟩
 private def F_h3r9 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (257, 1)]
 private def I_h3r9 : List (ℕ × ℕ) := [(0, 1), (3, 19289832), (19289834, 19289835), (19348245, 19348246), (19348248, 38638077), (38638079, 38638080)]
 private def V_h3r9 : PLift (RootOK F_h3r9 I_h3r9 = true) := ⟨by decide +kernel⟩
 private def c_h3w10 : PLift ((go 2 F_h3r9 (pp F_h3r9) (ps F_h3r9) 259 0 I_h3r9 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n8 : Ext F_h3r9 259 0 2 :=
-  (runD V_h3r9.down c_h3w10.down (by decide) (by decide))
+  (runD V_h3r9.down c_h3w10.down)
 private def F_h3r10 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (257, 2)]
 private def I_h3r10 : List (ℕ × ℕ) := [(0, 1), (3, 4957637352), (4957637354, 4957637355), (4972498965, 4972498966), (4972498968, 9930136317), (9930136319, 9930136320)]
 private def V_h3r10 : PLift (RootOK F_h3r10 I_h3r10 = true) := ⟨by decide +kernel⟩
 private def c_h3w11 : PLift ((go 2 F_h3r10 (pp F_h3r10) (ps F_h3r10) 259 0 I_h3r10 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n9 : Ext F_h3r10 259 0 2 :=
-  (runD V_h3r10.down c_h3w11.down (by decide) (by decide))
+  (runD V_h3r10.down c_h3w11.down)
 private def F_h3r11 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (257, 3)]
 private def I_h3r11 : List (ℕ × ℕ) := [(0, 1), (3, 1274112949992), (1274112949994, 1274112949995), (1277932234005, 1277932234006), (1277932234008, 2552045183997), (2552045183999, 2552045184000)]
 private def V_h3r11 : PLift (RootOK F_h3r11 I_h3r11 = true) := ⟨by decide +kernel⟩
 private def c_h3w12 : PLift ((go 2 F_h3r11 (pp F_h3r11) (ps F_h3r11) 259 0 I_h3r11 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n10 : Ext F_h3r11 259 0 2 :=
-  (runD V_h3r11.down c_h3w12.down (by decide) (by decide))
+  (runD V_h3r11.down c_h3w12.down)
 private def F_h3r12 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (257, 4)]
 private def I_h3r12 : List (ℕ × ℕ) := [(0, 1), (3, 327447028298472), (327447028298474, 327447028298475), (328428584139285, 328428584139286), (328428584139288, 655875612437757), (655875612437759, 655875612437760)]
 private def V_h3r12 : PLift (RootOK F_h3r12 I_h3r12 = true) := ⟨by decide +kernel⟩
 private def c_h3w13 : PLift ((go 2 F_h3r12 (pp F_h3r12) (ps F_h3r12) 259 0 I_h3r12 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n11 : Ext F_h3r12 259 0 2 :=
-  (runD V_h3r12.down c_h3w13.down (by decide) (by decide))
+  (runD V_h3r12.down c_h3w13.down)
 private def c_h3w14 : PLift ((go 3 F_h3r4 (pp F_h3r4) (ps F_h3r4) 259 263 I_h3r4 []).isSome = true) := ⟨by decide +kernel⟩
 private def F_h3r13 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (263, 1)]
 private def I_h3r13 : List (ℕ × ℕ) := [(0, 1), (3, 19736682), (19736684, 19736685), (19799955, 19799956), (19799958, 39536637), (39536639, 39536640)]
 private def V_h3r13 : PLift (RootOK F_h3r13 I_h3r13 = true) := ⟨by decide +kernel⟩
 private def c_h3w15 : PLift ((go 2 F_h3r13 (pp F_h3r13) (ps F_h3r13) 265 0 I_h3r13 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n12 : Ext F_h3r13 265 0 2 :=
-  (runD V_h3r13.down c_h3w15.down (by decide) (by decide))
+  (runD V_h3r13.down c_h3w15.down)
 private def F_h3r14 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (263, 2)]
 private def I_h3r14 : List (ℕ × ℕ) := [(0, 1), (3, 5190897912), (5190897914, 5190897915), (5207388165, 5207388166), (5207388168, 10398286077), (10398286079, 10398286080)]
 private def V_h3r14 : PLift (RootOK F_h3r14 I_h3r14 = true) := ⟨by decide +kernel⟩
 private def c_h3w16 : PLift ((go 2 F_h3r14 (pp F_h3r14) (ps F_h3r14) 265 0 I_h3r14 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n13 : Ext F_h3r14 265 0 2 :=
-  (runD V_h3r14.down c_h3w16.down (by decide) (by decide))
+  (runD V_h3r14.down c_h3w16.down)
 private def F_h3r15 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (263, 3)]
 private def I_h3r15 : List (ℕ × ℕ) := [(0, 1), (3, 1365206301402), (1365206301404, 1365206301405), (1369543087395, 1369543087396), (1369543087398, 2734749388797), (2734749388799, 2734749388800)]
 private def V_h3r15 : PLift (RootOK F_h3r15 I_h3r15 = true) := ⟨by decide +kernel⟩
 private def c_h3w17 : PLift ((go 2 F_h3r15 (pp F_h3r15) (ps F_h3r15) 265 0 I_h3r15 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n14 : Ext F_h3r15 265 0 2 :=
-  (runD V_h3r15.down c_h3w17.down (by decide) (by decide))
+  (runD V_h3r15.down c_h3w17.down)
 private def F_h3r16 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (263, 4)]
 private def I_h3r16 : List (ℕ × ℕ) := [(0, 1), (3, 359049257419272), (359049257419274, 359049257419275), (360189831984885, 360189831984886), (360189831984888, 719239089404157), (719239089404159, 719239089404160)]
 private def V_h3r16 : PLift (RootOK F_h3r16 I_h3r16 = true) := ⟨by decide +kernel⟩
 private def c_h3w18 : PLift ((go 2 F_h3r16 (pp F_h3r16) (ps F_h3r16) 265 0 I_h3r16 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n15 : Ext F_h3r16 265 0 2 :=
-  (runD V_h3r16.down c_h3w18.down (by decide) (by decide))
+  (runD V_h3r16.down c_h3w18.down)
 private def c_h3w19 : PLift ((go 3 F_h3r4 (pp F_h3r4) (ps F_h3r4) 265 269 I_h3r4 []).isSome = true) := ⟨by decide +kernel⟩
 private def F_h3r17 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (269, 1)]
 private def I_h3r17 : List (ℕ × ℕ) := [(0, 1), (3, 20183532), (20183534, 20183535), (20251665, 20251666), (20251668, 40435197), (40435199, 40435200)]
 private def V_h3r17 : PLift (RootOK F_h3r17 I_h3r17 = true) := ⟨by decide +kernel⟩
 private def c_h3w20 : PLift ((go 2 F_h3r17 (pp F_h3r17) (ps F_h3r17) 271 0 I_h3r17 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n16 : Ext F_h3r17 271 0 2 :=
-  (runD V_h3r17.down c_h3w20.down (by decide) (by decide))
+  (runD V_h3r17.down c_h3w20.down)
 private def F_h3r18 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (269, 2)]
 private def I_h3r18 : List (ℕ × ℕ) := [(0, 1), (3, 5429520672), (5429520674, 5429520675), (5447697885, 5447697886), (5447697888, 10877218557), (10877218559, 10877218560)]
 private def V_h3r18 : PLift (RootOK F_h3r18 I_h3r18 = true) := ⟨by decide +kernel⟩
 private def c_h3w21 : PLift ((go 2 F_h3r18 (pp F_h3r18) (ps F_h3r18) 271 0 I_h3r18 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n17 : Ext F_h3r18 271 0 2 :=
-  (runD V_h3r18.down c_h3w21.down (by decide) (by decide))
+  (runD V_h3r18.down c_h3w21.down)
 private def F_h3r19 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (269, 3)]
 private def I_h3r19 : List (ℕ × ℕ) := [(0, 1), (3, 1460541211332), (1460541211334, 1460541211335), (1465430731065, 1465430731066), (1465430731068, 2925971942397), (2925971942399, 2925971942400)]
 private def V_h3r19 : PLift (RootOK F_h3r19 I_h3r19 = true) := ⟨by decide +kernel⟩
 private def c_h3w22 : PLift ((go 2 F_h3r19 (pp F_h3r19) (ps F_h3r19) 271 0 I_h3r19 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n18 : Ext F_h3r19 271 0 2 :=
-  (runD V_h3r19.down c_h3w22.down (by decide) (by decide))
+  (runD V_h3r19.down c_h3w22.down)
 private def F_h3r20 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (269, 4)]
 private def I_h3r20 : List (ℕ × ℕ) := [(0, 1), (3, 392885585998872), (392885585998874, 392885585998875), (394200866656485, 394200866656486), (394200866656488, 787086452655357), (787086452655359, 787086452655360)]
 private def V_h3r20 : PLift (RootOK F_h3r20 I_h3r20 = true) := ⟨by decide +kernel⟩
 private def c_h3w23 : PLift ((go 2 F_h3r20 (pp F_h3r20) (ps F_h3r20) 271 0 I_h3r20 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n19 : Ext F_h3r20 271 0 2 :=
-  (runD V_h3r20.down c_h3w23.down (by decide) (by decide))
+  (runD V_h3r20.down c_h3w23.down)
 private def F_h3r21 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (271, 1)]
 private def I_h3r21 : List (ℕ × ℕ) := [(0, 1), (3, 20332482), (20332484, 20332485), (20402235, 20402236), (20402238, 40734717), (40734719, 40734720)]
 private def V_h3r21 : PLift (RootOK F_h3r21 I_h3r21 = true) := ⟨by decide +kernel⟩
 private def c_h3w24 : PLift ((go 2 F_h3r21 (pp F_h3r21) (ps F_h3r21) 273 0 I_h3r21 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n20 : Ext F_h3r21 273 0 2 :=
-  (runD V_h3r21.down c_h3w24.down (by decide) (by decide))
+  (runD V_h3r21.down c_h3w24.down)
 private def F_h3r22 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (271, 2)]
 private def I_h3r22 : List (ℕ × ℕ) := [(0, 1), (3, 5510253192), (5510253194, 5510253195), (5529005685, 5529005686), (5529005688, 11039258877), (11039258879, 11039258880)]
 private def V_h3r22 : PLift (RootOK F_h3r22 I_h3r22 = true) := ⟨by decide +kernel⟩
 private def c_h3w25 : PLift ((go 2 F_h3r22 (pp F_h3r22) (ps F_h3r22) 273 0 I_h3r22 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n21 : Ext F_h3r22 273 0 2 :=
-  (runD V_h3r22.down c_h3w25.down (by decide) (by decide))
+  (runD V_h3r22.down c_h3w25.down)
 private def F_h3r23 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (271, 3)]
 private def I_h3r23 : List (ℕ × ℕ) := [(0, 1), (3, 1493278765602), (1493278765604, 1493278765605), (1498360540635, 1498360540636), (1498360540638, 2991639306237), (2991639306239, 2991639306240)]
 private def V_h3r23 : PLift (RootOK F_h3r23 I_h3r23 = true) := ⟨by decide +kernel⟩
 private def c_h3w26 : PLift ((go 2 F_h3r23 (pp F_h3r23) (ps F_h3r23) 273 0 I_h3r23 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n22 : Ext F_h3r23 273 0 2 :=
-  (runD V_h3r23.down c_h3w26.down (by decide) (by decide))
+  (runD V_h3r23.down c_h3w26.down)
 private def F_h3r24 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (271, 4)]
 private def I_h3r24 : List (ℕ × ℕ) := [(0, 1), (3, 404678545628712), (404678545628714, 404678545628715), (406055706512085, 406055706512086), (406055706512088, 810734252140797), (810734252140799, 810734252140800)]
 private def V_h3r24 : PLift (RootOK F_h3r24 I_h3r24 = true) := ⟨by decide +kernel⟩
 private def c_h3w27 : PLift ((go 2 F_h3r24 (pp F_h3r24) (ps F_h3r24) 273 0 I_h3r24 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n23 : Ext F_h3r24 273 0 2 :=
-  (runD V_h3r24.down c_h3w27.down (by decide) (by decide))
+  (runD V_h3r24.down c_h3w27.down)
 private def c_h3w28 : PLift ((go 3 F_h3r4 (pp F_h3r4) (ps F_h3r4) 273 277 I_h3r4 []).isSome = true) := ⟨by decide +kernel⟩
 private def F_h3r25 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (277, 1)]
 private def I_h3r25 : List (ℕ × ℕ) := [(0, 1), (3, 20779332), (20779334, 20779335), (20853945, 20853946), (20853948, 41633277), (41633279, 41633280)]
 private def V_h3r25 : PLift (RootOK F_h3r25 I_h3r25 = true) := ⟨by decide +kernel⟩
 private def c_h3w29 : PLift ((go 2 F_h3r25 (pp F_h3r25) (ps F_h3r25) 279 0 I_h3r25 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n24 : Ext F_h3r25 279 0 2 :=
-  (runD V_h3r25.down c_h3w29.down (by decide) (by decide))
+  (runD V_h3r25.down c_h3w29.down)
 private def F_h3r26 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (277, 2)]
 private def I_h3r26 : List (ℕ × ℕ) := [(0, 1), (3, 5756025552), (5756025554, 5756025555), (5776542765, 5776542766), (5776542768, 11532568317), (11532568319, 11532568320)]
 private def V_h3r26 : PLift (RootOK F_h3r26 I_h3r26 = true) := ⟨by decide +kernel⟩
 private def c_h3w30 : PLift ((go 2 F_h3r26 (pp F_h3r26) (ps F_h3r26) 279 0 I_h3r26 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n25 : Ext F_h3r26 279 0 2 :=
-  (runD V_h3r26.down c_h3w30.down (by decide) (by decide))
+  (runD V_h3r26.down c_h3w30.down)
 private def F_h3r27 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (277, 3)]
 private def I_h3r27 : List (ℕ × ℕ) := [(0, 1), (3, 1594419228492), (1594419228494, 1594419228495), (1600102345905, 1600102345906), (1600102345908, 3194521574397), (3194521574399, 3194521574400)]
 private def V_h3r27 : PLift (RootOK F_h3r27 I_h3r27 = true) := ⟨by decide +kernel⟩
 private def c_h3w31 : PLift ((go 2 F_h3r27 (pp F_h3r27) (ps F_h3r27) 279 0 I_h3r27 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n26 : Ext F_h3r27 279 0 2 :=
-  (runD V_h3r27.down c_h3w31.down (by decide) (by decide))
+  (runD V_h3r27.down c_h3w31.down)
 private def F_h3r28 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (277, 4)]
 private def I_h3r28 : List (ℕ × ℕ) := [(0, 1), (3, 441654126442872), (441654126442874, 441654126442875), (443228349815685, 443228349815686), (443228349815688, 884882476258557), (884882476258559, 884882476258560)]
 private def V_h3r28 : PLift (RootOK F_h3r28 I_h3r28 = true) := ⟨by decide +kernel⟩
 private def c_h3w32 : PLift ((go 2 F_h3r28 (pp F_h3r28) (ps F_h3r28) 279 0 I_h3r28 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n27 : Ext F_h3r28 279 0 2 :=
-  (runD V_h3r28.down c_h3w32.down (by decide) (by decide))
+  (runD V_h3r28.down c_h3w32.down)
 private def c_h3w33 : PLift ((go 3 F_h3r4 (pp F_h3r4) (ps F_h3r4) 279 281 I_h3r4 []).isSome = true) := ⟨by decide +kernel⟩
 private def F_h3r29 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (281, 1)]
 private def I_h3r29 : List (ℕ × ℕ) := [(0, 1), (3, 21077232), (21077234, 21077235), (21155085, 21155086), (21155088, 42232317), (42232319, 42232320)]
 private def V_h3r29 : PLift (RootOK F_h3r29 I_h3r29 = true) := ⟨by decide +kernel⟩
 private def c_h3w34 : PLift ((go 2 F_h3r29 (pp F_h3r29) (ps F_h3r29) 283 0 I_h3r29 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n28 : Ext F_h3r29 283 0 2 :=
-  (runD V_h3r29.down c_h3w34.down (by decide) (by decide))
+  (runD V_h3r29.down c_h3w34.down)
 private def F_h3r30 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (281, 2)]
 private def I_h3r30 : List (ℕ × ℕ) := [(0, 1), (3, 5922852792), (5922852794, 5922852795), (5944578885, 5944578886), (5944578888, 11867431677), (11867431679, 11867431680)]
 private def V_h3r30 : PLift (RootOK F_h3r30 I_h3r30 = true) := ⟨by decide +kernel⟩
 private def c_h3w35 : PLift ((go 2 F_h3r30 (pp F_h3r30) (ps F_h3r30) 283 0 I_h3r30 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n29 : Ext F_h3r30 283 0 2 :=
-  (runD V_h3r30.down c_h3w35.down (by decide) (by decide))
+  (runD V_h3r30.down c_h3w35.down)
 private def F_h3r31 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (281, 3)]
 private def I_h3r31 : List (ℕ × ℕ) := [(0, 1), (3, 1664321785152), (1664321785154, 1664321785155), (1670426666685, 1670426666686), (1670426666688, 3334748451837), (3334748451839, 3334748451840)]
 private def V_h3r31 : PLift (RootOK F_h3r31 I_h3r31 = true) := ⟨by decide +kernel⟩
 private def c_h3w36 : PLift ((go 2 F_h3r31 (pp F_h3r31) (ps F_h3r31) 283 0 I_h3r31 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n30 : Ext F_h3r31 283 0 2 :=
-  (runD V_h3r31.down c_h3w36.down (by decide) (by decide))
+  (runD V_h3r31.down c_h3w36.down)
 private def F_h3r32 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (281, 4)]
 private def I_h3r32 : List (ℕ × ℕ) := [(0, 1), (3, 467674421778312), (467674421778314, 467674421778315), (469389893338485, 469389893338486), (469389893338488, 937064315116797), (937064315116799, 937064315116800)]
 private def V_h3r32 : PLift (RootOK F_h3r32 I_h3r32 = true) := ⟨by decide +kernel⟩
 private def c_h3w37 : PLift ((go 2 F_h3r32 (pp F_h3r32) (ps F_h3r32) 283 0 I_h3r32 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n31 : Ext F_h3r32 283 0 2 :=
-  (runD V_h3r32.down c_h3w37.down (by decide) (by decide))
+  (runD V_h3r32.down c_h3w37.down)
 private def F_h3r33 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (283, 1)]
 private def I_h3r33 : List (ℕ × ℕ) := [(0, 1), (3, 21226182), (21226184, 21226185), (21305655, 21305656), (21305658, 42531837), (42531839, 42531840)]
 private def V_h3r33 : PLift (RootOK F_h3r33 I_h3r33 = true) := ⟨by decide +kernel⟩
 private def c_h3w38 : PLift ((go 2 F_h3r33 (pp F_h3r33) (ps F_h3r33) 285 0 I_h3r33 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n32 : Ext F_h3r33 285 0 2 :=
-  (runD V_h3r33.down c_h3w38.down (by decide) (by decide))
+  (runD V_h3r33.down c_h3w38.down)
 private def F_h3r34 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (283, 2)]
 private def I_h3r34 : List (ℕ × ℕ) := [(0, 1), (3, 6007160112), (6007160114, 6007160115), (6029500365, 6029500366), (6029500368, 12036660477), (12036660479, 12036660480)]
 private def V_h3r34 : PLift (RootOK F_h3r34 I_h3r34 = true) := ⟨by decide +kernel⟩
 private def c_h3w39 : PLift ((go 2 F_h3r34 (pp F_h3r34) (ps F_h3r34) 285 0 I_h3r34 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n33 : Ext F_h3r34 285 0 2 :=
-  (runD V_h3r34.down c_h3w39.down (by decide) (by decide))
+  (runD V_h3r34.down c_h3w39.down)
 private def F_h3r35 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (283, 3)]
 private def I_h3r35 : List (ℕ × ℕ) := [(0, 1), (3, 1700026462302), (1700026462304, 1700026462305), (1706348603295, 1706348603296), (1706348603298, 3406375065597), (3406375065599, 3406375065600)]
 private def V_h3r35 : PLift (RootOK F_h3r35 I_h3r35 = true) := ⟨by decide +kernel⟩
 private def c_h3w40 : PLift ((go 2 F_h3r35 (pp F_h3r35) (ps F_h3r35) 285 0 I_h3r35 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n34 : Ext F_h3r35 285 0 2 :=
-  (runD V_h3r35.down c_h3w40.down (by decide) (by decide))
+  (runD V_h3r35.down c_h3w40.down)
 private def F_h3r36 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (283, 4)]
 private def I_h3r36 : List (ℕ × ℕ) := [(0, 1), (3, 481107488982072), (481107488982074, 481107488982075), (482896654732485, 482896654732486), (482896654732488, 964004143714557), (964004143714559, 964004143714560)]
 private def V_h3r36 : PLift (RootOK F_h3r36 I_h3r36 = true) := ⟨by decide +kernel⟩
 private def c_h3w41 : PLift ((go 2 F_h3r36 (pp F_h3r36) (ps F_h3r36) 285 0 I_h3r36 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n35 : Ext F_h3r36 285 0 2 :=
-  (runD V_h3r36.down c_h3w41.down (by decide) (by decide))
+  (runD V_h3r36.down c_h3w41.down)
 private def c_h3w42 : PLift ((go 3 F_h3r4 (pp F_h3r4) (ps F_h3r4) 285 293 I_h3r4 []).isSome = true) := ⟨by decide +kernel⟩
 private def F_h3r37 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (293, 1)]
 private def I_h3r37 : List (ℕ × ℕ) := [(0, 1), (3, 21970932), (21970934, 21970935), (22058505, 22058506), (22058508, 44029437), (44029439, 44029440)]
 private def V_h3r37 : PLift (RootOK F_h3r37 I_h3r37 = true) := ⟨by decide +kernel⟩
 private def c_h3w43 : PLift ((go 2 F_h3r37 (pp F_h3r37) (ps F_h3r37) 295 0 I_h3r37 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n36 : Ext F_h3r37 295 0 2 :=
-  (runD V_h3r37.down c_h3w43.down (by decide) (by decide))
+  (runD V_h3r37.down c_h3w43.down)
 private def F_h3r38 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (293, 2)]
 private def I_h3r38 : List (ℕ × ℕ) := [(0, 1), (3, 6437633712), (6437633714, 6437633715), (6463141965, 6463141966), (6463141968, 12900775677), (12900775679, 12900775680)]
 private def V_h3r38 : PLift (RootOK F_h3r38 I_h3r38 = true) := ⟨by decide +kernel⟩
 private def c_h3w44 : PLift ((go 2 F_h3r38 (pp F_h3r38) (ps F_h3r38) 295 0 I_h3r38 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n37 : Ext F_h3r38 295 0 2 :=
-  (runD V_h3r38.down c_h3w44.down (by decide) (by decide))
+  (runD V_h3r38.down c_h3w44.down)
 private def F_h3r39 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (293, 3)]
 private def I_h3r39 : List (ℕ × ℕ) := [(0, 1), (3, 1886226828252), (1886226828254, 1886226828255), (1893700595745, 1893700595746), (1893700595748, 3779927423997), (3779927423999, 3779927424000)]
 private def V_h3r39 : PLift (RootOK F_h3r39 I_h3r39 = true) := ⟨by decide +kernel⟩
 private def c_h3w45 : PLift ((go 2 F_h3r39 (pp F_h3r39) (ps F_h3r39) 295 0 I_h3r39 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n38 : Ext F_h3r39 295 0 2 :=
-  (runD V_h3r39.down c_h3w45.down (by decide) (by decide))
+  (runD V_h3r39.down c_h3w45.down)
 private def F_h3r40 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (293, 4)]
 private def I_h3r40 : List (ℕ × ℕ) := [(0, 1), (3, 552664460828472), (552664460828474, 552664460828475), (554854274553285, 554854274553286), (554854274553288, 1107518735381757), (1107518735381759, 1107518735381760)]
 private def V_h3r40 : PLift (RootOK F_h3r40 I_h3r40 = true) := ⟨by decide +kernel⟩
 private def c_h3w46 : PLift ((go 2 F_h3r40 (pp F_h3r40) (ps F_h3r40) 295 0 I_h3r40 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n39 : Ext F_h3r40 295 0 2 :=
-  (runD V_h3r40.down c_h3w46.down (by decide) (by decide))
+  (runD V_h3r40.down c_h3w46.down)
 private def c_h3w47 : PLift ((go 3 F_h3r4 (pp F_h3r4) (ps F_h3r4) 295 307 I_h3r4 []).isSome = true) := ⟨by decide +kernel⟩
 private def F_h3r41 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (307, 1)]
 private def I_h3r41 : List (ℕ × ℕ) := [(0, 1), (3, 23013582), (23013584, 23013585), (23112495, 23112496), (23112498, 46126077), (46126079, 46126080)]
 private def V_h3r41 : PLift (RootOK F_h3r41 I_h3r41 = true) := ⟨by decide +kernel⟩
 private def c_h3w48 : PLift ((go 2 F_h3r41 (pp F_h3r41) (ps F_h3r41) 309 0 I_h3r41 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n40 : Ext F_h3r41 309 0 2 :=
-  (runD V_h3r41.down c_h3w48.down (by decide) (by decide))
+  (runD V_h3r41.down c_h3w48.down)
 private def F_h3r42 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (307, 2)]
 private def I_h3r42 : List (ℕ × ℕ) := [(0, 1), (3, 7065320352), (7065320354, 7065320355), (7095535965, 7095535966), (7095535968, 14160856317), (14160856319, 14160856320)]
 private def V_h3r42 : PLift (RootOK F_h3r42 I_h3r42 = true) := ⟨by decide +kernel⟩
 private def c_h3w49 : PLift ((go 2 F_h3r42 (pp F_h3r42) (ps F_h3r42) 309 0 I_h3r42 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n41 : Ext F_h3r42 309 0 2 :=
-  (runD V_h3r42.down c_h3w49.down (by decide) (by decide))
+  (runD V_h3r42.down c_h3w49.down)
 private def F_h3r43 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (307, 3)]
 private def I_h3r43 : List (ℕ × ℕ) := [(0, 1), (3, 2169053498742), (2169053498744, 2169053498745), (2178329541255, 2178329541256), (2178329541258, 4347383039997), (4347383039999, 4347383040000)]
 private def V_h3r43 : PLift (RootOK F_h3r43 I_h3r43 = true) := ⟨by decide +kernel⟩
 private def c_h3w50 : PLift ((go 2 F_h3r43 (pp F_h3r43) (ps F_h3r43) 309 0 I_h3r43 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n42 : Ext F_h3r43 309 0 2 :=
-  (runD V_h3r43.down c_h3w50.down (by decide) (by decide))
+  (runD V_h3r43.down c_h3w50.down)
 private def F_h3r44 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (307, 4)]
 private def I_h3r44 : List (ℕ × ℕ) := [(0, 1), (3, 665899424264472), (665899424264474, 665899424264475), (668747169165285, 668747169165286), (668747169165288, 1334646593429757), (1334646593429759, 1334646593429760)]
 private def V_h3r44 : PLift (RootOK F_h3r44 I_h3r44 = true) := ⟨by decide +kernel⟩
 private def c_h3w51 : PLift ((go 2 F_h3r44 (pp F_h3r44) (ps F_h3r44) 309 0 I_h3r44 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n43 : Ext F_h3r44 309 0 2 :=
-  (runD V_h3r44.down c_h3w51.down (by decide) (by decide))
+  (runD V_h3r44.down c_h3w51.down)
 private def c_h3w52 : PLift ((go 3 F_h3r4 (pp F_h3r4) (ps F_h3r4) 309 311 I_h3r4 []).isSome = true) := ⟨by decide +kernel⟩
 private def F_h3r45 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (311, 1)]
 private def I_h3r45 : List (ℕ × ℕ) := [(0, 1), (3, 23311482), (23311484, 23311485), (23413635, 23413636), (23413638, 46725117), (46725119, 46725120)]
 private def V_h3r45 : PLift (RootOK F_h3r45 I_h3r45 = true) := ⟨by decide +kernel⟩
 private def c_h3w53 : PLift ((go 2 F_h3r45 (pp F_h3r45) (ps F_h3r45) 313 0 I_h3r45 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n44 : Ext F_h3r45 313 0 2 :=
-  (runD V_h3r45.down c_h3w53.down (by decide) (by decide))
+  (runD V_h3r45.down c_h3w53.down)
 private def F_h3r46 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (311, 2)]
 private def I_h3r46 : List (ℕ × ℕ) := [(0, 1), (3, 7250021592), (7250021594, 7250021595), (7281640485, 7281640486), (7281640488, 14531662077), (14531662079, 14531662080)]
 private def V_h3r46 : PLift (RootOK F_h3r46 I_h3r46 = true) := ⟨by decide +kernel⟩
 private def c_h3w54 : PLift ((go 2 F_h3r46 (pp F_h3r46) (ps F_h3r46) 313 0 I_h3r46 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n45 : Ext F_h3r46 313 0 2 :=
-  (runD V_h3r46.down c_h3w54.down (by decide) (by decide))
+  (runD V_h3r46.down c_h3w54.down)
 private def F_h3r47 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (311, 3)]
 private def I_h3r47 : List (ℕ × ℕ) := [(0, 1), (3, 2254756865802), (2254756865804, 2254756865805), (2264590190835, 2264590190836), (2264590190838, 4519347056637), (4519347056639, 4519347056640)]
 private def V_h3r47 : PLift (RootOK F_h3r47 I_h3r47 = true) := ⟨by decide +kernel⟩
 private def c_h3w55 : PLift ((go 2 F_h3r47 (pp F_h3r47) (ps F_h3r47) 313 0 I_h3r47 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n46 : Ext F_h3r47 313 0 2 :=
-  (runD V_h3r47.down c_h3w55.down (by decide) (by decide))
+  (runD V_h3r47.down c_h3w55.down)
 private def F_h3r48 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (311, 4)]
 private def I_h3r48 : List (ℕ × ℕ) := [(0, 1), (3, 701229385415112), (701229385415114, 701229385415115), (704287549349685, 704287549349686), (704287549349688, 1405516934764797), (1405516934764799, 1405516934764800)]
 private def V_h3r48 : PLift (RootOK F_h3r48 I_h3r48 = true) := ⟨by decide +kernel⟩
 private def c_h3w56 : PLift ((go 2 F_h3r48 (pp F_h3r48) (ps F_h3r48) 313 0 I_h3r48 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n47 : Ext F_h3r48 313 0 2 :=
-  (runD V_h3r48.down c_h3w56.down (by decide) (by decide))
+  (runD V_h3r48.down c_h3w56.down)
 private def F_h3r49 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (313, 1)]
 private def I_h3r49 : List (ℕ × ℕ) := [(0, 1), (3, 23460432), (23460434, 23460435), (23564205, 23564206), (23564208, 47024637), (47024639, 47024640)]
 private def V_h3r49 : PLift (RootOK F_h3r49 I_h3r49 = true) := ⟨by decide +kernel⟩
 private def c_h3w57 : PLift ((go 2 F_h3r49 (pp F_h3r49) (ps F_h3r49) 315 0 I_h3r49 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n48 : Ext F_h3r49 315 0 2 :=
-  (runD V_h3r49.down c_h3w57.down (by decide) (by decide))
+  (runD V_h3r49.down c_h3w57.down)
 private def F_h3r50 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (313, 2)]
 private def I_h3r50 : List (ℕ × ℕ) := [(0, 1), (3, 7343265912), (7343265914, 7343265915), (7375596165, 7375596166), (7375596168, 14718862077), (14718862079, 14718862080)]
 private def V_h3r50 : PLift (RootOK F_h3r50 I_h3r50 = true) := ⟨by decide +kernel⟩
 private def c_h3w58 : PLift ((go 2 F_h3r50 (pp F_h3r50) (ps F_h3r50) 315 0 I_h3r50 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n49 : Ext F_h3r50 315 0 2 :=
-  (runD V_h3r50.down c_h3w58.down (by decide) (by decide))
+  (runD V_h3r50.down c_h3w58.down)
 private def F_h3r51 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (313, 3)]
 private def I_h3r51 : List (ℕ × ℕ) := [(0, 1), (3, 2298442381152), (2298442381154, 2298442381155), (2308561599645, 2308561599646), (2308561599648, 4607003980797), (4607003980799, 4607003980800)]
 private def V_h3r51 : PLift (RootOK F_h3r51 I_h3r51 = true) := ⟨by decide +kernel⟩
 private def c_h3w59 : PLift ((go 2 F_h3r51 (pp F_h3r51) (ps F_h3r51) 315 0 I_h3r51 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n50 : Ext F_h3r51 315 0 2 :=
-  (runD V_h3r51.down c_h3w59.down (by decide) (by decide))
+  (runD V_h3r51.down c_h3w59.down)
 private def F_h3r52 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (313, 4)]
 private def I_h3r52 : List (ℕ × ℕ) := [(0, 1), (3, 719412465451272), (719412465451274, 719412465451275), (722579780688885, 722579780688886), (722579780688888, 1441992246140157), (1441992246140159, 1441992246140160)]
 private def V_h3r52 : PLift (RootOK F_h3r52 I_h3r52 = true) := ⟨by decide +kernel⟩
 private def c_h3w60 : PLift ((go 2 F_h3r52 (pp F_h3r52) (ps F_h3r52) 315 0 I_h3r52 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n51 : Ext F_h3r52 315 0 2 :=
-  (runD V_h3r52.down c_h3w60.down (by decide) (by decide))
+  (runD V_h3r52.down c_h3w60.down)
 private def c_h3w61 : PLift ((go 3 F_h3r4 (pp F_h3r4) (ps F_h3r4) 315 317 I_h3r4 []).isSome = true) := ⟨by decide +kernel⟩
 private def F_h3r53 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (317, 1)]
 private def I_h3r53 : List (ℕ × ℕ) := [(0, 1), (3, 23758332), (23758334, 23758335), (23865345, 23865346), (23865348, 47623677), (47623679, 47623680)]
 private def V_h3r53 : PLift (RootOK F_h3r53 I_h3r53 = true) := ⟨by decide +kernel⟩
 private def c_h3w62 : PLift ((go 2 F_h3r53 (pp F_h3r53) (ps F_h3r53) 319 0 I_h3r53 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n52 : Ext F_h3r53 319 0 2 :=
-  (runD V_h3r53.down c_h3w62.down (by decide) (by decide))
+  (runD V_h3r53.down c_h3w62.down)
 private def F_h3r54 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (317, 2)]
 private def I_h3r54 : List (ℕ × ℕ) := [(0, 1), (3, 7531541952), (7531541954, 7531541955), (7565314365, 7565314366), (7565314368, 15096856317), (15096856319, 15096856320)]
 private def V_h3r54 : PLift (RootOK F_h3r54 I_h3r54 = true) := ⟨by decide +kernel⟩
 private def c_h3w63 : PLift ((go 2 F_h3r54 (pp F_h3r54) (ps F_h3r54) 319 0 I_h3r54 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n53 : Ext F_h3r54 319 0 2 :=
-  (runD V_h3r54.down c_h3w63.down (by decide) (by decide))
+  (runD V_h3r54.down c_h3w63.down)
 private def F_h3r55 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (317, 3)]
 private def I_h3r55 : List (ℕ × ℕ) := [(0, 1), (3, 2387498949492), (2387498949494, 2387498949495), (2398204653705, 2398204653706), (2398204653708, 4785703603197), (4785703603199, 4785703603200)]
 private def V_h3r55 : PLift (RootOK F_h3r55 I_h3r55 = true) := ⟨by decide +kernel⟩
 private def c_h3w64 : PLift ((go 2 F_h3r55 (pp F_h3r55) (ps F_h3r55) 319 0 I_h3r55 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n54 : Ext F_h3r55 319 0 2 :=
-  (runD V_h3r55.down c_h3w64.down (by decide) (by decide))
+  (runD V_h3r55.down c_h3w64.down)
 private def F_h3r56 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (317, 4)]
 private def I_h3r56 : List (ℕ × ℕ) := [(0, 1), (3, 756837167139672), (756837167139674, 756837167139675), (760230875224485, 760230875224486), (760230875224488, 1517068042364157), (1517068042364159, 1517068042364160)]
 private def V_h3r56 : PLift (RootOK F_h3r56 I_h3r56 = true) := ⟨by decide +kernel⟩
 private def c_h3w65 : PLift ((go 2 F_h3r56 (pp F_h3r56) (ps F_h3r56) 319 0 I_h3r56 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n55 : Ext F_h3r56 319 0 2 :=
-  (runD V_h3r56.down c_h3w65.down (by decide) (by decide))
+  (runD V_h3r56.down c_h3w65.down)
 private def c_h3w66 : PLift ((go 3 F_h3r4 (pp F_h3r4) (ps F_h3r4) 319 331 I_h3r4 []).isSome = true) := ⟨by decide +kernel⟩
 private def F_h3r57 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (331, 1)]
 private def I_h3r57 : List (ℕ × ℕ) := [(0, 1), (3, 24800982), (24800984, 24800985), (24919335, 24919336), (24919338, 49720317), (49720319, 49720320)]
 private def V_h3r57 : PLift (RootOK F_h3r57 I_h3r57 = true) := ⟨by decide +kernel⟩
 private def c_h3w67 : PLift ((go 2 F_h3r57 (pp F_h3r57) (ps F_h3r57) 333 0 I_h3r57 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n56 : Ext F_h3r57 333 0 2 :=
-  (runD V_h3r57.down c_h3w67.down (by decide) (by decide))
+  (runD V_h3r57.down c_h3w67.down)
 private def F_h3r58 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (331, 2)]
 private def I_h3r58 : List (ℕ × ℕ) := [(0, 1), (3, 8209275792), (8209275794, 8209275795), (8248299885, 8248299886), (8248299888, 16457575677), (16457575679, 16457575680)]
 private def V_h3r58 : PLift (RootOK F_h3r58 I_h3r58 = true) := ⟨by decide +kernel⟩
 private def c_h3w68 : PLift ((go 2 F_h3r58 (pp F_h3r58) (ps F_h3r58) 333 0 I_h3r58 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n57 : Ext F_h3r58 333 0 2 :=
-  (runD V_h3r58.down c_h3w68.down (by decide) (by decide))
+  (runD V_h3r58.down c_h3w68.down)
 private def F_h3r59 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (331, 3)]
 private def I_h3r59 : List (ℕ × ℕ) := [(0, 1), (3, 2717270437902), (2717270437904, 2717270437905), (2730187261935, 2730187261936), (2730187261938, 5447457699837), (5447457699839, 5447457699840)]
 private def V_h3r59 : PLift (RootOK F_h3r59 I_h3r59 = true) := ⟨by decide +kernel⟩
 private def c_h3w69 : PLift ((go 2 F_h3r59 (pp F_h3r59) (ps F_h3r59) 333 0 I_h3r59 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n58 : Ext F_h3r59 333 0 2 :=
-  (runD V_h3r59.down c_h3w69.down (by decide) (by decide))
+  (runD V_h3r59.down c_h3w69.down)
 private def F_h3r60 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (331, 4)]
 private def I_h3r60 : List (ℕ × ℕ) := [(0, 1), (3, 899416515096312), (899416515096314, 899416515096315), (903691983700485, 903691983700486), (903691983700488, 1803108498796797), (1803108498796799, 1803108498796800)]
 private def V_h3r60 : PLift (RootOK F_h3r60 I_h3r60 = true) := ⟨by decide +kernel⟩
 private def c_h3w70 : PLift ((go 2 F_h3r60 (pp F_h3r60) (ps F_h3r60) 333 0 I_h3r60 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n59 : Ext F_h3r60 333 0 2 :=
-  (runD V_h3r60.down c_h3w70.down (by decide) (by decide))
+  (runD V_h3r60.down c_h3w70.down)
 private def c_h3w71 : PLift ((go 3 F_h3r4 (pp F_h3r4) (ps F_h3r4) 333 337 I_h3r4 []).isSome = true) := ⟨by decide +kernel⟩
 private def F_h3r61 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (337, 1)]
 private def I_h3r61 : List (ℕ × ℕ) := [(0, 1), (3, 25247832), (25247834, 25247835), (25371045, 25371046), (25371048, 50618877), (50618879, 50618880)]
 private def V_h3r61 : PLift (RootOK F_h3r61 I_h3r61 = true) := ⟨by decide +kernel⟩
 private def c_h3w72 : PLift ((go 2 F_h3r61 (pp F_h3r61) (ps F_h3r61) 339 0 I_h3r61 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n60 : Ext F_h3r61 339 0 2 :=
-  (runD V_h3r61.down c_h3w72.down (by decide) (by decide))
+  (runD V_h3r61.down c_h3w72.down)
 private def F_h3r62 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (337, 2)]
 private def I_h3r62 : List (ℕ × ℕ) := [(0, 1), (3, 8508670152), (8508670154, 8508670155), (8550042165, 8550042166), (8550042168, 17058712317), (17058712319, 17058712320)]
 private def V_h3r62 : PLift (RootOK F_h3r62 I_h3r62 = true) := ⟨by decide +kernel⟩
 private def c_h3w73 : PLift ((go 2 F_h3r62 (pp F_h3r62) (ps F_h3r62) 339 0 I_h3r62 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n61 : Ext F_h3r62 339 0 2 :=
-  (runD V_h3r62.down c_h3w73.down (by decide) (by decide))
+  (runD V_h3r62.down c_h3w73.down)
 private def F_h3r63 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (337, 3)]
 private def I_h3r63 : List (ℕ × ℕ) := [(0, 1), (3, 2867421991992), (2867421991994, 2867421991995), (2881364209605, 2881364209606), (2881364209608, 5748786201597), (5748786201599, 5748786201600)]
 private def V_h3r63 : PLift (RootOK F_h3r63 I_h3r63 = true) := ⟨by decide +kernel⟩
 private def c_h3w74 : PLift ((go 2 F_h3r63 (pp F_h3r63) (ps F_h3r63) 339 0 I_h3r63 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n62 : Ext F_h3r63 339 0 2 :=
-  (runD V_h3r63.down c_h3w74.down (by decide) (by decide))
+  (runD V_h3r63.down c_h3w74.down)
 private def F_h3r64 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (337, 4)]
 private def I_h3r64 : List (ℕ × ℕ) := [(0, 1), (3, 966321211452072), (966321211452074, 966321211452075), (971019738636885, 971019738636886), (971019738636888, 1937340950088957), (1937340950088959, 1937340950088960)]
 private def V_h3r64 : PLift (RootOK F_h3r64 I_h3r64 = true) := ⟨by decide +kernel⟩
 private def c_h3w75 : PLift ((go 2 F_h3r64 (pp F_h3r64) (ps F_h3r64) 339 0 I_h3r64 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n63 : Ext F_h3r64 339 0 2 :=
-  (runD V_h3r64.down c_h3w75.down (by decide) (by decide))
+  (runD V_h3r64.down c_h3w75.down)
 private def c_h3w76 : PLift ((go 3 F_h3r4 (pp F_h3r4) (ps F_h3r4) 339 347 I_h3r4 []).isSome = true) := ⟨by decide +kernel⟩
 private def F_h3r65 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (347, 1)]
 private def I_h3r65 : List (ℕ × ℕ) := [(0, 1), (3, 25992582), (25992584, 25992585), (26123895, 26123896), (26123898, 52116477), (52116479, 52116480)]
 private def V_h3r65 : PLift (RootOK F_h3r65 I_h3r65 = true) := ⟨by decide +kernel⟩
 private def c_h3w77 : PLift ((go 2 F_h3r65 (pp F_h3r65) (ps F_h3r65) 349 0 I_h3r65 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n64 : Ext F_h3r65 349 0 2 :=
-  (runD V_h3r65.down c_h3w77.down (by decide) (by decide))
+  (runD V_h3r65.down c_h3w77.down)
 private def F_h3r66 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (347, 2)]
 private def I_h3r66 : List (ℕ × ℕ) := [(0, 1), (3, 9019576752), (9019576754, 9019576755), (9064991565, 9064991566), (9064991568, 18084568317), (18084568319, 18084568320)]
 private def V_h3r66 : PLift (RootOK F_h3r66 I_h3r66 = true) := ⟨by decide +kernel⟩
 private def c_h3w78 : PLift ((go 2 F_h3r66 (pp F_h3r66) (ps F_h3r66) 349 0 I_h3r66 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n65 : Ext F_h3r66 349 0 2 :=
-  (runD V_h3r66.down c_h3w78.down (by decide) (by decide))
+  (runD V_h3r66.down c_h3w78.down)
 private def F_h3r67 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (347, 3)]
 private def I_h3r67 : List (ℕ × ℕ) := [(0, 1), (3, 3129793283742), (3129793283744, 3129793283745), (3145552073055, 3145552073056), (3145552073058, 6275345356797), (6275345356799, 6275345356800)]
 private def V_h3r67 : PLift (RootOK F_h3r67 I_h3r67 = true) := ⟨by decide +kernel⟩
 private def c_h3w79 : PLift ((go 2 F_h3r67 (pp F_h3r67) (ps F_h3r67) 349 0 I_h3r67 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n66 : Ext F_h3r67 349 0 2 :=
-  (runD V_h3r67.down c_h3w79.down (by decide) (by decide))
+  (runD V_h3r67.down c_h3w79.down)
 private def F_h3r68 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (347, 4)]
 private def I_h3r68 : List (ℕ × ℕ) := [(0, 1), (3, 1086038269609272), (1086038269609274, 1086038269609275), (1091506569350085, 1091506569350086), (1091506569350088, 2177544838959357), (2177544838959359, 2177544838959360)]
 private def V_h3r68 : PLift (RootOK F_h3r68 I_h3r68 = true) := ⟨by decide +kernel⟩
 private def c_h3w80 : PLift ((go 2 F_h3r68 (pp F_h3r68) (ps F_h3r68) 349 0 I_h3r68 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n67 : Ext F_h3r68 349 0 2 :=
-  (runD V_h3r68.down c_h3w80.down (by decide) (by decide))
+  (runD V_h3r68.down c_h3w80.down)
 private def F_h3r69 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (349, 1)]
 private def I_h3r69 : List (ℕ × ℕ) := [(0, 1), (3, 26141532), (26141534, 26141535), (26274465, 26274466), (26274468, 52415997), (52415999, 52416000)]
 private def V_h3r69 : PLift (RootOK F_h3r69 I_h3r69 = true) := ⟨by decide +kernel⟩
 private def c_h3w81 : PLift ((go 2 F_h3r69 (pp F_h3r69) (ps F_h3r69) 351 0 I_h3r69 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n68 : Ext F_h3r69 351 0 2 :=
-  (runD V_h3r69.down c_h3w81.down (by decide) (by decide))
+  (runD V_h3r69.down c_h3w81.down)
 private def F_h3r70 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (349, 2)]
 private def I_h3r70 : List (ℕ × ℕ) := [(0, 1), (3, 9123545472), (9123545474, 9123545475), (9169788285, 9169788286), (9169788288, 18293333757), (18293333759, 18293333760)]
 private def V_h3r70 : PLift (RootOK F_h3r70 I_h3r70 = true) := ⟨by decide +kernel⟩
 private def c_h3w82 : PLift ((go 2 F_h3r70 (pp F_h3r70) (ps F_h3r70) 351 0 I_h3r70 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n69 : Ext F_h3r70 351 0 2 :=
-  (runD V_h3r70.down c_h3w82.down (by decide) (by decide))
+  (runD V_h3r70.down c_h3w82.down)
 private def F_h3r71 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (349, 3)]
 private def I_h3r71 : List (ℕ × ℕ) := [(0, 1), (3, 3184117520532), (3184117520534, 3184117520535), (3200256111465, 3200256111466), (3200256111468, 6384373631997), (6384373631999, 6384373632000)]
 private def V_h3r71 : PLift (RootOK F_h3r71 I_h3r71 = true) := ⟨by decide +kernel⟩
 private def c_h3w83 : PLift ((go 2 F_h3r71 (pp F_h3r71) (ps F_h3r71) 351 0 I_h3r71 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n70 : Ext F_h3r71 351 0 2 :=
-  (runD V_h3r71.down c_h3w83.down (by decide) (by decide))
+  (runD V_h3r71.down c_h3w83.down)
 private def F_h3r72 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (349, 4)]
 private def I_h3r72 : List (ℕ × ℕ) := [(0, 1), (3, 1111257014816472), (1111257014816474, 1111257014816475), (1116889382901285, 1116889382901286), (1116889382901288, 2228146397717757), (2228146397717759, 2228146397717760)]
 private def V_h3r72 : PLift (RootOK F_h3r72 I_h3r72 = true) := ⟨by decide +kernel⟩
 private def c_h3w84 : PLift ((go 2 F_h3r72 (pp F_h3r72) (ps F_h3r72) 351 0 I_h3r72 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n71 : Ext F_h3r72 351 0 2 :=
-  (runD V_h3r72.down c_h3w84.down (by decide) (by decide))
+  (runD V_h3r72.down c_h3w84.down)
 private def c_h3w85 : PLift ((go 3 F_h3r4 (pp F_h3r4) (ps F_h3r4) 351 353 I_h3r4 []).isSome = true) := ⟨by decide +kernel⟩
 private def F_h3r73 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (353, 1)]
 private def I_h3r73 : List (ℕ × ℕ) := [(0, 1), (3, 26439432), (26439434, 26439435), (26575605, 26575606), (26575608, 53015037), (53015039, 53015040)]
 private def V_h3r73 : PLift (RootOK F_h3r73 I_h3r73 = true) := ⟨by decide +kernel⟩
 private def c_h3w86 : PLift ((go 2 F_h3r73 (pp F_h3r73) (ps F_h3r73) 355 0 I_h3r73 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n72 : Ext F_h3r73 355 0 2 :=
-  (runD V_h3r73.down c_h3w86.down (by decide) (by decide))
+  (runD V_h3r73.down c_h3w86.down)
 private def F_h3r74 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (353, 2)]
 private def I_h3r74 : List (ℕ × ℕ) := [(0, 1), (3, 9333270312), (9333270314, 9333270315), (9381188565, 9381188566), (9381188568, 18714458877), (18714458879, 18714458880)]
 private def V_h3r74 : PLift (RootOK F_h3r74 I_h3r74 = true) := ⟨by decide +kernel⟩
 private def c_h3w87 : PLift ((go 2 F_h3r74 (pp F_h3r74) (ps F_h3r74) 355 0 I_h3r74 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n73 : Ext F_h3r74 355 0 2 :=
-  (runD V_h3r74.down c_h3w87.down (by decide) (by decide))
+  (runD V_h3r74.down c_h3w87.down)
 private def F_h3r75 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (353, 3)]
 private def I_h3r75 : List (ℕ × ℕ) := [(0, 1), (3, 3294644570952), (3294644570954, 3294644570955), (3311559563445, 3311559563446), (3311559563448, 6606204134397), (6606204134399, 6606204134400)]
 private def V_h3r75 : PLift (RootOK F_h3r75 I_h3r75 = true) := ⟨by decide +kernel⟩
 private def c_h3w88 : PLift ((go 2 F_h3r75 (pp F_h3r75) (ps F_h3r75) 355 0 I_h3r75 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n74 : Ext F_h3r75 355 0 2 :=
-  (runD V_h3r75.down c_h3w88.down (by decide) (by decide))
+  (runD V_h3r75.down c_h3w88.down)
 private def F_h3r76 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (353, 4)]
 private def I_h3r76 : List (ℕ × ℕ) := [(0, 1), (3, 1163009533696872), (1163009533696874, 1163009533696875), (1168980525896085, 1168980525896086), (1168980525896088, 2331990059592957), (2331990059592959, 2331990059592960)]
 private def V_h3r76 : PLift (RootOK F_h3r76 I_h3r76 = true) := ⟨by decide +kernel⟩
 private def c_h3w89 : PLift ((go 2 F_h3r76 (pp F_h3r76) (ps F_h3r76) 355 0 I_h3r76 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n75 : Ext F_h3r76 355 0 2 :=
-  (runD V_h3r76.down c_h3w89.down (by decide) (by decide))
+  (runD V_h3r76.down c_h3w89.down)
 private def c_h3w90 : PLift ((go 3 F_h3r4 (pp F_h3r4) (ps F_h3r4) 355 359 I_h3r4 []).isSome = true) := ⟨by decide +kernel⟩
 private def F_h3r77 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (359, 1)]
 private def I_h3r77 : List (ℕ × ℕ) := [(0, 1), (3, 26886282), (26886284, 26886285), (27027315, 27027316), (27027318, 53913597), (53913599, 53913600)]
 private def V_h3r77 : PLift (RootOK F_h3r77 I_h3r77 = true) := ⟨by decide +kernel⟩
 private def c_h3w91 : PLift ((go 2 F_h3r77 (pp F_h3r77) (ps F_h3r77) 361 0 I_h3r77 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n76 : Ext F_h3r77 361 0 2 :=
-  (runD V_h3r77.down c_h3w91.down (by decide) (by decide))
+  (runD V_h3r77.down c_h3w91.down)
 private def F_h3r78 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (359, 2)]
 private def I_h3r78 : List (ℕ × ℕ) := [(0, 1), (3, 9652326072), (9652326074, 9652326075), (9702806085, 9702806086), (9702806088, 19355132157), (19355132159, 19355132160)]
 private def V_h3r78 : PLift (RootOK F_h3r78 I_h3r78 = true) := ⟨by decide +kernel⟩
 private def c_h3w92 : PLift ((go 2 F_h3r78 (pp F_h3r78) (ps F_h3r78) 361 0 I_h3r78 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n77 : Ext F_h3r78 361 0 2 :=
-  (runD V_h3r78.down c_h3w92.down (by decide) (by decide))
+  (runD V_h3r78.down c_h3w92.down)
 private def F_h3r79 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (359, 3)]
 private def I_h3r79 : List (ℕ × ℕ) := [(0, 1), (3, 3465185210682), (3465185210684, 3465185210685), (3483307384515, 3483307384516), (3483307384518, 6948492595197), (6948492595199, 6948492595200)]
 private def V_h3r79 : PLift (RootOK F_h3r79 I_h3r79 = true) := ⟨by decide +kernel⟩
 private def c_h3w93 : PLift ((go 2 F_h3r79 (pp F_h3r79) (ps F_h3r79) 361 0 I_h3r79 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n78 : Ext F_h3r79 361 0 2 :=
-  (runD V_h3r79.down c_h3w93.down (by decide) (by decide))
+  (runD V_h3r79.down c_h3w93.down)
 private def F_h3r80 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (359, 4)]
 private def I_h3r80 : List (ℕ × ℕ) := [(0, 1), (3, 1244001490785672), (1244001490785674, 1244001490785675), (1250507351040885, 1250507351040886), (1250507351040888, 2494508841826557), (2494508841826559, 2494508841826560)]
 private def V_h3r80 : PLift (RootOK F_h3r80 I_h3r80 = true) := ⟨by decide +kernel⟩
 private def c_h3w94 : PLift ((go 2 F_h3r80 (pp F_h3r80) (ps F_h3r80) 361 0 I_h3r80 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n79 : Ext F_h3r80 361 0 2 :=
-  (runD V_h3r80.down c_h3w94.down (by decide) (by decide))
+  (runD V_h3r80.down c_h3w94.down)
 private def c_h3w95 : PLift ((go 3 F_h3r4 (pp F_h3r4) (ps F_h3r4) 361 367 I_h3r4 []).isSome = true) := ⟨by decide +kernel⟩
 private def F_h3r81 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (367, 1)]
 private def I_h3r81 : List (ℕ × ℕ) := [(0, 1), (3, 27482082), (27482084, 27482085), (27629595, 27629596), (27629598, 55111677), (55111679, 55111680)]
 private def V_h3r81 : PLift (RootOK F_h3r81 I_h3r81 = true) := ⟨by decide +kernel⟩
 private def c_h3w96 : PLift ((go 2 F_h3r81 (pp F_h3r81) (ps F_h3r81) 369 0 I_h3r81 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n80 : Ext F_h3r81 369 0 2 :=
-  (runD V_h3r81.down c_h3w96.down (by decide) (by decide))
+  (runD V_h3r81.down c_h3w96.down)
 private def F_h3r82 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (367, 2)]
 private def I_h3r82 : List (ℕ × ℕ) := [(0, 1), (3, 10086074952), (10086074954, 10086074955), (10140061365, 10140061366), (10140061368, 20226136317), (20226136319, 20226136320)]
 private def V_h3r82 : PLift (RootOK F_h3r82 I_h3r82 = true) := ⟨by decide +kernel⟩
 private def c_h3w97 : PLift ((go 2 F_h3r82 (pp F_h3r82) (ps F_h3r82) 369 0 I_h3r82 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n81 : Ext F_h3r82 369 0 2 :=
-  (runD V_h3r82.down c_h3w97.down (by decide) (by decide))
+  (runD V_h3r82.down c_h3w97.down)
 private def F_h3r83 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (367, 3)]
 private def I_h3r83 : List (ℕ × ℕ) := [(0, 1), (3, 3701589658242), (3701589658244, 3701589658245), (3721402520955, 3721402520956), (3721402520958, 7422992179197), (7422992179199, 7422992179200)]
 private def V_h3r83 : PLift (RootOK F_h3r83 I_h3r83 = true) := ⟨by decide +kernel⟩
 private def c_h3w98 : PLift ((go 2 F_h3r83 (pp F_h3r83) (ps F_h3r83) 369 0 I_h3r83 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n82 : Ext F_h3r83 369 0 2 :=
-  (runD V_h3r83.down c_h3w98.down (by decide) (by decide))
+  (runD V_h3r83.down c_h3w98.down)
 private def F_h3r84 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (367, 4)]
 private def I_h3r84 : List (ℕ × ℕ) := [(0, 1), (3, 1358483404725672), (1358483404725674, 1358483404725675), (1365754725190485, 1365754725190486), (1365754725190488, 2724238129916157), (2724238129916159, 2724238129916160)]
 private def V_h3r84 : PLift (RootOK F_h3r84 I_h3r84 = true) := ⟨by decide +kernel⟩
 private def c_h3w99 : PLift ((go 2 F_h3r84 (pp F_h3r84) (ps F_h3r84) 369 0 I_h3r84 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n83 : Ext F_h3r84 369 0 2 :=
-  (runD V_h3r84.down c_h3w99.down (by decide) (by decide))
+  (runD V_h3r84.down c_h3w99.down)
 private def c_h3w100 : PLift ((go 3 F_h3r4 (pp F_h3r4) (ps F_h3r4) 369 373 I_h3r4 []).isSome = true) := ⟨by decide +kernel⟩
 private def F_h3r85 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (373, 1)]
 private def I_h3r85 : List (ℕ × ℕ) := [(0, 1), (3, 27928932), (27928934, 27928935), (28081305, 28081306), (28081308, 56010237), (56010239, 56010240)]
 private def V_h3r85 : PLift (RootOK F_h3r85 I_h3r85 = true) := ⟨by decide +kernel⟩
 private def c_h3w101 : PLift ((go 2 F_h3r85 (pp F_h3r85) (ps F_h3r85) 375 0 I_h3r85 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n84 : Ext F_h3r85 375 0 2 :=
-  (runD V_h3r85.down c_h3w101.down (by decide) (by decide))
+  (runD V_h3r85.down c_h3w101.down)
 private def F_h3r86 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (373, 2)]
 private def I_h3r86 : List (ℕ × ℕ) := [(0, 1), (3, 10417642512), (10417642514, 10417642515), (10474326765, 10474326766), (10474326768, 20891969277), (20891969279, 20891969280)]
 private def V_h3r86 : PLift (RootOK F_h3r86 I_h3r86 = true) := ⟨by decide +kernel⟩
 private def c_h3w102 : PLift ((go 2 F_h3r86 (pp F_h3r86) (ps F_h3r86) 375 0 I_h3r86 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n85 : Ext F_h3r86 375 0 2 :=
-  (runD V_h3r86.down c_h3w102.down (by decide) (by decide))
+  (runD V_h3r86.down c_h3w102.down)
 private def F_h3r87 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (373, 3)]
 private def I_h3r87 : List (ℕ × ℕ) := [(0, 1), (3, 3885780807852), (3885780807854, 3885780807855), (3906923883345, 3906923883346), (3906923883348, 7792704691197), (7792704691199, 7792704691200)]
 private def V_h3r87 : PLift (RootOK F_h3r87 I_h3r87 = true) := ⟨by decide +kernel⟩
 private def c_h3w103 : PLift ((go 2 F_h3r87 (pp F_h3r87) (ps F_h3r87) 375 0 I_h3r87 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n86 : Ext F_h3r87 375 0 2 :=
-  (runD V_h3r87.down c_h3w103.down (by decide) (by decide))
+  (runD V_h3r87.down c_h3w103.down)
 private def F_h3r88 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (373, 4)]
 private def I_h3r88 : List (ℕ × ℕ) := [(0, 1), (3, 1449396241479672), (1449396241479674, 1449396241479675), (1457282608487685, 1457282608487686), (1457282608487688, 2906678849967357), (2906678849967359, 2906678849967360)]
 private def V_h3r88 : PLift (RootOK F_h3r88 I_h3r88 = true) := ⟨by decide +kernel⟩
 private def c_h3w104 : PLift ((go 2 F_h3r88 (pp F_h3r88) (ps F_h3r88) 375 0 I_h3r88 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n87 : Ext F_h3r88 375 0 2 :=
-  (runD V_h3r88.down c_h3w104.down (by decide) (by decide))
+  (runD V_h3r88.down c_h3w104.down)
 private def c_h3w105 : PLift ((go 3 F_h3r4 (pp F_h3r4) (ps F_h3r4) 375 379 I_h3r4 []).isSome = true) := ⟨by decide +kernel⟩
 private def F_h3r89 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (379, 1)]
 private def I_h3r89 : List (ℕ × ℕ) := [(0, 1), (3, 28375782), (28375784, 28375785), (28533015, 28533016), (28533018, 56908797), (56908799, 56908800)]
 private def V_h3r89 : PLift (RootOK F_h3r89 I_h3r89 = true) := ⟨by decide +kernel⟩
 private def c_h3w106 : PLift ((go 2 F_h3r89 (pp F_h3r89) (ps F_h3r89) 381 0 I_h3r89 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n88 : Ext F_h3r89 381 0 2 :=
-  (runD V_h3r89.down c_h3w106.down (by decide) (by decide))
+  (runD V_h3r89.down c_h3w106.down)
 private def F_h3r90 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (379, 2)]
 private def I_h3r90 : List (ℕ × ℕ) := [(0, 1), (3, 10754572272), (10754572274, 10754572275), (10814012685, 10814012686), (10814012688, 21568584957), (21568584959, 21568584960)]
 private def V_h3r90 : PLift (RootOK F_h3r90 I_h3r90 = true) := ⟨by decide +kernel⟩
 private def c_h3w107 : PLift ((go 2 F_h3r90 (pp F_h3r90) (ps F_h3r90) 381 0 I_h3r90 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n89 : Ext F_h3r90 381 0 2 :=
-  (runD V_h3r90.down c_h3w107.down (by decide) (by decide))
+  (runD V_h3r90.down c_h3w107.down)
 private def F_h3r91 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (379, 3)]
 private def I_h3r91 : List (ℕ × ℕ) := [(0, 1), (3, 4075983041982), (4075983041984, 4075983041985), (4098510807615, 4098510807616), (4098510807618, 8174493849597), (8174493849599, 8174493849600)]
 private def V_h3r91 : PLift (RootOK F_h3r91 I_h3r91 = true) := ⟨by decide +kernel⟩
 private def c_h3w108 : PLift ((go 2 F_h3r91 (pp F_h3r91) (ps F_h3r91) 381 0 I_h3r91 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n90 : Ext F_h3r91 381 0 2 :=
-  (runD V_h3r91.down c_h3w108.down (by decide) (by decide))
+  (runD V_h3r91.down c_h3w108.down)
 private def F_h3r92 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (379, 4)]
 private def I_h3r92 : List (ℕ × ℕ) := [(0, 1), (3, 1544797573062072), (1544797573062074, 1544797573062075), (1553335596086085, 1553335596086086), (1553335596086088, 3098133169148157), (3098133169148159, 3098133169148160)]
 private def V_h3r92 : PLift (RootOK F_h3r92 I_h3r92 = true) := ⟨by decide +kernel⟩
 private def c_h3w109 : PLift ((go 2 F_h3r92 (pp F_h3r92) (ps F_h3r92) 381 0 I_h3r92 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n91 : Ext F_h3r92 381 0 2 :=
-  (runD V_h3r92.down c_h3w109.down (by decide) (by decide))
+  (runD V_h3r92.down c_h3w109.down)
 private def c_h3w110 : PLift ((go 3 F_h3r4 (pp F_h3r4) (ps F_h3r4) 381 383 I_h3r4 []).isSome = true) := ⟨by decide +kernel⟩
 private def F_h3r93 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (383, 1)]
 private def I_h3r93 : List (ℕ × ℕ) := [(0, 1), (3, 28673682), (28673684, 28673685), (28834155, 28834156), (28834158, 57507837), (57507839, 57507840)]
 private def V_h3r93 : PLift (RootOK F_h3r93 I_h3r93 = true) := ⟨by decide +kernel⟩
 private def c_h3w111 : PLift ((go 2 F_h3r93 (pp F_h3r93) (ps F_h3r93) 385 0 I_h3r93 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n92 : Ext F_h3r93 385 0 2 :=
-  (runD V_h3r93.down c_h3w111.down (by decide) (by decide))
+  (runD V_h3r93.down c_h3w111.down)
 private def F_h3r94 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (383, 2)]
 private def I_h3r94 : List (ℕ × ℕ) := [(0, 1), (3, 10982171112), (10982171114, 10982171115), (11043481365, 11043481366), (11043481368, 22025652477), (22025652479, 22025652480)]
 private def V_h3r94 : PLift (RootOK F_h3r94 I_h3r94 = true) := ⟨by decide +kernel⟩
 private def c_h3w112 : PLift ((go 2 F_h3r94 (pp F_h3r94) (ps F_h3r94) 385 0 I_h3r94 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n93 : Ext F_h3r94 385 0 2 :=
-  (runD V_h3r94.down c_h3w112.down (by decide) (by decide))
+  (runD V_h3r94.down c_h3w112.down)
 private def F_h3r95 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (383, 3)]
 private def I_h3r95 : List (ℕ × ℕ) := [(0, 1), (3, 4206171686802), (4206171686804, 4206171686805), (4229653362795, 4229653362796), (4229653362798, 8435825049597), (8435825049599, 8435825049600)]
 private def V_h3r95 : PLift (RootOK F_h3r95 I_h3r95 = true) := ⟨by decide +kernel⟩
 private def c_h3w113 : PLift ((go 2 F_h3r95 (pp F_h3r95) (ps F_h3r95) 385 0 I_h3r95 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n94 : Ext F_h3r95 385 0 2 :=
-  (runD V_h3r95.down c_h3w113.down (by decide) (by decide))
+  (runD V_h3r95.down c_h3w113.down)
 private def F_h3r96 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (383, 4)]
 private def I_h3r96 : List (ℕ × ℕ) := [(0, 1), (3, 1610963756196072), (1610963756196074, 1610963756196075), (1619957237950485, 1619957237950486), (1619957237950488, 3230920994146557), (3230920994146559, 3230920994146560)]
 private def V_h3r96 : PLift (RootOK F_h3r96 I_h3r96 = true) := ⟨by decide +kernel⟩
 private def c_h3w114 : PLift ((go 2 F_h3r96 (pp F_h3r96) (ps F_h3r96) 385 0 I_h3r96 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n95 : Ext F_h3r96 385 0 2 :=
-  (runD V_h3r96.down c_h3w114.down (by decide) (by decide))
+  (runD V_h3r96.down c_h3w114.down)
 private def c_h3w115 : PLift ((go 3 F_h3r4 (pp F_h3r4) (ps F_h3r4) 385 389 I_h3r4 []).isSome = true) := ⟨by decide +kernel⟩
 private def F_h3r97 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (389, 1)]
 private def I_h3r97 : List (ℕ × ℕ) := [(0, 1), (3, 29120532), (29120534, 29120535), (29285865, 29285866), (29285868, 58406397), (58406399, 58406400)]
 private def V_h3r97 : PLift (RootOK F_h3r97 I_h3r97 = true) := ⟨by decide +kernel⟩
 private def c_h3w116 : PLift ((go 2 F_h3r97 (pp F_h3r97) (ps F_h3r97) 391 0 I_h3r97 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n96 : Ext F_h3r97 391 0 2 :=
-  (runD V_h3r97.down c_h3w116.down (by decide) (by decide))
+  (runD V_h3r97.down c_h3w116.down)
 private def F_h3r98 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (389, 2)]
 private def I_h3r98 : List (ℕ × ℕ) := [(0, 1), (3, 11328037872), (11328037874, 11328037875), (11392201485, 11392201486), (11392201488, 22720239357), (22720239359, 22720239360)]
 private def V_h3r98 : PLift (RootOK F_h3r98 I_h3r98 = true) := ⟨by decide +kernel⟩
 private def c_h3w117 : PLift ((go 2 F_h3r98 (pp F_h3r98) (ps F_h3r98) 391 0 I_h3r98 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n97 : Ext F_h3r98 391 0 2 :=
-  (runD V_h3r98.down c_h3w117.down (by decide) (by decide))
+  (runD V_h3r98.down c_h3w117.down)
 private def F_h3r99 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (389, 3)]
 private def I_h3r99 : List (ℕ × ℕ) := [(0, 1), (3, 4406606883132), (4406606883134, 4406606883135), (4431566377665, 4431566377666), (4431566377668, 8838173260797), (8838173260799, 8838173260800)]
 private def V_h3r99 : PLift (RootOK F_h3r99 I_h3r99 = true) := ⟨by decide +kernel⟩
 private def c_h3w118 : PLift ((go 2 F_h3r99 (pp F_h3r99) (ps F_h3r99) 391 0 I_h3r99 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n98 : Ext F_h3r99 391 0 2 :=
-  (runD V_h3r99.down c_h3w118.down (by decide) (by decide))
+  (runD V_h3r99.down c_h3w118.down)
 private def F_h3r100 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (239, 1), (389, 4)]
 private def I_h3r100 : List (ℕ × ℕ) := [(0, 1), (3, 1714170077689272), (1714170077689274, 1714170077689275), (1723879320911685, 1723879320911686), (1723879320911688, 3438049398600957), (3438049398600959, 3438049398600960)]
 private def V_h3r100 : PLift (RootOK F_h3r100 I_h3r100 = true) := ⟨by decide +kernel⟩
 private def c_h3w119 : PLift ((go 2 F_h3r100 (pp F_h3r100) (ps F_h3r100) 391 0 I_h3r100 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n99 : Ext F_h3r100 391 0 2 :=
-  (runD V_h3r100.down c_h3w119.down (by decide) (by decide))
+  (runD V_h3r100.down c_h3w119.down)
 private def c_h3w120 : PLift ((go 3 F_h3r4 (pp F_h3r4) (ps F_h3r4) 391 401 I_h3r4 []).isSome = true) := ⟨by decide +kernel⟩
 private def c_h3w121 : PLift ((go 3 F_h3r4 (pp F_h3r4) (ps F_h3r4) 401 409 I_h3r4 []).isSome = true) := ⟨by decide +kernel⟩
 private def c_h3w122 : PLift ((go 3 F_h3r4 (pp F_h3r4) (ps F_h3r4) 409 419 I_h3r4 []).isSome = true) := ⟨by decide +kernel⟩
@@ -2147,7 +2085,7 @@ private def c_h3w131 : PLift ((go 3 F_h3r4 (pp F_h3r4) (ps F_h3r4) 463 479 I_h3r
 private def c_h3w132 : PLift ((go 3 F_h3r4 (pp F_h3r4) (ps F_h3r4) 479 503 I_h3r4 []).isSome = true) := ⟨by decide +kernel⟩
 private def c_h3w133 : PLift ((go 3 F_h3r4 (pp F_h3r4) (ps F_h3r4) 503 0 I_h3r4 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n100 : Ext F_h3r4 241 0 3 :=
-  (ext_split (ext_split (ext_split (ext_split (ext_split (ext_peel (p := 241) (E := 4) (by norm_num) (by decide) (ext_empty (by norm_num)) (ext_empty (by norm_num)) (fun e he0 heE => by interval_cases e; exacts [h3n0, h3n1, h3n2, h3n3]) (by decide)) (ext_split (runD V_h3r4.down c_h3w4.down (by decide) (by decide)) (ext_peel (p := 251) (E := 4) (by norm_num) (by decide) (ext_empty (by norm_num)) (ext_empty (by norm_num)) (fun e he0 heE => by interval_cases e; exacts [h3n4, h3n5, h3n6, h3n7]) (by decide)))) (ext_split (ext_split (runD V_h3r4.down c_h3w9.down (by decide) (by decide)) (ext_peel (p := 257) (E := 4) (by norm_num) (by decide) (ext_empty (by norm_num)) (ext_empty (by norm_num)) (fun e he0 heE => by interval_cases e; exacts [h3n8, h3n9, h3n10, h3n11]) (by decide))) (ext_split (runD V_h3r4.down c_h3w14.down (by decide) (by decide)) (ext_peel (p := 263) (E := 4) (by norm_num) (by decide) (ext_empty (by norm_num)) (ext_empty (by norm_num)) (fun e he0 heE => by interval_cases e; exacts [h3n12, h3n13, h3n14, h3n15]) (by decide))))) (ext_split (ext_split (runD V_h3r4.down c_h3w19.down (by decide) (by decide)) (ext_split (ext_peel (p := 269) (E := 4) (by norm_num) (by decide) (ext_empty (by norm_num)) (ext_empty (by norm_num)) (fun e he0 heE => by interval_cases e; exacts [h3n16, h3n17, h3n18, h3n19]) (by decide)) (ext_peel (p := 271) (E := 4) (by norm_num) (by decide) (ext_empty (by norm_num)) (ext_empty (by norm_num)) (fun e he0 heE => by interval_cases e; exacts [h3n20, h3n21, h3n22, h3n23]) (by decide)))) (ext_split (ext_split (runD V_h3r4.down c_h3w28.down (by decide) (by decide)) (ext_peel (p := 277) (E := 4) (by norm_num) (by decide) (ext_empty (by norm_num)) (ext_empty (by norm_num)) (fun e he0 heE => by interval_cases e; exacts [h3n24, h3n25, h3n26, h3n27]) (by decide))) (ext_split (runD V_h3r4.down c_h3w33.down (by decide) (by decide)) (ext_peel (p := 281) (E := 4) (by norm_num) (by decide) (ext_empty (by norm_num)) (ext_empty (by norm_num)) (fun e he0 heE => by interval_cases e; exacts [h3n28, h3n29, h3n30, h3n31]) (by decide)))))) (ext_split (ext_split (ext_split (ext_peel (p := 283) (E := 4) (by norm_num) (by decide) (ext_empty (by norm_num)) (ext_empty (by norm_num)) (fun e he0 heE => by interval_cases e; exacts [h3n32, h3n33, h3n34, h3n35]) (by decide)) (ext_split (runD V_h3r4.down c_h3w42.down (by decide) (by decide)) (ext_peel (p := 293) (E := 4) (by norm_num) (by decide) (ext_empty (by norm_num)) (ext_empty (by norm_num)) (fun e he0 heE => by interval_cases e; exacts [h3n36, h3n37, h3n38, h3n39]) (by decide)))) (ext_split (ext_split (runD V_h3r4.down c_h3w47.down (by decide) (by decide)) (ext_peel (p := 307) (E := 4) (by norm_num) (by decide) (ext_empty (by norm_num)) (ext_empty (by norm_num)) (fun e he0 heE => by interval_cases e; exacts [h3n40, h3n41, h3n42, h3n43]) (by decide))) (ext_split (runD V_h3r4.down c_h3w52.down (by decide) (by decide)) (ext_peel (p := 311) (E := 4) (by norm_num) (by decide) (ext_empty (by norm_num)) (ext_empty (by norm_num)) (fun e he0 heE => by interval_cases e; exacts [h3n44, h3n45, h3n46, h3n47]) (by decide))))) (ext_split (ext_split (ext_split (ext_peel (p := 313) (E := 4) (by norm_num) (by decide) (ext_empty (by norm_num)) (ext_empty (by norm_num)) (fun e he0 heE => by interval_cases e; exacts [h3n48, h3n49, h3n50, h3n51]) (by decide)) (runD V_h3r4.down c_h3w61.down (by decide) (by decide))) (ext_split (ext_peel (p := 317) (E := 4) (by norm_num) (by decide) (ext_empty (by norm_num)) (ext_empty (by norm_num)) (fun e he0 heE => by interval_cases e; exacts [h3n52, h3n53, h3n54, h3n55]) (by decide)) (runD V_h3r4.down c_h3w66.down (by decide) (by decide)))) (ext_split (ext_split (ext_peel (p := 331) (E := 4) (by norm_num) (by decide) (ext_empty (by norm_num)) (ext_empty (by norm_num)) (fun e he0 heE => by interval_cases e; exacts [h3n56, h3n57, h3n58, h3n59]) (by decide)) (runD V_h3r4.down c_h3w71.down (by decide) (by decide))) (ext_split (ext_peel (p := 337) (E := 4) (by norm_num) (by decide) (ext_empty (by norm_num)) (ext_empty (by norm_num)) (fun e he0 heE => by interval_cases e; exacts [h3n60, h3n61, h3n62, h3n63]) (by decide)) (runD V_h3r4.down c_h3w76.down (by decide) (by decide))))))) (ext_split (ext_split (ext_split (ext_split (ext_peel (p := 347) (E := 4) (by norm_num) (by decide) (ext_empty (by norm_num)) (ext_empty (by norm_num)) (fun e he0 heE => by interval_cases e; exacts [h3n64, h3n65, h3n66, h3n67]) (by decide)) (ext_split (ext_peel (p := 349) (E := 4) (by norm_num) (by decide) (ext_empty (by norm_num)) (ext_empty (by norm_num)) (fun e he0 heE => by interval_cases e; exacts [h3n68, h3n69, h3n70, h3n71]) (by decide)) (runD V_h3r4.down c_h3w85.down (by decide) (by decide)))) (ext_split (ext_split (ext_peel (p := 353) (E := 4) (by norm_num) (by decide) (ext_empty (by norm_num)) (ext_empty (by norm_num)) (fun e he0 heE => by interval_cases e; exacts [h3n72, h3n73, h3n74, h3n75]) (by decide)) (runD V_h3r4.down c_h3w90.down (by decide) (by decide))) (ext_split (ext_peel (p := 359) (E := 4) (by norm_num) (by decide) (ext_empty (by norm_num)) (ext_empty (by norm_num)) (fun e he0 heE => by interval_cases e; exacts [h3n76, h3n77, h3n78, h3n79]) (by decide)) (runD V_h3r4.down c_h3w95.down (by decide) (by decide))))) (ext_split (ext_split (ext_split (ext_peel (p := 367) (E := 4) (by norm_num) (by decide) (ext_empty (by norm_num)) (ext_empty (by norm_num)) (fun e he0 heE => by interval_cases e; exacts [h3n80, h3n81, h3n82, h3n83]) (by decide)) (runD V_h3r4.down c_h3w100.down (by decide) (by decide))) (ext_split (ext_peel (p := 373) (E := 4) (by norm_num) (by decide) (ext_empty (by norm_num)) (ext_empty (by norm_num)) (fun e he0 heE => by interval_cases e; exacts [h3n84, h3n85, h3n86, h3n87]) (by decide)) (runD V_h3r4.down c_h3w105.down (by decide) (by decide)))) (ext_split (ext_split (ext_peel (p := 379) (E := 4) (by norm_num) (by decide) (ext_empty (by norm_num)) (ext_empty (by norm_num)) (fun e he0 heE => by interval_cases e; exacts [h3n88, h3n89, h3n90, h3n91]) (by decide)) (runD V_h3r4.down c_h3w110.down (by decide) (by decide))) (ext_split (ext_peel (p := 383) (E := 4) (by norm_num) (by decide) (ext_empty (by norm_num)) (ext_empty (by norm_num)) (fun e he0 heE => by interval_cases e; exacts [h3n92, h3n93, h3n94, h3n95]) (by decide)) (runD V_h3r4.down c_h3w115.down (by decide) (by decide)))))) (ext_split (ext_split (ext_split (ext_peel (p := 389) (E := 4) (by norm_num) (by decide) (ext_empty (by norm_num)) (ext_empty (by norm_num)) (fun e he0 heE => by interval_cases e; exacts [h3n96, h3n97, h3n98, h3n99]) (by decide)) (ext_split (runD V_h3r4.down c_h3w120.down (by decide) (by decide)) (runD V_h3r4.down c_h3w121.down (by decide) (by decide)))) (ext_split (ext_split (runD V_h3r4.down c_h3w122.down (by decide) (by decide)) (runD V_h3r4.down c_h3w123.down (by decide) (by decide))) (ext_split (runD V_h3r4.down c_h3w124.down (by decide) (by decide)) (runD V_h3r4.down c_h3w125.down (by decide) (by decide))))) (ext_split (ext_split (ext_split (runD V_h3r4.down c_h3w126.down (by decide) (by decide)) (runD V_h3r4.down c_h3w127.down (by decide) (by decide))) (ext_split (runD V_h3r4.down c_h3w128.down (by decide) (by decide)) (runD V_h3r4.down c_h3w129.down (by decide) (by decide)))) (ext_split (ext_split (runD V_h3r4.down c_h3w130.down (by decide) (by decide)) (runD V_h3r4.down c_h3w131.down (by decide) (by decide))) (ext_split (runD V_h3r4.down c_h3w132.down (by decide) (by decide)) (runD V_h3r4.down c_h3w133.down (by decide) (by decide))))))))
+  (ext_split (ext_split (ext_split (ext_split (ext_split (ext_peel (p := 241) (E := 4) (by norm_num) (by decide) (ext_empty) (ext_empty) (fun e he0 heE => by interval_cases e; exacts [h3n0, h3n1, h3n2, h3n3]) (by decide)) (ext_split (runD V_h3r4.down c_h3w4.down) (ext_peel (p := 251) (E := 4) (by norm_num) (by decide) (ext_empty) (ext_empty) (fun e he0 heE => by interval_cases e; exacts [h3n4, h3n5, h3n6, h3n7]) (by decide)))) (ext_split (ext_split (runD V_h3r4.down c_h3w9.down) (ext_peel (p := 257) (E := 4) (by norm_num) (by decide) (ext_empty) (ext_empty) (fun e he0 heE => by interval_cases e; exacts [h3n8, h3n9, h3n10, h3n11]) (by decide))) (ext_split (runD V_h3r4.down c_h3w14.down) (ext_peel (p := 263) (E := 4) (by norm_num) (by decide) (ext_empty) (ext_empty) (fun e he0 heE => by interval_cases e; exacts [h3n12, h3n13, h3n14, h3n15]) (by decide))))) (ext_split (ext_split (runD V_h3r4.down c_h3w19.down) (ext_split (ext_peel (p := 269) (E := 4) (by norm_num) (by decide) (ext_empty) (ext_empty) (fun e he0 heE => by interval_cases e; exacts [h3n16, h3n17, h3n18, h3n19]) (by decide)) (ext_peel (p := 271) (E := 4) (by norm_num) (by decide) (ext_empty) (ext_empty) (fun e he0 heE => by interval_cases e; exacts [h3n20, h3n21, h3n22, h3n23]) (by decide)))) (ext_split (ext_split (runD V_h3r4.down c_h3w28.down) (ext_peel (p := 277) (E := 4) (by norm_num) (by decide) (ext_empty) (ext_empty) (fun e he0 heE => by interval_cases e; exacts [h3n24, h3n25, h3n26, h3n27]) (by decide))) (ext_split (runD V_h3r4.down c_h3w33.down) (ext_peel (p := 281) (E := 4) (by norm_num) (by decide) (ext_empty) (ext_empty) (fun e he0 heE => by interval_cases e; exacts [h3n28, h3n29, h3n30, h3n31]) (by decide)))))) (ext_split (ext_split (ext_split (ext_peel (p := 283) (E := 4) (by norm_num) (by decide) (ext_empty) (ext_empty) (fun e he0 heE => by interval_cases e; exacts [h3n32, h3n33, h3n34, h3n35]) (by decide)) (ext_split (runD V_h3r4.down c_h3w42.down) (ext_peel (p := 293) (E := 4) (by norm_num) (by decide) (ext_empty) (ext_empty) (fun e he0 heE => by interval_cases e; exacts [h3n36, h3n37, h3n38, h3n39]) (by decide)))) (ext_split (ext_split (runD V_h3r4.down c_h3w47.down) (ext_peel (p := 307) (E := 4) (by norm_num) (by decide) (ext_empty) (ext_empty) (fun e he0 heE => by interval_cases e; exacts [h3n40, h3n41, h3n42, h3n43]) (by decide))) (ext_split (runD V_h3r4.down c_h3w52.down) (ext_peel (p := 311) (E := 4) (by norm_num) (by decide) (ext_empty) (ext_empty) (fun e he0 heE => by interval_cases e; exacts [h3n44, h3n45, h3n46, h3n47]) (by decide))))) (ext_split (ext_split (ext_split (ext_peel (p := 313) (E := 4) (by norm_num) (by decide) (ext_empty) (ext_empty) (fun e he0 heE => by interval_cases e; exacts [h3n48, h3n49, h3n50, h3n51]) (by decide)) (runD V_h3r4.down c_h3w61.down)) (ext_split (ext_peel (p := 317) (E := 4) (by norm_num) (by decide) (ext_empty) (ext_empty) (fun e he0 heE => by interval_cases e; exacts [h3n52, h3n53, h3n54, h3n55]) (by decide)) (runD V_h3r4.down c_h3w66.down))) (ext_split (ext_split (ext_peel (p := 331) (E := 4) (by norm_num) (by decide) (ext_empty) (ext_empty) (fun e he0 heE => by interval_cases e; exacts [h3n56, h3n57, h3n58, h3n59]) (by decide)) (runD V_h3r4.down c_h3w71.down)) (ext_split (ext_peel (p := 337) (E := 4) (by norm_num) (by decide) (ext_empty) (ext_empty) (fun e he0 heE => by interval_cases e; exacts [h3n60, h3n61, h3n62, h3n63]) (by decide)) (runD V_h3r4.down c_h3w76.down)))))) (ext_split (ext_split (ext_split (ext_split (ext_peel (p := 347) (E := 4) (by norm_num) (by decide) (ext_empty) (ext_empty) (fun e he0 heE => by interval_cases e; exacts [h3n64, h3n65, h3n66, h3n67]) (by decide)) (ext_split (ext_peel (p := 349) (E := 4) (by norm_num) (by decide) (ext_empty) (ext_empty) (fun e he0 heE => by interval_cases e; exacts [h3n68, h3n69, h3n70, h3n71]) (by decide)) (runD V_h3r4.down c_h3w85.down))) (ext_split (ext_split (ext_peel (p := 353) (E := 4) (by norm_num) (by decide) (ext_empty) (ext_empty) (fun e he0 heE => by interval_cases e; exacts [h3n72, h3n73, h3n74, h3n75]) (by decide)) (runD V_h3r4.down c_h3w90.down)) (ext_split (ext_peel (p := 359) (E := 4) (by norm_num) (by decide) (ext_empty) (ext_empty) (fun e he0 heE => by interval_cases e; exacts [h3n76, h3n77, h3n78, h3n79]) (by decide)) (runD V_h3r4.down c_h3w95.down)))) (ext_split (ext_split (ext_split (ext_peel (p := 367) (E := 4) (by norm_num) (by decide) (ext_empty) (ext_empty) (fun e he0 heE => by interval_cases e; exacts [h3n80, h3n81, h3n82, h3n83]) (by decide)) (runD V_h3r4.down c_h3w100.down)) (ext_split (ext_peel (p := 373) (E := 4) (by norm_num) (by decide) (ext_empty) (ext_empty) (fun e he0 heE => by interval_cases e; exacts [h3n84, h3n85, h3n86, h3n87]) (by decide)) (runD V_h3r4.down c_h3w105.down))) (ext_split (ext_split (ext_peel (p := 379) (E := 4) (by norm_num) (by decide) (ext_empty) (ext_empty) (fun e he0 heE => by interval_cases e; exacts [h3n88, h3n89, h3n90, h3n91]) (by decide)) (runD V_h3r4.down c_h3w110.down)) (ext_split (ext_peel (p := 383) (E := 4) (by norm_num) (by decide) (ext_empty) (ext_empty) (fun e he0 heE => by interval_cases e; exacts [h3n92, h3n93, h3n94, h3n95]) (by decide)) (runD V_h3r4.down c_h3w115.down))))) (ext_split (ext_split (ext_split (ext_peel (p := 389) (E := 4) (by norm_num) (by decide) (ext_empty) (ext_empty) (fun e he0 heE => by interval_cases e; exacts [h3n96, h3n97, h3n98, h3n99]) (by decide)) (ext_split (runD V_h3r4.down c_h3w120.down) (runD V_h3r4.down c_h3w121.down))) (ext_split (ext_split (runD V_h3r4.down c_h3w122.down) (runD V_h3r4.down c_h3w123.down)) (ext_split (runD V_h3r4.down c_h3w124.down) (runD V_h3r4.down c_h3w125.down)))) (ext_split (ext_split (ext_split (runD V_h3r4.down c_h3w126.down) (runD V_h3r4.down c_h3w127.down)) (ext_split (runD V_h3r4.down c_h3w128.down) (runD V_h3r4.down c_h3w129.down))) (ext_split (ext_split (runD V_h3r4.down c_h3w130.down) (runD V_h3r4.down c_h3w131.down)) (ext_split (runD V_h3r4.down c_h3w132.down) (runD V_h3r4.down c_h3w133.down)))))))
 private lemma k_0 : ClosesW [(3, 2, true), (5, 1, true), (7, 1, true), (239, 1, true)] 241 0 3 (10 ^ 21) :=
   linkI (p := 239) (a := 1) (ex := true) (fun e _ hex => by obtain rfl := hex rfl; exact h3n100)
 private def F_h3r101 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (271, 1)]
@@ -2159,347 +2097,347 @@ private def I_h3r102 : List (ℕ × ℕ) := [(0, 1), (3, 23538276), (23538278, 2
 private def V_h3r102 : PLift (RootOK F_h3r102 I_h3r102 = true) := ⟨by decide +kernel⟩
 private def c_h3w135 : PLift ((go 2 F_h3r102 (pp F_h3r102) (ps F_h3r102) 279 0 I_h3r102 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n101 : Ext F_h3r102 279 0 2 :=
-  (runD V_h3r102.down c_h3w135.down (by decide) (by decide))
+  (runD V_h3r102.down c_h3w135.down)
 private def F_h3r103 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (271, 1), (277, 2)]
 private def I_h3r103 : List (ℕ × ℕ) := [(0, 1), (3, 6520273008), (6520273010, 6520273011), (6549971085, 6549971086), (6549971088, 13070244093), (13070244095, 13070244096)]
 private def V_h3r103 : PLift (RootOK F_h3r103 I_h3r103 = true) := ⟨by decide +kernel⟩
 private def c_h3w136 : PLift ((go 2 F_h3r103 (pp F_h3r103) (ps F_h3r103) 279 0 I_h3r103 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n102 : Ext F_h3r103 279 0 2 :=
-  (runD V_h3r103.down c_h3w136.down (by decide) (by decide))
+  (runD V_h3r103.down c_h3w136.down)
 private def F_h3r104 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (271, 1), (277, 3)]
 private def I_h3r104 : List (ℕ × ℕ) := [(0, 1), (3, 1806115793772), (1806115793774, 1806115793775), (1814341990545, 1814341990546), (1814341990548, 3620457784317), (3620457784319, 3620457784320)]
 private def V_h3r104 : PLift (RootOK F_h3r104 I_h3r104 = true) := ⟨by decide +kernel⟩
 private def c_h3w137 : PLift ((go 2 F_h3r104 (pp F_h3r104) (ps F_h3r104) 279 0 I_h3r104 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n103 : Ext F_h3r104 279 0 2 :=
-  (runD V_h3r104.down c_h3w137.down (by decide) (by decide))
+  (runD V_h3r104.down c_h3w137.down)
 private def F_h3r105 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (271, 1), (277, 4)]
 private def I_h3r105 : List (ℕ × ℕ) := [(0, 1), (3, 500294075045400), (500294075045402, 500294075045403), (502572731380965, 502572731380966), (502572731380968, 1002866806426365), (1002866806426367, 1002866806426368)]
 private def V_h3r105 : PLift (RootOK F_h3r105 I_h3r105 = true) := ⟨by decide +kernel⟩
 private def c_h3w138 : PLift ((go 2 F_h3r105 (pp F_h3r105) (ps F_h3r105) 279 0 I_h3r105 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n104 : Ext F_h3r105 279 0 2 :=
-  (runD V_h3r105.down c_h3w138.down (by decide) (by decide))
+  (runD V_h3r105.down c_h3w138.down)
 private def c_h3w139 : PLift ((go 3 F_h3r101 (pp F_h3r101) (ps F_h3r101) 279 281 I_h3r101 []).isSome = true) := ⟨by decide +kernel⟩
 private def F_h3r106 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (271, 1), (281, 1)]
 private def I_h3r106 : List (ℕ × ℕ) := [(0, 1), (3, 23875728), (23875730, 23875731), (23987565, 23987566), (23987568, 47863293), (47863295, 47863296)]
 private def V_h3r106 : PLift (RootOK F_h3r106 I_h3r106 = true) := ⟨by decide +kernel⟩
 private def c_h3w140 : PLift ((go 2 F_h3r106 (pp F_h3r106) (ps F_h3r106) 283 0 I_h3r106 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n105 : Ext F_h3r106 283 0 2 :=
-  (runD V_h3r106.down c_h3w140.down (by decide) (by decide))
+  (runD V_h3r106.down c_h3w140.down)
 private def F_h3r107 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (271, 1), (281, 2)]
 private def I_h3r107 : List (ℕ × ℕ) := [(0, 1), (3, 6709250136), (6709250138, 6709250139), (6740505765, 6740505766), (6740505768, 13449755901), (13449755903, 13449755904)]
 private def V_h3r107 : PLift (RootOK F_h3r107 I_h3r107 = true) := ⟨by decide +kernel⟩
 private def c_h3w141 : PLift ((go 2 F_h3r107 (pp F_h3r107) (ps F_h3r107) 283 0 I_h3r107 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n106 : Ext F_h3r107 283 0 2 :=
-  (runD V_h3r107.down c_h3w141.down (by decide) (by decide))
+  (runD V_h3r107.down c_h3w141.down)
 private def F_h3r108 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (271, 1), (281, 3)]
 private def I_h3r108 : List (ℕ × ℕ) := [(0, 1), (3, 1885299458784), (1885299458786, 1885299458787), (1894082119965, 1894082119966), (1894082119968, 3779381578749), (3779381578751, 3779381578752)]
 private def V_h3r108 : PLift (RootOK F_h3r108 I_h3r108 = true) := ⟨by decide +kernel⟩
 private def c_h3w142 : PLift ((go 2 F_h3r108 (pp F_h3r108) (ps F_h3r108) 283 0 I_h3r108 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n107 : Ext F_h3r108 283 0 2 :=
-  (runD V_h3r108.down c_h3w142.down (by decide) (by decide))
+  (runD V_h3r108.down c_h3w142.down)
 private def F_h3r109 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (271, 1), (281, 4)]
 private def I_h3r109 : List (ℕ × ℕ) := [(0, 1), (3, 529769148088872), (529769148088874, 529769148088875), (532237075710165, 532237075710166), (532237075710168, 1062006223799037), (1062006223799039, 1062006223799040)]
 private def V_h3r109 : PLift (RootOK F_h3r109 I_h3r109 = true) := ⟨by decide +kernel⟩
 private def c_h3w143 : PLift ((go 2 F_h3r109 (pp F_h3r109) (ps F_h3r109) 283 0 I_h3r109 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n108 : Ext F_h3r109 283 0 2 :=
-  (runD V_h3r109.down c_h3w143.down (by decide) (by decide))
+  (runD V_h3r109.down c_h3w143.down)
 private def F_h3r110 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (271, 1), (283, 1)]
 private def I_h3r110 : List (ℕ × ℕ) := [(0, 1), (3, 24044454), (24044456, 24044457), (24158295, 24158296), (24158298, 48202749), (48202751, 48202752)]
 private def V_h3r110 : PLift (RootOK F_h3r110 I_h3r110 = true) := ⟨by decide +kernel⟩
 private def c_h3w144 : PLift ((go 2 F_h3r110 (pp F_h3r110) (ps F_h3r110) 285 0 I_h3r110 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n109 : Ext F_h3r110 285 0 2 :=
-  (runD V_h3r110.down c_h3w144.down (by decide) (by decide))
+  (runD V_h3r110.down c_h3w144.down)
 private def F_h3r111 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (271, 1), (283, 2)]
 private def I_h3r111 : List (ℕ × ℕ) := [(0, 1), (3, 6804751056), (6804751058, 6804751059), (6836797485, 6836797486), (6836797488, 13641548541), (13641548543, 13641548544)]
 private def V_h3r111 : PLift (RootOK F_h3r111 I_h3r111 = true) := ⟨by decide +kernel⟩
 private def c_h3w145 : PLift ((go 2 F_h3r111 (pp F_h3r111) (ps F_h3r111) 285 0 I_h3r111 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n110 : Ext F_h3r111 285 0 2 :=
-  (runD V_h3r111.down c_h3w145.down (by decide) (by decide))
+  (runD V_h3r111.down c_h3w145.down)
 private def F_h3r112 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (271, 1), (283, 3)]
 private def I_h3r112 : List (ℕ × ℕ) := [(0, 1), (3, 1925744719422), (1925744719424, 1925744719425), (1934813688255, 1934813688256), (1934813688258, 3860558407677), (3860558407679, 3860558407680)]
 private def V_h3r112 : PLift (RootOK F_h3r112 I_h3r112 = true) := ⟨by decide +kernel⟩
 private def c_h3w146 : PLift ((go 2 F_h3r112 (pp F_h3r112) (ps F_h3r112) 285 0 I_h3r112 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n111 : Ext F_h3r112 285 0 2 :=
-  (runD V_h3r112.down c_h3w146.down (by decide) (by decide))
+  (runD V_h3r112.down c_h3w146.down)
 private def F_h3r113 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (271, 1), (283, 4)]
 private def I_h3r113 : List (ℕ × ℕ) := [(0, 1), (3, 544985755767000), (544985755767002, 544985755767003), (547552273776165, 547552273776166), (547552273776168, 1092538029543165), (1092538029543167, 1092538029543168)]
 private def V_h3r113 : PLift (RootOK F_h3r113 I_h3r113 = true) := ⟨by decide +kernel⟩
 private def c_h3w147 : PLift ((go 2 F_h3r113 (pp F_h3r113) (ps F_h3r113) 285 0 I_h3r113 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n112 : Ext F_h3r113 285 0 2 :=
-  (runD V_h3r113.down c_h3w147.down (by decide) (by decide))
+  (runD V_h3r113.down c_h3w147.down)
 private def c_h3w148 : PLift ((go 3 F_h3r101 (pp F_h3r101) (ps F_h3r101) 285 293 I_h3r101 []).isSome = true) := ⟨by decide +kernel⟩
 private def F_h3r114 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (271, 1), (293, 1)]
 private def I_h3r114 : List (ℕ × ℕ) := [(0, 1), (3, 24888084), (24888086, 24888087), (25011945, 25011946), (25011948, 49900029), (49900031, 49900032)]
 private def V_h3r114 : PLift (RootOK F_h3r114 I_h3r114 = true) := ⟨by decide +kernel⟩
 private def c_h3w149 : PLift ((go 2 F_h3r114 (pp F_h3r114) (ps F_h3r114) 295 0 I_h3r114 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n113 : Ext F_h3r114 295 0 2 :=
-  (runD V_h3r114.down c_h3w149.down (by decide) (by decide))
+  (runD V_h3r114.down c_h3w149.down)
 private def F_h3r115 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (271, 1), (293, 2)]
 private def I_h3r115 : List (ℕ × ℕ) := [(0, 1), (3, 7292379216), (7292379218, 7292379219), (7328499885, 7328499886), (7328499888, 14620879101), (14620879103, 14620879104)]
 private def V_h3r115 : PLift (RootOK F_h3r115 I_h3r115 = true) := ⟨by decide +kernel⟩
 private def c_h3w150 : PLift ((go 2 F_h3r115 (pp F_h3r115) (ps F_h3r115) 295 0 I_h3r115 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n114 : Ext F_h3r115 295 0 2 :=
-  (runD V_h3r115.down c_h3w150.down (by decide) (by decide))
+  (runD V_h3r115.down c_h3w150.down)
 private def F_h3r116 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (271, 1), (293, 3)]
 private def I_h3r116 : List (ℕ × ℕ) := [(0, 1), (3, 2136667280892), (2136667280894, 2136667280895), (2147250466305, 2147250466306), (2147250466308, 4283917747197), (4283917747199, 4283917747200)]
 private def V_h3r116 : PLift (RootOK F_h3r116 I_h3r116 = true) := ⟨by decide +kernel⟩
 private def c_h3w151 : PLift ((go 2 F_h3r116 (pp F_h3r116) (ps F_h3r116) 295 0 I_h3r116 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n115 : Ext F_h3r116 295 0 2 :=
-  (runD V_h3r116.down c_h3w151.down (by decide) (by decide))
+  (runD V_h3r116.down c_h3w151.down)
 private def F_h3r117 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (271, 1), (293, 4)]
 private def I_h3r117 : List (ℕ × ℕ) := [(0, 1), (3, 626043513471960), (626043513471962, 626043513471963), (629144386627365, 629144386627366), (629144386627368, 1255187900099325), (1255187900099327, 1255187900099328)]
 private def V_h3r117 : PLift (RootOK F_h3r117 I_h3r117 = true) := ⟨by decide +kernel⟩
 private def c_h3w152 : PLift ((go 2 F_h3r117 (pp F_h3r117) (ps F_h3r117) 295 0 I_h3r117 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n116 : Ext F_h3r117 295 0 2 :=
-  (runD V_h3r117.down c_h3w152.down (by decide) (by decide))
+  (runD V_h3r117.down c_h3w152.down)
 private def c_h3w153 : PLift ((go 3 F_h3r101 (pp F_h3r101) (ps F_h3r101) 295 307 I_h3r101 []).isSome = true) := ⟨by decide +kernel⟩
 private def F_h3r118 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (271, 1), (307, 1)]
 private def I_h3r118 : List (ℕ × ℕ) := [(0, 1), (3, 26069166), (26069168, 26069169), (26207055, 26207056), (26207058, 52276221), (52276223, 52276224)]
 private def V_h3r118 : PLift (RootOK F_h3r118 I_h3r118 = true) := ⟨by decide +kernel⟩
 private def c_h3w154 : PLift ((go 2 F_h3r118 (pp F_h3r118) (ps F_h3r118) 309 0 I_h3r118 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n117 : Ext F_h3r118 309 0 2 :=
-  (runD V_h3r118.down c_h3w154.down (by decide) (by decide))
+  (runD V_h3r118.down c_h3w154.down)
 private def F_h3r119 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (271, 1), (307, 2)]
 private def I_h3r119 : List (ℕ × ℕ) := [(0, 1), (3, 8003404608), (8003404610, 8003404611), (8045565885, 8045565886), (8045565888, 16048970493), (16048970495, 16048970496)]
 private def V_h3r119 : PLift (RootOK F_h3r119 I_h3r119 = true) := ⟨by decide +kernel⟩
 private def c_h3w155 : PLift ((go 2 F_h3r119 (pp F_h3r119) (ps F_h3r119) 309 0 I_h3r119 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n118 : Ext F_h3r119 309 0 2 :=
-  (runD V_h3r119.down c_h3w155.down (by decide) (by decide))
+  (runD V_h3r119.down c_h3w155.down)
 private def F_h3r120 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (271, 1), (307, 3)]
 private def I_h3r120 : List (ℕ × ℕ) := [(0, 1), (3, 2457045385302), (2457045385304, 2457045385305), (2469988726695, 2469988726696), (2469988726698, 4927034111997), (4927034111999, 4927034112000)]
 private def V_h3r120 : PLift (RootOK F_h3r120 I_h3r120 = true) := ⟨by decide +kernel⟩
 private def c_h3w156 : PLift ((go 2 F_h3r120 (pp F_h3r120) (ps F_h3r120) 309 0 I_h3r120 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n119 : Ext F_h3r120 309 0 2 :=
-  (runD V_h3r120.down c_h3w156.down (by decide) (by decide))
+  (runD V_h3r120.down c_h3w156.down)
 private def F_h3r121 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (271, 1), (307, 4)]
 private def I_h3r121 : List (ℕ × ℕ) := [(0, 1), (3, 754312933458360), (754312933458362, 754312933458363), (758286539095365, 758286539095366), (758286539095368, 1512599472553725), (1512599472553727, 1512599472553728)]
 private def V_h3r121 : PLift (RootOK F_h3r121 I_h3r121 = true) := ⟨by decide +kernel⟩
 private def c_h3w157 : PLift ((go 2 F_h3r121 (pp F_h3r121) (ps F_h3r121) 309 0 I_h3r121 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n120 : Ext F_h3r121 309 0 2 :=
-  (runD V_h3r121.down c_h3w157.down (by decide) (by decide))
+  (runD V_h3r121.down c_h3w157.down)
 private def c_h3w158 : PLift ((go 3 F_h3r101 (pp F_h3r101) (ps F_h3r101) 309 311 I_h3r101 []).isSome = true) := ⟨by decide +kernel⟩
 private def F_h3r122 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (271, 1), (311, 1)]
 private def I_h3r122 : List (ℕ × ℕ) := [(0, 1), (3, 26406618), (26406620, 26406621), (26548515, 26548516), (26548518, 52955133), (52955135, 52955136)]
 private def V_h3r122 : PLift (RootOK F_h3r122 I_h3r122 = true) := ⟨by decide +kernel⟩
 private def c_h3w159 : PLift ((go 2 F_h3r122 (pp F_h3r122) (ps F_h3r122) 313 0 I_h3r122 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n121 : Ext F_h3r122 313 0 2 :=
-  (runD V_h3r122.down c_h3w159.down (by decide) (by decide))
+  (runD V_h3r122.down c_h3w159.down)
 private def F_h3r123 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (271, 1), (311, 2)]
 private def I_h3r123 : List (ℕ × ℕ) := [(0, 1), (3, 8212628856), (8212628858, 8212628859), (8256588165, 8256588166), (8256588168, 16469217021), (16469217023, 16469217024)]
 private def V_h3r123 : PLift (RootOK F_h3r123 I_h3r123 = true) := ⟨by decide +kernel⟩
 private def c_h3w160 : PLift ((go 2 F_h3r123 (pp F_h3r123) (ps F_h3r123) 313 0 I_h3r123 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n122 : Ext F_h3r123 313 0 2 :=
-  (runD V_h3r123.down c_h3w160.down (by decide) (by decide))
+  (runD V_h3r123.down c_h3w160.down)
 private def F_h3r124 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (271, 1), (311, 3)]
 private def I_h3r124 : List (ℕ × ℕ) := [(0, 1), (3, 2554127744874), (2554127744876, 2554127744877), (2567798919315, 2567798919316), (2567798919318, 5121926664189), (5121926664191, 5121926664192)]
 private def V_h3r124 : PLift (RootOK F_h3r124 I_h3r124 = true) := ⟨by decide +kernel⟩
 private def c_h3w161 : PLift ((go 2 F_h3r124 (pp F_h3r124) (ps F_h3r124) 313 0 I_h3r124 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n123 : Ext F_h3r124 313 0 2 :=
-  (runD V_h3r124.down c_h3w161.down (by decide) (by decide))
+  (runD V_h3r124.down c_h3w161.down)
 private def F_h3r125 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (271, 1), (311, 4)]
 private def I_h3r125 : List (ℕ × ℕ) := [(0, 1), (3, 794333728826472), (794333728826474, 794333728826475), (798585463906965, 798585463906966), (798585463906968, 1592919192733437), (1592919192733439, 1592919192733440)]
 private def V_h3r125 : PLift (RootOK F_h3r125 I_h3r125 = true) := ⟨by decide +kernel⟩
 private def c_h3w162 : PLift ((go 2 F_h3r125 (pp F_h3r125) (ps F_h3r125) 313 0 I_h3r125 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n124 : Ext F_h3r125 313 0 2 :=
-  (runD V_h3r125.down c_h3w162.down (by decide) (by decide))
+  (runD V_h3r125.down c_h3w162.down)
 private def F_h3r126 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (271, 1), (313, 1)]
 private def I_h3r126 : List (ℕ × ℕ) := [(0, 1), (3, 26575344), (26575346, 26575347), (26719245, 26719246), (26719248, 53294589), (53294591, 53294592)]
 private def V_h3r126 : PLift (RootOK F_h3r126 I_h3r126 = true) := ⟨by decide +kernel⟩
 private def c_h3w163 : PLift ((go 2 F_h3r126 (pp F_h3r126) (ps F_h3r126) 315 0 I_h3r126 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n125 : Ext F_h3r126 315 0 2 :=
-  (runD V_h3r126.down c_h3w163.down (by decide) (by decide))
+  (runD V_h3r126.down c_h3w163.down)
 private def F_h3r127 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (271, 1), (313, 2)]
 private def I_h3r127 : List (ℕ × ℕ) := [(0, 1), (3, 8318253336), (8318253338, 8318253339), (8363123685, 8363123686), (8363123688, 16681377021), (16681377023, 16681377024)]
 private def V_h3r127 : PLift (RootOK F_h3r127 I_h3r127 = true) := ⟨by decide +kernel⟩
 private def c_h3w164 : PLift ((go 2 F_h3r127 (pp F_h3r127) (ps F_h3r127) 315 0 I_h3r127 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n126 : Ext F_h3r127 315 0 2 :=
-  (runD V_h3r127.down c_h3w164.down (by decide) (by decide))
+  (runD V_h3r127.down c_h3w164.down)
 private def F_h3r128 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (271, 1), (313, 3)]
 private def I_h3r128 : List (ℕ × ℕ) := [(0, 1), (3, 2603613464832), (2603613464834, 2603613464835), (2617657713405, 2617657713406), (2617657713408, 5221271178237), (5221271178239, 5221271178240)]
 private def V_h3r128 : PLift (RootOK F_h3r128 I_h3r128 = true) := ⟨by decide +kernel⟩
 private def c_h3w165 : PLift ((go 2 F_h3r128 (pp F_h3r128) (ps F_h3r128) 315 0 I_h3r128 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n127 : Ext F_h3r128 315 0 2 :=
-  (runD V_h3r128.down c_h3w165.down (by decide) (by decide))
+  (runD V_h3r128.down c_h3w165.down)
 private def F_h3r129 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (271, 1), (313, 4)]
 private def I_h3r129 : List (ℕ × ℕ) := [(0, 1), (3, 814931014663080), (814931014663082, 814931014663083), (819326864295765, 819326864295766), (819326864295768, 1634257878958845), (1634257878958847, 1634257878958848)]
 private def V_h3r129 : PLift (RootOK F_h3r129 I_h3r129 = true) := ⟨by decide +kernel⟩
 private def c_h3w166 : PLift ((go 2 F_h3r129 (pp F_h3r129) (ps F_h3r129) 315 0 I_h3r129 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n128 : Ext F_h3r129 315 0 2 :=
-  (runD V_h3r129.down c_h3w166.down (by decide) (by decide))
+  (runD V_h3r129.down c_h3w166.down)
 private def c_h3w167 : PLift ((go 3 F_h3r101 (pp F_h3r101) (ps F_h3r101) 315 317 I_h3r101 []).isSome = true) := ⟨by decide +kernel⟩
 private def F_h3r130 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (271, 1), (317, 1)]
 private def I_h3r130 : List (ℕ × ℕ) := [(0, 1), (3, 26912796), (26912798, 26912799), (27060705, 27060706), (27060708, 53973501), (53973503, 53973504)]
 private def V_h3r130 : PLift (RootOK F_h3r130 I_h3r130 = true) := ⟨by decide +kernel⟩
 private def c_h3w168 : PLift ((go 2 F_h3r130 (pp F_h3r130) (ps F_h3r130) 319 0 I_h3r130 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n129 : Ext F_h3r130 319 0 2 :=
-  (runD V_h3r130.down c_h3w168.down (by decide) (by decide))
+  (runD V_h3r130.down c_h3w168.down)
 private def F_h3r131 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (271, 1), (317, 2)]
 private def I_h3r131 : List (ℕ × ℕ) := [(0, 1), (3, 8531527008), (8531527010, 8531527011), (8578243485, 8578243486), (8578243488, 17109770493), (17109770495, 17109770496)]
 private def V_h3r131 : PLift (RootOK F_h3r131 I_h3r131 = true) := ⟨by decide +kernel⟩
 private def c_h3w169 : PLift ((go 2 F_h3r131 (pp F_h3r131) (ps F_h3r131) 319 0 I_h3r131 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n130 : Ext F_h3r131 319 0 2 :=
-  (runD V_h3r131.down c_h3w169.down (by decide) (by decide))
+  (runD V_h3r131.down c_h3w169.down)
 private def F_h3r132 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (271, 1), (317, 3)]
 private def I_h3r132 : List (ℕ × ℕ) := [(0, 1), (3, 2704494232212), (2704494232214, 2704494232215), (2719303184745, 2719303184746), (2719303184748, 5423797416957), (5423797416959, 5423797416960)]
 private def V_h3r132 : PLift (RootOK F_h3r132 I_h3r132 = true) := ⟨by decide +kernel⟩
 private def c_h3w170 : PLift ((go 2 F_h3r132 (pp F_h3r132) (ps F_h3r132) 319 0 I_h3r132 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n131 : Ext F_h3r132 319 0 2 :=
-  (runD V_h3r132.down c_h3w170.down (by decide) (by decide))
+  (runD V_h3r132.down c_h3w170.down)
 private def F_h3r133 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (271, 1), (317, 4)]
 private def I_h3r133 : List (ℕ × ℕ) := [(0, 1), (3, 857324671781880), (857324671781882, 857324671781883), (862019109564165, 862019109564166), (862019109564168, 1719343781346045), (1719343781346047, 1719343781346048)]
 private def V_h3r133 : PLift (RootOK F_h3r133 I_h3r133 = true) := ⟨by decide +kernel⟩
 private def c_h3w171 : PLift ((go 2 F_h3r133 (pp F_h3r133) (ps F_h3r133) 319 0 I_h3r133 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n132 : Ext F_h3r133 319 0 2 :=
-  (runD V_h3r133.down c_h3w171.down (by decide) (by decide))
+  (runD V_h3r133.down c_h3w171.down)
 private def c_h3w172 : PLift ((go 3 F_h3r101 (pp F_h3r101) (ps F_h3r101) 319 331 I_h3r101 []).isSome = true) := ⟨by decide +kernel⟩
 private def F_h3r134 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (271, 1), (331, 1)]
 private def I_h3r134 : List (ℕ × ℕ) := [(0, 1), (3, 28093878), (28093880, 28093881), (28255815, 28255816), (28255818, 56349693), (56349695, 56349696)]
 private def V_h3r134 : PLift (RootOK F_h3r134 I_h3r134 = true) := ⟨by decide +kernel⟩
 private def c_h3w173 : PLift ((go 2 F_h3r134 (pp F_h3r134) (ps F_h3r134) 333 0 I_h3r134 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n133 : Ext F_h3r134 333 0 2 :=
-  (runD V_h3r134.down c_h3w173.down (by decide) (by decide))
+  (runD V_h3r134.down c_h3w173.down)
 private def F_h3r135 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (271, 1), (331, 2)]
 private def I_h3r135 : List (ℕ × ℕ) := [(0, 1), (3, 9299244336), (9299244338, 9299244339), (9352674765, 9352674766), (9352674768, 18651919101), (18651919103, 18651919104)]
 private def V_h3r135 : PLift (RootOK F_h3r135 I_h3r135 = true) := ⟨by decide +kernel⟩
 private def c_h3w174 : PLift ((go 2 F_h3r135 (pp F_h3r135) (ps F_h3r135) 333 0 I_h3r135 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n134 : Ext F_h3r135 333 0 2 :=
-  (runD V_h3r135.down c_h3w174.down (by decide) (by decide))
+  (runD V_h3r135.down c_h3w174.down)
 private def F_h3r136 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (271, 1), (331, 3)]
 private def I_h3r136 : List (ℕ × ℕ) := [(0, 1), (3, 3078050045934), (3078050045936, 3078050045937), (3095735347215, 3095735347216), (3095735347218, 6173785393149), (6173785393151, 6173785393152)]
 private def V_h3r136 : PLift (RootOK F_h3r136 I_h3r136 = true) := ⟨by decide +kernel⟩
 private def c_h3w175 : PLift ((go 2 F_h3r136 (pp F_h3r136) (ps F_h3r136) 333 0 I_h3r136 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n135 : Ext F_h3r136 333 0 2 :=
-  (runD V_h3r136.down c_h3w175.down (by decide) (by decide))
+  (runD V_h3r136.down c_h3w175.down)
 private def F_h3r137 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (271, 1), (331, 4)]
 private def I_h3r137 : List (ℕ × ℕ) := [(0, 1), (3, 1018834565374872), (1018834565374874, 1018834565374875), (1024688399928165, 1024688399928166), (1024688399928168, 2043522965303037), (2043522965303039, 2043522965303040)]
 private def V_h3r137 : PLift (RootOK F_h3r137 I_h3r137 = true) := ⟨by decide +kernel⟩
 private def c_h3w176 : PLift ((go 2 F_h3r137 (pp F_h3r137) (ps F_h3r137) 333 0 I_h3r137 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n136 : Ext F_h3r137 333 0 2 :=
-  (runD V_h3r137.down c_h3w176.down (by decide) (by decide))
+  (runD V_h3r137.down c_h3w176.down)
 private def c_h3w177 : PLift ((go 3 F_h3r101 (pp F_h3r101) (ps F_h3r101) 333 337 I_h3r101 []).isSome = true) := ⟨by decide +kernel⟩
 private def F_h3r138 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (271, 1), (337, 1)]
 private def I_h3r138 : List (ℕ × ℕ) := [(0, 1), (3, 28600056), (28600058, 28600059), (28768005, 28768006), (28768008, 57368061), (57368063, 57368064)]
 private def V_h3r138 : PLift (RootOK F_h3r138 I_h3r138 = true) := ⟨by decide +kernel⟩
 private def c_h3w178 : PLift ((go 2 F_h3r138 (pp F_h3r138) (ps F_h3r138) 339 0 I_h3r138 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n137 : Ext F_h3r138 339 0 2 :=
-  (runD V_h3r138.down c_h3w178.down (by decide) (by decide))
+  (runD V_h3r138.down c_h3w178.down)
 private def F_h3r139 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (271, 1), (337, 2)]
 private def I_h3r139 : List (ℕ × ℕ) := [(0, 1), (3, 9638389608), (9638389610, 9638389611), (9694817685, 9694817686), (9694817688, 19333207293), (19333207295, 19333207296)]
 private def V_h3r139 : PLift (RootOK F_h3r139 I_h3r139 = true) := ⟨by decide +kernel⟩
 private def c_h3w179 : PLift ((go 2 F_h3r139 (pp F_h3r139) (ps F_h3r139) 339 0 I_h3r139 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n138 : Ext F_h3r139 339 0 2 :=
-  (runD V_h3r139.down c_h3w179.down (by decide) (by decide))
+  (runD V_h3r139.down c_h3w179.down)
 private def F_h3r140 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (271, 1), (337, 3)]
 private def I_h3r140 : List (ℕ × ℕ) := [(0, 1), (3, 3248137468632), (3248137468634, 3248137468635), (3267153559845, 3267153559846), (3267153559848, 6515291028477), (6515291028479, 6515291028480)]
 private def V_h3r140 : PLift (RootOK F_h3r140 I_h3r140 = true) := ⟨by decide +kernel⟩
 private def c_h3w180 : PLift ((go 2 F_h3r140 (pp F_h3r140) (ps F_h3r140) 339 0 I_h3r140 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n139 : Ext F_h3r140 339 0 2 :=
-  (runD V_h3r140.down c_h3w180.down (by decide) (by decide))
+  (runD V_h3r140.down c_h3w180.down)
 private def F_h3r141 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (271, 1), (337, 4)]
 private def I_h3r141 : List (ℕ × ℕ) := [(0, 1), (3, 1094622327099720), (1094622327099722, 1094622327099723), (1101030749667765, 1101030749667766), (1101030749667768, 2195653076767485), (2195653076767487, 2195653076767488)]
 private def V_h3r141 : PLift (RootOK F_h3r141 I_h3r141 = true) := ⟨by decide +kernel⟩
 private def c_h3w181 : PLift ((go 2 F_h3r141 (pp F_h3r141) (ps F_h3r141) 339 0 I_h3r141 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n140 : Ext F_h3r141 339 0 2 :=
-  (runD V_h3r141.down c_h3w181.down (by decide) (by decide))
+  (runD V_h3r141.down c_h3w181.down)
 private def c_h3w182 : PLift ((go 3 F_h3r101 (pp F_h3r101) (ps F_h3r101) 339 347 I_h3r101 []).isSome = true) := ⟨by decide +kernel⟩
 private def F_h3r142 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (271, 1), (347, 1)]
 private def I_h3r142 : List (ℕ × ℕ) := [(0, 1), (3, 29443686), (29443688, 29443689), (29621655, 29621656), (29621658, 59065341), (59065343, 59065344)]
 private def V_h3r142 : PLift (RootOK F_h3r142 I_h3r142 = true) := ⟨by decide +kernel⟩
 private def c_h3w183 : PLift ((go 2 F_h3r142 (pp F_h3r142) (ps F_h3r142) 349 0 I_h3r142 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n141 : Ext F_h3r142 349 0 2 :=
-  (runD V_h3r142.down c_h3w183.down (by decide) (by decide))
+  (runD V_h3r142.down c_h3w183.down)
 private def F_h3r143 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (271, 1), (347, 2)]
 private def I_h3r143 : List (ℕ × ℕ) := [(0, 1), (3, 10217129808), (10217129810, 10217129811), (10278714285, 10278714286), (10278714288, 20495844093), (20495844095, 20495844096)]
 private def V_h3r143 : PLift (RootOK F_h3r143 I_h3r143 = true) := ⟨by decide +kernel⟩
 private def c_h3w184 : PLift ((go 2 F_h3r143 (pp F_h3r143) (ps F_h3r143) 349 0 I_h3r143 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n142 : Ext F_h3r143 349 0 2 :=
-  (runD V_h3r143.down c_h3w184.down (by decide) (by decide))
+  (runD V_h3r143.down c_h3w184.down)
 private def F_h3r144 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (271, 1), (347, 3)]
 private def I_h3r144 : List (ℕ × ℕ) := [(0, 1), (3, 3545344214142), (3545344214144, 3545344214145), (3566713856895, 3566713856896), (3566713856898, 7112058071037), (7112058071039, 7112058071040)]
 private def V_h3r144 : PLift (RootOK F_h3r144 I_h3r144 = true) := ⟨by decide +kernel⟩
 private def c_h3w185 : PLift ((go 2 F_h3r144 (pp F_h3r144) (ps F_h3r144) 349 0 I_h3r144 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n143 : Ext F_h3r144 349 0 2 :=
-  (runD V_h3r144.down c_h3w185.down (by decide) (by decide))
+  (runD V_h3r144.down c_h3w185.down)
 private def F_h3r145 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (271, 1), (347, 4)]
 private def I_h3r145 : List (ℕ × ℕ) := [(0, 1), (3, 1230234442478040), (1230234442478042, 1230234442478043), (1237649708342565, 1237649708342566), (1237649708342568, 2467884150820605), (2467884150820607, 2467884150820608)]
 private def V_h3r145 : PLift (RootOK F_h3r145 I_h3r145 = true) := ⟨by decide +kernel⟩
 private def c_h3w186 : PLift ((go 2 F_h3r145 (pp F_h3r145) (ps F_h3r145) 349 0 I_h3r145 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n144 : Ext F_h3r145 349 0 2 :=
-  (runD V_h3r145.down c_h3w186.down (by decide) (by decide))
+  (runD V_h3r145.down c_h3w186.down)
 private def F_h3r146 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (271, 1), (349, 1)]
 private def I_h3r146 : List (ℕ × ℕ) := [(0, 1), (3, 29612412), (29612414, 29612415), (29792385, 29792386), (29792388, 59404797), (59404799, 59404800)]
 private def V_h3r146 : PLift (RootOK F_h3r146 I_h3r146 = true) := ⟨by decide +kernel⟩
 private def c_h3w187 : PLift ((go 2 F_h3r146 (pp F_h3r146) (ps F_h3r146) 351 0 I_h3r146 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n145 : Ext F_h3r146 351 0 2 :=
-  (runD V_h3r146.down c_h3w187.down (by decide) (by decide))
+  (runD V_h3r146.down c_h3w187.down)
 private def F_h3r147 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (271, 1), (349, 2)]
 private def I_h3r147 : List (ℕ × ℕ) := [(0, 1), (3, 10334902560), (10334902562, 10334902563), (10397542365, 10397542366), (10397542368, 20732444925), (20732444927, 20732444928)]
 private def V_h3r147 : PLift (RootOK F_h3r147 I_h3r147 = true) := ⟨by decide +kernel⟩
 private def c_h3w188 : PLift ((go 2 F_h3r147 (pp F_h3r147) (ps F_h3r147) 351 0 I_h3r147 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n146 : Ext F_h3r147 351 0 2 :=
-  (runD V_h3r147.down c_h3w188.down (by decide) (by decide))
+  (runD V_h3r147.down c_h3w188.down)
 private def F_h3r148 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (271, 1), (349, 3)]
 private def I_h3r148 : List (ℕ × ℕ) := [(0, 1), (3, 3606881164212), (3606881164214, 3606881164215), (3628742285385, 3628742285386), (3628742285388, 7235623449597), (7235623449599, 7235623449600)]
 private def V_h3r148 : PLift (RootOK F_h3r148 I_h3r148 = true) := ⟨by decide +kernel⟩
 private def c_h3w189 : PLift ((go 2 F_h3r148 (pp F_h3r148) (ps F_h3r148) 351 0 I_h3r148 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n147 : Ext F_h3r148 351 0 2 :=
-  (runD V_h3r148.down c_h3w189.down (by decide) (by decide))
+  (runD V_h3r148.down c_h3w189.down)
 private def F_h3r149 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (271, 1), (349, 4)]
 private def I_h3r149 : List (ℕ × ℕ) := [(0, 1), (3, 1258801526480760), (1258801526480762, 1258801526480763), (1266431057599365, 1266431057599366), (1266431057599368, 2525232584080125), (2525232584080127, 2525232584080128)]
 private def V_h3r149 : PLift (RootOK F_h3r149 I_h3r149 = true) := ⟨by decide +kernel⟩
 private def c_h3w190 : PLift ((go 2 F_h3r149 (pp F_h3r149) (ps F_h3r149) 351 0 I_h3r149 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n148 : Ext F_h3r149 351 0 2 :=
-  (runD V_h3r149.down c_h3w190.down (by decide) (by decide))
+  (runD V_h3r149.down c_h3w190.down)
 private def c_h3w191 : PLift ((go 3 F_h3r101 (pp F_h3r101) (ps F_h3r101) 351 353 I_h3r101 []).isSome = true) := ⟨by decide +kernel⟩
 private def F_h3r150 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (271, 1), (353, 1)]
 private def I_h3r150 : List (ℕ × ℕ) := [(0, 1), (3, 29949864), (29949866, 29949867), (30133845, 30133846), (30133848, 60083709), (60083711, 60083712)]
 private def V_h3r150 : PLift (RootOK F_h3r150 I_h3r150 = true) := ⟨by decide +kernel⟩
 private def c_h3w192 : PLift ((go 2 F_h3r150 (pp F_h3r150) (ps F_h3r150) 355 0 I_h3r150 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n149 : Ext F_h3r150 355 0 2 :=
-  (runD V_h3r150.down c_h3w192.down (by decide) (by decide))
+  (runD V_h3r150.down c_h3w192.down)
 private def F_h3r151 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (271, 1), (353, 2)]
 private def I_h3r151 : List (ℕ × ℕ) := [(0, 1), (3, 10572472776), (10572472778, 10572472779), (10637247285, 10637247286), (10637247288, 21209720061), (21209720063, 21209720064)]
 private def V_h3r151 : PLift (RootOK F_h3r151 I_h3r151 = true) := ⟨by decide +kernel⟩
 private def c_h3w193 : PLift ((go 2 F_h3r151 (pp F_h3r151) (ps F_h3r151) 355 0 I_h3r151 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n150 : Ext F_h3r151 355 0 2 :=
-  (runD V_h3r151.down c_h3w193.down (by decide) (by decide))
+  (runD V_h3r151.down c_h3w193.down)
 private def F_h3r152 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (271, 1), (353, 3)]
 private def I_h3r152 : List (ℕ × ℕ) := [(0, 1), (3, 3732083060712), (3732083060714, 3732083060715), (3754948291605, 3754948291606), (3754948291608, 7487031352317), (7487031352319, 7487031352320)]
 private def V_h3r152 : PLift (RootOK F_h3r152 I_h3r152 = true) := ⟨by decide +kernel⟩
 private def c_h3w194 : PLift ((go 2 F_h3r152 (pp F_h3r152) (ps F_h3r152) 355 0 I_h3r152 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n151 : Ext F_h3r152 355 0 2 :=
-  (runD V_h3r152.down c_h3w194.down (by decide) (by decide))
+  (runD V_h3r152.down c_h3w194.down)
 private def F_h3r153 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (271, 1), (353, 4)]
 private def I_h3r153 : List (ℕ × ℕ) := [(0, 1), (3, 1317425320602120), (1317425320602122, 1317425320602123), (1325496746936565, 1325496746936566), (1325496746936568, 2642922067538685), (2642922067538687, 2642922067538688)]
 private def V_h3r153 : PLift (RootOK F_h3r153 I_h3r153 = true) := ⟨by decide +kernel⟩
 private def c_h3w195 : PLift ((go 2 F_h3r153 (pp F_h3r153) (ps F_h3r153) 355 0 I_h3r153 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n152 : Ext F_h3r153 355 0 2 :=
-  (runD V_h3r153.down c_h3w195.down (by decide) (by decide))
+  (runD V_h3r153.down c_h3w195.down)
 private def c_h3w196 : PLift ((go 3 F_h3r101 (pp F_h3r101) (ps F_h3r101) 355 359 I_h3r101 []).isSome = true) := ⟨by decide +kernel⟩
 private def F_h3r154 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (271, 1), (359, 1)]
 private def I_h3r154 : List (ℕ × ℕ) := [(0, 1), (3, 30456042), (30456044, 30456045), (30646035, 30646036), (30646038, 61102077), (61102079, 61102080)]
 private def V_h3r154 : PLift (RootOK F_h3r154 I_h3r154 = true) := ⟨by decide +kernel⟩
 private def c_h3w197 : PLift ((go 2 F_h3r154 (pp F_h3r154) (ps F_h3r154) 361 0 I_h3r154 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n153 : Ext F_h3r154 361 0 2 :=
-  (runD V_h3r154.down c_h3w197.down (by decide) (by decide))
+  (runD V_h3r154.down c_h3w197.down)
 private def F_h3r155 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (271, 1), (359, 2)]
 private def I_h3r155 : List (ℕ × ℕ) := [(0, 1), (3, 10933889880), (10933889882, 10933889883), (11001926565, 11001926566), (11001926568, 21935816445), (21935816447, 21935816448)]
 private def V_h3r155 : PLift (RootOK F_h3r155 I_h3r155 = true) := ⟨by decide +kernel⟩
 private def c_h3w198 : PLift ((go 2 F_h3r155 (pp F_h3r155) (ps F_h3r155) 361 0 I_h3r155 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n154 : Ext F_h3r155 361 0 2 :=
-  (runD V_h3r155.down c_h3w198.down (by decide) (by decide))
+  (runD V_h3r155.down c_h3w198.down)
 private def F_h3r156 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (271, 1), (359, 3)]
 private def I_h3r156 : List (ℕ × ℕ) := [(0, 1), (3, 3925266637722), (3925266637724, 3925266637725), (3949691636835, 3949691636836), (3949691636838, 7874958274557), (7874958274559, 7874958274560)]
 private def V_h3r156 : PLift (RootOK F_h3r156 I_h3r156 = true) := ⟨by decide +kernel⟩
 private def c_h3w199 : PLift ((go 2 F_h3r156 (pp F_h3r156) (ps F_h3r156) 361 0 I_h3r156 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n155 : Ext F_h3r156 361 0 2 :=
-  (runD V_h3r156.down c_h3w199.down (by decide) (by decide))
+  (runD V_h3r156.down c_h3w199.down)
 private def F_h3r157 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (271, 1), (359, 4)]
 private def I_h3r157 : List (ℕ × ℕ) := [(0, 1), (3, 1409170723113000), (1409170723113002, 1409170723113003), (1417939297623765, 1417939297623766), (1417939297623768, 2827110020736765), (2827110020736767, 2827110020736768)]
 private def V_h3r157 : PLift (RootOK F_h3r157 I_h3r157 = true) := ⟨by decide +kernel⟩
 private def c_h3w200 : PLift ((go 2 F_h3r157 (pp F_h3r157) (ps F_h3r157) 361 0 I_h3r157 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n156 : Ext F_h3r157 361 0 2 :=
-  (runD V_h3r157.down c_h3w200.down (by decide) (by decide))
+  (runD V_h3r157.down c_h3w200.down)
 private def c_h3w201 : PLift ((go 3 F_h3r101 (pp F_h3r101) (ps F_h3r101) 361 373 I_h3r101 []).isSome = true) := ⟨by decide +kernel⟩
 private def c_h3w202 : PLift ((go 3 F_h3r101 (pp F_h3r101) (ps F_h3r101) 373 379 I_h3r101 []).isSome = true) := ⟨by decide +kernel⟩
 private def c_h3w203 : PLift ((go 3 F_h3r101 (pp F_h3r101) (ps F_h3r101) 379 383 I_h3r101 []).isSome = true) := ⟨by decide +kernel⟩
@@ -2514,7 +2452,7 @@ private def c_h3w211 : PLift ((go 3 F_h3r101 (pp F_h3r101) (ps F_h3r101) 433 443
 private def c_h3w212 : PLift ((go 3 F_h3r101 (pp F_h3r101) (ps F_h3r101) 443 461 I_h3r101 []).isSome = true) := ⟨by decide +kernel⟩
 private def c_h3w213 : PLift ((go 3 F_h3r101 (pp F_h3r101) (ps F_h3r101) 461 0 I_h3r101 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n157 : Ext F_h3r101 273 0 3 :=
-  (ext_split (ext_split (ext_split (ext_split (ext_split (runD V_h3r101.down c_h3w134.down (by decide) (by decide)) (ext_peel (p := 277) (E := 4) (by norm_num) (by decide) (ext_empty (by norm_num)) (ext_empty (by norm_num)) (fun e he0 heE => by interval_cases e; exacts [h3n101, h3n102, h3n103, h3n104]) (by decide))) (ext_split (runD V_h3r101.down c_h3w139.down (by decide) (by decide)) (ext_peel (p := 281) (E := 4) (by norm_num) (by decide) (ext_empty (by norm_num)) (ext_empty (by norm_num)) (fun e he0 heE => by interval_cases e; exacts [h3n105, h3n106, h3n107, h3n108]) (by decide)))) (ext_split (ext_split (ext_peel (p := 283) (E := 4) (by norm_num) (by decide) (ext_empty (by norm_num)) (ext_empty (by norm_num)) (fun e he0 heE => by interval_cases e; exacts [h3n109, h3n110, h3n111, h3n112]) (by decide)) (runD V_h3r101.down c_h3w148.down (by decide) (by decide))) (ext_split (ext_peel (p := 293) (E := 4) (by norm_num) (by decide) (ext_empty (by norm_num)) (ext_empty (by norm_num)) (fun e he0 heE => by interval_cases e; exacts [h3n113, h3n114, h3n115, h3n116]) (by decide)) (ext_split (runD V_h3r101.down c_h3w153.down (by decide) (by decide)) (ext_peel (p := 307) (E := 4) (by norm_num) (by decide) (ext_empty (by norm_num)) (ext_empty (by norm_num)) (fun e he0 heE => by interval_cases e; exacts [h3n117, h3n118, h3n119, h3n120]) (by decide)))))) (ext_split (ext_split (ext_split (runD V_h3r101.down c_h3w158.down (by decide) (by decide)) (ext_peel (p := 311) (E := 4) (by norm_num) (by decide) (ext_empty (by norm_num)) (ext_empty (by norm_num)) (fun e he0 heE => by interval_cases e; exacts [h3n121, h3n122, h3n123, h3n124]) (by decide))) (ext_split (ext_peel (p := 313) (E := 4) (by norm_num) (by decide) (ext_empty (by norm_num)) (ext_empty (by norm_num)) (fun e he0 heE => by interval_cases e; exacts [h3n125, h3n126, h3n127, h3n128]) (by decide)) (ext_split (runD V_h3r101.down c_h3w167.down (by decide) (by decide)) (ext_peel (p := 317) (E := 4) (by norm_num) (by decide) (ext_empty (by norm_num)) (ext_empty (by norm_num)) (fun e he0 heE => by interval_cases e; exacts [h3n129, h3n130, h3n131, h3n132]) (by decide))))) (ext_split (ext_split (runD V_h3r101.down c_h3w172.down (by decide) (by decide)) (ext_peel (p := 331) (E := 4) (by norm_num) (by decide) (ext_empty (by norm_num)) (ext_empty (by norm_num)) (fun e he0 heE => by interval_cases e; exacts [h3n133, h3n134, h3n135, h3n136]) (by decide))) (ext_split (runD V_h3r101.down c_h3w177.down (by decide) (by decide)) (ext_split (ext_peel (p := 337) (E := 4) (by norm_num) (by decide) (ext_empty (by norm_num)) (ext_empty (by norm_num)) (fun e he0 heE => by interval_cases e; exacts [h3n137, h3n138, h3n139, h3n140]) (by decide)) (runD V_h3r101.down c_h3w182.down (by decide) (by decide))))))) (ext_split (ext_split (ext_split (ext_split (ext_peel (p := 347) (E := 4) (by norm_num) (by decide) (ext_empty (by norm_num)) (ext_empty (by norm_num)) (fun e he0 heE => by interval_cases e; exacts [h3n141, h3n142, h3n143, h3n144]) (by decide)) (ext_peel (p := 349) (E := 4) (by norm_num) (by decide) (ext_empty (by norm_num)) (ext_empty (by norm_num)) (fun e he0 heE => by interval_cases e; exacts [h3n145, h3n146, h3n147, h3n148]) (by decide))) (ext_split (runD V_h3r101.down c_h3w191.down (by decide) (by decide)) (ext_peel (p := 353) (E := 4) (by norm_num) (by decide) (ext_empty (by norm_num)) (ext_empty (by norm_num)) (fun e he0 heE => by interval_cases e; exacts [h3n149, h3n150, h3n151, h3n152]) (by decide)))) (ext_split (ext_split (runD V_h3r101.down c_h3w196.down (by decide) (by decide)) (ext_peel (p := 359) (E := 4) (by norm_num) (by decide) (ext_empty (by norm_num)) (ext_empty (by norm_num)) (fun e he0 heE => by interval_cases e; exacts [h3n153, h3n154, h3n155, h3n156]) (by decide))) (ext_split (runD V_h3r101.down c_h3w201.down (by decide) (by decide)) (ext_split (runD V_h3r101.down c_h3w202.down (by decide) (by decide)) (runD V_h3r101.down c_h3w203.down (by decide) (by decide)))))) (ext_split (ext_split (ext_split (runD V_h3r101.down c_h3w204.down (by decide) (by decide)) (runD V_h3r101.down c_h3w205.down (by decide) (by decide))) (ext_split (runD V_h3r101.down c_h3w206.down (by decide) (by decide)) (ext_split (runD V_h3r101.down c_h3w207.down (by decide) (by decide)) (runD V_h3r101.down c_h3w208.down (by decide) (by decide))))) (ext_split (ext_split (runD V_h3r101.down c_h3w209.down (by decide) (by decide)) (runD V_h3r101.down c_h3w210.down (by decide) (by decide))) (ext_split (runD V_h3r101.down c_h3w211.down (by decide) (by decide)) (ext_split (runD V_h3r101.down c_h3w212.down (by decide) (by decide)) (runD V_h3r101.down c_h3w213.down (by decide) (by decide))))))))
+  (ext_split (ext_split (ext_split (ext_split (ext_split (runD V_h3r101.down c_h3w134.down) (ext_peel (p := 277) (E := 4) (by norm_num) (by decide) (ext_empty) (ext_empty) (fun e he0 heE => by interval_cases e; exacts [h3n101, h3n102, h3n103, h3n104]) (by decide))) (ext_split (runD V_h3r101.down c_h3w139.down) (ext_peel (p := 281) (E := 4) (by norm_num) (by decide) (ext_empty) (ext_empty) (fun e he0 heE => by interval_cases e; exacts [h3n105, h3n106, h3n107, h3n108]) (by decide)))) (ext_split (ext_split (ext_peel (p := 283) (E := 4) (by norm_num) (by decide) (ext_empty) (ext_empty) (fun e he0 heE => by interval_cases e; exacts [h3n109, h3n110, h3n111, h3n112]) (by decide)) (runD V_h3r101.down c_h3w148.down)) (ext_split (ext_peel (p := 293) (E := 4) (by norm_num) (by decide) (ext_empty) (ext_empty) (fun e he0 heE => by interval_cases e; exacts [h3n113, h3n114, h3n115, h3n116]) (by decide)) (ext_split (runD V_h3r101.down c_h3w153.down) (ext_peel (p := 307) (E := 4) (by norm_num) (by decide) (ext_empty) (ext_empty) (fun e he0 heE => by interval_cases e; exacts [h3n117, h3n118, h3n119, h3n120]) (by decide)))))) (ext_split (ext_split (ext_split (runD V_h3r101.down c_h3w158.down) (ext_peel (p := 311) (E := 4) (by norm_num) (by decide) (ext_empty) (ext_empty) (fun e he0 heE => by interval_cases e; exacts [h3n121, h3n122, h3n123, h3n124]) (by decide))) (ext_split (ext_peel (p := 313) (E := 4) (by norm_num) (by decide) (ext_empty) (ext_empty) (fun e he0 heE => by interval_cases e; exacts [h3n125, h3n126, h3n127, h3n128]) (by decide)) (ext_split (runD V_h3r101.down c_h3w167.down) (ext_peel (p := 317) (E := 4) (by norm_num) (by decide) (ext_empty) (ext_empty) (fun e he0 heE => by interval_cases e; exacts [h3n129, h3n130, h3n131, h3n132]) (by decide))))) (ext_split (ext_split (runD V_h3r101.down c_h3w172.down) (ext_peel (p := 331) (E := 4) (by norm_num) (by decide) (ext_empty) (ext_empty) (fun e he0 heE => by interval_cases e; exacts [h3n133, h3n134, h3n135, h3n136]) (by decide))) (ext_split (runD V_h3r101.down c_h3w177.down) (ext_split (ext_peel (p := 337) (E := 4) (by norm_num) (by decide) (ext_empty) (ext_empty) (fun e he0 heE => by interval_cases e; exacts [h3n137, h3n138, h3n139, h3n140]) (by decide)) (runD V_h3r101.down c_h3w182.down)))))) (ext_split (ext_split (ext_split (ext_split (ext_peel (p := 347) (E := 4) (by norm_num) (by decide) (ext_empty) (ext_empty) (fun e he0 heE => by interval_cases e; exacts [h3n141, h3n142, h3n143, h3n144]) (by decide)) (ext_peel (p := 349) (E := 4) (by norm_num) (by decide) (ext_empty) (ext_empty) (fun e he0 heE => by interval_cases e; exacts [h3n145, h3n146, h3n147, h3n148]) (by decide))) (ext_split (runD V_h3r101.down c_h3w191.down) (ext_peel (p := 353) (E := 4) (by norm_num) (by decide) (ext_empty) (ext_empty) (fun e he0 heE => by interval_cases e; exacts [h3n149, h3n150, h3n151, h3n152]) (by decide)))) (ext_split (ext_split (runD V_h3r101.down c_h3w196.down) (ext_peel (p := 359) (E := 4) (by norm_num) (by decide) (ext_empty) (ext_empty) (fun e he0 heE => by interval_cases e; exacts [h3n153, h3n154, h3n155, h3n156]) (by decide))) (ext_split (runD V_h3r101.down c_h3w201.down) (ext_split (runD V_h3r101.down c_h3w202.down) (runD V_h3r101.down c_h3w203.down))))) (ext_split (ext_split (ext_split (runD V_h3r101.down c_h3w204.down) (runD V_h3r101.down c_h3w205.down)) (ext_split (runD V_h3r101.down c_h3w206.down) (ext_split (runD V_h3r101.down c_h3w207.down) (runD V_h3r101.down c_h3w208.down)))) (ext_split (ext_split (runD V_h3r101.down c_h3w209.down) (runD V_h3r101.down c_h3w210.down)) (ext_split (runD V_h3r101.down c_h3w211.down) (ext_split (runD V_h3r101.down c_h3w212.down) (runD V_h3r101.down c_h3w213.down)))))))
 private def F_h3r158 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (271, 2)]
 private def I_h3r158 : List (ℕ × ℕ) := [(0, 1), (3, 22862994), (22862996, 22862997), (23133915, 23133916), (23133918, 45996909), (45996911, 45996912)]
 private def V_h3r158 : PLift (RootOK F_h3r158 I_h3r158 = true) := ⟨by decide +kernel⟩
@@ -2542,7 +2480,7 @@ private def c_h3w234 : PLift ((go 3 F_h3r158 (pp F_h3r158) (ps F_h3r158) 419 433
 private def c_h3w235 : PLift ((go 3 F_h3r158 (pp F_h3r158) (ps F_h3r158) 433 457 I_h3r158 []).isSome = true) := ⟨by decide +kernel⟩
 private def c_h3w236 : PLift ((go 3 F_h3r158 (pp F_h3r158) (ps F_h3r158) 457 0 I_h3r158 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n158 : Ext F_h3r158 273 0 3 :=
-  (ext_split (ext_split (ext_split (ext_split (runD V_h3r158.down c_h3w214.down (by decide) (by decide)) (runD V_h3r158.down c_h3w215.down (by decide) (by decide))) (ext_split (runD V_h3r158.down c_h3w216.down (by decide) (by decide)) (ext_split (runD V_h3r158.down c_h3w217.down (by decide) (by decide)) (runD V_h3r158.down c_h3w218.down (by decide) (by decide))))) (ext_split (ext_split (runD V_h3r158.down c_h3w219.down (by decide) (by decide)) (ext_split (runD V_h3r158.down c_h3w220.down (by decide) (by decide)) (runD V_h3r158.down c_h3w221.down (by decide) (by decide)))) (ext_split (runD V_h3r158.down c_h3w222.down (by decide) (by decide)) (ext_split (runD V_h3r158.down c_h3w223.down (by decide) (by decide)) (runD V_h3r158.down c_h3w224.down (by decide) (by decide)))))) (ext_split (ext_split (ext_split (runD V_h3r158.down c_h3w225.down (by decide) (by decide)) (ext_split (runD V_h3r158.down c_h3w226.down (by decide) (by decide)) (runD V_h3r158.down c_h3w227.down (by decide) (by decide)))) (ext_split (runD V_h3r158.down c_h3w228.down (by decide) (by decide)) (ext_split (runD V_h3r158.down c_h3w229.down (by decide) (by decide)) (runD V_h3r158.down c_h3w230.down (by decide) (by decide))))) (ext_split (ext_split (runD V_h3r158.down c_h3w231.down (by decide) (by decide)) (ext_split (runD V_h3r158.down c_h3w232.down (by decide) (by decide)) (runD V_h3r158.down c_h3w233.down (by decide) (by decide)))) (ext_split (runD V_h3r158.down c_h3w234.down (by decide) (by decide)) (ext_split (runD V_h3r158.down c_h3w235.down (by decide) (by decide)) (runD V_h3r158.down c_h3w236.down (by decide) (by decide)))))))
+  (ext_split (ext_split (ext_split (ext_split (runD V_h3r158.down c_h3w214.down) (runD V_h3r158.down c_h3w215.down)) (ext_split (runD V_h3r158.down c_h3w216.down) (ext_split (runD V_h3r158.down c_h3w217.down) (runD V_h3r158.down c_h3w218.down)))) (ext_split (ext_split (runD V_h3r158.down c_h3w219.down) (ext_split (runD V_h3r158.down c_h3w220.down) (runD V_h3r158.down c_h3w221.down))) (ext_split (runD V_h3r158.down c_h3w222.down) (ext_split (runD V_h3r158.down c_h3w223.down) (runD V_h3r158.down c_h3w224.down))))) (ext_split (ext_split (ext_split (runD V_h3r158.down c_h3w225.down) (ext_split (runD V_h3r158.down c_h3w226.down) (runD V_h3r158.down c_h3w227.down))) (ext_split (runD V_h3r158.down c_h3w228.down) (ext_split (runD V_h3r158.down c_h3w229.down) (runD V_h3r158.down c_h3w230.down)))) (ext_split (ext_split (runD V_h3r158.down c_h3w231.down) (ext_split (runD V_h3r158.down c_h3w232.down) (runD V_h3r158.down c_h3w233.down))) (ext_split (runD V_h3r158.down c_h3w234.down) (ext_split (runD V_h3r158.down c_h3w235.down) (runD V_h3r158.down c_h3w236.down))))))
 private def F_h3r159 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (271, 3)]
 private def I_h3r159 : List (ℕ × ℕ) := [(0, 1), (3, 6195872808), (6195872810, 6195872811), (6269290965, 6269290966), (6269290968, 12465163773), (12465163775, 12465163776)]
 private def V_h3r159 : PLift (RootOK F_h3r159 I_h3r159 = true) := ⟨by decide +kernel⟩
@@ -2558,7 +2496,7 @@ private def c_h3w245 : PLift ((go 3 F_h3r159 (pp F_h3r159) (ps F_h3r159) 383 409
 private def c_h3w246 : PLift ((go 3 F_h3r159 (pp F_h3r159) (ps F_h3r159) 409 443 I_h3r159 []).isSome = true) := ⟨by decide +kernel⟩
 private def c_h3w247 : PLift ((go 3 F_h3r159 (pp F_h3r159) (ps F_h3r159) 443 0 I_h3r159 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n159 : Ext F_h3r159 273 0 3 :=
-  (ext_split (ext_split (ext_split (runD V_h3r159.down c_h3w237.down (by decide) (by decide)) (runD V_h3r159.down c_h3w238.down (by decide) (by decide))) (ext_split (runD V_h3r159.down c_h3w239.down (by decide) (by decide)) (ext_split (runD V_h3r159.down c_h3w240.down (by decide) (by decide)) (runD V_h3r159.down c_h3w241.down (by decide) (by decide))))) (ext_split (ext_split (runD V_h3r159.down c_h3w242.down (by decide) (by decide)) (ext_split (runD V_h3r159.down c_h3w243.down (by decide) (by decide)) (runD V_h3r159.down c_h3w244.down (by decide) (by decide)))) (ext_split (runD V_h3r159.down c_h3w245.down (by decide) (by decide)) (ext_split (runD V_h3r159.down c_h3w246.down (by decide) (by decide)) (runD V_h3r159.down c_h3w247.down (by decide) (by decide))))))
+  (ext_split (ext_split (ext_split (runD V_h3r159.down c_h3w237.down) (runD V_h3r159.down c_h3w238.down)) (ext_split (runD V_h3r159.down c_h3w239.down) (ext_split (runD V_h3r159.down c_h3w240.down) (runD V_h3r159.down c_h3w241.down)))) (ext_split (ext_split (runD V_h3r159.down c_h3w242.down) (ext_split (runD V_h3r159.down c_h3w243.down) (runD V_h3r159.down c_h3w244.down))) (ext_split (runD V_h3r159.down c_h3w245.down) (ext_split (runD V_h3r159.down c_h3w246.down) (runD V_h3r159.down c_h3w247.down)))))
 private def F_h3r160 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (271, 4)]
 private def I_h3r160 : List (ℕ × ℕ) := [(0, 1), (3, 1679081532402), (1679081532404, 1679081532405), (1698977851515, 1698977851516), (1698977851518, 3378059383917), (3378059383919, 3378059383920)]
 private def V_h3r160 : PLift (RootOK F_h3r160 I_h3r160 = true) := ⟨by decide +kernel⟩
@@ -2567,7 +2505,7 @@ private def c_h3w249 : PLift ((go 3 F_h3r160 (pp F_h3r160) (ps F_h3r160) 313 359
 private def c_h3w250 : PLift ((go 3 F_h3r160 (pp F_h3r160) (ps F_h3r160) 359 433 I_h3r160 []).isSome = true) := ⟨by decide +kernel⟩
 private def c_h3w251 : PLift ((go 3 F_h3r160 (pp F_h3r160) (ps F_h3r160) 433 0 I_h3r160 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n160 : Ext F_h3r160 273 0 3 :=
-  (ext_split (ext_split (runD V_h3r160.down c_h3w248.down (by decide) (by decide)) (runD V_h3r160.down c_h3w249.down (by decide) (by decide))) (ext_split (runD V_h3r160.down c_h3w250.down (by decide) (by decide)) (runD V_h3r160.down c_h3w251.down (by decide) (by decide))))
+  (ext_split (ext_split (runD V_h3r160.down c_h3w248.down) (runD V_h3r160.down c_h3w249.down)) (ext_split (runD V_h3r160.down c_h3w250.down) (runD V_h3r160.down c_h3w251.down)))
 private lemma k_1 : ClosesW [(3, 2, true), (5, 1, true), (7, 1, true), (271, 1, false)] 273 0 3 (10 ^ 21) :=
   linkI (p := 271) (a := 1) (ex := false) (fun e hae _ => ext_from (E := 4) (by norm_num) (by decide) (fun e h1 h2 => by interval_cases e; exacts [h3n157, h3n158, h3n159, h3n160]) e hae)
 private def F_h3r161 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (191, 3)]
@@ -2583,13 +2521,13 @@ private def c_h3w255 : PLift ((go 2 F_h3r162 (pp F_h3r162) (ps F_h3r162) 34981 3
 private def c_h3w256 : PLift ((go 2 F_h3r162 (pp F_h3r162) (ps F_h3r162) 39233 43481 I_h3r162 []).isSome = true) := ⟨by decide +kernel⟩
 private def c_h3w257 : PLift ((go 2 F_h3r162 (pp F_h3r162) (ps F_h3r162) 43481 0 I_h3r162 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n161 : Ext F_h3r162 235 0 2 :=
-  (ext_split (ext_split (runD V_h3r162.down c_h3w253.down (by decide) (by decide)) (runD V_h3r162.down c_h3w254.down (by decide) (by decide))) (ext_split (runD V_h3r162.down c_h3w255.down (by decide) (by decide)) (ext_split (runD V_h3r162.down c_h3w256.down (by decide) (by decide)) (runD V_h3r162.down c_h3w257.down (by decide) (by decide)))))
+  (ext_split (ext_split (runD V_h3r162.down c_h3w253.down) (runD V_h3r162.down c_h3w254.down)) (ext_split (runD V_h3r162.down c_h3w255.down) (ext_split (runD V_h3r162.down c_h3w256.down) (runD V_h3r162.down c_h3w257.down))))
 private def F_h3r163 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (191, 3), (233, 2)]
 private def I_h3r163 : List (ℕ × ℕ) := [(0, 1), (3, 119153255721000), (119153255721002, 119153255721003), (119157805846485, 119157805846486), (119157805846488, 238311061567485), (238311061567487, 238311061567488)]
 private def V_h3r163 : PLift (RootOK F_h3r163 I_h3r163 = true) := ⟨by decide +kernel⟩
 private def c_h3w258 : PLift ((go 2 F_h3r163 (pp F_h3r163) (ps F_h3r163) 235 0 I_h3r163 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n162 : Ext F_h3r163 235 0 2 :=
-  (runD V_h3r163.down c_h3w258.down (by decide) (by decide))
+  (runD V_h3r163.down c_h3w258.down)
 private def c_h3w259 : PLift ((go 3 F_h3r161 (pp F_h3r161) (ps F_h3r161) 235 239 I_h3r161 []).isSome = true) := ⟨by decide +kernel⟩
 private def F_h3r164 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (191, 3), (239, 1)]
 private def I_h3r164 : List (ℕ × ℕ) := [(0, 1), (3, 524424341202), (524424341204, 524424341205), (524576168235, 524576168236), (524576168238, 1049000509437), (1049000509439, 1049000509440)]
@@ -2597,26 +2535,26 @@ private def V_h3r164 : PLift (RootOK F_h3r164 I_h3r164 = true) := ⟨by decide +
 private def c_h3w260 : PLift ((go 2 F_h3r164 (pp F_h3r164) (ps F_h3r164) 241 10559 I_h3r164 []).isSome = true) := ⟨by decide +kernel⟩
 private def c_h3w261 : PLift ((go 2 F_h3r164 (pp F_h3r164) (ps F_h3r164) 10559 0 I_h3r164 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n163 : Ext F_h3r164 241 0 2 :=
-  (ext_split (runD V_h3r164.down c_h3w260.down (by decide) (by decide)) (runD V_h3r164.down c_h3w261.down (by decide) (by decide)))
+  (ext_split (runD V_h3r164.down c_h3w260.down) (runD V_h3r164.down c_h3w261.down))
 private def F_h3r165 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (191, 3), (239, 2)]
 private def I_h3r165 : List (ℕ × ℕ) := [(0, 1), (3, 125341788383448), (125341788383450, 125341788383451), (125373704208165, 125373704208166), (125373704208168, 250715492591613), (250715492591615, 250715492591616)]
 private def V_h3r165 : PLift (RootOK F_h3r165 I_h3r165 = true) := ⟨by decide +kernel⟩
 private def c_h3w262 : PLift ((go 2 F_h3r165 (pp F_h3r165) (ps F_h3r165) 241 0 I_h3r165 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n164 : Ext F_h3r165 241 0 2 :=
-  (runD V_h3r165.down c_h3w262.down (by decide) (by decide))
+  (runD V_h3r165.down c_h3w262.down)
 private def F_h3r166 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (191, 3), (241, 1)]
 private def I_h3r166 : List (ℕ × ℕ) := [(0, 1), (3, 528776253384), (528776253386, 528776253387), (528965926965, 528965926966), (528965926968, 1057742180349), (1057742180351, 1057742180352)]
 private def V_h3r166 : PLift (RootOK F_h3r166 I_h3r166 = true) := ⟨by decide +kernel⟩
 private def c_h3w263 : PLift ((go 2 F_h3r166 (pp F_h3r166) (ps F_h3r166) 243 9173 I_h3r166 []).isSome = true) := ⟨by decide +kernel⟩
 private def c_h3w264 : PLift ((go 2 F_h3r166 (pp F_h3r166) (ps F_h3r166) 9173 0 I_h3r166 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n165 : Ext F_h3r166 243 0 2 :=
-  (ext_split (runD V_h3r166.down c_h3w263.down (by decide) (by decide)) (runD V_h3r166.down c_h3w264.down (by decide) (by decide)))
+  (ext_split (runD V_h3r166.down c_h3w263.down) (runD V_h3r166.down c_h3w264.down))
 private def F_h3r167 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (191, 3), (241, 2)]
 private def I_h3r167 : List (ℕ × ℕ) := [(0, 1), (3, 127439447901720), (127439447901722, 127439447901723), (127480788398565, 127480788398566), (127480788398568, 254920236300285), (254920236300287, 254920236300288)]
 private def V_h3r167 : PLift (RootOK F_h3r167 I_h3r167 = true) := ⟨by decide +kernel⟩
 private def c_h3w265 : PLift ((go 2 F_h3r167 (pp F_h3r167) (ps F_h3r167) 243 0 I_h3r167 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n166 : Ext F_h3r167 243 0 2 :=
-  (runD V_h3r167.down c_h3w265.down (by decide) (by decide))
+  (runD V_h3r167.down c_h3w265.down)
 private def c_h3w266 : PLift ((go 3 F_h3r161 (pp F_h3r161) (ps F_h3r161) 243 257 I_h3r161 []).isSome = true) := ⟨by decide +kernel⟩
 private def c_h3w267 : PLift ((go 3 F_h3r161 (pp F_h3r161) (ps F_h3r161) 257 263 I_h3r161 []).isSome = true) := ⟨by decide +kernel⟩
 private def c_h3w268 : PLift ((go 3 F_h3r161 (pp F_h3r161) (ps F_h3r161) 263 269 I_h3r161 []).isSome = true) := ⟨by decide +kernel⟩
@@ -2663,7 +2601,7 @@ private def c_h3w308 : PLift ((go 3 F_h3r161 (pp F_h3r161) (ps F_h3r161) 569 593
 private def c_h3w309 : PLift ((go 3 F_h3r161 (pp F_h3r161) (ps F_h3r161) 593 619 I_h3r161 []).isSome = true) := ⟨by decide +kernel⟩
 private def c_h3w310 : PLift ((go 3 F_h3r161 (pp F_h3r161) (ps F_h3r161) 619 0 I_h3r161 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n167 : Ext F_h3r161 193 0 3 :=
-  (ext_split (ext_split (ext_split (ext_split (ext_split (runD V_h3r161.down c_h3w252.down (by decide) (by decide)) (ext_split (ext_peel (p := 233) (E := 2) (by norm_num) (by decide) (ext_empty (by norm_num)) (ext_empty (by norm_num)) (fun e he0 heE => by interval_cases e; exacts [h3n161, h3n162]) (by decide)) (runD V_h3r161.down c_h3w259.down (by decide) (by decide)))) (ext_split (ext_peel (p := 239) (E := 2) (by norm_num) (by decide) (ext_empty (by norm_num)) (ext_empty (by norm_num)) (fun e he0 heE => by interval_cases e; exacts [h3n163, h3n164]) (by decide)) (ext_split (ext_peel (p := 241) (E := 2) (by norm_num) (by decide) (ext_empty (by norm_num)) (ext_empty (by norm_num)) (fun e he0 heE => by interval_cases e; exacts [h3n165, h3n166]) (by decide)) (runD V_h3r161.down c_h3w266.down (by decide) (by decide))))) (ext_split (ext_split (runD V_h3r161.down c_h3w267.down (by decide) (by decide)) (ext_split (runD V_h3r161.down c_h3w268.down (by decide) (by decide)) (runD V_h3r161.down c_h3w269.down (by decide) (by decide)))) (ext_split (runD V_h3r161.down c_h3w270.down (by decide) (by decide)) (ext_split (runD V_h3r161.down c_h3w271.down (by decide) (by decide)) (runD V_h3r161.down c_h3w272.down (by decide) (by decide)))))) (ext_split (ext_split (ext_split (runD V_h3r161.down c_h3w273.down (by decide) (by decide)) (ext_split (runD V_h3r161.down c_h3w274.down (by decide) (by decide)) (runD V_h3r161.down c_h3w275.down (by decide) (by decide)))) (ext_split (runD V_h3r161.down c_h3w276.down (by decide) (by decide)) (ext_split (runD V_h3r161.down c_h3w277.down (by decide) (by decide)) (runD V_h3r161.down c_h3w278.down (by decide) (by decide))))) (ext_split (ext_split (runD V_h3r161.down c_h3w279.down (by decide) (by decide)) (ext_split (runD V_h3r161.down c_h3w280.down (by decide) (by decide)) (runD V_h3r161.down c_h3w281.down (by decide) (by decide)))) (ext_split (ext_split (runD V_h3r161.down c_h3w282.down (by decide) (by decide)) (runD V_h3r161.down c_h3w283.down (by decide) (by decide))) (ext_split (runD V_h3r161.down c_h3w284.down (by decide) (by decide)) (runD V_h3r161.down c_h3w285.down (by decide) (by decide))))))) (ext_split (ext_split (ext_split (ext_split (runD V_h3r161.down c_h3w286.down (by decide) (by decide)) (ext_split (runD V_h3r161.down c_h3w287.down (by decide) (by decide)) (runD V_h3r161.down c_h3w288.down (by decide) (by decide)))) (ext_split (runD V_h3r161.down c_h3w289.down (by decide) (by decide)) (ext_split (runD V_h3r161.down c_h3w290.down (by decide) (by decide)) (runD V_h3r161.down c_h3w291.down (by decide) (by decide))))) (ext_split (ext_split (runD V_h3r161.down c_h3w292.down (by decide) (by decide)) (ext_split (runD V_h3r161.down c_h3w293.down (by decide) (by decide)) (runD V_h3r161.down c_h3w294.down (by decide) (by decide)))) (ext_split (runD V_h3r161.down c_h3w295.down (by decide) (by decide)) (ext_split (runD V_h3r161.down c_h3w296.down (by decide) (by decide)) (runD V_h3r161.down c_h3w297.down (by decide) (by decide)))))) (ext_split (ext_split (ext_split (runD V_h3r161.down c_h3w298.down (by decide) (by decide)) (ext_split (runD V_h3r161.down c_h3w299.down (by decide) (by decide)) (runD V_h3r161.down c_h3w300.down (by decide) (by decide)))) (ext_split (runD V_h3r161.down c_h3w301.down (by decide) (by decide)) (ext_split (runD V_h3r161.down c_h3w302.down (by decide) (by decide)) (runD V_h3r161.down c_h3w303.down (by decide) (by decide))))) (ext_split (ext_split (runD V_h3r161.down c_h3w304.down (by decide) (by decide)) (ext_split (runD V_h3r161.down c_h3w305.down (by decide) (by decide)) (runD V_h3r161.down c_h3w306.down (by decide) (by decide)))) (ext_split (ext_split (runD V_h3r161.down c_h3w307.down (by decide) (by decide)) (runD V_h3r161.down c_h3w308.down (by decide) (by decide))) (ext_split (runD V_h3r161.down c_h3w309.down (by decide) (by decide)) (runD V_h3r161.down c_h3w310.down (by decide) (by decide))))))))
+  (ext_split (ext_split (ext_split (ext_split (ext_split (runD V_h3r161.down c_h3w252.down) (ext_split (ext_peel (p := 233) (E := 2) (by norm_num) (by decide) (ext_empty) (ext_empty) (fun e he0 heE => by interval_cases e; exacts [h3n161, h3n162]) (by decide)) (runD V_h3r161.down c_h3w259.down))) (ext_split (ext_peel (p := 239) (E := 2) (by norm_num) (by decide) (ext_empty) (ext_empty) (fun e he0 heE => by interval_cases e; exacts [h3n163, h3n164]) (by decide)) (ext_split (ext_peel (p := 241) (E := 2) (by norm_num) (by decide) (ext_empty) (ext_empty) (fun e he0 heE => by interval_cases e; exacts [h3n165, h3n166]) (by decide)) (runD V_h3r161.down c_h3w266.down)))) (ext_split (ext_split (runD V_h3r161.down c_h3w267.down) (ext_split (runD V_h3r161.down c_h3w268.down) (runD V_h3r161.down c_h3w269.down))) (ext_split (runD V_h3r161.down c_h3w270.down) (ext_split (runD V_h3r161.down c_h3w271.down) (runD V_h3r161.down c_h3w272.down))))) (ext_split (ext_split (ext_split (runD V_h3r161.down c_h3w273.down) (ext_split (runD V_h3r161.down c_h3w274.down) (runD V_h3r161.down c_h3w275.down))) (ext_split (runD V_h3r161.down c_h3w276.down) (ext_split (runD V_h3r161.down c_h3w277.down) (runD V_h3r161.down c_h3w278.down)))) (ext_split (ext_split (runD V_h3r161.down c_h3w279.down) (ext_split (runD V_h3r161.down c_h3w280.down) (runD V_h3r161.down c_h3w281.down))) (ext_split (ext_split (runD V_h3r161.down c_h3w282.down) (runD V_h3r161.down c_h3w283.down)) (ext_split (runD V_h3r161.down c_h3w284.down) (runD V_h3r161.down c_h3w285.down)))))) (ext_split (ext_split (ext_split (ext_split (runD V_h3r161.down c_h3w286.down) (ext_split (runD V_h3r161.down c_h3w287.down) (runD V_h3r161.down c_h3w288.down))) (ext_split (runD V_h3r161.down c_h3w289.down) (ext_split (runD V_h3r161.down c_h3w290.down) (runD V_h3r161.down c_h3w291.down)))) (ext_split (ext_split (runD V_h3r161.down c_h3w292.down) (ext_split (runD V_h3r161.down c_h3w293.down) (runD V_h3r161.down c_h3w294.down))) (ext_split (runD V_h3r161.down c_h3w295.down) (ext_split (runD V_h3r161.down c_h3w296.down) (runD V_h3r161.down c_h3w297.down))))) (ext_split (ext_split (ext_split (runD V_h3r161.down c_h3w298.down) (ext_split (runD V_h3r161.down c_h3w299.down) (runD V_h3r161.down c_h3w300.down))) (ext_split (runD V_h3r161.down c_h3w301.down) (ext_split (runD V_h3r161.down c_h3w302.down) (runD V_h3r161.down c_h3w303.down)))) (ext_split (ext_split (runD V_h3r161.down c_h3w304.down) (ext_split (runD V_h3r161.down c_h3w305.down) (runD V_h3r161.down c_h3w306.down))) (ext_split (ext_split (runD V_h3r161.down c_h3w307.down) (runD V_h3r161.down c_h3w308.down)) (ext_split (runD V_h3r161.down c_h3w309.down) (runD V_h3r161.down c_h3w310.down)))))))
 private def F_h3r168 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (191, 4)]
 private def I_h3r168 : List (ℕ × ℕ) := [(0, 1), (3, 415607614002), (415607614004, 415607614005), (419221958715, 419221958716), (419221958718, 834829572717), (834829572719, 834829572720)]
 private def V_h3r168 : PLift (RootOK F_h3r168 I_h3r168 = true) := ⟨by decide +kernel⟩
@@ -2682,13 +2620,13 @@ private def c_h3w322 : PLift ((go 3 F_h3r168 (pp F_h3r168) (ps F_h3r168) 467 521
 private def c_h3w323 : PLift ((go 3 F_h3r168 (pp F_h3r168) (ps F_h3r168) 521 599 I_h3r168 []).isSome = true) := ⟨by decide +kernel⟩
 private def c_h3w324 : PLift ((go 3 F_h3r168 (pp F_h3r168) (ps F_h3r168) 599 0 I_h3r168 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n168 : Ext F_h3r168 193 0 3 :=
-  (ext_split (ext_split (ext_split (runD V_h3r168.down c_h3w311.down (by decide) (by decide)) (ext_split (runD V_h3r168.down c_h3w312.down (by decide) (by decide)) (runD V_h3r168.down c_h3w313.down (by decide) (by decide)))) (ext_split (ext_split (runD V_h3r168.down c_h3w314.down (by decide) (by decide)) (runD V_h3r168.down c_h3w315.down (by decide) (by decide))) (ext_split (runD V_h3r168.down c_h3w316.down (by decide) (by decide)) (runD V_h3r168.down c_h3w317.down (by decide) (by decide))))) (ext_split (ext_split (runD V_h3r168.down c_h3w318.down (by decide) (by decide)) (ext_split (runD V_h3r168.down c_h3w319.down (by decide) (by decide)) (runD V_h3r168.down c_h3w320.down (by decide) (by decide)))) (ext_split (ext_split (runD V_h3r168.down c_h3w321.down (by decide) (by decide)) (runD V_h3r168.down c_h3w322.down (by decide) (by decide))) (ext_split (runD V_h3r168.down c_h3w323.down (by decide) (by decide)) (runD V_h3r168.down c_h3w324.down (by decide) (by decide))))))
+  (ext_split (ext_split (ext_split (runD V_h3r168.down c_h3w311.down) (ext_split (runD V_h3r168.down c_h3w312.down) (runD V_h3r168.down c_h3w313.down))) (ext_split (ext_split (runD V_h3r168.down c_h3w314.down) (runD V_h3r168.down c_h3w315.down)) (ext_split (runD V_h3r168.down c_h3w316.down) (runD V_h3r168.down c_h3w317.down)))) (ext_split (ext_split (runD V_h3r168.down c_h3w318.down) (ext_split (runD V_h3r168.down c_h3w319.down) (runD V_h3r168.down c_h3w320.down))) (ext_split (ext_split (runD V_h3r168.down c_h3w321.down) (runD V_h3r168.down c_h3w322.down)) (ext_split (runD V_h3r168.down c_h3w323.down) (runD V_h3r168.down c_h3w324.down)))))
 private def F_h3r169 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (191, 5)]
 private def I_h3r169 : List (ℕ × ℕ) := [(0, 1), (3, 79381054275576), (79381054275578, 79381054275579), (80071394114565, 80071394114566), (80071394114568, 159452448390141), (159452448390143, 159452448390144)]
 private def V_h3r169 : PLift (RootOK F_h3r169 I_h3r169 = true) := ⟨by decide +kernel⟩
 private def c_h3w325 : PLift ((go 3 F_h3r169 (pp F_h3r169) (ps F_h3r169) 193 0 I_h3r169 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n169 : Ext F_h3r169 193 0 3 :=
-  (runD V_h3r169.down c_h3w325.down (by decide) (by decide))
+  (runD V_h3r169.down c_h3w325.down)
 private lemma k_2 : ClosesW [(3, 2, true), (5, 1, true), (7, 1, true), (191, 3, false)] 193 0 3 (10 ^ 21) :=
   linkI (p := 191) (a := 3) (ex := false) (fun e hae _ => ext_from (E := 5) (by norm_num) (by decide) (fun e h1 h2 => by interval_cases e; exacts [h3n167, h3n168, h3n169]) e hae)
 private def F_h3r170 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (211, 3)]
@@ -2735,7 +2673,7 @@ private def c_h3w363 : PLift ((go 3 F_h3r170 (pp F_h3r170) (ps F_h3r170) 491 521
 private def c_h3w364 : PLift ((go 3 F_h3r170 (pp F_h3r170) (ps F_h3r170) 521 569 I_h3r170 []).isSome = true) := ⟨by decide +kernel⟩
 private def c_h3w365 : PLift ((go 3 F_h3r170 (pp F_h3r170) (ps F_h3r170) 569 0 I_h3r170 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n170 : Ext F_h3r170 213 0 3 :=
-  (ext_split (ext_split (ext_split (ext_split (ext_split (runD V_h3r170.down c_h3w326.down (by decide) (by decide)) (runD V_h3r170.down c_h3w327.down (by decide) (by decide))) (ext_split (runD V_h3r170.down c_h3w328.down (by decide) (by decide)) (ext_split (runD V_h3r170.down c_h3w329.down (by decide) (by decide)) (runD V_h3r170.down c_h3w330.down (by decide) (by decide))))) (ext_split (ext_split (runD V_h3r170.down c_h3w331.down (by decide) (by decide)) (runD V_h3r170.down c_h3w332.down (by decide) (by decide))) (ext_split (runD V_h3r170.down c_h3w333.down (by decide) (by decide)) (ext_split (runD V_h3r170.down c_h3w334.down (by decide) (by decide)) (runD V_h3r170.down c_h3w335.down (by decide) (by decide)))))) (ext_split (ext_split (ext_split (runD V_h3r170.down c_h3w336.down (by decide) (by decide)) (runD V_h3r170.down c_h3w337.down (by decide) (by decide))) (ext_split (runD V_h3r170.down c_h3w338.down (by decide) (by decide)) (ext_split (runD V_h3r170.down c_h3w339.down (by decide) (by decide)) (runD V_h3r170.down c_h3w340.down (by decide) (by decide))))) (ext_split (ext_split (runD V_h3r170.down c_h3w341.down (by decide) (by decide)) (runD V_h3r170.down c_h3w342.down (by decide) (by decide))) (ext_split (runD V_h3r170.down c_h3w343.down (by decide) (by decide)) (ext_split (runD V_h3r170.down c_h3w344.down (by decide) (by decide)) (runD V_h3r170.down c_h3w345.down (by decide) (by decide))))))) (ext_split (ext_split (ext_split (ext_split (runD V_h3r170.down c_h3w346.down (by decide) (by decide)) (runD V_h3r170.down c_h3w347.down (by decide) (by decide))) (ext_split (runD V_h3r170.down c_h3w348.down (by decide) (by decide)) (ext_split (runD V_h3r170.down c_h3w349.down (by decide) (by decide)) (runD V_h3r170.down c_h3w350.down (by decide) (by decide))))) (ext_split (ext_split (runD V_h3r170.down c_h3w351.down (by decide) (by decide)) (runD V_h3r170.down c_h3w352.down (by decide) (by decide))) (ext_split (runD V_h3r170.down c_h3w353.down (by decide) (by decide)) (ext_split (runD V_h3r170.down c_h3w354.down (by decide) (by decide)) (runD V_h3r170.down c_h3w355.down (by decide) (by decide)))))) (ext_split (ext_split (ext_split (runD V_h3r170.down c_h3w356.down (by decide) (by decide)) (runD V_h3r170.down c_h3w357.down (by decide) (by decide))) (ext_split (runD V_h3r170.down c_h3w358.down (by decide) (by decide)) (ext_split (runD V_h3r170.down c_h3w359.down (by decide) (by decide)) (runD V_h3r170.down c_h3w360.down (by decide) (by decide))))) (ext_split (ext_split (runD V_h3r170.down c_h3w361.down (by decide) (by decide)) (runD V_h3r170.down c_h3w362.down (by decide) (by decide))) (ext_split (runD V_h3r170.down c_h3w363.down (by decide) (by decide)) (ext_split (runD V_h3r170.down c_h3w364.down (by decide) (by decide)) (runD V_h3r170.down c_h3w365.down (by decide) (by decide))))))))
+  (ext_split (ext_split (ext_split (ext_split (ext_split (runD V_h3r170.down c_h3w326.down) (runD V_h3r170.down c_h3w327.down)) (ext_split (runD V_h3r170.down c_h3w328.down) (ext_split (runD V_h3r170.down c_h3w329.down) (runD V_h3r170.down c_h3w330.down)))) (ext_split (ext_split (runD V_h3r170.down c_h3w331.down) (runD V_h3r170.down c_h3w332.down)) (ext_split (runD V_h3r170.down c_h3w333.down) (ext_split (runD V_h3r170.down c_h3w334.down) (runD V_h3r170.down c_h3w335.down))))) (ext_split (ext_split (ext_split (runD V_h3r170.down c_h3w336.down) (runD V_h3r170.down c_h3w337.down)) (ext_split (runD V_h3r170.down c_h3w338.down) (ext_split (runD V_h3r170.down c_h3w339.down) (runD V_h3r170.down c_h3w340.down)))) (ext_split (ext_split (runD V_h3r170.down c_h3w341.down) (runD V_h3r170.down c_h3w342.down)) (ext_split (runD V_h3r170.down c_h3w343.down) (ext_split (runD V_h3r170.down c_h3w344.down) (runD V_h3r170.down c_h3w345.down)))))) (ext_split (ext_split (ext_split (ext_split (runD V_h3r170.down c_h3w346.down) (runD V_h3r170.down c_h3w347.down)) (ext_split (runD V_h3r170.down c_h3w348.down) (ext_split (runD V_h3r170.down c_h3w349.down) (runD V_h3r170.down c_h3w350.down)))) (ext_split (ext_split (runD V_h3r170.down c_h3w351.down) (runD V_h3r170.down c_h3w352.down)) (ext_split (runD V_h3r170.down c_h3w353.down) (ext_split (runD V_h3r170.down c_h3w354.down) (runD V_h3r170.down c_h3w355.down))))) (ext_split (ext_split (ext_split (runD V_h3r170.down c_h3w356.down) (runD V_h3r170.down c_h3w357.down)) (ext_split (runD V_h3r170.down c_h3w358.down) (ext_split (runD V_h3r170.down c_h3w359.down) (runD V_h3r170.down c_h3w360.down)))) (ext_split (ext_split (runD V_h3r170.down c_h3w361.down) (runD V_h3r170.down c_h3w362.down)) (ext_split (runD V_h3r170.down c_h3w363.down) (ext_split (runD V_h3r170.down c_h3w364.down) (runD V_h3r170.down c_h3w365.down)))))))
 private def F_h3r171 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (211, 4)]
 private def I_h3r171 : List (ℕ × ℕ) := [(0, 1), (3, 618364633602), (618364633604, 618364633605), (624367623915, 624367623916), (624367623918, 1242732257517), (1242732257519, 1242732257520)]
 private def V_h3r171 : PLift (RootOK F_h3r171 I_h3r171 = true) := ⟨by decide +kernel⟩
@@ -2752,7 +2690,7 @@ private def c_h3w375 : PLift ((go 3 F_h3r171 (pp F_h3r171) (ps F_h3r171) 431 467
 private def c_h3w376 : PLift ((go 3 F_h3r171 (pp F_h3r171) (ps F_h3r171) 467 577 I_h3r171 []).isSome = true) := ⟨by decide +kernel⟩
 private def c_h3w377 : PLift ((go 3 F_h3r171 (pp F_h3r171) (ps F_h3r171) 577 0 I_h3r171 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n171 : Ext F_h3r171 213 0 3 :=
-  (ext_split (ext_split (ext_split (runD V_h3r171.down c_h3w366.down (by decide) (by decide)) (ext_split (runD V_h3r171.down c_h3w367.down (by decide) (by decide)) (runD V_h3r171.down c_h3w368.down (by decide) (by decide)))) (ext_split (runD V_h3r171.down c_h3w369.down (by decide) (by decide)) (ext_split (runD V_h3r171.down c_h3w370.down (by decide) (by decide)) (runD V_h3r171.down c_h3w371.down (by decide) (by decide))))) (ext_split (ext_split (runD V_h3r171.down c_h3w372.down (by decide) (by decide)) (ext_split (runD V_h3r171.down c_h3w373.down (by decide) (by decide)) (runD V_h3r171.down c_h3w374.down (by decide) (by decide)))) (ext_split (runD V_h3r171.down c_h3w375.down (by decide) (by decide)) (ext_split (runD V_h3r171.down c_h3w376.down (by decide) (by decide)) (runD V_h3r171.down c_h3w377.down (by decide) (by decide))))))
+  (ext_split (ext_split (ext_split (runD V_h3r171.down c_h3w366.down) (ext_split (runD V_h3r171.down c_h3w367.down) (runD V_h3r171.down c_h3w368.down))) (ext_split (runD V_h3r171.down c_h3w369.down) (ext_split (runD V_h3r171.down c_h3w370.down) (runD V_h3r171.down c_h3w371.down)))) (ext_split (ext_split (runD V_h3r171.down c_h3w372.down) (ext_split (runD V_h3r171.down c_h3w373.down) (runD V_h3r171.down c_h3w374.down))) (ext_split (runD V_h3r171.down c_h3w375.down) (ext_split (runD V_h3r171.down c_h3w376.down) (runD V_h3r171.down c_h3w377.down)))))
 private lemma k_3 : ClosesW [(3, 2, true), (5, 1, true), (7, 1, true), (211, 3, false)] 213 0 3 (10 ^ 21) :=
   linkI (p := 211) (a := 3) (ex := false) (fun e hae _ => ext_from (E := 4) (by norm_num) (by decide) (fun e h1 h2 => by interval_cases e; exacts [h3n170, h3n171]) e hae)
 private def F_h3r172 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (223, 2)]
@@ -2764,281 +2702,281 @@ private def I_h3r173 : List (ℕ × ℕ) := [(0, 1), (3, 3551041068), (355104107
 private def V_h3r173 : PLift (RootOK F_h3r173 I_h3r173 = true) := ⟨by decide +kernel⟩
 private def c_h3w379 : PLift ((go 2 F_h3r173 (pp F_h3r173) (ps F_h3r173) 229 0 I_h3r173 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n172 : Ext F_h3r173 229 0 2 :=
-  (runD V_h3r173.down c_h3w379.down (by decide) (by decide))
+  (runD V_h3r173.down c_h3w379.down)
 private def F_h3r174 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (223, 2), (227, 2)]
 private def I_h3r174 : List (ℕ × ℕ) := [(0, 1), (3, 806117493786), (806117493788, 806117493789), (807182976915, 807182976916), (807182976918, 1613300470701), (1613300470703, 1613300470704)]
 private def V_h3r174 : PLift (RootOK F_h3r174 I_h3r174 = true) := ⟨by decide +kernel⟩
 private def c_h3w380 : PLift ((go 2 F_h3r174 (pp F_h3r174) (ps F_h3r174) 229 0 I_h3r174 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n173 : Ext F_h3r174 229 0 2 :=
-  (runD V_h3r174.down c_h3w380.down (by decide) (by decide))
+  (runD V_h3r174.down c_h3w380.down)
 private def F_h3r175 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (223, 2), (227, 3)]
 private def I_h3r175 : List (ℕ × ℕ) := [(0, 1), (3, 182988702260772), (182988702260774, 182988702260775), (183230535759705, 183230535759706), (183230535759708, 366219238020477), (366219238020479, 366219238020480)]
 private def V_h3r175 : PLift (RootOK F_h3r175 I_h3r175 = true) := ⟨by decide +kernel⟩
 private def c_h3w381 : PLift ((go 2 F_h3r175 (pp F_h3r175) (ps F_h3r175) 229 0 I_h3r175 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n174 : Ext F_h3r175 229 0 2 :=
-  (runD V_h3r175.down c_h3w381.down (by decide) (by decide))
+  (runD V_h3r175.down c_h3w381.down)
 private def F_h3r176 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (223, 2), (229, 1)]
 private def I_h3r176 : List (ℕ × ℕ) := [(0, 1), (3, 3582053142), (3582053144, 3582053145), (3587201415, 3587201416), (3587201418, 7169254557), (7169254559, 7169254560)]
 private def V_h3r176 : PLift (RootOK F_h3r176 I_h3r176 = true) := ⟨by decide +kernel⟩
 private def c_h3w382 : PLift ((go 2 F_h3r176 (pp F_h3r176) (ps F_h3r176) 231 0 I_h3r176 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n175 : Ext F_h3r176 231 0 2 :=
-  (runD V_h3r176.down c_h3w382.down (by decide) (by decide))
+  (runD V_h3r176.down c_h3w382.down)
 private def F_h3r177 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (223, 2), (229, 2)]
 private def I_h3r177 : List (ℕ × ℕ) := [(0, 1), (3, 820321340874), (820321340876, 820321340877), (821469124035, 821469124036), (821469124038, 1641790464909), (1641790464911, 1641790464912)]
 private def V_h3r177 : PLift (RootOK F_h3r177 I_h3r177 = true) := ⟨by decide +kernel⟩
 private def c_h3w383 : PLift ((go 2 F_h3r177 (pp F_h3r177) (ps F_h3r177) 231 0 I_h3r177 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n176 : Ext F_h3r177 231 0 2 :=
-  (runD V_h3r177.down c_h3w383.down (by decide) (by decide))
+  (runD V_h3r177.down c_h3w383.down)
 private def F_h3r178 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (223, 2), (229, 3)]
 private def I_h3r178 : List (ℕ × ℕ) := [(0, 1), (3, 187853618231502), (187853618231504, 187853618231505), (188116429404015, 188116429404016), (188116429404018, 375970047635517), (375970047635519, 375970047635520)]
 private def V_h3r178 : PLift (RootOK F_h3r178 I_h3r178 = true) := ⟨by decide +kernel⟩
 private def c_h3w384 : PLift ((go 2 F_h3r178 (pp F_h3r178) (ps F_h3r178) 231 0 I_h3r178 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n177 : Ext F_h3r178 231 0 2 :=
-  (runD V_h3r178.down c_h3w384.down (by decide) (by decide))
+  (runD V_h3r178.down c_h3w384.down)
 private def c_h3w385 : PLift ((go 3 F_h3r172 (pp F_h3r172) (ps F_h3r172) 231 233 I_h3r172 []).isSome = true) := ⟨by decide +kernel⟩
 private def F_h3r179 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (223, 2), (233, 1)]
 private def I_h3r179 : List (ℕ × ℕ) := [(0, 1), (3, 3644077290), (3644077292, 3644077293), (3649859955, 3649859956), (3649859958, 7293937245), (7293937247, 7293937248)]
 private def V_h3r179 : PLift (RootOK F_h3r179 I_h3r179 = true) := ⟨by decide +kernel⟩
 private def c_h3w386 : PLift ((go 2 F_h3r179 (pp F_h3r179) (ps F_h3r179) 235 0 I_h3r179 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n178 : Ext F_h3r179 235 0 2 :=
-  (runD V_h3r179.down c_h3w386.down (by decide) (by decide))
+  (runD V_h3r179.down c_h3w386.down)
 private def F_h3r180 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (223, 2), (233, 2)]
 private def I_h3r180 : List (ℕ × ℕ) := [(0, 1), (3, 849101179938), (849101179940, 849101179941), (850417369515, 850417369516), (850417369518, 1699518549453), (1699518549455, 1699518549456)]
 private def V_h3r180 : PLift (RootOK F_h3r180 I_h3r180 = true) := ⟨by decide +kernel⟩
 private def c_h3w387 : PLift ((go 2 F_h3r180 (pp F_h3r180) (ps F_h3r180) 235 0 I_h3r180 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n179 : Ext F_h3r180 235 0 2 :=
-  (runD V_h3r180.down c_h3w387.down (by decide) (by decide))
+  (runD V_h3r180.down c_h3w387.down)
 private def F_h3r181 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (223, 2), (233, 3)]
 private def I_h3r181 : List (ℕ × ℕ) := [(0, 1), (3, 197840606096922), (197840606096924, 197840606096925), (198147247096995, 198147247096996), (198147247096998, 395987853193917), (395987853193919, 395987853193920)]
 private def V_h3r181 : PLift (RootOK F_h3r181 I_h3r181 = true) := ⟨by decide +kernel⟩
 private def c_h3w388 : PLift ((go 2 F_h3r181 (pp F_h3r181) (ps F_h3r181) 235 0 I_h3r181 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n180 : Ext F_h3r181 235 0 2 :=
-  (runD V_h3r181.down c_h3w388.down (by decide) (by decide))
+  (runD V_h3r181.down c_h3w388.down)
 private def c_h3w389 : PLift ((go 3 F_h3r172 (pp F_h3r172) (ps F_h3r172) 235 239 I_h3r172 []).isSome = true) := ⟨by decide +kernel⟩
 private def F_h3r182 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (223, 2), (239, 1)]
 private def I_h3r182 : List (ℕ × ℕ) := [(0, 1), (3, 3737113512), (3737113514, 3737113515), (3743847765, 3743847766), (3743847768, 7480961277), (7480961279, 7480961280)]
 private def V_h3r182 : PLift (RootOK F_h3r182 I_h3r182 = true) := ⟨by decide +kernel⟩
 private def c_h3w390 : PLift ((go 2 F_h3r182 (pp F_h3r182) (ps F_h3r182) 241 0 I_h3r182 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n181 : Ext F_h3r182 241 0 2 :=
-  (runD V_h3r182.down c_h3w390.down (by decide) (by decide))
+  (runD V_h3r182.down c_h3w390.down)
 private def F_h3r183 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (223, 2), (239, 2)]
 private def I_h3r183 : List (ℕ × ℕ) := [(0, 1), (3, 893201300754), (893201300756, 893201300757), (894779615835, 894779615836), (894779615838, 1787980916589), (1787980916591, 1787980916592)]
 private def V_h3r183 : PLift (RootOK F_h3r183 I_h3r183 = true) := ⟨by decide +kernel⟩
 private def c_h3w391 : PLift ((go 2 F_h3r183 (pp F_h3r183) (ps F_h3r183) 241 0 I_h3r183 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n182 : Ext F_h3r183 241 0 2 :=
-  (runD V_h3r183.down c_h3w391.down (by decide) (by decide))
+  (runD V_h3r183.down c_h3w391.down)
 private def F_h3r184 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (223, 2), (239, 3)]
 private def I_h3r184 : List (ℕ × ℕ) := [(0, 1), (3, 213475142051592), (213475142051594, 213475142051595), (213852328184565, 213852328184566), (213852328184568, 427327470236157), (427327470236159, 427327470236160)]
 private def V_h3r184 : PLift (RootOK F_h3r184 I_h3r184 = true) := ⟨by decide +kernel⟩
 private def c_h3w392 : PLift ((go 2 F_h3r184 (pp F_h3r184) (ps F_h3r184) 241 0 I_h3r184 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n183 : Ext F_h3r184 241 0 2 :=
-  (runD V_h3r184.down c_h3w392.down (by decide) (by decide))
+  (runD V_h3r184.down c_h3w392.down)
 private def F_h3r185 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (223, 2), (241, 1)]
 private def I_h3r185 : List (ℕ × ℕ) := [(0, 1), (3, 3768125586), (3768125588, 3768125589), (3775177035, 3775177036), (3775177038, 7543302621), (7543302623, 7543302624)]
 private def V_h3r185 : PLift (RootOK F_h3r185 I_h3r185 = true) := ⟨by decide +kernel⟩
 private def c_h3w393 : PLift ((go 2 F_h3r185 (pp F_h3r185) (ps F_h3r185) 243 0 I_h3r185 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n184 : Ext F_h3r185 243 0 2 :=
-  (runD V_h3r185.down c_h3w393.down (by decide) (by decide))
+  (runD V_h3r185.down c_h3w393.down)
 private def F_h3r186 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (223, 2), (241, 2)]
 private def I_h3r186 : List (ℕ × ℕ) := [(0, 1), (3, 908149437618), (908149437620, 908149437621), (909817665435, 909817665436), (909817665438, 1817967103053), (1817967103055, 1817967103056)]
 private def V_h3r186 : PLift (RootOK F_h3r186 I_h3r186 = true) := ⟨by decide +kernel⟩
 private def c_h3w394 : PLift ((go 2 F_h3r186 (pp F_h3r186) (ps F_h3r186) 243 0 I_h3r186 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n185 : Ext F_h3r186 243 0 2 :=
-  (runD V_h3r186.down c_h3w394.down (by decide) (by decide))
+  (runD V_h3r186.down c_h3w394.down)
 private def F_h3r187 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (223, 2), (241, 3)]
 private def I_h3r187 : List (ℕ × ℕ) := [(0, 1), (3, 218864045637330), (218864045637332, 218864045637333), (219266057369835, 219266057369836), (219266057369838, 438130103007165), (438130103007167, 438130103007168)]
 private def V_h3r187 : PLift (RootOK F_h3r187 I_h3r187 = true) := ⟨by decide +kernel⟩
 private def c_h3w395 : PLift ((go 2 F_h3r187 (pp F_h3r187) (ps F_h3r187) 243 0 I_h3r187 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n186 : Ext F_h3r187 243 0 2 :=
-  (runD V_h3r187.down c_h3w395.down (by decide) (by decide))
+  (runD V_h3r187.down c_h3w395.down)
 private def c_h3w396 : PLift ((go 3 F_h3r172 (pp F_h3r172) (ps F_h3r172) 243 251 I_h3r172 []).isSome = true) := ⟨by decide +kernel⟩
 private def F_h3r188 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (223, 2), (251, 1)]
 private def I_h3r188 : List (ℕ × ℕ) := [(0, 1), (3, 3923185956), (3923185958, 3923185959), (3931823385, 3931823386), (3931823388, 7855009341), (7855009343, 7855009344)]
 private def V_h3r188 : PLift (RootOK F_h3r188 I_h3r188 = true) := ⟨by decide +kernel⟩
 private def c_h3w397 : PLift ((go 2 F_h3r188 (pp F_h3r188) (ps F_h3r188) 253 0 I_h3r188 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n187 : Ext F_h3r188 253 0 2 :=
-  (runD V_h3r188.down c_h3w397.down (by decide) (by decide))
+  (runD V_h3r188.down c_h3w397.down)
 private def F_h3r189 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (223, 2), (251, 2)]
 private def I_h3r189 : List (ℕ × ℕ) := [(0, 1), (3, 984750846378), (984750846380, 984750846381), (986887669635, 986887669636), (986887669638, 1971638516013), (1971638516015, 1971638516016)]
 private def V_h3r189 : PLift (RootOK F_h3r189 I_h3r189 = true) := ⟨by decide +kernel⟩
 private def c_h3w398 : PLift ((go 2 F_h3r189 (pp F_h3r189) (ps F_h3r189) 253 0 I_h3r189 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n188 : Ext F_h3r189 253 0 2 :=
-  (runD V_h3r189.down c_h3w398.down (by decide) (by decide))
+  (runD V_h3r189.down c_h3w398.down)
 private def F_h3r190 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (223, 2), (251, 3)]
 private def I_h3r190 : List (ℕ × ℕ) := [(0, 1), (3, 247172493612300), (247172493612302, 247172493612303), (247708805078385, 247708805078386), (247708805078388, 494881298690685), (494881298690687, 494881298690688)]
 private def V_h3r190 : PLift (RootOK F_h3r190 I_h3r190 = true) := ⟨by decide +kernel⟩
 private def c_h3w399 : PLift ((go 2 F_h3r190 (pp F_h3r190) (ps F_h3r190) 253 0 I_h3r190 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n189 : Ext F_h3r190 253 0 2 :=
-  (runD V_h3r190.down c_h3w399.down (by decide) (by decide))
+  (runD V_h3r190.down c_h3w399.down)
 private def c_h3w400 : PLift ((go 3 F_h3r172 (pp F_h3r172) (ps F_h3r172) 253 257 I_h3r172 []).isSome = true) := ⟨by decide +kernel⟩
 private def F_h3r191 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (223, 2), (257, 1)]
 private def I_h3r191 : List (ℕ × ℕ) := [(0, 1), (3, 4016222178), (4016222180, 4016222181), (4025811195, 4025811196), (4025811198, 8042033373), (8042033375, 8042033376)]
 private def V_h3r191 : PLift (RootOK F_h3r191 I_h3r191 = true) := ⟨by decide +kernel⟩
 private def c_h3w401 : PLift ((go 2 F_h3r191 (pp F_h3r191) (ps F_h3r191) 259 0 I_h3r191 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n190 : Ext F_h3r191 259 0 2 :=
-  (runD V_h3r191.down c_h3w401.down (by decide) (by decide))
+  (runD V_h3r191.down c_h3w401.down)
 private def F_h3r192 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (223, 2), (257, 2)]
 private def I_h3r192 : List (ℕ × ℕ) := [(0, 1), (3, 1032200271186), (1032200271188, 1032200271189), (1034633477115, 1034633477116), (1034633477118, 2066833748301), (2066833748303, 2066833748304)]
 private def V_h3r192 : PLift (RootOK F_h3r192 I_h3r192 = true) := ⟨by decide +kernel⟩
 private def c_h3w402 : PLift ((go 2 F_h3r192 (pp F_h3r192) (ps F_h3r192) 259 0 I_h3r192 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n191 : Ext F_h3r192 259 0 2 :=
-  (runD V_h3r192.down c_h3w402.down (by decide) (by decide))
+  (runD V_h3r192.down c_h3w402.down)
 private def F_h3r193 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (223, 2), (257, 3)]
 private def I_h3r193 : List (ℕ × ℕ) := [(0, 1), (3, 265275500866242), (265275500866244, 265275500866245), (265900803618555, 265900803618556), (265900803618558, 531176304484797), (531176304484799, 531176304484800)]
 private def V_h3r193 : PLift (RootOK F_h3r193 I_h3r193 = true) := ⟨by decide +kernel⟩
 private def c_h3w403 : PLift ((go 2 F_h3r193 (pp F_h3r193) (ps F_h3r193) 259 0 I_h3r193 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n192 : Ext F_h3r193 259 0 2 :=
-  (runD V_h3r193.down c_h3w403.down (by decide) (by decide))
+  (runD V_h3r193.down c_h3w403.down)
 private def c_h3w404 : PLift ((go 3 F_h3r172 (pp F_h3r172) (ps F_h3r172) 259 263 I_h3r172 []).isSome = true) := ⟨by decide +kernel⟩
 private def F_h3r194 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (223, 2), (263, 1)]
 private def I_h3r194 : List (ℕ × ℕ) := [(0, 1), (3, 4109258400), (4109258402, 4109258403), (4119799005, 4119799006), (4119799008, 8229057405), (8229057407, 8229057408)]
 private def V_h3r194 : PLift (RootOK F_h3r194 I_h3r194 = true) := ⟨by decide +kernel⟩
 private def c_h3w405 : PLift ((go 2 F_h3r194 (pp F_h3r194) (ps F_h3r194) 265 0 I_h3r194 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n193 : Ext F_h3r194 265 0 2 :=
-  (runD V_h3r194.down c_h3w405.down (by decide) (by decide))
+  (runD V_h3r194.down c_h3w405.down)
 private def F_h3r195 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (223, 2), (263, 2)]
 private def I_h3r195 : List (ℕ × ℕ) := [(0, 1), (3, 1080766130658), (1080766130660, 1080766130661), (1083507138315, 1083507138316), (1083507138318, 2164273268973), (2164273268975, 2164273268976)]
 private def V_h3r195 : PLift (RootOK F_h3r195 I_h3r195 = true) := ⟨by decide +kernel⟩
 private def c_h3w406 : PLift ((go 2 F_h3r195 (pp F_h3r195) (ps F_h3r195) 265 0 I_h3r195 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n194 : Ext F_h3r195 265 0 2 :=
-  (runD V_h3r195.down c_h3w406.down (by decide) (by decide))
+  (runD V_h3r195.down c_h3w406.down)
 private def F_h3r196 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (223, 2), (263, 3)]
 private def I_h3r196 : List (ℕ × ℕ) := [(0, 1), (3, 284241523534512), (284241523534514, 284241523534515), (284962377376845, 284962377376846), (284962377376848, 569203900911357), (569203900911359, 569203900911360)]
 private def V_h3r196 : PLift (RootOK F_h3r196 I_h3r196 = true) := ⟨by decide +kernel⟩
 private def c_h3w407 : PLift ((go 2 F_h3r196 (pp F_h3r196) (ps F_h3r196) 265 0 I_h3r196 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n195 : Ext F_h3r196 265 0 2 :=
-  (runD V_h3r196.down c_h3w407.down (by decide) (by decide))
+  (runD V_h3r196.down c_h3w407.down)
 private def c_h3w408 : PLift ((go 3 F_h3r172 (pp F_h3r172) (ps F_h3r172) 265 269 I_h3r172 []).isSome = true) := ⟨by decide +kernel⟩
 private def F_h3r197 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (223, 2), (269, 1)]
 private def I_h3r197 : List (ℕ × ℕ) := [(0, 1), (3, 4202294622), (4202294624, 4202294625), (4213786815, 4213786816), (4213786818, 8416081437), (8416081439, 8416081440)]
 private def V_h3r197 : PLift (RootOK F_h3r197 I_h3r197 = true) := ⟨by decide +kernel⟩
 private def c_h3w409 : PLift ((go 2 F_h3r197 (pp F_h3r197) (ps F_h3r197) 271 0 I_h3r197 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n196 : Ext F_h3r197 271 0 2 :=
-  (runD V_h3r197.down c_h3w409.down (by decide) (by decide))
+  (runD V_h3r197.down c_h3w409.down)
 private def F_h3r198 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (223, 2), (269, 2)]
 private def I_h3r198 : List (ℕ × ℕ) := [(0, 1), (3, 1130448424794), (1130448424796, 1130448424797), (1133508653235, 1133508653236), (1133508653238, 2263957078029), (2263957078031, 2263957078032)]
 private def V_h3r198 : PLift (RootOK F_h3r198 I_h3r198 = true) := ⟨by decide +kernel⟩
 private def c_h3w410 : PLift ((go 2 F_h3r198 (pp F_h3r198) (ps F_h3r198) 271 0 I_h3r198 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n197 : Ext F_h3r198 271 0 2 :=
-  (runD V_h3r198.down c_h3w410.down (by decide) (by decide))
+  (runD V_h3r198.down c_h3w410.down)
 private def F_h3r199 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (223, 2), (269, 3)]
 private def I_h3r199 : List (ℕ × ℕ) := [(0, 1), (3, 304090657441062), (304090657441064, 304090657441065), (304913827720215, 304913827720216), (304913827720218, 609004485161277), (609004485161279, 609004485161280)]
 private def V_h3r199 : PLift (RootOK F_h3r199 I_h3r199 = true) := ⟨by decide +kernel⟩
 private def c_h3w411 : PLift ((go 2 F_h3r199 (pp F_h3r199) (ps F_h3r199) 271 0 I_h3r199 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n198 : Ext F_h3r199 271 0 2 :=
-  (runD V_h3r199.down c_h3w411.down (by decide) (by decide))
+  (runD V_h3r199.down c_h3w411.down)
 private def F_h3r200 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (223, 2), (271, 1)]
 private def I_h3r200 : List (ℕ × ℕ) := [(0, 1), (3, 4233306696), (4233306698, 4233306699), (4245116085, 4245116086), (4245116088, 8478422781), (8478422783, 8478422784)]
 private def V_h3r200 : PLift (RootOK F_h3r200 I_h3r200 = true) := ⟨by decide +kernel⟩
 private def c_h3w412 : PLift ((go 2 F_h3r200 (pp F_h3r200) (ps F_h3r200) 273 0 I_h3r200 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n199 : Ext F_h3r200 273 0 2 :=
-  (runD V_h3r200.down c_h3w412.down (by decide) (by decide))
+  (runD V_h3r200.down c_h3w412.down)
 private def F_h3r201 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (223, 2), (271, 2)]
 private def I_h3r201 : List (ℕ × ℕ) := [(0, 1), (3, 1147257286098), (1147257286100, 1147257286101), (1150426459035, 1150426459036), (1150426459038, 2297683745133), (2297683745135, 2297683745136)]
 private def V_h3r201 : PLift (RootOK F_h3r201 I_h3r201 = true) := ⟨by decide +kernel⟩
 private def c_h3w413 : PLift ((go 2 F_h3r201 (pp F_h3r201) (ps F_h3r201) 273 0 I_h3r201 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n200 : Ext F_h3r201 273 0 2 :=
-  (runD V_h3r201.down c_h3w413.down (by decide) (by decide))
+  (runD V_h3r201.down c_h3w413.down)
 private def F_h3r202 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (223, 2), (271, 3)]
 private def I_h3r202 : List (ℕ × ℕ) := [(0, 1), (3, 310906755704040), (310906755704042, 310906755704043), (311765570398485, 311765570398486), (311765570398488, 622672326102525), (622672326102527, 622672326102528)]
 private def V_h3r202 : PLift (RootOK F_h3r202 I_h3r202 = true) := ⟨by decide +kernel⟩
 private def c_h3w414 : PLift ((go 2 F_h3r202 (pp F_h3r202) (ps F_h3r202) 273 0 I_h3r202 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n201 : Ext F_h3r202 273 0 2 :=
-  (runD V_h3r202.down c_h3w414.down (by decide) (by decide))
+  (runD V_h3r202.down c_h3w414.down)
 private def c_h3w415 : PLift ((go 3 F_h3r172 (pp F_h3r172) (ps F_h3r172) 273 277 I_h3r172 []).isSome = true) := ⟨by decide +kernel⟩
 private def F_h3r203 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (223, 2), (277, 1)]
 private def I_h3r203 : List (ℕ × ℕ) := [(0, 1), (3, 4326342918), (4326342920, 4326342921), (4339103895, 4339103896), (4339103898, 8665446813), (8665446815, 8665446816)]
 private def V_h3r203 : PLift (RootOK F_h3r203 I_h3r203 = true) := ⟨by decide +kernel⟩
 private def c_h3w416 : PLift ((go 2 F_h3r203 (pp F_h3r203) (ps F_h3r203) 279 0 I_h3r203 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n202 : Ext F_h3r203 279 0 2 :=
-  (runD V_h3r203.down c_h3w416.down (by decide) (by decide))
+  (runD V_h3r203.down c_h3w416.down)
 private def F_h3r204 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (223, 2), (277, 2)]
 private def I_h3r204 : List (ℕ × ℕ) := [(0, 1), (3, 1198428159786), (1198428159788, 1198428159789), (1201931778915, 1201931778916), (1201931778918, 2400359938701), (2400359938703, 2400359938704)]
 private def V_h3r204 : PLift (RootOK F_h3r204 I_h3r204 = true) := ⟨by decide +kernel⟩
 private def c_h3w417 : PLift ((go 2 F_h3r204 (pp F_h3r204) (ps F_h3r204) 279 0 I_h3r204 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n203 : Ext F_h3r204 279 0 2 :=
-  (runD V_h3r204.down c_h3w417.down (by decide) (by decide))
+  (runD V_h3r204.down c_h3w417.down)
 private def F_h3r205 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (223, 2), (277, 3)]
 private def I_h3r205 : List (ℕ × ℕ) := [(0, 1), (3, 331964631432222), (331964631432224, 331964631432225), (332935102759455, 332935102759456), (332935102759458, 664899734191677), (664899734191679, 664899734191680)]
 private def V_h3r205 : PLift (RootOK F_h3r205 I_h3r205 = true) := ⟨by decide +kernel⟩
 private def c_h3w418 : PLift ((go 2 F_h3r205 (pp F_h3r205) (ps F_h3r205) 279 0 I_h3r205 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n204 : Ext F_h3r205 279 0 2 :=
-  (runD V_h3r205.down c_h3w418.down (by decide) (by decide))
+  (runD V_h3r205.down c_h3w418.down)
 private def c_h3w419 : PLift ((go 3 F_h3r172 (pp F_h3r172) (ps F_h3r172) 279 281 I_h3r172 []).isSome = true) := ⟨by decide +kernel⟩
 private def F_h3r206 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (223, 2), (281, 1)]
 private def I_h3r206 : List (ℕ × ℕ) := [(0, 1), (3, 4388367066), (4388367068, 4388367069), (4401762435, 4401762436), (4401762438, 8790129501), (8790129503, 8790129504)]
 private def V_h3r206 : PLift (RootOK F_h3r206 I_h3r206 = true) := ⟨by decide +kernel⟩
 private def c_h3w420 : PLift ((go 2 F_h3r206 (pp F_h3r206) (ps F_h3r206) 283 0 I_h3r206 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n205 : Ext F_h3r206 283 0 2 :=
-  (runD V_h3r206.down c_h3w420.down (by decide) (by decide))
+  (runD V_h3r206.down c_h3w420.down)
 private def F_h3r207 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (223, 2), (281, 2)]
 private def I_h3r207 : List (ℕ × ℕ) := [(0, 1), (3, 1233162317058), (1233162317060, 1233162317061), (1236895244235, 1236895244236), (1236895244238, 2470057561293), (2470057561295, 2470057561296)]
 private def V_h3r207 : PLift (RootOK F_h3r207 I_h3r207 = true) := ⟨by decide +kernel⟩
 private def c_h3w421 : PLift ((go 2 F_h3r207 (pp F_h3r207) (ps F_h3r207) 283 0 I_h3r207 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n206 : Ext F_h3r207 283 0 2 :=
-  (runD V_h3r207.down c_h3w421.down (by decide) (by decide))
+  (runD V_h3r207.down c_h3w421.down)
 private def F_h3r208 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (223, 2), (281, 3)]
 private def I_h3r208 : List (ℕ × ℕ) := [(0, 1), (3, 346518642264810), (346518642264812, 346518642264813), (347567563630035, 347567563630036), (347567563630038, 694086205894845), (694086205894847, 694086205894848)]
 private def V_h3r208 : PLift (RootOK F_h3r208 I_h3r208 = true) := ⟨by decide +kernel⟩
 private def c_h3w422 : PLift ((go 2 F_h3r208 (pp F_h3r208) (ps F_h3r208) 283 0 I_h3r208 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n207 : Ext F_h3r208 283 0 2 :=
-  (runD V_h3r208.down c_h3w422.down (by decide) (by decide))
+  (runD V_h3r208.down c_h3w422.down)
 private def F_h3r209 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (223, 2), (283, 1)]
 private def I_h3r209 : List (ℕ × ℕ) := [(0, 1), (3, 4419379140), (4419379142, 4419379143), (4433091705, 4433091706), (4433091708, 8852470845), (8852470847, 8852470848)]
 private def V_h3r209 : PLift (RootOK F_h3r209 I_h3r209 = true) := ⟨by decide +kernel⟩
 private def c_h3w423 : PLift ((go 2 F_h3r209 (pp F_h3r209) (ps F_h3r209) 285 0 I_h3r209 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n208 : Ext F_h3r209 285 0 2 :=
-  (runD V_h3r209.down c_h3w423.down (by decide) (by decide))
+  (runD V_h3r209.down c_h3w423.down)
 private def F_h3r210 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (223, 2), (283, 2)]
 private def I_h3r210 : List (ℕ × ℕ) := [(0, 1), (3, 1250715468138), (1250715468140, 1250715468141), (1254564952515, 1254564952516), (1254564952518, 2505280420653), (2505280420655, 2505280420656)]
 private def V_h3r210 : PLift (RootOK F_h3r210 I_h3r210 = true) := ⟨by decide +kernel⟩
 private def c_h3w424 : PLift ((go 2 F_h3r210 (pp F_h3r210) (ps F_h3r210) 285 0 I_h3r210 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n209 : Ext F_h3r210 285 0 2 :=
-  (runD V_h3r210.down c_h3w424.down (by decide) (by decide))
+  (runD V_h3r210.down c_h3w424.down)
 private def F_h3r211 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (223, 2), (283, 3)]
 private def I_h3r211 : List (ℕ × ℕ) := [(0, 1), (3, 353952508654572), (353952508654574, 353952508654575), (355041881561745, 355041881561746), (355041881561748, 708994390216317), (708994390216319, 708994390216320)]
 private def V_h3r211 : PLift (RootOK F_h3r211 I_h3r211 = true) := ⟨by decide +kernel⟩
 private def c_h3w425 : PLift ((go 2 F_h3r211 (pp F_h3r211) (ps F_h3r211) 285 0 I_h3r211 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n210 : Ext F_h3r211 285 0 2 :=
-  (runD V_h3r211.down c_h3w425.down (by decide) (by decide))
+  (runD V_h3r211.down c_h3w425.down)
 private def c_h3w426 : PLift ((go 3 F_h3r172 (pp F_h3r172) (ps F_h3r172) 285 293 I_h3r172 []).isSome = true) := ⟨by decide +kernel⟩
 private def F_h3r212 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (223, 2), (293, 1)]
 private def I_h3r212 : List (ℕ × ℕ) := [(0, 1), (3, 4574439510), (4574439512, 4574439513), (4589738055, 4589738056), (4589738058, 9164177565), (9164177567, 9164177568)]
 private def V_h3r212 : PLift (RootOK F_h3r212 I_h3r212 = true) := ⟨by decide +kernel⟩
 private def c_h3w427 : PLift ((go 2 F_h3r212 (pp F_h3r212) (ps F_h3r212) 295 0 I_h3r212 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n211 : Ext F_h3r212 295 0 2 :=
-  (runD V_h3r212.down c_h3w427.down (by decide) (by decide))
+  (runD V_h3r212.down c_h3w427.down)
 private def F_h3r213 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (223, 2), (293, 2)]
 private def I_h3r213 : List (ℕ × ℕ) := [(0, 1), (3, 1340341947978), (1340341947980, 1340341947981), (1344793250115, 1344793250116), (1344793250118, 2685135198093), (2685135198095, 2685135198096)]
 private def V_h3r213 : PLift (RootOK F_h3r213 I_h3r213 = true) := ⟨by decide +kernel⟩
 private def c_h3w428 : PLift ((go 2 F_h3r213 (pp F_h3r213) (ps F_h3r213) 295 0 I_h3r213 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n212 : Ext F_h3r213 295 0 2 :=
-  (runD V_h3r213.down c_h3w428.down (by decide) (by decide))
+  (runD V_h3r213.down c_h3w428.down)
 private def F_h3r214 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (223, 2), (293, 3)]
 private def I_h3r214 : List (ℕ × ℕ) := [(0, 1), (3, 392720221929102), (392720221929104, 392720221929105), (394024422283695, 394024422283696), (394024422283698, 786744644212797), (786744644212799, 786744644212800)]
 private def V_h3r214 : PLift (RootOK F_h3r214 I_h3r214 = true) := ⟨by decide +kernel⟩
 private def c_h3w429 : PLift ((go 2 F_h3r214 (pp F_h3r214) (ps F_h3r214) 295 0 I_h3r214 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n213 : Ext F_h3r214 295 0 2 :=
-  (runD V_h3r214.down c_h3w429.down (by decide) (by decide))
+  (runD V_h3r214.down c_h3w429.down)
 private def c_h3w430 : PLift ((go 3 F_h3r172 (pp F_h3r172) (ps F_h3r172) 295 307 I_h3r172 []).isSome = true) := ⟨by decide +kernel⟩
 private def F_h3r215 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (223, 2), (307, 1)]
 private def I_h3r215 : List (ℕ × ℕ) := [(0, 1), (3, 4791524028), (4791524030, 4791524031), (4809042945, 4809042946), (4809042948, 9600566973), (9600566975, 9600566976)]
 private def V_h3r215 : PLift (RootOK F_h3r215 I_h3r215 = true) := ⟨by decide +kernel⟩
 private def c_h3w431 : PLift ((go 2 F_h3r215 (pp F_h3r215) (ps F_h3r215) 309 0 I_h3r215 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n214 : Ext F_h3r215 309 0 2 :=
-  (runD V_h3r215.down c_h3w431.down (by decide) (by decide))
+  (runD V_h3r215.down c_h3w431.down)
 private def F_h3r216 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (223, 2), (307, 2)]
 private def I_h3r216 : List (ℕ × ℕ) := [(0, 1), (3, 1471029048186), (1471029048188, 1471029048189), (1476376184115, 1476376184116), (1476376184118, 2947405232301), (2947405232303, 2947405232304)]
 private def V_h3r216 : PLift (RootOK F_h3r216 I_h3r216 = true) := ⟨by decide +kernel⟩
 private def c_h3w432 : PLift ((go 2 F_h3r216 (pp F_h3r216) (ps F_h3r216) 309 0 I_h3r216 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n215 : Ext F_h3r216 309 0 2 :=
-  (runD V_h3r216.down c_h3w432.down (by decide) (by decide))
+  (runD V_h3r216.down c_h3w432.down)
 private def F_h3r217 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (223, 2), (307, 3)]
 private def I_h3r217 : List (ℕ × ℕ) := [(0, 1), (3, 451605948964692), (451605948964694, 451605948964695), (453247488523305, 453247488523306), (453247488523308, 904853437487997), (904853437487999, 904853437488000)]
 private def V_h3r217 : PLift (RootOK F_h3r217 I_h3r217 = true) := ⟨by decide +kernel⟩
 private def c_h3w433 : PLift ((go 2 F_h3r217 (pp F_h3r217) (ps F_h3r217) 309 0 I_h3r217 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n216 : Ext F_h3r217 309 0 2 :=
-  (runD V_h3r217.down c_h3w433.down (by decide) (by decide))
+  (runD V_h3r217.down c_h3w433.down)
 private def c_h3w434 : PLift ((go 3 F_h3r172 (pp F_h3r172) (ps F_h3r172) 309 313 I_h3r172 []).isSome = true) := ⟨by decide +kernel⟩
 private def c_h3w435 : PLift ((go 3 F_h3r172 (pp F_h3r172) (ps F_h3r172) 313 317 I_h3r172 []).isSome = true) := ⟨by decide +kernel⟩
 private def c_h3w436 : PLift ((go 3 F_h3r172 (pp F_h3r172) (ps F_h3r172) 317 331 I_h3r172 []).isSome = true) := ⟨by decide +kernel⟩
@@ -3070,7 +3008,7 @@ private def c_h3w461 : PLift ((go 3 F_h3r172 (pp F_h3r172) (ps F_h3r172) 491 509
 private def c_h3w462 : PLift ((go 3 F_h3r172 (pp F_h3r172) (ps F_h3r172) 509 547 I_h3r172 []).isSome = true) := ⟨by decide +kernel⟩
 private def c_h3w463 : PLift ((go 3 F_h3r172 (pp F_h3r172) (ps F_h3r172) 547 0 I_h3r172 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n217 : Ext F_h3r172 225 0 3 :=
-  (ext_split (ext_split (ext_split (ext_split (ext_split (runD V_h3r172.down c_h3w378.down (by decide) (by decide)) (ext_split (ext_peel (p := 227) (E := 3) (by norm_num) (by decide) (ext_empty (by norm_num)) (ext_empty (by norm_num)) (fun e he0 heE => by interval_cases e; exacts [h3n172, h3n173, h3n174]) (by decide)) (ext_peel (p := 229) (E := 3) (by norm_num) (by decide) (ext_empty (by norm_num)) (ext_empty (by norm_num)) (fun e he0 heE => by interval_cases e; exacts [h3n175, h3n176, h3n177]) (by decide)))) (ext_split (ext_split (runD V_h3r172.down c_h3w385.down (by decide) (by decide)) (ext_peel (p := 233) (E := 3) (by norm_num) (by decide) (ext_empty (by norm_num)) (ext_empty (by norm_num)) (fun e he0 heE => by interval_cases e; exacts [h3n178, h3n179, h3n180]) (by decide))) (ext_split (runD V_h3r172.down c_h3w389.down (by decide) (by decide)) (ext_peel (p := 239) (E := 3) (by norm_num) (by decide) (ext_empty (by norm_num)) (ext_empty (by norm_num)) (fun e he0 heE => by interval_cases e; exacts [h3n181, h3n182, h3n183]) (by decide))))) (ext_split (ext_split (ext_peel (p := 241) (E := 3) (by norm_num) (by decide) (ext_empty (by norm_num)) (ext_empty (by norm_num)) (fun e he0 heE => by interval_cases e; exacts [h3n184, h3n185, h3n186]) (by decide)) (ext_split (runD V_h3r172.down c_h3w396.down (by decide) (by decide)) (ext_peel (p := 251) (E := 3) (by norm_num) (by decide) (ext_empty (by norm_num)) (ext_empty (by norm_num)) (fun e he0 heE => by interval_cases e; exacts [h3n187, h3n188, h3n189]) (by decide)))) (ext_split (ext_split (runD V_h3r172.down c_h3w400.down (by decide) (by decide)) (ext_peel (p := 257) (E := 3) (by norm_num) (by decide) (ext_empty (by norm_num)) (ext_empty (by norm_num)) (fun e he0 heE => by interval_cases e; exacts [h3n190, h3n191, h3n192]) (by decide))) (ext_split (runD V_h3r172.down c_h3w404.down (by decide) (by decide)) (ext_peel (p := 263) (E := 3) (by norm_num) (by decide) (ext_empty (by norm_num)) (ext_empty (by norm_num)) (fun e he0 heE => by interval_cases e; exacts [h3n193, h3n194, h3n195]) (by decide)))))) (ext_split (ext_split (ext_split (runD V_h3r172.down c_h3w408.down (by decide) (by decide)) (ext_split (ext_peel (p := 269) (E := 3) (by norm_num) (by decide) (ext_empty (by norm_num)) (ext_empty (by norm_num)) (fun e he0 heE => by interval_cases e; exacts [h3n196, h3n197, h3n198]) (by decide)) (ext_peel (p := 271) (E := 3) (by norm_num) (by decide) (ext_empty (by norm_num)) (ext_empty (by norm_num)) (fun e he0 heE => by interval_cases e; exacts [h3n199, h3n200, h3n201]) (by decide)))) (ext_split (ext_split (runD V_h3r172.down c_h3w415.down (by decide) (by decide)) (ext_peel (p := 277) (E := 3) (by norm_num) (by decide) (ext_empty (by norm_num)) (ext_empty (by norm_num)) (fun e he0 heE => by interval_cases e; exacts [h3n202, h3n203, h3n204]) (by decide))) (ext_split (runD V_h3r172.down c_h3w419.down (by decide) (by decide)) (ext_peel (p := 281) (E := 3) (by norm_num) (by decide) (ext_empty (by norm_num)) (ext_empty (by norm_num)) (fun e he0 heE => by interval_cases e; exacts [h3n205, h3n206, h3n207]) (by decide))))) (ext_split (ext_split (ext_peel (p := 283) (E := 3) (by norm_num) (by decide) (ext_empty (by norm_num)) (ext_empty (by norm_num)) (fun e he0 heE => by interval_cases e; exacts [h3n208, h3n209, h3n210]) (by decide)) (ext_split (runD V_h3r172.down c_h3w426.down (by decide) (by decide)) (ext_peel (p := 293) (E := 3) (by norm_num) (by decide) (ext_empty (by norm_num)) (ext_empty (by norm_num)) (fun e he0 heE => by interval_cases e; exacts [h3n211, h3n212, h3n213]) (by decide)))) (ext_split (ext_split (runD V_h3r172.down c_h3w430.down (by decide) (by decide)) (ext_peel (p := 307) (E := 3) (by norm_num) (by decide) (ext_empty (by norm_num)) (ext_empty (by norm_num)) (fun e he0 heE => by interval_cases e; exacts [h3n214, h3n215, h3n216]) (by decide))) (ext_split (runD V_h3r172.down c_h3w434.down (by decide) (by decide)) (runD V_h3r172.down c_h3w435.down (by decide) (by decide))))))) (ext_split (ext_split (ext_split (ext_split (runD V_h3r172.down c_h3w436.down (by decide) (by decide)) (ext_split (runD V_h3r172.down c_h3w437.down (by decide) (by decide)) (runD V_h3r172.down c_h3w438.down (by decide) (by decide)))) (ext_split (ext_split (runD V_h3r172.down c_h3w439.down (by decide) (by decide)) (runD V_h3r172.down c_h3w440.down (by decide) (by decide))) (ext_split (runD V_h3r172.down c_h3w441.down (by decide) (by decide)) (runD V_h3r172.down c_h3w442.down (by decide) (by decide))))) (ext_split (ext_split (runD V_h3r172.down c_h3w443.down (by decide) (by decide)) (ext_split (runD V_h3r172.down c_h3w444.down (by decide) (by decide)) (runD V_h3r172.down c_h3w445.down (by decide) (by decide)))) (ext_split (ext_split (runD V_h3r172.down c_h3w446.down (by decide) (by decide)) (runD V_h3r172.down c_h3w447.down (by decide) (by decide))) (ext_split (runD V_h3r172.down c_h3w448.down (by decide) (by decide)) (runD V_h3r172.down c_h3w449.down (by decide) (by decide)))))) (ext_split (ext_split (ext_split (runD V_h3r172.down c_h3w450.down (by decide) (by decide)) (ext_split (runD V_h3r172.down c_h3w451.down (by decide) (by decide)) (runD V_h3r172.down c_h3w452.down (by decide) (by decide)))) (ext_split (ext_split (runD V_h3r172.down c_h3w453.down (by decide) (by decide)) (runD V_h3r172.down c_h3w454.down (by decide) (by decide))) (ext_split (runD V_h3r172.down c_h3w455.down (by decide) (by decide)) (runD V_h3r172.down c_h3w456.down (by decide) (by decide))))) (ext_split (ext_split (runD V_h3r172.down c_h3w457.down (by decide) (by decide)) (ext_split (runD V_h3r172.down c_h3w458.down (by decide) (by decide)) (runD V_h3r172.down c_h3w459.down (by decide) (by decide)))) (ext_split (ext_split (runD V_h3r172.down c_h3w460.down (by decide) (by decide)) (runD V_h3r172.down c_h3w461.down (by decide) (by decide))) (ext_split (runD V_h3r172.down c_h3w462.down (by decide) (by decide)) (runD V_h3r172.down c_h3w463.down (by decide) (by decide))))))))
+  (ext_split (ext_split (ext_split (ext_split (ext_split (runD V_h3r172.down c_h3w378.down) (ext_split (ext_peel (p := 227) (E := 3) (by norm_num) (by decide) (ext_empty) (ext_empty) (fun e he0 heE => by interval_cases e; exacts [h3n172, h3n173, h3n174]) (by decide)) (ext_peel (p := 229) (E := 3) (by norm_num) (by decide) (ext_empty) (ext_empty) (fun e he0 heE => by interval_cases e; exacts [h3n175, h3n176, h3n177]) (by decide)))) (ext_split (ext_split (runD V_h3r172.down c_h3w385.down) (ext_peel (p := 233) (E := 3) (by norm_num) (by decide) (ext_empty) (ext_empty) (fun e he0 heE => by interval_cases e; exacts [h3n178, h3n179, h3n180]) (by decide))) (ext_split (runD V_h3r172.down c_h3w389.down) (ext_peel (p := 239) (E := 3) (by norm_num) (by decide) (ext_empty) (ext_empty) (fun e he0 heE => by interval_cases e; exacts [h3n181, h3n182, h3n183]) (by decide))))) (ext_split (ext_split (ext_peel (p := 241) (E := 3) (by norm_num) (by decide) (ext_empty) (ext_empty) (fun e he0 heE => by interval_cases e; exacts [h3n184, h3n185, h3n186]) (by decide)) (ext_split (runD V_h3r172.down c_h3w396.down) (ext_peel (p := 251) (E := 3) (by norm_num) (by decide) (ext_empty) (ext_empty) (fun e he0 heE => by interval_cases e; exacts [h3n187, h3n188, h3n189]) (by decide)))) (ext_split (ext_split (runD V_h3r172.down c_h3w400.down) (ext_peel (p := 257) (E := 3) (by norm_num) (by decide) (ext_empty) (ext_empty) (fun e he0 heE => by interval_cases e; exacts [h3n190, h3n191, h3n192]) (by decide))) (ext_split (runD V_h3r172.down c_h3w404.down) (ext_peel (p := 263) (E := 3) (by norm_num) (by decide) (ext_empty) (ext_empty) (fun e he0 heE => by interval_cases e; exacts [h3n193, h3n194, h3n195]) (by decide)))))) (ext_split (ext_split (ext_split (runD V_h3r172.down c_h3w408.down) (ext_split (ext_peel (p := 269) (E := 3) (by norm_num) (by decide) (ext_empty) (ext_empty) (fun e he0 heE => by interval_cases e; exacts [h3n196, h3n197, h3n198]) (by decide)) (ext_peel (p := 271) (E := 3) (by norm_num) (by decide) (ext_empty) (ext_empty) (fun e he0 heE => by interval_cases e; exacts [h3n199, h3n200, h3n201]) (by decide)))) (ext_split (ext_split (runD V_h3r172.down c_h3w415.down) (ext_peel (p := 277) (E := 3) (by norm_num) (by decide) (ext_empty) (ext_empty) (fun e he0 heE => by interval_cases e; exacts [h3n202, h3n203, h3n204]) (by decide))) (ext_split (runD V_h3r172.down c_h3w419.down) (ext_peel (p := 281) (E := 3) (by norm_num) (by decide) (ext_empty) (ext_empty) (fun e he0 heE => by interval_cases e; exacts [h3n205, h3n206, h3n207]) (by decide))))) (ext_split (ext_split (ext_peel (p := 283) (E := 3) (by norm_num) (by decide) (ext_empty) (ext_empty) (fun e he0 heE => by interval_cases e; exacts [h3n208, h3n209, h3n210]) (by decide)) (ext_split (runD V_h3r172.down c_h3w426.down) (ext_peel (p := 293) (E := 3) (by norm_num) (by decide) (ext_empty) (ext_empty) (fun e he0 heE => by interval_cases e; exacts [h3n211, h3n212, h3n213]) (by decide)))) (ext_split (ext_split (runD V_h3r172.down c_h3w430.down) (ext_peel (p := 307) (E := 3) (by norm_num) (by decide) (ext_empty) (ext_empty) (fun e he0 heE => by interval_cases e; exacts [h3n214, h3n215, h3n216]) (by decide))) (ext_split (runD V_h3r172.down c_h3w434.down) (runD V_h3r172.down c_h3w435.down)))))) (ext_split (ext_split (ext_split (ext_split (runD V_h3r172.down c_h3w436.down) (ext_split (runD V_h3r172.down c_h3w437.down) (runD V_h3r172.down c_h3w438.down))) (ext_split (ext_split (runD V_h3r172.down c_h3w439.down) (runD V_h3r172.down c_h3w440.down)) (ext_split (runD V_h3r172.down c_h3w441.down) (runD V_h3r172.down c_h3w442.down)))) (ext_split (ext_split (runD V_h3r172.down c_h3w443.down) (ext_split (runD V_h3r172.down c_h3w444.down) (runD V_h3r172.down c_h3w445.down))) (ext_split (ext_split (runD V_h3r172.down c_h3w446.down) (runD V_h3r172.down c_h3w447.down)) (ext_split (runD V_h3r172.down c_h3w448.down) (runD V_h3r172.down c_h3w449.down))))) (ext_split (ext_split (ext_split (runD V_h3r172.down c_h3w450.down) (ext_split (runD V_h3r172.down c_h3w451.down) (runD V_h3r172.down c_h3w452.down))) (ext_split (ext_split (runD V_h3r172.down c_h3w453.down) (runD V_h3r172.down c_h3w454.down)) (ext_split (runD V_h3r172.down c_h3w455.down) (runD V_h3r172.down c_h3w456.down)))) (ext_split (ext_split (runD V_h3r172.down c_h3w457.down) (ext_split (runD V_h3r172.down c_h3w458.down) (runD V_h3r172.down c_h3w459.down))) (ext_split (ext_split (runD V_h3r172.down c_h3w460.down) (runD V_h3r172.down c_h3w461.down)) (ext_split (runD V_h3r172.down c_h3w462.down) (runD V_h3r172.down c_h3w463.down)))))))
 private def F_h3r218 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (223, 3)]
 private def I_h3r218 : List (ℕ × ℕ) := [(0, 1), (3, 3457846872), (3457846874, 3457846875), (3493213605, 3493213606), (3493213608, 6951060477), (6951060479, 6951060480)]
 private def V_h3r218 : PLift (RootOK F_h3r218 I_h3r218 = true) := ⟨by decide +kernel⟩
@@ -3109,7 +3047,7 @@ private def c_h3w495 : PLift ((go 3 F_h3r218 (pp F_h3r218) (ps F_h3r218) 463 491
 private def c_h3w496 : PLift ((go 3 F_h3r218 (pp F_h3r218) (ps F_h3r218) 491 541 I_h3r218 []).isSome = true) := ⟨by decide +kernel⟩
 private def c_h3w497 : PLift ((go 3 F_h3r218 (pp F_h3r218) (ps F_h3r218) 541 0 I_h3r218 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n218 : Ext F_h3r218 225 0 3 :=
-  (ext_split (ext_split (ext_split (ext_split (ext_split (runD V_h3r218.down c_h3w464.down (by decide) (by decide)) (runD V_h3r218.down c_h3w465.down (by decide) (by decide))) (ext_split (runD V_h3r218.down c_h3w466.down (by decide) (by decide)) (runD V_h3r218.down c_h3w467.down (by decide) (by decide)))) (ext_split (ext_split (runD V_h3r218.down c_h3w468.down (by decide) (by decide)) (runD V_h3r218.down c_h3w469.down (by decide) (by decide))) (ext_split (runD V_h3r218.down c_h3w470.down (by decide) (by decide)) (runD V_h3r218.down c_h3w471.down (by decide) (by decide))))) (ext_split (ext_split (ext_split (runD V_h3r218.down c_h3w472.down (by decide) (by decide)) (runD V_h3r218.down c_h3w473.down (by decide) (by decide))) (ext_split (runD V_h3r218.down c_h3w474.down (by decide) (by decide)) (runD V_h3r218.down c_h3w475.down (by decide) (by decide)))) (ext_split (ext_split (runD V_h3r218.down c_h3w476.down (by decide) (by decide)) (runD V_h3r218.down c_h3w477.down (by decide) (by decide))) (ext_split (runD V_h3r218.down c_h3w478.down (by decide) (by decide)) (ext_split (runD V_h3r218.down c_h3w479.down (by decide) (by decide)) (runD V_h3r218.down c_h3w480.down (by decide) (by decide))))))) (ext_split (ext_split (ext_split (ext_split (runD V_h3r218.down c_h3w481.down (by decide) (by decide)) (runD V_h3r218.down c_h3w482.down (by decide) (by decide))) (ext_split (runD V_h3r218.down c_h3w483.down (by decide) (by decide)) (runD V_h3r218.down c_h3w484.down (by decide) (by decide)))) (ext_split (ext_split (runD V_h3r218.down c_h3w485.down (by decide) (by decide)) (runD V_h3r218.down c_h3w486.down (by decide) (by decide))) (ext_split (runD V_h3r218.down c_h3w487.down (by decide) (by decide)) (runD V_h3r218.down c_h3w488.down (by decide) (by decide))))) (ext_split (ext_split (ext_split (runD V_h3r218.down c_h3w489.down (by decide) (by decide)) (runD V_h3r218.down c_h3w490.down (by decide) (by decide))) (ext_split (runD V_h3r218.down c_h3w491.down (by decide) (by decide)) (runD V_h3r218.down c_h3w492.down (by decide) (by decide)))) (ext_split (ext_split (runD V_h3r218.down c_h3w493.down (by decide) (by decide)) (runD V_h3r218.down c_h3w494.down (by decide) (by decide))) (ext_split (runD V_h3r218.down c_h3w495.down (by decide) (by decide)) (ext_split (runD V_h3r218.down c_h3w496.down (by decide) (by decide)) (runD V_h3r218.down c_h3w497.down (by decide) (by decide))))))))
+  (ext_split (ext_split (ext_split (ext_split (ext_split (runD V_h3r218.down c_h3w464.down) (runD V_h3r218.down c_h3w465.down)) (ext_split (runD V_h3r218.down c_h3w466.down) (runD V_h3r218.down c_h3w467.down))) (ext_split (ext_split (runD V_h3r218.down c_h3w468.down) (runD V_h3r218.down c_h3w469.down)) (ext_split (runD V_h3r218.down c_h3w470.down) (runD V_h3r218.down c_h3w471.down)))) (ext_split (ext_split (ext_split (runD V_h3r218.down c_h3w472.down) (runD V_h3r218.down c_h3w473.down)) (ext_split (runD V_h3r218.down c_h3w474.down) (runD V_h3r218.down c_h3w475.down))) (ext_split (ext_split (runD V_h3r218.down c_h3w476.down) (runD V_h3r218.down c_h3w477.down)) (ext_split (runD V_h3r218.down c_h3w478.down) (ext_split (runD V_h3r218.down c_h3w479.down) (runD V_h3r218.down c_h3w480.down)))))) (ext_split (ext_split (ext_split (ext_split (runD V_h3r218.down c_h3w481.down) (runD V_h3r218.down c_h3w482.down)) (ext_split (runD V_h3r218.down c_h3w483.down) (runD V_h3r218.down c_h3w484.down))) (ext_split (ext_split (runD V_h3r218.down c_h3w485.down) (runD V_h3r218.down c_h3w486.down)) (ext_split (runD V_h3r218.down c_h3w487.down) (runD V_h3r218.down c_h3w488.down)))) (ext_split (ext_split (ext_split (runD V_h3r218.down c_h3w489.down) (runD V_h3r218.down c_h3w490.down)) (ext_split (runD V_h3r218.down c_h3w491.down) (runD V_h3r218.down c_h3w492.down))) (ext_split (ext_split (runD V_h3r218.down c_h3w493.down) (runD V_h3r218.down c_h3w494.down)) (ext_split (runD V_h3r218.down c_h3w495.down) (ext_split (runD V_h3r218.down c_h3w496.down) (runD V_h3r218.down c_h3w497.down)))))))
 private def F_h3r219 : List (ℕ × ℕ) := [(3, 2), (5, 1), (7, 1), (223, 4)]
 private def I_h3r219 : List (ℕ × ℕ) := [(0, 1), (3, 771099853746), (771099853748, 771099853749), (778986633915, 778986633916), (778986633918, 1550086487661), (1550086487663, 1550086487664)]
 private def V_h3r219 : PLift (RootOK F_h3r219 I_h3r219 = true) := ⟨by decide +kernel⟩
@@ -3124,7 +3062,7 @@ private def c_h3w505 : PLift ((go 3 F_h3r219 (pp F_h3r219) (ps F_h3r219) 383 431
 private def c_h3w506 : PLift ((go 3 F_h3r219 (pp F_h3r219) (ps F_h3r219) 431 487 I_h3r219 []).isSome = true) := ⟨by decide +kernel⟩
 private def c_h3w507 : PLift ((go 3 F_h3r219 (pp F_h3r219) (ps F_h3r219) 487 0 I_h3r219 []).isSome = true) := ⟨by decide +kernel⟩
 private lemma h3n219 : Ext F_h3r219 225 0 3 :=
-  (ext_split (ext_split (ext_split (runD V_h3r219.down c_h3w498.down (by decide) (by decide)) (runD V_h3r219.down c_h3w499.down (by decide) (by decide))) (ext_split (runD V_h3r219.down c_h3w500.down (by decide) (by decide)) (ext_split (runD V_h3r219.down c_h3w501.down (by decide) (by decide)) (runD V_h3r219.down c_h3w502.down (by decide) (by decide))))) (ext_split (ext_split (runD V_h3r219.down c_h3w503.down (by decide) (by decide)) (runD V_h3r219.down c_h3w504.down (by decide) (by decide))) (ext_split (runD V_h3r219.down c_h3w505.down (by decide) (by decide)) (ext_split (runD V_h3r219.down c_h3w506.down (by decide) (by decide)) (runD V_h3r219.down c_h3w507.down (by decide) (by decide))))))
+  (ext_split (ext_split (ext_split (runD V_h3r219.down c_h3w498.down) (runD V_h3r219.down c_h3w499.down)) (ext_split (runD V_h3r219.down c_h3w500.down) (ext_split (runD V_h3r219.down c_h3w501.down) (runD V_h3r219.down c_h3w502.down)))) (ext_split (ext_split (runD V_h3r219.down c_h3w503.down) (runD V_h3r219.down c_h3w504.down)) (ext_split (runD V_h3r219.down c_h3w505.down) (ext_split (runD V_h3r219.down c_h3w506.down) (runD V_h3r219.down c_h3w507.down)))))
 private lemma k_4 : ClosesW [(3, 2, true), (5, 1, true), (7, 1, true), (223, 2, false)] 225 0 3 (10 ^ 21) :=
   linkI (p := 223) (a := 2) (ex := false) (fun e hae _ => ext_from (E := 4) (by norm_num) (by decide) (fun e h1 h2 => by interval_cases e; exacts [h3n217, h3n218, h3n219]) e hae)
 

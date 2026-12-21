@@ -1,4 +1,6 @@
 import OMAStatements.S_mo_445195
+set_option maxHeartbeats 1200000 in
+section
 
 /-! Bounds for a truncated exponential on both sides of the spectral edge. -/
 
@@ -211,104 +213,6 @@ a plane with block [[x,b],[-c,x]] acts on two columns simultaneously. -/
 
 noncomputable section
 open Matrix ComplexConjugate
-namespace Ginibre
-
-variable {ι : Type} [Fintype ι] [DecidableEq ι]
-
-def transverse {K : Type} [CommRing K] (A : Matrix ι ι K) (b c : K) :=
-  fromBlocks A (scalar ι (-c)) (scalar ι b) A
-
-theorem transverse_det {K : Type} [CommRing K] (A : Matrix ι ι K)
-    {b c r : K} (hr : b = r * (-c*r)) :
-    (transverse A b c).det =
-      (A + scalar ι (-c*r)).det * (A - scalar ι (-c*r)).det := by
-  let T := fromBlocks (1 : Matrix ι ι K) 0 (scalar ι r) (1 : Matrix ι ι K)
-  have ht : T.det = 1 := by simp [T]
-  have he : transverse A b c * T = T * fromBlocks
-      (A + scalar ι (-c*r)) (scalar ι (-c)) 0 (A - scalar ι (-c*r)) := by
-    unfold T transverse
-    rw [fromBlocks_multiply, fromBlocks_multiply]
-    simp only [Matrix.mul_one, Matrix.one_mul, Matrix.mul_zero, Matrix.zero_mul, add_zero,
-      zero_add, mul_add, ← map_mul]
-    rw [hr, (scalar_commute r (fun _ => Commute.all _ _) A).eq, mul_comm r (-c)]
-    simp [add_comm, sub_eq_add_neg, add_assoc]
-  have := congrArg Matrix.det he
-  rwa [det_mul, det_mul, ht, one_mul, mul_one, det_fromBlocks_zero₂₁] at this
-
-theorem transverse_complex (A : Matrix ι ι ℂ) {b c y : ℂ} (hc : c ≠ 0) (hy : y^2 = b*c) :
-    (transverse A b c).det =
-      (A + scalar ι (y*Complex.I)).det * (A - scalar ι (y*Complex.I)).det := by
-  let r := y*Complex.I / (-c)
-  have hr : -c*r = y*Complex.I := mul_div_cancel₀ _ (neg_ne_zero.mpr hc)
-  have hb : b = r * (-c*r) := by
-    rw [hr]
-    unfold r
-    rw [div_mul_eq_mul_div, ← sq, mul_pow, hy, Complex.I_sq]
-    field_simp
-  rw [transverse_det A hb, hr]
-
-theorem transverse_map (A : Matrix ι ι ℝ) (b c : ℝ) :
-    (transverse A b c).map (algebraMap ℝ ℂ) =
-      transverse (A.map (algebraMap ℝ ℂ)) (b : ℂ) (c : ℂ) := by
-  ext i j
-  cases i <;> cases j <;> simp [transverse, scalar_apply, diagonal_apply, apply_ite] <;> split <;> grind
-
-theorem block_factor (A : Matrix ι ι ℝ) {b c y : ℝ} (hc : 0 < c) (hy : y^2 = b*c) :
-    (transverse A b c).det =
-      ‖(A.map (algebraMap ℝ ℂ) + scalar ι ((y : ℂ)*Complex.I)).det‖^2 := by
-  let D := A.map (algebraMap ℝ ℂ)
-  have he : (D - scalar ι ((y : ℂ)*Complex.I)).det =
-      conj (D + scalar ι ((y : ℂ)*Complex.I)).det := by
-    rw [RingHom.map_det]
-    congr 1
-    ext i j
-    by_cases h : i = j
-    · subst j
-      simp [D, scalar_apply, sub_eq_add_neg]
-    · simp [D, scalar_apply, diagonal_apply_ne _ h]
-  apply Complex.ofReal_injective
-  change algebraMap ℝ ℂ (transverse A b c).det = _
-  rw [RingHom.map_det]
-  change ((transverse A b c).map (algebraMap ℝ ℂ)).det = _
-  rw [transverse_map, transverse_complex _ (by exact_mod_cast hc.ne')
-    (show (y : ℂ)^2 = b*c by exact_mod_cast hy), he, Complex.mul_conj, Complex.sq_norm]
-
-theorem plane_factor (B : Matrix ι ι ℝ) (x : ℝ) {b c y : ℝ} (hc : 0 < c) (hy : y^2 = b*c) :
-    (transverse (scalar ι x - B) b c).det =
-      ‖(B.map (algebraMap ℝ ℂ)).charpoly.eval ((x : ℂ) + (y : ℂ)*Complex.I)‖^2 := by
-  rw [block_factor _ hc hy, Matrix.eval_charpoly]
-  have he : (scalar ι x - B).map (algebraMap ℝ ℂ) + scalar ι ((y : ℂ)*Complex.I) =
-      scalar ι ((x : ℂ) + (y : ℂ)*Complex.I) - B.map (algebraMap ℝ ℂ) := by
-    ext i j
-    by_cases h : i = j
-    · subst j
-      simp [scalar_apply]
-      ring
-    · simp [scalar_apply, diagonal_apply_ne _ h]
-  rw [he]
-
-theorem line_factor (B : Matrix ι ι ℝ) (x : ℝ) :
-    (scalar ι x - B).det = B.charpoly.eval x :=
-  (Matrix.eval_charpoly B x).symm
-
-theorem plane_roots (x b c y : ℝ) (hy : y^2 = b*c) :
-    ((!![x,b; -c,x] : Matrix (Fin 2) (Fin 2) ℝ).map (algebraMap ℝ ℂ)).charpoly.roots =
-      {(x : ℂ) + (y : ℂ)*Complex.I, (x : ℂ) - (y : ℂ)*Complex.I} := by
-  have h : ((!![x,b; -c,x] : Matrix (Fin 2) (Fin 2) ℝ).map (algebraMap ℝ ℂ)).charpoly =
-      (Polynomial.X - Polynomial.C ((x : ℂ) + (y : ℂ)*Complex.I)) *
-      (Polynomial.X - Polynomial.C ((x : ℂ) - (y : ℂ)*Complex.I)) := by
-    apply Polynomial.funext
-    intro z
-    rw [Matrix.eval_charpoly, Matrix.det_fin_two]
-    simp [scalar_apply]
-    have hy' : (y : ℂ)^2 = b*c := by exact_mod_cast hy
-    linear_combination (y : ℂ)^2 * Complex.I_sq - hy'
-  rw [h, Polynomial.roots_mul (mul_ne_zero (Polynomial.X_sub_C_ne_zero _)
-    (Polynomial.X_sub_C_ne_zero _))]
-  rw [Polynomial.roots_X_sub_C, Polynomial.roots_X_sub_C]
-  rfl
-
-end Ginibre
 end
 
 /-! Integration of the two off-diagonal variables in a real Schur plane.
@@ -396,18 +300,6 @@ theorem coord_deriv {p : ℝ × ℝ} (hp : p ∈ sector) :
   field_simp
   ring
 
-theorem coord_integral (g : ℝ × ℝ → ℝ) :
-    ∫ p in Ioi 0 ×ˢ Ioi 0, g p =
-      ∫ p in sector, (p.1-p.2)*g (coordinates p) := by
-  have hm : MeasurableSet sector := ((isOpen_lt continuous_const continuous_snd).inter
-    (isOpen_lt continuous_snd continuous_fst)).measurableSet
-  rw [← coord_image, integral_image_eq_integral_abs_det_fderiv_smul volume hm
-    (fun _ hp => (coord_deriv hp).1.hasFDerivAt.hasFDerivWithinAt) coord_inj]
-  apply setIntegral_congr_fun hm
-  intro p hp
-  dsimp only
-  rw [(coord_deriv hp).2, abs_of_neg (sub_neg.mpr hp.2), neg_sub, smul_eq_mul]
-
 theorem plane_gaussian {p : ℝ × ℝ} (hp : p ∈ sector) (x : ℝ) :
     exp (-x^2 - (coordinates p).1^2) * weightIntegrand (coordinates p).1 (coordinates p).2 =
       exp (-x^2 - (p.1^2+p.2^2)/2) := by
@@ -420,23 +312,6 @@ theorem plane_gaussian {p : ℝ × ℝ} (hp : p ∈ sector) (x : ℝ) :
       (p.1+p.2-2*planeY p)^2 / 2 by field_simp; ring]
   nlinarith [planeY_sq hp]
 
-theorem plane_integral (x : ℝ) (F : ℝ → ℝ) :
-    (∫ p in sector, (p.1-p.2)* (exp (-x^2 - (p.1^2+p.2^2)/2) * F (planeY p))) =
-      ∫ q in Ioi 0 ×ˢ Ioi 0, exp (-x^2-q.1^2) * weightIntegrand q.1 q.2 * F q.1 := by
-  rw [coord_integral]
-  have hm : MeasurableSet sector := ((isOpen_lt continuous_const continuous_snd).inter
-    (isOpen_lt continuous_snd continuous_fst)).measurableSet
-  apply setIntegral_congr_fun hm
-  intro p hp
-  dsimp only
-  rw [plane_gaussian hp]
-  rfl
-
-theorem plane_inner (x y : ℝ) (F : ℝ → ℝ) :
-    (∫ u in Ioi 0, exp (-x^2-y^2) * weightIntegrand y u * F y) =
-      exp (-x^2-y^2) * (π * weight y) * F y := by
-  rw [integral_mul_const, integral_const_mul, weight, mul_div_cancel₀ _ pi_pos.ne']
-
 end Ginibre
 end
 
@@ -447,54 +322,6 @@ namespace Ginibre
 
 variable {ι κ τ : Type} [Fintype ι] [DecidableEq ι] [Fintype κ]
   [Fintype τ] [DecidableEq τ]
-
-theorem lower_tangent (D H E : Matrix κ κ ℝ) (B G : Matrix ι ι ℝ)
-    (r u : Matrix κ ι ℝ) (T : Matrix ι κ ℝ) :
-    let R := fromBlocks D r 0 B
-    let S := fromBlocks H (-T.transpose) T 0
-    let dR := fromBlocks E u 0 G
-    (dR + S*R - R*S).toBlocks₂₁ = T*D - B*T := by
-  ext i j
-  simp [fromBlocks_multiply, toBlocks₂₁]
-
-def internalJac (b c : ℝ) : Matrix (Fin 2 ⊕ Fin 2) (Fin 2 ⊕ Fin 2) ℝ :=
-  fromBlocks !![1,b-c;1,c-b] 0 0 !![1,0;0,-1]
-
-theorem internal_tangent (x b c dx db dc s : ℝ) :
-    let D := !![x,b;-c,x]
-    let H := !![0,s;-s,0]
-    let dD := !![dx,db;-dc,dx]
-    let V := dD + H*D - D*H
-    internalJac b c *ᵥ Sum.elim ![dx,s] ![db,dc] =
-      Sum.elim ![V 0 0,V 1 1] ![V 0 1,V 1 0] := by
-  funext i
-  rcases i with i | i <;> fin_cases i <;>
-    simp [internalJac, mulVec, dotProduct, Fintype.sum_sum_type,
-      Fin.sum_univ_two] <;> ring
-
-theorem internal_det (b c : ℝ) : (internalJac b c).det = 2*(b-c) := by
-  rw [internalJac, det_fromBlocks_zero₂₁, det_fin_two, det_fin_two]
-  simp
-  ring
-
-def tangentPlane (B : Matrix ι ι ℝ) (x b c : ℝ)
-    (F : Matrix (Fin 2 ⊕ Fin 2) (ι ⊕ ι) ℝ)
-    (G : Matrix τ ((ι ⊕ ι) ⊕ (Fin 2 ⊕ Fin 2)) ℝ) :=
-  fromBlocks (fromBlocks (transverse (scalar ι x - B) b c) 0 F (internalJac b c)) 0 G (1 : Matrix τ τ ℝ)
-
-theorem tangentPlane_det (B : Matrix ι ι ℝ) (x : ℝ) {p : ℝ × ℝ} (hp : p ∈ sector)
-    (F : Matrix (Fin 2 ⊕ Fin 2) (ι ⊕ ι) ℝ)
-    (G : Matrix τ ((ι ⊕ ι) ⊕ (Fin 2 ⊕ Fin 2)) ℝ) :
-    (tangentPlane B x p.1 p.2 F G).det =
-      2 * |(fderiv ℝ coordinates p).det| *
-      ‖(B.map (algebraMap ℝ ℂ)).charpoly.eval ((x:ℂ)+(planeY p:ℂ)*Complex.I)‖^2 := by
-  rw [tangentPlane, det_fromBlocks_zero₁₂, det_fromBlocks_zero₁₂, det_one, mul_one,
-    internal_det, plane_factor B x hp.1 (planeY_sq hp), (coord_deriv hp).2,
-    abs_of_neg (sub_neg.mpr hp.2), neg_sub, mul_comm]
-
-theorem tangentLine_det (B : Matrix ι ι ℝ) (x : ℝ) (G : Matrix τ ι ℝ) :
-    (fromBlocks (scalar ι x - B) 0 G 1).det = B.charpoly.eval x := by
-  rw [det_fromBlocks_zero₁₂, det_one, mul_one, line_factor]
 
 end Ginibre
 end
@@ -937,9 +764,7 @@ theorem edge_sqrt {n : ℕ} (hn : 2 ≤ n) :
   rw [he]
   have hn' : (2 : ℝ) ≤ n := by exact_mod_cast hn
   have h0 : 0 ≤ (n : ℝ)-1 := by linarith
-  refine ⟨?_, sqrt_le_sqrt (by linarith), sqrt_le_iff.mpr ⟨by positivity, ?_⟩⟩
-  · nlinarith [sq_sqrt h0, sqrt_nonneg ((n : ℝ)-1)]
-  · nlinarith [sq_sqrt h0, sqrt_nonneg ((n : ℝ)-1)]
+  refine ⟨?_, sqrt_le_sqrt (by linarith), sqrt_le_iff.mpr ⟨by positivity, ?_⟩⟩ <;> nlinarith [sq_sqrt h0, sqrt_nonneg ((n : ℝ)-1)]
 
 theorem box_rho {n : ℕ} {M L : ℝ} (hn : 2 ≤ n) (hm : 1 ≤ M)
     (hL : L^2 ≤ threshold n M) {z : ℂ} (hz : z ∈ box (threshold n M) L) :
@@ -1094,9 +919,6 @@ structure Correlations (n : ℕ) (S : Set ℂ) : Prop where
   two : (∫ f, (count S f)^2 ∂law n) - meanCount n S =
     ∫ p : ℂ × ℂ in S ×ˢ S, rhoPair (n-1) p.1 p.2
 
-def ComplexDensity : Prop :=
-  ∀ n : ℕ, 2 ≤ n → ∀ M : ℝ, 1 ≤ M → Correlations n (window n M)
-
 theorem mean_lower {n : ℕ} {M L : ℝ} (hn : 2 ≤ n) (hm : 1 ≤ M)
     (hl : 1 ≤ L) (hL : L^2 ≤ threshold n M)
     (hc : Correlations n (box (threshold n M) L)) :
@@ -1169,18 +991,6 @@ theorem window_bound {n : ℕ} {M : ℝ} (hn : 2 ≤ n) (hm : 1 ≤ M)
   apply compl_subset_compl.mpr
   rintro f ⟨z, hz, hz'⟩
   exact ⟨z, hz, box_subset hm hL hz'⟩
-
-theorem complex_annulus_hit (hc : ComplexDensity) : ComplexAnnulusHit := by
-  intro M hm
-  have ht : Tendsto (fun n : ℕ => √(√n)) atTop atTop :=
-    tendsto_sqrt_atTop.comp (tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop)
-  have hb := ENNReal.tendsto_ofReal
-    (tendsto_const_nhds (x := 2 / floorDensity M + 1) |>.div_atTop ht)
-  rw [ENNReal.ofReal_zero] at hb
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hb
-    (Eventually.of_forall fun _ => bot_le) ?_
-  filter_upwards [eventually_ge_atTop 2] with n hn
-  exact window_bound hn hm (hc n hn M hm)
 
 end Ginibre
 end
@@ -1286,10 +1096,6 @@ theorem real_density_bound (h : RealDensity) : RealDensityBound := by
   · filter_upwards [ae_restrict_mem (μ := volume) (measurableSet_Ioi (a := (0 : ℝ)))] with u hu
     exact (bothSigns_bounds k (add_nonneg ht.le (mem_Ioi.mp hu).le)).2
 
-theorem of_densities (hr : RealDensity) (hc : ComplexDensity) :
-    Tendsto p atTop (𝓝 0) :=
-  of_real_tail_and_complex_hit (real_edge_tail (real_density_bound hr)) (complex_annulus_hit hc)
-
 end Ginibre
 end
 
@@ -1297,106 +1103,6 @@ end
 
 noncomputable section
 open Finset
-namespace Ginibre
-
-def oddPoly (j : ℕ) (z : ℂ) := z^(2*j+1) - 2*j*z^(2*j-1)
-
-def evenBlock (j : ℕ) (z w : ℂ) :=
-  (z^(2*j)*oddPoly j w - oddPoly j z*w^(2*j)) / (2*j).factorial
-
-theorem evenBlock_succ (j : ℕ) (z w : ℂ) :
-    evenBlock (j+1) z w =
-    (w-z)*((z*w)^(2*j+1)/(2*j+1).factorial + (z*w)^(2*j+2)/(2*j+2).factorial) := by
-  unfold evenBlock oddPoly
-  rw [show 2*(j+1)-1 = 2*j+1 by omega, show 2*(j+1) = 2*j+2 by omega,
-    Nat.factorial_succ (2*j+1)]
-  push_cast
-  simp only [pow_succ, mul_pow]
-  have h : (2*(j:ℂ)+1+1) ≠ 0 := by exact_mod_cast (by omega : 2*j+1+1 ≠ 0)
-  have hf : ((2*j+1).factorial : ℂ) ≠ 0 := by exact_mod_cast (Nat.factorial_ne_zero _)
-  field_simp
-  ring
-
-theorem even_sum (m : ℕ) (z w : ℂ) :
-    ∑ j ∈ range (m+1), evenBlock j z w = (w-z)*cexpSum (2*m+1) (z*w) := by
-  induction m with
-  | zero => simp [evenBlock, oddPoly, cexpSum]
-  | succ m ih =>
-    rw [sum_range_succ, ih, evenBlock_succ, show 2*(m+1)+1 = 2*m+1+1+1 by omega]
-    unfold cexpSum
-    rw [sum_range_succ _ (2*m+1+1), sum_range_succ _ (2*m+1)]
-    ring
-
-def scaledMoment (j : ℕ) : ℂ := 2^j * j.factorial
-
-theorem scaledMoment_ne (j : ℕ) : scaledMoment j ≠ 0 :=
-  mul_ne_zero (pow_ne_zero _ (by norm_num)) (by exact_mod_cast Nat.factorial_ne_zero j)
-
-theorem scaledMoment_succ (j : ℕ) :
-    scaledMoment (j+1) = 2*((j : ℂ)+1)*scaledMoment j := by
-  unfold scaledMoment
-  rw [pow_succ, Nat.factorial_succ]
-  push_cast
-  ring
-
-theorem odd_telescopes (m : ℕ) (z : ℂ) :
-    ∑ j ∈ range (m+1), oddPoly j z / scaledMoment j =
-      z^(2*m+1) / scaledMoment m := by
-  induction m with
-  | zero => simp [oddPoly]
-  | succ m ih =>
-    rw [sum_range_succ, ih, scaledMoment_succ]
-    unfold oddPoly
-    rw [show 2*(m+1)-1 = 2*m+1 by omega]
-    push_cast
-    have h := scaledMoment_ne m
-    have h' : (m : ℂ)+1 ≠ 0 := by exact_mod_cast Nat.succ_ne_zero m
-    field_simp
-    ring
-
-def oddAdjust (m : ℕ) (z : ℂ) :=
-  z^(2*m) * scaledMoment m / (2*m).factorial
-
-def adjustedEven (m j : ℕ) (z : ℂ) :=
-  z^(2*j) - oddAdjust m z * (2*j).factorial / scaledMoment j
-
-def oddBlock (m j : ℕ) (z w : ℂ) :=
-  (adjustedEven m j z * oddPoly j w - oddPoly j z * adjustedEven m j w) /
-    (2*j).factorial
-
-theorem oddBlock_eq (m j : ℕ) (z w : ℂ) :
-    oddBlock m j z w = evenBlock j z w +
-      (oddAdjust m w * (oddPoly j z / scaledMoment j) -
-        oddAdjust m z * (oddPoly j w / scaledMoment j)) := by
-  unfold oddBlock adjustedEven evenBlock
-  have h := scaledMoment_ne j
-  have hf : ((2*j).factorial : ℂ) ≠ 0 := by exact_mod_cast Nat.factorial_ne_zero _
-  field_simp
-  ring
-
-theorem oddAdjust_term (m : ℕ) (z w : ℂ) :
-    oddAdjust (m+1) w * (z^(2*m+1) / scaledMoment m) =
-      w * ((z*w)^(2*m+1) / (2*m+1).factorial) := by
-  unfold oddAdjust
-  rw [scaledMoment_succ, show 2*(m+1) = 2*m+1+1 by omega,
-    Nat.factorial_succ (2*m+1), pow_succ w (2*m+1), mul_pow]
-  push_cast
-  have h := scaledMoment_ne m
-  have h' : (2*(m:ℂ)+1+1) ≠ 0 := by exact_mod_cast (by omega : 2*m+1+1 ≠ 0)
-  have hf : ((2*m+1).factorial : ℂ) ≠ 0 := by exact_mod_cast Nat.factorial_ne_zero _
-  field_simp
-  ring
-
-theorem odd_sum (m : ℕ) (z w : ℂ) :
-    ∑ j ∈ range (m+1), oddBlock (m+1) j z w = (w-z)*cexpSum (2*m+2) (z*w) := by
-  simp_rw [oddBlock_eq]
-  rw [sum_add_distrib, even_sum, sum_sub_distrib, ← mul_sum, ← mul_sum,
-    odd_telescopes, odd_telescopes, oddAdjust_term, oddAdjust_term, mul_comm w z]
-  unfold cexpSum
-  rw [sum_range_succ _ (2*m+1)]
-  ring
-
-end Ginibre
 end
 
 /-! Evaluate the two and four variable Pfaffians for conjugate pairs.
@@ -1407,14 +1113,6 @@ open ComplexConjugate
 namespace Ginibre
 
 def preKernel (k : ℕ) (z w : ℂ) := (w-z) * cexpSum k (z*w)
-
-theorem even_preKernel (m : ℕ) (z w : ℂ) :
-    ∑ j ∈ Finset.range (m+1), evenBlock j z w = preKernel (2*m+1) z w :=
-  even_sum m z w
-
-theorem odd_preKernel (m : ℕ) (z w : ℂ) :
-    ∑ j ∈ Finset.range (m+1), oddBlock (m+1) j z w = preKernel (2*m+2) z w :=
-  odd_sum m z w
 
 def pairWeight (z : ℂ) :=
   Complex.I * ((weight z.im * Real.exp (-(‖z‖^2)) / (2*z.im) : ℝ) : ℂ)
@@ -1663,27 +1361,6 @@ def RealIdentity : Prop :=
 def FirstIdentity : Prop :=
   ∀ n : ℕ, 2 ≤ n → ∀ M : ℝ, 1 ≤ M →
     meanCount n (window n M) = ∫ z in window n M, rho (n-1) z
-
-/-- The expected number of ordered pairs of distinct occurrences in the window. -/
-def SecondIdentity : Prop :=
-  ∀ n : ℕ, 2 ≤ n → ∀ M : ℝ, 1 ≤ M →
-    (∫ f, (count (window n M) f)^2 ∂law n) - meanCount n (window n M) =
-      ∫ p : ℂ × ℂ in (window n M) ×ˢ (window n M), rhoPair (n-1) p.1 p.2
-
-theorem of_three_identities (hr : RealIdentity) (h1 : FirstIdentity) (h2 : SecondIdentity) :
-    Tendsto p atTop (𝓝 0) := by
-  apply of_densities
-  · intro n hn M hm
-    have := law_prob n
-    exact ⟨(count_square n (realOut_closed n M)).integrable (by norm_num), hr n hn M hm⟩
-  · intro n hn M hm
-    have h := window_compact n M
-    refine ⟨count_square n h.isClosed, ?_, ?_, h1 n hn M hm, h2 n hn M hm⟩
-    · apply ContinuousOn.integrableOn_compact h
-      exact fun _ hz => (rho_cont _ (window_im hm hz)).continuousWithinAt
-    · apply ContinuousOn.integrableOn_compact (h.prod h)
-      exact fun p hp => (rhoPair_cont _ (p := p) (window_im hm hp.1)
-        (window_im hm hp.2)).continuousWithinAt
 
 end Ginibre
 end
@@ -3171,7 +2848,6 @@ def cert (r s m f x y z d l e : ℂ) : Cell :=
   ⟨(m*s-2*r)*x+s*y-s*l+r*d+m*e, (2*m-s)*x+2*y-l-e,
    (m*(m+1-s)+r)*x-m*f+(m+1)*y-r*z-l-m*e⟩
 
-set_option maxHeartbeats 800000 in
 theorem cert_step (r s m f x y z d l e L h : ℂ) (hh : (m+1)*h = r*e) :
     (cert r s m f x y z d l e).shift r s m (m*f+L) =
       cert r s (m+1) (m*f+L) (y+m*x)
@@ -3179,9 +2855,7 @@ theorem cert_step (r s m f x y z d l e L h : ℂ) (hh : (m+1)*h = r*e) :
   simp only [cert,Cell.shift, Cell.mk.injEq]
   constructor
   · linear_combination -hh
-  constructor
-  · ring
-  · ring
+  constructor <;> ring
 
 def value (r t u v : ℂ) (n : ℕ) := alt t u v (bp r n)
 
@@ -3253,7 +2927,6 @@ theorem value_zero (r t u v : ℂ) : value r t u v 0 = vand t u v := by
 
 def seed (s : ℂ) : Cell := ⟨s,2,1⟩
 
-set_option maxHeartbeats 800000 in
 theorem cell_zero (a : Apart t u v) (r : ℂ) :
     cell r t u v 0 = (seed t).scale (vand t u v) := by
   rw [cell,value_zero,bp_zero,dp_zero,show 0+1 = 1 by rfl,dp_one,
@@ -3273,7 +2946,6 @@ theorem weighted_sum (a : Apart t u v) (P : ℂ → ℂ) :
   unfold alt at *
   linear_combination h
 
-set_option maxHeartbeats 1200000 in
 theorem value_rec (a : Apart t u v) (r : ℂ) (n : ℕ) :
     (n+1:ℂ)*value r t u v (n+1) = r*value r t u v n +
       (cell r t u v n).total + (cell r u v t n).total + (cell r v t u n).total := by
@@ -3598,10 +3270,6 @@ def rotated (x : ℝ) (v : Fin k → ℝ) (H : Free k → ℝ) :=
 theorem triangular_free (x : ℝ) (H : Free k → ℝ) (i : Axis k) (j : Fin k) :
     triangular x H i (.inr j) = H (i,j) := by cases i <;> rfl
 
-theorem triangular_first (x : ℝ) (H : Free k → ℝ) (i : Axis k) :
-    (triangular x H) i (.inl ()) = x * axisVector 1 (0 : Fin k → ℝ) i := by
-  cases i <;> simp [triangular, axisVector, scalar_apply]
-
 theorem rotated_free (x : ℝ) (v : Fin k → ℝ) (H : Free k → ℝ) (i : Axis k) (j : Fin k) :
     rotated x v H i (.inr j) = rotateFree x v H (i,j) := by
   let Q := lineFrame v
@@ -3672,7 +3340,6 @@ theorem rotated_energy (x : ℝ) (v : Fin k → ℝ) (H : Free k → ℝ) :
   rw [← Matrix.mul_assoc (lineFrame v)ᵀ (lineFrame v), lineFrame_ortho, Matrix.one_mul]
   rw [← Matrix.mul_assoc (triangular x H), ← Matrix.mul_assoc, trace_mul_cycle,
     lineFrame_ortho, Matrix.one_mul]
-
 
 theorem stdDensity_formula {ι : Type} [Fintype ι] (u : ι → ℝ) :
     stdDensity u = ENNReal.ofReal ((√(2*π))⁻¹ ^ Fintype.card ι *
@@ -4240,10 +3907,6 @@ theorem fourth_of_system (h : CofactorSystem) : FourthMoment := by
   field_simp
   linear_combination -he
 
-theorem of_cofactor_system (hp : PlaneTransfer) (h : CofactorSystem) :
-    Filter.Tendsto OMA.S_mo_445195.p Filter.atTop (nhds 0) :=
-  of_complex_transfer hp (fourth_of_system h)
-
 end Ginibre
 end
 
@@ -4410,19 +4073,6 @@ theorem cofactor_same (f g : Sample (n+1))
   congr 2
   ext i l
   simp [h]
-
-theorem cofPair_axis (f : Sample (n+2)) (a b : ℂ) (r : ℝ)
-    (hr : ∀ i : Fin (n+1), f (i.succ,0) = if i = 0 then r else 0) :
-    cofPair f a b = (complexChar (subSample f)).eval a * (complexChar (subSample f)).eval b +
-      (r:ℂ)^2 * cofPair (subSample f) a b := by
-  have hc (x : ℂ) (j : Fin (n+1)) :
-      cofactorCol f x j.succ = cofactorCol (subSample f) x j * r := by
-    rw [cofactor_lower]
-    simp [mulVec,dotProduct,hr,apply_ite Complex.ofReal,mul_ite,charMatrix4,cofactorCol]
-  rw [cofPair,dotProduct,Fin.sum_univ_succ,cofactor_zero,cofactor_zero,
-    cofPair,dotProduct,Finset.mul_sum]
-  congr 1
-  exact Finset.sum_congr rfl fun j _ => by rw [hc,hc]; ring
 
 end Ginibre
 end
@@ -4763,10 +4413,6 @@ theorem row_step : RowStep := by
   change (∫ f, fourVal a b c d f ∂law (n+1)) = _
   rw [row_slice _ (fourVal_int a b c d),row_slice _ hi]
   exact integral_congr_ae (ae_of_all _ fun y => row_average y a b c d)
-
-theorem of_column_steps (hp : PlaneTransfer) (hm : MixedStep) (hd : DoubleStep) :
-    Filter.Tendsto OMA.S_mo_445195.p Filter.atTop (nhds 0) :=
-  of_complex_transfer hp (fourth_of_cofactors row_step hm hd)
 
 end Ginibre
 end
@@ -5173,10 +4819,6 @@ theorem double_step : DoubleStep := by
   ring
 
 theorem fourth_moment : FourthMoment := fourth_of_cofactors row_step mixed_step double_step
-
-theorem of_single_transfer (hp : PlaneTransfer) :
-    Filter.Tendsto OMA.S_mo_445195.p Filter.atTop (nhds 0) :=
-  of_complex_transfer hp fourth_moment
 
 end Ginibre
 end
@@ -6123,48 +5765,6 @@ end
 noncomputable section
 open Matrix MeasureTheory Real
 open scoped ENNReal
-namespace Ginibre
-
-variable {k : ℕ}
-
-theorem planeRadius_sq (v w : Fin k → ℝ) :
-    planeRadius v w ^ 2 = (1+v ⬝ᵥ v)*(1+w ⬝ᵥ w) - (v ⬝ᵥ w)^2 := by
-  let Q := lineFrame v
-  let x := Sum.elim (fun _ : Unit => (0:ℝ)) w
-  have h : (Q *ᵥ x) ⬝ᵥ (Q *ᵥ x) = w ⬝ᵥ w := by
-    rw [dotProduct_mulVec,vecMul_mulVec,lineFrame_ortho,vecMul_one]
-    simp [x,dotProduct,Fintype.sum_sum_type]
-  have he (i : Fin k) : (Q *ᵥ x) (.inr i) = (Q.toBlocks₂₂ *ᵥ w) i := by
-    simp [x,mulVec,dotProduct,Fintype.sum_sum_type,toBlocks₂₂]
-  have hs : Qᵀ = Q := by
-    simp [Q,lineFrame]
-  have hf : (Q *ᵥ x) (.inl ()) = -(graphRadius v)⁻¹ * (v ⬝ᵥ w) := by
-    have ht (i : Fin k) : Q (.inl ()) (.inr i) = -(graphRadius v)⁻¹ * v i := by
-      change Qᵀ (.inr i) (.inl ()) = _
-      rw [hs]
-      exact congrFun (lineFrame_first v) (.inr i)
-    simp [x,mulVec,dotProduct,Fintype.sum_sum_type,ht,Finset.mul_sum,mul_assoc]
-  have hh : (-(graphRadius v)⁻¹ * (v ⬝ᵥ w))^2 +
-      (Q.toBlocks₂₂ *ᵥ w) ⬝ᵥ (Q.toBlocks₂₂ *ᵥ w) = w ⬝ᵥ w := by
-    simpa only [dotProduct,Fintype.sum_sum_type,Fintype.sum_unique,hf,he,sq] using h
-  have hr := graphRadius_pos v
-  rw [planeRadius,mul_pow,graph_sq ((lineFrame v).toBlocks₂₂ *ᵥ w),
-    ← graph_sq v,← hh]
-  unfold Q
-  field_simp
-  ring
-
-def planeGram (v w : Fin k → ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
-  !![1 + v ⬝ᵥ v, v ⬝ᵥ w; w ⬝ᵥ v, 1 + w ⬝ᵥ w]
-
-theorem planeGram_radius (v w : Fin k → ℝ) :
-    √(planeGram v w).det = planeRadius v w := by
-  have hp : 0 < planeRadius v w := mul_pos (graphRadius_pos _) (graphRadius_pos _)
-  rw [planeGram,det_fin_two]
-  change √((1+v ⬝ᵥ v)*(1+w ⬝ᵥ w)-(v ⬝ᵥ w)*(w ⬝ᵥ v)) = _
-  rw [dotProduct_comm w v,← sq,← planeRadius_sq,sqrt_sq hp.le]
-
-end Ginibre
 end
 
 noncomputable section
@@ -6804,10 +6404,6 @@ theorem topVec_block (c : TopPair → ℝ) : topVec (topBlock c) = c := by
   funext i
   rcases i with i|i <;> fin_cases i <;> rfl
 
-theorem topBlock_vec (C : Matrix (Fin 2) (Fin 2) ℝ) : topBlock (topVec C) = C := by
-  ext i j
-  fin_cases i <;> fin_cases j <;> rfl
-
 theorem top_transpose_area (g : Matrix (Fin 2) (Fin 2) ℝ → ℝ≥0∞) :
     (∫⁻ c, g (topBlock c)) = ∫⁻ c, g (topBlock c)ᵀ := by
   let e : Equiv.Perm TopPair := Equiv.swap (.inl 1) (.inr 0)
@@ -7095,10 +6691,6 @@ theorem plane_of_nn (hp : PlaneNN) : PlaneTransfer := by
     refine integral_congr_ae (ae_of_all _ fun f => ?_)
     dsimp [innerTest]
     ring
-
-theorem of_nn (hp : PlaneNN) :
-    Filter.Tendsto OMA.S_mo_445195.p Filter.atTop (nhds 0) :=
-  of_complex_transfer (plane_of_nn hp) fourth_moment
 
 end Ginibre
 end

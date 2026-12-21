@@ -1,127 +1,7 @@
 import OMAStatements.S_mo_420743
+open OMA.S_mo_420743 (IsPolytopeFacet IsUniformPolytope IsCircumcenter IsHemipolytope minkowskiInner IsHyperbolicIsometry kleinBall kleinAct IsFacetSupport hypTile hypTileInterior hypFacet TilesHyperbolicSpace)
 
 namespace Mathoverflow420743
-
-/-- A subset `F` of a finite vertex set `V` in `R^n` is a facet of the convex polytope with
-vertices `V` if `F` is cut out from `V` by a supporting hyperplane and its affine span has
-codimension `1` in `R^n`. -/
-def IsPolytopeFacet {n : ℕ} (V F : Finset (EuclideanSpace ℝ (Fin n))) : Prop :=
-  ∃ (u : EuclideanSpace ℝ (Fin n)) (d : ℝ),
-    ‖u‖ = 1 ∧
-    (∀ v ∈ V, inner ℝ u v ≤ d) ∧
-    (∀ v, v ∈ F ↔ v ∈ V ∧ inner ℝ u v = d) ∧
-    Module.finrank ℝ (affineSpan ℝ (F : Set (EuclideanSpace ℝ (Fin n)))).direction + 1 = n
-
-/-- Recursive definition of a convex uniform `n`-polytope given by its finite vertex set `V` in
-`R^n`: a singleton for `n = 0`, a two-point segment for `n = 1`, and for `n = k + 2` a nonempty
-full-dimensional vertex set on which Euclidean affine isometries act transitively, all of whose
-facets are congruent to uniform `(k + 1)`-polytopes, and (at `n = 2`, to enforce polygon regularity
-and exclude non-square rectangles) all of whose facets share a common positive side length. -/
-def IsUniformPolytope : ∀ (n : ℕ), Finset (EuclideanSpace ℝ (Fin n)) → Prop
-  | 0, V => V.card = 1
-  | 1, V => V.card = 2
-  | k + 2, V =>
-    V.Nonempty ∧
-    Module.finrank ℝ
-      (affineSpan ℝ (V : Set (EuclideanSpace ℝ (Fin (k + 2))))).direction = k + 2 ∧
-    (∀ v ∈ V, ∀ w ∈ V,
-      ∃ e : EuclideanSpace ℝ (Fin (k + 2)) ≃ᵃⁱ[ℝ] EuclideanSpace ℝ (Fin (k + 2)),
-        (∀ x, x ∈ V ↔ e x ∈ V) ∧ e v = w) ∧
-    (∀ F : Finset (EuclideanSpace ℝ (Fin (k + 2))), IsPolytopeFacet V F →
-      ∃ (f : EuclideanSpace ℝ (Fin (k + 1)) →ᵃⁱ[ℝ] EuclideanSpace ℝ (Fin (k + 2)))
-        (F' : Finset (EuclideanSpace ℝ (Fin (k + 1)))),
-        (F : Set (EuclideanSpace ℝ (Fin (k + 2)))) =
-          f '' (F' : Set (EuclideanSpace ℝ (Fin (k + 1)))) ∧
-        IsUniformPolytope (k + 1) F') ∧
-    (k = 0 → ∃ a : ℝ, 0 < a ∧ ∀ F : Finset (EuclideanSpace ℝ (Fin (k + 2))),
-      IsPolytopeFacet V F → ∀ x ∈ F, ∀ y ∈ F, x ≠ y → dist x y = a)
-
-/-- A point `c` in `R^n` is a circumcenter of `V` if every vertex of `V` lies at a common positive
-Euclidean distance from `c`. -/
-def IsCircumcenter {n : ℕ} (V : Finset (EuclideanSpace ℝ (Fin n)))
-    (c : EuclideanSpace ℝ (Fin n)) : Prop :=
-  ∃ R : ℝ, 0 < R ∧ ∀ v ∈ V, dist v c = R
-
-/-- A finite vertex set `V` in `R^n` is a hemipolytope if it has a circumcenter lying on the affine
-span of at least one of its facets. -/
-def IsHemipolytope {n : ℕ} (V : Finset (EuclideanSpace ℝ (Fin n))) : Prop :=
-  ∃ c : EuclideanSpace ℝ (Fin n), IsCircumcenter V c ∧
-    ∃ F : Finset (EuclideanSpace ℝ (Fin n)), IsPolytopeFacet V F ∧
-      c ∈ affineSpan ℝ (F : Set (EuclideanSpace ℝ (Fin n)))
-
-/-- Minkowski bilinear form of signature `(-, +, ..., +)` on `R x R^n`. -/
-noncomputable def minkowskiInner {n : ℕ}
-    (x y : ℝ × EuclideanSpace ℝ (Fin n)) : ℝ :=
-  -x.1 * y.1 + inner ℝ x.2 y.2
-
-/-- A linear operator `g` on `R x R^n` belongs to the orthochronous Lorentz group `O^+(1, n)`
-(the full isometry group of hyperbolic `n`-space, including reflections) if it preserves
-`minkowskiInner` and maps the future sheet to itself. -/
-def IsHyperbolicIsometry (n : ℕ)
-    (g : (ℝ × EuclideanSpace ℝ (Fin n)) →ₗ[ℝ] (ℝ × EuclideanSpace ℝ (Fin n))) : Prop :=
-  (∀ x y : ℝ × EuclideanSpace ℝ (Fin n), minkowskiInner (g x) (g y) = minkowskiInner x y) ∧
-  0 < (g (1, 0)).1
-
-/-- The Beltrami-Klein open unit ball model of hyperbolic `n`-space. -/
-def kleinBall (n : ℕ) : Set (EuclideanSpace ℝ (Fin n)) :=
-  Metric.ball (0 : EuclideanSpace ℝ (Fin n)) 1
-
-/-- Projective action of an orthochronous Lorentz operator `g` on the Beltrami-Klein model. -/
-noncomputable def kleinAct {n : ℕ}
-    (g : (ℝ × EuclideanSpace ℝ (Fin n)) →ₗ[ℝ] (ℝ × EuclideanSpace ℝ (Fin n)))
-    (x : EuclideanSpace ℝ (Fin n)) : EuclideanSpace ℝ (Fin n) :=
-  ((g (1, x)).1)⁻¹ • (g (1, x)).2
-
-/-- A unit vector `u` and scalar `d` form a `c`-centered facet support pair of `V` if the
-hyperplane `<u, x - c> = d` supports `V` and cuts out a facet of `V`. -/
-def IsFacetSupport {n : ℕ} (V : Finset (EuclideanSpace ℝ (Fin n)))
-    (c u : EuclideanSpace ℝ (Fin n)) (d : ℝ) : Prop :=
-  ∃ F : Finset (EuclideanSpace ℝ (Fin n)),
-    ‖u‖ = 1 ∧
-    (∀ v ∈ V, inner ℝ u (v - c) ≤ d) ∧
-    (∀ v, v ∈ F ↔ v ∈ V ∧ inner ℝ u (v - c) = d) ∧
-    Module.finrank ℝ (affineSpan ℝ (F : Set (EuclideanSpace ℝ (Fin n)))).direction + 1 = n
-
-/-- Projective hyperbolic realization of `(V, c)` in `kleinBall n` at radial scale `s > 0`,
-encompassing compact (`s * R < 1`), ideal paracompact (`s * R = 1`), and hyperideal noncompact
-(`1 < s * R`, with `s * d < 1` on all facets) realizations. -/
-def hypTile {n : ℕ} (V : Finset (EuclideanSpace ℝ (Fin n)))
-    (c : EuclideanSpace ℝ (Fin n)) (s : ℝ) : Set (EuclideanSpace ℝ (Fin n)) :=
-  {x ∈ kleinBall n | ∀ u d, IsFacetSupport V c u d → inner ℝ u x ≤ s * d}
-
-/-- Open interior of `hypTile V c s` in `kleinBall n`. -/
-def hypTileInterior {n : ℕ} (V : Finset (EuclideanSpace ℝ (Fin n)))
-    (c : EuclideanSpace ℝ (Fin n)) (s : ℝ) : Set (EuclideanSpace ℝ (Fin n)) :=
-  {x ∈ kleinBall n | ∀ u d, IsFacetSupport V c u d → inner ℝ u x < s * d}
-
-/-- Facet of `hypTile V c s` supported by the hyperbolic hyperplane `<u, x> = s * d`. -/
-def hypFacet {n : ℕ} (V : Finset (EuclideanSpace ℝ (Fin n)))
-    (c : EuclideanSpace ℝ (Fin n)) (s : ℝ)
-    (u : EuclideanSpace ℝ (Fin n)) (d : ℝ) : Set (EuclideanSpace ℝ (Fin n)) :=
-  {x ∈ hypTile V c s | inner ℝ u x = s * d}
-
-/-- A finite vertex set `V` in `R^n` tiles hyperbolic `n`-space on its own (allowing compact,
-paracompact, and noncompact tilings) if for some circumcenter `c` and scale `s > 0` at which every
-facet hyperplane intersects `kleinBall n` in a nonempty facet of `hypTile V c s`, there is a
-locally finite facet-to-facet family of `O^+(1, n)`-congruent copies of `hypTile V c s` covering
-`kleinBall n` with pairwise disjoint interiors. -/
-def TilesHyperbolicSpace (n : ℕ) (V : Finset (EuclideanSpace ℝ (Fin n))) : Prop :=
-  ∃ (c : EuclideanSpace ℝ (Fin n)) (s : ℝ) (ι : Type)
-    (g : ι → (ℝ × EuclideanSpace ℝ (Fin n)) →ₗ[ℝ] (ℝ × EuclideanSpace ℝ (Fin n))),
-    IsCircumcenter V c ∧
-    0 < s ∧
-    (∀ u d, IsFacetSupport V c u d → s * d < 1 ∧ (hypFacet V c s u d).Nonempty) ∧
-    (∀ i : ι, IsHyperbolicIsometry n (g i)) ∧
-    (∀ x ∈ kleinBall n, ∃ i : ι, x ∈ kleinAct (g i) '' hypTile V c s) ∧
-    (∀ x ∈ kleinBall n, ∃ r : ℝ, 0 < r ∧
-      ({i : ι | (Metric.ball x r ∩ (kleinAct (g i) '' hypTile V c s)).Nonempty}).Finite) ∧
-    (∀ i j : ι, i ≠ j →
-      Disjoint (kleinAct (g i) '' hypTileInterior V c s)
-        (kleinAct (g j) '' hypTileInterior V c s)) ∧
-    (∀ (i : ι) (u : EuclideanSpace ℝ (Fin n)) (d : ℝ), IsFacetSupport V c u d →
-      ∃ (j : ι) (u' : EuclideanSpace ℝ (Fin n)) (d' : ℝ),
-        j ≠ i ∧ IsFacetSupport V c u' d' ∧
-        kleinAct (g i) '' hypFacet V c s u d = kleinAct (g j) '' hypFacet V c s u' d')
 
 /-- Interior hyperbolic dihedral angle between two facet hyperplanes `<u_1, x> = s * d_1` and
 `<u_2, x> = s * d_2` whose unit outward normals satisfy `<u_1, u_2> = c`. -/
@@ -144,81 +24,6 @@ noncomputable def duoprismVertex (p q : ℕ) (i : Fin p) (j : Fin q) :
 /-- Finite vertex set of the uniform `(p, q)`-duoprism in `R^4` of edge length `2`. -/
 noncomputable def duoprism (p q : ℕ) : Finset (EuclideanSpace ℝ (Fin 4)) :=
   (Set.finite_range (fun ij : Fin p × Fin q => duoprismVertex p q ij.1 ij.2)).toFinset
-
-/-- Vertex `(i, j, eps)` of the `n`-dimensional uniform duoprismatic hyperprism
-`D_{p, q} x [-1, 1]^(n - 4)` in `R^n` of edge length `2`. -/
-noncomputable def duoprismHyperprismVertex (n p q : ℕ) (i : Fin p) (j : Fin q)
-    (eps : Fin (n - 4) → Bool) : EuclideanSpace ℝ (Fin n) :=
-  WithLp.toLp 2 fun k : Fin n =>
-    if hk : k.1 < 4 then
-      (duoprismVertex p q i j).ofLp ⟨k.1, hk⟩
-    else
-      if hsub : k.1 - 4 < n - 4 then
-        if eps ⟨k.1 - 4, hsub⟩ then (1 : ℝ) else (-1 : ℝ)
-      else 0
-
-/-- Finite vertex set of the uniform duoprismatic hyperprism `D_{p, q} x [-1, 1]^(n - 4)` in `R^n`.
--/
-noncomputable def duoprismHyperprism (n p q : ℕ) : Finset (EuclideanSpace ℝ (Fin n)) :=
-  (Set.finite_range
-    (fun t : Fin p × Fin q × (Fin (n - 4) → Bool) =>
-      duoprismHyperprismVertex n p q t.1 t.2.1 t.2.2)).toFinset
-
-/-- The golden ratio `phi = (1 + sqrt 5) / 2`. -/
-noncomputable def goldenRatio : ℝ :=
-  (1 + Real.sqrt 5) / 2
-
-/-- Proper-ridge facet-to-facet dihedral integrality for the equal uniform duoprism `duoprism p p`
-at radial scale `s > 0`: every ridge meets the closed Beltrami-Klein ball (`2 * s^2 * d_p^2 <= 1`
-with `d_p = cot (pi / p)`), every `p`-gon ridge angle is `2 * pi / k` for some integer `k >= 3`,
-and every square ridge either is ideal (`2 * s^2 * d_p^2 = 1`) or has angle `2 * pi / m` for some
-integer `m >= 3` (allowing mixed angle sums `k * theta_{pp} = 2 * pi` when `p = 4`). -/
-def IsEqualDuoprismProperAdmissible (p : ℕ) (s : ℝ) : Prop :=
-  let dp : ℝ := (Real.tan (Real.pi / (p : ℝ)))⁻¹
-  0 < s ∧
-  2 * s ^ 2 * dp ^ 2 ≤ 1 ∧
-  (∃ k : ℕ, 3 ≤ k ∧
-    hypDihedralAngle s dp dp (Real.cos (2 * Real.pi / (p : ℝ))) = 2 * Real.pi / (k : ℝ)) ∧
-  (2 * s ^ 2 * dp ^ 2 = 1 ∨
-    ∃ m : ℕ, 3 ≤ m ∧ hypDihedralAngle s dp dp 0 = 2 * Real.pi / (m : ℝ))
-
-/-- A `(p, q)`-indexed vertex family `W` in projective Beltrami-Klein `4`-space is an intrinsically
-uniform projective-hyperbolic `(p, q)`-duoprism realization (compact, ideal, or hyperideal) if a
-nonempty finite multiplication-closed subgroup `G` of `O^+(1, 4)` acts on `W` via orthogonal planar
-`p`-fold and `q`-fold rotations and all `p`-edges and `q`-edges have equal `O^+(1, 4)`-invariant
-projective Lorentz edge invariant (relative to any `G`-fixed future timelike basepoint, agreeing
-with `cosh d_H` on compact and polar-truncated hyperideal realizations and with normalized
-horospherical chord length on ideal realizations). -/
-def IsProjectiveUniformDuoprism (p q : ℕ)
-    (W : Fin p → Fin q → EuclideanSpace ℝ (Fin 4)) : Prop :=
-  ∃ (G : Finset ((ℝ × EuclideanSpace ℝ (Fin 4)) →ₗ[ℝ] (ℝ × EuclideanSpace ℝ (Fin 4))))
-    (e1 e2 e3 e4 : ℝ × EuclideanSpace ℝ (Fin 4)) (r1 r2 : ℝ),
-    G.Nonempty ∧
-    (∀ g ∈ G, IsHyperbolicIsometry 4 g) ∧
-    (∀ g1 ∈ G, ∀ g2 ∈ G, g1.comp g2 ∈ G) ∧
-    (∀ (i : Fin p) (j : Fin q), ∀ g ∈ G,
-      ∃ (i' : Fin p) (j' : Fin q), 0 < (g (1, W i j)).1 ∧ kleinAct g (W i j) = W i' j') ∧
-    0 < r1 ∧ 0 < r2 ∧
-    (∀ z : ℝ × EuclideanSpace ℝ (Fin 4),
-      minkowskiInner z z = -1 → 0 < z.1 → (∀ g ∈ G, g z = z) →
-        minkowskiInner e1 z = 0 ∧ minkowskiInner e2 z = 0 ∧
-        minkowskiInner e3 z = 0 ∧ minkowskiInner e4 z = 0 ∧
-        minkowskiInner e1 e1 = 1 ∧ minkowskiInner e2 e2 = 1 ∧
-        minkowskiInner e3 e3 = 1 ∧ minkowskiInner e4 e4 = 1 ∧
-        minkowskiInner e1 e2 = 0 ∧ minkowskiInner e1 e3 = 0 ∧ minkowskiInner e1 e4 = 0 ∧
-        minkowskiInner e2 e3 = 0 ∧ minkowskiInner e2 e4 = 0 ∧ minkowskiInner e3 e4 = 0 ∧
-        (∀ (i : Fin p) (j : Fin q), ∃ t : ℝ, 0 < t ∧
-          ((1 : ℝ), W i j) = t • (z +
-            (r1 * Real.cos (2 * Real.pi * (i.1 : ℝ) / (p : ℝ))) • e1 +
-            (r1 * Real.sin (2 * Real.pi * (i.1 : ℝ) / (p : ℝ))) • e2 +
-            (r2 * Real.cos (2 * Real.pi * (j.1 : ℝ) / (q : ℝ))) • e3 +
-            (r2 * Real.sin (2 * Real.pi * (j.1 : ℝ) / (q : ℝ))) • e4)) ∧
-        (∀ (i0 i1 : Fin p) (j0 j1 : Fin q),
-          i1.1 = (i0.1 + 1) % p → j1.1 = (j0.1 + 1) % q →
-            minkowskiInner (1, W i0 j0) (1, W i1 j0) /
-              (minkowskiInner (1, W i0 j0) z * minkowskiInner (1, W i1 j0) z) =
-            minkowskiInner (1, W i0 j0) (1, W i0 j1) /
-              (minkowskiInner (1, W i0 j0) z * minkowskiInner (1, W i0 j1) z)))
 
 private abbrev Euc (n : ℕ) : Type := EuclideanSpace ℝ (Fin n)
 private abbrev Lor (n : ℕ) : Type := ℝ × EuclideanSpace ℝ (Fin n)
@@ -263,7 +68,6 @@ private abbrev HP {n : ℕ} := @IsHemipolytope n
 private abbrev TI {n : ℕ} := @hypTileInterior n
 private abbrev HT {n : ℕ} := @hypTile n
 private abbrev TH := TilesHyperbolicSpace
-private abbrev EA := IsEqualDuoprismProperAdmissible
 private noncomputable abbrev DV (p q : ℕ) (i : Fin p) (j : Fin q) : Euc 4 := duoprismVertex p q i j
 private lemma isr {n : ℕ} (x y : Euc n) (r : ℝ) :
     inner ℝ x (r • y) = r * inner ℝ x y := inner_smul_right x y r
@@ -287,14 +91,14 @@ private lemma mlr {a b c : ℝ} (h : a ≤ b) (hc : 0 ≤ c) : a * c ≤ b * c :
   mul_le_mul_of_nonneg_right h hc
 private lemma mtl {a b c : ℝ} (h : b < c) (ha : 0 < a) : a * b < a * c :=
   mul_lt_mul_of_pos_left h ha
-private lemma mtr {a b c : ℝ} (h : a < b) (hc : 0 < c) : a * c < b * c :=
+private lemma mtr {a b c : ℝ} (hc : 0 < c) (h : a < b := by dsimp [s2]; linarith) : a * c < b * c :=
   mul_lt_mul_of_pos_right h hc
 private lemma ic0 {a : ℝ} (h : a ≠ 0) : a⁻¹ * a = 1 := inv_mul_cancel₀ h
 private lemma mc0 {a : ℝ} (h : a ≠ 0) : a * a⁻¹ = 1 := mul_inv_cancel₀ h
 private lemma dc0 (a : ℝ) {b : ℝ} (h : b ≠ 0) : a / b * b = a := div_mul_cancel₀ a h
 private lemma clt {x y : ℝ} (hx : 0 ≤ x) (hy : y ≤ pi) (h : x < y) :
     cos y < cos x := cos_lt_cos_of_nonneg_of_le_pi hx hy h
-private lemma spp {x : ℝ} (h0 : 0 < x) (h1 : x < pi) : 0 < sin x := sin_pos_of_pos_of_lt_pi h0 h1
+private lemma spp {x : ℝ} (h0 : 0 < x) (h1 : x < pi := by linarith only [s5, tz, (nH (K - 1)).2, pE]) : 0 < sin x := sin_pos_of_pos_of_lt_pi h0 h1
 private lemma rna (r : ℝ) : ‖r‖ = |r| := norm_eq_abs r
 private lemma nsm {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E] (r : ℝ) (x : E) :
     ‖r • x‖ = ‖r‖ * ‖x‖ := norm_smul r x
@@ -318,8 +122,6 @@ private lemma fao {n : ℕ} (S : Submodule ℝ (Euc n)) :
     finrank ℝ S + finrank ℝ ↥Sᗮ = finrank ℝ (Euc n) := finrank_add_finrank_orthogonal S
 private lemma fef {n : ℕ} : finrank ℝ (Euc n) = n := finrank_euclideanSpace_fin
 private lemma ctv (r : ℝ) : (starRingEnd ℝ) r = r := rfl
-private lemma nra {n : ℕ} (x y : Euc n) :
-    ‖x + y‖ ^ 2 = ‖x‖ ^ 2 + 2 * inner ℝ x y + ‖y‖ ^ 2 := norm_add_sq_real x y
 private lemma nrs {n : ℕ} (x y : Euc n) :
     ‖x - y‖ ^ 2 = ‖x‖ ^ 2 - 2 * inner ℝ x y + ‖y‖ ^ 2 := norm_sub_sq_real x y
 private lemma ril {n : ℕ} (x y : Euc n) : inner ℝ x y ≤ ‖x‖ * ‖y‖ := real_inner_le_norm x y
@@ -333,7 +135,7 @@ private lemma dno {E : Type*} [SeminormedAddCommGroup E] (x y : E) :
 private lemma dzr {E : Type*} [SeminormedAddCommGroup E] (x : E) :
     dist x 0 = ‖x‖ := dist_zero_right x
 private lemma nml (a : ℕ) {b : ℕ} (h : 0 < b) : a % b < b := Nat.mod_lt a h
-private lemma nme {a b : ℕ} (h : a < b) : a % b = a := Nat.mod_eq_of_lt h
+private lemma nme {a b : ℕ} (h : a < b := by omega) : a % b = a := Nat.mod_eq_of_lt h
 private lemma pps : 0 < pi := pi_pos
 private lemma p2p : 0 < 2 * pi := mul_pos two_pos pps
 private lemma sqs {x : ℝ} (h : 0 ≤ x) : √x ^ 2 = x := sq_sqrt h
@@ -405,11 +207,6 @@ private lemma kB {n : ℕ} (x y z : Lor n) :
   simp only [sub_eq_add_neg, show -y = (-1 : ℝ) • y from (neg_one_smul ℝ y).symm, k7, k9]; ring
 private lemma kC {n : ℕ} (x y z : Lor n) :
     minkowskiInner x (y - z) = minkowskiInner x y - minkowskiInner x z := by rw [k5, kB, k5 y, k5 z]
-private lemma kD {n : ℕ} {α : Type*} (s : Finset α) (f : α → Lor n) (y : Lor n) :
-    minkowskiInner (∑ a ∈ s, f a) y = ∑ a ∈ s, minkowskiInner (f a) y := by classical
-  induction s using induction_on with
-  | empty => simp only [Finset.sum_empty, minkowskiInner, Prod.fst_zero, Prod.snd_zero, izl]; ring
-  | @insert a s ha ih => rw [sum_insert ha, k7, ih, sum_insert ha]
 private lemma kE {n : ℕ} {x : Euc n} : x ∈ KB n ↔ ‖x‖ < 1 := by
   simp [kleinBall, mem_ball, dist_zero_right]
 private lemma kF {n : ℕ} {x y : Lor n} (hx : minkowskiInner x x < 0) (xt : 0 < x.1)
@@ -540,14 +337,6 @@ private lemma l4 {n : ℕ} {N : Lor n} (hN : 0 < minkowskiInner N N) : HY n (kY 
     simp only [kZ, fst_sub, smul_fst, smul_eq_mul, hm]
     rw [eq_div_iff xF, sub_mul, mul_right_comm, dc0 _ xF]; ring
   rw [rz]; exact dvp (by linarith only [hN, s0n N.1]) hN
-private lemma l5 {n : ℕ} {N : Lor n} (hN : 0 < minkowskiInner N N)
-    (x : Lor n) : kY N (kY N x) = x := by
-  have xF : minkowskiInner N N ≠ 0 := hN.ne'
-  have yy : minkowskiInner (kY N x) N = -minkowskiInner x N := by
-    simp only [kZ, kB, k9, dc0 _ xF]; ring
-  rw [kZ, yy, kZ, sub_sub, ← add_smul]; have hz : 2 * minkowskiInner x N / minkowskiInner N N +
-      2 * -minkowskiInner x N / minkowskiInner N N = 0 := by ring
-  rw [hz, zero_smul, sub_zero]
 private noncomputable def l6 {n : ℕ} (z : Lor n) : LorMap n := kY (z - (1, 0))
 private lemma l7 {n : ℕ} {z : Lor n} (hz : minkowskiInner z z = -1) (tq : 0 < z.1) :
     ∃ h : LorMap n, HY n h ∧ h z = (1, 0) := by
@@ -573,814 +362,12 @@ private lemma l7 {n : ℕ} {z : Lor n} (hz : minkowskiInner z z = -1) (tq : 0 < 
     rw [l6, kZ, hzN, hNN]; have xF : z.1 - 1 ≠ 0 := by linarith
     have hq : 2 * (z.1 - 1) / (2 * (z.1 - 1)) = 1 := div_self (mul_ne_zero two_ne_zero xF)
     rw [hq, one_smul]; exact sub_sub_cancel z (1, 0)
-private lemma l8 {n : ℕ} {p : Euc n} (hp : p ∈ KB n) :
-    ∃ h : LorMap n, ∃ hh : HY n h, kleinAct h p = 0 ∧ kleinAct (kL hh) 0 = p := by
-  rw [kE] at hp; have vF : 0 < 1 - ‖p‖ ^ 2 := sub_pos.mpr ((sq_lt_one_iff₀ (n0n p)).mpr hp)
-  let γ : ℝ := (√(1 - ‖p‖ ^ 2))⁻¹; have hγ : 0 < γ := ivp (sp0 vF)
-  let z : Lor n := γ • ((1 : ℝ), p); have tp : minkowskiInner z z = -1 := by
-    rw [k9, kA, k6]; dsimp only [γ]; rw [← mul_assoc, ← mul_inv, mss vF.le,
-      show -(1 : ℝ) ^ 2 + ‖p‖ ^ 2 = -(1 - ‖p‖ ^ 2) by ring, mul_neg, ic0 vF.ne']
-  have tq : 0 < z.1 := by change 0 < γ * 1; rwa [mul_one]
-  obtain ⟨h, aT, yC⟩ := l7 tp tq; refine ⟨h, aT, ?_, ?_⟩
-  · have v3 : h (1, p) = γ⁻¹ • ((1 : ℝ), (0 : Euc n)) := by
-      have : ((1 : ℝ), p) = γ⁻¹ • z := by rw [sms, ic0 hγ.ne', one_smul]
-      rw [this, map_smul, yC]
-    simp [kleinAct, v3]
-  · have nD : kL aT (1, 0) = z := by
-      rw [← yC]; exact (kK aT).symm_apply_apply z
-    simp [kleinAct, nD, z, hγ.ne']
-private lemma l9 {n : ℕ} {g : LorMap n} (hg : HY n g) (v4 : kleinAct g 0 = 0) :
-    g (1, 0) = (1, 0) ∧ (∀ v : Euc n, (g (0, v)).1 = 0) ∧
-    (∀ v w : Euc n, inner ℝ (g (0, v)).2 (g (0, w)).2 = inner ℝ v w) ∧
-    (∀ x : Euc n, (g (1, x)).1 = 1 ∧ kleinAct g x = (g (0, x)).2) := by
-  have ht : 0 < (g (1, 0)).1 := hg.2; have hs : (g (1, 0)).2 = 0 := by
-    simp only [kleinAct, smul_eq_zero, inv_eq_zero, ht.ne', false_or] at v4; exact v4
-  have gH : (g (1, 0)).1 = 1 := by
-    have hm := hg.1 (1, 0) (1, 0); rw [k6, hs, norm_zero] at hm
-    have hr : minkowskiInner ((1 : ℝ), (0 : Euc n)) (1, 0) = -1 := me0; rw [hr] at hm;
-      exact (sq_eq_one_iff.mp (by linarith only [hm])).resolve_right (by linarith only [hg.2])
-  have qS : g (1, 0) = (1, 0) := Prod.ext gH hs
-  have xs : ∀ v : Euc n, (g (0, v)).1 = 0 := fun v => by
-    have hm := hg.1 (0, v) (1, 0)
-    rw [qS] at hm; simp only [minkowskiInner, mul_one, izr, add_zero, neg_zero, neg_eq_zero] at hm
-    exact hm
-  have cT : ∀ v w : Euc n, inner ℝ (g (0, v)).2 (g (0, w)).2 = inner ℝ v w := fun v w => by
-    have hm := hg.1 (0, v) (0, w)
-    simp only [minkowskiInner, xs v, xs w, mul_zero, neg_zero, zero_add] at hm; exact hm
-  refine ⟨qS, xs, cT, fun x => ?_⟩
-  have nw : g (1, x) = g (1, 0) + g (0, x) := by
-    rw [← map_add]; congr 1; exact Prod.ext (add_zero 1).symm (zero_add x).symm
-  have rz : (g (1, x)).1 = 1 := by rw [nw, fst_add, qS, xs x, add_zero]
-  refine ⟨rz, ?_⟩
-  rw [kleinAct, rz, inv_one, one_smul, nw, snd_add, qS, zero_add]
-private noncomputable def lA {n : ℕ} (L : Euc n ≃ₗᵢ[ℝ] Euc n) : LorMap n where
-  toFun x := (x.1, L x.2)
-  map_add' x y := Prod.ext rfl (L.map_add x.2 y.2)
-  map_smul' r x := Prod.ext rfl (L.map_smul r x.2)
-private lemma lB {n : ℕ} (L : Euc n ≃ₗᵢ[ℝ] Euc n) : HY n (lA L) :=
-  ⟨fun x y => by simp [lA, minkowskiInner, L.inner_map_map], by
-    simp [lA]⟩
-
-/-- Lorentz-Cartan fixed-point theorem: every nonempty finite multiplication-closed family in the
-orthochronous Lorentz group `O^+(1, n)` fixes a point `p` of `kleinBall n`, and a single boost
-`h` in `O^+(1, n)` with two-sided inverse `hInv` sends `p` to `0` and conjugates every element of
-`G` into a norm-preserving linear orthogonal transformation of `R^n`. -/
-theorem lorentz_cartan_fixed_point (n : ℕ)
-    (G : Finset ((ℝ × EuclideanSpace ℝ (Fin n)) →ₗ[ℝ] (ℝ × EuclideanSpace ℝ (Fin n))))
-    (hGne : G.Nonempty)
-    (hGiso : ∀ g ∈ G, IsHyperbolicIsometry n g)
-    (hGmul : ∀ g1 ∈ G, ∀ g2 ∈ G, g1.comp g2 ∈ G) :
-    ∃ (p : EuclideanSpace ℝ (Fin n))
-      (h hInv : (ℝ × EuclideanSpace ℝ (Fin n)) →ₗ[ℝ] (ℝ × EuclideanSpace ℝ (Fin n))),
-      p ∈ kleinBall n ∧
-      (∀ g ∈ G, kleinAct g p = p) ∧
-      IsHyperbolicIsometry n h ∧
-      IsHyperbolicIsometry n hInv ∧
-      h.comp hInv = LinearMap.id ∧
-      hInv.comp h = LinearMap.id ∧
-      kleinAct h p = 0 ∧
-      (∀ g ∈ G, ∃ L : EuclideanSpace ℝ (Fin n) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin n),
-        ∀ x : EuclideanSpace ℝ (Fin n),
-          ((h.comp (g.comp hInv)) (1, x)).1 = 1 ∧
-          kleinAct (h.comp (g.comp hInv)) x = L x) := by
-  classical
-  let S : Lor n := ∑ g ∈ G, g (1, 0)
-  have me : 0 < S.1 := by
-    have hsf : ∀ (T : Finset (LorMap n)),
-        (∑ g ∈ T, g (1, 0)).1 = ∑ g ∈ T, (g (1, 0)).1 := fun T => by
-      induction T using induction_on with
-      | empty => simp
-      | @insert a s ha ih => rw [sum_insert ha, fst_add, ih, sum_insert ha]
-    rw [hsf G]; exact Finset.sum_pos (fun g hg => (hGiso g hg).2) hGne
-  have jd : ∀ g ∈ G, minkowskiInner (g (1, 0)) (g (1, 0)) = -1 := fun g hg => by
-    rw [(hGiso g hg).1]; exact me0
-  have zq : ∀ g1 ∈ G, ∀ g2 ∈ G, minkowskiInner (g1 (1, 0)) (g2 (1, 0)) ≤ -1 := by
-    intro g1 hg1 g2 hg2
-    have hb := kF (by rw [jd g1 hg1]; exact neg_one_lt_zero) (hGiso g1 hg1).2
-      (by rw [jd g2 hg2]; exact neg_one_lt_zero) (hGiso g2 hg2).2
-    have h1 : √(-minkowskiInner (g1 (1, 0)) (g1 (1, 0))) = 1 := by
-      rw [jd g1 hg1, neg_neg, sqrt_one]
-    have h2 : √(-minkowskiInner (g2 (1, 0)) (g2 (1, 0))) = 1 := by
-      rw [jd g2 hg2, neg_neg, sqrt_one]
-    rw [h1, h2] at hb; linarith
-  have hSS : minkowskiInner S S < 0 := by
-    have qB : minkowskiInner S S = ∑ g1 ∈ G, ∑ g2 ∈ G, minkowskiInner (g1 (1, 0)) (g2 (1, 0)) := by
-      dsimp only [S]; rw [kD]; refine sum_congr rfl fun g1 _ => ?_
-      rw [k5, kD]; exact sum_congr rfl fun g2 _ => k5 _ _
-    rw [qB]; obtain ⟨g0, hg0⟩ := hGne
-    have wi : ∀ g1 ∈ G, ∑ g2 ∈ G, minkowskiInner (g1 (1, 0)) (g2 (1, 0)) ≤ -(G.card : ℝ) := by
-      intro g1 hg1
-      calc ∑ g2 ∈ G, minkowskiInner (g1 (1, 0)) (g2 (1, 0))
-          ≤ ∑ _g2 ∈ G, (-1 : ℝ) := sum_le_sum fun g2 hg2 => zq g1 hg1 g2 hg2
-        _ = -(G.card : ℝ) := by rw [sum_const, nsmul_eq_mul, mul_neg_one]
-    have wp : (0 : ℝ) < (G.card : ℝ) := cast_pos.mpr (card_pos.mpr ⟨g0, hg0⟩)
-    calc ∑ g1 ∈ G, ∑ g2 ∈ G, minkowskiInner (g1 (1, 0)) (g2 (1, 0))
-        ≤ ∑ _g1 ∈ G, -(G.card : ℝ) := sum_le_sum fun g1 hg1 => wi g1 hg1
-      _ = -(G.card : ℝ) * (G.card : ℝ) := by rw [sum_const, nsmul_eq_mul]; ring
-      _ < 0 := by linarith only [mul_pos wp wp]
-  have md : ∀ g ∈ G, g S = S := by
-    intro g hg
-    have wz : Set.InjOn (fun f : LorMap n => g.comp f) (G : Set (LorMap n)) := by
-      intro f1 _ f2 _ wf; exact LinearMap.ext fun x => kG (hGiso g hg) (congr_fun wf x)
-    have qdt : G.image (fun f => g.comp f) = G := Finset.eq_of_subset_of_card_le
-        (Finset.image_subset_iff.mpr fun f hf => hGmul g hg f hf)
-        (card_image_of_injOn wz).ge
-    calc g S = ∑ f ∈ G, (fun h : LorMap n => h (1, 0)) (g.comp f) := map_sum g _ _
-      _ = ∑ f ∈ G.image (fun f => g.comp f), f (1, 0) :=
-          (sum_image (f := fun h : LorMap n => h (1, 0))
-            fun f1 je f2 hf2 wf => wz je hf2 wf).symm
-      _ = S := by rw [qdt]
-  let p : Euc n := (S.1)⁻¹ • S.2
-  have hp : p ∈ KB n := by
-    rw [kE, nsm, rna, abs_inv, ap0 me]; rw [k6] at hSS
-    have ws : ‖S.2‖ < S.1 := lt_of_abs_lt ((sq_lt_sq.mp (by linarith)).trans_eq (ap0 me))
-    rw [inv_mul_lt_iff₀ me]; linarith
-  have jL : ∀ g ∈ G, kleinAct g p = p := by
-    intro g hg
-    have h1p : ((1 : ℝ), p) = (S.1)⁻¹ • S := by
-      exact Prod.ext (ic0 me.ne').symm rfl
-    have hgp : g (1, p) = (S.1)⁻¹ • S := by rw [h1p, map_smul, md g hg]
-    rw [kleinAct, hgp, smul_fst, smul_snd, smul_eq_mul, ic0 me.ne', inv_one, one_smul]
-  obtain ⟨h, hh, hhp, hinv0⟩ := l8 hp
-  refine ⟨p, h, kL hh, hp, jL, hh, kO hh, kN hh, kM hh, hhp, ?_⟩
-  intro g hg; set k : LorMap n := h.comp (g.comp (kL hh))
-  have hk : HY n k := kJ hh (kJ (hGiso g hg) (kO hh))
-  have jy : kleinAct k 0 = 0 := by
-    have h0 : (0 : Euc n) ∈ kleinBall n := kE.mpr (by rw [norm_zero]; exact one_pos)
-    rw [kV (kJ (hGiso g hg) (kO hh)) h0, kV (kO hh) h0, hinv0, jL g hg, hhp]
-  obtain ⟨_, _, oS, vS⟩ := l9 hk jy
-  let pL : Euc n →ₗ[ℝ] Euc n :=
-    { toFun := fun v => (k (0, v)).2
-      map_add' := fun v w => by
-        have : ((0 : ℝ), v + w) = (0, v) + (0, w) := Prod.ext (add_zero 0).symm rfl
-        rw [this, map_add, snd_add]
-      map_smul' := fun r v => by
-        have : ((0 : ℝ), r • v) = r • ((0 : ℝ), v) := Prod.ext (mul_zero r).symm rfl
-        rw [this, map_smul, smul_snd, RingHom.id_apply] }
-  have hli : ∀ v : Euc n, ‖pL v‖ = ‖v‖ := fun v => by
-    have := oS v v; simp only [ris] at this; exact (sq_eq_sq₀ (n0n _) (n0n _)).mp this
-  let pY : Euc n →ₗᵢ[ℝ] Euc n := ⟨pL, hli⟩
-  have rB : Function.Bijective pL :=
-    ⟨pY.injective, LinearMap.injective_iff_surjective.mp pY.injective⟩
-  let L : Euc n ≃ₗᵢ[ℝ] Euc n := ⟨LinearEquiv.ofBijective pL rB, hli⟩
-  exact ⟨L, fun x => ⟨(vS x).1, (vS x).2⟩⟩
-
-/-- Intrinsic projective-hyperbolic rigidity of uniform `(p, q)`-duoprisms: every compact, ideal,
-or hyperideal realization `W` satisfying `IsProjectiveUniformDuoprism p q W` (`3 <= p`, `3 <= q`)
-is mapped pointwise by an explicit element `h` of `O^+(1, 4)` onto `s * duoprismVertex p q` for a
-positive radial scale `s > 0` (so its vertex set becomes `s * duoprism p q` with no extra moduli).
--/
-theorem projective_duoprism_hyperbolic_rigidity (p q : ℕ) (hp : 3 ≤ p) (hq : 3 ≤ q)
-    (W : Fin p → Fin q → EuclideanSpace ℝ (Fin 4))
-    (hW : IsProjectiveUniformDuoprism p q W) :
-    ∃ (h : (ℝ × EuclideanSpace ℝ (Fin 4)) →ₗ[ℝ] (ℝ × EuclideanSpace ℝ (Fin 4))) (s : ℝ),
-      IsHyperbolicIsometry 4 h ∧ 0 < s ∧
-      (∀ (i : Fin p) (j : Fin q),
-        0 < (h (1, W i j)).1 ∧ kleinAct h (W i j) = s • duoprismVertex p q i j) := by
-  obtain ⟨G, e1, e2, e3, e4, r1, r2, hGne, hGiso, hGmul, _hact, hr1, wn, oY⟩ := hW
-  obtain ⟨p0, h0, aS, hp0, hfix, hh0, aE, eX, _hcompL, hh0p, _horth⟩ :=
-    lorentz_cartan_fixed_point 4 G hGne hGiso hGmul
-  let z : Lor 4 := aS (1, 0)
-  have mq : minkowskiInner z z = -1 := (aE.1 _ _).trans me0
-  have hz0 : 0 < z.1 := aE.2
-  have hgz : ∀ g ∈ G, g z = z := by
-    intro g hg
-    have jk : p0 = kleinAct aS 0 := by
-      have h0b : (0 : Euc 4) ∈ kleinBall 4 := kE.mpr (by rw [norm_zero]; exact one_pos)
-      have h1 : kleinAct (h0.comp aS) 0 = kleinAct h0 (kleinAct aS 0) := kV aE h0b
-      rw [eX, kT] at h1
-      have wz : ∀ a b : Euc 4, a ∈ KB 4 → b ∈ KB 4 →
-          kleinAct h0 a = kleinAct h0 b → a = b := fun a b ha hb hab => by
-        rw [← kW hh0 ha, ← kW hh0 hb, hab]
-      exact wz p0 (kleinAct aS 0) hp0 (kR aE h0b) (hh0p.trans h1)
-    have jc : z = z.1 • ((1 : ℝ), p0) := by rw [jk]; simp [kleinAct, z, smul_smul, hz0.ne']
-    have hgp : kleinAct g p0 = p0 := hfix g hg; have za : 0 < (g (1, p0)).1 := kQ (hGiso g hg) hp0
-    have qgd : g z = (g (1, p0)).1 • z := by
-      have qfs : g (1, p0) = (g (1, p0)).1 • ((1 : ℝ), p0) := by
-        have hl := kS (g := g) (x := p0) za.ne'; rw [hgp] at hl
-        ext1
-        · simp
-        · have h2 : p0 = (g (1, p0)).1⁻¹ • (g (1, p0)).2 := cga snd hl
-          calc (g (1, p0)).2 = ((g (1, p0)).1 * (g (1, p0)).1⁻¹) • (g (1, p0)).2 := by
-                rw [mc0 za.ne', one_smul]
-            _ = (g (1, p0)).1 • ((g (1, p0)).1⁻¹ • (g (1, p0)).2) := (sms _ _ _).symm
-            _ = (g (1, p0)).1 • p0 := by rw [← h2]
-      calc g z = z.1 • g (1, p0) := by conv_lhs => rw [jc]; rw [map_smul]
-        _ = (z.1 * (g (1, p0)).1) • ((1 : ℝ), p0) := by
-          conv_lhs => rw [qfs]
-          rw [sms]
-        _ = ((g (1, p0)).1 * z.1) • ((1 : ℝ), p0) := by rw [mul_comm]
-        _ = (g (1, p0)).1 • z := by rw [← sms, ← jc]
-    have wj : (g (1, p0)).1 ^ 2 = 1 := by
-      have hm := (hGiso g hg).1 z z; rw [qgd, k9, kA, mq] at hm; linear_combination -hm
-    have r4 : (g (1, p0)).1 = 1 := (sq_eq_one_iff.mp wj).resolve_right (by linarith)
-    rw [qgd, r4, one_smul]
-  obtain ⟨oQ, he2z, oU, he4z, he11, he22, he33, he44,
-    qer, he13, he14, he23, he24, he34, o9, a6⟩ := oY z mq hz0 hgz
-  have zw : h0 z = (1, 0) := by have := congr_fun eX (1, 0); simpa [z] using this
-  have jt : ∀ e : Lor 4, minkowskiInner e z = 0 → (h0 e).1 = 0 := fun e he => by
-    have hm := hh0.1 e z
-    rw [zw, he] at hm; simp only [minkowskiInner, mul_one, izr, add_zero] at hm; linarith
-  have c5 : ∀ a b : Lor 4, minkowskiInner a z = 0 → minkowskiInner b z = 0 →
-      inner ℝ (h0 a).2 (h0 b).2 = minkowskiInner a b := fun a b ha hb => by
-    have hm := hh0.1 a b
-    simp only [minkowskiInner, jt a ha, jt b hb, mul_zero, neg_zero, zero_add] at hm; exact hm
-  let u : Fin 4 → Euc 4 := ![(h0 e1).2, (h0 e2).2, (h0 e3).2, (h0 e4).2]
-  have zg : ∀ a b : Fin 4, inner ℝ (u a) (u b) = if a = b then 1 else 0 := by
-    intro a b; have h21 : minkowskiInner e2 e1 = 0 := by rw [k5, qer]
-    have h31 : minkowskiInner e3 e1 = 0 := by rw [k5, he13]
-    have h41 : minkowskiInner e4 e1 = 0 := by rw [k5, he14]
-    have h32 : minkowskiInner e3 e2 = 0 := by rw [k5, he23]
-    have h42 : minkowskiInner e4 e2 = 0 := by rw [k5, he24]
-    have h43 : minkowskiInner e4 e3 = 0 := by rw [k5, he34]
-    obtain ⟨_ | _ | _ | _ | _, _⟩ := a <;> obtain ⟨_ | _ | _ | _ | _, _⟩ := b <;> first | omega |
-      (dsimp [u]; rw [c5 _ _ (by assumption) (by assumption)];
-        assumption)
-  let gT : Euc 4 →ₗ[ℝ] Euc 4 :=
-    { toFun := fun v => ∑ k : Fin 4, inner ℝ (u k) v • single k (1 : ℝ)
-      map_add' := fun v w => by
-        simp only [iar, add_smul, sum_add_distrib]
-      map_smul' := fun r v => by
-        simp only [isr, RingHom.id_apply, mul_smul, ← smul_sum] }
-  let p4 : Euc 4 →ₗ[ℝ] Euc 4 :=
-    { toFun := fun w => ∑ k : Fin 4, w.ofLp k • u k
-      map_add' := fun v w => by
-        change ∑ k : Fin 4, (v.ofLp k + w.ofLp k) • u k = _
-        simp only [add_smul, sum_add_distrib]
-      map_smul' := fun r v => by
-        change ∑ k : Fin 4, (r * v.ofLp k) • u k = r • ∑ k : Fin 4, v.ofLp k • u k
-        simp only [mul_smul, ← smul_sum] }
-  have hLR : ∀ w : Euc 4, gT (p4 w) = w := fun w => by
-    have qbw : ∀ k : Fin 4, inner ℝ (u k) (p4 w) = w.ofLp k := fun k => by
-      simp only [p4, coe_mk, AddHom.coe_mk, inner_sum, isr, zg, mul_ite, mul_one, mul_zero,
-        sum_ite_eq, miv, ↓reduceIte]
-    apply f4e <;> (simp only [gT, coe_mk, AddHom.coe_mk, qbw, Fin.sum_univ_four, PiLp.add_apply,
-        PiLp.smul_apply, PiLp.single_apply, smul_eq_mul, ↓reduceIte, Fin.isValue, Fin.reduceEq]
-                   ring)
-  have qbx : ∀ w : Euc 4, ‖p4 w‖ = ‖w‖ := fun w => by
-    have wj : ‖p4 w‖ ^ 2 = ‖w‖ ^ 2 := by
-      rw [← ris, EuclideanSpace.norm_eq, sqs (sum_nonneg fun k _ => s0n _)]
-      have tA : inner ℝ (p4 w) (p4 w) = ∑ k : Fin 4, w.ofLp k * w.ofLp k := by
-        simp only [p4, coe_mk, AddHom.coe_mk, sum_inner, inner_sum, isl, isr, ctv, zg]
-        exact sum_congr rfl fun k _ => by
-          simp only [mul_ite, mul_one, mul_zero, sum_ite_eq', miv, ↓reduceIte]
-      rw [tA]; refine sum_congr rfl fun k _ => ?_
-      rw [rna, sq_abs, sq]
-    exact (sq_eq_sq₀ (n0n _) (n0n _)).mp wj
-  have ml : Function.Injective p4 := fun a b hab => by
-    have := cga gT hab; rwa [hLR, hLR] at this
-  have qaW : Function.Surjective p4 := LinearMap.injective_iff_surjective.mp ml
-  let L : Euc 4 ≃ₗᵢ[ℝ] Euc 4 :=
-    (⟨LinearEquiv.ofBijective p4 ⟨ml, qaW⟩, qbx⟩ : Euc 4 ≃ₗᵢ[ℝ] Euc 4).symm
-  have hLu : ∀ k : Fin 4, L (u k) = single k 1 := fun k => by
-    apply ml
-    have h1 : p4 (L (u k)) = u k :=
-      (LinearEquiv.ofBijective p4 ⟨ml, qaW⟩).apply_symm_apply (u k)
-    rw [h1]; simp only [p4, coe_mk, AddHom.coe_mk, PiLp.single_apply, ite_smul, one_smul,
-      zero_smul, sum_ite_eq', miv, ↓reduceIte]
-  let h : LorMap 4 := (lA L).comp h0; have hh : HY 4 h := kJ (lB L) hh0
-  have hsp' : 0 < sin (pi / (p : ℝ)) := spp (dvp pps (cast_pos.mpr (by omega)))
-      (div_lt_self pps (by exact_mod_cast (show 1 < p by omega)))
-  have hsq' : 0 < sin (pi / (q : ℝ)) := spp (dvp pps (cast_pos.mpr (by omega)))
-      (div_lt_self pps (by exact_mod_cast (show 1 < q by omega)))
-  have qaD : r1 * sin (pi / (p : ℝ)) = r2 * sin (pi / (q : ℝ)) := by
-    let i0 : Fin p := ⟨0, by omega⟩
-    let i1 : Fin p := ⟨1, by omega⟩
-    let j0 : Fin q := ⟨0, by omega⟩
-    let j1 : Fin q := ⟨1, by omega⟩
-    have jz : i1.1 = (i0.1 + 1) % p := by dsimp [i0, i1]; rw [nme (by omega)]
-    have hj1 : j1.1 = (j0.1 + 1) % q := by dsimp [j0, j1]; rw [nme (by omega)]
-    have wf := a6 i0 i1 j0 j1 jz hj1; obtain ⟨t00, n5, hw00⟩ := o9 i0 j0
-    obtain ⟨t10, nY, hw10⟩ := o9 i1 j0; obtain ⟨t01, oT, hw01⟩ := o9 i0 j1
-    have hmz : ∀ (t c1 s1 c2 s2 : ℝ),
-        minkowskiInner (t • (z + c1 • e1 + s1 • e2 + c2 • e3 + s2 • e4)) z = -t := by
-      intro t c1 s1 c2 s2
-      simp only [k9, k7, mq, oQ, he2z, oU, he4z, mul_zero, add_zero, mul_neg, mul_one]
-    have hmp : ∀ (ta tb a1 a2 a3 a4 b1 b2 b3 b4 : ℝ),
-        minkowskiInner (ta • (z + a1 • e1 + a2 • e2 + a3 • e3 + a4 • e4))
-          (tb • (z + b1 • e1 + b2 • e2 + b3 • e3 + b4 • e4)) =
-        ta * tb * (-1 + a1 * b1 + a2 * b2 + a3 * b3 + a4 * b4) := by
-      intro ta tb a1 a2 a3 a4 b1 b2 b3 b4
-      simp only [k9, kA, k7, k8, mq, oQ, he2z, oU, he4z, he11, he22, he33, he44,
-        qer, he13, he14, he23, he24, he34, k5 z, k5 e2 e1, k5 e3 e1, k5 e4 e1, k5 e3 e2, k5 e4 e2,
-        k5 e4 e3]
-      ring
-    rw [hw00, hw10, hw01] at wf
-    simp only [i0, i1, j0, j1, cast_zero, cast_one, mul_zero, zero_div, mul_one,
-      cos_zero, sin_zero, hmz, hmp] at wf
-    have n5' := n5.ne'; have nY' := nY.ne'; have ht01' := oT.ne'
-    have qhh : r1 ^ 2 * (1 - cos (2 * pi / (p : ℝ))) = r2 ^ 2 * (1 - cos (2 * pi / (q : ℝ))) := by
-      have hsc : ∀ (ta tb x : ℝ), ta ≠ 0 → tb ≠ 0 → ta * tb * x / (-ta * -tb) = x := by
-        intro ta tb x ha hb; have h1 : -ta * -tb = ta * tb := by ring
-        rw [h1, mul_div_cancel_left₀ x (mul_ne_zero ha hb)]
-      rw [hsc t00 t10 _ n5' nY', hsc t00 t01 _ n5' ht01'] at wf; linarith only [wf]
-    have hcp : 1 - cos (2 * pi / (p : ℝ)) = 2 * sin (pi / (p : ℝ)) ^ 2 := by
-      have : 2 * pi / (p : ℝ) = 2 * (pi / (p : ℝ)) := by ring
-      rw [this, cos_two_mul']; linarith only [ssq (pi / (p : ℝ))]
-    have hcq : 1 - cos (2 * pi / (q : ℝ)) = 2 * sin (pi / (q : ℝ)) ^ 2 := by
-      have : 2 * pi / (q : ℝ) = 2 * (pi / (q : ℝ)) := by ring
-      rw [this, cos_two_mul']; linarith only [ssq (pi / (q : ℝ))]
-    exact (sq_eq_sq₀ (mul_pos hr1 hsp').le (mul_pos wn hsq').le).mp
-      (by rw [hcp, hcq] at qhh; linear_combination qhh / 2)
-  let s : ℝ := r1 * sin (pi / (p : ℝ)); have hs : 0 < s := mul_pos hr1 hsp'
-  have r5 : r1 = s * (sin (pi / (p : ℝ)))⁻¹ := by
-    dsimp only [s]; rw [mul_assoc, mc0 hsp'.ne', mul_one]
-  have rP : r2 = s * (sin (pi / (q : ℝ)))⁻¹ := by
-    dsimp only [s]; rw [qaD, mul_assoc, mc0 hsq'.ne', mul_one]
-  refine ⟨h, s, hh, hs, fun i j => ?_⟩
-  obtain ⟨t, ht, hwij⟩ := o9 i j
-  have zt : h (1, W i j) = t • ((1 : ℝ), (r1 * cos (2 * pi * (i.1 : ℝ) / (p : ℝ))) • single 0 1 +
-      (r1 * sin (2 * pi * (i.1 : ℝ) / (p : ℝ))) • single 1 1 +
-      (r2 * cos (2 * pi * (j.1 : ℝ) / (q : ℝ))) • single 2 1 +
-      (r2 * sin (2 * pi * (j.1 : ℝ) / (q : ℝ))) • single 3 1) := by
-    have tK : h e1 = (0, single 0 1) := Prod.ext (jt e1 oQ) (hLu 0)
-    have tE : h e2 = (0, single 1 1) := Prod.ext (jt e2 he2z) (hLu 1)
-    have tP : h e3 = (0, single 2 1) := Prod.ext (jt e3 oU) (hLu 2)
-    have tL : h e4 = (0, single 3 1) := Prod.ext (jt e4 he4z) (hLu 3)
-    have hzm : h z = (1, 0) := by simp [h, lA, zw]
-    rw [hwij, map_smul]
-    congr 1
-    simp only [map_add, map_smul, hzm, tK, tE, tP, tL]
-    exact Prod.ext (by simp only [fst_add, smul_fst, smul_eq_mul, mul_zero, add_zero])
-      (by simp only [snd_add, smul_snd, zero_add])
-  refine ⟨by rw [zt]; change 0 < t * 1; rwa [mul_one], ?_⟩
-  rw [kleinAct, zt, smul_fst, smul_snd, smul_eq_mul, mul_one, sms, ic0 ht.ne', one_smul]
-  apply f4e <;> simp [duoprismVertex, r5, rP, mul_assoc]
-
-private noncomputable def lC {n : ℕ} (a : ℝ) (u : Euc n) : LorMap n := kY (a, u)
-private lemma lD {n : ℕ} {a : ℝ} {u : Euc n} (hu : ‖u‖ = 1) (ha : |a| < 1) :
-    minkowskiInner (a, u) (a, u) = 1 - a ^ 2 ∧ 0 < minkowskiInner (a, u) (a, u) := by
-  have xG : minkowskiInner (a, u) (a, u) = 1 - a ^ 2 := by rw [k6, hu]; ring
-  have xE : a ^ 2 < 1 := by rwa [sq_lt_one_iff_abs_lt_one]
-  exact ⟨xG, by linarith⟩
-private lemma lE {n : ℕ} {a : ℝ} {u : Euc n} (hu : ‖u‖ = 1) (ha : |a| < 1) : HY n (lC a u) :=
-  l4 (lD hu ha).2
-private lemma lF {n : ℕ} {a : ℝ} {u : Euc n} (hu : ‖u‖ = 1) (ha : |a| < 1) :
-    (lC a u).comp (lC a u) = LinearMap.id :=
-  LinearMap.ext (l5 (lD hu ha).2)
-private lemma lG {n : ℕ} {a : ℝ} {u : Euc n} (hu : ‖u‖ = 1) (ha : |a| < 1)
-    {x : Euc n} (hx : x ∈ KB n) :
-    kleinAct (lC a u) (kleinAct (lC a u) x) = x := by
-  rw [← kV (lE hu ha) hx, lF hu ha, kT]
-private lemma lH {n : ℕ} {a : ℝ} {u : Euc n}
-    {x : Euc n} (hw : inner ℝ u x = a) :
-    kleinAct (lC a u) x = x := by
-  have hm : minkowskiInner ((1 : ℝ), x) (a, u) = 0 := by
-    change -(1 : ℝ) * a + inner ℝ x u = 0; rw [ric, hw]; ring
-  have hr : lC a u (1, x) = (1, x) := by
-    rw [lC, kZ, hm, mul_zero, zero_div, zero_smul, sub_zero]
-  simp [kleinAct, hr]
-private lemma lI {n : ℕ} {a : ℝ} {u : Euc n} (hu : ‖u‖ = 1) (ha : |a| < 1)
-    {x : Euc n} (hx : x ∈ KB n) :
-    (lC a u (1, x)).1 * (inner ℝ u (kleinAct (lC a u) x) - a) = -(inner ℝ u x - a) := by
-  have xM := lD hu ha; have xF : minkowskiInner (a, u) (a, u) ≠ 0 := xM.2.ne'
-  have ht : 0 < (lC a u (1, x)).1 := kQ (lE hu ha) hx
-  have yy : minkowskiInner (lC a u (1, x)) (a, u) = -minkowskiInner ((1 : ℝ), x) (a, u) := by
-    simp only [lC, kZ, kB, k9, dc0 _ xF]; ring
-  have rT : minkowskiInner (lC a u (1, x)) (a, u) =
-      (lC a u (1, x)).1 * (inner ℝ u (kleinAct (lC a u) x) - a) := by
-    have hl : lC a u (1, x) = (lC a u (1, x)).1 • ((1 : ℝ), kleinAct (lC a u) x) := by
-      rw [kS ht.ne', sms, mc0 ht.ne', one_smul]
-    conv_lhs => rw [hl]
-    rw [k9]; have h0 : minkowskiInner ((1 : ℝ), kleinAct (lC a u) x) (a, u) =
-        inner ℝ u (kleinAct (lC a u) x) - a := by
-      change -(1 : ℝ) * a + inner ℝ _ u = _; rw [ric]; ring
-    rw [h0]
-  have rD : minkowskiInner ((1 : ℝ), x) (a, u) = inner ℝ u x - a := by
-    change -(1 : ℝ) * a + inner ℝ x u = _; rw [ric]; ring
-  rw [rT, rD] at yy; exact yy
-private lemma lJ {n : ℕ} {a : ℝ} {u : Euc n} (hu : ‖u‖ = 1) (ha : |a| < 1)
-    {x : Euc n} (hx : x ∈ KB n) (xE : inner ℝ u x < a) :
-    a < inner ℝ u (kleinAct (lC a u) x) := by
-  have nU := lI hu ha hx; have ht : 0 < (lC a u (1, x)).1 := kQ (lE hu ha) hx
-  have xD : 0 < (lC a u (1, x)).1 * (inner ℝ u (kleinAct (lC a u) x) - a) := by linarith
-  have := (mul_pos_iff_of_pos_left ht).mp xD; linarith
-private lemma lK {n : ℕ} {a : ℝ} {u : Euc n} (hu : ‖u‖ = 1) (ha : |a| < 1)
-    {x : Euc n} (hx : x ∈ KB n) (xm : a < inner ℝ u x) :
-    inner ℝ u (kleinAct (lC a u) x) < a := by
-  have nU := lI hu ha hx; have ht : 0 < (lC a u (1, x)).1 := kQ (lE hu ha) hx
-  have : 0 < (lC a u (1, x)).1 * (a - inner ℝ u (kleinAct (lC a u) x)) := by linarith only [nU, xm]
-  have := (mul_pos_iff_of_pos_left ht).mp this; linarith
-private noncomputable def lL {n : ℕ} (x : Euc n) : ℝ := (√(1 - ‖x‖ ^ 2))⁻¹
-private lemma lM {n : ℕ} {x : Euc n} (hx : x ∈ KB n) : 1 ≤ lL x ∧ 0 < lL x := by
-  rw [kE] at hx; have h1 : 0 < 1 - ‖x‖ ^ 2 := sub_pos.mpr ((sq_lt_one_iff₀ (n0n x)).mpr hx)
-  have hs : √(1 - ‖x‖ ^ 2) ≤ 1 := sqrt_le_one.mpr (by linarith only [s0n ‖x‖])
-  have xM : 0 < √(1 - ‖x‖ ^ 2) := sp0 h1; refine ⟨?_, ivp xM⟩; rw [lL, one_le_inv₀ xM]; exact hs
-private lemma lN {n : ℕ} {a : ℝ} {u : Euc n} (hu : ‖u‖ = 1) (ha : |a| < 1)
-    {x : Euc n} (hx : x ∈ KB n) :
-    lL (kleinAct (lC a u) x) = lL x * (lC a u (1, x)).1 := by
-  have ht : 0 < (lC a u (1, x)).1 := kQ (lE hu ha) hx
-  have hx' : kleinAct (lC a u) x ∈ KB n := kR (lE hu ha) hx; rw [kE] at hx hx'
-  have h1 : 0 < 1 - ‖x‖ ^ 2 := sub_pos.mpr ((sq_lt_one_iff₀ (n0n x)).mpr hx)
-  have h2 : 0 < 1 - ‖kleinAct (lC a u) x‖ ^ 2 := sub_pos.mpr ((sq_lt_one_iff₀ (n0n _)).mpr hx')
-  have hm := (lE hu ha).1 (1, x) (1, x)
-  have hl : lC a u (1, x) = (lC a u (1, x)).1 • ((1 : ℝ), kleinAct (lC a u) x) := by
-    rw [kS ht.ne', sms, mc0 ht.ne', one_smul]
-  conv_lhs at hm => rw [hl]
-  rw [k9, kA, k6, k6] at hm
-  have gu : (lC a u (1, x)).1 ^ 2 * (1 - ‖kleinAct (lC a u) x‖ ^ 2) = 1 - ‖x‖ ^ 2 := by linarith
-  have bH : 0 < lL (kleinAct (lC a u) x) := ivp (sp0 h2)
-  have bG : 0 < lL x * (lC a u (1, x)).1 := mul_pos (ivp (sp0 h1)) ht
-  refine (sq_eq_sq₀ bH.le bG.le).mp ?_
-  simp only [lL, mul_pow, inv_pow, sqs h1.le, sqs h2.le]
-  rw [← gu, mul_inv_rev, inv_mul_cancel_right₀ (pow_ne_zero 2 ht.ne')]
-private lemma lO {n : ℕ} {a eps : ℝ} {u : Euc n}
-    (hu : ‖u‖ = 1) (yO : 0 < a) (yH : a < 1) (_heps : 0 < eps)
-    {x : Euc n} (hx : x ∈ KB n)
-    (rA : eps ≤ a - inner ℝ u (kleinAct (lC a u) x)) :
-    (1 + 2 * a * eps / (1 - a ^ 2)) * lL (kleinAct (lC a u) x) ≤ lL x := by
-  have ha : |a| < 1 := abs_lt.mpr ⟨by linarith, yH⟩; have nU := lI hu ha hx
-  have vX : 0 < 1 - a ^ 2 := sub_pos.mpr (sq_abs a ▸ (sq_lt_one_iff₀ (abs_nonneg a)).mpr ha)
-  have xM : minkowskiInner (a, u) (a, u) = 1 - a ^ 2 := (lD hu ha).1; have qR := lN hu ha hx
-  have rz : (lC a u (1, x)).1 = 1 - 2 * a * (inner ℝ u x - a) / (1 - a ^ 2) := by
-    have rD : minkowskiInner ((1 : ℝ), x) (a, u) = inner ℝ u x - a := by
-      change -(1 : ℝ) * a + inner ℝ x u = _; rw [ric]; ring
-    rw [lC, kZ, xM, rD]; simp only [fst_sub, smul_fst, smul_eq_mul]; ring
-  have jT : inner ℝ u x - a =
-      (lC a u (1, x)).1 * (a - inner ℝ u (kleinAct (lC a u) x)) := by linarith
-  have fr : 0 < lL x := (lM hx).2
-  have rW : 0 < lL (kleinAct (lC a u) x) := (lM (kR (lE hu ha) hx)).2
-  have yQ : lL (kleinAct (lC a u) x) = lL x - (2 * a / (1 - a ^ 2)) *
-        (a - inner ℝ u (kleinAct (lC a u) x)) * lL (kleinAct (lC a u) x) := by
-    have dF : 1 - a ^ 2 ≠ 0 := vX.ne'; let g1 := (lC a u (1, x)).1
-    let d1 := a - inner ℝ u (kleinAct (lC a u) x)
-    have hfst' : g1 = 1 - 2 * a * (g1 * d1) / (1 - a ^ 2) := by
-      change (lC a u (1, x)).1 = _; rw [rz, jT]
-    calc lL (kleinAct (lC a u) x)
-        = lL x * (1 - 2 * a * (g1 * d1) / (1 - a ^ 2)) := by rw [qR, ← hfst']
-      _ = lL x - (2 * a / (1 - a ^ 2)) * d1 * (lL x * g1) := by ring
-      _ = lL x - (2 * a / (1 - a ^ 2)) * d1 * lL (kleinAct (lC a u) x) := by rw [qR]
-  have dD : 0 < 2 * a / (1 - a ^ 2) := dvp (mul_pos two_pos yO) vX
-  have hmul : (2 * a / (1 - a ^ 2)) * eps * lL (kleinAct (lC a u) x) ≤
-      (2 * a / (1 - a ^ 2)) * (a - inner ℝ u (kleinAct (lC a u) x)) * lL (kleinAct (lC a u) x) :=
-    mlr (mll rA dD.le) rW.le
-  have rE : 2 * a * eps / (1 - a ^ 2) = (2 * a / (1 - a ^ 2)) * eps := by ring
-  rw [rE]; linarith
-private def lP {m : ℕ} : List (Fin m) → Prop
-  | [] => True
-  | [_] => True
-  | a :: b :: rest => a ≠ b ∧ lP (b :: rest)
-private def lQ {m : ℕ} : List (Fin m) → Fin m → List (Fin m)
-  | [], k => [k]
-  | [a], k => if a = k then [] else [a, k]
-  | a :: b :: rest, k => a :: lQ (b :: rest) k
-private lemma lR {m : ℕ} : ∀ (w : List (Fin m)) (k : Fin m), lP w → lP (lQ w k)
-  | [], _, _ => trivial
-  | [a], k, _ => by
-    dsimp [lQ]; by_cases h : a = k
-    · simp [h, lP]
-    · simp [h, lP]
-  | a :: b :: rest, k, hw => by
-    obtain ⟨hab, qR⟩ := hw; have ih := lR (b :: rest) k qR; dsimp [lQ]
-    cases rest with
-    | nil =>
-      dsimp [lQ] at ih ⊢; by_cases h : b = k
-      · simp [h, lP]
-      · simp [h, lP, hab]
-    | cons c cs => dsimp [lQ] at ih ⊢; exact ⟨hab, ih⟩
-private lemma lS {m : ℕ} : ∀ (w : List (Fin m)) (k : Fin m), lQ w k ≠ w
-  | [], _ => List.cons_ne_nil _ _
-  | [a], k => by
-    dsimp [lQ]; split_ifs
-    all_goals intro e; cases e
-  | a :: b :: rest, k => by
-    dsimp [lQ]; intro xG; exact lS (b :: rest) k (List.cons.inj xG).2
-private noncomputable def lT {n m : ℕ} (a : Fin m → ℝ) (u : Fin m → Euc n) : List (Fin m) → LorMap n
-  | [] => LinearMap.id
-  | k :: rest => (lC (a k) (u k)).comp (lT a u rest)
-private lemma lU {n m : ℕ} {a : Fin m → ℝ} {u : Fin m → Euc n}
-    (hu : ∀ k, ‖u k‖ = 1) (ha : ∀ k, |a k| < 1) :
-    ∀ w : List (Fin m), HY n (lT a u w)
-  | [] => kI n
-  | k :: rest => kJ (lE (hu k) (ha k)) (lU hu ha rest)
-private lemma lV {n m : ℕ} {a : Fin m → ℝ} {u : Fin m → Euc n}
-    (hu : ∀ k, ‖u k‖ = 1) (ha : ∀ k, |a k| < 1) :
-    ∀ (w : List (Fin m)) (k : Fin m), lT a u (lQ w k) = (lT a u w).comp (lC (a k) (u k))
-  | [], k => by simp [lQ, lT]
-  | [b], k => by
-    dsimp [lQ]; by_cases h : b = k
-    · subst h
-      simp only [↓reduceIte, lT, comp_id]; exact (lF (hu b) (ha b)).symm
-    · simp [h, lT]
-  | b :: c :: rest, k => by
-    dsimp [lQ, lT]; rw [lV hu ha (c :: rest) k]; rfl
-private lemma lW {eta : ℝ} (gq : 0 < eta) (B : ℝ) : ∃ N : ℕ, B < (1 + eta) ^ N := by
-  obtain ⟨N, hN⟩ := exists_nat_gt ((B - 1) / eta); refine ⟨N, ?_⟩
-  have dR : ∀ m : ℕ, 1 + (m : ℝ) * eta ≤ (1 + eta) ^ m := fun m => by
-    induction m with
-    | zero => simp
-    | succ k ih =>
-      rw [pow_succ, Nat.cast_succ]
-      have hnn : 0 ≤ (k : ℝ) * eta ^ 2 := mul_nonneg (Nat.cast_nonneg k) (s0n eta)
-      calc 1 + ((k : ℝ) + 1) * eta ≤ 1 + ((k : ℝ) + 1) * eta + (k : ℝ) * eta ^ 2 :=
-          le_add_of_nonneg_right hnn
-        _ = (1 + (k : ℝ) * eta) * (1 + eta) := by ring
-        _ ≤ (1 + eta) ^ k * (1 + eta) := mlr ih (add_nonneg zero_le_one gq.le)
-  linarith only [dR N, (div_lt_iff₀ gq).mp hN]
-private lemma lX {n m : ℕ} {a : Fin m → ℝ} {u : Fin m → Euc n}
-    (hu : ∀ k, ‖u k‖ = 1) (ha : ∀ k, |a k| < 1)
-    (k : Fin m) (w : List (Fin m)) {y : Euc n} (hy : y ∈ KB n) :
-    kleinAct (lT a u (k :: w)) y = kleinAct (lC (a k) (u k)) (kleinAct (lT a u w) y) :=
-  kV (lU hu ha w) hy
-private lemma lY {n m : ℕ} {V : Finset (Euc n)} {c : Euc n} {s : ℝ}
-    (hc : CC V c) (hs : 0 < s) (hm : 0 < m)
-    (u : Fin m → Euc n) (d : Fin m → ℝ)
-    (nI : ∀ u' d', FQ V c u' d' ↔ ∃ k : Fin m, u' = u k ∧ d' = d k)
-    (hu : ∀ k, ‖u k‖ = 1) (yz : ∀ k, 0 < d k) (vi : ∀ k, s * d k < 1)
-    (xX : ∀ k l : Fin m, k ≠ l → ∀ x ∈ closedBall (0 : Euc n) 1,
-      ¬ (s * d k ≤ inner ℝ (u k) x ∧ s * d l ≤ inner ℝ (u l) x)) :
-    TH n V := by
-  let a : Fin m → ℝ := fun k => s * d k
-  have yO : ∀ k, 0 < a k := fun k => mul_pos hs (yz k)
-  have yH : ∀ k, a k < 1 := vi
-  have ha : ∀ k, |a k| < 1 := fun k => abs_lt.mpr ⟨by linarith only [yO k], yH k⟩
-  have vs : ∀ x, x ∈ HT V c s ↔ x ∈ KB n ∧ ∀ k, inner ℝ (u k) x ≤ a k := by
-    intro x; dsimp only [HT, hypTile]; simp only [nI]
-    refine and_congr_right fun _ => ⟨fun h k => h (u k) (d k) ⟨k, rfl, rfl⟩, ?_⟩
-    rintro h _ _ ⟨k, rfl, rfl⟩; exact h k
-  have nk : ∀ x, x ∈ TI V c s ↔ x ∈ KB n ∧ ∀ k, inner ℝ (u k) x < a k := by
-    intro x; dsimp only [TI, hypTileInterior]; simp only [nI]
-    refine and_congr_right fun _ => ⟨fun h k => h (u k) (d k) ⟨k, rfl, rfl⟩, ?_⟩
-    rintro h _ _ ⟨k, rfl, rfl⟩; exact h k
-  have qby : ∀ k : Fin m, (HF V c s (u k) (d k)).Nonempty := fun k => by
-    let x : Euc n := a k • u k; have tr : x ∈ KB n := by
-      rw [kE, nsm, hu k, mul_one, rna, ap0 (yO k)]; exact yH k
-    have kn : inner ℝ (u k) x = a k := by rw [isr, ris, hu k]; ring
-    refine ⟨x, (vs x).mpr ⟨tr, fun l => ?_⟩, kn⟩
-    by_cases hlk : l = k
-    · subst hlk; exact kn.le
-    · by_contra xm
-      have xa : x ∈ closedBall (0 : Euc n) 1 := ball_subset_closedBall tr
-      exact xX l k hlk x xa ⟨(not_le.mp xm).le, kn.ge⟩
-  have qbz : ∀ k l : Fin m, ∃ eps : ℝ, 0 < eps ∧ (k ≠ l → ∀ x ∈ closedBall (0 : Euc n) 1,
-        a l ≤ inner ℝ (u l) x → eps ≤ a k - inner ℝ (u k) x) := by
-    intro k l; by_cases yd : k = l
-    · exact ⟨1, zero_lt_one, fun h => absurd yd h⟩
-    · let S : Set (Euc n) := closedBall (0 : Euc n) 1 ∩ {x : Euc n | a l ≤ inner ℝ (u l) x}
-      have hSc : IsCompact S := (isCompact_closedBall (0 : Euc n) 1).inter_right
-        (isClosed_le continuous_const (continuous_const.inner continuous_id))
-      have rn : S.Nonempty := by
-        refine ⟨a l • u l, ?_, ?_⟩
-        · simp only [mem_closedBall, dzr, nsm, hu l, mul_one, rna, ap0 (yO l), (yH l).le]
-        · change a l ≤ inner ℝ (u l) (a l • u l)
-          simp only [isr, ris, hu l, one_pow, mul_one, le_rfl]
-      have dC : ContinuousOn (fun x : Euc n => a k - inner ℝ (u k) x) S :=
-        (continuous_const.sub (continuous_const.inner continuous_id)).continuousOn
-      obtain ⟨x0, xt, aB⟩ := hSc.exists_isMinOn rn dC; have xD : 0 < a k - inner ℝ (u k) x0 := by
-        by_contra xJ
-        exact xX k l yd x0 xt.1 ⟨by linarith only [xJ], xt.2⟩
-      exact ⟨a k - inner ℝ (u k) x0, xD, fun _ x xa ym => aB ⟨xa, ym⟩⟩
-  have qbA : ∃ eps : ℝ, 0 < eps ∧ ∀ k l : Fin m, k ≠ l → ∀ x ∈ closedBall (0 : Euc n) 1,
-        a l ≤ inner ℝ (u l) x → eps ≤ a k - inner ℝ (u k) x := by
-    classical
-    let gR : Finset (Fin m × Fin m) := univ; have rM : gR.Nonempty := ⟨(⟨0, hm⟩, ⟨0, hm⟩), miv _⟩
-    have nV : ∀ p : Fin m × Fin m, ∃ eps : ℝ, 0 < eps ∧ (p.1 ≠ p.2 → ∀ x ∈ closedBall (0 : Euc n) 1,
-          a p.2 ≤ inner ℝ (u p.2) x → eps ≤ a p.1 - inner ℝ (u p.1) x) :=
-      fun p => qbz p.1 p.2
-    have x4 : ∀ T : Finset (Fin m × Fin m), T.Nonempty → ∃ eps : ℝ, 0 < eps ∧ ∀ p ∈ T, p.1 ≠ p.2 →
-          ∀ x ∈ closedBall (0 : Euc n) 1,
-            a p.2 ≤ inner ℝ (u p.2) x → eps ≤ a p.1 - inner ℝ (u p.1) x := by
-      intro T
-      induction T using induction_on with
-      | empty => intro h; exact absurd h Finset.not_nonempty_empty
-      | @insert p s _ ih =>
-        intro _; obtain ⟨e1, yN, yW⟩ := nV p; by_cases hsne : s.Nonempty
-        · obtain ⟨e2, vA, yG⟩ := ih hsne
-          refine ⟨min e1 e2, lt_min yN vA, fun q hq => ?_⟩
-          rcases fmi.mp hq with rfl | gm
-          · exact fun xF x xa ym => le_trans (min_le_left _ _) (yW xF x xa ym)
-          · exact fun xF x xa ym => le_trans (min_le_right _ _) (yG q gm xF x xa ym)
-        · refine ⟨e1, yN, fun q hq => ?_⟩
-          rcases fmi.mp hq with rfl | gm
-          · exact yW
-          · exact absurd ⟨q, gm⟩ hsne
-    obtain ⟨eps, s7, wa⟩ := x4 gR rM; exact ⟨eps, s7, fun k l yd => wa (k, l) (miv _) yd⟩
-  obtain ⟨eps, s7, rA⟩ := qbA
-  have qbB : ∃ eta : ℝ, 0 < eta ∧ ∀ k : Fin m, eta ≤ 2 * a k * eps / (1 - a k ^ 2) := by
-    let f : Fin m → ℝ := fun k => 2 * a k * eps / (1 - a k ^ 2)
-    have bm : ∀ k, 0 < f k := fun k =>
-      dvp (mul_pos (mul_pos two_pos (yO k)) s7)
-        (sub_pos.mpr ((sq_lt_one_iff₀ (yO k).le).2 (yH k)))
-    obtain ⟨k0, _, y9⟩ := Finset.exists_min_image univ f ⟨⟨0, hm⟩, miv _⟩
-    exact ⟨f k0, bm k0, fun k => y9 k (miv _)⟩
-  obtain ⟨eta, gq, oF⟩ := qbB; have qaX : ∀ (k l : Fin m), k ≠ l → ∀ x ∈ KB n,
-      a l ≤ inner ℝ (u l) (kleinAct (lC (a k) (u k)) x) →
-      (1 + eta) * lL (kleinAct (lC (a k) (u k)) x) ≤ lL x := by
-    intro k l yd x hx ym; have hz : kleinAct (lC (a k) (u k)) x ∈ closedBall (0 : Euc n) 1 :=
-      ball_subset_closedBall (kR (lE (hu k) (ha k)) hx)
-    have yM := rA k l yd _ hz ym; have xc := lO (hu k) (yO k) (yH k) s7 hx yM
-    have rW : 0 < lL (kleinAct (lC (a k) (u k)) x) := (lM (kR (lE (hu k) (ha k)) hx)).2
-    linarith only [xc, mlr (oF k) rW.le]
-  have fP : ∀ (w : List (Fin m)) (k : Fin m), lP (k :: w) → ∀ y ∈ TI V c s,
-        a k < inner ℝ (u k) (kleinAct (lT a u (k :: w)) y) := by
-    intro w
-    induction w with
-    | nil =>
-      intro k _ y hy; obtain ⟨xy, hylt⟩ := (nk y).mp hy
-      simp only [lT, comp_id]; exact lJ (hu k) (ha k) xy (hylt k)
-    | cons l rest ih =>
-      intro k hkw y hy; obtain ⟨yd, qR⟩ := hkw
-      have cB := ih l qR y hy; have xy : y ∈ KB n := ((nk y).mp hy).1
-      have yv : kleinAct (lT a u (l :: rest)) y ∈ KB n := kR (lU hu ha (l :: rest)) xy
-      have kh : inner ℝ (u k) (kleinAct (lT a u (l :: rest)) y) < a k := by
-        by_contra xe
-        exact xX k l yd _ (ball_subset_closedBall yv) ⟨not_lt.mp xe, cB.le⟩
-      rw [lX hu ha k (l :: rest) xy]; exact lJ (hu k) (ha k) yv kh
-  have qaY : ∀ (w : List (Fin m)) (k : Fin m), lP (k :: w) → ∀ y ∈ HT V c s,
-        a k ≤ inner ℝ (u k) (kleinAct (lT a u (k :: w)) y) := by
-    intro w
-    induction w with
-    | nil =>
-      intro k _ y hy; obtain ⟨xy, oE⟩ := (vs y).mp hy; simp only [lT, comp_id]
-      rcases lt_or_eq_of_le (oE k) with xE | xG
-      · exact (lJ (hu k) (ha k) xy xE).le
-      · rw [lH xG]; exact xG.ge
-    | cons l rest ih =>
-      intro k hkw y hy; obtain ⟨yd, qR⟩ := hkw
-      have cB := ih l qR y hy; have xy : y ∈ KB n := ((vs y).mp hy).1
-      have yv : kleinAct (lT a u (l :: rest)) y ∈ KB n := kR (lU hu ha (l :: rest)) xy
-      have kh : inner ℝ (u k) (kleinAct (lT a u (l :: rest)) y) < a k := by
-        by_contra xe
-        exact xX k l yd _ (ball_subset_closedBall yv) ⟨not_lt.mp xe, cB⟩
-      rw [lX hu ha k (l :: rest) xy]; exact (lJ (hu k) (ha k) yv kh).le
-  have qbC : ∀ (w : List (Fin m)), lP w → ∀ y ∈ HT V c s,
-        (1 + eta) ^ (w.length - 1) ≤ lL (kleinAct (lT a u w) y) := by
-    intro w
-    induction w with
-    | nil =>
-      intro _ y hy; simp only [List.length_nil, Nat.zero_sub, pow_zero, lT, kT]
-      exact (lM ((vs y).mp hy).1).1
-    | cons k rest ih =>
-      cases rest with
-      | nil =>
-        intro _ y hy; simp only [List.length_singleton, Nat.sub_self, pow_zero]
-        exact (lM (kR (lU hu ha [k]) ((vs y).mp hy).1)).1
-      | cons l rs =>
-        intro hred y hy; obtain ⟨yd, qR⟩ := hred
-        have cB := ih qR y hy; have xy : y ∈ KB n := ((vs y).mp hy).1
-        set z := kleinAct (lT a u (l :: rs)) y; have yv : z ∈ KB n := kR (lU hu ha (l :: rs)) xy
-        set x := kleinAct (lC (a k) (u k)) z; have xa : x ∈ KB n := kR (lE (hu k) (ha k)) yv
-        have hrx : kleinAct (lC (a k) (u k)) x = z := lG (hu k) (ha k) yv
-        have hzl : a l ≤ inner ℝ (u l) z := qaY rs l qR y hy
-        have yh : (1 + eta) * lL z ≤ lL x := by
-          have := qaX k l yd x xa (by rwa [hrx]); rwa [hrx] at this
-        have pd : kleinAct (lT a u (k :: l :: rs)) y = x := by
-          dsimp only [lT, x, z]; exact kV (lU hu ha (l :: rs)) xy
-        rw [pd]; have s9 : (k :: l :: rs).length - 1 = ((l :: rs).length - 1) + 1 := rfl
-        rw [s9, pow_succ']; exact le_trans (mll cB (by linarith only [gq])) yh
-  let Idx : Type := {w : List (Fin m) // lP w}; let g : Idx → LorMap n := fun w => lT a u w.1
-  have qbD : ∀ i : Idx, HY n (g i) := fun i => lU hu ha i.1
-  have qbE : ∀ x ∈ KB n, ∃ i : Idx, x ∈ kleinAct (g i) '' HT V c s := by
-    have bw : ∀ (N : ℕ) (x : Euc n), x ∈ KB n → lL x < (1 + eta) ^ N →
-        ∃ i : Idx, x ∈ kleinAct (g i) '' HT V c s := by
-      intro N
-      induction N with
-      | zero => intro x hx xE; exact absurd xE (not_lt.mpr (by simpa using (lM hx).1))
-      | succ N ih =>
-        intro x hx xE; by_cases yE : x ∈ HT V c s
-        · exact ⟨⟨[], trivial⟩, x, yE, by simp [g, lT, kT]⟩
-        · have eR : ∃ k : Fin m, a k < inner ℝ (u k) x := by
-            by_contra wa
-            refine yE ((vs x).mpr ⟨hx, fun k => not_lt.mp fun hk => wa ⟨k, hk⟩⟩)
-          obtain ⟨k, hk⟩ := eR; set z := kleinAct (lC (a k) (u k)) x
-          have yv : z ∈ KB n := kR (lE (hu k) (ha k)) hx; by_cases hzt : z ∈ HT V c s
-          · refine ⟨⟨[k], trivial⟩, z, hzt, ?_⟩
-            simp only [g, lT, comp_id, z]; exact lG (hu k) (ha k) hx
-          · have eQ : ∃ l : Fin m, a l < inner ℝ (u l) z := by
-              by_contra wa
-              refine hzt ((vs z).mpr ⟨yv, fun l => not_lt.mp fun hl => wa ⟨l, hl⟩⟩)
-            obtain ⟨l, hl⟩ := eQ; have yd : k ≠ l := by
-              intro xG; subst xG; have := lK (hu k) (ha k) hx hk; exact this.not_gt hl
-            have yh := qaX k l yd x hx hl.le; have pR : lL z < (1 + eta) ^ N := by
-              rw [pow_succ'] at xE
-              exact lt_of_mul_lt_mul_left (lt_of_le_of_lt yh xE) (by linarith only [gq])
-            obtain ⟨⟨w, hw⟩, y, hyt, hzy⟩ := ih z yv pR; have qbF : lP (k :: w) := by
-              cases w with
-              | nil => trivial
-              | cons r rs =>
-                refine ⟨?_, hw⟩
-                intro tw; subst tw; have xe : a k ≤ inner ℝ (u k) z := by
-                  rw [← hzy]; exact qaY rs k hw y hyt
-                have hlt' := lK (hu k) (ha k) hx hk; exact hlt'.not_ge xe
-            refine ⟨⟨k :: w, qbF⟩, y, hyt, ?_⟩
-            dsimp only [g]; rw [lX hu ha k w ((vs y).mp hyt).1, hzy]; exact lG (hu k) (ha k) hx
-    intro x hx; obtain ⟨N, hN⟩ := lW gq (lL x); exact bw N x hx hN
-  have qbG : ∀ x ∈ KB n, ∃ r : ℝ, 0 < r ∧
-      ({i : Idx | (Metric.ball x r ∩ (kleinAct (g i) '' HT V c s)).Nonempty}).Finite := by
-    intro x hx; rw [kE] at hx; let r : ℝ := (1 - ‖x‖) / 2
-    have hr : 0 < r := half_pos (sub_pos.mpr hx)
-    let R : ℝ := (1 + ‖x‖) / 2; have hR1 : R < 1 := by dsimp only [R]; linarith only [hx]
-    have tQ : 0 ≤ R := by dsimp only [R]; linarith only [n0n x]
-    have hR0 : 0 < 1 - R ^ 2 := sub_pos.mpr (pow_lt_one₀ tQ hR1 (by omega))
-    let B : ℝ := (√(1 - R ^ 2))⁻¹; obtain ⟨N, hN⟩ := lW gq B
-    have qbH : ∀ i : Idx, (Metric.ball x r ∩ (kleinAct (g i) '' HT V c s)).Nonempty →
-        i.1.length ≤ N + 1 := by
-      rintro i ⟨p, hpb, y, hyt, rfl⟩; rw [mem_ball, dno] at hpb
-      have hpR : ‖kleinAct (g i) y‖ < R := by
-        dsimp only [r, R] at hpb ⊢
-        linarith only [norm_sub_norm_le (kleinAct (g i) y) x, hpb]
-      have hgB : lL (kleinAct (g i) y) ≤ B := by
-        dsimp only [lL, B]; refine inv_anti₀ (sp0 hR0) (sqrt_le_sqrt ?_)
-        linarith only [pow_lt_pow_left₀ hpR (n0n (kleinAct (g i) y)) two_ne_zero]
-      have rL : (1 + eta) ^ (i.1.length - 1) < (1 + eta) ^ N :=
-        lt_of_le_of_lt (le_trans (qbC i.1 i.2 y hyt) hgB) hN
-      have xE : i.1.length - 1 < N := (pow_lt_pow_iff_right₀ (lt_add_of_pos_right 1 gq)).mp rL
-      omega
-    have qbI : ∀ L : ℕ, ({w : List (Fin m) | w.length ≤ L}).Finite := by
-      intro L
-      induction L with
-      | zero =>
-        refine (Set.finite_singleton ([] : List (Fin m))).subset fun w hw => ?_
-        change w.length ≤ 0 at hw; rw [Nat.le_zero, List.length_eq_zero_iff] at hw
-        exact Set.mem_singleton_iff.mpr hw
-      | succ L ih =>
-        let S : Set (List (Fin m)) := ({w : List (Fin m) | w.length ≤ L}) ∪
-          ⋃ k : Fin m, (List.cons k) '' {w : List (Fin m) | w.length ≤ L}
-        have hSf : S.Finite := ih.union (Set.finite_iUnion fun k => ih.image _)
-        refine hSf.subset fun w hw => ?_
-        cases w with
-        | nil => exact Or.inl (Nat.zero_le _)
-        | cons k rs =>
-          refine Or.inr (Set.mem_iUnion.mpr ⟨k, rs, ?_, rfl⟩)
-          change (k :: rs).length ≤ L + 1 at hw; change rs.length ≤ L
-          simp only [List.length_cons] at hw; omega
-    have qbJ : ({i : Idx | i.1.length ≤ N + 1}).Finite :=
-      (qbI (N + 1)).preimage Subtype.val_injective.injOn
-    exact ⟨r, hr, qbJ.subset fun i hi => qbH i hi⟩
-  have qbK : ∀ i j : Idx, i ≠ j → Disjoint (kleinAct (g i) '' TI V c s)
-        (kleinAct (g j) '' TI V c s) := by
-    have qbL : ∀ (w1 w2 : List (Fin m)), lP w1 → lP w2 → w1 ≠ w2 →
-        ∀ y1 ∈ TI V c s, ∀ y2 ∈ TI V c s,
-          kleinAct (lT a u w1) y1 ≠ kleinAct (lT a u w2) y2 := by
-      intro w1
-      induction w1 with
-      | nil =>
-        intro w2 _ hw2 xF y1 ve y2 vu xG
-        cases w2 with
-        | nil => exact xF rfl
-        | cons k rs =>
-          have heq' : y1 = kleinAct (lT a u (k :: rs)) y2 := (kT y1).symm.trans xG
-          have xm := fP rs k hw2 y2 vu; rw [← heq'] at xm; exact (((nk y1).mp ve).2 k).not_gt xm
-      | cons k1 r1 ih =>
-        intro w2 vv hw2 xF y1 ve y2 vu xG
-        cases w2 with
-        | nil =>
-          have heq' : kleinAct (lT a u (k1 :: r1)) y1 = y2 := xG.trans (kT y2)
-          have xm := fP r1 k1 vv y1 ve; rw [heq'] at xm; exact (((nk y2).mp vu).2 k1).not_gt xm
-        | cons k2 r2 =>
-          by_cases hk : k1 = k2
-          · subst hk
-            have gl : lP r1 := by
-              cases r1 with | nil => trivial | cons _ _ => exact vv.2
-            have yU : lP r2 := by
-              cases r2 with | nil => trivial | cons _ _ => exact hw2.2
-            have sX : r1 ≠ r2 := fun h => xF (by rw [h])
-            have ri : y1 ∈ KB n := ((nk y1).mp ve).1; have v6 : y2 ∈ KB n := ((nk y2).mp vu).1
-            have vQ : kleinAct (lT a u r1) y1 ∈ KB n := kR (lU hu ha r1) ri
-            have gx : kleinAct (lT a u r2) y2 ∈ KB n := kR (lU hu ha r2) v6
-            rw [lX hu ha k1 r1 ri, lX hu ha k1 r2 v6] at xG
-            have heq' := cga (kleinAct (lC (a k1) (u k1))) xG
-            rw [lG (hu k1) (ha k1) vQ, lG (hu k1) (ha k1) gx] at heq'
-            exact ih r2 gl yU sX y1 ve y2 vu heq'
-          · have gX := fP r1 k1 vv y1 ve
-            have nT := fP r2 k2 hw2 y2 vu; rw [← xG] at nT
-            have xa : kleinAct (lT a u (k1 :: r1)) y1 ∈ closedBall (0 : Euc n) 1 :=
-              ball_subset_closedBall (kR (lU hu ha (k1 :: r1)) ((nk y1).mp ve).1)
-            exact xX k1 k2 hk _ xa ⟨gX.le, nT.le⟩
-    intro i j hij; rw [Set.disjoint_left]; rintro _ ⟨y1, ve, rfl⟩ ⟨y2, vu, xG⟩
-    exact qbL i.1 j.1 i.2 j.2 (fun h => hij (Subtype.ext h)) y1 ve y2 vu xG.symm
-  have eN : ∀ (i : Idx) (u' : Euc n) (d' : ℝ), FQ V c u' d' → ∃ (j : Idx) (u'' : Euc n) (d'' : ℝ),
-        j ≠ i ∧ FQ V c u'' d'' ∧
-        kleinAct (g i) '' HF V c s u' d' = kleinAct (g j) '' HF V c s u'' d'' := by
-    intro i u' d' t5; obtain ⟨k, rfl, rfl⟩ := (nI u' d').mp t5
-    let j : Idx := ⟨lQ i.1 k, lR i.1 k i.2⟩
-    have rU : j ≠ i := fun h => lS i.1 k (cga Subtype.val h)
-    have hgj : g j = (g i).comp (lC (a k) (u k)) := lV hu ha i.1 k; refine ⟨j, u k, d k, rU, t5, ?_⟩
-    ext z; constructor
-    · rintro ⟨x, gf, rfl⟩
-      refine ⟨x, gf, ?_⟩
-      rw [hgj, kV (lE (hu k) (ha k)) gf.1.1, lH gf.2]
-    · rintro ⟨x, gf, rfl⟩
-      refine ⟨x, gf, ?_⟩
-      rw [hgj, kV (lE (hu k) (ha k)) gf.1.1, lH gf.2]
-  refine ⟨c, s, Idx, g, hc, hs, ?_, qbD, qbE, qbG, qbK, eN⟩
-  intro u' d' t5; obtain ⟨k, rfl, rfl⟩ := (nI u' d').mp t5; exact ⟨vi k, qby k⟩
-private lemma lZ {n : ℕ} {e1 e2 : Euc n} (h1 : ‖e1‖ = 1) (h2 : ‖e2‖ = 1)
-    (yg : inner ℝ e1 e2 = 0) (a b : ℝ) :
-    ‖a • e1 + b • e2‖ ^ 2 = a ^ 2 + b ^ 2 := by
-  rw [nra, nsm, nsm, h1, h2, mul_one, mul_one, rna, rna, sq_abs, sq_abs, isl, isr, ctv, yg]; ring
-private lemma m0 {x y : ℝ} (h : x ^ 2 ≤ y ^ 2) (hy : 0 ≤ y) : x ≤ y :=
-  (abs_le.mp ((sq_le_sq₀ (abs_nonneg x) hy).mp (by rwa [sq_abs]))).2
 private lemma m3 {x y : ℝ} (h : x ^ 2 < y ^ 2) (hy : 0 ≤ y) : x < y := by
   by_contra xe
   exact not_le.mpr h (pow_le_pow_left₀ hy (not_lt.mp xe) 2)
 private lemma m4 {n : ℕ} (u x : Euc n) :
     x ∈ (span ℝ ({u} : Set (Euc n)))ᗮ ↔ inner ℝ u x = 0 := by
   rw [mem_orthogonal_singleton_iff_inner_left, ric]
-private lemma m5 {n m : ℕ} (f : Euc n →ᵃⁱ[ℝ] Euc m) (x y : Euc n) :
-    f.linearIsometry (x - y) = f x - f y := by
-  have h := f.map_vadd y (x - y); simp only [vadd_eq_add, sub_add_cancel] at h
-  change f x = f.linearIsometry (x - y) + f y at h; exact eq_sub_of_add_eq h.symm
 private lemma m6 {n : ℕ} {u x y : Euc n} (h : inner ℝ u (x - y) = 0) :
     x -ᵥ y ∈ (↑(span ℝ ({u} : Set (Euc n)))ᗮ : Set (Euc n)) :=
   (m4 u (x - y)).mpr h
@@ -1394,7 +381,7 @@ private lemma m8 {n : ℕ} {u : Euc n} (hu : u ≠ 0) :
     finrank ℝ (↥(span ℝ ({u} : Set (Euc n)))ᗮ) = n - 1 := by
   have gD := fao (span ℝ ({u} : Set (Euc n))); rw [finrank_span_singleton hu, fef] at gD; omega
 private lemma m9 {n : ℕ} {F : Finset (Euc n)} {v0 : Euc n}
-    (xD : 0 < finrank ℝ (affineSpan ℝ (F : Set (Euc n))).direction) :
+    (xD : 0 < finrank ℝ (affineSpan ℝ (F : Set (Euc n))).direction := by omega) :
     ∃ v1 ∈ F, v1 ≠ v0 := by
   by_contra wa
   have rh : (affineSpan ℝ (F : Set (Euc n))).direction = ⊥ := by
@@ -1404,1594 +391,11 @@ private lemma m9 {n : ℕ} {F : Finset (Euc n)} {v0 : Euc n}
     simp [xt, pZ]
   rw [rh, finrank_bot] at xD; omega
 private lemma mA {n : ℕ} {F : Finset (Euc n)}
-    (xD : 0 < finrank ℝ (affineSpan ℝ (F : Set (Euc n))).direction) :
+    (xD : 0 < finrank ℝ (affineSpan ℝ (F : Set (Euc n))).direction := by omega) :
     F.Nonempty := by
   obtain ⟨v1, xs, _⟩ := m9 (v0 := 0) xD; exact ⟨v1, xs⟩
-private lemma mB {k : ℕ} {V : Finset (Euc (k + 2))} (hV : UP (k + 2) V) :
-    ∃ (c : Euc (k + 2)) (R : ℝ), 0 < R ∧ (∀ v ∈ V, dist v c = R) ∧
-      (V.card : ℝ) • c = ∑ v ∈ V, v := by
-  obtain ⟨xn, xL, aH, _, _⟩ := hV
-  have xg : (0 : ℝ) < (V.card : ℝ) := cast_pos.mpr (card_pos.mpr xn)
-  let c : Euc (k + 2) := ((V.card : ℝ))⁻¹ • ∑ v ∈ V, v
-  have pP : (V.card : ℝ) • c = ∑ v ∈ V, v := by rw [sms, mc0 xg.ne', one_smul]
-  have qbM : ∀ e : Euc (k + 2) ≃ᵃⁱ[ℝ] Euc (k + 2), (∀ x, x ∈ V ↔ e x ∈ V) → e c = c := by
-    intro e he
-    classical
-    have x6 : V.image e = V := by
-      ext y; simp only [mem_image]
-      exact ⟨fun ⟨x, hx, yR⟩ => yR ▸ (he x).mp hx,
-        fun hy => ⟨e.symm y, (he (e.symm y)).mpr (by rwa [e.apply_symm_apply]),
-      e.apply_symm_apply y⟩⟩
-    have xS : ∑ v ∈ V, e v = ∑ v ∈ V, v := by
-      have := sum_image (f := id) (s := V) (g := e) (fun x _ y _ yR => e.injective yR)
-      rw [x6] at this; simpa using this.symm
-    have qW : ∀ x : Euc (k + 2), e x = e 0 + e.linearIsometryEquiv x := fun x => by
-      have hmv := e.map_vadd 0 x; simpa [vadd_eq_add, add_comm] using hmv
-    have cm : ∑ v ∈ V, e v = (V.card : ℝ) • e 0 + e.linearIsometryEquiv (∑ v ∈ V, v) := by
-      calc ∑ v ∈ V, e v = ∑ v ∈ V, (e 0 + e.linearIsometryEquiv v) := sum_congr rfl fun v _ => qW v
-        _ = (∑ _v ∈ V, e 0) + ∑ v ∈ V, e.linearIsometryEquiv v := sum_add_distrib
-        _ = (V.card : ℝ) • e 0 + e.linearIsometryEquiv (∑ v ∈ V, v) := by
-            rw [sum_const, ← Nat.cast_smul_eq_nsmul ℝ, map_sum]
-    have hec : (V.card : ℝ) • e c = (V.card : ℝ) • c := by
-      have hsm : (V.card : ℝ) • e.linearIsometryEquiv c =
-          e.linearIsometryEquiv ((V.card : ℝ) • c) :=
-        (e.linearIsometryEquiv.map_smul (V.card : ℝ) c).symm
-      calc (V.card : ℝ) • e c = (V.card : ℝ) • e 0 + (V.card : ℝ) • e.linearIsometryEquiv c := by
-            rw [qW c, smul_add]
-        _ = (V.card : ℝ) • e 0 + e.linearIsometryEquiv (∑ v ∈ V, v) := by rw [hsm, pP]
-        _ = ∑ v ∈ V, v := by rw [← cm, xS]
-        _ = (V.card : ℝ) • c := pP.symm
-    exact (smul_right_injective (Euc (k + 2)) xg.ne') hec
-  obtain ⟨v0, xW⟩ := xn; let R : ℝ := dist v0 c; have xB : ∀ v ∈ V, dist v c = R := fun v hv => by
-    obtain ⟨e, heV, bp⟩ := aH v0 xW v hv
-    calc dist v c = dist (e v0) (e c) := by rw [bp, qbM e heV]
-      _ = dist v0 c := e.dist_map v0 c
-  have dk : 0 < R := by
-    have nX : 0 < finrank ℝ (affineSpan ℝ (V : Set (Euc (k + 2)))).direction := by rw [xL]; omega
-    obtain ⟨v1, xs, hv1c⟩ := m9 (F := V) (v0 := c) nX; rw [← xB v1 xs]; exact dist_pos.mpr hv1c
-  exact ⟨c, R, dk, xB, pP⟩
-private lemma mC {n : ℕ} {V : Finset (Euc n)} {c u : Euc n} {d : ℝ} (h : FQ V c u d) :
-    ∃ F : Finset (Euc n), PF V F ∧ ‖u‖ = 1 ∧ (∀ v ∈ V, inner ℝ u (v - c) ≤ d) ∧
-      (∀ v, v ∈ F ↔ v ∈ V ∧ inner ℝ u (v - c) = d) ∧
-      finrank ℝ (affineSpan ℝ (F : Set (Euc n))).direction + 1 = n := by
-  obtain ⟨F, hu, xJ, hF, xL⟩ := h
-  refine ⟨F, ⟨u, d + inner ℝ u c, hu, fun v hv => ?_, fun v => ?_, xL⟩, hu, xJ, hF, xL⟩
-  · have := xJ v hv; rw [sbr] at this; linarith
-  · rw [hF]; refine and_congr_right fun _ => ?_; rw [sbr]; constructor <;> (intro hh; linarith)
-private lemma mD {k : ℕ} {V : Finset (Euc (k + 2))}
-    {c : Euc (k + 2)} {R : ℝ}
-    (xn : V.Nonempty) (hR : 0 < R) (xB : ∀ v ∈ V, dist v c = R)
-    (xS : (V.card : ℝ) • c = ∑ v ∈ V, v)
-    (hnhemi : ¬ HP V)
-    {u : Euc (k + 2)} {d : ℝ} (hf : FQ V c u d) :
-    0 < d ∧ d < R := by
-  obtain ⟨F, g6, hu, xJ, hF, xL⟩ := mC hf; have x5 : F.Nonempty := mA (F := F) (by omega)
-  have bz : 0 ≤ d := by
-    have jH : ∑ v ∈ V, inner ℝ u (v - c) = 0 := by
-      simp_rw [sbr]
-      rw [sum_sub_distrib, ← inner_sum, ← xS, sum_const, nsmul_eq_mul, isr]; ring
-    have qc1 : ∑ v ∈ V, inner ℝ u (v - c) ≤ (V.card : ℝ) * d := by
-      calc ∑ v ∈ V, inner ℝ u (v - c) ≤ ∑ _v ∈ V, d := sum_le_sum fun v hv => xJ v hv
-        _ = (V.card : ℝ) * d := by rw [sum_const, nsmul_eq_mul]
-    by_contra h; linarith [mtl (not_le.mp h) (cast_pos.mpr (card_pos.mpr xn) : (0 : ℝ) < _)]
-  have b5 : d ≠ 0 := by
-    intro yz; subst yz; refine hnhemi ⟨c, ⟨R, hR, xB⟩, F, g6, ?_⟩
-    obtain ⟨v0, xW⟩ := x5; have qbN : inner ℝ u (v0 - c) = 0 := ((hF v0).mp xW).2
-    let W : Submodule ℝ (Euc (k + 2)) := (span ℝ ({u} : Set (Euc (k + 2))))ᗮ
-    have qbO : (affineSpan ℝ (F : Set (Euc (k + 2)))).direction ≤ W := by
-      rw [das, vectorSpan, span_le]; rintro _ ⟨x, hx, y, hy, rfl⟩; refine (m4 u (x -ᵥ y)).mpr ?_
-      rw [vsub_eq_sub, show x - y = (x - c) - (y - c) by abel, sbr,
-        ((hF x).mp hx).2, ((hF y).mp hy).2, sub_self]
-    have vt : u ≠ 0 := un0 hu; have d7 : finrank ℝ W = k + 1 := by
-      have gD := fao (span ℝ ({u} : Set (Euc (k + 2))))
-      have h1 : finrank ℝ (span ℝ ({u} : Set (Euc (k + 2)))) = 1 := finrank_span_singleton vt
-      have hE : finrank ℝ (Euc (k + 2)) = k + 2 := finrank_euclideanSpace_fin
-      change _ + finrank ℝ W = _ at gD; omega
-    have qbP : (affineSpan ℝ (F : Set (Euc (k + 2)))).direction = W :=
-      eq_of_le_of_finrank_eq qbO (by omega)
-    have hcv : c -ᵥ v0 ∈ (affineSpan ℝ (F : Set (Euc (k + 2)))).direction := by
-      rw [qbP, m4]; simp only [vsub_eq_sub]
-      have : inner ℝ u (c - v0) = -inner ℝ u (v0 - c) := by rw [← neg_sub, inner_neg_right]
-      rw [this, qbN, neg_zero]
-    simpa using AffineSubspace.vadd_mem_of_mem_direction hcv (sas (F : Set (Euc (k + 2))) xW)
-  have vb : 0 < d := lt_of_le_of_ne bz b5.symm; obtain ⟨v0, xW⟩ := x5
-  have ry : ∃ v1 ∈ F, v1 ≠ v0 := m9 (by omega); obtain ⟨v1, xs, eH⟩ := ry
-  have cX := ((hF v0).mp xW).2
-  have cW : ‖v0 - c‖ = R := by rw [← dno]; exact xB v0 ((hF v0).mp xW).1
-  have pn := ((hF v1).mp xs).2
-  have pl : ‖v1 - c‖ = R := by rw [← dno]; exact xB v1 ((hF v1).mp xs).1
-  have qaZ : ‖(v0 - c) - d • u‖ ^ 2 = R ^ 2 - d ^ 2 := by
-    rw [nrs, cW, nsm, hu, mul_one, rna, ap0 vb, ric, isl, ctv, cX]; ring
-  have qa0 : ‖(v1 - c) - d • u‖ ^ 2 = R ^ 2 - d ^ 2 := by
-    rw [nrs, pl, nsm, hu, mul_one, rna, ap0 vb, ric, isl, ctv, pn]; ring
-  have b6 : d < R := by
-    by_contra xe
-    have eA : d ≤ R := by have := ril u (v0 - c); rw [cX, hu, one_mul, cW] at this; exact this
-    have eS : d = R := le_antisymm eA (not_lt.mp xe); rw [eS, sub_self] at qaZ qa0
-    have h0z : v0 - c = R • u := sub_eq_zero.mp (norm_eq_zero.mp (sq_eq_zero_iff.mp qaZ))
-    have h1z : v1 - c = R • u := sub_eq_zero.mp (norm_eq_zero.mp (sq_eq_zero_iff.mp qa0))
-    exact eH (by
-      have : v1 - c = v0 - c := h1z.trans h0z.symm; exact sub_left_inj.mp this)
-  exact ⟨vb, b6⟩
-private lemma mE {k : ℕ} {V : Finset (Euc (k + 2))} {c : Euc (k + 2)}
-    (xD : ∀ u d, FQ V c u d → 0 < d) :
-    ({p : Euc (k + 2) × ℝ | FQ V c p.1 p.2}).Finite := by
-  classical
-  have nq : ∀ F : Finset (Euc (k + 2)), ∀ p1 p2 : Euc (k + 2) × ℝ,
-        (‖p1.1‖ = 1 ∧ 0 < p1.2 ∧ (∀ v, v ∈ F ↔ v ∈ V ∧ inner ℝ p1.1 (v - c) = p1.2) ∧
-          finrank ℝ (affineSpan ℝ (F : Set (Euc (k + 2)))).direction + 1 = k + 2) →
-        (‖p2.1‖ = 1 ∧ 0 < p2.2 ∧ (∀ v, v ∈ F ↔ v ∈ V ∧ inner ℝ p2.1 (v - c) = p2.2)) → p1 = p2 := by
-    rintro F ⟨u1, d1⟩ ⟨u2, d2⟩ ⟨gj, xc, hF1, xL⟩ ⟨xu, gM, hF2⟩
-    dsimp only at gj xc hF1 xu gM hF2; let D := (affineSpan ℝ (F : Set (Euc (k + 2)))).direction
-    have xI : ∀ u d, (∀ v, v ∈ F ↔ v ∈ V ∧ inner ℝ u (v - c) = d) → u ∈ Dᗮ := by
-      intro u d hF; rw [mem_orthogonal]; intro w hw
-      have xJ : D ≤ (span ℝ ({u} : Set (Euc (k + 2))))ᗮ := by
-        dsimp only [D]; rw [das, vectorSpan, span_le]; rintro _ ⟨x, hx, y, hy, rfl⟩
-        simp only [SetLike.mem_coe, m4]
-        have : x -ᵥ y = (x - c) - (y - c) := by rw [vsub_eq_sub, sub_sub_sub_cancel_right]
-        rw [this, sbr, ((hF x).mp hx).2, ((hF y).mp hy).2, sub_self]
-      rw [ric]; exact (m4 _ _).mp (xJ hw)
-    have qbQ : finrank ℝ Dᗮ = 1 := by
-      have gD := fao D; rw [fef] at gD; have hdD : finrank ℝ D + 1 = k + 2 := xL; omega
-    have qbR : (⟨u1, xI u1 d1 hF1⟩ : ↥Dᗮ) ≠ 0 := by
-      intro hz; rw [show u1 = 0 from cga Subtype.val hz, norm_zero] at gj; exact zero_ne_one gj
-    have xM : span ℝ ({(⟨u1, xI u1 d1 hF1⟩ : ↥Dᗮ)} : Set ↥Dᗮ) = ⊤ :=
-      eq_top_of_finrank_eq (by rw [finrank_span_singleton qbR, qbQ])
-    obtain ⟨t, ht⟩ := mem_span_singleton.mp (xM ▸ mem_top : (⟨u2, xI u2 d2 hF2⟩ : ↥Dᗮ) ∈ _)
-    have p5 : u2 = t • u1 := (cga Subtype.val ht).symm; have x8 : |t| = 1 := by
-      have := cga norm p5; rw [xu, nsm, gj, mul_one, rna] at this; exact this.symm
-    have x5 : F.Nonempty := mA (F := F) (by omega); obtain ⟨v0, xW⟩ := x5
-    have xs := ((hF1 v0).mp xW).2; have y7 := ((hF2 v0).mp xW).2; rw [p5, isl, ctv, xs] at y7
-    have vM : 0 < t := by
-      by_contra fe
-      linarith [mul_nonpos_of_nonpos_of_nonneg (not_lt.mp fe) xc.le]
-    have gH : t = 1 := by rwa [ap0 vM] at x8
-    rw [gH, one_mul] at y7; exact Prod.ext (by rw [p5, gH, one_smul]) y7
-  let S := {p : Euc (k + 2) × ℝ | FQ V c p.1 p.2}; have hsub : ∀ p ∈ S, ∃ F ∈ V.powerset,
-      ‖p.1‖ = 1 ∧ 0 < p.2 ∧ (∀ v, v ∈ F ↔ v ∈ V ∧ inner ℝ p.1 (v - c) = p.2) ∧
-      finrank ℝ (affineSpan ℝ (F : Set (Euc (k + 2)))).direction + 1 = k + 2 := by
-    rintro ⟨u, d⟩ hf; have hd := xD u d hf; obtain ⟨F, hu, _, hF, xL⟩ := hf
-    exact ⟨F, Finset.mem_powerset.mpr (fun v hv => ((hF v).mp hv).1), hu, hd, hF, xL⟩
-  let fib : Finset (Euc (k + 2)) → Set (Euc (k + 2) × ℝ) := fun F =>
-    {p | ‖p.1‖ = 1 ∧ 0 < p.2 ∧ (∀ v, v ∈ F ↔ v ∈ V ∧ inner ℝ p.1 (v - c) = p.2) ∧
-      finrank ℝ (affineSpan ℝ (F : Set (Euc (k + 2)))).direction + 1 = k + 2}
-  refine Set.Finite.subset (V.powerset.finite_toSet.biUnion (t := fib)
-    (fun F _ => ?_)) (fun p hp => ?_)
-  · by_cases nV : ∃ p : Euc (k + 2) × ℝ,
-        ‖p.1‖ = 1 ∧ 0 < p.2 ∧ (∀ v, v ∈ F ↔ v ∈ V ∧ inner ℝ p.1 (v - c) = p.2) ∧
-        finrank ℝ (affineSpan ℝ (F : Set (Euc (k + 2)))).direction + 1 = k + 2
-    · obtain ⟨p0, xK⟩ := nV
-      refine (Set.finite_singleton p0).subset fun p hp => ?_
-      exact Set.mem_singleton_iff.mpr (nq F p0 p xK ⟨hp.1, hp.2.1, hp.2.2.1⟩).symm
-    · convert Set.finite_empty
-      exact Set.eq_empty_iff_forall_notMem.mpr fun p hp => nV ⟨p, hp⟩
-  · obtain ⟨F, hFV, zK⟩ := hsub p hp
-    exact Set.mem_biUnion hFV zK
-private lemma mF {k : ℕ} {V : Finset (Euc (k + 2))}
-    {c : Euc (k + 2)} (xn : V.Nonempty)
-    (xL : finrank ℝ (affineSpan ℝ (V : Set (Euc (k + 2)))).direction = k + 2) :
-    ∃ u d, FQ V c u d := by
-  classical
-  have yQ : ∀ m : ℕ, m ≤ k + 1 → ∃ (u : Euc (k + 2)) (d : ℝ) (F : Finset (Euc (k + 2))),
-        ‖u‖ = 1 ∧ (∀ v ∈ V, inner ℝ u (v - c) ≤ d) ∧ (∀ v, v ∈ F ↔ v ∈ V ∧ inner ℝ u (v - c) = d) ∧
-        F.Nonempty ∧ m ≤ finrank ℝ (affineSpan ℝ (F : Set (Euc (k + 2)))).direction := by
-    intro m
-    induction m with
-    | zero =>
-      intro _; let u : Euc (k + 2) := single 0 1
-      have hu : ‖u‖ = 1 := by rw [PiLp.norm_single, norm_one]
-      obtain ⟨v0, xW, aY⟩ := V.exists_max_image (fun v => inner ℝ u (v - c)) xn
-      let d : ℝ := inner ℝ u (v0 - c)
-      let F : Finset (Euc (k + 2)) := V.filter (fun v => inner ℝ u (v - c) = d)
-      exact ⟨u, d, F, hu, fun v hv => aY v hv,
-        fun v => mem_filter, ⟨v0, fmr ⟨xW, rfl⟩⟩, zero_le _⟩
-    | succ m ih =>
-      intro gp; obtain ⟨u, d, F, hu, xJ, hF, x5, hFm⟩ := ih (by omega)
-      by_cases xe : m + 1 ≤ finrank ℝ (affineSpan ℝ (F : Set (Euc (k + 2)))).direction
-      · exact ⟨u, d, F, hu, xJ, hF, x5, xe⟩
-      · let D := (affineSpan ℝ (F : Set (Euc (k + 2)))).direction
-        have hDm : finrank ℝ D = m := le_antisymm (Nat.lt_succ_iff.mp (not_le.mp xe)) hFm
-        let U := D ⊔ span ℝ ({u} : Set (Euc (k + 2))); have cE : finrank ℝ U ≤ m + 1 := by
-          have tB := finrank_sup_add_finrank_inf_eq D (span ℝ ({u} : Set (Euc (k + 2))))
-          have vt : u ≠ 0 := un0 hu
-          have h1 := finrank_span_singleton (K := ℝ) vt; change finrank ℝ U + _ = _ at tB; omega
-        have qbS : 0 < finrank ℝ Uᗮ := by
-          have gD := fao U; have hE : finrank ℝ (Euc (k + 2)) = k + 2 := fef; omega
-        obtain ⟨w0, i4, iB⟩ : ∃ w0 ∈ Uᗮ, w0 ≠ 0 := by
-          by_contra wa
-          have rh : Uᗮ = ⊥ := (Submodule.eq_bot_iff _).mpr fun x hx =>
-            by_contra fun xF => wa ⟨x, hx, xF⟩
-          rw [rh, finrank_bot] at qbS; omega
-        let w : Euc (k + 2) := ‖w0‖⁻¹ • w0; have hw : ‖w‖ = 1 := by
-          rw [nsm, rna, abs_inv, abs_norm, ic0 (norm_ne_zero_iff.mpr iB)]
-        have hwU : w ∈ Uᗮ := Uᗮ.smul_mem _ i4
-        have vR : inner ℝ u w = 0 := (mem_orthogonal U w).mp hwU u
-            (mem_sup_right (mem_span_singleton_self u))
-        have hwD : ∀ z ∈ D, inner ℝ z w = 0 := fun z hz =>
-          (mem_orthogonal U w).mp hwU z (mem_sup_left hz)
-        obtain ⟨f0, hf0⟩ := x5
-        have fU : ∀ v ∈ F, inner ℝ w (v - c) = inner ℝ w (f0 - c) := fun v hv => by
-          have hsub : v -ᵥ f0 ∈ D := vmd (sas _ hv) (sas _ hf0); have h0 := hwD (v -ᵥ f0) hsub
-          rw [ric] at h0; have : v -ᵥ f0 = (v - c) - (f0 - c) := by rw [vsub_eq_sub]; abel
-          rw [this, sbr] at h0; linarith
-        have eP : ∃ v ∈ V, inner ℝ w (v - c) ≠ inner ℝ w (f0 - c) := by
-          by_contra wa
-          have qE : (affineSpan ℝ (V : Set (Euc (k + 2)))).direction ≤
-              (span ℝ ({w} : Set (Euc (k + 2))))ᗮ := by
-            rw [das, vectorSpan, span_le]; rintro _ ⟨x, hx, y, hy, rfl⟩
-            simp only [SetLike.mem_coe, m4]
-            have hx' : inner ℝ w (x - c) = inner ℝ w (f0 - c) := by_contra fun h => wa ⟨x, hx, h⟩
-            have hy' : inner ℝ w (y - c) = inner ℝ w (f0 - c) := by_contra fun h => wa ⟨y, hy, h⟩
-            have : x -ᵥ y = (x - c) - (y - c) := by rw [vsub_eq_sub]; abel
-            rw [this, sbr, hx', hy', sub_self]
-          have kr : w ≠ 0 := un0 hw; have gD := fao (span ℝ ({w} : Set (Euc (k + 2))))
-          have h1 : finrank ℝ (span ℝ ({w} : Set (Euc (k + 2)))) = 1 := finrank_span_singleton kr
-          have hE : finrank ℝ (Euc (k + 2)) = k + 2 := finrank_euclideanSpace_fin
-          have hle' := fmo qE; omega
-        obtain ⟨v1, xs, hv1ne⟩ := eP
-        let w' : Euc (k + 2) := if inner ℝ w (f0 - c) < inner ℝ w (v1 - c) then w else -w
-        have ph : ‖w'‖ = 1 := by dsimp only [w']; split_ifs <;> [exact hw; rw [norm_neg, hw]]
-        have hwu' : inner ℝ u w' = 0 := by
-          dsimp only [w']; split_ifs <;> [exact vR; rw [inner_neg_right, vR, neg_zero]]
-        have hwF' : ∀ v ∈ F, inner ℝ w' (v - c) = inner ℝ w' (f0 - c) := fun v hv => by
-          dsimp [w']; split_ifs <;> simp [fU v hv]
-        have qbT : inner ℝ w' (f0 - c) < inner ℝ w' (v1 - c) := by
-          dsimp [w']
-          split_ifs with xE
-          · exact xE
-          · simp only [inner_neg_left, neg_lt_neg_iff]
-            exact lt_of_le_of_ne (not_lt.mp xE) hv1ne
-        let Spos := V.filter (fun v => inner ℝ w' (f0 - c) < inner ℝ w' (v - c))
-        have dh : Spos.Nonempty := ⟨v1, fmr ⟨xs, qbT⟩⟩; let ratio : Euc (k + 2) → ℝ :=
-          fun v => (d - inner ℝ u (v - c)) / (inner ℝ w' (v - c) - inner ℝ w' (f0 - c))
-        obtain ⟨v2, y7, aB⟩ := Spos.exists_min_image ratio dh; have jZ : v2 ∈ V := (fmp y7).1
-        have kq : inner ℝ w' (f0 - c) < inner ℝ w' (v2 - c) := (fmp y7).2
-        have cV : v2 ∉ F := fun h => (ne_of_gt kq) (hwF' v2 h)
-        let t : ℝ := ratio v2; have qa1 : 0 < t := by
-          refine dvp ?_ (sub_pos.mpr kq)
-          have bQ : inner ℝ u (v2 - c) ≠ d := fun xG => cV ((hF v2).mpr ⟨jZ, xG⟩)
-          exact sub_pos.mpr (lt_of_le_of_ne (xJ v2 jZ) bQ)
-        let u0 : Euc (k + 2) := u + t • w'; have tm : 0 < ‖u0‖ := by
-          have xd : ‖u0‖ ^ 2 = 1 + t ^ 2 := by
-            rw [nra, hu, nsm, ph, mul_one, rna, ap0 qa1, isr, hwu']; ring
-          by_contra h; rw [← eq_of_le_of_not_lt (n0n u0) h] at xd; linarith only [xd, s0n t]
-        let u' : Euc (k + 2) := ‖u0‖⁻¹ • u0; have hu' : ‖u'‖ = 1 := by
-          rw [nsm, rna, abs_inv, abs_norm, ic0 tm.ne']
-        let d0 : ℝ := d + t * inner ℝ w' (f0 - c); let d' : ℝ := ‖u0‖⁻¹ * d0
-        have gt : ∀ v ∈ V, inner ℝ u0 (v - c) ≤ d0 := by
-          intro v hv
-          have qB : inner ℝ u0 (v - c) = inner ℝ u (v - c) + t * inner ℝ w' (v - c) := by
-            simp [u0, inner_add_left, inner_smul_left]
-          rw [qB]; by_cases xm : inner ℝ w' (f0 - c) < inner ℝ w' (v - c)
-          · have hr : t ≤ ratio v := aB v (fmr ⟨hv, xm⟩)
-            dsimp only [ratio] at hr; rw [le_div_iff₀ (sub_pos.mpr xm)] at hr
-            dsimp only [d0]; linarith only [hr]
-          · have bd : inner ℝ w' (v - c) ≤ inner ℝ w' (f0 - c) := not_lt.mp xm
-            dsimp only [d0]; linarith only [xJ v hv, mll bd qa1.le]
-        have hle' : ∀ v ∈ V, inner ℝ u' (v - c) ≤ d' := fun v hv => by
-          simp only [u', d', isl, ctv]; exact mll (gt v hv) (ivn tm.le)
-        let F' := V.filter (fun v => inner ℝ u' (v - c) = d')
-        have qa2 : F ⊆ F' := fun v hv => by
-          refine fmr ⟨((hF v).mp hv).1, ?_⟩
-          simp only [u', d', u0, d0, isl, ial, ctv, ((hF v).mp hv).2, hwF' v hv]
-        have qa3 : v2 ∈ F' := by
-          refine fmr ⟨jZ, ?_⟩
-          have eU : inner ℝ u (v2 - c) + t * inner ℝ w' (v2 - c) = d0 := by
-            dsimp only [d0, t, ratio]; have xF := (sub_pos.mpr kq).ne'; refine mrc xF ?_
-            rw [add_mul, add_mul, mul_right_comm (_ / _), dc0 _ xF,
-              mul_right_comm (_ / _), dc0 _ xF]; ring
-          simp only [u', d', u0, isl, ial, ctv, eU]
-        have qbU : v2 -ᵥ f0 ∉ D := by
-          intro xY; have h0 := hwD (v2 -ᵥ f0) xY
-          rw [ric] at h0; have co : v2 -ᵥ f0 = (v2 - c) - (f0 - c) := by rw [vsub_eq_sub]; abel
-          rw [co, sbr] at h0; have h0' : inner ℝ w' (v2 - c) = inner ℝ w' (f0 - c) := by
-            dsimp [w']; split_ifs <;> simp [sub_eq_zero.mp h0]
-          linarith
-        have dt : D < (affineSpan ℝ (F' : Set (Euc (k + 2)))).direction := lt_of_le_of_ne
-            (direction_le (affineSpan_mono ℝ (coe_subset.mpr qa2)))
-            (fun xG => qbU (xG ▸ vmd (sas _ qa3) (sas _ (qa2 hf0))))
-        exact ⟨u', d', F', hu', hle', fun v => mem_filter, ⟨v2, qa3⟩,
-          Nat.succ_le_of_lt (hDm ▸ Submodule.finrank_lt_finrank_of_lt dt)⟩
-  obtain ⟨u, d, F, hu, xJ, hF, _, iM⟩ := yQ (k + 1) le_rfl; refine ⟨u, d, F, hu, xJ, hF, ?_⟩
-  have qc2 : finrank ℝ (affineSpan ℝ (F : Set (Euc (k + 2)))).direction ≤ k + 1 := by
-    have hsub : (affineSpan ℝ (F : Set (Euc (k + 2)))).direction ≤
-        (span ℝ ({u} : Set (Euc (k + 2))))ᗮ := by
-      rw [das, vectorSpan, span_le]; rintro _ ⟨x, hx, y, hy, rfl⟩; simp only [SetLike.mem_coe, m4]
-      have : x -ᵥ y = (x - c) - (y - c) := by rw [vsub_eq_sub, sub_sub_sub_cancel_right]
-      rw [this, sbr, ((hF x).mp hx).2, ((hF y).mp hy).2, sub_self]
-    have vt : u ≠ 0 := un0 hu; have gD := fao (span ℝ ({u} : Set (Euc (k + 2))))
-    have h1 : finrank ℝ (span ℝ ({u} : Set (Euc (k + 2)))) = 1 := finrank_span_singleton vt
-    rw [h1, fef] at gD; have yc := fmo hsub; omega
-  linarith [iM]
-private noncomputable def mG (u : Euc 2) : Euc 2 := toLp 2 ![-(u.ofLp 1), u.ofLp 0]
 private lemma mH (x y : Euc 2) : inner ℝ x y = x.ofLp 0 * y.ofLp 0 + x.ofLp 1 * y.ofLp 1 := by
   rw [PiLp.inner_apply, fu2]; simp only [RCLike.inner_apply, ctv]; ring
-private lemma mI (u : Euc 2) : inner ℝ u (mG u) = 0 ∧ ‖mG u‖ = ‖u‖ ∧
-    ∀ x : Euc 2, ‖u‖ = 1 → x = inner ℝ u x • u + inner ℝ (mG u) x • mG u := by
-  have xI : inner ℝ u (mG u) = 0 := by rw [mH]; dsimp [mG]; ring
-  have jM : ‖mG u‖ = ‖u‖ := by
-    refine (sq_eq_sq₀ (n0n _) (n0n _)).mp ?_
-    rw [← ris, ← ris, mH, mH]; dsimp [mG]; ring
-  refine ⟨xI, jM, fun x hu => ?_⟩
-  have xu : u.ofLp 0 ^ 2 + u.ofLp 1 ^ 2 = 1 := by
-    have h1 : inner ℝ u u = 1 := by rw [ris, hu, one_pow]
-    rw [mH] at h1; linear_combination h1
-  set c1 := inner ℝ u x; set c2 := inner ℝ (mG u) x
-  have yf : c1 = u.ofLp 0 * x.ofLp 0 + u.ofLp 1 * x.ofLp 1 := mH u x
-  have v5 : c2 = -(u.ofLp 1) * x.ofLp 0 + u.ofLp 0 * x.ofLp 1 := mH (mG u) x; refine f2e ?_ ?_
-  · change x.ofLp 0 = c1 * u.ofLp 0 + c2 * -(u.ofLp 1)
-    rw [yf, v5]; linear_combination -x.ofLp 0 * xu
-  · change x.ofLp 1 = c1 * u.ofLp 1 + c2 * u.ofLp 0
-    rw [yf, v5]; linear_combination -x.ofLp 1 * xu
-private lemma mJ {V : Finset (Euc 2)} {c : Euc 2} {R a : ℝ}
-    (_hR : 0 < R) (_ha : 0 < a) (xB : ∀ v ∈ V, dist v c = R)
-    (xN : ∀ F : Finset (Euc 2), PF V F → ∀ x ∈ F, ∀ y ∈ F, x ≠ y → dist x y = a)
-    {u : Euc 2} {d : ℝ} (hf : FQ V c u d) (yz : 0 < d) (ek : d < R) :
-    d ^ 2 = R ^ 2 - a ^ 2 / 4 ∧ c + d • u + (a / 2) • mG u ∈ V ∧ c + d • u - (a / 2) • mG u ∈ V ∧
-    (∀ v ∈ V, inner ℝ u (v - c) = d ↔
-      v = c + d • u + (a / 2) • mG u ∨ v = c + d • u - (a / 2) • mG u) := by
-  obtain ⟨F, g6, hu, _, hF, xL⟩ := mC hf; obtain ⟨xI, gn, yh⟩ := mI u
-  have nm := gn.trans hu; have h0 := sub_pos.mpr ((sq_lt_sq₀ yz.le (by linarith)).mpr ek)
-  let r := √(R ^ 2 - d ^ 2); have hr : 0 < r := sp0 h0; have yJ : r ^ 2 = _ := sqs h0.le
-  have sl : ∀ v ∈ V, inner ℝ u (v - c) = d →
-      v = c + d • u + r • mG u ∨ v = c + d • u - r • mG u := by
-    intro v hv hvi; have nw := yh (v - c) hu; rw [hvi] at nw; set t := inner ℝ (mG u) (v - c)
-    have jM : R ^ 2 = d ^ 2 + t ^ 2 := by
-      have hn : ‖v - c‖ = R := by rw [← dno]; exact xB v hv
-      have h2 := cga (fun z : Euc 2 => ‖z‖ ^ 2) nw
-      change ‖v - c‖ ^ 2 = ‖d • u + t • mG u‖ ^ 2 at h2
-      rw [hn, nra, nsm, nsm, hu, nm, mul_one, mul_one, rna, rna, sq_abs, sq_abs, isl, isr, xI] at h2
-      linarith
-    have p6 : t ^ 2 = r ^ 2 := by linarith
-    rcases sq_eq_sq_iff_eq_or_eq_neg.mp p6 with gz | gz
-    · left; have : v = c + (v - c) := by abel
-      rw [this, nw, gz, add_assoc]
-    · right; have : v = c + (v - c) := by abel
-      rw [this, nw, gz, neg_smul, sub_eq_add_neg, add_assoc]
-  have x5 : F.Nonempty := mA (F := F) (by omega); obtain ⟨v1, xs⟩ := x5
-  have ry : ∃ v2 ∈ F, v2 ≠ v1 := m9 (by omega); obtain ⟨v2, y7, o8⟩ := ry
-  let gS := c + d • u + r • mG u; let yi := c + d • u - r • mG u
-  have qa4 : dist gS yi = 2 * r := by
-    have hsub : gS - yi = (2 * r) • mG u := by
-      refine elc fun _ => by dsimp [gS, yi]; ring
-    rw [dno, hsub, nsm, nm, mul_one, rna, ap0 (by linarith)]
-  have h1 := sl v1 ((hF v1).mp xs).1 ((hF v1).mp xs).2
-  have h2 := sl v2 ((hF v2).mp y7).1 ((hF v2).mp y7).2; have kc : gS ∈ F ∧ yi ∈ F ∧ 2 * r = a := by
-    rcases h1 with rfl | rfl <;> rcases h2 with rfl | rfl
-    · exact absurd rfl o8
-    · exact ⟨xs, y7, qa4.symm.trans (xN F g6 _ xs _ y7 o8.symm)⟩
-    · exact ⟨y7, xs, qa4.symm.trans (xN F g6 _ y7 _ xs o8)⟩
-    · exact absurd rfl o8
-  have te : r = a / 2 := by linarith [kc.2.2]
-  have bL : c + d • u + (a / 2) • mG u ∈ V := by rw [← te]; exact ((hF gS).mp kc.1).1
-  have su : c + d • u - (a / 2) • mG u ∈ V := by rw [← te]; exact ((hF yi).mp kc.2.1).1
-  refine ⟨by rw [te] at yJ; linarith, bL, su, fun v hv => ⟨te ▸ sl v hv, ?_⟩⟩
-  rintro (rfl | rfl)
-  · have : c + d • u + (a / 2) • mG u - c = d • u + (a / 2) • mG u := by abel
-    rw [this, iar, isr, isr, ris, hu, xI]; ring
-  · have : c + d • u - (a / 2) • mG u - c = d • u - (a / 2) • mG u := by abel
-    rw [this, sbr, isr, isr, ris, hu, xI]; ring
-private lemma mK {V : Finset (Euc 2)} {c : Euc 2} {R a : ℝ}
-    (hR : 0 < R) (ha : 0 < a) (xB : ∀ v ∈ V, dist v c = R)
-    (xN : ∀ F : Finset (Euc 2), PF V F → ∀ x ∈ F, ∀ y ∈ F, x ≠ y → dist x y = a)
-    (xD : ∀ u d, FQ V c u d → 0 < d ∧ d < R)
-    {u1 u2 : Euc 2} {d1 d2 : ℝ}
-    (xp : FQ V c u1 d1) (xx : FQ V c u2 d2)
-    (xF : (u1, d1) ≠ (u2, d2)) {x : Euc 2}
-    (x7 : d1 ≤ inner ℝ u1 x) (gy : d2 ≤ inner ℝ u2 x) :
-    R ^ 2 ≤ ‖x‖ ^ 2 := by
-  have xc := xD u1 d1 xp; have gM := xD u2 d2 xx
-  have qeq : ∀ (ua ub : Euc 2) (da db : ℝ), FQ V c ua da → FQ V c ub db → (ua, da) ≠ (ub, db) →
-      ∀ z : Euc 2, inner ℝ ua z = da → db ≤ inner ℝ ub z → R ^ 2 ≤ ‖z‖ ^ 2 := by
-    intro ua ub da db ye hfb hne' z hza yv; have vn := xD ua da ye
-    have t6 := xD ub db hfb; obtain ⟨hda_sq, bL, su, _⟩ := mJ hR ha xB xN ye vn.1 vn.2
-    obtain ⟨hdb_sq, _, _, _⟩ := mJ hR ha xB xN hfb t6.1 t6.2
-    have qa5 : da = db := (sq_eq_sq₀ vn.1.le t6.1.le).mp (by linarith)
-    have pO : ua ≠ ub := fun h => hne' (Prod.ext h qa5)
-    obtain ⟨_, hua, _, _, _⟩ := ye; obtain ⟨_, nM, e9, _, _⟩ := hfb
-    obtain ⟨xI, gn, yh⟩ := mI ua; have nm : ‖mG ua‖ = 1 := gn.trans hua
-    have yx : z = da • ua + inner ℝ (mG ua) z • mG ua := by have := yh z hua; rwa [hza] at this
-    set t := inner ℝ (mG ua) z; have hz_sq : ‖z‖ ^ 2 = da ^ 2 + t ^ 2 := by
-      conv_lhs => rw [yx]
-      rw [nra, nsm, nsm, hua, nm, mul_one, mul_one, rna, rna, sq_abs, sq_abs, isl, isr, xI]; ring
-    have t7 : inner ℝ ub (da • ua + (a / 2) • mG ua) ≤ db := by
-      have := e9 _ bL
-      have he : c + da • ua + (a / 2) • mG ua - c = da • ua + (a / 2) • mG ua := by abel
-      rwa [he] at this
-    have hbm : inner ℝ ub (da • ua - (a / 2) • mG ua) ≤ db := by
-      have := e9 _ su
-      have he : c + da • ua - (a / 2) • mG ua - c = da • ua - (a / 2) • mG ua := by abel
-      rwa [he] at this
-    by_contra xE
-    have x8 : |t| < a / 2 := by
-      have : t ^ 2 < (a / 2) ^ 2 := by linarith
-      exact (sq_lt_sq.mp this).trans_eq (ap0 (half_pos ha))
-    have p7 := (abs_lt.mp x8).1; have gz := (abs_lt.mp x8).2
-    let xU : ℝ := (a / 2 + t) / a; have nF : 0 < xU := dvp (by linarith only [p7]) ha
-    have td : 0 < 1 - xU := by
-      have : 1 - xU = (a / 2 - t) / a := by dsimp only [xU]; rw [one_sub_div ha.ne']; congr 1; ring
-      rw [this]; exact dvp (sub_pos.mpr gz) ha
-    have cA : z = xU • (da • ua + (a / 2) • mG ua) + (1 - xU) • (da • ua - (a / 2) • mG ua) := by
-      conv_lhs => rw [yx]
-      have h1 : xU + (1 - xU) = 1 := by ring
-      have h2 : xU * (a / 2) - (1 - xU) * (a / 2) = t := by
-        dsimp only [xU]; rw [one_sub_div ha.ne']; refine mrc ha.ne' ?_
-        rw [sub_mul, mul_right_comm, dc0 _ ha.ne', mul_right_comm, dc0 _ ha.ne']; ring
-      have ej : da • ua = (xU * da) • ua + ((1 - xU) * da) • ua := by rw [← add_smul]; congr 1; ring
-      have gH : t • mG ua = (xU * (a / 2)) • mG ua - ((1 - xU) * (a / 2)) • mG ua := by
-        rw [← sub_smul, h2]
-      rw [ej, gH]; refine elc fun _ => by dsimp; ring
-    have hubz : inner ℝ ub z = xU * inner ℝ ub (da • ua + (a / 2) • mG ua) +
-        (1 - xU) * inner ℝ ub (da • ua - (a / 2) • mG ua) := by
-      conv_lhs => rw [cA]
-      rw [iar, isr, isr]
-    set vp := inner ℝ ub (da • ua + (a / 2) • mG ua)
-    set vm := inner ℝ ub (da • ua - (a / 2) • mG ua); have bq : vp = db := by
-      by_contra iW
-      have bZ : vp < db := lt_of_le_of_ne t7 iW
-      have : xU * vp + (1 - xU) * vm < xU * db + (1 - xU) * db :=
-        add_lt_add_of_lt_of_le (mtl bZ nF) (mll hbm td.le)
-      linarith
-    have br : vm = db := by
-      by_contra iL
-      have ba : vm < db := lt_of_le_of_ne hbm iL
-      have : xU * vp + (1 - xU) * vm < xU * db + (1 - xU) * db :=
-        add_lt_add_of_le_of_lt (mll t7 nF.le) (mtl ba td)
-      linarith
-    dsimp only [vp, vm] at bq br; rw [iar, isr, isr] at bq; rw [sbr, isr, isr] at br
-    have qbV : inner ℝ ub (mG ua) = 0 := by rw [← mul_eq_zero_iff_left ha.ne']; linarith
-    have qbW : inner ℝ ub ua = 1 := by
-      have : da * inner ℝ ub ua = db := by linarith
-      rw [← qa5] at this; exact mlc vn.1.ne' (this.trans (mul_one da).symm)
-    have vd : ub = ua := by
-      have h1 := yh ub hua; have hia : inner ℝ ua ub = 1 := by rw [ric]; exact qbW
-      have fq : inner ℝ (mG ua) ub = 0 := by rw [ric]; exact qbV
-      rw [hia, fq, one_smul, zero_smul, add_zero] at h1; exact h1
-    exact pO vd.symm
-  have yA : 0 < inner ℝ u1 x := lt_of_lt_of_le xc.1 x7
-  have yr : 0 < inner ℝ u2 x := lt_of_lt_of_le gM.1 gy
-  let xU : ℝ := max (d1 / inner ℝ u1 x) (d2 / inner ℝ u2 x)
-  have nF : 0 < xU := lt_of_lt_of_le (dvp xc.1 yA) (le_max_left _ _)
-  have td : xU ≤ 1 := max_le ((div_le_one yA).mpr x7) ((div_le_one yr).mpr gy)
-  let z : Euc 2 := xU • x; have vP : ‖z‖ ^ 2 ≤ ‖x‖ ^ 2 := by
-    rw [nsm, rna, ap0 nF, mul_pow]; exact mul_le_of_le_one_left (s0n ‖x‖) (pow_le_one₀ nF.le td)
-  rcases le_total (d2 / inner ℝ u2 x) (d1 / inner ℝ u1 x) with yg | nb
-  · have ks : xU = d1 / inner ℝ u1 x := max_eq_left yg
-    have vQ : inner ℝ u1 z = d1 := by simp only [z, isr, ks, dc0 _ yA.ne']
-    have gx : d2 ≤ inner ℝ u2 z := by
-      simp only [z, isr]; exact (div_le_iff₀ yr).mp (le_max_right _ _)
-    exact le_trans (qeq u1 u2 d1 d2 xp xx xF z vQ gx) vP
-  · have ks : xU = d2 / inner ℝ u2 x := max_eq_right nb
-    have gx : inner ℝ u2 z = d2 := by simp only [z, isr, ks, dc0 _ yr.ne']
-    have vQ : d1 ≤ inner ℝ u1 z := by
-      simp only [z, isr]; exact (div_le_iff₀ yA).mp (le_max_left _ _)
-    exact le_trans (qeq u2 u1 d2 d1 xx xp xF.symm z gx vQ) vP
-
-/-- Universal two-dimensional positive theorem: every non-hemi convex uniform `2`-polytope (every
-convex regular polygon) tiles the hyperbolic plane `H^2` on its own. -/
-theorem uniform_polygon_tiles_hyperbolic_plane
-    (V : Finset (EuclideanSpace ℝ (Fin 2)))
-    (hV : IsUniformPolytope 2 V) (hnhemi : ¬ IsHemipolytope V) :
-    TilesHyperbolicSpace 2 V := by
-  obtain ⟨c, R, hR, sF, wu⟩ := mB hV; obtain ⟨hVne, hdim, _, _, jy⟩ := hV
-  obtain ⟨a, ha, a6⟩ := jy rfl
-  have wb : ∀ u d, FQ V c u d → 0 < d ∧ d < R :=
-    fun u d hf => mD hVne hR sF wu hnhemi hf
-  have wg := mE (V := V) (c := c) (fun u d hf => (wb u d hf).1); let v8 := wg.toFinset
-  obtain ⟨u0, d0, hf0⟩ := mF (c := c) hVne hdim
-  have r7 : v8.Nonempty := ⟨(u0, d0), wg.mem_toFinset.mpr hf0⟩
-  have hm : 0 < v8.card := card_pos.mpr r7; let e : Fin v8.card ≃ ↥v8 := v8.equivFin.symm
-  let u : Fin v8.card → Euc 2 := fun k => (e k).1.1
-  let d : Fin v8.card → ℝ := fun k => (e k).1.2
-  have we : ∀ k, FQ V c (u k) (d k) := fun k => wg.mem_toFinset.mp (e k).2
-  have qad : ∀ u' d', FQ V c u' d' ↔ ∃ k, u' = u k ∧ d' = d k := by
-    intro u' d'; constructor
-    · intro hf
-      let p : ↥v8 := ⟨(u', d'), wg.mem_toFinset.mpr hf⟩
-      refine ⟨e.symm p, ?_, ?_⟩ <;> simp [u, d, p]
-    · rintro ⟨k, rfl, rfl⟩; exact we k
-  have jf : ∀ k, d k ^ 2 = R ^ 2 - a ^ 2 / 4 := fun k => (mJ hR ha sF a6 (we k)
-      (wb _ _ (we k)).1 (wb _ _ (we k)).2).1
-  have mn : 0 < R ^ 2 - a ^ 2 / 4 := by rw [← jf ⟨0, hm⟩]; exact sqp (wb _ _ (we ⟨0, hm⟩)).1
-  have qbX : (R ^ 2)⁻¹ < (R ^ 2 - a ^ 2 / 4)⁻¹ := inv_strictAnti₀ mn (by linarith only [sqp ha])
-  let s2 : ℝ := ((R ^ 2)⁻¹ + (R ^ 2 - a ^ 2 / 4)⁻¹) / 2
-  have jw : 0 < s2 := half_pos (add_pos (ivp (sqp hR)) (ivp mn))
-  let s : ℝ := √s2; have hs : 0 < s := sp0 jw
-  have q9 : s ^ 2 = s2 := sqs jw.le
-  have hsd : ∀ k, s * d k < 1 := fun k => by
-    have h1 : (s * d k) ^ 2 < 1 := by
-      rw [mul_pow, q9, jf k]
-      calc s2 * (R ^ 2 - a ^ 2 / 4)
-          < (R ^ 2 - a ^ 2 / 4)⁻¹ * (R ^ 2 - a ^ 2 / 4) := mtr (by dsimp [s2]; linarith) mn
-        _ = 1 := ic0 mn.ne'
-    exact (sq_lt_one_iff₀ (mul_nonneg hs.le (wb _ _ (we k)).1.le)).mp ‹_›
-  have hsR : 1 < s ^ 2 * R ^ 2 := by
-    rw [q9]
-    calc 1 = (R ^ 2)⁻¹ * R ^ 2 := (ic0 (sqp hR).ne').symm
-      _ < s2 * R ^ 2 := mtr (by dsimp [s2]; linarith) (sqp hR)
-  refine lY ⟨R, hR, sF⟩ hs hm u d qad
-    (fun k => by obtain ⟨_, hu', _, _, _⟩ := we k; exact hu')
-    (fun k => (wb _ _ (we k)).1) hsd ?_
-  intro k l zu y hyb ⟨hyk, hyl⟩
-  have wl : (u k, d k) ≠ (u l, d l) := fun wf => zu (e.injective (Subtype.ext wf))
-  let x : Euc 2 := s⁻¹ • y
-  have hxk : d k ≤ inner ℝ (u k) x := by rw [isr]; exact (le_inv_mul_iff₀ hs).mpr hyk
-  have hxl : d l ≤ inner ℝ (u l) x := by rw [isr]; exact (le_inv_mul_iff₀ hs).mpr hyl
-  have jd := mK hR ha sF a6 wb (we k) (we l) wl hxk hxl
-  have hyn : ‖y‖ ≤ 1 := by simpa [mem_closedBall, dist_zero_right] using hyb
-  have hxn : s ^ 2 * ‖x‖ ^ 2 ≤ 1 := by
-    have : s • x = y := by rw [sms, mc0 hs.ne', one_smul]
-    have h1 : ‖s • x‖ ^ 2 ≤ 1 := this.symm ▸ pow_le_one₀ (n0n y) hyn
-    rw [nsm, rna, ap0 hs, mul_pow] at h1; exact h1
-  linarith [mll jd (s0n s)]
-private lemma mL {R xq yq xw yw eps : ℝ} (hR : 0 < R)
-    (hq : xq ^ 2 + yq ^ 2 = R ^ 2) (hw : xw ^ 2 + yw ^ 2 = R ^ 2)
-    (hyw : yw ≠ 0) (qbY : xq < xw) (gm : 0 < eps * yq) (cj : 0 < eps * yw) :
-    (R - xw) * (eps * yq) < (R - xq) * (eps * yw) := by
-  have qc3 : 0 < yw ^ 2 := sq_pos_of_ne_zero hyw; have qbZ : xw < R := m3 (by linarith) hR.le
-  have pW : yw ^ 2 = (R - xw) * (R + xw) := by linear_combination hw
-  have pX : yq ^ 2 = (R - xq) * (R + xq) := by linear_combination hq
-  have tZ : 0 < eps ^ 2 := sq_pos_of_ne_zero (fun hz => by rw [hz, zero_mul] at gm; exact gm.false)
-  have qa6 : 0 < R - xq := by linarith
-  have qb0 : 0 < R - xw := sub_pos.mpr qbZ
-  have qa7 : ((R - xw) * (eps * yq)) ^ 2 < ((R - xq) * (eps * yw)) ^ 2 := by
-    have eF : ((R - xq) * (eps * yw)) ^ 2 - ((R - xw) * (eps * yq)) ^ 2 =
-        2 * R * eps ^ 2 * (R - xw) * (R - xq) * (xw - xq) := by
-      calc ((R - xq) * (eps * yw)) ^ 2 - ((R - xw) * (eps * yq)) ^ 2
-          = (R - xq) ^ 2 * eps ^ 2 * yw ^ 2 - (R - xw) ^ 2 * eps ^ 2 * yq ^ 2 := by ring
-        _ = (R - xq) ^ 2 * eps ^ 2 * ((R - xw) * (R + xw)) -
-              (R - xw) ^ 2 * eps ^ 2 * ((R - xq) * (R + xq)) := by rw [pW, pX]
-        _ = 2 * R * eps ^ 2 * (R - xw) * (R - xq) * (xw - xq) := by ring
-    have xD : 0 < 2 * R * eps ^ 2 * (R - xw) * (R - xq) * (xw - xq) :=
-      mul_pos (mul_pos (mul_pos (mul_pos (mul_pos two_pos hR) tZ) qb0) qa6) (sub_pos.mpr qbY)
-    linarith
-  exact m3 qa7 (mul_pos qa6 cj).le
-private lemma mM {V : Finset (Euc 2)} {c v w q u : Euc 2}
-    {R a h eps : ℝ} (hR : 0 < R) (xB : ∀ z ∈ V, dist z c = R)
-    (hv : v ∈ V) (hw : w ∈ V) (gU : q ∈ V) (eb : dist v q = a)
-    (hdw : dist v w < a) (fs : FQ V c u h) (qc4 : 0 < h)
-    (yF : inner ℝ u (v - c) = h) (yZ : inner ℝ u (q - c) = h)
-    (fO : inner ℝ (mG (R⁻¹ • (v - c))) (w - c) ≠ 0)
-    (gm : 0 < eps * inner ℝ (mG (R⁻¹ • (v - c))) (q - c))
-    (cj : 0 < eps * inner ℝ (mG (R⁻¹ • (v - c))) (w - c)) : False := by
-  let xO : Euc 2 := R⁻¹ • (v - c); have gG : ‖v - c‖ = R := by rw [← dno]; exact xB v hv
-  have ny : ‖w - c‖ = R := by rw [← dno]; exact xB w hw
-  have hqn : ‖q - c‖ = R := by rw [← dno]; exact xB q gU
-  have y6 : ‖xO‖ = 1 := by rw [nsm, gG, rna, abs_inv, ap0 hR, ic0 hR.ne']
-  obtain ⟨xI, gn, yh⟩ := mI xO; have nm : ‖mG xO‖ = 1 := gn.trans y6
-  have pk : v - c = R • xO := by dsimp [xO]; rw [sms, mc0 hR.ne', one_smul]
-  have tk : ∀ z ∈ V, dist v z ^ 2 = 2 * R * (R - inner ℝ xO (z - c)) := fun z hz => by
-    have vP : ‖z - c‖ = R := by rw [← dno]; exact xB z hz
-    rw [dno, show v - z = (v - c) - (z - c) by abel, nrs, gG, vP, pk, isl, ctv]; ring
-  have qc5 : R - a ^ 2 / (2 * R) < inner ℝ xO (w - c) := by
-    have h1 := tk w hw; have tj : 0 < a := lt_of_le_of_lt dist_nonneg hdw
-    have h2 : dist v w ^ 2 < a ^ 2 := (sq_lt_sq₀ dist_nonneg tj.le).mpr hdw
-    have h3 : R - inner ℝ xO (w - c) < a ^ 2 / (2 * R) :=
-      (lt_div_iff₀ (mul_pos two_pos hR)).mpr (by linarith only [h1, h2])
-    linarith only [h3]
-  have hqx : inner ℝ xO (q - c) = R - a ^ 2 / (2 * R) := by
-    have h1 := tk q gU; rw [eb] at h1; have h2 : R - inner ℝ xO (q - c) = a ^ 2 / (2 * R) :=
-      (eq_div_iff (mul_ne_zero two_ne_zero hR.ne')).mpr (by linarith only [h1])
-    linarith only [h2]
-  have pN : ∀ z : Euc 2, inner ℝ u (z - c) = inner ℝ xO (z - c) * inner ℝ u xO +
-      inner ℝ (mG xO) (z - c) * inner ℝ u (mG xO) := fun z => by
-    calc inner ℝ u (z - c) =
-        inner ℝ u (inner ℝ xO (z - c) • xO + inner ℝ (mG xO) (z - c) • mG xO) :=
-          cga (inner ℝ u) (yh (z - c) y6)
-      _ = _ := by simp only [iar, isr]
-  have dX : R * inner ℝ u xO = h := by
-    have h1 := pN v; rw [yF, show inner ℝ xO (v - c) = R by rw [pk, isr, ris, y6]; ring,
-      show inner ℝ (mG xO) (v - c) = 0 by rw [pk, isr, ric, xI, mul_zero]] at h1
-    linarith only [h1]
-  have qb1 : 0 < inner ℝ u xO := pos_of_mul_pos_right (dX.symm ▸ qc4) hR.le
-  set xq := inner ℝ xO (q - c); set yq := inner ℝ (mG xO) (q - c)
-  set xw := inner ℝ xO (w - c); set yw := inner ℝ (mG xO) (w - c)
-  have qb2 : yq * inner ℝ u (mG xO) = (R - xq) * inner ℝ u xO := by linarith only [pN q, yZ, dX]
-  have qb3 : xq ^ 2 + yq ^ 2 = R ^ 2 := by rw [← lZ y6 nm xI xq yq, ← yh (q - c) y6, hqn]
-  have qb4 : xw ^ 2 + yw ^ 2 = R ^ 2 := by rw [← lZ y6 nm xI xw yw, ← yh (w - c) y6, ny]
-  have pQ : (R - xw) * (eps * yq) < (R - xq) * (eps * yw) := mL hR qb3 qb4 fO (by linarith) gm cj
-  rcases fs with ⟨_, _, hle_u, _, _⟩
-  have vR : yw * inner ℝ u (mG xO) ≤ (R - xw) * inner ℝ u xO := by
-    linarith only [hle_u w hw, pN w, dX]
-  have h1 := mll vR gm.le; have h2 : (eps * yq) * (yw * inner ℝ u (mG xO)) =
-      (eps * yw) * ((R - xq) * inner ℝ u xO) := by linear_combination eps * yw * qb2
-  linarith only [h1, h2, mtr pQ qb1]
-private lemma mN0 {V : Finset (Euc 2)} (hV : UP 2 V) {c : Euc 2} {R : ℝ}
-    (xB : ∀ v ∈ V, dist v c = R) (xS : (V.card : ℝ) • c = ∑ v ∈ V, v) :
-    ¬ HP V := by
-  rintro ⟨c', ⟨R', hR', hdist'⟩, F, ⟨u, d, hu, xJ, hF, xL⟩, hcF⟩; have ew : c' = c := by
-    by_contra xF
-    have qE : (affineSpan ℝ (V : Set (Euc 2))).direction ≤
-        (span ℝ ({c' - c} : Set (Euc 2)))ᗮ := by
-      rw [das, vectorSpan, span_le]; rintro _ ⟨x, hx, y, hy, rfl⟩
-      simp only [SetLike.mem_coe, m4]; have x7 : ‖x - c‖ ^ 2 = R ^ 2 := by rw [← dno, xB x hx]
-      have gy : ‖x - c'‖ ^ 2 = R' ^ 2 := by rw [← dno, hdist' x hx]
-      have ve : ‖y - c‖ ^ 2 = R ^ 2 := by rw [← dno, xB y hy]
-      have vu : ‖y - c'‖ ^ 2 = R' ^ 2 := by rw [← dno, hdist' y hy]
-      have yN : ‖x - c'‖ ^ 2 = ‖x - c‖ ^ 2 - 2 * inner ℝ (c' - c) (x - c) + ‖c' - c‖ ^ 2 := by
-        rw [show x - c' = (x - c) - (c' - c) by abel, nrs, ric (c' - c)]
-      have vA : ‖y - c'‖ ^ 2 = ‖y - c‖ ^ 2 - 2 * inner ℝ (c' - c) (y - c) + ‖c' - c‖ ^ 2 := by
-        rw [show y - c' = (y - c) - (c' - c) by abel, nrs, ric (c' - c)]
-      have : x -ᵥ y = (x - c) - (y - c) := by rw [vsub_eq_sub]; abel
-      rw [this, sbr]; linarith
-    have yc := fmo qE; rw [m8 (sub_ne_zero.mpr xF)] at yc
-    have hle' : finrank ℝ (affineSpan ℝ (V : Set (Euc 2))).direction ≤ 1 := yc
-    have hV2 : finrank ℝ (affineSpan ℝ (V : Set (Euc 2))).direction = 2 := hV.2.1; omega
-  rw [ew] at hcF; have hf : FQ V c u (d - inner ℝ u c) := by
-    refine ⟨F, hu, fun v hv => by rw [sbr]; linarith only [xJ v hv], fun v => ?_, xL⟩
-    rw [hF]; refine and_congr_right fun _ =>
-      by rw [sbr]; exact ⟨fun hh => by linarith only [hh], fun hh => by linarith only [hh]⟩
-  have huc : inner ℝ u c = d := by
-    have qW : ∀ x ∈ affineSpan ℝ (F : Set (Euc 2)), inner ℝ u x = d := by
-      intro x hx; have x5 : F.Nonempty := mA (F := F) (by linarith only [xL])
-      obtain ⟨v0, xW⟩ := x5
-      have hsub : x -ᵥ v0 ∈ (affineSpan ℝ (F : Set (Euc 2))).direction := vmd hx (sas _ xW)
-      have rb : (affineSpan ℝ (F : Set (Euc 2))).direction ≤ (span ℝ ({u} : Set (Euc 2)))ᗮ := by
-        rw [das, vectorSpan, span_le]; rintro _ ⟨p, hp, q, hq, rfl⟩
-        refine m6 ?_; rw [sbr, ((hF p).mp hp).2, ((hF q).mp hq).2, sub_self]
-      have h0 := (m4 _ _).mp (rb hsub)
-      rw [vsub_eq_sub, sbr, ((hF v0).mp xW).2] at h0; linarith only [h0]
-    exact qW c hcF
-  have jH : ∑ v ∈ V, inner ℝ u (v - c) = 0 := by
-    simp_rw [sbr]
-    rw [sum_sub_distrib, ← inner_sum, ← xS, sum_const, nsmul_eq_mul, isr]; ring
-  have dU : ∀ v ∈ V, inner ℝ u (v - c) = 0 := by
-    have gt : ∀ v ∈ V, inner ℝ u (v - c) ≤ 0 := fun v hv => by
-      rw [sbr, huc]; linarith only [xJ v hv]
-    intro v hv; by_contra xF; have xE : inner ℝ u (v - c) < 0 := lt_of_le_of_ne (gt v hv) xF
-    have jN : ∑ x ∈ V, inner ℝ u (x - c) < ∑ _x ∈ V, (0 : ℝ) :=
-      sum_lt_sum (fun x hx => gt x hx) ⟨v, hv, xE⟩
-    simp only [sum_const_zero] at jN; exact jN.ne jH
-  have dY : V ⊆ F := fun v hv => (hF v).mpr ⟨hv, by
-    have h0 := dU v hv; rw [sbr, huc] at h0; linarith only [h0]⟩
-  have hmf := fmo (direction_le (affineSpan_mono ℝ (coe_subset.mpr dY)))
-  linarith only [hmf, hV.2.1, xL]
-private lemma mN {V : Finset (Euc 2)} (hV : UP 2 V) :
-    ∃ (c : Euc 2) (R a : ℝ), 0 < R ∧ 0 < a ∧ a ^ 2 ≤ 3 * R ^ 2 ∧ (∀ v ∈ V, dist v c = R) ∧
-      (∀ v ∈ V, ∀ w ∈ V, v ≠ w → a ≤ dist v w) ∧
-      (∀ v ∈ V, ∃ q1 ∈ V, ∃ q2 ∈ V, q1 ≠ v ∧ q2 ≠ v ∧ q1 ≠ q2 ∧ dist v q1 = a ∧ dist v q2 = a) ∧
-      (∀ F : Finset (Euc 2), PF V F → ∀ x ∈ F, ∀ y ∈ F, x ≠ y → dist x y = a) ∧
-      (∀ nu : Euc 2, ‖nu‖ = 1 → ∃ (p q : Euc 2) (u : Euc 2) (h : ℝ),
-          p ∈ V ∧ q ∈ V ∧ ‖u‖ = 1 ∧ 0 < h ∧ h ^ 2 = R ^ 2 - a ^ 2 / 4 ∧
-          p = c + h • u + (a / 2) • mG u ∧ q = c + h • u - (a / 2) • mG u ∧
-          h ≤ R * inner ℝ u nu) := by
-  obtain ⟨c, R, hR, xB, xS⟩ := mB hV; have hnhemi := mN0 hV xB xS
-  obtain ⟨xn, xL, aH, _, y9⟩ := hV; obtain ⟨a, ha, xN⟩ := y9 rfl
-  have xD : ∀ u d, FQ V c u d → 0 < d ∧ d < R := fun u d hf => mD xn hR xB xS hnhemi hf
-  have gp : ∀ (u : Euc 2) (h : ℝ) (p q : Euc 2), ‖u‖ = 1 → (∀ x ∈ V, inner ℝ u (x - c) ≤ h) →
-      p ∈ V → q ∈ V → q ≠ p → inner ℝ u (p - c) = h → inner ℝ u (q - c) = h →
-      FQ V c u h := fun u h p q hu xJ hp hq hqp hup yZ => by
-    classical
-    let F := V.filter fun x => inner ℝ u (x - c) = h
-    refine ⟨F, hu, xJ, fun _ => mem_filter, cga (· + 1) (le_antisymm ?_ ?_)⟩
-    · refine (fmo ?_).trans (le_of_eq (m8 (norm_ne_zero_iff.mp (hu.symm ▸ one_ne_zero))))
-      rw [das, vectorSpan, span_le]; rintro _ ⟨x, hx, y, hy, rfl⟩; exact m6 (by
-        rw [show x - y = (x - c) - (y - c) by abel, sbr, (fmp hx).2, (fmp hy).2, sub_self])
-    · have hqF : q ∈ F := fmr ⟨hq, yZ⟩
-      have zK : p ∈ F := fmr ⟨hp, hup⟩
-      have := fmo ((span_singleton_le_iff_mem _ _).mpr (vmd (sas _ hqF) (sas _ zK)))
-      rw [finrank_span_singleton (vsub_ne_zero.mpr hqp)] at this; exact this
-  have jG : ∀ (nu w v0 : Euc 2), ‖nu‖ = 1 → ‖w‖ = 1 → inner ℝ nu w = 0 → v0 ∈ V →
-      inner ℝ w (v0 - c) ≤ 0 → (∀ x ∈ V, inner ℝ nu (x - c) ≤ inner ℝ nu (v0 - c)) →
-      (∀ x ∈ V, inner ℝ nu (x - c) = inner ℝ nu (v0 - c) → x = v0) →
-      ∃ (q u : Euc 2) (h : ℝ), q ∈ V ∧ q ≠ v0 ∧ FQ V c u h ∧
-        inner ℝ u (v0 - c) = h ∧ inner ℝ u (q - c) = h ∧ inner ℝ w (v0 - c) < inner ℝ w (q - c) ∧
-        (inner ℝ nu (v0 - c) ≤ R → h ≤ R * inner ℝ u nu) :=
-    fun nu w v0 g7 vv hwnu xW vg aY nq => by
-    classical
-    set d0 := inner ℝ nu (v0 - c); set w0 := inner ℝ w (v0 - c)
-    have eO : ∃ x ∈ V, w0 < inner ℝ w (x - c) := by
-      by_contra wa
-      have gt : ∀ x ∈ V, inner ℝ w (x - c) ≤ w0 := fun x hx => not_lt.mp fun h => wa ⟨x, hx, h⟩
-      by_cases xE : ∃ x ∈ V, inner ℝ w (x - c) < w0
-      · obtain ⟨x1, x7, iR⟩ := xE
-        have gI : ∑ x ∈ V, inner ℝ w (x - c) < ∑ _x ∈ V, (0 : ℝ) :=
-          sum_lt_sum (fun x hx => (gt x hx).trans vg) ⟨x1, x7, iR.trans_le vg⟩
-        simp_rw [sbr] at gI
-        rw [sum_sub_distrib, ← inner_sum, ← xS, sum_const, nsmul_eq_mul,
-          isr, sum_const_zero] at gI; linarith
-      · have yc := fmo (show (affineSpan ℝ (V : Set (Euc 2))).direction ≤
-            (span ℝ ({w} : Set (Euc 2)))ᗮ by
-          rw [das, vectorSpan, span_le]; rintro _ ⟨p, hp, q, hq, rfl⟩; exact m6 (by
-            rw [show p - q = (p - c) - (q - c) by abel, sbr,
-            le_antisymm (gt p hp) (not_lt.mp fun h => xE ⟨p, hp, h⟩),
-            le_antisymm (gt q hq) (not_lt.mp fun h => xE ⟨q, hq, h⟩), sub_self]))
-        rw [m8 (un0 vv)] at yc; linarith only [yc, xL]
-    obtain ⟨x1, x7, hx1g⟩ := eO
-    let f6 : Euc 2 → ℝ := fun x => (d0 - inner ℝ nu (x - c)) / (inner ℝ w (x - c) - w0)
-    obtain ⟨q, hq, aB⟩ := (V.filter fun x => w0 < inner ℝ w (x - c)).exists_min_image f6
-      ⟨x1, fmr ⟨x7, hx1g⟩⟩
-    obtain ⟨gU, hqw⟩ := fmp hq; have g3 : q ≠ v0 := fun he => (ne_of_gt hqw) (by rw [he])
-    let t := f6 q; have ht : 0 < t := dvp (sub_pos.mpr (lt_of_le_of_ne (aY q gU)
-      fun he => g3 (nq q gU he))) (sub_pos.mpr hqw)
-    let u0 := nu + t • w; have n6 : 0 < ‖u0‖ := by
-      have : ‖u0‖ ^ 2 = 1 + t ^ 2 := by rw [nra, g7, nsm, vv, mul_one, rna, ap0 ht, isr, hwnu]; ring
-      by_contra h; rw [← eq_of_le_of_not_lt (n0n u0) h] at this; linarith only [this, s0n t]
-    let u := ‖u0‖⁻¹ • u0; let h := ‖u0‖⁻¹ * (d0 + t * w0); have hu : ‖u‖ = 1 := by
-      rw [nsm, rna, abs_inv, abs_norm, ic0 n6.ne']
-    have yF : inner ℝ u (v0 - c) = h := by simp only [u, h, u0, isl, ial, ctv]; rfl
-    have yZ : inner ℝ u (q - c) = h := by
-      simp only [u, h, u0, isl, ial, ctv]
-      rw [show inner ℝ nu (q - c) + t * inner ℝ w (q - c) = d0 + t * w0 by
-        have xF := (sub_pos.mpr hqw).ne'; dsimp only [t, f6]; refine mrc xF ?_
-        rw [add_mul, add_mul, mul_right_comm (_ / _), dc0 _ xF,
-          mul_right_comm (_ / _), dc0 _ xF]; ring]
-    refine ⟨q, u, h, gU, g3, gp u h v0 q hu (fun x hx => by
-      simp only [u, h, u0, isl, ial, ctv]; refine mll ?_ (ivn n6.le)
-      by_cases hg : w0 < inner ℝ w (x - c)
-      · have hr := aB x (fmr ⟨hx, hg⟩)
-        rw [le_div_iff₀ (sub_pos.mpr hg)] at hr; linarith only [hr]
-      · linarith only [aY x hx, mll (le_of_not_gt hg) ht.le])
-      xW gU g3 yF yZ, yF, yZ, hqw, ?_⟩
-    intro ek; have nL : inner ℝ u nu = ‖u0‖⁻¹ := by
-      simp [u, u0, inner_smul_left, inner_add_left, g7, real_inner_comm nu w, hwnu]
-    rw [nL, mul_comm R]; exact mll (by linarith only [ek, mll vg ht.le]) (ivn n6.le)
-  have qb5 : ∀ nu : Euc 2, ‖nu‖ = 1 →
-      ∃ (u : Euc 2) (h : ℝ), FQ V c u h ∧ h ≤ R * inner ℝ u nu := fun nu g7 => by
-    classical
-    obtain ⟨v0, xW, aY⟩ := V.exists_max_image (fun v => inner ℝ nu (v - c)) xn
-    by_cases ry : ∃ v1 ∈ V, inner ℝ nu (v1 - c) = inner ℝ nu (v0 - c) ∧ v1 ≠ v0
-    · obtain ⟨v1, xs, yN, eH⟩ := ry
-      have hf := gp nu _ v0 v1 g7 aY xW xs eH rfl yN
-      exact ⟨nu, _, hf, by rw [ris, g7, one_pow, mul_one]; exact (xD nu _ hf).2.le⟩
-    · obtain ⟨xI, gn, _⟩ := mI nu
-      let s0 := inner ℝ (mG nu) (v0 - c); let w : Euc 2 := if 0 ≤ s0 then -mG nu else mG nu
-      obtain ⟨_, u, h, _, _, hf, _, _, _, xJ⟩ := jG nu w v0 g7
-        (by dsimp only [w]; split_ifs <;> [rw [norm_neg, gn, g7]; rw [gn, g7]])
-        (by dsimp only [w]; split_ifs <;> [rw [inner_neg_right, xI, neg_zero]; exact xI]) xW
-        (by
-          dsimp [w]; split_ifs; · rw [inner_neg_left]; linarith
-          · linarith) aY
-        (fun x hx he => by_contra fun hn => ry ⟨x, hx, he, hn⟩)
-      exact ⟨u, h, hf, xJ (by simpa [g7, ← dist_eq_norm, xB v0 xW] using ril nu (v0 - c))⟩
-  have fN : ∀ v ∈ V, (∃ q1 ∈ V, ∃ q2 ∈ V, q1 ≠ v ∧ q2 ≠ v ∧ q1 ≠ q2 ∧
-      dist v q1 = a ∧ dist v q2 = a) ∧ (∀ w ∈ V, v ≠ w → a ≤ dist v w) := fun v hv => by
-    let xO : Euc 2 := R⁻¹ • (v - c)
-    have pj : v - c = R • xO := by simp only [xO, smul_smul, mc0 hR.ne', one_smul]
-    have gG : ‖v - c‖ = R := by rw [← dno]; exact xB v hv
-    have y6 : ‖xO‖ = 1 := by rw [nsm, gG, rna, abs_inv, ap0 hR, ic0 hR.ne']
-    obtain ⟨xI, gn, yh⟩ := mI xO; have jJ : ∀ eps : ℝ, eps = 1 ∨ eps = -1 → ∃ (q u : Euc 2) (h : ℝ),
-        q ∈ V ∧ q ≠ v ∧ dist v q = a ∧ FQ V c u h ∧ inner ℝ u (v - c) = h ∧ inner ℝ u (q - c) = h ∧
-        0 < eps * inner ℝ (mG xO) (q - c) := fun eps s7 => by
-      let w : Euc 2 := eps • mG xO; have hwv : inner ℝ w (v - c) = 0 := by
-        rw [pj, isr, ric, isr, xI, mul_zero, mul_zero]
-      have bN : inner ℝ xO (v - c) = R := by rw [pj, isr, ris, y6]; ring
-      obtain ⟨q, u, h, gU, g3, hf, yF, yZ, hqw, _⟩ := jG xO w v y6
-        (by dsimp only [w]; rcases s7 with rfl | rfl <;>
-          [rw [one_smul, gn, y6]; rw [neg_one_smul, norm_neg, gn, y6]])
-        (by rw [isr, xI, mul_zero]) hv hwv.le
-        (fun x hx => by rw [bN]; simpa [y6, ← dist_eq_norm, xB x hx] using ril xO (x - c))
-        (fun x hx hxr => sub_left_inj.mp ((sub_eq_zero.mp (norm_eq_zero.mp (sq_eq_zero_iff.mp (by
-          rw [nrs, ← dno, xB x hx, nsm, y6, mul_one, rna, ap0 hR, ric, isl, ctv,
-            hxr, bN]; ring)))).trans pj.symm))
-      obtain ⟨F', g6, _, _, hF', _⟩ := mC hf; exact ⟨q, u, h, gU, g3,
-        xN F' g6 v ((hF' v).mpr ⟨hv, yF⟩) q ((hF' q).mpr ⟨gU, yZ⟩) g3.symm,
-        hf, yF, yZ, by rw [hwv] at hqw; simpa [w, inner_smul_left] using hqw⟩
-    obtain ⟨q1, u1, h1, aL, aX, xc, xp, huv1, huq1, eE⟩ := jJ 1 (Or.inl rfl)
-    obtain ⟨q2, u2, h2, aU, aZ, gM, xx, huv2, huq2, oG⟩ := jJ (-1) (Or.inr rfl)
-    have rJ : q1 ≠ q2 := fun he => by rw [he] at eE; linarith only [eE, oG]
-    refine ⟨⟨q1, aL, q2, aU, aX, aZ, rJ, xc, gM⟩, fun w hw cT => ?_⟩
-    by_contra xE
-    have hlt' : dist v w < a := not_le.mp xE; have ny : ‖w - c‖ = R := by rw [← dno]; exact xB w hw
-    have tk : ∀ z ∈ V, dist v z ^ 2 = 2 * R * (R - inner ℝ xO (z - c)) := fun z hz => by
-      have vP : ‖z - c‖ = R := by rw [← dno]; exact xB z hz
-      have hsub : v - z = R • xO - (z - c) := by
-        have : v - c = R • xO := by rw [sms, mc0 hR.ne', one_smul]
-        rw [← this]; abel
-      rw [dno, hsub, nrs, nsm, y6, mul_one, rna, ap0 hR, vP, isl, ctv]; ring
-    have hwx : R - a ^ 2 / (2 * R) < inner ℝ xO (w - c) := by
-      have h1 := tk w hw
-      have h2 : dist v w ^ 2 < a ^ 2 := pow_lt_pow_left₀ hlt' dist_nonneg (by omega)
-      have : 2 * R * (R - inner ℝ xO (w - c)) < a ^ 2 := by linarith only [h1, h2]
-      have : R - inner ℝ xO (w - c) < a ^ 2 / (2 * R) :=
-        (lt_div_iff₀ (mul_pos two_pos hR)).mpr (by linarith only [this])
-      linarith
-    have fO : inner ℝ (mG xO) (w - c) ≠ 0 := by
-      intro hz; have yR : inner ℝ xO (w - c) ^ 2 = R ^ 2 := by
-        have hd := yh (w - c) y6; rw [hz, zero_smul, add_zero] at hd
-        have h2 : ‖w - c‖ ^ 2 = ‖inner ℝ xO (w - c) • xO‖ ^ 2 := by rw [← hd]
-        rw [ny, nsm, y6, mul_one, rna, sq_abs] at h2; linarith
-      rcases sq_eq_sq_iff_eq_or_eq_neg.mp yR with hpos' | hneg'
-      · have h1 := tk w hw; rw [hpos', sub_self, mul_zero] at h1
-        exact cT (dist_eq_zero.mp (sq_eq_zero_iff.mp h1))
-      · have h1 := tk w hw
-        rw [hneg'] at h1; have qb6 : a ≤ 2 * R := by
-          rw [← xc, dno]; have : v - q1 = (v - c) - (q1 - c) := by abel
-          rw [this]
-          calc ‖(v - c) - (q1 - c)‖ ≤ ‖v - c‖ + ‖q1 - c‖ := norm_sub_le _ _
-            _ = 2 * R := by
-              have hqn : ‖q1 - c‖ = R := by rw [← dno]; exact xB q1 aL
-              linarith
-        linarith [h1, pow_le_pow_left₀ ha.le qb6 2, (sq_lt_sq₀ dist_nonneg ha.le).2 hlt']
-    have qa8 : ∀ (q u : Euc 2) (h eps : ℝ), q ∈ V → dist v q = a → FQ V c u h →
-        inner ℝ u (v - c) = h → inner ℝ u (q - c) = h → 0 < eps * inner ℝ (mG xO) (q - c) →
-        0 < eps * inner ℝ (mG xO) (w - c) → False :=
-      fun q u h eps gU eb fs yF yZ gm cj =>
-        mM hR xB hv hw gU eb (by linarith) fs (xD u h fs).1 yF yZ fO gm cj
-    rcases lt_or_gt_of_ne fO with vI | hpos'
-    · exact qa8 q2 u2 h2 (-1) aU gM xx huv2 huq2 oG (by linarith only [vI])
-    · exact qa8 q1 u1 h1 1 aL xc xp huv1 huq1 eE (by linarith only [hpos'])
-  obtain ⟨v0, xW⟩ := xn; obtain ⟨⟨q1, vj, q2, bE, aX, aZ, rJ, xc, gM⟩, _⟩ := fN v0 xW
-  have eo : a ≤ dist q1 q2 := (fN q1 vj).2 q2 bE rJ; have vq : a ^ 2 ≤ 3 * R ^ 2 := by
-    have hn0 : ‖v0 - c‖ ^ 2 = R ^ 2 := by rw [← dno, xB v0 xW]
-    have rS : ‖q1 - c‖ ^ 2 = R ^ 2 := by rw [← dno, xB q1 vj]
-    have fo : ‖q2 - c‖ ^ 2 = R ^ 2 := by rw [← dno, xB q2 bE]
-    have yM : dist v0 q1 ^ 2 = a ^ 2 := by rw [xc]
-    have fX : dist v0 q2 ^ 2 = a ^ 2 := by rw [gM]
-    have hs3 : a ^ 2 ≤ dist q1 q2 ^ 2 := pow_le_pow_left₀ ha.le eo 2
-    have eF : dist v0 q1 ^ 2 + dist v0 q2 ^ 2 + dist q1 q2 ^ 2 +
-        ‖(v0 - c) + (q1 - c) + (q2 - c)‖ ^ 2 =
-        3 * (‖v0 - c‖ ^ 2 + ‖q1 - c‖ ^ 2 + ‖q2 - c‖ ^ 2) := by
-      have e1 : v0 - q1 = (v0 - c) - (q1 - c) := by abel
-      have e2 : v0 - q2 = (v0 - c) - (q2 - c) := by abel
-      have e3 : q1 - q2 = (q1 - c) - (q2 - c) := by abel
-      simp only [dno, e1, e2, e3, nrs, nra, ial, ric (q1 - c) (v0 - c),
-        ric (q2 - c) (v0 - c), ric (q2 - c) (q1 - c)]
-      ring
-    linarith [s0n ‖(v0 - c) + (q1 - c) + (q2 - c)‖]
-  refine ⟨c, R, a, hR, ha, vq, xB, fun v hv w hw cT => (fN v hv).2 w hw cT,
-    fun v hv => (fN v hv).1, xN, fun nu g7 => ?_⟩
-  obtain ⟨u, h, hf, xJ⟩ := qb5 nu g7; have sj := xD u h hf
-  obtain ⟨xd, bL, gU, _⟩ := mJ hR ha xB xN hf sj.1 sj.2; obtain ⟨_, hu, _, _, _⟩ := hf
-  exact ⟨_, _, u, h, bL, gU, hu, sj.1, xd, rfl, rfl, xJ⟩
-private lemma mO {V : Finset (Euc 3)} {c v q u w : Euc 3} {d : ℝ}
-    (xL : finrank ℝ (affineSpan ℝ (V : Set (Euc 3))).direction = 3)
-    (hv : v ∈ V) (hq : q ∈ V) (g3 : q ≠ v) (hu : ‖u‖ = 1) (ny : ‖w‖ = 1)
-    (vR : inner ℝ u w = 0) (ts : inner ℝ w (q - v) = 0)
-    (xJ : ∀ p ∈ V, inner ℝ u (p - c) ≤ d)
-    (yF : inner ℝ u (v - c) = d) (yZ : inner ℝ u (q - c) = d)
-    (qa9 : ∀ p ∈ V, inner ℝ u (p - c) = d → p ≠ v → p ≠ q → inner ℝ w (p - v) < 0) :
-    ∃ (u2 : Euc 3) (d2 : ℝ), (u2, d2) ≠ (u, d) ∧ FQ V c u2 d2 ∧
-      inner ℝ u2 (v - c) = d2 ∧ inner ℝ u2 (q - c) = d2 ∧
-      (∃ p0 ∈ V, inner ℝ u (p0 - c) < d ∧ inner ℝ u2 (p0 - c) = d2) ∧
-      (∀ p ∈ V, inner ℝ u (p - c) = d → p ≠ v → p ≠ q → inner ℝ u2 (p - c) < d2) := by
-  let Sneg := V.filter (fun p => inner ℝ u (p - c) < d)
-  have qb7 : Sneg.Nonempty := by
-    by_contra hem
-    have qE : (affineSpan ℝ (V : Set (Euc 3))).direction ≤ (span ℝ ({u} : Set (Euc 3)))ᗮ := by
-      rw [das, vectorSpan, span_le]; rintro _ ⟨p1, yW, p2, yG, rfl⟩
-      have jS : ∀ p ∈ V, inner ℝ u (p - c) = d := fun p hp =>
-        le_antisymm (xJ p hp) (not_lt.mp fun xE =>
-        Finset.notMem_empty p (Finset.not_nonempty_iff_eq_empty.mp hem ▸ fmr ⟨hp, xE⟩))
-      refine m6 ?_
-      have : p1 - p2 = (p1 - c) - (p2 - c) := by abel
-      rw [this, sbr, jS p1 yW, jS p2 yG, sub_self]
-    have vt : u ≠ 0 := un0 hu; have yc := fmo qE; rw [m8 vt] at yc; linarith only [yc, xL]
-  let gN : Euc 3 → ℝ := fun p => inner ℝ w (p - v) / (d - inner ℝ u (p - c))
-  obtain ⟨p0, xK, iA⟩ := Sneg.exists_max_image gN qb7; have qO : p0 ∈ V := (fmp xK).1
-  have fF : inner ℝ u (p0 - c) < d := (fmp xK).2; let xU : ℝ := gN p0; let u0 : Euc 3 := xU • u + w
-  have tm : 0 < ‖u0‖ := by
-    have xd : ‖u0‖ ^ 2 = xU ^ 2 + 1 := by
-      rw [nra, nsm, hu, ny, mul_one, rna, sq_abs, isl, ctv, vR]; ring
-    exact norm_pos_iff.mpr fun hz => by rw [hz, norm_zero] at xd; linarith only [xd, s0n xU]
-  let u2 : Euc 3 := ‖u0‖⁻¹ • u0; have xu : ‖u2‖ = 1 := by
-    rw [nsm, rna, abs_inv, abs_norm, ic0 tm.ne']
-  let d2 : ℝ := inner ℝ u2 (v - c); have qb8 : ∀ p ∈ V, inner ℝ u0 (p - v) ≤ 0 := fun p hp => by
-    have pq : inner ℝ u (p - v) = inner ℝ u (p - c) - d := by
-      have : p - v = (p - c) - (v - c) := by abel
-      rw [this, sbr, yF]
-    have qB : inner ℝ u0 (p - v) = xU * (inner ℝ u (p - c) - d) + inner ℝ w (p - v) := by
-      simp [u0, inner_add_left, inner_smul_left, pq]
-    rw [qB]; rcases lt_or_eq_of_le (xJ p hp) with xE | xG
-    · have hs := iA p (fmr ⟨hp, xE⟩)
-      dsimp only [gN] at hs; linarith only [(div_le_iff₀ (sub_pos.mpr xE)).mp hs]
-    · rw [xG, sub_self, mul_zero, zero_add]
-      by_cases hpv : p = v
-      · simp [hpv]
-      · by_cases rK : p = q
-        · rw [rK, ts]
-        · exact (qa9 p hp xG hpv rK).le
-  have qQ : ∀ p ∈ V, inner ℝ u2 (p - c) ≤ d2 := fun p hp => by
-    have : inner ℝ u2 (p - c) - d2 = ‖u0‖⁻¹ * inner ℝ u0 (p - v) := by
-      dsimp [u2, d2]; rw [← sbr, isl, ctv]
-      congr 2; abel
-    have fe : ‖u0‖⁻¹ * inner ℝ u0 (p - v) ≤ 0 :=
-      mul_nonpos_of_nonneg_of_nonpos (ivn tm.le) (qb8 p hp)
-    linarith
-  have gd : inner ℝ u2 (v - c) = d2 := rfl; have vr : inner ℝ u2 (q - c) = d2 := by
-    have : inner ℝ u2 (q - c) - d2 = ‖u0‖⁻¹ * inner ℝ u0 (q - v) := by
-      dsimp [u2, d2]; rw [← sbr, isl, ctv]; congr 2; abel
-    have tu : inner ℝ u (q - v) = 0 := by
-      have : q - v = (q - c) - (v - c) := by abel
-      rw [this, sbr, yZ, yF, sub_self]
-    have h0 : inner ℝ u0 (q - v) = 0 := by simp [u0, inner_add_left, inner_smul_left, tu, ts]
-    rw [h0, mul_zero] at this; linarith
-  have cD : inner ℝ u2 (p0 - c) = d2 := by
-    have : inner ℝ u2 (p0 - c) - d2 = ‖u0‖⁻¹ * inner ℝ u0 (p0 - v) := by
-      dsimp [u2, d2]; rw [← sbr, isl, ctv]; congr 2; abel
-    have pu : inner ℝ u (p0 - v) = inner ℝ u (p0 - c) - d := by
-      have : p0 - v = (p0 - c) - (v - c) := by abel
-      rw [this, sbr, yF]
-    have h0 : inner ℝ u0 (p0 - v) = 0 := by
-      simp only [u0, ial, isl, ctv, pu]; dsimp only [xU, gN]
-      have xF := (sub_pos.mpr fF).ne'; refine mrc xF ?_
-      rw [add_mul, zero_mul, mul_right_comm, dc0 _ xF]; ring
-    rw [h0, mul_zero] at this; linarith
-  let F2 := V.filter (fun p => inner ℝ u2 (p - c) = d2)
-  have xx : FQ V c u2 d2 := by
-    refine ⟨F2, xu, qQ, fun p => mem_filter, ?_⟩
-    have nS : LinearIndependent ℝ ![q - v, p0 - v] := by
-      rw [Fintype.linearIndependent_iff]; intro g hg i; have h1 := cga (inner ℝ u) hg
-      have tu : inner ℝ u (q - v) = 0 := by
-        have : q - v = (q - c) - (v - c) := by abel
-        rw [this, sbr, yZ, yF, sub_self]
-      have nQ : inner ℝ u (p0 - v) < 0 := by
-        have : p0 - v = (p0 - c) - (v - c) := by abel
-        rw [this, sbr, yF]; linarith
-      simp only [fu2, cons_val_zero, cons_val_one, iar, isr, tu, mul_zero, zero_add, izr] at h1
-      have gX : g 1 = 0 := (mul_eq_zero.mp h1).resolve_right nQ.ne
-      simp only [fu2, cons_val_zero, cons_val_one, gX, zero_smul,
-        add_zero, smul_eq_zero, sub_eq_zero, g3, or_false] at hg
-      rcases i with ⟨_ | _ | _, _⟩ <;> [assumption; assumption; omega]
-    have cn : span ℝ (Set.range ![q - v, p0 - v]) ≤
-        (affineSpan ℝ (F2 : Set (Euc 3))).direction := by
-      rw [span_le]; rintro _ ⟨i, rfl⟩; rcases i with ⟨_ | _ | _, _⟩ <;>
-        [exact vmd (sas _ (fmr ⟨hq, vr⟩)) (sas _ (fmr ⟨hv, gd⟩));
-         exact vmd (sas _ (fmr ⟨qO, cD⟩)) (sas _ (fmr ⟨hv, gd⟩)); omega]
-    have fL : 2 ≤ finrank ℝ (affineSpan ℝ (F2 : Set (Euc 3))).direction := by
-      have := fmo cn; rwa [finrank_span_eq_card nS, card_fin] at this
-    have dN : finrank ℝ (affineSpan ℝ (F2 : Set (Euc 3))).direction ≤ 2 := by
-      have hsub : (affineSpan ℝ (F2 : Set (Euc 3))).direction ≤ (span ℝ ({u2} : Set (Euc 3)))ᗮ := by
-        rw [das, vectorSpan, span_le]; rintro _ ⟨p1, yW, p2, yG, rfl⟩; refine m6 ?_
-        have : p1 - p2 = (p1 - c) - (p2 - c) := by abel
-        rw [this, sbr, (fmp yW).2, (fmp yG).2, sub_self]
-      have qb9 : u2 ≠ 0 := un0 xu; have yc := fmo hsub; rw [m8 qb9] at yc; exact yc
-    linarith
-  have vL : (u2, d2) ≠ (u, d) := fun xG => by
-    have e := Prod.mk.inj xG; rw [e.1, e.2] at cD; exact absurd cD fF.ne
-  refine ⟨u2, d2, vL, xx, gd, vr, ⟨p0, qO, fF, cD⟩, fun p hp nQ hpv rK => ?_⟩
-  have sv : inner ℝ u0 (p - v) < 0 := by
-    change inner ℝ (xU • u + w) (p - v) < 0
-    rw [ial, isl, ctv, show p - v = (p - c) - (v - c) by abel, sbr, nQ, yF, sub_self, mul_zero,
-      zero_add, show (p - c) - (v - c) = p - v by abel]
-    exact qa9 p hp nQ hpv rK
-  have jT : inner ℝ u2 (p - c) - d2 = ‖u0‖⁻¹ * inner ℝ u0 (p - v) := by
-    dsimp [u2, d2]; rw [← sbr, isl, ctv]
-    congr 2; abel
-  linarith [mul_neg_of_pos_of_neg (ivp tm) sv]
-private lemma mP {V : Finset (Euc 3)} {c v q0 wm u : Euc 3}
-    {R d a e : ℝ} (hR : 0 < R) (xB : ∀ p ∈ V, dist p c = R)
-    (xD : ∀ u' d', FQ V c u' d' → 0 < d' ∧ d' < R)
-    (cH : 0 < e) (ha : 0 < a) (f9 : e ≤ a)
-    (hv : v ∈ V) (nP : q0 ∈ V) (qN : q0 ≠ v) (fD : dist v q0 = a)
-    (cu : wm ∈ V) (gg : wm ≠ v) (rZ : dist v wm = e)
-    (hf : FQ V c u d) (yF : inner ℝ u (v - c) = d) (po : inner ℝ u (q0 - c) = d)
-    (dB : ∀ z ∈ V, inner ℝ u (z - c) = d → z ≠ v → a ≤ dist z v)
-    (qca : ∀ (u' : Euc 3) (d' : ℝ) (q' : Euc 3), FQ V c u' d' →
-      q' ∈ V → q' ≠ v → dist v q' = a → inner ℝ u' (v - c) = d' → inner ℝ u' (q' - c) = d' →
-      (∀ z ∈ V, inner ℝ u' (z - c) = d' → z ≠ v → a ≤ dist z v) →
-      ∃ q1 ∈ V, q1 ≠ v ∧ q1 ≠ q' ∧ dist v q1 = a ∧ inner ℝ u' (q1 - c) = d')
-    (kt : ∀ (v' q' u' : Euc 3) (d' a' : ℝ),
-      v' ∈ V → q' ∈ V → q' ≠ v' → dist v' q' = a' → FQ V c u' d' →
-      inner ℝ u' (v' - c) = d' → inner ℝ u' (q' - c) = d' →
-      (∀ z ∈ V, inner ℝ u' (z - c) = d' → z ≠ v' → a' ≤ dist z v') →
-      ∃ (u2 : Euc 3) (d2 : ℝ), (u2, d2) ≠ (u', d') ∧ FQ V c u2 d2 ∧
-        inner ℝ u2 (v' - c) = d2 ∧ inner ℝ u2 (q' - c) = d2 ∧
-        (∃ q2 ∈ V, q2 ≠ v' ∧ q2 ≠ q' ∧ dist v' q2 = a' ∧ inner ℝ u2 (q2 - c) = d2 ∧
-          (∀ z ∈ V, inner ℝ u2 (z - c) = d2 → z ≠ v' → a' ≤ dist z v'))) :
-    a = e := by
-  let xR : Euc 3 → Euc 3 := fun p => (2 / ‖p - v‖ ^ 2) • (p - v)
-  have qba : ∀ p : Euc 3, p ≠ v → ‖xR p‖ = 2 / ‖p - v‖ := fun p hp => by
-    have hn : 0 < ‖p - v‖ := norm_pos_iff.mpr (sub_ne_zero.mpr hp)
-    rw [nsm, rna, ap0 (dvp two_pos (sqp hn)), sq, div_mul_eq_div_div, div_mul_cancel₀ _ hn.ne']
-  have nK : ∀ p ∈ V, p ≠ v → inner ℝ (xR p) (v - c) = -1 := fun p hp hpv => by
-    have hn : ‖p - v‖ ≠ 0 := norm_ne_zero_iff.mpr (sub_ne_zero.mpr hpv)
-    have gn : ‖p - c‖ = R := by rw [← dno]; exact xB p hp
-    have gG : ‖v - c‖ = R := by rw [← dno]; exact xB v hv
-    have sH : 2 * inner ℝ (p - v) (v - c) = -‖p - v‖ ^ 2 := by
-      have : p - c = (p - v) + (v - c) := by abel
-      have h2 : ‖p - c‖ ^ 2 = ‖(p - v) + (v - c)‖ ^ 2 := by rw [← this]
-      rw [gn, nra, gG] at h2; linarith
-    dsimp only [xR]; rw [isl, ctv, div_mul_eq_mul_div, sH, div_eq_iff (pow_ne_zero 2 hn)]; ring
-  have nz : ∀ (uf : Euc 3) (df : ℝ), FQ V c uf df → inner ℝ uf (v - c) = df → ∀ p ∈ V, p ≠ v →
-        inner ℝ uf (xR p) ≤ 0 ∧ (inner ℝ uf (p - c) = df → inner ℝ uf (xR p) = 0) := by
-    intro uf df hff hufv p hp hpv; obtain ⟨_, _, hlef, _, _⟩ := hff
-    have hn : 0 < 2 / ‖p - v‖ ^ 2 := dvp two_pos (sqp (norm_pos_iff.mpr (sub_ne_zero.mpr hpv)))
-    have hsub : inner ℝ uf (p - v) = inner ℝ uf (p - c) - df := by
-      have : p - v = (p - c) - (v - c) := by abel
-      rw [this, sbr, hufv]
-    refine ⟨?_, fun xG => ?_⟩
-    · dsimp [xR]; rw [isr, hsub]
-      exact mul_nonpos_of_nonneg_of_nonpos hn.le (sub_nonpos.mpr (hlef p hp))
-    · dsimp [xR]; rw [isr, hsub, xG, sub_self, mul_zero]
-  let nx : Euc 3 → Prop := fun q => q ≠ v ∧ dist v q = a ∧
-    ∃ uf df, FQ V c uf df ∧ inner ℝ uf (v - c) = df ∧ inner ℝ uf (q - c) = df ∧
-      (∀ z ∈ V, inner ℝ uf (z - c) = df → z ≠ v → a ≤ dist z v)
-  classical
-  let Eset := V.filter nx; have sg : q0 ∈ Eset := fmr ⟨nP, qN, fD, u, d, hf, yF, po, dB⟩
-  obtain ⟨qs, gm, oK⟩ := Eset.exists_max_image (fun q => inner ℝ (xR wm) (xR q)) ⟨q0, sg⟩
-  have va : qs ∈ V := (fmp gm).1; obtain ⟨a7, nA, u1, d1, xp, aC, gv, a9⟩ := (fmp gm).2
-  obtain ⟨u2, d2, fE, xx, gd, vr, q2, aU, aZ, oG, hdq2, o6, eW⟩ :=
-    kt v qs u1 d1 a hv va a7 nA xp aC gv a9
-  obtain ⟨q1, aL, aX, eE, hdq1, o2⟩ := qca u1 d1 qs xp va a7 nA aC gv a9
-  have sf : q1 ∈ Eset := fmr ⟨aL, aX, hdq1, u1, d1, xp, aC, o2, a9⟩
-  have se : q2 ∈ Eset := fmr ⟨aU, aZ, hdq2, u2, d2, xx, gd, o6, eW⟩
-  set ps := xR qs; set p1 := xR q1; set p2 := xR q2; set pm := xR wm
-  have cf : inner ℝ u1 ps = 0 := (nz u1 d1 xp aC qs va a7).2 gv
-  have ci : inner ℝ u1 p1 = 0 := (nz u1 d1 xp aC q1 aL aX).2 o2
-  have qbb : ∀ (ua ub : Euc 3) (da db : ℝ) (qb : Euc 3),
-      (ub, db) ≠ (ua, da) → FQ V c ua da → FQ V c ub db →
-      inner ℝ ua (v - c) = da → inner ℝ ua (qs - c) = da →
-      inner ℝ ub (v - c) = db → inner ℝ ub (qs - c) = db → inner ℝ ub (qb - c) = db →
-      qb ∈ V → qb ≠ v → qb ≠ qs → dist v qb = a → inner ℝ ua (xR qb) < 0 := by
-    intro ua ub da db qb xF ye hfb hav has hbv hbs hbq hqb oH hqbs hdqb
-    refine lt_of_le_of_ne (nz ua da ye hav qb hqb oH).1 fun h0 => ?_
-    have h0' : inner ℝ ua (qb - v) = 0 := (mul_eq_zero.mp (by rwa [isr] at h0)).resolve_left
-      (dvp two_pos (sqp (norm_pos_iff.mpr (sub_ne_zero.mpr oH)))).ne'
-    have nS : LinearIndependent ℝ ![qs - v, qb - v] := by
-      rw [Fintype.linearIndependent_iff]; intro g hg i; by_cases gX : g 1 = 0
-      · simp only [fu2, cons_val_zero, cons_val_one, gX, zero_smul,
-          add_zero, smul_eq_zero, sub_eq_zero, a7, or_false] at hg
-        rcases i with ⟨_ | _ | _, _⟩ <;> [assumption; assumption; omega]
-      exfalso; simp only [fu2, cons_val_zero, cons_val_one] at hg; set t := -g 0 / g 1
-      have y0 : qb - v = t • (qs - v) := by
-        rw [show t = (g 1)⁻¹ * -g 0 by dsimp [t]; ring, mul_smul, neg_smul,
-          ← eq_neg_of_add_eq_zero_right hg, inv_smul_smul₀ gX]
-      have n1 : ‖qb - v‖ = a := by rw [← dno, dist_comm, hdqb]
-      have n2 : ‖qs - v‖ = a := by rw [← dno, dist_comm, nA]
-      have ht : |t| = 1 := mrc ha.ne' (by
-        simpa [n1, n2, norm_smul, norm_eq_abs] using (cga norm y0).symm)
-      rcases eq_or_eq_neg_of_abs_eq ht with gH | gH
-      · exact hqbs (by simpa [gH] using y0)
-      · have p1' := nK qb hqb oH; have p2' := nK qs va a7
-        dsimp [xR] at p1' p2'; rw [n1, y0, gH, neg_one_smul, smul_neg, inner_neg_left] at p1'
-        rw [n2] at p2'; linarith
-    let W := span ℝ (Set.range ![qs - v, qb - v]); have hW1 : finrank ℝ Wᗮ = 1 := by
-      have := fao W; rw [finrank_span_eq_card nS, card_fin, fef] at this; omega
-    have xY : ∀ (u' : Euc 3) (d' : ℝ), inner ℝ u' (v - c) = d' → inner ℝ u' (qs - c) = d' →
-        inner ℝ u' (qb - v) = 0 → u' ∈ Wᗮ := fun u' d' hv' hs' hb' => by
-      rw [mem_orthogonal]; intro y hy; refine span_induction ?_ (by simp only [izl])
-        (fun _ _ _ _ e1 e2 => by rw [ial, e1, e2, add_zero])
-        (fun _ _ _ e => by rw [isl, e, mul_zero]) hy
-      rintro _ ⟨⟨_ | _ | _, _⟩, rfl⟩ <;> first | omega | (dsimp; rw [ric])
-      · rw [show qs - v = (qs - c) - (v - c) by abel, sbr, hs', hv', sub_self]
-      · exact hb'
-    have vn := (xD ua da ye).1; have t6 := (xD ub db hfb).1
-    rcases ye with ⟨_, hua, _, _, _⟩; rcases hfb with ⟨_, nM, _, _, _⟩
-    have tv := xY ua da hav has h0'; have hmb := xY ub db hbv hbs (by
-      rw [show qb - v = (qb - c) - (v - c) by abel, sbr, hbq, hbv, sub_self])
-    have py : (⟨ua, tv⟩ : Wᗮ) ≠ 0 := fun h => by
-      have : ua = 0 := cga Subtype.val h; simp [this] at hua
-    have xM : span ℝ ({(⟨ua, tv⟩ : Wᗮ)} : Set Wᗮ) = ⊤ :=
-      eq_top_of_finrank_eq (by rw [finrank_span_singleton py, hW1])
-    obtain ⟨t, ht⟩ := mem_span_singleton.mp (xM ▸ mem_top : (⟨ub, hmb⟩ : Wᗮ) ∈ _)
-    have vd : ub = t • ua := (cga Subtype.val ht).symm
-    have gH : |t| = 1 := by simpa [norm_smul, hua, nM] using (cga norm vd).symm
-    rcases eq_or_eq_neg_of_abs_eq gH with rfl | rfl
-    · rw [one_smul] at vd; exact xF (Prod.ext vd (by rw [← hbv, vd, hav]))
-    · rw [neg_one_smul] at vd; rw [vd, inner_neg_left, hav] at hbv; linarith
-  have ch : inner ℝ u1 p2 < 0 := qbb u1 u2 d1 d2 q2 fE xp xx aC gv gd vr o6 aU aZ oG hdq2
-  have cc : inner ℝ u2 ps = 0 := (nz u2 d2 xx gd qs va a7).2 vr
-  have cd : inner ℝ u2 p2 = 0 := (nz u2 d2 xx gd q2 aU aZ).2 o6
-  have ce : inner ℝ u2 p1 < 0 :=
-    qbb u2 u1 d2 d1 q1 fE.symm xx xp gd vr aC gv o2 aL aX eE hdq1
-  have bc : LinearIndependent ℝ ![p1 - ps, p2 - ps] := by
-    rw [Fintype.linearIndependent_iff]; intro g hg i; have h1 := cga (inner ℝ u1) hg
-    have h2 := cga (inner ℝ u2) hg
-    simp only [fu2, cons_val_zero, cons_val_one, iar, isr, sbr, ci, cf, cc, cd,
-      sub_self, sub_zero, mul_zero, zero_add, add_zero, izr] at h1 h2
-    rcases i with ⟨_ | _ | _, _⟩ <;> [exact (mul_eq_zero.mp h2).resolve_right ce.ne;
-       exact (mul_eq_zero.mp h1).resolve_right ch.ne; omega]
-  let Psub := (span ℝ ({v - c} : Set (Euc 3)))ᗮ; have hP2 : finrank ℝ Psub = 2 := by
-    have gG : ‖v - c‖ = R := by rw [← dno]; exact xB v hv
-    have qcb : v - c ≠ 0 := fun hz => by rw [hz, norm_zero] at gG; exact hR.ne' gG.symm
-    have gD := m8 qcb; exact gD
-  have hsP : span ℝ (Set.range ![p1 - ps, p2 - ps]) = Psub := by
-    refine eq_of_le_of_finrank_eq ?_ (by rw [finrank_span_eq_card bc, card_fin, hP2])
-    rw [span_le]; rintro _ ⟨i, rfl⟩; rcases i with ⟨_ | _ | _, _⟩
-    · refine (m4 (v - c) _).mpr ?_; change inner ℝ (v - c) (p1 - ps) = 0
-      rw [sbr, ric, nK q1 aL aX, ric, nK qs va a7, sub_self]
-    · refine (m4 (v - c) _).mpr ?_
-      change inner ℝ (v - c) (p2 - ps) = 0
-      rw [sbr, ric, nK q2 aU aZ, ric, nK qs va a7, sub_self]
-    · omega
-  have si : pm - ps ∈ span ℝ (Set.range ![p1 - ps, p2 - ps]) := by
-    rw [hsP]; refine (m4 (v - c) _).mpr ?_; rw [sbr, ric, nK wm cu gg, ric, nK qs va a7, sub_self]
-  obtain ⟨s, np⟩ := (Submodule.mem_span_range_iff_exists_fun ℝ).mp si
-  simp only [fu2, cons_val_zero, cons_val_one] at np; have sR : 0 ≤ s 0 := by
-    have vT := (nz u2 d2 xx gd wm cu gg).1; have h2 := cga (inner ℝ u2) np
-    simp only [iar, isr, sbr, cc, cd, sub_self, sub_zero, mul_zero, add_zero] at h2
-    exact nonneg_of_mul_nonpos_left (by linarith only [vT, h2]) ce
-  have sP : 0 ≤ s 1 := by
-    have g8 := (nz u1 d1 xp aC wm cu gg).1; have h1 := cga (inner ℝ u1) np
-    simp only [iar, isr, sbr, ci, cf, sub_self, sub_zero, mul_zero, zero_add] at h1
-    exact nonneg_of_mul_nonpos_left (by linarith only [g8, h1]) ch
-  have qcc : inner ℝ pm (p1 - ps) ≤ 0 := by rw [sbr]; exact sub_nonpos.mpr (oK q1 sf)
-  have qcd : inner ℝ pm (p2 - ps) ≤ 0 := by rw [sbr]; exact sub_nonpos.mpr (oK q2 se)
-  have qce : inner ℝ pm (pm - ps) ≤ 0 := by
-    rw [← np, iar, isr, isr]; exact add_nonpos (mul_nonpos_of_nonneg_of_nonpos sR qcc)
-      (mul_nonpos_of_nonneg_of_nonpos sP qcd)
-  rw [sbr, ris] at qce; have nZ : inner ℝ pm ps ≤ ‖pm‖ * ‖ps‖ := ril pm ps
-  have jK : ‖pm‖ = 2 / e := by rw [qba wm gg, ← dno, dist_comm, rZ]
-  have bF : ‖ps‖ = 2 / a := by rw [qba qs a7, ← dno, dist_comm, nA]
-  have qcf : 0 < ‖pm‖ := by rw [jK]; exact dvp two_pos cH
-  have qcg : 2 / e ≤ 2 / a := by rw [← jK, ← bF]; exact le_of_mul_le_mul_left (by linarith) qcf
-  have fC : a ≤ e := by rw [div_le_div_iff₀ cH ha] at qcg; linarith only [qcg]
-  exact le_antisymm fC f9
-private lemma mQ {V : Finset (Euc 3)} {c : Euc 3} {R : ℝ}
-    (hV : UP 3 V) (hR : 0 < R) (xB : ∀ v ∈ V, dist v c = R)
-    (xD : ∀ u d, FQ V c u d → 0 < d ∧ d < R) :
-    ∃ e : ℝ, 0 < e ∧ ∀ u d, FQ V c u d →
-      ∃ (f : Euc 2 →ᵃⁱ[ℝ] Euc 3) (F' : Finset (Euc 2)) (c' : Euc 2) (r : ℝ),
-        UP 2 F' ∧ 0 < r ∧ r ^ 2 = R ^ 2 - d ^ 2 ∧ e ^ 2 ≤ 3 * r ^ 2 ∧ f c' = c + d • u ∧
-        (∀ x ∈ F', dist x c' = r ∧ f x ∈ V ∧ inner ℝ u (f x - c) = d) ∧
-        (∀ v ∈ V, inner ℝ u (v - c) = d → ∃ x ∈ F', f x = v) ∧
-        (∀ x ∈ F', ∀ y ∈ F', x ≠ y → e ≤ dist x y) ∧
-        (∀ nu : Euc 2, ‖nu‖ = 1 → ∃ (p q u' : Euc 2) (h : ℝ),
-            p ∈ F' ∧ q ∈ F' ∧ ‖u'‖ = 1 ∧ 0 < h ∧ h ^ 2 = r ^ 2 - e ^ 2 / 4 ∧
-            p = c' + h • u' + (e / 2) • mG u' ∧ q = c' + h • u' - (e / 2) • mG u' ∧
-            h ≤ r * inner ℝ u' nu) := by
-  classical
-  obtain ⟨xn, xL, aH, gC, _⟩ := hV; have fM : ∀ u d, FQ V c u d →
-      ∃ (a : ℝ) (f : Euc 2 →ᵃⁱ[ℝ] Euc 3) (F' : Finset (Euc 2)) (c' : Euc 2) (r : ℝ),
-        0 < a ∧ UP 2 F' ∧ 0 < r ∧ r ^ 2 = R ^ 2 - d ^ 2 ∧ a ^ 2 ≤ 3 * r ^ 2 ∧ f c' = c + d • u ∧
-        (∀ x ∈ F', dist x c' = r ∧ f x ∈ V ∧ inner ℝ u (f x - c) = d) ∧
-        (∀ v ∈ V, inner ℝ u (v - c) = d → ∃ x ∈ F', f x = v) ∧
-        (∀ x ∈ F', ∀ y ∈ F', x ≠ y → a ≤ dist x y) ∧
-        (∀ x ∈ F', ∃ q1 ∈ F', ∃ q2 ∈ F', q1 ≠ x ∧ q2 ≠ x ∧ q1 ≠ q2 ∧
-          dist x q1 = a ∧ dist x q2 = a) ∧
-        (∀ E : Finset (Euc 2), PF F' E → ∀ x ∈ E, ∀ y ∈ E, x ≠ y → dist x y = a) ∧
-        (∀ nu : Euc 2, ‖nu‖ = 1 → ∃ (p q u' : Euc 2) (h : ℝ),
-            p ∈ F' ∧ q ∈ F' ∧ ‖u'‖ = 1 ∧ 0 < h ∧ h ^ 2 = r ^ 2 - a ^ 2 / 4 ∧
-            p = c' + h • u' + (a / 2) • mG u' ∧ q = c' + h • u' - (a / 2) • mG u' ∧
-            h ≤ r * inner ℝ u' nu) := by
-    intro u d hf; have hpd := xD u d hf
-    obtain ⟨F, g6, hu, _, hF, _⟩ := mC hf; obtain ⟨f, F', hFF', hF'u⟩ := gC F g6
-    obtain ⟨c', r, a, hr, ha, vq, hdist', hmin', hnbr', hedge', hcirc'⟩ := mN hF'u
-    have yn : ∀ x ∈ F', f x ∈ F := fun x hx => by
-      have : f x ∈ (F : Set (Euc 3)) := hFF' ▸ Set.mem_image_of_mem f hx; exact this
-    have hvF' : ∀ v ∈ F, ∃ x ∈ F', f x = v := fun v hv => by
-      have : v ∈ f '' (F' : Set (Euc 2)) := hFF' ▸ hv; exact this
-    have qbc : ∀ w : Euc 2, inner ℝ u (f.linearIsometry w) = 0 := by
-      have xM : (affineSpan ℝ (F' : Set (Euc 2))).direction = ⊤ :=
-        eq_top_of_finrank_eq (by rw [hF'u.2.1, fef])
-      intro w; have hw : w ∈ (affineSpan ℝ (F' : Set (Euc 2))).direction := xM ▸ mem_top
-      rw [das] at hw; refine span_induction (fun z hz => ?_) (by rw [map_zero, izr])
-        (fun x y _ _ hx hy => by rw [map_add, iar, hx, hy, add_zero])
-        (fun t x _ hx => by rw [map_smul, isr, hx, mul_zero]) hw
-      rcases hz with ⟨x, hx, y, hy, rfl⟩
-      have bk : f x - f y = f.linearIsometry (x -ᵥ y) := (m5 f x y).symm; rw [← bk]
-      have : f x - f y = (f x - c) - (f y - c) := by abel
-      rw [this, sbr, ((hF (f x)).mp (yn x hx)).2, ((hF (f y)).mp (yn y hy)).2, sub_self]
-    obtain ⟨x0, xt⟩ := hF'u.1; have bn : inner ℝ u (f c' - c) = d := by
-      have bk : f c' - f x0 = f.linearIsometry (c' -ᵥ x0) := (m5 f c' x0).symm
-      have : f c' - c = (f x0 - c) + (f c' - f x0) := by abel
-      rw [this, iar, ((hF (f x0)).mp (yn x0 xt)).2, bk, qbc, add_zero]
-    have qbd : f c' = c + d • u := by
-      by_contra xF
-      let xk : Euc 3 := f c' - (c + d • u); have eZ : inner ℝ u xk = 0 := by
-        have : xk = (f c' - c) - d • u := by dsimp [xk]; abel
-        rw [this, sbr, bn, isr, ris, hu]; ring
-      have pM : xk ∈ LinearMap.range f.linearIsometry.toLinearMap := by
-        have xJ : LinearMap.range f.linearIsometry.toLinearMap ≤ (span ℝ ({u} : Set (Euc 3)))ᗮ := by
-          rintro _ ⟨w, rfl⟩; exact (m4 _ _).mpr (qbc w)
-        have eK : finrank ℝ (LinearMap.range f.linearIsometry.toLinearMap) = 2 := by
-          rw [finrank_range_of_inj f.linearIsometry.injective, fef]
-        have vt : u ≠ 0 := un0 hu
-        have gD := m8 vt; have xG := eq_of_le_of_finrank_eq xJ (eK.trans gD.symm)
-        rw [xG]; exact (m4 _ _).mpr eZ
-      obtain ⟨w, hw⟩ := pM; have kr : w ≠ 0 := fun hz => xF (by
-        have yz : xk = 0 := by rw [← hw, hz, map_zero]
-        exact sub_eq_zero.mp yz)
-      have ds : (affineSpan ℝ (F' : Set (Euc 2))).direction ≤ (span ℝ ({w} : Set (Euc 2)))ᗮ := by
-        rw [das, vectorSpan, span_le]; rintro _ ⟨x, hx, y, hy, rfl⟩; simp only [SetLike.mem_coe, m4]
-        have cG : ∀ z ∈ F', 2 * inner ℝ w (z - c') = (R ^ 2 - d ^ 2) - r ^ 2 - ‖xk‖ ^ 2 := by
-          intro z hz; have h1 : ‖f z - f c'‖ ^ 2 = r ^ 2 := by rw [← dno, f.dist_map, hdist' z hz]
-          have h2 : ‖f z - (c + d • u)‖ ^ 2 = R ^ 2 - d ^ 2 := by
-            have : f z - (c + d • u) = (f z - c) - d • u := by abel
-            have vP : ‖f z - c‖ = R := by rw [← dno]; exact xB _ ((hF (f z)).mp (yn z hz)).1
-            rw [this, nrs, vP, nsm, hu, mul_one, rna, ap0 hpd.1, ric, isl, ctv,
-              ((hF (f z)).mp (yn z hz)).2]; ring
-          have h3 : f z - (c + d • u) = (f z - f c') + xk := by dsimp [xk]; abel
-          rw [h3, nra, h1] at h2; have h4 : inner ℝ (f z - f c') xk = inner ℝ w (z - c') := by
-            have hfz : f z - f c' = f.linearIsometry (z - c') := (m5 f z c').symm
-            have hwd : f.linearIsometry w = xk := hw
-            rw [hfz, ← hwd]; change inner ℝ (f.linearIsometry (z - c')) (f.linearIsometry w) = _
-            rw [f.linearIsometry.inner_map_map, ric]
-          linarith
-        have : x -ᵥ y = (x - c') - (y - c') := by rw [vsub_eq_sub]; abel
-        rw [this, sbr]; linarith only [cG x hx, cG y hy]
-      have yc := fmo ds; rw [m8 kr] at yc; linarith only [yc, hF'u.2.1]
-    have yJ : r ^ 2 = R ^ 2 - d ^ 2 := by
-      have h1 : ‖f x0 - f c'‖ ^ 2 = r ^ 2 := by rw [← dno, f.dist_map, hdist' x0 xt]
-      rw [qbd] at h1; have : f x0 - (c + d • u) = (f x0 - c) - d • u := by abel
-      have fT : ‖f x0 - c‖ = R := by rw [← dno]; exact xB _ ((hF (f x0)).mp (yn x0 xt)).1
-      rw [this, nrs, fT, nsm, hu, mul_one, rna, ap0 hpd.1, ric, isl, ctv,
-        ((hF (f x0)).mp (yn x0 xt)).2] at h1
-      linarith
-    exact ⟨a, f, F', c', r, ha, hF'u, hr, yJ, vq, qbd,
-      fun x hx => ⟨hdist' x hx, ((hF (f x)).mp (yn x hx)).1, ((hF (f x)).mp (yn x hx)).2⟩,
-      fun v hv hvi => hvF' v ((hF v).mpr ⟨hv, hvi⟩), hmin', hnbr', hedge', hcirc'⟩
-  let gR := (V ×ˢ V).filter (fun p => p.1 ≠ p.2); obtain ⟨v0, xW⟩ := xn
-  have qch : ∃ v1 ∈ V, v1 ≠ v0 := m9 (by rw [xL]; omega); obtain ⟨v1, xs, eH⟩ := qch
-  obtain ⟨pmin, e6, iH⟩ := gR.exists_min_image (fun p => dist p.1 p.2)
-    ⟨(v1, v0), fmr ⟨mem_product.mpr ⟨xs, xW⟩, eH⟩⟩
-  let e : ℝ := dist pmin.1 pmin.2; have cH : 0 < e := dist_pos.mpr (fmp e6).2
-  have bs : ∀ x ∈ V, ∀ y ∈ V, x ≠ y → e ≤ dist x y := fun x hx y hy yR =>
-    iH (x, y) (fmr ⟨mem_product.mpr ⟨hx, hy⟩, yR⟩)
-  have qci : ∀ v ∈ V, ∃ w ∈ V, w ≠ v ∧ dist v w = e := fun v hv => by
-    have yW : pmin.1 ∈ V := (mem_product.mp (fmp e6).1).1
-    have yG : pmin.2 ∈ V := (mem_product.mp (fmp e6).1).2
-    have rM : pmin.2 ≠ pmin.1 := (fmp e6).2.symm
-    obtain ⟨yu, iX, oM⟩ := aH pmin.1 yW v hv; refine ⟨yu pmin.2, (iX pmin.2).mp yG,
-      fun h => rM (yu.injective (h.trans oM.symm)), ?_⟩
-    rw [← oM, yu.dist_map]
-  have kt : ∀ (v q u : Euc 3) (d a : ℝ), v ∈ V → q ∈ V → q ≠ v → dist v q = a → FQ V c u d →
-      inner ℝ u (v - c) = d → inner ℝ u (q - c) = d →
-      (∀ z ∈ V, inner ℝ u (z - c) = d → z ≠ v → a ≤ dist z v) →
-      ∃ (u2 : Euc 3) (d2 : ℝ), (u2, d2) ≠ (u, d) ∧ FQ V c u2 d2 ∧
-        inner ℝ u2 (v - c) = d2 ∧ inner ℝ u2 (q - c) = d2 ∧
-        (∃ q' ∈ V, q' ≠ v ∧ q' ≠ q ∧ dist v q' = a ∧ inner ℝ u2 (q' - c) = d2 ∧
-          (∀ z ∈ V, inner ℝ u2 (z - c) = d2 → z ≠ v → a ≤ dist z v)) := by
-    intro v q u d a hv hq g3 hdvq hf yF yZ i6
-    obtain ⟨aF, f, F', _, r, _, _, hr, yJ, vq, _, hxF', hvF', hminF', nbF', _, _⟩ := fM u d hf
-    obtain ⟨_, hu, xJ, _, _⟩ := hf; obtain ⟨xv, pa, hfxv⟩ := hvF' v hv yF
-    obtain ⟨xq, hxq, hfxq⟩ := hvF' q hq yZ
-    have tj : 0 < a := by rw [← hdvq]; exact dist_pos.mpr g3.symm
-    have fC : a ≤ aF := by
-      obtain ⟨q1, vj, _, _, h1v, _, _, xc, _⟩ := nbF' xv pa
-      have := i6 (f q1) (hxF' q1 vj).2.1 (hxF' q1 vj).2.2 fun h =>
-        h1v (f.injective (h.trans hfxv.symm))
-      rwa [← hfxv, f.dist_map, dist_comm, xc] at this
-    have rG : ∀ p ∈ V, inner ℝ u (p - c) = d → ‖p - (c + d • u)‖ ^ 2 = r ^ 2 := fun p hp nQ => by
-      have h1 : ‖p - c‖ ^ 2 = R ^ 2 := by rw [← dno, xB p hp]
-      have h2 := nrs (p - c) (d • u)
-      rw [show p - c - d • u = p - (c + d • u) by abel, h1, isr, ric,
-        nQ, nsm, hu, mul_one, rna, sq_abs] at h2; linarith [yJ]
-    have kk : ‖q - v‖ = a := by rw [← dno, dist_comm, hdvq]
-    let o : Euc 3 := (2⁻¹ : ℝ) • (v + q); let w0 : Euc 3 := o - (c + d • u)
-    have hvo : v - (c + d • u) = w0 - (2⁻¹ : ℝ) • (q - v) ∧
-        q - (c + d • u) = w0 + (2⁻¹ : ℝ) • (q - v) :=
-      ⟨by refine elc fun _ => by dsimp [w0, o]; ring, by refine elc fun _ => by dsimp [w0, o]; ring⟩
-    have qJ := rG v hv yF; have rH := rG q hq yZ
-    rw [hvo.1, nrs, isr, nsm, kk, rna] at qJ; rw [hvo.2, nra, isr, nsm, kk, rna] at rH
-    norm_num at qJ rH
-    have jY : inner ℝ w0 (q - v) = 0 := by linarith only [qJ, rH]
-    have cS : 0 < ‖w0‖ := norm_pos_iff.mpr fun hz => by
-      rw [jY, hz, norm_zero] at qJ; linarith [sqp hr, vq, pow_le_pow_left₀ tj.le fC 2]
-    let w : Euc 3 := ‖w0‖⁻¹ • w0; have ny : ‖w‖ = 1 := by
-      rw [nsm, rna, abs_inv, abs_norm, ic0 cS.ne']
-    have vR : inner ℝ u w = 0 := by
-      dsimp [w, w0, o]; rw [show (2⁻¹ : ℝ) • (v + q) - (c + d • u) =
-        (2⁻¹ : ℝ) • ((v - c) + (q - c)) - d • u by
-        refine elc fun _ => by dsimp; ring, isr, sbr, isr, iar, isr, ris, yF, yZ, hu]; ring
-    have ts : inner ℝ w (q - v) = 0 := by dsimp [w]; rw [isl, ctv, jY, mul_zero]
-    have qcj : ∀ z ∈ V, inner ℝ u (z - c) = d → z ≠ v → z ≠ q → inner ℝ w (z - v) < 0 := by
-      intro z hz hzu hzv hzq; have hzr := rG z hz hzu
-      rw [show z - (c + d • u) = (z - o) + w0 by dsimp [w0]; abel, nra, ric] at hzr
-      have yW := nra (z - o) ((2⁻¹ : ℝ) • (q - v)); have yG := nrs (z - o) ((2⁻¹ : ℝ) • (q - v))
-      rw [show z - o + (2⁻¹ : ℝ) • (q - v) = z - v by
-        refine elc fun _ => by dsimp [o]; ring, ← dno] at yW
-      rw [show z - o - (2⁻¹ : ℝ) • (q - v) = z - q by
-        refine elc fun _ => by dsimp [o]; ring, ← dno] at yG
-      simp only [isr, nsm, kk, rna] at yW yG; norm_num at yW yG
-      obtain ⟨xz, hxz, rfl⟩ := hvF' z hz hzu; have dv : a ≤ dist (f xz) v := i6 _ hz hzu hzv
-      have dq : a ≤ dist (f xz) q := le_trans fC (by
-        rw [← hfxq, f.dist_map]; exact hminF' xz hxz xq hxq (fun h => hzq (by rw [h, hfxq])))
-      have hiv : inner ℝ w0 (f xz - v) < 0 := by
-        rw [show f xz - v = (f xz - o) + (2⁻¹ : ℝ) • (q - v) by
-        refine elc fun _ => by dsimp [o]; ring, iar, isr, jY]
-        linarith [sqp tj, pow_le_pow_left₀ tj.le dv 2, pow_le_pow_left₀ tj.le dq 2]
-      dsimp [w]; rw [isl, ctv]; exact mul_neg_of_pos_of_neg (ivp cS) hiv
-    obtain ⟨u2, d2, vL, xx, gd, vr, ⟨p0, qO, fF, cD⟩, o0⟩ :=
-      mO xL hv hq g3 hu ny vR ts xJ yF yZ qcj
-    obtain ⟨a2, f2, F2', _, _, _, _, _, _, _, _, hxF2', hvF2', hmin2', hnbr2', hedge2', _⟩ :=
-      fM u2 d2 xx
-    obtain ⟨xv2, oV, a5⟩ := hvF2' v hv gd; obtain ⟨xq2, hxq2, aK⟩ := hvF2' q hq vr
-    have qhr : xq2 ≠ xv2 := fun h => g3 (by rw [← aK, ← a5, h])
-    have qc6 : a2 = a := by
-      let yl : Euc 2 := toLp 2 ![inner ℝ u (f2.linearIsometry (single 0 1)),
-        inner ℝ u (f2.linearIsometry (single 1 1))]
-      have qck : ∀ z : Euc 2, inner ℝ yl z = inner ℝ u (f2.linearIsometry z) := fun z => by
-        conv_rhs => rw [show z = z.ofLp 0 • single 0 1 +
-          z.ofLp 1 • single 1 1 by apply f2e <;> simp]
-        simp [yl, map_add, map_smul, inner_add_right, inner_smul_right, PiLp.inner_apply,
-          sum_univ_two]
-      have t3 : ∀ z : Euc 2, inner ℝ yl z - inner ℝ yl xv2 = inner ℝ u (f2 z - c) - d := fun z => by
-          rw [← sbr, qck, show f2.linearIsometry (z - xv2) = f2 z - f2 xv2 from
-            m5 f2 z xv2, a5, show f2 z - v = (f2 z - c) - (v - c) by abel, sbr, yF]
-      have v3 : 0 < ‖yl‖ := norm_pos_iff.mpr fun hz => by
-        obtain ⟨xp0, hxp0, hfxp0⟩ := hvF2' p0 qO cD
-        have h1 := t3 xp0; simp only [hz, izl, sub_zero, hfxp0] at h1; linarith only [h1, fF]
-      have g6 : PF F2' {xv2, xq2} := ⟨‖yl‖⁻¹ • yl, ‖yl‖⁻¹ * inner ℝ yl xv2,
-         by rw [nsm, rna, abs_inv, abs_norm, ic0 v3.ne'], fun z hz => by
-           rw [isl, ctv]
-           exact mll (by linarith only [t3 z, xJ (f2 z) (hxF2' z hz).2.1]) (ivn v3.le),
-         fun z => by
-           simp only [fmi, mem_singleton, isl, ctv,
-             mul_eq_mul_left_iff, inv_eq_zero.not.mpr v3.ne', or_false]
-           refine Iff.symm ⟨fun ⟨hz, he⟩ => ?_, ?_⟩
-           · have hu' : inner ℝ u (f2 z - c) = d := by linarith only [he, t3 z]
-             by_cases e1 : f2 z = v; · exact Or.inl (f2.injective (e1.trans a5.symm))
-             by_cases e2 : f2 z = q; · exact Or.inr (f2.injective (e2.trans aK.symm))
-             linarith only [o0 (f2 z) (hxF2' z hz).2.1 hu' e1 e2, (hxF2' z hz).2.2]
-           · rintro (rfl | rfl)
-             · exact ⟨oV, rfl⟩
-             · exact ⟨hxq2, by linarith only [t3 z, aK ▸ yZ]⟩,
-         by have xM : (affineSpan ℝ (({xv2, xq2} : Finset (Euc 2)) : Set (Euc 2))).direction =
-                span ℝ ({xq2 - xv2} : Set (Euc 2)) := by
-              apply le_antisymm
-              · rw [das, vectorSpan_def, span_le]
-                rintro _ ⟨y1, h1, y2, h2, rfl⟩
-                simp only [Finset.mem_coe, fmi, mem_singleton] at h1 h2
-                refine mem_span_singleton.mpr ?_
-                rcases h1 with rfl | rfl <;> rcases h2 with rfl | rfl
-                · exact ⟨0, by dsimp; rw [sub_self, zero_smul]⟩
-                · exact ⟨-1, by dsimp; rw [neg_one_smul, neg_sub]⟩
-                · exact ⟨1, by dsimp; rw [one_smul]⟩
-                · exact ⟨0, by dsimp; rw [sub_self, zero_smul]⟩
-              · rw [span_singleton_le_iff_mem]
-                exact vmd (sas _ (fio (mem_singleton_self _))) (sas _ (fis _ _))
-            rw [xM, finrank_span_singleton (sub_ne_zero.mpr qhr)]⟩
-      rw [← hedge2' {xv2, xq2} g6 xv2 (fis _ _) xq2
-        (fio (Finset.mem_singleton_self _)) qhr.symm, ← f2.dist_map, a5, aK, hdvq]
-    subst a2; obtain ⟨q1', hq1', q2', hq2', h1v, h2v, yg, hd1', hd2'⟩ := hnbr2' xv2 oV
-    let xq' := if q1' = xq2 then q2' else q1'
-    have hxq' : xq' ∈ F2' := by dsimp [xq']; split_ifs <;> assumption
-    have cO : xq' ≠ xv2 := by dsimp [xq']; split_ifs <;> assumption
-    have cP : xq' ≠ xq2 := by dsimp [xq']; split_ifs with h <;> [exact h ▸ yg.symm; exact h]
-    have hdxq' : dist xv2 xq' = a := by dsimp [xq']; split_ifs <;> assumption
-    refine ⟨u2, d2, vL, xx, gd, vr, f2 xq', (hxF2' xq' hxq').2.1,
-      fun h => cO (f2.injective (h.trans a5.symm)),
-      fun h => cP (f2.injective (h.trans aK.symm)),
-      by rw [← a5, f2.dist_map, hdxq'], (hxF2' xq' hxq').2.2, ?_⟩
-    intro z hz hzu2 hzv; obtain ⟨xz2, hxz2, rfl⟩ := hvF2' z hz hzu2
-    rw [← a5, f2.dist_map]; exact hmin2' xz2 hxz2 xv2 oV (fun h => hzv (by rw [h, a5]))
-  refine ⟨e, cH, fun u d hf => ?_⟩
-  obtain ⟨a, f, F', c', r, ha, hF'u, hr, yJ, vq, eL, hxF', hvF', hmin', hnbr', _, hcirc'⟩ :=
-    fM u d hf
-  have fv : a = e := by
-    obtain ⟨x0, xt⟩ := hF'u.1; obtain ⟨xq0, hxq0, _, _, hxq00, _, _, hdx0, _⟩ := hnbr' x0 xt
-    let v := f x0; let q0 := f xq0
-    have hv : v ∈ V := (hxF' x0 xt).2.1; have nP : q0 ∈ V := (hxF' xq0 hxq0).2.1
-    have qN : q0 ≠ v := fun h => hxq00 (f.injective h)
-    have fD : dist v q0 = a := by rw [f.dist_map, hdx0]
-    have f9 : e ≤ a := fD ▸ bs v hv q0 nP qN.symm; obtain ⟨wm, cu, gg, rZ⟩ := qci v hv
-    refine mP hR xB xD cH ha f9 hv nP qN fD
-      cu gg rZ hf (hxF' x0 xt).2.2 (hxF' xq0 hxq0).2.2 (fun z hz hzu hzv => by
-        obtain ⟨xz, hxz, rfl⟩ := hvF' z hz hzu
-        rw [show v = f x0 from rfl, f.dist_map]; exact hmin' xz hxz x0 xt (fun h => hzv (cga f h)))
-      (fun u1 d1 qs xp va a7 nA aC gv a9 => by
-        obtain ⟨a1, f1, F1', _, _, _, _, _, _, _, _, hxF1', hvF1', hmin1', hnbr1', _, _⟩ :=
-          fM u1 d1 xp
-        obtain ⟨xv1, hxv1, aD⟩ := hvF1' v hv aC; obtain ⟨xqs1, hxqs1, aV⟩ := hvF1' qs va gv
-        obtain ⟨qa, g5, qb, hqb, hqav, oH, hqab, hdqa, hdqb⟩ := hnbr1' xv1 hxv1
-        have yH : a1 = a := le_antisymm (by
-              have h1 := hmin1' xv1 hxv1 xqs1 hxqs1 (fun h => a7 (by rw [← aV, ← aD, h]))
-              rwa [← f1.dist_map, aD, aV, nA] at h1)
-          (by have h2 := a9 (f1 qa) (hxF1' qa g5).2.1 (hxF1' qa g5).2.2
-                (fun h => hqav (f1.injective (h.trans aD.symm)))
-              rwa [dist_comm, ← aD, f1.dist_map, hdqa] at h2)
-        let vG := if qa = xqs1 then qb else qa
-        have cN : vG ∈ F1' := by dsimp [vG]; split_ifs <;> assumption
-        have cL : vG ≠ xv1 := by dsimp [vG]; split_ifs <;> assumption
-        have cM : vG ≠ xqs1 := by dsimp [vG]; split_ifs with h; exacts [h ▸ hqab.symm, h]
-        have bv : dist xv1 vG = a := by rw [← yH]; dsimp [vG]; split_ifs <;> assumption
-        exact ⟨f1 vG, (hxF1' vG cN).2.1, fun h => cL (f1.injective (h.trans aD.symm)),
-          fun h => cM (f1.injective (h.trans aV.symm)),
-          by rw [← aD, f1.dist_map, bv], (hxF1' vG cN).2.2⟩) kt
-  subst fv; exact ⟨f, F', c', r, hF'u, hr, yJ, vq, eL, hxF', hvF', hmin', hcirc'⟩
-
-/-- Universal three-dimensional positive theorem (confirming Ian Agol's 2022 conjecture in full
-generality without case classification): every non-hemi convex uniform `3`-polytope (including all
-Platonic solids, all Archimedean solids, all uniform prisms, and all uniform antiprisms) tiles
-hyperbolic `3`-space `H^3` on its own via a locally finite noncompact facet-to-facet reflection
-tiling. -/
-theorem uniform_polyhedron_tiles_hyperbolic_three_space
-    (V : Finset (EuclideanSpace ℝ (Fin 3)))
-    (hV : IsUniformPolytope 3 V) (hnhemi : ¬ IsHemipolytope V) :
-    TilesHyperbolicSpace 3 V := by
-  obtain ⟨c, R, hR, sF, wu⟩ := mB hV
-  have wb : ∀ u d, FQ V c u d → 0 < d ∧ d < R :=
-    fun u d hf => mD hV.1 hR sF wu hnhemi hf
-  obtain ⟨e, he, e8⟩ := mQ hV hR sF wb
-  have tM : ∀ (u1 u2 : Euc 3) (d1 d2 : ℝ), FQ V c u1 d1 → FQ V c u2 d2 → (u1, d1) ≠ (u2, d2) →
-      ∀ x : Euc 3, d1 ≤ inner ℝ u1 x → d2 ≤ inner ℝ u2 x → R ^ 2 - e ^ 2 / 4 ≤ ‖x‖ ^ 2 := by
-    have qbe : ∀ (ua ub : Euc 3) (da db : ℝ), FQ V c ua da → FQ V c ub db → (ua, da) ≠ (ub, db) →
-        ∀ z : Euc 3, inner ℝ ua z = da → db ≤ inner ℝ ub z → R ^ 2 - e ^ 2 / 4 ≤ ‖z‖ ^ 2 := by
-      intro ua ub da db hfa hfb wl z hza hzb
-      obtain ⟨fa, Fa', ca', ra, hFau, hra, hrasq, he3, hfca, aM, _, _, aP⟩ := e8 ua da hfa
-      have hda := wb ua da hfa; have hdb := wb ub db hfb
-      rcases hfa with ⟨_, hua, hlea, _, _⟩
-      have qcl := hfb
-      rcases hfb with ⟨_, hub, e9, _, _⟩
-      let ub' : Euc 3 := ub - inner ℝ ua ub • ua
-      have qcm : inner ℝ ua ub' = 0 := by simp [ub', inner_sub_right, inner_smul_right, hua]
-      have qcn : ub' ≠ 0 := by
-        intro hz; have jD : ub = inner ℝ ua ub • ua := sub_eq_zero.mp hz
-        have zh : |inner ℝ ua ub| = 1 := by
-          have := cga norm jD; rw [hub, nsm, hua, mul_one, rna] at this; exact this.symm
-        rcases eq_or_eq_neg_of_abs_eq zh with h1 | hm1
-        · rw [h1, one_smul] at jD; subst ub
-          obtain ⟨v1, hv1⟩ : ∃ v1 ∈ V, inner ℝ ua (v1 - c) = da := by
-            obtain ⟨x1, hx1⟩ := hFau.1; exact ⟨fa x1, (aM x1 hx1).2.1, (aM x1 hx1).2.2⟩
-          exact wl (Prod.ext rfl (le_antisymm (by rw [← hv1.2]; exact e9 v1 hv1.1) (by
-            rcases qcl with ⟨Fb, _, _, hFb, hdimb⟩
-            obtain ⟨v2, hv2⟩ := mA (F := Fb) (by linarith only [hdimb])
-            rw [← ((hFb v2).mp hv2).2]; exact hlea v2 ((hFb v2).mp hv2).1)))
-        · rw [hm1, neg_one_smul] at jD
-          rw [jD, inner_neg_left, hza] at hzb; linarith only [hzb, hda.1, hdb.1]
-      have ze : 0 < ‖ub'‖ := norm_pos_iff.mpr qcn; let nu3 : Euc 3 := ‖ub'‖⁻¹ • ub'
-      have qbf : ‖nu3‖ = 1 := by rw [nsm, rna, abs_inv, abs_norm, ic0 ze.ne']
-      have mm : inner ℝ ua nu3 = 0 := by rw [isr, qcm, mul_zero]
-      have qaI : LinearMap.range fa.linearIsometry.toLinearMap =
-          (span ℝ ({ua} : Set (Euc 3)))ᗮ := by
-        refine eq_of_le_of_finrank_eq ?_ ?_
-        · rintro _ ⟨w, rfl⟩
-          rw [m4]
-          have zk : (affineSpan ℝ (Fa' : Set (Euc 2))).direction = ⊤ :=
-            eq_top_of_finrank_eq (by rw [hFau.2.1, fef])
-          have hw : w ∈ (affineSpan ℝ (Fa' : Set (Euc 2))).direction := zk ▸ mem_top
-          rw [das] at hw
-          refine span_induction (fun y hy => ?_) (by rw [map_zero, izr])
-            (fun x y _ _ hx hy => by rw [map_add, iar, hx, hy, add_zero])
-            (fun t x _ hx => by rw [map_smul, isr, hx, mul_zero]) hw
-          rcases hy with ⟨x, hx, y, hy, rfl⟩
-          have hfx : fa.linearIsometry.toLinearMap (x -ᵥ y) = fa x - fa y := m5 fa x y
-          rw [hfx, show fa x - fa y = (fa x - c) - (fa y - c) by abel, sbr,
-            (aM x hx).2.2, (aM y hy).2.2, sub_self]
-        · have hfr : finrank ℝ (LinearMap.range fa.linearIsometry.toLinearMap) = 2 := by
-            rw [finrank_range_of_inj fa.linearIsometry.injective, fef]
-          have qaF : ua ≠ 0 := un0 hua
-          rw [hfr, m8 qaF]
-      have qco : nu3 ∈ LinearMap.range fa.linearIsometry.toLinearMap := by
-        rw [qaI]; exact (m4 _ _).mpr mm
-      obtain ⟨nu2, o3⟩ := qco; have qaJ : fa.linearIsometry nu2 = nu3 := o3
-      have qbg : ‖nu2‖ = 1 := by rw [← fa.linearIsometry.norm_map, qaJ, qbf]
-      obtain ⟨p, q, u', h, hp, hq, hu', hh, hhsq, hpe, hqe, oL⟩ := aP nu2 qbg
-      set alpha : ℝ := inner ℝ u' nu2; set beta : ℝ := inner ℝ (mG u') nu2
-      obtain ⟨horth', hpn', hdec'⟩ := mI u'
-      have qbh : alpha ^ 2 + beta ^ 2 = 1 := by
-        calc alpha ^ 2 + beta ^ 2 = ‖alpha • u' + beta • mG u'‖ ^ 2 :=
-              (lZ hu' (hpn'.trans hu') horth' alpha beta).symm
-          _ = ‖nu2‖ ^ 2 := by rw [← hdec' nu2 hu']
-          _ = 1 := by rw [qbg, one_pow]
-      have qcp : ra ≤ 2 * h := m0 (by linarith only [he3, hhsq]) (by linarith only [hh])
-      have qcq : 0 < alpha := pos_of_mul_pos_right (lt_of_lt_of_le hh oL) hra.le
-      have hrb : ra * |beta| ≤ e / 2 := by
-        refine m0 ?_ (half_pos he).le
-        have tH : h ^ 2 ≤ (ra * alpha) ^ 2 := pow_le_pow_left₀ hh.le oL 2
-        have wu : (ra * alpha) ^ 2 + (ra * |beta|) ^ 2 = ra ^ 2 := by
-          rw [mul_pow, mul_pow, sq_abs]; linear_combination ra ^ 2 * qbh
-        linarith only [tH, wu, hhsq]
-      have q4 : h ≤ h * alpha + (e / 2) * |beta| := by
-        suffices hsub : h - (e / 2) * |beta| ≤ h * alpha by linarith only [hsub]
-        refine m0 ?_ (mul_pos hh qcq).le
-        have h1 : ra ^ 2 * |beta| ≤ h * e := by
-          calc ra ^ 2 * |beta| = ra * (ra * |beta|) := by ring
-            _ ≤ ra * (e / 2) := mll hrb hra.le
-            _ ≤ (2 * h) * (e / 2) := mlr qcp (half_pos he).le
-            _ = h * e := by ring
-        have h2 : (h ^ 2 + e ^ 2 / 4) * beta ^ 2 ≤ h * e * |beta| := by
-          rw [← sq_abs beta, show h ^ 2 + e ^ 2 / 4 = ra ^ 2 by linarith only [hhsq, hrasq]]
-          linarith only [mlr h1 (abs_nonneg beta)]
-        have h3 : (h * alpha) ^ 2 = h ^ 2 - h ^ 2 * beta ^ 2 := by linear_combination h ^ 2 * qbh
-        have h4 : (h - (e / 2) * |beta|) ^ 2 = h ^ 2 - h * e * |beta| + (e ^ 2 / 4) * beta ^ 2 := by
-          rw [← sq_abs beta]; ring
-        linarith only [h2, h3, h4]
-      let b : ℝ := (db - da * inner ℝ ua ub) / ‖ub'‖
-      have qaK : ∀ y : Euc 3, inner ℝ ua y = da →
-          inner ℝ ub y = da * inner ℝ ua ub + ‖ub'‖ * inner ℝ nu3 (y - da • ua) := fun y hya => by
-        have qab : ub = inner ℝ ua ub • ua + ‖ub'‖ • nu3 := by
-          rw [sms, mc0 ze.ne', one_smul, add_sub_cancel]
-        have h1 : inner ℝ ua (y - da • ua) = 0 := by rw [sbr, hya, isr, ris, hua]; ring
-        have h2 : y = da • ua + (y - da • ua) := by abel
-        have qav' : inner ℝ nu3 ua = 0 := by rw [ric]; exact mm
-        have huu : inner ℝ ua ua = 1 := by rw [ris, hua, one_pow]
-        calc inner ℝ ub y = inner ℝ (inner ℝ ua ub • ua + ‖ub'‖ • nu3)
-              (da • ua + (y - da • ua)) := by rw [← qab, ← h2]
-          _ = _ := by simp only [ial, iar, isl, isr, ctv, huu, qav', h1]; ring
-      have zr : h * alpha + (e / 2) * beta ≤ b := by
-        have hbp : inner ℝ ub (fa p - c) ≤ db := e9 _ (aM p hp).2.1
-        rw [qaK (fa p - c) (aM p hp).2.2] at hbp
-        have hb' : inner ℝ nu3 ((fa p - c) - da • ua) ≤ b := by
-          dsimp only [b]; rw [le_div_iff₀ ze]; linarith only [hbp]
-        have qgx : (fa p - c) - da • ua = fa.linearIsometry (p - ca') := by
-          have : (fa p - c) - da • ua = fa p - fa ca' := by rw [hfca]; abel
-          rw [this]; exact (m5 fa p ca').symm
-        rw [qgx, ← qaJ] at hb'
-        change inner ℝ (fa.linearIsometry nu2) (fa.linearIsometry (p - ca')) ≤ b at hb'
-        rw [fa.linearIsometry.inner_map_map, show p - ca' = h • u' + (e / 2) • mG u' by
-          rw [hpe]; abel, iar, isr, isr, ric u' nu2, ric (mG u') nu2] at hb'
-        linarith only [hb']
-      have zo : h * alpha - (e / 2) * beta ≤ b := by
-        have hbq : inner ℝ ub (fa q - c) ≤ db := e9 _ (aM q hq).2.1
-        rw [qaK (fa q - c) (aM q hq).2.2] at hbq
-        have hb' : inner ℝ nu3 ((fa q - c) - da • ua) ≤ b := by
-          dsimp only [b]; rw [le_div_iff₀ ze]; linarith only [hbq]
-        have qgx : (fa q - c) - da • ua = fa.linearIsometry (q - ca') := by
-          have : (fa q - c) - da • ua = fa q - fa ca' := by rw [hfca]; abel
-          rw [this]; exact (m5 fa q ca').symm
-        rw [qgx, ← qaJ] at hb'
-        change inner ℝ (fa.linearIsometry nu2) (fa.linearIsometry (q - ca')) ≤ b at hb'
-        rw [fa.linearIsometry.inner_map_map, show q - ca' = h • u' - (e / 2) • mG u' by
-          rw [hqe]; abel, sbr, isr, isr, ric u' nu2, ric (mG u') nu2] at hb'
-        linarith only [hb']
-      have qc7 : h ≤ b := by
-        rcases le_total 0 beta with hbp | hbn
-        · rw [an0 hbp] at q4; exact q4.trans zr
-        · rw [abs_of_nonpos hbn] at q4; linarith only [q4, zo]
-      have qc8 : b ≤ ‖z - da • ua‖ := by
-        rw [qaK z hza] at hzb
-        have h1 : b ≤ inner ℝ nu3 (z - da • ua) := by
-          dsimp only [b]; rw [div_le_iff₀ ze]; linarith only [hzb]
-        have h2 := ril nu3 (z - da • ua); rw [qbf, one_mul] at h2; exact h1.trans h2
-      have qc9 : ‖z‖ ^ 2 = da ^ 2 + ‖z - da • ua‖ ^ 2 := by
-        rw [nrs, nsm, hua, mul_one, rna, ap0 hda.1, isr, ric, hza]; ring
-      have qda : h ^ 2 ≤ ‖z - da • ua‖ ^ 2 := pow_le_pow_left₀ hh.le (qc7.trans qc8) 2
-      linarith
-    intro u1 u2 d1 d2 je hf2 wl x hx1 hx2; have hd1 := (wb u1 d1 je).1
-    have hd2 := (wb u2 d2 hf2).1; have jz : 0 < inner ℝ u1 x := lt_of_lt_of_le hd1 hx1
-    have hi2 : 0 < inner ℝ u2 x := lt_of_lt_of_le hd2 hx2
-    let lam : ℝ := max (d1 / inner ℝ u1 x) (d2 / inner ℝ u2 x)
-    have qee : 0 < lam := lt_of_lt_of_le (dvp hd1 jz) (le_max_left _ _)
-    have qeu : lam ≤ 1 := max_le ((div_le_one jz).mpr hx1) ((div_le_one hi2).mpr hx2)
-    let z : Euc 3 := lam • x
-    have hzn : ‖z‖ ^ 2 ≤ ‖x‖ ^ 2 := by
-      rw [nsm, rna, ap0 qee, mul_pow]
-      exact mul_le_of_le_one_left (s0n ‖x‖) (pow_le_one₀ qee.le qeu)
-    rcases le_total (d2 / inner ℝ u2 x) (d1 / inner ℝ u1 x) with h12 | h21
-    · have hz1 : inner ℝ u1 z = d1 := by
-        rw [show z = lam • x from rfl, isr]; dsimp [lam]; rw [max_eq_left h12, dc0 d1 jz.ne']
-      have hz2 : d2 ≤ inner ℝ u2 z := by
-        simp only [z, isr]; exact (div_le_iff₀ hi2).mp (le_max_right _ _)
-      exact le_trans (qbe u1 u2 d1 d2 je hf2 wl z hz1 hz2) hzn
-    · have hz2 : inner ℝ u2 z = d2 := by
-        rw [show z = lam • x from rfl, isr]; dsimp [lam]; rw [max_eq_right h21, dc0 d2 hi2.ne']
-      have hz1 : d1 ≤ inner ℝ u1 z := by
-        simp only [z, isr]; exact (div_le_iff₀ jz).mp (le_max_left _ _)
-      exact le_trans (qbe u2 u1 d2 d1 hf2 je wl.symm z hz2 hz1) hzn
-  have jU : ∀ u d, FQ V c u d → d ^ 2 ≤ R ^ 2 - e ^ 2 / 3 := by
-    intro u d hf; obtain ⟨_, _, _, r, _, _, hrsq, he3, _⟩ := e8 u d hf
-    linarith only [hrsq, he3]
-  have wg := mE (V := V) (c := c) (fun u d hf => (wb u d hf).1); let v8 := wg.toFinset
-  obtain ⟨u0, d0, hf0⟩ := mF (c := c) hV.1 hV.2.1
-  have hm : 0 < v8.card := card_pos.mpr ⟨(u0, d0), wg.mem_toFinset.mpr hf0⟩
-  let eqF : Fin v8.card ≃ ↥v8 := v8.equivFin.symm
-  let u : Fin v8.card → Euc 3 := fun k => (eqF k).1.1
-  let d : Fin v8.card → ℝ := fun k => (eqF k).1.2
-  have we : ∀ k, FQ V c (u k) (d k) := fun k => wg.mem_toFinset.mp (eqF k).2
-  have qad : ∀ u' d', FQ V c u' d' ↔ ∃ k, u' = u k ∧ d' = d k := by
-    intro u' d'
-    refine ⟨fun hf => ⟨eqF.symm ⟨(u', d'), wg.mem_toFinset.mpr hf⟩, by simp [u], by simp [d]⟩,
-      fun ⟨k, h1, h2⟩ => by rw [h1, h2]; exact we k⟩
-  have zf : 0 < R ^ 2 - e ^ 2 / 3 :=
-    lt_of_lt_of_le (sqp (wb _ _ (we ⟨0, hm⟩)).1) (jU _ _ (we ⟨0, hm⟩))
-  have qaM : 0 < R ^ 2 - e ^ 2 / 4 := by linarith only [zf, sqp he]
-  have qbX : (R ^ 2 - e ^ 2 / 4)⁻¹ < (R ^ 2 - e ^ 2 / 3)⁻¹ :=
-    inv_strictAnti₀ zf (by linarith only [sqp he])
-  let s2 : ℝ := ((R ^ 2 - e ^ 2 / 4)⁻¹ + (R ^ 2 - e ^ 2 / 3)⁻¹) / 2
-  have jw : 0 < s2 := half_pos (add_pos (ivp qaM) (ivp zf))
-  let s : ℝ := √s2; have hs : 0 < s := sp0 jw
-  have q9 : s ^ 2 = s2 := sqs jw.le
-  have hsd : ∀ k, s * d k < 1 := fun k => by
-    have qa7 : (s * d k) ^ 2 < 1 := by
-      rw [mul_pow, q9]
-      calc s2 * d k ^ 2 ≤ s2 * (R ^ 2 - e ^ 2 / 3) :=
-            mll (jU _ _ (we k)) jw.le
-        _ < (R ^ 2 - e ^ 2 / 3)⁻¹ * (R ^ 2 - e ^ 2 / 3) := mtr (by dsimp [s2]; linarith) zf
-        _ = 1 := ic0 zf.ne'
-    exact (sq_lt_one_iff₀ (mul_nonneg hs.le (wb _ _ (we k)).1.le)).mp ‹_›
-  have qdb : 1 < s ^ 2 * (R ^ 2 - e ^ 2 / 4) := by
-    rw [q9]
-    calc 1 = (R ^ 2 - e ^ 2 / 4)⁻¹ * (R ^ 2 - e ^ 2 / 4) := (ic0 qaM.ne').symm
-      _ < s2 * (R ^ 2 - e ^ 2 / 4) := mtr (by dsimp only [s2]; linarith only [qbX]) qaM
-  refine lY ⟨R, hR, sF⟩ hs hm u d qad
-    (fun k => by obtain ⟨_, hu', _, _, _⟩ := we k; exact hu')
-    (fun k => (wb _ _ (we k)).1) hsd ?_
-  intro k l zu y hyb ⟨hyk, hyl⟩
-  have wl : (u k, d k) ≠ (u l, d l) := fun wf => zu (eqF.injective (Subtype.ext wf))
-  let x : Euc 3 := s⁻¹ • y
-  have hxk : d k ≤ inner ℝ (u k) x := by rw [isr]; exact (le_inv_mul_iff₀ hs).mpr hyk
-  have hxl : d l ≤ inner ℝ (u l) x := by rw [isr]; exact (le_inv_mul_iff₀ hs).mpr hyl
-  have jd := tM (u k) (u l) (d k) (d l) (we k) (we l) wl x hxk hxl
-  have hyn : ‖y‖ ≤ 1 := by simpa [mem_closedBall, dist_zero_right] using hyb
-  have hxn : s ^ 2 * ‖x‖ ^ 2 ≤ 1 := by
-    have hsy : s • x = y := by rw [sms, mc0 hs.ne', one_smul]
-    have h1 : ‖s • x‖ ^ 2 ≤ 1 := by rw [hsy]; exact pow_le_one₀ (n0n y) hyn
-    rw [nsm, rna, ap0 hs, mul_pow] at h1; exact h1
-  linarith only [qdb, hxn, mll jd (s0n s)]
-
 private lemma mR {n : ℕ} {z v : Lor n}
     (hz : minkowskiInner z z < 0) (xI : minkowskiInner z v = 0) (hv : v ≠ 0) :
     0 < minkowskiInner v v := by
@@ -3945,13 +1349,13 @@ private lemma uQ {n m : ℕ} {V : Finset (Euc n)} {c : Euc n} {s : ℝ}
         have xG : st.ang + pi / 2 - phi = pi / 2 - (phi - st.ang) := by ring
         rw [xG, cos_pi_div_two_sub]
         exact neg_neg_of_pos (spp (sub_pos.mpr s5)
-          (by linarith only [s5, tz, (nH (K - 1)).2, pE]))
+          )
       · rw [(yI st).1, uP yN vA gP]
         have xG : st.ang + uN s F st.fa st.fb + pi / 2 - phi =
             pi / 2 - (phi - (xA K).ang) := by rw [pE]; ring
         rw [xG, cos_pi_div_two_sub, show phi - (xA K).ang = -((xA K).ang - phi) by ring, sin_neg]
         exact neg_neg_of_pos (spp (sub_pos.mpr tz)
-          (by linarith only [s5, tz, (nH (K - 1)).2, pE]))
+          )
     let lo : ℝ := max st.ang xC; let hi : ℝ := min (xA K).ang (2 * pi)
     have qbq : xC < 2 * pi := by dsimp [xC, uN]; linarith only [sN]
     have qde : lo < hi := lt_min
@@ -3971,7 +1375,7 @@ private lemma uQ {n m : ℕ} {V : Finset (Euc n)} {c : Euc n} {s : ℝ}
           show xr = (xr - 2 * pi) + 2 * pi by ring, sin_add_two_pi,
           show xr - 2 * pi = -(2 * pi - xr) by ring, sin_neg]
         exact neg_neg_of_pos (spp (sub_pos.mpr qdf)
-          (by dsimp [xC, uN] at fG; linarith only [fG, sL])))
+           (by dsimp [xC, uN] at fG; linarith only [fG, sL])))
       (by
         have qX : g i0 (mY s (F b0)) = -uO e1 e2 (pi / 2 - uN s F a0 b0) := by
           have nl : g i0 (mZ s (F a0) (F b0)) = -e1 := by dsimp [e1]; rw [neg_neg]
@@ -3987,7 +1391,7 @@ private lemma uQ {n m : ℕ} {V : Finset (Euc n)} {c : Euc n} {s : ℝ}
             pi / 2 - ((xr - xC) + 2 * pi) by dsimp [xC]; ring,
           cos_pi_div_two_sub, sin_add_two_pi]
         exact neg_neg_of_pos (spp (sub_pos.mpr fG)
-          (by dsimp [xC, uN] at fG ⊢; linarith only [qdf, sL])))
+           (by dsimp [xC, uN] at fG ⊢; linarith only [qdf, sL])))
     have qcM : st.idx = i0 := by
       by_contra xF
       let t := min eps1 eps0 / 2; have nN : 0 < t := half_pos (lt_min aQ o4)
@@ -4247,7 +1651,7 @@ private lemma w7 (t : ℝ) : ‖w6 t‖ = 1 := by
   simp only [w6, rna, sq_abs, cons_val_zero, cons_val_one, csq, sqrt_one]
 private lemma w8 (t1 t2 : ℝ) : inner ℝ (w6 t1) (w6 t2) = cos (t1 - t2) := by
   rw [mH, cos_sub]; dsimp only [w6, cons_val_zero, cons_val_one]
-private lemma w9 {p : ℕ} (hp : 3 ≤ p) : 0 < (p : ℝ) ∧ 0 < pi / (p : ℝ) ∧ pi / (p : ℝ) < pi / 2 ∧
+private lemma w9 {p : ℕ} (hp : 3 ≤ p := by omega) : 0 < (p : ℝ) ∧ 0 < pi / (p : ℝ) ∧ pi / (p : ℝ) < pi / 2 ∧
     0 < sin (pi / (p : ℝ)) ∧ 0 < cos (pi / (p : ℝ)) ∧
     w5 p = cos (pi / (p : ℝ)) / sin (pi / (p : ℝ)) ∧ 0 < w5 p ∧
     1 + w5 p ^ 2 = (sin (pi / (p : ℝ)))⁻¹ ^ 2 ∧
@@ -4277,14 +1681,14 @@ private lemma wA {p q : ℕ} (hp : 3 ≤ p) (rK : p < q) : w5 p < w5 q := by
   exact inv_strictAnti₀ (tan_pos_of_pos_of_lt_pi_div_two haq0 haq2)
     (strictMonoOn_tan ⟨by linarith, haq2⟩ ⟨by linarith, hap2⟩
       (dll pps xK (by exact_mod_cast rK)))
-private lemma wB {a t : ℝ} (ha : 0 ≤ a) (h1 : a < t) (h2 : t < 2 * pi - a) : cos t < cos a := by
+private lemma wB {a t : ℝ} (ha : 0 ≤ a) (h1 : a < t) (h2 : t < 2 * pi - a := by rw [fx]; exact dlr (mtr pps (by linarith)) xK) : cos t < cos a := by
   rcases le_or_gt t pi with nN | nN
   · exact strictAntiOn_cos ⟨ha, by linarith⟩ ⟨by linarith, nN⟩ h1
   · rw [← cng t, ← cos_add_two_pi (-t), show -t + 2 * pi = 2 * pi - t by
       ring]
     exact strictAntiOn_cos ⟨ha, by linarith⟩ ⟨by linarith, by linarith⟩ (by linarith)
-private lemma wC {p : ℕ} (hp : 1 ≤ p) {i j : Fin p}
-    (h : w6 (2 * pi * (i.1 : ℝ) / (p : ℝ)) = w6 (2 * pi * (j.1 : ℝ) / (p : ℝ))) :
+private lemma wC {p : ℕ} {i j : Fin p}
+    (h : w6 (2 * pi * (i.1 : ℝ) / (p : ℝ)) = w6 (2 * pi * (j.1 : ℝ) / (p : ℝ))) (hp : 1 ≤ p := by omega) :
     i = j := by
   by_contra xF
   have xK : 0 < (p : ℝ) := by exact_mod_cast (show 0 < p by omega)
@@ -4309,8 +1713,7 @@ private lemma wC {p : ℕ} (hp : 1 ≤ p) {i j : Fin p}
   have eg : |((i.1 : ℝ) - (j.1 : ℝ))| < (p : ℝ) := abs_lt.mpr
     ⟨by linarith only [show (j.1 : ℝ) < p by exact_mod_cast j.2, i.1.cast_nonneg (α := ℝ)],
      by linarith only [show (i.1 : ℝ) < p by exact_mod_cast i.2, j.1.cast_nonneg (α := ℝ)]⟩
-  have xE := wB le_rfl (show 0 < d from mul_pos (one_pos.trans_le ed) (dvp p2p xK))
-    (by dsimp [d]; rw [sub_zero, mul_div_assoc', div_lt_iff₀ xK]; linarith only [mtr eg p2p])
+  have xE := wB le_rfl (show 0 < d from mul_pos (one_pos.trans_le ed) (dvp p2p xK)) (by dsimp [d]; rw [sub_zero, mul_div_assoc', div_lt_iff₀ xK]; linarith only [mtr p2p eg])
   rw [cos_zero, ev] at xE; exact xE.false
 private lemma wD {u : Euc 2} (hu : ‖u‖ = 1) : ∃ t : ℝ, u = w6 t := by
   have xd : u.ofLp 0 ^ 2 + u.ofLp 1 ^ 2 = 1 := by
@@ -4330,7 +1733,7 @@ private lemma wFm {p : ℕ} (k : Fin p) : wE p k ∈ wF p :=
   (Set.finite_range _).mem_toFinset.mpr ⟨k, rfl⟩
 private noncomputable def wG (p : ℕ) (i : Fin p) : Euc 2 := w6 ((2 * (i.1 : ℝ) + 1) * pi / (p : ℝ))
 private lemma wH {p : ℕ} (hp : 3 ≤ p) : Function.Injective (wG p) := by
-  intro i j h; refine wC (by omega) ?_; have h1 := cga (fun w => inner ℝ w (w6 (pi / (p : ℝ)))) h
+  intro i j h; refine wC ?_; have h1 := cga (fun w => inner ℝ w (w6 (pi / (p : ℝ)))) h
   have h2 := cga (fun w => inner ℝ w (w6 (pi / (p : ℝ) + pi / 2))) h; simp only [wG, w8] at h1 h2
   apply f2e
   · simp only [w6]
@@ -4371,15 +1774,13 @@ private lemma wI {p : ℕ} (hp : 3 ≤ p) (i k : Fin p) : inner ℝ (wG p i) (wE
         simpa using (show (m : ℝ) ≤ ((p : ℤ) - 2 : ℤ) by exact_mod_cast h2)
       have xE : cos ((2 * (m : ℝ) + 1) * pi / (p : ℝ)) < cos (pi / (p : ℝ)) := wB yO.le (dlr
           (by simpa only [one_mul] using
-            mtr (show (1 : ℝ) < 2 * m + 1 by linarith only [g8]) pps) xK)
-        (by rw [fx]; exact dlr (mtr (by linarith) pps) xK)
+            mtr pps (show (1 : ℝ) < 2 * m + 1 by linarith only [g8])) xK)
       exact ⟨xE.le, fun he => absurd he xE.ne, by omega⟩
     · have g8 : -(p : ℝ) + 1 ≤ m := by
         simpa using (show (-(p : ℤ) + 1 : ℤ) ≤ (m : ℝ) by exact_mod_cast h1)
       have vT : (m : ℝ) ≤ -2 := by exact_mod_cast h2
       have xE : cos (-(2 * (m : ℝ) + 1) * pi / (p : ℝ)) < cos (pi / (p : ℝ)) := wB yO.le (dlr
-          (by simpa using mtr (show (1 : ℝ) < -(2 * m + 1) by linarith) pps) xK)
-        (by rw [fx]; exact dlr (mtr (by linarith) pps) xK)
+          (by simpa using mtr pps (show (1 : ℝ) < -(2 * m + 1) by linarith)) xK)
       rw [← cng, show -((2 * (m : ℝ) + 1) * pi / (p : ℝ)) =
         -(2 * (m : ℝ) + 1) * pi / (p : ℝ) by ring]
       exact ⟨xE.le, fun he => absurd he xE.ne, by omega⟩
@@ -4504,7 +1905,7 @@ private lemma wN {p : ℕ} (hp : 3 ≤ p) {u : Euc 2} (hu : ‖u‖ = 1) {d : �
   have vD : cos (r + 2 * pi / (p : ℝ)) ≤ cos r := by
     have h := jP km; by_cases h0 : k1.1 = 0
     · have vV : (km.1 : ℝ) = (p : ℝ) - 1 := by
-        dsimp [km]; rw [h0, zero_add, nme (by omega), cast_sub (by omega), cast_one]
+        dsimp [km]; rw [h0, zero_add, nme, cast_sub (by omega), cast_one]
       have yk : (k1.1 : ℝ) = 0 := by rw [h0, cast_zero]
       rwa [vV, yk, show r - 2 * pi * ((p : ℝ) - 1 - 0) / (p : ℝ) =
         (r + 2 * pi / (p : ℝ)) - 2 * pi by
@@ -4513,7 +1914,7 @@ private lemma wN {p : ℕ} (hp : 3 ≤ p) {u : Euc 2} (hu : ‖u‖ = 1) {d : �
     · have vV : (km.1 : ℝ) = (k1.1 : ℝ) - 1 := by
         have : km.1 = k1.1 - 1 := by
           dsimp [km]; rw [show k1.1 + p - 1 = (k1.1 - 1) + p by omega, add_mod_right,
-            nme (by omega)]
+            nme]
         rw [this, cast_sub (by omega), cast_one]
       rwa [vV, show r - 2 * pi * ((k1.1 : ℝ) - 1 - (k1.1 : ℝ)) / (p : ℝ) =
         r + 2 * pi / (p : ℝ) by ring] at h
@@ -4581,8 +1982,7 @@ private lemma wN {p : ℕ} (hp : 3 ≤ p) {u : Euc 2} (hu : ‖u‖ = 1) {d : �
                 rw [show 2 * (pi / (p : ℝ)) = 2 * pi * 1 / (p : ℝ) by ring]
                 exact dnr (mll sr p2p.le) xK.le
           · rw [abs_of_nonpos yV]
-            linarith only [yV, dvp (mul_pos p2p (cast_pos.mpr (by omega : 0 < m))) xK])
-      (by
+            linarith only [yV, dvp (mul_pos p2p (cast_pos.mpr (by omega : 0 < m))) xK]) (by
           rcases le_total 0 r with yV | yV
           · rw [an0 yV]
             have : 2 * pi * (m : ℝ) / (p : ℝ) ≤ 2 * pi - 2 * (pi / (p : ℝ)) := by
@@ -4614,7 +2014,7 @@ private lemma wN {p : ℕ} (hp : 3 ≤ p) {u : Euc 2} (hu : ‖u‖ = 1) {d : �
   · refine ⟨km, ?_, ?_⟩
     · by_cases h0 : k1.1 = 0
       · have vV : (km.1 : ℝ) = (p : ℝ) - 1 := by
-          dsimp [km]; rw [h0, zero_add, nme (by omega), cast_sub (by omega), cast_one]
+          dsimp [km]; rw [h0, zero_add, nme, cast_sub (by omega), cast_one]
         have tR : a1 = 0 := by dsimp only [a1]; rw [h0, cast_zero, mul_zero, zero_div]
         have ht : t = (2 * (km.1 : ℝ) + 1) * pi / (p : ℝ) + (((n0 - 1 : ℤ) : ℝ)) * (2 * pi) := by
           rw [vV, Int.cast_sub, Int.cast_one]; dsimp only [r] at hrm; rw [tR, sub_zero] at hrm
@@ -4624,7 +2024,7 @@ private lemma wN {p : ℕ} (hp : 3 ≤ p) {u : Euc 2} (hu : ‖u‖ = 1) {d : �
       · have vV : (km.1 : ℝ) = (k1.1 : ℝ) - 1 := by
           have : km.1 = k1.1 - 1 := by
             dsimp [km]; rw [show k1.1 + p - 1 = (k1.1 - 1) + p by omega, add_mod_right,
-              nme (by omega)]
+              nme]
           rw [this, cast_sub (by omega), cast_one]
         have ht : t = (2 * (km.1 : ℝ) + 1) * pi / (p : ℝ) + (n0 : ℝ) * (2 * pi) := by
           rw [vV]; dsimp only [r, a1] at hrm
@@ -4634,7 +2034,7 @@ private lemma wN {p : ℕ} (hp : 3 ≤ p) {u : Euc 2} (hu : ‖u‖ = 1) {d : �
     · have vN : w6 t = wG p km := by
         by_cases h0 : k1.1 = 0
         · have vV : (km.1 : ℝ) = (p : ℝ) - 1 := by
-            dsimp [km]; rw [h0, zero_add, nme (by omega), cast_sub (by omega), cast_one]
+            dsimp [km]; rw [h0, zero_add, nme, cast_sub (by omega), cast_one]
           rw [show t = (2 * (km.1 : ℝ) + 1) * pi / (p : ℝ) + (((n0 - 1 : ℤ) : ℝ)) * (2 * pi) by
               rw [vV, Int.cast_sub, Int.cast_one]; dsimp only [r, a1] at hrm
               rw [h0, cast_zero, mul_zero, zero_div, sub_zero] at hrm
@@ -4644,7 +2044,7 @@ private lemma wN {p : ℕ} (hp : 3 ≤ p) {u : Euc 2} (hu : ‖u‖ = 1) {d : �
         · have vV : (km.1 : ℝ) = (k1.1 : ℝ) - 1 := by
             have : km.1 = k1.1 - 1 := by
               dsimp [km]; rw [show k1.1 + p - 1 = (k1.1 - 1) + p by omega, add_mod_right,
-                nme (by omega)]
+                nme]
             rw [this, cast_sub (by omega)]; simp
           rw [show t = (2 * (km.1 : ℝ) + 1) * pi / (p : ℝ) + (n0 : ℝ) * (2 * pi) by
             rw [vV]; dsimp [r, a1] at hrm; rw [show (2 * ((k1.1 : ℝ) - 1) + 1) * pi / (p : ℝ) =
@@ -4661,7 +2061,7 @@ private lemma wO {p : ℕ} (hp : 3 ≤ p) : uX 2 (wF p) ∧ CC (wF p) 0 ∧
   have xY : ∀ v, v ∈ wF p ↔ ∃ k : Fin p, wE p k = v := fun _ => by
     rw [wF, Set.Finite.mem_toFinset, Set.mem_range]
   have gJ : Function.Injective (wE p) := fun _ _ h =>
-    wC (by omega) (smul_right_injective _ (inv_ne_zero xM.ne') h)
+    wC (smul_right_injective _ (inv_ne_zero xM.ne') h)
   have fR : ∀ i : Fin p,
       let Fi : Finset (Euc 2) := {wE p i, wE p ⟨(i.1 + 1) % p, nml _ i.pos⟩}
       FQ (wF p) 0 (wG p i) (w5 p) ∧ (∀ v, (v ∈ wF p ∧ inner ℝ (wG p i) v = w5 p) ↔ v ∈ Fi) := by
@@ -5505,9 +2905,9 @@ private lemma zE {p q : ℕ} (hp : 3 ≤ p) (hq : 3 ≤ q) : (DP p q).card = p *
   obtain ⟨_, _, _, xM, _, _, yP, _, _, _⟩ := w9 hp
   obtain ⟨_, _, _, xd, _, _, ys, _, _, _⟩ := w9 hq; obtain ⟨nQ, _, _⟩ := wO hp
   obtain ⟨tu, _, _⟩ := wO hq; have qcR : Function.Injective (wE p) := fun _ _ h =>
-    wC (by omega) (smul_right_injective _ (inv_ne_zero xM.ne') h)
+    wC (smul_right_injective _ (inv_ne_zero xM.ne') h)
   have qcS : Function.Injective (wE q) := fun _ _ h =>
-    wC (by omega) (smul_right_injective _ (inv_ne_zero xd.ne') h)
+    wC (smul_right_injective _ (inv_ne_zero xd.ne') h)
   have xg : (DP p q).card = p * q := by
     have xG : DP p q = univ.image (fun ij : Fin p × Fin q => DV p q ij.1 ij.2) := by
       ext w; simp [zB]
@@ -5763,14 +3163,14 @@ private lemma zN : 623 / 1000 < cos (2 * pi / 7) ∧ cos (2 * pi / 7) < 5 / 8 �
   have tz : c < 5 / 8 := not_le.mp fun h => (mul_nonneg (sub_nonneg.mpr h)
     (show 0 ≤ 8 * c ^ 2 + 9 * c + 13 / 8 by linarith only [dG, s0n c])).not_gt
     ((show (c - 5 / 8) * _ = -1 / 64 by linear_combination b9).trans_lt (by linarith only))
-  have b8 : w5 7 ^ 2 < 13 / 3 := by rw [(w9 (p := 7) (by omega)).2.2.2.2.2.2.2.2.1, cast_ofNat,
+  have b8 : w5 7 ^ 2 < 13 / 3 := by rw [(w9 (p := 7)).2.2.2.2.2.2.2.2.1, cast_ofNat,
                                        div_lt_iff₀ (by linarith)]; linarith
   set fd := cos (2 * pi / 14); have qdh : 2 * fd ^ 2 - 1 = c := by
     rw [← cos_two_mul, show 2 * (2 * pi / 14) = 2 * pi / 7 by ring]
   have qcT : 0 < fd := cos_pos_of_mem_Ioo ⟨by linarith only [pps], by linarith only [pps]⟩
   have qdi : 9 / 10 < fd := wY qcT.le (by linarith); have qdj : fd < 1 := by
-    simpa only [fd, cast_ofNat] using (w9 (p := 14) (by omega)).2.2.2.2.2.2.2.2.2
-  have rx : 19 < w5 14 ^ 2 := by rw [(w9 (p := 14) (by omega)).2.2.2.2.2.2.2.2.1, cast_ofNat,
+    simpa only [fd, cast_ofNat] using (w9 (p := 14)).2.2.2.2.2.2.2.2.2
+  have rx : 19 < w5 14 ^ 2 := by rw [(w9 (p := 14)).2.2.2.2.2.2.2.2.1, cast_ofNat,
                                      lt_div_iff₀ (by linarith)]; linarith
   refine ⟨s5, tz, b8, rx, by linarith [mul_le_mul (show 6 / 25 ≤ 2 * c - 1 by linarith) rx.le
                                     (by norm_num) (by linarith)]⟩
@@ -5790,9 +3190,9 @@ private lemma zO {p : ℕ} (hp : 3 ≤ p) {i1 i2 : Fin p} (xF : i2 ≠ i1)
     have vz : k ≠ b := fun h => by
       have yk : b.1 = (a.1 + 1) % p := h ▸ rfl; have : d = 1 := by
         dsimp [d]; rw [yk]; by_cases xE : a.1 + 1 < p
-        · rw [nme xE, show a.1 + 1 + p - a.1 = 1 + p by omega, add_mod_right, nme (by omega)]
+        · rw [nme xE, show a.1 + 1 + p - a.1 = 1 + p by omega, add_mod_right, nme]
         · rw [show a.1 + 1 = p by omega, mod_self, zero_add,
-            show p - a.1 = 1 by omega, nme (by omega)]
+            show p - a.1 = 1 by omega, nme]
       omega
     refine ⟨k, x3, vz, ?_⟩
     have xK : (0 : ℝ) < (p : ℝ) := by exact_mod_cast (show 0 < p by omega)
@@ -5812,10 +3212,10 @@ private lemma zO {p : ℕ} (hp : 3 ≤ p) {i1 i2 : Fin p} (xF : i2 ≠ i1)
       by_cases xJ : a.1 ≤ b.1
       · have bx : (b.1 : ℝ) = (a.1 : ℝ) + (d : ℝ) := by
           dsimp [d]; rw [show b.1 + p - a.1 = (b.1 - a.1) + p by omega, add_mod_right,
-            nme (by omega), cast_sub xJ]; ring
+            nme, cast_sub xJ]; ring
         congr 1; dsimp only [t0, α, β]; rw [xc, bx]; ring
       · have bx : (b.1 : ℝ) = (a.1 : ℝ) + (d : ℝ) - (p : ℝ) := by
-          dsimp [d]; rw [nme (by omega), cast_sub (by omega), cast_add]; ring
+          dsimp [d]; rw [nme, cast_sub (by omega), cast_add]; ring
         have : (2 * (b.1 : ℝ) + 1) * pi / (p : ℝ) = (t0 + α + β) - 2 * pi := by
           dsimp only [t0, α, β]; rw [xc, bx]; refine mrc xK.ne' ?_;
             simp only [sub_mul, add_mul, dc0 _ xK.ne']; ring
@@ -5850,7 +3250,7 @@ private lemma zO {p : ℕ} (hp : 3 ≤ p) {i1 i2 : Fin p} (xF : i2 ≠ i1)
         rw [sm, ← real_inner_smul_left, cA, ial, isl, isl]
         change sin β * inner ℝ (wG p a) x + sin α * inner ℝ (w6 (t0 + α + β)) x = _
         rw [ha, ← vk, hb]; ring
-      exact lt_of_mul_lt_mul_left (bo.symm ▸ mtr xm (by assumption)) xM.le
+      exact lt_of_mul_lt_mul_left (bo.symm ▸ mtr (by assumption) xm) xM.le
   let d := (i2.1 + p - i1.1) % p; have b7 : 2 ≤ d ∧ d ≤ p - 2 := by
     have hltp : d < p := nml _ (by omega); have h0 : d ≠ 0 := fun h => xF (fex (by
       rcases Nat.dvd_of_mod_eq_zero h with ⟨t, ht⟩
@@ -5865,18 +3265,18 @@ private lemma zO {p : ℕ} (hp : 3 ≤ p) {i1 i2 : Fin p} (xF : i2 ≠ i1)
     have h1' : d ≠ 1 := fun h => rS (by
       dsimp [d] at h; by_cases xE : i1.1 + 1 < p <;> by_cases xJ : i1.1 ≤ i2.1
       · rw [nme xE]; rw [show i2.1 + p - i1.1 = (i2.1 - i1.1) + p by omega,
-          add_mod_right, nme (by omega)] at h; omega
-      · rw [nme xE]; rw [nme (by omega)] at h; omega
+          add_mod_right, nme] at h; omega
+      · rw [nme xE]; rw [nme] at h; omega
       · rw [show i1.1 + 1 = p by omega, mod_self]; omega
-      · rw [show i1.1 + 1 = p by omega, mod_self]; rw [nme (by omega)] at h; omega)
+      · rw [show i1.1 + 1 = p by omega, mod_self]; rw [nme] at h; omega)
     have yW : d ≠ p - 1 := fun h => fo (by
       dsimp [d] at h; by_cases xE : i2.1 + 1 < p <;> by_cases xJ : i1.1 ≤ i2.1
       · rw [nme xE]; rw [show i2.1 + p - i1.1 = (i2.1 - i1.1) + p by omega,
-          add_mod_right, nme (by omega)] at h; omega
-      · rw [nme xE]; rw [nme (by omega)] at h; omega
+          add_mod_right, nme] at h; omega
+      · rw [nme xE]; rw [nme] at h; omega
       · rw [show i2.1 + 1 = p by omega, mod_self]
         rw [show i2.1 + p - i1.1 = (i2.1 - i1.1) + p by omega, add_mod_right,
-          nme (by omega)] at h; omega
+          nme] at h; omega
       · omega)
     omega
   by_cases h2d : 2 * d ≤ p
@@ -5884,11 +3284,11 @@ private lemma zO {p : ℕ} (hp : 3 ≤ p) {i1 i2 : Fin p} (xF : i2 ≠ i1)
   · have gs : (i1.1 + p - i2.1) % p = p - d := by
       dsimp [d]; by_cases xJ : i1.1 < i2.1
       · rw [show i2.1 + p - i1.1 = (i2.1 - i1.1) + p by omega, add_mod_right,
-          nme (by omega), nme (by omega)]; omega
+          nme, nme]; omega
       · have xm : i2.1 < i1.1 := by omega
-        have g8 : (i2.1 + p - i1.1) % p = i2.1 + p - i1.1 := nme (by omega)
+        have g8 : (i2.1 + p - i1.1) % p = i2.1 + p - i1.1 := nme
         have vT : (i1.1 + p - i2.1) % p = i1.1 - i2.1 := by
-          rw [show i1.1 + p - i2.1 = (i1.1 - i2.1) + p by omega, add_mod_right, nme (by omega)]
+          rw [show i1.1 + p - i2.1 = (i1.1 - i2.1) + p by omega, add_mod_right, nme]
         rw [g8, vT]; omega
     obtain ⟨k, hk2, yk, tw⟩ := pS i2 i1 (by omega) (by omega) h2 h1; exact ⟨k, yk, hk2, tw⟩
 private lemma zP {u1 u2 u3 x : Euc 2} (h1 : ‖u1‖ = 1) (h2 : ‖u2‖ = 1)
@@ -6025,7 +3425,7 @@ private lemma zV {r : ℕ} (hr : 3 ≤ r) : (∀ a b : Fin r, (a.1 + 1) % r = (b
     by_cases xE : i.1 + 2 < r
     · rw [nme xE] at this; omega
     · rw [show i.1 + 1 + 1 = (i.1 + 2 - r) + r by omega, add_mod_right,
-        nme (by omega)] at this; omega
+        nme] at this; omega
 private noncomputable def zW (m : ℕ) (isB : Bool) : Euc (4 + m) →ₗ[ℝ] Euc 2 :=
   let o : ℕ := if isB then 2 else 0
   { toFun := fun z => toLp 2 ![z.ofLp ⟨o, by dsimp [o]; cases isB <;> dsimp <;> omega⟩,
@@ -6551,7 +3951,7 @@ private lemma j5 {p : ℕ} (yb : 3 ≤ p) {u : ℝ} (yt : 0 < u)
   have vZ : 0 < 1 + cp - 2 * u * w5 p ^ 2 := by
     have : 2 * w5 p ^ 2 = (1 + w5 p ^ 2) * (1 + cp) := by linear_combination gO
     have : u * (2 * w5 p ^ 2) < 1 * (1 + cp) := by
-      rw [this, ← mul_assoc, ← gO]; exact mtr yB (mul_pos (sqp yP) (sub_pos.mpr vH))
+      rw [this, ← mul_assoc, ← gO]; exact mtr (mul_pos (sqp yP) (sub_pos.mpr vH)) yB
     linarith only [this]
   have dx : 0 < 1 - c1 := sub_pos.mpr ((div_lt_one yY).mpr (by linarith only [vH]))
   have vF : 0 < 1 + c1 := by
@@ -6782,7 +4182,7 @@ private lemma j6v {p q m : ℕ} (hq : 3 ≤ q) {s : ℝ} (hs : 0 < s)
         by_cases xE : l.1 + (t.1 + 1) < q
         · rw [nme xE] at hv'; omega
         · rw [show l.1 + (t.1 + 1) = (l.1 + (t.1 + 1) - q) + q by omega, add_mod_right,
-            nme (by omega)] at hv'; omega,
+            nme] at hv'; omega,
        fmr ⟨miv _, (wa lt).2⟩⟩, ?_⟩
     have kd : (F (zR l)).2 = w5 q := cga snd (hFB l)
     have qcU : (F (zR lt)).2 = w5 q := cga snd (hFB lt)
@@ -7034,7 +4434,7 @@ private lemma j6 {p q m : ℕ} (hp : 7 ≤ p) (hq : 3 ≤ q) (yD : w5 p ^ 2 ≤
             simp only [F, hFA, zI, z7, izl, add_zero]; exact (zV yb).2.2.1 i i1 (Or.inl rfl)
           rw [yy]; refine dvp ?_ (by linarith only [yB, yt])
           subst yp hq14; simp only [cp, cast_ofNat] at *
-          linarith [mtr hc7 (by linarith : 0 < 1 - u), mtl b8 yt, mtl rx yt, ng]
+          linarith [mtr (by linarith : 0 < 1 - u) hc7, mtl b8 yt, mtl rx yt, ng]
         obtain ⟨w2, hw2, hveq⟩ := fip (ko.le (fir ⟨zQ i1, mem_erase.mpr ⟨nl,
             fmr ⟨miv _, (gs _ _).mpr (hwAC i1 j bl)⟩⟩, rfl⟩))
         obtain ⟨vL, q8⟩ := mem_erase.mp hw2; have hsw2' := (fmp q8).2
@@ -7374,652 +4774,12 @@ theorem duoprism_uniform_nonhemi_and_no_hyperbolic_tiling :
       have hB := (div_lt_iff₀ (sp0 hcp)).mp (lt_of_le_of_lt (le_max_right _ _) hN)
       linarith only [hB, mll hdg (sn0 (2 * cos (2 * pi / (p : ℝ)) - 1))]
     have jn : w5 p ^ 2 ≤ (2 * cos (2 * pi / (p : ℝ)) - 1) * w5 q ^ 2 := by
-      have z := (w9 (p := p) (by omega)).2.2.2.2.2.2.1.le; have := mul_le_mul h1 h1 z (z.trans h1)
+      have z := (w9 (p := p)).2.2.2.2.2.2.1.le; have := mul_le_mul h1 h1 z (z.trans h1)
       rwa [← sq, mul_mul_mul_comm, mss hcp.le, ← sq] at this
     obtain ⟨-, hu, wr, wy⟩ := wv p q hp mr jn
     exact not_lt_of_ge (hM ⟨mr, hu, wr, wy⟩) hqM
   · obtain ⟨hc, hu, wr, wy⟩ := wv 7 14 (by omega) (by omega) zN.2.2.2.2
     exact ⟨by norm_num at hc; exact hc, hu, wr, wy⟩
-
-/-- In every dimension `n >= 4`, the uniform duoprismatic hyperprism `duoprismHyperprism n 7 14`
-is a non-hemi convex uniform `n`-polytope that admits no monohedral tiling of `H^n`. -/
-theorem duoprism_hyperprism_no_hyperbolic_tiling (n : ℕ) (hn : 4 ≤ n) :
-    IsUniformPolytope n (duoprismHyperprism n 7 14) ∧
-    ¬ IsHemipolytope (duoprismHyperprism n 7 14) ∧
-    ¬ TilesHyperbolicSpace n (duoprismHyperprism n 7 14) := by
-  let m := n - 4; have hnm : 4 + m = n := by omega
-  obtain ⟨hed, -, wr, -⟩ := zL (Nat.le_add_left 3 4) (Nat.le_add_left 3 11) m
-  have wy := j7 (p := 7) (q := 14) (m := m) (by omega) (by omega) zN.2.2.2.2 (Or.inr ⟨rfl, rfl⟩)
-  have rY : ∀ (r : ℕ) (w : Euc (4 + r)), w ∈ zF r (DP 7 14) ↔
-      ∃ (i : Fin 7) (j : Fin 14) (eps : Fin r → Bool),
-        ∀ k : Fin (4 + r), w.ofLp k = if hk : k.1 < 4 then
-          (DV 7 14 i j).ofLp ⟨k.1, hk⟩
-        else wP (eps ⟨k.1 - 4, by omega⟩) := by
-    intro r; induction r with
-    | zero =>
-      intro w; dsimp only [zF]; rw [zB]
-      exact ⟨fun ⟨i, j, h⟩ => ⟨i, j, elim0, fun k => by rw [← h, dif_pos k.2]⟩,
-        fun ⟨i, j, _, hk⟩ => ⟨i, j, by ext k; rw [hk k, dif_pos (k.2 : k.1 < 4)]⟩⟩
-    | succ r ih =>
-      intro w; rw [zF, wV]; constructor
-      · rintro ⟨v, hv, b, rfl⟩; obtain ⟨i, j, eps, hvk⟩ := (ih v).mp hv
-        refine ⟨i, j, snoc eps b, fun k => lastCases ?_ (fun k0 => ?_) k⟩
-        · let kl : Fin (4 + (r + 1)) := last (4 + r)
-          have zu : kl.1 = 4 + r := rfl; have hn4 : ¬ kl.1 < 4 := by omega
-          have hkr : kl.1 - 4 < r + 1 := by omega
-          change (wQ v (wP b)).ofLp kl = if hk : kl.1 < 4 then (DV 7 14 i j).ofLp ⟨kl.1, hk⟩
-            else wP ((snoc eps b : Fin (r + 1) → Bool) ⟨kl.1 - 4, hkr⟩)
-          rw [dif_neg hn4, show (wQ v (wP b)).ofLp kl = wP b by simp [wQ, kl]]
-          have he : (⟨kl.1 - 4, hkr⟩ : Fin (r + 1)) = last r := fex (by dsimp [kl]; omega)
-          rw [he, snoc_last]
-        · simp only [wQ, snoc_castSucc, Fin.val_castSucc]; rw [hvk k0]
-          split_ifs with h4
-          · rfl
-          · congr 1
-            have ws : k0.1 - 4 < r := by have : k0.1 < 4 + r := k0.2; omega
-            have he : (⟨k0.1 - 4, by omega⟩ : Fin (r + 1)) = (⟨k0.1 - 4, ws⟩ : Fin r).castSucc :=
-              rfl
-            rw [he, snoc_castSucc]
-      · rintro ⟨i, j, eps, hwk⟩
-        let vh : Euc (4 + r) := toLp 2 fun k0 : Fin (4 + r) => w.ofLp k0.castSucc
-        refine ⟨vh, (ih vh).mpr ⟨i, j, fun t => eps t.castSucc, fun k0 => ?_⟩, eps (last r), ?_⟩
-        · change w.ofLp k0.castSucc = _; rw [hwk k0.castSucc]; rfl
-        · ext k; refine lastCases ?_ (fun _ => ?_) k
-          · let kl : Fin (4 + (r + 1)) := last (4 + r)
-            have zu : kl.1 = 4 + r := rfl; have hn4 : ¬ kl.1 < 4 := by omega
-            change w.ofLp kl = (wQ vh (wP (eps (last r)))).ofLp kl
-            rw [hwk kl, dif_neg hn4]; simp only [kl, wQ, snoc_last]
-            congr 2; exact fex (Nat.add_sub_cancel_left 4 r)
-          · simp only [wQ, vh, snoc_castSucc]
-  have wv : ∀ k : ℕ, zF k (DP 7 14) = duoprismHyperprism (4 + k) 7 14 := fun k => by
-    ext w
-    simp only [rY k w, duoprismHyperprism, Set.Finite.mem_toFinset, Set.mem_range, Prod.exists,
-      duoprismHyperprismVertex, wP]
-    refine ⟨fun ⟨i, j, eps, hk⟩ => ⟨i, j, fun t => eps ⟨t.1, by have := t.2; omega⟩, ?_⟩,
-      fun ⟨i, j, eps, he⟩ => ⟨i, j, fun t => eps ⟨t.1, by have := t.2; omega⟩, fun r => ?_⟩⟩
-    · ext r; rw [hk r]; dsimp only
-      by_cases h4 : r.1 < 4
-      · rw [dif_pos h4, dif_pos h4]
-      · have hs : r.1 - 4 < k := by have : r.1 < 4 + k := r.2; omega
-        rw [dif_neg h4, dif_neg h4, dif_pos (show r.1 - 4 < 4 + k - 4 by omega)]
-    · subst he; change (if hr : r.1 < 4 then _ else _) = _
-      by_cases h4 : r.1 < 4
-      · rw [dif_pos h4, dif_pos h4]
-      · have hs : r.1 - 4 < k := by have : r.1 < 4 + k := r.2; omega
-        rw [dif_neg h4, dif_neg h4, dif_pos (show r.1 - 4 < 4 + k - 4 by omega)]
-  rw [← hnm, ← wv m]; exact ⟨uY hed, wr, wy⟩
-private lemma j8 {k : ℕ} (hk : 3 ≤ k) : (k = 3 ∧ cos (2 * pi / (k : ℝ)) = -1 / 2) ∨
-    (k = 4 ∧ cos (2 * pi / (k : ℝ)) = 0) ∨ (k = 5 ∧ cos (2 * pi / (k : ℝ)) = (√5 - 1) / 4) ∨
-    (6 ≤ k ∧ 1 / 2 ≤ cos (2 * pi / (k : ℝ))) := by
-  rcases (show k = 3 ∨ k = 4 ∨ k = 5 ∨ 6 ≤ k by omega) with rfl | rfl | rfl | hk6
-  · left; refine ⟨rfl, ?_⟩; simp only [cast_ofNat]
-    rw [show 2 * pi / 3 = pi - pi / 3 by ring, cos_pi_sub, cos_pi_div_three]; ring
-  · right; left; refine ⟨rfl, ?_⟩; simp only [cast_ofNat]
-    rw [show 2 * pi / 4 = pi / 2 by ring, cos_pi_div_two]
-  · right; right; left; exact ⟨rfl, by simpa only [cast_ofNat] using zM⟩
-  · right; right; right; refine ⟨hk6, ?_⟩; rw [← cos_pi_div_three]
-    have : (6 : ℝ) ≤ (k : ℝ) := by exact_mod_cast hk6
-    exact clc (dvn p2p.le k.cast_nonneg) (by linarith only [pps])
-      (by
-          rw [show pi / 3 = 2 * pi / 6 by ring]
-          exact dnl p2p.le p06 this)
-private lemma j9 {x : ℝ} {n : ℕ} (hn : 3 ≤ n) (s5 : cos (2 * pi / (n : ℝ)) < x)
-    (tz : x < cos (2 * pi / ((n + 1 : ℕ) : ℝ))) :
-    ¬ ∃ k : ℕ, 3 ≤ k ∧ cos (2 * pi / (k : ℝ)) = x := by
-  rintro ⟨k, hk, hkx⟩; have y9 : (0 : ℝ) < (k : ℝ) := cast_pos.mpr (by omega)
-  have hn0 : (0 : ℝ) < (n : ℝ) := cast_pos.mpr (by omega)
-  have rS : (0 : ℝ) < ((n + 1 : ℕ) : ℝ) := cast_pos.mpr (by omega)
-  have qZ : 0 ≤ 2 * pi := mul_nonneg zero_le_two pps.le
-  rcases (show k ≤ n ∨ n + 1 ≤ k by omega) with xJ | xe
-  · have hkn : (k : ℝ) ≤ (n : ℝ) := by exact_mod_cast xJ
-    have eD : (3 : ℝ) ≤ (k : ℝ) := by exact_mod_cast hk
-    have := clc (dvn qZ hn0.le)
-      ((div_le_iff₀ y9).mpr (by linarith only [pps, mll eD pps.le]))
-      (dnl qZ y9 hkn)
-    linarith
-  · have sm : ((n + 1 : ℕ) : ℝ) ≤ (k : ℝ) := by exact_mod_cast xe
-    have bS : (4 : ℝ) ≤ ((n + 1 : ℕ) : ℝ) := by exact_mod_cast (show 4 ≤ n + 1 by omega)
-    have := clc (dvn qZ y9.le)
-      ((div_le_iff₀ rS).mpr (by linarith only [pps, mll bS pps.le]))
-      (dnl qZ rS sm)
-    linarith
-private lemma jA : 2236 / 1000 < √5 ∧ √5 < 2237 / 1000 :=
-  ⟨wY (sn0 5) (by rw [sqs p05.le]; linarith only),
-   wY (by linarith only) (by rw [sqs p05.le]; linarith only)⟩
-private lemma jB : cos (2 * pi / 13) < 2 * (√5)⁻¹ := by
-  have xb := jA; have yT : √5 ^ 2 = 5 := sqs p05.le; by_contra xe
-  set c := cos (2 * pi / 13); have vf : 2 * (√5)⁻¹ ≤ c := not_lt.mp xe
-  have qT : 4 / 5 ≤ c ^ 2 := by have := pow_le_pow_left₀ (mul_nonneg zero_le_two (ivn (sn0 5)))
-                                    vf 2; rw [mul_pow, inv_pow, yT] at this; linarith
-  have bC : 2 * (√5)⁻¹ * (1 / 5) ≤ cos (6 * pi / 13) := by
-    rw [show 6 * pi / 13 = 3 * (2 * pi / 13) by ring, cos_three_mul]
-    change _ ≤ 4 * c ^ 3 - 3 * c
-    calc 2 * (√5)⁻¹ * (1 / 5) ≤ c * (4 * c ^ 2 - 3) :=
-      (mul_le_mul vf (by linarith only [qT]) (by linarith only)
-        ((mul_nonneg zero_le_two (ivn (sn0 5))).trans vf))
-      _ = 4 * c ^ 3 - 3 * c := by ring
-  have tW : cos (6 * pi / 13) < sin (pi / 20) := by
-    rw [← cos_pi_div_two_sub, show pi / 2 - pi / 20 = 9 * pi / 20 by ring]
-    exact clt (by linarith only [pps]) (by linarith only [pps]) (by linarith only [pps])
-  have q5 : sin (pi / 10) = (√5 - 1) / 4 := by
-    rw [show pi / 10 = pi / 2 - 2 * pi / 5 by ring, sin_pi_div_two_sub, zM]
-  have r3 : (951 : ℝ) / 1000 < cos (pi / 10) := wY
-    (cos_pos_of_mem_Ioo ⟨by linarith only [pps], by linarith only [pps]⟩).le
-    (by
-        have h1 := csq (pi / 10); rw [q5] at h1
-        have h2 : ((√5 - 1) / 4) ^ 2 = (3 - √5) / 8 := by
-          linear_combination ((1 : ℝ) / 16) * yT
-        linarith only [h1, h2, xb.1])
-  have fZ : sin (pi / 20) ^ 2 < 245 / 10000 := by
-    have h1 := cos_two_mul (pi / 20); have h2 := csq (pi / 20)
-    rw [show 2 * (pi / 20) = pi / 10 by ring] at h1; linarith only [r3, h1, h2]
-  have dW : (4 : ℝ) / 125 < sin (pi / 20) ^ 2 := by
-    have := pow_lt_pow_left₀ (bC.trans_lt tW) (by linarith only [ivn (sn0 5)]) two_ne_zero
-    rw [mul_pow, mul_pow, inv_pow, yT] at this; linarith
-  linarith
-private lemma jC : cos (2 * pi / 23) < (1 + 3 * √5) / 8 := by
-  have xb := jA; by_contra xe; set c := cos (2 * pi / 23)
-  have vf : (9635 : ℝ) / 10000 ≤ c := le_trans (by linarith only [xb.1]) (not_lt.mp xe)
-  have yf : c ≤ 1 := cos_le_one _
-  have ht5 : cos (10 * pi / 23) = 16 * c ^ 5 - 20 * c ^ 3 + 5 * c := by
-    have ha := cos_add (3 * (2 * pi / 23)) (2 * (2 * pi / 23))
-    have hb := cos_sub (3 * (2 * pi / 23)) (2 * (2 * pi / 23))
-    rw [show 3 * (2 * pi / 23) + 2 * (2 * pi / 23) = 10 * pi / 23 by ring,
-      cos_three_mul, cos_two_mul] at ha
-    rw [show 3 * (2 * pi / 23) - 2 * (2 * pi / 23) = 2 * pi / 23 by ring,
-      cos_three_mul, cos_two_mul] at hb
-    dsimp only [c] at ha hb ⊢; linarith only [ha, hb]
-  have hlo5 : (21 : ℝ) / 100 < cos (10 * pi / 23) := by
-    set a : ℝ := 9635 / 10000; have yO : 0 ≤ a := by dsimp only [a]; linarith only
-    have gC : (16 * c ^ 5 - 20 * c ^ 3 + 5 * c) - (16 * a ^ 5 - 20 * a ^ 3 + 5 * a) =
-        (c - a) * (16 * (c ^ 4 + c ^ 3 * a + c ^ 2 * a ^ 2 + c * a ^ 3 + a ^ 4) -
-          20 * (c ^ 2 + c * a + a ^ 2) + 5) := by ring
-    have rk : (8618 : ℝ) / 10000 ≤ a ^ 4 := by dsimp only [a]; linarith only
-    have e5 : a ^ 4 ≤ c ^ 4 := pow_le_pow_left₀ yO vf 4; have h3 : a ^ 4 ≤ c ^ 3 * a := by
-      simpa only [pow_succ] using mlr (pow_le_pow_left₀ yO vf 3) yO
-    have h2 : a ^ 4 ≤ c ^ 2 * a ^ 2 := by
-      exact (show a ^ 4 = a ^ 2 * a ^ 2 by ring) ▸ mlr (pow_le_pow_left₀ yO vf 2) (s0n a)
-    have h1 : a ^ 4 ≤ c * a ^ 3 := by
-      exact (show a ^ 4 = a * a ^ 3 by ring) ▸ mlr vf (pow_nonneg yO 3)
-    have xu : c ^ 2 + c * a + a ^ 2 ≤ 3 := by
-      have u1 : c ^ 2 ≤ 1 := pow_le_one₀ (le_trans yO vf) yf
-      have u2 : c * a ≤ 1 := (mul_le_mul yf (by dsimp only [a]; linarith only) yO
-        zero_le_one).trans_eq (one_mul 1)
-      have u3 : a ^ 2 ≤ 1 := by dsimp only [a]; linarith only
-      linarith only [u1, u2, u3]
-    have yz : 0 ≤ (16 * c ^ 5 - 20 * c ^ 3 + 5 * c) - (16 * a ^ 5 - 20 * a ^ 3 + 5 * a) := by
-      have g4 := add_le_add (add_le_add (add_le_add (add_le_add (rk.trans e5) (rk.trans h3))
-        (rk.trans h2)) (rk.trans h1)) rk
-      have g2 : 20 * (c ^ 2 + c * a + a ^ 2) ≤ 16 * _ := (mll xu (by linarith only)).trans
-        (le_trans (by linarith only) (mll g4 (by linarith only)))
-      exact gC ▸ mul_nonneg (sub_nonneg.mpr vf) (add_nonneg (sub_nonneg.mpr g2) (by linarith only))
-    have ha5 : (21 : ℝ) / 100 < 16 * a ^ 5 - 20 * a ^ 3 + 5 * a := by dsimp only [a]; linarith only
-    exact ht5 ▸ lt_of_lt_of_le ha5 (sub_nonneg.mp yz)
-  have d5 : cos (10 * pi / 23) < sin (pi / 15) := by
-    rw [← cos_pi_div_two_sub, show pi / 2 - pi / 15 = 13 * pi / 30 by ring]
-    exact clt (by linarith only [pps]) (by linarith only [pps]) (by linarith only [pps])
-  have q5 : sin (pi / 10) = (√5 - 1) / 4 := by
-    rw [show pi / 10 = pi / 2 - 2 * pi / 5 by ring, sin_pi_div_two_sub, zM]
-  have r3 : cos (pi / 10) < 952 / 1000 := wY (by linarith only) (by
-    have h1 := csq (pi / 10); rw [q5] at h1
-    have h2 : ((√5 - 1) / 4) ^ 2 = (3 - √5) / 8 := by
-      have yT : √5 ^ 2 = 5 := sqs p05.le; linear_combination ((1 : ℝ) / 16) * yT
-    linarith only [h1, h2, xb.2])
-  have sa : (1732 : ℝ) / 1000 < √3 := wY (sn0 3) (by rw [sqs p03.le]; linarith only)
-  have qgm : (309 : ℝ) / 1000 < sin (pi / 10) := by rw [q5]; linarith only [xb.1]
-  have fQ : sin (pi / 15) < 21 / 100 := by
-    rw [show pi / 15 = pi / 6 - pi / 10 by ring, sin_sub, sin_pi_div_six, cos_pi_div_six]
-    have : (1732 / 1000 : ℝ) * (309 / 1000) < √3 * sin (pi / 10) :=
-      mul_lt_mul sa qgm.le (by linarith only) (sn0 3)
-    linarith
-  linarith
-
-private lemma jBc (s d c : ℝ) (h : s ^ 2 * d ^ 2 < 1) :
-    hypDihedralAngle s d d c = arccos ((s ^ 2 * d ^ 2 - c) / (1 - s ^ 2 * d ^ 2)) := by
-  rw [hypDihedralAngle, ← sq (√_), sqs (sub_nonneg.mpr h.le),
-    show s ^ 2 * d * d = s ^ 2 * d ^ 2 by ring]
-private lemma jBw :
-    (let s4 : ℝ := √(goldenRatio⁻¹ ^ 3)
-     EA 4 s4 ∧ hypDihedralAngle s4 1 1 0 = 2 * pi / 5) ∧
-    (let s6 : ℝ := (√6)⁻¹; let d6 : ℝ := (tan (pi / 6))⁻¹
-     EA 6 s6 ∧ 2 * s6 ^ 2 * d6 ^ 2 = 1 ∧
-     hypDihedralAngle s6 d6 d6 (cos (2 * pi / 6)) = pi / 2) ∧
-    (let s8 : ℝ := √(5 * √2 - 7)
-     let d8 : ℝ := (tan (pi / 8))⁻¹
-     EA 8 s8 ∧
-     hypDihedralAngle s8 d8 d8 (cos (2 * pi / 8)) = 2 * pi / 3 ∧
-     hypDihedralAngle s8 d8 d8 0 = pi / 4) := by
-  have wc := jBc
-  have wd := jA; have wq : √5 ^ 2 = 5 := sqs p05.le
-  have hw4 : let s4 : ℝ := √(goldenRatio⁻¹ ^ 3)
-      EA 4 s4 ∧ hypDihedralAngle s4 1 1 0 = 2 * pi / 5 := by
-    intro s4; have zp : 0 < goldenRatio := by dsimp only [goldenRatio]; linarith only [wd.1]
-    have zv : goldenRatio⁻¹ ^ 3 = √5 - 2 := by
-      rw [inv_pow, inv_eq_of_mul_eq_one_right]
-      dsimp only [goldenRatio]; linear_combination ((√5 ^ 2 + √5 + 2) / 8) * wq
-    have jj : s4 ^ 2 = √5 - 2 := (sqs (pow_pos (ivp zp) 3).le).trans zv
-    have hd4 : (tan (pi / (4 : ℝ)))⁻¹ = 1 := by rw [tan_pi_div_four, inv_one]
-    have hc4 : cos (2 * pi / (4 : ℝ)) = 0 := by
-      rw [show 2 * pi / 4 = pi / 2 by ring, cos_pi_div_two]
-    have jr : hypDihedralAngle s4 1 1 0 = 2 * pi / 5 := by
-      rw [wc s4 1 0 (by rw [jj]; linarith only [wd.2]),
-        show (s4 ^ 2 * 1 ^ 2 - 0) / (1 - s4 ^ 2 * 1 ^ 2) = cos (2 * pi / 5) by
-          rw [jj, zM, div_eq_div_iff (by linarith only [wd.2]) p04.ne']
-          linear_combination wq,
-        arccos_cos (by linarith only [pps]) (by linarith only [pps])]
-    exact ⟨⟨sp0 (pow_pos (ivp zp) 3), by simp only [cast_ofNat, hd4, jj]; linarith only [wd.2],
-      ⟨5, by omega, by simp only [cast_ofNat, hd4, hc4]; exact jr⟩,
-      Or.inr ⟨5, by omega, by simp only [cast_ofNat, hd4]; exact jr⟩⟩, jr⟩
-  have hw6 : let s6 : ℝ := (√6)⁻¹; let d6 : ℝ := (tan (pi / 6))⁻¹
-      EA 6 s6 ∧ 2 * s6 ^ 2 * d6 ^ 2 = 1 ∧
-      hypDihedralAngle s6 d6 d6 (cos (2 * pi / 6)) = pi / 2 := by
-    intro s6 d6
-    have hd6 : d6 ^ 2 = 3 := by
-      dsimp only [d6]; rw [tan_pi_div_six, inv_div, div_pow, sqs p03.le]; ring
-    have hs6 : s6 ^ 2 = 1 / 6 := by dsimp only [s6]; rw [inv_pow, sqs p06.le]; ring
-    have hc6 : cos (2 * pi / (6 : ℝ)) = 1 / 2 := by
-      rw [show 2 * pi / 6 = pi / 3 by ring, cos_pi_div_three]
-    have wo : 2 * s6 ^ 2 * d6 ^ 2 = 1 := by rw [hs6, hd6]; norm_num
-    have jr : hypDihedralAngle s6 d6 d6 (cos (2 * pi / 6)) = pi / 2 := by
-      rw [wc s6 d6 _ (by linarith only [wo]), hc6, hs6, hd6]; norm_num [arccos_zero]
-    exact ⟨⟨ivp (sp0 p06), by simp only [cast_ofNat]; exact wo.le,
-      ⟨4, by omega, by simp only [cast_ofNat]; rw [jr]; ring⟩,
-      Or.inl (by simp only [cast_ofNat]; exact wo)⟩, wo, jr⟩
-  have hw8 : let s8 : ℝ := √(5 * √2 - 7)
-      let d8 : ℝ := (tan (pi / 8))⁻¹
-      EA 8 s8 ∧
-      hypDihedralAngle s8 d8 d8 (cos (2 * pi / 8)) = 2 * pi / 3 ∧
-      hypDihedralAngle s8 d8 d8 0 = pi / 4 := by
-    intro s8 d8; have wn : √2 ^ 2 = 2 := sqs two_pos.le
-    have zn : (1414 : ℝ) / 1000 < √2 := wY (sn0 2) (by rw [wn]; linarith only)
-    have ju : √2 < 1415 / 1000 := wY (by linarith only) (by rw [wn]; linarith only)
-    have hs8 : s8 ^ 2 = 5 * √2 - 7 := sqs (by linarith only [zn])
-    have hc8 : cos (2 * pi / (8 : ℝ)) = √2 / 2 := by
-      rw [show 2 * pi / 8 = pi / 4 by ring, cos_pi_div_four]
-    have hd8 : d8 ^ 2 = 3 + 2 * √2 := by
-      have := (w9 (by omega : 3 ≤ 8)).2.2.2.2.2.2.2.2.1
-      simp only [w5, cast_ofNat] at this; change d8 ^ 2 = _ at this
-      rw [this, hc8, div_eq_iff (by linarith only [ju])]
-      linear_combination wn
-    have wt : s8 ^ 2 * d8 ^ 2 = √2 - 1 := by rw [hs8, hd8]; linear_combination 10 * wn
-    have zb : hypDihedralAngle s8 d8 d8 (cos (2 * pi / 8)) = 2 * pi / 3 := by
-      have h18 : 2 - √2 ≠ 0 := by linarith only [ju]
-      rw [wc s8 d8 _ (by linarith only [wt, ju]), wt, hc8,
-        show (√2 - 1 - √2 / 2) / (1 - (√2 - 1)) = cos (2 * pi / 3) by
-          rw [show 2 * pi / 3 = pi - pi / 3 by ring, cos_pi_sub, cos_pi_div_three,
-            show 1 - (√2 - 1) = 2 - √2 by ring, div_eq_iff h18]; ring,
-        arccos_cos (by linarith only [pps]) (by linarith only [pps])]
-    have mc : hypDihedralAngle s8 d8 d8 0 = pi / 4 := by
-      rw [wc s8 d8 0 (by linarith only [wt, ju]), wt, sub_zero,
-        show (√2 - 1) / (1 - (√2 - 1)) = cos (pi / 4) by
-          rw [cos_pi_div_four, div_eq_div_iff (by linarith only [ju]) two_ne_zero]
-          linear_combination wn,
-        arccos_cos (by linarith only [pps]) (by linarith only [pps])]
-    exact ⟨⟨sp0 (by linarith only [zn]), by simp only [cast_ofNat]; linarith only [wt, ju],
-      ⟨3, by omega, by simp only [cast_ofNat]; exact zb⟩,
-      Or.inr ⟨8, by omega, by simp only [cast_ofNat]; rw [mc]; ring⟩⟩, zb, mc⟩
-  exact ⟨hw4, hw6, hw8⟩
-
-/-- Among all equal uniform duoprisms `duoprism p p` (`p >= 3`), proper-ridge dihedral
-integrality holds if and only if `p in {4, 6, 8}`, realized at `s = sqrt (phi^(-3))` for
-`p = 4` (the compact order-`5` hypercubic `{4, 3, 3, 5}` honeycomb, angle `2 * pi / 5`), at
-`s = 1 / sqrt 6` for `p = 6` (right-angled hexagonal ridges with ideal square ridges), and at
-`s = sqrt (5 * sqrt 2 - 7)` for `p = 8` (compact octagonal duoprism scale with angles `2 * pi / 3`
-and `pi / 4`). -/
-theorem equal_duoprism_proper_ridge_classification :
-    (∀ p : ℕ, 3 ≤ p →
-      ((∃ s : ℝ, IsEqualDuoprismProperAdmissible p s) ↔ p = 4 ∨ p = 6 ∨ p = 8)) ∧
-    (let s4 : ℝ := Real.sqrt (goldenRatio⁻¹ ^ 3)
-     IsEqualDuoprismProperAdmissible 4 s4 ∧
-     hypDihedralAngle s4 1 1 0 = 2 * Real.pi / 5) ∧
-    (let s6 : ℝ := (Real.sqrt 6)⁻¹
-     let d6 : ℝ := (Real.tan (Real.pi / 6))⁻¹
-     IsEqualDuoprismProperAdmissible 6 s6 ∧
-     2 * s6 ^ 2 * d6 ^ 2 = 1 ∧
-     hypDihedralAngle s6 d6 d6 (Real.cos (2 * Real.pi / 6)) = Real.pi / 2) ∧
-    (let s8 : ℝ := Real.sqrt (5 * Real.sqrt 2 - 7)
-     let d8 : ℝ := (Real.tan (Real.pi / 8))⁻¹
-     IsEqualDuoprismProperAdmissible 8 s8 ∧
-     hypDihedralAngle s8 d8 d8 (Real.cos (2 * Real.pi / 8)) = 2 * Real.pi / 3 ∧
-     hypDihedralAngle s8 d8 d8 0 = Real.pi / 4) := by
-  have wd := jA; have wq : √5 ^ 2 = 5 := sqs p05.le; have wc := jBc
-  obtain ⟨hw4, hw6, hw8⟩ := jBw
-  refine ⟨fun p hp => ⟨fun ⟨s, hs, qhe, ⟨k, hk, hka⟩, wj⟩ => ?_, fun h => by
-      rcases h with rfl | rfl | rfl
-      · exact ⟨_, hw4.1⟩
-      · exact ⟨_, hw6.1⟩
-      · exact ⟨_, hw8.1⟩⟩, hw4, hw6, hw8⟩
-  set cp := cos (2 * pi / (p : ℝ)); set ck := cos (2 * pi / (k : ℝ))
-  set w := s ^ 2 * w5 p ^ 2; have jx : 0 < w := mul_pos (sqp hs) (sqp (w9 hp).2.2.2.2.2.2.1)
-  clear hw4 hw6 hw8; have zd : 2 * w ≤ 1 := by dsimp only [w, w5]; linarith only [qhe]
-  have qhm : cp < 1 := (w9 hp).2.2.2.2.2.2.2.2.2
-  have qcY : (w - cp) / (1 - w) = ck := by
-    have hka' : hypDihedralAngle s (w5 p) (w5 p) cp = 2 * pi / (k : ℝ) := hka; have := cga cos hka'
-    have jp : 0 < 1 - w := by linarith only [jx, zd]
-    have d4 : -1 ≤ cp := neg_one_le_cos _; have zx : cp ≤ 1 := cos_le_one _
-    rwa [wc s (w5 p) cp (sub_pos.mp jp), cos_arccos ((le_div_iff₀ jp).mpr
-        (by change -1 * (1 - w) ≤ w - cp; linarith only [zx, jx]))
-      (by
-        by_contra hg; rw [wc s (w5 p) cp (sub_pos.mp jp),
-          arccos_eq_zero.mpr (le_of_not_ge hg)] at hka'
-        linarith only [hka', dvp p2p (cast_pos.mpr (by omega : 0 < k))])] at this
-  have ja : 0 < 1 + ck := by
-    have jy : (0 : ℝ) < (k : ℝ) := by exact_mod_cast (show 0 < k by omega)
-    have : -1 < ck := cos_pi ▸ clt (dvp p2p jy).le le_rfl ((div_lt_iff₀ jy).mpr (by
-        have : (3 : ℝ) ≤ (k : ℝ) := by exact_mod_cast hk
-        linarith only [mtl (show (2 : ℝ) < k by linarith only [this]) pps]))
-    linarith
-  have jv : w = (cp + ck) / (1 + ck) := (eq_div_iff ja.ne').mpr
-    (by linarith only [(div_eq_iff (by linarith only [jx, zd] : 1 - w ≠ 0)).mp qcY])
-  have qdm : -cp < ck := by linarith only [(div_pos_iff_of_pos_right ja).mp (jv ▸ jx)]
-  have zc : ck ≤ 1 - 2 * cp := by
-    have : 2 * ((cp + ck) / (1 + ck)) ≤ 1 := jv ▸ zd
-    rw [← mul_div_assoc, div_le_one ja] at this; linarith only [this]
-  have qgq : 2 * w < 1 → ∃ m : ℕ, 3 ≤ m ∧ cos (2 * pi / (m : ℝ)) =
-      (cp + ck) / (1 - cp) := fun ws => by
-    rcases wj with he | ⟨m, hm, hma⟩
-    · exfalso; dsimp only [w, w5] at ws; linarith only [he, ws]
-    · refine ⟨m, hm, ?_⟩
-      have hma' : hypDihedralAngle s (w5 p) (w5 p) 0 = 2 * pi / (m : ℝ) := hma; have := cga cos hma'
-      have jp : 0 < 1 - w := by linarith only [jx, zd]
-      rw [wc s (w5 p) 0 (sub_pos.mp jp), sub_zero, cos_arccos
-        (by linarith only [dvn jx.le jp.le])
-        ((div_le_one jp).mpr (by change w ≤ 1 - w; linarith only [zd]))] at this
-      have h1c : 1 - cp ≠ 0 := (sub_pos.mpr qhm).ne'
-      have h1k : 1 + ck ≠ 0 := ja.ne'
-      have hdn : 1 - (cp + ck) / (1 + ck) = (1 - cp) / (1 + ck) := by
-        rw [one_sub_div h1k]; congr 1; ring
-      change w / (1 - w) = _ at this; rw [← this, jv, hdn, div_div_div_cancel_right₀ h1k]
-  by_cases hp9 : 9 ≤ p
-  · exfalso; clear wc
-    set c9 := cos (2 * pi / 9)
-    have bM : 1 / 2 < c9 := cos_pi_div_three ▸ clt (by linarith only [pps])
-        (by linarith only [pps]) (by linarith only [pps])
-    have r8 : 4 * c9 ^ 3 - 3 * c9 = -1 / 2 := by
-      rw [← cos_three_mul, show 3 * (2 * pi / 9) = pi - pi / 3 by ring,
-        cos_pi_sub, cos_pi_div_three]; ring
-    have qdo : 3 / 4 < c9 := lt_of_not_ge fun h => (mul_nonneg (sub_nonneg.mpr h)
-      (show 0 ≤ 4 * c9 ^ 2 + 3 * c9 - 3 / 4 by linarith only [bM, s0n c9])).not_gt
-      ((show (3 / 4 - c9) * _ = -1 / 16 by linear_combination -r8).trans_lt (by linarith only))
-    have t4 : c9 ≤ cp := clc
-      (dvn p2p.le p.cast_nonneg) (by linarith only [pps])
-      (dnl p2p.le (by linarith only) (by exact_mod_cast hp9))
-    rcases j8 hk with ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ <;>
-      linarith only [zc, qdo, t4, h, wd.1]
-  rcases (show p = 3 ∨ p = 4 ∨ p = 5 ∨ p = 6 ∨ p = 7 ∨ p = 8 by omega) with
-    rfl | rfl | rfl | rfl | rfl | rfl
-  · exfalso; clear wc
-    have qC : cp = -1 / 2 := by
-      change cos (2 * pi / 3) = -1 / 2
-      rw [show 2 * pi / 3 = pi - pi / 3 by ring, cos_pi_sub, cos_pi_div_three]; ring
-    have zz : ck < 1 := (w9 hk).2.2.2.2.2.2.2.2.2
-    obtain ⟨m, hm, hcm⟩ := qgq (by
-      rw [jv, qC, ← mul_div_assoc, div_lt_one ja]; linarith only [zz, qC])
-    have qV : cos (2 * pi / (m : ℝ)) = (-1 / 2 + ck) / (3 / 2) := by rw [hcm, qC]; ring
-    rcases j8 hm with ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩
-    · linarith only [qdm, qC, qV.symm.trans h]
-    · linarith only [qdm, qC, qV.symm.trans h]
-    · have zy : ck = (1 + 3 * √5) / 8 := by linarith only [qV.symm.trans h]
-      refine j9 (x := ck) (n := 23) (by omega) ?_ ?_ ⟨k, hk, rfl⟩
-      · simp only [cast_ofNat]; rw [zy]; exact jC
-      · simp only [show (23 + 1 : ℕ) = 24 from rfl, cast_ofNat]
-        have tG : 0 < cos (pi / 12) :=
-          cos_pos_of_mem_Ioo ⟨by linarith only [pps], by linarith only [pps]⟩
-        have mb : cos (pi / 12) ^ 2 = (2 + √3) / 4 := by
-          have : cos (2 * (pi / 12)) = √3 / 2 := by
-            rw [show 2 * (pi / 12) = pi / 6 by ring, cos_pi_div_six]
-          rw [cos_two_mul] at this; linarith only [this]
-        rw [show 2 * pi / 24 = pi / 12 by ring, zy]; refine wY tG.le ?_
-        have hr3 : (173 : ℝ) / 100 < √3 := wY (sn0 3)
-          (by rw [sqs p03.le]; linarith only)
-        rw [mb, div_pow]; linarith only [hr3, wd.2, wq]
-    · linarith only [zz, qV, h]
-  · exact Or.inl rfl
-  · exfalso; clear wc
-    have qU : cp = (√5 - 1) / 4 := by simpa [cp] using zM
-    obtain ⟨m, hm, hcm⟩ := qgq (by
-      rw [jv, ← mul_div_assoc, div_lt_one ja]
-      dsimp only [ck] at ja zc ⊢; rcases j8 hk with ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ <;>
-        linarith only [zc, qU, h, wd.1, wd.2])
-    have zm : cp / (1 - cp) = (√5)⁻¹ := by
-      symm; refine inv_eq_of_mul_eq_one_left ?_
-      rw [qU, show 1 - (√5 - 1) / 4 = (5 - √5) / 4 by ring]
-      rw [div_div_div_cancel_right₀ p04.ne', div_mul_eq_mul_div,
-        div_eq_one_iff_eq (by linarith only [wd.2])]; linear_combination wq
-    rcases j8 hk with ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩
-    · linarith only [qdm, qU, h, wd.2]
-    · rw [show ck = 0 from h, add_zero, zm] at hcm
-      refine j9 (n := 5) (by omega) ?_ ?_ ⟨m, hm, hcm⟩
-      · simp only [cast_ofNat, zM]
-        rw [div_lt_iff₀ p04, ← div_eq_inv_mul, lt_div_iff₀ (sp0 p05)]
-        have : (√5 - 1) * √5 = 5 - √5 := by linear_combination wq
-        linarith only [this, wd.1]
-      · simp only [show (5 + 1 : ℕ) = 6 from rfl, cast_ofNat]
-        rw [show 2 * pi / 6 = pi / 3 by ring, cos_pi_div_three,
-          one_div, inv_lt_inv₀ (sp0 p05) two_pos]; linarith only [wd.1]
-    · rw [show ck = cp from h.trans qU.symm, show (cp + cp) / (1 - cp) = 2 * (cp / (1 - cp)) by
-        ring, zm] at hcm
-      refine j9 (n := 13) (by omega) ?_ ?_ ⟨m, hm, hcm⟩
-      · simp only [cast_ofNat]; exact jB
-      · simp only [show (13 + 1 : ℕ) = 14 from rfl, cast_ofNat]
-        have tF : 0 < cos (2 * pi / 14) := cos_pos_of_mem_Ioo
-          ⟨by linarith only [pps], by linarith only [pps]⟩
-        have h14 : 2 * cos (2 * pi / 14) ^ 2 - 1 = cos (2 * pi / 7) := by
-          rw [← cos_two_mul]; congr 1; ring
-        have : 2 * (√5)⁻¹ < 9 / 10 := by
-          rw [← div_eq_mul_inv, div_lt_iff₀ (sp0 p05)]; linarith only [wd.1]
-        exact this.trans (wY tF.le (by linarith only [h14, zN.1]))
-    · linarith only [zc, qU, h, wd.1]
-  · exact Or.inr (Or.inl rfl)
-  · exfalso; clear wc
-    obtain ⟨o1, hhi7, -, -, -⟩ := zN; change 623 / 1000 < cp at o1; change cp < 5 / 8 at hhi7
-    rcases j8 hk with ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩
-    · have hck : ck = -1 / 2 := h
-      obtain ⟨m, hm, hcm⟩ := qgq (by rw [jv, ← mul_div_assoc, div_lt_one ja]; linarith)
-      refine j9 (n := 5) (by omega) ?_ ?_ ⟨m, hm, hcm⟩
-      · rw [hck]; simp only [cast_ofNat, zM]
-        have h1c : 0 < 1 - cp := sub_pos.mpr qhm
-        rw [lt_div_iff₀ h1c]
-        exact lt_trans (mtr (show (√5 - 1) / 4 < 31 / 100 by
-          linarith only [wd.2]) h1c) (by linarith only [o1])
-      · rw [hck]; simp only [show (5 + 1 : ℕ) = 6 from rfl, cast_ofNat]
-        rw [show 2 * pi / 6 = pi / 3 by ring, cos_pi_div_three,
-          div_lt_iff₀ (sub_pos.mpr qhm)]; linarith only [hhi7]
-    · linarith only [zc, o1, show ck = 0 from h]
-    · linarith only [zc, o1, show ck = (√5 - 1) / 4 from h, wd.1]
-    · linarith only [zc, o1, show 1 / 2 ≤ ck from h]
-  · exact Or.inr (Or.inr rfl)
-
-/-- Golden dihedral resonance and tetrahedral-ridge Diophantine isolation for the Conway-Guy grand
-antiprism: across all radial Beltrami-Klein scales `0 < s < 2 * sqrt 2 / phi^2` at which all `320`
-facet hyperplanes meet the open unit ball, `s_* = sqrt (4 / phi^3) = 2 * sqrt (sqrt 5 - 2)` is the
-unique scale making the pentagonal-ridge dihedral angle between adjacent pentagonal antiprism facets
-an integer submultiple `2 * pi / k` (`k >= 3`); at `s_*` the three grand-antiprism ridge angles and
-the `120`-cell dodecahedral angle at facet distance `d_2` lock simultaneously to `2 * pi / 3`,
-`3 * pi / 5`, `4 * pi / 5`, and `pi / 2`; and any integer dihedral angle sum `2 * pi` around a
-tetrahedral-tetrahedral ridge (including any `k_4` flat summands of `pi`) forces the unique
-multiplicity tuple `(k_1, k_2, k_3, k_4) = (0, 2, 0, 0)` requiring two pentagonal-antiprism sectors.
--/
-theorem grand_antiprism_golden_resonance :
-    let d1 : ℝ := goldenRatio / 2; let d2 : ℝ := goldenRatio ^ 2 / (2 * Real.sqrt 2)
-    let c1 : ℝ := goldenRatio / 2; let c2 : ℝ := Real.sqrt (5 / 8)
-    let c3 : ℝ := (1 + 3 * Real.sqrt 5) / 8; let sStar : ℝ := Real.sqrt (4 / goldenRatio ^ 3)
-    (sStar ^ 2 = 4 * (Real.sqrt 5 - 2) ∧ 0 < sStar ∧ sStar < 1 ∧
-      sStar < 2 * Real.sqrt 2 / goldenRatio ^ 2) ∧
-    (∀ s : ℝ, 0 < s → s < 2 * Real.sqrt 2 / goldenRatio ^ 2 →
-      ((∃ k : ℕ, 3 ≤ k ∧ hypDihedralAngle s d1 d1 c1 = 2 * Real.pi / (k : ℝ)) ↔ s = sStar)) ∧
-    hypDihedralAngle sStar d1 d1 c1 = 2 * Real.pi / 3 ∧
-    hypDihedralAngle sStar d1 d2 c2 = 3 * Real.pi / 5 ∧
-    hypDihedralAngle sStar d2 d2 c3 = 4 * Real.pi / 5 ∧
-    hypDihedralAngle sStar d2 d2 c1 = Real.pi / 2 ∧
-    (∀ k1 k2 k3 k4 : ℕ,
-      (k1 : ℝ) * hypDihedralAngle sStar d1 d1 c1 +
-        (k2 : ℝ) * hypDihedralAngle sStar d1 d2 c2 +
-        ((k3 + 1 : ℕ) : ℝ) * hypDihedralAngle sStar d2 d2 c3 +
-        (k4 : ℝ) * Real.pi = 2 * Real.pi ↔
-      k1 = 0 ∧ k2 = 2 ∧ k3 = 0 ∧ k4 = 0) := by
-  intro d1 d2 c1 c2 c3 sS; have wd := jA
-  have wq : √5 ^ 2 = 5 := sqs p05.le; have wn : √2 ^ 2 = 2 := sqs two_pos.le
-  have wx : 0 < √2 := sp0 two_pos
-  have wk : 0 < goldenRatio := by dsimp only [goldenRatio]; linarith only [wd.1]
-  have hp2 : goldenRatio ^ 2 = goldenRatio + 1 := by
-    dsimp only [goldenRatio]; linear_combination wq / 4
-  have jo : cos (2 * pi / 5) = (√5 - 1) / 4 := zM
-  have ma : cos (pi / 5) = goldenRatio / 2 := by
-    have h2 : cos (4 * pi / 5) = -cos (pi / 5) := by
-      rw [show 4 * pi / 5 = pi - pi / 5 by ring, cos_pi_sub]
-    have h3 : cos (4 * pi / 5) = 2 * cos (2 * pi / 5) ^ 2 - 1 := by
-      rw [show 4 * pi / 5 = 2 * (2 * pi / 5) by ring, cos_two_mul]
-    rw [h2, jo] at h3; dsimp only [goldenRatio]; linear_combination -h3 - wq / 8
-  have hp3 : goldenRatio ^ 3 = 2 + √5 := by
-    rw [show goldenRatio ^ 3 = goldenRatio ^ 2 * goldenRatio by ring, hp2, add_mul, ← sq, one_mul,
-      hp2]; dsimp only [goldenRatio]; ring
-  have jq : sS ^ 2 = 4 / goldenRatio ^ 3 := sqs (dvp p04 (pow_pos wk 3)).le
-  have hss2' : sS ^ 2 = 4 * (√5 - 2) := by
-    rw [jq, hp3, div_eq_iff (by linarith only [wd.1])]; linear_combination -4 * wq
-  have zi : 0 < sS := sp0 (dvp p04 (pow_pos wk 3))
-  have zj : sS < 1 := wY zero_le_one (by linarith only [hss2', wd.2])
-  have hp1 : (√5 - 1) / 2 * goldenRatio = 1 := by
-    dsimp only [goldenRatio]; linear_combination wq / 4
-  have jh : sS ^ 2 * d1 ^ 2 = (√5 - 1) / 2 := by
-    rw [jq]; dsimp only [d1]; have wl : goldenRatio ^ 3 ≠ 0 := (pow_pos wk 3).ne'
-    refine mrc wl ?_
-    rw [show 4 / goldenRatio ^ 3 * (goldenRatio / 2) ^ 2 * goldenRatio ^ 3 = goldenRatio ^ 2 by
-      rw [div_mul_eq_mul_div, dc0 _ wl]; ring]
-    linear_combination -goldenRatio ^ 2 * hp1
-  have jg : sS ^ 2 * d2 ^ 2 = goldenRatio / 2 := by
-    rw [jq]; dsimp only [d2]; rw [div_pow, mul_pow, wn, ← pow_mul, show 2 * 2 = 4 from rfl]
-    rw [div_mul_div_comm, div_eq_div_iff (mul_ne_zero (pow_ne_zero 3 wk.ne')
-      (mul_ne_zero (pow_ne_zero 2 two_ne_zero) two_ne_zero)) two_ne_zero]; ring
-  have zl : sS < 2 * √2 / goldenRatio ^ 2 := wY (dvn (mul_pos two_pos wx).le (s0n _)) (by
-    rw [div_pow, mul_pow, wn, ← pow_mul, show 2 * 2 = 4 from rfl, lt_div_iff₀ (pow_pos wk 4), jq]
-    rw [div_mul_eq_mul_div, div_lt_iff₀ (pow_pos wk 3)]
-    have := mtl (show goldenRatio < 2 by dsimp only [goldenRatio]; linarith only [wd.2])
-      (mul_pos p04 (pow_pos wk 3)); linarith only [this])
-  have jE : 1 - sS ^ 2 * d1 ^ 2 = (3 - √5) / 2 := by rw [jh]; ring
-  have q6 : 1 - sS ^ 2 * d2 ^ 2 = (3 - √5) / 4 := by rw [jg]; dsimp only [goldenRatio]; ring
-  have mj : 0 < (3 - √5) / 2 := by linarith only [wd.2]
-  have qcZ : √(1 - sS ^ 2 * d1 ^ 2) * √(1 - sS ^ 2 * d2 ^ 2) = (3 - √5) / (2 * √2) := by
-    rw [jE, q6, show (3 - √5) / 4 = ((3 - √5) / 2) / 2 by ring,
-      sqrt_div mj.le, ← mul_div_assoc, mss mj.le]; ring
-  have zb : hypDihedralAngle sS d1 d1 c1 = 2 * pi / 3 := by
-    rw [hypDihedralAngle, show sS ^ 2 * d1 * d1 = sS ^ 2 * d1 ^ 2 by ring,
-      mss (by rw [jE]; exact mj.le), jE, jh]
-    have hv : ((√5 - 1) / 2 - c1) / ((3 - √5) / 2) = -(1 / 2) := by
-      dsimp only [c1, goldenRatio]; rw [div_eq_iff mj.ne']; ring
-    rw [hv, show -(1 / 2 : ℝ) = cos (2 * pi / 3) by
-      rw [show 2 * pi / 3 = pi - pi / 3 by ring, cos_pi_sub, cos_pi_div_three],
-      arccos_cos (by linarith only [pps]) (by linarith only [pps])]
-  have mc : hypDihedralAngle sS d1 d2 c2 = 3 * pi / 5 := by
-    have t8 : sS ^ 2 * d1 * d2 = √2 / 2 := by
-      rw [jq]; dsimp only [d1, d2]; field_simp [wk.ne', wx.ne']; rw [wn]; ring
-    have r9 : c2 = √5 / (2 * √2) := (sq_eq_sq₀ (sn0 _) (dvn (sn0 5)
-      (mul_pos two_pos wx).le)).mp
-      (by rw [sqs (by linarith only), div_pow, mul_pow, wq, wn]; ring)
-    have ht : 2 * √2 ≠ 0 := (mul_pos two_pos wx).ne'
-    have hv : (sS ^ 2 * d1 * d2 - c2) / (√(1 - sS ^ 2 * d1 ^ 2) *
-        √(1 - sS ^ 2 * d2 ^ 2)) = -((√5 - 1) / 4) := by
-      rw [t8, r9, qcZ, div_eq_iff (div_ne_zero (by linarith only [wd.2]) ht)]; refine mrc ht ?_
-      rw [sub_mul, mul_assoc, dc0 _ ht, dc0 _ ht]; linear_combination wn - wq / 4
-    rw [hypDihedralAngle, hv, show -((√5 - 1) / 4) = cos (3 * pi / 5) by
-      rw [show 3 * pi / 5 = pi - 2 * pi / 5 by ring, cos_pi_sub, jo],
-      arccos_cos (by linarith only [pps]) (by linarith only [pps])]
-  have ha3 : hypDihedralAngle sS d2 d2 c3 = 4 * pi / 5 := by
-    have hv : (sS ^ 2 * d2 ^ 2 - c3) / (1 - sS ^ 2 * d2 ^ 2) = -(goldenRatio / 2) := by
-      rw [q6, jg, div_eq_iff (show (3 - √5) / 4 ≠ 0 by linarith only [wd.2])]
-      dsimp only [c3, goldenRatio]; linear_combination -wq / 16
-    rw [hypDihedralAngle, show sS ^ 2 * d2 * d2 = sS ^ 2 * d2 ^ 2 by ring,
-      mss (by rw [q6]; linarith only [wd.2]), hv, show -(goldenRatio / 2) = cos (4 * pi / 5) by
-        rw [show 4 * pi / 5 = pi - pi / 5 by ring, cos_pi_sub, ma],
-      arccos_cos (by linarith only [pps]) (by linarith only [pps])]
-  have ha4 : hypDihedralAngle sS d2 d2 c1 = pi / 2 := by
-    rw [hypDihedralAngle, show sS ^ 2 * d2 * d2 = sS ^ 2 * d2 ^ 2 by ring, jg,
-      show goldenRatio / 2 - c1 = 0 from sub_self _, zero_div, arccos_zero]
-  refine ⟨⟨hss2', zi, zj, zl⟩, fun s hs ws => ⟨fun ⟨k, hk, hke⟩ => ?_,
-      fun he => ⟨3, by omega, he ▸ zb⟩⟩, zb, mc, ha3, ha4, fun k1 k2 k3 k4 => ?_⟩
-  · clear ma jq zj hp1 zl jE qcZ; have ji : s ^ 2 * d1 ^ 2 < 2 / goldenRatio ^ 2 := by
-      have : s ^ 2 < 8 / goldenRatio ^ 4 := by
-        have := mul_self_lt_mul_self hs.le ws
-        rwa [← sq, ← sq, div_pow, mul_pow, wn, show (2 : ℝ) ^ 2 * 2 = 8 by ring, ← pow_mul] at this
-      dsimp only [d1]
-      calc s ^ 2 * (goldenRatio / 2) ^ 2 < 8 / goldenRatio ^ 4 * (goldenRatio / 2) ^ 2 :=
-            mtr this (sqp (half_pos wk))
-        _ = 2 / goldenRatio ^ 2 := by
-          rw [div_pow, div_mul_div_comm, div_eq_div_iff (mul_ne_zero (pow_ne_zero 4 wk.ne')
-            (pow_ne_zero 2 two_ne_zero)) (pow_ne_zero 2 wk.ne')]; ring
-    have h2l : 2 / goldenRatio ^ 2 < 1 := by
-      rw [div_lt_one (sqp wk), hp2]; dsimp only [goldenRatio]; linarith only [wd.1]
-    have js : 0 < 1 - s ^ 2 * d1 ^ 2 := sub_pos.mpr (ji.trans h2l)
-    set f : ℝ := (s ^ 2 * d1 ^ 2 - c1) / (1 - s ^ 2 * d1 ^ 2)
-    have we : f = cos (2 * pi / (k : ℝ)) := by
-      have je : -1 ≤ f ∧ f ≤ 1 := by
-        dsimp only [f, c1]; rw [le_div_iff₀ js, div_le_iff₀ js]
-        exact ⟨by dsimp [goldenRatio]; linarith only [wd.2, s0n (s * d1)], by
-                 have : 2 / goldenRatio ^ 2 < 4 / 5 := by
-                   rw [div_lt_div_iff₀ (sqp wk) p05, hp2]
-                   dsimp [goldenRatio]; linarith only [wd.1]
-                 dsimp only [goldenRatio] at *; linarith only [ji, this, wd.1]⟩
-      rw [hypDihedralAngle, show s ^ 2 * d1 * d1 = s ^ 2 * d1 ^ 2 by ring, mss js.le] at hke
-      rw [← hke, cos_arccos je.1 je.2]
-    have hflo : -(goldenRatio / 2) < f := by
-      dsimp only [f, c1]; rw [lt_div_iff₀ js]
-      have : 0 < s ^ 2 * d1 ^ 2 * (1 - goldenRatio / 2) :=
-        mul_pos (mul_pos (sqp hs) (sqp (half_pos wk)))
-          (by dsimp only [goldenRatio]; linarith only [wd.2])
-      linarith only [this]
-    have jm : f < 0 := div_neg_of_neg_of_pos (by
-      have : 2 / goldenRatio ^ 2 < c1 := by
-        dsimp only [c1]; rw [div_lt_div_iff₀ (sqp wk) two_pos,
-          show goldenRatio * goldenRatio ^ 2 = goldenRatio ^ 3 by ring, hp3]
-        linarith only [wd.1]
-      linarith only [ji, this]) js
-    have hk3 : k = 3 := by
-      rcases j8 hk with ⟨rfl, _⟩ | ⟨rfl, hc⟩ | ⟨rfl, hc⟩ | ⟨_, hc⟩
-      · rfl
-      · linarith only [hc, we, jm]
-      · have : 0 < cos (2 * pi / 5) := by rw [jo]; linarith only [wd.1]
-        linarith only [hc, this, we, jm]
-      · linarith only [hc, we, jm]
-    rw [hk3, show cos (2 * pi / ((3 : ℕ) : ℝ)) = -(1 / 2) by
-      push_cast; rw [show 2 * pi / 3 = pi - pi / 3 by ring, cos_pi_sub, cos_pi_div_three]] at we
-    have hse : s ^ 2 * d1 ^ 2 = (√5 - 1) / 2 := by
-      dsimp only [f, c1, goldenRatio] at we; rw [div_eq_iff js.ne'] at we; linarith only [we]
-    exact (sq_eq_sq₀ hs.le zi.le).mp
-      (mrc (sqp (half_pos wk)).ne' (hse.trans jh.symm))
-  · rw [zb, mc, ha3]; refine ⟨fun h => ?_, ?_⟩
-    · have h15 : 10 * (k1 : ℝ) + 9 * (k2 : ℝ) + 12 * ((k3 : ℝ) + 1) + 15 * (k4 : ℝ) = 30 :=
-        mrc pps.ne' (by push_cast at h; linarith only [h])
-      have hn : 10 * k1 + 9 * k2 + 12 * (k3 + 1) + 15 * k4 = 30 := by exact_mod_cast h15
-      rcases (show k1 = 0 ∨ k1 = 1 by omega) with rfl | rfl <;> omega
-    · rintro ⟨rfl, rfl, rfl, rfl⟩; push_cast; ring
-
-/-- Sharp dimension dichotomy for monohedral hyperbolic tilings by non-hemi convex uniform
-polytopes across dimensions `n >= 2`: every non-hemi uniform `n`-polytope tiles hyperbolic
-`n`-space if and only if `n = 2` or `n = 3`. -/
-theorem hyperbolic_tiling_dimension_dichotomy (n : ℕ) (hn : 2 ≤ n) :
-    (∀ V : Finset (EuclideanSpace ℝ (Fin n)),
-      IsUniformPolytope n V → ¬ IsHemipolytope V → TilesHyperbolicSpace n V) ↔
-    n = 2 ∨ n = 3 := by
-  refine ⟨fun wa => ?_, fun h => ?_⟩
-  · by_contra hn23
-    obtain ⟨hu, wr, wy⟩ := duoprism_hyperprism_no_hyperbolic_tiling n (by omega)
-    exact wy (wa _ hu wr)
-  · rcases h with rfl | rfl
-    · exact uniform_polygon_tiles_hyperbolic_plane
-    · exact uniform_polyhedron_tiles_hyperbolic_three_space
-
-/-- Negative answer to the question whether every non-hemi uniform polytope tiles hyperbolic space
-on its own (allowing compact, paracompact, and noncompact tilings): it is false that every non-hemi
-convex uniform `n`-polytope (`n >= 2`) admits a monohedral locally finite facet-to-facet tiling of
-hyperbolic `n`-space, witnessed in dimension `4` by infinitely many uniform `(p, q)`-duoprisms
-(starting at the `98`-vertex `duoprism 7 14`) and in every dimension `n >= 4` by the uniform
-duoprismatic hyperprism `duoprismHyperprism n 7 14`. -/
-theorem not_every_nonhemi_uniform_polytope_tiles_hyperbolic_space :
-    ¬ (∀ (n : ℕ), 2 ≤ n →
-      ∀ (V : Finset (EuclideanSpace ℝ (Fin n))),
-        IsUniformPolytope n V → ¬ IsHemipolytope V → TilesHyperbolicSpace n V) := by
-  intro wa; obtain ⟨_, _, _, hu, wr, wy⟩ := duoprism_uniform_nonhemi_and_no_hyperbolic_tiling
-  exact wy (wa 4 (by omega) (DP 7 14) hu wr)
 
 end Mathoverflow420743
 

@@ -1,4 +1,5 @@
 import OMAReductions.R_Erdos64_erdos_64_R4_H1_R1_H3_R1
+open List (mem_toFinset nodup_cons range')
 
 /-!
 # Small orders for cubic graphs in Erdős problem 64
@@ -48,7 +49,7 @@ def attach (v : ℕ) : ℕ → ℕ → List ℕ → Rows → List State
 def advance (v : ℕ) (s : State) : List State :=
   if s.1 ≤ v then [s]
   else attach v (3 - (nbr s.2 v).length) s.1
-    (List.range' (v + 1) (s.1 - (v + 1))) s.2
+    (range' (v + 1) (s.1 - (v + 1))) s.2
 
 /-- The recorded edges embed into the proposed graph under the current labels. -/
 structure Valid {V : Type} (G : SimpleGraph V) (d : ℕ) (g : Rows) (label : ℕ → V) : Prop where
@@ -77,7 +78,7 @@ theorem Valid.insertEdge {V : Type} {G : SimpleGraph V} {d : ℕ} {g : Rows} {la
     (s : Valid G d g label) {v u : ℕ} (hv : v < d) (hu : u < d)
     (ha : G.Adj (label v) (label u)) (hf : u ∉ nbr g v) : Valid G d (addEdge g v u) label := by
   have hne : v ≠ u := fun h => ha.ne (congrArg label h)
-  have hfu : v ∉ nbr g u := fun h => hf ((s.symm v u).mpr h)
+  have hfu : v ∉ nbr g u := fun h => hf ((s.symm v u).2 h)
   have hr := nbr_addEdge s.size (show v < 20 by have := s.bound; omega)
     (show u < 20 by have := s.bound; omega) hne
   have hm (i j : ℕ) : j ∈ nbr (addEdge g v u) i ↔
@@ -94,18 +95,16 @@ theorem Valid.insertEdge {V : Type} {G : SimpleGraph V} {d : ℕ} {g : Rows} {la
     rw [hr]
     split_ifs with h1 h2
     · subst i
-      exact List.nodup_cons.mpr ⟨hf, s.nodup v⟩
+      exact nodup_cons.2 ⟨hf, s.nodup v⟩
     · subst i
-      exact List.nodup_cons.mpr ⟨hfu, s.nodup u⟩
+      exact nodup_cons.2 ⟨hfu, s.nodup u⟩
     · exact s.nodup i
   · intro i j
     rw [hm, hm, s.symm i j]
     tauto
   · intro i j he
-    rcases (hm i j).mp he with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | he
-    · exact ⟨hv, hu, ha⟩
-    · exact ⟨hu, hv, ha.symm⟩
-    · exact s.edge he
+    rcases (hm i j).1 he with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | he
+    exacts [⟨hv, hu, ha⟩, ⟨hu, hv, ha.symm⟩, s.edge he]
 
 def newLabel {V : Type} (label : ℕ → V) (d : ℕ) (w : V) (i : ℕ) : V :=
   if i = d then w else label i
@@ -118,9 +117,7 @@ theorem Valid.extend {V : Type} {G : SimpleGraph V} {d : ℕ} {g : Rows} {label 
     unfold newLabel at hij
     split_ifs at hij with ei ej ej
     · omega
-    · exact ((hw j (by omega)) hij.symm).elim
-    · exact ((hw i (by omega)) hij).elim
-    · exact s.inj i (by omega) j (by omega) hij
+    exacts [((hw j (by omega)) hij.symm).elim, ((hw i (by omega)) hij).elim, s.inj i (by omega) j (by omega) hij]
   · intro i j hm
     obtain ⟨hi, hj, ha⟩ := s.edge hm
     refine ⟨by omega, by omega, ?_⟩
@@ -137,9 +134,7 @@ theorem Valid.underCap {V : Type} [Fintype V] {G : SimpleGraph V} {d : ℕ} {g :
     have hj := j.isLt
     split_ifs at hij with ei ej ej
     · omega
-    · exact ((hw j (by omega)) hij.symm).elim
-    · exact ((hw i (by omega)) hij).elim
-    · exact s.inj i (by omega) j (by omega) hij
+    exacts [((hw j (by omega)) hij.symm).elim, ((hw i (by omega)) hij).elim, s.inj i (by omega) j (by omega) hij]
   have h := Fintype.card_le_of_injective _ injective
   rw [Fintype.card_fin] at h
   omega
@@ -155,46 +150,46 @@ private noncomputable def knownNeighbors (g : Rows) (label : ℕ → V) (i : ℕ
 omit [Fintype V] in theorem mem_knownNeighbors {i : ℕ} {w : V} :
     w ∈ knownNeighbors g label i ↔ ∃ j ∈ nbr g i, label j = w := by
   classical
-  simp only [knownNeighbors, Finset.mem_image, List.mem_toFinset]
+  simp only [knownNeighbors, mem_image, mem_toFinset]
 
 theorem Valid.neighbors_subset (s : Valid G d g label) (i : ℕ) :
     knownNeighbors g label i ⊆ G.neighborFinset (label i) := by
   intro w hw
-  obtain ⟨j, hj, rfl⟩ := mem_knownNeighbors.mp hw
-  exact (G.mem_neighborFinset _ _).mpr (s.edge hj).2.2
+  obtain ⟨j, hj, rfl⟩ := mem_knownNeighbors.1 hw
+  exact (G.mem_neighborFinset _ _).2 (s.edge hj).2.2
 
 omit [Fintype V] [DecidableRel G.Adj] in theorem Valid.neighbors_card
     (s : Valid G d g label) (i : ℕ) :
     (knownNeighbors g label i).card = (nbr g i).length := by
   classical
   unfold knownNeighbors
-  rw [Finset.card_image_of_injOn, List.toFinset_card_of_nodup (s.nodup i)]
+  rw [card_image_of_injOn, List.toFinset_card_of_nodup (s.nodup i)]
   intro a ha b hb h
-  exact s.inj a (s.edge (List.mem_toFinset.mp ha)).2.1 b
-    (s.edge (List.mem_toFinset.mp hb)).2.1 h
+  exact s.inj a (s.edge (mem_toFinset.1 ha)).2.1 b
+    (s.edge (mem_toFinset.1 hb)).2.1 h
 
 theorem Valid.degree_bound (s : Valid G d g label) (cubic : ∀ w, G.degree w = 3) (i : ℕ) :
     (nbr g i).length ≤ 3 := by
-  have h := Finset.card_le_card (s.neighbors_subset i)
+  have h := card_le_card (s.neighbors_subset i)
   rwa [s.neighbors_card, G.card_neighborFinset_eq_degree, cubic] at h
 
 theorem Valid.missing (s : Valid G d g label) (cubic : ∀ w, G.degree w = 3) {i : ℕ}
     (h : (nbr g i).length < 3) : ∃ w, G.Adj (label i) w ∧ ∀ j ∈ nbr g i, label j ≠ w := by
   have hlt : (knownNeighbors g label i).card < (G.neighborFinset (label i)).card := by
     rwa [s.neighbors_card, G.card_neighborFinset_eq_degree, cubic]
-  obtain ⟨w, hw, hn⟩ := Finset.exists_mem_notMem_of_card_lt_card hlt
-  exact ⟨w, (G.mem_neighborFinset _ _).mp hw, fun j hj he => hn (mem_knownNeighbors.mpr ⟨j, hj, he⟩)⟩
+  obtain ⟨w, hw, hn⟩ := exists_mem_notMem_of_card_lt_card hlt
+  exact ⟨w, (G.mem_neighborFinset _ _).1 hw, fun j hj he => hn (mem_knownNeighbors.2 ⟨j, hj, he⟩)⟩
 
 theorem Valid.degree_lt_of_missing (s : Valid G d g label) (cubic : ∀ w, G.degree w = 3)
     {i : ℕ} {w : V} (ha : G.Adj (label i) w) (hf : ∀ j ∈ nbr g i, label j ≠ w) :
     (nbr g i).length < 3 := by
   have hne : knownNeighbors g label i ≠ G.neighborFinset (label i) := by
     intro eq
-    have hm := (G.mem_neighborFinset _ _).mpr ha
+    have hm := (G.mem_neighborFinset _ _).2 ha
     rw [← eq] at hm
-    obtain ⟨j, hj, he⟩ := mem_knownNeighbors.mp hm
+    obtain ⟨j, hj, he⟩ := mem_knownNeighbors.1 hm
     exact hf j hj he
-  have h := Finset.card_lt_card (Finset.ssubset_iff_subset_ne.mpr ⟨s.neighbors_subset i, hne⟩)
+  have h := card_lt_card (Finset.ssubset_iff_subset_ne.2 ⟨s.neighbors_subset i, hne⟩)
   rwa [s.neighbors_card, G.card_neighborFinset_eq_degree, cubic] at h
 
 end NeighborCount
@@ -211,23 +206,23 @@ theorem path_data {V : Type} {G : SimpleGraph V} {d : ℕ} {g : Rows} {label : �
   | succ fuel ih =>
     cases fuel with
     | zero =>
-      have he : dst ∈ nbr g v := (s.symm v dst).mpr (by simpa [path] using h)
+      have he : dst ∈ nbr g v := (s.symm v dst).2 (by simpa [path] using h)
       exact ⟨[v, dst], rfl, rfl, rfl, by simp [hne], by simpa [List.isChain_cons_cons],
         by simp [hv, hd], by simp⟩
     | succ fuel =>
       rw [path] at h
       obtain ⟨u, hu, hsplit⟩ := List.any_eq_true.mp h
-      have hun : u ∉ seen := by simpa using (Bool.and_eq_true_iff.mp hsplit).1
+      have hun : u ∉ seen := by simpa using (Bool.and_eq_true_iff.1 hsplit).1
       have huv : u ≠ v := fun e => hun (e ▸ hs)
       have hud : u ≠ dst := fun e => hun (e ▸ ht)
       obtain ⟨xs, hlen, hhead, hlast, nodup, hchain, hbound, hseen⟩ :=
         ih u (u :: seen) (s.edge hu).2.1 hud (by simp) (by simp [ht])
-          (Bool.and_eq_true_iff.mp hsplit).2
+          (Bool.and_eq_true_iff.1 hsplit).2
       refine ⟨v :: xs, by simp [hlen, Nat.add_assoc], rfl, ?_, ?_, ?_, ?_, ?_⟩
       · cases xs with
         | nil => simp at hlast
         | cons a tail => exact hlast
-      · apply List.nodup_cons.mpr
+      · apply nodup_cons.2
         refine ⟨?_, nodup⟩
         intro hm
         rcases hseen v hm (by simp [hs]) with h | h
@@ -238,11 +233,11 @@ theorem path_data {V : Type} {G : SimpleGraph V} {d : ℕ} {g : Rows} {label : �
         have he : u = z := by simpa [hhead] using hz
         simpa only [he] using hu
       · intro x hx
-        rcases List.mem_cons.mp hx with rfl | he
+        rcases List.mem_cons.1 hx with rfl | he
         · exact hv
         · exact hbound x he
       · intro x hx hxseen
-        rcases List.mem_cons.mp hx with rfl | he
+        rcases List.mem_cons.1 hx with rfl | he
         · exact Or.inl rfl
         rcases hseen x he (by simp [hxseen]) with rfl | hd
         · exact (hun hxseen).elim
@@ -254,8 +249,8 @@ private theorem copy_of_cycle_list {V : Type} {G : SimpleGraph V} (L : List V)
     (hclose : ∀ x ∈ L.getLast?, ∀ y ∈ L.head?, G.Adj x y) : cycleGraph L.length ⊑ G := by
   have ordered {i j : Fin L.length} (hij : i.val < j.val)
       (hadj : (cycleGraph L.length).Adj i j) : G.Adj (L.get i) (L.get j) := by
-    rcases cycleGraph_adj'.mp hadj with hwrap | hsucc
-    · rw [Fin.coe_sub_iff_lt.mpr hij] at hwrap
+    rcases cycleGraph_adj'.1 hadj with hwrap | hsucc
+    · rw [Fin.coe_sub_iff_lt.2 hij] at hwrap
       have hj : L.length - 1 = j.val := by have := j.isLt; omega
       have hi : i.val = 0 := by have := j.isLt; omega
       have hl : L.get j ∈ L.getLast? := by
@@ -272,8 +267,8 @@ private theorem copy_of_cycle_list {V : Type} {G : SimpleGraph V} (L : List V)
         change j.val = i.val + 1
         omega
       rw [ej]
-      exact (List.isChain_iff_getElem.mp hchain) i.val hj
-  refine ⟨⟨⟨L.get, ?_⟩, List.nodup_iff_injective_get.mp hnodup⟩⟩
+      exact (List.isChain_iff_getElem.1 hchain) i.val hj
+  refine ⟨⟨⟨L.get, ?_⟩, List.nodup_iff_injective_get.1 hnodup⟩⟩
   intro i j hadj
   rcases lt_or_gt_of_ne (fun h => hadj.ne (Fin.ext h)) with hij | hji
   · exact ordered hij hadj
@@ -286,7 +281,7 @@ theorem Valid.good_edge {V : Type} {G : SimpleGraph V} {d : ℕ} {g : Rows} {lab
   have hne : v ≠ u := fun e => ha.ne (congrArg label e)
   have no_path (k : ℕ) (hsize : 3 ≤ k + 1) (hcyc : ¬ cycleGraph (k+1) ⊑ G) :
       path g (nbr g u) k v [v, u] = false := by
-    apply Bool.eq_false_iff.mpr
+    apply Bool.eq_false_iff.2
     intro hp
     obtain ⟨xs, length, first, last, nodup, chain, bound, _⟩ :=
       path_data s hu k v [v, u] hv hne (by simp) (by simp) hp
@@ -319,7 +314,7 @@ theorem Valid.degree_lt_of_unlisted {d : ℕ} {g : Rows} {label : ℕ → V}
   intro j hj he
   have : j = v := s.inj j (s.edge hj).2.1 v hv he
   subst j
-  exact hf ((s.symm v u).mpr hj)
+  exact hf ((s.symm v u).2 hj)
 
 theorem attach_complete (hcard : Fintype.card V ≤ 20) (cubic : ∀ w, G.degree w = 3)
     (h4 : ¬ cycleGraph 4 ⊑ G) (h8 : ¬ cycleGraph 8 ⊑ G) (v k : ℕ)
@@ -361,7 +356,7 @@ theorem attach_complete (hcard : Fintype.card V ≤ 20) (cubic : ∀ w, G.degree
         simpa only [gn, rows, if_neg (by omega : i ≠ v), if_neg (by omega : i ≠ u)] using before i hi
       let rest := old.filter fun x => decide (u < x)
       have hrest (i : ℕ) (hi : i ∈ rest) : v < i ∧ i < d :=
-        oldBound i (List.mem_filter.mp hi).1
+        oldBound i (List.mem_filter.1 hi).1
       have hcovers (i : ℕ) (hi : i < d) (ha' : G.Adj (label v) (label i))
           (hf' : i ∉ nbr gn v) : i ∈ rest := by
         have hn : i ∉ nbr g v := by
@@ -378,7 +373,7 @@ theorem attach_complete (hcard : Fintype.card V ≤ 20) (cubic : ∀ w, G.degree
         exact ⟨covers i hi ha' hn, lt_of_le_of_ne hle hne⟩
       obtain ⟨result, hr, l, hl, hv', hw⟩ := ih d gn label rest sn hv hcount hb hrest hcovers
       refine ⟨result, List.mem_append_right _ ?_, l, hl, hv', hw⟩
-      apply List.mem_flatMap.mpr
+      apply List.mem_flatMap.2
       refine ⟨u, huold, ?_⟩
       rw [if_pos (show (nbr g u).length < 3 ∧ u ∉ nbr g v ∧ goodEdge g v u from ⟨hc, hf, hgood⟩)]
       exact hr
@@ -424,9 +419,9 @@ theorem advance_complete (hcard : Fintype.card V ≤ 20) (cubic : ∀ w, G.degre
     (before : ∀ i < v, (nbr g i).length = 3) :
     ∃ result ∈ advance v (d, g), ∃ l : ℕ → V,
       Valid G result.1 result.2 l ∧ ∀ i < v + 1, (nbr result.2 i).length = 3 := by
-  let old := List.range' (v + 1) (d - (v+1))
+  let old := range' (v + 1) (d - (v+1))
   have oldBound (u : ℕ) (hu : u ∈ old) : v < u ∧ u < d := by
-    have hh := List.mem_range'_1.mp hu
+    have hh := List.mem_range'_1.1 hu
     omega
   have covers (u : ℕ) (hu : u < d) (ha : G.Adj (label v) (label u))
       (hf : u ∉ nbr g v) : u ∈ old := by
@@ -436,7 +431,7 @@ theorem advance_complete (hcard : Fintype.card V ≤ 20) (cubic : ∀ w, G.degre
       have hle := s.degree_lt_of_unlisted cubic hv ha hf
       have := before u (by omega)
       omega
-    apply List.mem_range'_1.mpr
+    apply List.mem_range'_1.2
     omega
   have needed : (nbr g v).length + (3 - (nbr g v).length) = 3 := by
     have := s.degree_bound cubic v
@@ -483,8 +478,8 @@ theorem Valid.relabel {V : Type} {G : SimpleGraph V} {old : State} {label : ℕ 
     exact (local_shape ⟨i, hi⟩).2 j m
   refine ⟨hs, hd, ?_, ?_, ?_, ?_⟩
   · intro i hi j hj he
-    have hi' := List.mem_range.mpr hi
-    have hj' := List.mem_range.mpr hj
+    have hi' := List.mem_range.2 hi
+    have hj' := List.mem_range.2 hj
     apply List.inj_on_of_nodup_map hp hi' hj'
     exact h.inj _ (hperm i hi').1 _ (hperm j hj').1 he
   · intro i
@@ -494,7 +489,7 @@ theorem Valid.relabel {V : Type} {G : SimpleGraph V} {old : State} {label : ℕ 
   · exact fun i j => ⟨fun hij => (rows i j hij).2.2, fun hji => (rows j i hji).2.2⟩
   · intro i j hij
     obtain ⟨hi, hj, _⟩ := rows i j hij
-    exact ⟨hi, hj, (h.edge ((hperm i (List.mem_range.mpr hi)).2 j hij)).2.2⟩
+    exact ⟨hi, hj, (h.edge ((hperm i (List.mem_range.2 hi)).2 j hij)).2.2⟩
 
 
 private abbrev Link := ℕ × List ℕ
@@ -533,7 +528,7 @@ private theorem covered {c : Certificate} {count i : ℕ} {states : List State} 
     | cons link links =>
       obtain ⟨j, perm⟩ := link
       rw [covers] at ok
-      rcases List.mem_cons.mp hs with rfl | hs'
+      rcases List.mem_cons.1 hs with rfl | hs'
       · exact ⟨j, perm, ok.1⟩
       · exact ih ok.2 hs'
 
@@ -546,7 +541,7 @@ private instance (c : Certificate) (count i : ℕ) : Decidable (entryOK c count 
   infer_instance
 
 private def checkEntries (c : Certificate) (count start length : ℕ) : Bool :=
-  (List.range' start length).all fun i => decide (entryOK c count i)
+  (range' start length).all fun i => decide (entryOK c count i)
 
 private theorem checkEntries_append {c : Certificate} {count start a b : ℕ}
     (ha : checkEntries c count start a = true) (hb : checkEntries c count (start + a) b = true) :
@@ -562,7 +557,7 @@ private theorem certificate_sound {V : Type} (G : SimpleGraph V) [Fintype V] [De
     ∀ i < count, ∀ label : ℕ → V, ¬ Valid G (entry c i).2.1.1 (entry c i).2.1.2 label := by
   have verified (i : ℕ) (hi : i < count) : entryOK c count i := by
     refine of_decide_eq_true (List.all_eq_true.mp hcheck i ?_)
-    exact List.mem_range'.mpr ⟨i, hi, by simp⟩
+    exact List.mem_range'.2 ⟨i, hi, by simp⟩
   have exclude (n : ℕ) : ∀ i, count - i = n → i < count →
       ∀ label : ℕ → V, ¬ Valid G (entry c i).2.1.1 (entry c i).2.1.2 label := by
     induction n using Nat.strong_induction_on with
@@ -1455,775 +1450,323 @@ private def certificate : Certificate := #[
   entries40, entries41, entries42, entries43, entries44, entries45, entries46, entries47]
 
 -- Check these groups in order to bound the memory used by the kernel.
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked000 : checkEntries certificate 766 0 5 = true := by
-  decide +kernel
+theorem ckm1 (ν1 : _) (ν2 : _) (h : checkEntries certificate 766 ν1 ν2 = true := by
+    decide +kernel) :
+    checkEntries certificate 766 ν1 ν2 = true := h
 
 set_option maxRecDepth 120000 in
+section
 set_option maxHeartbeats 0 in
-private def checked005 : checkEntries certificate 766 5 5 = true := by
-  decide +kernel
+section
+private def checked000 := ckm1 0 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked010 : checkEntries certificate 766 10 5 = true := by
-  decide +kernel
+private def checked005 := ckm1 5 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked015 : checkEntries certificate 766 15 5 = true := by
-  decide +kernel
+private def checked010 := ckm1 10 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked020 : checkEntries certificate 766 20 5 = true := by
-  decide +kernel
+private def checked015 := ckm1 15 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked025 : checkEntries certificate 766 25 5 = true := by
-  decide +kernel
+private def checked020 := ckm1 20 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked030 : checkEntries certificate 766 30 5 = true := by
-  decide +kernel
+private def checked025 := ckm1 25 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked035 : checkEntries certificate 766 35 5 = true := by
-  decide +kernel
+private def checked030 := ckm1 30 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked040 : checkEntries certificate 766 40 5 = true := by
-  decide +kernel
+private def checked035 := ckm1 35 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked045 : checkEntries certificate 766 45 5 = true := by
-  decide +kernel
+private def checked040 := ckm1 40 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked050 : checkEntries certificate 766 50 5 = true := by
-  decide +kernel
+private def checked045 := ckm1 45 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked055 : checkEntries certificate 766 55 5 = true := by
-  decide +kernel
+private def checked050 := ckm1 50 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked060 : checkEntries certificate 766 60 5 = true := by
-  decide +kernel
+private def checked055 := ckm1 55 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked065 : checkEntries certificate 766 65 5 = true := by
-  decide +kernel
+private def checked060 := ckm1 60 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked070 : checkEntries certificate 766 70 5 = true := by
-  decide +kernel
+private def checked065 := ckm1 65 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked075 : checkEntries certificate 766 75 5 = true := by
-  decide +kernel
+private def checked070 := ckm1 70 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked080 : checkEntries certificate 766 80 5 = true := by
-  decide +kernel
+private def checked075 := ckm1 75 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked085 : checkEntries certificate 766 85 5 = true := by
-  decide +kernel
+private def checked080 := ckm1 80 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked090 : checkEntries certificate 766 90 5 = true := by
-  decide +kernel
+private def checked085 := ckm1 85 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked095 : checkEntries certificate 766 95 5 = true := by
-  decide +kernel
+private def checked090 := ckm1 90 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked100 : checkEntries certificate 766 100 5 = true := by
-  decide +kernel
+private def checked095 := ckm1 95 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked105 : checkEntries certificate 766 105 5 = true := by
-  decide +kernel
+private def checked100 := ckm1 100 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked110 : checkEntries certificate 766 110 5 = true := by
-  decide +kernel
+private def checked105 := ckm1 105 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked115 : checkEntries certificate 766 115 5 = true := by
-  decide +kernel
+private def checked110 := ckm1 110 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked120 : checkEntries certificate 766 120 5 = true := by
-  decide +kernel
+private def checked115 := ckm1 115 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked125 : checkEntries certificate 766 125 5 = true := by
-  decide +kernel
+private def checked120 := ckm1 120 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked130 : checkEntries certificate 766 130 5 = true := by
-  decide +kernel
+private def checked125 := ckm1 125 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked135 : checkEntries certificate 766 135 5 = true := by
-  decide +kernel
+private def checked130 := ckm1 130 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked140 : checkEntries certificate 766 140 5 = true := by
-  decide +kernel
+private def checked135 := ckm1 135 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked145 : checkEntries certificate 766 145 5 = true := by
-  decide +kernel
+private def checked140 := ckm1 140 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked150 : checkEntries certificate 766 150 5 = true := by
-  decide +kernel
+private def checked145 := ckm1 145 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked155 : checkEntries certificate 766 155 5 = true := by
-  decide +kernel
+private def checked150 := ckm1 150 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked160 : checkEntries certificate 766 160 5 = true := by
-  decide +kernel
+private def checked155 := ckm1 155 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked165 : checkEntries certificate 766 165 5 = true := by
-  decide +kernel
+private def checked160 := ckm1 160 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked170 : checkEntries certificate 766 170 5 = true := by
-  decide +kernel
+private def checked165 := ckm1 165 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked175 : checkEntries certificate 766 175 5 = true := by
-  decide +kernel
+private def checked170 := ckm1 170 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked180 : checkEntries certificate 766 180 5 = true := by
-  decide +kernel
+private def checked175 := ckm1 175 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked185 : checkEntries certificate 766 185 5 = true := by
-  decide +kernel
+private def checked180 := ckm1 180 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked190 : checkEntries certificate 766 190 5 = true := by
-  decide +kernel
+private def checked185 := ckm1 185 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked195 : checkEntries certificate 766 195 5 = true := by
-  decide +kernel
+private def checked190 := ckm1 190 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked200 : checkEntries certificate 766 200 5 = true := by
-  decide +kernel
+private def checked195 := ckm1 195 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked205 : checkEntries certificate 766 205 5 = true := by
-  decide +kernel
+private def checked200 := ckm1 200 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked210 : checkEntries certificate 766 210 5 = true := by
-  decide +kernel
+private def checked205 := ckm1 205 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked215 : checkEntries certificate 766 215 5 = true := by
-  decide +kernel
+private def checked210 := ckm1 210 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked220 : checkEntries certificate 766 220 5 = true := by
-  decide +kernel
+private def checked215 := ckm1 215 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked225 : checkEntries certificate 766 225 5 = true := by
-  decide +kernel
+private def checked220 := ckm1 220 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked230 : checkEntries certificate 766 230 5 = true := by
-  decide +kernel
+private def checked225 := ckm1 225 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked235 : checkEntries certificate 766 235 5 = true := by
-  decide +kernel
+private def checked230 := ckm1 230 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked240 : checkEntries certificate 766 240 5 = true := by
-  decide +kernel
+private def checked235 := ckm1 235 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked245 : checkEntries certificate 766 245 5 = true := by
-  decide +kernel
+private def checked240 := ckm1 240 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked250 : checkEntries certificate 766 250 5 = true := by
-  decide +kernel
+private def checked245 := ckm1 245 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked255 : checkEntries certificate 766 255 5 = true := by
-  decide +kernel
+private def checked250 := ckm1 250 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked260 : checkEntries certificate 766 260 5 = true := by
-  decide +kernel
+private def checked255 := ckm1 255 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked265 : checkEntries certificate 766 265 5 = true := by
-  decide +kernel
+private def checked260 := ckm1 260 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked270 : checkEntries certificate 766 270 5 = true := by
-  decide +kernel
+private def checked265 := ckm1 265 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked275 : checkEntries certificate 766 275 5 = true := by
-  decide +kernel
+private def checked270 := ckm1 270 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked280 : checkEntries certificate 766 280 5 = true := by
-  decide +kernel
+private def checked275 := ckm1 275 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked285 : checkEntries certificate 766 285 5 = true := by
-  decide +kernel
+private def checked280 := ckm1 280 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked290 : checkEntries certificate 766 290 5 = true := by
-  decide +kernel
+private def checked285 := ckm1 285 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked295 : checkEntries certificate 766 295 5 = true := by
-  decide +kernel
+private def checked290 := ckm1 290 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked300 : checkEntries certificate 766 300 5 = true := by
-  decide +kernel
+private def checked295 := ckm1 295 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked305 : checkEntries certificate 766 305 5 = true := by
-  decide +kernel
+private def checked300 := ckm1 300 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked310 : checkEntries certificate 766 310 5 = true := by
-  decide +kernel
+private def checked305 := ckm1 305 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked315 : checkEntries certificate 766 315 5 = true := by
-  decide +kernel
+private def checked310 := ckm1 310 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked320 : checkEntries certificate 766 320 5 = true := by
-  decide +kernel
+private def checked315 := ckm1 315 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked325 : checkEntries certificate 766 325 5 = true := by
-  decide +kernel
+private def checked320 := ckm1 320 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked330 : checkEntries certificate 766 330 5 = true := by
-  decide +kernel
+private def checked325 := ckm1 325 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked335 : checkEntries certificate 766 335 5 = true := by
-  decide +kernel
+private def checked330 := ckm1 330 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked340 : checkEntries certificate 766 340 5 = true := by
-  decide +kernel
+private def checked335 := ckm1 335 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked345 : checkEntries certificate 766 345 5 = true := by
-  decide +kernel
+private def checked340 := ckm1 340 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked350 : checkEntries certificate 766 350 5 = true := by
-  decide +kernel
+private def checked345 := ckm1 345 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked355 : checkEntries certificate 766 355 5 = true := by
-  decide +kernel
+private def checked350 := ckm1 350 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked360 : checkEntries certificate 766 360 5 = true := by
-  decide +kernel
+private def checked355 := ckm1 355 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked365 : checkEntries certificate 766 365 5 = true := by
-  decide +kernel
+private def checked360 := ckm1 360 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked370 : checkEntries certificate 766 370 5 = true := by
-  decide +kernel
+private def checked365 := ckm1 365 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked375 : checkEntries certificate 766 375 5 = true := by
-  decide +kernel
+private def checked370 := ckm1 370 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked380 : checkEntries certificate 766 380 5 = true := by
-  decide +kernel
+private def checked375 := ckm1 375 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked385 : checkEntries certificate 766 385 5 = true := by
-  decide +kernel
+private def checked380 := ckm1 380 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked390 : checkEntries certificate 766 390 5 = true := by
-  decide +kernel
+private def checked385 := ckm1 385 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked395 : checkEntries certificate 766 395 5 = true := by
-  decide +kernel
+private def checked390 := ckm1 390 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked400 : checkEntries certificate 766 400 5 = true := by
-  decide +kernel
+private def checked395 := ckm1 395 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked405 : checkEntries certificate 766 405 5 = true := by
-  decide +kernel
+private def checked400 := ckm1 400 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked410 : checkEntries certificate 766 410 5 = true := by
-  decide +kernel
+private def checked405 := ckm1 405 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked415 : checkEntries certificate 766 415 5 = true := by
-  decide +kernel
+private def checked410 := ckm1 410 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked420 : checkEntries certificate 766 420 5 = true := by
-  decide +kernel
+private def checked415 := ckm1 415 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked425 : checkEntries certificate 766 425 5 = true := by
-  decide +kernel
+private def checked420 := ckm1 420 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked430 : checkEntries certificate 766 430 5 = true := by
-  decide +kernel
+private def checked425 := ckm1 425 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked435 : checkEntries certificate 766 435 5 = true := by
-  decide +kernel
+private def checked430 := ckm1 430 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked440 : checkEntries certificate 766 440 5 = true := by
-  decide +kernel
+private def checked435 := ckm1 435 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked445 : checkEntries certificate 766 445 5 = true := by
-  decide +kernel
+private def checked440 := ckm1 440 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked450 : checkEntries certificate 766 450 5 = true := by
-  decide +kernel
+private def checked445 := ckm1 445 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked455 : checkEntries certificate 766 455 5 = true := by
-  decide +kernel
+private def checked450 := ckm1 450 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked460 : checkEntries certificate 766 460 5 = true := by
-  decide +kernel
+private def checked455 := ckm1 455 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked465 : checkEntries certificate 766 465 5 = true := by
-  decide +kernel
+private def checked460 := ckm1 460 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked470 : checkEntries certificate 766 470 5 = true := by
-  decide +kernel
+private def checked465 := ckm1 465 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked475 : checkEntries certificate 766 475 5 = true := by
-  decide +kernel
+private def checked470 := ckm1 470 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked480 : checkEntries certificate 766 480 5 = true := by
-  decide +kernel
+private def checked475 := ckm1 475 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked485 : checkEntries certificate 766 485 5 = true := by
-  decide +kernel
+private def checked480 := ckm1 480 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked490 : checkEntries certificate 766 490 5 = true := by
-  decide +kernel
+private def checked485 := ckm1 485 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked495 : checkEntries certificate 766 495 5 = true := by
-  decide +kernel
+private def checked490 := ckm1 490 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked500 : checkEntries certificate 766 500 5 = true := by
-  decide +kernel
+private def checked495 := ckm1 495 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked505 : checkEntries certificate 766 505 5 = true := by
-  decide +kernel
+private def checked500 := ckm1 500 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked510 : checkEntries certificate 766 510 5 = true := by
-  decide +kernel
+private def checked505 := ckm1 505 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked515 : checkEntries certificate 766 515 5 = true := by
-  decide +kernel
+private def checked510 := ckm1 510 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked520 : checkEntries certificate 766 520 5 = true := by
-  decide +kernel
+private def checked515 := ckm1 515 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked525 : checkEntries certificate 766 525 5 = true := by
-  decide +kernel
+private def checked520 := ckm1 520 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked530 : checkEntries certificate 766 530 5 = true := by
-  decide +kernel
+private def checked525 := ckm1 525 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked535 : checkEntries certificate 766 535 5 = true := by
-  decide +kernel
+private def checked530 := ckm1 530 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked540 : checkEntries certificate 766 540 5 = true := by
-  decide +kernel
+private def checked535 := ckm1 535 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked545 : checkEntries certificate 766 545 5 = true := by
-  decide +kernel
+private def checked540 := ckm1 540 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked550 : checkEntries certificate 766 550 5 = true := by
-  decide +kernel
+private def checked545 := ckm1 545 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked555 : checkEntries certificate 766 555 5 = true := by
-  decide +kernel
+private def checked550 := ckm1 550 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked560 : checkEntries certificate 766 560 5 = true := by
-  decide +kernel
+private def checked555 := ckm1 555 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked565 : checkEntries certificate 766 565 5 = true := by
-  decide +kernel
+private def checked560 := ckm1 560 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked570 : checkEntries certificate 766 570 5 = true := by
-  decide +kernel
+private def checked565 := ckm1 565 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked575 : checkEntries certificate 766 575 5 = true := by
-  decide +kernel
+private def checked570 := ckm1 570 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked580 : checkEntries certificate 766 580 5 = true := by
-  decide +kernel
+private def checked575 := ckm1 575 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked585 : checkEntries certificate 766 585 5 = true := by
-  decide +kernel
+private def checked580 := ckm1 580 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked590 : checkEntries certificate 766 590 5 = true := by
-  decide +kernel
+private def checked585 := ckm1 585 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked595 : checkEntries certificate 766 595 5 = true := by
-  decide +kernel
+private def checked590 := ckm1 590 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked600 : checkEntries certificate 766 600 5 = true := by
-  decide +kernel
+private def checked595 := ckm1 595 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked605 : checkEntries certificate 766 605 5 = true := by
-  decide +kernel
+private def checked600 := ckm1 600 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked610 : checkEntries certificate 766 610 5 = true := by
-  decide +kernel
+private def checked605 := ckm1 605 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked615 : checkEntries certificate 766 615 5 = true := by
-  decide +kernel
+private def checked610 := ckm1 610 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked620 : checkEntries certificate 766 620 5 = true := by
-  decide +kernel
+private def checked615 := ckm1 615 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked625 : checkEntries certificate 766 625 5 = true := by
-  decide +kernel
+private def checked620 := ckm1 620 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked630 : checkEntries certificate 766 630 5 = true := by
-  decide +kernel
+private def checked625 := ckm1 625 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked635 : checkEntries certificate 766 635 5 = true := by
-  decide +kernel
+private def checked630 := ckm1 630 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked640 : checkEntries certificate 766 640 5 = true := by
-  decide +kernel
+private def checked635 := ckm1 635 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked645 : checkEntries certificate 766 645 5 = true := by
-  decide +kernel
+private def checked640 := ckm1 640 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked650 : checkEntries certificate 766 650 5 = true := by
-  decide +kernel
+private def checked645 := ckm1 645 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked655 : checkEntries certificate 766 655 5 = true := by
-  decide +kernel
+private def checked650 := ckm1 650 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked660 : checkEntries certificate 766 660 5 = true := by
-  decide +kernel
+private def checked655 := ckm1 655 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked665 : checkEntries certificate 766 665 5 = true := by
-  decide +kernel
+private def checked660 := ckm1 660 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked670 : checkEntries certificate 766 670 5 = true := by
-  decide +kernel
+private def checked665 := ckm1 665 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked675 : checkEntries certificate 766 675 5 = true := by
-  decide +kernel
+private def checked670 := ckm1 670 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked680 : checkEntries certificate 766 680 5 = true := by
-  decide +kernel
+private def checked675 := ckm1 675 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked685 : checkEntries certificate 766 685 5 = true := by
-  decide +kernel
+private def checked680 := ckm1 680 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked690 : checkEntries certificate 766 690 5 = true := by
-  decide +kernel
+private def checked685 := ckm1 685 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked695 : checkEntries certificate 766 695 5 = true := by
-  decide +kernel
+private def checked690 := ckm1 690 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked700 : checkEntries certificate 766 700 5 = true := by
-  decide +kernel
+private def checked695 := ckm1 695 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked705 : checkEntries certificate 766 705 5 = true := by
-  decide +kernel
+private def checked700 := ckm1 700 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked710 : checkEntries certificate 766 710 5 = true := by
-  decide +kernel
+private def checked705 := ckm1 705 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked715 : checkEntries certificate 766 715 5 = true := by
-  decide +kernel
+private def checked710 := ckm1 710 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked720 : checkEntries certificate 766 720 5 = true := by
-  decide +kernel
+private def checked715 := ckm1 715 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked725 : checkEntries certificate 766 725 5 = true := by
-  decide +kernel
+private def checked720 := ckm1 720 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked730 : checkEntries certificate 766 730 5 = true := by
-  decide +kernel
+private def checked725 := ckm1 725 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked735 : checkEntries certificate 766 735 5 = true := by
-  decide +kernel
+private def checked730 := ckm1 730 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked740 : checkEntries certificate 766 740 5 = true := by
-  decide +kernel
+private def checked735 := ckm1 735 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked745 : checkEntries certificate 766 745 5 = true := by
-  decide +kernel
+private def checked740 := ckm1 740 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked750 : checkEntries certificate 766 750 5 = true := by
-  decide +kernel
+private def checked745 := ckm1 745 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked755 : checkEntries certificate 766 755 5 = true := by
-  decide +kernel
+private def checked750 := ckm1 750 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked760 : checkEntries certificate 766 760 5 = true := by
-  decide +kernel
+private def checked755 := ckm1 755 5
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
-private def checked765 : checkEntries certificate 766 765 1 = true := by
-  decide +kernel
+private def checked760 := ckm1 760 5
+
+private def checked765 := ckm1 765 1
+end
+end
 
 private theorem joined000 : checkEntries certificate 766 0 10 = true :=
   checkEntries_append (a := 5) (b := 5) checked000 checked005
@@ -2698,9 +2241,7 @@ theorem smallCubicHasEightCycle {V : Type} (G : SimpleGraph V) [Fintype V] [Deci
       change i < 1 at hi
       change j < 1 at hj
       omega
-    · simp [noEdges]
-    · simp [noEdges]
-    · simp [noEdges]
+    all_goals simp [noEdges]
   exact certificate_sound G certificate 766 joined152 cubic h4 h8 hcard 0 (by decide) _ valid
 
 
