@@ -1,6 +1,12 @@
 import OMAReductions.R_arxiv_2407_20217_R1
+open Bool (and_eq_true or_eq_true)
+open Function (comp_apply comp_def update)
+open Equiv (ofBijective)
+open Fin (isLt)
+open List (all_eq_true append_nil finRange length_cons length_map length_range map_id mem_flatMap mem_toFinset nil_append nodup_range not_mem_nil pairwise_map perm_cons_erase toFinset_card_of_nodup)
+open Nat (mod_lt)
+open Finset (card_le_card mem_erase mem_filter mem_powerset mul_sum subset_univ sum_congr sum_insert univ)
 
--- Credit: @longvvy
 
 open OMA.S_arxiv_2407_20217
 
@@ -75,7 +81,7 @@ theorem sound {m : ℕ} {G : MultiGraph n m} (h : c.valid G) :
   have z (e : PE) : c.len e = 0 ↔ c.t e = 0 := by simp [len]
   have nz (i : NewEdge c.len) : c.t i.1 ≠ 0 := by
     intro h
-    exact Nat.not_lt_zero _ ((z i.1).mpr h ▸ i.2.isLt : i.2.val < 0)
+    exact Nat.not_lt_zero _ ((z i.1).2 h ▸ i.2.isLt : i.2.val < 0)
   choose f hf using fun i : NewEdge c.len => pos i.1 (nz i)
   have bij : Function.Bijective f := by
     constructor
@@ -105,7 +111,7 @@ theorem sound {m : ℕ} {G : MultiGraph n m} (h : c.valid G) :
     | refl => rfl
     | tail _ h ih =>
       obtain ⟨e, he, hs, hh⟩ := h
-      have h' : g (petersenEdge e).1 = g (petersenEdge e).2 := hg e ((z e).mp he) hs
+      have h' : g (petersenEdge e).1 = g (petersenEdge e).2 := hg e ((z e).1 he) hs
       apply ih.trans
       rcases hh with h|h
       · rw [h] at h'; exact h'
@@ -131,11 +137,11 @@ theorem sound {m : ℕ} {G : MultiGraph n m} (h : c.valid G) :
         · exact ⟨src e,by omega,eq,.inr rfl,.inl rfl⟩
       obtain ⟨a,ha,ea,h1,h2⟩ := xy
       obtain ⟨r,hr,p,q⟩ := ih a ha
-      exact ⟨r,by rw [hr,ea],Relation.ReflTransGen.head ⟨e,(z e).mpr he,by simp,h1⟩ p,
-        Relation.ReflTransGen.tail q ⟨e,(z e).mpr he,by simp,h2⟩⟩
-  refine ⟨c.len,w,Equiv.ofBijective f bij,fun e _ => by have := small e; omega,?_,?_,?_,?_⟩
+      exact ⟨r,by rw [hr,ea],Relation.ReflTransGen.head ⟨e,(z e).2 he,by simp,h1⟩ p,
+        Relation.ReflTransGen.tail q ⟨e,(z e).2 he,by simp,h2⟩⟩
+  refine ⟨c.len,w,ofBijective f bij,fun e _ => by have := small e; omega,?_,?_,?_,?_⟩
   · intro e he p
-    have h := forest e ((z e).mp he)
+    have h := forest e ((z e).1 he)
     exact h.2.1 (agree (c.side e) (fun j hj hj' => h.2.2 j hj (by simpa using hj')) p)
   · intro i
     obtain ⟨x,hx⟩ := sur i
@@ -174,6 +180,7 @@ def J1 : MultiGraph 1 6 := fun i =>
   ([(0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0)] : List (Fin 1 × Fin 1))[i.val]?.getD (0,0)
 
 set_option maxHeartbeats 2000000 in
+section
 theorem balanced1 : BalancedWeakSubdivision J1 := by
   apply Cert.sound (c := ⟨[0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0], [0, 1, 2, 3, 4, 1, 3, 2, 2, 3], [0, 0, 0, 0, 1, 0, 0, 0, 0, 2, 0, 3, 4, 5, 6], [993, 995, 999, 1007, 0, 383, 64, 511, 320, 0, 31, 0, 0, 0, 0]⟩)
   decide +kernel
@@ -181,7 +188,6 @@ theorem balanced1 : BalancedWeakSubdivision J1 := by
 def J2 : MultiGraph 2 7 := fun i =>
   ([(0, 1), (0, 1), (0, 1), (0, 1), (0, 1), (0, 1), (0, 1)] : List (Fin 2 × Fin 2))[i.val]?.getD (0,0)
 
-set_option maxHeartbeats 2000000 in
 theorem balanced2 : BalancedWeakSubdivision J2 := by
   apply Cert.sound (c := ⟨[0, 1, 1, 1, 1, 0, 1, 0, 0, 0], [0, 1], [0, 0, 1, 2, 3, 1, 1, 2, 2, 3], [1, 0, 0, 0, 2, 0, 3, 0, 0, 4, 0, 0, 5, 6, 7], [0, 66, 70, 78, 0, 289, 0, 417, 256, 0, 1, 30, 0, 0, 0]⟩)
   decide +kernel
@@ -189,7 +195,6 @@ theorem balanced2 : BalancedWeakSubdivision J2 := by
 def J3 : MultiGraph 3 8 := fun i =>
   ([(0, 1), (0, 1), (0, 1), (0, 2), (0, 2), (0, 2), (1, 2), (1, 2)] : List (Fin 3 × Fin 3))[i.val]?.getD (0,0)
 
-set_option maxHeartbeats 2000000 in
 theorem balanced3 : BalancedWeakSubdivision J3 := by
   apply Cert.sound (c := ⟨[0, 0, 1, 1, 1, 0, 2, 0, 2, 2], [0, 2, 6], [0, 1, 0, 1, 2, 1, 0, 2, 1, 1], [0, 1, 0, 0, 2, 0, 0, 4, 5, 0, 0, 6, 3, 7, 8], [161, 0, 4, 12, 0, 35, 576, 0, 0, 512, 3, 0, 0, 0, 0]⟩)
   decide +kernel
@@ -197,7 +202,6 @@ theorem balanced3 : BalancedWeakSubdivision J3 := by
 def J4 : MultiGraph 4 9 := fun i =>
   ([(0, 1), (0, 1), (0, 2), (0, 2), (0, 3), (1, 2), (1, 3), (2, 3), (2, 3)] : List (Fin 4 × Fin 4))[i.val]?.getD (0,0)
 
-set_option maxHeartbeats 2000000 in
 theorem balanced4 : BalancedWeakSubdivision J4 := by
   apply Cert.sound (c := ⟨[0, 0, 0, 1, 1, 2, 3, 2, 3, 2], [0, 3, 5, 6], [0, 1, 2, 0, 1, 0, 0, 1, 1, 2], [0, 0, 1, 0, 2, 0, 0, 0, 8, 9, 3, 5, 4, 7, 6], [1, 3, 0, 8, 0, 32, 64, 160, 0, 0, 0, 0, 0, 0, 0]⟩)
   decide +kernel
@@ -205,7 +209,6 @@ theorem balanced4 : BalancedWeakSubdivision J4 := by
 def J5 : MultiGraph 5 10 := fun i =>
   ([(0, 1), (0, 2), (0, 3), (0, 4), (1, 2), (1, 3), (1, 4), (2, 3), (2, 4), (3, 4)] : List (Fin 5 × Fin 5))[i.val]?.getD (0,0)
 
-set_option maxHeartbeats 2000000 in
 theorem balanced5 : BalancedWeakSubdivision J5 := by
   apply Cert.sound (c := ⟨[0, 1, 1, 2, 2, 0, 3, 4, 3, 4], [0, 1, 3, 6, 7], [0, 0, 1, 0, 1, 1, 0, 0, 1, 1], [1, 0, 5, 0, 2, 4, 0, 0, 3, 10, 0, 6, 7, 8, 9], [0, 2, 0, 8, 0, 0, 64, 128, 0, 0, 1, 0, 0, 0, 0]⟩)
   decide +kernel
@@ -213,7 +216,6 @@ theorem balanced5 : BalancedWeakSubdivision J5 := by
 def J6 : MultiGraph 6 11 := fun i =>
   ([(0, 1), (0, 2), (0, 3), (0, 4), (1, 2), (1, 3), (1, 4), (2, 5), (3, 4), (3, 5), (4, 5)] : List (Fin 6 × Fin 6))[i.val]?.getD (0,0)
 
-set_option maxHeartbeats 2000000 in
 theorem balanced6 : BalancedWeakSubdivision J6 := by
   apply Cert.sound (c := ⟨[0, 0, 1, 1, 2, 3, 4, 3, 4, 5], [0, 2, 4, 5, 6, 9], [0, 1, 0, 1, 0, 0, 0, 1, 1, 0], [0, 1, 0, 5, 2, 0, 0, 10, 9, 11, 3, 4, 6, 7, 8], [1, 0, 4, 0, 0, 32, 64, 0, 0, 0, 0, 0, 0, 0, 0]⟩)
   decide +kernel
@@ -221,7 +223,6 @@ theorem balanced6 : BalancedWeakSubdivision J6 := by
 def J6b : MultiGraph 6 11 := fun i =>
   ([(0, 1), (0, 2), (0, 3), (0, 4), (1, 2), (1, 3), (2, 4), (2, 5), (3, 4), (3, 5), (4, 5)] : List (Fin 6 × Fin 6))[i.val]?.getD (0,0)
 
-set_option maxHeartbeats 2000000 in
 theorem balanced6b : BalancedWeakSubdivision J6b := by
   apply Cert.sound (c := ⟨[0, 0, 1, 2, 2, 3, 4, 3, 4, 5], [0, 2, 3, 5, 6, 9], [0, 1, 0, 0, 1, 0, 0, 1, 1, 0], [0, 1, 5, 0, 2, 0, 0, 10, 9, 11, 3, 4, 6, 7, 8], [1, 0, 0, 8, 0, 32, 64, 0, 0, 0, 0, 0, 0, 0, 0]⟩)
   decide +kernel
@@ -229,7 +230,6 @@ theorem balanced6b : BalancedWeakSubdivision J6b := by
 def J7 : MultiGraph 7 12 := fun i =>
   ([(0, 1), (0, 3), (0, 4), (0, 5), (1, 2), (1, 6), (2, 3), (2, 4), (2, 5), (3, 6), (4, 6), (5, 6)] : List (Fin 7 × Fin 7))[i.val]?.getD (0,0)
 
-set_option maxHeartbeats 2000000 in
 theorem balanced7 : BalancedWeakSubdivision J7 := by
   apply Cert.sound (c := ⟨[0, 1, 2, 2, 3, 0, 6, 4, 5, 6], [0, 1, 2, 4, 7, 8, 6], [0, 0, 0, 1, 0, 1, 0, 0, 0, 1], [1, 5, 0, 7, 2, 3, 12, 11, 4, 0, 0, 6, 8, 9, 10], [0, 0, 4, 0, 0, 0, 0, 0, 0, 512, 1, 0, 0, 0, 0]⟩)
   decide +kernel
@@ -237,7 +237,6 @@ theorem balanced7 : BalancedWeakSubdivision J7 := by
 def J8 : MultiGraph 8 13 := fun i =>
   ([(0, 1), (0, 3), (0, 4), (1, 2), (1, 5), (2, 3), (2, 4), (3, 6), (3, 7), (4, 6), (4, 7), (5, 6), (5, 7)] : List (Fin 8 × Fin 8))[i.val]?.getD (0,0)
 
-set_option maxHeartbeats 2000000 in
 theorem balanced8 : BalancedWeakSubdivision J8 := by
   apply Cert.sound (c := ⟨[0, 1, 2, 3, 3, 4, 5, 4, 6, 7], [0, 1, 2, 3, 5, 6, 8, 9], [0, 0, 0, 0, 1, 0, 0, 1, 0, 0], [1, 4, 6, 0, 2, 0, 12, 11, 10, 13, 3, 5, 7, 8, 9], [0, 0, 0, 8, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0]⟩)
   decide +kernel
@@ -245,10 +244,10 @@ theorem balanced8 : BalancedWeakSubdivision J8 := by
 def J9 : MultiGraph 9 14 := fun i =>
   ([(0, 1), (0, 3), (0, 4), (0, 5), (1, 2), (1, 6), (2, 3), (2, 7), (3, 8), (4, 6), (4, 7), (5, 7), (5, 8), (6, 8)] : List (Fin 9 × Fin 9))[i.val]?.getD (0,0)
 
-set_option maxHeartbeats 2000000 in
 theorem balanced9 : BalancedWeakSubdivision J9 := by
   apply Cert.sound (c := ⟨[0, 0, 1, 2, 3, 4, 5, 6, 7, 8], [0, 2, 3, 4, 5, 6, 7, 8, 9], [0, 1, 0, 0, 0, 0, 0, 0, 0, 0], [0, 1, 5, 7, 2, 10, 12, 14, 11, 13, 3, 4, 6, 8, 9], [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]⟩)
   decide +kernel
+end
 
 end
 
@@ -261,7 +260,7 @@ section
 variable {n m : ℕ}
 open Classical in
 noncomputable def cnt (G : MultiGraph n m) (k : ℕ) : ℕ :=
-  ((Finset.univ : Finset (Fin m)).powerset.filter fun S => S.card = k ∧ ConnectedWith G S).card
+  ((univ : Finset (Fin m)).powerset.filter fun S => S.card = k ∧ ConnectedWith G S).card
 
 abbrev B : ℕ := 65536
 def dig (a r : ℕ) := a / B^r % B
@@ -321,11 +320,11 @@ theorem cut_contract (a b : ℕ) (v : List ℕ) (es : List E) :
     mono v ((a,b)::es) ↔ mono (v.map (sub a b)) (es.map (merge a b)) := by
   constructor
   · intro h f hf x hx y hy
-    obtain ⟨x,hx₀,rfl⟩ := List.mem_map.mp hx
-    obtain ⟨y,hy₀,rfl⟩ := List.mem_map.mp hy
+    obtain ⟨x,hx₀,rfl⟩ := List.mem_map.1 hx
+    obtain ⟨y,hy₀,rfl⟩ := List.mem_map.1 hy
     apply h (f ∘ sub a b) _ x hx₀ y hy₀
     intro e he
-    rcases List.mem_cons.mp he with rfl | he
+    rcases List.mem_cons.1 he with rfl | he
     · simp [sub]
     · exact hf _ (List.mem_map_of_mem he)
   · intro h f hf x hx y hy
@@ -338,7 +337,7 @@ theorem cut_contract (a b : ℕ) (v : List ℕ) (es : List E) :
     rw [← s x, ← s y]
     apply h f _ _ (List.mem_map_of_mem hx) _ (List.mem_map_of_mem hy)
     intro e he
-    obtain ⟨e,he₀,rfl⟩ := List.mem_map.mp he
+    obtain ⟨e,he₀,rfl⟩ := List.mem_map.1 he
     exact (s e.1).trans ((hf _ (.tail _ he₀)).trans (s e.2).symm)
 
 theorem mass_cons (v : List ℕ) (a b : ℕ) (es : List E) :
@@ -363,16 +362,16 @@ theorem mass_nil (v : List ℕ) : mass v [] = if v.toFinset.card ≤ 1 then 1 el
     rw [Finset.card_le_one]
     constructor
     · intro h x hx y hy
-      exact (h (x = ·) (by simp) _ (List.mem_toFinset.mp hx) _ (List.mem_toFinset.mp hy)).mp rfl
+      exact (h (x = ·) (by simp) _ (mem_toFinset.1 hx) _ (mem_toFinset.1 hy)).1 rfl
     · intro h f _ x hx y hy
-      rw [h x (List.mem_toFinset.mpr hx) y (List.mem_toFinset.mpr hy)]
+      rw [h x (mem_toFinset.2 hx) y (mem_toFinset.2 hy)]
   simp [mass,volume,h]
 
 theorem merge_card {a b : ℕ} {v : List ℕ} (ha : a ∈ v) (hb : b ∈ v) (h : a ≠ b) :
     (v.map (sub a b)).toFinset.card = v.toFinset.card - 1 := by
   have eq : (v.map (sub a b)).toFinset = v.toFinset.erase a := by
     ext x
-    simp only [List.mem_toFinset, List.mem_map, Finset.mem_erase]
+    simp only [mem_toFinset, List.mem_map, mem_erase]
     constructor
     · rintro ⟨y,hy,rfl⟩
       unfold sub
@@ -381,7 +380,7 @@ theorem merge_card {a b : ℕ} {v : List ℕ} (ha : a ∈ v) (hb : b ∈ v) (h :
       · exact ⟨by assumption,hy⟩
     · rintro ⟨hx,hx'⟩
       exact ⟨x,hx',by simp [sub,hx]⟩
-  rw [eq,Finset.card_erase_of_mem (List.mem_toFinset.mpr ha)]
+  rw [eq,Finset.card_erase_of_mem (mem_toFinset.2 ha)]
 
 theorem mass_calc {v : List ℕ} {es : List E} (h : Good v es) :
     mass v es = calcMass es.length v.toFinset.card es := by
@@ -391,7 +390,7 @@ theorem mass_calc {v : List ℕ} {es : List E} (h : Good v es) :
   | succ k ih =>
     rcases es with _ | ⟨⟨a,b⟩,es⟩
     · simp at hk
-    simp only [List.length_cons,Nat.succ.injEq] at hk
+    simp only [length_cons,Nat.succ.injEq] at hk
     have h' : Good v es := fun e he => h e (.tail _ he)
     obtain ⟨ha,hb⟩ := h _ (.head _)
     rw [calcMass, mass_cons,ih h' hk]
@@ -400,11 +399,11 @@ theorem mass_calc {v : List ℕ} {es : List E} (h : Good v es) :
       subst b
       have u : sub a a = id := by funext i; simp [sub,eq_comm]
       have w : merge a a = id := by funext ⟨x,y⟩; simp [merge,u]
-      rw [w,u,List.map_id,List.map_id,ih h' hk, Nat.add_mul,one_mul]
+      rw [w,u,map_id,map_id,ih h' hk, Nat.add_mul,one_mul]
     next he =>
       have ok : Good (v.map (sub a b)) (es.map (merge a b)) := by
         intro e he
-        obtain ⟨e,he₀,rfl⟩ := List.mem_map.mp he
+        obtain ⟨e,he₀,rfl⟩ := List.mem_map.1 he
         exact ⟨List.mem_map_of_mem (h' _ he₀).1, List.mem_map_of_mem (h' _ he₀).2⟩
       rw [ih ok (by simpa using hk),merge_card ha hb he]
 
@@ -430,22 +429,22 @@ theorem weighted {α : Type} [DecidableEq α] (L : List α) (hl : L.Nodup)
       Finset.sum_singleton,Finset.card_empty,List.length_nil,Nat.sub_zero,pow_zero]
     exact if_congr h0 rfl rfl
   | cons a t ih =>
-    obtain ⟨ha,ht⟩ := List.nodup_cons.mp hl
+    obtain ⟨ha,ht⟩ := List.nodup_cons.1 hl
     rw [List.map_cons,volume.eq_2,ih ht P Q h,
       ih ht (fun l => P (g a :: l)) (fun S => Q (insert a S)) (fun l => by
         simpa only [List.map_cons,List.toFinset_cons] using h (a::l)),
-      List.toFinset_cons,Finset.sum_powerset_insert (by simpa using ha),Finset.mul_sum]
+      List.toFinset_cons,Finset.sum_powerset_insert (by simpa using ha),mul_sum]
     congr 1
-    · apply Finset.sum_congr rfl
+    · apply sum_congr rfl
       intro S hs
-      have le := Finset.card_le_card (Finset.mem_powerset.mp hs)
-      rw [List.toFinset_card_of_nodup ht] at le
-      rw [List.length_cons,show t.length+1-S.card = t.length-S.card+1 by omega,pow_succ']
+      have le := card_le_card (mem_powerset.1 hs)
+      rw [toFinset_card_of_nodup ht] at le
+      rw [length_cons,show t.length+1-S.card = t.length-S.card+1 by omega,pow_succ']
       split <;> simp
-    · apply Finset.sum_congr rfl
+    · apply sum_congr rfl
       intro S hs
-      have hn : a ∉ S := fun h => ha (List.mem_toFinset.mp ((Finset.mem_powerset.mp hs) h))
-      simp only [Finset.card_insert_of_notMem hn,List.length_cons,Nat.add_sub_add_right]
+      have hn : a ∉ S := fun h => ha (mem_toFinset.1 ((mem_powerset.1 hs) h))
+      simp only [Finset.card_insert_of_notMem hn,length_cons,Nat.add_sub_add_right]
 
 theorem key_iff (x y : ℕ) (f : ℕ → Prop) :
     (f (key x y).1 ↔ f (key x y).2) ↔ (f x ↔ f y) := by
@@ -473,24 +472,24 @@ theorem connected_mono (G : MultiGraph n m) (p : Equiv.Perm (Fin n))
       · exact fun r => ⟨x,rfl,r⟩
     have hf : ∀ i ∈ t.map (lab G p), F i.1 ↔ F i.2 := by
       intro i hi
-      obtain ⟨j,hj,rfl⟩ := List.mem_map.mp hi
+      obtain ⟨j,hj,rfl⟩ := List.mem_map.1 hi
       rw [label,e,e]
-      exact ⟨fun r => r.tail ⟨j,List.mem_toFinset.mpr hj,.inl rfl⟩,
-        fun r => r.tail ⟨j,List.mem_toFinset.mpr hj,.inr rfl⟩⟩
-    exact (e b).mp ((h F hf _ (List.mem_range.mpr (p a).isLt) _
-      (List.mem_range.mpr (p b).isLt)).mp ((e a).mpr .refl))
+      exact ⟨fun r => r.tail ⟨j,mem_toFinset.2 hj,.inl rfl⟩,
+        fun r => r.tail ⟨j,mem_toFinset.2 hj,.inr rfl⟩⟩
+    exact (e b).1 ((h F hf _ (List.mem_range.2 (p a).isLt) _
+      (List.mem_range.2 (p b).isLt)).1 ((e a).2 .refl))
   · intro h f hf x hx y hy
     have aux (a b) : f (p a).val ↔ f (p b).val := by
       induction h a b with
       | refl => rfl
       | tail _ step ih =>
         obtain ⟨i,hi,he⟩ := step
-        have e := (label i f).mp (hf _ (List.mem_map_of_mem (List.mem_toFinset.mp hi)))
+        have e := (label i f).1 (hf _ (List.mem_map_of_mem (mem_toFinset.1 hi)))
         apply ih.trans
         rcases he with he|he
         · rw [he] at e; exact e
         · rw [he] at e; exact e.symm
-    simpa using aux (p.symm ⟨x,List.mem_range.mp hx⟩) (p.symm ⟨y,List.mem_range.mp hy⟩)
+    simpa using aux (p.symm ⟨x,List.mem_range.1 hx⟩) (p.symm ⟨y,List.mem_range.1 hy⟩)
 
 theorem digits_sum {α : Type} (S : Finset α) (f : α → ℕ) (h : S.card < B) (r : ℕ) :
     dig (∑ i ∈ S, B ^ f i) r = (S.filter (fun i => f i = r)).card := by
@@ -512,8 +511,8 @@ theorem digits_sum {α : Type} (S : Finset α) (f : α → ℕ) (h : S.card < B)
           exact Nat.mul_lt_mul_of_pos_right h (Nat.pow_pos pos)
   have hs : ∑ i ∈ S, B ^ f i =
       (∑ i ∈ S, B ^ f i % B^r) + B^r * ∑ i ∈ S, B ^ f i / B^r := by
-    rw [Finset.mul_sum, ← Finset.sum_add_distrib]
-    exact Finset.sum_congr rfl fun i _ => (Nat.mod_add_div _ _).symm
+    rw [mul_sum, ← Finset.sum_add_distrib]
+    exact sum_congr rfl fun i _ => (Nat.mod_add_div _ _).symm
   unfold dig
   rw [hs,Nat.add_mul_div_left _ _ (Nat.pow_pos pos),Nat.div_eq_of_lt bound,zero_add]
   have d (i) : B ^ f i / B ^ r % B = if f i = r then 1 else 0 := by
@@ -530,17 +529,17 @@ theorem digits_sum {α : Type} (S : Finset α) (f : α → ℕ) (h : S.card < B)
     induction s using Finset.induction_on with
     | empty => simp
     | @insert a s ha ih =>
-      rw [Finset.sum_insert ha,Finset.sum_insert ha,Nat.add_mod,d,ih,
+      rw [sum_insert ha,sum_insert ha,Nat.add_mod,d,ih,
         Nat.add_mod_mod]
   rw [modsum,← Finset.card_filter, Nat.mod_eq_of_lt ((Finset.card_filter_le _ _).trans_lt h)]
 
 def edges (G : MultiGraph n m) (p : Equiv.Perm (Fin n)) :=
-  (List.finRange m).map (lab G p)
+  (finRange m).map (lab G p)
 
 theorem edges_good (G : MultiGraph n m) (p : Equiv.Perm (Fin n)) :
     Good (List.range n) (edges G p) := by
   intro e he
-  obtain ⟨i,_,rfl⟩ := List.mem_map.mp he
+  obtain ⟨i,_,rfl⟩ := List.mem_map.1 he
   simp only [List.mem_range,lab,key]
   exact ⟨lt_of_le_of_lt (min_le_left _ _) (p (G i).1).isLt,
     max_lt (p (G i).1).isLt (p (G i).2).isLt⟩
@@ -548,7 +547,7 @@ theorem edges_good (G : MultiGraph n m) (p : Equiv.Perm (Fin n)) :
 theorem decode (G : MultiGraph n m) (p : Equiv.Perm (Fin n)) (hm : m ≤ 14) (k : ℕ) (hk : k ≤ m) :
     cnt G k = dig (mass (List.range n) (edges G p)) (m-k) := by
   classical
-  have hu : (List.finRange m).toFinset = Finset.univ := by ext; simp
+  have hu : (finRange m).toFinset = univ := by ext; simp
   have hw := weighted _ (List.nodup_finRange m) (lab G p) (mono (List.range n)) (ConnectedWith G)
     (connected_mono G p)
   rw [hu,List.length_finRange,← Finset.sum_filter] at hw
@@ -559,7 +558,7 @@ theorem decode (G : MultiGraph n m) (p : Equiv.Perm (Fin n)) (hm : m ≤ 14) (k 
     ext s
     have hs := Finset.card_le_univ s
     simp only [Fintype.card_fin] at hs
-    simp only [Finset.mem_filter]
+    simp only [mem_filter]
     have : m-s.card = m-k ↔ s.card = k := by omega
     rw [this]
     tauto
@@ -573,20 +572,20 @@ theorem cnt_code (G : MultiGraph n m) (p : Equiv.Perm (Fin n)) (hm : m ≤ 14)
   intro k hk
   rw [decode G p hm k hk,mass_perm he,mass_calc]
   · have hl : es.length = m := he.length_eq.symm.trans (by simp [edges])
-    rw [hl,List.toFinset_card_of_nodup List.nodup_range,List.length_range,h]
-  · exact fun e he' => edges_good G p e (he.mem_iff.mpr he')
+    rw [hl,toFinset_card_of_nodup nodup_range,length_range,h]
+  · exact fun e he' => edges_good G p e (he.mem_iff.2 he')
 
 theorem connected_of_code {G : MultiGraph n m} {a : ℕ}
-    (h : ∀ k ≤ m, cnt G k = dig a (m-k)) (h0 : dig a 0 = 1) :
-    ConnectedWith G Finset.univ := by
+    (h : ∀ k ≤ m, cnt G k = dig a (m-k)) (h0 : dig a 0 = 1 := by decide) :
+    ConnectedWith G univ := by
   classical
   have h' := h m le_rfl
   rw [Nat.sub_self,h0] at h'
   have hp : 0 < cnt G m := by omega
   unfold cnt at hp
-  obtain ⟨s,hs⟩ := Finset.card_pos.mp hp
-  obtain ⟨_,hcard,hc⟩ := Finset.mem_filter.mp hs
-  have : s = Finset.univ := Finset.eq_univ_of_card s (by simpa using hcard)
+  obtain ⟨s,hs⟩ := Finset.card_pos.1 hp
+  obtain ⟨_,hcard,hc⟩ := mem_filter.1 hs
+  have : s = univ := Finset.eq_univ_of_card s (by simpa using hcard)
   rwa [this] at hc
 
 def fast : ℕ → ℕ → List E → ℕ
@@ -616,8 +615,8 @@ theorem fast_eq (k n : ℕ) (es : List E) : calcMass k n es = fast k n es := by
       · exact tooFew _ _ _ (by omega)
       · rw [calcMass, ih, ih]
 
-theorem byEval {G : MultiGraph n m} {a : ℕ} (hm : m ≤ 14)
-    (es : List E) (he : edges G (Equiv.refl _) = es) (h : fast m n es = a) :
+theorem byEval {G : MultiGraph n m} {a : ℕ} 
+    (es : List E) (he : edges G (Equiv.refl _) = es) (h : fast m n es = a) (hm : m ≤ 14 := by decide) :
     ∀ k ≤ m, cnt G k = dig a (m-k) :=
   cnt_code G _ hm es (List.Perm.of_eq he) ((fast_eq _ _ _).trans h)
 
@@ -626,104 +625,90 @@ end
 section
 
 set_option maxHeartbeats 5000000 in
+section
 set_option maxRecDepth 8000 in
+section
 theorem code1 : ∀ k ≤ 6, cnt J1 k = dig 79235416345888816038194577409 (6-k) := by
-  apply byEval (by decide) [(0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0)]
+  apply byEval [(0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0)]
   · decide +kernel
   · decide +kernel
 
-theorem connected1 : ConnectedWith J1 Finset.univ :=
-  connected_of_code code1 (by decide)
+theorem connected1 : ConnectedWith J1 univ :=
+  connected_of_code code1
 
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 8000 in
 theorem code2 : ∀ k ≤ 7, cnt J2 k = dig 554622525687708164661690433537 (7-k) := by
-  apply byEval (by decide) [(0, 1), (0, 1), (0, 1), (0, 1), (0, 1), (0, 1), (0, 1)]
+  apply byEval [(0, 1), (0, 1), (0, 1), (0, 1), (0, 1), (0, 1), (0, 1)]
   · decide +kernel
   · decide +kernel
 
-theorem connected2 : ConnectedWith J2 Finset.univ :=
-  connected_of_code code2 (by decide)
+theorem connected2 : ConnectedWith J2 univ :=
+  connected_of_code code2
 
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 8000 in
 theorem code3 : ∀ k ≤ 8, cnt J3 k = dig 1663856696085098127318481108993 (8-k) := by
-  apply byEval (by decide) [(0, 1), (0, 1), (0, 1), (0, 2), (0, 2), (0, 2), (1, 2), (1, 2)]
+  apply byEval [(0, 1), (0, 1), (0, 1), (0, 2), (0, 2), (0, 2), (1, 2), (1, 2)]
   · decide +kernel
   · decide +kernel
 
-theorem connected3 : ConnectedWith J3 Finset.univ :=
-  connected_of_code code3 (by decide)
+theorem connected3 : ConnectedWith J3 univ :=
+  connected_of_code code3
 
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 8000 in
 theorem code4 : ∀ k ≤ 9, cnt J4 k = dig 4040772899132517579560130772993 (9-k) := by
-  apply byEval (by decide) [(0, 1), (0, 1), (0, 2), (0, 2), (0, 3), (1, 2), (1, 3), (2, 3), (2, 3)]
+  apply byEval [(0, 1), (0, 1), (0, 2), (0, 2), (0, 3), (1, 2), (1, 3), (2, 3), (2, 3)]
   · decide +kernel
   · decide +kernel
 
-theorem connected4 : ConnectedWith J4 Finset.univ :=
-  connected_of_code code4 (by decide)
+theorem connected4 : ConnectedWith J4 univ :=
+  connected_of_code code4
 
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 8000 in
 theorem code5 : ∀ k ≤ 10, cnt J5 k = dig 9903788699596612959170716106753 (10-k) := by
-  apply byEval (by decide) [(0, 1), (0, 2), (0, 3), (0, 4), (1, 2), (1, 3), (1, 4), (2, 3), (2, 4), (3, 4)]
+  apply byEval [(0, 1), (0, 2), (0, 3), (0, 4), (1, 2), (1, 3), (1, 4), (2, 3), (2, 4), (3, 4)]
   · decide +kernel
   · decide +kernel
 
-theorem connected5 : ConnectedWith J5 Finset.univ :=
-  connected_of_code code5 (by decide)
+theorem connected5 : ConnectedWith J5 univ :=
+  connected_of_code code5
 
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 8000 in
 theorem code6 : ∀ k ≤ 11, cnt J6 k = dig 17826781456111183941517359906817 (11-k) := by
-  apply byEval (by decide) [(0, 1), (0, 2), (0, 3), (0, 4), (1, 2), (1, 3), (1, 4), (2, 5), (3, 4), (3, 5), (4, 5)]
+  apply byEval [(0, 1), (0, 2), (0, 3), (0, 4), (1, 2), (1, 3), (1, 4), (2, 5), (3, 4), (3, 5), (4, 5)]
   · decide +kernel
   · decide +kernel
 
-theorem connected6 : ConnectedWith J6 Finset.univ :=
-  connected_of_code code6 (by decide)
+theorem connected6 : ConnectedWith J6 univ :=
+  connected_of_code code6
 
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 8000 in
 theorem code6b : ∀ k ≤ 11, cnt J6b k = dig 17747555711467005577255874920449 (11-k) := by
-  apply byEval (by decide) [(0, 1), (0, 2), (0, 3), (0, 4), (1, 2), (1, 3), (2, 4), (2, 5), (3, 4), (3, 5), (4, 5)]
+  apply byEval [(0, 1), (0, 2), (0, 3), (0, 4), (1, 2), (1, 3), (2, 4), (2, 5), (3, 4), (3, 5), (4, 5)]
   · decide +kernel
   · decide +kernel
 
-theorem connected6b : ConnectedWith J6b Finset.univ :=
-  connected_of_code code6b (by decide)
+theorem connected6b : ConnectedWith J6b univ :=
+  connected_of_code code6b
 
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 8000 in
 theorem code7 : ∀ k ≤ 12, cnt J7 k = dig 34227306077175574089955900391425 (12-k) := by
-  apply byEval (by decide) [(0, 1), (0, 3), (0, 4), (0, 5), (1, 2), (1, 6), (2, 3), (2, 4), (2, 5), (3, 6), (4, 6), (5, 6)]
+  apply byEval [(0, 1), (0, 3), (0, 4), (0, 5), (1, 2), (1, 6), (2, 3), (2, 4), (2, 5), (3, 6), (4, 6), (5, 6)]
   · decide +kernel
   · decide +kernel
 
-theorem connected7 : ConnectedWith J7 Finset.univ :=
-  connected_of_code code7 (by decide)
+theorem connected7 : ConnectedWith J7 univ :=
+  connected_of_code code7
 
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 8000 in
 theorem code8 : ∀ k ≤ 13, cnt J8 k = dig 57045423083900886708901542428673 (13-k) := by
-  apply byEval (by decide) [(0, 1), (0, 3), (0, 4), (1, 2), (1, 5), (2, 3), (2, 4), (3, 6), (3, 7), (4, 6), (4, 7), (5, 6), (5, 7)]
+  apply byEval [(0, 1), (0, 3), (0, 4), (1, 2), (1, 5), (2, 3), (2, 4), (3, 6), (3, 7), (4, 6), (4, 7), (5, 6), (5, 7)]
   · decide +kernel
   · decide +kernel
 
-theorem connected8 : ConnectedWith J8 Finset.univ :=
-  connected_of_code code8 (by decide)
+theorem connected8 : ConnectedWith J8 univ :=
+  connected_of_code code8
 
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 8000 in
 theorem code9 : ∀ k ≤ 14, cnt J9 k = dig 95075545558343070455266282438657 (14-k) := by
-  apply byEval (by decide) [(0, 1), (0, 3), (0, 4), (0, 5), (1, 2), (1, 6), (2, 3), (2, 7), (3, 8), (4, 6), (4, 7), (5, 7), (5, 8), (6, 8)]
+  apply byEval [(0, 1), (0, 3), (0, 4), (0, 5), (1, 2), (1, 6), (2, 3), (2, 7), (3, 8), (4, 6), (4, 7), (5, 7), (5, 8), (6, 8)]
   · decide +kernel
   · decide +kernel
+end
+end
 
-theorem connected9 : ConnectedWith J9 Finset.univ :=
-  connected_of_code code9 (by decide)
+theorem connected9 : ConnectedWith J9 univ :=
+  connected_of_code code9
 
 end
 
@@ -735,7 +720,7 @@ section
 variable {n m : ℕ}
 
 def Goal (G : MultiGraph n m) :=
-  BalancedWeakSubdivision G ∨ ∃ J : MultiGraph n m, ConnectedWith J Finset.univ ∧
+  BalancedWeakSubdivision G ∨ ∃ J : MultiGraph n m, ConnectedWith J univ ∧
     (∀ k ≤ m, cnt G k ≤ cnt J k) ∧ ∃ k ≤ m, cnt G k < cnt J k
 
 theorem key_swap (a b : ℕ) : key b a = key a b := by simp [key,min_comm,max_comm]
@@ -749,12 +734,12 @@ theorem lab_eq {G : MultiGraph n m} {p : Equiv.Perm (Fin n)} {i : Fin m}
   · rw [h]; exact key_swap _ _
 
 theorem matchEdges {F H : Fin m → E}
-    (h : ((List.finRange m).map F).Perm ((List.finRange m).map H)) :
+    (h : ((finRange m).map F).Perm ((finRange m).map H)) :
     ∃ σ : Equiv.Perm (Fin m), ∀ i, H (σ i) = F i := by
   have aux (f : Fin m → E) (a : E) :
-      ((List.finRange m).map f).count a = Fintype.card {i // f i = a} := by
+      ((finRange m).map f).count a = Fintype.card {i // f i = a} := by
     rw [Fintype.card_subtype, List.count_eq_countP,List.countP_map,List.countP_eq_length_filter,
-      ← List.toFinset_card_of_nodup ((List.nodup_finRange m).filter _),List.toFinset_filter]
+      ← toFinset_card_of_nodup ((List.nodup_finRange m).filter _),List.toFinset_filter]
     congr 1
     ext; simp
   have eq (a : E) : Fintype.card {i // F i = a} = Fintype.card {i // H i = a} :=
@@ -770,7 +755,7 @@ theorem transport {G J : MultiGraph n m} (b : BalancedWeakSubdivision J)
   let w := p.trans q.symm
   refine ⟨l,w ∘ v,e.trans σ,h1,h2,w.surjective.comp h3,?_,?_⟩
   · intro x y
-    simp only [Function.comp_apply,w.injective.eq_iff,h4]
+    simp only [comp_apply,w.injective.eq_iff,h4]
   · intro i
     have aux {a b : Fin n} (hi : Endpoints (J (e i)) a b) :
         Endpoints (G (σ (e i))) (w a) (w b) := by
@@ -782,13 +767,13 @@ theorem transport {G J : MultiGraph n m} (b : BalancedWeakSubdivision J)
         Prod.ext_iff] using hh
     exact aux (h5 i)
 
-theorem loops {G : MultiGraph n m} (hc : ConnectedWith G Finset.univ)
+theorem loops {G : MultiGraph n m} (hc : ConnectedWith G univ)
     (hn : 2 ≤ n) {i : Fin m} (hi : (G i).1 = (G i).2) : Goal G := by
   classical
-  let L := (Finset.univ : Finset (Fin m)).powerset.filter (ConnectedWith G)
+  let L := (univ : Finset (Fin m)).powerset.filter (ConnectedWith G)
   obtain ⟨T,hT,hmin⟩ := L.exists_min_image Finset.card
-    ⟨Finset.univ,Finset.mem_filter.mpr ⟨Finset.mem_powerset.mpr (by rfl),hc⟩⟩
-  have ht := (Finset.mem_filter.mp hT).2
+    ⟨univ,mem_filter.2 ⟨mem_powerset.2 (by rfl),hc⟩⟩
+  have ht := (mem_filter.1 hT).2
   have ht' : T.Nonempty := by
     by_contra hem
     have h := ht ⟨0,by omega⟩ ⟨1,by omega⟩
@@ -796,7 +781,7 @@ theorem loops {G : MultiGraph n m} (hc : ConnectedWith G Finset.univ)
     · exact absurd (congrArg Fin.val h) (by change (1:ℕ) ≠ 0; decide)
     · exact hem ⟨j,hj⟩
   obtain ⟨j,hj⟩ := ht'
-  let J := Function.update G i (G j)
+  let J := update G i (G j)
   have mono' (S) (hS : ConnectedWith G S) : ConnectedWith J S := by
     intro a b
     induction hS a b with
@@ -818,9 +803,9 @@ theorem loops {G : MultiGraph n m} (hc : ConnectedWith G Finset.univ)
         by_cases h : k = i
         · subst k
           rcases e with e|e <;> rw [e] at hi <;> simp only at hi <;> subst_vars <;> exact ih
-        · exact ih.tail ⟨k,Finset.mem_erase.mpr ⟨h,hk⟩,e⟩
+        · exact ih.tail ⟨k,mem_erase.2 ⟨h,hk⟩,e⟩
     exact (Finset.card_erase_lt_of_mem hit).not_ge
-      (hmin _ (Finset.mem_filter.mpr ⟨Finset.mem_powerset.mpr (Finset.subset_univ _),hm⟩))
+      (hmin _ (mem_filter.2 ⟨mem_powerset.2 (subset_univ _),hm⟩))
   let U := insert i (T.erase j)
   have hu : U.card = T.card := by
     rw [show U = insert i (T.erase j) from rfl,Finset.card_insert_of_notMem
@@ -835,30 +820,30 @@ theorem loops {G : MultiGraph n m} (hc : ConnectedWith G Finset.univ)
       · subst k
         exact ih.tail ⟨i,Finset.mem_insert_self _ _,by simpa [J] using e⟩
       · have hki : k ≠ i := by rintro rfl; contradiction
-        exact ih.tail ⟨k,Finset.mem_insert_of_mem (Finset.mem_erase.mpr ⟨h,hk⟩),by simpa [J,hki] using e⟩
+        exact ih.tail ⟨k,Finset.mem_insert_of_mem (mem_erase.2 ⟨h,hk⟩),by simpa [J,hki] using e⟩
   have sub (k : ℕ) :
-      ((Finset.univ : Finset (Fin m)).powerset.filter fun s => s.card = k ∧ ConnectedWith G s) ⊆
-      ((Finset.univ : Finset (Fin m)).powerset.filter fun s => s.card = k ∧ ConnectedWith J s) :=
+      ((univ : Finset (Fin m)).powerset.filter fun s => s.card = k ∧ ConnectedWith G s) ⊆
+      ((univ : Finset (Fin m)).powerset.filter fun s => s.card = k ∧ ConnectedWith J s) :=
     fun s hs => by
-      obtain ⟨hs,he,h⟩ := Finset.mem_filter.mp hs
-      exact Finset.mem_filter.mpr ⟨hs,he,mono' _ h⟩
-  refine .inr ⟨J,mono' _ hc,fun k _ => Finset.card_le_card (sub k),
+      obtain ⟨hs,he,h⟩ := mem_filter.1 hs
+      exact mem_filter.2 ⟨hs,he,mono' _ h⟩
+  refine .inr ⟨J,mono' _ hc,fun k _ => card_le_card (sub k),
     T.card,by simpa using Finset.card_le_univ T,Finset.card_lt_card ⟨sub _,?_⟩⟩
   intro incl
-  have gu := (Finset.mem_filter.mp (incl (Finset.mem_filter.mpr
-    ⟨Finset.mem_powerset.mpr (Finset.subset_univ U),hu,ju⟩))).2.2
+  have gu := (mem_filter.1 (incl (mem_filter.2
+    ⟨mem_powerset.2 (subset_univ U),hu,ju⟩))).2.2
   have ge : ConnectedWith G (T.erase j) := by
     intro a b
     induction gu a b with
     | refl => exact .refl
     | tail _ step ih =>
       obtain ⟨k,hk,e⟩ := step
-      rcases Finset.mem_insert.mp hk with h|h
+      rcases Finset.mem_insert.1 hk with h|h
       · subst k
         rcases e with e|e <;> rw [e] at hi <;> simp only at hi <;> subst_vars <;> exact ih
       · exact ih.tail ⟨k,h,e⟩
   exact (Finset.card_erase_lt_of_mem hj).not_ge
-    (hmin _ (Finset.mem_filter.mpr ⟨Finset.mem_powerset.mpr (Finset.subset_univ _),ge⟩))
+    (hmin _ (mem_filter.2 ⟨mem_powerset.2 (subset_univ _),ge⟩))
 
 end
 
@@ -873,10 +858,10 @@ def Better (m a b : ℕ) : Bool :=
   (List.range (m+1)).all (fun r => dig a r ≤ dig b r) && a != b &&
   (List.range (m+1)).any (fun r => dig a r < dig b r)
 
-theorem win {G J : MultiGraph n m} {a b : ℕ} (hj : ConnectedWith J Finset.univ)
+theorem win {G J : MultiGraph n m} {a b : ℕ} (hj : ConnectedWith J univ)
     (eg : ∀ k ≤ m, cnt G k = dig a (m-k)) (ej : ∀ k ≤ m, cnt J k = dig b (m-k))
     (h : Better m a b = true) : Goal G := by
-  simp only [Better,Bool.and_eq_true,List.all_eq_true,List.any_eq_true,List.mem_range,
+  simp only [Better,and_eq_true,all_eq_true,List.any_eq_true,List.mem_range,
     decide_eq_true_eq] at h
   obtain ⟨⟨le,_⟩,r,hr,lt⟩ := h
   refine .inr ⟨J,hj,?_,m-r,by omega,?_⟩
@@ -891,11 +876,11 @@ def Table (n m b : ℕ) (good : List (List E)) (es : List E) : Bool :=
 
 theorem table_ok {G J : MultiGraph n m} {p : Equiv.Perm (Fin n)} {es : List E}
     {b : ℕ} {good : List (List E)} (hm : m ≤ 14)
-    (hj : ConnectedWith J Finset.univ) (ej : ∀ k ≤ m, cnt J k = dig b (m-k))
+    (hj : ConnectedWith J univ) (ej : ∀ k ≤ m, cnt J k = dig b (m-k))
     (bal : ∀ T ∈ good, ∃ K : MultiGraph n m, BalancedWeakSubdivision K ∧
       ∃ q, (edges K q).Perm T)
     (he : (edges G p).Perm es) (h : Table n m b good es) : Goal G := by
-  rw [Table,Bool.or_eq_true] at h
+  rw [Table,or_eq_true] at h
   rcases h with h|h
   · obtain ⟨K,hk,q,hT⟩ := bal es (by simpa using h)
     exact .inl (transport hk (hT.trans he.symm))
@@ -919,17 +904,17 @@ theorem enum_complete (test : List E → Bool) (L : List E) (es xs : List E) (h 
     let f := es.filter (· == e)
     let t := es.filter (fun a => !(a == e))
     have hf : f = List.replicate f.length e := by
-      apply List.eq_replicate_iff.mpr
-      exact ⟨rfl,fun a ha => by simpa using (List.mem_filter.mp ha).2⟩
+      apply List.eq_replicate_iff.2
+      exact ⟨rfl,fun a ha => by simpa using (List.mem_filter.1 ha).2⟩
     have hp : (f ++ t).Perm es := List.filter_append_perm (· == e) es
     have hl := hp.length_eq
     rw [List.length_append] at hl
     have hs : t ⊆ L := by
       intro a ha
-      obtain ⟨he,hn⟩ := List.mem_filter.mp ha
-      exact (List.mem_cons.mp (h he)).resolve_left (by simpa using hn)
-    rw [enumerate,List.all_eq_true] at ht
-    have hh := ht f.length (List.mem_range.mpr (by omega))
+      obtain ⟨he,hn⟩ := List.mem_filter.1 ha
+      exact (List.mem_cons.1 (h he)).resolve_left (by simpa using hn)
+    rw [enumerate,all_eq_true] at ht
+    have hh := ht f.length (List.mem_range.2 (by omega))
     rw [show es.length - f.length = t.length by omega,← hf] at hh
     obtain ⟨T,hT,ht'⟩ := ih t _ hs hh
     refine ⟨T,?_,ht'⟩
@@ -938,32 +923,32 @@ theorem enum_complete (test : List E → Bool) (L : List E) (es xs : List E) (h 
 
 def Proper (G : MultiGraph n m) := ∀ i, (G i).1 ≠ (G i).2
 
-theorem noLoops {G : MultiGraph n m} (hc : ConnectedWith G Finset.univ)
+theorem noLoops {G : MultiGraph n m} (hc : ConnectedWith G univ)
     (hn : 2 ≤ n) (cont : Proper G → Goal G) : Goal G := by
   classical
   by_cases h : Proper G
   · exact cont h
   unfold Proper at h
-  obtain ⟨i,hi⟩ := not_forall.mp h
-  exact loops hc hn (not_not.mp hi)
+  obtain ⟨i,hi⟩ := not_forall.1 h
+  exact loops hc hn (not_not.1 hi)
 
 theorem supported {G : MultiGraph n m} (h : Proper G)
     (p : Equiv.Perm (Fin n)) {L : List E}
     (hl : ∀ a b : Fin n, a ≠ b → key a.val b.val ∈ L) : edges G p ⊆ L := by
   intro e he
-  obtain ⟨i,_,rfl⟩ := List.mem_map.mp he
+  obtain ⟨i,_,rfl⟩ := List.mem_map.1 he
   exact hl _ _ (p.injective.ne (h i))
 
 theorem allCases {G J : MultiGraph n m} {b : ℕ} (hm : m ≤ 14)
-    (hj : ConnectedWith J Finset.univ) (ej : ∀ k ≤ m, cnt J k = dig b (m-k))
+    (hj : ConnectedWith J univ) (ej : ∀ k ≤ m, cnt J k = dig b (m-k))
     (L : List E) (good : List (List E))
     (bal : ∀ T ∈ good, ∃ K : MultiGraph n m, BalancedWeakSubdivision K ∧
       ∃ q, (edges K q).Perm T)
     (hl : ∀ a b : Fin n, a ≠ b → key a.val b.val ∈ L)
     (ht : enumerate (Table n m b good) L m []) (h : Proper G) : Goal G := by
   obtain ⟨T,hT,ht'⟩ := enum_complete (Table n m b good) L _ []
-    (supported h (Equiv.refl _) hl) (by simpa only [edges,List.length_map,List.length_finRange] using ht)
-  rw [List.append_nil] at hT
+    (supported h (Equiv.refl _) hl) (by simpa only [edges,length_map,List.length_finRange] using ht)
+  rw [append_nil] at hT
   exact table_ok hm hj ej bal hT ht'
 
 theorem one (G : MultiGraph 1 6) : Goal G := by
@@ -985,7 +970,7 @@ def orbit2 : List (List E) := [
 theorem orbitOK2 : ∀ T ∈ orbit2, ∃ K : MultiGraph 2 7, BalancedWeakSubdivision K ∧
     ∃ q, (edges K q).Perm T := by
   intro T hT
-  simp only [orbit2,List.mem_cons,List.not_mem_nil,or_false] at hT
+  simp only [orbit2,List.mem_cons,not_mem_nil,or_false] at hT
   rcases hT with rfl
   · refine ⟨J2,balanced2,permOf [0, 1] [0, 1] (by decide) (by decide),?_⟩
     decide +kernel
@@ -995,7 +980,7 @@ set_option maxRecDepth 10000 in
 theorem check2 : enumerate (Table 2 7 554622525687708164661690433537 orbit2) [(0, 1)] 7 [] := by
   decide +kernel
 
-theorem budget2 (G : MultiGraph 2 7) (h : ConnectedWith G Finset.univ) : Goal G := by
+theorem budget2 (G : MultiGraph 2 7) (h : ConnectedWith G univ) : Goal G := by
   apply noLoops h (by decide)
   exact allCases (by decide) connected2 code2 [(0, 1)] orbit2
     orbitOK2 (by decide) check2
@@ -1012,7 +997,7 @@ def orbit3 : List (List E) := [
 theorem orbitOK3 : ∀ T ∈ orbit3, ∃ K : MultiGraph 3 8, BalancedWeakSubdivision K ∧
     ∃ q, (edges K q).Perm T := by
   intro T hT
-  simp only [orbit3,List.mem_cons,List.not_mem_nil,or_false] at hT
+  simp only [orbit3,List.mem_cons,not_mem_nil,or_false] at hT
   rcases hT with rfl | rfl | rfl
   · refine ⟨J3,balanced3,permOf [0, 1, 2] [0, 1, 2] (by decide) (by decide),?_⟩
     decide +kernel
@@ -1026,7 +1011,7 @@ set_option maxRecDepth 10000 in
 theorem check3 : enumerate (Table 3 8 1663856696085098127318481108993 orbit3) [(0, 1), (0, 2), (1, 2)] 8 [] := by
   decide +kernel
 
-theorem budget3 (G : MultiGraph 3 8) (h : ConnectedWith G Finset.univ) : Goal G := by
+theorem budget3 (G : MultiGraph 3 8) (h : ConnectedWith G univ) : Goal G := by
   apply noLoops h (by decide)
   exact allCases (by decide) connected3 code3 [(0, 1), (0, 2), (1, 2)] orbit3
     orbitOK3 (by decide) check3
@@ -1052,7 +1037,7 @@ def orbit4 : List (List E) := [
 theorem orbitOK4 : ∀ T ∈ orbit4, ∃ K : MultiGraph 4 9, BalancedWeakSubdivision K ∧
     ∃ q, (edges K q).Perm T := by
   intro T hT
-  simp only [orbit4,List.mem_cons,List.not_mem_nil,or_false] at hT
+  simp only [orbit4,List.mem_cons,not_mem_nil,or_false] at hT
   rcases hT with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   · refine ⟨J4,balanced4,permOf [0, 1, 2, 3] [0, 1, 2, 3] (by decide) (by decide),?_⟩
     decide +kernel
@@ -1084,7 +1069,7 @@ set_option maxRecDepth 10000 in
 theorem check4 : enumerate (Table 4 9 4040772899132517579560130772993 orbit4) [(0, 1), (0, 2), (0, 3), (1, 2), (1, 3), (2, 3)] 9 [] := by
   decide +kernel
 
-theorem budget4 (G : MultiGraph 4 9) (h : ConnectedWith G Finset.univ) : Goal G := by
+theorem budget4 (G : MultiGraph 4 9) (h : ConnectedWith G univ) : Goal G := by
   apply noLoops h (by decide)
   exact allCases (by decide) connected4 code4 [(0, 1), (0, 2), (0, 3), (1, 2), (1, 3), (2, 3)] orbit4
     orbitOK4 (by decide) check4
@@ -1177,7 +1162,7 @@ theorem bySum {n m a b} {f : ℕ → ℕ} (h : Test n m f)
     · exact h' r hr
     · intro i hi
       have hi' : i < 15 := by omega
-      exact lt_of_le_of_lt ((h' i hi').trans (h ⟨i,hi'⟩).1) (Nat.mod_lt _ (by decide))
+      exact lt_of_le_of_lt ((h' i hi').trans (h ⟨i,hi'⟩).1) (mod_lt _ (by decide))
   exact ⟨fun r hr => (upper r hr).trans (h ⟨r,hr⟩).1,
     fun eq => ⟨fun r hr => (upper r hr).trans ((h ⟨r,hr⟩).2 eq).1,
       lt_of_le_of_lt (upper 6 (by decide)) (((h ⟨6,by decide⟩).2 eq).2 rfl)⟩⟩
@@ -1208,7 +1193,7 @@ theorem byParallel {n m a b} (hn : 5 ≤ n) (h : inputs n m)
   · intro i hi
     have hi' : i < 15 := by omega
     exact lt_of_le_of_lt ((c i hi').trans ((Nat.le_add_right _ _).trans
-      (t ⟨i,hi'⟩).1)) (Nat.mod_lt _ (by decide))
+      (t ⟨i,hi'⟩).1)) (mod_lt _ (by decide))
 
 end
 
@@ -1236,7 +1221,7 @@ theorem mass_rename {w : List ℕ} {f : ℕ → ℕ}
     obtain ⟨b,hb,rfl⟩ := hs y hy
     apply p (g ∘ f) _ a ha b hb
     intro e he
-    exact (key_iff (f e.1) (f e.2) g).mp (hg _ (List.mem_map_of_mem he))
+    exact (key_iff (f e.1) (f e.2) g).1 (hg _ (List.mem_map_of_mem he))
   · intro p g hg x hx y hy
     let F (a : ℕ) := ∃ i ∈ v, f i = a ∧ g i
     have e (i) (hi' : i ∈ v) : F (f i) ↔ g i := by
@@ -1247,8 +1232,8 @@ theorem mass_rename {w : List ℕ} {f : ℕ → ℕ}
     rw [← e _ hx, ← e _ hy]
     apply p F _ _ (hf _ hx) _ (hf _ hy)
     intro a ha
-    obtain ⟨b,hb,rfl⟩ := List.mem_map.mp ha
-    exact (key_iff _ _ _).mpr ((e _ (h b (ht hb)).1).trans ((hg _ hb).trans (e _ (h b (ht hb)).2).symm))
+    obtain ⟨b,hb,rfl⟩ := List.mem_map.1 ha
+    exact (key_iff _ _ _).2 ((e _ (h b (ht hb)).1).trans ((hg _ hb).trans (e _ (h b (ht hb)).2).symm))
 
 def Valid (n : ℕ) (es : List E) := ∀ e ∈ es, e.1 ≤ e.2 ∧ e.2 < n
 def Ordered (n : ℕ) (es : List E) := ∀ e ∈ es, e.1 < e.2 ∧ e.2 < n
@@ -1258,24 +1243,24 @@ theorem normalize (hv : v.toFinset.card = n) (h : Good v es) :
   let p := Fintype.equivFinOfCardEq (α := ↥v.toFinset) (show Fintype.card ↥v.toFinset = n by rw [Fintype.card_coe,hv])
   let f (x : ℕ) := if hx : x ∈ v.toFinset then (p ⟨x,hx⟩).val else 0
   have hf (x) (hx : x ∈ v) : f x ∈ List.range n := by
-    simp only [List.mem_range,f,dif_pos (List.mem_toFinset.mpr hx)]; exact Fin.isLt _
-  refine ⟨es.map (ren f),List.length_map _, ?_,mass_rename h hf ?_ ?_⟩
+    simp only [List.mem_range,f,dif_pos (mem_toFinset.2 hx)]; exact isLt _
+  refine ⟨es.map (ren f),length_map _, ?_,mass_rename h hf ?_ ?_⟩
   · intro e he
-    obtain ⟨a,ha,rfl⟩ := List.mem_map.mp he
-    have h1 := List.mem_range.mp (hf _ (h _ ha).1)
-    have h2 := List.mem_range.mp (hf _ (h _ ha).2)
+    obtain ⟨a,ha,rfl⟩ := List.mem_map.1 he
+    have h1 := List.mem_range.1 (hf _ (h _ ha).1)
+    have h2 := List.mem_range.1 (hf _ (h _ ha).2)
     simp only [ren,key]
     omega
   · intro i hi
-    obtain ⟨⟨x,hx⟩,he⟩ := p.surjective ⟨i,List.mem_range.mp hi⟩
-    exact ⟨x,List.mem_toFinset.mp hx,by simp only [f,dif_pos hx,he]⟩
+    obtain ⟨⟨x,hx⟩,he⟩ := p.surjective ⟨i,List.mem_range.1 hi⟩
+    exact ⟨x,mem_toFinset.1 hx,by simp only [f,dif_pos hx,he]⟩
   · intro i hi j hj e
-    simp only [f,dif_pos (List.mem_toFinset.mpr hi),dif_pos (List.mem_toFinset.mpr hj)] at e
+    simp only [f,dif_pos (mem_toFinset.2 hi),dif_pos (mem_toFinset.2 hj)] at e
     exact congrArg Subtype.val (p.injective (Fin.ext e))
 
 theorem validEdges (G : MultiGraph n m) (p : Equiv.Perm (Fin n)) : Valid n (edges G p) := by
   intro e he
-  obtain ⟨i,_,rfl⟩ := List.mem_map.mp he
+  obtain ⟨i,_,rfl⟩ := List.mem_map.1 he
   simp only [lab,key]
   omega
 
@@ -1293,7 +1278,7 @@ theorem mass_loop (v : List ℕ) (x : ℕ) (es : List E) :
     mass v ((x,x)::es) = B * mass v es + mass v es := by
   have hs : sub x x = id := by funext i; simp [sub,eq_comm]
   have hm : merge x x = id := by funext ⟨a,b⟩; simp [merge,hs]
-  rw [mass_cons,hs,hm,List.map_id,List.map_id]
+  rw [mass_cons,hs,hm,map_id,map_id]
 
 theorem reduced {n m} (hn : 4 ≤ n) (hn' : n ≤ 9) (hm : n ≤ m+1) (hm' : m ≤ n+5)
     (d : Upper n (m-1)) (c : 5 ≤ n → Upper (n-1) (m-2))
@@ -1301,7 +1286,7 @@ theorem reduced {n m} (hn : 4 ≤ n) (hn' : n ≤ 9) (hm : n ≤ m+1) (hm' : m �
     Strict n m (mass (List.range n) es) ∨ Ordered n es ∧ (5 ≤ n → es.Nodup) := by
   have b := getInputs hn hn' hm hm'
   have card : (List.range n).toFinset.card = n := by
-    rw [List.toFinset_card_of_nodup List.nodup_range,List.length_range]
+    rw [toFinset_card_of_nodup nodup_range,length_range]
   have g (l : List E) (sub : l ⊆ es) : Good (List.range n) l := by
     intro e he
     obtain ⟨h1,h2⟩ := h e (sub he)
@@ -1311,34 +1296,34 @@ theorem reduced {n m} (hn : 4 ≤ n) (hn' : n ≤ 9) (hm : n ≤ m+1) (hm' : m �
   · by_cases hd : 5 ≤ n → es.Nodup
     · exact .inr ⟨ho,hd⟩
     left
-    have hn5 := (Classical.not_imp.mp hd).1
-    have dup := (Classical.not_imp.mp hd).2
+    have hn5 := (Classical.not_imp.1 hd).1
+    have dup := (Classical.not_imp.1 hd).2
     obtain ⟨⟨a,b'⟩,hh⟩ : ∃ e, 1 < es.count e := by
       by_contra! hn
-      exact dup (List.nodup_iff_count_le_one.mpr hn)
-    have he := List.count_pos_iff.mp (show 0 < es.count (a,b') by omega)
-    have hp := List.perm_cons_erase he
+      exact dup (List.nodup_iff_count_le_one.2 hn)
+    have he := List.count_pos_iff.1 (show 0 < es.count (a,b') by omega)
+    have hp := perm_cons_erase he
     let l := es.erase (a,b')
     have he' : (a,b') ∈ l := by
       rw [← List.count_pos_iff]
       simp only [l,List.count_erase_self]
       omega
     let t := l.erase (a,b')
-    have hp' : es.Perm ((a,b')::(a,b')::t) := hp.trans ((List.perm_cons_erase he').cons _)
+    have hp' : es.Perm ((a,b')::(a,b')::t) := hp.trans ((perm_cons_erase he').cons _)
     have le := hp'.length_eq
-    simp only [List.length_cons] at le
-    have gl := g ((a,b')::t) (fun _ he => hp'.mem_iff.mpr (.tail _ he))
+    simp only [length_cons] at le
+    have gl := g ((a,b')::t) (fun _ he => hp'.mem_iff.2 (.tail _ he))
     have ht : Good ((List.range n).map (sub a b')) (t.map (merge a b')) := by
       intro e he
-      obtain ⟨e,he₀,rfl⟩ := List.mem_map.mp he
+      obtain ⟨e,he₀,rfl⟩ := List.mem_map.1 he
       exact ⟨List.mem_map_of_mem (gl e (.tail _ he₀)).1,List.mem_map_of_mem (gl e (.tail _ he₀)).2⟩
     have hnq : a ≠ b' := (ho _ he).1.ne
     have hc := merge_card (gl _ (.head _)).1 (gl _ (.head _)).2 hnq
     rw [card] at hc
     have eq : merge a b' (a,b') = (b',b') := by simp [merge,sub]
     rw [mass_perm hp',mass_cons,List.map_cons,eq,mass_loop]
-    exact byParallel hn5 b (c hn5 _ hc _ (by rw [List.length_map]; omega) ht)
-      (d _ card _ (by rw [List.length_cons]; omega) gl)
+    exact byParallel hn5 b (c hn5 _ hc _ (by rw [length_map]; omega) ht)
+      (d _ card _ (by rw [length_cons]; omega) gl)
   · left
     unfold Ordered at ho
     push Not at ho
@@ -1347,9 +1332,9 @@ theorem reduced {n m} (hn : 4 ≤ n) (hn' : n ≤ 9) (hm : n ≤ m+1) (hm' : m �
     simp only at hx hy hnlt
     have : a = b' := by omega
     subst b'
-    have hp := List.perm_cons_erase he
+    have hp := perm_cons_erase he
     have ll := hp.length_eq
-    rw [List.length_cons] at ll
+    rw [length_cons] at ll
     rw [mass_perm hp,mass_loop]
     exact byLoop b (d _ card _ (by omega) (g _ List.erase_subset))
 
@@ -1370,16 +1355,16 @@ theorem Ordered.good (h : Ordered n es) : Good (List.range n) es := by
 
 theorem ordered_score (h : Ordered n es) (hl : es.length = m) :
     mass (List.range n) es = fast m n es := by
-  rw [mass_calc h.good,hl,List.toFinset_card_of_nodup List.nodup_range,List.length_range,fast_eq]
+  rw [mass_calc h.good,hl,toFinset_card_of_nodup nodup_range,length_range,fast_eq]
 
 def checkCap (n m : ℕ) (es : List E) :=
   (List.range 15).all (fun r => dig (fast m n es) r ≤ dig (lim n m) r)
 
 theorem useCap {t : List E} (h : Ordered n es) (hl : es.length = m)
     (hp : es.Perm t) (ht : checkCap n m t) : Cap n m (mass (List.range n) es) := by
-  have h' : Ordered n t := fun e he => h e (hp.mem_iff.mpr he)
+  have h' : Ordered n t := fun e he => h e (hp.mem_iff.2 he)
   rw [mass_perm hp,ordered_score h' (hp.length_eq.symm.trans hl)]
-  simpa only [Cap,checkCap,List.all_eq_true,List.mem_range,decide_eq_true_eq] using ht
+  simpa only [Cap,checkCap,all_eq_true,List.mem_range,decide_eq_true_eq] using ht
 
 def chooseSets (test : List E → Bool) : List E → ℕ → List E → Bool
   | [],m,xs => m != 0 || test xs
@@ -1396,25 +1381,25 @@ theorem choose_ok (test : List E → Bool) (L : List E) (xs : List E)
     simp [chooseSets] at ht
     exact ⟨xs,by simp,ht⟩
   | cons e L ih =>
-    rw [chooseSets,Bool.and_eq_true] at ht
+    rw [chooseSets,and_eq_true] at ht
     by_cases he : e ∈ es
     · have hn' := hn.erase e
       have h' : es.erase e ⊆ L := by
         intro i hi
-        obtain ⟨hi',hi''⟩ := (hn.mem_erase_iff).mp hi
-        exact (List.mem_cons.mp (h hi'')).resolve_left hi'
-      have he' := List.perm_cons_erase he
+        obtain ⟨hi',hi''⟩ := (hn.mem_erase_iff).1 hi
+        exact (List.mem_cons.1 (h hi'')).resolve_left hi'
+      have he' := perm_cons_erase he
       have hl := he'.length_eq
-      rw [List.length_cons] at hl
-      have ht' := (Bool.or_eq_true _ _).mp ht.2
+      rw [length_cons] at hl
+      have ht' := (or_eq_true _ _).mp ht.2
       obtain ⟨T,hT,hc⟩ := ih (e::xs) h' hn' (by
         rw [show (es.erase e).length = es.length-1 by omega]
         exact ht'.resolve_left (by rw [hl]; simp))
       exact ⟨T, ((he'.append_right _).trans List.perm_middle.symm).trans hT,hc⟩
-    · have h' : es ⊆ L := fun i hi => (List.mem_cons.mp (h hi)).resolve_left
+    · have h' : es ⊆ L := fun i hi => (List.mem_cons.1 (h hi)).resolve_left
         (by rintro rfl; contradiction)
       have le := List.Nodup.length_le_of_subset hn h'
-      exact ih xs h' hn ((Bool.or_eq_true _ _ |>.mp ht.1).resolve_left (by simp; omega))
+      exact ih xs h' hn ((or_eq_true _ _ |>.mp ht.1).resolve_left (by simp; omega))
 
 def Base (n m : ℕ) := ∀ es : List E, es.length = m → Ordered n es → (5 ≤ n → es.Nodup) →
   Cap n m (mass (List.range n) es)
@@ -1427,7 +1412,7 @@ theorem base_multi (L : List E) (sup : ∀ a b : Fin n, a < b → (a.val,b.val) 
     obtain ⟨a,b⟩ := h e he
     exact sup ⟨_,a.trans b⟩ ⟨_,b⟩ a
   obtain ⟨T,hT,ht'⟩ := enum_complete (checkCap n m) L es [] hs (by rwa [hl])
-  rw [List.append_nil] at hT
+  rw [append_nil] at hT
   exact useCap h hl hT ht'
 
 theorem base_simple (hn : 5 ≤ n) (L : List E)
@@ -1439,7 +1424,7 @@ theorem base_simple (hn : 5 ≤ n) (L : List E)
     obtain ⟨a,b⟩ := h e he
     exact sup ⟨_,a.trans b⟩ ⟨_,b⟩ a
   obtain ⟨T,hT,ht'⟩ := choose_ok (checkCap n m) L [] hs (hd hn) (by rwa [hl])
-  rw [List.append_nil] at hT
+  rw [append_nil] at hT
   exact useCap h hl hT ht'
 
 theorem few (hm : m+1 < n) : Upper n m := by
@@ -1460,7 +1445,7 @@ theorem upperStep (hn : 4 ≤ n) (hn' : n ≤ 9) (hm : m ≤ n+5)
   · exact base es hl ho hd
 
 theorem strictGoal {G J : MultiGraph n (n+5)} (hn : n ≤ 9) (hn₀ : 1 ≤ n)
-    (hj : ConnectedWith J Finset.univ) (ej : ∀ k ≤ n+5, cnt J k = dig (target n) (n+5-k))
+    (hj : ConnectedWith J univ) (ej : ∀ k ≤ n+5, cnt J k = dig (target n) (n+5-k))
     {p : Equiv.Perm (Fin n)} (h : Strict n (n+5) (mass (List.range n) (edges G p))) : Goal G := by
   have h' := h.2 rfl
   have code := decode G p (by omega)
@@ -1476,81 +1461,55 @@ end
 
 section
 
-set_option maxHeartbeats 150000000 in
-set_option maxRecDepth 10000 in
-theorem base4_3 : Base 4 3 := by
-  apply base_multi [(0, 1), (0, 2), (0, 3), (1, 2), (1, 3), (2, 3)] (by decide)
-  decide +kernel
+theorem ckm1 (ν1 : _) (h : Base 4 ν1 := by
+    apply base_multi [(0, 1), (0, 2), (0, 3), (1, 2), (1, 3), (2, 3)] (by decide)
+    decide +kernel) :
+    Base 4 ν1 := h
 
 set_option maxHeartbeats 150000000 in
+section
 set_option maxRecDepth 10000 in
-theorem base4_4 : Base 4 4 := by
-  apply base_multi [(0, 1), (0, 2), (0, 3), (1, 2), (1, 3), (2, 3)] (by decide)
-  decide +kernel
+section
+def base4_3 := ckm1 3
 
-set_option maxHeartbeats 150000000 in
-set_option maxRecDepth 10000 in
-theorem base4_5 : Base 4 5 := by
-  apply base_multi [(0, 1), (0, 2), (0, 3), (1, 2), (1, 3), (2, 3)] (by decide)
-  decide +kernel
+def base4_4 := ckm1 4
 
-set_option maxHeartbeats 150000000 in
-set_option maxRecDepth 10000 in
-theorem base4_6 : Base 4 6 := by
-  apply base_multi [(0, 1), (0, 2), (0, 3), (1, 2), (1, 3), (2, 3)] (by decide)
-  decide +kernel
+def base4_5 := ckm1 5
 
-set_option maxHeartbeats 150000000 in
-set_option maxRecDepth 10000 in
-theorem base4_7 : Base 4 7 := by
-  apply base_multi [(0, 1), (0, 2), (0, 3), (1, 2), (1, 3), (2, 3)] (by decide)
-  decide +kernel
+def base4_6 := ckm1 6
 
-set_option maxHeartbeats 150000000 in
-set_option maxRecDepth 10000 in
-theorem base4_8 : Base 4 8 := by
-  apply base_multi [(0, 1), (0, 2), (0, 3), (1, 2), (1, 3), (2, 3)] (by decide)
-  decide +kernel
+def base4_7 := ckm1 7
+
+def base4_8 := ckm1 8
+end
+end
 
 end
 
 section
 
-set_option maxHeartbeats 150000000 in
-set_option maxRecDepth 10000 in
-theorem base5_4 : Base 5 4 := by
-  apply base_simple (by decide) [(0, 1), (0, 2), (0, 3), (0, 4), (1, 2), (1, 3), (1, 4), (2, 3), (2, 4), (3, 4)] (by decide)
-  decide +kernel
+theorem ckm2 (ν1 : _) (h : Base 5 ν1 := by
+    apply base_simple (by decide) [(0, 1), (0, 2), (0, 3), (0, 4), (1, 2), (1, 3), (1, 4), (2, 3), (2, 4), (3, 4)] (by decide)
+    decide +kernel) :
+    Base 5 ν1 := h
 
 set_option maxHeartbeats 150000000 in
+section
 set_option maxRecDepth 10000 in
-theorem base5_5 : Base 5 5 := by
-  apply base_simple (by decide) [(0, 1), (0, 2), (0, 3), (0, 4), (1, 2), (1, 3), (1, 4), (2, 3), (2, 4), (3, 4)] (by decide)
-  decide +kernel
+section
+def base5_4 := ckm2 4
 
-set_option maxHeartbeats 150000000 in
-set_option maxRecDepth 10000 in
-theorem base5_6 : Base 5 6 := by
-  apply base_simple (by decide) [(0, 1), (0, 2), (0, 3), (0, 4), (1, 2), (1, 3), (1, 4), (2, 3), (2, 4), (3, 4)] (by decide)
-  decide +kernel
+def base5_5 := ckm2 5
 
-set_option maxHeartbeats 150000000 in
-set_option maxRecDepth 10000 in
-theorem base5_7 : Base 5 7 := by
-  apply base_simple (by decide) [(0, 1), (0, 2), (0, 3), (0, 4), (1, 2), (1, 3), (1, 4), (2, 3), (2, 4), (3, 4)] (by decide)
-  decide +kernel
+def base5_6 := ckm2 6
 
-set_option maxHeartbeats 150000000 in
-set_option maxRecDepth 10000 in
-theorem base5_8 : Base 5 8 := by
-  apply base_simple (by decide) [(0, 1), (0, 2), (0, 3), (0, 4), (1, 2), (1, 3), (1, 4), (2, 3), (2, 4), (3, 4)] (by decide)
-  decide +kernel
+def base5_7 := ckm2 7
 
-set_option maxHeartbeats 150000000 in
-set_option maxRecDepth 10000 in
-theorem base5_9 : Base 5 9 := by
-  apply base_simple (by decide) [(0, 1), (0, 2), (0, 3), (0, 4), (1, 2), (1, 3), (1, 4), (2, 3), (2, 4), (3, 4)] (by decide)
-  decide +kernel
+def base5_8 := ckm2 8
+
+def base5_9 := ckm2 9
+end
+end
 
 end
 
@@ -1603,7 +1562,7 @@ end
 section
 
 theorem simpleCases {n : ℕ} {G J : MultiGraph n (n+5)} (hn : 5 ≤ n) (hu : n ≤ 9)
-    (hj : ConnectedWith J Finset.univ)
+    (hj : ConnectedWith J univ)
     (ej : ∀ k ≤ n+5, cnt J k = dig (target n) (n+5-k))
     (d : Upper n (n+4)) (c : Upper (n-1) (n+3))
     (h : ∀ es, (edges G (Equiv.refl _)).Perm es → Ordered n es → es.Nodup → Goal G) :
@@ -1617,12 +1576,12 @@ theorem simpleCases {n : ℕ} {G J : MultiGraph n (n+5)} (hn : 5 ≤ n) (hu : n 
 theorem permSub {α : Type} [DecidableEq α] {es t : List α} (hd : es.Nodup) (hs : es ⊆ t)
     (hl : es.length = t.length) : es.Perm t := by
   have he : es.toFinset = t.toFinset := Finset.eq_of_subset_of_card_le
-    (fun _ h => List.mem_toFinset.mpr (hs (List.mem_toFinset.mp h)))
-    (by rw [List.toFinset_card_of_nodup hd,hl]; exact List.toFinset_card_le _)
-  have ht : t.Nodup := (Multiset.toFinset_card_eq_card_iff_nodup (m := (t : Multiset α))).mp
-    (show t.toFinset.card = t.length by rw [← he,List.toFinset_card_of_nodup hd,hl])
-  exact (List.perm_ext_iff_of_nodup hd ht).mpr fun x => by
-    rw [← List.mem_toFinset,he,List.mem_toFinset]
+    (fun _ h => mem_toFinset.2 (hs (mem_toFinset.1 h)))
+    (by rw [toFinset_card_of_nodup hd,hl]; exact List.toFinset_card_le _)
+  have ht : t.Nodup := (Multiset.toFinset_card_eq_card_iff_nodup (m := (t : Multiset α))).1
+    (show t.toFinset.card = t.length by rw [← he,toFinset_card_of_nodup hd,hl])
+  exact (List.perm_ext_iff_of_nodup hd ht).2 fun x => by
+    rw [← mem_toFinset,he,mem_toFinset]
 
 theorem budget5 (G : MultiGraph 5 10) : Goal G := by
   apply simpleCases (by decide) (by decide) connected5 code5 upper5_9 upper4_8
@@ -1639,13 +1598,9 @@ theorem budget5 (G : MultiGraph 5 10) : Goal G := by
   exact .inl (transport balanced5 (hp.trans perm).symm)
 
 theorem firstFive (n : ℕ) (hn : 1 ≤ n) (hu : n ≤ 5) (G : MultiGraph n (n+5))
-    (hc : ConnectedWith G Finset.univ) : Goal G := by
+    (hc : ConnectedWith G univ) : Goal G := by
   interval_cases n
-  · exact one G
-  · exact budget2 G hc
-  · exact budget3 G hc
-  · exact budget4 G hc
-  · exact budget5 G
+  exacts [one G, budget2 G hc, budget3 G hc, budget4 G hc, budget5 G]
 
 end
 
@@ -1672,7 +1627,7 @@ theorem isolated (hn : 2 ≤ n) {x : ℕ} (hx : x < n)
       have hh := h _ (ht he)
       simp [touches] at hh
       simp [hh.1,hh.2]
-    have hxy := (hc (x = ·) he _ (List.mem_range.mpr hx) _ (List.mem_range.mpr hy)).mp rfl
+    have hxy := (hc (x = ·) he _ (List.mem_range.2 hx) _ (List.mem_range.2 hy)).1 rfl
     unfold y at hxy
     split at hxy <;> omega
   have zero (l : List E) : volume (fun _ => False) l = 0 := by
@@ -1687,11 +1642,11 @@ theorem contracted {a b : ℕ} {t : List E} (ho : Ordered n ((a,b)::t))
   have h := ho.good
   obtain ⟨ha,hb⟩ := h _ (.head _)
   apply hu
-  · rw [merge_card ha hb (ho _ (.head _)).1.ne,List.toFinset_card_of_nodup List.nodup_range,
-      List.length_range]
-  · rw [List.length_map,ht]
+  · rw [merge_card ha hb (ho _ (.head _)).1.ne,toFinset_card_of_nodup nodup_range,
+      length_range]
+  · rw [length_map,ht]
   · intro e he
-    obtain ⟨e,h',rfl⟩ := List.mem_map.mp he
+    obtain ⟨e,h',rfl⟩ := List.mem_map.1 he
     exact ⟨List.mem_map_of_mem (h e (.tail _ h')).1,List.mem_map_of_mem (h e (.tail _ h')).2⟩
 
 theorem lowVertex (hn : 5 ≤ n) (hu : n ≤ 9) (hm : n ≤ m+1) (hm' : m ≤ n+5)
@@ -1703,9 +1658,9 @@ theorem lowVertex (hn : 5 ≤ n) (hu : n ≤ 9) (hm : n ≤ m+1) (hm' : m ≤ n+
   let t := es.filter (fun e => !(touches x e))
   have ht : mass (List.range n) t = 0 := isolated (by omega) hx (by
     intro e he
-    simpa using (List.mem_filter.mp he).2)
+    simpa using (List.mem_filter.1 he).2)
   have hp : (l ++ t).Perm es := List.filter_append_perm (touches x) es
-  have h' : Ordered n (l ++ t) := fun e he => ho e (hp.mem_iff.mp he)
+  have h' : Ordered n (l ++ t) := fun e he => ho e (hp.mem_iff.1 he)
   have le := hp.length_eq.trans hl
   rw [mass_perm hp.symm]
   have cmp {a b} := byLow (a := a) (b := b) hn (getInputs (by omega) hu hm hm')
@@ -1713,16 +1668,16 @@ theorem lowVertex (hn : 5 ≤ n) (hu : n ≤ 9) (hm : n ≤ m+1) (hm' : m ≤ n+
   change l.length < 3 at hd
   clear_value l
   rcases l with _ | ⟨⟨a,b⟩,l⟩
-  · simp only [List.nil_append,ht]
+  · simp only [nil_append,ht]
     simpa using cmp (zero _ _) (zero _ _)
   · simp only [List.cons_append] at le h' ⊢
     rw [mass_cons]
-    apply cmp (contracted h' (by simp only [List.length_cons] at le; omega) first)
+    apply cmp (contracted h' (by simp only [length_cons] at le; omega) first)
     rcases l with _|⟨⟨c,d⟩,l⟩
-    · rw [List.nil_append,ht]; exact zero _ _
-    · have el : l = [] := List.length_eq_zero_iff.mp (by simp only [List.length_cons] at hd; omega)
+    · rw [nil_append,ht]; exact zero _ _
+    · have el : l = [] := List.length_eq_zero_iff.1 (by simp only [length_cons] at hd; omega)
       subst l
-      simp only [List.cons_append,List.nil_append,List.length_cons] at le h' ⊢
+      simp only [List.cons_append,nil_append,length_cons] at le h' ⊢
       have hr : Ordered n ((c,d)::t) := fun e he => h' _ (.tail _ he)
       rw [mass_cons,ht,mul_zero,zero_add]
       exact contracted hr (by omega) second
@@ -1789,7 +1744,7 @@ theorem degrees_mem {l : List ℕ} (h : l.Pairwise (· ≥ ·))
       intro ht
       have := ih (fun i hi => ht i (.tail _ hi))
       have := ht a (.head _)
-      simp only [List.length_cons,List.sum_cons]
+      simp only [length_cons,List.sum_cons]
       omega
   induction l generalizing u with
   | nil => simp [degrees]
@@ -1797,12 +1752,12 @@ theorem degrees_mem {l : List ℕ} (h : l.Pairwise (· ≥ ·))
     have he := lb (a::l) lo
     have ha := lo _ (.head _)
     have hu := hi _ (.head _)
-    obtain ⟨hs,ht⟩ := List.pairwise_cons.mp h
-    rw [List.length_cons,degrees,if_neg (by simpa only [List.length_cons] using not_lt.mpr he)]
-    apply List.mem_flatMap.mpr
-    refine ⟨a-3,List.mem_range.mpr (by omega),?_⟩
+    obtain ⟨hs,ht⟩ := List.pairwise_cons.1 h
+    rw [length_cons,degrees,if_neg (by simpa only [length_cons] using not_lt.2 he)]
+    apply mem_flatMap.2
+    refine ⟨a-3,List.mem_range.2 (by omega),?_⟩
     rw [Nat.sub_add_cancel ha,List.sum_cons,if_pos (Nat.le_add_right _ _),Nat.add_sub_cancel_left]
-    exact List.mem_map.mpr ⟨l,ih ht (fun i hi => lo _ (.tail _ hi)) hs,rfl⟩
+    exact List.mem_map.2 ⟨l,ih ht (fun i hi => lo _ (.tail _ hi)) hs,rfl⟩
 
 def refineKey (c : ℕ → ℕ) (b : ℕ → Bool) (i : ℕ) := 2*c i + (b i).toNat
 
@@ -1815,7 +1770,7 @@ theorem options_mem (c d : ℕ → ℕ) (b : ℕ → Bool) (l : List ℕ) (stop 
   induction l generalizing stop with
   | nil => simp [options]
   | cons a l ih =>
-    obtain ⟨ha,hl⟩ := List.pairwise_cons.mp hs
+    obtain ⟨ha,hl⟩ := List.pairwise_cons.1 hs
     have hh := ih (hc := fun i h => hc _ (.tail _ h)) (hd := fun i h => hd _ (.tail _ h)) (hs := hl)
     simp only [List.map_cons, options,List.mem_append]
     cases hba : b a with
@@ -1825,21 +1780,21 @@ theorem options_mem (c d : ℕ → ℕ) (b : ℕ → Bool) (l : List ℕ) (stop 
         have := ha i hi
         cases e : b i <;> simp [refineKey,hba,e,he] at *
       simp only [List.filter_cons,hba,Bool.false_eq_true,↓reduceIte]
-      exact List.mem_map.mpr ⟨_,hh (c a) ht,rfl⟩
+      exact List.mem_map.2 ⟨_,hh (c a) ht,rfl⟩
     | true =>
       right
       have h1 : c a ≠ stop := fun eq => by have := hb _ (.head _) eq; simp [hba] at this
       have h2 : d a ≠ 0 := by have := hd a (.head _); simp [hba] at this; omega
-      simp only [List.filter_cons,hba,↓reduceIte,List.length_cons,h1,h2,Nat.succ_ne_zero,
+      simp only [List.filter_cons,hba,↓reduceIte,length_cons,h1,h2,Nat.succ_ne_zero,
         or_self,Nat.add_sub_cancel]
-      exact List.mem_map.mpr ⟨_,hh 0 (fun i hi he => False.elim ((hc _ (.tail _ hi)).ne' he)),rfl⟩
+      exact List.mem_map.2 ⟨_,hh 0 (fun i hi he => False.elim ((hc _ (.tail _ hi)).ne' he)),rfl⟩
 
 theorem sorted (l : List ℕ) (c : ℕ → ℕ) :
     ∃ u : List ℕ, u.Perm l ∧ u.Pairwise (fun a b => c a ≥ c b) := by
   let r (i j : ℕ) := decide (c i ≥ c j)
   have h := List.pairwise_mergeSort (le := r)
     (by simp only [r,decide_eq_true_eq]; intros; omega)
-    (by simp only [r,Bool.or_eq_true,decide_eq_true_eq]; intros; omega) l
+    (by simp only [r,or_eq_true,decide_eq_true_eq]; intros; omega) l
   exact ⟨_,List.mergeSort_perm l r,by simpa only [r,decide_eq_true_eq] using h⟩
 
 theorem sort_refine {v : List ℕ} {c : ℕ → ℕ} (hs : v.Pairwise (fun x y => c x ≥ c y))
@@ -1848,7 +1803,7 @@ theorem sort_refine {v : List ℕ} {c : ℕ → ℕ} (hs : v.Pairwise (fun x y =
       (fun x y => refineKey c b x ≥ refineKey c b y) := by
   obtain ⟨u,hu,hh⟩ := sorted v (refineKey c b)
   refine ⟨u,hu,List.Perm.eq_of_pairwise (le := (· ≥ ·)) (by intros; omega)
-    (List.pairwise_map.mpr ?_) (List.pairwise_map.mpr hs) (hu.map _),hh⟩
+    (pairwise_map.2 ?_) (pairwise_map.2 hs) (hu.map _),hh⟩
   apply hh.imp
   intro i j he
   unfold refineKey at he
@@ -1870,18 +1825,18 @@ theorem grow_complete (A : Adj) (sym : ∀ a b, A a b = A b a) (irr : ∀ a, A a
       render A i u ∈ grow k i ((v.map c).map fun x => (x,w x)) := by
   induction k generalizing v i c w with
   | zero =>
-    have : v = [] := List.length_eq_zero_iff.mp hv
+    have : v = [] := List.length_eq_zero_iff.1 hv
     subst v
     exact ⟨[],.refl _,rfl,by simp [grow,render]⟩
   | succ k ih =>
     rcases v with _|⟨a,l⟩
     · simp at hv
-    rw [List.length_cons,Nat.succ.injEq] at hv
+    rw [length_cons,Nat.succ.injEq] at hv
     let b := A a
     let C := refineKey c b
     let W (x : ℕ) := w (x/2) - x%2
-    obtain ⟨u,hu,eq,sort⟩ := sort_refine (List.pairwise_cons.mp hs).2 b
-    have hu' (j) (hj : j ∈ u) : j ∈ a::l := .tail _ (hu.mem_iff.mp hj)
+    obtain ⟨u,hu,eq,sort⟩ := sort_refine (List.pairwise_cons.1 hs).2 b
+    have hu' (j) (hj : j ∈ u) : j ∈ a::l := .tail _ (hu.mem_iff.1 hj)
     have key (j) (hj : j ∈ u) : w (c j) = deg A u j + (b j).toNat := by
       rw [hd _ (hu' j hj),deg_perm A hu]
       unfold deg b
@@ -1900,13 +1855,13 @@ theorem grow_complete (A : Adj) (sym : ∀ a b, A a b = A b a) (irr : ∀ a, A a
       rw [← List.map_map,← List.map_map,et]
     have ep : (fun x => C x / 2) = c := funext fun x => (refine_div c b x).1
     have ec := proj (· / 2)
-    simp only [Function.comp_def,ep] at ec
+    simp only [comp_def,ep] at ec
     have eb : t.map b = u.map b := by
       have ep' : (fun x => C x % 2 == 1) = b := by
         funext x
         rw [show C x % 2 = (b x).toNat from (refine_div c b x).2]
         cases b x <;> rfl
-      simpa only [Function.comp_def,ep'] using proj (fun x => x%2 == 1)
+      simpa only [comp_def,ep'] using proj (fun x => x%2 == 1)
     refine ⟨a::t,(pt.trans hu).cons _,by simp only [List.map_cons,ec,eq],?_⟩
     have da : w (c a) = (u.filter b).length := by
       rw [hd _ (.head _)]
@@ -1921,14 +1876,14 @@ theorem grow_complete (A : Adj) (sym : ∀ a b, A a b = A b a) (irr : ∀ a, A a
       rw [List.map_map]
       apply List.map_congr_left
       intro j hj
-      simp only [Function.comp_apply,updated,hW j hj,key j hj,Nat.add_sub_cancel]
+      simp only [comp_apply,updated,hW j hj,key j hj,Nat.add_sub_cancel]
       rfl
     simp only [List.map_cons,grow,render]
-    rw [if_neg (by rw [da]; exact not_lt.mpr ((List.length_filter_le _ _).trans
+    rw [if_neg (by rw [da]; exact not_lt.2 ((List.length_filter_le _ _).trans
       (hu.length_eq.trans hv).le))]
     rw [← eq,List.map_map,da]
-    apply List.mem_flatMap.mpr
-    refine ⟨_,opt,List.mem_map.mpr ⟨render A (i+1) t,?_,?_⟩⟩
+    apply mem_flatMap.2
+    refine ⟨_,opt,List.mem_map.2 ⟨render A (i+1) t,?_,?_⟩⟩
     · change render A (i+1) t ∈ grow k (i+1) (u.map (fun j => updated (c j,w (c j)) (b j)))
       rwa [heq]
     · simp only [show A a = b from rfl,eb]
@@ -1939,16 +1894,16 @@ theorem gen_complete (A : Adj) (sym : ∀ a b, A a b = A b a) (irr : ∀ a, A a 
     ∃ u : List ℕ, u.Perm (List.range n) ∧ render A 0 u ∈ generated n m := by
   let d := deg A (List.range n)
   obtain ⟨v,hv,hs⟩ := sorted (List.range n) d
-  have vl := hv.length_eq.trans List.length_range
-  have hl (i) (hi : i ∈ v) : 3 ≤ d i := lo _ (List.mem_range.mp (hv.mem_iff.mp hi))
+  have vl := hv.length_eq.trans length_range
+  have hl (i) (hi : i ∈ v) : 3 ≤ d i := lo _ (List.mem_range.1 (hv.mem_iff.1 hi))
   obtain ⟨u,hu,_,h⟩ := grow_complete A sym irr n 0 v vl d id
     (fun i hi => by have := hl i hi; omega) hs (fun i _ => by rw [deg_perm A hv]; rfl)
-  refine ⟨u,hu.trans hv,List.mem_flatMap.mpr ⟨v.map d,?_,h⟩⟩
-  have hh := degrees_mem (l := v.map d) (u := n) (List.pairwise_map.mpr hs)
-    (by rintro _ h; obtain ⟨i,hi,rfl⟩ := List.mem_map.mp h; exact hl _ hi)
-    (by rintro _ h; obtain ⟨i,_,rfl⟩ := List.mem_map.mp h
-        exact (List.length_filter_le _ _).trans List.length_range.le)
-  rwa [List.length_map,vl,(hv.map d).sum_eq,show ((List.range n).map d).sum = 2*m from sum] at hh
+  refine ⟨u,hu.trans hv,mem_flatMap.2 ⟨v.map d,?_,h⟩⟩
+  have hh := degrees_mem (l := v.map d) (u := n) (pairwise_map.2 hs)
+    (by rintro _ h; obtain ⟨i,hi,rfl⟩ := List.mem_map.1 h; exact hl _ hi)
+    (by rintro _ h; obtain ⟨i,_,rfl⟩ := List.mem_map.1 h
+        exact (List.length_filter_le _ _).trans length_range.le)
+  rwa [length_map,vl,(hv.map d).sum_eq,show ((List.range n).map d).sum = 2*m from sum] at hh
 
 end
 
@@ -1968,15 +1923,15 @@ theorem neighbor_degree (h : Ordered n es) (hd : es.Nodup) (x : ℕ) :
     deg (graph es) (List.range n) x = (es.filter (touches x)).length := by
   let L := ((List.range n).filter (graph es x)).map (key x)
   have nd : L.Nodup := by
-    apply List.Nodup.map_on _ (List.nodup_range.filter _)
+    apply List.Nodup.map_on _ (nodup_range.filter _)
     intro a _ b _ he
     simp [key] at he
     omega
   have eq : L.Perm (es.filter (touches x)) := by
-    refine (List.perm_ext_iff_of_nodup nd (hd.filter _)).mpr ?_
+    refine (List.perm_ext_iff_of_nodup nd (hd.filter _)).2 ?_
     rintro ⟨a,b⟩
     simp only [L,List.mem_map,List.mem_filter,List.mem_range,graph,List.contains_iff_mem,touches,
-      Bool.or_eq_true,beq_iff_eq]
+      or_eq_true,beq_iff_eq]
     constructor
     · rintro ⟨y,⟨_,hy⟩,he⟩
       rw [he] at hy
@@ -1988,7 +1943,7 @@ theorem neighbor_degree (h : Ordered n es) (hd : es.Nodup) (x : ℕ) :
       rcases he with rfl|rfl
       · exact ⟨b,⟨hb,he'.symm ▸ hy⟩,he'⟩
       · exact ⟨a,⟨hab.trans hb,by rw [key_swap, he']; exact hy⟩,by rw [key_swap,he']⟩
-  simpa only [deg,L,List.length_map] using eq.length_eq
+  simpa only [deg,L,length_map] using eq.length_eq
 
 theorem handshake (h : Ordered n es) :
     ((List.range n).map (fun x => (es.filter (touches x)).length)).sum = 2*es.length := by
@@ -1998,14 +1953,14 @@ theorem handshake (h : Ordered n es) :
     obtain ⟨ha,hb⟩ := h e (.head _)
     have aux (z : ℕ) (hz : z < n) :
         ((List.range n).map (fun x => if x = z then 1 else 0 : ℕ → ℕ)).sum = 1 := by
-      rw [← List.sum_toFinset _ List.nodup_range]
+      rw [← List.sum_toFinset _ nodup_range]
       simp [hz]
     have eq (x) : ((e::l).filter (touches x)).length =
         (if x = e.1 then 1 else 0) + (if x = e.2 then 1 else 0) + (l.filter (touches x)).length := by
-      simp only [List.filter_cons,touches,Bool.or_eq_true,beq_iff_eq]
-      split_ifs <;> (try rw [List.length_cons]) <;> omega
+      simp only [List.filter_cons,touches,or_eq_true,beq_iff_eq]
+      split_ifs <;> (try rw [length_cons]) <;> omega
     simp only [eq,List.sum_map_add,aux _ (ha.trans hb),aux _ hb,
-      ih (fun j hj => h _ (.tail _ hj)),List.length_cons]
+      ih (fun j hj => h _ (.tail _ hj)),length_cons]
     omega
 
 theorem gen_exists (h : Ordered n es) (hd : es.Nodup) (hl : es.length = m)
@@ -2074,8 +2029,8 @@ theorem render_data {A : Adj} (sym : ∀ x y, A x y = A y x) (irr : ∀ x, A x x
       refine ⟨hn',hn,?_⟩
       intro e h1 e' h2 heq
       subst e'
-      obtain ⟨x,hx,_,rfl⟩ := (he' _).mp h1
-      obtain ⟨y,hy,z,hz,_,h3⟩ := (he _).mp h2
+      obtain ⟨x,hx,_,rfl⟩ := (he' _).1 h1
+      obtain ⟨y,hy,z,hz,_,h3⟩ := (he _).1 h2
       have := index_min ht hy
       have := index_min ht hz
       simp [key] at h3
@@ -2087,11 +2042,9 @@ theorem render_data {A : Adj} (sym : ∀ x y, A x y = A y x) (irr : ∀ x, A x x
         · exact ⟨a,.head _,y,.tail _ hy,hh,(eq y hy).symm⟩
         · exact ⟨x,.tail _ hx,y,.tail _ hy,hh,rfl⟩
       · rintro ⟨x,hx,y,hy,hh,rfl⟩
-        rcases List.mem_cons.mp hx with rfl | hx' <;> rcases List.mem_cons.mp hy with rfl | hy'
+        rcases List.mem_cons.1 hx with rfl | hx' <;> rcases List.mem_cons.1 hy with rfl | hy'
         · simp [irr] at hh
-        · exact .inl ⟨_,hy',hh,eq _ hy'⟩
-        · exact .inl ⟨_,hx',(sym _ _).trans hh,(key_swap _ _).trans (eq _ hx')⟩
-        · exact .inr ⟨_,hx',_,hy',hh,rfl⟩
+        exacts [.inl ⟨_,hy',hh,eq _ hy'⟩, .inl ⟨_,hx',(sym _ _).trans hh,(key_swap _ _).trans (eq _ hx')⟩, .inr ⟨_,hx',_,hy',hh,rfl⟩]
 
 def act (p : Equiv.Perm (Fin n)) (x : ℕ) := if h : x < n then (p ⟨x,h⟩).val else x
 
@@ -2104,15 +2057,15 @@ theorem act_inj (p : Equiv.Perm (Fin n)) : Function.Injective (act p) := by
 
 theorem index_perm (h : l.Perm (List.range n)) :
     ∃ p : Equiv.Perm (Fin n), Indexed (act p) 0 l := by
-  have hl := h.length_eq.trans List.length_range
+  have hl := h.length_eq.trans length_range
   let g (i : Fin n) : Fin n :=
-    ⟨l[i.val]'(by omega),List.mem_range.mp (h.mem_iff.mp (List.getElem_mem _))⟩
+    ⟨l[i.val]'(by omega),List.mem_range.1 (h.mem_iff.1 (List.getElem_mem _))⟩
   have hg : Function.Injective g := by
     intro i j he
     have h' : l.get ⟨i.val,by omega⟩ = l.get ⟨j.val,by omega⟩ := congrArg Fin.val he
-    exact Fin.ext (congrArg (@Fin.val l.length) ((List.nodup_iff_injective_get.mp
-      (h.nodup_iff.mpr List.nodup_range)) h'))
-  let q := Equiv.ofBijective g ((Fintype.bijective_iff_injective_and_card g).mpr ⟨hg,rfl⟩)
+    exact Fin.ext (congrArg (@Fin.val l.length) ((List.nodup_iff_injective_get.1
+      (h.nodup_iff.2 nodup_range)) h'))
+  let q := ofBijective g ((Fintype.bijective_iff_injective_and_card g).2 ⟨hg,rfl⟩)
   refine ⟨q.symm,?_⟩
   intro j hj
   let z : Fin n := ⟨j,by omega⟩
@@ -2134,17 +2087,17 @@ theorem ren_perm (ho : Ordered n es) (hd : es.Nodup) (h : l.Perm (List.range n))
     rcases hor with ⟨h1,h2⟩|⟨h1,h2⟩ <;> replace h1 := inj h1 <;> replace h2 := inj h2
     · rw [h1,h2]
     · omega
-  apply (List.perm_ext_iff_of_nodup hN hn).mpr
+  apply (List.perm_ext_iff_of_nodup hN hn).2
   intro e
   rw [he,List.mem_map]
   constructor
   · rintro ⟨⟨x,y⟩,he',rfl⟩
     have hs : x < y := (ho _ he').1
     obtain ⟨hx,hy⟩ := ho.good _ he'
-    refine ⟨x,h.mem_iff.mpr hx,y,h.mem_iff.mpr hy,?_,rfl⟩
+    refine ⟨x,h.mem_iff.2 hx,y,h.mem_iff.2 hy,?_,rfl⟩
     simpa [graph,key,min_eq_left hs.le,max_eq_right hs.le] using he'
   · rintro ⟨x,_,y,_,ha,rfl⟩
-    refine ⟨key x y,List.contains_iff_mem.mp ha,?_⟩
+    refine ⟨key x y,List.contains_iff_mem.1 ha,?_⟩
     rcases le_total x y with h|h
     · simp [ren,key,min_eq_left h,max_eq_right h]
     · simp only [ren,show key x y = (y,x) by simp [key,min_eq_right h,max_eq_left h]]
@@ -2172,16 +2125,16 @@ variable {n m : ℕ} {es : List E}
 
 def Maps (n : ℕ) (f : ℕ → ℕ) := ((List.range n).map f).Perm (List.range n)
 theorem Maps.onRange {f} (h : Maps n f) (x : ℕ) (hx : x ∈ List.range n) :
-    f x ∈ List.range n := h.mem_iff.mp (List.mem_map_of_mem hx)
+    f x ∈ List.range n := h.mem_iff.1 (List.mem_map_of_mem hx)
 
 theorem Maps.inj {f} (h : Maps n f) {x y : ℕ} (hx : x ∈ List.range n)
     (hy : y ∈ List.range n) (he : f x = f y) : x = y := by
   obtain ⟨i,hi,rfl⟩ := List.getElem_of_mem hx
   obtain ⟨j,hj,rfl⟩ := List.getElem_of_mem hy
-  have hd := h.nodup_iff.mpr List.nodup_range
+  have hd := h.nodup_iff.2 nodup_range
   have eq : ((List.range n).map f).get ⟨i,by simpa using hi⟩ =
       ((List.range n).map f).get ⟨j,by simpa using hj⟩ := by simpa using he
-  have hij := congrArg (@Fin.val ((List.range n).map f).length) (List.nodup_iff_injective_get.mp hd eq)
+  have hij := congrArg (@Fin.val ((List.range n).map f).length) (List.nodup_iff_injective_get.1 hd eq)
   change i = j at hij
   subst j; rfl
 
@@ -2193,30 +2146,30 @@ theorem Maps.comp {f g} (hf : Maps n f) (hg : Maps n g) : Maps n (g ∘ f) := by
 theorem Maps.score {f} (hf : Maps n f) (ho : Ordered n es) :
     mass (List.range n) es = mass (List.range n) (es.map (ren f)) := by
   apply mass_rename ho.good hf.onRange
-  · exact fun j hj => List.mem_map.mp (hf.mem_iff.mpr hj)
+  · exact fun j hj => List.mem_map.1 (hf.mem_iff.2 hj)
   · exact fun _ hx _ hy => hf.inj hx hy
 
 theorem Maps.perm {f} (hf : Maps n f) (G : MultiGraph n m) :
     ∃ p, edges G p = (edges G (Equiv.refl _)).map (ren f) := by
   let a (x : Fin n) : Fin n :=
-    ⟨f x.val,List.mem_range.mp (hf.onRange _ (List.mem_range.mpr x.isLt))⟩
+    ⟨f x.val,List.mem_range.1 (hf.onRange _ (List.mem_range.2 x.isLt))⟩
   have hi : Function.Injective a := fun i j h =>
-    Fin.ext (hf.inj (List.mem_range.mpr i.isLt) (List.mem_range.mpr j.isLt) (congrArg Fin.val h))
-  let p := Equiv.ofBijective a ((Fintype.bijective_iff_injective_and_card a).mpr ⟨hi,rfl⟩)
+    Fin.ext (hf.inj (List.mem_range.2 i.isLt) (List.mem_range.2 j.isLt) (congrArg Fin.val h))
+  let p := ofBijective a ((Fintype.bijective_iff_injective_and_card a).2 ⟨hi,rfl⟩)
   refine ⟨p,?_⟩
   rw [← relabel G p]
   apply List.map_congr_left
   intro e he
   obtain ⟨hx,hy⟩ := edges_good G (Equiv.refl _) _ he
-  simp only [ren,act,dif_pos (List.mem_range.mp hx),dif_pos (List.mem_range.mp hy)]
+  simp only [ren,act,dif_pos (List.mem_range.1 hx),dif_pos (List.mem_range.1 hy)]
   rfl
 
 theorem act_maps (p : Equiv.Perm (Fin n)) : Maps n (act p) := by
-  refine permSub (List.nodup_range.map (act_inj p)) ?_ (by simp)
+  refine permSub (nodup_range.map (act_inj p)) ?_ (by simp)
   intro x hx
-  obtain ⟨y,hy,rfl⟩ := List.mem_map.mp hx
-  rw [List.mem_range,act,dif_pos (List.mem_range.mp hy)]
-  exact Fin.isLt _
+  obtain ⟨y,hy,rfl⟩ := List.mem_map.1 hx
+  rw [List.mem_range,act,dif_pos (List.mem_range.1 hy)]
+  exact isLt _
 
 theorem ren_comp (f g : ℕ → ℕ) : ren g ∘ ren f = ren (g ∘ f) := by
   funext e
@@ -2243,8 +2196,8 @@ theorem cover_sound {ref ts : List (List E)} {ps : List (ℕ × List ℕ)}
   | cons u ts ih =>
     rcases ps with _|⟨⟨i,p⟩,ps⟩
     · simp [checkCover] at h
-    simp only [checkCover,Bool.and_eq_true,decide_eq_true_eq] at h
-    rcases List.mem_cons.mp ht with rfl|ht
+    simp only [checkCover,and_eq_true,decide_eq_true_eq] at h
+    rcases List.mem_cons.1 ht with rfl|ht
     · exact ⟨_,h.1.1.2,_,by simp [h.1.1.1],h.1.2⟩
     · exact ih h.2 ht
 
@@ -2269,20 +2222,20 @@ theorem certifiedCap {ref} (cov : Covered n m ref) (caps : ref.all (checkCap n m
   obtain ⟨f,hf,s,hs,ht⟩ := represented cov h hd hl lo
   have hg : Good (List.range n) s := by
     intro e he
-    obtain ⟨a,ha,rfl⟩ := List.mem_map.mp (ht.mem_iff.mpr he)
-    have h1 := List.mem_range.mp (hf.onRange _ (h.good _ ha).1)
-    have h2 := List.mem_range.mp (hf.onRange _ (h.good _ ha).2)
+    obtain ⟨a,ha,rfl⟩ := List.mem_map.1 (ht.mem_iff.2 he)
+    have h1 := List.mem_range.1 (hf.onRange _ (h.good _ ha).1)
+    have h2 := List.mem_range.1 (hf.onRange _ (h.good _ ha).2)
     simp only [ren,key,List.mem_range]
     omega
   have hl' := ht.length_eq
-  rw [List.length_map,hl] at hl'
+  rw [length_map,hl] at hl'
   rw [hf.score h,mass_perm ht,mass_calc hg,← hl',
-    List.toFinset_card_of_nodup List.nodup_range,List.length_range,fast_eq]
-  simpa only [checkCap,Cap,List.all_eq_true,List.mem_range,decide_eq_true_eq] using
-    (List.all_eq_true.mp caps s hs)
+    toFinset_card_of_nodup nodup_range,length_range,fast_eq]
+  simpa only [checkCap,Cap,all_eq_true,List.mem_range,decide_eq_true_eq] using
+    (all_eq_true.mp caps s hs)
 
 theorem finalCases {ref good} {G J : MultiGraph n (n+5)} (hn : 5 ≤ n) (hu : n ≤ 9)
-    (hj : ConnectedWith J Finset.univ)
+    (hj : ConnectedWith J univ)
     (ej : ∀ k ≤ n+5, cnt J k = dig (target n) (n+5-k))
     (d : Upper n (n+4)) (c : Upper (n-1) (n+3)) (c' : Upper (n-1) (n+4))
     (cov : Covered n (n+5) ref)
@@ -2296,16 +2249,16 @@ theorem finalCases {ref good} {G J : MultiGraph n (n+5)} (hn : 5 ≤ n) (hu : n 
   · obtain ⟨f,hf,s,hs,ht⟩ := represented cov ho hd hl h
     obtain ⟨p,he⟩ := hf.perm G
     exact table_ok (by omega) hj ej bal (p := p)
-      (by rw [he]; exact (hp.map _).trans ht) (List.all_eq_true.mp chk _ hs)
+      (by rw [he]; exact (hp.map _).trans ht) (all_eq_true.mp chk _ hs)
   · push Not at h
     obtain ⟨x,hx,h⟩ := h
     apply strictGoal hu (by omega) hj ej (p := Equiv.refl _)
     rw [mass_perm hp]
     exact lowVertex hn hu (by omega) le_rfl c' c ho hl x hx h
 
-theorem upperCases {ref} (hn : 5 ≤ n) (hu : n ≤ 9) (hm : m ≤ n+5)
+theorem upperCases {ref} 
     (d : Upper n (m-1)) (c : Upper (n-1) (m-2)) (c' : Upper (n-1) (m-1))
-    (cov : Covered n m ref) (caps : ref.all (checkCap n m)) : Upper n m := by
+    (cov : Covered n m ref) (caps : ref.all (checkCap n m)) (hn : 5 ≤ n := by decide) (hu : n ≤ 9 := by decide) (hm : m ≤ n+5 := by decide) : Upper n m := by
   by_cases h : m+1 < n
   · exact few h
   apply upperStep (by omega) hu hm d (fun _ => c)
@@ -2322,42 +2275,33 @@ section
 
 def ref6_5 : List (List E) := []
 
+theorem ckm3 (ν0 ν1 ν2 : _) (h : Covered ν0 ν1 ν2 := by
+    refine ⟨[],?_⟩
+    decide +kernel) :
+    Covered ν0 ν1 ν2 := h
+
 set_option maxHeartbeats 150000000 in
+section
 set_option maxRecDepth 10000 in
-theorem cov6_5 : Covered 6 5 ref6_5 := by
-  refine ⟨[],?_⟩
-  decide +kernel
+section
+def cov6_5 := ckm3 6 5 ref6_5
 
 def ref6_6 : List (List E) := []
 
-set_option maxHeartbeats 150000000 in
-set_option maxRecDepth 10000 in
-theorem cov6_6 : Covered 6 6 ref6_6 := by
-  refine ⟨[],?_⟩
-  decide +kernel
+def cov6_6 := ckm3 6 6 ref6_6
 
 def ref6_7 : List (List E) := []
 
-set_option maxHeartbeats 150000000 in
-set_option maxRecDepth 10000 in
-theorem cov6_7 : Covered 6 7 ref6_7 := by
-  refine ⟨[],?_⟩
-  decide +kernel
+def cov6_7 := ckm3 6 7 ref6_7
 
 def ref6_8 : List (List E) := []
 
-set_option maxHeartbeats 150000000 in
-set_option maxRecDepth 10000 in
-theorem cov6_8 : Covered 6 8 ref6_8 := by
-  refine ⟨[],?_⟩
-  decide +kernel
+def cov6_8 := ckm3 6 8 ref6_8
 
 def ref6_9 : List (List E) := [
   [(0,1),(0,2),(0,3),(1,4),(1,5),(2,4),(2,5),(3,4),(3,5)],
   [(0,1),(0,2),(0,3),(1,4),(1,5),(2,3),(2,4),(3,5),(4,5)]]
 
-set_option maxHeartbeats 150000000 in
-set_option maxRecDepth 10000 in
 theorem cov6_9 : Covered 6 9 ref6_9 := by
   refine ⟨[
     (0,[0,1,2,3,4,5]),
@@ -2371,8 +2315,6 @@ def ref6_10 : List (List E) := [
   [(0,1),(0,2),(0,3),(0,4),(1,2),(1,3),(1,4),(2,5),(3,5),(4,5)],
   [(0,1),(0,2),(0,3),(0,4),(0,5),(1,2),(1,3),(2,4),(3,5),(4,5)]]
 
-set_option maxHeartbeats 150000000 in
-set_option maxRecDepth 10000 in
 theorem cov6_10 : Covered 6 10 ref6_10 := by
   refine ⟨[
     (0,[0,1,2,3,4,5]),
@@ -2389,8 +2331,6 @@ def ref6_11 : List (List E) := [
   [(0,1),(0,2),(0,3),(0,4),(0,5),(1,2),(1,3),(1,4),(2,3),(2,5),(4,5)],
   [(0,1),(0,2),(0,3),(0,4),(0,5),(1,2),(1,3),(1,4),(1,5),(2,3),(4,5)]]
 
-set_option maxHeartbeats 150000000 in
-set_option maxRecDepth 10000 in
 theorem cov6_11 : Covered 6 11 ref6_11 := by
   refine ⟨[
     (1,[2,0,4,3,1,5]),
@@ -2403,6 +2343,8 @@ theorem cov6_11 : Covered 6 11 ref6_11 := by
     (3,[0,1,2,3,4,5]),
     (4,[0,1,2,3,4,5])],?_⟩
   decide +kernel
+end
+end
 
 def top6 : List (List E) := [
   [(0,1),(0,2),(0,3),(0,4),(1,2),(1,3),(1,4),(2,5),(3,4),(3,5),(4,5)],
@@ -2411,7 +2353,7 @@ def top6 : List (List E) := [
 theorem topOK6 : ∀ T ∈ top6, ∃ K : MultiGraph 6 11, BalancedWeakSubdivision K ∧
     ∃ q, (edges K q).Perm T := by
   intro T ht
-  simp only [top6,List.mem_cons,List.not_mem_nil,or_false] at ht
+  simp only [top6,List.mem_cons,not_mem_nil,or_false] at ht
   rcases ht with rfl | rfl
   · exact ⟨J6,balanced6,Equiv.refl _,by decide +kernel⟩
   · exact ⟨J6b,balanced6b,Equiv.refl _,by decide +kernel⟩
@@ -2423,42 +2365,26 @@ section
 def ref7_6 : List (List E) := []
 
 set_option maxHeartbeats 150000000 in
+section
 set_option maxRecDepth 10000 in
-theorem cov7_6 : Covered 7 6 ref7_6 := by
-  refine ⟨[],?_⟩
-  decide +kernel
+section
+def cov7_6 := ckm3 7 6 ref7_6
 
 def ref7_7 : List (List E) := []
 
-set_option maxHeartbeats 150000000 in
-set_option maxRecDepth 10000 in
-theorem cov7_7 : Covered 7 7 ref7_7 := by
-  refine ⟨[],?_⟩
-  decide +kernel
+def cov7_7 := ckm3 7 7 ref7_7
 
 def ref7_8 : List (List E) := []
 
-set_option maxHeartbeats 150000000 in
-set_option maxRecDepth 10000 in
-theorem cov7_8 : Covered 7 8 ref7_8 := by
-  refine ⟨[],?_⟩
-  decide +kernel
+def cov7_8 := ckm3 7 8 ref7_8
 
 def ref7_9 : List (List E) := []
 
-set_option maxHeartbeats 150000000 in
-set_option maxRecDepth 10000 in
-theorem cov7_9 : Covered 7 9 ref7_9 := by
-  refine ⟨[],?_⟩
-  decide +kernel
+def cov7_9 := ckm3 7 9 ref7_9
 
 def ref7_10 : List (List E) := []
 
-set_option maxHeartbeats 150000000 in
-set_option maxRecDepth 10000 in
-theorem cov7_10 : Covered 7 10 ref7_10 := by
-  refine ⟨[],?_⟩
-  decide +kernel
+def cov7_10 := ckm3 7 10 ref7_10
 
 def ref7_11 : List (List E) := [
   [(0,1),(0,2),(0,3),(0,4),(1,5),(1,6),(2,5),(2,6),(3,4),(3,5),(4,6)],
@@ -2466,8 +2392,6 @@ def ref7_11 : List (List E) := [
   [(0,1),(0,2),(0,3),(0,4),(1,2),(1,5),(2,6),(3,4),(3,6),(4,5),(5,6)],
   [(0,1),(0,2),(0,3),(0,4),(1,2),(1,5),(2,5),(3,4),(3,6),(4,6),(5,6)]]
 
-set_option maxHeartbeats 150000000 in
-set_option maxRecDepth 10000 in
 theorem cov7_11 : Covered 7 11 ref7_11 := by
   refine ⟨[
     (0,[0,1,2,3,4,5,6]),
@@ -2502,8 +2426,6 @@ def ref7_12 : List (List E) := [
   [(0,1),(0,2),(0,3),(0,4),(0,5),(0,6),(1,2),(1,3),(2,4),(3,5),(4,6),(5,6)],
   [(0,1),(0,2),(0,3),(0,4),(0,5),(0,6),(1,2),(1,3),(2,3),(4,5),(4,6),(5,6)]]
 
-set_option maxHeartbeats 150000000 in
-set_option maxRecDepth 10000 in
 theorem cov7_12 : Covered 7 12 ref7_12 := by
   refine ⟨[
     (0,[0,2,6,1,3,4,5]),
@@ -2543,6 +2465,8 @@ theorem cov7_12 : Covered 7 12 ref7_12 := by
     (16,[0,1,2,3,4,5,6]),
     (17,[0,1,2,3,4,5,6])],?_⟩
   decide +kernel
+end
+end
 
 def top7 : List (List E) := [
   [(0,1),(0,3),(0,4),(0,5),(1,2),(1,6),(2,3),(2,4),(2,5),(3,6),(4,6),(5,6)]]
@@ -2550,7 +2474,7 @@ def top7 : List (List E) := [
 theorem topOK7 : ∀ T ∈ top7, ∃ K : MultiGraph 7 12, BalancedWeakSubdivision K ∧
     ∃ q, (edges K q).Perm T := by
   intro T ht
-  simp only [top7,List.mem_cons,List.not_mem_nil,or_false] at ht
+  simp only [top7,List.mem_cons,not_mem_nil,or_false] at ht
   rcases ht with rfl
   · exact ⟨J7,balanced7,Equiv.refl _,by decide +kernel⟩
 
@@ -2561,42 +2485,26 @@ section
 def ref8_7 : List (List E) := []
 
 set_option maxHeartbeats 150000000 in
+section
 set_option maxRecDepth 10000 in
-theorem cov8_7 : Covered 8 7 ref8_7 := by
-  refine ⟨[],?_⟩
-  decide +kernel
+section
+def cov8_7 := ckm3 8 7 ref8_7
 
 def ref8_8 : List (List E) := []
 
-set_option maxHeartbeats 150000000 in
-set_option maxRecDepth 10000 in
-theorem cov8_8 : Covered 8 8 ref8_8 := by
-  refine ⟨[],?_⟩
-  decide +kernel
+def cov8_8 := ckm3 8 8 ref8_8
 
 def ref8_9 : List (List E) := []
 
-set_option maxHeartbeats 150000000 in
-set_option maxRecDepth 10000 in
-theorem cov8_9 : Covered 8 9 ref8_9 := by
-  refine ⟨[],?_⟩
-  decide +kernel
+def cov8_9 := ckm3 8 9 ref8_9
 
 def ref8_10 : List (List E) := []
 
-set_option maxHeartbeats 150000000 in
-set_option maxRecDepth 10000 in
-theorem cov8_10 : Covered 8 10 ref8_10 := by
-  refine ⟨[],?_⟩
-  decide +kernel
+def cov8_10 := ckm3 8 10 ref8_10
 
 def ref8_11 : List (List E) := []
 
-set_option maxHeartbeats 150000000 in
-set_option maxRecDepth 10000 in
-theorem cov8_11 : Covered 8 11 ref8_11 := by
-  refine ⟨[],?_⟩
-  decide +kernel
+def cov8_11 := ckm3 8 11 ref8_11
 
 def ref8_12 : List (List E) := [
   [(0,1),(0,2),(0,3),(1,4),(1,5),(2,6),(2,7),(3,6),(3,7),(4,5),(4,6),(5,7)],
@@ -2606,8 +2514,6 @@ def ref8_12 : List (List E) := [
   [(0,1),(0,2),(0,3),(1,4),(1,5),(2,3),(2,6),(3,6),(4,5),(4,7),(5,7),(6,7)],
   [(0,1),(0,2),(0,3),(1,2),(1,3),(2,3),(4,5),(4,6),(4,7),(5,6),(5,7),(6,7)]]
 
-set_option maxHeartbeats 150000000 in
-set_option maxRecDepth 10000 in
 theorem cov8_12 : Covered 8 12 ref8_12 := by
   refine ⟨[
     (0,[0,1,2,3,4,5,6,7]),
@@ -2674,8 +2580,6 @@ def ref8_13 : List (List E) := [
   [(0,1),(0,2),(0,3),(0,4),(0,5),(1,2),(1,6),(2,7),(3,4),(3,7),(4,5),(5,6),(6,7)],
   [(0,1),(0,2),(0,3),(0,4),(0,5),(1,2),(1,6),(2,6),(3,4),(3,7),(4,5),(5,7),(6,7)]]
 
-set_option maxHeartbeats 150000000 in
-set_option maxRecDepth 10000 in
 theorem cov8_13 : Covered 8 13 ref8_13 := by
   refine ⟨[
     (1,[0,1,2,3,4,5,6,7]),
@@ -2779,6 +2683,8 @@ theorem cov8_13 : Covered 8 13 ref8_13 := by
     (32,[0,3,4,2,5,1,6,7]),
     (29,[0,3,4,5,1,2,6,7])],?_⟩
   decide +kernel
+end
+end
 
 def top8 : List (List E) := [
   [(0,1),(0,3),(0,4),(1,2),(1,5),(2,3),(2,4),(3,6),(3,7),(4,6),(4,7),(5,6),(5,7)]]
@@ -2786,7 +2692,7 @@ def top8 : List (List E) := [
 theorem topOK8 : ∀ T ∈ top8, ∃ K : MultiGraph 8 13, BalancedWeakSubdivision K ∧
     ∃ q, (edges K q).Perm T := by
   intro T ht
-  simp only [top8,List.mem_cons,List.not_mem_nil,or_false] at ht
+  simp only [top8,List.mem_cons,not_mem_nil,or_false] at ht
   rcases ht with rfl
   · exact ⟨J8,balanced8,Equiv.refl _,by decide +kernel⟩
 
@@ -2797,50 +2703,30 @@ section
 def ref9_8 : List (List E) := []
 
 set_option maxHeartbeats 150000000 in
+section
 set_option maxRecDepth 10000 in
-theorem cov9_8 : Covered 9 8 ref9_8 := by
-  refine ⟨[],?_⟩
-  decide +kernel
+section
+def cov9_8 := ckm3 9 8 ref9_8
 
 def ref9_9 : List (List E) := []
 
-set_option maxHeartbeats 150000000 in
-set_option maxRecDepth 10000 in
-theorem cov9_9 : Covered 9 9 ref9_9 := by
-  refine ⟨[],?_⟩
-  decide +kernel
+def cov9_9 := ckm3 9 9 ref9_9
 
 def ref9_10 : List (List E) := []
 
-set_option maxHeartbeats 150000000 in
-set_option maxRecDepth 10000 in
-theorem cov9_10 : Covered 9 10 ref9_10 := by
-  refine ⟨[],?_⟩
-  decide +kernel
+def cov9_10 := ckm3 9 10 ref9_10
 
 def ref9_11 : List (List E) := []
 
-set_option maxHeartbeats 150000000 in
-set_option maxRecDepth 10000 in
-theorem cov9_11 : Covered 9 11 ref9_11 := by
-  refine ⟨[],?_⟩
-  decide +kernel
+def cov9_11 := ckm3 9 11 ref9_11
 
 def ref9_12 : List (List E) := []
 
-set_option maxHeartbeats 150000000 in
-set_option maxRecDepth 10000 in
-theorem cov9_12 : Covered 9 12 ref9_12 := by
-  refine ⟨[],?_⟩
-  decide +kernel
+def cov9_12 := ckm3 9 12 ref9_12
 
 def ref9_13 : List (List E) := []
 
-set_option maxHeartbeats 150000000 in
-set_option maxRecDepth 10000 in
-theorem cov9_13 : Covered 9 13 ref9_13 := by
-  refine ⟨[],?_⟩
-  decide +kernel
+def cov9_13 := ckm3 9 13 ref9_13
 
 def ref9_14 : List (List E) := [
   [(0,1),(0,3),(0,4),(0,5),(1,2),(1,6),(2,3),(2,7),(3,8),(4,6),(4,7),(5,7),(5,8),(6,8)],
@@ -2872,8 +2758,6 @@ def ref9_14 : List (List E) := [
   [(0,1),(0,2),(0,3),(0,4),(1,2),(1,5),(2,3),(3,4),(4,6),(5,7),(5,8),(6,7),(6,8),(7,8)],
   [(0,1),(0,2),(0,3),(0,4),(1,2),(1,3),(2,4),(3,4),(5,6),(5,7),(5,8),(6,7),(6,8),(7,8)]]
 
-set_option maxHeartbeats 150000000 in
-set_option maxRecDepth 10000 in
 theorem cov9_14 : Covered 9 14 ref9_14 := by
   refine ⟨[
     (1,[0,1,2,3,4,5,6,7,8]),
@@ -3029,6 +2913,8 @@ theorem cov9_14 : Covered 9 14 ref9_14 := by
     (27,[0,1,2,3,4,5,6,7,8]),
     (21,[0,2,3,4,1,5,6,8,7])],?_⟩
   decide +kernel
+end
+end
 
 def top9 : List (List E) := [
   [(0,1),(0,3),(0,4),(0,5),(1,2),(1,6),(2,3),(2,7),(3,8),(4,6),(4,7),(5,7),(5,8),(6,8)]]
@@ -3036,7 +2922,7 @@ def top9 : List (List E) := [
 theorem topOK9 : ∀ T ∈ top9, ∃ K : MultiGraph 9 14, BalancedWeakSubdivision K ∧
     ∃ q, (edges K q).Perm T := by
   intro T ht
-  simp only [top9,List.mem_cons,List.not_mem_nil,or_false] at ht
+  simp only [top9,List.mem_cons,not_mem_nil,or_false] at ht
   rcases ht with rfl
   · exact ⟨J9,balanced9,Equiv.refl _,by decide +kernel⟩
 
@@ -3048,78 +2934,62 @@ cases the lists of edges themselves certify a Petersen contraction. -/
 section
 
 set_option maxHeartbeats 150000000 in
+section
 set_option maxRecDepth 10000 in
+section
 theorem cap6_5 : ref6_5.all (checkCap 6 5) := by decide +kernel
 
-set_option maxHeartbeats 150000000 in
-set_option maxRecDepth 10000 in
 theorem cap6_6 : ref6_6.all (checkCap 6 6) := by decide +kernel
 
-set_option maxHeartbeats 150000000 in
-set_option maxRecDepth 10000 in
 theorem cap6_7 : ref6_7.all (checkCap 6 7) := by decide +kernel
 
-set_option maxHeartbeats 150000000 in
-set_option maxRecDepth 10000 in
 theorem cap6_8 : ref6_8.all (checkCap 6 8) := by decide +kernel
 
-set_option maxHeartbeats 150000000 in
-set_option maxRecDepth 10000 in
 theorem cap6_9 : ref6_9.all (checkCap 6 9) := by decide +kernel
 
-set_option maxHeartbeats 150000000 in
-set_option maxRecDepth 10000 in
 theorem cap6_10 : ref6_10.all (checkCap 6 10) := by decide +kernel
 
-set_option maxHeartbeats 150000000 in
-set_option maxRecDepth 10000 in
 theorem both6 : ref6_11.all (fun t =>
     checkCap 6 11 t && (Table 6 11 (target 6) top6) t) := by decide +kernel
+end
+end
 
 theorem cap6_11 : ref6_11.all (checkCap 6 11) :=
-  List.all_eq_true.mpr fun e he => (Bool.and_eq_true _ _ |>.mp (List.all_eq_true.mp both6 e he)).1
+  all_eq_true.mpr fun e he => (and_eq_true _ _ |>.mp (all_eq_true.mp both6 e he)).1
 
 theorem checked6 : ref6_11.all (Table 6 11 (target 6) top6) :=
-  List.all_eq_true.mpr fun e he => (Bool.and_eq_true _ _ |>.mp (List.all_eq_true.mp both6 e he)).2
+  all_eq_true.mpr fun e he => (and_eq_true _ _ |>.mp (all_eq_true.mp both6 e he)).2
 
 end
 
 section
 
 set_option maxHeartbeats 150000000 in
+section
 set_option maxRecDepth 10000 in
+section
 theorem cap7_6 : ref7_6.all (checkCap 7 6) := by decide +kernel
 
-set_option maxHeartbeats 150000000 in
-set_option maxRecDepth 10000 in
 theorem cap7_7 : ref7_7.all (checkCap 7 7) := by decide +kernel
 
-set_option maxHeartbeats 150000000 in
-set_option maxRecDepth 10000 in
 theorem cap7_8 : ref7_8.all (checkCap 7 8) := by decide +kernel
 
-set_option maxHeartbeats 150000000 in
-set_option maxRecDepth 10000 in
 theorem cap7_9 : ref7_9.all (checkCap 7 9) := by decide +kernel
 
-set_option maxHeartbeats 150000000 in
-set_option maxRecDepth 10000 in
 theorem cap7_10 : ref7_10.all (checkCap 7 10) := by decide +kernel
 
-set_option maxHeartbeats 150000000 in
-set_option maxRecDepth 10000 in
 theorem cap7_11 : ref7_11.all (checkCap 7 11) := by decide +kernel
 
-set_option maxHeartbeats 150000000 in
-set_option maxRecDepth 10000 in
 theorem both7 : ref7_12.all (fun t =>
     checkCap 7 12 t && (Table 7 12 (target 7) top7) t) := by decide +kernel
+end
+end
 
 theorem cap7_12 : ref7_12.all (checkCap 7 12) :=
-  List.all_eq_true.mpr fun e he => (Bool.and_eq_true _ _ |>.mp (List.all_eq_true.mp both7 e he)).1
+  all_eq_true.mpr fun e he => (and_eq_true _ _ |>.mp (all_eq_true.mp both7 e he)).1
 
 theorem checked7 : ref7_12.all (Table 7 12 (target 7) top7) :=
-  List.all_eq_true.mpr fun e he => (Bool.and_eq_true _ _ |>.mp (List.all_eq_true.mp both7 e he)).2
+  all_eq_true.mpr fun e he => (and_eq_true _ _ |>.mp (all_eq_true.mp both7 e he)).2
 
 end
 
@@ -3130,31 +3000,21 @@ theorem allCons {a : List E} {t : List (List E)} {p : List E → Bool}
   rw [List.all_cons,h,ht]; rfl
 
 set_option maxHeartbeats 150000000 in
+section
 set_option maxRecDepth 10000 in
+section
 theorem cap8_7 : ref8_7.all (checkCap 8 7) := by decide +kernel
 
-set_option maxHeartbeats 150000000 in
-set_option maxRecDepth 10000 in
 theorem cap8_8 : ref8_8.all (checkCap 8 8) := by decide +kernel
 
-set_option maxHeartbeats 150000000 in
-set_option maxRecDepth 10000 in
 theorem cap8_9 : ref8_9.all (checkCap 8 9) := by decide +kernel
 
-set_option maxHeartbeats 150000000 in
-set_option maxRecDepth 10000 in
 theorem cap8_10 : ref8_10.all (checkCap 8 10) := by decide +kernel
 
-set_option maxHeartbeats 150000000 in
-set_option maxRecDepth 10000 in
 theorem cap8_11 : ref8_11.all (checkCap 8 11) := by decide +kernel
 
-set_option maxHeartbeats 150000000 in
-set_option maxRecDepth 10000 in
 theorem cap8_12 : ref8_12.all (checkCap 8 12) := by decide +kernel
 
-set_option maxHeartbeats 150000000 in
-set_option maxRecDepth 10000 in
 theorem both8 : ref8_13.all (fun t =>
     checkCap 8 13 t && (Table 8 13 (target 8) top8) t) := by
   unfold ref8_13
@@ -3162,49 +3022,43 @@ theorem both8 : ref8_13.all (fun t =>
     refine allCons ?_ ?_
     · decide +kernel
   rfl
+end
+end
 
 theorem cap8_13 : ref8_13.all (checkCap 8 13) :=
-  List.all_eq_true.mpr fun e he => (Bool.and_eq_true _ _ |>.mp (List.all_eq_true.mp both8 e he)).1
+  all_eq_true.mpr fun e he => (and_eq_true _ _ |>.mp (all_eq_true.mp both8 e he)).1
 
 theorem checked8 : ref8_13.all (Table 8 13 (target 8) top8) :=
-  List.all_eq_true.mpr fun e he => (Bool.and_eq_true _ _ |>.mp (List.all_eq_true.mp both8 e he)).2
+  all_eq_true.mpr fun e he => (and_eq_true _ _ |>.mp (all_eq_true.mp both8 e he)).2
 
 end
 
 section
 
 set_option maxHeartbeats 150000000 in
+section
 set_option maxRecDepth 10000 in
+section
 theorem cap9_8 : ref9_8.all (checkCap 9 8) := by decide +kernel
 
-set_option maxHeartbeats 150000000 in
-set_option maxRecDepth 10000 in
 theorem cap9_9 : ref9_9.all (checkCap 9 9) := by decide +kernel
 
-set_option maxHeartbeats 150000000 in
-set_option maxRecDepth 10000 in
 theorem cap9_10 : ref9_10.all (checkCap 9 10) := by decide +kernel
 
-set_option maxHeartbeats 150000000 in
-set_option maxRecDepth 10000 in
 theorem cap9_11 : ref9_11.all (checkCap 9 11) := by decide +kernel
 
-set_option maxHeartbeats 150000000 in
-set_option maxRecDepth 10000 in
 theorem cap9_12 : ref9_12.all (checkCap 9 12) := by decide +kernel
 
-set_option maxHeartbeats 150000000 in
-set_option maxRecDepth 10000 in
 theorem cap9_13 : ref9_13.all (checkCap 9 13) := by decide +kernel
 
-set_option maxHeartbeats 150000000 in
-set_option maxRecDepth 10000 in
 theorem checked9 : ref9_14.all (Table 9 14 (target 9) top9) := by
   unfold ref9_14
   iterate 28
     refine allCons ?_ ?_
     · decide +kernel
   rfl
+end
+end
 
 end
 
@@ -3212,9 +3066,7 @@ section
 
 set_option maxHeartbeats 150000000 in
 set_option maxRecDepth 10000 in
-theorem base5_10 : Base 5 10 := by
-  apply base_simple (by decide) [(0, 1), (0, 2), (0, 3), (0, 4), (1, 2), (1, 3), (1, 4), (2, 3), (2, 4), (3, 4)] (by decide)
-  decide +kernel
+def base5_10 := ckm2 10
 
 theorem upper5_10 : Upper 5 10 :=
   upperStep (by decide) (by decide) (by decide) upper5_9 (fun _ => upper4_8) base5_10
@@ -3222,25 +3074,25 @@ theorem upper5_10 : Upper 5 10 :=
 theorem upper6_4 : Upper 6 4 := few (by decide)
 
 theorem upper6_5 : Upper 6 5 :=
-  upperCases (by decide) (by decide) (by decide) upper6_4 upper5_3 upper5_4 cov6_5 cap6_5
+  upperCases upper6_4 upper5_3 upper5_4 cov6_5 cap6_5
 
 theorem upper6_6 : Upper 6 6 :=
-  upperCases (by decide) (by decide) (by decide) upper6_5 upper5_4 upper5_5 cov6_6 cap6_6
+  upperCases upper6_5 upper5_4 upper5_5 cov6_6 cap6_6
 
 theorem upper6_7 : Upper 6 7 :=
-  upperCases (by decide) (by decide) (by decide) upper6_6 upper5_5 upper5_6 cov6_7 cap6_7
+  upperCases upper6_6 upper5_5 upper5_6 cov6_7 cap6_7
 
 theorem upper6_8 : Upper 6 8 :=
-  upperCases (by decide) (by decide) (by decide) upper6_7 upper5_6 upper5_7 cov6_8 cap6_8
+  upperCases upper6_7 upper5_6 upper5_7 cov6_8 cap6_8
 
 theorem upper6_9 : Upper 6 9 :=
-  upperCases (by decide) (by decide) (by decide) upper6_8 upper5_7 upper5_8 cov6_9 cap6_9
+  upperCases upper6_8 upper5_7 upper5_8 cov6_9 cap6_9
 
 theorem upper6_10 : Upper 6 10 :=
-  upperCases (by decide) (by decide) (by decide) upper6_9 upper5_8 upper5_9 cov6_10 cap6_10
+  upperCases upper6_9 upper5_8 upper5_9 cov6_10 cap6_10
 
 theorem upper6_11 : Upper 6 11 :=
-  upperCases (by decide) (by decide) (by decide) upper6_10 upper5_9 upper5_10 cov6_11 cap6_11
+  upperCases upper6_10 upper5_9 upper5_10 cov6_11 cap6_11
 
 theorem budget6 (G : MultiGraph 6 11) : Goal G :=
   finalCases (by decide) (by decide) connected6b code6b upper6_10 upper5_9
@@ -3249,25 +3101,25 @@ theorem budget6 (G : MultiGraph 6 11) : Goal G :=
 theorem upper7_5 : Upper 7 5 := few (by decide)
 
 theorem upper7_6 : Upper 7 6 :=
-  upperCases (by decide) (by decide) (by decide) upper7_5 upper6_4 upper6_5 cov7_6 cap7_6
+  upperCases upper7_5 upper6_4 upper6_5 cov7_6 cap7_6
 
 theorem upper7_7 : Upper 7 7 :=
-  upperCases (by decide) (by decide) (by decide) upper7_6 upper6_5 upper6_6 cov7_7 cap7_7
+  upperCases upper7_6 upper6_5 upper6_6 cov7_7 cap7_7
 
 theorem upper7_8 : Upper 7 8 :=
-  upperCases (by decide) (by decide) (by decide) upper7_7 upper6_6 upper6_7 cov7_8 cap7_8
+  upperCases upper7_7 upper6_6 upper6_7 cov7_8 cap7_8
 
 theorem upper7_9 : Upper 7 9 :=
-  upperCases (by decide) (by decide) (by decide) upper7_8 upper6_7 upper6_8 cov7_9 cap7_9
+  upperCases upper7_8 upper6_7 upper6_8 cov7_9 cap7_9
 
 theorem upper7_10 : Upper 7 10 :=
-  upperCases (by decide) (by decide) (by decide) upper7_9 upper6_8 upper6_9 cov7_10 cap7_10
+  upperCases upper7_9 upper6_8 upper6_9 cov7_10 cap7_10
 
 theorem upper7_11 : Upper 7 11 :=
-  upperCases (by decide) (by decide) (by decide) upper7_10 upper6_9 upper6_10 cov7_11 cap7_11
+  upperCases upper7_10 upper6_9 upper6_10 cov7_11 cap7_11
 
 theorem upper7_12 : Upper 7 12 :=
-  upperCases (by decide) (by decide) (by decide) upper7_11 upper6_10 upper6_11 cov7_12 cap7_12
+  upperCases upper7_11 upper6_10 upper6_11 cov7_12 cap7_12
 
 theorem budget7 (G : MultiGraph 7 12) : Goal G :=
   finalCases (by decide) (by decide) connected7 code7 upper7_11 upper6_10
@@ -3276,25 +3128,25 @@ theorem budget7 (G : MultiGraph 7 12) : Goal G :=
 theorem upper8_6 : Upper 8 6 := few (by decide)
 
 theorem upper8_7 : Upper 8 7 :=
-  upperCases (by decide) (by decide) (by decide) upper8_6 upper7_5 upper7_6 cov8_7 cap8_7
+  upperCases upper8_6 upper7_5 upper7_6 cov8_7 cap8_7
 
 theorem upper8_8 : Upper 8 8 :=
-  upperCases (by decide) (by decide) (by decide) upper8_7 upper7_6 upper7_7 cov8_8 cap8_8
+  upperCases upper8_7 upper7_6 upper7_7 cov8_8 cap8_8
 
 theorem upper8_9 : Upper 8 9 :=
-  upperCases (by decide) (by decide) (by decide) upper8_8 upper7_7 upper7_8 cov8_9 cap8_9
+  upperCases upper8_8 upper7_7 upper7_8 cov8_9 cap8_9
 
 theorem upper8_10 : Upper 8 10 :=
-  upperCases (by decide) (by decide) (by decide) upper8_9 upper7_8 upper7_9 cov8_10 cap8_10
+  upperCases upper8_9 upper7_8 upper7_9 cov8_10 cap8_10
 
 theorem upper8_11 : Upper 8 11 :=
-  upperCases (by decide) (by decide) (by decide) upper8_10 upper7_9 upper7_10 cov8_11 cap8_11
+  upperCases upper8_10 upper7_9 upper7_10 cov8_11 cap8_11
 
 theorem upper8_12 : Upper 8 12 :=
-  upperCases (by decide) (by decide) (by decide) upper8_11 upper7_10 upper7_11 cov8_12 cap8_12
+  upperCases upper8_11 upper7_10 upper7_11 cov8_12 cap8_12
 
 theorem upper8_13 : Upper 8 13 :=
-  upperCases (by decide) (by decide) (by decide) upper8_12 upper7_11 upper7_12 cov8_13 cap8_13
+  upperCases upper8_12 upper7_11 upper7_12 cov8_13 cap8_13
 
 theorem budget8 (G : MultiGraph 8 13) : Goal G :=
   finalCases (by decide) (by decide) connected8 code8 upper8_12 upper7_11
@@ -3303,37 +3155,34 @@ theorem budget8 (G : MultiGraph 8 13) : Goal G :=
 theorem upper9_7 : Upper 9 7 := few (by decide)
 
 theorem upper9_8 : Upper 9 8 :=
-  upperCases (by decide) (by decide) (by decide) upper9_7 upper8_6 upper8_7 cov9_8 cap9_8
+  upperCases upper9_7 upper8_6 upper8_7 cov9_8 cap9_8
 
 theorem upper9_9 : Upper 9 9 :=
-  upperCases (by decide) (by decide) (by decide) upper9_8 upper8_7 upper8_8 cov9_9 cap9_9
+  upperCases upper9_8 upper8_7 upper8_8 cov9_9 cap9_9
 
 theorem upper9_10 : Upper 9 10 :=
-  upperCases (by decide) (by decide) (by decide) upper9_9 upper8_8 upper8_9 cov9_10 cap9_10
+  upperCases upper9_9 upper8_8 upper8_9 cov9_10 cap9_10
 
 theorem upper9_11 : Upper 9 11 :=
-  upperCases (by decide) (by decide) (by decide) upper9_10 upper8_9 upper8_10 cov9_11 cap9_11
+  upperCases upper9_10 upper8_9 upper8_10 cov9_11 cap9_11
 
 theorem upper9_12 : Upper 9 12 :=
-  upperCases (by decide) (by decide) (by decide) upper9_11 upper8_10 upper8_11 cov9_12 cap9_12
+  upperCases upper9_11 upper8_10 upper8_11 cov9_12 cap9_12
 
 theorem upper9_13 : Upper 9 13 :=
-  upperCases (by decide) (by decide) (by decide) upper9_12 upper8_11 upper8_12 cov9_13 cap9_13
+  upperCases upper9_12 upper8_11 upper8_12 cov9_13 cap9_13
 
 theorem budget9 (G : MultiGraph 9 14) : Goal G :=
   finalCases (by decide) (by decide) connected9 code9 upper9_13 upper8_12
     upper8_13 cov9_14 topOK9 checked9
 
 theorem budgets (n : ℕ) (hn : 1 ≤ n) (hu : n ≤ 9) (G : MultiGraph n (n+5))
-    (hc : ConnectedWith G Finset.univ) : Goal G := by
+    (hc : ConnectedWith G univ) : Goal G := by
   by_cases small : n ≤ 5
   · exact firstFive n hn small G hc
   have h : 6 ≤ n := by omega
   interval_cases n
-  · exact budget6 G
-  · exact budget7 G
-  · exact budget8 G
-  · exact budget9 G
+  exacts [budget6 G, budget7 G, budget8 G, budget9 G]
 
 end
 

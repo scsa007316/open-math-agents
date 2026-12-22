@@ -1,5 +1,9 @@
 import OMAReductions.R_oeis_a340230_R1_H2_R1_H3_R1_H3_R1_H2_R1_H2_R1
 import Mathlib
+set_option maxHeartbeats 0 in
+section
+set_option maxRecDepth 100000 in
+section
 
 -- Agent: codex
 -- Model: gpt-6.2-astra
@@ -131,62 +135,6 @@ inductive Chain : ℕ → ℕ → ℕ → Prop
       (tail : Chain (p+1) k u) :
       Chain lo (v+k) (p ^ (2^v-1) * u)
 
-private theorem eq_one_of_card_one {n : ℕ} (hn : n ≠ 0) (h : n.divisors.card = 1) : n = 1 := by
-  by_contra hh
-  have hs : ({1,n} : Finset ℕ) ⊆ n.divisors := by
-    intro x hx
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hx
-    rcases hx with rfl | rfl <;> simp [Nat.mem_divisors, hn]
-  have bound := Finset.card_le_card hs
-  simp [Ne.symm hh, h] at bound
-
-/-- Every integer in the specified divisor-count class is represented. -/
-theorem chain_of_tau (k n lo : ℕ) (hn : n ≠ 0) (ht : n.divisors.card = 2^k)
-    (rough : ∀ p : ℕ, p.Prime → p ∣ n → lo ≤ p) : Chain lo k n := by
-  induction k using Nat.strong_induction_on generalizing n lo with
-  | h k ih =>
-    by_cases hk : k = 0
-    · subst k
-      have h1 := eq_one_of_card_one hn (by simpa using ht)
-      subst n
-      exact .one lo
-    have hn1 : n ≠ 1 := by
-      rintro rfl
-      simp at ht
-      exact hk (Nat.pow_right_injective (by decide : 2 ≤ 2) (by simpa using ht.symm : 2^k = 2^0))
-    let p := n.minFac
-    let e := n.factorization p
-    let u := n / p^e
-    have hp : p.Prime := Nat.minFac_prime hn1
-    have hpn : p ∣ n := Nat.minFac_dvd n
-    have he : 0 < e := hp.factorization_pos_of_dvd hn hpn
-    have hu : 0 < u := Nat.ordCompl_pos p hn
-    have hnot : ¬ p ∣ u := Nat.not_dvd_ordCompl hp hn
-    have hm : p ^ e * u = n := Nat.ordProj_mul_ordCompl_eq_self n p
-    have htau : n.divisors.card = (e+1)*u.divisors.card := by
-      conv_lhs => rw [← hm]
-      rw [((Nat.coprime_ordCompl hp hn).pow_left e).card_divisors_mul, Nat.divisors_prime_pow hp]
-      simp [u,e]
-    have hd : e+1 ∣ 2^k := ⟨u.divisors.card, ht.symm.trans htau⟩
-    obtain ⟨v,hvk,hv⟩ := (Nat.dvd_prime_pow Nat.prime_two).mp hd
-    have hvpos : 0 < v := by
-      by_contra! h
-      have : v = 0 := by omega
-      simp [this] at hv
-      omega
-    have hchild : u.divisors.card = 2^(k-v) := by
-      rw [← Nat.pow_div hvk (by decide : 0 < 2), ← ht, htau, hv,
-        Nat.mul_div_cancel_left _ (by positivity)]
-    have hrough (q : ℕ) (hq : q.Prime) (hqu : q ∣ u) : p+1 ≤ q := by
-      have hl : p ≤ q := Nat.minFac_le_of_dvd hq.two_le (hqu.trans (Nat.ordCompl_dvd n p))
-      have hne : q ≠ p := by rintro rfl; exact hnot hqu
-      omega
-    have tail := ih (k-v) (by omega) u (p+1) hu.ne' hchild hrough
-    have chain := Chain.step hp (rough p hp hpn) hvpos tail
-    have hk' : v + (k-v) = k := by omega
-    have he' : 2^v-1 = e := by omega
-    rwa [hk', he', hm] at chain
-
 /-- The exponent sum gives a cheap safe stop in every prime loop. -/
 theorem Chain.pow_le {lo k n : ℕ} (c : Chain lo k n) : lo^k ≤ n := by
   induction c with
@@ -205,35 +153,6 @@ theorem Chain.zero {lo n : ℕ} (c : Chain lo 0 n) : n = 1 := by
   cases c with
   | one => rfl
   | step hp hlo hv tail => omega
-
-private theorem odd_power_unit {p v : ℕ} (hp : p.Prime) (hlo : 7 ≤ p) (hv : 0 < v) :
-    p^(2^v-1) ≡ p [MOD 24] := by
-  have hh (q : ℕ) (hq : 2 ≤ q) (hq' : q < p) : p % q ≠ 0 := by
-    intro h
-    have := (Nat.dvd_prime_two_le hp hq).mp (Nat.dvd_of_mod_eq_zero h)
-    omega
-  have tab : ∀ s : Fin 24, s.val%2 ≠ 0 → s.val%3 ≠ 0 → s.val^2 % 24 = 1 := by decide +kernel
-  have a := tab ⟨p%24, Nat.mod_lt p (by decide)⟩
-  have h2 : (p%24)%2 ≠ 0 := by rw [Nat.mod_mod_of_dvd _ (by decide : 2 ∣ 24)]; exact hh 2 (by decide) (by omega)
-  have h3 : (p%24)%3 ≠ 0 := by rw [Nat.mod_mod_of_dvd _ (by decide : 3 ∣ 24)]; exact hh 3 (by decide) (by omega)
-  have hs : p^2 ≡ 1 [MOD 24] := by
-    change p^2 % 24 = 1
-    rw [Nat.pow_mod]
-    exact a h2 h3
-  obtain ⟨v,rfl⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.ne_of_gt hv)
-  have hpos : 0 < 2^v := by positivity
-  have e : 2^(v+1)-1 = 2*(2^v-1)+1 := by rw [pow_succ]; omega
-  rw [e, pow_succ, pow_mul]
-  simpa using (hs.pow (2^v-1)).mul (Nat.ModEq.refl p)
-
-/-- With an odd-prime terminal power, the target residue determines its prime residue. -/
-theorem terminal_residue {base p v : ℕ} (hp : p.Prime) (hlo : 7 ≤ p) (hv : 0 < v)
-    (hm : (base*p^(2^v-1)) % 24 = 19) : p % 24 = (19*(base%24))%24 := by
-  have he := (Nat.ModEq.refl base).mul (odd_power_unit hp hlo hv)
-  have h : (base*p)%24 = 19 := Eq.trans (show (base*p)%24 = _ from he.symm) hm
-  have tab : ∀ a r : Fin 24, (a.val*r.val)%24 = 19 → r.val = (19*a.val)%24 := by decide +kernel
-  apply tab ⟨base%24,Nat.mod_lt _ (by decide)⟩ ⟨p%24,Nat.mod_lt _ (by decide)⟩
-  simpa only [← Nat.mul_mod] using h
 
 /-- Walk an arithmetic progression, stopping as soon as its power exceeds the cap. -/
 def scan (visit : ℕ → Bool) (cap exp step : ℕ) : ℕ → ℕ → Bool
@@ -255,112 +174,6 @@ theorem scan_mem (visit : ℕ → Bool) (cap exp step fuel start j : ℕ)
       have eq : start+(j+1)*step = (start+step)+j*step := by ring
       rw [eq] at hu ⊢
       exact ih _ j hh.2 (by omega) hu
-
-/-- Check one possible contribution v to the binary logarithm of the divisor count. -/
-def inspect (bound : ℕ) (primeOK reject : ℕ → Bool) (recur : ℕ → ℕ → ℕ → Bool)
-    (k lo base v : ℕ) : Bool :=
-  let ex := 2^v-1
-  let remaining := k-v
-  let cap := bound/base
-  if remaining = 0 then
-    let strt := (lo/24)*24 + (19*(base%24))%24
-    scan (fun p => decide (p < lo) || !primeOK p || reject (base*p^ex)) cap ex 24 (bound+1) strt
-  else
-    scan (fun p => !primeOK p || recur remaining (p+1) (base*p^ex))
-      cap (ex+remaining) 1 (bound+1) lo
-
-/-- The initial depth is k. Each recursive factor consumes at least one unit. -/
-def verify (bound : ℕ) (primeOK reject : ℕ → Bool) : ℕ → ℕ → ℕ → ℕ → Bool
-  | 0, _, _, base => reject base
-  | depth+1, k, lo, base =>
-    if k = 0 then reject base
-    else (List.range k).all fun j => inspect bound primeOK reject
-      (verify bound primeOK reject depth) k lo base (j+1)
-
-theorem verify_sound (bound : ℕ) (primeOK reject : ℕ → Bool)
-    (prime_ok : ∀ p : ℕ, p.Prime → primeOK p = true) (depth k lo base n : ℕ)
-    (hd : k ≤ depth) (hlo : 7 ≤ lo) (hb : 0 < base) (c : Chain lo k n)
-    (hbound : base*n ≤ bound) (hmod : (base*n)%24 = 19)
-    (checked : verify bound primeOK reject depth k lo base = true) : reject (base*n) = true := by
-  induction depth generalizing k lo base n with
-  | zero =>
-    have hk : k = 0 := by omega
-    subst k
-    simpa [c.zero,verify] using checked
-  | succ depth ih =>
-    cases c with
-    | one => simpa [verify] using checked
-    | @step lo p k v u hp hlp hv tail =>
-      have ht : v+k ≠ 0 := by omega
-      simp only [verify,if_neg ht,List.all_eq_true,List.mem_range] at checked
-      have jlt : v-1 < v+k := by omega
-      have hi := checked (v-1) jlt
-      rw [show v-1+1 = v by omega] at hi
-      let e := 2^v-1
-      have he : 0 < e := by
-        change 0 < 2^v-1
-        have := Nat.lt_two_pow_self (n:=v)
-        omega
-      have hlower : p^k ≤ u :=
-        (Nat.pow_le_pow_left (by omega : p ≤ p+1) k).trans tail.pow_le
-      have hcap : p^(e+k) ≤ bound/base := by
-        apply (Nat.le_div_iff_mul_le hb).mpr
-        rw [pow_add, Nat.mul_comm _ base]
-        exact (Nat.mul_le_mul_left base (Nat.mul_le_mul_left _ hlower)).trans hbound
-      have pbound : p ≤ bound := (Nat.le_self_pow (by omega : e+k ≠ 0) p).trans
-        (hcap.trans (Nat.div_le_self _ _))
-      have hrem : v+k-v = k := by omega
-      by_cases hk : k=0
-      · subst k
-        have hu := tail.zero
-        subst u
-        simp only [Nat.mul_one] at hmod hbound ⊢
-        have hr := terminal_residue hp (hlo.trans hlp) hv hmod
-        let start := lo/24*24+(19*(base%24))%24
-        let j := p/24-lo/24
-        have hidx : start+j*24 = p := by
-          dsimp [start,j]
-          omega
-        have hj : j < bound+1 := by dsimp [j]; omega
-        simp only [inspect,hrem,ite_true] at hi
-        have hh := scan_mem _ _ _ _ _ start j hi hj
-          (by simpa only [hidx,Nat.add_zero] using hcap)
-        rw [hidx] at hh
-        simpa [not_lt.mpr hlp,prime_ok p hp,e] using hh
-      · simp only [inspect,hrem,if_neg hk] at hi
-        have hidx : lo+(p-lo)*1=p := by omega
-        have hh := scan_mem _ _ _ _ _ lo (p-lo) hi (by omega)
-          (by simpa only [hidx] using hcap)
-        rw [hidx] at hh
-        simp only [prime_ok p hp,Bool.not_true,Bool.false_or] at hh
-        have hnext :=  ih k (p+1) (base*p^e) u (by omega) (by omega) (Nat.mul_pos hb (pow_pos hp.pos _)) tail
-          (by simpa only [Nat.mul_assoc] using hbound) (by simpa only [Nat.mul_assoc] using hmod) hh
-        simpa only [Nat.mul_assoc] using hnext
-
-/-- Reduce the prime-start branch to one reflected enumeration and a rejection rule. -/
-theorem prime_start_bound (primeOK reject : ℕ → Bool)
-    (prime_ok : ∀ p : ℕ, p.Prime → primeOK p = true)
-    (checked : verify 213536830506 primeOK reject 7 7 7 1 = true)
-    (reject_sound : ∀ m : ℕ, m < 213536830501 → m.Prime → m % 24 = 13 → ((m+1)/2).Prime →
-      (m+6).Coprime 30 → (∀ i : ℕ, i < 7 →
-        (m+i).divisors.card = 2^i*m.divisors.card) → reject (m+6) = false)
-    (m : ℕ) (hp : m.Prime) (hres : m%24=13) (hh : ((m+1)/2).Prime)
-    (hc : (m+6).Coprime 30)
-    (hrun : ∀ i : ℕ, i < 7 → (m+i).divisors.card = 2^i*m.divisors.card) :
-    213536830501 ≤ m := by
-  by_contra! small
-  have ht : m.divisors.card = 2 := by simp [hp.divisors, ne_of_lt hp.one_lt]
-  have htq : (m+6).divisors.card = 2^7 := by
-    simpa [ht] using hrun 6 (by decide)
-  have rough (p : ℕ) (hprime : p.Prime) (hd : p ∣ m+6) : 7 ≤ p := by
-    by_contra! h
-    have hh30 : p ∣ 30 := by
-      interval_cases p <;> first | decide | norm_num at hprime
-    exact (Nat.Prime.not_coprime_iff_dvd.mpr ⟨p,hprime,hd,hh30⟩) hc
-  have rep := chain_of_tau 7 (m+6) 7 (by omega) htq rough
-  have yes := verify_sound 213536830506 primeOK reject prime_ok 7 7 7 1 (m+6)
-    (by decide) (by decide) (by decide) rep (by omega) (by omega) checked
-  simp [reject_sound m small hp hres hh hc hrun] at yes
 
 end A340230.PrimePower
 end
@@ -398,105 +211,6 @@ private theorem count_pos {lo t n : ℕ} (c : DivisorChain lo t n) : 0 < t := by
   | one => decide
   | step hp hlo he tail ih => exact Nat.mul_pos (by omega) ih
 
-private theorem one_tail {lo t n : ℕ} (c : DivisorChain lo t n) (ht : t=1) : n=1 := by
-  cases c with
-  | one => rfl
-  | @step lo p e t u hp hl he tail =>
-    have h := Nat.mul_le_mul_left (e+1) (count_pos tail)
-    have : e+1 ≤ (e+1)*t := by simpa using h
-    omega
-
-/-- The caller can supply an over-approximation of divisor choices and terminal
-prime residue classes. Their completeness is a hypothesis of the soundness theorem. -/
-def inspect (bound modulus : ℕ) (primes reject : ℕ → Bool)
-    (residues : ℕ → ℕ → List ℕ) (recur : ℕ → ℕ → ℕ → Bool)
-    (t lo base d : ℕ) : Bool :=
-  let e := d-1
-  let rest := t/d
-  if rest=1 then
-    (residues base e).all fun r =>
-      scan (fun p => decide (p<lo) || !primes p || reject (base*p^e))
-        (bound/base) e modulus (bound+1) (lo/modulus*modulus+r)
-  else
-    scan (fun p => !primes p || recur rest (p+1) (base*p^e))
-      (bound/base) (e+needed rest) 1 (bound+1) lo
-
-def verify (bound modulus : ℕ) (primes reject : ℕ → Bool) (choices : ℕ → List ℕ)
-    (residues : ℕ → ℕ → List ℕ) : ℕ → ℕ → ℕ → ℕ → Bool
-  | 0, t, _, base => decide (t=1) && reject base
-  | depth+1, t, lo, base =>
-    if t=1 then reject base else (choices t).all fun d =>
-      inspect bound modulus primes reject residues
-        (verify bound modulus primes reject choices residues depth) t lo base d
-
-theorem verify_sound (bound modulus minPrime : ℕ) (primes reject : ℕ → Bool)
-    (choices : ℕ → List ℕ) (residues : ℕ → ℕ → List ℕ) (allowed : ℕ → Prop)
-    (choice_ok : ∀ d u : ℕ, 2≤d → 0<u → d ∈ choices (d*u))
-    (residue_ok : ∀ base p e : ℕ, minPrime≤p → p.Prime → 0<e →
-      allowed (base*p^e) → p%modulus ∈ residues base e)
-    (depth lo t n base : ℕ) (hb : 0<base) (hlo : minPrime≤lo)
-    (prime_ok : ∀ p : ℕ, p.Prime → p ∣ n → primes p=true)
-    (c : DivisorChain lo t n) (hbound : base*n≤bound) (hallow : allowed (base*n))
-    (checked : verify bound modulus primes reject choices residues depth t lo base=true) :
-    reject (base*n)=true := by
-  induction depth generalizing lo t n base with
-  | zero =>
-    simp only [verify,Bool.and_eq_true,decide_eq_true_eq] at checked
-    simpa [one_tail c checked.1] using checked.2
-  | succ depth ih =>
-    cases c with
-    | one => simpa [verify] using checked
-    | @step lo p e t u hp hlp he tail =>
-      have pd : p ∣ p^e*u := dvd_mul_of_dvd_left (dvd_pow_self p he.ne') _
-      have pok := prime_ok p hp pd
-      have qok (q : ℕ) (hq : q.Prime) (hd : q ∣ u) : primes q=true :=
-        prime_ok q hq (dvd_mul_of_dvd_right hd _)
-      have hpos := count_pos tail
-      have hne : (e+1)*t ≠ 1 := by
-        have h := Nat.mul_le_mul_left (e+1) hpos
-        simp only [Nat.mul_one] at h
-        omega
-      simp only [verify,if_neg hne,List.all_eq_true] at checked
-      have choice := checked (e+1) (choice_ok (e+1) t (by omega) hpos)
-      have rest : ((e+1)*t)/(e+1)=t := Nat.mul_div_cancel_left _ (by omega)
-      have pover : p^(needed t) ≤ u := (Nat.pow_le_pow_left (by omega : p≤p+1) _).trans
-        (tail.rough_power (by omega) (needed_bound t))
-      have cap : p^(e+needed t) ≤ bound/base := by
-        apply (Nat.le_div_iff_mul_le hb).mpr
-        rw [pow_add,Nat.mul_comm _ base]
-        exact (Nat.mul_le_mul_left base (Nat.mul_le_mul_left _ pover)).trans hbound
-      have pb : p ≤ bound := (Nat.le_self_pow (by omega : e+needed t ≠ 0) p).trans
-        (cap.trans (Nat.div_le_self _ _))
-      by_cases ht : t=1
-      · have hu := one_tail tail ht
-        subst u
-        simp only [Nat.mul_one] at hallow hbound ⊢
-        simp only [inspect,rest,Nat.add_sub_cancel] at choice
-        rw [if_pos ht, List.all_eq_true] at choice
-        have hrow := choice (p%modulus) (residue_ok base p e (hlo.trans hlp) hp he hallow)
-        let j := p/modulus-lo/modulus
-        let s := lo/modulus*modulus+p%modulus
-        have hd : lo/modulus ≤ p/modulus := Nat.div_le_div_right hlp
-        have hsum : lo/modulus + j = p/modulus := by dsimp [j]; omega
-        have idx : s+j*modulus=p := by
-          calc
-            _ = p%modulus+(lo/modulus+j)*modulus := by dsimp [s]; ring
-            _ = p := by rw [hsum,Nat.mul_comm (p/modulus),Nat.mod_add_div]
-        have jbound : j < bound+1 := Nat.lt_succ_of_le
-          (((Nat.sub_le (p/modulus) (lo/modulus)).trans (Nat.div_le_self p modulus)).trans pb)
-        have hpbound : p^e ≤ bound/base := (Nat.le_div_iff_mul_le hb).mpr (by simpa [Nat.mul_comm] using hbound)
-        have hh := scan_mem _ _ _ _ _ s j hrow jbound (by rwa [idx])
-        rw [idx] at hh
-        simpa [not_lt.mpr hlp,pok] using hh
-      · simp only [inspect,rest,if_neg ht,Nat.add_sub_cancel] at choice
-        have idx : lo+(p-lo)*1=p := by omega
-        have hh := scan_mem _ _ _ _ _ lo (p-lo) choice (by omega) (by rwa [idx])
-        rw [idx] at hh
-        simp only [pok,Bool.not_true,Bool.false_or] at hh
-        have next := ih (p+1) t u (base*p^e) (Nat.mul_pos hb (pow_pos hp.pos _)) (by omega)
-          qok tail (by simpa [Nat.mul_assoc] using hbound) (by simpa [Nat.mul_assoc] using hallow) hh
-        simpa [Nat.mul_assoc] using next
-
 end A340230.ExactEnumeration
 end
 
@@ -524,20 +238,6 @@ def Covers (b mask : ℕ) : Prop :=
 instance (b mask : ℕ) : Decidable (Covers b mask) := inferInstanceAs
   (Decidable (∀ p : Fin b, p.val.Prime → p.val ∣ mask))
 
-theorem rough_tau {q b mask h : ℕ} (hq : q ≠ 0) (hb : 0 < b) (hc : Covers b mask)
-    (hg : q.Coprime mask) (hu : q < b ^ (h + 1)) : q.divisors.card ≤ 2 ^ h := by
-  have hmin (p : ℕ) (hp : p ∈ q.primeFactorsList) : b ≤ p := by
-    by_contra! hh
-    have hd := hc ⟨p, hh⟩ (Nat.prime_of_mem_primeFactorsList hp)
-    exact (Nat.Prime.not_coprime_iff_dvd.mpr
-      ⟨p, Nat.prime_of_mem_primeFactorsList hp, Nat.dvd_of_mem_primeFactorsList hp, hd⟩) hg
-  have hprod := q.primeFactorsList.pow_card_le_prod b hmin
-  rw [Nat.prod_primeFactorsList hq] at hprod
-  have hlength : q.primeFactorsList.length ≤ h := by
-    by_contra! hh
-    exact (not_lt_of_ge ((Nat.pow_le_pow_right hb hh).trans hprod)) hu
-  exact (tau_le_two_pow_length hq).trans (Nat.pow_le_pow_right (by decide) hlength)
-
 /-- Counts divisors from the list of prime factors. Used only for small smooth parts. -/
 def smallTau (d : ℕ) : ℕ :=
   ∏ p ∈ d.primeFactorsList.toFinset, (d.primeFactorsList.count p + 1)
@@ -555,54 +255,6 @@ structure Rule where
   offset_lt : offset < 7
   excludes : ∀ q : ℕ, q ≠ 0 → q.Coprime mask → q < cap →
     (smooth * q).divisors.card < 3 * 2 ^ offset
-
-def mkRule (i d b mask h td : ℕ)
-    (hi : i < 7) (hd : d ≠ 0) (hb : 0 < b) (hc : Covers b mask)
-    (ht : smallTau d = td) (hu : td * 2 ^ h < 3 * 2 ^ i) : Rule where
-  offset := i
-  smooth := d
-  cap := b ^ (h + 1)
-  mask := d * mask
-  offset_lt := hi
-  excludes := by
-    intro q hq hg hcap
-    obtain ⟨hqd, hqm⟩ := Nat.coprime_mul_iff_right.mp hg
-    rw [hqd.symm.card_divisors_mul, ← smallTau_eq hd, ht]
-    exact (Nat.mul_le_mul_left td (rough_tau hq hb hc hqm hcap)).trans_lt hu
-
-theorem square_three_divisors {r : ℕ} (hr : 2 ≤ r) : 3 ≤ (r*r).divisors.card := by
-  have h1 : 1 < r := by omega
-  have hr2 : r < r*r := by nlinarith
-  have hn : r*r ≠ 0 := by positivity
-  have hs : ({1,r,r*r} : Finset ℕ) ⊆ (r*r).divisors := by
-    intro d hd
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hd
-    rcases hd with h | h | h <;> subst d <;> simp [Nat.mem_divisors, hn]
-  have hz := Finset.card_le_card hs
-  simpa [ne_of_lt h1, ne_of_lt hr2, ne_of_lt (h1.trans hr2)] using hz
-
-def Rule.accepts (w : Rule) (r : ℕ) : Bool :=
-  let n := r*r + w.offset
-  let q := n / w.smooth
-  w.smooth * q == n && q < w.cap && q.gcd w.mask == 1
-
-theorem Rule.sound (w : Rule) {r : ℕ} (hr : 2 ≤ r) (hw : w.accepts r = true) :
-    ¬Run (r*r) := by
-  let q := (r*r + w.offset) / w.smooth
-  change (w.smooth*q == r*r+w.offset && q < w.cap && q.gcd w.mask == 1) = true at hw
-  simp only [Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at hw
-  obtain ⟨⟨heq,hcap⟩,hg⟩ := hw
-  have hq : q ≠ 0 := by
-    intro h
-    rw [h, Nat.mul_zero] at heq
-    have : 0 < r*r := by positivity
-    omega
-  have ht := w.excludes q hq hg hcap
-  rw [heq] at ht
-  intro hrun
-  rw [hrun w.offset w.offset_lt] at ht
-  have hs := Nat.mul_le_mul_left (2 ^ w.offset) (square_three_divisors hr)
-  omega
 
 /-- The interval is half-open so adjacent checked blocks compose directly. -/
 def NoSquares (start stop : ℕ) : Prop :=
@@ -630,48 +282,6 @@ structure Family where
   smooth_ne : smooth ≠ 0
   count_eq : smallTau smooth = count
   limit : count * 2 ^ height < 3 * 2 ^ offset
-
-def Family.rule (f : Family) (c : Cutoff) : Rule :=
-  mkRule f.offset f.smooth c.base c.mask f.height f.count
-    f.offset_lt f.smooth_ne c.pos c.cover f.count_eq f.limit
-
-/-- Read a unary index from the low bits. The fuel bounds work even on invalid data. -/
-def popChoice : ℕ → ℕ → ℕ × ℕ
-  | 0, bits => (0, bits)
-  | fuel+1, bits =>
-    if bits % 2 = 0 then (0, bits / 2)
-    else
-      match popChoice fuel (bits/2) with
-      | (n, rest) => (n+1, rest)
-
-def pickRule (families : ℕ → ℕ → Family) (cut : ℕ → ℕ → Cutoff)
-    (r bits : ℕ) : Rule × ℕ :=
-  match popChoice 64 bits with
-  | (n, rest) =>
-    let f := families (r % 210) n
-    let q := (r*r + f.offset) / f.smooth
-    (f.rule (cut f.height q), rest)
-
-def checkEncoded (choose : ℕ → ℕ → Rule × ℕ) : ℕ → ℕ → ℕ → Bool
-  | 0, _, _ => true
-  | len+1, r, bits =>
-    match choose r bits with
-    | (w, rest) => w.accepts r && checkEncoded choose len (r+1) rest
-
-theorem checkEncoded_sound (choose : ℕ → ℕ → Rule × ℕ) (len start bits : ℕ)
-    (hstart : 2 ≤ start) (hc : checkEncoded choose len start bits = true) :
-    NoSquares start (start + len) := by
-  induction len generalizing start bits with
-  | zero => intro r h₁ h₂; omega
-  | succ len ih =>
-    obtain ⟨w,z,hchoose⟩ : ∃ w z, choose start bits = (w,z) := ⟨_,_,rfl⟩
-    simp only [checkEncoded, hchoose, Bool.and_eq_true] at hc
-    obtain ⟨hw,hrest⟩ := hc
-    intro r hlo hhi
-    by_cases heq : r = start
-    · subst r
-      exact w.sound hstart hw
-    · exact ih (start+1) z (by omega) hrest r (by omega) (by omega)
 
 end A340230
 end
@@ -824,8 +434,6 @@ end
 
 section
 
-
-
 namespace A340230.SmallSquarefreeMasks
 
 /-- Inclusive cutoffs for the six squarefree masks. -/
@@ -854,7 +462,6 @@ end A340230.SmallSquarefreeMasks
 marks all proper multiples of each eligible divisor. The word is proved correct for
 the entire search interval. Numerical checks multiply disjoint slices of this word
 in a balanced tree and identify each of the six constants with its primorial. -/
-
 
 namespace A340230.SmallSquarefreeMasks.PeriodicBits
 
@@ -1101,9 +708,7 @@ theorem primorial_piece (bits depth start len : ℕ)
 
 end A340230.SmallSquarefreeMasks
 
-
 namespace A340230.SmallSquarefreeMasks
-
 
 private def window (a len : ℕ) := piece (flags 255) 9 a len
 
@@ -1111,29 +716,28 @@ private theorem window_correct (a len : ℕ) (hr : a + len ≤ 65521) :
     primorial (a + len) = primorial a * window a len :=
   primorial_piece _ _ _ _ (fun _ hn => flags_prime hn) hr
 
-private theorem advance (a len x y : ℕ) (hr : a + len ≤ 65521)
-    (prior : primorial a = x) (step : x * window a len = y) :
+private theorem advance (a len x y : ℕ)
+    (prior : primorial a = x) (hr : a + len ≤ 65521 := by decide) (step : x * window a len = y := by decide +kernel) :
     primorial (a + len) = y := by
   rw [window_correct a len hr, prior, step]
 
 private theorem tier0 : primorial 53 = value 0 :=
-  advance 0 53 1 (value 0) (by decide) primorial_zero (by decide +kernel)
+  advance 0 53 1 (value 0) primorial_zero
 
 private theorem tier1 : primorial 251 = value 1 :=
-  advance 53 198 (value 0) (value 1) (by decide) tier0 (by decide +kernel)
+  advance 53 198 (value 0) (value 1) tier0
 
 private theorem tier2 : primorial 997 = value 2 :=
-  advance 251 746 (value 1) (value 2) (by decide) tier1 (by decide +kernel)
+  advance 251 746 (value 1) (value 2) tier1
 
 private theorem tier3 : primorial 4093 = value 3 :=
-  advance 997 3096 (value 2) (value 3) (by decide) tier2 (by decide +kernel)
+  advance 997 3096 (value 2) (value 3) tier2
 
 private theorem tier4 : primorial 16381 = value 4 :=
-  advance 4093 12288 (value 3) (value 4) (by decide) tier3 (by decide +kernel)
+  advance 4093 12288 (value 3) (value 4) tier3
 
 private theorem tier5 : primorial 65521 = value 5 :=
-  advance 16381 49140 (value 4) (value 5) (by decide) tier4 (by decide +kernel)
-
+  advance 16381 49140 (value 4) (value 5) tier4
 
 theorem value_eq_primorial (i : Fin 6) : value i = primorial (cut i) := by
   fin_cases i
@@ -1220,8 +824,6 @@ private def valid (w : ℕ × ℕ × ℕ × ℕ) : Bool :=
   decide (j<7 ∧ d≠0 ∧ d*u=n ∧ d.gcd u=1 ∧
     ((u=1 ∧ t≠target) ∨ (1<u ∧ (target%t≠0 ∨ target<2*t))))
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checked : witnesses.all valid = true := by decide +kernel
 
 private theorem two_le_tau {u : ℕ} (h : 1<u) : 2 ≤ u.divisors.card := by
@@ -1338,13 +940,6 @@ def paired (l K : ℕ) : Bool := runOffsets l K [5,4,3,2,1] ||
   ((term l K || SquarefulExceptions.knownBad l K) &&
     (term (l+7) (128*K) || SquarefulExceptions.knownBad (l+1) (2*K)))
 
-theorem alone_false {m K : ℕ} (hm : 0 < m) (h : ∀ i<7, (m+i).divisors.card=2^i*K) (skip : ℕ) : alone m K skip=false := by
-  have hi (i : ℕ) (hh : i∈[6,5,4,3,2,1,0].filter (·!=skip)) : i<7 := by
-    have h1 := (List.mem_filter.mp hh).1
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at h1
-    omega
-  simp [alone,offsets_false hm h _ hi,except_false h]
-
 theorem paired_left_false {l K : ℕ} (hl : 0<l) (h : ∀ i<7, (l+i).divisors.card=2^i*K) : paired l K=false := by
   have hi (i : ℕ) (hh : i∈[5,4,3,2,1]) : i<7 := by simp only [List.mem_cons,List.not_mem_nil,or_false] at hh; omega
   have start : l.divisors.card=K := by simpa using h 0 (by decide)
@@ -1376,10 +971,6 @@ inductive Family where
 
 def bound (f : Family) : ℕ := if f=.half then 106768415253 else 213536830506
 
-def divisorCount (f : Family) (K : ℕ) : ℕ := match f with
-  | .left | .paired => 64*K
-  | .right | .half => 32*K
-
 def lower (f : Family) : ℕ := if f=.half then 5 else 3
 
 def allowed (f : Family) (q : ℕ) : Bool := if f=.half then q%4 == 1 else true
@@ -1390,59 +981,6 @@ end
 section
 
 namespace A340230.PrimePower
-
-theorem scan_mono (f g : ℕ → Bool) (hfg : ∀ p, f p=true → g p=true)
-    (cap exp step fuel start : ℕ) (h : scan f cap exp step fuel start=true) :
-    scan g cap exp step fuel start=true := by
-  induction fuel generalizing start with
-  | zero => rfl
-  | succ fuel ih =>
-    by_cases hs : start^exp ≤ cap
-    · simp only [scan,if_pos hs,Bool.and_eq_true] at h ⊢
-      exact ⟨hfg start h.1,ih _ h.2⟩
-    · simp [scan,hs]
-
-private theorem inspect_mono (bound : ℕ) (primeOK reject : ℕ → Bool)
-    (f g : ℕ → ℕ → ℕ → Bool) (hfg : ∀ k l b, f k l b=true → g k l b=true)
-    (k lo base v : ℕ) (h : inspect bound primeOK reject f k lo base v = true) :
-    inspect bound primeOK reject g k lo base v = true := by
-  by_cases hz : k-v=0
-  · simpa only [inspect,if_pos hz] using h
-  · simp only [inspect,if_neg hz] at h ⊢
-    apply scan_mono _ _ _ _ _ _ _ _ h
-    intro p hp
-    simp only [Bool.or_eq_true] at hp ⊢
-    exact hp.imp_right (hfg _ _ _)
-
-def checkedTree (bound : ℕ) (primeOK reject : ℕ → Bool) (known : ℕ → ℕ → ℕ → ℕ → Bool) :
-    ℕ → ℕ → ℕ → ℕ → Bool
-  | 0, k, lo, base => known 0 k lo base || reject base
-  | depth+1, k, lo, base =>
-    known (depth+1) k lo base ||
-      (if k=0 then reject base else (List.range k).all fun j =>
-        inspect bound primeOK reject (checkedTree bound primeOK reject known depth) k lo base (j+1))
-
-theorem checkedTree_sound (bound : ℕ) (primeOK reject : ℕ → Bool) (known : ℕ → ℕ → ℕ → ℕ → Bool)
-    (hk : ∀ d k l b, known d k l b=true → verify bound primeOK reject d k l b=true)
-    (depth k lo base : ℕ) (h : checkedTree bound primeOK reject known depth k lo base=true) :
-    verify bound primeOK reject depth k lo base=true := by
-  induction depth generalizing k lo base with
-  | zero =>
-    simp only [checkedTree,Bool.or_eq_true] at h
-    exact h.elim (hk _ _ _ _) id
-  | succ depth ih =>
-    simp only [checkedTree,Bool.or_eq_true] at h
-    rcases h with h | h
-    · exact hk _ _ _ _ h
-    by_cases hz : k=0
-    · simpa only [verify,if_pos hz] using (show reject base=true by simpa [hz] using h)
-    · simp only [verify,if_neg hz,List.all_eq_true] at h ⊢
-      intro j hj
-      exact inspect_mono _ _ _ _ _ ih _ _ _ _ (h j hj)
-
-/-- One packed row represents a depth, remaining weight, prime lower bound and product. -/
-def rowCheck (bound : ℕ) (primeOK reject : ℕ → Bool) (row : ℕ) : Bool :=
-  verify bound primeOK reject (row%8) (row/8%8) (row/64%32768) (row/2097152)
 
 def RowSpan (ok : ℕ → Bool) (start stop : ℕ) : Prop :=
   ∀ i, start ≤ i → i < stop → ok i=true
@@ -1473,84 +1011,12 @@ theorem rowBlock_sound (ok : ℕ → Bool) (len start : ℕ) (hh : rowBlock ok l
     · simpa [hi] using hh.1
     · exact ih _ hh.2 i (by omega) (by omega)
 
-def recognizedBy (rowAt indexOf : ℕ → ℕ) (size depth k lo base : ℕ) : Bool :=
-  let i := indexOf base
-  let row := rowAt i
-  decide (i<size) && row%8 == depth && row/8%8 == k &&
-    row/64%32768 == lo && row/2097152 == base
-
-theorem recognizedBy_sound (bound : ℕ) (primeOK reject : ℕ → Bool) (rowAt indexOf : ℕ → ℕ)
-    (size : ℕ) (hRows : RowSpan (fun i => rowCheck bound primeOK reject (rowAt i)) 0 size)
-    (d k l b : ℕ) (hit : recognizedBy rowAt indexOf size d k l b=true) :
-    verify bound primeOK reject d k l b=true := by
-  simp only [recognizedBy,Bool.and_eq_true,decide_eq_true_eq,beq_iff_eq] at hit
-  obtain ⟨⟨⟨⟨hi,hd⟩,hk⟩,hl⟩,hb⟩ := hit
-  have h := hRows (indexOf b) (by omega) hi
-  simpa only [rowCheck,hd,hk,hl,hb] using h
-
 end A340230.PrimePower
 end
 
 section
 
 namespace A340230.PrimeFilter
-
-/-- Modular binary exponentiation. The fuel counts exponent bits. -/
-def powLoop (modulus : ℕ) : ℕ → ℕ → ℕ → ℕ → ℕ
-  | 0, acc, _, _ => acc % modulus
-  | fuel+1, acc, a, e =>
-    if e=0 then acc % modulus else
-      powLoop modulus fuel (if e%2=1 then (acc*a)%modulus else acc)
-        ((a*a)%modulus) (e/2)
-
-theorem powLoop_eq (n fuel acc a e : ℕ) (limit : e < 2^fuel) :
-    powLoop n fuel acc a e = (acc*a^e)%n := by
-  induction fuel generalizing acc a e with
-  | zero =>
-    have he : e = 0 := by simpa using limit
-    simp [powLoop,he]
-  | succ fuel ih =>
-    by_cases hz : e=0
-    · simp [powLoop,hz]
-    rw [powLoop,if_neg hz]
-    have hl : e/2 < 2^fuel := by rw [pow_succ] at limit; omega
-    rw [ih _ _ _ hl]
-    have hsq : ((a*a)%n)^(e/2) ≡ (a*a)^(e/2) [MOD n] := (Nat.mod_modEq _ _).pow _
-    by_cases he : e%2=1
-    · rw [if_pos he]
-      have hmod := (Nat.mod_modEq (acc*a) n).mul hsq
-      have eq : (acc*a)*(a*a)^(e/2) = acc*a^e := by
-        calc
-          _ = acc*(a^(2*(e/2))*a) := by rw [pow_mul,pow_two]; ring
-          _ = _ := by rw [←pow_succ, show 2*(e/2)+1=e by omega]
-      rw [eq] at hmod
-      exact hmod
-    · rw [if_neg he]
-      have hmod := (Nat.ModEq.refl acc).mul hsq
-      have eq : acc*(a*a)^(e/2) = acc*a^e := by
-        rw [←pow_two, ←pow_mul, show 2*(e/2)=e by omega]
-      rw [eq] at hmod
-      exact hmod
-
-/-- A one-sided Fermat test. Its rejection proves compositeness. -/
-def fermatTwo (n : ℕ) : Bool := powLoop n 38 1 2 (n-1) == 1
-
-theorem fermatTwo_prime {p : ℕ} (hp : p.Prime) (h₂ : 2 < p) (hhi : p ≤ 2^38) :
-    fermatTwo p = true := by
-  have hf : ¬p ∣ 2 := fun h => (not_le_of_gt h₂) (Nat.le_of_dvd (by decide) h)
-  have h := Nat.ModEq.pow_totient (hp.coprime_iff_not_dvd.mpr hf).symm
-  rw [Nat.totient_prime hp] at h
-  change (2^(p-1))%p = 1%p at h
-  rw [Nat.mod_eq_of_lt hp.one_lt] at h
-  simp [fermatTwo, powLoop_eq p 38 1 2 (p-1) (by omega),h]
-
-
-/-- Product of the primes through 997. The sole mathematical fact used about
-the stored integer is its verified divisibility into 997 factorial. -/
-def smallMask : ℕ := 0xbe0f0c31d0243c3e18b15e7eb8fd4a97f3ae4a5a61753efe596658ed204dbc89152cce4f6d45ff31e75e47af0d9ee0769cc2359ed51b3d07670fa3841bfb1ab25c81a32286bc76a00d1099cda6579441ac501c02fc26f0af5f8cc3be08a0bf94463ca1907448cce8674a9e295c0ae0e69e87c82733ac3152cbb92ef1bcbd031323b19855bf71377f659746fb77fab5061f6f26bf8cac3eb81bfac313af73f48414820594f2bbfa1772ed42696
-
-set_option maxRecDepth 4096 in
-private theorem smallMask_dvd : smallMask ∣ (997 : ℕ).factorial := by decide +kernel
 
 /-- The trial mask covers the small divisors needed for the factor enumeration.
 For a large input, the test may pass composites. This is safe for enumeration. -/
@@ -1570,34 +1036,10 @@ theorem possiblePrime_prime (p : ℕ) (hp : p.Prime) : possiblePrime p = true :=
   · have hno : ¬p ∣ trialMask := fun d => h (hp.dvd_factorial.mp (d.trans trialMask_dvd))
     simp [possiblePrime,h,hp.coprime_iff_not_dvd.mpr hno]
 
-def viable (m : ℕ) : Bool :=
-  let half := (m+1)/2
-  (m%48 == 37 || m%768 == 637) &&
-  (m%9 == 1 || m%9 == 4 || m%81 == 25 || m%81 == 52) &&
-  (decide (m ≤ 1994) || (m*half).gcd smallMask == 1) &&
-  fermatTwo m && fermatTwo half
-
-theorem viable_of {m : ℕ} (hm : m.Prime) (hh : ((m+1)/2).Prime) (hu : m ≤ 2^38)
-    (h₂ : m%48=37 ∨ m%768=637)
-    (h₃ : m%9=1 ∨ m%9=4 ∨ m%81=25 ∨ m%81=52) : viable m = true := by
-  have bound : (m+1)/2 ≤ 2^38 := by omega
-  have hc : m ≤ 1994 ∨ (m*((m+1)/2)).gcd smallMask=1 := by
-    by_cases h : m ≤ 1994
-    · exact Or.inl h
-    · have cop (p : ℕ) (hp : p.Prime) (big : 997<p) : p.Coprime smallMask :=
-        hp.coprime_iff_not_dvd.mpr fun d =>
-          (not_le_of_gt big) (hp.dvd_factorial.mp (d.trans smallMask_dvd))
-      exact Or.inr (Nat.coprime_mul_iff_left.mpr
-        ⟨cop m hm (by omega), cop _ hh (by omega)⟩)
-  simp only [viable,Bool.and_eq_true,Bool.or_eq_true,beq_iff_eq,decide_eq_true_eq]
-  exact ⟨⟨⟨⟨h₂,by tauto⟩,hc⟩,fermatTwo_prime hm (by omega) hu⟩,
-    fermatTwo_prime hh (by omega) bound⟩
-
 end A340230.PrimeFilter
 end
 
 section
-
 
 namespace A340230.PrimeGaps
 
@@ -1663,627 +1105,471 @@ def gap (n : ℕ) : ℕ := if n<19968 then (word (n/32) >>> (6*(n%32)))%64 else 
 
 private def linked (n : ℕ) : Bool := gap n == 0 || (!PrimeFilter.possiblePrime n && gap n == gap (n+1)+1)
 
-set_option maxRecDepth 4096 in
 private def cert0 : RowCertificate linked 0 128 :=
   ⟨rowBlock_sound linked 128 0 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert128 : RowCertificate linked 128 256 :=
   ⟨rowBlock_sound linked 128 128 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert256 : RowCertificate linked 256 384 :=
   ⟨rowBlock_sound linked 128 256 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert384 : RowCertificate linked 384 512 :=
   ⟨rowBlock_sound linked 128 384 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert512 : RowCertificate linked 512 640 :=
   ⟨rowBlock_sound linked 128 512 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert640 : RowCertificate linked 640 768 :=
   ⟨rowBlock_sound linked 128 640 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert768 : RowCertificate linked 768 896 :=
   ⟨rowBlock_sound linked 128 768 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert896 : RowCertificate linked 896 1024 :=
   ⟨rowBlock_sound linked 128 896 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert1024 : RowCertificate linked 1024 1152 :=
   ⟨rowBlock_sound linked 128 1024 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert1152 : RowCertificate linked 1152 1280 :=
   ⟨rowBlock_sound linked 128 1152 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert1280 : RowCertificate linked 1280 1408 :=
   ⟨rowBlock_sound linked 128 1280 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert1408 : RowCertificate linked 1408 1536 :=
   ⟨rowBlock_sound linked 128 1408 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert1536 : RowCertificate linked 1536 1664 :=
   ⟨rowBlock_sound linked 128 1536 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert1664 : RowCertificate linked 1664 1792 :=
   ⟨rowBlock_sound linked 128 1664 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert1792 : RowCertificate linked 1792 1920 :=
   ⟨rowBlock_sound linked 128 1792 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert1920 : RowCertificate linked 1920 2048 :=
   ⟨rowBlock_sound linked 128 1920 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert2048 : RowCertificate linked 2048 2176 :=
   ⟨rowBlock_sound linked 128 2048 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert2176 : RowCertificate linked 2176 2304 :=
   ⟨rowBlock_sound linked 128 2176 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert2304 : RowCertificate linked 2304 2432 :=
   ⟨rowBlock_sound linked 128 2304 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert2432 : RowCertificate linked 2432 2560 :=
   ⟨rowBlock_sound linked 128 2432 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert2560 : RowCertificate linked 2560 2688 :=
   ⟨rowBlock_sound linked 128 2560 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert2688 : RowCertificate linked 2688 2816 :=
   ⟨rowBlock_sound linked 128 2688 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert2816 : RowCertificate linked 2816 2944 :=
   ⟨rowBlock_sound linked 128 2816 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert2944 : RowCertificate linked 2944 3072 :=
   ⟨rowBlock_sound linked 128 2944 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert3072 : RowCertificate linked 3072 3200 :=
   ⟨rowBlock_sound linked 128 3072 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert3200 : RowCertificate linked 3200 3328 :=
   ⟨rowBlock_sound linked 128 3200 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert3328 : RowCertificate linked 3328 3456 :=
   ⟨rowBlock_sound linked 128 3328 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert3456 : RowCertificate linked 3456 3584 :=
   ⟨rowBlock_sound linked 128 3456 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert3584 : RowCertificate linked 3584 3712 :=
   ⟨rowBlock_sound linked 128 3584 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert3712 : RowCertificate linked 3712 3840 :=
   ⟨rowBlock_sound linked 128 3712 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert3840 : RowCertificate linked 3840 3968 :=
   ⟨rowBlock_sound linked 128 3840 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert3968 : RowCertificate linked 3968 4096 :=
   ⟨rowBlock_sound linked 128 3968 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert4096 : RowCertificate linked 4096 4224 :=
   ⟨rowBlock_sound linked 128 4096 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert4224 : RowCertificate linked 4224 4352 :=
   ⟨rowBlock_sound linked 128 4224 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert4352 : RowCertificate linked 4352 4480 :=
   ⟨rowBlock_sound linked 128 4352 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert4480 : RowCertificate linked 4480 4608 :=
   ⟨rowBlock_sound linked 128 4480 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert4608 : RowCertificate linked 4608 4736 :=
   ⟨rowBlock_sound linked 128 4608 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert4736 : RowCertificate linked 4736 4864 :=
   ⟨rowBlock_sound linked 128 4736 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert4864 : RowCertificate linked 4864 4992 :=
   ⟨rowBlock_sound linked 128 4864 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert4992 : RowCertificate linked 4992 5120 :=
   ⟨rowBlock_sound linked 128 4992 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert5120 : RowCertificate linked 5120 5248 :=
   ⟨rowBlock_sound linked 128 5120 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert5248 : RowCertificate linked 5248 5376 :=
   ⟨rowBlock_sound linked 128 5248 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert5376 : RowCertificate linked 5376 5504 :=
   ⟨rowBlock_sound linked 128 5376 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert5504 : RowCertificate linked 5504 5632 :=
   ⟨rowBlock_sound linked 128 5504 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert5632 : RowCertificate linked 5632 5760 :=
   ⟨rowBlock_sound linked 128 5632 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert5760 : RowCertificate linked 5760 5888 :=
   ⟨rowBlock_sound linked 128 5760 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert5888 : RowCertificate linked 5888 6016 :=
   ⟨rowBlock_sound linked 128 5888 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert6016 : RowCertificate linked 6016 6144 :=
   ⟨rowBlock_sound linked 128 6016 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert6144 : RowCertificate linked 6144 6272 :=
   ⟨rowBlock_sound linked 128 6144 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert6272 : RowCertificate linked 6272 6400 :=
   ⟨rowBlock_sound linked 128 6272 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert6400 : RowCertificate linked 6400 6528 :=
   ⟨rowBlock_sound linked 128 6400 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert6528 : RowCertificate linked 6528 6656 :=
   ⟨rowBlock_sound linked 128 6528 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert6656 : RowCertificate linked 6656 6784 :=
   ⟨rowBlock_sound linked 128 6656 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert6784 : RowCertificate linked 6784 6912 :=
   ⟨rowBlock_sound linked 128 6784 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert6912 : RowCertificate linked 6912 7040 :=
   ⟨rowBlock_sound linked 128 6912 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert7040 : RowCertificate linked 7040 7168 :=
   ⟨rowBlock_sound linked 128 7040 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert7168 : RowCertificate linked 7168 7296 :=
   ⟨rowBlock_sound linked 128 7168 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert7296 : RowCertificate linked 7296 7424 :=
   ⟨rowBlock_sound linked 128 7296 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert7424 : RowCertificate linked 7424 7552 :=
   ⟨rowBlock_sound linked 128 7424 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert7552 : RowCertificate linked 7552 7680 :=
   ⟨rowBlock_sound linked 128 7552 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert7680 : RowCertificate linked 7680 7808 :=
   ⟨rowBlock_sound linked 128 7680 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert7808 : RowCertificate linked 7808 7936 :=
   ⟨rowBlock_sound linked 128 7808 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert7936 : RowCertificate linked 7936 8064 :=
   ⟨rowBlock_sound linked 128 7936 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert8064 : RowCertificate linked 8064 8192 :=
   ⟨rowBlock_sound linked 128 8064 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert8192 : RowCertificate linked 8192 8320 :=
   ⟨rowBlock_sound linked 128 8192 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert8320 : RowCertificate linked 8320 8448 :=
   ⟨rowBlock_sound linked 128 8320 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert8448 : RowCertificate linked 8448 8576 :=
   ⟨rowBlock_sound linked 128 8448 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert8576 : RowCertificate linked 8576 8704 :=
   ⟨rowBlock_sound linked 128 8576 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert8704 : RowCertificate linked 8704 8832 :=
   ⟨rowBlock_sound linked 128 8704 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert8832 : RowCertificate linked 8832 8960 :=
   ⟨rowBlock_sound linked 128 8832 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert8960 : RowCertificate linked 8960 9088 :=
   ⟨rowBlock_sound linked 128 8960 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert9088 : RowCertificate linked 9088 9216 :=
   ⟨rowBlock_sound linked 128 9088 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert9216 : RowCertificate linked 9216 9344 :=
   ⟨rowBlock_sound linked 128 9216 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert9344 : RowCertificate linked 9344 9472 :=
   ⟨rowBlock_sound linked 128 9344 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert9472 : RowCertificate linked 9472 9600 :=
   ⟨rowBlock_sound linked 128 9472 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert9600 : RowCertificate linked 9600 9728 :=
   ⟨rowBlock_sound linked 128 9600 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert9728 : RowCertificate linked 9728 9856 :=
   ⟨rowBlock_sound linked 128 9728 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert9856 : RowCertificate linked 9856 9984 :=
   ⟨rowBlock_sound linked 128 9856 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert9984 : RowCertificate linked 9984 10112 :=
   ⟨rowBlock_sound linked 128 9984 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert10112 : RowCertificate linked 10112 10240 :=
   ⟨rowBlock_sound linked 128 10112 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert10240 : RowCertificate linked 10240 10368 :=
   ⟨rowBlock_sound linked 128 10240 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert10368 : RowCertificate linked 10368 10496 :=
   ⟨rowBlock_sound linked 128 10368 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert10496 : RowCertificate linked 10496 10624 :=
   ⟨rowBlock_sound linked 128 10496 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert10624 : RowCertificate linked 10624 10752 :=
   ⟨rowBlock_sound linked 128 10624 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert10752 : RowCertificate linked 10752 10880 :=
   ⟨rowBlock_sound linked 128 10752 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert10880 : RowCertificate linked 10880 11008 :=
   ⟨rowBlock_sound linked 128 10880 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert11008 : RowCertificate linked 11008 11136 :=
   ⟨rowBlock_sound linked 128 11008 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert11136 : RowCertificate linked 11136 11264 :=
   ⟨rowBlock_sound linked 128 11136 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert11264 : RowCertificate linked 11264 11392 :=
   ⟨rowBlock_sound linked 128 11264 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert11392 : RowCertificate linked 11392 11520 :=
   ⟨rowBlock_sound linked 128 11392 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert11520 : RowCertificate linked 11520 11648 :=
   ⟨rowBlock_sound linked 128 11520 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert11648 : RowCertificate linked 11648 11776 :=
   ⟨rowBlock_sound linked 128 11648 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert11776 : RowCertificate linked 11776 11904 :=
   ⟨rowBlock_sound linked 128 11776 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert11904 : RowCertificate linked 11904 12032 :=
   ⟨rowBlock_sound linked 128 11904 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert12032 : RowCertificate linked 12032 12160 :=
   ⟨rowBlock_sound linked 128 12032 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert12160 : RowCertificate linked 12160 12288 :=
   ⟨rowBlock_sound linked 128 12160 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert12288 : RowCertificate linked 12288 12416 :=
   ⟨rowBlock_sound linked 128 12288 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert12416 : RowCertificate linked 12416 12544 :=
   ⟨rowBlock_sound linked 128 12416 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert12544 : RowCertificate linked 12544 12672 :=
   ⟨rowBlock_sound linked 128 12544 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert12672 : RowCertificate linked 12672 12800 :=
   ⟨rowBlock_sound linked 128 12672 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert12800 : RowCertificate linked 12800 12928 :=
   ⟨rowBlock_sound linked 128 12800 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert12928 : RowCertificate linked 12928 13056 :=
   ⟨rowBlock_sound linked 128 12928 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert13056 : RowCertificate linked 13056 13184 :=
   ⟨rowBlock_sound linked 128 13056 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert13184 : RowCertificate linked 13184 13312 :=
   ⟨rowBlock_sound linked 128 13184 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert13312 : RowCertificate linked 13312 13440 :=
   ⟨rowBlock_sound linked 128 13312 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert13440 : RowCertificate linked 13440 13568 :=
   ⟨rowBlock_sound linked 128 13440 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert13568 : RowCertificate linked 13568 13696 :=
   ⟨rowBlock_sound linked 128 13568 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert13696 : RowCertificate linked 13696 13824 :=
   ⟨rowBlock_sound linked 128 13696 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert13824 : RowCertificate linked 13824 13952 :=
   ⟨rowBlock_sound linked 128 13824 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert13952 : RowCertificate linked 13952 14080 :=
   ⟨rowBlock_sound linked 128 13952 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert14080 : RowCertificate linked 14080 14208 :=
   ⟨rowBlock_sound linked 128 14080 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert14208 : RowCertificate linked 14208 14336 :=
   ⟨rowBlock_sound linked 128 14208 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert14336 : RowCertificate linked 14336 14464 :=
   ⟨rowBlock_sound linked 128 14336 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert14464 : RowCertificate linked 14464 14592 :=
   ⟨rowBlock_sound linked 128 14464 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert14592 : RowCertificate linked 14592 14720 :=
   ⟨rowBlock_sound linked 128 14592 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert14720 : RowCertificate linked 14720 14848 :=
   ⟨rowBlock_sound linked 128 14720 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert14848 : RowCertificate linked 14848 14976 :=
   ⟨rowBlock_sound linked 128 14848 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert14976 : RowCertificate linked 14976 15104 :=
   ⟨rowBlock_sound linked 128 14976 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert15104 : RowCertificate linked 15104 15232 :=
   ⟨rowBlock_sound linked 128 15104 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert15232 : RowCertificate linked 15232 15360 :=
   ⟨rowBlock_sound linked 128 15232 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert15360 : RowCertificate linked 15360 15488 :=
   ⟨rowBlock_sound linked 128 15360 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert15488 : RowCertificate linked 15488 15616 :=
   ⟨rowBlock_sound linked 128 15488 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert15616 : RowCertificate linked 15616 15744 :=
   ⟨rowBlock_sound linked 128 15616 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert15744 : RowCertificate linked 15744 15872 :=
   ⟨rowBlock_sound linked 128 15744 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert15872 : RowCertificate linked 15872 16000 :=
   ⟨rowBlock_sound linked 128 15872 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert16000 : RowCertificate linked 16000 16128 :=
   ⟨rowBlock_sound linked 128 16000 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert16128 : RowCertificate linked 16128 16256 :=
   ⟨rowBlock_sound linked 128 16128 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert16256 : RowCertificate linked 16256 16384 :=
   ⟨rowBlock_sound linked 128 16256 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert16384 : RowCertificate linked 16384 16512 :=
   ⟨rowBlock_sound linked 128 16384 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert16512 : RowCertificate linked 16512 16640 :=
   ⟨rowBlock_sound linked 128 16512 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert16640 : RowCertificate linked 16640 16768 :=
   ⟨rowBlock_sound linked 128 16640 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert16768 : RowCertificate linked 16768 16896 :=
   ⟨rowBlock_sound linked 128 16768 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert16896 : RowCertificate linked 16896 17024 :=
   ⟨rowBlock_sound linked 128 16896 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert17024 : RowCertificate linked 17024 17152 :=
   ⟨rowBlock_sound linked 128 17024 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert17152 : RowCertificate linked 17152 17280 :=
   ⟨rowBlock_sound linked 128 17152 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert17280 : RowCertificate linked 17280 17408 :=
   ⟨rowBlock_sound linked 128 17280 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert17408 : RowCertificate linked 17408 17536 :=
   ⟨rowBlock_sound linked 128 17408 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert17536 : RowCertificate linked 17536 17664 :=
   ⟨rowBlock_sound linked 128 17536 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert17664 : RowCertificate linked 17664 17792 :=
   ⟨rowBlock_sound linked 128 17664 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert17792 : RowCertificate linked 17792 17920 :=
   ⟨rowBlock_sound linked 128 17792 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert17920 : RowCertificate linked 17920 18048 :=
   ⟨rowBlock_sound linked 128 17920 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert18048 : RowCertificate linked 18048 18176 :=
   ⟨rowBlock_sound linked 128 18048 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert18176 : RowCertificate linked 18176 18304 :=
   ⟨rowBlock_sound linked 128 18176 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert18304 : RowCertificate linked 18304 18432 :=
   ⟨rowBlock_sound linked 128 18304 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert18432 : RowCertificate linked 18432 18560 :=
   ⟨rowBlock_sound linked 128 18432 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert18560 : RowCertificate linked 18560 18688 :=
   ⟨rowBlock_sound linked 128 18560 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert18688 : RowCertificate linked 18688 18816 :=
   ⟨rowBlock_sound linked 128 18688 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert18816 : RowCertificate linked 18816 18944 :=
   ⟨rowBlock_sound linked 128 18816 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert18944 : RowCertificate linked 18944 19072 :=
   ⟨rowBlock_sound linked 128 18944 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert19072 : RowCertificate linked 19072 19200 :=
   ⟨rowBlock_sound linked 128 19072 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert19200 : RowCertificate linked 19200 19328 :=
   ⟨rowBlock_sound linked 128 19200 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert19328 : RowCertificate linked 19328 19456 :=
   ⟨rowBlock_sound linked 128 19328 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert19456 : RowCertificate linked 19456 19584 :=
   ⟨rowBlock_sound linked 128 19456 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert19584 : RowCertificate linked 19584 19712 :=
   ⟨rowBlock_sound linked 128 19584 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert19712 : RowCertificate linked 19712 19840 :=
   ⟨rowBlock_sound linked 128 19712 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert19840 : RowCertificate linked 19840 19968 :=
   ⟨rowBlock_sound linked 128 19840 (by decide +kernel)⟩
 
@@ -2387,12 +1673,11 @@ theorem fastChoices_eq (t : ℕ) : fastChoices t=divisorChoices t := by
   unfold fastChoices
   exact (if h : t<64 then by rw [if_pos h]; exact (if h : t<12 then by rw [if_pos h]; exact (if h : t<4 then by rw [if_pos h]; exact (if h : t<2 then by rw [if_pos h]; exact select_eq list1 t else by rw [if_neg h]; exact (if h : t<3 then by rw [if_pos h]; exact select_eq list2 t else by rw [if_neg h]; exact select_eq list3 t)) else by rw [if_neg h]; exact (if h : t<8 then by rw [if_pos h]; exact (if h : t<6 then by rw [if_pos h]; exact select_eq list4 t else by rw [if_neg h]; exact select_eq list6 t) else by rw [if_neg h]; exact (if h : t<9 then by rw [if_pos h]; exact select_eq list8 t else by rw [if_neg h]; exact select_eq list9 t))) else by rw [if_neg h]; exact (if h : t<24 then by rw [if_pos h]; exact (if h : t<16 then by rw [if_pos h]; exact select_eq list12 t else by rw [if_neg h]; exact (if h : t<18 then by rw [if_pos h]; exact select_eq list16 t else by rw [if_neg h]; exact select_eq list18 t)) else by rw [if_neg h]; exact (if h : t<36 then by rw [if_pos h]; exact (if h : t<32 then by rw [if_pos h]; exact select_eq list24 t else by rw [if_neg h]; exact select_eq list32 t) else by rw [if_neg h]; exact (if h : t<48 then by rw [if_pos h]; exact select_eq list36 t else by rw [if_neg h]; exact select_eq list48 t)))) else by rw [if_neg h]; exact (if h : t<288 then by rw [if_pos h]; exact (if h : t<128 then by rw [if_pos h]; exact (if h : t<72 then by rw [if_pos h]; exact select_eq list64 t else by rw [if_neg h]; exact (if h : t<96 then by rw [if_pos h]; exact select_eq list72 t else by rw [if_neg h]; exact select_eq list96 t)) else by rw [if_neg h]; exact (if h : t<192 then by rw [if_pos h]; exact (if h : t<144 then by rw [if_pos h]; exact select_eq list128 t else by rw [if_neg h]; exact select_eq list144 t) else by rw [if_neg h]; exact (if h : t<256 then by rw [if_pos h]; exact select_eq list192 t else by rw [if_neg h]; exact select_eq list256 t))) else by rw [if_neg h]; exact (if h : t<576 then by rw [if_pos h]; exact (if h : t<384 then by rw [if_pos h]; exact select_eq list288 t else by rw [if_neg h]; exact (if h : t<512 then by rw [if_pos h]; exact select_eq list384 t else by rw [if_neg h]; exact select_eq list512 t)) else by rw [if_neg h]; exact (if h : t<1152 then by rw [if_pos h]; exact (if h : t<768 then by rw [if_pos h]; exact select_eq list576 t else by rw [if_neg h]; exact select_eq list768 t) else by rw [if_neg h]; exact (if h : t<1536 then by rw [if_pos h]; exact select_eq list1152 t else by rw [if_neg h]; exact select_eq list1536 t)))))
 
-theorem mem_fastChoices (d u : ℕ) (hd : 2 ≤ d) (hu : 0 < u) :
+theorem mem_fastChoices (d u : ℕ) (hu : 0 < u) (hd : 2 ≤ d := by omega) :
     d ∈ fastChoices (d*u) := fastChoices_eq (d*u) ▸ mem_divisorChoices d u hd hu
 
 end A340230.ExactEnumeration
 end
-
 
 -- Adapted from proofs/oeis-a340230.R1.H2.R1.H3.R1.H3.R1.H2.R1.H2.R1.H2.R1.H1.lean
 section
@@ -2432,13 +1717,9 @@ private theorem walk_mono (f g : ℕ → Bool) (fg : ∀ p, f p=true → g p=tru
       exact ⟨fg _ h.1, ih _ h.2⟩
     · simp [walk,show ¬(lo+PrimeGaps.gap lo)^e≤cap from hc]
 
-
-
 def page (i : ℕ) := (List.range' (64*i) 64).filter PrimeFilter.possiblePrime
 def primes (i : ℕ) : List ℕ := (if i<156 then (if i<78 then (if i<39 then (if i<19 then (if i<9 then (if i<4 then (if i<2 then (if i<1 then [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61] else [67, 71, 73, 79, 83, 89, 97, 101, 103, 107, 109, 113, 127]) else (if i<3 then [131, 137, 139, 149, 151, 157, 163, 167, 173, 179, 181, 191] else [193, 197, 199, 211, 223, 227, 229, 233, 239, 241, 251])) else (if i<6 then (if i<5 then [257, 263, 269, 271, 277, 281, 283, 293, 307, 311, 313, 317] else [331, 337, 347, 349, 353, 359, 367, 373, 379, 383]) else (if i<7 then [389, 397, 401, 409, 419, 421, 431, 433, 439, 443] else (if i<8 then [449, 457, 461, 463, 467, 479, 487, 491, 499, 503, 509] else [521, 523, 541, 547, 557, 563, 569, 571])))) else (if i<14 then (if i<11 then (if i<10 then [577, 587, 593, 599, 601, 607, 613, 617, 619, 631] else [641, 643, 647, 653, 659, 661, 673, 677, 683, 691, 701]) else (if i<12 then [709, 719, 727, 733, 739, 743, 751, 757, 761] else (if i<13 then [769, 773, 787, 797, 809, 811, 821, 823, 827, 829] else [839, 853, 857, 859, 863, 877, 881, 883, 887]))) else (if i<16 then (if i<15 then [907, 911, 919, 929, 937, 941, 947, 953] else [967, 971, 977, 983, 991, 997, 1009, 1013, 1019, 1021]) else (if i<17 then [1031, 1033, 1039, 1049, 1051, 1061, 1063, 1069, 1087] else (if i<18 then [1091, 1093, 1097, 1103, 1109, 1117, 1123, 1129, 1151] else [1153, 1163, 1171, 1181, 1187, 1193, 1201, 1213]))))) else (if i<29 then (if i<24 then (if i<21 then (if i<20 then [1217, 1223, 1229, 1231, 1237, 1249, 1259, 1277, 1279] else [1283, 1289, 1291, 1297, 1301, 1303, 1307, 1319, 1321, 1327]) else (if i<22 then [1361, 1367, 1373, 1381, 1399] else (if i<23 then [1409, 1423, 1427, 1429, 1433, 1439, 1447, 1451, 1453, 1459, 1471] else [1481, 1483, 1487, 1489, 1493, 1499, 1511, 1523, 1531]))) else (if i<26 then (if i<25 then [1543, 1549, 1553, 1559, 1567, 1571, 1579, 1583, 1597] else [1601, 1607, 1609, 1613, 1619, 1621, 1627, 1637, 1657, 1663]) else (if i<27 then [1667, 1669, 1693, 1697, 1699, 1709, 1721, 1723] else (if i<28 then [1733, 1741, 1747, 1753, 1759, 1777, 1783, 1787, 1789] else [1801, 1811, 1823, 1831, 1847])))) else (if i<34 then (if i<31 then (if i<30 then [1861, 1867, 1871, 1873, 1877, 1879, 1889, 1901, 1907, 1913] else [1931, 1933, 1949, 1951, 1973, 1979]) else (if i<32 then [1987, 1993, 1997, 1999, 2003, 2011, 2017, 2027, 2029, 2039] else (if i<33 then [2053, 2063, 2069, 2081, 2083, 2087, 2089, 2099, 2111] else [2113, 2129, 2131, 2137, 2141, 2143, 2153, 2161]))) else (if i<36 then (if i<35 then [2179, 2203, 2207, 2213, 2221, 2237, 2239] else [2243, 2251, 2267, 2269, 2273, 2281, 2287, 2293, 2297]) else (if i<37 then [2309, 2311, 2333, 2339, 2341, 2347, 2351, 2357] else (if i<38 then [2371, 2377, 2381, 2383, 2389, 2393, 2399, 2411, 2417, 2423] else [2437, 2441, 2447, 2459, 2467, 2473, 2477])))))) else (if i<58 then (if i<48 then (if i<43 then (if i<41 then (if i<40 then [2503, 2521, 2531, 2539, 2543, 2549, 2551, 2557] else [2579, 2591, 2593, 2609, 2617, 2621]) else (if i<42 then [2633, 2647, 2657, 2659, 2663, 2671, 2677, 2683, 2687] else [2689, 2693, 2699, 2707, 2711, 2713, 2719, 2729, 2731, 2741, 2749])) else (if i<45 then (if i<44 then [2753, 2767, 2777, 2789, 2791, 2797, 2801, 2803] else [2819, 2833, 2837, 2843, 2851, 2857, 2861, 2879]) else (if i<46 then [2887, 2897, 2903, 2909, 2917, 2927, 2939] else (if i<47 then [2953, 2957, 2963, 2969, 2971, 2999, 3001] else [3011, 3019, 3023, 3037, 3041, 3049, 3061, 3067])))) else (if i<53 then (if i<50 then (if i<49 then [3079, 3083, 3089, 3109, 3119, 3121] else [3137, 3163, 3167, 3169, 3181, 3187, 3191]) else (if i<51 then [3203, 3209, 3217, 3221, 3229, 3251, 3253, 3257, 3259] else (if i<52 then [3271, 3299, 3301, 3307, 3313, 3319, 3323] else [3329, 3331, 3343, 3347, 3359, 3361, 3371, 3373, 3389, 3391]))) else (if i<55 then (if i<54 then [3407, 3413, 3433, 3449] else [3457, 3461, 3463, 3467, 3469, 3491, 3499, 3511, 3517]) else (if i<56 then [3527, 3529, 3533, 3539, 3541, 3547, 3557, 3559, 3571, 3581, 3583] else (if i<57 then [3593, 3607, 3613, 3617, 3623, 3631, 3637, 3643] else [3659, 3671, 3673, 3677, 3691, 3697, 3701, 3709]))))) else (if i<68 then (if i<63 then (if i<60 then (if i<59 then [3719, 3727, 3733, 3739, 3761, 3767, 3769] else [3779, 3793, 3797, 3803, 3821, 3823, 3833]) else (if i<61 then [3847, 3851, 3853, 3863, 3877, 3881, 3889] else (if i<62 then [3907, 3911, 3917, 3919, 3923, 3929, 3931, 3943, 3947, 3967] else [3989, 4001, 4003, 4007, 4013, 4019, 4021, 4027]))) else (if i<65 then (if i<64 then [4049, 4051, 4057, 4073, 4079, 4091, 4093] else [4099, 4111, 4127, 4129, 4133, 4139, 4153, 4157, 4159]) else (if i<66 then [4177, 4201, 4211, 4217, 4219] else (if i<67 then [4229, 4231, 4241, 4243, 4253, 4259, 4261, 4271, 4273, 4283] else [4289, 4297, 4327, 4337, 4339, 4349])))) else (if i<73 then (if i<70 then (if i<69 then [4357, 4363, 4373, 4391, 4397, 4409] else [4421, 4423, 4441, 4447, 4451, 4457, 4463]) else (if i<71 then [4481, 4483, 4493, 4507, 4513, 4517, 4519, 4523] else (if i<72 then [4547, 4549, 4561, 4567, 4583, 4591, 4597, 4603] else [4621, 4637, 4639, 4643, 4649, 4651, 4657, 4663]))) else (if i<75 then (if i<74 then [4673, 4679, 4691, 4703, 4721, 4723, 4729, 4733] else [4751, 4759, 4783, 4787, 4789, 4793, 4799]) else (if i<76 then [4801, 4813, 4817, 4831, 4861] else (if i<77 then [4871, 4877, 4889, 4903, 4909, 4919] else [4931, 4933, 4937, 4943, 4951, 4957, 4967, 4969, 4973, 4987]))))))) else (if i<117 then (if i<97 then (if i<87 then (if i<82 then (if i<80 then (if i<79 then [4993, 4999, 5003, 5009, 5011, 5021, 5023, 5039, 5051] else [5059, 5077, 5081, 5087, 5099, 5101, 5107, 5113, 5119]) else (if i<81 then [5147, 5153, 5167, 5171, 5179] else [5189, 5197, 5209, 5227, 5231, 5233, 5237])) else (if i<84 then (if i<83 then [5261, 5273, 5279, 5281, 5297, 5303, 5309] else [5323, 5333, 5347, 5351]) else (if i<85 then [5381, 5387, 5393, 5399, 5407, 5413, 5417, 5419, 5431, 5437] else (if i<86 then [5441, 5443, 5449, 5471, 5477, 5479, 5483, 5501, 5503] else [5507, 5519, 5521, 5527, 5531, 5557, 5563])))) else (if i<92 then (if i<89 then (if i<88 then [5569, 5573, 5581, 5591, 5623] else [5639, 5641, 5647, 5651, 5653, 5657, 5659, 5669, 5683, 5689, 5693]) else (if i<90 then [5701, 5711, 5717, 5737, 5741, 5743, 5749] else (if i<91 then [5779, 5783, 5791, 5801, 5807, 5813, 5821] else [5827, 5839, 5843, 5849, 5851, 5857, 5861, 5867, 5869, 5879, 5881]))) else (if i<94 then (if i<93 then [5897, 5903, 5923, 5927, 5939] else [5953, 5981, 5987, 6007, 6011]) else (if i<95 then [6029, 6037, 6043, 6047, 6053, 6067, 6073, 6079] else (if i<96 then [6089, 6091, 6101, 6113, 6121, 6131, 6133, 6143] else [6151, 6163, 6173, 6197, 6199, 6203]))))) else (if i<107 then (if i<102 then (if i<99 then (if i<98 then [6211, 6217, 6221, 6229, 6247, 6257, 6263, 6269, 6271] else [6277, 6287, 6299, 6301, 6311, 6317, 6323, 6329]) else (if i<100 then [6337, 6343, 6353, 6359, 6361, 6367, 6373, 6379, 6389, 6397] else (if i<101 then [6421, 6427, 6449, 6451] else [6469, 6473, 6481, 6491, 6521]))) else (if i<104 then (if i<103 then [6529, 6547, 6551, 6553, 6563, 6569, 6571, 6577, 6581] else [6599, 6607, 6619, 6637, 6653]) else (if i<105 then [6659, 6661, 6673, 6679, 6689, 6691, 6701, 6703, 6709, 6719] else (if i<106 then [6733, 6737, 6761, 6763, 6779, 6781] else [6791, 6793, 6803, 6823, 6827, 6829, 6833, 6841])))) else (if i<112 then (if i<109 then (if i<108 then [6857, 6863, 6869, 6871, 6883, 6899, 6907, 6911] else [6917, 6947, 6949, 6959, 6961, 6967, 6971]) else (if i<110 then [6977, 6983, 6991, 6997, 7001, 7013, 7019, 7027, 7039] else (if i<111 then [7043, 7057, 7069, 7079, 7103] else [7109, 7121, 7127, 7129, 7151, 7159]))) else (if i<114 then (if i<113 then [7177, 7187, 7193, 7207, 7211, 7213, 7219, 7229] else [7237, 7243, 7247, 7253, 7283]) else (if i<115 then [7297, 7307, 7309, 7321, 7331, 7333, 7349, 7351] else (if i<116 then [7369, 7393, 7411, 7417] else [7433, 7451, 7457, 7459, 7477, 7481, 7487])))))) else (if i<136 then (if i<126 then (if i<121 then (if i<119 then (if i<118 then [7489, 7499, 7507, 7517, 7523, 7529, 7537, 7541, 7547, 7549] else [7559, 7561, 7573, 7577, 7583, 7589, 7591, 7603, 7607]) else (if i<120 then [7621, 7639, 7643, 7649, 7669, 7673] else [7681, 7687, 7691, 7699, 7703, 7717, 7723, 7727, 7741])) else (if i<123 then (if i<122 then [7753, 7757, 7759, 7789, 7793] else [7817, 7823, 7829, 7841, 7853, 7867]) else (if i<124 then [7873, 7877, 7879, 7883, 7901, 7907, 7919, 7927, 7933] else (if i<125 then [7937, 7949, 7951, 7963, 7993] else [8009, 8011, 8017, 8039, 8053, 8059])))) else (if i<131 then (if i<128 then (if i<127 then [8069, 8081, 8087, 8089, 8093, 8101, 8111, 8117, 8123] else [8147, 8161, 8167, 8171, 8179, 8191]) else (if i<129 then [8209, 8219, 8221, 8231, 8233, 8237, 8243] else (if i<130 then [8263, 8269, 8273, 8287, 8291, 8293, 8297, 8311, 8317] else [8329, 8353, 8363, 8369, 8377]))) else (if i<133 then (if i<132 then [8387, 8389, 8419, 8423, 8429, 8431, 8443, 8447] else [8461, 8467, 8501]) else (if i<134 then [8513, 8521, 8527, 8537, 8539, 8543, 8563, 8573] else (if i<135 then [8581, 8597, 8599, 8609, 8623, 8627, 8629] else [8641, 8647, 8663, 8669, 8677, 8681, 8689, 8693, 8699]))))) else (if i<146 then (if i<141 then (if i<138 then (if i<137 then [8707, 8713, 8719, 8731, 8737, 8741, 8747, 8753, 8761] else [8779, 8783, 8803, 8807, 8819, 8821, 8831]) else (if i<139 then [8837, 8839, 8849, 8861, 8863, 8867, 8887, 8893] else (if i<140 then [8923, 8929, 8933, 8941, 8951] else [8963, 8969, 8971, 8999, 9001, 9007, 9011, 9013]))) else (if i<143 then (if i<142 then [9029, 9041, 9043, 9049, 9059, 9067] else [9091, 9103, 9109, 9127, 9133, 9137, 9151]) else (if i<144 then [9157, 9161, 9173, 9181, 9187, 9199, 9203, 9209] else (if i<145 then [9221, 9227, 9239, 9241, 9257, 9277] else [9281, 9283, 9293, 9311, 9319, 9323, 9337, 9341, 9343])))) else (if i<151 then (if i<148 then (if i<147 then [9349, 9371, 9377, 9391, 9397, 9403] else [9413, 9419, 9421, 9431, 9433, 9437, 9439, 9461, 9463, 9467]) else (if i<149 then [9473, 9479, 9491, 9497, 9511, 9521, 9533] else (if i<150 then [9539, 9547, 9551, 9587] else [9601, 9613, 9619, 9623, 9629, 9631, 9643, 9649, 9661]))) else (if i<153 then (if i<152 then [9677, 9679, 9689, 9697, 9719, 9721] else [9733, 9739, 9743, 9749, 9767, 9769, 9781, 9787, 9791]) else (if i<154 then [9803, 9811, 9817, 9829, 9833, 9839, 9851] else (if i<155 then [9857, 9859, 9871, 9883, 9887, 9901, 9907] else [9923, 9929, 9931, 9941, 9949, 9967, 9973])))))))) else (if i<234 then (if i<195 then (if i<175 then (if i<165 then (if i<160 then (if i<158 then (if i<157 then [10007, 10009, 10037, 10039] else [10061, 10067, 10069, 10079, 10091, 10093, 10099, 10103, 10111]) else (if i<159 then [10133, 10139, 10141, 10151, 10159, 10163, 10169] else [10177, 10181, 10193, 10211, 10223])) else (if i<162 then (if i<161 then [10243, 10247, 10253, 10259, 10267, 10271, 10273, 10289, 10301, 10303] else [10313, 10321, 10331, 10333, 10337, 10343, 10357]) else (if i<163 then [10369, 10391, 10399, 10427, 10429] else (if i<164 then [10433, 10453, 10457, 10459, 10463, 10477, 10487] else [10499, 10501, 10513, 10529, 10531, 10559])))) else (if i<170 then (if i<167 then (if i<166 then [10567, 10589, 10597, 10601, 10607, 10613] else [10627, 10631, 10639, 10651, 10657, 10663, 10667, 10687]) else (if i<168 then [10691, 10709, 10711, 10723, 10729, 10733, 10739] else (if i<169 then [10753, 10771, 10781, 10789, 10799] else [10831, 10837, 10847, 10853, 10859, 10861, 10867]))) else (if i<172 then (if i<171 then [10883, 10889, 10891, 10903, 10909, 10937, 10939] else [10949, 10957, 10973, 10979, 10987, 10993, 11003]) else (if i<173 then [11027, 11047, 11057, 11059, 11069, 11071] else (if i<174 then [11083, 11087, 11093, 11113, 11117, 11119, 11131] else [11149, 11159, 11161, 11171, 11173, 11177, 11197]))))) else (if i<185 then (if i<180 then (if i<177 then (if i<176 then [11213, 11239, 11243, 11251, 11257, 11261] else [11273, 11279, 11287, 11299, 11311, 11317, 11321]) else (if i<178 then [11329, 11351, 11353, 11369, 11383] else (if i<179 then [11393, 11399, 11411, 11423, 11437, 11443, 11447] else [11467, 11471, 11483, 11489, 11491, 11497, 11503, 11519]))) else (if i<182 then (if i<181 then [11527, 11549, 11551, 11579] else [11587, 11593, 11597, 11617, 11621, 11633]) else (if i<183 then [11657, 11677, 11681, 11689, 11699, 11701] else (if i<184 then [11717, 11719, 11731, 11743] else [11777, 11779, 11783, 11789, 11801, 11807, 11813, 11821, 11827, 11831, 11833, 11839])))) else (if i<190 then (if i<187 then (if i<186 then [11863, 11867, 11887, 11897, 11903] else [11909, 11923, 11927, 11933, 11939, 11941, 11953, 11959]) else (if i<188 then [11969, 11971, 11981, 11987, 12007, 12011] else (if i<189 then [12037, 12041, 12043, 12049, 12071, 12073] else [12097, 12101, 12107, 12109, 12113, 12119, 12143, 12149, 12157]))) else (if i<192 then (if i<191 then [12161, 12163, 12197, 12203, 12211] else [12227, 12239, 12241, 12251, 12253, 12263, 12269, 12277, 12281]) else (if i<193 then [12289, 12301, 12323, 12329, 12343, 12347] else (if i<194 then [12373, 12377, 12379, 12391, 12401, 12409, 12413] else [12421, 12433, 12437, 12451, 12457, 12473, 12479])))))) else (if i<214 then (if i<204 then (if i<199 then (if i<197 then (if i<196 then [12487, 12491, 12497, 12503, 12511, 12517, 12527, 12539, 12541] else [12547, 12553, 12569, 12577, 12583, 12589, 12601]) else (if i<198 then [12611, 12613, 12619, 12637, 12641, 12647, 12653, 12659, 12671] else [12689, 12697, 12703, 12713, 12721])) else (if i<201 then (if i<200 then [12739, 12743, 12757, 12763, 12781, 12791, 12799] else [12809, 12821, 12823, 12829, 12841, 12853]) else (if i<202 then [12889, 12893, 12899, 12907, 12911, 12917, 12919, 12923] else (if i<203 then [12941, 12953, 12959, 12967, 12973, 12979, 12983] else [13001, 13003, 13007, 13009, 13033, 13037, 13043, 13049])))) else (if i<209 then (if i<206 then (if i<205 then [13063, 13093, 13099, 13103, 13109] else [13121, 13127, 13147, 13151, 13159, 13163, 13171, 13177, 13183]) else (if i<207 then [13187, 13217, 13219, 13229, 13241] else (if i<208 then [13249, 13259, 13267, 13291, 13297, 13309] else [13313, 13327, 13331, 13337, 13339, 13367]))) else (if i<211 then (if i<210 then [13381, 13397, 13399, 13411, 13417, 13421] else [13441, 13451, 13457, 13463, 13469, 13477, 13487, 13499]) else (if i<212 then [13513, 13523, 13537, 13553, 13567] else (if i<213 then [13577, 13591, 13597, 13613, 13619, 13627] else [13633, 13649, 13669, 13679, 13681, 13687, 13691, 13693]))))) else (if i<224 then (if i<219 then (if i<216 then (if i<215 then [13697, 13709, 13711, 13721, 13723, 13729, 13751, 13757, 13759] else [13763, 13781, 13789, 13799, 13807]) else (if i<217 then [13829, 13831, 13841, 13859, 13873, 13877, 13879, 13883] else (if i<218 then [13901, 13903, 13907, 13913, 13921, 13931, 13933] else [13963, 13967, 13997, 13999, 14009, 14011]))) else (if i<221 then (if i<220 then [14029, 14033, 14051, 14057, 14071] else [14081, 14083, 14087, 14107, 14143]) else (if i<222 then [14149, 14153, 14159, 14173, 14177, 14197, 14207] else (if i<223 then [14221, 14243, 14249, 14251] else [14281, 14293, 14303, 14321, 14323, 14327])))) else (if i<229 then (if i<226 then (if i<225 then [14341, 14347, 14369, 14387, 14389] else [14401, 14407, 14411, 14419, 14423, 14431, 14437, 14447, 14449, 14461]) else (if i<227 then [14479, 14489, 14503, 14519] else (if i<228 then [14533, 14537, 14543, 14549, 14551, 14557, 14561, 14563, 14591] else [14593, 14621, 14627, 14629, 14633, 14639, 14653]))) else (if i<231 then (if i<230 then [14657, 14669, 14683, 14699, 14713, 14717] else [14723, 14731, 14737, 14741, 14747, 14753, 14759, 14767, 14771, 14779, 14783]) else (if i<232 then [14797, 14813, 14821, 14827, 14831, 14843] else (if i<233 then [14851, 14867, 14869, 14879, 14887, 14891, 14897] else [14923, 14929, 14939, 14947, 14951, 14957, 14969]))))))) else (if i<273 then (if i<253 then (if i<243 then (if i<238 then (if i<236 then (if i<235 then [14983, 15013, 15017, 15031] else [15053, 15061, 15073, 15077, 15083, 15091, 15101]) else (if i<237 then [15107, 15121, 15131, 15137, 15139, 15149, 15161] else [15173, 15187, 15193, 15199, 15217, 15227])) else (if i<240 then (if i<239 then [15233, 15241, 15259, 15263, 15269, 15271, 15277, 15287, 15289] else [15299, 15307, 15313, 15319, 15329, 15331, 15349, 15359]) else (if i<241 then [15361, 15373, 15377, 15383, 15391, 15401, 15413] else (if i<242 then [15427, 15439, 15443, 15451, 15461, 15467, 15473] else [15493, 15497, 15511, 15527, 15541, 15551])))) else (if i<248 then (if i<245 then (if i<244 then [15559, 15569, 15581, 15583, 15601, 15607] else [15619, 15629, 15641, 15643, 15647, 15649, 15661, 15667, 15671, 15679]) else (if i<246 then [15683, 15727, 15731, 15733, 15737, 15739] else (if i<247 then [15749, 15761, 15767, 15773, 15787, 15791, 15797, 15803] else [15809, 15817, 15823, 15859]))) else (if i<250 then (if i<249 then [15877, 15881, 15887, 15889, 15901, 15907, 15913, 15919, 15923] else [15937, 15959, 15971, 15973, 15991]) else (if i<251 then [16001, 16007, 16033, 16057, 16061, 16063] else (if i<252 then [16067, 16069, 16073, 16087, 16091, 16097, 16103, 16111, 16127] else [16139, 16141, 16183, 16187, 16189]))))) else (if i<263 then (if i<258 then (if i<255 then (if i<254 then [16193, 16217, 16223, 16229, 16231, 16249, 16253] else [16267, 16273, 16301, 16319]) else (if i<256 then [16333, 16339, 16349, 16361, 16363, 16369, 16381] else (if i<257 then [16411, 16417, 16421, 16427, 16433, 16447] else [16451, 16453, 16477, 16481, 16487, 16493]))) else (if i<260 then (if i<259 then [16519, 16529, 16547, 16553, 16561, 16567, 16573] else [16603, 16607, 16619, 16631, 16633]) else (if i<261 then [16649, 16651, 16657, 16661, 16673, 16691, 16693, 16699, 16703] else (if i<262 then [16729, 16741, 16747, 16759, 16763] else [16787, 16811, 16823, 16829, 16831])))) else (if i<268 then (if i<265 then (if i<264 then [16843, 16871, 16879, 16883, 16889] else [16901, 16903, 16921, 16927, 16931, 16937, 16943]) else (if i<266 then [16963, 16979, 16981, 16987, 16993, 17011, 17021] else (if i<267 then [17027, 17029, 17033, 17041, 17047, 17053, 17077] else [17093, 17099, 17107, 17117, 17123, 17137]))) else (if i<270 then (if i<269 then [17159, 17167, 17183, 17189, 17191, 17203, 17207, 17209] else [17231, 17239, 17257]) else (if i<271 then [17291, 17293, 17299, 17317, 17321, 17327, 17333, 17341] else (if i<272 then [17351, 17359, 17377, 17383, 17387, 17389, 17393, 17401] else [17417, 17419, 17431, 17443, 17449, 17467, 17471])))))) else (if i<292 then (if i<282 then (if i<277 then (if i<275 then (if i<274 then [17477, 17483, 17489, 17491, 17497, 17509, 17519] else [17539, 17551, 17569, 17573, 17579, 17581, 17597, 17599]) else (if i<276 then [17609, 17623, 17627, 17657, 17659] else [17669, 17681, 17683, 17707, 17713])) else (if i<279 then (if i<278 then [17729, 17737, 17747, 17749, 17761, 17783, 17789, 17791] else [17807, 17827, 17837, 17839, 17851]) else (if i<280 then [17863, 17881, 17891, 17903, 17909, 17911] else (if i<281 then [17921, 17923, 17929, 17939, 17957, 17959, 17971, 17977, 17981] else [17987, 17989, 18013, 18041, 18043, 18047])))) else (if i<287 then (if i<284 then (if i<283 then [18049, 18059, 18061, 18077, 18089, 18097] else [18119, 18121, 18127, 18131, 18133, 18143, 18149, 18169]) else (if i<285 then [18181, 18191, 18199, 18211, 18217, 18223, 18229, 18233] else (if i<286 then [18251, 18253, 18257, 18269, 18287, 18289, 18301] else [18307, 18311, 18313, 18329, 18341, 18353, 18367]))) else (if i<289 then (if i<288 then [18371, 18379, 18397, 18401, 18413, 18427] else [18433, 18439, 18443, 18451, 18457, 18461, 18481, 18493]) else (if i<290 then [18503, 18517, 18521, 18523, 18539, 18541, 18553] else (if i<291 then [18583, 18587, 18593, 18617] else [18637, 18661, 18671, 18679]))))) else (if i<302 then (if i<297 then (if i<294 then (if i<293 then [18691, 18701, 18713, 18719, 18731, 18743, 18749] else [18757, 18773, 18787, 18793, 18797, 18803]) else (if i<295 then [18839, 18859, 18869] else (if i<296 then [18899, 18911, 18913, 18917, 18919] else [18947, 18959, 18973, 18979, 19001]))) else (if i<299 then (if i<298 then [19009, 19013, 19031, 19037, 19051, 19069] else [19073, 19079, 19081, 19087, 19121]) else (if i<300 then [19139, 19141, 19157, 19163, 19181, 19183] else (if i<301 then [19207, 19211, 19213, 19219, 19231, 19237, 19249, 19259] else [19267, 19273, 19289, 19301, 19309, 19319])))) else (if i<307 then (if i<304 then (if i<303 then [19333, 19373, 19379, 19381, 19387, 19391] else [19403, 19417, 19421, 19423, 19427, 19429, 19433, 19441, 19447]) else (if i<305 then [19457, 19463, 19469, 19471, 19477, 19483, 19489, 19501, 19507] else (if i<306 then [19531, 19541, 19543, 19553, 19559, 19571, 19577, 19583] else [19597, 19603, 19609]))) else (if i<309 then (if i<308 then [19661, 19681, 19687, 19697, 19699, 19709] else [19717, 19727, 19739, 19751, 19753, 19759, 19763]) else (if i<310 then [19777, 19793, 19801, 19813, 19819] else (if i<311 then [19841, 19843, 19853, 19861, 19867, 19889, 19891] else [19913, 19919, 19927, 19937, 19949, 19961, 19963])))))))))
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem pages : ∀ i : Fin 312, primes i = page i := by decide +kernel
 
 private theorem mem_page {p : ℕ} (hp : p.Prime) (low : p<19968) : p ∈ primes (p/64) := by
@@ -2483,7 +1764,6 @@ theorem finish_mem (visit : ℕ → Bool) (cap e fuel lo p : ℕ) (hp : p.Prime)
     exact page_mem visit lo cap _ _ p hp hl hc hot.2 (by omega) (by omega) hh
   · exact walk_mem _ _ _ _ _ _ hp hl hc hf hh
 
-
 def branch (B : ℕ) (allowed reject : ℕ → Bool) (next : ℕ → ℕ → ℕ → Bool) (t lo b d : ℕ) : Bool :=
   let e := d-1
   let u := t/d
@@ -2527,7 +1807,7 @@ theorem tree_sound (B : ℕ) (allowed reject : ℕ → Bool) (depth t lo n b : �
         have := Nat.mul_le_mul_left (e+1) ht
         omega
       simp only [tree,empty,Bool.false_or,if_neg hne,List.all_eq_true] at h
-      have br := h (e+1) (mem_fastChoices (e+1) t (by omega) ht)
+      have br := h (e+1) (mem_fastChoices (e+1) t ht)
       have rest : ((e+1)*t)/(e+1)=t := Nat.mul_div_cancel_left _ (by omega)
       have lowerBound : p^(needed t)≤u := (Nat.pow_le_pow_left (by omega : p≤p+1) _).trans
         (tail.rough_power (by omega) (needed_bound t))
@@ -2580,7 +1860,6 @@ end
 
 section
 
-
 namespace A340230.PairedGateV0
 
 open ExactEnumeration
@@ -2631,14 +1910,10 @@ theorem lower {n t : ℕ} (hn : 0 < n) (count : n.divisors.card=t)
   rw [eq,←decomp]
   exact Nat.mul_le_mul_left g lo
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 private theorem oddBound : ∀ x : Fin 175, x.val%2=1 → x.val%3≠0 →
     x.val.divisors.card ∣ 96 → 213536830506 < x.val*103^(needed (96/x.val.divisors.card)) := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
 private theorem evenBound : ∀ x : Fin 140, x.val%2=0 → x.val%3≠0 →
     x.val.divisors.card ∣ 192 → 213536830506 < x.val*103^(needed (192/x.val.divisors.card)) := by
   decide +kernel
@@ -2692,16 +1967,6 @@ def reject (f : SquarefulTrees.Family) (K q : ℕ) : Bool := match f with
 def subtree (f : SquarefulTrees.Family) (K : ℕ) (hint : ℕ → ℕ → ℕ → ℕ → Bool) :=
   PrimeScanV0.tree (bound f) (allowed f) (reject f K) hint
 
-def search (f : SquarefulTrees.Family) (K : ℕ) := subtree f K PrimeScanV0.empty 12 (divisorCount f K) (lower f) 1
-
-theorem search_sound {f : SquarefulTrees.Family} {K q : ℕ} (hq : 0<q) (small : q≤bound f)
-    (ht : q.divisors.card=divisorCount f K) (hlo : ∀ p, p.Prime → p∣q → lower f≤p)
-    (hres : allowed f q=true) (checked : search f K=true) : reject f K q=true := by
-  have c := divisorChain_of_pos q (lower f) (by omega) hlo
-  rw [ht] at c
-  simpa using PrimeScanV0.tree_sound (bound f) (allowed f) (reject f K) 12 (divisorCount f K)
-    (lower f) q 1 (by decide) c (by simpa using small) (by simpa using hres) checked
-
 end A340230.ReducedRunsV0
 end
 
@@ -2729,7 +1994,6 @@ theorem hit_sound (f : SquarefulTrees.Family) (K : ℕ) (atRow index : ℕ → �
 
 end A340230.ReducedRunsV0
 end
-
 
 namespace A340230.PairedPartsV0
 open ReducedRunsV0 OMA.S_oeis_a340230
@@ -2937,423 +2201,255 @@ private def aKnown := hit aAt aIx 334
 
 private def aOK (i : ℕ) := packedCheck .paired 6 PrimeScanV0.empty (aAt i)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah0 : RowSpan aOK 0 4 :=
   rowBlock_sound aOK 4 0 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah4 : RowSpan aOK 4 8 :=
   rowBlock_sound aOK 4 4 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah8 : RowSpan aOK 8 12 :=
   rowBlock_sound aOK 4 8 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah12 : RowSpan aOK 12 16 :=
   rowBlock_sound aOK 4 12 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah16 : RowSpan aOK 16 20 :=
   rowBlock_sound aOK 4 16 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah20 : RowSpan aOK 20 24 :=
   rowBlock_sound aOK 4 20 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah24 : RowSpan aOK 24 28 :=
   rowBlock_sound aOK 4 24 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah28 : RowSpan aOK 28 32 :=
   rowBlock_sound aOK 4 28 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah32 : RowSpan aOK 32 36 :=
   rowBlock_sound aOK 4 32 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah36 : RowSpan aOK 36 40 :=
   rowBlock_sound aOK 4 36 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah40 : RowSpan aOK 40 44 :=
   rowBlock_sound aOK 4 40 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah44 : RowSpan aOK 44 48 :=
   rowBlock_sound aOK 4 44 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah48 : RowSpan aOK 48 52 :=
   rowBlock_sound aOK 4 48 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah52 : RowSpan aOK 52 56 :=
   rowBlock_sound aOK 4 52 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah56 : RowSpan aOK 56 60 :=
   rowBlock_sound aOK 4 56 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah60 : RowSpan aOK 60 64 :=
   rowBlock_sound aOK 4 60 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah64 : RowSpan aOK 64 68 :=
   rowBlock_sound aOK 4 64 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah68 : RowSpan aOK 68 72 :=
   rowBlock_sound aOK 4 68 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah72 : RowSpan aOK 72 76 :=
   rowBlock_sound aOK 4 72 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah76 : RowSpan aOK 76 80 :=
   rowBlock_sound aOK 4 76 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah80 : RowSpan aOK 80 84 :=
   rowBlock_sound aOK 4 80 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah84 : RowSpan aOK 84 88 :=
   rowBlock_sound aOK 4 84 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah88 : RowSpan aOK 88 92 :=
   rowBlock_sound aOK 4 88 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah92 : RowSpan aOK 92 96 :=
   rowBlock_sound aOK 4 92 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah96 : RowSpan aOK 96 100 :=
   rowBlock_sound aOK 4 96 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah100 : RowSpan aOK 100 104 :=
   rowBlock_sound aOK 4 100 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah104 : RowSpan aOK 104 108 :=
   rowBlock_sound aOK 4 104 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah108 : RowSpan aOK 108 112 :=
   rowBlock_sound aOK 4 108 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah112 : RowSpan aOK 112 116 :=
   rowBlock_sound aOK 4 112 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah116 : RowSpan aOK 116 120 :=
   rowBlock_sound aOK 4 116 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah120 : RowSpan aOK 120 124 :=
   rowBlock_sound aOK 4 120 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah124 : RowSpan aOK 124 128 :=
   rowBlock_sound aOK 4 124 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah128 : RowSpan aOK 128 132 :=
   rowBlock_sound aOK 4 128 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah132 : RowSpan aOK 132 136 :=
   rowBlock_sound aOK 4 132 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah136 : RowSpan aOK 136 140 :=
   rowBlock_sound aOK 4 136 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah140 : RowSpan aOK 140 144 :=
   rowBlock_sound aOK 4 140 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah144 : RowSpan aOK 144 148 :=
   rowBlock_sound aOK 4 144 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah148 : RowSpan aOK 148 152 :=
   rowBlock_sound aOK 4 148 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah152 : RowSpan aOK 152 156 :=
   rowBlock_sound aOK 4 152 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah156 : RowSpan aOK 156 160 :=
   rowBlock_sound aOK 4 156 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah160 : RowSpan aOK 160 164 :=
   rowBlock_sound aOK 4 160 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah164 : RowSpan aOK 164 168 :=
   rowBlock_sound aOK 4 164 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah168 : RowSpan aOK 168 172 :=
   rowBlock_sound aOK 4 168 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah172 : RowSpan aOK 172 176 :=
   rowBlock_sound aOK 4 172 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah176 : RowSpan aOK 176 180 :=
   rowBlock_sound aOK 4 176 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah180 : RowSpan aOK 180 184 :=
   rowBlock_sound aOK 4 180 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah184 : RowSpan aOK 184 188 :=
   rowBlock_sound aOK 4 184 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah188 : RowSpan aOK 188 192 :=
   rowBlock_sound aOK 4 188 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah192 : RowSpan aOK 192 196 :=
   rowBlock_sound aOK 4 192 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah196 : RowSpan aOK 196 200 :=
   rowBlock_sound aOK 4 196 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah200 : RowSpan aOK 200 204 :=
   rowBlock_sound aOK 4 200 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah204 : RowSpan aOK 204 208 :=
   rowBlock_sound aOK 4 204 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah208 : RowSpan aOK 208 212 :=
   rowBlock_sound aOK 4 208 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah212 : RowSpan aOK 212 216 :=
   rowBlock_sound aOK 4 212 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah216 : RowSpan aOK 216 220 :=
   rowBlock_sound aOK 4 216 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah220 : RowSpan aOK 220 224 :=
   rowBlock_sound aOK 4 220 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah224 : RowSpan aOK 224 228 :=
   rowBlock_sound aOK 4 224 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah228 : RowSpan aOK 228 232 :=
   rowBlock_sound aOK 4 228 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah232 : RowSpan aOK 232 236 :=
   rowBlock_sound aOK 4 232 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah236 : RowSpan aOK 236 240 :=
   rowBlock_sound aOK 4 236 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah240 : RowSpan aOK 240 244 :=
   rowBlock_sound aOK 4 240 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah244 : RowSpan aOK 244 248 :=
   rowBlock_sound aOK 4 244 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah248 : RowSpan aOK 248 252 :=
   rowBlock_sound aOK 4 248 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah252 : RowSpan aOK 252 256 :=
   rowBlock_sound aOK 4 252 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah256 : RowSpan aOK 256 260 :=
   rowBlock_sound aOK 4 256 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah260 : RowSpan aOK 260 264 :=
   rowBlock_sound aOK 4 260 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah264 : RowSpan aOK 264 268 :=
   rowBlock_sound aOK 4 264 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah268 : RowSpan aOK 268 272 :=
   rowBlock_sound aOK 4 268 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah272 : RowSpan aOK 272 276 :=
   rowBlock_sound aOK 4 272 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah276 : RowSpan aOK 276 280 :=
   rowBlock_sound aOK 4 276 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah280 : RowSpan aOK 280 284 :=
   rowBlock_sound aOK 4 280 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah284 : RowSpan aOK 284 288 :=
   rowBlock_sound aOK 4 284 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah288 : RowSpan aOK 288 292 :=
   rowBlock_sound aOK 4 288 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah292 : RowSpan aOK 292 296 :=
   rowBlock_sound aOK 4 292 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah296 : RowSpan aOK 296 300 :=
   rowBlock_sound aOK 4 296 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah300 : RowSpan aOK 300 304 :=
   rowBlock_sound aOK 4 300 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah304 : RowSpan aOK 304 308 :=
   rowBlock_sound aOK 4 304 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah308 : RowSpan aOK 308 312 :=
   rowBlock_sound aOK 4 308 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah312 : RowSpan aOK 312 316 :=
   rowBlock_sound aOK 4 312 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah316 : RowSpan aOK 316 320 :=
   rowBlock_sound aOK 4 316 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah320 : RowSpan aOK 320 324 :=
   rowBlock_sound aOK 4 320 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah324 : RowSpan aOK 324 328 :=
   rowBlock_sound aOK 4 324 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah328 : RowSpan aOK 328 332 :=
   rowBlock_sound aOK 4 328 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah332 : RowSpan aOK 332 334 :=
   rowBlock_sound aOK 2 332 (by decide +kernel)
 
@@ -3374,13 +2470,9 @@ private def bKnown := hit bAt bIx 4
 
 private def bOK (i : ℕ) := packedCheck .paired 6 aKnown (bAt i)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem bh0 : RowSpan bOK 0 2 :=
   rowBlock_sound bOK 2 0 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem bh2 : RowSpan bOK 2 4 :=
   rowBlock_sound bOK 2 2 (by decide +kernel)
 
@@ -3408,43 +2500,27 @@ private def rKnown := hit rAt rIx 16
 
 private def rOK (i : ℕ) := packedCheck .paired 6 bAny (rAt i)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh0 : RowSpan rOK 0 2 :=
   rowBlock_sound rOK 2 0 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh2 : RowSpan rOK 2 4 :=
   rowBlock_sound rOK 2 2 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh4 : RowSpan rOK 4 6 :=
   rowBlock_sound rOK 2 4 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh6 : RowSpan rOK 6 8 :=
   rowBlock_sound rOK 2 6 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh8 : RowSpan rOK 8 10 :=
   rowBlock_sound rOK 2 8 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh10 : RowSpan rOK 10 12 :=
   rowBlock_sound rOK 2 10 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh12 : RowSpan rOK 12 14 :=
   rowBlock_sound rOK 2 12 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh14 : RowSpan rOK 14 16 :=
   rowBlock_sound rOK 2 14 (by decide +kernel)
 
@@ -3455,8 +2531,6 @@ private theorem rSound : ∀ d t l b, rKnown d t l b = true → subtree .paired 
 
 private def root (d t b : ℕ) := rKnown d t 29 b
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem covered : sweep 101871 110565 root primes 12 384 1=true := by decide +kernel
 
 def finish := lower_bound 101871 110565 root (fun d t b => rSound d t 29 b) covered
@@ -3470,82 +2544,12 @@ private theorem result0 : OMA.R_oeis_a340230_R1_H2_R1_H3_R1_H3_R1_H2_R1_H2_R1_H2
   · exact Or.inl ⟨o,k,div,lo,hi⟩
   · exact Or.inr ⟨e,k,div,lo,hi⟩
 
-
 -- Adapted from proofs/oeis-a340230.R1.H2.R1.H3.R1.H3.R1.H2.R1.H2.R1.H2.R1.H2.lean
 section
 
 namespace A340230.PrimeScanV1
+export A340230.PrimeScanV0 (walk walk_mem walk_mono page primes pages mem_page scanPages page_mem count_pos tail_one)
 open ExactEnumeration
-
-/-- The next admissible integer is known to lie at or before the next prime. -/
-def walk (yes : ℕ → Bool) (cap e : ℕ) : ℕ → ℕ → Bool
-  | 0, _ => true
-  | fuel+1, lo =>
-    let p := lo+PrimeGaps.gap lo
-    if p^e≤cap then yes p && walk yes cap e fuel (p+1) else true
-
-theorem walk_mem (yes : ℕ → Bool) (cap e fuel lo p : ℕ) (hp : p.Prime) (hl : lo≤p)
-    (hc : p^e≤cap) (hf : p-lo<fuel) (hh : walk yes cap e fuel lo=true) : yes p=true := by
-  induction fuel generalizing lo with
-  | zero => omega
-  | succ fuel ih =>
-    let x := lo+PrimeGaps.gap lo
-    have hx : x≤p := PrimeGaps.reach hp lo hl
-    have he := (Nat.pow_le_pow_left hx e).trans hc
-    change (if x^e≤cap then yes x && walk yes cap e fuel (x+1) else true)=true at hh
-    rw [if_pos he,Bool.and_eq_true] at hh
-    by_cases hxp : x=p
-    · simpa [hxp] using hh.1
-    · apply ih (x+1) (by omega) (by dsimp [x] at *; omega) hh.2
-
-private theorem walk_mono (f g : ℕ → Bool) (fg : ∀ p, f p=true → g p=true)
-    (cap e fuel lo : ℕ) (h : walk f cap e fuel lo=true) : walk g cap e fuel lo=true := by
-  induction fuel generalizing lo with
-  | zero => rfl
-  | succ fuel ih =>
-    let x := lo+PrimeGaps.gap lo
-    by_cases hc : x^e≤cap
-    · simp only [walk,show (lo+PrimeGaps.gap lo)^e≤cap from hc, if_true,Bool.and_eq_true] at h ⊢
-      exact ⟨fg _ h.1, ih _ h.2⟩
-    · simp [walk,show ¬(lo+PrimeGaps.gap lo)^e≤cap from hc]
-
-
-
-def page (i : ℕ) := (List.range' (64*i) 64).filter PrimeFilter.possiblePrime
-def primes (i : ℕ) : List ℕ := (if i<156 then (if i<78 then (if i<39 then (if i<19 then (if i<9 then (if i<4 then (if i<2 then (if i<1 then [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61] else [67, 71, 73, 79, 83, 89, 97, 101, 103, 107, 109, 113, 127]) else (if i<3 then [131, 137, 139, 149, 151, 157, 163, 167, 173, 179, 181, 191] else [193, 197, 199, 211, 223, 227, 229, 233, 239, 241, 251])) else (if i<6 then (if i<5 then [257, 263, 269, 271, 277, 281, 283, 293, 307, 311, 313, 317] else [331, 337, 347, 349, 353, 359, 367, 373, 379, 383]) else (if i<7 then [389, 397, 401, 409, 419, 421, 431, 433, 439, 443] else (if i<8 then [449, 457, 461, 463, 467, 479, 487, 491, 499, 503, 509] else [521, 523, 541, 547, 557, 563, 569, 571])))) else (if i<14 then (if i<11 then (if i<10 then [577, 587, 593, 599, 601, 607, 613, 617, 619, 631] else [641, 643, 647, 653, 659, 661, 673, 677, 683, 691, 701]) else (if i<12 then [709, 719, 727, 733, 739, 743, 751, 757, 761] else (if i<13 then [769, 773, 787, 797, 809, 811, 821, 823, 827, 829] else [839, 853, 857, 859, 863, 877, 881, 883, 887]))) else (if i<16 then (if i<15 then [907, 911, 919, 929, 937, 941, 947, 953] else [967, 971, 977, 983, 991, 997, 1009, 1013, 1019, 1021]) else (if i<17 then [1031, 1033, 1039, 1049, 1051, 1061, 1063, 1069, 1087] else (if i<18 then [1091, 1093, 1097, 1103, 1109, 1117, 1123, 1129, 1151] else [1153, 1163, 1171, 1181, 1187, 1193, 1201, 1213]))))) else (if i<29 then (if i<24 then (if i<21 then (if i<20 then [1217, 1223, 1229, 1231, 1237, 1249, 1259, 1277, 1279] else [1283, 1289, 1291, 1297, 1301, 1303, 1307, 1319, 1321, 1327]) else (if i<22 then [1361, 1367, 1373, 1381, 1399] else (if i<23 then [1409, 1423, 1427, 1429, 1433, 1439, 1447, 1451, 1453, 1459, 1471] else [1481, 1483, 1487, 1489, 1493, 1499, 1511, 1523, 1531]))) else (if i<26 then (if i<25 then [1543, 1549, 1553, 1559, 1567, 1571, 1579, 1583, 1597] else [1601, 1607, 1609, 1613, 1619, 1621, 1627, 1637, 1657, 1663]) else (if i<27 then [1667, 1669, 1693, 1697, 1699, 1709, 1721, 1723] else (if i<28 then [1733, 1741, 1747, 1753, 1759, 1777, 1783, 1787, 1789] else [1801, 1811, 1823, 1831, 1847])))) else (if i<34 then (if i<31 then (if i<30 then [1861, 1867, 1871, 1873, 1877, 1879, 1889, 1901, 1907, 1913] else [1931, 1933, 1949, 1951, 1973, 1979]) else (if i<32 then [1987, 1993, 1997, 1999, 2003, 2011, 2017, 2027, 2029, 2039] else (if i<33 then [2053, 2063, 2069, 2081, 2083, 2087, 2089, 2099, 2111] else [2113, 2129, 2131, 2137, 2141, 2143, 2153, 2161]))) else (if i<36 then (if i<35 then [2179, 2203, 2207, 2213, 2221, 2237, 2239] else [2243, 2251, 2267, 2269, 2273, 2281, 2287, 2293, 2297]) else (if i<37 then [2309, 2311, 2333, 2339, 2341, 2347, 2351, 2357] else (if i<38 then [2371, 2377, 2381, 2383, 2389, 2393, 2399, 2411, 2417, 2423] else [2437, 2441, 2447, 2459, 2467, 2473, 2477])))))) else (if i<58 then (if i<48 then (if i<43 then (if i<41 then (if i<40 then [2503, 2521, 2531, 2539, 2543, 2549, 2551, 2557] else [2579, 2591, 2593, 2609, 2617, 2621]) else (if i<42 then [2633, 2647, 2657, 2659, 2663, 2671, 2677, 2683, 2687] else [2689, 2693, 2699, 2707, 2711, 2713, 2719, 2729, 2731, 2741, 2749])) else (if i<45 then (if i<44 then [2753, 2767, 2777, 2789, 2791, 2797, 2801, 2803] else [2819, 2833, 2837, 2843, 2851, 2857, 2861, 2879]) else (if i<46 then [2887, 2897, 2903, 2909, 2917, 2927, 2939] else (if i<47 then [2953, 2957, 2963, 2969, 2971, 2999, 3001] else [3011, 3019, 3023, 3037, 3041, 3049, 3061, 3067])))) else (if i<53 then (if i<50 then (if i<49 then [3079, 3083, 3089, 3109, 3119, 3121] else [3137, 3163, 3167, 3169, 3181, 3187, 3191]) else (if i<51 then [3203, 3209, 3217, 3221, 3229, 3251, 3253, 3257, 3259] else (if i<52 then [3271, 3299, 3301, 3307, 3313, 3319, 3323] else [3329, 3331, 3343, 3347, 3359, 3361, 3371, 3373, 3389, 3391]))) else (if i<55 then (if i<54 then [3407, 3413, 3433, 3449] else [3457, 3461, 3463, 3467, 3469, 3491, 3499, 3511, 3517]) else (if i<56 then [3527, 3529, 3533, 3539, 3541, 3547, 3557, 3559, 3571, 3581, 3583] else (if i<57 then [3593, 3607, 3613, 3617, 3623, 3631, 3637, 3643] else [3659, 3671, 3673, 3677, 3691, 3697, 3701, 3709]))))) else (if i<68 then (if i<63 then (if i<60 then (if i<59 then [3719, 3727, 3733, 3739, 3761, 3767, 3769] else [3779, 3793, 3797, 3803, 3821, 3823, 3833]) else (if i<61 then [3847, 3851, 3853, 3863, 3877, 3881, 3889] else (if i<62 then [3907, 3911, 3917, 3919, 3923, 3929, 3931, 3943, 3947, 3967] else [3989, 4001, 4003, 4007, 4013, 4019, 4021, 4027]))) else (if i<65 then (if i<64 then [4049, 4051, 4057, 4073, 4079, 4091, 4093] else [4099, 4111, 4127, 4129, 4133, 4139, 4153, 4157, 4159]) else (if i<66 then [4177, 4201, 4211, 4217, 4219] else (if i<67 then [4229, 4231, 4241, 4243, 4253, 4259, 4261, 4271, 4273, 4283] else [4289, 4297, 4327, 4337, 4339, 4349])))) else (if i<73 then (if i<70 then (if i<69 then [4357, 4363, 4373, 4391, 4397, 4409] else [4421, 4423, 4441, 4447, 4451, 4457, 4463]) else (if i<71 then [4481, 4483, 4493, 4507, 4513, 4517, 4519, 4523] else (if i<72 then [4547, 4549, 4561, 4567, 4583, 4591, 4597, 4603] else [4621, 4637, 4639, 4643, 4649, 4651, 4657, 4663]))) else (if i<75 then (if i<74 then [4673, 4679, 4691, 4703, 4721, 4723, 4729, 4733] else [4751, 4759, 4783, 4787, 4789, 4793, 4799]) else (if i<76 then [4801, 4813, 4817, 4831, 4861] else (if i<77 then [4871, 4877, 4889, 4903, 4909, 4919] else [4931, 4933, 4937, 4943, 4951, 4957, 4967, 4969, 4973, 4987]))))))) else (if i<117 then (if i<97 then (if i<87 then (if i<82 then (if i<80 then (if i<79 then [4993, 4999, 5003, 5009, 5011, 5021, 5023, 5039, 5051] else [5059, 5077, 5081, 5087, 5099, 5101, 5107, 5113, 5119]) else (if i<81 then [5147, 5153, 5167, 5171, 5179] else [5189, 5197, 5209, 5227, 5231, 5233, 5237])) else (if i<84 then (if i<83 then [5261, 5273, 5279, 5281, 5297, 5303, 5309] else [5323, 5333, 5347, 5351]) else (if i<85 then [5381, 5387, 5393, 5399, 5407, 5413, 5417, 5419, 5431, 5437] else (if i<86 then [5441, 5443, 5449, 5471, 5477, 5479, 5483, 5501, 5503] else [5507, 5519, 5521, 5527, 5531, 5557, 5563])))) else (if i<92 then (if i<89 then (if i<88 then [5569, 5573, 5581, 5591, 5623] else [5639, 5641, 5647, 5651, 5653, 5657, 5659, 5669, 5683, 5689, 5693]) else (if i<90 then [5701, 5711, 5717, 5737, 5741, 5743, 5749] else (if i<91 then [5779, 5783, 5791, 5801, 5807, 5813, 5821] else [5827, 5839, 5843, 5849, 5851, 5857, 5861, 5867, 5869, 5879, 5881]))) else (if i<94 then (if i<93 then [5897, 5903, 5923, 5927, 5939] else [5953, 5981, 5987, 6007, 6011]) else (if i<95 then [6029, 6037, 6043, 6047, 6053, 6067, 6073, 6079] else (if i<96 then [6089, 6091, 6101, 6113, 6121, 6131, 6133, 6143] else [6151, 6163, 6173, 6197, 6199, 6203]))))) else (if i<107 then (if i<102 then (if i<99 then (if i<98 then [6211, 6217, 6221, 6229, 6247, 6257, 6263, 6269, 6271] else [6277, 6287, 6299, 6301, 6311, 6317, 6323, 6329]) else (if i<100 then [6337, 6343, 6353, 6359, 6361, 6367, 6373, 6379, 6389, 6397] else (if i<101 then [6421, 6427, 6449, 6451] else [6469, 6473, 6481, 6491, 6521]))) else (if i<104 then (if i<103 then [6529, 6547, 6551, 6553, 6563, 6569, 6571, 6577, 6581] else [6599, 6607, 6619, 6637, 6653]) else (if i<105 then [6659, 6661, 6673, 6679, 6689, 6691, 6701, 6703, 6709, 6719] else (if i<106 then [6733, 6737, 6761, 6763, 6779, 6781] else [6791, 6793, 6803, 6823, 6827, 6829, 6833, 6841])))) else (if i<112 then (if i<109 then (if i<108 then [6857, 6863, 6869, 6871, 6883, 6899, 6907, 6911] else [6917, 6947, 6949, 6959, 6961, 6967, 6971]) else (if i<110 then [6977, 6983, 6991, 6997, 7001, 7013, 7019, 7027, 7039] else (if i<111 then [7043, 7057, 7069, 7079, 7103] else [7109, 7121, 7127, 7129, 7151, 7159]))) else (if i<114 then (if i<113 then [7177, 7187, 7193, 7207, 7211, 7213, 7219, 7229] else [7237, 7243, 7247, 7253, 7283]) else (if i<115 then [7297, 7307, 7309, 7321, 7331, 7333, 7349, 7351] else (if i<116 then [7369, 7393, 7411, 7417] else [7433, 7451, 7457, 7459, 7477, 7481, 7487])))))) else (if i<136 then (if i<126 then (if i<121 then (if i<119 then (if i<118 then [7489, 7499, 7507, 7517, 7523, 7529, 7537, 7541, 7547, 7549] else [7559, 7561, 7573, 7577, 7583, 7589, 7591, 7603, 7607]) else (if i<120 then [7621, 7639, 7643, 7649, 7669, 7673] else [7681, 7687, 7691, 7699, 7703, 7717, 7723, 7727, 7741])) else (if i<123 then (if i<122 then [7753, 7757, 7759, 7789, 7793] else [7817, 7823, 7829, 7841, 7853, 7867]) else (if i<124 then [7873, 7877, 7879, 7883, 7901, 7907, 7919, 7927, 7933] else (if i<125 then [7937, 7949, 7951, 7963, 7993] else [8009, 8011, 8017, 8039, 8053, 8059])))) else (if i<131 then (if i<128 then (if i<127 then [8069, 8081, 8087, 8089, 8093, 8101, 8111, 8117, 8123] else [8147, 8161, 8167, 8171, 8179, 8191]) else (if i<129 then [8209, 8219, 8221, 8231, 8233, 8237, 8243] else (if i<130 then [8263, 8269, 8273, 8287, 8291, 8293, 8297, 8311, 8317] else [8329, 8353, 8363, 8369, 8377]))) else (if i<133 then (if i<132 then [8387, 8389, 8419, 8423, 8429, 8431, 8443, 8447] else [8461, 8467, 8501]) else (if i<134 then [8513, 8521, 8527, 8537, 8539, 8543, 8563, 8573] else (if i<135 then [8581, 8597, 8599, 8609, 8623, 8627, 8629] else [8641, 8647, 8663, 8669, 8677, 8681, 8689, 8693, 8699]))))) else (if i<146 then (if i<141 then (if i<138 then (if i<137 then [8707, 8713, 8719, 8731, 8737, 8741, 8747, 8753, 8761] else [8779, 8783, 8803, 8807, 8819, 8821, 8831]) else (if i<139 then [8837, 8839, 8849, 8861, 8863, 8867, 8887, 8893] else (if i<140 then [8923, 8929, 8933, 8941, 8951] else [8963, 8969, 8971, 8999, 9001, 9007, 9011, 9013]))) else (if i<143 then (if i<142 then [9029, 9041, 9043, 9049, 9059, 9067] else [9091, 9103, 9109, 9127, 9133, 9137, 9151]) else (if i<144 then [9157, 9161, 9173, 9181, 9187, 9199, 9203, 9209] else (if i<145 then [9221, 9227, 9239, 9241, 9257, 9277] else [9281, 9283, 9293, 9311, 9319, 9323, 9337, 9341, 9343])))) else (if i<151 then (if i<148 then (if i<147 then [9349, 9371, 9377, 9391, 9397, 9403] else [9413, 9419, 9421, 9431, 9433, 9437, 9439, 9461, 9463, 9467]) else (if i<149 then [9473, 9479, 9491, 9497, 9511, 9521, 9533] else (if i<150 then [9539, 9547, 9551, 9587] else [9601, 9613, 9619, 9623, 9629, 9631, 9643, 9649, 9661]))) else (if i<153 then (if i<152 then [9677, 9679, 9689, 9697, 9719, 9721] else [9733, 9739, 9743, 9749, 9767, 9769, 9781, 9787, 9791]) else (if i<154 then [9803, 9811, 9817, 9829, 9833, 9839, 9851] else (if i<155 then [9857, 9859, 9871, 9883, 9887, 9901, 9907] else [9923, 9929, 9931, 9941, 9949, 9967, 9973])))))))) else (if i<234 then (if i<195 then (if i<175 then (if i<165 then (if i<160 then (if i<158 then (if i<157 then [10007, 10009, 10037, 10039] else [10061, 10067, 10069, 10079, 10091, 10093, 10099, 10103, 10111]) else (if i<159 then [10133, 10139, 10141, 10151, 10159, 10163, 10169] else [10177, 10181, 10193, 10211, 10223])) else (if i<162 then (if i<161 then [10243, 10247, 10253, 10259, 10267, 10271, 10273, 10289, 10301, 10303] else [10313, 10321, 10331, 10333, 10337, 10343, 10357]) else (if i<163 then [10369, 10391, 10399, 10427, 10429] else (if i<164 then [10433, 10453, 10457, 10459, 10463, 10477, 10487] else [10499, 10501, 10513, 10529, 10531, 10559])))) else (if i<170 then (if i<167 then (if i<166 then [10567, 10589, 10597, 10601, 10607, 10613] else [10627, 10631, 10639, 10651, 10657, 10663, 10667, 10687]) else (if i<168 then [10691, 10709, 10711, 10723, 10729, 10733, 10739] else (if i<169 then [10753, 10771, 10781, 10789, 10799] else [10831, 10837, 10847, 10853, 10859, 10861, 10867]))) else (if i<172 then (if i<171 then [10883, 10889, 10891, 10903, 10909, 10937, 10939] else [10949, 10957, 10973, 10979, 10987, 10993, 11003]) else (if i<173 then [11027, 11047, 11057, 11059, 11069, 11071] else (if i<174 then [11083, 11087, 11093, 11113, 11117, 11119, 11131] else [11149, 11159, 11161, 11171, 11173, 11177, 11197]))))) else (if i<185 then (if i<180 then (if i<177 then (if i<176 then [11213, 11239, 11243, 11251, 11257, 11261] else [11273, 11279, 11287, 11299, 11311, 11317, 11321]) else (if i<178 then [11329, 11351, 11353, 11369, 11383] else (if i<179 then [11393, 11399, 11411, 11423, 11437, 11443, 11447] else [11467, 11471, 11483, 11489, 11491, 11497, 11503, 11519]))) else (if i<182 then (if i<181 then [11527, 11549, 11551, 11579] else [11587, 11593, 11597, 11617, 11621, 11633]) else (if i<183 then [11657, 11677, 11681, 11689, 11699, 11701] else (if i<184 then [11717, 11719, 11731, 11743] else [11777, 11779, 11783, 11789, 11801, 11807, 11813, 11821, 11827, 11831, 11833, 11839])))) else (if i<190 then (if i<187 then (if i<186 then [11863, 11867, 11887, 11897, 11903] else [11909, 11923, 11927, 11933, 11939, 11941, 11953, 11959]) else (if i<188 then [11969, 11971, 11981, 11987, 12007, 12011] else (if i<189 then [12037, 12041, 12043, 12049, 12071, 12073] else [12097, 12101, 12107, 12109, 12113, 12119, 12143, 12149, 12157]))) else (if i<192 then (if i<191 then [12161, 12163, 12197, 12203, 12211] else [12227, 12239, 12241, 12251, 12253, 12263, 12269, 12277, 12281]) else (if i<193 then [12289, 12301, 12323, 12329, 12343, 12347] else (if i<194 then [12373, 12377, 12379, 12391, 12401, 12409, 12413] else [12421, 12433, 12437, 12451, 12457, 12473, 12479])))))) else (if i<214 then (if i<204 then (if i<199 then (if i<197 then (if i<196 then [12487, 12491, 12497, 12503, 12511, 12517, 12527, 12539, 12541] else [12547, 12553, 12569, 12577, 12583, 12589, 12601]) else (if i<198 then [12611, 12613, 12619, 12637, 12641, 12647, 12653, 12659, 12671] else [12689, 12697, 12703, 12713, 12721])) else (if i<201 then (if i<200 then [12739, 12743, 12757, 12763, 12781, 12791, 12799] else [12809, 12821, 12823, 12829, 12841, 12853]) else (if i<202 then [12889, 12893, 12899, 12907, 12911, 12917, 12919, 12923] else (if i<203 then [12941, 12953, 12959, 12967, 12973, 12979, 12983] else [13001, 13003, 13007, 13009, 13033, 13037, 13043, 13049])))) else (if i<209 then (if i<206 then (if i<205 then [13063, 13093, 13099, 13103, 13109] else [13121, 13127, 13147, 13151, 13159, 13163, 13171, 13177, 13183]) else (if i<207 then [13187, 13217, 13219, 13229, 13241] else (if i<208 then [13249, 13259, 13267, 13291, 13297, 13309] else [13313, 13327, 13331, 13337, 13339, 13367]))) else (if i<211 then (if i<210 then [13381, 13397, 13399, 13411, 13417, 13421] else [13441, 13451, 13457, 13463, 13469, 13477, 13487, 13499]) else (if i<212 then [13513, 13523, 13537, 13553, 13567] else (if i<213 then [13577, 13591, 13597, 13613, 13619, 13627] else [13633, 13649, 13669, 13679, 13681, 13687, 13691, 13693]))))) else (if i<224 then (if i<219 then (if i<216 then (if i<215 then [13697, 13709, 13711, 13721, 13723, 13729, 13751, 13757, 13759] else [13763, 13781, 13789, 13799, 13807]) else (if i<217 then [13829, 13831, 13841, 13859, 13873, 13877, 13879, 13883] else (if i<218 then [13901, 13903, 13907, 13913, 13921, 13931, 13933] else [13963, 13967, 13997, 13999, 14009, 14011]))) else (if i<221 then (if i<220 then [14029, 14033, 14051, 14057, 14071] else [14081, 14083, 14087, 14107, 14143]) else (if i<222 then [14149, 14153, 14159, 14173, 14177, 14197, 14207] else (if i<223 then [14221, 14243, 14249, 14251] else [14281, 14293, 14303, 14321, 14323, 14327])))) else (if i<229 then (if i<226 then (if i<225 then [14341, 14347, 14369, 14387, 14389] else [14401, 14407, 14411, 14419, 14423, 14431, 14437, 14447, 14449, 14461]) else (if i<227 then [14479, 14489, 14503, 14519] else (if i<228 then [14533, 14537, 14543, 14549, 14551, 14557, 14561, 14563, 14591] else [14593, 14621, 14627, 14629, 14633, 14639, 14653]))) else (if i<231 then (if i<230 then [14657, 14669, 14683, 14699, 14713, 14717] else [14723, 14731, 14737, 14741, 14747, 14753, 14759, 14767, 14771, 14779, 14783]) else (if i<232 then [14797, 14813, 14821, 14827, 14831, 14843] else (if i<233 then [14851, 14867, 14869, 14879, 14887, 14891, 14897] else [14923, 14929, 14939, 14947, 14951, 14957, 14969]))))))) else (if i<273 then (if i<253 then (if i<243 then (if i<238 then (if i<236 then (if i<235 then [14983, 15013, 15017, 15031] else [15053, 15061, 15073, 15077, 15083, 15091, 15101]) else (if i<237 then [15107, 15121, 15131, 15137, 15139, 15149, 15161] else [15173, 15187, 15193, 15199, 15217, 15227])) else (if i<240 then (if i<239 then [15233, 15241, 15259, 15263, 15269, 15271, 15277, 15287, 15289] else [15299, 15307, 15313, 15319, 15329, 15331, 15349, 15359]) else (if i<241 then [15361, 15373, 15377, 15383, 15391, 15401, 15413] else (if i<242 then [15427, 15439, 15443, 15451, 15461, 15467, 15473] else [15493, 15497, 15511, 15527, 15541, 15551])))) else (if i<248 then (if i<245 then (if i<244 then [15559, 15569, 15581, 15583, 15601, 15607] else [15619, 15629, 15641, 15643, 15647, 15649, 15661, 15667, 15671, 15679]) else (if i<246 then [15683, 15727, 15731, 15733, 15737, 15739] else (if i<247 then [15749, 15761, 15767, 15773, 15787, 15791, 15797, 15803] else [15809, 15817, 15823, 15859]))) else (if i<250 then (if i<249 then [15877, 15881, 15887, 15889, 15901, 15907, 15913, 15919, 15923] else [15937, 15959, 15971, 15973, 15991]) else (if i<251 then [16001, 16007, 16033, 16057, 16061, 16063] else (if i<252 then [16067, 16069, 16073, 16087, 16091, 16097, 16103, 16111, 16127] else [16139, 16141, 16183, 16187, 16189]))))) else (if i<263 then (if i<258 then (if i<255 then (if i<254 then [16193, 16217, 16223, 16229, 16231, 16249, 16253] else [16267, 16273, 16301, 16319]) else (if i<256 then [16333, 16339, 16349, 16361, 16363, 16369, 16381] else (if i<257 then [16411, 16417, 16421, 16427, 16433, 16447] else [16451, 16453, 16477, 16481, 16487, 16493]))) else (if i<260 then (if i<259 then [16519, 16529, 16547, 16553, 16561, 16567, 16573] else [16603, 16607, 16619, 16631, 16633]) else (if i<261 then [16649, 16651, 16657, 16661, 16673, 16691, 16693, 16699, 16703] else (if i<262 then [16729, 16741, 16747, 16759, 16763] else [16787, 16811, 16823, 16829, 16831])))) else (if i<268 then (if i<265 then (if i<264 then [16843, 16871, 16879, 16883, 16889] else [16901, 16903, 16921, 16927, 16931, 16937, 16943]) else (if i<266 then [16963, 16979, 16981, 16987, 16993, 17011, 17021] else (if i<267 then [17027, 17029, 17033, 17041, 17047, 17053, 17077] else [17093, 17099, 17107, 17117, 17123, 17137]))) else (if i<270 then (if i<269 then [17159, 17167, 17183, 17189, 17191, 17203, 17207, 17209] else [17231, 17239, 17257]) else (if i<271 then [17291, 17293, 17299, 17317, 17321, 17327, 17333, 17341] else (if i<272 then [17351, 17359, 17377, 17383, 17387, 17389, 17393, 17401] else [17417, 17419, 17431, 17443, 17449, 17467, 17471])))))) else (if i<292 then (if i<282 then (if i<277 then (if i<275 then (if i<274 then [17477, 17483, 17489, 17491, 17497, 17509, 17519] else [17539, 17551, 17569, 17573, 17579, 17581, 17597, 17599]) else (if i<276 then [17609, 17623, 17627, 17657, 17659] else [17669, 17681, 17683, 17707, 17713])) else (if i<279 then (if i<278 then [17729, 17737, 17747, 17749, 17761, 17783, 17789, 17791] else [17807, 17827, 17837, 17839, 17851]) else (if i<280 then [17863, 17881, 17891, 17903, 17909, 17911] else (if i<281 then [17921, 17923, 17929, 17939, 17957, 17959, 17971, 17977, 17981] else [17987, 17989, 18013, 18041, 18043, 18047])))) else (if i<287 then (if i<284 then (if i<283 then [18049, 18059, 18061, 18077, 18089, 18097] else [18119, 18121, 18127, 18131, 18133, 18143, 18149, 18169]) else (if i<285 then [18181, 18191, 18199, 18211, 18217, 18223, 18229, 18233] else (if i<286 then [18251, 18253, 18257, 18269, 18287, 18289, 18301] else [18307, 18311, 18313, 18329, 18341, 18353, 18367]))) else (if i<289 then (if i<288 then [18371, 18379, 18397, 18401, 18413, 18427] else [18433, 18439, 18443, 18451, 18457, 18461, 18481, 18493]) else (if i<290 then [18503, 18517, 18521, 18523, 18539, 18541, 18553] else (if i<291 then [18583, 18587, 18593, 18617] else [18637, 18661, 18671, 18679]))))) else (if i<302 then (if i<297 then (if i<294 then (if i<293 then [18691, 18701, 18713, 18719, 18731, 18743, 18749] else [18757, 18773, 18787, 18793, 18797, 18803]) else (if i<295 then [18839, 18859, 18869] else (if i<296 then [18899, 18911, 18913, 18917, 18919] else [18947, 18959, 18973, 18979, 19001]))) else (if i<299 then (if i<298 then [19009, 19013, 19031, 19037, 19051, 19069] else [19073, 19079, 19081, 19087, 19121]) else (if i<300 then [19139, 19141, 19157, 19163, 19181, 19183] else (if i<301 then [19207, 19211, 19213, 19219, 19231, 19237, 19249, 19259] else [19267, 19273, 19289, 19301, 19309, 19319])))) else (if i<307 then (if i<304 then (if i<303 then [19333, 19373, 19379, 19381, 19387, 19391] else [19403, 19417, 19421, 19423, 19427, 19429, 19433, 19441, 19447]) else (if i<305 then [19457, 19463, 19469, 19471, 19477, 19483, 19489, 19501, 19507] else (if i<306 then [19531, 19541, 19543, 19553, 19559, 19571, 19577, 19583] else [19597, 19603, 19609]))) else (if i<309 then (if i<308 then [19661, 19681, 19687, 19697, 19699, 19709] else [19717, 19727, 19739, 19751, 19753, 19759, 19763]) else (if i<310 then [19777, 19793, 19801, 19813, 19819] else (if i<311 then [19841, 19843, 19853, 19861, 19867, 19889, 19891] else [19913, 19919, 19927, 19937, 19949, 19961, 19963])))))))))
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
-private theorem pages : ∀ i : Fin 312, primes i = page i := by decide +kernel
-
-private theorem mem_page {p : ℕ} (hp : p.Prime) (low : p<19968) : p ∈ primes (p/64) := by
-  have eq : primes (p/64)=page (p/64) := pages ⟨p/64,by omega⟩
-  simp only [eq, page, List.mem_filter, PrimeFilter.possiblePrime_prime p hp, and_true]
-  exact List.mem_range'.mpr ⟨p%64,by omega,by omega⟩
-
-def scanPages (visit : ℕ → Bool) (lo hi : ℕ) : ℕ → ℕ → Bool
-  | 0, _ => true
-  | k+1, i =>
-    (if lo ≤ 64*i ∧ 64*i+63 ≤ hi then (primes i).all visit else
-      (primes i).all (fun p => if p<lo then true else if hi<p then true else visit p)) &&
-    scanPages visit lo hi k (i+1)
-
-private theorem page_mem (visit : ℕ → Bool) (lo hi k i p : ℕ)
-    (hp : p.Prime) (hl : lo≤p) (hu : p≤hi) (hs : hi<19968)
-    (hlo : i ≤ p/64) (hhi : p/64 < i+k)
-    (h : scanPages visit lo hi k i=true) : visit p=true := by
-  induction k generalizing i with
-  | zero => omega
-  | succ k ih =>
-    simp only [scanPages, Bool.and_eq_true] at h
-    by_cases eq : i=p/64
-    · subst i
-      have mem := mem_page hp (by omega)
-      have hit := h.1
-      split at hit
-      · exact List.all_eq_true.mp hit p mem
-      · simpa [not_lt.mpr hl,not_lt.mpr hu] using List.all_eq_true.mp hit p mem
-    · exact ih (i+1) (by omega) (by omega) h.2
 
 def finish (visit : ℕ → Bool) (cap e fuel lo : ℕ) : Bool :=
   if e=1 ∧ cap<19968 then scanPages visit lo cap (cap/64+1-lo/64) (lo/64)
@@ -3560,7 +2564,6 @@ theorem finish_mem (visit : ℕ → Bool) (cap e fuel lo p : ℕ) (hp : p.Prime)
     exact page_mem visit lo cap _ _ p hp hl hc hot.2 (by omega) (by omega) hh
   · exact walk_mem _ _ _ _ _ _ hp hl hc hf hh
 
-
 def branch (B : ℕ) (allowed reject : ℕ → Bool) (next : ℕ → ℕ → ℕ → Bool) (t lo b d : ℕ) : Bool :=
   let e := d-1
   let u := t/d
@@ -3574,19 +2577,6 @@ def tree (B : ℕ) (allowed reject : ℕ → Bool) (known : ℕ → ℕ → ℕ 
       branch B allowed reject (tree B allowed reject known depth) t lo b d)
 
 def empty (_ _ _ _ : ℕ) : Bool := false
-
-private theorem count_pos {lo t n : ℕ} (c : DivisorChain lo t n) : 0<t := by
-  induction c with
-  | one => decide
-  | step hp hl he tail ih => exact Nat.mul_pos (by omega) ih
-
-private theorem tail_one {lo t n : ℕ} (c : DivisorChain lo t n) (ht : t=1) : n=1 := by
-  cases c with
-  | one => rfl
-  | @step lo p e t u hp hl he tail =>
-    have := count_pos tail
-    have := Nat.mul_le_mul_left (e+1) this
-    omega
 
 theorem tree_sound (B : ℕ) (allowed reject : ℕ → Bool) (depth t lo n b : ℕ)
     (hb : 0<b) (c : DivisorChain lo t n) (bound : b*n≤B) (valid : allowed (b*n)=true)
@@ -3604,7 +2594,7 @@ theorem tree_sound (B : ℕ) (allowed reject : ℕ → Bool) (depth t lo n b : �
         have := Nat.mul_le_mul_left (e+1) ht
         omega
       simp only [tree,empty,Bool.false_or,if_neg hne,List.all_eq_true] at h
-      have br := h (e+1) (mem_fastChoices (e+1) t (by omega) ht)
+      have br := h (e+1) (mem_fastChoices (e+1) t ht)
       have rest : ((e+1)*t)/(e+1)=t := Nat.mul_div_cancel_left _ (by omega)
       have lowerBound : p^(needed t)≤u := (Nat.pow_le_pow_left (by omega : p≤p+1) _).trans
         (tail.rough_power (by omega) (needed_bound t))
@@ -3657,68 +2647,10 @@ end
 
 section
 
-
 namespace A340230.PairedGateV1
+export A340230.PairedGateV0 (small powers mask covered enough primes lower oddBound evenBound)
 
 open ExactEnumeration
-
-/-- The primes through 101 and their largest powers below 175. -/
-def small : ℕ := 0xaf2fa8f8a2d02a93ae69c9f8987d5efe
-def powers : ℕ := 0x1c38aa53309b071b9e15ce2291dd4a6b3499280
-def mask : ℕ := powers*small
-
-private theorem covered : ∀ p : Fin 103, p.val.Prime → p.val ∣ small := by decide +kernel
-private theorem enough : ∀ x : Fin 175, x.val ∣ mask → x.val ∣ powers := by decide +kernel
-private theorem primes : ∀ p : Fin 175, p.val.Prime → p.val ∣ mask → p.val < 103 := by decide +kernel
-
-theorem lower {n t : ℕ} (hn : 0 < n) (count : n.divisors.card=t)
-    (short : n.gcd mask < 175) :
-    (n.gcd mask).divisors.card ∣ t ∧
-    (n.gcd mask) * 103^(needed (t/(n.gcd mask).divisors.card)) ≤ n := by
-  let g := n.gcd mask
-  let r := n / g
-  have dg : g ∣ n := Nat.gcd_dvd_left _ _
-  have mg : g ∣ mask := Nat.gcd_dvd_right _ _
-  have decomp : g*r=n := Nat.mul_div_cancel' dg
-  have gn : 0<g := Nat.pos_of_dvd_of_pos dg hn
-  have rn : r≠0 := by intro h; simp [h] at decomp; omega
-  have rough (p : ℕ) (prime : p.Prime) (pr : p∣r) : 103≤p := by
-    by_contra! h
-    have dm : g*p ∣ mask := mul_dvd_mul (enough ⟨g,short⟩ mg) (covered ⟨p,h⟩ prime)
-    have dn : g*p ∣ n := decomp ▸ mul_dvd_mul_left g pr
-    have le := Nat.le_of_dvd gn (Nat.dvd_gcd dn dm)
-    have gt := Nat.mul_lt_mul_of_pos_left prime.one_lt gn
-    omega
-  have co : g.Coprime r := by
-    change g.gcd r = 1
-    by_contra bad
-    let p := (g.gcd r).minFac
-    have hp := Nat.minFac_prime bad
-    have pg : p ∣ g := (Nat.minFac_dvd _).trans (Nat.gcd_dvd_left g r)
-    have pr : p ∣ r := (Nat.minFac_dvd _).trans (Nat.gcd_dvd_right g r)
-    have hi := Nat.le_of_dvd gn pg
-    exact (not_lt.mpr (rough p hp pr)) (primes ⟨p,lt_of_le_of_lt hi short⟩ hp (pg.trans mg))
-  have num : g.divisors.card*r.divisors.card=t := by rw [←co.card_divisors_mul,decomp,count]
-  have pos : 0<g.divisors.card := by exact Finset.card_pos.mpr ⟨1,by simp [gn.ne']⟩
-  have eq : t/g.divisors.card=r.divisors.card := by rw [←num,Nat.mul_div_cancel_left _ pos]
-  have chain := divisorChain_of_pos r 103 rn rough
-  have lo := chain.rough_power (by decide) (needed_bound r.divisors.card)
-  refine ⟨⟨_,num.symm⟩,?_⟩
-  change g*103^(needed (t/g.divisors.card))≤n
-  rw [eq,←decomp]
-  exact Nat.mul_le_mul_left g lo
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
-private theorem oddBound : ∀ x : Fin 175, x.val%2=1 → x.val%3≠0 →
-    x.val.divisors.card ∣ 96 → 213536830506 < x.val*103^(needed (96/x.val.divisors.card)) := by
-  decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
-private theorem evenBound : ∀ x : Fin 140, x.val%2=0 → x.val%3≠0 →
-    x.val.divisors.card ∣ 192 → 213536830506 < x.val*103^(needed (192/x.val.divisors.card)) := by
-  decide +kernel
 
 def impossible (q : ℕ) : Bool :=
   decide ((q-2).gcd mask < 175) || decide ((q-1).gcd mask < 140)
@@ -3769,16 +2701,6 @@ def reject (f : SquarefulTrees.Family) (K q : ℕ) : Bool := match f with
 def subtree (f : SquarefulTrees.Family) (K : ℕ) (hint : ℕ → ℕ → ℕ → ℕ → Bool) :=
   PrimeScanV1.tree (bound f) (allowed f) (reject f K) hint
 
-def search (f : SquarefulTrees.Family) (K : ℕ) := subtree f K PrimeScanV1.empty 12 (divisorCount f K) (lower f) 1
-
-theorem search_sound {f : SquarefulTrees.Family} {K q : ℕ} (hq : 0<q) (small : q≤bound f)
-    (ht : q.divisors.card=divisorCount f K) (hlo : ∀ p, p.Prime → p∣q → lower f≤p)
-    (hres : allowed f q=true) (checked : search f K=true) : reject f K q=true := by
-  have c := divisorChain_of_pos q (lower f) (by omega) hlo
-  rw [ht] at c
-  simpa using PrimeScanV1.tree_sound (bound f) (allowed f) (reject f K) 12 (divisorCount f K)
-    (lower f) q 1 (by decide) c (by simpa using small) (by simpa using hres) checked
-
 end A340230.ReducedRunsV1
 end
 
@@ -3806,7 +2728,6 @@ theorem hit_sound (f : SquarefulTrees.Family) (K : ℕ) (atRow index : ℕ → �
 
 end A340230.ReducedRunsV1
 end
-
 
 namespace A340230.PairedPartsV1
 open ReducedRunsV1 OMA.S_oeis_a340230
@@ -4010,363 +2931,219 @@ private def aKnown := hit aAt aIx 286
 
 private def aOK (i : ℕ) := packedCheck .paired 6 PrimeScanV1.empty (aAt i)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah0 : RowSpan aOK 0 4 :=
   rowBlock_sound aOK 4 0 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah4 : RowSpan aOK 4 8 :=
   rowBlock_sound aOK 4 4 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah8 : RowSpan aOK 8 12 :=
   rowBlock_sound aOK 4 8 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah12 : RowSpan aOK 12 16 :=
   rowBlock_sound aOK 4 12 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah16 : RowSpan aOK 16 20 :=
   rowBlock_sound aOK 4 16 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah20 : RowSpan aOK 20 24 :=
   rowBlock_sound aOK 4 20 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah24 : RowSpan aOK 24 28 :=
   rowBlock_sound aOK 4 24 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah28 : RowSpan aOK 28 32 :=
   rowBlock_sound aOK 4 28 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah32 : RowSpan aOK 32 36 :=
   rowBlock_sound aOK 4 32 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah36 : RowSpan aOK 36 40 :=
   rowBlock_sound aOK 4 36 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah40 : RowSpan aOK 40 44 :=
   rowBlock_sound aOK 4 40 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah44 : RowSpan aOK 44 48 :=
   rowBlock_sound aOK 4 44 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah48 : RowSpan aOK 48 52 :=
   rowBlock_sound aOK 4 48 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah52 : RowSpan aOK 52 56 :=
   rowBlock_sound aOK 4 52 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah56 : RowSpan aOK 56 60 :=
   rowBlock_sound aOK 4 56 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah60 : RowSpan aOK 60 64 :=
   rowBlock_sound aOK 4 60 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah64 : RowSpan aOK 64 68 :=
   rowBlock_sound aOK 4 64 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah68 : RowSpan aOK 68 72 :=
   rowBlock_sound aOK 4 68 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah72 : RowSpan aOK 72 76 :=
   rowBlock_sound aOK 4 72 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah76 : RowSpan aOK 76 80 :=
   rowBlock_sound aOK 4 76 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah80 : RowSpan aOK 80 84 :=
   rowBlock_sound aOK 4 80 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah84 : RowSpan aOK 84 88 :=
   rowBlock_sound aOK 4 84 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah88 : RowSpan aOK 88 92 :=
   rowBlock_sound aOK 4 88 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah92 : RowSpan aOK 92 96 :=
   rowBlock_sound aOK 4 92 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah96 : RowSpan aOK 96 100 :=
   rowBlock_sound aOK 4 96 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah100 : RowSpan aOK 100 104 :=
   rowBlock_sound aOK 4 100 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah104 : RowSpan aOK 104 108 :=
   rowBlock_sound aOK 4 104 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah108 : RowSpan aOK 108 112 :=
   rowBlock_sound aOK 4 108 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah112 : RowSpan aOK 112 116 :=
   rowBlock_sound aOK 4 112 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah116 : RowSpan aOK 116 120 :=
   rowBlock_sound aOK 4 116 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah120 : RowSpan aOK 120 124 :=
   rowBlock_sound aOK 4 120 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah124 : RowSpan aOK 124 128 :=
   rowBlock_sound aOK 4 124 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah128 : RowSpan aOK 128 132 :=
   rowBlock_sound aOK 4 128 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah132 : RowSpan aOK 132 136 :=
   rowBlock_sound aOK 4 132 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah136 : RowSpan aOK 136 140 :=
   rowBlock_sound aOK 4 136 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah140 : RowSpan aOK 140 144 :=
   rowBlock_sound aOK 4 140 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah144 : RowSpan aOK 144 148 :=
   rowBlock_sound aOK 4 144 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah148 : RowSpan aOK 148 152 :=
   rowBlock_sound aOK 4 148 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah152 : RowSpan aOK 152 156 :=
   rowBlock_sound aOK 4 152 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah156 : RowSpan aOK 156 160 :=
   rowBlock_sound aOK 4 156 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah160 : RowSpan aOK 160 164 :=
   rowBlock_sound aOK 4 160 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah164 : RowSpan aOK 164 168 :=
   rowBlock_sound aOK 4 164 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah168 : RowSpan aOK 168 172 :=
   rowBlock_sound aOK 4 168 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah172 : RowSpan aOK 172 176 :=
   rowBlock_sound aOK 4 172 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah176 : RowSpan aOK 176 180 :=
   rowBlock_sound aOK 4 176 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah180 : RowSpan aOK 180 184 :=
   rowBlock_sound aOK 4 180 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah184 : RowSpan aOK 184 188 :=
   rowBlock_sound aOK 4 184 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah188 : RowSpan aOK 188 192 :=
   rowBlock_sound aOK 4 188 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah192 : RowSpan aOK 192 196 :=
   rowBlock_sound aOK 4 192 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah196 : RowSpan aOK 196 200 :=
   rowBlock_sound aOK 4 196 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah200 : RowSpan aOK 200 204 :=
   rowBlock_sound aOK 4 200 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah204 : RowSpan aOK 204 208 :=
   rowBlock_sound aOK 4 204 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah208 : RowSpan aOK 208 212 :=
   rowBlock_sound aOK 4 208 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah212 : RowSpan aOK 212 216 :=
   rowBlock_sound aOK 4 212 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah216 : RowSpan aOK 216 220 :=
   rowBlock_sound aOK 4 216 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah220 : RowSpan aOK 220 224 :=
   rowBlock_sound aOK 4 220 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah224 : RowSpan aOK 224 228 :=
   rowBlock_sound aOK 4 224 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah228 : RowSpan aOK 228 232 :=
   rowBlock_sound aOK 4 228 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah232 : RowSpan aOK 232 236 :=
   rowBlock_sound aOK 4 232 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah236 : RowSpan aOK 236 240 :=
   rowBlock_sound aOK 4 236 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah240 : RowSpan aOK 240 244 :=
   rowBlock_sound aOK 4 240 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah244 : RowSpan aOK 244 248 :=
   rowBlock_sound aOK 4 244 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah248 : RowSpan aOK 248 252 :=
   rowBlock_sound aOK 4 248 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah252 : RowSpan aOK 252 256 :=
   rowBlock_sound aOK 4 252 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah256 : RowSpan aOK 256 260 :=
   rowBlock_sound aOK 4 256 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah260 : RowSpan aOK 260 264 :=
   rowBlock_sound aOK 4 260 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah264 : RowSpan aOK 264 268 :=
   rowBlock_sound aOK 4 264 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah268 : RowSpan aOK 268 272 :=
   rowBlock_sound aOK 4 268 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah272 : RowSpan aOK 272 276 :=
   rowBlock_sound aOK 4 272 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah276 : RowSpan aOK 276 280 :=
   rowBlock_sound aOK 4 276 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah280 : RowSpan aOK 280 284 :=
   rowBlock_sound aOK 4 280 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah284 : RowSpan aOK 284 286 :=
   rowBlock_sound aOK 2 284 (by decide +kernel)
 
@@ -4389,98 +3166,60 @@ private def rKnown := hit rAt rIx 38
 
 private def rOK (i : ℕ) := packedCheck .paired 6 aKnown (rAt i)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh0 : RowSpan rOK 0 2 :=
   rowBlock_sound rOK 2 0 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh2 : RowSpan rOK 2 4 :=
   rowBlock_sound rOK 2 2 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh4 : RowSpan rOK 4 6 :=
   rowBlock_sound rOK 2 4 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh6 : RowSpan rOK 6 8 :=
   rowBlock_sound rOK 2 6 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh8 : RowSpan rOK 8 10 :=
   rowBlock_sound rOK 2 8 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh10 : RowSpan rOK 10 12 :=
   rowBlock_sound rOK 2 10 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh12 : RowSpan rOK 12 14 :=
   rowBlock_sound rOK 2 12 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh14 : RowSpan rOK 14 16 :=
   rowBlock_sound rOK 2 14 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh16 : RowSpan rOK 16 18 :=
   rowBlock_sound rOK 2 16 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh18 : RowSpan rOK 18 20 :=
   rowBlock_sound rOK 2 18 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh20 : RowSpan rOK 20 22 :=
   rowBlock_sound rOK 2 20 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh22 : RowSpan rOK 22 24 :=
   rowBlock_sound rOK 2 22 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh24 : RowSpan rOK 24 26 :=
   rowBlock_sound rOK 2 24 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh26 : RowSpan rOK 26 28 :=
   rowBlock_sound rOK 2 26 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh28 : RowSpan rOK 28 30 :=
   rowBlock_sound rOK 2 28 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh30 : RowSpan rOK 30 32 :=
   rowBlock_sound rOK 2 30 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh32 : RowSpan rOK 32 34 :=
   rowBlock_sound rOK 2 32 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh34 : RowSpan rOK 34 36 :=
   rowBlock_sound rOK 2 34 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh36 : RowSpan rOK 36 38 :=
   rowBlock_sound rOK 2 36 (by decide +kernel)
 
@@ -4491,8 +3230,6 @@ private theorem rSound : ∀ d t l b, rKnown d t l b = true → subtree .paired 
 
 private def root (d t b : ℕ) := rKnown d t 29 b
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem covered : sweep 110565 138411 root primes 12 384 1=true := by decide +kernel
 
 def finish := lower_bound 110565 138411 root (fun d t b => rSound d t 29 b) covered
@@ -4506,82 +3243,12 @@ private theorem result1 : OMA.R_oeis_a340230_R1_H2_R1_H3_R1_H3_R1_H2_R1_H2_R1_H2
   · exact Or.inl ⟨o,k,div,lo,hi⟩
   · exact Or.inr ⟨e,k,div,lo,hi⟩
 
-
 -- Adapted from proofs/oeis-a340230.R1.H2.R1.H3.R1.H3.R1.H2.R1.H2.R1.H2.R1.H3.lean
 section
 
 namespace A340230.PrimeScanV2
+export A340230.PrimeScanV0 (walk walk_mem walk_mono page primes pages mem_page scanPages page_mem count_pos tail_one)
 open ExactEnumeration
-
-/-- The next admissible integer is known to lie at or before the next prime. -/
-def walk (yes : ℕ → Bool) (cap e : ℕ) : ℕ → ℕ → Bool
-  | 0, _ => true
-  | fuel+1, lo =>
-    let p := lo+PrimeGaps.gap lo
-    if p^e≤cap then yes p && walk yes cap e fuel (p+1) else true
-
-theorem walk_mem (yes : ℕ → Bool) (cap e fuel lo p : ℕ) (hp : p.Prime) (hl : lo≤p)
-    (hc : p^e≤cap) (hf : p-lo<fuel) (hh : walk yes cap e fuel lo=true) : yes p=true := by
-  induction fuel generalizing lo with
-  | zero => omega
-  | succ fuel ih =>
-    let x := lo+PrimeGaps.gap lo
-    have hx : x≤p := PrimeGaps.reach hp lo hl
-    have he := (Nat.pow_le_pow_left hx e).trans hc
-    change (if x^e≤cap then yes x && walk yes cap e fuel (x+1) else true)=true at hh
-    rw [if_pos he,Bool.and_eq_true] at hh
-    by_cases hxp : x=p
-    · simpa [hxp] using hh.1
-    · apply ih (x+1) (by omega) (by dsimp [x] at *; omega) hh.2
-
-private theorem walk_mono (f g : ℕ → Bool) (fg : ∀ p, f p=true → g p=true)
-    (cap e fuel lo : ℕ) (h : walk f cap e fuel lo=true) : walk g cap e fuel lo=true := by
-  induction fuel generalizing lo with
-  | zero => rfl
-  | succ fuel ih =>
-    let x := lo+PrimeGaps.gap lo
-    by_cases hc : x^e≤cap
-    · simp only [walk,show (lo+PrimeGaps.gap lo)^e≤cap from hc, if_true,Bool.and_eq_true] at h ⊢
-      exact ⟨fg _ h.1, ih _ h.2⟩
-    · simp [walk,show ¬(lo+PrimeGaps.gap lo)^e≤cap from hc]
-
-
-
-def page (i : ℕ) := (List.range' (64*i) 64).filter PrimeFilter.possiblePrime
-def primes (i : ℕ) : List ℕ := (if i<156 then (if i<78 then (if i<39 then (if i<19 then (if i<9 then (if i<4 then (if i<2 then (if i<1 then [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61] else [67, 71, 73, 79, 83, 89, 97, 101, 103, 107, 109, 113, 127]) else (if i<3 then [131, 137, 139, 149, 151, 157, 163, 167, 173, 179, 181, 191] else [193, 197, 199, 211, 223, 227, 229, 233, 239, 241, 251])) else (if i<6 then (if i<5 then [257, 263, 269, 271, 277, 281, 283, 293, 307, 311, 313, 317] else [331, 337, 347, 349, 353, 359, 367, 373, 379, 383]) else (if i<7 then [389, 397, 401, 409, 419, 421, 431, 433, 439, 443] else (if i<8 then [449, 457, 461, 463, 467, 479, 487, 491, 499, 503, 509] else [521, 523, 541, 547, 557, 563, 569, 571])))) else (if i<14 then (if i<11 then (if i<10 then [577, 587, 593, 599, 601, 607, 613, 617, 619, 631] else [641, 643, 647, 653, 659, 661, 673, 677, 683, 691, 701]) else (if i<12 then [709, 719, 727, 733, 739, 743, 751, 757, 761] else (if i<13 then [769, 773, 787, 797, 809, 811, 821, 823, 827, 829] else [839, 853, 857, 859, 863, 877, 881, 883, 887]))) else (if i<16 then (if i<15 then [907, 911, 919, 929, 937, 941, 947, 953] else [967, 971, 977, 983, 991, 997, 1009, 1013, 1019, 1021]) else (if i<17 then [1031, 1033, 1039, 1049, 1051, 1061, 1063, 1069, 1087] else (if i<18 then [1091, 1093, 1097, 1103, 1109, 1117, 1123, 1129, 1151] else [1153, 1163, 1171, 1181, 1187, 1193, 1201, 1213]))))) else (if i<29 then (if i<24 then (if i<21 then (if i<20 then [1217, 1223, 1229, 1231, 1237, 1249, 1259, 1277, 1279] else [1283, 1289, 1291, 1297, 1301, 1303, 1307, 1319, 1321, 1327]) else (if i<22 then [1361, 1367, 1373, 1381, 1399] else (if i<23 then [1409, 1423, 1427, 1429, 1433, 1439, 1447, 1451, 1453, 1459, 1471] else [1481, 1483, 1487, 1489, 1493, 1499, 1511, 1523, 1531]))) else (if i<26 then (if i<25 then [1543, 1549, 1553, 1559, 1567, 1571, 1579, 1583, 1597] else [1601, 1607, 1609, 1613, 1619, 1621, 1627, 1637, 1657, 1663]) else (if i<27 then [1667, 1669, 1693, 1697, 1699, 1709, 1721, 1723] else (if i<28 then [1733, 1741, 1747, 1753, 1759, 1777, 1783, 1787, 1789] else [1801, 1811, 1823, 1831, 1847])))) else (if i<34 then (if i<31 then (if i<30 then [1861, 1867, 1871, 1873, 1877, 1879, 1889, 1901, 1907, 1913] else [1931, 1933, 1949, 1951, 1973, 1979]) else (if i<32 then [1987, 1993, 1997, 1999, 2003, 2011, 2017, 2027, 2029, 2039] else (if i<33 then [2053, 2063, 2069, 2081, 2083, 2087, 2089, 2099, 2111] else [2113, 2129, 2131, 2137, 2141, 2143, 2153, 2161]))) else (if i<36 then (if i<35 then [2179, 2203, 2207, 2213, 2221, 2237, 2239] else [2243, 2251, 2267, 2269, 2273, 2281, 2287, 2293, 2297]) else (if i<37 then [2309, 2311, 2333, 2339, 2341, 2347, 2351, 2357] else (if i<38 then [2371, 2377, 2381, 2383, 2389, 2393, 2399, 2411, 2417, 2423] else [2437, 2441, 2447, 2459, 2467, 2473, 2477])))))) else (if i<58 then (if i<48 then (if i<43 then (if i<41 then (if i<40 then [2503, 2521, 2531, 2539, 2543, 2549, 2551, 2557] else [2579, 2591, 2593, 2609, 2617, 2621]) else (if i<42 then [2633, 2647, 2657, 2659, 2663, 2671, 2677, 2683, 2687] else [2689, 2693, 2699, 2707, 2711, 2713, 2719, 2729, 2731, 2741, 2749])) else (if i<45 then (if i<44 then [2753, 2767, 2777, 2789, 2791, 2797, 2801, 2803] else [2819, 2833, 2837, 2843, 2851, 2857, 2861, 2879]) else (if i<46 then [2887, 2897, 2903, 2909, 2917, 2927, 2939] else (if i<47 then [2953, 2957, 2963, 2969, 2971, 2999, 3001] else [3011, 3019, 3023, 3037, 3041, 3049, 3061, 3067])))) else (if i<53 then (if i<50 then (if i<49 then [3079, 3083, 3089, 3109, 3119, 3121] else [3137, 3163, 3167, 3169, 3181, 3187, 3191]) else (if i<51 then [3203, 3209, 3217, 3221, 3229, 3251, 3253, 3257, 3259] else (if i<52 then [3271, 3299, 3301, 3307, 3313, 3319, 3323] else [3329, 3331, 3343, 3347, 3359, 3361, 3371, 3373, 3389, 3391]))) else (if i<55 then (if i<54 then [3407, 3413, 3433, 3449] else [3457, 3461, 3463, 3467, 3469, 3491, 3499, 3511, 3517]) else (if i<56 then [3527, 3529, 3533, 3539, 3541, 3547, 3557, 3559, 3571, 3581, 3583] else (if i<57 then [3593, 3607, 3613, 3617, 3623, 3631, 3637, 3643] else [3659, 3671, 3673, 3677, 3691, 3697, 3701, 3709]))))) else (if i<68 then (if i<63 then (if i<60 then (if i<59 then [3719, 3727, 3733, 3739, 3761, 3767, 3769] else [3779, 3793, 3797, 3803, 3821, 3823, 3833]) else (if i<61 then [3847, 3851, 3853, 3863, 3877, 3881, 3889] else (if i<62 then [3907, 3911, 3917, 3919, 3923, 3929, 3931, 3943, 3947, 3967] else [3989, 4001, 4003, 4007, 4013, 4019, 4021, 4027]))) else (if i<65 then (if i<64 then [4049, 4051, 4057, 4073, 4079, 4091, 4093] else [4099, 4111, 4127, 4129, 4133, 4139, 4153, 4157, 4159]) else (if i<66 then [4177, 4201, 4211, 4217, 4219] else (if i<67 then [4229, 4231, 4241, 4243, 4253, 4259, 4261, 4271, 4273, 4283] else [4289, 4297, 4327, 4337, 4339, 4349])))) else (if i<73 then (if i<70 then (if i<69 then [4357, 4363, 4373, 4391, 4397, 4409] else [4421, 4423, 4441, 4447, 4451, 4457, 4463]) else (if i<71 then [4481, 4483, 4493, 4507, 4513, 4517, 4519, 4523] else (if i<72 then [4547, 4549, 4561, 4567, 4583, 4591, 4597, 4603] else [4621, 4637, 4639, 4643, 4649, 4651, 4657, 4663]))) else (if i<75 then (if i<74 then [4673, 4679, 4691, 4703, 4721, 4723, 4729, 4733] else [4751, 4759, 4783, 4787, 4789, 4793, 4799]) else (if i<76 then [4801, 4813, 4817, 4831, 4861] else (if i<77 then [4871, 4877, 4889, 4903, 4909, 4919] else [4931, 4933, 4937, 4943, 4951, 4957, 4967, 4969, 4973, 4987]))))))) else (if i<117 then (if i<97 then (if i<87 then (if i<82 then (if i<80 then (if i<79 then [4993, 4999, 5003, 5009, 5011, 5021, 5023, 5039, 5051] else [5059, 5077, 5081, 5087, 5099, 5101, 5107, 5113, 5119]) else (if i<81 then [5147, 5153, 5167, 5171, 5179] else [5189, 5197, 5209, 5227, 5231, 5233, 5237])) else (if i<84 then (if i<83 then [5261, 5273, 5279, 5281, 5297, 5303, 5309] else [5323, 5333, 5347, 5351]) else (if i<85 then [5381, 5387, 5393, 5399, 5407, 5413, 5417, 5419, 5431, 5437] else (if i<86 then [5441, 5443, 5449, 5471, 5477, 5479, 5483, 5501, 5503] else [5507, 5519, 5521, 5527, 5531, 5557, 5563])))) else (if i<92 then (if i<89 then (if i<88 then [5569, 5573, 5581, 5591, 5623] else [5639, 5641, 5647, 5651, 5653, 5657, 5659, 5669, 5683, 5689, 5693]) else (if i<90 then [5701, 5711, 5717, 5737, 5741, 5743, 5749] else (if i<91 then [5779, 5783, 5791, 5801, 5807, 5813, 5821] else [5827, 5839, 5843, 5849, 5851, 5857, 5861, 5867, 5869, 5879, 5881]))) else (if i<94 then (if i<93 then [5897, 5903, 5923, 5927, 5939] else [5953, 5981, 5987, 6007, 6011]) else (if i<95 then [6029, 6037, 6043, 6047, 6053, 6067, 6073, 6079] else (if i<96 then [6089, 6091, 6101, 6113, 6121, 6131, 6133, 6143] else [6151, 6163, 6173, 6197, 6199, 6203]))))) else (if i<107 then (if i<102 then (if i<99 then (if i<98 then [6211, 6217, 6221, 6229, 6247, 6257, 6263, 6269, 6271] else [6277, 6287, 6299, 6301, 6311, 6317, 6323, 6329]) else (if i<100 then [6337, 6343, 6353, 6359, 6361, 6367, 6373, 6379, 6389, 6397] else (if i<101 then [6421, 6427, 6449, 6451] else [6469, 6473, 6481, 6491, 6521]))) else (if i<104 then (if i<103 then [6529, 6547, 6551, 6553, 6563, 6569, 6571, 6577, 6581] else [6599, 6607, 6619, 6637, 6653]) else (if i<105 then [6659, 6661, 6673, 6679, 6689, 6691, 6701, 6703, 6709, 6719] else (if i<106 then [6733, 6737, 6761, 6763, 6779, 6781] else [6791, 6793, 6803, 6823, 6827, 6829, 6833, 6841])))) else (if i<112 then (if i<109 then (if i<108 then [6857, 6863, 6869, 6871, 6883, 6899, 6907, 6911] else [6917, 6947, 6949, 6959, 6961, 6967, 6971]) else (if i<110 then [6977, 6983, 6991, 6997, 7001, 7013, 7019, 7027, 7039] else (if i<111 then [7043, 7057, 7069, 7079, 7103] else [7109, 7121, 7127, 7129, 7151, 7159]))) else (if i<114 then (if i<113 then [7177, 7187, 7193, 7207, 7211, 7213, 7219, 7229] else [7237, 7243, 7247, 7253, 7283]) else (if i<115 then [7297, 7307, 7309, 7321, 7331, 7333, 7349, 7351] else (if i<116 then [7369, 7393, 7411, 7417] else [7433, 7451, 7457, 7459, 7477, 7481, 7487])))))) else (if i<136 then (if i<126 then (if i<121 then (if i<119 then (if i<118 then [7489, 7499, 7507, 7517, 7523, 7529, 7537, 7541, 7547, 7549] else [7559, 7561, 7573, 7577, 7583, 7589, 7591, 7603, 7607]) else (if i<120 then [7621, 7639, 7643, 7649, 7669, 7673] else [7681, 7687, 7691, 7699, 7703, 7717, 7723, 7727, 7741])) else (if i<123 then (if i<122 then [7753, 7757, 7759, 7789, 7793] else [7817, 7823, 7829, 7841, 7853, 7867]) else (if i<124 then [7873, 7877, 7879, 7883, 7901, 7907, 7919, 7927, 7933] else (if i<125 then [7937, 7949, 7951, 7963, 7993] else [8009, 8011, 8017, 8039, 8053, 8059])))) else (if i<131 then (if i<128 then (if i<127 then [8069, 8081, 8087, 8089, 8093, 8101, 8111, 8117, 8123] else [8147, 8161, 8167, 8171, 8179, 8191]) else (if i<129 then [8209, 8219, 8221, 8231, 8233, 8237, 8243] else (if i<130 then [8263, 8269, 8273, 8287, 8291, 8293, 8297, 8311, 8317] else [8329, 8353, 8363, 8369, 8377]))) else (if i<133 then (if i<132 then [8387, 8389, 8419, 8423, 8429, 8431, 8443, 8447] else [8461, 8467, 8501]) else (if i<134 then [8513, 8521, 8527, 8537, 8539, 8543, 8563, 8573] else (if i<135 then [8581, 8597, 8599, 8609, 8623, 8627, 8629] else [8641, 8647, 8663, 8669, 8677, 8681, 8689, 8693, 8699]))))) else (if i<146 then (if i<141 then (if i<138 then (if i<137 then [8707, 8713, 8719, 8731, 8737, 8741, 8747, 8753, 8761] else [8779, 8783, 8803, 8807, 8819, 8821, 8831]) else (if i<139 then [8837, 8839, 8849, 8861, 8863, 8867, 8887, 8893] else (if i<140 then [8923, 8929, 8933, 8941, 8951] else [8963, 8969, 8971, 8999, 9001, 9007, 9011, 9013]))) else (if i<143 then (if i<142 then [9029, 9041, 9043, 9049, 9059, 9067] else [9091, 9103, 9109, 9127, 9133, 9137, 9151]) else (if i<144 then [9157, 9161, 9173, 9181, 9187, 9199, 9203, 9209] else (if i<145 then [9221, 9227, 9239, 9241, 9257, 9277] else [9281, 9283, 9293, 9311, 9319, 9323, 9337, 9341, 9343])))) else (if i<151 then (if i<148 then (if i<147 then [9349, 9371, 9377, 9391, 9397, 9403] else [9413, 9419, 9421, 9431, 9433, 9437, 9439, 9461, 9463, 9467]) else (if i<149 then [9473, 9479, 9491, 9497, 9511, 9521, 9533] else (if i<150 then [9539, 9547, 9551, 9587] else [9601, 9613, 9619, 9623, 9629, 9631, 9643, 9649, 9661]))) else (if i<153 then (if i<152 then [9677, 9679, 9689, 9697, 9719, 9721] else [9733, 9739, 9743, 9749, 9767, 9769, 9781, 9787, 9791]) else (if i<154 then [9803, 9811, 9817, 9829, 9833, 9839, 9851] else (if i<155 then [9857, 9859, 9871, 9883, 9887, 9901, 9907] else [9923, 9929, 9931, 9941, 9949, 9967, 9973])))))))) else (if i<234 then (if i<195 then (if i<175 then (if i<165 then (if i<160 then (if i<158 then (if i<157 then [10007, 10009, 10037, 10039] else [10061, 10067, 10069, 10079, 10091, 10093, 10099, 10103, 10111]) else (if i<159 then [10133, 10139, 10141, 10151, 10159, 10163, 10169] else [10177, 10181, 10193, 10211, 10223])) else (if i<162 then (if i<161 then [10243, 10247, 10253, 10259, 10267, 10271, 10273, 10289, 10301, 10303] else [10313, 10321, 10331, 10333, 10337, 10343, 10357]) else (if i<163 then [10369, 10391, 10399, 10427, 10429] else (if i<164 then [10433, 10453, 10457, 10459, 10463, 10477, 10487] else [10499, 10501, 10513, 10529, 10531, 10559])))) else (if i<170 then (if i<167 then (if i<166 then [10567, 10589, 10597, 10601, 10607, 10613] else [10627, 10631, 10639, 10651, 10657, 10663, 10667, 10687]) else (if i<168 then [10691, 10709, 10711, 10723, 10729, 10733, 10739] else (if i<169 then [10753, 10771, 10781, 10789, 10799] else [10831, 10837, 10847, 10853, 10859, 10861, 10867]))) else (if i<172 then (if i<171 then [10883, 10889, 10891, 10903, 10909, 10937, 10939] else [10949, 10957, 10973, 10979, 10987, 10993, 11003]) else (if i<173 then [11027, 11047, 11057, 11059, 11069, 11071] else (if i<174 then [11083, 11087, 11093, 11113, 11117, 11119, 11131] else [11149, 11159, 11161, 11171, 11173, 11177, 11197]))))) else (if i<185 then (if i<180 then (if i<177 then (if i<176 then [11213, 11239, 11243, 11251, 11257, 11261] else [11273, 11279, 11287, 11299, 11311, 11317, 11321]) else (if i<178 then [11329, 11351, 11353, 11369, 11383] else (if i<179 then [11393, 11399, 11411, 11423, 11437, 11443, 11447] else [11467, 11471, 11483, 11489, 11491, 11497, 11503, 11519]))) else (if i<182 then (if i<181 then [11527, 11549, 11551, 11579] else [11587, 11593, 11597, 11617, 11621, 11633]) else (if i<183 then [11657, 11677, 11681, 11689, 11699, 11701] else (if i<184 then [11717, 11719, 11731, 11743] else [11777, 11779, 11783, 11789, 11801, 11807, 11813, 11821, 11827, 11831, 11833, 11839])))) else (if i<190 then (if i<187 then (if i<186 then [11863, 11867, 11887, 11897, 11903] else [11909, 11923, 11927, 11933, 11939, 11941, 11953, 11959]) else (if i<188 then [11969, 11971, 11981, 11987, 12007, 12011] else (if i<189 then [12037, 12041, 12043, 12049, 12071, 12073] else [12097, 12101, 12107, 12109, 12113, 12119, 12143, 12149, 12157]))) else (if i<192 then (if i<191 then [12161, 12163, 12197, 12203, 12211] else [12227, 12239, 12241, 12251, 12253, 12263, 12269, 12277, 12281]) else (if i<193 then [12289, 12301, 12323, 12329, 12343, 12347] else (if i<194 then [12373, 12377, 12379, 12391, 12401, 12409, 12413] else [12421, 12433, 12437, 12451, 12457, 12473, 12479])))))) else (if i<214 then (if i<204 then (if i<199 then (if i<197 then (if i<196 then [12487, 12491, 12497, 12503, 12511, 12517, 12527, 12539, 12541] else [12547, 12553, 12569, 12577, 12583, 12589, 12601]) else (if i<198 then [12611, 12613, 12619, 12637, 12641, 12647, 12653, 12659, 12671] else [12689, 12697, 12703, 12713, 12721])) else (if i<201 then (if i<200 then [12739, 12743, 12757, 12763, 12781, 12791, 12799] else [12809, 12821, 12823, 12829, 12841, 12853]) else (if i<202 then [12889, 12893, 12899, 12907, 12911, 12917, 12919, 12923] else (if i<203 then [12941, 12953, 12959, 12967, 12973, 12979, 12983] else [13001, 13003, 13007, 13009, 13033, 13037, 13043, 13049])))) else (if i<209 then (if i<206 then (if i<205 then [13063, 13093, 13099, 13103, 13109] else [13121, 13127, 13147, 13151, 13159, 13163, 13171, 13177, 13183]) else (if i<207 then [13187, 13217, 13219, 13229, 13241] else (if i<208 then [13249, 13259, 13267, 13291, 13297, 13309] else [13313, 13327, 13331, 13337, 13339, 13367]))) else (if i<211 then (if i<210 then [13381, 13397, 13399, 13411, 13417, 13421] else [13441, 13451, 13457, 13463, 13469, 13477, 13487, 13499]) else (if i<212 then [13513, 13523, 13537, 13553, 13567] else (if i<213 then [13577, 13591, 13597, 13613, 13619, 13627] else [13633, 13649, 13669, 13679, 13681, 13687, 13691, 13693]))))) else (if i<224 then (if i<219 then (if i<216 then (if i<215 then [13697, 13709, 13711, 13721, 13723, 13729, 13751, 13757, 13759] else [13763, 13781, 13789, 13799, 13807]) else (if i<217 then [13829, 13831, 13841, 13859, 13873, 13877, 13879, 13883] else (if i<218 then [13901, 13903, 13907, 13913, 13921, 13931, 13933] else [13963, 13967, 13997, 13999, 14009, 14011]))) else (if i<221 then (if i<220 then [14029, 14033, 14051, 14057, 14071] else [14081, 14083, 14087, 14107, 14143]) else (if i<222 then [14149, 14153, 14159, 14173, 14177, 14197, 14207] else (if i<223 then [14221, 14243, 14249, 14251] else [14281, 14293, 14303, 14321, 14323, 14327])))) else (if i<229 then (if i<226 then (if i<225 then [14341, 14347, 14369, 14387, 14389] else [14401, 14407, 14411, 14419, 14423, 14431, 14437, 14447, 14449, 14461]) else (if i<227 then [14479, 14489, 14503, 14519] else (if i<228 then [14533, 14537, 14543, 14549, 14551, 14557, 14561, 14563, 14591] else [14593, 14621, 14627, 14629, 14633, 14639, 14653]))) else (if i<231 then (if i<230 then [14657, 14669, 14683, 14699, 14713, 14717] else [14723, 14731, 14737, 14741, 14747, 14753, 14759, 14767, 14771, 14779, 14783]) else (if i<232 then [14797, 14813, 14821, 14827, 14831, 14843] else (if i<233 then [14851, 14867, 14869, 14879, 14887, 14891, 14897] else [14923, 14929, 14939, 14947, 14951, 14957, 14969]))))))) else (if i<273 then (if i<253 then (if i<243 then (if i<238 then (if i<236 then (if i<235 then [14983, 15013, 15017, 15031] else [15053, 15061, 15073, 15077, 15083, 15091, 15101]) else (if i<237 then [15107, 15121, 15131, 15137, 15139, 15149, 15161] else [15173, 15187, 15193, 15199, 15217, 15227])) else (if i<240 then (if i<239 then [15233, 15241, 15259, 15263, 15269, 15271, 15277, 15287, 15289] else [15299, 15307, 15313, 15319, 15329, 15331, 15349, 15359]) else (if i<241 then [15361, 15373, 15377, 15383, 15391, 15401, 15413] else (if i<242 then [15427, 15439, 15443, 15451, 15461, 15467, 15473] else [15493, 15497, 15511, 15527, 15541, 15551])))) else (if i<248 then (if i<245 then (if i<244 then [15559, 15569, 15581, 15583, 15601, 15607] else [15619, 15629, 15641, 15643, 15647, 15649, 15661, 15667, 15671, 15679]) else (if i<246 then [15683, 15727, 15731, 15733, 15737, 15739] else (if i<247 then [15749, 15761, 15767, 15773, 15787, 15791, 15797, 15803] else [15809, 15817, 15823, 15859]))) else (if i<250 then (if i<249 then [15877, 15881, 15887, 15889, 15901, 15907, 15913, 15919, 15923] else [15937, 15959, 15971, 15973, 15991]) else (if i<251 then [16001, 16007, 16033, 16057, 16061, 16063] else (if i<252 then [16067, 16069, 16073, 16087, 16091, 16097, 16103, 16111, 16127] else [16139, 16141, 16183, 16187, 16189]))))) else (if i<263 then (if i<258 then (if i<255 then (if i<254 then [16193, 16217, 16223, 16229, 16231, 16249, 16253] else [16267, 16273, 16301, 16319]) else (if i<256 then [16333, 16339, 16349, 16361, 16363, 16369, 16381] else (if i<257 then [16411, 16417, 16421, 16427, 16433, 16447] else [16451, 16453, 16477, 16481, 16487, 16493]))) else (if i<260 then (if i<259 then [16519, 16529, 16547, 16553, 16561, 16567, 16573] else [16603, 16607, 16619, 16631, 16633]) else (if i<261 then [16649, 16651, 16657, 16661, 16673, 16691, 16693, 16699, 16703] else (if i<262 then [16729, 16741, 16747, 16759, 16763] else [16787, 16811, 16823, 16829, 16831])))) else (if i<268 then (if i<265 then (if i<264 then [16843, 16871, 16879, 16883, 16889] else [16901, 16903, 16921, 16927, 16931, 16937, 16943]) else (if i<266 then [16963, 16979, 16981, 16987, 16993, 17011, 17021] else (if i<267 then [17027, 17029, 17033, 17041, 17047, 17053, 17077] else [17093, 17099, 17107, 17117, 17123, 17137]))) else (if i<270 then (if i<269 then [17159, 17167, 17183, 17189, 17191, 17203, 17207, 17209] else [17231, 17239, 17257]) else (if i<271 then [17291, 17293, 17299, 17317, 17321, 17327, 17333, 17341] else (if i<272 then [17351, 17359, 17377, 17383, 17387, 17389, 17393, 17401] else [17417, 17419, 17431, 17443, 17449, 17467, 17471])))))) else (if i<292 then (if i<282 then (if i<277 then (if i<275 then (if i<274 then [17477, 17483, 17489, 17491, 17497, 17509, 17519] else [17539, 17551, 17569, 17573, 17579, 17581, 17597, 17599]) else (if i<276 then [17609, 17623, 17627, 17657, 17659] else [17669, 17681, 17683, 17707, 17713])) else (if i<279 then (if i<278 then [17729, 17737, 17747, 17749, 17761, 17783, 17789, 17791] else [17807, 17827, 17837, 17839, 17851]) else (if i<280 then [17863, 17881, 17891, 17903, 17909, 17911] else (if i<281 then [17921, 17923, 17929, 17939, 17957, 17959, 17971, 17977, 17981] else [17987, 17989, 18013, 18041, 18043, 18047])))) else (if i<287 then (if i<284 then (if i<283 then [18049, 18059, 18061, 18077, 18089, 18097] else [18119, 18121, 18127, 18131, 18133, 18143, 18149, 18169]) else (if i<285 then [18181, 18191, 18199, 18211, 18217, 18223, 18229, 18233] else (if i<286 then [18251, 18253, 18257, 18269, 18287, 18289, 18301] else [18307, 18311, 18313, 18329, 18341, 18353, 18367]))) else (if i<289 then (if i<288 then [18371, 18379, 18397, 18401, 18413, 18427] else [18433, 18439, 18443, 18451, 18457, 18461, 18481, 18493]) else (if i<290 then [18503, 18517, 18521, 18523, 18539, 18541, 18553] else (if i<291 then [18583, 18587, 18593, 18617] else [18637, 18661, 18671, 18679]))))) else (if i<302 then (if i<297 then (if i<294 then (if i<293 then [18691, 18701, 18713, 18719, 18731, 18743, 18749] else [18757, 18773, 18787, 18793, 18797, 18803]) else (if i<295 then [18839, 18859, 18869] else (if i<296 then [18899, 18911, 18913, 18917, 18919] else [18947, 18959, 18973, 18979, 19001]))) else (if i<299 then (if i<298 then [19009, 19013, 19031, 19037, 19051, 19069] else [19073, 19079, 19081, 19087, 19121]) else (if i<300 then [19139, 19141, 19157, 19163, 19181, 19183] else (if i<301 then [19207, 19211, 19213, 19219, 19231, 19237, 19249, 19259] else [19267, 19273, 19289, 19301, 19309, 19319])))) else (if i<307 then (if i<304 then (if i<303 then [19333, 19373, 19379, 19381, 19387, 19391] else [19403, 19417, 19421, 19423, 19427, 19429, 19433, 19441, 19447]) else (if i<305 then [19457, 19463, 19469, 19471, 19477, 19483, 19489, 19501, 19507] else (if i<306 then [19531, 19541, 19543, 19553, 19559, 19571, 19577, 19583] else [19597, 19603, 19609]))) else (if i<309 then (if i<308 then [19661, 19681, 19687, 19697, 19699, 19709] else [19717, 19727, 19739, 19751, 19753, 19759, 19763]) else (if i<310 then [19777, 19793, 19801, 19813, 19819] else (if i<311 then [19841, 19843, 19853, 19861, 19867, 19889, 19891] else [19913, 19919, 19927, 19937, 19949, 19961, 19963])))))))))
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
-private theorem pages : ∀ i : Fin 312, primes i = page i := by decide +kernel
-
-private theorem mem_page {p : ℕ} (hp : p.Prime) (low : p<19968) : p ∈ primes (p/64) := by
-  have eq : primes (p/64)=page (p/64) := pages ⟨p/64,by omega⟩
-  simp only [eq, page, List.mem_filter, PrimeFilter.possiblePrime_prime p hp, and_true]
-  exact List.mem_range'.mpr ⟨p%64,by omega,by omega⟩
-
-def scanPages (visit : ℕ → Bool) (lo hi : ℕ) : ℕ → ℕ → Bool
-  | 0, _ => true
-  | k+1, i =>
-    (if lo ≤ 64*i ∧ 64*i+63 ≤ hi then (primes i).all visit else
-      (primes i).all (fun p => if p<lo then true else if hi<p then true else visit p)) &&
-    scanPages visit lo hi k (i+1)
-
-private theorem page_mem (visit : ℕ → Bool) (lo hi k i p : ℕ)
-    (hp : p.Prime) (hl : lo≤p) (hu : p≤hi) (hs : hi<19968)
-    (hlo : i ≤ p/64) (hhi : p/64 < i+k)
-    (h : scanPages visit lo hi k i=true) : visit p=true := by
-  induction k generalizing i with
-  | zero => omega
-  | succ k ih =>
-    simp only [scanPages, Bool.and_eq_true] at h
-    by_cases eq : i=p/64
-    · subst i
-      have mem := mem_page hp (by omega)
-      have hit := h.1
-      split at hit
-      · exact List.all_eq_true.mp hit p mem
-      · simpa [not_lt.mpr hl,not_lt.mpr hu] using List.all_eq_true.mp hit p mem
-    · exact ih (i+1) (by omega) (by omega) h.2
 
 def finish (visit : ℕ → Bool) (cap e fuel lo : ℕ) : Bool :=
   if e=1 ∧ cap<19968 then scanPages visit lo cap (cap/64+1-lo/64) (lo/64)
@@ -4596,7 +3263,6 @@ theorem finish_mem (visit : ℕ → Bool) (cap e fuel lo p : ℕ) (hp : p.Prime)
     exact page_mem visit lo cap _ _ p hp hl hc hot.2 (by omega) (by omega) hh
   · exact walk_mem _ _ _ _ _ _ hp hl hc hf hh
 
-
 def branch (B : ℕ) (allowed reject : ℕ → Bool) (next : ℕ → ℕ → ℕ → Bool) (t lo b d : ℕ) : Bool :=
   let e := d-1
   let u := t/d
@@ -4610,19 +3276,6 @@ def tree (B : ℕ) (allowed reject : ℕ → Bool) (known : ℕ → ℕ → ℕ 
       branch B allowed reject (tree B allowed reject known depth) t lo b d)
 
 def empty (_ _ _ _ : ℕ) : Bool := false
-
-private theorem count_pos {lo t n : ℕ} (c : DivisorChain lo t n) : 0<t := by
-  induction c with
-  | one => decide
-  | step hp hl he tail ih => exact Nat.mul_pos (by omega) ih
-
-private theorem tail_one {lo t n : ℕ} (c : DivisorChain lo t n) (ht : t=1) : n=1 := by
-  cases c with
-  | one => rfl
-  | @step lo p e t u hp hl he tail =>
-    have := count_pos tail
-    have := Nat.mul_le_mul_left (e+1) this
-    omega
 
 theorem tree_sound (B : ℕ) (allowed reject : ℕ → Bool) (depth t lo n b : ℕ)
     (hb : 0<b) (c : DivisorChain lo t n) (bound : b*n≤B) (valid : allowed (b*n)=true)
@@ -4640,7 +3293,7 @@ theorem tree_sound (B : ℕ) (allowed reject : ℕ → Bool) (depth t lo n b : �
         have := Nat.mul_le_mul_left (e+1) ht
         omega
       simp only [tree,empty,Bool.false_or,if_neg hne,List.all_eq_true] at h
-      have br := h (e+1) (mem_fastChoices (e+1) t (by omega) ht)
+      have br := h (e+1) (mem_fastChoices (e+1) t ht)
       have rest : ((e+1)*t)/(e+1)=t := Nat.mul_div_cancel_left _ (by omega)
       have lowerBound : p^(needed t)≤u := (Nat.pow_le_pow_left (by omega : p≤p+1) _).trans
         (tail.rough_power (by omega) (needed_bound t))
@@ -4693,68 +3346,10 @@ end
 
 section
 
-
 namespace A340230.PairedGateV2
+export A340230.PairedGateV0 (small powers mask covered enough primes lower oddBound evenBound)
 
 open ExactEnumeration
-
-/-- The primes through 101 and their largest powers below 175. -/
-def small : ℕ := 0xaf2fa8f8a2d02a93ae69c9f8987d5efe
-def powers : ℕ := 0x1c38aa53309b071b9e15ce2291dd4a6b3499280
-def mask : ℕ := powers*small
-
-private theorem covered : ∀ p : Fin 103, p.val.Prime → p.val ∣ small := by decide +kernel
-private theorem enough : ∀ x : Fin 175, x.val ∣ mask → x.val ∣ powers := by decide +kernel
-private theorem primes : ∀ p : Fin 175, p.val.Prime → p.val ∣ mask → p.val < 103 := by decide +kernel
-
-theorem lower {n t : ℕ} (hn : 0 < n) (count : n.divisors.card=t)
-    (short : n.gcd mask < 175) :
-    (n.gcd mask).divisors.card ∣ t ∧
-    (n.gcd mask) * 103^(needed (t/(n.gcd mask).divisors.card)) ≤ n := by
-  let g := n.gcd mask
-  let r := n / g
-  have dg : g ∣ n := Nat.gcd_dvd_left _ _
-  have mg : g ∣ mask := Nat.gcd_dvd_right _ _
-  have decomp : g*r=n := Nat.mul_div_cancel' dg
-  have gn : 0<g := Nat.pos_of_dvd_of_pos dg hn
-  have rn : r≠0 := by intro h; simp [h] at decomp; omega
-  have rough (p : ℕ) (prime : p.Prime) (pr : p∣r) : 103≤p := by
-    by_contra! h
-    have dm : g*p ∣ mask := mul_dvd_mul (enough ⟨g,short⟩ mg) (covered ⟨p,h⟩ prime)
-    have dn : g*p ∣ n := decomp ▸ mul_dvd_mul_left g pr
-    have le := Nat.le_of_dvd gn (Nat.dvd_gcd dn dm)
-    have gt := Nat.mul_lt_mul_of_pos_left prime.one_lt gn
-    omega
-  have co : g.Coprime r := by
-    change g.gcd r = 1
-    by_contra bad
-    let p := (g.gcd r).minFac
-    have hp := Nat.minFac_prime bad
-    have pg : p ∣ g := (Nat.minFac_dvd _).trans (Nat.gcd_dvd_left g r)
-    have pr : p ∣ r := (Nat.minFac_dvd _).trans (Nat.gcd_dvd_right g r)
-    have hi := Nat.le_of_dvd gn pg
-    exact (not_lt.mpr (rough p hp pr)) (primes ⟨p,lt_of_le_of_lt hi short⟩ hp (pg.trans mg))
-  have num : g.divisors.card*r.divisors.card=t := by rw [←co.card_divisors_mul,decomp,count]
-  have pos : 0<g.divisors.card := by exact Finset.card_pos.mpr ⟨1,by simp [gn.ne']⟩
-  have eq : t/g.divisors.card=r.divisors.card := by rw [←num,Nat.mul_div_cancel_left _ pos]
-  have chain := divisorChain_of_pos r 103 rn rough
-  have lo := chain.rough_power (by decide) (needed_bound r.divisors.card)
-  refine ⟨⟨_,num.symm⟩,?_⟩
-  change g*103^(needed (t/g.divisors.card))≤n
-  rw [eq,←decomp]
-  exact Nat.mul_le_mul_left g lo
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
-private theorem oddBound : ∀ x : Fin 175, x.val%2=1 → x.val%3≠0 →
-    x.val.divisors.card ∣ 96 → 213536830506 < x.val*103^(needed (96/x.val.divisors.card)) := by
-  decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
-private theorem evenBound : ∀ x : Fin 140, x.val%2=0 → x.val%3≠0 →
-    x.val.divisors.card ∣ 192 → 213536830506 < x.val*103^(needed (192/x.val.divisors.card)) := by
-  decide +kernel
 
 def impossible (q : ℕ) : Bool :=
   decide ((q-2).gcd mask < 175) || decide ((q-1).gcd mask < 140)
@@ -4805,16 +3400,6 @@ def reject (f : SquarefulTrees.Family) (K q : ℕ) : Bool := match f with
 def subtree (f : SquarefulTrees.Family) (K : ℕ) (hint : ℕ → ℕ → ℕ → ℕ → Bool) :=
   PrimeScanV2.tree (bound f) (allowed f) (reject f K) hint
 
-def search (f : SquarefulTrees.Family) (K : ℕ) := subtree f K PrimeScanV2.empty 12 (divisorCount f K) (lower f) 1
-
-theorem search_sound {f : SquarefulTrees.Family} {K q : ℕ} (hq : 0<q) (small : q≤bound f)
-    (ht : q.divisors.card=divisorCount f K) (hlo : ∀ p, p.Prime → p∣q → lower f≤p)
-    (hres : allowed f q=true) (checked : search f K=true) : reject f K q=true := by
-  have c := divisorChain_of_pos q (lower f) (by omega) hlo
-  rw [ht] at c
-  simpa using PrimeScanV2.tree_sound (bound f) (allowed f) (reject f K) 12 (divisorCount f K)
-    (lower f) q 1 (by decide) c (by simpa using small) (by simpa using hres) checked
-
 end A340230.ReducedRunsV2
 end
 
@@ -4842,7 +3427,6 @@ theorem hit_sound (f : SquarefulTrees.Family) (K : ℕ) (atRow index : ℕ → �
 
 end A340230.ReducedRunsV2
 end
-
 
 namespace A340230.PairedPartsV2
 open ReducedRunsV2 OMA.S_oeis_a340230
@@ -5048,398 +3632,240 @@ private def aKnown := hit aAt aIx 313
 
 private def aOK (i : ℕ) := packedCheck .paired 6 PrimeScanV2.empty (aAt i)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah0 : RowSpan aOK 0 4 :=
   rowBlock_sound aOK 4 0 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah4 : RowSpan aOK 4 8 :=
   rowBlock_sound aOK 4 4 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah8 : RowSpan aOK 8 12 :=
   rowBlock_sound aOK 4 8 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah12 : RowSpan aOK 12 16 :=
   rowBlock_sound aOK 4 12 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah16 : RowSpan aOK 16 20 :=
   rowBlock_sound aOK 4 16 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah20 : RowSpan aOK 20 24 :=
   rowBlock_sound aOK 4 20 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah24 : RowSpan aOK 24 28 :=
   rowBlock_sound aOK 4 24 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah28 : RowSpan aOK 28 32 :=
   rowBlock_sound aOK 4 28 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah32 : RowSpan aOK 32 36 :=
   rowBlock_sound aOK 4 32 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah36 : RowSpan aOK 36 40 :=
   rowBlock_sound aOK 4 36 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah40 : RowSpan aOK 40 44 :=
   rowBlock_sound aOK 4 40 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah44 : RowSpan aOK 44 48 :=
   rowBlock_sound aOK 4 44 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah48 : RowSpan aOK 48 52 :=
   rowBlock_sound aOK 4 48 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah52 : RowSpan aOK 52 56 :=
   rowBlock_sound aOK 4 52 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah56 : RowSpan aOK 56 60 :=
   rowBlock_sound aOK 4 56 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah60 : RowSpan aOK 60 64 :=
   rowBlock_sound aOK 4 60 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah64 : RowSpan aOK 64 68 :=
   rowBlock_sound aOK 4 64 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah68 : RowSpan aOK 68 72 :=
   rowBlock_sound aOK 4 68 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah72 : RowSpan aOK 72 76 :=
   rowBlock_sound aOK 4 72 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah76 : RowSpan aOK 76 80 :=
   rowBlock_sound aOK 4 76 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah80 : RowSpan aOK 80 84 :=
   rowBlock_sound aOK 4 80 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah84 : RowSpan aOK 84 88 :=
   rowBlock_sound aOK 4 84 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah88 : RowSpan aOK 88 92 :=
   rowBlock_sound aOK 4 88 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah92 : RowSpan aOK 92 96 :=
   rowBlock_sound aOK 4 92 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah96 : RowSpan aOK 96 100 :=
   rowBlock_sound aOK 4 96 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah100 : RowSpan aOK 100 104 :=
   rowBlock_sound aOK 4 100 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah104 : RowSpan aOK 104 108 :=
   rowBlock_sound aOK 4 104 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah108 : RowSpan aOK 108 112 :=
   rowBlock_sound aOK 4 108 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah112 : RowSpan aOK 112 116 :=
   rowBlock_sound aOK 4 112 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah116 : RowSpan aOK 116 120 :=
   rowBlock_sound aOK 4 116 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah120 : RowSpan aOK 120 124 :=
   rowBlock_sound aOK 4 120 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah124 : RowSpan aOK 124 128 :=
   rowBlock_sound aOK 4 124 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah128 : RowSpan aOK 128 132 :=
   rowBlock_sound aOK 4 128 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah132 : RowSpan aOK 132 136 :=
   rowBlock_sound aOK 4 132 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah136 : RowSpan aOK 136 140 :=
   rowBlock_sound aOK 4 136 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah140 : RowSpan aOK 140 144 :=
   rowBlock_sound aOK 4 140 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah144 : RowSpan aOK 144 148 :=
   rowBlock_sound aOK 4 144 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah148 : RowSpan aOK 148 152 :=
   rowBlock_sound aOK 4 148 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah152 : RowSpan aOK 152 156 :=
   rowBlock_sound aOK 4 152 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah156 : RowSpan aOK 156 160 :=
   rowBlock_sound aOK 4 156 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah160 : RowSpan aOK 160 164 :=
   rowBlock_sound aOK 4 160 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah164 : RowSpan aOK 164 168 :=
   rowBlock_sound aOK 4 164 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah168 : RowSpan aOK 168 172 :=
   rowBlock_sound aOK 4 168 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah172 : RowSpan aOK 172 176 :=
   rowBlock_sound aOK 4 172 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah176 : RowSpan aOK 176 180 :=
   rowBlock_sound aOK 4 176 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah180 : RowSpan aOK 180 184 :=
   rowBlock_sound aOK 4 180 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah184 : RowSpan aOK 184 188 :=
   rowBlock_sound aOK 4 184 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah188 : RowSpan aOK 188 192 :=
   rowBlock_sound aOK 4 188 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah192 : RowSpan aOK 192 196 :=
   rowBlock_sound aOK 4 192 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah196 : RowSpan aOK 196 200 :=
   rowBlock_sound aOK 4 196 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah200 : RowSpan aOK 200 204 :=
   rowBlock_sound aOK 4 200 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah204 : RowSpan aOK 204 208 :=
   rowBlock_sound aOK 4 204 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah208 : RowSpan aOK 208 212 :=
   rowBlock_sound aOK 4 208 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah212 : RowSpan aOK 212 216 :=
   rowBlock_sound aOK 4 212 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah216 : RowSpan aOK 216 220 :=
   rowBlock_sound aOK 4 216 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah220 : RowSpan aOK 220 224 :=
   rowBlock_sound aOK 4 220 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah224 : RowSpan aOK 224 228 :=
   rowBlock_sound aOK 4 224 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah228 : RowSpan aOK 228 232 :=
   rowBlock_sound aOK 4 228 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah232 : RowSpan aOK 232 236 :=
   rowBlock_sound aOK 4 232 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah236 : RowSpan aOK 236 240 :=
   rowBlock_sound aOK 4 236 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah240 : RowSpan aOK 240 244 :=
   rowBlock_sound aOK 4 240 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah244 : RowSpan aOK 244 248 :=
   rowBlock_sound aOK 4 244 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah248 : RowSpan aOK 248 252 :=
   rowBlock_sound aOK 4 248 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah252 : RowSpan aOK 252 256 :=
   rowBlock_sound aOK 4 252 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah256 : RowSpan aOK 256 260 :=
   rowBlock_sound aOK 4 256 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah260 : RowSpan aOK 260 264 :=
   rowBlock_sound aOK 4 260 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah264 : RowSpan aOK 264 268 :=
   rowBlock_sound aOK 4 264 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah268 : RowSpan aOK 268 272 :=
   rowBlock_sound aOK 4 268 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah272 : RowSpan aOK 272 276 :=
   rowBlock_sound aOK 4 272 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah276 : RowSpan aOK 276 280 :=
   rowBlock_sound aOK 4 276 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah280 : RowSpan aOK 280 284 :=
   rowBlock_sound aOK 4 280 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah284 : RowSpan aOK 284 288 :=
   rowBlock_sound aOK 4 284 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah288 : RowSpan aOK 288 292 :=
   rowBlock_sound aOK 4 288 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah292 : RowSpan aOK 292 296 :=
   rowBlock_sound aOK 4 292 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah296 : RowSpan aOK 296 300 :=
   rowBlock_sound aOK 4 296 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah300 : RowSpan aOK 300 304 :=
   rowBlock_sound aOK 4 300 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah304 : RowSpan aOK 304 308 :=
   rowBlock_sound aOK 4 304 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah308 : RowSpan aOK 308 312 :=
   rowBlock_sound aOK 4 308 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem ah312 : RowSpan aOK 312 313 :=
   rowBlock_sound aOK 1 312 (by decide +kernel)
 
@@ -5462,98 +3888,60 @@ private def rKnown := hit rAt rIx 37
 
 private def rOK (i : ℕ) := packedCheck .paired 6 aKnown (rAt i)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh0 : RowSpan rOK 0 2 :=
   rowBlock_sound rOK 2 0 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh2 : RowSpan rOK 2 4 :=
   rowBlock_sound rOK 2 2 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh4 : RowSpan rOK 4 6 :=
   rowBlock_sound rOK 2 4 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh6 : RowSpan rOK 6 8 :=
   rowBlock_sound rOK 2 6 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh8 : RowSpan rOK 8 10 :=
   rowBlock_sound rOK 2 8 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh10 : RowSpan rOK 10 12 :=
   rowBlock_sound rOK 2 10 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh12 : RowSpan rOK 12 14 :=
   rowBlock_sound rOK 2 12 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh14 : RowSpan rOK 14 16 :=
   rowBlock_sound rOK 2 14 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh16 : RowSpan rOK 16 18 :=
   rowBlock_sound rOK 2 16 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh18 : RowSpan rOK 18 20 :=
   rowBlock_sound rOK 2 18 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh20 : RowSpan rOK 20 22 :=
   rowBlock_sound rOK 2 20 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh22 : RowSpan rOK 22 24 :=
   rowBlock_sound rOK 2 22 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh24 : RowSpan rOK 24 26 :=
   rowBlock_sound rOK 2 24 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh26 : RowSpan rOK 26 28 :=
   rowBlock_sound rOK 2 26 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh28 : RowSpan rOK 28 30 :=
   rowBlock_sound rOK 2 28 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh30 : RowSpan rOK 30 32 :=
   rowBlock_sound rOK 2 30 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh32 : RowSpan rOK 32 34 :=
   rowBlock_sound rOK 2 32 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh34 : RowSpan rOK 34 36 :=
   rowBlock_sound rOK 2 34 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh36 : RowSpan rOK 36 37 :=
   rowBlock_sound rOK 1 36 (by decide +kernel)
 
@@ -5564,8 +3952,6 @@ private theorem rSound : ∀ d t l b, rKnown d t l b = true → subtree .paired 
 
 private def root (d t b : ℕ) := rKnown d t 29 b
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem covered : sweep 138411 165375 root primes 12 384 1=true := by decide +kernel
 
 def finish := lower_bound 138411 165375 root (fun d t b => rSound d t 29 b) covered
