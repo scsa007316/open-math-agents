@@ -1,5 +1,9 @@
 import OMAStatements.S_wpc_frame_stewart_conjecture
 import Mathlib
+set_option maxHeartbeats 4000000 in
+section
+set_option maxRecDepth 10000 in
+section
 
 /-
 Port of agolkjaoi, Frame–Stewart optimality for the multi-peg Tower of Hanoi.
@@ -274,24 +278,6 @@ theorem project_selected (f : Fin h → Fin n)
   obtain ⟨ys,hl,he,hc,_⟩ := project_selected_throughout f order charge selected c ms legal
     (fun _ => True) (throughout_of_prefixes c ms (fun _ _ _ => True.intro))
   exact ⟨ys,hl,he,hc⟩
-theorem choose_below (x : Fin n) (keep : Fin n → Bool) (size : Nat)
-    (enough : size ≤ ((List.finRange x.val).filter (keep ∘ belowIndex x)).length) :
-    ∃ f : Fin size → Fin n, (∀ i j, i < j → f i < f j) ∧
-      (∀ i, f i < x) ∧ ∀ i, keep (f i) = true := by
-  let disks := (List.finRange x.val).filter (keep ∘ belowIndex x)
-  have sorted : (List.finRange x.val).Pairwise (· < ·) := by
-    apply List.pairwise_iff_getElem.mpr
-    intro i j hi hj hij
-    simpa using hij
-  have sd : disks.Pairwise (· < ·) := sorted.filter _
-  have within (i : Fin size) : i.val < disks.length := Nat.lt_of_lt_of_le i.isLt enough
-  let atIndex (i : Fin size) := disks[i.val]'(within i)
-  refine ⟨fun i => belowIndex x (atIndex i), ?_, fun i => (atIndex i).isLt, ?_⟩
-  · intro i j hij
-    exact List.pairwise_iff_getElem.mp sd _ _ (within i) (within j) hij
-  · intro i
-    have mem : atIndex i ∈ disks := List.getElem_mem (within i)
-    exact (List.mem_filter.mp mem).2
 def EvacuationLength (h : Nat) (P Q : Fin p) (l : Nat) : Prop :=
   ∃ ms : List (Move h p), LegalPath (fun _ => P) ms ∧
     Evacuated (fun peg => peg ≠ P ∧ peg ≠ Q) (run (fun _ => P) ms) ∧ ms.length = l
@@ -497,68 +483,6 @@ theorem short_evacuation_of_tower_failure {H : Nat} (failure : ¬ TowerLowerBoun
     exact ⟨src,q₁,out,ne₁,best,by omega⟩
   · obtain ⟨out,best,len⟩ := shortest_of_evacuation path₂
     exact ⟨dst,q₂,out,ne₂,best,by omega⟩
-def throughBoard (x : Fin n) (c : Board n p) : Board (x.val+1) p :=
-  fun i => c ⟨i.val, Nat.lt_of_lt_of_le i.isLt x.isLt⟩
-def padded (n : Nat) (c : Board h p) (P : Fin p) : Board n p :=
-  fun i => if hi : i.val < h then c ⟨i.val, hi⟩ else P
-theorem lift_padded (c : Board h p) (P : Fin p) (ms : List (Move h p))
-    (legal : LegalPath c ms) (hn : h ≤ n) :
-    ∃ lifted, LegalPath (padded n c P) lifted ∧
-      run (padded n c P) lifted = padded n (run c ms) P ∧ lifted.length = ms.length := by
-  obtain ⟨extra, rfl⟩ := Nat.exists_eq_add_of_le hn
-  induction extra with
-  | zero =>
-    have same (a : Board h p) : padded h a P = a := by funext i; simp [padded, i.isLt]
-    exact ⟨ms, by simpa [same] using legal, by simp [same], rfl⟩
-  | succ k ih =>
-    have grow (a : Board h p) : padded (h+k+1) a P = withBase (padded (h+k) a P) P := by
-      funext i
-      apply Fin.lastCases (motive := fun i =>
-        padded (h+k+1) a P i = withBase (padded (h+k) a P) P i) _ _ i
-      · simp [padded, withBase, show ¬ h+k < h by omega]
-      · intro j; simp [padded, withBase]
-    obtain ⟨small, hl, he, hc⟩ := ih (by omega)
-    obtain ⟨big, hb, endBig, nbig⟩ := lift_over_base _ P small hl
-    refine ⟨big, ?_, ?_, nbig.trans hc⟩
-    · change LegalPath (padded (h+k+1) c P) big
-      rwa [grow]
-    · change run (padded (h+k+1) c P) big = padded (h+k+1) (run c ms) P
-      simpa only [grow, he] using endBig
-def largerOutside (x b : Fin n) (P : Fin p) (mark : Board n p) (i : Fin n) : Bool :=
-  decide (x < i ∧ i < b ∧ mark i ≠ P)
-def countBelow (b : Fin n) (Y : Fin n → Bool) :=
-  (List.finRange b.val).countP (Y ∘ belowIndex b)
-theorem prepare_retained (x b : Fin n) (P : Fin p) (mark : Board n p)
-    (prep : List (Move (x.val+1) p))
-    (legal : LegalPath (throughBoard x mark) prep)
-    (prepared : run (throughBoard x mark) prep = fun _ => P) :
-    let Y := largerOutside x b P mark
-    ∃ (f : Fin (b.val-countBelow b Y) → Fin n) (short : List (Move (b.val-countBelow b Y) p)),
-      (∀ i j, i < j → f i < f j) ∧ (∀ i, f i < b) ∧ LegalPath (mark ∘ f) short ∧
-      run (mark ∘ f) short = (fun _ => P) ∧ short.length ≤ prep.length := by
-  let Y := largerOutside x b P mark
-  let keep := fun i => !(Y i)
-  have partition := List.length_eq_countP_add_countP (Y ∘ belowIndex b) (l := List.finRange b.val)
-  have total : b.val = countBelow b Y + ((List.finRange b.val).filter (keep ∘ belowIndex b)).length := by
-    simpa [countBelow, keep, Function.comp_def, List.countP_eq_length_filter] using partition
-  obtain ⟨f, order, small, kept⟩ := choose_below b keep (b.val-countBelow b Y) (by omega)
-  obtain ⟨lifted, hl, he, hc⟩ := lift_padded (throughBoard x mark) P prep legal x.isLt
-  obtain ⟨short, hs, es, ns⟩ := project_selected f order (fun _ => true) (fun _ => rfl) _ _ hl
-  have agree : padded n (throughBoard x mark) P ∘ f = mark ∘ f := by
-    funext i
-    by_cases hi : (f i).val < x.val+1
-    · simp [Function.comp_apply, padded, hi, throughBoard]
-    · have hg : x < f i := by omega
-      have atP : mark (f i) = P := by
-        have hk := kept i
-        simpa [keep, Y, largerOutside, hg, small i] using hk
-      simp [Function.comp_apply, padded, hi, atP]
-  rw [agree] at hs es
-  refine ⟨f, short, order, small, hs, ?_, ?_⟩
-  · rw [es, he, prepared]
-    funext i
-    simp [Function.comp_apply, padded]
-  · simpa [hc] using ns
 end Hanoi
 
 namespace Hanoi
@@ -645,7 +569,6 @@ def EmptyPeg (c : Board j p) := ∃ q, ∀ i, c i ≠ q
 structure TrackingCosts (j p F : Nat) : Prop where
   transfer : ∀ a b : Fin p, Reach (n := j) (fun _ => a) (fun _ => b) F
   gather : ∀ (c : Board j p), EmptyPeg c → ∀ a, Reach c (fun _ => a) (3*F)
-abbrev FourPegCosts (j F : Nat) := TrackingCosts j 4 F
 inductive MarkKind where
   | ordinary | designated | auxiliary
   deriving DecidableEq
@@ -653,33 +576,6 @@ structure ParkingBlock (n : Nat) (sides : Nat := 3) where
   park : Fin (sides+1)
   moves : List (Move n (sides+2))
   kind : MarkKind := .ordinary
-def outsideCandidates (x b : Fin n) (P : Fin p) (mark : Board n p) :=
-  ((List.finRange b.val).map (belowIndex b)).filter (largerOutside x b P mark)
-theorem outsideCandidates_spec (x b : Fin n) (P : Fin p) (mark : Board n p) (ms : List (Move n p)) :
-    let Y := outsideCandidates x b P mark
-    Y.Nodup ∧ Y.length = countBelow b (largerOutside x b P mark) ∧
-      (∀ d, d ∈ Y ↔ largerOutside x b P mark d = true) ∧
-      movesOf Y ms = ms.countP (fun m => largerOutside x b P mark m.1) := by
-  let Y := outsideCandidates x b P mark
-  have mem (d : Fin n) : d ∈ Y ↔ largerOutside x b P mark d = true := by
-    refine ⟨fun hm => (List.mem_filter.mp hm).2, fun hd => List.mem_filter.mpr ⟨?_,hd⟩⟩
-    have below := (of_decide_eq_true hd).2.1
-    let i : Fin b.val := ⟨d.val,below⟩
-    have memRange : i ∈ List.finRange b.val := by
-      have hi : i.val < (List.finRange b.val).length := by simp
-      simpa using List.getElem_mem (l := List.finRange b.val) hi
-    exact List.mem_map.mpr ⟨i,memRange,rfl⟩
-  have sorted : ((List.finRange b.val).map (belowIndex b)).Pairwise (· < ·) := by
-    apply List.pairwise_iff_getElem.mpr
-    intro i t hi ht h
-    simpa [belowIndex, Fin.lt_def] using h
-  refine ⟨(sorted.filter _).imp (fun h => by omega), ?_, mem, ?_⟩
-  · simp [outsideCandidates, countBelow, ← List.countP_eq_length_filter, List.countP_map, Function.comp_def]
-  · unfold movesOf
-    have eq : (fun m : Move n p => decide (m.1 ∈ Y)) = (fun m => largerOutside x b P mark m.1) := by
-      funext m
-      simp [mem m.1]
-    exact congrArg (fun pred => ms.countP pred) eq
 end Hanoi
 
 namespace Hanoi
@@ -816,43 +712,6 @@ inductive FourSplitPlan : Nat → Nat → Prop where
   | empty : FourSplitPlan 0 0
   | split {u f : Nat} (v : Nat) (small : FourSplitPlan u f) :
       FourSplitPlan (u+(v+1)) (2*f + (2^(v+1)-1))
-theorem gather_around_park (c : Board k 4) (Q T : Fin 4)
-    (outside : ∀ i, c i ≠ Q) (target : T ≠ Q) :
-    Reach (joinRanks (j := j) (fun _ => Q) c) (joinRanks (fun _ => Q) (fun _ => T)) (2^k-1) := by
-  let moved : Board k 3 := fun i => removePeg Q (c i) (outside i)
-  have back : includePeg Q ∘ moved = c := by funext i; simp [moved, include_remove]
-  have lifted := under_parked (j := j) (gather_three k moved (removePeg Q T target)) Q
-  simpa [back, Function.comp_def, moved, include_remove, threeCost_eq] using lifted
-theorem costs_of_four_plan {n f : Nat} (plan : FourSplitPlan n f) : FourPegCosts n f := by
-  induction plan with
-  | empty =>
-    have unique (a b : Board 0 4) : a = b := funext (fun i => Fin.elim0 i)
-    constructor
-    · intro a b; rw [unique (fun _ : Fin 0 => a) (fun _ => b)]; exact Reach.refl _
-    · intro c _ a; rw [unique c (fun _ => a)]; exact Reach.refl _
-  | @split u f v _ ih =>
-    let g := 2^(v+1)-1
-    have transfer (a b : Fin 4) :
-        Reach (n := u+(v+1)) (fun _ => a) (fun _ => b) (2*f+g) := by
-      obtain ⟨Q,qa,qb⟩ := spare_peg (by decide) a b
-      have first := (ih.transfer a Q).above_fixed (k := v+1) (fun _ => a)
-      have middle := gather_around_park (j := u) (k := v+1) (fun _ => a) Q b (fun _ => Ne.symm qa) (Ne.symm qb)
-      have last := (ih.transfer Q b).above_fixed (k := v+1) (fun _ => b)
-      rw [uniform] at first last
-      exact ((first.trans middle).trans last).weaken (by dsimp [g]; omega)
-    refine ⟨transfer, ?_⟩
-    intro c empty target
-    obtain ⟨Q,unused⟩ := empty
-    obtain ⟨alt,other,_⟩ := spare_peg (by decide) Q Q
-    let T := if target = Q then alt else target
-    have ht : T ≠ Q := by by_cases h : target = Q <;> simp [T, h, other]
-    have lowEmpty : EmptyPeg (lowPart (j := u) (k := v+1) c) := ⟨Q, fun i => unused _⟩
-    have small := (ih.gather _ lowEmpty Q).above_fixed (highPart c)
-    rw [split_board] at small
-    have middle := gather_around_park (j := u) (highPart (j := u) c) Q T (fun i => unused _) ht
-    have last := (ih.transfer Q T).above_fixed (k := v+1) (fun _ => T)
-    rw [uniform] at last
-    exact (((small.trans middle).trans last).trans (transfer T target)).weaken (by dsimp [g]; omega)
 theorem has_plan (n : Nat) : ∃ l, FourSplitPlan n l := by
   cases n with
   | zero => exact ⟨_, .empty⟩
@@ -861,8 +720,6 @@ noncomputable def frameFour (n : Nat) := (least_witness (has_plan n)).choose
 theorem frameFour_spec (n : Nat) :
     FourSplitPlan n (frameFour n) ∧ ∀ l, FourSplitPlan n l → frameFour n ≤ l :=
   (least_witness (has_plan n)).choose_spec
-theorem frameFour_costs (n : Nat) : FourPegCosts n (frameFour n) :=
-  costs_of_four_plan (frameFour_spec n).1
 theorem split_transfer {p u k f g : Nat} (hp : 3 ≤ p+1)
     (small : ∀ a b : Fin (p+1), Reach (n := u) (fun _ => a) (fun _ => b) f)
     (large : ∀ a b : Fin p, Reach (n := k) (fun _ => a) (fun _ => b) g)
@@ -875,10 +732,6 @@ theorem split_transfer {p u k f g : Nat} (hp : 3 ≤ p+1)
   have last := (small s b).above_fixed (k := k) (fun _ => b)
   rw [uniform] at first last
   exact ((first.trans mid).trans last).weaken (by omega)
-theorem split_transfer_five {u f : Nat} (k : Nat)
-    (small : ∀ a b : Fin 5, Reach (n := u) (fun _ => a) (fun _ => b) f) (a b : Fin 5) :
-    Reach (n := u+k) (fun _ => a) (fun _ => b) (2*f+frameFour k) :=
-  split_transfer (by decide) small (frameFour_costs k).transfer a b
 def ChangingPath (n p f : Nat) := ∀ hole : Fin p, ∃ c d : Board n p,
   (∀ i, c i ≠ hole) ∧ (∀ i, c i ≠ d i) ∧ Reach c d f
 def swapPeg (s t x : Fin p) := if x=s then t else if x=t then s else x
@@ -981,91 +834,6 @@ theorem ChangingPath.lower_le {n p f G : Nat} (path : ChangingPath n p f) (hole 
   · have idle := run_stationary c i ms (fun m hm eq => h ⟨m,hm,eq⟩)
     rw [last] at idle
     exact False.elim (moved i idle.symm)
-def TwoEmpty (c : Board n p) := ∃ Q R, Q ≠ R ∧ ∀ i, c i ≠ Q ∧ c i ≠ R
-theorem split_gather_two_empty (u k B C f : Nat)
-    (gather : ∀ c : Board u (p+1), TwoEmpty c → ∀ t, Reach c (fun _ => t) B)
-    (middle : ∀ c : Board k p, EmptyPeg c → ∀ t, Reach c (fun _ => t) C)
-    (tower : ∀ a b : Fin (p+1), Reach (n := u) (fun _ => a) (fun _ => b) f)
-    (c : Board (u+k) (p+1)) (empty : TwoEmpty c) (target : Fin (p+1)) :
-    Reach c (fun _ => target) (B+C+f) := by
-  obtain ⟨Q,R,diff,qt,free⟩ : ∃ Q R, Q ≠ R ∧ target ≠ Q ∧ ∀ i, c i ≠ Q ∧ c i ≠ R := by
-    obtain ⟨a,b,ab,h⟩ := empty
-    by_cases same : target=a
-    · exact ⟨b,a,ab.symm,same ▸ ab,fun i => (h i).symm⟩
-    · exact ⟨a,b,ab,same,h⟩
-  have small := (gather (lowPart c) ⟨Q,R,diff,fun _ => free _⟩ Q).above_fixed (highPart c)
-  rw [split_board] at small
-  let hi : Board k p := fun i => removePeg Q (highPart (j := u) c i) (free _).1
-  have hole : EmptyPeg hi := by
-    refine ⟨removePeg Q R diff.symm,fun i eq => ?_⟩
-    have same := congrArg (includePeg Q) eq
-    simp only [hi,highPart,include_remove] at same
-    exact (free _).2 same
-  have mid := under_parked (j := u) (middle hi hole (removePeg Q target qt)) Q
-  simp only [hi,highPart,Function.comp_def,include_remove] at mid
-  have last := (tower Q target).above_fixed (k := k) (fun _ => target)
-  rw [uniform] at last
-  exact (small.trans mid).trans last
-theorem split_gather_five (u k B f : Nat)
-    (gather : ∀ c : Board u 5, TwoEmpty c → ∀ t, Reach c (fun _ => t) B)
-    (tower : ∀ a b : Fin 5, Reach (n := u) (fun _ => a) (fun _ => b) f)
-    (c : Board (u+k) 5) (empty : TwoEmpty c) (target : Fin 5) :
-    Reach c (fun _ => target) (B+3*frameFour k+f) :=
-  split_gather_two_empty u k B _ f gather (frameFour_costs k).gather tower c empty target
-theorem gather_prefix_of_transfers (hp : 3 ≤ p+1) (t U : Nat)
-    (tower : ∀ j, j < t → ∀ a b : Fin (p+1), Reach (n := j) (fun _ => a) (fun _ => b) U)
-    (n : Nat) (c : Board n (p+1)) (target : Fin (p+1)) (fixed : ∀ i, t ≤ i.val → c i = target) :
-    Reach c (fun _ => target) (min t n * (U+1)) := by
-  induction n generalizing target with
-  | zero =>
-    have eq : c = fun _ => target := funext (fun i => Fin.elim0 i)
-    rw [eq]; simpa using Reach.refl (n := 0) (fun _ => target)
-  | succ n ih =>
-    let old := highPart (j := n) (k := 1) c 0
-    have base : highPart (j := n) (k := 1) c = fun _ => old := by
-      funext i; have eq : i = 0 := by omega
-      rw [eq]
-    by_cases same : old = target
-    · have r := (ih (lowPart (k := 1) c) target (fun i hi => fixed _ hi)).above_fixed (highPart (j := n) c)
-      rw [split_board,base,same,uniform] at r
-      exact r.weaken (Nat.mul_le_mul_right _ (by omega))
-    · have lt : n < t := by
-        apply Nat.lt_of_not_ge
-        intro le
-        exact same (fixed ⟨n+0,by omega⟩ (by simpa using le))
-      obtain ⟨s,so,st⟩ := spare_peg hp old target
-      have first := (ih (lowPart (k := 1) c) s (fun i hi => by have := i.isLt; omega)).above_fixed (highPart (j := n) c)
-      rw [split_board,base] at first
-      have last := (tower n lt s target).above_fixed (k := 1) (fun _ => target)
-      rw [uniform] at last
-      apply ((first.trans (move_base s old target so st same)).trans last).weaken
-      rw [Nat.min_eq_right (by omega),Nat.min_eq_right (by omega),Nat.succ_mul]
-      omega
-theorem gather_five_prefix (t U : Nat)
-    (tower : ∀ j, j < t → ∀ a b : Fin 5, Reach (n := j) (fun _ => a) (fun _ => b) U)
-    (n : Nat) (c : Board n 5) (target : Fin 5) (fixed : ∀ i, t ≤ i.val → c i = target) :
-    Reach c (fun _ => target) (min t n * (U+1)) :=
-  gather_prefix_of_transfers (p := 4) (by decide) t U tower n c target fixed
-theorem shorter_plan {n f : Nat} (plan : FourSplitPlan n f) (positive : 0 < n) :
-    ∃ l, FourSplitPlan (n-1) l ∧ l ≤ f := by
-  cases plan with
-  | empty => omega
-  | @split u s v small =>
-    cases v with
-    | zero => exact ⟨s, by simpa using small, by omega⟩
-    | succ v =>
-      refine ⟨2*s+(2^(v+1)-1), ?_, ?_⟩
-      · simpa [← Nat.add_assoc] using FourSplitPlan.split v small
-      · rw [Nat.pow_succ 2 (v+1)]; omega
-theorem frameFour_mono {i j : Nat} (h : i ≤ j) : frameFour i ≤ frameFour j := by
-  obtain ⟨d,rfl⟩ := Nat.exists_eq_add_of_le h
-  induction d with
-  | zero => exact Nat.le_refl _
-  | succ d ih =>
-    have plan := (frameFour_spec (i+(d+1))).1
-    obtain ⟨l, sm, le⟩ := shorter_plan plan (by omega)
-    have min := (frameFour_spec (i+d)).2 l (by simpa [← Nat.add_assoc] using sm)
-    exact Nat.le_trans (ih (by omega)) (Nat.le_trans min le)
 end Hanoi
 
 namespace Hanoi
@@ -1073,39 +841,6 @@ inductive FiveSplitPlan : Nat → Nat → Prop where
   | empty : FiveSplitPlan 0 0
   | split {u f : Nat} (v : Nat) (small : FiveSplitPlan u f) :
       FiveSplitPlan (u+(v+1)) (2*f+frameFour (v+1))
-theorem has_five_plan (n : Nat) : ∃ f, FiveSplitPlan n f := by
-  cases n with
-  | zero => exact ⟨_,.empty⟩
-  | succ v => exact ⟨frameFour (v+1),by simpa using FiveSplitPlan.split (u := 0) v .empty⟩
-noncomputable def frameFive (n : Nat) := (least_witness (has_five_plan n)).choose
-theorem frameFive_spec (n : Nat) :
-    FiveSplitPlan n (frameFive n) ∧ ∀ f, FiveSplitPlan n f → frameFive n ≤ f :=
-  (least_witness (has_five_plan n)).choose_spec
-theorem frameFive_transfer (n : Nat) (a b : Fin 5) :
-    Reach (n := n) (fun _ => a) (fun _ => b) (frameFive n) := by
-  suffices h : ∀ {j f}, FiveSplitPlan j f → ∀ s t : Fin 5, Reach (n := j) (fun _ => s) (fun _ => t) f from
-    h (frameFive_spec n).1 a b
-  intro j f plan
-  induction plan with
-  | empty =>
-    intro s t
-    have eq : (fun _ : Fin 0 => s) = (fun _ => t) := funext (fun i => Fin.elim0 i)
-    rw [eq]; exact Reach.refl _
-  | split v _ ih => exact split_transfer_five (v+1) ih
-theorem frameFive_prepare (t n : Nat) (c : Board n 5) (target : Fin 5)
-    (fixed : ∀ i, t ≤ i.val → c i = target) :
-    Reach c (fun _ => target) (t*(frameFive t + 1)) := by
-  have tower (j : Nat) (lt : j < t) (a b : Fin 5) :
-      Reach (n := j) (fun _ => a) (fun _ => b) (frameFive t) := by
-    let f : Fin j → Fin t := fun i => ⟨i.val,Nat.lt_trans i.isLt lt⟩
-    obtain ⟨ms,hl,he,hc⟩ := frameFive_transfer t a b
-    obtain ⟨replay,legal,last,cost⟩ := project_selected f (fun _ _ h => h)
-      (fun _ => true) (fun _ => rfl) (fun _ => a) ms hl
-    rw [he] at last
-    refine ⟨replay,legal,last,Nat.le_trans ?_ hc⟩
-    simpa using cost
-  exact (gather_five_prefix t _ tower n c target fixed).weaken
-    (Nat.mul_le_mul_right _ (Nat.min_le_left ..))
 end Hanoi
 
 namespace Hanoi.IntervalBound
@@ -1130,19 +865,8 @@ structure Row where
   v : Nat
   k : Nat
 def Row.j (r : Row) := tri r.v + r.k
-def rows : List Row := [
-  ⟨41,41,10,0⟩, ⟨42,42,9,8⟩, ⟨43,43,9,8⟩, ⟨44,44,9,8⟩,
-  ⟨45,46,10,2⟩, ⟨47,49,10,7⟩, ⟨50,54,11,0⟩, ⟨55,62,12,0⟩,
-  ⟨63,74,12,12⟩, ⟨75,92,14,0⟩, ⟨93,121,16,0⟩, ⟨122,170,19,0⟩,
-  ⟨171,253,23,0⟩, ⟨254,399,28,24⟩]
 def valid (r : Row) : Bool := decide (r.k ≤ r.v ∧ r.hi < r.j ∧ r.j ≤ 2*r.lo ∧
   4 * four r.v r.k * cap (2*r.lo-3) + scale < 4*(r.j-r.hi)*scale)
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-theorem checked_rows : rows.all valid = true := by decide
-set_option maxRecDepth 10000 in
-theorem covered : (List.range 359).all (fun i =>
-    rows.any (fun r => decide (r.lo ≤ 41+i ∧ 41+i ≤ r.hi))) = true := by decide
 end Hanoi.IntervalBound
 
 namespace Hanoi.FrameLevels
@@ -1150,17 +874,6 @@ open IntervalBound
 def tet : Nat → Nat
   | 0 => 0
   | j+1 => tet j + tri (j+1)
-theorem two_level_difference (u : Nat) : tet (u+2)=tet u+(u+2)^2 := by
-  have adjacent (i : Nat) : tri i+tri (i+1)=(i+1)^2 := by
-    induction i with
-    | zero => decide
-    | succ i ih =>
-      rw [tri_succ (i+1)]
-      have prev := tri_succ i
-      simp only [Nat.pow_two,Nat.succ_mul,Nat.mul_succ] at ih ⊢
-      omega
-  change tet u+tri (u+1)+tri (u+2)=_
-  rw [Nat.add_assoc,adjacent]
 def costFour : Nat → Nat
   | 0 => 0
   | j+1 => 2*costFour j + (2^(j+1)-1)
@@ -1238,59 +951,6 @@ theorem four_level (j e : Nat) (room : e ≤ j+1) :
   have lower := four_support j (tri j+e)
   rw [Nat.mul_add] at lower
   exact Nat.le_antisymm ((frameFour_spec _).2 _ (four_attained j e room)) (by omega)
-theorem five_base {n f : Nat} (plan : FiveSplitPlan n f) : n ≤ f := by
-  induction plan with
-  | empty => exact Nat.le_refl _
-  | split v _ ih => have := four_base (frameFour_spec (v+1)).1; omega
-theorem five_support (j n : Nat) :
-    costFive j + 2^j*n ≤ frameFive n + 2^j*tet j := by
-  suffices all : ∀ {m f}, FiveSplitPlan m f → costFive j + 2^j*m ≤ f + 2^j*tet j from
-    all (frameFive_spec n).1
-  induction j with
-  | zero => intro m f plan; simpa [tet,costFive] using five_base plan
-  | succ j ih =>
-    intro m f plan
-    cases plan with
-    | empty =>
-      have zero : frameFour 0 = 0 := Nat.eq_zero_of_le_zero ((frameFour_spec 0).2 0 .empty)
-      simpa only [tet,costFive,zero,Nat.mul_zero,Nat.zero_add,Nat.add_zero] using
-        combine_support (ih FiveSplitPlan.empty) (four_support (j+1) 0)
-    | split v small =>
-      exact combine_support (ih small) (four_support (j+1) (v+1))
-theorem five_attained (j e : Nat) (room : e ≤ tri (j+1)) :
-    FiveSplitPlan (tet j+e) (costFive j+2^j*e) := by
-  induction j generalizing e with
-  | zero =>
-    change e ≤ 1 at room
-    have h : e=0 ∨ e=1 := by omega
-    rcases h with rfl | rfl
-    · exact .empty
-    · have plan := FiveSplitPlan.split (u := 0) 0 .empty
-      have one : frameFour 1 = 1 := four_level 0 1 (by decide)
-      simpa [tet,costFive,one] using plan
-  | succ j ih =>
-    let low := min e (tri (j+1))
-    let high := e-low
-    have sum : e = low+high := by dsimp [low,high]; omega
-    have fits : high ≤ (j+1)+1 := by
-      rw [tri_succ (j+1)] at room; dsimp [high,low]; omega
-    let big := tri (j+1)+high
-    have beq : big-1+1 = big := by dsimp [big]; rw [tri_succ]; omega
-    have plan := FiveSplitPlan.split (big-1) (ih low (Nat.min_le_right ..))
-    rw [beq] at plan
-    have price : frameFour big = costFour (j+1)+2^(j+1)*high := four_level _ _ fits
-    rw [price] at plan
-    have sz : tet (j+1)+e = tet j+low+big := by simp only [tet,big]; omega
-    rw [sz,costFive]
-    have cost : 2*costFive j+costFour (j+1)+2^(j+1)*e =
-        2*(costFive j+2^j*low)+(costFour (j+1)+2^(j+1)*high) := by
-      rw [sum,Nat.mul_add,double_slope j low]; omega
-    rw [cost]; exact plan
-theorem five_level (j e : Nat) (room : e ≤ tri (j+1)) :
-    frameFive (tet j+e) = costFive j+2^j*e := by
-  have lower := five_support j (tet j+e)
-  rw [Nat.mul_add] at lower
-  exact Nat.le_antisymm ((frameFive_spec _).2 _ (five_attained j e room)) (by omega)
 theorem costFour_succ (j : Nat) : costFour (j+1) = j*2^(j+1)+1 := by
   induction j with
   | zero => decide
@@ -1298,63 +958,10 @@ theorem costFour_succ (j : Nat) : costFour (j+1) = j*2^(j+1)+1 := by
     rw [costFour,ih,Nat.succ_mul j (2^(j+2)),Nat.pow_succ 2 (j+1),←Nat.mul_assoc j]
     have := Nat.two_pow_pos (j+1)
     omega
-theorem tet_mono {i j : Nat} (le : i ≤ j) : tet i ≤ tet j := by
-  induction le with | refl => exact Nat.le_refl _ | step _ ih => rw [tet]; omega
 end Hanoi.FrameLevels
 
 namespace Hanoi.FrameLevels
 open IntervalBound
-theorem gather_split (v e : Nat) (room : e ≤ tri (v+2)) :
-    ∃ u k, u ≤ tri (v+1) ∧ k ≤ tri (v+2) ∧ tet (v+1)+e=tet v+u+k ∧
-      frameFive (tet (v+1)+e)=2*frameFive (tet v+u)+frameFour k := by
-  let u := min e (tri (v+1))
-  let h := e-u
-  have sum : e=u+h := by dsimp [u,h]; omega
-  have small : u ≤ tri (v+1) := Nat.min_le_right ..
-  have large : h ≤ v+2 := by rw [tri_succ (v+1)] at room; dsimp [h,u]; omega
-  refine ⟨u,tri (v+1)+h,small,?_,?_,?_⟩
-  · rw [tri_succ (v+1)]; omega
-  · rw [tet]; omega
-  · rw [five_level (v+1) e room,five_level v u small,four_level (v+1) h large,costFive,
-      sum,Nat.mul_add,Nat.mul_add]
-    have dbl : 2^(v+1)*u=2*(2^v*u) := by rw [Nat.pow_succ]; ac_rfl
-    omega
-theorem overhead_step (v : Nat) :
-    8*(v+1)*2^v + 2*((v+1)*2^(v+2)+1) ≤ 8*(v+2)*2^(v+1) := by
-  have twice : 2*((v+1)*2^(v+2)) = 8*(v+1)*2^v := by
-    rw [Nat.pow_succ 2 (v+1),Nat.pow_succ 2 v]
-    change _ = (2*2*2)*(v+1)*2^v
-    ac_rfl
-  have next : 8*(v+2)*2^(v+1) = 2*(8*(v+1)*2^v)+8*2^(v+1) := by
-    rw [show v+2=(v+1)+1 by omega,Nat.mul_add 8,Nat.mul_one,Nat.add_mul,Nat.pow_succ 2 v]
-    congr 1; ac_rfl
-  rw [next,Nat.mul_add 2 _ 1,twice]
-  have := Nat.two_pow_pos (v+1)
-  omega
-theorem prepare_three_pegs (w e : Nat) (room : e ≤ tri (w+1))
-    (c : Board (tet w+e) 5) (empty : TwoEmpty c) (target : Fin 5) :
-    Reach c (fun _ => target) (frameFive (tet w+e)+8*(w+1)*2^w) := by
-  induction w generalizing e target with
-  | zero =>
-    change e ≤ 1 at room
-    have general := frameFive_prepare (tet 0+e) (tet 0+e) c target (fun i hi => by have := i.isLt; omega)
-    apply general.weaken
-    rcases (show e=0 ∨ e=1 by omega) with rfl | rfl <;> simp [tet]
-  | succ v ih =>
-    obtain ⟨u,k,low,high,size,price⟩ := gather_split v e room
-    have small := fun (b : Board (tet v+u) 5) (h : TwoEmpty b) (t : Fin 5) => ih u low b h t
-    have gather := split_gather_five _ k _ _ small (frameFive_transfer (tet v+u))
-    have cap := frameFour_mono high
-    have top : frameFour (tri (v+2)) = (v+1)*2^(v+2)+1 := by
-      simpa using (four_level (v+2) 0 (Nat.zero_le _)).trans (by simp [costFour_succ])
-    rw [top] at cap
-    have bound := overhead_step v
-    revert c
-    rw [price,size]
-    intro c empty
-    apply (gather c empty target).weaken
-    change _ ≤ 2*frameFive (tet v+u)+frameFour k+8*(v+2)*2^(v+1)
-    omega
 end Hanoi.FrameLevels
 
 namespace Hanoi.Essential
@@ -1499,96 +1106,6 @@ theorem three_tower (k : Nat) : TowerLowerBound k 3 (2^k-1) := by
     have := ih P R pr ms short.legal endEq
     have := Nat.two_pow_pos k
     rw [Nat.pow_succ] at lt
-    omega
-theorem retained_size (L h y : Nat) (large : 4000 ≤ L)
-    (big : h = 3*L^2/8) (outside : y ≤ tri (L+8)) :
-    h+y+176*L ≤ L^2 := by
-  have square := Nat.mul_le_mul_right L large
-  simp only [tri,Nat.pow_two,Nat.add_mul,Nat.mul_add,Nat.mul_one,Nat.one_mul] at *
-  omega
-theorem retained_cost (v w : Nat)
-    (room : tet (v+1)+176*(v+3) ≤ w) :
-    2*(21*2^(v+3)*(v+3)+(frameFive (tet v)+8*(v+1)*2^v)) < frameFive w+1 := by
-  have support := five_support (v+1) w
-  have mul := Nat.mul_le_mul_left (2^(v+1)) room
-  have contact := five_level v 0 (Nat.zero_le _)
-  simp only [Nat.add_zero,Nat.mul_zero] at contact
-  rw [contact]
-  change 2*(_ + (costFive v+_)) < _
-  simp only [costFive, costFour_succ] at support
-  have eq (x : Nat) : 2^(v+1)*x = 2*(2^v*x) := by rw [Nat.pow_succ]; ac_rfl
-  rw [Nat.mul_add] at mul
-  simp only [eq] at mul support
-  have big : 2^v*(176*(v+3))=176*(2^v*(v+3)) := by ac_rfl
-  have med : 21*2^(v+3)*(v+3)=168*(2^v*(v+3)) := by
-    rw [Nat.pow_add]; change 21*(2^v*8)*(v+3)=(21*8)*(2^v*(v+3)); ac_rfl
-  have tiny : 8*(v+1)*2^v=8*(2^v*(v+1)) := by ac_rfl
-  have price : v*2^(v+1)=2*(2^v*v) := by rw [Nat.pow_succ]; ac_rfl
-  rw [big] at mul
-  rw [price] at support
-  simp only [Nat.mul_add,Nat.mul_one] at mul
-  rw [med,tiny]
-  simp only [Nat.mul_add,Nat.mul_one]
-  omega
-theorem outside_of_gather_budget {D B : Nat} (F : Nat → Nat) (x b : Fin n)
-    (Y : Nat) (c : Board n p) (left right : List (Move n p)) (a : Move n p)
-    (legal : LegalPath c (left++a::right)) (big : b ≤ a.1)
-    (allMoved : ∀ i, Visits (left++a::right) i) (budget : (left++a::right).length ≤ D)
-    (smaller : ∀ k, k < n → TowerLowerBound k p (F k)) (P : Fin p)
-    (gather : ∀ u : Board (x.val+1) p, TwoEmpty u → Reach u (fun _ => P) B)
-    (price : ∀ y, y ≤ Y → 0 < b.val-y ∧ 2*(D+B) < F (b.val-y)+1)
-    (top : x < b) : Y < (outsideCandidates x b P (run c left)).length := by
-  apply Classical.byContradiction
-  intro few
-  have ny := (outsideCandidates_spec x b P (run c left) []).2.1
-  have step := ((legalPath_append ..).mp legal).2.1
-  let small := throughBoard x (run c left)
-  have empty : TwoEmpty small := ⟨_,_,step.1,fun i => step.2 ⟨i.val,by omega⟩ (by
-    change i.val < a.1.val; have := i.isLt; omega)⟩
-  obtain ⟨prep,hl,he,cost⟩ := gather small empty
-  have kept := prepare_retained x b P _ prep hl he
-  dsimp only at kept
-  have ⟨positive,lt⟩ := price _ (ny ▸ Nat.le_of_not_gt few)
-  generalize hw : b.val-countBelow b (largerOutside x b P (run c left)) = w at kept positive lt
-  cases w with
-  | zero => omega
-  | succ w =>
-    obtain ⟨f,ys,order,_,hy,ey,cy⟩ := kept
-    have bound := tower_at_visit f order c left (a::right) legal (allMoved _) P
-      (⟨ys,hy,ey,Nat.le_trans cy cost⟩ : Reach _ _ B)
-      (smaller (w+1) (by have := b.isLt; omega))
-    simp only [List.length_append] at budget
-    omega
-theorem outside_of_retained_cost {v D : Nat} (x b : Fin n) (tiny : x.val+1 = tet v)
-    (Y : Nat) (c : Board n 5) (left right : List (Move n 5)) (a : Move n 5)
-    (legal : LegalPath c (left++a::right)) (big : b ≤ a.1)
-    (allMoved : ∀ i, Visits (left++a::right) i) (budget : (left++a::right).length ≤ D)
-    (smaller : ∀ k, k ≤ n → TowerLowerBound k 5 (frameFive k)) (P : Fin 5)
-    (price : ∀ y, y ≤ Y → 0 < b.val-y ∧
-      2*(D+(frameFive (tet v)+8*(v+1)*2^v)) < frameFive (b.val-y)+1)
-    (top : x < b) : Y < (outsideCandidates x b P (run c left)).length := by
-  refine outside_of_gather_budget frameFive x b Y c left right a legal big allMoved budget
-    (fun k hk => smaller k (Nat.le_of_lt hk)) P ?_ price top
-  rw [tiny]
-  exact fun u e => prepare_three_pegs v 0 (Nat.zero_le _) u e P
-set_option maxRecDepth 4096 in
-theorem many_outside (v : Nat) (large : 4000 ≤ v+3) (level : tet (v+3) ≤ n)
-    (x b : Fin n) (tiny : x.val+1 = tet v) (cut : n = b.val+3*(v+3)^2/8)
-    (c : Board n 5) (left right : List (Move n 5)) (a : Move n 5)
-    (legal : LegalPath c (left++a::right)) (big : b ≤ a.1)
-    (allMoved : ∀ i, Visits (left++a::right) i)
-    (budget : (left++a::right).length ≤ 21*2^(v+3)*(v+3))
-    (smaller : ∀ k, k ≤ n → TowerLowerBound k 5 (frameFive k)) (P : Fin 5) :
-    tri (v+3+8) < (outsideCandidates x b P (run c left)).length := by
-  apply outside_of_retained_cost (v := v) (D := 21*2^(v+3)*(v+3)) x b tiny _ c left right a legal big allMoved budget smaller P
-  · intro y hy
-    have size := retained_size (v+3) _ y large rfl hy
-    have levels := two_level_difference (v+1)
-    change tet (v+3) = tet (v+1)+(v+3)^2 at levels
-    have room : tet (v+1)+176*(v+3) ≤ b.val-y := by omega
-    exact ⟨by omega,retained_cost v _ room⟩
-  · have levels : tet (v+3)=tet (v+1)+(v+3)^2 := two_level_difference (v+1)
-    have := tet_mono (show v ≤ v+1 by omega)
     omega
 theorem barrier (s d : Fin n) (order : s < d) (c : Board n p)
     (ms : List (Move n p)) (legal : LegalPath c ms) (fixed : ¬ Visits ms s) :
@@ -3297,16 +2814,6 @@ theorem four_price_constant (t : Nat) :
     omega
 end Hanoi.Replay
 
-namespace Hanoi.Grosu
-open FrameLevels IntervalBound Essential
-variable {n p : Nat}
-end Hanoi.Grosu
-
-namespace Hanoi.Grosu
-open Essential FrameLevels IntervalBound
-variable {n : Nat}
-end Hanoi.Grosu
-
 namespace Hanoi.Propagation
 def width : Nat → Nat → Nat
   | 0, _ => 1
@@ -3396,34 +2903,6 @@ theorem cell_plan (i l e : Nat) (room : e ≤ width i l) :
         (previous s hs) (lower (l+1) t ht)
       rw [sum,cost_split]
       simpa only [start,Nat.add_assoc,Nat.add_left_comm,Nat.add_comm] using h
-theorem plan_size {i n f : Nat} (plan : Plan i n f) : n ≤ f := by
-  induction plan with
-  | three n => simpa using FrameLevels.three_support 0 n
-  | empty _ => exact Nat.le_refl _
-  | split _ _ _ _ _ => omega
-theorem plan_support (i l : Nat) {n f : Nat} (plan : Plan i n f) :
-    base i l+2^l*n ≤ f+2^l*start i l := by
-  induction i generalizing l n f with
-  | zero =>
-    cases plan with
-    | three n => simpa only [start,base] using FrameLevels.three_support l n
-  | succ i lower =>
-    induction l generalizing n f with
-    | zero => simpa [start,base] using plan_size plan
-    | succ l previous =>
-      cases plan with
-      | empty =>
-        simpa only [base,start,Nat.mul_zero,Nat.zero_add,Nat.add_zero] using
-          FrameLevels.combine_support (previous (zero_plan (i+1))) (lower (l+1) (zero_plan i))
-      | split _ small large =>
-        simpa only [base,start] using FrameLevels.combine_support (previous small) (lower (l+1) large)
-theorem optimal_split_cost (i l e : Nat) (room : e ≤ width i l) :
-    Plan i (start i l+e) (cost i l e) ∧ ∀ f, Plan i (start i l+e) f → cost i l e ≤ f := by
-  refine ⟨cell_plan i l e room, fun f plan => ?_⟩
-  have h := plan_support i l plan
-  rw [Nat.mul_add] at h
-  unfold cost
-  omega
 noncomputable def gap (i l e : Nat) := cost i l e - distance i (start i l+e)
 private structure Copies (W : Nat) (G : Nat → Nat) (w s d B : Nat) : Prop where
   fit : B*w ≤ W
@@ -5905,10 +5384,6 @@ end Route
 end Hanoi.Replay
 
 namespace Hanoi.Replay
-open Essential Propagation
-end Hanoi.Replay
-
-namespace Hanoi.Replay
 open Essential Propagation IntervalBound
 theorem Support.suffix {p n μ K D : Nat} {U V : Word p} {P : Fin p}
     (s : Support p μ K) (hp : 2 ≤ p) (q : PairPrice p μ D)
@@ -6009,19 +5484,6 @@ theorem four : AllPrices 1 := by
   intro m
   exact pairFour t
 def A (i t : Nat) := K i t + charge i t + 1
-theorem adjacent (i l : Nat) :
-    base i (l+1) = cost i l (width i l) := by
-  have a := (optimal_split_cost i l (width i l) (Nat.le_refl _)).2
-  have b := (optimal_split_cost i (l+1) 0 (Nat.zero_le _)).2
-  rw [← next_start] at a
-  rw [Nat.add_zero] at b
-  have h := cell_plan i (l+1) 0 (Nat.zero_le _)
-  have g := cell_plan i l (width i l) (Nat.le_refl _)
-  rw [Nat.add_zero] at h
-  rw [← next_start] at g
-  have left := b _ g
-  have right := a _ h
-  simpa only [cost,Nat.mul_zero,Nat.add_zero] using Nat.le_antisymm left right
 end General
 end Hanoi.Replay
 

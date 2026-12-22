@@ -1,4 +1,6 @@
 import OMAReductions.R_oeis_a396869_R1
+set_option maxHeartbeats 1000000 in
+section
 
 namespace OMA.R_oeis_a396869_R1
 open OMA.S_oeis_a396869
@@ -8,20 +10,15 @@ namespace FixedPower
 
 noncomputable section
 
-
-set_option maxHeartbeats 1000000 in
 def rad (d : ℕ) : ℂ := Real.sqrt d * Complex.I
 
-set_option maxHeartbeats 1000000 in
 theorem rad_conj (d : ℕ) : conj (rad d) = -rad d := by
   simp [rad]
 
-set_option maxHeartbeats 1000000 in
 theorem rad_sq (d : ℕ) : rad d ^ 2 = -(d : ℂ) := by
   rw [rad, mul_pow, Complex.I_sq, ← Complex.ofReal_pow, Real.sq_sqrt (by positivity)]
   simp
 
-set_option maxHeartbeats 1000000 in
 def lat (d : ℕ) : Subring ℂ where
   carrier := {z | ∃ a b : ℤ, z = a + b * rad d}
   one_mem' := ⟨1, 0, by simp⟩
@@ -38,18 +35,14 @@ def lat (d : ℕ) : Subring ℂ where
     push_cast
     linear_combination (b : ℂ) * e * rad_sq d
 
-set_option maxHeartbeats 1000000 in
 theorem int_mem (d : ℕ) (a : ℤ) : (a : ℂ) ∈ lat d := ⟨a,0,by simp⟩
 
-set_option maxHeartbeats 1000000 in
 theorem rad_mem (d : ℕ) : rad d ∈ lat d := ⟨0, 1, by simp⟩
 
-set_option maxHeartbeats 1000000 in
 theorem conj_mem {d : ℕ} {w : ℂ} (hw : w ∈ lat d) : conj w ∈ lat d := by
   obtain ⟨a, b, rfl⟩ := hw
   exact ⟨a, -b, by simp [rad_conj]⟩
 
-set_option maxHeartbeats 1000000 in
 theorem lat_norm (d : ℕ) (a b : ℤ) :
     ‖(a : ℂ) + b * rad d‖ ^ 2 = (↑(a ^ 2 + (d : ℤ) * b ^ 2 : ℤ) : ℝ) := by
   apply Complex.ofReal_injective
@@ -58,13 +51,11 @@ theorem lat_norm (d : ℕ) (a b : ℤ) :
   push_cast
   linear_combination -(b : ℂ) ^ 2 * rad_sq d
 
-set_option maxHeartbeats 1000000 in
 theorem coord_bounds {d : ℕ} (hd : 0 < d) (a b : ℤ) :
     a^2 ≤ a^2 + (d : ℤ)*b^2 ∧ b^2 ≤ a^2 + (d : ℤ)*b^2 := by
   have h : (1 : ℤ) ≤ d := by omega
   constructor <;> nlinarith [mul_le_mul_of_nonneg_right h (sq_nonneg b)]
 
-set_option maxHeartbeats 1000000 in
 theorem lat_lower {d : ℕ} (hd : 0 < d) {z : ℂ} (hz : z ∈ lat d) (hne : z ≠ 0) :
     1 ≤ ‖z‖ := by
   obtain ⟨a, b, rfl⟩ := hz
@@ -79,7 +70,6 @@ theorem lat_lower {d : ℕ} (hd : 0 < d) {z : ℂ} (hz : z ∈ lat d) (hne : z �
     exact_mod_cast (show 1 ≤ a^2 + (d : ℤ)*b^2 by omega)
   nlinarith [norm_nonneg ((a : ℂ) + b * rad d)]
 
-set_option maxHeartbeats 1000000 in
 theorem lat_finite {d : ℕ} (hd : 0 < d) (B : ℝ) :
     Set.Finite {w : ℂ | w ∈ lat d ∧ ‖w‖ ^ 2 ≤ B} := by
   obtain ⟨N, hN⟩ := exists_int_gt B
@@ -91,7 +81,6 @@ theorem lat_finite {d : ℕ} (hd : 0 < d) (B : ℝ) :
   obtain ⟨h₁,h₂⟩ := coord_bounds hd a b
   refine ⟨(a, b), ⟨⟨?_, ?_⟩, ⟨?_, ?_⟩⟩, rfl⟩ <;> dsimp <;> nlinarith
 
-set_option maxHeartbeats 1000000 in
 theorem short_vector (x y : ℤ) (hx : 0 < x) :
     ∃ a b c : ℤ, (a ≠ 0 ∨ b ≠ 0) ∧ a ^ 2 ≤ x ∧ b ^ 2 ≤ x ∧ a = y * b + x * c := by
   let m := Nat.sqrt x.toNat
@@ -127,7 +116,6 @@ theorem short_vector (x y : ℤ) (hx : 0 < x) :
     dsimp [t] at *
     linarith
 
-set_option maxHeartbeats 1000000 in
 theorem split_pow (d : ℕ) (A B C : ℂ) (hA : A ∈ lat d)
     (hB : B ∈ lat d) (hC : C ∈ lat d) (n : ℕ) :
     ∃ k ∈ lat d, (A*B+C)^n = A*k + C^n := by
@@ -140,7 +128,6 @@ theorem split_pow (d : ℕ) (A B C : ℂ) (hA : A ∈ lat d)
         ((lat d).mul_mem hA hB) hC)) ((lat d).mul_mem hB ((lat d).pow_mem hC n))
     · rw [pow_succ, he, pow_succ]; ring
 
-set_option maxHeartbeats 1000000 in
 theorem twist {d n : ℕ} (hd : 0 < d) (x y : ℤ) (hx : 0 < x)
     (he : y^2 = 4 * x^n - (d : ℤ)) :
     ∃ q ∈ lat d, ‖q‖ ^ 2 ≤ 4 * (1 + (d : ℝ)) ^ n ∧ q ≠ 0 ∧
@@ -194,7 +181,6 @@ theorem twist {d n : ℕ} (hd : 0 < d) (x y : ℤ) (hx : 0 < x)
   · intro h
     simp [h, hw0] at hqw
 
-set_option maxHeartbeats 1000000 in
 theorem growth_gap {C H V e f : ℝ}
     (hC : 2 ≤ C) (hH : C ^ 64 ≤ H) (hV : H ^ 24 ≤ V)
     (he : 0 ≤ e) (hf : 0 ≤ f) (heH : e * H ≤ C) (hfV : f * V^3 ≤ C) :
@@ -252,14 +238,11 @@ theorem growth_gap {C H V e f : ℝ}
       _ ≤ 1 * V^2 := by rw [one_mul]; gcongr
   exact ⟨r, by linarith only [hfirst,hsecond]⟩
 
-set_option maxHeartbeats 1000000 in
 def phase (w : ℂ) : ℂ := w / conj w
 
-set_option maxHeartbeats 1000000 in
 theorem norm_phase {w : ℂ} (hw : w ≠ 0) : ‖phase w‖ = 1 := by
   rw [phase, norm_div, Complex.norm_conj, div_self (norm_ne_zero_iff.mpr hw)]
 
-set_option maxHeartbeats 1000000 in
 theorem phase_eq {n : ℕ} {A w q : ℂ} (he : 4 * w ^ n = A * q) :
     phase w ^ n = phase A * phase q := by
   have he' := congrArg (starRingEnd ℂ) he
@@ -267,7 +250,6 @@ theorem phase_eq {n : ℕ} {A w q : ℂ} (he : 4 * w ^ n = A * q) :
   simp only [phase,div_pow,div_mul_div_comm]
   rw [← he,← he',mul_div_mul_left _ _ (by norm_num : (4 : ℂ) ≠ 0)]
 
-set_option maxHeartbeats 1000000 in
 theorem phase_mem {d : ℕ} (hd : 0 < d) (A B w v p q : ℂ) (r : ℕ)
     (hw : w ∈ lat d) (hv : v ∈ lat d) (hA : A ≠ 0) (hw0 : w ≠ 0) (hv0 : v ≠ 0)
     (hB : B = phase w / phase v)
@@ -288,7 +270,6 @@ theorem phase_mem {d : ℕ} (hd : 0 < d) (A B w v p q : ℂ) (r : ℕ)
   have h := lat_lower hd hm (by exact mul_ne_zero (by positivity) hne)
   simpa only [norm_mul, norm_pow, Complex.norm_conj] using h
 
-set_option maxHeartbeats 1000000 in
 def Approximation (n : ℕ) (D : ℝ) : Prop :=
   ∀ d : ℕ, ∀ A z B : ℂ, ∀ r : ℕ, A ∈ lat d → A ≠ 0 →
     A ≠ conj A → z ^ n = phase A → ‖z - 1‖ ≤ 1 →
@@ -297,14 +278,12 @@ def Approximation (n : ℕ) (D : ℝ) : Prop :=
 
 open Filter Topology
 
-set_option maxHeartbeats 1000000 in
 theorem phase_err {A : ℂ} (ha : A ≠ 0) :
     ‖phase A - 1‖ * ‖A‖ = ‖A - conj A‖ := by
   have h : (phase A - 1) * conj A = A - conj A := by
     rw [sub_mul, one_mul, phase, div_mul_cancel₀ _ ((_root_.map_ne_zero (starRingEnd ℂ)).mpr ha)]
   simpa only [norm_mul, Complex.norm_conj] using congrArg norm h
 
-set_option maxHeartbeats 1000000 in
 theorem root_bound {n : ℕ} (hn : 3 ≤ n) {z : ℕ → ℂ} (hz : Tendsto z atTop (𝓝 1)) :
     ∀ᶠ i in atTop, ‖z i - 1‖ ≤ 1 ∧ ‖z i - 1‖ ≤ ‖z i ^ n - 1‖ := by
   have hs : Tendsto (fun i => ‖∑ j ∈ Finset.range n, (z i)^j‖) atTop (𝓝 (n : ℝ)) := by
@@ -321,7 +300,6 @@ theorem root_bound {n : ℕ} (hn : 3 ≤ n) {z : ℕ → ℂ} (hz : Tendsto z at
       le_mul_of_one_le_left (norm_nonneg _) hi
     _ = _ := by rw [← norm_mul, geom_sum_mul]
 
-set_option maxHeartbeats 1000000 in
 theorem no_escape {d n : ℕ} {D : ℝ} (hd : 0 < d) (hn : 3 ≤ n)
     (hD : 1 ≤ D) (hap : Approximation n D)
     (q U : ℂ) (hq : q ≠ 0) (hu : U ≠ 0)
@@ -444,7 +422,6 @@ theorem no_escape {d n : ℕ} {D : ℝ} (hd : 0 < d) (hn : 3 ≤ n)
       gcongr
     _ = _ := by ring
 
-set_option maxHeartbeats 1000000 in
 theorem twist_bound {d n : ℕ} {D : ℝ} (hd : 0 < d) (hn : 3 ≤ n)
     (hD : 1 ≤ D) (hap : Approximation n D) (q : ℂ) (hq : q ≠ 0) :
     ∃ M : ℝ, ∀ y : ℤ, ∀ w ∈ lat d, 4 * w^n = ((y : ℂ) + rad d) * q →
@@ -472,7 +449,6 @@ theorem twist_bound {d n : ℕ} {D : ℝ} (hd : 0 < d) (hn : 3 ≤ n)
   exact no_escape hd hn hD hap q _ hq hu (A ∘ φ) (w ∘ φ) (fun i => ha (φ i))
     (fun i => hw (φ i)) (fun i => hU (φ i)) (fun i => he (φ i)) (hlim.comp hφ.tendsto_atTop) α hα
 
-set_option maxHeartbeats 1000000 in
 theorem points_finite {d n : ℕ} {D : ℝ} (hd : 0 < d) (hn : 3 ≤ n) (ho : Odd n)
     (hD : 1 ≤ D) (hap : Approximation n D) :
     Set.Finite {z : ℤ × ℤ | z.2 ^ 2 = 4 * z.1 ^ n - (d : ℤ)} := by
@@ -509,7 +485,6 @@ theorem points_finite {d n : ℕ} {D : ℝ} (hd : 0 < d) (hn : 3 ≤ n) (ho : Od
   obtain ⟨q,hq,hB,hq0,hw⟩ := twist hd x y hx he
   exact Set.mem_iUnion₂.mpr ⟨q, ⟨hq,hB,hq0⟩, he, hw⟩
 
-set_option maxHeartbeats 1000000 in
 theorem choose_multiple {i k L : ℕ} (hi : 0 < i)
     (hL : ∀ j, 0 < j → j ≤ k → j ∣ L) (t : ℕ) (j : ℕ)
     (hj : j ≤ k) (ht : t < j) : i ∣ L * (i+t).choose j := by
@@ -533,7 +508,6 @@ theorem choose_multiple {i k L : ℕ} (hi : 0 < i)
       rw [← Nat.add_assoc, Nat.choose_succ_succ, mul_add]
       exact dvd_add (ih j (by omega) (by omega)) (ih (j+1) hj (by omega))
 
-set_option maxHeartbeats 1000000 in
 theorem multiple (m : ℕ) :
     ∃ L : ℕ, 0 < L ∧ L ≤ 16^m ∧ ∀ j : ℕ, 0 < j → j ≤ m → j ∣ L := by
   induction m using Nat.strong_induction_on with
@@ -560,31 +534,25 @@ theorem multiple (m : ℕ) :
 
 open Polynomial
 
-set_option maxHeartbeats 1000000 in
 def dif {G : Type} [Sub G] (f : ℕ → G) : ℕ → ℕ → G
   | 0, k => f k
   | m+1, k => dif f m (k+1) - dif f m k
 
-set_option maxHeartbeats 1000000 in
 def rect {G : Type} [Sub G] (f : ℕ → ℕ → G) (r s k l : ℕ) : G :=
   dif (fun i => dif (f i) s l) r k
 
-set_option maxHeartbeats 1000000 in
 theorem rect_zero {G : Type} [Sub G] (f : ℕ → ℕ → G) (k l : ℕ) :
     rect f 0 0 k l = f k l := rfl
 
-set_option maxHeartbeats 1000000 in
 theorem rect_r {G : Type} [Sub G] (f : ℕ → ℕ → G) (r s k l : ℕ) :
     rect f (r+1) s k l = rect f r s (k+1) l - rect f r s k l := rfl
 
-set_option maxHeartbeats 1000000 in
 theorem rect_s {G : Type} [AddCommGroup G] (f : ℕ → ℕ → G) (r s k l : ℕ) :
     rect f r (s+1) k l = rect f r s k (l+1) - rect f r s k l := by
   induction r generalizing k with
   | zero => rfl
   | succ r ih => rw [rect_r, ih, ih, rect_r, rect_r]; abel
 
-set_option maxHeartbeats 1000000 in
 theorem rect_ind {G : Type} [AddCommGroup G] (f : ℕ → ℕ → G) (P : G → Prop)
     (hs : ∀ x y, P x → P y → P (x-y)) (r s k l : ℕ)
     (h : ∀ i j, k ≤ i → i ≤ k+r → l ≤ j → j ≤ l+s → P (f i j)) : P (rect f r s k l) := by
@@ -599,10 +567,8 @@ theorem rect_ind {G : Type} [AddCommGroup G] (f : ℕ → ℕ → G) (P : G → 
       rw [rect_s]
       apply hs <;> apply ih <;> intros <;> apply h <;> omega
 
-set_option maxHeartbeats 1000000 in
 def den (n i j : ℕ) : ℂ := (n : ℂ) * i - (n * j + 1 : ℕ)
 
-set_option maxHeartbeats 1000000 in
 theorem den_ne {n : ℕ} (hn : 3 ≤ n) (i j : ℕ) : den n i j ≠ 0 := by
   apply sub_ne_zero.mpr
   have hh : n*i ≠ n*j+1 := by
@@ -613,37 +579,29 @@ theorem den_ne {n : ℕ} (hn : 3 ≤ n) (i j : ℕ) : den n i j ≠ 0 := by
     omega
   exact_mod_cast hh
 
-set_option maxHeartbeats 1000000 in
 def pol (n : ℕ) (b : Bool) (i j : ℕ) : ℂ[X] :=
   C (den n i j)⁻¹ * X ^ (if b then j else i)
 
-set_option maxHeartbeats 1000000 in
 def P (n r s k l : ℕ) : ℂ[X] := rect (pol n false) r s k l
-set_option maxHeartbeats 1000000 in
 def Q (n r s k l : ℕ) : ℂ[X] := rect (pol n true) r s k l
 
-set_option maxHeartbeats 1000000 in
 def R (n r s k l : ℕ) : ℂ[X] :=
   (P n r s k l).comp (X^n) - X * (Q n r s k l).comp (X^n)
 
-set_option maxHeartbeats 1000000 in
 theorem R_r (n r s k l : ℕ) :
     R n (r+1) s k l = R n r s (k+1) l - R n r s k l := by
   simp only [R, P, Q, rect_r, sub_comp, mul_sub]; abel
 
-set_option maxHeartbeats 1000000 in
 theorem R_s (n r s k l : ℕ) :
     R n r (s+1) k l = R n r s k (l+1) - R n r s k l := by
   simp only [R, P, Q, rect_s, sub_comp, mul_sub]; abel
 
-set_option maxHeartbeats 1000000 in
 theorem R_atom (n k l : ℕ) :
     R n 0 0 k l = C (den n k l)⁻¹ * (X^(n*k) - X^(n*l+1)) := by
   simp only [R, P, Q, rect_zero, pol, Bool.false_eq_true, ↓reduceIte, mul_comp, C_comp,
     pow_comp, X_comp, ← pow_mul, pow_succ]
   ring
 
-set_option maxHeartbeats 1000000 in
 theorem R_one (n r s k l : ℕ) : (R n r s k l).eval 1 = 0 := by
   induction r generalizing k with
   | succ r ih => rw [R_r, eval_sub, ih, ih, sub_zero]
@@ -652,7 +610,6 @@ theorem R_one (n r s k l : ℕ) : (R n r s k l).eval 1 = 0 := by
     | succ s ih => rw [R_s, eval_sub, ih, ih, sub_zero]
     | zero => simp [R_atom]
 
-set_option maxHeartbeats 1000000 in
 theorem euler_mono (j : ℕ) :
     (X : ℂ[X]) * derivative (X^j) = C (j : ℂ) * X^j := by
   cases j with
@@ -661,7 +618,6 @@ theorem euler_mono (j : ℕ) :
     rw [derivative_X_pow, Nat.add_sub_cancel, pow_succ, map_natCast]
     ring
 
-set_option maxHeartbeats 1000000 in
 theorem R_euler_zero {n : ℕ} (hn : 3 ≤ n) (s k l : ℕ) :
     X * derivative (R n 0 s k l) - C (↑(n*k : ℕ) : ℂ) * R n 0 s k l =
       X^(n*l+1) * (X^n-1)^s := by
@@ -682,7 +638,6 @@ theorem R_euler_zero {n : ℕ} (hn : 3 ≤ n) (s k l : ℕ) :
     rw [Nat.mul_add, mul_one, show n*l+n+1 = n*l+1+n by omega, pow_add _ (n*l+1) n] at hh
     linear_combination hh - ih l
 
-set_option maxHeartbeats 1000000 in
 theorem R_euler {n : ℕ} (hn : 3 ≤ n) (r s k l : ℕ) :
     X * derivative (R n (r+1) s k l) - C (↑(n*k : ℕ) : ℂ) * R n (r+1) s k l =
       C (↑(n*(r+1) : ℕ) : ℂ) * R n r s (k+1) l := by
@@ -701,7 +656,6 @@ theorem R_euler {n : ℕ} (hn : 3 ≤ n) (r s k l : ℕ) :
     simp only [map_natCast, Nat.cast_mul, Nat.cast_add, Nat.cast_one, map_mul, map_add, map_one] at h₁ h₂ ⊢
     linear_combination h₁ - h₂
 
-set_option maxHeartbeats 1000000 in
 theorem step_dvd (p : ℂ[X]) (b : ℂ) (m : ℕ) (hz : eval 1 p = 0)
     (h : (X-1)^m ∣ X*derivative p - C b * p) : (X-1)^(m+1) ∣ p := by
   induction m with
@@ -728,7 +682,6 @@ theorem step_dvd (p : ℂ[X]) (b : ℂ) (m : ℕ) (hz : eval 1 p = 0)
     simp at hc
     exact hc.resolve_left (by exact_mod_cast (show m + 1 ≠ 0 by omega))
 
-set_option maxHeartbeats 1000000 in
 theorem R_dvd {n : ℕ} (hn : 3 ≤ n) (r s k l : ℕ) :
     (X-1)^(r+s+1) ∣ R n r s k l := by
   induction r generalizing k with
@@ -743,7 +696,6 @@ theorem R_dvd {n : ℕ} (hn : 3 ≤ n) (r s k l : ℕ) :
     rw [R_euler hn, show r+1+s = r+s+1 by omega]
     exact dvd_mul_of_dvd_right (ih (k+1)) _
 
-set_option maxHeartbeats 1000000 in
 theorem reciprocal_ne (f : ℕ → ℂ) (c : ℂ) (hc : c ≠ 0)
     (hf : ∀ j, f j ≠ 0) (hs : ∀ j, f (j+1) = f j + c) (s k : ℕ) :
     dif (fun i => (f i)⁻¹) s k ≠ 0 := by
@@ -772,7 +724,6 @@ theorem reciprocal_ne (f : ℕ → ℂ) (c : ℂ) (hc : c ≠ 0)
     exact (mul_ne_zero (mul_ne_zero (neg_ne_zero.mpr (by exact_mod_cast
       (show s+1 ≠ 0 by omega))) hc) (ih (k+1))) he.symm
 
-set_option maxHeartbeats 1000000 in
 theorem P_zero (n r s k l : ℕ) (hk : k ≠ 0) : eval 0 (P n r s k l) = 0 := by
   apply rect_ind _ (fun p => eval (0 : ℂ) p = 0)
   · intro x y hx hy
@@ -780,7 +731,6 @@ theorem P_zero (n r s k l : ℕ) (hk : k ≠ 0) : eval 0 (P n r s k l) = 0 := by
   · intro i j hi _ _ _
     simp [pol, zero_pow (by omega : i ≠ 0)]
 
-set_option maxHeartbeats 1000000 in
 theorem Q_zero (n r s k l : ℕ) (hl : l ≠ 0) : eval 0 (Q n r s k l) = 0 := by
   apply rect_ind _ (fun p => eval (0 : ℂ) p = 0)
   · intro x y hx hy
@@ -788,7 +738,6 @@ theorem Q_zero (n r s k l : ℕ) (hl : l ≠ 0) : eval 0 (Q n r s k l) = 0 := by
   · intro i j _ _ hj _
     simp [pol, zero_pow (by omega : j ≠ 0)]
 
-set_option maxHeartbeats 1000000 in
 theorem P_ne {n : ℕ} (hn : 3 ≤ n) (r s l : ℕ) : eval 0 (P n r s 0 l) ≠ 0 := by
   induction r with
   | succ r ih =>
@@ -809,7 +758,6 @@ theorem P_ne {n : ℕ} (hn : 3 ≤ n) (r s l : ℕ) : eval 0 (P n r s 0 l) ≠ 0
       exact neg_ne_zero.mpr (by exact_mod_cast hpos.ne' : (n : ℂ) ≠ 0))
       (den_ne hn 0) (by intro j; simp [den]; ring) _ _
 
-set_option maxHeartbeats 1000000 in
 theorem Q_ne {n : ℕ} (hn : 3 ≤ n) (r s k : ℕ) : eval 0 (Q n r s k 0) ≠ 0 := by
   induction s with
   | succ s ih =>
@@ -830,7 +778,6 @@ theorem Q_ne {n : ℕ} (hn : 3 ≤ n) (r s k : ℕ) : eval 0 (Q n r s k 0) ≠ 0
       first | exact neg_ne_zero.mpr (by exact_mod_cast hpos.ne' : (n : ℂ) ≠ 0) | exact_mod_cast hpos.ne')
       (fun i => den_ne hn i 0) (by intro j; simp [den]; ring) _ _
 
-set_option maxHeartbeats 1000000 in
 theorem pol_deg (n r s k l : ℕ) (b : Bool) :
     (rect (pol n b) r s k l).natDegree ≤ if b then l+s else k+r := by
   apply rect_ind (pol n b) (fun p : ℂ[X] => p.natDegree ≤ if b then l+s else k+r)
@@ -841,7 +788,6 @@ theorem pol_deg (n r s k l : ℕ) (b : Bool) :
     rw [natDegree_X_pow]
     split <;> assumption
 
-set_option maxHeartbeats 1000000 in
 theorem remove_factor (p g : ℂ[X]) (hg : eval 1 g ≠ 0) (m : ℕ)
     (h : (X-1)^m ∣ p*g) : (X-1)^m ∣ p := by
   induction m generalizing p with
@@ -860,7 +806,6 @@ theorem remove_factor (p g : ℂ[X]) (hg : eval 1 g ≠ 0) (m : ℕ)
     rw [pow_succ']
     exact mul_dvd_mul_left _ (ih _ ((mul_dvd_mul_iff_left hne).mp h))
 
-set_option maxHeartbeats 1000000 in
 theorem degree_nonzero {n : ℕ} (hn : 3 ≤ n) (p : ℂ[X]) (m : ℕ) (hp : eval 0 p ≠ 0)
     (hd : p.natDegree ≤ m) (h : (X-1)^m ∣ p.comp (X^n)) (t : ℂ) (ht : t ≠ 1) :
     eval t p ≠ 0 := by
@@ -895,7 +840,6 @@ theorem degree_nonzero {n : ℕ} (hn : 3 ≤ n) (p : ℂ[X]) (m : ℕ) (hp : eva
     rw [eval_mul,eval_sub,eval_X,eval_one]
     exact mul_ne_zero (sub_ne_zero.mpr ht) hs
 
-set_option maxHeartbeats 1000000 in
 theorem choose_row {n : ℕ} (hn : 3 ≤ n) (r : ℕ) (t B : ℂ) (ht : t ≠ 1) :
     ∃ l : ℕ, l ≤ 1 ∧ eval t (P n r r 0 l) - B * eval t (Q n r r 0 l) ≠ 0 := by
   let p := P n r r 0 0
@@ -928,7 +872,6 @@ theorem choose_row {n : ℕ} (hn : 3 ≤ n) (r : ℕ) (t B : ℂ) (ht : t ≠ 1)
   rw [eval_sub,eval_mul,eval_mul,sub_eq_zero.mp (h' 0 (by decide)),sub_eq_zero.mp (h' 1 (by decide))]
   ring
 
-set_option maxHeartbeats 1000000 in
 theorem den_int {n : ℕ} (hn : 3 ≤ n) (i j : ℕ) :
     ∃ a : ℤ, den n i j = (a : ℂ) ∧ a ≠ 0 ∧ a = (↑(n*i : ℕ) : ℤ) - ↑(n*j+1 : ℕ) := by
   let a : ℤ := (↑(n*i : ℕ) : ℤ) - ↑(n*j+1 : ℕ)
@@ -937,14 +880,12 @@ theorem den_int {n : ℕ} (hn : 3 ≤ n) (i j : ℕ) :
   intro h
   exact den_ne hn i j (by rw [he,h,Int.cast_zero])
 
-set_option maxHeartbeats 1000000 in
 theorem inv_norm {n : ℕ} (hn : 3 ≤ n) (i j : ℕ) : ‖(den n i j)⁻¹‖ ≤ 1 := by
   obtain ⟨a,ha,ha0,-⟩ := den_int hn i j
   rw [norm_inv,ha,Complex.norm_intCast]
   have h : (1 : ℝ) ≤ |(a : ℝ)| := by exact_mod_cast (show 1 ≤ |a| by have : 0 < |a| := abs_pos.mpr ha0; omega)
   exact inv_le_one_of_one_le₀ h
 
-set_option maxHeartbeats 1000000 in
 theorem pol_integral {n r l L d : ℕ} {A : ℂ} (hn : 3 ≤ n) (hl : l ≤ 1)
     (hL : ∀ j : ℕ, 0 < j → j ≤ (n+1)*(r+1) → j ∣ L)
     (hA : A ∈ lat d) (ha : A ≠ 0) (b : Bool) :
@@ -979,7 +920,6 @@ theorem pol_integral {n r l L d : ℕ} {A : ℂ} (hn : 3 ≤ n) (hl : l ≤ 1)
     exact (lat d).mul_mem ((lat d).mul_mem ((lat d).pow_mem (conj_mem hA) _)
       (int_mem d _)) ((lat d).pow_mem hA _)
 
-set_option maxHeartbeats 1000000 in
 theorem rect_norm (f : ℕ → ℕ → ℂ[X]) (r s k l : ℕ) (t : ℂ) (M : ℝ)
     (h : ∀ i j, k ≤ i → i ≤ k+r → l ≤ j → j ≤ l+s → ‖eval t (f i j)‖ ≤ M) :
     ‖eval t (rect f r s k l)‖ ≤ 2^(r+s) * M := by
@@ -1000,7 +940,6 @@ theorem rect_norm (f : ℕ → ℕ → ℂ[X]) (r s k l : ℕ) (t : ℂ) (M : �
       have h₂ := ih l (by intros; apply h <;> omega)
       linarith
 
-set_option maxHeartbeats 1000000 in
 theorem pol_norm {n r l : ℕ} (hn : 3 ≤ n) (hl : l ≤ 1) (b : Bool)
     {z : ℂ} (hz : ‖z‖ ≤ 2) :
     ‖eval (z^n) (rect (pol n b) r r 0 l)‖ ≤ 2^(r+r) * (2^n)^(r+1) := by
@@ -1012,7 +951,6 @@ theorem pol_norm {n r l : ℕ} (hn : 3 ≤ n) (hl : l ≤ 1) (b : Bool)
     _ ≤ ((2 : ℝ)^n)^(if b then j else i) := by gcongr
     _ ≤ _ := pow_le_pow_right₀ (one_le_pow₀ (by norm_num)) (by split <;> omega)
 
-set_option maxHeartbeats 1000000 in
 theorem rect_map_norm (f : ℕ → ℕ → ℂ[X]) (r s k l : ℕ) (F : ℂ[X] → ℂ)
     (hsub : ∀ x y, F (x-y) = F x - F y) (M : ℝ)
     (h : ∀ i j, k ≤ i → i ≤ k+r → l ≤ j → j ≤ l+s → ‖F (f i j)‖ ≤ M) :
@@ -1034,21 +972,17 @@ theorem rect_map_norm (f : ℕ → ℕ → ℂ[X]) (r s k l : ℕ) (F : ℂ[X] �
       have h₂ := ih l (by intros; apply h <;> omega)
       linarith
 
-set_option maxHeartbeats 1000000 in
 def cut (S : Finset ℕ) (y : ℂ) (k : ℕ) (p : ℂ[X]) : ℂ :=
   ∑ i ∈ S, p.coeff i * (if i < k then 0 else y^i)
 
-set_option maxHeartbeats 1000000 in
 theorem cut_sub (S : Finset ℕ) (y : ℂ) (k : ℕ) (p q : ℂ[X]) :
     cut S y k (p-q) = cut S y k p - cut S y k q := by
   simp only [cut,coeff_sub,sub_mul,Finset.sum_sub_distrib]
 
-set_option maxHeartbeats 1000000 in
 theorem cut_add (S : Finset ℕ) (y : ℂ) (k : ℕ) (p q : ℂ[X]) :
     cut S y k (p+q) = cut S y k p + cut S y k q := by
   simp only [cut,coeff_add,add_mul,Finset.sum_add_distrib]
 
-set_option maxHeartbeats 1000000 in
 theorem cut_eq (y : ℂ) (k : ℕ) (p : ℂ[X]) (h : X^k ∣ p) :
     cut p.support y k p = eval y p := by
   unfold cut
@@ -1060,7 +994,6 @@ theorem cut_eq (y : ℂ) (k : ℕ) (p : ℂ[X]) (h : X^k ∣ p) :
   have hi' : ¬i < k := fun h' => (mem_support_iff.mp hi) ((X_pow_dvd_iff.mp h) i h')
   rw [if_neg hi']
 
-set_option maxHeartbeats 1000000 in
 theorem cut_mono_bound (S : Finset ℕ) (y : ℂ) (k : ℕ) (hy : ‖y‖ ≤ 1)
     (a : ℂ) (ha : ‖a‖ ≤ 1) (m j : ℕ) :
     ‖cut S y k (C a * X^j * (X+1)^m)‖ ≤ 2^m * ‖y‖^k := by
@@ -1090,7 +1023,6 @@ theorem cut_mono_bound (S : Finset ℕ) (y : ℂ) (k : ℕ) (hy : ‖y‖ ≤ 1)
     rw [h, cut_add, pow_succ (2 : ℝ) m]
     exact (norm_add_le _ _).trans (by linarith only [ih (j+1),ih j])
 
-set_option maxHeartbeats 1000000 in
 theorem R_norm {n r l : ℕ} (hn : 3 ≤ n) (hl : l ≤ 1) {z : ℂ} (hz : ‖z - 1‖ ≤ 1) :
     ‖eval z (R n r r 0 l)‖ ≤ 3 * (2^(r+r) * (2^n)^(r+1)) * ‖z-1‖^(2*r) := by
   let Y : ℂ[X] := X+1
@@ -1133,7 +1065,6 @@ theorem R_norm {n r l : ℕ} (hn : 3 ≤ n) (hl : l ≤ 1) {z : ℂ} (hz : ‖z 
   unfold P Q
   exact (norm_sub_le _ _).trans (by linarith only [hP,hQ])
 
-set_option maxHeartbeats 1000000 in
 theorem approximation_exists (n : ℕ) (hn : 3 ≤ n) :
     ∃ D : ℝ, 1 ≤ D ∧ Approximation n D := by
   let D : ℝ := 16^(n+1) * 3 * (2^2 * 2^n)

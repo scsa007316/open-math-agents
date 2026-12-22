@@ -18,12 +18,15 @@ import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.NormNum.LegendreSymbol
 import Mathlib.NumberTheory.LegendreSymbol.JacobiSymbol
 import Mathlib
+set_option maxHeartbeats 8000000 in
+section
+set_option maxRecDepth 20000 in
+section
 
 /-!
 Congruences for Domb numbers twisted by Lucas sequences — R1 Reduction
 
 Source: https://mathoverflow.net/questions/497120
-Credit: @jarrettbranch
 
 This reduction establishes unconditional algebraic, combinatorial, and Legendre-Jacobi foundations
 for Domb numbers `D_n` and the Pell-Lucas pair `(u_n, v_n)`, resolves all primes `3 < p ≤ 13`
@@ -52,114 +55,14 @@ namespace OMA.R_mo_497120_R1
 
 open OMA.S_mo_497120
 
-private lemma lucas_step_pair (n : ℕ) :
-    (2 * u (n + 1) = 11 * u n + v n ∧ 2 * v (n + 1) = 117 * u n + 11 * v n) ∧
-      (2 * u (n + 2) = 11 * u (n + 1) + v (n + 1) ∧
-        2 * v (n + 2) = 117 * u (n + 1) + 11 * v (n + 1)) := by
-  induction n with
-  | zero => decide
-  | succ m ih =>
-    refine ⟨ih.2, ?_, ?_⟩
-    · have hu : u (m + 3) = 11 * u (m + 2) - u (m + 1) := rfl
-      have hv : v (m + 2) = 11 * v (m + 1) - v m := rfl
-      have hu2 : u (m + 2) = 11 * u (m + 1) - u m := rfl
-      linarith [ih.1.1, ih.2.1, hu, hv, hu2]
-    · have hv3 : v (m + 3) = 11 * v (m + 2) - v (m + 1) := rfl
-      have hu2 : u (m + 2) = 11 * u (m + 1) - u m := rfl
-      have hv2 : v (m + 2) = 11 * v (m + 1) - v m := rfl
-      linarith [ih.1.2, ih.2.2, hv3, hu2, hv2]
-
-private lemma lucas_step (n : ℕ) :
-    2 * u (n + 1) = 11 * u n + v n ∧ 2 * v (n + 1) = 117 * u n + 11 * v n :=
-  (lucas_step_pair n).1
-
-private lemma lucas_v_from_u (n : ℕ) :
-    v (n + 1) = 2 * u (n + 2) - 11 * u (n + 1) := by
-  linarith [(lucas_step (n + 1)).1]
-
-private lemma pell_lucas_norm (n : ℕ) :
-    v n ^ 2 - 117 * u n ^ 2 = 4 := by
-  induction n with
-  | zero => decide
-  | succ m ih =>
-    rcases lucas_step m with ⟨hu, hv⟩
-    have hmul4 : 4 * (v (m + 1) ^ 2 - 117 * u (m + 1) ^ 2) =
-        4 * (v m ^ 2 - 117 * u m ^ 2) := by
-      calc 4 * (v (m + 1) ^ 2 - 117 * u (m + 1) ^ 2)
-          = (2 * v (m + 1)) ^ 2 - 117 * (2 * u (m + 1)) ^ 2 := by ring
-        _ = (117 * u m + 11 * v m) ^ 2 - 117 * (11 * u m + v m) ^ 2 := by rw [hu, hv]
-        _ = 4 * (v m ^ 2 - 117 * u m ^ 2) := by ring
-    linarith
-
-private lemma domb_pos (n : ℕ) : 0 < D n := by
-  unfold D
-  have h0_mem : (0 : ℕ) ∈ Finset.range (n + 1) := Finset.mem_range.mpr (Nat.succ_pos n)
-  have h0_pos : (0 : ℤ) <
-      (((n.choose 0) ^ 2 * (2 * 0).choose 0 * (2 * (n - 0)).choose (n - 0) : ℕ) : ℤ) := by
-    have hc_pos : 0 < (2 * n).choose n := Nat.choose_pos (by omega)
-    simpa using hc_pos
-  have hle : (((n.choose 0) ^ 2 * (2 * 0).choose 0 * (2 * (n - 0)).choose (n - 0) : ℕ) : ℤ) ≤
-      ∑ k ∈ Finset.range (n + 1),
-        (((n.choose k) ^ 2 * (2 * k).choose k * (2 * (n - k)).choose (n - k) : ℕ) : ℤ) :=
-    Finset.single_le_sum
-      (f := fun k => (((n.choose k) ^ 2 * (2 * k).choose k * (2 * (n - k)).choose (n - k) : ℕ) : ℤ))
-      (fun _ _ => Nat.cast_nonneg _) h0_mem
-  linarith
-
-private lemma even_centralBinom_of_pos {m : ℕ} (hm : 1 ≤ m) :
-    2 ∣ (2 * m).choose m := by
-  rcases Nat.exists_eq_succ_of_ne_zero (by omega : m ≠ 0) with ⟨r, rfl⟩
-  have h2r : 2 * (r + 1) = (2 * r + 1) + 1 := by omega
-  rw [h2r, Nat.choose_succ_succ (2 * r + 1) r]
-  have hsymm : (2 * r + 1).choose (r + 1) = (2 * r + 1).choose r := by
-    have hsub : 2 * r + 1 - r = r + 1 := by omega
-    rw [← hsub]
-    exact Nat.choose_symm (by omega : r ≤ 2 * r + 1)
-  rw [hsymm]
-  exact ⟨(2 * r + 1).choose r, by ring⟩
-
-private lemma four_dvd_domb {n : ℕ} (hn : 1 ≤ n) : (4 : ℤ) ∣ D n := by
-  rcases Nat.exists_eq_succ_of_ne_zero (by omega : n ≠ 0) with ⟨m, rfl⟩
-  unfold D
-  rw [Finset.sum_range_succ, Finset.sum_range_succ']
-  have hend0 : (((m + 1).choose 0) ^ 2 * (2 * 0).choose 0 *
-      (2 * (m + 1 - 0)).choose (m + 1 - 0)) = (2 * (m + 1)).choose (m + 1) := by simp
-  have hend1 : (((m + 1).choose (m + 1)) ^ 2 * (2 * (m + 1)).choose (m + 1) *
-      (2 * (m + 1 - (m + 1))).choose (m + 1 - (m + 1))) = (2 * (m + 1)).choose (m + 1) := by simp
-  rw [hend0, hend1]
-  have hrearrange : (∑ x ∈ Finset.range m,
-        ((((m + 1).choose (x + 1)) ^ 2 * (2 * (x + 1)).choose (x + 1) *
-          (2 * (m + 1 - (x + 1))).choose (m + 1 - (x + 1)) : ℕ) : ℤ)) +
-      (((2 * (m + 1)).choose (m + 1) : ℕ) : ℤ) +
-      (((2 * (m + 1)).choose (m + 1) : ℕ) : ℤ) =
-      (∑ x ∈ Finset.range m,
-        ((((m + 1).choose (x + 1)) ^ 2 * (2 * (x + 1)).choose (x + 1) *
-          (2 * (m + 1 - (x + 1))).choose (m + 1 - (x + 1)) : ℕ) : ℤ)) +
-      2 * (((2 * (m + 1)).choose (m + 1) : ℕ) : ℤ) := by ring
-  rw [hrearrange]
-  apply dvd_add
-  · refine Finset.dvd_sum (fun x hx => ?_)
-    have hx_lt : x < m := Finset.mem_range.mp hx
-    rcases even_centralBinom_of_pos (Nat.succ_pos x) with ⟨a, ha⟩
-    rcases even_centralBinom_of_pos (by omega : 1 ≤ m + 1 - (x + 1)) with ⟨b, hb⟩
-    refine ⟨(((m + 1).choose (x + 1)) ^ 2 * a * b : ℕ), ?_⟩
-    rw [ha, hb]
-    push_cast
-    ring
-  · rcases even_centralBinom_of_pos (Nat.succ_pos m) with ⟨c, hc⟩
-    refine ⟨(c : ℤ), ?_⟩
-    rw [hc]
-    push_cast
-    ring
-
 private lemma jacobiSym_39 (n : ℤ) :
     jacobiSym n 39 = jacobiSym n 3 * jacobiSym n 13 := by
   have h39 : (39 : ℕ) = 3 * 13 := by decide
   rw [h39]
   exact jacobiSym.mul_right' n (by decide) (by decide)
 
-private lemma jacobiSym_prime_odd_dichotomy {p q : ℕ} (hp : p.Prime) (hq_pos : 1 ≤ q)
-    (hgt : q < p) :
+private lemma jacobiSym_prime_odd_dichotomy {p q : ℕ} (hp : p.Prime) (hq_pos : 1 ≤ q := by decide)
+    (hgt : q < p := by omega) :
     jacobiSym p q = 1 ∨ jacobiSym p q = -1 := by
   have hne0 : jacobiSym p q ≠ 0 := by
     intro h0
@@ -177,11 +80,11 @@ private lemma jacobiSym_prime_odd_dichotomy {p q : ℕ} (hp : p.Prime) (hq_pos :
 
 private lemma jacobiSym_three_mem {p : ℕ} (hp : p.Prime) (hp17 : 17 ≤ p) :
     jacobiSym p 3 = 1 ∨ jacobiSym p 3 = -1 :=
-  jacobiSym_prime_odd_dichotomy hp (by decide) (by omega)
+  jacobiSym_prime_odd_dichotomy hp
 
 private lemma jacobiSym_thirteen_mem {p : ℕ} (hp : p.Prime) (hp17 : 17 ≤ p) :
     jacobiSym p 13 = 1 ∨ jacobiSym p 13 = -1 :=
-  jacobiSym_prime_odd_dichotomy hp (by decide) (by omega)
+  jacobiSym_prime_odd_dichotomy hp
 
 private lemma jacobiSym_39_eq_neg_one_iff {p : ℕ} (hp : p.Prime) (hp17 : 17 ≤ p) :
     jacobiSym p 39 = -1 ↔ jacobiSym p 3 = - jacobiSym p 13 := by
@@ -282,7 +185,6 @@ theorem main :
 
 end OMA.R_mo_497120_R1
 
-
 /- MO497120.R1.H1. Formalization by ATLAS33137 with Codex.
    Kevin Calderon, Supercongruences for Domb Numbers, arXiv:2610.04772v1, §§2,4.
    Frits Beukers, Supercongruences using modular forms, arXiv:2403.03301, §5.
@@ -365,25 +267,6 @@ theorem signed_choose_sub_one (p k : Nat) (hp : Prime p) (hk : k < p) :
 def sumBelow : Nat → (Nat → Int) → Int
   | 0, _ => 0
   | n+1, f => sumBelow n f + f n
-
-theorem sum_congr_dvd (p n : Nat) (f g : Nat → Int)
-    (h : ∀ k, k < n → (p : Int) ∣ f k - g k) :
-    (p : Int) ∣ sumBelow n f - sumBelow n g := by
-  induction n with
-  | zero => simp [sumBelow]
-  | succ n ih =>
-    obtain ⟨a, ha⟩ := ih (fun k hk => h k (by omega))
-    obtain ⟨b, hb⟩ := h n (by omega)
-    exact ⟨a+b, by simp only [sumBelow]; grind⟩
-
-theorem signed_sum (p n : Nat) (hp : Prime p) (hn : n ≤ p) (f : Nat → Int) :
-    (p : Int) ∣ sumBelow n (fun k => (-1 : Int)^k * (choose (p-1) k : Int) * f k)
-      - sumBelow n f := by
-  apply sum_congr_dvd
-  intro k hk
-  obtain ⟨a, ha⟩ := signed_choose_sub_one p k hp (by omega)
-  exact ⟨a*f k, by grind⟩
-
 
 end MO497120PrimeChoose
 
@@ -764,9 +647,6 @@ def residual : Row := plus (times (op 1 20 64) (jet 3))
 def zero (p : P) := p.all (· == 0)
 
 -- Equality of integer polynomials, not a finite set of x evaluations.
-theorem annihilation : zero residual.1 = true ∧ zero residual.2.1 = true ∧
-    zero residual.2.2 = true := by decide +kernel
-
 -- The signed Domb operator determines its normalized solution in characteristic zero.
 def relation (b : Nat → Int) (n : Nat) : Int :=
   let k : Int := n+2
@@ -843,14 +723,6 @@ theorem step_unique (p n a b c d inv : R) (unit : (3*(n+1)^2)*inv=1)
 
 -- Replace R derivatives after R=Δ^(p/2)A. Clearing 4Δ leaves precisely
 -- the p² term from the square of the logarithmic derivative.
-theorem gaugeCancel (p x d h j r r1 r2 : R) (hp:p^2=0)
-    (input : x*(4*d^2*r2-4*p*d*h*r1 + (p*(p+2)*h^2-2*p*d*j)*r)
-       + (d+x*h)*(4*d*r1-2*p*h*r) + 4*(9*x-3)*d*r=0) :
-    2*d*(2*x*d*r2+2*(d+x*h-p*x*h)*r1+
-      (2*(9*x-3)-p*(h+x*j))*r)=0 := by grind
-
-theorem square_scale (s a b : R) (hs:s^2=1) : (s*a)*(s*b)=a*b := by grind
-
 -- Uniform finite uniqueness with the exterior value fixed at degree zero.
 theorem prefixUnique (m : Nat) (r s : Nat → R) (h0 : r 0=s 0)
     (h1 : 0 < m → r 1=s 1)
@@ -866,12 +738,6 @@ theorem prefixUnique (m : Nat) (r s : Nat → R) (h0 : r 0=s 0)
       cases i with
       | zero => exact h1 (by omega)
       | succ n => exact step n h (ih n (by omega) (by omega)) (ih (n+1) (by omega) (by omega))
-
-theorem endpointsScale (m : Nat) (r : Nat → R) (h0 : r 0=1)
-    (mirror : ∀ i, i ≤ m → r (m-i)=r m*r i) : (r m)^2=1 := by
-  have h := mirror m (by omega)
-  rw [Nat.sub_self,h0] at h
-  grind
 
 end MO497120ReciprocalGauge
 
@@ -946,94 +812,12 @@ theorem reciprocal (m : Nat) (p : R) (r : Int → R) (hp : p^2=0) (hm : p=ix m+1
   simp [h0] at e
   grind
 
-def upto (n : Nat) (f : Nat → R) : R :=
-  match n with
-  | 0 => f 0
-  | k+1 => upto k f + f (k+1)
-
-theorem upto_congr (n : Nat) (f g : Nat → R) (h : ∀ i, i ≤ n → f i=g i) :
-    upto n f = upto n g := by
-  induction n with
-  | zero => exact h 0 (by omega)
-  | succ n ih => rw [upto,upto,ih (fun i hi => h i (by omega)), h (n+1) (by omega)]
-
 -- Coefficient of the square of the degree-m truncation. For the upper half,
 -- index terms by their distances from the top coefficient.
-def convolution (m : Nat) (r : Int → R) (k : Nat) : R :=
-  if k ≤ m then upto k (fun j => r j * r (↑(k-j:Nat)))
-  else if k ≤ 2*m then upto (2*m-k) (fun j =>
-     r ((m:Int)-j) * r ((m:Int)-↑(2*m-k-j:Nat)))
-  else 0
-
 -- Coverage and uniqueness: exactly the ordinary convolution pairs i+j=k.
-theorem upperPair (m k t : Nat) (hk : m < k) (hK : k ≤ 2*m) (ht : t ≤ 2*m-k) :
-    m-t ≤ m ∧ m-(2*m-k-t) ≤ m ∧ (m-t) + (m-(2*m-k-t)) = k := by omega
-
-theorem upperPairUnique (m k i j : Nat) (hk : m < k) (hi : i ≤ m) (hj : j ≤ m) (eq : i+j=k) :
-    ∃ t, t ≤ 2*m-k ∧ i=m-t ∧ j=m-(2*m-k-t) ∧
-       ∀ u, u ≤ 2*m-k → i=m-u → u=t := by
-  refine ⟨m-i, by omega, by omega, by omega, ?_⟩
-  intro u hu he; omega
-
-theorem convolutionMirror (m : Nat) (r : Int → R)
-    (mirror : ∀ i : Nat, i ≤ m → r ((m:Int)-i)=r m*r i) (hs : (r m)^2=1)
-    (k : Nat) (hk : m < k) (hK : k ≤ 2*m) :
-    convolution m r k = convolution m r (2*m-k) := by
-  simp only [convolution, if_neg (show ¬k ≤ m by omega), if_pos hK,
-    if_pos (show 2*m-k ≤ m by omega)]
-  apply upto_congr
-  intro j hj
-  rw [mirror j (by omega),mirror (2*m-k-j) (by omega)]
-  exact square_scale _ _ _ hs
-
-theorem globalSquare (m : Nat) (p : R) (r : Int → R) (F : Nat → R)
-    (hp : p^2=0) (hm : p=ix m+1)
-    (units : ∀ i : Nat, i < m → ∃ v : R, (3*(ix i+1)^2)*v=1)
-    (rec : Sol m p r) (h0 : r 0=1)
-    (low : ∀ k, k ≤ m → F k=convolution m r k)
-    (rev : ∀ k, m < k → k ≤ 2*m → F k=F (2*m-k)) :
-    ∀ k, k ≤ 2*m → F k=convolution m r k := by
-  have ⟨mirror,scale⟩ := reciprocal m p r hp hm units rec h0
-  intro k hk
-  by_cases h : k ≤ m
-  · exact low k h
-  · rw [rev k (by omega) hk,convolutionMirror m r mirror scale k (by omega) hk,
-      low (2*m-k) (by omega)]
-
 -- Coefficients of ∑ b_j z^j (1 + c*z + z²)^(m-j), j=0,...,m.
 -- Increasing m multiplies the old polynomial by the quadratic and inserts
 -- just the new central monomial.
-def pull (b : Nat → R) (c : R) : Nat → Int → R
-  | 0, k => if k=0 then b 0 else 0
-  | m+1, k => pull b c m k + c*pull b c m (k-1) + pull b c m (k-2) +
-      (if k=(m+1:Nat) then b (m+1) else 0)
-
-theorem pullMirror (b : Nat → R) (c : R) (m : Nat) (k : Int) :
-    pull b c m k = pull b c m (2*(m:Int)-k) := by
-  induction m generalizing k with
-  | zero =>
-    simp only [pull,Int.natCast_zero,Int.mul_zero,Int.zero_sub]
-    split <;> split <;> grind
-  | succ m ih =>
-    simp only [pull,Int.natCast_succ]
-    have a := ih k
-    have h := ih (k-1)
-    have j := ih (k-2)
-    have i : (k=(m:Int)+1) ↔ 2*((m:Int)+1)-k=(m:Int)+1 := by omega
-    simp only [←i]
-    grind
-
-theorem pullbackSquare (m : Nat) (p c : R) (r : Int → R) (b : Nat → R)
-    (hp : p^2=0) (hm : p=ix m+1)
-    (units : ∀ i : Nat, i < m → ∃ v : R, (3*(ix i+1)^2)*v=1)
-    (rec : Sol m p r) (h0 : r 0=1)
-    (low : ∀ k : Nat, k ≤ m → pull b c m k=convolution m r k) :
-    ∀ k : Nat, k ≤ 2*m → pull b c m k=convolution m r k := by
-  apply globalSquare m p r (fun k => pull b c m k) hp hm units rec h0 low
-  intro k hk hK
-  have e := pullMirror b c m k
-  simpa only [show (↑(2*m-k:Nat):Int)=2*(m:Int)-k by omega] using e
-
 end MO497120ReciprocalClosure
 
 namespace MO497120GaugedPeriod
@@ -1189,7 +973,6 @@ theorem gaugedSol (p : R) (e m : ℕ) (he : 2*(e:R)=p)
        6*((n:R)+1-p)^2*u^n*coeff n (gauged e : R⟦X⟧))*hu +
       (18*u^n*u*coeff n (gauged e : R⟦X⟧))*hp
 
-
 /-- Integer gauge exponent. For odd p, twice this exponent is p + p². -/
 def gaugeExponent (p : ℕ) : ℕ := p * (p / 2 + 1)
 
@@ -1216,7 +999,7 @@ private theorem prime_power_dvd_small_choose (p a k : ℕ) (hp : p.Prime)
   rw [hm, ← Nat.add_one_mul_choose_eq]
   exact dvd_mul_right _ _
 
-theorem delta_power_low (p a : ℕ) (hp : p.Prime) (hc : ((p^a:ℕ):R)=0) :
+theorem delta_power_low (p a : ℕ) (hp : p.Prime) (hc : ((p^a:ℕ):R)=0 := by simpa using hc) :
     (X : R⟦X⟧)^p ∣ (delta : R⟦X⟧)^(p^a)-1 := by
   obtain ⟨v, hv⟩ : (X : R⟦X⟧) ∣ (delta : R⟦X⟧)-1 := by
     rw [X_dvd_iff]
@@ -1247,12 +1030,12 @@ theorem gauge_mod_prime_low (p : ℕ) (hp : p.Prime) (hc : (p:R)=0) :
   unfold gaugeExponent
   rw [pow_mul]
   have h : (X : R⟦X⟧)^p ∣ (delta : R⟦X⟧)^p-1 := by
-    simpa using (delta_power_low (R:=R) p 1 hp (by simpa using hc))
+    simpa using (delta_power_low (R:=R) p 1 hp)
   exact dvd_trans h (pow_sub_one_dvd _ _)
 
 theorem gauge_square_low (p : ℕ) (hp : p.Prime) (hodd : Odd p) (hc : (p:R)^2=0) :
     (X : R⟦X⟧)^p ∣ (gauged (gaugeExponent p) : R⟦X⟧)^2-delta^p*A^2 := by
-  have h := delta_power_low p 2 hp (by simpa using hc)
+  have h := delta_power_low p 2 hp
   have he := twice_gaugeExponent p hodd
   unfold gauged
   rw [mul_pow, ← pow_mul, Nat.mul_comm _ 2, he, pow_add]
@@ -1473,7 +1256,6 @@ theorem pullback_of_candidate (h : pulledOperator (d*a^2) = 0) :
     MO497120DombSeries.operator_B
   rw [← he, candidate_subst]
 
-
 private abbrev Row := S × S × S
 private noncomputable def rEval (r : Row) : S :=
   r.1*a^2 + r.2.1*a*D a + r.2.2*(D a)^2
@@ -1533,7 +1315,6 @@ private theorem jet_eval (n : ℕ) :
   | zero => simp [jet, rEval]
   | succ n ih => rw [Function.iterate_succ_apply', ih, T_rEval, jet]
 
-
 private noncomputable def W (b₀ b₁ b₂ : S) : S :=
   b₀*d^2+b₁*ell+b₂*x^2
 
@@ -1553,12 +1334,6 @@ private noncomputable def residualRow : Row :=
       (rAdd (rScale (W 0 18 192*eps^4) (jet 1))
         (rScale (W 0 4 64*eps^6) (jet 0))))
 
-private theorem derivative_num (n : ℕ) : D (n : S) = 0 := by
-  have hn := PowerSeries.derivative_C (R:=ℚ) (r := (n:ℚ))
-  simpa only [map_natCast] using hn
-
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 5000000 in
 private theorem residualRow_zero : residualRow = (0,0,0) := by
   have h₂ : D (2:S) = 0 := (PowerSeries.derivative ℚ).map_natCast 2
   have h₃ : D (3:S) = 0 := (PowerSeries.derivative ℚ).map_natCast 3
@@ -1907,32 +1682,6 @@ theorem expand (n : Nat) (t : Int) : ∀ d x,
     funext k
     grind
 
-theorem hasse_expansion (p : Nat) (t : Int) :
-    iter (cubic t) (p-1) delta 0 0 =
-      isum (p-1+1) (fun k => (choose (p-1) k : Int) * ((-t)^k * balanced k)) :=
-  expand (p-1) t 0 0
-
-theorem isum_eq_sumBelow (n : Nat) (f : Nat → Int) :
-    isum n f = MO497120PrimeChoose.sumBelow n f := by
-  induction n with
-  | zero => rfl
-  | succ n ih => simp only [isum, MO497120PrimeChoose.sumBelow, ih]
-
-theorem hasse_mod_prime (p : Nat) (hp : MO497120PrimeChoose.Prime p) (t : Int) :
-    (p : Int) ∣ iter (cubic t) (p-1) delta 0 0 -
-      MO497120PrimeChoose.sumBelow p (fun k => t^k * balanced k) := by
-  have bound := hp.1
-  have hs : p-1+1 = p := by omega
-  rw [hasse_expansion, hs, isum_eq_sumBelow]
-  have e : (fun k => (choose (p-1) k : Int) * ((-t)^k * balanced k)) =
-      (fun k => (-1 : Int)^k * (choose (p-1) k : Int) * (t^k * balanced k)) := by
-    funext k
-    have h : -t = (-1 : Int) * t := by grind
-    rw [h, Int.mul_pow]
-    grind
-  rw [e]
-  exact MO497120PrimeChoose.signed_sum p p hp (Nat.le_refl p) _
-
 end MO497120CubicExpansion
 
 namespace CubicBinomial
@@ -2199,7 +1948,6 @@ theorem upstream_trace (p : ℕ) :
   rw [← lhs,rhs]
   ring
 
-set_option maxHeartbeats 4000000 in
 /-- Exact upstream divisibility throughout the finite exceptional range. -/
 theorem small_primes (p : ℕ) (pp : p.Prime) (hp : 17 ≤ p) (h37 : p ≤ 37)
     (hj : jacobiSym p 3 = -jacobiSym p 13) :
@@ -2445,7 +2193,7 @@ theorem atom (n j : Nat) (w : Nat → R) :
   | succ n ih =>
     rw [partialSum,ih]; split <;> split <;> split <;> (try omega) <;> grind
 
-theorem lin_pick (n m i : Nat) (a : R) (hi : i ≤ m) :
+theorem lin_pick (n m i : Nat) (a : R) (hi : i ≤ m := by omega) :
     lin a (weight m) n i = (C n (m-i) : R)*a^(n-(m-i)) := by
   rw [lin_sum]; unfold row
   have h := congrSum (n+1) (fun k => (C n k:R)*(a^(n-k)*weight (R:=R) m (i+k)))
@@ -2495,12 +2243,12 @@ theorem source (m : Nat) (a b : R) : central m a b = expanded before m a b := by
   rw [central,e]; unfold row expanded
   rw [trim (m+1) (m/2+1) _ (by omega) (by
     intro k hk hm
-    simp only [Nat.zero_add]; dsimp [f]; rw [lin_pick _ _ _ _ (by omega),
+    simp only [Nat.zero_add]; dsimp [f]; rw [lin_pick _ _ _ _,
       show m-(m-k)=k by omega, outside (m-k) k (by omega),Lean.Grind.Ring.intCast_zero]; grind)]
   apply congrSum
   intro k hk
   simp only [Nat.zero_add]; dsimp [f]
-  rw [lin_pick _ _ _ _ (by omega),show m-(m-k)=k by omega,show m-k-k=m-2*k by omega]
+  rw [lin_pick _ _ _ _,show m-(m-k)=k by omega,show m-k-k=m-2*k by omega]
   unfold before;grind
 
 private theorem neg_even (a : R) (n : Nat) : (-1:R)^(2*n)=1 := by
@@ -2523,10 +2271,10 @@ theorem target (m : Nat) (a b : R) :
   rw [central,e]; unfold row expanded
   rw [trim (m+1) (m/2+1) _ (by omega) (by
     intro k hk hm
-    dsimp [f];rw [lin_pick _ _ _ _ (by omega),Nat.sub_zero,outside (2*(m-k)) m (by omega),Lean.Grind.Ring.intCast_zero]; grind)]
+    dsimp [f];rw [lin_pick _ _ _ _,Nat.sub_zero,outside (2*(m-k)) m (by omega),Lean.Grind.Ring.intCast_zero]; grind)]
   apply congrSum
   intro k hk
-  dsimp [f];rw [lin_pick _ _ _ _ (by omega),Nat.sub_zero,show 2*(m-k)-m=m-2*k by omega,
+  dsimp [f];rw [lin_pick _ _ _ _,Nat.sub_zero,show 2*(m-k)-m=m-2*k by omega,
     show 2*(m-k)=2*m-2*k by omega,minus_power]
   have e1 : (-1:R)^m=(-1:R)^(m-2*k) := by
     calc
@@ -2573,30 +2321,11 @@ def scalar : Nat → R
   | 0 => 0
   | n+1 => scalar n + 1
 
-theorem scalar_add (a b : Nat) : scalar (R:=R) (a+b) = scalar a + scalar b := by
-  induction b with
-  | zero => simp [scalar]; grind
-  | succ b ih => change scalar (a+b)+1 = scalar a+(scalar b+1); rw [ih]; grind
-
-theorem scalar_mul (a b : Nat) : scalar (R:=R) (a*b) = scalar a * scalar b := by
-  induction b with
-  | zero => simp [scalar]; grind
-  | succ b ih => rw [Nat.mul_succ,scalar_add,ih]; change _ = scalar a*(scalar b+1); grind
-
 -- Contribution of the higher monomials after X ↦ X+r. The unshifted
 -- coefficient at degree p−1 is unchanged by its own monomial.
 def tail (p : Nat) (r : R) (a : Nat → R) : Nat → R
   | 0 => 0
   | n+1 => tail p r a n + a (p+n) * (scalar (R:=R) (choose (p+n) (p-1))) * r^(n+1)
-
-theorem tail_zero (p : Nat) (hp : MO497120PrimeChoose.Prime p) (char : scalar (R:=R) p=0) (r : R) (a : Nat → R)
-    (n : Nat) (bound : p+n < 2*p) : tail p r a n = 0 := by
-  induction n with
-  | zero => rfl
-  | succ n ih =>
-    obtain ⟨u, hu⟩ := translated_tail p (p+n) hp (by omega) (by omega)
-    have hz : (scalar (R:=R) (choose (p+n) (p-1))) = 0 := by rw [hu,scalar_mul,char]; grind
-    rw [tail,ih (by omega),hz]; grind
 
 end MO497120HasseTranslation
 
@@ -2646,93 +2375,51 @@ def step (m : Model) (r : L) : Model :=
    plus (sc (-22) (cube r)) (sc (-8) (prod m.1 r)))
 def onKernel (m : Model) (r : L) :=
   plus (cube r) (plus (prod m.1 r) m.2) = liftK (k 0)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 def J : K := ⟨0,1,0,0⟩
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 theorem canon : mul a (add (k 1728) (sm (-1) J)) = sm (3*D^4) J ∧
     mul b (add (k 1728) (sm (-1) J)) = sm (2*D^6) J := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 theorem chain : onKernel start r0 ∧ onKernel (step start r0) r1 ∧
     onKernel (step (step start r0) r1) r2 ∧
     onKernel (step (step (step start r0) r1) r2) r3 := by unfold onKernel; decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 def endpoint := step (step (step (step start r0) r1) r2) r3
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 theorem closure : sc (D^8) endpoint.1 = prod (sq (sq s)) start.1 ∧
     sc (D^12) endpoint.2 = prod (sq (cube s)) start.2 ∧
     plus (sq s) (liftK (k (16*D^4))) = sc (5*D^2) s := by decide +kernel
 
 variable {R : Type} [Lean.Grind.CommRing R]
 local instance {T : Type} [Lean.Grind.Ring T] : IntCast T := Lean.Grind.Ring.intCast
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 def ek (j : R) (v : K) : R := v.a + j*(v.b+j*(v.c+j*v.d))
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 def el (j z : R) (v : L) := ek j v.u + z*ek j v.v
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 def H (j : R) := j^4+331531596*j^3-429878960946*j^2+109873509788637459*j+20919104368024767633
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 theorem ek_k (j : R) (n : Int) : ek j (k n) = n := by simp only [ek,k,Lean.Grind.Ring.intCast_zero]; grind
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 theorem ek_add (j : R) (v w : K) : ek j (add v w)=ek j v+ek j w := by simp only [ek,add,Lean.Grind.Ring.intCast_add]; grind
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 theorem ek_sm (j : R) (n : Int) (v : K) : ek j (sm n v)=n*ek j v := by simp only [ek,sm,Lean.Grind.Ring.intCast_mul]; grind
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 theorem ek_times (j : R) (h : H j = 0) (v : K) : ek j (timesJ v)=j*ek j v := by
   unfold H at h
   simp only [ek,timesJ,Lean.Grind.Ring.intCast_mul,Lean.Grind.Ring.intCast_add,Lean.Grind.Ring.intCast_sub,Lean.Grind.Ring.intCast_neg]
   grind
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 theorem ek_mul (j : R) (h : H j = 0) (v w : K) : ek j (mul v w)=ek j v*ek j w := by
   simp only [mul,ek_add,ek_sm,ek_times j h]
   unfold ek; grind only
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 theorem el_plus (j z : R) (v w : L) : el j z (plus v w)=el j z v+el j z w := by
   simp only [el,plus,ek_add]; grind
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 theorem el_sc (j z : R) (n : Int) (v : L) : el j z (sc n v)=n*el j z v := by
   simp only [el,sc,ek_sm]; grind
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 theorem el_k (j z : R) (n : Int) : el j z (liftK (k n))=n := by
   simp only [el,liftK,ek_k]; grind
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 theorem el_prod (j z : R) (hj : H j=0) (hz : z^2+ek j h1*z+ek j h0=0) (v w : L) :
     el j z (prod v w)=el j z v*el j z w := by
   simp only [el,prod,ek_add,ek_sm,ek_mul j hj]
   grind
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 def advance (m : R × R) (r : R) : R × R :=
   (-4*m.1-15*r^2, -22*r^3-8*m.1*r)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 def evModel (j z : R) (m : Model) := (el j z m.1, el j z m.2)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 theorem step_eval (j z : R) (hj : H j=0) (hz : z^2+ek j h1*z+ek j h0=0)
     (m : Model) (r : L) : evModel j z (step m r)=advance (evModel j z m) (el j z r) := by
   simp only [evModel,advance,step,el_plus,el_sc,cube,sq,el_prod j z hj hz]
   congr 1 <;> grind
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 theorem kernel_eval (j z : R) (hj : H j=0) (hz : z^2+ek j h1*z+ek j h0=0)
     (m : Model) (r : L) (ok : onKernel m r) :
     (el j z r)^3 + (el j z m.1)*(el j z r) + el j z m.2=0 := by
@@ -2742,8 +2429,6 @@ theorem kernel_eval (j z : R) (hj : H j=0) (hz : z^2+ek j h1*z+ek j h0=0)
   simp only [el_plus,el_k,cube,sq,el_prod j z hj hz] at e
   grind
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 theorem specializes (j z u : R) (hj : H j=0) (hz : z^2+ek j h1*z+ek j h0=0)
     (unit : (D:R)*u=1) :
     let a := evModel j z start
@@ -2770,8 +2455,6 @@ theorem specializes (j z u : R) (hj : H j=0) (hz : z^2+ek j h1*z+ek j h0=0)
       Lean.Grind.Ring.intCast_mul] at e
     grind
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 theorem canonical_start (j z : R) (hj : H j=0) :
     (evModel j z start).1*(1728-j)=3*(D:R)^4*j ∧
     (evModel j z start).2*(1728-j)=2*(D:R)^6*j := by
@@ -2932,7 +2615,7 @@ theorem shifted (a b r : R) (root : r^3+a*r+b=0) (f : Nat → R) (n i : Nat) :
 private theorem test_shift (r : R) (m i : Nat) (pr : MO497120PrimeChoose.Prime (2*m+1))
     (hp : (((2*m+1:Nat):Int):R)=0) (hi : i ≤ 3*m) :
     lin r (weight (2*m)) i 0 = weight (2*m) i := by
-  rw [lin_pick _ _ _ _ (by omega),Nat.sub_zero]
+  rw [lin_pick _ _ _ _,Nat.sub_zero]
   unfold weight
   split
   · next e => subst i; simp [diag,Lean.Grind.Ring.intCast_one,Lean.Grind.Semiring.pow_zero]; grind
@@ -3110,7 +2793,7 @@ theorem invariant_test (r : R) (p : Nat) (pr : MO497120PrimeChoose.Prime p)
   by_cases h : i+j=2*d ∧ k=d
   · obtain ⟨h,hk⟩:=h
     subst k
-    rw [mix_on r d i 0 j (by omega),lin_pick _ _ _ _ (by omega),Nat.sub_zero]
+    rw [mix_on r d i 0 j (by omega),lin_pick _ _ _ _,Nat.sub_zero]
     unfold diag
     by_cases e : i=d
     · have ej : j=d := by omega
@@ -3295,15 +2978,6 @@ theorem inert_root_of_euler (m : Nat) (pr : MO497120PrimeChoose.Prime (2*m+1)) (
   rw [Lean.Grind.Semiring.pow_succ,even] at canon
   grind
 
-theorem inert_root (m : Nat) (pr : MO497120PrimeChoose.Prime (2*m+1)) (hp : (((2*m+1:Nat):Int):R)=0)
-    (inert : ((2*m+1:Nat):Int) ∣ (-39:Int)^m+1) (t : R) (root : t^2-5*t+16=0) :
-    t*(t^2)^m=5-t := by
-  apply inert_root_of_euler m pr hp _ t root
-  have eu := cast_vanish (R:=R) (2*m+1) hp _ inert
-  simp only [Lean.Grind.Ring.intCast_add,Lean.Grind.Ring.intCast_pow,
-    Lean.Grind.Ring.intCast_one] at eu
-  grind
-
 end MO497120InertFiber
 
 namespace MO497120PlaneCover
@@ -3409,111 +3083,18 @@ def n (t : R) := -2-2*t
 def a (t : R) := 81*l t*n t-27*(m t)^2
 def b (t : R) := 27*(2*(m t)^3-9*m t*l t*n t+27*(l t)^2)
 
-theorem symmetric (t u v : R) :
-    F t u v = u*v*(1-t*(u+v+1))-t*(u+v)*(u+v+1) := by grind [F]
-
-theorem sum_chart (t u v x : R) (unit : x*(1-t*(u+v+1))=1) :
-    t*x*(u+v)=(1-t)*x-1 := by grind
-
-theorem product_chart (t u v x : R) (unit : x*(1-t*(u+v+1))=1)
-    (on_curve : F t u v = 0) : u*v=(x-1)*(u+v) := by
-  rw [symmetric] at on_curve
-  calc u*v = (u*v*(1-t*(u+v+1)))*x := by grind
-       _ = _ := by rw [show u*v*(1-t*(u+v+1))=t*(u+v)*(u+v+1) by grind]; grind
-
-theorem quadratic_chart (t u v x : R) (unit : x*(1-t*(u+v+1))=1)
-    (on_curve : F t u v=0) :
-    (t*x*(u-v))^2 = ((1-t)*x-1)*(-4*t*x^2+(1+3*t)*x-1) := by
-  have hs := sum_chart t u v x unit
-  have hp := product_chart t u v x unit on_curve
-  calc
-    _ = (t*x*(u+v))^2-4*(t*x)^2*(u*v) := by grind
-    _ = (t*x*(u+v))^2-4*(t*x)*(x-1)*(t*x*(u+v)) := by rw [hp];grind
-    _ = _ := by rw [hs];grind
-
-theorem expand_cubic (t x : R) :
-    ((1-t)*x-1)*(-4*t*x^2+(1+3*t)*x-1)=l t*x^3+m t*x^2+n t*x+1 := by
-  grind [l,m,n]
-
-theorem to_short (t x y : R) (hy : y^2=l t*x^3+m t*x^2+n t*x+1) :
-    (27*l t*y)^2=(9*l t*x+3*m t)^3+a t*(9*l t*x+3*m t)+b t := by
-  calc
-    _ = 729*(l t)^2*y^2 := by grind
-    _ = _ := by rw [hy]; unfold a b; grind only
-
 theorem short_invariant (t : R) :
    a t = -27*(9*t^4-12*t^3+30*t^2-12*t+1) := by unfold a l m n; grind only
 theorem short_discriminant (t : R) :
    4*(a t)^3+27*(b t)^2 = -136048896*t^6*(1-t)^3*(1-9*t) := by
    unfold a b l m n; grind only
 
-def fv (t u v : R) := u-t*((u*v+u+v)+(u+v+1)*(u+1))
-def fu (t u v : R) := v-t*((u*v+u+v)+(u+v+1)*(v+1))
-theorem tangent (t u v du dv : R) (tan : fu t u v *du+fv t u v *dv=0) :
-    fv t u v*(du+dv)=(u-v)*(1-t*(u+v+1))*du := by
-  have e : fv t u v-fu t u v=(u-v)*(1-t*(u+v+1)) := by unfold fv fu; grind only
-  grind
-
-theorem differential (t u v x du dv : R) (unit : x*(1-t*(u+v+1))=1)
-    (tan : fu t u v *du+fv t u v *dv=0) :
-    6*(9*l t*t*x^2*(du+dv))*fv t u v=2*(27*l t*(t*x*(u-v)))*du := by
-  have h := tangent t u v du dv tan
-  calc
-    _ = 54*l t*t*x^2*(fv t u v*(du+dv)) := by grind
-    _ = _ := by rw [h]; grind
-
-theorem twist (A B k h : R) (unit : ∃ u, (A*B)*u=1)
-    (_k_eq : 27*B^2*k=4*A^3) (_h_eq : 2*A*h=3*B)
-    (six : ∃ v, 6*v=1) : 3*k*h^2=A ∧ 2*k*h^3=B := by
-  obtain ⟨u,hu⟩ := unit
-  obtain ⟨v,hv⟩ := six
-  constructor <;> grind
-
 -- These linear reconstruction equations determine u and v on the dense chart.
-theorem inverse_chart (t x y u v w : R)
-    (inv : (2*t*x)*w=1)
-    (hu : (2*t*x)*u=(1-t)*x-1+y) (hv : (2*t*x)*v=(1-t)*x-1-y)
-    (hy : y^2=((1-t)*x-1)*(-4*t*x^2+(1+3*t)*x-1)) :
-    F t u v=0 ∧ x*(1-t*(u+v+1))=1 ∧ t*x*(u-v)=y := by
-  have hs : t*x*(u+v)=(1-t)*x-1 := by grind
-  have hd : t*x*(u-v)=y := by grind
-  have hx : x*(1-t*(u+v+1))=1 := by grind
-  have hraw : ((2*t*x)*u)*((2*t*x)*v)=(2*t*x)^2*((x-1)*(u+v)) := by
-    rw [hu,hv]
-    calc
-      _ = ((1-t)*x-1)^2 - y^2 := by grind
-      _ = 4*t*x*(x-1)*((1-t)*x-1) := by rw [hy]; grind
-      _ = _ := by rw [← hs]; grind
-  have hp : u*v=(x-1)*(u+v) := by
-    calc
-      u*v = w^2*(((2*t*x)*u)*((2*t*x)*v)) := by grind
-      _ = _ := by rw [hraw]; grind
-  refine ⟨?_,hx,hd⟩
-  rw [symmetric,hp]
-  grind
-
 -- The factor connecting the prescribed loop model to the short cubic is h.
 -- Choosing its square root over the algebraic closure gives the map on points.
-theorem square_root_scaling (A B k h lambda x y : R)
-    (hA : 3*k*h^2=A) (hB : 2*k*h^3=B) (hl : lambda^2=h)
-    (pt : y^2=x^3+3*k*x+2*k) :
-    (lambda^3*y)^2=(lambda^2*x)^3+A*(lambda^2*x)+B := by
-  calc _ = lambda^6*y^2 := by grind
-       _ = _ := by rw [pt,← hA,← hB,← hl];grind
-
 -- A constant change of differential normalization preserves the multiplier
 -- of an endomorphism: unlike an isogeny between unrelated charts the
 -- same unit occurs on both sides of the conjugation.
-theorem conjugate_differential (c ci s before after : R)
-    (unit : c*ci=1) (scaled : c*after=s*(c*before)) : after=s*before := by grind
-
-def classValue (j : Int) := j^4+331531596*j^3-429878960946*j^2+
-    109873509788637459*j+20919104368024767633
-
-theorem special_j :
-    classValue 0 = 3^15*17^3*23^3*29^3 ∧
-    classValue 1728 = 3^12*7^8*19^4*23^2 := by decide +kernel
-
 end MO497120CubicTransport
 
 namespace MO497120ChartCoefficient
@@ -3551,7 +3132,7 @@ theorem shift_power (a b r : R) (f : Nat→R) (n i : Nat) :
 private theorem shift_middle (r : R) (m i : Nat) (pr : MO497120PrimeChoose.Prime (2*m+1))
     (hp : (((2*m+1:Nat):Int):R)=0) (hi : i ≤ 3*m) :
     lin r (weight (2*m)) i 0 = weight (2*m) i := by
-  rw [lin_pick _ _ _ _ (by omega),Nat.sub_zero]
+  rw [lin_pick _ _ _ _,Nat.sub_zero]
   unfold weight
   split
   · next e => subst i; simp [diag,Lean.Grind.Ring.intCast_one,Lean.Grind.Semiring.pow_zero];grind
@@ -3712,7 +3293,6 @@ theorem freshman (ws : Weights) (p : Nat) (pr : MO497120PrimeChoose.Prime p) (hp
     simp only [Nat.sub_zero,Nat.sub_self,Nat.zero_mul,Nat.add_zero,iter,actP,
       Lean.Grind.Semiring.pow_zero,ih];grind
 
-
 -- Product of the quadratic characters modulo 3 and 13.
 def gauss : Weights := [(1,1), (1,2), (1,4), (1,5), (-1,7), (1,8), (1,10), (1,11), (-1,14), (1,16), (-1,17), (-1,19), (1,20), (1,22), (-1,23), (1,25), (-1,28), (-1,29), (-1,31), (1,32), (-1,34), (-1,35), (-1,37), (-1,38)]
 
@@ -3731,7 +3311,6 @@ def eligible (r : Nat) : Prop :=
 
 instance (r : Nat) : Decidable (eligible r) := by unfold eligible; infer_instance
 
-set_option maxRecDepth 6000 in
 theorem gauss_table :
     (∀ i : Fin 39, coeff 1 gauss next i = -39*seed i) ∧
     (∀ r : Fin 39, eligible r → coeff r gauss seed 0 = -1) ∧
@@ -3805,17 +3384,6 @@ open MO497120PrimeChoose (Prime)
 variable {R : Type} [Lean.Grind.CommRing R]
 local instance {T : Type} [Lean.Grind.Ring T] : IntCast T := Lean.Grind.Ring.intCast
 
-theorem residue_classes (p : Nat) :
-    eligible (p%39) ↔
-      (p%3=1 ∧ ∀ x : Fin 13, x.val^2%13≠p%13) ∨
-      (p%3=2 ∧ p%13≠0 ∧ ∃ x : Fin 13, x.val^2%13=p%13) := by
-  have table : ∀ r : Fin 39, eligible r.val ↔
-      (r.val%3=1 ∧ ∀ x : Fin 13, x.val^2%13≠r.val%13) ∨
-      (r.val%3=2 ∧ r.val%13≠0 ∧ ∃ x : Fin 13, x.val^2%13=r.val%13) := by decide +kernel
-  have h := table ⟨p%39,Nat.mod_lt _ (by decide)⟩
-  simpa only [Nat.mod_mod_of_dvd p (by decide : 3 ∣ 39),
-    Nat.mod_mod_of_dvd p (by decide : 13 ∣ 39)] using h
-
 theorem eligible_root (m : Nat) (pr : MO497120PrimeChoose.Prime (2*m+1)) (hp : (((2*m+1:Nat):Int):R)=0)
     (res : eligible ((2*m+1)%39)) (t : R) (h : t^2-5*t+16=0) :
     t*(t^2)^m=5-t :=
@@ -3841,7 +3409,6 @@ def denom (t : R) := t^6*(1-t)^3*(1-9*t)
 def homogeneousClass (a b : R) :=
   a^4+331531596*a^3*b-429878960946*a^2*b^2+
     109873509788637459*a*b^3+20919104368024767633*b^4
-set_option maxHeartbeats 4000000 in
 theorem factorization (t : R) :
     homogeneousClass (invI t ^ 3) (denom t) =
       fiber t * ((1)*t^0 + (-135)*t^1 + (8640)*t^2 + (-348768)*t^3 + (9966348)*t^4 + (-214501581)*t^5 + (3943368387)*t^6 + (-85587328404)*t^7 + (2451369963834)*t^8 + (-66847014708930)*t^9 + (1436862428356509)*t^10 + (-23684773832956971)*t^11 + (303263665810850430)*t^12 + (-3064983222108535056)*t^13 + (24746184198628337502)*t^14 + (-160743438976621472505)*t^15 + (841843984177366009506)*t^16 + (-3544195935011726512287)*t^17 + (11895304587627010466259)*t^18 + (-31429178894880941990571)*t^19 + (64930926151265946998877)*t^20 + (-110554926045835102057854)*t^21 + (201793278528400717787373)*t^22 + (-534274557147579117432573)*t^23 + (1590237308487593773061460)*t^24 + (-3962884434200736620508324)*t^25 + (7739582061054869670336867)*t^26 + (-11962341713593266708839616)*t^27 + (14938318410198618162834045)*t^28 + (-15327945659914454098533348)*t^29 + (13037825009897486987592744)*t^30 + (-9190632682885385583560583)*t^31 + (5324161651619109218786853)*t^32 + (-2498615172139531000383576)*t^33 + (932642675503023348220329)*t^34 + (-270692757822138985305891)*t^35 + (59063048189755351651179)*t^36 + (-8981354365500779549865)*t^37 + (750172624168209608898)*t^38 + (-7579665659403563607)*t^39 + (1490468283802870218)*t^40 + (-201387996531216180)*t^41 + (14271844013922636)*t^42 + (-52301766015)*t^43 + (3486784401)*t^44) := by
@@ -3888,13 +3455,6 @@ theorem actualClassRoot (t : R) (h : fiber t = 0) :
 
 -- At an eligible prime two double roots appear in the class polynomial.
 -- A squarefree supersingular polynomial cannot in general contain H itself.
-theorem collision19 (x : Int) :
-    19 ∣ homogeneousClass x 1 - ((x+1)*(x+12))^2 := by
-  refine ⟨(331531596-26)/19*x^3+((-429878960946-193)/19)*x^2+
-     ((109873509788637459-312)/19)*x+(20919104368024767633-144)/19,?_⟩
-  unfold homogeneousClass
-  grind
-
 end MO497120CMClass
 
 namespace MO497120ChartMiddle
@@ -4294,27 +3854,6 @@ def domb (n : Nat) : Int :=
     choose n k ^ 2 * choose (2*k) k * choose (2*(n-k)) (n-k))).sum
 
 -- Horner remainder modulo (X² - 11X + 1)², coefficients in ascending order.
-def quartic (p : Int) (n : Nat) :=
-  (List.range n).foldr (fun k (v : Int × Int × Int × Int) =>
-    let (a,b,c,d) := v
-    ((domb k-d)%p,(a+22*d)%p,(b-123*d)%p,(c+22*d)%p)) (0,0,0,0)
-
-def traceSum (p : Nat) : Int :=
-  let (a,b) := (List.range p).foldr (fun k (v : Int × Int) =>
-    ((domb k-v.2)%(p*p:Int),(v.1+11*v.2)%(p*p:Int))) (0,0)
-  (2*a+11*b)%(p*p:Int)
-
-theorem nonsplit19 :
-    (∀ x : Fin 19, (x.val*x.val + 19*11 + 1 - 11*x.val) % 19 ≠ 0) ∧
-    quartic 19 19 = (0,0,0,0) ∧ traceSum 19 = 0 := by decide +kernel
-
-def exactNorm (m : Nat) : Int :=
-  let (a,b) := (List.range m).foldr (fun k (v : Int × Int) =>
-    (domb k - v.2, v.1 + 11*v.2)) (0,0)
-  a^2 + 11*a*b + b^2
-
-theorem norm19Sharp : exactNorm 19 % (19^5) = 8 * 19^4 := by decide +kernel
-
 end MO497120Nonsplit19
 
 namespace MO497120InertChecks
@@ -4335,37 +3874,17 @@ def quadraticDomb (p : Nat) :=
   (List.range p).foldr (fun n (z : Int × Int) =>
     ((domb n-z.2)%(p^2:Int),(z.1+11*z.2)%(p^2:Int))) (0,0)
 
-set_option maxRecDepth 4000 in
-theorem inert_fibers :
-    (3*13:Int)%19=1 ∧ quarticPeriod 19 13=(0,0,0,0) ∧ quadraticDomb 19=(0,0) ∧
-    (3*21:Int)%31=1 ∧ quarticPeriod 31 21=(0,0,0,0) ∧ quadraticDomb 31=(0,0) := by
-  decide +kernel
-
 end MO497120InertChecks
 
 namespace MO497120FourLoopExceptions
 open MO497120InertChecks
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 2000000 in
 theorem prime7 : (3*5:Int)%7=1 ∧ quarticPeriod 7 5=(0,0,0,0) ∧ quadraticDomb 7=(0,0) := by decide +kernel
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 2000000 in
 theorem prime17 : (3*6:Int)%17=1 ∧ quarticPeriod 17 6=(0,0,0,0) ∧ quadraticDomb 17=(0,0) := by decide +kernel
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 2000000 in
 theorem prime19 : (3*13:Int)%19=1 ∧ quarticPeriod 19 13=(0,0,0,0) ∧ quadraticDomb 19=(0,0) := by decide +kernel
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 2000000 in
 theorem prime23 : (3*8:Int)%23=1 ∧ quarticPeriod 23 8=(0,0,0,0) ∧ quadraticDomb 23=(0,0) := by decide +kernel
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 2000000 in
 theorem prime29 : (3*10:Int)%29=1 ∧ quarticPeriod 29 10=(0,0,0,0) ∧ quadraticDomb 29=(0,0) := by decide +kernel
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 2000000 in
 theorem prime31 : (3*21:Int)%31=1 ∧ quarticPeriod 31 21=(0,0,0,0) ∧ quadraticDomb 31=(0,0) := by decide +kernel
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 2000000 in
 theorem prime37 : (3*25:Int)%37=1 ∧ quarticPeriod 37 25=(0,0,0,0) ∧ quadraticDomb 37=(0,0) := by decide +kernel
 end MO497120FourLoopExceptions
 
@@ -4486,8 +4005,6 @@ private theorem fold_value (t : K) (ht : MO497120CMClass.fiber (R := K) t = 0)
     simp only [List.foldr_cons, List.map_cons, List.sum_cons, step_value p t ht third hthird,
       mul_add, ← mul_assoc, ← pow_succ, ih _ hl]
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 2000000 in
 private theorem period_matches_small : ∀ n : Fin 37,
     MO497120PlanePeriod.zagier n.val = MO497120InertChecks.period n.val := by
   decide +kernel
@@ -4642,7 +4159,6 @@ theorem fiber_dvd_period {K : Type} [Field K] (p : ℕ) [CharP K p]
       rw [ih, Polynomial.map_intCast, C_eq_intCast]
   exact (Polynomial.map_dvd_map' e).1 (by rwa [hmap_fiber, hmap_period])
 
-
 private theorem period_map {R S : Type} [CommRing R] [CommRing S]
     (e : R →+* S) (n : ℕ) (x : R) :
     e (MO497120PlanePeriod.period (R := R) n x) =
@@ -4722,15 +4238,6 @@ theorem fiber_bezout (x : R) :
   unfold invDelta fiber delta
   grind
 
-theorem inverse_on_residual_fiber (x p h : R) (hp : p^2 = 0)
-    (hf : fiber x = p*h) :
-    delta x * (invDelta x * (1+(10-9*x)^2*p*h)) = 1 := by
-  have he := fiber_bezout x
-  rw [hf] at he
-  calc
-    _ = (delta x*invDelta x)*(1+(10-9*x)^2*p*h) := by grind
-    _ = 1 := by rw [he]; grind
-
 private theorem inverse_power (d i : R) (hi : d*i=1) (n : Nat) :
     d^n*i^n=1 := by
   induction n with
@@ -4758,57 +4265,18 @@ theorem local_pullback (m n : Nat) (d i p A B C D N k e t : R)
     _ = i^m*(d^m*B) := by grind
     _ = _ := by rw [defect,ha,cn]; grind
 
-theorem cm_pullback_mod_square (m n : Nat) (x p A B C D N k e t h : R)
-    (hp : p^2=0) (hf : fiber x=p*h) (ha : A=p*k)
-    (hD : D=(delta x)^n+p*t) (defect : (delta x)^m*B=A^2+p*C)
-    (cleared : D*C=A*N+p*e) : B=0 := by
-  have hB := local_pullback m n _ _ _ _ _ _ _ _ _ _ _
-    (inverse_on_residual_fiber x p h hp hf) ha hD defect cleared
-  rw [hp] at hB
-  grind
-
 private def coeffs (domb : Bool) : List Nat :=
   (List.range 7).map fun n =>
     ((List.range (n+1)).map fun j =>
       MO497120PrimeChoose.choose n j ^ 2 * MO497120PrimeChoose.choose (2*j) j *
         (if domb then MO497120PrimeChoose.choose (2*(n-j)) (n-j) else 1)).sum
 
-private theorem coefficients7 :
-    coeffs false = [1,3,15,93,639,4653,35169] ∧
-    coeffs true = [1,4,28,256,2716,31504,387136] := by decide +kernel
-
 private def eval (x : R) : List Nat → R
   | [] => 0
   | c :: rest => OfNat.ofNat c + x*eval x rest
 
-def zagier7 (x : R) : R := eval x (coeffs false)
-def domb7 (r : R) : R := eval r (coeffs true)
-
-theorem zagier7_cm (x h : R) (hx : fiber x=7*h) :
-    ∃ k : R, zagier7 x=7*k := by
-  refine ⟨(1+5*x+2*x^2)*h+x+7*x^2+21*x^3+135*x^4+630*x^5+5001*x^6, ?_⟩
-  have hp := fiber_quartic x
-  unfold zagier7
-  rw [coefficients7.1]
-  simp only [eval]
-  grind
-
 -- Valid for any lift of the residual Domb parameter, across all residue
 -- extensions. This fixed-prime result takes no arithmetic congruence as input.
-theorem domb7_cm (r h : R) (hr : r^2-11*r+1=7*h) :
-    ∃ k : R, domb7 r=49*k := by
-  refine ⟨-113662907+1239872148*r +
-    h*(775575792+292427720*r) + h^2*(140451900+8548496*r+387136*r^2), ?_⟩
-  unfold domb7
-  rw [coefficients7.2]
-  simp only [eval]
-  have cert : 1+4*r+28*r^2+256*r^3+2716*r^4+31504*r^5+387136*r^6 =
-      49*(-113662907+1239872148*r) +
-      7*(r^2-11*r+1)*(775575792+292427720*r) +
-      (r^2-11*r+1)^2*(140451900+8548496*r+387136*r^2) := by grind
-  rw [hr] at cert
-  grind
-
 end MO497120CMLocalPullback
 
 namespace MO497120Trace
@@ -4836,10 +4304,6 @@ theorem weighted_trace (m : ℕ) (r s : R) (hs : r+s=11)
   rw [← Finset.sum_add_distrib]
   exact Finset.sum_congr rfl (fun k _ => by rw [trace r s hs hr ht k, mul_add])
 
-theorem split17 :
-    (94 : ZMod 289)^2 = 11*94-1 ∧ (206 : ZMod 289)^2 = 11*206-1 ∧
-    (94 : ZMod 289)+206 = 11 ∧
-    transform 17 (94 : ZMod 289) = 0 ∧ transform 17 (206 : ZMod 289) = 0 := by decide +kernel
 end MO497120Trace
 
 namespace MO497120CorrectionTransfer
@@ -4914,21 +4378,6 @@ theorem exact_trace_of_root_values (p : ℕ) [CharP R (p^2)]
   rw [h₁, h₂, add_zero] at h
   simp only [← Int.cast_mul, ← Int.cast_sum] at h
   exact_mod_cast (CharP.intCast_eq_zero_iff R (p^2) _).1 h
-
-/-- A square of a gauged period congruent to the original period produces
-the correction term in (2.9). -/
-theorem correction_of_gauged_square (p : ℕ) (x g : R)
-    (hp : (p : R)^2 = 0)
-    (h : (p : R) ∣ g - MO497120PlanePeriod.period p x)
-    (hsq : clearedDomb p x = g^2) :
-    ∃ q : R, clearedDomb p x = (MO497120PlanePeriod.period p x)^2 +
-      (p : R)*MO497120PlanePeriod.period p x*q := by
-  obtain ⟨r, hr⟩ := h
-  refine ⟨2*r, ?_⟩
-  have hg : g = MO497120PlanePeriod.period p x + (p : R)*r := by
-    linear_combination hr
-  rw [hsq, hg]
-  linear_combination r^2*hp
 
 /-- Equation (2.9) evaluated at one CM root suffices for that Domb value. -/
 theorem of_lemma24_at_root (p : ℕ) (pp : p.Prime) (hp : 17 ≤ p)
@@ -5253,7 +4702,7 @@ theorem unscaled_square (p : ℕ) (pp : p.Prime) (hodd : Odd p) (hp : (p:R)^2=0)
   exact rescale_inj u hu sq'
 
 private theorem unit_at_prime (p a : ℕ) [CharP R (p^2)]
-    (pp : p.Prime) (ha : 0 < a) (hlt : a < p) : IsUnit (a:R) := by
+    (pp : p.Prime) (ha : 0 < a) (hlt : a < p := by omega) : IsUnit (a:R) := by
   have hn : ¬p ∣ a := fun hd => (not_le_of_gt hlt) (Nat.le_of_dvd ha hd)
   have hc : a.Coprime (p^2) := ((pp.coprime_iff_not_dvd.2 hn).symm).pow_right 2
   let e : ZMod (p^2) →+* R := ZMod.castHom (dvd_refl _) R
@@ -5263,7 +4712,7 @@ private theorem unit_at_prime (p a : ℕ) [CharP R (p^2)]
 
 theorem unscaled_square_char (p : ℕ) [CharP R (p^2)] (pp : p.Prime) (hp : 3 < p) :
     finite (R:=R) (p-1) = (PowerSeries.trunc p (gauged (gaugeExponent p)) : R[X])^2 := by
-  have h2 : IsUnit (2:R) := unit_at_prime p 2 pp (by decide) (by omega)
+  have h2 : IsUnit (2:R) := unit_at_prime p 2 pp (by decide)
   have h3 : IsUnit (3:R) := unit_at_prime p 3 pp (by decide) hp
   have hp2 : (p:R)^2=0 := by rw [← Nat.cast_pow, CharP.cast_eq_zero R (p^2)]
   obtain ⟨u, hu⟩ := h3.exists_right_inv
@@ -5274,7 +4723,7 @@ theorem unscaled_square_char (p : ℕ) [CharP R (p^2)] (pp : p.Prime) (hp : 3 < 
     | zero => simp [ix]
     | succ n ih => rw [ix, ih, Nat.cast_succ]
   rw [ix_eq, ← Nat.cast_succ]
-  exact (h3.mul ((unit_at_prime p (i+1) pp (by omega) (by omega)).pow 2)).exists_right_inv
+  exact (h3.mul ((unit_at_prime p (i+1) pp (by omega)).pow 2)).exists_right_inv
 
 end MO497120FiniteSquare
 
@@ -5498,7 +4947,6 @@ private theorem normalized_cm (s z b : R) (hs : s^2=3*s+1) (hz : z^2=s*z-1)
     _ = (1+3*s) * (delta x * invDelta x) := by ring
     _ = _ := by rw [hi, mul_one]
 
-
 /-- The same quadratic tower works uniformly at every positive precision.
 The only required input is equality of the Domb evaluations at the two
 conjugate CM parameters. -/
@@ -5572,7 +5020,7 @@ private theorem correct {R : Type} [CommRing R] (a t x : R) (ht : 2*a*t=1) :
   linear_combination -(x^2-a)*ht
 
 private theorem lift_square (p : ℕ) (pp : p.Prime) (a : ℤ)
-    (ha : jacobiSym a p = 1) (hu : IsUnit (2*(a : ZMod (p^3)))) :
+    (ha : jacobiSym a p = 1) (hu : IsUnit (2*(a : ZMod (p^3))) := by simpa using hu) :
     ∃ x : ZMod (p^3), x^2 = a := by
   let : Fact p.Prime := ⟨pp⟩
   obtain ⟨z, hz⟩ := ZMod.isSquare_of_jacobiSym_eq_one ha
@@ -5591,7 +5039,7 @@ private theorem lift_square (p : ℕ) (pp : p.Prime) (a : ℤ)
   linear_combination ((p : ZMod (p^3))*k^4*(x^2*t^2-2*t)^2*(y^2*t^2-2*t))*hz3
 
 private theorem small_unit (p : ℕ) (pp : p.Prime) (hp : 17 ≤ p) (a : ℕ)
-    (h : 0 < a) (h' : a < 17) : IsUnit (a : ZMod (p^3)) := by
+    (h : 0 < a := by decide) (h' : a < 17 := by decide) : IsUnit (a : ZMod (p^3)) := by
   apply (ZMod.isUnit_iff_coprime _ _).mpr
   exact (pp.coprime_iff_not_dvd.mpr (fun hd => by have := Nat.le_of_dvd h hd; omega)).symm.pow_right 3
 
@@ -5600,8 +5048,8 @@ private theorem sqrt13 (p : ℕ) (pp : p.Prime) (hp : 17 ≤ p) (h13 : jacobiSym
   have hj : jacobiSym (13 : ℤ) p = 1 := by
     have h := jacobiSym.quadratic_reciprocity_one_mod_four (a:=13) (by decide) (pp.odd_of_ne_two (by omega))
     simpa using h.trans h13
-  have hu := (small_unit p pp hp 2 (by decide) (by decide)).mul (small_unit p pp hp 13 (by decide) (by decide))
-  simpa using lift_square p pp 13 hj (by simpa using hu)
+  have hu := (small_unit p pp hp 2).mul (small_unit p pp hp 13)
+  simpa using lift_square p pp 13 hj
 
 /-- Square roots for the split CM field and its real quadratic companion. -/
 theorem cubic_roots (p : ℕ) (pp : p.Prime) (hp : 17 ≤ p)
@@ -5617,15 +5065,15 @@ theorem cubic_roots (p : ℕ) (pp : p.Prime) (hp : 17 ≤ p)
       have e := jacobiSym.quadratic_reciprocity_three_mod_four (a:=3) (by decide) h
       rw [h3] at e
       simpa [e] using congrArg (fun v : ℤ => -v) e
-  have hu := (small_unit p pp hp 2 (by decide) (by decide)).mul (small_unit p pp hp 3 (by decide) (by decide)).neg
-  obtain ⟨w,hw⟩ := lift_square p pp (-3) hj (by simpa using hu)
+  have hu := (small_unit p pp hp 2).mul (small_unit p pp hp 3).neg
+  obtain ⟨w,hw⟩ := lift_square p pp (-3) hj
   obtain ⟨y,hy⟩ := sqrt13 p pp hp h13
   exact ⟨w*y, y, by rw [mul_pow, hw, hy]; norm_num, hy⟩
 
 theorem lucas_roots (p : ℕ) (pp : p.Prime) (hp : 17 ≤ p) (h13 : jacobiSym p 13 = 1) :
     ∃ r s : ZMod (p^3), r+s=11 ∧ r^2=11*r-1 ∧ s^2=11*s-1 := by
   obtain ⟨y,hy⟩ := sqrt13 p pp hp h13
-  have hu : IsUnit (2 : ZMod (p^3)) := by simpa using small_unit p pp hp 2 (by decide) (by decide)
+  have hu : IsUnit (2 : ZMod (p^3)) := by simpa using small_unit p pp hp 2
   obtain ⟨i,hi⟩ := hu.exists_right_inv
   refine ⟨(11+3*y)*i, (11-3*y)*i, ?_, ?_, ?_⟩
   · linear_combination 11*hi
@@ -5991,20 +5439,6 @@ private theorem lin (P : K[X]) :
       unfold quad at hz
       linear_combination f a * hz
 
-theorem descend (P : K[X]) (i : K →+* ℂ) (hi : Function.Injective i)
-    (u v : ℂ) (hu : quad u) (hv : quad v) (hne : u ≠ v)
-    (pu : P.eval₂ i u = 0) (pv : P.eval₂ i v = 0)
-    (j : K →+* R) (z : R) (hz : quad z) : P.eval₂ j z = 0 := by
-  obtain ⟨a,b,h⟩ := lin P
-  rw [h ℂ i u hu] at pu
-  rw [h ℂ i v hv] at pv
-  have ha : i a = 0 := (mul_eq_zero.mp (show i a * (u-v) = 0 by
-    linear_combination pu-pv)).resolve_right (sub_ne_zero.mpr hne)
-  have hb : i b = 0 := by simpa [ha] using pu
-  have a0 : a = 0 := hi (ha.trans (map_zero i).symm)
-  have b0 : b = 0 := hi (hb.trans (map_zero i).symm)
-  simp [h R j z hz,a0,b0]
-
 def reduce (T : ℤ[X][X]) (S : Type) [CommRing S] : S[X][X] :=
   T.map (mapRingHom (Int.castRingHom S))
 
@@ -6214,21 +5648,6 @@ theorem norm_prod [CharP S (p^3)] (a w : ℕ → S)
         _root_.map_one, mul_one, add_comm]
     _ = _ := by rw [Finset.prod_mul_distrib, hh, _root_.map_prod]
 
-theorem shape_of_product [CharP S (p^3)]
-    (T : Polynomial (Polynomial R)) (A : Polynomial R)
-    (f : Polynomial R →+* S) (hf : Function.Injective f)
-    (b : S) (a w : ℕ → S) (inv : ∀ i < p, a i * w i = 1)
-    (trace : (p:S) ∣ ∑ i ∈ Finset.range p, w i)
-    (norm : (∏ i ∈ Finset.range p, a i) * b = 1)
-    (nextCoeff : f A = ∏ i ∈ Finset.range p, a i)
-    (prod : T.map f = (1 + C b * X) * ∏ i ∈ Finset.range p, (C ((p:S)^2) + C (a i) * X)) :
-    T = X^p * (X + C A) := by
-  apply Polynomial.map_injective f hf
-  rw [prod, norm_prod a w inv trace, Polynomial.map_mul, Polynomial.map_pow, map_X,
-    Polynomial.map_add, map_X, map_C, nextCoeff]
-  have h := congrArg (Polynomial.C (R:=S)) norm
-  rw [_root_.map_mul, _root_.map_one] at h
-  linear_combination X^p * X * h
 end Vision.Modular
 end
 end
@@ -6266,19 +5685,6 @@ theorem orbit_orthogonal (pp : p.Prime) (z : S) (hz : z^p = 1)
         rw [← pow_mul]
         exact (pow_eq_pow_of_modEq (Nat.mod_modEq _ _) hz).symm
       _ = _ := by rw [← Finset.sum_image inj, im, hs]
-
-theorem orbit_trace (pp : p.Prime) (z : S) (hz : z^p = 1)
-    (hs : ∑ i ∈ Finset.range p, z^i = 0) (B G : PowerSeries S) :
-    (p : PowerSeries S) ∣ ∑ i ∈ Finset.range p, B * PowerSeries.rescale (z^i) G := by
-  rw [← Finset.mul_sum]
-  apply dvd_mul_of_dvd_right
-  refine ⟨PowerSeries.mk fun i => if p ∣ i then PowerSeries.coeff i G else 0, ?_⟩
-  ext n
-  rw [map_sum, ← map_natCast (PowerSeries.C (R:=S)), PowerSeries.coeff_C_mul,
-    PowerSeries.coeff_mk]
-  simp_rw [PowerSeries.coeff_rescale]
-  rw [← Finset.sum_mul, orbit_orthogonal pp z hz hs n]
-  split_ifs <;> simp
 
 end Vision.Modular
 end
@@ -6318,55 +5724,6 @@ structure Cusp (p : ℕ) (T : Polynomial (Polynomial (ZMod (p^3)))) where
     (1 + C b * X) * ∏ i ∈ Finset.range p, (C ((p:PowerSeries S)^2) + C (a i) * X)
 
 variable {T : Polynomial (Polynomial (ZMod (p^3)))}
-
-theorem Cusp.build (pp : p.Prime) (h : Cusp p T) :
-    ∃ M : Certificate p (ZMod (p^3)), M.T = T := by
-  let _ := h.comm
-  let _ := h.ch
-  let _ : CharP (PowerSeries h.S) (p^3) :=
-    charP_of_injective_ringHom PowerSeries.C_injective _
-  let f := h.g.comp Polynomial.coeToPowerSeries.ringHom
-  let w (i : ℕ) := -(h.g (F (ZMod (p^3)))) * PowerSeries.rescale (h.z^i) h.G
-  let A := ∏ i ∈ Finset.range p, h.a i
-  have ht : (p : PowerSeries h.S) ∣ ∑ i ∈ Finset.range p, w i :=
-    orbit_trace pp h.z h.root h.orbit _ _
-  have hp : T.map f = C A * X^p + C (A*h.b) * X^(p+1) := by
-    rw [show T.map f = _ from h.product, norm_prod h.a w h.reciprocal ht, _root_.map_mul]
-    unfold A
-    ring
-  have upper : A * h.b = 1 := by
-    have hu := congrArg (fun q => Polynomial.coeff q (p+1)) hp
-    simp only [coeff_map, coeff_add, coeff_C_mul_X_pow, h.leading] at hu
-    simp at hu
-    exact hu.symm
-  have lower : f (T.coeff p) = A := by
-    have hl := congrArg (fun q => Polynomial.coeff q p) hp
-    simp only [coeff_map, coeff_add, coeff_C_mul_X_pow] at hl
-    simpa using hl
-  have fi : Function.Injective f := by
-    intro a b hab
-    have := h.inj hab
-    ext i
-    simpa using congrArg (PowerSeries.coeff (R:=ZMod (p^3)) i) this
-  have shape := shape_of_product T (T.coeff p) f fi h.b h.a w h.reciprocal ht upper lower h.product
-  let U := (1 + PowerSeries.X^p * h.W)
-  have unit : IsUnit U := by
-    rw [PowerSeries.isUnit_iff_constantCoeff]
-    simp [U, pp.ne_zero]
-  obtain ⟨i, hi⟩ := unit.exists_right_inv
-  let V := i * F (ZMod (p^3))
-  have q : V*U = F (ZMod (p^3)) := by
-    unfold V
-    rw [mul_comm, ← mul_assoc, hi, one_mul]
-  have ratio : 1 + h.b * h.g V = 0 := by
-    apply (unit.map h.g).mul_right_cancel
-    rw [add_mul, one_mul, mul_assoc, ← _root_.map_mul, q, h.ratio, zero_mul]
-    exact add_neg_cancel _
-  have rel : T.eval₂ Polynomial.coeToPowerSeries.ringHom V = 0 := by
-    apply h.inj
-    rw [Polynomial.hom_eval₂, ← Polynomial.eval_map, h.product, eval_mul, eval_add, eval_one,
-      eval_mul, eval_C, eval_X, ratio, zero_mul, _root_.map_zero]
-  exact ⟨⟨T, T.coeff p, V, h.W, pp.pos, shape, h.degree, q, rel⟩, rfl⟩
 
 end Vision.Modular
 end
@@ -6433,37 +5790,6 @@ namespace Vision.Modular
 variable {p : ℕ} {S : Type} [CommRing S]
 open Polynomial
 
-theorem leading_of_norm {T : Polynomial (Polynomial (ZMod (p^3)))}
-    (g : PowerSeries (ZMod (p^3)) →+* PowerSeries S) (inj : Function.Injective g)
-    (a : ℕ → PowerSeries S) (b : PowerSeries S)
-    (norm : (∏ i ∈ Finset.range p, a i) * b = 1)
-    (prod : T.map (g.comp Polynomial.coeToPowerSeries.ringHom) =
-    (1 + C b * X) * ∏ i ∈ Finset.range p, (C ((p:PowerSeries S)^2) + C (a i) * X)) :
-    T.coeff (p+1) = 1 := by
-  have aux (n : ℕ) : ∃ q : Polynomial (PowerSeries S),
-      (1 + C b * X) * (∏ i ∈ Finset.range n, (C ((p:PowerSeries S)^2) + C (a i) * X)) = q ∧
-      q.natDegree ≤ n+1 ∧ q.coeff (n+1) = (∏ i ∈ Finset.range n, a i)*b := by
-    induction n with
-    | zero =>
-      refine ⟨_,rfl, ?_, ?_⟩
-      · simp only [Finset.range_zero, Finset.prod_empty,mul_one]
-        compute_degree!
-      · simp [Polynomial.coeff_one]
-    | succ n ih =>
-      obtain ⟨q,hq,hd,hc⟩ := ih
-      rw [Finset.prod_range_succ,← mul_assoc,hq]
-      refine ⟨_,rfl,?_,?_⟩
-      · apply le_trans (natDegree_mul_le)
-        apply Nat.add_le_add hd
-        compute_degree!
-      · rw [mul_add,← mul_assoc,coeff_add,coeff_mul_C,coeff_mul_X,coeff_mul_C,
-          coeff_eq_zero_of_natDegree_lt (Nat.lt_succ_of_le hd),hc,Finset.prod_range_succ]
-        ring
-  obtain ⟨q,hq,_,hc⟩ := aux p
-  rw [norm,← hq,← prod,coeff_map] at hc
-  have eq := inj (hc.trans (map_one g).symm)
-  ext i
-  simpa [Polynomial.coeff_one] using congrArg (PowerSeries.coeff (R:=ZMod (p^3)) i) eq
 end Vision.Modular
 
 namespace Vision.Modular
@@ -6553,14 +5879,6 @@ structure EtaCusp (p : ℕ) (T : Polynomial (Polynomial (ZMod (p^3)))) where
     (1 + C b * X) * ∏ i ∈ Finset.range p, (C ((p:PowerSeries S)^2) + C (a i) * X)
 
 variable {T : Polynomial (Polynomial (ZMod (p^3)))}
-
-
-theorem EtaCusp.toCusp (pp : p.Prime) (odd : Odd p) (h : EtaCusp p T) : Nonempty (Cusp p T) := by
-  let _ := h.comm
-  let _ := h.ch
-  exact ⟨⟨h.S,h.z,h.root,h.orbit,h.g,h.inj,h.W,h.G,h.a,h.b,h.reciprocal,
-    leading_of_norm h.g h.inj h.a h.b (h.eta.norm pp odd) h.product,
-    h.degree,h.ratio,h.product⟩⟩
 
 end Vision.Modular
 end
@@ -6746,7 +6064,6 @@ def B : ℤ[X] := 64*X^2-8*X
 
 def I (f : ℤ[X]) := 2*A*f*θ (θ f) - A*(θ f)^2 + θ A*f*θ f + B*f^2
 
-set_option maxHeartbeats 1500000 in
 theorem first_integral (f : ℤ[X]) : θ (I f) = 2 * f * L f := by
   simp only [θ, I, L, A, B, map_add, map_sub, derivative_mul, derivative_pow,
     derivative_X, derivative_one, derivative_ofNat]
@@ -6807,105 +6124,6 @@ theorem scaled (p n : ℕ) (hp : 2 ≤ p) :
   rw [coeff_add, coeff_C_mul, coeff_C_mul, coeff_mul_X_pow', coeff_mul_X_pow']
   ring
 
-theorem at_p (p : ℕ) (hp : 2 ≤ p) :
-    (I (F p)).coeff p = -2*(p:ℤ)^2 * D p := by
-  apply Int.eq_of_mul_eq_mul_left (a:=(p:ℤ)) (by omega)
-  rw [scaled _ _ hp]
-  simp [coeff_F, show 0 < p by omega, show D 0 = 1 by decide +kernel]
-  ring
-
-theorem at_two_p (p : ℕ) (hp : 2 ≤ p) :
-    (I (F p)).coeff (2*p) = 64*(p:ℤ)^2 * D (p-1)^2 := by
-  apply Int.eq_of_mul_eq_mul_left (a:=((2*p:ℕ):ℤ)) (by omega)
-  rw [scaled _ _ hp]
-  simp only [if_pos (show p ≤ 2*p by omega), if_pos (show p+1 ≤ 2*p by omega),
-    coeff_F, show 2*p-p=p by omega, show 2*p-(p+1)=p-1 by omega,
-    lt_self_iff_false, if_false, if_pos (show p-1 < p by omega), Nat.cast_mul, Nat.cast_ofNat]
-  ring
-
-theorem cubic_coeff (p n : ℕ) (pp : p.Prime) :
-    (p:ℤ)^3 ∣ (I (F p)).coeff n - (correction p).coeff n := by
-  rw [correction, coeff_add, coeff_C_mul_X_pow, coeff_C_mul_X_pow]
-  have hp := pp.two_le
-  by_cases he : n=p
-  · subst n
-    rw [if_pos rfl,if_neg (show p ≠ 2*p by omega),at_p p hp]
-    simp
-  by_cases hd : n = 2*p
-  · subst n
-    rw [if_neg he,if_pos rfl,at_two_p p hp]
-    simp
-  rw [if_neg he, if_neg hd, add_zero, sub_zero]
-  by_cases h0 : n = 0
-  · subst n
-    simp [I, θ, B, sq]
-  have hs := scaled p n hp
-  by_cases hgt : 2*p < n
-  · have hv : (I (F p)).coeff n = 0 := by
-      apply Int.eq_of_mul_eq_mul_left (a:=(n:ℤ)) (by omega)
-      rw [hs]
-      simp [coeff_F, show ¬ n-p < p by omega, show ¬ n-(p+1) < p by omega]
-    rw [hv]
-    exact dvd_zero _
-  have cop : IsCoprime (p:ℤ) (n:ℤ) := by
-    apply Nat.isCoprime_iff_coprime.mpr
-    apply pp.coprime_iff_not_dvd.mpr
-    rintro ⟨k,rfl⟩
-    have hk : k < 3 := by nlinarith
-    interval_cases k <;> simp_all [mul_comm]
-  exact (IsCoprime.pow_left cop).dvd_of_dvd_mul_left (by rw [hs]; exact dvd_mul_right _ _)
-
-
-theorem cubic_poly (p : ℕ) (pp : p.Prime) :
-    (I (F p)).map (Int.castRingHom (ZMod (p^3))) =
-    (correction p).map (Int.castRingHom (ZMod (p^3))) := by
-  ext n
-  rw [coeff_map, coeff_map, ← sub_eq_zero, ← map_sub, Int.coe_castRingHom]
-  rw [ZMod.intCast_zmod_eq_zero_iff_dvd]
-  exact_mod_cast cubic_coeff p n pp
-
-
-def moment (p j : ℕ) (z : ZMod (p^3)) : ZMod (p^3) :=
-  ∑ k ∈ Finset.range p, (k : ZMod (p^3))^j * (D k : ZMod (p^3)) * z^k
-
-theorem cubic_moments (p : ℕ) (pp : p.Prime) (z : ZMod (p^3)) :
-    let f := MO497120CorrectionTransfer.dombValue p z
-    let g := moment p 1 z
-    let h := moment p 2 z
-    let a := 1-20*z+64*z^2
-    2*a*f*h - a*g^2 + (128*z^2-20*z)*f*g + (64*z^2-8*z)*f^2 =
-    (p : ZMod (p^3))^2 * (64*(D (p-1) : ZMod (p^3))^2*z^(2*p) - 2*(D p : ZMod (p^3))*z^p) := by
-  let e := eval₂RingHom (Int.castRingHom (ZMod (p^3))) z
-  have ev : e X = z := eval₂_X _ _
-  have ec (n : ℤ) : e (C n) = (n : ZMod (p^3)) := eval₂_C _ _
-  have ef : e (F p) = MO497120CorrectionTransfer.dombValue p z := by
-    simp only [F,MO497120CorrectionTransfer.dombValue,map_sum,map_mul,ec,map_pow,ev]
-  have mono (k : ℕ) : θ (C (D k)*X^k) = (k : ℤ[X]) * (C (D k)*X^k) := by
-    ext j
-    rw [theta_coeff, coeff_natCast_mul, coeff_C_mul_X_pow]
-    split <;> simp_all
-  have mono' (k : ℕ) : θ ((k : ℤ[X]) * (C (D k)*X^k)) =
-      (k : ℤ[X])^2 * (C (D k)*X^k) := by
-    rw [θ, derivative_mul, derivative_natCast,zero_mul,zero_add,mul_left_comm, ← θ, mono,sq,mul_assoc]
-  have ex (f : ℕ → ℤ[X]) : θ (∑ k ∈ Finset.range p, f k) = ∑ k ∈ Finset.range p, θ (f k) := by
-    simp only [θ,map_sum,Finset.mul_sum]
-  have eg : e (θ (F p)) = moment p 1 z := by
-    simp only [F, ex, mono, map_sum, map_mul, map_natCast, ec, map_pow, ev, moment, pow_one, mul_assoc]
-  have eh : e (θ (θ (F p))) = moment p 2 z := by
-    simp only [F, ex, mono, mono', map_sum, map_mul, map_natCast, ec, map_pow, ev, moment, mul_assoc]
-  have i : e (I (F p)) = e (correction p) := by
-    change eval₂ _ _ _ = eval₂ _ _ _
-    rw [eval₂_eq_eval_map,eval₂_eq_eval_map,cubic_poly p pp]
-  have ta : θ A = 128*X^2-20*X := by
-    simp [A,θ]
-    ring
-  rw [I,ta] at i
-  simp only [A,B,correction,map_mul,map_sub,map_add,map_one,map_ofNat,map_pow,ef,eg,eh,
-    ec,ev] at i
-  push_cast at i
-  dsimp only
-  linear_combination i
-
 end
 end Vision.Series
 end
@@ -6915,37 +6133,6 @@ section
 /- A one-CM-point route to Calderon Proposition 4.10. The two interfaces
 below remain to be instantiated for the same integral modular polynomial.
 No sign of the Atkin-Lehner character has to be chosen. -/
-namespace Vision
-open Polynomial Transfer
-
-def Correspondence (p : ℕ) : Prop :=
-  ∃ T : ℤ[X][X], Nonempty (Laws p T) ∧
-    Nonempty (Modular.Cusp p (reduce T (ZMod (p^3))))
-
-/-- The two evaluations are equal to one unit, even for arbitrary
-roots in the finite ring. Integrality of the polynomial is essential. -/
-theorem prop410 (p : ℕ) (pp : p.Prime) (hp : 17 ≤ p)
-    (h3 : jacobiSym p 3 = 1) (h13 : jacobiSym p 13 = 1)
-    (H : Correspondence p) :
-    ∃ v : ZMod (p^3), IsUnit v ∧ ∀ z : ZMod (p^3), z^2 = 11*z-1 →
-      MO497120CorrectionTransfer.dombValue p z = v := by
-  obtain ⟨T,⟨L⟩,⟨Q⟩⟩ := H
-  obtain ⟨M,hm⟩ := Modular.Cusp.build pp Q
-  obtain ⟨x,_,hx,_⟩ := cubic_roots p pp hp h3 h13
-  obtain ⟨d⟩ := setup p pp hp h3 h13 x hx
-  have hu := value_unit d _ (L.sign _ d.level)
-  refine ⟨_,hu,fun z hz => Modular.specialize M z _ hu ?_⟩
-  rw [hm]
-  exact common L d pp z hz
-
-theorem cubic_from_correspondence (p : ℕ) (pp : p.Prime) (hp : 17 ≤ p)
-    (h3 : jacobiSym p 3 = 1) (h13 : jacobiSym p 13 = 1)
-    (H : Correspondence p) : (p:ℤ)^3 ∣ U p := by
-  obtain ⟨_,_,eq⟩ := prop410 p pp hp h3 h13 H
-  obtain ⟨a,b,s,ha,hb⟩ := lucas_roots p pp hp h13
-  exact exact_u p 3 pp hp a b s ha hb ((eq a ha).trans (eq b hb).symm)
-
-end Vision
 end
 
 /- Theta -/
@@ -6983,21 +6170,6 @@ def Slash : Prop :=
     a*d-b*c=e → 6 ∣ c → e ∣ a → e ∣ d →
     (e:ℂ)*theta ((a*z+b)/(c*z+d)) = (sign e:ℂ)*(c*z+d)^2*theta z
 
-def ModularProduct (p : ℕ) : Prop :=
-  ∃ T : ℤ[X][X], Nonempty (EtaCusp p (reduce T (ZMod (p^3)))) ∧
-    ∀ (z : ℂ) (k : ℤ), 0 < z.im → ∀ x : ℂ,
-    atPoint T x (tDomb z) = (1 - theta (p*z) / theta z * x) *
-      ∏ i ∈ Finset.range p, ((p:ℂ)^2 - theta ((z+k+i)/p) / theta z * x)
-
-theorem correspondence_of_eta (p : ℕ) (pp : p.Prime) (hp : 17 ≤ p)
-    (ht : CMParameter) (hs : Slash) (hm : ModularProduct p) :
-    Correspondence p := by
-  obtain ⟨T,⟨C⟩,h⟩ := hm
-  refine ⟨T,⟨⟨theta,tDomb,sign,?_,ht,hs,theta_ne,h⟩⟩,
-    EtaCusp.toCusp pp (pp.odd_of_ne_two (by omega)) C⟩
-  intro e he
-  rcases he with rfl|rfl <;> decide
-
 end Vision
 end
 end
@@ -7010,24 +6182,11 @@ def f3 (a b c d : ZMod 3) : ZMod 3 := if c = 0 then a*(b-c) else c*(d+a)
 
 def f4 (a b c d : ZMod 4) : ZMod 4 := if a*a = 1 then a*(b-c)+a-1 else -3+c*(d+a)+c-1
 
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 theorem step3 : ∀ a b c d q : ZMod 3, a*d-b*c=1 →
     f3 a b c d = q - 3 + f3 c d (q*c-a) (q*d-b) := by decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 theorem step4 : ∀ a b c d q : ZMod 4, a*d-b*c=1 →
     f4 a b c d = q - 3 + f4 c d (q*c-a) (q*d-b) := by decide +kernel
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
-theorem base3 : ∀ a b d : ZMod 3, a*d=1 → f3 a b 0 d = a*b := by decide +kernel
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
-theorem base4 : ∀ a b d : ZMod 4, a*d=1 → f4 a b 0 d = a*b + a-1 := by decide +kernel
 
 end Vision.Char
 end
@@ -7076,7 +6235,6 @@ theorem etaShift (ξ : ℂ) (hn : ξ ≠ 0)
     rw [Int.cast_sub,Int.cast_one]
     exact h.symm
 
-set_option maxHeartbeats 1000000 in
 theorem etaGeneral (ξ : ℂ) (xi6 : ξ^6= -1)
     (etaS : ∀ z : ℂ, 0 < z.im → ModularForm.eta (-1/z)^2 = ξ^(-3:ℤ)*z*ModularForm.eta z^2)
     (etaT : ∀ z : ℂ, 0 < z.im → ModularForm.eta (z+1)^2 = ξ*ModularForm.eta z^2)
@@ -7208,20 +6366,14 @@ instance {S : Type} [CommRing S] [DecidableEq S] (f : S → S → S → S → S)
   unfold phaseTest
   infer_instance
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 theorem check3 : ∀ a b k d : ZMod 3,
     (a*d-6*b*k=1 → phaseTest f3 1 3 a b k d) ∧
     (3*a*d-2*b*k=1 → phaseTest f3 3 1 a b k d) := by decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 theorem check4 : ∀ a b k d : ZMod 4,
     (a*d-6*b*k=1 → phaseTest f4 1 3 a b k d) ∧
     (3*a*d-2*b*k=1 → phaseTest f4 3 1 a b k d) := by decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 theorem xi_triv (n : ℤ) (h3 : (n : ZMod 3)=0) (h4 : (n : ZMod 4)=0) :
     ξ^n=1 := by
   rw [ZMod.intCast_zmod_eq_zero_iff_dvd] at h3 h4
@@ -7232,8 +6384,6 @@ theorem xi_triv (n : ℤ) (h3 : (n : ZMod 3)=0) (h4 : (n : ZMod 4)=0) :
 def phase (a b c d u : ℤ) : Prop :=
   (u:ZMod 3)=f3 a b c d ∧ (u:ZMod 4)=f4 a b c d
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 theorem phases (e m a b k d u v w t : ℤ) (em : (e=1 ∧ m=3) ∨ (e=3 ∧ m=1))
     (hd : e*a*d - 2*m*b*k = 1)
     (hu : phase a b (2*m*k) (e*d) u) (hv : phase a (2*b) (m*k) (e*d) v)
@@ -7318,8 +6468,8 @@ def ERule : Prop := ∀ a b c d : ℤ, a*d-b*c=1 → ∀ z : ℂ, 0 < z.im →
   ∃ n : ℤ, phase a b c d n ∧ E ((a*z+b)/(c*z+d))=ξ^n*(c*z+d)*E z
 
 theorem applyEta (law : ERule) (e m a b k d : ℤ)
-    (em : (e=1 ∧ m=3) ∨ (e=3 ∧ m=1))
-    (hd : e*a*d-2*m*b*k=1) (z : ℂ) (hz : 0 < z.im) :
+    
+    (hd : e*a*d-2*m*b*k=1) (z : ℂ) (hz : 0 < z.im) (em : (e=1 ∧ m=3) ∨ (e=3 ∧ m=1) := by decide) :
     let y := (((e*a:ℤ):ℂ)*z + b)/(((6*k:ℤ):ℂ)*z + ((e*d:ℤ):ℂ))
     (e:ℂ)*theta y = (sign e:ℂ)*(((6*k:ℤ):ℂ)*z + ((e*d:ℤ):ℂ))^2*theta z ∧ tDomb y = tDomb z := by
   dsimp only
@@ -7375,7 +6525,7 @@ theorem rule : ERule := by
   exact ⟨n,⟨h3,h4⟩,H⟩
 
 theorem tW (z : ℂ) (hz : 0 < z.im) : tDomb ((3*z-2)/(6*z-3)) = tDomb z := by
-  have h := (applyEta rule 3 1 1 (-2) 1 (-1) (by decide) (by decide) z hz).2
+  have h := (applyEta rule 3 1 1 (-2) 1 (-1) (by decide) z hz).2
   norm_num [sub_eq_add_neg] at h ⊢
   exact h
 
@@ -7387,8 +6537,8 @@ theorem both (e a b c d : ℤ) (z : ℂ) (hz : 0 < z.im) (he : e = 1 ∨ e = 3)
   obtain ⟨a,rfl⟩ := ha
   obtain ⟨d,rfl⟩ := hd
   rcases he with rfl | rfl
-  · exact applyEta rule 1 3 a b k d (by decide) (by linear_combination det) z hz
-  · exact applyEta rule 3 1 a b k d (by decide) (by linarith [det]) z hz
+  · exact applyEta rule 1 3 a b k d (by linear_combination det) z hz
+  · exact applyEta rule 3 1 a b k d (by linarith [det]) z hz
 
 theorem slash_proved : Slash := by
   intro e a b c d z hz he det c6 ha hd
@@ -7955,7 +7105,6 @@ def A (u : ℂ) := (∑' n, half u n) * (∑' n, half (3*u) n)
 def BB (u : ℂ) := (∑' n, char (2*u) n) * (∑' n, char (2*(3*u)) n)
 def C (u : ℂ) := (∑' n, char (2*u+1) n) * (∑' n, char (2*(3*u)+1) n)
 
-set_option maxHeartbeats 1000000 in
 theorem degree_three (u : ℂ) (hu : 0 < u.im) : A u = BB u - C u := by
   have h₁ := half_sum hu
   have h₂ := half_sum (show 0 < (3*u).im by norm_num; positivity)
@@ -8024,7 +7173,6 @@ theorem swap (u : ℂ) : BB (u+1/2) = C u ∧ C (u+1/2) = BB u := by
   · rw [show 2*(u+1/2)+1=2*u+((1:ℤ):ℂ)*2 by push_cast; ring,
         show 2*(3*(u+1/2))+1=2*(3*u)+((2:ℤ):ℂ)*2 by push_cast; ring,periodic,periodic]
 
-set_option maxHeartbeats 1200000 in
 theorem express (fs : Formulas) (u : ℂ) (hu : 0 < u.im) :
     BB u ≠ 0 ∧ C u ≠ 0 ∧ tDomb u = A u * BB u / (4*C u^2) ∧
     tDomb (2*u) = A u ^2 / (16*BB u*C u) := by
@@ -8162,7 +7310,6 @@ private theorem mob_eq (A B C D : ℤ) (t z l v : ℂ) (hn : v ≠ 0)
   apply mul_right_cancel₀ hl
   rw [mul_assoc,h,g]
 
-set_option maxHeartbeats 900000 in
 theorem permutation (pp : p.Prime) (hp : 5 ≤ p) (e a b c d : ℤ) (he : e = 1 ∨ e = 3)
     (h : Valid e a b c d) (i : Index p) :
     ∃ j, maps a b c d i j ∧ Matches e a b c d i j := by
@@ -8298,7 +7445,6 @@ theorem invariant (pp : p.Prime) (hp : 5 ≤ p) (hs : Slash)
   have := theta_ne z hz
   field_simp
 
-
 theorem periodic (hs : Slash) {z : ℂ} (hz : 0 < z.im) (k : ℤ) :
     theta (z+k) = theta z := by
   have h := hs 1 1 k 0 1 z hz (.inl rfl) (by ring) (by simp) (by simp) (by simp)
@@ -8325,7 +7471,6 @@ theorem shift (pp : p.Prime) (hp : 5 ≤ p) (hs : Slash) (z X : ℂ) (k : ℤ) (
   have := theta_ne z hz
   have pn : (p:ℂ) ≠ 0 := by exact_mod_cast pp.ne_zero
   field_simp
-
 
 open Polynomial Transfer Vision.Modular CongruenceSubgroup
 open scoped Manifold
@@ -8379,41 +7524,6 @@ theorem holo (pp : p.Prime) (T : ℤ[X][X]) (x : ℂ) :
   intro z hz
   simp [remainder,UpperHalfPlane.ofComplex_apply_of_im_pos (show 0 < z.im from hz)]
 
-theorem modularProduct (pp : p.Prime) (hp : 5 ≤ p) (hs : Slash) (h : Certificate p) :
-    ModularProduct p := by
-  obtain ⟨T,hT,h⟩ := h
-  refine ⟨T,hT,?_⟩
-  intro z k hz x
-  rw [← shift pp hp hs z x k hz]
-  obtain ⟨hb,hzero⟩ := h x
-  let f : ModularForm (Gamma0 6) 0 := {
-    toFun := remainder p T x
-    holo' := holo pp T x
-    bdd_at_cusps' := hb
-    slash_action_eq' := by
-      intro g hg
-      obtain ⟨a,ha,rfl⟩ := hg
-      funext w
-      change SlashAction.map (0:ℤ) a (remainder p T x) w = _
-      rw [ModularForm.SL_slash_apply,neg_zero,zpow_zero,mul_one]
-      have hd := a.property
-      rw [Matrix.det_fin_two] at hd
-      have hc : (6:ℤ) ∣ a.1 1 0 := by
-        simpa using (ZMod.intCast_zmod_eq_zero_iff_dvd _ 6).mp (Gamma0_mem.mp ha)
-      have ht := (both 1 _ _ _ _ w w.2 (.inl rfl) hd hc (one_dvd _) (one_dvd _)).2
-      have hn := invariant pp hp hs 1 _ _ _ _ (.inl rfl) ⟨hd,hc,one_dvd _,one_dvd _⟩ w x w.2
-      unfold remainder
-      rw [UpperHalfPlane.coe_specialLinearGroup_apply]
-      simp only [algebraMap_int_eq, Int.coe_castRingHom,Complex.ofReal_intCast]
-      unfold mob at hn
-      rw [ht,hn]
-  }
-  obtain ⟨c,hc⟩ := ModularForm.eq_const_of_weight_zero f
-  change remainder p T x = Function.const UpperHalfPlane c at hc
-  rw [hc,← Function.const_def,Set.range_const,closure_singleton,Set.mem_singleton_iff] at hzero
-  have hval := congrFun hc (⟨z,hz⟩ : UpperHalfPlane)
-  exact sub_eq_zero.mp (hval.trans hzero.symm)
-
 end Vision.Product
 end
 end
@@ -8427,13 +7537,6 @@ open scoped Topology
 
 variable {p : ℕ}
 
-def Normalized (p : ℕ) : Prop :=
-  ∃ T : ℤ[X][X], Nonempty (EtaCusp p (reduce T (ZMod (p^3)))) ∧
-    ∀ x : ℂ, (∀ {c : OnePoint ℝ}, IsCusp c (Gamma0 6 : Subgroup (GL (Fin 2) ℝ)) →
-        c.IsBoundedAt (remainder p T x) 0) ∧
-      atPoint T x 0 = (1-x)*((p:ℂ)^2-x)^p
-
-
 def E (z : ℂ) := ∏' n : ℕ, (1 - ModularForm.eta_q n z)
 
 theorem eta_mul (z : ℂ) (n : ℕ) : ModularForm.eta (n*z) = qParam 24 z ^ n * E (n*z) := by
@@ -8444,7 +7547,7 @@ theorem eta_mul (z : ℂ) (n : ℕ) : ModularForm.eta (n*z) = qParam 24 z ^ n * 
   congr 1
   ring
 
-theorem E_limit (n : ℕ) (hn : 0 < n) : Tendsto (fun z : ℂ => E (n*z)) (comap Complex.im atTop) (𝓝 1) := by
+theorem E_limit (n : ℕ) (hn : 0 < n := by decide) : Tendsto (fun z : ℂ => E (n*z)) (comap Complex.im atTop) (𝓝 1) := by
   have h : Tendsto (fun z : ℂ => n*z) (comap Complex.im atTop) (comap Complex.im atTop) := by
     rw [tendsto_comap_iff]
     simp only [comp_def,Complex.mul_im,Complex.natCast_im,Complex.natCast_re,zero_mul,add_zero]
@@ -8455,10 +7558,10 @@ theorem E_limit (n : ℕ) (hn : 0 < n) : Tendsto (fun z : ℂ => E (n*z)) (comap
   simpa [E,comp_def,ModularForm.eta_q] using hc.tendsto.comp (hq.comp h)
 
 theorem limits : Tendsto theta (comap Complex.im atTop) (𝓝 1) ∧ Tendsto tDomb (comap Complex.im atTop) (𝓝 0) := by
-  have h1 : Tendsto E (comap Complex.im atTop) (𝓝 1) := by simpa using E_limit 1 (by decide)
-  have h2 := E_limit 2 (by decide)
-  have h3 := E_limit 3 (by decide)
-  have h6 := E_limit 6 (by decide)
+  have h1 : Tendsto E (comap Complex.im atTop) (𝓝 1) := by simpa using E_limit 1
+  have h2 := E_limit 2
+  have h3 := E_limit 3
+  have h6 := E_limit 6
   norm_num at h2 h3 h6
   have hq := (qParam_tendsto (show (0:ℝ) < 24 by norm_num)).mono_right nhdsWithin_le_nhds
   have fac (z : ℂ) :
@@ -8485,40 +7588,6 @@ theorem limits : Tendsto theta (comap Complex.im atTop) (𝓝 1) ∧ Tendsto tDo
     rw [a,b,c,d,← mul_div_mul_left _ _ (pow_ne_zero 4 (qParam_ne_zero (h:=24) z))]
     congr 2 <;> ring
 
-theorem product_limit (pp : p.Prime) (x : ℂ) :
-    Tendsto (fun z : ℂ => normProduct p z x) (comap Complex.im atTop) (𝓝 ((1-x)*((p:ℂ)^2-x)^p)) := by
-  have hi (i : Index p) : Tendsto (fun z : ℂ => point p z i) (comap Complex.im atTop) (comap Complex.im atTop) := by
-    have := pp.pos
-    rw [tendsto_comap_iff]
-    cases i with
-    | none =>
-      simp only [comp_def,point,Complex.mul_im,Complex.natCast_im,Complex.natCast_re,zero_mul,add_zero]
-      exact tendsto_comap.const_mul_atTop (by positivity)
-    | some i =>
-      simp [comp_def,point,Complex.div_im]
-      exact (tendsto_comap.atTop_mul_const (by positivity)).atTop_div_const (by positivity)
-  have hn : (p:ℂ) ≠ 0 := by exact_mod_cast pp.ne_zero
-  have ht := limits.1
-  have h (i : Index p) : Tendsto (fun z : ℂ => 1-ratio p z i*x) (comap Complex.im atTop) (𝓝 (1-1/(δ p i)^2*x)) := by
-    have hd : δ p i ≠ 0 := by cases i <;> simp [δ,hn]
-    simpa only [ratio,Pi.div_apply,comp_def,mul_one] using
-      (((ht.comp (hi i)).div (ht.const_mul (δ p i ^ 2)) (by simp [hd])).mul_const x).const_sub (1:ℂ)
-  have hv := (tendsto_finsetProd Finset.univ fun i _ => h i).const_mul (((p:ℂ)^2)^p)
-  rw [Fintype.prod_option (fun i : Index p => 1-1/(δ p i)^2*x)] at hv
-  simp only [δ,one_pow,div_one,one_mul,Finset.prod_const,Finset.card_univ,Fintype.card_fin] at hv
-  rw [mul_left_comm,← mul_pow,show (p:ℂ)^2 * (1-1/(p:ℂ)^2*x) = (p:ℂ)^2-x by field_simp] at hv
-  exact hv
-
-theorem certificate (pp : p.Prime) (h : Normalized p) : Certificate p := by
-  obtain ⟨T,hT,h⟩ := h
-  refine ⟨T,hT,fun x => ⟨(h x).1,?_⟩⟩
-  have hl : Tendsto (fun z : ℂ => atPoint T x (tDomb z)) (comap Complex.im atTop) (𝓝 (atPoint T x 0)) :=
-    ((reduce T ℂ).eval (C x)).differentiable.continuous.continuousAt.tendsto.comp limits.2
-  rw [(h x).2] at hl
-  have hr := (hl.sub (product_limit pp x)).comp tendsto_coe_atImInfty
-  rw [sub_self] at hr
-  exact mem_closure_of_tendsto hr (Eventually.of_forall fun z => ⟨z,rfl⟩)
-
 end Vision.Product
 end
 end
@@ -8537,7 +7606,6 @@ theorem t_ne {z : ℂ} (hz : 0 < z.im) : tDomb z ≠ 0 := by
   apply div_ne_zero <;> apply mul_ne_zero <;> apply eta_ne_zero <;>
     change 0 < Complex.im _ <;> norm_num <;> positivity
 
-set_option maxHeartbeats 800000 in
 theorem fricke (z : ℂ) (hz : 0 < z.im) :
     tDomb (-1/(6*z)) = 1/(64*tDomb z) ∧ theta (-1/(6*z)) = -48*z^2*theta z*tDomb z := by
   have zn : z ≠ 0 := by rintro rfl; simp at hz
@@ -8701,10 +7769,10 @@ theorem t_formula (z : ℂ) : tDomb z = qParam 24 z ^ 24 * unitPart z := by
   congr 2 <;> ring
 
 theorem unit_limit : Tendsto unitPart (comap Complex.im atTop) (𝓝 1) := by
-  have h1 : Tendsto E (comap Complex.im atTop) (𝓝 1) := by simpa using E_limit 1 (by decide)
-  have h2 := E_limit 2 (by decide)
-  have h3 := E_limit 3 (by decide)
-  have h6 := E_limit 6 (by decide)
+  have h1 : Tendsto E (comap Complex.im atTop) (𝓝 1) := by simpa using E_limit 1
+  have h2 := E_limit 2
+  have h3 := E_limit 3
+  have h6 := E_limit 6
   unfold unitPart
   simpa [Pi.div_apply] using (((h2.mul h6).div (h1.mul h3) (by simp)).pow 6)
 
@@ -9067,7 +8135,6 @@ theorem interpolate (p : ℕ) (hp : 0 < p) (P : ℤ[X][X]) (U : ℤ[X]) (hu : U.
   ext i : 1
   rw [eq]
   exact unique_one p _ U _ _ hu (hs i) ⟨hq i,hd i⟩
-
 
 theorem eval_degree {T : ℤ[X][X]} (h : ∀ i, (T.coeff i).natDegree < p) (x : ℂ) :
     ((reduce T ℂ).eval (C x)).natDegree < p := by
@@ -9498,7 +8565,6 @@ namespace Vision.Product
 open Polynomial Filter Function.Periodic Asymptotics
 open scoped Topology
 
-
 def ep (n k : ℕ) : ℤ[X] := ∏ i ∈ Finset.range n, (1-X^(k*(i+1)))
 def geo (n : ℕ) (Q : ℤ[X]) := ∑ i ∈ Finset.range n, (1-Q)^i
 def tU (n : ℕ) := (ep n 2 * ep n 6 * geo n (ep n 1 * ep n 3))^6
@@ -9548,7 +8614,7 @@ theorem ev_limit (P : ℤ[X]) : Tendsto (ev P) (comap Complex.im atTop) (𝓝 ((
   rw [e] at h
   exact h
 
-theorem ep_zero (n k : ℕ) (hk : 0 < k) : (ep n k).eval 0 = 1 := by
+theorem ep_zero (n k : ℕ) (hk : 0 < k := by decide) : (ep n k).eval 0 = 1 := by
   change evalRingHom 0 (ep n k) = 1
   simp [ep,_root_.map_prod,Nat.ne_of_gt hk]
 
@@ -9559,7 +8625,7 @@ theorem ep_eval (n k : ℕ) (z : ℂ) :
 def Approx (n : ℕ) (f : ℂ → ℂ) (P : ℤ[X]) :=
   P.eval 0 = 1 ∧ Tendsto f (comap Complex.im atTop) (𝓝 1) ∧ (fun z => f z - ev P z) =O[(comap Complex.im atTop)] fun z => (qParam 1) z ^ n
 
-theorem approx_ep (n k : ℕ) (hk : 0 < k) :
+theorem approx_ep (n k : ℕ) (hk : 0 < k := by decide) :
     Approx n (fun z : ℂ => E (k*z)) (ep n k) := by
   refine ⟨ep_zero n k hk,E_limit k hk,IsBigO.of_bound 4 ?_⟩
   have he := (ev_limit (ep n k)).norm
@@ -9627,8 +8693,8 @@ theorem Approx.inv (a : Approx n f P) (hn : 0 < n) :
 theorem tApprox (n : ℕ) (hn : 0 < n) :
     (tU n).eval 0 = 1 ∧ (fun z => tDomb z - ((X*tU n).map (Int.castRingHom ℂ)).eval ((qParam 1) z))
       =O[(comap Complex.im atTop)] fun z => (qParam 1) z ^ n := by
-  have h := ((approx_ep n 2 (by decide)).mul (approx_ep n 6 (by decide))).mul
-    (((approx_ep n 1 (by decide)).mul (approx_ep n 3 (by decide))).inv hn)
+  have h := ((approx_ep n 2).mul (approx_ep n 6)).mul
+    (((approx_ep n 1).mul (approx_ep n 3)).inv hn)
   have ht : Approx n unitPart (tU n) := by
     unfold unitPart tU
     simpa [div_eq_mul_inv] using h.pow 6
@@ -9656,11 +8722,11 @@ theorem theta_formula (z : ℂ) :
   rw [a,b,c,d,← mul_div_mul_left _ _ (pow_ne_zero 16 (qParam_ne_zero (h:=24) z))]
   congr 1 <;> ring
 
-theorem thetaApprox (n : ℕ) (hn : 0 < n) :
+theorem thetaApprox (n : ℕ) (hn : 0 < n := by decide) :
     (thetaU n).eval 0 = 1 ∧ (fun z => theta z - ((thetaU n).map (Int.castRingHom ℂ)).eval ((qParam 1) z))
       =O[(comap Complex.im atTop)] fun z => (qParam 1) z ^ n := by
-  have h := (((approx_ep n 1 (by decide)).pow 4).mul ((approx_ep n 3 (by decide)).pow 4)).mul
-    ((((approx_ep n 2 (by decide)).pow 2).mul ((approx_ep n 6 (by decide)).pow 2)).inv hn)
+  have h := (((approx_ep n 1).pow 4).mul ((approx_ep n 3).pow 4)).mul
+    ((((approx_ep n 2).pow 2).mul ((approx_ep n 6).pow 2)).inv hn)
   refine ⟨h.1,?_⟩
   apply h.2.2.congr_left
   intro z
@@ -9700,7 +8766,7 @@ theorem etaAt (pp : p.Prime) (y : S) (hy : (y^p)^p = 0) :
   rw [←pow_mul] at hy
   refine ⟨?_,geoInv y hy _ (thetaApprox _ (Nat.mul_pos pp.pos pp.pos)).1⟩
   have h := geoInv y hy (ep (p*p) 2^2 * ep (p*p) 6^2)
-    (by simp [ep_zero _ 2 (by decide),ep_zero _ 6 (by decide)])
+    (by simp [ep_zero _ 2,ep_zero _ 6])
   simp only [Polynomial.map_mul,Polynomial.map_pow,eval_mul,eval_pow,epEq] at h
   unfold EtaAt thetaU
   simp only [Polynomial.map_mul,Polynomial.map_pow,eval_mul,eval_pow,epEq]
@@ -9971,7 +9037,7 @@ private theorem Near.prod (s : Finset ℕ) (a b : ℕ → ℂ → ℂ)
     exact (h i (by simp)).mul (ih fun j hj => h j (by simp [hj]))
 
 private theorem theta_tail : (fun z => theta z - 1) =O[(comap Complex.im atTop)] (qParam 1) := by
-  obtain ⟨a,b⟩ := thetaApprox 1 (by decide)
+  obtain ⟨a,b⟩ := thetaApprox 1
   simp only [pow_one] at b
   have c : (fun z => (qParam 1) z - (0:ℂ)) =O[(comap Complex.im atTop)] (qParam 1) := by simpa using isBigO_refl (qParam 1) (comap Complex.im atTop)
   have d := eval_change q_limit (tendsto_const_nhds (x:=(0:ℂ))) c
@@ -10138,7 +9204,6 @@ private theorem theta_diff (n : ℕ) (f g Q : ℤ[X]) (h : f-g=X^n*Q) :
     _ = θ (X^n)*Q + X^n*θ Q := by rw [h]; unfold θ; rw [derivative_mul]; ring
     _ = _ := by rw [eq]; ring
 
-set_option maxHeartbeats 800000 in
 theorem uniqueIntegral (p : ℕ) (a b c f g : ℤ[X])
     (ha : a.eval 0 = 1) (hb : b.eval 0 = 0) (hc : c.eval 0 = 0)
     (hf : f.eval 0 = 1) (hg : g.eval 0 = 1)
@@ -10248,7 +9313,6 @@ open scoped Topology
 
 def sParam (z : ℂ) := (theta (2*z)/theta z-1)/4
 
-set_option maxHeartbeats 1200000 in
 theorem theta_dup (z : ℂ) (hz : 0 < z.im) :
     theta z = Param.C z ^ 2 ∧ theta (2*z) = Param.BB z * Param.C z := by
   obtain ⟨_,hb,hc⟩ := Param.formulas_proved z hz
@@ -10381,7 +9445,7 @@ private theorem recurrence (p : ℕ) (F : ℤ[X])
   · exact Filter.EventuallyEq.rfl
 
 private theorem theta_first : (fun z => theta z - 1) =O[(comap Complex.im atTop)] (qParam 1) := by
-  obtain ⟨h0,h⟩ := thetaApprox 1 (by decide)
+  obtain ⟨h0,h⟩ := thetaApprox 1
   simp only [pow_one] at h
   have hh := eval_change q_limit (tendsto_const_nhds (x:=(0:ℂ)))
     (show (fun z => (qParam 1) z - 0) =O[(comap Complex.im atTop)] (qParam 1) by simp; exact isBigO_refl _ _) ((thetaU 1).map (Int.castRingHom ℂ))
@@ -10441,7 +9505,6 @@ theorem approximate_F (p : ℕ) (hp : 2 ≤ p)
       unfold u; ring
     · exact Filter.EventuallyEq.rfl
 
-
 theorem atF_eq (p : ℕ) (z : ℂ) :
     Jet.atF p z = (Series.F p).eval₂ (Int.castRingHom ℂ) (-z) := by
   unfold Jet.atF Series.F
@@ -10474,7 +9537,6 @@ def b : ℤ[X] := (4*X+32*X^2)*u^2
 def c : ℤ[X] := 256*X^4+32*X^2*u
 def J (f : ℤ[X]) := 2*a*f*θ (θ f)-a*(θ f)^2+b*f*θ f+c*f^2
 
-set_option maxHeartbeats 4000000 in
 theorem lowI (p : ℕ) (hp : 2 ≤ p) : X^p ∣ I (F p) := by
   rw [X_pow_dvd_iff]
   intro n hn
@@ -10486,15 +9548,12 @@ theorem lowI (p : ℕ) (hp : 2 ≤ p) : X^p ∣ I (F p) := by
 
 def proj (p : ℕ) := Ideal.Quotient.mk (Ideal.span ({(X:ℤ[X])^p} : Set ℤ[X]))
 variable {p : ℕ}
-set_option maxHeartbeats 4000000 in
 theorem same {P Q : ℤ[X]} : proj p P = proj p Q ↔ X^p ∣ P-Q := by
   rw [←sub_eq_zero,←map_sub,proj,Ideal.Quotient.eq_zero_iff_mem,Ideal.mem_span_singleton]
 
-set_option maxHeartbeats 4000000 in
 theorem times (A B : ℤ[X]) : θ (A*B)=θ A*B+A*θ B := by
   rw [θ,θ,θ,derivative_mul]; ring
 
-set_option maxHeartbeats 4000000 in
 theorem derivSame {P Q : ℤ[X]} (h : proj p P = proj p Q) : proj p (θ P) = proj p (θ Q) := by
   rw [same] at h ⊢
   obtain ⟨R,hr⟩ := h
@@ -10508,14 +9567,12 @@ theorem derivSame {P Q : ℤ[X]} (h : proj p P = proj p Q) : proj p (θ P) = pro
     use C ((k+1:ℕ):ℤ) * derivative X
     ring
 
-set_option maxHeartbeats 4000000 in
 theorem chain {Y r : ℤ[X]} (h : proj p (u*θ Y) = proj p (r*Y)) (G : ℤ[X]) :
     proj p (u*θ (G.comp Y)) = proj p (r*(θ G).comp Y) := by
   have e := congrArg (fun t => t * proj p ((derivative G).comp Y)) h
   simp only [θ,derivative_comp,mul_comp,X_comp,map_mul] at e ⊢
   convert e using 1 <;> ring
 
-set_option maxHeartbeats 4000000 in
 theorem chain2 {Y r : ℤ[X]} (h : proj p (u*θ Y) = proj p (r*Y)) (G : ℤ[X]) :
     proj p (u^2*θ (θ (G.comp Y))) =
       proj p ((u*θ r-θ u*r)*(θ G).comp Y + r^2*(θ (θ G)).comp Y) := by
@@ -10526,7 +9583,6 @@ theorem chain2 {Y r : ℤ[X]} (h : proj p (u*θ Y) = proj p (r*Y)) (G : ℤ[X]) 
   simp only [map_mul,map_add,map_sub,map_pow] at h1 h2 h3 ⊢
   linear_combination proj p u*h3 - proj p (θ u)*h1 + proj p r*h2
 
-set_option maxHeartbeats 4000000 in
 theorem zeroI (hp : 2 ≤ p) (Y : ℤ[X]) (hy : X ∣ Y) :
     proj p ((I (F p)).comp Y) = 0 := by
   obtain ⟨Q,hq⟩ := lowI p hp
@@ -10536,7 +9592,6 @@ theorem zeroI (hp : 2 ≤ p) (Y : ℤ[X]) (hy : X ∣ Y) :
 def K {R : Type} [CommRing R] (t f g h : R) :=
   2*(1-20*t+64*t^2)*f*h-(1-20*t+64*t^2)*g^2+(-20*t+128*t^2)*f*g+(64*t^2-8*t)*f^2
 
-set_option maxHeartbeats 4000000 in
 theorem Kzero (hp : 2 ≤ p) (Y : ℤ[X]) (hy : X ∣ Y) :
     K (proj p Y) (proj p ((F p).comp Y)) (proj p ((θ (F p)).comp Y))
       (proj p ((θ (θ (F p))).comp Y)) = 0 := by
@@ -10546,7 +9601,6 @@ theorem Kzero (hp : 2 ≤ p) (Y : ℤ[X]) (hy : X ∣ Y) :
   simpa only [A,B,add_comp,sub_comp,mul_comp,pow_comp,neg_comp,X_comp,one_comp,
     ofNat_comp,map_add,map_sub,map_mul,map_neg,map_pow,map_one,map_ofNat,map_natCast,Nat.cast_ofNat,K] using h
 
-set_option maxHeartbeats 4000000 in
 theorem leftAlg {R : Type} [CommRing R] (x f g h m n : R)
     (hi : K (-(x*(1+4*x))) f g h = 0)
     (hm : (1+4*x)*m = (1+8*x)*g)
@@ -10563,7 +9617,6 @@ theorem leftAlg {R : Type} [CommRing R] (x f g h m n : R)
   let d := 1+4*x+16*x^2
   linear_combination u^2*hi + 2*d*u^2*f*hn + 16*d*x*u^2*f*hm
 
-set_option maxHeartbeats 4000000 in
 theorem rightAlg {R : Type} [CommRing R] (x y f g h m n : R)
     (hi : K y f g h = 0) (hy : (1+4*x)*y = -x^2)
     (hm : (1+4*x)*m = (2+4*x)*g)
@@ -10583,10 +9636,8 @@ theorem rightAlg {R : Type} [CommRing R] (x y f g h m n : R)
   rw [e,show u*y = -x^2 from hy] at t
   linear_combination t + 2*d*f*hn + ((4*x+32*x^2)*u*f-d*(u*m+(2+4*x)*g))*hm
 
-set_option maxHeartbeats 4000000 in
 theorem du : θ u = 4*X := by simp [θ,u,derivative_mul]; ring
 
-set_option maxHeartbeats 4000000 in
 theorem leftJ (hp : 2 ≤ p) : proj p (J (u*(F p).comp (-(X*u)))) = 0 := by
   let Y : ℤ[X] := -(X*u)
   let r : ℤ[X] := 1+8*X
@@ -10612,7 +9663,6 @@ theorem leftJ (hp : 2 ≤ p) : proj p (J (u*(F p).comp (-(X*u)))) = 0 := by
 
 def yy (p : ℕ) := -(X^2*geo p u)
 
-set_option maxHeartbeats 4000000 in
 theorem rightJ (hp : 2 ≤ p) : proj p (J ((F p).comp (yy p))) = 0 := by
   let r : ℤ[X] := 2+4*X
   have hy : proj p (u*yy p) = proj p (-(X^2)) := by
@@ -10635,7 +9685,6 @@ theorem rightJ (hp : 2 ≤ p) : proj p (J ((F p).comp (yy p))) = 0 := by
   simp only [J,a,b,c,r,u,map_add,map_sub,map_mul,map_pow,map_ofNat,map_one,map_neg] at h1 h2 hy ⊢
   exact rightAlg _ _ _ _ _ _ _ H hy h1 h2
 
-set_option maxHeartbeats 4000000 in
 theorem duplication (p : ℕ) (hp : 2 ≤ p) : X^p ∣
     (1+4*X)*(F p).comp (-(X*(1+4*X))) - (F p).comp (-(X^2*geo p (1+4*X))) := by
   have hf : (F p).eval 0 = 1 := by
@@ -10696,7 +9745,6 @@ theorem h1_universal : OMA.R_mo_497120_R1.H1 := by
 
 end Vision
 end
-
 
 theorem OMA.solution : type_of% @OMA.S_mo_497120.main :=
   OMA.R_mo_497120_R1.main Vision.h1_universal MO497120H2.main

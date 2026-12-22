@@ -76,7 +76,7 @@ theorem s_le_sigma_one (n : ℕ) : s n ≤ σ 1 n := by
 theorem s_prime {p : ℕ} (hp : p.Prime) : s p = 1 := by
   simp [s, hp.properDivisors]
 
-theorem s_pos {n : ℕ} (hn : 1 < n) : 0 < s n := by
+theorem s_pos {n : ℕ} (hn : 1 < n := by omega) : 0 < s n := by
   have h1 : (1 : ℕ) ∈ n.properDivisors := Nat.one_mem_properDivisors_iff_one_lt.2 hn
   have : (1 : ℕ) ≤ ∑ d ∈ n.properDivisors, d :=
     Finset.single_le_sum (f := fun d : ℕ => d) (fun _ _ => Nat.zero_le _) h1
@@ -121,14 +121,6 @@ namespace PowerfreeAliquot
 
 def IsPowerFree (k n : ℕ) : Prop := ∀ p : ℕ, p.Prime → ¬ p ^ k ∣ n
 
-theorem isPowerFree_two_iff (n : ℕ) : IsPowerFree 2 n ↔ Squarefree n := by
-  rw [Nat.squarefree_iff_prime_squarefree]
-  constructor
-  · intro h p hp hd
-    exact h p hp (by rw [pow_two]; exact hd)
-  · intro h p hp hd
-    exact h p hp (by rw [← pow_two]; exact hd)
-
 def powerfulPart (n : ℕ) : ℕ :=
   ∏ p ∈ n.primeFactors.filter (fun p => 2 ≤ n.factorization p), p ^ n.factorization p
 
@@ -165,10 +157,6 @@ def MainTheorem : Prop :=
 
 def PollackSinghaRoyConjecture (k : ℕ) : Prop :=
   ∀ M : ℕ, 0 < M → ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N → M * (conjectureExceptions k N).card ≤ N
-
-def TailEstimate : Prop :=
-  ∃ C : ℕ, ∀ K : ℕ, 2 ≤ K → ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N →
-    K * (tailSet K N).card ^ 3 ≤ C * N ^ 3
 
 end PowerfreeAliquot
 end
@@ -1859,7 +1847,7 @@ theorem card_large_primes_le {N R₁ β γ : ℕ} (hR₁ : 0 < R₁) (hβ : 0 < 
       · refine Finset.mem_union_left _ (Finset.mem_union_right _ (Finset.mem_filter.2 ⟨hn, ?_⟩))
         exact ⟨r, hr, hRr, hc2, hc1, Dvd.dvd.trans (dvd_pow_self r (by norm_num)) hr2⟩
       · -- `r ≤ N`, because `r² ≤ s(n) ≤ σ(n) ≤ n² ≤ N²`
-        have hspos : 0 < s n := s_pos (by omega)
+        have hspos : 0 < s n := s_pos
         have h1 : r ^ 2 ≤ s n := Nat.le_of_dvd hspos hr2
         have h3 : s n ≤ N * N :=
           le_trans (s_le_sigma_one n) (le_trans (sigma_one_le_mul_self n) (Nat.mul_le_mul hN hN))
@@ -1949,7 +1937,7 @@ theorem card_good_large_primes_le {N Z Y₁ Y₂ Θ Ω κ β γ R₁ R₂ : ℕ}
   have hn0 : n ≠ 0 := by omega
 
   have hrR₂ : r ≤ R₂ := by
-    have h3 : r ^ 2 ≤ s n := Nat.le_of_dvd (s_pos (by omega)) hr2
+    have h3 : r ^ 2 ≤ s n := Nat.le_of_dvd (s_pos) hr2
     have h4 : s n ≤ n * Nat.log 2 n := s_le_mul_log n
     have h5 : n * Nat.log 2 n ≤ N * Nat.log 2 N :=
       Nat.mul_le_mul hnN (Nat.log_mono_right hnN)
@@ -2614,7 +2602,7 @@ theorem card_tailSet_le {N Z κ μ W Θ β γ R₁ R₂ Ω Y₁ Y₂ K C : ℕ} 
   have hc5Q : (A₅.card : ℚ) ≤ ((largePrimeBound N R₁ β γ : ℕ) : ℚ) := by exact_mod_cast hc5
   linarith
 
-theorem sum_div_sq_le (N : ℕ) {Z : ℕ} (hZ : 2 ≤ Z) :
+theorem sum_div_sq_le (N : ℕ) {Z : ℕ} (hZ : 2 ≤ Z := by omega) :
     ((∑ d ∈ Icc Z N, N / d ^ 2 : ℕ) : ℚ) ≤ 2 * (N : ℚ) / Z := by
   have hset : Icc Z N = Ioc (Z - 1) N := by
     ext d
@@ -2753,7 +2741,7 @@ open ArithmeticFunction Finset
 
 namespace PowerfreeAliquot
 
-theorem pow_le_two_pow_div (a e c : ℕ) (hc : 0 < c) (he : 0 < e) :
+theorem pow_le_two_pow_div (a e c : ℕ) (hc : 0 < c) (he : 0 < e := by norm_num) :
     ∃ ζ₀, ∀ ζ, ζ₀ ≤ ζ → (a * (ζ + 1)) ^ e ≤ 2 ^ (ζ / c) := by
   refine ⟨2 * e * c * (2 * a * e * c), fun ζ hζ => ?_⟩
   have hec : 0 < 2 * e * c := by positivity
@@ -3005,7 +2993,7 @@ theorem tail_bound_of_large {C m K N w : ℕ} (hBT : BrunTitchmarsh C) (hm : 8 �
       le_trans hmx (le_trans hx_le (le_trans (Nat.pow_le_pow_right (by norm_num) hζℓ) hNlow))
     exact_mod_cast h1
   have hT1 : ((∑ d ∈ Icc (2 ^ ζ) N, N / d ^ 2 : ℕ) : ℚ) ≤ (N : ℚ) / m := by
-    have h1 := sum_div_sq_le N (Z := 2 ^ ζ) (by omega)
+    have h1 := sum_div_sq_le N (Z := 2 ^ ζ)
     have h2 : 2 * m ≤ 2 ^ ζ := by
       have h3 : m ≤ m ^ 2 := Nat.le_self_pow (by norm_num) m
       omega
@@ -3120,16 +3108,16 @@ theorem tail_bound_of_large {C m K N w : ℕ} (hBT : BrunTitchmarsh C) (hm : 8 �
   rw [hfinal]
   linarith
 
-theorem tail_bound {C : ℕ} (hBT : BrunTitchmarsh C) (m K : ℕ) (hm : 8 ≤ m) (hK : 1 ≤ K) :
+theorem tail_bound {C : ℕ} (hBT : BrunTitchmarsh C) (m K : ℕ) (hm : 8 ≤ m) (hK : 1 ≤ K := by omega) :
     ∃ N₀, ∀ N, N₀ ≤ N →
       ((tailSet K N).card : ℚ) ≤ (80 / (m : ℚ) + 12 * C * (m : ℚ) ^ 2 / K) * N := by
-  obtain ⟨ζd, hζd⟩ := pow_le_two_pow_div (8 * m ^ 7) 16 1 (by norm_num) (by norm_num)
+  obtain ⟨ζd, hζd⟩ := pow_le_two_pow_div (8 * m ^ 7) 16 1 (by norm_num)
   obtain ⟨c₀, hc₀⟩ : ∃ c₀, c₀ = 2 * 2 ^ (2 * m ^ 2) * m := ⟨_, rfl⟩
   have hm1 : 1 ≤ m := by omega
   have hc₀pos : 0 < c₀ := by
     rw [hc₀]
     positivity
-  obtain ⟨ζe, hζe⟩ := pow_le_two_pow_div (128 * m ^ 20) 6 (2 * c₀) (by positivity) (by norm_num)
+  obtain ⟨ζe, hζe⟩ := pow_le_two_pow_div (128 * m ^ 20) 6 (2 * c₀) (by positivity)
   refine ⟨2 ^ (m ^ 2 * (ζd + ζe + 2)), fun N hN => ?_⟩
   have hm2pos : 0 < m ^ 2 := by positivity
   have hℓlow : m ^ 2 * (ζd + ζe + 2) ≤ Nat.log 2 N := Nat.le_log_of_pow_le (by norm_num) hN
@@ -3186,68 +3174,6 @@ theorem tail_bound {C : ℕ} (hBT : BrunTitchmarsh C) (m K : ℕ) (hm : 8 ≤ m)
     (by rw [← hℓdef, ← hζdef]; exact hd)
     (by rw [← hℓdef]; exact hw1)
     (by rw [← hℓdef, ← hζdef]; exact hw2)
-
-theorem tailEstimate_of_brunTitchmarsh {C : ℕ} (hBT : BrunTitchmarsh C) : TailEstimate := by
-  refine ⟨512 + 8 * (80 + 12 * C) ^ 3, fun K hK => ?_⟩
-  have hcardN : ∀ N, (tailSet K N).card ≤ N := by
-    intro N
-    have h1 : tailSet K N ⊆ Icc 1 N := fun n hn => Finset.mem_Icc.2 (mem_tailSet.1 hn).1
-    have h2 := Finset.card_le_card h1
-    rw [Nat.card_Icc, Nat.add_sub_cancel] at h2
-    exact h2
-  by_cases hK512 : K < 512
-  · refine ⟨0, fun N _ => ?_⟩
-    calc K * (tailSet K N).card ^ 3 ≤ 512 * N ^ 3 :=
-          Nat.mul_le_mul hK512.le (Nat.pow_le_pow_left (hcardN N) 3)
-      _ ≤ (512 + 8 * (80 + 12 * C) ^ 3) * N ^ 3 :=
-          Nat.mul_le_mul_right _ (Nat.le_add_right _ _)
-  · have hK512' : 512 ≤ K := not_lt.1 hK512
-
-    obtain ⟨m, hm8, hm3, hmK⟩ : ∃ m, 8 ≤ m ∧ m ^ 3 ≤ K ∧ K < (m + 1) ^ 3 := by
-      refine ⟨Nat.findGreatest (fun m => m ^ 3 ≤ K) K, ?_, ?_, ?_⟩
-      · exact Nat.le_findGreatest (P := fun m => m ^ 3 ≤ K) (by omega) (by norm_num; exact hK512')
-      · exact Nat.findGreatest_spec (P := fun m => m ^ 3 ≤ K) (Nat.zero_le K) (by simp)
-      · by_contra hnot
-        have hle : (Nat.findGreatest (fun m => m ^ 3 ≤ K) K + 1) ^ 3 ≤ K := not_lt.1 hnot
-        have hle2 : Nat.findGreatest (fun m => m ^ 3 ≤ K) K + 1 ≤ K :=
-          le_trans (Nat.le_self_pow (by norm_num) _) hle
-        exact Nat.findGreatest_is_greatest (P := fun m => m ^ 3 ≤ K) (Nat.lt_succ_self _) hle2 hle
-    obtain ⟨N₀, hN₀⟩ := tail_bound hBT m K hm8 (by omega)
-    refine ⟨N₀, fun N hN => ?_⟩
-    have h1 := hN₀ N hN
-    have hmQ : (0 : ℚ) < (m : ℚ) := by exact_mod_cast (by omega : 0 < m)
-    have hKQ : (0 : ℚ) < (K : ℚ) := by exact_mod_cast (by omega : 0 < K)
-    have h2 : (m : ℚ) * ((tailSet K N).card : ℚ) ≤ (80 + 12 * (C : ℚ)) * N := by
-      have h3 : (m : ℚ) ^ 3 ≤ (K : ℚ) := by exact_mod_cast hm3
-      have h4 : (m : ℚ) * (80 / (m : ℚ) + 12 * C * (m : ℚ) ^ 2 / K) ≤ 80 + 12 * (C : ℚ) := by
-        have h5 : (m : ℚ) * (80 / (m : ℚ) + 12 * C * (m : ℚ) ^ 2 / K) =
-            80 + 12 * C * ((m : ℚ) ^ 3 / K) := by
-          field_simp
-        rw [h5]
-        have h6 : (m : ℚ) ^ 3 / K ≤ 1 := by
-          rw [div_le_one hKQ]
-          exact h3
-        have h7 : 12 * (C : ℚ) * ((m : ℚ) ^ 3 / K) ≤ 12 * (C : ℚ) :=
-          mul_le_of_le_one_right (by positivity) h6
-        linarith
-      calc (m : ℚ) * ((tailSet K N).card : ℚ)
-          ≤ (m : ℚ) * ((80 / (m : ℚ) + 12 * C * (m : ℚ) ^ 2 / K) * N) :=
-            mul_le_mul_of_nonneg_left h1 hmQ.le
-        _ = ((m : ℚ) * (80 / (m : ℚ) + 12 * C * (m : ℚ) ^ 2 / K)) * N := by ring
-        _ ≤ (80 + 12 * (C : ℚ)) * N := mul_le_mul_of_nonneg_right h4 (Nat.cast_nonneg N)
-    have h3 : m * (tailSet K N).card ≤ (80 + 12 * C) * N := by exact_mod_cast h2
-    have h4 : (m * (tailSet K N).card) ^ 3 ≤ ((80 + 12 * C) * N) ^ 3 := Nat.pow_le_pow_left h3 3
-    have h5 : (m + 1) ^ 3 ≤ 8 * m ^ 3 := by
-      have h6 : m + 1 ≤ 2 * m := by omega
-      calc (m + 1) ^ 3 ≤ (2 * m) ^ 3 := Nat.pow_le_pow_left h6 3
-        _ = 8 * m ^ 3 := by ring
-    calc K * (tailSet K N).card ^ 3 ≤ (8 * m ^ 3) * (tailSet K N).card ^ 3 :=
-          Nat.mul_le_mul_right _ (le_trans hmK.le h5)
-      _ = 8 * (m * (tailSet K N).card) ^ 3 := by ring
-      _ ≤ 8 * ((80 + 12 * C) * N) ^ 3 := Nat.mul_le_mul_left 8 h4
-      _ = 8 * (80 + 12 * C) ^ 3 * N ^ 3 := by ring
-      _ ≤ (512 + 8 * (80 + 12 * C) ^ 3) * N ^ 3 :=
-          Nat.mul_le_mul_right _ (Nat.le_add_left _ _)
 
 end PowerfreeAliquot
 end
@@ -3552,7 +3478,7 @@ theorem conjecture_of_mainTheorem (h : MainTheorem) (k : ℕ) (hk : 2 ≤ k) :
     · apply Finset.mem_insert_of_mem
       refine mem_mainExceptions.2 ⟨hnI, fun heq => hnot ?_⟩
       have hn0 : n ≠ 0 := by omega
-      have hs0 : s n ≠ 0 := (s_pos (by omega)).ne'
+      have hs0 : s n ≠ 0 := (s_pos).ne'
       exact isPowerFree_iff_of_powerfulPart_eq hn0 hs0 hk heq
   have hcard : (conjectureExceptions k N).card ≤ (mainExceptions N).card + 1 :=
     le_trans (Finset.card_le_card hsub) (Finset.card_insert_le _ _)
@@ -3605,7 +3531,7 @@ theorem factorization_s_eq {p t ℓ n : ℕ} (hp : p.Prime) (hℓ : ℓ.Prime) (
     (h1 : ℓ ∣ n) (h2 : ¬ ℓ ^ 2 ∣ n) (hn : 2 ≤ n) (hpt : ¬ p ^ t ∣ n) :
     (s n).factorization p = n.factorization p := by
   have hn0 : n ≠ 0 := by omega
-  have hs0 : s n ≠ 0 := (s_pos (by omega)).ne'
+  have hs0 : s n ≠ 0 := (s_pos).ne'
   have hiff : ∀ j, j ≤ t → (p ^ j ∣ s n ↔ p ^ j ∣ n) :=
     fun j hj => pow_dvd_s_iff hℓ hmod h1 h2 hj
   have hlt : n.factorization p < t := by
@@ -3653,7 +3579,7 @@ theorem mainTheorem_of_hypotheses {C : ℕ} (hBT : BrunTitchmarsh C) (hD : Diric
   obtain ⟨t, htdef⟩ : ∃ t, t = 4 * M * K := ⟨_, rfl⟩
   have hm8 : 8 ≤ m := by omega
   have hK2 : 2 ≤ K := by omega
-  obtain ⟨N₁, hN₁⟩ := tail_bound hBT m K hm8 (by omega)
+  obtain ⟨N₁, hN₁⟩ := tail_bound hBT m K hm8
   have hL : ∀ p : ℕ, ∃ 𝓛 : Finset ℕ, 0 < p →
       (∀ ℓ ∈ 𝓛, ℓ.Prime ∧ p ^ t ∣ ℓ + 1 ∧ 16 * M * K + 2 ≤ ℓ) ∧
         ((16 * M * K : ℕ) : ℚ) ≤ ∑ ℓ ∈ 𝓛, (1 : ℚ) / ℓ := by
@@ -3701,7 +3627,7 @@ theorem mainTheorem_of_hypotheses {C : ℕ} (hBT : BrunTitchmarsh C) (hD : Diric
     apply powerfulPart_eq_of_factorization
     intro p hp hor
     have hn0 : n ≠ 0 := by omega
-    have hs0 : s n ≠ 0 := (s_pos (by omega)).ne'
+    have hs0 : s n ≠ 0 := (s_pos).ne'
     by_cases hpK : p ≤ K
     · have hpt : ¬ p ^ t ∣ n := by
         intro hd
@@ -3828,7 +3754,7 @@ theorem mainTheorem_of_hypotheses {C : ℕ} (hBT : BrunTitchmarsh C) (hD : Diric
       obtain ⟨hnE, h⟩ := Finset.mem_filter.1 hn
       have h2 := (hmemE n hnE).1
       exact ⟨by omega, (hmemE n hnE).2, h⟩
-    have h2 := sum_div_sq_le N (Z := K + 1) (by omega)
+    have h2 := sum_div_sq_le N (Z := K + 1)
     have h3 : (8 : ℚ) * M ≤ ((K + 1 : ℕ) : ℚ) := by
       have h4 : 8 * M ≤ K + 1 := by omega
       exact_mod_cast h4
@@ -3890,18 +3816,6 @@ noncomputable section
 open scoped BigOperators ArithmeticFunction ArithmeticFunction.Moebius ArithmeticFunction.omega
 
 open Nat ArithmeticFunction Finset
-
-namespace ArithmeticFunction.IsMultiplicative
-
-variable {R : Type*}
-
-theorem prod_factors_of_mult (f : ArithmeticFunction ℝ)
-    (h_mult : ArithmeticFunction.IsMultiplicative f) {l : ℕ} (hl : Squarefree l) :
-    ∏ a ∈ l.primeFactors, f a = f l := by
-  rw [←IsMultiplicative.map_prod_of_subset_primeFactors h_mult l _ Finset.Subset.rfl,
-    Nat.prod_primeFactors_of_squarefree hl]
-
-end ArithmeticFunction.IsMultiplicative
 
 namespace Aux
 theorem sum_over_dvd_ite {α : Type _} [Ring α] {P : ℕ} (hP : P ≠ 0) {n : ℕ} (hn : n ∣ P)
@@ -3995,10 +3909,6 @@ theorem inv_sub_antitoneOn_Icc
   by_cases hab : a ≤ b
   · exact inv_sub_antitoneOn_gt c |>.mono <| (Set.Icc_subset_Ioi_iff hab).mpr ha
   · simp [hab, Set.Subsingleton.antitoneOn]
-
-theorem inv_antitoneOn_pos {R : Type*} [Field R] [LinearOrder R] [IsStrictOrderedRing R] :
-    AntitoneOn (fun x:R ↦ x⁻¹) (Set.Ioi 0) := by
-  convert inv_sub_antitoneOn_gt (R:=R) 0; ring
 
 theorem inv_antitoneOn_Icc {R : Type*} [Field R] [LinearOrder R] [IsStrictOrderedRing R]
     (a b : R) (ha : 0 < a) :
@@ -4184,21 +4094,6 @@ end UpperBoundSieve
 
 section SieveLemmas
 
-theorem nu_ne_zero_of_mem_divisors_prodPrimes {d : ℕ} (hd : d ∈ divisors (BoundingSieve.prodPrimes (self := s))) : (BoundingSieve.nu (self := s)) d ≠ 0 := by
-  apply _root_.ne_of_gt
-  rw [mem_divisors] at hd
-  apply nu_pos_of_dvd_prodPrimes hd.left
-
-def delta (n : ℕ) : ℝ := if n=1 then 1 else 0
-
-theorem siftedSum_as_delta : siftedSum (s := s) = ∑ d ∈ s.support, (BoundingSieve.weights (self := s)) d * (delta) (Nat.gcd (BoundingSieve.prodPrimes (self := s)) d) :=
-  by
-  rw [siftedSum_eq_sum_support_mul_ite]
-  simp only [delta]
-
-theorem nu_lt_self_of_dvd_prodPrimes (d : ℕ) (hdP : d ∣ (BoundingSieve.prodPrimes (self := s))) (hd_ne_one : d ≠ 1) : (BoundingSieve.nu (self := s)) d < 1 :=
-  nu_lt_one_of_dvd_prodPrimes hdP hd_ne_one
-
 theorem selbergTerms_pos (l : ℕ) (hl : l ∣ (BoundingSieve.prodPrimes (self := s))) : 0 < (SelbergSieve.selbergTerms s) l := by
   rw [selbergTerms_apply]
   apply mul_pos
@@ -4261,10 +4156,6 @@ theorem conv_selbergTerms_eq_selbergTerms_mul_nu {d : ℕ} (hd : d ∣ (Bounding
       · apply Squarefree.squarefree_of_dvd hd s.prodPrimes_squarefree
       · apply _root_.ne_of_gt; rw [mem_divisors] at hl; apply selbergTerms_pos; exact hl.left
     _ = (SelbergSieve.selbergTerms s) d * ((BoundingSieve.nu (self := s)) d)⁻¹ := by rw [← nu_eq_conv_one_div_selbergTerms s d hd]
-
-theorem upper_bound_of_UpperBoundSieve (μPlus : UpperBoundSieve) :
-    siftedSum (s := s) ≤ ∑ d ∈ divisors (BoundingSieve.prodPrimes (self := s)), μPlus d * multSum (s := s) d :=
-  siftedSum_le_sum_of_upperMoebius _ μPlus.hμPlus
 
 theorem siftedSum_le_mainSum_errSum_of_UpperBoundSieve (μPlus : UpperBoundSieve) :
     siftedSum (s := s) ≤ (BoundingSieve.totalMass (self := s)) * mainSum (s := s) μPlus + errSum (s := s) μPlus := by
@@ -4810,91 +4701,6 @@ open BoundingSieve SelbergSieve
 
 namespace Sieve
 
-lemma prodDistinctPrimes_squarefree (s : Finset ℕ) (h : ∀ p ∈ s, p.Prime) :
-    Squarefree (∏ p ∈ s, p) := by
-  refine Iff.mpr Nat.squarefree_iff_prime_squarefree ?_
-  intro p hp; by_contra h_dvd
-  by_cases hps : p ∈ s
-  · rw [←Finset.mul_prod_erase (a:=p) (h := hps), mul_dvd_mul_iff_left (Nat.Prime.ne_zero hp)]
-      at h_dvd
-    obtain ⟨q, hq⟩ := hp.prime.exists_mem_finset_dvd h_dvd
-    rw [Finset.mem_erase] at hq
-    exact hq.1.1 <| symm <| (Nat.prime_dvd_prime_iff_eq hp (h q hq.1.2)).mp hq.2
-  · have : p ∣ ∏ p ∈ s, p := Trans.trans (dvd_mul_right p p) h_dvd
-    obtain ⟨q, hq⟩ := hp.prime.exists_mem_finset_dvd this
-    have heq : p = q := by
-      rw [←Nat.prime_dvd_prime_iff_eq hp (h q hq.1)]
-      exact hq.2
-    rw [heq] at hps; exact hps hq.1
-
-lemma primorial_squarefree (n : ℕ) : Squarefree (primorial n) := by
-  apply prodDistinctPrimes_squarefree
-  simp_rw [Finset.mem_filter];
-  exact fun _ h => h.2
-
-theorem zeta_pos_of_prime : ∀ (p : ℕ), Nat.Prime p → (0:ℝ) < (↑ζ:ArithmeticFunction ℝ) p := by
-  intro p hp
-  rw [ArithmeticFunction.natCoe_apply, ArithmeticFunction.zeta_apply, if_neg (Nat.Prime.ne_zero hp)]
-  norm_num
-
-theorem zeta_lt_self_of_prime : ∀ (p : ℕ), Nat.Prime p → (↑ζ:ArithmeticFunction ℝ) p < (p:ℝ) := by
-  intro p hp
-  rw [ArithmeticFunction.natCoe_apply, ArithmeticFunction.zeta_apply, if_neg (Nat.Prime.ne_zero hp)]
-  norm_num;
-  exact Nat.succ_le_iff.mp (Nat.Prime.two_le hp)
-
-theorem prime_dvd_primorial_iff (n p : ℕ) (hp : p.Prime) :
-    p ∣ primorial n ↔ p ≤ n := by
-  unfold primorial
-  constructor
-  · intro h
-    obtain ⟨q, hq⟩ : ∃ i, i ∈ Finset.filter Nat.Prime (Finset.range (n + 1)) ∧ p ∣ i :=
-      hp.prime.exists_mem_finset_dvd h
-    rw [Finset.mem_filter, Finset.mem_range] at hq
-    rw [prime_dvd_prime_iff_eq (Nat.Prime.prime hp) (Nat.Prime.prime hq.1.2)] at hq
-    rw [hq.2]
-    exact Nat.lt_succ_iff.mp hq.1.1
-  · intro h
-    apply Finset.dvd_prod_of_mem
-    rw [Finset.mem_filter, Finset.mem_range]
-    exact ⟨Nat.lt_succ_iff.mpr h, hp⟩
-
-theorem siftedSum_eq (s : SelbergSieve) (hw : ∀ i ∈ s.support, s.weights i = 1) (z : ℝ)
-    (hz : 1 ≤ z) (hP : s.prodPrimes = primorial (Nat.floor z)) :
-    siftedSum (s := s.toBoundingSieve) =
-    (s.support.filter (fun d => ∀ p:ℕ, p.Prime → p ≤ z → ¬p ∣ d)).card := by
-  dsimp only [siftedSum]
-  rw [Finset.card_eq_sum_ones, ←Finset.sum_filter, Nat.cast_sum]
-  apply Finset.sum_congr
-  · rw [hP]
-    ext d; constructor
-    · intro hd
-      rw [Finset.mem_filter] at *
-      constructor
-      · exact hd.1
-      · intro p hpp hpy
-        rw [←Nat.Prime.coprime_iff_not_dvd hpp]
-        apply Nat.Coprime.coprime_dvd_left _ hd.2
-        rw [prime_dvd_primorial_iff _ _ hpp]
-        apply Nat.le_floor hpy
-    · intro h
-      rw [Finset.mem_filter] at *
-      constructor
-      · exact h.1
-      refine Nat.coprime_of_dvd ?_
-      intro p hp
-      erw [prime_dvd_primorial_iff _ _ hp]
-      intro hpy
-      apply h.2 p hp
-      trans ↑(Nat.floor z)
-      · norm_cast
-      · apply Nat.floor_le
-        linarith only [hz]
-  simp_rw [Nat.cast_one]
-  intro x hx
-  simp only [Finset.mem_filter] at hx
-  apply hw x hx.1
-
 def CompletelyMultiplicative (f : ArithmeticFunction ℝ) : Prop :=
   f 1 = 1 ∧ ∀ a b, f (a*b) = f a * f b
 
@@ -5133,169 +4939,7 @@ lemma Nat.squarefree_dvd_pow (a b N : ℕ) (ha : Squarefree a) (hab : a ∣ b ^ 
   rw [Squarefree.dvd_pow_iff_dvd ha hN] at hab
   exact hab
 
-theorem selbergBoundingSum_ge_sum_div (s : SelbergSieve) (hP : ∀ p:ℕ, p.Prime → (p:ℝ) ≤ s.level → p ∣ s.prodPrimes)
-  (hnu : CompletelyMultiplicative s.nu) (hnu_nonneg : ∀ n, 0 ≤ s.nu n) (hnu_lt : ∀ p, p.Prime → p ∣ s.prodPrimes → s.nu p < 1):
-    s.selbergBoundingSum ≥ ∑ m ∈ Finset.Icc 1 (Nat.floor <| Real.sqrt s.level), s.nu m := by
-  unfold selbergBoundingSum
-  calc ∑ l ∈ s.prodPrimes.divisors, (if l ^ 2 ≤ s.level then selbergTerms _ l else 0)
-     ≥ ∑ l ∈ s.prodPrimes.divisors.filter (fun (l:ℕ) => l^2 ≤ s.level),
-        ∑ m ∈ (l^(Nat.floor s.level)).divisors.filter (l ∣ ·), s.nu m         := ?_
-   _ ≥ ∑ m ∈ Finset.Icc 1 (Nat.floor <| Real.sqrt s.level), s.nu m           := ?_
-  · rw [←Finset.sum_filter]; apply Finset.sum_le_sum; intro l hl
-    rw [Finset.mem_filter, Nat.mem_divisors] at hl
-    have hlsq : Squarefree l := Squarefree.squarefree_of_dvd hl.1.1 s.prodPrimes_squarefree
-    trans (∏ p ∈ l.primeFactors, ∑ n ∈ Finset.Icc 1 (Nat.floor s.level), s.nu (p^n))
-    · rw [prod_factors_sum_pow_compMult (Nat.floor s.level) _ s.nu]
-      · exact hnu
-      · exact hlsq
-      · rw [ne_eq, Nat.floor_eq_zero, not_lt]
-        exact s.one_le_level
-    rw [selbergTerms_apply _ l]
-    apply prod_factors_one_div_compMult_ge _ _ hnu _ _ hlsq
-    · intro p hpp hpl
-      apply hnu_lt p hpp (Trans.trans hpl hl.1.1)
-    · exact hnu_nonneg
-
-  rw [←Finset.sum_biUnion]
-  · apply Finset.sum_le_sum_of_subset_of_nonneg ?_ (fun _ _ _ => hnu_nonneg _)
-    intro m hm
-    have hprod_pos : 0 < (∏ p ∈ m.primeFactors, p) := by
-      apply Finset.prod_pos;
-      intro p hp; exact Nat.pos_of_mem_primeFactorsList <| List.mem_toFinset.mp hp
-    have hprod_ne_zero :  (∏ p ∈ m.primeFactors, p) ^ ⌊s.level⌋₊ ≠ 0 := by
-      apply pow_ne_zero; apply ne_of_gt; apply hprod_pos
-    rw [Finset.mem_biUnion]; simp_rw [Finset.mem_filter, Nat.mem_divisors]
-    rw [Finset.mem_Icc, Nat.le_floor_iff] at hm
-    · have hm_ne_zero : m ≠ 0 := by
-        exact ne_of_gt <| Nat.succ_le_iff.mp hm.1
-      use ∏ p ∈ m.primeFactors, p
-      constructor; constructor; constructor
-      · apply prod_primes_dvd_of_dvd <;> intro p hp
-        · apply hP p <| Nat.prime_of_mem_primeFactors hp
-          trans (m:ℝ)
-          · exact_mod_cast Nat.le_of_mem_primeFactors hp
-          trans (Real.sqrt s.level)
-          · exact hm.2
-          apply sqrt_le_self s.level s.one_le_level
-        exact Nat.prime_of_mem_primeFactors hp
-      · exact prodPrimes_ne_zero
-      · rw [←Real.sqrt_le_sqrt_iff (by linarith only [s.one_le_level]), Real.sqrt_sq]
-        · trans (m:ℝ)
-          · norm_cast; apply Nat.le_of_dvd (Nat.succ_le_iff.mp hm.1)
-            exact Nat.prod_primeFactors_dvd m
-          exact hm.2
-        apply le_of_lt; norm_cast
-      constructor; constructor
-      · rw [←Nat.factorization_le_iff_dvd _ hprod_ne_zero, Nat.factorization_pow]
-        · intro p
-          have hy_mul_prod_nonneg : 0 ≤ ⌊s.level⌋₊ * (Nat.factorization (∏ p ∈ m.primeFactors, p)) p := by
-            apply mul_nonneg
-            · apply Nat.le_floor; norm_cast; linarith only [s.one_le_level]
-            · norm_num
-          trans (Nat.factorization m) p * 1
-          · rw [mul_one]
-          rw [Finsupp.smul_apply, smul_eq_mul]
-          by_cases hpp : p.Prime
-          swap
-          · rw [Nat.factorization_eq_zero_of_not_prime _ hpp, zero_mul]; exact hy_mul_prod_nonneg
-          by_cases hpdvd : p ∣ m
-          swap
-          · rw [Nat.factorization_eq_zero_of_not_dvd hpdvd, zero_mul]; exact hy_mul_prod_nonneg
-          apply mul_le_mul
-          · trans m
-            · apply le_of_lt <| Nat.factorization_lt _ _
-              apply hm_ne_zero
-            apply Nat.le_floor
-            refine le_trans hm.2 ?_
-            apply sqrt_le_self _ s.one_le_level
-          · rw [←Nat.Prime.pow_dvd_iff_le_factorization hpp <| ne_of_gt hprod_pos, pow_one]
-            apply Finset.dvd_prod_of_mem
-            rw [Nat.mem_primeFactors]
-            exact ⟨hpp, hpdvd, hm_ne_zero⟩
-          · norm_num
-          · norm_num
-        exact hm_ne_zero
-      · exact hprod_ne_zero
-      · exact Nat.prod_primeFactors_dvd m
-    · apply Real.sqrt_nonneg
-  · intro i hi j hj hij t hti htj x hx
-    simp only [Finset.bot_eq_empty, Finset.notMem_empty]
-    specialize hti hx
-    specialize htj hx
-    simp_rw [Finset.mem_coe, Finset.mem_filter, Nat.mem_divisors] at *
-    have h : ∀ i j {n}, i ∣ s.prodPrimes → i ∣ x → x ∣ j ^ n → i ∣ j := by
-      intro i j n hiP hix hij
-      apply Nat.squarefree_dvd_pow i j n (squarefree_of_dvd_prodPrimes hiP)
-      exact Trans.trans hix hij
-    have hidvdj : i ∣ j := by
-      apply h i j hi.1.1 hti.2 htj.1.1
-    have hjdvdi : j ∣ i := by
-      apply h j i hj.1.1 htj.2 hti.1.1
-    exact hij <| Nat.dvd_antisymm hidvdj hjdvdi
-
-theorem boundingSum_ge_sum (s : SelbergSieve) (hnu : s.nu = (ζ : ArithmeticFunction ℝ).pdiv .id)
-  (hP : ∀ p:ℕ, p.Prime → (p:ℝ) ≤ s.level → p ∣ s.prodPrimes) :
-    s.selbergBoundingSum ≥ ∑ m ∈ Finset.Icc 1 (Nat.floor <| Real.sqrt s.level), 1 / (m:ℝ) := by
-  trans ∑ m ∈ Finset.Icc 1 (Nat.floor <| Real.sqrt s.level), (ζ : ArithmeticFunction ℝ).pdiv .id m
-  · rw[←hnu]
-    apply selbergBoundingSum_ge_sum_div
-    · intro p hpp hple
-      apply hP p hpp hple
-    · rw[hnu]
-      exact CompletelyMultiplicative.zeta.pdiv CompletelyMultiplicative.id
-    · intro n
-      rw[hnu]
-      apply div_nonneg
-      · by_cases h : n = 0 <;> simp[h]
-      simp
-    · intro p hpp _
-      rw[hnu]
-      simp only [ArithmeticFunction.pdiv_apply, ArithmeticFunction.natCoe_apply,
-        ArithmeticFunction.zeta_apply, Nat.cast_ite, CharP.cast_eq_zero, Nat.cast_one,
-        ArithmeticFunction.id_apply]
-      rw [if_neg, one_div]
-      · apply inv_lt_one_of_one_lt₀; norm_cast
-        exact hpp.one_lt
-      exact hpp.ne_zero
-  apply le_of_eq
-  apply Finset.sum_congr rfl
-  intro m hm
-  rw [Finset.mem_Icc] at hm
-  simp only [one_div, ArithmeticFunction.pdiv_apply, ArithmeticFunction.natCoe_apply,
-    ArithmeticFunction.zeta_apply_ne (show m ≠ 0 by omega), Nat.cast_one,
-    ArithmeticFunction.id_apply];
-
-theorem boundingSum_ge_log (s : SelbergSieve) (hnu : s.nu = (ζ : ArithmeticFunction ℝ).pdiv .id)
-  (hP : ∀ p:ℕ, p.Prime → (p:ℝ) ≤ s.level → p ∣ s.prodPrimes)  :
-    s.selbergBoundingSum ≥ Real.log (s.level) / 2 := by
-  trans (∑ m ∈ Finset.Icc 1 (Nat.floor <| Real.sqrt s.level), 1 / (m:ℝ))
-  · exact boundingSum_ge_sum s hnu hP
-  trans (Real.log <| Real.sqrt s.level)
-  · rw [ge_iff_le]; simp_rw[one_div]
-    apply Aux.log_le_sum_inv (Real.sqrt s.level)
-    rw [Real.le_sqrt] <;> linarith[s.one_le_level]
-  · apply ge_of_eq
-    refine Real.log_sqrt ?h.hx
-    linarith[s.one_le_level]
-
 open ArithmeticFunction
-
-theorem rem_sum_le_of_const (s : SelbergSieve) (C : ℝ) (hrem : ∀ d > 0, |rem (s := s.toBoundingSieve) d| ≤ C) :
-    ∑ d ∈ s.prodPrimes.divisors, (if (d : ℝ) ≤ s.level then (3:ℝ) ^ ω d * |rem (s := s.toBoundingSieve) d| else 0)
-      ≤ C * s.level * (1+Real.log s.level)^3 := by
-  rw [←Finset.sum_filter]
-  trans (∑ d ∈  Finset.filter (fun d:ℕ => ↑d ≤ s.level) (s.prodPrimes.divisors),  3 ^ ω d * C )
-  · gcongr with d hd
-    rw [Finset.mem_filter, Nat.mem_divisors] at hd
-    apply hrem d
-    apply Nat.pos_of_ne_zero
-    apply ne_zero_of_dvd_ne_zero hd.1.2 hd.1.1
-  rw [←Finset.sum_mul, mul_comm, mul_assoc]
-  gcongr
-  · linarith [abs_nonneg <| rem (s := s.toBoundingSieve) 1, hrem 1 (by norm_num)]
-  rw [Finset.sum_filter]
-  apply Aux.sum_pow_cardDistinctFactors_le_self_mul_log_pow (hx := s.one_le_level)
-  apply prodPrimes_squarefree
 
 end Sieve
 end
@@ -5784,17 +5428,6 @@ theorem oneResidueRealBound (B : Finset ℕ) {T : ℝ} {d a : ℕ}
     exact (by exact_mod_cast hh : (⌊T⌋₊ / d : ℕ) * (d : ℝ) ≤ ⌊T⌋₊).trans (Nat.floor_le hT)
   have hcast : (B.card : ℝ) ≤ (⌊T⌋₊ / d : ℕ) + 1 := by exact_mod_cast hh
   linarith
-
-theorem oneResidueBelowModulus (B : Finset ℕ) {d a : ℕ}
-    (hB : ∀ n ∈ B, n < d ∧ n % d = a) : B.card ≤ 1 := by
-  classical
-  apply Finset.card_le_one.mpr
-  intro n hn m hm
-  have hn' := (hB n hn).2
-  have hm' := (hB m hm).2
-  rw [Nat.mod_eq_of_lt (hB n hn).1] at hn'
-  rw [Nat.mod_eq_of_lt (hB m hm).1] at hm'
-  exact hn'.trans hm'.symm
 
 end AmicableResidues
 end
