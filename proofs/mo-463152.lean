@@ -2,10 +2,15 @@ import OMAStatements.S_mo_463152
 
 open OMA.S_mo_463152
 
-namespace OMA.P_mo_463152
+/-!
+Shortening of @bigdegenenergy's great-circle construction.
+Only the first coordinate contributes to the energy or the Laplacian.
+-/
 
-lemma pd1 (h : ℝ → ℝ) (i : Fin 3) (x : E) :
-    partialD (fun y => h (y 0)) i x = if i = 0 then deriv h (x 0) else 0 := by
+private lemma partial_coord (h : ℝ → ℝ) (i : Fin 3) :
+    partialD (fun y => h (y 0)) i =
+      fun y => (if i = 0 then deriv h else fun _ => 0) (y 0) := by
+  funext x
   unfold partialD
   split_ifs with hi
   · subst hi
@@ -14,21 +19,6 @@ lemma pd1 (h : ℝ → ℝ) (i : Fin 3) (x : E) :
       Function.update_of_ne (Ne.symm hi) t x
     simp only [e, deriv_const]
 
-lemma pd2 (h : ℝ → ℝ) (x : E) :
-    ∑ i, partialD (partialD (fun y => h (y 0)) i) i x = deriv (deriv h) (x 0) := by
-  have e : ∀ i, partialD (fun y => h (y 0)) i =
-      fun y => (if i = 0 then deriv h else fun _ => 0) (y 0) := by
-    intro i; funext y; rw [pd1]; split_ifs <;> rfl
-  simp only [e, pd1]
-  simp [Fin.sum_univ_three]
-
-lemma pd3 (h : ℝ → ℝ) (x : E) :
-    ∑ i, (partialD (fun y => h (y 0)) i x)^2 = (deriv h (x 0))^2 := by
-  simp [pd1, Fin.sum_univ_three]
-
-end OMA.P_mo_463152
-
-open OMA.P_mo_463152 in
 theorem OMA.solution : type_of% @OMA.S_mo_463152.main := by
   let g : Fin 3 → ℝ → ℝ := ![Real.cos, Real.sin, fun _ => 0]
   refine ⟨fun y a => g a (y 0), ?_, ?_, ?_, ?_⟩
@@ -42,10 +32,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_463152.main := by
   · intro x _
     simp [g, Fin.sum_univ_three, Real.cos_sq_add_sin_sq]
   · intro x _ a
-    rw [pd2, Finset.sum_comm]
-    have hb : ∀ b, (∑ i, (partialD (fun y => g b (y 0)) i x)^2) = (deriv (g b) (x 0))^2 :=
-      fun b => pd3 (g b) x
-    simp only [hb]
+    simp only [partial_coord]
     have dc : deriv Real.cos = fun t => - Real.sin t := by
       funext t; exact Real.deriv_cos
     have ds : deriv Real.sin = Real.cos := Real.deriv_sin
