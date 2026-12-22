@@ -17,14 +17,10 @@ lemma sign_phi (n k : ℕ) (σ : Perm (Fin (n ^ k))) :
     ext p <;> simp
   rw [h, Perm.sign_prodCongrRight, Finset.prod_const, Finset.card_univ, Fintype.card_fin]
 
-theorem main_proof :
-    (∀ (n k : ℕ) (σ : Perm (Fin (n ^ k))), Perm.sign (phi n k σ) = Perm.sign σ ^ n) ∧
-    ∀ (k : ℕ) (σ : Perm (Fin (2 ^ k))), Perm.sign (phi 2 k σ) = 1 := by
-  refine ⟨sign_phi, fun k σ => ?_⟩
-  rw [sign_phi]
-  exact Int.units_sq _
-
 end OMA.Proof_mo_434874
 
 open OMA.Proof_mo_434874 in
-theorem OMA.solution : type_of% @OMA.S_mo_434874.main := main_proof
+theorem OMA.solution : type_of% @OMA.S_mo_434874.main := by
+  refine ⟨sign_phi, fun k σ => ?_⟩
+  rw [sign_phi]
+  exact Int.units_sq _

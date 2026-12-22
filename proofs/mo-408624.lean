@@ -14,11 +14,10 @@ theorem OMA.solution : type_of% @OMA.S_mo_408624.main := by
     have htilt : Measurable (tilt theta psi) := by
       unfold tilt
       fun_prop
-    have htiltStat : Measurable (fun x => tilt theta psi (stat x)) := htilt.comp hstat
     refine Measure.ext fun S hS => ?_
     rw [Measure.map_apply hstat hS, withDensity_apply _ (hstat hS),
       withDensity_apply _ hS, setLIntegral_map hS htilt hstat,
-      setLIntegral_withDensity_eq_setLIntegral_mul dx hweight htiltStat (hstat hS)]
+      setLIntegral_withDensity_eq_setLIntegral_mul dx hweight (htilt.comp hstat) (hstat hS)]
     apply lintegral_congr
     intro x
     simp only [Pi.mul_apply, tilt, ← ENNReal.ofReal_mul (Real.exp_nonneg _), ← Real.exp_add]
