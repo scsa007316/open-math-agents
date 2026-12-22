@@ -1,5 +1,6 @@
 import OMAReductions.R_oeis_a347928_R1_H4_R1_H2_R1_H2_R1
 import Mathlib
+open OMA.R_oeis_a347928_R1 (P_rec P_rec)
 
 -- Agent: codex
 -- Model: gpt-6.2-astra
@@ -7,7 +8,6 @@ import Mathlib
 -- Adapted from merged reduction oeis-a347928.R1.H4.R1.H2.R1.H2.R1.H3.R1.
 
 -- Reduction oeis-a347928.R1.H4.R1.H2.R1.H2.R1.H3.R1 of step oeis-a347928.R1.H4.R1.H2.R1.H2.R1.H3
--- Credit: @MBimrose (statement of the step: @MK-Henry)
 --
 -- The step is the "degenerate p-adic residual" case of the A347928 content conjecture for index 2 * m + 1:
 -- with K = v2(m) + 1 and n = 2 * m + 1, either q = 5 with 5 ∤ K and n ≢ 2, 4 (mod 5), or q = 3 with
@@ -76,20 +76,6 @@ def H2 : Prop :=
   ∀ m : ℕ, 1 ≤ m → 3 ∣ padicValNat 2 m + 1 → ¬ 18 ∣ padicValNat 2 m + 1 →
     (2 * m + 1) % 3 = 2 → ¬ (3 : ℤ) ∣ (P (2 * m + 1)).content
 
-/-- `5` divides the content of `P n` iff `P n` vanishes identically modulo `5`. -/
-lemma five_dvd_content_iff_map_zero (n : ℕ) :
-    (5 : ℤ) ∣ (P n).content ↔ (P n).map (Int.castRingHom (ZMod 5)) = 0 := by
-  rw [dvd_content_iff_C_dvd, C_dvd_iff_dvd_coeff]
-  constructor
-  · intro h
-    ext k
-    rw [coeff_map, coeff_zero]
-    exact (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mpr (h k)
-  · intro h k
-    have hc := congrArg (fun s : (ZMod 5)[X] => s.coeff k) h
-    rw [coeff_map, coeff_zero] at hc
-    exact (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp hc
-
 /-- The content divides the leading coefficient `[X^n] P n = catalan (n - 1)`, so a `5` in the content
 puts a `5` in that Catalan number. -/
 lemma five_dvd_content_imp_catalan (n : ℕ) (hn : 1 ≤ n) (h : (5 : ℤ) ∣ (P n).content) :
@@ -119,7 +105,6 @@ end OMA.R_oeis_a347928_R1_H4_R1_H2_R1_H2_R1_H3_R1
 namespace Child0
 
 -- Step H1 of reduction oeis-a347928.R1.H4.R1.H2.R1.H2.R1.H3.R1 (MBimrose version), odd index, derived from our verified 2-automaton theorems D and E.
--- Credit: @MK-Henry
 -- For q = 3 (H2) the divisibility 3 | 2^K - 1 is first recovered from the content (R1: odd_case / even_case), then the
 -- Theorem E certificate (fourth Taylor coefficient is K' times a unit mod 3) applies. For q = 5 (H1) the extra hypothesis
 -- on the Catalan number is not needed; 4 | K gives 5 | 2^K - 1 and Theorems D (a_4 for n = 3, a_5 for n = 0, 1 mod 5) apply.
@@ -135,13 +120,6 @@ open Polynomial OMA.S_oeis_a347928
 lemma P_zero : P 0 = 0 := by rw [P.eq_1]
 
 lemma P_one : P 1 = X := by rw [P.eq_2]
-
-lemma P_rec (n : ℕ) : P (n + 2) =
-    (if Even (n + 2) then (2 : ℤ[X]) ^ (n + 1) * P ((n + 2) / 2) else 0)
-      + ∑ k ∈ Finset.range (n + 1), P (k + 1) * P (n + 1 - k) := by
-  rw [P.eq_3]
-  congr 1
-  exact Fin.sum_univ_eq_sum_range (fun k => P (k + 1) * P (n + 1 - k)) (n + 1)
 
 /-- The full refinement (one variable `a j` for the symmetry cycles of length `2^j`), normalised
 like `N_n`, with `h` playing the role of `1/2`. -/
@@ -270,8 +248,6 @@ open PowerSeries
 section Sections
 
 variable {R : Type*} [CommRing R]
-
-
 
 noncomputable def sectionAt (b : ℕ) (f : PowerSeries R) : PowerSeries R :=
   PowerSeries.mk (fun n => PowerSeries.coeff (2 * n + b) f)
@@ -426,8 +402,6 @@ open PowerSeries
 section Engine
 
 variable (q : ℕ)
-
-
 
 abbrev PS := PowerSeries (ZMod q)
 
@@ -681,8 +655,6 @@ open PowerSeries
 section Engine2
 
 variable (q : ℕ)
-
-
 
 variable (U : ℕ → PS q)
 
@@ -996,8 +968,6 @@ section Cert
 
 variable (q : ℕ)
 
-
-
 variable (U : ℕ → PS q)
 
 abbrev Vec := Elt × List ℕ
@@ -1178,8 +1148,6 @@ open PowerSeries
 section Full
 
 variable (q : ℕ)
-
-
 
 variable (U : ℕ → PS q)
 
@@ -1396,8 +1364,6 @@ open PowerSeries OMA.S_oeis_a347928 OMA.ZC
 section Link
 
 variable (q : ℕ)
-
-
 
 /-- the polynomial `V` in the lambda variable at `t = -1 + lambda`, i.e. `N_n(-1 + lambda)` -/
 noncomputable def aV (n : ℕ) : Polynomial (ZMod q) :=
@@ -1682,11 +1648,9 @@ theorem finalD5 (eps : ℕ) (Gam5 : List ℕ) (cases5 : List Case) (i5 : ℕ)
   have h1 : (K' : ZMod 5) ≠ 0 := cast_ne_zero_of_not_dvd 5 K' (by omega)
   have hb := bridge 5 (by norm_num) (by norm_num) 5 4 eps Gam5 cases5 i5 sts5 h5 (by norm_num) m K' hm
     hK' hK1 hc
-  rcases hn with hr | hr
-  · rw [hr] at hb
-    exact mul_ne_zero h1 (cast_ne_zero_of_not_dvd 5 _ (by omega)) hb
-  · rw [hr] at hb
-    exact mul_ne_zero h1 (cast_ne_zero_of_not_dvd 5 _ (by omega)) hb
+  rcases hn with hr | hr <;> (
+    rw [hr] at hb
+    exact mul_ne_zero h1 (cast_ne_zero_of_not_dvd 5 _ (by omega)) hb)
 
 end Final
 
@@ -1826,7 +1790,6 @@ end Child0
 namespace Child1
 
 -- Step H2 of reduction oeis-a347928.R1.H4.R1.H2.R1.H2.R1.H3.R1 (MBimrose version), odd index, derived from our verified 2-automaton theorems D and E.
--- Credit: @MK-Henry
 -- For q = 3 (H2) the divisibility 3 | 2^K - 1 is first recovered from the content (R1: odd_case / even_case), then the
 -- Theorem E certificate (fourth Taylor coefficient is K' times a unit mod 3) applies. For q = 5 (H1) the extra hypothesis
 -- on the Catalan number is not needed; 4 | K gives 5 | 2^K - 1 and Theorems D (a_4 for n = 3, a_5 for n = 0, 1 mod 5) apply.
@@ -1839,16 +1802,9 @@ open OMA.S_oeis_a347928
 
 open Polynomial OMA.S_oeis_a347928
 
-lemma P_zero : P 0 = 0 := by rw [P.eq_1]
+alias P_zero := Child0.OMA.ZC.P_zero
 
-lemma P_one : P 1 = X := by rw [P.eq_2]
-
-lemma P_rec (n : ℕ) : P (n + 2) =
-    (if Even (n + 2) then (2 : ℤ[X]) ^ (n + 1) * P ((n + 2) / 2) else 0)
-      + ∑ k ∈ Finset.range (n + 1), P (k + 1) * P (n + 1 - k) := by
-  rw [P.eq_3]
-  congr 1
-  exact Fin.sum_univ_eq_sum_range (fun k => P (k + 1) * P (n + 1 - k)) (n + 1)
+alias P_one := Child0.OMA.ZC.P_one
 
 /-- The full refinement (one variable `a j` for the symmetry cycles of length `2^j`), normalised
 like `N_n`, with `h` playing the role of `1/2`. -/
@@ -1971,17 +1927,13 @@ end OMA.ZC
 
 -- Part DE1
 namespace OMA.DE
+export Child0.OMA.DE (sectionAt coefficient_after_block coefficient_after_blocks orbit_repeat orbit_reduce orbit_forall)
 
 open PowerSeries
 
 section Sections
 
 variable {R : Type*} [CommRing R]
-
-
-
-noncomputable def sectionAt (b : ℕ) (f : PowerSeries R) : PowerSeries R :=
-  PowerSeries.mk (fun n => PowerSeries.coeff (2 * n + b) f)
 
 @[simp] lemma coeff_sectionAt (b n : ℕ) (f : PowerSeries R) :
     PowerSeries.coeff n (sectionAt b f) = PowerSeries.coeff (2 * n + b) f :=
@@ -2059,74 +2011,13 @@ lemma sectionAt_mul_one (f g : PowerSeries R) :
   simpa only [sectionAt_add, sectionAt_expand_one, sectionAt_X_expand_one, zero_add]
     using congrArg (sectionAt 1) (mul_sections f g)
 
-lemma coefficient_after_block (n : ℕ) (f : PowerSeries R) :
-    PowerSeries.coeff n (sectionAt 0 (sectionAt 0 (sectionAt 0 f))) =
-      PowerSeries.coeff (8*n) f := by
-  simp only [coeff_sectionAt, add_zero]
-  rw [show 2*(2*(2*n)) = 8*n by omega]
-
-lemma coefficient_after_blocks (r n e : ℕ) (f : PowerSeries R) :
-    PowerSeries.coeff n
-        (((fun g => sectionAt 0 (sectionAt 0 (sectionAt 0 g)))^[r])
-          (sectionAt 0 (sectionAt 0 (sectionAt e f)))) =
-      PowerSeries.coeff (8^(r+1)*n+e) f := by
-  induction r generalizing n with
-  | zero =>
-    simp only [Function.iterate_zero, id_eq, coeff_sectionAt, add_zero, zero_add, pow_one]
-    rw [show 2*(2*(2*n))+e = 8*n+e by omega]
-  | succ r ih =>
-    rw [Function.iterate_succ_apply', coefficient_after_block, ih,
-      show 8^(r+1)*(8*n) = 8^(r+1+1)*n by rw [pow_succ (8 : ℕ) (r+1), Nat.mul_assoc]]
-
 end Sections
-
-section Orbit
-
-variable {S : Type*} (step : S → S) (start : S)
-
-/-- A deterministic orbit repeats at every offset once its initial repeated
-state has been identified. -/
-lemma orbit_repeat (i p : ℕ)
-    (h : step^[i + p] start = step^[i] start) (j : ℕ) :
-    step^[i + j + p] start = step^[i + j] start := by
-  calc
-    step^[i+j+p] start = step^[j] (step^[i+p] start) := by
-      rw [← Function.iterate_add_apply, show j+(i+p)=i+j+p by omega]
-    _ = step^[j] (step^[i] start) := congrArg _ h
-    _ = step^[i+j] start := by rw [← Function.iterate_add_apply, Nat.add_comm j i]
-
-lemma orbit_reduce (i p : ℕ) (hp : 0 < p)
-    (h : step^[i+p] start = step^[i] start) (j : ℕ) :
-    step^[i+j] start = step^[i+j%p] start := by
-  induction j using Nat.strong_induction_on with
-  | h j ih =>
-    by_cases hj : j < p
-    · rw [Nat.mod_eq_of_lt hj]
-    · have hle : p ≤ j := by omega
-      calc
-        step^[i+j] start = step^[i+(j-p)+p] start := by
-          rw [show i+j = i+(j-p)+p by omega]
-        _ = step^[i+(j-p)] start := orbit_repeat step start i p h (j-p)
-        _ = step^[i+(j-p)%p] start := ih (j-p) (by omega)
-        _ = step^[i+j%p] start := by rw [← Nat.mod_eq_sub_mod hle]
-
-/-- A bounded check covers the whole orbit, including its initial segment. -/
-lemma orbit_forall (good : S → Prop) (i p : ℕ) (hp : 0 < p)
-    (h : step^[i+p] start = step^[i] start)
-    (checked : ∀ j < i+p, good (step^[j] start)) (n : ℕ) :
-    good (step^[n] start) := by
-  by_cases hn : n < i
-  · exact checked n (by omega)
-  · have hk : n = i+(n-i) := by omega
-    rw [hk, orbit_reduce step start i p hp h]
-    exact checked _ (by have := Nat.mod_lt (n-i) hp; omega)
-
-end Orbit
 
 end OMA.DE
 
 -- Part DE2
 namespace OMA.DE
+export Child0.OMA.DE (sectionAt coefficient_after_block coefficient_after_blocks orbit_repeat orbit_reduce orbit_forall PS padd pscale pmul pev isZeroP cast_mod pev_padd pev_pscale pev_pmul pev_isZeroP Tm Elt Cs Es Cs_mul Es_mul Cs_eq Es_pow_D tev ev ev_nil ev_cons ev_append escale ev_escale emul ev_map_mul ev_emul D2 ppowD pev_D2 pev_ppowD canon prod_canon ins ev_ins divGo divQ divD divD_sound red red_sound normStep ev_filterMap)
 
 open PowerSeries
 
@@ -2134,247 +2025,16 @@ section Engine
 
 variable (q : ℕ)
 
-
-
-abbrev PS := PowerSeries (ZMod q)
-
 /-- The inverse of 2 as a natural number (q odd). -/
 def hh : ℕ := (q + 1) / 2
 
 /-! ### Polynomial lists (low degree first, coefficients are naturals taken mod q) -/
 
-def padd : List ℕ → List ℕ → List ℕ
-  | [], b => b
-  | x :: a, [] => x :: a
-  | x :: a, y :: b => ((x + y) % q) :: padd a b
-
-def pscale (c : ℕ) : List ℕ → List ℕ
-  | [] => []
-  | x :: a => ((c * x) % q) :: pscale c a
-
-def pmul : List ℕ → List ℕ → List ℕ
-  | [], _ => []
-  | c :: a, b => padd q (pscale q c b) (0 :: pmul a b)
-
-noncomputable def pev : List ℕ → PS q
-  | [] => 0
-  | c :: a => PowerSeries.C ((c : ℕ) : ZMod q) + PowerSeries.X * pev a
-
-def isZeroP (a : List ℕ) : Bool := a.all (fun x => x % q == 0)
-
-lemma cast_mod (x : ℕ) : (((x % q : ℕ)) : ZMod q) = (x : ZMod q) := ZMod.natCast_mod x q
-
-lemma pev_padd : ∀ a b : List ℕ, pev q (padd q a b) = pev q a + pev q b
-  | [], b => by simp [padd, pev]
-  | x :: a, [] => by simp [padd, pev]
-  | x :: a, y :: b => by
-      simp only [padd, pev, pev_padd a b, cast_mod, Nat.cast_add, map_add]
-      ring
-
-lemma pev_pscale (c : ℕ) : ∀ a : List ℕ, pev q (pscale q c a) = PowerSeries.C (c : ZMod q) * pev q a
-  | [] => by simp [pscale, pev]
-  | x :: a => by
-      simp only [pscale, pev, pev_pscale c a, cast_mod, Nat.cast_mul, map_mul]
-      ring
-
-lemma pev_pmul : ∀ a b : List ℕ, pev q (pmul q a b) = pev q a * pev q b
-  | [], b => by simp [pmul, pev]
-  | c :: a, b => by
-      simp only [pmul, pev_padd, pev_pscale, pev, pev_pmul a b, Nat.cast_zero, map_zero, zero_add]
-      ring
-
-lemma pev_isZeroP : ∀ a : List ℕ, isZeroP q a = true → pev q a = 0
-  | [], _ => by simp [pev]
-  | x :: a, h => by
-      simp only [isZeroP, List.all_cons, Bool.and_eq_true, beq_iff_eq] at h
-      have h1 : ((x : ℕ) : ZMod q) = 0 := by rw [← cast_mod, h.1]; simp
-      have h2 := pev_isZeroP a (by simpa [isZeroP] using h.2)
-      simp [pev, h1, h2]
-
 /-! ### Elements: sums of terms `E^m * p((PowerSeries.X : PowerSeries (ZMod q))) * prod U_i` with `E = 1/(1-(PowerSeries.X : PowerSeries (ZMod q))^2)` -/
-
-abbrev Tm := List ℕ × ℕ × List ℕ
-abbrev Elt := List Tm
-
-noncomputable def Cs : PS q := PowerSeries.mk (fun _ => (1 : ZMod q))
-
-noncomputable def Es : PS q := (PowerSeries.expand 2 two_ne_zero) (Cs q)
-
-lemma Cs_mul : Cs q * (1 - (PowerSeries.X : PowerSeries (ZMod q))) = 1 := PowerSeries.mk_one_mul_one_sub_eq_one _
-
-lemma Es_mul : Es q * (1 - (PowerSeries.X : PowerSeries (ZMod q)) ^ 2) = 1 := by
-  have h := congrArg (fun f => (PowerSeries.expand 2 two_ne_zero) f) (Cs_mul q)
-  simpa [Es, PowerSeries.expand_X] using h
-
-lemma Cs_eq : Cs q = (1 + (PowerSeries.X : PowerSeries (ZMod q))) * Es q := by
-  have h1 := Cs_mul q
-  have h2 := Es_mul q
-  linear_combination ((1 + (PowerSeries.X : PowerSeries (ZMod q))) * Es q) * h1 - Cs q * h2
-
-lemma Es_pow_D (a : ℕ) : Es q ^ a * (1 - (PowerSeries.X : PowerSeries (ZMod q)) ^ 2) ^ a = 1 := by
-  rw [← mul_pow, Es_mul, one_pow]
 
 variable (U : ℕ → PS q)
 
-noncomputable def tev (t : Tm) : PS q := Es q ^ t.2.1 * pev q t.2.2 * (t.1.map U).prod
-
-noncomputable def ev (a : Elt) : PS q := (a.map (tev q U)).sum
-
-lemma ev_nil : ev q U [] = 0 := by simp [ev]
-lemma ev_cons (t : Tm) (a : Elt) : ev q U (t :: a) = tev q U t + ev q U a := by simp [ev]
-lemma ev_append (a b : Elt) : ev q U (a ++ b) = ev q U a + ev q U b := by simp [ev]
-
-def escale (c : ℕ) (a : Elt) : Elt := a.map (fun t => (t.1, t.2.1, pscale q c t.2.2))
-
-lemma ev_escale (c : ℕ) : ∀ a : Elt, ev q U (escale q c a) = PowerSeries.C (c : ZMod q) * ev q U a
-  | [] => by simp [escale, ev]
-  | t :: a => by
-      have := ev_escale c a
-      simp only [escale, List.map_cons] at this ⊢
-      rw [ev_cons, ev_cons, this]
-      simp only [tev, pev_pscale]
-      ring
-
-def emul (a b : Elt) : Elt :=
-  a.flatMap (fun s => b.map (fun t => (s.1 ++ t.1, s.2.1 + t.2.1, pmul q s.2.2 t.2.2)))
-
-lemma ev_map_mul (s : Tm) : ∀ b : Elt,
-    ev q U (b.map (fun t => (s.1 ++ t.1, s.2.1 + t.2.1, pmul q s.2.2 t.2.2))) = tev q U s * ev q U b
-  | [] => by simp [ev]
-  | t :: b => by
-      have := ev_map_mul s b
-      simp only [List.map_cons] at this ⊢
-      rw [ev_cons, ev_cons, this]
-      simp only [tev, pev_pmul, List.map_append, List.prod_append, pow_add]
-      ring
-
-lemma ev_emul : ∀ a b : Elt, ev q U (emul q a b) = ev q U a * ev q U b
-  | [], b => by simp [emul, ev]
-  | s :: a, b => by
-      have := ev_emul a b
-      simp only [emul, List.flatMap_cons] at this ⊢
-      rw [ev_append, ev_map_mul, this, ev_cons]
-      ring
-
 /-! ### Normalisation -/
-
-def D2 : List ℕ := [1, 0, q - 1]
-
-def ppowD : ℕ → List ℕ
-  | 0 => [1]
-  | k + 1 => pmul q (D2 q) (ppowD k)
-
-lemma pev_D2 (hq : 1 ≤ q) : pev q (D2 q) = 1 - (PowerSeries.X : PowerSeries (ZMod q)) ^ 2 := by
-  have h : (((q - 1 : ℕ)) : ZMod q) = -1 := by
-    rw [Nat.cast_sub hq]; simp
-  simp [D2, pev, h]
-  ring
-
-lemma pev_ppowD (hq : 1 ≤ q) : ∀ k, pev q (ppowD q k) = (1 - (PowerSeries.X : PowerSeries (ZMod q)) ^ 2) ^ k
-  | 0 => by simp [ppowD, pev]
-  | k + 1 => by
-      simp only [ppowD, pev_pmul, pev_D2 q hq, pev_ppowD hq k, pow_succ]
-      ring
-
-def canon (u : List ℕ) : List ℕ := u.insertionSort (· ≤ ·)
-
-lemma prod_canon (u : List ℕ) : ((canon u).map U).prod = (u.map U).prod := by
-  have h : (canon u).Perm u := List.perm_insertionSort _ _
-  exact (h.map U).prod_eq
-
-def ins : Elt → List ℕ → ℕ → List ℕ → Elt
-  | [], u, m, p => [(u, m, p)]
-  | (u', m', p') :: r, u, m, p =>
-      if u' = u then
-        (u, max m m', padd q (pmul q (ppowD q (max m m' - m')) p') (pmul q (ppowD q (max m m' - m)) p)) :: r
-      else (u', m', p') :: ins r u m p
-
-lemma ev_ins (hq : 1 ≤ q) : ∀ (a : Elt) (u : List ℕ) (m : ℕ) (p : List ℕ),
-    ev q U (ins q a u m p) = ev q U a + tev q U (u, m, p)
-  | [], u, m, p => by simp [ins, ev_cons, ev_nil]
-  | (u', m', p') :: r, u, m, p => by
-      by_cases h : u' = u
-      · subst h
-        simp only [ins, if_true, ev_cons]
-        simp only [tev, pev_padd, pev_pmul, pev_ppowD q hq]
-        have e1 : Es q ^ max m m' = Es q ^ m' * Es q ^ (max m m' - m') := by
-          rw [← pow_add]; congr 1; omega
-        have e2 : Es q ^ max m m' = Es q ^ m * Es q ^ (max m m' - m) := by
-          rw [← pow_add]; congr 1; omega
-        have d1 := Es_pow_D q (max m m' - m')
-        have d2 := Es_pow_D q (max m m' - m)
-        linear_combination ((u'.map U).prod * (1 - (PowerSeries.X : PowerSeries (ZMod q)) ^ 2) ^ (max m m' - m') * pev q p') * e1
-          + ((u'.map U).prod * (1 - (PowerSeries.X : PowerSeries (ZMod q)) ^ 2) ^ (max m m' - m) * pev q p) * e2
-          + ((u'.map U).prod * Es q ^ m' * pev q p') * d1
-          + ((u'.map U).prod * Es q ^ m * pev q p) * d2
-      · simp only [ins, if_neg h, ev_cons]
-        rw [ev_ins hq r u m p]
-        ring
-
-def divGo : List ℕ → ℕ → ℕ → List ℕ
-  | [], _, _ => []
-  | x :: r, a, b => ((x + a) % q) :: divGo r b ((x + a) % q)
-
-def divQ (p : List ℕ) : List ℕ := divGo q (p.take (p.length - 2)) 0 0
-
-def divD (p : List ℕ) : Option (List ℕ) :=
-  if isZeroP q (padd q (pscale q (q - 1) p) (pmul q (D2 q) (divQ q p))) = true then some (divQ q p) else none
-
-lemma divD_sound (hq : 1 ≤ q) (p qq : List ℕ) (h : divD q p = some qq) :
-    pev q p = (1 - (PowerSeries.X : PowerSeries (ZMod q)) ^ 2) * pev q qq := by
-  unfold divD at h
-  split_ifs at h with hz
-  · injection h with h
-    subst h
-    have := pev_isZeroP q _ hz
-    rw [pev_padd, pev_pscale, pev_pmul, pev_D2 q hq] at this
-    have hc : (((q - 1 : ℕ)) : ZMod q) = -1 := by rw [Nat.cast_sub hq]; simp
-    rw [hc] at this
-    simp only [map_neg, map_one] at this
-    linear_combination -this
-
-def red : ℕ → List ℕ → ℕ × List ℕ
-  | 0, p => (0, p)
-  | m + 1, p =>
-      match divD q p with
-      | some p' => red m p'
-      | none => (m + 1, p)
-
-lemma red_sound (hq : 1 ≤ q) : ∀ (m : ℕ) (p : List ℕ),
-    Es q ^ (red q m p).1 * pev q (red q m p).2 = Es q ^ m * pev q p
-  | 0, p => by simp [red]
-  | m + 1, p => by
-      unfold red
-      cases hd : divD q p with
-      | none => simp
-      | some p' =>
-          simp only
-          rw [red_sound hq m p', divD_sound q hq p p' hd, pow_succ]
-          have := Es_mul q
-          linear_combination (-(Es q ^ m * pev q p')) * this
-
-def normStep (t : Tm) : Option Tm :=
-  let r := red q t.2.1 t.2.2
-  if isZeroP q r.2 = true then none else some (t.1, r.1, r.2)
-
-lemma ev_filterMap (hq : 1 ≤ q) : ∀ a : Elt,
-    ev q U (a.filterMap (normStep q)) = ev q U a
-  | [] => by simp [ev]
-  | t :: a => by
-      have ih := ev_filterMap hq a
-      have hr := red_sound q hq t.2.1 t.2.2
-      by_cases hz : isZeroP q (red q t.2.1 t.2.2).2 = true
-      · have hns : normStep q t = none := by simp [normStep, hz]
-        rw [List.filterMap_cons_none hns, ih, ev_cons]
-        have h0 := pev_isZeroP q _ hz
-        have hr0 : Es q ^ t.2.1 * pev q t.2.2 = 0 := by rw [← hr, h0, mul_zero]
-        have : tev q U t = 0 := by simp only [tev]; rw [hr0, zero_mul]
-        rw [this, zero_add]
-      · have hns : normStep q t = some (t.1, (red q t.2.1 t.2.2).1, (red q t.2.1 t.2.2).2) := by
-          simp [normStep, hz]
-        rw [List.filterMap_cons_some hns, ev_cons, ev_cons, ih]
-        simp only [tev]
-        rw [hr]
 
 end Engine
 
@@ -2382,6 +2042,7 @@ end OMA.DE
 
 -- Part DE3
 namespace OMA.DE
+export Child0.OMA.DE (sectionAt coefficient_after_block coefficient_after_blocks orbit_repeat orbit_reduce orbit_forall PS padd pscale pmul pev isZeroP cast_mod pev_padd pev_pscale pev_pmul pev_isZeroP Tm Elt Cs Es Cs_mul Es_mul Cs_eq Es_pow_D tev ev ev_nil ev_cons ev_append escale ev_escale emul ev_map_mul ev_emul D2 ppowD pev_D2 pev_ppowD canon prod_canon ins ev_ins divGo divQ divD divD_sound red red_sound normStep ev_filterMap ev_foldl Pr IsSec wE ev_wE split pev_split ppow1 pev_ppow1 rpair ev_single rpair_sound Ps fk LSound sec_one cst cc_pev cc_Es cst_sound)
 
 open PowerSeries
 
@@ -2389,37 +2050,16 @@ section Engine2
 
 variable (q : ℕ)
 
-
-
 variable (U : ℕ → PS q)
 
 def norm (a : Elt) : Elt :=
   (a.foldl (fun acc t => ins q acc (canon t.1) t.2.1 t.2.2) []).filterMap (normStep q)
 
-lemma ev_foldl (hq : 1 ≤ q) : ∀ (a : Elt) (init : Elt),
-    ev q U (a.foldl (fun acc t => ins q acc (canon t.1) t.2.1 t.2.2) init) = ev q U init + ev q U a
-  | [], init => by simp [ev_nil]
-  | t :: a, init => by
-      simp only [List.foldl_cons]
-      rw [ev_foldl hq a, ev_ins q U hq, ev_cons]
-      simp only [tev, prod_canon]
-      ring
-
 lemma ev_norm (hq : 1 ≤ q) (a : Elt) : ev q U (norm q a) = ev q U a := by
   unfold norm
   rw [ev_filterMap q U hq, ev_foldl q U hq, ev_nil, zero_add]
 
-abbrev Pr := Elt × Elt
-
-def IsSec (f : PS q) (p : Pr) : Prop :=
-  sectionAt 0 f = ev q U p.1 ∧ sectionAt 1 f = ev q U p.2
-
 def pairadd (A B : Pr) : Pr := (norm q (A.1 ++ B.1), norm q (A.2 ++ B.2))
-
-def wE : Elt := [([], 0, [0, 1])]
-
-lemma ev_wE : ev q U (wE) = (PowerSeries.X : PowerSeries (ZMod q)) := by
-  simp [wE, ev, tev, pev]
 
 def pairmul (A B : Pr) : Pr :=
   (norm q (emul q A.1 B.1 ++ emul q wE (emul q A.2 B.2)),
@@ -2449,63 +2089,9 @@ variable (q U)
 
 /-! ### rational atoms -/
 
-def split : List ℕ → List ℕ × List ℕ
-  | [] => ([], [])
-  | c :: r => (c :: (split r).2, (split r).1)
-
-lemma pev_split : ∀ p : List ℕ, pev q p = (PowerSeries.expand 2 two_ne_zero) (pev q (split p).1) + (PowerSeries.X : PowerSeries (ZMod q)) * (PowerSeries.expand 2 two_ne_zero) (pev q (split p).2)
-  | [] => by simp [split, pev]
-  | c :: r => by
-      have ih := pev_split r
-      simp only [split, pev, map_add, map_mul, PowerSeries.expand_C, PowerSeries.expand_X]
-      conv_lhs => rw [ih]
-      ring
-
-def ppow1 : ℕ → List ℕ
-  | 0 => [1]
-  | k + 1 => pmul q [1, 1] (ppow1 k)
-
-lemma pev_ppow1 : ∀ k, pev q (ppow1 q k) = (1 + (PowerSeries.X : PowerSeries (ZMod q))) ^ k
-  | 0 => by simp [ppow1, pev]
-  | k + 1 => by
-      simp only [ppow1, pev_pmul, pev_ppow1 k, pow_succ]
-      simp [pev]
-      ring
-
-def rpair (p : List ℕ) (m : ℕ) : Pr :=
-  ([([], m, pmul q (split p).1 (ppow1 q m))], [([], m, pmul q (split p).2 (ppow1 q m))])
-
-lemma ev_single (t : Tm) : ev q U [t] = tev q U t := by simp [ev]
-
-lemma rpair_sound (p : List ℕ) (m : ℕ) : IsSec q U (Es q ^ m * pev q p) (rpair q p m) := by
-  have hf : Es q ^ m * pev q p =
-      (PowerSeries.expand 2 two_ne_zero) (Cs q ^ m * pev q (split p).1) + (PowerSeries.X : PowerSeries (ZMod q)) * (PowerSeries.expand 2 two_ne_zero) (Cs q ^ m * pev q (split p).2) := by
-    rw [pev_split q p]
-    simp only [Es, map_add, map_mul, map_pow]
-    ring
-  have hC : ∀ x : PS q, Es q ^ m * (x * (1 + (PowerSeries.X : PowerSeries (ZMod q))) ^ m) = Cs q ^ m * x := by
-    intro x
-    rw [Cs_eq, mul_pow]
-    ring
-  refine ⟨?_, ?_⟩
-  · rw [hf]
-    simp only [sectionAt_add, sectionAt_expand_zero, sectionAt_X_expand_zero, add_zero]
-    simp only [rpair, ev_single, tev, pev_pmul, pev_ppow1, List.map_nil, List.prod_nil, mul_one]
-    rw [hC]
-  · rw [hf]
-    simp only [sectionAt_add, sectionAt_expand_one, sectionAt_X_expand_one, zero_add]
-    simp only [rpair, ev_single, tev, pev_pmul, pev_ppow1, List.map_nil, List.prod_nil, mul_one]
-    rw [hC]
-
 /-! ### the section table of the `U_k` -/
 
 noncomputable def hs : PS q := PowerSeries.C ((hh q : ℕ) : ZMod q)
-
-noncomputable def Ps : PS q := (1 - (PowerSeries.X : PowerSeries (ZMod q))) ^ 2 * Es q
-
-noncomputable def fk (k : ℕ) : PS q :=
-  if k = 1 then 2 * (PowerSeries.X : PowerSeries (ZMod q)) * Es q
-  else Ps q * ∑ i ∈ Finset.range (k - 1), U (i + 1) * U (k - 1 - i)
 
 def sumPairs (L : List Pr) (k : ℕ) : ℕ → Pr
   | 0 => ([], [])
@@ -2520,8 +2106,6 @@ def newU (L : List Pr) (k : ℕ) : Pr :=
 def secUs : ℕ → List Pr
   | 0 => []
   | k + 1 => secUs k ++ [newU q (secUs k) (k + 1)]
-
-def LSound (L : List Pr) : Prop := ∀ i < L.length, IsSec q U (U (i + 1)) (L.getD i ([], []))
 
 variable {q U}
 
@@ -2629,17 +2213,6 @@ def secMono (q : ℕ) (L : List Pr) : List ℕ → Pr
   | [] => ([([], 0, [1])], [])
   | i :: r => pairmul q (Lget q L i) (secMono q L r)
 
-lemma sec_one : IsSec q U (1 : PS q) (([([], 0, [1])], []) : Pr) := by
-  refine ⟨?_, ?_⟩
-  · have := sectionAt_expand_zero (1 : PS q)
-    simp only [map_one] at this
-    rw [this]
-    simp [ev, tev, pev]
-  · have := sectionAt_expand_one (1 : PS q)
-    simp only [map_one] at this
-    rw [this]
-    simp [ev]
-
 lemma secMono_sound (hq : 1 ≤ q) (hq2 : 2 ≤ q)
     (hU : ∀ k, 1 ≤ k → U k = hs q * (PowerSeries.expand 2 two_ne_zero) (U k) + hs q * fk q U k) (hU0 : U 0 = 0)
     (L : List Pr) (hL : LSound q U L) : ∀ u : List ℕ,
@@ -2667,35 +2240,13 @@ lemma secElt_sound (hq : 1 ≤ q) (hq2 : 2 ≤ q)
         IsSec.mul hq (rpair_sound q U t.2.2 t.2.1) (secMono_sound hq hq2 hU hU0 L hL t.1)
       exact IsSec.add hq h1 (secElt_sound hq hq2 hU hU0 L hL r)
 
-def cst : Elt → ℕ
-  | [] => 0
-  | (u, _, p) :: r => (if u = [] then p.headD 0 else 0) + cst r
-
-lemma cc_pev : ∀ p : List ℕ, PowerSeries.constantCoeff (pev q p) = ((p.headD 0 : ℕ) : ZMod q)
-  | [] => by simp [pev]
-  | c :: a => by simp [pev]
-
-lemma cc_Es : PowerSeries.constantCoeff (Es q) = 1 := by
-  simp [Es, Cs, PowerSeries.constantCoeff_expand]
-
-lemma cst_sound (hUc : ∀ k, PowerSeries.constantCoeff (U k) = 0) :
-    ∀ a : Elt, PowerSeries.constantCoeff (ev q U a) = ((cst a : ℕ) : ZMod q)
-  | [] => by simp [ev_nil, cst]
-  | (u, m, p) :: r => by
-      rw [ev_cons, map_add, cst_sound hUc r]
-      simp only [cst, Nat.cast_add]
-      congr 1
-      simp only [tev, map_mul, map_pow, cc_Es, cc_pev, one_pow, one_mul]
-      cases u with
-      | nil => simp
-      | cons i r' => simp [hUc]
-
 end Engine2
 
 end OMA.DE
 
 -- Part DE4
 namespace OMA.DE
+export Child0.OMA.DE (sectionAt coefficient_after_block coefficient_after_blocks orbit_repeat orbit_reduce orbit_forall PS padd pscale pmul pev isZeroP cast_mod pev_padd pev_pscale pev_pmul pev_isZeroP Tm Elt Cs Es Cs_mul Es_mul Cs_eq Es_pow_D tev ev ev_nil ev_cons ev_append escale ev_escale emul ev_map_mul ev_emul D2 ppowD pev_D2 pev_ppowD canon prod_canon ins ev_ins divGo divQ divD divD_sound red red_sound normStep ev_filterMap ev_foldl Pr IsSec wE ev_wE split pev_split ppow1 pev_ppow1 rpair ev_single rpair_sound Ps fk LSound sec_one cst cc_pev cc_Es cst_sound gamB pget gEq cast_getD_padd cast_getD_pscale gEq_sound getD_gamB pget_sound)
 
 open PowerSeries
 
@@ -2703,15 +2254,9 @@ section Cert
 
 variable (q : ℕ)
 
-
-
 variable (U : ℕ → PS q)
 
 abbrev Vec := Elt × List ℕ
-
-def gamB (g : List ℕ) (b : ℕ) : List ℕ := (List.range q).map (fun r => g.getD ((2 * r + b) % q) 0)
-
-def pget (p : Pr) (b : ℕ) : Elt := if b = 0 then p.1 else p.2
 
 def vstep (L : List Pr) (b : ℕ) (v : Vec) : Vec := (pget (secElt q L v.1) b, gamB q v.2 b)
 
@@ -2720,8 +2265,6 @@ def linV : List ℕ → List Vec → Vec
   | _, _ => ([], [])
 
 def eltEq (a b : Elt) : Bool := norm q (a ++ escale q (q - 1) b) == []
-
-def gEq (g h : List ℕ) : Bool := (List.range q).all (fun i => g.getD i 0 % q == h.getD i 0 % q)
 
 def eqV (a b : Vec) : Bool := eltEq q a.1 b.1 && gEq q a.2 b.2
 
@@ -2735,19 +2278,6 @@ def basisOK (L : List Pr) (B : List Vec) (M0 M1 : List (List ℕ)) : Bool :=
 
 noncomputable def GoodAt (v : Vec) (n : ℕ) : Prop :=
   PowerSeries.coeff n (ev q U v.1) = ((v.2.getD (n % q) 0 : ℕ) : ZMod q)
-
-lemma cast_getD_padd : ∀ (a b : List ℕ) (i : ℕ),
-    (((padd q a b).getD i 0 : ℕ) : ZMod q) = ((a.getD i 0 : ℕ) : ZMod q) + ((b.getD i 0 : ℕ) : ZMod q)
-  | [], b, i => by simp [padd]
-  | x :: a, [], i => by simp [padd]
-  | x :: a, y :: b, 0 => by simp [padd, cast_mod]
-  | x :: a, y :: b, i + 1 => by simpa [padd] using cast_getD_padd a b i
-
-lemma cast_getD_pscale (c : ℕ) : ∀ (a : List ℕ) (i : ℕ),
-    (((pscale q c a).getD i 0 : ℕ) : ZMod q) = (c : ZMod q) * ((a.getD i 0 : ℕ) : ZMod q)
-  | [], i => by simp [pscale]
-  | x :: a, 0 => by simp [pscale, cast_mod]
-  | x :: a, i + 1 => by simpa [pscale] using cast_getD_pscale c a i
 
 variable {q U}
 
@@ -2771,29 +2301,6 @@ lemma eltEq_sound (hq : 1 ≤ q) (a b : Elt) (h : eltEq q a b = true) : ev q U a
   rw [hc] at this
   simp only [map_neg, map_one] at this
   linear_combination -this
-
-lemma gEq_sound (hq : 1 ≤ q) (g h : List ℕ) (hg : gEq q g h = true) (i : ℕ) :
-    ((g.getD (i % q) 0 : ℕ) : ZMod q) = ((h.getD (i % q) 0 : ℕ) : ZMod q) := by
-  unfold gEq at hg
-  rw [List.all_eq_true] at hg
-  have := hg (i % q) (List.mem_range.mpr (Nat.mod_lt _ hq))
-  simp only [beq_iff_eq] at this
-  rw [← cast_mod q (g.getD (i % q) 0), ← cast_mod q (h.getD (i % q) 0), this]
-
-lemma getD_gamB (hq : 1 ≤ q) (g : List ℕ) (b m : ℕ) :
-    (gamB q g b).getD (m % q) 0 = g.getD ((2 * m + b) % q) 0 := by
-  unfold gamB
-  have hm : m % q < q := Nat.mod_lt _ hq
-  have e : (2 * (m % q) + b) % q = (2 * m + b) % q :=
-    (((Nat.mod_modEq m q).mul_left 2).add_right b)
-  rw [List.getD_eq_getElem _ _ (by simpa using hm)]
-  simp [e]
-
-lemma pget_sound (hq : 1 ≤ q) (f : PS q) (p : Pr) (h : IsSec q U f p) (b : ℕ) (hb : b < 2) :
-    sectionAt b f = ev q U (pget p b) := by
-  interval_cases b
-  · simp [pget, h.1]
-  · simp [pget, h.2]
 
 lemma step_good (hq : 1 ≤ q) (hq2 : 2 ≤ q)
     (hU : ∀ k, 1 ≤ k → U k = hs q * (PowerSeries.expand 2 two_ne_zero) (U k) + hs q * fk q U k) (hU0 : U 0 = 0)
@@ -2879,14 +2386,13 @@ end OMA.DE
 
 -- Part DE5
 namespace OMA.DE
+export Child0.OMA.DE (sectionAt coefficient_after_block coefficient_after_blocks orbit_repeat orbit_reduce orbit_forall PS padd pscale pmul pev isZeroP cast_mod pev_padd pev_pscale pev_pmul pev_isZeroP Tm Elt Cs Es Cs_mul Es_mul Cs_eq Es_pow_D tev ev ev_nil ev_cons ev_append escale ev_escale emul ev_map_mul ev_emul D2 ppowD pev_D2 pev_ppowD canon prod_canon ins ev_ins divGo divQ divD divD_sound red red_sound normStep ev_filterMap ev_foldl Pr IsSec wE ev_wE split pev_split ppow1 pev_ppow1 rpair ev_single rpair_sound Ps fk LSound sec_one cst cc_pev cc_Es cst_sound gamB pget gEq cast_getD_padd cast_getD_pscale gEq_sound getD_gamB pget_sound F0 coeff_iter0 coeff_pref getD_startVec)
 
 open PowerSeries
 
 section Full
 
 variable (q : ℕ)
-
-
 
 variable (U : ℕ → PS q)
 
@@ -2902,8 +2408,6 @@ def startVec (L : List Pr) (s : Elt) (fac eps : ℕ) (Gam : List ℕ) : Vec :=
 
 def caseOK (L : List Pr) (s : Elt) (fac eps : ℕ) (Gam : List ℕ) (c : Case) : Bool :=
   basisOK q L c.1 c.2.1 c.2.2.1 && eqV q (startVec q L s fac eps Gam) (linV q c.2.2.2 c.1)
-
-def F0 (k : ℕ) : Elt := [([k], 0, [1, q - 1])]
 
 def t0Of (k d eps : ℕ) : Elt :=
   iterE q (secUs q k) (if eps = 1 then (secElt q (secUs q k) (F0 q k)).2 else F0 q k) (d - eps)
@@ -2926,36 +2430,6 @@ lemma iterE_sound (hq : 1 ≤ q) (hq2 : 2 ≤ q)
   | n + 1, a => by
       simp only [iterE, Function.iterate_succ_apply]
       rw [iterE_sound hq hq2 hU hU0 L hL n, (secElt_sound hq hq2 hU hU0 L hL a).1]
-
-lemma coeff_iter0 (n K : ℕ) (f : PS q) :
-    PowerSeries.coeff n ((sectionAt (R := ZMod q) 0)^[K] f) = PowerSeries.coeff (2 ^ K * n) f := by
-  induction K generalizing f with
-  | zero => simp
-  | succ K ih =>
-      rw [Function.iterate_succ_apply, ih, coeff_sectionAt]
-      congr 1
-      ring
-
-lemma coeff_pref (f : PS q) (K x eps : ℕ) (he : eps ≤ 1) (hK : eps ≤ K) :
-    PowerSeries.coeff (2 ^ K * (2 * x + 1) + eps) f =
-      PowerSeries.coeff x (sectionAt 1 ((sectionAt (R := ZMod q) 0)^[K - eps]
-        (if eps = 1 then sectionAt 1 f else f))) := by
-  interval_cases eps
-  · rw [if_neg (by norm_num : ¬ ((0 : ℕ) = 1))]
-    simp only [Nat.sub_zero, add_zero]
-    rw [coeff_sectionAt, coeff_iter0]
-  · simp only [↓reduceIte]
-    obtain ⟨K', rfl⟩ : ∃ K', K = K' + 1 := ⟨K - 1, by omega⟩
-    rw [coeff_sectionAt, coeff_iter0, Nat.add_sub_cancel, coeff_sectionAt]
-    congr 1
-    ring
-
-lemma getD_startVec (hq : 1 ≤ q) (fac eps x : ℕ) (Gam : List ℕ) :
-    ((List.range q).map (fun r => (fac * Gam.getD ((1 + 2 * r + eps) % q) 0) % q)).getD (x % q) 0 =
-      (fac * Gam.getD ((1 + 2 * (x % q) + eps) % q) 0) % q := by
-  have hm : x % q < q := Nat.mod_lt _ hq
-  rw [List.getD_eq_getElem _ _ (by simpa using hm)]
-  simp
 
 lemma case_val (hq : 1 ≤ q) (hq2 : 2 ≤ q)
     (hU : ∀ k, 1 ≤ k → U k = hs q * (PowerSeries.expand 2 two_ne_zero) (U k) + hs q * fk q U k) (hU0 : U 0 = 0)
@@ -3097,14 +2571,13 @@ end OMA.DE
 
 -- Part DE6
 namespace OMA.DE
+export Child0.OMA.DE (sectionAt coefficient_after_block coefficient_after_blocks orbit_repeat orbit_reduce orbit_forall PS padd pscale pmul pev isZeroP cast_mod pev_padd pev_pscale pev_pmul pev_isZeroP Tm Elt Cs Es Cs_mul Es_mul Cs_eq Es_pow_D tev ev ev_nil ev_cons ev_append escale ev_escale emul ev_map_mul ev_emul D2 ppowD pev_D2 pev_ppowD canon prod_canon ins ev_ins divGo divQ divD divD_sound red red_sound normStep ev_filterMap ev_foldl Pr IsSec wE ev_wE split pev_split ppow1 pev_ppow1 rpair ev_single rpair_sound Ps fk LSound sec_one cst cc_pev cc_Es cst_sound gamB pget gEq cast_getD_padd cast_getD_pscale gEq_sound getD_gamB pget_sound F0 coeff_iter0 coeff_pref getD_startVec conv_range)
 
 open PowerSeries OMA.S_oeis_a347928 OMA.ZC
 
 section Link
 
 variable (q : ℕ)
-
-
 
 /-- the polynomial `V` in the lambda variable at `t = -1 + lambda`, i.e. `N_n(-1 + lambda)` -/
 noncomputable def aV (n : ℕ) : Polynomial (ZMod q) :=
@@ -3128,18 +2601,6 @@ lemma aV_rec (n : ℕ) : aV q (n + 2) = Polynomial.C ((hh q : ℕ) : ZMod q) *
       ∑ k ∈ Finset.range (n + 1), aV q (k + 1) * aV q (n + 1 - k)) := by
   unfold aV
   rw [V_rec]
-
-lemma conv_range {R : Type*} [AddCommMonoid R] (F : ℕ → ℕ → R) (n : ℕ)
-    (h0 : ∀ b, F 0 b = 0) (h1 : ∀ a, F a 0 = 0) :
-    ∑ p ∈ Finset.HasAntidiagonal.antidiagonal (n + 2), F p.1 p.2 = ∑ k ∈ Finset.range (n + 1), F (k + 1) (n + 1 - k) := by
-  rw [Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-  rw [Finset.sum_range_succ, Finset.sum_range_succ']
-  simp only [h0, h1, add_zero, Nat.sub_self]
-  apply Finset.sum_congr rfl
-  intro k hk
-  have := Finset.mem_range.mp hk
-  congr 1
-  omega
 
 lemma aV_eq (n : ℕ) : aV q n = (if n = 1 then Polynomial.X - 1 else 0) +
     Polynomial.C ((hh q : ℕ) : ZMod q) *
@@ -3313,20 +2774,11 @@ end OMA.DE
 
 -- Part DE7
 namespace OMA.DE
+export Child0.OMA.DE (sectionAt coefficient_after_block coefficient_after_blocks orbit_repeat orbit_reduce orbit_forall PS padd pscale pmul pev isZeroP cast_mod pev_padd pev_pscale pev_pmul pev_isZeroP Tm Elt Cs Es Cs_mul Es_mul Cs_eq Es_pow_D tev ev ev_nil ev_cons ev_append escale ev_escale emul ev_map_mul ev_emul D2 ppowD pev_D2 pev_ppowD canon prod_canon ins ev_ins divGo divQ divD divD_sound red red_sound normStep ev_filterMap ev_foldl Pr IsSec wE ev_wE split pev_split ppow1 pev_ppow1 rpair ev_single rpair_sound Ps fk LSound sec_one cst cc_pev cc_Es cst_sound gamB pget gEq cast_getD_padd cast_getD_pscale gEq_sound getD_gamB pget_sound F0 coeff_iter0 coeff_pref getD_startVec conv_range pv_decomp pow2_mod5 four_of_dvd5 cast_ne_zero_of_not_dvd)
 
 open PowerSeries OMA.S_oeis_a347928 OMA.ZC
 
 section Final
-
-lemma pv_decomp (m : ℕ) (hm : 1 ≤ m) : ∃ x, m = 2 ^ padicValNat 2 m * (2 * x + 1) := by
-  obtain ⟨k, r, hr, hmr⟩ := Nat.exists_eq_two_pow_mul_odd (n := m) (by omega)
-  obtain ⟨x, hx⟩ := hr
-  have hr0 : r ≠ 0 := by omega
-  have hv : padicValNat 2 m = k := by
-    rw [hmr, padicValNat.mul (by positivity) hr0, padicValNat.prime_pow,
-      padicValNat.eq_zero_of_not_dvd (by omega)]
-    simp
-  exact ⟨x, by rw [hv, hmr, hx]⟩
 
 lemma bridge (q : ℕ) (hodd : q % 2 = 1) (hq2 : 2 ≤ q) (k d eps : ℕ) (Gam : List ℕ) (cases : List Case)
     (i : ℕ) (sts : List Elt) (h : fullHyp q k d eps Gam cases i sts) (hk : 1 ≤ k) (m K' : ℕ) (hm : 1 ≤ m)
@@ -3348,24 +2800,11 @@ lemma pow2_mod3 (K : ℕ) : 2 ^ K % 3 = 2 ^ (K % 2) % 3 := by
   conv_lhs => rw [← Nat.div_add_mod K 2, pow_add, pow_mul, Nat.mul_mod, Nat.pow_mod]
   norm_num
 
-lemma pow2_mod5 (K : ℕ) : 2 ^ K % 5 = 2 ^ (K % 4) % 5 := by
-  conv_lhs => rw [← Nat.div_add_mod K 4, pow_add, pow_mul, Nat.mul_mod, Nat.pow_mod]
-  norm_num
-
 lemma even_of_dvd3 (K : ℕ) (h : 3 ∣ 2 ^ K - 1) : K % 2 = 0 := by
   have h1 := Nat.one_le_two_pow (n := K)
   have h2 := pow2_mod3 K
   have h3 : K % 2 < 2 := Nat.mod_lt _ (by norm_num)
   interval_cases hr : K % 2 <;> omega
-
-lemma four_of_dvd5 (K : ℕ) (h : 5 ∣ 2 ^ K - 1) : K % 4 = 0 := by
-  have h1 := Nat.one_le_two_pow (n := K)
-  have h2 := pow2_mod5 K
-  have h3 : K % 4 < 4 := Nat.mod_lt _ (by norm_num)
-  interval_cases hr : K % 4 <;> omega
-
-lemma cast_ne_zero_of_not_dvd (q : ℕ) [Fact q.Prime] (a : ℕ) (h : ¬ q ∣ a) : (a : ZMod q) ≠ 0 := by
-  rwa [Ne, ZMod.natCast_eq_zero_iff]
 
 /-- The common shape of the final steps for `q = 3` (`k = 4`, `d = 6`). -/
 theorem finalE (eps : ℕ) (Gam : List ℕ) (cases : List Case) (i : ℕ)
@@ -3399,17 +2838,16 @@ theorem finalD5 (eps : ℕ) (Gam5 : List ℕ) (cases5 : List Case) (i5 : ℕ)
   have h1 : (K' : ZMod 5) ≠ 0 := cast_ne_zero_of_not_dvd 5 K' (by omega)
   have hb := bridge 5 (by norm_num) (by norm_num) 5 4 eps Gam5 cases5 i5 sts5 h5 (by norm_num) m K' hm
     hK' hK1 hc
-  rcases hn with hr | hr
-  · rw [hr] at hb
-    exact mul_ne_zero h1 (cast_ne_zero_of_not_dvd 5 _ (by omega)) hb
-  · rw [hr] at hb
-    exact mul_ne_zero h1 (cast_ne_zero_of_not_dvd 5 _ (by omega)) hb
+  rcases hn with hr | hr <;> (
+    rw [hr] at hb
+    exact mul_ne_zero h1 (cast_ne_zero_of_not_dvd 5 _ (by omega)) hb)
 
 end Final
 
 end OMA.DE
 
 namespace OMA.DE
+export Child0.OMA.DE (sectionAt coefficient_after_block coefficient_after_blocks orbit_repeat orbit_reduce orbit_forall PS padd pscale pmul pev isZeroP cast_mod pev_padd pev_pscale pev_pmul pev_isZeroP Tm Elt Cs Es Cs_mul Es_mul Cs_eq Es_pow_D tev ev ev_nil ev_cons ev_append escale ev_escale emul ev_map_mul ev_emul D2 ppowD pev_D2 pev_ppowD canon prod_canon ins ev_ins divGo divQ divD divD_sound red red_sound normStep ev_filterMap ev_foldl Pr IsSec wE ev_wE split pev_split ppow1 pev_ppow1 rpair ev_single rpair_sound Ps fk LSound sec_one cst cc_pev cc_Es cst_sound gamB pget gEq cast_getD_padd cast_getD_pscale gEq_sound getD_gamB pget_sound F0 coeff_iter0 coeff_pref getD_startVec conv_range pv_decomp pow2_mod5 four_of_dvd5 cast_ne_zero_of_not_dvd)
 
 def dataE : List Case := [([([([],3,[2,0,0,2])],[2,0,0]),([([],3,[0,2,0,0,2])],[0,2,0]),([([],3,[0,0,2,0,0,2])],[0,0,2])],[[1,0,0],[0,0,1],[0,1,0]],[[0,1,0],[1,0,0],[0,0,1]],[1,0,0]),
   ([([([],3,[1,0,0,1])],[1,0,0]),([([],3,[0,1,0,0,1])],[0,1,0]),([([],3,[0,0,1,0,0,1])],[0,0,1])],[[1,0,0],[0,0,1],[0,1,0]],[[0,1,0],[1,0,0],[0,0,1]],[1,0,0]),
