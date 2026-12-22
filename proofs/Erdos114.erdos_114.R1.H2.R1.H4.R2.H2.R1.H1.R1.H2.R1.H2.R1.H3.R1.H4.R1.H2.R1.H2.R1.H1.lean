@@ -1,5 +1,13 @@
 import OMAReductions.R_Erdos114_erdos_114_R1_H2_R1_H4_R2_H2_R1_H1_R1_H2_R1_H2_R1_H3_R1_H4_R1_H2_R1_H2_R1
 import Mathlib
+open Rat (cast_natCast)
+open Bool (and_eq_true)
+open Function (comp_apply comp_def)
+open Complex (I_im I_re add_im add_re conj_im conj_re exp_ofReal_mul_I_im exp_ofReal_mul_I_re mul_conj' mul_im mul_re ofReal_im ofReal_neg ofReal_re star_def)
+open List (mem_toFinset)
+open Real (abs_cos_le_one abs_sin_le_one cos cos_add hasDerivAt_sin sin sin_add)
+open Nat (cast_ofNat cast_sub factorial)
+open Finset (range sum_congr)
 
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/3a2fa1ceb04884600ef7048eb69a9703c663a784/proofs/Erdos114.erdos_114.R1.H2.R1.H4.R2.H2.R1.H1.R1.H2.R1.H2.R1.H1.R1.H4.R1.H3.R1.H1.lean (via LTS Wiki)
 -- This reuses the merged dyadic verifier for Teng Zhang’s quartic chart estimates.
@@ -41,7 +49,7 @@ lemma toReal_natCast (n : ℕ) : toReal (n : Dyadic) = (n : ℝ) := by simp [toR
 @[simp]
 lemma toReal_ofNat (n : ℕ) [n.AtLeastTwo] :
     toReal (ofNat(n) : Dyadic) = (ofNat(n) : ℝ) := by
-  rw [← Nat.cast_ofNat (R := Dyadic), ← Nat.cast_ofNat (R := ℝ)]
+  rw [← cast_ofNat (R := Dyadic), ← cast_ofNat (R := ℝ)]
   exact toReal_natCast n
 @[simp]
 lemma toReal_intCast (z : ℤ) : toReal (z : Dyadic) = (z : ℝ) := by simp [toReal]
@@ -61,7 +69,7 @@ lemma toReal_le_toReal {a b : Dyadic} : toReal a ≤ toReal b ↔ a ≤ b := by 
 @[simp]
 lemma toReal_lt_toReal {a b : Dyadic} : toReal a < toReal b ↔ a < b := by simp [toReal]
 def toRealOrderEmbedding : Dyadic ↪o ℝ :=
-  OrderEmbedding.ofStrictMono toReal fun _ _ h ↦ toReal_lt_toReal.mpr h
+  OrderEmbedding.ofStrictMono toReal fun _ _ h ↦ toReal_lt_toReal.2 h
 end Real
 end Dyadic
 namespace Inclusion
@@ -107,9 +115,9 @@ theorem IntervalBool.mem_true_iff {p : Prop} : p ∈ IntervalBool.true ↔ p := 
 theorem IntervalBool.mem_false_iff {p : Prop} : p ∈ IntervalBool.false ↔ ¬p := by
   simp [ToSet.mem_def, ToSet.toSet, IntervalBool.toPropSet]
 theorem IntervalBool.mem_true {p : Prop} (hp : p) : p ∈ IntervalBool.true :=
-  IntervalBool.mem_true_iff.mpr hp
+  IntervalBool.mem_true_iff.2 hp
 theorem IntervalBool.mem_false {p : Prop} (hp : ¬p) : p ∈ IntervalBool.false :=
-  IntervalBool.mem_false_iff.mpr hp
+  IntervalBool.mem_false_iff.2 hp
 @[simp]
 theorem IntervalBool.mem_undetermined (p : Prop) : p ∈ IntervalBool.undetermined := by
   simpa [ToSet.mem_def, ToSet.toSet, IntervalBool.toPropSet] using Classical.em p
@@ -136,7 +144,7 @@ theorem IntervalBool.or_mem {p q : Prop} {a b : IntervalBool}
   cases a <;> cases b <;> by_cases hp' : p <;> by_cases hq' : q <;>
     simp_all [IntervalBool.or]
 theorem true_of_mem_intervalBool_true {p : Prop} (hp : p ∈ IntervalBool.true) : p :=
-  IntervalBool.mem_true_iff.mp hp
+  IntervalBool.mem_true_iff.1 hp
 theorem true_of_mem_intervalBool_eq_true {p : Prop} {b : IntervalBool} (hp : p ∈ b)
     (hb : b = IntervalBool.true) : p :=
   true_of_mem_intervalBool_true (hb ▸ hp)
@@ -195,21 +203,21 @@ theorem DInterval.mem_map_singleton [Preorder β] (a : α) (f : α → β) :
 def DInterval.Icc (lb : WithBot α) (ub : WithTop α) : DInterval α := ⟨lb, ub⟩
 theorem DInterval.mem_map_Icc [Preorder β] (f : α → β) {lb ub : α} {x : β}
     (hl : f lb ≤ x) (hu : x ≤ f ub) : x ∈ (DInterval.Icc lb ub).map f :=
-  ⟨WithBot.coe_le_coe.mpr hl, WithTop.coe_le_coe.mpr hu⟩
+  ⟨WithBot.coe_le_coe.2 hl, WithTop.coe_le_coe.2 hu⟩
 theorem DInterval.map_lb_le [Preorder β] (f : α → β) {lb : α} {ub : WithTop α} {x : β}
     (hx : x ∈ (DInterval.Icc lb ub).map f) : f lb ≤ x :=
-  WithBot.coe_le_coe.mp hx.1
+  WithBot.coe_le_coe.1 hx.1
 theorem DInterval.le_map_ub [Preorder β] (f : α → β) {lb : WithBot α} {ub : α} {x : β}
     (hx : x ∈ (DInterval.Icc lb ub).map f) : x ≤ f ub :=
-  WithTop.coe_le_coe.mp hx.2
+  WithTop.coe_le_coe.1 hx.2
 def DInterval.Iic (ub : WithTop α) : DInterval α := ⟨⊥, ub⟩
 def DInterval.Ici (lb : WithBot α) : DInterval α := ⟨lb, ⊤⟩
 theorem DInterval.mem_Iic_of_le [Preorder α] {x y : α} {I : DInterval α}
     (hxy : x ≤ y) (hy : y ∈ I) : x ∈ DInterval.Iic I.ub :=
-  ⟨bot_le, (WithTop.coe_le_coe.mpr hxy).trans hy.2⟩
+  ⟨bot_le, (WithTop.coe_le_coe.2 hxy).trans hy.2⟩
 theorem DInterval.mem_Ici_of_le [Preorder α] {x y : α} {I : DInterval α}
     (hxy : x ≤ y) (hx : x ∈ I) : y ∈ DInterval.Ici I.lb :=
-  ⟨hx.1.trans (WithBot.coe_le_coe.mpr hxy), le_top⟩
+  ⟨hx.1.trans (WithBot.coe_le_coe.2 hxy), le_top⟩
 theorem DInterval.mem_Icc_of_le [Preorder α] {a b x : α} {I J : DInterval α}
     (ha : a ∈ I) (hax : a ≤ x) (hxb : x ≤ b) (hb : b ∈ J) :
     x ∈ DInterval.Icc I.lb J.ub := by
@@ -328,8 +336,8 @@ theorem DInterval.neg_mem [AddGroup α] [AddCommGroup β] [Preorder β] [IsOrder
     | exact absurd ha (by simp)
     | (obtain rfl := Option.some.inj ha
        first
-       | (rw [map_neg]; exact neg_le_neg_iff.mpr (hx.2 _ rfl))
-       | (rw [map_neg]; exact neg_le_neg_iff.mpr (hx.1 _ rfl)))
+       | (rw [map_neg]; exact neg_le_neg_iff.2 (hx.2 _ rfl))
+       | (rw [map_neg]; exact neg_le_neg_iff.2 (hx.1 _ rfl)))
 def DInterval.abs [Zero α] [Neg α] [LinearOrder α] (I : DInterval α) : DInterval α :=
   match I.lb with
   | some lb =>
@@ -375,16 +383,16 @@ theorem DInterval.map_mulBound_le [Mul α] [Zero α] [DecidableEq α] [LE β]
   · by_cases hy : y = 0
     · subst hy
       simp only [DInterval.mulBound, if_pos (rfl : (0:α) = 0)]
-      exact WithBot.coe_le_coe.mpr (hzero (Or.inl ⟨rfl, rfl⟩))
+      exact WithBot.coe_le_coe.2 (hzero (Or.inl ⟨rfl, rfl⟩))
     · simp only [DInterval.mulBound, if_neg hy]
       exact bot_le
   · by_cases hx : x = 0
     · subst hx
       simp only [DInterval.mulBound, if_pos (rfl : (0:α) = 0)]
-      exact WithBot.coe_le_coe.mpr (hzero (Or.inr ⟨rfl, rfl⟩))
+      exact WithBot.coe_le_coe.2 (hzero (Or.inr ⟨rfl, rfl⟩))
     · simp only [DInterval.mulBound, if_neg hx]
       exact bot_le
-  · exact WithBot.coe_le_coe.mpr (hmul x y rfl rfl)
+  · exact WithBot.coe_le_coe.2 (hmul x y rfl rfl)
 theorem DInterval.le_map_mulBound [Mul α] [Zero α] [DecidableEq α] [LE β]
     (f : α → β) (a b : Option α) {z : β}
     (hmul : ∀ x y, a = some x → b = some y → z ≤ f (x * y))
@@ -395,16 +403,16 @@ theorem DInterval.le_map_mulBound [Mul α] [Zero α] [DecidableEq α] [LE β]
   · by_cases hy : y = 0
     · subst hy
       simp only [DInterval.mulBound, if_pos (rfl : (0:α) = 0)]
-      exact WithTop.coe_le_coe.mpr (hzero (Or.inl ⟨rfl, rfl⟩))
+      exact WithTop.coe_le_coe.2 (hzero (Or.inl ⟨rfl, rfl⟩))
     · simp only [DInterval.mulBound, if_neg hy]
       exact le_top
   · by_cases hx : x = 0
     · subst hx
       simp only [DInterval.mulBound, if_pos (rfl : (0:α) = 0)]
-      exact WithTop.coe_le_coe.mpr (hzero (Or.inr ⟨rfl, rfl⟩))
+      exact WithTop.coe_le_coe.2 (hzero (Or.inr ⟨rfl, rfl⟩))
     · simp only [DInterval.mulBound, if_neg hx]
       exact le_top
-  · exact WithTop.coe_le_coe.mpr (hmul x y rfl rfl)
+  · exact WithTop.coe_le_coe.2 (hmul x y rfl rfl)
 def DInterval.mul [Mul α] [Zero α] [LinearOrder α] (I J : DInterval α) : DInterval α :=
   if 0 ≤ I.lb then
     if 0 ≤ J.lb then
@@ -433,36 +441,36 @@ theorem DInterval.mul_mem [Mul α] [Zero α] [LinearOrder α] (f : α ↪o ℝ) 
     (hx : x ∈ I.map f) (hy : y ∈ J.map f) : x * y ∈ (I.mul J).map f := by
   have hz : ∀ e : α, (0 : α) ≤ e ↔ 0 ≤ f e := fun e => by rw [← map_zero, f.le_iff_le]
   have hz' : ∀ e : α, e ≤ (0 : α) ↔ f e ≤ 0 := fun e => by rw [← map_zero, f.le_iff_le]
-  obtain ⟨hxl, hxu⟩ := (DInterval.mem_map_iff f).mp hx
-  obtain ⟨hyl, hyu⟩ := (DInterval.mem_map_iff f).mp hy
+  obtain ⟨hxl, hxu⟩ := (DInterval.mem_map_iff f).1 hx
+  obtain ⟨hyl, hyu⟩ := (DInterval.mem_map_iff f).1 hy
   have hx0 : 0 ≤ I.lb → 0 ≤ x := fun h => by
-    obtain ⟨l, hl, h0l⟩ := (WithBot.coe_le_iff (a := (0 : α))).mp h
-    linarith [hxl l hl, (hz l).mp h0l]
+    obtain ⟨l, hl, h0l⟩ := (WithBot.coe_le_iff (a := (0 : α))).1 h
+    linarith [hxl l hl, (hz l).1 h0l]
   have hy0 : 0 ≤ J.lb → 0 ≤ y := fun h => by
-    obtain ⟨l, hl, h0l⟩ := (WithBot.coe_le_iff (a := (0 : α))).mp h
-    linarith [hyl l hl, (hz l).mp h0l]
+    obtain ⟨l, hl, h0l⟩ := (WithBot.coe_le_iff (a := (0 : α))).1 h
+    linarith [hyl l hl, (hz l).1 h0l]
   have hx0' : I.ub ≤ 0 → x ≤ 0 := fun h => by
-    obtain ⟨l, hl, h0l⟩ := (WithTop.le_coe_iff (a := (0 : α))).mp h
-    linarith [hxu l hl, (hz' l).mp h0l]
+    obtain ⟨l, hl, h0l⟩ := (WithTop.le_coe_iff (a := (0 : α))).1 h
+    linarith [hxu l hl, (hz' l).1 h0l]
   have hy0' : J.ub ≤ 0 → y ≤ 0 := fun h => by
-    obtain ⟨l, hl, h0l⟩ := (WithTop.le_coe_iff (a := (0 : α))).mp h
-    linarith [hyu l hl, (hz' l).mp h0l]
+    obtain ⟨l, hl, h0l⟩ := (WithTop.le_coe_iff (a := (0 : α))).1 h
+    linarith [hyu l hl, (hz' l).1 h0l]
   have sxl : ∀ a, I.lb = some a → (0 : WithBot α) ≤ I.lb → 0 ≤ f a := fun a ha h => by
-    rw [ha] at h; exact (hz a).mp (WithBot.coe_le_coe.mp h)
+    rw [ha] at h; exact (hz a).1 (WithBot.coe_le_coe.1 h)
   have syl : ∀ a, J.lb = some a → (0 : WithBot α) ≤ J.lb → 0 ≤ f a := fun a ha h => by
-    rw [ha] at h; exact (hz a).mp (WithBot.coe_le_coe.mp h)
+    rw [ha] at h; exact (hz a).1 (WithBot.coe_le_coe.1 h)
   have sxu : ∀ a, I.ub = some a → I.ub ≤ (0 : WithTop α) → f a ≤ 0 := fun a ha h => by
-    rw [ha] at h; exact (hz' a).mp (WithTop.coe_le_coe.mp h)
+    rw [ha] at h; exact (hz' a).1 (WithTop.coe_le_coe.1 h)
   have syu : ∀ a, J.ub = some a → J.ub ≤ (0 : WithTop α) → f a ≤ 0 := fun a ha h => by
-    rw [ha] at h; exact (hz' a).mp (WithTop.coe_le_coe.mp h)
+    rw [ha] at h; exact (hz' a).1 (WithTop.coe_le_coe.1 h)
   have nxl : ∀ a, I.lb = some a → ¬ (0 : WithBot α) ≤ I.lb → f a < 0 := fun a ha h => by
-    rw [ha] at h; exact lt_of_not_ge fun h' => h (WithBot.coe_le_coe.mpr ((hz a).mpr h'))
+    rw [ha] at h; exact lt_of_not_ge fun h' => h (WithBot.coe_le_coe.2 ((hz a).2 h'))
   have nyl : ∀ a, J.lb = some a → ¬ (0 : WithBot α) ≤ J.lb → f a < 0 := fun a ha h => by
-    rw [ha] at h; exact lt_of_not_ge fun h' => h (WithBot.coe_le_coe.mpr ((hz a).mpr h'))
+    rw [ha] at h; exact lt_of_not_ge fun h' => h (WithBot.coe_le_coe.2 ((hz a).2 h'))
   have nxu : ∀ a, I.ub = some a → ¬ I.ub ≤ (0 : WithTop α) → 0 < f a := fun a ha h => by
-    rw [ha] at h; exact lt_of_not_ge fun h' => h (WithTop.coe_le_coe.mpr ((hz' a).mpr h'))
+    rw [ha] at h; exact lt_of_not_ge fun h' => h (WithTop.coe_le_coe.2 ((hz' a).2 h'))
   have nyu : ∀ a, J.ub = some a → ¬ J.ub ≤ (0 : WithTop α) → 0 < f a := fun a ha h => by
-    rw [ha] at h; exact lt_of_not_ge fun h' => h (WithTop.coe_le_coe.mpr ((hz' a).mpr h'))
+    rw [ha] at h; exact lt_of_not_ge fun h' => h (WithTop.coe_le_coe.2 ((hz' a).2 h'))
   have hb1 : I.lb = none → ¬ (0 : WithBot α) ≤ I.lb := fun h h' => by
     rw [h] at h'; exact WithBot.not_coe_le_bot _ h'
   have hb2 : J.lb = none → ¬ (0 : WithBot α) ≤ J.lb := fun h h' => by
@@ -542,11 +550,11 @@ theorem DInterval.pow_mem [Pow α ℕ] [Zero α] [One α] [Neg α] [LinearOrder 
     (map_zero : f 0 = 0) (map_one : f 1 = 1) (map_neg : ∀ a, f (-a) = -f a)
     (map_pow : ∀ a n, f (a ^ n) = f a ^ n) (n : ℕ) {x : β} {I : DInterval α}
     (hx : x ∈ I.map f) : x ^ n ∈ (I.pow n).map f := by
-  have ⟨hl, hu⟩ := (DInterval.mem_map_iff f).mp hx
+  have ⟨hl, hu⟩ := (DInterval.mem_map_iff f).1 hx
   unfold DInterval.pow
   split_ifs with h0 hsign hneg
   · simp [h0, DInterval.singleton, DInterval.map, map_one]
-  · simp only [DInterval.map_map, DInterval.mem_map_iff, Function.comp_apply, map_pow]
+  · simp only [DInterval.map_map, DInterval.mem_map_iff, comp_apply, map_pow]
     obtain hn | hpos : Odd n ∨ 0 ≤ I.lb := by simpa [Nat.odd_iff] using hsign
     · simpa [hn.pow_le_pow] using And.intro hl hu
     · have hx0 : 0 ≤ x := by simpa [map_zero] using (f.monotone.withBot_map hpos).trans hx.1
@@ -554,8 +562,8 @@ theorem DInterval.pow_mem [Pow α ℕ] [Zero α] [One α] [Neg α] [LinearOrder 
       · apply pow_le_pow_left₀ _ (hl _ ha) n
         simpa [ha, map_zero] using f.monotone.withBot_map hpos
       · exact pow_le_pow_left₀ hx0 (hu _ ha) n
-  all_goals obtain ⟨hn, _⟩ : Even n ∧ ¬0 ≤ I.lb := (by simp only [Bool.or_eq_true, decide_eq_true_eq, not_or] at hsign; exact ⟨Nat.even_iff.mpr (by omega), hsign.2⟩)
-  · obtain ⟨ub, hub, hub0⟩ := WithTop.le_coe_iff.mp hneg
+  all_goals obtain ⟨hn, _⟩ : Even n ∧ ¬0 ≤ I.lb := (by simp only [Bool.or_eq_true, decide_eq_true_eq, not_or] at hsign; exact ⟨Nat.even_iff.2 (by omega), hsign.2⟩)
+  · obtain ⟨ub, hub, hub0⟩ := WithTop.le_coe_iff.1 hneg
     have hub0 : f ub ≤ 0 := by simpa [map_zero] using f.monotone hub0
     constructor
     · have H := Even.pow_le_pow_of_nonpos hn hub0 (hu _ hub)
@@ -571,9 +579,9 @@ theorem DInterval.pow_mem [Pow α ℕ] [Zero α] [One α] [Neg α] [LinearOrder 
     · have h0x : (0 : β) ≤ x ^ n := hn.pow_nonneg x
       simp only [DInterval.map]
       rw [show (0 : WithBot α) = ((0 : α) : WithBot α) from rfl, WithBot.map_coe, map_zero]
-      exact WithBot.coe_le_coe.mpr h0x
+      exact WithBot.coe_le_coe.2 h0x
     · rcases I with ⟨_ | lb, _ | ub⟩ <;> try exact le_top
-      apply WithTop.coe_le_coe.mpr
+      apply WithTop.coe_le_coe.2
       rw [map_pow, f.monotone.map_max, map_neg, ← hn.pow_abs x]
       apply pow_le_pow_left₀ (abs_nonneg x)
       rw [abs_le']
@@ -594,7 +602,7 @@ theorem DInterval.orderRelFalse_mem [Preorder β] {r : α → α → Prop} {s : 
   dsimp [DInterval.orderRelFalse]
   split_ifs with h
   · simp
-  · exact IntervalBool.mem_false fun hxy ↦ h <| f.map_rel_iff.mp <|
+  · exact IntervalBool.mem_false fun hxy ↦ h <| f.map_rel_iff.1 <|
       trans (DInterval.map_lb_le f hx) (trans hxy (DInterval.le_map_ub f hy))
 def DInterval.orderRel (r : α → α → Prop) [DecidableRel r]
     (I J : DInterval α) : IntervalBool :=
@@ -617,7 +625,7 @@ theorem DInterval.orderRel_mem [Preorder β] {r : α → α → Prop} {s : β �
   dsimp [DInterval.orderRel]
   split_ifs with h
   · apply IntervalBool.mem_true
-    exact trans (DInterval.le_map_ub f hx) <| trans (f.map_rel_iff.mpr h) (DInterval.map_lb_le f hy)
+    exact trans (DInterval.le_map_ub f hx) <| trans (f.map_rel_iff.2 h) (DInterval.map_lb_le f hy)
   · exact hFalse
 def DInterval.le [LE α] [DecidableLE α] (I J : DInterval α) : IntervalBool :=
   match I.ub, J.lb with
@@ -730,8 +738,8 @@ theorem mem_binarySplitMap {Iβ β : Type*} [ToSet Iβ β] [Coarsen Iβ β]
     | ⟨some l, some u⟩ =>
       let m := midpoint l u
       by_cases hl : r ≤ Dyadic.toReal m
-      · exact Coarsen.mem_coarsen_left (ih ⟨hr.1, WithTop.coe_le_coe.mpr hl⟩)
-      · exact Coarsen.mem_coarsen_right (ih ⟨WithBot.coe_le_coe.mpr (le_of_not_ge hl), hr.2⟩)
+      · exact Coarsen.mem_coarsen_left (ih ⟨hr.1, WithTop.coe_le_coe.2 hl⟩)
+      · exact Coarsen.mem_coarsen_right (ih ⟨WithBot.coe_le_coe.2 (le_of_not_ge hl), hr.2⟩)
     | ⟨⊥, ⊤⟩ | ⟨⊥, some u⟩ | ⟨some l, ⊤⟩ => exact hy _ hr
 def binarySplit (n : ℕ) : Cover (DInterval Dyadic) ℝ where
   coverMap := binarySplitMap n
@@ -810,11 +818,11 @@ def rat (x : ℚ) (prec : ℕ) : DInterval Dyadic :=
   DInterval.Icc lower upper
 theorem ratCast_mem (q : ℚ) (prec : ℕ) : (q : ℝ) ∈ rat q prec := by
   apply DInterval.mem_map_Icc Dyadic.toReal
-  · exact Rat.cast_le.mpr Rat.toRat_toDyadic_le
+  · exact Rat.cast_le.2 Rat.toRat_toDyadic_le
   · split_ifs with h
     · rw [Dyadic.toReal, h]
     · rw [← Dyadic.ofIntWithPrec_one]
-      exact Rat.cast_lt.mpr Rat.lt_toRat_toDyadic_add |>.le
+      exact Rat.cast_lt.2 Rat.lt_toRat_toDyadic_add |>.le
 def natDiv (m d prec : ℕ) : DInterval Dyadic :=
   let scaled := m <<< prec
   let quotient := scaled / d
@@ -899,10 +907,10 @@ theorem interpolation_lower_bound (f f₁ f₂ : ℝ → ℝ) (a b M t : ℝ)
         (((hasDerivAt_id x).const_mul M).fun_sub (h₂ x hx')).hasDerivWithinAt
     · intro x hx
       have hx' : x ∈ Set.Ioo a b := by simpa only [interior_Icc] using hx
-      exact sub_nonneg.mpr (hbound x hx')
+      exact sub_nonneg.2 (hbound x hx')
   have hchord := hg.2 (show a ∈ Set.Icc a b from ⟨le_rfl, hab⟩)
     (show b ∈ Set.Icc a b from ⟨hab, le_rfl⟩)
-    (sub_nonneg.mpr ht.2) ht.1 (by ring : 1 - t + t = (1 : ℝ))
+    (sub_nonneg.2 ht.2) ht.1 (by ring : 1 - t + t = (1 : ℝ))
   simp only [smul_eq_mul, g] at hchord
   have herr : 0 ≤ M * (b - a) ^ 2 * (2 * t - 1) ^ 2 :=
     mul_nonneg (mul_nonneg hM (sq_nonneg _)) (sq_nonneg _)
@@ -949,7 +957,7 @@ theorem sexticDeficitSecond_upper_bound (a₂ a₃ a₄ f g r v h : ℝ)
     sexticDeficitSecond a₂ a₃ a₄ h ≤
       max 0 (48 * f * r ^ 2 + 24 * g * r + 2 * f ^ 2 - 120 * v ^ 4) := by
   have hr : 0 ≤ r := (abs_nonneg h).trans hhi
-  have hs : h ^ 2 ≤ r ^ 2 := by nlinarith [abs_le.mp hhi]
+  have hs : h ^ 2 ≤ r ^ 2 := by nlinarith [abs_le.1 hhi]
   have hvs : v ^ 2 ≤ h ^ 2 := by
     have H := mul_self_le_mul_self hv hlo
     simpa only [← sq, sq_abs] using H
@@ -972,73 +980,73 @@ section
 open Polynomial
 namespace EHP
 def cubicPhaseTest (n α β f g θ h : ℝ) : ℝ :=
-  g ^ 2 * Real.sin (n * θ + α) ^ 2 * Real.sin ((n - 3) * θ + α + β) ^ 2 +
-  4 / 27 * f ^ 3 * Real.sin (n * θ + α) * Real.sin ((n - 2) * θ + α) ^ 3 +
-  2 * h * f * g * Real.sin (2 * θ) * Real.sin (n * θ + α) * Real.sin ((n - 3) * θ + α + β) +
-  h ^ 2 * f ^ 2 * (Real.sin (2 * θ) ^ 2 - 4 / 3 * Real.sin ((n - 2) * θ + α) ^ 2) +
-  4 * h ^ 3 * g * Real.cos (n * θ + α) * Real.sin ((n - 3) * θ + α + β) +
-  4 * h ^ 4 * f * Real.cos (2 * θ) - 4 * h ^ 6
+  g ^ 2 * sin (n * θ + α) ^ 2 * sin ((n - 3) * θ + α + β) ^ 2 +
+  4 / 27 * f ^ 3 * sin (n * θ + α) * sin ((n - 2) * θ + α) ^ 3 +
+  2 * h * f * g * sin (2 * θ) * sin (n * θ + α) * sin ((n - 3) * θ + α + β) +
+  h ^ 2 * f ^ 2 * (sin (2 * θ) ^ 2 - 4 / 3 * sin ((n - 2) * θ + α) ^ 2) +
+  4 * h ^ 3 * g * cos (n * θ + α) * sin ((n - 3) * θ + α + β) +
+  4 * h ^ 4 * f * cos (2 * θ) - 4 * h ^ 6
 theorem cubicSliceTest_phase_expansion (n α β f g θ h : ℝ) :
     cubicSliceTest
       (Complex.exp (((n * θ + α : ℝ) : ℂ) * Complex.I))
       ((f : ℂ) * Complex.exp ((((n - 2) * θ + α : ℝ) : ℂ) * Complex.I))
-      (g * Real.sin ((n - 3) * θ + α + β)) h = cubicPhaseTest n α β f g θ h := by
+      (g * sin ((n - 3) * θ + α + β)) h = cubicPhaseTest n α β f g θ h := by
   let φ₀ := n * θ + α
   let φ₁ := (n - 2) * θ + α
   let E := Complex.exp ((φ₀ : ℂ) * Complex.I)
   let J := (f : ℂ) * Complex.exp ((φ₁ : ℂ) * Complex.I)
-  have he : E.re = Real.cos φ₀ := Complex.exp_ofReal_mul_I_re φ₀
-  have hi : E.im = Real.sin φ₀ := Complex.exp_ofReal_mul_I_im φ₀
-  have hjr : J.re = f * Real.cos φ₁ := by
-    simp only [J, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, zero_mul,
-      sub_zero, Complex.exp_ofReal_mul_I_re]
-  have hji : J.im = f * Real.sin φ₁ := by
-    simp only [J, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im, zero_mul,
-      add_zero, Complex.exp_ofReal_mul_I_im]
+  have he : E.re = cos φ₀ := exp_ofReal_mul_I_re φ₀
+  have hi : E.im = sin φ₀ := exp_ofReal_mul_I_im φ₀
+  have hjr : J.re = f * cos φ₁ := by
+    simp only [J, mul_re, ofReal_re, ofReal_im, zero_mul,
+      sub_zero, exp_ofReal_mul_I_re]
+  have hji : J.im = f * sin φ₁ := by
+    simp only [J, mul_im, ofReal_re, ofReal_im, zero_mul,
+      add_zero, exp_ofReal_mul_I_im]
   have hphase : φ₀ - φ₁ = 2 * θ := by dsimp [φ₀, φ₁]; ring
-  have hzre : (E * star J).re = f * Real.cos (2 * θ) := by
+  have hzre : (E * star J).re = f * cos (2 * θ) := by
     rw [← hphase, Real.cos_sub]
-    simp only [Complex.star_def, Complex.mul_re, Complex.conj_re, Complex.conj_im,
+    simp only [star_def, mul_re, conj_re, conj_im,
       he, hi, hjr, hji]
     ring
-  have hzim : (E * star J).im = f * Real.sin (2 * θ) := by
+  have hzim : (E * star J).im = f * sin (2 * θ) := by
     rw [← hphase, Real.sin_sub]
-    simp only [Complex.star_def, Complex.mul_im, Complex.conj_re, Complex.conj_im,
+    simp only [star_def, mul_im, conj_re, conj_im,
       he, hi, hjr, hji]
     ring
-  change cubicSliceTest E J (g * Real.sin ((n - 3) * θ + α + β)) h = _
+  change cubicSliceTest E J (g * sin ((n - 3) * θ + α + β)) h = _
   simp only [cubicSliceTest, he, hi, hji, hzre, hzim, cubicPhaseTest, φ₀, φ₁]
   ring
 theorem cubicPhaseTest_as_sextic (n α β f g θ : ℝ) :
     cubicPhaseTest n α β f g θ =
       sexticDeficit
-        (g ^ 2 * Real.sin (n * θ + α) ^ 2 * Real.sin ((n - 3) * θ + α + β) ^ 2 +
-          4 / 27 * f ^ 3 * Real.sin (n * θ + α) * Real.sin ((n - 2) * θ + α) ^ 3)
-        (2 * f * g * Real.sin (2 * θ) * Real.sin (n * θ + α) * Real.sin ((n - 3) * θ + α + β))
-        (f ^ 2 * (Real.sin (2 * θ) ^ 2 - 4 / 3 * Real.sin ((n - 2) * θ + α) ^ 2))
-        (4 * g * Real.cos (n * θ + α) * Real.sin ((n - 3) * θ + α + β))
-        (4 * f * Real.cos (2 * θ)) := by
+        (g ^ 2 * sin (n * θ + α) ^ 2 * sin ((n - 3) * θ + α + β) ^ 2 +
+          4 / 27 * f ^ 3 * sin (n * θ + α) * sin ((n - 2) * θ + α) ^ 3)
+        (2 * f * g * sin (2 * θ) * sin (n * θ + α) * sin ((n - 3) * θ + α + β))
+        (f ^ 2 * (sin (2 * θ) ^ 2 - 4 / 3 * sin ((n - 2) * θ + α) ^ 2))
+        (4 * g * cos (n * θ + α) * sin ((n - 3) * θ + α + β))
+        (4 * f * cos (2 * θ)) := by
   funext h
   dsimp [cubicPhaseTest, sexticDeficit]
   ring
 theorem cubicPhase_height_coeff_bounds (n α β f g θ : ℝ) (hf : 0 ≤ f) (hg : 0 ≤ g) :
-    f ^ 2 * (Real.sin (2 * θ) ^ 2 - 4 / 3 * Real.sin ((n - 2) * θ + α) ^ 2) ≤ f ^ 2 ∧
-    |4 * g * Real.cos (n * θ + α) * Real.sin ((n - 3) * θ + α + β)| ≤ 4 * g ∧
-    4 * f * Real.cos (2 * θ) ≤ 4 * f := by
+    f ^ 2 * (sin (2 * θ) ^ 2 - 4 / 3 * sin ((n - 2) * θ + α) ^ 2) ≤ f ^ 2 ∧
+    |4 * g * cos (n * θ + α) * sin ((n - 3) * θ + α + β)| ≤ 4 * g ∧
+    4 * f * cos (2 * θ) ≤ 4 * f := by
   constructor
-  · have hs : Real.sin (2 * θ) ^ 2 ≤ 1 := by
-      nlinarith [Real.sin_sq_add_cos_sq (2 * θ), sq_nonneg (Real.cos (2 * θ))]
+  · have hs : sin (2 * θ) ^ 2 ≤ 1 := by
+      nlinarith [Real.sin_sq_add_cos_sq (2 * θ), sq_nonneg (cos (2 * θ))]
     calc
       _ ≤ f ^ 2 * 1 := mul_le_mul_of_nonneg_left
-        (by nlinarith [sq_nonneg (Real.sin ((n - 2) * θ + α))]) (sq_nonneg f)
+        (by nlinarith [sq_nonneg (sin ((n - 2) * θ + α))]) (sq_nonneg f)
       _ = _ := mul_one _
   constructor
   · rw [abs_mul, abs_mul, abs_of_nonneg (by positivity : 0 ≤ 4 * g)]
     calc
-      4 * g * |Real.cos (n * θ + α)| * |Real.sin ((n - 3) * θ + α + β)| ≤
+      4 * g * |cos (n * θ + α)| * |sin ((n - 3) * θ + α + β)| ≤
           (4 * g * 1) * 1 := mul_le_mul
-            (mul_le_mul_of_nonneg_left (Real.abs_cos_le_one _) (by positivity))
-            (Real.abs_sin_le_one _) (abs_nonneg _) (by positivity)
+            (mul_le_mul_of_nonneg_left (abs_cos_le_one _) (by positivity))
+            (abs_sin_le_one _) (abs_nonneg _) (by positivity)
       _ = 4 * g := by ring
   · simpa using mul_le_mul_of_nonneg_left (Real.cos_le_one (2 * θ))
       (show 0 ≤ 4 * f by positivity)
@@ -1051,8 +1059,8 @@ def trigZeroCoeff : ℕ → ℤ × ℤ
   | 0 => (0, 1)
   | n + 1 => ((trigZeroCoeff n).2, -(trigZeroCoeff n).1)
 theorem trigZeroCoeff_spec (n : ℕ) :
-    iteratedDeriv n Real.sin 0 = ((trigZeroCoeff n).1 : ℝ) ∧
-    iteratedDeriv n Real.cos 0 = ((trigZeroCoeff n).2 : ℝ) := by
+    iteratedDeriv n sin 0 = ((trigZeroCoeff n).1 : ℝ) ∧
+    iteratedDeriv n cos 0 = ((trigZeroCoeff n).2 : ℝ) := by
   induction n with
   | zero => simp [trigZeroCoeff]
   | succ n ih =>
@@ -1060,17 +1068,17 @@ theorem trigZeroCoeff_spec (n : ℕ) :
       Pi.neg_apply, trigZeroCoeff, Int.cast_neg]
     exact ⟨ih.2, congrArg Neg.neg ih.1⟩
 def sinTaylor (n : ℕ) (x : ℝ) : ℝ :=
-  ∑ k ∈ Finset.range (n + 1), ((trigZeroCoeff k).1 : ℝ) * x ^ k / (k.factorial : ℝ)
+  ∑ k ∈ range (n + 1), ((trigZeroCoeff k).1 : ℝ) * x ^ k / (k.factorial : ℝ)
 def cosTaylor (n : ℕ) (x : ℝ) : ℝ :=
-  ∑ k ∈ Finset.range (n + 1), ((trigZeroCoeff k).2 : ℝ) * x ^ k / (k.factorial : ℝ)
+  ∑ k ∈ range (n + 1), ((trigZeroCoeff k).2 : ℝ) * x ^ k / (k.factorial : ℝ)
 theorem taylor_at_zero_bound (f : ℝ → ℝ) (n : ℕ) (x : ℝ)
     (hf : ContDiff ℝ ⊤ f) (hb : ∀ y, |iteratedDeriv (n + 1) f y| ≤ 1) :
-    |f x - ∑ k ∈ Finset.range (n + 1),
+    |f x - ∑ k ∈ range (n + 1),
       iteratedDeriv k f 0 * x ^ k / (k.factorial : ℝ)| ≤
         |x| ^ (n + 1) / ((n + 1).factorial : ℝ) := by
   by_cases hx : x = 0
   · subst x
-    have hz : (∑ k ∈ Finset.range (n + 1),
+    have hz : (∑ k ∈ range (n + 1),
         iteratedDeriv k f 0 * (0 : ℝ) ^ k / (k.factorial : ℝ)) = f 0 := by
       rw [Finset.sum_eq_single 0]
       · simp
@@ -1084,10 +1092,10 @@ theorem taylor_at_zero_bound (f : ℝ → ℝ) (n : ℕ) (x : ℝ)
     ((hf.of_le (by simp)).contDiffOn)
   obtain ⟨y, _, hy⟩ := hT
   have hpoly : taylorWithinEval f n (Set.uIcc 0 x) 0 x =
-      ∑ k ∈ Finset.range (n + 1),
+      ∑ k ∈ range (n + 1),
         iteratedDeriv k f 0 * x ^ k / (k.factorial : ℝ) := by
     rw [taylor_within_apply]
-    apply Finset.sum_congr rfl
+    apply sum_congr rfl
     intro k hk
     rw [iteratedDerivWithin_eq_iteratedDeriv (uniqueDiffOn_uIcc hneq)
       ((hf.of_le (by simp)).contDiffAt) (Set.left_mem_uIcc)]
@@ -1099,28 +1107,28 @@ theorem taylor_at_zero_bound (f : ℝ → ℝ) (n : ℕ) (x : ℝ)
   exact div_le_div_of_nonneg_right (mul_le_of_le_one_left (by positivity) (hb y))
     (Nat.cast_nonneg _)
 theorem sinTaylor_error (n : ℕ) (x : ℝ) :
-    |Real.sin x - sinTaylor n x| ≤ |x| ^ (n + 1) / ((n + 1).factorial : ℝ) := by
+    |sin x - sinTaylor n x| ≤ |x| ^ (n + 1) / ((n + 1).factorial : ℝ) := by
   simpa only [sinTaylor, (trigZeroCoeff_spec _).1] using
-    taylor_at_zero_bound Real.sin n x Real.contDiff_sin
+    taylor_at_zero_bound sin n x Real.contDiff_sin
       (Real.abs_iteratedDeriv_sin_le_one (n + 1))
 theorem cosTaylor_error (n : ℕ) (x : ℝ) :
-    |Real.cos x - cosTaylor n x| ≤ |x| ^ (n + 1) / ((n + 1).factorial : ℝ) := by
+    |cos x - cosTaylor n x| ≤ |x| ^ (n + 1) / ((n + 1).factorial : ℝ) := by
   simpa only [cosTaylor, (trigZeroCoeff_spec _).2] using
-    taylor_at_zero_bound Real.cos n x Real.contDiff_cos
+    taylor_at_zero_bound cos n x Real.contDiff_cos
       (Real.abs_iteratedDeriv_cos_le_one (n + 1))
 theorem sin_mem_of_taylor_center (n : ℕ) (x y a b e δ : ℝ)
     (ha : a + e + δ ≤ sinTaylor n y) (hb : sinTaylor n y ≤ b - e - δ)
     (he : |y| ^ (n + 1) / ((n + 1).factorial : ℝ) ≤ e)
-    (hδ : |x - y| ≤ δ) : Real.sin x ∈ Set.Icc a b := by
-  have happrox := abs_le.mp ((sinTaylor_error n y).trans he)
-  have hnear := abs_le.mp ((Real.abs_sin_sub_sin_le x y).trans hδ)
+    (hδ : |x - y| ≤ δ) : sin x ∈ Set.Icc a b := by
+  have happrox := abs_le.1 ((sinTaylor_error n y).trans he)
+  have hnear := abs_le.1 ((Real.abs_sin_sub_sin_le x y).trans hδ)
   constructor <;> linarith
 theorem cos_mem_of_taylor_center (n : ℕ) (x y a b e δ : ℝ)
     (ha : a + e + δ ≤ cosTaylor n y) (hb : cosTaylor n y ≤ b - e - δ)
     (he : |y| ^ (n + 1) / ((n + 1).factorial : ℝ) ≤ e)
-    (hδ : |x - y| ≤ δ) : Real.cos x ∈ Set.Icc a b := by
-  have happrox := abs_le.mp ((cosTaylor_error n y).trans he)
-  have hnear := abs_le.mp ((Real.abs_cos_sub_cos_le x y).trans hδ)
+    (hδ : |x - y| ≤ δ) : cos x ∈ Set.Icc a b := by
+  have happrox := abs_le.1 ((cosTaylor_error n y).trans he)
+  have hnear := abs_le.1 ((Real.abs_cos_sub_cos_le x y).trans hδ)
   constructor <;> linarith
 end EHP
 end
@@ -1132,26 +1140,26 @@ theorem pi_grid_center_error :
   rw [abs_le]
   constructor <;> linarith [Real.pi_gt_d20, Real.pi_lt_d20]
 theorem sin_pi_div_256_enclosure :
-    Real.sin (Real.pi / 256) ∈ Set.Icc
+    sin (Real.pi / 256) ∈ Set.Icc
       ((14148120384212744 : ℝ) / 1152921504606846976)
       ((14148120384212745 : ℝ) / 1152921504606846976) := by
   apply sin_mem_of_taylor_center 8 _
     ((314159265358979323846 : ℝ) / 25600000000000000000000) _ _
     (1 / 10000000000000000000000) (1 / 10000000000000000000000)
-  · norm_num [sinTaylor, Finset.sum_range_succ, trigZeroCoeff, Nat.factorial]
-  · norm_num [sinTaylor, Finset.sum_range_succ, trigZeroCoeff, Nat.factorial]
-  · norm_num [Nat.factorial]
+  · norm_num [sinTaylor, Finset.sum_range_succ, trigZeroCoeff, factorial]
+  · norm_num [sinTaylor, Finset.sum_range_succ, trigZeroCoeff, factorial]
+  · norm_num [factorial]
   · exact pi_grid_center_error
 theorem cos_pi_div_256_enclosure :
-    Real.cos (Real.pi / 256) ∈ Set.Icc
+    cos (Real.pi / 256) ∈ Set.Icc
       ((1152834691737939371 : ℝ) / 1152921504606846976)
       ((1152834691737939372 : ℝ) / 1152921504606846976) := by
   apply cos_mem_of_taylor_center 8 _
     ((314159265358979323846 : ℝ) / 25600000000000000000000) _ _
     (1 / 10000000000000000000000) (1 / 10000000000000000000000)
-  · norm_num [cosTaylor, Finset.sum_range_succ, trigZeroCoeff, Nat.factorial]
-  · norm_num [cosTaylor, Finset.sum_range_succ, trigZeroCoeff, Nat.factorial]
-  · norm_num [Nat.factorial]
+  · norm_num [cosTaylor, Finset.sum_range_succ, trigZeroCoeff, factorial]
+  · norm_num [cosTaylor, Finset.sum_range_succ, trigZeroCoeff, factorial]
+  · norm_num [factorial]
   · exact pi_grid_center_error
 end EHP
 end
@@ -1192,13 +1200,13 @@ def sineStepEnclosure : DInterval Dyadic :=
 def cosineStepEnclosure : DInterval Dyadic :=
   .Icc (Dyadic.ofIntWithPrec 1152834691737939371 60)
     (Dyadic.ofIntWithPrec 1152834691737939372 60)
-theorem sineStepEnclosure_correct : Real.sin (Real.pi / 256) ∈ sineStepEnclosure := by
+theorem sineStepEnclosure_correct : sin (Real.pi / 256) ∈ sineStepEnclosure := by
   apply DInterval.mem_map_Icc Dyadic.toReal
   · convert sin_pi_div_256_enclosure.1 using 1
     norm_num [Dyadic.toReal, Dyadic.toRat_ofIntWithPrec_eq_mul_two_pow]
   · convert sin_pi_div_256_enclosure.2 using 1
     norm_num [Dyadic.toReal, Dyadic.toRat_ofIntWithPrec_eq_mul_two_pow]
-theorem cosineStepEnclosure_correct : Real.cos (Real.pi / 256) ∈ cosineStepEnclosure := by
+theorem cosineStepEnclosure_correct : cos (Real.pi / 256) ∈ cosineStepEnclosure := by
   apply DInterval.mem_map_Icc Dyadic.toReal
   · convert cos_pi_div_256_enclosure.1 using 1
     norm_num [Dyadic.toReal, Dyadic.toRat_ofIntWithPrec_eq_mul_two_pow]
@@ -1211,8 +1219,8 @@ def trigGrid : ℕ → DInterval Dyadic × DInterval Dyadic
     (roundDyadicInterval ((z.1.mul cosineStepEnclosure).add (z.2.mul sineStepEnclosure)) 60,
       roundDyadicInterval ((z.2.mul cosineStepEnclosure).sub (z.1.mul sineStepEnclosure)) 60)
 theorem trigGrid_correct (n : ℕ) :
-    Real.sin ((n : ℝ) * Real.pi / 256) ∈ (trigGrid n).1 ∧
-    Real.cos ((n : ℝ) * Real.pi / 256) ∈ (trigGrid n).2 := by
+    sin ((n : ℝ) * Real.pi / 256) ∈ (trigGrid n).1 ∧
+    cos ((n : ℝ) * Real.pi / 256) ∈ (trigGrid n).2 := by
   induction n with
   | zero =>
     simp only [Nat.cast_zero, zero_mul, zero_div, Real.sin_zero, Real.cos_zero, trigGrid]
@@ -1227,7 +1235,7 @@ theorem trigGrid_correct (n : ℕ) :
   | succ n ih =>
     have heq : ((n + 1 : ℕ) : ℝ) * Real.pi / 256 =
         (n : ℝ) * Real.pi / 256 + Real.pi / 256 := by push_cast; ring
-    rw [heq, Real.sin_add, Real.cos_add]
+    rw [heq, sin_add, cos_add]
     exact ⟨roundDyadicInterval_correct _ 60 _ (IntervalDyadicReal.add_mem
       (IntervalDyadicReal.mul_mem ih.1 cosineStepEnclosure_correct)
       (IntervalDyadicReal.mul_mem ih.2 sineStepEnclosure_correct)),
@@ -1249,7 +1257,7 @@ def mul (I J : ComplexDyadicInterval) : ComplexDyadicInterval :=
 def conjugate (I : ComplexDyadicInterval) : ComplexDyadicInterval := ⟨I.re, I.im.neg⟩
 theorem mul_correct (I J : ComplexDyadicInterval) (z w : ℂ)
     (hz : I.Contains z) (hw : J.Contains w) : (I.mul J).Contains (z * w) := by
-  simp only [Contains, mul, Complex.mul_re, Complex.mul_im]
+  simp only [Contains, mul, mul_re, mul_im]
   exact ⟨IntervalDyadicReal.sub_mem (IntervalDyadicReal.mul_mem hz.1 hw.1)
       (IntervalDyadicReal.mul_mem hz.2 hw.2),
     IntervalDyadicReal.add_mem (IntervalDyadicReal.mul_mem hz.1 hw.2)
@@ -1277,27 +1285,27 @@ theorem rationalSqrt_bounds (x : ℚ) (hx : 0 ≤ x) (prec : ℕ) :
   have hN : (N : ℝ) ≤ (x : ℝ) * S ^ 2 := by
     have H : (N : ℚ) ≤ x * ((2 : ℚ) ^ prec) ^ 2 :=
       Nat.floor_le (mul_nonneg hx (sq_nonneg ((2 : ℚ) ^ prec)))
-    have H' : ((N : ℚ) : ℝ) ≤ ((x * ((2 : ℚ) ^ prec) ^ 2 : ℚ) : ℝ) := Rat.cast_le.mpr H
-    simpa only [S, Rat.cast_natCast, Rat.cast_mul, Rat.cast_pow, Rat.cast_ofNat] using H'
+    have H' : ((N : ℚ) : ℝ) ≤ ((x * ((2 : ℚ) ^ prec) ^ 2 : ℚ) : ℝ) := Rat.cast_le.2 H
+    simpa only [S, cast_natCast, Rat.cast_mul, Rat.cast_pow, Rat.cast_ofNat] using H'
   have hN' : (x : ℝ) * S ^ 2 < (N : ℝ) + 1 := by
     have H : x * ((2 : ℚ) ^ prec) ^ 2 < (N : ℚ) + 1 :=
       Nat.lt_floor_add_one (x * ((2 : ℚ) ^ prec) ^ (2 : ℕ))
-    have H' : ((x * ((2 : ℚ) ^ prec) ^ 2 : ℚ) : ℝ) < (((N : ℚ) + 1 : ℚ) : ℝ) := Rat.cast_lt.mpr H
-    simpa only [S, Rat.cast_natCast, Rat.cast_mul, Rat.cast_pow, Rat.cast_ofNat,
+    have H' : ((x * ((2 : ℚ) ^ prec) ^ 2 : ℚ) : ℝ) < (((N : ℚ) + 1 : ℚ) : ℝ) := Rat.cast_lt.2 H
+    simpa only [S, cast_natCast, Rat.cast_mul, Rat.cast_pow, Rat.cast_ofNat,
       Rat.cast_add, Rat.cast_one] using H'
   have hm : (m : ℝ) ^ 2 ≤ N := by exact_mod_cast Nat.sqrt_le' N
   have hm' : (N : ℝ) + 1 ≤ ((m : ℝ) + 1) ^ 2 := by
     exact_mod_cast Nat.succ_le_succ_sqrt' N
   constructor
-  · simp only [rationalSqrtLower, Rat.cast_div, Rat.cast_natCast, Rat.cast_pow, Rat.cast_ofNat]
+  · simp only [rationalSqrtLower, Rat.cast_div, cast_natCast, Rat.cast_pow, Rat.cast_ofNat]
     change (m : ℝ) / S ≤ Real.sqrt (x : ℝ)
     apply Real.le_sqrt_of_sq_le
     rw [div_pow, div_le_iff₀ (sq_pos_of_pos hS)]
     exact hm.trans hN
-  · simp only [rationalSqrtUpper, Rat.cast_div, Rat.cast_add, Rat.cast_natCast,
+  · simp only [rationalSqrtUpper, Rat.cast_div, Rat.cast_add, cast_natCast,
       Rat.cast_one, Rat.cast_pow, Rat.cast_ofNat]
     change Real.sqrt (x : ℝ) ≤ ((m : ℝ) + 1) / S
-    apply (Real.sqrt_le_left (by positivity)).mpr
+    apply (Real.sqrt_le_left (by positivity)).2
     rw [div_pow, le_div_iff₀ (sq_pos_of_pos hS)]
     exact hN'.le.trans hm'
 def sqrtDyadicInterval (I : DInterval Dyadic) (prec : ℕ) : DInterval Dyadic :=
@@ -1366,7 +1374,7 @@ theorem positiveInverseInterval_correct (I : DInterval Dyadic) (prec : ℕ) (x :
           WithBot.map_coe, WithTop.map_coe, WithBot.coe_le_coe, WithTop.coe_le_coe] using hx
       dsimp only [positiveInverseInterval]
       split_ifs with hpos
-      · have hlo : 0 < lo.toReal := Rat.cast_pos.mpr hpos
+      · have hlo : 0 < lo.toReal := Rat.cast_pos.2 hpos
         have hxpos : 0 < x := hlo.trans_le hb.1
         have hlow : ((hi.toRat⁻¹ : ℚ) : ℝ) ≤ x⁻¹ := by
           rw [Rat.cast_inv]
@@ -1409,13 +1417,13 @@ theorem real_correct (I : DInterval Dyadic) (x : ℝ) (hx : x ∈ I) :
   convert DInterval.mem_map_singleton (0 : Dyadic) Dyadic.toReal using 1 <;> norm_num [Dyadic.toReal]
 theorem parts_correct (I J : DInterval Dyadic) (x y : ℝ) (hx : x ∈ I) (hy : y ∈ J) :
     (ComplexDyadicInterval.mk I J).Contains ((x : ℂ) + Complex.I * (y : ℂ)) := by
-  simpa only [Contains, Complex.add_re, Complex.add_im, Complex.mul_re, Complex.mul_im,
-    Complex.ofReal_re, Complex.ofReal_im, Complex.I_re, Complex.I_im, zero_mul,
+  simpa only [Contains, add_re, add_im, mul_re, mul_im,
+    ofReal_re, ofReal_im, I_re, I_im, zero_mul,
     one_mul, sub_zero, add_zero, zero_add] using And.intro hx hy
 theorem scale_correct (I : ComplexDyadicInterval) (J : DInterval Dyadic) (z : ℂ) (x : ℝ)
     (hz : I.Contains z) (hx : x ∈ J) : (I.scale J).Contains ((x : ℂ) * z) := by
-  simpa only [Contains, scale, Complex.mul_re, Complex.mul_im, Complex.ofReal_re,
-    Complex.ofReal_im, zero_mul, sub_zero, add_zero] using
+  simpa only [Contains, scale, mul_re, mul_im, ofReal_re,
+    ofReal_im, zero_mul, sub_zero, add_zero] using
     And.intro (IntervalDyadicReal.mul_mem hx hz.1) (IntervalDyadicReal.mul_mem hx hz.2)
 theorem norm_correct (I : ComplexDyadicInterval) (z : ℂ) (hz : I.Contains z) (prec : ℕ) :
     ‖z‖ ∈ I.norm prec := by
@@ -1451,7 +1459,7 @@ theorem dyadicEnclosureCheck_sound (I : DInterval Dyadic) (lo hi : Dyadic)
           WithBot.map_coe, WithTop.map_coe, WithBot.coe_le_coe, WithTop.coe_le_coe] using hx
       have hc : lo.toRat ≤ a.toRat ∧ b.toRat ≤ hi.toRat := of_decide_eq_true hcheck
       exact DInterval.mem_map_Icc Dyadic.toReal
-        ((Rat.cast_le.mpr hc.1).trans hab.1) (hab.2.trans (Rat.cast_le.mpr hc.2))
+        ((Rat.cast_le.2 hc.1).trans hab.1) (hab.2.trans (Rat.cast_le.2 hc.2))
 def intervalEnclosureCheck (I J : DInterval Dyadic) : Bool :=
   match J.lb, J.ub with
   | some lo, some hi => dyadicEnclosureCheck I lo hi
@@ -1474,16 +1482,16 @@ def trigWitnessStepCheck (a b : DInterval Dyadic × DInterval Dyadic) : Bool :=
   intervalEnclosureCheck ((a.1.mul cosineStepEnclosure).add (a.2.mul sineStepEnclosure)) b.1 &&
   intervalEnclosureCheck ((a.2.mul cosineStepEnclosure).sub (a.1.mul sineStepEnclosure)) b.2
 def TrigWitnessValid (k : ℕ) (a : DInterval Dyadic × DInterval Dyadic) : Prop :=
-  Real.sin ((k : ℝ) * Real.pi / 256) ∈ a.1 ∧
-    Real.cos ((k : ℝ) * Real.pi / 256) ∈ a.2
+  sin ((k : ℝ) * Real.pi / 256) ∈ a.1 ∧
+    cos ((k : ℝ) * Real.pi / 256) ∈ a.2
 theorem trigWitness_step (k : ℕ) (a b : DInterval Dyadic × DInterval Dyadic)
     (ha : TrigWitnessValid k a) (hcheck : trigWitnessStepCheck a b = true) :
     TrigWitnessValid (k + 1) b := by
-  simp only [trigWitnessStepCheck, Bool.and_eq_true] at hcheck
+  simp only [trigWitnessStepCheck, and_eq_true] at hcheck
   have heq : ((k + 1 : ℕ) : ℝ) * Real.pi / 256 =
       (k : ℝ) * Real.pi / 256 + Real.pi / 256 := by push_cast; ring
   unfold TrigWitnessValid
-  rw [heq, Real.sin_add, Real.cos_add]
+  rw [heq, sin_add, cos_add]
   exact ⟨intervalEnclosureCheck_sound _ _ hcheck.1 _
       (IntervalDyadicReal.add_mem
         (IntervalDyadicReal.mul_mem ha.1 cosineStepEnclosure_correct)
@@ -1499,7 +1507,7 @@ theorem complex_exp_from_trigWitness (k : ℕ) (a : DInterval Dyadic × DInterva
     (ComplexDyadicInterval.mk a.2 a.1).Contains
       (Complex.exp ((((k : ℝ) * Real.pi / 256 : ℝ) : ℂ) * Complex.I)) := by
   change _ ∈ a.2 ∧ _ ∈ a.1
-  rw [Complex.exp_ofReal_mul_I_re, Complex.exp_ofReal_mul_I_im]
+  rw [exp_ofReal_mul_I_re, exp_ofReal_mul_I_im]
   have hk : (k : ℝ) = (k % 512 : ℕ) + 512 * (k / 512 : ℕ) := by
     exact_mod_cast (Nat.mod_add_div k 512).symm
   have he : (k : ℝ) * Real.pi / 256 =
@@ -3976,9 +3984,9 @@ theorem quarticChartBox_correct (sheet : Fin 4) (T : DInterval Dyadic) (prec : �
       ComplexDyadicInterval.real_correct _ _ (IntervalDyadicReal.add_mem ht hu)
   · simpa only [quarticChartBox, quarticChartValue, Complex.ofReal_sub] using
       ComplexDyadicInterval.real_correct _ _ (IntervalDyadicReal.sub_mem ht hu)
-  · simpa only [quarticChartBox, quarticChartValue, Complex.ofReal_neg] using
+  · simpa only [quarticChartBox, quarticChartValue, ofReal_neg] using
       ComplexDyadicInterval.parts_correct _ _ (-t) (quarticV t) (IntervalDyadicReal.neg_mem ht) hv
-  · simpa only [quarticChartBox, quarticChartValue, Complex.ofReal_neg, mul_neg, sub_eq_add_neg] using
+  · simpa only [quarticChartBox, quarticChartValue, ofReal_neg, mul_neg, sub_eq_add_neg] using
       ComplexDyadicInterval.parts_correct _ _ (-t) (-quarticV t)
         (IntervalDyadicReal.neg_mem ht) (IntervalDyadicReal.neg_mem hv)
 def quarticParameterCell (j : ℕ) : DInterval Dyadic :=
@@ -3988,7 +3996,7 @@ theorem quarticParameterCell_correct (j : ℕ) (t : ℝ)
     (ht : t ∈ Set.Icc ((j : ℝ) / 128) (((j : ℝ) + 1) / 128)) : t ∈ quarticParameterCell j := by
   have hl := IntervalDyadicReal.ratCast_mem ((j : ℚ) / 128) 60
   have hu := IntervalDyadicReal.ratCast_mem (((j : ℚ) + 1) / 128) 60
-  norm_num only [Rat.cast_div, Rat.cast_natCast, Rat.cast_add, Rat.cast_one, Rat.cast_ofNat] at hl hu
+  norm_num only [Rat.cast_div, cast_natCast, Rat.cast_add, Rat.cast_one, Rat.cast_ofNat] at hl hu
   exact DInterval.mem_Icc_of_le hl ht.1 ht.2 hu
 end EHP
 end
@@ -4013,10 +4021,10 @@ theorem quarticCentered_normalization (ζ : ℂ) :
       C (8 / 3 * ζ - 8 / 27 * ζ ^ 3) * X +
         C (1 + 8 / 3 * ζ + 10 / 9 * ζ ^ 2 - ζ ^ 4 / 27) : ℂ[X]).degree < 4 := by
     apply (degree_add_le _ _).trans_lt
-    apply max_lt_iff.mpr
+    apply max_lt_iff.2
     constructor
     · apply (degree_add_le _ _).trans_lt
-      apply max_lt_iff.mpr
+      apply max_lt_iff.2
       constructor
       · exact (degree_C_mul_X_pow_le _ _).trans_lt (by norm_num)
       · exact (degree_C_mul_X_le _).trans_lt (by norm_num)
@@ -4083,7 +4091,7 @@ theorem quarticUnitBox_correct (Z : ComplexDyadicInterval) (prec : ℕ) (ζ : �
 theorem quartic_unit_inverse (ζ : ℂ) (hζ : ζ ≠ 0) :
     ‖ζ / (‖ζ‖ : ℂ)‖ = 1 ∧
       (ζ / (‖ζ‖ : ℂ))⁻¹ = (‖ζ‖⁻¹ : ℝ) * star ζ := by
-  have hn : ‖ζ‖ ≠ 0 := norm_ne_zero_iff.mpr hζ
+  have hn : ‖ζ‖ ≠ 0 := norm_ne_zero_iff.2 hζ
   constructor
   · simp [norm_div, Complex.norm_real, abs_of_nonneg (norm_nonneg ζ), hn]
   · have H : ζ / (‖ζ‖ : ℂ) * ((‖ζ‖⁻¹ : ℝ) * star ζ) = 1 := by
@@ -4092,8 +4100,8 @@ theorem quartic_unit_inverse (ζ : ℂ) (hζ : ζ ≠ 0) :
         ζ * (‖ζ‖ : ℂ)⁻¹ * ((‖ζ‖ : ℂ)⁻¹ * star ζ) =
             (ζ * star ζ) / (‖ζ‖ : ℂ) ^ 2 := by ring
         _ = 1 := by
-          rw [Complex.star_def, Complex.mul_conj']
-          exact div_self (pow_ne_zero 2 (Complex.ofReal_ne_zero.mpr hn))
+          rw [star_def, mul_conj']
+          exact div_self (pow_ne_zero 2 (Complex.ofReal_ne_zero.2 hn))
     exact inv_eq_of_mul_eq_one_right H
 theorem quartic_coefficient_boxes_correct (Z : ComplexDyadicInterval) (prec : ℕ)
     (ζ : ℂ) (hζ : Z.Contains ζ) (hζ0 : ζ ≠ 0) :
@@ -4237,7 +4245,7 @@ theorem rectangle_area_le_region {ι : Type*} (I : Finset ι) (a b c d : ι → 
           intro hm
           have hmj : (θ, h) ∈ (Set.Ioo (a j) (b j)) ×ˢ (Set.Ioo (c j) (d j)) := hm
           have hmi : (θ, h) ∈ (Set.Ioo (a i) (b i)) ×ˢ (Set.Ioo (c i) (d i)) := ⟨hθ, hh⟩
-          exact Set.disjoint_left.mp (hdis j hj i hi hji) hmj hmi
+          exact Set.disjoint_left.1 (hdis j hj i hi hji) hmj hmi
         by_cases htj : θ ∈ Set.Ioo (a j) (b j)
         · have hhj : h ∉ Set.Ioo (c j) (d j) := fun hhj => hnot ⟨htj, hhj⟩
           simp only [sliceRectangleIndicator, if_pos htj, if_neg hhj]
@@ -4263,7 +4271,7 @@ theorem rectangle_area_le_region {ι : Type*} (I : Finset ι) (a b c d : ι → 
         ∑ i ∈ I, sliceRectangleIndicator (a i) (b i) (c i) (d i) θ h := by
       simp_rw [hi]
       rw [lintegral_finsetSum I (fun i _ => ho i)]
-      apply Finset.sum_congr rfl
+      apply sum_congr rfl
       intro i hii
       exact (lintegral_sliceRectangleIndicator _ _ _ _ (hangle i hii).1 (hangle i hii).2).symm
     _ ≤ _ := lintegral_mono (fun θ => lintegral_mono (hsum θ))
@@ -4302,9 +4310,9 @@ theorem cubicCoordinate_phase (n : ℕ) (hn : 3 ≤ n) (A B u : ℂ)
   let α := (n : ℝ) * a - u.arg
   let β := B.arg - 3 * a
   have hnat₂ : ((n - 2 : ℕ) : ℝ) = (n : ℝ) - 2 := by
-    rw [Nat.cast_sub (by omega)]; norm_num
+    rw [cast_sub (by omega)]; norm_num
   have hnat₃ : ((n - 3 : ℕ) : ℝ) = (n : ℝ) - 3 := by
-    rw [Nat.cast_sub hn]; norm_num
+    rw [cast_sub hn]; norm_num
   have hE := polar_rotated_coefficient n 1 u hu θ a
   have hJ := polar_rotated_coefficient (n - 2) A u hu θ a
   have hB := polar_rotated_coefficient (n - 3) B u hu θ a
@@ -4321,8 +4329,8 @@ theorem cubicCoordinate_phase (n : ℕ) (hn : 3 ≤ n) (A B u : ℂ)
   rw [hb] at hB
   change cubicSliceTest _ _ _ h = cubicPhaseTest n α β ‖A‖ ‖B‖ θ h
   rw [hE, hJ, hB]
-  simp only [Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im, zero_mul, add_zero,
-    Complex.exp_ofReal_mul_I_im]
+  simp only [mul_im, ofReal_re, ofReal_im, zero_mul, add_zero,
+    exp_ofReal_mul_I_im]
   exact cubicSliceTest_phase_expansion n α β ‖A‖ ‖B‖ θ h
 end EHP
 end
@@ -4332,10 +4340,10 @@ theorem cubicCoordinate_product (n : ℕ) (hn : 2 ≤ n) (A u v : ℂ)
     (hu : ‖u‖ = 1) (hv : ‖v‖ = 1) :
     (u⁻¹ * v ^ n) * star (u⁻¹ * A * v ^ (n - 2)) = star A * v ^ 2 := by
   have hu' : u⁻¹ * star (u⁻¹) = 1 := by
-    rw [Complex.star_def, Complex.mul_conj', norm_inv, hu]
+    rw [star_def, mul_conj', norm_inv, hu]
     norm_num
   have hv' : v ^ (n - 2) * star (v ^ (n - 2)) = 1 := by
-    rw [Complex.star_def, Complex.mul_conj', norm_pow, hv]
+    rw [star_def, mul_conj', norm_pow, hv]
     norm_num
   have hp : v ^ n = v ^ (n - 2) * v ^ 2 := by
     rw [← pow_add, Nat.sub_add_cancel hn]
@@ -4420,63 +4428,63 @@ theorem hasSecondBounds_const (c : ℝ) : HasSecondBounds (fun _ : ℝ => c) |c|
   exact ⟨fun _ => 0, fun _ => 0, fun _ => hasDerivAt_const _ _,
     fun _ => hasDerivAt_const _ _, fun _ => by simp⟩
 theorem hasSecondBounds_sin_affine (k b : ℝ) :
-    HasSecondBounds (fun x : ℝ => Real.sin (k * x + b)) 1 |k| (k ^ 2) := by
+    HasSecondBounds (fun x : ℝ => sin (k * x + b)) 1 |k| (k ^ 2) := by
   have ha (x : ℝ) : HasDerivAt (fun t : ℝ => k * t + b) k x := by
     simpa using ((hasDerivAt_id x).const_mul k).add_const b
-  refine ⟨fun x => k * Real.cos (k * x + b), fun x => -k ^ 2 * Real.sin (k * x + b), ?_, ?_, ?_⟩
+  refine ⟨fun x => k * cos (k * x + b), fun x => -k ^ 2 * sin (k * x + b), ?_, ?_, ?_⟩
   · intro x
-    refine ((Real.hasDerivAt_sin (k * x + b)).comp x (ha x)).congr_deriv ?_
-    first | (simp only [Function.comp_apply, Function.comp_def]; ring) | ring
+    refine ((hasDerivAt_sin (k * x + b)).comp x (ha x)).congr_deriv ?_
+    first | (simp only [comp_apply, comp_def]; ring) | ring
   · intro x
     refine (((Real.hasDerivAt_cos (k * x + b)).comp x (ha x)).const_mul k).congr_deriv ?_
-    first | (simp only [Function.comp_apply, Function.comp_def, neg_mul]; ring) | ring
+    first | (simp only [comp_apply, comp_def, neg_mul]; ring) | ring
   · intro x
-    refine ⟨Real.abs_sin_le_one _, ?_, ?_⟩
+    refine ⟨abs_sin_le_one _, ?_, ?_⟩
     · rw [abs_mul]
-      simpa using mul_le_mul_of_nonneg_left (Real.abs_cos_le_one (k * x + b)) (abs_nonneg k)
+      simpa using mul_le_mul_of_nonneg_left (abs_cos_le_one (k * x + b)) (abs_nonneg k)
     · rw [abs_mul, abs_neg, abs_of_nonneg (sq_nonneg k)]
-      simpa using mul_le_mul_of_nonneg_left (Real.abs_sin_le_one (k * x + b)) (sq_nonneg k)
+      simpa using mul_le_mul_of_nonneg_left (abs_sin_le_one (k * x + b)) (sq_nonneg k)
 theorem hasSecondBounds_cos_affine (k b : ℝ) :
-    HasSecondBounds (fun x : ℝ => Real.cos (k * x + b)) 1 |k| (k ^ 2) := by
+    HasSecondBounds (fun x : ℝ => cos (k * x + b)) 1 |k| (k ^ 2) := by
   have ha (x : ℝ) : HasDerivAt (fun t : ℝ => k * t + b) k x := by
     simpa using ((hasDerivAt_id x).const_mul k).add_const b
-  refine ⟨fun x => -k * Real.sin (k * x + b), fun x => -k ^ 2 * Real.cos (k * x + b), ?_, ?_, ?_⟩
+  refine ⟨fun x => -k * sin (k * x + b), fun x => -k ^ 2 * cos (k * x + b), ?_, ?_, ?_⟩
   · intro x
     refine ((Real.hasDerivAt_cos (k * x + b)).comp x (ha x)).congr_deriv ?_
-    first | (simp only [Function.comp_apply, Function.comp_def, neg_mul]; ring) | ring
+    first | (simp only [comp_apply, comp_def, neg_mul]; ring) | ring
   · intro x
-    refine (((Real.hasDerivAt_sin (k * x + b)).comp x (ha x)).const_mul (-k)).congr_deriv ?_
-    first | (simp only [Function.comp_apply, Function.comp_def, neg_mul]; ring) | ring
+    refine (((hasDerivAt_sin (k * x + b)).comp x (ha x)).const_mul (-k)).congr_deriv ?_
+    first | (simp only [comp_apply, comp_def, neg_mul]; ring) | ring
   · intro x
-    refine ⟨Real.abs_cos_le_one _, ?_, ?_⟩
+    refine ⟨abs_cos_le_one _, ?_, ?_⟩
     · rw [abs_mul, abs_neg]
-      simpa using mul_le_mul_of_nonneg_left (Real.abs_sin_le_one (k * x + b)) (abs_nonneg k)
+      simpa using mul_le_mul_of_nonneg_left (abs_sin_le_one (k * x + b)) (abs_nonneg k)
     · rw [abs_mul, abs_neg, abs_of_nonneg (sq_nonneg k)]
-      simpa using mul_le_mul_of_nonneg_left (Real.abs_cos_le_one (k * x + b)) (sq_nonneg k)
+      simpa using mul_le_mul_of_nonneg_left (abs_cos_le_one (k * x + b)) (sq_nonneg k)
 theorem HasSecondBounds.mul_frequency {f g : ℝ → ℝ} {k l : ℝ}
     (hf : HasSecondBounds f 1 k (k ^ 2)) (hg : HasSecondBounds g 1 l (l ^ 2)) :
     HasSecondBounds (fun x => f x * g x) 1 (k + l) ((k + l) ^ 2) := by
   convert hf.mul hg using 1 <;> ring
 theorem hasSecondBounds_sin_sq_affine (k b : ℝ) :
-    HasSecondBounds (fun x : ℝ => Real.sin (k * x + b) ^ 2) 1 |k| (2 * k ^ 2) := by
+    HasSecondBounds (fun x : ℝ => sin (k * x + b) ^ 2) 1 |k| (2 * k ^ 2) := by
   have ha (x : ℝ) : HasDerivAt (fun t : ℝ => k * t + b) k x := by
     simpa using ((hasDerivAt_id x).const_mul k).add_const b
-  refine ⟨fun x => k * Real.sin (2 * (k * x + b)),
-    fun x => 2 * k ^ 2 * Real.cos (2 * (k * x + b)), ?_, ?_, ?_⟩
+  refine ⟨fun x => k * sin (2 * (k * x + b)),
+    fun x => 2 * k ^ 2 * cos (2 * (k * x + b)), ?_, ?_, ?_⟩
   · intro x
-    refine (((Real.hasDerivAt_sin (k * x + b)).comp x (ha x)).fun_pow 2).congr_deriv ?_
-    first | (simp only [Function.comp_apply, Function.comp_def, Real.sin_two_mul]; ring) | ring
+    refine (((hasDerivAt_sin (k * x + b)).comp x (ha x)).fun_pow 2).congr_deriv ?_
+    first | (simp only [comp_apply, comp_def, Real.sin_two_mul]; ring) | ring
   · intro x
-    refine (((Real.hasDerivAt_sin (2 * (k * x + b))).comp x ((ha x).const_mul 2)).const_mul k).congr_deriv ?_
-    first | (simp only [Function.comp_apply, Function.comp_def]; ring) | ring
+    refine (((hasDerivAt_sin (2 * (k * x + b))).comp x ((ha x).const_mul 2)).const_mul k).congr_deriv ?_
+    first | (simp only [comp_apply, comp_def]; ring) | ring
   · intro x
     refine ⟨?_, ?_, ?_⟩
     · rw [abs_of_nonneg (sq_nonneg _)]
-      nlinarith [Real.sin_sq_add_cos_sq (k * x + b), sq_nonneg (Real.cos (k * x + b))]
+      nlinarith [Real.sin_sq_add_cos_sq (k * x + b), sq_nonneg (cos (k * x + b))]
     · rw [abs_mul]
-      simpa using mul_le_mul_of_nonneg_left (Real.abs_sin_le_one (2 * (k * x + b))) (abs_nonneg k)
+      simpa using mul_le_mul_of_nonneg_left (abs_sin_le_one (2 * (k * x + b))) (abs_nonneg k)
     · rw [abs_mul, abs_of_nonneg (by positivity : 0 ≤ 2 * k ^ 2)]
-      simpa using mul_le_mul_of_nonneg_left (Real.abs_cos_le_one (2 * (k * x + b)))
+      simpa using mul_le_mul_of_nonneg_left (abs_cos_le_one (2 * (k * x + b)))
         (show 0 ≤ 2 * k ^ 2 by positivity)
 theorem HasSecondBounds.interpolation {f : ℝ → ℝ} {A B C : ℝ}
     (hf : HasSecondBounds f A B C) (a b t : ℝ) (hab : a ≤ b) (ht : t ∈ Set.Icc (0 : ℝ) 1) :
@@ -4484,7 +4492,7 @@ theorem HasSecondBounds.interpolation {f : ℝ → ℝ} {A B C : ℝ}
   have hC := hf.nonneg.2.2
   obtain ⟨f₁, f₂, h₁, h₂, hb⟩ := hf
   exact interpolation_lower_bound f f₁ f₂ a b C t hab hC ht
-    (continuous_iff_continuousAt.mpr (fun x => (h₁ x).continuousAt)).continuousOn
+    (continuous_iff_continuousAt.2 (fun x => (h₁ x).continuousAt)).continuousOn
     (fun x _ => h₁ x) (fun x _ => h₂ x)
     (fun x _ => (le_abs_self _).trans (hb x).2.2)
 end EHP
@@ -4509,21 +4517,21 @@ theorem cubicAngularError_mono (n f g r F G R : ℝ)
 theorem cubicPhase_angular_bounds (n α β f g h : ℝ) (hn : 4 ≤ n) (hf : 0 ≤ f) (hg : 0 ≤ g) :
     ∃ A B : ℝ, HasSecondBounds (fun θ : ℝ => cubicPhaseTest n α β f g θ h)
       A B (cubicAngularError n f g |h|) := by
-  have s₀ : HasSecondBounds (fun θ : ℝ => Real.sin (n * θ + α)) 1 n (n ^ 2) := by
+  have s₀ : HasSecondBounds (fun θ : ℝ => sin (n * θ + α)) 1 n (n ^ 2) := by
     simpa only [abs_of_nonneg (show 0 ≤ n by linarith)] using hasSecondBounds_sin_affine n α
-  have s₁ : HasSecondBounds (fun θ : ℝ => Real.sin ((n - 2) * θ + α)) 1 (n - 2) ((n - 2) ^ 2) := by
+  have s₁ : HasSecondBounds (fun θ : ℝ => sin ((n - 2) * θ + α)) 1 (n - 2) ((n - 2) ^ 2) := by
     simpa only [abs_of_nonneg (show 0 ≤ n - 2 by linarith)] using hasSecondBounds_sin_affine (n - 2) α
-  have s₂ : HasSecondBounds (fun θ : ℝ => Real.sin ((n - 3) * θ + (α + β))) 1 (n - 3) ((n - 3) ^ 2) := by
+  have s₂ : HasSecondBounds (fun θ : ℝ => sin ((n - 3) * θ + (α + β))) 1 (n - 3) ((n - 3) ^ 2) := by
     simpa only [abs_of_nonneg (show 0 ≤ n - 3 by linarith)] using hasSecondBounds_sin_affine (n - 3) (α + β)
-  have s : HasSecondBounds (fun θ : ℝ => Real.sin (2 * θ)) 1 2 (2 ^ 2) := by
+  have s : HasSecondBounds (fun θ : ℝ => sin (2 * θ)) 1 2 (2 ^ 2) := by
     simpa using hasSecondBounds_sin_affine 2 0
-  have c₀ : HasSecondBounds (fun θ : ℝ => Real.cos (n * θ + α)) 1 n (n ^ 2) := by
+  have c₀ : HasSecondBounds (fun θ : ℝ => cos (n * θ + α)) 1 n (n ^ 2) := by
     simpa only [abs_of_nonneg (show 0 ≤ n by linarith)] using hasSecondBounds_cos_affine n α
-  have c : HasSecondBounds (fun θ : ℝ => Real.cos (2 * θ)) 1 2 (2 ^ 2) := by
+  have c : HasSecondBounds (fun θ : ℝ => cos (2 * θ)) 1 2 (2 ^ 2) := by
     simpa using hasSecondBounds_cos_affine 2 0
-  have sqs : HasSecondBounds (fun θ : ℝ => Real.sin (2 * θ) ^ 2) 1 2 (2 * 2 ^ 2) := by
+  have sqs : HasSecondBounds (fun θ : ℝ => sin (2 * θ) ^ 2) 1 2 (2 * 2 ^ 2) := by
     simpa using hasSecondBounds_sin_sq_affine 2 0
-  have sqs₁ : HasSecondBounds (fun θ : ℝ => Real.sin ((n - 2) * θ + α) ^ 2)
+  have sqs₁ : HasSecondBounds (fun θ : ℝ => sin ((n - 2) * θ + α) ^ 2)
       1 (n - 2) (2 * (n - 2) ^ 2) := by
     simpa only [abs_of_nonneg (show 0 ≤ n - 2 by linarith)] using
       hasSecondBounds_sin_sq_affine (n - 2) α
@@ -4548,14 +4556,14 @@ theorem cubicPhase_angular_bounds (n α β f g h : ℝ) (hn : 4 ≤ n) (hf : 0 �
     ring
   rw [HC] at H
   have HF : (fun x : ℝ =>
-      g ^ 2 * (Real.sin (n * x + α) * Real.sin (n * x + α) *
-        (Real.sin ((n - 3) * x + (α + β)) * Real.sin ((n - 3) * x + (α + β)))) +
-      4 / 27 * f ^ 3 * (Real.sin (n * x + α) * (Real.sin ((n - 2) * x + α) *
-        (Real.sin ((n - 2) * x + α) * Real.sin ((n - 2) * x + α)))) +
-      2 * h * f * g * (Real.sin (2 * x) * Real.sin (n * x + α) * Real.sin ((n - 3) * x + (α + β))) +
-      h ^ 2 * f ^ 2 * Real.sin (2 * x) ^ 2 + -4 / 3 * h ^ 2 * f ^ 2 * Real.sin ((n - 2) * x + α) ^ 2 +
-      4 * h ^ 3 * g * (Real.cos (n * x + α) * Real.sin ((n - 3) * x + (α + β))) +
-      4 * h ^ 4 * f * Real.cos (2 * x) + -4 * h ^ 6) =
+      g ^ 2 * (sin (n * x + α) * sin (n * x + α) *
+        (sin ((n - 3) * x + (α + β)) * sin ((n - 3) * x + (α + β)))) +
+      4 / 27 * f ^ 3 * (sin (n * x + α) * (sin ((n - 2) * x + α) *
+        (sin ((n - 2) * x + α) * sin ((n - 2) * x + α)))) +
+      2 * h * f * g * (sin (2 * x) * sin (n * x + α) * sin ((n - 3) * x + (α + β))) +
+      h ^ 2 * f ^ 2 * sin (2 * x) ^ 2 + -4 / 3 * h ^ 2 * f ^ 2 * sin ((n - 2) * x + α) ^ 2 +
+      4 * h ^ 3 * g * (cos (n * x + α) * sin ((n - 3) * x + (α + β))) +
+      4 * h ^ 4 * f * cos (2 * x) + -4 * h ^ 6) =
       (fun θ : ℝ => cubicPhaseTest n α β f g θ h) := by
     funext θ
     dsimp [cubicPhaseTest]
@@ -4587,7 +4595,7 @@ theorem sexticDeficit_interpolation (a₀ a₁ a₂ a₃ a₄ f g r v a b t : �
   apply interpolation_lower_bound _ (sexticDeficitFirst a₁ a₂ a₃ a₄)
     (sexticDeficitSecond a₂ a₃ a₄) a b _ t hab (le_max_left _ _) ht
   · exact (show Continuous (sexticDeficit a₀ a₁ a₂ a₃ a₄) from
-      continuous_iff_continuousAt.mpr (fun h => (sexticDeficit_hasDerivAt a₀ a₁ a₂ a₃ a₄ h).continuousAt)).continuousOn
+      continuous_iff_continuousAt.2 (fun h => (sexticDeficit_hasDerivAt a₀ a₁ a₂ a₃ a₄ h).continuousAt)).continuousOn
   · exact fun h _ => sexticDeficit_hasDerivAt a₀ a₁ a₂ a₃ a₄ h
   · exact fun h _ => sexticDeficitFirst_hasDerivAt a₁ a₂ a₃ a₄ h
   · intro h hh
@@ -4603,12 +4611,7 @@ theorem cubicPhase_height_interpolation (n α β f g F G θ r v a b t : ℝ)
   have hc := cubicPhase_height_coeff_bounds n α β f g θ hf hg
   rw [cubicPhaseTest_as_sextic]
   apply sexticDeficit_interpolation _ _ _ _ _ F G r v a b t (hf.trans hF) (hg.trans hG) hv
-  · exact hc.1.trans (by nlinarith)
-  · exact hc.2.1.trans (by linarith)
-  · exact hc.2.2.trans (by linarith)
-  · exact hab
-  · exact ht
-  · exact hcell
+  exacts [hc.1.trans (by nlinarith), hc.2.1.trans (by linarith), hc.2.2.trans (by linarith), hab, ht, hcell]
 end EHP
 end
 section
@@ -4625,18 +4628,18 @@ theorem interval_lower_bound_from_interpolation (f : ℝ → ℝ) (a b E m : ℝ
     rw [hxa]
     linarith
   · let t := (x - a) / (b - a)
-    have hw : 0 < b - a := sub_pos.mpr hlt
+    have hw : 0 < b - a := sub_pos.2 hlt
     have ht : t ∈ Set.Icc (0 : ℝ) 1 :=
-      ⟨div_nonneg (sub_nonneg.mpr hx.1) hw.le,
-        (div_le_one hw).mpr (by linarith [hx.2])⟩
+      ⟨div_nonneg (sub_nonneg.2 hx.1) hw.le,
+        (div_le_one hw).2 (by linarith [hx.2])⟩
     have heq : (1 - t) * a + t * b = x := by
       dsimp [t]
       field_simp
       ring
     have hh := hinterp t ht
     rw [heq] at hh
-    nlinarith [mul_nonneg (sub_nonneg.mpr ht.2) (sub_nonneg.mpr ha),
-      mul_nonneg ht.1 (sub_nonneg.mpr hb)]
+    nlinarith [mul_nonneg (sub_nonneg.2 ht.2) (sub_nonneg.2 ha),
+      mul_nonneg ht.1 (sub_nonneg.2 hb)]
 end EHP
 end
 section
@@ -4783,7 +4786,7 @@ def complexBoxEnclosureCheck (I J : ComplexDyadicInterval) : Bool :=
   intervalEnclosureCheck I.re J.re && intervalEnclosureCheck I.im J.im
 theorem complexBoxEnclosureCheck_sound (I J : ComplexDyadicInterval)
     (hcheck : complexBoxEnclosureCheck I J = true) (z : ℂ) (hz : I.Contains z) : J.Contains z := by
-  simp only [complexBoxEnclosureCheck, Bool.and_eq_true] at hcheck
+  simp only [complexBoxEnclosureCheck, and_eq_true] at hcheck
   exact ⟨intervalEnclosureCheck_sound I.re J.re hcheck.1 z.re hz.1,
     intervalEnclosureCheck_sound I.im J.im hcheck.2 z.im hz.2⟩
 structure QuarticInput where
@@ -4817,7 +4820,7 @@ theorem quarticInputCheck_sound (Z : ComplexDyadicInterval) (prec : ℕ) (a : Qu
       a.Z.Contains (star A) ∧ ‖A‖ ≤ (a.F : ℝ) ∧ ‖B‖ ≤ (a.G : ℝ) ∧
       (a.gamma : ℝ) ≤ Real.sqrt (Real.sqrt (3 / (8 * ‖ζ‖))) ∧ 0 ≤ (a.gamma : ℝ) := by
   dsimp only
-  simp only [quarticInputCheck, Bool.and_eq_true, decide_eq_true_eq] at hcheck
+  simp only [quarticInputCheck, and_eq_true, decide_eq_true_eq] at hcheck
   rcases hcheck with ⟨⟨⟨⟨⟨⟨⟨hE, hJ⟩, hC⟩, hZ⟩, hF⟩, hG⟩, hgamma⟩, hpos⟩
   obtain ⟨hE', hJ', hC', hZ'⟩ := quartic_coefficient_boxes_correct Z prec ζ hζ hζ0
   exact ⟨complexBoxEnclosureCheck_sound _ _ hE _ hE',
@@ -4832,7 +4835,7 @@ theorem quarticInputCheck_sound (Z : ComplexDyadicInterval) (prec : ℕ) (a : Qu
       (IntervalDyadicReal.ratCast_mem a.G prec) hG,
     intervalLeCheck_sound _ _ _ _ (IntervalDyadicReal.ratCast_mem a.gamma prec)
       (quarticGammaBox_correct Z prec ζ hζ) hgamma,
-    Rat.cast_nonneg.mpr hpos⟩
+    Rat.cast_nonneg.2 hpos⟩
 end EHP
 end
 section
@@ -4856,7 +4859,7 @@ theorem gridRectangle_height_bounds (j₀ j₁ : ℕ) (h : ℝ)
   constructor
   · exact max_le (abs_nonneg _) (max_le (hh.1.trans (le_abs_self _))
       ((neg_le_neg hh.2).trans (neg_le_abs _)))
-  · apply abs_le.mpr
+  · apply abs_le.2
     exact ⟨(neg_le_neg (le_max_left _ _)).trans ((neg_abs_le _).trans hh.1),
       hh.2.trans ((le_abs_self _).trans (le_max_right _ _))⟩
 theorem gridRectangleError_bounds (n k₀ k₁ j₀ j₁ : ℕ) (F G : ℚ)
@@ -4872,7 +4875,7 @@ theorem gridRectangleError_bounds (n k₀ k₁ j₀ j₁ : ℕ) (F G : ℚ)
     simp only [gridRectangleRadius, Rat.cast_max, Rat.cast_abs]
     exact (abs_nonneg _).trans (le_max_left _ _)
   have hA := cubicAngularError_nonneg n F G (gridRectangleRadius j₀ j₁)
-    (Rat.cast_nonneg.mpr hF) (Rat.cast_nonneg.mpr hG) hr
+    (Rat.cast_nonneg.2 hF) (Rat.cast_nonneg.2 hG) hr
   have hp : Real.pi ^ 2 ≤ 10 := by nlinarith [Real.pi_lt_d2, Real.pi_pos]
   have H := mul_le_mul_of_nonneg_left hp
     (mul_nonneg hA (sq_nonneg (((k₁ : ℝ) - k₀) / 256)))
@@ -4881,7 +4884,7 @@ theorem gridRectangleError_bounds (n k₀ k₁ j₀ j₁ : ℕ) (F G : ℚ)
     ring
   rw [hw]
   simp only [gridRectangleError, Rat.cast_div, Rat.cast_add, Rat.cast_mul,
-    Rat.cast_pow, Rat.cast_sub, Rat.cast_max, Rat.cast_natCast, Rat.cast_ofNat,
+    Rat.cast_pow, Rat.cast_sub, Rat.cast_max, cast_natCast, Rat.cast_ofNat,
     Rat.cast_zero, rationalAngularError_cast, rationalGridHeight_cast]
   nlinarith
 end EHP
@@ -4959,7 +4962,7 @@ theorem witnessRectangleCheck_sound (T : ℕ → DInterval Dyadic × DInterval D
       e < cubicCoordinateTest n A B u (gridAngle k) (gridHeight j) :=
     witnessGridVertexCheck_sound T hT n k (by omega) A B u hu _ e _ _ _ _ _ _
       hE hJ hC hZ (gridHeightEnclosure_correct j) hm ht
-  simp only [witnessRectangleCheck, Bool.and_eq_true] at hcheck
+  simp only [witnessRectangleCheck, and_eq_true] at hcheck
   rcases hcheck with ⟨⟨⟨h₀₀, h₀₁⟩, h₁₀⟩, h₁₁⟩
   have hθ : gridAngle k₀ ≤ gridAngle k₁ := by
     unfold gridAngle
@@ -4977,8 +4980,8 @@ theorem witnessRectangleCheck_sound (T : ℕ → DInterval Dyadic × DInterval D
     (gridAngle k₀) (gridAngle k₁) (gridHeight j₀) (gridHeight j₁) e
     hn hu hF hG hv hθ hh (gridRectangle_height_bounds j₀ j₁)
     (gridRectangleError_bounds n k₀ k₁ j₀ j₁ F G
-      (Rat.cast_nonneg.mp ((norm_nonneg _).trans hF))
-      (Rat.cast_nonneg.mp ((norm_nonneg _).trans hG)))
+      (Rat.cast_nonneg.1 ((norm_nonneg _).trans hF))
+      (Rat.cast_nonneg.1 ((norm_nonneg _).trans hG)))
     (H _ _ h₀₀) (H _ _ h₀₁) (H _ _ h₁₀) (H _ _ h₁₁)
 end EHP
 end
@@ -5016,23 +5019,20 @@ theorem gridRectangle_disjoint (r s : GridRectangle) (h : r.separated s) :
       (Set.Ioo (gridHeight r.j₀) (gridHeight r.j₁)))
       ((Set.Ioo (gridAngle s.k₀) (gridAngle s.k₁)) ×ˢ
         (Set.Ioo (gridHeight s.j₀) (gridHeight s.j₁))) := by
-  apply Set.disjoint_left.mpr
+  apply Set.disjoint_left.2
   rintro ⟨θ, h'⟩ hr hs
   rcases h with h | h | h | h
-  · exact (not_lt_of_ge (gridAngle_mono h)) (hs.1.1.trans hr.1.2)
-  · exact (not_lt_of_ge (gridAngle_mono h)) (hr.1.1.trans hs.1.2)
-  · exact (not_lt_of_ge (gridHeight_mono h)) (hs.2.1.trans hr.2.2)
-  · exact (not_lt_of_ge (gridHeight_mono h)) (hr.2.1.trans hs.2.2)
+  exacts [(not_lt_of_ge (gridAngle_mono h)) (hs.1.1.trans hr.1.2), (not_lt_of_ge (gridAngle_mono h)) (hr.1.1.trans hs.1.2), (not_lt_of_ge (gridHeight_mono h)) (hs.2.1.trans hr.2.2), (not_lt_of_ge (gridHeight_mono h)) (hr.2.1.trans hs.2.2)]
 theorem gridRectangle_area (r : GridRectangle) (hr : r.valid) :
     ENNReal.ofReal (gridAngle r.k₁ - gridAngle r.k₀) *
       ENNReal.ofReal (gridHeight r.j₁ - gridHeight r.j₀) =
         (r.areaUnits : ℝ≥0∞) * ENNReal.ofReal (3 * Real.pi / 32768) := by
-  have hθ : 0 ≤ gridAngle r.k₁ - gridAngle r.k₀ := sub_nonneg.mpr (gridAngle_mono hr.1.le)
+  have hθ : 0 ≤ gridAngle r.k₁ - gridAngle r.k₀ := sub_nonneg.2 (gridAngle_mono hr.1.le)
   rw [← ENNReal.ofReal_mul hθ, ← ENNReal.ofReal_natCast,
     ← ENNReal.ofReal_mul (by positivity : (0 : ℝ) ≤ r.areaUnits)]
   congr 1
   simp only [gridAngle, gridHeight, GridRectangle.areaUnits, Nat.cast_mul,
-    Nat.cast_sub hr.1.le, Nat.cast_sub hr.2.2.1.le]
+    cast_sub hr.1.le, cast_sub hr.2.2.1.le]
   ring
 theorem gridRectangles_area_le_region (I : Finset GridRectangle)
     (F : ℝ → ℝ → Prop) [∀ θ h, Decidable (F θ h)]
@@ -5045,7 +5045,7 @@ theorem gridRectangles_area_le_region (I : Finset GridRectangle)
   have H := rectangle_area_le_region I (fun r => gridAngle r.k₀) (fun r => gridAngle r.k₁)
     (fun r => gridHeight r.j₀) (fun r => gridHeight r.j₁) F
     (fun r hr => ⟨by unfold gridAngle; positivity,
-      by simpa only [gridAngle, Nat.cast_ofNat, mul_div_cancel_left₀ _ (by norm_num : (256 : ℝ) ≠ 0)]
+      by simpa only [gridAngle, cast_ofNat, mul_div_cancel_left₀ _ (by norm_num : (256 : ℝ) ≠ 0)]
         using gridAngle_mono (hvalid r hr).2.1⟩)
     (fun r hr s hs hne => gridRectangle_disjoint r s (hsep r hr s hs hne))
     (fun r hr θ hθ h hh => hF r hr θ ⟨hθ.1.le, hθ.2.le⟩ h ⟨hh.1.le, hh.2.le⟩)
@@ -5054,7 +5054,7 @@ theorem gridRectangles_area_le_region (I : Finset GridRectangle)
       ((∑ r ∈ I, r.areaUnits : ℕ) : ℝ≥0∞) * ENNReal.ofReal (3 * Real.pi / 32768) := by
     calc
       _ = ∑ r ∈ I, (r.areaUnits : ℝ≥0∞) * ENNReal.ofReal (3 * Real.pi / 32768) :=
-        Finset.sum_congr rfl (fun r hr => gridRectangle_area r (hvalid r hr))
+        sum_congr rfl (fun r hr => gridRectangle_area r (hvalid r hr))
       _ = _ := by rw [← Finset.sum_mul, Nat.cast_sum]
   rwa [he] at H
 end EHP
@@ -5112,8 +5112,8 @@ theorem quarticAdaptive_sound (Δ : ℂ → ℂ → ℝ) (hA0 : HA Δ) (hB0 : HB
       (∑ r ∈ I, r.areaUnits : ℕ) := by
     have H' : (((29 / 20 : ℚ) : ℝ)) <
         ((a.gamma * (3 * (333 / 106) / 32768) * ∑ r ∈ I, r.areaUnits : ℚ) : ℝ) :=
-      Rat.cast_lt.mpr harea
-    simpa only [Rat.cast_div, Rat.cast_mul, Rat.cast_natCast, Rat.cast_ofNat] using H'
+      Rat.cast_lt.2 harea
+    simpa only [Rat.cast_div, Rat.cast_mul, cast_natCast, Rat.cast_ofNat] using H'
   have hpi : (333 / 106 : ℝ) < Real.pi := by linarith [Real.pi_gt_d6]
   have hsmall : (3 * (333 / 106) / 32768 : ℝ) * (∑ r ∈ I, r.areaUnits : ℕ) ≤
       Δ ζ w₀ := by
@@ -5141,7 +5141,7 @@ theorem quarticParameterRange_correct (lo hi : ℕ) (t : ℝ)
     t ∈ quarticParameterRange lo hi := by
   have hl := IntervalDyadicReal.ratCast_mem ((lo : ℚ) / 128) 60
   have hu := IntervalDyadicReal.ratCast_mem ((hi : ℚ) / 128) 60
-  norm_num only [Rat.cast_div, Rat.cast_natCast, Rat.cast_ofNat] at hl hu
+  norm_num only [Rat.cast_div, cast_natCast, Rat.cast_ofNat] at hl hu
   exact DInterval.mem_Icc_of_le hl ht.1 ht.2 hu
 end EHP
 end
@@ -6008,518 +6008,7 @@ set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
 theorem valid (k : ℕ) (hk : k < 512) : TrigWitnessValid k (entry k) := by
   interval_cases k
-  · exact tv000
-  · exact tv001
-  · exact tv002
-  · exact tv003
-  · exact tv004
-  · exact tv005
-  · exact tv006
-  · exact tv007
-  · exact tv008
-  · exact tv009
-  · exact tv010
-  · exact tv011
-  · exact tv012
-  · exact tv013
-  · exact tv014
-  · exact tv015
-  · exact tv016
-  · exact tv017
-  · exact tv018
-  · exact tv019
-  · exact tv020
-  · exact tv021
-  · exact tv022
-  · exact tv023
-  · exact tv024
-  · exact tv025
-  · exact tv026
-  · exact tv027
-  · exact tv028
-  · exact tv029
-  · exact tv030
-  · exact tv031
-  · exact tv032
-  · exact tv033
-  · exact tv034
-  · exact tv035
-  · exact tv036
-  · exact tv037
-  · exact tv038
-  · exact tv039
-  · exact tv040
-  · exact tv041
-  · exact tv042
-  · exact tv043
-  · exact tv044
-  · exact tv045
-  · exact tv046
-  · exact tv047
-  · exact tv048
-  · exact tv049
-  · exact tv050
-  · exact tv051
-  · exact tv052
-  · exact tv053
-  · exact tv054
-  · exact tv055
-  · exact tv056
-  · exact tv057
-  · exact tv058
-  · exact tv059
-  · exact tv060
-  · exact tv061
-  · exact tv062
-  · exact tv063
-  · exact tv064
-  · exact tv065
-  · exact tv066
-  · exact tv067
-  · exact tv068
-  · exact tv069
-  · exact tv070
-  · exact tv071
-  · exact tv072
-  · exact tv073
-  · exact tv074
-  · exact tv075
-  · exact tv076
-  · exact tv077
-  · exact tv078
-  · exact tv079
-  · exact tv080
-  · exact tv081
-  · exact tv082
-  · exact tv083
-  · exact tv084
-  · exact tv085
-  · exact tv086
-  · exact tv087
-  · exact tv088
-  · exact tv089
-  · exact tv090
-  · exact tv091
-  · exact tv092
-  · exact tv093
-  · exact tv094
-  · exact tv095
-  · exact tv096
-  · exact tv097
-  · exact tv098
-  · exact tv099
-  · exact tv100
-  · exact tv101
-  · exact tv102
-  · exact tv103
-  · exact tv104
-  · exact tv105
-  · exact tv106
-  · exact tv107
-  · exact tv108
-  · exact tv109
-  · exact tv110
-  · exact tv111
-  · exact tv112
-  · exact tv113
-  · exact tv114
-  · exact tv115
-  · exact tv116
-  · exact tv117
-  · exact tv118
-  · exact tv119
-  · exact tv120
-  · exact tv121
-  · exact tv122
-  · exact tv123
-  · exact tv124
-  · exact tv125
-  · exact tv126
-  · exact tv127
-  · exact tv128
-  · exact tv129
-  · exact tv130
-  · exact tv131
-  · exact tv132
-  · exact tv133
-  · exact tv134
-  · exact tv135
-  · exact tv136
-  · exact tv137
-  · exact tv138
-  · exact tv139
-  · exact tv140
-  · exact tv141
-  · exact tv142
-  · exact tv143
-  · exact tv144
-  · exact tv145
-  · exact tv146
-  · exact tv147
-  · exact tv148
-  · exact tv149
-  · exact tv150
-  · exact tv151
-  · exact tv152
-  · exact tv153
-  · exact tv154
-  · exact tv155
-  · exact tv156
-  · exact tv157
-  · exact tv158
-  · exact tv159
-  · exact tv160
-  · exact tv161
-  · exact tv162
-  · exact tv163
-  · exact tv164
-  · exact tv165
-  · exact tv166
-  · exact tv167
-  · exact tv168
-  · exact tv169
-  · exact tv170
-  · exact tv171
-  · exact tv172
-  · exact tv173
-  · exact tv174
-  · exact tv175
-  · exact tv176
-  · exact tv177
-  · exact tv178
-  · exact tv179
-  · exact tv180
-  · exact tv181
-  · exact tv182
-  · exact tv183
-  · exact tv184
-  · exact tv185
-  · exact tv186
-  · exact tv187
-  · exact tv188
-  · exact tv189
-  · exact tv190
-  · exact tv191
-  · exact tv192
-  · exact tv193
-  · exact tv194
-  · exact tv195
-  · exact tv196
-  · exact tv197
-  · exact tv198
-  · exact tv199
-  · exact tv200
-  · exact tv201
-  · exact tv202
-  · exact tv203
-  · exact tv204
-  · exact tv205
-  · exact tv206
-  · exact tv207
-  · exact tv208
-  · exact tv209
-  · exact tv210
-  · exact tv211
-  · exact tv212
-  · exact tv213
-  · exact tv214
-  · exact tv215
-  · exact tv216
-  · exact tv217
-  · exact tv218
-  · exact tv219
-  · exact tv220
-  · exact tv221
-  · exact tv222
-  · exact tv223
-  · exact tv224
-  · exact tv225
-  · exact tv226
-  · exact tv227
-  · exact tv228
-  · exact tv229
-  · exact tv230
-  · exact tv231
-  · exact tv232
-  · exact tv233
-  · exact tv234
-  · exact tv235
-  · exact tv236
-  · exact tv237
-  · exact tv238
-  · exact tv239
-  · exact tv240
-  · exact tv241
-  · exact tv242
-  · exact tv243
-  · exact tv244
-  · exact tv245
-  · exact tv246
-  · exact tv247
-  · exact tv248
-  · exact tv249
-  · exact tv250
-  · exact tv251
-  · exact tv252
-  · exact tv253
-  · exact tv254
-  · exact tv255
-  · exact tv256
-  · exact tv257
-  · exact tv258
-  · exact tv259
-  · exact tv260
-  · exact tv261
-  · exact tv262
-  · exact tv263
-  · exact tv264
-  · exact tv265
-  · exact tv266
-  · exact tv267
-  · exact tv268
-  · exact tv269
-  · exact tv270
-  · exact tv271
-  · exact tv272
-  · exact tv273
-  · exact tv274
-  · exact tv275
-  · exact tv276
-  · exact tv277
-  · exact tv278
-  · exact tv279
-  · exact tv280
-  · exact tv281
-  · exact tv282
-  · exact tv283
-  · exact tv284
-  · exact tv285
-  · exact tv286
-  · exact tv287
-  · exact tv288
-  · exact tv289
-  · exact tv290
-  · exact tv291
-  · exact tv292
-  · exact tv293
-  · exact tv294
-  · exact tv295
-  · exact tv296
-  · exact tv297
-  · exact tv298
-  · exact tv299
-  · exact tv300
-  · exact tv301
-  · exact tv302
-  · exact tv303
-  · exact tv304
-  · exact tv305
-  · exact tv306
-  · exact tv307
-  · exact tv308
-  · exact tv309
-  · exact tv310
-  · exact tv311
-  · exact tv312
-  · exact tv313
-  · exact tv314
-  · exact tv315
-  · exact tv316
-  · exact tv317
-  · exact tv318
-  · exact tv319
-  · exact tv320
-  · exact tv321
-  · exact tv322
-  · exact tv323
-  · exact tv324
-  · exact tv325
-  · exact tv326
-  · exact tv327
-  · exact tv328
-  · exact tv329
-  · exact tv330
-  · exact tv331
-  · exact tv332
-  · exact tv333
-  · exact tv334
-  · exact tv335
-  · exact tv336
-  · exact tv337
-  · exact tv338
-  · exact tv339
-  · exact tv340
-  · exact tv341
-  · exact tv342
-  · exact tv343
-  · exact tv344
-  · exact tv345
-  · exact tv346
-  · exact tv347
-  · exact tv348
-  · exact tv349
-  · exact tv350
-  · exact tv351
-  · exact tv352
-  · exact tv353
-  · exact tv354
-  · exact tv355
-  · exact tv356
-  · exact tv357
-  · exact tv358
-  · exact tv359
-  · exact tv360
-  · exact tv361
-  · exact tv362
-  · exact tv363
-  · exact tv364
-  · exact tv365
-  · exact tv366
-  · exact tv367
-  · exact tv368
-  · exact tv369
-  · exact tv370
-  · exact tv371
-  · exact tv372
-  · exact tv373
-  · exact tv374
-  · exact tv375
-  · exact tv376
-  · exact tv377
-  · exact tv378
-  · exact tv379
-  · exact tv380
-  · exact tv381
-  · exact tv382
-  · exact tv383
-  · exact tv384
-  · exact tv385
-  · exact tv386
-  · exact tv387
-  · exact tv388
-  · exact tv389
-  · exact tv390
-  · exact tv391
-  · exact tv392
-  · exact tv393
-  · exact tv394
-  · exact tv395
-  · exact tv396
-  · exact tv397
-  · exact tv398
-  · exact tv399
-  · exact tv400
-  · exact tv401
-  · exact tv402
-  · exact tv403
-  · exact tv404
-  · exact tv405
-  · exact tv406
-  · exact tv407
-  · exact tv408
-  · exact tv409
-  · exact tv410
-  · exact tv411
-  · exact tv412
-  · exact tv413
-  · exact tv414
-  · exact tv415
-  · exact tv416
-  · exact tv417
-  · exact tv418
-  · exact tv419
-  · exact tv420
-  · exact tv421
-  · exact tv422
-  · exact tv423
-  · exact tv424
-  · exact tv425
-  · exact tv426
-  · exact tv427
-  · exact tv428
-  · exact tv429
-  · exact tv430
-  · exact tv431
-  · exact tv432
-  · exact tv433
-  · exact tv434
-  · exact tv435
-  · exact tv436
-  · exact tv437
-  · exact tv438
-  · exact tv439
-  · exact tv440
-  · exact tv441
-  · exact tv442
-  · exact tv443
-  · exact tv444
-  · exact tv445
-  · exact tv446
-  · exact tv447
-  · exact tv448
-  · exact tv449
-  · exact tv450
-  · exact tv451
-  · exact tv452
-  · exact tv453
-  · exact tv454
-  · exact tv455
-  · exact tv456
-  · exact tv457
-  · exact tv458
-  · exact tv459
-  · exact tv460
-  · exact tv461
-  · exact tv462
-  · exact tv463
-  · exact tv464
-  · exact tv465
-  · exact tv466
-  · exact tv467
-  · exact tv468
-  · exact tv469
-  · exact tv470
-  · exact tv471
-  · exact tv472
-  · exact tv473
-  · exact tv474
-  · exact tv475
-  · exact tv476
-  · exact tv477
-  · exact tv478
-  · exact tv479
-  · exact tv480
-  · exact tv481
-  · exact tv482
-  · exact tv483
-  · exact tv484
-  · exact tv485
-  · exact tv486
-  · exact tv487
-  · exact tv488
-  · exact tv489
-  · exact tv490
-  · exact tv491
-  · exact tv492
-  · exact tv493
-  · exact tv494
-  · exact tv495
-  · exact tv496
-  · exact tv497
-  · exact tv498
-  · exact tv499
-  · exact tv500
-  · exact tv501
-  · exact tv502
-  · exact tv503
-  · exact tv504
-  · exact tv505
-  · exact tv506
-  · exact tv507
-  · exact tv508
-  · exact tv509
-  · exact tv510
-  · exact tv511
+  exacts [tv000, tv001, tv002, tv003, tv004, tv005, tv006, tv007, tv008, tv009, tv010, tv011, tv012, tv013, tv014, tv015, tv016, tv017, tv018, tv019, tv020, tv021, tv022, tv023, tv024, tv025, tv026, tv027, tv028, tv029, tv030, tv031, tv032, tv033, tv034, tv035, tv036, tv037, tv038, tv039, tv040, tv041, tv042, tv043, tv044, tv045, tv046, tv047, tv048, tv049, tv050, tv051, tv052, tv053, tv054, tv055, tv056, tv057, tv058, tv059, tv060, tv061, tv062, tv063, tv064, tv065, tv066, tv067, tv068, tv069, tv070, tv071, tv072, tv073, tv074, tv075, tv076, tv077, tv078, tv079, tv080, tv081, tv082, tv083, tv084, tv085, tv086, tv087, tv088, tv089, tv090, tv091, tv092, tv093, tv094, tv095, tv096, tv097, tv098, tv099, tv100, tv101, tv102, tv103, tv104, tv105, tv106, tv107, tv108, tv109, tv110, tv111, tv112, tv113, tv114, tv115, tv116, tv117, tv118, tv119, tv120, tv121, tv122, tv123, tv124, tv125, tv126, tv127, tv128, tv129, tv130, tv131, tv132, tv133, tv134, tv135, tv136, tv137, tv138, tv139, tv140, tv141, tv142, tv143, tv144, tv145, tv146, tv147, tv148, tv149, tv150, tv151, tv152, tv153, tv154, tv155, tv156, tv157, tv158, tv159, tv160, tv161, tv162, tv163, tv164, tv165, tv166, tv167, tv168, tv169, tv170, tv171, tv172, tv173, tv174, tv175, tv176, tv177, tv178, tv179, tv180, tv181, tv182, tv183, tv184, tv185, tv186, tv187, tv188, tv189, tv190, tv191, tv192, tv193, tv194, tv195, tv196, tv197, tv198, tv199, tv200, tv201, tv202, tv203, tv204, tv205, tv206, tv207, tv208, tv209, tv210, tv211, tv212, tv213, tv214, tv215, tv216, tv217, tv218, tv219, tv220, tv221, tv222, tv223, tv224, tv225, tv226, tv227, tv228, tv229, tv230, tv231, tv232, tv233, tv234, tv235, tv236, tv237, tv238, tv239, tv240, tv241, tv242, tv243, tv244, tv245, tv246, tv247, tv248, tv249, tv250, tv251, tv252, tv253, tv254, tv255, tv256, tv257, tv258, tv259, tv260, tv261, tv262, tv263, tv264, tv265, tv266, tv267, tv268, tv269, tv270, tv271, tv272, tv273, tv274, tv275, tv276, tv277, tv278, tv279, tv280, tv281, tv282, tv283, tv284, tv285, tv286, tv287, tv288, tv289, tv290, tv291, tv292, tv293, tv294, tv295, tv296, tv297, tv298, tv299, tv300, tv301, tv302, tv303, tv304, tv305, tv306, tv307, tv308, tv309, tv310, tv311, tv312, tv313, tv314, tv315, tv316, tv317, tv318, tv319, tv320, tv321, tv322, tv323, tv324, tv325, tv326, tv327, tv328, tv329, tv330, tv331, tv332, tv333, tv334, tv335, tv336, tv337, tv338, tv339, tv340, tv341, tv342, tv343, tv344, tv345, tv346, tv347, tv348, tv349, tv350, tv351, tv352, tv353, tv354, tv355, tv356, tv357, tv358, tv359, tv360, tv361, tv362, tv363, tv364, tv365, tv366, tv367, tv368, tv369, tv370, tv371, tv372, tv373, tv374, tv375, tv376, tv377, tv378, tv379, tv380, tv381, tv382, tv383, tv384, tv385, tv386, tv387, tv388, tv389, tv390, tv391, tv392, tv393, tv394, tv395, tv396, tv397, tv398, tv399, tv400, tv401, tv402, tv403, tv404, tv405, tv406, tv407, tv408, tv409, tv410, tv411, tv412, tv413, tv414, tv415, tv416, tv417, tv418, tv419, tv420, tv421, tv422, tv423, tv424, tv425, tv426, tv427, tv428, tv429, tv430, tv431, tv432, tv433, tv434, tv435, tv436, tv437, tv438, tv439, tv440, tv441, tv442, tv443, tv444, tv445, tv446, tv447, tv448, tv449, tv450, tv451, tv452, tv453, tv454, tv455, tv456, tv457, tv458, tv459, tv460, tv461, tv462, tv463, tv464, tv465, tv466, tv467, tv468, tv469, tv470, tv471, tv472, tv473, tv474, tv475, tv476, tv477, tv478, tv479, tv480, tv481, tv482, tv483, tv484, tv485, tv486, tv487, tv488, tv489, tv490, tv491, tv492, tv493, tv494, tv495, tv496, tv497, tv498, tv499, tv500, tv501, tv502, tv503, tv504, tv505, tv506, tv507, tv508, tv509, tv510, tv511]
 end EHP.TrigTable
 end
 section
@@ -6527,24 +6016,21 @@ namespace EHP
 instance : Std.Symm GridRectangle.separated where
   symm r s h := by
     rcases h with h | h | h | h
-    · exact Or.inr (Or.inl h)
-    · exact Or.inl h
-    · exact Or.inr (Or.inr (Or.inr h))
-    · exact Or.inr (Or.inr (Or.inl h))
+    exacts [Or.inr (Or.inl h), Or.inl h, Or.inr (Or.inr (Or.inr h)), Or.inr (Or.inr (Or.inl h))]
 theorem rectangleList_valid (rs : List GridRectangle) (hv : ∀ r ∈ rs, r.valid) :
     ∀ r ∈ rs.toFinset, r.valid := by
   intro r hr
-  exact hv r (List.mem_toFinset.mp hr)
+  exact hv r (mem_toFinset.1 hr)
 theorem rectangleList_separated (rs : List GridRectangle) (hp : rs.Pairwise GridRectangle.separated) :
     ∀ r ∈ rs.toFinset, ∀ s ∈ rs.toFinset, r ≠ s → r.separated s := by
   intro r hr s hs hne
-  exact hp.forall (List.mem_toFinset.mp hr) (List.mem_toFinset.mp hs) hne
+  exact hp.forall (mem_toFinset.1 hr) (mem_toFinset.1 hs) hne
 theorem rectangleList_checked (T : ℕ → Inclusion.DInterval Dyadic × Inclusion.DInterval Dyadic)
     (a : QuarticInput) (rs : List GridRectangle)
     (hc : ∀ r ∈ rs, quarticRectangleCheck T a r = true) :
     ∀ r ∈ rs.toFinset, quarticRectangleCheck T a r = true := by
   intro r hr
-  exact hc r (List.mem_toFinset.mp hr)
+  exact hc r (mem_toFinset.1 hr)
 theorem rectangleList_sum (rs : List GridRectangle) (hn : rs.Nodup) :
     ∑ r ∈ rs.toFinset, r.areaUnits = (rs.map GridRectangle.areaUnits).sum :=
   List.sum_toFinset _ hn
@@ -6554,10 +6040,10 @@ section
 open Inclusion
 namespace EHP.QuarticCertificates.S2P076To078
 set_option maxRecDepth 20000 in
+section
 set_option maxHeartbeats 4000000 in
+section
 def parameterBox : ComplexDyadicInterval := quarticChartBox 2 (quarticParameterRange 76 78) 60
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4000000 in
 def input : QuarticInput where
   E := ⟨(.Icc (dP (-13574563) 24) (dP (-12848595) 24)), (.Icc (dP (-10677413) 24) (dP (-10026664) 24))⟩
   J := ⟨(.Icc (dP (15213461) 24) (dP (16362521) 24)), (.Icc (dP (7793777) 24) (dP (8878423) 24))⟩
@@ -6566,569 +6052,566 @@ def input : QuarticInput where
   F := (17953006 / 16777216)
   G := (8595707 / 16777216)
   gamma := (13991386 / 16777216)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4000000 in
 theorem input_checked : quarticInputCheck parameterBox 60 input = true := by decide +kernel
+end
+end
 end EHP.QuarticCertificates.S2P076To078
 end
 section
 open Inclusion
 namespace EHP.QuarticCertificates.S2P076To078
 def rc000 : GridRectangle := ⟨104, 116, 82, 97⟩
-def ck000 : PLift (quarticRectangleCheck TrigTable.entry input rc000 = true) := ⟨by decide +kernel⟩
+private def ckp1 (ν0 : _) (h : quarticRectangleCheck TrigTable.entry input ν0 = true := by decide +kernel) :
+    PLift (quarticRectangleCheck TrigTable.entry input ν0 = true) := ⟨h⟩
+
+def ck000 := ckp1 rc000
 def rc001 : GridRectangle := ⟨116, 128, 83, 97⟩
-def ck001 : PLift (quarticRectangleCheck TrigTable.entry input rc001 = true) := ⟨by decide +kernel⟩
+def ck001 := ckp1 rc001
 def rc002 : GridRectangle := ⟨90, 102, 88, 101⟩
-def ck002 : PLift (quarticRectangleCheck TrigTable.entry input rc002 = true) := ⟨by decide +kernel⟩
+def ck002 := ckp1 rc002
 def rc003 : GridRectangle := ⟨128, 139, 88, 100⟩
-def ck003 : PLift (quarticRectangleCheck TrigTable.entry input rc003 = true) := ⟨by decide +kernel⟩
+def ck003 := ckp1 rc003
 def rc004 : GridRectangle := ⟨141, 152, 117, 129⟩
-def ck004 : PLift (quarticRectangleCheck TrigTable.entry input rc004 = true) := ⟨by decide +kernel⟩
+def ck004 := ckp1 rc004
 def rc005 : GridRectangle := ⟨79, 90, 96, 107⟩
-def ck005 : PLift (quarticRectangleCheck TrigTable.entry input rc005 = true) := ⟨by decide +kernel⟩
+def ck005 := ckp1 rc005
 def rc006 : GridRectangle := ⟨75, 85, 108, 119⟩
-def ck006 : PLift (quarticRectangleCheck TrigTable.entry input rc006 = true) := ⟨by decide +kernel⟩
+def ck006 := ckp1 rc006
 def rc007 : GridRectangle := ⟨142, 152, 106, 117⟩
-def ck007 : PLift (quarticRectangleCheck TrigTable.entry input rc007 = true) := ⟨by decide +kernel⟩
+def ck007 := ckp1 rc007
 def rc008 : GridRectangle := ⟨152, 161, 115, 127⟩
-def ck008 : PLift (quarticRectangleCheck TrigTable.entry input rc008 = true) := ⟨by decide +kernel⟩
+def ck008 := ckp1 rc008
 def rc009 : GridRectangle := ⟨75, 85, 119, 129⟩
-def ck009 : PLift (quarticRectangleCheck TrigTable.entry input rc009 = true) := ⟨by decide +kernel⟩
+def ck009 := ckp1 rc009
 def rc010 : GridRectangle := ⟨139, 149, 96, 106⟩
-def ck010 : PLift (quarticRectangleCheck TrigTable.entry input rc010 = true) := ⟨by decide +kernel⟩
+def ck010 := ckp1 rc010
 def rc011 : GridRectangle := ⟨90, 101, 101, 110⟩
-def ck011 : PLift (quarticRectangleCheck TrigTable.entry input rc011 = true) := ⟨by decide +kernel⟩
+def ck011 := ckp1 rc011
 def rc012 : GridRectangle := ⟨102, 113, 97, 106⟩
-def ck012 : PLift (quarticRectangleCheck TrigTable.entry input rc012 = true) := ⟨by decide +kernel⟩
+def ck012 := ckp1 rc012
 def rc013 : GridRectangle := ⟨113, 124, 97, 106⟩
-def ck013 : PLift (quarticRectangleCheck TrigTable.entry input rc013 = true) := ⟨by decide +kernel⟩
+def ck013 := ckp1 rc013
 def rc014 : GridRectangle := ⟨134, 141, 120, 133⟩
-def ck014 : PLift (quarticRectangleCheck TrigTable.entry input rc014 = true) := ⟨by decide +kernel⟩
+def ck014 := ckp1 rc014
 def rc015 : GridRectangle := ⟨85, 94, 110, 120⟩
-def ck015 : PLift (quarticRectangleCheck TrigTable.entry input rc015 = true) := ⟨by decide +kernel⟩
+def ck015 := ckp1 rc015
 def rc016 : GridRectangle := ⟨127, 138, 100, 108⟩
-def ck016 : PLift (quarticRectangleCheck TrigTable.entry input rc016 = true) := ⟨by decide +kernel⟩
+def ck016 := ckp1 rc016
 def rc017 : GridRectangle := ⟨66, 75, 110, 119⟩
-def ck017 : PLift (quarticRectangleCheck TrigTable.entry input rc017 = true) := ⟨by decide +kernel⟩
+def ck017 := ckp1 rc017
 def rc018 : GridRectangle := ⟨85, 94, 120, 129⟩
-def ck018 : PLift (quarticRectangleCheck TrigTable.entry input rc018 = true) := ⟨by decide +kernel⟩
+def ck018 := ckp1 rc018
 def rc019 : GridRectangle := ⟨65, 73, 119, 128⟩
-def ck019 : PLift (quarticRectangleCheck TrigTable.entry input rc019 = true) := ⟨by decide +kernel⟩
+def ck019 := ckp1 rc019
 def rc020 : GridRectangle := ⟨132, 140, 111, 120⟩
-def ck020 : PLift (quarticRectangleCheck TrigTable.entry input rc020 = true) := ⟨by decide +kernel⟩
+def ck020 := ckp1 rc020
 def rc021 : GridRectangle := ⟨141, 150, 129, 137⟩
-def ck021 : PLift (quarticRectangleCheck TrigTable.entry input rc021 = true) := ⟨by decide +kernel⟩
+def ck021 := ckp1 rc021
 def rc022 : GridRectangle := ⟨161, 167, 115, 126⟩
-def ck022 : PLift (quarticRectangleCheck TrigTable.entry input rc022 = true) := ⟨by decide +kernel⟩
+def ck022 := ckp1 rc022
 def rc023 : GridRectangle := ⟨152, 160, 106, 114⟩
-def ck023 : PLift (quarticRectangleCheck TrigTable.entry input rc023 = true) := ⟨by decide +kernel⟩
+def ck023 := ckp1 rc023
 def rc024 : GridRectangle := ⟨152, 160, 127, 135⟩
-def ck024 : PLift (quarticRectangleCheck TrigTable.entry input rc024 = true) := ⟨by decide +kernel⟩
+def ck024 := ckp1 rc024
 def rc025 : GridRectangle := ⟨128, 134, 120, 130⟩
-def ck025 : PLift (quarticRectangleCheck TrigTable.entry input rc025 = true) := ⟨by decide +kernel⟩
+def ck025 := ckp1 rc025
 def rc026 : GridRectangle := ⟨72, 79, 100, 108⟩
-def ck026 : PLift (quarticRectangleCheck TrigTable.entry input rc026 = true) := ⟨by decide +kernel⟩
+def ck026 := ckp1 rc026
 def rc027 : GridRectangle := ⟨94, 101, 110, 118⟩
-def ck027 : PLift (quarticRectangleCheck TrigTable.entry input rc027 = true) := ⟨by decide +kernel⟩
+def ck027 := ckp1 rc027
 def rc028 : GridRectangle := ⟨101, 109, 106, 113⟩
-def ck028 : PLift (quarticRectangleCheck TrigTable.entry input rc028 = true) := ⟨by decide +kernel⟩
+def ck028 := ckp1 rc028
 def rc029 : GridRectangle := ⟨94, 100, 118, 127⟩
-def ck029 : PLift (quarticRectangleCheck TrigTable.entry input rc029 = true) := ⟨by decide +kernel⟩
+def ck029 := ckp1 rc029
 def rc030 : GridRectangle := ⟨95, 104, 82, 88⟩
-def ck030 : PLift (quarticRectangleCheck TrigTable.entry input rc030 = true) := ⟨by decide +kernel⟩
+def ck030 := ckp1 rc030
 def rc031 : GridRectangle := ⟨112, 122, 106, 111⟩
-def ck031 : PLift (quarticRectangleCheck TrigTable.entry input rc031 = true) := ⟨by decide +kernel⟩
+def ck031 := ckp1 rc031
 def rc032 : GridRectangle := ⟨83, 90, 89, 96⟩
-def ck032 : PLift (quarticRectangleCheck TrigTable.entry input rc032 = true) := ⟨by decide +kernel⟩
+def ck032 := ckp1 rc032
 def rc033 : GridRectangle := ⟨139, 146, 89, 96⟩
-def ck033 : PLift (quarticRectangleCheck TrigTable.entry input rc033 = true) := ⟨by decide +kernel⟩
+def ck033 := ckp1 rc033
 def rc034 : GridRectangle := ⟨149, 156, 99, 106⟩
-def ck034 : PLift (quarticRectangleCheck TrigTable.entry input rc034 = true) := ⟨by decide +kernel⟩
+def ck034 := ckp1 rc034
 def rc035 : GridRectangle := ⟨59, 65, 117, 125⟩
-def ck035 : PLift (quarticRectangleCheck TrigTable.entry input rc035 = true) := ⟨by decide +kernel⟩
+def ck035 := ckp1 rc035
 def rc036 : GridRectangle := ⟨78, 84, 129, 136⟩
-def ck036 : PLift (quarticRectangleCheck TrigTable.entry input rc036 = true) := ⟨by decide +kernel⟩
+def ck036 := ckp1 rc036
 def rc037 : GridRectangle := ⟨125, 131, 108, 115⟩
-def ck037 : PLift (quarticRectangleCheck TrigTable.entry input rc037 = true) := ⟨by decide +kernel⟩
+def ck037 := ckp1 rc037
 def rc038 : GridRectangle := ⟨160, 166, 127, 134⟩
-def ck038 : PLift (quarticRectangleCheck TrigTable.entry input rc038 = true) := ⟨by decide +kernel⟩
+def ck038 := ckp1 rc038
 def rc039 : GridRectangle := ⟨68, 75, 128, 134⟩
-def ck039 : PLift (quarticRectangleCheck TrigTable.entry input rc039 = true) := ⟨by decide +kernel⟩
+def ck039 := ckp1 rc039
 def rc040 : GridRectangle := ⟨84, 91, 129, 135⟩
-def ck040 : PLift (quarticRectangleCheck TrigTable.entry input rc040 = true) := ⟨by decide +kernel⟩
+def ck040 := ckp1 rc040
 def rc041 : GridRectangle := ⟨167, 172, 119, 127⟩
-def ck041 : PLift (quarticRectangleCheck TrigTable.entry input rc041 = true) := ⟨by decide +kernel⟩
+def ck041 := ckp1 rc041
 def rc042 : GridRectangle := ⟨128, 136, 83, 88⟩
-def ck042 : PLift (quarticRectangleCheck TrigTable.entry input rc042 = true) := ⟨by decide +kernel⟩
+def ck042 := ckp1 rc042
 def rc043 : GridRectangle := ⟨59, 65, 125, 131⟩
-def ck043 : PLift (quarticRectangleCheck TrigTable.entry input rc043 = true) := ⟨by decide +kernel⟩
+def ck043 := ckp1 rc043
 def rc044 : GridRectangle := ⟨94, 100, 127, 133⟩
-def ck044 : PLift (quarticRectangleCheck TrigTable.entry input rc044 = true) := ⟨by decide +kernel⟩
+def ck044 := ckp1 rc044
 def rc045 : GridRectangle := ⟨135, 141, 133, 139⟩
-def ck045 : PLift (quarticRectangleCheck TrigTable.entry input rc045 = true) := ⟨by decide +kernel⟩
+def ck045 := ckp1 rc045
 def rc046 : GridRectangle := ⟨124, 127, 97, 108⟩
-def ck046 : PLift (quarticRectangleCheck TrigTable.entry input rc046 = true) := ⟨by decide +kernel⟩
+def ck046 := ckp1 rc046
 def rc047 : GridRectangle := ⟨107, 118, 79, 82⟩
-def ck047 : PLift (quarticRectangleCheck TrigTable.entry input rc047 = true) := ⟨by decide +kernel⟩
+def ck047 := ckp1 rc047
 def rc048 : GridRectangle := ⟨131, 142, 108, 111⟩
-def ck048 : PLift (quarticRectangleCheck TrigTable.entry input rc048 = true) := ⟨by decide +kernel⟩
+def ck048 := ckp1 rc048
 def rc049 : GridRectangle := ⟨100, 104, 118, 126⟩
-def ck049 : PLift (quarticRectangleCheck TrigTable.entry input rc049 = true) := ⟨by decide +kernel⟩
+def ck049 := ckp1 rc049
 def rc050 : GridRectangle := ⟨124, 128, 121, 129⟩
-def ck050 : PLift (quarticRectangleCheck TrigTable.entry input rc050 = true) := ⟨by decide +kernel⟩
+def ck050 := ckp1 rc050
 def rc051 : GridRectangle := ⟨61, 66, 111, 117⟩
-def ck051 : PLift (quarticRectangleCheck TrigTable.entry input rc051 = true) := ⟨by decide +kernel⟩
+def ck051 := ckp1 rc051
 def rc052 : GridRectangle := ⟨67, 72, 103, 109⟩
-def ck052 : PLift (quarticRectangleCheck TrigTable.entry input rc052 = true) := ⟨by decide +kernel⟩
+def ck052 := ckp1 rc052
 def rc053 : GridRectangle := ⟨127, 132, 130, 136⟩
-def ck053 : PLift (quarticRectangleCheck TrigTable.entry input rc053 = true) := ⟨by decide +kernel⟩
+def ck053 := ckp1 rc053
 def rc054 : GridRectangle := ⟨160, 165, 108, 114⟩
-def ck054 : PLift (quarticRectangleCheck TrigTable.entry input rc054 = true) := ⟨by decide +kernel⟩
+def ck054 := ckp1 rc054
 def rc055 : GridRectangle := ⟨198, 203, 141, 147⟩
-def ck055 : PLift (quarticRectangleCheck TrigTable.entry input rc055 = true) := ⟨by decide +kernel⟩
+def ck055 := ckp1 rc055
 def rc056 : GridRectangle := ⟨203, 208, 138, 144⟩
-def ck056 : PLift (quarticRectangleCheck TrigTable.entry input rc056 = true) := ⟨by decide +kernel⟩
+def ck056 := ckp1 rc056
 def rc057 : GridRectangle := ⟨101, 107, 113, 118⟩
-def ck057 : PLift (quarticRectangleCheck TrigTable.entry input rc057 = true) := ⟨by decide +kernel⟩
+def ck057 := ckp1 rc057
 def rc058 : GridRectangle := ⟨125, 131, 115, 120⟩
-def ck058 : PLift (quarticRectangleCheck TrigTable.entry input rc058 = true) := ⟨by decide +kernel⟩
+def ck058 := ckp1 rc058
 def rc059 : GridRectangle := ⟨118, 125, 79, 83⟩
-def ck059 : PLift (quarticRectangleCheck TrigTable.entry input rc059 = true) := ⟨by decide +kernel⟩
+def ck059 := ckp1 rc059
 def rc060 : GridRectangle := ⟨109, 114, 111, 116⟩
-def ck060 : PLift (quarticRectangleCheck TrigTable.entry input rc060 = true) := ⟨by decide +kernel⟩
+def ck060 := ckp1 rc060
 def rc061 : GridRectangle := ⟨114, 119, 111, 116⟩
-def ck061 : PLift (quarticRectangleCheck TrigTable.entry input rc061 = true) := ⟨by decide +kernel⟩
+def ck061 := ckp1 rc061
 def rc062 : GridRectangle := ⟨119, 124, 111, 116⟩
-def ck062 : PLift (quarticRectangleCheck TrigTable.entry input rc062 = true) := ⟨by decide +kernel⟩
+def ck062 := ckp1 rc062
 def rc063 : GridRectangle := ⟨150, 155, 135, 140⟩
-def ck063 : PLift (quarticRectangleCheck TrigTable.entry input rc063 = true) := ⟨by decide +kernel⟩
+def ck063 := ckp1 rc063
 def rc064 : GridRectangle := ⟨166, 171, 127, 132⟩
-def ck064 : PLift (quarticRectangleCheck TrigTable.entry input rc064 = true) := ⟨by decide +kernel⟩
+def ck064 := ckp1 rc064
 def rc065 : GridRectangle := ⟨191, 196, 144, 149⟩
-def ck065 : PLift (quarticRectangleCheck TrigTable.entry input rc065 = true) := ⟨by decide +kernel⟩
+def ck065 := ckp1 rc065
 def rc066 : GridRectangle := ⟨208, 213, 135, 140⟩
-def ck066 : PLift (quarticRectangleCheck TrigTable.entry input rc066 = true) := ⟨by decide +kernel⟩
+def ck066 := ckp1 rc066
 def rc067 : GridRectangle := ⟨56, 59, 119, 127⟩
-def ck067 : PLift (quarticRectangleCheck TrigTable.entry input rc067 = true) := ⟨by decide +kernel⟩
+def ck067 := ckp1 rc067
 def rc068 : GridRectangle := ⟨75, 78, 129, 137⟩
-def ck068 : PLift (quarticRectangleCheck TrigTable.entry input rc068 = true) := ⟨by decide +kernel⟩
+def ck068 := ckp1 rc068
 def rc069 : GridRectangle := ⟨100, 104, 126, 132⟩
-def ck069 : PLift (quarticRectangleCheck TrigTable.entry input rc069 = true) := ⟨by decide +kernel⟩
+def ck069 := ckp1 rc069
 def rc070 : GridRectangle := ⟨141, 147, 137, 141⟩
-def ck070 : PLift (quarticRectangleCheck TrigTable.entry input rc070 = true) := ⟨by decide +kernel⟩
+def ck070 := ckp1 rc070
 def rc071 : GridRectangle := ⟨65, 68, 128, 135⟩
-def ck071 : PLift (quarticRectangleCheck TrigTable.entry input rc071 = true) := ⟨by decide +kernel⟩
+def ck071 := ckp1 rc071
 def rc072 : GridRectangle := ⟨91, 94, 129, 136⟩
-def ck072 : PLift (quarticRectangleCheck TrigTable.entry input rc072 = true) := ⟨by decide +kernel⟩
+def ck072 := ckp1 rc072
 def rc073 : GridRectangle := ⟨88, 95, 85, 88⟩
-def ck073 : PLift (quarticRectangleCheck TrigTable.entry input rc073 = true) := ⟨by decide +kernel⟩
+def ck073 := ckp1 rc073
 def rc074 : GridRectangle := ⟨74, 78, 95, 100⟩
-def ck074 : PLift (quarticRectangleCheck TrigTable.entry input rc074 = true) := ⟨by decide +kernel⟩
+def ck074 := ckp1 rc074
 def rc075 : GridRectangle := ⟨79, 83, 91, 96⟩
-def ck075 : PLift (quarticRectangleCheck TrigTable.entry input rc075 = true) := ⟨by decide +kernel⟩
+def ck075 := ckp1 rc075
 def rc076 : GridRectangle := ⟨104, 108, 118, 123⟩
-def ck076 : PLift (quarticRectangleCheck TrigTable.entry input rc076 = true) := ⟨by decide +kernel⟩
+def ck076 := ckp1 rc076
 def rc077 : GridRectangle := ⟨149, 153, 94, 99⟩
-def ck077 : PLift (quarticRectangleCheck TrigTable.entry input rc077 = true) := ⟨by decide +kernel⟩
+def ck077 := ckp1 rc077
 def rc078 : GridRectangle := ⟨156, 160, 101, 106⟩
-def ck078 : PLift (quarticRectangleCheck TrigTable.entry input rc078 = true) := ⟨by decide +kernel⟩
+def ck078 := ckp1 rc078
 def rc079 : GridRectangle := ⟨194, 198, 139, 144⟩
-def ck079 : PLift (quarticRectangleCheck TrigTable.entry input rc079 = true) := ⟨by decide +kernel⟩
+def ck079 := ckp1 rc079
 def rc080 : GridRectangle := ⟨199, 203, 136, 141⟩
-def ck080 : PLift (quarticRectangleCheck TrigTable.entry input rc080 = true) := ⟨by decide +kernel⟩
+def ck080 := ckp1 rc080
 def rc081 : GridRectangle := ⟨208, 212, 140, 145⟩
-def ck081 : PLift (quarticRectangleCheck TrigTable.entry input rc081 = true) := ⟨by decide +kernel⟩
+def ck081 := ckp1 rc081
 def rc082 : GridRectangle := ⟨213, 217, 134, 139⟩
-def ck082 : PLift (quarticRectangleCheck TrigTable.entry input rc082 = true) := ⟨by decide +kernel⟩
+def ck082 := ckp1 rc082
 def rc083 : GridRectangle := ⟨155, 160, 135, 139⟩
-def ck083 : PLift (quarticRectangleCheck TrigTable.entry input rc083 = true) := ⟨by decide +kernel⟩
+def ck083 := ckp1 rc083
 def rc084 : GridRectangle := ⟨73, 75, 119, 128⟩
-def ck084 : PLift (quarticRectangleCheck TrigTable.entry input rc084 = true) := ⟨by decide +kernel⟩
+def ck084 := ckp1 rc084
 def rc085 : GridRectangle := ⟨102, 104, 88, 97⟩
-def ck085 : PLift (quarticRectangleCheck TrigTable.entry input rc085 = true) := ⟨by decide +kernel⟩
+def ck085 := ckp1 rc085
 def rc086 : GridRectangle := ⟨104, 107, 123, 129⟩
-def ck086 : PLift (quarticRectangleCheck TrigTable.entry input rc086 = true) := ⟨by decide +kernel⟩
+def ck086 := ckp1 rc086
 def rc087 : GridRectangle := ⟨121, 124, 123, 129⟩
-def ck087 : PLift (quarticRectangleCheck TrigTable.entry input rc087 = true) := ⟨by decide +kernel⟩
+def ck087 := ckp1 rc087
 def rc088 : GridRectangle := ⟨124, 127, 129, 135⟩
-def ck088 : PLift (quarticRectangleCheck TrigTable.entry input rc088 = true) := ⟨by decide +kernel⟩
+def ck088 := ckp1 rc088
 def rc089 : GridRectangle := ⟨132, 135, 133, 139⟩
-def ck089 : PLift (quarticRectangleCheck TrigTable.entry input rc089 = true) := ⟨by decide +kernel⟩
+def ck089 := ckp1 rc089
 def rc090 : GridRectangle := ⟨172, 175, 122, 128⟩
-def ck090 : PLift (quarticRectangleCheck TrigTable.entry input rc090 = true) := ⟨by decide +kernel⟩
+def ck090 := ckp1 rc090
 def rc091 : GridRectangle := ⟨55, 59, 127, 131⟩
-def ck091 : PLift (quarticRectangleCheck TrigTable.entry input rc091 = true) := ⟨by decide +kernel⟩
+def ck091 := ckp1 rc091
 def rc092 : GridRectangle := ⟨61, 65, 131, 135⟩
-def ck092 : PLift (quarticRectangleCheck TrigTable.entry input rc092 = true) := ⟨by decide +kernel⟩
+def ck092 := ckp1 rc092
 def rc093 : GridRectangle := ⟨94, 98, 133, 137⟩
-def ck093 : PLift (quarticRectangleCheck TrigTable.entry input rc093 = true) := ⟨by decide +kernel⟩
+def ck093 := ckp1 rc093
 def rc094 : GridRectangle := ⟨121, 125, 116, 120⟩
-def ck094 : PLift (quarticRectangleCheck TrigTable.entry input rc094 = true) := ⟨by decide +kernel⟩
+def ck094 := ckp1 rc094
 def rc095 : GridRectangle := ⟨160, 164, 134, 138⟩
-def ck095 : PLift (quarticRectangleCheck TrigTable.entry input rc095 = true) := ⟨by decide +kernel⟩
+def ck095 := ckp1 rc095
 def rc096 : GridRectangle := ⟨167, 171, 115, 119⟩
-def ck096 : PLift (quarticRectangleCheck TrigTable.entry input rc096 = true) := ⟨by decide +kernel⟩
+def ck096 := ckp1 rc096
 def rc097 : GridRectangle := ⟨186, 190, 147, 151⟩
-def ck097 : PLift (quarticRectangleCheck TrigTable.entry input rc097 = true) := ⟨by decide +kernel⟩
+def ck097 := ckp1 rc097
 def rc098 : GridRectangle := ⟨203, 207, 134, 138⟩
-def ck098 : PLift (quarticRectangleCheck TrigTable.entry input rc098 = true) := ⟨by decide +kernel⟩
+def ck098 := ckp1 rc098
 def rc099 : GridRectangle := ⟨203, 207, 144, 148⟩
-def ck099 : PLift (quarticRectangleCheck TrigTable.entry input rc099 = true) := ⟨by decide +kernel⟩
+def ck099 := ckp1 rc099
 def rc100 : GridRectangle := ⟨213, 217, 139, 143⟩
-def ck100 : PLift (quarticRectangleCheck TrigTable.entry input rc100 = true) := ⟨by decide +kernel⟩
+def ck100 := ckp1 rc100
 def rc101 : GridRectangle := ⟨217, 221, 134, 138⟩
-def ck101 : PLift (quarticRectangleCheck TrigTable.entry input rc101 = true) := ⟨by decide +kernel⟩
+def ck101 := ckp1 rc101
 def rc102 : GridRectangle := ⟨109, 112, 106, 111⟩
-def ck102 : PLift (quarticRectangleCheck TrigTable.entry input rc102 = true) := ⟨by decide +kernel⟩
+def ck102 := ckp1 rc102
 def rc103 : GridRectangle := ⟨146, 149, 91, 96⟩
-def ck103 : PLift (quarticRectangleCheck TrigTable.entry input rc103 = true) := ⟨by decide +kernel⟩
+def ck103 := ckp1 rc103
 def rc104 : GridRectangle := ⟨147, 150, 137, 142⟩
-def ck104 : PLift (quarticRectangleCheck TrigTable.entry input rc104 = true) := ⟨by decide +kernel⟩
+def ck104 := ckp1 rc104
 def rc105 : GridRectangle := ⟨70, 75, 134, 137⟩
-def ck105 : PLift (quarticRectangleCheck TrigTable.entry input rc105 = true) := ⟨by decide +kernel⟩
+def ck105 := ckp1 rc105
 def rc106 : GridRectangle := ⟨84, 89, 135, 138⟩
-def ck106 : PLift (quarticRectangleCheck TrigTable.entry input rc106 = true) := ⟨by decide +kernel⟩
+def ck106 := ckp1 rc106
 def rc107 : GridRectangle := ⟨85, 90, 107, 110⟩
-def ck107 : PLift (quarticRectangleCheck TrigTable.entry input rc107 = true) := ⟨by decide +kernel⟩
+def ck107 := ckp1 rc107
 def rc108 : GridRectangle := ⟨102, 107, 79, 82⟩
-def ck108 : PLift (quarticRectangleCheck TrigTable.entry input rc108 = true) := ⟨by decide +kernel⟩
+def ck108 := ckp1 rc108
 def rc109 : GridRectangle := ⟨125, 130, 80, 83⟩
-def ck109 : PLift (quarticRectangleCheck TrigTable.entry input rc109 = true) := ⟨by decide +kernel⟩
+def ck109 := ckp1 rc109
 def rc110 : GridRectangle := ⟨136, 141, 85, 88⟩
-def ck110 : PLift (quarticRectangleCheck TrigTable.entry input rc110 = true) := ⟨by decide +kernel⟩
+def ck110 := ckp1 rc110
 def rc111 : GridRectangle := ⟨54, 56, 121, 127⟩
-def ck111 : PLift (quarticRectangleCheck TrigTable.entry input rc111 = true) := ⟨by decide +kernel⟩
+def ck111 := ckp1 rc111
 def rc112 : GridRectangle := ⟨140, 142, 111, 117⟩
-def ck112 : PLift (quarticRectangleCheck TrigTable.entry input rc112 = true) := ⟨by decide +kernel⟩
+def ck112 := ckp1 rc112
 def rc113 : GridRectangle := ⟨150, 152, 129, 135⟩
-def ck113 : PLift (quarticRectangleCheck TrigTable.entry input rc113 = true) := ⟨by decide +kernel⟩
+def ck113 := ckp1 rc113
 def rc114 : GridRectangle := ⟨196, 198, 144, 150⟩
-def ck114 : PLift (quarticRectangleCheck TrigTable.entry input rc114 = true) := ⟨by decide +kernel⟩
+def ck114 := ckp1 rc114
 def rc115 : GridRectangle := ⟨63, 66, 107, 111⟩
-def ck115 : PLift (quarticRectangleCheck TrigTable.entry input rc115 = true) := ⟨by decide +kernel⟩
+def ck115 := ckp1 rc115
 def rc116 : GridRectangle := ⟨108, 111, 116, 120⟩
-def ck116 : PLift (quarticRectangleCheck TrigTable.entry input rc116 = true) := ⟨by decide +kernel⟩
+def ck116 := ckp1 rc116
 def rc117 : GridRectangle := ⟨121, 124, 129, 133⟩
-def ck117 : PLift (quarticRectangleCheck TrigTable.entry input rc117 = true) := ⟨by decide +kernel⟩
+def ck117 := ckp1 rc117
 def rc118 : GridRectangle := ⟨129, 132, 136, 140⟩
-def ck118 : PLift (quarticRectangleCheck TrigTable.entry input rc118 = true) := ⟨by decide +kernel⟩
+def ck118 := ckp1 rc118
 def rc119 : GridRectangle := ⟨138, 141, 139, 143⟩
-def ck119 : PLift (quarticRectangleCheck TrigTable.entry input rc119 = true) := ⟨by decide +kernel⟩
+def ck119 := ckp1 rc119
 def rc120 : GridRectangle := ⟨160, 163, 104, 108⟩
-def ck120 : PLift (quarticRectangleCheck TrigTable.entry input rc120 = true) := ⟨by decide +kernel⟩
+def ck120 := ckp1 rc120
 def rc121 : GridRectangle := ⟨165, 168, 110, 114⟩
-def ck121 : PLift (quarticRectangleCheck TrigTable.entry input rc121 = true) := ⟨by decide +kernel⟩
+def ck121 := ckp1 rc121
 def rc122 : GridRectangle := ⟨166, 169, 132, 136⟩
-def ck122 : PLift (quarticRectangleCheck TrigTable.entry input rc122 = true) := ⟨by decide +kernel⟩
+def ck122 := ckp1 rc122
 def rc123 : GridRectangle := ⟨171, 174, 128, 132⟩
-def ck123 : PLift (quarticRectangleCheck TrigTable.entry input rc123 = true) := ⟨by decide +kernel⟩
+def ck123 := ckp1 rc123
 def rc124 : GridRectangle := ⟨187, 190, 143, 147⟩
-def ck124 : PLift (quarticRectangleCheck TrigTable.entry input rc124 = true) := ⟨by decide +kernel⟩
+def ck124 := ckp1 rc124
 def rc125 : GridRectangle := ⟨190, 193, 139, 143⟩
-def ck125 : PLift (quarticRectangleCheck TrigTable.entry input rc125 = true) := ⟨by decide +kernel⟩
+def ck125 := ckp1 rc125
 def rc126 : GridRectangle := ⟨209, 212, 131, 135⟩
-def ck126 : PLift (quarticRectangleCheck TrigTable.entry input rc126 = true) := ⟨by decide +kernel⟩
+def ck126 := ckp1 rc126
 def rc127 : GridRectangle := ⟨217, 220, 138, 142⟩
-def ck127 : PLift (quarticRectangleCheck TrigTable.entry input rc127 = true) := ⟨by decide +kernel⟩
+def ck127 := ckp1 rc127
 def rc128 : GridRectangle := ⟨221, 224, 132, 136⟩
-def ck128 : PLift (quarticRectangleCheck TrigTable.entry input rc128 = true) := ⟨by decide +kernel⟩
+def ck128 := ckp1 rc128
 def rc129 : GridRectangle := ⟨79, 83, 136, 139⟩
-def ck129 : PLift (quarticRectangleCheck TrigTable.entry input rc129 = true) := ⟨by decide +kernel⟩
+def ck129 := ckp1 rc129
 def rc130 : GridRectangle := ⟨190, 194, 149, 152⟩
-def ck130 : PLift (quarticRectangleCheck TrigTable.entry input rc130 = true) := ⟨by decide +kernel⟩
+def ck130 := ckp1 rc130
 def rc131 : GridRectangle := ⟨195, 199, 136, 139⟩
-def ck131 : PLift (quarticRectangleCheck TrigTable.entry input rc131 = true) := ⟨by decide +kernel⟩
+def ck131 := ckp1 rc131
 def rc132 : GridRectangle := ⟨198, 202, 147, 150⟩
-def ck132 : PLift (quarticRectangleCheck TrigTable.entry input rc132 = true) := ⟨by decide +kernel⟩
+def ck132 := ckp1 rc132
 def rc133 : GridRectangle := ⟨212, 216, 131, 134⟩
-def ck133 : PLift (quarticRectangleCheck TrigTable.entry input rc133 = true) := ⟨by decide +kernel⟩
+def ck133 := ckp1 rc133
 def rc134 : GridRectangle := ⟨152, 164, 114, 115⟩
-def ck134 : PLift (quarticRectangleCheck TrigTable.entry input rc134 = true) := ⟨by decide +kernel⟩
+def ck134 := ckp1 rc134
 def rc135 : GridRectangle := ⟨59, 61, 112, 117⟩
-def ck135 : PLift (quarticRectangleCheck TrigTable.entry input rc135 = true) := ⟨by decide +kernel⟩
+def ck135 := ckp1 rc135
 def rc136 : GridRectangle := ⟨107, 109, 123, 128⟩
-def ck136 : PLift (quarticRectangleCheck TrigTable.entry input rc136 = true) := ⟨by decide +kernel⟩
+def ck136 := ckp1 rc136
 def rc137 : GridRectangle := ⟨122, 124, 106, 111⟩
-def ck137 : PLift (quarticRectangleCheck TrigTable.entry input rc137 = true) := ⟨by decide +kernel⟩
+def ck137 := ckp1 rc137
 def rc138 : GridRectangle := ⟨114, 119, 116, 118⟩
-def ck138 : PLift (quarticRectangleCheck TrigTable.entry input rc138 = true) := ⟨by decide +kernel⟩
+def ck138 := ckp1 rc138
 def rc139 : GridRectangle := ⟨131, 132, 111, 120⟩
-def ck139 : PLift (quarticRectangleCheck TrigTable.entry input rc139 = true) := ⟨by decide +kernel⟩
+def ck139 := ckp1 rc139
 def rc140 : GridRectangle := ⟨56, 59, 116, 119⟩
-def ck140 : PLift (quarticRectangleCheck TrigTable.entry input rc140 = true) := ⟨by decide +kernel⟩
+def ck140 := ckp1 rc140
 def rc141 : GridRectangle := ⟨57, 60, 131, 134⟩
-def ck141 : PLift (quarticRectangleCheck TrigTable.entry input rc141 = true) := ⟨by decide +kernel⟩
+def ck141 := ckp1 rc141
 def rc142 : GridRectangle := ⟨66, 69, 135, 138⟩
-def ck142 : PLift (quarticRectangleCheck TrigTable.entry input rc142 = true) := ⟨by decide +kernel⟩
+def ck142 := ckp1 rc142
 def rc143 : GridRectangle := ⟨69, 72, 100, 103⟩
-def ck143 : PLift (quarticRectangleCheck TrigTable.entry input rc143 = true) := ⟨by decide +kernel⟩
+def ck143 := ckp1 rc143
 def rc144 : GridRectangle := ⟨89, 92, 136, 139⟩
-def ck144 : PLift (quarticRectangleCheck TrigTable.entry input rc144 = true) := ⟨by decide +kernel⟩
+def ck144 := ckp1 rc144
 def rc145 : GridRectangle := ⟨98, 101, 133, 136⟩
-def ck145 : PLift (quarticRectangleCheck TrigTable.entry input rc145 = true) := ⟨by decide +kernel⟩
+def ck145 := ckp1 rc145
 def rc146 : GridRectangle := ⟨101, 104, 132, 135⟩
-def ck146 : PLift (quarticRectangleCheck TrigTable.entry input rc146 = true) := ⟨by decide +kernel⟩
+def ck146 := ckp1 rc146
 def rc147 : GridRectangle := ⟨104, 107, 129, 132⟩
-def ck147 : PLift (quarticRectangleCheck TrigTable.entry input rc147 = true) := ⟨by decide +kernel⟩
+def ck147 := ckp1 rc147
 def rc148 : GridRectangle := ⟨111, 114, 116, 119⟩
-def ck148 : PLift (quarticRectangleCheck TrigTable.entry input rc148 = true) := ⟨by decide +kernel⟩
+def ck148 := ckp1 rc148
 def rc149 : GridRectangle := ⟨120, 123, 120, 123⟩
-def ck149 : PLift (quarticRectangleCheck TrigTable.entry input rc149 = true) := ⟨by decide +kernel⟩
+def ck149 := ckp1 rc149
 def rc150 : GridRectangle := ⟨133, 136, 139, 142⟩
-def ck150 : PLift (quarticRectangleCheck TrigTable.entry input rc150 = true) := ⟨by decide +kernel⟩
+def ck150 := ckp1 rc150
 def rc151 : GridRectangle := ⟨183, 186, 147, 150⟩
-def ck151 : PLift (quarticRectangleCheck TrigTable.entry input rc151 = true) := ⟨by decide +kernel⟩
+def ck151 := ckp1 rc151
 def rc152 : GridRectangle := ⟨216, 219, 130, 133⟩
-def ck152 : PLift (quarticRectangleCheck TrigTable.entry input rc152 = true) := ⟨by decide +kernel⟩
+def ck152 := ckp1 rc152
 def rc153 : GridRectangle := ⟨221, 224, 136, 139⟩
-def ck153 : PLift (quarticRectangleCheck TrigTable.entry input rc153 = true) := ⟨by decide +kernel⟩
+def ck153 := ckp1 rc153
 def rc154 : GridRectangle := ⟨224, 227, 133, 136⟩
-def ck154 : PLift (quarticRectangleCheck TrigTable.entry input rc154 = true) := ⟨by decide +kernel⟩
+def ck154 := ckp1 rc154
 def rc155 : GridRectangle := ⟨66, 75, 109, 110⟩
-def ck155 : PLift (quarticRectangleCheck TrigTable.entry input rc155 = true) := ⟨by decide +kernel⟩
+def ck155 := ckp1 rc155
 def rc156 : GridRectangle := ⟨78, 79, 92, 100⟩
-def ck156 : PLift (quarticRectangleCheck TrigTable.entry input rc156 = true) := ⟨by decide +kernel⟩
+def ck156 := ckp1 rc156
 def rc157 : GridRectangle := ⟨124, 125, 108, 116⟩
-def ck157 : PLift (quarticRectangleCheck TrigTable.entry input rc157 = true) := ⟨by decide +kernel⟩
+def ck157 := ckp1 rc157
 def rc158 : GridRectangle := ⟨138, 139, 100, 108⟩
-def ck158 : PLift (quarticRectangleCheck TrigTable.entry input rc158 = true) := ⟨by decide +kernel⟩
+def ck158 := ckp1 rc158
 def rc159 : GridRectangle := ⟨119, 121, 116, 120⟩
-def ck159 : PLift (quarticRectangleCheck TrigTable.entry input rc159 = true) := ⟨by decide +kernel⟩
+def ck159 := ckp1 rc159
 def rc160 : GridRectangle := ⟨119, 121, 124, 128⟩
-def ck160 : PLift (quarticRectangleCheck TrigTable.entry input rc160 = true) := ⟨by decide +kernel⟩
+def ck160 := ckp1 rc160
 def rc161 : GridRectangle := ⟨136, 138, 139, 143⟩
-def ck161 : PLift (quarticRectangleCheck TrigTable.entry input rc161 = true) := ⟨by decide +kernel⟩
+def ck161 := ckp1 rc161
 def rc162 : GridRectangle := ⟨164, 166, 134, 138⟩
-def ck162 : PLift (quarticRectangleCheck TrigTable.entry input rc162 = true) := ⟨by decide +kernel⟩
+def ck162 := ckp1 rc162
 def rc163 : GridRectangle := ⟨172, 174, 118, 122⟩
-def ck163 : PLift (quarticRectangleCheck TrigTable.entry input rc163 = true) := ⟨by decide +kernel⟩
+def ck163 := ckp1 rc163
 def rc164 : GridRectangle := ⟨207, 209, 131, 135⟩
-def ck164 : PLift (quarticRectangleCheck TrigTable.entry input rc164 = true) := ⟨by decide +kernel⟩
+def ck164 := ckp1 rc164
 def rc165 : GridRectangle := ⟨219, 221, 130, 134⟩
-def ck165 : PLift (quarticRectangleCheck TrigTable.entry input rc165 = true) := ⟨by decide +kernel⟩
+def ck165 := ckp1 rc165
 def rc166 : GridRectangle := ⟨84, 88, 87, 89⟩
-def ck166 : PLift (quarticRectangleCheck TrigTable.entry input rc166 = true) := ⟨by decide +kernel⟩
+def ck166 := ckp1 rc166
 def rc167 : GridRectangle := ⟨91, 95, 83, 85⟩
-def ck167 : PLift (quarticRectangleCheck TrigTable.entry input rc167 = true) := ⟨by decide +kernel⟩
+def ck167 := ckp1 rc167
 def rc168 : GridRectangle := ⟨141, 145, 141, 143⟩
-def ck168 : PLift (quarticRectangleCheck TrigTable.entry input rc168 = true) := ⟨by decide +kernel⟩
+def ck168 := ckp1 rc168
 def rc169 : GridRectangle := ⟨150, 154, 140, 142⟩
-def ck169 : PLift (quarticRectangleCheck TrigTable.entry input rc169 = true) := ⟨by decide +kernel⟩
+def ck169 := ckp1 rc169
 def rc170 : GridRectangle := ⟨199, 203, 134, 136⟩
-def ck170 : PLift (quarticRectangleCheck TrigTable.entry input rc170 = true) := ⟨by decide +kernel⟩
+def ck170 := ckp1 rc170
 def rc171 : GridRectangle := ⟨207, 211, 145, 147⟩
-def ck171 : PLift (quarticRectangleCheck TrigTable.entry input rc171 = true) := ⟨by decide +kernel⟩
+def ck171 := ckp1 rc171
 def rc172 : GridRectangle := ⟨110, 118, 78, 79⟩
-def ck172 : PLift (quarticRectangleCheck TrigTable.entry input rc172 = true) := ⟨by decide +kernel⟩
+def ck172 := ckp1 rc172
 def rc173 : GridRectangle := ⟨53, 54, 123, 129⟩
-def ck173 : PLift (quarticRectangleCheck TrigTable.entry input rc173 = true) := ⟨by decide +kernel⟩
+def ck173 := ckp1 rc173
 def rc174 : GridRectangle := ⟨175, 176, 123, 129⟩
-def ck174 : PLift (quarticRectangleCheck TrigTable.entry input rc174 = true) := ⟨by decide +kernel⟩
+def ck174 := ckp1 rc174
 def rc175 : GridRectangle := ⟨190, 191, 143, 149⟩
-def ck175 : PLift (quarticRectangleCheck TrigTable.entry input rc175 = true) := ⟨by decide +kernel⟩
+def ck175 := ckp1 rc175
 def rc176 : GridRectangle := ⟨64, 66, 135, 138⟩
-def ck176 : PLift (quarticRectangleCheck TrigTable.entry input rc176 = true) := ⟨by decide +kernel⟩
+def ck176 := ckp1 rc176
 def rc177 : GridRectangle := ⟨65, 67, 104, 107⟩
-def ck177 : PLift (quarticRectangleCheck TrigTable.entry input rc177 = true) := ⟨by decide +kernel⟩
+def ck177 := ckp1 rc177
 def rc178 : GridRectangle := ⟨72, 74, 97, 100⟩
-def ck178 : PLift (quarticRectangleCheck TrigTable.entry input rc178 = true) := ⟨by decide +kernel⟩
+def ck178 := ckp1 rc178
 def rc179 : GridRectangle := ⟨77, 79, 137, 140⟩
-def ck179 : PLift (quarticRectangleCheck TrigTable.entry input rc179 = true) := ⟨by decide +kernel⟩
+def ck179 := ckp1 rc179
 def rc180 : GridRectangle := ⟨92, 94, 136, 139⟩
-def ck180 : PLift (quarticRectangleCheck TrigTable.entry input rc180 = true) := ⟨by decide +kernel⟩
+def ck180 := ckp1 rc180
 def rc181 : GridRectangle := ⟨107, 109, 113, 116⟩
-def ck181 : PLift (quarticRectangleCheck TrigTable.entry input rc181 = true) := ⟨by decide +kernel⟩
+def ck181 := ckp1 rc181
 def rc182 : GridRectangle := ⟨107, 109, 128, 131⟩
-def ck182 : PLift (quarticRectangleCheck TrigTable.entry input rc182 = true) := ⟨by decide +kernel⟩
+def ck182 := ckp1 rc182
 def rc183 : GridRectangle := ⟨108, 110, 120, 123⟩
-def ck183 : PLift (quarticRectangleCheck TrigTable.entry input rc183 = true) := ⟨by decide +kernel⟩
+def ck183 := ckp1 rc183
 def rc184 : GridRectangle := ⟨117, 119, 118, 121⟩
-def ck184 : PLift (quarticRectangleCheck TrigTable.entry input rc184 = true) := ⟨by decide +kernel⟩
+def ck184 := ckp1 rc184
 def rc185 : GridRectangle := ⟨119, 121, 128, 131⟩
-def ck185 : PLift (quarticRectangleCheck TrigTable.entry input rc185 = true) := ⟨by decide +kernel⟩
+def ck185 := ckp1 rc185
 def rc186 : GridRectangle := ⟨122, 124, 133, 136⟩
-def ck186 : PLift (quarticRectangleCheck TrigTable.entry input rc186 = true) := ⟨by decide +kernel⟩
+def ck186 := ckp1 rc186
 def rc187 : GridRectangle := ⟨124, 126, 135, 138⟩
-def ck187 : PLift (quarticRectangleCheck TrigTable.entry input rc187 = true) := ⟨by decide +kernel⟩
+def ck187 := ckp1 rc187
 def rc188 : GridRectangle := ⟨126, 128, 136, 139⟩
-def ck188 : PLift (quarticRectangleCheck TrigTable.entry input rc188 = true) := ⟨by decide +kernel⟩
+def ck188 := ckp1 rc188
 def rc189 : GridRectangle := ⟨132, 134, 130, 133⟩
-def ck189 : PLift (quarticRectangleCheck TrigTable.entry input rc189 = true) := ⟨by decide +kernel⟩
+def ck189 := ckp1 rc189
 def rc190 : GridRectangle := ⟨141, 143, 86, 89⟩
-def ck190 : PLift (quarticRectangleCheck TrigTable.entry input rc190 = true) := ⟨by decide +kernel⟩
+def ck190 := ckp1 rc190
 def rc191 : GridRectangle := ⟨145, 147, 141, 144⟩
-def ck191 : PLift (quarticRectangleCheck TrigTable.entry input rc191 = true) := ⟨by decide +kernel⟩
+def ck191 := ckp1 rc191
 def rc192 : GridRectangle := ⟨153, 155, 96, 99⟩
-def ck192 : PLift (quarticRectangleCheck TrigTable.entry input rc192 = true) := ⟨by decide +kernel⟩
+def ck192 := ckp1 rc192
 def rc193 : GridRectangle := ⟨155, 157, 139, 142⟩
-def ck193 : PLift (quarticRectangleCheck TrigTable.entry input rc193 = true) := ⟨by decide +kernel⟩
+def ck193 := ckp1 rc193
 def rc194 : GridRectangle := ⟨156, 158, 98, 101⟩
-def ck194 : PLift (quarticRectangleCheck TrigTable.entry input rc194 = true) := ⟨by decide +kernel⟩
+def ck194 := ckp1 rc194
 def rc195 : GridRectangle := ⟨168, 170, 112, 115⟩
-def ck195 : PLift (quarticRectangleCheck TrigTable.entry input rc195 = true) := ⟨by decide +kernel⟩
+def ck195 := ckp1 rc195
 def rc196 : GridRectangle := ⟨169, 171, 132, 135⟩
-def ck196 : PLift (quarticRectangleCheck TrigTable.entry input rc196 = true) := ⟨by decide +kernel⟩
+def ck196 := ckp1 rc196
 def rc197 : GridRectangle := ⟨181, 183, 148, 151⟩
-def ck197 : PLift (quarticRectangleCheck TrigTable.entry input rc197 = true) := ⟨by decide +kernel⟩
+def ck197 := ckp1 rc197
 def rc198 : GridRectangle := ⟨184, 186, 143, 146⟩
-def ck198 : PLift (quarticRectangleCheck TrigTable.entry input rc198 = true) := ⟨by decide +kernel⟩
+def ck198 := ckp1 rc198
 def rc199 : GridRectangle := ⟨184, 186, 150, 153⟩
-def ck199 : PLift (quarticRectangleCheck TrigTable.entry input rc199 = true) := ⟨by decide +kernel⟩
+def ck199 := ckp1 rc199
 def rc200 : GridRectangle := ⟨187, 189, 140, 143⟩
-def ck200 : PLift (quarticRectangleCheck TrigTable.entry input rc200 = true) := ⟨by decide +kernel⟩
+def ck200 := ckp1 rc200
 def rc201 : GridRectangle := ⟨192, 194, 136, 139⟩
-def ck201 : PLift (quarticRectangleCheck TrigTable.entry input rc201 = true) := ⟨by decide +kernel⟩
+def ck201 := ckp1 rc201
 def rc202 : GridRectangle := ⟨194, 196, 149, 152⟩
-def ck202 : PLift (quarticRectangleCheck TrigTable.entry input rc202 = true) := ⟨by decide +kernel⟩
+def ck202 := ckp1 rc202
 def rc203 : GridRectangle := ⟨212, 214, 143, 146⟩
-def ck203 : PLift (quarticRectangleCheck TrigTable.entry input rc203 = true) := ⟨by decide +kernel⟩
+def ck203 := ckp1 rc203
 def rc204 : GridRectangle := ⟨220, 222, 139, 142⟩
-def ck204 : PLift (quarticRectangleCheck TrigTable.entry input rc204 = true) := ⟨by decide +kernel⟩
+def ck204 := ckp1 rc204
 def rc205 : GridRectangle := ⟨221, 223, 129, 132⟩
-def ck205 : PLift (quarticRectangleCheck TrigTable.entry input rc205 = true) := ⟨by decide +kernel⟩
+def ck205 := ckp1 rc205
 def rc206 : GridRectangle := ⟨223, 225, 129, 132⟩
-def ck206 : PLift (quarticRectangleCheck TrigTable.entry input rc206 = true) := ⟨by decide +kernel⟩
+def ck206 := ckp1 rc206
 def rc207 : GridRectangle := ⟨224, 226, 136, 139⟩
-def ck207 : PLift (quarticRectangleCheck TrigTable.entry input rc207 = true) := ⟨by decide +kernel⟩
+def ck207 := ckp1 rc207
 def rc208 : GridRectangle := ⟨225, 227, 130, 133⟩
-def ck208 : PLift (quarticRectangleCheck TrigTable.entry input rc208 = true) := ⟨by decide +kernel⟩
+def ck208 := ckp1 rc208
 def rc209 : GridRectangle := ⟨227, 229, 132, 135⟩
-def ck209 : PLift (quarticRectangleCheck TrigTable.entry input rc209 = true) := ⟨by decide +kernel⟩
+def ck209 := ckp1 rc209
 def rc210 : GridRectangle := ⟨70, 73, 137, 139⟩
-def ck210 : PLift (quarticRectangleCheck TrigTable.entry input rc210 = true) := ⟨by decide +kernel⟩
+def ck210 := ckp1 rc210
 def rc211 : GridRectangle := ⟨73, 76, 137, 139⟩
-def ck211 : PLift (quarticRectangleCheck TrigTable.entry input rc211 = true) := ⟨by decide +kernel⟩
+def ck211 := ckp1 rc211
 def rc212 : GridRectangle := ⟨83, 86, 138, 140⟩
-def ck212 : PLift (quarticRectangleCheck TrigTable.entry input rc212 = true) := ⟨by decide +kernel⟩
+def ck212 := ckp1 rc212
 def rc213 : GridRectangle := ⟨86, 89, 138, 140⟩
-def ck213 : PLift (quarticRectangleCheck TrigTable.entry input rc213 = true) := ⟨by decide +kernel⟩
+def ck213 := ckp1 rc213
 def rc214 : GridRectangle := ⟨94, 97, 137, 139⟩
-def ck214 : PLift (quarticRectangleCheck TrigTable.entry input rc214 = true) := ⟨by decide +kernel⟩
+def ck214 := ckp1 rc214
 def rc215 : GridRectangle := ⟨98, 101, 80, 82⟩
-def ck215 : PLift (quarticRectangleCheck TrigTable.entry input rc215 = true) := ⟨by decide +kernel⟩
+def ck215 := ckp1 rc215
 def rc216 : GridRectangle := ⟨114, 117, 118, 120⟩
-def ck216 : PLift (quarticRectangleCheck TrigTable.entry input rc216 = true) := ⟨by decide +kernel⟩
+def ck216 := ckp1 rc216
 def rc217 : GridRectangle := ⟨130, 133, 81, 83⟩
-def ck217 : PLift (quarticRectangleCheck TrigTable.entry input rc217 = true) := ⟨by decide +kernel⟩
+def ck217 := ckp1 rc217
 def rc218 : GridRectangle := ⟨139, 142, 106, 108⟩
-def ck218 : PLift (quarticRectangleCheck TrigTable.entry input rc218 = true) := ⟨by decide +kernel⟩
+def ck218 := ckp1 rc218
 def rc219 : GridRectangle := ⟨186, 189, 151, 153⟩
-def ck219 : PLift (quarticRectangleCheck TrigTable.entry input rc219 = true) := ⟨by decide +kernel⟩
+def ck219 := ckp1 rc219
 def rc220 : GridRectangle := ⟨203, 206, 132, 134⟩
-def ck220 : PLift (quarticRectangleCheck TrigTable.entry input rc220 = true) := ⟨by decide +kernel⟩
+def ck220 := ckp1 rc220
 def rc221 : GridRectangle := ⟨79, 85, 107, 108⟩
-def ck221 : PLift (quarticRectangleCheck TrigTable.entry input rc221 = true) := ⟨by decide +kernel⟩
+def ck221 := ckp1 rc221
 def rc222 : GridRectangle := ⟨161, 167, 126, 127⟩
-def ck222 : PLift (quarticRectangleCheck TrigTable.entry input rc222 = true) := ⟨by decide +kernel⟩
+def ck222 := ckp1 rc222
 def rc223 : GridRectangle := ⟨54, 55, 127, 132⟩
-def ck223 : PLift (quarticRectangleCheck TrigTable.entry input rc223 = true) := ⟨by decide +kernel⟩
+def ck223 := ckp1 rc223
 def rc224 : GridRectangle := ⟨60, 61, 131, 136⟩
-def ck224 : PLift (quarticRectangleCheck TrigTable.entry input rc224 = true) := ⟨by decide +kernel⟩
+def ck224 := ckp1 rc224
 def rc225 : GridRectangle := ⟨101, 102, 101, 106⟩
-def ck225 : PLift (quarticRectangleCheck TrigTable.entry input rc225 = true) := ⟨by decide +kernel⟩
+def ck225 := ckp1 rc225
 def rc226 : GridRectangle := ⟨193, 194, 139, 144⟩
-def ck226 : PLift (quarticRectangleCheck TrigTable.entry input rc226 = true) := ⟨by decide +kernel⟩
+def ck226 := ckp1 rc226
 def rc227 : GridRectangle := ⟨123, 128, 120, 121⟩
-def ck227 : PLift (quarticRectangleCheck TrigTable.entry input rc227 = true) := ⟨by decide +kernel⟩
+def ck227 := ckp1 rc227
 def rc228 : GridRectangle := ⟨52, 53, 125, 129⟩
-def ck228 : PLift (quarticRectangleCheck TrigTable.entry input rc228 = true) := ⟨by decide +kernel⟩
+def ck228 := ckp1 rc228
 def rc229 : GridRectangle := ⟨69, 70, 134, 138⟩
-def ck229 : PLift (quarticRectangleCheck TrigTable.entry input rc229 = true) := ⟨by decide +kernel⟩
+def ck229 := ckp1 rc229
 def rc230 : GridRectangle := ⟨109, 110, 123, 127⟩
-def ck230 : PLift (quarticRectangleCheck TrigTable.entry input rc230 = true) := ⟨by decide +kernel⟩
+def ck230 := ckp1 rc230
 def rc231 : GridRectangle := ⟨110, 111, 120, 124⟩
-def ck231 : PLift (quarticRectangleCheck TrigTable.entry input rc231 = true) := ⟨by decide +kernel⟩
+def ck231 := ckp1 rc231
 def rc232 : GridRectangle := ⟨118, 119, 126, 130⟩
-def ck232 : PLift (quarticRectangleCheck TrigTable.entry input rc232 = true) := ⟨by decide +kernel⟩
+def ck232 := ckp1 rc232
 def rc233 : GridRectangle := ⟨119, 120, 120, 124⟩
-def ck233 : PLift (quarticRectangleCheck TrigTable.entry input rc233 = true) := ⟨by decide +kernel⟩
+def ck233 := ckp1 rc233
 def rc234 : GridRectangle := ⟨128, 129, 136, 140⟩
-def ck234 : PLift (quarticRectangleCheck TrigTable.entry input rc234 = true) := ⟨by decide +kernel⟩
+def ck234 := ckp1 rc234
 def rc235 : GridRectangle := ⟨171, 172, 115, 119⟩
-def ck235 : PLift (quarticRectangleCheck TrigTable.entry input rc235 = true) := ⟨by decide +kernel⟩
+def ck235 := ckp1 rc235
 def rc236 : GridRectangle := ⟨174, 175, 128, 132⟩
-def ck236 : PLift (quarticRectangleCheck TrigTable.entry input rc236 = true) := ⟨by decide +kernel⟩
+def ck236 := ckp1 rc236
 def rc237 : GridRectangle := ⟨176, 177, 125, 129⟩
-def ck237 : PLift (quarticRectangleCheck TrigTable.entry input rc237 = true) := ⟨by decide +kernel⟩
+def ck237 := ckp1 rc237
 def rc238 : GridRectangle := ⟨186, 187, 142, 146⟩
-def ck238 : PLift (quarticRectangleCheck TrigTable.entry input rc238 = true) := ⟨by decide +kernel⟩
+def ck238 := ckp1 rc238
 def rc239 : GridRectangle := ⟨189, 190, 139, 143⟩
-def ck239 : PLift (quarticRectangleCheck TrigTable.entry input rc239 = true) := ⟨by decide +kernel⟩
+def ck239 := ckp1 rc239
 def rc240 : GridRectangle := ⟨54, 56, 119, 121⟩
-def ck240 : PLift (quarticRectangleCheck TrigTable.entry input rc240 = true) := ⟨by decide +kernel⟩
+def ck240 := ckp1 rc240
 def rc241 : GridRectangle := ⟨55, 57, 131, 133⟩
-def ck241 : PLift (quarticRectangleCheck TrigTable.entry input rc241 = true) := ⟨by decide +kernel⟩
+def ck241 := ckp1 rc241
 def rc242 : GridRectangle := ⟨57, 59, 114, 116⟩
-def ck242 : PLift (quarticRectangleCheck TrigTable.entry input rc242 = true) := ⟨by decide +kernel⟩
+def ck242 := ckp1 rc242
 def rc243 : GridRectangle := ⟨61, 63, 108, 110⟩
-def ck243 : PLift (quarticRectangleCheck TrigTable.entry input rc243 = true) := ⟨by decide +kernel⟩
+def ck243 := ckp1 rc243
 def rc244 : GridRectangle := ⟨61, 63, 135, 137⟩
-def ck244 : PLift (quarticRectangleCheck TrigTable.entry input rc244 = true) := ⟨by decide +kernel⟩
+def ck244 := ckp1 rc244
 def rc245 : GridRectangle := ⟨76, 78, 93, 95⟩
-def ck245 : PLift (quarticRectangleCheck TrigTable.entry input rc245 = true) := ⟨by decide +kernel⟩
+def ck245 := ckp1 rc245
 def rc246 : GridRectangle := ⟨81, 83, 89, 91⟩
-def ck246 : PLift (quarticRectangleCheck TrigTable.entry input rc246 = true) := ⟨by decide +kernel⟩
+def ck246 := ckp1 rc246
 def rc247 : GridRectangle := ⟨98, 100, 136, 138⟩
-def ck247 : PLift (quarticRectangleCheck TrigTable.entry input rc247 = true) := ⟨by decide +kernel⟩
+def ck247 := ckp1 rc247
 def rc248 : GridRectangle := ⟨101, 103, 135, 137⟩
-def ck248 : PLift (quarticRectangleCheck TrigTable.entry input rc248 = true) := ⟨by decide +kernel⟩
+def ck248 := ckp1 rc248
 def rc249 : GridRectangle := ⟨104, 106, 132, 134⟩
-def ck249 : PLift (quarticRectangleCheck TrigTable.entry input rc249 = true) := ⟨by decide +kernel⟩
+def ck249 := ckp1 rc249
 def rc250 : GridRectangle := ⟨111, 113, 119, 121⟩
-def ck250 : PLift (quarticRectangleCheck TrigTable.entry input rc250 = true) := ⟨by decide +kernel⟩
+def ck250 := ckp1 rc250
 def rc251 : GridRectangle := ⟨119, 121, 131, 133⟩
-def ck251 : PLift (quarticRectangleCheck TrigTable.entry input rc251 = true) := ⟨by decide +kernel⟩
+def ck251 := ckp1 rc251
 def rc252 : GridRectangle := ⟨130, 132, 140, 142⟩
-def ck252 : PLift (quarticRectangleCheck TrigTable.entry input rc252 = true) := ⟨by decide +kernel⟩
+def ck252 := ckp1 rc252
 def rc253 : GridRectangle := ⟨136, 138, 83, 85⟩
-def ck253 : PLift (quarticRectangleCheck TrigTable.entry input rc253 = true) := ⟨by decide +kernel⟩
+def ck253 := ckp1 rc253
 def rc254 : GridRectangle := ⟨143, 145, 87, 89⟩
-def ck254 : PLift (quarticRectangleCheck TrigTable.entry input rc254 = true) := ⟨by decide +kernel⟩
+def ck254 := ckp1 rc254
 def rc255 : GridRectangle := ⟨147, 149, 142, 144⟩
-def ck255 : PLift (quarticRectangleCheck TrigTable.entry input rc255 = true) := ⟨by decide +kernel⟩
+def ck255 := ckp1 rc255
 def rc256 : GridRectangle := ⟨149, 151, 92, 94⟩
-def ck256 : PLift (quarticRectangleCheck TrigTable.entry input rc256 = true) := ⟨by decide +kernel⟩
+def ck256 := ckp1 rc256
 def rc257 : GridRectangle := ⟨149, 151, 142, 144⟩
-def ck257 : PLift (quarticRectangleCheck TrigTable.entry input rc257 = true) := ⟨by decide +kernel⟩
+def ck257 := ckp1 rc257
 def rc258 : GridRectangle := ⟨157, 159, 139, 141⟩
-def ck258 : PLift (quarticRectangleCheck TrigTable.entry input rc258 = true) := ⟨by decide +kernel⟩
+def ck258 := ckp1 rc258
 def rc259 : GridRectangle := ⟨160, 162, 102, 104⟩
-def ck259 : PLift (quarticRectangleCheck TrigTable.entry input rc259 = true) := ⟨by decide +kernel⟩
+def ck259 := ckp1 rc259
 def rc260 : GridRectangle := ⟨160, 162, 138, 140⟩
-def ck260 : PLift (quarticRectangleCheck TrigTable.entry input rc260 = true) := ⟨by decide +kernel⟩
+def ck260 := ckp1 rc260
 def rc261 : GridRectangle := ⟨163, 165, 106, 108⟩
-def ck261 : PLift (quarticRectangleCheck TrigTable.entry input rc261 = true) := ⟨by decide +kernel⟩
+def ck261 := ckp1 rc261
 def rc262 : GridRectangle := ⟨165, 167, 108, 110⟩
-def ck262 : PLift (quarticRectangleCheck TrigTable.entry input rc262 = true) := ⟨by decide +kernel⟩
+def ck262 := ckp1 rc262
 def rc263 : GridRectangle := ⟨171, 173, 132, 134⟩
-def ck263 : PLift (quarticRectangleCheck TrigTable.entry input rc263 = true) := ⟨by decide +kernel⟩
+def ck263 := ckp1 rc263
 def rc264 : GridRectangle := ⟨181, 183, 146, 148⟩
-def ck264 : PLift (quarticRectangleCheck TrigTable.entry input rc264 = true) := ⟨by decide +kernel⟩
+def ck264 := ckp1 rc264
 def rc265 : GridRectangle := ⟨190, 192, 137, 139⟩
-def ck265 : PLift (quarticRectangleCheck TrigTable.entry input rc265 = true) := ⟨by decide +kernel⟩
+def ck265 := ckp1 rc265
 def rc266 : GridRectangle := ⟨196, 198, 134, 136⟩
-def ck266 : PLift (quarticRectangleCheck TrigTable.entry input rc266 = true) := ⟨by decide +kernel⟩
+def ck266 := ckp1 rc266
 def rc267 : GridRectangle := ⟨196, 198, 150, 152⟩
-def ck267 : PLift (quarticRectangleCheck TrigTable.entry input rc267 = true) := ⟨by decide +kernel⟩
+def ck267 := ckp1 rc267
 def rc268 : GridRectangle := ⟨201, 203, 132, 134⟩
-def ck268 : PLift (quarticRectangleCheck TrigTable.entry input rc268 = true) := ⟨by decide +kernel⟩
+def ck268 := ckp1 rc268
 def rc269 : GridRectangle := ⟨202, 204, 148, 150⟩
-def ck269 : PLift (quarticRectangleCheck TrigTable.entry input rc269 = true) := ⟨by decide +kernel⟩
+def ck269 := ckp1 rc269
 set_option maxRecDepth 20000 in
+section
 set_option maxHeartbeats 4000000 in
+section
 def rectangleList : List GridRectangle :=
   [rc000, rc001, rc002, rc003, rc004, rc005, rc006, rc007, rc008, rc009, rc010, rc011, rc012, rc013, rc014, rc015, rc016, rc017, rc018, rc019, rc020, rc021, rc022, rc023, rc024, rc025, rc026, rc027, rc028, rc029, rc030, rc031, rc032, rc033, rc034, rc035, rc036, rc037, rc038, rc039, rc040, rc041, rc042, rc043, rc044, rc045, rc046, rc047, rc048, rc049, rc050, rc051, rc052, rc053, rc054, rc055, rc056, rc057, rc058, rc059, rc060, rc061, rc062, rc063, rc064, rc065, rc066, rc067, rc068, rc069, rc070, rc071, rc072, rc073, rc074, rc075, rc076, rc077, rc078, rc079, rc080, rc081, rc082, rc083, rc084, rc085, rc086, rc087, rc088, rc089, rc090, rc091, rc092, rc093, rc094, rc095, rc096, rc097, rc098, rc099, rc100, rc101, rc102, rc103, rc104, rc105, rc106, rc107, rc108, rc109, rc110, rc111, rc112, rc113, rc114, rc115, rc116, rc117, rc118, rc119, rc120, rc121, rc122, rc123, rc124, rc125, rc126, rc127, rc128, rc129, rc130, rc131, rc132, rc133, rc134, rc135, rc136, rc137, rc138, rc139, rc140, rc141, rc142, rc143, rc144, rc145, rc146, rc147, rc148, rc149, rc150, rc151, rc152, rc153, rc154, rc155, rc156, rc157, rc158, rc159, rc160, rc161, rc162, rc163, rc164, rc165, rc166, rc167, rc168, rc169, rc170, rc171, rc172, rc173, rc174, rc175, rc176, rc177, rc178, rc179, rc180, rc181, rc182, rc183, rc184, rc185, rc186, rc187, rc188, rc189, rc190, rc191, rc192, rc193, rc194, rc195, rc196, rc197, rc198, rc199, rc200, rc201, rc202, rc203, rc204, rc205, rc206, rc207, rc208, rc209, rc210, rc211, rc212, rc213, rc214, rc215, rc216, rc217, rc218, rc219, rc220, rc221, rc222, rc223, rc224, rc225, rc226, rc227, rc228, rc229, rc230, rc231, rc232, rc233, rc234, rc235, rc236, rc237, rc238, rc239, rc240, rc241, rc242, rc243, rc244, rc245, rc246, rc247, rc248, rc249, rc250, rc251, rc252, rc253, rc254, rc255, rc256, rc257, rc258, rc259, rc260, rc261, rc262, rc263, rc264, rc265, rc266, rc267, rc268, rc269]
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4000000 in
 def rectangles : Finset GridRectangle := rectangleList.toFinset
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4000000 in
 theorem list_valid : ∀ r ∈ rectangleList, r.valid := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4000000 in
 theorem list_separated : rectangleList.Pairwise GridRectangle.separated := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4000000 in
 theorem list_nodup : rectangleList.Nodup := by
   -- A valid rectangle cannot be separated from itself. Reuse the
   -- separation certificate instead of comparing every pair again.
@@ -7137,41 +6620,24 @@ theorem list_nodup : rectangleList.Nodup := by
   subst s
   have hv := list_valid r hr
   rcases hsep with h | h | h | h
-  · exact (Nat.not_le_of_lt hv.1) h
-  · exact (Nat.not_le_of_lt hv.1) h
-  · exact (Nat.not_le_of_lt hv.2.2.1) h
-  · exact (Nat.not_le_of_lt hv.2.2.1) h
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4000000 in
+  exacts [(Nat.not_le_of_lt hv.1) h, (Nat.not_le_of_lt hv.1) h, (Nat.not_le_of_lt hv.2.2.1) h, (Nat.not_le_of_lt hv.2.2.1) h]
 theorem rectangles_valid : ∀ r ∈ rectangles, r.valid := rectangleList_valid rectangleList list_valid
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4000000 in
 theorem rectangles_separated : ∀ r ∈ rectangles, ∀ s ∈ rectangles, r ≠ s → r.separated s :=
   rectangleList_separated rectangleList list_separated
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4000000 in
 theorem list_checked : ∀ r ∈ rectangleList, quarticRectangleCheck TrigTable.entry input r = true := by
   unfold rectangleList
-  exact List.forall_mem_cons.mpr ⟨ck000.down, List.forall_mem_cons.mpr ⟨ck001.down, List.forall_mem_cons.mpr ⟨ck002.down, List.forall_mem_cons.mpr ⟨ck003.down, List.forall_mem_cons.mpr ⟨ck004.down, List.forall_mem_cons.mpr ⟨ck005.down, List.forall_mem_cons.mpr ⟨ck006.down, List.forall_mem_cons.mpr ⟨ck007.down, List.forall_mem_cons.mpr ⟨ck008.down, List.forall_mem_cons.mpr ⟨ck009.down, List.forall_mem_cons.mpr ⟨ck010.down, List.forall_mem_cons.mpr ⟨ck011.down, List.forall_mem_cons.mpr ⟨ck012.down, List.forall_mem_cons.mpr ⟨ck013.down, List.forall_mem_cons.mpr ⟨ck014.down, List.forall_mem_cons.mpr ⟨ck015.down, List.forall_mem_cons.mpr ⟨ck016.down, List.forall_mem_cons.mpr ⟨ck017.down, List.forall_mem_cons.mpr ⟨ck018.down, List.forall_mem_cons.mpr ⟨ck019.down, List.forall_mem_cons.mpr ⟨ck020.down, List.forall_mem_cons.mpr ⟨ck021.down, List.forall_mem_cons.mpr ⟨ck022.down, List.forall_mem_cons.mpr ⟨ck023.down, List.forall_mem_cons.mpr ⟨ck024.down, List.forall_mem_cons.mpr ⟨ck025.down, List.forall_mem_cons.mpr ⟨ck026.down, List.forall_mem_cons.mpr ⟨ck027.down, List.forall_mem_cons.mpr ⟨ck028.down, List.forall_mem_cons.mpr ⟨ck029.down, List.forall_mem_cons.mpr ⟨ck030.down, List.forall_mem_cons.mpr ⟨ck031.down, List.forall_mem_cons.mpr ⟨ck032.down, List.forall_mem_cons.mpr ⟨ck033.down, List.forall_mem_cons.mpr ⟨ck034.down, List.forall_mem_cons.mpr ⟨ck035.down, List.forall_mem_cons.mpr ⟨ck036.down, List.forall_mem_cons.mpr ⟨ck037.down, List.forall_mem_cons.mpr ⟨ck038.down, List.forall_mem_cons.mpr ⟨ck039.down, List.forall_mem_cons.mpr ⟨ck040.down, List.forall_mem_cons.mpr ⟨ck041.down, List.forall_mem_cons.mpr ⟨ck042.down, List.forall_mem_cons.mpr ⟨ck043.down, List.forall_mem_cons.mpr ⟨ck044.down, List.forall_mem_cons.mpr ⟨ck045.down, List.forall_mem_cons.mpr ⟨ck046.down, List.forall_mem_cons.mpr ⟨ck047.down, List.forall_mem_cons.mpr ⟨ck048.down, List.forall_mem_cons.mpr ⟨ck049.down, List.forall_mem_cons.mpr ⟨ck050.down, List.forall_mem_cons.mpr ⟨ck051.down, List.forall_mem_cons.mpr ⟨ck052.down, List.forall_mem_cons.mpr ⟨ck053.down, List.forall_mem_cons.mpr ⟨ck054.down, List.forall_mem_cons.mpr ⟨ck055.down, List.forall_mem_cons.mpr ⟨ck056.down, List.forall_mem_cons.mpr ⟨ck057.down, List.forall_mem_cons.mpr ⟨ck058.down, List.forall_mem_cons.mpr ⟨ck059.down, List.forall_mem_cons.mpr ⟨ck060.down, List.forall_mem_cons.mpr ⟨ck061.down, List.forall_mem_cons.mpr ⟨ck062.down, List.forall_mem_cons.mpr ⟨ck063.down, List.forall_mem_cons.mpr ⟨ck064.down, List.forall_mem_cons.mpr ⟨ck065.down, List.forall_mem_cons.mpr ⟨ck066.down, List.forall_mem_cons.mpr ⟨ck067.down, List.forall_mem_cons.mpr ⟨ck068.down, List.forall_mem_cons.mpr ⟨ck069.down, List.forall_mem_cons.mpr ⟨ck070.down, List.forall_mem_cons.mpr ⟨ck071.down, List.forall_mem_cons.mpr ⟨ck072.down, List.forall_mem_cons.mpr ⟨ck073.down, List.forall_mem_cons.mpr ⟨ck074.down, List.forall_mem_cons.mpr ⟨ck075.down, List.forall_mem_cons.mpr ⟨ck076.down, List.forall_mem_cons.mpr ⟨ck077.down, List.forall_mem_cons.mpr ⟨ck078.down, List.forall_mem_cons.mpr ⟨ck079.down, List.forall_mem_cons.mpr ⟨ck080.down, List.forall_mem_cons.mpr ⟨ck081.down, List.forall_mem_cons.mpr ⟨ck082.down, List.forall_mem_cons.mpr ⟨ck083.down, List.forall_mem_cons.mpr ⟨ck084.down, List.forall_mem_cons.mpr ⟨ck085.down, List.forall_mem_cons.mpr ⟨ck086.down, List.forall_mem_cons.mpr ⟨ck087.down, List.forall_mem_cons.mpr ⟨ck088.down, List.forall_mem_cons.mpr ⟨ck089.down, List.forall_mem_cons.mpr ⟨ck090.down, List.forall_mem_cons.mpr ⟨ck091.down, List.forall_mem_cons.mpr ⟨ck092.down, List.forall_mem_cons.mpr ⟨ck093.down, List.forall_mem_cons.mpr ⟨ck094.down, List.forall_mem_cons.mpr ⟨ck095.down, List.forall_mem_cons.mpr ⟨ck096.down, List.forall_mem_cons.mpr ⟨ck097.down, List.forall_mem_cons.mpr ⟨ck098.down, List.forall_mem_cons.mpr ⟨ck099.down, List.forall_mem_cons.mpr ⟨ck100.down, List.forall_mem_cons.mpr ⟨ck101.down, List.forall_mem_cons.mpr ⟨ck102.down, List.forall_mem_cons.mpr ⟨ck103.down, List.forall_mem_cons.mpr ⟨ck104.down, List.forall_mem_cons.mpr ⟨ck105.down, List.forall_mem_cons.mpr ⟨ck106.down, List.forall_mem_cons.mpr ⟨ck107.down, List.forall_mem_cons.mpr ⟨ck108.down, List.forall_mem_cons.mpr ⟨ck109.down, List.forall_mem_cons.mpr ⟨ck110.down, List.forall_mem_cons.mpr ⟨ck111.down, List.forall_mem_cons.mpr ⟨ck112.down, List.forall_mem_cons.mpr ⟨ck113.down, List.forall_mem_cons.mpr ⟨ck114.down, List.forall_mem_cons.mpr ⟨ck115.down, List.forall_mem_cons.mpr ⟨ck116.down, List.forall_mem_cons.mpr ⟨ck117.down, List.forall_mem_cons.mpr ⟨ck118.down, List.forall_mem_cons.mpr ⟨ck119.down, List.forall_mem_cons.mpr ⟨ck120.down, List.forall_mem_cons.mpr ⟨ck121.down, List.forall_mem_cons.mpr ⟨ck122.down, List.forall_mem_cons.mpr ⟨ck123.down, List.forall_mem_cons.mpr ⟨ck124.down, List.forall_mem_cons.mpr ⟨ck125.down, List.forall_mem_cons.mpr ⟨ck126.down, List.forall_mem_cons.mpr ⟨ck127.down, List.forall_mem_cons.mpr ⟨ck128.down, List.forall_mem_cons.mpr ⟨ck129.down, List.forall_mem_cons.mpr ⟨ck130.down, List.forall_mem_cons.mpr ⟨ck131.down, List.forall_mem_cons.mpr ⟨ck132.down, List.forall_mem_cons.mpr ⟨ck133.down, List.forall_mem_cons.mpr ⟨ck134.down, List.forall_mem_cons.mpr ⟨ck135.down, List.forall_mem_cons.mpr ⟨ck136.down, List.forall_mem_cons.mpr ⟨ck137.down, List.forall_mem_cons.mpr ⟨ck138.down, List.forall_mem_cons.mpr ⟨ck139.down, List.forall_mem_cons.mpr ⟨ck140.down, List.forall_mem_cons.mpr ⟨ck141.down, List.forall_mem_cons.mpr ⟨ck142.down, List.forall_mem_cons.mpr ⟨ck143.down, List.forall_mem_cons.mpr ⟨ck144.down, List.forall_mem_cons.mpr ⟨ck145.down, List.forall_mem_cons.mpr ⟨ck146.down, List.forall_mem_cons.mpr ⟨ck147.down, List.forall_mem_cons.mpr ⟨ck148.down, List.forall_mem_cons.mpr ⟨ck149.down, List.forall_mem_cons.mpr ⟨ck150.down, List.forall_mem_cons.mpr ⟨ck151.down, List.forall_mem_cons.mpr ⟨ck152.down, List.forall_mem_cons.mpr ⟨ck153.down, List.forall_mem_cons.mpr ⟨ck154.down, List.forall_mem_cons.mpr ⟨ck155.down, List.forall_mem_cons.mpr ⟨ck156.down, List.forall_mem_cons.mpr ⟨ck157.down, List.forall_mem_cons.mpr ⟨ck158.down, List.forall_mem_cons.mpr ⟨ck159.down, List.forall_mem_cons.mpr ⟨ck160.down, List.forall_mem_cons.mpr ⟨ck161.down, List.forall_mem_cons.mpr ⟨ck162.down, List.forall_mem_cons.mpr ⟨ck163.down, List.forall_mem_cons.mpr ⟨ck164.down, List.forall_mem_cons.mpr ⟨ck165.down, List.forall_mem_cons.mpr ⟨ck166.down, List.forall_mem_cons.mpr ⟨ck167.down, List.forall_mem_cons.mpr ⟨ck168.down, List.forall_mem_cons.mpr ⟨ck169.down, List.forall_mem_cons.mpr ⟨ck170.down, List.forall_mem_cons.mpr ⟨ck171.down, List.forall_mem_cons.mpr ⟨ck172.down, List.forall_mem_cons.mpr ⟨ck173.down, List.forall_mem_cons.mpr ⟨ck174.down, List.forall_mem_cons.mpr ⟨ck175.down, List.forall_mem_cons.mpr ⟨ck176.down, List.forall_mem_cons.mpr ⟨ck177.down, List.forall_mem_cons.mpr ⟨ck178.down, List.forall_mem_cons.mpr ⟨ck179.down, List.forall_mem_cons.mpr ⟨ck180.down, List.forall_mem_cons.mpr ⟨ck181.down, List.forall_mem_cons.mpr ⟨ck182.down, List.forall_mem_cons.mpr ⟨ck183.down, List.forall_mem_cons.mpr ⟨ck184.down, List.forall_mem_cons.mpr ⟨ck185.down, List.forall_mem_cons.mpr ⟨ck186.down, List.forall_mem_cons.mpr ⟨ck187.down, List.forall_mem_cons.mpr ⟨ck188.down, List.forall_mem_cons.mpr ⟨ck189.down, List.forall_mem_cons.mpr ⟨ck190.down, List.forall_mem_cons.mpr ⟨ck191.down, List.forall_mem_cons.mpr ⟨ck192.down, List.forall_mem_cons.mpr ⟨ck193.down, List.forall_mem_cons.mpr ⟨ck194.down, List.forall_mem_cons.mpr ⟨ck195.down, List.forall_mem_cons.mpr ⟨ck196.down, List.forall_mem_cons.mpr ⟨ck197.down, List.forall_mem_cons.mpr ⟨ck198.down, List.forall_mem_cons.mpr ⟨ck199.down, List.forall_mem_cons.mpr ⟨ck200.down, List.forall_mem_cons.mpr ⟨ck201.down, List.forall_mem_cons.mpr ⟨ck202.down, List.forall_mem_cons.mpr ⟨ck203.down, List.forall_mem_cons.mpr ⟨ck204.down, List.forall_mem_cons.mpr ⟨ck205.down, List.forall_mem_cons.mpr ⟨ck206.down, List.forall_mem_cons.mpr ⟨ck207.down, List.forall_mem_cons.mpr ⟨ck208.down, List.forall_mem_cons.mpr ⟨ck209.down, List.forall_mem_cons.mpr ⟨ck210.down, List.forall_mem_cons.mpr ⟨ck211.down, List.forall_mem_cons.mpr ⟨ck212.down, List.forall_mem_cons.mpr ⟨ck213.down, List.forall_mem_cons.mpr ⟨ck214.down, List.forall_mem_cons.mpr ⟨ck215.down, List.forall_mem_cons.mpr ⟨ck216.down, List.forall_mem_cons.mpr ⟨ck217.down, List.forall_mem_cons.mpr ⟨ck218.down, List.forall_mem_cons.mpr ⟨ck219.down, List.forall_mem_cons.mpr ⟨ck220.down, List.forall_mem_cons.mpr ⟨ck221.down, List.forall_mem_cons.mpr ⟨ck222.down, List.forall_mem_cons.mpr ⟨ck223.down, List.forall_mem_cons.mpr ⟨ck224.down, List.forall_mem_cons.mpr ⟨ck225.down, List.forall_mem_cons.mpr ⟨ck226.down, List.forall_mem_cons.mpr ⟨ck227.down, List.forall_mem_cons.mpr ⟨ck228.down, List.forall_mem_cons.mpr ⟨ck229.down, List.forall_mem_cons.mpr ⟨ck230.down, List.forall_mem_cons.mpr ⟨ck231.down, List.forall_mem_cons.mpr ⟨ck232.down, List.forall_mem_cons.mpr ⟨ck233.down, List.forall_mem_cons.mpr ⟨ck234.down, List.forall_mem_cons.mpr ⟨ck235.down, List.forall_mem_cons.mpr ⟨ck236.down, List.forall_mem_cons.mpr ⟨ck237.down, List.forall_mem_cons.mpr ⟨ck238.down, List.forall_mem_cons.mpr ⟨ck239.down, List.forall_mem_cons.mpr ⟨ck240.down, List.forall_mem_cons.mpr ⟨ck241.down, List.forall_mem_cons.mpr ⟨ck242.down, List.forall_mem_cons.mpr ⟨ck243.down, List.forall_mem_cons.mpr ⟨ck244.down, List.forall_mem_cons.mpr ⟨ck245.down, List.forall_mem_cons.mpr ⟨ck246.down, List.forall_mem_cons.mpr ⟨ck247.down, List.forall_mem_cons.mpr ⟨ck248.down, List.forall_mem_cons.mpr ⟨ck249.down, List.forall_mem_cons.mpr ⟨ck250.down, List.forall_mem_cons.mpr ⟨ck251.down, List.forall_mem_cons.mpr ⟨ck252.down, List.forall_mem_cons.mpr ⟨ck253.down, List.forall_mem_cons.mpr ⟨ck254.down, List.forall_mem_cons.mpr ⟨ck255.down, List.forall_mem_cons.mpr ⟨ck256.down, List.forall_mem_cons.mpr ⟨ck257.down, List.forall_mem_cons.mpr ⟨ck258.down, List.forall_mem_cons.mpr ⟨ck259.down, List.forall_mem_cons.mpr ⟨ck260.down, List.forall_mem_cons.mpr ⟨ck261.down, List.forall_mem_cons.mpr ⟨ck262.down, List.forall_mem_cons.mpr ⟨ck263.down, List.forall_mem_cons.mpr ⟨ck264.down, List.forall_mem_cons.mpr ⟨ck265.down, List.forall_mem_cons.mpr ⟨ck266.down, List.forall_mem_cons.mpr ⟨ck267.down, List.forall_mem_cons.mpr ⟨ck268.down, List.forall_mem_cons.mpr ⟨ck269.down, (by simp)⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4000000 in
+  exact List.forall_mem_cons.2 ⟨ck000.down, List.forall_mem_cons.2 ⟨ck001.down, List.forall_mem_cons.2 ⟨ck002.down, List.forall_mem_cons.2 ⟨ck003.down, List.forall_mem_cons.2 ⟨ck004.down, List.forall_mem_cons.2 ⟨ck005.down, List.forall_mem_cons.2 ⟨ck006.down, List.forall_mem_cons.2 ⟨ck007.down, List.forall_mem_cons.2 ⟨ck008.down, List.forall_mem_cons.2 ⟨ck009.down, List.forall_mem_cons.2 ⟨ck010.down, List.forall_mem_cons.2 ⟨ck011.down, List.forall_mem_cons.2 ⟨ck012.down, List.forall_mem_cons.2 ⟨ck013.down, List.forall_mem_cons.2 ⟨ck014.down, List.forall_mem_cons.2 ⟨ck015.down, List.forall_mem_cons.2 ⟨ck016.down, List.forall_mem_cons.2 ⟨ck017.down, List.forall_mem_cons.2 ⟨ck018.down, List.forall_mem_cons.2 ⟨ck019.down, List.forall_mem_cons.2 ⟨ck020.down, List.forall_mem_cons.2 ⟨ck021.down, List.forall_mem_cons.2 ⟨ck022.down, List.forall_mem_cons.2 ⟨ck023.down, List.forall_mem_cons.2 ⟨ck024.down, List.forall_mem_cons.2 ⟨ck025.down, List.forall_mem_cons.2 ⟨ck026.down, List.forall_mem_cons.2 ⟨ck027.down, List.forall_mem_cons.2 ⟨ck028.down, List.forall_mem_cons.2 ⟨ck029.down, List.forall_mem_cons.2 ⟨ck030.down, List.forall_mem_cons.2 ⟨ck031.down, List.forall_mem_cons.2 ⟨ck032.down, List.forall_mem_cons.2 ⟨ck033.down, List.forall_mem_cons.2 ⟨ck034.down, List.forall_mem_cons.2 ⟨ck035.down, List.forall_mem_cons.2 ⟨ck036.down, List.forall_mem_cons.2 ⟨ck037.down, List.forall_mem_cons.2 ⟨ck038.down, List.forall_mem_cons.2 ⟨ck039.down, List.forall_mem_cons.2 ⟨ck040.down, List.forall_mem_cons.2 ⟨ck041.down, List.forall_mem_cons.2 ⟨ck042.down, List.forall_mem_cons.2 ⟨ck043.down, List.forall_mem_cons.2 ⟨ck044.down, List.forall_mem_cons.2 ⟨ck045.down, List.forall_mem_cons.2 ⟨ck046.down, List.forall_mem_cons.2 ⟨ck047.down, List.forall_mem_cons.2 ⟨ck048.down, List.forall_mem_cons.2 ⟨ck049.down, List.forall_mem_cons.2 ⟨ck050.down, List.forall_mem_cons.2 ⟨ck051.down, List.forall_mem_cons.2 ⟨ck052.down, List.forall_mem_cons.2 ⟨ck053.down, List.forall_mem_cons.2 ⟨ck054.down, List.forall_mem_cons.2 ⟨ck055.down, List.forall_mem_cons.2 ⟨ck056.down, List.forall_mem_cons.2 ⟨ck057.down, List.forall_mem_cons.2 ⟨ck058.down, List.forall_mem_cons.2 ⟨ck059.down, List.forall_mem_cons.2 ⟨ck060.down, List.forall_mem_cons.2 ⟨ck061.down, List.forall_mem_cons.2 ⟨ck062.down, List.forall_mem_cons.2 ⟨ck063.down, List.forall_mem_cons.2 ⟨ck064.down, List.forall_mem_cons.2 ⟨ck065.down, List.forall_mem_cons.2 ⟨ck066.down, List.forall_mem_cons.2 ⟨ck067.down, List.forall_mem_cons.2 ⟨ck068.down, List.forall_mem_cons.2 ⟨ck069.down, List.forall_mem_cons.2 ⟨ck070.down, List.forall_mem_cons.2 ⟨ck071.down, List.forall_mem_cons.2 ⟨ck072.down, List.forall_mem_cons.2 ⟨ck073.down, List.forall_mem_cons.2 ⟨ck074.down, List.forall_mem_cons.2 ⟨ck075.down, List.forall_mem_cons.2 ⟨ck076.down, List.forall_mem_cons.2 ⟨ck077.down, List.forall_mem_cons.2 ⟨ck078.down, List.forall_mem_cons.2 ⟨ck079.down, List.forall_mem_cons.2 ⟨ck080.down, List.forall_mem_cons.2 ⟨ck081.down, List.forall_mem_cons.2 ⟨ck082.down, List.forall_mem_cons.2 ⟨ck083.down, List.forall_mem_cons.2 ⟨ck084.down, List.forall_mem_cons.2 ⟨ck085.down, List.forall_mem_cons.2 ⟨ck086.down, List.forall_mem_cons.2 ⟨ck087.down, List.forall_mem_cons.2 ⟨ck088.down, List.forall_mem_cons.2 ⟨ck089.down, List.forall_mem_cons.2 ⟨ck090.down, List.forall_mem_cons.2 ⟨ck091.down, List.forall_mem_cons.2 ⟨ck092.down, List.forall_mem_cons.2 ⟨ck093.down, List.forall_mem_cons.2 ⟨ck094.down, List.forall_mem_cons.2 ⟨ck095.down, List.forall_mem_cons.2 ⟨ck096.down, List.forall_mem_cons.2 ⟨ck097.down, List.forall_mem_cons.2 ⟨ck098.down, List.forall_mem_cons.2 ⟨ck099.down, List.forall_mem_cons.2 ⟨ck100.down, List.forall_mem_cons.2 ⟨ck101.down, List.forall_mem_cons.2 ⟨ck102.down, List.forall_mem_cons.2 ⟨ck103.down, List.forall_mem_cons.2 ⟨ck104.down, List.forall_mem_cons.2 ⟨ck105.down, List.forall_mem_cons.2 ⟨ck106.down, List.forall_mem_cons.2 ⟨ck107.down, List.forall_mem_cons.2 ⟨ck108.down, List.forall_mem_cons.2 ⟨ck109.down, List.forall_mem_cons.2 ⟨ck110.down, List.forall_mem_cons.2 ⟨ck111.down, List.forall_mem_cons.2 ⟨ck112.down, List.forall_mem_cons.2 ⟨ck113.down, List.forall_mem_cons.2 ⟨ck114.down, List.forall_mem_cons.2 ⟨ck115.down, List.forall_mem_cons.2 ⟨ck116.down, List.forall_mem_cons.2 ⟨ck117.down, List.forall_mem_cons.2 ⟨ck118.down, List.forall_mem_cons.2 ⟨ck119.down, List.forall_mem_cons.2 ⟨ck120.down, List.forall_mem_cons.2 ⟨ck121.down, List.forall_mem_cons.2 ⟨ck122.down, List.forall_mem_cons.2 ⟨ck123.down, List.forall_mem_cons.2 ⟨ck124.down, List.forall_mem_cons.2 ⟨ck125.down, List.forall_mem_cons.2 ⟨ck126.down, List.forall_mem_cons.2 ⟨ck127.down, List.forall_mem_cons.2 ⟨ck128.down, List.forall_mem_cons.2 ⟨ck129.down, List.forall_mem_cons.2 ⟨ck130.down, List.forall_mem_cons.2 ⟨ck131.down, List.forall_mem_cons.2 ⟨ck132.down, List.forall_mem_cons.2 ⟨ck133.down, List.forall_mem_cons.2 ⟨ck134.down, List.forall_mem_cons.2 ⟨ck135.down, List.forall_mem_cons.2 ⟨ck136.down, List.forall_mem_cons.2 ⟨ck137.down, List.forall_mem_cons.2 ⟨ck138.down, List.forall_mem_cons.2 ⟨ck139.down, List.forall_mem_cons.2 ⟨ck140.down, List.forall_mem_cons.2 ⟨ck141.down, List.forall_mem_cons.2 ⟨ck142.down, List.forall_mem_cons.2 ⟨ck143.down, List.forall_mem_cons.2 ⟨ck144.down, List.forall_mem_cons.2 ⟨ck145.down, List.forall_mem_cons.2 ⟨ck146.down, List.forall_mem_cons.2 ⟨ck147.down, List.forall_mem_cons.2 ⟨ck148.down, List.forall_mem_cons.2 ⟨ck149.down, List.forall_mem_cons.2 ⟨ck150.down, List.forall_mem_cons.2 ⟨ck151.down, List.forall_mem_cons.2 ⟨ck152.down, List.forall_mem_cons.2 ⟨ck153.down, List.forall_mem_cons.2 ⟨ck154.down, List.forall_mem_cons.2 ⟨ck155.down, List.forall_mem_cons.2 ⟨ck156.down, List.forall_mem_cons.2 ⟨ck157.down, List.forall_mem_cons.2 ⟨ck158.down, List.forall_mem_cons.2 ⟨ck159.down, List.forall_mem_cons.2 ⟨ck160.down, List.forall_mem_cons.2 ⟨ck161.down, List.forall_mem_cons.2 ⟨ck162.down, List.forall_mem_cons.2 ⟨ck163.down, List.forall_mem_cons.2 ⟨ck164.down, List.forall_mem_cons.2 ⟨ck165.down, List.forall_mem_cons.2 ⟨ck166.down, List.forall_mem_cons.2 ⟨ck167.down, List.forall_mem_cons.2 ⟨ck168.down, List.forall_mem_cons.2 ⟨ck169.down, List.forall_mem_cons.2 ⟨ck170.down, List.forall_mem_cons.2 ⟨ck171.down, List.forall_mem_cons.2 ⟨ck172.down, List.forall_mem_cons.2 ⟨ck173.down, List.forall_mem_cons.2 ⟨ck174.down, List.forall_mem_cons.2 ⟨ck175.down, List.forall_mem_cons.2 ⟨ck176.down, List.forall_mem_cons.2 ⟨ck177.down, List.forall_mem_cons.2 ⟨ck178.down, List.forall_mem_cons.2 ⟨ck179.down, List.forall_mem_cons.2 ⟨ck180.down, List.forall_mem_cons.2 ⟨ck181.down, List.forall_mem_cons.2 ⟨ck182.down, List.forall_mem_cons.2 ⟨ck183.down, List.forall_mem_cons.2 ⟨ck184.down, List.forall_mem_cons.2 ⟨ck185.down, List.forall_mem_cons.2 ⟨ck186.down, List.forall_mem_cons.2 ⟨ck187.down, List.forall_mem_cons.2 ⟨ck188.down, List.forall_mem_cons.2 ⟨ck189.down, List.forall_mem_cons.2 ⟨ck190.down, List.forall_mem_cons.2 ⟨ck191.down, List.forall_mem_cons.2 ⟨ck192.down, List.forall_mem_cons.2 ⟨ck193.down, List.forall_mem_cons.2 ⟨ck194.down, List.forall_mem_cons.2 ⟨ck195.down, List.forall_mem_cons.2 ⟨ck196.down, List.forall_mem_cons.2 ⟨ck197.down, List.forall_mem_cons.2 ⟨ck198.down, List.forall_mem_cons.2 ⟨ck199.down, List.forall_mem_cons.2 ⟨ck200.down, List.forall_mem_cons.2 ⟨ck201.down, List.forall_mem_cons.2 ⟨ck202.down, List.forall_mem_cons.2 ⟨ck203.down, List.forall_mem_cons.2 ⟨ck204.down, List.forall_mem_cons.2 ⟨ck205.down, List.forall_mem_cons.2 ⟨ck206.down, List.forall_mem_cons.2 ⟨ck207.down, List.forall_mem_cons.2 ⟨ck208.down, List.forall_mem_cons.2 ⟨ck209.down, List.forall_mem_cons.2 ⟨ck210.down, List.forall_mem_cons.2 ⟨ck211.down, List.forall_mem_cons.2 ⟨ck212.down, List.forall_mem_cons.2 ⟨ck213.down, List.forall_mem_cons.2 ⟨ck214.down, List.forall_mem_cons.2 ⟨ck215.down, List.forall_mem_cons.2 ⟨ck216.down, List.forall_mem_cons.2 ⟨ck217.down, List.forall_mem_cons.2 ⟨ck218.down, List.forall_mem_cons.2 ⟨ck219.down, List.forall_mem_cons.2 ⟨ck220.down, List.forall_mem_cons.2 ⟨ck221.down, List.forall_mem_cons.2 ⟨ck222.down, List.forall_mem_cons.2 ⟨ck223.down, List.forall_mem_cons.2 ⟨ck224.down, List.forall_mem_cons.2 ⟨ck225.down, List.forall_mem_cons.2 ⟨ck226.down, List.forall_mem_cons.2 ⟨ck227.down, List.forall_mem_cons.2 ⟨ck228.down, List.forall_mem_cons.2 ⟨ck229.down, List.forall_mem_cons.2 ⟨ck230.down, List.forall_mem_cons.2 ⟨ck231.down, List.forall_mem_cons.2 ⟨ck232.down, List.forall_mem_cons.2 ⟨ck233.down, List.forall_mem_cons.2 ⟨ck234.down, List.forall_mem_cons.2 ⟨ck235.down, List.forall_mem_cons.2 ⟨ck236.down, List.forall_mem_cons.2 ⟨ck237.down, List.forall_mem_cons.2 ⟨ck238.down, List.forall_mem_cons.2 ⟨ck239.down, List.forall_mem_cons.2 ⟨ck240.down, List.forall_mem_cons.2 ⟨ck241.down, List.forall_mem_cons.2 ⟨ck242.down, List.forall_mem_cons.2 ⟨ck243.down, List.forall_mem_cons.2 ⟨ck244.down, List.forall_mem_cons.2 ⟨ck245.down, List.forall_mem_cons.2 ⟨ck246.down, List.forall_mem_cons.2 ⟨ck247.down, List.forall_mem_cons.2 ⟨ck248.down, List.forall_mem_cons.2 ⟨ck249.down, List.forall_mem_cons.2 ⟨ck250.down, List.forall_mem_cons.2 ⟨ck251.down, List.forall_mem_cons.2 ⟨ck252.down, List.forall_mem_cons.2 ⟨ck253.down, List.forall_mem_cons.2 ⟨ck254.down, List.forall_mem_cons.2 ⟨ck255.down, List.forall_mem_cons.2 ⟨ck256.down, List.forall_mem_cons.2 ⟨ck257.down, List.forall_mem_cons.2 ⟨ck258.down, List.forall_mem_cons.2 ⟨ck259.down, List.forall_mem_cons.2 ⟨ck260.down, List.forall_mem_cons.2 ⟨ck261.down, List.forall_mem_cons.2 ⟨ck262.down, List.forall_mem_cons.2 ⟨ck263.down, List.forall_mem_cons.2 ⟨ck264.down, List.forall_mem_cons.2 ⟨ck265.down, List.forall_mem_cons.2 ⟨ck266.down, List.forall_mem_cons.2 ⟨ck267.down, List.forall_mem_cons.2 ⟨ck268.down, List.forall_mem_cons.2 ⟨ck269.down, (by simp)⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩
 theorem rectangles_checked : ∀ r ∈ rectangles, quarticRectangleCheck TrigTable.entry input r = true :=
   rectangleList_checked TrigTable.entry input rectangleList list_checked
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4000000 in
 theorem total_area : (29 / 20 : ℚ) < input.gamma * (3 * (333 / 106) / 32768) *
     ∑ r ∈ rectangles, r.areaUnits := by
   rw [rectangles, rectangleList_sum rectangleList list_nodup]
   decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4000000 in
 theorem deficit_bound (Δ : ℂ → ℂ → ℝ) (hA0 : HA Δ) (hB0 : HB Δ) (ζ w₀ : ℂ) (hζ : parameterBox.Contains ζ) (hζ0 : ζ ≠ 0) :
     (29 / 20 : ℝ) < Real.sqrt (Real.sqrt (3 / (8 * ‖ζ‖))) *
       Δ ζ w₀ :=
   quarticAdaptive_sound Δ hA0 hB0 TrigTable.entry TrigTable.valid parameterBox 60 input input_checked
     rectangles rectangles_valid rectangles_separated rectangles_checked total_area ζ w₀ hζ hζ0
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4000000 in
 theorem closed_parameter_bound (Δ : ℂ → ℂ → ℝ) (hA0 : HA Δ) (hB0 : HB Δ) (t : ℝ)
     (ht : t ∈ Set.Icc ((76 : ℝ) / 128) ((78 : ℝ) / 128)) (w₀ : ℂ)
     (hζ0 : quarticChartValue 2 t ≠ 0) :
@@ -7179,6 +6645,8 @@ theorem closed_parameter_bound (Δ : ℂ → ℂ → ℝ) (hA0 : HA Δ) (hB0 : H
       Δ (quarticChartValue 2 t) w₀ :=
   deficit_bound Δ hA0 hB0 _ w₀ (quarticChartBox_correct 2 (quarticParameterRange 76 78) 60 t
     (quarticParameterRange_correct 76 78 t (by norm_num at ht ⊢; exact ht))) hζ0
+end
+end
 end EHP.QuarticCertificates.S2P076To078
 end
 
