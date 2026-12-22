@@ -10,20 +10,17 @@ open scoped ComplexOrder Matrix MatrixOrder
 theorem OMA.solution : type_of% @OMA.S_mo_323234.main := by
   intro n A B hA hB
   let C := B ^ 2
-  have hAstar : Aᴴ = A := hA.isHermitian
   have hleft : ((B * A * B) ^ 2).trace = ((A * C) * (A * C)).trace := by
     simpa [C, pow_two, Matrix.mul_assoc] using
       trace_mul_comm B (A * B * (B * A * B))
-  have hright : (B ^ 2 * A ^ 2 * B ^ 2).trace = ((C * A) * (A * C)).trace := by
-    simp only [C, pow_two, Matrix.mul_assoc]
   have hcycle : ((C * A) * (C * A)).trace = ((A * C) * (A * C)).trace := by
     simpa [Matrix.mul_assoc] using trace_mul_comm C (A * C * A)
-  rw [hleft, hright]
+  rw [hleft, pow_two A, ← Matrix.mul_assoc C A A, Matrix.mul_assoc (C * A)]
   constructor
   · intro h
     let D := A * C - C * A
     have hD : Dᴴ = C * A - A * C := by
-      simp [D, hAstar, hB.isHermitian.eq, C, pow_two]
+      simp [D, hA.isHermitian.eq, hB.isHermitian.eq, C, pow_two]
     have hnorm : (Dᴴ * D).trace = 0 := by
       rw [hD, show D = A * C - C * A from rfl]
       rw [sub_mul, mul_sub, mul_sub, trace_sub, trace_sub, trace_sub,

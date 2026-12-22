@@ -21,9 +21,9 @@ theorem OMA.solution : type_of% @OMA.S_mo_202896.main := by
       _ ≤ ∑ s, W * μ s := Finset.sum_le_sum fun s _ => mul_le_mul_of_nonneg_right (by
         dsimp [W]
         exact_mod_cast (show (windows k s).card ≤ l+1-k by
-          simpa [windows] using (Finset.card_image_le (s := Finset.univ)
-            (f := fun (j : Fin (l+1-k)) (i : Fin k) =>
-              s ⟨j.val+i.val, by have := j.isLt; have := i.isLt; omega⟩)))) (hm s)
+          unfold windows
+          apply Finset.card_image_le.trans
+          simp)) (hm s)
       _ = W := by rw [← Finset.mul_sum, hsum, mul_one]
   have J := Real.pow_arith_mean_le_arith_mean_pow Finset.univ
     (fun _ => N⁻¹) (1 - p ·)
