@@ -5,8 +5,8 @@ open OMA.S_mo_199276
 private def shift {R : Type} [CommRing R] {n : ℕ} :
     (Fin (n+1) → R) →ₗ[R] (Fin (n+1) → R) where
   toFun v := Fin.cases 0 (fun i => v i.castSucc)
-  map_add' v w := by ext i; refine Fin.cases ?_ (fun j => ?_) i <;> simp
-  map_smul' c v := by ext i; refine Fin.cases ?_ (fun j => ?_) i <;> simp
+  map_add' v w := by ext i; cases i using Fin.cases <;> simp
+  map_smul' c v := by ext i; cases i using Fin.cases <;> simp
 
 theorem OMA.solution : type_of% @OMA.S_mo_199276.main := by
   intro R _ n a
@@ -34,9 +34,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_199276.main := by
         simp [v,H,Matrix.col,hankel,Nat.add_assoc]
     have heq : shift (H.col j) = v - a j.val • Pi.single 0 1 := by
       funext i
-      cases i using Fin.cases with
-      | zero => simp [shift, v]
-      | succ i => simp [shift, v, H, Matrix.col, hankel, Nat.add_right_comm, Nat.add_comm, Nat.add_assoc]
+      cases i using Fin.cases <;> simp [shift, v, H, Matrix.col, hankel, Nat.add_right_comm, Nat.add_comm, Nat.add_assoc]
     rw [heq]
     exact S.sub_mem hv (S.smul_mem _ h0)
   have hs (v : Fin (n+1) → R) (hv : v ∈ S) : shift v ∈ S := by
@@ -53,13 +51,11 @@ theorem OMA.solution : type_of% @OMA.S_mo_199276.main := by
     | succ j hj =>
       convert hs _ hj using 1
       funext i
-      cases i using Fin.cases with
-      | zero => simp [shift, Pi.single_apply]
-      | succ i => simp [shift, Pi.single_apply]
+      cases i using Fin.cases <;> simp [shift, Pi.single_apply]
   intro w
   have hall : (∑ j, w j • Pi.single j (1:R)) ∈ S :=
     S.sum_mem (fun j _ => S.smul_mem _ (hsingle j))
-  have heq : (∑ j, w j • Pi.single j (1:R)) = w := by
-    ext i
-    simp [Finset.sum_apply, Pi.single_apply]
-  rwa [heq] at hall
+  change w ∈ S
+  convert hall using 1
+  ext i
+  simp [Finset.sum_apply, Pi.single_apply]

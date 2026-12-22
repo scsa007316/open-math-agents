@@ -13,10 +13,7 @@ lemma radd {n : ℕ} (A B : Matrix (Fin n) (Fin n) ℝ) : (A + B).rank ≤ A.ran
 
 lemma rneg {n : ℕ} (A : Matrix (Fin n) (Fin n) ℝ) : (-A).rank = A.rank := by
   unfold Matrix.rank
-  have h : (-A).mulVecLin = -A.mulVecLin := by
-    ext v : 1
-    simp
-  rw [h, LinearMap.range_neg]
+  rw [show (-A).mulVecLin = -A.mulVecLin by ext v : 1; simp, LinearMap.range_neg]
 
 lemma rsub {n : ℕ} (A B : Matrix (Fin n) (Fin n) ℝ) : (A - B).rank ≤ A.rank + B.rank := by
   simpa only [sub_eq_add_neg, rneg] using radd A (-B)
@@ -36,12 +33,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_195478.main := by
   have up : ∃ (n : ℕ) (M W : Matrix (Fin n) (Fin n) ℝ),
       IsZeroOne M ∧ IsZeroOne W ∧ W.rank = 1 ∧ IsZeroOne (M + W) ∧
         (M + W).rank = M.rank + 1 := by
-    refine ⟨1, 0, 1, ?_, ?_, ?_, ?_, ?_⟩
-    · intro i j; simp
-    · intro i j; fin_cases i; fin_cases j; simp
-    · simp [rank_one]
-    · intro i j; fin_cases i; fin_cases j; simp
-    · simp [rank_one]
+    refine ⟨1, 0, 1, ?_, ?_, by simp [rank_one], ?_, by simp [rank_one]⟩
+    all_goals intro i j; fin_cases i; fin_cases j; simp
   have down : ∃ (n : ℕ) (M W : Matrix (Fin n) (Fin n) ℝ),
       IsZeroOne M ∧ IsZeroOne W ∧ W.rank = 1 ∧ IsZeroOne (M + W) ∧
         (M + W).rank + 1 = M.rank := by
@@ -53,12 +46,9 @@ theorem OMA.solution : type_of% @OMA.S_mo_195478.main := by
       (by ext i j; fin_cases i <;> fin_cases j <;> simp [vecMulVec])
     have h4 := outer_bound (A := !![0, 0; 0, 1]) ![0, 1]
       (by ext i j; fin_cases i <;> fin_cases j <;> simp [vecMulVec])
-    refine ⟨2, !![1, 1; 1, 0], !![0, 0; 0, 1], ?_, ?_, ?_, ?_, ?_⟩
-    · intro i j; fin_cases i <;> fin_cases j <;> simp
-    · intro i j; fin_cases i <;> fin_cases j <;> simp
-    · omega
-    · rw [hsum]; intro i j; fin_cases i <;> fin_cases j <;> simp
-    · rw [hsum, A_rank]; omega
+    refine ⟨2, !![1, 1; 1, 0], !![0, 0; 0, 1], ?_, ?_, by omega, ?_, by rw [hsum, A_rank]; omega⟩
+    on_goal 3 => rw [hsum]
+    all_goals intro i j; fin_cases i <;> fin_cases j <;> simp
   refine ⟨?_, up, down, ?_, ?_⟩
   · intro n M W _ _ hW
     have h₁ := radd M W
@@ -72,5 +62,5 @@ theorem OMA.solution : type_of% @OMA.S_mo_195478.main := by
   rcases down with ⟨n, M, W, hM, hW, hr, hMW, he⟩
   on_goal 2 => rcases up with ⟨n, M, W, hM, hW, hr, hMW, he⟩
   all_goals
-    exact ⟨n, M + W, W, hMW, hW, hr, by simpa only [add_sub_cancel_right] using hM,
-      by simpa only [add_sub_cancel_right] using he.symm⟩
+    exact ⟨n, M + W, W, hMW, hW, hr, by rwa [add_sub_cancel_right],
+      by rw [add_sub_cancel_right]; exact he.symm⟩

@@ -12,12 +12,13 @@ theorem OMA.solution : type_of% @OMA.S_mo_422771.main := by
       have hi' : iIndepFun X μ := hi.comp (fun j x => (g * s j) * x) (by fun_prop)
       have hsum : (fun ω => ∑ j, (g * W j ω) * s j) = ∑ j, X j := by
         ext ω; simp [X]; congr 1; ext j; ring
-      rw [hsum, variance_sum hx]
-      have hd i : ∑ j, cov[X i, X j; μ] = (g * s i) ^ 2 * (1 / (N : ℝ)) := by
-        rw [Finset.sum_eq_single i (fun j _ hji => (hi'.indepFun hji.symm).covariance_eq_zero (hx i) (hx j))
-          (by simp), covariance_self (hx i).aemeasurable]
-        simp [X, variance_const_mul, hv]
-      simp_rw [hd, mul_pow, mul_assoc, ← Finset.mul_sum, ← Finset.sum_mul]; ring
+      rw [hsum, IndepFun.variance_sum]
+      · have hd i : Var[X i; μ] = (g * s i) ^ 2 * (1 / (N : ℝ)) := by
+          simp [X, variance_const_mul, hv]
+        simp_rw [hd, mul_pow, mul_assoc, ← Finset.mul_sum, ← Finset.sum_mul]; ring
+      · exact fun i _ => hx i
+      · intro i _ j _ hij
+        exact hi'.indepFun hij
     refine ⟨he, fun a b ha hab ⟨j, hj⟩ => ?_⟩
     rw [he, he]
     exact mul_lt_mul_of_pos_right (by nlinarith)
