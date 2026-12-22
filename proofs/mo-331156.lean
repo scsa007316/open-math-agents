@@ -10,8 +10,8 @@ private def f : (Fin 2 → ℂ) ≃ (Fin 2 → ℂ) where
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_331156.main) := by
   intro hall
   obtain ⟨g, -, -, hg⟩ := hall 2 f
-    (differentiable_pi.2 fun i => by fin_cases i <;> (dsimp [f, h]; fun_prop))
-    (differentiable_pi.2 fun i => by fin_cases i <;> (dsimp [f, h]; fun_prop))
+    (differentiable_pi.2 fun i => by fin_cases i <;> (simp [f, h]; fun_prop))
+    (differentiable_pi.2 fun i => by fin_cases i <;> (simp [f, h]; fun_prop))
   let p : Fin 2 → ℂ := ![0, 1]
   let q : Fin 2 → ℂ := ![1, 0]
   have hpq : p ≠ q := fun e => by simpa [p, q] using congrFun e 0
@@ -21,10 +21,10 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_331156.main) := by
   have hc (z) : f (g z) = g (f z) := by rw [← hs, ← hs]
   have hz : f (f (g p)) = g p := by rw [hc, hc, fp, fq]
   have h0 : g p 0 + h (g p 1) = g p 0 := congrFun hz 0
-  have hy : h (g p 1) = 0 := by linear_combination h0
+  have hy : h (g p 1) = 0 := add_eq_left.mp h0
   have h1 : g p 1 + h (g p 0 + h (g p 1)) = g p 1 := congrFun hz 1
   rw [hy, add_zero] at h1
-  have hx : h (g p 0) = 0 := by linear_combination h1
+  have hx : h (g p 0) = 0 := add_eq_left.mp h1
   simp only [h, mul_eq_zero, sub_eq_zero] at hx hy
   have hnf : f (g p) ≠ g p := fun e => hpq (g.injective (by rwa [hc, fp] at e)).symm
   rcases hx with hx | hx <;> rcases hy with hy | hy
