@@ -25,13 +25,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_467019.main := by
     rw [hdd]
     ring
   · rintro ⟨c, hc⟩
-    have a := hc 0
-    have b := hc 1
-    rw [hdd] at a b
-    have p0 : 0 < u 0 := Real.exp_pos _
-    have p1 : 0 < u 1 := Real.exp_pos _
-    have a' : (c + 2) * u 0 = 0 := by linear_combination -1 * a
-    have b' : (c + 6) * u 1 = 0 := by linear_combination -1 * b
-    have ha := (mul_eq_zero.1 a').resolve_right p0.ne'
-    have hb := (mul_eq_zero.1 b').resolve_right p1.ne'
-    linarith
+    have eq (x : ℝ) : -(2 + 4*x^2) = c := by
+      apply mul_right_cancel₀ (show u x ≠ 0 from (Real.exp_pos _).ne')
+      rw [← hc, hdd, neg_mul]
+    linarith [eq 0, eq 1]

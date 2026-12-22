@@ -30,14 +30,5 @@ theorem OMA.solution : type_of% @OMA.S_mo_394018.main := by
     calc |∫ x, (k x * h x - k x₀ * h x)| ≤ ∫ x, |k x * h x - k x₀ * h x| :=
           abs_integral_le_integral_abs
       _ ≤ ∫ x, ε/2 * h x := integral_mono (hkh.sub (hh.const_mul _)).abs (hh.const_mul _) hpt
-  have key : (J (y + h) - J y) / (∫ x, h x) - k x₀
-      = ((J (y + h) - J y) - k x₀ * ∫ x, h x) / (∫ x, h x) := by
-    field_simp
-  rw [key, abs_div, abs_of_pos hI, div_le_iff₀ hI]
-  calc |(J (y + h) - J y) - k x₀ * ∫ x, h x|
-      = |(J (y + h) - J y - ∫ x, k x * h x) + ((∫ x, k x * h x) - k x₀ * ∫ x, h x)| := by
-        ring_nf
-    _ ≤ |J (y + h) - J y - ∫ x, k x * h x| + |(∫ x, k x * h x) - k x₀ * ∫ x, h x| :=
-        abs_add_le _ _
-    _ ≤ ε/2 * (∫ x, h x) + ε/2 * ∫ x, h x := add_le_add h1 h2
-    _ = ε * ∫ x, h x := by ring
+  rw [div_sub' hI.ne', mul_comm (∫ x, h x) (k x₀), abs_div, abs_of_pos hI, div_le_iff₀ hI]
+  exact (abs_sub_le _ (∫ x, k x * h x) _).trans ((add_le_add h1 h2).trans_eq (by ring))

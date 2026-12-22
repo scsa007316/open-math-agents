@@ -42,9 +42,8 @@ lemma A0_stable : StarNegStable A0 := by
   intro z hz
   rw [A0, charpoly2] at hz
   have h : z * (z + 2) = 0 := by
-    have : (z - ((1 : ℝ) : ℂ)) * (z - ((-3 : ℝ) : ℂ)) - ((1 : ℝ) : ℂ) * ((-3 : ℝ) : ℂ) =
-        z * (z + 2) := by push_cast; ring
-    rw [← this]; exact hz
+    push_cast at hz
+    linear_combination hz
   rcases mul_eq_zero.mp h with h1 | h1
   · exact Or.inl h1
   · right
@@ -62,14 +61,9 @@ lemma fail2 : ¬ StarNegStable (A0 * Matrix.diagonal ![1, 0]) := by
   · exact one_ne_zero h1
   · norm_num at h1
 
-theorem solution : ¬ (∀ n : ℕ, ∀ A : Matrix (Fin n) (Fin n) ℝ, SimilarToLaplacian A →
-    (∀ u : Fin n → ℝ, StarNegStable A → (∀ i, 0 ≤ u i) →
-      StarNegStable (A * Matrix.diagonal u)) ∧
-    (∀ v w : Fin n → ℝ, StarNegStable A → w ⬝ᵥ v ≤ 0 →
-      StarNegStable (A + Matrix.vecMulVec v w))) := by
-  intro h
-  exact fail2 ((h 2 A0 A0_sim).1 ![1, 0] A0_stable (fun i => by fin_cases i <;> simp))
-
 end OMA.P_mo_97080
 
-theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_97080.main) := OMA.P_mo_97080.solution
+open OMA.P_mo_97080 in
+theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_97080.main) := by
+  intro h
+  exact fail2 ((h 2 A0 A0_sim).1 ![1, 0] A0_stable (fun i => by fin_cases i <;> simp))
