@@ -1,5 +1,8 @@
 import OMAReductions.R_oeis_a381616_R1
 import Mathlib
+open Bool (and_eq_true)
+open List (all_eq_true mem_range range)
+open Nat (Coprime)
 open OMA.S_oeis_a381616
 namespace A381616Certificate
 
@@ -9,9 +12,9 @@ private theorem windowPrime {p B : ℕ} (hB : B < p) (h : 2 ≤ p) (hu : p ≤ B
     p.Prime ↔ p.Coprime B.factorial := by
   constructor
   · intro hp
-    apply hp.coprime_iff_not_dvd.mpr
+    apply hp.coprime_iff_not_dvd.2
     intro hd
-    exact (not_le_of_gt hB) (hp.dvd_factorial.mp hd)
+    exact (not_le_of_gt hB) (hp.dvd_factorial.1 hd)
   · intro hc
     by_contra hn
     have hq := Nat.minFac_prime (show p≠1 by omega)
@@ -20,8 +23,8 @@ private theorem windowPrime {p B : ℕ} (hB : B < p) (h : 2 ≤ p) (hu : p ≤ B
       by_contra! hbig
       have hh := Nat.mul_self_lt_mul_self hbig
       nlinarith only [hh,hsq,hu]
-    exact (hq.coprime_iff_not_dvd.mp (hc.of_dvd_left (Nat.minFac_dvd p)))
-      (hq.dvd_factorial.mpr hle)
+    exact (hq.coprime_iff_not_dvd.1 (hc.of_dvd_left (Nat.minFac_dvd p)))
+      (hq.dvd_factorial.2 hle)
 private def fact20 : ℕ := 2432902008176640000
 private theorem fact20_eq : fact20 = Nat.factorial 20 := by decide +kernel
 private def fact400 : ℕ := 64034522846623895262347970319503005850702583026002959458684445942802397169186831436278478647463264676294350575035856810848298162883517435228961988646802997937341654150838162426461942352307046244325015114448670890662773914918117331955996440709549671345290477020322434911210797593280795101545372667251627877890009349763765710326350331533965349868386831339352024373788157786791506311858702618270169819740062983025308591298346162272304558339520759611505302236086810433297255194852674432232438669948422404232599805551610635942376961399231917134063858996537970147827206606320217379472010321356624613809077942304597360699567595836096158715129913822286578579549361617654480453222007825818400848436415591229454275384803558374518022675900061399560145595206127211192918105032491008000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
@@ -76,13 +79,13 @@ private theorem histIndex (v : ℕ → ℕ) (i j : ℕ) (h : i < j) :
       congr 1 <;> omega
 
 private def Blocked (v : ℕ → ℕ) (m j : ℕ) : Prop :=
-  ∃ t < j, v t = m ∨ (j ≤ t + m ∧ ¬ Nat.Coprime m (v t))
+  ∃ t < j, v t = m ∨ (j ≤ t + m ∧ ¬ Coprime m (v t))
 
 private theorem blocked_rule {v : ℕ → ℕ} {m j : ℕ} (h : Blocked v m j)
     (hu : m ∉ hist v j)
-    (hc : ∀ i < min m (hist v j).length, Nat.Coprime m ((hist v j).getD i 0)) : False := by
+    (hc : ∀ i < min m (hist v j).length, Coprime m ((hist v j).getD i 0)) : False := by
   obtain ⟨t,ht,he|⟨hw,hd⟩⟩ := h
-  · exact hu (histMem.mpr ⟨t,ht,he⟩)
+  · exact hu (histMem.2 ⟨t,ht,he⟩)
   · have hi : j-1-t < j := by omega
     have hc' := hc (j-1-t) (by rw [histLen]; omega)
     rw [histIndex v _ _ hi] at hc'
@@ -92,7 +95,7 @@ private theorem blocked_rule {v : ℕ → ℕ} {m j : ℕ} (h : Blocked v m j)
 private theorem canon {v : ℕ → ℕ} {N : ℕ}
     (hpos : ∀ j < N, 0 < v j)
     (hu : ∀ j < N, ∀ t < j, v t ≠ v j)
-    (hc : ∀ j < N, ∀ t < j, j ≤ t+v j → Nat.Coprime (v j) (v t))
+    (hc : ∀ j < N, ∀ t < j, j ≤ t+v j → Coprime (v j) (v t))
     (hblock : ∀ j < N, ∀ m, 0 < m → m < v j → Blocked v m j) :
     ∀ j ≤ N, build j = hist v j := by
   intro j hj
@@ -103,12 +106,12 @@ private theorem canon {v : ℕ → ℕ} {N : ℕ}
     rw [build, hist, ih (by omega)]
     congr 1
     let S := {m : ℕ | 0 < m ∧ m ∉ hist v j ∧
-      ∀ i < min m (hist v j).length, Nat.Coprime m ((hist v j).getD i 0)}
+      ∀ i < min m (hist v j).length, Coprime m ((hist v j).getD i 0)}
     change sInf S = v j
     have hv : v j ∈ S := by
       refine ⟨hpos j hj',?_,?_⟩
       · rintro h
-        obtain ⟨t,ht,he⟩ := histMem.mp h
+        obtain ⟨t,ht,he⟩ := histMem.1 h
         exact hu j hj' t ht he
       · intro i hi
         rw [histLen] at hi
@@ -124,13 +127,13 @@ private def stopCheck (v : ℕ → ℕ) (N m : ℕ) : List ℕ → ℕ → Bool
   | c :: cs, j =>
     if c < N then
       decide (c < j) && (if v c = m then true else
-        decide (j ≤ c+m ∧ ¬ Nat.Coprime m (v c)) && stopCheck v N m cs (c+m+1))
+        decide (j ≤ c+m ∧ ¬ Coprime m (v c)) && stopCheck v N m cs (c+m+1))
     else
-      (List.range (c-N)).all (fun t => decide (v (j+t) ≤ m)) &&
+      (range (c-N)).all (fun t => decide (v (j+t) ≤ m)) &&
         stopCheck v N m cs (j+(c-N))
 
 private theorem splitTrue {a b : Bool} (h : (a && b) = true) : a = true ∧ b = true := by
-  simpa only [Bool.and_eq_true] using h
+  simpa only [and_eq_true] using h
 
 private theorem stopSound {v : ℕ → ℕ} {N m : ℕ} (cs : List ℕ) (j : ℕ)
     (h : stopCheck v N m cs j = true) :
@@ -157,8 +160,8 @@ private theorem stopSound {v : ℕ → ℕ} {N m : ℕ} (cs : List ℕ) (j : ℕ
       intro t ht hn hl
       by_cases hskip : j+(c-N) ≤ t
       · exact ih _ hr t hskip hn hl
-      · have hh := of_decide_eq_true (List.all_eq_true.mp hvals (t-j)
-            (List.mem_range.mpr (by omega)))
+      · have hh := of_decide_eq_true (all_eq_true.mp hvals (t-j)
+            (mem_range.2 (by omega)))
         rw [show j+(t-j)=t by omega] at hh
         omega
 
@@ -166,19 +169,19 @@ private def uptoOK (v U inv : ℕ → ℕ) (N j : ℕ) : Bool :=
   let x := v j
   let y := U j
   decide (0 < x ∧ U (j+1) = max y x) &&
-  ((List.range (x-y-1)).all fun i => decide (¬ (y+i+1).Prime)) &&
+  ((range (x-y-1)).all fun i => decide (¬ (y+i+1).Prime)) &&
   decide ((x ≤ N → inv x = j) ∧ (N < x → y < x)) &&
   ((decide (x.Prime ∧ y < x)) ||
-    ((List.range (min j x)).all fun i => decide (x.Coprime (v (j-1-i)))))
+    ((range (min j x)).all fun i => decide (x.Coprime (v (j-1-i)))))
 
 private theorem rowsSound {v U inv : ℕ → ℕ} {N : ℕ}
     (h0 : U 0 = 0) (hrow : ∀ j < N, uptoOK v U inv N j = true) :
     (∀ j < N, 0 < v j) ∧ (∀ j < N, ∀ t < j, v t ≠ v j) ∧
-    (∀ j < N, ∀ t < j, j ≤ t+v j → Nat.Coprime (v j) (v t)) ∧
+    (∀ j < N, ∀ t < j, j ≤ t+v j → Coprime (v j) (v t)) ∧
     (∀ j ≤ N, ∀ t < j, v t ≤ U j) ∧
     (∀ j < N, ∀ p : ℕ, p.Prime → p < v j → ∃ t < j, v t = p) := by
   have hh (j : ℕ) (hj : j<N) := hrow j hj
-  simp only [uptoOK,Bool.and_eq_true,decide_eq_true_eq,List.all_eq_true,List.mem_range,
+  simp only [uptoOK,and_eq_true,decide_eq_true_eq,all_eq_true,mem_range,
     Bool.or_eq_true] at hh
   have ht (j : ℕ) (hj : j<N) : U (j+1) = max (U j) (v j) := (hh j hj).1.1.1.2
   have bounds (j : ℕ) (hj : j≤N) : ∀ t < j, v t ≤ U j := by
@@ -206,7 +209,7 @@ private theorem rowsSound {v U inv : ℕ → ℕ} {N : ℕ}
       · obtain ⟨t,h1,h2⟩ := ih (by omega) e
         exact ⟨t,by omega,h2⟩
       · rw [ht j (by omega)] at hle
-        have he : p≤v j := (le_max_iff.mp hle).resolve_left e
+        have he : p≤v j := (le_max_iff.1 hle).resolve_left e
         by_cases f : p = v j
         · exact ⟨j,by omega,f.symm⟩
         · exact (noGap j (by omega) p (by omega) (by omega) hp).elim
@@ -222,7 +225,7 @@ private theorem rowsSound {v U inv : ℕ → ℕ} {N : ℕ}
       omega
   · intro j hj t hlt hwin
     rcases (hh j hj).2 with ⟨hp,hmax⟩|hn
-    · apply hp.coprime_iff_not_dvd.mpr
+    · apply hp.coprime_iff_not_dvd.2
       intro hd
       have hle := Nat.le_of_dvd ((hh t (by omega)).1.1.1.1) hd
       have := bounds j (by omega) t hlt
@@ -541,394 +544,211 @@ private def smallOK (m : ℕ) : Bool :=
 
 private def rowOK (j : ℕ) := if j<12113 then uptoOK value upper inverse 12113 j else true
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem rowC0 : (List.range 128).all (fun t => rowOK (0+t)) = true := by decide +kernel
+theorem ckd1 (ν1 : _) (h : (range 128).all (fun t => rowOK (ν1+t)) = true := by decide +kernel) :
+    (range 128).all (fun t => rowOK (ν1+t)) = true := h
 
 set_option maxHeartbeats 0 in
+section
 set_option maxRecDepth 10000 in
-private theorem rowC1 : (List.range 128).all (fun t => rowOK (128+t)) = true := by decide +kernel
+section
+private def rowC0 := ckd1 0
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem rowC2 : (List.range 128).all (fun t => rowOK (256+t)) = true := by decide +kernel
+private def rowC1 := ckd1 128
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem rowC3 : (List.range 128).all (fun t => rowOK (384+t)) = true := by decide +kernel
+private def rowC2 := ckd1 256
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem rowC4 : (List.range 128).all (fun t => rowOK (512+t)) = true := by decide +kernel
+private def rowC3 := ckd1 384
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem rowC5 : (List.range 128).all (fun t => rowOK (640+t)) = true := by decide +kernel
+private def rowC4 := ckd1 512
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem rowC6 : (List.range 128).all (fun t => rowOK (768+t)) = true := by decide +kernel
+private def rowC5 := ckd1 640
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem rowC7 : (List.range 128).all (fun t => rowOK (896+t)) = true := by decide +kernel
+private def rowC6 := ckd1 768
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem rowC8 : (List.range 128).all (fun t => rowOK (1024+t)) = true := by decide +kernel
+private def rowC7 := ckd1 896
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem rowC9 : (List.range 128).all (fun t => rowOK (1152+t)) = true := by decide +kernel
+private def rowC8 := ckd1 1024
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem rowC10 : (List.range 128).all (fun t => rowOK (1280+t)) = true := by decide +kernel
+private def rowC9 := ckd1 1152
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem rowC11 : (List.range 128).all (fun t => rowOK (1408+t)) = true := by decide +kernel
+private def rowC10 := ckd1 1280
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem rowC12 : (List.range 128).all (fun t => rowOK (1536+t)) = true := by decide +kernel
+private def rowC11 := ckd1 1408
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem rowC13 : (List.range 128).all (fun t => rowOK (1664+t)) = true := by decide +kernel
+private def rowC12 := ckd1 1536
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem rowC14 : (List.range 128).all (fun t => rowOK (1792+t)) = true := by decide +kernel
+private def rowC13 := ckd1 1664
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem rowC15 : (List.range 128).all (fun t => rowOK (1920+t)) = true := by decide +kernel
+private def rowC14 := ckd1 1792
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem rowC16 : (List.range 128).all (fun t => rowOK (2048+t)) = true := by decide +kernel
+private def rowC15 := ckd1 1920
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem rowC17 : (List.range 128).all (fun t => rowOK (2176+t)) = true := by decide +kernel
+private def rowC16 := ckd1 2048
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem rowC18 : (List.range 128).all (fun t => rowOK (2304+t)) = true := by decide +kernel
+private def rowC17 := ckd1 2176
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem rowC19 : (List.range 128).all (fun t => rowOK (2432+t)) = true := by decide +kernel
+private def rowC18 := ckd1 2304
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem rowC20 : (List.range 128).all (fun t => rowOK (2560+t)) = true := by decide +kernel
+private def rowC19 := ckd1 2432
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem rowC21 : (List.range 128).all (fun t => rowOK (2688+t)) = true := by decide +kernel
+private def rowC20 := ckd1 2560
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem rowC22 : (List.range 128).all (fun t => rowOK (2816+t)) = true := by decide +kernel
+private def rowC21 := ckd1 2688
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem rowC23 : (List.range 128).all (fun t => rowOK (2944+t)) = true := by decide +kernel
+private def rowC22 := ckd1 2816
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem rowC24 : (List.range 128).all (fun t => rowOK (3072+t)) = true := by decide +kernel
+private def rowC23 := ckd1 2944
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem rowC25 : (List.range 128).all (fun t => rowOK (3200+t)) = true := by decide +kernel
+private def rowC24 := ckd1 3072
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem rowC26 : (List.range 128).all (fun t => rowOK (3328+t)) = true := by decide +kernel
+private def rowC25 := ckd1 3200
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem rowC27 : (List.range 128).all (fun t => rowOK (3456+t)) = true := by decide +kernel
+private def rowC26 := ckd1 3328
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem rowC28 : (List.range 128).all (fun t => rowOK (3584+t)) = true := by decide +kernel
+private def rowC27 := ckd1 3456
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem rowC29 : (List.range 128).all (fun t => rowOK (3712+t)) = true := by decide +kernel
+private def rowC28 := ckd1 3584
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem rowC30 : (List.range 128).all (fun t => rowOK (3840+t)) = true := by decide +kernel
+private def rowC29 := ckd1 3712
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem rowC31 : (List.range 128).all (fun t => rowOK (3968+t)) = true := by decide +kernel
+private def rowC30 := ckd1 3840
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem rowC32 : (List.range 128).all (fun t => rowOK (4096+t)) = true := by decide +kernel
+private def rowC31 := ckd1 3968
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem rowC33 : (List.range 128).all (fun t => rowOK (4224+t)) = true := by decide +kernel
+private def rowC32 := ckd1 4096
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem rowC34 : (List.range 128).all (fun t => rowOK (4352+t)) = true := by decide +kernel
+private def rowC33 := ckd1 4224
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem rowC35 : (List.range 128).all (fun t => rowOK (4480+t)) = true := by decide +kernel
+private def rowC34 := ckd1 4352
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem rowC36 : (List.range 128).all (fun t => rowOK (4608+t)) = true := by decide +kernel
+private def rowC35 := ckd1 4480
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem rowC37 : (List.range 128).all (fun t => rowOK (4736+t)) = true := by decide +kernel
+private def rowC36 := ckd1 4608
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem rowC38 : (List.range 128).all (fun t => rowOK (4864+t)) = true := by decide +kernel
+private def rowC37 := ckd1 4736
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem rowC39 : (List.range 128).all (fun t => rowOK (4992+t)) = true := by decide +kernel
+private def rowC38 := ckd1 4864
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem rowC40 : (List.range 128).all (fun t => rowOK (5120+t)) = true := by decide +kernel
+private def rowC39 := ckd1 4992
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem rowC41 : (List.range 128).all (fun t => rowOK (5248+t)) = true := by decide +kernel
+private def rowC40 := ckd1 5120
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem rowC42 : (List.range 128).all (fun t => rowOK (5376+t)) = true := by decide +kernel
+private def rowC41 := ckd1 5248
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem rowC43 : (List.range 128).all (fun t => rowOK (5504+t)) = true := by decide +kernel
+private def rowC42 := ckd1 5376
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem rowC44 : (List.range 128).all (fun t => rowOK (5632+t)) = true := by decide +kernel
+private def rowC43 := ckd1 5504
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem rowC45 : (List.range 128).all (fun t => rowOK (5760+t)) = true := by decide +kernel
+private def rowC44 := ckd1 5632
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem rowC46 : (List.range 128).all (fun t => rowOK (5888+t)) = true := by decide +kernel
+private def rowC45 := ckd1 5760
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem rowC47 : (List.range 128).all (fun t => rowOK (6016+t)) = true := by decide +kernel
+private def rowC46 := ckd1 5888
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem rowC48 : (List.range 128).all (fun t => rowOK (6144+t)) = true := by decide +kernel
+private def rowC47 := ckd1 6016
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem rowC49 : (List.range 128).all (fun t => rowOK (6272+t)) = true := by decide +kernel
+private def rowC48 := ckd1 6144
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem rowC50 : (List.range 128).all (fun t => rowOK (6400+t)) = true := by decide +kernel
+private def rowC49 := ckd1 6272
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem rowC51 : (List.range 128).all (fun t => rowOK (6528+t)) = true := by decide +kernel
+private def rowC50 := ckd1 6400
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem rowC52 : (List.range 128).all (fun t => rowOK (6656+t)) = true := by decide +kernel
+private def rowC51 := ckd1 6528
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem rowC53 : (List.range 128).all (fun t => rowOK (6784+t)) = true := by decide +kernel
+private def rowC52 := ckd1 6656
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem rowC54 : (List.range 128).all (fun t => rowOK (6912+t)) = true := by decide +kernel
+private def rowC53 := ckd1 6784
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem rowC55 : (List.range 128).all (fun t => rowOK (7040+t)) = true := by decide +kernel
+private def rowC54 := ckd1 6912
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem rowC56 : (List.range 128).all (fun t => rowOK (7168+t)) = true := by decide +kernel
+private def rowC55 := ckd1 7040
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem rowC57 : (List.range 128).all (fun t => rowOK (7296+t)) = true := by decide +kernel
+private def rowC56 := ckd1 7168
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem rowC58 : (List.range 128).all (fun t => rowOK (7424+t)) = true := by decide +kernel
+private def rowC57 := ckd1 7296
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem rowC59 : (List.range 128).all (fun t => rowOK (7552+t)) = true := by decide +kernel
+private def rowC58 := ckd1 7424
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem rowC60 : (List.range 128).all (fun t => rowOK (7680+t)) = true := by decide +kernel
+private def rowC59 := ckd1 7552
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem rowC61 : (List.range 128).all (fun t => rowOK (7808+t)) = true := by decide +kernel
+private def rowC60 := ckd1 7680
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem rowC62 : (List.range 128).all (fun t => rowOK (7936+t)) = true := by decide +kernel
+private def rowC61 := ckd1 7808
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem rowC63 : (List.range 128).all (fun t => rowOK (8064+t)) = true := by decide +kernel
+private def rowC62 := ckd1 7936
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem rowC64 : (List.range 128).all (fun t => rowOK (8192+t)) = true := by decide +kernel
+private def rowC63 := ckd1 8064
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem rowC65 : (List.range 128).all (fun t => rowOK (8320+t)) = true := by decide +kernel
+private def rowC64 := ckd1 8192
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem rowC66 : (List.range 128).all (fun t => rowOK (8448+t)) = true := by decide +kernel
+private def rowC65 := ckd1 8320
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem rowC67 : (List.range 128).all (fun t => rowOK (8576+t)) = true := by decide +kernel
+private def rowC66 := ckd1 8448
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem rowC68 : (List.range 128).all (fun t => rowOK (8704+t)) = true := by decide +kernel
+private def rowC67 := ckd1 8576
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem rowC69 : (List.range 128).all (fun t => rowOK (8832+t)) = true := by decide +kernel
+private def rowC68 := ckd1 8704
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem rowC70 : (List.range 128).all (fun t => rowOK (8960+t)) = true := by decide +kernel
+private def rowC69 := ckd1 8832
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem rowC71 : (List.range 128).all (fun t => rowOK (9088+t)) = true := by decide +kernel
+private def rowC70 := ckd1 8960
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem rowC72 : (List.range 128).all (fun t => rowOK (9216+t)) = true := by decide +kernel
+private def rowC71 := ckd1 9088
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem rowC73 : (List.range 128).all (fun t => rowOK (9344+t)) = true := by decide +kernel
+private def rowC72 := ckd1 9216
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem rowC74 : (List.range 128).all (fun t => rowOK (9472+t)) = true := by decide +kernel
+private def rowC73 := ckd1 9344
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem rowC75 : (List.range 128).all (fun t => rowOK (9600+t)) = true := by decide +kernel
+private def rowC74 := ckd1 9472
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem rowC76 : (List.range 128).all (fun t => rowOK (9728+t)) = true := by decide +kernel
+private def rowC75 := ckd1 9600
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem rowC77 : (List.range 128).all (fun t => rowOK (9856+t)) = true := by decide +kernel
+private def rowC76 := ckd1 9728
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem rowC78 : (List.range 128).all (fun t => rowOK (9984+t)) = true := by decide +kernel
+private def rowC77 := ckd1 9856
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem rowC79 : (List.range 128).all (fun t => rowOK (10112+t)) = true := by decide +kernel
+private def rowC78 := ckd1 9984
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem rowC80 : (List.range 128).all (fun t => rowOK (10240+t)) = true := by decide +kernel
+private def rowC79 := ckd1 10112
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem rowC81 : (List.range 128).all (fun t => rowOK (10368+t)) = true := by decide +kernel
+private def rowC80 := ckd1 10240
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem rowC82 : (List.range 128).all (fun t => rowOK (10496+t)) = true := by decide +kernel
+private def rowC81 := ckd1 10368
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem rowC83 : (List.range 128).all (fun t => rowOK (10624+t)) = true := by decide +kernel
+private def rowC82 := ckd1 10496
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem rowC84 : (List.range 128).all (fun t => rowOK (10752+t)) = true := by decide +kernel
+private def rowC83 := ckd1 10624
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem rowC85 : (List.range 128).all (fun t => rowOK (10880+t)) = true := by decide +kernel
+private def rowC84 := ckd1 10752
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem rowC86 : (List.range 128).all (fun t => rowOK (11008+t)) = true := by decide +kernel
+private def rowC85 := ckd1 10880
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem rowC87 : (List.range 128).all (fun t => rowOK (11136+t)) = true := by decide +kernel
+private def rowC86 := ckd1 11008
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem rowC88 : (List.range 128).all (fun t => rowOK (11264+t)) = true := by decide +kernel
+private def rowC87 := ckd1 11136
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem rowC89 : (List.range 128).all (fun t => rowOK (11392+t)) = true := by decide +kernel
+private def rowC88 := ckd1 11264
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem rowC90 : (List.range 128).all (fun t => rowOK (11520+t)) = true := by decide +kernel
+private def rowC89 := ckd1 11392
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem rowC91 : (List.range 128).all (fun t => rowOK (11648+t)) = true := by decide +kernel
+private def rowC90 := ckd1 11520
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem rowC92 : (List.range 128).all (fun t => rowOK (11776+t)) = true := by decide +kernel
+private def rowC91 := ckd1 11648
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem rowC93 : (List.range 128).all (fun t => rowOK (11904+t)) = true := by decide +kernel
+private def rowC92 := ckd1 11776
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem rowC94 : (List.range 128).all (fun t => rowOK (12032+t)) = true := by decide +kernel
+private def rowC93 := ckd1 11904
+
+private def rowC94 := ckd1 12032
 
 private theorem rowB0_1 : ∀ i : ℕ, 0 ≤ i → i < 128 → rowOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp rowC0 (i-0) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp rowC0 (i-0) (mem_range.2 (by omega))
   rwa [show 0+(i-0)=i by omega] at H
 
 private theorem rowB1_2 : ∀ i : ℕ, 128 ≤ i → i < 256 → rowOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp rowC1 (i-128) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp rowC1 (i-128) (mem_range.2 (by omega))
   rwa [show 128+(i-128)=i by omega] at H
 
 private theorem rowB0_2 : ∀ i : ℕ, 0 ≤ i → i < 256 → rowOK i = true := by
@@ -939,17 +759,17 @@ private theorem rowB0_2 : ∀ i : ℕ, 0 ≤ i → i < 256 → rowOK i = true :=
 
 private theorem rowB2_3 : ∀ i : ℕ, 256 ≤ i → i < 384 → rowOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp rowC2 (i-256) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp rowC2 (i-256) (mem_range.2 (by omega))
   rwa [show 256+(i-256)=i by omega] at H
 
 private theorem rowB3_4 : ∀ i : ℕ, 384 ≤ i → i < 512 → rowOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp rowC3 (i-384) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp rowC3 (i-384) (mem_range.2 (by omega))
   rwa [show 384+(i-384)=i by omega] at H
 
 private theorem rowB4_5 : ∀ i : ℕ, 512 ≤ i → i < 640 → rowOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp rowC4 (i-512) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp rowC4 (i-512) (mem_range.2 (by omega))
   rwa [show 512+(i-512)=i by omega] at H
 
 private theorem rowB3_5 : ∀ i : ℕ, 384 ≤ i → i < 640 → rowOK i = true := by
@@ -972,17 +792,17 @@ private theorem rowB0_5 : ∀ i : ℕ, 0 ≤ i → i < 640 → rowOK i = true :=
 
 private theorem rowB5_6 : ∀ i : ℕ, 640 ≤ i → i < 768 → rowOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp rowC5 (i-640) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp rowC5 (i-640) (mem_range.2 (by omega))
   rwa [show 640+(i-640)=i by omega] at H
 
 private theorem rowB6_7 : ∀ i : ℕ, 768 ≤ i → i < 896 → rowOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp rowC6 (i-768) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp rowC6 (i-768) (mem_range.2 (by omega))
   rwa [show 768+(i-768)=i by omega] at H
 
 private theorem rowB7_8 : ∀ i : ℕ, 896 ≤ i → i < 1024 → rowOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp rowC7 (i-896) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp rowC7 (i-896) (mem_range.2 (by omega))
   rwa [show 896+(i-896)=i by omega] at H
 
 private theorem rowB6_8 : ∀ i : ℕ, 768 ≤ i → i < 1024 → rowOK i = true := by
@@ -999,17 +819,17 @@ private theorem rowB5_8 : ∀ i : ℕ, 640 ≤ i → i < 1024 → rowOK i = true
 
 private theorem rowB8_9 : ∀ i : ℕ, 1024 ≤ i → i < 1152 → rowOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp rowC8 (i-1024) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp rowC8 (i-1024) (mem_range.2 (by omega))
   rwa [show 1024+(i-1024)=i by omega] at H
 
 private theorem rowB9_10 : ∀ i : ℕ, 1152 ≤ i → i < 1280 → rowOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp rowC9 (i-1152) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp rowC9 (i-1152) (mem_range.2 (by omega))
   rwa [show 1152+(i-1152)=i by omega] at H
 
 private theorem rowB10_11 : ∀ i : ℕ, 1280 ≤ i → i < 1408 → rowOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp rowC10 (i-1280) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp rowC10 (i-1280) (mem_range.2 (by omega))
   rwa [show 1280+(i-1280)=i by omega] at H
 
 private theorem rowB9_11 : ∀ i : ℕ, 1152 ≤ i → i < 1408 → rowOK i = true := by
@@ -1038,17 +858,17 @@ private theorem rowB0_11 : ∀ i : ℕ, 0 ≤ i → i < 1408 → rowOK i = true 
 
 private theorem rowB11_12 : ∀ i : ℕ, 1408 ≤ i → i < 1536 → rowOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp rowC11 (i-1408) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp rowC11 (i-1408) (mem_range.2 (by omega))
   rwa [show 1408+(i-1408)=i by omega] at H
 
 private theorem rowB12_13 : ∀ i : ℕ, 1536 ≤ i → i < 1664 → rowOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp rowC12 (i-1536) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp rowC12 (i-1536) (mem_range.2 (by omega))
   rwa [show 1536+(i-1536)=i by omega] at H
 
 private theorem rowB13_14 : ∀ i : ℕ, 1664 ≤ i → i < 1792 → rowOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp rowC13 (i-1664) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp rowC13 (i-1664) (mem_range.2 (by omega))
   rwa [show 1664+(i-1664)=i by omega] at H
 
 private theorem rowB12_14 : ∀ i : ℕ, 1536 ≤ i → i < 1792 → rowOK i = true := by
@@ -1065,17 +885,17 @@ private theorem rowB11_14 : ∀ i : ℕ, 1408 ≤ i → i < 1792 → rowOK i = t
 
 private theorem rowB14_15 : ∀ i : ℕ, 1792 ≤ i → i < 1920 → rowOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp rowC14 (i-1792) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp rowC14 (i-1792) (mem_range.2 (by omega))
   rwa [show 1792+(i-1792)=i by omega] at H
 
 private theorem rowB15_16 : ∀ i : ℕ, 1920 ≤ i → i < 2048 → rowOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp rowC15 (i-1920) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp rowC15 (i-1920) (mem_range.2 (by omega))
   rwa [show 1920+(i-1920)=i by omega] at H
 
 private theorem rowB16_17 : ∀ i : ℕ, 2048 ≤ i → i < 2176 → rowOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp rowC16 (i-2048) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp rowC16 (i-2048) (mem_range.2 (by omega))
   rwa [show 2048+(i-2048)=i by omega] at H
 
 private theorem rowB15_17 : ∀ i : ℕ, 1920 ≤ i → i < 2176 → rowOK i = true := by
@@ -1098,17 +918,17 @@ private theorem rowB11_17 : ∀ i : ℕ, 1408 ≤ i → i < 2176 → rowOK i = t
 
 private theorem rowB17_18 : ∀ i : ℕ, 2176 ≤ i → i < 2304 → rowOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp rowC17 (i-2176) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp rowC17 (i-2176) (mem_range.2 (by omega))
   rwa [show 2176+(i-2176)=i by omega] at H
 
 private theorem rowB18_19 : ∀ i : ℕ, 2304 ≤ i → i < 2432 → rowOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp rowC18 (i-2304) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp rowC18 (i-2304) (mem_range.2 (by omega))
   rwa [show 2304+(i-2304)=i by omega] at H
 
 private theorem rowB19_20 : ∀ i : ℕ, 2432 ≤ i → i < 2560 → rowOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp rowC19 (i-2432) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp rowC19 (i-2432) (mem_range.2 (by omega))
   rwa [show 2432+(i-2432)=i by omega] at H
 
 private theorem rowB18_20 : ∀ i : ℕ, 2304 ≤ i → i < 2560 → rowOK i = true := by
@@ -1125,17 +945,17 @@ private theorem rowB17_20 : ∀ i : ℕ, 2176 ≤ i → i < 2560 → rowOK i = t
 
 private theorem rowB20_21 : ∀ i : ℕ, 2560 ≤ i → i < 2688 → rowOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp rowC20 (i-2560) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp rowC20 (i-2560) (mem_range.2 (by omega))
   rwa [show 2560+(i-2560)=i by omega] at H
 
 private theorem rowB21_22 : ∀ i : ℕ, 2688 ≤ i → i < 2816 → rowOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp rowC21 (i-2688) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp rowC21 (i-2688) (mem_range.2 (by omega))
   rwa [show 2688+(i-2688)=i by omega] at H
 
 private theorem rowB22_23 : ∀ i : ℕ, 2816 ≤ i → i < 2944 → rowOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp rowC22 (i-2816) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp rowC22 (i-2816) (mem_range.2 (by omega))
   rwa [show 2816+(i-2816)=i by omega] at H
 
 private theorem rowB21_23 : ∀ i : ℕ, 2688 ≤ i → i < 2944 → rowOK i = true := by
@@ -1170,17 +990,17 @@ private theorem rowB0_23 : ∀ i : ℕ, 0 ≤ i → i < 2944 → rowOK i = true 
 
 private theorem rowB23_24 : ∀ i : ℕ, 2944 ≤ i → i < 3072 → rowOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp rowC23 (i-2944) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp rowC23 (i-2944) (mem_range.2 (by omega))
   rwa [show 2944+(i-2944)=i by omega] at H
 
 private theorem rowB24_25 : ∀ i : ℕ, 3072 ≤ i → i < 3200 → rowOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp rowC24 (i-3072) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp rowC24 (i-3072) (mem_range.2 (by omega))
   rwa [show 3072+(i-3072)=i by omega] at H
 
 private theorem rowB25_26 : ∀ i : ℕ, 3200 ≤ i → i < 3328 → rowOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp rowC25 (i-3200) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp rowC25 (i-3200) (mem_range.2 (by omega))
   rwa [show 3200+(i-3200)=i by omega] at H
 
 private theorem rowB24_26 : ∀ i : ℕ, 3072 ≤ i → i < 3328 → rowOK i = true := by
@@ -1197,17 +1017,17 @@ private theorem rowB23_26 : ∀ i : ℕ, 2944 ≤ i → i < 3328 → rowOK i = t
 
 private theorem rowB26_27 : ∀ i : ℕ, 3328 ≤ i → i < 3456 → rowOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp rowC26 (i-3328) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp rowC26 (i-3328) (mem_range.2 (by omega))
   rwa [show 3328+(i-3328)=i by omega] at H
 
 private theorem rowB27_28 : ∀ i : ℕ, 3456 ≤ i → i < 3584 → rowOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp rowC27 (i-3456) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp rowC27 (i-3456) (mem_range.2 (by omega))
   rwa [show 3456+(i-3456)=i by omega] at H
 
 private theorem rowB28_29 : ∀ i : ℕ, 3584 ≤ i → i < 3712 → rowOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp rowC28 (i-3584) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp rowC28 (i-3584) (mem_range.2 (by omega))
   rwa [show 3584+(i-3584)=i by omega] at H
 
 private theorem rowB27_29 : ∀ i : ℕ, 3456 ≤ i → i < 3712 → rowOK i = true := by
@@ -1230,17 +1050,17 @@ private theorem rowB23_29 : ∀ i : ℕ, 2944 ≤ i → i < 3712 → rowOK i = t
 
 private theorem rowB29_30 : ∀ i : ℕ, 3712 ≤ i → i < 3840 → rowOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp rowC29 (i-3712) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp rowC29 (i-3712) (mem_range.2 (by omega))
   rwa [show 3712+(i-3712)=i by omega] at H
 
 private theorem rowB30_31 : ∀ i : ℕ, 3840 ≤ i → i < 3968 → rowOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp rowC30 (i-3840) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp rowC30 (i-3840) (mem_range.2 (by omega))
   rwa [show 3840+(i-3840)=i by omega] at H
 
 private theorem rowB31_32 : ∀ i : ℕ, 3968 ≤ i → i < 4096 → rowOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp rowC31 (i-3968) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp rowC31 (i-3968) (mem_range.2 (by omega))
   rwa [show 3968+(i-3968)=i by omega] at H
 
 private theorem rowB30_32 : ∀ i : ℕ, 3840 ≤ i → i < 4096 → rowOK i = true := by
@@ -1257,17 +1077,17 @@ private theorem rowB29_32 : ∀ i : ℕ, 3712 ≤ i → i < 4096 → rowOK i = t
 
 private theorem rowB32_33 : ∀ i : ℕ, 4096 ≤ i → i < 4224 → rowOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp rowC32 (i-4096) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp rowC32 (i-4096) (mem_range.2 (by omega))
   rwa [show 4096+(i-4096)=i by omega] at H
 
 private theorem rowB33_34 : ∀ i : ℕ, 4224 ≤ i → i < 4352 → rowOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp rowC33 (i-4224) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp rowC33 (i-4224) (mem_range.2 (by omega))
   rwa [show 4224+(i-4224)=i by omega] at H
 
 private theorem rowB34_35 : ∀ i : ℕ, 4352 ≤ i → i < 4480 → rowOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp rowC34 (i-4352) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp rowC34 (i-4352) (mem_range.2 (by omega))
   rwa [show 4352+(i-4352)=i by omega] at H
 
 private theorem rowB33_35 : ∀ i : ℕ, 4224 ≤ i → i < 4480 → rowOK i = true := by
@@ -1296,17 +1116,17 @@ private theorem rowB23_35 : ∀ i : ℕ, 2944 ≤ i → i < 4480 → rowOK i = t
 
 private theorem rowB35_36 : ∀ i : ℕ, 4480 ≤ i → i < 4608 → rowOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp rowC35 (i-4480) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp rowC35 (i-4480) (mem_range.2 (by omega))
   rwa [show 4480+(i-4480)=i by omega] at H
 
 private theorem rowB36_37 : ∀ i : ℕ, 4608 ≤ i → i < 4736 → rowOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp rowC36 (i-4608) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp rowC36 (i-4608) (mem_range.2 (by omega))
   rwa [show 4608+(i-4608)=i by omega] at H
 
 private theorem rowB37_38 : ∀ i : ℕ, 4736 ≤ i → i < 4864 → rowOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp rowC37 (i-4736) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp rowC37 (i-4736) (mem_range.2 (by omega))
   rwa [show 4736+(i-4736)=i by omega] at H
 
 private theorem rowB36_38 : ∀ i : ℕ, 4608 ≤ i → i < 4864 → rowOK i = true := by
@@ -1323,17 +1143,17 @@ private theorem rowB35_38 : ∀ i : ℕ, 4480 ≤ i → i < 4864 → rowOK i = t
 
 private theorem rowB38_39 : ∀ i : ℕ, 4864 ≤ i → i < 4992 → rowOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp rowC38 (i-4864) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp rowC38 (i-4864) (mem_range.2 (by omega))
   rwa [show 4864+(i-4864)=i by omega] at H
 
 private theorem rowB39_40 : ∀ i : ℕ, 4992 ≤ i → i < 5120 → rowOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp rowC39 (i-4992) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp rowC39 (i-4992) (mem_range.2 (by omega))
   rwa [show 4992+(i-4992)=i by omega] at H
 
 private theorem rowB40_41 : ∀ i : ℕ, 5120 ≤ i → i < 5248 → rowOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp rowC40 (i-5120) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp rowC40 (i-5120) (mem_range.2 (by omega))
   rwa [show 5120+(i-5120)=i by omega] at H
 
 private theorem rowB39_41 : ∀ i : ℕ, 4992 ≤ i → i < 5248 → rowOK i = true := by
@@ -1356,17 +1176,17 @@ private theorem rowB35_41 : ∀ i : ℕ, 4480 ≤ i → i < 5248 → rowOK i = t
 
 private theorem rowB41_42 : ∀ i : ℕ, 5248 ≤ i → i < 5376 → rowOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp rowC41 (i-5248) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp rowC41 (i-5248) (mem_range.2 (by omega))
   rwa [show 5248+(i-5248)=i by omega] at H
 
 private theorem rowB42_43 : ∀ i : ℕ, 5376 ≤ i → i < 5504 → rowOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp rowC42 (i-5376) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp rowC42 (i-5376) (mem_range.2 (by omega))
   rwa [show 5376+(i-5376)=i by omega] at H
 
 private theorem rowB43_44 : ∀ i : ℕ, 5504 ≤ i → i < 5632 → rowOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp rowC43 (i-5504) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp rowC43 (i-5504) (mem_range.2 (by omega))
   rwa [show 5504+(i-5504)=i by omega] at H
 
 private theorem rowB42_44 : ∀ i : ℕ, 5376 ≤ i → i < 5632 → rowOK i = true := by
@@ -1383,17 +1203,17 @@ private theorem rowB41_44 : ∀ i : ℕ, 5248 ≤ i → i < 5632 → rowOK i = t
 
 private theorem rowB44_45 : ∀ i : ℕ, 5632 ≤ i → i < 5760 → rowOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp rowC44 (i-5632) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp rowC44 (i-5632) (mem_range.2 (by omega))
   rwa [show 5632+(i-5632)=i by omega] at H
 
 private theorem rowB45_46 : ∀ i : ℕ, 5760 ≤ i → i < 5888 → rowOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp rowC45 (i-5760) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp rowC45 (i-5760) (mem_range.2 (by omega))
   rwa [show 5760+(i-5760)=i by omega] at H
 
 private theorem rowB46_47 : ∀ i : ℕ, 5888 ≤ i → i < 6016 → rowOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp rowC46 (i-5888) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp rowC46 (i-5888) (mem_range.2 (by omega))
   rwa [show 5888+(i-5888)=i by omega] at H
 
 private theorem rowB45_47 : ∀ i : ℕ, 5760 ≤ i → i < 6016 → rowOK i = true := by
@@ -1434,17 +1254,17 @@ private theorem rowB0_47 : ∀ i : ℕ, 0 ≤ i → i < 6016 → rowOK i = true 
 
 private theorem rowB47_48 : ∀ i : ℕ, 6016 ≤ i → i < 6144 → rowOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp rowC47 (i-6016) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp rowC47 (i-6016) (mem_range.2 (by omega))
   rwa [show 6016+(i-6016)=i by omega] at H
 
 private theorem rowB48_49 : ∀ i : ℕ, 6144 ≤ i → i < 6272 → rowOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp rowC48 (i-6144) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp rowC48 (i-6144) (mem_range.2 (by omega))
   rwa [show 6144+(i-6144)=i by omega] at H
 
 private theorem rowB49_50 : ∀ i : ℕ, 6272 ≤ i → i < 6400 → rowOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp rowC49 (i-6272) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp rowC49 (i-6272) (mem_range.2 (by omega))
   rwa [show 6272+(i-6272)=i by omega] at H
 
 private theorem rowB48_50 : ∀ i : ℕ, 6144 ≤ i → i < 6400 → rowOK i = true := by
@@ -1461,17 +1281,17 @@ private theorem rowB47_50 : ∀ i : ℕ, 6016 ≤ i → i < 6400 → rowOK i = t
 
 private theorem rowB50_51 : ∀ i : ℕ, 6400 ≤ i → i < 6528 → rowOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp rowC50 (i-6400) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp rowC50 (i-6400) (mem_range.2 (by omega))
   rwa [show 6400+(i-6400)=i by omega] at H
 
 private theorem rowB51_52 : ∀ i : ℕ, 6528 ≤ i → i < 6656 → rowOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp rowC51 (i-6528) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp rowC51 (i-6528) (mem_range.2 (by omega))
   rwa [show 6528+(i-6528)=i by omega] at H
 
 private theorem rowB52_53 : ∀ i : ℕ, 6656 ≤ i → i < 6784 → rowOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp rowC52 (i-6656) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp rowC52 (i-6656) (mem_range.2 (by omega))
   rwa [show 6656+(i-6656)=i by omega] at H
 
 private theorem rowB51_53 : ∀ i : ℕ, 6528 ≤ i → i < 6784 → rowOK i = true := by
@@ -1494,17 +1314,17 @@ private theorem rowB47_53 : ∀ i : ℕ, 6016 ≤ i → i < 6784 → rowOK i = t
 
 private theorem rowB53_54 : ∀ i : ℕ, 6784 ≤ i → i < 6912 → rowOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp rowC53 (i-6784) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp rowC53 (i-6784) (mem_range.2 (by omega))
   rwa [show 6784+(i-6784)=i by omega] at H
 
 private theorem rowB54_55 : ∀ i : ℕ, 6912 ≤ i → i < 7040 → rowOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp rowC54 (i-6912) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp rowC54 (i-6912) (mem_range.2 (by omega))
   rwa [show 6912+(i-6912)=i by omega] at H
 
 private theorem rowB55_56 : ∀ i : ℕ, 7040 ≤ i → i < 7168 → rowOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp rowC55 (i-7040) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp rowC55 (i-7040) (mem_range.2 (by omega))
   rwa [show 7040+(i-7040)=i by omega] at H
 
 private theorem rowB54_56 : ∀ i : ℕ, 6912 ≤ i → i < 7168 → rowOK i = true := by
@@ -1521,17 +1341,17 @@ private theorem rowB53_56 : ∀ i : ℕ, 6784 ≤ i → i < 7168 → rowOK i = t
 
 private theorem rowB56_57 : ∀ i : ℕ, 7168 ≤ i → i < 7296 → rowOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp rowC56 (i-7168) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp rowC56 (i-7168) (mem_range.2 (by omega))
   rwa [show 7168+(i-7168)=i by omega] at H
 
 private theorem rowB57_58 : ∀ i : ℕ, 7296 ≤ i → i < 7424 → rowOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp rowC57 (i-7296) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp rowC57 (i-7296) (mem_range.2 (by omega))
   rwa [show 7296+(i-7296)=i by omega] at H
 
 private theorem rowB58_59 : ∀ i : ℕ, 7424 ≤ i → i < 7552 → rowOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp rowC58 (i-7424) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp rowC58 (i-7424) (mem_range.2 (by omega))
   rwa [show 7424+(i-7424)=i by omega] at H
 
 private theorem rowB57_59 : ∀ i : ℕ, 7296 ≤ i → i < 7552 → rowOK i = true := by
@@ -1560,17 +1380,17 @@ private theorem rowB47_59 : ∀ i : ℕ, 6016 ≤ i → i < 7552 → rowOK i = t
 
 private theorem rowB59_60 : ∀ i : ℕ, 7552 ≤ i → i < 7680 → rowOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp rowC59 (i-7552) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp rowC59 (i-7552) (mem_range.2 (by omega))
   rwa [show 7552+(i-7552)=i by omega] at H
 
 private theorem rowB60_61 : ∀ i : ℕ, 7680 ≤ i → i < 7808 → rowOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp rowC60 (i-7680) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp rowC60 (i-7680) (mem_range.2 (by omega))
   rwa [show 7680+(i-7680)=i by omega] at H
 
 private theorem rowB61_62 : ∀ i : ℕ, 7808 ≤ i → i < 7936 → rowOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp rowC61 (i-7808) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp rowC61 (i-7808) (mem_range.2 (by omega))
   rwa [show 7808+(i-7808)=i by omega] at H
 
 private theorem rowB60_62 : ∀ i : ℕ, 7680 ≤ i → i < 7936 → rowOK i = true := by
@@ -1587,17 +1407,17 @@ private theorem rowB59_62 : ∀ i : ℕ, 7552 ≤ i → i < 7936 → rowOK i = t
 
 private theorem rowB62_63 : ∀ i : ℕ, 7936 ≤ i → i < 8064 → rowOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp rowC62 (i-7936) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp rowC62 (i-7936) (mem_range.2 (by omega))
   rwa [show 7936+(i-7936)=i by omega] at H
 
 private theorem rowB63_64 : ∀ i : ℕ, 8064 ≤ i → i < 8192 → rowOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp rowC63 (i-8064) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp rowC63 (i-8064) (mem_range.2 (by omega))
   rwa [show 8064+(i-8064)=i by omega] at H
 
 private theorem rowB64_65 : ∀ i : ℕ, 8192 ≤ i → i < 8320 → rowOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp rowC64 (i-8192) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp rowC64 (i-8192) (mem_range.2 (by omega))
   rwa [show 8192+(i-8192)=i by omega] at H
 
 private theorem rowB63_65 : ∀ i : ℕ, 8064 ≤ i → i < 8320 → rowOK i = true := by
@@ -1620,17 +1440,17 @@ private theorem rowB59_65 : ∀ i : ℕ, 7552 ≤ i → i < 8320 → rowOK i = t
 
 private theorem rowB65_66 : ∀ i : ℕ, 8320 ≤ i → i < 8448 → rowOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp rowC65 (i-8320) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp rowC65 (i-8320) (mem_range.2 (by omega))
   rwa [show 8320+(i-8320)=i by omega] at H
 
 private theorem rowB66_67 : ∀ i : ℕ, 8448 ≤ i → i < 8576 → rowOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp rowC66 (i-8448) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp rowC66 (i-8448) (mem_range.2 (by omega))
   rwa [show 8448+(i-8448)=i by omega] at H
 
 private theorem rowB67_68 : ∀ i : ℕ, 8576 ≤ i → i < 8704 → rowOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp rowC67 (i-8576) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp rowC67 (i-8576) (mem_range.2 (by omega))
   rwa [show 8576+(i-8576)=i by omega] at H
 
 private theorem rowB66_68 : ∀ i : ℕ, 8448 ≤ i → i < 8704 → rowOK i = true := by
@@ -1647,17 +1467,17 @@ private theorem rowB65_68 : ∀ i : ℕ, 8320 ≤ i → i < 8704 → rowOK i = t
 
 private theorem rowB68_69 : ∀ i : ℕ, 8704 ≤ i → i < 8832 → rowOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp rowC68 (i-8704) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp rowC68 (i-8704) (mem_range.2 (by omega))
   rwa [show 8704+(i-8704)=i by omega] at H
 
 private theorem rowB69_70 : ∀ i : ℕ, 8832 ≤ i → i < 8960 → rowOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp rowC69 (i-8832) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp rowC69 (i-8832) (mem_range.2 (by omega))
   rwa [show 8832+(i-8832)=i by omega] at H
 
 private theorem rowB70_71 : ∀ i : ℕ, 8960 ≤ i → i < 9088 → rowOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp rowC70 (i-8960) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp rowC70 (i-8960) (mem_range.2 (by omega))
   rwa [show 8960+(i-8960)=i by omega] at H
 
 private theorem rowB69_71 : ∀ i : ℕ, 8832 ≤ i → i < 9088 → rowOK i = true := by
@@ -1692,17 +1512,17 @@ private theorem rowB47_71 : ∀ i : ℕ, 6016 ≤ i → i < 9088 → rowOK i = t
 
 private theorem rowB71_72 : ∀ i : ℕ, 9088 ≤ i → i < 9216 → rowOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp rowC71 (i-9088) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp rowC71 (i-9088) (mem_range.2 (by omega))
   rwa [show 9088+(i-9088)=i by omega] at H
 
 private theorem rowB72_73 : ∀ i : ℕ, 9216 ≤ i → i < 9344 → rowOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp rowC72 (i-9216) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp rowC72 (i-9216) (mem_range.2 (by omega))
   rwa [show 9216+(i-9216)=i by omega] at H
 
 private theorem rowB73_74 : ∀ i : ℕ, 9344 ≤ i → i < 9472 → rowOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp rowC73 (i-9344) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp rowC73 (i-9344) (mem_range.2 (by omega))
   rwa [show 9344+(i-9344)=i by omega] at H
 
 private theorem rowB72_74 : ∀ i : ℕ, 9216 ≤ i → i < 9472 → rowOK i = true := by
@@ -1719,17 +1539,17 @@ private theorem rowB71_74 : ∀ i : ℕ, 9088 ≤ i → i < 9472 → rowOK i = t
 
 private theorem rowB74_75 : ∀ i : ℕ, 9472 ≤ i → i < 9600 → rowOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp rowC74 (i-9472) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp rowC74 (i-9472) (mem_range.2 (by omega))
   rwa [show 9472+(i-9472)=i by omega] at H
 
 private theorem rowB75_76 : ∀ i : ℕ, 9600 ≤ i → i < 9728 → rowOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp rowC75 (i-9600) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp rowC75 (i-9600) (mem_range.2 (by omega))
   rwa [show 9600+(i-9600)=i by omega] at H
 
 private theorem rowB76_77 : ∀ i : ℕ, 9728 ≤ i → i < 9856 → rowOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp rowC76 (i-9728) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp rowC76 (i-9728) (mem_range.2 (by omega))
   rwa [show 9728+(i-9728)=i by omega] at H
 
 private theorem rowB75_77 : ∀ i : ℕ, 9600 ≤ i → i < 9856 → rowOK i = true := by
@@ -1752,17 +1572,17 @@ private theorem rowB71_77 : ∀ i : ℕ, 9088 ≤ i → i < 9856 → rowOK i = t
 
 private theorem rowB77_78 : ∀ i : ℕ, 9856 ≤ i → i < 9984 → rowOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp rowC77 (i-9856) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp rowC77 (i-9856) (mem_range.2 (by omega))
   rwa [show 9856+(i-9856)=i by omega] at H
 
 private theorem rowB78_79 : ∀ i : ℕ, 9984 ≤ i → i < 10112 → rowOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp rowC78 (i-9984) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp rowC78 (i-9984) (mem_range.2 (by omega))
   rwa [show 9984+(i-9984)=i by omega] at H
 
 private theorem rowB79_80 : ∀ i : ℕ, 10112 ≤ i → i < 10240 → rowOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp rowC79 (i-10112) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp rowC79 (i-10112) (mem_range.2 (by omega))
   rwa [show 10112+(i-10112)=i by omega] at H
 
 private theorem rowB78_80 : ∀ i : ℕ, 9984 ≤ i → i < 10240 → rowOK i = true := by
@@ -1779,17 +1599,17 @@ private theorem rowB77_80 : ∀ i : ℕ, 9856 ≤ i → i < 10240 → rowOK i = 
 
 private theorem rowB80_81 : ∀ i : ℕ, 10240 ≤ i → i < 10368 → rowOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp rowC80 (i-10240) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp rowC80 (i-10240) (mem_range.2 (by omega))
   rwa [show 10240+(i-10240)=i by omega] at H
 
 private theorem rowB81_82 : ∀ i : ℕ, 10368 ≤ i → i < 10496 → rowOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp rowC81 (i-10368) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp rowC81 (i-10368) (mem_range.2 (by omega))
   rwa [show 10368+(i-10368)=i by omega] at H
 
 private theorem rowB82_83 : ∀ i : ℕ, 10496 ≤ i → i < 10624 → rowOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp rowC82 (i-10496) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp rowC82 (i-10496) (mem_range.2 (by omega))
   rwa [show 10496+(i-10496)=i by omega] at H
 
 private theorem rowB81_83 : ∀ i : ℕ, 10368 ≤ i → i < 10624 → rowOK i = true := by
@@ -1818,17 +1638,17 @@ private theorem rowB71_83 : ∀ i : ℕ, 9088 ≤ i → i < 10624 → rowOK i = 
 
 private theorem rowB83_84 : ∀ i : ℕ, 10624 ≤ i → i < 10752 → rowOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp rowC83 (i-10624) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp rowC83 (i-10624) (mem_range.2 (by omega))
   rwa [show 10624+(i-10624)=i by omega] at H
 
 private theorem rowB84_85 : ∀ i : ℕ, 10752 ≤ i → i < 10880 → rowOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp rowC84 (i-10752) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp rowC84 (i-10752) (mem_range.2 (by omega))
   rwa [show 10752+(i-10752)=i by omega] at H
 
 private theorem rowB85_86 : ∀ i : ℕ, 10880 ≤ i → i < 11008 → rowOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp rowC85 (i-10880) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp rowC85 (i-10880) (mem_range.2 (by omega))
   rwa [show 10880+(i-10880)=i by omega] at H
 
 private theorem rowB84_86 : ∀ i : ℕ, 10752 ≤ i → i < 11008 → rowOK i = true := by
@@ -1845,17 +1665,17 @@ private theorem rowB83_86 : ∀ i : ℕ, 10624 ≤ i → i < 11008 → rowOK i =
 
 private theorem rowB86_87 : ∀ i : ℕ, 11008 ≤ i → i < 11136 → rowOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp rowC86 (i-11008) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp rowC86 (i-11008) (mem_range.2 (by omega))
   rwa [show 11008+(i-11008)=i by omega] at H
 
 private theorem rowB87_88 : ∀ i : ℕ, 11136 ≤ i → i < 11264 → rowOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp rowC87 (i-11136) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp rowC87 (i-11136) (mem_range.2 (by omega))
   rwa [show 11136+(i-11136)=i by omega] at H
 
 private theorem rowB88_89 : ∀ i : ℕ, 11264 ≤ i → i < 11392 → rowOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp rowC88 (i-11264) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp rowC88 (i-11264) (mem_range.2 (by omega))
   rwa [show 11264+(i-11264)=i by omega] at H
 
 private theorem rowB87_89 : ∀ i : ℕ, 11136 ≤ i → i < 11392 → rowOK i = true := by
@@ -1878,17 +1698,17 @@ private theorem rowB83_89 : ∀ i : ℕ, 10624 ≤ i → i < 11392 → rowOK i =
 
 private theorem rowB89_90 : ∀ i : ℕ, 11392 ≤ i → i < 11520 → rowOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp rowC89 (i-11392) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp rowC89 (i-11392) (mem_range.2 (by omega))
   rwa [show 11392+(i-11392)=i by omega] at H
 
 private theorem rowB90_91 : ∀ i : ℕ, 11520 ≤ i → i < 11648 → rowOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp rowC90 (i-11520) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp rowC90 (i-11520) (mem_range.2 (by omega))
   rwa [show 11520+(i-11520)=i by omega] at H
 
 private theorem rowB91_92 : ∀ i : ℕ, 11648 ≤ i → i < 11776 → rowOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp rowC91 (i-11648) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp rowC91 (i-11648) (mem_range.2 (by omega))
   rwa [show 11648+(i-11648)=i by omega] at H
 
 private theorem rowB90_92 : ∀ i : ℕ, 11520 ≤ i → i < 11776 → rowOK i = true := by
@@ -1905,17 +1725,17 @@ private theorem rowB89_92 : ∀ i : ℕ, 11392 ≤ i → i < 11776 → rowOK i =
 
 private theorem rowB92_93 : ∀ i : ℕ, 11776 ≤ i → i < 11904 → rowOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp rowC92 (i-11776) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp rowC92 (i-11776) (mem_range.2 (by omega))
   rwa [show 11776+(i-11776)=i by omega] at H
 
 private theorem rowB93_94 : ∀ i : ℕ, 11904 ≤ i → i < 12032 → rowOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp rowC93 (i-11904) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp rowC93 (i-11904) (mem_range.2 (by omega))
   rwa [show 11904+(i-11904)=i by omega] at H
 
 private theorem rowB94_95 : ∀ i : ℕ, 12032 ≤ i → i < 12160 → rowOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp rowC94 (i-12032) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp rowC94 (i-12032) (mem_range.2 (by omega))
   rwa [show 12032+(i-12032)=i by omega] at H
 
 private theorem rowB93_95 : ∀ i : ℕ, 11904 ≤ i → i < 12160 → rowOK i = true := by
@@ -1962,394 +1782,207 @@ private theorem rowB0_95 : ∀ i : ℕ, 0 ≤ i → i < 12160 → rowOK i = true
 
 private theorem rowGood (i : ℕ) (h : i < 12113) : rowOK i = true := rowB0_95 i (by omega) (by omega)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem smallC0 : (List.range 128).all (fun t => smallOK (0+t)) = true := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem smallC1 : (List.range 128).all (fun t => smallOK (128+t)) = true := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem smallC2 : (List.range 128).all (fun t => smallOK (256+t)) = true := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem smallC3 : (List.range 128).all (fun t => smallOK (384+t)) = true := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem smallC4 : (List.range 128).all (fun t => smallOK (512+t)) = true := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem smallC5 : (List.range 128).all (fun t => smallOK (640+t)) = true := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem smallC6 : (List.range 128).all (fun t => smallOK (768+t)) = true := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem smallC7 : (List.range 128).all (fun t => smallOK (896+t)) = true := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem smallC8 : (List.range 128).all (fun t => smallOK (1024+t)) = true := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem smallC9 : (List.range 128).all (fun t => smallOK (1152+t)) = true := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem smallC10 : (List.range 128).all (fun t => smallOK (1280+t)) = true := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem smallC11 : (List.range 128).all (fun t => smallOK (1408+t)) = true := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem smallC12 : (List.range 128).all (fun t => smallOK (1536+t)) = true := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem smallC13 : (List.range 128).all (fun t => smallOK (1664+t)) = true := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem smallC14 : (List.range 128).all (fun t => smallOK (1792+t)) = true := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem smallC15 : (List.range 128).all (fun t => smallOK (1920+t)) = true := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem smallC16 : (List.range 128).all (fun t => smallOK (2048+t)) = true := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem smallC17 : (List.range 128).all (fun t => smallOK (2176+t)) = true := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem smallC18 : (List.range 128).all (fun t => smallOK (2304+t)) = true := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem smallC19 : (List.range 128).all (fun t => smallOK (2432+t)) = true := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem smallC20 : (List.range 128).all (fun t => smallOK (2560+t)) = true := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem smallC21 : (List.range 128).all (fun t => smallOK (2688+t)) = true := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem smallC22 : (List.range 128).all (fun t => smallOK (2816+t)) = true := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem smallC23 : (List.range 128).all (fun t => smallOK (2944+t)) = true := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem smallC24 : (List.range 128).all (fun t => smallOK (3072+t)) = true := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem smallC25 : (List.range 128).all (fun t => smallOK (3200+t)) = true := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem smallC26 : (List.range 128).all (fun t => smallOK (3328+t)) = true := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem smallC27 : (List.range 128).all (fun t => smallOK (3456+t)) = true := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem smallC28 : (List.range 128).all (fun t => smallOK (3584+t)) = true := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem smallC29 : (List.range 128).all (fun t => smallOK (3712+t)) = true := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem smallC30 : (List.range 128).all (fun t => smallOK (3840+t)) = true := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem smallC31 : (List.range 128).all (fun t => smallOK (3968+t)) = true := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem smallC32 : (List.range 128).all (fun t => smallOK (4096+t)) = true := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem smallC33 : (List.range 128).all (fun t => smallOK (4224+t)) = true := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem smallC34 : (List.range 128).all (fun t => smallOK (4352+t)) = true := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem smallC35 : (List.range 128).all (fun t => smallOK (4480+t)) = true := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem smallC36 : (List.range 128).all (fun t => smallOK (4608+t)) = true := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem smallC37 : (List.range 128).all (fun t => smallOK (4736+t)) = true := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem smallC38 : (List.range 128).all (fun t => smallOK (4864+t)) = true := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem smallC39 : (List.range 128).all (fun t => smallOK (4992+t)) = true := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem smallC40 : (List.range 128).all (fun t => smallOK (5120+t)) = true := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem smallC41 : (List.range 128).all (fun t => smallOK (5248+t)) = true := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem smallC42 : (List.range 128).all (fun t => smallOK (5376+t)) = true := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem smallC43 : (List.range 128).all (fun t => smallOK (5504+t)) = true := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem smallC44 : (List.range 128).all (fun t => smallOK (5632+t)) = true := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem smallC45 : (List.range 128).all (fun t => smallOK (5760+t)) = true := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem smallC46 : (List.range 128).all (fun t => smallOK (5888+t)) = true := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem smallC47 : (List.range 128).all (fun t => smallOK (6016+t)) = true := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem smallC48 : (List.range 128).all (fun t => smallOK (6144+t)) = true := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem smallC49 : (List.range 128).all (fun t => smallOK (6272+t)) = true := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem smallC50 : (List.range 128).all (fun t => smallOK (6400+t)) = true := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem smallC51 : (List.range 128).all (fun t => smallOK (6528+t)) = true := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem smallC52 : (List.range 128).all (fun t => smallOK (6656+t)) = true := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem smallC53 : (List.range 128).all (fun t => smallOK (6784+t)) = true := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem smallC54 : (List.range 128).all (fun t => smallOK (6912+t)) = true := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem smallC55 : (List.range 128).all (fun t => smallOK (7040+t)) = true := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem smallC56 : (List.range 128).all (fun t => smallOK (7168+t)) = true := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem smallC57 : (List.range 128).all (fun t => smallOK (7296+t)) = true := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem smallC58 : (List.range 128).all (fun t => smallOK (7424+t)) = true := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem smallC59 : (List.range 128).all (fun t => smallOK (7552+t)) = true := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem smallC60 : (List.range 128).all (fun t => smallOK (7680+t)) = true := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem smallC61 : (List.range 128).all (fun t => smallOK (7808+t)) = true := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem smallC62 : (List.range 128).all (fun t => smallOK (7936+t)) = true := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem smallC63 : (List.range 128).all (fun t => smallOK (8064+t)) = true := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem smallC64 : (List.range 128).all (fun t => smallOK (8192+t)) = true := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem smallC65 : (List.range 128).all (fun t => smallOK (8320+t)) = true := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem smallC66 : (List.range 128).all (fun t => smallOK (8448+t)) = true := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem smallC67 : (List.range 128).all (fun t => smallOK (8576+t)) = true := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem smallC68 : (List.range 128).all (fun t => smallOK (8704+t)) = true := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem smallC69 : (List.range 128).all (fun t => smallOK (8832+t)) = true := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem smallC70 : (List.range 128).all (fun t => smallOK (8960+t)) = true := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem smallC71 : (List.range 128).all (fun t => smallOK (9088+t)) = true := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem smallC72 : (List.range 128).all (fun t => smallOK (9216+t)) = true := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem smallC73 : (List.range 128).all (fun t => smallOK (9344+t)) = true := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem smallC74 : (List.range 128).all (fun t => smallOK (9472+t)) = true := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem smallC75 : (List.range 128).all (fun t => smallOK (9600+t)) = true := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem smallC76 : (List.range 128).all (fun t => smallOK (9728+t)) = true := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem smallC77 : (List.range 128).all (fun t => smallOK (9856+t)) = true := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem smallC78 : (List.range 128).all (fun t => smallOK (9984+t)) = true := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem smallC79 : (List.range 128).all (fun t => smallOK (10112+t)) = true := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem smallC80 : (List.range 128).all (fun t => smallOK (10240+t)) = true := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem smallC81 : (List.range 128).all (fun t => smallOK (10368+t)) = true := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem smallC82 : (List.range 128).all (fun t => smallOK (10496+t)) = true := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem smallC83 : (List.range 128).all (fun t => smallOK (10624+t)) = true := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem smallC84 : (List.range 128).all (fun t => smallOK (10752+t)) = true := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem smallC85 : (List.range 128).all (fun t => smallOK (10880+t)) = true := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem smallC86 : (List.range 128).all (fun t => smallOK (11008+t)) = true := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem smallC87 : (List.range 128).all (fun t => smallOK (11136+t)) = true := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem smallC88 : (List.range 128).all (fun t => smallOK (11264+t)) = true := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem smallC89 : (List.range 128).all (fun t => smallOK (11392+t)) = true := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem smallC90 : (List.range 128).all (fun t => smallOK (11520+t)) = true := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem smallC91 : (List.range 128).all (fun t => smallOK (11648+t)) = true := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem smallC92 : (List.range 128).all (fun t => smallOK (11776+t)) = true := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem smallC93 : (List.range 128).all (fun t => smallOK (11904+t)) = true := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem smallC94 : (List.range 128).all (fun t => smallOK (12032+t)) = true := by decide +kernel
+theorem ckd2 (ν1 : _) (h : (range 128).all (fun t => smallOK (ν1+t)) = true := by decide +kernel) :
+    (range 128).all (fun t => smallOK (ν1+t)) = true := h
+
+private def smallC0 := ckd2 0
+
+private def smallC1 := ckd2 128
+
+private def smallC2 := ckd2 256
+
+private def smallC3 := ckd2 384
+
+private def smallC4 := ckd2 512
+
+private def smallC5 := ckd2 640
+
+private def smallC6 := ckd2 768
+
+private def smallC7 := ckd2 896
+
+private def smallC8 := ckd2 1024
+
+private def smallC9 := ckd2 1152
+
+private def smallC10 := ckd2 1280
+
+private def smallC11 := ckd2 1408
+
+private def smallC12 := ckd2 1536
+
+private def smallC13 := ckd2 1664
+
+private def smallC14 := ckd2 1792
+
+private def smallC15 := ckd2 1920
+
+private def smallC16 := ckd2 2048
+
+private def smallC17 := ckd2 2176
+
+private def smallC18 := ckd2 2304
+
+private def smallC19 := ckd2 2432
+
+private def smallC20 := ckd2 2560
+
+private def smallC21 := ckd2 2688
+
+private def smallC22 := ckd2 2816
+
+private def smallC23 := ckd2 2944
+
+private def smallC24 := ckd2 3072
+
+private def smallC25 := ckd2 3200
+
+private def smallC26 := ckd2 3328
+
+private def smallC27 := ckd2 3456
+
+private def smallC28 := ckd2 3584
+
+private def smallC29 := ckd2 3712
+
+private def smallC30 := ckd2 3840
+
+private def smallC31 := ckd2 3968
+
+private def smallC32 := ckd2 4096
+
+private def smallC33 := ckd2 4224
+
+private def smallC34 := ckd2 4352
+
+private def smallC35 := ckd2 4480
+
+private def smallC36 := ckd2 4608
+
+private def smallC37 := ckd2 4736
+
+private def smallC38 := ckd2 4864
+
+private def smallC39 := ckd2 4992
+
+private def smallC40 := ckd2 5120
+
+private def smallC41 := ckd2 5248
+
+private def smallC42 := ckd2 5376
+
+private def smallC43 := ckd2 5504
+
+private def smallC44 := ckd2 5632
+
+private def smallC45 := ckd2 5760
+
+private def smallC46 := ckd2 5888
+
+private def smallC47 := ckd2 6016
+
+private def smallC48 := ckd2 6144
+
+private def smallC49 := ckd2 6272
+
+private def smallC50 := ckd2 6400
+
+private def smallC51 := ckd2 6528
+
+private def smallC52 := ckd2 6656
+
+private def smallC53 := ckd2 6784
+
+private def smallC54 := ckd2 6912
+
+private def smallC55 := ckd2 7040
+
+private def smallC56 := ckd2 7168
+
+private def smallC57 := ckd2 7296
+
+private def smallC58 := ckd2 7424
+
+private def smallC59 := ckd2 7552
+
+private def smallC60 := ckd2 7680
+
+private def smallC61 := ckd2 7808
+
+private def smallC62 := ckd2 7936
+
+private def smallC63 := ckd2 8064
+
+private def smallC64 := ckd2 8192
+
+private def smallC65 := ckd2 8320
+
+private def smallC66 := ckd2 8448
+
+private def smallC67 := ckd2 8576
+
+private def smallC68 := ckd2 8704
+
+private def smallC69 := ckd2 8832
+
+private def smallC70 := ckd2 8960
+
+private def smallC71 := ckd2 9088
+
+private def smallC72 := ckd2 9216
+
+private def smallC73 := ckd2 9344
+
+private def smallC74 := ckd2 9472
+
+private def smallC75 := ckd2 9600
+
+private def smallC76 := ckd2 9728
+
+private def smallC77 := ckd2 9856
+
+private def smallC78 := ckd2 9984
+
+private def smallC79 := ckd2 10112
+
+private def smallC80 := ckd2 10240
+
+private def smallC81 := ckd2 10368
+
+private def smallC82 := ckd2 10496
+
+private def smallC83 := ckd2 10624
+
+private def smallC84 := ckd2 10752
+
+private def smallC85 := ckd2 10880
+
+private def smallC86 := ckd2 11008
+
+private def smallC87 := ckd2 11136
+
+private def smallC88 := ckd2 11264
+
+private def smallC89 := ckd2 11392
+
+private def smallC90 := ckd2 11520
+
+private def smallC91 := ckd2 11648
+
+private def smallC92 := ckd2 11776
+
+private def smallC93 := ckd2 11904
+
+private def smallC94 := ckd2 12032
 
 private theorem smallB0_1 : ∀ i : ℕ, 0 ≤ i → i < 128 → smallOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp smallC0 (i-0) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp smallC0 (i-0) (mem_range.2 (by omega))
   rwa [show 0+(i-0)=i by omega] at H
 
 private theorem smallB1_2 : ∀ i : ℕ, 128 ≤ i → i < 256 → smallOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp smallC1 (i-128) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp smallC1 (i-128) (mem_range.2 (by omega))
   rwa [show 128+(i-128)=i by omega] at H
 
 private theorem smallB0_2 : ∀ i : ℕ, 0 ≤ i → i < 256 → smallOK i = true := by
@@ -2360,17 +1993,17 @@ private theorem smallB0_2 : ∀ i : ℕ, 0 ≤ i → i < 256 → smallOK i = tru
 
 private theorem smallB2_3 : ∀ i : ℕ, 256 ≤ i → i < 384 → smallOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp smallC2 (i-256) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp smallC2 (i-256) (mem_range.2 (by omega))
   rwa [show 256+(i-256)=i by omega] at H
 
 private theorem smallB3_4 : ∀ i : ℕ, 384 ≤ i → i < 512 → smallOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp smallC3 (i-384) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp smallC3 (i-384) (mem_range.2 (by omega))
   rwa [show 384+(i-384)=i by omega] at H
 
 private theorem smallB4_5 : ∀ i : ℕ, 512 ≤ i → i < 640 → smallOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp smallC4 (i-512) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp smallC4 (i-512) (mem_range.2 (by omega))
   rwa [show 512+(i-512)=i by omega] at H
 
 private theorem smallB3_5 : ∀ i : ℕ, 384 ≤ i → i < 640 → smallOK i = true := by
@@ -2393,17 +2026,17 @@ private theorem smallB0_5 : ∀ i : ℕ, 0 ≤ i → i < 640 → smallOK i = tru
 
 private theorem smallB5_6 : ∀ i : ℕ, 640 ≤ i → i < 768 → smallOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp smallC5 (i-640) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp smallC5 (i-640) (mem_range.2 (by omega))
   rwa [show 640+(i-640)=i by omega] at H
 
 private theorem smallB6_7 : ∀ i : ℕ, 768 ≤ i → i < 896 → smallOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp smallC6 (i-768) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp smallC6 (i-768) (mem_range.2 (by omega))
   rwa [show 768+(i-768)=i by omega] at H
 
 private theorem smallB7_8 : ∀ i : ℕ, 896 ≤ i → i < 1024 → smallOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp smallC7 (i-896) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp smallC7 (i-896) (mem_range.2 (by omega))
   rwa [show 896+(i-896)=i by omega] at H
 
 private theorem smallB6_8 : ∀ i : ℕ, 768 ≤ i → i < 1024 → smallOK i = true := by
@@ -2420,17 +2053,17 @@ private theorem smallB5_8 : ∀ i : ℕ, 640 ≤ i → i < 1024 → smallOK i = 
 
 private theorem smallB8_9 : ∀ i : ℕ, 1024 ≤ i → i < 1152 → smallOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp smallC8 (i-1024) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp smallC8 (i-1024) (mem_range.2 (by omega))
   rwa [show 1024+(i-1024)=i by omega] at H
 
 private theorem smallB9_10 : ∀ i : ℕ, 1152 ≤ i → i < 1280 → smallOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp smallC9 (i-1152) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp smallC9 (i-1152) (mem_range.2 (by omega))
   rwa [show 1152+(i-1152)=i by omega] at H
 
 private theorem smallB10_11 : ∀ i : ℕ, 1280 ≤ i → i < 1408 → smallOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp smallC10 (i-1280) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp smallC10 (i-1280) (mem_range.2 (by omega))
   rwa [show 1280+(i-1280)=i by omega] at H
 
 private theorem smallB9_11 : ∀ i : ℕ, 1152 ≤ i → i < 1408 → smallOK i = true := by
@@ -2459,17 +2092,17 @@ private theorem smallB0_11 : ∀ i : ℕ, 0 ≤ i → i < 1408 → smallOK i = t
 
 private theorem smallB11_12 : ∀ i : ℕ, 1408 ≤ i → i < 1536 → smallOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp smallC11 (i-1408) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp smallC11 (i-1408) (mem_range.2 (by omega))
   rwa [show 1408+(i-1408)=i by omega] at H
 
 private theorem smallB12_13 : ∀ i : ℕ, 1536 ≤ i → i < 1664 → smallOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp smallC12 (i-1536) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp smallC12 (i-1536) (mem_range.2 (by omega))
   rwa [show 1536+(i-1536)=i by omega] at H
 
 private theorem smallB13_14 : ∀ i : ℕ, 1664 ≤ i → i < 1792 → smallOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp smallC13 (i-1664) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp smallC13 (i-1664) (mem_range.2 (by omega))
   rwa [show 1664+(i-1664)=i by omega] at H
 
 private theorem smallB12_14 : ∀ i : ℕ, 1536 ≤ i → i < 1792 → smallOK i = true := by
@@ -2486,17 +2119,17 @@ private theorem smallB11_14 : ∀ i : ℕ, 1408 ≤ i → i < 1792 → smallOK i
 
 private theorem smallB14_15 : ∀ i : ℕ, 1792 ≤ i → i < 1920 → smallOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp smallC14 (i-1792) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp smallC14 (i-1792) (mem_range.2 (by omega))
   rwa [show 1792+(i-1792)=i by omega] at H
 
 private theorem smallB15_16 : ∀ i : ℕ, 1920 ≤ i → i < 2048 → smallOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp smallC15 (i-1920) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp smallC15 (i-1920) (mem_range.2 (by omega))
   rwa [show 1920+(i-1920)=i by omega] at H
 
 private theorem smallB16_17 : ∀ i : ℕ, 2048 ≤ i → i < 2176 → smallOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp smallC16 (i-2048) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp smallC16 (i-2048) (mem_range.2 (by omega))
   rwa [show 2048+(i-2048)=i by omega] at H
 
 private theorem smallB15_17 : ∀ i : ℕ, 1920 ≤ i → i < 2176 → smallOK i = true := by
@@ -2519,17 +2152,17 @@ private theorem smallB11_17 : ∀ i : ℕ, 1408 ≤ i → i < 2176 → smallOK i
 
 private theorem smallB17_18 : ∀ i : ℕ, 2176 ≤ i → i < 2304 → smallOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp smallC17 (i-2176) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp smallC17 (i-2176) (mem_range.2 (by omega))
   rwa [show 2176+(i-2176)=i by omega] at H
 
 private theorem smallB18_19 : ∀ i : ℕ, 2304 ≤ i → i < 2432 → smallOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp smallC18 (i-2304) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp smallC18 (i-2304) (mem_range.2 (by omega))
   rwa [show 2304+(i-2304)=i by omega] at H
 
 private theorem smallB19_20 : ∀ i : ℕ, 2432 ≤ i → i < 2560 → smallOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp smallC19 (i-2432) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp smallC19 (i-2432) (mem_range.2 (by omega))
   rwa [show 2432+(i-2432)=i by omega] at H
 
 private theorem smallB18_20 : ∀ i : ℕ, 2304 ≤ i → i < 2560 → smallOK i = true := by
@@ -2546,17 +2179,17 @@ private theorem smallB17_20 : ∀ i : ℕ, 2176 ≤ i → i < 2560 → smallOK i
 
 private theorem smallB20_21 : ∀ i : ℕ, 2560 ≤ i → i < 2688 → smallOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp smallC20 (i-2560) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp smallC20 (i-2560) (mem_range.2 (by omega))
   rwa [show 2560+(i-2560)=i by omega] at H
 
 private theorem smallB21_22 : ∀ i : ℕ, 2688 ≤ i → i < 2816 → smallOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp smallC21 (i-2688) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp smallC21 (i-2688) (mem_range.2 (by omega))
   rwa [show 2688+(i-2688)=i by omega] at H
 
 private theorem smallB22_23 : ∀ i : ℕ, 2816 ≤ i → i < 2944 → smallOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp smallC22 (i-2816) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp smallC22 (i-2816) (mem_range.2 (by omega))
   rwa [show 2816+(i-2816)=i by omega] at H
 
 private theorem smallB21_23 : ∀ i : ℕ, 2688 ≤ i → i < 2944 → smallOK i = true := by
@@ -2591,17 +2224,17 @@ private theorem smallB0_23 : ∀ i : ℕ, 0 ≤ i → i < 2944 → smallOK i = t
 
 private theorem smallB23_24 : ∀ i : ℕ, 2944 ≤ i → i < 3072 → smallOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp smallC23 (i-2944) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp smallC23 (i-2944) (mem_range.2 (by omega))
   rwa [show 2944+(i-2944)=i by omega] at H
 
 private theorem smallB24_25 : ∀ i : ℕ, 3072 ≤ i → i < 3200 → smallOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp smallC24 (i-3072) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp smallC24 (i-3072) (mem_range.2 (by omega))
   rwa [show 3072+(i-3072)=i by omega] at H
 
 private theorem smallB25_26 : ∀ i : ℕ, 3200 ≤ i → i < 3328 → smallOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp smallC25 (i-3200) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp smallC25 (i-3200) (mem_range.2 (by omega))
   rwa [show 3200+(i-3200)=i by omega] at H
 
 private theorem smallB24_26 : ∀ i : ℕ, 3072 ≤ i → i < 3328 → smallOK i = true := by
@@ -2618,17 +2251,17 @@ private theorem smallB23_26 : ∀ i : ℕ, 2944 ≤ i → i < 3328 → smallOK i
 
 private theorem smallB26_27 : ∀ i : ℕ, 3328 ≤ i → i < 3456 → smallOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp smallC26 (i-3328) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp smallC26 (i-3328) (mem_range.2 (by omega))
   rwa [show 3328+(i-3328)=i by omega] at H
 
 private theorem smallB27_28 : ∀ i : ℕ, 3456 ≤ i → i < 3584 → smallOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp smallC27 (i-3456) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp smallC27 (i-3456) (mem_range.2 (by omega))
   rwa [show 3456+(i-3456)=i by omega] at H
 
 private theorem smallB28_29 : ∀ i : ℕ, 3584 ≤ i → i < 3712 → smallOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp smallC28 (i-3584) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp smallC28 (i-3584) (mem_range.2 (by omega))
   rwa [show 3584+(i-3584)=i by omega] at H
 
 private theorem smallB27_29 : ∀ i : ℕ, 3456 ≤ i → i < 3712 → smallOK i = true := by
@@ -2651,17 +2284,17 @@ private theorem smallB23_29 : ∀ i : ℕ, 2944 ≤ i → i < 3712 → smallOK i
 
 private theorem smallB29_30 : ∀ i : ℕ, 3712 ≤ i → i < 3840 → smallOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp smallC29 (i-3712) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp smallC29 (i-3712) (mem_range.2 (by omega))
   rwa [show 3712+(i-3712)=i by omega] at H
 
 private theorem smallB30_31 : ∀ i : ℕ, 3840 ≤ i → i < 3968 → smallOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp smallC30 (i-3840) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp smallC30 (i-3840) (mem_range.2 (by omega))
   rwa [show 3840+(i-3840)=i by omega] at H
 
 private theorem smallB31_32 : ∀ i : ℕ, 3968 ≤ i → i < 4096 → smallOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp smallC31 (i-3968) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp smallC31 (i-3968) (mem_range.2 (by omega))
   rwa [show 3968+(i-3968)=i by omega] at H
 
 private theorem smallB30_32 : ∀ i : ℕ, 3840 ≤ i → i < 4096 → smallOK i = true := by
@@ -2678,17 +2311,17 @@ private theorem smallB29_32 : ∀ i : ℕ, 3712 ≤ i → i < 4096 → smallOK i
 
 private theorem smallB32_33 : ∀ i : ℕ, 4096 ≤ i → i < 4224 → smallOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp smallC32 (i-4096) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp smallC32 (i-4096) (mem_range.2 (by omega))
   rwa [show 4096+(i-4096)=i by omega] at H
 
 private theorem smallB33_34 : ∀ i : ℕ, 4224 ≤ i → i < 4352 → smallOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp smallC33 (i-4224) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp smallC33 (i-4224) (mem_range.2 (by omega))
   rwa [show 4224+(i-4224)=i by omega] at H
 
 private theorem smallB34_35 : ∀ i : ℕ, 4352 ≤ i → i < 4480 → smallOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp smallC34 (i-4352) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp smallC34 (i-4352) (mem_range.2 (by omega))
   rwa [show 4352+(i-4352)=i by omega] at H
 
 private theorem smallB33_35 : ∀ i : ℕ, 4224 ≤ i → i < 4480 → smallOK i = true := by
@@ -2717,17 +2350,17 @@ private theorem smallB23_35 : ∀ i : ℕ, 2944 ≤ i → i < 4480 → smallOK i
 
 private theorem smallB35_36 : ∀ i : ℕ, 4480 ≤ i → i < 4608 → smallOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp smallC35 (i-4480) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp smallC35 (i-4480) (mem_range.2 (by omega))
   rwa [show 4480+(i-4480)=i by omega] at H
 
 private theorem smallB36_37 : ∀ i : ℕ, 4608 ≤ i → i < 4736 → smallOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp smallC36 (i-4608) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp smallC36 (i-4608) (mem_range.2 (by omega))
   rwa [show 4608+(i-4608)=i by omega] at H
 
 private theorem smallB37_38 : ∀ i : ℕ, 4736 ≤ i → i < 4864 → smallOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp smallC37 (i-4736) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp smallC37 (i-4736) (mem_range.2 (by omega))
   rwa [show 4736+(i-4736)=i by omega] at H
 
 private theorem smallB36_38 : ∀ i : ℕ, 4608 ≤ i → i < 4864 → smallOK i = true := by
@@ -2744,17 +2377,17 @@ private theorem smallB35_38 : ∀ i : ℕ, 4480 ≤ i → i < 4864 → smallOK i
 
 private theorem smallB38_39 : ∀ i : ℕ, 4864 ≤ i → i < 4992 → smallOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp smallC38 (i-4864) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp smallC38 (i-4864) (mem_range.2 (by omega))
   rwa [show 4864+(i-4864)=i by omega] at H
 
 private theorem smallB39_40 : ∀ i : ℕ, 4992 ≤ i → i < 5120 → smallOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp smallC39 (i-4992) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp smallC39 (i-4992) (mem_range.2 (by omega))
   rwa [show 4992+(i-4992)=i by omega] at H
 
 private theorem smallB40_41 : ∀ i : ℕ, 5120 ≤ i → i < 5248 → smallOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp smallC40 (i-5120) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp smallC40 (i-5120) (mem_range.2 (by omega))
   rwa [show 5120+(i-5120)=i by omega] at H
 
 private theorem smallB39_41 : ∀ i : ℕ, 4992 ≤ i → i < 5248 → smallOK i = true := by
@@ -2777,17 +2410,17 @@ private theorem smallB35_41 : ∀ i : ℕ, 4480 ≤ i → i < 5248 → smallOK i
 
 private theorem smallB41_42 : ∀ i : ℕ, 5248 ≤ i → i < 5376 → smallOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp smallC41 (i-5248) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp smallC41 (i-5248) (mem_range.2 (by omega))
   rwa [show 5248+(i-5248)=i by omega] at H
 
 private theorem smallB42_43 : ∀ i : ℕ, 5376 ≤ i → i < 5504 → smallOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp smallC42 (i-5376) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp smallC42 (i-5376) (mem_range.2 (by omega))
   rwa [show 5376+(i-5376)=i by omega] at H
 
 private theorem smallB43_44 : ∀ i : ℕ, 5504 ≤ i → i < 5632 → smallOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp smallC43 (i-5504) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp smallC43 (i-5504) (mem_range.2 (by omega))
   rwa [show 5504+(i-5504)=i by omega] at H
 
 private theorem smallB42_44 : ∀ i : ℕ, 5376 ≤ i → i < 5632 → smallOK i = true := by
@@ -2804,17 +2437,17 @@ private theorem smallB41_44 : ∀ i : ℕ, 5248 ≤ i → i < 5632 → smallOK i
 
 private theorem smallB44_45 : ∀ i : ℕ, 5632 ≤ i → i < 5760 → smallOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp smallC44 (i-5632) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp smallC44 (i-5632) (mem_range.2 (by omega))
   rwa [show 5632+(i-5632)=i by omega] at H
 
 private theorem smallB45_46 : ∀ i : ℕ, 5760 ≤ i → i < 5888 → smallOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp smallC45 (i-5760) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp smallC45 (i-5760) (mem_range.2 (by omega))
   rwa [show 5760+(i-5760)=i by omega] at H
 
 private theorem smallB46_47 : ∀ i : ℕ, 5888 ≤ i → i < 6016 → smallOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp smallC46 (i-5888) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp smallC46 (i-5888) (mem_range.2 (by omega))
   rwa [show 5888+(i-5888)=i by omega] at H
 
 private theorem smallB45_47 : ∀ i : ℕ, 5760 ≤ i → i < 6016 → smallOK i = true := by
@@ -2855,17 +2488,17 @@ private theorem smallB0_47 : ∀ i : ℕ, 0 ≤ i → i < 6016 → smallOK i = t
 
 private theorem smallB47_48 : ∀ i : ℕ, 6016 ≤ i → i < 6144 → smallOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp smallC47 (i-6016) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp smallC47 (i-6016) (mem_range.2 (by omega))
   rwa [show 6016+(i-6016)=i by omega] at H
 
 private theorem smallB48_49 : ∀ i : ℕ, 6144 ≤ i → i < 6272 → smallOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp smallC48 (i-6144) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp smallC48 (i-6144) (mem_range.2 (by omega))
   rwa [show 6144+(i-6144)=i by omega] at H
 
 private theorem smallB49_50 : ∀ i : ℕ, 6272 ≤ i → i < 6400 → smallOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp smallC49 (i-6272) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp smallC49 (i-6272) (mem_range.2 (by omega))
   rwa [show 6272+(i-6272)=i by omega] at H
 
 private theorem smallB48_50 : ∀ i : ℕ, 6144 ≤ i → i < 6400 → smallOK i = true := by
@@ -2882,17 +2515,17 @@ private theorem smallB47_50 : ∀ i : ℕ, 6016 ≤ i → i < 6400 → smallOK i
 
 private theorem smallB50_51 : ∀ i : ℕ, 6400 ≤ i → i < 6528 → smallOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp smallC50 (i-6400) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp smallC50 (i-6400) (mem_range.2 (by omega))
   rwa [show 6400+(i-6400)=i by omega] at H
 
 private theorem smallB51_52 : ∀ i : ℕ, 6528 ≤ i → i < 6656 → smallOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp smallC51 (i-6528) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp smallC51 (i-6528) (mem_range.2 (by omega))
   rwa [show 6528+(i-6528)=i by omega] at H
 
 private theorem smallB52_53 : ∀ i : ℕ, 6656 ≤ i → i < 6784 → smallOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp smallC52 (i-6656) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp smallC52 (i-6656) (mem_range.2 (by omega))
   rwa [show 6656+(i-6656)=i by omega] at H
 
 private theorem smallB51_53 : ∀ i : ℕ, 6528 ≤ i → i < 6784 → smallOK i = true := by
@@ -2915,17 +2548,17 @@ private theorem smallB47_53 : ∀ i : ℕ, 6016 ≤ i → i < 6784 → smallOK i
 
 private theorem smallB53_54 : ∀ i : ℕ, 6784 ≤ i → i < 6912 → smallOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp smallC53 (i-6784) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp smallC53 (i-6784) (mem_range.2 (by omega))
   rwa [show 6784+(i-6784)=i by omega] at H
 
 private theorem smallB54_55 : ∀ i : ℕ, 6912 ≤ i → i < 7040 → smallOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp smallC54 (i-6912) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp smallC54 (i-6912) (mem_range.2 (by omega))
   rwa [show 6912+(i-6912)=i by omega] at H
 
 private theorem smallB55_56 : ∀ i : ℕ, 7040 ≤ i → i < 7168 → smallOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp smallC55 (i-7040) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp smallC55 (i-7040) (mem_range.2 (by omega))
   rwa [show 7040+(i-7040)=i by omega] at H
 
 private theorem smallB54_56 : ∀ i : ℕ, 6912 ≤ i → i < 7168 → smallOK i = true := by
@@ -2942,17 +2575,17 @@ private theorem smallB53_56 : ∀ i : ℕ, 6784 ≤ i → i < 7168 → smallOK i
 
 private theorem smallB56_57 : ∀ i : ℕ, 7168 ≤ i → i < 7296 → smallOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp smallC56 (i-7168) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp smallC56 (i-7168) (mem_range.2 (by omega))
   rwa [show 7168+(i-7168)=i by omega] at H
 
 private theorem smallB57_58 : ∀ i : ℕ, 7296 ≤ i → i < 7424 → smallOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp smallC57 (i-7296) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp smallC57 (i-7296) (mem_range.2 (by omega))
   rwa [show 7296+(i-7296)=i by omega] at H
 
 private theorem smallB58_59 : ∀ i : ℕ, 7424 ≤ i → i < 7552 → smallOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp smallC58 (i-7424) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp smallC58 (i-7424) (mem_range.2 (by omega))
   rwa [show 7424+(i-7424)=i by omega] at H
 
 private theorem smallB57_59 : ∀ i : ℕ, 7296 ≤ i → i < 7552 → smallOK i = true := by
@@ -2981,17 +2614,17 @@ private theorem smallB47_59 : ∀ i : ℕ, 6016 ≤ i → i < 7552 → smallOK i
 
 private theorem smallB59_60 : ∀ i : ℕ, 7552 ≤ i → i < 7680 → smallOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp smallC59 (i-7552) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp smallC59 (i-7552) (mem_range.2 (by omega))
   rwa [show 7552+(i-7552)=i by omega] at H
 
 private theorem smallB60_61 : ∀ i : ℕ, 7680 ≤ i → i < 7808 → smallOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp smallC60 (i-7680) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp smallC60 (i-7680) (mem_range.2 (by omega))
   rwa [show 7680+(i-7680)=i by omega] at H
 
 private theorem smallB61_62 : ∀ i : ℕ, 7808 ≤ i → i < 7936 → smallOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp smallC61 (i-7808) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp smallC61 (i-7808) (mem_range.2 (by omega))
   rwa [show 7808+(i-7808)=i by omega] at H
 
 private theorem smallB60_62 : ∀ i : ℕ, 7680 ≤ i → i < 7936 → smallOK i = true := by
@@ -3008,17 +2641,17 @@ private theorem smallB59_62 : ∀ i : ℕ, 7552 ≤ i → i < 7936 → smallOK i
 
 private theorem smallB62_63 : ∀ i : ℕ, 7936 ≤ i → i < 8064 → smallOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp smallC62 (i-7936) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp smallC62 (i-7936) (mem_range.2 (by omega))
   rwa [show 7936+(i-7936)=i by omega] at H
 
 private theorem smallB63_64 : ∀ i : ℕ, 8064 ≤ i → i < 8192 → smallOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp smallC63 (i-8064) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp smallC63 (i-8064) (mem_range.2 (by omega))
   rwa [show 8064+(i-8064)=i by omega] at H
 
 private theorem smallB64_65 : ∀ i : ℕ, 8192 ≤ i → i < 8320 → smallOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp smallC64 (i-8192) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp smallC64 (i-8192) (mem_range.2 (by omega))
   rwa [show 8192+(i-8192)=i by omega] at H
 
 private theorem smallB63_65 : ∀ i : ℕ, 8064 ≤ i → i < 8320 → smallOK i = true := by
@@ -3041,17 +2674,17 @@ private theorem smallB59_65 : ∀ i : ℕ, 7552 ≤ i → i < 8320 → smallOK i
 
 private theorem smallB65_66 : ∀ i : ℕ, 8320 ≤ i → i < 8448 → smallOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp smallC65 (i-8320) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp smallC65 (i-8320) (mem_range.2 (by omega))
   rwa [show 8320+(i-8320)=i by omega] at H
 
 private theorem smallB66_67 : ∀ i : ℕ, 8448 ≤ i → i < 8576 → smallOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp smallC66 (i-8448) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp smallC66 (i-8448) (mem_range.2 (by omega))
   rwa [show 8448+(i-8448)=i by omega] at H
 
 private theorem smallB67_68 : ∀ i : ℕ, 8576 ≤ i → i < 8704 → smallOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp smallC67 (i-8576) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp smallC67 (i-8576) (mem_range.2 (by omega))
   rwa [show 8576+(i-8576)=i by omega] at H
 
 private theorem smallB66_68 : ∀ i : ℕ, 8448 ≤ i → i < 8704 → smallOK i = true := by
@@ -3068,17 +2701,17 @@ private theorem smallB65_68 : ∀ i : ℕ, 8320 ≤ i → i < 8704 → smallOK i
 
 private theorem smallB68_69 : ∀ i : ℕ, 8704 ≤ i → i < 8832 → smallOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp smallC68 (i-8704) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp smallC68 (i-8704) (mem_range.2 (by omega))
   rwa [show 8704+(i-8704)=i by omega] at H
 
 private theorem smallB69_70 : ∀ i : ℕ, 8832 ≤ i → i < 8960 → smallOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp smallC69 (i-8832) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp smallC69 (i-8832) (mem_range.2 (by omega))
   rwa [show 8832+(i-8832)=i by omega] at H
 
 private theorem smallB70_71 : ∀ i : ℕ, 8960 ≤ i → i < 9088 → smallOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp smallC70 (i-8960) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp smallC70 (i-8960) (mem_range.2 (by omega))
   rwa [show 8960+(i-8960)=i by omega] at H
 
 private theorem smallB69_71 : ∀ i : ℕ, 8832 ≤ i → i < 9088 → smallOK i = true := by
@@ -3113,17 +2746,17 @@ private theorem smallB47_71 : ∀ i : ℕ, 6016 ≤ i → i < 9088 → smallOK i
 
 private theorem smallB71_72 : ∀ i : ℕ, 9088 ≤ i → i < 9216 → smallOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp smallC71 (i-9088) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp smallC71 (i-9088) (mem_range.2 (by omega))
   rwa [show 9088+(i-9088)=i by omega] at H
 
 private theorem smallB72_73 : ∀ i : ℕ, 9216 ≤ i → i < 9344 → smallOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp smallC72 (i-9216) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp smallC72 (i-9216) (mem_range.2 (by omega))
   rwa [show 9216+(i-9216)=i by omega] at H
 
 private theorem smallB73_74 : ∀ i : ℕ, 9344 ≤ i → i < 9472 → smallOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp smallC73 (i-9344) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp smallC73 (i-9344) (mem_range.2 (by omega))
   rwa [show 9344+(i-9344)=i by omega] at H
 
 private theorem smallB72_74 : ∀ i : ℕ, 9216 ≤ i → i < 9472 → smallOK i = true := by
@@ -3140,17 +2773,17 @@ private theorem smallB71_74 : ∀ i : ℕ, 9088 ≤ i → i < 9472 → smallOK i
 
 private theorem smallB74_75 : ∀ i : ℕ, 9472 ≤ i → i < 9600 → smallOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp smallC74 (i-9472) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp smallC74 (i-9472) (mem_range.2 (by omega))
   rwa [show 9472+(i-9472)=i by omega] at H
 
 private theorem smallB75_76 : ∀ i : ℕ, 9600 ≤ i → i < 9728 → smallOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp smallC75 (i-9600) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp smallC75 (i-9600) (mem_range.2 (by omega))
   rwa [show 9600+(i-9600)=i by omega] at H
 
 private theorem smallB76_77 : ∀ i : ℕ, 9728 ≤ i → i < 9856 → smallOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp smallC76 (i-9728) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp smallC76 (i-9728) (mem_range.2 (by omega))
   rwa [show 9728+(i-9728)=i by omega] at H
 
 private theorem smallB75_77 : ∀ i : ℕ, 9600 ≤ i → i < 9856 → smallOK i = true := by
@@ -3173,17 +2806,17 @@ private theorem smallB71_77 : ∀ i : ℕ, 9088 ≤ i → i < 9856 → smallOK i
 
 private theorem smallB77_78 : ∀ i : ℕ, 9856 ≤ i → i < 9984 → smallOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp smallC77 (i-9856) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp smallC77 (i-9856) (mem_range.2 (by omega))
   rwa [show 9856+(i-9856)=i by omega] at H
 
 private theorem smallB78_79 : ∀ i : ℕ, 9984 ≤ i → i < 10112 → smallOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp smallC78 (i-9984) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp smallC78 (i-9984) (mem_range.2 (by omega))
   rwa [show 9984+(i-9984)=i by omega] at H
 
 private theorem smallB79_80 : ∀ i : ℕ, 10112 ≤ i → i < 10240 → smallOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp smallC79 (i-10112) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp smallC79 (i-10112) (mem_range.2 (by omega))
   rwa [show 10112+(i-10112)=i by omega] at H
 
 private theorem smallB78_80 : ∀ i : ℕ, 9984 ≤ i → i < 10240 → smallOK i = true := by
@@ -3200,17 +2833,17 @@ private theorem smallB77_80 : ∀ i : ℕ, 9856 ≤ i → i < 10240 → smallOK 
 
 private theorem smallB80_81 : ∀ i : ℕ, 10240 ≤ i → i < 10368 → smallOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp smallC80 (i-10240) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp smallC80 (i-10240) (mem_range.2 (by omega))
   rwa [show 10240+(i-10240)=i by omega] at H
 
 private theorem smallB81_82 : ∀ i : ℕ, 10368 ≤ i → i < 10496 → smallOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp smallC81 (i-10368) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp smallC81 (i-10368) (mem_range.2 (by omega))
   rwa [show 10368+(i-10368)=i by omega] at H
 
 private theorem smallB82_83 : ∀ i : ℕ, 10496 ≤ i → i < 10624 → smallOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp smallC82 (i-10496) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp smallC82 (i-10496) (mem_range.2 (by omega))
   rwa [show 10496+(i-10496)=i by omega] at H
 
 private theorem smallB81_83 : ∀ i : ℕ, 10368 ≤ i → i < 10624 → smallOK i = true := by
@@ -3239,17 +2872,17 @@ private theorem smallB71_83 : ∀ i : ℕ, 9088 ≤ i → i < 10624 → smallOK 
 
 private theorem smallB83_84 : ∀ i : ℕ, 10624 ≤ i → i < 10752 → smallOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp smallC83 (i-10624) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp smallC83 (i-10624) (mem_range.2 (by omega))
   rwa [show 10624+(i-10624)=i by omega] at H
 
 private theorem smallB84_85 : ∀ i : ℕ, 10752 ≤ i → i < 10880 → smallOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp smallC84 (i-10752) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp smallC84 (i-10752) (mem_range.2 (by omega))
   rwa [show 10752+(i-10752)=i by omega] at H
 
 private theorem smallB85_86 : ∀ i : ℕ, 10880 ≤ i → i < 11008 → smallOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp smallC85 (i-10880) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp smallC85 (i-10880) (mem_range.2 (by omega))
   rwa [show 10880+(i-10880)=i by omega] at H
 
 private theorem smallB84_86 : ∀ i : ℕ, 10752 ≤ i → i < 11008 → smallOK i = true := by
@@ -3266,17 +2899,17 @@ private theorem smallB83_86 : ∀ i : ℕ, 10624 ≤ i → i < 11008 → smallOK
 
 private theorem smallB86_87 : ∀ i : ℕ, 11008 ≤ i → i < 11136 → smallOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp smallC86 (i-11008) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp smallC86 (i-11008) (mem_range.2 (by omega))
   rwa [show 11008+(i-11008)=i by omega] at H
 
 private theorem smallB87_88 : ∀ i : ℕ, 11136 ≤ i → i < 11264 → smallOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp smallC87 (i-11136) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp smallC87 (i-11136) (mem_range.2 (by omega))
   rwa [show 11136+(i-11136)=i by omega] at H
 
 private theorem smallB88_89 : ∀ i : ℕ, 11264 ≤ i → i < 11392 → smallOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp smallC88 (i-11264) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp smallC88 (i-11264) (mem_range.2 (by omega))
   rwa [show 11264+(i-11264)=i by omega] at H
 
 private theorem smallB87_89 : ∀ i : ℕ, 11136 ≤ i → i < 11392 → smallOK i = true := by
@@ -3299,17 +2932,17 @@ private theorem smallB83_89 : ∀ i : ℕ, 10624 ≤ i → i < 11392 → smallOK
 
 private theorem smallB89_90 : ∀ i : ℕ, 11392 ≤ i → i < 11520 → smallOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp smallC89 (i-11392) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp smallC89 (i-11392) (mem_range.2 (by omega))
   rwa [show 11392+(i-11392)=i by omega] at H
 
 private theorem smallB90_91 : ∀ i : ℕ, 11520 ≤ i → i < 11648 → smallOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp smallC90 (i-11520) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp smallC90 (i-11520) (mem_range.2 (by omega))
   rwa [show 11520+(i-11520)=i by omega] at H
 
 private theorem smallB91_92 : ∀ i : ℕ, 11648 ≤ i → i < 11776 → smallOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp smallC91 (i-11648) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp smallC91 (i-11648) (mem_range.2 (by omega))
   rwa [show 11648+(i-11648)=i by omega] at H
 
 private theorem smallB90_92 : ∀ i : ℕ, 11520 ≤ i → i < 11776 → smallOK i = true := by
@@ -3326,17 +2959,17 @@ private theorem smallB89_92 : ∀ i : ℕ, 11392 ≤ i → i < 11776 → smallOK
 
 private theorem smallB92_93 : ∀ i : ℕ, 11776 ≤ i → i < 11904 → smallOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp smallC92 (i-11776) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp smallC92 (i-11776) (mem_range.2 (by omega))
   rwa [show 11776+(i-11776)=i by omega] at H
 
 private theorem smallB93_94 : ∀ i : ℕ, 11904 ≤ i → i < 12032 → smallOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp smallC93 (i-11904) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp smallC93 (i-11904) (mem_range.2 (by omega))
   rwa [show 11904+(i-11904)=i by omega] at H
 
 private theorem smallB94_95 : ∀ i : ℕ, 12032 ≤ i → i < 12160 → smallOK i = true := by
   intro i hl hu
-  have H := List.all_eq_true.mp smallC94 (i-12032) (List.mem_range.mpr (by omega))
+  have H := all_eq_true.mp smallC94 (i-12032) (mem_range.2 (by omega))
   rwa [show 12032+(i-12032)=i by omega] at H
 
 private theorem smallB93_95 : ∀ i : ℕ, 11904 ≤ i → i < 12160 → smallOK i = true := by
@@ -3402,7 +3035,7 @@ private theorem actualPrefix (j : ℕ) (hj : j ≤ 12113) : build j = hist value
       exact not_not_intro hd⟩⟩
   · have hs := smallGood m (show m<12114 by omega)
     simp only [smallOK,show ¬(m=0 ∨ m>12113 ∨ m.Prime) from fun e => e.elim (fun h => by omega) (fun u => u.elim large prime),if_false,
-      Bool.and_eq_true,decide_eq_true_eq] at hs
+      and_eq_true,decide_eq_true_eq] at hs
     have hst : smallStart m ≤ i := by
       by_contra! hlt
       have hh := hbounds (smallStart m) hs.1.1 i hlt
@@ -3416,12 +3049,12 @@ private theorem actual (t : ℕ) (h : t < 12113) : A (t+1) = value t := by
 
 private def rawLink (i : ℕ) : Bool :=
   decide ((value i).Prime ∧ (value (i+1)).Prime ∧ value i < value (i+1)) &&
-  (List.range (value (i+1)-value i-1)).all fun t => decide (¬(value i+t+1).Prime)
+  (range (value (i+1)-value i-1)).all fun t => decide (¬(value i+t+1).Prime)
 
 private theorem link_iff (i : ℕ) (hi : i+1 < 12113) : Link (i+1) ↔ rawLink i = true := by
   unfold Link rawLink
   rw [actual i (by omega),actual (i+1) hi]
-  simp only [Bool.and_eq_true,decide_eq_true_eq,List.all_eq_true,List.mem_range]
+  simp only [and_eq_true,decide_eq_true_eq,all_eq_true,mem_range]
   constructor
   · rintro ⟨h1,h2,h3,h4⟩
     exact ⟨⟨h1,h2,h3⟩,fun x hx => h4 _ (by omega) (by omega)⟩
@@ -3433,35 +3066,35 @@ private theorem link_iff (i : ℕ) (hi : i+1 < 12113) : Link (i+1) ↔ rawLink i
 private def runOK (n j : ℕ) : Bool :=
   decide (0<n ∧ 0<j ∧ j+n<12113) && decide ((value (j-1)).Prime) &&
     (if j=1 then true else !rawLink (j-2)) &&
-      (List.range (n-1)).all (fun i => rawLink (j-1+i)) && !rawLink (j+n-2)
+      (range (n-1)).all (fun i => rawLink (j-1+i)) && !rawLink (j+n-2)
 
 private theorem runSound {n j : ℕ} (h : runOK n j = true) : 1≤j ∧ IsRunStart n j := by
-  simp only [runOK,Bool.and_eq_true,decide_eq_true_eq,List.all_eq_true,List.mem_range,
+  simp only [runOK,and_eq_true,decide_eq_true_eq,all_eq_true,mem_range,
     Bool.not_eq_true'] at h
   obtain ⟨⟨⟨⟨⟨hn,hj,hbound⟩,hp⟩,hprev⟩,hbody⟩,hend⟩ := h
   refine ⟨by omega,?_,?_,?_,?_⟩
   · rw [← actual (j-1) (by omega)] at hp
     rwa [show j-1+1=j by omega] at hp
   · intro htwo hl
-    have H := (link_iff (j-2) (by omega)).mp (by rwa [show (j-2)+1 = j-1 by omega])
+    have H := (link_iff (j-2) (by omega)).1 (by rwa [show (j-2)+1 = j-1 by omega])
     simp [show j ≠ 1 by omega,H] at hprev
   · intro i hi
     rw [show j+i=(j-1+i)+1 by omega,link_iff _ (by omega)]
     exact hbody i (by omega)
   · intro hl
-    have H := (link_iff (j+n-2) (by omega)).mp
+    have H := (link_iff (j+n-2) (by omega)).1
       (by rwa [show j+n-2+1=j+n-1 by omega])
     simp [H] at hend
 
 private def starts : Array ℕ := #[1033,14,531,197,2,17,48,92,114,37,80,101,911,65,331,406,150,124,260,236,202,383,2125,606,443,1096,6617,8174,2289,4365,925,1738,632,291,4124,3260,4164,1563,12071,2867,489,4500,3105]
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem runs : (List.range 43).all (fun n => runOK (n+1) ((starts[n]?).getD 0))=true := by decide +kernel
+private theorem runs : (range 43).all (fun n => runOK (n+1) ((starts[n]?).getD 0))=true := by decide +kernel
+end
+end
 
 theorem result : OMA.R_oeis_a381616_R1.H1 := by
   intro n hn hu
-  have h := List.all_eq_true.mp runs (n-1) (List.mem_range.mpr (by omega))
+  have h := all_eq_true.mp runs (n-1) (mem_range.2 (by omega))
   rw [show n-1+1=n by omega] at h
   exact ⟨_,runSound h⟩
 end A381616Certificate

@@ -1,9 +1,8 @@
 import OMAReductions.R_oeis_a164736_R1
 import Mathlib
+set_option maxHeartbeats 1000000 in
+section
 
--- Credit: @vavo
--- Project @tarnhold's digit counts onto the positive differences in
--- @ApolloLaboratory's classification (#229845), retaining the parity bit.
 -- The six families then give a finite check on the phase of the initial state.
 
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a164736.lean#L2-L1097 (via LTS Wiki)
@@ -72,62 +71,6 @@ private lemma yX {c:qE} {x:ℕ} (hx : x ∈ qN c) : 1 ≤ x ∧ x ≤ 9:=by
     ⟨_,rfl⟩) | ⟨_,rfl⟩) | ⟨_,rfl⟩) | ⟨_,rfl⟩) <;> omega
 private lemma uJ (c:qE) (i : Fin 9) : (qN c).count (i.1+1)=c i:=by
   fin_cases i <;> simp [qN,List.count_append,List.count_replicate]
-private lemma vx {c:qE} {a:ℕ} (ha : a=0 ∨ 10 ≤ a) :
-    (qN c).count a=0:=by
-  have h1 : 1 ≠ a:=by omega
-  have h2 : 2 ≠ a:=by omega
-  have h3 : 3 ≠ a:=by omega
-  have h4 : 4 ≠ a:=by omega
-  have h5 : 5 ≠ a:=by omega
-  have h6 : 6 ≠ a:=by omega
-  have h7 : 7 ≠ a:=by omega
-  have h8 : 8 ≠ a:=by omega
-  have h9 : 9 ≠ a:=by omega
-  simp [qN,List.count_append,List.count_replicate,h1,h2,h3,h4,h5,h6,h7,h8,h9]
-private lemma qw (m v : ℕ) : (List.replicate m v).Pairwise (· ≥ ·):=by
-  induction m with
-  | zero=>simp
-  | succ m ih =>
-    rw [List.replicate_succ,List.pairwise_cons]
-    exact ⟨fun _ hy=>by rw [(List.mem_replicate.1 hy).2],ih⟩
-private lemma zU {l₁ l₂ : List ℕ} {b:ℕ}
-    (h₁ : l₁.Pairwise (· ≥ ·)) (h₂ : l₂.Pairwise (· ≥ ·))
-    (hb₁ : ∀ x ∈ l₁,b ≤ x) (hb₂ : ∀ y ∈ l₂,y ≤ b) :
-    (l₁ ++ l₂).Pairwise (· ≥ ·) :=
-  List.pairwise_append.2 ⟨h₁,h₂,fun _ hx _ hy=>le_trans (hb₂ _ hy) (hb₁ _ hx)⟩
-private lemma u7 (c:qE) : (qN c).Pairwise (· ≥ ·):=by
-  unfold qN
-  refine zU ?_ (qw _ _) ?_
-    (fun _ h=>by rw [(List.mem_replicate.1 h).2]) (b:=1)
-  · refine zU ?_ (qw _ _) ?_
-      (fun _ h=>by rw [(List.mem_replicate.1 h).2]) (b:=2)
-    · refine zU ?_ (qw _ _) ?_
-        (fun _ h=>by rw [(List.mem_replicate.1 h).2]) (b:=3)
-      · refine zU ?_ (qw _ _) ?_
-          (fun _ h=>by rw [(List.mem_replicate.1 h).2]) (b:=4)
-        · refine zU ?_ (qw _ _) ?_
-            (fun _ h=>by rw [(List.mem_replicate.1 h).2]) (b:=5)
-          · refine zU ?_ (qw _ _) ?_
-              (fun _ h=>by rw [(List.mem_replicate.1 h).2]) (b:=6)
-            · refine zU ?_ (qw _ _) ?_
-                (fun _ h=>by rw [(List.mem_replicate.1 h).2]) (b:=7)
-              · refine zU (qw _ _) (qw _ _)
-                  (fun _ h=>by rw [(List.mem_replicate.1 h).2];omega)
-                  (fun _ h=>by rw [(List.mem_replicate.1 h).2]) (b:=8)
-              · intro x hx;simp only [List.mem_append,List.mem_replicate] at hx
-                rcases hx with (⟨_,rfl⟩ | ⟨_,rfl⟩) <;> omega
-            · intro x hx;simp only [List.mem_append,List.mem_replicate] at hx
-              rcases hx with ((⟨_,rfl⟩ | ⟨_,rfl⟩) | ⟨_,rfl⟩) <;> omega
-          · intro x hx;simp only [List.mem_append,List.mem_replicate] at hx
-            rcases hx with (((⟨_,rfl⟩ | ⟨_,rfl⟩) | ⟨_,rfl⟩) | ⟨_,rfl⟩) <;> omega
-        · intro x hx;simp only [List.mem_append,List.mem_replicate] at hx
-          rcases hx with ((((⟨_,rfl⟩ | ⟨_,rfl⟩) | ⟨_,rfl⟩) | ⟨_,rfl⟩) | ⟨_,rfl⟩) <;> omega
-      · intro x hx;simp only [List.mem_append,List.mem_replicate] at hx
-        rcases hx with (((((⟨_,rfl⟩ | ⟨_,rfl⟩) | ⟨_,rfl⟩) | ⟨_,rfl⟩) | ⟨_,rfl⟩) | ⟨_,rfl⟩) <;> omega
-    · intro x hx;simp only [List.mem_append,List.mem_replicate] at hx
-      rcases hx with ((((((⟨_,rfl⟩ | ⟨_,rfl⟩) | ⟨_,rfl⟩) | ⟨_,rfl⟩) | ⟨_,rfl⟩) | ⟨_,rfl⟩) | ⟨_,rfl⟩) <;> omega
-  · intro x hx;simp only [List.mem_append,List.mem_replicate] at hx
-    rcases hx with (((((((⟨_,rfl⟩ | ⟨_,rfl⟩) | ⟨_,rfl⟩) | ⟨_,rfl⟩) | ⟨_,rfl⟩) | ⟨_,rfl⟩) | ⟨_,rfl⟩) | ⟨_,rfl⟩) <;> omega
 private lemma kN (c:qE) :
     (qN c).reverse =
       (((((((List.replicate (c 0) 1 ++ List.replicate (c 1) 2) ++ List.replicate (c 2) 3) ++
@@ -237,7 +180,6 @@ private lemma vN {c:qE} (hc : 1 ≤ qA c) : 1 ≤ qf c ∧ qf c ≤ 9:=by
   obtain ⟨r,hr⟩:=zj hc
   have hm : qf c ∈ (qN c).reverse:=by rw [hr];exact List.mem_cons_self
   exact yX (List.mem_reverse.1 hm)
-private lemma kH : Nat.ofDigits 10 ([] : List ℕ)=0:=rfl
 private lemma zM (a:ℕ) (t : List ℕ) :
     Nat.ofDigits 10 (a :: t)=a+10*Nat.ofDigits 10 t:=rfl
 private lemma vK (l₁ l₂ : List ℕ) :
@@ -247,30 +189,6 @@ private lemma vK (l₁ l₂ : List ℕ) :
   | cons a t ih =>
     simp only [List.cons_append,List.length_cons,zM,ih,pow_succ']
     ring
-private lemma u0 {l : List ℕ} (hl : ∀ d ∈ l,d < 10) :
-    Nat.ofDigits 10 l < 10 ^ l.length:=by
-  induction l with
-  | nil=>simp
-  | cons a t ih =>
-    have ha : a < 10:=hl a List.mem_cons_self
-    have ht : Nat.ofDigits 10 t < 10 ^ t.length:=ih (fun d hd=>hl d (List.mem_cons_of_mem _ hd))
-    rw [zM,List.length_cons,pow_succ']
-    omega
-private lemma u5 {l : List ℕ} (hne : l ≠ []) (hlast : l.getLast hne ≠ 0) :
-    10 ^ (l.length - 1) ≤ Nat.ofDigits 10 l:=by
-  induction l with
-  | nil=>exact absurd rfl hne
-  | cons a t ih =>
-    rcases t with _ | ⟨b,u⟩
-    · rw [List.length_singleton,Nat.sub_self,pow_zero,zM,kH]
-      simp only [List.getLast_singleton] at hlast
-      omega
-    · have hne' : b :: u ≠ []:=List.cons_ne_nil b u
-      have hlast' : (b :: u).getLast hne' ≠ 0:=by
-        rwa [List.getLast_cons hne'] at hlast
-      have iht:=ih hne' hlast'
-      simp only [List.length_cons,Nat.add_sub_cancel,pow_succ',zM] at iht ⊢
-      omega
 private lemma jZ {l₁ l₂ : List ℕ} (hne : l₂ ≠ []) (h : l₁ ++ l₂ ≠ []) :
     (l₁ ++ l₂).getLast h=l₂.getLast hne:=by
   induction l₁ with
@@ -521,14 +439,6 @@ private lemma jy {n:ℕ} {c:qE} (hv : qO n c) :
 private lemma zT {n:ℕ} {c:qE} (hv : qO n c) :
     (Nat.digits 10 (zS n c)).length=n:=by
   rw [jy hv,uR hv.2.1]
-private lemma ka {n:ℕ} {c:qE} (hv : qO n c) :
-    zS n c < 10 ^ n:=by
-  calc zS n c
-      = Nat.ofDigits 10 (Nat.digits 10 (zS n c)) :=
-        (Nat.ofDigits_digits 10 (zS n c)).symm
-    _ < 10 ^ (Nat.digits 10 (zS n c)).length :=
-        u0 fun d hmem=>Nat.digits_lt_base (by omega) hmem
-    _=10 ^ n:=by rw [zT hv]
 private def ds (x:ℕ) : List ℕ :=
   (Nat.digits 10 x).mergeSort fun a b=>decide (a ≤ b)
 private def zf (n:ℕ) (s : List ℕ) : List ℕ :=
@@ -547,20 +457,6 @@ private lemma wQ (x:ℕ) : (ds x).Pairwise (· ≤ ·):=by
   exact hp.imp fun h=>of_decide_eq_true h
 private lemma uf {x d : ℕ} (hd : d ∈ ds x) : d < 10 :=
   Nat.digits_lt_base (by omega) ((u9 x).subset hd)
-private lemma vA (x:ℕ) :
-    ((Nat.digits 10 x).mergeSort fun a b=>decide (b ≤ a))=(ds x).reverse:=by
-  have hp1_raw:=List.pairwise_mergeSort (le:=fun a b : ℕ=>decide (b ≤ a))
-    (fun a b c h1 h2=>by simp only [decide_eq_true_eq] at h1 h2 ⊢;omega)
-    (fun a b=>by simp only [Bool.or_eq_true,decide_eq_true_eq];omega)
-    (Nat.digits 10 x)
-  have hp1 : List.Pairwise (fun a b=>b ≤ a)
-      ((Nat.digits 10 x).mergeSort fun a b=>decide (b ≤ a)) :=
-    hp1_raw.imp fun h=>of_decide_eq_true h
-  have hp2 : List.Pairwise (fun a b=>b ≤ a) (ds x).reverse :=
-    List.pairwise_reverse.2 (wQ x)
-  have hperm : ((Nat.digits 10 x).mergeSort fun a b=>decide (b ≤ a)).Perm (ds x).reverse :=
-    (List.mergeSort_perm _ _).trans ((u9 x).symm.trans (List.reverse_perm _).symm)
-  exact List.Perm.eq_of_pairwise (fun _ _ _ _ h1 h2=>le_antisymm h2 h1) hp1 hp2 hperm
 private lemma wY {s : List ℕ} (hs : s.Pairwise (· ≤ ·)) {i j : ℕ}
     (hij : i ≤ j) (hj : j < s.length) : s.getD i 0 ≤ s.getD j 0:=by
   induction s generalizing i j with
@@ -576,63 +472,6 @@ private lemma wY {s : List ℕ} (hs : s.Pairwise (· ≤ ·)) {i j : ℕ}
       cases j with
       | zero=>omega
       | succ j=>exact ih ht (by omega) (Nat.lt_of_succ_lt_succ hj)
-private lemma kK (n:ℕ) (f : ℕ → ℤ)
-    (hmid : ∀ i < n,n - 1 - i=i → f i=0) :
-    ∑ i ∈ Finset.range n,f i = ∑ j ∈ Finset.range (n / 2),(f j+f (n - 1 - j)):=by
-  rcases Nat.even_or_odd' n with ⟨m,rfl | rfl⟩
-  · have hdiv : 2*m / 2=m:=by omega
-    rw [hdiv,show 2*m=m+m by omega,Finset.sum_range_add,
-      ← Finset.sum_range_reflect (fun i=>f (m+i)) m,← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun j hj=>?_
-    have hjlt : j < m:=Finset.mem_range.1 hj
-    congr 2
-    omega
-  · have hdiv : (2*m+1) / 2=m:=by omega
-    rw [hdiv,show 2*m+1=(m+1)+m by omega,Finset.sum_range_add,
-      Finset.sum_range_succ,hmid m (by omega) (by omega),add_zero,
-      ← Finset.sum_range_reflect (fun i=>f (m+1+i)) m,← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun j hj=>?_
-    have hjlt : j < m:=Finset.mem_range.1 hj
-    congr 2
-    omega
-private lemma w2 {s : List ℕ} {n:ℕ}
-    (hlen : s.length=n) (hs : s.Pairwise (· ≤ ·)) :
-    Nat.ofDigits 10 s - Nat.ofDigits 10 s.reverse =
-      ∑ j ∈ Finset.range (n / 2),(s.getD (n - 1 - j) 0 - s.getD j 0)*(10 ^ (n - 1 - j) - 10 ^ j):=by
-  let f : ℕ → ℤ:=fun i=>((s.getD i 0 : ℤ) - (s.getD (n - 1 - i) 0 : ℤ))*(10:ℤ) ^ i
-  have hdiffZ : ((Nat.ofDigits 10 s : ℕ) : ℤ) - ((Nat.ofDigits 10 s.reverse : ℕ) : ℤ) =
-      ∑ i ∈ Finset.range n,f i:=by
-    rw [wH s,wH s.reverse,List.length_reverse,hlen]
-    simp only [Nat.cast_sum,Nat.cast_mul,Nat.cast_pow,Nat.cast_ofNat]
-    rw [← Finset.sum_sub_distrib]
-    refine Finset.sum_congr rfl fun i hi=>?_
-    have hilt : i < s.length:=hlen ▸ Finset.mem_range.1 hi
-    rw [wy hilt,hlen]
-    ring
-  have hpair : ∑ i ∈ Finset.range n,f i =
-      ∑ j ∈ Finset.range (n / 2),
-        (((s.getD (n - 1 - j) 0 - s.getD j 0 : ℕ) : ℤ) *
-          (((10 ^ (n - 1 - j) - 10 ^ j : ℕ) : ℤ))):=by
-    rw [kK n f (by intro i _ hi;simp only [f,hi,sub_self,zero_mul])]
-    refine Finset.sum_congr rfl fun j hj=>?_
-    have hjlt : j < n / 2:=Finset.mem_range.1 hj
-    have hsle : s.getD j 0 ≤ s.getD (n - 1 - j) 0 :=
-      wY hs (by omega) (by omega)
-    have hple : 10 ^ j ≤ 10 ^ (n - 1 - j):=Nat.pow_le_pow_right (by omega) (by omega)
-    rw [Nat.cast_sub hsle,Nat.cast_sub hple,Nat.cast_pow,Nat.cast_pow,Nat.cast_ofNat]
-    simp only [f,show n - 1 - (n - 1 - j)=j by omega]
-    ring
-  have hcomb : ((Nat.ofDigits 10 s : ℕ) : ℤ) - ((Nat.ofDigits 10 s.reverse : ℕ) : ℤ) =
-      ((∑ j ∈ Finset.range (n / 2),
-        (s.getD (n - 1 - j) 0 - s.getD j 0)*(10 ^ (n - 1 - j) - 10 ^ j) : ℕ) : ℤ):=by
-    rw [hdiffZ,hpair,Nat.cast_sum]
-    refine Finset.sum_congr rfl fun j _=>(Nat.cast_mul _ _).symm
-  have hle_rev : Nat.ofDigits 10 s.reverse ≤ Nat.ofDigits 10 s:=by omega
-  have hZ : ((Nat.ofDigits 10 s - Nat.ofDigits 10 s.reverse : ℕ) : ℤ) =
-      ((∑ j ∈ Finset.range (n / 2),
-        (s.getD (n - 1 - j) 0 - s.getD j 0)*(10 ^ (n - 1 - j) - 10 ^ j) : ℕ) : ℤ):=by
-    rw [Nat.cast_sub hle_rev,hcomb]
-  exact Nat.cast_injective hZ
 private lemma j7 {m:ℕ} {g : ℕ → ℕ}
     (hg : ∀ i j,i ≤ j → j < m → g j ≤ g i) :
     ((List.range m).map g).Pairwise (· ≥ ·):=by
@@ -659,7 +498,7 @@ private lemma w8 {m:ℕ} (g : ℕ → ℕ) {j:ℕ} (hj : j < m) :
       rfl
 private lemma yo (n:ℕ) (s : List ℕ) : (zf n s).length=n / 2:=by
   simp [zf]
-private lemma yw {n:ℕ} {s : List ℕ} (hlen : s.length=n) (hs : s.Pairwise (· ≤ ·)) :
+private lemma yw {n:ℕ} {s : List ℕ} (hs : s.Pairwise (· ≤ ·)) (hlen : s.length=n := by rw [vg,hx]) :
     (zf n s).Pairwise (· ≥ ·):=by
   unfold zf
   refine j7 fun i j hij hjm=>?_
@@ -675,138 +514,6 @@ private lemma wn {n:ℕ} {s : List ℕ} (hlt : ∀ x ∈ s,x < 10)
     omega
   · rw [getD_eq_default (by omega)]
     omega
-private lemma kW {l : List ℕ} (hl : l.Pairwise (· ≥ ·)) (w : ℕ → ℕ) :
-    ∑ j ∈ Finset.range l.length,l.getD j 0*w j =
-      ∑ j ∈ Finset.range (l.filter (fun x=>decide (0 < x))).length,
-        (l.filter (fun x=>decide (0 < x))).getD j 0*w j:=by
-  induction l generalizing w with
-  | nil=>simp
-  | cons a t ih =>
-    rcases List.pairwise_cons.1 hl with ⟨ha,ht⟩
-    by_cases h0 : 0 < a
-    · have hfilt : (a :: t).filter (fun x=>decide (0 < x)) =
-          a :: t.filter (fun x=>decide (0 < x)):=by
-        simp [h0]
-      rw [hfilt,List.length_cons,List.length_cons,Finset.sum_range_succ',Finset.sum_range_succ']
-      simp only [vC,getD_cons_succ]
-      rw [ih ht (fun k=>w (k+1))]
-    · have hfilt : (a :: t).filter (fun x=>decide (0 < x))=[]:=by
-        rw [List.filter_eq_nil_iff]
-        intro x hx
-        simp only [decide_eq_true_eq]
-        rcases List.mem_cons.1 hx with rfl | hxt
-        · omega
-        · have:=ha x hxt;omega
-      rw [hfilt,List.length_nil,Finset.range_zero,Finset.sum_empty]
-      refine Finset.sum_eq_zero fun j hj=>?_
-      have hmem:=vk (Finset.mem_range.1 hj)
-      have hz : (a :: t).getD j 0=0:=by
-        rcases List.mem_cons.1 hmem with h | h
-        · omega
-        · have:=ha _ h;omega
-      rw [hz,zero_mul]
-private lemma uU {l : List ℕ} {a:ℕ} (ha : 0 < a) :
-    (l.filter (fun x=>decide (0 < x))).count a=l.count a:=by
-  induction l with
-  | nil=>rfl
-  | cons x xs ih =>
-    by_cases hx : 0 < x
-    · simp [hx,List.count_cons,ih]
-    · have hne : x ≠ a:=by omega
-      simp [hx,hne,ih]
-private lemma y7 {n x : ℕ} (hx : (Nat.digits 10 x).length=n) :
-    (zf n (ds x)).filter (fun d=>decide (0 < d))=qN (phi n x):=by
-  have hp1 : ((zf n (ds x)).filter (fun d=>decide (0 < d))).Pairwise (· ≥ ·) :=
-    (yw (by rw [vg,hx]) (wQ x)).filter _
-  have hp2 : (qN (phi n x)).Pairwise (· ≥ ·):=u7 (phi n x)
-  have hperm : ((zf n (ds x)).filter (fun d=>decide (0 < d))).Perm (qN (phi n x)):=by
-    rw [List.perm_iff_count]
-    intro a
-    by_cases ha0 : a=0
-    · subst ha0
-      rw [vx (Or.inl rfl),List.count_eq_zero]
-      intro hmem
-      have:=(List.mem_filter.1 hmem).2
-      simp at this
-    · by_cases ha10 : 10 ≤ a
-      · rw [vx (Or.inr ha10),List.count_eq_zero]
-        intro hmem
-        have:=wn (fun _ h=>uf h) (List.mem_filter.1 hmem).1
-        omega
-      · let i : Fin 9:=⟨a - 1,by omega⟩
-        have hai : i.1+1=a:=by simp [i];omega
-        rw [← hai,uJ,uU (by omega)]
-        rfl
-  exact List.Perm.eq_of_pairwise (fun _ _ _ _ h1 h2=>le_antisymm h2 h1) hp1 hp2 hperm
-private lemma kc {n x : ℕ} (hx : (Nat.digits 10 x).length=n) :
-    2*qA (phi n x) ≤ n:=by
-  have hlen : (qN (phi n x)).length ≤ (zf n (ds x)).length:=by
-    rw [← y7 hx]
-    exact List.length_filter_le _ _
-  rw [wD,yo] at hlen
-  omega
-private lemma wt {n x : ℕ} (hx : (Nat.digits 10 x).length=n) :
-    OMA.S_oeis_a164736.K x=zS n (phi n x):=by
-  unfold OMA.S_oeis_a164736.K
-  rw [vA x]
-  change Nat.ofDigits 10 (ds x) - Nat.ofDigits 10 (ds x).reverse=zS n (phi n x)
-  rw [w2 (by rw [vg,hx]) (wQ x)]
-  have hmap : ∑ j ∈ Finset.range (n / 2),
-      ((ds x).getD (n - 1 - j) 0 - (ds x).getD j 0)*(10 ^ (n - 1 - j) - 10 ^ j) =
-      ∑ j ∈ Finset.range (zf n (ds x)).length,
-        (zf n (ds x)).getD j 0*(10 ^ (n - 1 - j) - 10 ^ j):=by
-    rw [yo]
-    refine Finset.sum_congr rfl fun j hj=>?_
-    rw [zf,w8 _ (Finset.mem_range.1 hj)]
-  rw [hmap,kW (yw (by rw [vg,hx]) (wQ x)),
-    y7 hx]
-  rfl
-private lemma wd {n:ℕ} (hn : 1 ≤ n) {c:qE}
-    (hc2 : 2*qA c ≤ n) :
-    (Nat.digits 10 (zS n c)).length=n ↔ qO n c:=by
-  constructor
-  · intro hlen
-    refine ⟨?_,hc2,?_⟩
-    · by_contra h0
-      have hv0 : qA c=0:=by omega
-      have hd0 : (qN c).length=0:=by rw [wD,hv0]
-      have hval0 : zS n c=0:=by simp [zS,hd0]
-      rw [hval0,Nat.digits_zero,List.length_nil] at hlen
-      omega
-    · rintro ⟨hv1,hc0⟩
-      have hdel : qN c=[1]:=by
-        have h1 : c 1=0:=by unfold qA at hv1;omega
-        have h2 : c 2=0:=by unfold qA at hv1;omega
-        have h3 : c 3=0:=by unfold qA at hv1;omega
-        have h4 : c 4=0:=by unfold qA at hv1;omega
-        have h5 : c 5=0:=by unfold qA at hv1;omega
-        have h6 : c 6=0:=by unfold qA at hv1;omega
-        have h7 : c 7=0:=by unfold qA at hv1;omega
-        have h8 : c 8=0:=by unfold qA at hv1;omega
-        simp [qN,hc0,h1,h2,h3,h4,h5,h6,h7,h8]
-      have hval : zS n c=10 ^ (n - 1) - 1:=by
-        simp [zS,hdel]
-      have hn2 : 2 ≤ n:=by omega
-      have hpow_pos : 10 ≤ 10 ^ (n - 1):=by
-        have:=Nat.pow_le_pow_right (by omega : 1 ≤ 10) (by omega : 1 ≤ n - 1)
-        simpa using this
-      have hne : Nat.digits 10 (zS n c) ≠ []:=by
-        intro he
-        have:=congrArg List.length he
-        simp only [List.length_nil] at this
-        omega
-      have hlast : (Nat.digits 10 (zS n c)).getLast hne ≠ 0 :=
-        Nat.getLast_digit_ne_zero 10 (by rw [hval];omega)
-      have hge:=u5 hne hlast
-      rw [Nat.ofDigits_digits,hlen] at hge
-      rw [hval] at hge
-      omega
-  · exact zT
-private lemma vI {n x : ℕ} (hn : 1 ≤ n)
-    (hx : (Nat.digits 10 x).length=n) :
-    (Nat.digits 10 (OMA.S_oeis_a164736.K x)).length=n ↔ qO n (phi n x):=by
-  rw [wt hx]
-  exact wd hn (kc hx)
 private lemma jq (x a : ℕ) (xs : List ℕ) :
     (wS (x :: xs)).countP (fun y=>decide (y ≤ a))+(if x=a then 1 else 0) =
       (x :: xs).countP (fun y=>decide (y ≤ a)):=by
@@ -977,7 +684,7 @@ private lemma zI (A B : ℕ → ℕ) {k C : ℕ}
     repeat' first | exact h _ | refine ⟨h _,?_⟩
 private lemma yr {n:ℕ} {s : List ℕ}
     (hlen : s.length=n) (hs : s.Pairwise (· ≤ ·)) (hlt : ∀ x ∈ s,x < 10)
-    {k:ℕ} (hk1 : 1 ≤ k) (hk10 : k ≤ 10) :
+    {k:ℕ} (hk1 : 1 ≤ k := by omega) (hk10 : k ≤ 10 := by omega) :
     (zf n s).countP (fun d=>decide (k ≤ d)) =
       qK (fun a=>s.countP (fun x=>decide (x ≤ a)))
         (fun u=>s.countP (fun x=>decide (u ≤ x))) k:=by
@@ -1018,7 +725,7 @@ private lemma yr {n:ℕ} {s : List ℕ}
     have hdiff_ge : k ≤ (zf n s).getD (r - 1) 0:=by
       rw [zf,w8 _ hj_half]
       omega
-    have hlt_cnt:=(yN (yw hlen hs)
+    have hlt_cnt:=(yN (yw hs hlen)
       (by rw [yo];exact hj_half) k).1 hdiff_ge
     omega
   have hex_ge : ∃ a ≤ 9 - k,
@@ -1034,7 +741,7 @@ private lemma yr {n:ℕ} {s : List ℕ}
     have hj_len : C - 1 < s.length:=by omega
     have hrev_len : C - 1 < s.reverse.length:=by simp [hlen];omega
     have hdiff_ge : k ≤ (zf n s).getD (C - 1) 0 :=
-      (yN (yw hlen hs)
+      (yN (yw hs hlen)
         (by rw [yo];exact hj_half) k).2 (by omega)
     rw [zf,w8 _ hj_half] at hdiff_ge
     set a:=s.getD (C - 1) 0
@@ -1094,9 +801,9 @@ private lemma zY {n:ℕ} {c:qE} (hv : qO n c) :
   have hs_len : (ds (zS n c)).length=n:=by
     rw [vg,zT hv]
   have h1:=yr hs_len (wQ _)
-    (fun _ h=>uf h) (k:=i.1+1) (by omega) (by omega)
+    (fun _ h=>uf h) (k:=i.1+1)
   have h2:=yr hs_len (wQ _)
-    (fun _ h=>uf h) (k:=i.1+1+1) (by omega) (by omega)
+    (fun _ h=>uf h) (k:=i.1+1+1)
   have hg1:=jS (fun a ha=>wA hv ha)
     (fun u hu1 hu9=>wv hv hu1 hu9) (i.1+1)
   have hg2:=jS (fun a ha=>wA hv ha)
@@ -1160,8 +867,6 @@ private def toPosDescList (v : CVec) : List ℕ :=
   List.replicate v.c3 3 ++ List.replicate v.c2 2 ++ List.replicate v.c1 1
 private lemma length_toAscList (v : CVec) : v.toAscList.length = v.sum := by
   simp [toAscList, sum]; omega
-private lemma length_toDescList (v : CVec) : v.toDescList.length = v.sum := by
-  simp [toDescList, sum]; omega
 private lemma length_toPosDescList (v : CVec) : v.toPosDescList.length = v.posSum := by
   simp [toPosDescList, posSum]; omega
 private lemma toDescList_eq_reverse_toAscList (v : CVec) :
@@ -1225,18 +930,6 @@ private lemma eq_toAscList_of_sorted {S : List ℕ}
   · have hnot : a ∉ S := fun hm => by have := hlt a hm; omega
     have hg : (ofList S).get a = 0 := by match a, ha with | _ + 10, _ => rfl
     rw [List.count_eq_zero.mpr hnot, hg]
-private lemma eq_toDescList_of_sorted {S : List ℕ}
-    (hsort : List.Pairwise (fun a b => b ≤ a) S) (hlt : ∀ x ∈ S, x < 10) :
-    S = (ofList S).toDescList := by
-  have hrev_sort : List.Pairwise (· ≤ ·) S.reverse := List.pairwise_reverse.mpr hsort
-  have hrev_lt : ∀ x ∈ S.reverse, x < 10 := fun x hx => hlt x (List.mem_reverse.mp hx)
-  have h1 := eq_toAscList_of_sorted hrev_sort hrev_lt
-  have hof : ofList S.reverse = ofList S := by
-    apply CVec.ext <;> simp [ofList]
-  rw [hof] at h1
-  have h2 := congrArg List.reverse h1
-  rw [List.reverse_reverse, ← toDescList_eq_reverse_toAscList] at h2
-  exact h2
 private def botStart (D : CVec) : ℕ → ℕ
   | 0 => 0
   | 1 => D.c0
@@ -1340,7 +1033,7 @@ private lemma toAscList_rev_getD_iff (D : CVec) {i h : ℕ} (hi : i < D.sum) (hh
 private lemma botEnd_le_botStart (D : CVec) {a b : ℕ} (hab : a < b) (hb : b < 10) :
     botEnd D a ≤ botStart D b := by
   interval_cases b <;> interval_cases a <;> simp only [botStart, botEnd] <;> omega
-private lemma toAscList_mono (D : CVec) {i j : ℕ} (hij : i ≤ j) (hj : j < D.sum) :
+private lemma toAscList_mono (D : CVec) {i j : ℕ} (hij : i ≤ j := by omega) (hj : j < D.sum := by omega) :
     D.toAscList.getD i 0 ≤ D.toAscList.getD j 0 := by
   have hi : i < D.sum := lt_of_le_of_lt hij hj
   have hli := toAscList_getD_lt_ten D i
@@ -1423,7 +1116,7 @@ private lemma filter_diff_eq_sum_pairs (D : CVec) {m d : ℕ} (hm : 2 * m ≤ D.
     constructor
     · rintro ⟨him, hsub⟩
       have hle : D.toAscList.getD i 0 ≤ D.toAscList.getD (D.sum - 1 - i) 0 :=
-        toAscList_mono D (by omega) (by omega)
+        toAscList_mono D
       have hhi_lt : D.toAscList.getD (D.sum - 1 - i) 0 < 10 :=
         toAscList_getD_lt_ten D (D.sum - 1 - i)
       refine ⟨D.toAscList.getD i 0, by omega, him, by omega, rfl⟩
@@ -1463,10 +1156,6 @@ namespace A164736
 private def K (x : ℕ) : ℕ :=
   Nat.ofDigits 10 ((Nat.digits 10 x).mergeSort fun a b => decide (a ≤ b)) -
     Nat.ofDigits 10 ((Nat.digits 10 x).mergeSort fun a b => decide (b ≤ a))
-open Classical in
-private noncomputable def pts (n : ℕ) : Finset ℕ :=
-  (Finset.range (10 ^ n)).filter fun x =>
-    Function.minimalPeriod K x = 5 ∧ ∀ i < 5, (Nat.digits 10 (K^[i] x)).length = n
 namespace CVec
 private lemma dMin_bounds (v : CVec) : 1 ≤ v.dMin ∧ v.dMin ≤ 9 := by
   unfold dMin; split_ifs <;> omega
@@ -1478,9 +1167,6 @@ private lemma dMin_pos {v : CVec} (hpos : 0 < v.posSum) : 0 < v.get v.dMin := by
 private lemma dMax_pos {v : CVec} (hpos : 0 < v.posSum) : 0 < v.get v.dMax := by
   unfold dMax posSum at *
   split_ifs <;> simp_all [get]
-private lemma dMin_le_dMax {v : CVec} (hpos : 0 < v.posSum) : v.dMin ≤ v.dMax := by
-  unfold dMin dMax posSum at *
-  split_ifs <;> omega
 private lemma get_eq_zero_of_lt_dMin {v : CVec} {k : ℕ} (hk1 : 1 ≤ k) (hk : k < v.dMin) :
     v.get k = 0 := by
   have hk9 : k < 9 := lt_of_lt_of_le hk (dMin_bounds v).2
@@ -1538,9 +1224,6 @@ private lemma sum_digitCounts {p : ℕ} {v : CVec} (hpos : 0 < v.posSum) :
   generalize v.dMin = dm at *
   generalize v.dMax = dx at *
   omega
-private def stepCVec (p : ℕ) (v : CVec) : Option CVec :=
-  if v.posSum = 0 ∨ (v.posSum = 1 ∧ v.dMax = 1) then none
-  else some (pairDiffCVec v.sum (digitCounts p v))
 private def nextCVec (p : ℕ) (v : CVec) : CVec :=
   pairDiffCVec v.sum (digitCounts p v)
 private def valOf (n : ℕ) (v : CVec) : ℕ :=
@@ -1571,91 +1254,6 @@ private lemma getD_reverse {L : List ℕ} {i : ℕ} (hi : i < L.length) :
     L.reverse.getD i 0 = L.getD (L.length - 1 - i) 0 := by
   unfold List.getD
   rw [List.getElem?_reverse hi]
-private lemma ofDigits_sub_reverse_toAscList (D : CVec) :
-    Nat.ofDigits 10 D.toAscList - Nat.ofDigits 10 D.toAscList.reverse =
-      ∑ i ∈ Finset.range (D.sum / 2),
-        (D.toAscList.getD (D.sum - 1 - i) 0 - D.toAscList.getD i 0) *
-          (10 ^ (D.sum - 1 - i) - 10 ^ i) := by
-  have hlen : D.toAscList.length = D.sum := length_toAscList D
-  have hz : ((Nat.ofDigits 10 D.toAscList : ℕ) : ℤ) - ((Nat.ofDigits 10 D.toAscList.reverse : ℕ) : ℤ) =
-      ∑ i ∈ Finset.range (D.sum / 2),
-        ((D.toAscList.getD (D.sum - 1 - i) 0 : ℤ) - (D.toAscList.getD i 0 : ℤ)) *
-          ((10 : ℤ) ^ (D.sum - 1 - i) - (10 : ℤ) ^ i) := by
-    rw [ofDigits_eq_sum D.toAscList, ofDigits_eq_sum D.toAscList.reverse, List.length_reverse, hlen]
-    push_cast
-    rw [← Finset.sum_sub_distrib]
-    have hrev_term : ∀ i ∈ Finset.range D.sum,
-        (D.toAscList.getD i 0 : ℤ) * (10 : ℤ) ^ i - (D.toAscList.reverse.getD i 0 : ℤ) * (10 : ℤ) ^ i =
-        ((D.toAscList.getD i 0 : ℤ) - (D.toAscList.getD (D.sum - 1 - i) 0 : ℤ)) * (10 : ℤ) ^ i := by
-      intro i hi
-      rw [Finset.mem_range] at hi
-      rw [getD_reverse (by omega), hlen]
-      ring
-    rw [Finset.sum_congr rfl hrev_term]
-    let f : ℕ → ℤ := fun i =>
-      ((D.toAscList.getD i 0 : ℤ) - (D.toAscList.getD (D.sum - 1 - i) 0 : ℤ)) * (10 : ℤ) ^ i
-    change ∑ i ∈ Finset.range D.sum, f i = _
-    set m := D.sum / 2
-    rcases Nat.mod_two_eq_zero_or_one D.sum with hp | hp
-    · have hn : D.sum = m + m := by omega
-      rw [hn, Finset.sum_range_add]
-      have href : ∑ x ∈ Finset.range m, f (m + x) = ∑ i ∈ Finset.range m, f ((m + m) - 1 - i) := by
-        rw [← Finset.sum_range_reflect (fun x => f (m + x)) m]
-        refine Finset.sum_congr rfl fun i hi => ?_
-        rw [Finset.mem_range] at hi; congr 1; omega
-      rw [href, ← Finset.sum_add_distrib]
-      refine Finset.sum_congr rfl fun i hi => ?_
-      rw [Finset.mem_range] at hi; dsimp only [f]
-      rw [← hn, show D.sum - 1 - (D.sum - 1 - i) = i by omega]; ring
-    · have hn : D.sum = (m + 1) + m := by omega
-      rw [hn, Finset.sum_range_add, Finset.sum_range_succ]
-      have hmid : f m = 0 := by dsimp only [f]; rw [show D.sum - 1 - m = m by omega]; ring
-      have href : ∑ x ∈ Finset.range m, f (m + 1 + x) =
-          ∑ i ∈ Finset.range m, f (((m + 1) + m) - 1 - i) := by
-        rw [← Finset.sum_range_reflect (fun x => f (m + 1 + x)) m]
-        refine Finset.sum_congr rfl fun i hi => ?_
-        rw [Finset.mem_range] at hi; congr 1; omega
-      rw [hmid, add_zero, href, ← Finset.sum_add_distrib]
-      refine Finset.sum_congr rfl fun i hi => ?_
-      rw [Finset.mem_range] at hi; dsimp only [f]
-      rw [← hn, show D.sum - 1 - (D.sum - 1 - i) = i by omega]; ring
-  have hnonneg : ∀ i ∈ Finset.range (D.sum / 2),
-      D.toAscList.getD i 0 ≤ D.toAscList.getD (D.sum - 1 - i) 0 ∧
-      10 ^ i ≤ 10 ^ (D.sum - 1 - i) := by
-    intro i hi
-    rw [Finset.mem_range] at hi
-    exact ⟨toAscList_mono D (by omega) (by omega), Nat.pow_le_pow_right (by decide) (by omega)⟩
-  have hrhs_cast : ((∑ i ∈ Finset.range (D.sum / 2),
-      (D.toAscList.getD (D.sum - 1 - i) 0 - D.toAscList.getD i 0) *
-        (10 ^ (D.sum - 1 - i) - 10 ^ i) : ℕ) : ℤ) =
-      ∑ i ∈ Finset.range (D.sum / 2),
-        ((D.toAscList.getD (D.sum - 1 - i) 0 : ℤ) - (D.toAscList.getD i 0 : ℤ)) *
-          ((10 : ℤ) ^ (D.sum - 1 - i) - (10 : ℤ) ^ i) := by
-    push_cast
-    refine Finset.sum_congr rfl fun i hi => ?_
-    obtain ⟨h1, h2⟩ := hnonneg i hi
-    rw [Nat.cast_sub h1, Nat.cast_sub h2]
-    push_cast; rfl
-  rw [← hrhs_cast] at hz
-  have hle : Nat.ofDigits 10 D.toAscList.reverse ≤ Nat.ofDigits 10 D.toAscList := by omega
-  have hz' : ((Nat.ofDigits 10 D.toAscList - Nat.ofDigits 10 D.toAscList.reverse : ℕ) : ℤ) =
-      ((∑ i ∈ Finset.range (D.sum / 2),
-        (D.toAscList.getD (D.sum - 1 - i) 0 - D.toAscList.getD i 0) *
-          (10 ^ (D.sum - 1 - i) - 10 ^ i) : ℕ) : ℤ) := by
-    rw [Nat.cast_sub hle]; exact hz
-  exact Int.ofNat.inj hz'
-private lemma pairwise_ge_diffSeq (D : CVec) {m : ℕ} (hm : 2 * m ≤ D.sum) :
-    List.Pairwise (fun a b => b ≤ a) (diffSeq m D.toAscList) := by
-  unfold diffSeq
-  rw [List.pairwise_map, length_toAscList]
-  have hr : List.Pairwise (· < ·) (List.range m) := List.pairwise_lt_range
-  refine hr.imp_of_mem fun {i j} hi hj hij => ?_
-  rw [List.mem_range] at hi hj
-  have h1 : D.toAscList.getD i 0 ≤ D.toAscList.getD j 0 :=
-    toAscList_mono D (by omega) (by omega)
-  have h2 : D.toAscList.getD (D.sum - 1 - j) 0 ≤ D.toAscList.getD (D.sum - 1 - i) 0 :=
-    toAscList_mono D (by omega) (by omega)
-  omega
 private lemma sum_ofList_of_lt_ten {L : List ℕ} (hlt : ∀ x ∈ L, x < 10) :
     (ofList L).sum = L.length := by
   have hsort : List.Pairwise (· ≤ ·) (L.mergeSort fun a b => decide (a ≤ b)) :=
@@ -1671,90 +1269,9 @@ private lemma sum_ofList_of_lt_ten {L : List ℕ} (hlt : ∀ x ∈ L, x < 10) :
   have hlen := congrArg List.length heq
   rw [length_toAscList, hperm.length_eq] at hlen
   exact hlen.symm
-private theorem K_eq_valOf_countsOf {n x : ℕ} (hlen : (Nat.digits 10 x).length = n) :
-    (countsOf n x).sum = n / 2 ∧ K x = valOf n (countsOf n x) := by
-  set L := Nat.digits 10 x
-  set A := L.mergeSort fun a b => decide (a ≤ b)
-  set B := L.mergeSort fun a b => decide (b ≤ a)
-  have hpermA : A.Perm L := List.mergeSort_perm L _
-  have hpermB : B.Perm L := List.mergeSort_perm L _
-  have hltL : ∀ d ∈ L, d < 10 := fun d hd => Nat.digits_lt_base (by decide) hd
-  have hltA : ∀ d ∈ A, d < 10 := fun d hd => hltL d (hpermA.subset hd)
-  have hltB : ∀ d ∈ B, d < 10 := fun d hd => hltL d (hpermB.subset hd)
-  have hsortA : List.Pairwise (· ≤ ·) A :=
-    (List.pairwise_mergeSort (fun a b c h1 h2 => by simp at h1 h2 ⊢; omega)
-      (fun a b => by simp; omega) L).imp (by simp)
-  have hsortB : List.Pairwise (fun a b => b ≤ a) B :=
-    (List.pairwise_mergeSort (fun a b c h1 h2 => by simp at h1 h2 ⊢; omega)
-      (fun a b => by simp; omega) L).imp (by simp)
-  set D := ofList A
-  have hA : A = D.toAscList := eq_toAscList_of_sorted hsortA hltA
-  have hofB : ofList B = D := by
-    apply CVec.ext <;> simp [ofList, D, (hpermB.trans hpermA.symm).count_eq]
-  have hB : B = D.toAscList.reverse := by
-    rw [eq_toDescList_of_sorted hsortB hltB, hofB, toDescList_eq_reverse_toAscList]
-  have hDsum : D.sum = n := by
-    have := congrArg List.length hA
-    rw [length_toAscList, hpermA.length_eq, hlen] at this
-    exact this.symm
-  have hdiff_lt : ∀ d ∈ diffSeq (n / 2) A, d < 0 + 10 := by
-    intro d hd
-    unfold diffSeq at hd
-    rw [List.mem_map] at hd
-    rcases hd with ⟨i, _, rfl⟩
-    rw [hA]
-    have := toAscList_getD_lt_ten D (D.toAscList.length - 1 - i)
-    omega
-  have hcsum : (countsOf n x).sum = n / 2 := by
-    unfold countsOf
-    rw [sum_ofList_of_lt_ten hdiff_lt]
-    simp [diffSeq]
-  refine ⟨hcsum, ?_⟩
-  unfold K valOf countsOf
-  change Nat.ofDigits 10 A - Nat.ofDigits 10 B =
-    ∑ i ∈ Finset.range (n / 2), (ofList (diffSeq (n / 2) A)).toDescList.getD i 0 *
-      (10 ^ (n - 1 - i) - 10 ^ i)
-  rw [hA, hB, ofDigits_sub_reverse_toAscList D, hDsum]
-  have hdiff_eq : diffSeq (n / 2) D.toAscList = (ofList (diffSeq (n / 2) D.toAscList)).toDescList := by
-    apply eq_toDescList_of_sorted
-    · rw [← hDsum]; exact pairwise_ge_diffSeq D (by omega)
-    · rw [← hA]; exact hdiff_lt
-  refine Finset.sum_congr rfl fun i hi => ?_
-  rw [Finset.mem_range] at hi
-  rw [← hdiff_eq]
-  unfold diffSeq
-  rw [length_toAscList, hDsum]
-  unfold List.getD
-  rw [List.getElem?_map, List.getElem?_range hi]
-  rfl
 end CVec
 end A164736
 namespace A164736
-private lemma minimalPeriod_eq_five_iff {α : Type*} (f : α → α) (x : α) :
-    Function.minimalPeriod f x = 5 ↔ f^[5] x = x ∧ f x ≠ x := by
-  constructor
-  · intro h
-    have hp : Function.IsPeriodicPt f 5 x := h ▸ Function.isPeriodicPt_minimalPeriod f x
-    refine ⟨hp, fun h1 => ?_⟩
-    have hp1 : Function.IsPeriodicPt f 1 x := h1
-    have hdvd : Function.minimalPeriod f x = 1 := Nat.dvd_one.mp hp1.minimalPeriod_dvd
-    omega
-  · rintro ⟨h5, h1⟩
-    have hp : Function.IsPeriodicPt f 5 x := h5
-    have hdvd : Function.minimalPeriod f x ∣ 5 := hp.minimalPeriod_dvd
-    have hpos : 0 < Function.minimalPeriod f x := hp.minimalPeriod_pos (by decide)
-    have hle : Function.minimalPeriod f x ≤ 5 := Nat.le_of_dvd (by decide) hdvd
-    have hne1 : Function.minimalPeriod f x ≠ 1 := by
-      intro he1
-      have hp1 : Function.IsPeriodicPt f 1 x := he1 ▸ Function.isPeriodicPt_minimalPeriod f x
-      exact h1 hp1
-    set d := Function.minimalPeriod f x
-    interval_cases d
-    · contradiction
-    · exfalso; revert hdvd; decide
-    · exfalso; revert hdvd; decide
-    · exfalso; revert hdvd; decide
-    · rfl
 namespace CVec
 private def isValidCVec (v : CVec) : Prop :=
   0 < v.posSum ∧ ¬(v.posSum = 1 ∧ v.dMax = 1)
@@ -1853,24 +1370,6 @@ private lemma ofDigits_lt_pow {L : List ℕ} (hlt : ∀ d ∈ L, d < 10) :
     have ha : a < 10 := hlt a (by simp)
     have ht : Nat.ofDigits 10 t < 10 ^ t.length := ih (fun d hd => hlt d (by simp [hd]))
     omega
-private lemma pow_pred_le_of_digits_len {n x : ℕ} (hn : 1 ≤ n) (hlen : (Nat.digits 10 x).length = n) :
-    10 ^ (n - 1) ≤ x := by
-  have hx0 : x ≠ 0 := by
-    rintro rfl
-    simp at hlen
-    omega
-  have hne : Nat.digits 10 x ≠ [] := Nat.digits_ne_nil_iff_ne_zero.mpr hx0
-  have hlast_ne : (Nat.digits 10 x).getLast hne ≠ 0 := Nat.getLast_digit_ne_zero 10 hx0
-  have hlast_pos : 1 ≤ (Nat.digits 10 x).getLast hne := by omega
-  have hdl := (List.dropLast_append_getLast hne).symm
-  have hx_eq : x = Nat.ofDigits 10 (Nat.digits 10 x) := (Nat.ofDigits_digits 10 x).symm
-  rw [hx_eq, hdl, ofDigits_append_ten]
-  have hdlen : (Nat.digits 10 x).dropLast.length = n - 1 := by
-    rw [List.length_dropLast, hlen]
-  rw [hdlen, Nat.ofDigits_singleton]
-  have hmul : 10 ^ (n - 1) * 1 ≤ 10 ^ (n - 1) * (Nat.digits 10 x).getLast hne :=
-    Nat.mul_le_mul_left _ hlast_pos
-  omega
 private lemma valOf_eq_posDesc_sum {n : ℕ} {v : CVec} (hsum : v.sum = n / 2) :
     valOf n v = ∑ i ∈ Finset.range v.posSum, v.toPosDescList.getD i 0 * (10 ^ (n - 1 - i) - 10 ^ i) := by
   unfold valOf
@@ -1894,26 +1393,6 @@ private lemma valOf_eq_posDesc_sum {n : ℕ} {v : CVec} (hsum : v.sum = n / 2) :
   rw [toDescList_eq_toPosDescList_append]
   unfold List.getD
   rw [List.getElem?_append_left (by rw [length_toPosDescList]; exact hi)]
-private lemma digits_valOf_len_ne_of_invalid {n : ℕ} {v : CVec} (hn : 1 ≤ n)
-    (hsum : v.sum = n / 2) (hinv : ¬isValidCVec v) :
-    (Nat.digits 10 (valOf n v)).length ≠ n := by
-  intro hlen
-  have hge := pow_pred_le_of_digits_len hn hlen
-  unfold isValidCVec at hinv
-  rcases Nat.eq_zero_or_pos v.posSum with h0 | hpos
-  · rw [valOf_eq_posDesc_sum hsum, h0] at hge
-    simp at hge
-  · have h1 : v.posSum = 1 ∧ v.dMax = 1 := by tauto
-    rcases h1 with ⟨hp1, hdx1⟩
-    have hhead := head_toPosDescList hpos
-    have htl_len : v.toPosDescList.tail.length = 0 := by
-      rw [List.length_tail, length_toPosDescList, hp1]
-    have htl_nil : v.toPosDescList.tail = [] := List.eq_nil_of_length_eq_zero htl_len
-    rw [hdx1, htl_nil] at hhead
-    rw [valOf_eq_posDesc_sum hsum, hp1, Finset.sum_range_one, hhead] at hge
-    simp only [List.getD_cons_zero, one_mul, pow_zero, Nat.sub_zero] at hge
-    have : 1 ≤ 10 ^ (n - 1) := Nat.one_le_pow _ 10 (by decide)
-    omega
 private def explicitDigits (p : ℕ) (v : CVec) : List ℕ :=
   ([10 - v.dMax] ++ v.toPosDescList.tail.map (9 - ·)) ++
     List.replicate (2 * v.c0 + p) 9 ++
@@ -2261,8 +1740,6 @@ private def fnDc (p : ℕ) (v : ℕ → ℕ) (d : ℕ) : ℕ :=
 private def fnNext (p : ℕ) (v : ℕ → ℕ) (d : ℕ) : ℕ :=
   let S := [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].flatMap fun k => List.replicate (fnDc p v k) k
   if d < 10 then ((List.range (fnM v)).map fun i => S.getD (S.length - 1 - i) 0 - S.getD i 0).count d else 0
-private lemma get_ge_ten (v : CVec) : ∀ d ≥ 10, v.get d = 0 := by
-  intro d hd; match d, hd with | _ + 10, _ => rfl
 private lemma get_inj {a b : CVec} (h : a.get = b.get) : a = b := by
   apply CVec.ext
   · exact congrFun h 0
@@ -2378,7 +1855,6 @@ private lemma project_inj {a b : CVec} (hs : 2*a.sum = 2*b.sum)
   · exact congrFun eq 7
   · exact congrFun eq 8
 
-set_option maxHeartbeats 800000 in
 private lemma translate (p : ℕ) (hp2 : p < 2) (u : ℕ → ℕ) (hu : ∀ d ≥ 10, u d = 0)
     (h5 : (fnNext p)^[5] u = u)
     (hv : ∀ i < 5, fnValid ((fnNext p)^[i] u))
@@ -2441,21 +1917,13 @@ end A164736
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a164736.lean#L1245-L1569 (via LTS Wiki)
 namespace NS2
 open NS1
-def jd (m:ℕ) : ℕ :=
-  if m % 2=1 ∨ m=0 then 0
-  else if m=2 then 1
-  else if m=4 then 3
-  else if m=6 then 5
-  else 6
-def qs (n:ℕ) : ℕ :=
-  ∑ z ∈ Finset.Icc 1 (n / 9),jd (n - 9*z)
 def zB (A B : ℕ → ℕ) : Prop :=
   A 0 ≤ A 1 ∧ A 1 ≤ A 2 ∧ A 2 ≤ A 3 ∧ A 3 ≤ A 4 ∧ A 4 ≤ A 5 ∧ A 5 ≤ A 6 ∧ A 6 ≤ A 7 ∧ A 7 ≤ A 8 ∧
   B 9 ≤ B 8 ∧ B 8 ≤ B 7 ∧ B 7 ≤ B 6 ∧ B 6 ≤ B 5 ∧ B 5 ≤ B 4 ∧ B 4 ≤ B 3 ∧ B 3 ≤ B 2 ∧ B 2 ≤ B 1 ∧
   A 0 ≤ B 9 ∧ B 9 ≤ A 1 ∧ A 1 ≤ B 8 ∧ B 8 ≤ A 2 ∧ A 2 ≤ B 7 ∧ B 7 ≤ A 3 ∧ A 3 ≤ B 6 ∧ B 6 ≤ A 4 ∧
   A 4 ≤ B 5
-private lemma zX {x y z : ℕ} (h : x ≤ z) : min x y ≤ z:=le_trans (Nat.min_le_left x y) h
-private lemma zo {x y z : ℕ} (h : y ≤ z) : min x y ≤ z:=le_trans (Nat.min_le_right x y) h
+private lemma zX {x y z : ℕ} (h : x ≤ z := by omega) : min x y ≤ z:=le_trans (Nat.min_le_left x y) h
+private lemma zo {x y z : ℕ} (h : y ≤ z := by omega) : min x y ≤ z:=le_trans (Nat.min_le_right x y) h
 lemma kJ {A B : ℕ → ℕ} (h : zB A B) :
     qK A B 9=A 0 ∧
     qK A B 8=B 9 ∧
@@ -2474,41 +1942,41 @@ lemma kJ {A B : ℕ → ℕ} (h : zB A B) :
   · simp only [qK];omega
   · simp only [qK]
     apply le_antisymm
-    · exact max_le (zX (by omega)) (max_le (zX (by omega)) (zo (by omega)))
+    · exact max_le (zX) (max_le (zX) (zo))
     · exact le_trans (by omega : A 1 ≤ min (A 1) (B 8)) (le_trans (le_max_left _ _) (le_max_right _ _))
   · simp only [qK]
     apply le_antisymm
-    · exact max_le (zX (by omega)) (max_le (zX (by omega)) (max_le (zo (by omega)) (zo (by omega))))
+    · exact max_le (zX) (max_le (zX) (max_le (zo) (zo)))
     · exact le_trans (by omega : B 8 ≤ min (A 2) (B 8)) (le_trans (le_max_left _ _) (le_trans (le_max_right _ _) (le_max_right _ _)))
   · simp only [qK]
     apply le_antisymm
-    · exact max_le (zX (by omega)) (max_le (zX (by omega)) (max_le (zX (by omega)) (max_le (zo (by omega)) (zo (by omega)))))
+    · exact max_le (zX) (max_le (zX) (max_le (zX) (max_le (zo) (zo))))
     · exact le_trans (by omega : A 2 ≤ min (A 2) (B 7)) (le_trans (le_max_left _ _) (le_trans (le_max_right _ _) (le_max_right _ _)))
   · simp only [qK]
     apply le_antisymm
-    · exact max_le (zX (by omega)) (max_le (zX (by omega)) (max_le (zX (by omega))
-        (max_le (zo (by omega)) (max_le (zo (by omega)) (zo (by omega))))))
+    · exact max_le (zX) (max_le (zX) (max_le (zX)
+        (max_le (zo) (max_le (zo) (zo)))))
     · exact le_trans (by omega : B 7 ≤ min (A 3) (B 7))
         (le_trans (le_max_left _ _) (le_trans (le_max_right _ _) (le_trans (le_max_right _ _) (le_max_right _ _))))
   · simp only [qK]
     apply le_antisymm
-    · exact max_le (zX (by omega)) (max_le (zX (by omega)) (max_le (zX (by omega))
-        (max_le (zX (by omega)) (max_le (zo (by omega)) (max_le (zo (by omega)) (zo (by omega)))))))
+    · exact max_le (zX) (max_le (zX) (max_le (zX)
+        (max_le (zX) (max_le (zo) (max_le (zo) (zo))))))
     · exact le_trans (by omega : A 3 ≤ min (A 3) (B 6))
         (le_trans (le_max_left _ _) (le_trans (le_max_right _ _) (le_trans (le_max_right _ _) (le_max_right _ _))))
   · simp only [qK]
     apply le_antisymm
-    · exact max_le (zX (by omega)) (max_le (zX (by omega)) (max_le (zX (by omega))
-        (max_le (zX (by omega)) (max_le (zo (by omega)) (max_le (zo (by omega))
-        (max_le (zo (by omega)) (zo (by omega))))))))
+    · exact max_le (zX) (max_le (zX) (max_le (zX)
+        (max_le (zX) (max_le (zo) (max_le (zo)
+        (max_le (zo) (zo)))))))
     · exact le_trans (by omega : B 6 ≤ min (A 4) (B 6))
         (le_trans (le_max_left _ _) (le_trans (le_max_right _ _) (le_trans (le_max_right _ _)
         (le_trans (le_max_right _ _) (le_max_right _ _)))))
   · simp only [qK]
     apply le_antisymm
-    · exact max_le (zX (by omega)) (max_le (zX (by omega)) (max_le (zX (by omega))
-        (max_le (zX (by omega)) (max_le (zX (by omega)) (max_le (zo (by omega))
-        (max_le (zo (by omega)) (max_le (zo (by omega)) (zo (by omega)))))))))
+    · exact max_le (zX) (max_le (zX) (max_le (zX)
+        (max_le (zX) (max_le (zX) (max_le (zo)
+        (max_le (zo) (max_le (zo) (zo))))))))
     · exact le_trans (by omega : A 4 ≤ min (A 4) (B 5))
         (le_trans (le_max_left _ _) (le_trans (le_max_right _ _) (le_trans (le_max_right _ _)
         (le_trans (le_max_right _ _) (le_max_right _ _)))))
@@ -2553,12 +2021,6 @@ lemma wi (f : Fin 6) (p : Fin 5) (z t : ℕ) (hz : 1 ≤ z) :
   fin_cases f <;> fin_cases p <;>
     simp only [qA,qW,qn,zs,Matrix.cons_val_zero,Matrix.cons_val_one,
       Matrix.cons_val] <;> dsimp <;> omega
-lemma kj (f : Fin 6) (p : Fin 5) (z t : ℕ) (hz : 1 ≤ z) :
-    qO (9*z+2*t+zs f) (qW f p z t):=by
-  have hsum:=wi f p z t hz
-  have h1 : 1 ≤ qW f p z t 1:=by
-    fin_cases f <;> fin_cases p <;> simp [qW,qn]
-  refine ⟨by unfold qA;omega,by omega,by unfold qA;omega⟩
 lemma kF (c:qE) (h : 0 < c 1) :
     qf c=if 0 < c 0 then 1 else 2:=by
   unfold qf;split_ifs <;> rfl
@@ -3246,7 +2708,7 @@ private def yZ (c0 c1 c2 c3 c4 c5 c6 c7 c8 : ℕ) : ℕ → ℕ
   | _=>0
 private def zH (dm dx c0 c1 c2 c3 c4 c5 c6 c7 c8 a : ℕ) : ℕ :=
   yZ c0 c1 c2 c3 c4 c5 c6 c7 c8 a+(if dm=a+1 then 1 else 0) - (if dx=9 - a then 1 else 0)
-private lemma yx (c:qE) {a:ℕ} (ha : a ≤ 8) :
+private lemma yx (c:qE) {a:ℕ} (ha : a ≤ 8 := by omega) :
     qd c a=zH (qf c) (qV c) (c 0) (c 1) (c 2) (c 3) (c 4) (c 5) (c 6) (c 7) (c 8) a:=by
   interval_cases a <;> rfl
 private lemma ue (c:qE) {d:ℕ} (hd1 : 1 ≤ d) (hd9 : d ≤ 9) :
@@ -3504,15 +2966,15 @@ lemma zm {n:ℕ} {c:qE} (hv : qO n c) :
     | refl=>exact le_refl _
     | @step m hm ih =>
       have:=hstep m (by omega)
-      rw [← yx c (by omega),← yx c (by omega)] at this
+      rw [← yx c,← yx c] at this
       exact le_trans (ih (by omega)) this
   · intro a ha1 ha2
     change a < qf c - 1 at ha1
     change a < 9 - qV c at ha2
     have ha8 : a ≤ 8:=by omega
     rw [yx c ha8];exact ha0 a ha1 ha2
-  · rw [yx c (by omega)];exact hpos1
-  · intro h2;rw [yx c (by omega)];exact hpos2 h2
+  · rw [yx c];exact hpos1
+  · intro h2;rw [yx c];exact hpos2 h2
 lemma jh {n:ℕ} {c:qE} (hv : qO n c) {u₁ u₂ : ℕ}
     (hu1 : 1 ≤ u₁) (h12 : u₁ ≤ u₂) (hu2 : u₂ ≤ 9) : qU n c u₂ ≤ qU n c u₁:=by
   unfold qU
@@ -3523,7 +2985,7 @@ private lemma gF (c0 c1 c2 c3 c4 c5 c6 c7 c8 u : ℕ) (hu1 : 1 ≤ u) (hu9 : u �
       (yZ c0 c1 c2 c3 c4 c5 c6 c7 c8 (9 - u) : ℤ) =
       2*((c0+c1+c2+c3+c4+c5+c6+c7+c8 : ℕ) : ℤ):=by
   interval_cases u <;> simp only [yZ,Nat.reduceSub] <;> omega
-lemma vQ {n:ℕ} {c:qE} (hv : qO n c) {u:ℕ} (hu1 : 1 ≤ u) (hu9 : u ≤ 9) :
+lemma vQ {n:ℕ} {c:qE} (hv : qO n c) {u:ℕ} (hu1 : 1 ≤ u) (hu9 : u ≤ 9 := by omega) :
     (qU n c u : ℤ) =
       (yZ (c 0) (c 1) (c 2) (c 3) (c 4) (c 5) (c 6) (c 7) (c 8) (9 - u) : ℤ) +
       ((n - 2*qA c : ℕ) : ℤ) -
@@ -3583,7 +3045,7 @@ def ym (c:qE) : ℕ → ℕ
   | 9=>c 8
   | _=>0
 lemma qo {n:ℕ} {c:qE} (hv : qO n c)
-    {k:ℕ} (hk1 : 1 ≤ k) (hk9 : k ≤ 9) :
+    {k:ℕ} (hk9 : k ≤ 9) (hk1 : 1 ≤ k := by omega) :
     ym (qB n c) k=qK (qd c) (qU n c) k:=by
   have hanti : ∀ m,1 ≤ m → m ≤ 9 → qK (qd c) (qU n c) (m+1) ≤ qK (qd c) (qU n c) m :=
     fun m hm1 hm9=>yy (fun u₁ u₂ h1 h12 h2=>jh hv h1 h12 h2) hm1 hm9
@@ -3615,7 +3077,7 @@ lemma qo {n:ℕ} {c:qE} (hv : qO n c)
   interval_cases k <;> simp only [ym,s0,s1,s2,s3,s4,s5,s6,s7,s8,g10] <;>
     clear s0 s1 s2 s3 s4 s5 s6 s7 s8 <;> omega
 lemma yK {n:ℕ} {c:qE} (hv : qO n c)
-    {k:ℕ} (hgt : qV c < k) (hk9 : k ≤ 9) : ym c k=0:=by
+    {k:ℕ} (hk9 : k ≤ 9) (hgt : qV c < k := by omega) : ym c k=0:=by
   obtain ⟨_,_,_,hzero,_⟩:=qc hv
   have hk2 : 2 ≤ k:=by have:=(qc hv).1;have:=(qc hv).2.1;omega
   have z2 : qV c < 2 → c 1=0:=fun h=>hzero 2 (by omega) (by omega) (Or.inr h)
@@ -3655,7 +3117,7 @@ lemma vE {n:ℕ} {c:qE} (hv : qO n c) (hv' : qO n (qB n c)) :
     omega
 lemma w6 {n:ℕ} {c:qE} (hv : qO n c) (hz : 1 ≤ n - 2*qA c) :
     1 ≤ qU n c 9:=by
-  have hb:=vQ hv (u:=9) (by omega) (by omega)
+  have hb:=vQ hv (u:=9) (by omega)
   obtain ⟨hdm1,hdmdx,hdx9,_,_,hpdx,_⟩:=qc hv
   simp only [yZ,Nat.reduceSub] at hb
   generalize n - 2*qA c=zd at hz hb
@@ -3693,8 +3155,8 @@ lemma yf {n:ℕ} {c:qE} (hv : qO n c)
     · exfalso
       have hk9 : 10 - qf c ≤ 9:=by omega
       have hg0 : qK (qd c) (qU n c) (10 - qf c)=0:=by
-        rw [← qo hv (by omega) hk9]
-        exact yK hv' (by omega) hk9
+        rw [← qo hv hk9]
+        exact yK hv' hk9
       have hm:=qz (qd c) (qU n c) (k:=10 - qf c) (a:=qf c - 1)
         (by omega) hk9 (by omega)
       have hBp:=hBpos (qf c - 1+(10 - qf c)) (by omega) (by omega)
@@ -3705,40 +3167,14 @@ lemma yf {n:ℕ} {c:qE} (hv : qO n c)
       · exfalso
         have hk9 : qV c - 1 ≤ 9:=by omega
         have hg0 : qK (qd c) (qU n c) (qV c - 1)=0:=by
-          rw [← qo hv (by omega) hk9]
-          exact yK hv' (by omega) hk9
+          rw [← qo hv hk9]
+          exact yK hv' hk9
         have hm:=qz (qd c) (qU n c) (k:=qV c - 1) (a:=10 - qV c)
           (by omega) hk9 (by omega)
         have hAp:=hAp2 hx2
         have hBp:=hBpos (10 - qV c+(qV c - 1)) (by omega) (by omega)
         omega
     · omega
-lemma wb {n:ℕ} {c:qE} (hv : qO n c)
-    (hz0 : n=2*qA c)
-    (heq5 : (qf c=5)=(qV c=5)) : qA c ≤ qA (qB n c):=by
-  have hts : qA (qB n c)=ym (qB n c) 1:=rfl
-  rw [hts,qo hv (by omega) (by omega)]
-  have hm:=qz (qd c) (qU n c) (k:=1) (a:=4) (by omega) (by omega) (by omega)
-  change min (qd c 4) (qU n c 5) ≤ qK (qd c) (qU n c) 1 at hm
-  have hA4:=(zm hv).1 4 (by omega)
-  have hB5:=vQ hv (u:=5) (by omega) (by omega)
-  have hs4 : yZ (c 0) (c 1) (c 2) (c 3) (c 4) (c 5) (c 6) (c 7) (c 8) 4=qA c:=rfl
-  rw [hs4] at hA4 hB5
-  have hiff : (qf c=5) ↔ (qV c=5):=Eq.to_iff heq5
-  generalize qd c 4=a4 at hm hA4
-  generalize qU n c 5=b5 at hm hB5
-  generalize qK (qd c) (qU n c) 1=g1 at hm ⊢
-  rw [hz0,Nat.sub_self] at hB5
-  generalize qA c=vs at hA4 hB5 ⊢
-  by_cases h5 : qf c=5
-  · have hx5 : qV c=5:=hiff.1 h5
-    simp only [Nat.reduceAdd,Nat.reduceSub,h5,hx5,↓reduceIte] at hA4 hB5
-    clear hv hz0 heq5 hts hs4 hiff h5 hx5
-    omega
-  · have hx5 : qV c ≠ 5:=fun h=>h5 (hiff.2 h)
-    simp only [Nat.reduceAdd,Nat.reduceSub,h5,hx5,↓reduceIte] at hA4 hB5
-    clear hv hz0 heq5 hts hs4 hiff h5 hx5
-    omega
 inductive qR (α : Type) where
   | empty
   | leaf (v : α)
@@ -3784,45 +3220,12 @@ def yp {α : Type} (d:Nat) : Nat → List α → qR α → qR α
     zW (ja x d i t) fun t'=>yp d (i+1) xs t'
 def qS {α : Type} (d:Nat) (xs : List α) : qR α :=
   yp d 0 xs .empty
-def w1 {α : Type} (P : α → Prop) : qR α → Prop
-  | .empty=>True
-  | .leaf v=>P v
-  | .node l r=>w1 P l ∧ w1 P r
-lemma yk {α : Type} {P : α → Prop} {v : α} (hv : P v) :
-    ∀ (d idx : Nat) {t : qR α},w1 P t → w1 P (ja v d idx t)
-  | 0,_,_,_=>hv
-  | d+1,idx,.node l r,⟨hl,hr⟩=>by
-    unfold ja
-    split_ifs <;> simp only [wZ,w1]
-    · exact ⟨yk hv d (idx>>>1) hl,hr⟩
-    · exact ⟨hl,yk hv d (idx>>>1) hr⟩
-  | d+1,idx,.empty,_=>by
-    unfold ja
-    split_ifs <;> simp only [wZ,w1]
-    · exact ⟨yk hv d (idx>>>1) trivial,trivial⟩
-    · exact ⟨trivial,yk hv d (idx>>>1) trivial⟩
-  | d+1,idx,.leaf _,_=>by
-    unfold ja
-    split_ifs <;> simp only [wZ,w1]
-    · exact ⟨yk hv d (idx>>>1) trivial,trivial⟩
-    · exact ⟨trivial,yk hv d (idx>>>1) trivial⟩
 lemma yM {α : Type} (defVal : α) (d j : Nat) :
     qg defVal d j .empty=defVal:=by
   cases d <;> rfl
 @[simp] lemma yI {α : Type} (defVal : α) (d j : Nat) (l r : qR α) :
     qg defVal (d+1) j (.node l r) =
       if Nat.beq (j&&&1) 0 then qg defVal d (j>>>1) l else qg defVal d (j>>>1) r:=rfl
-lemma jD {α : Type} {P : α → Prop} {defVal : α} (hd : P defVal) :
-    ∀ (d idx : Nat) {t : qR α},w1 P t → P (qg defVal d idx t)
-  | d,idx,.empty,_=>by rw [yM];exact hd
-  | 0,_,.leaf _,hv=>hv
-  | _+1,_,.leaf _,_=>hd
-  | 0,_,.node _ _,_=>hd
-  | d+1,idx,.node l r,⟨hl,hr⟩=>by
-    rw [yI]
-    split_ifs
-    · exact jD hd d (idx>>>1) hl
-    · exact jD hd d (idx>>>1) hr
 private lemma wT (x K : Nat) (hK : 0 < K) :
     x % (2*K) % 2=x % 2 ∧
     x % (2*K) / 2=x / 2 % K ∧
@@ -3984,7 +3387,7 @@ lemma vO {k M₁ M₂ x : Nat} (hle : M₁ ≤ M₂) (h : qp k M₁ x) :
   induction k generalizing x with
   | zero=>exact h
   | succ k ih=>exact ⟨le_trans h.1 hle,ih h.2⟩
-lemma qC {M₁ M₂ : Nat} {e:Aff} (hle : M₁ ≤ M₂) (h : qI M₁ e) :
+lemma qC {M₁ M₂ : Nat} {e:Aff} (h : qI M₁ e) (hle : M₁ ≤ M₂ := by omega) :
     qI M₂ e :=
   ⟨vO hle h.1,vO hle h.2⟩
 private lemma wc {x y M₁ M₂ : Nat}
@@ -4105,7 +3508,7 @@ private lemma jv :
     simp only [qr,hmod,hdiv,he]
     have hjt : j+1+t=j+(t+1):=by omega
     rw [hjt];ring
-lemma kQ (v : Nat → Int) {j:Nat} (hj : j < 50) :
+lemma kQ (v : Nat → Int) {j:Nat} (hj : j < 50 := by omega) :
     qI 1 (gE j) ∧ qb v (gE j)=v j:=by
   have hsh : (1<<<(16*(j+1)))=B16 ^ (j+1):=by
     rw [Nat.shiftLeft_eq,one_mul,pow_mul]
@@ -4122,7 +3525,7 @@ lemma kQ (v : Nat → Int) {j:Nat} (hj : j < 50) :
   dsimp [gE,qb]
   rw [hp,h0,sub_zero]
 lemma qj (v : Nat → Int) {M₁ M₂ : Nat} {a b : Aff}
-    (hsum : M₁ + M₂ < B16) (ha : qI M₁ a) (hb : qI M₂ b) :
+    (ha : qI M₁ a) (hb : qI M₂ b) (hsum : M₁ + M₂ < B16 := by decide) :
     qI (M₁ + M₂) (zF a b) ∧ qb v (zF a b)=qb v a+qb v b:=by
   simp only [zF,wz,qI,qb]
   refine ⟨⟨yH hsum ha.1 hb.1,yH hsum ha.2 hb.2⟩,?_⟩
@@ -4143,11 +3546,11 @@ lemma kf (v : Nat → Int) {M:Nat} {e:Aff}
   rw [y2 v h2 he.1,y2 v h2 he.2]
   ring
 lemma zc (v : Nat → Int) {M K : Nat} {e:Aff} {k:Int}
-    (hsum : M+K < B16) (hk : k.natAbs ≤ K) (he : qI M e) :
+    (he : qI M e) (hk : k.natAbs ≤ K := by decide) (hsum : M+K < B16 := by decide) :
     qI (M+K) (zq e k) ∧ qb v (zq e k)=qb v e+k:=by
   have hkB : K < B16:=by omega
   obtain ⟨hbk,hek⟩:=vy v hk hkB
-  obtain ⟨hba,hea⟩:=qj v hsum he hbk
+  obtain ⟨hba,hea⟩:=qj v he hbk hsum
   exact ⟨hba,by unfold zq;rw [hea,hek]⟩
 lemma uP {v : Nat → Int} {l r : Aff}
     (hl : qI 32 l) (hr : qI 32 r) (hle : qb v l ≤ qb v r) :
@@ -4332,22 +3735,22 @@ def yO (n:Nat) (cs : List qE) (j:Nat) : Int :=
   else ((n - 2*qA c : Nat) : Int)
 lemma uK (n:Nat) (cs : List qE) : ∀ j,0 ≤ yO n cs j:=by
   intro j;unfold yO;dsimp only;split_ifs <;> exact Nat.cast_nonneg _
-lemma yg {c:Int} (hc : c.natAbs ≤ 32) : qI 32 (y3 c) :=
+lemma yg {c:Int} (hc : c.natAbs ≤ 32 := by decide) : qI 32 (y3 c) :=
   (vy (fun _=>0) hc (by decide : 32 < B16)).1
-lemma zx (v : Nat → Int) {c:Int} (hc : c.natAbs < B16) : qb v (y3 c)=c :=
+lemma zx (v : Nat → Int) {c:Int} (hc : c.natAbs < B16 := by decide) : qb v (y3 c)=c :=
   (vy v (le_refl _) hc).2
-lemma qq (n:Nat) (cs : List qE) {t d : Nat} (ht : t < 5) (hd1 : 1 ≤ d) (hd9 : d ≤ 9) :
+lemma qq (n:Nat) (cs : List qE) {t d : Nat} (ht : t < 5 := by omega) (hd1 : 1 ≤ d := by omega) (hd9 : d ≤ 9 := by omega) :
     qI 1 (vc t d) ∧ qb (yO n cs) (vc t d)=((cs.getD t qT) ⟨d - 1,by omega⟩ : Int):=by
-  obtain ⟨hb,he⟩:=kQ (yO n cs) (j:=10*t+d - 1) (by omega)
+  obtain ⟨hb,he⟩:=kQ (yO n cs) (j:=10*t+d - 1)
   rw [vc_eq t d hd1]
   refine ⟨hb,?_⟩
   rw [he];unfold yO
   have hdiv : (10*t+d - 1) / 10=t:=by omega
   have hmod : (10*t+d - 1) % 10=d - 1:=by omega
   dsimp only;simp only [hdiv,hmod];rw [dif_pos (by omega)]
-lemma wC (n:Nat) (cs : List qE) {t:Nat} (ht : t < 5) :
+lemma wC (n:Nat) (cs : List qE) {t:Nat} (ht : t < 5 := by omega) :
     qI 1 (vz t) ∧ qb (yO n cs) (vz t)=((n - 2*qA (cs.getD t qT) : Nat) : Int):=by
-  obtain ⟨hb,he⟩:=kQ (yO n cs) (j:=10*t+9) (by omega)
+  obtain ⟨hb,he⟩:=kQ (yO n cs) (j:=10*t+9)
   rw [vz_eq t]
   refine ⟨hb,?_⟩
   rw [he];unfold yO
@@ -4358,23 +3761,23 @@ lemma ut (n:Nat) (cs : List qE) {t:Nat} (ht : t < 5) :
     qI 9 (uI t) ∧ qb (yO n cs) (uI t)=(qA (cs.getD t qT) : Int):=by
   set v:=yO n cs
   set c:=cs.getD t qT
-  obtain ⟨b1,v1⟩:=qq n cs ht (d:=1) (by omega) (by omega)
-  obtain ⟨b2,v2⟩:=qq n cs ht (d:=2) (by omega) (by omega)
-  obtain ⟨b3,v3⟩:=qq n cs ht (d:=3) (by omega) (by omega)
-  obtain ⟨b4,v4⟩:=qq n cs ht (d:=4) (by omega) (by omega)
-  obtain ⟨b5,v5⟩:=qq n cs ht (d:=5) (by omega) (by omega)
-  obtain ⟨b6,v6⟩:=qq n cs ht (d:=6) (by omega) (by omega)
-  obtain ⟨b7,v7⟩:=qq n cs ht (d:=7) (by omega) (by omega)
-  obtain ⟨b8,v8⟩:=qq n cs ht (d:=8) (by omega) (by omega)
-  obtain ⟨b9,v9⟩:=qq n cs ht (d:=9) (by omega) (by omega)
-  obtain ⟨s8,e8⟩:=qj v (by decide) b8 b9
-  obtain ⟨s7,e7⟩:=qj v (by decide) b7 s8
-  obtain ⟨s6,e6⟩:=qj v (by decide) b6 s7
-  obtain ⟨s5,e5⟩:=qj v (by decide) b5 s6
-  obtain ⟨s4,e4⟩:=qj v (by decide) b4 s5
-  obtain ⟨s3,e3⟩:=qj v (by decide) b3 s4
-  obtain ⟨s2,e2⟩:=qj v (by decide) b2 s3
-  obtain ⟨s1,e1⟩:=qj v (by decide) b1 s2
+  obtain ⟨b1,v1⟩:=qq n cs ht (d:=1)
+  obtain ⟨b2,v2⟩:=qq n cs ht (d:=2)
+  obtain ⟨b3,v3⟩:=qq n cs ht (d:=3)
+  obtain ⟨b4,v4⟩:=qq n cs ht (d:=4)
+  obtain ⟨b5,v5⟩:=qq n cs ht (d:=5)
+  obtain ⟨b6,v6⟩:=qq n cs ht (d:=6)
+  obtain ⟨b7,v7⟩:=qq n cs ht (d:=7)
+  obtain ⟨b8,v8⟩:=qq n cs ht (d:=8)
+  obtain ⟨b9,v9⟩:=qq n cs ht (d:=9)
+  obtain ⟨s8,e8⟩:=qj v b8 b9
+  obtain ⟨s7,e7⟩:=qj v b7 s8
+  obtain ⟨s6,e6⟩:=qj v b6 s7
+  obtain ⟨s5,e5⟩:=qj v b5 s6
+  obtain ⟨s4,e4⟩:=qj v b4 s5
+  obtain ⟨s3,e3⟩:=qj v b3 s4
+  obtain ⟨s2,e2⟩:=qj v b2 s3
+  obtain ⟨s1,e1⟩:=qj v b1 s2
   rw [uI_eq t]
   refine ⟨s1,?_⟩
   unfold qA
@@ -4387,146 +3790,146 @@ lemma uq {n:Nat} {cs : List qE} {t:Nat} (ht : t < 5)
   obtain ⟨bz,ez⟩:=wC n cs ht
   obtain ⟨bL,eL⟩:=ut n cs ht
   obtain ⟨b2L,e2L⟩:=kf v (by decide) bL
-  obtain ⟨bm,em⟩:=qj v (by decide) bz b2L
+  obtain ⟨bm,em⟩:=qj v bz b2L
   rw [k5_eq t]
-  refine ⟨qC (by omega) bm,?_⟩
+  refine ⟨qC bm,?_⟩
   rw [em,ez,e2L,eL]
   generalize qA (cs.getD t qT)=vs at h2n ⊢
   omega
 lemma wR (n:Nat) (cs : List qE) {tn:Nat} (htn : tn < 5)
-    {k:Nat} (hk1 : 1 ≤ k) (hk9 : k ≤ 9) :
+    {k:Nat} (hk1 : 1 ≤ k) (hk9 : k ≤ 9 := by omega) :
     qI 32 (yE tn k) ∧ qb (yO n cs) (yE tn k)=(ym (cs.getD tn qT) k : Int):=by
   set v:=yO n cs
   set c:=cs.getD tn qT
-  obtain ⟨b1,v1⟩:=qq n cs htn (d:=1) (by omega) (by omega)
-  obtain ⟨b2,v2⟩:=qq n cs htn (d:=2) (by omega) (by omega)
-  obtain ⟨b3,v3⟩:=qq n cs htn (d:=3) (by omega) (by omega)
-  obtain ⟨b4,v4⟩:=qq n cs htn (d:=4) (by omega) (by omega)
-  obtain ⟨b5,v5⟩:=qq n cs htn (d:=5) (by omega) (by omega)
-  obtain ⟨b6,v6⟩:=qq n cs htn (d:=6) (by omega) (by omega)
-  obtain ⟨b7,v7⟩:=qq n cs htn (d:=7) (by omega) (by omega)
-  obtain ⟨b8,v8⟩:=qq n cs htn (d:=8) (by omega) (by omega)
-  obtain ⟨b9,v9⟩:=qq n cs htn (d:=9) (by omega) (by omega)
-  obtain ⟨s8,e8⟩:=qj v (by decide) b8 b9
-  obtain ⟨s7,e7⟩:=qj v (by decide) b7 s8
-  obtain ⟨s6,e6⟩:=qj v (by decide) b6 s7
-  obtain ⟨s5,e5⟩:=qj v (by decide) b5 s6
-  obtain ⟨s4,e4⟩:=qj v (by decide) b4 s5
-  obtain ⟨s3,e3⟩:=qj v (by decide) b3 s4
-  obtain ⟨s2,e2⟩:=qj v (by decide) b2 s3
-  obtain ⟨s1,e1⟩:=qj v (by decide) b1 s2
+  obtain ⟨b1,v1⟩:=qq n cs htn (d:=1)
+  obtain ⟨b2,v2⟩:=qq n cs htn (d:=2)
+  obtain ⟨b3,v3⟩:=qq n cs htn (d:=3)
+  obtain ⟨b4,v4⟩:=qq n cs htn (d:=4)
+  obtain ⟨b5,v5⟩:=qq n cs htn (d:=5)
+  obtain ⟨b6,v6⟩:=qq n cs htn (d:=6)
+  obtain ⟨b7,v7⟩:=qq n cs htn (d:=7)
+  obtain ⟨b8,v8⟩:=qq n cs htn (d:=8)
+  obtain ⟨b9,v9⟩:=qq n cs htn (d:=9)
+  obtain ⟨s8,e8⟩:=qj v b8 b9
+  obtain ⟨s7,e7⟩:=qj v b7 s8
+  obtain ⟨s6,e6⟩:=qj v b6 s7
+  obtain ⟨s5,e5⟩:=qj v b5 s6
+  obtain ⟨s4,e4⟩:=qj v b4 s5
+  obtain ⟨s3,e3⟩:=qj v b3 s4
+  obtain ⟨s2,e2⟩:=qj v b2 s3
+  obtain ⟨s1,e1⟩:=qj v b1 s2
   interval_cases k
   · have hm : yEM 1=1<<<(16*0)+(1<<<(16*1)+(1<<<(16*2)+(1<<<(16*3)+(1<<<(16*4)+(1<<<(16*5)+(1<<<(16*6)+(1<<<(16*7)+1<<<(16*8)))))))) := by decide
     have heq : yE tn 1=zF (vc tn 1) (zF (vc tn 2) (zF (vc tn 3) (zF (vc tn 4) (zF (vc tn 5) (zF (vc tn 6) (zF (vc tn 7) (zF (vc tn 8) (vc tn 9)))))))) := by
       unfold yE zF;simp only [wz,hm,sh_add,sh_lane,vc_m,Nat.add_zero]
-    rw [heq];exact ⟨qC (by omega) s1,by simp only [ym,v,c];rw [e1,e2,e3,e4,e5,e6,e7,e8,v1,v2,v3,v4,v5,v6,v7,v8,v9];dsimp;omega⟩
+    rw [heq];exact ⟨qC s1,by simp only [ym,v,c];rw [e1,e2,e3,e4,e5,e6,e7,e8,v1,v2,v3,v4,v5,v6,v7,v8,v9];dsimp;omega⟩
   · have hm : yEM 2=1<<<(16*1)+(1<<<(16*2)+(1<<<(16*3)+(1<<<(16*4)+(1<<<(16*5)+(1<<<(16*6)+(1<<<(16*7)+1<<<(16*8))))))) := by decide
     have heq : yE tn 2=zF (vc tn 2) (zF (vc tn 3) (zF (vc tn 4) (zF (vc tn 5) (zF (vc tn 6) (zF (vc tn 7) (zF (vc tn 8) (vc tn 9))))))) := by
       unfold yE zF;simp only [wz,hm,sh_add,sh_lane,vc_m,Nat.add_zero]
-    rw [heq];exact ⟨qC (by omega) s2,by simp only [ym,v,c];rw [e2,e3,e4,e5,e6,e7,e8,v2,v3,v4,v5,v6,v7,v8,v9];dsimp;omega⟩
+    rw [heq];exact ⟨qC s2,by simp only [ym,v,c];rw [e2,e3,e4,e5,e6,e7,e8,v2,v3,v4,v5,v6,v7,v8,v9];dsimp;omega⟩
   · have hm : yEM 3=1<<<(16*2)+(1<<<(16*3)+(1<<<(16*4)+(1<<<(16*5)+(1<<<(16*6)+(1<<<(16*7)+1<<<(16*8)))))) := by decide
     have heq : yE tn 3=zF (vc tn 3) (zF (vc tn 4) (zF (vc tn 5) (zF (vc tn 6) (zF (vc tn 7) (zF (vc tn 8) (vc tn 9)))))) := by
       unfold yE zF;simp only [wz,hm,sh_add,sh_lane,vc_m,Nat.add_zero]
-    rw [heq];exact ⟨qC (by omega) s3,by simp only [ym,v,c];rw [e3,e4,e5,e6,e7,e8,v3,v4,v5,v6,v7,v8,v9];dsimp;omega⟩
+    rw [heq];exact ⟨qC s3,by simp only [ym,v,c];rw [e3,e4,e5,e6,e7,e8,v3,v4,v5,v6,v7,v8,v9];dsimp;omega⟩
   · have hm : yEM 4=1<<<(16*3)+(1<<<(16*4)+(1<<<(16*5)+(1<<<(16*6)+(1<<<(16*7)+1<<<(16*8))))) := by decide
     have heq : yE tn 4=zF (vc tn 4) (zF (vc tn 5) (zF (vc tn 6) (zF (vc tn 7) (zF (vc tn 8) (vc tn 9))))) := by
       unfold yE zF;simp only [wz,hm,sh_add,sh_lane,vc_m,Nat.add_zero]
-    rw [heq];exact ⟨qC (by omega) s4,by simp only [ym,v,c];rw [e4,e5,e6,e7,e8,v4,v5,v6,v7,v8,v9];dsimp;omega⟩
+    rw [heq];exact ⟨qC s4,by simp only [ym,v,c];rw [e4,e5,e6,e7,e8,v4,v5,v6,v7,v8,v9];dsimp;omega⟩
   · have hm : yEM 5=1<<<(16*4)+(1<<<(16*5)+(1<<<(16*6)+(1<<<(16*7)+1<<<(16*8)))) := by decide
     have heq : yE tn 5=zF (vc tn 5) (zF (vc tn 6) (zF (vc tn 7) (zF (vc tn 8) (vc tn 9)))) := by
       unfold yE zF;simp only [wz,hm,sh_add,sh_lane,vc_m,Nat.add_zero]
-    rw [heq];exact ⟨qC (by omega) s5,by simp only [ym,v,c];rw [e5,e6,e7,e8,v5,v6,v7,v8,v9];dsimp;omega⟩
+    rw [heq];exact ⟨qC s5,by simp only [ym,v,c];rw [e5,e6,e7,e8,v5,v6,v7,v8,v9];dsimp;omega⟩
   · have hm : yEM 6=1<<<(16*5)+(1<<<(16*6)+(1<<<(16*7)+1<<<(16*8))) := by decide
     have heq : yE tn 6=zF (vc tn 6) (zF (vc tn 7) (zF (vc tn 8) (vc tn 9))) := by
       unfold yE zF;simp only [wz,hm,sh_add,sh_lane,vc_m,Nat.add_zero]
-    rw [heq];exact ⟨qC (by omega) s6,by simp only [ym,v,c];rw [e6,e7,e8,v6,v7,v8,v9];dsimp;omega⟩
+    rw [heq];exact ⟨qC s6,by simp only [ym,v,c];rw [e6,e7,e8,v6,v7,v8,v9];dsimp;omega⟩
   · have hm : yEM 7=1<<<(16*6)+(1<<<(16*7)+1<<<(16*8)) := by decide
     have heq : yE tn 7=zF (vc tn 7) (zF (vc tn 8) (vc tn 9)) := by
       unfold yE zF;simp only [wz,hm,sh_add,sh_lane,vc_m,Nat.add_zero]
-    rw [heq];exact ⟨qC (by omega) s7,by simp only [ym,v,c];rw [e7,e8,v7,v8,v9];dsimp;omega⟩
+    rw [heq];exact ⟨qC s7,by simp only [ym,v,c];rw [e7,e8,v7,v8,v9];dsimp;omega⟩
   · have hm : yEM 8=1<<<(16*7)+1<<<(16*8) := by decide
     have heq : yE tn 8=zF (vc tn 8) (vc tn 9) := by
       unfold yE zF;simp only [wz,hm,sh_add,sh_lane,vc_m,Nat.add_zero]
-    rw [heq];exact ⟨qC (by omega) s8,by simp only [ym,v,c];rw [e8,v8,v9];dsimp;try omega⟩
+    rw [heq];exact ⟨qC s8,by simp only [ym,v,c];rw [e8,v8,v9];dsimp;try omega⟩
   · have hm : yEM 9=1<<<(16*8) := by decide
     have heq : yE tn 9=vc tn 9 := by
       unfold yE;rw [hm,sh_lane];rfl
-    rw [heq];exact ⟨qC (by omega) b9,by simp only [ym,v,c];rw [v9];rfl⟩
+    rw [heq];exact ⟨qC b9,by simp only [ym,v,c];rw [v9];rfl⟩
 lemma ul (n:Nat) (cs : List qE) {t:Nat} (ht : t < 5) {a:Nat} (ha : a ≤ 8) :
     let c:=cs.getD t qT
     qI 17 (vp t a) ∧
     qb (yO n cs) (vp t a)=(yZ (c 0) (c 1) (c 2) (c 3) (c 4) (c 5) (c 6) (c 7) (c 8) a : Int):=by
   set v:=yO n cs
   set c:=cs.getD t qT
-  obtain ⟨b1,v1⟩:=qq n cs ht (d:=1) (by omega) (by omega)
-  obtain ⟨b2,v2⟩:=qq n cs ht (d:=2) (by omega) (by omega)
-  obtain ⟨b3,v3⟩:=qq n cs ht (d:=3) (by omega) (by omega)
-  obtain ⟨b4,v4⟩:=qq n cs ht (d:=4) (by omega) (by omega)
-  obtain ⟨b5,v5⟩:=qq n cs ht (d:=5) (by omega) (by omega)
-  obtain ⟨b6,v6⟩:=qq n cs ht (d:=6) (by omega) (by omega)
-  obtain ⟨b7,v7⟩:=qq n cs ht (d:=7) (by omega) (by omega)
-  obtain ⟨b8,v8⟩:=qq n cs ht (d:=8) (by omega) (by omega)
-  obtain ⟨b9,v9⟩:=qq n cs ht (d:=9) (by omega) (by omega)
+  obtain ⟨b1,v1⟩:=qq n cs ht (d:=1)
+  obtain ⟨b2,v2⟩:=qq n cs ht (d:=2)
+  obtain ⟨b3,v3⟩:=qq n cs ht (d:=3)
+  obtain ⟨b4,v4⟩:=qq n cs ht (d:=4)
+  obtain ⟨b5,v5⟩:=qq n cs ht (d:=5)
+  obtain ⟨b6,v6⟩:=qq n cs ht (d:=6)
+  obtain ⟨b7,v7⟩:=qq n cs ht (d:=7)
+  obtain ⟨b8,v8⟩:=qq n cs ht (d:=8)
+  obtain ⟨b9,v9⟩:=qq n cs ht (d:=9)
   obtain ⟨bL,vL⟩:=ut n cs ht
-  obtain ⟨p18,e18⟩:=qj v (by decide) b1 b8
-  obtain ⟨p27,e27⟩:=qj v (by decide) b2 b7
-  obtain ⟨p36,e36⟩:=qj v (by decide) b3 b6
-  obtain ⟨p45,e45⟩:=qj v (by decide) b4 b5
-  obtain ⟨s1,es1⟩:=qj v (by decide) b9 p18
-  obtain ⟨s2,es2⟩:=qj v (by decide) s1 p27
-  obtain ⟨s3,es3⟩:=qj v (by decide) s2 p36
-  obtain ⟨s5,es5⟩:=qj v (by decide) bL p45
-  obtain ⟨s6,es6⟩:=qj v (by decide) s5 p36
-  obtain ⟨s7,es7⟩:=qj v (by decide) s6 p27
-  obtain ⟨s8,es8⟩:=qj v (by decide) s7 p18
+  obtain ⟨p18,e18⟩:=qj v b1 b8
+  obtain ⟨p27,e27⟩:=qj v b2 b7
+  obtain ⟨p36,e36⟩:=qj v b3 b6
+  obtain ⟨p45,e45⟩:=qj v b4 b5
+  obtain ⟨s1,es1⟩:=qj v b9 p18
+  obtain ⟨s2,es2⟩:=qj v s1 p27
+  obtain ⟨s3,es3⟩:=qj v s2 p36
+  obtain ⟨s5,es5⟩:=qj v bL p45
+  obtain ⟨s6,es6⟩:=qj v s5 p36
+  obtain ⟨s7,es7⟩:=qj v s6 p27
+  obtain ⟨s8,es8⟩:=qj v s7 p18
   dsimp only
   interval_cases a
   · have hm : vpM 0=1<<<(16*8):=by decide
     have heq : vp t 0=vc t 9:=by unfold vp;rw [hm,sh_lane];rfl
-    rw [heq];exact ⟨qC (by omega) b9,by simp only [yZ,v,c];rw [v9];rfl⟩
+    rw [heq];exact ⟨qC b9,by simp only [yZ,v,c];rw [v9];rfl⟩
   · have hm : vpM 1=1<<<(16*8)+(1<<<(16*0)+1<<<(16*7)):=by decide
     have heq : vp t 1=zF (vc t 9) (zF (vc t 1) (vc t 8)):=by
       unfold vp zF;simp only [wz,hm,sh_add,sh_lane,vc_m,Nat.add_zero]
-    rw [heq];exact ⟨qC (by omega) s1,by simp only [yZ,v,c];rw [es1,e18,v9,v1,v8];dsimp;omega⟩
+    rw [heq];exact ⟨qC s1,by simp only [yZ,v,c];rw [es1,e18,v9,v1,v8];dsimp;omega⟩
   · have hm : vpM 2=(1<<<(16*8)+(1<<<(16*0)+1<<<(16*7)))+(1<<<(16*1)+1<<<(16*6)):=by decide
     have heq : vp t 2=zF (zF (vc t 9) (zF (vc t 1) (vc t 8))) (zF (vc t 2) (vc t 7)):=by
       unfold vp zF;simp only [wz,hm,sh_add,sh_lane,vc_m,Nat.add_zero]
-    rw [heq];exact ⟨qC (by omega) s2,by simp only [yZ,v,c];rw [es2,es1,e18,e27,v9,v1,v8,v2,v7];dsimp;omega⟩
+    rw [heq];exact ⟨qC s2,by simp only [yZ,v,c];rw [es2,es1,e18,e27,v9,v1,v8,v2,v7];dsimp;omega⟩
   · have hm : vpM 3=((1<<<(16*8)+(1<<<(16*0)+1<<<(16*7)))+(1<<<(16*1)+1<<<(16*6)))+(1<<<(16*2)+1<<<(16*5)):=by decide
     have heq : vp t 3=zF (zF (zF (vc t 9) (zF (vc t 1) (vc t 8))) (zF (vc t 2) (vc t 7))) (zF (vc t 3) (vc t 6)):=by
       unfold vp zF;simp only [wz,hm,sh_add,sh_lane,vc_m,Nat.add_zero]
-    rw [heq];exact ⟨qC (by omega) s3,by simp only [yZ,v,c];rw [es3,es2,es1,e18,e27,e36,v9,v1,v8,v2,v7,v3,v6];dsimp;omega⟩
+    rw [heq];exact ⟨qC s3,by simp only [yZ,v,c];rw [es3,es2,es1,e18,e27,e36,v9,v1,v8,v2,v7,v3,v6];dsimp;omega⟩
   · have hm : vpM 4=uIM:=by decide
     have heq : vp t 4=uI t:=by unfold vp uI;rw [hm]
-    rw [heq];exact ⟨qC (by omega) bL,by simp only [yZ,qA,v,c] at vL ⊢;exact vL⟩
+    rw [heq];exact ⟨qC bL,by simp only [yZ,qA,v,c] at vL ⊢;exact vL⟩
   · have hm : vpM 5=uIM+(1<<<(16*3)+1<<<(16*4)):=by decide
     have heq : vp t 5=zF (uI t) (zF (vc t 4) (vc t 5)):=by
       unfold vp uI zF;simp only [wz,hm,sh_add,sh_lane,vc_m,Nat.add_zero]
-    rw [heq];exact ⟨qC (by omega) s5,by simp only [yZ,qA,v,c] at vL ⊢;rw [es5,e45,vL,v4,v5];dsimp;omega⟩
+    rw [heq];exact ⟨qC s5,by simp only [yZ,qA,v,c] at vL ⊢;rw [es5,e45,vL,v4,v5];dsimp;omega⟩
   · have hm : vpM 6=(uIM+(1<<<(16*3)+1<<<(16*4)))+(1<<<(16*2)+1<<<(16*5)):=by decide
     have heq : vp t 6=zF (zF (uI t) (zF (vc t 4) (vc t 5))) (zF (vc t 3) (vc t 6)):=by
       unfold vp uI zF;simp only [wz,hm,sh_add,sh_lane,vc_m,Nat.add_zero]
-    rw [heq];exact ⟨qC (by omega) s6,by simp only [yZ,qA,v,c] at vL ⊢;rw [es6,es5,e45,e36,vL,v4,v5,v3,v6];dsimp;omega⟩
+    rw [heq];exact ⟨qC s6,by simp only [yZ,qA,v,c] at vL ⊢;rw [es6,es5,e45,e36,vL,v4,v5,v3,v6];dsimp;omega⟩
   · have hm : vpM 7=((uIM+(1<<<(16*3)+1<<<(16*4)))+(1<<<(16*2)+1<<<(16*5)))+(1<<<(16*1)+1<<<(16*6)):=by decide
     have heq : vp t 7=zF (zF (zF (uI t) (zF (vc t 4) (vc t 5))) (zF (vc t 3) (vc t 6))) (zF (vc t 2) (vc t 7)):=by
       unfold vp uI zF;simp only [wz,hm,sh_add,sh_lane,vc_m,Nat.add_zero]
-    rw [heq];exact ⟨qC (by omega) s7,by simp only [yZ,qA,v,c] at vL ⊢;rw [es7,es6,es5,e45,e36,e27,vL,v4,v5,v3,v6,v2,v7];dsimp;omega⟩
+    rw [heq];exact ⟨qC s7,by simp only [yZ,qA,v,c] at vL ⊢;rw [es7,es6,es5,e45,e36,e27,vL,v4,v5,v3,v6,v2,v7];dsimp;omega⟩
   · have hm : vpM 8=(((uIM+(1<<<(16*3)+1<<<(16*4)))+(1<<<(16*2)+1<<<(16*5)))+(1<<<(16*1)+1<<<(16*6)))+(1<<<(16*0)+1<<<(16*7)):=by decide
     have heq : vp t 8=zF (zF (zF (zF (uI t) (zF (vc t 4) (vc t 5))) (zF (vc t 3) (vc t 6))) (zF (vc t 2) (vc t 7))) (zF (vc t 1) (vc t 8)):=by
       unfold vp uI zF;simp only [wz,hm,sh_add,sh_lane,vc_m,Nat.add_zero]
-    rw [heq];exact ⟨qC (by omega) s8,by simp only [yZ,qA,v,c] at vL ⊢;rw [es8,es7,es6,es5,e45,e36,e27,e18,vL,v4,v5,v3,v6,v2,v7,v1,v8];dsimp;omega⟩
+    rw [heq];exact ⟨qC s8,by simp only [yZ,qA,v,c] at vL ⊢;rw [es8,es7,es6,es5,e45,e36,e27,e18,vL,v4,v5,v3,v6,v2,v7,v1,v8];dsimp;omega⟩
 lemma wu {n:Nat} {cs : List qE} {t dm dx a : Nat} (ht : t < 5)
     (hv : qO n (cs.getD t qT))
-    (hdm : qf (cs.getD t qT)=dm) (hdx : qV (cs.getD t qT)=dx) (ha : a ≤ 8) :
+    (hdm : qf (cs.getD t qT)=dm) (hdx : qV (cs.getD t qT)=dx) (ha : a ≤ 8 := by omega) :
     qI 20 (yu t dm dx a) ∧
     qb (yO n cs) (yu t dm dx a)=(qd (cs.getD t qT) a : Int):=by
   obtain ⟨bs,es⟩:=ul n cs ht ha
   set k : Int:=(if Nat.beq dm (a+1) then (1:Int) else 0) - (if Nat.beq dx (9 - a) then 1 else 0)
   have hk_abs : k.natAbs ≤ 2:=by
     dsimp [k];split_ifs <;> decide
-  obtain ⟨ba,ea⟩:=zc (yO n cs) (M:=17) (K:=2) (by decide) hk_abs bs
+  obtain ⟨ba,ea⟩:=zc (yO n cs) (M:=17) (K:=2) bs hk_abs
   rw [yu_eq]
-  refine ⟨qC (by omega) ba,?_⟩
+  refine ⟨qC ba,?_⟩
   rw [ea,es]
   have hk_eq : k=(if qf (cs.getD t qT)=a+1 then (1:Int) else 0) -
       (if qV (cs.getD t qT)=9 - a then 1 else 0):=by
@@ -4536,16 +3939,16 @@ lemma wu {n:Nat} {cs : List qE} {t dm dx a : Nat} (ht : t < 5)
 lemma wM {n:Nat} {cs : List qE} {t dm dx u : Nat} (ht : t < 5)
     (hv : qO n (cs.getD t qT))
     (hdm : qf (cs.getD t qT)=dm) (hdx : qV (cs.getD t qT)=dx)
-    (hu1 : 1 ≤ u) (hu9 : u ≤ 9) :
+    (hu1 : 1 ≤ u) (hu9 : u ≤ 9 := by omega) :
     qI 20 (y8 t dm dx u) ∧
     qb (yO n cs) (y8 t dm dx u)=(qU n (cs.getD t qT) u : Int):=by
   obtain ⟨bs,es⟩:=ul n cs ht (a:=9 - u) (by omega)
   obtain ⟨bz,ez⟩:=wC n cs ht
-  obtain ⟨bsz,esz⟩:=qj (yO n cs) (by decide) bs bz
+  obtain ⟨bsz,esz⟩:=qj (yO n cs) bs bz
   set k : Int:=-(if Nat.beq dm u then (1:Int) else 0)+(if Nat.beq dx (10 - u) then 1 else 0)
   have hk_abs : k.natAbs ≤ 2:=by
     dsimp [k];split_ifs <;> decide
-  obtain ⟨bb,eb⟩:=zc (yO n cs) (M:=18) (K:=2) (by decide) hk_abs bsz
+  obtain ⟨bb,eb⟩:=zc (yO n cs) (M:=18) (K:=2) bsz hk_abs
   rw [y8_eq]
   refine ⟨bb,?_⟩
   rw [eb,esz,es,ez]
@@ -4916,38 +4319,38 @@ lemma base_sound {n:Nat} {cyc:Bool} {zmode:Nat} {st : List ze} {cs : List qE}
       by_cases hz1 : Nat.beq zmode 1=true
       · rw [if_pos hz1];rw [Nat.beq_eq] at hz1
         obtain ⟨h01,h0t⟩:=htr.hzmode1 hz1
-        obtain ⟨bz0,ez0⟩:=wC n cs (t:=0) (by omega)
+        obtain ⟨bz0,ez0⟩:=wC n cs (t:=0)
         by_cases hs0 : Nat.beq sub 0=true
         · rw [if_pos hs0]
           by_cases h1ln : Nat.blt 1 st.length=true
           · rw [if_pos h1ln]
-            obtain ⟨bz1,ez1⟩:=wC n cs (t:=1) (by omega)
-            obtain ⟨bz0_2,ez0_2⟩:=zc v (M:=1) (K:=2) (k:=2) (by decide) (by decide) bz0
+            obtain ⟨bz1,ez1⟩:=wC n cs (t:=1)
+            obtain ⟨bz0_2,ez0_2⟩:=zc v (M:=1) (K:=2) (k:=2) bz0
             rw [zqP_2]
-            apply uP (qC (by omega) bz0_2) (qC (by omega) bz1)
+            apply uP (qC bz0_2) (qC bz1)
             rw [ez0_2,ez0,ez1];exact_mod_cast h01
           · rw [if_neg h1ln];exact hzeroAff
         · rw [if_neg hs0]
           set t:=sub+1
           by_cases ht : Nat.blt t st.length=true
           · rw [if_pos ht];rw [Nat.blt_eq] at ht
-            obtain ⟨bzt,ezt⟩:=wC n cs (t:=t) (by omega)
-            apply uP (qC (by omega) bz0) (qC (by omega) bzt)
+            obtain ⟨bzt,ezt⟩:=wC n cs (t:=t)
+            apply uP (qC bz0) (qC bzt)
             rw [ez0,ezt];exact_mod_cast h0t t ht
           · rw [if_neg ht];exact hzeroAff
       · rw [if_neg hz1]
         by_cases hz2 : Nat.beq zmode 2=true
         · rw [if_pos hz2];rw [Nat.beq_eq] at hz2
           have h0t:=htr.hzmode2 hz2
-          obtain ⟨bz0,ez0⟩:=wC n cs (t:=0) (by omega)
+          obtain ⟨bz0,ez0⟩:=wC n cs (t:=0)
           set t:=1+(sub>>>1)
           by_cases ht : Nat.blt t st.length=true
           · rw [if_pos ht];rw [Nat.blt_eq] at ht
-            obtain ⟨bzt,ezt⟩:=wC n cs (t:=t) (by omega)
+            obtain ⟨bzt,ezt⟩:=wC n cs (t:=t)
             have heq : qb v (vz t)=qb v (vz 0):=by rw [ezt,ez0,h0t t ht]
             split_ifs
-            · exact uP (qC (by omega) bzt) (qC (by omega) bz0) (le_of_eq heq)
-            · exact uP (qC (by omega) bz0) (qC (by omega) bzt) (le_of_eq heq.symm)
+            · exact uP (qC bzt) (qC bz0) (le_of_eq heq)
+            · exact uP (qC bz0) (qC bzt) (le_of_eq heq.symm)
           · rw [if_neg ht];exact hzeroAff
         · rw [if_neg hz2];exact hzeroAff
     · rw [if_neg hc16]
@@ -4969,24 +4372,24 @@ lemma base_sound {n:Nat} {cyc:Bool} {zmode:Nat} {st : List ze} {cs : List qE}
           by_cases hs0 : Nat.beq sub 0=true
           · rw [if_pos hs0]
             obtain ⟨bzt,ezt⟩:=wC n cs ht5
-            have bzt32 : qI 32 (vz t):=qC (by omega) bzt
+            have bzt32 : qI 32 (vz t):=qC bzt
             by_cases p0 : Nat.beq s.zp 0=true
             · rw [if_pos p0];rw [Nat.beq_eq] at p0
               change qI 64 (yj (vz t) (y3 0)) ∧ 0 ≤ qb v (yj (vz t) (y3 0))
-              apply uP bzt32 (yg (by decide))
-              rw [ezt,zx v (by decide),hzp_z p0];norm_num
+              apply uP bzt32 (yg)
+              rw [ezt,zx v,hzp_z p0];norm_num
             · rw [if_neg p0];by_cases p1 : Nat.beq s.zp 1=true
               · rw [if_pos p1];rw [Nat.beq_eq] at p1
                 change qI 64 (yj (y3 1) (vz t)) ∧ 0 ≤ qb v (yj (y3 1) (vz t))
-                apply uP (yg (by decide)) bzt32
-                rw [zx v (by decide),ezt]
+                apply uP (yg) bzt32
+                rw [zx v,ezt]
                 have : 1 ≤ n - 2*qA (cs.getD t qT):=by omega
                 exact_mod_cast this
               · rw [if_neg p1];by_cases p2 : Nat.beq s.zp 2=true
                 · rw [if_pos p2];rw [Nat.beq_eq] at p2
                   change qI 64 (yj (y3 2) (vz t)) ∧ 0 ≤ qb v (yj (y3 2) (vz t))
-                  apply uP (yg (by decide)) bzt32
-                  rw [zx v (by decide),ezt]
+                  apply uP (yg) bzt32
+                  rw [zx v,ezt]
                   have : 2 ≤ n - 2*qA (cs.getD t qT):=by omega
                   exact_mod_cast this
                 · rw [if_neg p2];exact hzeroAff
@@ -4997,10 +4400,10 @@ lemma base_sound {n:Nat} {cyc:Bool} {zmode:Nat} {st : List ze} {cs : List qE}
               by_cases hcond : (Nat.blt sub s.dm||Nat.blt s.dx sub)=true
               · rw [if_pos hcond]
                 simp only [Bool.or_eq_true,Nat.blt_eq] at hcond
-                obtain ⟨bvc,evc⟩:=qq n cs ht5 (d:=sub) (by omega) (by omega)
+                obtain ⟨bvc,evc⟩:=qq n cs ht5 (d:=sub)
                 change qI 64 (yj (vc t sub) (y3 0)) ∧ 0 ≤ qb v (yj (vc t sub) (y3 0))
-                apply uP (qC (by omega) bvc) (yg (by decide))
-                rw [evc,zx v (by decide),hzero sub (by omega) (by omega) (by rw [he_dm,he_dx];exact hcond)]
+                apply uP (qC bvc) (yg)
+                rw [evc,zx v,hzero sub (by omega) (by omega) (by rw [he_dm,he_dx];exact hcond)]
                 norm_num
               · rw [if_neg hcond];exact hzeroAff
             · rw [if_neg hs9]
@@ -5009,25 +4412,25 @@ lemma base_sound {n:Nat} {cyc:Bool} {zmode:Nat} {st : List ze} {cs : List qE}
                 by_cases hboth1 : (Nat.beq s.dm 1&&Nat.beq s.dx 1)=true
                 · rw [if_pos hboth1]
                   simp only [Bool.and_eq_true,Nat.beq_eq] at hboth1
-                  obtain ⟨bvc,evc⟩:=qq n cs ht5 (d:=1) (by omega) (by omega)
+                  obtain ⟨bvc,evc⟩:=qq n cs ht5 (d:=1)
                   change qI 64 (yj (y3 2) (vc t 1)) ∧ 0 ≤ qb v (yj (y3 2) (vc t 1))
-                  apply uP (yg (by decide)) (qC (by omega) bvc)
-                  rw [zx v (by decide),evc]
+                  apply uP (yg) (qC bvc)
+                  rw [zx v,evc]
                   exact_mod_cast h11 (by omega) (by omega)
                 · rw [if_neg hboth1]
-                  obtain ⟨bvdm,evdm⟩:=qq n cs ht5 (d:=s.dm) (by omega) (by omega)
+                  obtain ⟨bvdm,evdm⟩:=qq n cs ht5 (d:=s.dm)
                   change qI 64 (yj (y3 1) (vc t s.dm)) ∧ 0 ≤ qb v (yj (y3 1) (vc t s.dm))
-                  apply uP (yg (by decide)) (qC (by omega) bvdm)
-                  rw [zx v (by decide),evdm]
+                  apply uP (yg) (qC bvdm)
+                  rw [zx v,evdm]
                   exact_mod_cast hpdm s.dm (by omega) (by omega) he_dm.symm
               · rw [if_neg hs10]
                 by_cases hdx_ok : (!(Nat.beq s.dm 1&&Nat.beq s.dx 1)&&Nat.blt s.dm s.dx)=true
                 · rw [if_pos hdx_ok]
                   simp only [Bool.and_eq_true,Nat.blt_eq] at hdx_ok
-                  obtain ⟨bvdx,evdx⟩:=qq n cs ht5 (d:=s.dx) (by omega) (by omega)
+                  obtain ⟨bvdx,evdx⟩:=qq n cs ht5 (d:=s.dx)
                   change qI 64 (yj (y3 1) (vc t s.dx)) ∧ 0 ≤ qb v (yj (y3 1) (vc t s.dx))
-                  apply uP (yg (by decide)) (qC (by omega) bvdx)
-                  rw [zx v (by decide),evdx]
+                  apply uP (yg) (qC bvdx)
+                  rw [zx v,evdx]
                   exact_mod_cast hpdx s.dx (by omega) (by omega) he_dx.symm
                 · rw [if_neg hdx_ok];exact hzeroAff
         · rw [if_neg ht];exact hzeroAff
@@ -5070,11 +4473,11 @@ lemma base_sound {n:Nat} {cyc:Bool} {zmode:Nat} {st : List ze} {cs : List qE}
               set r:=sub&&&3
               obtain ⟨bGk,eGk⟩:=wR n cs htn5 hk_bounds.1 hk_bounds.2
               have hG_val : qb v (yE tn k)=(qK (qd c) (qU n c) k : Int):=by
-                rw [eGk,hstep_eq,qo hv_t hk_bounds.1 hk_bounds.2]
+                rw [eGk,hstep_eq,qo hv_t hk_bounds.2 hk_bounds.1]
               by_cases hr0 : Nat.beq r 0=true
               · rw [if_pos hr0]
                 obtain ⟨bBk,eBk⟩:=wM ht5 hv_t he_dm he_dx hk_bounds.1 hk_bounds.2
-                apply uP bGk (qC (by omega) bBk)
+                apply uP bGk (qC bBk)
                 rw [hG_val,eBk]
                 suffices qK (qd c) (qU n c) k ≤ qU n c k by exact_mod_cast this
                 apply zI _ _ hk_bounds.1 hk_bounds.2
@@ -5083,8 +4486,8 @@ lemma base_sound {n:Nat} {cyc:Bool} {zmode:Nat} {st : List ze} {cs : List qE}
               · rw [if_neg hr0]
                 by_cases hr1 : Nat.beq r 1=true
                 · rw [if_pos hr1]
-                  obtain ⟨bA9k,eA9k⟩:=wu ht5 hv_t he_dm he_dx (a:=9 - k) (by omega)
-                  apply uP bGk (qC (by omega) bA9k)
+                  obtain ⟨bA9k,eA9k⟩:=wu ht5 hv_t he_dm he_dx (a:=9 - k)
+                  apply uP bGk (qC bA9k)
                   rw [hG_val,eA9k]
                   suffices qK (qd c) (qU n c) k ≤ qd c (9 - k) by exact_mod_cast this
                   apply zI _ _ hk_bounds.1 hk_bounds.2
@@ -5100,8 +4503,8 @@ lemma base_sound {n:Nat} {cyc:Bool} {zmode:Nat} {st : List ze} {cs : List qE}
                       · exact (Nat.min_eq_right (by omega)).symm
                     by_cases ha0 : Nat.ble a0 (9 - k)=true
                     · rw [if_pos ha0];rw [Nat.ble_eq] at ha0
-                      obtain ⟨bBak,eBak⟩:=wM ht5 hv_t he_dm he_dx (u:=a0+k) (by omega) (by omega)
-                      apply uP bGk (qC (by omega) bBak)
+                      obtain ⟨bBak,eBak⟩:=wM ht5 hv_t he_dm he_dx (u:=a0+k) (by omega)
+                      apply uP bGk (qC bBak)
                       rw [hG_val,eBak]
                       suffices qK (qd c) (qU n c) k ≤ qU n c (a0+k) by exact_mod_cast this
                       apply zI _ _ hk_bounds.1 hk_bounds.2
@@ -5115,13 +4518,13 @@ lemma base_sound {n:Nat} {cyc:Bool} {zmode:Nat} {st : List ze} {cs : List qE}
                     by_cases hzdx : (Nat.ble 1 s.zp&&Nat.blt (st.getD tn ⟨1,1,0⟩).dx k)=true
                     · rw [if_pos hzdx]
                       simp only [Bool.and_eq_true,Nat.ble_eq,Nat.blt_eq] at hzdx
-                      obtain ⟨bA9k,eA9k⟩:=wu ht5 hv_t he_dm he_dx (a:=9 - k) (by omega)
+                      obtain ⟨bA9k,eA9k⟩:=wu ht5 hv_t he_dm he_dx (a:=9 - k)
                       change qI 64 (yj (yu t s.dm s.dx (9 - k)) (y3 0)) ∧ 0 ≤ qb v (yj (yu t s.dm s.dx (9 - k)) (y3 0))
-                      apply uP (qC (by omega) bA9k) (yg (by decide))
-                      rw [eA9k,zx v (by decide)]
+                      apply uP (qC bA9k) (yg)
+                      rw [eA9k,zx v]
                       have hG0 : qK (qd c) (qU n c) k=0:=by
-                        rw [← qo hv_t hk_bounds.1 hk_bounds.2,← hstep_eq]
-                        exact yK hv_tn (by omega) hk_bounds.2
+                        rw [← qo hv_t hk_bounds.2 hk_bounds.1,← hstep_eq]
+                        exact yK hv_tn hk_bounds.2
                       have hb9 : 1 ≤ qU n c 9:=w6 hv_t (by omega)
                       have hm9:=qz (qd c) (qU n c) hk_bounds.1 hk_bounds.2 (a:=9 - k) (by omega)
                       have hk9_eq : 9 - k+k=9:=by omega
@@ -5150,7 +4553,7 @@ lemma base_sound {n:Nat} {cyc:Bool} {zmode:Nat} {st : List ze} {cs : List qE}
               have hBA_diff : (qU n c (9 - a) : Int) - (qd c a : Int) =
                   ((n - 2*qA c : Nat) : Int)+cB - cA:=by
                 have eA:=(zm hv_t).1 a (by omega)
-                have eB:=vQ hv_t (u:=9 - a) (by omega) (by omega)
+                have eB:=vQ hv_t (u:=9 - a) (by omega)
                 have hsub1 : 9 - (9 - a)=a:=by omega
                 have hsub2 : 10 - (9 - a)=a+1:=by omega
                 rw [hsub1,hsub2] at eB
@@ -5159,20 +4562,20 @@ lemma base_sound {n:Nat} {cyc:Bool} {zmode:Nat} {st : List ze} {cs : List qE}
                 have hcB_eq : cB = -(if qf c=9 - a then (1:Int) else 0)+(if qV c=a+1 then 1 else 0):=by
                   dsimp [cB];simp only [Nat.beq_eq,he_dm,he_dx]
                 linarith
-              obtain ⟨bAa,eAa⟩:=wu ht5 hv_t he_dm he_dx (a:=a) (by omega)
-              obtain ⟨bB9a,eB9a⟩:=wM ht5 hv_t he_dm he_dx (u:=9 - a) (by omega) (by omega)
+              obtain ⟨bAa,eAa⟩:=wu ht5 hv_t he_dm he_dx (a:=a)
+              obtain ⟨bB9a,eB9a⟩:=wM ht5 hv_t he_dm he_dx (u:=9 - a) (by omega)
               by_cases hr0 : Nat.beq r 0=true
               · rw [if_pos hr0]
-                obtain ⟨bGodd,eGodd⟩:=wR n cs htn5 (k:=9 - 2*a) (by omega) (by omega)
+                obtain ⟨bGodd,eGodd⟩:=wR n cs htn5 (k:=9 - 2*a) (by omega)
                 have hG_odd : qb v (yE tn (9 - 2*a))=(qK (qd c) (qU n c) (9 - 2*a) : Int):=by
-                  rw [eGodd,hstep_eq,qo hv_t (by omega) (by omega)]
+                  rw [eGodd,hstep_eq,qo hv_t (by omega)]
                 by_cases hdp : Nat.ble diffNeg diffPos=true
                 · rw [if_pos hdp];rw [Nat.ble_eq] at hdp
                   have hle_AB : qd c a ≤ qU n c (9 - a):=by
                     have hzb : (s.zp : Int) ≤ ((n - 2*qA c : Nat) : Int):=by exact_mod_cast hzp_lb
                     have : (qd c a : Int) ≤ (qU n c (9 - a) : Int):=by omega
                     exact Int.ofNat_le.1 this
-                  apply uP (qC (by omega) bAa) bGodd
+                  apply uP (qC bAa) bGodd
                   rw [eAa,hG_odd]
                   exact_mod_cast jB ha_le hle_AB
                 · rw [if_neg hdp]
@@ -5186,7 +4589,7 @@ lemma base_sound {n:Nat} {cyc:Bool} {zmode:Nat} {st : List ze} {cs : List qE}
                       have hp0 : (s.zp : Int)=0:=by exact_mod_cast hzp0
                       have : (qU n c (9 - a) : Int) ≤ (qd c a : Int):=by omega
                       exact Int.ofNat_le.1 this
-                    apply uP (qC (by omega) bB9a) bGodd
+                    apply uP (qC bB9a) bGodd
                     rw [eB9a,hG_odd]
                     have hm:=qz (qd c) (qU n c) (k:=9 - 2*a) (a:=a) (by omega) (by omega) (by omega)
                     have heq : a+(9 - 2*a)=9 - a:=by omega
@@ -5198,8 +4601,8 @@ lemma base_sound {n:Nat} {cyc:Bool} {zmode:Nat} {st : List ze} {cs : List qE}
                     have hd_eq : (-((diffNeg - diffPos : Nat) : Int))=diffLb:=by omega
                     rw [hd_eq]
                     have hdiff_abs : diffLb.natAbs ≤ 8:=by omega
-                    obtain ⟨bAd,eAd⟩:=zc v (M:=20) (K:=8) (by decide) hdiff_abs bAa
-                    apply uP (qC (by omega) bAd) bGodd
+                    obtain ⟨bAd,eAd⟩:=zc v (M:=20) (K:=8) bAa hdiff_abs
+                    apply uP (qC bAd) bGodd
                     rw [eAd,eAa,hG_odd]
                     have hm:=qz (qd c) (qU n c) (k:=9 - 2*a) (a:=a) (by omega) (by omega) (by omega)
                     have heq : a+(9 - 2*a)=9 - a:=by omega
@@ -5215,15 +4618,15 @@ lemma base_sound {n:Nat} {cyc:Bool} {zmode:Nat} {st : List ze} {cs : List qE}
               · rw [if_neg hr0]
                 by_cases ha4 : Nat.blt a 4=true
                 · rw [if_pos ha4];rw [Nat.blt_eq] at ha4
-                  obtain ⟨bGev,eGev⟩:=wR n cs htn5 (k:=8 - 2*a) (by omega) (by omega)
+                  obtain ⟨bGev,eGev⟩:=wR n cs htn5 (k:=8 - 2*a) (by omega)
                   by_cases hdp : Nat.ble diffNeg diffPos=true
                   · rw [if_pos hdp];rw [Nat.ble_eq] at hdp
                     have hle_AB : qd c a ≤ qU n c (9 - a):=by
                       have hzb : (s.zp : Int) ≤ ((n - 2*qA c : Nat) : Int):=by exact_mod_cast hzp_lb
                       have : (qd c a : Int) ≤ (qU n c (9 - a) : Int):=by omega
                       exact Int.ofNat_le.1 this
-                    apply uP bGev (qC (by omega) bB9a)
-                    rw [eGev,hstep_eq,qo hv_t (by omega) (by omega),eB9a]
+                    apply uP bGev (qC bB9a)
+                    rw [eGev,hstep_eq,qo hv_t (by omega),eB9a]
                     exact_mod_cast ye hmonoA hantiB ha4 hle_AB (le_refl _)
                   · rw [if_neg hdp]
                     have hdp_lt : diffPos < diffNeg:=by
@@ -5236,17 +4639,17 @@ lemma base_sound {n:Nat} {cyc:Bool} {zmode:Nat} {st : List ze} {cs : List qE}
                         have hp0 : (s.zp : Int)=0:=by exact_mod_cast hzp0
                         have : (qU n c (9 - a) : Int) ≤ (qd c a : Int):=by omega
                         exact Int.ofNat_le.1 this
-                      apply uP bGev (qC (by omega) bAa)
-                      rw [eGev,hstep_eq,qo hv_t (by omega) (by omega),eAa]
+                      apply uP bGev (qC bAa)
+                      rw [eGev,hstep_eq,qo hv_t (by omega),eAa]
                       exact_mod_cast ye hmonoA hantiB ha4 (le_refl _) hle_BA
                     · rw [if_neg hzp0]
                       rw [zqP_eq]
                       have hnd_eq : ((diffNeg - diffPos : Nat) : Int)=-diffLb:=by omega
                       rw [hnd_eq]
                       have hndiff_abs : (-diffLb).natAbs ≤ 8:=by omega
-                      obtain ⟨bBd,eBd⟩:=zc v (M:=20) (K:=8) (by decide) hndiff_abs bB9a
-                      apply uP bGev (qC (by omega) bBd)
-                      rw [eGev,hstep_eq,qo hv_t (by omega) (by omega),eBd,eB9a]
+                      obtain ⟨bBd,eBd⟩:=zc v (M:=20) (K:=8) bB9a hndiff_abs
+                      apply uP bGev (qC bBd)
+                      rw [eGev,hstep_eq,qo hv_t (by omega),eBd,eB9a]
                       have hC_eq : ((qU n c (9 - a)+(diffNeg - diffPos) : Nat) : Int)=(qU n c (9 - a) : Int) + -diffLb:=by
                         omega
                       rw [← hC_eq]
@@ -5286,17 +4689,17 @@ lemma uA {n:Nat} {cyc:Bool} {zmode:Nat} {st : List ze} {cs : List qE}
     fun u₁ u₂ h1 h12 h2=>jh hv_t h1 h12 h2
   obtain ⟨bGk,eGk⟩:=wR n cs htn5 hk1 hk9
   have hG_val : qb v (yE tn k)=(qK (qd c) (qU n c) k : Int):=by
-    rw [eGk,hstep_eq,qo hv_t hk1 hk9]
+    rw [eGk,hstep_eq,qo hv_t hk9 hk1]
   unfold jc
   simp only [Nat.beq_eq]
   by_cases hk_eq9 : k=9
   · subst hk_eq9
     simp only [↓reduceIte]
     have hG9 : qK (qd c) (qU n c) 9=min (qd c 0) (qU n c 9):=rfl
-    obtain ⟨bA0,eA0⟩:=wu ht5 hv_t he_dm he_dx (a:=0) (by omega)
-    obtain ⟨bB9,eB9⟩:=wM ht5 hv_t he_dm he_dx (u:=9) (by omega) (by omega)
-    have bA0_32 : qI 32 (yu t s.dm s.dx 0):=qC (by omega) bA0
-    have bB9_32 : qI 32 (y8 t s.dm s.dx 9):=qC (by omega) bB9
+    obtain ⟨bA0,eA0⟩:=wu ht5 hv_t he_dm he_dx (a:=0)
+    obtain ⟨bB9,eB9⟩:=wM ht5 hv_t he_dm he_dx (u:=9) (by omega)
+    have bA0_32 : qI 32 (yu t s.dm s.dx 0):=qC bA0
+    have bB9_32 : qI 32 (y8 t s.dm s.dx 9):=qC bB9
     by_cases hcmp : qU n c 9 ≤ qd c 0
     · refine ⟨_,List.mem_cons_self,?_⟩
       have hGeq : qb v (yE tn 9)=qb v (y8 t s.dm s.dx 9):=by
@@ -5305,27 +4708,27 @@ lemma uA {n:Nat} {cyc:Bool} {zmode:Nat} {st : List ze} {cs : List qE}
         (qX bGk bB9_32 (le_of_eq hGeq)
         (qX bB9_32 bGk (le_of_eq hGeq.symm) (zv v)))
     · refine ⟨_,List.mem_cons_of_mem _ List.mem_cons_self,?_⟩
-      obtain ⟨bA0_1,eA0_1⟩:=zc v (M:=20) (K:=1) (k:=1) (by decide) (by decide) bA0
+      obtain ⟨bA0_1,eA0_1⟩:=zc v (M:=20) (K:=1) (k:=1) bA0
       have hGeq : qb v (yE tn 9)=qb v (yu t s.dm s.dx 0):=by
         rw [hG_val,eA0,hG9,Nat.min_eq_left (by omega)]
       rw [zqP_1]
-      exact qX (qC (by omega) bA0_1) bB9_32 (by rw [eA0_1,eA0,eB9];dsimp [c] at hcmp;omega)
+      exact qX (qC bA0_1) bB9_32 (by rw [eA0_1,eA0,eB9];dsimp [c] at hcmp;omega)
         (qX bGk bA0_32 (le_of_eq hGeq)
         (qX bA0_32 bGk (le_of_eq hGeq.symm) (zv v)))
   · rw [if_neg hk_eq9]
     have ha_lt : a < 9 - k:=ha.resolve_left hk_eq9
-    obtain ⟨bAa,eAa⟩:=wu ht5 hv_t he_dm he_dx (a:=a) (by omega)
-    obtain ⟨bAap1,eAap1⟩:=wu ht5 hv_t he_dm he_dx (a:=a+1) (by omega)
-    obtain ⟨bBak,eBak⟩:=wM ht5 hv_t he_dm he_dx (u:=a+k) (by omega) (by omega)
-    obtain ⟨bBap1k,eBap1k⟩:=wM ht5 hv_t he_dm he_dx (u:=a+1+k) (by omega) (by omega)
-    obtain ⟨bAa1,eAa1⟩:=zc v (M:=20) (K:=1) (k:=1) (by decide) (by decide) bAa
-    obtain ⟨bAap1_1,eAap1_1⟩:=zc v (M:=20) (K:=1) (k:=1) (by decide) (by decide) bAap1
-    have bAa32 : qI 32 (yu t s.dm s.dx a):=qC (by omega) bAa
-    have bAap1_32 : qI 32 (yu t s.dm s.dx (a+1)):=qC (by omega) bAap1
-    have bBak32 : qI 32 (y8 t s.dm s.dx (a+k)):=qC (by omega) bBak
-    have bBap1k32 : qI 32 (y8 t s.dm s.dx (a+1+k)):=qC (by omega) bBap1k
-    have bAa1_32 : qI 32 (zqP (yu t s.dm s.dx a) 1):=by rw [zqP_1];exact qC (by omega) bAa1
-    have bAap1_1_32 : qI 32 (zqP (yu t s.dm s.dx (a+1)) 1):=by rw [zqP_1];exact qC (by omega) bAap1_1
+    obtain ⟨bAa,eAa⟩:=wu ht5 hv_t he_dm he_dx (a:=a)
+    obtain ⟨bAap1,eAap1⟩:=wu ht5 hv_t he_dm he_dx (a:=a+1)
+    obtain ⟨bBak,eBak⟩:=wM ht5 hv_t he_dm he_dx (u:=a+k) (by omega)
+    obtain ⟨bBap1k,eBap1k⟩:=wM ht5 hv_t he_dm he_dx (u:=a+1+k) (by omega)
+    obtain ⟨bAa1,eAa1⟩:=zc v (M:=20) (K:=1) (k:=1) bAa
+    obtain ⟨bAap1_1,eAap1_1⟩:=zc v (M:=20) (K:=1) (k:=1) bAap1
+    have bAa32 : qI 32 (yu t s.dm s.dx a):=qC bAa
+    have bAap1_32 : qI 32 (yu t s.dm s.dx (a+1)):=qC bAap1
+    have bBak32 : qI 32 (y8 t s.dm s.dx (a+k)):=qC bBak
+    have bBap1k32 : qI 32 (y8 t s.dm s.dx (a+1+k)):=qC bBap1k
+    have bAa1_32 : qI 32 (zqP (yu t s.dm s.dx a) 1):=by rw [zqP_1];exact qC bAa1
+    have bAap1_1_32 : qI 32 (zqP (yu t s.dm s.dx (a+1)) 1):=by rw [zqP_1];exact qC bAap1_1
     by_cases h0 : qU n c (a+k) ≤ qd c a
     · refine ⟨_,List.mem_cons_self,?_⟩
       have hm:=qz (qd c) (qU n c) hk1 hk9 (a:=a) (by omega)
@@ -5398,11 +4801,11 @@ lemma uu {n:Nat} {cyc:Bool} {st : List ze} {cs : List qE}
   by_cases hex : ∃ (d:Nat) (_ : s0.dm ≤ d) (_ : d ≤ s0.dx),c0 ⟨d - 1,by omega⟩ + 1 ≤ c1 ⟨d - 1,by omega⟩
   · obtain ⟨d,hd1,hd2,hlt⟩:=hex
     refine ⟨d,List.mem_range'.2 ⟨d - s0.dm,by omega,by omega⟩,?_⟩
-    obtain ⟨bv0,ev0⟩:=qq n cs (t:=0) (d:=d) (by omega) (by omega) (by omega)
-    obtain ⟨bv1,ev1⟩:=qq n cs (t:=1) (d:=d) (by omega) (by omega) (by omega)
-    obtain ⟨bv0_1,ev0_1⟩:=zc (yO n cs) (M:=1) (K:=1) (k:=1) (by decide) (by decide) bv0
+    obtain ⟨bv0,ev0⟩:=qq n cs (t:=0) (d:=d)
+    obtain ⟨bv1,ev1⟩:=qq n cs (t:=1) (d:=d)
+    obtain ⟨bv0_1,ev0_1⟩:=zc (yO n cs) (M:=1) (K:=1) (k:=1) bv0
     rw [zqP_1]
-    exact qX (qC (by omega) bv0_1) (qC (by omega) bv1)
+    exact qX (qC bv0_1) (qC bv1)
       (by rw [ev0_1,ev0,ev1];exact_mod_cast hlt) (zv _)
   · exfalso
     have hle_all : ∀ (i : Fin 9),c1 i ≤ c0 i:=by
@@ -5473,19 +4876,19 @@ lemma vX {n:Nat} {cs : List qE} {arg:Nat} (harg : arg < 30)
   set f : Fin 6:=⟨arg / 5,by omega⟩
   set p : Fin 5:=⟨arg % 5,by omega⟩
   set row:=vR.getD arg []
-  obtain ⟨bz0,ez0⟩:=wC n cs (t:=0) (by omega)
+  obtain ⟨bz0,ez0⟩:=wC n cs (t:=0)
   change qb v (vz 0)=(z0:Int) at ez0
-  obtain ⟨bz0_m1,ez0_m1⟩:=zc v (M:=1) (K:=1) (k:=-1) (by decide) (by decide) bz0
+  obtain ⟨bz0_m1,ez0_m1⟩:=zc v (M:=1) (K:=1) (k:=-1) bz0
   have h2 : qn f p 2 ≤ c0 2:=by
     obtain ⟨heq2,hb2⟩:=jb harg ⟨2,by decide⟩
     dsimp only at heq2 hb2
-    obtain ⟨bvc3,evc3⟩:=qq n cs (t:=0) (d:=3) (by omega) (by omega) (by omega)
-    obtain ⟨bvc3_1,evc3_1⟩:=zc v (M:=1) (K:=1) (k:=1) (by decide) (by decide) bvc3
+    obtain ⟨bvc3,evc3⟩:=qq n cs (t:=0) (d:=3)
+    obtain ⟨bvc3_1,evc3_1⟩:=zc v (M:=1) (K:=1) (k:=1) bvc3
     have hb_cst : qI 32 ⟨row.getD 2 0,0⟩:=yg (c:=(row.getD 2 0 : Int)) (by dsimp [row];omega)
     have he_cst : qb v ⟨row.getD 2 0,0⟩=(row.getD 2 0 : Int):=
       zx v (c:=(row.getD 2 0 : Int)) (by dsimp [row,B16];omega)
     obtain ⟨hb_neg,he_neg⟩:=jF v (by decide : 32+32 < B16)
-      (qC (by omega) bvc3_1) hb_cst
+      (qC bvc3_1) hb_cst
     have hneg:=href _ List.mem_cons_self (by rw [zqP_1];exact hb_neg)
     rw [zqP_1,he_neg,he_cst,evc3_1,evc3] at hneg
     dsimp [row] at hneg
@@ -5496,7 +4899,7 @@ lemma vX {n:Nat} {cs : List qE} {arg:Nat} (harg : arg < 30)
       c0 i=qn f p i+(if i.1=1 ∨ i.1=3 ∨ i.1=5 ∨ i.1=7 then z0 - 1 else 0):=by
     intro i hi
     obtain ⟨heqi,hbi⟩:=jb harg i
-    obtain ⟨bvci,evci⟩:=qq n cs (t:=0) (d:=i.1+1) (by omega) (by omega) (by omega)
+    obtain ⟨bvci,evci⟩:=qq n cs (t:=0) (d:=i.1+1)
     have hi_eq : (⟨i.1+1 - 1,by omega⟩ : Fin 9)=i:=by ext;simp
     rw [hi_eq] at evci
     set tgtNat : Nat:=qn f p i+(if i.1=1 ∨ i.1=3 ∨ i.1=5 ∨ i.1=7 then z0 - 1 else 0)
@@ -5513,21 +4916,21 @@ lemma vX {n:Nat} {cs : List qE} {arg:Nat} (harg : arg < 30)
       · rw [if_pos hodd]
         have hodd' : i.1=1 ∨ i.1=3 ∨ i.1=5 ∨ i.1=7:=by omega
         rw [zqM_1]
-        obtain ⟨bt,et⟩:=qj v (by decide) hb_base bz0_m1
-        refine ⟨qC (by omega) bt,?_⟩
+        obtain ⟨bt,et⟩:=qj v hb_base bz0_m1
+        refine ⟨qC bt,?_⟩
         rw [et,he_base,ez0_m1,ez0]
         dsimp [tgtNat];rw [if_pos hodd']
         generalize z0=zz at hz1 ⊢;omega
       · rw [if_neg hodd]
         have hodd' : ¬ (i.1=1 ∨ i.1=3 ∨ i.1=5 ∨ i.1=7):=by omega
-        refine ⟨qC (by omega) hb_base,?_⟩
+        refine ⟨qC hb_base,?_⟩
         rw [he_base];dsimp [tgtNat];rw [if_neg hodd'];simp
-    obtain ⟨bvc_1,evc_1⟩:=zc v (M:=1) (K:=1) (k:=1) (by decide) (by decide) bvci
-    obtain ⟨btgt_1,etgt_1⟩:=zc v (M:=10) (K:=1) (k:=1) (by decide) (by decide) htgt.1
+    obtain ⟨bvc_1,evc_1⟩:=zc v (M:=1) (K:=1) (k:=1) bvci
+    obtain ⟨btgt_1,etgt_1⟩:=zc v (M:=10) (K:=1) (k:=1) htgt.1
     obtain ⟨bm1,em1⟩:=jF v (by decide : 32+32 < B16)
-      (qC (by omega) bvc_1) (qC (by omega) htgt.1)
+      (qC bvc_1) (qC htgt.1)
     obtain ⟨bm2,em2⟩:=jF v (by decide : 32+32 < B16)
-      (qC (by omega) btgt_1) (qC (by omega) bvci)
+      (qC btgt_1) (qC bvci)
     have hmem1 : yj (zqP (vc 0 (i.1+1)) 1) (zl row i.1) ∈ zw arg:=by
       unfold zw
       exact List.mem_cons_of_mem _ (jT (f:=fun j=>yj (zqP (vc 0 (j+1)) 1) (zl row j))
@@ -5823,8 +5226,8 @@ def yb (cyc:Bool) (zmode:Nat) (needNe allowFam : Bool)
 lemma zL {n:Nat} {cyc needNe : Bool} {zmode:Nat}
     {st : List ze} {cs : List qE} {r:qD}
     (htr : yJ n cyc zmode st cs)
-    (hne : needNe=true → zmode=2 ∧ cs.getD 1 qT ≠ cs.getD 0 qT)
-    (hok : (yb cyc zmode needNe false st r).1=true) : False:=by
+    
+    (hok : (yb cyc zmode needNe false st r).1=true) (hne : needNe=true → zmode=2 ∧ cs.getD 1 qT ≠ cs.getD 0 qT := by intro h;simp at h) : False:=by
   unfold yb at hok
   have h:=wI htr hne (by intro h;simp at h) (base_sound htr) 48 (fun _ h=>by cases h) hok
   exact Bool.false_ne_true h.1
@@ -5872,13 +5275,6 @@ lemma allOk_append {α : Type} {xs ys : List α} {f : α → qD → Bool × qD}
   rcases List.mem_append.1 hx with h | h
   · exact h1 x h
   · exact h2 x h
-lemma allOk_range' {s a b c sa : Nat} {f : Nat → qD → Bool × qD}
-    (hc : c=a+b) (hsa : s+a=sa)
-    (h1 : AllOk (List.range' s a) f) (h2 : AllOk (List.range' sa b) f) :
-    AllOk (List.range' s c) f:=by
-  subst hc hsa
-  rw [← List.range'_append_1]
-  exact allOk_append h1 h2
 def yi : List (Nat × Nat):=[
   (1,1),(1,2),(1,3),(1,4),(1,5),(1,6),(1,7),(1,8),(1,9),
   (2,2),(2,3),(2,4),(2,5),(2,6),(2,7),(2,8),(2,9),
@@ -5889,9 +5285,6 @@ def yi : List (Nat × Nat):=[
   (7,7),(7,8),(7,9),
   (8,8),(8,9),
   (9,9)]
-def qY (pt : qR (Nat × Nat)) (s:Nat) : ze :=
-  let p:=qg (1,1) 6 (s / 2) pt
-  ⟨p.1,p.2,if Nat.beq (s % 2) 0 then 0 else 2⟩
 def qL (pt : qR (Nat × Nat)) (zp i : Nat) : ze :=
   let p:=qg (1,1) 6 i pt
   ⟨p.1,p.2,zp⟩
@@ -5900,8 +5293,6 @@ def kA (a b : Nat) : Nat:=if Nat.ble a b then b else a
   unfold kA;simp only [Nat.ble_eq];split_ifs with h
   · exact (Nat.max_eq_right h).symm
   · exact (Nat.max_eq_left (by omega)).symm
-def kE (dm0 dx0 dx1 : Nat) : Bool :=
-  Nat.ble dx1 (kA (10 - dm0) dx0)
 def jL (dm0 dx0 dx1 : Nat) : Bool :=
   Nat.ble (kA (10 - dm0) (dx0 - 1)) dx1&&Nat.ble dx1 (kA (10 - dm0) dx0)
 def kM (i0 i1 i2 i3 i4 : Nat) : Nat:=(((i0*45+i1)*45+i2)*45+i3)*45+i4
@@ -5990,52 +5381,11 @@ lemma j6 : ∀ {k base m j : Nat},base ≤ j → j < base+k →
       split_ifs
       · exact hmem
       · exact List.mem_cons_of_mem _ hmem
-def wF : Nat → Nat → Nat → List Nat
-  | 0,_,_=>[]
-  | k+1,base,m =>
-    if Nat.beq m 0 then []
-    else if Nat.beq (m&&&1) 0 then wF k (base+1) (m>>>2)
-    else base :: wF k (base+1) (m>>>2)
-lemma uL : ∀ {k base m j : Nat},base ≤ j → j < base+k →
-    m.testBit (2*(j - base))=true → j ∈ wF k base m
-  | 0,_,_,_,hge,hlt,_=>by omega
-  | k+1,base,m,j,hge,hlt,hb=>by
-    unfold wF
-    have hm0 : Nat.beq m 0=false:=by
-      apply Bool.eq_false_iff.2;intro h;rw [Nat.beq_eq] at h
-      subst h;simp at hb
-    rw [hm0];simp only [Bool.false_eq_true,↓reduceIte]
-    by_cases hj : j=base
-    · subst hj;simp only [Nat.sub_self,Nat.mul_zero] at hb
-      have h1 : Nat.beq (m&&&1) 0=false:=by
-        rw [← zb] at hb;unfold zJ at hb
-        simpa using hb
-      rw [h1];exact List.mem_cons_self
-    · have hsub : 2*(j - base)=2+2*(j - (base+1)):=by omega
-      rw [hsub,← Nat.testBit_shiftRight] at hb
-      have hmem:=uL (k:=k) (by omega) (by omega) hb
-      split_ifs
-      · exact hmem
-      · exact List.mem_cons_of_mem _ hmem
-private lemma yA {k a b j : Nat} (hlt : j < k)
-    (ha : a.testBit j=true) (hb : b.testBit j=true) : j ∈ zP k 0 (a&&&b):=by
-  apply j6 (Nat.zero_le j) (by omega)
-  rw [Nat.sub_zero,Nat.testBit_and,ha,hb];rfl
-private lemma vF {k base a b j : Nat} (hge : base ≤ j) (hlt : j < base+k)
-    (ha : a.testBit j=true) (hb : b.testBit j=true) : j ∈ zP k base ((a&&&b)>>>base):=by
+private lemma vF {k base a b j : Nat} (hge : base ≤ j)
+    (ha : a.testBit j=true) (hb : b.testBit j=true) (hlt : j < base+k := by omega) : j ∈ zP k base ((a&&&b)>>>base):=by
   apply j6 hge hlt
   have hadd : base+(j - base)=j:=by omega
   rw [Nat.testBit_shiftRight,hadd,Nat.testBit_and,ha,hb];rfl
-private lemma wG {k base m j : Nat} (hge : base ≤ j) (hlt : j < base+k)
-    (hm : m.testBit (2*j)=true) : j ∈ wF k base (m>>>(2*base)):=by
-  apply uL hge hlt
-  have hadd : 2*base+2*(j - base)=2*j:=by omega
-  rwa [Nat.testBit_shiftRight,hadd]
-private lemma uQ {k base a b j : Nat} (hge : base ≤ j) (hlt : j < base+k)
-    (ha : a.testBit (2*j)=true) (hb : b.testBit (2*j)=true) :
-    j ∈ wF k base ((a&&&b)>>>(2*base)):=by
-  apply wG hge hlt
-  rw [Nat.testBit_and,ha,hb];rfl
 def qJ (d:Nat) : Nat → Nat → Nat → qR Nat → Nat
   | 0,_,_,_=>0
   | k+1,base,m,rows =>
@@ -6081,13 +5431,6 @@ lemma j4 {d j : Nat} {ks : List Nat} {t : qR Bool}
     · rw [wO] at hbt;split_ifs at hbt with heq
       · exact Or.inl ⟨k,List.mem_cons_self,heq⟩
       · exact Or.inr hbt
-def uN : List Nat:=[0x400000000000004000000,0x18c30100c00c00200030000,0x11555551551555555515551,0x18c30300c00c00200030000,0x44001140150414400001,0x1cc30300c00c00300030000,0x1000000040004001,0x800800300030000,0x2200081000200000008011,0x10010000c00c00300030000,0x40004000,0x800800300030000,0x110100000004000,0x400200800800300030000,0x4040000100000004000,0x10820200800c00300030000,0x404100110410004010000,0x8820200800c00300030000,0x1044451151155455505555,0x330c0803003000c000c000,0x1044411155154454405551,0x330c0c03003000c000c000,0x1000010004000401,0x330c0c03003000c000c000,0x809000030004400811,0x220c0803003000c000c000,0x4000400,0x220c0803003000c000c000,0x10010000000401,0xc0003002000c000c000,0x10000040000001000,0x220c0803003000c000c000,0x14140110510004014001,0xe2c280b00a003c003c000,0x401010004000000001,0xc30300c00c0030003000,0x40411011054414501551,0x400200800c0030003000,0x1002002000000091,0xc20200c00c0030003000,0x1000000000400040,0x200800c0020003000,0x401010004000000100,0x80080030003000,0x50050000001400,0x40a03803800f000f000,0x4401511510014415440,0x2c280b00f003c003c000,0x401010000400000451,0x30008000c00,0x40101301540448054b,0x408030000000000c00,0x1000000000000010,0xc0003003000c000c00,0x401010000001400140,0x4000b00b003c003c00,0x1000000014001400,0x220e0a03803c00f000f000,0x1000100154015001,0x404280f00f003c003c000,0x1,0x300c00c002000300,0x40903f03fc0fec0fff,0xc0b03803c00f000f00,0x4040101b00a4000006c0,0x4200900f003c003c00,0x2c290100a0000002800,0x40a03c03c00f000f000,0xaa04681111b10014429450,0x100043c0f00f003c003c000,0x1000000000000011,0x102c030004000c00,0x40415055055415541551,0xc24280f00f003c003c00,0x401010000014000000,0x220e0a03803c00f000f000,0x404401111110154401010,0x10604000f00f003c003c000,0x401010004400000441,0xc2c280f00f003c003c00,0x1044415155154454505551,0x40001003000f000f000,0x1500000004000440,0x10604000100f003c003c000,0x44411151054414405541,0x10440001001400f000c000,0x11555555555555555555551,0x1260c0803003003c003c000,0x444401111010414405001,0x3ff3c3c0f00f003c003c000]
-def uG : List Nat:=[0x15141405405005511540154,0x4004000000000000,0x4000000000040000,0x4004000000000000,0x4111504011005001140104,0x4000000000000000,0x5541114045411000140004,0x14000004000000000,0x510100e044041000140004,0x1e000000000000000,0x55c393c1af501014540004,0x8286c0aa000001000000,0x1539b1a07807ab840140004,0x28a0e02802aa800000000,0x3fb28280e00e003aabc5444,0x2aa28380a00a002aaa80100,0x2c820200c00c0030003aaae,0x2882030080080020002aaaa,0x4001004000000000000000,0x4004000000000000,0x4101000000001000040004,0x4000000000000000,0x15111104044411001140014,0x4000000000000000,0x400100c040000000040004,0xe000000000000000,0x1559792c5a4401105550015,0x8202c0a2000000000000,0x1739f1a078068b800140014,0x228a0a02802aa800000000,0x2eb38280e00a002aabc0444,0x2aa28280a00a002aaa80000,0x2c830200c0080020002aaa4,0x2882020080080020002aaaa,0x15141014005001000140014,0x4000000000000000,0x4001004004000000040004,0x14000004000000000,0x514100e004041400140004,0x1e000000000000000,0x1519392c0a6501111550014,0x8286c0a2000001000000,0x718b0a020012b840140014,0x8a0e02802aa800000000,0x2eb38380e00e0018abc5014,0x28a28380a00a002aaa80100,0x24820200800c0010003822e,0x2082030080080020002aaaa,0x15111114004401000140004,0x14004004000000000,0x4101806000000000100000,0x81e000000000000000,0x151d717c0ed541510151004,0x8280c0a8000000000000,0x5183080000108800140014,0x8a0a02802aa800000000,0x3ff38380a00e003aabd1014,0x28028280a00a002aaa80000,0x2442020080040000000022e,0x2002020080080020002aaaa,0x15555d5e555455401540154,0xa000000000000000,0x4101000000000000000000,0x8204c008000001000000,0x5101000000001840140004,0x8a0e020022a800000000,0x24000200000000100a44004,0x28008380a00a0028aa80100,0x2400020000000010001002e,0x2000030080080020002a028,0x151d717c0ed441400140004,0x80048020000001000000,0x4000000000000800000004,0x8a040200008800000000,0x3fb38380a00e003aabd4014,0x280080002008002aaa80000,0x2400000000000010000022e,0x2000000000080020002802a,0x1718301000000b800140014,0x82000000008800000000,0x24000000000000000a80004,0x2882810020000028aa80100,0x3c83000080000020001202f,0x2000010000000020002802a,0x26100000000000000bc0004,0x2800810020000008aa80100,0x20000000000000000000020,0x2000010000000000002002a,0x2c82020000000000000822e,0x20000000000000000000000]
-def vm : List Nat:=[18194,18211,18225,18237,18247,19201,19227,19814,19831,19994,20009,20011,51801,78625,79137,79151,101409,129887,129992,130006,131771,131787,131801,135493,135505,136541,136543,136557,136559,136571,136573,136585,136595,136811,136841,136851,136853,139695,139711,139725,139737,139747,140683,140685,140699,140701,140713,140715,140725,140727,140735,140737,140775,140777,140791,140792,140793,140805,140807,140817,140819,140826,140827,140828,140829,141313,141315,141329,141331,141345,141495,141509,141511]
-def vo : List Nat:=[18234,19212,19224,19233,19842,19854,50454,51444,51453,131250,131340,134204,134222,134259,135519,135554,135572,135609,136454,136472,136509,136544,136814,136869,136904,136922,136959,139696,139749,139786,139839,140792,140829,141406,141422,141459,141586,141602,141639]
-def kn : List Nat:=[0x1a4420810100,0x1a4420810100,0x1a4420810100,0x1a4420810100,0x100020810100,0x20810100,0x420810100,0x24420810100,0xa4420810100,0x52210408080,0x52210408080,0x52210408080,0x10408080,0x408080,0x2010408080,0x2210408080,0xf6630c18180,0x9108204040,0x9108204040,0x8204040,0x108204040,0x8204040,0x331860c0c0,0x36630c18180,0x884102020,0x884000020,0x4102020,0xc306060,0x31860c0c0,0x6630c18180,0x42080010,0xc6183030,0x18c306060,0x31860c0c0,0x630c18180,0x46183020,0xc306060,0x31860c0c0,0x6630c18180,0x808304040,0x330060c0c0,0x36600c18180,0xa00000c080,0xf0000018180,0xe4420818180]
-def km : List Nat:=[0x0,0x0,0x0,0x0,0xc0000000,0x198f000000,0x1b3187e0000,0x1f6630c1fe00,0x1a44208101ff,0x0,0x0,0x0,0x880000000,0x198d000000,0x5b3187e0000,0x1f6630c1fe00,0x1a44208101ff,0x0,0x0,0x8c0000000,0x998d000000,0x1b3187e0000,0x36630c1fe00,0x1244208101ff,0x0,0x8c0000000,0x198f000000,0xb3187e0000,0x6630c1de00,0x1044208101ff,0x8c0000000,0x183000000,0x12310560000,0x36630c18e00,0x1244208101cf,0x8003000000,0x10000460000,0x74020c1ce00,0x12402081018f,0x40000060000,0xa0000810e00,0x1a000081018f,0x180000010e00,0x18000001010f,0x1f]
-def gB : List Nat:=[0x1a4420810100,0x1a4420810100,0x1a4420810100,0x1a4420810100,0x100020810100,0x0,0x0,0x0,0x0,0x52210408080,0x52210408080,0x52210408080,0x408080,0x0,0x0,0x0,0x0,0x9108204040,0x9108204040,0x204040,0x0,0x0,0x0,0x0,0x884102020,0x880000020,0x0,0x0,0x0,0x0,0x80010,0x0,0x0,0x0,0x0,0x4083000,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0xe4420818180]
 def kt : List Nat:=[0x1a4420810100,0x1a4420810100,0x1a4420810100,0x1a4420810100,0x1a4420810100,0x20810100,0x420810100,0x24420810100,0xa4420810100,0x52210408080,0x52210408080,0x52210408080,0x2210408080,0x408080,0x2010408080,0x2210408080,0xf6630c18180,0x9108204040,0x9108204040,0x1108204040,0x100004040,0x8204040,0x331860c0c0,0x36630c18180,0x884102020,0x4102020,0x2020,0xc306060,0x31860c0c0,0x6630c18180,0x42081010,0x846183030,0x306060,0x1860c0c0,0x630c18180,0xc6183020,0xc300000,0x318600000,0x56630c08080,0x190c304040,0x4b308200000,0x36600000000,0x1b000000000,0xf2000000000,0xf6630c18180]
 def kg : List Nat:=[0x0,0x0,0x0,0x0,0xc0000000,0x98f000000,0x83187e0000,0x104630c1fe00,0x1004208101ff,0x0,0x0,0x0,0x8c0000000,0x98f000000,0x83187e0000,0x104630c1fe00,0x1004208101ff,0x0,0x0,0x8c0000000,0x998b000000,0x1b3186e0000,0x106630c1fe00,0x1044208101ff,0x0,0x8c0000000,0x988b000000,0x1b2186e0000,0x106630c1de00,0x1044208101ff,0x8c0000000,0x801000000,0x1a0105e0000,0x136430c19e00,0x1244208101df,0x8081000000,0x580004e0000,0x1f4020c1de00,0x12402081019f,0x50000060000,0x1e4000810e00,0x1a000081019f,0x194000010e00,0x18000001011f,0x1f]
 def gI : List Nat:=[10861,10868,10874,10878,10879,10883,10885,10886,10887,10888,11176,11183,11189,11194,11198,11200,11201,12533,12539,12544,12548,12551,12553,12878,12886,12892,12893,12898,12899,12903,12904,12907,12908,12910,12911,12912,12913,13201,13208,13213,13214,13218,13219,13222,13223,13225,13226,13471,13478,13484,13489,13493,13695,13696,13703,13709,13714,14569,14573,14576,14578,14903,14911,14918,14924,14928,14929,14932,14933,14935,14936,14937,14938,15218,15226,15233,15238,15239,15243,15244,15247,15248,15250,15251,15488,15496,15503,15508,15509,15513,15514,15518,15713,15721,15727]
@@ -6098,11 +5441,6 @@ def gM : List Nat:=[60262,60263,60271,60411,60412,60418,60423,65033,65048,65054,
 def gJ : List Nat:=[70124,70125,70132,70162,70163,70171,70178,70193,70341,70342,70349,70350,70387,70388,70396,70403,70414,73806,74075,75897,75922,76161,76167,76192,76200,76207,76212,76213,76386,78271,78293,78488,78496,78683,78698,84758,84858,84862,84904,84911]
 def jH : List Nat:=gI ++ (gL ++ (gK ++ (gN ++ (gM ++ gJ))))
 def vG : List Nat:=[563693,563699,654803,654811,654818,654824,655118,655126,655133,655388,655396,655403,655409,655414,776571,776579,788721,788729,788991,798846,1216282,1307130,1307137,1489392,1489649]
-def ku (pt : qR (Nat × Nat)) (s0 s1 : Nat) : Bool :=
-  let st0:=qY pt s0;let st1:=qY pt s1
-  kE st0.dm st0.dx st1.dx &&
-  (!Nat.beq (s0 % 2) 1||jL st0.dm st0.dx st1.dx) &&
-  !(Nat.beq (s0 % 2) 0&&Nat.beq (s1 % 2) 1&&uF (Nat.beq st0.dm 5) (Nat.beq st0.dx 5))
 lemma yt {d j : Nat} {ks : List Nat} {f : Nat → qD → Bool × qD}
     (hall : ks.all (fun k=>Nat.blt k (1<<<d))=true)
     (hok : AllOk ks f)
@@ -6134,73 +5472,6 @@ lemma allOk_zP3 {k a b c base bc ab bsh sh1 m : Nat}
   refine allOk_append (by simpa only [Nat.shiftRight_zero] using h0) ?_
   rw [vZ,hab2,← Nat.shiftRight_add]
   exact allOk_append h1 h2
-def yz (pt : qR (Nat × Nat)) (row90 : qR Nat)
-    (s0:Nat) (p0:qD) : Bool × qD :=
-  let st0:=qY pt s0;let rm:=qg 0 7 s0 row90
-  qH (List.range' 0 90) (fun s1 p1 =>
-    let st1:=qY pt s1
-    wL (ku pt s0 s1) (zJ rm s1)
-      (fun q=>yb false 0 false false [st0,st1] q) p1) p0
-def kv (pt : qR (Nat × Nat)) (k:Nat) (r:qD) : Bool × qD :=
-  let s2:=k % 90;let t:=k / 90;let i1:=t % 45;let i0:=t / 45
-  yb false 0 false false [qY pt (2*i0),qY pt (2*i1+1),qY pt s2] r
-def kq (pt : qR (Nat × Nat)) (k:Nat) (r:qD) : Bool × qD :=
-  let s4:=k % 90;let t:=k / 90;let i1:=t % 45;let i0:=t / 45
-  yb false 0 false false [qY pt s4,qY pt (2*i0),qY pt (2*i1+1)] r
-def vD (pt : qR (Nat × Nat)) (row90 col90 : qR Nat)
-    (eo2KT o2eKT : qR Bool) (i0:Nat) (p0:qD) : Bool × qD :=
-  let c2i0:=qg 0 7 (2*i0) col90
-  let rev2:=qJ 7 90 0 c2i0 col90
-  let rev3:=qJ 7 90 0 rev2 col90
-  let rm0:=qg 0 7 (2*i0) row90
-  qH (List.range' 0 45) (fun i1 p1 =>
-    if zJ rm0 (2*i1+1) then
-      qH (zP 90 0 (qg 0 7 (2*i1+1) row90&&&rev3)) (fun s2 p2 =>
-        if !qg false 18 ((i0*45+i1)*90+s2) eo2KT then
-          qH (zP 90 0 (qg 0 7 s2 row90&&&rev2)) (fun s3 p3 =>
-            qH (zP 90 0 (qg 0 7 s3 row90&&&c2i0)) (fun s4 p4 =>
-              if !qg false 18 ((i0*45+i1)*90+s4) o2eKT then
-                yb true 0 false false
-                  [qY pt (2*i0),qY pt (2*i1+1),qY pt s2,qY pt s3,qY pt s4] p4
-              else (true,p4)) p3) p2
-        else (true,p2)) p1
-    else (true,p1)) p0
-def j8 (pt : qR (Nat × Nat)) (row90 col90 : qR Nat)
-    (i0:Nat) (p0:qD) : Bool × qD :=
-  let c2i0:=qg 0 7 (2*i0) col90
-  qH (wF (45 - i0) i0 (qg 0 7 (2*i0) row90>>>(2*i0))) (fun i1 p1 =>
-    qH (wF (45 - i0) i0 (qg 0 7 (2*i1) row90>>>(2*i0))) (fun i2 p2 =>
-      qH (wF (45 - i0) i0 (qg 0 7 (2*i2) row90>>>(2*i0))) (fun i3 p3 =>
-        qH (wF (45 - i0) i0 ((qg 0 7 (2*i3) row90&&&c2i0)>>>(2*i0))) (fun i4 p4 =>
-          if yc i0 i1 i2 i3 i4 then
-            yb true 2 true false
-              [qL pt 0 i0,qL pt 0 i1,qL pt 0 i2,qL pt 0 i3,qL pt 0 i4] p4
-          else (true,p4)) p3) p2) p1) p0
-def jk (pt : qR (Nat × Nat)) (rowP : qR Nat)
-    (i0:Nat) (p0:qD) : Bool × qD :=
-  let st0:=qL pt 1 i0;let rm:=qg 0 6 i0 rowP
-  qH (List.range' 0 45) (fun i1 p1 =>
-    let st1:=qL pt 1 i1
-    wL (jL st0.dm st0.dx st1.dx) (zJ rm i1)
-      (fun q=>yb false 0 false false [st0,st1] q) p1) p0
-def ub (pt : qR (Nat × Nat)) (rowP incM : qR Nat)
-    (i0:Nat) (p0:qD) : Bool × qD :=
-  let rm:=qg 0 6 i0 rowP;let im:=qg 0 6 i0 incM
-  qH (List.range' 0 45) (fun i1 p1 =>
-    wL (zJ rm i1) (zJ im i1)
-      (fun q=>yb false 1 false false [qL pt 1 i0,qL pt 1 i1] q) p1) p0
-def j0 (pt : qR (Nat × Nat)) (rowP colP incM : qR Nat)
-    (i0:Nat) (p0:qD) : Bool × qD :=
-  let ci0:=qg 0 6 i0 colP
-  let rev2:=qJ 6 45 0 ci0 colP
-  let rev3:=qJ 6 45 0 rev2 colP
-  let rev4:=qJ 6 45 0 rev3 colP
-  qH (zP 45 0 (qg 0 6 i0 incM&&&rev4)) (fun i1 p1 =>
-    qH (zP 45 0 (qg 0 6 i1 rowP&&&rev3)) (fun i2 p2 =>
-      qH (zP 45 0 (qg 0 6 i2 rowP&&&rev2)) (fun i3 p3 =>
-        qH (zP 45 0 (qg 0 6 i3 rowP&&&ci0)) (fun i4 p4 =>
-          yb true 1 false false
-            [qL pt 1 i0,qL pt 1 i1,qL pt 1 i2,qL pt 1 i3,qL pt 1 i4] p4) p3) p2) p1) p0
 def jm (pt : qR (Nat × Nat)) (rowC : qR Nat)
     (i0:Nat) (p0:qD) : Bool × qD :=
   let st0:=qL pt 1 i0;let rm:=qg 0 6 i0 rowC
@@ -6246,13 +5517,6 @@ def q0 (pt : qR (Nat × Nat)) (rowC colC : qR Nat)
       (zh pt rowC ok3KT ok4KT i0 i1 rev2 ci0) p1
   else (true,p1)
 def zg : qR (Nat × Nat):=qS 6 yi
-def wk : qR Nat:=qS 7 uN
-def uC : qR Nat:=qS 7 uG
-def kd : qR Bool:=zn 18 vm .empty
-def kk : qR Bool:=zn 18 vo .empty
-def ke : qR Nat:=qS 6 kn
-def gf : qR Nat:=qS 6 km
-def gp : qR Nat:=qS 6 gB
 def zR : qR Nat:=qS 6 kt
 def qm : qR Nat:=qS 6 kg
 def yQ : qR Bool:=zn 17 jH .empty
@@ -6309,18 +5573,6 @@ lemma q0Ok_single {pt : qR (Nat × Nat)} {rowC colC : qR Nat}
   rw [hd0,hd1,hk]
   intro _
   exact hsub
-def yYOk : Prop :=
-  (za 7 90 wk uC&&vm.all (fun k=>Nat.blt k (1<<<18))&&vo.all (fun k=>Nat.blt k (1<<<18)))=true ∧
-  AllOk (List.range' 0 90) (yz zg wk) ∧
-  AllOk vm (kv zg) ∧
-  AllOk vo (kq zg) ∧
-  AllOk (List.range' 0 45) (vD zg wk uC kd kk) ∧
-  AllOk (List.range' 0 45) (j8 zg wk uC)
-def vnOk : Prop :=
-  za 6 45 ke gf=true ∧
-  AllOk (List.range' 0 45) (jk zg ke) ∧
-  AllOk (List.range' 0 45) (ub zg ke gp) ∧
-  AllOk (List.range' 0 45) (j0 zg ke gf gp)
 def vhOk : Prop :=
   (za 6 45 zR qm&&jH.all (fun k=>Nat.blt k (1<<<17))&&vG.all (fun k=>Nat.blt k (1<<<22)))=true ∧
   AllOk (List.range' 0 45) (jm zg zR) ∧
@@ -6343,43 +5595,7 @@ lemma ji {i:Nat} (hi : i < 45) :
 def qZ (n:Nat) (s : ze) (c:qE) : Prop :=
   qO n c ∧ qf c=s.dm ∧ qV c=s.dx ∧
   s.zp ≤ 2 ∧ s.zp ≤ n - 2*qA c ∧ (s.zp=0 → n - 2*qA c=0)
-def vJ (n:Nat) (c:qE) : Nat :=
-  2*zK (qf c) (qV c)+(if n - 2*qA c=0 then 0 else 1)
-lemma wE {n:Nat} {c:qE} (hv : qO n c) (hev : n % 2=0) :
-    vJ n c < 90 ∧
-    (n - 2*qA c=0 → vJ n c=2*zK (qf c) (qV c)) ∧
-    (0 < n - 2*qA c → vJ n c=2*zK (qf c) (qV c)+1) ∧
-    qZ n (qY (qS 6 yi) (vJ n c)) c:=by
-  obtain ⟨hdm1,hdmdx,hdx9,_⟩:=qc hv
-  obtain ⟨hi_lt,hi_eq⟩:=wr hdm1 hdmdx hdx9
-  unfold vJ qY
-  have h2n:=hv.2.1
-  by_cases hz : n - 2*qA c=0
-  · rw [if_pos hz]
-    have hdiv : (2*zK (qf c) (qV c)+0) / 2=zK (qf c) (qV c):=by omega
-    have hmod : Nat.beq ((2*zK (qf c) (qV c)+0) % 2) 0=true:=by simp
-    refine ⟨by omega,fun _=>by omega,fun h=>by omega,?_⟩
-    simp only [hdiv,ji hi_lt,hi_eq,hmod,↓reduceIte]
-    exact ⟨hv,rfl,rfl,Nat.zero_le 2,Nat.zero_le _,fun _=>hz⟩
-  · rw [if_neg hz]
-    have hdiv : (2*zK (qf c) (qV c)+1) / 2=zK (qf c) (qV c):=by omega
-    have hmod : Nat.beq ((2*zK (qf c) (qV c)+1) % 2) 0=false:=by
-      apply Bool.eq_false_iff.2;intro h;rw [Nat.beq_eq] at h;omega
-    have hz2 : 2 ≤ n - 2*qA c:=by
-      generalize qA c=vs at h2n hz;omega
-    refine ⟨by omega,fun h=>(hz h).elim,fun _=>rfl,?_⟩
-    simp only [hdiv,ji hi_lt,hi_eq,hmod,Bool.false_eq_true,↓reduceIte]
-    exact ⟨hv,rfl,rfl,le_rfl,hz2,fun h=>by cases h⟩
-lemma yB {n:Nat} {c:qE} (hv : qO n c) (hz0 : n - 2*qA c=0) :
-    zK (qf c) (qV c) < 45 ∧
-    qZ n (qL (qS 6 yi) 0 (zK (qf c) (qV c))) c:=by
-  obtain ⟨hdm1,hdmdx,hdx9,_⟩:=qc hv
-  obtain ⟨hi_lt,hi_eq⟩:=wr hdm1 hdmdx hdx9
-  refine ⟨hi_lt,?_⟩
-  unfold qL
-  rw [ji hi_lt,hi_eq]
-  exact ⟨hv,rfl,rfl,Nat.zero_le 2,Nat.zero_le _,fun _=>hz0⟩
-lemma zA {n:Nat} {c:qE} (hv : qO n c) (hz1 : 1 ≤ n - 2*qA c) :
+lemma zA {n:Nat} {c:qE} (hv : qO n c) (hz1 : 1 ≤ n - 2*qA c := by omega) :
     zK (qf c) (qV c) < 45 ∧
     qZ n (qL (qS 6 yi) 1 (zK (qf c) (qV c))) c:=by
   obtain ⟨hdm1,hdmdx,hdx9,_⟩:=qc hv
@@ -6560,64 +5776,8 @@ lemma yl {n:Nat} {c:qE} (hc : qk n c) (r:Nat) :
     have h5eq2 : 5 - r % 5+r % 5=5:=by omega
     rw [h5eq1,h5eq2,Function.iterate_add_apply,h5] at hstep_comm
     exact hstep_comm
-lemma y6 (pt : qR (Nat × Nat)) {i:Nat} :
-    qY pt (2*i)=qL pt 0 i:=by
-  unfold qY qL
-  have hdiv : 2*i / 2=i:=by omega
-  simp [hdiv]
 private lemma qt {N x : Nat} (hx : x < N) : x ∈ List.range' 0 N :=
   List.mem_range'.2 ⟨x,hx,by omega⟩
-private lemma jz {n:Nat} {pt : qR (Nat × Nat)} {a b : Nat} {ca cb : qE}
-    (hma : qZ n (qY pt a) ca) (hmb : qZ n (qY pt b) cb)
-    (hab : cb=qB n ca) : ku pt a b=true:=by
-  unfold ku
-  have hvb_step : qO n (qB n ca):=hab ▸ hmb.1
-  have hhi : qV cb ≤ max (10 - qf ca) (qV ca):=by
-    rw [hab];exact vE hma.1 hvb_step
-  have hdhi : kE (qY pt a).dm (qY pt a).dx (qY pt b).dx=true:=by
-    unfold kE;rw [Nat.ble_eq,jj,← hma.2.1,← hma.2.2.1,← hmb.2.2.1];exact hhi
-  have hmid : (!Nat.beq (a % 2) 1||jL (qY pt a).dm (qY pt a).dx (qY pt b).dx)=true:=by
-    rw [Bool.or_eq_true]
-    by_cases ha1 : a % 2=1
-    · right
-      have hzp2 : (qY pt a).zp=2:=by unfold qY;simp [ha1]
-      have hza : 1 ≤ n - 2*qA ca:=by have:=hma.2.2.2.2.1;omega
-      have hlo : max (10 - qf ca) (qV ca - 1) ≤ qV cb:=by
-        rw [hab];exact yf hma.1 hvb_step hza
-      unfold jL
-      simp only [Bool.and_eq_true,Nat.ble_eq,jj,← hma.2.1,← hma.2.2.1,← hmb.2.2.1]
-      exact ⟨hlo,hhi⟩
-    · left;rw [Bool.not_eq_true'];apply Bool.eq_false_iff.2;intro h;rw [Nat.beq_eq] at h;exact ha1 h
-  have hnot5 : (!(Nat.beq (a % 2) 0&&Nat.beq (b % 2) 1 &&
-      uF (Nat.beq (qY pt a).dm 5) (Nat.beq (qY pt a).dx 5)))=true:=by
-    rw [Bool.not_eq_true']
-    by_cases hc5 : (Nat.beq (a % 2) 0&&Nat.beq (b % 2) 1 &&
-        uF (Nat.beq (qY pt a).dm 5) (Nat.beq (qY pt a).dx 5))=true
-    · exfalso
-      simp only [Bool.and_eq_true,kX,Nat.beq_eq] at hc5
-      have hzpa : (qY pt a).zp=0:=by unfold qY;simp [hc5.1.1]
-      have hzpb : (qY pt b).zp=2:=by unfold qY;simp [hc5.1.2]
-      have hza0 : n - 2*qA ca=0:=hma.2.2.2.2.2 hzpa
-      have hzb2 : 2 ≤ n - 2*qA cb:=by have:=hmb.2.2.2.2.1;omega
-      have hna : n=2*qA ca:=by have:=hma.1.2.1;generalize qA ca=va at *;omega
-      have heq5 : (qf ca=5)=(qV ca=5):=propext ⟨fun h=>by
-        have h' : (qY pt a).dm=5:=hma.2.1.symm.trans h
-        have hb1 : Nat.beq (qY pt a).dm 5=true:=by rw [Nat.beq_eq];exact h'
-        have hb2 : Nat.beq (qY pt a).dx 5=true:=(Bool.eq_iff_iff.1 hc5.2).1 hb1
-        have hx' : (qY pt a).dx=5:=by rwa [Nat.beq_eq] at hb2
-        exact hma.2.2.1.trans hx',fun h=>by
-        have h' : (qY pt a).dx=5:=hma.2.2.1.symm.trans h
-        have hb2 : Nat.beq (qY pt a).dx 5=true:=by rw [Nat.beq_eq];exact h'
-        have hb1 : Nat.beq (qY pt a).dm 5=true:=(Bool.eq_iff_iff.1 hc5.2).2 hb2
-        have hm' : (qY pt a).dm=5:=by rwa [Nat.beq_eq] at hb1
-        exact hma.2.1.trans hm'⟩
-      have hvle : qA ca ≤ qA cb:=by rw [hab];exact wb hma.1 hna heq5
-      generalize qA ca=va at hna hzb2 hvle
-      generalize qA cb=vb at hzb2 hvle
-      omega
-    · exact Bool.eq_false_iff.2 hc5
-  simp [hdhi,hmid,hnot5]
-
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a164736.lean#L5753-L5953 (via LTS Wiki)
 lemma j1 {n:Nat}
     (hok : vhOk)
@@ -6655,10 +5815,10 @@ lemma j1 {n:Nat}
   have hv3 : qO n c3:=by simpa [hc3] using hcyc.1 3 (by omega)
   have hv4 : qO n c4:=by simpa [hc4] using hcyc.1 4 (by omega)
   obtain ⟨hi0,hm0⟩:=zA hv0 hz0
-  obtain ⟨hi1,hm1⟩:=zA hv1 (by omega)
-  obtain ⟨hi2,hm2⟩:=zA hv2 (by omega)
-  obtain ⟨hi3,hm3⟩:=zA hv3 (by omega)
-  obtain ⟨hi4,hm4⟩:=zA hv4 (by omega)
+  obtain ⟨hi1,hm1⟩:=zA hv1
+  obtain ⟨hi2,hm2⟩:=zA hv2
+  obtain ⟨hi3,hm3⟩:=zA hv3
+  obtain ⟨hi4,hm4⟩:=zA hv4
   set i0:=zK (qf c0) (qV c0);set i1:=zK (qf c1) (qV c1)
   set i2:=zK (qf c2) (qV c2);set i3:=zK (qf c3) (qV c3)
   set i4:=zK (qf c4) (qV c4)
@@ -6677,7 +5837,7 @@ lemma j1 {n:Nat}
       have hvb_step : qO n (qB n ca):=hab ▸ hmb.1
       rw [hab];exact ⟨yf hma.1 hvb_step hma.2.2.2.2.1,vE hma.1 hvb_step⟩
     have ht:=yU hrb hpre fun q hrc =>
-      zL (wq hma hmb hab (by omega) (fun _=>heqz)) (by intro h;simp at h) hrc
+      zL (wq hma hmb hab (by omega) (fun _=>heqz)) hrc
     rwa [zb] at ht
   have e01:=hadj hi0 hi1 hm0 hm1 rfl zc1
   have e12:=hadj hi1 hi2 hm1 hm2 rfl (by omega)
@@ -6708,7 +5868,7 @@ lemma j1 {n:Nat}
     have d2 : (((ia*45+ib)*45+ic) / 45) / 45=ia:=by omega
     simp only [d0,d1,d2] at hrc
     exact zL (jY hma hmb hmc hab hbc (by omega) (fun _=>⟨zab,zac⟩))
-      (by intro h;simp at h) hrc
+      hrc
   have hnok4 : ∀ {ia ib ic id : Nat} {ca cb cc cd : qE},ia < 45 → ib < 45 → ic < 45 → id < 45 →
       qZ n (qL zg 1 ia) ca → qZ n (qL zg 1 ib) cb →
       qZ n (qL zg 1 ic) cc → qZ n (qL zg 1 id) cd →
@@ -6726,7 +5886,7 @@ lemma j1 {n:Nat}
     have d3 : (((((ia*45+ib)*45+ic)*45+id) / 45) / 45) / 45=ia:=by omega
     simp only [d0,d1,d2,d3] at hrc
     exact zL (ky hma hmb hmc hmd hab hbc hcd zab zac zad)
-      (by intro h;simp at h) hrc
+      hrc
   have t012:=hnok3 hi0 hi1 hi2 hm0 hm1 hm2 rfl rfl zc1 zc2
   have t123:=hnok3 hi1 hi2 hi3 hm1 hm2 hm3 rfl rfl (by omega) (by omega)
   have t234:=hnok3 hi2 hi3 hi4 hm2 hm3 hm4 rfl rfl (by omega) (by omega)
@@ -6745,12 +5905,12 @@ lemma j1 {n:Nat}
   have hg_ij : (Nat.ble i0 i1&&zJ (qg 0 6 i0 zR) i1)=true:=by
     rw [Bool.and_eq_true,Nat.ble_eq,zb];exact ⟨hle1,e01⟩
   have hsub:=hqij hg_ij
-  obtain ⟨p_2,hp2⟩:=hsub i2 (vF hle2 (by omega) e12 hr3)
+  obtain ⟨p_2,hp2⟩:=hsub i2 (vF hle2 e12 hr3)
   unfold zh at hp2
   rw [if_pos t012] at hp2
-  obtain ⟨p_3,hp3⟩:=qM hp2 (vF hle3 (by omega) e23 hr2)
+  obtain ⟨p_3,hp3⟩:=qM hp2 (vF hle3 e23 hr2)
   rw [if_pos (by rw [Bool.and_eq_true];exact ⟨t123,q0123⟩)] at hp3
-  obtain ⟨p_4,hp4⟩:=qM hp3 (vF hle4 (by omega) e34 c40)
+  obtain ⟨p_4,hp4⟩:=qM hp3 (vF hle4 e34 c40)
   have hnot8_b : (!(Nat.beq i0 8&&Nat.beq i1 8&&Nat.beq i2 8&&Nat.beq i3 8&&Nat.beq i4 8))=true:=by
     rw [Bool.not_eq_true']
     by_cases h8b : (Nat.beq i0 8&&Nat.beq i1 8&&Nat.beq i2 8&&Nat.beq i3 8&&Nat.beq i4 8)=true
@@ -6774,45 +5934,6 @@ lemma j1 {n:Nat}
     vU hm0 hm1 hm2 hm3 hm4 rfl rfl rfl rfl hc40 (by omega)
       (fun _ t ht=>by interval_cases t <;> simp [zc1,zc2,zc3,zc4])
   exact uc htr5 hcyc.2.2 hz0 hp4
-lemma jE (z : Nat → Nat) (hz5 : ∀ t,z (t+5)=z t)
-    (hex0 : ∃ t < 5,z t=0) (hexp : ∃ t < 5,0 < z t) :
-    ∃ r < 5,z r=0 ∧ 0 < z (r+1):=by
-  have e5 : z 5=z 0:=hz5 0
-  obtain ⟨t0,ht0,h0⟩:=hex0
-  obtain ⟨t1,ht1,hp⟩:=hexp
-  have ha0 : z 0=0 ∨ z 1=0 ∨ z 2=0 ∨ z 3=0 ∨ z 4=0:=by
-    interval_cases t0 <;> omega
-  have hap : 0 < z 0 ∨ 0 < z 1 ∨ 0 < z 2 ∨ 0 < z 3 ∨ 0 < z 4:=by
-    interval_cases t1 <;> omega
-  by_cases c0 : z 0=0 ∧ 0 < z 1
-  · exact ⟨0,by omega,c0⟩
-  · by_cases c1 : z 1=0 ∧ 0 < z 2
-    · exact ⟨1,by omega,c1⟩
-    · by_cases c2 : z 2=0 ∧ 0 < z 3
-      · exact ⟨2,by omega,c2⟩
-      · by_cases c3 : z 3=0 ∧ 0 < z 4
-        · exact ⟨3,by omega,c3⟩
-        · by_cases c4 : z 4=0 ∧ 0 < z 5
-          · exact ⟨4,by omega,c4⟩
-          · omega
-lemma j5 (z : Nat → Nat) (hz5 : ∀ t,z (t+5)=z t)
-    (hne : ¬ (∀ t < 5,z t=z 0)) :
-    ∃ r < 5,(∀ t < 5,z r ≤ z t) ∧ z r < z (r+1):=by
-  have e5 : z 5=z 0:=hz5 0
-  by_cases c0 : z 0 < z 1 ∧ z 0 ≤ z 2 ∧ z 0 ≤ z 3 ∧ z 0 ≤ z 4
-  · exact ⟨0,by omega,fun t ht=>by interval_cases t <;> omega,c0.1⟩
-  · by_cases c1 : z 1 ≤ z 0 ∧ z 1 < z 2 ∧ z 1 ≤ z 3 ∧ z 1 ≤ z 4
-    · exact ⟨1,by omega,fun t ht=>by interval_cases t <;> omega,c1.2.1⟩
-    · by_cases c2 : z 2 ≤ z 0 ∧ z 2 ≤ z 1 ∧ z 2 < z 3 ∧ z 2 ≤ z 4
-      · exact ⟨2,by omega,fun t ht=>by interval_cases t <;> omega,c2.2.2.1⟩
-      · by_cases c3 : z 3 ≤ z 0 ∧ z 3 ≤ z 1 ∧ z 3 ≤ z 2 ∧ z 3 < z 4
-        · exact ⟨3,by omega,fun t ht=>by interval_cases t <;> omega,c3.2.2.2⟩
-        · by_cases c4 : z 4 < z 0 ∧ z 4 ≤ z 1 ∧ z 4 ≤ z 2 ∧ z 4 ≤ z 3
-          · exact ⟨4,by omega,fun t ht=>by interval_cases t <;> omega,by change z 4 < z 5;omega⟩
-          · exfalso
-            apply hne
-            intro t ht
-            interval_cases t <;> omega
 private lemma yC (f : qE → qE) (a b : Nat) (x:qE) :
     f^[a] (f^[b] x)=f^[b+a] x:=by
   rw [Nat.add_comm b a,Function.iterate_add_apply]
@@ -7127,7 +6248,6 @@ private lemma marks : ∀ (f : Fin 6) (q : Fin 5), qn f q 0 = 0 → qn f q 8 = 1
 
 open A164736.CVec
 
-set_option maxHeartbeats 1000000 in
 theorem OMA.solution : OMA.R_oeis_a164736_R1.H4 := by
   unfold OMA.R_oeis_a164736_R1.H4
   dsimp only

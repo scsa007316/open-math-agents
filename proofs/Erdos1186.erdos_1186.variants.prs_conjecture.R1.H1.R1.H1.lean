@@ -20,6 +20,8 @@ import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
+open List (all_eq_true mem_range'_1 range')
+open Nat (card_Ioc cast_nonneg cast_sub cast_sum le_succ mod_lt succ_mul)
 
 /-! # Erdős 1186: the low-mass G24 certificate and its discrete transfer -/
 
@@ -267,13 +269,6 @@ def g24EndpointWord : Nat := 0x8922087210821f87c1e0761c8701b06a198641805e1685815
 def g24AlphaWord : Nat := 0x3090789c3642128f8373812140606616908361e0480c03000000606120a8d8362a088480a010080000008060c1c0f0d0240601800000303090280c0100000020000004081005070
 def g24BetaWord : Nat := 0x120928890482412030600c30060c01812091202448090120904824120948090480c18060c01800c180c0600c061b600c0c03009048241209048c03036030180c03030180c1810060c0
 
-end OMA.Erdos1186Region2
-
-end
-
-section
-
-namespace OMA.Erdos1186Region2
 
 def g24Endpoint (i : Nat) : Nat :=
   if i ≤ 65 then digit g24EndpointWord 10 i else 1096 - digit g24EndpointWord 10 (130 - i)
@@ -301,8 +296,8 @@ def g24Area4 (i j : Nat) : Nat :=
   let m₁ : Int := 2 * (q₁ : Int) - (p₀ + 1 : Nat) - 1
   if 1 ≤ m₀ ∧ m₁ ≤ 1094 then 4 * g24Length i * g24Length j
   else if m₁ ≤ -2 ∨ 1097 ≤ m₀ then 0
-  else ((List.range' (p₀+1) (p₁-p₀)).map fun p : Nat =>
-    ((List.range' (q₀+1) (q₁-q₀)).map fun q : Nat => unitArea4 (2 * (q : Int) - p - 1)).sum).sum
+  else ((range' (p₀+1) (p₁-p₀)).map fun p : Nat =>
+    ((range' (q₀+1) (q₁-q₀)).map fun q : Nat => unitArea4 (2 * (q : Int) - p - 1)).sum).sum
 
 end OMA.Erdos1186Region2
 
@@ -315,12 +310,12 @@ section
 namespace OMA.Erdos1186Region2
 
 def unitGridArea (p₀ p₁ q₀ q₁ : Nat) : Nat :=
-  ((List.range' (p₀+1) (p₁-p₀)).map fun p : Nat =>
-    ((List.range' (q₀+1) (q₁-q₀)).map fun q : Nat => unitArea4 (2 * (q : Int) - p - 1)).sum).sum
+  ((range' (p₀+1) (p₁-p₀)).map fun p : Nat =>
+    ((range' (q₀+1) (q₁-q₀)).map fun q : Nat => unitArea4 (2 * (q : Int) - p - 1)).sum).sum
 
-private theorem range_bounds {a b p : Nat} (hp : p ∈ List.range' (a+1) (b-a)) :
+private theorem range_bounds {a b p : Nat} (hp : p ∈ range' (a+1) (b-a)) :
     a+1 ≤ p ∧ p ≤ b := by
-  have h := List.mem_range'_1.mp hp
+  have h := mem_range'_1.1 hp
   omega
 
 private theorem unitGridArea_const (p₀ p₁ q₀ q₁ c : Nat)
@@ -328,17 +323,17 @@ private theorem unitGridArea_const (p₀ p₁ q₀ q₁ c : Nat)
       unitArea4 (2 * (q : Int) - p - 1) = c) :
     unitGridArea p₀ p₁ q₀ q₁ = c * (p₁-p₀) * (q₁-q₀) := by
   unfold unitGridArea
-  have inner (p : Nat) (hp : p ∈ List.range' (p₀+1) (p₁-p₀)) :
-      ((List.range' (q₀+1) (q₁-q₀)).map fun q : Nat => unitArea4 (2 * (q : Int) - p - 1)).sum =
+  have inner (p : Nat) (hp : p ∈ range' (p₀+1) (p₁-p₀)) :
+      ((range' (q₀+1) (q₁-q₀)).map fun q : Nat => unitArea4 (2 * (q : Int) - p - 1)).sum =
         (q₁-q₀)*c := by
     obtain ⟨hp₀, hp₁⟩ := range_bounds hp
-    have hm : (List.range' (q₀+1) (q₁-q₀)).map (fun q : Nat => unitArea4 (2 * (q : Int) - p - 1)) =
-        (List.range' (q₀+1) (q₁-q₀)).map (fun _ => c) := by
+    have hm : (range' (q₀+1) (q₁-q₀)).map (fun q : Nat => unitArea4 (2 * (q : Int) - p - 1)) =
+        (range' (q₀+1) (q₁-q₀)).map (fun _ => c) := by
       apply List.map_congr_left
       intro q hq
       exact h p q hp₀ hp₁ (range_bounds hq).1 (range_bounds hq).2
     rw [hm, List.map_const', List.sum_replicate_nat, List.length_range']
-  have outer := List.map_congr_left (l := List.range' (p₀+1) (p₁-p₀)) inner
+  have outer := List.map_congr_left (l := range' (p₀+1) (p₁-p₀)) inner
   rw [outer, List.map_const', List.sum_replicate_nat, List.length_range']
   ac_rfl
 
@@ -378,13 +373,6 @@ theorem g24Area4_eq_unitGridArea (i j : Nat) :
       (g24Endpoint j) (g24Endpoint (j+1)) :=
   grid_shortcuts (g24Endpoint i) (g24Endpoint (i+1)) (g24Endpoint j) (g24Endpoint (j+1))
 
-end OMA.Erdos1186Region2
-
-end
-
-section
-
-namespace OMA.Erdos1186Region2
 
 open Finset
 open scoped BigOperators
@@ -394,13 +382,6 @@ def cellCount : ℕ := 130
 noncomputable def g24Mass (y : ℕ → ℝ) : ℝ :=
   ∑ i ∈ range cellCount, (g24Length i : ℝ) / 1096 * y i
 
-end OMA.Erdos1186Region2
-
-end
-
-section
-
-namespace OMA.Erdos1186Region2
 
 open Finset
 open scoped BigOperators
@@ -484,7 +465,7 @@ def threshold (i : Nat) : Int := nuTab24[i]?.getD 0
 def slopeCap (i : Nat) : Nat := tTab24[i]?.getD 0
 
 def levelPieces (i : Nat) : List (Nat × Nat) :=
-  (List.range' (g24Endpoint i) (g24Length i)).map fun k =>
+  (range' (g24Endpoint i) (g24Length i)).map fun k =>
     ((profileMin k - threshold i).toNat, profileAbsSlope k)
 
 def slopeNumerator (pieces : List (Nat × Nat)) (c : Nat) : Nat :=
@@ -499,311 +480,105 @@ def cellCheck (i : Nat) : Bool :=
   decide (0 < L ∧ g24Endpoint (i+1) ≤ 1096 ∧ 0 < T) &&
   decide ((digit g24AlphaWord 9 (min i (129-i)) : Int)*(1096*2192) ≤ (L : Int)*ν*300304) &&
   decide (digit g24BetaWord 9 (min i (129-i))*(4*1096^2)*T ≤ 6*L^2*1801824) &&
-  (List.range' lo L).all (fun k => decide (ν ≤ profileMin k)) &&
+  (range' lo L).all (fun k => decide (ν ≤ profileMin k)) &&
   pieces.all (fun (d,s) => decide (0 < s ∧ 6 % s = 0 ∧ d+s ≤ 3*L)) &&
   (List.range (3*L)).all (fun c => decide (slopeNumerator pieces c ≤ T))
 
-def cellCheckRange (a b : Nat) : Bool := (List.range' a (b-a)).all cellCheck
+def cellCheckRange (a b : Nat) : Bool := (range' a (b-a)).all cellCheck
 
 def prefixStepCheck (k : Nat) : Bool := decide (signPrefix (k+1) = signPrefix k + unitSign k)
 
-end OMA.Erdos1186G24Profile
 
-end
-
-section
-
-namespace OMA.Erdos1186G24Profile
+theorem ckd1 (ν0 : _) (ν1 : _) (h : (range' ν0 ν1).all cellCheck = true := by decide +kernel) :
+    (range' ν0 ν1).all cellCheck = true := h
 
 set_option maxRecDepth 10000 in
-theorem cellChunk0 : (List.range' 0 8).all cellCheck = true := by decide +kernel
+section
+def cellChunk0 := ckd1 0 8
 
-end OMA.Erdos1186G24Profile
 
+def cellChunk8 := ckd1 8 8
+
+
+def cellChunk16 := ckd1 16 8
+
+
+def cellChunk24 := ckd1 24 8
+
+
+def cellChunk32 := ckd1 32 8
+
+
+def cellChunk40 := ckd1 40 8
+
+
+def cellChunk48 := ckd1 48 8
+
+
+def cellChunk56 := ckd1 56 8
+
+
+def cellChunk64 := ckd1 64 8
+
+
+def cellChunk72 := ckd1 72 8
+
+
+def cellChunk80 := ckd1 80 8
+
+
+def cellChunk88 := ckd1 88 8
+
+
+def cellChunk96 := ckd1 96 8
+
+
+def cellChunk104 := ckd1 104 8
+
+
+def cellChunk112 := ckd1 112 8
+
+
+def cellChunk120 := ckd1 120 8
+
+
+def cellChunk128 := ckd1 128 2
+
+
+theorem ckd2 (ν0 : _) (ν1 : _) (h : (range' ν0 ν1).all prefixStepCheck = true := by decide +kernel) :
+    (range' ν0 ν1).all prefixStepCheck = true := h
+
+def prefixStepChunk0 := ckd2 0 128
+
+
+def prefixStepChunk128 := ckd2 128 128
+
+
+def prefixStepChunk256 := ckd2 256 128
+
+
+def prefixStepChunk384 := ckd2 384 128
+
+
+def prefixStepChunk512 := ckd2 512 128
+
+
+def prefixStepChunk640 := ckd2 640 128
+
+
+def prefixStepChunk768 := ckd2 768 128
+
+
+def prefixStepChunk896 := ckd2 896 128
+
+
+def prefixStepChunk1024 := ckd2 1024 72
 end
 
-section
-
-namespace OMA.Erdos1186G24Profile
-
-set_option maxRecDepth 10000 in
-theorem cellChunk8 : (List.range' 8 8).all cellCheck = true := by decide +kernel
-
-end OMA.Erdos1186G24Profile
-
-end
-
-section
-
-namespace OMA.Erdos1186G24Profile
-
-set_option maxRecDepth 10000 in
-theorem cellChunk16 : (List.range' 16 8).all cellCheck = true := by decide +kernel
-
-end OMA.Erdos1186G24Profile
-
-end
-
-section
-
-namespace OMA.Erdos1186G24Profile
-
-set_option maxRecDepth 10000 in
-theorem cellChunk24 : (List.range' 24 8).all cellCheck = true := by decide +kernel
-
-end OMA.Erdos1186G24Profile
-
-end
-
-section
-
-namespace OMA.Erdos1186G24Profile
-
-set_option maxRecDepth 10000 in
-theorem cellChunk32 : (List.range' 32 8).all cellCheck = true := by decide +kernel
-
-end OMA.Erdos1186G24Profile
-
-end
-
-section
-
-namespace OMA.Erdos1186G24Profile
-
-set_option maxRecDepth 10000 in
-theorem cellChunk40 : (List.range' 40 8).all cellCheck = true := by decide +kernel
-
-end OMA.Erdos1186G24Profile
-
-end
-
-section
-
-namespace OMA.Erdos1186G24Profile
-
-set_option maxRecDepth 10000 in
-theorem cellChunk48 : (List.range' 48 8).all cellCheck = true := by decide +kernel
-
-end OMA.Erdos1186G24Profile
-
-end
-
-section
-
-namespace OMA.Erdos1186G24Profile
-
-set_option maxRecDepth 10000 in
-theorem cellChunk56 : (List.range' 56 8).all cellCheck = true := by decide +kernel
-
-end OMA.Erdos1186G24Profile
-
-end
-
-section
-
-namespace OMA.Erdos1186G24Profile
-
-set_option maxRecDepth 10000 in
-theorem cellChunk64 : (List.range' 64 8).all cellCheck = true := by decide +kernel
-
-end OMA.Erdos1186G24Profile
-
-end
-
-section
-
-namespace OMA.Erdos1186G24Profile
-
-set_option maxRecDepth 10000 in
-theorem cellChunk72 : (List.range' 72 8).all cellCheck = true := by decide +kernel
-
-end OMA.Erdos1186G24Profile
-
-end
-
-section
-
-namespace OMA.Erdos1186G24Profile
-
-set_option maxRecDepth 10000 in
-theorem cellChunk80 : (List.range' 80 8).all cellCheck = true := by decide +kernel
-
-end OMA.Erdos1186G24Profile
-
-end
-
-section
-
-namespace OMA.Erdos1186G24Profile
-
-set_option maxRecDepth 10000 in
-theorem cellChunk88 : (List.range' 88 8).all cellCheck = true := by decide +kernel
-
-end OMA.Erdos1186G24Profile
-
-end
-
-section
-
-namespace OMA.Erdos1186G24Profile
-
-set_option maxRecDepth 10000 in
-theorem cellChunk96 : (List.range' 96 8).all cellCheck = true := by decide +kernel
-
-end OMA.Erdos1186G24Profile
-
-end
-
-section
-
-namespace OMA.Erdos1186G24Profile
-
-set_option maxRecDepth 10000 in
-theorem cellChunk104 : (List.range' 104 8).all cellCheck = true := by decide +kernel
-
-end OMA.Erdos1186G24Profile
-
-end
-
-section
-
-namespace OMA.Erdos1186G24Profile
-
-set_option maxRecDepth 10000 in
-theorem cellChunk112 : (List.range' 112 8).all cellCheck = true := by decide +kernel
-
-end OMA.Erdos1186G24Profile
-
-end
-
-section
-
-namespace OMA.Erdos1186G24Profile
-
-set_option maxRecDepth 10000 in
-theorem cellChunk120 : (List.range' 120 8).all cellCheck = true := by decide +kernel
-
-end OMA.Erdos1186G24Profile
-
-end
-
-section
-
-namespace OMA.Erdos1186G24Profile
-
-set_option maxRecDepth 10000 in
-theorem cellChunk128 : (List.range' 128 2).all cellCheck = true := by decide +kernel
-
-end OMA.Erdos1186G24Profile
-
-end
-
-section
-
-namespace OMA.Erdos1186G24Profile
-
-set_option maxRecDepth 10000 in
-theorem prefixStepChunk0 : (List.range' 0 128).all prefixStepCheck = true := by decide +kernel
-
-end OMA.Erdos1186G24Profile
-
-end
-
-section
-
-namespace OMA.Erdos1186G24Profile
-
-set_option maxRecDepth 10000 in
-theorem prefixStepChunk128 : (List.range' 128 128).all prefixStepCheck = true := by decide +kernel
-
-end OMA.Erdos1186G24Profile
-
-end
-
-section
-
-namespace OMA.Erdos1186G24Profile
-
-set_option maxRecDepth 10000 in
-theorem prefixStepChunk256 : (List.range' 256 128).all prefixStepCheck = true := by decide +kernel
-
-end OMA.Erdos1186G24Profile
-
-end
-
-section
-
-namespace OMA.Erdos1186G24Profile
-
-set_option maxRecDepth 10000 in
-theorem prefixStepChunk384 : (List.range' 384 128).all prefixStepCheck = true := by decide +kernel
-
-end OMA.Erdos1186G24Profile
-
-end
-
-section
-
-namespace OMA.Erdos1186G24Profile
-
-set_option maxRecDepth 10000 in
-theorem prefixStepChunk512 : (List.range' 512 128).all prefixStepCheck = true := by decide +kernel
-
-end OMA.Erdos1186G24Profile
-
-end
-
-section
-
-namespace OMA.Erdos1186G24Profile
-
-set_option maxRecDepth 10000 in
-theorem prefixStepChunk640 : (List.range' 640 128).all prefixStepCheck = true := by decide +kernel
-
-end OMA.Erdos1186G24Profile
-
-end
-
-section
-
-namespace OMA.Erdos1186G24Profile
-
-set_option maxRecDepth 10000 in
-theorem prefixStepChunk768 : (List.range' 768 128).all prefixStepCheck = true := by decide +kernel
-
-end OMA.Erdos1186G24Profile
-
-end
-
-section
-
-namespace OMA.Erdos1186G24Profile
-
-set_option maxRecDepth 10000 in
-theorem prefixStepChunk896 : (List.range' 896 128).all prefixStepCheck = true := by decide +kernel
-
-end OMA.Erdos1186G24Profile
-
-end
-
-section
-
-namespace OMA.Erdos1186G24Profile
-
-set_option maxRecDepth 10000 in
-theorem prefixStepChunk1024 : (List.range' 1024 72).all prefixStepCheck = true := by decide +kernel
-
-end OMA.Erdos1186G24Profile
-
-end
-
-section
-
-namespace OMA.Erdos1186G24Profile
 
 private theorem fromChunk {check : Nat → Bool} {a k i : Nat}
-    (h : (List.range' a k).all check = true) (ha : a ≤ i) (hk : i < a+k) :
-    check i = true := List.all_eq_true.mp h i (List.mem_range'_1.mpr ⟨ha, hk⟩)
+    (h : (range' a k).all check = true) (ha : a ≤ i) (hk : i < a+k) :
+    check i = true := all_eq_true.1 h i (mem_range'_1.2 ⟨ha, hk⟩)
 
 theorem cellChecks (i : Nat) (hi : i < 130) : cellCheck i = true := by
   by_cases h8 : i < 8
@@ -905,18 +680,18 @@ theorem bathtub {ι : Type*} [DecidableEq ι] (I : Finset ι) (g : ι → ℝ) (
   intro S
   induction' hk : S.card with k ih generalizing S
   · intro _
-    have hS : S = ∅ := Finset.card_eq_zero.mp hk
+    have hS : S = ∅ := card_eq_zero.1 hk
     subst hS
-    simp only [Nat.cast_zero, zero_sub, Finset.sum_empty]
+    simp only [Nat.cast_zero, zero_sub, sum_empty]
     have : max (-κ) 0 = 0 := max_eq_right (by linarith)
     rw [this]; simp
   · intro hSI
     have hne : S.Nonempty := by
-      rw [← Finset.card_pos, hk]; exact Nat.succ_pos k
-    obtain ⟨xs, hxs, hmax⟩ := Finset.exists_max_image S g hne
+      rw [← card_pos, hk]; exact Nat.succ_pos k
+    obtain ⟨xs, hxs, hmax⟩ := exists_max_image S g hne
     have hcard' : (S.erase xs).card = k := by
-      rw [Finset.card_erase_of_mem hxs, hk]; rfl
-    have hsub' : S.erase xs ⊆ I := (Finset.erase_subset _ _).trans hSI
+      rw [card_erase_of_mem hxs, hk]; rfl
+    have hsub' : S.erase xs ⊆ I := (erase_subset _ _).trans hSI
     have ih' := ih (S.erase xs) hcard' hsub'
     have hgx : 0 ≤ g xs := hg xs (hSI hxs)
     -- ρ g(xs) + κ ≥ k + 1
@@ -933,14 +708,14 @@ theorem bathtub {ι : Type*} [DecidableEq ι] (I : Finset ι) (g : ι → ℝ) (
         rw [Finset.mem_filter]
         exact ⟨hSI hx, by have := hmax x hx; linarith⟩
       have h1 : ((S.card : ℕ) : ℝ) ≤ ((I.filter fun x => g x < g xs + η).card : ℝ) := by
-        exact_mod_cast Finset.card_le_card hsubf
+        exact_mod_cast card_le_card hsubf
       rw [hk] at h1
       have h2 : ρ * (g xs + η) + κ < ((k + 1 : ℕ) : ℝ) := by
         have : ρ * η = (((k + 1 : ℕ) : ℝ) - (ρ * g xs + κ)) / 2 := by
           rw [hη]; field_simp
         nlinarith
       linarith
-    rw [← Finset.add_sum_erase S g hxs]
+    rw [← add_sum_erase S g hxs]
     set A := max (((k + 1 : ℕ) : ℝ) - κ) 0 with hA
     set B := max ((k : ℝ) - κ) 0 with hB
     have hAle : A ≤ ρ * g xs := by
@@ -971,7 +746,7 @@ theorem card_ap_le (w : ℕ) (u : ℕ → ℝ) (s lo hi : ℝ) (hs : 0 < s)
     (((Icc 1 w).filter (fun j => lo ≤ u j ∧ u j < hi)).card : ℝ) ≤ max 0 ((hi - lo) / s) + 1 := by
   set T := (Icc 1 w).filter (fun j => lo ≤ u j ∧ u j < hi) with hT
   rcases T.eq_empty_or_nonempty with h | h
-  · rw [h]; simp only [Finset.card_empty, Nat.cast_zero]
+  · rw [h]; simp only [card_empty, Nat.cast_zero]
     have : (0 : ℝ) ≤ max 0 ((hi - lo) / s) := le_max_left _ _
     linarith
   · have ha := T.min'_mem h
@@ -981,15 +756,15 @@ theorem card_ap_le (w : ℕ) (u : ℕ → ℝ) (s lo hi : ℝ) (hs : 0 < s)
     have hab : a ≤ b := T.min'_le _ hb
     have hsub : T ⊆ Icc a b := fun x hx => mem_Icc.2 ⟨T.min'_le x hx, T.le_max' x hx⟩
     have hcard : T.card ≤ b + 1 - a := by
-      have := Finset.card_le_card hsub
+      have := card_le_card hsub
       simpa using this
     have hcardR : (T.card : ℝ) ≤ (b : ℝ) + 1 - a := by
       have : ((b + 1 - a : ℕ) : ℝ) = (b : ℝ) + 1 - a := by
-        rw [Nat.cast_sub (by omega)]; push_cast; ring
+        rw [cast_sub (by omega)]; push_cast; ring
       rw [← this]; exact_mod_cast hcard
-    have hmb := (Finset.mem_filter.mp hb).2
-    have hma := (Finset.mem_filter.mp ha).2
-    have hab' : (a : ℝ) ≤ b := by exact_mod_cast hab
+    have hmb := (Finset.mem_filter.1 hb).2
+    have hma := (Finset.mem_filter.1 ha).2
+    have hab' : (a : ℝ) ≤ b := mod_cast hab
     have hd : s * ((b : ℝ) - a) = |u b - u a| := by
       rw [hu b a, abs_of_nonneg (by linarith : (0 : ℝ) ≤ (b : ℝ) - a)]
     have hlt : |u b - u a| < hi - lo := by
@@ -1007,10 +782,10 @@ noncomputable def ramp (d s z : ℝ) : ℝ := min 1 (max 0 ((z - d) / s))
 /-- `ramp` with integer break-points is affine between consecutive integers. -/
 theorem ramp_interp (d s : ℤ) (hs : 0 < s) (c : ℕ) (θ : ℝ) (h0 : 0 ≤ θ) (h1 : θ ≤ 1) :
     ramp d s ((c : ℝ) + θ) = (1 - θ) * ramp d s (c : ℝ) + θ * ramp d s ((c : ℝ) + 1) := by
-  have hsR : (0 : ℝ) < s := by exact_mod_cast hs
+  have hsR : (0 : ℝ) < s := mod_cast hs
   unfold ramp
   by_cases ha : (c : ℤ) + 1 ≤ d
-  · have haR : (c : ℝ) + 1 ≤ d := by exact_mod_cast ha
+  · have haR : (c : ℝ) + 1 ≤ d := mod_cast ha
     have e1 : max 0 (((c : ℝ) + θ - d) / s) = 0 := by
       apply max_eq_left; apply div_nonpos_of_nonpos_of_nonneg (by linarith) hsR.le
     have e2 : max 0 (((c : ℝ) - d) / s) = 0 := by
@@ -1019,7 +794,7 @@ theorem ramp_interp (d s : ℤ) (hs : 0 < s) (c : ℕ) (θ : ℝ) (h0 : 0 ≤ θ
       apply max_eq_left; apply div_nonpos_of_nonpos_of_nonneg (by linarith) hsR.le
     rw [e1, e2, e3]; simp
   · by_cases hb : d + s ≤ (c : ℤ)
-    · have hbR : (d : ℝ) + s ≤ c := by exact_mod_cast hb
+    · have hbR : (d : ℝ) + s ≤ c := mod_cast hb
       have e1 : min 1 (max 0 (((c : ℝ) + θ - d) / s)) = 1 := by
         apply min_eq_left
         apply le_max_of_le_right
@@ -1035,8 +810,8 @@ theorem ramp_interp (d s : ℤ) (hs : 0 < s) (c : ℕ) (θ : ℝ) (h0 : 0 ≤ θ
       rw [e1, e2, e3]; ring
     · have hd : d ≤ (c : ℤ) := by omega
       have hcs : (c : ℤ) + 1 ≤ d + s := by omega
-      have hdR : (d : ℝ) ≤ c := by exact_mod_cast hd
-      have hcsR : (c : ℝ) + 1 ≤ d + s := by exact_mod_cast hcs
+      have hdR : (d : ℝ) ≤ c := mod_cast hd
+      have hcsR : (c : ℝ) + 1 ≤ d + s := mod_cast hcs
       have key : ∀ z : ℝ, (c : ℝ) ≤ z → z ≤ (c : ℝ) + 1 →
           min 1 (max 0 ((z - d) / s)) = (z - d) / s := by
         intro z hz1 hz2
@@ -1059,7 +834,7 @@ theorem ramp_sum_le {ι : Type*} (I : Finset ι) (d s : ι → ℤ) (hs : ∀ p 
   have e : ∑ p ∈ I, ramp (d p) (s p) τ
       = (1 - θ) * ∑ p ∈ I, ramp (d p) (s p) (c : ℝ) + θ * ∑ p ∈ I, ramp (d p) (s p) ((c : ℝ) + 1) := by
     rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
-    apply Finset.sum_congr rfl
+    apply sum_congr rfl
     intro p hp
     rw [hτ']; exact ramp_interp (d p) (s p) (hs p hp) c θ hθ0 hθ1
   rw [e]
@@ -1075,15 +850,15 @@ theorem ramp_le_one (d s z : ℝ) : ramp d s z ≤ 1 := by
   unfold ramp; exact min_le_left _ _
 
 theorem ramp_zero_of (d s : ℤ) (hs : 0 < s) (hd : 0 ≤ d) : ramp d s 0 = 0 := by
-  have hsR : (0 : ℝ) < s := by exact_mod_cast hs
-  have hdR : (0 : ℝ) ≤ d := by exact_mod_cast hd
+  have hsR : (0 : ℝ) < s := mod_cast hs
+  have hdR : (0 : ℝ) ≤ d := mod_cast hd
   unfold ramp
   have : max 0 (((0 : ℝ) - d) / s) = 0 :=
     max_eq_left (div_nonpos_of_nonpos_of_nonneg (by linarith) hsR.le)
   rw [this]; norm_num
 
 theorem ramp_one_of (d s : ℤ) (hs : 0 < s) (z : ℝ) (h : (d : ℝ) + s ≤ z) : ramp d s z = 1 := by
-  have hsR : (0 : ℝ) < s := by exact_mod_cast hs
+  have hsR : (0 : ℝ) < s := mod_cast hs
   unfold ramp
   apply min_eq_left
   apply le_max_of_le_right
@@ -1092,9 +867,9 @@ theorem ramp_one_of (d s : ℤ) (hs : 0 < s) (z : ℝ) (h : (d : ℝ) + s ≤ z)
 /-- one step of the level-count function: it rises by `1/s` while the level is inside the ramp. -/
 theorem ramp_succ (d s : ℤ) (hs : 0 < s) (c : ℕ) :
     ramp d s ((c : ℝ) + 1) = ramp d s (c : ℝ) + (if d ≤ (c : ℤ) ∧ (c : ℤ) < d + s then 1 / (s : ℝ) else 0) := by
-  have hsR : (0 : ℝ) < s := by exact_mod_cast hs
+  have hsR : (0 : ℝ) < s := mod_cast hs
   by_cases ha : (c : ℤ) + 1 ≤ d
-  · have haR : (c : ℝ) + 1 ≤ d := by exact_mod_cast ha
+  · have haR : (c : ℝ) + 1 ≤ d := mod_cast ha
     have e1 : ramp d s ((c : ℝ) + 1) = 0 := by
       unfold ramp
       have : max 0 ((((c : ℝ) + 1) - d) / s) = 0 :=
@@ -1108,14 +883,14 @@ theorem ramp_succ (d s : ℤ) (hs : 0 < s) (c : ℕ) :
     have e3 : ¬ (d ≤ (c : ℤ) ∧ (c : ℤ) < d + s) := by omega
     rw [e1, e2, if_neg e3]; ring
   · by_cases hb : d + s ≤ (c : ℤ)
-    · have hbR : (d : ℝ) + s ≤ c := by exact_mod_cast hb
+    · have hbR : (d : ℝ) + s ≤ c := mod_cast hb
       rw [ramp_one_of d s hs _ (by linarith), ramp_one_of d s hs _ hbR]
       have e3 : ¬ (d ≤ (c : ℤ) ∧ (c : ℤ) < d + s) := by omega
       rw [if_neg e3]; ring
     · have hd : d ≤ (c : ℤ) := by omega
       have hcs : (c : ℤ) + 1 ≤ d + s := by omega
-      have hdR : (d : ℝ) ≤ c := by exact_mod_cast hd
-      have hcsR : (c : ℝ) + 1 ≤ d + s := by exact_mod_cast hcs
+      have hdR : (d : ℝ) ≤ c := mod_cast hd
+      have hcsR : (c : ℝ) + 1 ≤ d + s := mod_cast hcs
       have key : ∀ z : ℝ, (c : ℝ) ≤ z → z ≤ (c : ℝ) + 1 →
           ramp d s z = (z - d) / s := by
         intro z hz1 hz2
@@ -1139,7 +914,7 @@ theorem level_count {ι : Type*} (I : Finset ι) (d s : ι → ℤ) (hs : ∀ p 
     | zero =>
       intro _
       have : ∑ p ∈ I, ramp (d p) (s p) ((0 : ℕ) : ℝ) = 0 := by
-        apply Finset.sum_eq_zero
+        apply sum_eq_zero
         intro p hp
         push_cast
         exact ramp_zero_of _ _ (hs p hp) (hd p hp)
@@ -1152,7 +927,7 @@ theorem level_count {ι : Type*} (I : Finset ι) (d s : ι → ℤ) (hs : ∀ p 
           = ∑ p ∈ I, ramp (d p) (s p) (c : ℝ)
             + ∑ p ∈ I, (if d p ≤ (c : ℤ) ∧ (c : ℤ) < d p + s p then 1 / (s p : ℝ) else 0) := by
         rw [← Finset.sum_add_distrib]
-        apply Finset.sum_congr rfl
+        apply sum_congr rfl
         intro p hp
         push_cast
         exact ramp_succ (d p) (s p) (hs p hp) c
@@ -1167,11 +942,11 @@ theorem level_count {ι : Type*} (I : Finset ι) (d s : ι → ℤ) (hs : ∀ p 
         intro p hp
         apply ramp_one_of _ _ (hs p hp)
         have h1 := hK p hp
-        have h2 : ((d p + s p : ℤ) : ℝ) ≤ (K : ℝ) := by exact_mod_cast h1
-        have h3 : (K : ℝ) ≤ c' := by exact_mod_cast hc'
+        have h2 : ((d p + s p : ℤ) : ℝ) ≤ (K : ℝ) := mod_cast h1
+        have h3 : (K : ℝ) ≤ c' := mod_cast hc'
         push_cast at h2
         linarith
-      rw [Finset.sum_congr rfl this]; simp
+      rw [sum_congr rfl this]; simp
     rw [hall c hc.le]
     have := step K le_rfl
     rw [hall K le_rfl] at this
@@ -1183,11 +958,11 @@ theorem piece_count (w : ℕ) (hw : 1 ≤ w) (u : ℕ → ℝ) (d s : ℤ) (hs :
     (hu : ∀ j j', |u j - u j'| = (s : ℝ) * |(j : ℝ) - j'|)
     (hlo : ∀ j ∈ Icc 1 w, (d : ℝ) * w ≤ u j) (t : ℝ) :
     (((Icc 1 w).filter (fun j => u j < t)).card : ℝ) ≤ (w : ℝ) * ramp d s (t / w) + 1 := by
-  have hsR : (0 : ℝ) < s := by exact_mod_cast hs
-  have hwR : (0 : ℝ) < w := by exact_mod_cast hw
+  have hsR : (0 : ℝ) < s := mod_cast hs
+  have hwR : (0 : ℝ) < w := mod_cast hw
   set F := (Icc 1 w).filter (fun j => u j < t) with hF
   have h1 : (F.card : ℝ) ≤ w := by
-    have : F.card ≤ (Icc 1 w).card := Finset.card_filter_le _ _
+    have : F.card ≤ (Icc 1 w).card := card_filter_le _ _
     have h' : F.card ≤ w := by simpa using this
     exact_mod_cast h'
   have h2 : (F.card : ℝ) ≤ max 0 ((t - d * w) / s) + 1 := by
@@ -1197,7 +972,7 @@ theorem piece_count (w : ℕ) (hw : 1 ≤ w) (u : ℕ → ℝ) (d s : ℤ) (hs :
       rw [Finset.mem_filter]
       exact ⟨hj.1, hlo j hj.1, hj.2⟩
     have hc : (F.card : ℝ) ≤ (((Icc 1 w).filter (fun j => (d : ℝ) * w ≤ u j ∧ u j < t)).card : ℝ) := by
-      exact_mod_cast Finset.card_le_card hsub
+      exact_mod_cast card_le_card hsub
     have := card_ap_le w u (s : ℝ) ((d : ℝ) * w) t hsR hu
     linarith
   have hr0 : 0 ≤ ramp d s (t / w) := ramp_nonneg _ _ _
@@ -1255,7 +1030,7 @@ theorem sum_piece_counts {ι : Type*} (P : Finset ι) (w : ℕ) (hw : 1 ≤ w)
     (hlo : ∀ p ∈ P, ∀ j ∈ Icc 1 w, (d p : ℝ) * w ≤ u p j)
     (t : ℝ) (ht : 0 ≤ t) :
     (∑ p ∈ P, (((Icc 1 w).filter (fun j => u p j < t)).card : ℝ)) ≤ ρ*t + P.card := by
-  have hwR : (0 : ℝ) < w := by exact_mod_cast hw
+  have hwR : (0 : ℝ) < w := mod_cast hw
   have hr := ramp_sum_le P d s hs ρ (level_count P d s hs hd K hK ρ hρ hstep)
     (t/w) (div_nonneg ht hwR.le)
   have hsum := sum_le_sum (fun p hp => piece_count w hw (u p) (d p) (s p)
@@ -1274,9 +1049,9 @@ theorem cell_lower_bound {ι : Type*} [DecidableEq ι] (I S : Finset ι) (hSI : 
     (hcount : ∀ t : ℝ, 0 ≤ t → ((I.filter fun x => approx x - ν*w < t).card : ℝ) ≤ (T/6)*t+L) :
     ν*w*(S.card : ℝ) + 3*(S.card : ℝ)^2/T - (6*L^2+2*L)*w ≤ ∑ x ∈ S, value x := by
   let m : ℝ := S.card
-  have hm : 0 ≤ m := Nat.cast_nonneg _
+  have hm : 0 ≤ m := cast_nonneg _
   have hT0 : 0 < T := by linarith
-  have hshift : ∀ x ∈ I, 0 ≤ approx x - ν*w := fun x hx => sub_nonneg.mpr (hbase x hx)
+  have hshift : ∀ x ∈ I, 0 ≤ approx x - ν*w := fun x hx => sub_nonneg.2 (hbase x hx)
   have hbat := bathtub I (fun x => approx x - ν*w) hshift (T/6) L (by positivity) hL hcount S hSI
   have hprofile : (∑ x ∈ S, (approx x - ν*w)) + (ν*w - 2)*m ≤ ∑ x ∈ S, value x := by
     have hsum : ∑ x ∈ S, (approx x - ν*w + (ν*w - 2)) ≤ ∑ x ∈ S, value x :=
@@ -1290,7 +1065,7 @@ theorem cell_lower_bound {ι : Type*} [DecidableEq ι] (I S : Finset ι) (hSI : 
     · rw [max_eq_left h]
       nlinarith [sq_nonneg L]
   have hInv0 : 0 ≤ 1/T := by positivity
-  have hInv1 : 1/T ≤ 1 := (div_le_one hT0).mpr hT
+  have hInv1 : 1/T ≤ 1 := (div_le_one hT0).2 hT
   have hgap : 6*L*m*(1/T) ≤ 6*L^2*w := by
     calc
       _ ≤ 6*L*m*1 := mul_le_mul_of_nonneg_left hInv1 (by positivity)
@@ -1380,7 +1155,7 @@ theorem sum_unit_blocks {M : Type*} [AddCommMonoid M] (f : ℕ → M) (lo L w : 
 theorem card_filter_unit_blocks (pred : ℕ → Prop) [DecidablePred pred] (lo L w : ℕ) :
     ((Ioc (lo*w) ((lo+L)*w)).filter pred).card =
       ∑ p ∈ Ico lo (lo+L), ((Icc 1 w).filter fun j => pred (p*w+j)).card := by
-  simp only [Finset.card_filter]
+  simp only [card_filter]
   exact (sum_unit_blocks (fun x => if pred x then (1:ℕ) else 0) lo L w).symm
 
 theorem slope_real_of_six_count {ι : Type*} (P : Finset ι) (s : ι → ℕ)
@@ -1388,17 +1163,17 @@ theorem slope_real_of_six_count {ι : Type*} (P : Finset ι) (s : ι → ℕ)
     (active : ι → Prop) [DecidablePred active] (T : ℕ)
     (hT : (∑ p ∈ P, if active p then (6 / s p : ℕ) else 0) ≤ T) :
     (∑ p ∈ P, if active p then (1 : ℝ) / s p else 0) ≤ (T : ℝ) / 6 := by
-  apply (le_div_iff₀ (by norm_num : (0:ℝ) < 6)).mpr
+  apply (le_div_iff₀ (by norm_num : (0:ℝ) < 6)).2
   have hscale : (∑ p ∈ P, if active p then (1 : ℝ) / s p else 0) * 6 =
       ((∑ p ∈ P, if active p then (6 / s p : ℕ) else 0 : ℕ) : ℝ) := by
-    rw [sum_mul, Nat.cast_sum]
+    rw [sum_mul, cast_sum]
     apply sum_congr rfl
     intro p hp
     by_cases h : active p
     · rw [if_pos h, if_pos h]
       have hpos : (0:ℝ) < s p := by exact_mod_cast (hs p hp).1
       have hdiv : (((6 / s p : ℕ) : ℝ)) = 6 / (s p : ℝ) := by
-        apply (eq_div_iff hpos.ne').mpr
+        apply (eq_div_iff hpos.ne').2
         exact_mod_cast Nat.div_mul_cancel (Nat.dvd_of_mod_eq_zero (hs p hp).2)
       rw [hdiv]
       ring
@@ -1445,7 +1220,7 @@ private theorem sum_list_range (f : ℕ → ℕ) (n : ℕ) :
   | succ n ih => rw [List.sum_range_succ, Finset.sum_range_succ, ih]
 
 private theorem sum_list_range' (f : ℕ → ℕ) (a n : ℕ) :
-    ((List.range' a n).map f).sum = ∑ k ∈ Ico a (a+n), f k := by
+    ((range' a n).map f).sum = ∑ k ∈ Ico a (a+n), f k := by
   rw [List.range'_eq_map_range, List.map_map, sum_list_range, Finset.sum_Ico_eq_sum_range,
     Nat.add_sub_cancel_left]
   rfl
@@ -1456,17 +1231,17 @@ theorem cellFacts (i : ℕ) (hi : i < 130) : CellFacts i := by
   obtain ⟨⟨⟨⟨⟨hgeo, ha⟩, hb⟩, hlo⟩, hpiece⟩, hlevel⟩ := hh
   refine ⟨hgeo.1, hgeo.2.1, hgeo.2.2, ha, hb, ?_, ?_, ?_⟩
   · intro p hp
-    have hmem : p ∈ List.range' (g24Endpoint i) (g24Length i) :=
-      List.mem_range'_1.mpr (mem_Ico.mp hp)
-    exact of_decide_eq_true (List.all_eq_true.mp hlo p hmem)
+    have hmem : p ∈ range' (g24Endpoint i) (g24Length i) :=
+      mem_range'_1.2 (mem_Ico.1 hp)
+    exact of_decide_eq_true (all_eq_true.1 hlo p hmem)
   · intro p hp
-    have hmem : p ∈ List.range' (g24Endpoint i) (g24Length i) :=
-      List.mem_range'_1.mpr (mem_Ico.mp hp)
+    have hmem : p ∈ range' (g24Endpoint i) (g24Length i) :=
+      mem_range'_1.2 (mem_Ico.1 hp)
     have hmap : (offset i p, profileAbsSlope p) ∈ levelPieces i := List.mem_map_of_mem hmem
-    exact of_decide_eq_true (List.all_eq_true.mp hpiece _ hmap)
+    exact of_decide_eq_true (all_eq_true.1 hpiece _ hmap)
   · intro c hc
     have hl : slopeNumerator (levelPieces i) c ≤ slopeCap i :=
-      of_decide_eq_true (List.all_eq_true.mp hlevel c (List.mem_range.mpr hc))
+      of_decide_eq_true (all_eq_true.1 hlevel c (List.mem_range.2 hc))
     unfold slopeNumerator levelPieces at hl
     rw [List.map_map, sum_list_range'] at hl
     exact hl
@@ -1474,7 +1249,7 @@ theorem cellFacts (i : ℕ) (hi : i < 130) : CellFacts i := by
 theorem cast_offset (i p : ℕ) (hi : i < 130) (hp : p ∈ cellUnits i) :
     (offset i p : ℤ) = profileMin p - threshold i := by
   unfold offset
-  exact Int.toNat_of_nonneg (sub_nonneg.mpr ((cellFacts i hi).lower p hp))
+  exact Int.toNat_of_nonneg (sub_nonneg.2 ((cellFacts i hi).lower p hp))
 
 theorem cellSlopeBound (i : ℕ) (hi : i < 130) (c : ℕ) (hc : c < 3*g24Length i) :
     (∑ p ∈ cellUnits i,
@@ -1494,8 +1269,8 @@ theorem cellSlopeBound (i : ℕ) (hi : i < 130) (c : ℕ) (hc : c < 3*g24Length 
       (c : ℤ) < (offset i p : ℤ) + profileAbsSlope p) ↔
       offset i p ≤ c ∧ c < offset i p + profileAbsSlope p := by omega
   by_cases h : offset i p ≤ c ∧ c < offset i p + profileAbsSlope p
-  · rw [if_pos (hiff.mpr h), if_pos h]
-  · rw [if_neg (fun hh => h (hiff.mp hh)), if_neg h]
+  · rw [if_pos (hiff.2 h), if_pos h]
+  · rw [if_neg (fun hh => h (hiff.1 hh)), if_neg h]
 
 end OMA.Erdos1186G24Profile
 
@@ -1527,7 +1302,7 @@ noncomputable def shiftedPiece (i w p j : ℕ) : ℝ :=
 theorem affineValue_at_block (w p j : ℕ) (hj₀ : 1 ≤ j) (hj₁ : j ≤ w) :
     affineValue w (p*w+j) = (profileA p : ℝ)*w + (profileB p : ℝ)*j := by
   have hd : (p*w+j-1)/w = p :=
-    Nat.div_eq_of_lt_le (by omega) (by rw [Nat.succ_mul]; omega)
+    Nat.div_eq_of_lt_le (by omega) (by rw [succ_mul]; omega)
   have hm : (p*w+j-1)%w+1 = j := by
     rw [show p*w+j-1 = p*w+(j-1) by omega, Nat.mul_add_mod_of_lt (by omega : j-1 < w)]
     omega
@@ -1549,12 +1324,12 @@ private theorem shiftedPiece_lower (i w p j : ℕ) (hj : j ≤ w) :
   by_cases hb : (0 : ℝ) ≤ profileB p
   · have h : (profileMin p : ℝ) ≤ (profileA p : ℝ) := by
       exact_mod_cast min_le_left (profileA p) (profileA p + profileB p)
-    have hmul := mul_le_mul_of_nonneg_right h (Nat.cast_nonneg w : (0:ℝ) ≤ w)
-    nlinarith only [hmul, mul_nonneg hb (Nat.cast_nonneg j : (0:ℝ) ≤ j)]
+    have hmul := mul_le_mul_of_nonneg_right h (cast_nonneg w : (0:ℝ) ≤ w)
+    nlinarith only [hmul, mul_nonneg hb (cast_nonneg j : (0:ℝ) ≤ j)]
   · have h : (profileMin p : ℝ) ≤ (profileA p : ℝ) + (profileB p : ℝ) := by
       exact_mod_cast min_le_right (profileA p) (profileA p + profileB p)
-    have hmul := mul_le_mul_of_nonneg_right h (Nat.cast_nonneg w : (0:ℝ) ≤ w)
-    have hj' : (j : ℝ) ≤ w := by exact_mod_cast hj
+    have hmul := mul_le_mul_of_nonneg_right h (cast_nonneg w : (0:ℝ) ≤ w)
+    have hj' : (j : ℝ) ≤ w := mod_cast hj
     have hmul' := mul_le_mul_of_nonpos_left hj' (le_of_lt (lt_of_not_ge hb))
     nlinarith only [hmul, hmul']
 
@@ -1564,7 +1339,7 @@ theorem g24_threshold_count (i : ℕ) (hi : i < 130) (w : ℕ) (hw : 1 ≤ w) (t
   have hf := cellFacts i hi
   have hc : (cellUnits i).card = g24Length i := by simp [cellUnits, Nat.card_Ico]
   have hnonneg : ∀ p ∈ cellUnits i, 0 ≤ profileMin p-threshold i :=
-    fun p hp => sub_nonneg.mpr (hf.lower p hp)
+    fun p hp => sub_nonneg.2 (hf.lower p hp)
   have hcap : ∀ p ∈ cellUnits i,
       profileMin p-threshold i + (profileAbsSlope p : ℤ) ≤ (3*g24Length i : ℕ) := by
     intro p hp
@@ -1576,12 +1351,12 @@ theorem g24_threshold_count (i : ℕ) (hi : i < 130) (w : ℕ) (hw : 1 ≤ w) (t
     (fun p hp => by exact_mod_cast (hf.piece p hp).1) hnonneg (3*g24Length i) hcap
     (cellSlopeBound i hi)
     (fun p _ j j' => by push_cast; exact shiftedPiece_dist i w p j j')
-    (fun p _ j hj => by push_cast; exact shiftedPiece_lower i w p j (mem_Icc.mp hj).2)
+    (fun p _ j hj => by push_cast; exact shiftedPiece_lower i w p j (mem_Icc.1 hj).2)
     t ht
   rw [hc] at hsum
   apply le_trans ?_ hsum
   unfold scaledCell
-  rw [card_filter_unit_blocks, Nat.cast_sum]
+  rw [card_filter_unit_blocks, cast_sum]
   apply le_of_eq
   apply sum_congr rfl
   intro p _
@@ -1589,25 +1364,25 @@ theorem g24_threshold_count (i : ℕ) (hi : i < 130) (w : ℕ) (hw : 1 ≤ w) (t
       (Icc 1 w).filter (fun j => shiftedPiece i w p j < t) := by
     apply filter_congr
     intro j hj
-    obtain ⟨hj₀, hj₁⟩ := mem_Icc.mp hj
+    obtain ⟨hj₀, hj₁⟩ := mem_Icc.1 hj
     rw [affineValue_at_block w p j hj₀ hj₁]
     rfl
   rw [he]
 
 theorem affine_ge_threshold (i : ℕ) (hi : i < 130) {w x : ℕ} (hw : 0 < w) (hx : x ∈ scaledCell i w) :
     (threshold i : ℝ)*w ≤ affineValue w x := by
-  have hxb := mem_Ioc.mp hx
+  have hxb := mem_Ioc.1 hx
   have hp : (x-1)/w ∈ cellUnits i := by
     rw [cellUnits, mem_Ico]
     constructor
-    · exact (Nat.le_div_iff_mul_le hw).mpr (by omega)
-    · exact (Nat.div_lt_iff_lt_mul hw).mpr (by omega)
-  have hj : (x-1)%w+1 ≤ w := Nat.succ_le_of_lt (Nat.mod_lt _ hw)
+    · exact (Nat.le_div_iff_mul_le hw).2 (by omega)
+    · exact (Nat.div_lt_iff_lt_mul hw).2 (by omega)
+  have hj : (x-1)%w+1 ≤ w := Nat.succ_le_of_lt (mod_lt _ hw)
   have hmin := (cellFacts i hi).lower _ hp
-  have hc : ((threshold i : ℤ) : ℝ) ≤ (profileMin ((x-1)/w) : ℝ) := by exact_mod_cast hmin
-  have hm := mul_nonneg (sub_nonneg.mpr hc) (Nat.cast_nonneg w : (0:ℝ) ≤ w)
+  have hc : ((threshold i : ℤ) : ℝ) ≤ (profileMin ((x-1)/w) : ℝ) := mod_cast hmin
+  have hm := mul_nonneg (sub_nonneg.2 hc) (cast_nonneg w : (0:ℝ) ≤ w)
   have hu := shiftedPiece_lower i w ((x-1)/w) ((x-1)%w+1) hj
-  exact sub_nonneg.mp (hm.trans hu)
+  exact sub_nonneg.1 (hm.trans hu)
 
 theorem g24_cell_lower (i : ℕ) (hi : i < 130) (w : ℕ) (hw : 1 ≤ w)
     (S : Finset ℕ) (hS : S ⊆ scaledCell i w) (value : ℕ → ℝ)
@@ -1615,13 +1390,13 @@ theorem g24_cell_lower (i : ℕ) (hi : i < 130) (w : ℕ) (hw : 1 ≤ w)
     (threshold i : ℝ)*w*(S.card : ℝ) + 3*(S.card : ℝ)^2/slopeCap i -
       (6*(g24Length i : ℝ)^2+2*g24Length i)*w ≤ ∑ x ∈ S, value x := by
   have hc : (scaledCell i w).card = g24Length i*w := by
-    rw [scaledCell, Nat.card_Ioc, Nat.add_mul]
+    rw [scaledCell, card_Ioc, Nat.add_mul]
     omega
   have hcard : (S.card : ℝ) ≤ (g24Length i : ℝ)*w := by
-    exact_mod_cast (Finset.card_le_card hS).trans_eq hc
+    exact_mod_cast (card_le_card hS).trans_eq hc
   have ht : (1 : ℝ) ≤ slopeCap i := by exact_mod_cast (cellFacts i hi).cap_pos
   exact cell_lower_bound (scaledCell i w) S hS (affineValue w) value (threshold i) w
-    (g24Length i) (slopeCap i) (Nat.cast_nonneg _) ht hcard
+    (g24Length i) (slopeCap i) (cast_nonneg _) ht hcard
     (fun _ hx => affine_ge_threshold i hi hw hx) herror (g24_threshold_count i hi w hw)
 
 end OMA.Erdos1186G24Profile
@@ -1649,7 +1424,7 @@ private theorem alpha_scale (i : ℕ) (hi : i < 130) :
     unfold bathAlpha
     ring
   rw [he]
-  exact (div_le_iff₀ (by norm_num)).mpr h
+  exact (div_le_iff₀ (by norm_num)).2 h
 
 private theorem beta_scale (i : ℕ) (hi : i < 130) :
     bathBeta i * (4*1096^2) * (slopeCap i : ℝ) ≤ 6*(g24Length i : ℝ)^2 := by
@@ -1660,7 +1435,7 @@ private theorem beta_scale (i : ℕ) (hi : i < 130) :
     unfold bathBeta
     ring
   rw [he]
-  exact (div_le_iff₀ (by norm_num)).mpr h
+  exact (div_le_iff₀ (by norm_num)).2 h
 
 theorem g24_cell_normalized (i : ℕ) (hi : i < 130) (w : ℕ) (hw : 1 ≤ w)
     (S : Finset ℕ) (hS : S ⊆ scaledCell i w) (value : ℕ → ℝ)
@@ -1670,9 +1445,9 @@ theorem g24_cell_normalized (i : ℕ) (hi : i < 130) (w : ℕ) (hw : 1 ≤ w)
       (6*(g24Length i : ℝ)^2+2*g24Length i)*w ≤ ∑ x ∈ S, value x := by
   have hL : (0:ℝ) < g24Length i := by exact_mod_cast (cellFacts i hi).length_pos
   have hT : (0:ℝ) < slopeCap i := by exact_mod_cast (cellFacts i hi).cap_pos
-  have hw' : (0:ℝ) < w := by exact_mod_cast hw
+  have hw' : (0:ℝ) < w := mod_cast hw
   have hscale := scaled_cell_coefficients (bathAlpha i) (bathBeta i) (threshold i)
-    (g24Length i) (slopeCap i) w (S.card : ℝ) hL hT hw' (Nat.cast_nonneg _)
+    (g24Length i) (slopeCap i) w (S.card : ℝ) hL hT hw' (cast_nonneg _)
     (alpha_scale i hi) (beta_scale i hi)
   exact (sub_le_sub_right hscale _).trans (g24_cell_lower i hi w hw S hS value herror)
 
@@ -1728,8 +1503,8 @@ theorem row_sum (f : ℕ → ℤ) {n x : ℕ} (hx₀ : 1 ≤ x) (hx₁ : x ≤ n
     have he : (1 ≤ 2*(y : ℤ)-x ∧ 2*(y : ℤ)-x ≤ n) ↔ x/2 < y ∧ y ≤ (x+n)/2 := by omega
     unfold window
     by_cases hy : x/2 < y ∧ y ≤ (x+n)/2
-    · rw [if_pos (he.mpr hy), if_pos hy, one_mul]
-    · rw [if_neg (fun hn => hy (he.mp hn)), if_neg hy, zero_mul]
+    · rw [if_pos (he.2 hy), if_pos hy, one_mul]
+    · rw [if_neg (fun hn => hy (he.1 hn)), if_neg hy, zero_mul]
   have hset : (Icc 1 n).filter (fun y => x/2 < y ∧ y ≤ (x+n)/2) = Ioc (x/2) ((x+n)/2) := by
     ext y
     simp only [mem_filter, mem_Icc, mem_Ioc]
@@ -1742,13 +1517,13 @@ theorem column_sum (f : ℕ → ℤ) {n y : ℕ} (hy₀ : 1 ≤ y) (hy₁ : y �
       prefixSum f (min n (2*y-1)) - prefixSum f (2*y-n-1) := by
   have hterm (x : ℕ) (hx : x ∈ Icc 1 n) : window n x y * f x =
       if 2*y-n-1 < x ∧ x ≤ min n (2*y-1) then f x else 0 := by
-    have hb := mem_Icc.mp hx
+    have hb := mem_Icc.1 hx
     have he : (1 ≤ 2*(y : ℤ)-x ∧ 2*(y : ℤ)-x ≤ n) ↔
         2*y-n-1 < x ∧ x ≤ min n (2*y-1) := by omega
     unfold window
     by_cases h : 2*y-n-1 < x ∧ x ≤ min n (2*y-1)
-    · rw [if_pos (he.mpr h), if_pos h, one_mul]
-    · rw [if_neg (fun hn => h (he.mp hn)), if_neg h, zero_mul]
+    · rw [if_pos (he.2 h), if_pos h, one_mul]
+    · rw [if_neg (fun hn => h (he.1 hn)), if_neg h, zero_mul]
   have hset : (Icc 1 n).filter (fun x => 2*y-n-1 < x ∧ x ≤ min n (2*y-1)) =
       Ioc (2*y-n-1) (min n (2*y-1)) := by
     ext x
@@ -1760,9 +1535,9 @@ theorem column_sum (f : ℕ → ℤ) {n y : ℕ} (hy₀ : 1 ≤ y) (hy₁ : y �
 private theorem sum_partial_block (f : ℕ → ℤ) {w k r : ℕ} (hr : r ≤ w) :
     (∑ x ∈ Ioc (k*w) (k*w+r), f ((x-1)/w)) = (r : ℤ) * f k := by
   have hindex (x : ℕ) (hx : x ∈ Ioc (k*w) (k*w+r)) : (x-1)/w = k := by
-    have hb := mem_Ioc.mp hx
-    exact Nat.div_eq_of_lt_le (by omega) (by rw [Nat.succ_mul]; omega)
-  have hcard : (Ioc (k*w) (k*w+r)).card = r := by rw [Nat.card_Ioc]; omega
+    have hb := mem_Ioc.1 hx
+    exact Nat.div_eq_of_lt_le (by omega) (by rw [succ_mul]; omega)
+  have hcard : (Ioc (k*w) (k*w+r)).card = r := by rw [card_Ioc]; omega
   rw [sum_congr rfl (fun x hx => congrArg f (hindex x hx)), sum_const, hcard, nsmul_eq_mul]
 
 theorem prefix_repeated (f : ℕ → ℤ) {w k r : ℕ} (hr : r ≤ w) :
@@ -1773,7 +1548,7 @@ theorem prefix_repeated (f : ℕ → ℤ) {w k r : ℕ} (hr : r ≤ w) :
     induction k with
     | zero => simp [prefixSum]
     | succ k ih =>
-      rw [Nat.succ_mul, sum_range_succ, mul_add]
+      rw [succ_mul, sum_range_succ, mul_add]
       have h := sum_Ioc_consecutive F (Nat.zero_le (k*w)) (Nat.le_add_right (k*w) w)
       change prefixSum F (k*w) + (∑ x ∈ Ioc (k*w) (k*w+w), f ((x-1)/w)) = prefixSum F (k*w+w) at h
       rw [← h, ih, sum_partial_block f le_rfl]
@@ -1902,7 +1677,7 @@ private theorem prefix_even_span (w p r : ℕ) (hp : p ≤ 547) (hr : r ≤ 2*w)
       omega
     rw [he, signed_prefix_repeated (by omega : 2*p+1 ≤ 1096) hr',
       signPrefix_succ (2*p) (by omega), unitSign_pair]
-    rw [Nat.cast_sub (by omega : w ≤ r)]
+    rw [cast_sub (by omega : w ≤ r)]
     ring
 
 private theorem row_prefix_profile (w p j : ℕ) (hp : p < 1096) (hj : j ≤ w) :
@@ -1969,7 +1744,7 @@ theorem linearProfile_at_block (w p j : ℕ) (hp : p < 1096) (hj₀ : 1 ≤ j) (
   have hpw : p*w ≤ 1095*w := Nat.mul_le_mul_right _ (by omega)
   have hx₁ : p*w+j ≤ 1096*w := by omega
   have hd : (p*w+j-1)/w = p :=
-    Nat.div_eq_of_lt_le (by omega) (by rw [Nat.succ_mul]; omega)
+    Nat.div_eq_of_lt_le (by omega) (by rw [succ_mul]; omega)
   have hc : signedColor w (p*w+j) = unitSign p := by rw [signedColor, hd]
   rw [linearProfile, row_sum _ hx₀ hx₁, column_sum _ hx₀ hx₁, hc,
     row_prefix_profile w p j hp hj₁, column_prefix_profile w p j hp hj₀ hj₁]
@@ -2040,14 +1815,14 @@ theorem affineValue_le_linearProfile (i : ℕ) (hi : i < 130) (w : ℕ) (hw : 1 
     (x : ℕ) (hx : x ∈ scaledCell i w) : affineValue w x - 2 ≤ (linearProfile w x : ℝ) := by
   have hw' : 0 < w := hw
   rw [scaledCell_eq_endpoints i hi w] at hx
-  have hxb := mem_Ioc.mp hx
+  have hxb := mem_Ioc.1 hx
   have hx₀ : 1 ≤ x := by omega
   have hx₁ : x ≤ 1096*w := hxb.2.trans (Nat.mul_le_mul_right _ (cellFacts i hi).right_bound)
   let p := (x-1)/w
   let j := (x-1)%w+1
-  have hp : p < 1096 := (Nat.div_lt_iff_lt_mul hw').mpr (by omega)
+  have hp : p < 1096 := (Nat.div_lt_iff_lt_mul hw').2 (by omega)
   have hj₀ : 1 ≤ j := by dsimp [j]; omega
-  have hj₁ : j ≤ w := Nat.succ_le_of_lt (Nat.mod_lt _ hw')
+  have hj₁ : j ≤ w := Nat.succ_le_of_lt (mod_lt _ hw')
   have hdecomp : x = p*w+j := by
     dsimp [p,j]
     rw [Nat.mul_comm ((x-1)/w) w]
@@ -2056,7 +1831,7 @@ theorem affineValue_le_linearProfile (i : ℕ) (hi : i < 130) (w : ℕ) (hw : 1 
   have hz : |(linearProfile w (p*w+j) : ℝ)-((profileA p : ℝ)*w+(profileB p : ℝ)*j)| ≤ 2 := by
     exact_mod_cast linearProfile_error w p j hp hj₀ hj₁
   rw [hdecomp, affineValue_at_block w p j hj₀ hj₁]
-  linarith only [(abs_le.mp hz).1]
+  linarith only [(abs_le.1 hz).1]
 
 theorem exact_g24_bathtub (i : ℕ) (hi : i < 130) (w : ℕ) (hw : 1 ≤ w) (d : ℕ → Bool) :
     let I := scaledCell i w
@@ -2079,12 +1854,12 @@ theorem exact_g24_bathtub_sum (w : ℕ) (hw : 1 ≤ w) (d : ℕ → Bool) :
         (∑ i ∈ range 130, (bathAlpha i*cellDensity w d i+bathBeta i*(cellDensity w d i)^2)) -
       76880*(w : ℝ) ≤
       ∑ i ∈ range 130, ∑ x ∈ scaledCell i w, (linearProfile w x : ℝ) * ((d x).toNat : ℝ) := by
-  have hsum := sum_le_sum (s := range 130) (fun i hi => exact_g24_bathtub i (mem_range.mp hi) w hw d)
+  have hsum := sum_le_sum (s := range 130) (fun i hi => exact_g24_bathtub i (mem_range.1 hi) w hw d)
   change (∑ i ∈ range 130,
       (2*(1096*(w : ℝ))^2*(bathAlpha i*cellDensity w d i+bathBeta i*(cellDensity w d i)^2) -
         (6*(g24Length i : ℝ)^2+2*g24Length i)*w)) ≤ _ at hsum
-  have hE : (∑ i ∈ range 130, (6*(g24Length i : ℝ)^2+2*g24Length i)) = 76880 := by
-    exact_mod_cast g24_bath_error_total
+  have hE : (∑ i ∈ range 130, (6*(g24Length i : ℝ)^2+2*g24Length i)) = 76880 :=
+    mod_cast g24_bath_error_total
   rwa [sum_sub_distrib, ← mul_sum, ← sum_mul, hE] at hsum
 
 end OMA.Erdos1186G24Profile
@@ -2182,7 +1957,7 @@ namespace OMA.Erdos1186G24Profile
 open Finset OMA.Erdos1186Region2
 
 def cellSignCheck (i : ℕ) : Bool :=
-  (List.range' (g24Endpoint i) (g24Length i)).all (fun p =>
+  (range' (g24Endpoint i) (g24Length i)).all (fun p =>
     decide (unitSign p = if g24Sign i then (1 : ℤ) else -1))
 
 set_option maxRecDepth 10000 in
@@ -2192,18 +1967,18 @@ theorem g24_cell_sign_checks : (List.range 130).all cellSignCheck = true := by
 theorem unitSign_on_g24_cell (i : ℕ) (hi : i < 130) (p : ℕ) (hp : p ∈ cellUnits i) :
     unitSign p = if g24Sign i then (1 : ℤ) else -1 := by
   have hc : cellSignCheck i = true :=
-    List.all_eq_true.mp g24_cell_sign_checks i (List.mem_range.mpr hi)
-  have h : p ∈ List.range' (g24Endpoint i) (g24Length i) :=
-    List.mem_range'_1.mpr (mem_Ico.mp hp)
-  exact of_decide_eq_true (List.all_eq_true.mp hc p h)
+    all_eq_true.1 g24_cell_sign_checks i (List.mem_range.2 hi)
+  have h : p ∈ range' (g24Endpoint i) (g24Length i) :=
+    mem_range'_1.2 (mem_Ico.1 hp)
+  exact of_decide_eq_true (all_eq_true.1 hc p h)
 
 theorem signedColor_on_g24_cell (w : ℕ) (hw : 0 < w) (i : ℕ) (hi : i < 130)
     {x : ℕ} (hx : x ∈ scaledCell i w) :
     signedColor w x = if g24Sign i then (1 : ℤ) else -1 := by
-  have hb := mem_Ioc.mp hx
+  have hb := mem_Ioc.1 hx
   have hp : (x-1)/w ∈ cellUnits i := by
     rw [cellUnits, mem_Ico]
-    exact ⟨(Nat.le_div_iff_mul_le hw).mpr (by omega), (Nat.div_lt_iff_lt_mul hw).mpr (by omega)⟩
+    exact ⟨(Nat.le_div_iff_mul_le hw).2 (by omega), (Nat.div_lt_iff_lt_mul hw).2 (by omega)⟩
   exact unitSign_on_g24_cell i hi _ hp
 
 theorem signedColor_product_on_g24_cells (w : ℕ) (hw : 0 < w)
@@ -2270,11 +2045,11 @@ theorem scaled_offset_bounds {n a b : ℕ} (hn : 0 < n) {x y : ℝ}
     (hy : y ∈ Set.Ioc (((b : ℝ) - 1) / n) ((b : ℝ) / n)) :
     ((signedOffset a b : ℤ) : ℝ) - 2 < (2 * y - x) * n ∧
       (2 * y - x) * n < ((signedOffset a b : ℤ) : ℝ) + 1 := by
-  have hnR : (0 : ℝ) < n := by exact_mod_cast hn
-  have hxl := (div_lt_iff₀ hnR).mp hx.1
-  have hxu := (le_div_iff₀ hnR).mp hx.2
-  have hyl := (div_lt_iff₀ hnR).mp hy.1
-  have hyu := (le_div_iff₀ hnR).mp hy.2
+  have hnR : (0 : ℝ) < n := mod_cast hn
+  have hxl := (div_lt_iff₀ hnR).1 hx.1
+  have hxu := (le_div_iff₀ hnR).1 hx.2
+  have hyl := (div_lt_iff₀ hnR).1 hy.1
+  have hyu := (le_div_iff₀ hnR).1 hy.2
   push_cast [signedOffset]
   exact ⟨by linarith only [hxu, hyl], by linarith only [hxl, hyu]⟩
 
@@ -2295,7 +2070,7 @@ theorem strip_iff_of_not_boundary {n a b : ℕ} (hn : 0 < n)
   have hdisc : (1 ≤ d ∧ d ≤ (n : ℤ)) ↔ a + 1 ≤ 2 * b ∧ 2 * b ≤ a + n := by
     dsimp [d, signedOffset]
     omega
-  have hnR : (0 : ℝ) < n := by exact_mod_cast hn
+  have hnR : (0 : ℝ) < n := mod_cast hn
   have hscale : (0 ≤ 2 * y - x ∧ 2 * y - x ≤ 1) ↔
       (0 ≤ (2 * y - x) * n ∧ (2 * y - x) * n ≤ n) := by
     rw [← le_div_iff₀ hnR, div_self hnR.ne']
@@ -2327,7 +2102,7 @@ theorem abs_sum_sub_le_boundary_card (n : ℕ) (u v : ℕ × ℕ → ℤ)
       ((boundaryPairs n).card : ℤ) := by
   rw [← sum_sub_distrib]
   have hsub : (boundaryPairs n) ⊆ gridPairs n := filter_subset _ _
-  rw [← sum_subset hsub (fun p hp hb => sub_eq_zero.mpr (hagree p hp hb))]
+  rw [← sum_subset hsub (fun p hp hb => sub_eq_zero.2 (hagree p hp hb))]
   calc
     _ ≤ ∑ p ∈ boundaryPairs n, |u p - v p| := abs_sum_le_sum_abs _ _
     _ ≤ ∑ _p ∈ boundaryPairs n, (1 : ℤ) := sum_le_sum herror
@@ -2392,7 +2167,7 @@ theorem error_on_subgrid {n : ℕ} (hn : 0 < n) (s : Finset (ℕ × ℕ))
     · simp only [u, v, if_pos hp']
       apply agrees_off_boundary
       intro h
-      exact houtside (mem_filter.mpr ⟨hp, h⟩)
+      exact houtside (mem_filter.2 ⟨hp, h⟩)
     · simp only [u, v, if_neg hp']
   · intro p _
     by_cases hp : p ∈ s
@@ -2497,7 +2272,7 @@ theorem quarter_subdivision (n w a b : ℕ) (hn : 2 ≤ n) (hw : 0 < w)
   have hn' : 2 ≤ n*w := hn.trans (Nat.le_mul_of_pos_right _ hw)
   have left (c : ℕ) (hc : 0 < c) (i : ℕ) :
       ((↑((c-1)*w+i+1) : ℤ)-1) = (w:ℤ)*((c:ℤ)-1)+i := by
-    push_cast [Nat.cast_sub (by omega : 1 ≤ c)]
+    push_cast [cast_sub (by omega : 1 ≤ c)]
     ring
   have right (c : ℕ) (hc : 0 < c) (i : ℕ) :
       (↑((c-1)*w+i+1) : ℤ) = (w:ℤ)*((c:ℤ)-1)+i+1 := by
@@ -2530,7 +2305,7 @@ private theorem sum_Ioc_length (a w : ℕ) (f : ℕ → ℤ) :
   induction w with
   | zero => simp
   | succ w ih =>
-    rw [Nat.add_succ, Finset.sum_Ioc_succ_top (Nat.le_add_right _ _) f,
+    rw [Nat.add_succ, sum_Ioc_succ_top (Nat.le_add_right _ _) f,
       sum_range_succ, ih]
 
 private theorem sum_scaled_Ioc (a b w : ℕ) (hab : a ≤ b) (f : ℕ → ℤ) :
@@ -2539,9 +2314,9 @@ private theorem sum_scaled_Ioc (a b w : ℕ) (hab : a ≤ b) (f : ℕ → ℤ) :
   induction b, hab using Nat.le_induction with
   | base => simp
   | succ b hab ih =>
-    have hstep : b*w ≤ (b+1)*w := Nat.mul_le_mul_right w (Nat.le_succ b)
-    rw [← Finset.sum_Ioc_consecutive f (Nat.mul_le_mul_right w hab) hstep,
-      Finset.sum_Ioc_succ_top hab, ih]
+    have hstep : b*w ≤ (b+1)*w := Nat.mul_le_mul_right w (le_succ b)
+    rw [← sum_Ioc_consecutive f (Nat.mul_le_mul_right w hab) hstep,
+      sum_Ioc_succ_top hab, ih]
     simp only [Nat.add_mul, one_mul, Nat.add_sub_cancel_right]
     rw [sum_Ioc_length]
 
@@ -2563,8 +2338,8 @@ theorem rectangle_quarter_subdivision (n w a₀ a₁ b₀ b₁ : ℕ)
       intro a hma
       apply sum_congr rfl
       intro b hmb
-      exact quarter_subdivision n w a b hn hw ((Nat.zero_le _).trans_lt (mem_Ioc.mp hma).1)
-        ((Nat.zero_le _).trans_lt (mem_Ioc.mp hmb).1)
+      exact quarter_subdivision n w a b hn hw ((Nat.zero_le _).trans_lt (mem_Ioc.1 hma).1)
+        ((Nat.zero_le _).trans_lt (mem_Ioc.1 hmb).1)
 
 end OMA.Erdos1186BlockRefinement
 
@@ -2621,7 +2396,7 @@ theorem cell_bounds {α : Type*} (full chosen : Finset α) (strip : α → Prop)
       -((chosen.filter strip).card : ℝ) := by
   have hsplit := card_filter_add_card_filter_not (s := chosen) strip
   have hsplit' : ((chosen.filter strip).card : ℝ) +
-       ((chosen.filter (fun x => ¬ strip x)).card : ℝ) = chosen.card := by exact_mod_cast hsplit
+       ((chosen.filter (fun x => ¬ strip x)).card : ℝ) = chosen.card := mod_cast hsplit
   have hout : ((chosen.filter (fun x => ¬ strip x)).card : ℝ) ≤
       (full.filter (fun x => ¬ strip x)).card := by
     exact_mod_cast card_le_card (filter_subset_filter _ sub)
@@ -2629,7 +2404,7 @@ theorem cell_bounds {α : Type*} (full chosen : Finset α) (strip : α → Prop)
     exact_mod_cast card_le_card (filter_subset_filter _ sub)
   have hchosen : ((chosen.filter strip).card : ℝ) ≤ chosen.card := by
     exact_mod_cast card_le_card (filter_subset strip chosen)
-  exact ⟨max_le (Nat.cast_nonneg _) (by linarith only [hsplit', hout]),
+  exact ⟨max_le (cast_nonneg _) (by linarith only [hsplit', hout]),
     max_le (neg_le_neg hin) (neg_le_neg hchosen)⟩
 
 theorem approximate_cell_bounds {α : Type*} (full chosen : Finset α) (strip : α → Prop)
@@ -2639,9 +2414,9 @@ theorem approximate_cell_bounds {α : Type*} (full chosen : Finset α) (strip : 
     max 0 ((chosen.card : ℝ) - outside) - error ≤ ((chosen.filter strip).card : ℝ) ∧
     max (-inside) (-(chosen.card : ℝ)) - error ≤ -((chosen.filter strip).card : ℝ) := by
   obtain ⟨hp, hn⟩ := cell_bounds full chosen strip sub
-  have hp' := max_le_iff.mp hp
-  have hn' := max_le_iff.mp hn
-  constructor <;> apply sub_le_iff_le_add.mpr
+  have hp' := max_le_iff.1 hp
+  have hn' := max_le_iff.1 hn
+  constructor <;> apply sub_le_iff_le_add.2
   · exact max_le (by linarith only [hp'.1, he]) (by linarith only [hp'.2, hout])
   · exact max_le (by linarith only [hn'.1, hin]) (by linarith only [hn'.2, he])
 
@@ -2683,7 +2458,7 @@ theorem signed_rectangle_cut_bound (n w a₀ a₁ b₀ b₁ : ℕ)
   have hW : ((D.filter (strip (n*w))).card : ℝ) = W := rfl
   have hF : (F.card : ℝ) = (w : ℝ)^2 * (a₁-a₀ : ℕ) * (b₁-b₀ : ℕ) := by
     dsimp only [F, X, Y]
-    rw [card_product, Nat.card_Ioc, Nat.card_Ioc, ← Nat.sub_mul, ← Nat.sub_mul]
+    rw [card_product, card_Ioc, card_Ioc, ← Nat.sub_mul, ← Nat.sub_mul]
     push_cast
     ring
   have hsum : (S.card : ℝ) + T.card = F.card := by
@@ -2692,8 +2467,8 @@ theorem signed_rectangle_cut_bound (n w a₀ a₁ b₀ b₁ : ℕ)
   have herr' : |(w:ℤ)^2 * (∑ a ∈ Ioc a₀ a₁, ∑ b ∈ Ioc b₀ b₁, quarter n (a,b)) -
       4 * (S.card : ℤ)| ≤ 4 * ((n*w : ℕ) : ℤ) := herr
   have hcast : |(w:ℝ)^2 * ((∑ a ∈ Ioc a₀ a₁, ∑ b ∈ Ioc b₀ b₁, quarter n (a,b)) : ℤ) -
-      4 * (S.card : ℝ)| ≤ 4 * ((n*w : ℕ) : ℝ) := by exact_mod_cast herr'
-  obtain ⟨hl, hu⟩ := abs_le.mp hcast
+      4 * (S.card : ℝ)| ≤ 4 * ((n*w : ℕ) : ℝ) := mod_cast herr'
+  obtain ⟨hl, hu⟩ := abs_le.1 hcast
   have hin : (S.card : ℝ) ≤ I + (n*w : ℕ) := by dsimp only [I]; linarith only [hl]
   have hout : (T.card : ℝ) ≤ J + (n*w : ℕ) := by dsimp only [J, I]; linarith only [hu, hsum, hF]
   have hDF : D ⊆ F := product_subset_product (filter_subset _ _) (filter_subset _ _)
@@ -2719,11 +2494,11 @@ theorem sum_cells {A : Type*} [AddCommMonoid A] {p : ℕ → ℕ} {k : ℕ}
   induction k with
   | zero => simp
   | succ k ih =>
-    have hmon : MonotoneOn p (Set.Iic k) := hp.mono (Set.Iic_subset_Iic.mpr (Nat.le_succ k))
+    have hmon : MonotoneOn p (Set.Iic k) := hp.mono (Set.Iic_subset_Iic.2 (le_succ k))
     rw [sum_range_succ, ih hmon]
     exact sum_Ioc_consecutive f
-      (hp (Nat.zero_le _) (Nat.le_succ _) (Nat.zero_le _))
-      (hp (Nat.le_succ _) (Set.mem_Iic.mpr le_rfl) (Nat.le_succ _))
+      (hp (Nat.zero_le _) (le_succ _) (Nat.zero_le _))
+      (hp (le_succ _) (Set.mem_Iic.2 le_rfl) (le_succ _))
 
 theorem weighted_cell_average {p : ℕ → ℕ} {k L w : ℕ}
     (hp : StrictMonoOn p (Set.Iic k)) (hzero : p 0 = 0) (hend : p k = L)
@@ -2742,7 +2517,7 @@ theorem weighted_cell_average {p : ℕ → ℕ} {k L w : ℕ}
       (↑(p (i + 1) - p i) : ℝ) / L *
         ((∑ x ∈ Ioc (pw i) (pw (i + 1)), f x) / ↑((p (i + 1) - p i) * w)) =
       (∑ x ∈ Ioc (pw i) (pw (i + 1)), f x) / ↑(L * w) := by
-    have hi' := mem_range.mp hi
+    have hi' := mem_range.1 hi
     have hstrict : p i < p (i + 1) := hp hi'.le (Nat.succ_le_of_lt hi') (Nat.lt_succ_self i)
     have hlen : (↑(p (i + 1) - p i) : ℝ) ≠ 0 := by
       exact_mod_cast (Nat.ne_of_gt (Nat.sub_pos_of_lt hstrict))
@@ -2793,7 +2568,7 @@ private theorem endpoint_steps :
 theorem endpoint_mono : StrictMonoOn g24Endpoint (Set.Iic 130) := by
   apply strictMonoOn_Iic_of_lt_succ
   intro i hi
-  exact of_decide_eq_true (List.all_eq_true.mp endpoint_steps i (List.mem_range.mpr hi))
+  exact of_decide_eq_true (all_eq_true.1 endpoint_steps i (List.mem_range.2 hi))
 
 theorem endpoint_first : g24Endpoint 0 = 0 := by decide +kernel
 theorem endpoint_last : g24Endpoint 130 = 1096 := by decide +kernel
@@ -2803,7 +2578,7 @@ private theorem end_bounds {i : ℕ} (hi : i < 130) :
   constructor
   · exact endpoint_mono hi.le hi (Nat.lt_succ_self i)
   · rw [← endpoint_last]
-    exact endpoint_mono.monotoneOn hi (Set.mem_Iic.mpr le_rfl) hi
+    exact endpoint_mono.monotoneOn hi (Set.mem_Iic.2 le_rfl) hi
 
 private theorem quarter_eq (a b : ℕ) :
     (unitArea4 (2 * (b : ℤ) - a - 1) : ℤ) = quarter 1096 (a,b) := by
@@ -2819,7 +2594,7 @@ private theorem quarter_eq (a b : ℕ) :
   split_ifs <;> simp_all <;> omega
 
 private theorem sum_range'_Ioc (a b : ℕ) (f : ℕ → ℕ) :
-    ((List.range' (a+1) (b-a)).map f).sum = ∑ i ∈ Ioc a b, f i := by
+    ((range' (a+1) (b-a)).map f).sum = ∑ i ∈ Ioc a b, f i := by
   rw [Nat.Ioc_eq_range']
   rfl
 
@@ -2829,7 +2604,7 @@ theorem grid_area (i j : ℕ) :
         ∑ b ∈ Ioc (g24Endpoint j) (g24Endpoint (j+1)), quarter 1096 (a,b) := by
   rw [g24Area4_eq_unitGridArea]
   unfold unitGridArea
-  simp_rw [sum_range'_Ioc, Nat.cast_sum, quarter_eq]
+  simp_rw [sum_range'_Ioc, cast_sum, quarter_eq]
 
 def cell (w i : ℕ) : Finset ℕ :=
   Ioc (g24Endpoint i * w) (g24Endpoint (i+1) * w)
@@ -2841,7 +2616,7 @@ noncomputable def density (w : ℕ) (d : ℕ → Bool) (i : ℕ) : ℝ :=
   ((selected w d i).card : ℝ) / ↑(g24Length i * w)
 
 private theorem cell_card (w i : ℕ) : (cell w i).card = g24Length i * w := by
-  rw [cell, Nat.card_Ioc, ← Nat.sub_mul, g24Length]
+  rw [cell, card_Ioc, ← Nat.sub_mul, g24Length]
 
 private theorem positive_cell (w i : ℕ) (hw : 0 < w) (hi : i < 130) :
     (0 : ℝ) < ↑(g24Length i * w) := by
@@ -2850,8 +2625,8 @@ private theorem positive_cell (w i : ℕ) (hw : 0 < w) (hi : i < 130) :
 theorem density_bounds (w : ℕ) (d : ℕ → Bool) (hw : 0 < w) {i : ℕ} (hi : i < 130) :
     0 ≤ density w d i ∧ density w d i ≤ 1 := by
   unfold density
-  refine ⟨div_nonneg (Nat.cast_nonneg _) (positive_cell w i hw hi).le, ?_⟩
-  apply (div_le_one (positive_cell w i hw hi)).mpr
+  refine ⟨div_nonneg (cast_nonneg _) (positive_cell w i hw hi).le, ?_⟩
+  apply (div_le_one (positive_cell w i hw hi)).2
   rw [← cell_card]
   exact_mod_cast card_le_card (filter_subset (fun x => d x = true) (cell w i))
 
@@ -2878,7 +2653,7 @@ private theorem length_density {w i : ℕ} (hw : 0 < w) (hi : i < 130) (d : ℕ 
     (g24Length i : ℝ) * w * density w d i = (selected w d i).card := by
   have h := (positive_cell w i hw hi).ne'
   push_cast at h
-  obtain ⟨hL, hw'⟩ := mul_ne_zero_iff.mp h
+  obtain ⟨hL, hw'⟩ := mul_ne_zero_iff.1 h
   unfold density
   push_cast
   field_simp [hL, hw']
@@ -2944,7 +2719,7 @@ theorem sum_pair_lower (w : ℕ) (hw : 0 < w) (d : ℕ → Bool) :
       ∑ i ∈ range 130, ∑ j ∈ range 130,
         if g24Sign i = g24Sign j then (pairCount w d i j : ℝ) else - (pairCount w d i j : ℝ) := by
   have h := sum_le_sum (s := range 130) fun i hi =>
-    sum_le_sum (s := range 130) fun j hj => scale_pair_lower w hw d (mem_range.mp hi) (mem_range.mp hj)
+    sum_le_sum (s := range 130) fun j hj => scale_pair_lower w hw d (mem_range.1 hi) (mem_range.1 hj)
   simp_rw [sum_sub_distrib, ← mul_sum] at h
   have herr : (∑ _i ∈ range 130, ∑ _j ∈ range 130, ((1096*w : ℕ) : ℝ)) =
       (130 : ℝ)^2 * (1096*w : ℕ) := by
@@ -2998,8 +2773,8 @@ theorem window_weighted_energy_change (n : ℕ) (ref d : ℕ → Bool) :
     have h : (x + 1 ≤ 2 * y ∧ 2 * y ≤ x + n) ↔
         (1 ≤ 2 * (y : ℤ) - x ∧ 2 * (y : ℤ) - x ≤ n) := by omega
     by_cases hx : x + 1 ≤ 2 * y ∧ 2 * y ≤ x + n
-    · simp only [if_pos hx, if_pos (h.mp hx), one_mul]
-    · have hy : ¬ (1 ≤ 2 * (y : ℤ) - x ∧ 2 * (y : ℤ) - x ≤ n) := fun hy => hx (h.mpr hy)
+    · simp only [if_pos hx, if_pos (h.1 hx), one_mul]
+    · have hy : ¬ (1 ≤ 2 * (y : ℤ) - x ∧ 2 * (y : ℤ) - x ≤ n) := fun hy => hx (h.2 hy)
       simp only [if_neg hx, if_neg hy, zero_mul]
   rw [Q_filter, Q_filter]
   simp only [← sign_multiplication]
@@ -3078,7 +2853,7 @@ private theorem signed_pair_count (w : ℕ) (d : ℕ → Bool) (r : ℕ → ℤ)
     ext p
     simp only [selected, F, included, mem_filter, mem_product]
     tauto
-  have hcard : pairCount w d i j = (F.filter included).card := congrArg Finset.card hset
+  have hcard : pairCount w d i j = (F.filter included).card := congrArg card hset
   have hsign : (if g24Sign i then (1 : ℤ) else -1) * (if g24Sign j then 1 else -1) = sign := by
     cases hi : g24Sign i <;> cases hj : g24Sign j <;> simp [sign, hi, hj]
   have hproduct : (∑ p ∈ F, window (1096*w) p.1 p.2 *
@@ -3092,7 +2867,7 @@ private theorem signed_pair_count (w : ℕ) (d : ℕ → Bool) (r : ℕ → ℤ)
     _ = ∑ p ∈ F, sign * (if included p then 1 else 0) := by
       apply sum_congr rfl
       intro p hp
-      have hp' : p.1 ∈ cell w i ∧ p.2 ∈ cell w j := mem_product.mp hp
+      have hp' : p.1 ∈ cell w i ∧ p.2 ∈ cell w j := mem_product.1 hp
       rw [hri p.1 hp'.1, hrj p.2 hp'.2]
       have hm : window (1096*w) p.1 p.2 = if strip p then 1 else 0 := rfl
       rw [hm]
@@ -3119,7 +2894,7 @@ theorem both_flipped_partition (w : ℕ) (d : ℕ → Bool)
   apply sum_congr rfl
   intro j hj
   exact signed_pair_count w d (signedColor w) i j
-    (hsign i (mem_range.mp hi)) (hsign j (mem_range.mp hj))
+    (hsign i (mem_range.1 hi)) (hsign j (mem_range.1 hj))
 
 end OMA.Erdos1186G24NearCut
 
@@ -3155,7 +2930,7 @@ private theorem transfer (w : ℕ) (hw : 1 ≤ w) (d : ℕ → Bool) :
     intro i hi
     have h : cellDensity w d i = y i := by
       unfold cellDensity y density selected cell
-      rw [scaledCell_eq_endpoints i (mem_range.mp hi) w]
+      rw [scaledCell_eq_endpoints i (mem_range.1 hi) w]
       push_cast
       rfl
     rw [h]
@@ -3166,7 +2941,7 @@ private theorem transfer (w : ℕ) (hw : 1 ≤ w) (d : ℕ → Bool) :
     rw [← sum_cells w (fun x => (linearProfile w x : ℝ) * ((d x).toNat : ℝ))]
     apply sum_congr rfl
     intro i hi
-    rw [scaledCell_eq_endpoints i (mem_range.mp hi) w]
+    rw [scaledCell_eq_endpoints i (mem_range.1 hi) w]
     rfl
   rw [hCoeff, hLinear] at hLin
   change (signedCutWeight w d : ℝ) + 2 * ((1096*w : ℕ) : ℝ)^2 * g24Objective y ≤ _
@@ -3174,7 +2949,7 @@ private theorem transfer (w : ℕ) (hw : 1 ≤ w) (d : ℕ → Bool) :
   rw [g24_cut_eq_negative_profile_and_pairs]
   push_cast
   push_cast at hP
-  have hw0 : 0 ≤ (w : ℝ) := Nat.cast_nonneg w
+  have hw0 : 0 ≤ (w : ℝ) := cast_nonneg w
   have hwN : (w : ℝ) ≤ 1096 * (w : ℝ) := by linarith only [hw0]
   nlinarith only [hP, hLin, hwN]
 
@@ -3191,11 +2966,11 @@ theorem low_cut_of_box
   let t := ((Icc 1 n).filter (fun x => d x = true)).card
   have hn : 0 < (n : ℝ) := by
     exact_mod_cast Nat.mul_pos (by decide : 0 < 1096) (show 0 < w from hw)
-  have hsmallReal : 5 * (t : ℝ) ≤ (n : ℝ) := by exact_mod_cast hsmall
+  have hsmallReal : 5 * (t : ℝ) ≤ (n : ℝ) := mod_cast hsmall
   have hMass := density_mass w hw d
   have hMassLower : 0 ≤ g24Mass (density w d) := by
     rw [hMass]
-    exact div_nonneg (Nat.cast_nonneg _) hn.le
+    exact div_nonneg (cast_nonneg _) hn.le
   have hMassUpper : g24Mass (density w d) ≤ (1/5 : ℝ) := by
     rw [hMass]
     exact (div_le_iff₀ hn).2 (by linarith only [hsmallReal])
@@ -3972,13 +3747,13 @@ theorem yo_nonneg (R : ℕ → ℕ → ℤ) (hint : ℕ → ℕ → ℕ) (prefer
   · exact le_max_right _ _
   · split
     · exact (firstShare_bounds _ _ _).1
-    · exact sub_nonneg.mpr (firstShare_bounds _ _ _).2
+    · exact sub_nonneg.2 (firstShare_bounds _ _ _).2
 
 private theorem coefficient_lt (R : ℕ → ℕ → ℤ) (hint : ℕ → ℕ → ℕ)
     (preferFirst : ℕ → ℕ → Bool) {i j : ℕ} (h : i < j) :
     (yy R i j - yo R hint preferFirst i j) + (yy R j i - yo R hint preferFirst j i) =
       R i j + R j i := by
-  simp only [yy, yo, if_neg h.ne, if_neg h.ne.symm, if_pos h, if_neg (Nat.not_lt.mpr h.le)]
+  simp only [yy, yo, if_neg h.ne, if_neg h.ne.symm, if_pos h, if_neg (Nat.not_lt.2 h.le)]
   have hc := positive_sub_negative (R i j + R j i)
   omega
 
@@ -4156,7 +3931,7 @@ private theorem rowTerm_ge {a u v : ℝ} :
   · rw [abs_of_neg (lt_of_not_ge ha)]
     have heq : 2 * a * u * v + (-a) * (u ^ 2 + v ^ 2) = (-a) * (u - v)^2 := by ring
     rw [heq]
-    exact mul_nonneg (neg_nonneg.mpr (le_of_lt (lt_of_not_ge ha))) (sq_nonneg _)
+    exact mul_nonneg (neg_nonneg.2 (le_of_lt (lt_of_not_ge ha))) (sq_nonneg _)
 
 theorem quadratic_nonneg_of_dominance (V : Finset ι) (E : ι → ι → ℝ)
     (hsym : ∀ i ∈ V, ∀ j ∈ V, E i j = E j i)
@@ -4207,7 +3982,7 @@ theorem quadratic_nonneg_of_dominance (V : Finset ι) (E : ι → ι → ℝ)
   have ht := hsum.trans (add_le_add_right (add_le_add hmass hmass) _)
   let U := ∑ i ∈ V, ∑ j ∈ V, E i j * x i * x j
   let B := ∑ i ∈ V, 2 * E i i * (x i)^2
-  have ht' : 0 ≤ 2 * U + (B + B) - 2 * B := sub_nonneg.mpr ht
+  have ht' : 0 ≤ 2 * U + (B + B) - 2 * B := sub_nonneg.2 ht
   change 0 ≤ 2 * U
   rwa [← two_mul, add_sub_cancel_right] at ht'
 
@@ -4323,7 +4098,7 @@ private theorem rowDot_eq_sum (n : ℕ) (u v : List ℤ) (hu : u.length ≤ n) :
     rowDot u v = ∑ k ∈ range n, (u[k]?.getD 0) * (v[k]?.getD 0) := by
   induction n generalizing u v with
   | zero =>
-    have he : u = [] := List.length_eq_zero_iff.mp (Nat.le_zero.mp hu)
+    have he : u = [] := List.length_eq_zero_iff.1 (Nat.le_zero.1 hu)
     subst u
     simp [rowDot]
   | succ n ih =>
@@ -4373,7 +4148,7 @@ theorem quadratic_nonneg_of_rows (N : ℕ → ℕ → ℤ) (C : List (List ℤ))
   refine intQuadratic_nonneg (range C.length) (range C.length) 1 (by decide) N
     (fun a k => (C[a]?.getD [])[k]?.getD 0) (fun i _ j _ => hsym i j) ?_ x
   intro i hi
-  exact residual_dominance N C i (mem_range.mp hi) hlen (hcheck i (mem_range.mp hi))
+  exact residual_dominance N C i (mem_range.1 hi) hlen (hcheck i (mem_range.1 hi))
 
 end OMA.Erdos1186Low
 
@@ -4427,7 +4202,7 @@ private theorem cholLength : ∀ row ∈ lowCholesky, row.length ≤ lowCholesky
   have h : lowCholesky.all (fun row => decide (row.length ≤ 130)) = true := by decide +kernel
   intro row hrow
   rw [cholCount]
-  exact of_decide_eq_true (List.all_eq_true.mp h row hrow)
+  exact of_decide_eq_true (all_eq_true.1 h row hrow)
 
 theorem low_matrix_nonneg (h : ∀ i < 130, lowDominanceCheck i = true) (y : ℕ → ℝ) :
     0 ≤ evalQuad (range 130) (fun i j => (lowMatrix i j : ℝ)) y := by
@@ -4473,7 +4248,7 @@ private theorem pairCoeff_le (i j : ℕ) (u v : ℝ) :
     push_cast
     ring
   rw [he]
-  exact mul_le_mul_of_nonneg_left (lowPairTag_mul_le i j u v) (Nat.cast_nonneg lowD : (0:ℝ) ≤ lowD)
+  exact mul_le_mul_of_nonneg_left (lowPairTag_mul_le i j u v) (cast_nonneg lowD : (0:ℝ) ≤ lowD)
 
 private theorem evalQuad_lowB (y : ℕ → ℝ) :
     evalQuad (range 130) (fun i j => (lowB i j : ℝ)) y =
@@ -4533,30 +4308,30 @@ theorem low_box_of_checks (hdom : ∀ i < 130, lowDominanceCheck i = true)
     apply sum_nonneg
     intro i hi
     change 0 ≤ (rowBudget (range 130) lowA lowV lowR lowHint lowPrefer i : ℝ) * y i
-    exact mul_nonneg (by exact_mod_cast budget_of_check i (hbudget i (mem_range.mp hi))) (hy i (mem_range.mp hi)).1
+    exact mul_nonneg (by exact_mod_cast budget_of_check i (hbudget i (mem_range.1 hi))) (hy i (mem_range.1 hi)).1
   have hYY : 0 ≤ evalQuad (range 130) (fun i j => (yy lowR i j : ℝ)) y := by
     apply sum_nonneg
     intro i hi
     apply sum_nonneg
     intro j hj
     change 0 ≤ (yy lowR i j : ℝ) * y i * y j
-    exact mul_nonneg (mul_nonneg (by exact_mod_cast yy_nonneg lowR i j) (hy i (mem_range.mp hi)).1)
-      (hy j (mem_range.mp hj)).1
+    exact mul_nonneg (mul_nonneg (by exact_mod_cast yy_nonneg lowR i j) (hy i (mem_range.1 hi)).1)
+      (hy j (mem_range.1 hj)).1
   have hYO : 0 ≤ ∑ i ∈ range 130, ∑ j ∈ range 130, (yo lowR lowHint lowPrefer i j : ℝ) * y i * (1-y j) := by
     apply sum_nonneg
     intro i hi
     apply sum_nonneg
     intro j hj
     exact mul_nonneg (mul_nonneg (by exact_mod_cast yo_nonneg lowR lowHint lowPrefer i j)
-      (hy i (mem_range.mp hi)).1) (sub_nonneg.mpr (hy j (mem_range.mp hj)).2)
+      (hy i (mem_range.1 hi)).1) (sub_nonneg.2 (hy j (mem_range.1 hj)).2)
   have hV : 0 ≤ evalLinear (range 130) (fun i => (lowV i : ℝ)) y := by
     apply sum_nonneg
     intro i hi
-    exact mul_nonneg (by unfold lowV; positivity) (hy i (mem_range.mp hi)).1
+    exact mul_nonneg (by unfold lowV; positivity) (hy i (mem_range.1 hi)).1
   have hMass : 0 ≤ 5480 * evalLinear (range 130) (fun i => (lowV i : ℝ)) y *
       (1/5 - evalLinear (range 130) (fun i => (lowL i : ℝ)) y / 1096) := by
     rw [mass_eval]
-    exact mul_nonneg (mul_nonneg (by norm_num) hV) (sub_nonneg.mpr hm1)
+    exact mul_nonneg (mul_nonneg (by norm_num) hV) (sub_nonneg.2 hm1)
   have hDec := reconstructed_polynomial (range 130) lowA lowV lowL lowB lowMatrix lowHint lowPrefer y
   change (5480 : ℝ) * (evalLinear (range 130) (fun i => (lowA i : ℝ)) y +
       evalQuad (range 130) (fun i j => (lowB i j : ℝ)) y) = _ at hDec
@@ -4590,395 +4365,270 @@ private theorem joinRows {check : Nat → Bool} {a b c : Nat}
   · exact left i ha hb
   · exact right i (Nat.le_of_not_gt hb) hc
 
-set_option maxRecDepth 10000 in
-private theorem dLow0 : lowDominanceCheck 0 = true := by decide +kernel
+theorem ckd3 (ν0 : _) (h : lowDominanceCheck ν0 = true := by decide +kernel) :
+    lowDominanceCheck ν0 = true := h
 
 set_option maxRecDepth 10000 in
-private theorem dLow1 : lowDominanceCheck 1 = true := by decide +kernel
+section
+private def dLow0 := ckd3 0
 
-set_option maxRecDepth 10000 in
-private theorem dLow2 : lowDominanceCheck 2 = true := by decide +kernel
+private def dLow1 := ckd3 1
 
-set_option maxRecDepth 10000 in
-private theorem dLow3 : lowDominanceCheck 3 = true := by decide +kernel
+private def dLow2 := ckd3 2
 
-set_option maxRecDepth 10000 in
-private theorem dLow4 : lowDominanceCheck 4 = true := by decide +kernel
+private def dLow3 := ckd3 3
 
-set_option maxRecDepth 10000 in
-private theorem dLow5 : lowDominanceCheck 5 = true := by decide +kernel
+private def dLow4 := ckd3 4
 
-set_option maxRecDepth 10000 in
-private theorem dLow6 : lowDominanceCheck 6 = true := by decide +kernel
+private def dLow5 := ckd3 5
 
-set_option maxRecDepth 10000 in
-private theorem dLow7 : lowDominanceCheck 7 = true := by decide +kernel
+private def dLow6 := ckd3 6
 
-set_option maxRecDepth 10000 in
-private theorem dLow8 : lowDominanceCheck 8 = true := by decide +kernel
+private def dLow7 := ckd3 7
 
-set_option maxRecDepth 10000 in
-private theorem dLow9 : lowDominanceCheck 9 = true := by decide +kernel
+private def dLow8 := ckd3 8
 
-set_option maxRecDepth 10000 in
-private theorem dLow10 : lowDominanceCheck 10 = true := by decide +kernel
+private def dLow9 := ckd3 9
 
-set_option maxRecDepth 10000 in
-private theorem dLow11 : lowDominanceCheck 11 = true := by decide +kernel
+private def dLow10 := ckd3 10
 
-set_option maxRecDepth 10000 in
-private theorem dLow12 : lowDominanceCheck 12 = true := by decide +kernel
+private def dLow11 := ckd3 11
 
-set_option maxRecDepth 10000 in
-private theorem dLow13 : lowDominanceCheck 13 = true := by decide +kernel
+private def dLow12 := ckd3 12
 
-set_option maxRecDepth 10000 in
-private theorem dLow14 : lowDominanceCheck 14 = true := by decide +kernel
+private def dLow13 := ckd3 13
 
-set_option maxRecDepth 10000 in
-private theorem dLow15 : lowDominanceCheck 15 = true := by decide +kernel
+private def dLow14 := ckd3 14
 
-set_option maxRecDepth 10000 in
-private theorem dLow16 : lowDominanceCheck 16 = true := by decide +kernel
+private def dLow15 := ckd3 15
 
-set_option maxRecDepth 10000 in
-private theorem dLow17 : lowDominanceCheck 17 = true := by decide +kernel
+private def dLow16 := ckd3 16
 
-set_option maxRecDepth 10000 in
-private theorem dLow18 : lowDominanceCheck 18 = true := by decide +kernel
+private def dLow17 := ckd3 17
 
-set_option maxRecDepth 10000 in
-private theorem dLow19 : lowDominanceCheck 19 = true := by decide +kernel
+private def dLow18 := ckd3 18
 
-set_option maxRecDepth 10000 in
-private theorem dLow20 : lowDominanceCheck 20 = true := by decide +kernel
+private def dLow19 := ckd3 19
 
-set_option maxRecDepth 10000 in
-private theorem dLow21 : lowDominanceCheck 21 = true := by decide +kernel
+private def dLow20 := ckd3 20
 
-set_option maxRecDepth 10000 in
-private theorem dLow22 : lowDominanceCheck 22 = true := by decide +kernel
+private def dLow21 := ckd3 21
 
-set_option maxRecDepth 10000 in
-private theorem dLow23 : lowDominanceCheck 23 = true := by decide +kernel
+private def dLow22 := ckd3 22
 
-set_option maxRecDepth 10000 in
-private theorem dLow24 : lowDominanceCheck 24 = true := by decide +kernel
+private def dLow23 := ckd3 23
 
-set_option maxRecDepth 10000 in
-private theorem dLow25 : lowDominanceCheck 25 = true := by decide +kernel
+private def dLow24 := ckd3 24
 
-set_option maxRecDepth 10000 in
-private theorem dLow26 : lowDominanceCheck 26 = true := by decide +kernel
+private def dLow25 := ckd3 25
 
-set_option maxRecDepth 10000 in
-private theorem dLow27 : lowDominanceCheck 27 = true := by decide +kernel
+private def dLow26 := ckd3 26
 
-set_option maxRecDepth 10000 in
-private theorem dLow28 : lowDominanceCheck 28 = true := by decide +kernel
+private def dLow27 := ckd3 27
 
-set_option maxRecDepth 10000 in
-private theorem dLow29 : lowDominanceCheck 29 = true := by decide +kernel
+private def dLow28 := ckd3 28
 
-set_option maxRecDepth 10000 in
-private theorem dLow30 : lowDominanceCheck 30 = true := by decide +kernel
+private def dLow29 := ckd3 29
 
-set_option maxRecDepth 10000 in
-private theorem dLow31 : lowDominanceCheck 31 = true := by decide +kernel
+private def dLow30 := ckd3 30
 
-set_option maxRecDepth 10000 in
-private theorem dLow32 : lowDominanceCheck 32 = true := by decide +kernel
+private def dLow31 := ckd3 31
 
-set_option maxRecDepth 10000 in
-private theorem dLow33 : lowDominanceCheck 33 = true := by decide +kernel
+private def dLow32 := ckd3 32
 
-set_option maxRecDepth 10000 in
-private theorem dLow34 : lowDominanceCheck 34 = true := by decide +kernel
+private def dLow33 := ckd3 33
 
-set_option maxRecDepth 10000 in
-private theorem dLow35 : lowDominanceCheck 35 = true := by decide +kernel
+private def dLow34 := ckd3 34
 
-set_option maxRecDepth 10000 in
-private theorem dLow36 : lowDominanceCheck 36 = true := by decide +kernel
+private def dLow35 := ckd3 35
 
-set_option maxRecDepth 10000 in
-private theorem dLow37 : lowDominanceCheck 37 = true := by decide +kernel
+private def dLow36 := ckd3 36
 
-set_option maxRecDepth 10000 in
-private theorem dLow38 : lowDominanceCheck 38 = true := by decide +kernel
+private def dLow37 := ckd3 37
 
-set_option maxRecDepth 10000 in
-private theorem dLow39 : lowDominanceCheck 39 = true := by decide +kernel
+private def dLow38 := ckd3 38
 
-set_option maxRecDepth 10000 in
-private theorem dLow40 : lowDominanceCheck 40 = true := by decide +kernel
+private def dLow39 := ckd3 39
 
-set_option maxRecDepth 10000 in
-private theorem dLow41 : lowDominanceCheck 41 = true := by decide +kernel
+private def dLow40 := ckd3 40
 
-set_option maxRecDepth 10000 in
-private theorem dLow42 : lowDominanceCheck 42 = true := by decide +kernel
+private def dLow41 := ckd3 41
 
-set_option maxRecDepth 10000 in
-private theorem dLow43 : lowDominanceCheck 43 = true := by decide +kernel
+private def dLow42 := ckd3 42
 
-set_option maxRecDepth 10000 in
-private theorem dLow44 : lowDominanceCheck 44 = true := by decide +kernel
+private def dLow43 := ckd3 43
 
-set_option maxRecDepth 10000 in
-private theorem dLow45 : lowDominanceCheck 45 = true := by decide +kernel
+private def dLow44 := ckd3 44
 
-set_option maxRecDepth 10000 in
-private theorem dLow46 : lowDominanceCheck 46 = true := by decide +kernel
+private def dLow45 := ckd3 45
 
-set_option maxRecDepth 10000 in
-private theorem dLow47 : lowDominanceCheck 47 = true := by decide +kernel
+private def dLow46 := ckd3 46
 
-set_option maxRecDepth 10000 in
-private theorem dLow48 : lowDominanceCheck 48 = true := by decide +kernel
+private def dLow47 := ckd3 47
 
-set_option maxRecDepth 10000 in
-private theorem dLow49 : lowDominanceCheck 49 = true := by decide +kernel
+private def dLow48 := ckd3 48
 
-set_option maxRecDepth 10000 in
-private theorem dLow50 : lowDominanceCheck 50 = true := by decide +kernel
+private def dLow49 := ckd3 49
 
-set_option maxRecDepth 10000 in
-private theorem dLow51 : lowDominanceCheck 51 = true := by decide +kernel
+private def dLow50 := ckd3 50
 
-set_option maxRecDepth 10000 in
-private theorem dLow52 : lowDominanceCheck 52 = true := by decide +kernel
+private def dLow51 := ckd3 51
 
-set_option maxRecDepth 10000 in
-private theorem dLow53 : lowDominanceCheck 53 = true := by decide +kernel
+private def dLow52 := ckd3 52
 
-set_option maxRecDepth 10000 in
-private theorem dLow54 : lowDominanceCheck 54 = true := by decide +kernel
+private def dLow53 := ckd3 53
 
-set_option maxRecDepth 10000 in
-private theorem dLow55 : lowDominanceCheck 55 = true := by decide +kernel
+private def dLow54 := ckd3 54
 
-set_option maxRecDepth 10000 in
-private theorem dLow56 : lowDominanceCheck 56 = true := by decide +kernel
+private def dLow55 := ckd3 55
 
-set_option maxRecDepth 10000 in
-private theorem dLow57 : lowDominanceCheck 57 = true := by decide +kernel
+private def dLow56 := ckd3 56
 
-set_option maxRecDepth 10000 in
-private theorem dLow58 : lowDominanceCheck 58 = true := by decide +kernel
+private def dLow57 := ckd3 57
 
-set_option maxRecDepth 10000 in
-private theorem dLow59 : lowDominanceCheck 59 = true := by decide +kernel
+private def dLow58 := ckd3 58
 
-set_option maxRecDepth 10000 in
-private theorem dLow60 : lowDominanceCheck 60 = true := by decide +kernel
+private def dLow59 := ckd3 59
 
-set_option maxRecDepth 10000 in
-private theorem dLow61 : lowDominanceCheck 61 = true := by decide +kernel
+private def dLow60 := ckd3 60
 
-set_option maxRecDepth 10000 in
-private theorem dLow62 : lowDominanceCheck 62 = true := by decide +kernel
+private def dLow61 := ckd3 61
 
-set_option maxRecDepth 10000 in
-private theorem dLow63 : lowDominanceCheck 63 = true := by decide +kernel
+private def dLow62 := ckd3 62
 
-set_option maxRecDepth 10000 in
-private theorem dLow64 : lowDominanceCheck 64 = true := by decide +kernel
+private def dLow63 := ckd3 63
 
-set_option maxRecDepth 10000 in
-private theorem dLow65 : lowDominanceCheck 65 = true := by decide +kernel
+private def dLow64 := ckd3 64
 
-set_option maxRecDepth 10000 in
-private theorem dLow66 : lowDominanceCheck 66 = true := by decide +kernel
+private def dLow65 := ckd3 65
 
-set_option maxRecDepth 10000 in
-private theorem dLow67 : lowDominanceCheck 67 = true := by decide +kernel
+private def dLow66 := ckd3 66
 
-set_option maxRecDepth 10000 in
-private theorem dLow68 : lowDominanceCheck 68 = true := by decide +kernel
+private def dLow67 := ckd3 67
 
-set_option maxRecDepth 10000 in
-private theorem dLow69 : lowDominanceCheck 69 = true := by decide +kernel
+private def dLow68 := ckd3 68
 
-set_option maxRecDepth 10000 in
-private theorem dLow70 : lowDominanceCheck 70 = true := by decide +kernel
+private def dLow69 := ckd3 69
 
-set_option maxRecDepth 10000 in
-private theorem dLow71 : lowDominanceCheck 71 = true := by decide +kernel
+private def dLow70 := ckd3 70
 
-set_option maxRecDepth 10000 in
-private theorem dLow72 : lowDominanceCheck 72 = true := by decide +kernel
+private def dLow71 := ckd3 71
 
-set_option maxRecDepth 10000 in
-private theorem dLow73 : lowDominanceCheck 73 = true := by decide +kernel
+private def dLow72 := ckd3 72
 
-set_option maxRecDepth 10000 in
-private theorem dLow74 : lowDominanceCheck 74 = true := by decide +kernel
+private def dLow73 := ckd3 73
 
-set_option maxRecDepth 10000 in
-private theorem dLow75 : lowDominanceCheck 75 = true := by decide +kernel
+private def dLow74 := ckd3 74
 
-set_option maxRecDepth 10000 in
-private theorem dLow76 : lowDominanceCheck 76 = true := by decide +kernel
+private def dLow75 := ckd3 75
 
-set_option maxRecDepth 10000 in
-private theorem dLow77 : lowDominanceCheck 77 = true := by decide +kernel
+private def dLow76 := ckd3 76
 
-set_option maxRecDepth 10000 in
-private theorem dLow78 : lowDominanceCheck 78 = true := by decide +kernel
+private def dLow77 := ckd3 77
 
-set_option maxRecDepth 10000 in
-private theorem dLow79 : lowDominanceCheck 79 = true := by decide +kernel
+private def dLow78 := ckd3 78
 
-set_option maxRecDepth 10000 in
-private theorem dLow80 : lowDominanceCheck 80 = true := by decide +kernel
+private def dLow79 := ckd3 79
 
-set_option maxRecDepth 10000 in
-private theorem dLow81 : lowDominanceCheck 81 = true := by decide +kernel
+private def dLow80 := ckd3 80
 
-set_option maxRecDepth 10000 in
-private theorem dLow82 : lowDominanceCheck 82 = true := by decide +kernel
+private def dLow81 := ckd3 81
 
-set_option maxRecDepth 10000 in
-private theorem dLow83 : lowDominanceCheck 83 = true := by decide +kernel
+private def dLow82 := ckd3 82
 
-set_option maxRecDepth 10000 in
-private theorem dLow84 : lowDominanceCheck 84 = true := by decide +kernel
+private def dLow83 := ckd3 83
 
-set_option maxRecDepth 10000 in
-private theorem dLow85 : lowDominanceCheck 85 = true := by decide +kernel
+private def dLow84 := ckd3 84
 
-set_option maxRecDepth 10000 in
-private theorem dLow86 : lowDominanceCheck 86 = true := by decide +kernel
+private def dLow85 := ckd3 85
 
-set_option maxRecDepth 10000 in
-private theorem dLow87 : lowDominanceCheck 87 = true := by decide +kernel
+private def dLow86 := ckd3 86
 
-set_option maxRecDepth 10000 in
-private theorem dLow88 : lowDominanceCheck 88 = true := by decide +kernel
+private def dLow87 := ckd3 87
 
-set_option maxRecDepth 10000 in
-private theorem dLow89 : lowDominanceCheck 89 = true := by decide +kernel
+private def dLow88 := ckd3 88
 
-set_option maxRecDepth 10000 in
-private theorem dLow90 : lowDominanceCheck 90 = true := by decide +kernel
+private def dLow89 := ckd3 89
 
-set_option maxRecDepth 10000 in
-private theorem dLow91 : lowDominanceCheck 91 = true := by decide +kernel
+private def dLow90 := ckd3 90
 
-set_option maxRecDepth 10000 in
-private theorem dLow92 : lowDominanceCheck 92 = true := by decide +kernel
+private def dLow91 := ckd3 91
 
-set_option maxRecDepth 10000 in
-private theorem dLow93 : lowDominanceCheck 93 = true := by decide +kernel
+private def dLow92 := ckd3 92
 
-set_option maxRecDepth 10000 in
-private theorem dLow94 : lowDominanceCheck 94 = true := by decide +kernel
+private def dLow93 := ckd3 93
 
-set_option maxRecDepth 10000 in
-private theorem dLow95 : lowDominanceCheck 95 = true := by decide +kernel
+private def dLow94 := ckd3 94
 
-set_option maxRecDepth 10000 in
-private theorem dLow96 : lowDominanceCheck 96 = true := by decide +kernel
+private def dLow95 := ckd3 95
 
-set_option maxRecDepth 10000 in
-private theorem dLow97 : lowDominanceCheck 97 = true := by decide +kernel
+private def dLow96 := ckd3 96
 
-set_option maxRecDepth 10000 in
-private theorem dLow98 : lowDominanceCheck 98 = true := by decide +kernel
+private def dLow97 := ckd3 97
 
-set_option maxRecDepth 10000 in
-private theorem dLow99 : lowDominanceCheck 99 = true := by decide +kernel
+private def dLow98 := ckd3 98
 
-set_option maxRecDepth 10000 in
-private theorem dLow100 : lowDominanceCheck 100 = true := by decide +kernel
+private def dLow99 := ckd3 99
 
-set_option maxRecDepth 10000 in
-private theorem dLow101 : lowDominanceCheck 101 = true := by decide +kernel
+private def dLow100 := ckd3 100
 
-set_option maxRecDepth 10000 in
-private theorem dLow102 : lowDominanceCheck 102 = true := by decide +kernel
+private def dLow101 := ckd3 101
 
-set_option maxRecDepth 10000 in
-private theorem dLow103 : lowDominanceCheck 103 = true := by decide +kernel
+private def dLow102 := ckd3 102
 
-set_option maxRecDepth 10000 in
-private theorem dLow104 : lowDominanceCheck 104 = true := by decide +kernel
+private def dLow103 := ckd3 103
 
-set_option maxRecDepth 10000 in
-private theorem dLow105 : lowDominanceCheck 105 = true := by decide +kernel
+private def dLow104 := ckd3 104
 
-set_option maxRecDepth 10000 in
-private theorem dLow106 : lowDominanceCheck 106 = true := by decide +kernel
+private def dLow105 := ckd3 105
 
-set_option maxRecDepth 10000 in
-private theorem dLow107 : lowDominanceCheck 107 = true := by decide +kernel
+private def dLow106 := ckd3 106
 
-set_option maxRecDepth 10000 in
-private theorem dLow108 : lowDominanceCheck 108 = true := by decide +kernel
+private def dLow107 := ckd3 107
 
-set_option maxRecDepth 10000 in
-private theorem dLow109 : lowDominanceCheck 109 = true := by decide +kernel
+private def dLow108 := ckd3 108
 
-set_option maxRecDepth 10000 in
-private theorem dLow110 : lowDominanceCheck 110 = true := by decide +kernel
+private def dLow109 := ckd3 109
 
-set_option maxRecDepth 10000 in
-private theorem dLow111 : lowDominanceCheck 111 = true := by decide +kernel
+private def dLow110 := ckd3 110
 
-set_option maxRecDepth 10000 in
-private theorem dLow112 : lowDominanceCheck 112 = true := by decide +kernel
+private def dLow111 := ckd3 111
 
-set_option maxRecDepth 10000 in
-private theorem dLow113 : lowDominanceCheck 113 = true := by decide +kernel
+private def dLow112 := ckd3 112
 
-set_option maxRecDepth 10000 in
-private theorem dLow114 : lowDominanceCheck 114 = true := by decide +kernel
+private def dLow113 := ckd3 113
 
-set_option maxRecDepth 10000 in
-private theorem dLow115 : lowDominanceCheck 115 = true := by decide +kernel
+private def dLow114 := ckd3 114
 
-set_option maxRecDepth 10000 in
-private theorem dLow116 : lowDominanceCheck 116 = true := by decide +kernel
+private def dLow115 := ckd3 115
 
-set_option maxRecDepth 10000 in
-private theorem dLow117 : lowDominanceCheck 117 = true := by decide +kernel
+private def dLow116 := ckd3 116
 
-set_option maxRecDepth 10000 in
-private theorem dLow118 : lowDominanceCheck 118 = true := by decide +kernel
+private def dLow117 := ckd3 117
 
-set_option maxRecDepth 10000 in
-private theorem dLow119 : lowDominanceCheck 119 = true := by decide +kernel
+private def dLow118 := ckd3 118
 
-set_option maxRecDepth 10000 in
-private theorem dLow120 : lowDominanceCheck 120 = true := by decide +kernel
+private def dLow119 := ckd3 119
 
-set_option maxRecDepth 10000 in
-private theorem dLow121 : lowDominanceCheck 121 = true := by decide +kernel
+private def dLow120 := ckd3 120
 
-set_option maxRecDepth 10000 in
-private theorem dLow122 : lowDominanceCheck 122 = true := by decide +kernel
+private def dLow121 := ckd3 121
 
-set_option maxRecDepth 10000 in
-private theorem dLow123 : lowDominanceCheck 123 = true := by decide +kernel
+private def dLow122 := ckd3 122
 
-set_option maxRecDepth 10000 in
-private theorem dLow124 : lowDominanceCheck 124 = true := by decide +kernel
+private def dLow123 := ckd3 123
 
-set_option maxRecDepth 10000 in
-private theorem dLow125 : lowDominanceCheck 125 = true := by decide +kernel
+private def dLow124 := ckd3 124
 
-set_option maxRecDepth 10000 in
-private theorem dLow126 : lowDominanceCheck 126 = true := by decide +kernel
+private def dLow125 := ckd3 125
 
-set_option maxRecDepth 10000 in
-private theorem dLow127 : lowDominanceCheck 127 = true := by decide +kernel
+private def dLow126 := ckd3 126
 
-set_option maxRecDepth 10000 in
-private theorem dLow128 : lowDominanceCheck 128 = true := by decide +kernel
+private def dLow127 := ckd3 127
 
-set_option maxRecDepth 10000 in
-private theorem dLow129 : lowDominanceCheck 129 = true := by decide +kernel
+private def dLow128 := ckd3 128
+
+private def dLow129 := ckd3 129
 
 private theorem dominanceRows : RowsOK lowDominanceCheck 0 130 :=
   joinRows (joinRows (joinRows (joinRows (joinRows (joinRows (joinRows (oneRow dLow0) (oneRow dLow1)) (joinRows (oneRow dLow2) (oneRow dLow3))) (joinRows (joinRows (oneRow dLow4) (oneRow dLow5)) (joinRows (oneRow dLow6) (oneRow dLow7)))) (joinRows (joinRows (joinRows (oneRow dLow8) (oneRow dLow9)) (joinRows (oneRow dLow10) (oneRow dLow11))) (joinRows (joinRows (oneRow dLow12) (oneRow dLow13)) (joinRows (oneRow dLow14) (oneRow dLow15))))) (joinRows (joinRows (joinRows (joinRows (oneRow dLow16) (oneRow dLow17)) (joinRows (oneRow dLow18) (oneRow dLow19))) (joinRows (joinRows (oneRow dLow20) (oneRow dLow21)) (joinRows (oneRow dLow22) (oneRow dLow23)))) (joinRows (joinRows (joinRows (oneRow dLow24) (oneRow dLow25)) (joinRows (oneRow dLow26) (oneRow dLow27))) (joinRows (joinRows (oneRow dLow28) (oneRow dLow29)) (joinRows (oneRow dLow30) (oneRow dLow31)))))) (joinRows (joinRows (joinRows (joinRows (joinRows (oneRow dLow32) (oneRow dLow33)) (joinRows (oneRow dLow34) (oneRow dLow35))) (joinRows (joinRows (oneRow dLow36) (oneRow dLow37)) (joinRows (oneRow dLow38) (oneRow dLow39)))) (joinRows (joinRows (joinRows (oneRow dLow40) (oneRow dLow41)) (joinRows (oneRow dLow42) (oneRow dLow43))) (joinRows (joinRows (oneRow dLow44) (oneRow dLow45)) (joinRows (oneRow dLow46) (oneRow dLow47))))) (joinRows (joinRows (joinRows (joinRows (oneRow dLow48) (oneRow dLow49)) (joinRows (oneRow dLow50) (oneRow dLow51))) (joinRows (joinRows (oneRow dLow52) (oneRow dLow53)) (joinRows (oneRow dLow54) (oneRow dLow55)))) (joinRows (joinRows (joinRows (oneRow dLow56) (oneRow dLow57)) (joinRows (oneRow dLow58) (oneRow dLow59))) (joinRows (joinRows (oneRow dLow60) (oneRow dLow61)) (joinRows (oneRow dLow62) (joinRows (oneRow dLow63) (oneRow dLow64)))))))) (joinRows (joinRows (joinRows (joinRows (joinRows (joinRows (oneRow dLow65) (oneRow dLow66)) (joinRows (oneRow dLow67) (oneRow dLow68))) (joinRows (joinRows (oneRow dLow69) (oneRow dLow70)) (joinRows (oneRow dLow71) (oneRow dLow72)))) (joinRows (joinRows (joinRows (oneRow dLow73) (oneRow dLow74)) (joinRows (oneRow dLow75) (oneRow dLow76))) (joinRows (joinRows (oneRow dLow77) (oneRow dLow78)) (joinRows (oneRow dLow79) (oneRow dLow80))))) (joinRows (joinRows (joinRows (joinRows (oneRow dLow81) (oneRow dLow82)) (joinRows (oneRow dLow83) (oneRow dLow84))) (joinRows (joinRows (oneRow dLow85) (oneRow dLow86)) (joinRows (oneRow dLow87) (oneRow dLow88)))) (joinRows (joinRows (joinRows (oneRow dLow89) (oneRow dLow90)) (joinRows (oneRow dLow91) (oneRow dLow92))) (joinRows (joinRows (oneRow dLow93) (oneRow dLow94)) (joinRows (oneRow dLow95) (oneRow dLow96)))))) (joinRows (joinRows (joinRows (joinRows (joinRows (oneRow dLow97) (oneRow dLow98)) (joinRows (oneRow dLow99) (oneRow dLow100))) (joinRows (joinRows (oneRow dLow101) (oneRow dLow102)) (joinRows (oneRow dLow103) (oneRow dLow104)))) (joinRows (joinRows (joinRows (oneRow dLow105) (oneRow dLow106)) (joinRows (oneRow dLow107) (oneRow dLow108))) (joinRows (joinRows (oneRow dLow109) (oneRow dLow110)) (joinRows (oneRow dLow111) (oneRow dLow112))))) (joinRows (joinRows (joinRows (joinRows (oneRow dLow113) (oneRow dLow114)) (joinRows (oneRow dLow115) (oneRow dLow116))) (joinRows (joinRows (oneRow dLow117) (oneRow dLow118)) (joinRows (oneRow dLow119) (oneRow dLow120)))) (joinRows (joinRows (joinRows (oneRow dLow121) (oneRow dLow122)) (joinRows (oneRow dLow123) (oneRow dLow124))) (joinRows (joinRows (oneRow dLow125) (oneRow dLow126)) (joinRows (oneRow dLow127) (joinRows (oneRow dLow128) (oneRow dLow129))))))))
@@ -4986,395 +4636,269 @@ private theorem dominanceRows : RowsOK lowDominanceCheck 0 130 :=
 theorem low_dominance_all (i : Nat) (hi : i < 130) : lowDominanceCheck i = true :=
   dominanceRows i (Nat.zero_le _) hi
 
-set_option maxRecDepth 10000 in
-private theorem bLow0 : budgetCheck 0 = true := by decide +kernel
+theorem ckd4 (ν0 : _) (h : budgetCheck ν0 = true := by decide +kernel) :
+    budgetCheck ν0 = true := h
 
-set_option maxRecDepth 10000 in
-private theorem bLow1 : budgetCheck 1 = true := by decide +kernel
+private def bLow0 := ckd4 0
 
-set_option maxRecDepth 10000 in
-private theorem bLow2 : budgetCheck 2 = true := by decide +kernel
+private def bLow1 := ckd4 1
 
-set_option maxRecDepth 10000 in
-private theorem bLow3 : budgetCheck 3 = true := by decide +kernel
+private def bLow2 := ckd4 2
 
-set_option maxRecDepth 10000 in
-private theorem bLow4 : budgetCheck 4 = true := by decide +kernel
+private def bLow3 := ckd4 3
 
-set_option maxRecDepth 10000 in
-private theorem bLow5 : budgetCheck 5 = true := by decide +kernel
+private def bLow4 := ckd4 4
 
-set_option maxRecDepth 10000 in
-private theorem bLow6 : budgetCheck 6 = true := by decide +kernel
+private def bLow5 := ckd4 5
 
-set_option maxRecDepth 10000 in
-private theorem bLow7 : budgetCheck 7 = true := by decide +kernel
+private def bLow6 := ckd4 6
 
-set_option maxRecDepth 10000 in
-private theorem bLow8 : budgetCheck 8 = true := by decide +kernel
+private def bLow7 := ckd4 7
 
-set_option maxRecDepth 10000 in
-private theorem bLow9 : budgetCheck 9 = true := by decide +kernel
+private def bLow8 := ckd4 8
 
-set_option maxRecDepth 10000 in
-private theorem bLow10 : budgetCheck 10 = true := by decide +kernel
+private def bLow9 := ckd4 9
 
-set_option maxRecDepth 10000 in
-private theorem bLow11 : budgetCheck 11 = true := by decide +kernel
+private def bLow10 := ckd4 10
 
-set_option maxRecDepth 10000 in
-private theorem bLow12 : budgetCheck 12 = true := by decide +kernel
+private def bLow11 := ckd4 11
 
-set_option maxRecDepth 10000 in
-private theorem bLow13 : budgetCheck 13 = true := by decide +kernel
+private def bLow12 := ckd4 12
 
-set_option maxRecDepth 10000 in
-private theorem bLow14 : budgetCheck 14 = true := by decide +kernel
+private def bLow13 := ckd4 13
 
-set_option maxRecDepth 10000 in
-private theorem bLow15 : budgetCheck 15 = true := by decide +kernel
+private def bLow14 := ckd4 14
 
-set_option maxRecDepth 10000 in
-private theorem bLow16 : budgetCheck 16 = true := by decide +kernel
+private def bLow15 := ckd4 15
 
-set_option maxRecDepth 10000 in
-private theorem bLow17 : budgetCheck 17 = true := by decide +kernel
+private def bLow16 := ckd4 16
 
-set_option maxRecDepth 10000 in
-private theorem bLow18 : budgetCheck 18 = true := by decide +kernel
+private def bLow17 := ckd4 17
 
-set_option maxRecDepth 10000 in
-private theorem bLow19 : budgetCheck 19 = true := by decide +kernel
+private def bLow18 := ckd4 18
 
-set_option maxRecDepth 10000 in
-private theorem bLow20 : budgetCheck 20 = true := by decide +kernel
+private def bLow19 := ckd4 19
 
-set_option maxRecDepth 10000 in
-private theorem bLow21 : budgetCheck 21 = true := by decide +kernel
+private def bLow20 := ckd4 20
 
-set_option maxRecDepth 10000 in
-private theorem bLow22 : budgetCheck 22 = true := by decide +kernel
+private def bLow21 := ckd4 21
 
-set_option maxRecDepth 10000 in
-private theorem bLow23 : budgetCheck 23 = true := by decide +kernel
+private def bLow22 := ckd4 22
 
-set_option maxRecDepth 10000 in
-private theorem bLow24 : budgetCheck 24 = true := by decide +kernel
+private def bLow23 := ckd4 23
 
-set_option maxRecDepth 10000 in
-private theorem bLow25 : budgetCheck 25 = true := by decide +kernel
+private def bLow24 := ckd4 24
 
-set_option maxRecDepth 10000 in
-private theorem bLow26 : budgetCheck 26 = true := by decide +kernel
+private def bLow25 := ckd4 25
 
-set_option maxRecDepth 10000 in
-private theorem bLow27 : budgetCheck 27 = true := by decide +kernel
+private def bLow26 := ckd4 26
 
-set_option maxRecDepth 10000 in
-private theorem bLow28 : budgetCheck 28 = true := by decide +kernel
+private def bLow27 := ckd4 27
 
-set_option maxRecDepth 10000 in
-private theorem bLow29 : budgetCheck 29 = true := by decide +kernel
+private def bLow28 := ckd4 28
 
-set_option maxRecDepth 10000 in
-private theorem bLow30 : budgetCheck 30 = true := by decide +kernel
+private def bLow29 := ckd4 29
 
-set_option maxRecDepth 10000 in
-private theorem bLow31 : budgetCheck 31 = true := by decide +kernel
+private def bLow30 := ckd4 30
 
-set_option maxRecDepth 10000 in
-private theorem bLow32 : budgetCheck 32 = true := by decide +kernel
+private def bLow31 := ckd4 31
 
-set_option maxRecDepth 10000 in
-private theorem bLow33 : budgetCheck 33 = true := by decide +kernel
+private def bLow32 := ckd4 32
 
-set_option maxRecDepth 10000 in
-private theorem bLow34 : budgetCheck 34 = true := by decide +kernel
+private def bLow33 := ckd4 33
 
-set_option maxRecDepth 10000 in
-private theorem bLow35 : budgetCheck 35 = true := by decide +kernel
+private def bLow34 := ckd4 34
 
-set_option maxRecDepth 10000 in
-private theorem bLow36 : budgetCheck 36 = true := by decide +kernel
+private def bLow35 := ckd4 35
 
-set_option maxRecDepth 10000 in
-private theorem bLow37 : budgetCheck 37 = true := by decide +kernel
+private def bLow36 := ckd4 36
 
-set_option maxRecDepth 10000 in
-private theorem bLow38 : budgetCheck 38 = true := by decide +kernel
+private def bLow37 := ckd4 37
 
-set_option maxRecDepth 10000 in
-private theorem bLow39 : budgetCheck 39 = true := by decide +kernel
+private def bLow38 := ckd4 38
 
-set_option maxRecDepth 10000 in
-private theorem bLow40 : budgetCheck 40 = true := by decide +kernel
+private def bLow39 := ckd4 39
 
-set_option maxRecDepth 10000 in
-private theorem bLow41 : budgetCheck 41 = true := by decide +kernel
+private def bLow40 := ckd4 40
 
-set_option maxRecDepth 10000 in
-private theorem bLow42 : budgetCheck 42 = true := by decide +kernel
+private def bLow41 := ckd4 41
 
-set_option maxRecDepth 10000 in
-private theorem bLow43 : budgetCheck 43 = true := by decide +kernel
+private def bLow42 := ckd4 42
 
-set_option maxRecDepth 10000 in
-private theorem bLow44 : budgetCheck 44 = true := by decide +kernel
+private def bLow43 := ckd4 43
 
-set_option maxRecDepth 10000 in
-private theorem bLow45 : budgetCheck 45 = true := by decide +kernel
+private def bLow44 := ckd4 44
 
-set_option maxRecDepth 10000 in
-private theorem bLow46 : budgetCheck 46 = true := by decide +kernel
+private def bLow45 := ckd4 45
 
-set_option maxRecDepth 10000 in
-private theorem bLow47 : budgetCheck 47 = true := by decide +kernel
+private def bLow46 := ckd4 46
 
-set_option maxRecDepth 10000 in
-private theorem bLow48 : budgetCheck 48 = true := by decide +kernel
+private def bLow47 := ckd4 47
 
-set_option maxRecDepth 10000 in
-private theorem bLow49 : budgetCheck 49 = true := by decide +kernel
+private def bLow48 := ckd4 48
 
-set_option maxRecDepth 10000 in
-private theorem bLow50 : budgetCheck 50 = true := by decide +kernel
+private def bLow49 := ckd4 49
 
-set_option maxRecDepth 10000 in
-private theorem bLow51 : budgetCheck 51 = true := by decide +kernel
+private def bLow50 := ckd4 50
 
-set_option maxRecDepth 10000 in
-private theorem bLow52 : budgetCheck 52 = true := by decide +kernel
+private def bLow51 := ckd4 51
 
-set_option maxRecDepth 10000 in
-private theorem bLow53 : budgetCheck 53 = true := by decide +kernel
+private def bLow52 := ckd4 52
 
-set_option maxRecDepth 10000 in
-private theorem bLow54 : budgetCheck 54 = true := by decide +kernel
+private def bLow53 := ckd4 53
 
-set_option maxRecDepth 10000 in
-private theorem bLow55 : budgetCheck 55 = true := by decide +kernel
+private def bLow54 := ckd4 54
 
-set_option maxRecDepth 10000 in
-private theorem bLow56 : budgetCheck 56 = true := by decide +kernel
+private def bLow55 := ckd4 55
 
-set_option maxRecDepth 10000 in
-private theorem bLow57 : budgetCheck 57 = true := by decide +kernel
+private def bLow56 := ckd4 56
 
-set_option maxRecDepth 10000 in
-private theorem bLow58 : budgetCheck 58 = true := by decide +kernel
+private def bLow57 := ckd4 57
 
-set_option maxRecDepth 10000 in
-private theorem bLow59 : budgetCheck 59 = true := by decide +kernel
+private def bLow58 := ckd4 58
 
-set_option maxRecDepth 10000 in
-private theorem bLow60 : budgetCheck 60 = true := by decide +kernel
+private def bLow59 := ckd4 59
 
-set_option maxRecDepth 10000 in
-private theorem bLow61 : budgetCheck 61 = true := by decide +kernel
+private def bLow60 := ckd4 60
 
-set_option maxRecDepth 10000 in
-private theorem bLow62 : budgetCheck 62 = true := by decide +kernel
+private def bLow61 := ckd4 61
 
-set_option maxRecDepth 10000 in
-private theorem bLow63 : budgetCheck 63 = true := by decide +kernel
+private def bLow62 := ckd4 62
 
-set_option maxRecDepth 10000 in
-private theorem bLow64 : budgetCheck 64 = true := by decide +kernel
+private def bLow63 := ckd4 63
 
-set_option maxRecDepth 10000 in
-private theorem bLow65 : budgetCheck 65 = true := by decide +kernel
+private def bLow64 := ckd4 64
 
-set_option maxRecDepth 10000 in
-private theorem bLow66 : budgetCheck 66 = true := by decide +kernel
+private def bLow65 := ckd4 65
 
-set_option maxRecDepth 10000 in
-private theorem bLow67 : budgetCheck 67 = true := by decide +kernel
+private def bLow66 := ckd4 66
 
-set_option maxRecDepth 10000 in
-private theorem bLow68 : budgetCheck 68 = true := by decide +kernel
+private def bLow67 := ckd4 67
 
-set_option maxRecDepth 10000 in
-private theorem bLow69 : budgetCheck 69 = true := by decide +kernel
+private def bLow68 := ckd4 68
 
-set_option maxRecDepth 10000 in
-private theorem bLow70 : budgetCheck 70 = true := by decide +kernel
+private def bLow69 := ckd4 69
 
-set_option maxRecDepth 10000 in
-private theorem bLow71 : budgetCheck 71 = true := by decide +kernel
+private def bLow70 := ckd4 70
 
-set_option maxRecDepth 10000 in
-private theorem bLow72 : budgetCheck 72 = true := by decide +kernel
+private def bLow71 := ckd4 71
 
-set_option maxRecDepth 10000 in
-private theorem bLow73 : budgetCheck 73 = true := by decide +kernel
+private def bLow72 := ckd4 72
 
-set_option maxRecDepth 10000 in
-private theorem bLow74 : budgetCheck 74 = true := by decide +kernel
+private def bLow73 := ckd4 73
 
-set_option maxRecDepth 10000 in
-private theorem bLow75 : budgetCheck 75 = true := by decide +kernel
+private def bLow74 := ckd4 74
 
-set_option maxRecDepth 10000 in
-private theorem bLow76 : budgetCheck 76 = true := by decide +kernel
+private def bLow75 := ckd4 75
 
-set_option maxRecDepth 10000 in
-private theorem bLow77 : budgetCheck 77 = true := by decide +kernel
+private def bLow76 := ckd4 76
 
-set_option maxRecDepth 10000 in
-private theorem bLow78 : budgetCheck 78 = true := by decide +kernel
+private def bLow77 := ckd4 77
 
-set_option maxRecDepth 10000 in
-private theorem bLow79 : budgetCheck 79 = true := by decide +kernel
+private def bLow78 := ckd4 78
 
-set_option maxRecDepth 10000 in
-private theorem bLow80 : budgetCheck 80 = true := by decide +kernel
+private def bLow79 := ckd4 79
 
-set_option maxRecDepth 10000 in
-private theorem bLow81 : budgetCheck 81 = true := by decide +kernel
+private def bLow80 := ckd4 80
 
-set_option maxRecDepth 10000 in
-private theorem bLow82 : budgetCheck 82 = true := by decide +kernel
+private def bLow81 := ckd4 81
 
-set_option maxRecDepth 10000 in
-private theorem bLow83 : budgetCheck 83 = true := by decide +kernel
+private def bLow82 := ckd4 82
 
-set_option maxRecDepth 10000 in
-private theorem bLow84 : budgetCheck 84 = true := by decide +kernel
+private def bLow83 := ckd4 83
 
-set_option maxRecDepth 10000 in
-private theorem bLow85 : budgetCheck 85 = true := by decide +kernel
+private def bLow84 := ckd4 84
 
-set_option maxRecDepth 10000 in
-private theorem bLow86 : budgetCheck 86 = true := by decide +kernel
+private def bLow85 := ckd4 85
 
-set_option maxRecDepth 10000 in
-private theorem bLow87 : budgetCheck 87 = true := by decide +kernel
+private def bLow86 := ckd4 86
 
-set_option maxRecDepth 10000 in
-private theorem bLow88 : budgetCheck 88 = true := by decide +kernel
+private def bLow87 := ckd4 87
 
-set_option maxRecDepth 10000 in
-private theorem bLow89 : budgetCheck 89 = true := by decide +kernel
+private def bLow88 := ckd4 88
 
-set_option maxRecDepth 10000 in
-private theorem bLow90 : budgetCheck 90 = true := by decide +kernel
+private def bLow89 := ckd4 89
 
-set_option maxRecDepth 10000 in
-private theorem bLow91 : budgetCheck 91 = true := by decide +kernel
+private def bLow90 := ckd4 90
 
-set_option maxRecDepth 10000 in
-private theorem bLow92 : budgetCheck 92 = true := by decide +kernel
+private def bLow91 := ckd4 91
 
-set_option maxRecDepth 10000 in
-private theorem bLow93 : budgetCheck 93 = true := by decide +kernel
+private def bLow92 := ckd4 92
 
-set_option maxRecDepth 10000 in
-private theorem bLow94 : budgetCheck 94 = true := by decide +kernel
+private def bLow93 := ckd4 93
 
-set_option maxRecDepth 10000 in
-private theorem bLow95 : budgetCheck 95 = true := by decide +kernel
+private def bLow94 := ckd4 94
 
-set_option maxRecDepth 10000 in
-private theorem bLow96 : budgetCheck 96 = true := by decide +kernel
+private def bLow95 := ckd4 95
 
-set_option maxRecDepth 10000 in
-private theorem bLow97 : budgetCheck 97 = true := by decide +kernel
+private def bLow96 := ckd4 96
 
-set_option maxRecDepth 10000 in
-private theorem bLow98 : budgetCheck 98 = true := by decide +kernel
+private def bLow97 := ckd4 97
 
-set_option maxRecDepth 10000 in
-private theorem bLow99 : budgetCheck 99 = true := by decide +kernel
+private def bLow98 := ckd4 98
 
-set_option maxRecDepth 10000 in
-private theorem bLow100 : budgetCheck 100 = true := by decide +kernel
+private def bLow99 := ckd4 99
 
-set_option maxRecDepth 10000 in
-private theorem bLow101 : budgetCheck 101 = true := by decide +kernel
+private def bLow100 := ckd4 100
 
-set_option maxRecDepth 10000 in
-private theorem bLow102 : budgetCheck 102 = true := by decide +kernel
+private def bLow101 := ckd4 101
 
-set_option maxRecDepth 10000 in
-private theorem bLow103 : budgetCheck 103 = true := by decide +kernel
+private def bLow102 := ckd4 102
 
-set_option maxRecDepth 10000 in
-private theorem bLow104 : budgetCheck 104 = true := by decide +kernel
+private def bLow103 := ckd4 103
 
-set_option maxRecDepth 10000 in
-private theorem bLow105 : budgetCheck 105 = true := by decide +kernel
+private def bLow104 := ckd4 104
 
-set_option maxRecDepth 10000 in
-private theorem bLow106 : budgetCheck 106 = true := by decide +kernel
+private def bLow105 := ckd4 105
 
-set_option maxRecDepth 10000 in
-private theorem bLow107 : budgetCheck 107 = true := by decide +kernel
+private def bLow106 := ckd4 106
 
-set_option maxRecDepth 10000 in
-private theorem bLow108 : budgetCheck 108 = true := by decide +kernel
+private def bLow107 := ckd4 107
 
-set_option maxRecDepth 10000 in
-private theorem bLow109 : budgetCheck 109 = true := by decide +kernel
+private def bLow108 := ckd4 108
 
-set_option maxRecDepth 10000 in
-private theorem bLow110 : budgetCheck 110 = true := by decide +kernel
+private def bLow109 := ckd4 109
 
-set_option maxRecDepth 10000 in
-private theorem bLow111 : budgetCheck 111 = true := by decide +kernel
+private def bLow110 := ckd4 110
 
-set_option maxRecDepth 10000 in
-private theorem bLow112 : budgetCheck 112 = true := by decide +kernel
+private def bLow111 := ckd4 111
 
-set_option maxRecDepth 10000 in
-private theorem bLow113 : budgetCheck 113 = true := by decide +kernel
+private def bLow112 := ckd4 112
 
-set_option maxRecDepth 10000 in
-private theorem bLow114 : budgetCheck 114 = true := by decide +kernel
+private def bLow113 := ckd4 113
 
-set_option maxRecDepth 10000 in
-private theorem bLow115 : budgetCheck 115 = true := by decide +kernel
+private def bLow114 := ckd4 114
 
-set_option maxRecDepth 10000 in
-private theorem bLow116 : budgetCheck 116 = true := by decide +kernel
+private def bLow115 := ckd4 115
 
-set_option maxRecDepth 10000 in
-private theorem bLow117 : budgetCheck 117 = true := by decide +kernel
+private def bLow116 := ckd4 116
 
-set_option maxRecDepth 10000 in
-private theorem bLow118 : budgetCheck 118 = true := by decide +kernel
+private def bLow117 := ckd4 117
 
-set_option maxRecDepth 10000 in
-private theorem bLow119 : budgetCheck 119 = true := by decide +kernel
+private def bLow118 := ckd4 118
 
-set_option maxRecDepth 10000 in
-private theorem bLow120 : budgetCheck 120 = true := by decide +kernel
+private def bLow119 := ckd4 119
 
-set_option maxRecDepth 10000 in
-private theorem bLow121 : budgetCheck 121 = true := by decide +kernel
+private def bLow120 := ckd4 120
 
-set_option maxRecDepth 10000 in
-private theorem bLow122 : budgetCheck 122 = true := by decide +kernel
+private def bLow121 := ckd4 121
 
-set_option maxRecDepth 10000 in
-private theorem bLow123 : budgetCheck 123 = true := by decide +kernel
+private def bLow122 := ckd4 122
 
-set_option maxRecDepth 10000 in
-private theorem bLow124 : budgetCheck 124 = true := by decide +kernel
+private def bLow123 := ckd4 123
 
-set_option maxRecDepth 10000 in
-private theorem bLow125 : budgetCheck 125 = true := by decide +kernel
+private def bLow124 := ckd4 124
 
-set_option maxRecDepth 10000 in
-private theorem bLow126 : budgetCheck 126 = true := by decide +kernel
+private def bLow125 := ckd4 125
 
-set_option maxRecDepth 10000 in
-private theorem bLow127 : budgetCheck 127 = true := by decide +kernel
+private def bLow126 := ckd4 126
 
-set_option maxRecDepth 10000 in
-private theorem bLow128 : budgetCheck 128 = true := by decide +kernel
+private def bLow127 := ckd4 127
 
-set_option maxRecDepth 10000 in
-private theorem bLow129 : budgetCheck 129 = true := by decide +kernel
+private def bLow128 := ckd4 128
+
+private def bLow129 := ckd4 129
+end
 
 private theorem budgetRows : RowsOK budgetCheck 0 130 :=
   joinRows (joinRows (joinRows (joinRows (joinRows (joinRows (joinRows (oneRow bLow0) (oneRow bLow1)) (joinRows (oneRow bLow2) (oneRow bLow3))) (joinRows (joinRows (oneRow bLow4) (oneRow bLow5)) (joinRows (oneRow bLow6) (oneRow bLow7)))) (joinRows (joinRows (joinRows (oneRow bLow8) (oneRow bLow9)) (joinRows (oneRow bLow10) (oneRow bLow11))) (joinRows (joinRows (oneRow bLow12) (oneRow bLow13)) (joinRows (oneRow bLow14) (oneRow bLow15))))) (joinRows (joinRows (joinRows (joinRows (oneRow bLow16) (oneRow bLow17)) (joinRows (oneRow bLow18) (oneRow bLow19))) (joinRows (joinRows (oneRow bLow20) (oneRow bLow21)) (joinRows (oneRow bLow22) (oneRow bLow23)))) (joinRows (joinRows (joinRows (oneRow bLow24) (oneRow bLow25)) (joinRows (oneRow bLow26) (oneRow bLow27))) (joinRows (joinRows (oneRow bLow28) (oneRow bLow29)) (joinRows (oneRow bLow30) (oneRow bLow31)))))) (joinRows (joinRows (joinRows (joinRows (joinRows (oneRow bLow32) (oneRow bLow33)) (joinRows (oneRow bLow34) (oneRow bLow35))) (joinRows (joinRows (oneRow bLow36) (oneRow bLow37)) (joinRows (oneRow bLow38) (oneRow bLow39)))) (joinRows (joinRows (joinRows (oneRow bLow40) (oneRow bLow41)) (joinRows (oneRow bLow42) (oneRow bLow43))) (joinRows (joinRows (oneRow bLow44) (oneRow bLow45)) (joinRows (oneRow bLow46) (oneRow bLow47))))) (joinRows (joinRows (joinRows (joinRows (oneRow bLow48) (oneRow bLow49)) (joinRows (oneRow bLow50) (oneRow bLow51))) (joinRows (joinRows (oneRow bLow52) (oneRow bLow53)) (joinRows (oneRow bLow54) (oneRow bLow55)))) (joinRows (joinRows (joinRows (oneRow bLow56) (oneRow bLow57)) (joinRows (oneRow bLow58) (oneRow bLow59))) (joinRows (joinRows (oneRow bLow60) (oneRow bLow61)) (joinRows (oneRow bLow62) (joinRows (oneRow bLow63) (oneRow bLow64)))))))) (joinRows (joinRows (joinRows (joinRows (joinRows (joinRows (oneRow bLow65) (oneRow bLow66)) (joinRows (oneRow bLow67) (oneRow bLow68))) (joinRows (joinRows (oneRow bLow69) (oneRow bLow70)) (joinRows (oneRow bLow71) (oneRow bLow72)))) (joinRows (joinRows (joinRows (oneRow bLow73) (oneRow bLow74)) (joinRows (oneRow bLow75) (oneRow bLow76))) (joinRows (joinRows (oneRow bLow77) (oneRow bLow78)) (joinRows (oneRow bLow79) (oneRow bLow80))))) (joinRows (joinRows (joinRows (joinRows (oneRow bLow81) (oneRow bLow82)) (joinRows (oneRow bLow83) (oneRow bLow84))) (joinRows (joinRows (oneRow bLow85) (oneRow bLow86)) (joinRows (oneRow bLow87) (oneRow bLow88)))) (joinRows (joinRows (joinRows (oneRow bLow89) (oneRow bLow90)) (joinRows (oneRow bLow91) (oneRow bLow92))) (joinRows (joinRows (oneRow bLow93) (oneRow bLow94)) (joinRows (oneRow bLow95) (oneRow bLow96)))))) (joinRows (joinRows (joinRows (joinRows (joinRows (oneRow bLow97) (oneRow bLow98)) (joinRows (oneRow bLow99) (oneRow bLow100))) (joinRows (joinRows (oneRow bLow101) (oneRow bLow102)) (joinRows (oneRow bLow103) (oneRow bLow104)))) (joinRows (joinRows (joinRows (oneRow bLow105) (oneRow bLow106)) (joinRows (oneRow bLow107) (oneRow bLow108))) (joinRows (joinRows (oneRow bLow109) (oneRow bLow110)) (joinRows (oneRow bLow111) (oneRow bLow112))))) (joinRows (joinRows (joinRows (joinRows (oneRow bLow113) (oneRow bLow114)) (joinRows (oneRow bLow115) (oneRow bLow116))) (joinRows (joinRows (oneRow bLow117) (oneRow bLow118)) (joinRows (oneRow bLow119) (oneRow bLow120)))) (joinRows (joinRows (joinRows (oneRow bLow121) (oneRow bLow122)) (joinRows (oneRow bLow123) (oneRow bLow124))) (joinRows (joinRows (oneRow bLow125) (oneRow bLow126)) (joinRows (oneRow bLow127) (joinRows (oneRow bLow128) (oneRow bLow129))))))))

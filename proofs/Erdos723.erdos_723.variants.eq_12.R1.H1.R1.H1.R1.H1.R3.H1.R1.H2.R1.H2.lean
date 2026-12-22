@@ -1,6 +1,10 @@
 import OMAReductions.R_Erdos723_erdos_723_variants_eq_12_R1_H1_R1_H1_R1_H1_R3_H1_R1_H2_R1
 import Mathlib
-
+set_option maxHeartbeats 6000000 in
+section
+set_option maxRecDepth 8192 in
+section
+open OMA.R_Erdos723_erdos_723_variants_eq_12_R1_H1_R1_H1_R1_H1_R3 (card_inter_one_of_existsUnique joined_card deg_le_13 holes_eq_sdiff holes_card sum_deg_eq sum_deg_mul_pred_eq hole_delta_ge_two new_block_of_unit_int card_common_holes_roots edge_model_gram_eq edge_model_T_eq_of_S_eq walk_alt_in_range_S walk_alt_int walk_alt_zero edge_model_connected bipartite_partition_of_no_odd_walk bipartite_hyperplane_in_range_S)
 
 /- Order 12. Uses the R3 classification adapted from PR 101570 via the parent reduction. -/
 
@@ -257,7 +261,6 @@ private def integralData {n : ℕ} (θ : Fin n → ℤ) (M : Fin n → Fin n →
     (∀ i, p ≤ M i i) ∧ (∀ i, θ i = 1 → M i i = p) ∧
     ((n = 6 ∧ p = 4 ∧ q = 3) ∨ (n = 7 ∧ p = 3 ∧ q = 2) ∨ (n = 8 ∧ ∀ i, 1 < θ i))
 
-set_option maxHeartbeats 2000000 in
 private theorem e6_data : integralData (n := 6)
     ![3, 2, 2, 1, 2, 1]
     ![![18, 9, 12, 6, 12, 6],
@@ -269,7 +272,6 @@ private theorem e6_data : integralData (n := 6)
   unfold integralData
   decide +kernel
 
-set_option maxHeartbeats 2000000 in
 private theorem e7_data : integralData (n := 7)
     ![4, 2, 3, 2, 3, 2, 1]
     ![![24, 12, 16, 8, 18, 12, 6],
@@ -282,7 +284,6 @@ private theorem e7_data : integralData (n := 7)
   unfold integralData
   decide +kernel
 
-set_option maxHeartbeats 2000000 in
 private theorem e8_data : integralData (n := 8)
     ![6, 3, 4, 2, 5, 4, 3, 2]
     ![![30, 15, 20, 10, 24, 18, 12, 6],
@@ -319,9 +320,7 @@ theorem exceptional_data {n : ℕ} (rank : n = 6 ∨ n = 7 ∨ n = 8)
   · intro i j
     simp_rw [gram, ← mul_div_assoc, ← Finset.sum_div]
     rw [div_eq_iff qr.ne']
-    by_cases h : i = j
-    · simpa [h] using congrArg (Int.cast : ℤ → ℝ) (inv i j)
-    · simpa [h] using congrArg (Int.cast : ℤ → ℝ) (inv i j)
+    by_cases h : i = j <;> simpa [h] using congrArg (Int.cast : ℤ → ℝ) (inv i j)
   · intro i j
     simp only [symm i j]
   · intro i j
@@ -334,7 +333,6 @@ theorem exceptional_data {n : ℕ} (rank : n = 6 ∨ n = 7 ∨ n = 8)
     · exact Or.inl ⟨hn, by norm_num⟩
     · exact Or.inr (Or.inl ⟨hn, by norm_num⟩)
     · exact Or.inr (Or.inr h)
-
 
 end Seed135Frame
 
@@ -505,7 +503,6 @@ lemma ten_roots {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   obtain ⟨r, hr⟩ := hne
   exact (show ¬ (9 ≤ 8) by decide) ((clique ⟨r, hr⟩).2.trans bound)
 
-
 end Seed135Frame
 
 -- Seed135Lattice
@@ -637,105 +634,6 @@ def H2 : Prop :=
       (∀ b ∈ T, b.card = 13) ∧ ∀ b ∈ T, ∀ c ∈ T, b ≠ c → ∃! x, x ∈ b ∧ x ∈ c
 
 section Incidence
-
-lemma card_inter_one_of_existsUnique {S : Finset (Finset (Fin 157))}
-    (hmeet : ∀ b ∈ S, ∀ c ∈ S, b ≠ c → ∃! x, x ∈ b ∧ x ∈ c)
-    {b c : Finset (Fin 157)} (hb : b ∈ S) (hc : c ∈ S) (hbc : b ≠ c) :
-    (b ∩ c).card = 1 := by
-  apply Finset.card_eq_one_iff_existsUnique.mpr
-  simpa using hmeet b hb c hc hbc
-
-lemma joined_card (S : Finset (Finset (Fin 157)))
-    (hsize : ∀ b ∈ S, b.card = 13)
-    (hmeet : ∀ b ∈ S, ∀ c ∈ S, b ≠ c → (b ∩ c).card = 1) (x : Fin 157) :
-    ((S.filter (x ∈ ·)).biUnion fun L => L.erase x).card = 12 * (S.filter (x ∈ ·)).card := by
-  classical
-  have hdisj : ((S.filter (x ∈ ·)) : Set (Finset (Fin 157))).PairwiseDisjoint
-      fun L => L.erase x := by
-    intro L hL M hM hne
-    have hL' := mem_filter.mp hL
-    have hM' := mem_filter.mp hM
-    apply disjoint_left.mpr
-    intro z hzL hzM
-    have h1 := card_eq_one_iff_existsUnique.mp (hmeet L hL'.1 M hM'.1 hne)
-    exact (mem_erase.mp hzL).1 (h1.unique
-      (mem_inter.mpr ⟨(mem_erase.mp hzL).2, (mem_erase.mp hzM).2⟩)
-      (mem_inter.mpr ⟨hL'.2, hM'.2⟩))
-  rw [card_biUnion hdisj]
-  have h12 : ∀ L ∈ S.filter (x ∈ ·), (L.erase x).card = 12 := fun L hL => by
-    have hL' := mem_filter.mp hL
-    rw [card_erase_of_mem hL'.2, hsize L hL'.1]
-  rw [sum_congr rfl h12, sum_const, smul_eq_mul, mul_comm]
-
-lemma deg_le_13 (S : Finset (Finset (Fin 157)))
-    (hsize : ∀ b ∈ S, b.card = 13)
-    (hmeet : ∀ b ∈ S, ∀ c ∈ S, b ≠ c → (b ∩ c).card = 1) (x : Fin 157) :
-    (S.filter (x ∈ ·)).card ≤ 13 := by
-  have hsub : ((S.filter (x ∈ ·)).biUnion fun L => L.erase x) ⊆ univ.erase x := by
-    intro y hy
-    rcases mem_biUnion.mp hy with ⟨L, _, hyL⟩
-    exact mem_erase.mpr ⟨(mem_erase.mp hyL).1, mem_univ _⟩
-  have hle := card_le_card hsub
-  rw [joined_card S hsize hmeet x, card_erase_of_mem (mem_univ x), card_univ, Fintype.card_fin] at hle
-  omega
-
-lemma holes_eq_sdiff (S : Finset (Finset (Fin 157))) (x : Fin 157) :
-    univ.filter (fun y : Fin 157 => y ≠ x ∧ ∀ L ∈ S, x ∈ L → y ∉ L) =
-      univ \ insert x ((S.filter (x ∈ ·)).biUnion fun L => L.erase x) := by
-  ext y
-  simp only [mem_filter, mem_univ, true_and, mem_sdiff, mem_insert, mem_biUnion, mem_erase,
-    not_or, not_exists, not_and]
-  constructor
-  · rintro ⟨hyx, hno⟩
-    exact ⟨hyx, fun L hL _ hyL => hno L hL.1 hL.2 hyL⟩
-  · rintro ⟨hyx, hno⟩
-    exact ⟨hyx, fun L hL hxL hyL => hno L ⟨hL, hxL⟩ hyx hyL⟩
-
-lemma holes_card (S : Finset (Finset (Fin 157)))
-    (hsize : ∀ b ∈ S, b.card = 13)
-    (hmeet : ∀ b ∈ S, ∀ c ∈ S, b ≠ c → (b ∩ c).card = 1) (x : Fin 157) :
-    (univ.filter (fun y : Fin 157 => y ≠ x ∧ ∀ L ∈ S, x ∈ L → y ∉ L)).card =
-      12 * (13 - (S.filter (x ∈ ·)).card) := by
-  rw [holes_eq_sdiff, card_sdiff_of_subset (subset_univ _), card_univ, Fintype.card_fin]
-  have hnot : x ∉ (S.filter (x ∈ ·)).biUnion fun L => L.erase x := by simp
-  rw [card_insert_of_notMem hnot, joined_card S hsize hmeet x]
-  have hle := deg_le_13 S hsize hmeet x
-  omega
-
-lemma sum_deg_eq (S : Finset (Finset (Fin 157))) (hsize : ∀ b ∈ S, b.card = 13) :
-    ∑ x : Fin 157, (S.filter (x ∈ ·)).card = 13 * S.card := by
-  simp_rw [card_filter]
-  rw [sum_comm]
-  have hL : ∀ L ∈ S, (∑ x : Fin 157, if x ∈ L then 1 else 0) = 13 := fun L hL => by
-    rw [← card_filter, filter_mem_eq_inter, univ_inter, hsize L hL]
-  rw [sum_congr rfl hL, sum_const, smul_eq_mul, mul_comm]
-
-lemma sum_deg_mul_pred_eq (S : Finset (Finset (Fin 157)))
-    (hmeet : ∀ b ∈ S, ∀ c ∈ S, b ≠ c → (b ∩ c).card = 1) :
-    ∑ x : Fin 157, (S.filter (x ∈ ·)).card * ((S.filter (x ∈ ·)).card - 1) =
-      S.card * (S.card - 1) := by
-  classical
-  have hmul_sub : ∀ n : ℕ, n * (n - 1) = n * n - n := fun n => by
-    rw [Nat.mul_sub_left_distrib, mul_one]
-  have h1 : ∀ x : Fin 157,
-      (S.filter (x ∈ ·)).card * ((S.filter (x ∈ ·)).card - 1) =
-        ∑ p ∈ S.offDiag, if x ∈ p.1 ∧ x ∈ p.2 then 1 else 0 := by
-    intro x
-    rw [hmul_sub, ← offDiag_card, ← card_filter]
-    congr 1
-    ext ⟨L, M⟩
-    simp only [mem_offDiag, mem_filter]
-    tauto
-  simp_rw [h1]
-  rw [sum_comm]
-  have h2 : ∀ p ∈ S.offDiag, (∑ x : Fin 157, if x ∈ p.1 ∧ x ∈ p.2 then 1 else 0) = 1 := by
-    rintro ⟨L, M⟩ hp
-    obtain ⟨hL, hM, hne⟩ := mem_offDiag.mp hp
-    have hcard : (∑ x : Fin 157, if x ∈ L ∧ x ∈ M then 1 else 0) = (L ∩ M).card := by
-      rw [← card_filter]
-      congr 1; ext x; simp
-    rw [hcard, hmeet L hL M hM hne]
-  rw [sum_congr rfl h2, sum_const, smul_eq_mul, mul_one, offDiag_card, hmul_sub]
 
 lemma sum_delta_eq (S : Finset (Finset (Fin 157))) (hcard : S.card = 135)
     (hsize : ∀ b ∈ S, b.card = 13)
@@ -893,26 +791,6 @@ lemma hole_delta_sum (S : Finset (Finset (Fin 157))) (hcard : S.card = 135)
     zify [hDle, show D.card ≤ 135 by omega, show 13 - D.card ≤ 34 by omega]
     ring
   exact Nat.add_right_cancel hgoal
-
-lemma hole_delta_ge_two (S : Finset (Finset (Fin 157)))
-    (hsize : ∀ b ∈ S, b.card = 13)
-    (hmeet : ∀ b ∈ S, ∀ c ∈ S, b ≠ c → (b ∩ c).card = 1)
-    (hno12 : ∀ p : Fin 157, (S.filter (p ∈ ·)).card ≠ 12)
-    {x y : Fin 157} (hy : y ∈ univ.filter (fun y : Fin 157 => y ≠ x ∧ ∀ L ∈ S, x ∈ L → y ∉ L)) :
-    2 ≤ 13 - (S.filter (y ∈ ·)).card := by
-  have hle := deg_le_13 S hsize hmeet y
-  have hne12 := hno12 y
-  have hne13 : (S.filter (y ∈ ·)).card ≠ 13 := by
-    intro h13
-    have h0 := holes_card S hsize hmeet y
-    rw [h13] at h0
-    simp only [Nat.sub_self, mul_zero, card_eq_zero] at h0
-    have hx_in : x ∈ univ.filter (fun z : Fin 157 => z ≠ y ∧ ∀ L ∈ S, y ∈ L → z ∉ L) := by
-      have hy' := (mem_filter.mp hy).2
-      exact mem_filter.mpr ⟨mem_univ _, hy'.1.symm, fun L hLS hyL hxL => hy'.2 L hLS hxL hyL⟩
-    rw [h0] at hx_in
-    exact notMem_empty x hx_in
-  omega
 
 lemma delta_le_10 (S : Finset (Finset (Fin 157))) (hcard : S.card = 135)
     (hsize : ∀ b ∈ S, b.card = 13)
@@ -1619,122 +1497,7 @@ lemma exists_frame_135 (S : Finset (Finset (Fin 157))) (hcard : S.card = 135)
   exact ⟨V, u, v0, hfinrank_V, hu_V, hv0_V, hGram_diag, hGram_off, hsum_L_u, hsum_all_u,
     hv0_u, hv0_sq, htight⟩
 
-lemma new_block_of_unit_int (S : Finset (Finset (Fin 157)))
-    (V : Submodule ℝ (EuclideanSpace ℝ (Fin 157)))
-    (u : Fin 157 → EuclideanSpace ℝ (Fin 157))
-    (v0 : EuclideanSpace ℝ (Fin 157))
-    (hsum_L : ∀ L ∈ S, ∑ x ∈ L, u x = v0)
-    (hsum_all : ∑ x : Fin 157, u x = (13 : ℝ) • v0)
-    (htight : ∀ w ∈ V, ∀ w' ∈ V,
-      ∑ x : Fin 157, inner ℝ w (u x) * inner ℝ w' (u x) =
-        12 * inner ℝ w w' + inner ℝ w v0 * inner ℝ w' v0)
-    (w : EuclideanSpace ℝ (Fin 157)) (hwV : w ∈ V)
-    (hw_norm : inner ℝ w w = 1) (hw_v0 : inner ℝ w v0 = 1)
-    (hw_int : ∀ x : Fin 157, ∃ k : ℤ, inner ℝ w (u x) = (k : ℝ)) :
-    ∃ N : Finset (Fin 157), N.card = 13 ∧ ∀ L ∈ S, (N ∩ L).card = 1 := by
-  classical
-  have hsum1 : ∑ x : Fin 157, inner ℝ w (u x) = 13 := by
-    rw [← inner_sum, hsum_all, inner_smul_right, hw_v0]; norm_num
-  have hsum2 : ∑ x : Fin 157, inner ℝ w (u x) * inner ℝ w (u x) = 13 := by
-    rw [htight w hwV w hwV, hw_norm, hw_v0]; norm_num
-  have hzero : ∑ x : Fin 157, inner ℝ w (u x) * (inner ℝ w (u x) - 1) = 0 := by
-    have h : ∀ x : Fin 157, inner ℝ w (u x) * (inner ℝ w (u x) - 1) =
-        inner ℝ w (u x) * inner ℝ w (u x) - inner ℝ w (u x) := fun _ => by ring
-    simp_rw [h, sum_sub_distrib, hsum2, hsum1]; norm_num
-  have hnn : ∀ x ∈ (univ : Finset (Fin 157)), 0 ≤ inner ℝ w (u x) * (inner ℝ w (u x) - 1) := by
-    intro x _
-    obtain ⟨k, hk⟩ := hw_int x
-    rw [hk]
-    have hkz : (0 : ℤ) ≤ k * (k - 1) := by
-      rcases le_or_gt k 0 with h | h
-      · nlinarith
-      · nlinarith
-    exact_mod_cast hkz
-  have h01 : ∀ x : Fin 157, inner ℝ w (u x) = 0 ∨ inner ℝ w (u x) = 1 := by
-    intro x
-    have hx := (sum_eq_zero_iff_of_nonneg hnn).mp hzero x (mem_univ x)
-    rcases mul_eq_zero.mp hx with h | h
-    · exact Or.inl h
-    · exact Or.inr (by linarith)
-  let N : Finset (Fin 157) := univ.filter (fun x => inner ℝ w (u x) = 1)
-  have hind : ∀ x : Fin 157, inner ℝ w (u x) = if x ∈ N then 1 else 0 := by
-    intro x
-    rcases h01 x with h | h
-    · have : x ∉ N := by simp [N, h]
-      simp [this, h]
-    · have : x ∈ N := by simp [N, h]
-      simp [this, h]
-  refine ⟨N, ?_, ?_⟩
-  · have hN : (N.card : ℝ) = 13 := by
-      rw [← hsum1]
-      simp_rw [hind, sum_ite_mem, univ_inter, sum_const, nsmul_eq_mul, mul_one]
-    exact_mod_cast hN
-  · intro L hL
-    have hNL : ((N ∩ L).card : ℝ) = 1 := by
-      have h1 : ∑ x ∈ L, inner ℝ w (u x) = 1 := by
-        rw [← inner_sum, hsum_L L hL, hw_v0]
-      rw [← h1]
-      simp_rw [hind, ← sum_filter]
-      have heq : L.filter (· ∈ N) = N ∩ L := by ext x; simp [and_comm]
-      rw [heq, sum_const, nsmul_eq_mul, mul_one]
-    exact_mod_cast hNL
-
-
 end EuclideanFrame
-
-/-- Remaining geometric obligation. A single direction works for every point. -/
-def IntegralDirection : Prop :=
-  ∀ (S : Finset (Finset (Fin 157))), S.card = 135 →
-    (∀ b ∈ S, b.card = 13) →
-    (∀ b ∈ S, ∀ c ∈ S, b ≠ c → (b ∩ c).card = 1) →
-    (∀ p : Fin 157, (S.filter (p ∈ ·)).card ≠ 12) →
-    ∀ (V : Submodule ℝ (EuclideanSpace ℝ (Fin 157)))
-      (u : Fin 157 → EuclideanSpace ℝ (Fin 157))
-      (v0 : EuclideanSpace ℝ (Fin 157)),
-      (Module.finrank ℝ V = 22 ∧
-      (∀ x, u x ∈ V) ∧
-      v0 ∈ V ∧
-      (∀ x, inner ℝ (u x) (u x) = ((13 - (S.filter (x ∈ ·)).card : ℕ) : ℝ)) ∧
-      (∀ x y, x ≠ y → inner ℝ (u x) (u y) =
-        if (∀ L ∈ S, x ∈ L → y ∉ L) then 1 else 0) ∧
-      (∀ L ∈ S, ∑ x ∈ L, u x = v0) ∧
-      (∑ x : Fin 157, u x = (13 : ℝ) • v0) ∧
-      (∀ x, inner ℝ v0 (u x) = ((13 - (S.filter (x ∈ ·)).card : ℕ) : ℝ)) ∧
-      inner ℝ v0 v0 = 22 ∧
-      (∀ w ∈ V, ∀ w' ∈ V,
-        ∑ x : Fin 157, inner ℝ w (u x) * inner ℝ w' (u x) =
-          12 * inner ℝ w w' + inner ℝ w v0 * inner ℝ w' v0)) →
-      ∃ w ∈ V, inner ℝ w w = 1 ∧ inner ℝ w v0 = 1 ∧
-        ∀ x : Fin 157, ∃ k : ℤ, inner ℝ w (u x) = (k : ℝ)
-
-theorem extend_of_direction (direction : IntegralDirection) : H2 := by
-  classical
-  intro S hc hs hm hn
-  have meet : ∀ b ∈ S, ∀ c ∈ S, b ≠ c → (b ∩ c).card = 1 :=
-    fun _ hb _ hd h => card_inter_one_of_existsUnique hm hb hd h
-  obtain ⟨V,u,v,F⟩ := exists_frame_135 S hc hs meet
-  obtain ⟨w,hw,h1,h2,hi⟩ := direction S hc hs meet hn V u v F
-  obtain ⟨_,_,_,_,_,lines,total,_,_,tight⟩ := F
-  obtain ⟨N,size,cross⟩ := new_block_of_unit_int S V u v lines total tight w hw h1 h2 hi
-  have fresh : N ∉ S := by
-    intro mem
-    have bad := cross N mem
-    rw [inter_self, size] at bad
-    omega
-  refine ⟨insert N S, subset_insert _ _, ?_, ?_, ?_⟩
-  · rw [card_insert_of_notMem fresh, hc]
-  · intro b hb
-    rcases mem_insert.mp hb with rfl | hb
-    · exact size
-    · exact hs b hb
-  · intro b hb c hd h
-    rcases mem_insert.mp hb with rfl | hbS <;> rcases mem_insert.mp hd with rfl | hdS
-    · exact absurd rfl h
-    · simpa using card_eq_one_iff_existsUnique.mp (cross c hdS)
-    · have eq := cross b hbS
-      rw [inter_comm] at eq
-      simpa using card_eq_one_iff_existsUnique.mp eq
-    · exact hm b hbS c hdS h
 
 end Seed135Frame
 
@@ -1747,760 +1510,6 @@ namespace Seed135Frame
 open Seed136Frame
 open Finset
 open scoped BigOperators
-
-section RootGraphAndRank
-
-lemma card_common_holes_roots
-    (S : Finset (Finset (Fin 157)))
-    (V : Submodule ℝ (EuclideanSpace ℝ (Fin 157)))
-    (u : Fin 157 → EuclideanSpace ℝ (Fin 157))
-    (v0 : EuclideanSpace ℝ (Fin 157))
-    (huV : ∀ x, u x ∈ V)
-    (hdiag : ∀ x, inner ℝ (u x) (u x) = ((13 - (S.filter (x ∈ ·)).card : ℕ) : ℝ))
-    (hoff : ∀ x y, x ≠ y → inner ℝ (u x) (u y) = if (∀ L ∈ S, x ∈ L → y ∉ L) then 1 else 0)
-    (hv0_u : ∀ x, inner ℝ v0 (u x) = ((13 - (S.filter (x ∈ ·)).card : ℕ) : ℝ))
-    (htight : ∀ w ∈ V, ∀ w' ∈ V,
-      ∑ x : Fin 157, inner ℝ w (u x) * inner ℝ w' (u x) =
-        12 * inner ℝ w w' + inner ℝ w v0 * inner ℝ w' v0)
-    (r s : Fin 157)
-    (hr : (S.filter (r ∈ ·)).card = 11) (hs : (S.filter (s ∈ ·)).card = 11)
-    (hrs_orth : inner ℝ (u r) (u s) = 0) :
-    ((univ.filter (fun x : Fin 157 => (S.filter (x ∈ ·)).card = 11)).filter
-      (fun t => inner ℝ (u r) (u t) = 1 ∧ inner ℝ (u s) (u t) = 1)).card ≤ 4 := by
-  classical
-  let T := (univ.filter (fun x : Fin 157 => (S.filter (x ∈ ·)).card = 11)).filter
-    (fun t => inner ℝ (u r) (u t) = 1 ∧ inner ℝ (u s) (u t) = 1)
-  have htot := htight (u r) (huV r) (u s) (huV s)
-  have hrv0 : inner ℝ (u r) v0 = 2 := by rw [real_inner_comm, hv0_u, hr]; norm_num
-  have hsv0 : inner ℝ (u s) v0 = 2 := by rw [real_inner_comm, hv0_u, hs]; norm_num
-  rw [hrs_orth, hrv0, hsv0] at htot
-  have hnn : ∀ x : Fin 157, 0 ≤ inner ℝ (u r) (u x) * inner ℝ (u s) (u x) := by
-    intro x
-    have h1 : 0 ≤ inner ℝ (u r) (u x) := by
-      by_cases h : r = x
-      · subst h; rw [hdiag]; exact Nat.cast_nonneg _
-      · rw [hoff r x h]; split_ifs <;> norm_num
-    have h2 : 0 ≤ inner ℝ (u s) (u x) := by
-      by_cases h : s = x
-      · subst h; rw [hdiag]; exact Nat.cast_nonneg _
-      · rw [hoff s x h]; split_ifs <;> norm_num
-    exact mul_nonneg h1 h2
-  have hle : (T.card : ℝ) ≤ 4 := by
-    calc (T.card : ℝ)
-        = ∑ _t ∈ T, (1 : ℝ) := by rw [sum_const, nsmul_eq_mul, mul_one]
-      _ = ∑ t ∈ T, inner ℝ (u r) (u t) * inner ℝ (u s) (u t) :=
-          sum_congr rfl fun t ht => by
-            obtain ⟨_, h1, h2⟩ := mem_filter.mp ht
-            rw [h1, h2, mul_one]
-      _ ≤ ∑ x : Fin 157, inner ℝ (u r) (u x) * inner ℝ (u s) (u x) :=
-          sum_le_sum_of_subset_of_nonneg (subset_univ T) fun x _ _ => hnn x
-      _ = 4 := by linarith
-  exact_mod_cast hle
-
-end RootGraphAndRank
-section UnsignedEdgeModel
-
-lemma root_system_unsigned_edge_model
-    (R : Finset (Fin 157)) (u : Fin 157 → EuclideanSpace ℝ (Fin 157))
-    (hdiag : ∀ r ∈ R, inner ℝ (u r) (u r) = 2)
-    (hoff : ∀ r ∈ R, ∀ s ∈ R, r ≠ s → inner ℝ (u r) (u s) = 0 ∨ inner ℝ (u r) (u s) = 1)
-    (hconn : ∀ A B : Finset (Fin 157), A ∪ B = R → Disjoint A B →
-      (∀ a ∈ A, ∀ b ∈ B, inner ℝ (u a) (u b) = 0) → A.Nonempty → B.Nonempty → False)
-    (hrank_lo : 11 ≤ Module.finrank ℝ (Submodule.span ℝ (u '' (R : Set (Fin 157)))))
-    (hrank_hi : Module.finrank ℝ (Submodule.span ℝ (u '' (R : Set (Fin 157)))) ≤ 22)
-    (hdeg12 : ∀ r ∈ R, 8 ≤ (R.filter (fun s => inner ℝ (u r) (u s) = 1)).card)
-    (hcommon4 : ∀ r ∈ R, ∀ s ∈ R, r ≠ s → inner ℝ (u r) (u s) = 0 →
-      (R.filter (fun t => inner ℝ (u r) (u t) = 1 ∧ inner ℝ (u s) (u t) = 1)).card ≤ 4) :
-    ∃ (m0 : ℕ) (_ : m0 ≤ 23) (a b : {r // r ∈ R} → Fin m0),
-      (∀ r, a r ≠ b r) ∧
-      (∀ r s, r ≠ s → ({a r, b r} : Finset (Fin m0)) ≠ {a s, b s}) ∧
-      (∀ i : Fin m0, ∃ r, i = a r ∨ i = b r) ∧
-      (∀ r s : {r // r ∈ R},
-        inner ℝ (u r.1) (u s.1) = ∑ i : Fin m0,
-          (if i = a r ∨ i = b r then (1 : ℝ) else 0) *
-          (if i = a s ∨ i = b s then (1 : ℝ) else 0)) := by
-  classical
-  obtain ⟨α, _, hα_diag, hα_off, hα_ind, hα_Z, hα_conn⟩ :=
-    exists_simple_root_basis R u hdiag hoff hconn
-  obtain ⟨m, hm_le, β, hβ_gram⟩ :=
-    tree_classification_AD hrank_lo α hα_diag hα_off hα_ind hα_conn
-  have hm21 : m ≤ 23 := by omega
-  -- Transfer Gram matrix to z : {r // r ∈ R} → Fin m → ℤ
-  choose c hc using fun r : {r // r ∈ R} => hα_Z r.1 r.2
-  let z : {r // r ∈ R} → Fin m → ℤ := fun r t => ∑ i, c r i * β i t
-  have hz_gram : ∀ r s : {r // r ∈ R},
-      inner ℝ (u r.1) (u s.1) = ∑ t : Fin m, (z r t : ℝ) * (z s t : ℝ) := by
-    intro r s
-    rw [hc r, hc s, sum_inner]
-    have h1 : ∀ i, inner ℝ ((c r i : ℝ) • α i) (∑ j, (c s j : ℝ) • α j) =
-        ∑ j, (c r i : ℝ) * (c s j : ℝ) * ∑ t : Fin m, (β i t : ℝ) * (β j t : ℝ) := by
-      intro i
-      rw [inner_sum]
-      exact sum_congr rfl fun j _ => by
-        rw [inner_smul_left, inner_smul_right, conj_trivial, hβ_gram i j]; ring
-    simp_rw [h1]
-    have h2 : ∑ t : Fin m, (z r t : ℝ) * (z s t : ℝ) =
-        ∑ t : Fin m, ∑ i, ∑ j, (c r i : ℝ) * (c s j : ℝ) * ((β i t : ℝ) * (β j t : ℝ)) := by
-      apply sum_congr rfl; intro t _
-      simp only [z, Int.cast_sum, Int.cast_mul]
-      rw [sum_mul]
-      apply sum_congr rfl; intro i _
-      rw [mul_sum]
-      apply sum_congr rfl; intro j _
-      ring
-    rw [h2]
-    calc ∑ i, ∑ j, (c r i : ℝ) * (c s j : ℝ) * ∑ t : Fin m, (β i t : ℝ) * (β j t : ℝ)
-        = ∑ i, ∑ j, ∑ t : Fin m, (c r i : ℝ) * (c s j : ℝ) * ((β i t : ℝ) * (β j t : ℝ)) := by
-          apply sum_congr rfl; intro i _; apply sum_congr rfl; intro j _; rw [mul_sum]
-      _ = ∑ i, ∑ t : Fin m, ∑ j, (c r i : ℝ) * (c s j : ℝ) * ((β i t : ℝ) * (β j t : ℝ)) := by
-          apply sum_congr rfl; intro i _; rw [sum_comm]
-      _ = ∑ t : Fin m, ∑ i, ∑ j, (c r i : ℝ) * (c s j : ℝ) * ((β i t : ℝ) * (β j t : ℝ)) := by
-          rw [sum_comm]
-  -- Each z r has squared norm 2, so exact support size 2 with entries ±1!
-  have hz_sq2 : ∀ r : {r // r ∈ R}, ∑ t : Fin m, z r t ^ 2 = 2 := by
-    intro r
-    have h := hz_gram r r
-    rw [hdiag r.1 r.2] at h
-    have hcast : ((∑ t : Fin m, z r t ^ 2 : ℤ) : ℝ) = 2 := by
-      push_cast; simpa [sq] using h.symm
-    exact_mod_cast hcast
-  have hz_pm1 : ∀ r : {r // r ∈ R}, ∀ t : Fin m, z r t = 0 ∨ z r t = 1 ∨ z r t = -1 := by
-    intro r t
-    have hle : z r t ^ 2 ≤ 2 := by
-      rw [← hz_sq2 r]
-      exact single_le_sum (fun x _ => sq_nonneg (z r x)) (mem_univ t)
-    have hlt2 : z r t < 2 := by nlinarith
-    have hgt2 : -2 < z r t := by nlinarith
-    omega
-  have hz_supp2 : ∀ r : {r // r ∈ R}, (univ.filter (fun t : Fin m => z r t ≠ 0)).card = 2 := by
-    intro r
-    have hsum : ∑ t ∈ univ.filter (fun t : Fin m => z r t ≠ 0), z r t ^ 2 = 2 := by
-      rw [← hz_sq2 r]
-      exact sum_subset (subset_univ _) fun t _ ht => by
-        simp only [mem_filter, mem_univ, true_and, not_not] at ht; simp [ht]
-    have h1 : ∀ t ∈ univ.filter (fun t : Fin m => z r t ≠ 0), z r t ^ 2 = 1 := by
-      intro t ht
-      have hne : z r t ≠ 0 := (mem_filter.mp ht).2
-      rcases hz_pm1 r t with h | h | h
-      · exact absurd h hne
-      · simp [h]
-      · simp [h]
-    rw [sum_congr rfl h1, sum_const, nsmul_eq_mul, mul_one] at hsum
-    exact_mod_cast hsum
-  -- No two distinct roots share the same 2-element support!
-  have hsupp_inj : ∀ r1 r2 : {r // r ∈ R}, r1 ≠ r2 →
-      univ.filter (fun t : Fin m => z r1 t ≠ 0) ≠ univ.filter (fun t : Fin m => z r2 t ≠ 0) := by
-    intro r1 r2 hr12 heq
-    obtain ⟨i, j, hij, hsupp1⟩ := Finset.card_eq_two.mp (hz_supp2 r1)
-    have hsupp2 : univ.filter (fun t : Fin m => z r2 t ≠ 0) = {i, j} := heq.symm.trans hsupp1
-    have hzero1 : ∀ t : Fin m, t ≠ i → t ≠ j → z r1 t = 0 := fun t hti htj => by
-      by_contra hne
-      have hm : t ∈ ({i, j} : Finset (Fin m)) := hsupp1 ▸ mem_filter.mpr ⟨mem_univ _, hne⟩
-      simp [hti, htj] at hm
-    have hzero2 : ∀ t : Fin m, t ≠ i → t ≠ j → z r2 t = 0 := fun t hti htj => by
-      by_contra hne
-      have hm : t ∈ ({i, j} : Finset (Fin m)) := hsupp2 ▸ mem_filter.mpr ⟨mem_univ _, hne⟩
-      simp [hti, htj] at hm
-    have hne1i : z r1 i ≠ 0 := by
-      have hm : i ∈ univ.filter (fun t : Fin m => z r1 t ≠ 0) := by rw [hsupp1]; simp
-      exact (mem_filter.mp hm).2
-    have hne1j : z r1 j ≠ 0 := by
-      have hm : j ∈ univ.filter (fun t : Fin m => z r1 t ≠ 0) := by rw [hsupp1]; simp
-      exact (mem_filter.mp hm).2
-    have hne2i : z r2 i ≠ 0 := by
-      have hm : i ∈ univ.filter (fun t : Fin m => z r2 t ≠ 0) := by rw [hsupp2]; simp
-      exact (mem_filter.mp hm).2
-    have hne2j : z r2 j ≠ 0 := by
-      have hm : j ∈ univ.filter (fun t : Fin m => z r2 t ≠ 0) := by rw [hsupp2]; simp
-      exact (mem_filter.mp hm).2
-    have hdot12 : ∑ t : Fin m, z r1 t * z r2 t = z r1 i * z r2 i + z r1 j * z r2 j := by
-      rw [← sum_subset (subset_univ ({i, j} : Finset (Fin m))) (fun t _ ht => by
-        simp only [mem_insert, mem_singleton, not_or] at ht; rw [hzero1 t ht.1 ht.2, zero_mul]),
-        sum_insert (by simp [hij]), sum_singleton]
-    have hdot12_real : inner ℝ (u r1.1) (u r2.1) = ((z r1 i * z r2 i + z r1 j * z r2 j : ℤ) : ℝ) := by
-      rw [hz_gram r1 r2, ← hdot12]; push_cast; rfl
-    have hdot12_0 : inner ℝ (u r1.1) (u r2.1) = 0 ∧ z r1 i * z r2 i + z r1 j * z r2 j = 0 := by
-      rcases hoff r1.1 r1.2 r2.1 r2.2 (fun h => hr12 (Subtype.ext h)) with h0 | h1
-      · refine ⟨h0, ?_⟩
-        rw [h0] at hdot12_real; exact_mod_cast hdot12_real.symm
-      · exfalso
-        rw [h1] at hdot12_real
-        have hz1 : z r1 i * z r2 i + z r1 j * z r2 j = 1 := by exact_mod_cast hdot12_real.symm
-        have hp1 : z r1 i * z r2 i = 1 ∨ z r1 i * z r2 i = -1 := by
-          rcases hz_pm1 r1 i with h|h|h <;> rcases hz_pm1 r2 i with h'|h'|h'
-          · exact absurd h hne1i
-          · exact absurd h hne1i
-          · exact absurd h hne1i
-          · exact absurd h' hne2i
-          · left; rw [h, h']; norm_num
-          · right; rw [h, h']; norm_num
-          · exact absurd h' hne2i
-          · right; rw [h, h']; norm_num
-          · left; rw [h, h']; norm_num
-        have hp2 : z r1 j * z r2 j = 1 ∨ z r1 j * z r2 j = -1 := by
-          rcases hz_pm1 r1 j with h|h|h <;> rcases hz_pm1 r2 j with h'|h'|h'
-          · exact absurd h hne1j
-          · exact absurd h hne1j
-          · exact absurd h hne1j
-          · exact absurd h' hne2j
-          · left; rw [h, h']; norm_num
-          · right; rw [h, h']; norm_num
-          · exact absurd h' hne2j
-          · right; rw [h, h']; norm_num
-          · left; rw [h, h']; norm_num
-        omega
-    -- Every neighbor s of r1 in R has inner (u r2) (u s) = 1!
-    have hsub_nb : R.filter (fun s => inner ℝ (u r1.1) (u s) = 1) ⊆
-        R.filter (fun s => inner ℝ (u r1.1) (u s) = 1 ∧ inner ℝ (u r2.1) (u s) = 1) := by
-      intro s hs
-      obtain ⟨hsR, hs1⟩ := mem_filter.mp hs
-      refine mem_filter.mpr ⟨hsR, hs1, ?_⟩
-      let sr : {r // r ∈ R} := ⟨s, hsR⟩
-      have hds1 : z r1 i * z sr i + z r1 j * z sr j = 1 := by
-        have h := hz_gram r1 sr
-        rw [hs1] at h
-        have hsum : ∑ t : Fin m, (z r1 t : ℝ) * (z sr t : ℝ) =
-            ((z r1 i * z sr i + z r1 j * z sr j : ℤ) : ℝ) := by
-          rw [← sum_subset (subset_univ ({i, j} : Finset (Fin m))) (fun t _ ht => by
-            simp only [mem_insert, mem_singleton, not_or] at ht
-            rw [hzero1 t ht.1 ht.2]; simp), sum_insert (by simp [hij]), sum_singleton]
-          push_cast; ring
-        rw [hsum] at h
-        exact_mod_cast h.symm
-      have hds2_eq : inner ℝ (u r2.1) (u s) = ((z r2 i * z sr i + z r2 j * z sr j : ℤ) : ℝ) := by
-        have h := hz_gram r2 sr
-        rw [← sum_subset (subset_univ ({i, j} : Finset (Fin m))) (fun t _ ht => by
-          simp only [mem_insert, mem_singleton, not_or] at ht
-          rw [hzero2 t ht.1 ht.2]; simp), sum_insert (by simp [hij]), sum_singleton] at h
-        push_cast; exact h
-      have hs_ne2 : s ≠ r2.1 := by
-        intro h; subst h; rw [hdot12_0.1] at hs1; norm_num at hs1
-      have hds2_ge0 : (0 : ℝ) ≤ inner ℝ (u r2.1) (u s) := by
-        rcases hoff r2.1 r2.2 s hsR hs_ne2.symm with h | h <;> linarith
-      rw [hds2_eq] at hds2_ge0 ⊢
-      have hz_ge0 : 0 ≤ z r2 i * z sr i + z r2 j * z sr j := by exact_mod_cast hds2_ge0
-      have hz_eq1 : z r2 i * z sr i + z r2 j * z sr j = 1 := by
-        have h1_pm : z r1 i = 1 ∨ z r1 i = -1 := (hz_pm1 r1 i).resolve_left hne1i
-        have h1j_pm : z r1 j = 1 ∨ z r1 j = -1 := (hz_pm1 r1 j).resolve_left hne1j
-        have h2_pm : z r2 i = 1 ∨ z r2 i = -1 := (hz_pm1 r2 i).resolve_left hne2i
-        have h2j_pm : z r2 j = 1 ∨ z r2 j = -1 := (hz_pm1 r2 j).resolve_left hne2j
-        have hxor : (z sr i = 0 ∧ (z sr j = 1 ∨ z sr j = -1)) ∨
-            ((z sr i = 1 ∨ z sr i = -1) ∧ z sr j = 0) := by
-          rcases hz_pm1 sr i with si|si|si <;> rcases hz_pm1 sr j with sj|sj|sj
-          · rw [si, sj] at hds1; norm_num at hds1
-          · left; exact ⟨si, Or.inl sj⟩
-          · left; exact ⟨si, Or.inr sj⟩
-          · right; exact ⟨Or.inl si, sj⟩
-          · rcases h1_pm with a|a <;> rcases h1j_pm with b|b <;>
-              (rw [a, b, si, sj] at hds1; norm_num at hds1)
-          · rcases h1_pm with a|a <;> rcases h1j_pm with b|b <;>
-              (rw [a, b, si, sj] at hds1; norm_num at hds1)
-          · right; exact ⟨Or.inr si, sj⟩
-          · rcases h1_pm with a|a <;> rcases h1j_pm with b|b <;>
-              (rw [a, b, si, sj] at hds1; norm_num at hds1)
-          · rcases h1_pm with a|a <;> rcases h1j_pm with b|b <;>
-              (rw [a, b, si, sj] at hds1; norm_num at hds1)
-        rcases hxor with ⟨si0, sj_pm⟩ | ⟨si_pm, sj0⟩
-        · rw [si0, mul_zero, zero_add] at hz_ge0 ⊢
-          rcases h2j_pm with a|a <;> rcases sj_pm with b|b <;>
-            (rw [a, b] at hz_ge0 ⊢; omega)
-        · rw [sj0, mul_zero, add_zero] at hz_ge0 ⊢
-          rcases h2_pm with a|a <;> rcases si_pm with b|b <;>
-            (rw [a, b] at hz_ge0 ⊢; omega)
-      rw [hz_eq1]; norm_num
-    have h12 := hdeg12 r1.1 r1.2
-    have h4 := hcommon4 r1.1 r1.2 r2.1 r2.2 (fun h => hr12 (Subtype.ext h)) hdot12_0.1
-    have hle := card_le_card hsub_nb
-    omega
-  -- Consistent sign at every active coordinate!
-  have hsign_eq : ∀ t : Fin m, ∀ r1 r2 : {r // r ∈ R},
-      z r1 t ≠ 0 → z r2 t ≠ 0 → z r1 t = z r2 t := by
-    intro t r1 r2 h1 h2
-    by_cases hr12 : r1 = r2
-    · rw [hr12]
-    · obtain ⟨i1, j1, hij1, hsupp1⟩ := Finset.card_eq_two.mp (hz_supp2 r1)
-      obtain ⟨i2, j2, hij2, hsupp2⟩ := Finset.card_eq_two.mp (hz_supp2 r2)
-      -- Intersection of the two supports is strictly {t}
-      have ht1 : t ∈ ({i1, j1} : Finset (Fin m)) := hsupp1 ▸ mem_filter.mpr ⟨mem_univ _, h1⟩
-      have ht2 : t ∈ ({i2, j2} : Finset (Fin m)) := hsupp2 ▸ mem_filter.mpr ⟨mem_univ _, h2⟩
-      have hinter_eq : (univ.filter (fun x : Fin m => z r1 x ≠ 0)) ∩
-          (univ.filter (fun x : Fin m => z r2 x ≠ 0)) = {t} := by
-        apply eq_of_subset_of_card_le
-        · have hne_supp := hsupp_inj r1 r2 hr12
-          have hcard_lt : ((univ.filter (fun x : Fin m => z r1 x ≠ 0)) ∩
-              (univ.filter (fun x : Fin m => z r2 x ≠ 0))).card < 2 := by
-            have hle := card_le_card (inter_subset_left (s₁ := univ.filter (fun x => z r1 x ≠ 0))
-              (s₂ := univ.filter (fun x => z r2 x ≠ 0)))
-            rw [hz_supp2 r1] at hle
-            by_contra hge
-            have heq2 : ((univ.filter (fun x : Fin m => z r1 x ≠ 0)) ∩
-                (univ.filter (fun x : Fin m => z r2 x ≠ 0))).card = 2 := by omega
-            have hsub1 := eq_of_subset_of_card_le inter_subset_left (by rw [hz_supp2 r1, heq2])
-            have hsub2 := eq_of_subset_of_card_le inter_subset_right (by rw [hz_supp2 r2, heq2])
-            exact hne_supp (hsub1.symm.trans hsub2)
-          have ht_in : t ∈ (univ.filter (fun x : Fin m => z r1 x ≠ 0)) ∩
-              (univ.filter (fun x : Fin m => z r2 x ≠ 0)) :=
-            mem_inter.mpr ⟨mem_filter.mpr ⟨mem_univ _, h1⟩, mem_filter.mpr ⟨mem_univ _, h2⟩⟩
-          have hcard1 : ((univ.filter (fun x : Fin m => z r1 x ≠ 0)) ∩
-              (univ.filter (fun x : Fin m => z r2 x ≠ 0))).card = 1 := by
-            have := card_pos.mpr ⟨t, ht_in⟩; omega
-          obtain ⟨w, hw⟩ := card_eq_one.mp hcard1
-          rw [hw] at ht_in ⊢
-          have htw : t = w := mem_singleton.mp ht_in
-          rw [htw]
-        · rw [card_singleton]
-          exact card_pos.mpr ⟨t, mem_inter.mpr ⟨mem_filter.mpr ⟨mem_univ _, h1⟩, mem_filter.mpr ⟨mem_univ _, h2⟩⟩⟩
-      have hdot : inner ℝ (u r1.1) (u r2.1) = ((z r1 t * z r2 t : ℤ) : ℝ) := by
-        rw [hz_gram r1 r2]
-        rw [← sum_subset (subset_univ ({t} : Finset (Fin m))) (fun x _ hx => by
-          have hxt : x ≠ t := by simpa using hx
-          by_contra hne
-          have h1' : z r1 x ≠ 0 := fun h => hne (by simp [h])
-          have h2' : z r2 x ≠ 0 := fun h => hne (by simp [h])
-          have hm : x ∈ ({t} : Finset (Fin m)) := hinter_eq ▸
-            mem_inter.mpr ⟨mem_filter.mpr ⟨mem_univ _, h1'⟩, mem_filter.mpr ⟨mem_univ _, h2'⟩⟩
-          exact hxt (mem_singleton.mp hm)), sum_singleton]
-        push_cast; rfl
-      have hge0 : (0 : ℝ) ≤ inner ℝ (u r1.1) (u r2.1) := by
-        rcases hoff r1.1 r1.2 r2.1 r2.2 (fun h => hr12 (Subtype.ext h)) with h | h <;> linarith
-      rw [hdot] at hge0
-      have hz_ge0 : 0 ≤ z r1 t * z r2 t := by exact_mod_cast hge0
-      rcases (hz_pm1 r1 t).resolve_left h1 with ha|ha <;>
-        rcases (hz_pm1 r2 t).resolve_left h2 with hb|hb
-      · rw [ha, hb]
-      · rw [ha, hb] at hz_ge0; norm_num at hz_ge0
-      · rw [ha, hb] at hz_ge0; norm_num at hz_ge0
-      · rw [ha, hb]
-  -- Trim to active vertices V0 and flip signs!
-  let V0 : Finset (Fin m) := univ.filter (fun t : Fin m => ∃ r : {r // r ∈ R}, z r t ≠ 0)
-  let m0 : ℕ := V0.card
-  have hm0_le : m0 ≤ 23 := by
-    have : V0.card ≤ m := (card_le_card (subset_univ V0)).trans (by simp)
-    omega
-  let eV : Fin m0 ≃ {t : Fin m // t ∈ V0} := (Fintype.equivFinOfCardEq (by simp [m0])).symm
-  let σ : Fin m → ℤ := fun t =>
-    if h : ∃ r : {r // r ∈ R}, z r t ≠ 0 then z h.choose t else 1
-  have hσ_sq : ∀ t : Fin m, σ t * σ t = 1 := by
-    intro t
-    by_cases h : ∃ r : {r // r ∈ R}, z r t ≠ 0
-    · simp only [σ, dif_pos h]
-      rcases hz_pm1 h.choose t with h0 | h1 | h1
-      · exact absurd h0 h.choose_spec
-      · simp [h1]
-      · simp [h1]
-    · simp only [σ, dif_neg h, mul_one]
-  have hflip : ∀ (r : {r // r ∈ R}) (t : Fin m),
-      σ t * z r t = if z r t ≠ 0 then 1 else 0 := by
-    intro r t
-    by_cases hne : z r t ≠ 0
-    · have hex : ∃ s : {s // s ∈ R}, z s t ≠ 0 := ⟨r, hne⟩
-      simp only [σ, dif_pos hex, if_pos hne]
-      rw [hsign_eq t hex.choose r hex.choose_spec hne]
-      rcases hz_pm1 r t with h0 | h1 | h1
-      · exact absurd h0 hne
-      · simp [h1]
-      · simp [h1]
-    · push Not at hne; simp [hne]
-  -- Extract the 2 active endpoints (a r, b r) in Fin m0 for each root r
-  have hsupp_V0 : ∀ r : {r // r ∈ R},
-      (univ.filter (fun i : Fin m0 => z r (eV i).1 ≠ 0)).card = 2 := by
-    intro r
-    have hcard_eq : (univ.filter (fun i : Fin m0 => z r (eV i).1 ≠ 0)).card =
-        (univ.filter (fun t : Fin m => z r t ≠ 0)).card := by
-      apply Finset.card_bij (fun i _ => (eV i).1)
-      · intro i hi; exact mem_filter.mpr ⟨mem_univ _, (mem_filter.mp hi).2⟩
-      · intro i1 _ i2 _ h; exact eV.injective (Subtype.ext h)
-      · intro t ht
-        have htV : t ∈ V0 := mem_filter.mpr ⟨mem_univ _, r, (mem_filter.mp ht).2⟩
-        refine ⟨eV.symm ⟨t, htV⟩, mem_filter.mpr ⟨mem_univ _, ?_⟩, ?_⟩
-        · simpa [Equiv.apply_symm_apply] using (mem_filter.mp ht).2
-        · simp [Equiv.apply_symm_apply]
-    rw [hcard_eq, hz_supp2 r]
-  choose a b hab hsupp_ab using fun r : {r // r ∈ R} => Finset.card_eq_two.mp (hsupp_V0 r)
-  refine ⟨m0, hm0_le, a, b, hab, ?_, ?_, ?_⟩
-  · -- Distinct edges
-    intro r1 r2 hr12 heq
-    apply hsupp_inj r1 r2 hr12
-    ext t
-    simp only [mem_filter, mem_univ, true_and]
-    constructor
-    · intro h1
-      have htV : t ∈ V0 := mem_filter.mpr ⟨mem_univ _, r1, h1⟩
-      let i := eV.symm ⟨t, htV⟩
-      have hi1 : i ∈ ({a r1, b r1} : Finset (Fin m0)) := by
-        rw [← hsupp_ab r1]; exact mem_filter.mpr ⟨mem_univ _, by simpa [i] using h1⟩
-      rw [heq, ← hsupp_ab r2] at hi1
-      simpa [i] using (mem_filter.mp hi1).2
-    · intro h2
-      have htV : t ∈ V0 := mem_filter.mpr ⟨mem_univ _, r2, h2⟩
-      let i := eV.symm ⟨t, htV⟩
-      have hi2 : i ∈ ({a r2, b r2} : Finset (Fin m0)) := by
-        rw [← hsupp_ab r2]; exact mem_filter.mpr ⟨mem_univ _, by simpa [i] using h2⟩
-      rw [← heq, ← hsupp_ab r1] at hi2
-      simpa [i] using (mem_filter.mp hi2).2
-  · -- Every vertex in Fin m0 is active
-    intro i
-    obtain ⟨r, hr⟩ := (mem_filter.mp (eV i).2).2
-    have hi : i ∈ ({a r, b r} : Finset (Fin m0)) := by
-      rw [← hsupp_ab r]; exact mem_filter.mpr ⟨mem_univ _, hr⟩
-    exact ⟨r, by simpa using hi⟩
-  · -- Exact Gram match
-    intro r s
-    rw [hz_gram r s]
-    have hstep1 : ∑ t : Fin m, (z r t : ℝ) * (z s t : ℝ) =
-        ∑ t ∈ V0, ((σ t * z r t : ℤ) : ℝ) * ((σ t * z s t : ℤ) : ℝ) := by
-      rw [← sum_subset (subset_univ V0) (fun t _ ht => by
-        simp only [V0, mem_filter, mem_univ, true_and, not_exists, not_not] at ht
-        rw [ht r]; simp)]
-      apply sum_congr rfl; intro t _
-      have hsq : ((σ t * σ t : ℤ) : ℝ) = 1 := by rw [hσ_sq t]; norm_num
-      push_cast at hsq ⊢
-      calc (z r t : ℝ) * (z s t : ℝ)
-          = ((σ t : ℝ) * (σ t : ℝ)) * ((z r t : ℝ) * (z s t : ℝ)) := by rw [hsq, one_mul]
-        _ = (σ t : ℝ) * (z r t : ℝ) * ((σ t : ℝ) * (z s t : ℝ)) := by ring
-    rw [hstep1]
-    apply Finset.sum_bij (fun t ht => eV.symm ⟨t, ht⟩)
-    · intro _ _; exact mem_univ _
-    · intro t1 h1 t2 h2 heq
-      exact congrArg Subtype.val (eV.symm.injective heq)
-    · intro i _; exact ⟨(eV i).1, (eV i).2, by simp⟩
-    · intro t ht
-      rw [hflip r t, hflip s t]
-      have hm : ∀ (w : {r // r ∈ R}),
-          (z w t ≠ 0) ↔ (eV.symm ⟨t, ht⟩ = a w ∨ eV.symm ⟨t, ht⟩ = b w) := by
-        intro w
-        have h1 : eV.symm ⟨t, ht⟩ ∈ ({a w, b w} : Finset (Fin m0)) ↔
-            eV.symm ⟨t, ht⟩ ∈ univ.filter (fun i : Fin m0 => z w (eV i).1 ≠ 0) := by
-          rw [hsupp_ab w]
-        simpa [Equiv.apply_symm_apply] using h1.symm
-      by_cases hr : z r t ≠ 0 <;> by_cases hs : z s t ≠ 0 <;>
-        simp [hr, hs, (hm r).mp, (hm s).mp, mt (hm r).mpr, mt (hm s).mpr]
-
-end UnsignedEdgeModel
-
-section EdgeModelWalks
-
-lemma edge_model_gram_eq {m0 : ℕ}
-    (R : Finset (Fin 157)) (u : Fin 157 → EuclideanSpace ℝ (Fin 157))
-    (a b : {r // r ∈ R} → Fin m0)
-    (hgram : ∀ r s : {r // r ∈ R},
-      inner ℝ (u r.1) (u s.1) = ∑ i : Fin m0,
-        (if i = a r ∨ i = b r then (1 : ℝ) else 0) *
-        (if i = a s ∨ i = b s then (1 : ℝ) else 0))
-    (c1 c2 : {r // r ∈ R} → ℝ) :
-    inner ℝ (∑ r : {r // r ∈ R}, c1 r • u r.1) (∑ s : {r // r ∈ R}, c2 s • u s.1) =
-      ∑ i : Fin m0,
-        (∑ r : {r // r ∈ R}, if i = a r ∨ i = b r then c1 r else 0) *
-        (∑ s : {r // r ∈ R}, if i = a s ∨ i = b s then c2 s else 0) := by
-  rw [sum_inner]
-  have h1 : ∀ r : {r // r ∈ R},
-      inner ℝ (c1 r • u r.1) (∑ s : {r // r ∈ R}, c2 s • u s.1) =
-        ∑ s : {r // r ∈ R}, c1 r * c2 s *
-          ∑ i : Fin m0, (if i = a r ∨ i = b r then (1 : ℝ) else 0) *
-            (if i = a s ∨ i = b s then (1 : ℝ) else 0) := by
-    intro r
-    rw [inner_sum]
-    apply sum_congr rfl; intro s _
-    rw [inner_smul_left, inner_smul_right, conj_trivial, hgram r s]; ring
-  simp_rw [h1]
-  have h2 : ∑ i : Fin m0,
-      (∑ r : {r // r ∈ R}, if i = a r ∨ i = b r then c1 r else 0) *
-      (∑ s : {r // r ∈ R}, if i = a s ∨ i = b s then c2 s else 0) =
-      ∑ i : Fin m0, ∑ r : {r // r ∈ R}, ∑ s : {r // r ∈ R},
-        c1 r * c2 s * ((if i = a r ∨ i = b r then (1 : ℝ) else 0) *
-          (if i = a s ∨ i = b s then (1 : ℝ) else 0)) := by
-    apply sum_congr rfl; intro i _
-    rw [sum_mul]
-    apply sum_congr rfl; intro r _
-    rw [mul_sum]
-    apply sum_congr rfl; intro s _
-    by_cases hr : i = a r ∨ i = b r <;> by_cases hs : i = a s ∨ i = b s <;>
-      simp [hr, hs]
-  rw [h2]
-  calc ∑ r : {r // r ∈ R}, ∑ s : {r // r ∈ R}, c1 r * c2 s *
-        ∑ i : Fin m0, (if i = a r ∨ i = b r then (1 : ℝ) else 0) *
-          (if i = a s ∨ i = b s then (1 : ℝ) else 0)
-      = ∑ r : {r // r ∈ R}, ∑ s : {r // r ∈ R}, ∑ i : Fin m0,
-          c1 r * c2 s * ((if i = a r ∨ i = b r then (1 : ℝ) else 0) *
-            (if i = a s ∨ i = b s then (1 : ℝ) else 0)) := by
-        apply sum_congr rfl; intro r _; apply sum_congr rfl; intro s _; rw [mul_sum]
-    _ = ∑ r : {r // r ∈ R}, ∑ i : Fin m0, ∑ s : {r // r ∈ R},
-          c1 r * c2 s * ((if i = a r ∨ i = b r then (1 : ℝ) else 0) *
-            (if i = a s ∨ i = b s then (1 : ℝ) else 0)) := by
-        apply sum_congr rfl; intro r _; rw [sum_comm]
-    _ = ∑ i : Fin m0, ∑ r : {r // r ∈ R}, ∑ s : {r // r ∈ R},
-          c1 r * c2 s * ((if i = a r ∨ i = b r then (1 : ℝ) else 0) *
-            (if i = a s ∨ i = b s then (1 : ℝ) else 0)) := by
-        rw [sum_comm]
-
-lemma edge_model_T_eq_of_S_eq {m0 : ℕ}
-    (R : Finset (Fin 157)) (u : Fin 157 → EuclideanSpace ℝ (Fin 157))
-    (a b : {r // r ∈ R} → Fin m0)
-    (hgram : ∀ r s : {r // r ∈ R},
-      inner ℝ (u r.1) (u s.1) = ∑ i : Fin m0,
-        (if i = a r ∨ i = b r then (1 : ℝ) else 0) *
-        (if i = a s ∨ i = b s then (1 : ℝ) else 0))
-    (c1 c2 : {r // r ∈ R} → ℝ)
-    (hS : ∀ i : Fin m0,
-      (∑ r : {r // r ∈ R}, if i = a r ∨ i = b r then c1 r else 0) =
-      (∑ r : {r // r ∈ R}, if i = a r ∨ i = b r then c2 r else 0)) :
-    (∑ r : {r // r ∈ R}, c1 r • u r.1) = ∑ r : {r // r ∈ R}, c2 r • u r.1 := by
-  apply sub_eq_zero.mp
-  apply (inner_self_eq_zero (𝕜 := ℝ)).mp
-  have hsub : (∑ r : {r // r ∈ R}, c1 r • u r.1) - (∑ r : {r // r ∈ R}, c2 r • u r.1) =
-      ∑ r : {r // r ∈ R}, (c1 r - c2 r) • u r.1 := by
-    rw [← sum_sub_distrib]; exact sum_congr rfl fun r _ => (sub_smul _ _ _).symm
-  rw [hsub, edge_model_gram_eq R u a b hgram]
-  apply sum_eq_zero; intro i _
-  have h0 : (∑ r : {r // r ∈ R}, if i = a r ∨ i = b r then c1 r - c2 r else 0) = 0 := by
-    have hsp : ∀ r : {r // r ∈ R},
-        (if i = a r ∨ i = b r then c1 r - c2 r else 0) =
-        (if i = a r ∨ i = b r then c1 r else 0) - (if i = a r ∨ i = b r then c2 r else 0) :=
-      fun r => by split_ifs <;> ring
-    simp_rw [hsp, sum_sub_distrib, hS i, sub_self]
-  rw [h0, mul_zero]
-
-lemma walk_alt_in_range_S {m0 : ℕ}
-    (R : Finset (Fin 157)) (a b : {r // r ∈ R} → Fin m0) (_hab : ∀ r, a r ≠ b r)
-    (G : SimpleGraph (Fin m0))
-    (hG : ∀ x y, G.Adj x y ↔ ∃ r : {r // r ∈ R}, (a r = x ∧ b r = y) ∨ (a r = y ∧ b r = x))
-    {x y : Fin m0} (w : G.Walk x y) :
-    ∃ c : {r // r ∈ R} → ℝ, ∀ t : Fin m0,
-      (∑ r : {r // r ∈ R}, if t = a r ∨ t = b r then c r else 0) =
-        (if t = x then (1 : ℝ) else 0) - ((-1 : ℝ) ^ w.length) * (if t = y then (1 : ℝ) else 0) := by
-  classical
-  induction w with
-  | nil =>
-    refine ⟨fun _ => 0, fun t => ?_⟩
-    simp
-  | @cons u v z hadj w' ih =>
-    obtain ⟨r0, hr0⟩ := (hG u v).mp hadj
-    obtain ⟨c', hc'⟩ := ih
-    let c : {r // r ∈ R} → ℝ := fun r => (if r = r0 then 1 else 0) - c' r
-    refine ⟨c, fun t => ?_⟩
-    have hsp : ∀ r : {r // r ∈ R},
-        (if t = a r ∨ t = b r then c r else 0) =
-        (if r = r0 then (if t = a r0 ∨ t = b r0 then (1 : ℝ) else 0) else 0) -
-        (if t = a r ∨ t = b r then c' r else 0) := fun r => by
-      simp only [c]
-      by_cases hrr : r = r0
-      · subst hrr; split_ifs <;> ring
-      · split_ifs <;> simp
-    simp_rw [hsp, sum_sub_distrib, sum_ite_eq', mem_univ, if_true, hc' t]
-    have huv : u ≠ v := hadj.ne
-    have hedge : (if t = a r0 ∨ t = b r0 then (1 : ℝ) else 0) =
-        (if t = u then (1 : ℝ) else 0) + (if t = v then (1 : ℝ) else 0) := by
-      rcases hr0 with ⟨h1, h2⟩ | ⟨h1, h2⟩
-      · rw [h1, h2]
-        by_cases htu : t = u <;> by_cases htv : t = v
-        · exact absurd (htu.symm.trans htv) huv
-        · simp [htu, huv]
-        · simp [htv, huv.symm]
-        · simp [htu, htv]
-      · rw [h1, h2]
-        by_cases htu : t = u <;> by_cases htv : t = v
-        · exact absurd (htu.symm.trans htv) huv
-        · simp [htu, huv]
-        · simp [htv, huv.symm]
-        · simp [htu, htv]
-    rw [hedge, SimpleGraph.Walk.length_cons, pow_succ]
-    ring
-
-lemma walk_alt_int {m0 : ℕ}
-    (R : Finset (Fin 157)) (a b : {r // r ∈ R} → Fin m0)
-    (G : SimpleGraph (Fin m0))
-    (hG : ∀ x y, G.Adj x y ↔ ∃ r : {r // r ∈ R}, (a r = x ∧ b r = y) ∨ (a r = y ∧ b r = x))
-    (g : Fin m0 → ℝ) (hg : ∀ r : {r // r ∈ R}, ∃ k : ℤ, g (a r) + g (b r) = (k : ℝ))
-    {x y : Fin m0} (w : G.Walk x y) :
-    ∃ k : ℤ, g x - ((-1 : ℝ) ^ w.length) * g y = (k : ℝ) := by
-  induction w with
-  | nil => exact ⟨0, by simp⟩
-  | @cons u v z hadj w' ih =>
-    obtain ⟨r0, hr0⟩ := (hG u v).mp hadj
-    obtain ⟨k1, hk1⟩ := hg r0
-    obtain ⟨k2, hk2⟩ := ih
-    have huv : g u + g v = (k1 : ℝ) := by
-      rcases hr0 with ⟨h1, h2⟩ | ⟨h1, h2⟩
-      · rwa [← h1, ← h2]
-      · rw [add_comm, ← h1, ← h2]; exact hk1
-    refine ⟨k1 - k2, ?_⟩
-    rw [SimpleGraph.Walk.length_cons, pow_succ]
-    push_cast
-    linarith
-
-lemma walk_alt_zero {m0 : ℕ}
-    (R : Finset (Fin 157)) (a b : {r // r ∈ R} → Fin m0)
-    (G : SimpleGraph (Fin m0))
-    (hG : ∀ x y, G.Adj x y ↔ ∃ r : {r // r ∈ R}, (a r = x ∧ b r = y) ∨ (a r = y ∧ b r = x))
-    (g : Fin m0 → ℝ) (hg : ∀ r : {r // r ∈ R}, g (a r) + g (b r) = 0)
-    {x y : Fin m0} (w : G.Walk x y) :
-    g x = ((-1 : ℝ) ^ w.length) * g y := by
-  induction w with
-  | nil => simp
-  | @cons u v z hadj w' ih =>
-    obtain ⟨r0, hr0⟩ := (hG u v).mp hadj
-    have huv : g u + g v = 0 := by
-      rcases hr0 with ⟨h1, h2⟩ | ⟨h1, h2⟩
-      · rw [← h1, ← h2]; exact hg r0
-      · rw [add_comm, ← h1, ← h2]; exact hg r0
-    rw [SimpleGraph.Walk.length_cons, pow_succ]
-    linarith
-
-lemma edge_model_connected {m0 : ℕ}
-    (R : Finset (Fin 157)) (hRne : R.Nonempty)
-    (u : Fin 157 → EuclideanSpace ℝ (Fin 157))
-    (hconn : ∀ A B : Finset (Fin 157), A ∪ B = R → Disjoint A B →
-      (∀ x ∈ A, ∀ y ∈ B, inner ℝ (u x) (u y) = 0) → A.Nonempty → B.Nonempty → False)
-    (a b : {r // r ∈ R} → Fin m0)
-    (hactive : ∀ i : Fin m0, ∃ r, i = a r ∨ i = b r)
-    (hgram : ∀ r s : {r // r ∈ R},
-      inner ℝ (u r.1) (u s.1) = ∑ i : Fin m0,
-        (if i = a r ∨ i = b r then (1 : ℝ) else 0) *
-        (if i = a s ∨ i = b s then (1 : ℝ) else 0))
-    (G : SimpleGraph (Fin m0))
-    (hG : ∀ x y, G.Adj x y ↔ ∃ r : {r // r ∈ R}, (a r = x ∧ b r = y) ∨ (a r = y ∧ b r = x)) :
-    G.Connected := by
-  classical
-  obtain ⟨r0, hr0⟩ := hRne
-  let i0 : Fin m0 := a ⟨r0, hr0⟩
-  have : Nonempty (Fin m0) := ⟨i0⟩
-  have hreach : ∀ v : Fin m0, G.Reachable i0 v := by
-    intro v
-    by_contra hnr
-    let U1 := univ.filter (fun x : Fin m0 => G.Reachable i0 x)
-    let U2 := univ.filter (fun x : Fin m0 => ¬ G.Reachable i0 x)
-    let A := R.filter (fun r => ∃ hr : r ∈ R, a ⟨r, hr⟩ ∈ U1)
-    let B := R.filter (fun r => ∃ hr : r ∈ R, a ⟨r, hr⟩ ∈ U2)
-    have hab_same : ∀ r : {r // r ∈ R}, a r ∈ U1 ↔ b r ∈ U1 := by
-      intro r
-      have hadj : G.Adj (a r) (b r) := (hG _ _).mpr ⟨r, Or.inl ⟨rfl, rfl⟩⟩
-      simp only [U1, mem_filter, mem_univ, true_and]
-      exact ⟨fun h => h.trans hadj.reachable, fun h => h.trans hadj.symm.reachable⟩
-    have hAB : A ∪ B = R := by
-      ext r
-      simp only [A, B, U1, U2, mem_union, mem_filter, mem_univ, true_and]
-      constructor
-      · rintro (⟨hr, _⟩ | ⟨hr, _⟩) <;> exact hr
-      · intro hr
-        by_cases h : G.Reachable i0 (a ⟨r, hr⟩)
-        · exact Or.inl ⟨hr, hr, h⟩
-        · exact Or.inr ⟨hr, hr, h⟩
-    have hABd : Disjoint A B := disjoint_left.mpr fun r h1 h2 => by
-      obtain ⟨hr, _, ha1⟩ := mem_filter.mp h1
-      obtain ⟨_, _, ha2⟩ := mem_filter.mp h2
-      exact (mem_filter.mp ha2).2 (mem_filter.mp ha1).2
-    have hABo : ∀ x ∈ A, ∀ y ∈ B, inner ℝ (u x) (u y) = 0 := by
-      intro x hx y hy
-      obtain ⟨hxR, _, hax1⟩ := mem_filter.mp hx
-      obtain ⟨hyR, _, hay2⟩ := mem_filter.mp hy
-      have hbx1 : b ⟨x, hxR⟩ ∈ U1 := (hab_same ⟨x, hxR⟩).mp hax1
-      have hby2 : b ⟨y, hyR⟩ ∈ U2 := by
-        simp only [U2, mem_filter, mem_univ, true_and]
-        intro hby1
-        exact (mem_filter.mp hay2).2 (mem_filter.mp ((hab_same ⟨y, hyR⟩).mpr
-          (mem_filter.mpr ⟨mem_univ _, hby1⟩))).2
-      rw [hgram ⟨x, hxR⟩ ⟨y, hyR⟩]
-      apply sum_eq_zero; intro i _
-      by_cases hx' : i = a ⟨x, hxR⟩ ∨ i = b ⟨x, hxR⟩
-      · have hi1 : i ∈ U1 := by rcases hx' with rfl | rfl <;> assumption
-        have hy' : ¬ (i = a ⟨y, hyR⟩ ∨ i = b ⟨y, hyR⟩) := by
-          rintro (rfl | rfl)
-          · exact (mem_filter.mp hay2).2 (mem_filter.mp hi1).2
-          · exact (mem_filter.mp hby2).2 (mem_filter.mp hi1).2
-        simp [hx', hy']
-      · simp [hx']
-    have hAne : A.Nonempty := ⟨r0, mem_filter.mpr ⟨hr0, hr0, mem_filter.mpr ⟨mem_univ _, SimpleGraph.Reachable.refl i0⟩⟩⟩
-    have hBne : B.Nonempty := by
-      obtain ⟨rv, hrv⟩ := hactive v
-      refine ⟨rv.1, mem_filter.mpr ⟨rv.2, rv.2, mem_filter.mpr ⟨mem_univ _, ?_⟩⟩⟩
-      intro ha1
-      rcases hrv with rfl | rfl
-      · exact hnr ha1
-      · exact hnr (mem_filter.mp ((hab_same rv).mp (mem_filter.mpr ⟨mem_univ _, ha1⟩))).2
-    exact hconn A B hAB hABd hABo hAne hBne
-  exact SimpleGraph.Connected.mk fun x y => (hreach x).symm.trans (hreach y)
-
-end EdgeModelWalks
-theorem connected_model
-    (S : Finset (Finset (Fin 157))) (hcard : S.card = 135)
-    (hsize : ∀ b ∈ S, b.card = 13)
-    (hmeet : ∀ b ∈ S, ∀ c ∈ S, b ≠ c → (b ∩ c).card = 1)
-    (hdeg12 : ∀ p : Fin 157, (S.filter (p ∈ ·)).card ≠ 12)
-    (V : Submodule ℝ (EuclideanSpace ℝ (Fin 157)))
-    (u : Fin 157 → EuclideanSpace ℝ (Fin 157))
-    (v0 : EuclideanSpace ℝ (Fin 157))
-    (hdimV : Module.finrank ℝ V = 22)
-    (huV : ∀ x, u x ∈ V)
-    (hdiag : ∀ x, inner ℝ (u x) (u x) = ((13 - (S.filter (x ∈ ·)).card : ℕ) : ℝ))
-    (hoff : ∀ x y, x ≠ y → inner ℝ (u x) (u y) = if (∀ L ∈ S, x ∈ L → y ∉ L) then 1 else 0)
-    (hv0_u : ∀ x, inner ℝ v0 (u x) = ((13 - (S.filter (x ∈ ·)).card : ℕ) : ℝ))
-    (htight : ∀ w ∈ V, ∀ w' ∈ V,
-      ∑ x : Fin 157, inner ℝ w (u x) * inner ℝ w' (u x) =
-        12 * inner ℝ w w' + inner ℝ w v0 * inner ℝ w' v0)
-    (hR_conn : ∀ A B : Finset (Fin 157),
-       A ∪ B = univ.filter (fun x : Fin 157 => (S.filter (x ∈ ·)).card = 11) → Disjoint A B →
-       (∀ x ∈ A, ∀ y ∈ B, inner ℝ (u x) (u y) = 0) → A.Nonempty → B.Nonempty → False)
-    : let R := univ.filter (fun x : Fin 157 => (S.filter (x ∈ ·)).card = 11)
-      ∃ (m : ℕ) (_ : m ≤ 23) (a b : {r // r ∈ R} → Fin m) (G : SimpleGraph (Fin m)),
-        (∀ r, a r ≠ b r) ∧
-        (∀ r s, r ≠ s → ({a r, b r} : Finset (Fin m)) ≠ {a s, b s}) ∧
-        (∀ i, ∃ r, i = a r ∨ i = b r) ∧
-        (∀ r s : {r // r ∈ R}, inner ℝ (u r.1) (u s.1) = ∑ i : Fin m,
-          (if i = a r ∨ i = b r then (1 : ℝ) else 0) *
-          (if i = a s ∨ i = b s then (1 : ℝ) else 0)) ∧
-        (∀ x y, G.Adj x y ↔ ∃ r, (a r = x ∧ b r = y) ∨ (a r = y ∧ b r = x)) ∧
-        G.Connected := by
-    classical
-    let R : Finset (Fin 157) := univ.filter (fun x : Fin 157 => (S.filter (x ∈ ·)).card = 11)
-    have hR63 : 57 ≤ R.card := card_roots_ge_57 S hcard hsize hmeet hdeg12
-    have hRne : R.Nonempty := card_pos.mp (by omega)
-    have hR_diag : ∀ r ∈ R, inner ℝ (u r) (u r) = 2 := fun r hr => by
-      rw [hdiag r, (mem_filter.mp hr).2]; norm_num
-    have hR_off : ∀ r ∈ R, ∀ s ∈ R, r ≠ s → inner ℝ (u r) (u s) = 0 ∨ inner ℝ (u r) (u s) = 1 := by
-      intro r _ s _ hrs
-      rw [hoff r s hrs]; split_ifs
-      · exact Or.inr rfl
-      · exact Or.inl rfl
-    have hrank_lo : 11 ≤ Module.finrank ℝ (Submodule.span ℝ (u '' (R : Set (Fin 157)))) :=
-      two_distance_rank_ge_11 R (by omega) u hR_diag hR_off
-    have hrank_hi : Module.finrank ℝ (Submodule.span ℝ (u '' (R : Set (Fin 157)))) ≤ 22 := by
-      have hle : Submodule.span ℝ (u '' (R : Set (Fin 157))) ≤ V :=
-        Submodule.span_le.mpr (by rintro _ ⟨x, _, rfl⟩; exact huV x)
-      have := Submodule.finrank_mono hle; omega
-    have hdeg12 : ∀ r ∈ R, 8 ≤ (R.filter (fun s => inner ℝ (u r) (u s) = 1)).card := by
-      intro r hr
-      have h12 := root_deg_ge_8 S hcard hsize hmeet hdeg12 (mem_filter.mp hr).2
-      have heq : R.filter (fun s => inner ℝ (u r) (u s) = 1) =
-          univ.filter (fun s : Fin 157 => (S.filter (s ∈ ·)).card = 11 ∧ s ≠ r ∧
-            ∀ L ∈ S, r ∈ L → s ∉ L) := by
-        ext s
-        simp only [R, mem_filter, mem_univ, true_and]
-        constructor
-        · rintro ⟨hs11, h1⟩
-          have hsr : s ≠ r := by
-            intro h; subst h; rw [hdiag s, hs11] at h1; norm_num at h1
-          rw [hoff r s hsr.symm] at h1
-          have hno : ∀ L ∈ S, r ∈ L → s ∉ L := by
-            by_contra h; rw [if_neg h] at h1; norm_num at h1
-          exact ⟨hs11, hsr, hno⟩
-        · rintro ⟨hs11, hsr, hno⟩
-          exact ⟨hs11, by rw [hoff r s hsr.symm, if_pos hno]⟩
-      rw [heq]; exact h12
-    have hcommon4 : ∀ r ∈ R, ∀ s ∈ R, r ≠ s → inner ℝ (u r) (u s) = 0 →
-        (R.filter (fun t => inner ℝ (u r) (u t) = 1 ∧ inner ℝ (u s) (u t) = 1)).card ≤ 4 :=
-      fun r hr s hs _ h0 =>
-        card_common_holes_roots S V u v0 huV hdiag hoff hv0_u htight r s
-          (mem_filter.mp hr).2 (mem_filter.mp hs).2 h0
-    obtain ⟨m0, hm0_le, a, b, hab, hdist, hactive, hgram⟩ :=
-      root_system_unsigned_edge_model R u hR_diag hR_off hR_conn hrank_lo hrank_hi hdeg12 hcommon4
-    let G : SimpleGraph (Fin m0) :=
-      { Adj := fun x y => ∃ r : {r // r ∈ R}, (a r = x ∧ b r = y) ∨ (a r = y ∧ b r = x)
-        symm := ⟨fun x y ⟨r, h⟩ => ⟨r, h.symm⟩⟩
-        loopless := ⟨fun x ⟨r, h⟩ => by rcases h with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> exact hab r (h1.trans h2.symm)⟩ }
-    have hG : ∀ x y, G.Adj x y ↔ ∃ r : {r // r ∈ R}, (a r = x ∧ b r = y) ∨ (a r = y ∧ b r = x) :=
-      fun _ _ => Iff.rfl
-    have hG_conn : G.Connected := edge_model_connected R hRne u hR_conn a b hactive hgram G hG
-    exact ⟨m0, hm0_le, a, b, G, hab, hdist, hactive, hgram, hG, hG_conn⟩
 
 end Seed135Frame
 
@@ -2884,7 +1893,6 @@ lemma component_transfer
         simpa [Equiv.apply_symm_apply] using h1.symm
       by_cases hr : z r t ≠ 0 <;> by_cases hs : z s t ≠ 0 <;>
         simp [hr, hs, (hm r).mp, (hm s).mp, mt (hm r).mpr, mt (hm s).mpr]
-
 
 end Seed135Frame
 
@@ -3605,9 +2613,7 @@ private lemma tree_case_D_short_arms_low {k : ℕ} (hk : 1 ≤ k)
       have hadj : G.Adj c0 u := hmem_nb.mp hu
       have hpu : (P u).1 = SimpleGraph.Walk.cons hadj SimpleGraph.Walk.nil :=
         huniq _ _ (P u).2 (SimpleGraph.Walk.IsPath.cons SimpleGraph.Walk.IsPath.nil (by simp [hadj.ne]))
-      refine ⟨mem_filter.mpr ⟨mem_erase.mpr ⟨hadj.ne', mem_univ _⟩, ?_⟩, ?_⟩
-      · rw [hpu]; rfl
-      · rw [hpu]; rfl
+      refine ⟨mem_filter.mpr ⟨mem_erase.mpr ⟨hadj.ne', mem_univ _⟩, ?_⟩, ?_⟩ <;> (rw [hpu]; rfl)
     -- Parent of v ∈ arm u at length d+1 (d ≥ 1) is in arm u at length d; and at most 1 child per vertex in arm u!
     have harm_step : ∀ u ∈ G.neighborFinset c0, ∀ v ∈ arm u,
         ∀ w : Fin k, G.Adj v w → (P w).1.length = (P v).1.length + 1 → w ∈ arm u := by
@@ -4533,7 +3539,6 @@ lemma tree_classification_ADE {k : ℕ} (hk : 1 ≤ k)
       have := hdeg_le_3 v; have := hdeg3 v; omega
     exact tree_case_A_embedding_low (by omega) α hdiag hoff G hG_adj hG_tree hall_le2
 
-
 end TreeClassification
 
 end Seed135Frame
@@ -5027,7 +4032,6 @@ lemma exists_integral_basis
     linarith
   exact hconn RA RB hR_union hR_disj hR_orth hRA_ne hRB_ne
 
-
 end Seed135Frame
 
 -- Seed135Component
@@ -5338,230 +4342,6 @@ end Seed135Frame
 namespace Seed135Frame
 open Finset
 
-theorem axis_error
-    (S : Finset (Finset (Fin 157))) (_hcard : S.card = 135)
-    (_hsize : ∀ b ∈ S, b.card = 13)
-    (_hmeet : ∀ b ∈ S, ∀ c ∈ S, b ≠ c → (b ∩ c).card = 1)
-    (_hno12 : ∀ p : Fin 157, (S.filter (p ∈ ·)).card ≠ 12)
-    (V : Submodule ℝ (EuclideanSpace ℝ (Fin 157)))
-    (u : Fin 157 → EuclideanSpace ℝ (Fin 157))
-    (v0 : EuclideanSpace ℝ (Fin 157))
-    (huV : ∀ x, u x ∈ V)
-    (_hdiag : ∀ x, inner ℝ (u x) (u x) = ((13 - (S.filter (x ∈ ·)).card : ℕ) : ℝ))
-    (_hsum_all : ∑ x : Fin 157, u x = (13 : ℝ) • v0)
-    (hv0_u : ∀ x, inner ℝ v0 (u x) = ((13 - (S.filter (x ∈ ·)).card : ℕ) : ℝ))
-    (_htight : ∀ w ∈ V, ∀ w' ∈ V,
-      ∑ x : Fin 157, inner ℝ w (u x) * inner ℝ w' (u x) =
-        12 * inner ℝ w w' + inner ℝ w v0 * inner ℝ w' v0)
-    {m0 : ℕ}
-    (a b : {r // r ∈ univ.filter (fun x : Fin 157 => (S.filter (x ∈ ·)).card = 11)} → Fin m0)
-    (hab : ∀ r, a r ≠ b r)
-    (hgram : ∀ r s,
-      inner ℝ (u r.1) (u s.1) = ∑ i : Fin m0,
-        (if i = a r ∨ i = b r then (1 : ℝ) else 0) *
-        (if i = a s ∨ i = b s then (1 : ℝ) else 0))
-    (hv : v0 ∈ V) (hv2 : inner ℝ v0 v0 = 22)
-    (res : ∀ w ∈ V, inner ℝ w v0 = inner ℝ w w →
-      (∀ x, (S.filter (x ∈ ·)).card = 11 → inner ℝ w (u x) = 0) →
-      153 * inner ℝ w w ≤ 376) :
-    ∃ y : Fin m0 → ℝ, 153 * (∑ i, (y i*y i - 2*y i + 1)) ≤ 153*(m0:ℝ)-2990 ∧
-      ∀ s : Fin m0 → ℝ, (∀ r, s (a r) + s (b r) = 0) → ∑ i, s i * y i = 0 := by
-  classical
-  let R := univ.filter (fun x : Fin 157 => (S.filter (x ∈ ·)).card = 11)
-  let T : ({r // r ∈ R} → ℝ) →ₗ[ℝ] EuclideanSpace ℝ (Fin 157) :=
-    { toFun := fun c => ∑ r, c r • u r.val
-      map_add' := by intros; simp [add_smul, sum_add_distrib]
-      map_smul' := by intros; simp [smul_sum, mul_smul] }
-  let W := LinearMap.range T
-  let p := W.starProjection v0
-  have hp : p ∈ W := W.starProjection_apply_mem v0
-  obtain ⟨c,hc⟩ := (show ∃ c, T c = p from hp)
-  change ∑ r, c r • u r.val = p at hc
-  have hpV : p ∈ V := by
-    rw [← hc]
-    exact V.sum_mem fun r _ => V.smul_mem _ (huV _)
-  have perp := (Submodule.mem_orthogonal' W _).mp (W.sub_starProjection_mem_orthogonal v0)
-  have po : inner ℝ (v0-p) p = 0 := perp p hp
-  have proj : inner ℝ (v0-p) v0 = inner ℝ (v0-p) (v0-p) := by
-    rw [inner_sub_right, po, sub_zero]
-  have ort (x : Fin 157) (hx : (S.filter (x ∈ ·)).card = 11) :
-      inner ℝ (v0-p) (u x) = 0 := by
-    apply perp
-    let r : {r // r ∈ R} := ⟨x, mem_filter.mpr ⟨mem_univ _,hx⟩⟩
-    refine ⟨fun i => if i = r then 1 else 0, ?_⟩
-    simp [T, ite_smul, r]
-  have bound := res _ (V.sub_mem hv hpV) proj ort
-  let y : Fin m0 → ℝ := fun i => ∑ r, if i = a r ∨ i = b r then c r else 0
-  have norm : inner ℝ p p = ∑ i, y i * y i := by
-    rw [← hc]
-    exact edge_model_gram_eq R u a b hgram c c
-  have mass : ∑ i, y i = inner ℝ v0 p := by
-    unfold y
-    rw [sum_comm, ← hc, inner_sum]
-    apply sum_congr rfl
-    intro r _
-    have hr := (mem_filter.mp r.property).2
-    rw [inner_smul_right, hv0_u, hr]
-    have he : (univ.filter fun i => i = a r ∨ i = b r) = {a r,b r} := by ext; simp
-    rw [← sum_filter, he, sum_pair (hab r)]
-    norm_num
-    ring
-  refine ⟨y, ?_, ?_⟩
-  · rw [sum_add_distrib, sum_sub_distrib, ← mul_sum, ← norm, mass, sum_const,
-        card_univ, Fintype.card_fin, nsmul_eq_mul]
-    rw [inner_sub_left] at po
-    rw [← proj, inner_sub_left, hv2, real_inner_comm v0 p] at bound
-    linarith
-  · intro s hs
-    unfold y
-    simp_rw [mul_sum]
-    rw [sum_comm]
-    apply sum_eq_zero
-    intro r _
-    have he : (univ.filter fun i => i = a r ∨ i = b r) = {a r,b r} := by ext; simp
-    simp_rw [mul_ite, mul_zero]
-    rw [← sum_filter, he, sum_pair (hab r), ← add_mul, hs, zero_mul]
-
-theorem axes_lower
-    (S : Finset (Finset (Fin 157))) (hcard : S.card = 135)
-    (hsize : ∀ b ∈ S, b.card = 13)
-    (hmeet : ∀ b ∈ S, ∀ c ∈ S, b ≠ c → (b ∩ c).card = 1)
-    (hno12 : ∀ p : Fin 157, (S.filter (p ∈ ·)).card ≠ 12)
-    (V : Submodule ℝ (EuclideanSpace ℝ (Fin 157)))
-    (u : Fin 157 → EuclideanSpace ℝ (Fin 157))
-    (v0 : EuclideanSpace ℝ (Fin 157))
-    (huV : ∀ x, u x ∈ V)
-    (hdiag : ∀ x, inner ℝ (u x) (u x) = ((13 - (S.filter (x ∈ ·)).card : ℕ) : ℝ))
-    (hsum_all : ∑ x : Fin 157, u x = (13 : ℝ) • v0)
-    (hv0_u : ∀ x, inner ℝ v0 (u x) = ((13 - (S.filter (x ∈ ·)).card : ℕ) : ℝ))
-    (htight : ∀ w ∈ V, ∀ w' ∈ V,
-      ∑ x : Fin 157, inner ℝ w (u x) * inner ℝ w' (u x) =
-        12 * inner ℝ w w' + inner ℝ w v0 * inner ℝ w' v0)
-    {m0 : ℕ}
-    (a b : {r // r ∈ univ.filter (fun x : Fin 157 => (S.filter (x ∈ ·)).card = 11)} → Fin m0)
-    (hab : ∀ r, a r ≠ b r)
-    (hgram : ∀ r s,
-      inner ℝ (u r.1) (u s.1) = ∑ i : Fin m0,
-        (if i = a r ∨ i = b r then (1 : ℝ) else 0) *
-        (if i = a s ∨ i = b s then (1 : ℝ) else 0))
-    (hv : v0 ∈ V) (hv2 : inner ℝ v0 v0 = 22)
-    (res : ∀ w ∈ V, inner ℝ w v0 = inner ℝ w w →
-      (∀ x, (S.filter (x ∈ ·)).card = 11 → inner ℝ w (u x) = 0) →
-      153 * inner ℝ w w ≤ 376) : 20 ≤ m0 := by
-  obtain ⟨y,h,_⟩ := axis_error S hcard hsize hmeet hno12 V u v0 huV hdiag hsum_all hv0_u htight a b hab hgram hv hv2 res
-  have err : 0 ≤ ∑ i, (y i*y i - 2*y i + 1) :=
-    sum_nonneg fun i _ => by nlinarith [sq_nonneg (y i - 1)]
-  by_contra! small
-  have : (m0 : ℝ) ≤ 19 := by exact_mod_cast (show m0 ≤ 19 by omega)
-  linarith
-
-theorem split_sizes
-    (S : Finset (Finset (Fin 157))) (hcard : S.card = 135)
-    (hsize : ∀ b ∈ S, b.card = 13)
-    (hmeet : ∀ b ∈ S, ∀ c ∈ S, b ≠ c → (b ∩ c).card = 1)
-    (hno12 : ∀ p : Fin 157, (S.filter (p ∈ ·)).card ≠ 12)
-    (V : Submodule ℝ (EuclideanSpace ℝ (Fin 157)))
-    (u : Fin 157 → EuclideanSpace ℝ (Fin 157))
-    (v0 : EuclideanSpace ℝ (Fin 157))
-    (huV : ∀ x, u x ∈ V)
-    (hdiag : ∀ x, inner ℝ (u x) (u x) = ((13 - (S.filter (x ∈ ·)).card : ℕ) : ℝ))
-    (hsum_all : ∑ x : Fin 157, u x = (13 : ℝ) • v0)
-    (hv0_u : ∀ x, inner ℝ v0 (u x) = ((13 - (S.filter (x ∈ ·)).card : ℕ) : ℝ))
-    (htight : ∀ w ∈ V, ∀ w' ∈ V,
-      ∑ x : Fin 157, inner ℝ w (u x) * inner ℝ w' (u x) =
-        12 * inner ℝ w w' + inner ℝ w v0 * inner ℝ w' v0)
-    {m0 : ℕ}
-    (a b : {r // r ∈ univ.filter (fun x : Fin 157 => (S.filter (x ∈ ·)).card = 11)} → Fin m0)
-    (hab : ∀ r, a r ≠ b r)
-    (hgram : ∀ r s,
-      inner ℝ (u r.1) (u s.1) = ∑ i : Fin m0,
-        (if i = a r ∨ i = b r then (1 : ℝ) else 0) *
-        (if i = a s ∨ i = b s then (1 : ℝ) else 0))
-    (hv : v0 ∈ V) (hv2 : inner ℝ v0 v0 = 22)
-    (res : ∀ w ∈ V, inner ℝ w v0 = inner ℝ w w →
-      (∀ x, (S.filter (x ∈ ·)).card = 11 → inner ℝ w (u x) = 0) →
-      153 * inner ℝ w w ≤ 376)
-    (hm : m0 = 20 ∨ m0 = 21 ∨ m0 = 22)
-    (A0 B0 : Finset (Fin m0))
-    (hunion : A0 ∪ B0 = univ) (hdisj : Disjoint A0 B0)
-    (hbip : ∀ r, (a r ∈ A0 ∧ b r ∈ B0) ∨ (a r ∈ B0 ∧ b r ∈ A0)) :
-    (A0.card + B0.card = 20 ∧ 9 ≤ A0.card ∧ A0.card ≤ 11) ∨
-    (A0.card + B0.card = 21 ∧ 8 ≤ A0.card ∧ A0.card ≤ 13) ∨
-    (A0.card + B0.card = 22 ∧ 8 ≤ A0.card ∧ A0.card ≤ 14) := by
-  classical
-  obtain ⟨y,h,orth⟩ := axis_error S hcard hsize hmeet hno12 V u v0 huV hdiag hsum_all hv0_u htight a b hab hgram hv hv2 res
-  let R := univ.filter (fun x : Fin 157 => (S.filter (x ∈ ·)).card = 11)
-  let sgn : Fin m0 → ℝ := fun i => if i ∈ A0 then 1 else -1
-  have hsgn_sq : ∀ i : Fin m0, sgn i * sgn i = 1 := fun i => by simp only [sgn]; split_ifs <;> norm_num
-  have hsgn_edge : ∀ r : {r // r ∈ R}, sgn (a r) + sgn (b r) = 0 := fun r => by
-    rcases hbip r with ⟨ha, hb⟩ | ⟨ha, hb⟩
-    · have hnb : b r ∉ A0 := fun h => disjoint_left.mp hdisj h hb
-      simp [sgn, ha, hnb]
-    · have hna : a r ∉ A0 := fun h => disjoint_left.mp hdisj h ha
-      simp [sgn, hna, hb]
-  have hpq_sum : A0.card + B0.card = m0 := by
-    have hc := congrArg Finset.card hunion
-    rw [card_union_of_disjoint hdisj, card_univ, Fintype.card_fin] at hc; omega
-  let p : ℤ := (A0.card : ℤ)
-  let q : ℤ := (B0.card : ℤ)
-  have hsum_sgn : ∑ i : Fin m0, sgn i = ((p - q : ℤ) : ℝ) := by
-    rw [← hunion, sum_union hdisj]
-    have hA : ∑ i ∈ A0, sgn i = (A0.card : ℝ) := by
-      have h1 : ∀ i ∈ A0, sgn i = 1 := fun i hi => by simp [sgn, hi]
-      rw [sum_congr rfl h1, sum_const, nsmul_eq_mul, mul_one]
-    have hB : ∑ i ∈ B0, sgn i = -(B0.card : ℝ) := by
-      have h1 : ∀ i ∈ B0, sgn i = -1 := fun i hi => by
-        have hna : i ∉ A0 := fun h => disjoint_left.mp hdisj h hi; simp [sgn, hna]
-      rw [sum_congr rfl h1, sum_const, nsmul_eq_mul]; ring
-    rw [hA, hB]; simp only [p, q]; push_cast; ring
-  have hz := orth sgn hsgn_edge
-  have test (t : ℝ) : 0 ≤ (∑ i, (y i*y i - 2*y i + 1)) -
-      2*t*((p-q : ℤ):ℝ) + (m0:ℝ)*t^2 := by
-    have nn : 0 ≤ ∑ i, ((y i*y i - 2*y i + 1) + 2*t*(sgn i*y i) -
-        2*t*sgn i + t^2) := by
-      apply sum_nonneg
-      intro i _
-      nlinarith [sq_nonneg (y i - 1 + t*sgn i),
-        congrArg (fun x : ℝ => t^2*x) (hsgn_sq i)]
-    rw [sum_add_distrib, sum_sub_distrib, sum_add_distrib, ← mul_sum, hz,
-        ← mul_sum, hsum_sgn, sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul] at nn
-    linarith
-  rcases hm with hm|hm|hm
-  · have both : (-4:ℝ) < ((p-q : ℤ):ℝ) ∧ ((p-q : ℤ):ℝ) < 4 := by
-      have hmR : (m0:ℝ) = 20 := by exact_mod_cast hm
-      rw [hmR] at h
-      have l := test (-1/5)
-      have r := test (1/5)
-      rw [hmR] at l r
-      norm_num at l r h ⊢
-      constructor <;> linarith
-    have : -4 < p-q ∧ p-q < 4 := by exact_mod_cast both
-    unfold p q at this
-    omega
-  · have both : (-7:ℝ) < ((p-q : ℤ):ℝ) ∧ ((p-q : ℤ):ℝ) < 7 := by
-      have hmR : (m0:ℝ) = 21 := by exact_mod_cast hm
-      rw [hmR] at h
-      have l := test (-1/3)
-      have r := test (1/3)
-      rw [hmR] at l r
-      norm_num at l r h ⊢
-      constructor <;> linarith
-    have : -7 < p-q ∧ p-q < 7 := by exact_mod_cast both
-    unfold p q at this
-    omega
-
-  · have both : (-8:ℝ) < ((p-q : ℤ):ℝ) ∧ ((p-q : ℤ):ℝ) < 8 := by
-      have hmR : (m0:ℝ) = 22 := by exact_mod_cast hm
-      rw [hmR] at h
-      have l := test (-4/11)
-      have r := test (4/11)
-      rw [hmR] at l r
-      norm_num at l r h ⊢
-      constructor <;> linarith
-    have : -8 < p-q ∧ p-q < 8 := by exact_mod_cast both
-    unfold p q at this
-    omega
-
 end Seed135Frame
 
 -- Seed135Upper
@@ -5569,442 +4349,6 @@ end Seed135Frame
 namespace Seed135Frame
 open Finset
 open scoped BigOperators
-lemma bipartite_partition_of_no_odd_walk {m0 : ℕ}
-    (G : SimpleGraph (Fin m0)) (hG_conn : G.Connected) (i0 : Fin m0)
-    (hno_odd : ∀ (v : Fin m0) (w : G.Walk v v), ¬ Odd w.length) :
-    ∃ A0 B0 : Finset (Fin m0),
-      i0 ∈ A0 ∧ A0 ∪ B0 = univ ∧ Disjoint A0 B0 ∧
-      (∀ x y : Fin m0, G.Adj x y → (x ∈ A0 ∧ y ∈ B0) ∨ (x ∈ B0 ∧ y ∈ A0)) ∧
-      (∀ (x : Fin m0) (w : G.Walk x i0),
-        (-1 : ℝ) ^ w.length = if x ∈ A0 then (1 : ℝ) else -1) := by
-  classical
-  let A0 : Finset (Fin m0) := univ.filter (fun v => ∃ w : G.Walk i0 v, Even w.length)
-  let B0 : Finset (Fin m0) := univ.filter (fun v => ¬ ∃ w : G.Walk i0 v, Even w.length)
-  have hi0 : i0 ∈ A0 := mem_filter.mpr ⟨mem_univ _, SimpleGraph.Walk.nil, by simp⟩
-  have hunion : A0 ∪ B0 = univ := by
-    ext v; simp only [A0, B0, mem_union, mem_filter, mem_univ, true_and]; tauto
-  have hdisj : Disjoint A0 B0 :=
-    disjoint_left.mpr fun v h1 h2 => (mem_filter.mp h2).2 (mem_filter.mp h1).2
-  have hadj_bip : ∀ x y : Fin m0, G.Adj x y → (x ∈ A0 ∧ y ∈ B0) ∨ (x ∈ B0 ∧ y ∈ A0) := by
-    intro x y hxy
-    by_cases hx : x ∈ A0
-    · left
-      refine ⟨hx, mem_filter.mpr ⟨mem_univ _, ?_⟩⟩
-      rintro ⟨wy, hwy⟩
-      obtain ⟨wx, hwx⟩ := (mem_filter.mp hx).2
-      let wloop : G.Walk i0 i0 := (wx.concat hxy).append wy.reverse
-      have hlen : wloop.length = wx.length + 1 + wy.length := by
-        simp [wloop, SimpleGraph.Walk.length_append, SimpleGraph.Walk.length_concat,
-          SimpleGraph.Walk.length_reverse]
-      have hodd : Odd wloop.length := by
-        rcases hwx with ⟨a, ha⟩; rcases hwy with ⟨b, hb⟩
-        exact ⟨a + b, by omega⟩
-      exact hno_odd i0 wloop hodd
-    · right
-      have hxB : x ∈ B0 := mem_filter.mpr ⟨mem_univ _, fun h => hx (mem_filter.mpr ⟨mem_univ _, h⟩)⟩
-      refine ⟨hxB, mem_filter.mpr ⟨mem_univ _, ?_⟩⟩
-      obtain ⟨wx⟩ := hG_conn i0 x
-      have hwx_odd : Odd wx.length := by
-        rcases Nat.even_or_odd wx.length with hev | hod
-        · exact absurd ⟨wx, hev⟩ (mem_filter.mp hxB).2
-        · exact hod
-      refine ⟨wx.concat hxy, ?_⟩
-      rw [SimpleGraph.Walk.length_concat]
-      rcases hwx_odd with ⟨a, ha⟩
-      exact ⟨a + 1, by omega⟩
-  have hwalk_sgn : ∀ (x : Fin m0) (w : G.Walk x i0),
-      (-1 : ℝ) ^ w.length = if x ∈ A0 then (1 : ℝ) else -1 := by
-    intro x w
-    by_cases hx : x ∈ A0
-    · rw [if_pos hx]
-      obtain ⟨wx, hwx⟩ := (mem_filter.mp hx).2
-      have hloop := hno_odd i0 (wx.append w)
-      rw [SimpleGraph.Walk.length_append] at hloop
-      have hev : Even w.length := by
-        rcases Nat.even_or_odd w.length with h | h
-        · exact h
-        · exfalso
-          rcases hwx with ⟨a, ha⟩; rcases h with ⟨b, hb⟩
-          exact hloop ⟨a + b, by omega⟩
-      exact hev.neg_one_pow
-    · rw [if_neg hx]
-      have hnot : ¬ Even w.length := fun hev =>
-        hx (mem_filter.mpr ⟨mem_univ _, w.reverse, by rw [SimpleGraph.Walk.length_reverse]; exact hev⟩)
-      have hod : Odd w.length := (Nat.even_or_odd w.length).resolve_left hnot
-      exact hod.neg_one_pow
-  exact ⟨A0, B0, hi0, hunion, hdisj, hadj_bip, hwalk_sgn⟩
-
-lemma bipartite_hyperplane_in_range_S {m0 : ℕ}
-    (R : Finset (Fin 157)) (a b : {r // r ∈ R} → Fin m0) (hab : ∀ r, a r ≠ b r)
-    (G : SimpleGraph (Fin m0))
-    (hG : ∀ x y, G.Adj x y ↔ ∃ r : {r // r ∈ R}, (a r = x ∧ b r = y) ∨ (a r = y ∧ b r = x))
-    (hG_conn : G.Connected)
-    (A0 : Finset (Fin m0)) (i0 : Fin m0) (_hi0 : i0 ∈ A0)
-    (hwalk_sgn : ∀ (x : Fin m0) (w : G.Walk x i0),
-      (-1 : ℝ) ^ w.length = if x ∈ A0 then (1 : ℝ) else -1)
-    (z : Fin m0 → ℝ)
-    (hz : ∑ i : Fin m0, z i * (if i ∈ A0 then (1 : ℝ) else -1) = 0) :
-    ∃ c : {r // r ∈ R} → ℝ, ∀ t : Fin m0,
-      (∑ r : {r // r ∈ R}, if t = a r ∨ t = b r then c r else 0) = z t := by
-  classical
-  have hex : ∀ i : Fin m0, ∃ c : {r // r ∈ R} → ℝ, ∀ t : Fin m0,
-      (∑ r : {r // r ∈ R}, if t = a r ∨ t = b r then c r else 0) =
-        (if t = i then (1 : ℝ) else 0) -
-          (if i ∈ A0 then (1 : ℝ) else -1) * (if t = i0 then (1 : ℝ) else 0) := by
-    intro i
-    obtain ⟨w⟩ := hG_conn i i0
-    obtain ⟨c, hc⟩ := walk_alt_in_range_S R a b hab G hG w
-    refine ⟨c, fun t => ?_⟩
-    rw [hc t, hwalk_sgn i w]
-  choose c_i hc_i using hex
-  refine ⟨fun r => ∑ i : Fin m0, z i * c_i i r, fun t => ?_⟩
-  have h1 : ∀ r : {r // r ∈ R},
-      (if t = a r ∨ t = b r then ∑ i : Fin m0, z i * c_i i r else 0) =
-      ∑ i : Fin m0, z i * (if t = a r ∨ t = b r then c_i i r else 0) := fun r => by
-    split_ifs
-    · rfl
-    · simp
-  simp_rw [h1]
-  rw [sum_comm]
-  have h2 : ∀ i : Fin m0,
-      (∑ r : {r // r ∈ R}, z i * (if t = a r ∨ t = b r then c_i i r else 0)) =
-      (if i = t then z t else 0) -
-        (z i * (if i ∈ A0 then (1 : ℝ) else -1)) * (if t = i0 then (1 : ℝ) else 0) := fun i => by
-    rw [← mul_sum, hc_i i t]
-    by_cases hit : i = t
-    · subst hit; rw [if_pos rfl, if_pos rfl]; ring
-    · rw [if_neg hit, if_neg (Ne.symm hit)]; ring
-  simp_rw [h2, sum_sub_distrib, sum_ite_eq', mem_univ, if_true, ← sum_mul, hz, zero_mul, sub_zero]
-
-lemma bipartite_contradiction_23
-    (S : Finset (Finset (Fin 157)))
-    (V : Submodule ℝ (EuclideanSpace ℝ (Fin 157)))
-    (u : Fin 157 → EuclideanSpace ℝ (Fin 157))
-    (v0 : EuclideanSpace ℝ (Fin 157))
-    (hdimV : Module.finrank ℝ V = 22)
-    (huV : ∀ x, u x ∈ V)
-    (hv0V : v0 ∈ V)
-    (hv0_u : ∀ x, inner ℝ v0 (u x) = ((13 - (S.filter (x ∈ ·)).card : ℕ) : ℝ))
-    (hv0_sq : inner ℝ v0 v0 = 22)
-    {m0 : ℕ} (hm0 : m0 = 23)
-    (a b : {r // r ∈ univ.filter (fun x : Fin 157 => (S.filter (x ∈ ·)).card = 11)} → Fin m0)
-    (hab : ∀ r, a r ≠ b r)
-    (hgram : ∀ r s,
-      inner ℝ (u r.1) (u s.1) = ∑ i : Fin m0,
-        (if i = a r ∨ i = b r then (1 : ℝ) else 0) *
-        (if i = a s ∨ i = b s then (1 : ℝ) else 0))
-    (G : SimpleGraph (Fin m0))
-    (hG : ∀ x y, G.Adj x y ↔ ∃ r, (a r = x ∧ b r = y) ∨ (a r = y ∧ b r = x))
-    (hG_conn : G.Connected)
-    (A0 B0 : Finset (Fin m0)) (i0 : Fin m0) (hi0 : i0 ∈ A0)
-    (hunion : A0 ∪ B0 = univ) (hdisj : Disjoint A0 B0)
-    (hbip : ∀ r, (a r ∈ A0 ∧ b r ∈ B0) ∨ (a r ∈ B0 ∧ b r ∈ A0))
-    (hwalk_sgn : ∀ (x : Fin m0) (w : G.Walk x i0),
-      (-1 : ℝ) ^ w.length = if x ∈ A0 then (1 : ℝ) else -1) : False := by
-  classical
-  let R := univ.filter (fun x : Fin 157 => (S.filter (x ∈ ·)).card = 11)
-  let W : Submodule ℝ (EuclideanSpace ℝ (Fin 157)) := Submodule.span ℝ (u '' (R : Set (Fin 157)))
-  have hW_le_V : W ≤ V := Submodule.span_le.mpr (by rintro _ ⟨x, _, rfl⟩; exact huV x)
-  let sgn : Fin m0 → ℝ := fun i => if i ∈ A0 then 1 else -1
-  have hsgn_sq : ∀ i : Fin m0, sgn i * sgn i = 1 := fun i => by simp only [sgn]; split_ifs <;> norm_num
-  have hsgn_edge : ∀ r : {r // r ∈ R}, sgn (a r) + sgn (b r) = 0 := fun r => by
-    rcases hbip r with ⟨ha, hb⟩ | ⟨ha, hb⟩
-    · have hnb : b r ∉ A0 := fun h => disjoint_left.mp hdisj h hb
-      simp [sgn, ha, hnb]
-    · have hna : a r ∉ A0 := fun h => disjoint_left.mp hdisj h ha
-      simp [sgn, hna, hb]
-  -- Build 22 linearly independent vectors in W corresponding to e_j - sgn j • e_i0 (j ≠ i0)!
-  have hex_j : ∀ j : {j : Fin m0 // j ≠ i0}, ∃ c : {r // r ∈ R} → ℝ, ∀ t : Fin m0,
-      (∑ r : {r // r ∈ R}, if t = a r ∨ t = b r then c r else 0) =
-        (if t = j.1 then (1 : ℝ) else 0) - sgn j.1 * (if t = i0 then (1 : ℝ) else 0) := by
-    intro j
-    apply bipartite_hyperplane_in_range_S R a b hab G hG hG_conn A0 i0 hi0 hwalk_sgn
-    change ∑ t : Fin m0,
-        ((if t = j.1 then (1 : ℝ) else 0) - sgn j.1 * (if t = i0 then (1 : ℝ) else 0)) * sgn t = 0
-    have h1 : ∀ t : Fin m0,
-        ((if t = j.1 then (1 : ℝ) else 0) - sgn j.1 * (if t = i0 then (1 : ℝ) else 0)) * sgn t =
-        (if t = j.1 then sgn j.1 else 0) - (if t = i0 then sgn j.1 * sgn i0 else 0) := fun t => by
-      by_cases h1 : t = j.1 <;> by_cases h2 : t = i0
-      · exact absurd (h1.symm.trans h2) j.2
-      · subst h1; simp [h2]
-      · subst h2; simp [h1]
-      · simp [h1, h2]
-    simp_rw [h1, sum_sub_distrib, sum_ite_eq', mem_univ, if_true]
-    simp [sgn, hi0]
-  choose cj hcj using hex_j
-  let wj : {j : Fin m0 // j ≠ i0} → EuclideanSpace ℝ (Fin 157) := fun j =>
-    ∑ r : {r // r ∈ R}, cj j r • u r.1
-  have hwj_W : ∀ j, wj j ∈ W := fun j =>
-    W.sum_mem fun r _ => W.smul_mem _ (Submodule.subset_span ⟨r.1, r.2, rfl⟩)
-  have hwj_ind : LinearIndependent ℝ (fun j : {j : Fin m0 // j ≠ i0} => (⟨wj j, hwj_W j⟩ : W)) := by
-    rw [Fintype.linearIndependent_iff]
-    intro g hg j0
-    have hval : (∑ j : {j : Fin m0 // j ≠ i0}, g j • wj j) = 0 := by
-      have := congrArg Subtype.val hg; simpa using this
-    have hcomb : (∑ j : {j : Fin m0 // j ≠ i0}, g j • wj j) =
-        ∑ r : {r // r ∈ R}, (∑ j : {j : Fin m0 // j ≠ i0}, g j * cj j r) • u r.1 := by
-      simp only [wj, smul_sum, smul_smul]
-      rw [sum_comm]
-      exact sum_congr rfl fun r _ => by rw [Finset.sum_smul]
-    have h0 : inner ℝ (∑ r : {r // r ∈ R}, (∑ j : {j : Fin m0 // j ≠ i0}, g j * cj j r) • u r.1)
-        (∑ r : {r // r ∈ R}, (∑ j : {j : Fin m0 // j ≠ i0}, g j * cj j r) • u r.1) = 0 := by
-      rw [← hcomb, hval, inner_zero_left]
-    rw [edge_model_gram_eq R u a b hgram] at h0
-    have hsq_nn : ∀ t ∈ (univ : Finset (Fin m0)), (0 : ℝ) ≤
-        (∑ r : {r // r ∈ R}, if t = a r ∨ t = b r then ∑ j, g j * cj j r else 0) *
-        (∑ s : {s // s ∈ R}, if t = a s ∨ t = b s then ∑ j, g j * cj j s else 0) :=
-      fun _ _ => mul_self_nonneg _
-    have ht0 := (sum_eq_zero_iff_of_nonneg hsq_nn).mp h0 j0.1 (mem_univ _)
-    have hzero : (∑ r : {r // r ∈ R}, if j0.1 = a r ∨ j0.1 = b r then ∑ j, g j * cj j r else 0) = 0 :=
-      mul_self_eq_zero.mp ht0
-    have heval : (∑ r : {r // r ∈ R}, if j0.1 = a r ∨ j0.1 = b r then ∑ j, g j * cj j r else 0) =
-        g j0 := by
-      have h1 : ∀ r : {r // r ∈ R},
-          (if j0.1 = a r ∨ j0.1 = b r then ∑ j, g j * cj j r else 0) =
-          ∑ j : {j : Fin m0 // j ≠ i0}, g j * (if j0.1 = a r ∨ j0.1 = b r then cj j r else 0) :=
-        fun r => by split_ifs <;> simp
-      simp_rw [h1]
-      rw [sum_comm]
-      have h2 : ∀ j : {j : Fin m0 // j ≠ i0},
-          (∑ r : {r // r ∈ R}, g j * (if j0.1 = a r ∨ j0.1 = b r then cj j r else 0)) =
-          if j = j0 then g j0 else 0 := fun j => by
-        rw [← mul_sum, hcj j j0.1, if_neg j0.2, mul_zero, sub_zero]
-        by_cases hjj : j = j0
-        · subst hjj; simp
-        · have hne : j0.1 ≠ j.1 := fun h => hjj (Subtype.ext h.symm)
-          simp [hjj, hne]
-      simp_rw [h2, sum_ite_eq', mem_univ, if_true]
-    linarith
-  have hW_eq_V : W = V := by
-    have hcard_j : Fintype.card {j : Fin m0 // j ≠ i0} = 22 := by
-      rw [Fintype.card_subtype]
-      have heq : (univ.filter (fun j : Fin m0 => j ≠ i0)) = univ.erase i0 := by
-        ext j; simp [mem_erase]
-      rw [heq, card_erase_of_mem (mem_univ i0), card_univ, Fintype.card_fin]; omega
-    have h22 : 22 ≤ Module.finrank ℝ W := by
-      have := hwj_ind.fintype_card_le_finrank; omega
-    have hle : Module.finrank ℝ W ≤ Module.finrank ℝ V := Submodule.finrank_mono hW_le_V
-    exact Submodule.eq_of_le_of_finrank_eq hW_le_V (by omega)
-  -- Project 1_23 onto H: z1 t = 1 - ((p - q) / 23) * sgn t
-  let p : ℤ := (A0.card : ℤ)
-  let q : ℤ := (B0.card : ℤ)
-  have hsum_sgn : ∑ i : Fin m0, sgn i = ((p - q : ℤ) : ℝ) := by
-    rw [← hunion, sum_union hdisj]
-    have hA : ∑ i ∈ A0, sgn i = (A0.card : ℝ) := by
-      have h1 : ∀ i ∈ A0, sgn i = 1 := fun i hi => by simp [sgn, hi]
-      rw [sum_congr rfl h1, sum_const, nsmul_eq_mul, mul_one]
-    have hB : ∑ i ∈ B0, sgn i = -(B0.card : ℝ) := by
-      have h1 : ∀ i ∈ B0, sgn i = -1 := fun i hi => by
-        have hna : i ∉ A0 := fun h => disjoint_left.mp hdisj h hi
-        simp [sgn, hna]
-      rw [sum_congr rfl h1, sum_const, nsmul_eq_mul]; ring
-    rw [hA, hB]; simp only [p, q]; push_cast; ring
-  let z1 : Fin m0 → ℝ := fun i => 1 - (((p - q : ℤ) : ℝ) / 23) * sgn i
-  have hz1_orth : ∑ i : Fin m0, z1 i * sgn i = 0 := by
-    have h1 : ∀ i : Fin m0, z1 i * sgn i = sgn i - ((p - q : ℤ) : ℝ) / 23 := fun i => by
-      simp only [z1]
-      calc (1 - ((p - q : ℤ) : ℝ) / 23 * sgn i) * sgn i
-          = sgn i - ((p - q : ℤ) : ℝ) / 23 * (sgn i * sgn i) := by ring
-        _ = sgn i - ((p - q : ℤ) : ℝ) / 23 := by rw [hsgn_sq i, mul_one]
-    simp_rw [h1, sum_sub_distrib, hsum_sgn, sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul, hm0]
-    push_cast; ring
-  obtain ⟨c1, hc1⟩ := bipartite_hyperplane_in_range_S R a b hab G hG hG_conn A0 i0 hi0 hwalk_sgn z1 hz1_orth
-  let w1 : EuclideanSpace ℝ (Fin 157) := ∑ r : {r // r ∈ R}, c1 r • u r.1
-  have hw1_W : w1 ∈ W := W.sum_mem fun r _ => W.smul_mem _ (Submodule.subset_span ⟨r.1, r.2, rfl⟩)
-  have hw1_eq_v0 : w1 = v0 := by
-    have hdiff_W : w1 - v0 ∈ W := W.sub_mem hw1_W (hW_eq_V.symm ▸ hv0V)
-    have horth_r : ∀ r : {r // r ∈ R}, inner ℝ (w1 - v0) (u r.1) = 0 := by
-      intro r
-      rw [inner_sub_left]
-      have hw1_r : inner ℝ w1 (u r.1) = 2 := by
-        have hur : u r.1 = ∑ s : {s // s ∈ R}, (if s = r then (1 : ℝ) else 0) • u s.1 := by simp
-        rw [hur]
-        simp only [w1]
-        rw [edge_model_gram_eq R u a b hgram]
-        have hterm : ∀ i : Fin m0,
-            (∑ s : {s // s ∈ R}, if i = a s ∨ i = b s then c1 s else 0) *
-            (∑ s : {s // s ∈ R}, if i = a s ∨ i = b s then (if s = r then (1 : ℝ) else 0) else 0) =
-            if i = a r ∨ i = b r then z1 i else 0 := fun i => by
-          rw [hc1 i]
-          have h2 : (∑ s : {s // s ∈ R}, if i = a s ∨ i = b s then (if s = r then (1 : ℝ) else 0) else 0) =
-              if i = a r ∨ i = b r then 1 else 0 := by
-            have h3 : ∀ s : {s // s ∈ R},
-                (if i = a s ∨ i = b s then (if s = r then (1 : ℝ) else 0) else 0) =
-                if s = r then (if i = a r ∨ i = b r then 1 else 0) else 0 := fun s => by
-              by_cases hsr : s = r
-              · subst hsr; simp
-              · simp [hsr]
-            simp_rw [h3, sum_ite_eq', mem_univ, if_true]
-          rw [h2]; split_ifs <;> ring
-        simp_rw [hterm]
-        rw [← sum_subset (subset_univ ({a r, b r} : Finset (Fin m0))) (fun i _ hi => by
-          simp only [mem_insert, mem_singleton, not_or] at hi; simp [hi.1, hi.2]),
-          sum_insert (by simp [hab r]), sum_singleton]
-        simp only [or_true, true_or, ↓reduceIte, z1]
-        have h0 := hsgn_edge r
-        linear_combination -(((p - q : ℤ) : ℝ) / 23) * h0
-      have hv0_r : inner ℝ v0 (u r.1) = 2 := by rw [hv0_u, (mem_filter.mp r.2).2]; norm_num
-      linarith
-    have horth_W : ∀ z ∈ W, inner ℝ (w1 - v0) z = 0 := by
-      intro z hz
-      refine Submodule.span_induction ?_ ?_ ?_ ?_ hz
-      · rintro _ ⟨r, hr, rfl⟩; exact horth_r ⟨r, hr⟩
-      · simp
-      · intro x y _ _ hx hy; rw [inner_add_right, hx, hy, add_zero]
-      · intro c x _ hx; rw [inner_smul_right, hx, mul_zero]
-    exact sub_eq_zero.mp ((inner_self_eq_zero (𝕜 := ℝ)).mp (horth_W (w1 - v0) hdiff_W))
-  -- Squared norms give 22 = 23 - (p - q)^2 / 23 => (p - q)^2 = 23, impossible in ℤ!
-  have hnorm_w1 : inner ℝ w1 w1 = 23 - ((p - q : ℤ) : ℝ) ^ 2 / 23 := by
-    simp only [w1]
-    rw [edge_model_gram_eq R u a b hgram]
-    have h1 : ∀ i : Fin m0,
-        (∑ r : {r // r ∈ R}, if i = a r ∨ i = b r then c1 r else 0) *
-        (∑ s : {s // s ∈ R}, if i = a s ∨ i = b s then c1 s else 0) =
-        1 - (2 * ((p - q : ℤ) : ℝ) / 23) * sgn i + ((p - q : ℤ) : ℝ) ^ 2 / 529 := fun i => by
-      rw [hc1 i]
-      simp only [z1]
-      have hsq := hsgn_sq i
-      calc (1 - ((p - q : ℤ) : ℝ) / 23 * sgn i) * (1 - ((p - q : ℤ) : ℝ) / 23 * sgn i)
-          = 1 - (2 * ((p - q : ℤ) : ℝ) / 23) * sgn i +
-              ((p - q : ℤ) : ℝ) ^ 2 / 529 * (sgn i * sgn i) := by ring
-        _ = 1 - (2 * ((p - q : ℤ) : ℝ) / 23) * sgn i + ((p - q : ℤ) : ℝ) ^ 2 / 529 := by
-            rw [hsq, mul_one]
-    simp_rw [h1, sum_add_distrib, sum_sub_distrib, ← mul_sum, hsum_sgn, sum_const, card_univ,
-      Fintype.card_fin, nsmul_eq_mul, hm0]
-    push_cast; ring
-  rw [hw1_eq_v0, hv0_sq] at hnorm_w1
-  have h23r : (((p - q) ^ 2 : ℤ) : ℝ) = ((23 : ℤ) : ℝ) := by
-    push_cast at hnorm_w1 ⊢; linarith
-  have h23z : (p - q) ^ 2 = 23 := by exact_mod_cast h23r
-  rcases le_or_gt (p - q) 4 with hle4 | hgt4
-  · rcases le_or_gt (p - q) (-5) with hle5 | hgt5
-    · nlinarith
-    · nlinarith
-  · nlinarith
-
-theorem axes_upper
-    (S : Finset (Finset (Fin 157)))
-    (V : Submodule ℝ (EuclideanSpace ℝ (Fin 157)))
-    (u : Fin 157 → EuclideanSpace ℝ (Fin 157))
-    (v0 : EuclideanSpace ℝ (Fin 157))
-    (hdimV : Module.finrank ℝ V = 22)
-    (huV : ∀ x, u x ∈ V)
-    (hv0V : v0 ∈ V)
-    (hv0_u : ∀ x, inner ℝ v0 (u x) = ((13 - (S.filter (x ∈ ·)).card : ℕ) : ℝ))
-    (hv0_sq : inner ℝ v0 v0 = 22)
-    {m0 : ℕ} (hm0 : m0 = 23)
-    (a b : {r // r ∈ univ.filter (fun x : Fin 157 => (S.filter (x ∈ ·)).card = 11)} → Fin m0)
-    (hab : ∀ r, a r ≠ b r)
-    (hgram : ∀ r s,
-      inner ℝ (u r.1) (u s.1) = ∑ i : Fin m0,
-        (if i = a r ∨ i = b r then (1 : ℝ) else 0) *
-        (if i = a s ∨ i = b s then (1 : ℝ) else 0))
-    (G : SimpleGraph (Fin m0))
-    (hG : ∀ x y, G.Adj x y ↔ ∃ r, (a r = x ∧ b r = y) ∨ (a r = y ∧ b r = x))
-    (hG_conn : G.Connected)
-    : False := by
-  classical
-  let R := univ.filter (fun x : Fin 157 => (S.filter (x ∈ ·)).card = 11)
-  by_cases odd : ∃ (i : Fin m0) (w : G.Walk i i), Odd w.length
-  · obtain ⟨w0, w_odd, hodd⟩ := odd
-    -- Step 1: Every standard basis vector e_i is in range S_map, giving orthonormal f_i ∈ V!
-    have hS_basis : ∀ i : Fin m0, ∃ c : {r // r ∈ R} → ℝ,
-        ∀ t : Fin m0, (∑ r : {r // r ∈ R}, if t = a r ∨ t = b r then c r else 0) =
-          if t = i then (1 : ℝ) else 0 := by
-      obtain ⟨c0, hc0⟩ := walk_alt_in_range_S R a b hab G hG w_odd
-      have hpow0 : (-1 : ℝ) ^ w_odd.length = -1 := hodd.neg_one_pow
-      intro i
-      obtain ⟨wi⟩ := hG_conn i w0
-      obtain ⟨ci, hci⟩ := walk_alt_in_range_S R a b hab G hG wi
-      let s : ℝ := (-1 : ℝ) ^ wi.length
-      refine ⟨fun r => ci r + (s / 2) * c0 r, fun t => ?_⟩
-      have hsp : ∀ r : {r // r ∈ R},
-          (if t = a r ∨ t = b r then ci r + s / 2 * c0 r else 0) =
-          (if t = a r ∨ t = b r then ci r else 0) +
-            (s / 2) * (if t = a r ∨ t = b r then c0 r else 0) := fun r => by split_ifs <;> ring
-      simp_rw [hsp, sum_add_distrib, ← mul_sum, hci t, hc0 t, hpow0]
-      simp only [s]
-      ring
-    choose c_e hc_e using hS_basis
-    let f : Fin m0 → EuclideanSpace ℝ (Fin 157) := fun i =>
-      ∑ r : {r // r ∈ R}, c_e i r • u r.1
-    have hfV : ∀ i : Fin m0, f i ∈ V := fun i =>
-      V.sum_mem fun r _ => V.smul_mem _ (huV r.1)
-    have hf_orth : ∀ i j : Fin m0, inner ℝ (f i) (f j) = if i = j then 1 else 0 := by
-      intro i j
-      simp only [f]
-      rw [edge_model_gram_eq R u a b hgram]
-      have hterm : ∀ t : Fin m0,
-          (∑ r : {r // r ∈ R}, if t = a r ∨ t = b r then c_e i r else 0) *
-          (∑ s : {r // r ∈ R}, if t = a s ∨ t = b s then c_e j s else 0) =
-          if t = i then (if i = j then (1 : ℝ) else 0) else 0 := fun t => by
-        rw [hc_e i t, hc_e j t]
-        by_cases hti : t = i
-        · subst hti; split_ifs <;> norm_num
-        · simp [hti]
-      simp_rw [hterm, sum_ite_eq', mem_univ, if_true]
-    have hu_eq : ∀ r : {r // r ∈ R}, u r.1 = f (a r) + f (b r) := by
-      intro r
-      have hL : u r.1 = ∑ s : {s // s ∈ R}, (if s = r then (1 : ℝ) else 0) • u s.1 := by
-        simp
-      have hR : f (a r) + f (b r) = ∑ s : {s // s ∈ R}, (c_e (a r) s + c_e (b r) s) • u s.1 := by
-        simp only [f, ← sum_add_distrib]
-        exact sum_congr rfl fun s _ => (add_smul _ _ _).symm
-      rw [hL, hR]
-      apply edge_model_T_eq_of_S_eq R u a b hgram
-      intro i
-      have hsp1 : (∑ s : {s // s ∈ R}, if i = a s ∨ i = b s then (if s = r then (1 : ℝ) else 0) else 0) =
-          if i = a r ∨ i = b r then 1 else 0 := by
-        have h1 : ∀ s : {s // s ∈ R},
-            (if i = a s ∨ i = b s then (if s = r then (1 : ℝ) else 0) else 0) =
-            if s = r then (if i = a r ∨ i = b r then 1 else 0) else 0 := fun s => by
-          by_cases hsr : s = r
-          · subst hsr; simp
-          · simp [hsr]
-        simp_rw [h1, sum_ite_eq', mem_univ, if_true]
-      have hsp2 : (∑ s : {s // s ∈ R}, if i = a s ∨ i = b s then c_e (a r) s + c_e (b r) s else 0) =
-          (if i = a r then (1 : ℝ) else 0) + (if i = b r then (1 : ℝ) else 0) := by
-        have h1 : ∀ s : {s // s ∈ R},
-            (if i = a s ∨ i = b s then c_e (a r) s + c_e (b r) s else 0) =
-            (if i = a s ∨ i = b s then c_e (a r) s else 0) +
-            (if i = a s ∨ i = b s then c_e (b r) s else 0) := fun s => by split_ifs <;> ring
-        simp_rw [h1, sum_add_distrib, hc_e (a r) i, hc_e (b r) i]
-      rw [hsp1, hsp2]
-      by_cases ha' : i = a r <;> by_cases hb' : i = b r
-      · exact absurd (ha'.symm.trans hb') (hab r)
-      · simp [ha', hab r]
-      · simp [hb', (hab r).symm]
-      · simp [ha', hb']
-    -- Step 2: 13 ≤ m0 ≤ 22
-    have hm0_le_22 : m0 ≤ 22 := by
-      have hlin : LinearIndependent ℝ (fun i : Fin m0 => (⟨f i, hfV i⟩ : V)) := by
-        rw [Fintype.linearIndependent_iff]
-        intro g hg j
-        have h0 : inner ℝ (∑ i : Fin m0, g i • f i) (f j) = 0 := by
-          have hval : (∑ i : Fin m0, g i • f i) = 0 := by
-            have := congrArg Subtype.val hg
-            simpa using this
-          rw [hval, inner_zero_left]
-        rw [sum_inner] at h0
-        have hterm : ∀ i : Fin m0, inner ℝ (g i • f i) (f j) = if i = j then g j else 0 := fun i => by
-          rw [inner_smul_left, conj_trivial, hf_orth i j]
-          by_cases hij : i = j
-          · subst hij; simp
-          · simp [hij]
-        simp_rw [hterm, sum_ite_eq', mem_univ, if_true] at h0
-        exact h0
-      have hle := hlin.fintype_card_le_finrank
-      rw [Fintype.card_fin, hdimV] at hle
-      exact hle
-    omega
-  · push Not at odd
-    let i0 : Fin m0 := ⟨0, by omega⟩
-    obtain ⟨A,B,hi,hu,hd,hcross,hs⟩ := bipartite_partition_of_no_odd_walk G hG_conn i0 odd
-    apply bipartite_contradiction_23 S V u v0 hdimV huV hv0V hv0_u hv0_sq hm0 a b hab hgram
-      G hG hG_conn A B i0 hi hu hd _ hs
-    intro r
-    exact hcross _ _ ((hG _ _).mpr ⟨r,Or.inl ⟨rfl,rfl⟩⟩)
-
 end Seed135Frame
 
 -- Seed135RankCut
@@ -6078,7 +4422,6 @@ lemma even_plane (A : Finset (Fin m0)) (p : Fin m0) (hp : p ∈ A)
   · intro h
     obtain ⟨c,hc⟩ := bipartite_hyperplane_in_range_S R a b hab G hG hG_conn A p hp walk z h
     exact ⟨c,funext hc⟩
-
 
 theorem cut_rank (u : Fin 157 → EuclideanSpace ℝ (Fin 157))
     (hgram : ∀ r s : {r // r ∈ R},
@@ -6412,7 +4755,6 @@ lemma lift_mass (z : Fin m → ℝ) (hz : z ∈ LinearMap.range (edge_sum R a b)
   change inner ℝ p p = _
   rw [cut_proj W v p mp, ← dot p mp, real_inner_comm, cut_proj W v _ md, tv]
 
-
 include hab hG conn gram hv in
 lemma odd_mass (p : Fin m) (w : G.Walk p p) (hw : Odd w.length) :
     cut_mass (Submodule.span ℝ (u '' (R : Set (Fin 157)))) v = (m : ℝ) := by
@@ -6623,7 +4965,6 @@ lemma closed_rank (R : Finset (Fin 157)) (cl : cut_closed u Q R) (ne : R.Nonempt
       simp only [cut_space, coe_union, Set.image_union, Submodule.span_union]
     rw [spaces,add]
     exact ⟨by omega,fun h => by omega⟩
-
 
 theorem two_components (disc : ¬ cut_connected u Q) :
     ∃ A B : Finset (Fin 157), A ∪ B = Q ∧ Disjoint A B ∧
@@ -7382,11 +5723,8 @@ private def check : Bool :=
     (u/63))
   (176/80)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
 private theorem verified : check = true := by decide +kernel
 
-set_option maxHeartbeats 2000000 in
 theorem bounds {a b c d e f g i R : ℕ}
     (cost : 3*a + 8*b + 15*c + 24*d + 35*e + 48*f + 63*g + 80*i = 176)
     (total : 2*R + mass a b c d e f g i = 286)
@@ -7429,7 +5767,6 @@ theorem bounds {a b c d e f g i R : ℕ}
     omega
   exact of_decide_eq_true ht
 
-
 end Seed135Profiles
 
 -- Seed135Counts
@@ -7466,7 +5803,6 @@ open Seed135Profiles
 
 def freq (d : Fin 157 → ℕ) (j : ℕ) := (univ.filter (fun x => d x = j)).card
 
-set_option maxHeartbeats 1000000 in
 lemma by_value (d : Fin 157 → ℕ) (rangeD : ∀ x, d x ≤ 10 ∧ d x ≠ 1)
     (f : ℕ → ℕ) (hz : f 0 = 0) :
     ∑ x, f (d x) = f 2*freq d 2 + f 3*freq d 3 + f 4*freq d 4 +
@@ -7481,7 +5817,6 @@ lemma by_value (d : Fin 157 → ℕ) (rangeD : ∀ x, d x ≤ 10 ∧ d x ≠ 1)
   obtain ⟨le,ne⟩ := rangeD x
   interval_cases d x <;> (first | contradiction | norm_num [hz])
 
-set_option maxHeartbeats 2000000 in
 theorem profile_of_incidence
     (S : Finset (Finset (Fin 157))) (hc : S.card = 135)
     (hs : ∀ b ∈ S, b.card = 13)
@@ -7589,171 +5924,8 @@ lemma incidence_le
     obtain ⟨b, _, h⟩ := mem_biUnion.mp hy
     exact (mem_inter.mp h).2)
 
-/-- A block through x either meets M or contains two other positive
-    companions. The special set K can also be chosen to be just {x}. -/
-lemma companions
-    (meet : ∀ b ∈ S, ∀ c ∈ S, b ≠ c → (b ∩ c).card = 1)
-    (shift : ∀ b ∈ S, (b ∩ P).card % 3 = (b ∩ M).card % 3)
-    (dis : Disjoint P M) (sub : K ⊆ P)
-    (apart : ∀ b ∈ S, (b ∩ K).card ≤ 1)
-    {x : α} (hx : x ∈ K) :
-    2 * degree S x + K.card ≤ 2 * M.card + P.card := by
-  have hm := incidence_le meet (disjoint_left.mp dis (sub hx))
-  have hp := incidence_le (x := x) (A := P \ K) meet
-    (fun h => (mem_sdiff.mp h).2 hx)
-  have h : ∑ _b ∈ S.filter (x ∈ ·), 2 ≤
-      ∑ b ∈ S.filter (x ∈ ·), (2 * (b ∩ M).card + (b ∩ (P \ K)).card) := by
-    apply sum_le_sum
-    intro b hb
-    obtain ⟨hb', xb⟩ := mem_filter.mp hb
-    have hs := shift b hb'
-    have hpos : 0 < (b ∩ P).card := card_pos.mpr ⟨x, mem_inter.mpr ⟨xb, sub hx⟩⟩
-    have ha := apart b hb'
-    have hdiff : b ∩ (P \ K) = (b ∩ P) \ (b ∩ K) := by ext; simp; tauto
-    rw [hdiff, card_sdiff_of_subset (inter_subset_inter (Subset.refl b) sub)]
-    omega
-  rw [sum_const, smul_eq_mul, sum_add_distrib, ← mul_sum] at h
-  rw [card_sdiff_of_subset sub] at hp
-  have hsub := card_le_card sub
-  unfold degree
-  omega
-
-/-- Ten old blocks through a special point and nine negatives give a
-    block avoiding M. Both remaining positives must be on that block. -/
-lemma pair_block
-    (meet : ∀ b ∈ S, ∀ c ∈ S, b ≠ c → (b ∩ c).card = 1)
-    (shift : ∀ b ∈ S, (b ∩ P).card % 3 = (b ∩ M).card % 3)
-    (dis : Disjoint P M) (sub : K ⊆ P)
-    (apart : ∀ b ∈ S, (b ∩ K).card ≤ 1)
-    (kp : (P \ K).card = 2) (mc : M.card = 9)
-    {x : α} (hx : x ∈ K) (deg : degree S x = 10) :
-    ∃ b ∈ S, x ∈ b ∧ P \ K ⊆ b := by
-  have hm := incidence_le meet (disjoint_left.mp dis (sub hx))
-  have he : ∃ b ∈ S.filter (x ∈ ·), (b ∩ M).card = 0 := by
-    by_contra! h
-    have hle : ∑ _b ∈ S.filter (x ∈ ·), 1 ≤ ∑ b ∈ S.filter (x ∈ ·), (b ∩ M).card :=
-      sum_le_sum fun b hb => Nat.one_le_iff_ne_zero.mpr (h b hb)
-    rw [sum_const, smul_eq_mul, mul_one] at hle
-    unfold degree at deg
-    omega
-  obtain ⟨b, hb, he⟩ := he
-  obtain ⟨hb', xb⟩ := mem_filter.mp hb
-  refine ⟨b,hb',xb,?_⟩
-  have hs := shift b hb'
-  have hpos : 0 < (b ∩ P).card := card_pos.mpr ⟨x, mem_inter.mpr ⟨xb, sub hx⟩⟩
-  have ha := apart b hb'
-  have heq : b ∩ (P \ K) = P \ K := by
-    apply eq_of_subset_of_card_le inter_subset_right
-    have hdiff : b ∩ (P \ K) = (b ∩ P) \ (b ∩ K) := by ext; simp; tauto
-    rw [hdiff, card_sdiff_of_subset (inter_subset_inter (Subset.refl b) sub)]
-    omega
-  exact fun y hy => (mem_inter.mp (heq.symm ▸ hy : y ∈ b ∩ (P \ K))).1
-
-theorem no_four_special
-    (meet : ∀ b ∈ S, ∀ c ∈ S, b ≠ c → (b ∩ c).card = 1)
-    (shift : ∀ b ∈ S, (b ∩ P).card % 3 = (b ∩ M).card % 3)
-    (dis : Disjoint P M) (sub : K ⊆ P)
-    (apart : ∀ b ∈ S, (b ∩ K).card ≤ 1)
-    (special : ∀ x ∈ K, degree S x = 10)
-    (kc : K.card = 4) (pc : P.card = 6) (mc : M.card = 9) : False := by
-  have kp : (P \ K).card = 2 := by rw [card_sdiff_of_subset sub, kc, pc]
-  obtain ⟨x, hx, y, hy, hxy⟩ := one_lt_card.mp (show 1 < K.card by omega)
-  obtain ⟨b,hb,xb,hbp⟩ := pair_block meet shift dis sub apart kp mc hx (special x hx)
-  obtain ⟨c,hc,yc,hcp⟩ := pair_block meet shift dis sub apart kp mc hy (special y hy)
-  have eq : b = c := by
-    by_contra hne
-    have hle := card_le_card (subset_inter hbp hcp)
-    rw [meet b hb c hc hne, kp] at hle
-    omega
-  subst c
-  have hgt : 1 < (b ∩ K).card :=
-    one_lt_card.mpr ⟨x, mem_inter.mpr ⟨xb,hx⟩, y, mem_inter.mpr ⟨yc,hy⟩, hxy⟩
-  exact (not_lt.mpr (apart b hb)) hgt
-
-/-- Each point needs distinct companions, including those of larger
-    deficit. Every block contains at most one copy of the point. -/
-lemma point_companions
-    (meet : ∀ b ∈ S, ∀ c ∈ S, b ≠ c → (b ∩ c).card = 1)
-    (shift : ∀ b ∈ S, (b ∩ P).card % 3 = (b ∩ M).card % 3)
-    (dis : Disjoint P M) {x : α} (hx : x ∈ P) :
-    2 * degree S x + 1 ≤ 2 * M.card + P.card := by
-  have hsub : ({x} : Finset α) ⊆ P := singleton_subset_iff.mpr hx
-  have ha : ∀ b ∈ S, (b ∩ ({x} : Finset α)).card ≤ 1 := fun b _ => by
-    simpa using card_le_card (inter_subset_right (s₁ := b) (s₂ := ({x} : Finset α)))
-  simpa using companions meet shift dis hsub ha (mem_singleton_self x)
-
 def cost (S : Finset (Finset α)) (x : α) : ℕ :=
   (13 - degree S x) * (11 - degree S x)
-
-/-- Six points on at most five blocks each would exceed the entire
-    deficit budget for 136 blocks. -/
-lemma few_low_degree {A U : Finset α}
-    (budget : ∑ x ∈ U, cost S x ≤ 147)
-    (sub : A ⊆ U) (low : ∀ x ∈ A, degree S x ≤ 5) : A.card ≤ 3 := by
-  have h : ∑ _x ∈ A, 48 ≤ ∑ x ∈ A, cost S x := by
-    apply sum_le_sum
-    intro x hx
-    have hx' := low x hx
-    exact Nat.mul_le_mul (show 8 ≤ 13 - degree S x by omega)
-      (show 6 ≤ 11 - degree S x by omega)
-  have hu := sum_le_sum_of_subset (f := cost S) sub
-  rw [sum_const, smul_eq_mul] at h
-  omega
-
-/-- Under the two budget bounds, separation of deficit-three
-    positives rules out every nonempty pair of fractional classes. -/
-theorem no_shifts
-    (meet : ∀ b ∈ S, ∀ c ∈ S, b ≠ c → (b ∩ c).card = 1)
-    (shift : ∀ b ∈ S, (b ∩ P).card % 3 = (b ∩ M).card % 3)
-    (dis : Disjoint P M) (sub : K ⊆ P)
-    (apart : ∀ b ∈ S, (b ∩ K).card ≤ 1)
-    (special : ∀ x ∈ K, degree S x = 10)
-    (bound : K.card ≤ 4) (pc : P.card % 3 = 0) (mc : M.card % 3 = 0)
-    (weight : 20 * (P.card + M.card) ≤ 180 + 36 * K.card)
-    (lower : ∀ x ∈ P ∪ M, 4 ≤ degree S x)
-    (budget : ∑ x ∈ P ∪ M, cost S x ≤ 147) : P.card + M.card = 0 := by
-  by_cases hk : 0 < K.card
-  · obtain ⟨x,hx⟩ := card_pos.mp hk
-    have h := companions meet shift dis sub apart hx
-    rw [special x hx] at h
-    have hsub := card_le_card sub
-    exact (no_four_special meet shift dis sub apart special (by omega) (by omega)
-      (by omega)).elim
-  have hp := fun x hx => point_companions meet shift dis (x := x) hx
-  have hm := fun x hx =>
-    point_companions meet (fun b hb => (shift b hb).symm) dis.symm (x := x) hx
-  have ps : P.card ≤ 3 := by
-    by_contra! h
-    apply not_le_of_gt h
-    apply few_low_degree budget subset_union_left
-    intro x hx
-    have h' := hp x hx
-    omega
-  have ms : M.card ≤ 3 := by
-    by_contra! h
-    apply not_le_of_gt h
-    apply few_low_degree budget subset_union_right
-    intro x hx
-    have h' := hm x hx
-    omega
-  have total : (P ∪ M).card ≤ 3 := by
-    apply few_low_degree budget (Subset.refl _)
-    intro x hx
-    rcases mem_union.mp hx with h|h
-    · have h' := hp x h
-      omega
-    · have h' := hm x h
-      omega
-  rw [card_union_of_disjoint dis] at total
-  by_contra hne
-  obtain ⟨x,hx⟩ := card_pos.mp
-    (show 0 < (P ∪ M).card by rw [card_union_of_disjoint dis]; omega)
-  have hmin := lower x hx
-  rcases mem_union.mp hx with h|h
-  · have h' := hp x h
-    omega
-  · have h' := hm x h
-    omega
 
 end Seed136Companions
 
@@ -7829,85 +6001,6 @@ lemma fraction_support (z : Fin 157 → ℝ) (b : Finset (Fin 157))
   rw [← add_sum_erase _ _ hb, sum_congr rfl hk] at line
   push_cast
   linarith
-
-theorem fraction_small
-    (S : Finset (Finset (Fin 157))) (hc : S.card = 135)
-    (hs : ∀ b ∈ S, b.card = 13)
-    (hm : ∀ b ∈ S, ∀ c ∈ S, b ≠ c → (b ∩ c).card = 1)
-    (hn : ∀ p : Fin 157, (S.filter (p ∈ ·)).card ≠ 12)
-    (z : Fin 157 → ℝ) (lines : ∀ b ∈ S, ∑ x ∈ b, z x = 1)
-    (m : ℕ) (lo : 20 ≤ m)
-    (half : ∀ x, (¬ ∃ k : ℤ, z x = (k:ℝ)) → m ≤ 4*(13 - (S.filter (x ∈ ·)).card))
-    (few : m = 20 → 32 ≤ freq (fun x => 13 - (S.filter (x ∈ ·)).card) 3) :
-    ∀ x, ∃ k : ℤ, z x = (k:ℝ) := by
-  classical
-  intro w
-  by_contra hw
-  let d := fun x : Fin 157 => 13 - (S.filter (x ∈ ·)).card
-  let F := univ.filter (fun x => ¬ ∃ k : ℤ, z x = (k : ℝ))
-  have hf (x) : x ∈ F ↔ ¬ ∃ k : ℤ, z x = (k : ℝ) := by simp only [F, mem_filter, mem_univ, true_and]
-  have nonempty : F.Nonempty := ⟨w,(hf w).mpr hw⟩
-  have support (b) (hb : b ∈ S) := fraction_support z b (lines b hb) F hf
-  have deg (x) (_ : x ∈ F) : d x + (S.filter (x ∈ ·)).card = 13 :=
-    Nat.sub_add_cancel (deg_le_13 S hs hm x)
-  have high (x) (hx : x ∈ F) : m ≤ 4 * d x := half x ((hf x).mp hx)
-  have total : ∑ x, d x * (d x - 2) = 176 := by
-    have h : (∑ x, ((d x * (d x - 2) : ℕ) : ℤ)) = 176 := by
-      rw [← sum_delta_excess_eq S hc hs hm]
-      apply sum_congr rfl
-      intro x _
-      change ((d x * (d x - 2) : ℕ) : ℤ) = (d x : ℤ) * ((d x : ℤ)-2)
-      by_cases h0 : d x = 0
-      · simp [h0]
-      have hx := hn x
-      have h2 : 2 ≤ d x := by unfold d at *; omega
-      rw [Nat.cast_mul,Nat.cast_sub h2]
-      norm_num
-    exact_mod_cast h
-  have budget : ∑ x ∈ F, d x * (d x - 2) ≤ 176 :=
-    le_trans (sum_le_sum_of_subset (subset_univ F)) total.le
-  obtain ⟨x,hx,small⟩ := Seed135.small_deficit S F d nonempty hm deg
-    (fun y _ => delta_le_10 S hc hs hm hn y) budget support
-  have hmx := high x hx
-  have triples : 32 ≤ freq d 3 := few (by omega)
-  have needed : (S.filter (x ∈ ·)).card ≤ (F.erase x).card := by
-    apply le_trans _ (Seed136Companions.incidence_le hm (notMem_erase x F))
-    calc
-      _ = ∑ _b ∈ S.filter (x ∈ ·), (1 : ℕ) := by simp
-      _ ≤ _ := by
-        apply sum_le_sum
-        intro b hb
-        obtain ⟨hb,hxb⟩ := mem_filter.mp hb
-        have pos := card_pos.mpr (show (b ∩ F).Nonempty from ⟨x,mem_inter.mpr ⟨hxb,hx⟩⟩)
-        have diff : b ∩ F.erase x = (b ∩ F).erase x := by ext; simp only [mem_inter, mem_erase, and_left_comm]
-        rw [diff,card_erase_of_mem (mem_inter.mpr ⟨hxb,hx⟩)]
-        have := support b hb
-        omega
-  rw [card_erase_of_mem hx] at needed
-  have hxdeg := deg x hx
-  have both : 15 * F.card + 3 * freq d 3 ≤ 176 := by
-    calc
-      _ = ∑ y, ((if y ∈ F then 15 else 0) + (if d y = 3 then 3 else 0)) := by
-        have hu : univ.filter (fun y => y ∈ F) = F := by ext; simp
-        rw [sum_add_distrib, ← sum_filter, ← sum_filter, hu, sum_const, sum_const,
-          smul_eq_mul, smul_eq_mul]
-        unfold freq
-        ring
-      _ ≤ _ := by
-        rw [← total]
-        apply sum_le_sum
-        intro y _
-        by_cases hy : y ∈ F
-        · have hv := high y hy
-          have h5 : 5 ≤ d y := by omega
-          rw [if_pos hy, if_neg (show d y ≠ 3 by omega)]
-          exact Nat.mul_le_mul h5 (show 3 ≤ d y - 2 by omega)
-        · rw [if_neg hy]
-          split
-          · rename_i h3
-            norm_num [h3]
-          · simp
-  omega
 
 end Seed135Frame
 
@@ -8306,46 +6399,7 @@ theorem degree_eleven
   have hs := sum_le_sum others
   rw [sum_const, smul_eq_mul,card_erase_of_mem hx] at hs
   omega
-/-- This single bound suffices for all three A(10)+A(12) cases
-    and both D(10)+A(12) cases, since the smaller component has ≤25 edges. -/
-theorem degree_twelve
-    (shape : (L.card = 5 ∧ R.card = 7) ∨ (L.card = 6 ∧ R.card = 6))
-    (upper : ∀ x ∈ L, ∀ y ∈ R, E x y →
-      (R.filter (E x)).card + (L.filter (fun z => E z y)).card ≤ 11)
-    {other : ℕ} (cap : other ≤ 25) :
-    other + (∑ x ∈ L, (R.filter (E x)).card) < 57 := by
-  have h := saturation_bound L R E upper
-  rcases shape with ⟨a,b⟩ | ⟨a,b⟩ <;> rw [a,b] at h <;> omega
-
-/-- The D(9) component has at most 19 edges. -/
-theorem degree_thirteen
-    (hl : L.card = 6) (hr : R.card = 7)
-    (upper : ∀ x ∈ L, ∀ y ∈ R, E x y →
-      (R.filter (E x)).card + (L.filter (fun z => E z y)).card ≤ 11)
-    {other : ℕ} (cap : other ≤ 19) :
-    other + (∑ x ∈ L, (R.filter (E x)).card) < 57 := by
-  have h := saturation_bound L R E upper
-  rw [hl,hr] at h
-  omega
 end
-
-theorem paired_eleven {α β γ δ : Type*}
-    (L : Finset α) (R : Finset β) (E : α → β → Prop) [DecidableRel E]
-    (hl : L.card = 5) (hr : R.card = 6)
-    (left : ∀ x ∈ L, ∃ y ∈ R, E x y)
-    (right : ∀ y ∈ R, ∃ x ∈ L, E x y)
-    (lower : ∀ x ∈ L, ∀ y ∈ R, E x y →
-      10 ≤ (R.filter (E x)).card + (L.filter (fun z => E z y)).card)
-    (P : Finset γ) (Q : Finset δ) (F : γ → δ → Prop) [DecidableRel F]
-    (hp : P.card = 5) (hq : Q.card = 6)
-    (p : ∀ x ∈ P, ∃ y ∈ Q, F x y)
-    (q : ∀ y ∈ Q, ∃ x ∈ P, F x y)
-    (other : ∀ x ∈ P, ∀ y ∈ Q, F x y →
-      10 ≤ (Q.filter (F x)).card + (P.filter (fun z => F z y)).card) :
-    57 < (∑ x ∈ L, (R.filter (E x)).card) + ∑ x ∈ P, (Q.filter (F x)).card := by
-  have := degree_eleven L R E hl hr left right lower
-  have := degree_eleven P Q F hp hq p q other
-  omega
 
 /-- For 57 roots, only four units of d(d−3) remain after removing
     the roots. Each unit above three costs at least four. This proves
@@ -8512,8 +6566,6 @@ private theorem scan_spec {test : ℕ → Bool} {k : ℕ} (h : scan test k = tru
     · exact he.symm ▸ h.1
     exact ih h.2 (by omega)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem checked :
     scan (fun i => scan (fun j => scan (fun s => scan (fun u =>
       test (i+9) s (j+9) u) 7) 7) 4) 4 = true := by decide +kernel
@@ -8946,7 +6998,6 @@ end Seed135Profiles
 namespace Seed135Frame
 open Finset Seed135Profiles
 
-set_option maxHeartbeats 1500000 in
 theorem cut_low
     (S : Finset (Finset (Fin 157))) (hcard : S.card = 135)
     (hsize : ∀ b ∈ S, b.card = 13)
@@ -9231,33 +7282,6 @@ theorem volume_excluded (x : ℝ) (h : ∃ q : ℚ, x = (q : ℝ)^2)
     norm_num at this
 
 omit [DecidableEq P]
-/-- Orthogonal groups of row vectors have multiplicative Gram determinants. -/
-theorem gram_orthogonal (B : Matrix I P ℝ) (C : Matrix K P ℝ)
-    (orth : B * Cᵀ = 0) :
-    ((fromRows B C) * (fromRows B C)ᵀ).det = (B * Bᵀ).det * (C * Cᵀ).det := by
-  rw [transpose_fromRows, fromRows_mul_fromCols, orth, det_fromBlocks_zero₁₂]
-
-/-- Adjoining v to a lattice basis multiplies its Gram determinant by the
-    squared length of the residual. No inverse or nonsingularity is needed. -/
-theorem gram_adjoin (B : Matrix I P ℝ) (v : Matrix Unit P ℝ)
-    (c : Matrix Unit I ℝ) (w : Matrix Unit P ℝ)
-    (residual : w = v - c * B) (orth : B * wᵀ = 0) :
-    ((fromRows B v) * (fromRows B v)ᵀ).det =
-      (B * Bᵀ).det * (w * wᵀ) () () := by
-  let D := fromBlocks (1 : Matrix I I ℝ) 0 (-c) (1 : Matrix Unit Unit ℝ)
-  have d : D.det = 1 := by
-    unfold D
-    rw [det_fromBlocks_zero₁₂, det_one, det_one, one_mul]
-  have change : D * fromRows B v = fromRows B w := by
-    unfold D
-    rw [fromBlocks_mul_fromRows, Matrix.one_mul, Matrix.zero_mul,
-      add_zero, Matrix.neg_mul, Matrix.one_mul, add_comm, ← sub_eq_add_neg, ← residual]
-  have h := gram_orthogonal B w orth
-  rw [det_unique (w * wᵀ), ← change, transpose_mul, Matrix.mul_assoc,
-    ← Matrix.mul_assoc (fromRows B v), det_mul, det_mul, det_transpose,
-    d, one_mul, mul_one] at h
-  exact h
-
 end Seed135
 
 -- Seed135CutReject
@@ -9603,44 +7627,6 @@ theorem product_square {I J : Type} [Fintype I] [Fintype J] [DecidableEq I] [Dec
     · exact integral i x
     · exact ⟨((13 - (S.filter (x ∈ ·)).card : ℕ) : ℤ), by simpa using vu x⟩
 
-
-
-theorem exclude_four {I J : Type} [Fintype I] [Fintype J] [DecidableEq I] [DecidableEq J]
-    (S : Finset (Finset (Fin 157))) (hc : S.card = 135)
-    (hs : ∀ b ∈ S, b.card = 13)
-    (hm : ∀ b ∈ S, ∀ c ∈ S, b ≠ c → (b ∩ c).card = 1)
-    (V : Submodule ℝ (EuclideanSpace ℝ (Fin 157)))
-    (u : Fin 157 → EuclideanSpace ℝ (Fin 157))
-    (dim : Module.finrank ℝ V = 22) (hu : ∀ x, u x ∈ V)
-    (diag : ∀ x, inner ℝ (u x) (u x) = ((13 - (S.filter (x ∈ ·)).card : ℕ) : ℝ))
-    (off : ∀ x y, x ≠ y → inner ℝ (u x) (u y) = if (∀ L ∈ S, x ∈ L → y ∉ L) then 1 else 0)
-    (v : EuclideanSpace ℝ (Fin 157)) (hv : v ∈ V) (vv : inner ℝ v v = 22)
-    (vu : ∀ x, inner ℝ v (u x) = ((13 - (S.filter (x ∈ ·)).card : ℕ) : ℝ))
-    (W T : Submodule ℝ (EuclideanSpace ℝ (Fin 157))) (hw : W ≤ V) (ht : T ≤ V)
-    (orth : ∀ x ∈ W, ∀ y ∈ T, inner ℝ x y = 0)
-    (l : I → EuclideanSpace ℝ (Fin 157)) (r : J → EuclideanSpace ℝ (Fin 157))
-    (ml : ∀ i, l i ∈ W) (mr : ∀ i, r i ∈ T)
-    (il : ∀ i x, ∃ z : ℤ, inner ℝ (l i) (u x) = (z:ℝ))
-    (ir : ∀ i x, ∃ z : ℤ, inner ℝ (r i) (u x) = (z:ℝ))
-    (dl : Module.finrank ℝ W = Fintype.card I) (dr : Module.finrank ℝ T = Fintype.card J)
-    (size : Fintype.card I + Fintype.card J = 21)
-    (m n : ℕ) (a b : ℝ)
-    (detL : (Matrix.of fun i j => inner ℝ (l i) (l j)).det = (m:ℝ))
-    (detR : (Matrix.of fun i j => inner ℝ (r i) (r j)).det = (n:ℝ))
-    (massL : cut_mass W v = (m:ℝ) - a^2 / m)
-    (massR : cut_mass T v = (n:ℝ) - b^2 / n)
-    (pair : (m = 10 ∧ n = 13 ∧ |a| = 2 ∧ |b| = 3) ∨
-            (m = 10 ∧ n = 13 ∧ |a| = 4 ∧ |b| = 1) ∨
-            (m = 11 ∧ n = 12 ∧ |a| = 1 ∧ |b| = 4) ∨
-            (m = 11 ∧ n = 12 ∧ |a| = 3 ∧ |b| = 2)) : False := by
-  have sqr := product_square S hc hs hm V u dim hu diag off v hv vv vu W T hw ht orth
-    l r ml mr il ir dl dr (.inl size)
-  dsimp only at sqr
-  rw [if_pos size,detL,detR,massL,massR,← sq_abs a,← sq_abs b] at sqr
-  apply Seed135.volume_excluded _ sqr
-  rcases pair with ⟨rfl,rfl,ha,hb⟩|⟨rfl,rfl,ha,hb⟩|⟨rfl,rfl,ha,hb⟩|⟨rfl,rfl,ha,hb⟩ <;>
-    norm_num [ha,hb]
-
 end Seed135Frame
 
 -- Seed135Disconnected
@@ -9746,5 +7732,4 @@ theorem OMA.solution : OMA.R_Erdos723_erdos_723_variants_eq_12_R1_H1_R1_H1_R1_H1
     total tight lines dim hv disc
   obtain ⟨N,sz,cross⟩ := new_block_of_unit_int S V u v lines total tight w hw h1 h2 h3
   exact extend N sz cross
-
 

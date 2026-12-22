@@ -1,6 +1,7 @@
 import OMAStatements.S_oeis_a210380
+set_option maxHeartbeats 3000000 in
+section
 
--- Credit: @hehz2020 (with OpenAI Codex, GPT-6)
 /-!
 # A bounded error for the distinct-summand square-sum problem
 
@@ -17,7 +18,6 @@ common core. Finally we reflect successive terminal intervals in classes 10
 and 26 modulo 32. This argument keeps the error bounded even for mixed patterns.
 
 Sources and prior work
-* OEIS A210380 and OMA.S_oeis_a210380.main, statement by @jagraj28.
 * Lagarias, Odlyzko and Shearer (1983), modular bound, and Khalfalah, Lodha
   and Szemerédi (2002), asymptotic bound for square-free sumsets.
 * S. Herdade, Stability results in additive combinatorics and graph theory,
@@ -44,8 +44,6 @@ Copyright 2026.
 Released under Apache 2.0 license.
 -/
 
-
-
 /-!
 # Erdős Problem 438: finite extremal definitions
 
@@ -70,10 +68,6 @@ noncomputable def candidateSets (N : ℕ) : Finset (Finset ℕ) := by
   classical
   exact (Finset.Icc 1 N).powerset.filter SquareSumFree
 
-/-- The largest cardinality of a square-sum-free subset of `{1, ..., N}`. -/
-noncomputable def extremalSize (N : ℕ) : ℕ :=
-  (candidateSets N).sup Finset.card
-
 @[simp] theorem squareSumFree_empty : SquareSumFree ∅ := by
   simp [SquareSumFree]
 
@@ -84,29 +78,6 @@ noncomputable def extremalSize (N : ℕ) : ℕ :=
     A ∈ candidateSets N ↔ admissible N A := by
   classical
   simp [candidateSets, admissible]
-
-theorem candidateSets_nonempty (N : ℕ) : (candidateSets N).Nonempty := by
-  exact ⟨∅, mem_candidateSets_iff.mpr (admissible_empty N)⟩
-
-/-- Every admissible set is bounded by the finite extremal value. -/
-theorem card_le_extremalSize {N : ℕ} {A : Finset ℕ} (hA : admissible N A) :
-    A.card ≤ extremalSize N := by
-  exact Finset.le_sup (f := Finset.card) (mem_candidateSets_iff.mpr hA)
-
-/-- The supremum defining `extremalSize` is attained by an admissible set. -/
-theorem exists_extremizer (N : ℕ) :
-    ∃ A : Finset ℕ, admissible N A ∧ A.card = extremalSize N := by
-  obtain ⟨A, hA, hmax⟩ :=
-    Finset.exists_mem_eq_sup (candidateSets N) (candidateSets_nonempty N) Finset.card
-  exact ⟨A, mem_candidateSets_iff.mp hA, hmax.symm⟩
-
-/-- No admissible set can contain more than the `N` elements of `{1, ..., N}`. -/
-theorem extremalSize_le (N : ℕ) : extremalSize N ≤ N := by
-  obtain ⟨A, hA, hcard⟩ := exists_extremizer N
-  rw [← hcard]
-  calc
-    A.card ≤ (Finset.Icc 1 N).card := Finset.card_le_card hA.1
-    _ ≤ N := by simp
 
 end Erdos438
 end
@@ -286,65 +257,6 @@ theorem three_mul_card_of_uniform {V : Type*} [Fintype V] [DecidableEq V]
     3 * F.card = D * Fintype.card V := by
   simpa [mul_comm] using card_mul_of_uniform hF
 
-omit [Fintype V] in
-/-- General fractional-cover transfer.  If every pullback along the cover has
-at most `B` elements, then `D * |A| ≤ |F| * B`. -/
-theorem uniform_cover_transfer [Finite V] {F : Multiset (W → V)} {D B : ℕ}
-    (hF : UniformCover F D) (A : Finset (U × V))
-    (hB : ∀ f ∈ F, (coverPullback f A).card ≤ B) :
-    D * A.card ≤ F.card * B := by
-  rw [← sum_card_coverPullback_of_uniform hF A]
-  clear hF
-  revert hB
-  induction F using Multiset.induction_on with
-  | empty => simp
-  | @cons f F ih =>
-      intro hB
-      rw [Multiset.map_cons, Multiset.sum_cons, Multiset.card_cons, Nat.succ_mul]
-      rw [Nat.add_comm (F.card * B) B]
-      exact Nat.add_le_add (hB f (by simp))
-        (ih (fun g hg ↦ hB g (by simp [hg])))
-
-omit [Fintype U] [Fintype V] [DecidableEq U] in
-/-- Relation-aware form of `uniform_cover_transfer`: homomorphism pullbacks
-are independent, so any uniform bound for independent pullbacks transfers. -/
-theorem uniform_relCover_transfer [Finite U] [Finite V]
-    (RU : U → U → Prop) (RV : V → V → Prop) (RW : W → W → Prop)
-    {F : Multiset (W → V)} {D B : ℕ}
-    (hUniform : UniformCover F D) (hCover : IsRelCover RW RV F)
-    (hBound : ∀ B' : Finset (U × W), RelIndependent (RelProd RU RW) B' → B'.card ≤ B)
-    (A : Finset (U × V)) (hA : RelIndependent (RelProd RU RV) A) :
-    D * A.card ≤ F.card * B := by
-  classical
-  let : Fintype U := Fintype.ofFinite U
-  apply uniform_cover_transfer hUniform A
-  intro f hf
-  exact hBound _ (coverPullback_independent RU RV RW f A (hCover f hf) hA)
-
-omit [Fintype U] [DecidableEq U] in
-/-- Specialized LOS transfer through a positive uniform `K₃`-cover.  The
-cover degree cancels, leaving the particularly convenient denominator-free
-inequality `3 * |A| ≤ |V| * B`. -/
-theorem uniform_k3RelCover_transfer [Finite U]
-    (RU : U → U → Prop) (RV : V → V → Prop)
-    {F : Multiset (Fin 3 → V)} {D B : ℕ} (hD : 0 < D)
-    (hUniform : UniformCover F D) (hCover : IsRelCover K3Rel RV F)
-    (hBound : ∀ B' : Finset (U × Fin 3),
-      RelIndependent (RelProd RU K3Rel) B' → B'.card ≤ B)
-    (A : Finset (U × V)) (hA : RelIndependent (RelProd RU RV) A) :
-    3 * A.card ≤ Fintype.card V * B := by
-  have hTransfer : D * A.card ≤ F.card * B :=
-    uniform_relCover_transfer RU RV K3Rel hUniform hCover hBound A hA
-  have hMass : 3 * F.card = D * Fintype.card V :=
-    three_mul_card_of_uniform hUniform
-  apply Nat.le_of_mul_le_mul_left (c := D) _ hD
-  calc
-    D * (3 * A.card) = 3 * (D * A.card) := by ac_rfl
-    _ ≤ 3 * (F.card * B) := Nat.mul_le_mul_left 3 hTransfer
-    _ = (3 * F.card) * B := by ac_rfl
-    _ = (D * Fintype.card V) * B := by rw [hMass]
-    _ = D * (Fintype.card V * B) := by ac_rfl
-
 end FiniteCover
 
 section ChineseRemainder
@@ -489,9 +401,6 @@ Copyright 2026.
 Released under Apache 2.0 license.
 -/
 
-
-
-
 /-!
 # The odd part of the Lagarias--Odlyzko--Shearer cover
 
@@ -551,30 +460,6 @@ theorem parameterTriangle_zmod_isRelHom (q : ℕ) [NeZero q]
   rcases parameterTriangle_isRelHom r s hij with ⟨z, hz⟩
   exact ⟨z, by simpa [pow_two] using hz.symm⟩
 
-/-- A triangle with two opposite vertices. -/
-def oppositeTriangle (m : ℕ) (u z : ZMod m) : Fin 3 → ZMod m
-  | 0 => u
-  | 1 => -u
-  | 2 => z
-
-theorem oppositeTriangle_isRelHom {m : ℕ} {u z : ZMod m}
-    (hplus : IsSquare (z + u)) (hminus : IsSquare (z - u)) :
-    RelHom K3Rel (SquareSumRel m) (oppositeTriangle m u z) := by
-  intro i j hij
-  fin_cases i <;> fin_cases j
-  all_goals simp only [K3Rel, Fin.zero_eta, Fin.isValue, ne_eq,
-    not_true_eq_false] at hij
-  · exact ⟨0, by simp [oppositeTriangle]⟩
-  · exact squareSumRel_iff_isSquare.mpr
-      (by simpa [oppositeTriangle, add_comm] using hplus)
-  · exact ⟨0, by simp [oppositeTriangle]⟩
-  · exact squareSumRel_iff_isSquare.mpr
-      (by simpa [oppositeTriangle, sub_eq_add_neg, add_comm] using hminus)
-  · exact squareSumRel_iff_isSquare.mpr
-      (by simpa [oppositeTriangle] using hplus)
-  · exact squareSumRel_iff_isSquare.mpr
-      (by simpa [oppositeTriangle, sub_eq_add_neg, add_comm] using hminus)
-
 theorem const_isRelHom_of_isSquare_two_mul {m : ℕ} {v : ZMod m}
     (hv : IsSquare (2 * v)) :
     RelHom K3Rel (SquareSumRel m) (fun _ : Fin 3 => v) := by
@@ -628,56 +513,6 @@ theorem isSquare_primePower_of_reduction
   push_cast at heq
   simpa [pow_two] using heq
 
-/-- Every fiber of a surjective homomorphism of finite additive groups has
-cardinality `|A| / |B|`.  This small counting lemma is used repeatedly for
-prime-power reduction. -/
-theorem card_fiber_surjective_addMonoidHom
-    {A B : Type*} [AddGroup A] [AddGroup B]
-    [Fintype A] [Fintype B] [DecidableEq B]
-    (f : A →+ B) (hf : Function.Surjective f) (b : B) :
-    ((Finset.univ : Finset A).filter fun a => f a = b).card =
-      Fintype.card A / Fintype.card B := by
-  classical
-  have htotal := Finset.card_eq_sum_card_fiberwise
-    (s := (Finset.univ : Finset A)) (t := (Finset.univ : Finset B))
-    (f := f) (by simp)
-  have heq : ∀ y : B,
-      ((Finset.univ : Finset A).filter fun a => f a = y).card =
-        ((Finset.univ : Finset A).filter fun a => f a = b).card := by
-    intro y
-    exact AddMonoidHom.card_fiber_eq_of_mem_range f (hf y) (hf b)
-  have hmul : Fintype.card B *
-      ((Finset.univ : Finset A).filter fun a => f a = b).card =
-        Fintype.card A := by
-    calc
-      Fintype.card B *
-          ((Finset.univ : Finset A).filter fun a => f a = b).card =
-          ∑ _y : B,
-            ((Finset.univ : Finset A).filter fun a => f a = b).card := by simp
-      _ = ∑ y : B,
-            ((Finset.univ : Finset A).filter fun a => f a = y).card := by
-          apply Finset.sum_congr rfl
-          intro y hy
-          exact (heq y).symm
-      _ = Fintype.card A := htotal.symm
-  exact Nat.eq_div_of_mul_eq_right Fintype.card_pos.ne' hmul
-
-theorem card_primePowerReduction_fiber
-    {p k : ℕ} [NeZero (p ^ k)] (hp : p.Prime) (hk : 0 < k) (a : ZMod p) :
-    ((Finset.univ : Finset (ZMod (p ^ k))).filter fun x =>
-      primePowerReduction p k hk x = a).card = p ^ (k - 1) := by
-  let : NeZero p := ⟨hp.ne_zero⟩
-  let : NeZero (p ^ k) := ⟨pow_ne_zero _ hp.ne_zero⟩
-  change ((Finset.univ : Finset (ZMod (p ^ k))).filter fun x =>
-      (primePowerReduction p k hk).toAddMonoidHom x = a).card = _
-  rw [card_fiber_surjective_addMonoidHom
-    (primePowerReduction p k hk).toAddMonoidHom
-    (ZMod.castHom_surjective (dvd_pow_self p hk.ne')) a]
-  simp only [ZMod.card]
-  obtain ⟨l, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk.ne'
-  rw [pow_succ']
-  exact Nat.mul_div_cancel_left _ hp.pos
-
 /-! Square classes of prime-power units are detected in the residue field. -/
 
 theorem primePowerReduction_ne_zero_iff_isUnit
@@ -704,81 +539,6 @@ theorem primePowerReduction_ne_zero_iff_isUnit
     apply hnotdiv
     rw [hredval] at hzero
     exact (ZMod.natCast_eq_zero_iff x.val p).1 hzero
-
-theorem isSquare_unit_iff_coe {R : Type*} [CommRing R] (x : Rˣ) :
-    IsSquare x ↔ IsSquare (x : R) := by
-  constructor
-  · rintro ⟨y, hy⟩
-    refine ⟨(y : R), ?_⟩
-    exact congrArg Units.val hy
-  · rintro ⟨y, hy⟩
-    have hyu : IsUnit y := by
-      have hprod : IsUnit (y * y) := by
-        rw [← hy]
-        exact x.isUnit
-      exact isUnit_of_mul_isUnit_left hprod
-    refine ⟨hyu.unit, ?_⟩
-    apply Units.ext
-    simpa [IsUnit.unit_spec] using hy
-
-theorem isSquare_primePower_unit_iff_reduction
-    {p k : ℕ} (hp : p.Prime) (hpodd : p ≠ 2) (hk : 0 < k)
-    (x : (ZMod (p ^ k))ˣ) :
-    IsSquare x ↔ IsSquare (primePowerReduction p k hk (x : ZMod (p ^ k))) := by
-  let : NeZero p := ⟨hp.ne_zero⟩
-  let : NeZero (p ^ k) := ⟨pow_ne_zero _ hp.ne_zero⟩
-  rw [isSquare_unit_iff_coe]
-  constructor
-  · exact fun h => h.map (primePowerReduction p k hk).toMonoidHom
-  · intro h
-    apply isSquare_primePower_of_reduction hp hpodd hk _ _ h
-    exact (primePowerReduction_ne_zero_iff_isUnit hp hk _).2 x.isUnit
-
-theorem isSquare_mul_iff_square_iff_square_finiteField
-    {F : Type*} [Field F] [Finite F]
-    (_ : ringChar F ≠ 2) {a b : F} (ha0 : a ≠ 0) (hb0 : b ≠ 0) :
-    IsSquare (a * b) ↔ (IsSquare a ↔ IsSquare b) := by
-  classical
-  let : Fintype F := Fintype.ofFinite F
-  by_cases ha : IsSquare a <;> by_cases hb : IsSquare b
-  · exact ⟨fun _ => ⟨fun _ => hb, fun _ => ha⟩, fun _ => ha.mul hb⟩
-  · constructor
-    · intro hab
-      exfalso
-      apply hb
-      have hs := hab.mul ha.inv
-      rw [mul_assoc, mul_comm b, ← mul_assoc, mul_inv_cancel₀ ha0, one_mul] at hs
-      exact hs
-    · intro hiff
-      exact (hb (hiff.mp ha)).elim
-  · constructor
-    · intro hab
-      exfalso
-      apply ha
-      have hs := hab.mul hb.inv
-      simpa [mul_assoc, mul_comm, mul_left_comm, hb0] using hs
-    · intro hiff
-      exact (ha (hiff.mpr hb)).elim
-  · simp only [ha, hb, iff_self]
-    rw [← quadraticChar_one_iff_isSquare (mul_ne_zero ha0 hb0), map_mul,
-      quadraticChar_neg_one_iff_not_isSquare.mpr ha,
-      quadraticChar_neg_one_iff_not_isSquare.mpr hb]
-    norm_num
-
-theorem isSquare_mul_iff_square_iff_square_primePowerUnits
-    {p k : ℕ} (hp : p.Prime) (hpodd : p ≠ 2) (hk : 0 < k)
-    (a b : (ZMod (p ^ k))ˣ) :
-    IsSquare (a * b) ↔ (IsSquare a ↔ IsSquare b) := by
-  let : NeZero p := ⟨hp.ne_zero⟩
-  let : NeZero (p ^ k) := ⟨pow_ne_zero _ hp.ne_zero⟩
-  let : Fact p.Prime := ⟨hp⟩
-  simp_rw [isSquare_primePower_unit_iff_reduction hp hpodd hk]
-  simp only [Units.val_mul]
-  rw [map_mul]
-  apply isSquare_mul_iff_square_iff_square_finiteField
-    ((ZMod.ringChar_zmod_n p).substr hpodd)
-  · exact (primePowerReduction_ne_zero_iff_isUnit hp hk _).2 a.isUnit
-  · exact (primePowerReduction_ne_zero_iff_isUnit hp hk _).2 b.isUnit
 
 /-- In a finite prime field of odd characteristic, some nonzero square becomes
 a nonsquare after adding one.  A short induction through the standard
@@ -822,9 +582,6 @@ variable {V : Type*} [DecidableEq V]
 def rootedMultiplicity (F : Multiset (Fin 3 → V)) (i : Fin 3) (x : V) : ℕ :=
   (F.filter fun f => f i = x).card
 
-def RootUniform (F : Multiset (Fin 3 → V)) (d : ℕ) : Prop :=
-  ∀ i x, rootedMultiplicity F i x = d
-
 theorem fiberCard_eq_sum_rootIndicator (f : Fin 3 → V) (x : V) :
     fiberCard f x = ∑ i : Fin 3, if f i = x then 1 else 0 := by
   unfold fiberCard
@@ -845,15 +602,6 @@ theorem coverMultiplicity_eq_sum_rootedMultiplicity
       apply Finset.sum_congr rfl
       intro i hi
       by_cases h : f i = x <;> simp [rootedMultiplicity, h]; omega
-
-theorem RootUniform.uniformCover {F : Multiset (Fin 3 → V)} {d : ℕ}
-    (hF : RootUniform F d) : UniformCover F (3 * d) := by
-  intro x
-  rw [coverMultiplicity_eq_sum_rootedMultiplicity]
-  apply (Finset.sum_congr rfl fun i _ => hF i x).trans
-  rw [Finset.sum_const]
-  change Fintype.card (Fin 3) * d = 3 * d
-  rfl
 
 end Rooted
 
@@ -1070,9 +818,7 @@ theorem reduction_admissible_swap01
       primePowerReduction p k hk (r + s) ≠ 0) ↔
     (primePowerReduction p k hk r ≠ 0 ∨
       primePowerReduction p k hk s ≠ 0) := by
-  by_cases hr : primePowerReduction p k hk r = 0
-  · simp [map_neg, map_add, hr]
-  · simp [map_neg, map_add, hr]
+  by_cases hr : primePowerReduction p k hk r = 0 <;> simp [map_neg, map_add, hr]
 
 theorem reduction_admissible_swap02
     {p k : ℕ} (hk : 0 < k) (r s : ZMod (p ^ k)) :
@@ -1080,9 +826,7 @@ theorem reduction_admissible_swap02
       primePowerReduction p k hk (-s) ≠ 0) ↔
     (primePowerReduction p k hk r ≠ 0 ∨
       primePowerReduction p k hk s ≠ 0) := by
-  by_cases hs : primePowerReduction p k hk s = 0
-  · simp [map_neg, map_add, hs]
-  · simp [map_neg, map_add, hs]
+  by_cases hs : primePowerReduction p k hk s = 0 <;> simp [map_neg, map_add, hs]
 
 noncomputable def broadLabelOneEquivZero
     {p k : ℕ} (hk : 0 < k) (x : ZMod (p ^ k)) :
@@ -1858,17 +1602,13 @@ theorem mainMap_isRelHom {k : ℕ} (hLift : UnitSquareLift k)
   simp only [nonunitResidues, squareUnitResidues, fiber, Finset.mem_filter,
     Finset.mem_univ, true_and, Finset.mem_union] at hu hx
   have hplus : SquareSumRel (5 ^ (k + 1)) u x := by
-    apply squareSumRel_of_reduction_square hLift
-    · simp only [map_add, hu, zero_add]
-      rcases hx with hx | hx <;> rw [hx] <;> decide
-    · simp only [map_add, hu, zero_add]
-      rcases hx with hx | hx <;> rw [hx] <;> decide
+    apply squareSumRel_of_reduction_square hLift <;> (
+      simp only [map_add, hu, zero_add]
+      rcases hx with hx | hx <;> rw [hx] <;> decide)
   have hminus : SquareSumRel (5 ^ (k + 1)) u (-x) := by
-    apply squareSumRel_of_reduction_square hLift
-    · simp only [map_add, map_neg, hu, zero_add]
-      rcases hx with hx | hx <;> rw [hx] <;> decide
-    · simp only [map_add, map_neg, hu, zero_add]
-      rcases hx with hx | hx <;> rw [hx] <;> decide
+    apply squareSumRel_of_reduction_square hLift <;> (
+      simp only [map_add, map_neg, hu, zero_add]
+      rcases hx with hx | hx <;> rw [hx] <;> decide)
   have hzero : SquareSumRel (5 ^ (k + 1)) x (-x) := ⟨0, by simp⟩
   intro i j hij
   fin_cases i <;> fin_cases j <;> simp [K3Rel] at hij
@@ -1886,11 +1626,9 @@ theorem loopMap_isRelHom {k : ℕ} (hLift : UnitSquareLift k)
   simp only [nonsquareUnitResidues, fiber, Finset.mem_union, Finset.mem_filter,
     Finset.mem_univ, true_and] at hy
   intro i j hij
-  apply squareSumRel_of_reduction_square hLift
-  · simp only [loopMap, map_add]
-    rcases hy with hy | hy <;> rw [hy] <;> decide
-  · simp only [loopMap, map_add]
-    rcases hy with hy | hy <;> rw [hy] <;> decide
+  apply squareSumRel_of_reduction_square hLift <;> (
+    simp only [loopMap, map_add]
+    rcases hy with hy | hy <;> rw [hy] <;> decide)
 
 theorem power_five_uniform_relCover (k : ℕ) :
     ∃ F : Multiset (Fin 3 → ZMod (5 ^ (k + 1))),
@@ -1916,7 +1654,6 @@ theorem fivePower_hasPositiveTriangleCover {k : ℕ} (hk : 0 < k) :
   exact ⟨pow_ne_zero _ (by norm_num), 6 * 5 ^ j, by positivity, F, hFU, hFR⟩
 
 /-! ## Uniform unit supplements for prime powers p^k, p ≥ 7 -/
-
 
 theorem finiteField_isSquare_mul_iff
     {F : Type*} [Field F] [Finite F]
@@ -2161,9 +1898,6 @@ def unitOrbit (tau : Fin 3 → Rˣ) : Multiset (Fin 3 → R) :=
 def unitConstOrbit (c : Rˣ) : Multiset (Fin 3 → R) :=
   squareUnitFinset.val.map fun (u : Rˣ) _ => ((c * u : Rˣ) : R)
 
-def twiceConstOrbit : Multiset (Fin 3 → R) :=
-  squareUnitFinset.val.map fun (u : Rˣ) _ => (2 : R) * (u : R)
-
 theorem rootedMultiplicity_unitOrbit (tau : Fin 3 → Rˣ) (i : Fin 3) (x : R) :
     rootedMultiplicity (unitOrbit tau) i x =
       ((squareUnitFinset : Finset Rˣ).filter fun u => ((u * tau i : Rˣ) : R) = x).card := by
@@ -2172,17 +1906,6 @@ theorem rootedMultiplicity_unitOrbit (tau : Fin 3 → Rˣ) (i : Fin 3) (x : R) :
   change (Multiset.filter (fun u : Rˣ => ((u * tau i : Rˣ) : R) = x)
       squareUnitFinset.val).card =
     (((squareUnitFinset : Finset Rˣ).filter fun u => ((u * tau i : Rˣ) : R) = x).val).card
-  rfl
-
-theorem rootedMultiplicity_twiceConstOrbit (i : Fin 3) (x : R) :
-    rootedMultiplicity (twiceConstOrbit : Multiset (Fin 3 → R)) i x =
-      ((squareUnitFinset : Finset Rˣ).filter fun (u : Rˣ) => (2 : R) * (u : R) = x).card := by
-  rw [rootedMultiplicity, twiceConstOrbit, Multiset.filter_map]
-  simp only [Multiset.card_map]
-  change (Multiset.filter (fun u : Rˣ => (2 : R) * (u : R) = x)
-      squareUnitFinset.val).card =
-    (((squareUnitFinset : Finset Rˣ).filter fun (u : Rˣ) =>
-      (2 : R) * (u : R) = x).val).card
   rfl
 
 theorem rootedMultiplicity_unitOrbit_coe (tau : Fin 3 → Rˣ) (i : Fin 3) (x : Rˣ) :
@@ -2261,7 +1984,6 @@ theorem rootedMultiplicity_add (F G : Multiset (Fin 3 → R)) (i : Fin 3) (x : R
     rootedMultiplicity (F + G) i x =
       rootedMultiplicity F i x + rootedMultiplicity G i x := by
   simp [rootedMultiplicity]
-
 
 def orbitSixCover (tau : Fin 3 → Rˣ) (c : Rˣ) : Multiset (Fin 3 → R) :=
   unitOrbit tau + unitOrbit tau + unitOrbit tau + unitConstOrbit c
@@ -2802,8 +2524,6 @@ Copyright 2026.
 Released under Apache 2.0 license.
 -/
 
-
-
 /-!
 # The two-primary finite lemma of Lagarias--Odlyzko--Shearer
 
@@ -3054,16 +2774,6 @@ lemma sum_blockWeight (m : ℕ) [NeZero m]
   simpa only [Fintype.sum_prod_type, blockPoint] using
     (blockEquiv m).sum_comp (fun x ↦ (F x).card)
 
-lemma blockWeight_le (m : ℕ) [NeZero m]
-    (F : ZMod (m * 8) → Finset (Fin 3)) (r : Fin 8) :
-    blockWeight m F r ≤ 3 * m := by
-  change (∑ t : ZMod m, (F (blockPoint m r t)).card) ≤ _
-  calc
-    ∑ t : ZMod m, (F (blockPoint m r t)).card ≤ ∑ _t : ZMod m, 3 := by
-      gcongr with t
-      exact fin3_card_le _
-    _ = 3 * m := by simp [ZMod.card, mul_comm]
-
 /-- The low base-eight digit gives an equivalence with each residue fibre. -/
 noncomputable def residueEquiv (m : ℕ) [NeZero m] (r : Fin 8) :
     ZMod m ≃ {x : ZMod (m * 8) // x.val % 8 = r.val} where
@@ -3137,14 +2847,6 @@ lemma isSquare_of_cast_eight_eq_one_of_eq {n j : ℕ} [NeZero n]
     (hx : (x.cast : ZMod 8) = 1) : IsSquare x := by
   subst n
   exact isSquare_of_cast_eight_eq_one hj x hx
-
-lemma isSquare_add_of_residues_one {j : ℕ} (hj : 3 ≤ j)
-    {r s : Fin 8} (hrs : ((r.val : ZMod 8) + s.val) = 1)
-    {x y : ZMod (2 ^ j)} (hx : x ∈ residueFinset (2 ^ j) r)
-    (hy : y ∈ residueFinset (2 ^ j) s) : IsSquare (x + y) := by
-  apply isSquare_of_cast_eight_eq_one hj
-  rw [ZMod.cast_add (by exact pow_dvd_pow 2 hj) x y,
-    (mem_residueFinset_iff_cast.mp hx), (mem_residueFinset_iff_cast.mp hy), hrs]
 
 lemma residue_cross_alternative (k : ℕ) [NeZero k]
     (F : ZMod (k * 8) → Finset (Fin 3)) (hF : SquareSumColoring (k * 8) F)
@@ -3262,7 +2964,7 @@ lemma square_add_of_block_residues_one (k : ℕ) {r s : Fin 8}
 lemma block_cross_alternative (k : ℕ)
     (F : ZMod ((2 ^ k) * 8) → Finset (Fin 3))
     (hF : SquareSumColoring ((2 ^ k) * 8) F) (r s : Fin 8)
-    (hrs : (r.val : ZMod 8) + s.val = 1) :
+    (hrs : (r.val : ZMod 8) + s.val = 1 := by decide) :
     residueWeight ((2 ^ k) * 8) F r = 0 ∨ residueWeight ((2 ^ k) * 8) F s = 0 ∨
       (residueWeight ((2 ^ k) * 8) F r ≤ 2 ^ k ∧
         residueWeight ((2 ^ k) * 8) F s ≤ 2 ^ k) := by
@@ -3688,13 +3390,13 @@ lemma eight_block_bound_of_special (k : ℕ)
     32 * (∑ x, (F x).card) ≤ 33 * ((2 ^ k) * 8) := by
   let w : Fin 8 → ℕ := fun r ↦ residueWeight ((2 ^ k) * 8) F r
   have h01 : w 0 = 0 ∨ w 1 = 0 ∨ (w 0 ≤ 2 ^ k ∧ w 1 ≤ 2 ^ k) := by
-    simpa [w] using block_cross_alternative k F hF 0 1 (by decide)
+    simpa [w] using block_cross_alternative k F hF 0 1
   have h27 : w 2 = 0 ∨ w 7 = 0 ∨ (w 2 ≤ 2 ^ k ∧ w 7 ≤ 2 ^ k) := by
-    simpa [w] using block_cross_alternative k F hF 2 7 (by decide)
+    simpa [w] using block_cross_alternative k F hF 2 7
   have h36 : w 3 = 0 ∨ w 6 = 0 ∨ (w 3 ≤ 2 ^ k ∧ w 6 ≤ 2 ^ k) := by
-    simpa [w] using block_cross_alternative k F hF 3 6 (by decide)
+    simpa [w] using block_cross_alternative k F hF 3 6
   have h45 : w 4 = 0 ∨ w 5 = 0 ∨ (w 4 ≤ 2 ^ k ∧ w 5 ≤ 2 ^ k) := by
-    simpa [w] using block_cross_alternative k F hF 4 5 (by decide)
+    simpa [w] using block_cross_alternative k F hF 4 5
   have hsquare4 : IsSquare (4 : ZMod ((2 ^ k) * 8)) := ⟨2, by norm_num⟩
   have h17 : w 1 + w 7 ≤ 3 * 2 ^ k := by
     simpa [w] using block_sub_pair_le k F hF 0 1 7 (by decide) (by decide)
@@ -3842,13 +3544,6 @@ theorem los_two_power_all (j : ℕ) : TwoPowerBound (2 ^ j) := by
         ring
       exact (congrArg TwoPowerBound hblockEq).mpr hblock
 
-/-- The two-primary Lagarias--Odlyzko--Shearer bound, in the fibre form used
-by the CRT assembly. -/
-theorem los_two_power (j : ℕ) (F : ZMod (2 ^ j) → Finset (Fin 3))
-    (hF : SquareSumColoring (2 ^ j) F) :
-    32 * (∑ x, (F x).card) ≤ 33 * 2 ^ j :=
-  (los_two_power_all j) F hF
-
 end Erdos438
 end
 
@@ -3909,17 +3604,6 @@ lemma colorFibers_squareSumColoring {u : ℕ} [NeZero u]
     rcases hxy with ⟨z, hz⟩
     exact ⟨z, by simpa [pow_two] using hz.symm⟩
 
-lemma independent_card_le_of_coloring_bound {u : ℕ} [NeZero u]
-    (htwo : ∀ F : ZMod u → Finset (Fin 3),
-      (∀ x y, IsSquare (x + y) → ∀ c ∈ F x, ∀ d ∈ F y, c = d) →
-      32 * ∑ x, (F x).card ≤ 33 * u)
-    (A : Finset (ZMod u × Fin 3))
-    (hA : RelIndependent (RelProd (SquareSumRel u) K3Rel) A) :
-    A.card ≤ (33 * u) / 32 := by
-  apply (Nat.le_div_iff_mul_le (by norm_num : 0 < 32)).2
-  rw [mul_comm, ← sum_colorFibers_card A]
-  exact htwo (colorFibers A) (colorFibers_squareSumColoring A hA)
-
 def crtImage {u v : ℕ} (h : u.Coprime v)
     (B : Finset (ZMod (u * v))) : Finset (ZMod u × ZMod v) :=
   B.image (ZMod.chineseRemainder h)
@@ -3943,46 +3627,6 @@ lemma crtImage_independent {u v : ℕ} (h : u.Coprime v)
   rcases hab with ⟨z, hz⟩
   exact hB a ha b hb ⟨z, by simpa [pow_two] using hz.symm⟩
 
-lemma cancel_cover_bound
-    {D v u b k f : ℕ} (hD : 0 < D) (hpull : D * b ≤ f * k)
-    (htwo : 32 * k ≤ 33 * u) (hcover : 3 * f = D * v) :
-    32 * b ≤ 11 * (u * v) := by
-  have hmul : D * (32 * b) ≤ D * (11 * (u * v)) := by
-    calc
-      D * (32 * b) = 32 * (D * b) := by ring
-      _ ≤ 32 * (f * k) := Nat.mul_le_mul_left 32 hpull
-      _ = f * (32 * k) := by ring
-      _ ≤ f * (33 * u) := Nat.mul_le_mul_left f htwo
-      _ = 11 * u * (3 * f) := by ring
-      _ = D * (11 * (u * v)) := by rw [hcover]; ring
-  exact Nat.le_of_mul_le_mul_left hmul hD
-
-theorem los_modular_of_uniform_odd_cover
-    {u v : ℕ} [NeZero u] [NeZero v] (huv : u.Coprime v)
-    (htwo : ∀ F : ZMod u → Finset (Fin 3),
-      (∀ x y, IsSquare (x + y) → ∀ c ∈ F x, ∀ d ∈ F y, c = d) →
-      32 * ∑ x, (F x).card ≤ 33 * u)
-    {D : ℕ} {F : Multiset (Fin 3 → ZMod v)}
-    (hD : 0 < D) (hUniform : UniformCover F D)
-    (hCover : IsRelCover K3Rel (SquareSumRel v) F)
-    (B : Finset (ZMod (u * v)))
-    (hB : ∀ a ∈ B, ∀ b ∈ B, ¬ IsSquare (a + b)) :
-    32 * B.card ≤ 11 * (u * v) := by
-  let K := (33 * u) / 32
-  have hpull : D * (crtImage huv B).card ≤ F.card * K := by
-    apply uniform_relCover_transfer (SquareSumRel u) (SquareSumRel v) K3Rel
-      hUniform hCover
-    · intro A hA
-      exact independent_card_le_of_coloring_bound htwo A hA
-    · exact crtImage_independent huv B hB
-  have hK : 32 * K ≤ 33 * u := by
-    dsimp [K]
-    omega
-  have hmass : 3 * F.card = D * v := by
-    simpa using three_mul_card_of_uniform hUniform
-  rw [card_crtImage] at hpull
-  exact cancel_cover_bound hD hpull hK hmass
-
 lemma twoPart_mul_oddPart (m : ℕ) :
     2 ^ m.factorization 2 * ordCompl[2] m = m := by
   exact Nat.ordProj_mul_ordCompl_eq_self m 2
@@ -3991,63 +3635,12 @@ lemma twoPart_coprime_oddPart {m : ℕ} (hm : m ≠ 0) :
     Nat.Coprime (2 ^ m.factorization 2) (ordCompl[2] m) := by
   exact (Nat.coprime_ordCompl Nat.prime_two hm).pow_left _
 
-theorem los_modular_from_primary_inputs
-    (hodd : ∀ (v : ℕ) [NeZero v], Odd v →
-      ∃ D : ℕ, 0 < D ∧ ∃ F : Multiset (Fin 3 → ZMod v),
-        UniformCover F D ∧ IsRelCover K3Rel (SquareSumRel v) F)
-    (htwo : ∀ (j : ℕ) (F : ZMod (2 ^ j) → Finset (Fin 3)),
-      (∀ x y, IsSquare (x + y) → ∀ c ∈ F x, ∀ d ∈ F y, c = d) →
-      32 * ∑ x, (F x).card ≤ 33 * 2 ^ j)
-    {m : ℕ} (hm : 1 ≤ m) (B : Finset (ZMod m))
-    (hB : ∀ a ∈ B, ∀ b ∈ B, ¬ IsSquare (a + b)) :
-    32 * B.card ≤ 11 * m := by
-  let j := m.factorization 2
-  let v := ordCompl[2] m
-  have hm0 : m ≠ 0 := by omega
-  have huv : Nat.Coprime (2 ^ j) v := by
-    simpa [j, v] using twoPart_coprime_oddPart hm0
-  have hv0 : v ≠ 0 := by
-    exact (Nat.ordCompl_pos 2 hm0).ne'
-  let _ : NeZero v := ⟨hv0⟩
-  have hvodd : Odd v := (Nat.coprime_ordCompl Nat.prime_two hm0).odd_of_left
-  obtain ⟨D, hD, F, hUniform, hCover⟩ := hodd v hvodd
-  have hdecomp : 2 ^ j * v = m := by
-    simpa [j, v] using twoPart_mul_oddPart m
-  let e : ZMod m ≃+* ZMod (2 ^ j * v) := ZMod.ringEquivCongr hdecomp.symm
-  let B' : Finset (ZMod (2 ^ j * v)) := B.image e
-  have hB'_def : B' = B.image e := rfl
-  have hcard : B'.card = B.card := by
-    rw [hB'_def, Finset.card_image_iff.mpr]
-    exact e.injective.injOn
-  have hB' : ∀ a ∈ B', ∀ b ∈ B', ¬ IsSquare (a + b) := by
-    intro a ha b hb hab
-    rw [hB'_def, Finset.mem_image] at ha hb
-    obtain ⟨x, hx, rfl⟩ := ha
-    obtain ⟨y, hy, rfl⟩ := hb
-    apply hB x hx y hy
-    rcases hab with ⟨z, hz⟩
-    refine ⟨e.symm z, ?_⟩
-    simpa using congrArg e.symm hz
-  have hcore :=
-    los_modular_of_uniform_odd_cover huv (htwo j) hD hUniform hCover B' hB'
-  rwa [hcard, hdecomp] at hcore
-
-/-- **Lagarias--Odlyzko--Shearer modular theorem.**  A subset of
-`ZMod m` whose pairwise sums (including diagonal sums) avoid squares has
-cardinality at most `11m/32`. -/
-theorem los_modular {m : ℕ} (hm : 1 ≤ m) (B : Finset (ZMod m))
-    (hB : ∀ a ∈ B, ∀ b ∈ B, ¬ IsSquare (a + b)) :
-    32 * B.card ≤ 11 * m := by
-  exact los_modular_from_primary_inputs odd_uniform_triangle_cover los_two_power hm B hB
-
 end Erdos438
 end
 
 -- Adapted from plby/lean-proofs, Energy.lean (Apache-2.0).
 section
 /- leanprover/lean4:v4.33.0  mathlib v4.33.0 -/
-
-
 
 /-!
 # Residue-density energy for Erdős Problem 438
@@ -4158,14 +3751,6 @@ theorem parentVariance_nonneg {q r : ℕ} (hr : 0 < r)
   apply mean_nonneg hr
   intro k
   positivity
-
-/-- Refinement cannot decrease energy. -/
-theorem energy_mono_of_refines {q r : ℕ} (hq : 0 < q) (hr : 0 < r)
-    {coarse : Fin q → ℝ} {fine : Fin q → Fin r → ℝ}
-    (href : Refines coarse fine) :
-    energy coarse ≤ refinedEnergy fine := by
-  rw [← sub_nonneg, refinedEnergy_sub_energy_eq_mean_variance hq hr href]
-  exact mean_nonneg hq fun j => parentVariance_nonneg hr coarse fine j
 
 /-- A density has second moment at most its first moment. -/
 theorem energy_le_mean {q : ℕ} (hq : 0 < q) {x : Fin q → ℝ}
@@ -4291,30 +3876,6 @@ theorem badParents_card_lt_half
 
 /-! ## Padded lengths and nested moduli -/
 
-/-- A convenient (not necessarily least) positive multiple of `Q` above
-`N`.  Its excess is at most `Q`, which is all the asymptotic argument uses. -/
-def paddedLength (Q N : ℕ) : ℕ :=
-  Q * (N / Q + 1)
-
-theorem dvd_paddedLength (Q N : ℕ) : Q ∣ paddedLength Q N := by
-  exact dvd_mul_right Q (N / Q + 1)
-
-theorem lt_paddedLength {Q N : ℕ} (hQ : 0 < Q) :
-    N < paddedLength Q N := by
-  have hmod := Nat.mod_lt N hQ
-  calc
-    N = N % Q + Q * (N / Q) := (Nat.mod_add_div N Q).symm
-    _ < Q + Q * (N / Q) := Nat.add_lt_add_right hmod _
-    _ = paddedLength Q N := by simp [paddedLength, Nat.mul_add, add_comm]
-
-theorem paddedLength_le_add {Q N : ℕ} :
-    paddedLength Q N ≤ N + Q := by
-  have hdiv := Nat.div_mul_le_self N Q
-  calc
-    paddedLength Q N = (N / Q) * Q + Q := by
-      simp [paddedLength, Nat.mul_add, mul_comm]
-    _ ≤ N + Q := Nat.add_le_add_right hdiv Q
-
 /-- A finite chain of positive moduli in which each level divides the next. -/
 structure NestedModuli (L : ℕ) where
   q : Fin (L + 1) → ℕ
@@ -4356,22 +3917,6 @@ theorem mean_residueDensity (A : Finset ℕ) {N q : ℕ}
   have hqR : (q : ℝ) ≠ 0 := by exact_mod_cast hq.ne'
   field_simp [hqR]
 
-/-- A class-size bound immediately makes the normalized profile a genuine
-density profile.  For padded intervals the bound follows by counting one
-complete set of residue blocks. -/
-theorem residueDensity_isDensity_of_bound
-    (A : Finset ℕ) {N q : ℕ} (hN : 0 < N) (hq : 0 < q)
-    (hclass : ∀ j, (q : ℝ) * residueClassCard A q hq j ≤ N) :
-    IsDensity (residueDensity A N q hq) := by
-  intro j
-  constructor
-  · unfold residueDensity
-    positivity
-  · unfold residueDensity
-    have hNR : (0 : ℝ) < N := by exact_mod_cast hN
-    rw [div_mul_eq_mul_div, div_le_one hNR]
-    simpa [mul_comm] using hclass j
-
 /-! ## Dense good support -/
 
 /-- Delete a chosen set of bad parent residues from a density profile. -/
@@ -4404,71 +3949,6 @@ theorem mean_sub_discard_le_card
       · simp [discard, hj]
     _ = B.card / q := mean_indicator hq B
 
-/-- Pointwise majorant used to turn mass on good residues into a lower bound
-for the number of dense good residues. -/
-theorem discard_le_denseGood_majorant
-    {q : ℕ} {x : Fin q → ℝ} (hx : IsDensity x)
-    (B : Finset (Fin q)) {δ : ℝ} (hδ : 0 ≤ δ) (j : Fin q) :
-    discard B x j ≤
-      if j ∈ denseGoodSupport B δ x then 1 else δ / 2 := by
-  classical
-  by_cases hjB : j ∈ B
-  · have hδhalf : 0 ≤ δ / 2 := div_nonneg hδ (by norm_num)
-    simpa [discard, denseGoodSupport, hjB] using hδhalf
-  · by_cases hjδ : δ / 2 ≤ x j
-    · simp [discard, denseGoodSupport, hjB, hjδ, (hx j).2]
-    · simp [discard, denseGoodSupport, hjB, hjδ, le_of_not_ge hjδ]
-
-theorem mean_denseGood_majorant
-    {q : ℕ} (hq : 0 < q) {x : Fin q → ℝ} (hx : IsDensity x)
-    (B : Finset (Fin q)) {δ : ℝ} (hδ : 0 ≤ δ) :
-    mean (discard B x) ≤
-      mean (fun j => if j ∈ denseGoodSupport B δ x then 1 else δ / 2) := by
-  exact mean_le_mean hq fun j => discard_le_denseGood_majorant hx B hδ j
-
-theorem mean_two_level {q : ℕ} (hq : 0 < q) (D : Finset (Fin q)) (c : ℝ) :
-    mean (fun j => if j ∈ D then (1 : ℝ) else c) =
-      D.card / q + (1 - D.card / q) * c := by
-  have hfun : (fun j : Fin q => if j ∈ D then (1 : ℝ) else c) =
-      (fun j => c + (1 - c) * (if j ∈ D then (1 : ℝ) else 0)) := by
-    funext j
-    by_cases hj : j ∈ D <;> simp [hj]
-  rw [hfun, mean_add, mean_smul, mean_const hq, mean_indicator hq]
-  ring
-
-/-- Abstract extraction of the support to which the LOS modular theorem is
-applied.  It proves strictly more than `11q/32` dense good parents, but does
-not invoke LOS itself. -/
-theorem eleven_thirtytwo_lt_denseGoodSupport
-    {q : ℕ} (hq : 0 < q) {x : Fin q → ℝ} (hx : IsDensity x)
-    (B : Finset (Fin q)) {δ : ℝ} (hδ : 0 < δ) (hδ1 : δ ≤ 1)
-    (hmass : 11 / 32 + δ ≤ mean x)
-    (hbad : (B.card : ℝ) < δ * q / 2) :
-    (11 : ℝ) / 32 < ((denseGoodSupport B δ x).card : ℝ) / q := by
-  let D := denseGoodSupport B δ x
-  have hqR : (0 : ℝ) < q := by exact_mod_cast hq
-  have hlost := mean_sub_discard_le_card hq hx B
-  have hbad' : (B.card : ℝ) / q < δ / 2 := by
-    rw [div_lt_iff₀ hqR]
-    nlinarith
-  have hgoodMass : 11 / 32 + δ / 2 < mean (discard B x) := by
-    nlinarith
-  have hupper := mean_denseGood_majorant hq hx B hδ.le
-  rw [mean_two_level hq D (δ / 2)] at hupper
-  change mean (discard B x) ≤
-    (D.card : ℝ) / q + (1 - (D.card : ℝ) / q) * (δ / 2) at hupper
-  by_contra! hD
-  change (D.card : ℝ) / q ≤ (11 : ℝ) / 32 at hD
-  have hcoef : 0 ≤ 1 - δ / 2 := by linarith
-  have hprod := mul_le_mul_of_nonneg_right hD hcoef
-  have hmajor :
-      (D.card : ℝ) / q + (1 - (D.card : ℝ) / q) * (δ / 2) ≤
-        11 / 32 + 21 * δ / 64 := by
-    nlinarith
-  have hstrict : 11 / 32 + 21 * δ / 64 < 11 / 32 + δ / 2 := by
-    nlinarith
-  linarith
-
 end
 
 end Energy
@@ -4479,9 +3959,6 @@ end
 -- Adapted from plby/lean-proofs, AdditiveCharacterOrthogonality.lean (Apache-2.0).
 section
 /- leanprover/lean4:v4.33.0  mathlib v4.33.0 -/
-
-
-
 
 /-!
 # Finite additive-character orthogonality
@@ -4498,46 +3975,6 @@ open scoped BigOperators ComplexConjugate
 
 namespace AdditiveOrthogonality
 
-/-- The complete standard additive-character sum over `ZMod q`. -/
-theorem sum_stdAddChar_mul (q : ℕ) [NeZero q] (x : ZMod q) :
-    ∑ u : ZMod q, ZMod.stdAddChar (u * x) =
-      if x = 0 then (q : ℂ) else 0 := by
-  simpa using
-    (AddChar.sum_mulShift x (ZMod.isPrimitive_stdAddChar q))
-
-/-- Orthogonality in the form used after opening a squared exponential
-sum: the complete frequency sum vanishes unless the two phases agree. -/
-theorem sum_stdAddChar_mul_conj (q : ℕ) [NeZero q]
-    (x y : ZMod q) :
-    ∑ u : ZMod q,
-        ZMod.stdAddChar (u * x) *
-          conj (ZMod.stdAddChar (u * y)) =
-      if x = y then (q : ℂ) else 0 := by
-  calc
-    ∑ u : ZMod q,
-        ZMod.stdAddChar (u * x) *
-          conj (ZMod.stdAddChar (u * y)) =
-        ∑ u : ZMod q,
-          ZMod.stdAddChar (u * (x - y)) := by
-            apply Finset.sum_congr rfl
-            intro u _hu
-            rw [← AddChar.map_neg_eq_conj]
-            rw [← AddChar.map_add_eq_mul]
-            congr 1
-            ring
-    _ = if x - y = 0 then (q : ℂ) else 0 :=
-      sum_stdAddChar_mul q (x - y)
-    _ = if x = y then (q : ℂ) else 0 := by
-      simp only [sub_eq_zero]
-
-/-- A version without conjugation, useful when one phase has already been
-negated algebraically. -/
-theorem sum_stdAddChar_mul_sub (q : ℕ) [NeZero q]
-    (x y : ZMod q) :
-    ∑ u : ZMod q, ZMod.stdAddChar (u * (x - y)) =
-      if x = y then (q : ℂ) else 0 := by
-  simpa [sub_eq_zero] using sum_stdAddChar_mul q (x - y)
-
 section Fibres
 
 variable {q : ℕ}
@@ -4549,264 +3986,11 @@ noncomputable def residueFiber (s : Finset A) (phase : A → ZMod q)
   classical
   exact s.filter fun a => phase a = u
 
-/-- Ordered pairs from `s` whose phases agree modulo `q`. -/
-noncomputable def equalPhasePairs (s : Finset A) (phase : A → ZMod q) :
-    Finset (A × A) := by
-  classical
-  exact (s ×ˢ s).filter fun ab => phase ab.1 = phase ab.2
-
-/-- Equal-phase pairs are partitioned by their common residue.  This is the
-finite counting identity behind the `∑ |ν(u)|²` term in BNPZ Lemma 9.2. -/
-theorem sum_residueFiber_card_sq
-    [NeZero q]
-    (s : Finset A) (phase : A → ZMod q) :
-    (∑ u : ZMod q, (residueFiber s phase u).card ^ 2) =
-      (equalPhasePairs s phase).card := by
-  classical
-  let commonPhase : A × A → ZMod q := fun ab => phase ab.1
-  have hmaps :
-      (((equalPhasePairs s phase : Finset (A × A)) : Set (A × A))).MapsTo
-        commonPhase ((Finset.univ : Finset (ZMod q)) : Set (ZMod q)) := by
-    intro ab hab
-    exact Finset.mem_univ _
-  rw [Finset.card_eq_sum_card_fiberwise hmaps]
-  apply Finset.sum_congr rfl
-  intro u _hu
-  have heq :
-      (equalPhasePairs s phase).filter (fun ab => commonPhase ab = u) =
-        residueFiber s phase u ×ˢ residueFiber s phase u := by
-    ext ab
-    simp only [equalPhasePairs, residueFiber, commonPhase,
-      Finset.mem_filter, Finset.mem_product]
-    aesop
-  rw [heq, Finset.card_product]
-  simp [pow_two]
-
-/-- A coefficient sum restricted to one residue fibre. -/
-noncomputable def residueFiberSum
-    (s : Finset A) (phase : A → ZMod q) (weight : A → ℂ)
-    (u : ZMod q) : ℂ :=
-  ∑ a ∈ residueFiber s phase u, weight a
-
-/-- Regroup a weighted finite sum by the fibres of its phase. -/
-theorem sum_residueFiberSum_mul
-    [NeZero q]
-    (s : Finset A) (phase : A → ZMod q) (weight : A → ℂ)
-    (g : ZMod q → ℂ) :
-    (∑ u : ZMod q, residueFiberSum s phase weight u * g u) =
-      ∑ a ∈ s, weight a * g (phase a) := by
-  classical
-  calc
-    (∑ u : ZMod q, residueFiberSum s phase weight u * g u) =
-        ∑ u : ZMod q, ∑ a ∈ s with phase a = u, weight a * g u := by
-      apply Finset.sum_congr rfl
-      intro u hu
-      simp only [residueFiberSum, residueFiber, Finset.sum_mul]
-    _ = ∑ u : ZMod q, ∑ a ∈ s with phase a = u,
-          weight a * g (phase a) := by
-      apply Finset.sum_congr rfl
-      intro u hu
-      apply Finset.sum_congr rfl
-      intro a ha
-      rw [(Finset.mem_filter.mp ha).2]
-    _ = ∑ a ∈ s, weight a * g (phase a) :=
-      Finset.sum_fiberwise s phase (fun a => weight a * g (phase a))
-
 /-- Unnormalized finite Fourier transform using the standard additive
 character of `ZMod q`. -/
 noncomputable def stdAddCharFourierSum
     [NeZero q] (F : ZMod q → ℂ) (u : ZMod q) : ℂ :=
   ∑ v : ZMod q, F v * ZMod.stdAddChar (u * v)
-
-/-- Fourier inversion for the unnormalized standard additive-character
-transform.  The sign convention matches the interval Fourier coefficients
-used in completion arguments. -/
-theorem sum_stdAddChar_neg_mul_fourierSum
-    [NeZero q] (F : ZMod q → ℂ) (x : ZMod q) :
-    ∑ u : ZMod q,
-        ZMod.stdAddChar (-(u * x)) * stdAddCharFourierSum F u =
-      (q : ℂ) * F x := by
-  classical
-  simp_rw [stdAddCharFourierSum, Finset.mul_sum]
-  rw [Finset.sum_comm]
-  calc
-    ∑ v : ZMod q, ∑ u : ZMod q,
-        ZMod.stdAddChar (-(u * x)) *
-          (F v * ZMod.stdAddChar (u * v)) =
-      ∑ v : ZMod q, F v *
-        ∑ u : ZMod q, ZMod.stdAddChar (u * (v - x)) := by
-      apply Finset.sum_congr rfl
-      intro v _hv
-      rw [Finset.mul_sum]
-      apply Finset.sum_congr rfl
-      intro u _hu
-      calc
-        ZMod.stdAddChar (-(u * x)) *
-            (F v * ZMod.stdAddChar (u * v)) =
-          F v * (ZMod.stdAddChar (-(u * x)) *
-            ZMod.stdAddChar (u * v)) := by ring
-        _ = F v * ZMod.stdAddChar (-(u * x) + u * v) := by
-          rw [AddChar.map_add_eq_mul]
-        _ = F v * ZMod.stdAddChar (u * (v - x)) := by
-          congr 2
-          ring
-    _ = ∑ v : ZMod q, F v *
-        (if v - x = 0 then (q : ℂ) else 0) := by
-      apply Finset.sum_congr rfl
-      intro v _hv
-      rw [sum_stdAddChar_mul]
-    _ = (q : ℂ) * F x := by
-      simp only [sub_eq_zero]
-      simp
-      ring
-
-/-- Complex-algebra form of Parseval for the unnormalized transform. -/
-theorem sum_conj_stdAddCharFourierSum_mul_self
-    [NeZero q] (F : ZMod q → ℂ) :
-    (∑ u : ZMod q,
-        conj (stdAddCharFourierSum F u) * stdAddCharFourierSum F u) =
-      (q : ℂ) * ∑ v : ZMod q, conj (F v) * F v := by
-  classical
-  calc
-    (∑ u : ZMod q,
-        conj (stdAddCharFourierSum F u) * stdAddCharFourierSum F u) =
-        ∑ u : ZMod q, ∑ v : ZMod q, ∑ w : ZMod q,
-          (conj (F v) * conj (ZMod.stdAddChar (u * v))) *
-            (F w * ZMod.stdAddChar (u * w)) := by
-      unfold stdAddCharFourierSum
-      simp_rw [map_sum, map_mul, Finset.sum_mul, Finset.mul_sum]
-    _ = ∑ v : ZMod q, ∑ w : ZMod q, ∑ u : ZMod q,
-          (conj (F v) * conj (ZMod.stdAddChar (u * v))) *
-            (F w * ZMod.stdAddChar (u * w)) := by
-      rw [Finset.sum_comm]
-      apply Finset.sum_congr rfl
-      intro v _hv
-      rw [Finset.sum_comm]
-    _ = ∑ v : ZMod q, ∑ w : ZMod q,
-          (conj (F v) * F w) *
-            ∑ u : ZMod q,
-              ZMod.stdAddChar (u * w) *
-                conj (ZMod.stdAddChar (u * v)) := by
-      apply Finset.sum_congr rfl
-      intro v _hv
-      apply Finset.sum_congr rfl
-      intro w _hw
-      rw [Finset.mul_sum]
-      apply Finset.sum_congr rfl
-      intro u _hu
-      ring
-    _ = ∑ v : ZMod q, ∑ w : ZMod q,
-          (conj (F v) * F w) *
-            (if w = v then (q : ℂ) else 0) := by
-      simp_rw [sum_stdAddChar_mul_conj]
-    _ = ∑ v : ZMod q, (q : ℂ) * (conj (F v) * F v) := by
-      apply Finset.sum_congr rfl
-      intro v _hv
-      simp
-      ring
-    _ = (q : ℂ) * ∑ v : ZMod q, conj (F v) * F v := by
-      rw [Finset.mul_sum]
-
-/-- Real norm-squared Parseval identity. -/
-theorem sum_norm_stdAddCharFourierSum_sq
-    [NeZero q] (F : ZMod q → ℂ) :
-    (∑ u : ZMod q, ‖stdAddCharFourierSum F u‖ ^ 2) =
-      q * ∑ v : ZMod q, ‖F v‖ ^ 2 := by
-  have hnorm (z : ℂ) : ((‖z‖ ^ 2 : ℝ) : ℂ) = conj z * z := by
-    rw [← Complex.normSq_eq_norm_sq, Complex.normSq_eq_conj_mul_self]
-  have hnorm' (z : ℂ) : (‖z‖ : ℂ) ^ 2 = conj z * z := by
-    rw [← Complex.ofReal_pow]
-    exact hnorm z
-  apply Complex.ofReal_injective
-  push_cast
-  simp_rw [hnorm']
-  exact sum_conj_stdAddCharFourierSum_mul_self F
-
-/-- The weighted exponential sum whose coefficient sequence is indexed by
-the finite family `s` and whose frequency is `u`. -/
-noncomputable def characterSum
-    [NeZero q]
-    (s : Finset A) (phase : A → ZMod q) (weight : A → ℂ)
-    (u : ZMod q) : ℂ :=
-  ∑ a ∈ s, weight a * ZMod.stdAddChar (u * phase a)
-
-/-- Grouping a character sum by its phase fibres identifies it with the
-unnormalized Fourier transform of the fibre sums. -/
-theorem stdAddCharFourierSum_residueFiberSum_eq_characterSum
-    [NeZero q]
-    (s : Finset A) (phase : A → ZMod q) (weight : A → ℂ)
-    (u : ZMod q) :
-    stdAddCharFourierSum (residueFiberSum s phase weight) u =
-      characterSum s phase weight u := by
-  simpa [stdAddCharFourierSum, characterSum] using
-    sum_residueFiberSum_mul s phase weight
-      (fun v => ZMod.stdAddChar (u * v))
-
-/-- Parseval expressed directly for a weighted finite character sum. -/
-theorem sum_norm_characterSum_sq_eq
-    [NeZero q]
-    (s : Finset A) (phase : A → ZMod q) (weight : A → ℂ) :
-    (∑ u : ZMod q, ‖characterSum s phase weight u‖ ^ 2) =
-      q * ∑ v : ZMod q, ‖residueFiberSum s phase weight v‖ ^ 2 := by
-  simpa only [stdAddCharFourierSum_residueFiberSum_eq_characterSum] using
-    sum_norm_stdAddCharFourierSum_sq (residueFiberSum s phase weight)
-
-/-- If every coefficient is one-bounded, its fibrewise second moment is
-bounded by the number of equal-phase ordered pairs.  This is the precise
-finite inequality used to replace `∑_u |ν(u)|²` by a reciprocal-energy
-count. -/
-theorem sum_norm_residueFiberSum_sq_le
-    [NeZero q]
-    (s : Finset A) (phase : A → ZMod q) (weight : A → ℂ)
-    (hweight : ∀ a ∈ s, ‖weight a‖ ≤ 1) :
-    (∑ u : ZMod q, ‖residueFiberSum s phase weight u‖ ^ 2) ≤
-      ((equalPhasePairs s phase).card : ℝ) := by
-  calc
-    (∑ u : ZMod q, ‖residueFiberSum s phase weight u‖ ^ 2) ≤
-        ∑ u : ZMod q, ((residueFiber s phase u).card : ℝ) ^ 2 := by
-      apply Finset.sum_le_sum
-      intro u _hu
-      apply pow_le_pow_left₀ (norm_nonneg _) _ 2
-      calc
-        ‖residueFiberSum s phase weight u‖ ≤
-            ∑ a ∈ residueFiber s phase u, ‖weight a‖ := by
-          exact norm_sum_le _ _
-        _ ≤ ∑ _a ∈ residueFiber s phase u, (1 : ℝ) := by
-          apply Finset.sum_le_sum
-          intro a ha
-          apply hweight a
-          exact (Finset.mem_filter.mp ha).1
-        _ = ((residueFiber s phase u).card : ℝ) := by simp
-    _ = ((∑ u : ZMod q, (residueFiber s phase u).card ^ 2 : ℕ) : ℝ) := by
-      push_cast
-      rfl
-    _ = ((equalPhasePairs s phase).card : ℝ) := by
-      rw [sum_residueFiber_card_sq]
-
-/-- A one-bounded weighted character sum has complete second moment at
-most the modulus times the number of equal-phase ordered pairs. -/
-theorem sum_norm_characterSum_sq_le
-    [NeZero q]
-    (s : Finset A) (phase : A → ZMod q) (weight : A → ℂ)
-    (hweight : ∀ a ∈ s, ‖weight a‖ ≤ 1) :
-    (∑ u : ZMod q, ‖characterSum s phase weight u‖ ^ 2) ≤
-      (q * (equalPhasePairs s phase).card : ℕ) := by
-  rw [sum_norm_characterSum_sq_eq]
-  have h := mul_le_mul_of_nonneg_left
-    (sum_norm_residueFiberSum_sq_le s phase weight hweight)
-    (Nat.cast_nonneg q)
-  exact_mod_cast h
-
-/-- The equal-phase pair count is at most the square of the size of the
-underlying family. -/
-theorem equalPhasePairs_card_le_sq
-    (s : Finset A) (phase : A → ZMod q) :
-    (equalPhasePairs s phase).card ≤ s.card ^ 2 := by
-  classical
-  calc
-    (equalPhasePairs s phase).card ≤ (s ×ˢ s).card :=
-      Finset.card_le_card (Finset.filter_subset _ _)
-    _ = s.card ^ 2 := by simp [pow_two]
 
 end Fibres
 
@@ -4818,9 +4002,6 @@ end
 -- Adapted from plby/lean-proofs, KloostermanOrthogonality.lean (Apache-2.0).
 section
 /- leanprover/lean4:v4.33.0  mathlib v4.33.0 -/
-
-
-
 
 /-!
 # Elementary mean-square identities for Kloosterman phases
@@ -4836,74 +4017,6 @@ open scoped BigOperators
 
 namespace Kloosterman
 
-/-- An incomplete inverse-phase sum over an arbitrary finite family of unit
-residues. -/
-noncomputable def incompleteSum
-    (q : ℕ) [NeZero q] (U : Finset (ZMod q))
-    (weight : ZMod q → ℂ) (a b : ZMod q) : ℂ :=
-  ∑ v ∈ U, weight v * ZMod.stdAddChar (a * v + b * v⁻¹)
-
-theorem incompleteSum_eq_characterSum
-    (q : ℕ) [NeZero q] (U : Finset (ZMod q))
-    (weight : ZMod q → ℂ) (a b : ZMod q) :
-    incompleteSum q U weight a b =
-      AdditiveOrthogonality.characterSum U id
-        (fun v => weight v * ZMod.stdAddChar (b * v⁻¹)) a := by
-  classical
-  unfold incompleteSum AdditiveOrthogonality.characterSum
-  apply Finset.sum_congr rfl
-  intro v _hv
-  rw [AddChar.map_add_eq_mul]
-  simp only [id_eq]
-  ring
-
-theorem equalPhasePairs_id_card_le
-    (q : ℕ) (U : Finset (ZMod q)) :
-    (AdditiveOrthogonality.equalPhasePairs U id).card ≤ U.card := by
-  classical
-  apply Finset.card_le_card_of_injOn Prod.fst
-  · intro vw hvw
-    change vw ∈ AdditiveOrthogonality.equalPhasePairs U id at hvw
-    rw [AdditiveOrthogonality.equalPhasePairs, Finset.mem_filter,
-      Finset.mem_product] at hvw
-    exact hvw.1.1
-  · intro vw hvw xy hxy heq
-    change vw ∈ AdditiveOrthogonality.equalPhasePairs U id at hvw
-    change xy ∈ AdditiveOrthogonality.equalPhasePairs U id at hxy
-    rw [AdditiveOrthogonality.equalPhasePairs, Finset.mem_filter,
-      Finset.mem_product] at hvw hxy
-    simp only [id_eq] at hvw hxy
-    apply Prod.ext heq
-    calc
-      vw.2 = vw.1 := hvw.2.symm
-      _ = xy.1 := heq
-      _ = xy.2 := hxy.2
-
-/-- Complete mean square for an incomplete inverse sum.  Orthogonality in
-the linear coefficient sees only the literal diagonal of `U`. -/
-theorem sum_norm_incompleteSum_sq_le
-    (q : ℕ) [NeZero q] (U : Finset (ZMod q))
-    (weight : ZMod q → ℂ) (b : ZMod q)
-    (hweight : ∀ v ∈ U, ‖weight v‖ ≤ 1) :
-    (∑ a : ZMod q, ‖incompleteSum q U weight a b‖ ^ 2) ≤
-      (q * U.card : ℕ) := by
-  rw [show (∑ a : ZMod q, ‖incompleteSum q U weight a b‖ ^ 2) =
-      ∑ a : ZMod q,
-        ‖AdditiveOrthogonality.characterSum U id
-          (fun v => weight v * ZMod.stdAddChar (b * v⁻¹)) a‖ ^ 2 by
-    apply Finset.sum_congr rfl
-    intro a _ha
-    rw [incompleteSum_eq_characterSum]]
-  have hmodified : ∀ v ∈ U,
-      ‖weight v * ZMod.stdAddChar (b * v⁻¹)‖ ≤ 1 := by
-    intro v hv
-    rw [norm_mul, AddChar.norm_apply, mul_one]
-    exact hweight v hv
-  exact (AdditiveOrthogonality.sum_norm_characterSum_sq_le
-    U id (fun v => weight v * ZMod.stdAddChar (b * v⁻¹)) hmodified).trans
-      (by exact_mod_cast
-        (Nat.mul_le_mul_left q (equalPhasePairs_id_card_le q U)))
-
 /-- The inverse-phase coefficient, extended by zero away from the unit
 residues. -/
 noncomputable def coefficient
@@ -4916,111 +4029,6 @@ noncomputable def sum
     (q : ℕ) [NeZero q] (a b : ZMod q) : ℂ :=
   AdditiveOrthogonality.stdAddCharFourierSum (coefficient q b) a
 
-/-- Expanded complete sum over the unit residues (written as a zero-extended
-sum over all residues). -/
-theorem sum_eq_inverse_phase
-    (q : ℕ) [NeZero q] (a b : ZMod q) :
-    sum q a b =
-      ∑ v : ZMod q,
-        if IsUnit v then
-          ZMod.stdAddChar (a * v + b * v⁻¹)
-        else 0 := by
-  classical
-  unfold Kloosterman.sum AdditiveOrthogonality.stdAddCharFourierSum
-  apply Finset.sum_congr rfl
-  intro v _hv
-  by_cases hv : IsUnit v
-  · simp only [coefficient, if_pos hv]
-    rw [AddChar.map_add_eq_mul]
-    ring
-  · simp [coefficient, hv]
-
-theorem norm_coefficient_sq
-    (q : ℕ) [NeZero q] (b v : ZMod q) :
-    ‖coefficient q b v‖ ^ 2 = if IsUnit v then 1 else 0 := by
-  by_cases hv : IsUnit v
-  · simp [coefficient, hv, AddChar.norm_apply]
-  · simp [coefficient, hv]
-
-/-- The number of unit residues, written as a finite indicator sum. -/
-theorem sum_isUnit_indicator
-    (q : ℕ) [NeZero q] :
-    (∑ v : ZMod q, if IsUnit v then (1 : ℝ) else 0) =
-      Nat.totient q := by
-  classical
-  calc
-    (∑ v : ZMod q, if IsUnit v then (1 : ℝ) else 0) =
-        (((Finset.univ : Finset (ZMod q)).filter IsUnit).card : ℝ) := by
-      simp
-    _ = Fintype.card (ZMod q)ˣ := by
-      have hfilter :
-          (Finset.univ : Finset (ZMod q)).filter IsUnit =
-            Finset.univ.map
-              ⟨((↑) : (ZMod q)ˣ → ZMod q), Units.val_injective⟩ := by
-        ext v
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and,
-          Finset.mem_map]
-        constructor
-        · intro hv
-          exact ⟨hv.unit, by simp⟩
-        · rintro ⟨u, rfl⟩
-          exact u.isUnit
-      rw [hfilter, Finset.card_map, Finset.card_univ]
-    _ = Nat.totient q := by rw [ZMod.card_units_eq_totient]
-
-/-- Exact second moment over the complete linear coefficient. -/
-theorem sum_norm_sq
-    (q : ℕ) [NeZero q] (b : ZMod q) :
-    (∑ a : ZMod q, ‖sum q a b‖ ^ 2) =
-      q * Nat.totient q := by
-  change (∑ a : ZMod q,
-    ‖AdditiveOrthogonality.stdAddCharFourierSum
-      (coefficient q b) a‖ ^ 2) = _
-  rw [AdditiveOrthogonality.sum_norm_stdAddCharFourierSum_sq]
-  congr 1
-  calc
-    (∑ v : ZMod q, ‖coefficient q b v‖ ^ 2) =
-        ∑ v : ZMod q, if IsUnit v then (1 : ℝ) else 0 := by
-      apply Finset.sum_congr rfl
-      intro v _hv
-      exact norm_coefficient_sq q b v
-    _ = Nat.totient q := sum_isUnit_indicator q
-
-/-- The elementary upper envelope following from the exact second moment. -/
-theorem sum_norm_sq_le_square
-    (q : ℕ) [NeZero q] (b : ZMod q) :
-    (∑ a : ZMod q, ‖sum q a b‖ ^ 2) ≤ q ^ 2 := by
-  rw [sum_norm_sq]
-  exact_mod_cast (by
-    simpa [pow_two] using Nat.mul_le_mul_left q (Nat.totient_le q))
-
-/-- Cauchy--Schwarz combined with the exact complete second moment. -/
-theorem norm_weighted_sum_sq_le
-    (q : ℕ) [NeZero q] (b : ZMod q) (weight : ZMod q → ℂ) :
-    ‖∑ a : ZMod q, weight a * sum q a b‖ ^ 2 ≤
-      (∑ a : ZMod q, ‖weight a‖ ^ 2) *
-        (q * Nat.totient q) := by
-  have htriangle :
-      ‖∑ a : ZMod q, weight a * sum q a b‖ ≤
-        ∑ a : ZMod q, ‖weight a‖ * ‖sum q a b‖ := by
-    calc
-      ‖∑ a : ZMod q, weight a * sum q a b‖ ≤
-          ∑ a : ZMod q, ‖weight a * sum q a b‖ := norm_sum_le _ _
-      _ = ∑ a : ZMod q, ‖weight a‖ * ‖sum q a b‖ := by
-        simp only [norm_mul]
-  have hcauchy := Finset.sum_mul_sq_le_sq_mul_sq
-    (Finset.univ : Finset (ZMod q))
-    (fun a => ‖weight a‖) (fun a => ‖sum q a b‖)
-  calc
-    ‖∑ a : ZMod q, weight a * sum q a b‖ ^ 2 ≤
-        (∑ a : ZMod q, ‖weight a‖ * ‖sum q a b‖) ^ 2 :=
-      pow_le_pow_left₀ (norm_nonneg _) htriangle 2
-    _ ≤ (∑ a : ZMod q, ‖weight a‖ ^ 2) *
-          (∑ a : ZMod q, ‖sum q a b‖ ^ 2) := by
-      simpa using hcauchy
-    _ = (∑ a : ZMod q, ‖weight a‖ ^ 2) *
-          (q * Nat.totient q) := by rw [sum_norm_sq]
-
 end Kloosterman
 
 end Erdos387
@@ -5029,8 +4037,6 @@ end
 -- Adapted from plby/lean-proofs, InverseWeylDifferencing.lean (Apache-2.0).
 section
 /- leanprover/lean4:v4.33.0  mathlib v4.33.0 -/
-
-
 
 /-!
 # Weyl differencing for reciprocal additive phases
@@ -5046,140 +4052,10 @@ open scoped BigOperators ComplexConjugate
 
 namespace InverseWeyl
 
-/-- A reciprocal additive-character sequence sampled on a natural interval. -/
-noncomputable def inversePhaseSequence
-    (q : ℕ) [NeZero q] (c a : ZMod q) (x : ℕ) : ℂ :=
-  ZMod.stdAddChar (c * (a + (x : ZMod q))⁻¹)
-
-theorem norm_inversePhaseSequence
-    (q : ℕ) [NeZero q] (c a : ZMod q) (x : ℕ) :
-    ‖inversePhaseSequence q c a x‖ = 1 := by
-  unfold inversePhaseSequence
-  exact AddChar.norm_apply _ _
-
 /-- Correlation with the translate by the positive shift `h+1`. -/
 def positiveShiftCorrelation
     (z : ℕ → ℂ) (h x : ℕ) : ℂ :=
   z (x + h + 1) * conj (z x)
-
-/-- Iterate positive-shift correlation through a list of zero-based shifts. -/
-def iteratedPositiveShiftCorrelation
-    (z : ℕ → ℂ) : List ℕ → ℕ → ℂ
-  | [], x => z x
-  | h :: hs, x =>
-      positiveShiftCorrelation
-        (iteratedPositiveShiftCorrelation z hs) h x
-
-/-- The corresponding recursively differenced reciprocal phase. -/
-noncomputable def iteratedInversePhase
-    (q : ℕ) [NeZero q] (c a : ZMod q) : List ℕ → ℕ → ZMod q
-  | [], x => c * (a + (x : ZMod q))⁻¹
-  | h :: hs, x =>
-      iteratedInversePhase q c a hs (x + h + 1) -
-        iteratedInversePhase q c a hs x
-
-/-- Every iterated correlation is exactly the standard additive character
-of the recursively differenced rational phase. -/
-theorem iteratedPositiveShiftCorrelation_inversePhaseSequence
-    (q : ℕ) [NeZero q] (c a : ZMod q) (hs : List ℕ) (x : ℕ) :
-    iteratedPositiveShiftCorrelation (inversePhaseSequence q c a) hs x =
-      ZMod.stdAddChar (iteratedInversePhase q c a hs x) := by
-  induction hs generalizing x with
-  | nil => rfl
-  | cons h hs ih =>
-      unfold iteratedPositiveShiftCorrelation positiveShiftCorrelation
-      rw [ih, ih, ← AddChar.map_neg_eq_conj,
-        ← AddChar.map_add_eq_mul]
-      simp only [iteratedInversePhase, sub_eq_add_neg]
-
-/-- One reciprocal differencing step, in explicit form. -/
-theorem iteratedInversePhase_singleton
-    (q : ℕ) [NeZero q] (c a : ZMod q) (h x : ℕ) :
-    iteratedInversePhase q c a [h] x =
-      c * (a + ((x + h + 1 : ℕ) : ZMod q))⁻¹ -
-        c * (a + (x : ZMod q))⁻¹ := rfl
-
-/-- Two reciprocal differencing steps, retaining all four vertices of the
-shift parallelogram. -/
-theorem iteratedInversePhase_pair
-    (q : ℕ) [NeZero q] (c a : ZMod q) (h₁ h₂ x : ℕ) :
-    iteratedInversePhase q c a [h₁, h₂] x =
-      (c * (a + ((x + h₁ + 1 + h₂ + 1 : ℕ) : ZMod q))⁻¹ -
-        c * (a + ((x + h₁ + 1 : ℕ) : ZMod q))⁻¹) -
-      (c * (a + ((x + h₂ + 1 : ℕ) : ZMod q))⁻¹ -
-        c * (a + (x : ZMod q))⁻¹) := by
-  rfl
-
-/-- The iterated phase depends only on the base point modulo `q`. -/
-theorem iteratedInversePhase_eq_of_modEq
-    (q : ℕ) [NeZero q] (c a : ZMod q) (hs : List ℕ)
-    {x y : ℕ} (hxy : Nat.ModEq q x y) :
-    iteratedInversePhase q c a hs x =
-      iteratedInversePhase q c a hs y := by
-  induction hs generalizing x y with
-  | nil =>
-      simp only [iteratedInversePhase]
-      have hcast : (x : ZMod q) = (y : ZMod q) := by
-        rw [ZMod.natCast_eq_natCast_iff]
-        exact hxy
-      rw [hcast]
-  | cons h hs ih =>
-      simp only [iteratedInversePhase]
-      have hshift : Nat.ModEq q (x + h + 1) (y + h + 1) := by
-        exact hxy.add_right (h + 1)
-      rw [ih hshift, ih hxy]
-
-/-- A shift which vanishes modulo `q` produces an identically zero next
-difference. -/
-theorem iteratedInversePhase_cons_eq_zero_of_dvd_shift
-    (q : ℕ) [NeZero q] (c a : ZMod q) (h : ℕ)
-    (hs : List ℕ) (hh : q ∣ h + 1) (x : ℕ) :
-    iteratedInversePhase q c a (h :: hs) x = 0 := by
-  unfold iteratedInversePhase
-  have hcast : ((h + 1 : ℕ) : ZMod q) = 0 := by
-    rw [ZMod.natCast_eq_zero_iff]
-    exact hh
-  have hx : ((x + h + 1 : ℕ) : ZMod q) = (x : ZMod q) := by
-    push_cast
-    calc
-      (x : ZMod q) + (h : ZMod q) + 1 =
-          (x : ZMod q) + ((h + 1 : ℕ) : ZMod q) := by
-        push_cast
-        ring
-      _ = (x : ZMod q) := by rw [hcast, add_zero]
-  have harg : x + h + 1 ≡ x [MOD q] := by
-    rw [← ZMod.natCast_eq_natCast_iff]
-    exact hx
-  rw [iteratedInversePhase_eq_of_modEq q c a hs harg, sub_self]
-
-/-- If any stored positive shift is zero modulo `q`, the full iterated phase
-is identically zero. -/
-theorem iteratedInversePhase_eq_zero_of_exists_dvd_shift
-    (q : ℕ) [NeZero q] (c a : ZMod q) (hs : List ℕ)
-    (hex : ∃ h ∈ hs, q ∣ h + 1) (x : ℕ) :
-    iteratedInversePhase q c a hs x = 0 := by
-  induction hs generalizing x with
-  | nil => simp at hex
-  | cons h hs ih =>
-      rcases hex with ⟨j, hj, hjdvd⟩
-      simp only [List.mem_cons] at hj
-      rcases hj with rfl | hj
-      · exact iteratedInversePhase_cons_eq_zero_of_dvd_shift
-          q c a j hs hjdvd x
-      · simp only [iteratedInversePhase,
-          ih ⟨j, hj, hjdvd⟩ (x := x + h + 1),
-          ih ⟨j, hj, hjdvd⟩ (x := x), sub_self]
-
-/-- Iterated correlation preserves unit norm. -/
-theorem norm_iteratedPositiveShiftCorrelation_eq_one
-    (z : ℕ → ℂ) (hz : ∀ x, ‖z x‖ = 1)
-    (hs : List ℕ) (x : ℕ) :
-    ‖iteratedPositiveShiftCorrelation z hs x‖ = 1 := by
-  induction hs generalizing x with
-  | nil => exact hz x
-  | cons h hs ih =>
-      unfold iteratedPositiveShiftCorrelation positiveShiftCorrelation
-      rw [norm_mul, Complex.norm_conj, ih, ih, one_mul]
 
 end InverseWeyl
 
@@ -5189,10 +4065,6 @@ end
 -- Adapted from plby/lean-proofs, FiniteWeylInequality.lean (Apache-2.0).
 section
 /- leanprover/lean4:v4.33.0  mathlib v4.33.0 -/
-
-
-
-
 
 /-!
 # A finite positive-shift Weyl inequality
@@ -5325,64 +4197,6 @@ theorem norm_sum_range_sq_le_sum_positiveShift
       gcongr
       exact norm_sum_le _ _
 
-/-- The same inequality at an arbitrary stage of iterated differencing. -/
-theorem norm_sum_iteratedCorrelation_sq_le
-    (z : ℕ → ℂ) (hz : ∀ x, ‖z x‖ = 1)
-    (hs : List ℕ) (P : ℕ) :
-    ‖∑ x ∈ Finset.range P,
-        InverseWeyl.iteratedPositiveShiftCorrelation z hs x‖ ^ 2 ≤
-      P + 2 * ∑ h ∈ Finset.range P,
-        ‖∑ y ∈ Finset.range (P - h - 1),
-          InverseWeyl.iteratedPositiveShiftCorrelation z (h :: hs) y‖ := by
-  have h := norm_sum_range_sq_le_sum_positiveShift
-    (InverseWeyl.iteratedPositiveShiftCorrelation z hs) P
-      (fun x _hx =>
-        InverseWeyl.norm_iteratedPositiveShiftCorrelation_eq_one
-          z hz hs x)
-  simpa only [InverseWeyl.iteratedPositiveShiftCorrelation,
-    InverseWeyl.positiveShiftCorrelation] using h
-
-/-- Iterated finite Weyl differencing for the reciprocal rational phase. -/
-theorem norm_sum_iteratedInversePhase_sq_le
-    (q : ℕ) [NeZero q] (c a : ZMod q)
-    (hs : List ℕ) (P : ℕ) :
-    ‖∑ x ∈ Finset.range P,
-        ZMod.stdAddChar (InverseWeyl.iteratedInversePhase q c a hs x)‖ ^ 2 ≤
-      P + 2 * ∑ h ∈ Finset.range P,
-        ‖∑ y ∈ Finset.range (P - h - 1),
-          ZMod.stdAddChar
-            (InverseWeyl.iteratedInversePhase q c a (h :: hs) y)‖ := by
-  have h := norm_sum_iteratedCorrelation_sq_le
-    (InverseWeyl.inversePhaseSequence q c a)
-    (fun x => InverseWeyl.norm_inversePhaseSequence q c a x) hs P
-  simp_rw [
-    InverseWeyl.iteratedPositiveShiftCorrelation_inversePhaseSequence]
-    at h
-  exact h
-
-/-- The same inequality specialized to the reciprocal phase. -/
-theorem norm_sum_inversePhaseSequence_sq_le
-    (q : ℕ) [NeZero q] (c a : ZMod q) (P : ℕ) :
-    ‖∑ x ∈ Finset.range P,
-        InverseWeyl.inversePhaseSequence q c a x‖ ^ 2 ≤
-      P + 2 * ∑ h ∈ Finset.range P,
-        ‖∑ y ∈ Finset.range (P - h - 1),
-          ZMod.stdAddChar
-            (InverseWeyl.iteratedInversePhase q c a [h] y)‖ := by
-  have h := norm_sum_range_sq_le_sum_positiveShift
-    (InverseWeyl.inversePhaseSequence q c a) P
-      (fun x _hx => InverseWeyl.norm_inversePhaseSequence q c a x)
-  have hcorr (shift y : ℕ) :
-      InverseWeyl.positiveShiftCorrelation
-          (InverseWeyl.inversePhaseSequence q c a) shift y =
-        ZMod.stdAddChar
-          (InverseWeyl.iteratedInversePhase q c a [shift] y) := by
-    change InverseWeyl.iteratedPositiveShiftCorrelation
-        (InverseWeyl.inversePhaseSequence q c a) [shift] y = _
-    exact InverseWeyl.iteratedPositiveShiftCorrelation_inversePhaseSequence
-      q c a [shift] y
-  simpa only [hcorr] using h
-
 end FiniteWeyl
 
 end Erdos387
@@ -5440,9 +4254,6 @@ noncomputable def nearestIntDist (x : ℝ) : ℝ :=
 
 lemma nearestIntDist_nonneg (x : ℝ) : 0 ≤ nearestIntDist x :=
   abs_nonneg _
-
-lemma nearestIntDist_le_half (x : ℝ) : nearestIntDist x ≤ 1 / 2 := by
-  exact abs_sub_round x
 
 lemma fourierChar_intCast (n : ℤ) :
     ((Real.fourierChar (n : ℝ) : Circle) : ℂ) = 1 := by
@@ -5531,14 +4342,6 @@ lemma norm_fourier_geom_sum_le_min (x : ℝ) (hx : nearestIntDist x ≠ 0) (N : 
 noncomputable def quadraticSum (α β : ℝ) (N : ℕ) : ℂ :=
   ∑ z ∈ Finset.range N, phase (α * (z : ℝ) ^ 2 + β * z)
 
-lemma norm_quadraticSum_le (α β : ℝ) (N : ℕ) :
-    ‖quadraticSum α β N‖ ≤ N := by
-  calc
-    ‖quadraticSum α β N‖ ≤
-        ∑ z ∈ Finset.range N, ‖phase (α * (z : ℝ) ^ 2 + β * z)‖ := by
-      exact norm_sum_le _ _
-    _ = N := by simp
-
 /-- Exact autocorrelation formula for a quadratic phase over a truncated
 range. -/
 lemma quadratic_correlation_sum (α β : ℝ) (N h : ℕ) :
@@ -5600,53 +4403,6 @@ lemma sum_Icc_natCast_div_le (q n : ℕ) :
   exact mul_le_mul_of_nonneg_left (sum_Icc_inv_natCast_le_one_add_log n)
     (Nat.cast_nonneg q)
 
-/-- Number of pairs `(m,u)` in the positive box whose product `2*m*u` has a
-specified residue.  These are the finite multiplicities in the Weyl estimate. -/
-def residuePairCount (q r M N : ℕ) : ℕ :=
-  (((Finset.Icc 1 M).product (Finset.Icc 1 N)).filter fun x =>
-    (2 * x.1 * x.2) % q = r).card
-
-lemma residuePairCount_le (q r M N : ℕ) :
-    residuePairCount q r M N ≤ M * N := by
-  calc
-    residuePairCount q r M N ≤
-        ((Finset.Icc 1 M).product (Finset.Icc 1 N)).card :=
-      Finset.card_filter_le _ _
-    _ = M * N := by simp
-
-/-- The residue multiplicities partition the entire `(m,u)` box. -/
-lemma sum_residuePairCount (q M N : ℕ) (hq : 0 < q) :
-    ∑ r ∈ Finset.range q, residuePairCount q r M N = M * N := by
-  let s := (Finset.Icc 1 M).product (Finset.Icc 1 N)
-  let f : ℕ × ℕ → ℕ := fun x => (2 * x.1 * x.2) % q
-  have hmaps : (s : Set (ℕ × ℕ)).MapsTo f (Finset.range q) := by
-    intro x _
-    exact Finset.mem_range.mpr (Nat.mod_lt _ hq)
-  calc
-    ∑ r ∈ Finset.range q, residuePairCount q r M N =
-        ∑ r ∈ Finset.range q, (s.filter fun x => f x = r).card := by
-      rfl
-    _ = s.card := (Finset.card_eq_sum_card_fiberwise hmaps).symm
-    _ = M * N := by simp [s]
-
-/-- A uniform bound for nonzero residue multiplicities combines with the
-harmonic estimate to bound their weighted contribution. -/
-lemma weighted_residue_sum_le {c : ℕ → ℕ} {B q n : ℕ}
-    (hc : ∀ r ∈ Finset.Icc 1 n, (c r : ℝ) ≤ B) :
-    (∑ r ∈ Finset.Icc 1 n, (c r : ℝ) * ((q : ℝ) / r)) ≤
-      B * (q * (1 + Real.log n)) := by
-  calc
-    (∑ r ∈ Finset.Icc 1 n, (c r : ℝ) * ((q : ℝ) / r)) ≤
-        ∑ r ∈ Finset.Icc 1 n, (B : ℝ) * ((q : ℝ) / r) := by
-      apply Finset.sum_le_sum
-      intro r hr
-      exact mul_le_mul_of_nonneg_right (hc r hr) (by positivity)
-    _ = (B : ℝ) * ∑ r ∈ Finset.Icc 1 n, ((q : ℝ) / r) := by
-      rw [Finset.mul_sum]
-    _ ≤ (B : ℝ) * (q * (1 + Real.log n)) := by
-      exact mul_le_mul_of_nonneg_left (sum_Icc_natCast_div_le q n)
-        (Nat.cast_nonneg B)
-
 /-- A set contained in `[1,X]` and lying in one residue class modulo `h`
 has at most `X / h + 1` elements.  Mapping to the quotient by `h` gives a
 short proof which remains useful when the residue class is specified only
@@ -5689,9 +4445,6 @@ Copyright 2026.
 Released under Apache 2.0 license.
 -/
 
-
-
-
 /-!
 # A completed quadratic Weyl estimate for Erdős problem 438
 
@@ -5725,55 +4478,10 @@ theorem dirichletApproximationReduced (θ : ℝ) (Q : ℕ) (hQ : 1 ≤ Q) :
   apply one_div_le_one_div_of_le (mul_pos hb hQr)
   nlinarith
 
-/-- For a nonnegative frequency and a cutoff at least two, the reduced
-Dirichlet numerator may be taken to be a natural number. -/
-theorem dirichletApproximationReducedNat (θ : ℝ) (Q : ℕ)
-    (hθ : 0 ≤ θ) (hQ : 2 ≤ Q) :
-    ∃ (a b : ℕ), 1 ≤ b ∧ b ≤ Q ∧ a.Coprime b ∧
-      |θ - (a : ℝ) / (b : ℝ)| ≤ 1 / ((b : ℝ) * (Q : ℝ)) := by
-  obtain ⟨a, b, hb1, hbQ, hab, happ⟩ :=
-    dirichletApproximationReduced θ Q (by omega)
-  have ha0 : 0 ≤ a := by
-    by_contra hneg
-    have ha1 : a ≤ -1 := by omega
-    have hbR : (0 : ℝ) < b := by exact_mod_cast (lt_of_lt_of_le Nat.zero_lt_one hb1)
-    have hQR : (1 : ℝ) < Q := by exact_mod_cast hQ
-    have haR : (a : ℝ) ≤ -1 := by exact_mod_cast ha1
-    have hdiff : 1 / (b : ℝ) ≤ θ - (a : ℝ) / b := by
-      have : (a : ℝ) / b ≤ -1 / b :=
-        (div_le_div_iff_of_pos_right hbR).2 haR
-      have hnegdiv : 1 / (b : ℝ) ≤ -((a : ℝ) / b) := by
-        calc
-          1 / (b : ℝ) = -(-1 / b) := by ring
-          _ ≤ -((a : ℝ) / b) := neg_le_neg this
-      calc
-        1 / (b : ℝ) ≤ θ + 1 / b := le_add_of_nonneg_left hθ
-        _ ≤ θ - (a : ℝ) / b := by
-          rw [sub_eq_add_neg]
-          simpa only [add_comm] using add_le_add_left hnegdiv θ
-    have hdiff0 : 0 ≤ θ - (a : ℝ) / b := le_trans (by positivity) hdiff
-    have habs : 1 / (b : ℝ) ≤ |θ - (a : ℝ) / b| := by
-      rwa [abs_of_nonneg hdiff0]
-    have hstrict : 1 / ((b : ℝ) * Q) < 1 / b := by
-      rw [one_div_lt_one_div (mul_pos hbR (by positivity)) hbR]
-      nlinarith
-    exact (not_lt_of_ge (habs.trans happ)) hstrict
-  refine ⟨a.natAbs, b, hb1, hbQ, hab, ?_⟩
-  have hcast : ((a.natAbs : ℕ) : ℝ) = (a : ℝ) := by
-    rw [← Int.cast_natCast]
-    exact_mod_cast Int.natAbs_of_nonneg ha0
-  rwa [hcast]
-
 theorem nearestIntDist_eq_circleNorm (x : ℝ) :
     Erdos587.nearestIntDist x = ‖(x : AddCircle (1 : ℝ))‖ := by
   rw [AddCircle.norm_eq]
   simp [Erdos587.nearestIntDist]
-
-theorem nearestIntDist_neg (x : ℝ) :
-    Erdos587.nearestIntDist (-x) = Erdos587.nearestIntDist x := by
-  rw [nearestIntDist_eq_circleNorm, nearestIntDist_eq_circleNorm]
-  change ‖-(x : AddCircle (1 : ℝ))‖ = ‖(x : AddCircle (1 : ℝ))‖
-  exact norm_neg _
 
 /-- Distance to the nearest integer is `1`-Lipschitz. -/
 theorem nearestIntDist_le_add_abs_sub (x y : ℝ) :
@@ -5799,136 +4507,6 @@ theorem nearestIntDist_nat_div (m b : ℕ) :
   simpa [Erdos587.nearestIntDist] using
     (abs_sub_round_div_natCast_eq (α := ℝ) (m := m) (n := b))
 
-/-- Group a nonnegative sum over an interval into residue classes.  The
-factor `L / b + 1` is the exact elementary bound for the size of a fibre. -/
-theorem sum_Icc_comp_mod_le (b L : ℕ) (hb : 0 < b) (f : ℕ → ℝ)
-    (hf : ∀ r < b, 0 ≤ f r) :
-    (∑ k ∈ Finset.Icc 1 L, f (k % b)) ≤
-      (L / b + 1 : ℕ) * ∑ r ∈ Finset.range b, f r := by
-  let s := Finset.Icc 1 L
-  let g : ℕ → ℕ := fun k => k % b
-  have hmaps : ∀ k ∈ s, g k ∈ Finset.range b := by
-    intro k _
-    exact Finset.mem_range.mpr (Nat.mod_lt _ hb)
-  rw [← Finset.sum_fiberwise_of_maps_to hmaps (fun k => f (g k))]
-  simp only [g]
-  calc
-    (∑ r ∈ Finset.range b,
-        ∑ k ∈ s with k % b = r, f (k % b)) =
-        ∑ r ∈ Finset.range b,
-          ((((s.filter fun k => k % b = r).card : ℕ) : ℝ) * f r) := by
-      apply Finset.sum_congr rfl
-      intro r hr
-      rw [Finset.sum_filter]
-      calc
-        (∑ x ∈ s, if x % b = r then f (x % b) else 0) =
-            ∑ x ∈ s, if x % b = r then f r else 0 := by
-          apply Finset.sum_congr rfl
-          intro x hx
-          split_ifs with h
-          · rw [h]
-          · rfl
-        _ = (((s.filter fun k => k % b = r).card : ℕ) : ℝ) * f r := by
-          calc
-            (∑ x ∈ s, if x % b = r then f r else 0) =
-                (∑ x ∈ s, if x % b = r then (1 : ℝ) else 0) * f r := by
-              rw [Finset.sum_mul]
-              apply Finset.sum_congr rfl
-              intro x hx
-              split_ifs <;> ring
-            _ = (((s.filter fun k => k % b = r).card : ℕ) : ℝ) * f r := by
-              rw [Finset.sum_boole]
-    _ ≤ ∑ r ∈ Finset.range b, ((L / b + 1 : ℕ) : ℝ) * f r := by
-      apply Finset.sum_le_sum
-      intro r hr
-      have hcard : (s.filter fun k => k % b = r).card ≤ L / b + 1 := by
-        apply Erdos587.card_le_div_add_one_of_pairwise_modEq
-          (X := L) (h := b)
-        · intro k hk
-          simpa [s] using (Finset.mem_filter.mp hk).1
-        · exact hb
-        · intro x hx y hy
-          have hx' := (Finset.mem_filter.mp hx).2
-          have hy' := (Finset.mem_filter.mp hy).2
-          change x % b = y % b
-          exact hx'.trans hy'.symm
-      exact mul_le_mul_of_nonneg_right (by exact_mod_cast hcard)
-        (hf r (Finset.mem_range.mp hr))
-    _ = ((L / b + 1 : ℕ) : ℝ) * ∑ r ∈ Finset.range b, f r := by
-      rw [Finset.mul_sum]
-
-/-- Multiplication by `2a` modulo `b` has fibres of size at most two when
-`a` is coprime to `b`.  This weighted form is what the Weyl estimate uses. -/
-theorem sum_twice_mul_mod_le_two_sum {a b : ℕ} (hb : 0 < b) (ha : a.Coprime b)
-    (f : ℕ → ℝ) (hf : ∀ r < b, 0 ≤ f r) :
-    (∑ s ∈ Finset.range b, f ((2 * a * s) % b)) ≤
-      2 * ∑ r ∈ Finset.range b, f r := by
-  classical
-  let low := (Finset.range b).filter fun s => 2 * s < b
-  let high := (Finset.range b).filter fun s => ¬ 2 * s < b
-  let g : ℕ → ℕ := fun s => (2 * a * s) % b
-  have hgmem : ∀ s ∈ Finset.range b, g s ∈ Finset.range b := by
-    intro s hs
-    exact Finset.mem_range.mpr (Nat.mod_lt _ hb)
-  have hinj_piece (u : Finset ℕ)
-      (hu : u = low ∨ u = high) : Set.InjOn g u := by
-    intro x hx y hy hxy
-    have hxb : x < b := by
-      rcases hu with rfl | rfl <;>
-        exact Finset.mem_range.mp (Finset.mem_filter.mp hx).1
-    have hyb : y < b := by
-      rcases hu with rfl | rfl <;>
-        exact Finset.mem_range.mp (Finset.mem_filter.mp hy).1
-    have hmodFull : 2 * a * x ≡ 2 * a * y [MOD b] := by
-      change (2 * a * x) % b = (2 * a * y) % b
-      exact hxy
-    have hmodA : a * (2 * x) ≡ a * (2 * y) [MOD b] := by
-      simpa [mul_assoc, mul_comm, mul_left_comm] using hmodFull
-    have hmod : 2 * x ≡ 2 * y [MOD b] :=
-      Nat.ModEq.cancel_left_of_coprime
-        (by simpa [Nat.gcd_comm] using ha.gcd_eq_one) hmodA
-    rcases lt_trichotomy x y with hlt | heq | hgt
-    · have hdvd : b ∣ 2 * y - 2 * x :=
-        (Nat.modEq_iff_dvd' (by omega : 2 * x ≤ 2 * y)).mp hmod
-      have hpos : 0 < 2 * y - 2 * x := by omega
-      have hble : b ≤ 2 * y - 2 * x := Nat.le_of_dvd hpos hdvd
-      rcases hu with rfl | rfl
-      · have hylo := (Finset.mem_filter.mp hy).2
-        omega
-      · have hxhi := (Finset.mem_filter.mp hx).2
-        omega
-    · exact heq
-    · have hdvd : b ∣ 2 * x - 2 * y :=
-        (Nat.modEq_iff_dvd' (by omega : 2 * y ≤ 2 * x)).mp hmod.symm
-      have hpos : 0 < 2 * x - 2 * y := by omega
-      have hble : b ≤ 2 * x - 2 * y := Nat.le_of_dvd hpos hdvd
-      rcases hu with rfl | rfl
-      · have hxlo := (Finset.mem_filter.mp hx).2
-        omega
-      · have hyhi := (Finset.mem_filter.mp hy).2
-        omega
-  have hpiece (u : Finset ℕ) (hu : u = low ∨ u = high) :
-      (∑ s ∈ u, f (g s)) ≤ ∑ r ∈ Finset.range b, f r := by
-    rw [← Finset.sum_image (hinj_piece u hu)]
-    apply Finset.sum_le_sum_of_subset_of_nonneg
-    · intro r hr
-      rw [Finset.mem_image] at hr
-      obtain ⟨s, hs, rfl⟩ := hr
-      have hsrange : s ∈ Finset.range b := by
-        rcases hu with rfl | rfl <;> exact (Finset.mem_filter.mp hs).1
-      exact hgmem s hsrange
-    · intro r hr _
-      exact hf r (Finset.mem_range.mp hr)
-  have hsplit :
-      (∑ s ∈ Finset.range b, f (g s)) =
-        (∑ s ∈ low, f (g s)) + ∑ s ∈ high, f (g s) := by
-    dsimp only [low, high]
-    exact (Finset.sum_filter_add_sum_filter_not (Finset.range b)
-      (fun s : ℕ => 2 * s < b) (fun s => f (g s))).symm
-  change (∑ s ∈ Finset.range b, f (g s)) ≤ _
-  rw [hsplit]
-  nlinarith [hpiece low (Or.inl rfl), hpiece high (Or.inr rfl)]
-
 /-- The quadratic exponential sum of length `L`. -/
 noncomputable def squareExpSum (θ : ℝ) (L : ℕ) : ℂ :=
   Erdos587.quadraticSum θ 0 L
@@ -5953,17 +4531,6 @@ noncomputable def correlationMajorant (θ : ℝ) (L h : ℕ) : ℝ :=
   else min ((L - h : ℕ) : ℝ)
     (1 / (2 * Erdos587.nearestIntDist (2 * θ * h)))
 
-theorem correlationMajorant_nonneg (θ : ℝ) (L h : ℕ) :
-    0 ≤ correlationMajorant θ L h := by
-  unfold correlationMajorant
-  split_ifs with hf
-  · positivity
-  · apply le_min
-    · positivity
-    · have hd : 0 < Erdos587.nearestIntDist (2 * θ * h) :=
-        (Erdos587.nearestIntDist_nonneg _).lt_of_ne' hf
-      positivity
-
 /-- Every quadratic autocorrelation is bounded by `correlationMajorant`. -/
 theorem norm_correlation_le_majorant (θ : ℝ) (L h : ℕ) :
     ‖∑ z ∈ Finset.range (L - h),
@@ -5984,27 +4551,6 @@ theorem norm_correlation_le_majorant (θ : ℝ) (L h : ℕ) :
         simp [Erdos587.norm_phase]
   · rw [correlationMajorant, if_neg hf]
     simpa using Erdos587.norm_quadratic_correlation_sum_le θ 0 L h hf
-
-/-- The autocorrelation majorant is unchanged by an arbitrary linear term
-in the quadratic phase. -/
-theorem norm_quadratic_correlation_le_majorant
-    (θ β : ℝ) (L h : ℕ) :
-    ‖∑ z ∈ Finset.range (L - h),
-        Erdos587.phase (θ * (z + h : ℕ) ^ 2 + β * (z + h : ℕ)) *
-          starRingEnd ℂ
-            (Erdos587.phase (θ * (z : ℕ) ^ 2 + β * z))‖ ≤
-      correlationMajorant θ L h := by
-  by_cases hf : Erdos587.nearestIntDist (2 * θ * h) = 0
-  · rw [correlationMajorant, if_pos hf]
-    calc
-      _ ≤ ∑ z ∈ Finset.range (L - h),
-          ‖Erdos587.phase (θ * (z + h : ℕ) ^ 2 + β * (z + h : ℕ)) *
-            starRingEnd ℂ
-              (Erdos587.phase (θ * (z : ℕ) ^ 2 + β * z))‖ :=
-        norm_sum_le _ _
-      _ = (L - h : ℕ) := by simp [Erdos587.norm_phase]
-  · rw [correlationMajorant, if_neg hf]
-    exact Erdos587.norm_quadratic_correlation_sum_le θ β L h hf
 
 /-- One-step Weyl differencing, with all correlation sums replaced by their
 explicit geometric majorants. -/
@@ -6028,32 +4574,6 @@ theorem norm_squareExpSum_sq_le (θ : ℝ) (L : ℕ) :
   rw [hsub]
   simpa [Nat.cast_add, Nat.cast_one, add_assoc] using
     norm_correlation_le_majorant θ L (h + 1)
-
-/-- One-step Weyl differencing for a quadratic phase with an arbitrary
-linear coefficient.  The linear term contributes only a unit-modulus factor
-to each autocorrelation, so the same majorant applies. -/
-theorem norm_quadraticSum_sq_le (θ β : ℝ) (L : ℕ) :
-    ‖Erdos587.quadraticSum θ β L‖ ^ 2 ≤
-      L + 2 * ∑ h ∈ Finset.range L, correlationMajorant θ L (h + 1) := by
-  have hweyl := Erdos387.FiniteWeyl.norm_sum_range_sq_le_sum_positiveShift
-    (fun z : ℕ => Erdos587.phase
-      (θ * (z : ℝ) ^ 2 + β * (z : ℝ))) L
-    (fun z _hz => Erdos587.norm_phase _)
-  change ‖Erdos587.quadraticSum θ β L‖ ^ 2 ≤ _
-  rw [Erdos587.quadraticSum]
-  refine hweyl.trans ?_
-  gcongr with h hh
-  change
-    ‖∑ y ∈ Finset.range (L - h - 1),
-        Erdos587.phase
-            (θ * ((y + h + 1 : ℕ) : ℝ) ^ 2 + β * (y + h + 1 : ℕ)) *
-          starRingEnd ℂ
-            (Erdos587.phase (θ * (y : ℝ) ^ 2 + β * (y : ℝ)))‖ ≤
-      correlationMajorant θ L (h + 1)
-  have hsub : L - h - 1 = L - (h + 1) := by omega
-  rw [hsub]
-  simpa [Nat.cast_add, Nat.cast_one, add_assoc] using
-    norm_quadratic_correlation_le_majorant θ β L (h + 1)
 
 /-! ## Harmonic aggregation of rationally approximated correlations -/
 
@@ -6172,11 +4692,6 @@ theorem card_distanceFiber_le (a b L d : ℕ) (hb : 0 < b)
 noncomputable def rationalMajorant (a b L h : ℕ) : ℝ :=
   if residueDistance a b h = 0 then L
   else (b : ℝ) / residueDistance a b h
-
-theorem rationalMajorant_nonneg (a b L h : ℕ) :
-    0 ≤ rationalMajorant a b L h := by
-  rw [rationalMajorant]
-  split_ifs <;> positivity
 
 theorem residueDistance_le (a b h : ℕ) (hb : 0 < b) :
     residueDistance a b h ≤ b := by
@@ -6452,79 +4967,6 @@ theorem norm_squareExpSum_sq_le_explicit
     _ = L + 4 * ((L : ℝ) / b + 1) * L +
           8 * (L + b) * (1 + Real.log b) := by ring
 
-/-- The fully explicit completed quadratic Weyl inequality, allowing an
-arbitrary linear coefficient in the phase. -/
-theorem norm_quadraticSum_sq_le_explicit
-    (θ β : ℝ) (a b Q L : ℕ) (hb : 0 < b) (ha : a.Coprime b)
-    (hQ : 4 * L ≤ Q)
-    (happrox : |θ - (a : ℝ) / b| ≤ 1 / ((b : ℝ) * Q)) :
-    ‖Erdos587.quadraticSum θ β L‖ ^ 2 ≤
-      L + 4 * ((L : ℝ) / b + 1) * L +
-        8 * (L + b) * (1 + Real.log b) := by
-  calc
-    ‖Erdos587.quadraticSum θ β L‖ ^ 2 ≤
-        L + 2 * ∑ h ∈ Finset.range L,
-          correlationMajorant θ L (h + 1) :=
-      norm_quadraticSum_sq_le θ β L
-    _ = L + 2 * ∑ h ∈ Finset.Icc 1 L,
-          correlationMajorant θ L h := by
-      rw [sum_range_correlationMajorant_succ]
-    _ ≤ L + 2 * (2 * ((L : ℝ) / b + 1) * L +
-          4 * (L + b) * (1 + Real.log b)) := by
-      gcongr
-      exact sum_correlationMajorant_le θ a b Q L hb ha hQ happrox
-    _ = L + 4 * ((L : ℝ) / b + 1) * L +
-          8 * (L + b) * (1 + Real.log b) := by ring
-
-/-- Square-root form of the explicit Weyl inequality. -/
-theorem norm_squareExpSum_le_explicit
-    (θ : ℝ) (a b Q L : ℕ) (hb : 0 < b) (ha : a.Coprime b)
-    (hQ : 4 * L ≤ Q)
-    (happrox : |θ - (a : ℝ) / b| ≤ 1 / ((b : ℝ) * Q)) :
-    ‖squareExpSum θ L‖ ≤ Real.sqrt
-      (L + 4 * ((L : ℝ) / b + 1) * L +
-        8 * (L + b) * (1 + Real.log b)) := by
-  apply Real.le_sqrt_of_sq_le
-  exact norm_squareExpSum_sq_le_explicit θ a b Q L hb ha hQ happrox
-
-/-- A pointwise minor-arc consequence with the lower-order growth estimates
-separated into two elementary hypotheses.  This is the form consumed by the
-KLS shifting argument after choosing its power-sized Dirichlet cutoff. -/
-theorem norm_squareExpSum_le_minor_of_growth
-    (θ : ℝ) (a b Q L N P : ℕ) (hP : 0 < P) (hPb : P ≤ b)
-    (ha : a.Coprime b) (hQ : 4 * L ≤ Q)
-    (happrox : |θ - (a : ℝ) / b| ≤ 1 / ((b : ℝ) * Q))
-    (hLsq : (L : ℝ) ^ 2 ≤ 4 * N)
-    (hLsmall : (L : ℝ) ≤ (N : ℝ) / P)
-    (hlogsmall :
-      8 * ((L : ℝ) + b) * (1 + Real.log b) ≤ (N : ℝ) / P) :
-    ‖squareExpSum θ L‖ ≤ 5 * Real.sqrt ((N : ℝ) / P) := by
-  have hb : 0 < b := lt_of_lt_of_le hP hPb
-  have hPR : (0 : ℝ) < P := by exact_mod_cast hP
-  have hPbR : (P : ℝ) ≤ b := by exact_mod_cast hPb
-  have hX : 0 ≤ (N : ℝ) / P := by positivity
-  have hquad : ((L : ℝ) / b) * L ≤ 4 * ((N : ℝ) / P) := by
-    calc
-      ((L : ℝ) / b) * L = (L : ℝ) ^ 2 / b := by ring
-      _ ≤ (L : ℝ) ^ 2 / P := by
-        exact div_le_div_of_nonneg_left (sq_nonneg _) hPR hPbR
-      _ ≤ (4 * (N : ℝ)) / P := by gcongr
-      _ = 4 * ((N : ℝ) / P) := by ring
-  have hsq := norm_squareExpSum_sq_le_explicit
-    θ a b Q L hb ha hQ happrox
-  have hsq' : ‖squareExpSum θ L‖ ^ 2 ≤
-      22 * ((N : ℝ) / P) := by
-    calc
-      ‖squareExpSum θ L‖ ^ 2 ≤
-          L + 4 * ((L : ℝ) / b + 1) * L +
-            8 * (L + b) * (1 + Real.log b) := hsq
-      _ ≤ 22 * ((N : ℝ) / P) := by nlinarith
-  have hsqrt := Real.sq_sqrt hX
-  have hnorm : 0 ≤ ‖squareExpSum θ L‖ := norm_nonneg _
-  have hsqrtnonneg : 0 ≤ Real.sqrt ((N : ℝ) / P) := Real.sqrt_nonneg _
-  nlinarith [sq_nonneg (‖squareExpSum θ L‖ -
-    5 * Real.sqrt ((N : ℝ) / P))]
-
 theorem norm_squareExpSum_le_minor_of_growth_six
     (θ : ℝ) (a b Q L N P : ℕ) (hP : 0 < P) (hPb : P ≤ b)
     (ha : a.Coprime b) (hQ : 4 * L ≤ Q)
@@ -6798,28 +5240,6 @@ theorem eventually_squareRootLength_growth (P : ℕ) (hP : 0 < P) :
   intro b _ hbQ
   exact logarithmic_minor_bound_of hP hN hfour (by assumption) hbQ hmaster
 
-/-- Uniform minor-arc Weyl bound at the cutoff used in the KLS shifting
-argument.  For every fixed denominator threshold `P`, all reduced rational
-approximations with `P ≤ b ≤ ⌊N^(15/16)⌋` satisfy this estimate once
-`N` is sufficiently large. -/
-theorem eventually_norm_squareExpSum_le_minor (P : ℕ) (hP : 0 < P) :
-    ∀ᶠ N : ℕ in atTop, ∀ (θ : ℝ) (a b : ℕ),
-      P ≤ b → b ≤ dirichletCutoff N → a.Coprime b →
-      |θ - (a : ℝ) / (b : ℝ)| ≤
-        1 / ((b : ℝ) * (dirichletCutoff N : ℝ)) →
-      ‖squareExpSum θ (squareRootLength N)‖ ≤
-        6 * Real.sqrt ((N : ℝ) / P) := by
-  filter_upwards [eventually_squareRootLength_growth P hP] with N hN
-  rintro θ a b hPb hbQ hab happ
-  rcases hN with ⟨hfour, hLsq, hLdiv, hlog⟩
-  have hLsmall : (squareRootLength N : ℝ) ≤ (N : ℝ) / P := by
-    calc
-      (squareRootLength N : ℝ) ≤ (N / P : ℕ) := by exact_mod_cast hLdiv
-      _ ≤ (N : ℝ) / P := Nat.cast_div_le
-  exact norm_squareExpSum_le_minor_of_growth_six
-    θ a b (dirichletCutoff N) (squareRootLength N) N P hP hPb hab
-    hfour happ hLsq hLsmall (hlog b hPb hbQ)
-
 /-- Signed-numerator version of `eventually_norm_squareExpSum_le_minor`.
 It applies directly to Fourier frequencies of either sign. -/
 theorem eventually_norm_squareExpSum_le_minor_int (P : ℕ) (hP : 0 < P) :
@@ -6840,33 +5260,6 @@ theorem eventually_norm_squareExpSum_le_minor_int (P : ℕ) (hP : 0 < P) :
     θ a b (dirichletCutoff N) (squareRootLength N) N P hP hPb hab
     hfour happ hLsq hLsmall (hlog b hPb hbQ)
 
-/-- Every real frequency has a reduced Dirichlet approximation at the
-power-sized cutoff, and whenever its denominator lies on the minor arcs
-(`P ≤ b`) the corresponding quadratic sum satisfies the uniform Weyl
-bound.  This packages the frequency assignment and estimate used in the
-Fourier decomposition. -/
-theorem eventually_exists_reduced_approximation_and_minor
-    (P : ℕ) (hP : 0 < P) :
-    ∀ᶠ N : ℕ in atTop, ∀ θ : ℝ,
-      ∃ (a : ℤ) (b : ℕ),
-        1 ≤ b ∧ b ≤ dirichletCutoff N ∧ a.natAbs.Coprime b ∧
-        |θ - (a : ℝ) / (b : ℝ)| ≤
-          1 / ((b : ℝ) * (dirichletCutoff N : ℝ)) ∧
-        (P ≤ b → ‖squareExpSum θ (squareRootLength N)‖ ≤
-          6 * Real.sqrt ((N : ℝ) / P)) := by
-  filter_upwards [eventually_squareRootLength_growth P hP,
-      eventually_norm_squareExpSum_le_minor_int P hP] with N hgrowth hminor
-  intro θ
-  have hQ1 : 1 ≤ dirichletCutoff N := by
-    have hLpos : 0 < squareRootLength N := by
-      simp [squareRootLength]
-    omega
-  obtain ⟨a, b, hb1, hbQ, hab, happ⟩ :=
-    dirichletApproximationReduced θ (dirichletCutoff N) hQ1
-  refine ⟨a, b, hb1, hbQ, hab, happ, ?_⟩
-  intro hPb
-  exact hminor θ a b hPb hbQ hab happ
-
 end QuadraticWeyl
 
 end Erdos438
@@ -6875,8 +5268,6 @@ end
 -- Adapted from plby/lean-proofs, Fourier.lean (Apache-2.0).
 section
 /- leanprover/lean4:v4.33.0  mathlib v4.33.0 -/
-
-
 
 /-!
 # Elementary finite Fourier analysis for Erdős problem 438
@@ -7270,11 +5661,6 @@ Copyright 2026.
 Released under Apache 2.0 license.
 -/
 
-
-
-
-
-
 /-!
 # Erdős Problem 438: the KLS shifting count
 
@@ -7318,13 +5704,6 @@ def shiftedSquarePairCount (A : Finset ℕ) (d : ℕ) : ℕ :=
     Finset.mem_product]
   tauto
 
-theorem shiftedSquarePairCount_le (A : Finset ℕ) (d : ℕ) :
-    shiftedSquarePairCount A d ≤ A.card ^ 2 := by
-  calc
-    shiftedSquarePairCount A d ≤ (A.product A).card :=
-      Finset.card_filter_le _ _
-    _ = A.card ^ 2 := by simp [pow_two]
-
 @[simp] theorem shiftedSquarePairCount_zero_of_squareSumFree
     {A : Finset ℕ} (hA : SquareSumFree A) :
     shiftedSquarePairCount A 0 = 0 := by
@@ -7334,35 +5713,9 @@ theorem shiftedSquarePairCount_le (A : Finset ℕ) (d : ℕ) :
   have hp' := Finset.mem_product.mp hp
   exact hA x hp'.1 y hp'.2 (by simpa using hsq)
 
-theorem squareSumFree_iff_shiftedSquarePairCount_zero {A : Finset ℕ} :
-    SquareSumFree A ↔ shiftedSquarePairCount A 0 = 0 := by
-  constructor
-  · exact shiftedSquarePairCount_zero_of_squareSumFree
-  · intro hzero a ha b hb hs
-    rw [shiftedSquarePairCount, Finset.card_eq_zero] at hzero
-    have hp : (a, b) ∈
-        ((A.product A).filter fun p => IsSquare (p.1 + p.2 + 0)) := by
-      apply Finset.mem_filter.mpr
-      exact ⟨Finset.mem_product.mpr ⟨ha, hb⟩, by simpa using hs⟩
-    rw [hzero] at hp
-    simp at hp
-
 /-- The sum of the shifted square-pair counts over `0 ≤ j ≤ h`. -/
 def totalShiftedSquarePairCount (A : Finset ℕ) (M h : ℕ) : ℕ :=
   ∑ j ∈ Finset.range (h + 1), shiftedSquarePairCount A (j * M)
-
-theorem totalShiftedSquarePairCount_le_of_pointwise
-    {A : Finset ℕ} {M h B : ℕ}
-    (hB : ∀ j ≤ h, shiftedSquarePairCount A (j * M) ≤ B) :
-    totalShiftedSquarePairCount A M h ≤ (h + 1) * B := by
-  rw [totalShiftedSquarePairCount]
-  calc
-    (∑ j ∈ Finset.range (h + 1), shiftedSquarePairCount A (j * M)) ≤
-        ∑ _j ∈ Finset.range (h + 1), B := by
-      apply Finset.sum_le_sum
-      intro j hj
-      exact hB j (by simpa using Finset.mem_range.mp hj)
-    _ = (h + 1) * B := by simp
 
 theorem totalShiftedSquarePairCount_cast_le_of_pointwise
     {A : Finset ℕ} {M h : ℕ} {B : ℝ}
@@ -7442,19 +5795,6 @@ theorem eventually_half_rpow_le_dirichletCutoff :
     (QuadraticWeyl.dirichletCutoff N : ℝ)
   rw [QuadraticWeyl.dirichletCutoff]
   exact le_of_lt (lt_of_le_of_lt (by nlinarith) hfloor)
-
-/-- Fully quantified statement of the analytic KLS shifting lemma.  The
-constant `K` is absolute: it is chosen before `η`, the fixed translation
-modulus, and the denominator threshold. -/
-def KLSShiftingStatement : Prop :=
-  ∃ K : ℝ, 0 < K ∧
-    ∀ η : ℝ, 0 < η → η < (1 : ℝ) / 10 →
-    ∀ C P : ℕ, 0 < C → 0 < P →
-      ∀ᶠ N : ℕ in Filter.atTop,
-        ∀ A : Finset ℕ, A ⊆ Finset.Icc 1 N → SquareSumFree A →
-          ∀ j : ℕ, (j : ℝ) ≤ (N : ℝ) ^ (1 - 2 * η) →
-            (shiftedSquarePairCount A (j * shiftModulus C P) : ℝ) ≤
-              K * (N : ℝ) ^ ((3 : ℝ) / 2) / Real.sqrt (P : ℝ)
 
 /-- The shorter shift range used in the final residue-class assembly. -/
 def klsShortShiftCutoff (M N : ℕ) : ℕ :=
@@ -7677,24 +6017,6 @@ def KLSShortShiftingStatement : Prop :=
           ∀ j ≤ klsShortShiftCutoff (shiftModulus C P) N,
             (shiftedSquarePairCount A (j * shiftModulus C P) : ℝ) ≤
               K * (N : ℝ) ^ ((3 : ℝ) / 2) / Real.sqrt (P : ℝ)
-
-theorem KLSShiftingStatement.short (h : KLSShiftingStatement) :
-    KLSShortShiftingStatement := by
-  rcases h with ⟨K, hK, hshift⟩
-  refine ⟨K, hK, ?_⟩
-  intro C P hC hP
-  have hpoint := hshift ((1 : ℝ) / 16) (by norm_num) (by norm_num) C P hC hP
-  filter_upwards [hpoint,
-    eventually_klsShortShiftCutoff_le_rpow (shiftModulus C P)] with N hpointN hcut
-  intro A hA hfree j hj
-  apply hpointN A hA hfree j
-  have hj' : (j : ℝ) ≤
-      (klsShortShiftCutoff (shiftModulus C P) N : ℝ) := by
-    exact_mod_cast hj
-  have hexp : (1 : ℝ) - 2 * ((1 : ℝ) / 16) = (7 : ℝ) / 8 := by
-    norm_num
-  rw [hexp]
-  exact hj'.trans hcut
 
 /-- The translated second copy of a finite set. -/
 def translate (A : Finset ℕ) (d : ℕ) : Finset ℕ :=
@@ -8318,25 +6640,6 @@ theorem mem_squareValuesInIco {q c a H n : ℕ} (hq : 0 < q) :
   · rintro ⟨z, hzIco, hzmod, rfl⟩
     exact ⟨z, (mem_squareRootsInIco hq).mpr ⟨hzIco, hzmod⟩, rfl⟩
 
-/-- A fully finite square-count lower bound.  Any complete block of root
-residues contained in the square-root interval supplies exactly
-`rootMultiplicity q c * H` distinct square values. -/
-theorem rootMultiplicity_mul_le_card_squaresInIco
-    {q c a H L U : ℕ} (hq : 0 < q) (hL : L ≤ a * a)
-    (hU : (a + H * q) * (a + H * q) ≤ U) :
-    rootMultiplicity q c * H ≤
-      ((Finset.Ico L U).filter fun n => IsSquare n ∧ n % q = c % q).card := by
-  rw [← card_squareValuesInIco (a := a) hq]
-  apply Finset.card_le_card
-  intro n hn
-  obtain ⟨z, hzIco, hzmod, rfl⟩ := (mem_squareValuesInIco hq).mp hn
-  have hzlo : a ≤ z := (Finset.mem_Ico.mp hzIco).1
-  have hzhi : z < a + H * q := (Finset.mem_Ico.mp hzIco).2
-  simp only [Finset.mem_filter, Finset.mem_Ico]
-  refine ⟨⟨?_, ?_⟩, IsSquare.mul_self z, hzmod⟩
-  · exact hL.trans (Nat.mul_le_mul hzlo hzlo)
-  · exact (Nat.mul_self_lt_mul_self hzhi).trans_le hU
-
 /-- Shift indices at which the translate of `x+y` is a square. -/
 def shiftedSquareIndices (x y Q J : ℕ) : Finset ℕ :=
   (Finset.range (J + 1)).filter fun j => IsSquare (x + y + j * Q)
@@ -8563,13 +6866,6 @@ theorem liftedRootMultiplicity_eq_rootMultiplicity
     dsimp only [squareLiftIndex]
     rw [hxres, Nat.add_mul_div_left _ _ hq, Nat.div_eq_of_lt hc, zero_add]
 
-theorem card_refinedSquareValuesInIco
-    {q r c a H : ℕ} (hq : 0 < q) (hr : 0 < r) (hc : c < q) (w : Fin r) :
-    (squareValuesInIco (q * r) (c + q * w.val) a H).card =
-      liftedRootMultiplicity q r c hq hr w * H := by
-  rw [card_squareValuesInIco (Nat.mul_pos hq hr),
-    ← liftedRootMultiplicity_eq_rootMultiplicity hq hr hc]
-
 /-! ## Compatible refined classes and the carry -/
 
 /-- The unique partner of `u` in the congruence `u+v+κ=w (mod r)`. -/
@@ -8625,19 +6921,6 @@ theorem card_add_card_le_add_card_compatibleIndices
   rw [hcompat, ← hT]
   omega
 
-/-- If each dense index set omits at most the stated error, compatible pairs
-still occupy the complementary proportion. -/
-theorem sub_add_le_card_compatibleIndices
-    {r e₁ e₂ : ℕ} (hr : 0 < r) (G₁ G₂ : Finset (Fin r)) (κ w : Fin r)
-    (h₁ : r - G₁.card ≤ e₁) (h₂ : r - G₂.card ≤ e₂) :
-    r - (e₁ + e₂) ≤ (compatibleIndices hr G₁ G₂ κ w).card := by
-  have hG₁ : G₁.card ≤ r := by
-    simpa using (Finset.card_le_card (Finset.subset_univ G₁))
-  have hG₂ : G₂.card ≤ r := by
-    simpa using (Finset.card_le_card (Finset.subset_univ G₂))
-  have hcompat := card_add_card_le_add_card_compatibleIndices hr G₁ G₂ κ w
-  omega
-
 /-- The numerical `7/8 + 7/8 - 1 = 3/4` form used in the KLS proof. -/
 theorem three_mul_le_four_mul_card_compatibleIndices
     {r : ℕ} (hr : 0 < r) (G₁ G₂ : Finset (Fin r)) (κ w : Fin r)
@@ -8688,47 +6971,8 @@ theorem three_mul_mul_le_four_mul_weightedCompatibleRootCount
     ring
   rwa [hleft, hright] at hsum
 
-/-- The corresponding aggregate count of square values in an interval of
-`H` complete periods for every refined square-residue lift. -/
-def aggregateRefinedSquareValueCount
-    (q r c : ℕ) (_ : 0 < q) (hr : 0 < r) (a H : ℕ)
-    (G₁ G₂ : Finset (Fin r)) (κ : Fin r) : ℕ :=
-  ∑ w : Fin r,
-    (compatibleIndices hr G₁ G₂ κ w).card *
-      (squareValuesInIco (q * r) (c + q * w.val) a H).card
-
-theorem aggregateRefinedSquareValueCount_eq
-    {q r c a H : ℕ} (hq : 0 < q) (hr : 0 < r) (hc : c < q)
-    (G₁ G₂ : Finset (Fin r)) (κ : Fin r) :
-    aggregateRefinedSquareValueCount q r c hq hr a H G₁ G₂ κ =
-      weightedCompatibleRootCount q r c hq hr G₁ G₂ κ * H := by
-  rw [aggregateRefinedSquareValueCount, weightedCompatibleRootCount,
-    Finset.sum_mul]
-  apply Finset.sum_congr rfl
-  intro w _
-  rw [card_refinedSquareValuesInIco hq hr hc]
-  ring
-
-theorem three_mul_mul_mul_le_four_mul_aggregateRefinedSquareValueCount
-    {q r c a H : ℕ} (hq : 0 < q) (hr : 0 < r) (hc : c < q)
-    (G₁ G₂ : Finset (Fin r)) (κ : Fin r)
-    (h₁ : 7 * r ≤ 8 * G₁.card) (h₂ : 7 * r ≤ 8 * G₂.card) :
-    ((3 * r) * (r * rootMultiplicity q c)) * H ≤
-      4 * aggregateRefinedSquareValueCount q r c hq hr a H G₁ G₂ κ := by
-  rw [aggregateRefinedSquareValueCount_eq hq hr hc]
-  simpa only [Nat.mul_assoc] using Nat.mul_le_mul_right H
-    (three_mul_mul_le_four_mul_weightedCompatibleRootCount (c := c)
-      hq hr G₁ G₂ κ h₁ h₂)
-
 /-- Carry from adding two canonical residues modulo `q`. -/
 def residueCarry (q a b : ℕ) : ℕ := (a + b) / q
-
-theorem residueCarry_le_one {q a b : ℕ} (hq : 0 < q)
-    (ha : a < q) (hb : b < q) :
-    residueCarry q a b ≤ 1 := by
-  dsimp only [residueCarry]
-  rw [Nat.div_le_iff_le_mul hq]
-  omega
 
 /-- Exact carry identity for addition of two refined residue classes. -/
 theorem refinedResidue_add_eq
@@ -8779,12 +7023,6 @@ Copyright 2026.
 Released under Apache 2.0 license.
 -/
 
-
-
-
-
-
-
 /-!
 # The Khalfalah--Lodha--Szemeredi upper bound for Erdos Problem 438
 
@@ -8822,38 +7060,6 @@ theorem paddedEndpoint_lt_add {q N : ℕ} (hq : 0 < q) :
     Nat.mul_div_le (N + q - 1) q
   have hone : N + q - 1 < N + q := by omega
   exact hmul.trans_lt hone
-
-/-- A square-sum-free set remains admissible after padding its endpoint. -/
-theorem admissible_padded {q N : ℕ} (hq : 0 < q) {A : Finset ℕ}
-    (hA : admissible N A) : admissible (paddedEndpoint q N) A := by
-  refine ⟨?_, hA.2⟩
-  intro x hx
-  have hx' := Finset.mem_Icc.mp (hA.1 hx)
-  exact Finset.mem_Icc.mpr ⟨hx'.1, hx'.2.trans (le_paddedEndpoint hq)⟩
-
-/-- The eventual epsilon-form of the KLS upper estimate. -/
-def EventuallyUpper : Prop :=
-  ∀ ε : ℝ, 0 < ε →
-    ∀ᶠ N : ℕ in atTop, ∀ A : Finset ℕ, admissible N A →
-      (A.card : ℝ) / (N : ℝ) ≤ (11 : ℝ) / 32 + ε
-
-/-- Converting a linear cardinality estimate to the normalized form. -/
-theorem card_div_le_of_card_le_mul {N : ℕ} {A : Finset ℕ} {c : ℝ}
-    (hN : 0 < N) (h : (A.card : ℝ) ≤ c * (N : ℝ)) :
-    (A.card : ℝ) / (N : ℝ) ≤ c := by
-  rw [div_le_iff₀ (Nat.cast_pos.mpr hN)]
-  simpa [mul_comm] using h
-
-/-- It is enough to prove a linear estimate eventually. -/
-theorem eventuallyUpper_of_eventually_card_le_mul
-    (h : ∀ ε : ℝ, 0 < ε →
-      ∀ᶠ N : ℕ in atTop, ∀ A : Finset ℕ, admissible N A →
-        (A.card : ℝ) ≤ ((11 : ℝ) / 32 + ε) * (N : ℝ)) :
-    EventuallyUpper := by
-  intro ε hε
-  filter_upwards [h ε hε, eventually_gt_atTop (0 : ℕ)] with N hbound hN
-  intro A hA
-  exact card_div_le_of_card_le_mul hN (hbound A hA)
 
 /-! ## Quantitative parameter tower -/
 
@@ -9572,58 +7778,6 @@ theorem classWeightedRootCount_le_total
   rw [← sum_liftedRoot_eq_classWeightedRootCount hq hr a b G₁ G₂]
   exact sum_liftedRoot_le_total hq hr hA a b hc G₁ G₂
 
-theorem mul_sq_pairRootCount_le_classWeightedRootCount
-    {A : Finset ℕ} {q r c M : ℕ} (hq : 0 < q) (hr : 0 < r)
-    (a b : Fin q) (G₁ G₂ : Finset (Fin r)) (κ : Fin r)
-    (hG₁ : ∀ u ∈ G₁, M ≤ (refinedSlice A q r a u).card)
-    (hG₂ : ∀ v ∈ G₂, M ≤ (refinedSlice A q r b v).card) :
-    M * M * pairRootCount q r c hq hr G₁ G₂ κ ≤
-      classWeightedRootCount A q r c hq hr a b G₁ G₂ κ := by
-  rw [pairRootCount, classWeightedRootCount, Finset.mul_sum]
-  apply Finset.sum_le_sum
-  intro u hu
-  rw [Finset.mul_sum]
-  apply Finset.sum_le_sum
-  intro v hv
-  exact Nat.mul_le_mul_right _ (Nat.mul_le_mul (hG₁ u hu) (hG₂ v hv))
-
-theorem global_dense_pair_lower
-    {A : Finset ℕ} {N q r c M : ℕ} (hq : 0 < q) (hr : 0 < r)
-    (hA : A ⊆ Finset.Icc 1 N) (a b : Fin q)
-    (hc : c = (a.val + b.val) % q) (hsq : IsSquare (c : ZMod q))
-    (G₁ G₂ : Finset (Fin r))
-    (hcard₁ : 7 * r ≤ 8 * G₁.card) (hcard₂ : 7 * r ≤ 8 * G₂.card)
-    (hG₁ : ∀ u ∈ G₁, M ≤ (refinedSlice A q r a u).card)
-    (hG₂ : ∀ v ∈ G₂, M ≤ (refinedSlice A q r b v).card) :
-    3 * r * r * M * M ≤
-      4 * totalShiftedSquarePairCount A (q * r) (squareShiftCutoff N (q * r)) := by
-  let κ := carryIndex q r hr a.val b.val
-  let W := weightedCompatibleRootCount q r c hq hr G₁ G₂ κ
-  let T := totalShiftedSquarePairCount A (q * r) (squareShiftCutoff N (q * r))
-  have hroot : 1 ≤ rootMultiplicity q c :=
-    rootMultiplicity_pos_of_isSquare_zmod hq hsq
-  have hweighted : (3 * r) * (r * rootMultiplicity q c) ≤ 4 * W :=
-    three_mul_mul_le_four_mul_weightedCompatibleRootCount
-      hq hr G₁ G₂ κ hcard₁ hcard₂
-  have hW : 3 * r * r ≤ 4 * W := by
-    calc
-      3 * r * r ≤ (3 * r) * (r * rootMultiplicity q c) := by
-        apply Nat.mul_le_mul_left (3 * r)
-        simpa using Nat.mul_le_mul_left r hroot
-      _ ≤ 4 * W := hweighted
-  have hMW : M * M * W ≤ T := by
-    calc
-      M * M * W = M * M * pairRootCount q r c hq hr G₁ G₂ κ := by
-        rw [pairRootCount_eq_weightedCompatibleRootCount]
-      _ ≤ classWeightedRootCount A q r c hq hr a b G₁ G₂ κ :=
-        mul_sq_pairRootCount_le_classWeightedRootCount hq hr a b G₁ G₂ κ hG₁ hG₂
-      _ ≤ T := classWeightedRootCount_le_total hq hr hA a b hc G₁ G₂
-  calc
-    3 * r * r * M * M = (3 * r * r) * (M * M) := by ring
-    _ ≤ (4 * W) * (M * M) := Nat.mul_le_mul_right (M * M) hW
-    _ = 4 * (M * M * W) := by ring
-    _ ≤ 4 * T := Nat.mul_le_mul_left 4 hMW
-
 theorem denseChild_card_bound
     {A : Finset ℕ} {N q r : ℕ} (hN : 0 < N) {a : Fin q} {δ : ℝ}
     {u : Fin r} (hu : u ∈ denseChildren (refinedDensity A N q r) δ a) :
@@ -9797,157 +7951,9 @@ theorem global_dense_pair_lower_real
       push_cast
       ring
 
-theorem denseChild_div_bound
-    {A : Finset ℕ} {N q r k : ℕ} (hN : 0 < N) (hk : 0 < k)
-    {a : Fin q} {u : Fin r}
-    (hu : u ∈ denseChildren (refinedDensity A N q r) ((1 : ℝ) / k) a) :
-    N / (8 * k * (q * r)) ≤ (refinedSlice A q r a u).card := by
-  have hreal := denseChild_card_bound hN hu
-  have hkR : (0 : ℝ) < k := Nat.cast_pos.mpr hk
-  have hmul := mul_le_mul_of_nonneg_left hreal hkR.le
-  have hreal' : (N : ℝ) ≤
-      (4 * k * (q * r) * (refinedSlice A q r a u).card : ℕ) := by
-    calc
-      (N : ℝ) = (k : ℝ) * (((1 : ℝ) / k) * (N : ℝ)) := by
-        field_simp
-      _ ≤ (k : ℝ) *
-          (4 * ((q * r : ℕ) : ℝ) * ((refinedSlice A q r a u).card : ℝ)) := hmul
-      _ = (4 * k * (q * r) * (refinedSlice A q r a u).card : ℕ) := by
-        push_cast
-        ring
-  have hnat : N ≤ 4 * k * (q * r) * (refinedSlice A q r a u).card := by
-    exact_mod_cast hreal'
-  apply Nat.div_le_of_le_mul
-  calc
-    N ≤ 4 * k * (q * r) * (refinedSlice A q r a u).card := hnat
-    _ ≤ 8 * k * (q * r) * (refinedSlice A q r a u).card := by
-      gcongr
-      norm_num
-    _ = (8 * k * (q * r)) * (refinedSlice A q r a u).card := by ring
-
-/-- Quantitative lower bound produced by a modular square pair and two good
-parents.  All rounding is absorbed by the harmless hypothesis that one
-prospective child block fits in the interval. -/
-theorem residueProfile_totalShifted_lower
-    {A : Finset ℕ} {N q r c k : ℕ}
-    (hN : 0 < N) (hq : 0 < q) (hr : 0 < r) (hk : 0 < k)
-    (hlarge : 8 * k * (q * r) ≤ N)
-    (hA : A ⊆ Finset.Icc 1 N) (a b : Fin q)
-    (hc : c = (a.val + b.val) % q) (hsq : IsSquare (c : ZMod q))
-    (G₁ G₂ : Finset (Fin r))
-    (hcard₁ : 7 * r ≤ 8 * G₁.card) (hcard₂ : 7 * r ≤ 8 * G₂.card)
-    (hG₁ : ∀ u ∈ G₁,
-      u ∈ denseChildren (refinedDensity A N q r) ((1 : ℝ) / k) a)
-    (hG₂ : ∀ v ∈ G₂,
-      v ∈ denseChildren (refinedDensity A N q r) ((1 : ℝ) / k) b) :
-    (3 : ℝ) * (N : ℝ) ^ 2 ≤
-      1024 * (k : ℝ) ^ 2 * (q : ℝ) ^ 2 *
-        (totalShiftedSquarePairCount A (q * r)
-          (squareShiftCutoff N (q * r)) : ℝ) := by
-  let d := 8 * k * (q * r)
-  let M := N / d
-  let T := totalShiftedSquarePairCount A (q * r) (squareShiftCutoff N (q * r))
-  have hd : 0 < d := by dsimp [d]; positivity
-  have hMpos : 0 < M := Nat.div_pos hlarge hd
-  have hNlt : N < d * (M + 1) := by
-    simpa [M] using Nat.lt_mul_div_succ N hd
-  have hNle : N ≤ 2 * d * M := by
-    have hMone : M + 1 ≤ 2 * M := by omega
-    calc
-      N ≤ d * (M + 1) := hNlt.le
-      _ ≤ d * (2 * M) := Nat.mul_le_mul_left d hMone
-      _ = 2 * d * M := by ring
-  have hlower : 3 * r * r * M * M ≤ 4 * T := by
-    apply global_dense_pair_lower hq hr hA a b hc hsq G₁ G₂ hcard₁ hcard₂
-    · intro u hu
-      exact denseChild_div_bound hN hk (hG₁ u hu)
-    · intro v hv
-      exact denseChild_div_bound hN hk (hG₂ v hv)
-  have hnat : 3 * N * N ≤ 1024 * k ^ 2 * q ^ 2 * T := by
-    calc
-      3 * N * N ≤ 3 * (2 * d * M) * (2 * d * M) := by
-        exact Nat.mul_le_mul (Nat.mul_le_mul_left 3 hNle) hNle
-      _ = 256 * k ^ 2 * q ^ 2 * (3 * r * r * M * M) := by
-        dsimp [d]
-        ring
-      _ ≤ 256 * k ^ 2 * q ^ 2 * (4 * T) :=
-        Nat.mul_le_mul_left (256 * k ^ 2 * q ^ 2) hlower
-      _ = 1024 * k ^ 2 * q ^ 2 * T := by ring
-  dsimp only [T] at hnat
-  simp only [pow_two] at hnat ⊢
-  have hnat' : 3 * (N * N) ≤
-      1024 * (k * k) * (q * q) *
-        totalShiftedSquarePairCount A (q * r) (squareShiftCutoff N (q * r)) := by
-    simpa only [mul_assoc] using hnat
-  exact_mod_cast hnat'
-
 /-! ## The LOS extraction step -/
 
-/-- The sharp modular theorem converts a support of density greater than
-`11/32` into a pair whose sum is a square.  This adapter is stated with the
-LOS theorem as an argument so the finite combinatorial assembly remains
-separately reusable. -/
-theorem exists_square_pair_of_los
-    (hLOS : ∀ (m : ℕ), 1 ≤ m → ∀ B : Finset (ZMod m),
-      (∀ a ∈ B, ∀ b ∈ B, ¬ IsSquare (a + b)) →
-        32 * B.card ≤ 11 * m)
-    {q : ℕ} (hq : 0 < q) (D : Finset (Fin q))
-    (hD : (11 : ℝ) / 32 < (D.card : ℝ) / q) :
-    ∃ a ∈ D, ∃ b ∈ D,
-      IsSquare ((a.val : ZMod q) + (b.val : ZMod q)) := by
-  let : NeZero q := ⟨hq.ne'⟩
-  let f : Fin q → ZMod q := fun a ↦ (a.val : ZMod q)
-  let B : Finset (ZMod q) := D.image f
-  have hf : Function.Injective f := by
-    intro a b hab
-    apply Fin.ext
-    have hval := congrArg ZMod.val hab
-    simpa [f, ZMod.val_natCast, Nat.mod_eq_of_lt a.isLt,
-      Nat.mod_eq_of_lt b.isLt] using hval
-  have hcard : B.card = D.card := by
-    dsimp only [B]
-    rw [Finset.card_image_iff.mpr hf.injOn]
-  by_contra hnone
-  push Not at hnone
-  have hB : ∀ x ∈ B, ∀ y ∈ B, ¬ IsSquare (x + y) := by
-    intro x hx y hy hsq
-    rcases Finset.mem_image.mp hx with ⟨a, ha, rfl⟩
-    rcases Finset.mem_image.mp hy with ⟨b, hb, rfl⟩
-    exact hnone a ha b hb hsq
-  have hupper := hLOS q hq (B := B) hB
-  rw [hcard] at hupper
-  have hqR : (0 : ℝ) < q := Nat.cast_pos.mpr hq
-  have hlowerR : (11 : ℝ) * q < 32 * D.card := by
-    rw [div_lt_div_iff₀ (by norm_num : (0 : ℝ) < 32) hqR] at hD
-    nlinarith
-  have hlower : 11 * q < 32 * D.card := by exact_mod_cast hlowerR
-  omega
-
 /-! ## A short shifting range -/
-
-/-- A shift range of order `sqrt N`.  One complete period of every root
-class already suffices for the KLS contradiction, so the longer range in the
-published presentation is unnecessary. -/
-def shortShiftCutoff (Q N : ℕ) : ℕ :=
-  4 * Nat.sqrt (2 * N) + 2 * Q + 4
-
-/-- Starting immediately above `sqrt (x+y)`, one complete block of `Q`
-root residues squares into the allowed short shifting window. -/
-theorem one_period_square_window {Q N x y : ℕ} (hQ : 0 < Q)
-    (hx : x ≤ N) (hy : y ≤ N) :
-    let a := Nat.sqrt (x + y) + 1
-    x + y < a * a ∧
-      (a + Q) * (a + Q) ≤ x + y + shortShiftCutoff Q N * Q := by
-  dsimp only
-  constructor
-  · simpa [Nat.succ_eq_add_one] using Nat.lt_succ_sqrt (x + y)
-  · have hxy : x + y ≤ 2 * N := by omega
-    have hs := Nat.sqrt_le_sqrt hxy
-    have hrt := Nat.sqrt_le (x + y)
-    have hprod : 0 ≤ (Q - 1) * Nat.sqrt (2 * N) := Nat.zero_le _
-    have hQsq : 0 ≤ (Q - 1) ^ 2 := Nat.zero_le _
-    dsimp [shortShiftCutoff]
-    nlinarith
 
 theorem eventually_squareShiftCutoff_add_one_le (Q : ℕ) :
     ∀ᶠ N : ℕ in atTop,
@@ -10005,15 +8011,6 @@ theorem klsEnergy_step (K k : ℕ) (A : Finset ℕ) {N i : ℕ}
   change Energy.energy (residueDensity A N (q * r)) -
       Energy.energy (residueDensity A N q) = _
   rw [← hprod, hvar]
-
-theorem klsEnergy_mono_step (K k : ℕ) (A : Finset ℕ) {N i : ℕ}
-    (hN : 0 < N) : klsEnergy K k A N i ≤ klsEnergy K k A N (i + 1) := by
-  rw [← sub_nonneg, klsEnergy_step K k A hN]
-  exact Energy.mean_nonneg (klsModulus_pos K k i) fun j ↦
-    Energy.parentVariance_nonneg (Nat.lcmUpto_pos _)
-      (residueDensity A N (klsModulus K k i))
-      (refinedDensity A N (klsModulus K k i)
-        (Nat.lcmUpto (klsThreshold K k (klsModulus K k i)))) j
 
 /-- Every tower profile is a genuine density after padding by the final
 modulus. -/
@@ -10074,7 +8071,6 @@ theorem kls_small_increment_lt {k : ℕ} (hk : 0 < k) :
   field_simp
   nlinarith
 
-
 end
 end Erdos438
 end
@@ -10087,7 +8083,6 @@ def lostClass (x : ℕ) : Prop :=
 open scoped Classical
 
 -- Quantitative rigidity of the eight-block linear program
-set_option maxHeartbeats 3000000 in
 lemma tight_eight
     (m w0 w1 w2 w3 w4 w5 w6 w7 : ℕ)
     (h01 : w0 = 0 ∨ w1 = 0 ∨ (w0 ≤ m ∧ w1 ≤ m))
@@ -10123,13 +8118,13 @@ lemma tight_blocks (k : ℕ)
       4 * (∑ x, (F x).card) + 3 * 2 ^ k ≤ 33 * 2 ^ k + 2 * w 6 := by
   let w : Fin 8 → ℕ := fun r ↦ residueWeight ((2 ^ k) * 8) F r
   have h01 : w 0 = 0 ∨ w 1 = 0 ∨ (w 0 ≤ 2 ^ k ∧ w 1 ≤ 2 ^ k) := by
-    simpa [w] using block_cross_alternative k F hF 0 1 (by decide)
+    simpa [w] using block_cross_alternative k F hF 0 1
   have h27 : w 2 = 0 ∨ w 7 = 0 ∨ (w 2 ≤ 2 ^ k ∧ w 7 ≤ 2 ^ k) := by
-    simpa [w] using block_cross_alternative k F hF 2 7 (by decide)
+    simpa [w] using block_cross_alternative k F hF 2 7
   have h36 : w 3 = 0 ∨ w 6 = 0 ∨ (w 3 ≤ 2 ^ k ∧ w 6 ≤ 2 ^ k) := by
-    simpa [w] using block_cross_alternative k F hF 3 6 (by decide)
+    simpa [w] using block_cross_alternative k F hF 3 6
   have h45 : w 4 = 0 ∨ w 5 = 0 ∨ (w 4 ≤ 2 ^ k ∧ w 5 ≤ 2 ^ k) := by
-    simpa [w] using block_cross_alternative k F hF 4 5 (by decide)
+    simpa [w] using block_cross_alternative k F hF 4 5
   have hsquare4 : IsSquare (4 : ZMod ((2 ^ k) * 8)) := ⟨2, by norm_num⟩
   have h17 : w 1 + w 7 ≤ 3 * 2 ^ k := by
     simpa [w] using block_sub_pair_le k F hF 0 1 7 (by decide) (by decide)
@@ -10155,7 +8150,6 @@ lemma tight_blocks (k : ℕ)
   dsimp only
   rw [← hsum] at hm ⊢
   exact hlin hm
-
 
 -- Refine the preceding residue maps to modulus 32.
 namespace Finer
@@ -10333,7 +8327,6 @@ lemma split_weight {n : ℕ} [NeZero n] (F : ZMod n → Finset (Fin 3)) (r : Fin
 noncomputable def lostWeight {n : ℕ} [NeZero n] (F : ZMod n → Finset (Fin 3)) : ℕ :=
   ∑ x ∈ Finset.univ.filter (fun x : ZMod n => lostClass x.val), (F x).card
 
-set_option maxHeartbeats 1500000 in
 lemma split_loss {n : ℕ} [NeZero n] (F : ZMod n → Finset (Fin 3)) :
     lostWeight F = Erdos438.residueWeight n F 0 + Erdos438.residueWeight n F 3 +
       Erdos438.residueWeight n F 4 + Erdos438.residueWeight n F 7 +
@@ -10378,7 +8371,6 @@ lemma finer_arith (m a b c d e f g h t z : ℕ) (hz : 1024*z + 1024*t ≤ 8448*(
   have h2' : g = 0 := by omega
   omega
 
-set_option maxHeartbeats 1500000 in
 lemma finer_lemma (m j : ℕ) [NeZero m] (hn : m * 32 = 2 ^ (j + 5))
     (F : ZMod (m * 32) → Finset (Fin 3)) (hF : SquareSumColoring (m * 32) F)
     (hm : 527 * (4*m) < 64 * (∑ x, (F x).card))
@@ -10478,9 +8470,7 @@ lemma two_colored {u : ℕ} [NeZero u] (h : Finer.improvedPower u)
     rw [Finer.lostWeight, Finset.sum_filter, ← sum_colorFibers_card B]
     apply Finset.sum_congr rfl
     intro x _
-    by_cases hx : lostClass x.val
-    · simp [colorFibers, B, hx]
-    · simp [colorFibers, B, hx]
+    by_cases hx : lostClass x.val <;> simp [colorFibers, B, hx]
   have ht := h (colorFibers A) (colorFibers_squareSumColoring A hA)
   rw [hl, sum_colorFibers_card] at ht
   exact ht

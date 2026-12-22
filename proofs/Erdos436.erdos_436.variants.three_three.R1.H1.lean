@@ -1,11 +1,12 @@
 import OMAReductions.R_Erdos436_erdos_436_variants_three_three_R1
+open Finset (Icc)
 
 /-! Cubic triples of Lehmer, Lehmer, Mills and Selfridge, "Machine Proof of
 a Theorem on Cubic Residues" (1962). An independent three-way search picks
 a prime, branches on its label, and ends at a triple whose factors have all
 been assigned. The table packs each prime and its three child references
 into four 16-bit fields. Lean recomputes all three weighted factorizations
-at every terminal case. Credit to @NickLeko for the reduction. -/
+at every terminal case. Credit to  for the reduction. -/
 
 namespace OMA.CubicTriples
 private abbrev F := ZMod 3
@@ -45,7 +46,7 @@ private theorem score_ok {w : ℕ → F} {e : Env} (h : Agrees w e) (ps : List �
         have he : u+v=a := by simpa [score,hp,hs] using ha
         simpa [h p u hp, ih v hs] using he
 
-private def Wins (w : ℕ → F) := ∃ n ∈ Finset.Icc 1 23532,
+private def Wins (w : ℕ → F) := ∃ n ∈ Icc 1 23532,
   (n.primeFactorsList.map w).sum = 0 ∧ ((n+1).primeFactorsList.map w).sum = 0 ∧ ((n+2).primeFactorsList.map w).sum = 0
 
 
@@ -70,7 +71,7 @@ private def replay : ℕ → ℕ → Env → Bool
 
 private def Covered (e : Env) := ∀ w, Agrees w e → Wins w
 
-private theorem replay_ok {k i e} (hc : replay k i e = true) : Covered e := by
+private theorem replay_ok (k i e) (hc : replay k i e = true := by decide +kernel) : Covered e := by
   intro w ha
   induction k generalizing i e with
   | zero => simp [replay] at hc
@@ -78,29 +79,29 @@ private theorem replay_ok {k i e} (hc : replay k i e = true) : Covered e := by
     by_cases hi : 32768 ≤ i
     · have h : valid e (i-32768) = true := by simpa only [replay,if_pos hi] using hc
       obtain ⟨h1,h2,h3,h4,h5⟩ := of_decide_eq_true h
-      exact ⟨i-32768,Finset.mem_Icc.mpr ⟨h1,h2⟩,score_ok ha _ _ h3,
+      exact ⟨i-32768,Finset.mem_Icc.2 ⟨h1,h2⟩,score_ok ha _ _ h3,
         score_ok ha _ _ h4,score_ok ha _ _ h5⟩
     · simp only [replay,if_neg hi] at hc
       let p := fieldAt (dataAt i) 0
       have h := List.all_eq_true.mp hc (w p : Fin 3) (List.mem_finRange _)
-      exact ih h (agree_put ha p)
+      exact ih _ _ h (agree_put ha p)
 
 private theorem combine (e : Env) (p : ℕ) (c0 : Covered (put e p 0))
     (c1 : Covered (put e p 1)) (c2 : Covered (put e p 2)) : Covered e := by
   intro w hw
   have cases3 : ∀ z : F, z=0 ∨ z=1 ∨ z=2 := by decide
   rcases cases3 (w p) with h|h|h
-  · exact c0 w (by simpa [h] using agree_put hw p)
-  · exact c1 w (by simpa [h] using agree_put hw p)
-  · exact c2 w (by simpa [h] using agree_put hw p)
+  exacts [c0 w (by simpa [h] using agree_put hw p), c1 w (by simpa [h] using agree_put hw p), c2 w (by simpa [h] using agree_put hw p)]
 
 private def emptyEnv : Env := fun _ => none
 
 private def env0_0 : Env := put (put emptyEnv 2 0) 3 0
 
 set_option maxRecDepth 25000 in
+section
 set_option maxHeartbeats 4000000 in
-private def ok1 : Covered (env0_0) := replay_ok (k := 1) (i := 32769) (by decide +kernel)
+section
+private def ok1 := replay_ok 1 32769 env0_0
 
 private def env0_1 : Env := put (put emptyEnv 2 0) 3 1
 
@@ -108,33 +109,25 @@ private def env2_0 : Env := put (env0_1) 5 0
 
 private def env3_0 : Env := put (env2_0) 13 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok4 : Covered (env3_0) := replay_ok (k := 1) (i := 32793) (by decide +kernel)
+private def ok4 := replay_ok 1 32793 env3_0
 
 private def env3_1 : Env := put (env2_0) 13 1
 
 private def env5_0 : Env := put (env3_1) 7 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok6 : Covered (env5_0) := replay_ok (k := 21) (i := 90) (by decide +kernel)
+private def ok6 := replay_ok 21 90 env5_0
 
 private def env5_1 : Env := put (env3_1) 7 1
 
 private def env7_0 : Env := put (env5_1) 31 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok8 : Covered (env7_0) := replay_ok (k := 1) (i := 32830) (by decide +kernel)
+private def ok8 := replay_ok 1 32830 env7_0
 
 private def env7_1 : Env := put (env5_1) 31 1
 
 private def env9_0 : Env := put (env7_1) 127 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok10 : Covered (env9_0) := replay_ok (k := 1) (i := 32893) (by decide +kernel)
+private def ok10 := replay_ok 1 32893 env9_0
 
 private def env9_1 : Env := put (env7_1) 127 1
 
@@ -142,9 +135,7 @@ private def env11_0 : Env := put (env9_1) 11 0
 
 private def env12_0 : Env := put (env11_0) 53 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok13 : Covered (env12_0) := replay_ok (k := 1) (i := 32821) (by decide +kernel)
+private def ok13 := replay_ok 1 32821 env12_0
 
 private def env12_1 : Env := put (env11_0) 53 1
 
@@ -152,21 +143,15 @@ private def env14_0 : Env := put (env12_1) 17 0
 
 private def env15_0 : Env := put (env14_0) 137 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok16 : Covered (env15_0) := replay_ok (k := 1) (i := 32903) (by decide +kernel)
+private def ok16 := replay_ok 1 32903 env15_0
 
 private def env15_1 : Env := put (env14_0) 137 1
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok17 : Covered (env15_1) := replay_ok (k := 38) (i := 396) (by decide +kernel)
+private def ok17 := replay_ok 38 396 env15_1
 
 private def env15_2 : Env := put (env14_0) 137 2
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok18 : Covered (env15_2) := replay_ok (k := 26) (i := 591) (by decide +kernel)
+private def ok18 := replay_ok 26 591 env15_2
 
 private theorem ok15 : Covered (env14_0) := combine _ 137 ok16 ok17 ok18
 
@@ -176,73 +161,55 @@ private def env19_0 : Env := put (env14_1) 19 0
 
 private def env20_0 : Env := put (env19_0) 23 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok21 : Covered (env20_0) := replay_ok (k := 12) (i := 613) (by decide +kernel)
+private def ok21 := replay_ok 12 613 env20_0
 
 private def env20_1 : Env := put (env19_0) 23 1
 
 private def env22_0 : Env := put (env20_1) 37 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok23 : Covered (env22_0) := replay_ok (k := 1) (i := 50343) (by decide +kernel)
+private def ok23 := replay_ok 1 50343 env22_0
 
 private def env22_1 : Env := put (env20_1) 37 1
 
 private def env24_0 : Env := put (env22_1) 41 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok25 : Covered (env24_0) := replay_ok (k := 1) (i := 33792) (by decide +kernel)
+private def ok25 := replay_ok 1 33792 env24_0
 
 private def env24_1 : Env := put (env22_1) 41 1
 
 private def env26_0 : Env := put (env24_1) 151 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok27 : Covered (env26_0) := replay_ok (k := 1) (i := 32919) (by decide +kernel)
+private def ok27 := replay_ok 1 32919 env26_0
 
 private def env26_1 : Env := put (env24_1) 151 1
 
 private def env28_0 : Env := put (env26_1) 61 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok29 : Covered (env28_0) := replay_ok (k := 1) (i := 33072) (by decide +kernel)
+private def ok29 := replay_ok 1 33072 env28_0
 
 private def env28_1 : Env := put (env26_1) 61 1
 
 private def env30_0 : Env := put (env28_1) 73 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok31 : Covered (env30_0) := replay_ok (k := 34) (i := 697) (by decide +kernel)
+private def ok31 := replay_ok 34 697 env30_0
 
 private def env30_1 : Env := put (env28_1) 73 1
 
 private def env32_0 : Env := put (env30_1) 47 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok33 : Covered (env32_0) := replay_ok (k := 19) (i := 722) (by decide +kernel)
+private def ok33 := replay_ok 19 722 env32_0
 
 private def env32_1 : Env := put (env30_1) 47 1
 
 private def env34_0 : Env := put (env32_1) 157 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok35 : Covered (env34_0) := replay_ok (k := 12) (i := 746) (by decide +kernel)
+private def ok35 := replay_ok 12 746 env34_0
 
 private def env34_1 : Env := put (env32_1) 157 1
 
 private def env36_0 : Env := put (env34_1) 29 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok37 : Covered (env36_0) := replay_ok (k := 1) (i := 33317) (by decide +kernel)
+private def ok37 := replay_ok 1 33317 env36_0
 
 private def env36_1 : Env := put (env34_1) 29 1
 
@@ -250,41 +217,31 @@ private def env38_0 : Env := put (env36_1) 59 0
 
 private def env39_0 : Env := put (env38_0) 67 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok40 : Covered (env39_0) := replay_ok (k := 1) (i := 34242) (by decide +kernel)
+private def ok40 := replay_ok 1 34242 env39_0
 
 private def env39_1 : Env := put (env38_0) 67 1
 
 private def env41_0 : Env := put (env39_1) 103 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok42 : Covered (env41_0) := replay_ok (k := 1) (i := 41831) (by decide +kernel)
+private def ok42 := replay_ok 1 41831 env41_0
 
 private def env41_1 : Env := put (env39_1) 103 1
 
 private def env43_0 : Env := put (env41_1) 251 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok44 : Covered (env43_0) := replay_ok (k := 1) (i := 33018) (by decide +kernel)
+private def ok44 := replay_ok 1 33018 env43_0
 
 private def env43_1 : Env := put (env41_1) 251 1
 
 private def env45_0 : Env := put (env43_1) 173 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok46 : Covered (env45_0) := replay_ok (k := 39) (i := 1034) (by decide +kernel)
+private def ok46 := replay_ok 39 1034 env45_0
 
 private def env45_1 : Env := put (env43_1) 173 1
 
 private def env47_0 : Env := put (env45_1) 43 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok48 : Covered (env47_0) := replay_ok (k := 5) (i := 1038) (by decide +kernel)
+private def ok48 := replay_ok 5 1038 env47_0
 
 private def env47_1 : Env := put (env45_1) 43 1
 
@@ -292,237 +249,175 @@ private def env49_0 : Env := put (env47_1) 79 0
 
 private def env50_0 : Env := put (env49_0) 109 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok51 : Covered (env50_0) := replay_ok (k := 1) (i := 32876) (by decide +kernel)
+private def ok51 := replay_ok 1 32876 env50_0
 
 private def env50_1 : Env := put (env49_0) 109 1
 
 private def env52_0 : Env := put (env50_1) 83 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok53 : Covered (env52_0) := replay_ok (k := 1) (i := 45382) (by decide +kernel)
+private def ok53 := replay_ok 1 45382 env52_0
 
 private def env52_1 : Env := put (env50_1) 83 1
 
 private def env54_0 : Env := put (env52_1) 113 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok55 : Covered (env54_0) := replay_ok (k := 34) (i := 1233) (by decide +kernel)
+private def ok55 := replay_ok 34 1233 env54_0
 
 private def env54_1 : Env := put (env52_1) 113 1
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok56 : Covered (env54_1) := replay_ok (k := 28) (i := 1371) (by decide +kernel)
+private def ok56 := replay_ok 28 1371 env54_1
 
 private def env54_2 : Env := put (env52_1) 113 2
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok57 : Covered (env54_2) := replay_ok (k := 1) (i := 34348) (by decide +kernel)
+private def ok57 := replay_ok 1 34348 env54_2
 
 private theorem ok54 : Covered (env52_1) := combine _ 113 ok55 ok56 ok57
 
 private def env52_2 : Env := put (env50_1) 83 2
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok58 : Covered (env52_2) := replay_ok (k := 1) (i := 38410) (by decide +kernel)
+private def ok58 := replay_ok 1 38410 env52_2
 
 private theorem ok52 : Covered (env50_1) := combine _ 83 ok53 ok54 ok58
 
 private def env50_2 : Env := put (env49_0) 109 2
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok59 : Covered (env50_2) := replay_ok (k := 1) (i := 35927) (by decide +kernel)
+private def ok59 := replay_ok 1 35927 env50_2
 
 private theorem ok50 : Covered (env49_0) := combine _ 109 ok51 ok52 ok59
 
 private def env49_1 : Env := put (env47_1) 79 1
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok60 : Covered (env49_1) := replay_ok (k := 1) (i := 36638) (by decide +kernel)
+private def ok60 := replay_ok 1 36638 env49_1
 
 private def env49_2 : Env := put (env47_1) 79 2
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok61 : Covered (env49_2) := replay_ok (k := 1) (i := 40034) (by decide +kernel)
+private def ok61 := replay_ok 1 40034 env49_2
 
 private theorem ok49 : Covered (env47_1) := combine _ 79 ok50 ok60 ok61
 
 private def env47_2 : Env := put (env45_1) 43 2
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok62 : Covered (env47_2) := replay_ok (k := 1) (i := 34099) (by decide +kernel)
+private def ok62 := replay_ok 1 34099 env47_2
 
 private theorem ok47 : Covered (env45_1) := combine _ 43 ok48 ok49 ok62
 
 private def env45_2 : Env := put (env43_1) 173 2
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok63 : Covered (env45_2) := replay_ok (k := 1) (i := 33977) (by decide +kernel)
+private def ok63 := replay_ok 1 33977 env45_2
 
 private theorem ok45 : Covered (env43_1) := combine _ 173 ok46 ok47 ok63
 
 private def env43_2 : Env := put (env41_1) 251 2
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok64 : Covered (env43_2) := replay_ok (k := 7) (i := 1384) (by decide +kernel)
+private def ok64 := replay_ok 7 1384 env43_2
 
 private theorem ok43 : Covered (env41_1) := combine _ 251 ok44 ok45 ok64
 
 private def env41_2 : Env := put (env39_1) 103 2
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok65 : Covered (env41_2) := replay_ok (k := 1) (i := 34210) (by decide +kernel)
+private def ok65 := replay_ok 1 34210 env41_2
 
 private theorem ok41 : Covered (env39_1) := combine _ 103 ok42 ok43 ok65
 
 private def env39_2 : Env := put (env38_0) 67 2
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok66 : Covered (env39_2) := replay_ok (k := 1) (i := 36653) (by decide +kernel)
+private def ok66 := replay_ok 1 36653 env39_2
 
 private theorem ok39 : Covered (env38_0) := combine _ 67 ok40 ok41 ok66
 
 private def env38_1 : Env := put (env36_1) 59 1
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok67 : Covered (env38_1) := replay_ok (k := 8) (i := 1396) (by decide +kernel)
+private def ok67 := replay_ok 8 1396 env38_1
 
 private def env38_2 : Env := put (env36_1) 59 2
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok68 : Covered (env38_2) := replay_ok (k := 1) (i := 35186) (by decide +kernel)
+private def ok68 := replay_ok 1 35186 env38_2
 
 private theorem ok38 : Covered (env36_1) := combine _ 59 ok39 ok67 ok68
 
 private def env36_2 : Env := put (env34_1) 29 2
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok69 : Covered (env36_2) := replay_ok (k := 3) (i := 1399) (by decide +kernel)
+private def ok69 := replay_ok 3 1399 env36_2
 
 private theorem ok36 : Covered (env34_1) := combine _ 29 ok37 ok38 ok69
 
 private def env34_2 : Env := put (env32_1) 157 2
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok70 : Covered (env34_2) := replay_ok (k := 1) (i := 33866) (by decide +kernel)
+private def ok70 := replay_ok 1 33866 env34_2
 
 private theorem ok34 : Covered (env32_1) := combine _ 157 ok35 ok36 ok70
 
 private def env32_2 : Env := put (env30_1) 47 2
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok71 : Covered (env32_2) := replay_ok (k := 1) (i := 34366) (by decide +kernel)
+private def ok71 := replay_ok 1 34366 env32_2
 
 private theorem ok32 : Covered (env30_1) := combine _ 47 ok33 ok34 ok71
 
 private def env30_2 : Env := put (env28_1) 73 2
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok72 : Covered (env30_2) := replay_ok (k := 1) (i := 33279) (by decide +kernel)
+private def ok72 := replay_ok 1 33279 env30_2
 
 private theorem ok30 : Covered (env28_1) := combine _ 73 ok31 ok32 ok72
 
 private def env28_2 : Env := put (env26_1) 61 2
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok73 : Covered (env28_2) := replay_ok (k := 1) (i := 44052) (by decide +kernel)
+private def ok73 := replay_ok 1 44052 env28_2
 
 private theorem ok28 : Covered (env26_1) := combine _ 61 ok29 ok30 ok73
 
 private def env26_2 : Env := put (env24_1) 151 2
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok74 : Covered (env26_2) := replay_ok (k := 19) (i := 1453) (by decide +kernel)
+private def ok74 := replay_ok 19 1453 env26_2
 
 private theorem ok26 : Covered (env24_1) := combine _ 151 ok27 ok28 ok74
 
 private def env24_2 : Env := put (env22_1) 41 2
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok75 : Covered (env24_2) := replay_ok (k := 1) (i := 36540) (by decide +kernel)
+private def ok75 := replay_ok 1 36540 env24_2
 
 private theorem ok24 : Covered (env22_1) := combine _ 41 ok25 ok26 ok75
 
 private def env22_2 : Env := put (env20_1) 37 2
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok76 : Covered (env22_2) := replay_ok (k := 2) (i := 1456) (by decide +kernel)
+private def ok76 := replay_ok 2 1456 env22_2
 
 private theorem ok22 : Covered (env20_1) := combine _ 37 ok23 ok24 ok76
 
 private def env20_2 : Env := put (env19_0) 23 2
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok77 : Covered (env20_2) := replay_ok (k := 1) (i := 34286) (by decide +kernel)
+private def ok77 := replay_ok 1 34286 env20_2
 
 private theorem ok20 : Covered (env19_0) := combine _ 23 ok21 ok22 ok77
 
 private def env19_1 : Env := put (env14_1) 19 1
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok78 : Covered (env19_1) := replay_ok (k := 29) (i := 1739) (by decide +kernel)
+private def ok78 := replay_ok 29 1739 env19_1
 
 private def env19_2 : Env := put (env14_1) 19 2
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok79 : Covered (env19_2) := replay_ok (k := 14) (i := 1798) (by decide +kernel)
+private def ok79 := replay_ok 14 1798 env19_2
 
 private theorem ok19 : Covered (env14_1) := combine _ 19 ok20 ok78 ok79
 
 private def env14_2 : Env := put (env12_1) 17 2
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok80 : Covered (env14_2) := replay_ok (k := 11) (i := 1820) (by decide +kernel)
+private def ok80 := replay_ok 11 1820 env14_2
 
 private theorem ok14 : Covered (env12_1) := combine _ 17 ok15 ok19 ok80
 
 private def env12_2 : Env := put (env11_0) 53 2
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok81 : Covered (env12_2) := replay_ok (k := 17) (i := 1933) (by decide +kernel)
+private def ok81 := replay_ok 17 1933 env12_2
 
 private theorem ok12 : Covered (env11_0) := combine _ 53 ok13 ok14 ok81
 
 private def env11_1 : Env := put (env9_1) 11 1
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok82 : Covered (env11_1) := replay_ok (k := 15) (i := 2056) (by decide +kernel)
+private def ok82 := replay_ok 15 2056 env11_1
 
 private def env11_2 : Env := put (env9_1) 11 2
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok83 : Covered (env11_2) := replay_ok (k := 12) (i := 2090) (by decide +kernel)
+private def ok83 := replay_ok 12 2090 env11_2
 
 private theorem ok11 : Covered (env9_1) := combine _ 11 ok12 ok82 ok83
 
@@ -530,21 +425,15 @@ private def env9_2 : Env := put (env7_1) 127 2
 
 private def env84_0 : Env := put (env9_2) 11 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok85 : Covered (env84_0) := replay_ok (k := 29) (i := 2447) (by decide +kernel)
+private def ok85 := replay_ok 29 2447 env84_0
 
 private def env84_1 : Env := put (env9_2) 11 1
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok86 : Covered (env84_1) := replay_ok (k := 11) (i := 2478) (by decide +kernel)
+private def ok86 := replay_ok 11 2478 env84_1
 
 private def env84_2 : Env := put (env9_2) 11 2
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok87 : Covered (env84_2) := replay_ok (k := 10) (i := 2499) (by decide +kernel)
+private def ok87 := replay_ok 10 2499 env84_2
 
 private theorem ok84 : Covered (env9_2) := combine _ 11 ok85 ok86 ok87
 
@@ -554,43 +443,31 @@ private def env7_2 : Env := put (env5_1) 31 2
 
 private def env88_0 : Env := put (env7_2) 127 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok89 : Covered (env88_0) := replay_ok (k := 1) (i := 32893) (by decide +kernel)
+private def ok89 := replay_ok 1 32893 env88_0
 
 private def env88_1 : Env := put (env7_2) 127 1
 
 private def env90_0 : Env := put (env88_1) 43 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok91 : Covered (env90_0) := replay_ok (k := 1) (i := 32983) (by decide +kernel)
+private def ok91 := replay_ok 1 32983 env90_0
 
 private def env90_1 : Env := put (env88_1) 43 1
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok92 : Covered (env90_1) := replay_ok (k := 11) (i := 2549) (by decide +kernel)
+private def ok92 := replay_ok 11 2549 env90_1
 
 private def env90_2 : Env := put (env88_1) 43 2
 
 private def env93_0 : Env := put (env90_2) 11 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok94 : Covered (env93_0) := replay_ok (k := 21) (i := 2900) (by decide +kernel)
+private def ok94 := replay_ok 21 2900 env93_0
 
 private def env93_1 : Env := put (env90_2) 11 1
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok95 : Covered (env93_1) := replay_ok (k := 10) (i := 2930) (by decide +kernel)
+private def ok95 := replay_ok 10 2930 env93_1
 
 private def env93_2 : Env := put (env90_2) 11 2
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok96 : Covered (env93_2) := replay_ok (k := 8) (i := 2944) (by decide +kernel)
+private def ok96 := replay_ok 8 2944 env93_2
 
 private theorem ok93 : Covered (env90_2) := combine _ 11 ok94 ok95 ok96
 
@@ -600,15 +477,11 @@ private def env88_2 : Env := put (env7_2) 127 2
 
 private def env97_0 : Env := put (env88_2) 43 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok98 : Covered (env97_0) := replay_ok (k := 1) (i := 32983) (by decide +kernel)
+private def ok98 := replay_ok 1 32983 env97_0
 
 private def env97_1 : Env := put (env88_2) 43 1
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok99 : Covered (env97_1) := replay_ok (k := 16) (i := 3088) (by decide +kernel)
+private def ok99 := replay_ok 16 3088 env97_1
 
 private def env97_2 : Env := put (env88_2) 43 2
 
@@ -616,35 +489,25 @@ private def env100_0 : Env := put (env97_2) 11 0
 
 private def env101_0 : Env := put (env100_0) 109 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok102 : Covered (env101_0) := replay_ok (k := 1) (i := 32876) (by decide +kernel)
+private def ok102 := replay_ok 1 32876 env101_0
 
 private def env101_1 : Env := put (env100_0) 109 1
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok103 : Covered (env101_1) := replay_ok (k := 20) (i := 3295) (by decide +kernel)
+private def ok103 := replay_ok 20 3295 env101_1
 
 private def env101_2 : Env := put (env100_0) 109 2
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok104 : Covered (env101_2) := replay_ok (k := 16) (i := 3473) (by decide +kernel)
+private def ok104 := replay_ok 16 3473 env101_2
 
 private theorem ok101 : Covered (env100_0) := combine _ 109 ok102 ok103 ok104
 
 private def env100_1 : Env := put (env97_2) 11 1
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok105 : Covered (env100_1) := replay_ok (k := 10) (i := 3490) (by decide +kernel)
+private def ok105 := replay_ok 10 3490 env100_1
 
 private def env100_2 : Env := put (env97_2) 11 2
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok106 : Covered (env100_2) := replay_ok (k := 15) (i := 3529) (by decide +kernel)
+private def ok106 := replay_ok 15 3529 env100_2
 
 private theorem ok100 : Covered (env97_2) := combine _ 11 ok101 ok105 ok106
 
@@ -658,21 +521,15 @@ private def env5_2 : Env := put (env3_1) 7 2
 
 private def env107_0 : Env := put (env5_2) 11 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok108 : Covered (env107_0) := replay_ok (k := 1) (i := 32788) (by decide +kernel)
+private def ok108 := replay_ok 1 32788 env107_0
 
 private def env107_1 : Env := put (env5_2) 11 1
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok109 : Covered (env107_1) := replay_ok (k := 23) (i := 3875) (by decide +kernel)
+private def ok109 := replay_ok 23 3875 env107_1
 
 private def env107_2 : Env := put (env5_2) 11 2
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok110 : Covered (env107_2) := replay_ok (k := 22) (i := 4030) (by decide +kernel)
+private def ok110 := replay_ok 22 4030 env107_2
 
 private theorem ok107 : Covered (env5_2) := combine _ 11 ok108 ok109 ok110
 
@@ -682,21 +539,15 @@ private def env3_2 : Env := put (env2_0) 13 2
 
 private def env111_0 : Env := put (env3_2) 19 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok112 : Covered (env111_0) := replay_ok (k := 1) (i := 32806) (by decide +kernel)
+private def ok112 := replay_ok 1 32806 env111_0
 
 private def env111_1 : Env := put (env3_2) 19 1
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok113 : Covered (env111_1) := replay_ok (k := 31) (i := 4447) (by decide +kernel)
+private def ok113 := replay_ok 31 4447 env111_1
 
 private def env111_2 : Env := put (env3_2) 19 2
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok114 : Covered (env111_2) := replay_ok (k := 20) (i := 4847) (by decide +kernel)
+private def ok114 := replay_ok 20 4847 env111_2
 
 private theorem ok111 : Covered (env3_2) := combine _ 19 ok112 ok113 ok114
 
@@ -708,45 +559,33 @@ private def env115_0 : Env := put (env2_1) 7 0
 
 private def env116_0 : Env := put (env115_0) 11 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok117 : Covered (env116_0) := replay_ok (k := 21) (i := 5127) (by decide +kernel)
+private def ok117 := replay_ok 21 5127 env116_0
 
 private def env116_1 : Env := put (env115_0) 11 1
 
 private def env118_0 : Env := put (env116_1) 13 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok119 : Covered (env118_0) := replay_ok (k := 1) (i := 32794) (by decide +kernel)
+private def ok119 := replay_ok 1 32794 env118_0
 
 private def env118_1 : Env := put (env116_1) 13 1
 
 private def env120_0 : Env := put (env118_1) 197 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok121 : Covered (env120_0) := replay_ok (k := 1) (i := 32963) (by decide +kernel)
+private def ok121 := replay_ok 1 32963 env120_0
 
 private def env120_1 : Env := put (env118_1) 197 1
 
 private def env122_0 : Env := put (env120_1) 97 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok123 : Covered (env122_0) := replay_ok (k := 1) (i := 32865) (by decide +kernel)
+private def ok123 := replay_ok 1 32865 env122_0
 
 private def env122_1 : Env := put (env120_1) 97 1
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok124 : Covered (env122_1) := replay_ok (k := 30) (i := 5393) (by decide +kernel)
+private def ok124 := replay_ok 30 5393 env122_1
 
 private def env122_2 : Env := put (env120_1) 97 2
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok125 : Covered (env122_2) := replay_ok (k := 26) (i := 5734) (by decide +kernel)
+private def ok125 := replay_ok 26 5734 env122_2
 
 private theorem ok122 : Covered (env120_1) := combine _ 97 ok123 ok124 ok125
 
@@ -754,21 +593,15 @@ private def env120_2 : Env := put (env118_1) 197 2
 
 private def env126_0 : Env := put (env120_2) 97 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok127 : Covered (env126_0) := replay_ok (k := 1) (i := 32865) (by decide +kernel)
+private def ok127 := replay_ok 1 32865 env126_0
 
 private def env126_1 : Env := put (env120_2) 97 1
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok128 : Covered (env126_1) := replay_ok (k := 30) (i := 5945) (by decide +kernel)
+private def ok128 := replay_ok 30 5945 env126_1
 
 private def env126_2 : Env := put (env120_2) 97 2
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok129 : Covered (env126_2) := replay_ok (k := 23) (i := 6202) (by decide +kernel)
+private def ok129 := replay_ok 23 6202 env126_2
 
 private theorem ok126 : Covered (env120_2) := combine _ 97 ok127 ok128 ok129
 
@@ -778,21 +611,15 @@ private def env118_2 : Env := put (env116_1) 13 2
 
 private def env130_0 : Env := put (env118_2) 37 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok131 : Covered (env130_0) := replay_ok (k := 1) (i := 33767) (by decide +kernel)
+private def ok131 := replay_ok 1 33767 env130_0
 
 private def env130_1 : Env := put (env118_2) 37 1
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok132 : Covered (env130_1) := replay_ok (k := 18) (i := 6362) (by decide +kernel)
+private def ok132 := replay_ok 18 6362 env130_1
 
 private def env130_2 : Env := put (env118_2) 37 2
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok133 : Covered (env130_2) := replay_ok (k := 19) (i := 6622) (by decide +kernel)
+private def ok133 := replay_ok 19 6622 env130_2
 
 private theorem ok130 : Covered (env118_2) := combine _ 37 ok131 ok132 ok133
 
@@ -800,37 +627,27 @@ private theorem ok118 : Covered (env116_1) := combine _ 13 ok119 ok120 ok130
 
 private def env116_2 : Env := put (env115_0) 11 2
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok134 : Covered (env116_2) := replay_ok (k := 1) (i := 32822) (by decide +kernel)
+private def ok134 := replay_ok 1 32822 env116_2
 
 private theorem ok116 : Covered (env115_0) := combine _ 11 ok117 ok118 ok134
 
 private def env115_1 : Env := put (env2_1) 7 1
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok135 : Covered (env115_1) := replay_ok (k := 20) (i := 6988) (by decide +kernel)
+private def ok135 := replay_ok 20 6988 env115_1
 
 private def env115_2 : Env := put (env2_1) 7 2
 
 private def env136_0 : Env := put (env115_2) 11 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok137 : Covered (env136_0) := replay_ok (k := 24) (i := 7294) (by decide +kernel)
+private def ok137 := replay_ok 24 7294 env136_0
 
 private def env136_1 : Env := put (env115_2) 11 1
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok138 : Covered (env136_1) := replay_ok (k := 19) (i := 7474) (by decide +kernel)
+private def ok138 := replay_ok 19 7474 env136_1
 
 private def env136_2 : Env := put (env115_2) 11 2
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok139 : Covered (env136_2) := replay_ok (k := 20) (i := 7590) (by decide +kernel)
+private def ok139 := replay_ok 20 7590 env136_2
 
 private theorem ok136 : Covered (env115_2) := combine _ 11 ok137 ok138 ok139
 
@@ -840,49 +657,35 @@ private def env2_2 : Env := put (env0_1) 5 2
 
 private def env140_0 : Env := put (env2_2) 7 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok141 : Covered (env140_0) := replay_ok (k := 1) (i := 32782) (by decide +kernel)
+private def ok141 := replay_ok 1 32782 env140_0
 
 private def env140_1 : Env := put (env2_2) 7 1
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok142 : Covered (env140_1) := replay_ok (k := 17) (i := 7957) (by decide +kernel)
+private def ok142 := replay_ok 17 7957 env140_1
 
 private def env140_2 : Env := put (env2_2) 7 2
 
 private def env143_0 : Env := put (env140_2) 17 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok144 : Covered (env143_0) := replay_ok (k := 1) (i := 32783) (by decide +kernel)
+private def ok144 := replay_ok 1 32783 env143_0
 
 private def env143_1 : Env := put (env140_2) 17 1
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok145 : Covered (env143_1) := replay_ok (k := 17) (i := 8041) (by decide +kernel)
+private def ok145 := replay_ok 17 8041 env143_1
 
 private def env143_2 : Env := put (env140_2) 17 2
 
 private def env146_0 : Env := put (env143_2) 31 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok147 : Covered (env146_0) := replay_ok (k := 1) (i := 32798) (by decide +kernel)
+private def ok147 := replay_ok 1 32798 env146_0
 
 private def env146_1 : Env := put (env143_2) 31 1
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok148 : Covered (env146_1) := replay_ok (k := 24) (i := 8179) (by decide +kernel)
+private def ok148 := replay_ok 24 8179 env146_1
 
 private def env146_2 : Env := put (env143_2) 31 2
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok149 : Covered (env146_2) := replay_ok (k := 22) (i := 8462) (by decide +kernel)
+private def ok149 := replay_ok 22 8462 env146_2
 
 private theorem ok146 : Covered (env143_2) := combine _ 31 ok147 ok148 ok149
 
@@ -898,29 +701,21 @@ private def env150_0 : Env := put (env0_2) 5 0
 
 private def env151_0 : Env := put (env150_0) 13 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok152 : Covered (env151_0) := replay_ok (k := 1) (i := 32793) (by decide +kernel)
+private def ok152 := replay_ok 1 32793 env151_0
 
 private def env151_1 : Env := put (env150_0) 13 1
 
 private def env153_0 : Env := put (env151_1) 19 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok154 : Covered (env153_0) := replay_ok (k := 1) (i := 32806) (by decide +kernel)
+private def ok154 := replay_ok 1 32806 env153_0
 
 private def env153_1 : Env := put (env151_1) 19 1
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok155 : Covered (env153_1) := replay_ok (k := 20) (i := 8869) (by decide +kernel)
+private def ok155 := replay_ok 20 8869 env153_1
 
 private def env153_2 : Env := put (env151_1) 19 2
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok156 : Covered (env153_2) := replay_ok (k := 31) (i := 9282) (by decide +kernel)
+private def ok156 := replay_ok 31 9282 env153_2
 
 private theorem ok153 : Covered (env151_1) := combine _ 19 ok154 ok155 ok156
 
@@ -928,29 +723,21 @@ private def env151_2 : Env := put (env150_0) 13 2
 
 private def env157_0 : Env := put (env151_2) 7 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok158 : Covered (env157_0) := replay_ok (k := 21) (i := 9373) (by decide +kernel)
+private def ok158 := replay_ok 21 9373 env157_0
 
 private def env157_1 : Env := put (env151_2) 7 1
 
 private def env159_0 : Env := put (env157_1) 11 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok160 : Covered (env159_0) := replay_ok (k := 1) (i := 32788) (by decide +kernel)
+private def ok160 := replay_ok 1 32788 env159_0
 
 private def env159_1 : Env := put (env157_1) 11 1
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok161 : Covered (env159_1) := replay_ok (k := 22) (i := 9529) (by decide +kernel)
+private def ok161 := replay_ok 22 9529 env159_1
 
 private def env159_2 : Env := put (env157_1) 11 2
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok162 : Covered (env159_2) := replay_ok (k := 23) (i := 9871) (by decide +kernel)
+private def ok162 := replay_ok 23 9871 env159_2
 
 private theorem ok159 : Covered (env157_1) := combine _ 11 ok160 ok161 ok162
 
@@ -958,25 +745,19 @@ private def env157_2 : Env := put (env151_2) 7 2
 
 private def env163_0 : Env := put (env157_2) 31 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok164 : Covered (env163_0) := replay_ok (k := 1) (i := 32830) (by decide +kernel)
+private def ok164 := replay_ok 1 32830 env163_0
 
 private def env163_1 : Env := put (env157_2) 31 1
 
 private def env165_0 : Env := put (env163_1) 127 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok166 : Covered (env165_0) := replay_ok (k := 1) (i := 32893) (by decide +kernel)
+private def ok166 := replay_ok 1 32893 env165_0
 
 private def env165_1 : Env := put (env163_1) 127 1
 
 private def env167_0 : Env := put (env165_1) 43 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok168 : Covered (env167_0) := replay_ok (k := 1) (i := 32983) (by decide +kernel)
+private def ok168 := replay_ok 1 32983 env167_0
 
 private def env167_1 : Env := put (env165_1) 43 1
 
@@ -984,43 +765,31 @@ private def env169_0 : Env := put (env167_1) 11 0
 
 private def env170_0 : Env := put (env169_0) 109 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok171 : Covered (env170_0) := replay_ok (k := 1) (i := 32876) (by decide +kernel)
+private def ok171 := replay_ok 1 32876 env170_0
 
 private def env170_1 : Env := put (env169_0) 109 1
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok172 : Covered (env170_1) := replay_ok (k := 16) (i := 10082) (by decide +kernel)
+private def ok172 := replay_ok 16 10082 env170_1
 
 private def env170_2 : Env := put (env169_0) 109 2
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok173 : Covered (env170_2) := replay_ok (k := 20) (i := 10295) (by decide +kernel)
+private def ok173 := replay_ok 20 10295 env170_2
 
 private theorem ok170 : Covered (env169_0) := combine _ 109 ok171 ok172 ok173
 
 private def env169_1 : Env := put (env167_1) 11 1
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok174 : Covered (env169_1) := replay_ok (k := 15) (i := 10336) (by decide +kernel)
+private def ok174 := replay_ok 15 10336 env169_1
 
 private def env169_2 : Env := put (env167_1) 11 2
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok175 : Covered (env169_2) := replay_ok (k := 10) (i := 10353) (by decide +kernel)
+private def ok175 := replay_ok 10 10353 env169_2
 
 private theorem ok169 : Covered (env167_1) := combine _ 11 ok170 ok174 ok175
 
 private def env167_2 : Env := put (env165_1) 43 2
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok176 : Covered (env167_2) := replay_ok (k := 16) (i := 10503) (by decide +kernel)
+private def ok176 := replay_ok 16 10503 env167_2
 
 private theorem ok167 : Covered (env165_1) := combine _ 43 ok168 ok169 ok176
 
@@ -1028,37 +797,27 @@ private def env165_2 : Env := put (env163_1) 127 2
 
 private def env177_0 : Env := put (env165_2) 43 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok178 : Covered (env177_0) := replay_ok (k := 1) (i := 32983) (by decide +kernel)
+private def ok178 := replay_ok 1 32983 env177_0
 
 private def env177_1 : Env := put (env165_2) 43 1
 
 private def env179_0 : Env := put (env177_1) 11 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok180 : Covered (env179_0) := replay_ok (k := 21) (i := 10824) (by decide +kernel)
+private def ok180 := replay_ok 21 10824 env179_0
 
 private def env179_1 : Env := put (env177_1) 11 1
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok181 : Covered (env179_1) := replay_ok (k := 8) (i := 10837) (by decide +kernel)
+private def ok181 := replay_ok 8 10837 env179_1
 
 private def env179_2 : Env := put (env177_1) 11 2
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok182 : Covered (env179_2) := replay_ok (k := 10) (i := 10865) (by decide +kernel)
+private def ok182 := replay_ok 10 10865 env179_2
 
 private theorem ok179 : Covered (env177_1) := combine _ 11 ok180 ok181 ok182
 
 private def env177_2 : Env := put (env165_2) 43 2
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok183 : Covered (env177_2) := replay_ok (k := 11) (i := 10908) (by decide +kernel)
+private def ok183 := replay_ok 11 10908 env177_2
 
 private theorem ok177 : Covered (env165_2) := combine _ 43 ok178 ok179 ok183
 
@@ -1068,29 +827,21 @@ private def env163_2 : Env := put (env157_2) 31 2
 
 private def env184_0 : Env := put (env163_2) 127 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok185 : Covered (env184_0) := replay_ok (k := 1) (i := 32893) (by decide +kernel)
+private def ok185 := replay_ok 1 32893 env184_0
 
 private def env184_1 : Env := put (env163_2) 127 1
 
 private def env186_0 : Env := put (env184_1) 11 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok187 : Covered (env186_0) := replay_ok (k := 29) (i := 11286) (by decide +kernel)
+private def ok187 := replay_ok 29 11286 env186_0
 
 private def env186_1 : Env := put (env184_1) 11 1
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok188 : Covered (env186_1) := replay_ok (k := 10) (i := 11306) (by decide +kernel)
+private def ok188 := replay_ok 10 11306 env186_1
 
 private def env186_2 : Env := put (env184_1) 11 2
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok189 : Covered (env186_2) := replay_ok (k := 11) (i := 11340) (by decide +kernel)
+private def ok189 := replay_ok 11 11340 env186_2
 
 private theorem ok186 : Covered (env184_1) := combine _ 11 ok187 ok188 ok189
 
@@ -1100,15 +851,11 @@ private def env190_0 : Env := put (env184_2) 11 0
 
 private def env191_0 : Env := put (env190_0) 53 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok192 : Covered (env191_0) := replay_ok (k := 1) (i := 32821) (by decide +kernel)
+private def ok192 := replay_ok 1 32821 env191_0
 
 private def env191_1 : Env := put (env190_0) 53 1
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok193 : Covered (env191_1) := replay_ok (k := 17) (i := 11451) (by decide +kernel)
+private def ok193 := replay_ok 17 11451 env191_1
 
 private def env191_2 : Env := put (env190_0) 53 2
 
@@ -1116,29 +863,21 @@ private def env194_0 : Env := put (env191_2) 17 0
 
 private def env195_0 : Env := put (env194_0) 137 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok196 : Covered (env195_0) := replay_ok (k := 1) (i := 32903) (by decide +kernel)
+private def ok196 := replay_ok 1 32903 env195_0
 
 private def env195_1 : Env := put (env194_0) 137 1
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok197 : Covered (env195_1) := replay_ok (k := 26) (i := 11656) (by decide +kernel)
+private def ok197 := replay_ok 26 11656 env195_1
 
 private def env195_2 : Env := put (env194_0) 137 2
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok198 : Covered (env195_2) := replay_ok (k := 38) (i := 11938) (by decide +kernel)
+private def ok198 := replay_ok 38 11938 env195_2
 
 private theorem ok195 : Covered (env194_0) := combine _ 137 ok196 ok197 ok198
 
 private def env194_1 : Env := put (env191_2) 17 1
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok199 : Covered (env194_1) := replay_ok (k := 11) (i := 11958) (by decide +kernel)
+private def ok199 := replay_ok 11 11958 env194_1
 
 private def env194_2 : Env := put (env191_2) 17 2
 
@@ -1146,127 +885,91 @@ private def env200_0 : Env := put (env194_2) 19 0
 
 private def env201_0 : Env := put (env200_0) 23 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok202 : Covered (env201_0) := replay_ok (k := 12) (i := 11978) (by decide +kernel)
+private def ok202 := replay_ok 12 11978 env201_0
 
 private def env201_1 : Env := put (env200_0) 23 1
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok203 : Covered (env201_1) := replay_ok (k := 1) (i := 34286) (by decide +kernel)
+private def ok203 := replay_ok 1 34286 env201_1
 
 private def env201_2 : Env := put (env200_0) 23 2
 
 private def env204_0 : Env := put (env201_2) 37 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok205 : Covered (env204_0) := replay_ok (k := 1) (i := 50343) (by decide +kernel)
+private def ok205 := replay_ok 1 50343 env204_0
 
 private def env204_1 : Env := put (env201_2) 37 1
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok206 : Covered (env204_1) := replay_ok (k := 2) (i := 11979) (by decide +kernel)
+private def ok206 := replay_ok 2 11979 env204_1
 
 private def env204_2 : Env := put (env201_2) 37 2
 
 private def env207_0 : Env := put (env204_2) 41 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok208 : Covered (env207_0) := replay_ok (k := 1) (i := 33792) (by decide +kernel)
+private def ok208 := replay_ok 1 33792 env207_0
 
 private def env207_1 : Env := put (env204_2) 41 1
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok209 : Covered (env207_1) := replay_ok (k := 1) (i := 36540) (by decide +kernel)
+private def ok209 := replay_ok 1 36540 env207_1
 
 private def env207_2 : Env := put (env204_2) 41 2
 
 private def env210_0 : Env := put (env207_2) 151 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok211 : Covered (env210_0) := replay_ok (k := 1) (i := 32919) (by decide +kernel)
+private def ok211 := replay_ok 1 32919 env210_0
 
 private def env210_1 : Env := put (env207_2) 151 1
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok212 : Covered (env210_1) := replay_ok (k := 19) (i := 12028) (by decide +kernel)
+private def ok212 := replay_ok 19 12028 env210_1
 
 private def env210_2 : Env := put (env207_2) 151 2
 
 private def env213_0 : Env := put (env210_2) 61 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok214 : Covered (env213_0) := replay_ok (k := 1) (i := 33072) (by decide +kernel)
+private def ok214 := replay_ok 1 33072 env213_0
 
 private def env213_1 : Env := put (env210_2) 61 1
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok215 : Covered (env213_1) := replay_ok (k := 1) (i := 44052) (by decide +kernel)
+private def ok215 := replay_ok 1 44052 env213_1
 
 private def env213_2 : Env := put (env210_2) 61 2
 
 private def env216_0 : Env := put (env213_2) 73 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok217 : Covered (env216_0) := replay_ok (k := 34) (i := 12109) (by decide +kernel)
+private def ok217 := replay_ok 34 12109 env216_0
 
 private def env216_1 : Env := put (env213_2) 73 1
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok218 : Covered (env216_1) := replay_ok (k := 1) (i := 33279) (by decide +kernel)
+private def ok218 := replay_ok 1 33279 env216_1
 
 private def env216_2 : Env := put (env213_2) 73 2
 
 private def env219_0 : Env := put (env216_2) 47 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok220 : Covered (env219_0) := replay_ok (k := 19) (i := 12134) (by decide +kernel)
+private def ok220 := replay_ok 19 12134 env219_0
 
 private def env219_1 : Env := put (env216_2) 47 1
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok221 : Covered (env219_1) := replay_ok (k := 1) (i := 34366) (by decide +kernel)
+private def ok221 := replay_ok 1 34366 env219_1
 
 private def env219_2 : Env := put (env216_2) 47 2
 
 private def env222_0 : Env := put (env219_2) 157 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok223 : Covered (env222_0) := replay_ok (k := 12) (i := 12158) (by decide +kernel)
+private def ok223 := replay_ok 12 12158 env222_0
 
 private def env222_1 : Env := put (env219_2) 157 1
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok224 : Covered (env222_1) := replay_ok (k := 1) (i := 33866) (by decide +kernel)
+private def ok224 := replay_ok 1 33866 env222_1
 
 private def env222_2 : Env := put (env219_2) 157 2
 
 private def env225_0 : Env := put (env222_2) 29 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok226 : Covered (env225_0) := replay_ok (k := 1) (i := 33317) (by decide +kernel)
+private def ok226 := replay_ok 1 33317 env225_0
 
 private def env225_1 : Env := put (env222_2) 29 1
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok227 : Covered (env225_1) := replay_ok (k := 3) (i := 12160) (by decide +kernel)
+private def ok227 := replay_ok 3 12160 env225_1
 
 private def env225_2 : Env := put (env222_2) 29 2
 
@@ -1274,71 +977,51 @@ private def env228_0 : Env := put (env225_2) 59 0
 
 private def env229_0 : Env := put (env228_0) 67 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok230 : Covered (env229_0) := replay_ok (k := 1) (i := 34242) (by decide +kernel)
+private def ok230 := replay_ok 1 34242 env229_0
 
 private def env229_1 : Env := put (env228_0) 67 1
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok231 : Covered (env229_1) := replay_ok (k := 1) (i := 36653) (by decide +kernel)
+private def ok231 := replay_ok 1 36653 env229_1
 
 private def env229_2 : Env := put (env228_0) 67 2
 
 private def env232_0 : Env := put (env229_2) 103 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok233 : Covered (env232_0) := replay_ok (k := 1) (i := 41831) (by decide +kernel)
+private def ok233 := replay_ok 1 41831 env232_0
 
 private def env232_1 : Env := put (env229_2) 103 1
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok234 : Covered (env232_1) := replay_ok (k := 1) (i := 34210) (by decide +kernel)
+private def ok234 := replay_ok 1 34210 env232_1
 
 private def env232_2 : Env := put (env229_2) 103 2
 
 private def env235_0 : Env := put (env232_2) 251 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok236 : Covered (env235_0) := replay_ok (k := 1) (i := 33018) (by decide +kernel)
+private def ok236 := replay_ok 1 33018 env235_0
 
 private def env235_1 : Env := put (env232_2) 251 1
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok237 : Covered (env235_1) := replay_ok (k := 7) (i := 12167) (by decide +kernel)
+private def ok237 := replay_ok 7 12167 env235_1
 
 private def env235_2 : Env := put (env232_2) 251 2
 
 private def env238_0 : Env := put (env235_2) 173 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok239 : Covered (env238_0) := replay_ok (k := 39) (i := 12455) (by decide +kernel)
+private def ok239 := replay_ok 39 12455 env238_0
 
 private def env238_1 : Env := put (env235_2) 173 1
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok240 : Covered (env238_1) := replay_ok (k := 1) (i := 33977) (by decide +kernel)
+private def ok240 := replay_ok 1 33977 env238_1
 
 private def env238_2 : Env := put (env235_2) 173 2
 
 private def env241_0 : Env := put (env238_2) 43 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok242 : Covered (env241_0) := replay_ok (k := 5) (i := 12458) (by decide +kernel)
+private def ok242 := replay_ok 5 12458 env241_0
 
 private def env241_1 : Env := put (env238_2) 43 1
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok243 : Covered (env241_1) := replay_ok (k := 1) (i := 34099) (by decide +kernel)
+private def ok243 := replay_ok 1 34099 env241_1
 
 private def env241_2 : Env := put (env238_2) 43 2
 
@@ -1346,49 +1029,35 @@ private def env244_0 : Env := put (env241_2) 79 0
 
 private def env245_0 : Env := put (env244_0) 109 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok246 : Covered (env245_0) := replay_ok (k := 1) (i := 32876) (by decide +kernel)
+private def ok246 := replay_ok 1 32876 env245_0
 
 private def env245_1 : Env := put (env244_0) 109 1
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok247 : Covered (env245_1) := replay_ok (k := 1) (i := 35927) (by decide +kernel)
+private def ok247 := replay_ok 1 35927 env245_1
 
 private def env245_2 : Env := put (env244_0) 109 2
 
 private def env248_0 : Env := put (env245_2) 83 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok249 : Covered (env248_0) := replay_ok (k := 1) (i := 45382) (by decide +kernel)
+private def ok249 := replay_ok 1 45382 env248_0
 
 private def env248_1 : Env := put (env245_2) 83 1
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok250 : Covered (env248_1) := replay_ok (k := 1) (i := 38410) (by decide +kernel)
+private def ok250 := replay_ok 1 38410 env248_1
 
 private def env248_2 : Env := put (env245_2) 83 2
 
 private def env251_0 : Env := put (env248_2) 113 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok252 : Covered (env251_0) := replay_ok (k := 34) (i := 12653) (by decide +kernel)
+private def ok252 := replay_ok 34 12653 env251_0
 
 private def env251_1 : Env := put (env248_2) 113 1
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok253 : Covered (env251_1) := replay_ok (k := 1) (i := 34348) (by decide +kernel)
+private def ok253 := replay_ok 1 34348 env251_1
 
 private def env251_2 : Env := put (env248_2) 113 2
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok254 : Covered (env251_2) := replay_ok (k := 28) (i := 12791) (by decide +kernel)
+private def ok254 := replay_ok 28 12791 env251_2
 
 private theorem ok251 : Covered (env248_2) := combine _ 113 ok252 ok253 ok254
 
@@ -1398,15 +1067,11 @@ private theorem ok245 : Covered (env244_0) := combine _ 109 ok246 ok247 ok248
 
 private def env244_1 : Env := put (env241_2) 79 1
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok255 : Covered (env244_1) := replay_ok (k := 1) (i := 40034) (by decide +kernel)
+private def ok255 := replay_ok 1 40034 env244_1
 
 private def env244_2 : Env := put (env241_2) 79 2
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok256 : Covered (env244_2) := replay_ok (k := 1) (i := 36638) (by decide +kernel)
+private def ok256 := replay_ok 1 36638 env244_2
 
 private theorem ok244 : Covered (env241_2) := combine _ 79 ok245 ok255 ok256
 
@@ -1422,15 +1087,11 @@ private theorem ok229 : Covered (env228_0) := combine _ 67 ok230 ok231 ok232
 
 private def env228_1 : Env := put (env225_2) 59 1
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok257 : Covered (env228_1) := replay_ok (k := 1) (i := 35186) (by decide +kernel)
+private def ok257 := replay_ok 1 35186 env228_1
 
 private def env228_2 : Env := put (env225_2) 59 2
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok258 : Covered (env228_2) := replay_ok (k := 8) (i := 12809) (by decide +kernel)
+private def ok258 := replay_ok 8 12809 env228_2
 
 private theorem ok228 : Covered (env225_2) := combine _ 59 ok229 ok257 ok258
 
@@ -1454,15 +1115,11 @@ private theorem ok201 : Covered (env200_0) := combine _ 23 ok202 ok203 ok204
 
 private def env200_1 : Env := put (env194_2) 19 1
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok259 : Covered (env200_1) := replay_ok (k := 14) (i := 12875) (by decide +kernel)
+private def ok259 := replay_ok 14 12875 env200_1
 
 private def env200_2 : Env := put (env194_2) 19 2
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok260 : Covered (env200_2) := replay_ok (k := 29) (i := 13155) (by decide +kernel)
+private def ok260 := replay_ok 29 13155 env200_2
 
 private theorem ok200 : Covered (env194_2) := combine _ 19 ok201 ok259 ok260
 
@@ -1472,15 +1129,11 @@ private theorem ok191 : Covered (env190_0) := combine _ 53 ok192 ok193 ok194
 
 private def env190_1 : Env := put (env184_2) 11 1
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok261 : Covered (env190_1) := replay_ok (k := 12) (i := 13192) (by decide +kernel)
+private def ok261 := replay_ok 12 13192 env190_1
 
 private def env190_2 : Env := put (env184_2) 11 2
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok262 : Covered (env190_2) := replay_ok (k := 15) (i := 13309) (by decide +kernel)
+private def ok262 := replay_ok 15 13309 env190_2
 
 private theorem ok190 : Covered (env184_2) := combine _ 11 ok191 ok261 ok262
 
@@ -1496,53 +1149,39 @@ private def env150_1 : Env := put (env0_2) 5 1
 
 private def env263_0 : Env := put (env150_1) 7 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok264 : Covered (env263_0) := replay_ok (k := 1) (i := 32782) (by decide +kernel)
+private def ok264 := replay_ok 1 32782 env263_0
 
 private def env263_1 : Env := put (env150_1) 7 1
 
 private def env265_0 : Env := put (env263_1) 17 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok266 : Covered (env265_0) := replay_ok (k := 1) (i := 32783) (by decide +kernel)
+private def ok266 := replay_ok 1 32783 env265_0
 
 private def env265_1 : Env := put (env263_1) 17 1
 
 private def env267_0 : Env := put (env265_1) 31 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok268 : Covered (env267_0) := replay_ok (k := 1) (i := 32798) (by decide +kernel)
+private def ok268 := replay_ok 1 32798 env267_0
 
 private def env267_1 : Env := put (env265_1) 31 1
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok269 : Covered (env267_1) := replay_ok (k := 22) (i := 13599) (by decide +kernel)
+private def ok269 := replay_ok 22 13599 env267_1
 
 private def env267_2 : Env := put (env265_1) 31 2
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok270 : Covered (env267_2) := replay_ok (k := 24) (i := 13736) (by decide +kernel)
+private def ok270 := replay_ok 24 13736 env267_2
 
 private theorem ok267 : Covered (env265_1) := combine _ 31 ok268 ok269 ok270
 
 private def env265_2 : Env := put (env263_1) 17 2
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok271 : Covered (env265_2) := replay_ok (k := 17) (i := 13821) (by decide +kernel)
+private def ok271 := replay_ok 17 13821 env265_2
 
 private theorem ok265 : Covered (env263_1) := combine _ 17 ok266 ok267 ok271
 
 private def env263_2 : Env := put (env150_1) 7 2
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok272 : Covered (env263_2) := replay_ok (k := 17) (i := 14185) (by decide +kernel)
+private def ok272 := replay_ok 17 14185 env263_2
 
 private theorem ok263 : Covered (env150_1) := combine _ 7 ok264 ok265 ok272
 
@@ -1552,43 +1191,31 @@ private def env273_0 : Env := put (env150_2) 7 0
 
 private def env274_0 : Env := put (env273_0) 11 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok275 : Covered (env274_0) := replay_ok (k := 21) (i := 14464) (by decide +kernel)
+private def ok275 := replay_ok 21 14464 env274_0
 
 private def env274_1 : Env := put (env273_0) 11 1
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok276 : Covered (env274_1) := replay_ok (k := 1) (i := 32822) (by decide +kernel)
+private def ok276 := replay_ok 1 32822 env274_1
 
 private def env274_2 : Env := put (env273_0) 11 2
 
 private def env277_0 : Env := put (env274_2) 13 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok278 : Covered (env277_0) := replay_ok (k := 1) (i := 32794) (by decide +kernel)
+private def ok278 := replay_ok 1 32794 env277_0
 
 private def env277_1 : Env := put (env274_2) 13 1
 
 private def env279_0 : Env := put (env277_1) 37 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok280 : Covered (env279_0) := replay_ok (k := 1) (i := 33767) (by decide +kernel)
+private def ok280 := replay_ok 1 33767 env279_0
 
 private def env279_1 : Env := put (env277_1) 37 1
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok281 : Covered (env279_1) := replay_ok (k := 19) (i := 14727) (by decide +kernel)
+private def ok281 := replay_ok 19 14727 env279_1
 
 private def env279_2 : Env := put (env277_1) 37 2
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok282 : Covered (env279_2) := replay_ok (k := 18) (i := 14883) (by decide +kernel)
+private def ok282 := replay_ok 18 14883 env279_2
 
 private theorem ok279 : Covered (env277_1) := combine _ 37 ok280 ok281 ok282
 
@@ -1596,29 +1223,21 @@ private def env277_2 : Env := put (env274_2) 13 2
 
 private def env283_0 : Env := put (env277_2) 197 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok284 : Covered (env283_0) := replay_ok (k := 1) (i := 32963) (by decide +kernel)
+private def ok284 := replay_ok 1 32963 env283_0
 
 private def env283_1 : Env := put (env277_2) 197 1
 
 private def env285_0 : Env := put (env283_1) 97 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok286 : Covered (env285_0) := replay_ok (k := 1) (i := 32865) (by decide +kernel)
+private def ok286 := replay_ok 1 32865 env285_0
 
 private def env285_1 : Env := put (env283_1) 97 1
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok287 : Covered (env285_1) := replay_ok (k := 23) (i := 15221) (by decide +kernel)
+private def ok287 := replay_ok 23 15221 env285_1
 
 private def env285_2 : Env := put (env283_1) 97 2
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok288 : Covered (env285_2) := replay_ok (k := 30) (i := 15451) (by decide +kernel)
+private def ok288 := replay_ok 30 15451 env285_2
 
 private theorem ok285 : Covered (env283_1) := combine _ 97 ok286 ok287 ok288
 
@@ -1626,21 +1245,15 @@ private def env283_2 : Env := put (env277_2) 197 2
 
 private def env289_0 : Env := put (env283_2) 97 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok290 : Covered (env289_0) := replay_ok (k := 1) (i := 32865) (by decide +kernel)
+private def ok290 := replay_ok 1 32865 env289_0
 
 private def env289_1 : Env := put (env283_2) 97 1
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok291 : Covered (env289_1) := replay_ok (k := 26) (i := 15753) (by decide +kernel)
+private def ok291 := replay_ok 26 15753 env289_1
 
 private def env289_2 : Env := put (env283_2) 97 2
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok292 : Covered (env289_2) := replay_ok (k := 30) (i := 15958) (by decide +kernel)
+private def ok292 := replay_ok 30 15958 env289_2
 
 private theorem ok289 : Covered (env283_2) := combine _ 97 ok290 ok291 ok292
 
@@ -1654,29 +1267,21 @@ private def env273_1 : Env := put (env150_2) 7 1
 
 private def env293_0 : Env := put (env273_1) 11 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok294 : Covered (env293_0) := replay_ok (k := 24) (i := 16268) (by decide +kernel)
+private def ok294 := replay_ok 24 16268 env293_0
 
 private def env293_1 : Env := put (env273_1) 11 1
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok295 : Covered (env293_1) := replay_ok (k := 20) (i := 16383) (by decide +kernel)
+private def ok295 := replay_ok 20 16383 env293_1
 
 private def env293_2 : Env := put (env273_1) 11 2
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok296 : Covered (env293_2) := replay_ok (k := 19) (i := 16563) (by decide +kernel)
+private def ok296 := replay_ok 19 16563 env293_2
 
 private theorem ok293 : Covered (env273_1) := combine _ 11 ok294 ok295 ok296
 
 private def env273_2 : Env := put (env150_2) 7 2
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok297 : Covered (env273_2) := replay_ok (k := 20) (i := 16927) (by decide +kernel)
+private def ok297 := replay_ok 20 16927 env273_2
 
 private theorem ok273 : Covered (env150_2) := combine _ 7 ok274 ok293 ok297
 
@@ -1690,37 +1295,27 @@ private def env299_0 : Env := put (env298_0) 5 0
 
 private def env300_0 : Env := put (env299_0) 13 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok301 : Covered (env300_0) := replay_ok (k := 22) (i := 17131) (by decide +kernel)
+private def ok301 := replay_ok 22 17131 env300_0
 
 private def env300_1 : Env := put (env299_0) 13 1
 
 private def env302_0 : Env := put (env300_1) 7 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok303 : Covered (env302_0) := replay_ok (k := 1) (i := 32775) (by decide +kernel)
+private def ok303 := replay_ok 1 32775 env302_0
 
 private def env302_1 : Env := put (env300_1) 7 1
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok304 : Covered (env302_1) := replay_ok (k := 19) (i := 17516) (by decide +kernel)
+private def ok304 := replay_ok 19 17516 env302_1
 
 private def env302_2 : Env := put (env300_1) 7 2
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok305 : Covered (env302_2) := replay_ok (k := 17) (i := 17584) (by decide +kernel)
+private def ok305 := replay_ok 17 17584 env302_2
 
 private theorem ok302 : Covered (env300_1) := combine _ 7 ok303 ok304 ok305
 
 private def env300_2 : Env := put (env299_0) 13 2
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok306 : Covered (env300_2) := replay_ok (k := 1) (i := 32792) (by decide +kernel)
+private def ok306 := replay_ok 1 32792 env300_2
 
 private theorem ok300 : Covered (env299_0) := combine _ 13 ok301 ok302 ok306
 
@@ -1728,29 +1323,21 @@ private def env299_1 : Env := put (env298_0) 5 1
 
 private def env307_0 : Env := put (env299_1) 7 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok308 : Covered (env307_0) := replay_ok (k := 1) (i := 32775) (by decide +kernel)
+private def ok308 := replay_ok 1 32775 env307_0
 
 private def env307_1 : Env := put (env299_1) 7 1
 
 private def env309_0 : Env := put (env307_1) 13 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok310 : Covered (env309_0) := replay_ok (k := 18) (i := 17876) (by decide +kernel)
+private def ok310 := replay_ok 18 17876 env309_0
 
 private def env309_1 : Env := put (env307_1) 13 1
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok311 : Covered (env309_1) := replay_ok (k := 18) (i := 18088) (by decide +kernel)
+private def ok311 := replay_ok 18 18088 env309_1
 
 private def env309_2 : Env := put (env307_1) 13 2
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok312 : Covered (env309_2) := replay_ok (k := 1) (i := 32794) (by decide +kernel)
+private def ok312 := replay_ok 1 32794 env309_2
 
 private theorem ok309 : Covered (env307_1) := combine _ 13 ok310 ok311 ok312
 
@@ -1760,51 +1347,37 @@ private def env313_0 : Env := put (env307_2) 31 0
 
 private def env314_0 : Env := put (env313_0) 127 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok315 : Covered (env314_0) := replay_ok (k := 1) (i := 32893) (by decide +kernel)
+private def ok315 := replay_ok 1 32893 env314_0
 
 private def env314_1 : Env := put (env313_0) 127 1
 
 private def env316_0 : Env := put (env314_1) 139 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok317 : Covered (env316_0) := replay_ok (k := 16) (i := 18370) (by decide +kernel)
+private def ok317 := replay_ok 16 18370 env316_0
 
 private def env316_1 : Env := put (env314_1) 139 1
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok318 : Covered (env316_1) := replay_ok (k := 16) (i := 18636) (by decide +kernel)
+private def ok318 := replay_ok 16 18636 env316_1
 
 private def env316_2 : Env := put (env314_1) 139 2
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok319 : Covered (env316_2) := replay_ok (k := 1) (i := 33046) (by decide +kernel)
+private def ok319 := replay_ok 1 33046 env316_2
 
 private theorem ok316 : Covered (env314_1) := combine _ 139 ok317 ok318 ok319
 
 private def env314_2 : Env := put (env313_0) 127 2
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok320 : Covered (env314_2) := replay_ok (k := 2) (i := 18638) (by decide +kernel)
+private def ok320 := replay_ok 2 18638 env314_2
 
 private theorem ok314 : Covered (env313_0) := combine _ 127 ok315 ok316 ok320
 
 private def env313_1 : Env := put (env307_2) 31 1
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok321 : Covered (env313_1) := replay_ok (k := 1) (i := 32892) (by decide +kernel)
+private def ok321 := replay_ok 1 32892 env313_1
 
 private def env313_2 : Env := put (env307_2) 31 2
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok322 : Covered (env313_2) := replay_ok (k := 17) (i := 18786) (by decide +kernel)
+private def ok322 := replay_ok 17 18786 env313_2
 
 private theorem ok313 : Covered (env307_2) := combine _ 31 ok314 ok321 ok322
 
@@ -1812,9 +1385,7 @@ private theorem ok307 : Covered (env299_1) := combine _ 7 ok308 ok309 ok313
 
 private def env299_2 : Env := put (env298_0) 5 2
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok323 : Covered (env299_2) := replay_ok (k := 1) (i := 32776) (by decide +kernel)
+private def ok323 := replay_ok 1 32776 env299_2
 
 private theorem ok299 : Covered (env298_0) := combine _ 5 ok300 ok307 ok323
 
@@ -1824,37 +1395,27 @@ private def env324_0 : Env := put (env298_1) 5 0
 
 private def env325_0 : Env := put (env324_0) 13 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok326 : Covered (env325_0) := replay_ok (k := 13) (i := 18817) (by decide +kernel)
+private def ok326 := replay_ok 13 18817 env325_0
 
 private def env325_1 : Env := put (env324_0) 13 1
 
 private def env327_0 : Env := put (env325_1) 7 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok328 : Covered (env327_0) := replay_ok (k := 16) (i := 18927) (by decide +kernel)
+private def ok328 := replay_ok 16 18927 env327_0
 
 private def env327_1 : Env := put (env325_1) 7 1
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok329 : Covered (env327_1) := replay_ok (k := 18) (i := 19205) (by decide +kernel)
+private def ok329 := replay_ok 18 19205 env327_1
 
 private def env327_2 : Env := put (env325_1) 7 2
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok330 : Covered (env327_2) := replay_ok (k := 11) (i := 19228) (by decide +kernel)
+private def ok330 := replay_ok 11 19228 env327_2
 
 private theorem ok327 : Covered (env325_1) := combine _ 7 ok328 ok329 ok330
 
 private def env325_2 : Env := put (env324_0) 13 2
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok331 : Covered (env325_2) := replay_ok (k := 1) (i := 32793) (by decide +kernel)
+private def ok331 := replay_ok 1 32793 env325_2
 
 private theorem ok325 : Covered (env324_0) := combine _ 13 ok326 ok327 ok331
 
@@ -1862,21 +1423,15 @@ private def env324_1 : Env := put (env298_1) 5 1
 
 private def env332_0 : Env := put (env324_1) 19 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok333 : Covered (env332_0) := replay_ok (k := 1) (i := 32786) (by decide +kernel)
+private def ok333 := replay_ok 1 32786 env332_0
 
 private def env332_1 : Env := put (env324_1) 19 1
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok334 : Covered (env332_1) := replay_ok (k := 20) (i := 19489) (by decide +kernel)
+private def ok334 := replay_ok 20 19489 env332_1
 
 private def env332_2 : Env := put (env324_1) 19 2
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok335 : Covered (env332_2) := replay_ok (k := 27) (i := 19823) (by decide +kernel)
+private def ok335 := replay_ok 27 19823 env332_2
 
 private theorem ok332 : Covered (env324_1) := combine _ 19 ok333 ok334 ok335
 
@@ -1884,35 +1439,25 @@ private def env324_2 : Env := put (env298_1) 5 2
 
 private def env336_0 : Env := put (env324_2) 11 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok337 : Covered (env336_0) := replay_ok (k := 1) (i := 32778) (by decide +kernel)
+private def ok337 := replay_ok 1 32778 env336_0
 
 private def env336_1 : Env := put (env324_2) 11 1
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok338 : Covered (env336_1) := replay_ok (k := 14) (i := 19940) (by decide +kernel)
+private def ok338 := replay_ok 14 19940 env336_1
 
 private def env336_2 : Env := put (env324_2) 11 2
 
 private def env339_0 : Env := put (env336_2) 7 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok340 : Covered (env339_0) := replay_ok (k := 25) (i := 20256) (by decide +kernel)
+private def ok340 := replay_ok 25 20256 env339_0
 
 private def env339_1 : Env := put (env336_2) 7 1
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok341 : Covered (env339_1) := replay_ok (k := 9) (i := 20266) (by decide +kernel)
+private def ok341 := replay_ok 9 20266 env339_1
 
 private def env339_2 : Env := put (env336_2) 7 2
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok342 : Covered (env339_2) := replay_ok (k := 13) (i := 20371) (by decide +kernel)
+private def ok342 := replay_ok 13 20371 env339_2
 
 private theorem ok339 : Covered (env336_2) := combine _ 7 ok340 ok341 ok342
 
@@ -1924,29 +1469,21 @@ private def env298_2 : Env := put (put emptyEnv 2 1) 3 2
 
 private def env343_0 : Env := put (env298_2) 7 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok344 : Covered (env343_0) := replay_ok (k := 1) (i := 32774) (by decide +kernel)
+private def ok344 := replay_ok 1 32774 env343_0
 
 private def env343_1 : Env := put (env298_2) 7 1
 
 private def env345_0 : Env := put (env343_1) 13 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok346 : Covered (env345_0) := replay_ok (k := 18) (i := 20595) (by decide +kernel)
+private def ok346 := replay_ok 18 20595 env345_0
 
 private def env345_1 : Env := put (env343_1) 13 1
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok347 : Covered (env345_1) := replay_ok (k := 20) (i := 20977) (by decide +kernel)
+private def ok347 := replay_ok 20 20977 env345_1
 
 private def env345_2 : Env := put (env343_1) 13 2
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok348 : Covered (env345_2) := replay_ok (k := 1) (i := 32794) (by decide +kernel)
+private def ok348 := replay_ok 1 32794 env345_2
 
 private theorem ok345 : Covered (env343_1) := combine _ 13 ok346 ok347 ok348
 
@@ -1956,15 +1493,11 @@ private def env349_0 : Env := put (env343_2) 31 0
 
 private def env350_0 : Env := put (env349_0) 5 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok351 : Covered (env350_0) := replay_ok (k := 13) (i := 21044) (by decide +kernel)
+private def ok351 := replay_ok 13 21044 env350_0
 
 private def env350_1 : Env := put (env349_0) 5 1
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok352 : Covered (env350_1) := replay_ok (k := 16) (i := 21065) (by decide +kernel)
+private def ok352 := replay_ok 16 21065 env350_1
 
 private def env350_2 : Env := put (env349_0) 5 2
 
@@ -1972,107 +1505,79 @@ private def env353_0 : Env := put (env350_2) 13 0
 
 private def env354_0 : Env := put (env353_0) 11 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok355 : Covered (env354_0) := replay_ok (k := 17) (i := 21150) (by decide +kernel)
+private def ok355 := replay_ok 17 21150 env354_0
 
 private def env354_1 : Env := put (env353_0) 11 1
 
 private def env356_0 : Env := put (env354_1) 19 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok357 : Covered (env356_0) := replay_ok (k := 6) (i := 21158) (by decide +kernel)
+private def ok357 := replay_ok 6 21158 env356_0
 
 private def env356_1 : Env := put (env354_1) 19 1
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok358 : Covered (env356_1) := replay_ok (k := 1) (i := 32843) (by decide +kernel)
+private def ok358 := replay_ok 1 32843 env356_1
 
 private def env356_2 : Env := put (env354_1) 19 2
 
 private def env359_0 : Env := put (env356_2) 17 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok360 : Covered (env359_0) := replay_ok (k := 1) (i := 32937) (by decide +kernel)
+private def ok360 := replay_ok 1 32937 env359_0
 
 private def env359_1 : Env := put (env356_2) 17 1
 
 private def env361_0 : Env := put (env359_1) 43 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok362 : Covered (env361_0) := replay_ok (k := 1) (i := 32811) (by decide +kernel)
+private def ok362 := replay_ok 1 32811 env361_0
 
 private def env361_1 : Env := put (env359_1) 43 1
 
 private def env363_0 : Env := put (env361_1) 23 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok364 : Covered (env363_0) := replay_ok (k := 1) (i := 33481) (by decide +kernel)
+private def ok364 := replay_ok 1 33481 env363_0
 
 private def env363_1 : Env := put (env361_1) 23 1
 
 private def env365_0 : Env := put (env363_1) 37 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok366 : Covered (env365_0) := replay_ok (k := 1) (i := 32804) (by decide +kernel)
+private def ok366 := replay_ok 1 32804 env365_0
 
 private def env365_1 : Env := put (env363_1) 37 1
 
 private def env367_0 : Env := put (env365_1) 83 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok368 : Covered (env367_0) := replay_ok (k := 1) (i := 32851) (by decide +kernel)
+private def ok368 := replay_ok 1 32851 env367_0
 
 private def env367_1 : Env := put (env365_1) 83 1
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok369 : Covered (env367_1) := replay_ok (k := 39) (i := 21427) (by decide +kernel)
+private def ok369 := replay_ok 39 21427 env367_1
 
 private def env367_2 : Env := put (env365_1) 83 2
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok370 : Covered (env367_2) := replay_ok (k := 22) (i := 21538) (by decide +kernel)
+private def ok370 := replay_ok 22 21538 env367_2
 
 private theorem ok367 : Covered (env365_1) := combine _ 83 ok368 ok369 ok370
 
 private def env365_2 : Env := put (env363_1) 37 2
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok371 : Covered (env365_2) := replay_ok (k := 3) (i := 21541) (by decide +kernel)
+private def ok371 := replay_ok 3 21541 env365_2
 
 private theorem ok365 : Covered (env363_1) := combine _ 37 ok366 ok367 ok371
 
 private def env363_2 : Env := put (env361_1) 23 2
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok372 : Covered (env363_2) := replay_ok (k := 1) (i := 32812) (by decide +kernel)
+private def ok372 := replay_ok 1 32812 env363_2
 
 private theorem ok363 : Covered (env361_1) := combine _ 23 ok364 ok365 ok372
 
 private def env361_2 : Env := put (env359_1) 43 2
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok373 : Covered (env361_2) := replay_ok (k := 1) (i := 32852) (by decide +kernel)
+private def ok373 := replay_ok 1 32852 env361_2
 
 private theorem ok361 : Covered (env359_1) := combine _ 43 ok362 ok363 ok373
 
 private def env359_2 : Env := put (env356_2) 17 2
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok374 : Covered (env359_2) := replay_ok (k := 5) (i := 21548) (by decide +kernel)
+private def ok374 := replay_ok 5 21548 env359_2
 
 private theorem ok359 : Covered (env356_2) := combine _ 17 ok360 ok361 ok374
 
@@ -2080,23 +1585,17 @@ private theorem ok356 : Covered (env354_1) := combine _ 19 ok357 ok358 ok359
 
 private def env354_2 : Env := put (env353_0) 11 2
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok375 : Covered (env354_2) := replay_ok (k := 16) (i := 21612) (by decide +kernel)
+private def ok375 := replay_ok 16 21612 env354_2
 
 private theorem ok354 : Covered (env353_0) := combine _ 11 ok355 ok356 ok375
 
 private def env353_1 : Env := put (env350_2) 13 1
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok376 : Covered (env353_1) := replay_ok (k := 1) (i := 32831) (by decide +kernel)
+private def ok376 := replay_ok 1 32831 env353_1
 
 private def env353_2 : Env := put (env350_2) 13 2
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok377 : Covered (env353_2) := replay_ok (k := 25) (i := 21804) (by decide +kernel)
+private def ok377 := replay_ok 25 21804 env353_2
 
 private theorem ok353 : Covered (env350_2) := combine _ 13 ok354 ok376 ok377
 
@@ -2106,29 +1605,23 @@ private def env349_1 : Env := put (env343_2) 31 1
 
 private def env378_0 : Env := put (env349_1) 109 0
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok379 : Covered (env378_0) := replay_ok (k := 23) (i := 22080) (by decide +kernel)
+private def ok379 := replay_ok 23 22080 env378_0
 
 private def env378_1 : Env := put (env349_1) 109 1
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok380 : Covered (env378_1) := replay_ok (k := 15) (i := 22317) (by decide +kernel)
+private def ok380 := replay_ok 15 22317 env378_1
 
 private def env378_2 : Env := put (env349_1) 109 2
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok381 : Covered (env378_2) := replay_ok (k := 1) (i := 32984) (by decide +kernel)
+private def ok381 := replay_ok 1 32984 env378_2
 
 private theorem ok378 : Covered (env349_1) := combine _ 109 ok379 ok380 ok381
 
 private def env349_2 : Env := put (env343_2) 31 2
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 4000000 in
-private def ok382 : Covered (env349_2) := replay_ok (k := 1) (i := 32830) (by decide +kernel)
+private def ok382 := replay_ok 1 32830 env349_2
+end
+end
 
 private theorem ok349 : Covered (env343_2) := combine _ 31 ok350 ok378 ok382
 
