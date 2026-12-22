@@ -15,8 +15,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_267193.main := by
     obtain ⟨g, hg⟩ := e
     have hg1 := free g p (congrArg Prod.fst hg)
     subst g
-    rw [one_smul] at hg
-    exact hg.symm
+    simpa using hg.symm
   · rintro ⟨⟨p, e⟩, h⟩
     obtain ⟨⟨q, b⟩, rfl⟩ := Quotient.exists_rep e
     obtain ⟨g, hg⟩ := (show MulAction.orbitRel G P p q from Quotient.exact h)
