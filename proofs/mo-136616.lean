@@ -1,5 +1,6 @@
 import OMAStatements.S_mo_136616
 
+-- Shortening of @yhay81’s dual-number model.
 theorem OMA.solution : type_of% @OMA.S_mo_136616.main := by
   intro k _
   have hkill : ∀ (S : Type) [CommRing S] [Algebra k S] [IsReduced S]
@@ -22,20 +23,10 @@ theorem OMA.solution : type_of% @OMA.S_mo_136616.main := by
          fun _ => Commute.all _ _⟩⟩
       left_inv := fun f => by
         apply DualNumber.algHom_ext
-        have hf_sq : f DualNumber.eps * f DualNumber.eps = 0 := by
-          rw [← map_mul, DualNumber.eps_mul_eps, map_zero]
-        have hf_fst : (f DualNumber.eps).fst = 0 := by
-          have h1 : (f DualNumber.eps).fst * (f DualNumber.eps).fst = 0 := by
-            simpa using congrArg TrivSqZeroExt.fst hf_sq
-          exact mul_self_eq_zero.mp h1
-        apply TrivSqZeroExt.ext
-        · simp [hf_fst]
-        · simp
+        have hf_fst : (f DualNumber.eps).fst = 0 :=
+          (hkill k ((TrivSqZeroExt.fstHom k k k).comp f)).1
+        apply TrivSqZeroExt.ext <;> simp [hf_fst]
       right_inv := fun c => by simp }
   refine ⟨hkill, hsub, ⟨hequiv⟩, ?_⟩
   rintro ⟨e⟩
-  have h01 : (0 : k) ≠ 1 := zero_ne_one
-  apply h01
-  have hsub2 : Subsingleton (DualNumber k →ₐ[k] DualNumber k) := e.symm.injective.subsingleton
-  have hsubk : Subsingleton k := hequiv.symm.injective.subsingleton
-  exact Subsingleton.elim 0 1
+  exact not_subsingleton k (e.trans hequiv).symm.injective.subsingleton
