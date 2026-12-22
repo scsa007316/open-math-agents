@@ -50,13 +50,11 @@ def H2 : Prop :=
     Uncountable V ∧ G.CliqueFree 4 ∧
       ¬ ∃ H : ℕ → SimpleGraph V, (∀ n, (H n).CliqueFree 3) ∧ G = ⨆ n, H n
 
-
 end OMA.R_opg_unions_of_triangle_free_graphs_R1
 
 -- Adapted from proofs/opg-unions-of-triangle-free-graphs.R1.H1.lean.
 namespace Child0
 
--- Credit: @longvvy
 
 noncomputable section
 namespace StarCover
@@ -696,14 +694,12 @@ end Child0
 -- Adapted from proofs/opg-unions-of-triangle-free-graphs.R1.H2.lean.
 namespace Child1
 
--- Credit: @longvvy
 
 /-!
 # A K₄-free graph forcing a triangle in every countable cover
 
 The layered graph and first-difference argument are due to toktatop
 (https://github.com/Toktatop/erdos-595, sections 2–8). This file reuses
-@longvvy's formalization of the common construction for both cases of
 the reduction. All changes of scale use Cantor's theorem on power sets.
 
 First build a relation with a star whose leaves simulate a shift graph
@@ -716,12 +712,8 @@ The conclusion holds even when the covering graphs have additional edges.
 
 noncomputable section
 namespace TriangleCover
+export Child0.StarCover (WO wrap recurse Palette Mask Tag rows diagonal Bits Coord Branch cut atRound before cut_twice preserve no_triangle Rounds Places)
 open Function
-
-/-- A copy equipped with a well-order chosen once and for all. -/
-def WO (α : Type) := α
-
-def wrap {α : Type} : α ≃ WO α := Equiv.refl _
 
 instance (α : Type) : LinearOrder (WO α) := by
   classical
@@ -729,11 +721,6 @@ instance (α : Type) : LinearOrder (WO α) := by
 
 instance (α : Type) : WellFoundedLT (WO α) :=
   ⟨WellOrderingRel.isWellOrder.wf⟩
-
-theorem recurse {J : Type} [LinearOrder J] [WellFoundedLT J] {B : J → Type}
-    (step : ∀ i : J, (∀ j, j < i → B j) → B i) :
-    ∃ f : ∀ i, B i, ∀ i, f i = step i (fun j _ => f j) :=
-  ⟨wellFounded_lt.fix step, fun i => wellFounded_lt.fix_eq step i⟩
 
 def Huge (J A : Type) := WO (Set (J → Bool × A))
 
@@ -829,20 +816,8 @@ theorem quadruples (c : Four J C → Four J C → Four J C → Four J C → C) :
 
 end Partition
 
-abbrev Palette := Set ℕ
-
 section Rows
 variable {I : Type} [LinearOrder I] [WellFoundedLT I]
-
-/-- Incoming colors are indexed by all masks at all earlier layers. -/
-def Mask (i : I) : Type :=
-  wellFounded_lt.fix (C := fun _ : I => Type)
-    (fun i prev => (∀ j, ∀ h : j < i, prev j h → Palette) → I → Prop) i
-
-abbrev Tag (i : I) := ∀ j, j < i → Mask j → Palette
-
-def rows (i : I) : Mask i ≃ (Tag i → I → Prop) :=
-  Equiv.cast (by unfold Mask; rw [WellFounded.fix_eq]; rfl)
 
 structure Node (I : Type) [LinearOrder I] [WellFoundedLT I] where
   index : I
@@ -851,16 +826,6 @@ structure Node (I : Type) [LinearOrder I] [WellFoundedLT I] where
 
 def arc (x y : Node I) : Prop :=
   ∃ h : x.index < y.index, rows x.index x.mask (y.prev x.index h) y.index
-
-/-- Any attempted assignment of a tag to every mask has a fiber in
-which the row indexed by that very tag is completely free. -/
-theorem diagonal (i : I) (t : Mask i → Tag i) :
-    ∃ d : Tag i, ∀ Y : Set I, ∃ m, t m = d ∧ rows i m d = Y := by
-  classical
-  by_contra! h
-  choose Y hY using h
-  let m := (rows i).symm (fun d => Y d)
-  exact hY (t m) m rfl (congrFun ((rows i).apply_symm_apply (fun d => Y d)) (t m))
 
 def incoming (c : Node I → Node I → Palette) (i : I)
     (p : ∀ j, j < i → Tag j) (m : Mask i) : Tag i :=
@@ -897,8 +862,6 @@ vary from one source to the next. -/
 abbrev A := Set Palette
 abbrev Block := WO (Set A)
 abbrev Target := ℕ ×ₗ Block
-abbrev Bits := Prop × Prop × Prop × Prop
-
 def pos (n : ℕ) (b : Block) : Target := toLex (n,b)
 
 theorem earlier {m n : ℕ} (h : m < n) (a b : Block) : pos m a < pos n b :=
@@ -1047,95 +1010,6 @@ theorem auxiliary : ∃ (P : Type) (r : P → P → Prop), (∀ x, ¬ r x x) ∧
   let : Nonempty I := ⟨wrap ∅⟩
   exact ⟨Node I, arc, fun _ ⟨h,_⟩ => lt_irrefl _ h, rich_arc quadruples⟩
 
-section Visits
-
-/-- There is one visit for each possible history in each round. -/
-abbrev Coord (R L : Type) := R ×ₗ WO (R → L)
-abbrev Branch (R L S : Type) := Coord R L → S
-
-variable {R L S D : Type} [LinearOrder R] [Inhabited L]
-
-def cut (h : R → L) (r : R) : R → L := fun s => if s < r then h s else default
-
-def atRound (h : R → L) (r : R) : Coord R L := toLex (r, wrap (cut h r))
-
-theorem before (h : R → L) {s r : R} (hs : s < r) : atRound h s < atRound h r :=
-  Prod.Lex.left _ _ hs
-
-theorem cut_twice (h : R → L) {s r : R} (hs : s < r) : atRound (cut h r) s = atRound h s := by
-  have he : cut (cut h r) s = cut h s := by
-    funext u
-    by_cases hu : u < s
-    · simp [cut, hu, hu.trans hs]
-    · simp [cut, hu]
-  unfold atRound
-  rw [he]
-
-/-- One cannot force every nonempty child to lose a record, provided
-the round indices cannot be injected into the record type. -/
-theorem preserve [WellFoundedLT R] (large : ∀ f : R → D, ¬ Injective f)
-    (recSet : Set (Branch R L S) → Set D) (mono : Monotone recSet)
-    (step : ∀ (i : Coord R L) (W : Set (Branch R L S)),
-      (∀ x ∈ W, ∀ y ∈ W, ∀ j < i, x j = y j) →
-      ∃ (b : S) (label : Branch R L S → L), ∀ x ∈ W, x i = b →
-        ∃ d ∈ recSet W, d ∉ recSet {y | y ∈ W ∧ y i = b ∧ label y = label x}) :
-    False := by
-  classical
-  let X := Branch R L S
-  let Action := S × (X → L)
-  let cell (i : Coord R L) (past : ∀ j, j < i → Action) : Set X :=
-    {x | (∀ j (hj : j < i), x j = (past j hj).1) ∧
-      ∀ s (hs : s < (ofLex i).1),
-        (past (atRound (wrap.symm (ofLex i).2) s) (Prod.Lex.left _ _ hs)).2 x =
-          wrap.symm (ofLex i).2 s}
-  have same (i : Coord R L) (p : ∀ j, j < i → Action) :
-      ∀ x ∈ cell i p, ∀ y ∈ cell i p, ∀ j < i, x j = y j :=
-    fun _ hx _ hy j hj => (hx.1 j hj).trans (hy.1 j hj).symm
-  choose b label loss using fun i p => step i (cell i p) (same i p)
-  obtain ⟨act,ha⟩ := recurse (B := fun _ : Coord R L => Action)
-    (fun i p => (b i p, label i p))
-  let W (i : Coord R L) := cell i (fun j _ => act j)
-  have lose (i : Coord R L) (x : X) (hx : x ∈ W i) (he : x i = (act i).1) :
-      ∃ d ∈ recSet (W i), d ∉ recSet {y | y ∈ W i ∧ y i = (act i).1 ∧
-        (act i).2 y = (act i).2 x} := by
-    rw [ha i] at he ⊢
-    exact loss i _ x hx he
-  let x : X := fun i => (act i).1
-  obtain ⟨h,hh⟩ := recurse (B := fun _ : R => L) (fun r p =>
-    (act (toLex (r, wrap (fun s => if hs : s < r then p s hs else default)))).2 x)
-  have history (r : R) : h r = (act (atRound h r)).2 x := by
-    simpa only [atRound, cut, dite_eq_ite] using! hh r
-  have follows (r : R) : x ∈ W (atRound h r) := by
-    refine ⟨fun _ _ => rfl, ?_⟩
-    change ∀ s < r, (act (atRound (cut h r) s)).2 x = cut h r s
-    intro s hs
-    rw [cut_twice h hs, ← history]
-    simp [cut, hs]
-  choose d present absent using fun r => lose (atRound h r) x (follows r) rfl
-  have distinct (s r : R) (hs : s < r) : d s ≠ d r := by
-    have sub : W (atRound h r) ⊆ {y | y ∈ W (atRound h s) ∧
-        y (atRound h s) = (act (atRound h s)).1 ∧
-        (act (atRound h s)).2 y = (act (atRound h s)).2 x} := by
-      intro y hy
-      have past : ∀ u < r, (act (atRound h u)).2 y = h u := by
-        intro u hu
-        have a : (act (atRound (cut h r) u)).2 y = cut h r u := hy.2 u hu
-        rw [cut_twice h hu] at a
-        simpa [cut, hu] using a
-      refine ⟨⟨fun j hj => hy.1 j (lt_trans hj (before h hs)), ?_⟩,
-        hy.1 _ (before h hs), (past s hs).trans (history s)⟩
-      change ∀ u < s, (act (atRound (cut h s) u)).2 y = cut h s u
-      intro u hu
-      rw [cut_twice h hu, past u (hu.trans hs)]
-      simp [cut, hu]
-    exact fun eq => absent s (eq.symm ▸ mono sub (present r))
-  apply large d
-  intro s r he
-  exact le_antisymm (le_of_not_gt fun hlt => distinct r s hlt he.symm)
-    (le_of_not_gt fun hlt => distinct s r hlt he)
-
-end Visits
-
 section Construction
 
 variable {P K : Type} {r : P → P → Prop} [LinearOrder K]
@@ -1254,16 +1128,6 @@ section Cover
 
 variable {P K : Type} {r : P → P → Prop} [LinearOrder K]
 
-theorem no_triangle {V : Type} {G : SimpleGraph V} (h : G.CliqueFree 3)
-    {x y z : V} (a : G.Adj x y) (b : G.Adj x z) (c : G.Adj y z) : False := by
-  classical
-  apply h {x,y,z}
-  refine ⟨?_, Finset.card_eq_three.mpr ⟨x,y,z,a.ne,b.ne,c.ne,rfl⟩⟩
-  intro i hi j hj ne
-  simp only [Finset.mem_coe, Finset.mem_insert, Finset.mem_singleton] at hi hj
-  rcases hi with rfl | rfl | rfl <;> rcases hj with rfl | rfl | rfl <;>
-    first | exact (ne rfl).elim | assumption | exact a.symm | exact b.symm | exact c.symm
-
 def records (g : Vertex r K → Vertex r K → ℕ) (W : Set (SeqOf r K)) :
     Set (P × P × ℕ) :=
   {d | ∃ x ∈ W, ∃ y ∈ W, arrow (d.1,x) (d.2.1,y) ∧ g (d.1,x) (d.2.1,y) = d.2.2}
@@ -1298,9 +1162,6 @@ theorem lose_record (rich : Rich r) (g : Vertex r K → Vertex r K → ℕ)
     exact avoid (i,u) (j,v) w a (spoke u hu eu i hi) (spoke v hv ev j hj)
       (b.trans (congrFun lu i).symm) ((congrFun lu i).trans (eq.trans (congrFun lv j).symm))
   · exact ⟨some s,fun _ _ => 0,fun x hx ex => (h ⟨x,hx,ex⟩).elim⟩
-
-abbrev Rounds (P : Type) := WO (Set (P × P × ℕ))
-abbrev Places (P : Type) := Coord (Rounds P) (P → ℕ)
 
 /-- The obstruction only needs colors on the forward arcs. -/
 theorem forced_triangle (rich : Rich r)

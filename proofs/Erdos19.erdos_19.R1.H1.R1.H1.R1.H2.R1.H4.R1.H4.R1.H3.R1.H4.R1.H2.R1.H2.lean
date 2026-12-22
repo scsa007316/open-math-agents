@@ -1,4 +1,6 @@
 import OMAReductions.R_Erdos19_erdos_19_R1_H1_R1_H1_R1_H2_R1_H4_R1_H4_R1_H3_R1_H4_R1_H2_R1
+set_option maxHeartbeats 1200000 in
+section
 
 /-! Standalone proof of Leaf 8 H2 (two degree-1 vertices at |T| = 14, |H| <= 12). -/
 
@@ -136,123 +138,6 @@ structure Compat7 (T : Spc) (c : ↑T → Col7) (N : Col7 → Spc) : Prop where
 
 abbrev usedEdges (N : Col7 → Spc) : Spc := (univ : Finset Col7).biUnion N
 abbrev degN (N : Col7 → Spc) (v : Pt) : ℕ := d (usedEdges N) v
-
-/-- Bridge from `Compat7` with `degN N x ≥ 4` and `∀ y, d T y = 2 → degN N y ≥ 3`
-to `SaturatedRecovery T` (using the star-forest theorem on `B₇ ⊆ {x} ∪ H`). -/
-theorem recovery_of_compat7 {T : Spc} (hT : Packing T) {x : Pt} (hx : d T x = 1)
-    (huniq : ∀ y, d T y = 1 → y = x)
-    {c : ↑T → Col7} (hc : ∀ A B : ↑T, A ≠ B → (A.1 ∩ B.1).Nonempty → c A ≠ c B)
-    {N : Col7 → Spc} (hN : Compat7 T c N)
-    (hdx : 4 ≤ degN N x) (hdR : ∀ y : Pt, d T y = 2 → 3 ≤ degN N y) :
-    SaturatedRecovery T := by
-  have htrip : TriplesLocal (complete T) = T := triples_complete hT
-  have htrip_mem : ∀ a, a ∈ TriplesLocal (complete T) → a ∈ T := fun a ha => htrip ▸ ha
-  let c' : ↑(TriplesLocal (complete T)) → Col7 := fun A => c ⟨A.1, htrip_mem A.1 A.2⟩
-  have hc' : ∀ A B : ↑(TriplesLocal (complete T)), A ≠ B → (A.1 ∩ B.1).Nonempty → c' A ≠ c' B := by
-    intro A B hne hmeet
-    exact hc ⟨A.1, htrip_mem A.1 A.2⟩ ⟨B.1, htrip_mem B.1 B.2⟩
-      (fun h => hne (Subtype.ext (Subtype.mk.inj h))) hmeet
-  let P := PairsLocal (complete T)
-  let U := usedEdges N
-  let E := P \ U
-  have hU_sub : U ⊆ P := fun e he => by
-    obtain ⟨i, _, hi⟩ := mem_biUnion.mp he
-    exact hN.sub i hi
-  have hsplit : ∀ v : Pt, d E v + degN N v = d P v := fun v => by
-    have hsub : U.filter (fun e => v ∈ e) ⊆ P.filter (fun e => v ∈ e) :=
-      filter_subset_filter _ hU_sub
-    have h := card_sdiff_add_card_eq_card hsub
-    have heq : (P.filter fun e => v ∈ e) \ (U.filter fun e => v ∈ e) = E.filter (fun e => v ∈ e) := by
-      ext e; simp only [E, mem_sdiff, mem_filter]; tauto
-    rw [heq] at h
-    exact h
-  have hdE_le5 : ∀ v : Pt, d E v ≤ 5 := by
-    intro v
-    have hsp := hsplit v
-    have hpd := pair_deg_complete hT v
-    change d P v + 2 * d T v = 11 at hpd
-    by_cases hvx : v = x
-    · subst hvx; omega
-    · have hge1 := Packing.full hT v
-      have hne1 : d T v ≠ 1 := fun h => hvx (huniq v h)
-      by_cases hv2 : d T v = 2
-      · have := hdR v hv2; omega
-      · omega
-  have hdE_R_lt5 : ∀ v : Pt, d T v = 2 → d E v ≤ 4 := by
-    intro v hv2
-    have hsp := hsplit v
-    have hpd := pair_deg_complete hT v
-    change d P v + 2 * d T v = 11 at hpd
-    have := hdR v hv2
-    omega
-  refine ⟨7, by decide, c', N, hc', hN.sub, hN.match_, ?_, hN.disj, ?_, ?_⟩
-  · intro A e he
-    exact hN.avoid ⟨A.1, htrip_mem A.1 A.2⟩ e he
-  · intro v
-    change d E v ≤ 12 - 7
-    have := hdE_le5 v; omega
-  · intro W hW hWne
-    -- Every hard edge inside W ⊆ B₇ must contain x!
-    have hhard_has_x : ∀ e ∈ E,
-        2 + ∑ v ∈ e, d T v ≤ 7 → e ⊆ W → x ∈ e := by
-      intro e heE hhard heW
-      have heP : e ∈ P := (mem_sdiff.mp heE).1
-      have he2 : e.card = 2 := (mem_filter.mp heP).2
-      obtain ⟨u, hu⟩ := card_pos.mp (by omega : 0 < e.card)
-      obtain ⟨v, hvu, heq⟩ := pair_other he2 hu
-      by_contra hxe
-      have hux : u ≠ x := fun h => hxe (heq ▸ by simp [h])
-      have hvx : v ≠ x := fun h => hxe (heq ▸ by simp [h])
-      have huW : u ∈ W := heW (heq ▸ by simp)
-      have hvW : v ∈ W := heW (heq ▸ by simp)
-      have hu5 : d E u = 5 := (mem_filter.mp (hW huW)).2
-      have hv5 : d E v = 5 := (mem_filter.mp (hW hvW)).2
-      have hdu_ge3 : 3 ≤ d T u := by
-        have h1 := Packing.full hT u
-        have hne1 : d T u ≠ 1 := fun h => hux (huniq u h)
-        have hne2 : d T u ≠ 2 := fun h => by have := hdE_R_lt5 u h; omega
-        omega
-      have hdv_ge3 : 3 ≤ d T v := by
-        have h1 := Packing.full hT v
-        have hne1 : d T v ≠ 1 := fun h => hvx (huniq v h)
-        have hne2 : d T v ≠ 2 := fun h => by have := hdE_R_lt5 v h; omega
-        omega
-      rw [heq, sum_pair hvu.symm] at hhard
-      omega
-    by_cases hW1 : W.card ≤ 1
-    · obtain ⟨w, hw⟩ := hWne
-      refine ⟨w, hw, ?_⟩
-      have hsub : (E.filter fun e => w ∈ e ∧ e ⊆ W ∧ 2 + ∑ v ∈ e, d T v ≤ 7) = ∅ := by
-        rw [eq_empty_iff_forall_notMem]
-        intro e he
-        obtain ⟨heE, _, heW, _⟩ := mem_filter.mp he
-        have he2 : e.card = 2 := (mem_filter.mp (mem_sdiff.mp heE).1).2
-        have := card_le_card heW
-        omega
-      change (E.filter fun e => w ∈ e ∧ e ⊆ W ∧ 2 + ∑ v ∈ e, d T v ≤ 7).card ≤ 1
-      rw [hsub]; simp
-    · have hne_ex : (W.erase x).Nonempty := by
-        rw [← card_pos]
-        by_cases hxW : x ∈ W
-        · rw [card_erase_of_mem hxW]; omega
-        · rw [erase_eq_of_notMem hxW]; omega
-      obtain ⟨w, hw_ex⟩ := hne_ex
-      have hwx : w ≠ x := (mem_erase.mp hw_ex).1
-      have hwW : w ∈ W := (mem_erase.mp hw_ex).2
-      refine ⟨w, hwW, ?_⟩
-      have hsub : (E.filter fun e => w ∈ e ∧ e ⊆ W ∧ 2 + ∑ v ∈ e, d T v ≤ 7) ⊆ {{w, x}} := by
-        intro e he
-        obtain ⟨heE, hwe, heW, hhard⟩ := mem_filter.mp he
-        have hxe := hhard_has_x e heE hhard heW
-        have he2 : e.card = 2 := (mem_filter.mp (mem_sdiff.mp heE).1).2
-        have hsub2 : ({w, x} : Blk) ⊆ e := by
-          intro z hz
-          simp only [mem_insert, mem_singleton] at hz
-          rcases hz with rfl | rfl <;> assumption
-        have heq : ({w, x} : Blk) = e := eq_of_subset_of_card_le hsub2 (by rw [card_pair hwx, he2])
-        exact mem_singleton.mpr heq.symm
-      change (E.filter fun e => w ∈ e ∧ e ⊆ W ∧ 2 + ∑ v ∈ e, d T v ≤ 7).card ≤ 1
-      exact (card_le_card hsub).trans (by simp)
 
 /-- Defect-`d` Hall marriage theorem: if `∀ S ⊆ F, S.card + t ≤ F.card + (S.biUnion A).card`,
 then there is a `t`-subset `K ⊆ F` and an injection `f : ι → α` on `K` with `f i ∈ A i`. -/
@@ -394,18 +279,6 @@ lemma card_covV_le {T : Spc} (hT : Packing T) (c : ↑T → Col7) (i : Col7) :
           Packing.size hT t (mem_colClass.mp ht).1
     _ = 3 * (colClass c i).card := by rw [sum_const, smul_eq_mul, mul_comm]
 
-lemma card_uncV_ge6 {T : Spc} (hT : Packing T) {c : ↑T → Col7} {i : Col7}
-    (h2 : (colClass c i).card ≤ 2) : 6 ≤ (uncV c i).card := by
-  have h1 := card_covV_le hT c i
-  rw [uncV, card_sdiff_of_subset (subset_univ _), card_univ, Fintype.card_fin]
-  omega
-
-lemma card_uncV_ge9 {T : Spc} (hT : Packing T) {c : ↑T → Col7} {i : Col7}
-    (h1 : (colClass c i).card ≤ 1) : 9 ≤ (uncV c i).card := by
-  have h := card_covV_le hT c i
-  rw [uncV, card_sdiff_of_subset (subset_univ _), card_univ, Fintype.card_fin]
-  omega
-
 /-- Linearity bound: for any `i ≠ j` with `|colClass c i| ≤ 2` and `|colClass c j| ≤ 2`,
 `|covV c i ∩ covV c j| ≤ 4`, hence `8 ≤ |uncV c i ∪ uncV c j|`. -/
 lemma card_uncV_union2_ge8 {T : Spc} (hT : Packing T) {c : ↑T → Col7}
@@ -442,73 +315,6 @@ lemma card_uncV_union2_ge8 {T : Spc} (hT : Packing T) {c : ↑T → Col7}
     ext v; simp only [uncV, mem_sdiff, mem_univ, true_and, mem_inter, mem_union]; tauto
   rw [← hcomp, card_sdiff_of_subset (subset_univ _), card_univ, Fintype.card_fin]
   omega
-
-/-- Linearity bound for 4 distinct paired colors: at most 2 vertices are covered in all 4 colors,
-so `10 ≤ |(C.biUnion (uncV c))|`. -/
-lemma card_uncV_union4_ge10 {T : Spc} (hT : Packing T) {c : ↑T → Col7}
-    {C : Finset Col7} (hC4 : C.card = 4) (hpair : ∀ i ∈ C, (colClass c i).card ≤ 2) :
-    10 ≤ (C.biUnion (uncV c)).card := by
-  let W : Blk := univ.filter fun v => ∀ i ∈ C, v ∈ covV c i
-  have hcomp : univ \ W = C.biUnion (uncV c) := by
-    ext v
-    simp only [W, uncV, mem_sdiff, mem_univ, true_and, mem_filter, mem_biUnion]
-    push Not
-    rfl
-  suffices hW2 : W.card ≤ 2 by
-    rw [← hcomp, card_sdiff_of_subset (subset_univ _), card_univ, Fintype.card_fin]
-    omega
-  by_contra! hW3
-  obtain ⟨S, hSW, hS3⟩ := exists_subset_card_eq hW3
-  -- For each color i ∈ C, ≤ 2 triples cover all 3 points of S, so by pigeonhole some triple in colClass c i
-  -- contains ≥ 2 points of S, yielding an injective map C → S.powersetCard 2 (card 3), impossible since 4 > 3!
-  have hex : ∀ i ∈ C, ∃ p ∈ S.powersetCard 2, ∃ t ∈ colClass c i, p ⊆ t := by
-    intro i hi
-    have hcovS : S ⊆ (colClass c i).biUnion fun t => t ∩ S := by
-      intro v hv
-      have hvi : v ∈ covV c i := (mem_filter.mp (hSW hv)).2 i hi
-      obtain ⟨t, ht, hvt⟩ := mem_biUnion.mp hvi
-      exact mem_biUnion.mpr ⟨t, ht, mem_inter.mpr ⟨hvt, hv⟩⟩
-    have hsum : 3 ≤ ∑ t ∈ colClass c i, (t ∩ S).card := by
-      have h3 : S.card = 3 := hS3
-      rw [← h3]
-      exact (card_le_card hcovS).trans card_biUnion_le
-    have hgt1 : ∃ t ∈ colClass c i, 2 ≤ (t ∩ S).card := by
-      by_contra! hall
-      have hle : ∑ t ∈ colClass c i, (t ∩ S).card ≤ ∑ _t ∈ colClass c i, 1 :=
-        sum_le_sum fun t ht => Nat.le_of_lt_succ (hall t ht)
-      rw [sum_const, smul_eq_mul, mul_one] at hle
-      have := hpair i hi
-      omega
-    obtain ⟨t, ht, h2⟩ := hgt1
-    obtain ⟨p, hp, hp2⟩ := exists_subset_card_eq h2
-    exact ⟨p, mem_powersetCard.mpr ⟨hp.trans inter_subset_right, hp2⟩, t, ht, hp.trans inter_subset_left⟩
-  choose f hfP ht ht_col hsub using hex
-  have hinj : Set.InjOn (fun i => if hi : i ∈ C then f i hi else ∅) (C : Set Col7) := by
-    intro i hi j hj heq
-    have hi' := Finset.mem_coe.mp hi
-    have hj' := Finset.mem_coe.mp hj
-    simp only [dif_pos hi', dif_pos hj'] at heq
-    by_contra hij
-    obtain ⟨haT, hca⟩ := mem_colClass.mp (ht_col i hi')
-    obtain ⟨hbT, hcb⟩ := mem_colClass.mp (ht_col j hj')
-    have hne : ht i hi' ≠ ht j hj' := by
-      intro heqt
-      exact hij (hca.symm.trans ((congrArg c (Subtype.ext heqt)).trans hcb))
-    have hp_sub : f i hi' ⊆ ht i hi' ∩ ht j hj' :=
-      subset_inter (hsub i hi') (heq ▸ hsub j hj')
-    have h2 : 2 ≤ (ht i hi' ∩ ht j hj').card := by
-      have := card_le_card hp_sub
-      rwa [(mem_powersetCard.mp (hfP i hi')).2] at this
-    have := Packing.linear hT (ht i hi') haT (ht j hj') hbT hne
-    omega
-  have hsubP : C.image (fun i => if hi : i ∈ C then f i hi else ∅) ⊆ S.powersetCard 2 := by
-    intro p hp
-    obtain ⟨i, hi, rfl⟩ := mem_image.mp hp
-    rw [dif_pos hi]
-    exact hfP i hi
-  have hc := card_le_card hsubP
-  rw [card_image_of_injOn hinj, card_powersetCard, hS3, hC4] at hc
-  norm_num at hc
 
 lemma card_freeC {T : Spc} {c : ↑T → Col7}
     (hc : ∀ A B : ↑T, A ≠ B → (A.1 ∩ B.1).Nonempty → c A ≠ c B) (v : Pt) :
@@ -566,11 +372,6 @@ lemma card_pNbr {T : Spc} (hT : Packing T) (v : Pt) :
     rw [← card_image_of_injOn hinj, himg]
   rw [heq]
   exact pair_deg_complete hT v
-
-/-- Empty `Compat7`. -/
-lemma compat7_empty {T : Spc} (c : ↑T → Col7) : Compat7 T c (fun _ => ∅) :=
-  ⟨fun _ => empty_subset _, fun _ _ ha => (notMem_empty _ ha).elim,
-   fun _ _ he => (notMem_empty _ he).elim, fun _ _ _ => disjoint_empty_left _⟩
 
 /-- Vertices already matched in color `i` of `N`. -/
 abbrev usedV (N : Col7 → Spc) (i : Col7) : Blk := (N i).biUnion id
@@ -650,22 +451,6 @@ lemma usedEdges_addEdge (N : Col7 → Spc) (i : Col7) (u v : Pt) :
       split_ifs with hji
       · exact mem_insert_of_mem (hji ▸ hj)
       · exact hj
-
-lemma degN_addEdge_le (N : Col7 → Spc) (i : Col7) (u v w : Pt) :
-    degN N w ≤ degN (addEdge N i u v) w := by
-  unfold degN d
-  rw [usedEdges_addEdge]
-  exact card_le_card (filter_subset_filter _ (subset_insert _ _))
-
-lemma degN_addEdge_inc (N : Col7 → Spc) (i : Col7) {u v : Pt}
-    (hnew : ({u, v} : Blk) ∉ usedEdges N) :
-    degN (addEdge N i u v) u = degN N u + 1 ∧ degN (addEdge N i u v) v = degN N v + 1 := by
-  constructor <;> {
-    unfold degN d
-    rw [usedEdges_addEdge, filter_insert]
-    simp only [mem_insert, mem_singleton, true_or, or_true, ↓reduceIte]
-    rw [card_insert_of_notMem (fun h => hnew (mem_filter.mp h).1)]
-  }
 
 /-- Insert a star `{{u, f i} | i ∈ K}` into `N` across colors `K`. -/
 def addStar (N : Col7 → Spc) (u : Pt) (K : Finset Col7) (f : Col7 → Pt) : Col7 → Spc :=
@@ -787,112 +572,7 @@ lemma degN_addStar_u (N : Col7 → Spc) {u : Pt} {K : Finset Col7} {f : Col7 →
     obtain ⟨i, hiK, rfl⟩ := mem_image.mp he
     exact hnew i hiK (mem_filter.mp hmem).1
 
-/-- Universal Step 4 Hall lemma for `x` in `F ⊆ freeC c x` (paired colors):
-if `F.card = 6 - r2` (`1 ≤ r2 ≤ 3`), `B` is the excluded set of size `3 + r2` (`x ∈ B`),
-and `used : Col7 → Blk` has `∑ i ∈ F, (used i).card ≤ 5 - r2`,
-then `x` has a `(4 - r2)`-edge matching in `F` to `(uncV c i \ B) \ used i`. -/
-theorem step4_hall_x {T : Spc} (hT : Packing T) {c : ↑T → Col7}
-    {F : Finset Col7} {r2 : ℕ} (hr2_lo : 1 ≤ r2) (hr2_hi : r2 ≤ 3)
-    (hFcard : F.card = 6 - r2)
-    (hpair : ∀ i ∈ F, (colClass c i).card ≤ 2)
-    {B : Blk} (hBcard : B.card ≤ 3 + r2)
-    (used : Col7 → Blk) (hE : ∑ i ∈ F, (used i).card ≤ 5 - r2) :
-    ∃ (K : Finset Col7), K ⊆ F ∧ K.card = 4 - r2 ∧
-      ∃ f : Col7 → Pt, Set.InjOn f (K : Set Col7) ∧
-        ∀ i ∈ K, f i ∈ (uncV c i \ B) \ used i := by
-  let A : Col7 → Blk := fun i => (uncV c i \ B) \ used i
-  apply hall_defect F A (4 - r2) (by omega)
-  intro S hSF
-  by_cases hS2 : S.card ≤ 2
-  · omega
-  by_contra! hbad
-  -- Let U_A := S.biUnion A; we have U_A.card + 2 < S.card (since F.card - (4 - r2) = 2)
-  have hA_le : (S.biUnion A).card + 3 ≤ S.card := by omega
-  have hS_le : S.card ≤ 5 := by have := card_le_card hSF; omega
-  have hES : ∑ i ∈ S, (used i).card ≤ 5 - r2 :=
-    (sum_le_sum_of_subset hSF).trans hE
-  by_cases hS3 : S.card = 3
-  · -- S.card = 3, U_A = ∅, so for every i ∈ S, uncV c i \ B ⊆ used i
-    have hA0 : S.biUnion A = ∅ := card_eq_zero.mp (by omega)
-    have hsub_u : ∀ i ∈ S, uncV c i \ B ⊆ used i := by
-      intro i hi v hv
-      by_contra hvu
-      have hvA : v ∈ S.biUnion A := mem_biUnion.mpr ⟨i, hi, mem_sdiff.mpr ⟨hv, hvu⟩⟩
-      rw [hA0] at hvA; exact notMem_empty v hvA
-    -- For every pair i ≠ j in S: |(uncV c i ∪ uncV c j) \ B| ≥ 8 - (3 + r2) = 5 - r2
-    have hpair_sum : ∀ i ∈ S, ∀ j ∈ S, i ≠ j →
-        5 - r2 ≤ (used i).card + (used j).card := by
-      intro i hi j hj hij
-      have h8 := card_uncV_union2_ge8 hT hij (hpair i (hSF hi)) (hpair j (hSF hj))
-      have hsub : (uncV c i ∪ uncV c j) \ B ⊆ used i ∪ used j := by
-        intro v hv
-        obtain ⟨huv, hvB⟩ := mem_sdiff.mp hv
-        rcases mem_union.mp huv with h1 | h2
-        · exact mem_union_left _ (hsub_u i hi (mem_sdiff.mpr ⟨h1, hvB⟩))
-        · exact mem_union_right _ (hsub_u j hj (mem_sdiff.mpr ⟨h2, hvB⟩))
-      have h1 : 8 - (3 + r2) ≤ ((uncV c i ∪ uncV c j) \ B).card := by
-        have := card_sdiff_add_card_inter (uncV c i ∪ uncV c j) B
-        have := card_le_card (inter_subset_right : (uncV c i ∪ uncV c j) ∩ B ⊆ B)
-        omega
-      have h2 := (card_le_card hsub).trans (card_union_le _ _)
-      omega
-    obtain ⟨i1, i2, i3, h12, h13, h23, hSeq⟩ := card_eq_three.mp hS3
-    have hsum_eq : ∑ i ∈ S, (used i).card = (used i1).card + (used i2).card + (used i3).card := by
-      rw [hSeq, sum_insert (by simp [h12, h13]), sum_insert (by simp [h23]), sum_singleton]; omega
-    have p12 := hpair_sum i1 (hSeq ▸ by simp) i2 (hSeq ▸ by simp) h12
-    have p13 := hpair_sum i1 (hSeq ▸ by simp) i3 (hSeq ▸ by simp) h13
-    have p23 := hpair_sum i2 (hSeq ▸ by simp) i3 (hSeq ▸ by simp) h23
-    omega
-  by_cases hS4 : S.card = 4
-  · -- S.card = 4: |(S.biUnion (uncV c)) \ B| ≥ 10 - (3 + r2) = 7 - r2,
-    -- while (S.biUnion (uncV c)) \ B ⊆ S.biUnion A ∪ S.biUnion used has card ≤ 1 + (5 - r2) = 6 - r2!
-    have h10 := card_uncV_union4_ge10 hT hS4 (fun i hi => hpair i (hSF hi))
-    have hsub : (S.biUnion (uncV c)) \ B ⊆ S.biUnion A ∪ S.biUnion used := by
-      intro v hv
-      obtain ⟨hvu, hvB⟩ := mem_sdiff.mp hv
-      obtain ⟨i, hiS, hvi⟩ := mem_biUnion.mp hvu
-      by_cases hvu' : v ∈ used i
-      · exact mem_union_right _ (mem_biUnion.mpr ⟨i, hiS, hvu'⟩)
-      · exact mem_union_left _ (mem_biUnion.mpr ⟨i, hiS, mem_sdiff.mpr ⟨mem_sdiff.mpr ⟨hvi, hvB⟩, hvu'⟩⟩)
-    have h1 : 10 - (3 + r2) ≤ ((S.biUnion (uncV c)) \ B).card := by
-      have := card_sdiff_add_card_inter (S.biUnion (uncV c)) B
-      have := card_le_card (inter_subset_right : (S.biUnion (uncV c)) ∩ B ⊆ B)
-      omega
-    have h2 := (card_le_card hsub).trans ((card_union_le _ _).trans
-      (Nat.add_le_add_left card_biUnion_le _))
-    omega
-  · -- S.card = 5 (forces r2 = 1, hES ≤ 4): drop a color i* with used i* ≠ ∅ (or any color if all empty)!
-    have hS5 : S.card = 5 := by omega
-    have hr2_1 : r2 = 1 := by have := card_le_card hSF; omega
-    have hex_S' : ∃ S' ⊆ S, S'.card = 4 ∧ ∑ i ∈ S', (used i).card ≤ 3 := by
-      by_cases hall0 : ∀ i ∈ S, (used i).card = 0
-      · obtain ⟨i0, hi0⟩ := card_pos.mp (by omega : 0 < S.card)
-        refine ⟨S.erase i0, erase_subset _ _, by rw [card_erase_of_mem hi0, hS5], ?_⟩
-        rw [sum_eq_zero fun i hi => hall0 i (mem_of_mem_erase hi)]; omega
-      · push Not at hall0
-        obtain ⟨i0, hi0, hpos⟩ := hall0
-        refine ⟨S.erase i0, erase_subset _ _, by rw [card_erase_of_mem hi0, hS5], ?_⟩
-        have := add_sum_erase S (fun i => (used i).card) hi0
-        omega
-    obtain ⟨S', hS'S, hS'4, hES'⟩ := hex_S'
-    have h10 := card_uncV_union4_ge10 hT hS'4 (fun i hi => hpair i (hSF (hS'S hi)))
-    have hsub : (S'.biUnion (uncV c)) \ B ⊆ S.biUnion A ∪ S'.biUnion used := by
-      intro v hv
-      obtain ⟨hvu, hvB⟩ := mem_sdiff.mp hv
-      obtain ⟨i, hiS', hvi⟩ := mem_biUnion.mp hvu
-      by_cases hvu' : v ∈ used i
-      · exact mem_union_right _ (mem_biUnion.mpr ⟨i, hiS', hvu'⟩)
-      · exact mem_union_left _ (mem_biUnion.mpr ⟨i, hS'S hiS', mem_sdiff.mpr ⟨mem_sdiff.mpr ⟨hvi, hvB⟩, hvu'⟩⟩)
-    have h1 : 10 - (3 + r2) ≤ ((S'.biUnion (uncV c)) \ B).card := by
-      have := card_sdiff_add_card_inter (S'.biUnion (uncV c)) B
-      have := card_le_card (inter_subset_right : (S'.biUnion (uncV c)) ∩ B ⊆ B)
-      omega
-    have h2 := (card_le_card hsub).trans ((card_union_le _ _).trans
-      (Nat.add_le_add_left card_biUnion_le _))
-    omega
-
 end E19K7Core
-
 
 namespace E19M15Balanced
 
@@ -920,30 +600,6 @@ lemma usedV_addEdge (N : Col7 → Spc) (i : Col7) (u v : Pt) (j : Col7) :
       · exact ⟨{u, v}, Or.inl rfl, by simp [hw]⟩
       · exact ⟨a, Or.inr ha, hwa⟩
   · rfl
-
-lemma usedV_addStar (N : Col7 → Spc) (u : Pt) (K : Finset Col7) (f : Col7 → Pt) (j : Col7) :
-    usedV (addStar N u K f) j = if j ∈ K then insert u (insert (f j) (usedV N j)) else usedV N j := by
-  dsimp only [usedV, addStar]
-  split_ifs with hj
-  · ext w; simp only [mem_biUnion, id_eq, mem_insert]
-    constructor
-    · rintro ⟨a, rfl | ha, hwa⟩
-      · rcases mem_insert.mp hwa with rfl | h
-        · exact Or.inl rfl
-        · exact Or.inr (Or.inl (mem_singleton.mp h))
-      · exact Or.inr (Or.inr ⟨a, ha, hwa⟩)
-    · rintro (hw | hw | ⟨a, ha, hwa⟩)
-      · exact ⟨{u, f j}, Or.inl rfl, by simp [hw]⟩
-      · exact ⟨{u, f j}, Or.inl rfl, by simp [hw]⟩
-      · exact ⟨a, Or.inr ha, hwa⟩
-  · rfl
-
-lemma not_mem_usedEdges_of_not_usedV {N : Col7 → Spc} {u v : Pt}
-    (h : ∀ j : Col7, ({u, v} : Blk) ∉ N j) : ({u, v} : Blk) ∉ usedEdges N := by
-  intro hm
-  obtain ⟨j, _, hj⟩ := mem_biUnion.mp hm
-  exact h j hj
-
 
 end E19M15Balanced
 
@@ -1001,7 +657,6 @@ private lemma block_inter_deg_eq {K : Space} (hlin : Linear K) {b : Block} (hb :
     ext a; simp only [S, mem_filter, mem_erase]; tauto
   rw [heq, card_erase_of_mem (mem_filter.mpr ⟨hb, hv⟩)]
 
-
 private lemma sum_choose_two_triples_le {K : Space} (hlin : Linear K) (U : Block) :
     ∑ a ∈ K, (a ∩ U).card.choose 2 ≤ U.card.choose 2 := by
   let KU := K.filter fun a => 2 ≤ (a ∩ U).card
@@ -1035,7 +690,6 @@ private lemma sum_choose_two_triples_le {K : Space} (hlin : Linear K) (U : Block
           sum_congr rfl fun a _ => (card_powersetCard 2 _).symm
   rw [hsum]; exact hcard
 
-
 private def disjGraph (H : Space) : SimpleGraph ↑H where
   Adj A B := A ≠ B ∧ Disjoint A.1 B.1
   symm := ⟨fun _ _ h => ⟨h.1.symm, h.2.symm⟩⟩
@@ -1050,7 +704,6 @@ private def gauxAdj (K : Space) (d : ℕ) : ↑K ⊕ Fin d → ↑K ⊕ Fin d �
   | Sum.inr _, Sum.inl _ => True
   | Sum.inr i, Sum.inr j => i ≠ j
 
-set_option maxHeartbeats 1200000 in
 private lemma paired_coloring_of_no_violator (K : Space) (k : ℕ) (hK : K.card ≤ 2 * k)
     (hntv : ∀ H : Space, H ⊆ K → H.card + (disjGraph H).oddComponents.ncard ≤ 2 * k) :
     ∃ c3 : ↑K → Fin k,
@@ -1325,7 +978,6 @@ private lemma paired_coloring_of_no_violator (K : Space) (k : ℕ) (hK : K.card 
       (Sum.inl_injective : Function.Injective (Sum.inl : ↑K → W))]
     exact (Finset.card_le_card hsub).trans Finset.card_le_two
 
-
 private lemma six_pts_le_four_triples {K : Space} (h3 : ∀ a ∈ K, a.card = 3)
     (hlin : Linear K) {U : Block} (hU : U.card ≤ 6) (hsub : K.biUnion id ⊆ U) :
     K.card ≤ 4 := by
@@ -1383,8 +1035,6 @@ private lemma two_disjoint_of_comp_gt_one {H : Space}
   exact ⟨a.1, mem_image.mpr ⟨a, mem_filter.mpr ⟨mem_univ _, ha⟩, rfl⟩,
     b.1.1, mem_image.mpr ⟨b.1, mem_filter.mpr ⟨mem_univ _, b.2⟩, rfl⟩,
     ((disjGraph_adj a b.1).mp hab).2⟩
-
-set_option maxHeartbeats 1200000 in
 
 private lemma two_non_singleton_comps_14 {H C₁ C₂ : Space}
     (hH14 : H.card = 14) (h3 : ∀ a ∈ H, a.card = 3) (hlin : Linear H)
@@ -1726,7 +1376,6 @@ private lemma two_non_singleton_comps_14 {H C₁ C₂ : Space}
   · exact h59 C₁ C₂ hC1sub hC2sub hdisj h5 h9 hmeet hdisj1
   · exact h59 C₂ C₁ hC2sub hC1sub hdisj.symm h5 h9 (fun x hx y hy => by rw [inter_comm]; exact hmeet y hy x hx) hdisj2
 
-set_option maxHeartbeats 1200000 in
 private lemma no_tutte_violator_14_of_no_ag23 {T : Space}
     (hT14 : T.card ≤ 14) (h3T : ∀ a ∈ T, a.card = 3) (hlinT : Linear T)
     (hnoag : ∀ K ⊆ T, K.card = 12 → ¬ (K.biUnion id).card ≤ 9)
@@ -2291,67 +1940,8 @@ lemma seven_coloring_or_ag23 {T : Space}
       no_tutte_violator_14_of_no_ag23 hT14 h3 hlin
         (fun K hKT hK12 h9 => absurd h9 (not_le.mpr (hag K hKT hK12))) H hH)
 
-
 open private d Packing Packing.size Packing.linear Packing.full from
   OMAReductions.R_Erdos19_erdos_19_R1_H1_R1_H1_R1_H2_R1_H4_R1_H4_R1_H3_R1_H4_R1
-
-open E19NineStar in
-theorem paired7_of_le14 {T : Space} (hT : Packing T) (hT14 : T.card ≤ 14)
-    {x : Point} (huniq : ∀ y, d T y = 1 → y = x) :
-    ∃ c3 : ↑T → Fin 7,
-      (∀ A B, A ≠ B → (A.1 ∩ B.1).Nonempty → c3 A ≠ c3 B) ∧
-      (∀ γ : Fin 7, (T.attach.filter fun A => c3 A = γ).card ≤ 2) := by
-  rcases seven_coloring_or_ag23 hT14 (Packing.size hT) (Packing.linear hT) with
-    ⟨H, hHT, hH12, hW9⟩ | hc
-  · exfalso
-    let W := H.biUnion id
-    have hW_le9 : W.card ≤ 9 := hW9
-    have hout_ge3 : 3 ≤ (univ \ W).card := by
-      rw [card_sdiff_of_subset (subset_univ W), card_univ, Fintype.card_fin]; omega
-    let HighOut := (univ \ W).filter fun v : Point => 2 ≤ d T v
-    have hHighOut_ge2 : 2 ≤ HighOut.card := by
-      let LowOut := (univ \ W).filter fun v : Point => d T v ≤ 1
-      have hLow_le1 : LowOut.card ≤ 1 := by
-        refine card_le_one.mpr fun u hu v hv => ?_
-        have hu1 : d T u = 1 := le_antisymm (mem_filter.mp hu).2 (Packing.full hT u)
-        have hv1 : d T v = 1 := le_antisymm (mem_filter.mp hv).2 (Packing.full hT v)
-        exact (huniq u hu1).trans (huniq v hv1).symm
-      have hpart : HighOut ∪ LowOut = univ \ W := by
-        ext v; simp only [HighOut, LowOut, mem_union, mem_filter]
-        constructor
-        · rintro (⟨h, _⟩ | ⟨h, _⟩) <;> exact h
-        · intro h; by_cases hd : 2 ≤ d T v; exact Or.inl ⟨h, hd⟩; exact Or.inr ⟨h, by omega⟩
-      have hdisj_hl : Disjoint HighOut LowOut := disjoint_left.mpr fun v h1 h2 => by
-        have := (mem_filter.mp h1).2; have := (mem_filter.mp h2).2; omega
-      have hsum := card_union_of_disjoint hdisj_hl
-      rw [hpart] at hsum; omega
-    obtain ⟨u, hu, v, hv, huv⟩ := one_lt_card.mp (by omega : 1 < HighOut.card)
-    have huW : u ∉ W := (mem_sdiff.mp (mem_filter.mp hu).1).2
-    have hvW : v ∉ W := (mem_sdiff.mp (mem_filter.mp hv).1).2
-    have hsub_u : T.filter (fun a => u ∈ a) ⊆ T \ H := fun a ha =>
-      mem_sdiff.mpr ⟨(mem_filter.mp ha).1, fun haH => huW (mem_biUnion.mpr ⟨a, haH, (mem_filter.mp ha).2⟩)⟩
-    have hsub_v : T.filter (fun a => v ∈ a) ⊆ T \ H := fun a ha =>
-      mem_sdiff.mpr ⟨(mem_filter.mp ha).1, fun haH => hvW (mem_biUnion.mpr ⟨a, haH, (mem_filter.mp ha).2⟩)⟩
-    have hTH_le2 : (T \ H).card ≤ 2 := by rw [card_sdiff_of_subset hHT, hH12]; omega
-    have hTH_eq2 : (T \ H).card = 2 := le_antisymm hTH_le2 ((mem_filter.mp hu).2.trans (card_le_card hsub_u))
-    have heq_u : T.filter (fun a => u ∈ a) = T \ H :=
-      eq_of_subset_of_card_le hsub_u (by rw [hTH_eq2]; exact (mem_filter.mp hu).2)
-    have heq_v : T.filter (fun a => v ∈ a) = T \ H :=
-      eq_of_subset_of_card_le hsub_v (by rw [hTH_eq2]; exact (mem_filter.mp hv).2)
-    obtain ⟨t1, ht1, t2, ht2, ht12⟩ := one_lt_card.mp (by omega : 1 < (T \ H).card)
-    have hu1 : u ∈ t1 := (Finset.mem_filter.mp (show t1 ∈ T.filter (fun a => u ∈ a) by rw [heq_u]; exact ht1)).2
-    have hu2 : u ∈ t2 := (Finset.mem_filter.mp (show t2 ∈ T.filter (fun a => u ∈ a) by rw [heq_u]; exact ht2)).2
-    have hv1 : v ∈ t1 := (Finset.mem_filter.mp (show t1 ∈ T.filter (fun a => v ∈ a) by rw [heq_v]; exact ht1)).2
-    have hv2 : v ∈ t2 := (Finset.mem_filter.mp (show t2 ∈ T.filter (fun a => v ∈ a) by rw [heq_v]; exact ht2)).2
-    have hsub2 : ({u, v} : Block) ⊆ t1 ∩ t2 := by
-      intro w hw; simp only [mem_insert, mem_singleton] at hw
-      rcases hw with rfl | rfl
-      · exact mem_inter.mpr ⟨hu1, hu2⟩
-      · exact mem_inter.mpr ⟨hv1, hv2⟩
-    have h2 := card_le_card hsub2; rw [card_pair huv] at h2
-    have h1 := Packing.linear hT t1 (mem_sdiff.mp ht1).1 t2 (mem_sdiff.mp ht2).1 ht12
-    omega
-  · exact hc
 
 end E19M14Color
 
@@ -2524,88 +2114,6 @@ lemma sum_colClass_le_two_mul {T : Spc} {c : ↑T → Col7}
   calc ∑ i ∈ S, (colClass c i).card ≤ ∑ _i ∈ S, 2 := sum_le_sum fun i _ => hpair i
     _ = 2 * S.card := by rw [sum_const, smul_eq_mul, mul_comm]
 
-/-- Helper: adding a star centered at `w ∉ U` increases `|(U ∩ usedV N i)|` by at most `1`
-for `i ∈ K` and `0` otherwise. -/
-lemma card_inter_usedV_addStar_le (N : Col7 → Spc) {w : Pt} {U : Blk} (hwU : w ∉ U)
-    (K : Finset Col7) (f : Col7 → Pt) (i : Col7) :
-    (U ∩ usedV (addStar N w K f) i).card ≤
-      (U ∩ usedV N i).card + if i ∈ K then 1 else 0 := by
-  rw [usedV_addStar]
-  split_ifs with hi
-  · have hsub : U ∩ insert w (insert (f i) (usedV N i)) ⊆ insert (f i) (U ∩ usedV N i) := by
-      intro v hv
-      obtain ⟨hvU, hvu⟩ := mem_inter.mp hv
-      rcases mem_insert.mp hvu with rfl | hvu'
-      · exact absurd hvU hwU
-      · rcases mem_insert.mp hvu' with rfl | hvu''
-        · exact mem_insert_self _ _
-        · exact mem_insert_of_mem (mem_inter.mpr ⟨hvU, hvu''⟩)
-    exact (card_le_card hsub).trans (card_insert_le _ _)
-  · exact le_rfl
-
-lemma sum_inter_usedV_addStar_le (N : Col7 → Spc) {w : Pt} {U : Blk} (hwU : w ∉ U)
-    (K : Finset Col7) (f : Col7 → Pt) (F : Finset Col7) :
-    ∑ i ∈ F, (U ∩ usedV (addStar N w K f) i).card ≤
-      (∑ i ∈ F, (U ∩ usedV N i).card) + K.card := by
-  calc ∑ i ∈ F, (U ∩ usedV (addStar N w K f) i).card
-      ≤ ∑ i ∈ F, ((U ∩ usedV N i).card + if i ∈ K then 1 else 0) :=
-        sum_le_sum fun i _ => card_inter_usedV_addStar_le N hwU K f i
-    _ = (∑ i ∈ F, (U ∩ usedV N i).card) + (F.filter fun i : Col7 => i ∈ K).card := by
-        rw [sum_add_distrib, sum_boole, Nat.cast_id]
-    _ ≤ (∑ i ∈ F, (U ∩ usedV N i).card) + K.card := by
-        have hle : (F.filter fun i : Col7 => i ∈ K).card ≤ K.card :=
-          card_le_card fun i hi => (mem_filter.mp hi).2
-        omega
-
-lemma not_mem_usedEdges_of_not_in_usedV {N : Col7 → Spc} {u v : Pt}
-    (h : ∀ j : Col7, u ∉ usedV N j) : ({u, v} : Blk) ∉ usedEdges N :=
-  E19M15Balanced.not_mem_usedEdges_of_not_usedV fun j hj =>
-    h j (mem_biUnion.mpr ⟨{u, v}, hj, by simp⟩)
-
-lemma card_inter_usedV_addEdge_le_zero (N : Col7 → Spc) (j : Col7) {a b : Pt} {U : Blk}
-    (haU : a ∉ U) (hbU : b ∉ U) (i : Col7) :
-    U ∩ usedV (addEdge N j a b) i = U ∩ usedV N i := by
-  rw [usedV_addEdge]
-  split_ifs with h
-  · ext v; simp only [mem_inter, mem_insert]
-    constructor
-    · rintro ⟨hvU, rfl | rfl | hv⟩
-      · exact absurd hvU haU
-      · exact absurd hvU hbU
-      · exact ⟨hvU, hv⟩
-    · rintro ⟨hvU, hv⟩; exact ⟨hvU, Or.inr (Or.inr hv)⟩
-  · rfl
-
-lemma card_inter_usedV_addEdge_le_one (N : Col7 → Spc) (j : Col7) {a b : Pt} {U : Blk}
-    (haU : a ∉ U) (i : Col7) :
-    (U ∩ usedV (addEdge N j a b) i).card ≤
-      (U ∩ usedV N i).card + if i = j then 1 else 0 := by
-  rw [usedV_addEdge]
-  split_ifs with h
-  · have hsub : U ∩ insert a (insert b (usedV N i)) ⊆ insert b (U ∩ usedV N i) := by
-      intro v hv
-      obtain ⟨hvU, hvu⟩ := mem_inter.mp hv
-      rcases mem_insert.mp hvu with rfl | hvu'
-      · exact absurd hvU haU
-      · rcases mem_insert.mp hvu' with rfl | hvu''
-        · exact mem_insert_self _ _
-        · exact mem_insert_of_mem (mem_inter.mpr ⟨hvU, hvu''⟩)
-    exact (card_le_card hsub).trans (card_insert_le _ _)
-  · exact le_rfl
-
-lemma sum_inter_usedV_addEdge_le_one (N : Col7 → Spc) (j : Col7) {a b : Pt} {U : Blk}
-    (haU : a ∉ U) (F : Finset Col7) :
-    ∑ i ∈ F, (U ∩ usedV (addEdge N j a b) i).card ≤
-      (∑ i ∈ F, (U ∩ usedV N i).card) + 1 := by
-  calc ∑ i ∈ F, (U ∩ usedV (addEdge N j a b) i).card
-      ≤ ∑ i ∈ F, ((U ∩ usedV N i).card + if i = j then 1 else 0) :=
-        sum_le_sum fun i _ => card_inter_usedV_addEdge_le_one N j haU i
-    _ = (∑ i ∈ F, (U ∩ usedV N i).card) + (F.filter fun i : Col7 => i = j).card := by
-        rw [sum_add_distrib, sum_boole, Nat.cast_id]
-    _ ≤ (∑ i ∈ F, (U ∩ usedV N i).card) + 1 := by
-        gcongr
-        exact card_le_one.mpr fun x hx y hy => (mem_filter.mp hx).2.trans (mem_filter.mp hy).2.symm
-
 /-- Key set-theoretic link: if `B = S.biUnion (fun i => (U \ covV c i) \ usedV N i)` and `X = U \ B`,
 then for every `i ∈ S`, `X \ covV c i ⊆ U ∩ usedV N i`. -/
 lemma sdiff_covV_sub_inter_usedV {T : Spc} {c : ↑T → Col7} {N : Col7 → Spc} {S : Finset Col7} {U : Blk}
@@ -2759,136 +2267,6 @@ lemma hall_star_6_3_1 {T : Spc} (hT : Packing T) {c : ↑T → Col7}
   have hle2 := (sum_le_sum_of_subset_of_nonneg (erase_subset i1 F) fun _ _ _ => Nat.zero_le _).trans hM
   omega
 
-lemma hall_star_6_4_2 {T : Spc} (hT : Packing T) {c : ↑T → Col7}
-    (hc : ∀ A B : ↑T, A ≠ B → (A.1 ∩ B.1).Nonempty → c A ≠ c B)
-    (hpair : ∀ i : Col7, (colClass c i).card ≤ 2)
-    {N : Col7 → Spc} (hN : Compat7 T c N) {u : Pt} {F : Finset Col7} {U : Blk}
-    (hF4 : F.card = 4) (hU6 : 6 ≤ U.card)
-    (hM : ∑ i ∈ F, (U ∩ usedV N i).card ≤ 2)
-    (hF_free : ∀ i ∈ F, u ∈ uncV c i ∧ u ∉ usedV N i)
-    (hU_sub : U ⊆ pNbr T u)
-    (hU_new : ∀ v ∈ U, ({u, v} : Blk) ∉ usedEdges N) :
-    ∃ (K : Finset Col7) (f : Col7 → Pt),
-      K ⊆ F ∧ K.card = 2 ∧
-      (∀ i ∈ K, f i ∈ U ∧ f i ∈ uncV c i ∧ f i ∉ usedV N i) ∧
-      Set.InjOn f (K : Set Col7) ∧
-      Compat7 T c (addStar N u K f) ∧
-      degN (addStar N u K f) u = degN N u + 2 ∧
-      (∀ w, degN N w ≤ degN (addStar N u K f) w) := by
-  refine hall_star_of_miss hT hN (by omega) hF_free hU_sub hU_new fun S hSF hSgt hBlt => ?_
-  have hSle4 : S.card ≤ 4 := (card_le_card hSF).trans hF4.le
-  set B := S.biUnion fun i => (U \ covV c i) \ usedV N i
-  have hBsubU : B ⊆ U := fun v hv => by
-    obtain ⟨_, _, h⟩ := mem_biUnion.mp hv
-    exact (mem_sdiff.mp (mem_sdiff.mp h).1).1
-  have hSM : ∑ i ∈ S, (U ∩ usedV N i).card ≤ 2 :=
-    (sum_le_sum_of_subset_of_nonneg hSF fun _ _ _ => Nat.zero_le _).trans hM
-  by_cases hS3 : S.card = 3
-  · have hBemp : B = ∅ := card_eq_zero.mp (by omega)
-    obtain ⟨X, hXU, hX6⟩ := exists_subset_card_eq hU6
-    have hmiss_le : ∀ i ∈ S, (X \ covV c i).card ≤ (U ∩ usedV N i).card := fun i hi => by
-      have hsub := sdiff_covV_sub_inter_usedV (c := c) (N := N) (U := U) hi
-      rw [show (S.biUnion fun j => (U \ covV c j) \ usedV N j) = ∅ from hBemp, sdiff_empty] at hsub
-      exact card_le_card ((sdiff_subset_sdiff hXU Subset.rfl).trans hsub)
-    have hZ_ne : (S.filter fun i => (U ∩ usedV N i).card = 0).Nonempty := by
-      by_contra hemp; rw [not_nonempty_iff_eq_empty] at hemp
-      have hge3 : 3 ≤ ∑ i ∈ S, (U ∩ usedV N i).card := by
-        calc 3 = ∑ _i ∈ S, 1 := by rw [sum_const, smul_eq_mul, hS3]
-          _ ≤ ∑ i ∈ S, (U ∩ usedV N i).card := sum_le_sum fun i hi => by
-              by_contra hlt
-              have h0 : (U ∩ usedV N i).card = 0 := by omega
-              have : i ∈ S.filter fun i => (U ∩ usedV N i).card = 0 := mem_filter.mpr ⟨hi, h0⟩
-              rw [hemp] at this; exact notMem_empty _ this
-      omega
-    obtain ⟨i1, hi1f⟩ := hZ_ne
-    obtain ⟨hi1S, hi10⟩ := mem_filter.mp hi1f
-    have hi1_cov : X ⊆ covV c i1 := by
-      have h0 : (X \ covV c i1).card = 0 := Nat.le_zero.mp ((hmiss_le i1 hi1S).trans hi10.le)
-      intro v hv; by_contra hnc
-      have : v ∈ X \ covV c i1 := mem_sdiff.mpr ⟨hv, hnc⟩
-      rw [card_eq_zero.mp h0] at this; exact notMem_empty _ this
-    have hge4 : 4 ≤ ∑ i ∈ S.erase i1, (U ∩ usedV N i).card := by
-      calc 4 = ∑ _i ∈ S.erase i1, 2 := by rw [sum_const, smul_eq_mul, card_erase_of_mem hi1S, hS3]
-        _ ≤ ∑ i ∈ S.erase i1, (U ∩ usedV N i).card := sum_le_sum fun i hi => by
-            have hle4 := no_eq6_and_ge5 hT hc hpair hX6 (mem_erase.mp hi).1.symm hi1_cov
-            have hsp := card_sdiff_add_card_inter X (covV c i)
-            have hml := hmiss_le i (mem_of_mem_erase hi)
-            omega
-    have hle2 := (sum_le_sum_of_subset_of_nonneg (erase_subset i1 S) fun _ _ _ => Nat.zero_le _).trans hSM
-    omega
-  · have hS4 : S.card = 4 := by omega
-    have hUB5 : 5 ≤ (U \ B).card := by rw [card_sdiff_of_subset hBsubU]; omega
-    obtain ⟨X, hXsub, hX5⟩ := exists_subset_card_eq hUB5
-    have hcost := sum_miss_cost_bound hT (c := c) S X
-    have hsc := sum_colClass_le_two_mul hpair S
-    have hsm : ∑ i ∈ S, (X \ covV c i).card ≤ 2 := by
-      calc ∑ i ∈ S, (X \ covV c i).card
-          ≤ ∑ i ∈ S, (U ∩ usedV N i).card := sum_le_sum fun i hi =>
-            card_le_card ((sdiff_subset_sdiff hXsub Subset.rfl).trans
-              (sdiff_covV_sub_inter_usedV (c := c) (N := N) (U := U) hi))
-        _ ≤ 2 := hSM
-    rw [hS4, hX5] at hcost
-    rw [hS4] at hsc
-    have hch5 : Nat.choose 5 2 = 10 := by decide
-    rw [hch5] at hcost
-    omega
-
-lemma hall_star_7_5_3 {T : Spc} (hT : Packing T) {c : ↑T → Col7}
-    (hpair : ∀ i : Col7, (colClass c i).card ≤ 2)
-    {N : Col7 → Spc} (hN : Compat7 T c N) {u : Pt} {F : Finset Col7} {U : Blk}
-    (hF5 : F.card = 5) (hU7 : 7 ≤ U.card)
-    (hM : ∑ i ∈ F, (U ∩ usedV N i).card ≤ 2)
-    (hF_free : ∀ i ∈ F, u ∈ uncV c i ∧ u ∉ usedV N i)
-    (hU_sub : U ⊆ pNbr T u)
-    (hU_new : ∀ v ∈ U, ({u, v} : Blk) ∉ usedEdges N) :
-    ∃ (K : Finset Col7) (f : Col7 → Pt),
-      K ⊆ F ∧ K.card = 3 ∧
-      (∀ i ∈ K, f i ∈ U ∧ f i ∈ uncV c i ∧ f i ∉ usedV N i) ∧
-      Set.InjOn f (K : Set Col7) ∧
-      Compat7 T c (addStar N u K f) ∧
-      degN (addStar N u K f) u = degN N u + 3 ∧
-      (∀ w, degN N w ≤ degN (addStar N u K f) w) := by
-  refine hall_star_of_miss hT hN (by omega) hF_free hU_sub hU_new fun S hSF hSgt hBlt => ?_
-  have hSle5 : S.card ≤ 5 := (card_le_card hSF).trans hF5.le
-  set B := S.biUnion fun i => (U \ covV c i) \ usedV N i
-  have hBsubU : B ⊆ U := fun v hv => by
-    obtain ⟨_, _, h⟩ := mem_biUnion.mp hv
-    exact (mem_sdiff.mp (mem_sdiff.mp h).1).1
-  have hSM : ∑ i ∈ S, (U ∩ usedV N i).card ≤ 2 :=
-    (sum_le_sum_of_subset_of_nonneg hSF fun _ _ _ => Nat.zero_le _).trans hM
-  have hsm_le : ∀ X ⊆ U \ B, ∑ i ∈ S, (X \ covV c i).card ≤ 2 := fun X hX =>
-    (sum_le_sum fun i hi =>
-      card_le_card ((sdiff_subset_sdiff hX Subset.rfl).trans
-        (sdiff_covV_sub_inter_usedV (c := c) (N := N) (U := U) hi))).trans hSM
-  by_cases hS3 : S.card = 3
-  · have hUB7 : 7 ≤ (U \ B).card := by rw [card_sdiff_of_subset hBsubU]; omega
-    have hge3 : 3 ≤ ∑ i ∈ S, ((U \ B) \ covV c i).card := by
-      calc 3 = ∑ _i ∈ S, 1 := by rw [sum_const, smul_eq_mul, hS3]
-        _ ≤ ∑ i ∈ S, ((U \ B) \ covV c i).card := sum_le_sum fun i _ => by
-            have hsp := card_sdiff_add_card_inter (U \ B) (covV c i)
-            have hc6 : ((U \ B) ∩ covV c i).card ≤ 6 :=
-              (card_le_card inter_subset_right).trans ((card_covV_le hT c i).trans (by have := hpair i; omega))
-            omega
-    have := hsm_le (U \ B) Subset.rfl; omega
-  · by_cases hS4 : S.card = 4
-    · have hUB6 : 6 ≤ (U \ B).card := by rw [card_sdiff_of_subset hBsubU]; omega
-      obtain ⟨X, hXsub, hX6⟩ := exists_subset_card_eq hUB6
-      have hcost := sum_miss_cost_bound hT (c := c) S X
-      have hsc := sum_colClass_le_two_mul hpair S
-      have hsm := hsm_le X hXsub
-      rw [hS4, hX6] at hcost; rw [hS4] at hsc
-      have hch6 : Nat.choose 6 2 = 15 := by decide
-      rw [hch6] at hcost; omega
-    · have hS5 : S.card = 5 := by omega
-      have hUB5 : 5 ≤ (U \ B).card := by rw [card_sdiff_of_subset hBsubU]; omega
-      obtain ⟨X, hXsub, hX5⟩ := exists_subset_card_eq hUB5
-      have hcost := sum_miss_cost_bound hT (c := c) S X
-      have hsc := sum_colClass_le_two_mul hpair S
-      have hsm := hsm_le X hXsub
-      rw [hS5, hX5] at hcost; rw [hS5] at hsc
-      have hch5 : Nat.choose 5 2 = 10 := by decide
-      rw [hch5] at hcost; omega
-
 lemma hall_star_8_5_3 {T : Spc} (hT : Packing T) {c : ↑T → Col7}
     (hpair : ∀ i : Col7, (colClass c i).card ≤ 2)
     {N : Col7 → Spc} (hN : Compat7 T c N) {u : Pt} {F : Finset Col7} {U : Blk}
@@ -2944,72 +2322,6 @@ lemma hall_star_8_5_3 {T : Spc} (hT : Packing T) {c : ↑T → Col7}
       rw [hS5, hX6] at hcost; rw [hS5] at hsc
       have hch6 : Nat.choose 6 2 = 15 := by decide
       rw [hch6] at hcost; omega
-
-lemma hall_star_9_6_4 {T : Spc} (hT : Packing T) {c : ↑T → Col7}
-    (hpair : ∀ i : Col7, (colClass c i).card ≤ 2)
-    {N : Col7 → Spc} (hN : Compat7 T c N) {u : Pt} {F : Finset Col7} {U : Blk}
-    (hF6 : F.card = 6) (hU9 : 9 ≤ U.card)
-    (hM : ∑ i ∈ F, (U ∩ usedV N i).card ≤ 6)
-    (hF_free : ∀ i ∈ F, u ∈ uncV c i ∧ u ∉ usedV N i)
-    (hU_sub : U ⊆ pNbr T u)
-    (hU_new : ∀ v ∈ U, ({u, v} : Blk) ∉ usedEdges N) :
-    ∃ (K : Finset Col7) (f : Col7 → Pt),
-      K ⊆ F ∧ K.card = 4 ∧
-      (∀ i ∈ K, f i ∈ U ∧ f i ∈ uncV c i ∧ f i ∉ usedV N i) ∧
-      Set.InjOn f (K : Set Col7) ∧
-      Compat7 T c (addStar N u K f) ∧
-      degN (addStar N u K f) u = degN N u + 4 ∧
-      (∀ w, degN N w ≤ degN (addStar N u K f) w) := by
-  refine hall_star_of_miss hT hN (by omega) hF_free hU_sub hU_new fun S hSF hSgt hBlt => ?_
-  have hSle6 : S.card ≤ 6 := (card_le_card hSF).trans hF6.le
-  set B := S.biUnion fun i => (U \ covV c i) \ usedV N i
-  have hBsubU : B ⊆ U := fun v hv => by
-    obtain ⟨_, _, h⟩ := mem_biUnion.mp hv
-    exact (mem_sdiff.mp (mem_sdiff.mp h).1).1
-  have hSM : ∑ i ∈ S, (U ∩ usedV N i).card ≤ 6 :=
-    (sum_le_sum_of_subset_of_nonneg hSF fun _ _ _ => Nat.zero_le _).trans hM
-  have hsm_le : ∀ X ⊆ U \ B, ∑ i ∈ S, (X \ covV c i).card ≤ 6 := fun X hX =>
-    (sum_le_sum fun i hi =>
-      card_le_card ((sdiff_subset_sdiff hX Subset.rfl).trans
-        (sdiff_covV_sub_inter_usedV (c := c) (N := N) (U := U) hi))).trans hSM
-  by_cases hS3 : S.card = 3
-  · have hUB9 : 9 ≤ (U \ B).card := by rw [card_sdiff_of_subset hBsubU]; omega
-    have hge9 : 9 ≤ ∑ i ∈ S, ((U \ B) \ covV c i).card := by
-      calc 9 = ∑ _i ∈ S, 3 := by rw [sum_const, smul_eq_mul, hS3]
-        _ ≤ ∑ i ∈ S, ((U \ B) \ covV c i).card := sum_le_sum fun i _ => by
-            have hsp := card_sdiff_add_card_inter (U \ B) (covV c i)
-            have hc6 : ((U \ B) ∩ covV c i).card ≤ 6 :=
-              (card_le_card inter_subset_right).trans ((card_covV_le hT c i).trans (by have := hpair i; omega))
-            omega
-    have := hsm_le (U \ B) Subset.rfl; omega
-  · by_cases hS4 : S.card = 4
-    · have hUB8 : 8 ≤ (U \ B).card := by rw [card_sdiff_of_subset hBsubU]; omega
-      have hge8 : 8 ≤ ∑ i ∈ S, ((U \ B) \ covV c i).card := by
-        calc 8 = ∑ _i ∈ S, 2 := by rw [sum_const, smul_eq_mul, hS4]
-          _ ≤ ∑ i ∈ S, ((U \ B) \ covV c i).card := sum_le_sum fun i _ => by
-              have hsp := card_sdiff_add_card_inter (U \ B) (covV c i)
-              have hc6 : ((U \ B) ∩ covV c i).card ≤ 6 :=
-                (card_le_card inter_subset_right).trans ((card_covV_le hT c i).trans (by have := hpair i; omega))
-              omega
-      have := hsm_le (U \ B) Subset.rfl; omega
-    · by_cases hS5 : S.card = 5
-      · have hUB7 : 7 ≤ (U \ B).card := by rw [card_sdiff_of_subset hBsubU]; omega
-        obtain ⟨X, hXsub, hX7⟩ := exists_subset_card_eq hUB7
-        have hcost := sum_miss_cost_bound hT (c := c) S X
-        have hsc := sum_colClass_le_two_mul hpair S
-        have hsm := hsm_le X hXsub
-        rw [hS5, hX7] at hcost; rw [hS5] at hsc
-        have hch7 : Nat.choose 7 2 = 21 := by decide
-        rw [hch7] at hcost; omega
-      · have hS6 : S.card = 6 := by omega
-        have hUB6 : 6 ≤ (U \ B).card := by rw [card_sdiff_of_subset hBsubU]; omega
-        obtain ⟨X, hXsub, hX6⟩ := exists_subset_card_eq hUB6
-        have hcost := sum_miss_cost_bound hT (c := c) S X
-        have hsc := sum_colClass_le_two_mul hpair S
-        have hsm := hsm_le X hXsub
-        rw [hS6, hX6] at hcost; rw [hS6] at hsc
-        have hch6 : Nat.choose 6 2 = 15 := by decide
-        rw [hch6] at hcost; omega
 
 /-- `hall_star_7_4_2`: pick 2 edges from 4 free colors into `|U| ≥ 7` with `M ≤ 4`. -/
 lemma hall_star_7_4_2 {T : Spc} (hT : Packing T) {c : ↑T → Col7}
@@ -3094,7 +2406,6 @@ lemma hall_star_7_4_2 {T : Spc} (hT : Packing T) {c : ↑T → Col7}
     have hch6 : Nat.choose 6 2 = 15 := by decide
     rw [hch6] at hcost; omega
 
-
 end E19M14Core
 
 namespace E19M14Shared
@@ -3106,7 +2417,6 @@ lemma inter_card_ge_of_univ7 {A B : Finset Col7} :
   have hu := card_union_add_card_inter A B
   have hle : (A ∪ B).card ≤ 7 := (card_le_univ _).trans (by decide)
   omega
-
 
 lemma pair_ne_of_not_eq {p q r s : Pt} (hpq : p ≠ q)
     (h : ¬ ((p = r ∧ q = s) ∨ (p = s ∧ q = r))) : ({p, q} : Blk) ≠ {r, s} := by
@@ -3155,7 +2465,7 @@ lemma not_mem_usedEdges_addEdge {N : Col7 → Spc} {j : Col7} {a b u v : Pt}
   rw [usedEdges_addEdge, mem_insert, not_or]; exact ⟨hne, hN⟩
 
 lemma not_mem_usedEdges_addEdge_of_not_mem {N : Col7 → Spc} {j : Col7} {a b u v : Pt}
-    (hv : v ≠ a ∧ v ≠ b) (hN : ({u, v} : Blk) ∉ usedEdges N) :
+    (hN : ({u, v} : Blk) ∉ usedEdges N) (hv : v ≠ a ∧ v ≠ b := by simp [hay, haz]) :
     ({u, v} : Blk) ∉ usedEdges (addEdge N j a b) := by
   refine not_mem_usedEdges_addEdge (fun heq => ?_) hN
   have : v ∈ ({a, b} : Blk) := heq ▸ by simp
@@ -3184,7 +2494,6 @@ lemma not_mem_usedEdges_empty (e : Blk) : e ∉ usedEdges (fun _ : Col7 => (∅ 
 
 lemma usedV_empty_sub (W : Blk) (i : Col7) : usedV (fun _ : Col7 => (∅ : Spc)) i ⊆ W := by
   rw [usedV_empty]; exact empty_subset _
-
 
 end E19M14Shared
 
@@ -3402,7 +2711,6 @@ lemma hall_star_7_4_3 {T : Spc} (hT : Packing T) {c : ↑T → Col7}
 
 /- Part 1: AG(2,3) / STS(9) solver for any `Packing T` with `T.card ≤ 14` -/
 
-set_option maxHeartbeats 800000 in
 lemma ag23_parallel_classes {T H : Spc} (hT : Packing T)
     (hHT : H ⊆ T) (hH12 : H.card = 12) (hW_le9 : (H.biUnion id).card ≤ 9) :
     (H.biUnion id).card = 9 ∧
@@ -3727,7 +3035,6 @@ lemma ag23_parallel_classes {T H : Spc} (hT : Packing T)
     hP_disj P2 A2 B2 C2 rfl hAB2 hAC2 hBC2,
     hP_disj P3 A3 B3 C3 rfl hAB3 hAC3 hBC3⟩
 
-set_option maxHeartbeats 1200000 in
 theorem solve_ag23 {T H : Spc} (hT : Packing T) (hT14 : T.card ≤ 14)
     (hHT : H ⊆ T) (hH12 : H.card = 12) (hW_le9 : (H.biUnion id).card ≤ 9) :
     SaturatedRecovery T := by
@@ -4481,7 +3788,6 @@ theorem solve_ag23 {T H : Spc} (hT : Packing T) (hT14 : T.card ≤ 14)
     · omega
     · exact Or.inl rfl
 
-
 end E19Ag23
 
 namespace E19Leaf8_14
@@ -4489,7 +3795,6 @@ namespace E19Leaf8_14
 open E19NineStar E19K7Core E19M15Balanced E19M14Core E19M14Shared E19Ag23
 
 /- Part 2: Complete proof for |T| = 14, |H| <= 12 with two degree-1 vertices x ≠ y -/
-
 
 lemma mem_freeC_iff {T : Spc} {c : ↑T → Col7} {v : Pt} {i : Col7} :
     i ∈ freeC c v ↔ v ∈ uncV c i := by
@@ -4577,7 +3882,6 @@ lemma degE_eq {T : Spc} (hT : Packing T) {c : ↑T → Col7} {N : Col7 → Spc}
   change d (PairsLocal (complete T) \ usedEdges N) v + degN N v = d (PairsLocal (complete T)) v at h
   omega
 
-set_option maxHeartbeats 600000 in
 lemma solve_p7_L0 {T : Spc} (hT : Packing T) {c : ↑T → Col7}
     (hc : ∀ A B : ↑T, A ≠ B → (A.1 ∩ B.1).Nonempty → c A ≠ c B)
     (hpair : ∀ i : Col7, (colClass c i).card ≤ 2)
@@ -4689,7 +3993,6 @@ lemma solve_p7_L0 {T : Spc} (hT : Packing T) {c : ↑T → Col7}
     by_cases hby : b = y; exact Or.inr hby
     have := hge3 a hax hay; have := hge3 b hbx hby; omega
 
-set_option maxHeartbeats 800000 in
 lemma solve_p7_L1_d1 {T : Spc} (hT : Packing T) {c : ↑T → Col7}
     (hc : ∀ A B : ↑T, A ≠ B → (A.1 ∩ B.1).Nonempty → c A ≠ c B)
     (hpair : ∀ i : Col7, (colClass c i).card ≤ 2)
@@ -4750,9 +4053,9 @@ lemma solve_p7_L1_d1 {T : Spc} (hT : Packing T) {c : ↑T → Col7}
       have hN3_sub : ∀ i, usedV N3 i ⊆ {x, y, z} :=
         usedV_addEdge_sub (by simp) (by simp) (usedV_addEdge_sub (by simp) (by simp) (usedV_addEdge_sub (by simp) (by simp) (usedV_empty_sub _ )))
       have hN3_ed : ∀ a b, a ≠ x → a ≠ y → a ≠ z → ({b, a} : Blk) ∉ usedEdges N3 := fun a b hax hay haz =>
-        not_mem_usedEdges_addEdge_of_not_mem (by simp [hay, haz])
-          (not_mem_usedEdges_addEdge_of_not_mem (by simp [hax, haz])
-            (not_mem_usedEdges_addEdge_of_not_mem (by simp [hax, hay]) (not_mem_usedEdges_empty _)))
+        not_mem_usedEdges_addEdge_of_not_mem
+          (not_mem_usedEdges_addEdge_of_not_mem
+            (not_mem_usedEdges_addEdge_of_not_mem (not_mem_usedEdges_empty _) (by simp [hax, hay])) (by simp [hax, haz]))
       let Ux := ((pNbr T x).erase y).erase z
       have hUx7 : 7 ≤ Ux.card := by rw [card_erase_of_mem (mem_erase.mpr ⟨hzy, hzx_p⟩), card_erase_of_mem hypx]; have := card_pNbr hT x; omega
       let Fx := ((freeC c x).erase c1).erase c2
@@ -4860,9 +4163,7 @@ lemma solve_p7_L1_d1 {T : Spc} (hT : Packing T) {c : ↑T → Col7}
                 · exact absurd rfl (mem_erase.mp hvU).1
                 · exact mem_union_right _ (by simp [hiK])
               · exact absurd hvyf (notMem_empty _)
-          refine (card_le_card hsub).trans ((card_union_le _ _).trans (Nat.add_le_add ?_ ?_))
-          · split_ifs <;> simp
-          · split_ifs <;> simp
+          refine (card_le_card hsub).trans ((card_union_le _ _).trans (Nat.add_le_add ?_ ?_)) <;> (split_ifs <;> simp)
         calc ∑ i ∈ Fz, (Uz ∩ usedV N5 i).card
             ≤ ∑ i ∈ Fz, ((if i ∈ Kx then 1 else 0) + (if i ∈ Ky then 1 else 0)) := sum_le_sum hle
           _ = (Fz ∩ Kx).card + (Fz ∩ Ky).card := by rw [sum_add_distrib, ← card_filter, ← card_filter, filter_mem_eq_inter, filter_mem_eq_inter]
@@ -4988,8 +4289,8 @@ lemma solve_p7_L1_d1 {T : Spc} (hT : Packing T) {c : ↑T → Col7}
       have hN2_sub : ∀ i, usedV N2 i ⊆ {x, y, z} :=
         usedV_addEdge_sub (by simp) (by simp) (usedV_addEdge_sub (by simp) (by simp) (usedV_empty_sub _))
       have hN2_ed : ∀ a b, a ≠ x → a ≠ y → a ≠ z → ({b, a} : Blk) ∉ usedEdges N2 := fun a b hax hay haz =>
-        not_mem_usedEdges_addEdge_of_not_mem (by simp [hax, haz])
-          (not_mem_usedEdges_addEdge_of_not_mem (by simp [hax, hay]) (not_mem_usedEdges_empty _))
+        not_mem_usedEdges_addEdge_of_not_mem
+          (not_mem_usedEdges_addEdge_of_not_mem (not_mem_usedEdges_empty _) (by simp [hax, hay])) (by simp [hax, haz])
       let Ux := ((pNbr T x).erase y).erase z
       have hUx7 : 7 ≤ Ux.card := by rw [card_erase_of_mem (mem_erase.mpr ⟨hzy, hzx_p⟩), card_erase_of_mem hypx]; have := card_pNbr hT x; omega
       let Fx := ((freeC c x).erase c1).erase c2
@@ -5085,9 +4386,7 @@ lemma solve_p7_L1_d1 {T : Spc} (hT : Packing T) {c : ↑T → Col7}
               · simp only [mem_insert, mem_singleton] at hvyf
                 rcases hvyf with rfl | rfl; exact absurd hvU hy_nUz; exact mem_union_right _ (by simp [hiK])
               · exact absurd hvyf (notMem_empty _)
-          refine (card_le_card hsub).trans ((card_union_le _ _).trans (Nat.add_le_add ?_ ?_))
-          · split_ifs <;> simp
-          · split_ifs <;> simp
+          refine (card_le_card hsub).trans ((card_union_le _ _).trans (Nat.add_le_add ?_ ?_)) <;> (split_ifs <;> simp)
         calc ∑ i ∈ Fz, (Uz ∩ usedV N4 i).card
             ≤ ∑ i ∈ Fz, ((if i ∈ Kx then 1 else 0) + (if i ∈ Ky then 1 else 0)) := sum_le_sum hle
           _ = (Fz ∩ Kx).card + (Fz ∩ Ky).card := by rw [sum_add_distrib, ← card_filter, ← card_filter, filter_mem_eq_inter, filter_mem_eq_inter]
@@ -5196,8 +4495,8 @@ lemma solve_p7_L1_d1 {T : Spc} (hT : Packing T) {c : ↑T → Col7}
     have hN2_sub : ∀ i, usedV N2 i ⊆ {y, x, z} :=
       usedV_addEdge_sub (by simp) (by simp) (usedV_addEdge_sub (by simp) (by simp) (usedV_empty_sub _))
     have hN2_ed : ∀ a b, a ≠ y → a ≠ x → a ≠ z → ({b, a} : Blk) ∉ usedEdges N2 := fun a b hay hax haz =>
-      not_mem_usedEdges_addEdge_of_not_mem (by simp [hay, haz])
-        (not_mem_usedEdges_addEdge_of_not_mem (by simp [hay, hax]) (not_mem_usedEdges_empty _))
+      not_mem_usedEdges_addEdge_of_not_mem
+        (not_mem_usedEdges_addEdge_of_not_mem (not_mem_usedEdges_empty _) (by simp [hay, hax]))
     let Uy := ((pNbr T y).erase x).erase z
     have hUy7 : 7 ≤ Uy.card := by rw [card_erase_of_mem (mem_erase.mpr ⟨hzx, hzy_p⟩), card_erase_of_mem hxpy]; have := card_pNbr hT y; omega
     let Fy := ((freeC c y).erase c1).erase c2
@@ -5293,9 +4592,7 @@ lemma solve_p7_L1_d1 {T : Spc} (hT : Packing T) {c : ↑T → Col7}
             · simp only [mem_insert, mem_singleton] at hvxf
               rcases hvxf with rfl | rfl; exact absurd hvU hx_nUz; exact mem_union_right _ (by simp [hiK])
             · exact absurd hvxf (notMem_empty _)
-        refine (card_le_card hsub).trans ((card_union_le _ _).trans (Nat.add_le_add ?_ ?_))
-        · split_ifs <;> simp
-        · split_ifs <;> simp
+        refine (card_le_card hsub).trans ((card_union_le _ _).trans (Nat.add_le_add ?_ ?_)) <;> (split_ifs <;> simp)
       calc ∑ i ∈ Fz, (Uz ∩ usedV N4 i).card
           ≤ ∑ i ∈ Fz, ((if i ∈ Ky then 1 else 0) + (if i ∈ Kx then 1 else 0)) := sum_le_sum hle
         _ = (Fz ∩ Ky).card + (Fz ∩ Kx).card := by rw [sum_add_distrib, ← card_filter, ← card_filter, filter_mem_eq_inter, filter_mem_eq_inter]
@@ -5376,7 +4673,6 @@ lemma solve_p7_L1_d1 {T : Spc} (hT : Packing T) {c : ↑T → Col7}
       by_cases hb3 : b = z; omega
       have := hge4_rest b hb1 hb2 hb3; omega
 
-set_option maxHeartbeats 1200000 in
 lemma solve_p7_L1_d2 {T : Spc} (hT : Packing T) {c : ↑T → Col7}
     (hc : ∀ A B : ↑T, A ≠ B → (A.1 ∩ B.1).Nonempty → c A ≠ c B)
     (hpair : ∀ i : Col7, (colClass c i).card ≤ 2)
@@ -5437,9 +4733,9 @@ lemma solve_p7_L1_d2 {T : Spc} (hT : Packing T) {c : ↑T → Col7}
       have hN3_sub : ∀ i, usedV N3 i ⊆ {x, y, z} :=
         usedV_addEdge_sub (by simp) (by simp) (usedV_addEdge_sub (by simp) (by simp) (usedV_addEdge_sub (by simp) (by simp) (usedV_empty_sub _ )))
       have hN3_ed : ∀ a b, a ≠ x → a ≠ y → a ≠ z → ({b, a} : Blk) ∉ usedEdges N3 := fun a b hax hay haz =>
-        not_mem_usedEdges_addEdge_of_not_mem (by simp [hay, haz])
-          (not_mem_usedEdges_addEdge_of_not_mem (by simp [hax, haz])
-            (not_mem_usedEdges_addEdge_of_not_mem (by simp [hax, hay]) (not_mem_usedEdges_empty _)))
+        not_mem_usedEdges_addEdge_of_not_mem
+          (not_mem_usedEdges_addEdge_of_not_mem
+            (not_mem_usedEdges_addEdge_of_not_mem (not_mem_usedEdges_empty _) (by simp [hax, hay])) (by simp [hax, haz]))
       -- z gets 1 edge into Uz = (pNbr T z \ {x, y}), |Uz| = 5, |Fz| = 3, M = 0!
       let Uz := ((pNbr T z).erase x).erase y
       have hUz5 : 5 ≤ Uz.card := by rw [card_erase_of_mem (mem_erase.mpr ⟨hyx, pNbr_symm hzy_p⟩), card_erase_of_mem (pNbr_symm hzx_p)]; have := card_pNbr hT z; omega
@@ -5542,9 +4838,7 @@ lemma solve_p7_L1_d2 {T : Spc} (hT : Packing T) {c : ↑T → Col7}
               · simp only [mem_insert, mem_singleton] at hvxf
                 rcases hvxf with rfl | rfl; exact absurd rfl (mem_erase.mp (mem_of_mem_erase hvU)).1; exact mem_union_right _ (by simp [hiK])
               · exact absurd hvxf (notMem_empty _)
-          refine (card_le_card hsub).trans ((card_union_le _ _).trans (Nat.add_le_add ?_ ?_))
-          · split_ifs <;> simp
-          · split_ifs <;> simp
+          refine (card_le_card hsub).trans ((card_union_le _ _).trans (Nat.add_le_add ?_ ?_)) <;> (split_ifs <;> simp)
         calc ∑ i ∈ Fy, (Uy ∩ usedV N5 i).card
             ≤ ∑ i ∈ Fy, ((if i ∈ Kz then 1 else 0) + (if i ∈ Kx then 1 else 0)) := sum_le_sum hle
           _ = (Fy ∩ Kz).card + (Fy ∩ Kx).card := by rw [sum_add_distrib, ← card_filter, ← card_filter, filter_mem_eq_inter, filter_mem_eq_inter]
@@ -5637,8 +4931,8 @@ lemma solve_p7_L1_d2 {T : Spc} (hT : Packing T) {c : ↑T → Col7}
       have hN2_sub : ∀ i, usedV N2 i ⊆ {x, y, z} :=
         usedV_addEdge_sub (by simp) (by simp) (usedV_addEdge_sub (by simp) (by simp) (usedV_empty_sub _))
       have hN2_ed : ∀ a b, a ≠ x → a ≠ y → a ≠ z → ({b, a} : Blk) ∉ usedEdges N2 := fun a b hax hay haz =>
-        not_mem_usedEdges_addEdge_of_not_mem (by simp [hax, haz])
-          (not_mem_usedEdges_addEdge_of_not_mem (by simp [hax, hay]) (not_mem_usedEdges_empty _))
+        not_mem_usedEdges_addEdge_of_not_mem
+          (not_mem_usedEdges_addEdge_of_not_mem (not_mem_usedEdges_empty _) (by simp [hax, hay])) (by simp [hax, haz])
       -- z gets 1 edge into Uz = (pNbr T z).erase x (card 6, y ∉ Uz!) using 3 colors of (freeC c z).erase c2 (card 4 -> pick 3 avoiding c1!)
       let Uz := (pNbr T z).erase x
       have hUz6 : 6 ≤ Uz.card := by rw [card_erase_of_mem (pNbr_symm hzx_p)]; have := card_pNbr hT z; omega
@@ -5738,9 +5032,7 @@ lemma solve_p7_L1_d2 {T : Spc} (hT : Packing T) {c : ↑T → Col7}
               · simp only [mem_insert, mem_singleton] at hvxf
                 rcases hvxf with rfl | rfl; exact absurd rfl (mem_erase.mp hvU).1; exact mem_union_right _ (by simp [hiK])
               · exact absurd hvxf (notMem_empty _)
-          refine (card_le_card hsub).trans ((card_union_le _ _).trans (Nat.add_le_add ?_ ?_))
-          · split_ifs <;> simp
-          · split_ifs <;> simp
+          refine (card_le_card hsub).trans ((card_union_le _ _).trans (Nat.add_le_add ?_ ?_)) <;> (split_ifs <;> simp)
         calc ∑ i ∈ Fy, (Uy ∩ usedV N4 i).card
             ≤ ∑ i ∈ Fy, ((if i ∈ Kz then 1 else 0) + (if i ∈ Kx then 1 else 0)) := sum_le_sum hle
           _ = (Fy ∩ Kz).card + (Fy ∩ Kx).card := by rw [sum_add_distrib, ← card_filter, ← card_filter, filter_mem_eq_inter, filter_mem_eq_inter]
@@ -5854,8 +5146,8 @@ lemma solve_p7_L1_d2 {T : Spc} (hT : Packing T) {c : ↑T → Col7}
       have hN2_sub : ∀ i, usedV N2 i ⊆ {y, x, z} :=
         usedV_addEdge_sub (by simp) (by simp) (usedV_addEdge_sub (by simp) (by simp) (usedV_empty_sub _))
       have hN2_ed : ∀ a b, a ≠ y → a ≠ x → a ≠ z → ({b, a} : Blk) ∉ usedEdges N2 := fun a b hay hax haz =>
-        not_mem_usedEdges_addEdge_of_not_mem (by simp [hay, haz])
-          (not_mem_usedEdges_addEdge_of_not_mem (by simp [hay, hax]) (not_mem_usedEdges_empty _))
+        not_mem_usedEdges_addEdge_of_not_mem
+          (not_mem_usedEdges_addEdge_of_not_mem (not_mem_usedEdges_empty _) (by simp [hay, hax]))
       let Uz := (pNbr T z).erase y
       have hUz6 : 6 ≤ Uz.card := by rw [card_erase_of_mem (pNbr_symm hzy_p)]; have := card_pNbr hT z; omega
       have hx_nUz : x ∉ Uz := fun h => hzx_p (pNbr_symm (mem_of_mem_erase h))
@@ -5952,9 +5244,7 @@ lemma solve_p7_L1_d2 {T : Spc} (hT : Packing T) {c : ↑T → Col7}
               · simp only [mem_insert, mem_singleton] at hvyf
                 rcases hvyf with rfl | rfl; exact absurd rfl (mem_erase.mp hvU).1; exact mem_union_right _ (by simp [hiK])
               · exact absurd hvyf (notMem_empty _)
-          refine (card_le_card hsub).trans ((card_union_le _ _).trans (Nat.add_le_add ?_ ?_))
-          · split_ifs <;> simp
-          · split_ifs <;> simp
+          refine (card_le_card hsub).trans ((card_union_le _ _).trans (Nat.add_le_add ?_ ?_)) <;> (split_ifs <;> simp)
         calc ∑ i ∈ Fx, (Ux ∩ usedV N4 i).card
             ≤ ∑ i ∈ Fx, ((if i ∈ Kz then 1 else 0) + (if i ∈ Ky then 1 else 0)) := sum_le_sum hle
           _ = (Fx ∩ Kz).card + (Fx ∩ Ky).card := by rw [sum_add_distrib, ← card_filter, ← card_filter, filter_mem_eq_inter, filter_mem_eq_inter]
@@ -6151,9 +5441,7 @@ lemma solve_p7_L1_d2 {T : Spc} (hT : Packing T) {c : ↑T → Col7}
               · simp only [mem_insert, mem_singleton] at hvxf
                 rcases hvxf with rfl | rfl; exact absurd rfl (mem_erase.mp hvU).1; exact mem_union_right _ (by simp [hiK])
               · exact absurd hvxf (notMem_empty _)
-          refine (card_le_card hsub).trans ((card_union_le _ _).trans (Nat.add_le_add ?_ ?_))
-          · split_ifs <;> simp
-          · split_ifs <;> simp
+          refine (card_le_card hsub).trans ((card_union_le _ _).trans (Nat.add_le_add ?_ ?_)) <;> (split_ifs <;> simp)
         calc ∑ i ∈ Fy, (Uy ∩ usedV N3 i).card
             ≤ ∑ i ∈ Fy, ((if i ∈ Kz then 1 else 0) + (if i ∈ Kx then 1 else 0)) := sum_le_sum hle
           _ = (Fy ∩ Kz).card + (Fy ∩ Kx).card := by rw [sum_add_distrib, ← card_filter, ← card_filter, filter_mem_eq_inter, filter_mem_eq_inter]
@@ -6232,7 +5520,6 @@ lemma solve_p7_L1_d2 {T : Spc} (hT : Packing T) {c : ↑T → Col7}
           push Not at hbL; have := hge4_rest b hbL.1 hbL.2.1 hbL.2.2; have := Packing.full hT a; omega
         · push Not at haL; have := hge4_rest a haL.1 haL.2.1 haL.2.2; have := Packing.full hT b; omega
 
-set_option maxHeartbeats 800000 in
 lemma solve_p7_L2 {T : Spc} (hT : Packing T) {c : ↑T → Col7}
     (hc : ∀ A B : ↑T, A ≠ B → (A.1 ∩ B.1).Nonempty → c A ≠ c B)
     (hpair : ∀ i : Col7, (colClass c i).card ≤ 2)
@@ -6352,11 +5639,11 @@ lemma solve_p7_L2 {T : Spc} (hT : Packing T) {c : ↑T → Col7}
     usedV_addEdge_sub (by simp) (by simp) (usedV_addEdge_sub (by simp) (by simp) (usedV_addEdge_sub (by simp) (by simp)
       (usedV_addEdge_sub (by simp) (by simp) (usedV_addEdge_sub (by simp) (by simp) (usedV_empty_sub _)))))
   have hN5_ed : ∀ a b, a ≠ x → a ≠ y → a ≠ z1 → a ≠ z2 → ({b, a} : Blk) ∉ usedEdges N5 := fun a b h1 h2 h3 h4 =>
-    not_mem_usedEdges_addEdge_of_not_mem (by simp [h1, h2])
-      (not_mem_usedEdges_addEdge_of_not_mem (by simp [h2, h4])
-        (not_mem_usedEdges_addEdge_of_not_mem (by simp [h2, h3])
-          (not_mem_usedEdges_addEdge_of_not_mem (by simp [h1, h4])
-            (not_mem_usedEdges_addEdge_of_not_mem (by simp [h1, h3]) (not_mem_usedEdges_empty _)))))
+    not_mem_usedEdges_addEdge_of_not_mem
+      (not_mem_usedEdges_addEdge_of_not_mem
+        (not_mem_usedEdges_addEdge_of_not_mem
+          (not_mem_usedEdges_addEdge_of_not_mem
+            (not_mem_usedEdges_addEdge_of_not_mem (not_mem_usedEdges_empty _) (by simp [h1, h3])) (by simp [h1, h4])) (by simp [h2, h3])) (by simp [h2, h4])) (by simp [h1, h2])
   -- x gets 1 edge into Ux = (((pNbr T x).erase y).erase z1).erase z2 (card 6), Fx = (((freeC c x).erase c1).erase c2).erase c5 (card 3), M = 0!
   let Ux := (((pNbr T x).erase y).erase z1).erase z2
   have hUx6 : 6 ≤ Ux.card := by
@@ -6543,8 +5830,6 @@ lemma solve_p7_L2 {T : Spc} (hT : Packing T) {c : ↑T → Col7}
     · exact E19K7Core.pair_comm _ _
     · exact absurd rfl hab
 
-
-set_option maxHeartbeats 1200000 in
 theorem solve_two_deg1_14 {T : Spc} (hT : Packing T) {x y : Pt} (hyx : y ≠ x)
     (hx : d T x = 1) (hy : d T y = 1) (h14 : T.card = 14)
     (hH_le12 : (T.filter fun t => x ∉ t ∧ y ∉ t).card ≤ 12) :
