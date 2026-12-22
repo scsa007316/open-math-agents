@@ -1,11 +1,17 @@
 import OMAStatements.S_oeis_a292764
 import Mathlib
+open Bool (and_eq_true and_eq_true_iff)
+open Function (update update_comp_eq_of_injective update_of_ne update_self)
+open Equiv (swap_apply_of_ne_of_ne)
+open Fin (castSucc_injective castSucc_lt_castSucc_iff castSucc_lt_last elim0 lastCases lt_def natAdd)
+open List (all_eq_true finRange getElem_replicate mem_finRange range' replicate)
+open Nat (mod_lt odd_iff reduceAdd)
+open Finset (mem_univ univ)
 
 /- Combined proof q890 from the merged child components. Credits to the original authors. -/
 
 
 -- Reduction oeis-a292764.R1 of A292764: Minimal number of q920 for the cyclic variant of Hanoi's tower for 4 pegs and n disks, with the final peg two steps away.
--- Credit: @perturbedmuffin
 -- Each H becomes its own step once this file is accepted. Proving all of them closes the problem.
 
 /-!
@@ -69,17 +75,17 @@ theorem main : q14 → q15 → type_of% @OMA.S_oeis_a292764.main := by
     have r2 := hrec (n - 2) (by omega)
     rw [show n - 2 - 1 = n - 3 by omega, show n - 2 - 3 = n - 5 by omega] at r2
     have hodd : Odd n ↔ Odd (n - 2) := by
-      rw [Nat.odd_iff, Nat.odd_iff]
+      rw [odd_iff, odd_iff]
       omega
     simp only [hodd] at r1
     split_ifs at r1 r2 <;> omega
   refine ⟨a, ha, hrec, h5term, ?_⟩
   dsimp only
-  have hD : ((1 - X) * (1 + X) * (1 - X - 2 * X ^ 3) * PowerSeries.mk (fun n => (a n : ℚ)) :
+  have hD : ((1 - X) * (1 + X) * (1 - X - 2 * X ^ 3) * mk (fun n => (a n : ℚ)) :
       PowerSeries ℚ) =
-      PowerSeries.mk (fun n => (a n : ℚ)) - X ^ 1 * PowerSeries.mk (fun n => (a n : ℚ)) -
-        X ^ 2 * PowerSeries.mk (fun n => (a n : ℚ)) - X ^ 3 * PowerSeries.mk (fun n => (a n : ℚ)) +
-        C (2 : ℚ) * (X ^ 5 * PowerSeries.mk (fun n => (a n : ℚ))) := by
+      mk (fun n => (a n : ℚ)) - X ^ 1 * mk (fun n => (a n : ℚ)) -
+        X ^ 2 * mk (fun n => (a n : ℚ)) - X ^ 3 * mk (fun n => (a n : ℚ)) +
+        C (2 : ℚ) * (X ^ 5 * mk (fun n => (a n : ℚ))) := by
     simp only [map_ofNat]
     ring
   have hR : (2 * X * (1 + 3 * X + 4 * X ^ 2 + 4 * X ^ 3 + 2 * X ^ 4 + 2 * X ^ 5 + 2 * X ^ 6 -
@@ -112,9 +118,7 @@ namespace OMACombCase1
 /-!
 ## Opposite-peg cyclic Hanoi
 
-Credit: @ilpoli
 
-The finite potentials and alternating-walk lemmas are adapted from @12fn's
 adjacent-peg construction in lefttosolve2/open-math-agents#235867. The weighted q23 gives the
 opposite-peg lower recurrence. The attaining walk replaces the last half-turn
 of the alternating construction by a path with a swap at the second and third
@@ -159,7 +163,7 @@ def q24 : List ℕ := [336978010281012179807911426770522264233987825586885485713
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 1000000 in
 def q25 (c : q17) (p : q18) : q18 :=
-  ⟨(((q24.getD c.val 0) >>> (7 * p.val)) % 128) % 65, Nat.mod_lt _ (by decide)⟩
+  ⟨(((q24.getD c.val 0) >>> (7 * p.val)) % 128) % 65, mod_lt _ (by decide)⟩
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 1000000 in
 def q26 : List ℕ := [6220948338805405141393950035943604791076592524677454708932712321422667687341768119927007771288891856168230034762297195560733492955746285826144569219567946690457734569660180526686147843467934578525825294822204817848623357705633968845686519748151914564454568359798929650006916511470278543140215685891929613525414702434207907721658033573921965533448506058763416560984034065372082738617092871500663592145057789186972483743170523476173824440057414964779214314373929591379671364013015718533272993972769952041220912872713077572668977801686649411169564666547071238154515626872060779555103326057929722831572565436902466419315613430032887859445223998571813461276381894818345779200, 22882871120644441443924496675043715227008197802695849405714449724305373381845641861002343248648922980006698285277294840616453706785418522591500001100796273462191530901446947615662555603785965547035731542086226250243802705039626333794466559685709768726194113646899536835931115130793946866391903395713710639230076405081503895605113972025766038741792888622450107552189864572037339978922356611107140669754836109293903541197243509974228061145065103280697232661356219419949686458271801350968443028111621736826278007208675697528678889953327081052767053602796130111516673130326502859783115855214597255252163677549137286564992243411853128924567789041077066443143839219712, 2034808554676584481515751260618844435989903196342336642925796278847594577649511228490075565483898734127838021713324996604847541106159882088799163314732944791364670581306787420064509748212491208198617671219963654883946742417971137945313082177594999557662154788514983953754755891057829635598916039946657734300318721163571417052854551276466912603882308108080009800004857631505801403441691028026409063779690756293569452959146191786165861844897928451033838553343881055434449230189183603366988969000647806591134749874655846998916907510826519930074115156256720510373597185972320535829672217902136924142998411598821827566293221376, 2360396002013858858195679637166763321700289904359695010880109938605942715684025639497914932997565107803634699109988992322026448065897578865200115693835424327672894772874583694139438046107461997588134020575085935084544653651873236805180754537354236255350523457701336896898473802177600317294270811057851154216968793757582627696729967836541767215524867537065552414150395760162753992382022817044007831483775346653864044071542302543134237596846015553446618351818389782036546573444190946077022460657195780579281399094359964114271233601714709929927857600906635023305652232339532309862445472474887383881244855228981235088976203121533744746168814268752318576266291621010258664537132224879788032]
@@ -167,7 +171,7 @@ set_option maxHeartbeats 0 in
 set_option maxRecDepth 1000000 in
 def q27 (c : q17) (p : q18) : List q18 :=
   let v := ((q26.getD c.val 0) >>> (35 * p.val)) % (2^35)
-  (List.range (v % 128)).map (fun i => ⟨((v >>> (7 * (i+1))) % 128) % 65, Nat.mod_lt _ (by decide)⟩)
+  (List.range (v % 128)).map (fun i => ⟨((v >>> (7 * (i+1))) % 128) % 65, mod_lt _ (by decide)⟩)
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 1000000 in
 def q28 (c : q17) (p q : q18) : Prop := q ∈ q27 c p
@@ -193,14 +197,14 @@ set_option maxHeartbeats 0 in
 set_option maxRecDepth 1000000 in
 def q33 (s : q20) : Prop := ∀ p : q18, p ≠ 0 →
   (∀ k : Fin 6, q31 (q29 s) k →
-    q23 (q30 (Function.update (q29 s) k (q29 s k + 1))) p ≤ q23 s p + q32 k) ∧
+    q23 (q30 (update (q29 s) k (q29 s k + 1))) p ≤ q23 s p + q32 k) ∧
   (∀ c : q17, (∀ i : Fin 6, q29 s i ≠ c ∧ q29 s i ≠ c+1) →
     (q27 c p).all (fun q => decide (q23 s q ≤ q23 s p - 4)) = true)
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 1000000 in
 instance (s : q20) : Decidable (q33 s) := inferInstanceAs (Decidable (∀ p : q18, p ≠ 0 →
   (∀ k : Fin 6, q31 (q29 s) k →
-    q23 (q30 (Function.update (q29 s) k (q29 s k + 1))) p ≤ q23 s p + q32 k) ∧
+    q23 (q30 (update (q29 s) k (q29 s k + 1))) p ≤ q23 s p + q32 k) ∧
   (∀ c : q17, (∀ i : Fin 6, q29 s i ≠ c ∧ q29 s i ≠ c+1) →
     (q27 c p).all (fun q => decide (q23 s q ≤ q23 s p - 4)) = true)))
 set_option maxHeartbeats 0 in
@@ -222,7 +226,7 @@ set_option maxHeartbeats 0 in
 set_option maxRecDepth 1000000 in
 theorem q38 {c : q17} {p q : q18} (h : q28 c p q)
     (r : q17) (h₁ : r ≠ c) (h₂ : r ≠ c+1) : q28 c (q25 r p) (q25 r q) := by
-  have hh := List.all_eq_true.mp (q37 c p) q h
+  have hh := all_eq_true.1 (q37 c p) q h
   exact of_decide_eq_true hh r h₁ h₂
 
 private def q39 (s : q19) (c : q17) : Prop :=
@@ -233,36 +237,36 @@ private instance (s : q19) (c : q17) : Decidable (q39 s c) :=
 
 private def q40 (s : q20) : Bool :=
   let u := q29 s
-  (List.finRange 65).all fun p => p == 0 ||
-    ((List.finRange 6).all fun k =>
+  (finRange 65).all fun p => p == 0 ||
+    ((finRange 6).all fun k =>
       decide (q31 u k →
-        q23 (q30 (Function.update u k (u k + 1))) p ≤ q23 s p + q32 k)) &&
-    ((List.finRange 4).all fun c =>
+        q23 (q30 (update u k (u k + 1))) p ≤ q23 s p + q32 k)) &&
+    ((finRange 4).all fun c =>
       !decide (q39 u c) ||
         (q27 c p).all (fun q => decide (q23 s q ≤ q23 s p - 4)))
 
 private theorem q41 {s : q20} (h : q40 s = true) : q33 s := by
   intro p hp
-  have hc := List.all_eq_true.mp h p (List.mem_finRange p)
+  have hc := all_eq_true.1 h p (mem_finRange p)
   rw [Bool.or_eq_true, beq_iff_eq] at hc
   have hd := hc.resolve_left hp
-  rw [Bool.and_eq_true] at hd
+  rw [and_eq_true] at hd
   constructor
   · intro k hk
-    exact of_decide_eq_true (List.all_eq_true.mp hd.1 k (List.mem_finRange k)) hk
+    exact of_decide_eq_true (all_eq_true.1 hd.1 k (mem_finRange k)) hk
   · intro c hc
-    have hh := List.all_eq_true.mp hd.2 c (List.mem_finRange c)
+    have hh := all_eq_true.1 hd.2 c (mem_finRange c)
     simpa [show q39 (q29 s) c from hc] using hh
 
 private def q42 (lo q663 : ℕ) : Bool :=
-  (List.range' lo q663).all (fun i => q40 (Fin.ofNat 4096 i))
+  (range' lo q663).all (fun i => q40 (Fin.ofNat 4096 i))
 
 
 private theorem q43 {lo q663 : ℕ} (h : q42 lo q663 = true)
     (s : q20) (hs : lo ≤ s.val) (ht : s.val < lo + q663) : q33 s := by
-  have hm : s.val ∈ List.range' lo q663 :=
-    List.mem_range'.mpr ⟨s.val-lo, by omega, by omega⟩
-  have hc := List.all_eq_true.mp h s.val hm
+  have hm : s.val ∈ range' lo q663 :=
+    List.mem_range'.2 ⟨s.val-lo, by omega, by omega⟩
+  have hc := all_eq_true.1 h s.val hm
   rw [Fin.ofNat_val_eq_self] at hc
   exact q41 hc
 
@@ -274,1028 +278,522 @@ private theorem q44 {lo a b : ℕ}
   rfl
 
 set_option maxRecDepth 1000000 in
+section
 set_option maxHeartbeats 0 in
+section
 private theorem q45 : q42 0 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q46 : q42 16 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q47 : q42 32 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q48 : q42 48 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q49 : q42 64 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q50 : q42 80 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q51 : q42 96 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q52 : q42 112 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q53 : q42 128 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q54 : q42 144 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q55 : q42 160 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q56 : q42 176 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q57 : q42 192 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q58 : q42 208 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q59 : q42 224 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q60 : q42 240 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q61 : q42 256 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q62 : q42 272 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q63 : q42 288 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q64 : q42 304 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q65 : q42 320 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q66 : q42 336 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q67 : q42 352 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q68 : q42 368 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q69 : q42 384 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q70 : q42 400 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q71 : q42 416 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q72 : q42 432 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q73 : q42 448 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q74 : q42 464 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q75 : q42 480 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q76 : q42 496 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q77 : q42 512 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q78 : q42 528 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q79 : q42 544 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q80 : q42 560 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q81 : q42 576 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q82 : q42 592 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q83 : q42 608 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q84 : q42 624 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q85 : q42 640 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q86 : q42 656 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q87 : q42 672 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q88 : q42 688 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q89 : q42 704 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q90 : q42 720 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q91 : q42 736 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q92 : q42 752 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q93 : q42 768 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q94 : q42 784 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q95 : q42 800 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q96 : q42 816 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q97 : q42 832 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q98 : q42 848 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q99 : q42 864 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q100 : q42 880 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q101 : q42 896 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q102 : q42 912 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q103 : q42 928 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q104 : q42 944 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q105 : q42 960 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q106 : q42 976 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q107 : q42 992 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q108 : q42 1008 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q109 : q42 1024 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q110 : q42 1040 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q111 : q42 1056 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q112 : q42 1072 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q113 : q42 1088 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q114 : q42 1104 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q115 : q42 1120 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q116 : q42 1136 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q117 : q42 1152 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q118 : q42 1168 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q119 : q42 1184 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q120 : q42 1200 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q121 : q42 1216 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q122 : q42 1232 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q123 : q42 1248 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q124 : q42 1264 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q125 : q42 1280 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q126 : q42 1296 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q127 : q42 1312 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q128 : q42 1328 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q129 : q42 1344 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q130 : q42 1360 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q131 : q42 1376 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q132 : q42 1392 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q133 : q42 1408 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q134 : q42 1424 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q135 : q42 1440 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q136 : q42 1456 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q137 : q42 1472 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q138 : q42 1488 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q139 : q42 1504 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q140 : q42 1520 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q141 : q42 1536 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q142 : q42 1552 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q143 : q42 1568 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q144 : q42 1584 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q145 : q42 1600 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q146 : q42 1616 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q147 : q42 1632 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q148 : q42 1648 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q149 : q42 1664 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q150 : q42 1680 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q151 : q42 1696 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q152 : q42 1712 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q153 : q42 1728 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q154 : q42 1744 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q155 : q42 1760 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q156 : q42 1776 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q157 : q42 1792 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q158 : q42 1808 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q159 : q42 1824 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q160 : q42 1840 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q161 : q42 1856 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q162 : q42 1872 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q163 : q42 1888 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q164 : q42 1904 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q165 : q42 1920 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q166 : q42 1936 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q167 : q42 1952 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q168 : q42 1968 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q169 : q42 1984 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q170 : q42 2000 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q171 : q42 2016 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q172 : q42 2032 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q173 : q42 2048 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q174 : q42 2064 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q175 : q42 2080 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q176 : q42 2096 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q177 : q42 2112 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q178 : q42 2128 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q179 : q42 2144 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q180 : q42 2160 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q181 : q42 2176 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q182 : q42 2192 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q183 : q42 2208 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q184 : q42 2224 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q185 : q42 2240 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q186 : q42 2256 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q187 : q42 2272 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q188 : q42 2288 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q189 : q42 2304 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q190 : q42 2320 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q191 : q42 2336 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q192 : q42 2352 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q193 : q42 2368 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q194 : q42 2384 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q195 : q42 2400 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q196 : q42 2416 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q197 : q42 2432 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q198 : q42 2448 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q199 : q42 2464 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q200 : q42 2480 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q201 : q42 2496 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q202 : q42 2512 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q203 : q42 2528 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q204 : q42 2544 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q205 : q42 2560 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q206 : q42 2576 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q207 : q42 2592 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q208 : q42 2608 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q209 : q42 2624 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q210 : q42 2640 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q211 : q42 2656 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q212 : q42 2672 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q213 : q42 2688 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q214 : q42 2704 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q215 : q42 2720 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q216 : q42 2736 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q217 : q42 2752 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q218 : q42 2768 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q219 : q42 2784 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q220 : q42 2800 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q221 : q42 2816 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q222 : q42 2832 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q223 : q42 2848 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q224 : q42 2864 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q225 : q42 2880 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q226 : q42 2896 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q227 : q42 2912 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q228 : q42 2928 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q229 : q42 2944 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q230 : q42 2960 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q231 : q42 2976 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q232 : q42 2992 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q233 : q42 3008 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q234 : q42 3024 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q235 : q42 3040 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q236 : q42 3056 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q237 : q42 3072 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q238 : q42 3088 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q239 : q42 3104 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q240 : q42 3120 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q241 : q42 3136 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q242 : q42 3152 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q243 : q42 3168 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q244 : q42 3184 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q245 : q42 3200 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q246 : q42 3216 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q247 : q42 3232 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q248 : q42 3248 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q249 : q42 3264 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q250 : q42 3280 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q251 : q42 3296 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q252 : q42 3312 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q253 : q42 3328 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q254 : q42 3344 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q255 : q42 3360 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q256 : q42 3376 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q257 : q42 3392 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q258 : q42 3408 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q259 : q42 3424 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q260 : q42 3440 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q261 : q42 3456 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q262 : q42 3472 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q263 : q42 3488 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q264 : q42 3504 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q265 : q42 3520 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q266 : q42 3536 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q267 : q42 3552 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q268 : q42 3568 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q269 : q42 3584 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q270 : q42 3600 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q271 : q42 3616 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q272 : q42 3632 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q273 : q42 3648 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q274 : q42 3664 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q275 : q42 3680 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q276 : q42 3696 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q277 : q42 3712 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q278 : q42 3728 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q279 : q42 3744 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q280 : q42 3760 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q281 : q42 3776 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q282 : q42 3792 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q283 : q42 3808 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q284 : q42 3824 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q285 : q42 3840 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q286 : q42 3856 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q287 : q42 3872 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q288 : q42 3888 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q289 : q42 3904 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q290 : q42 3920 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q291 : q42 3936 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q292 : q42 3952 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q293 : q42 3968 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q294 : q42 3984 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q295 : q42 4000 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q296 : q42 4016 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q297 : q42 4032 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q298 : q42 4048 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q299 : q42 4064 16 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 private theorem q300 : q42 4080 16 = true := by decide +kernel
+end
+end
 
 private theorem q301 : q42 0 32 = true :=
   q44 (lo := 0) (a := 16) (b := 16) q45 q46
@@ -2091,7 +1589,7 @@ def q558 (s : Fin 4096) : ℕ := q557 s % 1024
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 1000000 in
 def q559 (s : Fin 4096) : Fin 256 :=
-  ⟨q557 s / 1024, by have h := Nat.mod_lt ((
+  ⟨q557 s / 1024, by have h := mod_lt ((
     ((q22.getD (s.val / 512) []).getD ((s.val / 64) % 8) 0) >>> (18 * (s.val % 64)))) (by decide : 0 < 262144); change q557 s < 262144 at h; omega⟩
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 1000000 in
@@ -2102,7 +1600,7 @@ set_option maxHeartbeats 0 in
 set_option maxRecDepth 1000000 in
 def q23 (s : q20) : ℕ :=
   let hi : Fin 4096 := ⟨s.val / 64, by omega⟩
-  let lo : Fin 64 := ⟨s.val % 64, Nat.mod_lt _ (by decide)⟩
+  let lo : Fin 64 := ⟨s.val % 64, mod_lt _ (by decide)⟩
   q558 hi + q560 (q559 hi) lo
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 1000000 in
@@ -2113,12 +1611,12 @@ def q30 (s : q19) : q20 := finFunctionFinEquiv s
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 1000000 in
 def q33 (s : q20) : Prop := ∀ k : Fin 9, q16 (q29 s) k →
-  q23 (q30 (Function.update (q29 s) k (q29 s k+1))) ≤ q23 s + 1
+  q23 (q30 (update (q29 s) k (q29 s k+1))) ≤ q23 s + 1
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 1000000 in
 instance (s : q20) : Decidable (q33 s) := inferInstanceAs (Decidable (∀ k : Fin 9,
   (∀ j : Fin 9, j < k → q29 s j ≠ q29 s k ∧ q29 s j ≠ q29 s k+1) →
-  q23 (q30 (Function.update (q29 s) k (q29 s k+1))) ≤ q23 s + 1))
+  q23 (q30 (update (q29 s) k (q29 s k+1))) ≤ q23 s + 1))
 end BaseCert
 
 
@@ -2141,24 +1639,24 @@ set_option maxHeartbeats 0 in
 set_option maxRecDepth 1000000 in
 def q564 (r : Fin 256) : Prop := ∀ s : Fin 64, ∀ k : Fin 3,
   q16 (q561 s) k →
-    q560 r (q562 (Function.update (q561 s) k (q561 s k+1))) ≤ q560 r s+1
+    q560 r (q562 (update (q561 s) k (q561 s k+1))) ≤ q560 r s+1
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 1000000 in
 instance (r : Fin 256) : Decidable (q564 r) := inferInstanceAs (Decidable (∀ s : Fin 64, ∀ k : Fin 3,
   q16 (q561 s) k →
-    q560 r (q562 (Function.update (q561 s) k (q561 s k+1))) ≤ q560 r s+1))
+    q560 r (q562 (update (q561 s) k (q561 s k+1))) ≤ q560 r s+1))
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 1000000 in
 def q565 (s : Fin 4096) : Prop := ∀ k : Fin 6, Cert.q31 (Cert.q29 s) k → ∀ b : Fin 8,
   let lo := q562 (q563 (Cert.q29 s k) b)
-  let q879 := Cert.q30 (Function.update (Cert.q29 s) k (Cert.q29 s k+1))
+  let q879 := Cert.q30 (update (Cert.q29 s) k (Cert.q29 s k+1))
   q558 q879 + q560 (q559 q879) lo ≤ q558 s + q560 (q559 s) lo + 1
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 1000000 in
 instance (s : Fin 4096) : Decidable (q565 s) := inferInstanceAs (Decidable (∀ k : Fin 6,
   Cert.q31 (Cert.q29 s) k → ∀ b : Fin 8,
-  q558 (Cert.q30 (Function.update (Cert.q29 s) k (Cert.q29 s k+1))) +
-    q560 (q559 (Cert.q30 (Function.update (Cert.q29 s) k (Cert.q29 s k+1))))
+  q558 (Cert.q30 (update (Cert.q29 s) k (Cert.q29 s k+1))) +
+    q560 (q559 (Cert.q30 (update (Cert.q29 s) k (Cert.q29 s k+1))))
       (q562 (q563 (Cert.q29 s k) b)) ≤
   q558 s + q560 (q559 s) (q562 (q563 (Cert.q29 s k) b)) + 1))
 end BaseCert
@@ -2216,7 +1714,7 @@ set_option maxHeartbeats 0 in
 set_option maxRecDepth 1000000 in
 theorem q582 (s : Fin 256) : q564 s := by
   have hb : s.val / 16 < 16 := by omega
-  have hi : s.val % 16 < 16 := Nat.mod_lt _ (by decide)
+  have hi : s.val % 16 < 16 := mod_lt _ (by decide)
   let i : Fin 16 := ⟨s.val % 16, hi⟩
   have hv : s.val / 16 * 16 + i.val = s.val := by dsimp [i]; omega
   generalize he : s.val / 16 = b at *
@@ -2433,7 +1931,7 @@ set_option maxHeartbeats 0 in
 set_option maxRecDepth 1000000 in
 theorem q647 (s : Fin 4096) : q565 s := by
   have hb : s.val / 64 < 64 := by omega
-  have hi : s.val % 64 < 64 := Nat.mod_lt _ (by decide)
+  have hi : s.val % 64 < 64 := mod_lt _ (by decide)
   let i : Fin 64 := ⟨s.val % 64, hi⟩
   have hv : s.val / 64 * 64 + i.val = s.val := by dsimp [i]; omega
   generalize he : s.val / 64 = b at *
@@ -2511,7 +2009,7 @@ set_option maxRecDepth 1000000 in
 def q648 (s : q19) : Fin 3 → Fin 4 := fun i => s (i.castAdd 6)
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 1000000 in
-def q649 (s : q19) : Cert.q19 := fun i => s (Fin.natAdd 3 i)
+def q649 (s : q19) : Cert.q19 := fun i => s (natAdd 3 i)
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 1000000 in
@@ -2533,7 +2031,7 @@ lemma q651 (s : q19) : q23 (q30 s) =
   have hcode := q650 s
   have hlo := (q562 (q648 s)).isLt
   have he₁ : (⟨(q30 s).val / 64, by omega⟩ : Fin 4096) = Cert.q30 (q649 s) := by apply Fin.ext; dsimp; omega
-  have he₂ : (⟨(q30 s).val % 64, Nat.mod_lt _ (by decide)⟩ : Fin 64) = q562 (q648 s) := by apply Fin.ext; dsimp; omega
+  have he₂ : (⟨(q30 s).val % 64, mod_lt _ (by decide)⟩ : Fin 64) = q562 (q648 s) := by apply Fin.ext; dsimp; omega
   simp only [q23, he₁, he₂]
 
 set_option maxHeartbeats 0 in
@@ -2560,17 +2058,17 @@ set_option maxHeartbeats 0 in
 set_option maxRecDepth 1000000 in
 lemma q654 (hp : ∀ r, q564 r) (hs : ∀ s, q565 s)
     (s : q19) (k : Fin 9) (hl : q16 s k) :
-    q23 (q30 (Function.update s k (s k+1))) ≤ q23 (q30 s)+1 := by
+    q23 (q30 (update s k (s k+1))) ≤ q23 (q30 s)+1 := by
   rw [q651, q651]
   induction k using Fin.addCases (m := 3) (n := 6) with
   | left k =>
     have hh : q16 (q648 s) k := by intro j hj; exact hl (j.castAdd 6) hj
-    have ht : q648 (Function.update s (k.castAdd 6) (s (k.castAdd 6)+1)) =
-        Function.update (q648 s) k (q648 s k+1) :=
-      Function.update_comp_eq_of_injective s (fun _ _ h => Fin.castAdd_inj.mp h) k _
-    have hb : q649 (Function.update s (k.castAdd 6) (s (k.castAdd 6)+1)) = q649 s := by
+    have ht : q648 (update s (k.castAdd 6) (s (k.castAdd 6)+1)) =
+        update (q648 s) k (q648 s k+1) :=
+      update_comp_eq_of_injective s (fun _ _ h => Fin.castAdd_inj.1 h) k _
+    have hb : q649 (update s (k.castAdd 6) (s (k.castAdd 6)+1)) = q649 s := by
       funext i
-      apply Function.update_of_ne
+      apply update_of_ne
       intro he
       have := congrArg Fin.val he
       simp at this
@@ -2582,21 +2080,21 @@ lemma q654 (hp : ∀ r, q564 r) (hs : ∀ s, q565 s)
     rw [ht, hb]
     omega
   | right k =>
-    have hh : Cert.q31 (q649 s) k := by intro j hj; exact hl (Fin.natAdd 3 j) ((Fin.natAdd_lt_natAdd_iff 3).mpr hj)
+    have hh : Cert.q31 (q649 s) k := by intro j hj; exact hl (natAdd 3 j) ((Fin.natAdd_lt_natAdd_iff 3).2 hj)
     have hclear : ∀ i : Fin 3, q648 s i ≠ q649 s k ∧ q648 s i ≠ q649 s k+1 := by
       intro i
-      exact hl (i.castAdd 6) (by simp [Fin.lt_def]; omega)
+      exact hl (i.castAdd 6) (by simp [lt_def]; omega)
     obtain ⟨b, he⟩ := q653 (q649 s k) (q648 s) hclear
-    have ht : q648 (Function.update s (Fin.natAdd 3 k) (s (Fin.natAdd 3 k)+1)) = q648 s := by
+    have ht : q648 (update s (natAdd 3 k) (s (natAdd 3 k)+1)) = q648 s := by
       funext i
-      apply Function.update_of_ne
+      apply update_of_ne
       intro he
       have := congrArg Fin.val he
       simp at this
       omega
-    have hb : q649 (Function.update s (Fin.natAdd 3 k) (s (Fin.natAdd 3 k)+1)) =
-        Function.update (q649 s) k (q649 s k+1) :=
-      Function.update_comp_eq_of_injective s (fun _ _ h => (Fin.natAdd_inj 3).mp h) k _
+    have hb : q649 (update s (natAdd 3 k) (s (natAdd 3 k)+1)) =
+        update (q649 s) k (q649 s k+1) :=
+      update_comp_eq_of_injective s (fun _ _ h => (Fin.natAdd_inj 3).1 h) k _
     have hcert := hs (Cert.q30 (q649 s)) k
     have hd : Cert.q29 (Cert.q30 (q649 s)) = q649 s := finFunctionFinEquiv.symm_apply_apply _
     rw [hd] at hcert
@@ -2651,17 +2149,17 @@ lemma q659 (n : ℕ) (c : Fin 4) :
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 1000000 in
 lemma q660 {n : ℕ} (s : q656 n) (k : Fin n) (h : q16 s k) :
-    Cert.q28 (s k) (q657 s) (q657 (Function.update s k (s k+1))) := by
+    Cert.q28 (s k) (q657 s) (q657 (update s k (s k+1))) := by
   induction n with
   | zero => exact k.elim0
   | succ n ih =>
     induction k using Fin.cases with
     | zero =>
-      have ht : (fun i : Fin n => Function.update s 0 (s 0+1) i.succ) =
+      have ht : (fun i : Fin n => update s 0 (s 0+1) i.succ) =
           (fun i : Fin n => s i.succ) := by
         funext i
         simp
-      simp only [q657, Function.update_self, ht]
+      simp only [q657, update_self, ht]
       exact Cert.q36 _ _
     | succ k =>
       have hl : q16 (fun i : Fin n => s i.succ) k := by
@@ -2669,13 +2167,13 @@ lemma q660 {n : ℕ} (s : q656 n) (k : Fin n) (h : q16 s k) :
         exact h j.succ (by simpa using hj)
       have hs := ih (fun i : Fin n => s i.succ) k hl
       have hzero := h 0 (Fin.succ_pos k)
-      have ht : (fun i : Fin n => Function.update s k.succ (s k.succ+1) i.succ) =
-          Function.update (fun i : Fin n => s i.succ) k (s k.succ+1) := by
+      have ht : (fun i : Fin n => update s k.succ (s k.succ+1) i.succ) =
+          update (fun i : Fin n => s i.succ) k (s k.succ+1) := by
         funext i
         by_cases hi : i = k
         · subst i; simp
         · simp [hi, show i.succ ≠ k.succ by simpa using hi]
-      simp only [q657, Function.update_of_ne (Fin.succ_ne_zero k).symm, ht]
+      simp only [q657, update_of_ne (Fin.succ_ne_zero k).symm, ht]
       exact Cert.q38 hs (s 0) hzero.1 hzero.2
 
 set_option maxHeartbeats 0 in
@@ -2683,7 +2181,7 @@ set_option maxRecDepth 1000000 in
 inductive Path {n : ℕ} : q656 n → q656 n → List (Fin n) → Prop
   | nil (s) : Path s s []
   | cons {s q879 : q656 n} {ks : List (Fin n)} (k : Fin n)
-      (q31 : q16 s k) (rest : Path (Function.update s k (s k+1)) q879 ks) :
+      (q31 : q16 s k) (rest : Path (update s k (s k+1)) q879 ks) :
       Path s q879 (k :: ks)
 
 set_option maxHeartbeats 0 in
@@ -2704,10 +2202,10 @@ def q663 {n : ℕ} (d : ℕ) (ks : List (Fin n)) : ℕ :=
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 1000000 in
 lemma q664 {n : ℕ} (d : ℕ) (s : q656 n) (k : Fin n)
-    (h : k.val < d) (v : Fin 4) : q661 d (Function.update s k v) = q661 d s := by
+    (h : k.val < d) (v : Fin 4) : q661 d (update s k v) = q661 d s := by
   funext i
   simp only [q661]
-  apply Function.update_of_ne
+  apply update_of_ne
   intro he
   have := congrArg Fin.val he
   simp only at this
@@ -2717,8 +2215,8 @@ set_option maxHeartbeats 0 in
 set_option maxRecDepth 1000000 in
 lemma q665 {n : ℕ} (d : ℕ) (s : q656 n) (k : Fin n)
     (h : d ≤ k.val) (v : Fin 4) :
-    q661 d (Function.update s k v) =
-      Function.update (q661 d s) ⟨k.val-d, by omega⟩ v := by
+    q661 d (update s k v) =
+      update (q661 d s) ⟨k.val-d, by omega⟩ v := by
   funext i
   by_cases hi : i.val = k.val-d
   · have hi' : i = ⟨k.val-d, by omega⟩ := Fin.ext hi
@@ -2728,7 +2226,7 @@ lemma q665 {n : ℕ} (d : ℕ) (s : q656 n) (k : Fin n)
   · have hi' : i ≠ ⟨k.val-d, by omega⟩ := by simpa [Fin.ext_iff] using hi
     have he : (⟨d+i.val, by omega⟩ : Fin n) ≠ k := by
       intro hh; have := congrArg Fin.val hh; simp at this; omega
-    simp [q661, Function.update_of_ne hi', Function.update_of_ne he]
+    simp [q661, update_of_ne hi', update_of_ne he]
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 1000000 in
@@ -2743,7 +2241,7 @@ lemma Path.trim {n : ℕ} {s q879 : q656 n} {ks : List (Fin n)}
       have hs : q661 d s ⟨k.val-d, by omega⟩ = s k := by simp [q661, he]
       have hl' : q16 (q661 d s) ⟨k.val-d, by omega⟩ := by
         intro j hj
-        have h := hl ⟨d+j.val, by omega⟩ (by simpa [Fin.lt_def] using (show d+j.val < k.val by exact Nat.add_lt_of_lt_sub' hj))
+        have h := hl ⟨d+j.val, by omega⟩ (by simpa [lt_def] using (show d+j.val < k.val by exact Nat.add_lt_of_lt_sub' hj))
         simpa [q661, he] using h
       simp only [List.filterMap_cons, q662, dif_pos hk]
       apply Path.cons _ hl'
@@ -2758,7 +2256,7 @@ set_option maxRecDepth 1000000 in
 def q666 {n : ℕ} (s : q656 (6+n)) : Cert.q19 := fun i => s (i.castAdd n)
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 1000000 in
-def q667 {n : ℕ} (s : q656 (6+n)) : q656 n := fun i => s (Fin.natAdd 6 i)
+def q667 {n : ℕ} (s : q656 (6+n)) : q656 n := fun i => s (natAdd 6 i)
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 1000000 in
 def q668 {n : ℕ} (s : q656 (6+n)) : ℤ := Cert.q23 (Cert.q30 (q666 s)) (q657 (q667 s))
@@ -2775,7 +2273,7 @@ set_option maxHeartbeats 0 in
 set_option maxRecDepth 1000000 in
 lemma q671 (hg : ∀ s, Cert.q33 s) {n : ℕ} (hn : 0 < n)
     (s : q656 (6+n)) (k : Fin (6+n)) (hl : q16 s k) :
-    q668 (Function.update s k (s k+1)) ≤ q668 s + q669 k := by
+    q668 (update s k (s k+1)) ≤ q668 s + q669 k := by
   have hne : q657 (q667 s) ≠ 0 := by
     cases n with
     | zero => omega
@@ -2788,12 +2286,12 @@ lemma q671 (hg : ∀ s, Cert.q33 s) {n : ℕ} (hn : 0 < n)
     have hh : Cert.q31 (q666 s) k := by
       intro j hj
       exact hl (j.castAdd n) hj
-    have ht : q666 (Function.update s (k.castAdd n) (s (k.castAdd n)+1)) =
-        Function.update (q666 s) k (q666 s k+1) := by
-      exact Function.update_comp_eq_of_injective s (fun _ _ h => Fin.castAdd_inj.mp h) k _
-    have hb : q667 (Function.update s (k.castAdd n) (s (k.castAdd n)+1)) = q667 s := by
+    have ht : q666 (update s (k.castAdd n) (s (k.castAdd n)+1)) =
+        update (q666 s) k (q666 s k+1) := by
+      exact update_comp_eq_of_injective s (fun _ _ h => Fin.castAdd_inj.1 h) k _
+    have hb : q667 (update s (k.castAdd n) (s (k.castAdd n)+1)) = q667 s := by
       funext i
-      apply Function.update_of_ne
+      apply update_of_ne
       intro he
       have := congrArg Fin.val he
       simp at this
@@ -2803,24 +2301,24 @@ lemma q671 (hg : ∀ s, Cert.q33 s) {n : ℕ} (hn : 0 < n)
   | right k =>
     have hh : q16 (q667 s) k := by
       intro j hj
-      exact hl (Fin.natAdd 6 j) (by simpa using hj)
-    have hclear : ∀ i : Fin 6, q666 s i ≠ s (Fin.natAdd 6 k) ∧
-        q666 s i ≠ s (Fin.natAdd 6 k)+1 := by
+      exact hl (natAdd 6 j) (by simpa using hj)
+    have hclear : ∀ i : Fin 6, q666 s i ≠ s (natAdd 6 k) ∧
+        q666 s i ≠ s (natAdd 6 k)+1 := by
       intro i
-      exact hl (i.castAdd n) (by simp [Fin.lt_def]; omega)
-    have ht : q666 (Function.update s (Fin.natAdd 6 k) (s (Fin.natAdd 6 k)+1)) = q666 s := by
+      exact hl (i.castAdd n) (by simp [lt_def]; omega)
+    have ht : q666 (update s (natAdd 6 k) (s (natAdd 6 k)+1)) = q666 s := by
       funext i
-      apply Function.update_of_ne
+      apply update_of_ne
       intro he
       have := congrArg Fin.val he
       simp at this
       omega
-    have hb : q667 (Function.update s (Fin.natAdd 6 k) (s (Fin.natAdd 6 k)+1)) =
-        Function.update (q667 s) k (q667 s k+1) := by
-      exact Function.update_comp_eq_of_injective s (fun _ _ h => (Fin.natAdd_inj 6).mp h) k _
+    have hb : q667 (update s (natAdd 6 k) (s (natAdd 6 k)+1)) =
+        update (q667 s) k (q667 s k+1) := by
+      exact update_comp_eq_of_injective s (fun _ _ h => (Fin.natAdd_inj 6).1 h) k _
     have hr := q660 (q667 s) k hh
-    have hv := of_decide_eq_true (List.all_eq_true.mp (hc.2 _ hclear) _ hr)
-    have hw : q669 (Fin.natAdd 6 k) = -4 := by
+    have hv := of_decide_eq_true (all_eq_true.1 (hc.2 _ hclear) _ hr)
+    have hw : q669 (natAdd 6 k) = -4 := by
       simp [q669, show 2 ≤ 6+k.val by omega, show 3 ≤ 6+k.val by omega,
         show 4 ≤ 6+k.val by omega]
     simpa only [q668, ht, hb, hw, sub_eq_add_neg] using hv
@@ -2897,14 +2395,14 @@ theorem q675 {n : ℕ} (hn : 9 ≤ n) :
     have hprev := ih (n-1) (by omega) (by omega)
     rw [show n - 1 - 1 = n - 2 by omega, show n - 1 - 3 = n - 4 by omega] at hprev
     have parity : Odd (n - 1) ↔ ¬ Odd n := by
-      rw [Nat.odd_iff, Nat.odd_iff]
+      rw [odd_iff, odd_iff]
       omega
     by_cases hodd : Odd n
-    · have hnot : ¬ Odd (n - 1) := fun h => parity.mp h hodd
+    · have hnot : ¬ Odd (n - 1) := fun h => parity.1 h hodd
       rw [if_neg hnot] at hprev
       rw [if_pos hodd]
       omega
-    · rw [if_pos (parity.mpr hodd)] at hprev
+    · rw [if_pos (parity.2 hodd)] at hprev
       rw [if_neg hodd]
       omega
 
@@ -2942,7 +2440,7 @@ lemma q678 {n : ℕ} (hn : n ≤ 9) (s : q656 n) (k : Fin n) :
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 1000000 in
 lemma q679 {n : ℕ} (hn : n ≤ 9) (s : q656 n) (k : Fin n) (v : Fin 4) :
-    q677 hn (Function.update s k v) = Function.update (q677 hn s) (k.castLE hn) v := by
+    q677 hn (update s k v) = update (q677 hn s) (k.castLE hn) v := by
   funext i
   by_cases hi : i.val < n
   · by_cases hk : i.val = k.val
@@ -2951,9 +2449,9 @@ lemma q679 {n : ℕ} (hn : n ≤ 9) (s : q656 n) (k : Fin n) (v : Fin 4) :
       simp [q678]
     · have he : i ≠ k.castLE hn := by simpa [Fin.ext_iff] using hk
       have he' : (⟨i.val, hi⟩ : Fin n) ≠ k := by simpa [Fin.ext_iff] using hk
-      simp [q677, hi, Function.update_of_ne he, Function.update_of_ne he']
+      simp [q677, hi, update_of_ne he, update_of_ne he']
   · have he : i ≠ k.castLE hn := by intro h; have := congrArg Fin.val h; simp at this; omega
-    simp [q677, hi, Function.update_of_ne he]
+    simp [q677, hi, update_of_ne he]
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 1000000 in
@@ -2964,7 +2462,7 @@ lemma Path.q677 {n : ℕ} {s q879 : q656 n} {ks : List (Fin n)} (hp : Path s q87
   | @cons s q879 ks k hl hp ih =>
     apply Path.cons
     · intro j hj
-      have hjn : j.val < n := by have := k.isLt; have := hj; simp [Fin.lt_def] at *; omega
+      have hjn : j.val < n := by have := k.isLt; have := hj; simp [lt_def] at *; omega
       have hh := hl ⟨j.val, hjn⟩ (by exact hj)
       simpa [Lower.q677, hjn, k.isLt] using hh
     · rw [q679] at ih
@@ -3009,12 +2507,12 @@ private theorem q682 {n : ℕ} (m : ℕ) (f : Fin (m+1) → q656 n)
   | zero => exact ⟨[], rfl, Path.nil _⟩
   | succ m ih =>
     obtain ⟨k, hk, hother, hlegal⟩ := hs 0
-    have hh : f 1 = Function.update (f 0) k (f 0 k + 1) := by
+    have hh : f 1 = update (f 0) k (f 0 k + 1) := by
       funext i
       by_cases hi : i = k
       · subst i
         simpa using hk
-      · simpa [Function.update_of_ne hi] using hother i hi
+      · simpa [update_of_ne hi] using hother i hi
     have hl : q16 (f 0) k := by
       intro i hi
       have h := hlegal i hi
@@ -3048,7 +2546,7 @@ def q16 {n : ℕ} (s : Fin n → Fin 4) (k : Fin n) : Prop :=
 
 /-- One q31 move takes position `s` to position `q879`. -/
 def q685 {n : ℕ} (s q879 : Fin n → Fin 4) : Prop :=
-  ∃ k : Fin n, q16 s k ∧ q879 = Function.update s k (s k + 1)
+  ∃ k : Fin n, q16 s k ∧ q879 = update s k (s k + 1)
 
 end OMA.HanoiOpposite.AdjacentModel
 
@@ -3135,7 +2633,7 @@ lemma q700 : ∀ k, q686 (k + 4) = q686 (k + 2) + 2 * q686 (k + 1) + 2 * q686 k
 /-! ### Configurations, `q701`, shifts, and reflections -/
 
 def q701 {n : ℕ} (p : Fin 4) (s : q656 n) : q656 (n + 1) :=
-  Fin.lastCases p s
+  lastCases p s
 
 def q702 {n : ℕ} (δ : Fin 4) (s : q656 n) : q656 n :=
   fun i => s i + δ
@@ -3150,25 +2648,25 @@ def q703 {n : ℕ} (s : q656 n) : q656 n :=
     q701 p s i.castSucc = s i := Fin.lastCases_castSucc i
 
 lemma q704 {n : ℕ} (p q : Fin 4) (s : q656 n) :
-    Function.update (q701 p s) (Fin.last n) q = q701 q s := by
+    update (q701 p s) (Fin.last n) q = q701 q s := by
   funext i
-  refine Fin.lastCases ?_ (fun j => ?_) i
+  refine lastCases ?_ (fun j => ?_) i
   · simp [q701]
   · simp [q701]
 
 lemma q705 {n : ℕ} (p q : Fin 4) (s : q656 n) (d : Fin n) :
-    Function.update (q701 p s) d.castSucc q = q701 p (Function.update s d q) := by
+    update (q701 p s) d.castSucc q = q701 p (update s d q) := by
   funext i
-  refine Fin.lastCases ?_ (fun j => ?_) i
-  · simp [q701, Function.update_of_ne (Fin.ne_of_gt (Fin.castSucc_lt_last d))]
+  refine lastCases ?_ (fun j => ?_) i
+  · simp [q701, update_of_ne (Fin.ne_of_gt (castSucc_lt_last d))]
   · by_cases hj : j = d
     · subst hj; simp [q701]
-    · have hne : j.castSucc ≠ d.castSucc := fun h => hj (Fin.castSucc_injective _ h)
-      simp [q701, Function.update_of_ne hj, Function.update_of_ne hne]
+    · have hne : j.castSucc ≠ d.castSucc := fun h => hj (castSucc_injective _ h)
+      simp [q701, update_of_ne hj, update_of_ne hne]
 
 lemma q706 {n : ℕ} (δ p : Fin 4) (s : q656 n) :
     q702 δ (q701 p s) = q701 (p + δ) (q702 δ s) := by
-  funext i; refine Fin.lastCases ?_ (fun j => ?_) i <;> simp [q702, q701]
+  funext i; refine lastCases ?_ (fun j => ?_) i <;> simp [q702, q701]
 
 lemma q707 {n : ℕ} (s : q656 n) : q702 0 s = s := by
   funext i; simp [q702]
@@ -3179,7 +2677,7 @@ lemma q708 {n : ℕ} (δ₁ δ₂ : Fin 4) (s : q656 n) :
 
 lemma q709 {n : ℕ} (p : Fin 4) (s : q656 n) :
     q703 (q701 p s) = q701 (1 - p) (q703 s) := by
-  funext i; refine Fin.lastCases ?_ (fun j => ?_) i <;> simp [q703, q701]
+  funext i; refine lastCases ?_ (fun j => ?_) i <;> simp [q703, q701]
 
 lemma q710 {n : ℕ} (δ : Fin 4) (s : q656 n) :
     q703 (q702 δ s) = q702 (-δ) (q703 s) := by
@@ -3188,23 +2686,23 @@ lemma q710 {n : ℕ} (δ : Fin 4) (s : q656 n) :
 /-! ### Standard alternating configurations `q711`, `q712`, `q713`, `q714` -/
 
 def q711 : (n : ℕ) → q656 n
-  | 0 => Fin.elim0
-  | 1 => q701 2 Fin.elim0
+  | 0 => elim0
+  | 1 => q701 2 elim0
   | n + 2 => q701 2 (q701 3 (q711 n))
 
 def q712 : (n : ℕ) → q656 n
-  | 0 => Fin.elim0
-  | 1 => q701 3 Fin.elim0
+  | 0 => elim0
+  | 1 => q701 3 elim0
   | n + 2 => q701 3 (q701 2 (q712 n))
 
 def q713 : (n : ℕ) → q656 n
-  | 0 => Fin.elim0
-  | 1 => q701 3 Fin.elim0
+  | 0 => elim0
+  | 1 => q701 3 elim0
   | n + 2 => q701 3 (q701 2 (q711 n))
 
 def q714 : (n : ℕ) → q656 n
-  | 0 => Fin.elim0
-  | 1 => q701 2 Fin.elim0
+  | 0 => elim0
+  | 1 => q701 2 elim0
   | n + 2 => q701 2 (q701 3 (q712 n))
 
 lemma q715 : ∀ n, q711 (n + 1) = q701 2 (q712 n)
@@ -3222,12 +2720,12 @@ lemma q716 : ∀ n, q712 (n + 1) = q701 3 (q711 n)
     rw [q716 n]
 
 lemma q717 : ∀ (n : ℕ) (i : Fin n), q711 n i = 2 ∨ q711 n i = 3
-  | 0, i => Fin.elim0 i
+  | 0, i => elim0 i
   | 1, i => by
-    refine Fin.lastCases (by left; decide) (fun j => Fin.elim0 j) i
+    refine lastCases (by left; decide) (fun j => elim0 j) i
   | n + 2, i => by
-    refine Fin.lastCases (by left; simp [q711]) (fun j => ?_) i
-    refine Fin.lastCases (by right; simp [q711]) (fun r => ?_) j
+    refine lastCases (by left; simp [q711]) (fun j => ?_) i
+    refine lastCases (by right; simp [q711]) (fun r => ?_) j
     simpa [q711] using q717 n r
 
 lemma q718 (n : ℕ) (i : Fin n) : q712 n i = 2 ∨ q712 n i = 3 := by
@@ -3236,27 +2734,27 @@ lemma q718 (n : ℕ) (i : Fin n) : q712 n i = 2 ∨ q712 n i = 3 := by
   simpa using h
 
 lemma q719 : ∀ (n : ℕ) (i : Fin n), q713 n i = 2 ∨ q713 n i = 3
-  | 0, i => Fin.elim0 i
+  | 0, i => elim0 i
   | 1, i => by
-    refine Fin.lastCases (by right; decide) (fun j => Fin.elim0 j) i
+    refine lastCases (by right; decide) (fun j => elim0 j) i
   | n + 2, i => by
-    refine Fin.lastCases (by right; simp [q713]) (fun j => ?_) i
-    refine Fin.lastCases (by left; simp [q713]) (fun r => ?_) j
+    refine lastCases (by right; simp [q713]) (fun j => ?_) i
+    refine lastCases (by left; simp [q713]) (fun r => ?_) j
     simpa [q713] using q717 n r
 
 lemma q720 : ∀ (n : ℕ) (i : Fin n), q714 n i = 2 ∨ q714 n i = 3
-  | 0, i => Fin.elim0 i
+  | 0, i => elim0 i
   | 1, i => by
-    refine Fin.lastCases (by left; decide) (fun j => Fin.elim0 j) i
+    refine lastCases (by left; decide) (fun j => elim0 j) i
   | n + 2, i => by
-    refine Fin.lastCases (by left; simp [q714]) (fun j => ?_) i
-    refine Fin.lastCases (by right; simp [q714]) (fun r => ?_) j
+    refine lastCases (by left; simp [q714]) (fun j => ?_) i
+    refine lastCases (by right; simp [q714]) (fun r => ?_) j
     simpa [q714] using q718 n r
 
 lemma q721 : ∀ n, q703 (q711 n) = q712 n
-  | 0 => by funext i; exact Fin.elim0 i
+  | 0 => by funext i; exact elim0 i
   | 1 => by
-    funext i; refine Fin.lastCases ?_ (fun j => Fin.elim0 j) i
+    funext i; refine lastCases ?_ (fun j => elim0 j) i
     simp [q703, q711, q712]; decide
   | n + 2 => by
     simp only [q711, q712, q709, q721 n]
@@ -3267,9 +2765,9 @@ lemma q722 (n : ℕ) : q703 (q712 n) = q711 n := by
   funext i; simp [q703]
 
 lemma q723 : ∀ n, q703 (q714 n) = q713 n
-  | 0 => by funext i; exact Fin.elim0 i
+  | 0 => by funext i; exact elim0 i
   | 1 => by
-    funext i; refine Fin.lastCases ?_ (fun j => Fin.elim0 j) i
+    funext i; refine lastCases ?_ (fun j => elim0 j) i
     simp [q703, q714, q713]; decide
   | n + 2 => by
     simp only [q714, q713, q709, q722 n]
@@ -3282,7 +2780,7 @@ lemma q724 {n : ℕ} {s : q656 n} (hs : ∀ i, s i = 2 ∨ s i = 3) (δ : Fin 4)
 lemma q725 {n : ℕ} {q : Fin 4} {s : q656 n}
     (hq : q = 2 ∨ q = 3) (hs : ∀ i, s i = 2 ∨ s i = 3) :
     ∀ i, q701 q s i = 2 ∨ q701 q s i = 3 := by
-  intro i; refine Fin.lastCases (by simpa using hq) (fun j => by simpa using hs j) i
+  intro i; refine lastCases (by simpa using hq) (fun j => by simpa using hs j) i
 
 lemma q726 {n : ℕ} {s : q656 n} {a b p : Fin 4}
     (hs : ∀ i, s i = a ∨ s i = b) (ha : a ≠ p ∧ a ≠ p + 1) (hb : b ≠ p ∧ b ≠ p + 1) :
@@ -3293,14 +2791,14 @@ lemma q727 {n : ℕ} {q p : Fin 4} {s : q656 n}
     (hq : q ≠ p ∧ q ≠ p + 1) (hs : ∀ i, s i ≠ p ∧ s i ≠ p + 1) :
     ∀ i, q701 q s i ≠ p ∧ q701 q s i ≠ p + 1 := by
   intro i
-  refine Fin.lastCases ?_ (fun j => ?_) i
+  refine lastCases ?_ (fun j => ?_) i
   · simpa using hq
   · simpa using hs j
 
 /-! ### Predicate-tracked walks `AWalk` and combinators -/
 
 def q728 {n : ℕ} (p0 : Fin 4 → Prop) (P : Fin n → Fin 4 → Prop) : Fin (n + 1) → Fin 4 → Prop :=
-  Fin.lastCases p0 P
+  lastCases p0 P
 
 abbrev q729 {n : ℕ} : Fin n → Fin 4 → Prop := fun _ _ => True
 def q730 : Fin 4 → Prop := fun _ => False
@@ -3316,7 +2814,7 @@ def q731 {n : ℕ} : Fin n → Fin 4 → Prop := fun _ _ => False
 inductive AWalk {n : ℕ} (P : Fin n → Fin 4 → Prop) : ℕ → q656 n → q656 n → Prop
   | nil {s : q656 n} : AWalk P 0 s s
   | cons {k : ℕ} {s q879 : q656 n} (d : Fin n) (hleg : q16 s d) (hP : P d (s d))
-      (hrest : AWalk P k (Function.update s d (s d + 1)) q879) : AWalk P (k + 1) s q879
+      (hrest : AWalk P k (update s d (s d + 1)) q879) : AWalk P (k + 1) s q879
 
 lemma AWalk.mono {n k : ℕ} {P Q : Fin n → Fin 4 → Prop} {s q879 : q656 n}
     (hPQ : ∀ d p, P d p → Q d p) (h : AWalk P k s q879) : AWalk Q k s q879 := by
@@ -3337,17 +2835,17 @@ lemma AWalk.trans {n a b : ℕ} {P : Fin n → Fin 4 → Prop} {s u q879 : q656 
 
 lemma AWalk.appendOne {n k : ℕ} {P : Fin n → Fin 4 → Prop} {s u : q656 n}
     (h : AWalk P k s u) (d : Fin n) (hleg : q16 u d) (hP : P d (u d)) :
-    AWalk P (k + 1) s (Function.update u d (u d + 1)) :=
+    AWalk P (k + 1) s (update u d (u d + 1)) :=
   h.trans (.cons d hleg hP .nil)
 
 lemma AWalk.step0 {n : ℕ} (p : Fin 4) (s : q656 n) (hclear : ∀ i, s i ≠ p ∧ s i ≠ p + 1) :
     AWalk (q728 (fun q => q = p) q731) 1 (q701 p s) (q701 (p + 1) s) := by
   have hleg : q16 (q701 p s) (Fin.last n) := by
     intro j hj
-    refine Fin.lastCases (fun hlt => (lt_irrefl _ hlt).elim) (fun i _ => ?_) j hj
+    refine lastCases (fun hlt => (lt_irrefl _ hlt).elim) (fun i _ => ?_) j hj
     simpa using hclear i
   have h1 : AWalk (q728 (fun q => q = p) q731) 1 (q701 p s)
-      (Function.update (q701 p s) (Fin.last n) (q701 p s (Fin.last n) + 1)) :=
+      (update (q701 p s) (Fin.last n) (q701 p s (Fin.last n) + 1)) :=
     .cons (Fin.last n) hleg (by simp) .nil
   simpa [q704] using h1
 
@@ -3365,12 +2863,12 @@ lemma AWalk.shift {n k : ℕ} {P : Fin n → Fin 4 → Prop} {s q879 : q656 n} (
       · intro heq; exact hl.1 (add_right_cancel heq)
       · intro heq; exact hl.2 (add_right_cancel (b := δ) (by rw [heq]; abel))
     have hP' : P d (q702 δ s' d - δ) := by simpa [q702] using hP
-    have hupd : Function.update (q702 δ s') d (q702 δ s' d + 1) =
-        q702 δ (Function.update s' d (s' d + 1)) := by
+    have hupd : update (q702 δ s') d (q702 δ s' d + 1) =
+        q702 δ (update s' d (s' d + 1)) := by
       funext i
       by_cases hi : i = d
       · subst hi; simp [q702]; abel
-      · simp [q702, Function.update_of_ne hi]
+      · simp [q702, update_of_ne hi]
     exact .cons d hleg' hP' (hupd ▸ ih)
 
 lemma AWalk.revReflect {n k : ℕ} {P : Fin n → Fin 4 → Prop} {s q879 : q656 n}
@@ -3379,26 +2877,26 @@ lemma AWalk.revReflect {n k : ℕ} {P : Fin n → Fin 4 → Prop} {s q879 : q656
   induction h with
   | nil => exact .nil
   | @cons k s' t' d hleg hP _ ih =>
-    have hleg' : q16 (q703 (Function.update s' d (s' d + 1))) d := by
+    have hleg' : q16 (q703 (update s' d (s' d + 1))) d := by
       intro j hj
       have hne := ne_of_lt hj
       have hl := hleg j hj
-      simp only [q703, Function.update_of_ne hne, Function.update_self]
+      simp only [q703, update_of_ne hne, update_self]
       constructor
       · intro heq
         exact hl.2 (by apply_fun (fun z : Fin 4 => 1 - z) at heq; simpa [add_comm] using heq)
       · intro heq
         exact hl.1 (by apply_fun (fun z : Fin 4 => 1 - z) at heq; convert heq using 1 <;> abel)
-    have hP' : P d (-q703 (Function.update s' d (s' d + 1)) d) := by
-      simp only [q703, Function.update_self]
+    have hP' : P d (-q703 (update s' d (s' d + 1)) d) := by
+      simp only [q703, update_self]
       have : -(1 - (s' d + 1)) = s' d := by abel
       rwa [this]
-    have hupd : Function.update (q703 (Function.update s' d (s' d + 1))) d
-        (q703 (Function.update s' d (s' d + 1)) d + 1) = q703 s' := by
+    have hupd : update (q703 (update s' d (s' d + 1))) d
+        (q703 (update s' d (s' d + 1)) d + 1) = q703 s' := by
       funext i
       by_cases hi : i = d
-      · subst hi; simp only [q703, Function.update_self]; abel
-      · simp [q703, Function.update_of_ne hi]
+      · subst hi; simp only [q703, update_self]; abel
+      · simp [q703, update_of_ne hi]
     exact hupd ▸ ih.appendOne d hleg' hP'
 
 lemma AWalk.addTop {n k : ℕ} {P : Fin n → Fin 4 → Prop} {s q879 : q656 n} (p0 : Fin 4)
@@ -3409,7 +2907,7 @@ lemma AWalk.addTop {n k : ℕ} {P : Fin n → Fin 4 → Prop} {s q879 : q656 n} 
   | @cons k s' t' d hleg hP _ ih =>
     have hleg' : q16 (q701 p0 s') d.castSucc := by
       intro j hj
-      refine Fin.lastCases (fun hlt => (not_lt_of_ge (le_of_lt (Fin.castSucc_lt_last d)) hlt).elim)
+      refine lastCases (fun hlt => (not_lt_of_ge (le_of_lt (castSucc_lt_last d)) hlt).elim)
         (fun i hi => by simpa using hleg i hi) j hj
     exact .cons d.castSucc hleg' (by simpa using hP) (by simpa [q705] using ih)
 
@@ -3429,19 +2927,19 @@ lemma AWalk.insertAt1 {n k : ℕ} {q0 : Fin 4 → Prop} {P : Fin n → Fin 4 →
   induction hw with
   | nil => exact .nil
   | @cons k u v d hleg hP hrest ih =>
-    refine Fin.lastCases ?_ (fun d' => ?_) d hleg hP hrest ih
+    refine lastCases ?_ (fun d' => ?_) d hleg hP hrest ih
     · intro hleg hP _ ih
       have hleg' : q16 (q701 (u (Fin.last n)) (q701 p1 (fun i => u i.castSucc)))
           (Fin.last (n + 1)) := by
         intro j hj
-        refine Fin.lastCases (fun hlt => (lt_irrefl _ hlt).elim) (fun j' _ => ?_) j hj
-        refine Fin.lastCases ?_ (fun i => ?_) j'
+        refine lastCases (fun hlt => (lt_irrefl _ hlt).elim) (fun j' _ => ?_) j hj
+        refine lastCases ?_ (fun i => ?_) j'
         · simpa using havoid (u (Fin.last n)) (by simpa using hP)
-        · simpa using hleg i.castSucc (Fin.castSucc_lt_last i)
-      have hupd : Function.update (q701 (u (Fin.last n)) (q701 p1 (fun i => u i.castSucc)))
+        · simpa using hleg i.castSucc (castSucc_lt_last i)
+      have hupd : update (q701 (u (Fin.last n)) (q701 p1 (fun i => u i.castSucc)))
           (Fin.last (n + 1)) (u (Fin.last n) + 1) =
-          q701 (Function.update u (Fin.last n) (u (Fin.last n) + 1) (Fin.last n))
-            (q701 p1 (fun i => Function.update u (Fin.last n) (u (Fin.last n) + 1) i.castSucc)) := by
+          q701 (update u (Fin.last n) (u (Fin.last n) + 1) (Fin.last n))
+            (q701 p1 (fun i => update u (Fin.last n) (u (Fin.last n) + 1) i.castSucc)) := by
         rw [q704]
         congr 1
         · simp
@@ -3451,22 +2949,22 @@ lemma AWalk.insertAt1 {n k : ℕ} {q0 : Fin 4 → Prop} {P : Fin n → Fin 4 →
       have hleg' : q16 (q701 (u (Fin.last n)) (q701 p1 (fun i => u i.castSucc)))
           d'.castSucc.castSucc := by
         intro j hj
-        refine Fin.lastCases (fun hlt => (not_lt_of_ge (le_of_lt (Fin.castSucc_lt_last _)) hlt).elim)
+        refine lastCases (fun hlt => (not_lt_of_ge (le_of_lt (castSucc_lt_last _)) hlt).elim)
           (fun j' hj' => ?_) j hj
-        refine Fin.lastCases (fun hlt => (not_lt_of_ge (le_of_lt (Fin.castSucc_lt_last d')) hlt).elim)
+        refine lastCases (fun hlt => (not_lt_of_ge (le_of_lt (castSucc_lt_last d')) hlt).elim)
           (fun i hi => by simpa using hleg i.castSucc hi) j' hj'
-      have hupd : Function.update (q701 (u (Fin.last n)) (q701 p1 (fun i => u i.castSucc)))
+      have hupd : update (q701 (u (Fin.last n)) (q701 p1 (fun i => u i.castSucc)))
           d'.castSucc.castSucc (u d'.castSucc + 1) =
-          q701 (Function.update u d'.castSucc (u d'.castSucc + 1) (Fin.last n))
-            (q701 p1 (fun i => Function.update u d'.castSucc (u d'.castSucc + 1) i.castSucc)) := by
+          q701 (update u d'.castSucc (u d'.castSucc + 1) (Fin.last n))
+            (q701 p1 (fun i => update u d'.castSucc (u d'.castSucc + 1) i.castSucc)) := by
         rw [q705, q705]
         congr 1
-        · simp [Function.update_of_ne (Fin.ne_of_gt (Fin.castSucc_lt_last d'))]
+        · simp [update_of_ne (Fin.ne_of_gt (castSucc_lt_last d'))]
         · congr 1; funext i
           by_cases hi : i = d'
           · subst hi; simp
-          · have hne : i.castSucc ≠ d'.castSucc := fun h => hi (Fin.castSucc_injective _ h)
-            simp [Function.update_of_ne hi, Function.update_of_ne hne]
+          · have hne : i.castSucc ≠ d'.castSucc := fun h => hi (castSucc_injective _ h)
+            simp [update_of_ne hi, update_of_ne hne]
       exact .cons d'.castSucc.castSucc hleg' (by simpa using hP) (by simpa [hupd] using ih)
 
 lemma AWalk.insertAt2 {n k : ℕ} {q0 q1 : Fin 4 → Prop} {P : Fin n → Fin 4 → Prop}
@@ -3487,18 +2985,18 @@ lemma AWalk.insertAt2 {n k : ℕ} {q0 q1 : Fin 4 → Prop} {P : Fin n → Fin 4 
   | nil => exact .nil
   | @cons k u v d hleg hP hrest ih =>
     let cfg := q701 (u (Fin.last (n + 1))) (q701 (u (Fin.last n).castSucc) (q701 p2 (fun i => u i.castSucc.castSucc)))
-    refine Fin.lastCases ?_ (fun d1 => ?_) d hleg hP hrest ih
+    refine lastCases ?_ (fun d1 => ?_) d hleg hP hrest ih
     · intro hleg hP _ ih
       have hleg' : q16 cfg (Fin.last (n + 2)) := by
         intro j hj
-        refine Fin.lastCases (fun hlt => (lt_irrefl _ hlt).elim) (fun j1 _ => ?_) j hj
-        refine Fin.lastCases (by simpa [cfg] using hleg (Fin.last n).castSucc (Fin.castSucc_lt_last _)) (fun j2 => ?_) j1
-        refine Fin.lastCases (by simpa [cfg] using havoid0 _ (by simpa using hP)) (fun i => ?_) j2
-        simpa [cfg] using hleg i.castSucc.castSucc (Fin.castSucc_lt_last i.castSucc)
-      have hupd : Function.update cfg (Fin.last (n + 2)) (u (Fin.last (n + 1)) + 1) =
-          q701 (Function.update u (Fin.last (n + 1)) (u (Fin.last (n + 1)) + 1) (Fin.last (n + 1)))
-            (q701 (Function.update u (Fin.last (n + 1)) (u (Fin.last (n + 1)) + 1) (Fin.last n).castSucc)
-              (q701 p2 (fun i => Function.update u (Fin.last (n + 1)) (u (Fin.last (n + 1)) + 1) i.castSucc.castSucc))) := by
+        refine lastCases (fun hlt => (lt_irrefl _ hlt).elim) (fun j1 _ => ?_) j hj
+        refine lastCases (by simpa [cfg] using hleg (Fin.last n).castSucc (castSucc_lt_last _)) (fun j2 => ?_) j1
+        refine lastCases (by simpa [cfg] using havoid0 _ (by simpa using hP)) (fun i => ?_) j2
+        simpa [cfg] using hleg i.castSucc.castSucc (castSucc_lt_last i.castSucc)
+      have hupd : update cfg (Fin.last (n + 2)) (u (Fin.last (n + 1)) + 1) =
+          q701 (update u (Fin.last (n + 1)) (u (Fin.last (n + 1)) + 1) (Fin.last (n + 1)))
+            (q701 (update u (Fin.last (n + 1)) (u (Fin.last (n + 1)) + 1) (Fin.last n).castSucc)
+              (q701 p2 (fun i => update u (Fin.last (n + 1)) (u (Fin.last (n + 1)) + 1) i.castSucc.castSucc))) := by
         dsimp only [cfg]; rw [q704]
         congr 1
         · simp
@@ -3506,22 +3004,22 @@ lemma AWalk.insertAt2 {n k : ℕ} {q0 q1 : Fin 4 → Prop} {P : Fin n → Fin 4 
           · simp
           · congr 1; funext i; simp
       exact .cons (Fin.last (n + 2)) hleg' (by simpa [cfg] using hP) (by simpa [cfg, hupd] using ih)
-    · refine Fin.lastCases ?_ (fun d2 => ?_) d1
+    · refine lastCases ?_ (fun d2 => ?_) d1
       · intro hleg hP _ ih
         have hleg' : q16 cfg (Fin.last (n + 1)).castSucc := by
           intro j hj
-          refine Fin.lastCases (fun hlt => (not_lt_of_ge (le_of_lt (Fin.castSucc_lt_last _)) hlt).elim)
+          refine lastCases (fun hlt => (not_lt_of_ge (le_of_lt (castSucc_lt_last _)) hlt).elim)
             (fun j1 hj1 => ?_) j hj
-          refine Fin.lastCases (fun hlt => (lt_irrefl _ hlt).elim) (fun j2 _ => ?_) j1 hj1
-          refine Fin.lastCases (by simpa [cfg] using havoid1 _ (by simpa using hP)) (fun i => ?_) j2
-          simpa [cfg] using hleg i.castSucc.castSucc (Fin.castSucc_lt_castSucc_iff.mpr (Fin.castSucc_lt_last i))
-        have hupd : Function.update cfg (Fin.last (n + 1)).castSucc (u (Fin.last n).castSucc + 1) =
-            q701 (Function.update u (Fin.last n).castSucc (u (Fin.last n).castSucc + 1) (Fin.last (n + 1)))
-              (q701 (Function.update u (Fin.last n).castSucc (u (Fin.last n).castSucc + 1) (Fin.last n).castSucc)
-                (q701 p2 (fun i => Function.update u (Fin.last n).castSucc (u (Fin.last n).castSucc + 1) i.castSucc.castSucc))) := by
+          refine lastCases (fun hlt => (lt_irrefl _ hlt).elim) (fun j2 _ => ?_) j1 hj1
+          refine lastCases (by simpa [cfg] using havoid1 _ (by simpa using hP)) (fun i => ?_) j2
+          simpa [cfg] using hleg i.castSucc.castSucc (castSucc_lt_castSucc_iff.2 (castSucc_lt_last i))
+        have hupd : update cfg (Fin.last (n + 1)).castSucc (u (Fin.last n).castSucc + 1) =
+            q701 (update u (Fin.last n).castSucc (u (Fin.last n).castSucc + 1) (Fin.last (n + 1)))
+              (q701 (update u (Fin.last n).castSucc (u (Fin.last n).castSucc + 1) (Fin.last n).castSucc)
+                (q701 p2 (fun i => update u (Fin.last n).castSucc (u (Fin.last n).castSucc + 1) i.castSucc.castSucc))) := by
           dsimp only [cfg]; rw [q705, q704]
           congr 1
-          · simp [Function.update_of_ne (Fin.ne_of_gt (Fin.castSucc_lt_last _))]
+          · simp [update_of_ne (Fin.ne_of_gt (castSucc_lt_last _))]
           · congr 1
             · simp
             · congr 1; funext i; simp
@@ -3529,29 +3027,29 @@ lemma AWalk.insertAt2 {n k : ℕ} {q0 q1 : Fin 4 → Prop} {P : Fin n → Fin 4 
       · intro hleg hP _ ih
         have hleg' : q16 cfg d2.castSucc.castSucc.castSucc := by
           intro j hj
-          refine Fin.lastCases (fun hlt => (not_lt_of_ge (le_of_lt (Fin.castSucc_lt_last _)) hlt).elim)
+          refine lastCases (fun hlt => (not_lt_of_ge (le_of_lt (castSucc_lt_last _)) hlt).elim)
             (fun j1 hj1 => ?_) j hj
-          refine Fin.lastCases (fun hlt => (not_lt_of_ge (le_of_lt (Fin.castSucc_lt_last _)) hlt).elim)
+          refine lastCases (fun hlt => (not_lt_of_ge (le_of_lt (castSucc_lt_last _)) hlt).elim)
             (fun j2 hj2 => ?_) j1 hj1
-          refine Fin.lastCases (fun hlt => (not_lt_of_ge (le_of_lt (Fin.castSucc_lt_last _)) hlt).elim)
-            (fun i hi => by simpa [cfg] using hleg i.castSucc.castSucc (Fin.castSucc_lt_castSucc_iff.mpr (Fin.castSucc_lt_castSucc_iff.mpr hi))) j2 hj2
-        have hupd : Function.update cfg d2.castSucc.castSucc.castSucc (u d2.castSucc.castSucc + 1) =
-            q701 (Function.update u d2.castSucc.castSucc (u d2.castSucc.castSucc + 1) (Fin.last (n + 1)))
-              (q701 (Function.update u d2.castSucc.castSucc (u d2.castSucc.castSucc + 1) (Fin.last n).castSucc)
-                (q701 p2 (fun i => Function.update u d2.castSucc.castSucc (u d2.castSucc.castSucc + 1) i.castSucc.castSucc))) := by
+          refine lastCases (fun hlt => (not_lt_of_ge (le_of_lt (castSucc_lt_last _)) hlt).elim)
+            (fun i hi => by simpa [cfg] using hleg i.castSucc.castSucc (castSucc_lt_castSucc_iff.2 (castSucc_lt_castSucc_iff.2 hi))) j2 hj2
+        have hupd : update cfg d2.castSucc.castSucc.castSucc (u d2.castSucc.castSucc + 1) =
+            q701 (update u d2.castSucc.castSucc (u d2.castSucc.castSucc + 1) (Fin.last (n + 1)))
+              (q701 (update u d2.castSucc.castSucc (u d2.castSucc.castSucc + 1) (Fin.last n).castSucc)
+                (q701 p2 (fun i => update u d2.castSucc.castSucc (u d2.castSucc.castSucc + 1) i.castSucc.castSucc))) := by
           dsimp only [cfg]; rw [q705, q705, q705]
           congr 1
-          · simp [Function.update_of_ne (Fin.ne_of_gt (Fin.castSucc_lt_last d2.castSucc))]
+          · simp [update_of_ne (Fin.ne_of_gt (castSucc_lt_last d2.castSucc))]
           · congr 1
             · have hne : (Fin.last n).castSucc ≠ d2.castSucc.castSucc :=
-                fun h => (Fin.ne_of_gt (Fin.castSucc_lt_last d2)) (Fin.castSucc_injective _ h)
-              simp [Function.update_of_ne hne]
+                fun h => (Fin.ne_of_gt (castSucc_lt_last d2)) (castSucc_injective _ h)
+              simp [update_of_ne hne]
             · congr 1; funext i
               by_cases hi : i = d2
               · subst hi; simp
               · have hne : i.castSucc.castSucc ≠ d2.castSucc.castSucc :=
-                  fun h => hi (Fin.castSucc_injective _ (Fin.castSucc_injective _ h))
-                simp [Function.update_of_ne hi, Function.update_of_ne hne]
+                  fun h => hi (castSucc_injective _ (castSucc_injective _ h))
+                simp [update_of_ne hi, update_of_ne hne]
         exact .cons d2.castSucc.castSucc.castSucc hleg' (by simpa [cfg] using hP) (by simpa [cfg, hupd] using ih)
 
 lemma AWalk.dropAt1 {n k : ℕ} {q0 : Fin 4 → Prop} {P : Fin n → Fin 4 → Prop}
@@ -3569,37 +3067,37 @@ lemma AWalk.dropAt1 {n k : ℕ} {q0 : Fin 4 → Prop} {P : Fin n → Fin 4 → P
   | nil => exact .nil
   | @cons k u v d hleg hP hrest ih =>
     let cfg := q701 (u (Fin.last (n + 1))) (fun i => u i.castSucc.castSucc)
-    refine Fin.lastCases ?_ (fun d1 => ?_) d hleg hP hrest ih
+    refine lastCases ?_ (fun d1 => ?_) d hleg hP hrest ih
     · intro hleg hP _ ih
       have hleg' : q16 cfg (Fin.last n) := by
         intro j hj
-        refine Fin.lastCases (fun hlt => (lt_irrefl _ hlt).elim) (fun i _ => ?_) j hj
-        simpa [cfg] using hleg i.castSucc.castSucc (Fin.castSucc_lt_last i.castSucc)
-      have hupd : Function.update cfg (Fin.last n) (u (Fin.last (n + 1)) + 1) =
-          q701 (Function.update u (Fin.last (n + 1)) (u (Fin.last (n + 1)) + 1) (Fin.last (n + 1)))
-            (fun i => Function.update u (Fin.last (n + 1)) (u (Fin.last (n + 1)) + 1) i.castSucc.castSucc) := by
+        refine lastCases (fun hlt => (lt_irrefl _ hlt).elim) (fun i _ => ?_) j hj
+        simpa [cfg] using hleg i.castSucc.castSucc (castSucc_lt_last i.castSucc)
+      have hupd : update cfg (Fin.last n) (u (Fin.last (n + 1)) + 1) =
+          q701 (update u (Fin.last (n + 1)) (u (Fin.last (n + 1)) + 1) (Fin.last (n + 1)))
+            (fun i => update u (Fin.last (n + 1)) (u (Fin.last (n + 1)) + 1) i.castSucc.castSucc) := by
         dsimp only [cfg]; rw [q704]; congr 1
         · simp
         · funext i; simp
       exact .cons (Fin.last n) hleg' (by simpa [cfg] using hP) (by simpa [cfg, hupd] using ih)
-    · refine Fin.lastCases ?_ (fun d2 => ?_) d1
+    · refine lastCases ?_ (fun d2 => ?_) d1
       · intro _ hP _ _; simp [q730] at hP
       · intro hleg hP _ ih
         have hleg' : q16 cfg d2.castSucc := by
           intro j hj
-          refine Fin.lastCases (fun hlt => (not_lt_of_ge (le_of_lt (Fin.castSucc_lt_last _)) hlt).elim)
-            (fun i hi => by simpa [cfg] using hleg i.castSucc.castSucc (Fin.castSucc_lt_castSucc_iff.mpr (Fin.castSucc_lt_castSucc_iff.mpr hi))) j hj
-        have hupd : Function.update cfg d2.castSucc (u d2.castSucc.castSucc + 1) =
-            q701 (Function.update u d2.castSucc.castSucc (u d2.castSucc.castSucc + 1) (Fin.last (n + 1)))
-              (fun i => Function.update u d2.castSucc.castSucc (u d2.castSucc.castSucc + 1) i.castSucc.castSucc) := by
+          refine lastCases (fun hlt => (not_lt_of_ge (le_of_lt (castSucc_lt_last _)) hlt).elim)
+            (fun i hi => by simpa [cfg] using hleg i.castSucc.castSucc (castSucc_lt_castSucc_iff.2 (castSucc_lt_castSucc_iff.2 hi))) j hj
+        have hupd : update cfg d2.castSucc (u d2.castSucc.castSucc + 1) =
+            q701 (update u d2.castSucc.castSucc (u d2.castSucc.castSucc + 1) (Fin.last (n + 1)))
+              (fun i => update u d2.castSucc.castSucc (u d2.castSucc.castSucc + 1) i.castSucc.castSucc) := by
           dsimp only [cfg]; rw [q705]; congr 1
-          · simp [Function.update_of_ne (Fin.ne_of_gt (Fin.castSucc_lt_last d2.castSucc))]
+          · simp [update_of_ne (Fin.ne_of_gt (castSucc_lt_last d2.castSucc))]
           · funext i
             by_cases hi : i = d2
             · subst hi; simp
             · have hne : i.castSucc.castSucc ≠ d2.castSucc.castSucc :=
-                fun h => hi (Fin.castSucc_injective _ (Fin.castSucc_injective _ h))
-              simp [Function.update_of_ne hi, Function.update_of_ne hne]
+                fun h => hi (castSucc_injective _ (castSucc_injective _ h))
+              simp [update_of_ne hi, update_of_ne hne]
         exact .cons d2.castSucc hleg' (by simpa [cfg] using hP) (by simpa [cfg, hupd] using ih)
 
 lemma AWalk.swapTop01 {n k : ℕ} {q1 : Fin 4 → Prop} {P : Fin n → Fin 4 → Prop}
@@ -3620,53 +3118,53 @@ lemma AWalk.swapTop01 {n k : ℕ} {q1 : Fin 4 → Prop} {P : Fin n → Fin 4 →
   | @cons k u v d hleg hP hrest ih =>
     intro hu0
     let cfg := q701 (u (Fin.last n).castSucc) (q701 (u (Fin.last (n + 1))) (fun i => u i.castSucc.castSucc))
-    refine Fin.lastCases ?_ (fun d1 => ?_) d hleg hP hrest ih
+    refine lastCases ?_ (fun d1 => ?_) d hleg hP hrest ih
     · intro _ hP _ _; simp [q730] at hP
-    · refine Fin.lastCases ?_ (fun d2 => ?_) d1
+    · refine lastCases ?_ (fun d2 => ?_) d1
       · intro hleg hP _ ih
         have hleg' : q16 cfg (Fin.last (n + 1)) := by
           intro j hj
-          refine Fin.lastCases (fun hlt => (lt_irrefl _ hlt).elim) (fun j1 _ => ?_) j hj
-          refine Fin.lastCases ?_ (fun i => ?_) j1
+          refine lastCases (fun hlt => (lt_irrefl _ hlt).elim) (fun j1 _ => ?_) j hj
+          refine lastCases ?_ (fun i => ?_) j1
           · simpa [cfg, hu0] using havoid _ (by simpa using hP)
-          · simpa [cfg] using hleg i.castSucc.castSucc (Fin.castSucc_lt_castSucc_iff.mpr (Fin.castSucc_lt_last i))
-        have hu0' : Function.update u (Fin.last n).castSucc (u (Fin.last n).castSucc + 1) (Fin.last (n + 1)) = p0 := by
-          simp [Function.update_of_ne (Fin.ne_of_gt (Fin.castSucc_lt_last _)), hu0]
-        have hupd : Function.update cfg (Fin.last (n + 1)) (u (Fin.last n).castSucc + 1) =
-            q701 (Function.update u (Fin.last n).castSucc (u (Fin.last n).castSucc + 1) (Fin.last n).castSucc)
-              (q701 (Function.update u (Fin.last n).castSucc (u (Fin.last n).castSucc + 1) (Fin.last (n + 1)))
-                (fun i => Function.update u (Fin.last n).castSucc (u (Fin.last n).castSucc + 1) i.castSucc.castSucc)) := by
+          · simpa [cfg] using hleg i.castSucc.castSucc (castSucc_lt_castSucc_iff.2 (castSucc_lt_last i))
+        have hu0' : update u (Fin.last n).castSucc (u (Fin.last n).castSucc + 1) (Fin.last (n + 1)) = p0 := by
+          simp [update_of_ne (Fin.ne_of_gt (castSucc_lt_last _)), hu0]
+        have hupd : update cfg (Fin.last (n + 1)) (u (Fin.last n).castSucc + 1) =
+            q701 (update u (Fin.last n).castSucc (u (Fin.last n).castSucc + 1) (Fin.last n).castSucc)
+              (q701 (update u (Fin.last n).castSucc (u (Fin.last n).castSucc + 1) (Fin.last (n + 1)))
+                (fun i => update u (Fin.last n).castSucc (u (Fin.last n).castSucc + 1) i.castSucc.castSucc)) := by
           dsimp only [cfg]; rw [q704]; congr 1
           · simp
           · congr 1
-            · simp [Function.update_of_ne (Fin.ne_of_gt (Fin.castSucc_lt_last _))]
+            · simp [update_of_ne (Fin.ne_of_gt (castSucc_lt_last _))]
             · funext i; simp
         exact .cons (Fin.last (n + 1)) hleg' (by simpa [cfg] using hP) (by simpa [cfg, hupd] using ih hu0')
       · intro hleg hP _ ih
         have hleg' : q16 cfg d2.castSucc.castSucc := by
           intro j hj
-          refine Fin.lastCases (fun hlt => (not_lt_of_ge (le_of_lt (Fin.castSucc_lt_last _)) hlt).elim)
+          refine lastCases (fun hlt => (not_lt_of_ge (le_of_lt (castSucc_lt_last _)) hlt).elim)
             (fun j1 hj1 => ?_) j hj
-          refine Fin.lastCases (fun hlt => (not_lt_of_ge (le_of_lt (Fin.castSucc_lt_last _)) hlt).elim)
-            (fun i hi => by simpa [cfg] using hleg i.castSucc.castSucc (Fin.castSucc_lt_castSucc_iff.mpr (Fin.castSucc_lt_castSucc_iff.mpr hi))) j1 hj1
-        have hu0' : Function.update u d2.castSucc.castSucc (u d2.castSucc.castSucc + 1) (Fin.last (n + 1)) = p0 := by
-          simp [Function.update_of_ne (Fin.ne_of_gt (Fin.castSucc_lt_last d2.castSucc)), hu0]
-        have hupd : Function.update cfg d2.castSucc.castSucc (u d2.castSucc.castSucc + 1) =
-            q701 (Function.update u d2.castSucc.castSucc (u d2.castSucc.castSucc + 1) (Fin.last n).castSucc)
-              (q701 (Function.update u d2.castSucc.castSucc (u d2.castSucc.castSucc + 1) (Fin.last (n + 1)))
-                (fun i => Function.update u d2.castSucc.castSucc (u d2.castSucc.castSucc + 1) i.castSucc.castSucc)) := by
+          refine lastCases (fun hlt => (not_lt_of_ge (le_of_lt (castSucc_lt_last _)) hlt).elim)
+            (fun i hi => by simpa [cfg] using hleg i.castSucc.castSucc (castSucc_lt_castSucc_iff.2 (castSucc_lt_castSucc_iff.2 hi))) j1 hj1
+        have hu0' : update u d2.castSucc.castSucc (u d2.castSucc.castSucc + 1) (Fin.last (n + 1)) = p0 := by
+          simp [update_of_ne (Fin.ne_of_gt (castSucc_lt_last d2.castSucc)), hu0]
+        have hupd : update cfg d2.castSucc.castSucc (u d2.castSucc.castSucc + 1) =
+            q701 (update u d2.castSucc.castSucc (u d2.castSucc.castSucc + 1) (Fin.last n).castSucc)
+              (q701 (update u d2.castSucc.castSucc (u d2.castSucc.castSucc + 1) (Fin.last (n + 1)))
+                (fun i => update u d2.castSucc.castSucc (u d2.castSucc.castSucc + 1) i.castSucc.castSucc)) := by
           dsimp only [cfg]; rw [q705, q705]; congr 1
           · have hne : (Fin.last n).castSucc ≠ d2.castSucc.castSucc :=
-              fun h => (Fin.ne_of_gt (Fin.castSucc_lt_last d2)) (Fin.castSucc_injective _ h)
-            simp [Function.update_of_ne hne]
+              fun h => (Fin.ne_of_gt (castSucc_lt_last d2)) (castSucc_injective _ h)
+            simp [update_of_ne hne]
           · congr 1
-            · simp [Function.update_of_ne (Fin.ne_of_gt (Fin.castSucc_lt_last d2.castSucc))]
+            · simp [update_of_ne (Fin.ne_of_gt (castSucc_lt_last d2.castSucc))]
             · funext i
               by_cases hi : i = d2
               · subst hi; simp
               · have hne : i.castSucc.castSucc ≠ d2.castSucc.castSucc :=
-                  fun h => hi (Fin.castSucc_injective _ (Fin.castSucc_injective _ h))
-                simp [Function.update_of_ne hi, Function.update_of_ne hne]
+                  fun h => hi (castSucc_injective _ (castSucc_injective _ h))
+                simp [update_of_ne hi, update_of_ne hne]
         exact .cons d2.castSucc.castSucc hleg' (by simpa [cfg] using hP) (by simpa [cfg, hupd] using ih hu0')
 
 /-- Swap two adjacent disks `j.castSucc` and `j.succ` when `j.castSucc` never q920 (q920 `j.succ` down). -/
@@ -3678,7 +3176,7 @@ lemma q733 {n : ℕ} (j : Fin n) {x y : Fin (n + 1)}
     (hyx : ¬ (x = j.succ ∧ y = j.castSucc)) :
     Equiv.swap j.castSucc j.succ x < Equiv.swap j.castSucc j.succ y ↔ x < y := by
   simp only [Equiv.swap_apply_def]
-  split_ifs <;> simp only [Fin.ext_iff, Fin.lt_def, Fin.val_castSucc, Fin.val_succ] at * <;> omega
+  split_ifs <;> simp only [Fin.ext_iff, lt_def, Fin.val_castSucc, Fin.val_succ] at * <;> omega
 
 lemma AWalk.swapAdj_leftFixed {n k : ℕ} {P : Fin (n + 1) → Fin 4 → Prop} {s q879 : q656 (n + 1)}
     (j : Fin n) (hfix : ∀ q, ¬ P j.castSucc q)
@@ -3700,17 +3198,17 @@ lemma AWalk.swapAdj_leftFixed {n k : ℕ} {P : Fin (n + 1) → Fin 4 → Prop} {
         · rcases hpair with ⟨rfl, h2⟩
           rw [h2] at hx
           exact (not_lt_of_ge (le_of_lt Fin.castSucc_lt_succ) hx).elim
-        · have := (q733 j hne_pair hpair).mpr hx
+        · have := (q733 j hne_pair hpair).2 hx
           simpa [e] using this
       simpa [q732, e] using hleg (e x) hlt
     have hP' : P (e (e d)) (q732 j s' (e d)) := by simpa [q732, e] using hP
-    have hupd : Function.update (q732 j s') (e d) (q732 j s' (e d) + 1) =
-        q732 j (Function.update s' d (s' d + 1)) := by
+    have hupd : update (q732 j s') (e d) (q732 j s' (e d) + 1) =
+        q732 j (update s' d (s' d + 1)) := by
       funext i
       by_cases hi : i = e d
       · subst hi; simp [q732, e]
       · have hei : e i ≠ d := fun h => hi (by simpa [e] using congrArg e h)
-        simp [q732, e, Function.update_of_ne hi, Function.update_of_ne hei]
+        simp [q732, e, update_of_ne hi, update_of_ne hei]
     exact .cons (e d) hleg' hP' (hupd ▸ ih)
 
 lemma AWalk.swapAdj_rightFixed {n k : ℕ} {P : Fin (n + 1) → Fin 4 → Prop} {s q879 : q656 (n + 1)}
@@ -3733,19 +3231,19 @@ lemma AWalk.swapAdj_rightFixed {n k : ℕ} {P : Fin (n + 1) → Fin 4 → Prop} 
       · have hne2 : ¬ (x = j.succ ∧ e d = j.castSucc) := by
           rintro ⟨rfl, h2⟩; rw [h2] at hx; exact not_lt_of_ge (le_of_lt Fin.castSucc_lt_succ) hx
         have hlt : e x < d := by
-          have := (q733 j hpair hne2).mpr hx
+          have := (q733 j hpair hne2).2 hx
           simpa [e] using this
         simpa [q732, e] using hleg (e x) hlt
     have hP' : P (e (e d)) (q732 j s' (e d)) := by simpa [q732, e] using hP
-    have hs_eq : Function.update s' d (s' d + 1) j.succ = s' j.succ :=
-      Function.update_of_ne hd_ne.symm _ _
-    have hupd : Function.update (q732 j s') (e d) (q732 j s' (e d) + 1) =
-        q732 j (Function.update s' d (s' d + 1)) := by
+    have hs_eq : update s' d (s' d + 1) j.succ = s' j.succ :=
+      update_of_ne hd_ne.symm _ _
+    have hupd : update (q732 j s') (e d) (q732 j s' (e d) + 1) =
+        q732 j (update s' d (s' d + 1)) := by
       funext i
       by_cases hi : i = e d
       · subst hi; simp [q732, e]
       · have hei : e i ≠ d := fun h => hi (by simpa [e] using congrArg e h)
-        simp [q732, e, Function.update_of_ne hi, Function.update_of_ne hei]
+        simp [q732, e, update_of_ne hi, update_of_ne hei]
     exact .cons (e d) hleg' hP' (hupd ▸ ih (by simpa [hs_eq] using havoid))
 
 lemma q734 {n : ℕ} (a0 a1 a2 a3 : Fin 4) (s : q656 n) :
@@ -3753,21 +3251,21 @@ lemma q734 {n : ℕ} (a0 a1 a2 a3 : Fin 4) (s : q656 n) :
     q701 a0 (q701 a1 (q701 a3 (q701 a2 s))) := by
   set j : Fin (n + 3) := ⟨n, by omega⟩
   funext i
-  refine Fin.lastCases ?_ (fun i1 => ?_) i
+  refine lastCases ?_ (fun i1 => ?_) i
   · have h1 : Fin.last (n + 3) ≠ j.castSucc := by intro h; simp [Fin.ext_iff, j] at h
     have h2 : Fin.last (n + 3) ≠ j.succ := by intro h; simp [Fin.ext_iff, j] at h
-    simp only [q732, Equiv.swap_apply_of_ne_of_ne h1 h2, consBig_last]
-  · refine Fin.lastCases ?_ (fun i2 => ?_) i1
+    simp only [q732, swap_apply_of_ne_of_ne h1 h2, consBig_last]
+  · refine lastCases ?_ (fun i2 => ?_) i1
     · have h1 : (Fin.last (n + 2)).castSucc ≠ j.castSucc := by intro h; simp [Fin.ext_iff, j] at h
       have h2 : (Fin.last (n + 2)).castSucc ≠ j.succ := by intro h; simp [Fin.ext_iff, j] at h
-      simp only [q732, Equiv.swap_apply_of_ne_of_ne h1 h2, consBig_castSucc, consBig_last]
-    · refine Fin.lastCases ?_ (fun i3 => ?_) i2
+      simp only [q732, swap_apply_of_ne_of_ne h1 h2, consBig_castSucc, consBig_last]
+    · refine lastCases ?_ (fun i3 => ?_) i2
       · have heq : (Fin.last (n + 1)).castSucc.castSucc = j.succ := by simp [Fin.ext_iff, j]
         have hjc : j.castSucc = (Fin.last n).castSucc.castSucc.castSucc := by simp [Fin.ext_iff, j]
         simp only [q732, consBig_castSucc, consBig_last]
         rw [heq, Equiv.swap_apply_right, hjc]
         simp only [consBig_castSucc, consBig_last]
-      · refine Fin.lastCases ?_ (fun r => ?_) i3
+      · refine lastCases ?_ (fun r => ?_) i3
         · have heq : (Fin.last n).castSucc.castSucc.castSucc = j.castSucc := by simp [Fin.ext_iff, j]
           have hjs : j.succ = (Fin.last (n + 1)).castSucc.castSucc := by simp [Fin.ext_iff, j]
           simp only [q732, consBig_castSucc, consBig_last]
@@ -3777,7 +3275,7 @@ lemma q734 {n : ℕ} (a0 a1 a2 a3 : Fin 4) (s : q656 n) :
             intro h; have := r.2; simp [Fin.ext_iff, j] at h; omega
           have h2 : r.castSucc.castSucc.castSucc.castSucc ≠ j.succ := by
             intro h; have := r.2; simp [Fin.ext_iff, j] at h; omega
-          simp only [q732, Equiv.swap_apply_of_ne_of_ne h1 h2, consBig_castSucc]
+          simp only [q732, swap_apply_of_ne_of_ne h1 h2, consBig_castSucc]
 
 /-! ### Converting `AWalk` to the `walk` predicate of `q15` -/
 
@@ -3786,7 +3284,7 @@ lemma AWalk.toWalk {n k : ℕ} {P : Fin n → Fin 4 → Prop} {s q879 : q656 n}
     ∃ f : Fin (k + 1) → q656 n, f 0 = s ∧ f (Fin.last k) = q879 ∧
       ∀ i : Fin k, q685 (f i.castSucc) (f i.succ) := by
   induction h with
-  | nil => exact ⟨fun _ => _, rfl, rfl, Fin.elim0⟩
+  | nil => exact ⟨fun _ => _, rfl, rfl, elim0⟩
   | @cons k s' t' d hleg _ _ ih =>
     obtain ⟨f, f0, fl, fs⟩ := ih
     refine ⟨Fin.cons s' f, by simp, by simpa [← Fin.succ_last] using fl, ?_⟩
@@ -3816,13 +3314,13 @@ def q736 {n : ℕ} (Pb : Fin n → Fin 4 → Bool) :
 def q737 {n : ℕ} (l : List (Fin 4)) (hl : l.length = n) : q656 n :=
   fun i => l[i.1]'(by omega)
 
-lemma q738 : q737 [] (rfl : ([] : List (Fin 4)).length = 0) = Fin.elim0 := by
-  funext i; exact Fin.elim0 i
+lemma q738 : q737 [] (rfl : ([] : List (Fin 4)).length = 0) = elim0 := by
+  funext i; exact elim0 i
 
 lemma q739 {n : ℕ} (p : Fin 4) (l : List (Fin 4)) (hl : l.length = n) :
     q701 p (q737 l hl) = q737 (l ++ [p]) (by simp [hl]) := by
   funext i
-  refine Fin.lastCases ?_ (fun j => ?_) i
+  refine lastCases ?_ (fun j => ?_) i
   · simp [q737, hl]
   · have hj : j.1 < l.length := by omega
     simp [q737, List.getElem_append_left hj]
@@ -3832,7 +3330,7 @@ lemma q740 {n : ℕ} (δ : Fin 4) (l : List (Fin 4)) (hl : l.length = n) :
   funext i; simp [q702, q737]
 
 lemma q741 (n : ℕ) :
-    (fun _ : Fin n => (0 : Fin 4)) = q737 (List.replicate n 0) List.length_replicate := by
+    (fun _ : Fin n => (0 : Fin 4)) = q737 (replicate n 0) List.length_replicate := by
   funext i; simp [q737]
 
 lemma q742 {n : ℕ} {s : List (Fin 4)} (hs : s.length = n) (d : Fin n)
@@ -3841,8 +3339,8 @@ lemma q742 {n : ℕ} {s : List (Fin 4)} (hs : s.length = n) (d : Fin n)
   intro j hj
   have hd : d.1 < s.length := by omega
   have hj' : j.1 < s.length := by omega
-  simp only [q735, List.getElem?_eq_getElem hd, List.all_eq_true,
-    Bool.and_eq_true, bne_iff_ne] at hok
+  simp only [q735, List.getElem?_eq_getElem hd, all_eq_true,
+    and_eq_true, bne_iff_ne] at hok
   have hmem : s[j.1]'hj' ∈ s.take d.1 := by
     rw [List.mem_iff_getElem]
     refine ⟨j.1, ?_, ?_⟩
@@ -3864,18 +3362,18 @@ lemma q743 {n : ℕ} {P : Fin n → Fin 4 → Prop} {Pb : Fin n → Fin 4 → Bo
     have hd : d.1 < s.length := by omega
     simp only [q736, List.getElem?_eq_getElem hd] at hok
     split_ifs at hok with hcond
-    · rw [Bool.and_eq_true] at hcond
+    · rw [and_eq_true] at hcond
       have hleg := q742 hs d hcond.1
       have hP := hPb d _ hcond.2
       have hlen : (s.set d.1 (s[d.1]'hd + 1)).length = n := by simp [hs]
       have hrest := ih (s.set d.1 (s[d.1]'hd + 1)) hlen hok
-      have hupd : Function.update (q737 s hs) d (q737 s hs d + 1) =
+      have hupd : update (q737 s hs) d (q737 s hs d + 1) =
           q737 (s.set d.1 (s[d.1]'hd + 1)) hlen := by
         funext i
         by_cases hi : i = d
         · subst hi; simp [q737, List.getElem_set_self]
         · have hne : d.1 ≠ i.1 := fun h => hi (Fin.ext h.symm)
-          simp [q737, Function.update_of_ne hi, List.getElem_set_ne hne]
+          simp [q737, update_of_ne hi, List.getElem_set_ne hne]
       exact .cons d hleg hP (hupd ▸ hrest)
 
 /-! ### Standard predicates on top disks -/
@@ -3903,9 +3401,9 @@ def q750 {n : ℕ} (d : Fin (n + 2)) (p : Fin 4) : Bool :=
 
 lemma q751 {n : ℕ} (d : Fin (n + 2)) (p : Fin 4) (h : q750 d p = true) :
     q744 d p := by
-  refine Fin.lastCases ?_ (fun d1 => ?_) d h
+  refine lastCases ?_ (fun d1 => ?_) d h
   · simp [q750]
-  · refine Fin.lastCases ?_ (fun d2 => ?_) d1
+  · refine lastCases ?_ (fun d2 => ?_) d1
     · intro h; simp [q750, q744] at h ⊢; exact h
     · intro _; simp [q744, q729]
 
@@ -3914,13 +3412,13 @@ def q752 {n : ℕ} (d : Fin (n + 4)) (p : Fin 4) : Bool :=
 
 lemma q753 {n : ℕ} (d : Fin (n + 4)) (p : Fin 4) (h : q752 d p = true) :
     q746 d p := by
-  refine Fin.lastCases ?_ (fun d1 => ?_) d h
+  refine lastCases ?_ (fun d1 => ?_) d h
   · simp [q752]
-  · refine Fin.lastCases ?_ (fun d2 => ?_) d1
+  · refine lastCases ?_ (fun d2 => ?_) d1
     · simp [q752]
-    · refine Fin.lastCases ?_ (fun d3 => ?_) d2
+    · refine lastCases ?_ (fun d3 => ?_) d2
       · simp [q752]
-      · refine Fin.lastCases ?_ (fun d4 => ?_) d3
+      · refine lastCases ?_ (fun d4 => ?_) d3
         · intro h; simp [q752, q746] at h ⊢; exact h
         · intro _; simp [q746, q729]
 
@@ -3933,13 +3431,13 @@ def q754 {n : ℕ} (d : Fin (n + 4)) (p : Fin 4) : Bool :=
 
 lemma q755 {n : ℕ} (d : Fin (n + 4)) (p : Fin 4) (h : q754 d p = true) :
     q747 d p := by
-  refine Fin.lastCases ?_ (fun d1 => ?_) d h
+  refine lastCases ?_ (fun d1 => ?_) d h
   · intro h; simp [q754, q747] at h ⊢; exact h
-  · refine Fin.lastCases ?_ (fun d2 => ?_) d1
+  · refine lastCases ?_ (fun d2 => ?_) d1
     · intro h; simp [q754, q747] at h ⊢; exact h
-    · refine Fin.lastCases ?_ (fun d3 => ?_) d2
+    · refine lastCases ?_ (fun d3 => ?_) d2
       · intro h; simp [q754, q747] at h ⊢; exact h
-      · refine Fin.lastCases ?_ (fun d4 => ?_) d3
+      · refine lastCases ?_ (fun d4 => ?_) d3
         · simp [q754]
         · intro _; simp [q747, q729]
 
@@ -3948,9 +3446,9 @@ def q756 {n : ℕ} (d : Fin (n + 2)) (p : Fin 4) : Bool :=
 
 lemma q757 {n : ℕ} (d : Fin (n + 2)) (p : Fin 4) (h : q756 d p = true) :
     q749 d p := by
-  refine Fin.lastCases ?_ (fun d1 => ?_) d h
+  refine lastCases ?_ (fun d1 => ?_) d h
   · intro h; simp [q756, q749] at h ⊢; exact h
-  · refine Fin.lastCases ?_ (fun d2 => ?_) d1
+  · refine lastCases ?_ (fun d2 => ?_) d1
     · intro h; simp [q756, q749] at h ⊢; exact h
     · intro _; simp [q749, q729]
 
@@ -4049,28 +3547,28 @@ lemma q780 {k : ℕ} (h : q776 k) :
 lemma q781 : ∀ {k : ℕ}, q775 k →
     AWalk q729 (q689 k) (q713 k) (q702 3 (q711 k))
   | 0, _ => by
-    have : q713 0 = q702 3 (q711 0) := by funext i; exact Fin.elim0 i
+    have : q713 0 = q702 3 (q711 0) := by funext i; exact elim0 i
     simpa [q689, q686, this] using (AWalk.nil (P := q729))
   | 1, _ => by
-    have h1 := AWalk.step0 (n := 0) 3 Fin.elim0 (fun i => Fin.elim0 i)
-    have h2 := AWalk.step0 (n := 0) 0 Fin.elim0 (fun i => Fin.elim0 i)
+    have h1 := AWalk.step0 (n := 0) 3 elim0 (fun i => elim0 i)
+    have h2 := AWalk.step0 (n := 0) 0 elim0 (fun i => elim0 i)
     have h12 := (h1.mono (fun _ _ _ => trivial)).trans (h2.mono (fun _ _ _ => trivial))
-    have hend : q701 (1 : Fin 4) Fin.elim0 = q702 3 (q711 1) := by
-      funext i; refine Fin.lastCases ?_ (fun j => Fin.elim0 j) i; decide
+    have hend : q701 (1 : Fin 4) elim0 = q702 3 (q711 1) := by
+      funext i; refine lastCases ?_ (fun j => elim0 j) i; decide
     simpa [q713, q689, hend] using h12
   | k + 2, h => (q777 h).mono (fun _ _ _ => trivial)
 
 lemma q782 : ∀ {k : ℕ}, q776 k →
     AWalk q729 (q689 k) (q712 k) (q702 3 (q714 k))
   | 0, _ => by
-    have : q712 0 = q702 3 (q714 0) := by funext i; exact Fin.elim0 i
+    have : q712 0 = q702 3 (q714 0) := by funext i; exact elim0 i
     simpa [q689, q686, this] using (AWalk.nil (P := q729))
   | 1, _ => by
-    have h1 := AWalk.step0 (n := 0) 3 Fin.elim0 (fun i => Fin.elim0 i)
-    have h2 := AWalk.step0 (n := 0) 0 Fin.elim0 (fun i => Fin.elim0 i)
+    have h1 := AWalk.step0 (n := 0) 3 elim0 (fun i => elim0 i)
+    have h2 := AWalk.step0 (n := 0) 0 elim0 (fun i => elim0 i)
     have h12 := (h1.mono (fun _ _ _ => trivial)).trans (h2.mono (fun _ _ _ => trivial))
-    have hend : q701 (1 : Fin 4) Fin.elim0 = q702 3 (q714 1) := by
-      funext i; refine Fin.lastCases ?_ (fun j => Fin.elim0 j) i; decide
+    have hend : q701 (1 : Fin 4) elim0 = q702 3 (q714 1) := by
+      funext i; refine lastCases ?_ (fun j => elim0 j) i; decide
     simpa [q712, q689, hend] using h12
   | k + 2, h => (q778 h).mono (fun _ _ _ => trivial)
 
@@ -4079,18 +3577,18 @@ lemma q782 : ∀ {k : ℕ}, q776 k →
 lemma q783 {n : ℕ} {P : Fin n → Fin 4 → Prop} :
     ∀ d p, q728 q730 (q728 q730 P) d p → q744 d p := by
   intro d p h
-  refine Fin.lastCases ?_ (fun d1 => ?_) d h
+  refine lastCases ?_ (fun d1 => ?_) d h
   · simp [q730]
-  · refine Fin.lastCases ?_ (fun d2 => ?_) d1
+  · refine lastCases ?_ (fun d2 => ?_) d1
     · simp [q730]
     · intro _; simp [q744, q729]
 
 lemma q784 {n : ℕ} {p0 : Fin 4} (hp0 : p0 = 3 ∨ p0 = 0) :
     ∀ d p, q728 q730 (q728 (fun q => q = p0) (q731 (n := n))) d p → q744 d p := by
   intro d p h
-  refine Fin.lastCases ?_ (fun d1 => ?_) d h
+  refine lastCases ?_ (fun d1 => ?_) d h
   · simp [q730]
-  · refine Fin.lastCases ?_ (fun d2 => ?_) d1
+  · refine lastCases ?_ (fun d2 => ?_) d1
     · intro hq; simp [q744] at hq ⊢; subst hq; exact hp0
     · simp [q731]
 
@@ -4101,17 +3599,17 @@ lemma q785 : ∀ k, q775 k ∧ q776 k := by
     match k with
     | 0 =>
       constructor
-      · have : q711 0 = q702 3 (q713 0) := by funext i; exact Fin.elim0 i
+      · have : q711 0 = q702 3 (q713 0) := by funext i; exact elim0 i
         simpa [q775, q688, q686, this] using (AWalk.nil (P := q729))
-      · have : q714 0 = q702 3 (q712 0) := by funext i; exact Fin.elim0 i
+      · have : q714 0 = q702 3 (q712 0) := by funext i; exact elim0 i
         simpa [q776, q688, q686, this] using (AWalk.nil (P := q729))
     | 1 =>
       constructor
       · have : q711 1 = q702 3 (q713 1) := by
-          funext i; refine Fin.lastCases (by decide) (fun j => Fin.elim0 j) i
+          funext i; refine lastCases (by decide) (fun j => elim0 j) i
         simpa [q775, q688, this] using (AWalk.nil (P := q729))
       · have : q714 1 = q702 3 (q712 1) := by
-          funext i; refine Fin.lastCases (by decide) (fun j => Fin.elim0 j) i
+          funext i; refine lastCases (by decide) (fun j => elim0 j) i
         simpa [q776, q688, this] using (AWalk.nil (P := q729))
     | 2 =>
       constructor
@@ -4397,7 +3895,7 @@ lemma q794 (m : ℕ) :
           simp [q708, q707, q713]
         rw [hstart, hend] at h
         exact h.mono (fun d p hp => by
-          refine Fin.lastCases ?_ (fun _ _ => by simp [q729]) d hp
+          refine lastCases ?_ (fun _ _ => by simp [q729]) d hp
           simp [q744, q730])
       have w1 := AWalk.insertAt1 (p1 := 2) (by intro p hp; exact hp.elim) w0
       exact ((w1.addTop 0).addTop 2).mono q783
@@ -4419,7 +3917,7 @@ lemma q794 (m : ℕ) :
           rw [q715, q706]; rfl
         rw [q713, hend] at h
         exact h.mono (fun d p hp => by
-          refine Fin.lastCases ?_ (fun _ _ => by simp [q729]) d hp
+          refine lastCases ?_ (fun _ _ => by simp [q729]) d hp
           simp [q745])
       have w1 := AWalk.insertAt1 (p1 := 2)
         (by intro p hp; rcases hp with rfl | rfl <;> decide) w0
@@ -4468,9 +3966,9 @@ lemma q796 (m : ℕ) :
     rw [q709, q709, q723]; rfl
   rw [hstart, hend] at h
   exact h.mono (fun d p hp => by
-    refine Fin.lastCases ?_ (fun d1 => ?_) d hp
+    refine lastCases ?_ (fun d1 => ?_) d hp
     · simp [q744, q730]
-    · refine Fin.lastCases ?_ (fun d2 => ?_) d1
+    · refine lastCases ?_ (fun d2 => ?_) d1
       · intro hp; simp only [q744, consP_castSucc, consP_last] at hp ⊢
         rcases hp with h1 | h1
         · right; apply_fun (fun z : Fin 4 => 3 - z) at h1
@@ -4631,12 +4129,12 @@ lemma q802 (m : ℕ) :
       simp [q708, q707, q714]
     rw [hstart, hend] at h
     exact h.mono (fun d p hp => by
-      refine Fin.lastCases ?_ (fun d1 => ?_) d hp
+      refine lastCases ?_ (fun d1 => ?_) d hp
       · intro hp; simp only [q745, consP_last] at hp ⊢
         rcases hp with h1 | h1
         · left; apply_fun (fun z : Fin 4 => z + 1) at h1; simpa using h1
         · right; apply_fun (fun z : Fin 4 => z + 1) at h1; simpa using h1
-      · refine Fin.lastCases ?_ (fun _ _ => by simp [q729]) d1
+      · refine lastCases ?_ (fun _ _ => by simp [q729]) d1
         simp [q745, q730])
   have h1 := AWalk.insertAt2 (p2 := 3)
     (by intro p hp; rcases hp with rfl | rfl <;> decide)
@@ -4668,9 +4166,9 @@ lemma q809 {m : ℕ} (h : q807 m) :
     AWalk q748 (q695 m) (q803 m) (q804 m) := by
   obtain ⟨u, l1, l2, hlen, h1, h2⟩ := h
   have w1 : AWalk q748 l1 (q803 m) u := h1.mono (fun d p hp => by
-    refine Fin.lastCases ?_ (fun _ _ => by simp [q748, q729]) d hp; simp [q746, q730])
+    refine lastCases ?_ (fun _ _ => by simp [q748, q729]) d hp; simp [q746, q730])
   have w2 : AWalk q748 l2 u (q804 m) := h2.mono (fun d p hp => by
-    refine Fin.lastCases ?_ (fun _ _ => by simp [q748, q729]) d hp; simp [q747, q748])
+    refine lastCases ?_ (fun _ _ => by simp [q748, q729]) d hp; simp [q747, q748])
   exact (w1.trans w2).castLen hlen
 
 lemma q810 {m : ℕ} (h : q807 m) :
@@ -4700,25 +4198,25 @@ lemma q810 {m : ℕ} (h : q807 m) :
   have w1 : AWalk (q728 (fun p => p = 1) (q728 (fun p => p = 0) q729)) l1
       (q732 j (q803 m)) (q732 j u) :=
     sw1.mono (fun d p hp => by
-      refine Fin.lastCases ?_ (fun d1 => ?_) d hp
+      refine lastCases ?_ (fun d1 => ?_) d hp
       · have hn1 : Fin.last (m + 6) ≠ j.castSucc := by intro e; simp [Fin.ext_iff, j] at e
         have hn2 : Fin.last (m + 6) ≠ j.succ := by intro e; simp [Fin.ext_iff, j] at e
-        simp [Equiv.swap_apply_of_ne_of_ne hn1 hn2, q746, q730]
-      · refine Fin.lastCases ?_ (fun _ _ => by simp [q729]) d1
+        simp [swap_apply_of_ne_of_ne hn1 hn2, q746, q730]
+      · refine lastCases ?_ (fun _ _ => by simp [q729]) d1
         have hn1 : (Fin.last (m + 5)).castSucc ≠ j.castSucc := by intro e; simp [Fin.ext_iff, j] at e
         have hn2 : (Fin.last (m + 5)).castSucc ≠ j.succ := by intro e; simp [Fin.ext_iff, j] at e
-        simp [Equiv.swap_apply_of_ne_of_ne hn1 hn2, q746, q730])
+        simp [swap_apply_of_ne_of_ne hn1 hn2, q746, q730])
   have w2 : AWalk (q728 (fun p => p = 1) (q728 (fun p => p = 0) q729)) l2
       (q732 j u) (q732 j (q804 m)) :=
     sw2.mono (fun d p hp => by
-      refine Fin.lastCases ?_ (fun d1 => ?_) d hp
+      refine lastCases ?_ (fun d1 => ?_) d hp
       · have hn1 : Fin.last (m + 6) ≠ j.castSucc := by intro e; simp [Fin.ext_iff, j] at e
         have hn2 : Fin.last (m + 6) ≠ j.succ := by intro e; simp [Fin.ext_iff, j] at e
-        simp [Equiv.swap_apply_of_ne_of_ne hn1 hn2, q747]
-      · refine Fin.lastCases ?_ (fun _ _ => by simp [q729]) d1
+        simp [swap_apply_of_ne_of_ne hn1 hn2, q747]
+      · refine lastCases ?_ (fun _ _ => by simp [q729]) d1
         have hn1 : (Fin.last (m + 5)).castSucc ≠ j.castSucc := by intro e; simp [Fin.ext_iff, j] at e
         have hn2 : (Fin.last (m + 5)).castSucc ≠ j.succ := by intro e; simp [Fin.ext_iff, j] at e
-        simp [Equiv.swap_apply_of_ne_of_ne hn1 hn2, q747])
+        simp [swap_apply_of_ne_of_ne hn1 hn2, q747])
   have hst : q732 j (q803 m) =
       q701 1 (q701 0 (q701 2 (q701 0 (q702 1 (q712 (m + 3)))))) :=
     q734 1 0 0 2 (q702 1 (q712 (m + 3)))
@@ -4733,24 +4231,24 @@ lemma q810 {m : ℕ} (h : q807 m) :
 lemma q811 {n : ℕ} {P : Fin n → Fin 4 → Prop} :
     ∀ d p, q728 q730 (q728 q730 (q728 q730 (q728 q730 P))) d p → q746 d p := by
   intro d p h
-  refine Fin.lastCases (by simp [q730]) (fun d1 => ?_) d h
-  refine Fin.lastCases (by simp [q730]) (fun d2 => ?_) d1
-  refine Fin.lastCases (by simp [q730]) (fun d3 => ?_) d2
-  refine Fin.lastCases (by simp [q730]) (fun _ _ => by simp [q746, q729]) d3
+  refine lastCases (by simp [q730]) (fun d1 => ?_) d h
+  refine lastCases (by simp [q730]) (fun d2 => ?_) d1
+  refine lastCases (by simp [q730]) (fun d3 => ?_) d2
+  refine lastCases (by simp [q730]) (fun _ _ => by simp [q746, q729]) d3
 
 lemma q812 {n : ℕ} {P : Fin n → Fin 4 → Prop} :
     ∀ d p, q728 q730 (q728 q730 (q728 q730 (q728 q730 P))) d p → q747 d p := by
   intro d p h
-  refine Fin.lastCases (by simp [q730]) (fun d1 => ?_) d h
-  refine Fin.lastCases (by simp [q730]) (fun d2 => ?_) d1
-  refine Fin.lastCases (by simp [q730]) (fun d3 => ?_) d2
-  refine Fin.lastCases (by simp [q730]) (fun _ _ => by simp [q747, q729]) d3
+  refine lastCases (by simp [q730]) (fun d1 => ?_) d h
+  refine lastCases (by simp [q730]) (fun d2 => ?_) d1
+  refine lastCases (by simp [q730]) (fun d3 => ?_) d2
+  refine lastCases (by simp [q730]) (fun _ _ => by simp [q747, q729]) d3
 
 lemma q813 {n : ℕ} {P : Fin n → Fin 4 → Prop} :
     ∀ d p, q728 q730 (q728 q730 P) d p → q749 d p := by
   intro d p h
-  refine Fin.lastCases (by simp [q730]) (fun d1 => ?_) d h
-  refine Fin.lastCases (by simp [q730]) (fun _ _ => by simp [q749, q729]) d1
+  refine lastCases (by simp [q730]) (fun d1 => ?_) d h
+  refine lastCases (by simp [q730]) (fun _ _ => by simp [q749, q729]) d1
 
 lemma q814 (r : ℕ) :
     (q689 (r + 4) + 1 + q688 (r + 4) + 1 + q689 (r + 4) + 1) +
@@ -4853,9 +4351,9 @@ lemma q815 : ∀ m, q807 m ∧ (3 ≤ m → q808 (m - 3)) := by
             have w0 := q810 hMq
             have w1 := AWalk.insertAt1 (p1 := 0) (by intro p hp; subst hp; decide) w0
             exact w1.mono (fun d p hp => by
-              refine Fin.lastCases ?_ (fun d1 => ?_) d hp
+              refine lastCases ?_ (fun d1 => ?_) d hp
               · simp [q749]
-              · refine Fin.lastCases (by simp [q730]) (fun _ _ => by simp [q749, q729]) d1)
+              · refine lastCases (by simp [q730]) (fun _ _ => by simp [q749, q729]) d1)
           have s4 : AWalk q749 (q689 (q + 2))
               (q701 2 (q701 0 (q701 1 (q701 3 (q701 2 (q701 3 (q713 (q + 2))))))))
               (q701 2 (q701 0 (q701 1 (q701 3 (q701 2 (q701 3 (q702 3 (q711 (q + 2))))))))) :=
@@ -4903,8 +4401,8 @@ lemma q815 : ∀ m, q807 m ∧ (3 ≤ m → q808 (m - 3)) := by
               (q701 2 (q701 1 (q701 2 (q701 3 (q713 (q + 4)))))) :=
             ((AWalk.step0 0 _ (q727 (by decide) (q727 (by decide)
               (q726 (q719 _) (by decide) (by decide))))).addTop 2).mono (fun d p hp => by
-                refine Fin.lastCases (by simp [q730]) (fun d1 => ?_) d hp
-                refine Fin.lastCases (by intro hq; simp [q749] at hq ⊢; exact hq) (fun _ => by simp [q731]) d1)
+                refine lastCases (by simp [q730]) (fun d1 => ?_) d hp
+                refine lastCases (by intro hq; simp [q749] at hq ⊢; exact hq) (fun _ => by simp [q731]) d1)
           have hall := (((((((((s1.trans s2).trans s3).trans s4).trans s5).trans s6).trans s7).trans s8).trans s9).trans (eq910 ▸ s10)).trans s11
           have hlen :
               q688 (q + 3) + 1 + q695 q + q689 (q + 2) + 1 + q688 (q + 2) + 1 + q689 (q + 2) + 1 +
@@ -4960,10 +4458,10 @@ lemma q815 : ∀ m, q807 m ∧ (3 ≤ m → q808 (m - 3)) := by
         ((((AWalk.step0 2 _ (q727 (by decide) (q727 (by decide)
           (q726 (q724 (q720 _) 2) (by decide) (by decide))))).addTop 0).addTop 0).addTop 1).mono
           (fun d p hp => by
-            refine Fin.lastCases (by simp [q730]) (fun d1 => ?_) d hp
-            refine Fin.lastCases (by simp [q730]) (fun d2 => ?_) d1
-            refine Fin.lastCases (by simp [q730]) (fun d3 => ?_) d2
-            refine Fin.lastCases (by intro hq; simp [q746] at hq ⊢; exact hq) (fun _ => by simp [q731]) d3)
+            refine lastCases (by simp [q730]) (fun d1 => ?_) d hp
+            refine lastCases (by simp [q730]) (fun d2 => ?_) d1
+            refine lastCases (by simp [q730]) (fun d3 => ?_) d2
+            refine lastCases (by intro hq; simp [q746] at hq ⊢; exact hq) (fun _ => by simp [q731]) d3)
       have hpre := (((((p1.trans p2).trans p3).trans p4).trans p5).trans p6)
       -- M_post (r + 3): Steps 4..10
       have q1 : AWalk q747 (q688 (r + 4))
@@ -4999,10 +4497,10 @@ lemma q815 : ∀ m, q807 m ∧ (3 ≤ m → q808 (m - 3)) := by
         have w2 := AWalk.insertAt2 (p2 := 3) (by intro p hp; subst hp; decide) (by intro p hp; subst hp; decide) w1
         have w3 := AWalk.insertAt1 (p1 := 0) (by intro p hp; subst hp; decide) w2
         exact w3.mono (fun d p hp => by
-          refine Fin.lastCases (by simp [q747]) (fun d1 => ?_) d hp
-          refine Fin.lastCases (by simp [q730]) (fun d2 => ?_) d1
-          refine Fin.lastCases (by intro h; simp [q747] at h ⊢; exact Or.inl h) (fun d3 => ?_) d2
-          refine Fin.lastCases (by simp [q730]) (fun _ _ => by simp [q747, q729]) d3)
+          refine lastCases (by simp [q747]) (fun d1 => ?_) d hp
+          refine lastCases (by simp [q730]) (fun d2 => ?_) d1
+          refine lastCases (by intro h; simp [q747] at h ⊢; exact Or.inl h) (fun d3 => ?_) d2
+          refine lastCases (by simp [q730]) (fun _ _ => by simp [q747, q729]) d3)
       have q6 : AWalk q747 (q689 (r + 3))
           (q701 2 (q701 0 (q701 1 (q701 3 (q701 3 (q701 2 (q701 3 (q713 (r + 3)))))))))
           (q701 2 (q701 0 (q701 1 (q701 3 (q701 3 (q701 2 (q701 3 (q702 3 (q711 (r + 3)))))))))) :=
@@ -5037,9 +4535,9 @@ lemma q815 : ∀ m, q807 m ∧ (3 ≤ m → q808 (m - 3)) := by
         (((AWalk.step0 1 _ (q727 (by decide) (q727 (by decide) (q727 (by decide)
           (q727 (by decide) (q726 (q724 (q717 _) 1) (by decide) (by decide))))))).addTop 0).addTop 2).mono
           (fun d p hp => by
-            refine Fin.lastCases (by simp [q730]) (fun d1 => ?_) d hp
-            refine Fin.lastCases (by simp [q730]) (fun d2 => ?_) d1
-            refine Fin.lastCases (by intro h; simp [q747] at h ⊢; exact Or.inr h) (fun _ => by simp [q731]) d2)
+            refine lastCases (by simp [q730]) (fun d1 => ?_) d hp
+            refine lastCases (by simp [q730]) (fun d2 => ?_) d1
+            refine lastCases (by intro h; simp [q747] at h ⊢; exact Or.inr h) (fun _ => by simp [q731]) d2)
       have eq1112 : q701 3 (q701 0 (q702 1 (q711 (r + 3)))) = q702 1 (q711 (r + 5)) := by
         simp [q711, q706]
       have q12 : AWalk q747 (q688 (r + 5))
@@ -5054,8 +4552,8 @@ lemma q815 : ∀ m, q807 m ∧ (3 ≤ m → q808 (m - 3)) := by
         ((AWalk.step0 0 _ (q727 (by decide) (q727 (by decide) (q727 (by decide)
           (q726 (q719 _) (by decide) (by decide)))))).addTop 2).mono
           (fun d p hp => by
-            refine Fin.lastCases (by simp [q730]) (fun d1 => ?_) d hp
-            refine Fin.lastCases (by intro h; simp [q747] at h ⊢; exact h) (fun _ => by simp [q731]) d1)
+            refine lastCases (by simp [q730]) (fun d1 => ?_) d hp
+            refine lastCases (by intro h; simp [q747] at h ⊢; exact h) (fun _ => by simp [q731]) d1)
       have q12' : AWalk q747 (q688 (r + 5))
           (q701 2 (q701 0 (q701 2 (q701 3 (q701 3 (q701 3 (q701 0 (q702 1 (q711 (r + 3))))))))))
           (q701 2 (q701 0 (q701 2 (q701 3 (q701 3 (q713 (r + 5))))))) := by
@@ -5303,7 +4801,7 @@ lemma q820 (m : ℕ) :
 /-! ### 7. Top-level walks `W0` (`0^n → q711 n`) and `W4` (`0^n → q712 n`) -/
 
 lemma q821 {n : ℕ} : q701 (0 : Fin 4) (fun _ : Fin n => 0) = (fun _ : Fin (n + 1) => 0) := by
-  funext i; refine Fin.lastCases ?_ (fun _ => ?_) i <;> simp
+  funext i; refine lastCases ?_ (fun _ => ?_) i <;> simp
 
 lemma q822 : ∀ n ≥ 6, AWalk q729 (q697 n) (fun _ => 0) (q711 n) := by
   intro n
@@ -5408,7 +4906,7 @@ theorem q828 (m : ℕ)
       (Q := q729) (fun _ _ _ => trivial)
     have hconst : q701 2 (q702 1 (q703 (fun _ : Fin (m+7) => 0))) = (fun _ => 2) := by
       funext i
-      refine Fin.lastCases ?_ (fun _ => ?_) i <;> simp [q702, q703]
+      refine lastCases ?_ (fun _ => ?_) i <;> simp [q702, q703]
     rw [q827, hconst] at hh
     exact hh
   have result := (((h0.trans h1).trans h2).trans h3).trans h4
@@ -5428,10 +4926,10 @@ theorem q831 (k : ℕ) (d : Fin 4) :
   have h := (q790 k).shift d
   have h' := h.mono (Q := q728 q730 (q728 (q829 d) q729)) (by
     intro i p hp
-    refine Fin.lastCases ?_ (fun j => ?_) i hp
+    refine lastCases ?_ (fun j => ?_) i hp
     · intro hlast
       simpa [q744, q730] using hlast
-    · refine Fin.lastCases ?_ (fun r => ?_) j
+    · refine lastCases ?_ (fun r => ?_) j
       · intro hsecond
         simpa [q744, q829] using hsecond
       · intro _
@@ -5446,10 +4944,10 @@ theorem q832 (k : ℕ) (d : Fin 4) :
   have h := (q790 k).revReflect.shift d
   have h' := h.mono (Q := q728 q730 (q728 (q830 d) q729)) (by
     intro i p hp
-    refine Fin.lastCases ?_ (fun j => ?_) i hp
+    refine lastCases ?_ (fun j => ?_) i hp
     · intro hlast
       simpa [q744, q730] using hlast
-    · refine Fin.lastCases ?_ (fun r => ?_) j
+    · refine lastCases ?_ (fun r => ?_) j
       · intro hsecond
         simpa [q744, q830] using hsecond
       · intro _
@@ -5481,7 +4979,7 @@ set_option maxHeartbeats 600000 in
 theorem q849 (k : ℕ) : AWalk q729 (q686 (k + 5) - 1)
     (q701 0 (q701 1 (q701 0 (q701 1 (q701 0 (q701 1 (q701 0 (q702 2 (q712 k)))))))))
     (q701 0 (q701 1 (q701 0 (q701 3 (q701 3 (q701 0 (q701 3 (q702 1 (q712 k))))))))) := by
-  simpa only [q706, q708, q707, q715, q716, Nat.add_assoc, Nat.reduceAdd, q833, q834, q835, q836, q837, q838, q839, q840, q841, q842, q843, q844, q845, q846, q847, q848] using ((((q831 (k + 3) 2)).addTop 1).addTop 0).mono (Q := q729) (fun _ _ _ => trivial)
+  simpa only [q706, q708, q707, q715, q716, Nat.add_assoc, reduceAdd, q833, q834, q835, q836, q837, q838, q839, q840, q841, q842, q843, q844, q845, q846, q847, q848] using ((((q831 (k + 3) 2)).addTop 1).addTop 0).mono (Q := q729) (fun _ _ _ => trivial)
 
 set_option maxHeartbeats 600000 in
 theorem q850 (k : ℕ) : AWalk q729 1
@@ -5493,31 +4991,31 @@ set_option maxHeartbeats 600000 in
 theorem q851 (k : ℕ) : AWalk q729 (q686 (k + 3) - 1)
     (q701 0 (q701 2 (q701 0 (q701 3 (q701 3 (q701 0 (q701 3 (q702 1 (q712 k)))))))))
     (q701 0 (q701 2 (q701 0 (q701 3 (q701 3 (q701 2 (q701 2 (q712 k)))))))) := by
-  simpa only [q706, q708, q707, q715, q716, Nat.add_assoc, Nat.reduceAdd, q833, q834, q835, q836, q837, q838, q839, q840, q841, q842, q843, q844, q845, q846, q847, q848] using ((((((q831 (k + 1) 1).insertAt1 3 (by simp only [q829, q830, q730] <;> decide)).addTop 0)).addTop 2).addTop 0).mono (Q := q729) (fun _ _ _ => trivial)
+  simpa only [q706, q708, q707, q715, q716, Nat.add_assoc, reduceAdd, q833, q834, q835, q836, q837, q838, q839, q840, q841, q842, q843, q844, q845, q846, q847, q848] using ((((((q831 (k + 1) 1).insertAt1 3 (by simp only [q829, q830, q730] <;> decide)).addTop 0)).addTop 2).addTop 0).mono (Q := q729) (fun _ _ _ => trivial)
 
 set_option maxHeartbeats 600000 in
 theorem q852 (k : ℕ) : AWalk q729 1
     (q701 0 (q701 2 (q701 0 (q701 3 (q701 3 (q701 2 (q701 2 (q712 k))))))))
     (q701 0 (q701 2 (q701 1 (q701 3 (q701 3 (q701 2 (q701 2 (q712 k)))))))) := by
-  simpa only [q706, q708, q707, q715, q716, Nat.add_assoc, Nat.reduceAdd, q833, q834, q835, q836, q837, q838, q839, q840, q841, q842, q843, q844, q845, q846, q847, q848] using ((((AWalk.step0 0 (q701 3 (q701 3 (q701 2 (q701 2 (q712 k))))) (q727 (by decide) (q727 (by decide) (q727 (by decide) (q727 (by decide) (q726 (q718 k) (by decide) (by decide)))))))).addTop 2).addTop 0).mono (Q := q729) (fun _ _ _ => trivial)
+  simpa only [q706, q708, q707, q715, q716, Nat.add_assoc, reduceAdd, q833, q834, q835, q836, q837, q838, q839, q840, q841, q842, q843, q844, q845, q846, q847, q848] using ((((AWalk.step0 0 (q701 3 (q701 3 (q701 2 (q701 2 (q712 k))))) (q727 (by decide) (q727 (by decide) (q727 (by decide) (q727 (by decide) (q726 (q718 k) (by decide) (by decide)))))))).addTop 2).addTop 0).mono (Q := q729) (fun _ _ _ => trivial)
 
 set_option maxHeartbeats 600000 in
 theorem q853 (k : ℕ) : AWalk q729 (q686 (k + 3) - 1)
     (q701 0 (q701 2 (q701 1 (q701 3 (q701 3 (q701 2 (q701 2 (q712 k))))))))
     (q701 0 (q701 2 (q701 1 (q701 3 (q701 1 (q701 2 (q701 1 (q702 3 (q712 k))))))))) := by
-  simpa only [q706, q708, q707, q715, q716, Nat.add_assoc, Nat.reduceAdd, q833, q834, q835, q836, q837, q838, q839, q840, q841, q842, q843, q844, q845, q846, q847, q848] using (((((((q831 (k + 1) 0).swapTop01 (by simp only [q829, q830, q730] <;> decide)).addTop 3).addTop 1)).addTop 2).addTop 0).mono (Q := q729) (fun _ _ _ => trivial)
+  simpa only [q706, q708, q707, q715, q716, Nat.add_assoc, reduceAdd, q833, q834, q835, q836, q837, q838, q839, q840, q841, q842, q843, q844, q845, q846, q847, q848] using (((((((q831 (k + 1) 0).swapTop01 (by simp only [q829, q830, q730] <;> decide)).addTop 3).addTop 1)).addTop 2).addTop 0).mono (Q := q729) (fun _ _ _ => trivial)
 
 set_option maxHeartbeats 600000 in
 theorem q854 (k : ℕ) : AWalk q729 1
     (q701 0 (q701 2 (q701 1 (q701 3 (q701 1 (q701 2 (q701 1 (q702 3 (q712 k)))))))))
     (q701 0 (q701 2 (q701 1 (q701 0 (q701 1 (q701 2 (q701 1 (q702 3 (q712 k))))))))) := by
-  simpa only [q706, q708, q707, q715, q716, Nat.add_assoc, Nat.reduceAdd, q833, q834, q835, q836, q837, q838, q839, q840, q841, q842, q843, q844, q845, q846, q847, q848] using (((((AWalk.step0 3 (q701 1 (q701 2 (q701 1 (q702 3 (q712 k))))) (q727 (by decide) (q727 (by decide) (q727 (by decide) (q726 (q724 (q718 k) 3) (by decide) (by decide)))))).addTop 1)).addTop 2).addTop 0).mono (Q := q729) (fun _ _ _ => trivial)
+  simpa only [q706, q708, q707, q715, q716, Nat.add_assoc, reduceAdd, q833, q834, q835, q836, q837, q838, q839, q840, q841, q842, q843, q844, q845, q846, q847, q848] using (((((AWalk.step0 3 (q701 1 (q701 2 (q701 1 (q702 3 (q712 k))))) (q727 (by decide) (q727 (by decide) (q727 (by decide) (q726 (q724 (q718 k) 3) (by decide) (by decide)))))).addTop 1)).addTop 2).addTop 0).mono (Q := q729) (fun _ _ _ => trivial)
 
 set_option maxHeartbeats 600000 in
 theorem q855 (k : ℕ) : AWalk q729 (q686 (k + 3) - 1)
     (q701 0 (q701 2 (q701 1 (q701 0 (q701 1 (q701 2 (q701 1 (q702 3 (q712 k)))))))))
     (q701 0 (q701 2 (q701 1 (q701 0 (q701 1 (q701 0 (q701 0 (q702 2 (q712 k))))))))) := by
-  simpa only [q706, q708, q707, q715, q716, Nat.add_assoc, Nat.reduceAdd, q833, q834, q835, q836, q837, q838, q839, q840, q841, q842, q843, q844, q845, q846, q847, q848] using ((((((q831 (k + 1) 3).insertAt1 0 (by simp only [q829, q830, q730] <;> decide)).insertAt2 1 (by simp only [q829, q830, q730] <;> decide) (by simp only [q829, q830, q730] <;> decide))).addTop 2).addTop 0).mono (Q := q729) (fun _ _ _ => trivial)
+  simpa only [q706, q708, q707, q715, q716, Nat.add_assoc, reduceAdd, q833, q834, q835, q836, q837, q838, q839, q840, q841, q842, q843, q844, q845, q846, q847, q848] using ((((((q831 (k + 1) 3).insertAt1 0 (by simp only [q829, q830, q730] <;> decide)).insertAt2 1 (by simp only [q829, q830, q730] <;> decide) (by simp only [q829, q830, q730] <;> decide))).addTop 2).addTop 0).mono (Q := q729) (fun _ _ _ => trivial)
 
 set_option maxHeartbeats 600000 in
 theorem q856 (k : ℕ) : AWalk q729 1
@@ -5529,19 +5027,19 @@ set_option maxHeartbeats 600000 in
 theorem q857 (k : ℕ) : AWalk q729 (q686 (k + 3) - 1)
     (q701 0 (q701 3 (q701 1 (q701 0 (q701 1 (q701 0 (q701 0 (q702 2 (q712 k)))))))))
     (q701 0 (q701 3 (q701 1 (q701 0 (q701 3 (q701 0 (q701 3 (q702 1 (q712 k))))))))) := by
-  simpa only [q706, q708, q707, q715, q716, Nat.add_assoc, Nat.reduceAdd, q833, q834, q835, q836, q837, q838, q839, q840, q841, q842, q843, q844, q845, q846, q847, q848] using ((((((q831 (k + 1) 2).insertAt2 0 (by simp only [q829, q830, q730] <;> decide) (by simp only [q829, q830, q730] <;> decide)).addTop 1)).addTop 3).addTop 0).mono (Q := q729) (fun _ _ _ => trivial)
+  simpa only [q706, q708, q707, q715, q716, Nat.add_assoc, reduceAdd, q833, q834, q835, q836, q837, q838, q839, q840, q841, q842, q843, q844, q845, q846, q847, q848] using ((((((q831 (k + 1) 2).insertAt2 0 (by simp only [q829, q830, q730] <;> decide) (by simp only [q829, q830, q730] <;> decide)).addTop 1)).addTop 3).addTop 0).mono (Q := q729) (fun _ _ _ => trivial)
 
 set_option maxHeartbeats 600000 in
 theorem q858 (k : ℕ) : AWalk q729 1
     (q701 0 (q701 3 (q701 1 (q701 0 (q701 3 (q701 0 (q701 3 (q702 1 (q712 k)))))))))
     (q701 0 (q701 3 (q701 2 (q701 0 (q701 3 (q701 0 (q701 3 (q702 1 (q712 k))))))))) := by
-  simpa only [q706, q708, q707, q715, q716, Nat.add_assoc, Nat.reduceAdd, q833, q834, q835, q836, q837, q838, q839, q840, q841, q842, q843, q844, q845, q846, q847, q848] using ((((AWalk.step0 1 (q701 0 (q701 3 (q701 0 (q701 3 (q702 1 (q712 k)))))) (q727 (by decide) (q727 (by decide) (q727 (by decide) (q727 (by decide) (q726 (q724 (q718 k) 1) (by decide) (by decide)))))))).addTop 3).addTop 0).mono (Q := q729) (fun _ _ _ => trivial)
+  simpa only [q706, q708, q707, q715, q716, Nat.add_assoc, reduceAdd, q833, q834, q835, q836, q837, q838, q839, q840, q841, q842, q843, q844, q845, q846, q847, q848] using ((((AWalk.step0 1 (q701 0 (q701 3 (q701 0 (q701 3 (q702 1 (q712 k)))))) (q727 (by decide) (q727 (by decide) (q727 (by decide) (q727 (by decide) (q726 (q724 (q718 k) 1) (by decide) (by decide)))))))).addTop 3).addTop 0).mono (Q := q729) (fun _ _ _ => trivial)
 
 set_option maxHeartbeats 600000 in
 theorem q859 (k : ℕ) : AWalk q729 (q686 (k + 4) - 1)
     (q701 0 (q701 3 (q701 2 (q701 0 (q701 3 (q701 0 (q701 3 (q702 1 (q712 k)))))))))
     (q701 0 (q701 3 (q701 2 (q701 2 (q701 3 (q701 3 (q701 2 (q712 k)))))))) := by
-  simpa only [q706, q708, q707, q715, q716, Nat.add_assoc, Nat.reduceAdd, q833, q834, q835, q836, q837, q838, q839, q840, q841, q842, q843, q844, q845, q846, q847, q848] using ((((((q832 (k + 2) 0).swapTop01 (by simp only [q829, q830, q730] <;> decide)).addTop 2)).addTop 3).addTop 0).mono (Q := q729) (fun _ _ _ => trivial)
+  simpa only [q706, q708, q707, q715, q716, Nat.add_assoc, reduceAdd, q833, q834, q835, q836, q837, q838, q839, q840, q841, q842, q843, q844, q845, q846, q847, q848] using ((((((q832 (k + 2) 0).swapTop01 (by simp only [q829, q830, q730] <;> decide)).addTop 2)).addTop 3).addTop 0).mono (Q := q729) (fun _ _ _ => trivial)
 
 set_option maxHeartbeats 600000 in
 theorem q860 (k : ℕ) : AWalk q729 1
@@ -5553,7 +5051,7 @@ set_option maxHeartbeats 600000 in
 theorem q861 (k : ℕ) : AWalk q729 (q686 (k + 4) - 1)
     (q701 1 (q701 3 (q701 2 (q701 2 (q701 3 (q701 3 (q701 2 (q712 k))))))))
     (q701 1 (q701 3 (q701 2 (q701 2 (q701 1 (q701 2 (q701 1 (q702 3 (q712 k))))))))) := by
-  simpa only [q706, q708, q707, q715, q716, Nat.add_assoc, Nat.reduceAdd, q833, q834, q835, q836, q837, q838, q839, q840, q841, q842, q843, q844, q845, q846, q847, q848] using (((((q832 (k + 2) 3).insertAt1 2 (by simp only [q829, q830, q730] <;> decide))).addTop 3).addTop 1).mono (Q := q729) (fun _ _ _ => trivial)
+  simpa only [q706, q708, q707, q715, q716, Nat.add_assoc, reduceAdd, q833, q834, q835, q836, q837, q838, q839, q840, q841, q842, q843, q844, q845, q846, q847, q848] using (((((q832 (k + 2) 3).insertAt1 2 (by simp only [q829, q830, q730] <;> decide))).addTop 3).addTop 1).mono (Q := q729) (fun _ _ _ => trivial)
 
 set_option maxHeartbeats 600000 in
 theorem q862 (k : ℕ) : AWalk q729 1
@@ -5565,19 +5063,19 @@ set_option maxHeartbeats 600000 in
 theorem q863 (k : ℕ) : AWalk q729 (q686 (k + 4) - 1)
     (q701 1 (q701 0 (q701 2 (q701 2 (q701 1 (q701 2 (q701 1 (q702 3 (q712 k)))))))))
     (q701 1 (q701 0 (q701 2 (q701 0 (q701 1 (q701 1 (q701 0 (q702 2 (q712 k))))))))) := by
-  simpa only [q706, q708, q707, q715, q716, Nat.add_assoc, Nat.reduceAdd, q833, q834, q835, q836, q837, q838, q839, q840, q841, q842, q843, q844, q845, q846, q847, q848] using ((((((q832 (k + 2) 2).swapTop01 (by simp only [q829, q830, q730] <;> decide)).addTop 2)).addTop 0).addTop 1).mono (Q := q729) (fun _ _ _ => trivial)
+  simpa only [q706, q708, q707, q715, q716, Nat.add_assoc, reduceAdd, q833, q834, q835, q836, q837, q838, q839, q840, q841, q842, q843, q844, q845, q846, q847, q848] using ((((((q832 (k + 2) 2).swapTop01 (by simp only [q829, q830, q730] <;> decide)).addTop 2)).addTop 0).addTop 1).mono (Q := q729) (fun _ _ _ => trivial)
 
 set_option maxHeartbeats 600000 in
 theorem q864 (k : ℕ) : AWalk q729 1
     (q701 1 (q701 0 (q701 2 (q701 0 (q701 1 (q701 1 (q701 0 (q702 2 (q712 k)))))))))
     (q701 1 (q701 0 (q701 3 (q701 0 (q701 1 (q701 1 (q701 0 (q702 2 (q712 k))))))))) := by
-  simpa only [q706, q708, q707, q715, q716, Nat.add_assoc, Nat.reduceAdd, q833, q834, q835, q836, q837, q838, q839, q840, q841, q842, q843, q844, q845, q846, q847, q848] using ((((AWalk.step0 2 (q701 0 (q701 1 (q701 1 (q701 0 (q702 2 (q712 k)))))) (q727 (by decide) (q727 (by decide) (q727 (by decide) (q727 (by decide) (q726 (q724 (q718 k) 2) (by decide) (by decide)))))))).addTop 0).addTop 1).mono (Q := q729) (fun _ _ _ => trivial)
+  simpa only [q706, q708, q707, q715, q716, Nat.add_assoc, reduceAdd, q833, q834, q835, q836, q837, q838, q839, q840, q841, q842, q843, q844, q845, q846, q847, q848] using ((((AWalk.step0 2 (q701 0 (q701 1 (q701 1 (q701 0 (q702 2 (q712 k)))))) (q727 (by decide) (q727 (by decide) (q727 (by decide) (q727 (by decide) (q726 (q724 (q718 k) 2) (by decide) (by decide)))))))).addTop 0).addTop 1).mono (Q := q729) (fun _ _ _ => trivial)
 
 set_option maxHeartbeats 600000 in
 theorem q865 (k : ℕ) : AWalk q729 (q686 (k + 4) - 1)
     (q701 1 (q701 0 (q701 3 (q701 0 (q701 1 (q701 1 (q701 0 (q702 2 (q712 k)))))))))
     (q701 1 (q701 0 (q701 3 (q701 0 (q701 3 (q701 0 (q701 3 (q702 1 (q712 k))))))))) := by
-  simpa only [q706, q708, q707, q715, q716, Nat.add_assoc, Nat.reduceAdd, q833, q834, q835, q836, q837, q838, q839, q840, q841, q842, q843, q844, q845, q846, q847, q848] using ((((((q832 (k + 2) 1).insertAt1 3 (by simp only [q829, q830, q730] <;> decide)).swapTop01 (by simp only [q829, q830, q730] <;> decide))).addTop 0).addTop 1).mono (Q := q729) (fun _ _ _ => trivial)
+  simpa only [q706, q708, q707, q715, q716, Nat.add_assoc, reduceAdd, q833, q834, q835, q836, q837, q838, q839, q840, q841, q842, q843, q844, q845, q846, q847, q848] using ((((((q832 (k + 2) 1).insertAt1 3 (by simp only [q829, q830, q730] <;> decide)).swapTop01 (by simp only [q829, q830, q730] <;> decide))).addTop 0).addTop 1).mono (Q := q729) (fun _ _ _ => trivial)
 
 set_option maxHeartbeats 600000 in
 theorem q866 (k : ℕ) : AWalk q729 1
@@ -5589,7 +5087,7 @@ set_option maxHeartbeats 600000 in
 theorem q867 (k : ℕ) : AWalk q729 (q686 (k + 4) - 1)
     (q701 2 (q701 0 (q701 3 (q701 0 (q701 3 (q701 0 (q701 3 (q702 1 (q712 k)))))))))
     (q701 2 (q701 0 (q701 3 (q701 2 (q701 3 (q701 3 (q701 2 (q712 k)))))))) := by
-  simpa only [q706, q708, q707, q715, q716, Nat.add_assoc, Nat.reduceAdd, q833, q834, q835, q836, q837, q838, q839, q840, q841, q842, q843, q844, q845, q846, q847, q848] using (((((q832 (k + 2) 0).insertAt2 3 (by simp only [q829, q830, q730] <;> decide) (by simp only [q829, q830, q730] <;> decide))).addTop 0).addTop 2).mono (Q := q729) (fun _ _ _ => trivial)
+  simpa only [q706, q708, q707, q715, q716, Nat.add_assoc, reduceAdd, q833, q834, q835, q836, q837, q838, q839, q840, q841, q842, q843, q844, q845, q846, q847, q848] using (((((q832 (k + 2) 0).insertAt2 3 (by simp only [q829, q830, q730] <;> decide) (by simp only [q829, q830, q730] <;> decide))).addTop 0).addTop 2).mono (Q := q729) (fun _ _ _ => trivial)
 
 set_option maxHeartbeats 600000 in
 theorem q868 (k : ℕ) : AWalk q729 1
@@ -5601,31 +5099,31 @@ set_option maxHeartbeats 600000 in
 theorem q869 (k : ℕ) : AWalk q729 (q686 (k + 2) - 1)
     (q701 2 (q701 1 (q701 3 (q701 2 (q701 3 (q701 3 (q701 2 (q712 k))))))))
     (q701 2 (q701 1 (q701 3 (q701 2 (q701 3 (q701 1 (q701 2 (q702 3 (q712 k))))))))) := by
-  simpa only [q706, q708, q707, q715, q716, Nat.add_assoc, Nat.reduceAdd, q833, q834, q835, q836, q837, q838, q839, q840, q841, q842, q843, q844, q845, q846, q847, q848] using (((((((q832 (k) 3).insertAt2 2 (by simp only [q829, q830, q730] <;> decide) (by simp only [q829, q830, q730] <;> decide)).insertAt1 3 (by simp only [q829, q830, q730] <;> decide)).addTop 3)).addTop 1).addTop 2).mono (Q := q729) (fun _ _ _ => trivial)
+  simpa only [q706, q708, q707, q715, q716, Nat.add_assoc, reduceAdd, q833, q834, q835, q836, q837, q838, q839, q840, q841, q842, q843, q844, q845, q846, q847, q848] using (((((((q832 (k) 3).insertAt2 2 (by simp only [q829, q830, q730] <;> decide) (by simp only [q829, q830, q730] <;> decide)).insertAt1 3 (by simp only [q829, q830, q730] <;> decide)).addTop 3)).addTop 1).addTop 2).mono (Q := q729) (fun _ _ _ => trivial)
 
 set_option maxHeartbeats 600000 in
 theorem q870 (k : ℕ) : AWalk q729 1
     (q701 2 (q701 1 (q701 3 (q701 2 (q701 3 (q701 1 (q701 2 (q702 3 (q712 k)))))))))
     (q701 2 (q701 1 (q701 3 (q701 2 (q701 0 (q701 1 (q701 2 (q702 3 (q712 k))))))))) := by
-  simpa only [q706, q708, q707, q715, q716, Nat.add_assoc, Nat.reduceAdd, q833, q834, q835, q836, q837, q838, q839, q840, q841, q842, q843, q844, q845, q846, q847, q848] using ((((((AWalk.step0 3 (q701 1 (q701 2 (q702 3 (q712 k)))) (q727 (by decide) (q727 (by decide) (q726 (q724 (q718 k) 3) (by decide) (by decide))))).addTop 2).addTop 3)).addTop 1).addTop 2).mono (Q := q729) (fun _ _ _ => trivial)
+  simpa only [q706, q708, q707, q715, q716, Nat.add_assoc, reduceAdd, q833, q834, q835, q836, q837, q838, q839, q840, q841, q842, q843, q844, q845, q846, q847, q848] using ((((((AWalk.step0 3 (q701 1 (q701 2 (q702 3 (q712 k)))) (q727 (by decide) (q727 (by decide) (q726 (q724 (q718 k) 3) (by decide) (by decide))))).addTop 2).addTop 3)).addTop 1).addTop 2).mono (Q := q729) (fun _ _ _ => trivial)
 
 set_option maxHeartbeats 600000 in
 theorem q871 (k : ℕ) : AWalk q729 (q686 (k + 2) - 1)
     (q701 2 (q701 1 (q701 3 (q701 2 (q701 0 (q701 1 (q701 2 (q702 3 (q712 k)))))))))
     (q701 2 (q701 1 (q701 3 (q701 2 (q701 0 (q701 1 (q701 0 (q702 2 (q712 k))))))))) := by
-  simpa only [q706, q708, q707, q715, q716, Nat.add_assoc, Nat.reduceAdd, q833, q834, q835, q836, q837, q838, q839, q840, q841, q842, q843, q844, q845, q846, q847, q848] using ((((((((q832 (k) 2).insertAt1 0 (by simp only [q829, q830, q730] <;> decide)).swapTop01 (by simp only [q829, q830, q730] <;> decide)).addTop 2).addTop 3)).addTop 1).addTop 2).mono (Q := q729) (fun _ _ _ => trivial)
+  simpa only [q706, q708, q707, q715, q716, Nat.add_assoc, reduceAdd, q833, q834, q835, q836, q837, q838, q839, q840, q841, q842, q843, q844, q845, q846, q847, q848] using ((((((((q832 (k) 2).insertAt1 0 (by simp only [q829, q830, q730] <;> decide)).swapTop01 (by simp only [q829, q830, q730] <;> decide)).addTop 2).addTop 3)).addTop 1).addTop 2).mono (Q := q729) (fun _ _ _ => trivial)
 
 set_option maxHeartbeats 600000 in
 theorem q872 (k : ℕ) : AWalk q729 1
     (q701 2 (q701 1 (q701 3 (q701 2 (q701 0 (q701 1 (q701 0 (q702 2 (q712 k)))))))))
     (q701 2 (q701 1 (q701 3 (q701 3 (q701 0 (q701 1 (q701 0 (q702 2 (q712 k))))))))) := by
-  simpa only [q706, q708, q707, q715, q716, Nat.add_assoc, Nat.reduceAdd, q833, q834, q835, q836, q837, q838, q839, q840, q841, q842, q843, q844, q845, q846, q847, q848] using (((((AWalk.step0 2 (q701 0 (q701 1 (q701 0 (q702 2 (q712 k))))) (q727 (by decide) (q727 (by decide) (q727 (by decide) (q726 (q724 (q718 k) 2) (by decide) (by decide)))))).addTop 3)).addTop 1).addTop 2).mono (Q := q729) (fun _ _ _ => trivial)
+  simpa only [q706, q708, q707, q715, q716, Nat.add_assoc, reduceAdd, q833, q834, q835, q836, q837, q838, q839, q840, q841, q842, q843, q844, q845, q846, q847, q848] using (((((AWalk.step0 2 (q701 0 (q701 1 (q701 0 (q702 2 (q712 k))))) (q727 (by decide) (q727 (by decide) (q727 (by decide) (q726 (q724 (q718 k) 2) (by decide) (by decide)))))).addTop 3)).addTop 1).addTop 2).mono (Q := q729) (fun _ _ _ => trivial)
 
 set_option maxHeartbeats 600000 in
 theorem q873 (k : ℕ) : AWalk q729 (q686 (k + 3) - 1)
     (q701 2 (q701 1 (q701 3 (q701 3 (q701 0 (q701 1 (q701 0 (q702 2 (q712 k)))))))))
     (q701 2 (q701 1 (q701 3 (q701 3 (q701 0 (q701 3 (q701 3 (q702 1 (q712 k))))))))) := by
-  simpa only [q706, q708, q707, q715, q716, Nat.add_assoc, Nat.reduceAdd, q833, q834, q835, q836, q837, q838, q839, q840, q841, q842, q843, q844, q845, q846, q847, q848] using (((((((q831 (k + 1) 2).insertAt1 3 (by simp only [q829, q830, q730] <;> decide)).swapTop01 (by simp only [q829, q830, q730] <;> decide)).addTop 3)).addTop 1).addTop 2).mono (Q := q729) (fun _ _ _ => trivial)
+  simpa only [q706, q708, q707, q715, q716, Nat.add_assoc, reduceAdd, q833, q834, q835, q836, q837, q838, q839, q840, q841, q842, q843, q844, q845, q846, q847, q848] using (((((((q831 (k + 1) 2).insertAt1 3 (by simp only [q829, q830, q730] <;> decide)).swapTop01 (by simp only [q829, q830, q730] <;> decide)).addTop 3)).addTop 1).addTop 2).mono (Q := q729) (fun _ _ _ => trivial)
 
 set_option maxHeartbeats 600000 in
 theorem q874 (k : ℕ) : AWalk q729 1
@@ -5637,7 +5135,7 @@ set_option maxHeartbeats 600000 in
 theorem q875 (k : ℕ) : AWalk q729 (q686 (k + 3) - 1)
     (q701 2 (q701 2 (q701 3 (q701 3 (q701 0 (q701 3 (q701 3 (q702 1 (q712 k)))))))))
     (q701 2 (q701 2 (q701 3 (q701 3 (q701 2 (q701 3 (q701 2 (q712 k)))))))) := by
-  simpa only [q706, q708, q707, q715, q716, Nat.add_assoc, Nat.reduceAdd, q833, q834, q835, q836, q837, q838, q839, q840, q841, q842, q843, q844, q845, q846, q847, q848] using ((((((q831 (k + 1) 1).insertAt2 3 (by simp only [q829, q830, q730] <;> decide) (by simp only [q829, q830, q730] <;> decide)).insertAt1 3 (by simp only [q829, q830, q730] <;> decide))).addTop 2).addTop 2).mono (Q := q729) (fun _ _ _ => trivial)
+  simpa only [q706, q708, q707, q715, q716, Nat.add_assoc, reduceAdd, q833, q834, q835, q836, q837, q838, q839, q840, q841, q842, q843, q844, q845, q846, q847, q848] using ((((((q831 (k + 1) 1).insertAt2 3 (by simp only [q829, q830, q730] <;> decide) (by simp only [q829, q830, q730] <;> decide)).insertAt1 3 (by simp only [q829, q830, q730] <;> decide))).addTop 2).addTop 2).mono (Q := q729) (fun _ _ _ => trivial)
 
 private theorem q876 (a b c d e : ℕ)
     (ha : 1 ≤ a) (hb : 1 ≤ b) (hc : 1 ≤ c) (hd : 1 ≤ d)
@@ -5691,7 +5189,7 @@ private theorem q878 (k : ℕ) :
   have s26 := q875 k
   have h := ((((((((((((((((((((((((((s0.trans s1).trans s2).trans s3).trans s4).trans s5).trans s6).trans s7).trans s8).trans s9).trans s10).trans s11).trans s12).trans s13).trans s14).trans s15).trans s16).trans s17).trans s18).trans s19).trans s20).trans s21).trans s22).trans s23).trans s24).trans s25).trans s26)
   have h' := h.castLen (q877 k)
-  simpa only [q823, q714, q706, q708, q707, q715, q716, Nat.add_assoc, Nat.reduceAdd, q833, q834, q835, q836, q837, q838, q839, q840, q841, q842, q843, q844, q845, q846, q847, q848] using h'
+  simpa only [q823, q714, q706, q708, q707, q715, q716, Nat.add_assoc, reduceAdd, q833, q834, q835, q836, q837, q838, q839, q840, q841, q842, q843, q844, q845, q846, q847, q848] using h'
 
 end A338024H2
 
@@ -5753,12 +5251,12 @@ private def q886 (n : ℕ) : ℕ := if Odd n then 19 else 17
 private theorem q887 {n : ℕ} (hn : 2 ≤ n) :
     q886 n = q886 (n-2) := by
   have h : Odd n ↔ Odd (n-2) := by
-    rw [Nat.odd_iff, Nat.odd_iff]
+    rw [odd_iff, odd_iff]
     omega
   unfold q886
   by_cases ho : Odd n
-  · rw [if_pos ho, if_pos (h.mp ho)]
-  · rw [if_neg ho, if_neg fun hp => ho (h.mpr hp)]
+  · rw [if_pos ho, if_pos (h.1 ho)]
+  · rw [if_neg ho, if_neg fun hp => ho (h.2 hp)]
 
 private theorem q888 {n : ℕ} (hn : 6 ≤ n) :
     q882 n = q882 (n-2) + 2 * q882 (n-3) + 2 * q882 (n-4) + q886 n := by
@@ -5780,12 +5278,12 @@ private theorem q888 {n : ℕ} (hn : 6 ≤ n) :
 private theorem q889 {n : ℕ} (hn : 2 ≤ n) :
     q886 (n-1) + q886 (n-2) = 36 := by
   have h : Odd (n-1) ↔ ¬ Odd (n-2) := by
-    rw [Nat.odd_iff, Nat.odd_iff]
+    rw [odd_iff, odd_iff]
     omega
   unfold q886
   by_cases ho : Odd (n-2)
-  · rw [if_neg (fun hp => h.mp hp ho), if_pos ho]
-  · rw [if_pos (h.mpr ho), if_neg ho]
+  · rw [if_neg (fun hp => h.1 hp ho), if_pos ho]
+  · rw [if_pos (h.2 ho), if_neg ho]
 
 def q890 (n : ℕ) : ℕ :=
   q882 (n-1) + q882 (n-2) + 4 * q879 (n-3) + 7 * q879 (n-4) + 4 * q879 (n-5) + 4 * q879 (n-6) + 1
@@ -5877,11 +5375,11 @@ private theorem AWalk.canOpposite {n m : ℕ}
   intro i
   obtain ⟨d, hlegal, hupdate⟩ := hstep i
   refine ⟨d, ?_, ?_, ?_⟩
-  · rw [hupdate, Function.update_self]
+  · rw [hupdate, update_self]
   · intro j hj
-    rw [hupdate, Function.update_of_ne hj]
+    rw [hupdate, update_of_ne hj]
   · intro j hj
-    rw [hupdate, Function.update_self]
+    rw [hupdate, update_self]
     exact hlegal j hj
 
 private def q896 : List (Fin 6) :=
@@ -5908,10 +5406,10 @@ private def q899 : List (Fin 1) :=
 
 private theorem q900 : OMA.S_oeis_a292764.CanTransfer 1 (OMA.HanoiOppositeBudget.q673 1) := by
   have hw := q743 (P := q729) (Pb := q758) (fun _ _ _ => trivial)
-    q899 (List.replicate 1 0) (List.replicate 1 2) rfl rfl (by decide)
-  have ht : (fun _ : Fin 1 => (2 : Fin 4)) = q737 (List.replicate 1 2) rfl := by
+    q899 (replicate 1 0) (replicate 1 2) rfl rfl (by decide)
+  have ht : (fun _ : Fin 1 => (2 : Fin 4)) = q737 (replicate 1 2) rfl := by
     funext i
-    simp only [q737, List.getElem_replicate]
+    simp only [q737, getElem_replicate]
   rw [← q741, ← ht] at hw
   exact hw.canOpposite
 
@@ -5920,10 +5418,10 @@ private def q901 : List (Fin 2) :=
 
 private theorem q902 : OMA.S_oeis_a292764.CanTransfer 2 (OMA.HanoiOppositeBudget.q673 2) := by
   have hw := q743 (P := q729) (Pb := q758) (fun _ _ _ => trivial)
-    q901 (List.replicate 2 0) (List.replicate 2 2) rfl rfl (by decide)
-  have ht : (fun _ : Fin 2 => (2 : Fin 4)) = q737 (List.replicate 2 2) rfl := by
+    q901 (replicate 2 0) (replicate 2 2) rfl rfl (by decide)
+  have ht : (fun _ : Fin 2 => (2 : Fin 4)) = q737 (replicate 2 2) rfl := by
     funext i
-    simp only [q737, List.getElem_replicate]
+    simp only [q737, getElem_replicate]
   rw [← q741, ← ht] at hw
   exact hw.canOpposite
 
@@ -5932,10 +5430,10 @@ private def q903 : List (Fin 3) :=
 
 private theorem q904 : OMA.S_oeis_a292764.CanTransfer 3 (OMA.HanoiOppositeBudget.q673 3) := by
   have hw := q743 (P := q729) (Pb := q758) (fun _ _ _ => trivial)
-    q903 (List.replicate 3 0) (List.replicate 3 2) rfl rfl (by decide)
-  have ht : (fun _ : Fin 3 => (2 : Fin 4)) = q737 (List.replicate 3 2) rfl := by
+    q903 (replicate 3 0) (replicate 3 2) rfl rfl (by decide)
+  have ht : (fun _ : Fin 3 => (2 : Fin 4)) = q737 (replicate 3 2) rfl := by
     funext i
-    simp only [q737, List.getElem_replicate]
+    simp only [q737, getElem_replicate]
   rw [← q741, ← ht] at hw
   exact hw.canOpposite
 
@@ -5945,10 +5443,10 @@ private def q905 : List (Fin 4) :=
 
 private theorem q906 : OMA.S_oeis_a292764.CanTransfer 4 (OMA.HanoiOppositeBudget.q673 4) := by
   have hw := q743 (P := q729) (Pb := q758) (fun _ _ _ => trivial)
-    q905 (List.replicate 4 0) (List.replicate 4 2) rfl rfl (by decide)
-  have ht : (fun _ : Fin 4 => (2 : Fin 4)) = q737 (List.replicate 4 2) rfl := by
+    q905 (replicate 4 0) (replicate 4 2) rfl rfl (by decide)
+  have ht : (fun _ : Fin 4 => (2 : Fin 4)) = q737 (replicate 4 2) rfl := by
     funext i
-    simp only [q737, List.getElem_replicate]
+    simp only [q737, getElem_replicate]
   rw [← q741, ← ht] at hw
   exact hw.canOpposite
 
@@ -5959,10 +5457,10 @@ private def q907 : List (Fin 5) :=
 
 private theorem q908 : OMA.S_oeis_a292764.CanTransfer 5 (OMA.HanoiOppositeBudget.q673 5) := by
   have hw := q743 (P := q729) (Pb := q758) (fun _ _ _ => trivial)
-    q907 (List.replicate 5 0) (List.replicate 5 2) rfl rfl (by decide)
-  have ht : (fun _ : Fin 5 => (2 : Fin 4)) = q737 (List.replicate 5 2) rfl := by
+    q907 (replicate 5 0) (replicate 5 2) rfl rfl (by decide)
+  have ht : (fun _ : Fin 5 => (2 : Fin 4)) = q737 (replicate 5 2) rfl := by
     funext i
-    simp only [q737, List.getElem_replicate]
+    simp only [q737, getElem_replicate]
   rw [← q741, ← ht] at hw
   exact hw.canOpposite
 
@@ -5975,10 +5473,10 @@ private def q909 : List (Fin 6) :=
 
 private theorem q910 : OMA.S_oeis_a292764.CanTransfer 6 (OMA.HanoiOppositeBudget.q673 6) := by
   have hw := q743 (P := q729) (Pb := q758) (fun _ _ _ => trivial)
-    q909 (List.replicate 6 0) (List.replicate 6 2) rfl rfl (by decide)
-  have ht : (fun _ : Fin 6 => (2 : Fin 4)) = q737 (List.replicate 6 2) rfl := by
+    q909 (replicate 6 0) (replicate 6 2) rfl rfl (by decide)
+  have ht : (fun _ : Fin 6 => (2 : Fin 4)) = q737 (replicate 6 2) rfl := by
     funext i
-    simp only [q737, List.getElem_replicate]
+    simp only [q737, getElem_replicate]
   rw [← q741, ← ht] at hw
   exact hw.canOpposite
 
@@ -5995,10 +5493,10 @@ private def q911 : List (Fin 7) :=
 
 private theorem q912 : OMA.S_oeis_a292764.CanTransfer 7 (OMA.HanoiOppositeBudget.q673 7) := by
   have hw := q743 (P := q729) (Pb := q758) (fun _ _ _ => trivial)
-    q911 (List.replicate 7 0) (List.replicate 7 2) rfl rfl (by decide)
-  have ht : (fun _ : Fin 7 => (2 : Fin 4)) = q737 (List.replicate 7 2) rfl := by
+    q911 (replicate 7 0) (replicate 7 2) rfl rfl (by decide)
+  have ht : (fun _ : Fin 7 => (2 : Fin 4)) = q737 (replicate 7 2) rfl := by
     funext i
-    simp only [q737, List.getElem_replicate]
+    simp only [q737, getElem_replicate]
   rw [← q741, ← ht] at hw
   exact hw.canOpposite
 
@@ -6056,7 +5554,6 @@ Encode the disk positions as base-four digits. Sets of configurations are
 represented by bits indexed by those encodings. Each move is a shift
 intersected with the q918 for its q31 destinations.
 -/
--- Credit: @DTitovAI
 
 open OMA.S_oeis_a292764
 open scoped BigOperators SetRel
@@ -6073,7 +5570,7 @@ private def q918 : (n : ℕ) → (Fin n → Fin 4 → Bool) → ℕ
   | 0, _ => 1
   | n + 1, ok =>
       let q648 := q918 n (fun i => ok i.castSucc)
-      q917 ((List.finRange 4).map fun p =>
+      q917 ((finRange 4).map fun p =>
         if ok (Fin.last n) p then q648 <<< (p.val * 4 ^ n) else 0)
 
 private def q919 {n : ℕ} (j : Fin n) (p : Fin 4) (i : Fin n) (q : Fin 4) : Bool :=
@@ -6082,8 +5579,8 @@ private def q919 {n : ℕ} (j : Fin n) (p : Fin 4) (i : Fin n) (q : Fin 4) : Boo
   else true
 
 private def q920 (n : ℕ) : List (Bool × ℕ × ℕ) :=
-  (List.finRange n).flatMap fun j =>
-    (List.finRange 4).map fun p =>
+  (finRange n).flatMap fun j =>
+    (finRange 4).map fun p =>
       (p == 3, 4 ^ j.val, q918 n (q919 j p))
 
 private def q921 (edges : List (Bool × ℕ × ℕ)) (s : ℕ) : ℕ :=
@@ -6127,7 +5624,7 @@ private theorem q925 (n : ℕ) : Function.Injective (q916 n) := by
         rw [q916, q916, hlast] at heq
         exact Nat.add_right_cancel heq
       funext i
-      refine Fin.lastCases hlast (fun j => congrFun hlow j) i
+      refine lastCases hlast (fun j => congrFun hlow j) i
 
 private theorem q926 (n : ℕ) : q916 n (fun _ => 0) = 0 := by
   induction n with
@@ -6164,28 +5661,28 @@ private theorem q929 (n : ℕ) (ok : Fin n → Fin 4 → Bool) (idx : ℕ) :
       rw [q918, q928]
       constructor
       · rintro ⟨a, ha, hbit⟩
-        obtain ⟨p, _, rfl⟩ := List.mem_map.mp ha
+        obtain ⟨p, _, rfl⟩ := List.mem_map.1 ha
         by_cases hp : ok (Fin.last n) p = true
-        · rw [if_pos hp, Nat.testBit_shiftLeft, Bool.and_eq_true_iff, decide_eq_true_eq] at hbit
-          obtain ⟨hc, hcode, hok⟩ := (ih _ _).mp hbit.2
+        · rw [if_pos hp, Nat.testBit_shiftLeft, and_eq_true_iff, decide_eq_true_eq] at hbit
+          obtain ⟨hc, hcode, hok⟩ := (ih _ _).1 hbit.2
           refine ⟨Fin.snoc hc p, ?_, ?_⟩
           · simp only [q916, Fin.snoc_castSucc, Fin.snoc_last]
             change q916 n hc + p.val * 4 ^ n = idx
             rw [hcode]
             exact Nat.sub_add_cancel hbit.1
           · intro j
-            refine Fin.lastCases ?_ (fun i => ?_) j
+            refine lastCases ?_ (fun i => ?_) j
             · simpa only [Fin.snoc_last] using hp
             · simpa only [Fin.snoc_castSucc] using hok i
         · rw [if_neg hp, Nat.zero_testBit] at hbit
           contradiction
       · rintro ⟨c, rfl, hc⟩
         let p := c (Fin.last n)
-        refine ⟨_, List.mem_map.mpr ⟨p, by simp, rfl⟩, ?_⟩
-        rw [if_pos (hc (Fin.last n)), Nat.testBit_shiftLeft, Bool.and_eq_true_iff, decide_eq_true_eq]
+        refine ⟨_, List.mem_map.2 ⟨p, by simp, rfl⟩, ?_⟩
+        rw [if_pos (hc (Fin.last n)), Nat.testBit_shiftLeft, and_eq_true_iff, decide_eq_true_eq]
         have hcode : q916 (n + 1) c =
             q916 n (fun i => c i.castSucc) + p.val * 4 ^ n := rfl
-        refine ⟨by omega, (ih _ _).mpr ⟨fun i => c i.castSucc, by omega, ?_⟩⟩
+        refine ⟨by omega, (ih _ _).2 ⟨fun i => c i.castSucc, by omega, ?_⟩⟩
         exact fun i => hc i.castSucc
 
 private theorem q930 (n : ℕ) (ok : Fin n → Fin 4 → Bool) (c : q656 n) :
@@ -6216,16 +5713,16 @@ private theorem q931 {n : ℕ} (j : Fin n) (p : Fin 4) (c : q656 n) :
 private theorem q932 {n : ℕ} (a b : q656 n) (j : Fin n)
     (h : ∀ i, i ≠ j → b i = a i) :
     q916 n a + (b j).val * 4 ^ j.val = q916 n b + (a j).val * 4 ^ j.val := by
-  have ha := Finset.sum_erase_add (Finset.univ : Finset (Fin n))
-    (fun i => (a i).val * 4 ^ i.val) (Finset.mem_univ j)
-  have hb := Finset.sum_erase_add (Finset.univ : Finset (Fin n))
-    (fun i => (b i).val * 4 ^ i.val) (Finset.mem_univ j)
+  have ha := Finset.sum_erase_add (univ : Finset (Fin n))
+    (fun i => (a i).val * 4 ^ i.val) (mem_univ j)
+  have hb := Finset.sum_erase_add (univ : Finset (Fin n))
+    (fun i => (b i).val * 4 ^ i.val) (mem_univ j)
   rw [q927 n a, q927 n b, ← ha, ← hb]
-  have hs : (∑ i ∈ Finset.univ.erase j, (b i).val * 4 ^ i.val) =
-      ∑ i ∈ Finset.univ.erase j, (a i).val * 4 ^ i.val := by
+  have hs : (∑ i ∈ univ.erase j, (b i).val * 4 ^ i.val) =
+      ∑ i ∈ univ.erase j, (a i).val * 4 ^ i.val := by
     apply Finset.sum_congr rfl
     intro i hi
-    rw [h i (Finset.mem_erase.mp hi).1]
+    rw [h i (Finset.mem_erase.1 hi).1]
   rw [hs]
   ac_rfl
 
@@ -6245,7 +5742,7 @@ private theorem q933 {n : ℕ} (s : ℕ) (a b : q656 n) (j : Fin n) (p : Fin 4)
       (show ∀ x : Fin 4, x ≠ 3 → (x + 1).val = x.val + 1 by decide) p hp
     rw [hinc, Nat.add_mul, one_mul] at hd
     have hcode : q916 n b = q916 n a + 4 ^ j.val := by omega
-    have hs : (p == 3) = false := beq_eq_false_iff_ne.mpr hp
+    have hs : (p == 3) = false := beq_eq_false_iff_ne.2 hp
     simp [hs, Nat.testBit_shiftLeft, hcode]
 
 private theorem q934 {n : ℕ} (s : ℕ) (c : q656 n) :
@@ -6255,17 +5752,17 @@ private theorem q934 {n : ℕ} (s : ℕ) (c : q656 n) :
   refine or_congr Iff.rfl ?_
   constructor
   · rintro ⟨bits, hbits, ht⟩
-    obtain ⟨edge, he, rfl⟩ := List.mem_map.mp hbits
+    obtain ⟨edge, he, rfl⟩ := List.mem_map.1 hbits
     unfold q920 at he
-    obtain ⟨j, _, hj⟩ := List.mem_flatMap.mp he
-    obtain ⟨p, _, rfl⟩ := List.mem_map.mp hj
-    simp only [Nat.testBit_and, Bool.and_eq_true_iff] at ht
+    obtain ⟨j, _, hj⟩ := List.mem_flatMap.1 he
+    obtain ⟨p, _, rfl⟩ := List.mem_map.1 hj
+    simp only [Nat.testBit_and, and_eq_true_iff] at ht
     obtain ⟨hb, hmask⟩ := ht
-    obtain ⟨hcj, hsmall⟩ := (q931 j p c).mp ((q930 _ _ _).mp hmask)
-    let a := Function.update c j p
+    obtain ⟨hcj, hsmall⟩ := (q931 j p c).1 ((q930 _ _ _).1 hmask)
+    let a := update c j p
     have ha : a j = p := by simp [a]
     have hother (i : Fin n) (hi : i ≠ j) : c i = a i := by
-      simp [a, Function.update_of_ne hi]
+      simp [a, update_of_ne hi]
     refine ⟨a, ?_, ⟨j, hcj.trans (congrArg (· + 1) ha).symm, hother, ?_⟩⟩
     · exact (q933 s a c j p ha hcj hother).symm ▸ hb
     · intro i hi
@@ -6274,8 +5771,8 @@ private theorem q934 {n : ℕ} (s : ℕ) (c : q656 n) :
   · rintro ⟨a, ha, j, hstep, hother, hsmall⟩
     let p := a j
     have hmask : (q918 n (q919 j p)).testBit (q916 n c) = true := by
-      apply (q930 _ _ _).mpr
-      apply (q931 j p c).mpr
+      apply (q930 _ _ _).2
+      apply (q931 j p c).2
       refine ⟨hstep, ?_⟩
       intro i hi
       rw [hother i hi.ne]
@@ -6283,10 +5780,10 @@ private theorem q934 {n : ℕ} (s : ℕ) (c : q656 n) :
       rw [← hstep]
       exact hsmall i hi
     have hbit := (q933 s a c j p rfl hstep hother).trans ha
-    refine ⟨_, List.mem_map.mpr ⟨(p == 3, 4 ^ j.val, q918 n (q919 j p)), ?_, rfl⟩, ?_⟩
+    refine ⟨_, List.mem_map.2 ⟨(p == 3, 4 ^ j.val, q918 n (q919 j p)), ?_, rfl⟩, ?_⟩
     · unfold q920
-      exact List.mem_flatMap.mpr ⟨j, by simp, List.mem_map.mpr ⟨p, by simp, rfl⟩⟩
-    · rw [Nat.testBit_and, Bool.and_eq_true_iff]
+      exact List.mem_flatMap.2 ⟨j, by simp, List.mem_map.2 ⟨p, by simp, rfl⟩⟩
+    · rw [Nat.testBit_and, and_eq_true_iff]
       exact ⟨hbit, hmask⟩
 
 private def q935 (n : ℕ) : SetRel (q656 n) (q656 n) :=
@@ -6343,10 +5840,10 @@ private theorem q940 {n m : ℕ} (hhit : q923 n m = true)
     · exact Nat.zero_le _
     · by_contra! hl
       have hr : q936 n (m - 1) (fun _ => 2) := ⟨p, by omega, h0, h2⟩
-      have ht : q923 n (m - 1) = true := (q939 n _ _).mpr hr
+      have ht : q923 n (m - 1) = true := (q939 n _ _).2 hr
       rw [hno] at ht
       contradiction
-  obtain ⟨p, hp, h0, h2⟩ := (q939 n m (fun _ => 2)).mp hhit
+  obtain ⟨p, hp, h0, h2⟩ := (q939 n m (fun _ => 2)).1 hhit
   refine ⟨?_, ?_⟩
   · have heq : p.length = m := le_antisymm hp (bound p h0 h2)
     have hcan : CanTransfer n p.length := ⟨p.toFun, h0, h2, p.step⟩

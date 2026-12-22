@@ -1,5 +1,9 @@
 import OMAReductions.R_Arxiv_0805_3777_isGenericRank_of_le_critical_R2_H1_R1
 import Mathlib
+open Fintype (sum_prod_type sum_sum_type)
+open Equiv (sumCongr symm_apply_apply)
+open Int (cast_det)
+open Nat (cast_ite cast_mul cast_zero mod_lt)
 
 /-!
 Friedland conjecture, the width-two extension for format (5,m,m+1).
@@ -37,9 +41,6 @@ def Cross (a h extra : ℕ) : Prop :=
     ∀ T : Fin a → Fin h → Fin h → ℂ, ∃ v w : Fin extra → Fin h → ℂ, ∀ i j k,
       T i j k = ∑ t, (x₂ t i*(v t j*z t k) + x₁ t i*(y t j*w t k))
 
-end CriticalTensor
-
-namespace CriticalTensor
 
 /-- A tangent witness on the two width-h borders of a rectangular d-by-e base. -/
 def RectBorder (a d e h base extra : ℕ) : Prop :=
@@ -68,7 +69,7 @@ lemma surjectivity_polynomial {I J V : Type} [Fintype I] [DecidableEq I] [Fintyp
     (h₀ : Function.Surjective (M.map (eval x₀)).mulVec) :
     ∃ Q : MvPolynomial V ℂ, Q ≠ 0 ∧ ∀ x : V → ℂ,
       eval x Q ≠ 0 → Function.Surjective (M.map (eval x)).mulVec := by
-  obtain ⟨B, hB⟩ := Matrix.mulVec_surjective_iff_exists_right_inverse.mp h₀
+  obtain ⟨B, hB⟩ := Matrix.mulVec_surjective_iff_exists_right_inverse.1 h₀
   let D := M * B.map (C : ℂ →+* MvPolynomial V ℂ)
   have specialize (x : V → ℂ) : eval x D.det = (M.map (eval x) * B).det := by
     have hconst : (B.map (C : ℂ →+* MvPolynomial V ℂ)).map (eval x) = B := by
@@ -83,8 +84,8 @@ lemma surjectivity_polynomial {I J V : Type} [Fintype I] [DecidableEq I] [Fintyp
   · intro x hx
     rw [specialize] at hx
     have hprod : Function.Surjective (M.map (eval x) * B).mulVec :=
-      Matrix.mulVec_surjective_iff_isUnit.mpr
-        ((Matrix.isUnit_iff_isUnit_det _).mpr (isUnit_iff_ne_zero.mpr hx))
+      Matrix.mulVec_surjective_iff_isUnit.2
+        ((Matrix.isUnit_iff_isUnit_det _).2 (isUnit_iff_ne_zero.2 hx))
     intro y
     obtain ⟨z, hz⟩ := hprod y
     refine ⟨B.mulVec z, ?_⟩
@@ -113,10 +114,10 @@ lemma simultaneous_surjectivity {K V : Type} [Fintype K] {I J : K → Type}
   classical
   choose z hz using h
   choose Q hQ hgood using fun k => surjectivity_polynomial (M k) (z k) (hz k)
-  have hprod : (∏ k, Q k) ≠ 0 := Finset.prod_ne_zero_iff.mpr fun k _ => hQ k
+  have hprod : (∏ k, Q k) ≠ 0 := Finset.prod_ne_zero_iff.2 fun k _ => hQ k
   obtain ⟨x, hx, hrest⟩ := avoid_two hP hprod
   have hvals : (∏ k, eval x (Q k)) ≠ 0 := by simpa only [map_prod] using hrest
-  exact ⟨x, hx, fun k => hgood k x (Finset.prod_ne_zero_iff.mp hvals k (Finset.mem_univ k))⟩
+  exact ⟨x, hx, fun k => hgood k x (Finset.prod_ne_zero_iff.1 hvals k (Finset.mem_univ k))⟩
 
 /-- A priority for each sector is enough. Distinct sectors at the same priority
 are disjoint on their diagonal rows and columns. -/
@@ -138,7 +139,7 @@ lemma graded_surjective {R C S : Type} [Fintype R] [Fintype C] [Fintype S] [Deci
     change (∑ k : C, A i k*(if h : g k=f j then v j ⟨k,h⟩ else 0)) = _
     let F (k : C) := A i k * (if h : g k=f j then v j ⟨k,h⟩ else 0)
     have e := (Equiv.sumCompl (fun k : C => g k=f j)).sum_comp F
-    rw [Fintype.sum_sum_type] at e
+    rw [sum_sum_type] at e
     have hp (q : {k // g k=f j}) : g q.val=f j := q.property
     have hn (q : {k // g k≠f j}) : g q.val≠f j := q.property
     simpa [F,hp,hn] using e.symm
@@ -164,8 +165,8 @@ lemma graded_surjective {R C S : Type} [Fintype R] [Fintype C] [Fintype S] [Deci
     · rw [off i j hij (le_of_eq hlev),Matrix.one_apply]
       simp [show i ≠ j from fun h => hij (congrArg f h)]
   have detL : L.det=1 := by rw [triangular.det_fintype]; simp [diag]
-  have hL : Function.Surjective L.mulVec := Matrix.mulVec_surjective_iff_isUnit.mpr
-    ((Matrix.isUnit_iff_isUnit_det _).mpr (by rw [detL]; exact isUnit_one))
+  have hL : Function.Surjective L.mulVec := Matrix.mulVec_surjective_iff_isUnit.2
+    ((Matrix.isUnit_iff_isUnit_det _).2 (by rw [detL]; exact isUnit_one))
   intro y
   obtain ⟨z,hz⟩ := hL y
   refine ⟨B.mulVec z,?_⟩
@@ -352,10 +353,10 @@ lemma base_rank (hb : Spans p.a p.d p.e p.base) :
   funext r
   obtain ⟨i,j,k⟩ := r
   change (∑ s : Fin p.base × Dir p (Fin p.d) (Fin p.e), tangent p x (i,.inl j,.inl k) (col p (.inl ()) s) * z s) = y (i,j,k)
-  rw [hu,Fintype.sum_prod_type]
+  rw [hu,sum_prod_type]
   apply Finset.sum_congr rfl
   intro t _
-  rw [Fintype.sum_sum_type,Fintype.sum_sum_type]
+  rw [sum_sum_type,sum_sum_type]
   simp [tangent,col,x,param,A,B,Cc,tail,z,ite_mul,Finset.sum_ite_eq']
   ring
 
@@ -388,16 +389,16 @@ lemma border_rank (g : G) (hr : RectBorder p.a p.d p.e p.h p.base p.extra) :
   obtain ⟨i,r⟩ := r
   change (∑ s : (Fin p.extra × Dir p (LocalAxis p p.d) (LocalAxis p p.e)) ⊕ (Fin p.base × (Fin p.h ⊕ Fin p.h)),
     tangent p x (i,loc p g (arms p r).1,loc p g (arms p r).2) (col p (.inr (.inl g)) s) * z s) = y (i,r)
-  rw [← target_arms p y i r,hu i _ _ (arms_hit p r),Fintype.sum_sum_type,Fintype.sum_prod_type,Fintype.sum_prod_type]
+  rw [← target_arms p y i r,hu i _ _ (arms_hit p r),sum_sum_type,sum_prod_type,sum_prod_type]
   congr 1
   · apply Finset.sum_congr rfl
     intro t _
-    rw [Fintype.sum_sum_type,Fintype.sum_sum_type]
+    rw [sum_sum_type,sum_sum_type]
     simp [tangent,col,x,param,A,B,Cc,z,tail_loc,loc_eq,ite_mul,Finset.sum_ite_eq']
     ring
   · apply Finset.sum_congr rfl
     intro t _
-    rw [Fintype.sum_sum_type]
+    rw [sum_sum_type]
     rcases r with ⟨j,k⟩|⟨j,k⟩|⟨j,k⟩ <;>
       simp [tangent,col,x,param,A,B,Cc,tail,z,arms,loc,ite_mul,Finset.sum_ite_eq'] <;> ring
 
@@ -416,10 +417,10 @@ lemma cross_rank (q : Pair G) (hc : Cross p.a p.h p.extra) :
   obtain ⟨i,j,k⟩ := r
   change (∑ s : Fin p.extra × (Fin p.h ⊕ Fin p.h),
     tangent p x (i,.inr (q.val.1,j),.inr (q.val.2,k)) (col p (.inr (.inr q)) s)*z s)=y (i,j,k)
-  rw [hw,Fintype.sum_prod_type]
+  rw [hw,sum_prod_type]
   apply Finset.sum_congr rfl
   intro t _
-  rw [Fintype.sum_sum_type]
+  rw [sum_sum_type]
   simp [tangent,col,x,param,A,B,Cc,tail,z,ite_mul,Finset.sum_ite_eq',q.property.symm]
   ring
 
@@ -466,15 +467,7 @@ private lemma pair_other (q q' : Pair G) (hpq : q≠q') (r : Row p (.inr (.inr q
 lemma off (s t : Sector G) (h : s≠t) (hl : lev s≤lev t) (r : Row p s) (z : Col p t) :
     tangent p x (row p s r) (col p t z)=0 := by
   rcases s with ⟨⟩|g|q <;> rcases t with ⟨⟩|h'|q'
-  · exact (h rfl).elim
-  · exact (by decide : ¬((2:Fin 3)≤1)) hl |>.elim
-  · exact (by decide : ¬((2:Fin 3)≤0)) hl |>.elim
-  · exact arm_base p x g r z
-  · exact arm_other p x g h' (fun e => h (e ▸ rfl)) r z
-  · exact (by decide : ¬((1:Fin 3)≤0)) hl |>.elim
-  · exact pair_base p x q r z
-  · exact pair_arm p x q h' r z
-  · exact pair_other p x q q' (fun e => h (e ▸ rfl)) r z
+  exacts [(h rfl).elim, (by decide : ¬((2:Fin 3)≤1)) hl |>.elim, (by decide : ¬((2:Fin 3)≤0)) hl |>.elim, arm_base p x g r z, arm_other p x g h' (fun e => h (e ▸ rfl)) r z, (by decide : ¬((1:Fin 3)≤0)) hl |>.elim, pair_base p x q r z, pair_arm p x q h' r z, pair_other p x q q' (fun e => h (e ▸ rfl)) r z]
 
 end CriticalTensor.RectGrowth
 
@@ -491,9 +484,7 @@ lemma common (hb : Spans p.a p.d p.e p.base) (hr : RectBorder p.a p.d p.e p.h p.
   classical
   have each (s : Sector G) : ∃ x : V p G → ℂ, Function.Surjective (block p x s).mulVec := by
     rcases s with ⟨⟩|g|q
-    · exact base_rank p hb
-    · exact border_rank p g hr
-    · exact cross_rank p q hc
+    exacts [base_rank p hb, border_rank p g hr, cross_rank p q hc]
   let M (s : Sector G) := block p (MvPolynomial.X : V p G → MvPolynomial (V p G) ℂ) s
   have openSet (s : Sector G) : ∃ x : V p G → ℂ, Function.Surjective ((M s).map (eval x)).mulVec := by
     obtain ⟨x,h⟩ := each s
@@ -521,10 +512,10 @@ lemma action (x : V p G → ℂ) (z : CC p G → ℂ) (i : Fin p.a) (j : Axis p 
       A p x t i*(B p x t j*z (t,.inr (.inr k)))) := by
   classical
   change (∑ w : CC p G, tangent p x (i,j,k) w*z w)=_
-  rw [Fintype.sum_prod_type]
+  rw [sum_prod_type]
   apply Finset.sum_congr rfl
   intro t _
-  rw [Fintype.sum_sum_type,Fintype.sum_sum_type]
+  rw [sum_sum_type,sum_sum_type]
   simp [tangent,ite_mul,Finset.sum_ite_eq']
   ring
 
@@ -553,7 +544,7 @@ lemma grow_rect (a d e h base extra t : ℕ) (hb : Spans a d e base)
     fun t k => z (f t,.inr (.inr (right k))),?_⟩
   intro i j k
   have hw := (congrFun hz (i,left j,right k)).symm
-  simp only [Equiv.symm_apply_apply] at hw
+  simp only [symm_apply_apply] at hw
   rw [action] at hw
   exact hw.trans (f.sum_comp (fun t => z (t,Sum.inl i)*(B p x t (left j)*Cc p x t (right k)) +
     A p x t i*(z (t,Sum.inr (Sum.inl (left j)))*Cc p x t (right k)) +
@@ -583,7 +574,7 @@ lemma cross_add {a b h n m : ℕ} (hl : Cross a h n) (hr : Cross b h m) : Cross 
   let term (t : Fin (n+m)) := first ul ur t (e s)*(second v₁ v₂ t j*second zl zr t k) +
     first xl xr t (e s)*(second yl yr t j*second w₁ w₂ t k)
   change T (e s) j k = ∑ t,term t
-  rw [← p.sum_comp term,Fintype.sum_sum_type]
+  rw [← p.sum_comp term,sum_sum_type]
   cases s with
   | inl i => simpa [term,first,second] using h₁ i j k
   | inr i => simpa [term,first,second] using h₂ i j k
@@ -647,7 +638,7 @@ theorem pack_sum (base : ℕ) (digit : ℕ → ℕ) (n : ℕ) :
       rw [pack, ih, Fin.sum_univ_succ]
       simp only [Fin.val_zero, pow_zero, mul_one, Fin.val_succ, Finset.mul_sum]
       congr 1
-      apply Finset.sum_congr rfl
+      apply sum_congr rfl
       intro i _
       rw [pow_succ]
       ring
@@ -678,19 +669,19 @@ theorem distribute3 {I J K : Type*} [Fintype I] [Fintype J] [Fintype K]
   have hf : (∑ i, f i) * (∑ j, g j) = ∑ i, f i * (∑ j, g j) :=
     Finset.sum_mul _ _ _
   rw [hf, Finset.sum_mul]
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro i _
   have hh : f i * (∑ j, g j) = ∑ j, f i * g j :=
     Finset.mul_sum _ _ _
   rw [hh, Finset.sum_mul]
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro j _
   exact Finset.mul_sum _ _ _
 
 theorem pack_congr (b n : ℕ) (f g : ℕ → ℕ) (h : ∀ i < n, f i = g i) :
     pack b f n = pack b g n := by
   simp only [pack_sum]
-  exact Finset.sum_congr rfl fun i _ => by rw [h i.val i.isLt]
+  exact sum_congr rfl fun i _ => by rw [h i.val i.isLt]
 
 theorem pack_lt (b n : ℕ) (f : ℕ → ℕ) (h : ∀ i < n, f i < b) :
     pack b f n < b^n := by
@@ -711,7 +702,7 @@ theorem pack_read {b : ℕ} (hb : 0 < b) (n w : ℕ) (hw : w < b^n) :
   | zero => simpa [pack] using (show 0 = w by simp at hw; omega)
   | succ n ih =>
       rw [pack, pow_zero, Nat.div_one]
-      have hq : w / b < b^n := (Nat.div_lt_iff_lt_mul hb).mpr (by simpa [pow_succ] using hw)
+      have hq : w / b < b^n := (Nat.div_lt_iff_lt_mul hb).2 (by simpa [pow_succ] using hw)
       have ht : pack b (fun i => w / b^(i+1) % b) n =
           pack b (fun i => (w/b) / b^i % b) n := by
         apply pack_congr
@@ -818,7 +809,7 @@ theorem slice_spread (w start n step : ℕ) (hs : 3 ≤ step)
     (hpos : 0 < step-3) (hspace : 3*n ≤ step-3) :
     spread (slice w start n) n step =
       pack (2^step) (fun i => read w (start+i)) n := by
-  have hw : slice w start n < 2^(3*n) := Nat.mod_lt _ (pow_pos (by decide) _)
+  have hw : slice w start n < 2^(3*n) := mod_lt _ (pow_pos (by decide) _)
   rw [spread_eq _ _ _ hs hpos hspace hw]
   exact pack_congr _ _ _ _ fun i hi => slice_read w start n i hi
 
@@ -834,7 +825,7 @@ theorem complexLift {I V : Type*} [Fintype I] [Fintype V] [DecidableEq I]
       Matrix.of_apply, Int.cast_natCast, ZMod.natCast_zmod_val, Matrix.one_apply]
     exact hb j i
   have hdet : ((A * B).det : ZMod 2) = 1 := by
-    rw [Int.cast_det, hmod, Matrix.det_one]
+    rw [cast_det, hmod, Matrix.det_one]
   have hInt : (A * B).det ≠ 0 := by
     intro h
     rw [h, Int.cast_zero] at hdet
@@ -842,17 +833,17 @@ theorem complexLift {I V : Type*} [Fintype I] [Fintype V] [DecidableEq I]
   let AC := A.map fun z : ℤ => (z : ℂ)
   let BC := B.map fun z : ℤ => (z : ℂ)
   have hcast : ((A * B).det : ℂ) = (AC * BC).det := by
-    rw [Int.cast_det]
+    rw [cast_det]
     change ((A * B).map (Int.castRingHom ℂ)).det =
       (A.map (Int.castRingHom ℂ) * B.map (Int.castRingHom ℂ)).det
     rw [Matrix.map_mul]
   have hComplex : (AC * BC).det ≠ 0 := by
     rw [← hcast]
-    exact Int.cast_ne_zero.mpr hInt
+    exact Int.cast_ne_zero.2 hInt
   have hUnit : IsUnit (AC*BC) :=
-    (Matrix.isUnit_iff_isUnit_det _).mpr (isUnit_iff_ne_zero.mpr hComplex)
+    (Matrix.isUnit_iff_isUnit_det _).2 (isUnit_iff_ne_zero.2 hComplex)
   intro T
-  obtain ⟨v,hv⟩ := Matrix.mulVec_surjective_iff_isUnit.mpr hUnit T
+  obtain ⟨v,hv⟩ := Matrix.mulVec_surjective_iff_isUnit.2 hUnit T
   exact ⟨BC.mulVec v, (Matrix.mulVec_mulVec v AC BC).trans hv⟩
 
 end OMA.TangentSpan
@@ -893,7 +884,7 @@ theorem separable (d : Layout) (x : Fin d.a → ℕ) (y : Fin d.b → ℕ) (z : 
       ∑ q : Axes d, (x q.1 * y q.2.1 * z q.2.2) * ((2:ℕ)^32)^(index d q) := by
   simp only [axisWord]
   rw [distribute3]
-  simp only [index, Fintype.sum_prod_type, pow_add, one_mul]
+  simp only [index, sum_prod_type, pow_add, one_mul]
   refine sum_congr rfl (fun i _ => sum_congr rfl fun j _ => sum_congr rfl fun k _ => ?_)
   ac_rfl
 
@@ -939,7 +930,7 @@ theorem packed_rows (d : Layout) (x : XT d) (y : YT d) (z : ZT d)
   intro q _
   rw [← rowIndex_val d q, rowCoeff, dif_pos (rowIndex d q).isLt]
   rw [show (⟨(rowIndex d q).val,(rowIndex d q).isLt⟩ : Fin d.rows) = rowIndex d q from rfl,
-    Equiv.symm_apply_apply]
+    symm_apply_apply]
 
 def expandAxis (size step word start : ℕ) : ℕ :=
   spread (slice word start size) size (32*step)
@@ -995,7 +986,7 @@ namespace OMA.TangentSpan
 open Finset Matrix
 
 private theorem read_le (w i : ℕ) : read w i ≤ 7 :=
-  Nat.le_of_lt_succ (Nat.mod_lt _ (by decide))
+  Nat.le_of_lt_succ (mod_lt _ (by decide))
 
 private theorem correction {n : ℕ} (r : Fin n) :
     pack (2^32) (fun i => if i = r.val then 1 else 0) n = ((2:ℕ)^32)^r.val := by
@@ -1045,9 +1036,9 @@ private theorem modularBasis (d : Layout) (X Y Z : Words) (r : Fin d.rows) (word
     change rowCoeff d _ _ _ _ _ _ i.val = _
     rw [rowCoeff, dif_pos i.isLt,
       show (⟨i.val,i.isLt⟩ : Fin d.rows) = i from rfl, show i = rowIndex d q from rfl,
-      Equiv.symm_apply_apply]
+      symm_apply_apply]
   have eq := congrArg (fun a : ℕ => (a : ZMod 2)) e
-  simpa only [ZMod.natCast_mod, Nat.cast_ite, Nat.cast_one, Nat.cast_zero, ← Fin.ext_iff,
+  simpa only [ZMod.natCast_mod, cast_ite, Nat.cast_one, cast_zero, ← Fin.ext_iff,
     hfe, i] using eq
 
 abbrev Var (d : Layout) := Fin d.samples × (Fin d.a ⊕ Fin d.b ⊕ Fin d.c)
@@ -1067,11 +1058,11 @@ private theorem mat_eval (R : Type*) [CommRing R] (d : Layout) (X Y Z : Words)
       ∑ t, (v (t,.inl q.1)*((yAt d Y t q.2.1 : R)*(zAt d Z t q.2.2 : R)) +
         (xAt d X t q.1 : R)*(v (t,.inr (.inl q.2.1))*(zAt d Z t q.2.2 : R)) +
         (xAt d X t q.1 : R)*((yAt d Y t q.2.1 : R)*v (t,.inr (.inr q.2.2)))) := by
-  simp only [Matrix.mulVec, dotProduct, Fintype.sum_prod_type, Fintype.sum_sum_type]
+  simp only [Matrix.mulVec, dotProduct, sum_prod_type, sum_sum_type]
   apply sum_congr rfl
   intro t _
   simp only [mat, Matrix.map_apply, Matrix.of_apply, entry, Int.cast_ite, Int.cast_mul, Int.cast_zero,
-    Int.cast_natCast, Nat.cast_ite, Nat.cast_mul, Nat.cast_zero, ite_mul, zero_mul, sum_ite_eq,
+    Int.cast_natCast, cast_ite, cast_mul, cast_zero, ite_mul, zero_mul, sum_ite_eq,
     mem_univ, if_true]
   ring
 
@@ -1085,7 +1076,7 @@ private theorem basis_eval (d : Layout) (X Y Z : Words) (w : ℕ) (r : Axes d) :
     ((mat d X Y Z).map (fun z : ℤ => (z : ZMod 2))).mulVec (asBasis d w) r =
       (coefficients d (xAt d X) (yAt d Y) (zAt d Z) (uAt d w) (vAt d w) (wAt d w) r : ZMod 2) := by
   rw [mat_eval]
-  simp only [asBasis, coefficients, Nat.cast_sum, Nat.cast_add, Nat.cast_mul, mul_assoc, mul_left_comm]
+  simp only [asBasis, coefficients, Nat.cast_sum, Nat.cast_add, cast_mul, mul_assoc, mul_left_comm]
 
 theorem exactWitness (d : Layout) (X Y Z : Words) (words : ℕ → ℕ)
     (hp : ∀ r : Fin d.rows, verified d (fastProduct d X Y Z (words r.val) d.samples) r.val) :
@@ -1465,259 +1456,96 @@ def inv : Array ℕ := #[
 def check (i : ℕ) : Prop :=
   verified shape (fastProduct shape (asWords X) (asWords Y) (asWords Z) inv[i]! 16) i
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem block00 : ∀ i : Fin 8, check (0+i.val) := by
-  unfold check verified
-  decide +kernel
+theorem ckm1 (ν1 : _) (h : ∀ i : Fin 8, check (ν1+i.val) := by
+    unfold check verified
+    decide +kernel) :
+    ∀ i : Fin 8, check (ν1+i.val) := h
 
 set_option maxRecDepth 12000 in
+section
 set_option maxHeartbeats 0 in
-private theorem block01 : ∀ i : Fin 8, check (8+i.val) := by
-  unfold check verified
-  decide +kernel
+section
+private def block00 := ckm1 0
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem block02 : ∀ i : Fin 8, check (16+i.val) := by
-  unfold check verified
-  decide +kernel
+private def block01 := ckm1 8
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem block03 : ∀ i : Fin 8, check (24+i.val) := by
-  unfold check verified
-  decide +kernel
+private def block02 := ckm1 16
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem block04 : ∀ i : Fin 8, check (32+i.val) := by
-  unfold check verified
-  decide +kernel
+private def block03 := ckm1 24
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem block05 : ∀ i : Fin 8, check (40+i.val) := by
-  unfold check verified
-  decide +kernel
+private def block04 := ckm1 32
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem block06 : ∀ i : Fin 8, check (48+i.val) := by
-  unfold check verified
-  decide +kernel
+private def block05 := ckm1 40
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem block07 : ∀ i : Fin 8, check (56+i.val) := by
-  unfold check verified
-  decide +kernel
+private def block06 := ckm1 48
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem block08 : ∀ i : Fin 8, check (64+i.val) := by
-  unfold check verified
-  decide +kernel
+private def block07 := ckm1 56
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem block09 : ∀ i : Fin 8, check (72+i.val) := by
-  unfold check verified
-  decide +kernel
+private def block08 := ckm1 64
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem block10 : ∀ i : Fin 8, check (80+i.val) := by
-  unfold check verified
-  decide +kernel
+private def block09 := ckm1 72
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem block11 : ∀ i : Fin 8, check (88+i.val) := by
-  unfold check verified
-  decide +kernel
+private def block10 := ckm1 80
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem block12 : ∀ i : Fin 8, check (96+i.val) := by
-  unfold check verified
-  decide +kernel
+private def block11 := ckm1 88
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem block13 : ∀ i : Fin 8, check (104+i.val) := by
-  unfold check verified
-  decide +kernel
+private def block12 := ckm1 96
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem block14 : ∀ i : Fin 8, check (112+i.val) := by
-  unfold check verified
-  decide +kernel
+private def block13 := ckm1 104
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem block15 : ∀ i : Fin 8, check (120+i.val) := by
-  unfold check verified
-  decide +kernel
+private def block14 := ckm1 112
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem block16 : ∀ i : Fin 8, check (128+i.val) := by
-  unfold check verified
-  decide +kernel
+private def block15 := ckm1 120
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem block17 : ∀ i : Fin 8, check (136+i.val) := by
-  unfold check verified
-  decide +kernel
+private def block16 := ckm1 128
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem block18 : ∀ i : Fin 8, check (144+i.val) := by
-  unfold check verified
-  decide +kernel
+private def block17 := ckm1 136
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem block19 : ∀ i : Fin 8, check (152+i.val) := by
-  unfold check verified
-  decide +kernel
+private def block18 := ckm1 144
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem block20 : ∀ i : Fin 8, check (160+i.val) := by
-  unfold check verified
-  decide +kernel
+private def block19 := ckm1 152
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem block21 : ∀ i : Fin 8, check (168+i.val) := by
-  unfold check verified
-  decide +kernel
+private def block20 := ckm1 160
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem block22 : ∀ i : Fin 8, check (176+i.val) := by
-  unfold check verified
-  decide +kernel
+private def block21 := ckm1 168
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem block23 : ∀ i : Fin 8, check (184+i.val) := by
-  unfold check verified
-  decide +kernel
+private def block22 := ckm1 176
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem block24 : ∀ i : Fin 8, check (192+i.val) := by
-  unfold check verified
-  decide +kernel
+private def block23 := ckm1 184
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem block25 : ∀ i : Fin 8, check (200+i.val) := by
-  unfold check verified
-  decide +kernel
+private def block24 := ckm1 192
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem block26 : ∀ i : Fin 8, check (208+i.val) := by
-  unfold check verified
-  decide +kernel
+private def block25 := ckm1 200
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem block27 : ∀ i : Fin 8, check (216+i.val) := by
-  unfold check verified
-  decide +kernel
+private def block26 := ckm1 208
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem block28 : ∀ i : Fin 8, check (224+i.val) := by
-  unfold check verified
-  decide +kernel
+private def block27 := ckm1 216
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem block29 : ∀ i : Fin 8, check (232+i.val) := by
-  unfold check verified
-  decide +kernel
+private def block28 := ckm1 224
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem block30 : ∀ i : Fin 8, check (240+i.val) := by
-  unfold check verified
-  decide +kernel
+private def block29 := ckm1 232
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem block31 : ∀ i : Fin 8, check (248+i.val) := by
-  unfold check verified
-  decide +kernel
+private def block30 := ckm1 240
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem block32 : ∀ i : Fin 8, check (256+i.val) := by
-  unfold check verified
-  decide +kernel
+private def block31 := ckm1 248
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem block33 : ∀ i : Fin 8, check (264+i.val) := by
-  unfold check verified
-  decide +kernel
+private def block32 := ckm1 256
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem block34 : ∀ i : Fin 8, check (272+i.val) := by
-  unfold check verified
-  decide +kernel
+private def block33 := ckm1 264
+
+private def block34 := ckm1 272
+end
+end
 
 theorem allCheck (i : Fin 280) : check i.val := by
   have hi := i.isLt
   let j := i.val/8
-  let r : Fin 8 := ⟨i.val%8, Nat.mod_lt _ (by decide)⟩
+  let r : Fin 8 := ⟨i.val%8, mod_lt _ (by decide)⟩
   have hq : j < 35 := by dsimp [j]; omega
   have e : i.val = 8*j+r.val := by dsimp [j,r]; omega
   rw [e]
   interval_cases j
-  · exact block00 r
-  · exact block01 r
-  · exact block02 r
-  · exact block03 r
-  · exact block04 r
-  · exact block05 r
-  · exact block06 r
-  · exact block07 r
-  · exact block08 r
-  · exact block09 r
-  · exact block10 r
-  · exact block11 r
-  · exact block12 r
-  · exact block13 r
-  · exact block14 r
-  · exact block15 r
-  · exact block16 r
-  · exact block17 r
-  · exact block18 r
-  · exact block19 r
-  · exact block20 r
-  · exact block21 r
-  · exact block22 r
-  · exact block23 r
-  · exact block24 r
-  · exact block25 r
-  · exact block26 r
-  · exact block27 r
-  · exact block28 r
-  · exact block29 r
-  · exact block30 r
-  · exact block31 r
-  · exact block32 r
-  · exact block33 r
-  · exact block34 r
+  exacts [block00 r, block01 r, block02 r, block03 r, block04 r, block05 r, block06 r, block07 r, block08 r, block09 r, block10 r, block11 r, block12 r, block13 r, block14 r, block15 r, block16 r, block17 r, block18 r, block19 r, block20 r, block21 r, block22 r, block23 r, block24 r, block25 r, block26 r, block27 r, block28 r, block29 r, block30 r, block31 r, block32 r, block33 r, block34 r]
 
 end M7
 
@@ -2154,329 +1982,116 @@ def inv : Array ℕ := #[
 def check (i : ℕ) : Prop :=
   verified shape (fastProduct shape (asWords X) (asWords Y) (asWords Z) inv[i]! 18) i
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem block00 : ∀ i : Fin 8, check (0+i.val) := by
-  unfold check verified
-  decide +kernel
+theorem ckm2 (ν1 : _) (h : ∀ i : Fin 8, check (ν1+i.val) := by
+    unfold check verified
+    decide +kernel) :
+    ∀ i : Fin 8, check (ν1+i.val) := h
 
 set_option maxRecDepth 12000 in
+section
 set_option maxHeartbeats 0 in
-private theorem block01 : ∀ i : Fin 8, check (8+i.val) := by
-  unfold check verified
-  decide +kernel
+section
+private def block00 := ckm2 0
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem block02 : ∀ i : Fin 8, check (16+i.val) := by
-  unfold check verified
-  decide +kernel
+private def block01 := ckm2 8
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem block03 : ∀ i : Fin 8, check (24+i.val) := by
-  unfold check verified
-  decide +kernel
+private def block02 := ckm2 16
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem block04 : ∀ i : Fin 8, check (32+i.val) := by
-  unfold check verified
-  decide +kernel
+private def block03 := ckm2 24
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem block05 : ∀ i : Fin 8, check (40+i.val) := by
-  unfold check verified
-  decide +kernel
+private def block04 := ckm2 32
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem block06 : ∀ i : Fin 8, check (48+i.val) := by
-  unfold check verified
-  decide +kernel
+private def block05 := ckm2 40
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem block07 : ∀ i : Fin 8, check (56+i.val) := by
-  unfold check verified
-  decide +kernel
+private def block06 := ckm2 48
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem block08 : ∀ i : Fin 8, check (64+i.val) := by
-  unfold check verified
-  decide +kernel
+private def block07 := ckm2 56
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem block09 : ∀ i : Fin 8, check (72+i.val) := by
-  unfold check verified
-  decide +kernel
+private def block08 := ckm2 64
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem block10 : ∀ i : Fin 8, check (80+i.val) := by
-  unfold check verified
-  decide +kernel
+private def block09 := ckm2 72
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem block11 : ∀ i : Fin 8, check (88+i.val) := by
-  unfold check verified
-  decide +kernel
+private def block10 := ckm2 80
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem block12 : ∀ i : Fin 8, check (96+i.val) := by
-  unfold check verified
-  decide +kernel
+private def block11 := ckm2 88
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem block13 : ∀ i : Fin 8, check (104+i.val) := by
-  unfold check verified
-  decide +kernel
+private def block12 := ckm2 96
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem block14 : ∀ i : Fin 8, check (112+i.val) := by
-  unfold check verified
-  decide +kernel
+private def block13 := ckm2 104
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem block15 : ∀ i : Fin 8, check (120+i.val) := by
-  unfold check verified
-  decide +kernel
+private def block14 := ckm2 112
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem block16 : ∀ i : Fin 8, check (128+i.val) := by
-  unfold check verified
-  decide +kernel
+private def block15 := ckm2 120
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem block17 : ∀ i : Fin 8, check (136+i.val) := by
-  unfold check verified
-  decide +kernel
+private def block16 := ckm2 128
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem block18 : ∀ i : Fin 8, check (144+i.val) := by
-  unfold check verified
-  decide +kernel
+private def block17 := ckm2 136
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem block19 : ∀ i : Fin 8, check (152+i.val) := by
-  unfold check verified
-  decide +kernel
+private def block18 := ckm2 144
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem block20 : ∀ i : Fin 8, check (160+i.val) := by
-  unfold check verified
-  decide +kernel
+private def block19 := ckm2 152
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem block21 : ∀ i : Fin 8, check (168+i.val) := by
-  unfold check verified
-  decide +kernel
+private def block20 := ckm2 160
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem block22 : ∀ i : Fin 8, check (176+i.val) := by
-  unfold check verified
-  decide +kernel
+private def block21 := ckm2 168
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem block23 : ∀ i : Fin 8, check (184+i.val) := by
-  unfold check verified
-  decide +kernel
+private def block22 := ckm2 176
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem block24 : ∀ i : Fin 8, check (192+i.val) := by
-  unfold check verified
-  decide +kernel
+private def block23 := ckm2 184
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem block25 : ∀ i : Fin 8, check (200+i.val) := by
-  unfold check verified
-  decide +kernel
+private def block24 := ckm2 192
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem block26 : ∀ i : Fin 8, check (208+i.val) := by
-  unfold check verified
-  decide +kernel
+private def block25 := ckm2 200
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem block27 : ∀ i : Fin 8, check (216+i.val) := by
-  unfold check verified
-  decide +kernel
+private def block26 := ckm2 208
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem block28 : ∀ i : Fin 8, check (224+i.val) := by
-  unfold check verified
-  decide +kernel
+private def block27 := ckm2 216
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem block29 : ∀ i : Fin 8, check (232+i.val) := by
-  unfold check verified
-  decide +kernel
+private def block28 := ckm2 224
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem block30 : ∀ i : Fin 8, check (240+i.val) := by
-  unfold check verified
-  decide +kernel
+private def block29 := ckm2 232
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem block31 : ∀ i : Fin 8, check (248+i.val) := by
-  unfold check verified
-  decide +kernel
+private def block30 := ckm2 240
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem block32 : ∀ i : Fin 8, check (256+i.val) := by
-  unfold check verified
-  decide +kernel
+private def block31 := ckm2 248
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem block33 : ∀ i : Fin 8, check (264+i.val) := by
-  unfold check verified
-  decide +kernel
+private def block32 := ckm2 256
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem block34 : ∀ i : Fin 8, check (272+i.val) := by
-  unfold check verified
-  decide +kernel
+private def block33 := ckm2 264
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem block35 : ∀ i : Fin 8, check (280+i.val) := by
-  unfold check verified
-  decide +kernel
+private def block34 := ckm2 272
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem block36 : ∀ i : Fin 8, check (288+i.val) := by
-  unfold check verified
-  decide +kernel
+private def block35 := ckm2 280
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem block37 : ∀ i : Fin 8, check (296+i.val) := by
-  unfold check verified
-  decide +kernel
+private def block36 := ckm2 288
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem block38 : ∀ i : Fin 8, check (304+i.val) := by
-  unfold check verified
-  decide +kernel
+private def block37 := ckm2 296
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem block39 : ∀ i : Fin 8, check (312+i.val) := by
-  unfold check verified
-  decide +kernel
+private def block38 := ckm2 304
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem block40 : ∀ i : Fin 8, check (320+i.val) := by
-  unfold check verified
-  decide +kernel
+private def block39 := ckm2 312
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem block41 : ∀ i : Fin 8, check (328+i.val) := by
-  unfold check verified
-  decide +kernel
+private def block40 := ckm2 320
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem block42 : ∀ i : Fin 8, check (336+i.val) := by
-  unfold check verified
-  decide +kernel
+private def block41 := ckm2 328
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem block43 : ∀ i : Fin 8, check (344+i.val) := by
-  unfold check verified
-  decide +kernel
+private def block42 := ckm2 336
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
-private theorem block44 : ∀ i : Fin 8, check (352+i.val) := by
-  unfold check verified
-  decide +kernel
+private def block43 := ckm2 344
+
+private def block44 := ckm2 352
+end
+end
 
 theorem allCheck (i : Fin 360) : check i.val := by
   have hi := i.isLt
   let j := i.val/8
-  let r : Fin 8 := ⟨i.val%8, Nat.mod_lt _ (by decide)⟩
+  let r : Fin 8 := ⟨i.val%8, mod_lt _ (by decide)⟩
   have hq : j < 45 := by dsimp [j]; omega
   have e : i.val = 8*j+r.val := by dsimp [j,r]; omega
   rw [e]
   interval_cases j
-  · exact block00 r
-  · exact block01 r
-  · exact block02 r
-  · exact block03 r
-  · exact block04 r
-  · exact block05 r
-  · exact block06 r
-  · exact block07 r
-  · exact block08 r
-  · exact block09 r
-  · exact block10 r
-  · exact block11 r
-  · exact block12 r
-  · exact block13 r
-  · exact block14 r
-  · exact block15 r
-  · exact block16 r
-  · exact block17 r
-  · exact block18 r
-  · exact block19 r
-  · exact block20 r
-  · exact block21 r
-  · exact block22 r
-  · exact block23 r
-  · exact block24 r
-  · exact block25 r
-  · exact block26 r
-  · exact block27 r
-  · exact block28 r
-  · exact block29 r
-  · exact block30 r
-  · exact block31 r
-  · exact block32 r
-  · exact block33 r
-  · exact block34 r
-  · exact block35 r
-  · exact block36 r
-  · exact block37 r
-  · exact block38 r
-  · exact block39 r
-  · exact block40 r
-  · exact block41 r
-  · exact block42 r
-  · exact block43 r
-  · exact block44 r
+  exacts [block00 r, block01 r, block02 r, block03 r, block04 r, block05 r, block06 r, block07 r, block08 r, block09 r, block10 r, block11 r, block12 r, block13 r, block14 r, block15 r, block16 r, block17 r, block18 r, block19 r, block20 r, block21 r, block22 r, block23 r, block24 r, block25 r, block26 r, block27 r, block28 r, block29 r, block30 r, block31 r, block32 r, block33 r, block34 r, block35 r, block36 r, block37 r, block38 r, block39 r, block40 r, block41 r, block42 r, block43 r, block44 r]
 
 end M8
 
@@ -2505,15 +2120,15 @@ abbrev Col (d e r : ℕ) :=
   (Fin 5 × (Fin 5 ⊕ (Axis d ⊕ Axis e))) ⊕ (Fin r × (Fin 2 ⊕ Fin 2))
 
 def rowIndex (d e : ℕ) : Row d e ≃ Fin (5 * (2 * e + (d * 2 + 2 * 2))) :=
-  ((Equiv.refl _).prodCongr ((Equiv.sumCongr finProdFinEquiv
-    ((Equiv.sumCongr finProdFinEquiv finProdFinEquiv).trans finSumFinEquiv)).trans
+  ((Equiv.refl _).prodCongr ((sumCongr finProdFinEquiv
+    ((sumCongr finProdFinEquiv finProdFinEquiv).trans finSumFinEquiv)).trans
       finSumFinEquiv)).trans finProdFinEquiv
 
 def colIndex (d e r : ℕ) :
     Col d e r ≃ Fin (5 * (5 + ((2 + d) + (2 + e))) + r * (2 + 2)) :=
-  (Equiv.sumCongr
-    (((Equiv.refl _).prodCongr ((Equiv.sumCongr (Equiv.refl _)
-      ((Equiv.sumCongr finSumFinEquiv finSumFinEquiv).trans finSumFinEquiv)).trans
+  (sumCongr
+    (((Equiv.refl _).prodCongr ((sumCongr (Equiv.refl _)
+      ((sumCongr finSumFinEquiv finSumFinEquiv).trans finSumFinEquiv)).trans
         finSumFinEquiv)).trans finProdFinEquiv)
     (((Equiv.refl _).prodCongr finSumFinEquiv).trans finProdFinEquiv)).trans finSumFinEquiv
 
@@ -2557,7 +2172,7 @@ private theorem complexLift {I V : Type*} [Fintype I] [Fintype V] [DecidableEq I
       Matrix.of_apply, Int.cast_natCast, ZMod.natCast_zmod_val, Matrix.one_apply]
     exact hb j i
   have hdet : ((A * B).det : ZMod 7) = 1 := by
-    rw [Int.cast_det, hmod, Matrix.det_one]
+    rw [cast_det, hmod, Matrix.det_one]
   have hInt : (A * B).det ≠ 0 := by
     intro h
     rw [h, Int.cast_zero] at hdet
@@ -2565,17 +2180,17 @@ private theorem complexLift {I V : Type*} [Fintype I] [Fintype V] [DecidableEq I
   let AC := A.map fun z : ℤ => (z : ℂ)
   let BC := B.map fun z : ℤ => (z : ℂ)
   have hcast : ((A * B).det : ℂ) = (AC * BC).det := by
-    rw [Int.cast_det]
+    rw [cast_det]
     change ((A * B).map (Int.castRingHom ℂ)).det =
       (A.map (Int.castRingHom ℂ) * B.map (Int.castRingHom ℂ)).det
     rw [Matrix.map_mul]
   have hComplex : (AC * BC).det ≠ 0 := by
     rw [← hcast]
-    exact Int.cast_ne_zero.mpr hInt
+    exact Int.cast_ne_zero.2 hInt
   have hUnit : IsUnit (AC*BC) :=
-    (Matrix.isUnit_iff_isUnit_det _).mpr (isUnit_iff_ne_zero.mpr hComplex)
+    (Matrix.isUnit_iff_isUnit_det _).2 (isUnit_iff_ne_zero.2 hComplex)
   intro T
-  obtain ⟨v,hv⟩ := Matrix.mulVec_surjective_iff_isUnit.mpr hUnit T
+  obtain ⟨v,hv⟩ := Matrix.mulVec_surjective_iff_isUnit.2 hUnit T
   exact ⟨BC.mulVec v, (Matrix.mulVec_mulVec v AC BC).trans hv⟩
 
 def pack (base : ℕ) (digit : ℕ → ℕ) : ℕ → ℕ
@@ -2697,8 +2312,8 @@ theorem certified_surj {d e r : ℕ} (P : Params d e r) (A : ℕ → ℕ) (inv :
         intro c _
         change _ ≤ 6 * 7
         apply Nat.mul_le_mul
-        · exact Nat.le_of_lt_succ (Nat.mod_lt _ (by decide))
-        · exact Nat.le_of_lt_succ (Nat.mod_lt _ (by decide))
+        · exact Nat.le_of_lt_succ (mod_lt _ (by decide))
+        · exact Nat.le_of_lt_succ (mod_lt _ (by decide))
       _ = D * 42 := by simp
       _ < _ := by dsimp [D] at *; omega
   have h := hInv (rowIndex d e i) (rowIndex d e j)
@@ -2709,9 +2324,9 @@ theorem certified_surj {d e r : ℕ} (P : Params d e r) (A : ℕ → ℕ) (inv :
   dsimp only [f] at h
   rw [dif_pos (rowIndex d e j).isLt,
     show (⟨(rowIndex d e j).val, (rowIndex d e j).isLt⟩ : Fin _) = rowIndex d e j by rfl,
-    Equiv.symm_apply_apply] at h
+    symm_apply_apply] at h
   have hcast := congrArg (fun n : ℕ => (n : ZMod 7)) h
-  simp only [ZMod.natCast_mod, Nat.cast_sum, Nat.cast_mul, Nat.cast_ite, Nat.cast_one, Nat.cast_zero,
+  simp only [ZMod.natCast_mod, Nat.cast_sum, cast_mul, cast_ite, Nat.cast_one, cast_zero,
     (rowIndex d e).injective.eq_iff] at hcast
   rw [← (colIndex d e r).sum_comp (fun c : Fin D =>
     (entry P j ((colIndex d e r).symm c) : ZMod 7) * (digit w c.val : ZMod 7))] at hcast
@@ -2739,7 +2354,7 @@ private theorem eval_matrix {d e r : ℕ} (P : Params d e r)
          (P.x t i : ℂ) * (j.elim (fun _ => 0) (fun jj => (P.y t jj : ℂ)) *
             k.elim (fun kk => v (.inr (t,.inr kk))) (fun _ => 0))) := by
   classical
-  simp only [Matrix.mulVec, dotProduct, Fintype.sum_prod_type, Fintype.sum_sum_type]
+  simp only [Matrix.mulVec, dotProduct, sum_prod_type, sum_sum_type]
   rcases arm with ⟨j,k⟩ | ⟨j,k⟩ | ⟨j,k⟩ <;>
     simp [matrix, entry, coords, Finset.sum_ite_eq', mul_comm, mul_left_comm, add_assoc]
 
@@ -3222,353 +2837,169 @@ def inverseCheck (i : ℕ) : Prop :=
     checkPacked 170 (packedCombination 184 columns (inverse[i]?.getD 0)) i 0 = true
   else True
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem columnBatch00 : ∀ i : Fin 8, columnCheck (0+i.val) := by unfold columnCheck; decide +kernel
+theorem ckd1 (ν1 : _) (h : ∀ i : Fin 8, columnCheck (ν1+i.val) := by unfold columnCheck; decide +kernel) :
+    ∀ i : Fin 8, columnCheck (ν1+i.val) := h
 
 set_option maxRecDepth 8192 in
+section
 set_option maxHeartbeats 0 in
-private theorem columnBatch01 : ∀ i : Fin 8, columnCheck (8+i.val) := by unfold columnCheck; decide +kernel
+section
+private def columnBatch00 := ckd1 0
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem columnBatch02 : ∀ i : Fin 8, columnCheck (16+i.val) := by unfold columnCheck; decide +kernel
+private def columnBatch01 := ckd1 8
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem columnBatch03 : ∀ i : Fin 8, columnCheck (24+i.val) := by unfold columnCheck; decide +kernel
+private def columnBatch02 := ckd1 16
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem columnBatch04 : ∀ i : Fin 8, columnCheck (32+i.val) := by unfold columnCheck; decide +kernel
+private def columnBatch03 := ckd1 24
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem columnBatch05 : ∀ i : Fin 8, columnCheck (40+i.val) := by unfold columnCheck; decide +kernel
+private def columnBatch04 := ckd1 32
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem columnBatch06 : ∀ i : Fin 8, columnCheck (48+i.val) := by unfold columnCheck; decide +kernel
+private def columnBatch05 := ckd1 40
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem columnBatch07 : ∀ i : Fin 8, columnCheck (56+i.val) := by unfold columnCheck; decide +kernel
+private def columnBatch06 := ckd1 48
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem columnBatch08 : ∀ i : Fin 8, columnCheck (64+i.val) := by unfold columnCheck; decide +kernel
+private def columnBatch07 := ckd1 56
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem columnBatch09 : ∀ i : Fin 8, columnCheck (72+i.val) := by unfold columnCheck; decide +kernel
+private def columnBatch08 := ckd1 64
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem columnBatch10 : ∀ i : Fin 8, columnCheck (80+i.val) := by unfold columnCheck; decide +kernel
+private def columnBatch09 := ckd1 72
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem columnBatch11 : ∀ i : Fin 8, columnCheck (88+i.val) := by unfold columnCheck; decide +kernel
+private def columnBatch10 := ckd1 80
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem columnBatch12 : ∀ i : Fin 8, columnCheck (96+i.val) := by unfold columnCheck; decide +kernel
+private def columnBatch11 := ckd1 88
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem columnBatch13 : ∀ i : Fin 8, columnCheck (104+i.val) := by unfold columnCheck; decide +kernel
+private def columnBatch12 := ckd1 96
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem columnBatch14 : ∀ i : Fin 8, columnCheck (112+i.val) := by unfold columnCheck; decide +kernel
+private def columnBatch13 := ckd1 104
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem columnBatch15 : ∀ i : Fin 8, columnCheck (120+i.val) := by unfold columnCheck; decide +kernel
+private def columnBatch14 := ckd1 112
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem columnBatch16 : ∀ i : Fin 8, columnCheck (128+i.val) := by unfold columnCheck; decide +kernel
+private def columnBatch15 := ckd1 120
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem columnBatch17 : ∀ i : Fin 8, columnCheck (136+i.val) := by unfold columnCheck; decide +kernel
+private def columnBatch16 := ckd1 128
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem columnBatch18 : ∀ i : Fin 8, columnCheck (144+i.val) := by unfold columnCheck; decide +kernel
+private def columnBatch17 := ckd1 136
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem columnBatch19 : ∀ i : Fin 8, columnCheck (152+i.val) := by unfold columnCheck; decide +kernel
+private def columnBatch18 := ckd1 144
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem columnBatch20 : ∀ i : Fin 8, columnCheck (160+i.val) := by unfold columnCheck; decide +kernel
+private def columnBatch19 := ckd1 152
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem columnBatch21 : ∀ i : Fin 8, columnCheck (168+i.val) := by unfold columnCheck; decide +kernel
+private def columnBatch20 := ckd1 160
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem columnBatch22 : ∀ i : Fin 8, columnCheck (176+i.val) := by unfold columnCheck; decide +kernel
+private def columnBatch21 := ckd1 168
+
+private def columnBatch22 := ckd1 176
 
 private theorem columnAll (i : Fin 184) : columnCheck i.val := by
   have hi := i.isLt
   let q := i.val / 8
-  let r : Fin 8 := ⟨i.val % 8, Nat.mod_lt _ (by decide)⟩
+  let r : Fin 8 := ⟨i.val % 8, mod_lt _ (by decide)⟩
   have hq : q < 23 := by dsimp [q]; omega
   have e : i.val = 8*q+r.val := by dsimp [q,r]; omega
   rw [e]
   interval_cases q
-  · exact columnBatch00 r
-  · exact columnBatch01 r
-  · exact columnBatch02 r
-  · exact columnBatch03 r
-  · exact columnBatch04 r
-  · exact columnBatch05 r
-  · exact columnBatch06 r
-  · exact columnBatch07 r
-  · exact columnBatch08 r
-  · exact columnBatch09 r
-  · exact columnBatch10 r
-  · exact columnBatch11 r
-  · exact columnBatch12 r
-  · exact columnBatch13 r
-  · exact columnBatch14 r
-  · exact columnBatch15 r
-  · exact columnBatch16 r
-  · exact columnBatch17 r
-  · exact columnBatch18 r
-  · exact columnBatch19 r
-  · exact columnBatch20 r
-  · exact columnBatch21 r
-  · exact columnBatch22 r
+  exacts [columnBatch00 r, columnBatch01 r, columnBatch02 r, columnBatch03 r, columnBatch04 r, columnBatch05 r, columnBatch06 r, columnBatch07 r, columnBatch08 r, columnBatch09 r, columnBatch10 r, columnBatch11 r, columnBatch12 r, columnBatch13 r, columnBatch14 r, columnBatch15 r, columnBatch16 r, columnBatch17 r, columnBatch18 r, columnBatch19 r, columnBatch20 r, columnBatch21 r, columnBatch22 r]
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem inverseBatch00 : ∀ i : Fin 4, inverseCheck (0+i.val) := by unfold inverseCheck; decide +kernel
+theorem ckd2 (ν1 : _) (h : ∀ i : Fin 4, inverseCheck (ν1+i.val) := by unfold inverseCheck; decide +kernel) :
+    ∀ i : Fin 4, inverseCheck (ν1+i.val) := h
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem inverseBatch01 : ∀ i : Fin 4, inverseCheck (4+i.val) := by unfold inverseCheck; decide +kernel
+private def inverseBatch00 := ckd2 0
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem inverseBatch02 : ∀ i : Fin 4, inverseCheck (8+i.val) := by unfold inverseCheck; decide +kernel
+private def inverseBatch01 := ckd2 4
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem inverseBatch03 : ∀ i : Fin 4, inverseCheck (12+i.val) := by unfold inverseCheck; decide +kernel
+private def inverseBatch02 := ckd2 8
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem inverseBatch04 : ∀ i : Fin 4, inverseCheck (16+i.val) := by unfold inverseCheck; decide +kernel
+private def inverseBatch03 := ckd2 12
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem inverseBatch05 : ∀ i : Fin 4, inverseCheck (20+i.val) := by unfold inverseCheck; decide +kernel
+private def inverseBatch04 := ckd2 16
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem inverseBatch06 : ∀ i : Fin 4, inverseCheck (24+i.val) := by unfold inverseCheck; decide +kernel
+private def inverseBatch05 := ckd2 20
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem inverseBatch07 : ∀ i : Fin 4, inverseCheck (28+i.val) := by unfold inverseCheck; decide +kernel
+private def inverseBatch06 := ckd2 24
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem inverseBatch08 : ∀ i : Fin 4, inverseCheck (32+i.val) := by unfold inverseCheck; decide +kernel
+private def inverseBatch07 := ckd2 28
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem inverseBatch09 : ∀ i : Fin 4, inverseCheck (36+i.val) := by unfold inverseCheck; decide +kernel
+private def inverseBatch08 := ckd2 32
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem inverseBatch10 : ∀ i : Fin 4, inverseCheck (40+i.val) := by unfold inverseCheck; decide +kernel
+private def inverseBatch09 := ckd2 36
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem inverseBatch11 : ∀ i : Fin 4, inverseCheck (44+i.val) := by unfold inverseCheck; decide +kernel
+private def inverseBatch10 := ckd2 40
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem inverseBatch12 : ∀ i : Fin 4, inverseCheck (48+i.val) := by unfold inverseCheck; decide +kernel
+private def inverseBatch11 := ckd2 44
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem inverseBatch13 : ∀ i : Fin 4, inverseCheck (52+i.val) := by unfold inverseCheck; decide +kernel
+private def inverseBatch12 := ckd2 48
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem inverseBatch14 : ∀ i : Fin 4, inverseCheck (56+i.val) := by unfold inverseCheck; decide +kernel
+private def inverseBatch13 := ckd2 52
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem inverseBatch15 : ∀ i : Fin 4, inverseCheck (60+i.val) := by unfold inverseCheck; decide +kernel
+private def inverseBatch14 := ckd2 56
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem inverseBatch16 : ∀ i : Fin 4, inverseCheck (64+i.val) := by unfold inverseCheck; decide +kernel
+private def inverseBatch15 := ckd2 60
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem inverseBatch17 : ∀ i : Fin 4, inverseCheck (68+i.val) := by unfold inverseCheck; decide +kernel
+private def inverseBatch16 := ckd2 64
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem inverseBatch18 : ∀ i : Fin 4, inverseCheck (72+i.val) := by unfold inverseCheck; decide +kernel
+private def inverseBatch17 := ckd2 68
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem inverseBatch19 : ∀ i : Fin 4, inverseCheck (76+i.val) := by unfold inverseCheck; decide +kernel
+private def inverseBatch18 := ckd2 72
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem inverseBatch20 : ∀ i : Fin 4, inverseCheck (80+i.val) := by unfold inverseCheck; decide +kernel
+private def inverseBatch19 := ckd2 76
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem inverseBatch21 : ∀ i : Fin 4, inverseCheck (84+i.val) := by unfold inverseCheck; decide +kernel
+private def inverseBatch20 := ckd2 80
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem inverseBatch22 : ∀ i : Fin 4, inverseCheck (88+i.val) := by unfold inverseCheck; decide +kernel
+private def inverseBatch21 := ckd2 84
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem inverseBatch23 : ∀ i : Fin 4, inverseCheck (92+i.val) := by unfold inverseCheck; decide +kernel
+private def inverseBatch22 := ckd2 88
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem inverseBatch24 : ∀ i : Fin 4, inverseCheck (96+i.val) := by unfold inverseCheck; decide +kernel
+private def inverseBatch23 := ckd2 92
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem inverseBatch25 : ∀ i : Fin 4, inverseCheck (100+i.val) := by unfold inverseCheck; decide +kernel
+private def inverseBatch24 := ckd2 96
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem inverseBatch26 : ∀ i : Fin 4, inverseCheck (104+i.val) := by unfold inverseCheck; decide +kernel
+private def inverseBatch25 := ckd2 100
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem inverseBatch27 : ∀ i : Fin 4, inverseCheck (108+i.val) := by unfold inverseCheck; decide +kernel
+private def inverseBatch26 := ckd2 104
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem inverseBatch28 : ∀ i : Fin 4, inverseCheck (112+i.val) := by unfold inverseCheck; decide +kernel
+private def inverseBatch27 := ckd2 108
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem inverseBatch29 : ∀ i : Fin 4, inverseCheck (116+i.val) := by unfold inverseCheck; decide +kernel
+private def inverseBatch28 := ckd2 112
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem inverseBatch30 : ∀ i : Fin 4, inverseCheck (120+i.val) := by unfold inverseCheck; decide +kernel
+private def inverseBatch29 := ckd2 116
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem inverseBatch31 : ∀ i : Fin 4, inverseCheck (124+i.val) := by unfold inverseCheck; decide +kernel
+private def inverseBatch30 := ckd2 120
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem inverseBatch32 : ∀ i : Fin 4, inverseCheck (128+i.val) := by unfold inverseCheck; decide +kernel
+private def inverseBatch31 := ckd2 124
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem inverseBatch33 : ∀ i : Fin 4, inverseCheck (132+i.val) := by unfold inverseCheck; decide +kernel
+private def inverseBatch32 := ckd2 128
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem inverseBatch34 : ∀ i : Fin 4, inverseCheck (136+i.val) := by unfold inverseCheck; decide +kernel
+private def inverseBatch33 := ckd2 132
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem inverseBatch35 : ∀ i : Fin 4, inverseCheck (140+i.val) := by unfold inverseCheck; decide +kernel
+private def inverseBatch34 := ckd2 136
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem inverseBatch36 : ∀ i : Fin 4, inverseCheck (144+i.val) := by unfold inverseCheck; decide +kernel
+private def inverseBatch35 := ckd2 140
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem inverseBatch37 : ∀ i : Fin 4, inverseCheck (148+i.val) := by unfold inverseCheck; decide +kernel
+private def inverseBatch36 := ckd2 144
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem inverseBatch38 : ∀ i : Fin 4, inverseCheck (152+i.val) := by unfold inverseCheck; decide +kernel
+private def inverseBatch37 := ckd2 148
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem inverseBatch39 : ∀ i : Fin 4, inverseCheck (156+i.val) := by unfold inverseCheck; decide +kernel
+private def inverseBatch38 := ckd2 152
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem inverseBatch40 : ∀ i : Fin 4, inverseCheck (160+i.val) := by unfold inverseCheck; decide +kernel
+private def inverseBatch39 := ckd2 156
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem inverseBatch41 : ∀ i : Fin 4, inverseCheck (164+i.val) := by unfold inverseCheck; decide +kernel
+private def inverseBatch40 := ckd2 160
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem inverseBatch42 : ∀ i : Fin 4, inverseCheck (168+i.val) := by unfold inverseCheck; decide +kernel
+private def inverseBatch41 := ckd2 164
+
+private def inverseBatch42 := ckd2 168
+end
+end
 
 private theorem inverseAll (i : Fin 170) : inverseCheck i.val := by
   have hi := i.isLt
   let q := i.val / 4
-  let r : Fin 4 := ⟨i.val % 4, Nat.mod_lt _ (by decide)⟩
+  let r : Fin 4 := ⟨i.val % 4, mod_lt _ (by decide)⟩
   have hq : q < 43 := by dsimp [q]; omega
   have e : i.val = 4*q+r.val := by dsimp [q,r]; omega
   rw [e]
   interval_cases q
-  · exact inverseBatch00 r
-  · exact inverseBatch01 r
-  · exact inverseBatch02 r
-  · exact inverseBatch03 r
-  · exact inverseBatch04 r
-  · exact inverseBatch05 r
-  · exact inverseBatch06 r
-  · exact inverseBatch07 r
-  · exact inverseBatch08 r
-  · exact inverseBatch09 r
-  · exact inverseBatch10 r
-  · exact inverseBatch11 r
-  · exact inverseBatch12 r
-  · exact inverseBatch13 r
-  · exact inverseBatch14 r
-  · exact inverseBatch15 r
-  · exact inverseBatch16 r
-  · exact inverseBatch17 r
-  · exact inverseBatch18 r
-  · exact inverseBatch19 r
-  · exact inverseBatch20 r
-  · exact inverseBatch21 r
-  · exact inverseBatch22 r
-  · exact inverseBatch23 r
-  · exact inverseBatch24 r
-  · exact inverseBatch25 r
-  · exact inverseBatch26 r
-  · exact inverseBatch27 r
-  · exact inverseBatch28 r
-  · exact inverseBatch29 r
-  · exact inverseBatch30 r
-  · exact inverseBatch31 r
-  · exact inverseBatch32 r
-  · exact inverseBatch33 r
-  · exact inverseBatch34 r
-  · exact inverseBatch35 r
-  · exact inverseBatch36 r
-  · exact inverseBatch37 r
-  · exact inverseBatch38 r
-  · exact inverseBatch39 r
-  · exact inverseBatch40 r
-  · exact inverseBatch41 r
-  · exact inverseBatch42 r
+  exacts [inverseBatch00 r, inverseBatch01 r, inverseBatch02 r, inverseBatch03 r, inverseBatch04 r, inverseBatch05 r, inverseBatch06 r, inverseBatch07 r, inverseBatch08 r, inverseBatch09 r, inverseBatch10 r, inverseBatch11 r, inverseBatch12 r, inverseBatch13 r, inverseBatch14 r, inverseBatch15 r, inverseBatch16 r, inverseBatch17 r, inverseBatch18 r, inverseBatch19 r, inverseBatch20 r, inverseBatch21 r, inverseBatch22 r, inverseBatch23 r, inverseBatch24 r, inverseBatch25 r, inverseBatch26 r, inverseBatch27 r, inverseBatch28 r, inverseBatch29 r, inverseBatch30 r, inverseBatch31 r, inverseBatch32 r, inverseBatch33 r, inverseBatch34 r, inverseBatch35 r, inverseBatch36 r, inverseBatch37 r, inverseBatch38 r, inverseBatch39 r, inverseBatch40 r, inverseBatch41 r, inverseBatch42 r]
 
 theorem border : CriticalTensor.RectBorder 5 7 8 2 16 5 := by
   apply border_of_surj params
@@ -4072,393 +3503,185 @@ def inverseCheck (i : ℕ) : Prop :=
     checkPacked 190 (packedCombination 202 columns (inverse[i]?.getD 0)) i 0 = true
   else True
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem columnBatch00 : ∀ i : Fin 8, columnCheck (0+i.val) := by unfold columnCheck; decide +kernel
+theorem ckd3 (ν1 : _) (h : ∀ i : Fin 8, columnCheck (ν1+i.val) := by unfold columnCheck; decide +kernel) :
+    ∀ i : Fin 8, columnCheck (ν1+i.val) := h
 
 set_option maxRecDepth 8192 in
+section
 set_option maxHeartbeats 0 in
-private theorem columnBatch01 : ∀ i : Fin 8, columnCheck (8+i.val) := by unfold columnCheck; decide +kernel
+section
+private def columnBatch00 := ckd3 0
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem columnBatch02 : ∀ i : Fin 8, columnCheck (16+i.val) := by unfold columnCheck; decide +kernel
+private def columnBatch01 := ckd3 8
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem columnBatch03 : ∀ i : Fin 8, columnCheck (24+i.val) := by unfold columnCheck; decide +kernel
+private def columnBatch02 := ckd3 16
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem columnBatch04 : ∀ i : Fin 8, columnCheck (32+i.val) := by unfold columnCheck; decide +kernel
+private def columnBatch03 := ckd3 24
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem columnBatch05 : ∀ i : Fin 8, columnCheck (40+i.val) := by unfold columnCheck; decide +kernel
+private def columnBatch04 := ckd3 32
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem columnBatch06 : ∀ i : Fin 8, columnCheck (48+i.val) := by unfold columnCheck; decide +kernel
+private def columnBatch05 := ckd3 40
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem columnBatch07 : ∀ i : Fin 8, columnCheck (56+i.val) := by unfold columnCheck; decide +kernel
+private def columnBatch06 := ckd3 48
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem columnBatch08 : ∀ i : Fin 8, columnCheck (64+i.val) := by unfold columnCheck; decide +kernel
+private def columnBatch07 := ckd3 56
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem columnBatch09 : ∀ i : Fin 8, columnCheck (72+i.val) := by unfold columnCheck; decide +kernel
+private def columnBatch08 := ckd3 64
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem columnBatch10 : ∀ i : Fin 8, columnCheck (80+i.val) := by unfold columnCheck; decide +kernel
+private def columnBatch09 := ckd3 72
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem columnBatch11 : ∀ i : Fin 8, columnCheck (88+i.val) := by unfold columnCheck; decide +kernel
+private def columnBatch10 := ckd3 80
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem columnBatch12 : ∀ i : Fin 8, columnCheck (96+i.val) := by unfold columnCheck; decide +kernel
+private def columnBatch11 := ckd3 88
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem columnBatch13 : ∀ i : Fin 8, columnCheck (104+i.val) := by unfold columnCheck; decide +kernel
+private def columnBatch12 := ckd3 96
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem columnBatch14 : ∀ i : Fin 8, columnCheck (112+i.val) := by unfold columnCheck; decide +kernel
+private def columnBatch13 := ckd3 104
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem columnBatch15 : ∀ i : Fin 8, columnCheck (120+i.val) := by unfold columnCheck; decide +kernel
+private def columnBatch14 := ckd3 112
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem columnBatch16 : ∀ i : Fin 8, columnCheck (128+i.val) := by unfold columnCheck; decide +kernel
+private def columnBatch15 := ckd3 120
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem columnBatch17 : ∀ i : Fin 8, columnCheck (136+i.val) := by unfold columnCheck; decide +kernel
+private def columnBatch16 := ckd3 128
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem columnBatch18 : ∀ i : Fin 8, columnCheck (144+i.val) := by unfold columnCheck; decide +kernel
+private def columnBatch17 := ckd3 136
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem columnBatch19 : ∀ i : Fin 8, columnCheck (152+i.val) := by unfold columnCheck; decide +kernel
+private def columnBatch18 := ckd3 144
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem columnBatch20 : ∀ i : Fin 8, columnCheck (160+i.val) := by unfold columnCheck; decide +kernel
+private def columnBatch19 := ckd3 152
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem columnBatch21 : ∀ i : Fin 8, columnCheck (168+i.val) := by unfold columnCheck; decide +kernel
+private def columnBatch20 := ckd3 160
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem columnBatch22 : ∀ i : Fin 8, columnCheck (176+i.val) := by unfold columnCheck; decide +kernel
+private def columnBatch21 := ckd3 168
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem columnBatch23 : ∀ i : Fin 8, columnCheck (184+i.val) := by unfold columnCheck; decide +kernel
+private def columnBatch22 := ckd3 176
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem columnBatch24 : ∀ i : Fin 8, columnCheck (192+i.val) := by unfold columnCheck; decide +kernel
+private def columnBatch23 := ckd3 184
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem columnBatch25 : ∀ i : Fin 8, columnCheck (200+i.val) := by unfold columnCheck; decide +kernel
+private def columnBatch24 := ckd3 192
+
+private def columnBatch25 := ckd3 200
 
 private theorem columnAll (i : Fin 202) : columnCheck i.val := by
   have hi := i.isLt
   let q := i.val / 8
-  let r : Fin 8 := ⟨i.val % 8, Nat.mod_lt _ (by decide)⟩
+  let r : Fin 8 := ⟨i.val % 8, mod_lt _ (by decide)⟩
   have hq : q < 26 := by dsimp [q]; omega
   have e : i.val = 8*q+r.val := by dsimp [q,r]; omega
   rw [e]
   interval_cases q
-  · exact columnBatch00 r
-  · exact columnBatch01 r
-  · exact columnBatch02 r
-  · exact columnBatch03 r
-  · exact columnBatch04 r
-  · exact columnBatch05 r
-  · exact columnBatch06 r
-  · exact columnBatch07 r
-  · exact columnBatch08 r
-  · exact columnBatch09 r
-  · exact columnBatch10 r
-  · exact columnBatch11 r
-  · exact columnBatch12 r
-  · exact columnBatch13 r
-  · exact columnBatch14 r
-  · exact columnBatch15 r
-  · exact columnBatch16 r
-  · exact columnBatch17 r
-  · exact columnBatch18 r
-  · exact columnBatch19 r
-  · exact columnBatch20 r
-  · exact columnBatch21 r
-  · exact columnBatch22 r
-  · exact columnBatch23 r
-  · exact columnBatch24 r
-  · exact columnBatch25 r
+  exacts [columnBatch00 r, columnBatch01 r, columnBatch02 r, columnBatch03 r, columnBatch04 r, columnBatch05 r, columnBatch06 r, columnBatch07 r, columnBatch08 r, columnBatch09 r, columnBatch10 r, columnBatch11 r, columnBatch12 r, columnBatch13 r, columnBatch14 r, columnBatch15 r, columnBatch16 r, columnBatch17 r, columnBatch18 r, columnBatch19 r, columnBatch20 r, columnBatch21 r, columnBatch22 r, columnBatch23 r, columnBatch24 r, columnBatch25 r]
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem inverseBatch00 : ∀ i : Fin 4, inverseCheck (0+i.val) := by unfold inverseCheck; decide +kernel
+theorem ckd4 (ν1 : _) (h : ∀ i : Fin 4, inverseCheck (ν1+i.val) := by unfold inverseCheck; decide +kernel) :
+    ∀ i : Fin 4, inverseCheck (ν1+i.val) := h
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem inverseBatch01 : ∀ i : Fin 4, inverseCheck (4+i.val) := by unfold inverseCheck; decide +kernel
+private def inverseBatch00 := ckd4 0
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem inverseBatch02 : ∀ i : Fin 4, inverseCheck (8+i.val) := by unfold inverseCheck; decide +kernel
+private def inverseBatch01 := ckd4 4
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem inverseBatch03 : ∀ i : Fin 4, inverseCheck (12+i.val) := by unfold inverseCheck; decide +kernel
+private def inverseBatch02 := ckd4 8
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem inverseBatch04 : ∀ i : Fin 4, inverseCheck (16+i.val) := by unfold inverseCheck; decide +kernel
+private def inverseBatch03 := ckd4 12
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem inverseBatch05 : ∀ i : Fin 4, inverseCheck (20+i.val) := by unfold inverseCheck; decide +kernel
+private def inverseBatch04 := ckd4 16
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem inverseBatch06 : ∀ i : Fin 4, inverseCheck (24+i.val) := by unfold inverseCheck; decide +kernel
+private def inverseBatch05 := ckd4 20
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem inverseBatch07 : ∀ i : Fin 4, inverseCheck (28+i.val) := by unfold inverseCheck; decide +kernel
+private def inverseBatch06 := ckd4 24
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem inverseBatch08 : ∀ i : Fin 4, inverseCheck (32+i.val) := by unfold inverseCheck; decide +kernel
+private def inverseBatch07 := ckd4 28
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem inverseBatch09 : ∀ i : Fin 4, inverseCheck (36+i.val) := by unfold inverseCheck; decide +kernel
+private def inverseBatch08 := ckd4 32
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem inverseBatch10 : ∀ i : Fin 4, inverseCheck (40+i.val) := by unfold inverseCheck; decide +kernel
+private def inverseBatch09 := ckd4 36
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem inverseBatch11 : ∀ i : Fin 4, inverseCheck (44+i.val) := by unfold inverseCheck; decide +kernel
+private def inverseBatch10 := ckd4 40
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem inverseBatch12 : ∀ i : Fin 4, inverseCheck (48+i.val) := by unfold inverseCheck; decide +kernel
+private def inverseBatch11 := ckd4 44
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem inverseBatch13 : ∀ i : Fin 4, inverseCheck (52+i.val) := by unfold inverseCheck; decide +kernel
+private def inverseBatch12 := ckd4 48
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem inverseBatch14 : ∀ i : Fin 4, inverseCheck (56+i.val) := by unfold inverseCheck; decide +kernel
+private def inverseBatch13 := ckd4 52
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem inverseBatch15 : ∀ i : Fin 4, inverseCheck (60+i.val) := by unfold inverseCheck; decide +kernel
+private def inverseBatch14 := ckd4 56
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem inverseBatch16 : ∀ i : Fin 4, inverseCheck (64+i.val) := by unfold inverseCheck; decide +kernel
+private def inverseBatch15 := ckd4 60
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem inverseBatch17 : ∀ i : Fin 4, inverseCheck (68+i.val) := by unfold inverseCheck; decide +kernel
+private def inverseBatch16 := ckd4 64
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem inverseBatch18 : ∀ i : Fin 4, inverseCheck (72+i.val) := by unfold inverseCheck; decide +kernel
+private def inverseBatch17 := ckd4 68
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem inverseBatch19 : ∀ i : Fin 4, inverseCheck (76+i.val) := by unfold inverseCheck; decide +kernel
+private def inverseBatch18 := ckd4 72
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem inverseBatch20 : ∀ i : Fin 4, inverseCheck (80+i.val) := by unfold inverseCheck; decide +kernel
+private def inverseBatch19 := ckd4 76
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem inverseBatch21 : ∀ i : Fin 4, inverseCheck (84+i.val) := by unfold inverseCheck; decide +kernel
+private def inverseBatch20 := ckd4 80
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem inverseBatch22 : ∀ i : Fin 4, inverseCheck (88+i.val) := by unfold inverseCheck; decide +kernel
+private def inverseBatch21 := ckd4 84
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem inverseBatch23 : ∀ i : Fin 4, inverseCheck (92+i.val) := by unfold inverseCheck; decide +kernel
+private def inverseBatch22 := ckd4 88
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem inverseBatch24 : ∀ i : Fin 4, inverseCheck (96+i.val) := by unfold inverseCheck; decide +kernel
+private def inverseBatch23 := ckd4 92
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem inverseBatch25 : ∀ i : Fin 4, inverseCheck (100+i.val) := by unfold inverseCheck; decide +kernel
+private def inverseBatch24 := ckd4 96
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem inverseBatch26 : ∀ i : Fin 4, inverseCheck (104+i.val) := by unfold inverseCheck; decide +kernel
+private def inverseBatch25 := ckd4 100
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem inverseBatch27 : ∀ i : Fin 4, inverseCheck (108+i.val) := by unfold inverseCheck; decide +kernel
+private def inverseBatch26 := ckd4 104
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem inverseBatch28 : ∀ i : Fin 4, inverseCheck (112+i.val) := by unfold inverseCheck; decide +kernel
+private def inverseBatch27 := ckd4 108
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem inverseBatch29 : ∀ i : Fin 4, inverseCheck (116+i.val) := by unfold inverseCheck; decide +kernel
+private def inverseBatch28 := ckd4 112
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem inverseBatch30 : ∀ i : Fin 4, inverseCheck (120+i.val) := by unfold inverseCheck; decide +kernel
+private def inverseBatch29 := ckd4 116
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem inverseBatch31 : ∀ i : Fin 4, inverseCheck (124+i.val) := by unfold inverseCheck; decide +kernel
+private def inverseBatch30 := ckd4 120
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem inverseBatch32 : ∀ i : Fin 4, inverseCheck (128+i.val) := by unfold inverseCheck; decide +kernel
+private def inverseBatch31 := ckd4 124
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem inverseBatch33 : ∀ i : Fin 4, inverseCheck (132+i.val) := by unfold inverseCheck; decide +kernel
+private def inverseBatch32 := ckd4 128
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem inverseBatch34 : ∀ i : Fin 4, inverseCheck (136+i.val) := by unfold inverseCheck; decide +kernel
+private def inverseBatch33 := ckd4 132
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem inverseBatch35 : ∀ i : Fin 4, inverseCheck (140+i.val) := by unfold inverseCheck; decide +kernel
+private def inverseBatch34 := ckd4 136
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem inverseBatch36 : ∀ i : Fin 4, inverseCheck (144+i.val) := by unfold inverseCheck; decide +kernel
+private def inverseBatch35 := ckd4 140
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem inverseBatch37 : ∀ i : Fin 4, inverseCheck (148+i.val) := by unfold inverseCheck; decide +kernel
+private def inverseBatch36 := ckd4 144
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem inverseBatch38 : ∀ i : Fin 4, inverseCheck (152+i.val) := by unfold inverseCheck; decide +kernel
+private def inverseBatch37 := ckd4 148
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem inverseBatch39 : ∀ i : Fin 4, inverseCheck (156+i.val) := by unfold inverseCheck; decide +kernel
+private def inverseBatch38 := ckd4 152
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem inverseBatch40 : ∀ i : Fin 4, inverseCheck (160+i.val) := by unfold inverseCheck; decide +kernel
+private def inverseBatch39 := ckd4 156
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem inverseBatch41 : ∀ i : Fin 4, inverseCheck (164+i.val) := by unfold inverseCheck; decide +kernel
+private def inverseBatch40 := ckd4 160
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem inverseBatch42 : ∀ i : Fin 4, inverseCheck (168+i.val) := by unfold inverseCheck; decide +kernel
+private def inverseBatch41 := ckd4 164
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem inverseBatch43 : ∀ i : Fin 4, inverseCheck (172+i.val) := by unfold inverseCheck; decide +kernel
+private def inverseBatch42 := ckd4 168
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem inverseBatch44 : ∀ i : Fin 4, inverseCheck (176+i.val) := by unfold inverseCheck; decide +kernel
+private def inverseBatch43 := ckd4 172
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem inverseBatch45 : ∀ i : Fin 4, inverseCheck (180+i.val) := by unfold inverseCheck; decide +kernel
+private def inverseBatch44 := ckd4 176
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem inverseBatch46 : ∀ i : Fin 4, inverseCheck (184+i.val) := by unfold inverseCheck; decide +kernel
+private def inverseBatch45 := ckd4 180
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem inverseBatch47 : ∀ i : Fin 4, inverseCheck (188+i.val) := by unfold inverseCheck; decide +kernel
+private def inverseBatch46 := ckd4 184
+
+private def inverseBatch47 := ckd4 188
+end
+end
 
 private theorem inverseAll (i : Fin 190) : inverseCheck i.val := by
   have hi := i.isLt
   let q := i.val / 4
-  let r : Fin 4 := ⟨i.val % 4, Nat.mod_lt _ (by decide)⟩
+  let r : Fin 4 := ⟨i.val % 4, mod_lt _ (by decide)⟩
   have hq : q < 48 := by dsimp [q]; omega
   have e : i.val = 4*q+r.val := by dsimp [q,r]; omega
   rw [e]
   interval_cases q
-  · exact inverseBatch00 r
-  · exact inverseBatch01 r
-  · exact inverseBatch02 r
-  · exact inverseBatch03 r
-  · exact inverseBatch04 r
-  · exact inverseBatch05 r
-  · exact inverseBatch06 r
-  · exact inverseBatch07 r
-  · exact inverseBatch08 r
-  · exact inverseBatch09 r
-  · exact inverseBatch10 r
-  · exact inverseBatch11 r
-  · exact inverseBatch12 r
-  · exact inverseBatch13 r
-  · exact inverseBatch14 r
-  · exact inverseBatch15 r
-  · exact inverseBatch16 r
-  · exact inverseBatch17 r
-  · exact inverseBatch18 r
-  · exact inverseBatch19 r
-  · exact inverseBatch20 r
-  · exact inverseBatch21 r
-  · exact inverseBatch22 r
-  · exact inverseBatch23 r
-  · exact inverseBatch24 r
-  · exact inverseBatch25 r
-  · exact inverseBatch26 r
-  · exact inverseBatch27 r
-  · exact inverseBatch28 r
-  · exact inverseBatch29 r
-  · exact inverseBatch30 r
-  · exact inverseBatch31 r
-  · exact inverseBatch32 r
-  · exact inverseBatch33 r
-  · exact inverseBatch34 r
-  · exact inverseBatch35 r
-  · exact inverseBatch36 r
-  · exact inverseBatch37 r
-  · exact inverseBatch38 r
-  · exact inverseBatch39 r
-  · exact inverseBatch40 r
-  · exact inverseBatch41 r
-  · exact inverseBatch42 r
-  · exact inverseBatch43 r
-  · exact inverseBatch44 r
-  · exact inverseBatch45 r
-  · exact inverseBatch46 r
-  · exact inverseBatch47 r
+  exacts [inverseBatch00 r, inverseBatch01 r, inverseBatch02 r, inverseBatch03 r, inverseBatch04 r, inverseBatch05 r, inverseBatch06 r, inverseBatch07 r, inverseBatch08 r, inverseBatch09 r, inverseBatch10 r, inverseBatch11 r, inverseBatch12 r, inverseBatch13 r, inverseBatch14 r, inverseBatch15 r, inverseBatch16 r, inverseBatch17 r, inverseBatch18 r, inverseBatch19 r, inverseBatch20 r, inverseBatch21 r, inverseBatch22 r, inverseBatch23 r, inverseBatch24 r, inverseBatch25 r, inverseBatch26 r, inverseBatch27 r, inverseBatch28 r, inverseBatch29 r, inverseBatch30 r, inverseBatch31 r, inverseBatch32 r, inverseBatch33 r, inverseBatch34 r, inverseBatch35 r, inverseBatch36 r, inverseBatch37 r, inverseBatch38 r, inverseBatch39 r, inverseBatch40 r, inverseBatch41 r, inverseBatch42 r, inverseBatch43 r, inverseBatch44 r, inverseBatch45 r, inverseBatch46 r, inverseBatch47 r]
 
 theorem border : CriticalTensor.RectBorder 5 8 9 2 18 5 := by
   apply border_of_surj params

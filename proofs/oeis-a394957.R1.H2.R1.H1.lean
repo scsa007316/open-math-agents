@@ -29,7 +29,6 @@ brings in.
 -- so Lean checks the proofs one at a time instead of in parallel threads, and the (4;2,3)
 -- sieve uses 624 blocks of 2^11 values. Both only lower peak memory; the mathematics is unchanged.
 
--- Credit: @avivorly
 
 -- Source module: Pascal423SieveBase
 
@@ -683,7 +682,6 @@ abbrev no_middle_gap_two (n d : ℤ) (hn : 12 ≤ n) :
 
 end PascalCollisionAudit
 
-
 namespace PascalCollisionAudit
 
 set_option maxRecDepth 100000 in
@@ -761,7 +759,6 @@ abbrev no_span_four_collision_all (n a : ℕ) (ha : a+4 ≤ n) :
   interval_cases n <;> interval_cases a <;> norm_num [Nat.choose] at *
 
 end PascalCollisionAudit
-
 
 namespace PascalCollisionAudit
 
@@ -974,230 +971,18 @@ abbrev no_lower_pair_span_four (n a : ℕ) (ha : 2*(a+4) ≤ n) :
 
 end PascalCollisionAudit
 
-
 namespace PascalCollisionAudit
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 100000000 in
-set_option synthInstance.maxSize 10000 in
-abbrev square_offset_two (n a : ℕ) (ha : a+2 ≤ n)
-    (hc : n.choose a + n.choose (a+2) = 2*n.choose (a+1)) :
-    ((n:ℤ)-2*a-2)^2 = (n:ℤ)+2 := by
-  have hc' : (n.choose a:ℤ)+(n.choose (a+2):ℤ)=2*(n.choose (a+1):ℤ) := by exact_mod_cast hc
-  have h₀ := choose_step n a (by omega)
-  have h₂ := choose_clear_two n a ha
-  have hz : (n.choose a:ℤ)*(((n:ℤ)-2*a-2)^2-(n:ℤ)-2) = 0 := by
-    linear_combination ((a:ℤ)+1)*((a:ℤ)+2)*hc' - h₂ + 2*((a:ℤ)+2)*h₀
-  have hb : (n.choose a:ℤ) ≠ 0 := by exact_mod_cast (Nat.choose_pos (show a≤n by omega)).ne'
-  have hp := (mul_eq_zero.mp hz).resolve_left hb
-  omega
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 100000000 in
-set_option synthInstance.maxSize 10000 in
-abbrev square_offset_three (n a : ℕ) (ha : a+3 ≤ n)
-    (hc : n.choose a + n.choose (a+3) = n.choose (a+1)+n.choose (a+2)) :
-    ((n:ℤ)-2*a-3)^2 = (n:ℤ)+3 := by
-  have hc' : (n.choose a:ℤ)+(n.choose (a+3):ℤ)=(n.choose (a+1):ℤ)+(n.choose (a+2):ℤ) := by exact_mod_cast hc
-  have h₀ := choose_step n a (by omega)
-  have h₂ := choose_clear_two n a (by omega)
-  have h₃ := choose_clear_three n a ha
-  have hz : (n.choose a:ℤ)*((n:ℤ)+1)*(((n:ℤ)-2*a-3)^2-(n:ℤ)-3) = 0 := by
-    linear_combination ((a:ℤ)+1)*((a:ℤ)+2)*((a:ℤ)+3)*hc' - h₃ +
-      ((a:ℤ)+2)*((a:ℤ)+3)*h₀ + ((a:ℤ)+3)*h₂
-  have hb : (n.choose a:ℤ) ≠ 0 := by exact_mod_cast (Nat.choose_pos (show a≤n by omega)).ne'
-  have hn : (n:ℤ)+1 ≠ 0 := by omega
-  have hp := (mul_eq_zero.mp hz).resolve_left (mul_ne_zero hb hn)
-  omega
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 100000000 in
-set_option synthInstance.maxSize 10000 in
-abbrev square_offset_four (n a : ℕ) (ha : a+4 ≤ n)
-    (hc : n.choose a + n.choose (a+4) = 2*n.choose (a+2)) :
-    ((n:ℤ)-2*a-4)^2 = (n:ℤ)+4 := by
-  have hc' : (n.choose a:ℤ)+(n.choose (a+4):ℤ)=2*(n.choose (a+2):ℤ) := by exact_mod_cast hc
-  have h₂ := choose_clear_two n a (by omega)
-  have h₄ := choose_clear_four n a ha
-  have hz : (n.choose a:ℤ)*((n:ℤ)+1)*((n:ℤ)+2)*(((n:ℤ)-2*a-4)^2-(n:ℤ)-4) = 0 := by
-    linear_combination ((a:ℤ)+1)*((a:ℤ)+2)*((a:ℤ)+3)*((a:ℤ)+4)*hc' - h₄ +
-      2*((a:ℤ)+3)*((a:ℤ)+4)*h₂
-  have hb : (n.choose a:ℤ) ≠ 0 := by exact_mod_cast (Nat.choose_pos (show a≤n by omega)).ne'
-  have hn₁ : (n:ℤ)+1 ≠ 0 := by omega
-  have hn₂ : (n:ℤ)+2 ≠ 0 := by omega
-  have hp := (mul_eq_zero.mp hz).resolve_left (mul_ne_zero (mul_ne_zero hb hn₁) hn₂)
-  omega
 
 /- The three square-offset families already present in A394957. -/
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 100000000 in
-set_option synthInstance.maxSize 10000 in
-def KnownSquareOffset (n : ℕ) : Prop :=
-  ∃ d : ℤ, (n:ℤ)+2=d^2 ∨ (n:ℤ)+3=d^2 ∨ (n:ℤ)+4=d^2
-
 /- Every collision of width at most four is a known square-offset family or one of
 exactly three residual shapes. This is a partial classification, not the full conjecture. -/
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 100000000 in
-set_option synthInstance.maxSize 10000 in
-abbrev short_collision_classification (n a h b c : ℕ)
-    (hh : 2 ≤ h) (hh4 : h ≤ 4) (hb : 1 ≤ b) (hbc : b ≤ c) (hc : c < h)
-    (ha : 2*(a+h) ≤ n)
-    (he : n.choose a+n.choose (a+h)=n.choose (a+b)+n.choose (a+c)) :
-    KnownSquareOffset n ∨
-      (h=3 ∧ b=2 ∧ c=2) ∨ (h=4 ∧ b=2 ∧ c=3) ∨ (h=4 ∧ b=3 ∧ c=3) := by
-  by_cases h2 : h=2
-  · subst h
-    have hb' : b=1 := by omega
-    have hc' : c=1 := by omega
-    subst b; subst c
-    left
-    exact ⟨(n:ℤ)-2*a-2, Or.inl (square_offset_two n a (by omega) (by simpa only [two_mul] using he)).symm⟩
-  by_cases h3 : h=3
-  · subst h
-    by_cases hb1 : b=1
-    · subst b
-      by_cases hc1 : c=1
-      · subst c
-        exact False.elim (no_lower_double_span_three n a ha (by simpa only [two_mul] using he))
-      · have hc2 : c=2 := by omega
-        subst c
-        left
-        exact ⟨(n:ℤ)-2*a-3, Or.inr (Or.inl (square_offset_three n a (by omega) he).symm)⟩
-    · have hb2 : b=2 := by omega
-      have hc2 : c=2 := by omega
-      exact Or.inr (Or.inl ⟨rfl,hb2,hc2⟩)
-  have h4 : h=4 := by omega
-  subst h
-  by_cases hb1 : b=1
-  · subst b
-    by_cases hc1 : c=1
-    · subst c
-      exact False.elim (no_lower_double_span_four n a ha (by simpa only [two_mul] using he))
-    by_cases hc2 : c=2
-    · subst c
-      exact False.elim (no_lower_pair_span_four n a ha he)
-    have hc3 : c=3 := by omega
-    subst c
-    exact False.elim (no_span_four_collision_all n a (by omega) he)
-  by_cases hb2 : b=2
-  · subst b
-    by_cases hc2 : c=2
-    · subst c
-      left
-      exact ⟨(n:ℤ)-2*a-4, Or.inr (Or.inr (square_offset_four n a (by omega) (by simpa only [two_mul] using he)).symm)⟩
-    have hc3 : c=3 := by omega
-    exact Or.inr (Or.inr (Or.inl ⟨rfl,rfl,hc3⟩))
-  have hb3 : b=3 := by omega
-  have hc3 : c=3 := by omega
-  exact Or.inr (Or.inr (Or.inr ⟨rfl,hb3,hc3⟩))
-
 end PascalCollisionAudit
-
 
 namespace PascalCollisionAudit
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 100000000 in
-set_option synthInstance.maxSize 10000 in
-abbrev choose_le_in_first_half (n i j : ℕ) (hij : i ≤ j) (hj : j ≤ n/2) :
-    n.choose i ≤ n.choose j := by
-  induction hij using Nat.decreasingInduction with
-  | self => rfl
-  | of_succ k hk ih =>
-    exact (Nat.choose_le_succ_of_lt_half_left (lt_of_lt_of_le hk hj)).trans ih
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 100000000 in
-set_option synthInstance.maxSize 10000 in
-abbrev strict_lower_double_span_four (n a : ℕ) (ha : 2*(a+4) ≤ n) :
-    2*n.choose (a+1) < n.choose a+n.choose (a+4) := by
-  have h₀ := choose_step n a (by omega)
-  have h₄ := choose_clear_four n a (by omega)
-  let u : ℤ := (n:ℤ)-2*a-8
-  have hu : 0 ≤ u := by dsimp [u]; omega
-  have hp : 0 < 2*(a:ℤ)^3*u+2*(a:ℤ)^3+6*(a:ℤ)^2*u^2+60*(a:ℤ)^2*u+90*(a:ℤ)^2+4*a*u^3+78*a*u^2+
-      450*a*u+652*a+u^4+26*u^3+251*u^2+1018*u+1320 := by positivity
-  have hb : 0 < (n.choose a:ℤ) := by exact_mod_cast Nat.choose_pos (show a≤n by omega)
-  have he : (n.choose a:ℤ)*(2*(a:ℤ)^3*u+2*(a:ℤ)^3+6*(a:ℤ)^2*u^2+60*(a:ℤ)^2*u+90*(a:ℤ)^2+4*a*u^3+78*a*u^2+
-      450*a*u+652*a+u^4+26*u^3+251*u^2+1018*u+1320) =
-      (((a:ℤ)+1)*((a:ℤ)+2)*((a:ℤ)+3)*((a:ℤ)+4))*
-      ((n.choose a:ℤ)+(n.choose (a+4):ℤ)-2*(n.choose (a+1):ℤ)) := by
-    dsimp [u]
-    linear_combination -h₄ + 2*((a:ℤ)+2)*((a:ℤ)+3)*((a:ℤ)+4)*h₀
-  have hprod := mul_pos hb hp
-  rw [he] at hprod
-  have hd : 0 < ((a:ℤ)+1)*((a:ℤ)+2)*((a:ℤ)+3)*((a:ℤ)+4) := by positivity
-  have hh := (mul_pos_iff_of_pos_left hd).mp hprod
-  have hcast : 2*(n.choose (a+1):ℤ) < (n.choose a:ℤ)+(n.choose (a+4):ℤ) := by omega
-  exact_mod_cast hcast
-
 /- For every width at least four, the lowest interior coefficient cannot be the repeated summand. -/
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 100000000 in
-set_option synthInstance.maxSize 10000 in
-abbrev strict_lower_double_all_widths (n a h : ℕ) (hh : 4 ≤ h) (ha : 2*(a+h) ≤ n) :
-    2*n.choose (a+1) < n.choose a+n.choose (a+h) := by
-  have hs := strict_lower_double_span_four n a (by omega)
-  have hm := choose_le_in_first_half n (a+4) (a+h) (by omega) (by omega)
-  omega
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 100000000 in
-set_option synthInstance.maxSize 10000 in
-abbrev choose_clear_five (n a : ℕ) (ha : a+5 ≤ n) :
-    (n.choose (a+5):ℤ)*((a:ℤ)+1)*((a:ℤ)+2)*((a:ℤ)+3)*((a:ℤ)+4)*((a:ℤ)+5) =
-      (n.choose a:ℤ)*((n:ℤ)-a)*((n:ℤ)-a-1)*((n:ℤ)-a-2)*((n:ℤ)-a-3)*((n:ℤ)-a-4) := by
-  have h₄ := choose_clear_four n a (by omega)
-  have h₅ := choose_step n (a+4) (by omega)
-  norm_num only [Nat.cast_add, Nat.cast_one, Nat.cast_ofNat] at h₅
-  have h₅' : (n.choose (a+5):ℤ)*((a:ℤ)+5) = (n.choose (a+4):ℤ)*((n:ℤ)-a-4) := by
-    convert h₅ using 1 <;> ring
-  linear_combination ((a:ℤ)+1)*((a:ℤ)+2)*((a:ℤ)+3)*((a:ℤ)+4)*h₅' + ((n:ℤ)-a-4)*h₄
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 100000000 in
-set_option synthInstance.maxSize 10000 in
-abbrev strict_lower_pair_span_five (n a : ℕ) (ha : 2*(a+5) ≤ n) :
-    n.choose (a+1)+n.choose (a+2) < n.choose a+n.choose (a+5) := by
-  have h₀ := choose_step n a (by omega)
-  have h₂ := choose_clear_two n a (by omega)
-  have h₅ := choose_clear_five n a (by omega)
-  let u : ℤ := (n:ℤ)-2*a-10
-  have hu : 0 ≤ u := by dsimp [u]; omega
-  have hp : 0 < 2*(a:ℤ)^4*u + 9*(a:ℤ)^3*u^2 + 103*(a:ℤ)^3*u + 144*(a:ℤ)^3 +
-      10*(a:ℤ)^2*u^3 + 228*(a:ℤ)^2*u^2 + 1512*(a:ℤ)^2*u + 2328*(a:ℤ)^2 +
-      5*a*u^4 + 160*a*u^3 + 1858*a*u^2 + 8833*a*u + 12768*a +
-      u^5 + 40*u^4 + 635*u^3 + 4940*u^2 + 18264*u + 23760 := by positivity
-  have hb : 0 < (n.choose a:ℤ) := by exact_mod_cast Nat.choose_pos (show a≤n by omega)
-  have he : (n.choose a:ℤ)*(2*(a:ℤ)^4*u + 9*(a:ℤ)^3*u^2 + 103*(a:ℤ)^3*u + 144*(a:ℤ)^3 +
-      10*(a:ℤ)^2*u^3 + 228*(a:ℤ)^2*u^2 + 1512*(a:ℤ)^2*u + 2328*(a:ℤ)^2 +
-      5*a*u^4 + 160*a*u^3 + 1858*a*u^2 + 8833*a*u + 12768*a +
-      u^5 + 40*u^4 + 635*u^3 + 4940*u^2 + 18264*u + 23760) =
-      (((a:ℤ)+1)*((a:ℤ)+2)*((a:ℤ)+3)*((a:ℤ)+4)*((a:ℤ)+5))*
-      ((n.choose a:ℤ)+(n.choose (a+5):ℤ)-(n.choose (a+1):ℤ)-(n.choose (a+2):ℤ)) := by
-    dsimp [u]
-    linear_combination -h₅ + ((a:ℤ)+2)*((a:ℤ)+3)*((a:ℤ)+4)*((a:ℤ)+5)*h₀ +
-      ((a:ℤ)+3)*((a:ℤ)+4)*((a:ℤ)+5)*h₂
-  have hprod := mul_pos hb hp
-  rw [he] at hprod
-  have hd : 0 < ((a:ℤ)+1)*((a:ℤ)+2)*((a:ℤ)+3)*((a:ℤ)+4)*((a:ℤ)+5) := by positivity
-  have hh := (mul_pos_iff_of_pos_left hd).mp hprod
-  have hcast : (n.choose (a+1):ℤ)+(n.choose (a+2):ℤ) < (n.choose a:ℤ)+(n.choose (a+5):ℤ) := by omega
-  exact_mod_cast hcast
-
 /- For every width at least five, the two lowest interior coefficients give a strictly smaller sum. -/
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 100000000 in
-set_option synthInstance.maxSize 10000 in
-abbrev strict_lower_pair_all_widths (n a h : ℕ) (hh : 5 ≤ h) (ha : 2*(a+h) ≤ n) :
-    n.choose (a+1)+n.choose (a+2) < n.choose a+n.choose (a+h) := by
-  have hs := strict_lower_pair_span_five n a (by omega)
-  have hm := choose_le_in_first_half n (a+5) (a+h) (by omega) (by omega)
-  omega
-
 end PascalCollisionAudit
-
 
 namespace PascalResidual
 
@@ -1278,41 +1063,7 @@ abbrev bounded_parameter (a n : ℤ) (ha : 0 ≤ a) (hn : 2*(a+3)≤n)
 end PascalResidual
 
 namespace PascalResidual
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 100000000 in
-set_option synthInstance.maxSize 10000 in
-abbrev choose_step (n a : ℕ) (ha : a ≤ n) :
-    (n.choose (a+1) : ℤ) * ((a:ℤ)+1) = (n.choose a : ℤ) * ((n:ℤ)-a) := by
-  have h := congrArg (fun v : ℕ => (v : ℤ)) (Nat.choose_succ_right_eq n a)
-  push_cast [ha] at h
-  exact h
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 100000000 in
-set_option synthInstance.maxSize 10000 in
-abbrev choose_clear_two (n a : ℕ) (ha : a+2 ≤ n) :
-    (n.choose (a+2):ℤ)*((a:ℤ)+1)*((a:ℤ)+2) =
-      (n.choose a:ℤ)*((n:ℤ)-a)*((n:ℤ)-a-1) := by
-  have h₀ := choose_step n a (by omega)
-  have h₁ := choose_step n (a+1) (by omega)
-  norm_num only [Nat.cast_add, Nat.cast_one, Nat.cast_ofNat] at h₁
-  have h₁' : (n.choose (a+2):ℤ)*((a:ℤ)+2) = (n.choose (a+1):ℤ)*((n:ℤ)-a-1) := by
-    convert h₁ using 1 <;> ring
-  linear_combination ((a:ℤ)+1)*h₁' + ((n:ℤ)-a-1)*h₀
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 100000000 in
-set_option synthInstance.maxSize 10000 in
-abbrev choose_clear_three (n a : ℕ) (ha : a+3 ≤ n) :
-    (n.choose (a+3):ℤ)*((a:ℤ)+1)*((a:ℤ)+2)*((a:ℤ)+3) =
-      (n.choose a:ℤ)*((n:ℤ)-a)*((n:ℤ)-a-1)*((n:ℤ)-a-2) := by
-  have h₂ := choose_clear_two n a (by omega)
-  have h₃ := choose_step n (a+2) (by omega)
-  norm_num only [Nat.cast_add, Nat.cast_one, Nat.cast_ofNat] at h₃
-  have h₃' : (n.choose (a+3):ℤ)*((a:ℤ)+3) = (n.choose (a+2):ℤ)*((n:ℤ)-a-2) := by
-    convert h₃ using 1 <;> ring
-  linear_combination ((a:ℤ)+1)*((a:ℤ)+2)*h₃' + ((n:ℤ)-a-2)*h₂
+export PascalCollisionAudit (choose_step choose_clear_two choose_clear_three)
 
 /- Exact bridge from the actual binomial equality; no polynomial equation is assumed. -/
 set_option maxRecDepth 100000 in
@@ -1334,7 +1085,6 @@ abbrev binomial_collision_cubic (n a : ℕ) (ha : a+3 ≤ n)
   exact (mul_eq_zero.mp hz).resolve_left hb
 
 end PascalResidual
-
 
 namespace PascalCubicFinite
 
@@ -1447,6 +1197,7 @@ abbrev classify (k a : ℤ) (hk1 : 1 ≤ k) (hk71 : k ≤ 71) (hp : quad k a = 0
 end PascalCubicFinite
 
 namespace PascalResidual
+export PascalCollisionAudit (choose_step choose_clear_two choose_clear_three)
 
 /- Complete classification of the residual span-three, upper-double collision,
 valid in every Pascal row: the sole increasing-half collision is (n,a)=(19,4). -/
@@ -1474,135 +1225,13 @@ abbrev upper_double_span_three_iff (n a : ℕ) (ha : 2*(a+3) ≤ n) :
 
 end PascalResidual
 
-
 namespace PascalCollisionAudit
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 100000000 in
-set_option synthInstance.maxSize 10000 in
-abbrev lower_double_span_two_iff (n a : ℕ) (ha : a+2 ≤ n) :
-    n.choose a+n.choose (a+2)=2*n.choose (a+1) ↔
-      ((n:ℤ)-2*a-2)^2=(n:ℤ)+2 := by
-  constructor
-  · exact square_offset_two n a ha
-  · intro hs
-    have h₀ := choose_step n a (by omega)
-    have h₂ := choose_clear_two n a ha
-    have he : (((a:ℤ)+1)*((a:ℤ)+2))*
-        ((n.choose a:ℤ)+(n.choose (a+2):ℤ)-2*(n.choose (a+1):ℤ)) =
-        (n.choose a:ℤ)*(((n:ℤ)-2*a-2)^2-(n:ℤ)-2) := by
-      linear_combination h₂ - 2*((a:ℤ)+2)*h₀
-    have hz : (((a:ℤ)+1)*((a:ℤ)+2))*
-        ((n.choose a:ℤ)+(n.choose (a+2):ℤ)-2*(n.choose (a+1):ℤ)) = 0 := by
-      rw [he,hs]
-      ring
-    have hd : ((a:ℤ)+1)*((a:ℤ)+2) ≠ 0 := by positivity
-    have hp := (mul_eq_zero.mp hz).resolve_left hd
-    have hh : (n.choose a:ℤ)+(n.choose (a+2):ℤ)=2*(n.choose (a+1):ℤ) := by omega
-    exact_mod_cast hh
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 100000000 in
-set_option synthInstance.maxSize 10000 in
-abbrev lower_pair_span_three_iff (n a : ℕ) (ha : a+3 ≤ n) :
-    n.choose a+n.choose (a+3)=n.choose (a+1)+n.choose (a+2) ↔
-      ((n:ℤ)-2*a-3)^2=(n:ℤ)+3 := by
-  constructor
-  · exact square_offset_three n a ha
-  · intro hs
-    have h₀ := choose_step n a (by omega)
-    have h₂ := choose_clear_two n a (by omega)
-    have h₃ := choose_clear_three n a ha
-    have he : (((a:ℤ)+1)*((a:ℤ)+2)*((a:ℤ)+3))*
-        ((n.choose a:ℤ)+(n.choose (a+3):ℤ)-(n.choose (a+1):ℤ)-(n.choose (a+2):ℤ)) =
-        (n.choose a:ℤ)*((n:ℤ)+1)*(((n:ℤ)-2*a-3)^2-(n:ℤ)-3) := by
-      linear_combination h₃ - ((a:ℤ)+2)*((a:ℤ)+3)*h₀ - ((a:ℤ)+3)*h₂
-    have hz : (((a:ℤ)+1)*((a:ℤ)+2)*((a:ℤ)+3))*
-        ((n.choose a:ℤ)+(n.choose (a+3):ℤ)-(n.choose (a+1):ℤ)-(n.choose (a+2):ℤ)) = 0 := by
-      rw [he,hs]
-      ring
-    have hd : ((a:ℤ)+1)*((a:ℤ)+2)*((a:ℤ)+3) ≠ 0 := by positivity
-    have hp := (mul_eq_zero.mp hz).resolve_left hd
-    have hh : (n.choose a:ℤ)+(n.choose (a+3):ℤ)=(n.choose (a+1):ℤ)+(n.choose (a+2):ℤ) := by omega
-    exact_mod_cast hh
-
 /- Complete iff classification of all collision shapes of width at most three. -/
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 100000000 in
-set_option synthInstance.maxSize 10000 in
-abbrev width_le_three_iff (n a h b c : ℕ)
-    (hh : 2 ≤ h) (hh3 : h ≤ 3) (hb : 1 ≤ b) (hbc : b ≤ c) (hc : c < h)
-    (ha : 2*(a+h) ≤ n) :
-    (n.choose a+n.choose (a+h)=n.choose (a+b)+n.choose (a+c)) ↔
-      (h=2 ∧ b=1 ∧ c=1 ∧ ((n:ℤ)-2*a-2)^2=(n:ℤ)+2) ∨
-      (h=3 ∧ b=1 ∧ c=2 ∧ ((n:ℤ)-2*a-3)^2=(n:ℤ)+3) ∨
-      (h=3 ∧ b=2 ∧ c=2 ∧ n=19 ∧ a=4) := by
-  by_cases h2 : h=2
-  · subst h
-    have hb1 : b=1 := by omega
-    have hc1 : c=1 := by omega
-    subst b; subst c
-    simpa [two_mul] using lower_double_span_two_iff n a (by omega)
-  have h3 : h=3 := by omega
-  subst h
-  by_cases hb1 : b=1
-  · subst b
-    by_cases hc1 : c=1
-    · subst c
-      constructor
-      · intro he
-        exact False.elim (no_lower_double_span_three n a ha (by simpa only [two_mul] using he))
-      · intro hf
-        rcases hf with hf | hf | hf <;> omega
-    have hc2 : c=2 := by omega
-    subst c
-    simpa using lower_pair_span_three_iff n a (by omega)
-  have hb2 : b=2 := by omega
-  have hc2 : c=2 := by omega
-  subst b; subst c
-  simpa [two_mul] using PascalResidual.upper_double_span_three_iff n a ha
-
 /- The strengthened width-four necessity theorem leaves only two residual quartics. -/
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 100000000 in
-set_option synthInstance.maxSize 10000 in
-abbrev width_le_four_classification (n a h b c : ℕ)
-    (hh : 2 ≤ h) (hh4 : h ≤ 4) (hb : 1 ≤ b) (hbc : b ≤ c) (hc : c < h)
-    (ha : 2*(a+h) ≤ n)
-    (he : n.choose a+n.choose (a+h)=n.choose (a+b)+n.choose (a+c)) :
-    KnownSquareOffset n ∨ (n=19 ∧ a=4) ∨
-      (h=4 ∧ b=2 ∧ c=3) ∨ (h=4 ∧ b=3 ∧ c=3) := by
-  rcases short_collision_classification n a h b c hh hh4 hb hbc hc ha he with hs | hs | hs | hs
-  · exact Or.inl hs
-  · rcases hs with ⟨rfl,rfl,rfl⟩
-    exact Or.inr (Or.inl ((PascalResidual.upper_double_span_three_iff n a ha).mp (by simpa only [two_mul] using he)))
-  · exact Or.inr (Or.inr (Or.inl hs))
-  · exact Or.inr (Or.inr (Or.inr hs))
-
 /- Complete exclusion of repetition at the first inner index for every width at least three. -/
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 100000000 in
-set_option synthInstance.maxSize 10000 in
-abbrev no_lower_double_width_ge_three (n a h : ℕ) (hh : 3 ≤ h) (ha : 2*(a+h) ≤ n) :
-    n.choose a+n.choose (a+h) ≠ 2*n.choose (a+1) := by
-  by_cases h3 : h=3
-  · subst h
-    exact no_lower_double_span_three n a ha
-  exact ne_of_gt (strict_lower_double_all_widths n a h (by omega) ha)
-
 /- Complete exclusion of the first two inner indices for every width at least four. -/
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 100000000 in
-set_option synthInstance.maxSize 10000 in
-abbrev no_lower_pair_width_ge_four (n a h : ℕ) (hh : 4 ≤ h) (ha : 2*(a+h) ≤ n) :
-    n.choose a+n.choose (a+h) ≠ n.choose (a+1)+n.choose (a+2) := by
-  by_cases h4 : h=4
-  · subst h
-    exact no_lower_pair_span_four n a ha
-  exact ne_of_gt (strict_lower_pair_all_widths n a h (by omega) ha)
-
 end PascalCollisionAudit
-
 
 -- Source module: PascalQuartic433
 
@@ -1724,55 +1353,7 @@ abbrev bounded_parameter (a n : ℤ) (ha : 0≤a) (hn : 2*(a+4)≤n)
 end PascalQuartic433
 
 namespace PascalQuartic433
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 100000000 in
-set_option synthInstance.maxSize 10000 in
-abbrev choose_step (n a : ℕ) (ha : a ≤ n) :
-    (n.choose (a+1) : ℤ) * ((a:ℤ)+1) = (n.choose a : ℤ) * ((n:ℤ)-a) := by
-  have h := congrArg (fun v : ℕ => (v : ℤ)) (Nat.choose_succ_right_eq n a)
-  push_cast [ha] at h
-  exact h
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 100000000 in
-set_option synthInstance.maxSize 10000 in
-abbrev choose_clear_two (n a : ℕ) (ha : a+2 ≤ n) :
-    (n.choose (a+2):ℤ)*((a:ℤ)+1)*((a:ℤ)+2) =
-      (n.choose a:ℤ)*((n:ℤ)-a)*((n:ℤ)-a-1) := by
-  have h₀ := choose_step n a (by omega)
-  have h₁ := choose_step n (a+1) (by omega)
-  norm_num only [Nat.cast_add, Nat.cast_one, Nat.cast_ofNat] at h₁
-  have h₁' : (n.choose (a+2):ℤ)*((a:ℤ)+2) = (n.choose (a+1):ℤ)*((n:ℤ)-a-1) := by
-    convert h₁ using 1 <;> ring
-  linear_combination ((a:ℤ)+1)*h₁' + ((n:ℤ)-a-1)*h₀
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 100000000 in
-set_option synthInstance.maxSize 10000 in
-abbrev choose_clear_three (n a : ℕ) (ha : a+3 ≤ n) :
-    (n.choose (a+3):ℤ)*((a:ℤ)+1)*((a:ℤ)+2)*((a:ℤ)+3) =
-      (n.choose a:ℤ)*((n:ℤ)-a)*((n:ℤ)-a-1)*((n:ℤ)-a-2) := by
-  have h₂ := choose_clear_two n a (by omega)
-  have h₃ := choose_step n (a+2) (by omega)
-  norm_num only [Nat.cast_add, Nat.cast_one, Nat.cast_ofNat] at h₃
-  have h₃' : (n.choose (a+3):ℤ)*((a:ℤ)+3) = (n.choose (a+2):ℤ)*((n:ℤ)-a-2) := by
-    convert h₃ using 1 <;> ring
-  linear_combination ((a:ℤ)+1)*((a:ℤ)+2)*h₃' + ((n:ℤ)-a-2)*h₂
-
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 100000000 in
-set_option synthInstance.maxSize 10000 in
-abbrev choose_clear_four (n a : ℕ) (ha : a+4 ≤ n) :
-    (n.choose (a+4):ℤ)*((a:ℤ)+1)*((a:ℤ)+2)*((a:ℤ)+3)*((a:ℤ)+4) =
-      (n.choose a:ℤ)*((n:ℤ)-a)*((n:ℤ)-a-1)*((n:ℤ)-a-2)*((n:ℤ)-a-3) := by
-  have h₃ := choose_clear_three n a (by omega)
-  have h₄ := choose_step n (a+3) (by omega)
-  norm_num only [Nat.cast_add, Nat.cast_one, Nat.cast_ofNat] at h₄
-  have h₄' : (n.choose (a+4):ℤ)*((a:ℤ)+4) = (n.choose (a+3):ℤ)*((n:ℤ)-a-3) := by
-    convert h₄ using 1 <;> ring
-  linear_combination ((a:ℤ)+1)*((a:ℤ)+2)*((a:ℤ)+3)*h₄' + ((n:ℤ)-a-3)*h₃
-
+export PascalCollisionAudit (choose_step choose_clear_two choose_clear_three choose_clear_four)
 /- Bridge from the exact Pascal-row equality to the Runge quartic. -/
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 100000000 in
@@ -1792,7 +1373,6 @@ abbrev binomial_collision_quartic (n a : ℕ) (ha : a+4 ≤ n)
 end PascalQuartic433
 
 -- Source module: PascalQuarticTables
-
 
 namespace PascalQuarticFinite
 
@@ -2097,7 +1677,6 @@ def Sieve (k : ℕ) : Prop :=
   k % 101 ∉ bad101 ∧
   k % 103 ∉ bad103 ∧
   k % 107 ∉ bad107
-
 
 end PascalQuarticFinite
 
@@ -2500,6 +2079,7 @@ end PascalQuarticFinite
 
 -- Source module: PascalComplete433Proof
 namespace PascalQuartic433
+export PascalCollisionAudit (choose_step choose_clear_two choose_clear_three choose_clear_four)
 /- The upper repeated-inner span-four collision never occurs in the increasing half-row. -/
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 100000000 in
@@ -2627,56 +2207,7 @@ abbrev bounded_parameter (a n : ℤ) (ha : 0≤a) (hn : 2*(a+4)≤n)
 end PascalQuartic423
 
 namespace PascalQuartic423
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 100000000 in
-set_option synthInstance.maxSize 10000 in
-abbrev choose_step (n a : ℕ) (ha : a ≤ n) :
-    (n.choose (a+1) : ℤ) * ((a:ℤ)+1) = (n.choose a : ℤ) * ((n:ℤ)-a) := by
-  have h := congrArg (fun v : ℕ => (v : ℤ)) (Nat.choose_succ_right_eq n a)
-  push_cast [ha] at h
-  exact h
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 100000000 in
-set_option synthInstance.maxSize 10000 in
-abbrev choose_clear_two (n a : ℕ) (ha : a+2 ≤ n) :
-    (n.choose (a+2):ℤ)*((a:ℤ)+1)*((a:ℤ)+2) =
-      (n.choose a:ℤ)*((n:ℤ)-a)*((n:ℤ)-a-1) := by
-  have h₀ := choose_step n a (by omega)
-  have h₁ := choose_step n (a+1) (by omega)
-  norm_num only [Nat.cast_add, Nat.cast_one, Nat.cast_ofNat] at h₁
-  have h₁' : (n.choose (a+2):ℤ)*((a:ℤ)+2) = (n.choose (a+1):ℤ)*((n:ℤ)-a-1) := by
-    convert h₁ using 1 <;> ring
-  linear_combination ((a:ℤ)+1)*h₁' + ((n:ℤ)-a-1)*h₀
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 100000000 in
-set_option synthInstance.maxSize 10000 in
-abbrev choose_clear_three (n a : ℕ) (ha : a+3 ≤ n) :
-    (n.choose (a+3):ℤ)*((a:ℤ)+1)*((a:ℤ)+2)*((a:ℤ)+3) =
-      (n.choose a:ℤ)*((n:ℤ)-a)*((n:ℤ)-a-1)*((n:ℤ)-a-2) := by
-  have h₂ := choose_clear_two n a (by omega)
-  have h₃ := choose_step n (a+2) (by omega)
-  norm_num only [Nat.cast_add, Nat.cast_one, Nat.cast_ofNat] at h₃
-  have h₃' : (n.choose (a+3):ℤ)*((a:ℤ)+3) = (n.choose (a+2):ℤ)*((n:ℤ)-a-2) := by
-    convert h₃ using 1 <;> ring
-  linear_combination ((a:ℤ)+1)*((a:ℤ)+2)*h₃' + ((n:ℤ)-a-2)*h₂
-
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 100000000 in
-set_option synthInstance.maxSize 10000 in
-abbrev choose_clear_four (n a : ℕ) (ha : a+4 ≤ n) :
-    (n.choose (a+4):ℤ)*((a:ℤ)+1)*((a:ℤ)+2)*((a:ℤ)+3)*((a:ℤ)+4) =
-      (n.choose a:ℤ)*((n:ℤ)-a)*((n:ℤ)-a-1)*((n:ℤ)-a-2)*((n:ℤ)-a-3) := by
-  have h₃ := choose_clear_three n a (by omega)
-  have h₄ := choose_step n (a+3) (by omega)
-  norm_num only [Nat.cast_add, Nat.cast_one, Nat.cast_ofNat] at h₄
-  have h₄' : (n.choose (a+4):ℤ)*((a:ℤ)+4) = (n.choose (a+3):ℤ)*((n:ℤ)-a-3) := by
-    convert h₄ using 1 <;> ring
-  linear_combination ((a:ℤ)+1)*((a:ℤ)+2)*((a:ℤ)+3)*h₄' + ((n:ℤ)-a-3)*h₃
-
-
+export PascalCollisionAudit (choose_step choose_clear_two choose_clear_three choose_clear_four)
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 10000 in
@@ -2743,6 +2274,7 @@ abbrev no_exception (a n : ℤ) (hn : 2*(a+4)≤n) (hf : F a n=0)
 end PascalQuartic423
 
 namespace PascalQuartic423
+export PascalCollisionAudit (choose_step choose_clear_two choose_clear_three choose_clear_four)
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 10000 in
@@ -7562,6 +7094,7 @@ end Pascal423Finite
 -- Source module: PascalComplete423Proof
 
 namespace PascalQuartic423
+export PascalCollisionAudit (choose_step choose_clear_two choose_clear_three choose_clear_four)
 
 /- The two upper interior entries cannot balance endpoints of span four
     in the increasing half of any row of Pascal's triangle. -/

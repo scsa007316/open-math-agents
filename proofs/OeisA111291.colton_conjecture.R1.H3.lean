@@ -1,5 +1,9 @@
 import OMAReductions.R_OeisA111291_colton_conjecture_R1
 import Mathlib
+open Bool (and_eq_true or_eq_true)
+open List (all_eq_true mem_range' range')
+open Set (InjOn)
+open ArithmeticFunction (sigma_zero_apply)
 
 /-! Grouped generator bounds for the finite Colton tail.
 
@@ -7,7 +11,6 @@ The reciprocal estimate uses verified smooth generators and disjoint prime
 extensions. A checked table of cofactor ranks bounds the excluded prime sum.
 -/
 
--- Credit: @Genbox
 
 /- A kernel-reducible segmented bitset sieve for exact prime counting. -/
 
@@ -33,8 +36,8 @@ theorem pulses_bit {step : Nat} (hs : 0 < step) (len i : Nat) :
   induction len generalizing i with
   | zero => simp [pulses]
   | succ len ih =>
-    rw [pulses_succ hs, Nat.testBit_or, Nat.testBit_shiftLeft, Bool.or_eq_true,
-      Bool.and_eq_true, decide_eq_true_eq, ih, Nat.testBit_one_eq_true_iff_self_eq_zero]
+    rw [pulses_succ hs, Nat.testBit_or, Nat.testBit_shiftLeft, or_eq_true,
+      and_eq_true, decide_eq_true_eq, ih, Nat.testBit_one_eq_true_iff_self_eq_zero]
     constructor
     · rintro (⟨hi, j, hj, h⟩ | rfl)
       · refine ⟨j+1, by omega, ?_⟩
@@ -86,7 +89,7 @@ def progressionMask (width lo len p : Nat) : Nat :=
 lemma progression_bit {width p : Nat} (hw : 0 < width) (hp : 0 < p)
     (lo len i : Nat) (hi : i < len) :
     (progressionMask width lo len p).testBit (width*i) = true ↔ p ∣ lo+i := by
-  rw [progressionMask, Nat.testBit_shiftLeft, Bool.and_eq_true, decide_eq_true_eq,
+  rw [progressionMask, Nat.testBit_shiftLeft, and_eq_true, decide_eq_true_eq,
     pulses_bit (Nat.mul_pos hw hp), divides_phase hp]
   constructor
   · rintro ⟨hle, j, _, he⟩
@@ -97,7 +100,7 @@ lemma progression_bit {width p : Nat} (hw : 0 < width) (hp : 0 < p)
   · rintro ⟨j, rfl⟩
     have hj : j < len/p+1 := by
       have h : p*j ≤ len := by omega
-      exact Nat.lt_succ_of_le ((Nat.le_div_iff_mul_le hp).mpr (by simpa [Nat.mul_comm] using h))
+      exact Nat.lt_succ_of_le ((Nat.le_div_iff_mul_le hp).2 (by simpa [Nat.mul_comm] using h))
     refine ⟨Nat.mul_le_mul_left _ (Nat.le_add_right _ _), j, hj, ?_⟩
     simp [Nat.mul_add, Nat.mul_assoc]
 
@@ -133,7 +136,7 @@ private lemma encoded_bit {width : Nat} (hw : 0 < width) (len i : Nat) (f : Nat 
       rw [sum_range_succ, Nat.add_comm]
       cases h : f len <;> simp [Nat.shiftLeft_eq]
     rw [hsplit, Nat.testBit_or, Nat.testBit_shiftLeft,
-      Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq, ih]
+      or_eq_true, and_eq_true, decide_eq_true_eq, ih]
     constructor
     · rintro (⟨hi,hbit⟩ | ⟨j,hj,he,hf⟩)
       · have h : f len = true := by
@@ -141,7 +144,7 @@ private lemma encoded_bit {width : Nat} (hw : 0 < width) (len i : Nat) (f : Nat 
         have he : i = width*len := by
           rw [h] at hbit
           change (1 : Nat).testBit (i-width*len) = true at hbit
-          have hz := Nat.testBit_one_eq_true_iff_self_eq_zero.mp hbit
+          have hz := Nat.testBit_one_eq_true_iff_self_eq_zero.1 hbit
           omega
         exact ⟨len, by omega, he, h⟩
       · exact ⟨j, by omega, he, hf⟩
@@ -162,7 +165,7 @@ private lemma encoded_mod {width len : Nat} (hw : 2 ≤ width)
     have he : b-1+1 = b := by omega
     calc
       b = b-1+1 := he.symm
-      _ ≡ 0+1 [MOD b-1] := (Nat.modEq_zero_iff_dvd.mpr (dvd_refl (b-1))).add_right 1
+      _ ≡ 0+1 [MOD b-1] := (Nat.modEq_zero_iff_dvd.2 (dvd_refl (b-1))).add_right 1
   have hrel : encoded width len f ≡ (∑ i ∈ range len, (f i).toNat) [MOD b-1] := by
     induction len with
     | zero => simp [encoded, Nat.ModEq]
@@ -228,7 +231,7 @@ private lemma mem_smallDivisors {p : Nat} :
 
 private lemma prime_mem_smallDivisors {p : Nat} (hp : p.Prime) (hb : p < 3201) :
     p ∈ smallDivisors := by
-  refine mem_smallDivisors.mpr ⟨hb,hp.two_le,?_⟩
+  refine mem_smallDivisors.2 ⟨hb,hp.two_le,?_⟩
   by_cases h : p ≤ 64
   · exact Or.inl h
   · exact Or.inr (hp.coprime_factorial_of_lt (by omega))
@@ -245,7 +248,7 @@ private lemma properMask_bit {width lo len p i : Nat} (hw : 0 < width) (hp : 0 <
         (width*i) = true ↔ p = lo+i := by
     split
     · next h =>
-      rw [Nat.testBit_shiftLeft, Bool.and_eq_true, decide_eq_true_eq,
+      rw [Nat.testBit_shiftLeft, and_eq_true, decide_eq_true_eq,
         Nat.testBit_one_eq_true_iff_self_eq_zero]
       constructor
       · rintro ⟨hle,hzero⟩
@@ -261,11 +264,11 @@ private lemma properMask_bit {width lo len p i : Nat} (hw : 0 < width) (hp : 0 <
   unfold properMask
   rw [Nat.testBit_xor]
   by_cases h : p = lo+i
-  · have hm := (progression_bit hw hp lo len i hi).mpr (h ▸ (dvd_rfl : p ∣ p))
-    rw [hm, singleton.mpr h]
+  · have hm := (progression_bit hw hp lo len i hi).2 (h ▸ (dvd_rfl : p ∣ p))
+    rw [hm, singleton.2 h]
     simp [h]
   · have hs : (if lo ≤ p ∧ p < lo+len then (1 : Nat) <<< (width*(p-lo)) else 0).testBit
-          (width*i) = false := Bool.eq_false_iff.mpr (h ∘ singleton.mp)
+          (width*i) = false := Bool.eq_false_iff.2 (h ∘ singleton.1)
     rw [hs, Bool.xor_false, progression_bit hw hp lo len i hi]
     simp [h]
 
@@ -279,7 +282,7 @@ private lemma rejectMask_bit {width lo len i : Nat} (hw : 0 < width) (hi : i < l
   induction ps with
   | nil => simp [rejectMask]
   | cons p ps ih =>
-    rw [rejectMask, Nat.testBit_or, Bool.or_eq_true, properMask_bit hw (hps p (by simp)) hi,
+    rw [rejectMask, Nat.testBit_or, or_eq_true, properMask_bit hw (hps p (by simp)) hi,
       ih (fun q hq => hps q (List.mem_cons_of_mem _ hq))]
     simp only [List.mem_cons]
     constructor
@@ -309,12 +312,12 @@ private lemma no_small_factor {n limit : Nat} (hlo : 2 ≤ n) (hn : n < limit) (
       have := Nat.pow_le_pow_left h 2
       norm_num at this
       omega
-    exact h ⟨n.minFac, mem_intervalDivisors.mpr ⟨prime_mem_smallDivisors hp hmin, hs.trans_lt hn⟩, n.minFac_dvd,
-      ne_of_lt ((Nat.not_prime_iff_minFac_lt hlo).mp hnot)⟩
+    exact h ⟨n.minFac, mem_intervalDivisors.2 ⟨prime_mem_smallDivisors hp hmin, hs.trans_lt hn⟩, n.minFac_dvd,
+      ne_of_lt ((Nat.not_prime_iff_minFac_lt hlo).1 hnot)⟩
   · intro h hn
     obtain ⟨p, hp, hd, hne⟩ := hn
-    obtain ⟨hbound,hp,_⟩ := mem_smallDivisors.mp (mem_intervalDivisors.mp hp).1
-    exact hne ((Nat.dvd_prime_two_le h hp).mp hd)
+    obtain ⟨hbound,hp,_⟩ := mem_smallDivisors.1 (mem_intervalDivisors.1 hp).1
+    exact hne ((Nat.dvd_prime_two_le h hp).1 hd)
 
 private def liveMask (width lo len : Nat) : Nat :=
   let box := pulses width len
@@ -333,13 +336,13 @@ private lemma liveMask_eq {width lo len : Nat} (hw : 0 < width)
     cases h : (pulses width len).testBit j
     · simp only [Bool.false_and, Bool.false_xor, Bool.false_eq_true, false_iff]
       rintro ⟨i, hi, hj, _⟩
-      have htrue := (pulses_bit hw len j).mpr ⟨i,hi,hj⟩
+      have htrue := (pulses_bit hw len j).2 ⟨i,hi,hj⟩
       rw [h] at htrue
       cases htrue
     · simp only [Bool.true_and, Bool.true_xor]
-      obtain ⟨i,hi,rfl⟩ := (pulses_bit hw len j).mp h
+      obtain ⟨i,hi,rfl⟩ := (pulses_bit hw len j).1 h
       have hit := rejectMask_bit (lo := lo) hw hi (intervalDivisors (lo+len))
-          (fun p hp => Nat.lt_of_lt_of_le (by decide : 0 < 2) (mem_smallDivisors.mp (mem_intervalDivisors.mp hp).1).2.1)
+          (fun p hp => Nat.lt_of_lt_of_le (by decide : 0 < 2) (mem_smallDivisors.1 (mem_intervalDivisors.1 hp).1).2.1)
       have hbool :
           (!(rejectMask width lo len (intervalDivisors (lo+len))).testBit (width*i)) = true ↔
           (rejectMask width lo len (intervalDivisors (lo+len))).testBit (width*i) = false := by
@@ -354,7 +357,7 @@ private lemma liveMask_eq {width lo len : Nat} (hw : 0 < width)
       · rintro ⟨k,hk,hik,hp⟩
         have heq := Nat.eq_of_mul_eq_mul_left hw hik
         simpa only [heq] using hp
-  apply Bool.eq_iff_iff.mpr
+  apply Bool.eq_iff_iff.2
   rw [he, encoded_bit hw]
   simp only [decide_eq_true_eq]
 
@@ -420,8 +423,8 @@ theorem mem_primeInterval {lo hi p : ℕ} : p ∈ primeInterval lo hi ↔ p.Prim
 
 private theorem primes_mono : Monotone primes := by
   intro a b hab p hp
-  obtain ⟨hr,hp⟩ := mem_filter.mp hp
-  exact mem_filter.mpr ⟨mem_range.mpr (by have := mem_range.mp hr; omega), hp⟩
+  obtain ⟨hr,hp⟩ := mem_filter.1 hp
+  exact mem_filter.2 ⟨mem_range.2 (by have := mem_range.1 hr; omega), hp⟩
 
 theorem weighted_difference (scale : ℕ) {lo hi : ℕ} (h : lo ≤ hi) :
     weightedPrefix scale hi - weightedPrefix scale lo = ∑ p ∈ primeInterval lo hi, scale / p := by
@@ -437,8 +440,8 @@ private theorem cast_div_le {a b : ℕ} (hb : 0 < b) :
 private theorem divided_weight_le (scale m : ℕ) (hs : 0 < scale) (hm : 0 < m)
     (P : Finset ℕ) (hP : ∀ p ∈ P, 0 < p) :
     (((∑ p ∈ P, scale / p)/m : ℕ) : ℚ) / scale ≤ ∑ p ∈ P, 1 / ((m*p : ℕ) : ℚ) := by
-  have hscale : (0 : ℚ) < scale := by exact_mod_cast hs
-  have hmass : (0 : ℚ) < m := by exact_mod_cast hm
+  have hscale : (0 : ℚ) < scale := mod_cast hs
+  have hmass : (0 : ℚ) < m := mod_cast hm
   have step : ((∑ p ∈ P, scale / p : ℕ) : ℚ) ≤ ∑ p ∈ P, (scale : ℚ) / p := by
     push_cast
     exact sum_le_sum (fun p hp => cast_div_le (hP p hp))
@@ -461,19 +464,19 @@ private theorem largest_product {m p : ℕ} (hm : 0 < m) (hp : p.Prime)
   apply le_antisymm
   · apply Finset.sup_le
     intro q hq
-    obtain ⟨hqprime,hqdvd,_⟩ := Nat.mem_primeFactors.mp hq
-    rcases hqprime.dvd_mul.mp hqdvd with hd | hd
-    · exact ((Finset.le_sup (f := id) (hqprime.mem_primeFactors hd hm.ne')).trans htop.le)
+    obtain ⟨hqprime,hqdvd,_⟩ := Nat.mem_primeFactors.1 hq
+    rcases hqprime.dvd_mul.1 hqdvd with hd | hd
+    · exact ((le_sup (f := id) (hqprime.mem_primeFactors hd hm.ne')).trans htop.le)
     · exact Nat.le_of_dvd hp.pos hd
-  · exact Finset.le_sup (f := id) (hp.mem_primeFactors (dvd_mul_left p m) hn)
+  · exact le_sup (f := id) (hp.mem_primeFactors (dvd_mul_left p m) hn)
 
 private theorem product_generator {limit m p : ℕ} (hm : 0 < m)
     (hgen : 4*m.divisors.card ∣ m) (hp : p.Prime)
     (htop : m.primeFactors.sup id < p) (hbound : m*p ≤ limit) : m*p ∈ generators limit := by
   have hpos : 0 < m*p := Nat.mul_pos hm hp.pos
-  refine mem_filter.mpr ⟨mem_Icc.mpr ⟨hpos,hbound⟩, hpos, ?_⟩
-  have hnd : ¬ p ∣ m := fun hd => htop.not_ge (Finset.le_sup (f := id) (hp.mem_primeFactors hd hm.ne'))
-  have hc : m.Coprime p := (hp.coprime_iff_not_dvd.mpr hnd).symm
+  refine mem_filter.2 ⟨mem_Icc.2 ⟨hpos,hbound⟩, hpos, ?_⟩
+  have hnd : ¬ p ∣ m := fun hd => htop.not_ge (le_sup (f := id) (hp.mem_primeFactors hd hm.ne'))
+  have hc : m.Coprime p := (hp.coprime_iff_not_dvd.2 hnd).symm
   have hsize : p.divisors.card = 2 := by simp [hp.divisors, Ne.symm hp.ne_one]
   rw [Nat.Coprime.card_divisors_mul hc, hsize]
   have hs : 2*(m.divisors.card*2) = 4*m.divisors.card := by omega
@@ -486,7 +489,7 @@ theorem lower_bound {ι : Type} [DecidableEq ι]
     (S : Finset ℕ) (M : Finset ι) (value lower lowWeight highWeight : ι → ℕ)
     (small : S ⊆ generators limit)
     (small_top : ∀ k ∈ S, k.primeFactors.sup id ≤ cut)
-    (distinct : Set.InjOn value ↑M)
+    (distinct : InjOn value ↑M)
     (good : ∀ i ∈ M, 0 < value i ∧ 4*(value i).divisors.card ∣ value i)
     (lo : ∀ i ∈ M, max cut ((value i).primeFactors.sup id) ≤ lower i)
     (nonempty_range : ∀ i ∈ M, lower i ≤ min cap (limit/value i))
@@ -503,16 +506,16 @@ theorem lower_bound {ι : Type} [DecidableEq ι]
   have properties {x : Σ _ : ι, ℕ} (hx : x ∈ terms) :
       x.1 ∈ M ∧ x.2.Prime ∧ cut < x.2 ∧ (value x.1).primeFactors.sup id < x.2 ∧
         value x.1*x.2 ≤ limit := by
-    obtain ⟨hm,hp⟩ := mem_sigma.mp hx
-    obtain ⟨hprime,hlo,hhi⟩ := mem_primeInterval.mp hp
+    obtain ⟨hm,hp⟩ := mem_sigma.1 hx
+    obtain ⟨hprime,hlo,hhi⟩ := mem_primeInterval.1 hp
     have hcut := (le_max_left cut _).trans (lo x.1 hm)
     have htop := (le_max_right cut _).trans (lo x.1 hm)
-    have hh := (Nat.le_div_iff_mul_le (good _ hm).1).mp (hhi.trans (min_le_right ..))
+    have hh := (Nat.le_div_iff_mul_le (good _ hm).1).1 (hhi.trans (min_le_right ..))
     exact ⟨hm,hprime,hcut.trans_lt hlo,htop.trans_lt hlo,by simpa only [Nat.mul_comm] using hh⟩
   have size_top {x : Σ _ : ι, ℕ} (hx : x ∈ terms) : (product x).primeFactors.sup id = x.2 := by
     obtain ⟨hm,hprime,_,htop,_⟩ := properties hx
     exact largest_product (good _ hm).1 hprime htop
-  have injective : Set.InjOn product ↑terms := by
+  have injective : InjOn product ↑terms := by
     rintro ⟨m,p⟩ hx ⟨n,q⟩ hy he
     have hp : (product ⟨m,p⟩).primeFactors.sup id = p := size_top hx
     have hq : (product ⟨n,q⟩).primeFactors.sup id = q := size_top hy
@@ -525,23 +528,23 @@ theorem lower_bound {ι : Type} [DecidableEq ι]
     rfl
   have all_good : T ⊆ generators limit := by
     intro k hk
-    obtain ⟨x,hx,rfl⟩ := mem_image.mp hk
+    obtain ⟨x,hx,rfl⟩ := mem_image.1 hk
     obtain ⟨hm,hprime,_,htop,hprod⟩ := properties hx
     exact product_generator (good _ hm).1 (good _ hm).2 hprime htop hprod
   have apart : Disjoint S T := by
-    apply disjoint_left.mpr
+    apply disjoint_left.2
     intro k hk hkt
-    obtain ⟨x,hx,rfl⟩ := mem_image.mp hkt
+    obtain ⟨x,hx,rfl⟩ := mem_image.1 hkt
     have hcap := small_top _ hk
     rw [size_top hx] at hcap
     exact (properties hx).2.2.1.not_ge hcap
-  have hscale : (0 : ℚ) < scale := by exact_mod_cast hs
+  have hscale : (0 : ℚ) < scale := mod_cast hs
   have smooth_bound : ((∑ k ∈ S, scale/k : ℕ) : ℚ) / scale ≤ ∑ k ∈ S, 1/(k : ℚ) := by
     push_cast
     rw [sum_div]
     apply sum_le_sum
     intro k hk
-    have hk0 : 0 < k := (mem_filter.mp (small hk)).2.1
+    have hk0 : 0 < k := (mem_filter.1 (small hk)).2.1
     have t := div_le_div_of_nonneg_right (cast_div_le (a := scale) hk0) hscale.le
     have hne : (k : ℚ) ≠ 0 := by exact_mod_cast hk0.ne'
     convert t using 1
@@ -556,7 +559,7 @@ theorem lower_bound {ι : Type} [DecidableEq ι]
     obtain ⟨whi,wlo⟩ := prefix_correct i hi
     rw [whi, wlo, weighted_difference scale (nonempty_range i hi)]
     simpa only [P, Nat.cast_mul] using
-      divided_weight_le scale (value i) hs (good _ hi).1 (P i) (fun p hp => (mem_primeInterval.mp hp).1.pos)
+      divided_weight_le scale (value i) hs (good _ hi).1 (P i) (fun p hp => (mem_primeInterval.1 hp).1.pos)
   calc
     _ = ((∑ k ∈ S, scale/k : ℕ) : ℚ) / scale +
         ((∑ i ∈ M, (highWeight i - lowWeight i) / value i : ℕ) : ℚ) / scale := by
@@ -568,10 +571,6 @@ theorem lower_bound {ι : Type} [DecidableEq ι]
       rw [sum_union apart, sum_image injective, sum_sigma']
     _ ≤ _ := sum_le_sum_of_subset_of_nonneg (union_subset small all_good) (by intros; positivity)
 
-end ColtonHarmonic
-
-
-namespace ColtonHarmonic
 
 open Finset
 
@@ -591,7 +590,7 @@ private theorem offsetsMask_bit (xs : List Nat) (i : Nat) :
   induction xs with
   | nil => simp [offsetsMask]
   | cons x xs ih =>
-    rw [offsetsMask, Nat.testBit_or, Bool.or_eq_true, ih,
+    rw [offsetsMask, Nat.testBit_or, or_eq_true, ih,
       Nat.shiftLeft_eq, one_mul, Nat.testBit_two_pow, decide_eq_true_eq]
     simp only [List.mem_cons]
     rw [eq_comm (a := x)]
@@ -601,7 +600,7 @@ private theorem sum_offsets (f : Nat → Nat) {xs : List Nat} (h : xs.Nodup) :
   induction xs with
   | nil => simp
   | cons x xs ih =>
-    obtain ⟨hx,hn⟩ := List.nodup_cons.mp h
+    obtain ⟨hx,hn⟩ := List.nodup_cons.1 h
     simp only [List.toFinset_cons,List.map_cons,List.sum_cons]
     rw [sum_insert (by simpa using hx), ih hn]
 
@@ -614,18 +613,18 @@ private theorem have_interval {lo len : Nat} (hlo : 2 ≤ lo) (hhi : lo+len ≤ 
   constructor
   · rintro ⟨hprime,hl,hu⟩
     have i_lt : p-lo < len := by omega
-    have hgoal := (ColtonSieve.primeMask_bit hlo hhi i_lt).mpr (by
+    have hgoal := (ColtonSieve.primeMask_bit hlo hhi i_lt).2 (by
       rw [show lo+(p-lo) = p by omega]
       exact hprime)
     rw [← same, offsetsMask_bit] at hgoal
-    exact ⟨p-lo,List.mem_toFinset.mpr hgoal,by omega⟩
+    exact ⟨p-lo,List.mem_toFinset.2 hgoal,by omega⟩
   · rintro ⟨i,hi,rfl⟩
-    have hi' := List.mem_toFinset.mp hi
+    have hi' := List.mem_toFinset.1 hi
     have ilt := in_range i hi'
     have bit : (ColtonSieve.primeMask lo len).testBit i = true := by
       rw [← same,offsetsMask_bit]
       exact hi'
-    exact ⟨(ColtonSieve.primeMask_bit hlo hhi ilt).mp bit,by omega,by omega⟩
+    exact ⟨(ColtonSieve.primeMask_bit hlo hhi ilt).1 bit,by omega,by omega⟩
 
 /-- A verified gap list gives the exact change in both the prime count and its
 scaled reciprocal prefix. Positivity of the mask covers every listed prime,
@@ -710,6 +709,7 @@ def smoothSize : Nat := 2713
 def smoothWord (i : Nat) : Nat := (smoothWords[i/64]! >>> (40*(i%64))) % 2^40
 
 set_option maxRecDepth 6000 in
+section
 private def groupRowsBlocks : Array (Array (List Nat × Nat × Nat)) := #[
   #[
     ([2, 2, 3, 3], 1, 783),
@@ -1452,7 +1452,6 @@ private def groupRowsSize : Nat := 690
 private def groupRowsAt (i : Nat) : (List Nat × Nat × Nat) :=
   (groupRowsBlocks[i/32]!)[i%32]!
 
-set_option maxRecDepth 6000 in
 private def upperRowsBlocks : Array (Array (Nat × Nat)) := #[
   #[
     (36, 783),
@@ -2228,7 +2227,6 @@ private def upperRowsSize : Nat := 721
 private def upperRowsAt (i : Nat) : (Nat × Nat) :=
   (upperRowsBlocks[i/32]!)[i%32]!
 
-set_option maxRecDepth 6000 in
 private def primeRowsBlocks : Array (Array (Nat × Nat × Nat × Nat × Nat)) := #[
   #[
     (1, 0, 0x0, 0, 0),
@@ -3065,15 +3063,13 @@ private def primeRowsBlocks : Array (Array (Nat × Nat × Nat × Nat × Nat)) :=
     (555555, 182, 0x21e041a1612021c08160c0c1e0608060a1404021e0c2a18180a0c06080604140a020c34080a0818041806020426060402040c120606020a0c0806061014040816080616020606100e1804260418240e06100c0222061e1e0e040618061a041802120a08041e0806061c020a1a2206080c0a12021c0c0212041806120c1a16140a020a0e0618040c060e12061014060a02060a0c0c060e0c04061a0a08060a080610062a060c2a1e0218041412040e0c0a120c021012, 45740, 2843902129534)
   ]
 ]
+end
 
 private def primeRowsSize : Nat := 784
 
 private def primeRowsAt (i : Nat) : (Nat × Nat × Nat × Nat × Nat) :=
   (primeRowsBlocks[i/32]!)[i%32]!
 
-end ColtonH3Data
-
-namespace ColtonH3Data
 
 open Finset ColtonHarmonic
 
@@ -3122,276 +3118,130 @@ theorem ranks_correct (steps : ∀ i, i+1 < primeRowsSize → primeStep i)
     rw [lower,upper] at fresh
     exact ⟨hRank.trans (hr ▸ fresh.1.symm),hWeight.trans (hw ▸ fresh.2.symm)⟩
 
-end ColtonH3Data
-
-
-namespace ColtonH3Data
 
 private def primeBatch (start count : Nat) : Bool :=
-  (List.range' start count).all (fun i => decide (primeStep i))
+  (range' start count).all (fun i => decide (primeStep i))
 
 private lemma primeBatch_at {start count i : Nat} (check : primeBatch start count = true)
     (lo : start ≤ i) (hi : i < start+count) : primeStep i :=
-  of_decide_eq_true (List.all_eq_true.mp check i
-    (List.mem_range'.mpr ⟨i-start, by omega, by simp; omega⟩))
+  of_decide_eq_true (all_eq_true.1 check i
+    (mem_range'.2 ⟨i-start, by omega, by simp; omega⟩))
 
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def primeBatch0 : PLift (primeBatch 0 16 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def primeBatch1 : PLift (primeBatch 16 16 = true) := ⟨by decide +kernel⟩
+private def ckp1 (ν0 : _) (ν1 : _) (h : primeBatch ν0 ν1 = true := by decide +kernel) :
+    PLift (primeBatch ν0 ν1 = true) := ⟨h⟩
 
 set_option maxRecDepth 40000 in
+section
 set_option maxHeartbeats 0 in
-private def primeBatch2 : PLift (primeBatch 32 16 = true) := ⟨by decide +kernel⟩
+section
+private def primeBatch0 := ckp1 0 16
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def primeBatch3 : PLift (primeBatch 48 16 = true) := ⟨by decide +kernel⟩
+private def primeBatch1 := ckp1 16 16
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def primeBatch4 : PLift (primeBatch 64 16 = true) := ⟨by decide +kernel⟩
+private def primeBatch2 := ckp1 32 16
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def primeBatch5 : PLift (primeBatch 80 16 = true) := ⟨by decide +kernel⟩
+private def primeBatch3 := ckp1 48 16
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def primeBatch6 : PLift (primeBatch 96 16 = true) := ⟨by decide +kernel⟩
+private def primeBatch4 := ckp1 64 16
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def primeBatch7 : PLift (primeBatch 112 16 = true) := ⟨by decide +kernel⟩
+private def primeBatch5 := ckp1 80 16
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def primeBatch8 : PLift (primeBatch 128 16 = true) := ⟨by decide +kernel⟩
+private def primeBatch6 := ckp1 96 16
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def primeBatch9 : PLift (primeBatch 144 16 = true) := ⟨by decide +kernel⟩
+private def primeBatch7 := ckp1 112 16
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def primeBatch10 : PLift (primeBatch 160 16 = true) := ⟨by decide +kernel⟩
+private def primeBatch8 := ckp1 128 16
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def primeBatch11 : PLift (primeBatch 176 16 = true) := ⟨by decide +kernel⟩
+private def primeBatch9 := ckp1 144 16
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def primeBatch12 : PLift (primeBatch 192 16 = true) := ⟨by decide +kernel⟩
+private def primeBatch10 := ckp1 160 16
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def primeBatch13 : PLift (primeBatch 208 16 = true) := ⟨by decide +kernel⟩
+private def primeBatch11 := ckp1 176 16
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def primeBatch14 : PLift (primeBatch 224 16 = true) := ⟨by decide +kernel⟩
+private def primeBatch12 := ckp1 192 16
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def primeBatch15 : PLift (primeBatch 240 16 = true) := ⟨by decide +kernel⟩
+private def primeBatch13 := ckp1 208 16
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def primeBatch16 : PLift (primeBatch 256 16 = true) := ⟨by decide +kernel⟩
+private def primeBatch14 := ckp1 224 16
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def primeBatch17 : PLift (primeBatch 272 16 = true) := ⟨by decide +kernel⟩
+private def primeBatch15 := ckp1 240 16
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def primeBatch18 : PLift (primeBatch 288 16 = true) := ⟨by decide +kernel⟩
+private def primeBatch16 := ckp1 256 16
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def primeBatch19 : PLift (primeBatch 304 16 = true) := ⟨by decide +kernel⟩
+private def primeBatch17 := ckp1 272 16
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def primeBatch20 : PLift (primeBatch 320 16 = true) := ⟨by decide +kernel⟩
+private def primeBatch18 := ckp1 288 16
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def primeBatch21 : PLift (primeBatch 336 16 = true) := ⟨by decide +kernel⟩
+private def primeBatch19 := ckp1 304 16
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def primeBatch22 : PLift (primeBatch 352 16 = true) := ⟨by decide +kernel⟩
+private def primeBatch20 := ckp1 320 16
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def primeBatch23 : PLift (primeBatch 368 16 = true) := ⟨by decide +kernel⟩
+private def primeBatch21 := ckp1 336 16
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def primeBatch24 : PLift (primeBatch 384 16 = true) := ⟨by decide +kernel⟩
+private def primeBatch22 := ckp1 352 16
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def primeBatch25 : PLift (primeBatch 400 16 = true) := ⟨by decide +kernel⟩
+private def primeBatch23 := ckp1 368 16
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def primeBatch26 : PLift (primeBatch 416 16 = true) := ⟨by decide +kernel⟩
+private def primeBatch24 := ckp1 384 16
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def primeBatch27 : PLift (primeBatch 432 16 = true) := ⟨by decide +kernel⟩
+private def primeBatch25 := ckp1 400 16
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def primeBatch28 : PLift (primeBatch 448 16 = true) := ⟨by decide +kernel⟩
+private def primeBatch26 := ckp1 416 16
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def primeBatch29 : PLift (primeBatch 464 16 = true) := ⟨by decide +kernel⟩
+private def primeBatch27 := ckp1 432 16
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def primeBatch30 : PLift (primeBatch 480 16 = true) := ⟨by decide +kernel⟩
+private def primeBatch28 := ckp1 448 16
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def primeBatch31 : PLift (primeBatch 496 16 = true) := ⟨by decide +kernel⟩
+private def primeBatch29 := ckp1 464 16
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def primeBatch32 : PLift (primeBatch 512 16 = true) := ⟨by decide +kernel⟩
+private def primeBatch30 := ckp1 480 16
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def primeBatch33 : PLift (primeBatch 528 16 = true) := ⟨by decide +kernel⟩
+private def primeBatch31 := ckp1 496 16
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def primeBatch34 : PLift (primeBatch 544 16 = true) := ⟨by decide +kernel⟩
+private def primeBatch32 := ckp1 512 16
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def primeBatch35 : PLift (primeBatch 560 16 = true) := ⟨by decide +kernel⟩
+private def primeBatch33 := ckp1 528 16
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def primeBatch36 : PLift (primeBatch 576 16 = true) := ⟨by decide +kernel⟩
+private def primeBatch34 := ckp1 544 16
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def primeBatch37 : PLift (primeBatch 592 16 = true) := ⟨by decide +kernel⟩
+private def primeBatch35 := ckp1 560 16
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def primeBatch38 : PLift (primeBatch 608 16 = true) := ⟨by decide +kernel⟩
+private def primeBatch36 := ckp1 576 16
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def primeBatch39 : PLift (primeBatch 624 16 = true) := ⟨by decide +kernel⟩
+private def primeBatch37 := ckp1 592 16
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def primeBatch40 : PLift (primeBatch 640 16 = true) := ⟨by decide +kernel⟩
+private def primeBatch38 := ckp1 608 16
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def primeBatch41 : PLift (primeBatch 656 16 = true) := ⟨by decide +kernel⟩
+private def primeBatch39 := ckp1 624 16
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def primeBatch42 : PLift (primeBatch 672 16 = true) := ⟨by decide +kernel⟩
+private def primeBatch40 := ckp1 640 16
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def primeBatch43 : PLift (primeBatch 688 16 = true) := ⟨by decide +kernel⟩
+private def primeBatch41 := ckp1 656 16
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def primeBatch44 : PLift (primeBatch 704 16 = true) := ⟨by decide +kernel⟩
+private def primeBatch42 := ckp1 672 16
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def primeBatch45 : PLift (primeBatch 720 16 = true) := ⟨by decide +kernel⟩
+private def primeBatch43 := ckp1 688 16
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def primeBatch46 : PLift (primeBatch 736 16 = true) := ⟨by decide +kernel⟩
+private def primeBatch44 := ckp1 704 16
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def primeBatch47 : PLift (primeBatch 752 16 = true) := ⟨by decide +kernel⟩
+private def primeBatch45 := ckp1 720 16
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def primeBatch48 : PLift (primeBatch 768 15 = true) := ⟨by decide +kernel⟩
+private def primeBatch46 := ckp1 736 16
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
+private def primeBatch47 := ckp1 752 16
+
+private def primeBatch48 := ckp1 768 15
+
 theorem primeSteps (i : Nat) (hi : i+1 < primeRowsSize) : primeStep i := by
   have hsize : primeRowsSize = 784 := by decide +kernel
   rw [hsize] at hi
   have all : (0 ≤ i ∧ i < 16) ∨ (16 ≤ i ∧ i < 32) ∨ (32 ≤ i ∧ i < 48) ∨ (48 ≤ i ∧ i < 64) ∨ (64 ≤ i ∧ i < 80) ∨ (80 ≤ i ∧ i < 96) ∨ (96 ≤ i ∧ i < 112) ∨ (112 ≤ i ∧ i < 128) ∨ (128 ≤ i ∧ i < 144) ∨ (144 ≤ i ∧ i < 160) ∨ (160 ≤ i ∧ i < 176) ∨ (176 ≤ i ∧ i < 192) ∨ (192 ≤ i ∧ i < 208) ∨ (208 ≤ i ∧ i < 224) ∨ (224 ≤ i ∧ i < 240) ∨ (240 ≤ i ∧ i < 256) ∨ (256 ≤ i ∧ i < 272) ∨ (272 ≤ i ∧ i < 288) ∨ (288 ≤ i ∧ i < 304) ∨ (304 ≤ i ∧ i < 320) ∨ (320 ≤ i ∧ i < 336) ∨ (336 ≤ i ∧ i < 352) ∨ (352 ≤ i ∧ i < 368) ∨ (368 ≤ i ∧ i < 384) ∨ (384 ≤ i ∧ i < 400) ∨ (400 ≤ i ∧ i < 416) ∨ (416 ≤ i ∧ i < 432) ∨ (432 ≤ i ∧ i < 448) ∨ (448 ≤ i ∧ i < 464) ∨ (464 ≤ i ∧ i < 480) ∨ (480 ≤ i ∧ i < 496) ∨ (496 ≤ i ∧ i < 512) ∨ (512 ≤ i ∧ i < 528) ∨ (528 ≤ i ∧ i < 544) ∨ (544 ≤ i ∧ i < 560) ∨ (560 ≤ i ∧ i < 576) ∨ (576 ≤ i ∧ i < 592) ∨ (592 ≤ i ∧ i < 608) ∨ (608 ≤ i ∧ i < 624) ∨ (624 ≤ i ∧ i < 640) ∨ (640 ≤ i ∧ i < 656) ∨ (656 ≤ i ∧ i < 672) ∨ (672 ≤ i ∧ i < 688) ∨ (688 ≤ i ∧ i < 704) ∨ (704 ≤ i ∧ i < 720) ∨ (720 ≤ i ∧ i < 736) ∨ (736 ≤ i ∧ i < 752) ∨ (752 ≤ i ∧ i < 768) ∨ (768 ≤ i ∧ i < 783) := by omega
   rcases all with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h
-  · exact primeBatch_at primeBatch0.down h.1 h.2
-  · exact primeBatch_at primeBatch1.down h.1 h.2
-  · exact primeBatch_at primeBatch2.down h.1 h.2
-  · exact primeBatch_at primeBatch3.down h.1 h.2
-  · exact primeBatch_at primeBatch4.down h.1 h.2
-  · exact primeBatch_at primeBatch5.down h.1 h.2
-  · exact primeBatch_at primeBatch6.down h.1 h.2
-  · exact primeBatch_at primeBatch7.down h.1 h.2
-  · exact primeBatch_at primeBatch8.down h.1 h.2
-  · exact primeBatch_at primeBatch9.down h.1 h.2
-  · exact primeBatch_at primeBatch10.down h.1 h.2
-  · exact primeBatch_at primeBatch11.down h.1 h.2
-  · exact primeBatch_at primeBatch12.down h.1 h.2
-  · exact primeBatch_at primeBatch13.down h.1 h.2
-  · exact primeBatch_at primeBatch14.down h.1 h.2
-  · exact primeBatch_at primeBatch15.down h.1 h.2
-  · exact primeBatch_at primeBatch16.down h.1 h.2
-  · exact primeBatch_at primeBatch17.down h.1 h.2
-  · exact primeBatch_at primeBatch18.down h.1 h.2
-  · exact primeBatch_at primeBatch19.down h.1 h.2
-  · exact primeBatch_at primeBatch20.down h.1 h.2
-  · exact primeBatch_at primeBatch21.down h.1 h.2
-  · exact primeBatch_at primeBatch22.down h.1 h.2
-  · exact primeBatch_at primeBatch23.down h.1 h.2
-  · exact primeBatch_at primeBatch24.down h.1 h.2
-  · exact primeBatch_at primeBatch25.down h.1 h.2
-  · exact primeBatch_at primeBatch26.down h.1 h.2
-  · exact primeBatch_at primeBatch27.down h.1 h.2
-  · exact primeBatch_at primeBatch28.down h.1 h.2
-  · exact primeBatch_at primeBatch29.down h.1 h.2
-  · exact primeBatch_at primeBatch30.down h.1 h.2
-  · exact primeBatch_at primeBatch31.down h.1 h.2
-  · exact primeBatch_at primeBatch32.down h.1 h.2
-  · exact primeBatch_at primeBatch33.down h.1 h.2
-  · exact primeBatch_at primeBatch34.down h.1 h.2
-  · exact primeBatch_at primeBatch35.down h.1 h.2
-  · exact primeBatch_at primeBatch36.down h.1 h.2
-  · exact primeBatch_at primeBatch37.down h.1 h.2
-  · exact primeBatch_at primeBatch38.down h.1 h.2
-  · exact primeBatch_at primeBatch39.down h.1 h.2
-  · exact primeBatch_at primeBatch40.down h.1 h.2
-  · exact primeBatch_at primeBatch41.down h.1 h.2
-  · exact primeBatch_at primeBatch42.down h.1 h.2
-  · exact primeBatch_at primeBatch43.down h.1 h.2
-  · exact primeBatch_at primeBatch44.down h.1 h.2
-  · exact primeBatch_at primeBatch45.down h.1 h.2
-  · exact primeBatch_at primeBatch46.down h.1 h.2
-  · exact primeBatch_at primeBatch47.down h.1 h.2
-  · exact primeBatch_at primeBatch48.down h.1 h.2
+  exacts [primeBatch_at primeBatch0.down h.1 h.2, primeBatch_at primeBatch1.down h.1 h.2, primeBatch_at primeBatch2.down h.1 h.2, primeBatch_at primeBatch3.down h.1 h.2, primeBatch_at primeBatch4.down h.1 h.2, primeBatch_at primeBatch5.down h.1 h.2, primeBatch_at primeBatch6.down h.1 h.2, primeBatch_at primeBatch7.down h.1 h.2, primeBatch_at primeBatch8.down h.1 h.2, primeBatch_at primeBatch9.down h.1 h.2, primeBatch_at primeBatch10.down h.1 h.2, primeBatch_at primeBatch11.down h.1 h.2, primeBatch_at primeBatch12.down h.1 h.2, primeBatch_at primeBatch13.down h.1 h.2, primeBatch_at primeBatch14.down h.1 h.2, primeBatch_at primeBatch15.down h.1 h.2, primeBatch_at primeBatch16.down h.1 h.2, primeBatch_at primeBatch17.down h.1 h.2, primeBatch_at primeBatch18.down h.1 h.2, primeBatch_at primeBatch19.down h.1 h.2, primeBatch_at primeBatch20.down h.1 h.2, primeBatch_at primeBatch21.down h.1 h.2, primeBatch_at primeBatch22.down h.1 h.2, primeBatch_at primeBatch23.down h.1 h.2, primeBatch_at primeBatch24.down h.1 h.2, primeBatch_at primeBatch25.down h.1 h.2, primeBatch_at primeBatch26.down h.1 h.2, primeBatch_at primeBatch27.down h.1 h.2, primeBatch_at primeBatch28.down h.1 h.2, primeBatch_at primeBatch29.down h.1 h.2, primeBatch_at primeBatch30.down h.1 h.2, primeBatch_at primeBatch31.down h.1 h.2, primeBatch_at primeBatch32.down h.1 h.2, primeBatch_at primeBatch33.down h.1 h.2, primeBatch_at primeBatch34.down h.1 h.2, primeBatch_at primeBatch35.down h.1 h.2, primeBatch_at primeBatch36.down h.1 h.2, primeBatch_at primeBatch37.down h.1 h.2, primeBatch_at primeBatch38.down h.1 h.2, primeBatch_at primeBatch39.down h.1 h.2, primeBatch_at primeBatch40.down h.1 h.2, primeBatch_at primeBatch41.down h.1 h.2, primeBatch_at primeBatch42.down h.1 h.2, primeBatch_at primeBatch43.down h.1 h.2, primeBatch_at primeBatch44.down h.1 h.2, primeBatch_at primeBatch45.down h.1 h.2, primeBatch_at primeBatch46.down h.1 h.2, primeBatch_at primeBatch47.down h.1 h.2, primeBatch_at primeBatch48.down h.1 h.2]
+end
+end
 
-end ColtonH3Data
-
-namespace ColtonH3Data
 
 open Finset ColtonHarmonic
 
@@ -3457,11 +3307,11 @@ instance (i : Nat) : Decidable (groupValid i) := by
   infer_instance
 
 private theorem injOn_of_order (value : Nat → Nat) (n : Nat)
-    (steps : ∀ i, i+1 < n → value i < value (i+1)) : Set.InjOn value ↑(range n) := by
+    (steps : ∀ i, i+1 < n → value i < value (i+1)) : InjOn value ↑(range n) := by
   have h : StrictMonoOn value (Set.Iio n) := strictMonoOn_of_lt_add_one Set.ordConnected_Iio
     (fun i _ _ hi => steps i hi)
   intro a ha b hb e
-  exact h.injOn (mem_range.mp ha) (mem_range.mp hb) e
+  exact h.injOn (mem_range.1 ha) (mem_range.1 hb) e
 
 set_option maxRecDepth 20000 in
 /-- Exact harmonic half of Colton H3 from checked smooth rows, verified prime
@@ -3478,26 +3328,26 @@ theorem exactHarmonic
   let S := (range smoothSize).image smoothValue
   let M := range groupRowsSize
   have small (k : Nat) (hk : k ∈ S) : k ∈ generators 20000000 := by
-    obtain ⟨i,hi,rfl⟩ := mem_image.mp hk
-    obtain ⟨hpr,hp,hb,hd,_⟩ := smoothChecks i (mem_range.mp hi)
-    exact mem_filter.mpr ⟨mem_Icc.mpr ⟨hp,hb⟩,hp,(divisorCount_correct hpr hp).symm ▸ hd⟩
+    obtain ⟨i,hi,rfl⟩ := mem_image.1 hk
+    obtain ⟨hpr,hp,hb,hd,_⟩ := smoothChecks i (mem_range.1 hi)
+    exact mem_filter.2 ⟨mem_Icc.2 ⟨hp,hb⟩,hp,(divisorCount_correct hpr hp).symm ▸ hd⟩
   have small_top (k : Nat) (hk : k ∈ S) : k.primeFactors.sup id ≤ 19 := by
-    obtain ⟨i,hi,rfl⟩ := mem_image.mp hk
-    obtain ⟨hpr,_,_,_,ht⟩ := smoothChecks i (mem_range.mp hi)
+    obtain ⟨i,hi,rfl⟩ := mem_image.1 hk
+    obtain ⟨hpr,_,_,_,ht⟩ := smoothChecks i (mem_range.1 hi)
     exact (primeFactors_of hpr).1.symm ▸ ht
   have good (i : Nat) (hi : i ∈ M) : 0 < groupValue i ∧ 4*(groupValue i).divisors.card ∣ groupValue i := by
-    obtain ⟨hpr,hp,hd,_⟩ := groupChecks i (mem_range.mp hi)
+    obtain ⟨hpr,hp,hd,_⟩ := groupChecks i (mem_range.1 hi)
     exact ⟨hp,(divisorCount_correct hpr hp).symm ▸ hd⟩
   have loc (i : Nat) (hi : i ∈ M) : max 19 ((groupValue i).primeFactors.sup id) ≤ boundary (groupLow i) := by
-    obtain ⟨hpr,_,_,hlo,_⟩ := groupChecks i (mem_range.mp hi)
+    obtain ⟨hpr,_,_,hlo,_⟩ := groupChecks i (mem_range.1 hi)
     exact (primeFactors_of hpr).1.symm ▸ hlo
   have valid_range (i : Nat) (hi : i ∈ M) : boundary (groupLow i) ≤ min 555555 (20000000/groupValue i) := by
-    obtain ⟨_,_,_,_,hr,_,_,he⟩ := groupChecks i (mem_range.mp hi)
+    obtain ⟨_,_,_,_,hr,_,_,he⟩ := groupChecks i (mem_range.1 hi)
     exact hr.trans_eq he
   have endpoints (i : Nat) (hi : i ∈ M) :
       weightAt (groupHigh i) = weightedPrefix scale (min 555555 (20000000/groupValue i)) ∧
       weightAt (groupLow i) = weightedPrefix scale (boundary (groupLow i)) := by
-    obtain ⟨_,_,_,_,_,hl,hh,he⟩ := groupChecks i (mem_range.mp hi)
+    obtain ⟨_,_,_,_,_,hl,hh,he⟩ := groupChecks i (mem_range.1 hi)
     exact ⟨(ranks_correct steps hh).2.trans (congrArg _ he), (ranks_correct steps hl).2⟩
   have bound := lower_bound (ι := Nat) 20000000 19 555555 scale (by decide) S M groupValue
     (boundary ∘ groupLow) (weightAt ∘ groupLow) (weightAt ∘ groupHigh) small small_top
@@ -3515,9 +3365,6 @@ theorem exactHarmonic
   rw [hm]
   exact_mod_cast numerical
 
-end ColtonH3Data
-
-namespace ColtonH3Data
 
 open Finset
 
@@ -3536,282 +3383,174 @@ private def smoothPrefixValues : Array Nat := #[0, 337602267859, 347408307406, 3
 private def smoothPrefix (j : Nat) : Nat := smoothPrefixValues[j]!
 
 set_option maxHeartbeats 0 in
+section
 set_option maxRecDepth 16000 in
+section
 private def smoothSumBlock0 : PLift (smoothPrefix (0+1) = smoothPrefix 0 +
       ∑ t ∈ range 48, smoothNumerator (48*0+t)) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 16000 in
 private def smoothSumBlock1 : PLift (smoothPrefix (1+1) = smoothPrefix 1 +
       ∑ t ∈ range 48, smoothNumerator (48*1+t)) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 16000 in
 private def smoothSumBlock2 : PLift (smoothPrefix (2+1) = smoothPrefix 2 +
       ∑ t ∈ range 48, smoothNumerator (48*2+t)) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 16000 in
 private def smoothSumBlock3 : PLift (smoothPrefix (3+1) = smoothPrefix 3 +
       ∑ t ∈ range 48, smoothNumerator (48*3+t)) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 16000 in
 private def smoothSumBlock4 : PLift (smoothPrefix (4+1) = smoothPrefix 4 +
       ∑ t ∈ range 48, smoothNumerator (48*4+t)) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 16000 in
 private def smoothSumBlock5 : PLift (smoothPrefix (5+1) = smoothPrefix 5 +
       ∑ t ∈ range 48, smoothNumerator (48*5+t)) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 16000 in
 private def smoothSumBlock6 : PLift (smoothPrefix (6+1) = smoothPrefix 6 +
       ∑ t ∈ range 48, smoothNumerator (48*6+t)) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 16000 in
 private def smoothSumBlock7 : PLift (smoothPrefix (7+1) = smoothPrefix 7 +
       ∑ t ∈ range 48, smoothNumerator (48*7+t)) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 16000 in
 private def smoothSumBlock8 : PLift (smoothPrefix (8+1) = smoothPrefix 8 +
       ∑ t ∈ range 48, smoothNumerator (48*8+t)) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 16000 in
 private def smoothSumBlock9 : PLift (smoothPrefix (9+1) = smoothPrefix 9 +
       ∑ t ∈ range 48, smoothNumerator (48*9+t)) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 16000 in
 private def smoothSumBlock10 : PLift (smoothPrefix (10+1) = smoothPrefix 10 +
       ∑ t ∈ range 48, smoothNumerator (48*10+t)) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 16000 in
 private def smoothSumBlock11 : PLift (smoothPrefix (11+1) = smoothPrefix 11 +
       ∑ t ∈ range 48, smoothNumerator (48*11+t)) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 16000 in
 private def smoothSumBlock12 : PLift (smoothPrefix (12+1) = smoothPrefix 12 +
       ∑ t ∈ range 48, smoothNumerator (48*12+t)) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 16000 in
 private def smoothSumBlock13 : PLift (smoothPrefix (13+1) = smoothPrefix 13 +
       ∑ t ∈ range 48, smoothNumerator (48*13+t)) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 16000 in
 private def smoothSumBlock14 : PLift (smoothPrefix (14+1) = smoothPrefix 14 +
       ∑ t ∈ range 48, smoothNumerator (48*14+t)) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 16000 in
 private def smoothSumBlock15 : PLift (smoothPrefix (15+1) = smoothPrefix 15 +
       ∑ t ∈ range 48, smoothNumerator (48*15+t)) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 16000 in
 private def smoothSumBlock16 : PLift (smoothPrefix (16+1) = smoothPrefix 16 +
       ∑ t ∈ range 48, smoothNumerator (48*16+t)) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 16000 in
 private def smoothSumBlock17 : PLift (smoothPrefix (17+1) = smoothPrefix 17 +
       ∑ t ∈ range 48, smoothNumerator (48*17+t)) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 16000 in
 private def smoothSumBlock18 : PLift (smoothPrefix (18+1) = smoothPrefix 18 +
       ∑ t ∈ range 48, smoothNumerator (48*18+t)) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 16000 in
 private def smoothSumBlock19 : PLift (smoothPrefix (19+1) = smoothPrefix 19 +
       ∑ t ∈ range 48, smoothNumerator (48*19+t)) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 16000 in
 private def smoothSumBlock20 : PLift (smoothPrefix (20+1) = smoothPrefix 20 +
       ∑ t ∈ range 48, smoothNumerator (48*20+t)) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 16000 in
 private def smoothSumBlock21 : PLift (smoothPrefix (21+1) = smoothPrefix 21 +
       ∑ t ∈ range 48, smoothNumerator (48*21+t)) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 16000 in
 private def smoothSumBlock22 : PLift (smoothPrefix (22+1) = smoothPrefix 22 +
       ∑ t ∈ range 48, smoothNumerator (48*22+t)) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 16000 in
 private def smoothSumBlock23 : PLift (smoothPrefix (23+1) = smoothPrefix 23 +
       ∑ t ∈ range 48, smoothNumerator (48*23+t)) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 16000 in
 private def smoothSumBlock24 : PLift (smoothPrefix (24+1) = smoothPrefix 24 +
       ∑ t ∈ range 48, smoothNumerator (48*24+t)) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 16000 in
 private def smoothSumBlock25 : PLift (smoothPrefix (25+1) = smoothPrefix 25 +
       ∑ t ∈ range 48, smoothNumerator (48*25+t)) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 16000 in
 private def smoothSumBlock26 : PLift (smoothPrefix (26+1) = smoothPrefix 26 +
       ∑ t ∈ range 48, smoothNumerator (48*26+t)) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 16000 in
 private def smoothSumBlock27 : PLift (smoothPrefix (27+1) = smoothPrefix 27 +
       ∑ t ∈ range 48, smoothNumerator (48*27+t)) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 16000 in
 private def smoothSumBlock28 : PLift (smoothPrefix (28+1) = smoothPrefix 28 +
       ∑ t ∈ range 48, smoothNumerator (48*28+t)) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 16000 in
 private def smoothSumBlock29 : PLift (smoothPrefix (29+1) = smoothPrefix 29 +
       ∑ t ∈ range 48, smoothNumerator (48*29+t)) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 16000 in
 private def smoothSumBlock30 : PLift (smoothPrefix (30+1) = smoothPrefix 30 +
       ∑ t ∈ range 48, smoothNumerator (48*30+t)) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 16000 in
 private def smoothSumBlock31 : PLift (smoothPrefix (31+1) = smoothPrefix 31 +
       ∑ t ∈ range 48, smoothNumerator (48*31+t)) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 16000 in
 private def smoothSumBlock32 : PLift (smoothPrefix (32+1) = smoothPrefix 32 +
       ∑ t ∈ range 48, smoothNumerator (48*32+t)) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 16000 in
 private def smoothSumBlock33 : PLift (smoothPrefix (33+1) = smoothPrefix 33 +
       ∑ t ∈ range 48, smoothNumerator (48*33+t)) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 16000 in
 private def smoothSumBlock34 : PLift (smoothPrefix (34+1) = smoothPrefix 34 +
       ∑ t ∈ range 48, smoothNumerator (48*34+t)) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 16000 in
 private def smoothSumBlock35 : PLift (smoothPrefix (35+1) = smoothPrefix 35 +
       ∑ t ∈ range 48, smoothNumerator (48*35+t)) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 16000 in
 private def smoothSumBlock36 : PLift (smoothPrefix (36+1) = smoothPrefix 36 +
       ∑ t ∈ range 48, smoothNumerator (48*36+t)) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 16000 in
 private def smoothSumBlock37 : PLift (smoothPrefix (37+1) = smoothPrefix 37 +
       ∑ t ∈ range 48, smoothNumerator (48*37+t)) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 16000 in
 private def smoothSumBlock38 : PLift (smoothPrefix (38+1) = smoothPrefix 38 +
       ∑ t ∈ range 48, smoothNumerator (48*38+t)) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 16000 in
 private def smoothSumBlock39 : PLift (smoothPrefix (39+1) = smoothPrefix 39 +
       ∑ t ∈ range 48, smoothNumerator (48*39+t)) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 16000 in
 private def smoothSumBlock40 : PLift (smoothPrefix (40+1) = smoothPrefix 40 +
       ∑ t ∈ range 48, smoothNumerator (48*40+t)) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 16000 in
 private def smoothSumBlock41 : PLift (smoothPrefix (41+1) = smoothPrefix 41 +
       ∑ t ∈ range 48, smoothNumerator (48*41+t)) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 16000 in
 private def smoothSumBlock42 : PLift (smoothPrefix (42+1) = smoothPrefix 42 +
       ∑ t ∈ range 48, smoothNumerator (48*42+t)) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 16000 in
 private def smoothSumBlock43 : PLift (smoothPrefix (43+1) = smoothPrefix 43 +
       ∑ t ∈ range 48, smoothNumerator (48*43+t)) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 16000 in
 private def smoothSumBlock44 : PLift (smoothPrefix (44+1) = smoothPrefix 44 +
       ∑ t ∈ range 48, smoothNumerator (48*44+t)) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 16000 in
 private def smoothSumBlock45 : PLift (smoothPrefix (45+1) = smoothPrefix 45 +
       ∑ t ∈ range 48, smoothNumerator (48*45+t)) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 16000 in
 private def smoothSumBlock46 : PLift (smoothPrefix (46+1) = smoothPrefix 46 +
       ∑ t ∈ range 48, smoothNumerator (48*46+t)) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 16000 in
 private def smoothSumBlock47 : PLift (smoothPrefix (47+1) = smoothPrefix 47 +
       ∑ t ∈ range 48, smoothNumerator (48*47+t)) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 16000 in
 private def smoothSumBlock48 : PLift (smoothPrefix (48+1) = smoothPrefix 48 +
       ∑ t ∈ range 48, smoothNumerator (48*48+t)) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 16000 in
 private def smoothSumBlock49 : PLift (smoothPrefix (49+1) = smoothPrefix 49 +
       ∑ t ∈ range 48, smoothNumerator (48*49+t)) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 16000 in
 private def smoothSumBlock50 : PLift (smoothPrefix (50+1) = smoothPrefix 50 +
       ∑ t ∈ range 48, smoothNumerator (48*50+t)) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 16000 in
 private def smoothSumBlock51 : PLift (smoothPrefix (51+1) = smoothPrefix 51 +
       ∑ t ∈ range 48, smoothNumerator (48*51+t)) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 16000 in
 private def smoothSumBlock52 : PLift (smoothPrefix (52+1) = smoothPrefix 52 +
       ∑ t ∈ range 48, smoothNumerator (48*52+t)) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 16000 in
 private def smoothSumBlock53 : PLift (smoothPrefix (53+1) = smoothPrefix 53 +
       ∑ t ∈ range 48, smoothNumerator (48*53+t)) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 16000 in
 private def smoothSumBlock54 : PLift (smoothPrefix (54+1) = smoothPrefix 54 +
       ∑ t ∈ range 48, smoothNumerator (48*54+t)) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 16000 in
 private def smoothSumBlock55 : PLift (smoothPrefix (55+1) = smoothPrefix 55 +
       ∑ t ∈ range 48, smoothNumerator (48*55+t)) := ⟨by decide +kernel⟩
 
@@ -3819,65 +3558,8 @@ private theorem smoothSumStep (j : Nat) (hj : j < 56) :
     smoothPrefix (j+1) = smoothPrefix j + ∑ t ∈ range 48, smoothNumerator (48*j+t) := by
   have hcases : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 4 ∨ j = 5 ∨ j = 6 ∨ j = 7 ∨ j = 8 ∨ j = 9 ∨ j = 10 ∨ j = 11 ∨ j = 12 ∨ j = 13 ∨ j = 14 ∨ j = 15 ∨ j = 16 ∨ j = 17 ∨ j = 18 ∨ j = 19 ∨ j = 20 ∨ j = 21 ∨ j = 22 ∨ j = 23 ∨ j = 24 ∨ j = 25 ∨ j = 26 ∨ j = 27 ∨ j = 28 ∨ j = 29 ∨ j = 30 ∨ j = 31 ∨ j = 32 ∨ j = 33 ∨ j = 34 ∨ j = 35 ∨ j = 36 ∨ j = 37 ∨ j = 38 ∨ j = 39 ∨ j = 40 ∨ j = 41 ∨ j = 42 ∨ j = 43 ∨ j = 44 ∨ j = 45 ∨ j = 46 ∨ j = 47 ∨ j = 48 ∨ j = 49 ∨ j = 50 ∨ j = 51 ∨ j = 52 ∨ j = 53 ∨ j = 54 ∨ j = 55 := by omega
   rcases hcases with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact smoothSumBlock0.down
-  · exact smoothSumBlock1.down
-  · exact smoothSumBlock2.down
-  · exact smoothSumBlock3.down
-  · exact smoothSumBlock4.down
-  · exact smoothSumBlock5.down
-  · exact smoothSumBlock6.down
-  · exact smoothSumBlock7.down
-  · exact smoothSumBlock8.down
-  · exact smoothSumBlock9.down
-  · exact smoothSumBlock10.down
-  · exact smoothSumBlock11.down
-  · exact smoothSumBlock12.down
-  · exact smoothSumBlock13.down
-  · exact smoothSumBlock14.down
-  · exact smoothSumBlock15.down
-  · exact smoothSumBlock16.down
-  · exact smoothSumBlock17.down
-  · exact smoothSumBlock18.down
-  · exact smoothSumBlock19.down
-  · exact smoothSumBlock20.down
-  · exact smoothSumBlock21.down
-  · exact smoothSumBlock22.down
-  · exact smoothSumBlock23.down
-  · exact smoothSumBlock24.down
-  · exact smoothSumBlock25.down
-  · exact smoothSumBlock26.down
-  · exact smoothSumBlock27.down
-  · exact smoothSumBlock28.down
-  · exact smoothSumBlock29.down
-  · exact smoothSumBlock30.down
-  · exact smoothSumBlock31.down
-  · exact smoothSumBlock32.down
-  · exact smoothSumBlock33.down
-  · exact smoothSumBlock34.down
-  · exact smoothSumBlock35.down
-  · exact smoothSumBlock36.down
-  · exact smoothSumBlock37.down
-  · exact smoothSumBlock38.down
-  · exact smoothSumBlock39.down
-  · exact smoothSumBlock40.down
-  · exact smoothSumBlock41.down
-  · exact smoothSumBlock42.down
-  · exact smoothSumBlock43.down
-  · exact smoothSumBlock44.down
-  · exact smoothSumBlock45.down
-  · exact smoothSumBlock46.down
-  · exact smoothSumBlock47.down
-  · exact smoothSumBlock48.down
-  · exact smoothSumBlock49.down
-  · exact smoothSumBlock50.down
-  · exact smoothSumBlock51.down
-  · exact smoothSumBlock52.down
-  · exact smoothSumBlock53.down
-  · exact smoothSumBlock54.down
-  · exact smoothSumBlock55.down
+  exacts [smoothSumBlock0.down, smoothSumBlock1.down, smoothSumBlock2.down, smoothSumBlock3.down, smoothSumBlock4.down, smoothSumBlock5.down, smoothSumBlock6.down, smoothSumBlock7.down, smoothSumBlock8.down, smoothSumBlock9.down, smoothSumBlock10.down, smoothSumBlock11.down, smoothSumBlock12.down, smoothSumBlock13.down, smoothSumBlock14.down, smoothSumBlock15.down, smoothSumBlock16.down, smoothSumBlock17.down, smoothSumBlock18.down, smoothSumBlock19.down, smoothSumBlock20.down, smoothSumBlock21.down, smoothSumBlock22.down, smoothSumBlock23.down, smoothSumBlock24.down, smoothSumBlock25.down, smoothSumBlock26.down, smoothSumBlock27.down, smoothSumBlock28.down, smoothSumBlock29.down, smoothSumBlock30.down, smoothSumBlock31.down, smoothSumBlock32.down, smoothSumBlock33.down, smoothSumBlock34.down, smoothSumBlock35.down, smoothSumBlock36.down, smoothSumBlock37.down, smoothSumBlock38.down, smoothSumBlock39.down, smoothSumBlock40.down, smoothSumBlock41.down, smoothSumBlock42.down, smoothSumBlock43.down, smoothSumBlock44.down, smoothSumBlock45.down, smoothSumBlock46.down, smoothSumBlock47.down, smoothSumBlock48.down, smoothSumBlock49.down, smoothSumBlock50.down, smoothSumBlock51.down, smoothSumBlock52.down, smoothSumBlock53.down, smoothSumBlock54.down, smoothSumBlock55.down]
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 16000 in
 private def smoothSumTail : PLift ((∑ t ∈ range 25, smoothNumerator (48*56+t)) =
     1261469) := ⟨by decide +kernel⟩
 
@@ -3893,73 +3575,45 @@ private def groupPrefixValues : Array Nat := #[0, 125132509828, 132580096315, 13
 
 private def groupPrefix (j : Nat) : Nat := groupPrefixValues[j]!
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 16000 in
 private def groupSumBlock0 : PLift (groupPrefix (0+1) = groupPrefix 0 +
       ∑ t ∈ range 48, groupNumerator (48*0+t)) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 16000 in
 private def groupSumBlock1 : PLift (groupPrefix (1+1) = groupPrefix 1 +
       ∑ t ∈ range 48, groupNumerator (48*1+t)) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 16000 in
 private def groupSumBlock2 : PLift (groupPrefix (2+1) = groupPrefix 2 +
       ∑ t ∈ range 48, groupNumerator (48*2+t)) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 16000 in
 private def groupSumBlock3 : PLift (groupPrefix (3+1) = groupPrefix 3 +
       ∑ t ∈ range 48, groupNumerator (48*3+t)) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 16000 in
 private def groupSumBlock4 : PLift (groupPrefix (4+1) = groupPrefix 4 +
       ∑ t ∈ range 48, groupNumerator (48*4+t)) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 16000 in
 private def groupSumBlock5 : PLift (groupPrefix (5+1) = groupPrefix 5 +
       ∑ t ∈ range 48, groupNumerator (48*5+t)) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 16000 in
 private def groupSumBlock6 : PLift (groupPrefix (6+1) = groupPrefix 6 +
       ∑ t ∈ range 48, groupNumerator (48*6+t)) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 16000 in
 private def groupSumBlock7 : PLift (groupPrefix (7+1) = groupPrefix 7 +
       ∑ t ∈ range 48, groupNumerator (48*7+t)) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 16000 in
 private def groupSumBlock8 : PLift (groupPrefix (8+1) = groupPrefix 8 +
       ∑ t ∈ range 48, groupNumerator (48*8+t)) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 16000 in
 private def groupSumBlock9 : PLift (groupPrefix (9+1) = groupPrefix 9 +
       ∑ t ∈ range 48, groupNumerator (48*9+t)) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 16000 in
 private def groupSumBlock10 : PLift (groupPrefix (10+1) = groupPrefix 10 +
       ∑ t ∈ range 48, groupNumerator (48*10+t)) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 16000 in
 private def groupSumBlock11 : PLift (groupPrefix (11+1) = groupPrefix 11 +
       ∑ t ∈ range 48, groupNumerator (48*11+t)) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 16000 in
 private def groupSumBlock12 : PLift (groupPrefix (12+1) = groupPrefix 12 +
       ∑ t ∈ range 48, groupNumerator (48*12+t)) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 16000 in
 private def groupSumBlock13 : PLift (groupPrefix (13+1) = groupPrefix 13 +
       ∑ t ∈ range 48, groupNumerator (48*13+t)) := ⟨by decide +kernel⟩
 
@@ -3967,25 +3621,12 @@ private theorem groupSumStep (j : Nat) (hj : j < 14) :
     groupPrefix (j+1) = groupPrefix j + ∑ t ∈ range 48, groupNumerator (48*j+t) := by
   have hcases : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 4 ∨ j = 5 ∨ j = 6 ∨ j = 7 ∨ j = 8 ∨ j = 9 ∨ j = 10 ∨ j = 11 ∨ j = 12 ∨ j = 13 := by omega
   rcases hcases with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact groupSumBlock0.down
-  · exact groupSumBlock1.down
-  · exact groupSumBlock2.down
-  · exact groupSumBlock3.down
-  · exact groupSumBlock4.down
-  · exact groupSumBlock5.down
-  · exact groupSumBlock6.down
-  · exact groupSumBlock7.down
-  · exact groupSumBlock8.down
-  · exact groupSumBlock9.down
-  · exact groupSumBlock10.down
-  · exact groupSumBlock11.down
-  · exact groupSumBlock12.down
-  · exact groupSumBlock13.down
+  exacts [groupSumBlock0.down, groupSumBlock1.down, groupSumBlock2.down, groupSumBlock3.down, groupSumBlock4.down, groupSumBlock5.down, groupSumBlock6.down, groupSumBlock7.down, groupSumBlock8.down, groupSumBlock9.down, groupSumBlock10.down, groupSumBlock11.down, groupSumBlock12.down, groupSumBlock13.down]
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 16000 in
 private def groupSumTail : PLift ((∑ t ∈ range 18, groupNumerator (48*14+t)) =
     52966470) := ⟨by decide +kernel⟩
+end
+end
 
 set_option maxRecDepth 10000 in
 private theorem groupTotal : (∑ i ∈ range groupRowsSize, groupNumerator i) = 143631449643 := by
@@ -4001,9 +3642,6 @@ theorem lowerNumerics : 502000000000 ≤ (∑ i ∈ range smoothSize, smoothNume
   rw [smoothTotal, groupTotal]
   decide
 
-end ColtonH3Data
-
-namespace ColtonH3Data
 
 open Finset ColtonHarmonic
 
@@ -4015,236 +3653,114 @@ private instance (i : Nat) : Decidable (smoothCondition i) := by
   infer_instance
 
 private def smoothBatch (start count : Nat) : Bool :=
-  (List.range' start count).all (fun i => decide (smoothCondition i))
+  (range' start count).all (fun i => decide (smoothCondition i))
 
 private lemma smoothBatch_at {start count i : Nat} (check : smoothBatch start count = true)
     (lo : start ≤ i) (hi : i < start+count) : smoothCondition i :=
-  of_decide_eq_true (List.all_eq_true.mp check i
-    (List.mem_range'.mpr ⟨i-start, by omega, by simp; omega⟩))
+  of_decide_eq_true (all_eq_true.1 check i
+    (mem_range'.2 ⟨i-start, by omega, by simp; omega⟩))
 
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-private def smoothBatch0 : PLift (smoothBatch 0 64 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-private def smoothBatch1 : PLift (smoothBatch 64 64 = true) := ⟨by decide +kernel⟩
+private def ckp2 (ν0 : _) (ν1 : _) (h : smoothBatch ν0 ν1 = true := by decide +kernel) :
+    PLift (smoothBatch ν0 ν1 = true) := ⟨h⟩
 
 set_option maxRecDepth 30000 in
+section
 set_option maxHeartbeats 0 in
-private def smoothBatch2 : PLift (smoothBatch 128 64 = true) := ⟨by decide +kernel⟩
+section
+private def smoothBatch0 := ckp2 0 64
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-private def smoothBatch3 : PLift (smoothBatch 192 64 = true) := ⟨by decide +kernel⟩
+private def smoothBatch1 := ckp2 64 64
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-private def smoothBatch4 : PLift (smoothBatch 256 64 = true) := ⟨by decide +kernel⟩
+private def smoothBatch2 := ckp2 128 64
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-private def smoothBatch5 : PLift (smoothBatch 320 64 = true) := ⟨by decide +kernel⟩
+private def smoothBatch3 := ckp2 192 64
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-private def smoothBatch6 : PLift (smoothBatch 384 64 = true) := ⟨by decide +kernel⟩
+private def smoothBatch4 := ckp2 256 64
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-private def smoothBatch7 : PLift (smoothBatch 448 64 = true) := ⟨by decide +kernel⟩
+private def smoothBatch5 := ckp2 320 64
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-private def smoothBatch8 : PLift (smoothBatch 512 64 = true) := ⟨by decide +kernel⟩
+private def smoothBatch6 := ckp2 384 64
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-private def smoothBatch9 : PLift (smoothBatch 576 64 = true) := ⟨by decide +kernel⟩
+private def smoothBatch7 := ckp2 448 64
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-private def smoothBatch10 : PLift (smoothBatch 640 64 = true) := ⟨by decide +kernel⟩
+private def smoothBatch8 := ckp2 512 64
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-private def smoothBatch11 : PLift (smoothBatch 704 64 = true) := ⟨by decide +kernel⟩
+private def smoothBatch9 := ckp2 576 64
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-private def smoothBatch12 : PLift (smoothBatch 768 64 = true) := ⟨by decide +kernel⟩
+private def smoothBatch10 := ckp2 640 64
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-private def smoothBatch13 : PLift (smoothBatch 832 64 = true) := ⟨by decide +kernel⟩
+private def smoothBatch11 := ckp2 704 64
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-private def smoothBatch14 : PLift (smoothBatch 896 64 = true) := ⟨by decide +kernel⟩
+private def smoothBatch12 := ckp2 768 64
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-private def smoothBatch15 : PLift (smoothBatch 960 64 = true) := ⟨by decide +kernel⟩
+private def smoothBatch13 := ckp2 832 64
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-private def smoothBatch16 : PLift (smoothBatch 1024 64 = true) := ⟨by decide +kernel⟩
+private def smoothBatch14 := ckp2 896 64
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-private def smoothBatch17 : PLift (smoothBatch 1088 64 = true) := ⟨by decide +kernel⟩
+private def smoothBatch15 := ckp2 960 64
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-private def smoothBatch18 : PLift (smoothBatch 1152 64 = true) := ⟨by decide +kernel⟩
+private def smoothBatch16 := ckp2 1024 64
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-private def smoothBatch19 : PLift (smoothBatch 1216 64 = true) := ⟨by decide +kernel⟩
+private def smoothBatch17 := ckp2 1088 64
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-private def smoothBatch20 : PLift (smoothBatch 1280 64 = true) := ⟨by decide +kernel⟩
+private def smoothBatch18 := ckp2 1152 64
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-private def smoothBatch21 : PLift (smoothBatch 1344 64 = true) := ⟨by decide +kernel⟩
+private def smoothBatch19 := ckp2 1216 64
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-private def smoothBatch22 : PLift (smoothBatch 1408 64 = true) := ⟨by decide +kernel⟩
+private def smoothBatch20 := ckp2 1280 64
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-private def smoothBatch23 : PLift (smoothBatch 1472 64 = true) := ⟨by decide +kernel⟩
+private def smoothBatch21 := ckp2 1344 64
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-private def smoothBatch24 : PLift (smoothBatch 1536 64 = true) := ⟨by decide +kernel⟩
+private def smoothBatch22 := ckp2 1408 64
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-private def smoothBatch25 : PLift (smoothBatch 1600 64 = true) := ⟨by decide +kernel⟩
+private def smoothBatch23 := ckp2 1472 64
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-private def smoothBatch26 : PLift (smoothBatch 1664 64 = true) := ⟨by decide +kernel⟩
+private def smoothBatch24 := ckp2 1536 64
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-private def smoothBatch27 : PLift (smoothBatch 1728 64 = true) := ⟨by decide +kernel⟩
+private def smoothBatch25 := ckp2 1600 64
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-private def smoothBatch28 : PLift (smoothBatch 1792 64 = true) := ⟨by decide +kernel⟩
+private def smoothBatch26 := ckp2 1664 64
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-private def smoothBatch29 : PLift (smoothBatch 1856 64 = true) := ⟨by decide +kernel⟩
+private def smoothBatch27 := ckp2 1728 64
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-private def smoothBatch30 : PLift (smoothBatch 1920 64 = true) := ⟨by decide +kernel⟩
+private def smoothBatch28 := ckp2 1792 64
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-private def smoothBatch31 : PLift (smoothBatch 1984 64 = true) := ⟨by decide +kernel⟩
+private def smoothBatch29 := ckp2 1856 64
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-private def smoothBatch32 : PLift (smoothBatch 2048 64 = true) := ⟨by decide +kernel⟩
+private def smoothBatch30 := ckp2 1920 64
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-private def smoothBatch33 : PLift (smoothBatch 2112 64 = true) := ⟨by decide +kernel⟩
+private def smoothBatch31 := ckp2 1984 64
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-private def smoothBatch34 : PLift (smoothBatch 2176 64 = true) := ⟨by decide +kernel⟩
+private def smoothBatch32 := ckp2 2048 64
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-private def smoothBatch35 : PLift (smoothBatch 2240 64 = true) := ⟨by decide +kernel⟩
+private def smoothBatch33 := ckp2 2112 64
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-private def smoothBatch36 : PLift (smoothBatch 2304 64 = true) := ⟨by decide +kernel⟩
+private def smoothBatch34 := ckp2 2176 64
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-private def smoothBatch37 : PLift (smoothBatch 2368 64 = true) := ⟨by decide +kernel⟩
+private def smoothBatch35 := ckp2 2240 64
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-private def smoothBatch38 : PLift (smoothBatch 2432 64 = true) := ⟨by decide +kernel⟩
+private def smoothBatch36 := ckp2 2304 64
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-private def smoothBatch39 : PLift (smoothBatch 2496 64 = true) := ⟨by decide +kernel⟩
+private def smoothBatch37 := ckp2 2368 64
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-private def smoothBatch40 : PLift (smoothBatch 2560 64 = true) := ⟨by decide +kernel⟩
+private def smoothBatch38 := ckp2 2432 64
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-private def smoothBatch41 : PLift (smoothBatch 2624 64 = true) := ⟨by decide +kernel⟩
+private def smoothBatch39 := ckp2 2496 64
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-private def smoothBatch42 : PLift (smoothBatch 2688 25 = true) := ⟨by decide +kernel⟩
+private def smoothBatch40 := ckp2 2560 64
+
+private def smoothBatch41 := ckp2 2624 64
+
+private def smoothBatch42 := ckp2 2688 25
 
 set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
 private theorem smoothChecked (i : Nat) (hi : i < smoothSize) : smoothCondition i := by
   have hsize : smoothSize = 2713 := by decide +kernel
   rw [hsize] at hi
   have all : (0 ≤ i ∧ i < 64) ∨ (64 ≤ i ∧ i < 128) ∨ (128 ≤ i ∧ i < 192) ∨ (192 ≤ i ∧ i < 256) ∨ (256 ≤ i ∧ i < 320) ∨ (320 ≤ i ∧ i < 384) ∨ (384 ≤ i ∧ i < 448) ∨ (448 ≤ i ∧ i < 512) ∨ (512 ≤ i ∧ i < 576) ∨ (576 ≤ i ∧ i < 640) ∨ (640 ≤ i ∧ i < 704) ∨ (704 ≤ i ∧ i < 768) ∨ (768 ≤ i ∧ i < 832) ∨ (832 ≤ i ∧ i < 896) ∨ (896 ≤ i ∧ i < 960) ∨ (960 ≤ i ∧ i < 1024) ∨ (1024 ≤ i ∧ i < 1088) ∨ (1088 ≤ i ∧ i < 1152) ∨ (1152 ≤ i ∧ i < 1216) ∨ (1216 ≤ i ∧ i < 1280) ∨ (1280 ≤ i ∧ i < 1344) ∨ (1344 ≤ i ∧ i < 1408) ∨ (1408 ≤ i ∧ i < 1472) ∨ (1472 ≤ i ∧ i < 1536) ∨ (1536 ≤ i ∧ i < 1600) ∨ (1600 ≤ i ∧ i < 1664) ∨ (1664 ≤ i ∧ i < 1728) ∨ (1728 ≤ i ∧ i < 1792) ∨ (1792 ≤ i ∧ i < 1856) ∨ (1856 ≤ i ∧ i < 1920) ∨ (1920 ≤ i ∧ i < 1984) ∨ (1984 ≤ i ∧ i < 2048) ∨ (2048 ≤ i ∧ i < 2112) ∨ (2112 ≤ i ∧ i < 2176) ∨ (2176 ≤ i ∧ i < 2240) ∨ (2240 ≤ i ∧ i < 2304) ∨ (2304 ≤ i ∧ i < 2368) ∨ (2368 ≤ i ∧ i < 2432) ∨ (2432 ≤ i ∧ i < 2496) ∨ (2496 ≤ i ∧ i < 2560) ∨ (2560 ≤ i ∧ i < 2624) ∨ (2624 ≤ i ∧ i < 2688) ∨ (2688 ≤ i ∧ i < 2713) := by omega
   rcases all with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h
-  · exact smoothBatch_at smoothBatch0.down h.1 h.2
-  · exact smoothBatch_at smoothBatch1.down h.1 h.2
-  · exact smoothBatch_at smoothBatch2.down h.1 h.2
-  · exact smoothBatch_at smoothBatch3.down h.1 h.2
-  · exact smoothBatch_at smoothBatch4.down h.1 h.2
-  · exact smoothBatch_at smoothBatch5.down h.1 h.2
-  · exact smoothBatch_at smoothBatch6.down h.1 h.2
-  · exact smoothBatch_at smoothBatch7.down h.1 h.2
-  · exact smoothBatch_at smoothBatch8.down h.1 h.2
-  · exact smoothBatch_at smoothBatch9.down h.1 h.2
-  · exact smoothBatch_at smoothBatch10.down h.1 h.2
-  · exact smoothBatch_at smoothBatch11.down h.1 h.2
-  · exact smoothBatch_at smoothBatch12.down h.1 h.2
-  · exact smoothBatch_at smoothBatch13.down h.1 h.2
-  · exact smoothBatch_at smoothBatch14.down h.1 h.2
-  · exact smoothBatch_at smoothBatch15.down h.1 h.2
-  · exact smoothBatch_at smoothBatch16.down h.1 h.2
-  · exact smoothBatch_at smoothBatch17.down h.1 h.2
-  · exact smoothBatch_at smoothBatch18.down h.1 h.2
-  · exact smoothBatch_at smoothBatch19.down h.1 h.2
-  · exact smoothBatch_at smoothBatch20.down h.1 h.2
-  · exact smoothBatch_at smoothBatch21.down h.1 h.2
-  · exact smoothBatch_at smoothBatch22.down h.1 h.2
-  · exact smoothBatch_at smoothBatch23.down h.1 h.2
-  · exact smoothBatch_at smoothBatch24.down h.1 h.2
-  · exact smoothBatch_at smoothBatch25.down h.1 h.2
-  · exact smoothBatch_at smoothBatch26.down h.1 h.2
-  · exact smoothBatch_at smoothBatch27.down h.1 h.2
-  · exact smoothBatch_at smoothBatch28.down h.1 h.2
-  · exact smoothBatch_at smoothBatch29.down h.1 h.2
-  · exact smoothBatch_at smoothBatch30.down h.1 h.2
-  · exact smoothBatch_at smoothBatch31.down h.1 h.2
-  · exact smoothBatch_at smoothBatch32.down h.1 h.2
-  · exact smoothBatch_at smoothBatch33.down h.1 h.2
-  · exact smoothBatch_at smoothBatch34.down h.1 h.2
-  · exact smoothBatch_at smoothBatch35.down h.1 h.2
-  · exact smoothBatch_at smoothBatch36.down h.1 h.2
-  · exact smoothBatch_at smoothBatch37.down h.1 h.2
-  · exact smoothBatch_at smoothBatch38.down h.1 h.2
-  · exact smoothBatch_at smoothBatch39.down h.1 h.2
-  · exact smoothBatch_at smoothBatch40.down h.1 h.2
-  · exact smoothBatch_at smoothBatch41.down h.1 h.2
-  · exact smoothBatch_at smoothBatch42.down h.1 h.2
+  exacts [smoothBatch_at smoothBatch0.down h.1 h.2, smoothBatch_at smoothBatch1.down h.1 h.2, smoothBatch_at smoothBatch2.down h.1 h.2, smoothBatch_at smoothBatch3.down h.1 h.2, smoothBatch_at smoothBatch4.down h.1 h.2, smoothBatch_at smoothBatch5.down h.1 h.2, smoothBatch_at smoothBatch6.down h.1 h.2, smoothBatch_at smoothBatch7.down h.1 h.2, smoothBatch_at smoothBatch8.down h.1 h.2, smoothBatch_at smoothBatch9.down h.1 h.2, smoothBatch_at smoothBatch10.down h.1 h.2, smoothBatch_at smoothBatch11.down h.1 h.2, smoothBatch_at smoothBatch12.down h.1 h.2, smoothBatch_at smoothBatch13.down h.1 h.2, smoothBatch_at smoothBatch14.down h.1 h.2, smoothBatch_at smoothBatch15.down h.1 h.2, smoothBatch_at smoothBatch16.down h.1 h.2, smoothBatch_at smoothBatch17.down h.1 h.2, smoothBatch_at smoothBatch18.down h.1 h.2, smoothBatch_at smoothBatch19.down h.1 h.2, smoothBatch_at smoothBatch20.down h.1 h.2, smoothBatch_at smoothBatch21.down h.1 h.2, smoothBatch_at smoothBatch22.down h.1 h.2, smoothBatch_at smoothBatch23.down h.1 h.2, smoothBatch_at smoothBatch24.down h.1 h.2, smoothBatch_at smoothBatch25.down h.1 h.2, smoothBatch_at smoothBatch26.down h.1 h.2, smoothBatch_at smoothBatch27.down h.1 h.2, smoothBatch_at smoothBatch28.down h.1 h.2, smoothBatch_at smoothBatch29.down h.1 h.2, smoothBatch_at smoothBatch30.down h.1 h.2, smoothBatch_at smoothBatch31.down h.1 h.2, smoothBatch_at smoothBatch32.down h.1 h.2, smoothBatch_at smoothBatch33.down h.1 h.2, smoothBatch_at smoothBatch34.down h.1 h.2, smoothBatch_at smoothBatch35.down h.1 h.2, smoothBatch_at smoothBatch36.down h.1 h.2, smoothBatch_at smoothBatch37.down h.1 h.2, smoothBatch_at smoothBatch38.down h.1 h.2, smoothBatch_at smoothBatch39.down h.1 h.2, smoothBatch_at smoothBatch40.down h.1 h.2, smoothBatch_at smoothBatch41.down h.1 h.2, smoothBatch_at smoothBatch42.down h.1 h.2]
 
 private def groupCondition (i : Nat) : Prop :=
   groupValid i ∧ (i+1 < groupRowsSize → groupValue i < groupValue (i+1))
@@ -4254,101 +3770,62 @@ private instance (i : Nat) : Decidable (groupCondition i) := by
   infer_instance
 
 private def groupBatch (start count : Nat) : Bool :=
-  (List.range' start count).all (fun i => decide (groupCondition i))
+  (range' start count).all (fun i => decide (groupCondition i))
 
 private lemma groupBatch_at {start count i : Nat} (check : groupBatch start count = true)
     (lo : start ≤ i) (hi : i < start+count) : groupCondition i :=
-  of_decide_eq_true (List.all_eq_true.mp check i
-    (List.mem_range'.mpr ⟨i-start, by omega, by simp; omega⟩))
+  of_decide_eq_true (all_eq_true.1 check i
+    (mem_range'.2 ⟨i-start, by omega, by simp; omega⟩))
 
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-private def groupBatch0 : PLift (groupBatch 0 32 = true) := ⟨by decide +kernel⟩
+private def ckp3 (ν0 : _) (ν1 : _) (h : groupBatch ν0 ν1 = true := by decide +kernel) :
+    PLift (groupBatch ν0 ν1 = true) := ⟨h⟩
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-private def groupBatch1 : PLift (groupBatch 32 32 = true) := ⟨by decide +kernel⟩
+private def groupBatch0 := ckp3 0 32
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-private def groupBatch2 : PLift (groupBatch 64 32 = true) := ⟨by decide +kernel⟩
+private def groupBatch1 := ckp3 32 32
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-private def groupBatch3 : PLift (groupBatch 96 32 = true) := ⟨by decide +kernel⟩
+private def groupBatch2 := ckp3 64 32
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-private def groupBatch4 : PLift (groupBatch 128 32 = true) := ⟨by decide +kernel⟩
+private def groupBatch3 := ckp3 96 32
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-private def groupBatch5 : PLift (groupBatch 160 32 = true) := ⟨by decide +kernel⟩
+private def groupBatch4 := ckp3 128 32
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-private def groupBatch6 : PLift (groupBatch 192 32 = true) := ⟨by decide +kernel⟩
+private def groupBatch5 := ckp3 160 32
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-private def groupBatch7 : PLift (groupBatch 224 32 = true) := ⟨by decide +kernel⟩
+private def groupBatch6 := ckp3 192 32
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-private def groupBatch8 : PLift (groupBatch 256 32 = true) := ⟨by decide +kernel⟩
+private def groupBatch7 := ckp3 224 32
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-private def groupBatch9 : PLift (groupBatch 288 32 = true) := ⟨by decide +kernel⟩
+private def groupBatch8 := ckp3 256 32
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-private def groupBatch10 : PLift (groupBatch 320 32 = true) := ⟨by decide +kernel⟩
+private def groupBatch9 := ckp3 288 32
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-private def groupBatch11 : PLift (groupBatch 352 32 = true) := ⟨by decide +kernel⟩
+private def groupBatch10 := ckp3 320 32
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-private def groupBatch12 : PLift (groupBatch 384 32 = true) := ⟨by decide +kernel⟩
+private def groupBatch11 := ckp3 352 32
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-private def groupBatch13 : PLift (groupBatch 416 32 = true) := ⟨by decide +kernel⟩
+private def groupBatch12 := ckp3 384 32
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-private def groupBatch14 : PLift (groupBatch 448 32 = true) := ⟨by decide +kernel⟩
+private def groupBatch13 := ckp3 416 32
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-private def groupBatch15 : PLift (groupBatch 480 32 = true) := ⟨by decide +kernel⟩
+private def groupBatch14 := ckp3 448 32
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-private def groupBatch16 : PLift (groupBatch 512 32 = true) := ⟨by decide +kernel⟩
+private def groupBatch15 := ckp3 480 32
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-private def groupBatch17 : PLift (groupBatch 544 32 = true) := ⟨by decide +kernel⟩
+private def groupBatch16 := ckp3 512 32
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-private def groupBatch18 : PLift (groupBatch 576 32 = true) := ⟨by decide +kernel⟩
+private def groupBatch17 := ckp3 544 32
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-private def groupBatch19 : PLift (groupBatch 608 32 = true) := ⟨by decide +kernel⟩
+private def groupBatch18 := ckp3 576 32
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-private def groupBatch20 : PLift (groupBatch 640 32 = true) := ⟨by decide +kernel⟩
+private def groupBatch19 := ckp3 608 32
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 0 in
-private def groupBatch21 : PLift (groupBatch 672 18 = true) := ⟨by decide +kernel⟩
+private def groupBatch20 := ckp3 640 32
+
+private def groupBatch21 := ckp3 672 18
+end
+end
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
@@ -4357,28 +3834,7 @@ private theorem groupChecked (i : Nat) (hi : i < groupRowsSize) : groupCondition
   rw [hsize] at hi
   have all : (0 ≤ i ∧ i < 32) ∨ (32 ≤ i ∧ i < 64) ∨ (64 ≤ i ∧ i < 96) ∨ (96 ≤ i ∧ i < 128) ∨ (128 ≤ i ∧ i < 160) ∨ (160 ≤ i ∧ i < 192) ∨ (192 ≤ i ∧ i < 224) ∨ (224 ≤ i ∧ i < 256) ∨ (256 ≤ i ∧ i < 288) ∨ (288 ≤ i ∧ i < 320) ∨ (320 ≤ i ∧ i < 352) ∨ (352 ≤ i ∧ i < 384) ∨ (384 ≤ i ∧ i < 416) ∨ (416 ≤ i ∧ i < 448) ∨ (448 ≤ i ∧ i < 480) ∨ (480 ≤ i ∧ i < 512) ∨ (512 ≤ i ∧ i < 544) ∨ (544 ≤ i ∧ i < 576) ∨ (576 ≤ i ∧ i < 608) ∨ (608 ≤ i ∧ i < 640) ∨ (640 ≤ i ∧ i < 672) ∨ (672 ≤ i ∧ i < 690) := by omega
   rcases all with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h
-  · exact groupBatch_at groupBatch0.down h.1 h.2
-  · exact groupBatch_at groupBatch1.down h.1 h.2
-  · exact groupBatch_at groupBatch2.down h.1 h.2
-  · exact groupBatch_at groupBatch3.down h.1 h.2
-  · exact groupBatch_at groupBatch4.down h.1 h.2
-  · exact groupBatch_at groupBatch5.down h.1 h.2
-  · exact groupBatch_at groupBatch6.down h.1 h.2
-  · exact groupBatch_at groupBatch7.down h.1 h.2
-  · exact groupBatch_at groupBatch8.down h.1 h.2
-  · exact groupBatch_at groupBatch9.down h.1 h.2
-  · exact groupBatch_at groupBatch10.down h.1 h.2
-  · exact groupBatch_at groupBatch11.down h.1 h.2
-  · exact groupBatch_at groupBatch12.down h.1 h.2
-  · exact groupBatch_at groupBatch13.down h.1 h.2
-  · exact groupBatch_at groupBatch14.down h.1 h.2
-  · exact groupBatch_at groupBatch15.down h.1 h.2
-  · exact groupBatch_at groupBatch16.down h.1 h.2
-  · exact groupBatch_at groupBatch17.down h.1 h.2
-  · exact groupBatch_at groupBatch18.down h.1 h.2
-  · exact groupBatch_at groupBatch19.down h.1 h.2
-  · exact groupBatch_at groupBatch20.down h.1 h.2
-  · exact groupBatch_at groupBatch21.down h.1 h.2
+  exacts [groupBatch_at groupBatch0.down h.1 h.2, groupBatch_at groupBatch1.down h.1 h.2, groupBatch_at groupBatch2.down h.1 h.2, groupBatch_at groupBatch3.down h.1 h.2, groupBatch_at groupBatch4.down h.1 h.2, groupBatch_at groupBatch5.down h.1 h.2, groupBatch_at groupBatch6.down h.1 h.2, groupBatch_at groupBatch7.down h.1 h.2, groupBatch_at groupBatch8.down h.1 h.2, groupBatch_at groupBatch9.down h.1 h.2, groupBatch_at groupBatch10.down h.1 h.2, groupBatch_at groupBatch11.down h.1 h.2, groupBatch_at groupBatch12.down h.1 h.2, groupBatch_at groupBatch13.down h.1 h.2, groupBatch_at groupBatch14.down h.1 h.2, groupBatch_at groupBatch15.down h.1 h.2, groupBatch_at groupBatch16.down h.1 h.2, groupBatch_at groupBatch17.down h.1 h.2, groupBatch_at groupBatch18.down h.1 h.2, groupBatch_at groupBatch19.down h.1 h.2, groupBatch_at groupBatch20.down h.1 h.2, groupBatch_at groupBatch21.down h.1 h.2]
 
 /-- The harmonic inequality in the exact 20,000,000-generator reduction. -/
 theorem harmonic (steps : ∀ i, i+1 < primeRowsSize → primeStep i) :
@@ -4388,9 +3844,6 @@ theorem harmonic (steps : ∀ i, i+1 < primeRowsSize → primeStep i) :
     (fun i hi => (smoothChecked i (by omega)).2 hi)
     (fun i hi => (groupChecked i (by omega)).2 hi) lowerNumerics
 
-end ColtonH3Data
-
-namespace ColtonH3Data
 
 open Finset
 
@@ -4412,140 +3865,77 @@ instance (i : Nat) : Decidable (upperRow i) := by
   infer_instance
 
 private def upperBatch (start count : Nat) : Bool :=
-  (List.range' start count).all (fun i => decide (upperRow i))
+  (range' start count).all (fun i => decide (upperRow i))
 
 private lemma upperBatch_at {start count i : Nat} (check : upperBatch start count = true)
     (lo : start ≤ i) (hi : i < start+count) : upperRow i :=
-  of_decide_eq_true (List.all_eq_true.mp check i
-    (List.mem_range'.mpr ⟨i-start, by omega, by simp; omega⟩))
+  of_decide_eq_true (all_eq_true.1 check i
+    (mem_range'.2 ⟨i-start, by omega, by simp; omega⟩))
 
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def upperBatch0 : PLift (upperBatch 0 32 = true) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def upperBatch1 : PLift (upperBatch 32 32 = true) := ⟨by decide +kernel⟩
+private def ckp4 (ν0 : _) (ν1 : _) (h : upperBatch ν0 ν1 = true := by decide +kernel) :
+    PLift (upperBatch ν0 ν1 = true) := ⟨h⟩
 
 set_option maxRecDepth 40000 in
+section
 set_option maxHeartbeats 0 in
-private def upperBatch2 : PLift (upperBatch 64 32 = true) := ⟨by decide +kernel⟩
+section
+private def upperBatch0 := ckp4 0 32
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def upperBatch3 : PLift (upperBatch 96 32 = true) := ⟨by decide +kernel⟩
+private def upperBatch1 := ckp4 32 32
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def upperBatch4 : PLift (upperBatch 128 32 = true) := ⟨by decide +kernel⟩
+private def upperBatch2 := ckp4 64 32
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def upperBatch5 : PLift (upperBatch 160 32 = true) := ⟨by decide +kernel⟩
+private def upperBatch3 := ckp4 96 32
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def upperBatch6 : PLift (upperBatch 192 32 = true) := ⟨by decide +kernel⟩
+private def upperBatch4 := ckp4 128 32
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def upperBatch7 : PLift (upperBatch 224 32 = true) := ⟨by decide +kernel⟩
+private def upperBatch5 := ckp4 160 32
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def upperBatch8 : PLift (upperBatch 256 32 = true) := ⟨by decide +kernel⟩
+private def upperBatch6 := ckp4 192 32
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def upperBatch9 : PLift (upperBatch 288 32 = true) := ⟨by decide +kernel⟩
+private def upperBatch7 := ckp4 224 32
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def upperBatch10 : PLift (upperBatch 320 32 = true) := ⟨by decide +kernel⟩
+private def upperBatch8 := ckp4 256 32
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def upperBatch11 : PLift (upperBatch 352 32 = true) := ⟨by decide +kernel⟩
+private def upperBatch9 := ckp4 288 32
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def upperBatch12 : PLift (upperBatch 384 32 = true) := ⟨by decide +kernel⟩
+private def upperBatch10 := ckp4 320 32
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def upperBatch13 : PLift (upperBatch 416 32 = true) := ⟨by decide +kernel⟩
+private def upperBatch11 := ckp4 352 32
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def upperBatch14 : PLift (upperBatch 448 32 = true) := ⟨by decide +kernel⟩
+private def upperBatch12 := ckp4 384 32
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def upperBatch15 : PLift (upperBatch 480 32 = true) := ⟨by decide +kernel⟩
+private def upperBatch13 := ckp4 416 32
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def upperBatch16 : PLift (upperBatch 512 32 = true) := ⟨by decide +kernel⟩
+private def upperBatch14 := ckp4 448 32
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def upperBatch17 : PLift (upperBatch 544 32 = true) := ⟨by decide +kernel⟩
+private def upperBatch15 := ckp4 480 32
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def upperBatch18 : PLift (upperBatch 576 32 = true) := ⟨by decide +kernel⟩
+private def upperBatch16 := ckp4 512 32
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def upperBatch19 : PLift (upperBatch 608 32 = true) := ⟨by decide +kernel⟩
+private def upperBatch17 := ckp4 544 32
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def upperBatch20 : PLift (upperBatch 640 32 = true) := ⟨by decide +kernel⟩
+private def upperBatch18 := ckp4 576 32
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def upperBatch21 : PLift (upperBatch 672 32 = true) := ⟨by decide +kernel⟩
+private def upperBatch19 := ckp4 608 32
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def upperBatch22 : PLift (upperBatch 704 17 = true) := ⟨by decide +kernel⟩
+private def upperBatch20 := ckp4 640 32
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
+private def upperBatch21 := ckp4 672 32
+
+private def upperBatch22 := ckp4 704 17
+
 theorem upperValid (i : Nat) (hi : i < upperRowsSize) : upperRow i := by
   have hsize : upperRowsSize = 721 := by decide +kernel
   rw [hsize] at hi
   have all : (0 ≤ i ∧ i < 32) ∨ (32 ≤ i ∧ i < 64) ∨ (64 ≤ i ∧ i < 96) ∨ (96 ≤ i ∧ i < 128) ∨ (128 ≤ i ∧ i < 160) ∨ (160 ≤ i ∧ i < 192) ∨ (192 ≤ i ∧ i < 224) ∨ (224 ≤ i ∧ i < 256) ∨ (256 ≤ i ∧ i < 288) ∨ (288 ≤ i ∧ i < 320) ∨ (320 ≤ i ∧ i < 352) ∨ (352 ≤ i ∧ i < 384) ∨ (384 ≤ i ∧ i < 416) ∨ (416 ≤ i ∧ i < 448) ∨ (448 ≤ i ∧ i < 480) ∨ (480 ≤ i ∧ i < 512) ∨ (512 ≤ i ∧ i < 544) ∨ (544 ≤ i ∧ i < 576) ∨ (576 ≤ i ∧ i < 608) ∨ (608 ≤ i ∧ i < 640) ∨ (640 ≤ i ∧ i < 672) ∨ (672 ≤ i ∧ i < 704) ∨ (704 ≤ i ∧ i < 721) := by omega
   rcases all with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h
-  · exact upperBatch_at upperBatch0.down h.1 h.2
-  · exact upperBatch_at upperBatch1.down h.1 h.2
-  · exact upperBatch_at upperBatch2.down h.1 h.2
-  · exact upperBatch_at upperBatch3.down h.1 h.2
-  · exact upperBatch_at upperBatch4.down h.1 h.2
-  · exact upperBatch_at upperBatch5.down h.1 h.2
-  · exact upperBatch_at upperBatch6.down h.1 h.2
-  · exact upperBatch_at upperBatch7.down h.1 h.2
-  · exact upperBatch_at upperBatch8.down h.1 h.2
-  · exact upperBatch_at upperBatch9.down h.1 h.2
-  · exact upperBatch_at upperBatch10.down h.1 h.2
-  · exact upperBatch_at upperBatch11.down h.1 h.2
-  · exact upperBatch_at upperBatch12.down h.1 h.2
-  · exact upperBatch_at upperBatch13.down h.1 h.2
-  · exact upperBatch_at upperBatch14.down h.1 h.2
-  · exact upperBatch_at upperBatch15.down h.1 h.2
-  · exact upperBatch_at upperBatch16.down h.1 h.2
-  · exact upperBatch_at upperBatch17.down h.1 h.2
-  · exact upperBatch_at upperBatch18.down h.1 h.2
-  · exact upperBatch_at upperBatch19.down h.1 h.2
-  · exact upperBatch_at upperBatch20.down h.1 h.2
-  · exact upperBatch_at upperBatch21.down h.1 h.2
-  · exact upperBatch_at upperBatch22.down h.1 h.2
+  exacts [upperBatch_at upperBatch0.down h.1 h.2, upperBatch_at upperBatch1.down h.1 h.2, upperBatch_at upperBatch2.down h.1 h.2, upperBatch_at upperBatch3.down h.1 h.2, upperBatch_at upperBatch4.down h.1 h.2, upperBatch_at upperBatch5.down h.1 h.2, upperBatch_at upperBatch6.down h.1 h.2, upperBatch_at upperBatch7.down h.1 h.2, upperBatch_at upperBatch8.down h.1 h.2, upperBatch_at upperBatch9.down h.1 h.2, upperBatch_at upperBatch10.down h.1 h.2, upperBatch_at upperBatch11.down h.1 h.2, upperBatch_at upperBatch12.down h.1 h.2, upperBatch_at upperBatch13.down h.1 h.2, upperBatch_at upperBatch14.down h.1 h.2, upperBatch_at upperBatch15.down h.1 h.2, upperBatch_at upperBatch16.down h.1 h.2, upperBatch_at upperBatch17.down h.1 h.2, upperBatch_at upperBatch18.down h.1 h.2, upperBatch_at upperBatch19.down h.1 h.2, upperBatch_at upperBatch20.down h.1 h.2, upperBatch_at upperBatch21.down h.1 h.2, upperBatch_at upperBatch22.down h.1 h.2]
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
 private def upperNumeric : PLift ((∑ i ∈ range upperRowsSize, upperTriangle i) = 1735192103) := ⟨by decide +kernel⟩
+end
+end
 
 set_option maxRecDepth 20000 in
 theorem upperCounts (steps : ∀ i, i+1 < primeRowsSize → primeStep i)
@@ -4570,7 +3960,7 @@ theorem upperSum (steps : ∀ i, i+1 < primeRowsSize → primeStep i) :
     _ = ∑ i ∈ range upperRowsSize, upperTriangle i := by
         apply sum_congr rfl
         intro i hi
-        rw [upperTriangle, upperCounts steps i (mem_range.mp hi)]
+        rw [upperTriangle, upperCounts steps i (mem_range.1 hi)]
     _ = _ := upperNumeric.down
 
 end ColtonH3Data
@@ -4587,7 +3977,7 @@ def generators : Finset ℕ :=
 
 private theorem card_prime_pow {p : ℕ} (hp : p.Prime) (e : ℕ) :
     (p^e).divisors.card = e+1 := by
-  rw [← ArithmeticFunction.sigma_zero_apply, ArithmeticFunction.sigma_zero_apply_prime_pow hp]
+  rw [← sigma_zero_apply, ArithmeticFunction.sigma_zero_apply_prime_pow hp]
 
 theorem split_prime {k p : ℕ} (hk : 0 < k) (hp : p.Prime) :
     k = p^(k.factorization p) * ordCompl[p] k ∧
@@ -4609,17 +3999,17 @@ theorem eight_or_twelve {k : ℕ} (hk : 0 < k) (good : 2*k.divisors.card ∣ k) 
   change k.divisors.card = (e+1)*m.divisors.card at divisors
   rw [divisors, ← Nat.mul_assoc] at good
   by_cases large : 3 ≤ e
-  · exact Or.inl (hpowers.mpr large)
+  · exact Or.inl (hpowers.2 large)
   · interval_cases e
     · have d : 2 ∣ k := (dvd_mul_right 2 m.divisors.card).trans (by simpa using good)
-      have h := (hpowers (i := 1)).mp d
+      have h := (hpowers (i := 1)).1 d
       omega
     · have d : 4 ∣ k := (dvd_mul_right 4 m.divisors.card).trans (by simpa using good)
-      have h := (hpowers (i := 2)).mp d
+      have h := (hpowers (i := 2)).1 d
       omega
     · have three : 3 ∣ k := (show 3 ∣ 2*(2+1)*m.divisors.card from
         dvd_mul_of_dvd_left (by decide) _).trans good
-      have four : 4 ∣ k := (hpowers (i := 2)).mpr (by decide)
+      have four : 4 ∣ k := (hpowers (i := 2)).2 (by decide)
       exact Or.inr (Nat.lcm_dvd four three)
 
 private def multiples (d : ℕ) : Finset ℕ :=
@@ -4630,15 +4020,15 @@ private theorem mem_multiples {d k : ℕ} (hd : 0 < d) :
   rw [multiples, mem_image]
   constructor
   · rintro ⟨j,hj,rfl⟩
-    obtain ⟨lo,hi⟩ := mem_Icc.mp hj
-    exact ⟨Nat.mul_pos hd lo, by simpa only [Nat.mul_comm d j] using (Nat.le_div_iff_mul_le hd).mp hi,
+    obtain ⟨lo,hi⟩ := mem_Icc.1 hj
+    exact ⟨Nat.mul_pos hd lo, by simpa only [Nat.mul_comm d j] using (Nat.le_div_iff_mul_le hd).1 hi,
       dvd_mul_right _ _⟩
   · rintro ⟨pos,hi,⟨j,rfl⟩⟩
-    exact ⟨j, mem_Icc.mpr ⟨by
+    exact ⟨j, mem_Icc.2 ⟨by
       by_contra! zero
       have jzero : j = 0 := by omega
       simp [jzero] at pos,
-      (Nat.le_div_iff_mul_le hd).mpr (by rwa [Nat.mul_comm])⟩,rfl⟩
+      (Nat.le_div_iff_mul_le hd).2 (by rwa [Nat.mul_comm])⟩,rfl⟩
 
 private theorem card_multiples {d : ℕ} (hd : 0 < d) :
     (multiples d).card = limit/d := by
@@ -4662,11 +4052,11 @@ theorem generator_card : generators.card ≤ 3333333 := by
     card_multiples (by decide)] at unionSize
   have subset : generators ⊆ multiples 8 ∪ multiples 12 := by
     intro k hk
-    obtain ⟨range,pos,good⟩ := mem_filter.mp hk
-    have hi := (mem_Icc.mp range).2
+    obtain ⟨range,pos,good⟩ := mem_filter.1 hk
+    have hi := (mem_Icc.1 range).2
     exact (eight_or_twelve pos good).elim
-      (fun h => mem_union_left _ ((mem_multiples (by decide)).mpr ⟨pos,hi,h⟩))
-      (fun h => mem_union_right _ ((mem_multiples (by decide)).mpr ⟨pos,hi,h⟩))
+      (fun h => mem_union_left _ ((mem_multiples (by decide)).2 ⟨pos,hi,h⟩))
+      (fun h => mem_union_right _ ((mem_multiples (by decide)).2 ⟨pos,hi,h⟩))
   have := card_le_card subset
   norm_num [limit] at unionSize
   omega
@@ -4677,26 +4067,23 @@ theorem small_prime_contribution :
   have cap : (300 : Nat).primeCounting = 62 := by decide +kernel
   calc
     _ ≤ ∑ _ ∈ s, 62 := sum_le_sum (fun k hk => cap ▸
-      Nat.monotone_primeCounting (mem_filter.mp hk).2)
+      Nat.monotone_primeCounting (mem_filter.1 hk).2)
     _ = s.card*62 := by simp [Nat.mul_comm]
     _ ≤ _ := Nat.mul_le_mul_right 62 ((card_filter_le _ _).trans generator_card)
 
-end ColtonH3Upper
-
-namespace ColtonH3Upper
 
 open Finset
 open scoped Nat
 
 private theorem maxPrime_mem {k : ℕ} (hk : k ∈ generators) :
     maxPrime k ∈ k.primeFactors := by
-  have good := (mem_filter.mp hk).2
+  have good := (mem_filter.1 hk).2
   have h : 1 < k := by
     by_contra! lo
     have one : k = 1 := by omega
     subst k
     norm_num at good
-  simpa [maxPrime] using Finset.sup_mem_of_nonempty (f := id) (Nat.nonempty_primeFactors.mpr h)
+  simpa [maxPrime] using Finset.sup_mem_of_nonempty (f := id) (Nat.nonempty_primeFactors.2 h)
 
 theorem prime_maxPrime {k : ℕ} (hk : k ∈ generators) : (maxPrime k).Prime :=
   Nat.prime_of_mem_primeFactors (maxPrime_mem hk)
@@ -4706,11 +4093,11 @@ private theorem no_large_factor_in_divisor_count {m p : ℕ} (hm : 0 < m)
     ¬ p ∣ m.divisors.card := by
   rw [Nat.card_divisors hm.ne']
   intro hd
-  obtain ⟨q,hq,hpq⟩ := (Prime.dvd_finsetProd_iff (Nat.prime_iff.mp hp) _).mp hd
+  obtain ⟨q,hq,hpq⟩ := (Prime.dvd_finsetProd_iff (Nat.prime_iff.1 hp) _).1 hd
   have hprime := Nat.prime_of_mem_primeFactors hq
   have low : m.factorization q < 25 := by
     by_contra! too
-    have hm25 := Nat.le_of_dvd hm ((hprime.pow_dvd_iff_le_factorization hm.ne').mpr too)
+    have hm25 := Nat.le_of_dvd hm ((hprime.pow_dvd_iff_le_factorization hm.ne').2 too)
     have hq25 := Nat.pow_le_pow_left hprime.two_le 25
     unfold limit at upper
     norm_num at hq25
@@ -4726,18 +4113,18 @@ theorem large_prime_shape {k : ℕ} (hk : k ∈ generators) (large : 300 < maxPr
     let e := multiplicity k
     let m := cofactor k
     k = p^e*m ∧ 0 < m ∧ (e = 1 ∨ e = 2) ∧ 2*(e+1)*m.divisors.card ∣ m := by
-  obtain ⟨range,pos,good⟩ := mem_filter.mp hk
+  obtain ⟨range,pos,good⟩ := mem_filter.1 hk
   let p := maxPrime k
   let e := multiplicity k
   let m := cofactor k
   change k = p^e*m ∧ 0 < m ∧ (e = 1 ∨ e = 2) ∧ 2*(e+1)*m.divisors.card ∣ m
-  have hlimit := (mem_Icc.mp range).2
+  have hlimit := (mem_Icc.1 range).2
   have hp := prime_maxPrime hk
-  have ep : 1 ≤ e := (hp.dvd_iff_one_le_factorization pos.ne').mp
+  have ep : 1 ≤ e := (hp.dvd_iff_one_le_factorization pos.ne').1
     (Nat.dvd_of_mem_primeFactors (maxPrime_mem hk))
   have eu : e ≤ 2 := by
     by_contra! too
-    have pk : p^3 ≤ k := Nat.le_of_dvd pos ((hp.pow_dvd_iff_le_factorization pos.ne').mpr too)
+    have pk : p^3 ≤ k := Nat.le_of_dvd pos ((hp.pow_dvd_iff_le_factorization pos.ne').2 too)
     have gp := Nat.pow_le_pow_left (show 301 ≤ p by exact large) 3
     unfold limit at hlimit
     norm_num at gp
@@ -4752,7 +4139,7 @@ theorem large_prime_shape {k : ℕ} (hk : k ∈ generators) (large : 300 < maxPr
     omega
   have hnot : ¬ p ∣ 2*(e+1)*m.divisors.card := by
     intro h
-    exact (hp.dvd_mul.mp h).elim hsmall (no_large_factor_in_divisor_count mp ml hp large)
+    exact (hp.dvd_mul.1 h).elim hsmall (no_large_factor_in_divisor_count mp ml hp large)
   have dk : 2*(e+1)*m.divisors.card ∣ k := by
     simpa only [card, Nat.mul_assoc, e, multiplicity, m, cofactor, p] using good
   exact ⟨split,mp,by omega,Nat.dvd_ordCompl_of_dvd_not_dvd dk hnot⟩
@@ -4775,17 +4162,17 @@ theorem cofactor_moduli {m : ℕ} (pos : 0 < m) (good : 4*m.divisors.card ∣ m)
   have hcard : m.divisors.card = (e+1)*d := (split_prime pos Nat.prime_two).2
   rw [hcard, ← Nat.mul_assoc] at good
   by_cases large : 4 ≤ e
-  · exact Or.inl (power.mpr large)
+  · exact Or.inl (power.2 large)
   · interval_cases e
     · have four : 4 ∣ m := (dvd_mul_right 4 d).trans (by simpa using good)
-      exact False.elim (by have := (power (i := 2)).mp four; omega)
+      exact False.elim (by have := (power (i := 2)).1 four; omega)
     · have four : 4 ∣ m := (dvd_mul_of_dvd_left (show 4 ∣ 8 by decide) d).trans good
-      exact False.elim (by have := (power (i := 2)).mp four; omega)
-    · have four : 4 ∣ m := (power (i := 2)).mpr (by decide)
+      exact False.elim (by have := (power (i := 2)).1 four; omega)
+    · have four : 4 ∣ m := (power (i := 2)).2 (by decide)
       have three : 3 ∣ m := (dvd_mul_of_dvd_left (show 3 ∣ 12 by decide) d).trans good
       exact Or.inr (Nat.lcm_dvd four three)
     · have sixteen : 16 ∣ m := (dvd_mul_right 16 d).trans good
-      exact False.elim (by have := (power (i := 4)).mp sixteen; omega)
+      exact False.elim (by have := (power (i := 4)).1 sixteen; omega)
 
 private theorem prime_rank_strict {p q : ℕ} (less : p < q) (prime : q.Prime) :
     p.primeCounting < q.primeCounting := by
@@ -4798,18 +4185,16 @@ private theorem prime_rank_strict {p q : ℕ} (less : p < q) (prime : q.Prime) :
 
 private theorem triangle_bound (n : ℕ) :
     ∑ p ∈ n.primesLE, p.primeCounting ≤ n.primeCounting*(n.primeCounting+1)/2 := by
-  have inj : Set.InjOn Nat.primeCounting n.primesLE := by
+  have inj : InjOn Nat.primeCounting n.primesLE := by
     intro a ha b hb eq
     have p := Nat.prime_of_mem_primesLE ha
     have q := Nat.prime_of_mem_primesLE hb
     rcases lt_trichotomy a b with lt | same | gt
-    · exact (prime_rank_strict lt q).ne eq |>.elim
-    · exact same
-    · exact (prime_rank_strict gt p).ne eq.symm |>.elim
+    exacts [(prime_rank_strict lt q).ne eq |>.elim, same, (prime_rank_strict gt p).ne eq.symm |>.elim]
   have sub : n.primesLE.image Nat.primeCounting ⊆ range (n.primeCounting+1) := by
     intro x h
-    obtain ⟨p,hp,rfl⟩ := mem_image.mp h
-    exact mem_range.mpr (Nat.lt_succ_of_le (Nat.monotone_primeCounting (Nat.le_of_mem_primesLE hp)))
+    obtain ⟨p,hp,rfl⟩ := mem_image.1 h
+    exact mem_range.2 (Nat.lt_succ_of_le (Nat.monotone_primeCounting (Nat.le_of_mem_primesLE hp)))
   calc
     _ = ∑ r ∈ n.primesLE.image Nat.primeCounting, r := (sum_image inj).symm
     _ ≤ ∑ r ∈ range (n.primeCounting+1), r :=
@@ -4828,9 +4213,9 @@ theorem firstPower_le (cofactors : Finset ℕ)
   have params {k : ℕ} (hk : k ∈ firstPower) :
       k = maxPrime k * cofactor k ∧ cofactor k ∈ cofactors ∧
         maxPrime k ∈ (limit/cofactor k).primesLE := by
-    obtain ⟨gen,large,one⟩ := mem_filter.mp hk
+    obtain ⟨gen,large,one⟩ := mem_filter.1 hk
     obtain ⟨split,pos,_,dvd⟩ := large_prime_shape gen large
-    have hkmax := (mem_Icc.mp (mem_filter.mp gen).1).2
+    have hkmax := (mem_Icc.1 (mem_filter.1 gen).1).2
     rw [one, pow_one] at split
     rw [one] at dvd
     have prod_bound : maxPrime k * cofactor k ≤ limit := split ▸ hkmax
@@ -4839,9 +4224,9 @@ theorem firstPower_le (cofactors : Finset ℕ)
       have h' := h.trans prod_bound
       unfold limit at h'
       omega
-    exact ⟨split, complete _ pos cap_m dvd, Nat.mem_primesLE.mpr
-      ⟨(Nat.le_div_iff_mul_le pos).mpr prod_bound,prime_maxPrime gen⟩⟩
-  have inj : Set.InjOn f firstPower := by
+    exact ⟨split, complete _ pos cap_m dvd, Nat.mem_primesLE.2
+      ⟨(Nat.le_div_iff_mul_le pos).2 prod_bound,prime_maxPrime gen⟩⟩
+  have inj : InjOn f firstPower := by
     intro a ha b hb eq
     have eq_m := congrArg Sigma.fst eq
     have eq_p := congrArg (fun x : (Σ _ : ℕ, ℕ) => x.2) eq
@@ -4850,8 +4235,8 @@ theorem firstPower_le (cofactors : Finset ℕ)
     rw [(params ha).1,(params hb).1,eq_m,eq_p]
   have sub : firstPower.image f ⊆ slots := by
     intro x hx
-    obtain ⟨k,hk,rfl⟩ := mem_image.mp hx
-    exact mem_sigma.mpr ⟨(params hk).2.1,(params hk).2.2⟩
+    obtain ⟨k,hk,rfl⟩ := mem_image.1 hx
+    exact mem_sigma.2 ⟨(params hk).2.1,(params hk).2.2⟩
   calc
     _ = ∑ x ∈ firstPower.image f, x.2.primeCounting := (sum_image inj).symm
     _ ≤ ∑ x ∈ slots, x.2.primeCounting :=
@@ -4860,27 +4245,24 @@ theorem firstPower_le (cofactors : Finset ℕ)
       simp only [slots, sum_sigma]
     _ ≤ _ := sum_le_sum (fun m _ => triangle_bound (limit/m))
 
-end ColtonH3Upper
-
-namespace ColtonH3Upper
 
 open Finset
 
 private theorem boundedPairCard (s : Finset Nat) (f g : Nat → Nat) (a b c d : Nat)
     (fit : ∀ n ∈ s, a ≤ f n ∧ f n ≤ b ∧ c ≤ g n ∧ g n ≤ d)
-    (injective : Set.InjOn (fun n => (f n,g n)) ↑s) :
+    (injective : InjOn (fun n => (f n,g n)) ↑s) :
     s.card ≤ (b+1-a)*(d+1-c) := by
   let t := (Icc a b) ×ˢ (Icc c d)
   have into (n : ℕ) (hn : n ∈ s) : (f n,g n) ∈ t := by
     obtain ⟨lo,hi,lo',hi'⟩ := fit n hn
-    exact (mem_product (s := Icc a b) (t := Icc c d)).mpr
-      ⟨mem_Icc.mpr ⟨lo,hi⟩,mem_Icc.mpr ⟨lo',hi'⟩⟩
+    exact (mem_product (s := Icc a b) (t := Icc c d)).2
+      ⟨mem_Icc.2 ⟨lo,hi⟩,mem_Icc.2 ⟨lo',hi'⟩⟩
   have h : s.card ≤ t.card := card_le_card_of_injOn (s := s) (t := t) _ into injective
   simpa only [t,card_product,Nat.card_Icc] using h
 
 private theorem boundedPairSum (s : Finset Nat) (f g w : Nat → Nat) (a b c d cap : Nat)
     (fit : ∀ n ∈ s, a ≤ f n ∧ f n ≤ b ∧ c ≤ g n ∧ g n ≤ d)
-    (injective : Set.InjOn (fun n => (f n,g n)) ↑s)
+    (injective : InjOn (fun n => (f n,g n)) ↑s)
     (limited : ∀ n ∈ s, w n ≤ cap) :
     ∑ n ∈ s, w n ≤ (b+1-a)*(d+1-c)*cap := by
   calc
@@ -4896,8 +4278,8 @@ private theorem primeCap : (527 : Nat).primeCounting ≤ 100 := by
   let can := (range 528).filter (fun p => p ∈ trialDivisors ∨ ∀ d ∈ trialDivisors, ¬ d ∣ p)
   have contain : Nat.primesLE 527 ⊆ can := by
     intro p hp
-    obtain ⟨hp_le,hp_prime⟩ := Nat.mem_primesLE.mp hp
-    refine mem_filter.mpr ⟨mem_range.mpr (Nat.lt_succ_of_le hp_le), ?_⟩
+    obtain ⟨hp_le,hp_prime⟩ := Nat.mem_primesLE.1 hp
+    refine mem_filter.2 ⟨mem_range.2 (Nat.lt_succ_of_le hp_le), ?_⟩
     by_cases h : p ∈ trialDivisors
     · exact Or.inl h
     · right
@@ -4905,7 +4287,7 @@ private theorem primeCap : (527 : Nat).primeCounting ≤ 100 := by
       have hd2 : 2 ≤ d := by
         simp only [trialDivisors,mem_insert,mem_singleton] at hd
         omega
-      have he := (Nat.dvd_prime_two_le hp_prime hd2).mp dvd
+      have he := (Nat.dvd_prime_two_le hp_prime hd2).1 dvd
       exact h (he ▸ hd)
   have count : can.card ≤ 100 := by decide +kernel
   rw [← Nat.primesLE_card_eq_primeCounting]
@@ -4915,9 +4297,9 @@ private theorem secondPower_params (k : ℕ) (hk : k ∈ secondPower) :
     k = (maxPrime k)^2 * cofactor k ∧
       301 ≤ maxPrime k ∧ maxPrime k ≤ 527 ∧ 1 ≤ cofactor k ∧ cofactor k ≤ 220 := by
   change k ∈ generators.filter (fun n => 300 < maxPrime n ∧ multiplicity n = 2) at hk
-  obtain ⟨gen,large,two⟩ := mem_filter.mp hk
+  obtain ⟨gen,large,two⟩ := mem_filter.1 hk
   obtain ⟨split,pos,_,dvd⟩ := large_prime_shape gen large
-  have hkmax := (mem_Icc.mp (mem_filter.mp gen).1).2
+  have hkmax := (mem_Icc.1 (mem_filter.1 gen).1).2
   rw [two] at split dvd
   have low := min_cofactor_two pos dvd
   have prod_bound : (maxPrime k)^2 * cofactor k ≤ limit := split ▸ hkmax
@@ -4938,7 +4320,7 @@ private theorem secondPower_params (k : ℕ) (hk : k ∈ secondPower) :
 largest prime and cofactor identifies the generator. -/
 theorem secondPower_le :
     ∑ k ∈ secondPower, (maxPrime k).primeCounting ≤ 4994000 := by
-  have inj : Set.InjOn (fun k => (maxPrime k,cofactor k)) ↑secondPower := by
+  have inj : InjOn (fun k => (maxPrime k,cofactor k)) ↑secondPower := by
     intro a ha b hb eq
     have eq_p : maxPrime a = maxPrime b := congrArg Prod.fst eq
     have eq_m : cofactor a = cofactor b := congrArg Prod.snd eq
@@ -4971,26 +4353,26 @@ theorem excluded_bound (cofactors : Finset ℕ)
     change k ∈ generators.filter (fun n => ¬ maxPrime n ≤ 300) ↔ _
     exact mem_filter
   have groups : large = firstPower ∪ secondPower := by
-    apply Finset.ext
+    apply ext
     intro k
     constructor
     · intro hk
-      obtain ⟨gen,hn⟩ := (large_iff k).mp hk
+      obtain ⟨gen,hn⟩ := (large_iff k).1 hk
       have hi : 300 < maxPrime k := lt_of_not_ge hn
       rcases (large_prime_shape gen hi).2.2.1 with one | two
-      · exact mem_union_left _ ((first_iff k).mpr ⟨gen,hi,one⟩)
-      · exact mem_union_right _ ((second_iff k).mpr ⟨gen,hi,two⟩)
+      · exact mem_union_left _ ((first_iff k).2 ⟨gen,hi,one⟩)
+      · exact mem_union_right _ ((second_iff k).2 ⟨gen,hi,two⟩)
     · intro hk
-      rcases mem_union.mp hk with h | h
-      · obtain ⟨gen,hi,_⟩ := (first_iff k).mp h
-        exact (large_iff k).mpr ⟨gen,hi.not_ge⟩
-      · obtain ⟨gen,hi,_⟩ := (second_iff k).mp h
-        exact (large_iff k).mpr ⟨gen,hi.not_ge⟩
+      rcases mem_union.1 hk with h | h
+      · obtain ⟨gen,hi,_⟩ := (first_iff k).1 h
+        exact (large_iff k).2 ⟨gen,hi.not_ge⟩
+      · obtain ⟨gen,hi,_⟩ := (second_iff k).1 h
+        exact (large_iff k).2 ⟨gen,hi.not_ge⟩
   have disj : Disjoint firstPower secondPower := by
-    apply disjoint_left.mpr
+    apply disjoint_left.2
     intro k hk hq
-    have h₁ := ((first_iff k).mp hk).2.2
-    have h₂ := ((second_iff k).mp hq).2.2
+    have h₁ := ((first_iff k).1 hk).2.2
+    have h₂ := ((second_iff k).1 hq).2.2
     omega
   have partition : (∑ k ∈ generators, term k) =
       (∑ k ∈ small, term k) + (∑ k ∈ large, term k) :=
@@ -5009,9 +4391,6 @@ theorem excluded_bound (cofactors : Finset ℕ)
     _ ≤ 206666646 + (1772500000 + 4994000) := Nat.add_le_add small_le (Nat.add_le_add first_le second_le)
     _ ≤ _ := by decide
 
-end ColtonH3Upper
-
-namespace ColtonH3Upper
 
 open Finset
 open scoped Nat
@@ -5022,8 +4401,8 @@ private theorem square_of_odd_divisors {n : Nat} (hn : 0 < n) (odd : Odd n.divis
   refine ⟨r,?_⟩
   have hfac (p : Nat) (hp : p ∈ n.primeFactors) : n.factorization p/2*2 = n.factorization p := by
     rw [Nat.card_divisors hn.ne'] at odd
-    have dvd := Finset.dvd_prod_of_mem (fun q => n.factorization q+1) hp
-    have parity := Nat.odd_iff.mp (odd.of_dvd_nat dvd)
+    have dvd := dvd_prod_of_mem (fun q => n.factorization q+1) hp
+    have parity := Nat.odd_iff.1 (odd.of_dvd_nat dvd)
     omega
   calc
     n = ∏ p ∈ n.primeFactors, p^(n.factorization p) := by
@@ -5032,7 +4411,7 @@ private theorem square_of_odd_divisors {n : Nat} (hn : 0 < n) (odd : Odd n.divis
       apply prod_congr rfl
       intro p hp
       rw [← pow_mul, hfac p hp]
-    _ = r^2 := by unfold r; rw [Finset.prod_pow]
+    _ = r^2 := by unfold r; rw [prod_pow]
 
 /-- A cofactor with 2-adic valuation two is 36 times a square. The other
 possible cofactors are divisible by sixteen. -/
@@ -5047,8 +4426,8 @@ theorem cofactor_square_or_sixteen {m : Nat} (pos : 0 < m) (good : 4*m.divisors.
   have power : ∀ {a : Nat}, 2^a ∣ m ↔ a ≤ e := Nat.prime_two.pow_dvd_iff_le_factorization pos.ne'
   have split : m = 2^e*o := (split_prime pos Nat.prime_two).1
   have card : m.divisors.card = (e+1)*d := (split_prime pos Nat.prime_two).2
-  have ge : 2 ≤ e := power.mp ((show 4 ∣ 12 by decide).trans twelve)
-  have lt : e < 4 := lt_of_not_ge (fun h => sixteen (power.mpr h))
+  have ge : 2 ≤ e := power.1 ((show 4 ∣ 12 by decide).trans twelve)
+  have lt : e < 4 := lt_of_not_ge (fun h => sixteen (power.2 h))
   have two : e = 2 := by
     by_contra different
     have three : e = 3 := by omega
@@ -5061,15 +4440,15 @@ theorem cofactor_square_or_sixteen {m : Nat} (pos : 0 < m) (good : 4*m.divisors.
     exact Nat.dvd_of_mul_dvd_mul_left (by decide : 0 < 4) dvd
   have no_even : ¬ Even o := by
     rw [even_iff_two_dvd]
-    exact Nat.prime_two.coprime_iff_not_dvd.mp (Nat.coprime_ordCompl Nat.prime_two pos.ne')
-  have odd : Odd o := Nat.not_even_iff_odd.mp no_even
+    exact Nat.prime_two.coprime_iff_not_dvd.1 (Nat.coprime_ordCompl Nat.prime_two pos.ne')
+  have odd : Odd o := Nat.not_even_iff_odd.1 no_even
   have odd_d : Odd d := odd.of_dvd_nat ((dvd_mul_left d 3).trans cancel)
   have o_pos : 0 < o := Nat.ordCompl_pos 2 pos.ne'
   obtain ⟨s,hs⟩ := square_of_odd_divisors o_pos odd_d
   have div_s : 3 ∣ s := by
     have div_o : 3 ∣ o := (dvd_mul_right 3 d).trans cancel
     rw [hs, pow_two] at div_o
-    exact (Nat.prime_three.dvd_mul.mp div_o).elim id id
+    exact (Nat.prime_three.dvd_mul.1 div_o).elim id id
   obtain ⟨r,hr⟩ := div_s
   exact Or.inr ⟨r, by rw [m_eq,hs,hr]; ring⟩
 
@@ -5086,7 +4465,9 @@ private def coverBits : Nat → Nat
 private def coverage : Nat := 0x1000000000000000000000001000100000000000000000000000000000000000100010000000000000000000000000000000000000000000000000001000000010000000000000001000100000000000000000000000000000000000000010000000000000000000000000001000000000000000000000000000000000000000100000001000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000001000000010000000000000001000100000000000000000001000000000000000000010000000000000000000100000001000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000001000000000000000000000001000000000001000100000000000000010000000000000000000000000000000100000000000000000000000000010000000000000000000000000001000000010001000000000000000000000000000000000001000000000000000000000001000000000000000000000001000000000000000000000001000000000000000100000000000000000000000000000000000100000000000000000000000000010000000000000000000000000000000000000001000000000000000000000001000000000000000000000001000000000000000000000000000000000000000100000000000000010000000000000001000000000000000000000001000000010000000000000000000000000000000000000001000000000000000000010000000000000000000000000001000000000000000000000000000000000000000100000001000100000000000000000000000000000000000100000000000000010000000000000000000000000001000000000000000000000000000000000001000000000000000000000000000000000000000000010000000000000000000000000001000000000000000000000000000000000000000000000001000100010000000000000001000000000000000000000000000000000000000000000001000000000000000000000001000000000000000000000000000100000000000100000001000000000000000000000000000000000000000000000000000000010001000000000000000000000000000000000000000000000000000000000000000000000000000000010001000000000000000000000000000000000000000100000001000000000000000000000000000100000000000000000001000000010000000000000000000000000000000100000001000000000000000000000000000000000000000100000000000100000000000000000000000000000000000100000001000000000000000000000000000000000000000000000001000000000000000000000000000100000000000000000000000000000000000000000001000000000000000000000000000000000000000000000001000000000000000100000001000000000000000000000000000000000000000000010001000000010000000000000000000000000000000100000001000000000000000000000001000000000000000000000000000000000000000000000000000000000000000100000001000000010001000000000000000000000000000000000001000100010000000000000000000000000000000000000000000000000000000000000001000000000001000000000001000000010000000000000000000000000000000100000000000000000000000000010000000000000000000100000000000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000001000000000000000000000000000000000000000100000001000000000000000000000001000100000000000000000000000000010000000000000001000000000000000000000001000000000000000000000000000000000000000000000001000000000000000000000000000000000000000100010001000000000000000000000000000000000000000000000001000000000000000000000000000000000000000000000000000000000000000000010001000000000000000000000001000000000000000000000000000000000000000100000001000100000000000000000001000000000000000000000000000000010000000000000000000000000000000000000001000000000000000000000001000000000000000000000001000000010000000000000000000000000000000100000000000000000000000000000000000000000000000000000000000100010000000000000000000000000000000000010000000000000000000000000001000000000001000000000001000000000000000000000001000000000000000100000000000000000000000000010000000000000000000000000001000000010000000000000000000000000000000000000001000000000000000000000001000000000000000000010000000000000000000000000000000000000001000100000001000000010000000000000000000100000000000000000000000000010000000000010000000000000000000000000000000000000001000000000000000000000000000000000000000000000000000000000000000000000000000100000000000000000000000000000000000000000000000100000000000000010000000000000000000100000000000000000000000000000000000000000001000000000000000000000001000000000000000000000000000000000000000100000001000000000000000000000000000000000000000000000001000000010000000000000001000000000000000000000000000000000000000000000001000100000000000000000000000000000000000000010000000000000000000000000000000000000001000000000000000000000000000000000000000100010000000000000000000000000000000000000001000000010000000000000001000000000000000000000000000000010000000000000000000100000000000100000000000000000000000000000001000000000000000000000001000000010001000000000000000000000000000000000001000100000000000000000000000000000000000100010001000000000000000000000000000000000000000100000000000000000000000000000000000000000000000000000000000000010000000000010000000000000000000000000000000000000000000000000001000000000000000000000001000000000000000000000001000000000000000100010001000000000000000000000000000000000001000000000001000000010000000000000000000000000000000000000000000000000000000000000001000000000000000000000001000000000000000000000000000000000000000000000000000100010000000000000000000000000000000000000001000000010000000000000000000000000000000000000000000000000000000000000000000100000000000000000000000000000000000000010000000000000000000100000000000000000000000000000000000000000000000100000001000000010000000000000000000000000000000000010000000000000000000000000000000000000000000000000001000000000000000000000000000000000000000100000001000000000000000000010000000000000000000000000001000000010001000000000001000000000000000000000001000000000000000000000000000000000000000000000000000000000000000000000000000000000001000100000001000000000000000000000000000100000000000000000000000000010000000000000000000000000000000100000001000000010000000000000001000000000000000000000000000100000000000000000000000000000000000100000001000000000000000000000001000000000000000000000001000000010000000000000000000000000000000000000000000000000000000000000001000000000000000100000001000000000001000000000000000000000000000100000001000000000000000000000000000000000000000000000001000000010000000000000000000000000000000000000000000000000000000000000001000100000000000000000001000000000000000000010001000000000000000000000001000000000000000000000000000000000000000000000001000000010000000000000000000000000000000000000001000000000000000000000001000000000000000000000000000000000000000000000000000000000000000100000000000000000000000000010000000000000000000000000000000000010001000000000000000000000000000000000001000000000000000000000001000000000000000000010001000000000000000000000000000000000000000100000001000000000000000000000000000100000000000100000000000000010000000000000000000000000000000000000000000000000001000000000001000000000000000000000001000000000000000000000000000000000000000100010001000000000000000000000000000000000000000000000000000000010000000000000001000100000000000000000001000000000000000000000001000000000000000000000000000000000000000000000000000000000000000100000001000000000000000000000001000000000000000000010001000000010000000000000000000000000001000000000001000000010000000000000000000000000000000000000000000000000000000000000000000000000000000100000001000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000010001000000000000000000000001000000000001000100000000000000000000000000000000000100000000000000000000000000000000000000010000000000000000000000000001000000010000000000000000000000000000000000000001000100000000000000000000000000000000000000000001000000000000000000000000000000000000000100000000000000000000000000000000000000000000000000000001000000010000000000010000000000000000000000000001000000000000000000000001000000000000000000000000000000000000000000000000000000000000000100010000000000010000000000000000000000000001000000000001000000000000000000000000000100000000000000000000000000000000000000000000000000000000000000000000000000000001000000000000000000000000000100000000000100000000000000000001000000000000000000010001000000010000000000000000000000000000000000000001000000000000000000000001000000000000000000000000000000000000000000000000000000000000000100000001000000000001000000000001000000000000000000000000000100010000000000000001000000000000000000010001000000000000000000000001000000000000000000000001000000010000000000000000000000000000000100000001000000000000000000000000000000000000000000000000000000010000000000000000000000000000000100000000000100010000000000000000000000000000000000000001000000000000000000000000000000000001000100000001000000000000000000000000000000000000000000000000000000010000000000010000000000000000000000000000000000000000000000000001000000000000000100000001000100000000000000000000000000000000000100000000000000000000000000000000000000000000000000000001000000000000000000000000000000000000000000000000000000000000000000010001000000000000000000000000000000000001000000000001000000000000000100000001000000000000000000000001000000000000000000010000000000010000000000000000000000000000000000000001000000000000000000000001000100000000000000000000000000000000000000000000000000000000000100000001000000010001000000000000000000000000000000000001000100010000000000000000000000000000000000000001000000000000000000000000000000000001000000000001000000000000000000000000000100000000000100000000000000000000000000000000000000000000000100000001000000010001000000000000000000000000000000000000000000000000000000000001000000000000000000010000000000000000000000000000000000000000000100000000000000000000000000000000000000000000000000000000000000010000000000010001000000000000000100000001000000000000000000000001000000000000000000000001000100000000000000000000000000000000000100010000000000000000000000000000000000000001000000000000000000010000000000000000000000000000000000000001000000010000000000000001000000000000000000000001000000000000000000000000000000000000000100000001000100000000000000000000000000000000000000000000000000010000000000000000000000000001000000000001000000000000000000000001000100000000000100000000000000000000000000000000000000000000001100000001000000000000000000000000000000000000000000000001000000010000000000000000000000000000000000000001000000000000000000000001000000000000000000000001000000000000000000000001000000000000000100000000000000000000000000010000000000000000000000000001000000010001000000000000000000000000000000000000000100000000000000000000000000000000000000010000000000000000000000000000000000000000000100000001000000010000000000000000000100000000000000000001000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000001000000000000000000000000000000000000000100000001000000000000000000000000000000000000000100000000000000010000000000000000000000000000000000000000000000000000000000010001000000000000000000000000000000000000000000000000000000000000000100000001000000000000000000000001000000000000000000000001000000010000000000000001000000000001000000000001000000000000000000000001000100000000000000000000000000000000001000010000000000000000000000000001000000000001000000000000000000000000000000000001000100010000000000000000000000000000000000000001000000010000000000000001000000000000000000000001000000000000000000000000000100000000000000000001000000000000000000010000000000000000000000000001000000010000000000000000000000000000000000000000000000000000000000000000000000000000000100010001000000000000000000000000000000000001000100000000000000000000000000000000000000000000000000000000000000010000000000010000000000000000000000000001000000000001000000000001000000000000000000000001000000000000000000000001000000000000000100010000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000001000000000000000000000000000000000001000000000000000000000000000100000001000100010000000000000000000000000000000000010001000000010000000000000000000000000000000000000001000000000000000000000001000000000000000000000001000000000000000000010000000000000000000100000001000000000000000000000001000000000000000100000001000100010000000000000000000000000000000000010000000000000000000000000001000000000001000000000000000000010000000000000000000100000000000100000000000000000000000000000000000000000000000000000001000000010000000000000001000000000000000000000001000000000000000000000000000000000000000000000001000000000000000000000000000000000000000100000001000000000000000000000000000100000000000000000000000000010000000000000000000000000000000000000001000000010001000000000001000000000000000000000000000000000000000000000000000000000000000100000000000000000000000000000000000000000000000000000001000000010000000000000000000100000000000000000001000000000000000000010001000000000000000000000001000000000001000000000000000000000000000000000000000100000000000000000000000000000000000000010001000000010000000000000000000000000000000000000001000000000000000000000001000000000000000000000000000000000000000000000001000000000000000100000000000000000000000000000000000000000000000000000001000100010000000000000000000000000000000000010001000000000000000000000001000000000000000000000000000000000000000000000000000000000000000100000000000000010000000000010000000000000000000000000000000000010001000000000000000000000000000000000001000000000000000000000000000000000000000000010001000000000000000000000000000000000001000100000001000000000000000000000000000100000000000100000001000000010000000000000000000000000000000000000000000000000000000000000001000000000000000000000001000100000000000000000000000000000000000100000001000000000000000000000000000000000001000000000001000000010000000000000001000100000000000000000000000000000000000000010001000000000000000000000001000000000001000000000000000000000000000100000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000100000000000000000000000000000001000100000000000000000000000000000000000000010000000000000000000100000001000000000001000000000000000000000000000000000001000000010000000000000000000000000000000000010001000000000000000000000000000000000000000100000001000000000000000000000000000100000000000100000001000000000000000000010000000000000000000000000001000000010000000000000000000000000000000000000001000000000000000000000001000000000000000000000000000000000000000000000001000000000001000100000001000000000000000000000000000000000000000000000000000000010000000000010000000000000000000000000001000000000000000000000001000000000000000000000000000100000000000000000000000000000000000100010001000000010000000000000000000000000001000000000001000000010000000000000000000100000000000000000000000000000000001000010001000000000000000000000001000000000001000000000000000000000000000100000001000100000000000000000001000000000000000100000001000000010000000000000000000000000000000000000000000000000000000000000001000000000000000000000000000000000000000000010000000000000000000100000001000000000000000000000001000000000000000000000001000000010000000000000001000000000000000000010001000000000000000000000001000000000000000000000001000000000000000000000000000100000000000000000000000000000000000000000001000000000000000000000000000000010000000000000000000000000000000000000001000100010000000000000001000000000000000000010001000000000000000000000000000000000000000100000001000000000000000000000000000100000000000000000000000000010000000000000000000000000000000000000001000000000001000000000001000000000000000100000001000100000000000000000000000000000000000100010000000000000000000000000000000000000000000000000001000000010000000000000000000000000000000000000000000000000000000000010001000000000000000000000001000000000000000000000001000000000000000100000001000000000000000000000000000000000000000000010001000000010000000000000000000000000001000000000001000000000000000000000001000100000000000000000000000000000000000000010000000000000000000000000001000000000000000000000000000000000000000000000001000100010000000000000000000000000000000000000001000000000000000000000001000000000000000000000000000000010000000000000000000100000000000100000000000000000000000000010000000000000000000100000001000000010000000000000000000000000000000000000001000100000000000000000001000000000000000000010001000000000000000000000000000000000000000100000001000000000000000000000000000100000000000000000001000000010000000000010001000000000000000000000001000000000001000000000001000000000000000000000001000100000000000000000000000000000000000100010001000000000000000000000000000000000001000000000001000000010000000000000000000100000000000000000001000000010000000000000001000000000000000000000001000000000001000000000000000000000000000100000001000100000000001000000000
 
 set_option maxRecDepth 40000 in
+section
 set_option maxHeartbeats 0 in
+section
 private def coverage_ok : PLift (coverage = coverBits upperRowsSize) := ⟨by decide +kernel⟩
 
 private theorem coverBit (n m : Nat) :
@@ -5094,7 +4475,7 @@ private theorem coverBit (n m : Nat) :
   induction n with
   | zero => simp [coverBits]
   | succ n ih =>
-    simp only [coverBits, Nat.testBit_or, Bool.or_eq_true, Nat.testBit_two_pow,
+    simp only [coverBits, Nat.testBit_or, or_eq_true, Nat.testBit_two_pow,
       decide_eq_true_eq, ih]
     constructor
     · rintro (⟨i,hi,h⟩ | h)
@@ -5113,46 +4494,35 @@ private def eligible (m : Nat) : Bool :=
   decide (16 ∣ m ∨ 12 ∣ m) && decide (4*upperDivisorCount m ∣ m)
 
 private def completenessCheck (start width : Nat) : Bool :=
-  (List.range' start width).all (fun m => !eligible m || coverage.testBit m)
+  (range' start width).all (fun m => !eligible m || coverage.testBit m)
 
 private theorem completeness_at {start width m : Nat}
     (checked : completenessCheck start width = true) (lo : start ≤ m)
     (hi : m < start+width) (needed : eligible m = true) : coverage.testBit m = true := by
-  have in_segment : m ∈ List.range' start width :=
-    List.mem_range'.mpr ⟨m-start, by omega, by simp; omega⟩
-  simpa [needed] using (List.all_eq_true.mp checked m in_segment)
+  have in_segment : m ∈ range' start width :=
+    mem_range'.2 ⟨m-start, by omega, by simp; omega⟩
+  simpa [needed] using (all_eq_true.1 checked m in_segment)
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def ck0 : PLift (completenessCheck 1 1024 = true) := ⟨by decide +kernel⟩
+private def ckp5 (ν0 : _) (h : completenessCheck ν0 1024 = true := by decide +kernel) :
+    PLift (completenessCheck ν0 1024 = true) := ⟨h⟩
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def ck1 : PLift (completenessCheck 1025 1024 = true) := ⟨by decide +kernel⟩
+private def ck0 := ckp5 1
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def ck2 : PLift (completenessCheck 2049 1024 = true) := ⟨by decide +kernel⟩
+private def ck1 := ckp5 1025
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def ck3 : PLift (completenessCheck 3073 1024 = true) := ⟨by decide +kernel⟩
+private def ck2 := ckp5 2049
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def ck4 : PLift (completenessCheck 4097 1024 = true) := ⟨by decide +kernel⟩
+private def ck3 := ckp5 3073
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def ck5 : PLift (completenessCheck 5121 1024 = true) := ⟨by decide +kernel⟩
+private def ck4 := ckp5 4097
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def ck6 : PLift (completenessCheck 6145 1024 = true) := ⟨by decide +kernel⟩
+private def ck5 := ckp5 5121
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
-private def ck7 : PLift (completenessCheck 7169 1024 = true) := ⟨by decide +kernel⟩
+private def ck6 := ckp5 6145
+
+private def ck7 := ckp5 7169
+end
+end
 
 theorem low_cofactors_complete (m : Nat) (lo : 1 ≤ m) (hi : m ≤ 8192)
     (good : 4*m.divisors.card ∣ m) : m ∈ (range upperRowsSize).image upperCofactor := by
@@ -5177,11 +4547,8 @@ theorem low_cofactors_complete (m : Nat) (lo : 1 ≤ m) (hi : m ≤ 8192)
         · exact completeness_at ck7.down (by omega : 7169 ≤ m) (by omega : m < 8193) eligible_m
   rw [coverage_ok.down, coverBit] at covered
   obtain ⟨i,hi,he⟩ := covered
-  exact mem_image.mpr ⟨i,mem_range.mpr hi,he⟩
+  exact mem_image.2 ⟨i,mem_range.2 hi,he⟩
 
-end ColtonH3Data
-
-namespace ColtonH3Data
 
 open Finset
 
@@ -5215,14 +4582,14 @@ private theorem sum_le_bands (steps : ∀ i, i+1 < primeRowsSize → primeStep i
     subst stop
     simp
   | cons b rest ih =>
-    simp only [checkedBands, Bool.and_eq_true, decide_eq_true_eq] at verified
+    simp only [checkedBands, and_eq_true, decide_eq_true_eq] at verified
     obtain ⟨⟨anchor,forward,last,idx,bound⟩,tail⟩ := verified
     have chunk :
         (∑ i ∈ Ico start b.2.1, upperCost (value i)) ≤ bandScore b := by
       have per {i : Nat} (hi : i ∈ Ico start b.2.1) :
           upperCost (value i) ≤ triangular (rankAt b.2.2) := by
         have div : 20000000/value i ≤ 20000000/value start :=
-          Nat.div_le_div_left (mono (mem_Ico.mp hi).1) (pos start hs)
+          Nat.div_le_div_left (mono (mem_Ico.1 hi).1) (pos start hs)
         rw [(ranks_correct steps idx).1]
         exact triangular_mono (Nat.monotone_primeCounting (div.trans bound))
       calc
@@ -5275,9 +4642,6 @@ theorem coarseBound (steps : ∀ i, i+1 < primeRowsSize → primeStep i)
       Nat.add_le_add ((sum_union_nat_le _).trans (Nat.add_le_add base bound16)) bound36
     _ ≤ _ := by decide
 
-end ColtonH3Data
-
-namespace ColtonH3Data
 
 open Finset
 
@@ -5295,7 +4659,7 @@ theorem coarse_complete
     have upper : i < 4153 := by omega
     have included : m ∈ large16 := by
       change m ∈ (Ico 513 4153).image cofactor16
-      exact mem_image.mpr ⟨i,mem_Ico.mpr ⟨lower,upper⟩,hi.symm⟩
+      exact mem_image.2 ⟨i,mem_Ico.2 ⟨lower,upper⟩,hi.symm⟩
     exact mem_union_left _ (mem_union_right _ included)
   · obtain ⟨r,hr⟩ := square
     have lower : 16 ≤ r := by
@@ -5310,12 +4674,9 @@ theorem coarse_complete
       omega
     have included : m ∈ large36 := by
       change m ∈ (Ico 16 43).image cofactor36
-      exact mem_image.mpr ⟨r,mem_Ico.mpr ⟨lower,upper⟩,hr.symm⟩
+      exact mem_image.2 ⟨r,mem_Ico.2 ⟨lower,upper⟩,hr.symm⟩
     exact mem_union_right _ included
 
-end ColtonH3Data
-
-namespace ColtonH3Data
 
 open Finset
 
@@ -5798,12 +5159,12 @@ private def bands16 : List UpperBand := [
 ]
 
 set_option maxRecDepth 40000 in
+section
 set_option maxHeartbeats 0 in
+section
 private def valid16 : PLift (checkedBands cofactor16 bands16 513 4153 = true) :=
   ⟨by decide +kernel⟩
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
 private def score16 : PLift ((bands16.map bandScore).sum ≤ 36940649) :=
   ⟨by decide +kernel⟩
 
@@ -5838,15 +5199,13 @@ private def bands36 : List UpperBand := [
   (42,43,158)
 ]
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
 private def valid36 : PLift (checkedBands cofactor36 bands36 16 43 = true) :=
   ⟨by decide +kernel⟩
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 0 in
 private def score36 : PLift ((bands36.map bandScore).sum ≤ 351370) :=
   ⟨by decide +kernel⟩
+end
+end
 
 theorem coarse_upper (steps : ∀ i, i+1 < primeRowsSize → primeStep i) :
     ∑ m ∈ allCofactors, upperCost m ≤ 1772500000 :=

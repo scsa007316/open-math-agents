@@ -1,4 +1,6 @@
 import OMAReductions.R_arxiv_2608_04760_R1_H4_R1_H3_R1
+open List (all_eq_true map_tail mem_append_left mem_flatMap mem_toFinset zipWith)
+open Finset (card_le_card range)
 
 namespace C2
 
@@ -21,20 +23,20 @@ private def sumWitnessValid_sound (n : ℕ) (a : List ℕ) (w : List (ℕ × ℕ
   simp only [sumWitnessValid, Bool.and_eq_true, decide_eq_true_eq] at hc
   obtain ⟨⟨hlen, hchain⟩, hmem⟩ := hc
   have hnodup : (w.map (fun p => p.1+p.2)).Nodup :=
-    (List.isChain_iff_pairwise.mp hchain).imp (fun h => Nat.ne_of_lt h)
+    (List.isChain_iff_pairwise.1 hchain).imp (fun h => Nat.ne_of_lt h)
   have hcard : n ≤ (w.map (fun p => p.1+p.2)).toFinset.card := by
     rw [List.toFinset_card_of_nodup hnodup, List.length_map]
     exact hlen
   rw [← List.card_toFinset]
-  apply hcard.trans (Finset.card_le_card ?_)
+  apply hcard.trans (card_le_card ?_)
   intro z hz
-  obtain ⟨p, hp, rfl⟩ := List.mem_map.mp (List.mem_toFinset.mp hz)
-  have hh := List.all_eq_true.mp hmem p hp
+  obtain ⟨p, hp, rfl⟩ := List.mem_map.1 (mem_toFinset.1 hz)
+  have hh := all_eq_true.mp hmem p hp
   simp only [Bool.and_eq_true, decide_eq_true_eq, List.contains_iff] at hh
-  apply List.mem_toFinset.mpr
-  apply List.mem_flatMap.mpr
-  refine ⟨p.1, hh.1.2, List.mem_map.mpr ⟨p.2, ?_, rfl⟩⟩
-  exact List.mem_filter.mpr ⟨hh.2, by simpa using hh.1.1⟩
+  apply mem_toFinset.2
+  apply mem_flatMap.2
+  refine ⟨p.1, hh.1.2, List.mem_map.2 ⟨p.2, ?_, rfl⟩⟩
+  exact List.mem_filter.2 ⟨hh.2, by simpa using hh.1.1⟩
 
 private def zip_witness (p : List (List ℕ × ℕ)) (w : List (List (ℕ × ℕ)))
     (hlen : p.length ≤ w.length) (q : List ℕ × ℕ) (hq : q ∈ p) :
@@ -46,7 +48,7 @@ private def zip_witness (p : List (List ℕ × ℕ)) (w : List (List (ℕ × ℕ
     | nil => simp at hlen
     | cons b w =>
       simp only [List.length_cons, Nat.add_le_add_iff_right] at hlen
-      rcases List.mem_cons.mp hq with rfl | hq
+      rcases List.mem_cons.1 hq with rfl | hq
       · exact ⟨b, by simp⟩
       · obtain ⟨v, hv⟩ := ih w hlen hq
         exact ⟨v, List.mem_cons_of_mem _ hv⟩
@@ -70,7 +72,7 @@ private def witnessRow_sound (n i : ℕ) (p : List ℕ × ℕ) (table : List (Li
       ((p.1 ++ q.1.map (fun x => p.1[i]!+q.1[6]!-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
   obtain ⟨v, hv⟩ := zip_witness table w hlen q hq
-  have hh := List.all_eq_true.mp hc (q,v) hv
+  have hh := all_eq_true.mp hc (q,v) hv
   dsimp only at hh
   have hvalid : sumWitnessValid (3*n-7) (p.1 ++ q.1.map (fun x => p.1[i]!+q.1[6]!-x)) v = true := by
     simpa only [hg, hl, hp, hqc, and_self, decide_true, Bool.and_self, ite_true] using hh
@@ -83,9 +85,9 @@ private def list_sum_bound (p q : List ℕ) (l n : ℕ)
         (fun y => x+y))).dedup.length) :
     n ≤ (restrictedSumset (p.toFinset ∪ q.toFinset.image (fun x => l-x))).card := by
   rw [← List.card_toFinset] at h
-  apply h.trans (Finset.card_le_card ?_)
+  apply h.trans (card_le_card ?_)
   intro z hz
-  simp only [List.mem_toFinset, List.mem_flatMap, List.mem_map,
+  simp only [mem_toFinset, mem_flatMap, List.mem_map,
     List.mem_filter, decide_eq_true_eq] at hz
   obtain ⟨x,hx,y,⟨hy,hxy⟩,rfl⟩ := hz
   apply OMA.R_arxiv_2608_04760_R1.add_mem_restrictedSumset ?_ ?_ hxy.ne
@@ -98,11 +100,11 @@ open OMA.S_arxiv_2608_04760
 
 private def seven_union (a : ℕ → ℕ) (k l : ℕ) (hk : 7 ≤ k) (hk14 : k ≤ 14)
     (hb : ∀ i, i<k → a i ≤ l) :
-    (Finset.range k).image a =
+    (range k).image a =
       ((List.range 7).map a).toFinset ∪
       (((List.range 7).map (fun i => l-a (k-1-i))).toFinset.image (fun z => l-z)) := by
   ext z
-  simp only [Finset.mem_image,Finset.mem_range,Finset.mem_union,List.mem_toFinset,
+  simp only [Finset.mem_image,Finset.mem_range,Finset.mem_union,mem_toFinset,
     List.mem_map,List.mem_range]
   constructor
   · rintro ⟨i,hi,rfl⟩
@@ -134,14 +136,14 @@ private def generation_prefix_mem (a : ℕ → ℕ) (k m : ℕ)
       (((List.range m).map a).tail.filter fun y => x<y).map fun y => x+y) := by
   obtain ⟨p,q,hp,hpq,hq,he⟩ := hg
   have hpM : a p ∈ ((List.range m).map a).tail := by
-    simp only [← List.map_tail,List.tail_range,List.mem_map,List.mem_range']
+    simp only [← map_tail,List.tail_range,List.mem_map,List.mem_range']
     exact ⟨p,⟨p-1,by omega,by omega⟩,rfl⟩
   have hqM : a q ∈ ((List.range m).map a).tail := by
-    simp only [← List.map_tail,List.tail_range,List.mem_map,List.mem_range']
+    simp only [← map_tail,List.tail_range,List.mem_map,List.mem_range']
     exact ⟨q,⟨q-1,by omega,by omega⟩,rfl⟩
-  apply List.mem_flatMap.mpr
-  refine ⟨a p,hpM,List.mem_map.mpr ⟨a q,?_,he.symm⟩⟩
-  exact List.mem_filter.mpr ⟨hqM,by simpa using hs p q hpq (by omega)⟩
+  apply mem_flatMap.2
+  refine ⟨a p,hpM,List.mem_map.2 ⟨a q,?_,he.symm⟩⟩
+  exact List.mem_filter.2 ⟨hqM,by simpa using hs p q hpq (by omega)⟩
 
 end H4ReconstructionCommon
 namespace H4ReconstructionCommon
@@ -156,17 +158,17 @@ private def five_to_seven (a : ℕ → ℕ) (k b : ℕ) (hk : 7 ≤ k)
   dsimp only
   have hfit5 := index_spacing a k hs 5 (k-1) (by omega) (by omega)
   have hfit6 := index_spacing a k hs 6 (k-1) (by omega) (by omega)
-  apply List.mem_flatMap.mpr
+  apply mem_flatMap.2
   refine ⟨(((List.range 6).map a),b),?_,?_⟩
-  · apply List.mem_map.mpr
-    refine ⟨a 5,List.mem_filter.mpr ⟨?_,?_⟩,rfl⟩
-    · exact List.mem_eraseDups.mpr (generation_prefix_mem a k 5 hs (by omega) (hg 5 (by omega) (by omega)))
+  · apply List.mem_map.2
+    refine ⟨a 5,List.mem_filter.2 ⟨?_,?_⟩,rfl⟩
+    · exact List.mem_eraseDups.2 (generation_prefix_mem a k 5 hs (by omega) (hg 5 (by omega) (by omega)))
     · change decide (a 4<a 5 ∧ a 5+(k-5-1) ≤ b)=true
       apply decide_eq_true
       exact ⟨hs 4 5 (by omega) (by omega),by omega⟩
-  · apply List.mem_map.mpr
-    refine ⟨a 6,List.mem_filter.mpr ⟨?_,?_⟩,rfl⟩
-    · exact List.mem_eraseDups.mpr (generation_prefix_mem a k 6 hs (by omega) (hg 6 (by omega) (by omega)))
+  · apply List.mem_map.2
+    refine ⟨a 6,List.mem_filter.2 ⟨?_,?_⟩,rfl⟩
+    · exact List.mem_eraseDups.2 (generation_prefix_mem a k 6 hs (by omega) (hg 6 (by omega) (by omega)))
     · change decide (a 5<a 6 ∧ a 6+(k-6-1) ≤ b)=true
       apply decide_eq_true
       exact ⟨hs 5 6 (by omega) (by omega),by omega⟩
@@ -447,7 +449,9 @@ private def z266 : ℕ := 28539350661874289
 private def witnessTable : List (List ℕ × ℕ) := [([0,1,2,3,4,5,6],377),([0,1,2,3,4,5,7],377),([0,1,2,3,4,5,8],377),([0,1,2,3,4,5,9],377),([0,1,2,3,4,6,7],377),([0,1,2,3,4,6,8],377),([0,1,2,3,4,6,9],377),([0,1,2,3,4,6,10],377),([0,1,2,3,4,7,8],377),([0,1,2,3,4,7,9],377),([0,1,2,3,4,7,10],377),([0,1,2,3,4,7,11],377),([0,1,2,3,5,6,7],377),([0,1,2,3,5,6,8],377),([0,1,2,3,5,6,9],377),([0,1,2,3,5,6,11],377),([0,1,2,3,5,7,8],377),([0,1,2,3,5,7,9],377),([0,1,2,3,5,7,10],377),([0,1,2,3,5,7,12],377),([0,1,2,3,5,8,9],377),([0,1,2,3,5,8,10],377),([0,1,2,3,5,8,11],377),([0,1,2,3,5,8,13],377),([0,1,3,4,5,6,7],377),([0,1,3,4,5,6,8],377),([0,1,3,4,5,6,9],377),([0,1,3,4,5,6,10],377),([0,1,3,4,5,6,11],377),([0,1,3,4,5,7,8],377),([0,1,3,4,5,7,9],377),([0,1,3,4,5,7,10],377),([0,1,3,4,5,7,11],377),([0,1,3,4,5,7,12],377),([0,1,3,4,5,8,9],377),([0,1,3,4,5,8,11],377),([0,1,3,4,5,8,12],377),([0,1,3,4,5,8,13],377),([0,1,3,4,5,9,10],377),([0,1,3,4,5,9,12],377),([0,1,3,4,5,9,13],377),([0,1,3,4,5,9,14],377),([0,1,8,9,10,11,12],24),([0,1,8,9,10,11,17],24),([0,1,8,9,10,11,18],24),([0,1,8,9,10,17,18],24),([0,1,9,10,11,12,13],25),([0,1,9,10,11,12,19],25),([0,1,10,11,12,13,14],26),([0,1,11,12,13,14,15],27),([0,1,12,13,14,15,16],28),([0,1,13,14,15,16,17],29),([0,1,14,15,16,17,18],30),([0,1,15,16,17,18,19],31),([0,1,16,17,18,19,20],32),([0,1,17,18,19,20,21],33),([0,1,18,19,20,21,22],34),([0,1,19,20,21,22,23],35),([0,1,20,21,22,23,24],36),([0,1,21,22,23,24,25],37),([0,1,22,23,24,25,26],38),([0,1,23,24,25,26,27],39),([0,1,24,25,26,27,28],40),([0,1,25,26,27,28,29],41),([0,1,26,27,28,29,30],42),([0,1,27,28,29,30,31],43),([0,1,28,29,30,31,32],44),([0,1,29,30,31,32,33],45),([0,1,30,31,32,33,34],46),([0,1,31,32,33,34,35],47),([0,1,32,33,34,35,36],48),([0,1,33,34,35,36,37],49),([0,1,34,35,36,37,38],50),([0,1,35,36,37,38,39],51),([0,1,36,37,38,39,40],52),([0,1,37,38,39,40,41],53),([0,1,38,39,40,41,42],54),([0,1,39,40,41,42,43],55),([0,1,40,41,42,43,44],56),([0,1,41,42,43,44,45],57),([0,1,42,43,44,45,46],58),([0,1,43,44,45,46,47],59),([0,1,44,45,46,47,48],60),([0,1,45,46,47,48,49],61),([0,1,46,47,48,49,50],62),([0,1,47,48,49,50,51],63),([0,1,48,49,50,51,52],64),([0,1,49,50,51,52,53],65),([0,1,50,51,52,53,54],66),([0,1,51,52,53,54,55],67),([0,1,52,53,54,55,56],68),([0,1,53,54,55,56,57],69),([0,1,54,55,56,57,58],70),([0,1,55,56,57,58,59],70),([0,1,56,57,58,59,60],70),([0,1,57,58,59,60,61],70),([0,1,58,59,60,61,62],70),([0,1,59,60,61,62,63],70),([0,1,60,61,62,63,64],70),([0,2,3,5,7,8,9],377),([0,2,9,11,13,15,17],25),([0,2,11,13,15,17,19],27),([0,2,13,15,17,19,21],29),([0,2,15,17,19,21,23],31),([0,2,17,19,21,23,25],33),([0,2,19,21,23,25,27],35),([0,2,21,23,25,27,29],37),([0,2,23,25,27,29,31],39),([0,2,25,27,29,31,33],41),([0,2,27,29,31,33,35],43),([0,2,29,31,33,35,37],45),([0,2,31,33,35,37,39],47),([0,2,33,35,37,39,41],49),([0,2,35,37,39,41,43],51),([0,2,37,39,41,43,45],53),([0,2,39,41,43,45,47],55),([0,2,41,43,45,47,49],57),([0,2,43,45,47,49,51],59),([0,2,45,47,49,51,53],61),([0,2,47,49,51,53,55],63),([0,2,49,51,53,55,57],65),([0,2,51,53,55,57,59],67),([0,2,53,55,57,59,61],69),([0,2,55,57,59,61,63],70),([0,3,7,10,13,16,17],24),([0,3,8,11,14,17,19],25),([0,4,7,11,15,18,19],25)]
 
 set_option maxRecDepth 100000 in
+section
 set_option maxHeartbeats 0 in
+section
 private def witnessRow_0 :
     let p : List ℕ × ℕ := ([0,1,2,3,4,5,6],377)
     ∀ q ∈ witnessTable,
@@ -456,7 +460,7 @@ private def witnessRow_0 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,2,3,4,5,6],377).1 ++ q.1.map (fun x => ([0,1,2,3,4,5,6],377).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z0,45230336654992226,z203,z90,2089589366],[z1,49758148613096129,42103133070004384,32778032665100438,2340189813],[],[z0,45230336654992226,z203,z90,z86],[],[],[],[],[z1,z96,z67,z97,z61],[z1,z96,z67,z97,z61],[z1,z96,z67,z97,z61],[z1,z96,z67,z97,z61],[z1,z96,z67,z97,z61],[z1,z96,z67,z97,z61],[z1,z96,z67,z97,z61],[z1,z96,z67,z97,z61],[z1,z96,z67,z97,z61],[z1,z96,z67,z97,z61],[z1,z96,z67,z97,z61],[z1,z96,z67,z97,z61],[z1,z96,z67,z97,z61],[z1,z96,z67,z97,z61],[z1,z96,z67,z97,z61],[z1,z96,z67,z97,z61],[z1,z96,z67,z97,z61],[z1,z96,z67,z97,z61],[z1,z96,z67,z97,z61],[z1,z96,z67,z97,z61],[z1,z96,z67,z97,z61],[z1,z96,z67,z97,z61],[z1,z96,z67,z97,z61],[z1,z96,z67,z97,z61],[z1,z96,z67,z97,z61],[z1,z96,z67,z97,z61],[z1,z96,z67,z97,z61],[z1,z96,z67,z97,z61],[z1,z96,z67,z97,z61],[z1,z96,z67,z97,z61],[z1,z96,z67,z97,z61],[z1,z96,z67,z97,z61],[z1,z96,z67,z97,z61],[z1,z96,z67,z97,z61],[z1,z96,z67,z97,z61],[z1,z96,z67,z97,z61],[z1,z96,z67,z97,z61],[z1,z96,z67,z97,z61],[z1,z96,z67,z97,z61],[z1,z96,z67,z97,z61],[z1,z96,z67,z97,z61],[z1,z96,z67,z97,z61],[z1,z96,z67,z97,z61],[z1,z96,z67,z97,z61],[z1,z96,z67,z97,z61],[z1,z96,z67,z97,z61],[z1,z96,z67,z97,z61],[],[],[z0,z98,z206,32778032665100672,z52],[z0,z98,z206,32495453866131611,z51],[z0,z98,z206,z217,z7],[z0,z98,z206,z217,z7],[z0,z98,z206,z217,z7],[z0,z98,z206,z217,z7],[z0,z98,z206,z217,z7],[z0,z98,z206,z217,z7],[z0,z98,z206,z217,z7],[z0,z98,z206,z217,z7],[z0,z98,z206,z217,z7],[z0,z98,z206,z217,z7],[z0,z98,z206,z217,z7],[z0,z98,z206,z217,z7],[z0,z98,z206,z217,z7],[z0,z98,z206,z217,z7],[z0,z98,z206,z217,z7],[z0,z98,z206,z217,z7],[z0,z98,z206,z217,z7],[z0,z98,z206,z217,z7],[z0,z98,z206,z217,z7],[z0,z98,z206,z217,z7],[z0,z98,z206,z217,z7],[],[z0,45232472518214080,41820554269860513,32495453866197376,z51],[z1,45233576340406977,36189950913520289,32495453866263169,z51]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,2,3,4,5,6],377).1 ++ q.1.map (fun x => ([0,1,2,3,4,5,6],377).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z0,45230336654992226,z203,z90,2089589366],[z1,49758148613096129,42103133070004384,32778032665100438,2340189813],[],[z0,45230336654992226,z203,z90,z86],[],[],[],[],[z1,z96,z67,z97,z61],[z1,z96,z67,z97,z61],[z1,z96,z67,z97,z61],[z1,z96,z67,z97,z61],[z1,z96,z67,z97,z61],[z1,z96,z67,z97,z61],[z1,z96,z67,z97,z61],[z1,z96,z67,z97,z61],[z1,z96,z67,z97,z61],[z1,z96,z67,z97,z61],[z1,z96,z67,z97,z61],[z1,z96,z67,z97,z61],[z1,z96,z67,z97,z61],[z1,z96,z67,z97,z61],[z1,z96,z67,z97,z61],[z1,z96,z67,z97,z61],[z1,z96,z67,z97,z61],[z1,z96,z67,z97,z61],[z1,z96,z67,z97,z61],[z1,z96,z67,z97,z61],[z1,z96,z67,z97,z61],[z1,z96,z67,z97,z61],[z1,z96,z67,z97,z61],[z1,z96,z67,z97,z61],[z1,z96,z67,z97,z61],[z1,z96,z67,z97,z61],[z1,z96,z67,z97,z61],[z1,z96,z67,z97,z61],[z1,z96,z67,z97,z61],[z1,z96,z67,z97,z61],[z1,z96,z67,z97,z61],[z1,z96,z67,z97,z61],[z1,z96,z67,z97,z61],[z1,z96,z67,z97,z61],[z1,z96,z67,z97,z61],[z1,z96,z67,z97,z61],[z1,z96,z67,z97,z61],[z1,z96,z67,z97,z61],[z1,z96,z67,z97,z61],[z1,z96,z67,z97,z61],[z1,z96,z67,z97,z61],[z1,z96,z67,z97,z61],[z1,z96,z67,z97,z61],[z1,z96,z67,z97,z61],[z1,z96,z67,z97,z61],[z1,z96,z67,z97,z61],[z1,z96,z67,z97,z61],[],[],[z0,z98,z206,32778032665100672,z52],[z0,z98,z206,32495453866131611,z51],[z0,z98,z206,z217,z7],[z0,z98,z206,z217,z7],[z0,z98,z206,z217,z7],[z0,z98,z206,z217,z7],[z0,z98,z206,z217,z7],[z0,z98,z206,z217,z7],[z0,z98,z206,z217,z7],[z0,z98,z206,z217,z7],[z0,z98,z206,z217,z7],[z0,z98,z206,z217,z7],[z0,z98,z206,z217,z7],[z0,z98,z206,z217,z7],[z0,z98,z206,z217,z7],[z0,z98,z206,z217,z7],[z0,z98,z206,z217,z7],[z0,z98,z206,z217,z7],[z0,z98,z206,z217,z7],[z0,z98,z206,z217,z7],[z0,z98,z206,z217,z7],[z0,z98,z206,z217,z7],[z0,z98,z206,z217,z7],[],[z0,45232472518214080,41820554269860513,32495453866197376,z51],[z1,45233576340406977,36189950913520289,32495453866263169,z51]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,2,3,4,5,6],377) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -464,8 +468,6 @@ private def witnessRow_0 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,2,3,4,5,6],377) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_1 :
     let p : List ℕ × ℕ := ([0,1,2,3,4,5,7],377)
     ∀ q ∈ witnessTable,
@@ -474,7 +476,7 @@ private def witnessRow_1 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,2,3,4,5,7],377).1 ++ q.1.map (fun x => ([0,1,2,3,4,5,7],377).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z30,49751137609540193,42103133070004384,32778032665100454,2356577909],[],[],[],[],[],[],[],[z30,z36,z99,z90,z84],[z30,z36,z99,z90,z84],[z30,z36,z99,z90,z84],[z30,z36,z99,z90,z84],[z30,z36,z99,z90,z84],[z30,z36,z99,z90,z84],[z30,z36,z99,z90,z84],[z30,z36,z99,z90,z84],[z30,z36,z99,z90,z84],[z30,z36,z99,z90,z84],[z30,z36,z99,z90,z84],[z30,z36,z99,z90,z84],[z30,z36,z99,z90,z84],[z30,z36,z99,z90,z84],[z30,z36,z99,z90,z84],[z30,z36,z99,z90,z84],[z30,z36,z99,z90,z84],[z30,z36,z99,z90,z84],[z30,z36,z99,z90,z84],[z30,z36,z99,z90,z84],[z30,z36,z99,z90,z84],[z30,z36,z99,z90,z84],[z30,z36,z99,z90,z84],[z30,z36,z99,z90,z84],[z30,z36,z99,z90,z84],[z30,z36,z99,z90,z84],[z30,z36,z99,z90,z84],[z30,z36,z99,z90,z84],[z30,z36,z99,z90,z84],[z30,z36,z99,z90,z84],[z30,z36,z99,z90,z84],[z30,z36,z99,z90,z84],[z30,z36,z99,z90,z84],[z30,z36,z99,z90,z84],[z30,z36,z99,z90,z84],[z30,z36,z99,z90,z84],[z30,z36,z99,z90,z84],[z30,z36,z99,z90,z84],[z30,z36,z99,z90,z84],[z30,z36,z99,z90,z84],[z30,z36,z99,z90,z84],[z30,z36,z99,z90,z84],[z30,z36,z99,z90,z84],[z30,z36,z99,z90,z84],[z30,z36,z99,z90,z84],[z30,z36,z99,z90,z84],[z30,z36,z99,z90,z84],[],[],[z30,z47,36193262382518672,33060611465244801,z60],[z30,z47,z203,32778032665100672,z52],[z30,z47,z203,32495453866131612,z51],[z30,z47,z203,32212875367979932,z7],[z30,z47,z203,z183,z2],[z30,z47,z203,z183,z2],[z30,z47,z203,z183,z2],[z30,z47,z203,z183,z2],[z30,z47,z203,z183,z2],[z30,z47,z203,z183,z2],[z30,z47,z203,z183,z2],[z30,z47,z203,z183,z2],[z30,z47,z203,z183,z2],[z30,z47,z203,z183,z2],[z30,z47,z203,z183,z2],[z30,z47,z203,z183,z2],[z30,z47,z203,z183,z2],[z30,z47,z203,z183,z2],[z30,z47,z203,z183,z2],[z30,z47,z203,z183,z2],[z30,z47,z203,z183,z2],[z30,z47,z203,z183,z2],[z30,z47,z203,z183,z2],[z30,z47,z203,z183,z2],[z30,45232472518214080,36191054735647393,32778032665100929,z52],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,2,3,4,5,7],377).1 ++ q.1.map (fun x => ([0,1,2,3,4,5,7],377).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z30,49751137609540193,42103133070004384,32778032665100454,2356577909],[],[],[],[],[],[],[],[z30,z36,z99,z90,z84],[z30,z36,z99,z90,z84],[z30,z36,z99,z90,z84],[z30,z36,z99,z90,z84],[z30,z36,z99,z90,z84],[z30,z36,z99,z90,z84],[z30,z36,z99,z90,z84],[z30,z36,z99,z90,z84],[z30,z36,z99,z90,z84],[z30,z36,z99,z90,z84],[z30,z36,z99,z90,z84],[z30,z36,z99,z90,z84],[z30,z36,z99,z90,z84],[z30,z36,z99,z90,z84],[z30,z36,z99,z90,z84],[z30,z36,z99,z90,z84],[z30,z36,z99,z90,z84],[z30,z36,z99,z90,z84],[z30,z36,z99,z90,z84],[z30,z36,z99,z90,z84],[z30,z36,z99,z90,z84],[z30,z36,z99,z90,z84],[z30,z36,z99,z90,z84],[z30,z36,z99,z90,z84],[z30,z36,z99,z90,z84],[z30,z36,z99,z90,z84],[z30,z36,z99,z90,z84],[z30,z36,z99,z90,z84],[z30,z36,z99,z90,z84],[z30,z36,z99,z90,z84],[z30,z36,z99,z90,z84],[z30,z36,z99,z90,z84],[z30,z36,z99,z90,z84],[z30,z36,z99,z90,z84],[z30,z36,z99,z90,z84],[z30,z36,z99,z90,z84],[z30,z36,z99,z90,z84],[z30,z36,z99,z90,z84],[z30,z36,z99,z90,z84],[z30,z36,z99,z90,z84],[z30,z36,z99,z90,z84],[z30,z36,z99,z90,z84],[z30,z36,z99,z90,z84],[z30,z36,z99,z90,z84],[z30,z36,z99,z90,z84],[z30,z36,z99,z90,z84],[z30,z36,z99,z90,z84],[],[],[z30,z47,36193262382518672,33060611465244801,z60],[z30,z47,z203,32778032665100672,z52],[z30,z47,z203,32495453866131612,z51],[z30,z47,z203,32212875367979932,z7],[z30,z47,z203,z183,z2],[z30,z47,z203,z183,z2],[z30,z47,z203,z183,z2],[z30,z47,z203,z183,z2],[z30,z47,z203,z183,z2],[z30,z47,z203,z183,z2],[z30,z47,z203,z183,z2],[z30,z47,z203,z183,z2],[z30,z47,z203,z183,z2],[z30,z47,z203,z183,z2],[z30,z47,z203,z183,z2],[z30,z47,z203,z183,z2],[z30,z47,z203,z183,z2],[z30,z47,z203,z183,z2],[z30,z47,z203,z183,z2],[z30,z47,z203,z183,z2],[z30,z47,z203,z183,z2],[z30,z47,z203,z183,z2],[z30,z47,z203,z183,z2],[z30,z47,z203,z183,z2],[z30,45232472518214080,36191054735647393,32778032665100929,z52],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,2,3,4,5,7],377) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -482,8 +484,6 @@ private def witnessRow_1 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,2,3,4,5,7],377) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_2 :
     let p : List ℕ × ℕ := ([0,1,2,3,4,5,8],377)
     ∀ q ∈ witnessTable,
@@ -492,7 +492,7 @@ private def witnessRow_2 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,2,3,4,5,8],377).1 ++ q.1.map (fun x => ([0,1,2,3,4,5,8],377).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z48,z13,z100,32778032665100443,z229],[z48,z13,z100,z15,z54],[z48,z13,z100,z15,z54],[z48,z13,z100,z15,z54],[z48,z13,z100,z15,z54],[z48,z13,z100,z15,z54],[z48,z13,z100,z15,z54],[z48,z13,z100,z15,z54],[z48,z13,z100,z15,z54],[z48,z13,z100,z15,z54],[z48,z13,z100,z15,z54],[z48,z13,z100,z15,z54],[z48,z13,z100,z15,z54],[z48,z13,z100,z15,z54],[z48,z13,z100,z15,z54],[z48,z13,z100,z15,z54],[z48,z13,z100,z15,z54],[z48,z13,z100,z15,z54],[z48,z13,z100,z15,z54],[z48,z13,z100,z15,z54],[z48,z13,z100,z15,z54],[z48,z13,z100,z15,z54],[z48,z13,z100,z15,z54],[z48,z13,z100,z15,z54],[z48,z13,z100,z15,z54],[z48,z13,z100,z15,z54],[z48,z13,z100,z15,z54],[z48,z13,z100,z15,z54],[z48,z13,z100,z15,z54],[z48,z13,z100,z15,z54],[z48,z13,z100,z15,z54],[z48,z13,z100,z15,z54],[z48,z13,z100,z15,z54],[z48,z13,z100,z15,z54],[z48,z13,z100,z15,z54],[z48,z13,z100,z15,z54],[z48,z13,z100,z15,z54],[z48,z13,z100,z15,z54],[z48,z13,z100,z15,z54],[z48,z13,z100,z15,z54],[z48,z13,z100,z15,z54],[z48,z13,z100,z15,z54],[z48,z13,z100,z15,z54],[z48,z13,z100,z15,z54],[z48,z13,z100,z15,z54],[z48,z13,z100,z15,z54],[z48,z13,z100,z15,z54],[],[],[],[z48,z49,z151,32495453866131622,z54],[z48,z49,z151,32212875367978662,2255844467],[z48,z49,z151,31930373879142054,z2],[z48,z49,z151,31667586758121126,z165],[z48,z49,z151,z221,z10],[z48,z49,z151,z221,z10],[z48,z49,z151,z221,z10],[z48,z49,z151,z221,z10],[z48,z49,z151,z221,z10],[z48,z49,z151,z221,z10],[z48,z49,z151,z221,z10],[z48,z49,z151,z221,z10],[z48,z49,z151,z221,z10],[z48,z49,z151,z221,z10],[z48,z49,z151,z221,z10],[z48,z49,z151,z221,z10],[z48,z49,z151,z221,z10],[z48,z49,z151,z221,z10],[z48,z49,z151,z221,z10],[z48,z49,z151,z221,z10],[z48,z49,z151,z221,z10],[z48,z49,z151,z221,z10],[z48,z49,z151,z221,z10],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,2,3,4,5,8],377).1 ++ q.1.map (fun x => ([0,1,2,3,4,5,8],377).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z48,z13,z100,32778032665100443,z229],[z48,z13,z100,z15,z54],[z48,z13,z100,z15,z54],[z48,z13,z100,z15,z54],[z48,z13,z100,z15,z54],[z48,z13,z100,z15,z54],[z48,z13,z100,z15,z54],[z48,z13,z100,z15,z54],[z48,z13,z100,z15,z54],[z48,z13,z100,z15,z54],[z48,z13,z100,z15,z54],[z48,z13,z100,z15,z54],[z48,z13,z100,z15,z54],[z48,z13,z100,z15,z54],[z48,z13,z100,z15,z54],[z48,z13,z100,z15,z54],[z48,z13,z100,z15,z54],[z48,z13,z100,z15,z54],[z48,z13,z100,z15,z54],[z48,z13,z100,z15,z54],[z48,z13,z100,z15,z54],[z48,z13,z100,z15,z54],[z48,z13,z100,z15,z54],[z48,z13,z100,z15,z54],[z48,z13,z100,z15,z54],[z48,z13,z100,z15,z54],[z48,z13,z100,z15,z54],[z48,z13,z100,z15,z54],[z48,z13,z100,z15,z54],[z48,z13,z100,z15,z54],[z48,z13,z100,z15,z54],[z48,z13,z100,z15,z54],[z48,z13,z100,z15,z54],[z48,z13,z100,z15,z54],[z48,z13,z100,z15,z54],[z48,z13,z100,z15,z54],[z48,z13,z100,z15,z54],[z48,z13,z100,z15,z54],[z48,z13,z100,z15,z54],[z48,z13,z100,z15,z54],[z48,z13,z100,z15,z54],[z48,z13,z100,z15,z54],[z48,z13,z100,z15,z54],[z48,z13,z100,z15,z54],[z48,z13,z100,z15,z54],[z48,z13,z100,z15,z54],[z48,z13,z100,z15,z54],[],[],[],[z48,z49,z151,32495453866131622,z54],[z48,z49,z151,32212875367978662,2255844467],[z48,z49,z151,31930373879142054,z2],[z48,z49,z151,31667586758121126,z165],[z48,z49,z151,z221,z10],[z48,z49,z151,z221,z10],[z48,z49,z151,z221,z10],[z48,z49,z151,z221,z10],[z48,z49,z151,z221,z10],[z48,z49,z151,z221,z10],[z48,z49,z151,z221,z10],[z48,z49,z151,z221,z10],[z48,z49,z151,z221,z10],[z48,z49,z151,z221,z10],[z48,z49,z151,z221,z10],[z48,z49,z151,z221,z10],[z48,z49,z151,z221,z10],[z48,z49,z151,z221,z10],[z48,z49,z151,z221,z10],[z48,z49,z151,z221,z10],[z48,z49,z151,z221,z10],[z48,z49,z151,z221,z10],[z48,z49,z151,z221,z10],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,2,3,4,5,8],377) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -500,8 +500,6 @@ private def witnessRow_2 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,2,3,4,5,8],377) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_3 :
     let p : List ℕ × ℕ := ([0,1,2,3,4,5,9],377)
     ∀ q ∈ witnessTable,
@@ -510,7 +508,7 @@ private def witnessRow_3 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,2,3,4,5,9],377).1 ++ q.1.map (fun x => ([0,1,2,3,4,5,9],377).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z48,z101,z102,32778032665100438,z229],[z48,z101,z102,z251,z54],[z48,z101,z102,z252,2255844467],[z48,z101,z102,z9,z2],[z48,z101,z102,z9,z2],[z48,z101,z102,z9,z2],[z48,z101,z102,z9,z2],[z48,z101,z102,z9,z2],[z48,z101,z102,z9,z2],[z48,z101,z102,z9,z2],[z48,z101,z102,z9,z2],[z48,z101,z102,z9,z2],[z48,z101,z102,z9,z2],[z48,z101,z102,z9,z2],[z48,z101,z102,z9,z2],[z48,z101,z102,z9,z2],[z48,z101,z102,z9,z2],[z48,z101,z102,z9,z2],[z48,z101,z102,z9,z2],[z48,z101,z102,z9,z2],[z48,z101,z102,z9,z2],[z48,z101,z102,z9,z2],[z48,z101,z102,z9,z2],[z48,z101,z102,z9,z2],[z48,z101,z102,z9,z2],[z48,z101,z102,z9,z2],[z48,z101,z102,z9,z2],[z48,z101,z102,z9,z2],[z48,z101,z102,z9,z2],[z48,z101,z102,z9,z2],[z48,z101,z102,z9,z2],[z48,z101,z102,z9,z2],[z48,z101,z102,z9,z2],[z48,z101,z102,z9,z2],[z48,z101,z102,z9,z2],[z48,z101,z102,z9,z2],[z48,z101,z102,z9,z2],[z48,z101,z102,z9,z2],[z48,z101,z102,z9,z2],[z48,z101,z102,z9,z2],[z48,z101,z102,z9,z2],[z48,z101,z102,z9,z2],[z48,z101,z102,z9,z2],[z48,z101,z102,z9,z2],[z48,z101,z102,z9,z2],[z48,z101,z102,z9,z2],[z48,z101,z102,z9,z2],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,2,3,4,5,9],377).1 ++ q.1.map (fun x => ([0,1,2,3,4,5,9],377).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z48,z101,z102,32778032665100438,z229],[z48,z101,z102,z251,z54],[z48,z101,z102,z252,2255844467],[z48,z101,z102,z9,z2],[z48,z101,z102,z9,z2],[z48,z101,z102,z9,z2],[z48,z101,z102,z9,z2],[z48,z101,z102,z9,z2],[z48,z101,z102,z9,z2],[z48,z101,z102,z9,z2],[z48,z101,z102,z9,z2],[z48,z101,z102,z9,z2],[z48,z101,z102,z9,z2],[z48,z101,z102,z9,z2],[z48,z101,z102,z9,z2],[z48,z101,z102,z9,z2],[z48,z101,z102,z9,z2],[z48,z101,z102,z9,z2],[z48,z101,z102,z9,z2],[z48,z101,z102,z9,z2],[z48,z101,z102,z9,z2],[z48,z101,z102,z9,z2],[z48,z101,z102,z9,z2],[z48,z101,z102,z9,z2],[z48,z101,z102,z9,z2],[z48,z101,z102,z9,z2],[z48,z101,z102,z9,z2],[z48,z101,z102,z9,z2],[z48,z101,z102,z9,z2],[z48,z101,z102,z9,z2],[z48,z101,z102,z9,z2],[z48,z101,z102,z9,z2],[z48,z101,z102,z9,z2],[z48,z101,z102,z9,z2],[z48,z101,z102,z9,z2],[z48,z101,z102,z9,z2],[z48,z101,z102,z9,z2],[z48,z101,z102,z9,z2],[z48,z101,z102,z9,z2],[z48,z101,z102,z9,z2],[z48,z101,z102,z9,z2],[z48,z101,z102,z9,z2],[z48,z101,z102,z9,z2],[z48,z101,z102,z9,z2],[z48,z101,z102,z9,z2],[z48,z101,z102,z9,z2],[z48,z101,z102,z9,z2],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,2,3,4,5,9],377) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -518,8 +516,6 @@ private def witnessRow_3 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,2,3,4,5,9],377) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_4 :
     let p : List ℕ × ℕ := ([0,1,2,3,4,6,7],377)
     ∀ q ∈ witnessTable,
@@ -528,7 +524,7 @@ private def witnessRow_4 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,2,3,4,6,7],377).1 ++ q.1.map (fun x => ([0,1,2,3,4,6,7],377).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z33,45230336638149217,42121829079486864,z91,z232],[],[],[],[],[],[],[],[z33,z36,z103,z91,z52],[z33,z36,z103,z91,z52],[z33,z36,z103,z91,z52],[z33,z36,z103,z91,z52],[z33,z36,z103,z91,z52],[z33,z36,z103,z91,z52],[z33,z36,z103,z91,z52],[z33,z36,z103,z91,z52],[z33,z36,z103,z91,z52],[z33,z36,z103,z91,z52],[z33,z36,z103,z91,z52],[z33,z36,z103,z91,z52],[z33,z36,z103,z91,z52],[z33,z36,z103,z91,z52],[z33,z36,z103,z91,z52],[z33,z36,z103,z91,z52],[z33,z36,z103,z91,z52],[z33,z36,z103,z91,z52],[z33,z36,z103,z91,z52],[z33,z36,z103,z91,z52],[z33,z36,z103,z91,z52],[z33,z36,z103,z91,z52],[z33,z36,z103,z91,z52],[z33,z36,z103,z91,z52],[z33,z36,z103,z91,z52],[z33,z36,z103,z91,z52],[z33,z36,z103,z91,z52],[z33,z36,z103,z91,z52],[z33,z36,z103,z91,z52],[z33,z36,z103,z91,z52],[z33,z36,z103,z91,z52],[z33,z36,z103,z91,z52],[z33,z36,z103,z91,z52],[z33,z36,z103,z91,z52],[z33,z36,z103,z91,z52],[z33,z36,z103,z91,z52],[z33,z36,z103,z91,z52],[z33,z36,z103,z91,z52],[z33,z36,z103,z91,z52],[z33,z36,z103,z91,z52],[z33,z36,z103,z91,z52],[z33,z36,z103,z91,z52],[z33,z36,z103,z91,z52],[z33,z36,z103,z91,z52],[z33,z36,z103,z91,z52],[z33,z36,z103,z91,z52],[z33,z36,z103,z91,z52],[],[],[z33,z47,z204,32778032665100672,2088138118],[z33,z47,z204,32495453866131606,1987413620],[z33,z47,z204,32212875367980182,1971745907],[z33,z47,z204,31930373879078038,2255778674],[z33,z47,z204,z73,z165],[z33,z47,z204,z73,z165],[z33,z47,z204,z73,z165],[z33,z47,z204,z73,z165],[z33,z47,z204,z73,z165],[z33,z47,z204,z73,z165],[z33,z47,z204,z73,z165],[z33,z47,z204,z73,z165],[z33,z47,z204,z73,z165],[z33,z47,z204,z73,z165],[z33,z47,z204,z73,z165],[z33,z47,z204,z73,z165],[z33,z47,z204,z73,z165],[z33,z47,z204,z73,z165],[z33,z47,z204,z73,z165],[z33,z47,z204,z73,z165],[z33,z47,z204,z73,z165],[z33,z47,z204,z73,z165],[z33,z47,z204,z73,z165],[z33,z47,z204,z73,z165],[z33,45232472518214080,36191054735647393,32778032665100929,2088138124],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,2,3,4,6,7],377).1 ++ q.1.map (fun x => ([0,1,2,3,4,6,7],377).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z33,45230336638149217,42121829079486864,z91,z232],[],[],[],[],[],[],[],[z33,z36,z103,z91,z52],[z33,z36,z103,z91,z52],[z33,z36,z103,z91,z52],[z33,z36,z103,z91,z52],[z33,z36,z103,z91,z52],[z33,z36,z103,z91,z52],[z33,z36,z103,z91,z52],[z33,z36,z103,z91,z52],[z33,z36,z103,z91,z52],[z33,z36,z103,z91,z52],[z33,z36,z103,z91,z52],[z33,z36,z103,z91,z52],[z33,z36,z103,z91,z52],[z33,z36,z103,z91,z52],[z33,z36,z103,z91,z52],[z33,z36,z103,z91,z52],[z33,z36,z103,z91,z52],[z33,z36,z103,z91,z52],[z33,z36,z103,z91,z52],[z33,z36,z103,z91,z52],[z33,z36,z103,z91,z52],[z33,z36,z103,z91,z52],[z33,z36,z103,z91,z52],[z33,z36,z103,z91,z52],[z33,z36,z103,z91,z52],[z33,z36,z103,z91,z52],[z33,z36,z103,z91,z52],[z33,z36,z103,z91,z52],[z33,z36,z103,z91,z52],[z33,z36,z103,z91,z52],[z33,z36,z103,z91,z52],[z33,z36,z103,z91,z52],[z33,z36,z103,z91,z52],[z33,z36,z103,z91,z52],[z33,z36,z103,z91,z52],[z33,z36,z103,z91,z52],[z33,z36,z103,z91,z52],[z33,z36,z103,z91,z52],[z33,z36,z103,z91,z52],[z33,z36,z103,z91,z52],[z33,z36,z103,z91,z52],[z33,z36,z103,z91,z52],[z33,z36,z103,z91,z52],[z33,z36,z103,z91,z52],[z33,z36,z103,z91,z52],[z33,z36,z103,z91,z52],[z33,z36,z103,z91,z52],[],[],[z33,z47,z204,32778032665100672,2088138118],[z33,z47,z204,32495453866131606,1987413620],[z33,z47,z204,32212875367980182,1971745907],[z33,z47,z204,31930373879078038,2255778674],[z33,z47,z204,z73,z165],[z33,z47,z204,z73,z165],[z33,z47,z204,z73,z165],[z33,z47,z204,z73,z165],[z33,z47,z204,z73,z165],[z33,z47,z204,z73,z165],[z33,z47,z204,z73,z165],[z33,z47,z204,z73,z165],[z33,z47,z204,z73,z165],[z33,z47,z204,z73,z165],[z33,z47,z204,z73,z165],[z33,z47,z204,z73,z165],[z33,z47,z204,z73,z165],[z33,z47,z204,z73,z165],[z33,z47,z204,z73,z165],[z33,z47,z204,z73,z165],[z33,z47,z204,z73,z165],[z33,z47,z204,z73,z165],[z33,z47,z204,z73,z165],[z33,z47,z204,z73,z165],[z33,45232472518214080,36191054735647393,32778032665100929,2088138124],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,2,3,4,6,7],377) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -536,8 +532,6 @@ private def witnessRow_4 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,2,3,4,6,7],377) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_5 :
     let p : List ℕ × ℕ := ([0,1,2,3,4,6,8],377)
     ∀ q ∈ witnessTable,
@@ -546,7 +540,7 @@ private def witnessRow_5 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,2,3,4,6,8],377).1 ++ q.1.map (fun x => ([0,1,2,3,4,6,8],377).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z5,z13,z104,32778032665100443,z70],[z5,z13,z104,z15,z78],[z5,z13,z104,z15,z78],[z5,z13,z104,z15,z78],[z5,z13,z104,z15,z78],[z5,z13,z104,z15,z78],[z5,z13,z104,z15,z78],[z5,z13,z104,z15,z78],[z5,z13,z104,z15,z78],[z5,z13,z104,z15,z78],[z5,z13,z104,z15,z78],[z5,z13,z104,z15,z78],[z5,z13,z104,z15,z78],[z5,z13,z104,z15,z78],[z5,z13,z104,z15,z78],[z5,z13,z104,z15,z78],[z5,z13,z104,z15,z78],[z5,z13,z104,z15,z78],[z5,z13,z104,z15,z78],[z5,z13,z104,z15,z78],[z5,z13,z104,z15,z78],[z5,z13,z104,z15,z78],[z5,z13,z104,z15,z78],[z5,z13,z104,z15,z78],[z5,z13,z104,z15,z78],[z5,z13,z104,z15,z78],[z5,z13,z104,z15,z78],[z5,z13,z104,z15,z78],[z5,z13,z104,z15,z78],[z5,z13,z104,z15,z78],[z5,z13,z104,z15,z78],[z5,z13,z104,z15,z78],[z5,z13,z104,z15,z78],[z5,z13,z104,z15,z78],[z5,z13,z104,z15,z78],[z5,z13,z104,z15,z78],[z5,z13,z104,z15,z78],[z5,z13,z104,z15,z78],[z5,z13,z104,z15,z78],[z5,z13,z104,z15,z78],[z5,z13,z104,z15,z78],[z5,z13,z104,z15,z78],[z5,z13,z104,z15,z78],[z5,z13,z104,z15,z78],[z5,z13,z104,z15,z78],[z5,z13,z104,z15,z78],[z5,z13,z104,z15,z78],[],[],[],[z5,z49,z151,32778032665100672,2088138138],[z5,z49,z151,32495453866131606,z51],[z5,z49,z151,32212875367980182,z7],[z5,z49,z151,31930373879078038,z2],[z5,z49,z151,z73,z165],[z5,z49,z151,z73,z165],[z5,z49,z151,z73,z165],[z5,z49,z151,z73,z165],[z5,z49,z151,z73,z165],[z5,z49,z151,z73,z165],[z5,z49,z151,z73,z165],[z5,z49,z151,z73,z165],[z5,z49,z151,z73,z165],[z5,z49,z151,z73,z165],[z5,z49,z151,z73,z165],[z5,z49,z151,z73,z165],[z5,z49,z151,z73,z165],[z5,z49,z151,z73,z165],[z5,z49,z151,z73,z165],[z5,z49,z151,z73,z165],[z5,z49,z151,z73,z165],[z5,z49,z151,z73,z165],[z5,z49,z151,z73,z165],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,2,3,4,6,8],377).1 ++ q.1.map (fun x => ([0,1,2,3,4,6,8],377).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z5,z13,z104,32778032665100443,z70],[z5,z13,z104,z15,z78],[z5,z13,z104,z15,z78],[z5,z13,z104,z15,z78],[z5,z13,z104,z15,z78],[z5,z13,z104,z15,z78],[z5,z13,z104,z15,z78],[z5,z13,z104,z15,z78],[z5,z13,z104,z15,z78],[z5,z13,z104,z15,z78],[z5,z13,z104,z15,z78],[z5,z13,z104,z15,z78],[z5,z13,z104,z15,z78],[z5,z13,z104,z15,z78],[z5,z13,z104,z15,z78],[z5,z13,z104,z15,z78],[z5,z13,z104,z15,z78],[z5,z13,z104,z15,z78],[z5,z13,z104,z15,z78],[z5,z13,z104,z15,z78],[z5,z13,z104,z15,z78],[z5,z13,z104,z15,z78],[z5,z13,z104,z15,z78],[z5,z13,z104,z15,z78],[z5,z13,z104,z15,z78],[z5,z13,z104,z15,z78],[z5,z13,z104,z15,z78],[z5,z13,z104,z15,z78],[z5,z13,z104,z15,z78],[z5,z13,z104,z15,z78],[z5,z13,z104,z15,z78],[z5,z13,z104,z15,z78],[z5,z13,z104,z15,z78],[z5,z13,z104,z15,z78],[z5,z13,z104,z15,z78],[z5,z13,z104,z15,z78],[z5,z13,z104,z15,z78],[z5,z13,z104,z15,z78],[z5,z13,z104,z15,z78],[z5,z13,z104,z15,z78],[z5,z13,z104,z15,z78],[z5,z13,z104,z15,z78],[z5,z13,z104,z15,z78],[z5,z13,z104,z15,z78],[z5,z13,z104,z15,z78],[z5,z13,z104,z15,z78],[z5,z13,z104,z15,z78],[],[],[],[z5,z49,z151,32778032665100672,2088138138],[z5,z49,z151,32495453866131606,z51],[z5,z49,z151,32212875367980182,z7],[z5,z49,z151,31930373879078038,z2],[z5,z49,z151,z73,z165],[z5,z49,z151,z73,z165],[z5,z49,z151,z73,z165],[z5,z49,z151,z73,z165],[z5,z49,z151,z73,z165],[z5,z49,z151,z73,z165],[z5,z49,z151,z73,z165],[z5,z49,z151,z73,z165],[z5,z49,z151,z73,z165],[z5,z49,z151,z73,z165],[z5,z49,z151,z73,z165],[z5,z49,z151,z73,z165],[z5,z49,z151,z73,z165],[z5,z49,z151,z73,z165],[z5,z49,z151,z73,z165],[z5,z49,z151,z73,z165],[z5,z49,z151,z73,z165],[z5,z49,z151,z73,z165],[z5,z49,z151,z73,z165],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,2,3,4,6,8],377) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -554,8 +548,6 @@ private def witnessRow_5 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,2,3,4,6,8],377) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_6 :
     let p : List ℕ × ℕ := ([0,1,2,3,4,6,9],377)
     ∀ q ∈ witnessTable,
@@ -564,7 +556,7 @@ private def witnessRow_6 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,2,3,4,6,9],377).1 ++ q.1.map (fun x => ([0,1,2,3,4,6,9],377).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z5,z37,z105,32778032665100438,z70],[z5,z37,z105,z251,z78],[z5,z37,z105,z252,z230],[z5,z37,z105,z9,z21],[z5,z37,z105,z9,z21],[z5,z37,z105,z9,z21],[z5,z37,z105,z9,z21],[z5,z37,z105,z9,z21],[z5,z37,z105,z9,z21],[z5,z37,z105,z9,z21],[z5,z37,z105,z9,z21],[z5,z37,z105,z9,z21],[z5,z37,z105,z9,z21],[z5,z37,z105,z9,z21],[z5,z37,z105,z9,z21],[z5,z37,z105,z9,z21],[z5,z37,z105,z9,z21],[z5,z37,z105,z9,z21],[z5,z37,z105,z9,z21],[z5,z37,z105,z9,z21],[z5,z37,z105,z9,z21],[z5,z37,z105,z9,z21],[z5,z37,z105,z9,z21],[z5,z37,z105,z9,z21],[z5,z37,z105,z9,z21],[z5,z37,z105,z9,z21],[z5,z37,z105,z9,z21],[z5,z37,z105,z9,z21],[z5,z37,z105,z9,z21],[z5,z37,z105,z9,z21],[z5,z37,z105,z9,z21],[z5,z37,z105,z9,z21],[z5,z37,z105,z9,z21],[z5,z37,z105,z9,z21],[z5,z37,z105,z9,z21],[z5,z37,z105,z9,z21],[z5,z37,z105,z9,z21],[z5,z37,z105,z9,z21],[z5,z37,z105,z9,z21],[z5,z37,z105,z9,z21],[z5,z37,z105,z9,z21],[z5,z37,z105,z9,z21],[z5,z37,z105,z9,z21],[z5,z37,z105,z9,z21],[z5,z37,z105,z9,z21],[z5,z37,z105,z9,z21],[z5,z37,z105,z9,z21],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,2,3,4,6,9],377).1 ++ q.1.map (fun x => ([0,1,2,3,4,6,9],377).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z5,z37,z105,32778032665100438,z70],[z5,z37,z105,z251,z78],[z5,z37,z105,z252,z230],[z5,z37,z105,z9,z21],[z5,z37,z105,z9,z21],[z5,z37,z105,z9,z21],[z5,z37,z105,z9,z21],[z5,z37,z105,z9,z21],[z5,z37,z105,z9,z21],[z5,z37,z105,z9,z21],[z5,z37,z105,z9,z21],[z5,z37,z105,z9,z21],[z5,z37,z105,z9,z21],[z5,z37,z105,z9,z21],[z5,z37,z105,z9,z21],[z5,z37,z105,z9,z21],[z5,z37,z105,z9,z21],[z5,z37,z105,z9,z21],[z5,z37,z105,z9,z21],[z5,z37,z105,z9,z21],[z5,z37,z105,z9,z21],[z5,z37,z105,z9,z21],[z5,z37,z105,z9,z21],[z5,z37,z105,z9,z21],[z5,z37,z105,z9,z21],[z5,z37,z105,z9,z21],[z5,z37,z105,z9,z21],[z5,z37,z105,z9,z21],[z5,z37,z105,z9,z21],[z5,z37,z105,z9,z21],[z5,z37,z105,z9,z21],[z5,z37,z105,z9,z21],[z5,z37,z105,z9,z21],[z5,z37,z105,z9,z21],[z5,z37,z105,z9,z21],[z5,z37,z105,z9,z21],[z5,z37,z105,z9,z21],[z5,z37,z105,z9,z21],[z5,z37,z105,z9,z21],[z5,z37,z105,z9,z21],[z5,z37,z105,z9,z21],[z5,z37,z105,z9,z21],[z5,z37,z105,z9,z21],[z5,z37,z105,z9,z21],[z5,z37,z105,z9,z21],[z5,z37,z105,z9,z21],[z5,z37,z105,z9,z21],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,2,3,4,6,9],377) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -572,8 +564,6 @@ private def witnessRow_6 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,2,3,4,6,9],377) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_7 :
     let p : List ℕ × ℕ := ([0,1,2,3,4,6,10],377)
     ∀ q ∈ witnessTable,
@@ -582,7 +572,7 @@ private def witnessRow_7 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,2,3,4,6,10],377).1 ++ q.1.map (fun x => ([0,1,2,3,4,6,10],377).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z5,28256771862713170,z244,32778032665100433,2258007429],[],[],[],[],[],[],[z5,z38,z106,32778032665100470,z70],[z5,z38,z106,32495453866075830,z78],[z5,z38,z106,32212875352647350,z230],[z5,z38,z106,z253,z21],[z5,z38,z106,z254,z165],[z5,z38,z106,z11,z10],[z5,z38,z106,z11,z10],[z5,z38,z106,z11,z10],[z5,z38,z106,z11,z10],[z5,z38,z106,z11,z10],[z5,z38,z106,z11,z10],[z5,z38,z106,z11,z10],[z5,z38,z106,z11,z10],[z5,z38,z106,z11,z10],[z5,z38,z106,z11,z10],[z5,z38,z106,z11,z10],[z5,z38,z106,z11,z10],[z5,z38,z106,z11,z10],[z5,z38,z106,z11,z10],[z5,z38,z106,z11,z10],[z5,z38,z106,z11,z10],[z5,z38,z106,z11,z10],[z5,z38,z106,z11,z10],[z5,z38,z106,z11,z10],[z5,z38,z106,z11,z10],[z5,z38,z106,z11,z10],[z5,z38,z106,z11,z10],[z5,z38,z106,z11,z10],[z5,z38,z106,z11,z10],[z5,z38,z106,z11,z10],[z5,z38,z106,z11,z10],[z5,z38,z106,z11,z10],[z5,z38,z106,z11,z10],[z5,z38,z106,z11,z10],[z5,z38,z106,z11,z10],[z5,z38,z106,z11,z10],[z5,z38,z106,z11,z10],[z5,z38,z106,z11,z10],[z5,z38,z106,z11,z10],[z5,z38,z106,z11,z10],[z5,z38,z106,z11,z10],[z5,z38,z106,z11,z10],[z5,z38,z106,z11,z10],[z5,z38,z106,z11,z10],[z5,z38,z106,z11,z10],[z5,z38,z106,z11,z10],[z5,z38,z106,z11,z10],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,2,3,4,6,10],377).1 ++ q.1.map (fun x => ([0,1,2,3,4,6,10],377).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z5,28256771862713170,z244,32778032665100433,2258007429],[],[],[],[],[],[],[z5,z38,z106,32778032665100470,z70],[z5,z38,z106,32495453866075830,z78],[z5,z38,z106,32212875352647350,z230],[z5,z38,z106,z253,z21],[z5,z38,z106,z254,z165],[z5,z38,z106,z11,z10],[z5,z38,z106,z11,z10],[z5,z38,z106,z11,z10],[z5,z38,z106,z11,z10],[z5,z38,z106,z11,z10],[z5,z38,z106,z11,z10],[z5,z38,z106,z11,z10],[z5,z38,z106,z11,z10],[z5,z38,z106,z11,z10],[z5,z38,z106,z11,z10],[z5,z38,z106,z11,z10],[z5,z38,z106,z11,z10],[z5,z38,z106,z11,z10],[z5,z38,z106,z11,z10],[z5,z38,z106,z11,z10],[z5,z38,z106,z11,z10],[z5,z38,z106,z11,z10],[z5,z38,z106,z11,z10],[z5,z38,z106,z11,z10],[z5,z38,z106,z11,z10],[z5,z38,z106,z11,z10],[z5,z38,z106,z11,z10],[z5,z38,z106,z11,z10],[z5,z38,z106,z11,z10],[z5,z38,z106,z11,z10],[z5,z38,z106,z11,z10],[z5,z38,z106,z11,z10],[z5,z38,z106,z11,z10],[z5,z38,z106,z11,z10],[z5,z38,z106,z11,z10],[z5,z38,z106,z11,z10],[z5,z38,z106,z11,z10],[z5,z38,z106,z11,z10],[z5,z38,z106,z11,z10],[z5,z38,z106,z11,z10],[z5,z38,z106,z11,z10],[z5,z38,z106,z11,z10],[z5,z38,z106,z11,z10],[z5,z38,z106,z11,z10],[z5,z38,z106,z11,z10],[z5,z38,z106,z11,z10],[z5,z38,z106,z11,z10],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,2,3,4,6,10],377) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -590,8 +580,6 @@ private def witnessRow_7 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,2,3,4,6,10],377) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_8 :
     let p : List ℕ × ℕ := ([0,1,2,3,4,7,8],377)
     ∀ q ∈ witnessTable,
@@ -600,7 +588,7 @@ private def witnessRow_8 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,2,3,4,7,8],377).1 ++ q.1.map (fun x => ([0,1,2,3,4,7,8],377).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z18,z13,z107,32778032665100443,2088138117],[z18,z13,z107,z15,z58],[z18,z13,z107,z15,z58],[z18,z13,z107,z15,z58],[z18,z13,z107,z15,z58],[z18,z13,z107,z15,z58],[z18,z13,z107,z15,z58],[z18,z13,z107,z15,z58],[z18,z13,z107,z15,z58],[z18,z13,z107,z15,z58],[z18,z13,z107,z15,z58],[z18,z13,z107,z15,z58],[z18,z13,z107,z15,z58],[z18,z13,z107,z15,z58],[z18,z13,z107,z15,z58],[z18,z13,z107,z15,z58],[z18,z13,z107,z15,z58],[z18,z13,z107,z15,z58],[z18,z13,z107,z15,z58],[z18,z13,z107,z15,z58],[z18,z13,z107,z15,z58],[z18,z13,z107,z15,z58],[z18,z13,z107,z15,z58],[z18,z13,z107,z15,z58],[z18,z13,z107,z15,z58],[z18,z13,z107,z15,z58],[z18,z13,z107,z15,z58],[z18,z13,z107,z15,z58],[z18,z13,z107,z15,z58],[z18,z13,z107,z15,z58],[z18,z13,z107,z15,z58],[z18,z13,z107,z15,z58],[z18,z13,z107,z15,z58],[z18,z13,z107,z15,z58],[z18,z13,z107,z15,z58],[z18,z13,z107,z15,z58],[z18,z13,z107,z15,z58],[z18,z13,z107,z15,z58],[z18,z13,z107,z15,z58],[z18,z13,z107,z15,z58],[z18,z13,z107,z15,z58],[z18,z13,z107,z15,z58],[z18,z13,z107,z15,z58],[z18,z13,z107,z15,z58],[z18,z13,z107,z15,z58],[z18,z13,z107,z15,z58],[z18,z13,z107,z15,z58],[],[],[],[z18,z49,z207,32495453866131622,1971750260],[z18,z49,z207,31930373878748582,z21],[z18,z49,z207,31667586774504870,z165],[z18,z49,z207,36451677831075238,z10],[z18,z49,z207,z192,z193],[z18,z49,z207,z192,z193],[z18,z49,z207,z192,z193],[z18,z49,z207,z192,z193],[z18,z49,z207,z192,z193],[z18,z49,z207,z192,z193],[z18,z49,z207,z192,z193],[z18,z49,z207,z192,z193],[z18,z49,z207,z192,z193],[z18,z49,z207,z192,z193],[z18,z49,z207,z192,z193],[z18,z49,z207,z192,z193],[z18,z49,z207,z192,z193],[z18,z49,z207,z192,z193],[z18,z49,z207,z192,z193],[z18,z49,z207,z192,z193],[z18,z49,z207,z192,z193],[z18,z49,z207,z192,z193],[z18,z49,z207,z192,z193],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,2,3,4,7,8],377).1 ++ q.1.map (fun x => ([0,1,2,3,4,7,8],377).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z18,z13,z107,32778032665100443,2088138117],[z18,z13,z107,z15,z58],[z18,z13,z107,z15,z58],[z18,z13,z107,z15,z58],[z18,z13,z107,z15,z58],[z18,z13,z107,z15,z58],[z18,z13,z107,z15,z58],[z18,z13,z107,z15,z58],[z18,z13,z107,z15,z58],[z18,z13,z107,z15,z58],[z18,z13,z107,z15,z58],[z18,z13,z107,z15,z58],[z18,z13,z107,z15,z58],[z18,z13,z107,z15,z58],[z18,z13,z107,z15,z58],[z18,z13,z107,z15,z58],[z18,z13,z107,z15,z58],[z18,z13,z107,z15,z58],[z18,z13,z107,z15,z58],[z18,z13,z107,z15,z58],[z18,z13,z107,z15,z58],[z18,z13,z107,z15,z58],[z18,z13,z107,z15,z58],[z18,z13,z107,z15,z58],[z18,z13,z107,z15,z58],[z18,z13,z107,z15,z58],[z18,z13,z107,z15,z58],[z18,z13,z107,z15,z58],[z18,z13,z107,z15,z58],[z18,z13,z107,z15,z58],[z18,z13,z107,z15,z58],[z18,z13,z107,z15,z58],[z18,z13,z107,z15,z58],[z18,z13,z107,z15,z58],[z18,z13,z107,z15,z58],[z18,z13,z107,z15,z58],[z18,z13,z107,z15,z58],[z18,z13,z107,z15,z58],[z18,z13,z107,z15,z58],[z18,z13,z107,z15,z58],[z18,z13,z107,z15,z58],[z18,z13,z107,z15,z58],[z18,z13,z107,z15,z58],[z18,z13,z107,z15,z58],[z18,z13,z107,z15,z58],[z18,z13,z107,z15,z58],[z18,z13,z107,z15,z58],[],[],[],[z18,z49,z207,32495453866131622,1971750260],[z18,z49,z207,31930373878748582,z21],[z18,z49,z207,31667586774504870,z165],[z18,z49,z207,36451677831075238,z10],[z18,z49,z207,z192,z193],[z18,z49,z207,z192,z193],[z18,z49,z207,z192,z193],[z18,z49,z207,z192,z193],[z18,z49,z207,z192,z193],[z18,z49,z207,z192,z193],[z18,z49,z207,z192,z193],[z18,z49,z207,z192,z193],[z18,z49,z207,z192,z193],[z18,z49,z207,z192,z193],[z18,z49,z207,z192,z193],[z18,z49,z207,z192,z193],[z18,z49,z207,z192,z193],[z18,z49,z207,z192,z193],[z18,z49,z207,z192,z193],[z18,z49,z207,z192,z193],[z18,z49,z207,z192,z193],[z18,z49,z207,z192,z193],[z18,z49,z207,z192,z193],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,2,3,4,7,8],377) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -608,8 +596,6 @@ private def witnessRow_8 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,2,3,4,7,8],377) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_9 :
     let p : List ℕ × ℕ := ([0,1,2,3,4,7,9],377)
     ∀ q ∈ witnessTable,
@@ -618,7 +604,7 @@ private def witnessRow_9 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,2,3,4,7,9],377).1 ++ q.1.map (fun x => ([0,1,2,3,4,7,9],377).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z18,z39,z108,32778032665100438,z70],[z18,z39,z108,z251,z78],[z18,z39,z108,z252,z230],[z18,z39,z108,z9,z21],[z18,z39,z108,z9,z21],[z18,z39,z108,z9,z21],[z18,z39,z108,z9,z21],[z18,z39,z108,z9,z21],[z18,z39,z108,z9,z21],[z18,z39,z108,z9,z21],[z18,z39,z108,z9,z21],[z18,z39,z108,z9,z21],[z18,z39,z108,z9,z21],[z18,z39,z108,z9,z21],[z18,z39,z108,z9,z21],[z18,z39,z108,z9,z21],[z18,z39,z108,z9,z21],[z18,z39,z108,z9,z21],[z18,z39,z108,z9,z21],[z18,z39,z108,z9,z21],[z18,z39,z108,z9,z21],[z18,z39,z108,z9,z21],[z18,z39,z108,z9,z21],[z18,z39,z108,z9,z21],[z18,z39,z108,z9,z21],[z18,z39,z108,z9,z21],[z18,z39,z108,z9,z21],[z18,z39,z108,z9,z21],[z18,z39,z108,z9,z21],[z18,z39,z108,z9,z21],[z18,z39,z108,z9,z21],[z18,z39,z108,z9,z21],[z18,z39,z108,z9,z21],[z18,z39,z108,z9,z21],[z18,z39,z108,z9,z21],[z18,z39,z108,z9,z21],[z18,z39,z108,z9,z21],[z18,z39,z108,z9,z21],[z18,z39,z108,z9,z21],[z18,z39,z108,z9,z21],[z18,z39,z108,z9,z21],[z18,z39,z108,z9,z21],[z18,z39,z108,z9,z21],[z18,z39,z108,z9,z21],[z18,z39,z108,z9,z21],[z18,z39,z108,z9,z21],[z18,z39,z108,z9,z21],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,2,3,4,7,9],377).1 ++ q.1.map (fun x => ([0,1,2,3,4,7,9],377).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z18,z39,z108,32778032665100438,z70],[z18,z39,z108,z251,z78],[z18,z39,z108,z252,z230],[z18,z39,z108,z9,z21],[z18,z39,z108,z9,z21],[z18,z39,z108,z9,z21],[z18,z39,z108,z9,z21],[z18,z39,z108,z9,z21],[z18,z39,z108,z9,z21],[z18,z39,z108,z9,z21],[z18,z39,z108,z9,z21],[z18,z39,z108,z9,z21],[z18,z39,z108,z9,z21],[z18,z39,z108,z9,z21],[z18,z39,z108,z9,z21],[z18,z39,z108,z9,z21],[z18,z39,z108,z9,z21],[z18,z39,z108,z9,z21],[z18,z39,z108,z9,z21],[z18,z39,z108,z9,z21],[z18,z39,z108,z9,z21],[z18,z39,z108,z9,z21],[z18,z39,z108,z9,z21],[z18,z39,z108,z9,z21],[z18,z39,z108,z9,z21],[z18,z39,z108,z9,z21],[z18,z39,z108,z9,z21],[z18,z39,z108,z9,z21],[z18,z39,z108,z9,z21],[z18,z39,z108,z9,z21],[z18,z39,z108,z9,z21],[z18,z39,z108,z9,z21],[z18,z39,z108,z9,z21],[z18,z39,z108,z9,z21],[z18,z39,z108,z9,z21],[z18,z39,z108,z9,z21],[z18,z39,z108,z9,z21],[z18,z39,z108,z9,z21],[z18,z39,z108,z9,z21],[z18,z39,z108,z9,z21],[z18,z39,z108,z9,z21],[z18,z39,z108,z9,z21],[z18,z39,z108,z9,z21],[z18,z39,z108,z9,z21],[z18,z39,z108,z9,z21],[z18,z39,z108,z9,z21],[z18,z39,z108,z9,z21],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,2,3,4,7,9],377) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -626,8 +612,6 @@ private def witnessRow_9 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,2,3,4,7,9],377) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_10 :
     let p : List ℕ × ℕ := ([0,1,2,3,4,7,10],377)
     ∀ q ∈ witnessTable,
@@ -636,7 +620,7 @@ private def witnessRow_10 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,2,3,4,7,10],377).1 ++ q.1.map (fun x => ([0,1,2,3,4,7,10],377).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z18,28256771862712913,z244,32778032665100433,2255848886],[],[],[],[],[],[],[z18,z40,z109,32778032665100470,z70],[z18,z40,z109,32495453866075830,z78],[z18,z40,z109,32212875352647350,z230],[z18,z40,z109,z253,z21],[z18,z40,z109,z254,z165],[z18,z40,z109,z11,z10],[z18,z40,z109,z11,z10],[z18,z40,z109,z11,z10],[z18,z40,z109,z11,z10],[z18,z40,z109,z11,z10],[z18,z40,z109,z11,z10],[z18,z40,z109,z11,z10],[z18,z40,z109,z11,z10],[z18,z40,z109,z11,z10],[z18,z40,z109,z11,z10],[z18,z40,z109,z11,z10],[z18,z40,z109,z11,z10],[z18,z40,z109,z11,z10],[z18,z40,z109,z11,z10],[z18,z40,z109,z11,z10],[z18,z40,z109,z11,z10],[z18,z40,z109,z11,z10],[z18,z40,z109,z11,z10],[z18,z40,z109,z11,z10],[z18,z40,z109,z11,z10],[z18,z40,z109,z11,z10],[z18,z40,z109,z11,z10],[z18,z40,z109,z11,z10],[z18,z40,z109,z11,z10],[z18,z40,z109,z11,z10],[z18,z40,z109,z11,z10],[z18,z40,z109,z11,z10],[z18,z40,z109,z11,z10],[z18,z40,z109,z11,z10],[z18,z40,z109,z11,z10],[z18,z40,z109,z11,z10],[z18,z40,z109,z11,z10],[z18,z40,z109,z11,z10],[z18,z40,z109,z11,z10],[z18,z40,z109,z11,z10],[z18,z40,z109,z11,z10],[z18,z40,z109,z11,z10],[z18,z40,z109,z11,z10],[z18,z40,z109,z11,z10],[z18,z40,z109,z11,z10],[z18,z40,z109,z11,z10],[z18,z40,z109,z11,z10],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,2,3,4,7,10],377).1 ++ q.1.map (fun x => ([0,1,2,3,4,7,10],377).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z18,28256771862712913,z244,32778032665100433,2255848886],[],[],[],[],[],[],[z18,z40,z109,32778032665100470,z70],[z18,z40,z109,32495453866075830,z78],[z18,z40,z109,32212875352647350,z230],[z18,z40,z109,z253,z21],[z18,z40,z109,z254,z165],[z18,z40,z109,z11,z10],[z18,z40,z109,z11,z10],[z18,z40,z109,z11,z10],[z18,z40,z109,z11,z10],[z18,z40,z109,z11,z10],[z18,z40,z109,z11,z10],[z18,z40,z109,z11,z10],[z18,z40,z109,z11,z10],[z18,z40,z109,z11,z10],[z18,z40,z109,z11,z10],[z18,z40,z109,z11,z10],[z18,z40,z109,z11,z10],[z18,z40,z109,z11,z10],[z18,z40,z109,z11,z10],[z18,z40,z109,z11,z10],[z18,z40,z109,z11,z10],[z18,z40,z109,z11,z10],[z18,z40,z109,z11,z10],[z18,z40,z109,z11,z10],[z18,z40,z109,z11,z10],[z18,z40,z109,z11,z10],[z18,z40,z109,z11,z10],[z18,z40,z109,z11,z10],[z18,z40,z109,z11,z10],[z18,z40,z109,z11,z10],[z18,z40,z109,z11,z10],[z18,z40,z109,z11,z10],[z18,z40,z109,z11,z10],[z18,z40,z109,z11,z10],[z18,z40,z109,z11,z10],[z18,z40,z109,z11,z10],[z18,z40,z109,z11,z10],[z18,z40,z109,z11,z10],[z18,z40,z109,z11,z10],[z18,z40,z109,z11,z10],[z18,z40,z109,z11,z10],[z18,z40,z109,z11,z10],[z18,z40,z109,z11,z10],[z18,z40,z109,z11,z10],[z18,z40,z109,z11,z10],[z18,z40,z109,z11,z10],[z18,z40,z109,z11,z10],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,2,3,4,7,10],377) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -644,8 +628,6 @@ private def witnessRow_10 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,2,3,4,7,10],377) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_11 :
     let p : List ℕ × ℕ := ([0,1,2,3,4,7,11],377)
     ∀ q ∈ witnessTable,
@@ -654,7 +636,7 @@ private def witnessRow_11 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,2,3,4,7,11],377).1 ++ q.1.map (fun x => ([0,1,2,3,4,7,11],377).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z18,z226,45231369013543012,32778032665100432,z233],[],[],[],[],[],[],[],[],[],[],[],[],[],[z18,z226,40709077688500324,32778032665100433,2258007429],[],[],[z18,z226,z244,32778032665100433,2258007429],[z18,z226,45230351106293860,32495453866070416,2524284276],[],[],[],[],[z18,z62,z110,32778032665100437,2255848858],[],[z18,z62,z110,32495453866083989,z78],[z18,z62,z110,32212875354752661,z230],[z18,z62,z110,31930370223425173,z21],[z18,z62,z110,31666581922039445,z165],[z18,z62,z110,36200967874987669,z10],[z18,z62,z110,z27,1920036992],[z18,z62,z110,z27,z14],[z18,z62,z110,z27,z14],[z18,z62,z110,z27,z14],[z18,z62,z110,z27,z14],[z18,z62,z110,z27,z14],[z18,z62,z110,z27,z14],[z18,z62,z110,z27,z14],[z18,z62,z110,z27,z14],[z18,z62,z110,z27,z14],[z18,z62,z110,z27,z14],[z18,z62,z110,z27,z14],[z18,z62,z110,z27,z14],[z18,z62,z110,z27,z14],[z18,z62,z110,z27,z14],[z18,z62,z110,z27,z14],[z18,z62,z110,z27,z14],[z18,z62,z110,z27,z14],[z18,z62,z110,z27,z14],[z18,z62,z110,z27,z14],[z18,z62,z110,z27,z14],[z18,z62,z110,z27,z14],[z18,z62,z110,z27,z14],[z18,z62,z110,z27,z14],[z18,z62,z110,z27,z14],[z18,z62,z110,z27,z14],[z18,z62,z110,z27,z14],[z18,z62,z110,z27,z14],[z18,z62,z110,z27,z14],[z18,z62,z110,z27,z14],[z18,z62,z110,z27,z14],[z18,z62,z110,z27,z14],[z18,z62,z110,z27,z14],[z18,z62,z110,z27,z14],[z18,z62,z110,z27,z14],[z18,z62,z110,z27,z14],[z18,z62,z110,z27,z14],[z18,z62,z110,z27,z14],[z18,z62,z110,z27,z14],[z18,z62,z110,z27,z14],[z18,z62,z110,z27,z14],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,2,3,4,7,11],377).1 ++ q.1.map (fun x => ([0,1,2,3,4,7,11],377).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z18,z226,45231369013543012,32778032665100432,z233],[],[],[],[],[],[],[],[],[],[],[],[],[],[z18,z226,40709077688500324,32778032665100433,2258007429],[],[],[z18,z226,z244,32778032665100433,2258007429],[z18,z226,45230351106293860,32495453866070416,2524284276],[],[],[],[],[z18,z62,z110,32778032665100437,2255848858],[],[z18,z62,z110,32495453866083989,z78],[z18,z62,z110,32212875354752661,z230],[z18,z62,z110,31930370223425173,z21],[z18,z62,z110,31666581922039445,z165],[z18,z62,z110,36200967874987669,z10],[z18,z62,z110,z27,1920036992],[z18,z62,z110,z27,z14],[z18,z62,z110,z27,z14],[z18,z62,z110,z27,z14],[z18,z62,z110,z27,z14],[z18,z62,z110,z27,z14],[z18,z62,z110,z27,z14],[z18,z62,z110,z27,z14],[z18,z62,z110,z27,z14],[z18,z62,z110,z27,z14],[z18,z62,z110,z27,z14],[z18,z62,z110,z27,z14],[z18,z62,z110,z27,z14],[z18,z62,z110,z27,z14],[z18,z62,z110,z27,z14],[z18,z62,z110,z27,z14],[z18,z62,z110,z27,z14],[z18,z62,z110,z27,z14],[z18,z62,z110,z27,z14],[z18,z62,z110,z27,z14],[z18,z62,z110,z27,z14],[z18,z62,z110,z27,z14],[z18,z62,z110,z27,z14],[z18,z62,z110,z27,z14],[z18,z62,z110,z27,z14],[z18,z62,z110,z27,z14],[z18,z62,z110,z27,z14],[z18,z62,z110,z27,z14],[z18,z62,z110,z27,z14],[z18,z62,z110,z27,z14],[z18,z62,z110,z27,z14],[z18,z62,z110,z27,z14],[z18,z62,z110,z27,z14],[z18,z62,z110,z27,z14],[z18,z62,z110,z27,z14],[z18,z62,z110,z27,z14],[z18,z62,z110,z27,z14],[z18,z62,z110,z27,z14],[z18,z62,z110,z27,z14],[z18,z62,z110,z27,z14],[z18,z62,z110,z27,z14],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,2,3,4,7,11],377) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -662,8 +644,6 @@ private def witnessRow_11 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,2,3,4,7,11],377) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_12 :
     let p : List ℕ × ℕ := ([0,1,2,3,5,6,7],377)
     ∀ q ∈ witnessTable,
@@ -672,7 +652,7 @@ private def witnessRow_12 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,2,3,5,6,7],377).1 ++ q.1.map (fun x => ([0,1,2,3,5,6,7],377).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z79,49751133046137441,41839250279338144,37281632292470933,z32],[],[],[],[],[],[],[],[z79,z36,z111,z81,z52],[z79,z36,z111,z81,z52],[z79,z36,z111,z81,z52],[z79,z36,z111,z81,z52],[z79,z36,z111,z81,z52],[z79,z36,z111,z81,z52],[z79,z36,z111,z81,z52],[z79,z36,z111,z81,z52],[z79,z36,z111,z81,z52],[z79,z36,z111,z81,z52],[z79,z36,z111,z81,z52],[z79,z36,z111,z81,z52],[z79,z36,z111,z81,z52],[z79,z36,z111,z81,z52],[z79,z36,z111,z81,z52],[z79,z36,z111,z81,z52],[z79,z36,z111,z81,z52],[z79,z36,z111,z81,z52],[z79,z36,z111,z81,z52],[z79,z36,z111,z81,z52],[z79,z36,z111,z81,z52],[z79,z36,z111,z81,z52],[z79,z36,z111,z81,z52],[z79,z36,z111,z81,z52],[z79,z36,z111,z81,z52],[z79,z36,z111,z81,z52],[z79,z36,z111,z81,z52],[z79,z36,z111,z81,z52],[z79,z36,z111,z81,z52],[z79,z36,z111,z81,z52],[z79,z36,z111,z81,z52],[z79,z36,z111,z81,z52],[z79,z36,z111,z81,z52],[z79,z36,z111,z81,z52],[z79,z36,z111,z81,z52],[z79,z36,z111,z81,z52],[z79,z36,z111,z81,z52],[z79,z36,z111,z81,z52],[z79,z36,z111,z81,z52],[z79,z36,z111,z81,z52],[z79,z36,z111,z81,z52],[z79,z36,z111,z81,z52],[z79,z36,z111,z81,z52],[z79,z36,z111,z81,z52],[z79,z36,z111,z81,z52],[z79,z36,z111,z81,z52],[z79,z36,z111,z81,z52],[],[],[z79,z47,z205,37563107269181824,z51],[z79,z47,z205,32495453866131606,1987409029],[z79,z47,z205,32212875367980182,1970570611],[z79,z47,z205,31930373879078038,1954902898],[z79,z47,z205,z73,z218],[z79,z47,z205,z73,z218],[z79,z47,z205,z73,z218],[z79,z47,z205,z73,z218],[z79,z47,z205,z73,z218],[z79,z47,z205,z73,z218],[z79,z47,z205,z73,z218],[z79,z47,z205,z73,z218],[z79,z47,z205,z73,z218],[z79,z47,z205,z73,z218],[z79,z47,z205,z73,z218],[z79,z47,z205,z73,z218],[z79,z47,z205,z73,z218],[z79,z47,z205,z73,z218],[z79,z47,z205,z73,z218],[z79,z47,z205,z73,z218],[z79,z47,z205,z73,z218],[z79,z47,z205,z73,z218],[z79,z47,z205,z73,z218],[z79,z47,z205,z73,z218],[z79,45232472518214080,36191054735647393,37844582245892737,z51],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,2,3,5,6,7],377).1 ++ q.1.map (fun x => ([0,1,2,3,5,6,7],377).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z79,49751133046137441,41839250279338144,37281632292470933,z32],[],[],[],[],[],[],[],[z79,z36,z111,z81,z52],[z79,z36,z111,z81,z52],[z79,z36,z111,z81,z52],[z79,z36,z111,z81,z52],[z79,z36,z111,z81,z52],[z79,z36,z111,z81,z52],[z79,z36,z111,z81,z52],[z79,z36,z111,z81,z52],[z79,z36,z111,z81,z52],[z79,z36,z111,z81,z52],[z79,z36,z111,z81,z52],[z79,z36,z111,z81,z52],[z79,z36,z111,z81,z52],[z79,z36,z111,z81,z52],[z79,z36,z111,z81,z52],[z79,z36,z111,z81,z52],[z79,z36,z111,z81,z52],[z79,z36,z111,z81,z52],[z79,z36,z111,z81,z52],[z79,z36,z111,z81,z52],[z79,z36,z111,z81,z52],[z79,z36,z111,z81,z52],[z79,z36,z111,z81,z52],[z79,z36,z111,z81,z52],[z79,z36,z111,z81,z52],[z79,z36,z111,z81,z52],[z79,z36,z111,z81,z52],[z79,z36,z111,z81,z52],[z79,z36,z111,z81,z52],[z79,z36,z111,z81,z52],[z79,z36,z111,z81,z52],[z79,z36,z111,z81,z52],[z79,z36,z111,z81,z52],[z79,z36,z111,z81,z52],[z79,z36,z111,z81,z52],[z79,z36,z111,z81,z52],[z79,z36,z111,z81,z52],[z79,z36,z111,z81,z52],[z79,z36,z111,z81,z52],[z79,z36,z111,z81,z52],[z79,z36,z111,z81,z52],[z79,z36,z111,z81,z52],[z79,z36,z111,z81,z52],[z79,z36,z111,z81,z52],[z79,z36,z111,z81,z52],[z79,z36,z111,z81,z52],[z79,z36,z111,z81,z52],[],[],[z79,z47,z205,37563107269181824,z51],[z79,z47,z205,32495453866131606,1987409029],[z79,z47,z205,32212875367980182,1970570611],[z79,z47,z205,31930373879078038,1954902898],[z79,z47,z205,z73,z218],[z79,z47,z205,z73,z218],[z79,z47,z205,z73,z218],[z79,z47,z205,z73,z218],[z79,z47,z205,z73,z218],[z79,z47,z205,z73,z218],[z79,z47,z205,z73,z218],[z79,z47,z205,z73,z218],[z79,z47,z205,z73,z218],[z79,z47,z205,z73,z218],[z79,z47,z205,z73,z218],[z79,z47,z205,z73,z218],[z79,z47,z205,z73,z218],[z79,z47,z205,z73,z218],[z79,z47,z205,z73,z218],[z79,z47,z205,z73,z218],[z79,z47,z205,z73,z218],[z79,z47,z205,z73,z218],[z79,z47,z205,z73,z218],[z79,z47,z205,z73,z218],[z79,45232472518214080,36191054735647393,37844582245892737,z51],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,2,3,5,6,7],377) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -680,8 +660,6 @@ private def witnessRow_12 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,2,3,5,6,7],377) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_13 :
     let p : List ℕ × ℕ := ([0,1,2,3,5,6,8],377)
     ∀ q ∈ witnessTable,
@@ -690,7 +668,7 @@ private def witnessRow_13 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,2,3,5,6,8],377).1 ++ q.1.map (fun x => ([0,1,2,3,5,6,8],377).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z24,z13,z112,37281632292470939,z54],[z24,z13,z112,z15,z92],[z24,z13,z112,z15,z92],[z24,z13,z112,z15,z92],[z24,z13,z112,z15,z92],[z24,z13,z112,z15,z92],[z24,z13,z112,z15,z92],[z24,z13,z112,z15,z92],[z24,z13,z112,z15,z92],[z24,z13,z112,z15,z92],[z24,z13,z112,z15,z92],[z24,z13,z112,z15,z92],[z24,z13,z112,z15,z92],[z24,z13,z112,z15,z92],[z24,z13,z112,z15,z92],[z24,z13,z112,z15,z92],[z24,z13,z112,z15,z92],[z24,z13,z112,z15,z92],[z24,z13,z112,z15,z92],[z24,z13,z112,z15,z92],[z24,z13,z112,z15,z92],[z24,z13,z112,z15,z92],[z24,z13,z112,z15,z92],[z24,z13,z112,z15,z92],[z24,z13,z112,z15,z92],[z24,z13,z112,z15,z92],[z24,z13,z112,z15,z92],[z24,z13,z112,z15,z92],[z24,z13,z112,z15,z92],[z24,z13,z112,z15,z92],[z24,z13,z112,z15,z92],[z24,z13,z112,z15,z92],[z24,z13,z112,z15,z92],[z24,z13,z112,z15,z92],[z24,z13,z112,z15,z92],[z24,z13,z112,z15,z92],[z24,z13,z112,z15,z92],[z24,z13,z112,z15,z92],[z24,z13,z112,z15,z92],[z24,z13,z112,z15,z92],[z24,z13,z112,z15,z92],[z24,z13,z112,z15,z92],[z24,z13,z112,z15,z92],[z24,z13,z112,z15,z92],[z24,z13,z112,z15,z92],[z24,z13,z112,z15,z92],[z24,z13,z112,z15,z92],[],[],[],[z24,z49,z208,32495453866131605,1987409029],[z24,z49,z208,32212875367978645,1970570611],[z24,z49,z208,31930373879142037,1954902898],[z24,z49,z208,31667586758121109,z218],[z24,z49,z208,z194,z10],[z24,z49,z208,z194,z10],[z24,z49,z208,z194,z10],[z24,z49,z208,z194,z10],[z24,z49,z208,z194,z10],[z24,z49,z208,z194,z10],[z24,z49,z208,z194,z10],[z24,z49,z208,z194,z10],[z24,z49,z208,z194,z10],[z24,z49,z208,z194,z10],[z24,z49,z208,z194,z10],[z24,z49,z208,z194,z10],[z24,z49,z208,z194,z10],[z24,z49,z208,z194,z10],[z24,z49,z208,z194,z10],[z24,z49,z208,z194,z10],[z24,z49,z208,z194,z10],[z24,z49,z208,z194,z10],[z24,z49,z208,z194,z10],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,2,3,5,6,8],377).1 ++ q.1.map (fun x => ([0,1,2,3,5,6,8],377).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z24,z13,z112,37281632292470939,z54],[z24,z13,z112,z15,z92],[z24,z13,z112,z15,z92],[z24,z13,z112,z15,z92],[z24,z13,z112,z15,z92],[z24,z13,z112,z15,z92],[z24,z13,z112,z15,z92],[z24,z13,z112,z15,z92],[z24,z13,z112,z15,z92],[z24,z13,z112,z15,z92],[z24,z13,z112,z15,z92],[z24,z13,z112,z15,z92],[z24,z13,z112,z15,z92],[z24,z13,z112,z15,z92],[z24,z13,z112,z15,z92],[z24,z13,z112,z15,z92],[z24,z13,z112,z15,z92],[z24,z13,z112,z15,z92],[z24,z13,z112,z15,z92],[z24,z13,z112,z15,z92],[z24,z13,z112,z15,z92],[z24,z13,z112,z15,z92],[z24,z13,z112,z15,z92],[z24,z13,z112,z15,z92],[z24,z13,z112,z15,z92],[z24,z13,z112,z15,z92],[z24,z13,z112,z15,z92],[z24,z13,z112,z15,z92],[z24,z13,z112,z15,z92],[z24,z13,z112,z15,z92],[z24,z13,z112,z15,z92],[z24,z13,z112,z15,z92],[z24,z13,z112,z15,z92],[z24,z13,z112,z15,z92],[z24,z13,z112,z15,z92],[z24,z13,z112,z15,z92],[z24,z13,z112,z15,z92],[z24,z13,z112,z15,z92],[z24,z13,z112,z15,z92],[z24,z13,z112,z15,z92],[z24,z13,z112,z15,z92],[z24,z13,z112,z15,z92],[z24,z13,z112,z15,z92],[z24,z13,z112,z15,z92],[z24,z13,z112,z15,z92],[z24,z13,z112,z15,z92],[z24,z13,z112,z15,z92],[],[],[],[z24,z49,z208,32495453866131605,1987409029],[z24,z49,z208,32212875367978645,1970570611],[z24,z49,z208,31930373879142037,1954902898],[z24,z49,z208,31667586758121109,z218],[z24,z49,z208,z194,z10],[z24,z49,z208,z194,z10],[z24,z49,z208,z194,z10],[z24,z49,z208,z194,z10],[z24,z49,z208,z194,z10],[z24,z49,z208,z194,z10],[z24,z49,z208,z194,z10],[z24,z49,z208,z194,z10],[z24,z49,z208,z194,z10],[z24,z49,z208,z194,z10],[z24,z49,z208,z194,z10],[z24,z49,z208,z194,z10],[z24,z49,z208,z194,z10],[z24,z49,z208,z194,z10],[z24,z49,z208,z194,z10],[z24,z49,z208,z194,z10],[z24,z49,z208,z194,z10],[z24,z49,z208,z194,z10],[z24,z49,z208,z194,z10],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,2,3,5,6,8],377) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -698,8 +676,6 @@ private def witnessRow_13 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,2,3,5,6,8],377) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_14 :
     let p : List ℕ × ℕ := ([0,1,2,3,5,6,9],377)
     ∀ q ∈ witnessTable,
@@ -708,7 +684,7 @@ private def witnessRow_14 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,2,3,5,6,9],377).1 ++ q.1.map (fun x => ([0,1,2,3,5,6,9],377).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z24,z37,z113,37281632292470934,z54],[z24,z37,z113,z251,z92],[z24,z37,z113,z252,z152],[z24,z37,z113,z9,z43],[z24,z37,z113,z9,z43],[z24,z37,z113,z9,z43],[z24,z37,z113,z9,z43],[z24,z37,z113,z9,z43],[z24,z37,z113,z9,z43],[z24,z37,z113,z9,z43],[z24,z37,z113,z9,z43],[z24,z37,z113,z9,z43],[z24,z37,z113,z9,z43],[z24,z37,z113,z9,z43],[z24,z37,z113,z9,z43],[z24,z37,z113,z9,z43],[z24,z37,z113,z9,z43],[z24,z37,z113,z9,z43],[z24,z37,z113,z9,z43],[z24,z37,z113,z9,z43],[z24,z37,z113,z9,z43],[z24,z37,z113,z9,z43],[z24,z37,z113,z9,z43],[z24,z37,z113,z9,z43],[z24,z37,z113,z9,z43],[z24,z37,z113,z9,z43],[z24,z37,z113,z9,z43],[z24,z37,z113,z9,z43],[z24,z37,z113,z9,z43],[z24,z37,z113,z9,z43],[z24,z37,z113,z9,z43],[z24,z37,z113,z9,z43],[z24,z37,z113,z9,z43],[z24,z37,z113,z9,z43],[z24,z37,z113,z9,z43],[z24,z37,z113,z9,z43],[z24,z37,z113,z9,z43],[z24,z37,z113,z9,z43],[z24,z37,z113,z9,z43],[z24,z37,z113,z9,z43],[z24,z37,z113,z9,z43],[z24,z37,z113,z9,z43],[z24,z37,z113,z9,z43],[z24,z37,z113,z9,z43],[z24,z37,z113,z9,z43],[z24,z37,z113,z9,z43],[z24,z37,z113,z9,z43],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,2,3,5,6,9],377).1 ++ q.1.map (fun x => ([0,1,2,3,5,6,9],377).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z24,z37,z113,37281632292470934,z54],[z24,z37,z113,z251,z92],[z24,z37,z113,z252,z152],[z24,z37,z113,z9,z43],[z24,z37,z113,z9,z43],[z24,z37,z113,z9,z43],[z24,z37,z113,z9,z43],[z24,z37,z113,z9,z43],[z24,z37,z113,z9,z43],[z24,z37,z113,z9,z43],[z24,z37,z113,z9,z43],[z24,z37,z113,z9,z43],[z24,z37,z113,z9,z43],[z24,z37,z113,z9,z43],[z24,z37,z113,z9,z43],[z24,z37,z113,z9,z43],[z24,z37,z113,z9,z43],[z24,z37,z113,z9,z43],[z24,z37,z113,z9,z43],[z24,z37,z113,z9,z43],[z24,z37,z113,z9,z43],[z24,z37,z113,z9,z43],[z24,z37,z113,z9,z43],[z24,z37,z113,z9,z43],[z24,z37,z113,z9,z43],[z24,z37,z113,z9,z43],[z24,z37,z113,z9,z43],[z24,z37,z113,z9,z43],[z24,z37,z113,z9,z43],[z24,z37,z113,z9,z43],[z24,z37,z113,z9,z43],[z24,z37,z113,z9,z43],[z24,z37,z113,z9,z43],[z24,z37,z113,z9,z43],[z24,z37,z113,z9,z43],[z24,z37,z113,z9,z43],[z24,z37,z113,z9,z43],[z24,z37,z113,z9,z43],[z24,z37,z113,z9,z43],[z24,z37,z113,z9,z43],[z24,z37,z113,z9,z43],[z24,z37,z113,z9,z43],[z24,z37,z113,z9,z43],[z24,z37,z113,z9,z43],[z24,z37,z113,z9,z43],[z24,z37,z113,z9,z43],[z24,z37,z113,z9,z43],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,2,3,5,6,9],377) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -716,8 +692,6 @@ private def witnessRow_14 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,2,3,5,6,9],377) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_15 :
     let p : List ℕ × ℕ := ([0,1,2,3,5,6,11],377)
     ∀ q ∈ witnessTable,
@@ -726,7 +700,7 @@ private def witnessRow_15 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,2,3,5,6,11],377).1 ++ q.1.map (fun x => ([0,1,2,3,5,6,11],377).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z24,z247,36187816869282497,33060684496531824,1988531878],[],[],[],[],[],[],[],[],[],[],[],[],[],[z24,z247,z239,33060684496531824,1988531878],[],[],[z24,z247,z258,z81,z227],[z24,z247,z258,z81,z227],[],[],[],[],[z24,z38,36193262667797137,33060684496531824,z84],[],[z24,z38,z153,z81,z229],[z24,z38,z153,37281632292470966,z54],[z24,z38,z153,32495453866075830,z92],[z24,z38,z153,32212875352647350,z152],[z24,z38,z153,z253,z43],[z24,z38,z153,z254,2222158449],[z24,z38,z153,z11,z10],[z24,z38,z153,z11,z10],[z24,z38,z153,z11,z10],[z24,z38,z153,z11,z10],[z24,z38,z153,z11,z10],[z24,z38,z153,z11,z10],[z24,z38,z153,z11,z10],[z24,z38,z153,z11,z10],[z24,z38,z153,z11,z10],[z24,z38,z153,z11,z10],[z24,z38,z153,z11,z10],[z24,z38,z153,z11,z10],[z24,z38,z153,z11,z10],[z24,z38,z153,z11,z10],[z24,z38,z153,z11,z10],[z24,z38,z153,z11,z10],[z24,z38,z153,z11,z10],[z24,z38,z153,z11,z10],[z24,z38,z153,z11,z10],[z24,z38,z153,z11,z10],[z24,z38,z153,z11,z10],[z24,z38,z153,z11,z10],[z24,z38,z153,z11,z10],[z24,z38,z153,z11,z10],[z24,z38,z153,z11,z10],[z24,z38,z153,z11,z10],[z24,z38,z153,z11,z10],[z24,z38,z153,z11,z10],[z24,z38,z153,z11,z10],[z24,z38,z153,z11,z10],[z24,z38,z153,z11,z10],[z24,z38,z153,z11,z10],[z24,z38,z153,z11,z10],[z24,z38,z153,z11,z10],[z24,z38,z153,z11,z10],[z24,z38,z153,z11,z10],[z24,z38,z153,z11,z10],[z24,z38,z153,z11,z10],[z24,z38,z153,z11,z10],[z24,z38,z153,z11,z10],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,2,3,5,6,11],377).1 ++ q.1.map (fun x => ([0,1,2,3,5,6,11],377).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z24,z247,36187816869282497,33060684496531824,1988531878],[],[],[],[],[],[],[],[],[],[],[],[],[],[z24,z247,z239,33060684496531824,1988531878],[],[],[z24,z247,z258,z81,z227],[z24,z247,z258,z81,z227],[],[],[],[],[z24,z38,36193262667797137,33060684496531824,z84],[],[z24,z38,z153,z81,z229],[z24,z38,z153,37281632292470966,z54],[z24,z38,z153,32495453866075830,z92],[z24,z38,z153,32212875352647350,z152],[z24,z38,z153,z253,z43],[z24,z38,z153,z254,2222158449],[z24,z38,z153,z11,z10],[z24,z38,z153,z11,z10],[z24,z38,z153,z11,z10],[z24,z38,z153,z11,z10],[z24,z38,z153,z11,z10],[z24,z38,z153,z11,z10],[z24,z38,z153,z11,z10],[z24,z38,z153,z11,z10],[z24,z38,z153,z11,z10],[z24,z38,z153,z11,z10],[z24,z38,z153,z11,z10],[z24,z38,z153,z11,z10],[z24,z38,z153,z11,z10],[z24,z38,z153,z11,z10],[z24,z38,z153,z11,z10],[z24,z38,z153,z11,z10],[z24,z38,z153,z11,z10],[z24,z38,z153,z11,z10],[z24,z38,z153,z11,z10],[z24,z38,z153,z11,z10],[z24,z38,z153,z11,z10],[z24,z38,z153,z11,z10],[z24,z38,z153,z11,z10],[z24,z38,z153,z11,z10],[z24,z38,z153,z11,z10],[z24,z38,z153,z11,z10],[z24,z38,z153,z11,z10],[z24,z38,z153,z11,z10],[z24,z38,z153,z11,z10],[z24,z38,z153,z11,z10],[z24,z38,z153,z11,z10],[z24,z38,z153,z11,z10],[z24,z38,z153,z11,z10],[z24,z38,z153,z11,z10],[z24,z38,z153,z11,z10],[z24,z38,z153,z11,z10],[z24,z38,z153,z11,z10],[z24,z38,z153,z11,z10],[z24,z38,z153,z11,z10],[z24,z38,z153,z11,z10],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,2,3,5,6,11],377) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -734,8 +708,6 @@ private def witnessRow_15 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,2,3,5,6,11],377) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_16 :
     let p : List ℕ × ℕ := ([0,1,2,3,5,7,8],377)
     ∀ q ∈ witnessTable,
@@ -744,7 +716,7 @@ private def witnessRow_16 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,2,3,5,7,8],377).1 ++ q.1.map (fun x => ([0,1,2,3,5,7,8],377).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z17,z13,z114,37281632292470939,z58],[z17,z13,z114,z15,z23],[z17,z13,z114,z15,z23],[z17,z13,z114,z15,z23],[z17,z13,z114,z15,z23],[z17,z13,z114,z15,z23],[z17,z13,z114,z15,z23],[z17,z13,z114,z15,z23],[z17,z13,z114,z15,z23],[z17,z13,z114,z15,z23],[z17,z13,z114,z15,z23],[z17,z13,z114,z15,z23],[z17,z13,z114,z15,z23],[z17,z13,z114,z15,z23],[z17,z13,z114,z15,z23],[z17,z13,z114,z15,z23],[z17,z13,z114,z15,z23],[z17,z13,z114,z15,z23],[z17,z13,z114,z15,z23],[z17,z13,z114,z15,z23],[z17,z13,z114,z15,z23],[z17,z13,z114,z15,z23],[z17,z13,z114,z15,z23],[z17,z13,z114,z15,z23],[z17,z13,z114,z15,z23],[z17,z13,z114,z15,z23],[z17,z13,z114,z15,z23],[z17,z13,z114,z15,z23],[z17,z13,z114,z15,z23],[z17,z13,z114,z15,z23],[z17,z13,z114,z15,z23],[z17,z13,z114,z15,z23],[z17,z13,z114,z15,z23],[z17,z13,z114,z15,z23],[z17,z13,z114,z15,z23],[z17,z13,z114,z15,z23],[z17,z13,z114,z15,z23],[z17,z13,z114,z15,z23],[z17,z13,z114,z15,z23],[z17,z13,z114,z15,z23],[z17,z13,z114,z15,z23],[z17,z13,z114,z15,z23],[z17,z13,z114,z15,z23],[z17,z13,z114,z15,z23],[z17,z13,z114,z15,z23],[z17,z13,z114,z15,z23],[z17,z13,z114,z15,z23],[],[],[],[z17,z49,z209,32495453866131622,1987413620],[z17,z49,z209,31930373878748582,2255778674],[z17,z49,z209,31667586774504870,z165],[z17,z49,z209,36451677831075238,z10],[z17,z49,z209,z192,z193],[z17,z49,z209,z192,z193],[z17,z49,z209,z192,z193],[z17,z49,z209,z192,z193],[z17,z49,z209,z192,z193],[z17,z49,z209,z192,z193],[z17,z49,z209,z192,z193],[z17,z49,z209,z192,z193],[z17,z49,z209,z192,z193],[z17,z49,z209,z192,z193],[z17,z49,z209,z192,z193],[z17,z49,z209,z192,z193],[z17,z49,z209,z192,z193],[z17,z49,z209,z192,z193],[z17,z49,z209,z192,z193],[z17,z49,z209,z192,z193],[z17,z49,z209,z192,z193],[z17,z49,z209,z192,z193],[z17,z49,z209,z192,z193],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,2,3,5,7,8],377).1 ++ q.1.map (fun x => ([0,1,2,3,5,7,8],377).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z17,z13,z114,37281632292470939,z58],[z17,z13,z114,z15,z23],[z17,z13,z114,z15,z23],[z17,z13,z114,z15,z23],[z17,z13,z114,z15,z23],[z17,z13,z114,z15,z23],[z17,z13,z114,z15,z23],[z17,z13,z114,z15,z23],[z17,z13,z114,z15,z23],[z17,z13,z114,z15,z23],[z17,z13,z114,z15,z23],[z17,z13,z114,z15,z23],[z17,z13,z114,z15,z23],[z17,z13,z114,z15,z23],[z17,z13,z114,z15,z23],[z17,z13,z114,z15,z23],[z17,z13,z114,z15,z23],[z17,z13,z114,z15,z23],[z17,z13,z114,z15,z23],[z17,z13,z114,z15,z23],[z17,z13,z114,z15,z23],[z17,z13,z114,z15,z23],[z17,z13,z114,z15,z23],[z17,z13,z114,z15,z23],[z17,z13,z114,z15,z23],[z17,z13,z114,z15,z23],[z17,z13,z114,z15,z23],[z17,z13,z114,z15,z23],[z17,z13,z114,z15,z23],[z17,z13,z114,z15,z23],[z17,z13,z114,z15,z23],[z17,z13,z114,z15,z23],[z17,z13,z114,z15,z23],[z17,z13,z114,z15,z23],[z17,z13,z114,z15,z23],[z17,z13,z114,z15,z23],[z17,z13,z114,z15,z23],[z17,z13,z114,z15,z23],[z17,z13,z114,z15,z23],[z17,z13,z114,z15,z23],[z17,z13,z114,z15,z23],[z17,z13,z114,z15,z23],[z17,z13,z114,z15,z23],[z17,z13,z114,z15,z23],[z17,z13,z114,z15,z23],[z17,z13,z114,z15,z23],[z17,z13,z114,z15,z23],[],[],[],[z17,z49,z209,32495453866131622,1987413620],[z17,z49,z209,31930373878748582,2255778674],[z17,z49,z209,31667586774504870,z165],[z17,z49,z209,36451677831075238,z10],[z17,z49,z209,z192,z193],[z17,z49,z209,z192,z193],[z17,z49,z209,z192,z193],[z17,z49,z209,z192,z193],[z17,z49,z209,z192,z193],[z17,z49,z209,z192,z193],[z17,z49,z209,z192,z193],[z17,z49,z209,z192,z193],[z17,z49,z209,z192,z193],[z17,z49,z209,z192,z193],[z17,z49,z209,z192,z193],[z17,z49,z209,z192,z193],[z17,z49,z209,z192,z193],[z17,z49,z209,z192,z193],[z17,z49,z209,z192,z193],[z17,z49,z209,z192,z193],[z17,z49,z209,z192,z193],[z17,z49,z209,z192,z193],[z17,z49,z209,z192,z193],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,2,3,5,7,8],377) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -752,8 +724,6 @@ private def witnessRow_16 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,2,3,5,7,8],377) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_17 :
     let p : List ℕ × ℕ := ([0,1,2,3,5,7,9],377)
     ∀ q ∈ witnessTable,
@@ -762,7 +732,7 @@ private def witnessRow_17 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,2,3,5,7,9],377).1 ++ q.1.map (fun x => ([0,1,2,3,5,7,9],377).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z17,z39,z115,37281632292470934,z78],[z17,z39,z115,z251,z23],[z17,z39,z115,z252,z201],[z17,z39,z115,z9,z43],[z17,z39,z115,z9,z43],[z17,z39,z115,z9,z43],[z17,z39,z115,z9,z43],[z17,z39,z115,z9,z43],[z17,z39,z115,z9,z43],[z17,z39,z115,z9,z43],[z17,z39,z115,z9,z43],[z17,z39,z115,z9,z43],[z17,z39,z115,z9,z43],[z17,z39,z115,z9,z43],[z17,z39,z115,z9,z43],[z17,z39,z115,z9,z43],[z17,z39,z115,z9,z43],[z17,z39,z115,z9,z43],[z17,z39,z115,z9,z43],[z17,z39,z115,z9,z43],[z17,z39,z115,z9,z43],[z17,z39,z115,z9,z43],[z17,z39,z115,z9,z43],[z17,z39,z115,z9,z43],[z17,z39,z115,z9,z43],[z17,z39,z115,z9,z43],[z17,z39,z115,z9,z43],[z17,z39,z115,z9,z43],[z17,z39,z115,z9,z43],[z17,z39,z115,z9,z43],[z17,z39,z115,z9,z43],[z17,z39,z115,z9,z43],[z17,z39,z115,z9,z43],[z17,z39,z115,z9,z43],[z17,z39,z115,z9,z43],[z17,z39,z115,z9,z43],[z17,z39,z115,z9,z43],[z17,z39,z115,z9,z43],[z17,z39,z115,z9,z43],[z17,z39,z115,z9,z43],[z17,z39,z115,z9,z43],[z17,z39,z115,z9,z43],[z17,z39,z115,z9,z43],[z17,z39,z115,z9,z43],[z17,z39,z115,z9,z43],[z17,z39,z115,z9,z43],[z17,z39,z115,z9,z43],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,2,3,5,7,9],377).1 ++ q.1.map (fun x => ([0,1,2,3,5,7,9],377).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z17,z39,z115,37281632292470934,z78],[z17,z39,z115,z251,z23],[z17,z39,z115,z252,z201],[z17,z39,z115,z9,z43],[z17,z39,z115,z9,z43],[z17,z39,z115,z9,z43],[z17,z39,z115,z9,z43],[z17,z39,z115,z9,z43],[z17,z39,z115,z9,z43],[z17,z39,z115,z9,z43],[z17,z39,z115,z9,z43],[z17,z39,z115,z9,z43],[z17,z39,z115,z9,z43],[z17,z39,z115,z9,z43],[z17,z39,z115,z9,z43],[z17,z39,z115,z9,z43],[z17,z39,z115,z9,z43],[z17,z39,z115,z9,z43],[z17,z39,z115,z9,z43],[z17,z39,z115,z9,z43],[z17,z39,z115,z9,z43],[z17,z39,z115,z9,z43],[z17,z39,z115,z9,z43],[z17,z39,z115,z9,z43],[z17,z39,z115,z9,z43],[z17,z39,z115,z9,z43],[z17,z39,z115,z9,z43],[z17,z39,z115,z9,z43],[z17,z39,z115,z9,z43],[z17,z39,z115,z9,z43],[z17,z39,z115,z9,z43],[z17,z39,z115,z9,z43],[z17,z39,z115,z9,z43],[z17,z39,z115,z9,z43],[z17,z39,z115,z9,z43],[z17,z39,z115,z9,z43],[z17,z39,z115,z9,z43],[z17,z39,z115,z9,z43],[z17,z39,z115,z9,z43],[z17,z39,z115,z9,z43],[z17,z39,z115,z9,z43],[z17,z39,z115,z9,z43],[z17,z39,z115,z9,z43],[z17,z39,z115,z9,z43],[z17,z39,z115,z9,z43],[z17,z39,z115,z9,z43],[z17,z39,z115,z9,z43],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,2,3,5,7,9],377) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -770,8 +740,6 @@ private def witnessRow_17 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,2,3,5,7,9],377) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_18 :
     let p : List ℕ × ℕ := ([0,1,2,3,5,7,10],377)
     ∀ q ∈ witnessTable,
@@ -780,7 +748,7 @@ private def witnessRow_18 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,2,3,5,7,10],377).1 ++ q.1.map (fun x => ([0,1,2,3,5,7,10],377).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z17,z255,z258,z81,z70],[],[],[],[],[],[],[z17,z40,z116,37281632292470966,z78],[z17,z40,z116,32495453866075830,z23],[z17,z40,z116,32212875352647350,z201],[z17,z40,z116,z253,z43],[z17,z40,z116,z254,2222158449],[z17,z40,z116,z11,z10],[z17,z40,z116,z11,z10],[z17,z40,z116,z11,z10],[z17,z40,z116,z11,z10],[z17,z40,z116,z11,z10],[z17,z40,z116,z11,z10],[z17,z40,z116,z11,z10],[z17,z40,z116,z11,z10],[z17,z40,z116,z11,z10],[z17,z40,z116,z11,z10],[z17,z40,z116,z11,z10],[z17,z40,z116,z11,z10],[z17,z40,z116,z11,z10],[z17,z40,z116,z11,z10],[z17,z40,z116,z11,z10],[z17,z40,z116,z11,z10],[z17,z40,z116,z11,z10],[z17,z40,z116,z11,z10],[z17,z40,z116,z11,z10],[z17,z40,z116,z11,z10],[z17,z40,z116,z11,z10],[z17,z40,z116,z11,z10],[z17,z40,z116,z11,z10],[z17,z40,z116,z11,z10],[z17,z40,z116,z11,z10],[z17,z40,z116,z11,z10],[z17,z40,z116,z11,z10],[z17,z40,z116,z11,z10],[z17,z40,z116,z11,z10],[z17,z40,z116,z11,z10],[z17,z40,z116,z11,z10],[z17,z40,z116,z11,z10],[z17,z40,z116,z11,z10],[z17,z40,z116,z11,z10],[z17,z40,z116,z11,z10],[z17,z40,z116,z11,z10],[z17,z40,z116,z11,z10],[z17,z40,z116,z11,z10],[z17,z40,z116,z11,z10],[z17,z40,z116,z11,z10],[z17,z40,z116,z11,z10],[z17,z40,z116,z11,z10],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,2,3,5,7,10],377).1 ++ q.1.map (fun x => ([0,1,2,3,5,7,10],377).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z17,z255,z258,z81,z70],[],[],[],[],[],[],[z17,z40,z116,37281632292470966,z78],[z17,z40,z116,32495453866075830,z23],[z17,z40,z116,32212875352647350,z201],[z17,z40,z116,z253,z43],[z17,z40,z116,z254,2222158449],[z17,z40,z116,z11,z10],[z17,z40,z116,z11,z10],[z17,z40,z116,z11,z10],[z17,z40,z116,z11,z10],[z17,z40,z116,z11,z10],[z17,z40,z116,z11,z10],[z17,z40,z116,z11,z10],[z17,z40,z116,z11,z10],[z17,z40,z116,z11,z10],[z17,z40,z116,z11,z10],[z17,z40,z116,z11,z10],[z17,z40,z116,z11,z10],[z17,z40,z116,z11,z10],[z17,z40,z116,z11,z10],[z17,z40,z116,z11,z10],[z17,z40,z116,z11,z10],[z17,z40,z116,z11,z10],[z17,z40,z116,z11,z10],[z17,z40,z116,z11,z10],[z17,z40,z116,z11,z10],[z17,z40,z116,z11,z10],[z17,z40,z116,z11,z10],[z17,z40,z116,z11,z10],[z17,z40,z116,z11,z10],[z17,z40,z116,z11,z10],[z17,z40,z116,z11,z10],[z17,z40,z116,z11,z10],[z17,z40,z116,z11,z10],[z17,z40,z116,z11,z10],[z17,z40,z116,z11,z10],[z17,z40,z116,z11,z10],[z17,z40,z116,z11,z10],[z17,z40,z116,z11,z10],[z17,z40,z116,z11,z10],[z17,z40,z116,z11,z10],[z17,z40,z116,z11,z10],[z17,z40,z116,z11,z10],[z17,z40,z116,z11,z10],[z17,z40,z116,z11,z10],[z17,z40,z116,z11,z10],[z17,z40,z116,z11,z10],[z17,z40,z116,z11,z10],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,2,3,5,7,10],377) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -788,8 +756,6 @@ private def witnessRow_18 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,2,3,5,7,10],377) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_19 :
     let p : List ℕ × ℕ := ([0,1,2,3,5,7,12],377)
     ∀ q ∈ witnessTable,
@@ -798,7 +764,7 @@ private def witnessRow_19 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,2,3,5,7,12],377).1 ++ q.1.map (fun x => ([0,1,2,3,5,7,12],377).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z17,z226,z12,37564284123902320,z227],[],[],[],[z17,z226,40709081681543616,z81,z219],[],[],[],[],[],[],[],[],[],[z17,z226,z6,37564284123902320,z227],[],[],[z17,z226,z245,z81,z219],[z17,z226,z245,z81,z219],[],[z17,z259,z258,z81,z219],[z17,z226,z244,z248,2792719732],[z17,z226,z244,z248,2792719732],[z17,z62,z117,z81,z70],[],[],[],[z17,z62,z117,37281632292470933,z78],[],[z17,z62,z117,37281632292470933,z78],[z17,z62,z117,32495453866083989,z23],[z17,z62,z117,32212875354752661,z201],[z17,z62,z117,31930370223425173,z43],[z17,z62,z117,31666581922039445,2222158449],[z17,z62,z117,36200967874987669,z10],[z17,z62,z117,z27,1920036992],[z17,z62,z117,z27,z14],[z17,z62,z117,z27,z14],[z17,z62,z117,z27,z14],[z17,z62,z117,z27,z14],[z17,z62,z117,z27,z14],[z17,z62,z117,z27,z14],[z17,z62,z117,z27,z14],[z17,z62,z117,z27,z14],[z17,z62,z117,z27,z14],[z17,z62,z117,z27,z14],[z17,z62,z117,z27,z14],[z17,z62,z117,z27,z14],[z17,z62,z117,z27,z14],[z17,z62,z117,z27,z14],[z17,z62,z117,z27,z14],[z17,z62,z117,z27,z14],[z17,z62,z117,z27,z14],[z17,z62,z117,z27,z14],[z17,z62,z117,z27,z14],[z17,z62,z117,z27,z14],[z17,z62,z117,z27,z14],[z17,z62,z117,z27,z14],[z17,z62,z117,z27,z14],[z17,z62,z117,z27,z14],[z17,z62,z117,z27,z14],[z17,z62,z117,z27,z14],[z17,z62,z117,z27,z14],[z17,z62,z117,z27,z14],[z17,z62,z117,z27,z14],[z17,z62,z117,z27,z14],[z17,z62,z117,z27,z14],[z17,z62,z117,z27,z14],[z17,z62,z117,z27,z14],[z17,z62,z117,z27,z14],[z17,z62,z117,z27,z14],[z17,z62,z117,z27,z14],[z17,z62,z117,z27,z14],[z17,z62,z117,z27,z14],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,2,3,5,7,12],377).1 ++ q.1.map (fun x => ([0,1,2,3,5,7,12],377).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z17,z226,z12,37564284123902320,z227],[],[],[],[z17,z226,40709081681543616,z81,z219],[],[],[],[],[],[],[],[],[],[z17,z226,z6,37564284123902320,z227],[],[],[z17,z226,z245,z81,z219],[z17,z226,z245,z81,z219],[],[z17,z259,z258,z81,z219],[z17,z226,z244,z248,2792719732],[z17,z226,z244,z248,2792719732],[z17,z62,z117,z81,z70],[],[],[],[z17,z62,z117,37281632292470933,z78],[],[z17,z62,z117,37281632292470933,z78],[z17,z62,z117,32495453866083989,z23],[z17,z62,z117,32212875354752661,z201],[z17,z62,z117,31930370223425173,z43],[z17,z62,z117,31666581922039445,2222158449],[z17,z62,z117,36200967874987669,z10],[z17,z62,z117,z27,1920036992],[z17,z62,z117,z27,z14],[z17,z62,z117,z27,z14],[z17,z62,z117,z27,z14],[z17,z62,z117,z27,z14],[z17,z62,z117,z27,z14],[z17,z62,z117,z27,z14],[z17,z62,z117,z27,z14],[z17,z62,z117,z27,z14],[z17,z62,z117,z27,z14],[z17,z62,z117,z27,z14],[z17,z62,z117,z27,z14],[z17,z62,z117,z27,z14],[z17,z62,z117,z27,z14],[z17,z62,z117,z27,z14],[z17,z62,z117,z27,z14],[z17,z62,z117,z27,z14],[z17,z62,z117,z27,z14],[z17,z62,z117,z27,z14],[z17,z62,z117,z27,z14],[z17,z62,z117,z27,z14],[z17,z62,z117,z27,z14],[z17,z62,z117,z27,z14],[z17,z62,z117,z27,z14],[z17,z62,z117,z27,z14],[z17,z62,z117,z27,z14],[z17,z62,z117,z27,z14],[z17,z62,z117,z27,z14],[z17,z62,z117,z27,z14],[z17,z62,z117,z27,z14],[z17,z62,z117,z27,z14],[z17,z62,z117,z27,z14],[z17,z62,z117,z27,z14],[z17,z62,z117,z27,z14],[z17,z62,z117,z27,z14],[z17,z62,z117,z27,z14],[z17,z62,z117,z27,z14],[z17,z62,z117,z27,z14],[z17,z62,z117,z27,z14],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,2,3,5,7,12],377) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -806,8 +772,6 @@ private def witnessRow_19 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,2,3,5,7,12],377) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_20 :
     let p : List ℕ × ℕ := ([0,1,2,3,5,8,9],377)
     ∀ q ∈ witnessTable,
@@ -816,7 +780,7 @@ private def witnessRow_20 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,2,3,5,8,9],377).1 ++ q.1.map (fun x => ([0,1,2,3,5,8,9],377).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z26,z63,z118,37281632292470934,z58],[z26,z63,z118,z251,z23],[z26,z63,z118,z252,z201],[z26,z63,z118,z9,z43],[z26,z63,z118,z9,z43],[z26,z63,z118,z9,z43],[z26,z63,z118,z9,z43],[z26,z63,z118,z9,z43],[z26,z63,z118,z9,z43],[z26,z63,z118,z9,z43],[z26,z63,z118,z9,z43],[z26,z63,z118,z9,z43],[z26,z63,z118,z9,z43],[z26,z63,z118,z9,z43],[z26,z63,z118,z9,z43],[z26,z63,z118,z9,z43],[z26,z63,z118,z9,z43],[z26,z63,z118,z9,z43],[z26,z63,z118,z9,z43],[z26,z63,z118,z9,z43],[z26,z63,z118,z9,z43],[z26,z63,z118,z9,z43],[z26,z63,z118,z9,z43],[z26,z63,z118,z9,z43],[z26,z63,z118,z9,z43],[z26,z63,z118,z9,z43],[z26,z63,z118,z9,z43],[z26,z63,z118,z9,z43],[z26,z63,z118,z9,z43],[z26,z63,z118,z9,z43],[z26,z63,z118,z9,z43],[z26,z63,z118,z9,z43],[z26,z63,z118,z9,z43],[z26,z63,z118,z9,z43],[z26,z63,z118,z9,z43],[z26,z63,z118,z9,z43],[z26,z63,z118,z9,z43],[z26,z63,z118,z9,z43],[z26,z63,z118,z9,z43],[z26,z63,z118,z9,z43],[z26,z63,z118,z9,z43],[z26,z63,z118,z9,z43],[z26,z63,z118,z9,z43],[z26,z63,z118,z9,z43],[z26,z63,z118,z9,z43],[z26,z63,z118,z9,z43],[z26,z63,z118,z9,z43],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,2,3,5,8,9],377).1 ++ q.1.map (fun x => ([0,1,2,3,5,8,9],377).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z26,z63,z118,37281632292470934,z58],[z26,z63,z118,z251,z23],[z26,z63,z118,z252,z201],[z26,z63,z118,z9,z43],[z26,z63,z118,z9,z43],[z26,z63,z118,z9,z43],[z26,z63,z118,z9,z43],[z26,z63,z118,z9,z43],[z26,z63,z118,z9,z43],[z26,z63,z118,z9,z43],[z26,z63,z118,z9,z43],[z26,z63,z118,z9,z43],[z26,z63,z118,z9,z43],[z26,z63,z118,z9,z43],[z26,z63,z118,z9,z43],[z26,z63,z118,z9,z43],[z26,z63,z118,z9,z43],[z26,z63,z118,z9,z43],[z26,z63,z118,z9,z43],[z26,z63,z118,z9,z43],[z26,z63,z118,z9,z43],[z26,z63,z118,z9,z43],[z26,z63,z118,z9,z43],[z26,z63,z118,z9,z43],[z26,z63,z118,z9,z43],[z26,z63,z118,z9,z43],[z26,z63,z118,z9,z43],[z26,z63,z118,z9,z43],[z26,z63,z118,z9,z43],[z26,z63,z118,z9,z43],[z26,z63,z118,z9,z43],[z26,z63,z118,z9,z43],[z26,z63,z118,z9,z43],[z26,z63,z118,z9,z43],[z26,z63,z118,z9,z43],[z26,z63,z118,z9,z43],[z26,z63,z118,z9,z43],[z26,z63,z118,z9,z43],[z26,z63,z118,z9,z43],[z26,z63,z118,z9,z43],[z26,z63,z118,z9,z43],[z26,z63,z118,z9,z43],[z26,z63,z118,z9,z43],[z26,z63,z118,z9,z43],[z26,z63,z118,z9,z43],[z26,z63,z118,z9,z43],[z26,z63,z118,z9,z43],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,2,3,5,8,9],377) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -824,8 +788,6 @@ private def witnessRow_20 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,2,3,5,8,9],377) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_21 :
     let p : List ℕ × ℕ := ([0,1,2,3,5,8,10],377)
     ∀ q ∈ witnessTable,
@@ -834,7 +796,7 @@ private def witnessRow_21 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,2,3,5,8,10],377).1 ++ q.1.map (fun x => ([0,1,2,3,5,8,10],377).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z26,54152469720093008,z258,z81,2255848870],[],[],[],[],[],[],[z26,z64,z119,37281632292470933,z78],[z26,z64,z119,32495453866075797,z23],[z26,z64,z119,32212875352647317,z201],[z26,z64,z119,31930370053547669,z43],[z26,z64,z119,31666603226998421,2222158449],[z26,z64,z119,z178,z10],[z26,z64,z119,z178,z10],[z26,z64,z119,z178,z10],[z26,z64,z119,z178,z10],[z26,z64,z119,z178,z10],[z26,z64,z119,z178,z10],[z26,z64,z119,z178,z10],[z26,z64,z119,z178,z10],[z26,z64,z119,z178,z10],[z26,z64,z119,z178,z10],[z26,z64,z119,z178,z10],[z26,z64,z119,z178,z10],[z26,z64,z119,z178,z10],[z26,z64,z119,z178,z10],[z26,z64,z119,z178,z10],[z26,z64,z119,z178,z10],[z26,z64,z119,z178,z10],[z26,z64,z119,z178,z10],[z26,z64,z119,z178,z10],[z26,z64,z119,z178,z10],[z26,z64,z119,z178,z10],[z26,z64,z119,z178,z10],[z26,z64,z119,z178,z10],[z26,z64,z119,z178,z10],[z26,z64,z119,z178,z10],[z26,z64,z119,z178,z10],[z26,z64,z119,z178,z10],[z26,z64,z119,z178,z10],[z26,z64,z119,z178,z10],[z26,z64,z119,z178,z10],[z26,z64,z119,z178,z10],[z26,z64,z119,z178,z10],[z26,z64,z119,z178,z10],[z26,z64,z119,z178,z10],[z26,z64,z119,z178,z10],[z26,z64,z119,z178,z10],[z26,z64,z119,z178,z10],[z26,z64,z119,z178,z10],[z26,z64,z119,z178,z10],[z26,z64,z119,z178,z10],[z26,z64,z119,z178,z10],[z26,z64,z119,z178,z10],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,2,3,5,8,10],377).1 ++ q.1.map (fun x => ([0,1,2,3,5,8,10],377).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z26,54152469720093008,z258,z81,2255848870],[],[],[],[],[],[],[z26,z64,z119,37281632292470933,z78],[z26,z64,z119,32495453866075797,z23],[z26,z64,z119,32212875352647317,z201],[z26,z64,z119,31930370053547669,z43],[z26,z64,z119,31666603226998421,2222158449],[z26,z64,z119,z178,z10],[z26,z64,z119,z178,z10],[z26,z64,z119,z178,z10],[z26,z64,z119,z178,z10],[z26,z64,z119,z178,z10],[z26,z64,z119,z178,z10],[z26,z64,z119,z178,z10],[z26,z64,z119,z178,z10],[z26,z64,z119,z178,z10],[z26,z64,z119,z178,z10],[z26,z64,z119,z178,z10],[z26,z64,z119,z178,z10],[z26,z64,z119,z178,z10],[z26,z64,z119,z178,z10],[z26,z64,z119,z178,z10],[z26,z64,z119,z178,z10],[z26,z64,z119,z178,z10],[z26,z64,z119,z178,z10],[z26,z64,z119,z178,z10],[z26,z64,z119,z178,z10],[z26,z64,z119,z178,z10],[z26,z64,z119,z178,z10],[z26,z64,z119,z178,z10],[z26,z64,z119,z178,z10],[z26,z64,z119,z178,z10],[z26,z64,z119,z178,z10],[z26,z64,z119,z178,z10],[z26,z64,z119,z178,z10],[z26,z64,z119,z178,z10],[z26,z64,z119,z178,z10],[z26,z64,z119,z178,z10],[z26,z64,z119,z178,z10],[z26,z64,z119,z178,z10],[z26,z64,z119,z178,z10],[z26,z64,z119,z178,z10],[z26,z64,z119,z178,z10],[z26,z64,z119,z178,z10],[z26,z64,z119,z178,z10],[z26,z64,z119,z178,z10],[z26,z64,z119,z178,z10],[z26,z64,z119,z178,z10],[z26,z64,z119,z178,z10],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,2,3,5,8,10],377) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -842,8 +804,6 @@ private def witnessRow_21 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,2,3,5,8,10],377) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_22 :
     let p : List ℕ × ℕ := ([0,1,2,3,5,8,11],377)
     ∀ q ∈ witnessTable,
@@ -852,7 +812,7 @@ private def witnessRow_22 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,2,3,5,8,11],377).1 ++ q.1.map (fun x => ([0,1,2,3,5,8,11],377).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z26,z234,40709081681543616,z81,2524284309],[],[],[],[],[],[],[],[],[],[],[],[],[],[z26,z234,z245,z81,2255848886],[],[],[z26,z234,z244,z248,1971697268],[z26,z234,z244,z248,1971697268],[],[],[],[],[z26,z120,z121,37281632292470949,z78],[],[z26,z120,z121,32495453866071461,z23],[z26,z120,z121,32212875354740133,z201],[z26,z120,z121,31930370223412645,z43],[z26,z120,z121,31666581922026917,2222158449],[z26,z120,z121,36200967874975141,z10],[z26,z120,z121,z72,1920036992],[z26,z120,z121,z72,z14],[z26,z120,z121,z72,z14],[z26,z120,z121,z72,z14],[z26,z120,z121,z72,z14],[z26,z120,z121,z72,z14],[z26,z120,z121,z72,z14],[z26,z120,z121,z72,z14],[z26,z120,z121,z72,z14],[z26,z120,z121,z72,z14],[z26,z120,z121,z72,z14],[z26,z120,z121,z72,z14],[z26,z120,z121,z72,z14],[z26,z120,z121,z72,z14],[z26,z120,z121,z72,z14],[z26,z120,z121,z72,z14],[z26,z120,z121,z72,z14],[z26,z120,z121,z72,z14],[z26,z120,z121,z72,z14],[z26,z120,z121,z72,z14],[z26,z120,z121,z72,z14],[z26,z120,z121,z72,z14],[z26,z120,z121,z72,z14],[z26,z120,z121,z72,z14],[z26,z120,z121,z72,z14],[z26,z120,z121,z72,z14],[z26,z120,z121,z72,z14],[z26,z120,z121,z72,z14],[z26,z120,z121,z72,z14],[z26,z120,z121,z72,z14],[z26,z120,z121,z72,z14],[z26,z120,z121,z72,z14],[z26,z120,z121,z72,z14],[z26,z120,z121,z72,z14],[z26,z120,z121,z72,z14],[z26,z120,z121,z72,z14],[z26,z120,z121,z72,z14],[z26,z120,z121,z72,z14],[z26,z120,z121,z72,z14],[z26,z120,z121,z72,z14],[z26,z120,z121,z72,z14],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,2,3,5,8,11],377).1 ++ q.1.map (fun x => ([0,1,2,3,5,8,11],377).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z26,z234,40709081681543616,z81,2524284309],[],[],[],[],[],[],[],[],[],[],[],[],[],[z26,z234,z245,z81,2255848886],[],[],[z26,z234,z244,z248,1971697268],[z26,z234,z244,z248,1971697268],[],[],[],[],[z26,z120,z121,37281632292470949,z78],[],[z26,z120,z121,32495453866071461,z23],[z26,z120,z121,32212875354740133,z201],[z26,z120,z121,31930370223412645,z43],[z26,z120,z121,31666581922026917,2222158449],[z26,z120,z121,36200967874975141,z10],[z26,z120,z121,z72,1920036992],[z26,z120,z121,z72,z14],[z26,z120,z121,z72,z14],[z26,z120,z121,z72,z14],[z26,z120,z121,z72,z14],[z26,z120,z121,z72,z14],[z26,z120,z121,z72,z14],[z26,z120,z121,z72,z14],[z26,z120,z121,z72,z14],[z26,z120,z121,z72,z14],[z26,z120,z121,z72,z14],[z26,z120,z121,z72,z14],[z26,z120,z121,z72,z14],[z26,z120,z121,z72,z14],[z26,z120,z121,z72,z14],[z26,z120,z121,z72,z14],[z26,z120,z121,z72,z14],[z26,z120,z121,z72,z14],[z26,z120,z121,z72,z14],[z26,z120,z121,z72,z14],[z26,z120,z121,z72,z14],[z26,z120,z121,z72,z14],[z26,z120,z121,z72,z14],[z26,z120,z121,z72,z14],[z26,z120,z121,z72,z14],[z26,z120,z121,z72,z14],[z26,z120,z121,z72,z14],[z26,z120,z121,z72,z14],[z26,z120,z121,z72,z14],[z26,z120,z121,z72,z14],[z26,z120,z121,z72,z14],[z26,z120,z121,z72,z14],[z26,z120,z121,z72,z14],[z26,z120,z121,z72,z14],[z26,z120,z121,z72,z14],[z26,z120,z121,z72,z14],[z26,z120,z121,z72,z14],[z26,z120,z121,z72,z14],[z26,z120,z121,z72,z14],[z26,z120,z121,z72,z14],[z26,z120,z121,z72,z14],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,2,3,5,8,11],377) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -860,8 +820,6 @@ private def witnessRow_22 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,2,3,5,8,11],377) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_23 :
     let p : List ℕ × ℕ := ([0,1,2,3,5,8,13],377)
     ∀ q ∈ witnessTable,
@@ -870,7 +828,7 @@ private def witnessRow_23 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,2,3,5,8,13],377).1 ++ q.1.map (fun x => ([0,1,2,3,5,8,13],377).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[],[],[],[],[],[],[],[],[],[],[z26,z202,40709077688500323,z81,3061155221],[],[],[],[z26,z202,36187816869281891,42067883751272816,z219],[],[],[],[z26,z202,40709081681477731,z81,z233],[],[],[z26,z202,40709081681543616,z81,z233],[z26,z202,45231369013543011,37281632292470928,1971688820],[],[],[],[],[z26,z202,36188847376220259,37564284123902320,z227],[],[],[],[z26,z202,40972891457699939,z81,2792719814],[z26,z202,40972891457699939,z81,2792719814],[],[z26,z202,z245,z81,z219],[z26,z202,40709077688500323,z248,2792719732],[z26,z202,40709077688500323,z248,2792719732],[],[z26,z202,z244,z248,2792719732],[z26,z202,45230351106293859,32495453866070416,z23],[z26,z202,45230351106293859,32495453866070416,z23],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,2,3,5,8,13],377).1 ++ q.1.map (fun x => ([0,1,2,3,5,8,13],377).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[],[],[],[],[],[],[],[],[],[],[z26,z202,40709077688500323,z81,3061155221],[],[],[],[z26,z202,36187816869281891,42067883751272816,z219],[],[],[],[z26,z202,40709081681477731,z81,z233],[],[],[z26,z202,40709081681543616,z81,z233],[z26,z202,45231369013543011,37281632292470928,1971688820],[],[],[],[],[z26,z202,36188847376220259,37564284123902320,z227],[],[],[],[z26,z202,40972891457699939,z81,2792719814],[z26,z202,40972891457699939,z81,2792719814],[],[z26,z202,z245,z81,z219],[z26,z202,40709077688500323,z248,2792719732],[z26,z202,40709077688500323,z248,2792719732],[],[z26,z202,z244,z248,2792719732],[z26,z202,45230351106293859,32495453866070416,z23],[z26,z202,45230351106293859,32495453866070416,z23],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,2,3,5,8,13],377) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -878,8 +836,6 @@ private def witnessRow_23 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,2,3,5,8,13],377) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_24 :
     let p : List ℕ × ℕ := ([0,1,3,4,5,6,7],377)
     ∀ q ∈ witnessTable,
@@ -888,7 +844,7 @@ private def witnessRow_24 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,3,4,5,6,7],377).1 ++ q.1.map (fun x => ([0,1,3,4,5,6,7],377).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z0,45230336638149202,42103133071118736,z200,z232],[],[],[],[],[],[],[],[z1,z122,z123,z87,z60],[z1,z122,z123,z87,z60],[z1,z122,z123,z87,z60],[z1,z122,z123,z87,z60],[z1,z122,z123,z87,z60],[z1,z122,z123,z87,z60],[z1,z122,z123,z87,z60],[z1,z122,z123,z87,z60],[z1,z122,z123,z87,z60],[z1,z122,z123,z87,z60],[z1,z122,z123,z87,z60],[z1,z122,z123,z87,z60],[z1,z122,z123,z87,z60],[z1,z122,z123,z87,z60],[z1,z122,z123,z87,z60],[z1,z122,z123,z87,z60],[z1,z122,z123,z87,z60],[z1,z122,z123,z87,z60],[z1,z122,z123,z87,z60],[z1,z122,z123,z87,z60],[z1,z122,z123,z87,z60],[z1,z122,z123,z87,z60],[z1,z122,z123,z87,z60],[z1,z122,z123,z87,z60],[z1,z122,z123,z87,z60],[z1,z122,z123,z87,z60],[z1,z122,z123,z87,z60],[z1,z122,z123,z87,z60],[z1,z122,z123,z87,z60],[z1,z122,z123,z87,z60],[z1,z122,z123,z87,z60],[z1,z122,z123,z87,z60],[z1,z122,z123,z87,z60],[z1,z122,z123,z87,z60],[z1,z122,z123,z87,z60],[z1,z122,z123,z87,z60],[z1,z122,z123,z87,z60],[z1,z122,z123,z87,z60],[z1,z122,z123,z87,z60],[z1,z122,z123,z87,z60],[z1,z122,z123,z87,z60],[z1,z122,z123,z87,z60],[z1,z122,z123,z87,z60],[z1,z122,z123,z87,z60],[z1,z122,z123,z87,z60],[z1,z122,z123,z87,z60],[z1,z122,z123,z87,z60],[],[],[z0,z98,36193262382523281,32778032967151745,z52],[z0,z98,z210,32495531191206272,z51],[z0,z98,z210,32232670587093148,z7],[z0,z98,z210,36997949972061084,z2],[z0,z98,z210,z183,z216],[z0,z98,z210,z183,z216],[z0,z98,z210,z183,z216],[z0,z98,z210,z183,z216],[z0,z98,z210,z183,z216],[z0,z98,z210,z183,z216],[z0,z98,z210,z183,z216],[z0,z98,z210,z183,z216],[z0,z98,z210,z183,z216],[z0,z98,z210,z183,z216],[z0,z98,z210,z183,z216],[z0,z98,z210,z183,z216],[z0,z98,z210,z183,z216],[z0,z98,z210,z183,z216],[z0,z98,z210,z183,z216],[z0,z98,z210,z183,z216],[z0,z98,z210,z183,z216],[z0,z98,z210,z183,z216],[z0,z98,z210,z183,z216],[z0,z98,z210,z183,z216],[z1,45494237905576641,36451639310258356,32778032983928981,z52],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,3,4,5,6,7],377).1 ++ q.1.map (fun x => ([0,1,3,4,5,6,7],377).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z0,45230336638149202,42103133071118736,z200,z232],[],[],[],[],[],[],[],[z1,z122,z123,z87,z60],[z1,z122,z123,z87,z60],[z1,z122,z123,z87,z60],[z1,z122,z123,z87,z60],[z1,z122,z123,z87,z60],[z1,z122,z123,z87,z60],[z1,z122,z123,z87,z60],[z1,z122,z123,z87,z60],[z1,z122,z123,z87,z60],[z1,z122,z123,z87,z60],[z1,z122,z123,z87,z60],[z1,z122,z123,z87,z60],[z1,z122,z123,z87,z60],[z1,z122,z123,z87,z60],[z1,z122,z123,z87,z60],[z1,z122,z123,z87,z60],[z1,z122,z123,z87,z60],[z1,z122,z123,z87,z60],[z1,z122,z123,z87,z60],[z1,z122,z123,z87,z60],[z1,z122,z123,z87,z60],[z1,z122,z123,z87,z60],[z1,z122,z123,z87,z60],[z1,z122,z123,z87,z60],[z1,z122,z123,z87,z60],[z1,z122,z123,z87,z60],[z1,z122,z123,z87,z60],[z1,z122,z123,z87,z60],[z1,z122,z123,z87,z60],[z1,z122,z123,z87,z60],[z1,z122,z123,z87,z60],[z1,z122,z123,z87,z60],[z1,z122,z123,z87,z60],[z1,z122,z123,z87,z60],[z1,z122,z123,z87,z60],[z1,z122,z123,z87,z60],[z1,z122,z123,z87,z60],[z1,z122,z123,z87,z60],[z1,z122,z123,z87,z60],[z1,z122,z123,z87,z60],[z1,z122,z123,z87,z60],[z1,z122,z123,z87,z60],[z1,z122,z123,z87,z60],[z1,z122,z123,z87,z60],[z1,z122,z123,z87,z60],[z1,z122,z123,z87,z60],[z1,z122,z123,z87,z60],[],[],[z0,z98,36193262382523281,32778032967151745,z52],[z0,z98,z210,32495531191206272,z51],[z0,z98,z210,32232670587093148,z7],[z0,z98,z210,36997949972061084,z2],[z0,z98,z210,z183,z216],[z0,z98,z210,z183,z216],[z0,z98,z210,z183,z216],[z0,z98,z210,z183,z216],[z0,z98,z210,z183,z216],[z0,z98,z210,z183,z216],[z0,z98,z210,z183,z216],[z0,z98,z210,z183,z216],[z0,z98,z210,z183,z216],[z0,z98,z210,z183,z216],[z0,z98,z210,z183,z216],[z0,z98,z210,z183,z216],[z0,z98,z210,z183,z216],[z0,z98,z210,z183,z216],[z0,z98,z210,z183,z216],[z0,z98,z210,z183,z216],[z0,z98,z210,z183,z216],[z0,z98,z210,z183,z216],[z0,z98,z210,z183,z216],[z0,z98,z210,z183,z216],[z1,45494237905576641,36451639310258356,32778032983928981,z52],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,3,4,5,6,7],377) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -896,8 +852,6 @@ private def witnessRow_24 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,3,4,5,6,7],377) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_25 :
     let p : List ℕ × ℕ := ([0,1,3,4,5,6,8],377)
     ∀ q ∈ witnessTable,
@@ -906,7 +860,7 @@ private def witnessRow_25 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,3,4,5,6,8],377).1 ++ q.1.map (fun x => ([0,1,3,4,5,6,8],377).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z30,z65,z124,z200,z229],[z30,z65,z124,z66,z54],[z30,z65,z124,z66,z54],[z30,z65,z124,z66,z54],[z30,z65,z124,z66,z54],[z30,z65,z124,z66,z54],[z30,z65,z124,z66,z54],[z30,z65,z124,z66,z54],[z30,z65,z124,z66,z54],[z30,z65,z124,z66,z54],[z30,z65,z124,z66,z54],[z30,z65,z124,z66,z54],[z30,z65,z124,z66,z54],[z30,z65,z124,z66,z54],[z30,z65,z124,z66,z54],[z30,z65,z124,z66,z54],[z30,z65,z124,z66,z54],[z30,z65,z124,z66,z54],[z30,z65,z124,z66,z54],[z30,z65,z124,z66,z54],[z30,z65,z124,z66,z54],[z30,z65,z124,z66,z54],[z30,z65,z124,z66,z54],[z30,z65,z124,z66,z54],[z30,z65,z124,z66,z54],[z30,z65,z124,z66,z54],[z30,z65,z124,z66,z54],[z30,z65,z124,z66,z54],[z30,z65,z124,z66,z54],[z30,z65,z124,z66,z54],[z30,z65,z124,z66,z54],[z30,z65,z124,z66,z54],[z30,z65,z124,z66,z54],[z30,z65,z124,z66,z54],[z30,z65,z124,z66,z54],[z30,z65,z124,z66,z54],[z30,z65,z124,z66,z54],[z30,z65,z124,z66,z54],[z30,z65,z124,z66,z54],[z30,z65,z124,z66,z54],[z30,z65,z124,z66,z54],[z30,z65,z124,z66,z54],[z30,z65,z124,z66,z54],[z30,z65,z124,z66,z54],[z30,z65,z124,z66,z54],[z30,z65,z124,z66,z54],[z30,z65,z124,z66,z54],[],[],[],[z30,z47,z211,32495531191206272,z51],[z30,z47,z211,32232670587093142,z7],[z30,z47,z211,36997949972061334,z2],[z30,z47,z211,31930373879078038,z216],[z30,z47,z211,z73,z220],[z30,z47,z211,z73,z220],[z30,z47,z211,z73,z220],[z30,z47,z211,z73,z220],[z30,z47,z211,z73,z220],[z30,z47,z211,z73,z220],[z30,z47,z211,z73,z220],[z30,z47,z211,z73,z220],[z30,z47,z211,z73,z220],[z30,z47,z211,z73,z220],[z30,z47,z211,z73,z220],[z30,z47,z211,z73,z220],[z30,z47,z211,z73,z220],[z30,z47,z211,z73,z220],[z30,z47,z211,z73,z220],[z30,z47,z211,z73,z220],[z30,z47,z211,z73,z220],[z30,z47,z211,z73,z220],[z30,z47,z211,z73,z220],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,3,4,5,6,8],377).1 ++ q.1.map (fun x => ([0,1,3,4,5,6,8],377).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z30,z65,z124,z200,z229],[z30,z65,z124,z66,z54],[z30,z65,z124,z66,z54],[z30,z65,z124,z66,z54],[z30,z65,z124,z66,z54],[z30,z65,z124,z66,z54],[z30,z65,z124,z66,z54],[z30,z65,z124,z66,z54],[z30,z65,z124,z66,z54],[z30,z65,z124,z66,z54],[z30,z65,z124,z66,z54],[z30,z65,z124,z66,z54],[z30,z65,z124,z66,z54],[z30,z65,z124,z66,z54],[z30,z65,z124,z66,z54],[z30,z65,z124,z66,z54],[z30,z65,z124,z66,z54],[z30,z65,z124,z66,z54],[z30,z65,z124,z66,z54],[z30,z65,z124,z66,z54],[z30,z65,z124,z66,z54],[z30,z65,z124,z66,z54],[z30,z65,z124,z66,z54],[z30,z65,z124,z66,z54],[z30,z65,z124,z66,z54],[z30,z65,z124,z66,z54],[z30,z65,z124,z66,z54],[z30,z65,z124,z66,z54],[z30,z65,z124,z66,z54],[z30,z65,z124,z66,z54],[z30,z65,z124,z66,z54],[z30,z65,z124,z66,z54],[z30,z65,z124,z66,z54],[z30,z65,z124,z66,z54],[z30,z65,z124,z66,z54],[z30,z65,z124,z66,z54],[z30,z65,z124,z66,z54],[z30,z65,z124,z66,z54],[z30,z65,z124,z66,z54],[z30,z65,z124,z66,z54],[z30,z65,z124,z66,z54],[z30,z65,z124,z66,z54],[z30,z65,z124,z66,z54],[z30,z65,z124,z66,z54],[z30,z65,z124,z66,z54],[z30,z65,z124,z66,z54],[z30,z65,z124,z66,z54],[],[],[],[z30,z47,z211,32495531191206272,z51],[z30,z47,z211,32232670587093142,z7],[z30,z47,z211,36997949972061334,z2],[z30,z47,z211,31930373879078038,z216],[z30,z47,z211,z73,z220],[z30,z47,z211,z73,z220],[z30,z47,z211,z73,z220],[z30,z47,z211,z73,z220],[z30,z47,z211,z73,z220],[z30,z47,z211,z73,z220],[z30,z47,z211,z73,z220],[z30,z47,z211,z73,z220],[z30,z47,z211,z73,z220],[z30,z47,z211,z73,z220],[z30,z47,z211,z73,z220],[z30,z47,z211,z73,z220],[z30,z47,z211,z73,z220],[z30,z47,z211,z73,z220],[z30,z47,z211,z73,z220],[z30,z47,z211,z73,z220],[z30,z47,z211,z73,z220],[z30,z47,z211,z73,z220],[z30,z47,z211,z73,z220],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,3,4,5,6,8],377) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -914,8 +868,6 @@ private def witnessRow_25 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,3,4,5,6,8],377) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_26 :
     let p : List ℕ × ℕ := ([0,1,3,4,5,6,9],377)
     ∀ q ∈ witnessTable,
@@ -924,7 +876,7 @@ private def witnessRow_26 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,3,4,5,6,9],377).1 ++ q.1.map (fun x => ([0,1,3,4,5,6,9],377).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z31,z41,z125,z200,z229],[z31,z41,z125,32495526896238748,z54],[z31,z41,z125,32231571075406748,2255844467],[z31,z41,z125,z44,z2],[z31,z41,z125,z44,z2],[z31,z41,z125,z44,z2],[z31,z41,z125,z44,z2],[z31,z41,z125,z44,z2],[z31,z41,z125,z44,z2],[z31,z41,z125,z44,z2],[z31,z41,z125,z44,z2],[z31,z41,z125,z44,z2],[z31,z41,z125,z44,z2],[z31,z41,z125,z44,z2],[z31,z41,z125,z44,z2],[z31,z41,z125,z44,z2],[z31,z41,z125,z44,z2],[z31,z41,z125,z44,z2],[z31,z41,z125,z44,z2],[z31,z41,z125,z44,z2],[z31,z41,z125,z44,z2],[z31,z41,z125,z44,z2],[z31,z41,z125,z44,z2],[z31,z41,z125,z44,z2],[z31,z41,z125,z44,z2],[z31,z41,z125,z44,z2],[z31,z41,z125,z44,z2],[z31,z41,z125,z44,z2],[z31,z41,z125,z44,z2],[z31,z41,z125,z44,z2],[z31,z41,z125,z44,z2],[z31,z41,z125,z44,z2],[z31,z41,z125,z44,z2],[z31,z41,z125,z44,z2],[z31,z41,z125,z44,z2],[z31,z41,z125,z44,z2],[z31,z41,z125,z44,z2],[z31,z41,z125,z44,z2],[z31,z41,z125,z44,z2],[z31,z41,z125,z44,z2],[z31,z41,z125,z44,z2],[z31,z41,z125,z44,z2],[z31,z41,z125,z44,z2],[z31,z41,z125,z44,z2],[z31,z41,z125,z44,z2],[z31,z41,z125,z44,z2],[z31,z41,z125,z44,z2],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,3,4,5,6,9],377).1 ++ q.1.map (fun x => ([0,1,3,4,5,6,9],377).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z31,z41,z125,z200,z229],[z31,z41,z125,32495526896238748,z54],[z31,z41,z125,32231571075406748,2255844467],[z31,z41,z125,z44,z2],[z31,z41,z125,z44,z2],[z31,z41,z125,z44,z2],[z31,z41,z125,z44,z2],[z31,z41,z125,z44,z2],[z31,z41,z125,z44,z2],[z31,z41,z125,z44,z2],[z31,z41,z125,z44,z2],[z31,z41,z125,z44,z2],[z31,z41,z125,z44,z2],[z31,z41,z125,z44,z2],[z31,z41,z125,z44,z2],[z31,z41,z125,z44,z2],[z31,z41,z125,z44,z2],[z31,z41,z125,z44,z2],[z31,z41,z125,z44,z2],[z31,z41,z125,z44,z2],[z31,z41,z125,z44,z2],[z31,z41,z125,z44,z2],[z31,z41,z125,z44,z2],[z31,z41,z125,z44,z2],[z31,z41,z125,z44,z2],[z31,z41,z125,z44,z2],[z31,z41,z125,z44,z2],[z31,z41,z125,z44,z2],[z31,z41,z125,z44,z2],[z31,z41,z125,z44,z2],[z31,z41,z125,z44,z2],[z31,z41,z125,z44,z2],[z31,z41,z125,z44,z2],[z31,z41,z125,z44,z2],[z31,z41,z125,z44,z2],[z31,z41,z125,z44,z2],[z31,z41,z125,z44,z2],[z31,z41,z125,z44,z2],[z31,z41,z125,z44,z2],[z31,z41,z125,z44,z2],[z31,z41,z125,z44,z2],[z31,z41,z125,z44,z2],[z31,z41,z125,z44,z2],[z31,z41,z125,z44,z2],[z31,z41,z125,z44,z2],[z31,z41,z125,z44,z2],[z31,z41,z125,z44,z2],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,3,4,5,6,9],377) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -932,8 +884,6 @@ private def witnessRow_26 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,3,4,5,6,9],377) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_27 :
     let p : List ℕ × ℕ := ([0,1,3,4,5,6,10],377)
     ∀ q ∈ witnessTable,
@@ -942,7 +892,7 @@ private def witnessRow_27 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,3,4,5,6,10],377).1 ++ q.1.map (fun x => ([0,1,3,4,5,6,10],377).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z31,54536203590000722,z260,42350389520138865,2628548230],[],[],[],[],[],[],[z31,z37,z126,z200,z229],[z31,z37,z126,32495526896238758,z54],[z31,z37,z126,32231571075405478,2255844467],[z31,z37,z126,36716474980406950,z2],[z31,z37,z126,31930370037159590,z22],[z31,z37,z126,z68,z45],[z31,z37,z126,z68,z45],[z31,z37,z126,z68,z45],[z31,z37,z126,z68,z45],[z31,z37,z126,z68,z45],[z31,z37,z126,z68,z45],[z31,z37,z126,z68,z45],[z31,z37,z126,z68,z45],[z31,z37,z126,z68,z45],[z31,z37,z126,z68,z45],[z31,z37,z126,z68,z45],[z31,z37,z126,z68,z45],[z31,z37,z126,z68,z45],[z31,z37,z126,z68,z45],[z31,z37,z126,z68,z45],[z31,z37,z126,z68,z45],[z31,z37,z126,z68,z45],[z31,z37,z126,z68,z45],[z31,z37,z126,z68,z45],[z31,z37,z126,z68,z45],[z31,z37,z126,z68,z45],[z31,z37,z126,z68,z45],[z31,z37,z126,z68,z45],[z31,z37,z126,z68,z45],[z31,z37,z126,z68,z45],[z31,z37,z126,z68,z45],[z31,z37,z126,z68,z45],[z31,z37,z126,z68,z45],[z31,z37,z126,z68,z45],[z31,z37,z126,z68,z45],[z31,z37,z126,z68,z45],[z31,z37,z126,z68,z45],[z31,z37,z126,z68,z45],[z31,z37,z126,z68,z45],[z31,z37,z126,z68,z45],[z31,z37,z126,z68,z45],[z31,z37,z126,z68,z45],[z31,z37,z126,z68,z45],[z31,z37,z126,z68,z45],[z31,z37,z126,z68,z45],[z31,z37,z126,z68,z45],[z31,z37,z126,z68,z45],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,3,4,5,6,10],377).1 ++ q.1.map (fun x => ([0,1,3,4,5,6,10],377).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z31,54536203590000722,z260,42350389520138865,2628548230],[],[],[],[],[],[],[z31,z37,z126,z200,z229],[z31,z37,z126,32495526896238758,z54],[z31,z37,z126,32231571075405478,2255844467],[z31,z37,z126,36716474980406950,z2],[z31,z37,z126,31930370037159590,z22],[z31,z37,z126,z68,z45],[z31,z37,z126,z68,z45],[z31,z37,z126,z68,z45],[z31,z37,z126,z68,z45],[z31,z37,z126,z68,z45],[z31,z37,z126,z68,z45],[z31,z37,z126,z68,z45],[z31,z37,z126,z68,z45],[z31,z37,z126,z68,z45],[z31,z37,z126,z68,z45],[z31,z37,z126,z68,z45],[z31,z37,z126,z68,z45],[z31,z37,z126,z68,z45],[z31,z37,z126,z68,z45],[z31,z37,z126,z68,z45],[z31,z37,z126,z68,z45],[z31,z37,z126,z68,z45],[z31,z37,z126,z68,z45],[z31,z37,z126,z68,z45],[z31,z37,z126,z68,z45],[z31,z37,z126,z68,z45],[z31,z37,z126,z68,z45],[z31,z37,z126,z68,z45],[z31,z37,z126,z68,z45],[z31,z37,z126,z68,z45],[z31,z37,z126,z68,z45],[z31,z37,z126,z68,z45],[z31,z37,z126,z68,z45],[z31,z37,z126,z68,z45],[z31,z37,z126,z68,z45],[z31,z37,z126,z68,z45],[z31,z37,z126,z68,z45],[z31,z37,z126,z68,z45],[z31,z37,z126,z68,z45],[z31,z37,z126,z68,z45],[z31,z37,z126,z68,z45],[z31,z37,z126,z68,z45],[z31,z37,z126,z68,z45],[z31,z37,z126,z68,z45],[z31,z37,z126,z68,z45],[z31,z37,z126,z68,z45],[z31,z37,z126,z68,z45],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,3,4,5,6,10],377) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -950,8 +900,6 @@ private def witnessRow_27 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,3,4,5,6,10],377) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_28 :
     let p : List ℕ × ℕ := ([0,1,3,4,5,6,11],377)
     ∀ q ∈ witnessTable,
@@ -960,7 +908,7 @@ private def witnessRow_28 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,3,4,5,6,11],377).1 ++ q.1.map (fun x => ([0,1,3,4,5,6,11],377).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z31,z247,z56,46853989147509361,2893448854],[],[],[],[],[],[],[],[],[],[],[],[],[],[z31,z247,z29,46853989147509361,2893448854],[],[],[z31,54536199278187346,36188847376220773,z87,1988531878],[z31,z247,z239,z87,1988531878],[],[],[],[],[z31,z38,36193262382523025,z87,z84],[],[z31,z38,z154,z200,z229],[z31,z38,z154,32495526896238774,z54],[z31,z38,z154,32231571075409590,2255844467],[z31,z38,z154,36716474980017846,z2],[z31,z38,z154,z253,z22],[z31,z38,z154,z254,z45],[z31,z38,z154,z11,z69],[z31,z38,z154,z11,z69],[z31,z38,z154,z11,z69],[z31,z38,z154,z11,z69],[z31,z38,z154,z11,z69],[z31,z38,z154,z11,z69],[z31,z38,z154,z11,z69],[z31,z38,z154,z11,z69],[z31,z38,z154,z11,z69],[z31,z38,z154,z11,z69],[z31,z38,z154,z11,z69],[z31,z38,z154,z11,z69],[z31,z38,z154,z11,z69],[z31,z38,z154,z11,z69],[z31,z38,z154,z11,z69],[z31,z38,z154,z11,z69],[z31,z38,z154,z11,z69],[z31,z38,z154,z11,z69],[z31,z38,z154,z11,z69],[z31,z38,z154,z11,z69],[z31,z38,z154,z11,z69],[z31,z38,z154,z11,z69],[z31,z38,z154,z11,z69],[z31,z38,z154,z11,z69],[z31,z38,z154,z11,z69],[z31,z38,z154,z11,z69],[z31,z38,z154,z11,z69],[z31,z38,z154,z11,z69],[z31,z38,z154,z11,z69],[z31,z38,z154,z11,z69],[z31,z38,z154,z11,z69],[z31,z38,z154,z11,z69],[z31,z38,z154,z11,z69],[z31,z38,z154,z11,z69],[z31,z38,z154,z11,z69],[z31,z38,z154,z11,z69],[z31,z38,z154,z11,z69],[z31,z38,z154,z11,z69],[z31,z38,z154,z11,z69],[z31,z38,z154,z11,z69],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,3,4,5,6,11],377).1 ++ q.1.map (fun x => ([0,1,3,4,5,6,11],377).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z31,z247,z56,46853989147509361,2893448854],[],[],[],[],[],[],[],[],[],[],[],[],[],[z31,z247,z29,46853989147509361,2893448854],[],[],[z31,54536199278187346,36188847376220773,z87,1988531878],[z31,z247,z239,z87,1988531878],[],[],[],[],[z31,z38,36193262382523025,z87,z84],[],[z31,z38,z154,z200,z229],[z31,z38,z154,32495526896238774,z54],[z31,z38,z154,32231571075409590,2255844467],[z31,z38,z154,36716474980017846,z2],[z31,z38,z154,z253,z22],[z31,z38,z154,z254,z45],[z31,z38,z154,z11,z69],[z31,z38,z154,z11,z69],[z31,z38,z154,z11,z69],[z31,z38,z154,z11,z69],[z31,z38,z154,z11,z69],[z31,z38,z154,z11,z69],[z31,z38,z154,z11,z69],[z31,z38,z154,z11,z69],[z31,z38,z154,z11,z69],[z31,z38,z154,z11,z69],[z31,z38,z154,z11,z69],[z31,z38,z154,z11,z69],[z31,z38,z154,z11,z69],[z31,z38,z154,z11,z69],[z31,z38,z154,z11,z69],[z31,z38,z154,z11,z69],[z31,z38,z154,z11,z69],[z31,z38,z154,z11,z69],[z31,z38,z154,z11,z69],[z31,z38,z154,z11,z69],[z31,z38,z154,z11,z69],[z31,z38,z154,z11,z69],[z31,z38,z154,z11,z69],[z31,z38,z154,z11,z69],[z31,z38,z154,z11,z69],[z31,z38,z154,z11,z69],[z31,z38,z154,z11,z69],[z31,z38,z154,z11,z69],[z31,z38,z154,z11,z69],[z31,z38,z154,z11,z69],[z31,z38,z154,z11,z69],[z31,z38,z154,z11,z69],[z31,z38,z154,z11,z69],[z31,z38,z154,z11,z69],[z31,z38,z154,z11,z69],[z31,z38,z154,z11,z69],[z31,z38,z154,z11,z69],[z31,z38,z154,z11,z69],[z31,z38,z154,z11,z69],[z31,z38,z154,z11,z69],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,3,4,5,6,11],377) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -968,8 +916,6 @@ private def witnessRow_28 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,3,4,5,6,11],377) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_29 :
     let p : List ℕ × ℕ := ([0,1,3,4,5,7,8],377)
     ∀ q ∈ witnessTable,
@@ -978,7 +924,7 @@ private def witnessRow_29 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,3,4,5,7,8],377).1 ++ q.1.map (fun x => ([0,1,3,4,5,7,8],377).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z33,z65,z127,z200,2088138117],[z33,z65,z127,z66,z58],[z33,z65,z127,z66,z58],[z33,z65,z127,z66,z58],[z33,z65,z127,z66,z58],[z33,z65,z127,z66,z58],[z33,z65,z127,z66,z58],[z33,z65,z127,z66,z58],[z33,z65,z127,z66,z58],[z33,z65,z127,z66,z58],[z33,z65,z127,z66,z58],[z33,z65,z127,z66,z58],[z33,z65,z127,z66,z58],[z33,z65,z127,z66,z58],[z33,z65,z127,z66,z58],[z33,z65,z127,z66,z58],[z33,z65,z127,z66,z58],[z33,z65,z127,z66,z58],[z33,z65,z127,z66,z58],[z33,z65,z127,z66,z58],[z33,z65,z127,z66,z58],[z33,z65,z127,z66,z58],[z33,z65,z127,z66,z58],[z33,z65,z127,z66,z58],[z33,z65,z127,z66,z58],[z33,z65,z127,z66,z58],[z33,z65,z127,z66,z58],[z33,z65,z127,z66,z58],[z33,z65,z127,z66,z58],[z33,z65,z127,z66,z58],[z33,z65,z127,z66,z58],[z33,z65,z127,z66,z58],[z33,z65,z127,z66,z58],[z33,z65,z127,z66,z58],[z33,z65,z127,z66,z58],[z33,z65,z127,z66,z58],[z33,z65,z127,z66,z58],[z33,z65,z127,z66,z58],[z33,z65,z127,z66,z58],[z33,z65,z127,z66,z58],[z33,z65,z127,z66,z58],[z33,z65,z127,z66,z58],[z33,z65,z127,z66,z58],[z33,z65,z127,z66,z58],[z33,z65,z127,z66,z58],[z33,z65,z127,z66,z58],[z33,z65,z127,z66,z58],[],[],[],[z33,z47,z212,32495531191206272,1987413620],[z33,z47,z212,36997949972059797,2255778674],[z33,z47,z212,31930373879142037,z216],[z33,z47,z212,31667586758121109,z220],[z33,z47,z212,z194,z222],[z33,z47,z212,z194,z222],[z33,z47,z212,z194,z222],[z33,z47,z212,z194,z222],[z33,z47,z212,z194,z222],[z33,z47,z212,z194,z222],[z33,z47,z212,z194,z222],[z33,z47,z212,z194,z222],[z33,z47,z212,z194,z222],[z33,z47,z212,z194,z222],[z33,z47,z212,z194,z222],[z33,z47,z212,z194,z222],[z33,z47,z212,z194,z222],[z33,z47,z212,z194,z222],[z33,z47,z212,z194,z222],[z33,z47,z212,z194,z222],[z33,z47,z212,z194,z222],[z33,z47,z212,z194,z222],[z33,z47,z212,z194,z222],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,3,4,5,7,8],377).1 ++ q.1.map (fun x => ([0,1,3,4,5,7,8],377).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z33,z65,z127,z200,2088138117],[z33,z65,z127,z66,z58],[z33,z65,z127,z66,z58],[z33,z65,z127,z66,z58],[z33,z65,z127,z66,z58],[z33,z65,z127,z66,z58],[z33,z65,z127,z66,z58],[z33,z65,z127,z66,z58],[z33,z65,z127,z66,z58],[z33,z65,z127,z66,z58],[z33,z65,z127,z66,z58],[z33,z65,z127,z66,z58],[z33,z65,z127,z66,z58],[z33,z65,z127,z66,z58],[z33,z65,z127,z66,z58],[z33,z65,z127,z66,z58],[z33,z65,z127,z66,z58],[z33,z65,z127,z66,z58],[z33,z65,z127,z66,z58],[z33,z65,z127,z66,z58],[z33,z65,z127,z66,z58],[z33,z65,z127,z66,z58],[z33,z65,z127,z66,z58],[z33,z65,z127,z66,z58],[z33,z65,z127,z66,z58],[z33,z65,z127,z66,z58],[z33,z65,z127,z66,z58],[z33,z65,z127,z66,z58],[z33,z65,z127,z66,z58],[z33,z65,z127,z66,z58],[z33,z65,z127,z66,z58],[z33,z65,z127,z66,z58],[z33,z65,z127,z66,z58],[z33,z65,z127,z66,z58],[z33,z65,z127,z66,z58],[z33,z65,z127,z66,z58],[z33,z65,z127,z66,z58],[z33,z65,z127,z66,z58],[z33,z65,z127,z66,z58],[z33,z65,z127,z66,z58],[z33,z65,z127,z66,z58],[z33,z65,z127,z66,z58],[z33,z65,z127,z66,z58],[z33,z65,z127,z66,z58],[z33,z65,z127,z66,z58],[z33,z65,z127,z66,z58],[z33,z65,z127,z66,z58],[],[],[],[z33,z47,z212,32495531191206272,1987413620],[z33,z47,z212,36997949972059797,2255778674],[z33,z47,z212,31930373879142037,z216],[z33,z47,z212,31667586758121109,z220],[z33,z47,z212,z194,z222],[z33,z47,z212,z194,z222],[z33,z47,z212,z194,z222],[z33,z47,z212,z194,z222],[z33,z47,z212,z194,z222],[z33,z47,z212,z194,z222],[z33,z47,z212,z194,z222],[z33,z47,z212,z194,z222],[z33,z47,z212,z194,z222],[z33,z47,z212,z194,z222],[z33,z47,z212,z194,z222],[z33,z47,z212,z194,z222],[z33,z47,z212,z194,z222],[z33,z47,z212,z194,z222],[z33,z47,z212,z194,z222],[z33,z47,z212,z194,z222],[z33,z47,z212,z194,z222],[z33,z47,z212,z194,z222],[z33,z47,z212,z194,z222],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,3,4,5,7,8],377) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -986,8 +932,6 @@ private def witnessRow_29 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,3,4,5,7,8],377) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_30 :
     let p : List ℕ × ℕ := ([0,1,3,4,5,7,9],377)
     ∀ q ∈ witnessTable,
@@ -996,7 +940,7 @@ private def witnessRow_30 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,3,4,5,7,9],377).1 ++ q.1.map (fun x => ([0,1,3,4,5,7,9],377).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z5,z41,z128,z200,z70],[z5,z41,z128,32495526896238748,z78],[z5,z41,z128,32231571075406748,z230],[z5,z41,z128,z44,z21],[z5,z41,z128,z44,z21],[z5,z41,z128,z44,z21],[z5,z41,z128,z44,z21],[z5,z41,z128,z44,z21],[z5,z41,z128,z44,z21],[z5,z41,z128,z44,z21],[z5,z41,z128,z44,z21],[z5,z41,z128,z44,z21],[z5,z41,z128,z44,z21],[z5,z41,z128,z44,z21],[z5,z41,z128,z44,z21],[z5,z41,z128,z44,z21],[z5,z41,z128,z44,z21],[z5,z41,z128,z44,z21],[z5,z41,z128,z44,z21],[z5,z41,z128,z44,z21],[z5,z41,z128,z44,z21],[z5,z41,z128,z44,z21],[z5,z41,z128,z44,z21],[z5,z41,z128,z44,z21],[z5,z41,z128,z44,z21],[z5,z41,z128,z44,z21],[z5,z41,z128,z44,z21],[z5,z41,z128,z44,z21],[z5,z41,z128,z44,z21],[z5,z41,z128,z44,z21],[z5,z41,z128,z44,z21],[z5,z41,z128,z44,z21],[z5,z41,z128,z44,z21],[z5,z41,z128,z44,z21],[z5,z41,z128,z44,z21],[z5,z41,z128,z44,z21],[z5,z41,z128,z44,z21],[z5,z41,z128,z44,z21],[z5,z41,z128,z44,z21],[z5,z41,z128,z44,z21],[z5,z41,z128,z44,z21],[z5,z41,z128,z44,z21],[z5,z41,z128,z44,z21],[z5,z41,z128,z44,z21],[z5,z41,z128,z44,z21],[z5,z41,z128,z44,z21],[z5,z41,z128,z44,z21],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,3,4,5,7,9],377).1 ++ q.1.map (fun x => ([0,1,3,4,5,7,9],377).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z5,z41,z128,z200,z70],[z5,z41,z128,32495526896238748,z78],[z5,z41,z128,32231571075406748,z230],[z5,z41,z128,z44,z21],[z5,z41,z128,z44,z21],[z5,z41,z128,z44,z21],[z5,z41,z128,z44,z21],[z5,z41,z128,z44,z21],[z5,z41,z128,z44,z21],[z5,z41,z128,z44,z21],[z5,z41,z128,z44,z21],[z5,z41,z128,z44,z21],[z5,z41,z128,z44,z21],[z5,z41,z128,z44,z21],[z5,z41,z128,z44,z21],[z5,z41,z128,z44,z21],[z5,z41,z128,z44,z21],[z5,z41,z128,z44,z21],[z5,z41,z128,z44,z21],[z5,z41,z128,z44,z21],[z5,z41,z128,z44,z21],[z5,z41,z128,z44,z21],[z5,z41,z128,z44,z21],[z5,z41,z128,z44,z21],[z5,z41,z128,z44,z21],[z5,z41,z128,z44,z21],[z5,z41,z128,z44,z21],[z5,z41,z128,z44,z21],[z5,z41,z128,z44,z21],[z5,z41,z128,z44,z21],[z5,z41,z128,z44,z21],[z5,z41,z128,z44,z21],[z5,z41,z128,z44,z21],[z5,z41,z128,z44,z21],[z5,z41,z128,z44,z21],[z5,z41,z128,z44,z21],[z5,z41,z128,z44,z21],[z5,z41,z128,z44,z21],[z5,z41,z128,z44,z21],[z5,z41,z128,z44,z21],[z5,z41,z128,z44,z21],[z5,z41,z128,z44,z21],[z5,z41,z128,z44,z21],[z5,z41,z128,z44,z21],[z5,z41,z128,z44,z21],[z5,z41,z128,z44,z21],[z5,z41,z128,z44,z21],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,3,4,5,7,9],377) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -1004,8 +948,6 @@ private def witnessRow_30 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,3,4,5,7,9],377) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_31 :
     let p : List ℕ × ℕ := ([0,1,3,4,5,7,10],377)
     ∀ q ∈ witnessTable,
@@ -1014,7 +956,7 @@ private def witnessRow_31 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,3,4,5,7,10],377).1 ++ q.1.map (fun x => ([0,1,3,4,5,7,10],377).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z5,54152469502058563,40972891457742273,z200,z70],[],[],[],[],[],[],[z5,z129,z130,z200,z70],[z5,z129,z130,32495526896238758,z78],[z5,z129,z130,32231571075405478,z230],[z5,z129,z130,36716474980406950,z21],[z5,z129,z130,31930370037159590,z22],[z5,z129,z130,z68,z45],[z5,z129,z130,z68,z45],[z5,z129,z130,z68,z45],[z5,z129,z130,z68,z45],[z5,z129,z130,z68,z45],[z5,z129,z130,z68,z45],[z5,z129,z130,z68,z45],[z5,z129,z130,z68,z45],[z5,z129,z130,z68,z45],[z5,z129,z130,z68,z45],[z5,z129,z130,z68,z45],[z5,z129,z130,z68,z45],[z5,z129,z130,z68,z45],[z5,z129,z130,z68,z45],[z5,z129,z130,z68,z45],[z5,z129,z130,z68,z45],[z5,z129,z130,z68,z45],[z5,z129,z130,z68,z45],[z5,z129,z130,z68,z45],[z5,z129,z130,z68,z45],[z5,z129,z130,z68,z45],[z5,z129,z130,z68,z45],[z5,z129,z130,z68,z45],[z5,z129,z130,z68,z45],[z5,z129,z130,z68,z45],[z5,z129,z130,z68,z45],[z5,z129,z130,z68,z45],[z5,z129,z130,z68,z45],[z5,z129,z130,z68,z45],[z5,z129,z130,z68,z45],[z5,z129,z130,z68,z45],[z5,z129,z130,z68,z45],[z5,z129,z130,z68,z45],[z5,z129,z130,z68,z45],[z5,z129,z130,z68,z45],[z5,z129,z130,z68,z45],[z5,z129,z130,z68,z45],[z5,z129,z130,z68,z45],[z5,z129,z130,z68,z45],[z5,z129,z130,z68,z45],[z5,z129,z130,z68,z45],[z5,z129,z130,z68,z45],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,3,4,5,7,10],377).1 ++ q.1.map (fun x => ([0,1,3,4,5,7,10],377).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z5,54152469502058563,40972891457742273,z200,z70],[],[],[],[],[],[],[z5,z129,z130,z200,z70],[z5,z129,z130,32495526896238758,z78],[z5,z129,z130,32231571075405478,z230],[z5,z129,z130,36716474980406950,z21],[z5,z129,z130,31930370037159590,z22],[z5,z129,z130,z68,z45],[z5,z129,z130,z68,z45],[z5,z129,z130,z68,z45],[z5,z129,z130,z68,z45],[z5,z129,z130,z68,z45],[z5,z129,z130,z68,z45],[z5,z129,z130,z68,z45],[z5,z129,z130,z68,z45],[z5,z129,z130,z68,z45],[z5,z129,z130,z68,z45],[z5,z129,z130,z68,z45],[z5,z129,z130,z68,z45],[z5,z129,z130,z68,z45],[z5,z129,z130,z68,z45],[z5,z129,z130,z68,z45],[z5,z129,z130,z68,z45],[z5,z129,z130,z68,z45],[z5,z129,z130,z68,z45],[z5,z129,z130,z68,z45],[z5,z129,z130,z68,z45],[z5,z129,z130,z68,z45],[z5,z129,z130,z68,z45],[z5,z129,z130,z68,z45],[z5,z129,z130,z68,z45],[z5,z129,z130,z68,z45],[z5,z129,z130,z68,z45],[z5,z129,z130,z68,z45],[z5,z129,z130,z68,z45],[z5,z129,z130,z68,z45],[z5,z129,z130,z68,z45],[z5,z129,z130,z68,z45],[z5,z129,z130,z68,z45],[z5,z129,z130,z68,z45],[z5,z129,z130,z68,z45],[z5,z129,z130,z68,z45],[z5,z129,z130,z68,z45],[z5,z129,z130,z68,z45],[z5,z129,z130,z68,z45],[z5,z129,z130,z68,z45],[z5,z129,z130,z68,z45],[z5,z129,z130,z68,z45],[z5,z129,z130,z68,z45],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,3,4,5,7,10],377) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -1022,8 +964,6 @@ private def witnessRow_31 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,3,4,5,7,10],377) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_32 :
     let p : List ℕ × ℕ := ([0,1,3,4,5,7,11],377)
     ∀ q ∈ witnessTable,
@@ -1032,7 +972,7 @@ private def witnessRow_32 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,3,4,5,7,11],377).1 ++ q.1.map (fun x => ([0,1,3,4,5,7,11],377).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z5,54152469720093251,36187816869258689,z235,z227],[],[],[],[],[],[],[],[],[],[],[],[],[],[z5,54152469720093251,36188847376197057,z235,1988531829],[],[],[z5,54536199278187075,z260,z240,2625013398],[z5,54152469720093251,40972891457742273,z200,2258007429],[],[],[],[],[z5,z131,z132,z200,z70],[],[z5,z131,z132,32495526896238790,z78],[z5,z131,z132,32231571075413702,z230],[z5,z131,z132,36716474981070534,z21],[z5,z131,z132,31930369953937094,z22],[z5,z131,z132,31666607422355142,z45],[z5,z131,z132,36199893863675590,z69],[z5,z131,z132,z184,z174],[z5,z131,z132,z184,z174],[z5,z131,z132,z184,z174],[z5,z131,z132,z184,z174],[z5,z131,z132,z184,z174],[z5,z131,z132,z184,z174],[z5,z131,z132,z184,z174],[z5,z131,z132,z184,z174],[z5,z131,z132,z184,z174],[z5,z131,z132,z184,z174],[z5,z131,z132,z184,z174],[z5,z131,z132,z184,z174],[z5,z131,z132,z184,z174],[z5,z131,z132,z184,z174],[z5,z131,z132,z184,z174],[z5,z131,z132,z184,z174],[z5,z131,z132,z184,z174],[z5,z131,z132,z184,z174],[z5,z131,z132,z184,z174],[z5,z131,z132,z184,z174],[z5,z131,z132,z184,z174],[z5,z131,z132,z184,z174],[z5,z131,z132,z184,z174],[z5,z131,z132,z184,z174],[z5,z131,z132,z184,z174],[z5,z131,z132,z184,z174],[z5,z131,z132,z184,z174],[z5,z131,z132,z184,z174],[z5,z131,z132,z184,z174],[z5,z131,z132,z184,z174],[z5,z131,z132,z184,z174],[z5,z131,z132,z184,z174],[z5,z131,z132,z184,z174],[z5,z131,z132,z184,z174],[z5,z131,z132,z184,z174],[z5,z131,z132,z184,z174],[z5,z131,z132,z184,z174],[z5,z131,z132,z184,z174],[z5,z131,z132,z184,z174],[z5,z131,z132,z184,z174],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,3,4,5,7,11],377).1 ++ q.1.map (fun x => ([0,1,3,4,5,7,11],377).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z5,54152469720093251,36187816869258689,z235,z227],[],[],[],[],[],[],[],[],[],[],[],[],[],[z5,54152469720093251,36188847376197057,z235,1988531829],[],[],[z5,54536199278187075,z260,z240,2625013398],[z5,54152469720093251,40972891457742273,z200,2258007429],[],[],[],[],[z5,z131,z132,z200,z70],[],[z5,z131,z132,32495526896238790,z78],[z5,z131,z132,32231571075413702,z230],[z5,z131,z132,36716474981070534,z21],[z5,z131,z132,31930369953937094,z22],[z5,z131,z132,31666607422355142,z45],[z5,z131,z132,36199893863675590,z69],[z5,z131,z132,z184,z174],[z5,z131,z132,z184,z174],[z5,z131,z132,z184,z174],[z5,z131,z132,z184,z174],[z5,z131,z132,z184,z174],[z5,z131,z132,z184,z174],[z5,z131,z132,z184,z174],[z5,z131,z132,z184,z174],[z5,z131,z132,z184,z174],[z5,z131,z132,z184,z174],[z5,z131,z132,z184,z174],[z5,z131,z132,z184,z174],[z5,z131,z132,z184,z174],[z5,z131,z132,z184,z174],[z5,z131,z132,z184,z174],[z5,z131,z132,z184,z174],[z5,z131,z132,z184,z174],[z5,z131,z132,z184,z174],[z5,z131,z132,z184,z174],[z5,z131,z132,z184,z174],[z5,z131,z132,z184,z174],[z5,z131,z132,z184,z174],[z5,z131,z132,z184,z174],[z5,z131,z132,z184,z174],[z5,z131,z132,z184,z174],[z5,z131,z132,z184,z174],[z5,z131,z132,z184,z174],[z5,z131,z132,z184,z174],[z5,z131,z132,z184,z174],[z5,z131,z132,z184,z174],[z5,z131,z132,z184,z174],[z5,z131,z132,z184,z174],[z5,z131,z132,z184,z174],[z5,z131,z132,z184,z174],[z5,z131,z132,z184,z174],[z5,z131,z132,z184,z174],[z5,z131,z132,z184,z174],[z5,z131,z132,z184,z174],[z5,z131,z132,z184,z174],[z5,z131,z132,z184,z174],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,3,4,5,7,11],377) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -1040,8 +980,6 @@ private def witnessRow_32 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,3,4,5,7,11],377) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_33 :
     let p : List ℕ × ℕ := ([0,1,3,4,5,7,12],377)
     ∀ q ∈ witnessTable,
@@ -1050,7 +988,7 @@ private def witnessRow_33 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,3,4,5,7,12],377).1 ++ q.1.map (fun x => ([0,1,3,4,5,7,12],377).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z5,z261,z12,z235,z227],[],[],[],[z5,z261,40709081675448768,z200,z219],[],[],[],[],[],[],[],[],[],[z5,z261,z6,z235,z227],[],[],[z5,54151365895868995,z29,z240,1988531878],[z5,z261,40972891451670976,z200,z219],[],[z5,54536194965590595,36188847376220772,z235,3163989621],[z5,54151365895868995,z239,z235,z227],[z5,z261,40709077682471360,32495526896238737,2792719732],[z5,z133,z134,z200,z70],[],[],[],[z5,z133,z134,32495526896238741,z78],[],[z5,z133,z134,32495526896238741,z78],[z5,z133,z134,32231571075417749,z230],[z5,z133,z134,36716474982123157,z21],[z5,z133,z134,31930370223425173,z22],[z5,z133,z134,31666581922039445,z45],[z5,z133,z134,36200967874987669,z69],[z5,z133,z134,z27,z174],[z5,z133,z134,z27,z14],[z5,z133,z134,z27,z14],[z5,z133,z134,z27,z14],[z5,z133,z134,z27,z14],[z5,z133,z134,z27,z14],[z5,z133,z134,z27,z14],[z5,z133,z134,z27,z14],[z5,z133,z134,z27,z14],[z5,z133,z134,z27,z14],[z5,z133,z134,z27,z14],[z5,z133,z134,z27,z14],[z5,z133,z134,z27,z14],[z5,z133,z134,z27,z14],[z5,z133,z134,z27,z14],[z5,z133,z134,z27,z14],[z5,z133,z134,z27,z14],[z5,z133,z134,z27,z14],[z5,z133,z134,z27,z14],[z5,z133,z134,z27,z14],[z5,z133,z134,z27,z14],[z5,z133,z134,z27,z14],[z5,z133,z134,z27,z14],[z5,z133,z134,z27,z14],[z5,z133,z134,z27,z14],[z5,z133,z134,z27,z14],[z5,z133,z134,z27,z14],[z5,z133,z134,z27,z14],[z5,z133,z134,z27,z14],[z5,z133,z134,z27,z14],[z5,z133,z134,z27,z14],[z5,z133,z134,z27,z14],[z5,z133,z134,z27,z14],[z5,z133,z134,z27,z14],[z5,z133,z134,z27,z14],[z5,z133,z134,z27,z14],[z5,z133,z134,z27,z14],[z5,z133,z134,z27,z14],[z5,z133,z134,z27,z14],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,3,4,5,7,12],377).1 ++ q.1.map (fun x => ([0,1,3,4,5,7,12],377).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z5,z261,z12,z235,z227],[],[],[],[z5,z261,40709081675448768,z200,z219],[],[],[],[],[],[],[],[],[],[z5,z261,z6,z235,z227],[],[],[z5,54151365895868995,z29,z240,1988531878],[z5,z261,40972891451670976,z200,z219],[],[z5,54536194965590595,36188847376220772,z235,3163989621],[z5,54151365895868995,z239,z235,z227],[z5,z261,40709077682471360,32495526896238737,2792719732],[z5,z133,z134,z200,z70],[],[],[],[z5,z133,z134,32495526896238741,z78],[],[z5,z133,z134,32495526896238741,z78],[z5,z133,z134,32231571075417749,z230],[z5,z133,z134,36716474982123157,z21],[z5,z133,z134,31930370223425173,z22],[z5,z133,z134,31666581922039445,z45],[z5,z133,z134,36200967874987669,z69],[z5,z133,z134,z27,z174],[z5,z133,z134,z27,z14],[z5,z133,z134,z27,z14],[z5,z133,z134,z27,z14],[z5,z133,z134,z27,z14],[z5,z133,z134,z27,z14],[z5,z133,z134,z27,z14],[z5,z133,z134,z27,z14],[z5,z133,z134,z27,z14],[z5,z133,z134,z27,z14],[z5,z133,z134,z27,z14],[z5,z133,z134,z27,z14],[z5,z133,z134,z27,z14],[z5,z133,z134,z27,z14],[z5,z133,z134,z27,z14],[z5,z133,z134,z27,z14],[z5,z133,z134,z27,z14],[z5,z133,z134,z27,z14],[z5,z133,z134,z27,z14],[z5,z133,z134,z27,z14],[z5,z133,z134,z27,z14],[z5,z133,z134,z27,z14],[z5,z133,z134,z27,z14],[z5,z133,z134,z27,z14],[z5,z133,z134,z27,z14],[z5,z133,z134,z27,z14],[z5,z133,z134,z27,z14],[z5,z133,z134,z27,z14],[z5,z133,z134,z27,z14],[z5,z133,z134,z27,z14],[z5,z133,z134,z27,z14],[z5,z133,z134,z27,z14],[z5,z133,z134,z27,z14],[z5,z133,z134,z27,z14],[z5,z133,z134,z27,z14],[z5,z133,z134,z27,z14],[z5,z133,z134,z27,z14],[z5,z133,z134,z27,z14],[z5,z133,z134,z27,z14],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,3,4,5,7,12],377) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -1058,8 +996,6 @@ private def witnessRow_33 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,3,4,5,7,12],377) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_34 :
     let p : List ℕ × ℕ := ([0,1,3,4,5,8,9],377)
     ∀ q ∈ witnessTable,
@@ -1068,7 +1004,7 @@ private def witnessRow_34 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,3,4,5,8,9],377).1 ++ q.1.map (fun x => ([0,1,3,4,5,8,9],377).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z25,z41,z135,z200,2088138117],[z25,z41,z135,32495526896238748,z58],[z25,z41,z135,32231571075406748,z230],[z25,z41,z135,z44,z21],[z25,z41,z135,z44,z21],[z25,z41,z135,z44,z21],[z25,z41,z135,z44,z21],[z25,z41,z135,z44,z21],[z25,z41,z135,z44,z21],[z25,z41,z135,z44,z21],[z25,z41,z135,z44,z21],[z25,z41,z135,z44,z21],[z25,z41,z135,z44,z21],[z25,z41,z135,z44,z21],[z25,z41,z135,z44,z21],[z25,z41,z135,z44,z21],[z25,z41,z135,z44,z21],[z25,z41,z135,z44,z21],[z25,z41,z135,z44,z21],[z25,z41,z135,z44,z21],[z25,z41,z135,z44,z21],[z25,z41,z135,z44,z21],[z25,z41,z135,z44,z21],[z25,z41,z135,z44,z21],[z25,z41,z135,z44,z21],[z25,z41,z135,z44,z21],[z25,z41,z135,z44,z21],[z25,z41,z135,z44,z21],[z25,z41,z135,z44,z21],[z25,z41,z135,z44,z21],[z25,z41,z135,z44,z21],[z25,z41,z135,z44,z21],[z25,z41,z135,z44,z21],[z25,z41,z135,z44,z21],[z25,z41,z135,z44,z21],[z25,z41,z135,z44,z21],[z25,z41,z135,z44,z21],[z25,z41,z135,z44,z21],[z25,z41,z135,z44,z21],[z25,z41,z135,z44,z21],[z25,z41,z135,z44,z21],[z25,z41,z135,z44,z21],[z25,z41,z135,z44,z21],[z25,z41,z135,z44,z21],[z25,z41,z135,z44,z21],[z25,z41,z135,z44,z21],[z25,z41,z135,z44,z21],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,3,4,5,8,9],377).1 ++ q.1.map (fun x => ([0,1,3,4,5,8,9],377).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z25,z41,z135,z200,2088138117],[z25,z41,z135,32495526896238748,z58],[z25,z41,z135,32231571075406748,z230],[z25,z41,z135,z44,z21],[z25,z41,z135,z44,z21],[z25,z41,z135,z44,z21],[z25,z41,z135,z44,z21],[z25,z41,z135,z44,z21],[z25,z41,z135,z44,z21],[z25,z41,z135,z44,z21],[z25,z41,z135,z44,z21],[z25,z41,z135,z44,z21],[z25,z41,z135,z44,z21],[z25,z41,z135,z44,z21],[z25,z41,z135,z44,z21],[z25,z41,z135,z44,z21],[z25,z41,z135,z44,z21],[z25,z41,z135,z44,z21],[z25,z41,z135,z44,z21],[z25,z41,z135,z44,z21],[z25,z41,z135,z44,z21],[z25,z41,z135,z44,z21],[z25,z41,z135,z44,z21],[z25,z41,z135,z44,z21],[z25,z41,z135,z44,z21],[z25,z41,z135,z44,z21],[z25,z41,z135,z44,z21],[z25,z41,z135,z44,z21],[z25,z41,z135,z44,z21],[z25,z41,z135,z44,z21],[z25,z41,z135,z44,z21],[z25,z41,z135,z44,z21],[z25,z41,z135,z44,z21],[z25,z41,z135,z44,z21],[z25,z41,z135,z44,z21],[z25,z41,z135,z44,z21],[z25,z41,z135,z44,z21],[z25,z41,z135,z44,z21],[z25,z41,z135,z44,z21],[z25,z41,z135,z44,z21],[z25,z41,z135,z44,z21],[z25,z41,z135,z44,z21],[z25,z41,z135,z44,z21],[z25,z41,z135,z44,z21],[z25,z41,z135,z44,z21],[z25,z41,z135,z44,z21],[z25,z41,z135,z44,z21],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,3,4,5,8,9],377) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -1076,8 +1012,6 @@ private def witnessRow_34 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,3,4,5,8,9],377) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_35 :
     let p : List ℕ × ℕ := ([0,1,3,4,5,8,11],377)
     ∀ q ∈ witnessTable,
@@ -1086,7 +1020,7 @@ private def witnessRow_35 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,3,4,5,8,11],377).1 ++ q.1.map (fun x => ([0,1,3,4,5,8,11],377).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z25,54152469502058577,z56,z241,1988531829],[],[],[],[],[],[],[],[],[],[],[],[],[],[z25,54152469502058577,z29,37636783171863153,2893448821],[],[],[z25,54536199060152401,z260,37636783171863153,2625013365],[z25,54152469502058577,z239,51356484952551792,z70],[],[],[],[],[z25,z39,36210996319326882,z235,z229],[],[z25,z39,z155,z200,z70],[z25,z39,z155,32495526896238774,z78],[z25,z39,z155,32231571075409590,z230],[z25,z39,z155,36716474980017846,z21],[z25,z39,z155,z253,z22],[z25,z39,z155,z254,z45],[z25,z39,z155,z11,z69],[z25,z39,z155,z11,z69],[z25,z39,z155,z11,z69],[z25,z39,z155,z11,z69],[z25,z39,z155,z11,z69],[z25,z39,z155,z11,z69],[z25,z39,z155,z11,z69],[z25,z39,z155,z11,z69],[z25,z39,z155,z11,z69],[z25,z39,z155,z11,z69],[z25,z39,z155,z11,z69],[z25,z39,z155,z11,z69],[z25,z39,z155,z11,z69],[z25,z39,z155,z11,z69],[z25,z39,z155,z11,z69],[z25,z39,z155,z11,z69],[z25,z39,z155,z11,z69],[z25,z39,z155,z11,z69],[z25,z39,z155,z11,z69],[z25,z39,z155,z11,z69],[z25,z39,z155,z11,z69],[z25,z39,z155,z11,z69],[z25,z39,z155,z11,z69],[z25,z39,z155,z11,z69],[z25,z39,z155,z11,z69],[z25,z39,z155,z11,z69],[z25,z39,z155,z11,z69],[z25,z39,z155,z11,z69],[z25,z39,z155,z11,z69],[z25,z39,z155,z11,z69],[z25,z39,z155,z11,z69],[z25,z39,z155,z11,z69],[z25,z39,z155,z11,z69],[z25,z39,z155,z11,z69],[z25,z39,z155,z11,z69],[z25,z39,z155,z11,z69],[z25,z39,z155,z11,z69],[z25,z39,z155,z11,z69],[z25,z39,z155,z11,z69],[z25,z39,z155,z11,z69],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,3,4,5,8,11],377).1 ++ q.1.map (fun x => ([0,1,3,4,5,8,11],377).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z25,54152469502058577,z56,z241,1988531829],[],[],[],[],[],[],[],[],[],[],[],[],[],[z25,54152469502058577,z29,37636783171863153,2893448821],[],[],[z25,54536199060152401,z260,37636783171863153,2625013365],[z25,54152469502058577,z239,51356484952551792,z70],[],[],[],[],[z25,z39,36210996319326882,z235,z229],[],[z25,z39,z155,z200,z70],[z25,z39,z155,32495526896238774,z78],[z25,z39,z155,32231571075409590,z230],[z25,z39,z155,36716474980017846,z21],[z25,z39,z155,z253,z22],[z25,z39,z155,z254,z45],[z25,z39,z155,z11,z69],[z25,z39,z155,z11,z69],[z25,z39,z155,z11,z69],[z25,z39,z155,z11,z69],[z25,z39,z155,z11,z69],[z25,z39,z155,z11,z69],[z25,z39,z155,z11,z69],[z25,z39,z155,z11,z69],[z25,z39,z155,z11,z69],[z25,z39,z155,z11,z69],[z25,z39,z155,z11,z69],[z25,z39,z155,z11,z69],[z25,z39,z155,z11,z69],[z25,z39,z155,z11,z69],[z25,z39,z155,z11,z69],[z25,z39,z155,z11,z69],[z25,z39,z155,z11,z69],[z25,z39,z155,z11,z69],[z25,z39,z155,z11,z69],[z25,z39,z155,z11,z69],[z25,z39,z155,z11,z69],[z25,z39,z155,z11,z69],[z25,z39,z155,z11,z69],[z25,z39,z155,z11,z69],[z25,z39,z155,z11,z69],[z25,z39,z155,z11,z69],[z25,z39,z155,z11,z69],[z25,z39,z155,z11,z69],[z25,z39,z155,z11,z69],[z25,z39,z155,z11,z69],[z25,z39,z155,z11,z69],[z25,z39,z155,z11,z69],[z25,z39,z155,z11,z69],[z25,z39,z155,z11,z69],[z25,z39,z155,z11,z69],[z25,z39,z155,z11,z69],[z25,z39,z155,z11,z69],[z25,z39,z155,z11,z69],[z25,z39,z155,z11,z69],[z25,z39,z155,z11,z69],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,3,4,5,8,11],377) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -1094,8 +1028,6 @@ private def witnessRow_35 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,3,4,5,8,11],377) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_36 :
     let p : List ℕ × ℕ := ([0,1,3,4,5,8,12],377)
     ∀ q ∈ witnessTable,
@@ -1104,7 +1036,7 @@ private def witnessRow_36 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,3,4,5,8,12],377).1 ++ q.1.map (fun x => ([0,1,3,4,5,8,12],377).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z25,z255,z56,z241,z227],[],[],[],[z25,z255,z56,z241,z227],[],[],[],[],[],[],[],[],[],[z25,z255,z29,z240,2893448854],[],[],[z25,54536199278187089,z93,42350462551421570,2359064198],[z25,z255,z29,z240,2893448854],[],[z25,28360529682649681,z260,z240,1988541590],[z25,54536199278187089,z260,z240,2625013398],[z25,z255,z239,z235,1988531829],[z25,z40,36228446754611857,43756660581364080,z70],[],[],[],[z25,z40,z156,z200,2255848858],[],[z25,z40,z156,32495526896238741,z78],[z25,z40,z156,32231571075417749,z230],[z25,z40,z156,36716474982123157,z21],[z25,z40,z156,31930370223425173,z22],[z25,z40,z156,31666581922039445,z45],[z25,z40,z156,36200967874987669,z69],[z25,z40,z156,z27,z174],[z25,z40,z156,z27,z14],[z25,z40,z156,z27,z14],[z25,z40,z156,z27,z14],[z25,z40,z156,z27,z14],[z25,z40,z156,z27,z14],[z25,z40,z156,z27,z14],[z25,z40,z156,z27,z14],[z25,z40,z156,z27,z14],[z25,z40,z156,z27,z14],[z25,z40,z156,z27,z14],[z25,z40,z156,z27,z14],[z25,z40,z156,z27,z14],[z25,z40,z156,z27,z14],[z25,z40,z156,z27,z14],[z25,z40,z156,z27,z14],[z25,z40,z156,z27,z14],[z25,z40,z156,z27,z14],[z25,z40,z156,z27,z14],[z25,z40,z156,z27,z14],[z25,z40,z156,z27,z14],[z25,z40,z156,z27,z14],[z25,z40,z156,z27,z14],[z25,z40,z156,z27,z14],[z25,z40,z156,z27,z14],[z25,z40,z156,z27,z14],[z25,z40,z156,z27,z14],[z25,z40,z156,z27,z14],[z25,z40,z156,z27,z14],[z25,z40,z156,z27,z14],[z25,z40,z156,z27,z14],[z25,z40,z156,z27,z14],[z25,z40,z156,z27,z14],[z25,z40,z156,z27,z14],[z25,z40,z156,z27,z14],[z25,z40,z156,z27,z14],[z25,z40,z156,z27,z14],[z25,z40,z156,z27,z14],[z25,z40,z156,z27,z14],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,3,4,5,8,12],377).1 ++ q.1.map (fun x => ([0,1,3,4,5,8,12],377).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z25,z255,z56,z241,z227],[],[],[],[z25,z255,z56,z241,z227],[],[],[],[],[],[],[],[],[],[z25,z255,z29,z240,2893448854],[],[],[z25,54536199278187089,z93,42350462551421570,2359064198],[z25,z255,z29,z240,2893448854],[],[z25,28360529682649681,z260,z240,1988541590],[z25,54536199278187089,z260,z240,2625013398],[z25,z255,z239,z235,1988531829],[z25,z40,36228446754611857,43756660581364080,z70],[],[],[],[z25,z40,z156,z200,2255848858],[],[z25,z40,z156,32495526896238741,z78],[z25,z40,z156,32231571075417749,z230],[z25,z40,z156,36716474982123157,z21],[z25,z40,z156,31930370223425173,z22],[z25,z40,z156,31666581922039445,z45],[z25,z40,z156,36200967874987669,z69],[z25,z40,z156,z27,z174],[z25,z40,z156,z27,z14],[z25,z40,z156,z27,z14],[z25,z40,z156,z27,z14],[z25,z40,z156,z27,z14],[z25,z40,z156,z27,z14],[z25,z40,z156,z27,z14],[z25,z40,z156,z27,z14],[z25,z40,z156,z27,z14],[z25,z40,z156,z27,z14],[z25,z40,z156,z27,z14],[z25,z40,z156,z27,z14],[z25,z40,z156,z27,z14],[z25,z40,z156,z27,z14],[z25,z40,z156,z27,z14],[z25,z40,z156,z27,z14],[z25,z40,z156,z27,z14],[z25,z40,z156,z27,z14],[z25,z40,z156,z27,z14],[z25,z40,z156,z27,z14],[z25,z40,z156,z27,z14],[z25,z40,z156,z27,z14],[z25,z40,z156,z27,z14],[z25,z40,z156,z27,z14],[z25,z40,z156,z27,z14],[z25,z40,z156,z27,z14],[z25,z40,z156,z27,z14],[z25,z40,z156,z27,z14],[z25,z40,z156,z27,z14],[z25,z40,z156,z27,z14],[z25,z40,z156,z27,z14],[z25,z40,z156,z27,z14],[z25,z40,z156,z27,z14],[z25,z40,z156,z27,z14],[z25,z40,z156,z27,z14],[z25,z40,z156,z27,z14],[z25,z40,z156,z27,z14],[z25,z40,z156,z27,z14],[z25,z40,z156,z27,z14],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,3,4,5,8,12],377) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -1112,8 +1044,6 @@ private def witnessRow_36 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,3,4,5,8,12],377) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_37 :
     let p : List ℕ × ℕ := ([0,1,3,4,5,8,13],377)
     ∀ q ∈ witnessTable,
@@ -1122,7 +1052,7 @@ private def witnessRow_37 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,3,4,5,8,13],377).1 ++ q.1.map (fun x => ([0,1,3,4,5,8,13],377).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[],[],[],[],[],[],[],[],[],[],[z25,z259,z59,33079449225491074,2258020022],[],[],[],[z25,z226,z34,z241,z227],[],[],[],[z25,z226,z12,z228,z219],[],[],[z25,54536194965590609,31666556051239012,z241,z227],[z25,z226,z12,z228,z219],[],[],[],[],[z25,z226,z20,z240,1988531878],[],[],[],[z25,z259,z29,37654375357907569,z227],[z25,z226,z6,55860084579922288,z219],[],[z25,54536194965590609,31666560076656740,z240,2260506278],[z25,z259,z29,z240,1988531878],[z25,z226,z6,z235,z227],[],[z25,54536194965590609,36188847376220772,z235,3163989621],[z25,z259,z239,z235,z227],[z25,z226,z245,z200,z219],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,3,4,5,8,13],377).1 ++ q.1.map (fun x => ([0,1,3,4,5,8,13],377).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[],[],[],[],[],[],[],[],[],[],[z25,z259,z59,33079449225491074,2258020022],[],[],[],[z25,z226,z34,z241,z227],[],[],[],[z25,z226,z12,z228,z219],[],[],[z25,54536194965590609,31666556051239012,z241,z227],[z25,z226,z12,z228,z219],[],[],[],[],[z25,z226,z20,z240,1988531878],[],[],[],[z25,z259,z29,37654375357907569,z227],[z25,z226,z6,55860084579922288,z219],[],[z25,54536194965590609,31666560076656740,z240,2260506278],[z25,z259,z29,z240,1988531878],[z25,z226,z6,z235,z227],[],[z25,54536194965590609,36188847376220772,z235,3163989621],[z25,z259,z239,z235,z227],[z25,z226,z245,z200,z219],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,3,4,5,8,13],377) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -1130,8 +1060,6 @@ private def witnessRow_37 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,3,4,5,8,13],377) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_38 :
     let p : List ℕ × ℕ := ([0,1,3,4,5,9,10],377)
     ∀ q ∈ witnessTable,
@@ -1140,7 +1068,7 @@ private def witnessRow_38 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,3,4,5,9,10],377).1 ++ q.1.map (fun x => ([0,1,3,4,5,9,10],377).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z42,54152469468504144,z239,z228,1987413398],[],[],[],[],[],[],[z42,z63,z136,z200,2088138117],[z42,z63,z136,32495526896238741,z58],[z42,z63,z136,32231571075405461,z230],[z42,z63,z136,36716474980406933,z21],[z42,z63,z136,31930370037159573,z22],[z42,z63,z136,z67,z45],[z42,z63,z136,z67,z45],[z42,z63,z136,z67,z45],[z42,z63,z136,z67,z45],[z42,z63,z136,z67,z45],[z42,z63,z136,z67,z45],[z42,z63,z136,z67,z45],[z42,z63,z136,z67,z45],[z42,z63,z136,z67,z45],[z42,z63,z136,z67,z45],[z42,z63,z136,z67,z45],[z42,z63,z136,z67,z45],[z42,z63,z136,z67,z45],[z42,z63,z136,z67,z45],[z42,z63,z136,z67,z45],[z42,z63,z136,z67,z45],[z42,z63,z136,z67,z45],[z42,z63,z136,z67,z45],[z42,z63,z136,z67,z45],[z42,z63,z136,z67,z45],[z42,z63,z136,z67,z45],[z42,z63,z136,z67,z45],[z42,z63,z136,z67,z45],[z42,z63,z136,z67,z45],[z42,z63,z136,z67,z45],[z42,z63,z136,z67,z45],[z42,z63,z136,z67,z45],[z42,z63,z136,z67,z45],[z42,z63,z136,z67,z45],[z42,z63,z136,z67,z45],[z42,z63,z136,z67,z45],[z42,z63,z136,z67,z45],[z42,z63,z136,z67,z45],[z42,z63,z136,z67,z45],[z42,z63,z136,z67,z45],[z42,z63,z136,z67,z45],[z42,z63,z136,z67,z45],[z42,z63,z136,z67,z45],[z42,z63,z136,z67,z45],[z42,z63,z136,z67,z45],[z42,z63,z136,z67,z45],[z42,z63,z136,z67,z45],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,3,4,5,9,10],377).1 ++ q.1.map (fun x => ([0,1,3,4,5,9,10],377).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z42,54152469468504144,z239,z228,1987413398],[],[],[],[],[],[],[z42,z63,z136,z200,2088138117],[z42,z63,z136,32495526896238741,z58],[z42,z63,z136,32231571075405461,z230],[z42,z63,z136,36716474980406933,z21],[z42,z63,z136,31930370037159573,z22],[z42,z63,z136,z67,z45],[z42,z63,z136,z67,z45],[z42,z63,z136,z67,z45],[z42,z63,z136,z67,z45],[z42,z63,z136,z67,z45],[z42,z63,z136,z67,z45],[z42,z63,z136,z67,z45],[z42,z63,z136,z67,z45],[z42,z63,z136,z67,z45],[z42,z63,z136,z67,z45],[z42,z63,z136,z67,z45],[z42,z63,z136,z67,z45],[z42,z63,z136,z67,z45],[z42,z63,z136,z67,z45],[z42,z63,z136,z67,z45],[z42,z63,z136,z67,z45],[z42,z63,z136,z67,z45],[z42,z63,z136,z67,z45],[z42,z63,z136,z67,z45],[z42,z63,z136,z67,z45],[z42,z63,z136,z67,z45],[z42,z63,z136,z67,z45],[z42,z63,z136,z67,z45],[z42,z63,z136,z67,z45],[z42,z63,z136,z67,z45],[z42,z63,z136,z67,z45],[z42,z63,z136,z67,z45],[z42,z63,z136,z67,z45],[z42,z63,z136,z67,z45],[z42,z63,z136,z67,z45],[z42,z63,z136,z67,z45],[z42,z63,z136,z67,z45],[z42,z63,z136,z67,z45],[z42,z63,z136,z67,z45],[z42,z63,z136,z67,z45],[z42,z63,z136,z67,z45],[z42,z63,z136,z67,z45],[z42,z63,z136,z67,z45],[z42,z63,z136,z67,z45],[z42,z63,z136,z67,z45],[z42,z63,z136,z67,z45],[z42,z63,z136,z67,z45],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,3,4,5,9,10],377) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -1148,8 +1076,6 @@ private def witnessRow_38 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,3,4,5,9,10],377) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_39 :
     let p : List ℕ × ℕ := ([0,1,3,4,5,9,12],377)
     ∀ q ∈ witnessTable,
@@ -1158,7 +1084,7 @@ private def witnessRow_39 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,3,4,5,9,12],377).1 ++ q.1.map (fun x => ([0,1,3,4,5,9,12],377).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z42,z262,z12,z249,2524284309],[],[],[],[z42,z262,z12,z249,2524284309],[],[],[],[],[],[],[],[],[],[z42,z262,z6,z228,2255848886],[],[],[z42,54151310078923088,z29,51392773146968689,z70],[z42,z262,z6,z228,2255848886],[],[z42,54536139148644688,36188847376220772,z228,3161818550],[z42,54151310078923088,z239,z228,2255848886],[z42,z262,z245,z200,1971697301],[z42,z64,36246038940656273,43756660581364080,2255848858],[],[],[],[z42,z64,z157,z200,2255848858],[],[z42,z64,z157,32495526896238757,z78],[z42,z64,z157,32231571075405221,z230],[z42,z64,z157,36716474982110629,z21],[z42,z64,z157,31930370223412645,z22],[z42,z64,z157,31666581922026917,z45],[z42,z64,z157,36200967874975141,z69],[z42,z64,z157,z72,z174],[z42,z64,z157,z72,z14],[z42,z64,z157,z72,z14],[z42,z64,z157,z72,z14],[z42,z64,z157,z72,z14],[z42,z64,z157,z72,z14],[z42,z64,z157,z72,z14],[z42,z64,z157,z72,z14],[z42,z64,z157,z72,z14],[z42,z64,z157,z72,z14],[z42,z64,z157,z72,z14],[z42,z64,z157,z72,z14],[z42,z64,z157,z72,z14],[z42,z64,z157,z72,z14],[z42,z64,z157,z72,z14],[z42,z64,z157,z72,z14],[z42,z64,z157,z72,z14],[z42,z64,z157,z72,z14],[z42,z64,z157,z72,z14],[z42,z64,z157,z72,z14],[z42,z64,z157,z72,z14],[z42,z64,z157,z72,z14],[z42,z64,z157,z72,z14],[z42,z64,z157,z72,z14],[z42,z64,z157,z72,z14],[z42,z64,z157,z72,z14],[z42,z64,z157,z72,z14],[z42,z64,z157,z72,z14],[z42,z64,z157,z72,z14],[z42,z64,z157,z72,z14],[z42,z64,z157,z72,z14],[z42,z64,z157,z72,z14],[z42,z64,z157,z72,z14],[z42,z64,z157,z72,z14],[z42,z64,z157,z72,z14],[z42,z64,z157,z72,z14],[z42,z64,z157,z72,z14],[z42,z64,z157,z72,z14],[z42,z64,z157,z72,z14],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,3,4,5,9,12],377).1 ++ q.1.map (fun x => ([0,1,3,4,5,9,12],377).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z42,z262,z12,z249,2524284309],[],[],[],[z42,z262,z12,z249,2524284309],[],[],[],[],[],[],[],[],[],[z42,z262,z6,z228,2255848886],[],[],[z42,54151310078923088,z29,51392773146968689,z70],[z42,z262,z6,z228,2255848886],[],[z42,54536139148644688,36188847376220772,z228,3161818550],[z42,54151310078923088,z239,z228,2255848886],[z42,z262,z245,z200,1971697301],[z42,z64,36246038940656273,43756660581364080,2255848858],[],[],[],[z42,z64,z157,z200,2255848858],[],[z42,z64,z157,32495526896238757,z78],[z42,z64,z157,32231571075405221,z230],[z42,z64,z157,36716474982110629,z21],[z42,z64,z157,31930370223412645,z22],[z42,z64,z157,31666581922026917,z45],[z42,z64,z157,36200967874975141,z69],[z42,z64,z157,z72,z174],[z42,z64,z157,z72,z14],[z42,z64,z157,z72,z14],[z42,z64,z157,z72,z14],[z42,z64,z157,z72,z14],[z42,z64,z157,z72,z14],[z42,z64,z157,z72,z14],[z42,z64,z157,z72,z14],[z42,z64,z157,z72,z14],[z42,z64,z157,z72,z14],[z42,z64,z157,z72,z14],[z42,z64,z157,z72,z14],[z42,z64,z157,z72,z14],[z42,z64,z157,z72,z14],[z42,z64,z157,z72,z14],[z42,z64,z157,z72,z14],[z42,z64,z157,z72,z14],[z42,z64,z157,z72,z14],[z42,z64,z157,z72,z14],[z42,z64,z157,z72,z14],[z42,z64,z157,z72,z14],[z42,z64,z157,z72,z14],[z42,z64,z157,z72,z14],[z42,z64,z157,z72,z14],[z42,z64,z157,z72,z14],[z42,z64,z157,z72,z14],[z42,z64,z157,z72,z14],[z42,z64,z157,z72,z14],[z42,z64,z157,z72,z14],[z42,z64,z157,z72,z14],[z42,z64,z157,z72,z14],[z42,z64,z157,z72,z14],[z42,z64,z157,z72,z14],[z42,z64,z157,z72,z14],[z42,z64,z157,z72,z14],[z42,z64,z157,z72,z14],[z42,z64,z157,z72,z14],[z42,z64,z157,z72,z14],[z42,z64,z157,z72,z14],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,3,4,5,9,12],377) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -1166,8 +1092,6 @@ private def witnessRow_39 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,3,4,5,9,12],377) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_40 :
     let p : List ℕ × ℕ := ([0,1,3,4,5,9,13],377)
     ∀ q ∈ witnessTable,
@@ -1176,7 +1100,7 @@ private def witnessRow_40 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,3,4,5,9,13],377).1 ++ q.1.map (fun x => ([0,1,3,4,5,9,13],377).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[],[],[],[],[],[],[],[],[],[],[z42,54151365895803216,z59,37600709758382722,z227],[],[],[],[z42,z234,z34,z256,z219],[],[],[],[z42,z234,z12,z249,z233],[],[],[z42,54536194965524816,31666556051239012,z256,z219],[z42,z234,z12,z249,z233],[],[],[],[],[z42,z234,z20,55896372774339185,2258007429],[],[],[],[z42,54151365895803216,z29,z241,1988531829],[z42,z234,z6,z228,2258007429],[],[z42,54536194965524816,31666560076656740,z241,2260506229],[z42,54151365895803216,z29,z241,1988531829],[z42,z234,z6,z228,2258007429],[],[z42,54536194965524816,36188847376220772,z228,3163977093],[z42,54151365895803216,z239,z228,2258007429],[z42,z234,z245,z200,2524284309],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,3,4,5,9,13],377).1 ++ q.1.map (fun x => ([0,1,3,4,5,9,13],377).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[],[],[],[],[],[],[],[],[],[],[z42,54151365895803216,z59,37600709758382722,z227],[],[],[],[z42,z234,z34,z256,z219],[],[],[],[z42,z234,z12,z249,z233],[],[],[z42,54536194965524816,31666556051239012,z256,z219],[z42,z234,z12,z249,z233],[],[],[],[],[z42,z234,z20,55896372774339185,2258007429],[],[],[],[z42,54151365895803216,z29,z241,1988531829],[z42,z234,z6,z228,2258007429],[],[z42,54536194965524816,31666560076656740,z241,2260506229],[z42,54151365895803216,z29,z241,1988531829],[z42,z234,z6,z228,2258007429],[],[z42,54536194965524816,36188847376220772,z228,3163977093],[z42,54151365895803216,z239,z228,2258007429],[z42,z234,z245,z200,2524284309],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,3,4,5,9,13],377) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -1184,8 +1108,6 @@ private def witnessRow_40 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,3,4,5,9,13],377) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_41 :
     let p : List ℕ × ℕ := ([0,1,3,4,5,9,14],377)
     ∀ q ∈ witnessTable,
@@ -1194,7 +1116,7 @@ private def witnessRow_41 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,3,4,5,9,14],377).1 ++ q.1.map (fun x => ([0,1,3,4,5,9,14],377).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[],[],[],[],[],[],[z42,z202,z8,z256,2796975493],[],[],[z42,z250,31666556051154113,z256,2796975493],[z42,z202,z8,z256,2796975493],[],[],[],[z42,z202,36187816869281891,z249,z233],[],[],[z42,z250,z56,z256,z219],[z42,z202,40709081681477731,z200,1971688869],[],[z42,z250,36187816869258177,z249,z233],[z42,z250,36187816869258433,z249,z233],[z42,z202,40709081681477731,z200,1971688869],[],[],[],[z42,z202,z20,z241,z227],[z42,z202,36188847376220259,z228,z219],[],[],[z42,z250,z29,55896372774339185,z219],[z42,z202,z6,z228,2792719814],[z42,z202,40972891457699939,z200,1971701397],[],[z42,z250,36188847376196801,z228,z219],[z42,z202,z6,z228,z219],[z42,z202,40972891457699939,z200,z233],[z42,54536190452453712,36188847376220770,z228,z219],[z42,z250,40972891457742017,z200,z233],[z42,z202,z245,z200,z233],[z42,z202,40709077688500323,32495526896238737,1971688820],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,3,4,5,9,14],377).1 ++ q.1.map (fun x => ([0,1,3,4,5,9,14],377).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[],[],[],[],[],[],[z42,z202,z8,z256,2796975493],[],[],[z42,z250,31666556051154113,z256,2796975493],[z42,z202,z8,z256,2796975493],[],[],[],[z42,z202,36187816869281891,z249,z233],[],[],[z42,z250,z56,z256,z219],[z42,z202,40709081681477731,z200,1971688869],[],[z42,z250,36187816869258177,z249,z233],[z42,z250,36187816869258433,z249,z233],[z42,z202,40709081681477731,z200,1971688869],[],[],[],[z42,z202,z20,z241,z227],[z42,z202,36188847376220259,z228,z219],[],[],[z42,z250,z29,55896372774339185,z219],[z42,z202,z6,z228,2792719814],[z42,z202,40972891457699939,z200,1971701397],[],[z42,z250,36188847376196801,z228,z219],[z42,z202,z6,z228,z219],[z42,z202,40972891457699939,z200,z233],[z42,54536190452453712,36188847376220770,z228,z219],[z42,z250,40972891457742017,z200,z233],[z42,z202,z245,z200,z233],[z42,z202,40709077688500323,32495526896238737,1971688820],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,3,4,5,9,14],377) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -1202,8 +1124,6 @@ private def witnessRow_41 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,3,4,5,9,14],377) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_42 :
     let p : List ℕ × ℕ := ([0,1,8,9,10,11,12],24)
     ∀ q ∈ witnessTable,
@@ -1212,7 +1132,7 @@ private def witnessRow_42 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,8,9,10,11,12],24).1 ++ q.1.map (fun x => ([0,1,8,9,10,11,12],24).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z0,z12,41274239281754480,48543942831207042,2340195484],[],[],[],[],[],[],[],[],[],[],[],[],[],[z0,z6,41538049057976688,48543942831207042,2089593756],[],[],[z0,40972891449377216,41274235283402880,z246,2591853724],[],[],[z0,40709075531645376,45795507308626065,z83,2608630902],[],[],[z1,27674993581138096,42102986469585602,32778032953138326,z52],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,8,9,10,11,12],24).1 ++ q.1.map (fun x => ([0,1,8,9,10,11,12],24).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z0,z12,41274239281754480,48543942831207042,2340195484],[],[],[],[],[],[],[],[],[],[],[],[],[],[z0,z6,41538049057976688,48543942831207042,2089593756],[],[],[z0,40972891449377216,41274235283402880,z246,2591853724],[],[],[z0,40709075531645376,45795507308626065,z83,2608630902],[],[],[z1,27674993581138096,42102986469585602,32778032953138326,z52],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,8,9,10,11,12],24) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -1220,8 +1140,6 @@ private def witnessRow_42 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,8,9,10,11,12],24) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_43 :
     let p : List ℕ × ℕ := ([0,1,8,9,10,11,17],24)
     ∀ q ∈ witnessTable,
@@ -1230,7 +1148,7 @@ private def witnessRow_43 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,8,9,10,11,17],24).1 ++ q.1.map (fun x => ([0,1,8,9,10,11,17],24).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[z30,31666556051177569,36752974453826417,46925809624314738,2356577942],[],[],[z30,z8,36752974453916273,42404549091423090,2340189830],[],[],[],[],[],[],[],[z30,z34,36752974469579377,46932337974604658,2088142486],[],[],[],[],[],[],[],[],[],[],[],[z30,z20,36754004976517745,42404549091423090,2088142492],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,8,9,10,11,17],24).1 ++ q.1.map (fun x => ([0,1,8,9,10,11,17],24).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[z30,31666556051177569,36752974453826417,46925809624314738,2356577942],[],[],[z30,z8,36752974453916273,42404549091423090,2340189830],[],[],[],[],[],[],[],[z30,z34,36752974469579377,46932337974604658,2088142486],[],[],[],[],[],[],[],[],[],[],[],[z30,z20,36754004976517745,42404549091423090,2088142492],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,8,9,10,11,17],24) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -1238,8 +1156,6 @@ private def witnessRow_43 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,8,9,10,11,17],24) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_44 :
     let p : List ℕ × ℕ := ([0,1,8,9,10,11,18],24)
     ∀ q ∈ witnessTable,
@@ -1248,7 +1164,7 @@ private def witnessRow_44 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,8,9,10,11,18],24).1 ++ q.1.map (fun x => ([0,1,8,9,10,11,18],24).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[14163153951662096,31666556051177568,36752974453826161,46925809624314738,2088142486],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,8,9,10,11,18],24).1 ++ q.1.map (fun x => ([0,1,8,9,10,11,18],24).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[14163153951662096,31666556051177568,36752974453826161,46925809624314738,2088142486],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,8,9,10,11,18],24) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -1256,8 +1172,6 @@ private def witnessRow_44 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,8,9,10,11,18],24) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_45 :
     let p : List ℕ × ℕ := ([0,1,8,9,10,17,18],24)
     ∀ q ∈ witnessTable,
@@ -1266,7 +1180,7 @@ private def witnessRow_45 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,8,9,10,17,18],24).1 ++ q.1.map (fun x => ([0,1,8,9,10,17,18],24).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z33,z35,32231713651475042,42121971649311859,2088138117],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,8,9,10,17,18],24).1 ++ q.1.map (fun x => ([0,1,8,9,10,17,18],24).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z33,z35,32231713651475042,42121971649311859,2088138117],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,8,9,10,17,18],24) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -1274,8 +1188,6 @@ private def witnessRow_45 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,8,9,10,17,18],24) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_46 :
     let p : List ℕ × ℕ := ([0,1,9,10,11,12,13],25)
     ∀ q ∈ witnessTable,
@@ -1284,7 +1196,7 @@ private def witnessRow_46 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,9,10,11,12,13],25).1 ++ q.1.map (fun x => ([0,1,9,10,11,12,13],25).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[],[],[],[],[],[],[],[],[],[],[z0,36187816844247488,45795504394760560,z242,2089589932],[],[],[],[z0,z34,36752974469579377,44099721143546738,2323348620],[],[],[],[z0,z12,45796526596977008,z242,2089589932],[],[],[z0,z12,45796526613819760,z242,2608630940],[],[],[],[],[],[z0,z20,36754004976517745,44099721143546738,2071760027],[],[],[],[z0,z6,41274235271934320,z246,2089593756],[z0,z6,41274235271934320,z246,2360057004],[],[z0,z6,41274235288777072,z246,2342157452],[z0,40972891448328640,45795504389451904,z83,2089589878],[],[],[z0,40972891448328640,45795508701196416,z83,2608630902],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,9,10,11,12,13],25).1 ++ q.1.map (fun x => ([0,1,9,10,11,12,13],25).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[],[],[],[],[],[],[],[],[],[],[z0,36187816844247488,45795504394760560,z242,2089589932],[],[],[],[z0,z34,36752974469579377,44099721143546738,2323348620],[],[],[],[z0,z12,45796526596977008,z242,2089589932],[],[],[z0,z12,45796526613819760,z242,2608630940],[],[],[],[],[],[z0,z20,36754004976517745,44099721143546738,2071760027],[],[],[],[z0,z6,41274235271934320,z246,2089593756],[z0,z6,41274235271934320,z246,2360057004],[],[z0,z6,41274235288777072,z246,2342157452],[z0,40972891448328640,45795504389451904,z83,2089589878],[],[],[z0,40972891448328640,45795508701196416,z83,2608630902],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,9,10,11,12,13],25) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -1292,8 +1204,6 @@ private def witnessRow_46 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,9,10,11,12,13],25) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_47 :
     let p : List ℕ × ℕ := ([0,1,9,10,11,12,19],25)
     ∀ q ∈ witnessTable,
@@ -1302,7 +1212,7 @@ private def witnessRow_47 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,9,10,11,12,19],25).1 ++ q.1.map (fun x => ([0,1,9,10,11,12,19],25).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z30,z35,32231713651475042,42404550450443379,z84],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,9,10,11,12,19],25).1 ++ q.1.map (fun x => ([0,1,9,10,11,12,19],25).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z30,z35,32231713651475042,42404550450443379,z84],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,9,10,11,12,19],25) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -1310,8 +1220,6 @@ private def witnessRow_47 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,9,10,11,12,19],25) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_48 :
     let p : List ℕ × ℕ := ([0,1,10,11,12,13,14],26)
     ∀ q ∈ witnessTable,
@@ -1320,7 +1228,7 @@ private def witnessRow_48 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,10,11,12,13,14],26).1 ++ q.1.map (fun x => ([0,1,10,11,12,13,14],26).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[],[],[],[],[],[],[z0,z8,45795500076917873,z242,2089589932],[],[],[z0,z8,45795504394757233,z242,2608630940],[z0,z8,45795504394757489,z242,2089589932],[],[],[],[z0,z34,41274239281685873,48543942831207042,2071760028],[],[],[z0,z12,50580574680936816,z28,2089589878],[z0,z12,45796526596977008,z242,2089589932],[],[z0,z12,50580578998841712,z28,2608630902],[z0,z12,50580578998841712,z28,2089589878],[],[],[],[],[z0,z20,41274235249058929,z246,2089589660],[z0,z20,41538049057908081,48543942831207042,2089589660],[],[],[z0,z6,45795500076855664,z83,2089593718],[z0,z6,45795500076921200,z83,2360056950],[z0,z6,41274235271934320,z246,2360057004],[],[z0,z6,45795504394760560,z83,2591853686],[z0,z6,45795504394760560,z83,2089589878],[],[z1,z29,41274235305640817,z246,2342165372],[z0,z6,45795508706570608,z83,2608630902],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,10,11,12,13,14],26).1 ++ q.1.map (fun x => ([0,1,10,11,12,13,14],26).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[],[],[],[],[],[],[z0,z8,45795500076917873,z242,2089589932],[],[],[z0,z8,45795504394757233,z242,2608630940],[z0,z8,45795504394757489,z242,2089589932],[],[],[],[z0,z34,41274239281685873,48543942831207042,2071760028],[],[],[z0,z12,50580574680936816,z28,2089589878],[z0,z12,45796526596977008,z242,2089589932],[],[z0,z12,50580578998841712,z28,2608630902],[z0,z12,50580578998841712,z28,2089589878],[],[],[],[],[z0,z20,41274235249058929,z246,2089589660],[z0,z20,41538049057908081,48543942831207042,2089589660],[],[],[z0,z6,45795500076855664,z83,2089593718],[z0,z6,45795500076921200,z83,2360056950],[z0,z6,41274235271934320,z246,2360057004],[],[z0,z6,45795504394760560,z83,2591853686],[z0,z6,45795504394760560,z83,2089589878],[],[z1,z29,41274235305640817,z246,2342165372],[z0,z6,45795508706570608,z83,2608630902],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,10,11,12,13,14],26) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -1328,8 +1236,6 @@ private def witnessRow_48 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,10,11,12,13,14],26) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_49 :
     let p : List ℕ × ℕ := ([0,1,11,12,13,14,15],27)
     ∀ q ∈ witnessTable,
@@ -1338,7 +1244,7 @@ private def witnessRow_49 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,11,12,13,14,15],27).1 ++ q.1.map (fun x => ([0,1,11,12,13,14,15],27).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[],[],[z0,z35,45795494221603682,z242,2089589932],[],[],[z0,z8,50317785529803377,z28,2089589878],[z0,z8,50317785546646385,z28,2359078006],[],[z0,z8,50318890913456753,z28,2608630902],[z0,z8,50318890913522545,z28,2089589878],[z0,z8,50318890913588337,z28,2359078006],[],[],[z0,z34,50580568808841841,z28,2089589878],[z0,z34,45796526574101617,z242,2089589932],[],[z0,z12,50317785512964464,z237,z232],[z0,z12,50317785529807216,z237,z85],[z0,z12,50580574681002352,z28,2359078006],[z1,z56,50580578998837873,z28,2342222966],[z0,z12,50318890913460592,z237,z232],[z0,z12,50318890913526128,z237,z85],[],[],[],[z0,z20,45795494204760689,z83,2089589622],[z0,z20,45795494221603697,z83,2359008374],[z0,z20,41274235249058929,z246,2359008428],[],[z0,z6,50317785512964464,z231,z232],[z0,z6,50317785529807216,z231,2360047221],[z0,z6,50317785546649968,z231,2879157877],[z0,z6,45795500076921200,z83,2879171702],[z1,z29,45795504394756721,z83,2342157430],[z0,z6,50318890913526128,z231,z232],[z0,z6,50318890913591664,z231,z85],[],[z1,z29,45795508706591345,z83,2593881206],[z0,z6,50319994743058800,z231,z232],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z1,z137,45796526573908336,32778032968274595,z52],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,11,12,13,14,15],27).1 ++ q.1.map (fun x => ([0,1,11,12,13,14,15],27).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[],[],[z0,z35,45795494221603682,z242,2089589932],[],[],[z0,z8,50317785529803377,z28,2089589878],[z0,z8,50317785546646385,z28,2359078006],[],[z0,z8,50318890913456753,z28,2608630902],[z0,z8,50318890913522545,z28,2089589878],[z0,z8,50318890913588337,z28,2359078006],[],[],[z0,z34,50580568808841841,z28,2089589878],[z0,z34,45796526574101617,z242,2089589932],[],[z0,z12,50317785512964464,z237,z232],[z0,z12,50317785529807216,z237,z85],[z0,z12,50580574681002352,z28,2359078006],[z1,z56,50580578998837873,z28,2342222966],[z0,z12,50318890913460592,z237,z232],[z0,z12,50318890913526128,z237,z85],[],[],[],[z0,z20,45795494204760689,z83,2089589622],[z0,z20,45795494221603697,z83,2359008374],[z0,z20,41274235249058929,z246,2359008428],[],[z0,z6,50317785512964464,z231,z232],[z0,z6,50317785529807216,z231,2360047221],[z0,z6,50317785546649968,z231,2879157877],[z0,z6,45795500076921200,z83,2879171702],[z1,z29,45795504394756721,z83,2342157430],[z0,z6,50318890913526128,z231,z232],[z0,z6,50318890913591664,z231,z85],[],[z1,z29,45795508706591345,z83,2593881206],[z0,z6,50319994743058800,z231,z232],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z1,z137,45796526573908336,32778032968274595,z52],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,11,12,13,14,15],27) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -1346,8 +1252,6 @@ private def witnessRow_49 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,11,12,13,14,15],27) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_50 :
     let p : List ℕ × ℕ := ([0,1,12,13,14,15,16],28)
     ∀ q ∈ witnessTable,
@@ -1356,7 +1260,7 @@ private def witnessRow_50 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,12,13,14,15,16],28).1 ++ q.1.map (fun x => ([0,1,12,13,14,15,16],28).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[],[z0,z35,50316282274402882,z28,2089589878],[z0,z35,50316286586217042,z28,2359078006],[],[z0,z8,55101352565686897,z57,z232],[z0,z8,55101356878484081,z57,z85],[z0,z8,55101361190298225,z57,2628548213],[z1,z59,50318890913387074,z28,2342222966],[z0,z8,55384335093748337,z57,z232],[z0,z8,55384335110595185,z57,z85],[z0,z8,55384335127438193,z57,2628548213],[],[z0,z34,50316277961605745,z237,z232],[z0,z34,50316282274402929,z237,z85],[z0,z34,50580568825684849,z28,2359078006],[z1,z56,50317785495126641,z237,2340189813],[z0,z12,55101352565698928,z55,z32],[z0,z12,z263,z55,2625009012],[z0,z12,50317785546649968,z237,2628548213],[z1,z56,50318890913387121,z237,z94],[z0,z12,55384335093756272,z55,z32],[z0,z12,55384335110599024,z55,2625009012],[],[],[z0,z20,50316277961605745,z231,z232],[z0,z20,50316282274402929,z231,2358998645],[z0,z20,50316286586217073,z231,2610722421],[z0,z20,45795494221603697,z83,2610736246],[z1,z29,50317785495126641,z231,2340189813],[z0,z6,55101352565698928,z53,z32],[z0,z6,z263,z53,2876667252],[z0,z6,55101361190302064,z53,2625009012],[z0,z6,50317785546649968,z231,2628548213],[z1,z29,50318890913387121,z231,2591848053],[z0,z6,55384335110599024,z53,z32],[z0,z6,55384335127441776,z53,2625009012],[],[z1,z29,50319994743054961,z231,z94],[z0,z6,55666915471028592,z53,z32],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z1,z137,50580568774177136,32495531478655906,z51],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,12,13,14,15,16],28).1 ++ q.1.map (fun x => ([0,1,12,13,14,15,16],28).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[],[z0,z35,50316282274402882,z28,2089589878],[z0,z35,50316286586217042,z28,2359078006],[],[z0,z8,55101352565686897,z57,z232],[z0,z8,55101356878484081,z57,z85],[z0,z8,55101361190298225,z57,2628548213],[z1,z59,50318890913387074,z28,2342222966],[z0,z8,55384335093748337,z57,z232],[z0,z8,55384335110595185,z57,z85],[z0,z8,55384335127438193,z57,2628548213],[],[z0,z34,50316277961605745,z237,z232],[z0,z34,50316282274402929,z237,z85],[z0,z34,50580568825684849,z28,2359078006],[z1,z56,50317785495126641,z237,2340189813],[z0,z12,55101352565698928,z55,z32],[z0,z12,z263,z55,2625009012],[z0,z12,50317785546649968,z237,2628548213],[z1,z56,50318890913387121,z237,z94],[z0,z12,55384335093756272,z55,z32],[z0,z12,55384335110599024,z55,2625009012],[],[],[z0,z20,50316277961605745,z231,z232],[z0,z20,50316282274402929,z231,2358998645],[z0,z20,50316286586217073,z231,2610722421],[z0,z20,45795494221603697,z83,2610736246],[z1,z29,50317785495126641,z231,2340189813],[z0,z6,55101352565698928,z53,z32],[z0,z6,z263,z53,2876667252],[z0,z6,55101361190302064,z53,2625009012],[z0,z6,50317785546649968,z231,2628548213],[z1,z29,50318890913387121,z231,2591848053],[z0,z6,55384335110599024,z53,z32],[z0,z6,55384335127441776,z53,2625009012],[],[z1,z29,50319994743054961,z231,z94],[z0,z6,55666915471028592,z53,z32],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z1,z137,50580568774177136,32495531478655906,z51],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,12,13,14,15,16],28) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -1364,8 +1268,6 @@ private def witnessRow_50 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,12,13,14,15,16],28) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_51 :
     let p : List ℕ × ℕ := ([0,1,13,14,15,16,17],29)
     ∀ q ∈ witnessTable,
@@ -1374,7 +1276,7 @@ private def witnessRow_51 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,13,14,15,16,17],29).1 ++ q.1.map (fun x => ([0,1,13,14,15,16,17],29).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[z0,z35,z138,z28,z86],[z0,z35,z158,z57,z85],[z0,z35,54717627320390210,z57,2628548213],[z1,z59,z139,z28,z140],[z0,z8,z19,z95,z32],[z0,z8,54716523495965297,z95,2625009012],[z0,z8,z264,z95,z88],[z1,z59,z159,z57,z94],[z0,z8,55101352565686897,32495527453176516,z32],[z0,z8,55101356878484081,32495527453176516,2625009012],[z0,z8,55101361190298225,32495527453176516,z88],[z1,z141,z142,z28,z143],[z0,z34,z19,z55,z32],[z0,z34,54716523495965297,z55,2625009012],[z0,z34,50316286586217073,z237,2628548213],[z1,z56,z16,z55,z51],[z0,z12,54715419419898224,32231713651536579,z7],[z0,z12,z265,32231713651536579,z7],[z0,z12,55101361190302064,z55,z88],[z1,z56,55384335075918449,z55,z51],[z0,z12,55101352565698928,z160,z7],[z0,z12,z263,z160,z7],[],[z1,z93,z50,z83,z60],[z0,z20,z19,z53,z32],[z0,z20,54716523495965297,z53,2608231796],[z0,z20,z264,z53,2625009012],[z0,z20,50316286586217073,z231,2628548213],[z1,z29,z16,z53,z51],[z0,z6,54715419419898224,32231717676954307,z7],[z0,z6,z265,32231717676954307,z7],[z0,z6,54717627320398192,32231717676954307,z7],[z0,z6,55101361190302064,z53,z88],[z1,z29,55384335075918449,z53,z51],[z0,z6,z263,z161,z7],[z0,z6,55101361190302064,z161,z7],[],[z1,z29,55666915470889585,z53,z51],[z0,z6,55384335110599024,32231717676954309,z7],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z1,z137,50316273397166448,32232744174199475,z7],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,13,14,15,16,17],29).1 ++ q.1.map (fun x => ([0,1,13,14,15,16,17],29).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[z0,z35,z138,z28,z86],[z0,z35,z158,z57,z85],[z0,z35,54717627320390210,z57,2628548213],[z1,z59,z139,z28,z140],[z0,z8,z19,z95,z32],[z0,z8,54716523495965297,z95,2625009012],[z0,z8,z264,z95,z88],[z1,z59,z159,z57,z94],[z0,z8,55101352565686897,32495527453176516,z32],[z0,z8,55101356878484081,32495527453176516,2625009012],[z0,z8,55101361190298225,32495527453176516,z88],[z1,z141,z142,z28,z143],[z0,z34,z19,z55,z32],[z0,z34,54716523495965297,z55,2625009012],[z0,z34,50316286586217073,z237,2628548213],[z1,z56,z16,z55,z51],[z0,z12,54715419419898224,32231713651536579,z7],[z0,z12,z265,32231713651536579,z7],[z0,z12,55101361190302064,z55,z88],[z1,z56,55384335075918449,z55,z51],[z0,z12,55101352565698928,z160,z7],[z0,z12,z263,z160,z7],[],[z1,z93,z50,z83,z60],[z0,z20,z19,z53,z32],[z0,z20,54716523495965297,z53,2608231796],[z0,z20,z264,z53,2625009012],[z0,z20,50316286586217073,z231,2628548213],[z1,z29,z16,z53,z51],[z0,z6,54715419419898224,32231717676954307,z7],[z0,z6,z265,32231717676954307,z7],[z0,z6,54717627320398192,32231717676954307,z7],[z0,z6,55101361190302064,z53,z88],[z1,z29,55384335075918449,z53,z51],[z0,z6,z263,z161,z7],[z0,z6,55101361190302064,z161,z7],[],[z1,z29,55666915470889585,z53,z51],[z0,z6,55384335110599024,32231717676954309,z7],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z1,z137,50316273397166448,32232744174199475,z7],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,13,14,15,16,17],29) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -1382,8 +1284,6 @@ private def witnessRow_51 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,13,14,15,16,17],29) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_52 :
     let p : List ℕ × ℕ := ([0,1,14,15,16,17,18],30)
     ∀ q ∈ witnessTable,
@@ -1392,7 +1292,7 @@ private def witnessRow_52 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,14,15,16,17,18],30).1 ++ q.1.map (fun x => ([0,1,14,15,16,17,18],30).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z144,z89,z145,z61],[z0,z35,z138,z28,z86],[z0,z35,z158,z57,z85],[z0,z35,z169,z170,z88],[z1,z59,z139,z28,z140],[z0,z8,z19,z95,z32],[z0,z8,z4,z166,z7],[z0,z8,z266,z166,z7],[z1,z59,z159,z57,z94],[z0,z8,z19,z162,z7],[z0,z8,54716523495965297,z162,z7],[z0,z8,z264,z162,z7],[z1,z141,z142,z28,z143],[z0,z34,z19,z55,z32],[z0,z34,z4,z167,z7],[z0,z34,z264,z55,z88],[z1,z56,z16,z55,z51],[z0,z12,z3,z163,z2],[z0,z12,z243,z163,z2],[z0,z12,54717627320398192,32231713651536579,z7],[z1,z56,z16,z160,z7],[z0,z12,54715419419898224,36752974469579971,z2],[z0,z12,z265,36752974469579971,z2],[],[z1,z93,z50,z83,z60],[z0,z20,z19,z53,z32],[z0,z20,z4,z164,z7],[z0,z20,z266,z164,z7],[z0,z20,z264,z53,z88],[z1,z29,z16,z53,z51],[z0,z6,z3,z146,z2],[z0,z6,z243,z146,z2],[z0,z6,28539350661886320,z146,z2],[z0,z6,54717627320398192,32231717676954307,z7],[z1,z29,z16,z161,z7],[z0,z6,z265,36754004976518339,z2],[z0,z6,54717627320398192,36754004976518339,z2],[],[z1,z29,55384335075918449,32231717676954309,z7],[z0,z6,z263,z175,z2],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z1,z137,z171,z172,z2],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,14,15,16,17,18],30).1 ++ q.1.map (fun x => ([0,1,14,15,16,17,18],30).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z144,z89,z145,z61],[z0,z35,z138,z28,z86],[z0,z35,z158,z57,z85],[z0,z35,z169,z170,z88],[z1,z59,z139,z28,z140],[z0,z8,z19,z95,z32],[z0,z8,z4,z166,z7],[z0,z8,z266,z166,z7],[z1,z59,z159,z57,z94],[z0,z8,z19,z162,z7],[z0,z8,54716523495965297,z162,z7],[z0,z8,z264,z162,z7],[z1,z141,z142,z28,z143],[z0,z34,z19,z55,z32],[z0,z34,z4,z167,z7],[z0,z34,z264,z55,z88],[z1,z56,z16,z55,z51],[z0,z12,z3,z163,z2],[z0,z12,z243,z163,z2],[z0,z12,54717627320398192,32231713651536579,z7],[z1,z56,z16,z160,z7],[z0,z12,54715419419898224,36752974469579971,z2],[z0,z12,z265,36752974469579971,z2],[],[z1,z93,z50,z83,z60],[z0,z20,z19,z53,z32],[z0,z20,z4,z164,z7],[z0,z20,z266,z164,z7],[z0,z20,z264,z53,z88],[z1,z29,z16,z53,z51],[z0,z6,z3,z146,z2],[z0,z6,z243,z146,z2],[z0,z6,28539350661886320,z146,z2],[z0,z6,54717627320398192,32231717676954307,z7],[z1,z29,z16,z161,z7],[z0,z6,z265,36754004976518339,z2],[z0,z6,54717627320398192,36754004976518339,z2],[],[z1,z29,55384335075918449,32231717676954309,z7],[z0,z6,z263,z175,z2],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z1,z137,z171,z172,z2],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,14,15,16,17,18],30) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -1400,8 +1300,6 @@ private def witnessRow_52 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,14,15,16,17,18],30) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_53 :
     let p : List ℕ × ℕ := ([0,1,15,16,17,18,19],31)
     ∀ q ∈ witnessTable,
@@ -1410,7 +1308,7 @@ private def witnessRow_53 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,15,16,17,18,19],31).1 ++ q.1.map (fun x => ([0,1,15,16,17,18,19],31).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z144,z89,z145,z61],[z0,z35,z138,z28,z86],[z0,z35,z158,z57,z85],[z0,z35,z169,z170,z88],[z1,z59,z139,z28,z140],[z0,z8,z19,z95,z32],[z0,z8,z4,z166,z7],[z0,z8,z4,z179,z2],[z1,z59,z159,z57,z94],[z0,z8,z19,z162,z7],[z0,z8,z4,z176,z2],[z0,z8,z266,z176,z2],[z1,z141,z142,z28,z143],[z0,z34,z19,z55,z32],[z0,z34,z4,z167,z7],[z0,z34,z266,z167,z7],[z1,z56,z16,z55,z51],[z0,z12,z3,z163,z2],[z0,z12,z3,z180,z22],[z0,z12,28539350661886320,z163,z2],[z1,z56,z16,z160,z7],[z0,z12,z3,z177,z22],[z0,z12,z243,z177,z22],[],[z1,z93,z50,z83,z60],[z0,z20,z19,z53,z32],[z0,z20,z4,z164,z7],[z0,z20,z4,z71,z2],[z0,z20,z266,z164,z7],[z1,z29,z16,z53,z51],[z0,z6,z3,z146,z2],[z0,z6,z3,z181,z22],[z0,z6,z243,41538049057997413,z22],[z0,z6,28539350661886320,z146,z2],[z1,z29,z16,z161,z7],[z0,z6,z243,41538049058063298,z22],[z0,z6,28539350661886320,41538049058063298,z22],[],[z1,z29,z16,z175,z2],[z0,z6,z265,41538049058129091,z22],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z1,z137,z171,z172,z2],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,15,16,17,18,19],31).1 ++ q.1.map (fun x => ([0,1,15,16,17,18,19],31).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z144,z89,z145,z61],[z0,z35,z138,z28,z86],[z0,z35,z158,z57,z85],[z0,z35,z169,z170,z88],[z1,z59,z139,z28,z140],[z0,z8,z19,z95,z32],[z0,z8,z4,z166,z7],[z0,z8,z4,z179,z2],[z1,z59,z159,z57,z94],[z0,z8,z19,z162,z7],[z0,z8,z4,z176,z2],[z0,z8,z266,z176,z2],[z1,z141,z142,z28,z143],[z0,z34,z19,z55,z32],[z0,z34,z4,z167,z7],[z0,z34,z266,z167,z7],[z1,z56,z16,z55,z51],[z0,z12,z3,z163,z2],[z0,z12,z3,z180,z22],[z0,z12,28539350661886320,z163,z2],[z1,z56,z16,z160,z7],[z0,z12,z3,z177,z22],[z0,z12,z243,z177,z22],[],[z1,z93,z50,z83,z60],[z0,z20,z19,z53,z32],[z0,z20,z4,z164,z7],[z0,z20,z4,z71,z2],[z0,z20,z266,z164,z7],[z1,z29,z16,z53,z51],[z0,z6,z3,z146,z2],[z0,z6,z3,z181,z22],[z0,z6,z243,41538049057997413,z22],[z0,z6,28539350661886320,z146,z2],[z1,z29,z16,z161,z7],[z0,z6,z243,41538049058063298,z22],[z0,z6,28539350661886320,41538049058063298,z22],[],[z1,z29,z16,z175,z2],[z0,z6,z265,41538049058129091,z22],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z1,z137,z171,z172,z2],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,15,16,17,18,19],31) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -1418,8 +1316,6 @@ private def witnessRow_53 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,15,16,17,18,19],31) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_54 :
     let p : List ℕ × ℕ := ([0,1,16,17,18,19,20],32)
     ∀ q ∈ witnessTable,
@@ -1428,7 +1324,7 @@ private def witnessRow_54 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,16,17,18,19,20],32).1 ++ q.1.map (fun x => ([0,1,16,17,18,19,20],32).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z144,z89,z145,z61],[z0,z35,z138,z28,z86],[z0,z35,z158,z57,z85],[z0,z35,z169,z170,z88],[z1,z59,z139,z28,z140],[z0,z8,z19,z95,z32],[z0,z8,z4,z166,z7],[z0,z8,z4,z179,z2],[z1,z59,z159,z57,z94],[z0,z8,z19,z162,z7],[z0,z8,z4,z176,z2],[z0,z8,z4,z182,z22],[z1,z141,z142,z28,z143],[z0,z34,z19,z55,z32],[z0,z34,z4,z167,z7],[z0,z34,z4,z185,z2],[z1,z56,z16,z55,z51],[z0,z12,z3,z163,z2],[z0,z12,z3,z180,z22],[z0,z12,z243,41274239281775205,z22],[z1,z56,z16,z160,z7],[z0,z12,z3,z177,z22],[z0,z12,z3,z186,z74],[],[z1,z93,z50,z83,z60],[z0,z20,z19,z53,z32],[z0,z20,z4,z164,z7],[z0,z20,z4,z71,z2],[z0,z20,z4,z71,z2],[z1,z29,z16,z53,z51],[z0,z6,z3,z146,z2],[z0,z6,z3,z181,z22],[z0,z6,z3,z75,z46],[z0,z6,z243,41538049057997413,z22],[z1,z29,z16,z161,z7],[z0,z6,z3,z187,z46],[z0,z6,z243,z182,z46],[],[z1,z29,z16,z175,z2],[z0,z6,z243,41274235305640898,z46],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z1,z137,z171,z172,z2],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,16,17,18,19,20],32).1 ++ q.1.map (fun x => ([0,1,16,17,18,19,20],32).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z144,z89,z145,z61],[z0,z35,z138,z28,z86],[z0,z35,z158,z57,z85],[z0,z35,z169,z170,z88],[z1,z59,z139,z28,z140],[z0,z8,z19,z95,z32],[z0,z8,z4,z166,z7],[z0,z8,z4,z179,z2],[z1,z59,z159,z57,z94],[z0,z8,z19,z162,z7],[z0,z8,z4,z176,z2],[z0,z8,z4,z182,z22],[z1,z141,z142,z28,z143],[z0,z34,z19,z55,z32],[z0,z34,z4,z167,z7],[z0,z34,z4,z185,z2],[z1,z56,z16,z55,z51],[z0,z12,z3,z163,z2],[z0,z12,z3,z180,z22],[z0,z12,z243,41274239281775205,z22],[z1,z56,z16,z160,z7],[z0,z12,z3,z177,z22],[z0,z12,z3,z186,z74],[],[z1,z93,z50,z83,z60],[z0,z20,z19,z53,z32],[z0,z20,z4,z164,z7],[z0,z20,z4,z71,z2],[z0,z20,z4,z71,z2],[z1,z29,z16,z53,z51],[z0,z6,z3,z146,z2],[z0,z6,z3,z181,z22],[z0,z6,z3,z75,z46],[z0,z6,z243,41538049057997413,z22],[z1,z29,z16,z161,z7],[z0,z6,z3,z187,z46],[z0,z6,z243,z182,z46],[],[z1,z29,z16,z175,z2],[z0,z6,z243,41274235305640898,z46],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z1,z137,z171,z172,z2],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,16,17,18,19,20],32) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -1436,8 +1332,6 @@ private def witnessRow_54 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,16,17,18,19,20],32) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_55 :
     let p : List ℕ × ℕ := ([0,1,17,18,19,20,21],33)
     ∀ q ∈ witnessTable,
@@ -1446,7 +1340,7 @@ private def witnessRow_55 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,17,18,19,20,21],33).1 ++ q.1.map (fun x => ([0,1,17,18,19,20,21],33).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z144,z89,z145,z61],[z0,z35,z138,z28,z86],[z0,z35,z158,z57,z85],[z0,z35,z169,z170,z88],[z1,z59,z139,z28,z140],[z0,z8,z19,z95,z32],[z0,z8,z4,z166,z7],[z0,z8,z4,z179,z2],[z1,z59,z159,z57,z94],[z0,z8,z19,z162,z7],[z0,z8,z4,z176,z2],[z0,z8,z4,z182,z22],[z1,z141,z142,z28,z143],[z0,z34,z19,z55,z32],[z0,z34,z4,z167,z7],[z0,z34,z4,z185,z2],[z1,z56,z16,z55,z51],[z0,z12,z3,z163,z2],[z0,z12,z3,z180,z22],[z0,z12,z3,z195,z74],[z1,z56,z16,z160,z7],[z0,z12,z3,z177,z22],[z0,z12,z3,z186,z74],[],[z1,z93,z50,z83,z60],[z0,z20,z19,z53,z32],[z0,z20,z4,z164,z7],[z0,z20,z4,z71,z2],[z0,z20,z4,z71,z2],[z1,z29,z16,z53,z51],[z0,z6,z3,z146,z2],[z0,z6,z3,z181,z22],[z0,z6,z3,z75,z46],[z0,z6,z3,z75,z46],[z1,z29,z16,z161,z7],[z0,z6,z3,z187,z46],[z0,z6,z3,z196,z77],[],[z1,z29,z16,z175,z2],[z0,z6,z3,z197,z77],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z1,z137,z171,z172,z2],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,17,18,19,20,21],33).1 ++ q.1.map (fun x => ([0,1,17,18,19,20,21],33).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z144,z89,z145,z61],[z0,z35,z138,z28,z86],[z0,z35,z158,z57,z85],[z0,z35,z169,z170,z88],[z1,z59,z139,z28,z140],[z0,z8,z19,z95,z32],[z0,z8,z4,z166,z7],[z0,z8,z4,z179,z2],[z1,z59,z159,z57,z94],[z0,z8,z19,z162,z7],[z0,z8,z4,z176,z2],[z0,z8,z4,z182,z22],[z1,z141,z142,z28,z143],[z0,z34,z19,z55,z32],[z0,z34,z4,z167,z7],[z0,z34,z4,z185,z2],[z1,z56,z16,z55,z51],[z0,z12,z3,z163,z2],[z0,z12,z3,z180,z22],[z0,z12,z3,z195,z74],[z1,z56,z16,z160,z7],[z0,z12,z3,z177,z22],[z0,z12,z3,z186,z74],[],[z1,z93,z50,z83,z60],[z0,z20,z19,z53,z32],[z0,z20,z4,z164,z7],[z0,z20,z4,z71,z2],[z0,z20,z4,z71,z2],[z1,z29,z16,z53,z51],[z0,z6,z3,z146,z2],[z0,z6,z3,z181,z22],[z0,z6,z3,z75,z46],[z0,z6,z3,z75,z46],[z1,z29,z16,z161,z7],[z0,z6,z3,z187,z46],[z0,z6,z3,z196,z77],[],[z1,z29,z16,z175,z2],[z0,z6,z3,z197,z77],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z1,z137,z171,z172,z2],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,17,18,19,20,21],33) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -1454,8 +1348,6 @@ private def witnessRow_55 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,17,18,19,20,21],33) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_56 :
     let p : List ℕ × ℕ := ([0,1,18,19,20,21,22],34)
     ∀ q ∈ witnessTable,
@@ -1464,7 +1356,7 @@ private def witnessRow_56 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,18,19,20,21,22],34).1 ++ q.1.map (fun x => ([0,1,18,19,20,21,22],34).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z144,z89,z145,z61],[z0,z35,z138,z28,z86],[z0,z35,z158,z57,z85],[z0,z35,z169,z170,z88],[z1,z59,z139,z28,z140],[z0,z8,z19,z95,z32],[z0,z8,z4,z166,z7],[z0,z8,z4,z179,z2],[z1,z59,z159,z57,z94],[z0,z8,z19,z162,z7],[z0,z8,z4,z176,z2],[z0,z8,z4,z182,z22],[z1,z141,z142,z28,z143],[z0,z34,z19,z55,z32],[z0,z34,z4,z167,z7],[z0,z34,z4,z185,z2],[z1,z56,z16,z55,z51],[z0,z12,z3,z163,z2],[z0,z12,z3,z180,z22],[z0,z12,z3,z195,z74],[z1,z56,z16,z160,z7],[z0,z12,z3,z177,z22],[z0,z12,z3,z186,z74],[],[z1,z93,z50,z83,z60],[z0,z20,z19,z53,z32],[z0,z20,z4,z164,z7],[z0,z20,z4,z71,z2],[z0,z20,z4,z71,z2],[z1,z29,z16,z53,z51],[z0,z6,z3,z146,z2],[z0,z6,z3,z181,z22],[z0,z6,z3,z75,z46],[z0,z6,z3,z75,z46],[z1,z29,z16,z161,z7],[z0,z6,z3,z187,z46],[z0,z6,z3,z196,z77],[],[z1,z29,z16,z175,z2],[z0,z6,z3,z197,z77],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z1,z137,z171,z172,z2],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,18,19,20,21,22],34).1 ++ q.1.map (fun x => ([0,1,18,19,20,21,22],34).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z144,z89,z145,z61],[z0,z35,z138,z28,z86],[z0,z35,z158,z57,z85],[z0,z35,z169,z170,z88],[z1,z59,z139,z28,z140],[z0,z8,z19,z95,z32],[z0,z8,z4,z166,z7],[z0,z8,z4,z179,z2],[z1,z59,z159,z57,z94],[z0,z8,z19,z162,z7],[z0,z8,z4,z176,z2],[z0,z8,z4,z182,z22],[z1,z141,z142,z28,z143],[z0,z34,z19,z55,z32],[z0,z34,z4,z167,z7],[z0,z34,z4,z185,z2],[z1,z56,z16,z55,z51],[z0,z12,z3,z163,z2],[z0,z12,z3,z180,z22],[z0,z12,z3,z195,z74],[z1,z56,z16,z160,z7],[z0,z12,z3,z177,z22],[z0,z12,z3,z186,z74],[],[z1,z93,z50,z83,z60],[z0,z20,z19,z53,z32],[z0,z20,z4,z164,z7],[z0,z20,z4,z71,z2],[z0,z20,z4,z71,z2],[z1,z29,z16,z53,z51],[z0,z6,z3,z146,z2],[z0,z6,z3,z181,z22],[z0,z6,z3,z75,z46],[z0,z6,z3,z75,z46],[z1,z29,z16,z161,z7],[z0,z6,z3,z187,z46],[z0,z6,z3,z196,z77],[],[z1,z29,z16,z175,z2],[z0,z6,z3,z197,z77],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z1,z137,z171,z172,z2],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,18,19,20,21,22],34) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -1472,8 +1364,6 @@ private def witnessRow_56 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,18,19,20,21,22],34) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_57 :
     let p : List ℕ × ℕ := ([0,1,19,20,21,22,23],35)
     ∀ q ∈ witnessTable,
@@ -1482,7 +1372,7 @@ private def witnessRow_57 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,19,20,21,22,23],35).1 ++ q.1.map (fun x => ([0,1,19,20,21,22,23],35).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z144,z89,z145,z61],[z0,z35,z138,z28,z86],[z0,z35,z158,z57,z85],[z0,z35,z169,z170,z88],[z1,z59,z139,z28,z140],[z0,z8,z19,z95,z32],[z0,z8,z4,z166,z7],[z0,z8,z4,z179,z2],[z1,z59,z159,z57,z94],[z0,z8,z19,z162,z7],[z0,z8,z4,z176,z2],[z0,z8,z4,z182,z22],[z1,z141,z142,z28,z143],[z0,z34,z19,z55,z32],[z0,z34,z4,z167,z7],[z0,z34,z4,z185,z2],[z1,z56,z16,z55,z51],[z0,z12,z3,z163,z2],[z0,z12,z3,z180,z22],[z0,z12,z3,z195,z74],[z1,z56,z16,z160,z7],[z0,z12,z3,z177,z22],[z0,z12,z3,z186,z74],[],[z1,z93,z50,z83,z60],[z0,z20,z19,z53,z32],[z0,z20,z4,z164,z7],[z0,z20,z4,z71,z2],[z0,z20,z4,z71,z2],[z1,z29,z16,z53,z51],[z0,z6,z3,z146,z2],[z0,z6,z3,z181,z22],[z0,z6,z3,z75,z46],[z0,z6,z3,z75,z46],[z1,z29,z16,z161,z7],[z0,z6,z3,z187,z46],[z0,z6,z3,z196,z77],[],[z1,z29,z16,z175,z2],[z0,z6,z3,z197,z77],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z1,z137,z171,z172,z2],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,19,20,21,22,23],35).1 ++ q.1.map (fun x => ([0,1,19,20,21,22,23],35).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z144,z89,z145,z61],[z0,z35,z138,z28,z86],[z0,z35,z158,z57,z85],[z0,z35,z169,z170,z88],[z1,z59,z139,z28,z140],[z0,z8,z19,z95,z32],[z0,z8,z4,z166,z7],[z0,z8,z4,z179,z2],[z1,z59,z159,z57,z94],[z0,z8,z19,z162,z7],[z0,z8,z4,z176,z2],[z0,z8,z4,z182,z22],[z1,z141,z142,z28,z143],[z0,z34,z19,z55,z32],[z0,z34,z4,z167,z7],[z0,z34,z4,z185,z2],[z1,z56,z16,z55,z51],[z0,z12,z3,z163,z2],[z0,z12,z3,z180,z22],[z0,z12,z3,z195,z74],[z1,z56,z16,z160,z7],[z0,z12,z3,z177,z22],[z0,z12,z3,z186,z74],[],[z1,z93,z50,z83,z60],[z0,z20,z19,z53,z32],[z0,z20,z4,z164,z7],[z0,z20,z4,z71,z2],[z0,z20,z4,z71,z2],[z1,z29,z16,z53,z51],[z0,z6,z3,z146,z2],[z0,z6,z3,z181,z22],[z0,z6,z3,z75,z46],[z0,z6,z3,z75,z46],[z1,z29,z16,z161,z7],[z0,z6,z3,z187,z46],[z0,z6,z3,z196,z77],[],[z1,z29,z16,z175,z2],[z0,z6,z3,z197,z77],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z1,z137,z171,z172,z2],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,19,20,21,22,23],35) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -1490,8 +1380,6 @@ private def witnessRow_57 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,19,20,21,22,23],35) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_58 :
     let p : List ℕ × ℕ := ([0,1,20,21,22,23,24],36)
     ∀ q ∈ witnessTable,
@@ -1500,7 +1388,7 @@ private def witnessRow_58 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,20,21,22,23,24],36).1 ++ q.1.map (fun x => ([0,1,20,21,22,23,24],36).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z144,z89,z145,z61],[z0,z35,z138,z28,z86],[z0,z35,z158,z57,z85],[z0,z35,z169,z170,z88],[z1,z59,z139,z28,z140],[z0,z8,z19,z95,z32],[z0,z8,z4,z166,z7],[z0,z8,z4,z179,z2],[z1,z59,z159,z57,z94],[z0,z8,z19,z162,z7],[z0,z8,z4,z176,z2],[z0,z8,z4,z182,z22],[z1,z141,z142,z28,z143],[z0,z34,z19,z55,z32],[z0,z34,z4,z167,z7],[z0,z34,z4,z185,z2],[z1,z56,z16,z55,z51],[z0,z12,z3,z163,z2],[z0,z12,z3,z180,z22],[z0,z12,z3,z195,z74],[z1,z56,z16,z160,z7],[z0,z12,z3,z177,z22],[z0,z12,z3,z186,z74],[],[z1,z93,z50,z83,z60],[z0,z20,z19,z53,z32],[z0,z20,z4,z164,z7],[z0,z20,z4,z71,z2],[z0,z20,z4,z71,z2],[z1,z29,z16,z53,z51],[z0,z6,z3,z146,z2],[z0,z6,z3,z181,z22],[z0,z6,z3,z75,z46],[z0,z6,z3,z75,z46],[z1,z29,z16,z161,z7],[z0,z6,z3,z187,z46],[z0,z6,z3,z196,z77],[],[z1,z29,z16,z175,z2],[z0,z6,z3,z197,z77],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z1,z137,z171,z172,z2],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,20,21,22,23,24],36).1 ++ q.1.map (fun x => ([0,1,20,21,22,23,24],36).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z144,z89,z145,z61],[z0,z35,z138,z28,z86],[z0,z35,z158,z57,z85],[z0,z35,z169,z170,z88],[z1,z59,z139,z28,z140],[z0,z8,z19,z95,z32],[z0,z8,z4,z166,z7],[z0,z8,z4,z179,z2],[z1,z59,z159,z57,z94],[z0,z8,z19,z162,z7],[z0,z8,z4,z176,z2],[z0,z8,z4,z182,z22],[z1,z141,z142,z28,z143],[z0,z34,z19,z55,z32],[z0,z34,z4,z167,z7],[z0,z34,z4,z185,z2],[z1,z56,z16,z55,z51],[z0,z12,z3,z163,z2],[z0,z12,z3,z180,z22],[z0,z12,z3,z195,z74],[z1,z56,z16,z160,z7],[z0,z12,z3,z177,z22],[z0,z12,z3,z186,z74],[],[z1,z93,z50,z83,z60],[z0,z20,z19,z53,z32],[z0,z20,z4,z164,z7],[z0,z20,z4,z71,z2],[z0,z20,z4,z71,z2],[z1,z29,z16,z53,z51],[z0,z6,z3,z146,z2],[z0,z6,z3,z181,z22],[z0,z6,z3,z75,z46],[z0,z6,z3,z75,z46],[z1,z29,z16,z161,z7],[z0,z6,z3,z187,z46],[z0,z6,z3,z196,z77],[],[z1,z29,z16,z175,z2],[z0,z6,z3,z197,z77],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z1,z137,z171,z172,z2],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,20,21,22,23,24],36) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -1508,8 +1396,6 @@ private def witnessRow_58 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,20,21,22,23,24],36) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_59 :
     let p : List ℕ × ℕ := ([0,1,21,22,23,24,25],37)
     ∀ q ∈ witnessTable,
@@ -1518,7 +1404,7 @@ private def witnessRow_59 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,21,22,23,24,25],37).1 ++ q.1.map (fun x => ([0,1,21,22,23,24,25],37).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z144,z89,z145,z61],[z0,z35,z138,z28,z86],[z0,z35,z158,z57,z85],[z0,z35,z169,z170,z88],[z1,z59,z139,z28,z140],[z0,z8,z19,z95,z32],[z0,z8,z4,z166,z7],[z0,z8,z4,z179,z2],[z1,z59,z159,z57,z94],[z0,z8,z19,z162,z7],[z0,z8,z4,z176,z2],[z0,z8,z4,z182,z22],[z1,z141,z142,z28,z143],[z0,z34,z19,z55,z32],[z0,z34,z4,z167,z7],[z0,z34,z4,z185,z2],[z1,z56,z16,z55,z51],[z0,z12,z3,z163,z2],[z0,z12,z3,z180,z22],[z0,z12,z3,z195,z74],[z1,z56,z16,z160,z7],[z0,z12,z3,z177,z22],[z0,z12,z3,z186,z74],[],[z1,z93,z50,z83,z60],[z0,z20,z19,z53,z32],[z0,z20,z4,z164,z7],[z0,z20,z4,z71,z2],[z0,z20,z4,z71,z2],[z1,z29,z16,z53,z51],[z0,z6,z3,z146,z2],[z0,z6,z3,z181,z22],[z0,z6,z3,z75,z46],[z0,z6,z3,z75,z46],[z1,z29,z16,z161,z7],[z0,z6,z3,z187,z46],[z0,z6,z3,z196,z77],[],[z1,z29,z16,z175,z2],[z0,z6,z3,z197,z77],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z1,z137,z171,z172,z2],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,21,22,23,24,25],37).1 ++ q.1.map (fun x => ([0,1,21,22,23,24,25],37).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z144,z89,z145,z61],[z0,z35,z138,z28,z86],[z0,z35,z158,z57,z85],[z0,z35,z169,z170,z88],[z1,z59,z139,z28,z140],[z0,z8,z19,z95,z32],[z0,z8,z4,z166,z7],[z0,z8,z4,z179,z2],[z1,z59,z159,z57,z94],[z0,z8,z19,z162,z7],[z0,z8,z4,z176,z2],[z0,z8,z4,z182,z22],[z1,z141,z142,z28,z143],[z0,z34,z19,z55,z32],[z0,z34,z4,z167,z7],[z0,z34,z4,z185,z2],[z1,z56,z16,z55,z51],[z0,z12,z3,z163,z2],[z0,z12,z3,z180,z22],[z0,z12,z3,z195,z74],[z1,z56,z16,z160,z7],[z0,z12,z3,z177,z22],[z0,z12,z3,z186,z74],[],[z1,z93,z50,z83,z60],[z0,z20,z19,z53,z32],[z0,z20,z4,z164,z7],[z0,z20,z4,z71,z2],[z0,z20,z4,z71,z2],[z1,z29,z16,z53,z51],[z0,z6,z3,z146,z2],[z0,z6,z3,z181,z22],[z0,z6,z3,z75,z46],[z0,z6,z3,z75,z46],[z1,z29,z16,z161,z7],[z0,z6,z3,z187,z46],[z0,z6,z3,z196,z77],[],[z1,z29,z16,z175,z2],[z0,z6,z3,z197,z77],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z1,z137,z171,z172,z2],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,21,22,23,24,25],37) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -1526,8 +1412,6 @@ private def witnessRow_59 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,21,22,23,24,25],37) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_60 :
     let p : List ℕ × ℕ := ([0,1,22,23,24,25,26],38)
     ∀ q ∈ witnessTable,
@@ -1536,7 +1420,7 @@ private def witnessRow_60 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,22,23,24,25,26],38).1 ++ q.1.map (fun x => ([0,1,22,23,24,25,26],38).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z144,z89,z145,z61],[z0,z35,z138,z28,z86],[z0,z35,z158,z57,z85],[z0,z35,z169,z170,z88],[z1,z59,z139,z28,z140],[z0,z8,z19,z95,z32],[z0,z8,z4,z166,z7],[z0,z8,z4,z179,z2],[z1,z59,z159,z57,z94],[z0,z8,z19,z162,z7],[z0,z8,z4,z176,z2],[z0,z8,z4,z182,z22],[z1,z141,z142,z28,z143],[z0,z34,z19,z55,z32],[z0,z34,z4,z167,z7],[z0,z34,z4,z185,z2],[z1,z56,z16,z55,z51],[z0,z12,z3,z163,z2],[z0,z12,z3,z180,z22],[z0,z12,z3,z195,z74],[z1,z56,z16,z160,z7],[z0,z12,z3,z177,z22],[z0,z12,z3,z186,z74],[],[z1,z93,z50,z83,z60],[z0,z20,z19,z53,z32],[z0,z20,z4,z164,z7],[z0,z20,z4,z71,z2],[z0,z20,z4,z71,z2],[z1,z29,z16,z53,z51],[z0,z6,z3,z146,z2],[z0,z6,z3,z181,z22],[z0,z6,z3,z75,z46],[z0,z6,z3,z75,z46],[z1,z29,z16,z161,z7],[z0,z6,z3,z187,z46],[z0,z6,z3,z196,z77],[],[z1,z29,z16,z175,z2],[z0,z6,z3,z197,z77],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z1,z137,z171,z172,z2],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,22,23,24,25,26],38).1 ++ q.1.map (fun x => ([0,1,22,23,24,25,26],38).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z144,z89,z145,z61],[z0,z35,z138,z28,z86],[z0,z35,z158,z57,z85],[z0,z35,z169,z170,z88],[z1,z59,z139,z28,z140],[z0,z8,z19,z95,z32],[z0,z8,z4,z166,z7],[z0,z8,z4,z179,z2],[z1,z59,z159,z57,z94],[z0,z8,z19,z162,z7],[z0,z8,z4,z176,z2],[z0,z8,z4,z182,z22],[z1,z141,z142,z28,z143],[z0,z34,z19,z55,z32],[z0,z34,z4,z167,z7],[z0,z34,z4,z185,z2],[z1,z56,z16,z55,z51],[z0,z12,z3,z163,z2],[z0,z12,z3,z180,z22],[z0,z12,z3,z195,z74],[z1,z56,z16,z160,z7],[z0,z12,z3,z177,z22],[z0,z12,z3,z186,z74],[],[z1,z93,z50,z83,z60],[z0,z20,z19,z53,z32],[z0,z20,z4,z164,z7],[z0,z20,z4,z71,z2],[z0,z20,z4,z71,z2],[z1,z29,z16,z53,z51],[z0,z6,z3,z146,z2],[z0,z6,z3,z181,z22],[z0,z6,z3,z75,z46],[z0,z6,z3,z75,z46],[z1,z29,z16,z161,z7],[z0,z6,z3,z187,z46],[z0,z6,z3,z196,z77],[],[z1,z29,z16,z175,z2],[z0,z6,z3,z197,z77],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z1,z137,z171,z172,z2],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,22,23,24,25,26],38) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -1544,8 +1428,6 @@ private def witnessRow_60 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,22,23,24,25,26],38) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_61 :
     let p : List ℕ × ℕ := ([0,1,23,24,25,26,27],39)
     ∀ q ∈ witnessTable,
@@ -1554,7 +1436,7 @@ private def witnessRow_61 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,23,24,25,26,27],39).1 ++ q.1.map (fun x => ([0,1,23,24,25,26,27],39).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z144,z89,z145,z61],[z0,z35,z138,z28,z86],[z0,z35,z158,z57,z85],[z0,z35,z169,z170,z88],[z1,z59,z139,z28,z140],[z0,z8,z19,z95,z32],[z0,z8,z4,z166,z7],[z0,z8,z4,z179,z2],[z1,z59,z159,z57,z94],[z0,z8,z19,z162,z7],[z0,z8,z4,z176,z2],[z0,z8,z4,z182,z22],[z1,z141,z142,z28,z143],[z0,z34,z19,z55,z32],[z0,z34,z4,z167,z7],[z0,z34,z4,z185,z2],[z1,z56,z16,z55,z51],[z0,z12,z3,z163,z2],[z0,z12,z3,z180,z22],[z0,z12,z3,z195,z74],[z1,z56,z16,z160,z7],[z0,z12,z3,z177,z22],[z0,z12,z3,z186,z74],[],[z1,z93,z50,z83,z60],[z0,z20,z19,z53,z32],[z0,z20,z4,z164,z7],[z0,z20,z4,z71,z2],[z0,z20,z4,z71,z2],[z1,z29,z16,z53,z51],[z0,z6,z3,z146,z2],[z0,z6,z3,z181,z22],[z0,z6,z3,z75,z46],[z0,z6,z3,z75,z46],[z1,z29,z16,z161,z7],[z0,z6,z3,z187,z46],[z0,z6,z3,z196,z77],[],[z1,z29,z16,z175,z2],[z0,z6,z3,z197,z77],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z1,z137,z171,z172,z2],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,23,24,25,26,27],39).1 ++ q.1.map (fun x => ([0,1,23,24,25,26,27],39).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z144,z89,z145,z61],[z0,z35,z138,z28,z86],[z0,z35,z158,z57,z85],[z0,z35,z169,z170,z88],[z1,z59,z139,z28,z140],[z0,z8,z19,z95,z32],[z0,z8,z4,z166,z7],[z0,z8,z4,z179,z2],[z1,z59,z159,z57,z94],[z0,z8,z19,z162,z7],[z0,z8,z4,z176,z2],[z0,z8,z4,z182,z22],[z1,z141,z142,z28,z143],[z0,z34,z19,z55,z32],[z0,z34,z4,z167,z7],[z0,z34,z4,z185,z2],[z1,z56,z16,z55,z51],[z0,z12,z3,z163,z2],[z0,z12,z3,z180,z22],[z0,z12,z3,z195,z74],[z1,z56,z16,z160,z7],[z0,z12,z3,z177,z22],[z0,z12,z3,z186,z74],[],[z1,z93,z50,z83,z60],[z0,z20,z19,z53,z32],[z0,z20,z4,z164,z7],[z0,z20,z4,z71,z2],[z0,z20,z4,z71,z2],[z1,z29,z16,z53,z51],[z0,z6,z3,z146,z2],[z0,z6,z3,z181,z22],[z0,z6,z3,z75,z46],[z0,z6,z3,z75,z46],[z1,z29,z16,z161,z7],[z0,z6,z3,z187,z46],[z0,z6,z3,z196,z77],[],[z1,z29,z16,z175,z2],[z0,z6,z3,z197,z77],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z1,z137,z171,z172,z2],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,23,24,25,26,27],39) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -1562,8 +1444,6 @@ private def witnessRow_61 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,23,24,25,26,27],39) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_62 :
     let p : List ℕ × ℕ := ([0,1,24,25,26,27,28],40)
     ∀ q ∈ witnessTable,
@@ -1572,7 +1452,7 @@ private def witnessRow_62 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,24,25,26,27,28],40).1 ++ q.1.map (fun x => ([0,1,24,25,26,27,28],40).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z144,z89,z145,z61],[z0,z35,z138,z28,z86],[z0,z35,z158,z57,z85],[z0,z35,z169,z170,z88],[z1,z59,z139,z28,z140],[z0,z8,z19,z95,z32],[z0,z8,z4,z166,z7],[z0,z8,z4,z179,z2],[z1,z59,z159,z57,z94],[z0,z8,z19,z162,z7],[z0,z8,z4,z176,z2],[z0,z8,z4,z182,z22],[z1,z141,z142,z28,z143],[z0,z34,z19,z55,z32],[z0,z34,z4,z167,z7],[z0,z34,z4,z185,z2],[z1,z56,z16,z55,z51],[z0,z12,z3,z163,z2],[z0,z12,z3,z180,z22],[z0,z12,z3,z195,z74],[z1,z56,z16,z160,z7],[z0,z12,z3,z177,z22],[z0,z12,z3,z186,z74],[],[z1,z93,z50,z83,z60],[z0,z20,z19,z53,z32],[z0,z20,z4,z164,z7],[z0,z20,z4,z71,z2],[z0,z20,z4,z71,z2],[z1,z29,z16,z53,z51],[z0,z6,z3,z146,z2],[z0,z6,z3,z181,z22],[z0,z6,z3,z75,z46],[z0,z6,z3,z75,z46],[z1,z29,z16,z161,z7],[z0,z6,z3,z187,z46],[z0,z6,z3,z196,z77],[],[z1,z29,z16,z175,z2],[z0,z6,z3,z197,z77],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z1,z137,z171,z172,z2],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,24,25,26,27,28],40).1 ++ q.1.map (fun x => ([0,1,24,25,26,27,28],40).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z144,z89,z145,z61],[z0,z35,z138,z28,z86],[z0,z35,z158,z57,z85],[z0,z35,z169,z170,z88],[z1,z59,z139,z28,z140],[z0,z8,z19,z95,z32],[z0,z8,z4,z166,z7],[z0,z8,z4,z179,z2],[z1,z59,z159,z57,z94],[z0,z8,z19,z162,z7],[z0,z8,z4,z176,z2],[z0,z8,z4,z182,z22],[z1,z141,z142,z28,z143],[z0,z34,z19,z55,z32],[z0,z34,z4,z167,z7],[z0,z34,z4,z185,z2],[z1,z56,z16,z55,z51],[z0,z12,z3,z163,z2],[z0,z12,z3,z180,z22],[z0,z12,z3,z195,z74],[z1,z56,z16,z160,z7],[z0,z12,z3,z177,z22],[z0,z12,z3,z186,z74],[],[z1,z93,z50,z83,z60],[z0,z20,z19,z53,z32],[z0,z20,z4,z164,z7],[z0,z20,z4,z71,z2],[z0,z20,z4,z71,z2],[z1,z29,z16,z53,z51],[z0,z6,z3,z146,z2],[z0,z6,z3,z181,z22],[z0,z6,z3,z75,z46],[z0,z6,z3,z75,z46],[z1,z29,z16,z161,z7],[z0,z6,z3,z187,z46],[z0,z6,z3,z196,z77],[],[z1,z29,z16,z175,z2],[z0,z6,z3,z197,z77],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z1,z137,z171,z172,z2],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,24,25,26,27,28],40) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -1580,8 +1460,6 @@ private def witnessRow_62 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,24,25,26,27,28],40) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_63 :
     let p : List ℕ × ℕ := ([0,1,25,26,27,28,29],41)
     ∀ q ∈ witnessTable,
@@ -1590,7 +1468,7 @@ private def witnessRow_63 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,25,26,27,28,29],41).1 ++ q.1.map (fun x => ([0,1,25,26,27,28,29],41).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z144,z89,z145,z61],[z0,z35,z138,z28,z86],[z0,z35,z158,z57,z85],[z0,z35,z169,z170,z88],[z1,z59,z139,z28,z140],[z0,z8,z19,z95,z32],[z0,z8,z4,z166,z7],[z0,z8,z4,z179,z2],[z1,z59,z159,z57,z94],[z0,z8,z19,z162,z7],[z0,z8,z4,z176,z2],[z0,z8,z4,z182,z22],[z1,z141,z142,z28,z143],[z0,z34,z19,z55,z32],[z0,z34,z4,z167,z7],[z0,z34,z4,z185,z2],[z1,z56,z16,z55,z51],[z0,z12,z3,z163,z2],[z0,z12,z3,z180,z22],[z0,z12,z3,z195,z74],[z1,z56,z16,z160,z7],[z0,z12,z3,z177,z22],[z0,z12,z3,z186,z74],[],[z1,z93,z50,z83,z60],[z0,z20,z19,z53,z32],[z0,z20,z4,z164,z7],[z0,z20,z4,z71,z2],[z0,z20,z4,z71,z2],[z1,z29,z16,z53,z51],[z0,z6,z3,z146,z2],[z0,z6,z3,z181,z22],[z0,z6,z3,z75,z46],[z0,z6,z3,z75,z46],[z1,z29,z16,z161,z7],[z0,z6,z3,z187,z46],[z0,z6,z3,z196,z77],[],[z1,z29,z16,z175,z2],[z0,z6,z3,z197,z77],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z1,z137,z171,z172,z2],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,25,26,27,28,29],41).1 ++ q.1.map (fun x => ([0,1,25,26,27,28,29],41).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z144,z89,z145,z61],[z0,z35,z138,z28,z86],[z0,z35,z158,z57,z85],[z0,z35,z169,z170,z88],[z1,z59,z139,z28,z140],[z0,z8,z19,z95,z32],[z0,z8,z4,z166,z7],[z0,z8,z4,z179,z2],[z1,z59,z159,z57,z94],[z0,z8,z19,z162,z7],[z0,z8,z4,z176,z2],[z0,z8,z4,z182,z22],[z1,z141,z142,z28,z143],[z0,z34,z19,z55,z32],[z0,z34,z4,z167,z7],[z0,z34,z4,z185,z2],[z1,z56,z16,z55,z51],[z0,z12,z3,z163,z2],[z0,z12,z3,z180,z22],[z0,z12,z3,z195,z74],[z1,z56,z16,z160,z7],[z0,z12,z3,z177,z22],[z0,z12,z3,z186,z74],[],[z1,z93,z50,z83,z60],[z0,z20,z19,z53,z32],[z0,z20,z4,z164,z7],[z0,z20,z4,z71,z2],[z0,z20,z4,z71,z2],[z1,z29,z16,z53,z51],[z0,z6,z3,z146,z2],[z0,z6,z3,z181,z22],[z0,z6,z3,z75,z46],[z0,z6,z3,z75,z46],[z1,z29,z16,z161,z7],[z0,z6,z3,z187,z46],[z0,z6,z3,z196,z77],[],[z1,z29,z16,z175,z2],[z0,z6,z3,z197,z77],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z1,z137,z171,z172,z2],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,25,26,27,28,29],41) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -1598,8 +1476,6 @@ private def witnessRow_63 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,25,26,27,28,29],41) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_64 :
     let p : List ℕ × ℕ := ([0,1,26,27,28,29,30],42)
     ∀ q ∈ witnessTable,
@@ -1608,7 +1484,7 @@ private def witnessRow_64 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,26,27,28,29,30],42).1 ++ q.1.map (fun x => ([0,1,26,27,28,29,30],42).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z144,z89,z145,z61],[z0,z35,z138,z28,z86],[z0,z35,z158,z57,z85],[z0,z35,z169,z170,z88],[z1,z59,z139,z28,z140],[z0,z8,z19,z95,z32],[z0,z8,z4,z166,z7],[z0,z8,z4,z179,z2],[z1,z59,z159,z57,z94],[z0,z8,z19,z162,z7],[z0,z8,z4,z176,z2],[z0,z8,z4,z182,z22],[z1,z141,z142,z28,z143],[z0,z34,z19,z55,z32],[z0,z34,z4,z167,z7],[z0,z34,z4,z185,z2],[z1,z56,z16,z55,z51],[z0,z12,z3,z163,z2],[z0,z12,z3,z180,z22],[z0,z12,z3,z195,z74],[z1,z56,z16,z160,z7],[z0,z12,z3,z177,z22],[z0,z12,z3,z186,z74],[],[z1,z93,z50,z83,z60],[z0,z20,z19,z53,z32],[z0,z20,z4,z164,z7],[z0,z20,z4,z71,z2],[z0,z20,z4,z71,z2],[z1,z29,z16,z53,z51],[z0,z6,z3,z146,z2],[z0,z6,z3,z181,z22],[z0,z6,z3,z75,z46],[z0,z6,z3,z75,z46],[z1,z29,z16,z161,z7],[z0,z6,z3,z187,z46],[z0,z6,z3,z196,z77],[],[z1,z29,z16,z175,z2],[z0,z6,z3,z197,z77],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z1,z137,z171,z172,z2],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,26,27,28,29,30],42).1 ++ q.1.map (fun x => ([0,1,26,27,28,29,30],42).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z144,z89,z145,z61],[z0,z35,z138,z28,z86],[z0,z35,z158,z57,z85],[z0,z35,z169,z170,z88],[z1,z59,z139,z28,z140],[z0,z8,z19,z95,z32],[z0,z8,z4,z166,z7],[z0,z8,z4,z179,z2],[z1,z59,z159,z57,z94],[z0,z8,z19,z162,z7],[z0,z8,z4,z176,z2],[z0,z8,z4,z182,z22],[z1,z141,z142,z28,z143],[z0,z34,z19,z55,z32],[z0,z34,z4,z167,z7],[z0,z34,z4,z185,z2],[z1,z56,z16,z55,z51],[z0,z12,z3,z163,z2],[z0,z12,z3,z180,z22],[z0,z12,z3,z195,z74],[z1,z56,z16,z160,z7],[z0,z12,z3,z177,z22],[z0,z12,z3,z186,z74],[],[z1,z93,z50,z83,z60],[z0,z20,z19,z53,z32],[z0,z20,z4,z164,z7],[z0,z20,z4,z71,z2],[z0,z20,z4,z71,z2],[z1,z29,z16,z53,z51],[z0,z6,z3,z146,z2],[z0,z6,z3,z181,z22],[z0,z6,z3,z75,z46],[z0,z6,z3,z75,z46],[z1,z29,z16,z161,z7],[z0,z6,z3,z187,z46],[z0,z6,z3,z196,z77],[],[z1,z29,z16,z175,z2],[z0,z6,z3,z197,z77],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z1,z137,z171,z172,z2],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,26,27,28,29,30],42) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -1616,8 +1492,6 @@ private def witnessRow_64 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,26,27,28,29,30],42) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_65 :
     let p : List ℕ × ℕ := ([0,1,27,28,29,30,31],43)
     ∀ q ∈ witnessTable,
@@ -1626,7 +1500,7 @@ private def witnessRow_65 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,27,28,29,30,31],43).1 ++ q.1.map (fun x => ([0,1,27,28,29,30,31],43).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z144,z89,z145,z61],[z0,z35,z138,z28,z86],[z0,z35,z158,z57,z85],[z0,z35,z169,z170,z88],[z1,z59,z139,z28,z140],[z0,z8,z19,z95,z32],[z0,z8,z4,z166,z7],[z0,z8,z4,z179,z2],[z1,z59,z159,z57,z94],[z0,z8,z19,z162,z7],[z0,z8,z4,z176,z2],[z0,z8,z4,z182,z22],[z1,z141,z142,z28,z143],[z0,z34,z19,z55,z32],[z0,z34,z4,z167,z7],[z0,z34,z4,z185,z2],[z1,z56,z16,z55,z51],[z0,z12,z3,z163,z2],[z0,z12,z3,z180,z22],[z0,z12,z3,z195,z74],[z1,z56,z16,z160,z7],[z0,z12,z3,z177,z22],[z0,z12,z3,z186,z74],[],[z1,z93,z50,z83,z60],[z0,z20,z19,z53,z32],[z0,z20,z4,z164,z7],[z0,z20,z4,z71,z2],[z0,z20,z4,z71,z2],[z1,z29,z16,z53,z51],[z0,z6,z3,z146,z2],[z0,z6,z3,z181,z22],[z0,z6,z3,z75,z46],[z0,z6,z3,z75,z46],[z1,z29,z16,z161,z7],[z0,z6,z3,z187,z46],[z0,z6,z3,z196,z77],[],[z1,z29,z16,z175,z2],[z0,z6,z3,z197,z77],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z1,z137,z171,z172,z2],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,27,28,29,30,31],43).1 ++ q.1.map (fun x => ([0,1,27,28,29,30,31],43).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z144,z89,z145,z61],[z0,z35,z138,z28,z86],[z0,z35,z158,z57,z85],[z0,z35,z169,z170,z88],[z1,z59,z139,z28,z140],[z0,z8,z19,z95,z32],[z0,z8,z4,z166,z7],[z0,z8,z4,z179,z2],[z1,z59,z159,z57,z94],[z0,z8,z19,z162,z7],[z0,z8,z4,z176,z2],[z0,z8,z4,z182,z22],[z1,z141,z142,z28,z143],[z0,z34,z19,z55,z32],[z0,z34,z4,z167,z7],[z0,z34,z4,z185,z2],[z1,z56,z16,z55,z51],[z0,z12,z3,z163,z2],[z0,z12,z3,z180,z22],[z0,z12,z3,z195,z74],[z1,z56,z16,z160,z7],[z0,z12,z3,z177,z22],[z0,z12,z3,z186,z74],[],[z1,z93,z50,z83,z60],[z0,z20,z19,z53,z32],[z0,z20,z4,z164,z7],[z0,z20,z4,z71,z2],[z0,z20,z4,z71,z2],[z1,z29,z16,z53,z51],[z0,z6,z3,z146,z2],[z0,z6,z3,z181,z22],[z0,z6,z3,z75,z46],[z0,z6,z3,z75,z46],[z1,z29,z16,z161,z7],[z0,z6,z3,z187,z46],[z0,z6,z3,z196,z77],[],[z1,z29,z16,z175,z2],[z0,z6,z3,z197,z77],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z1,z137,z171,z172,z2],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,27,28,29,30,31],43) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -1634,8 +1508,6 @@ private def witnessRow_65 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,27,28,29,30,31],43) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_66 :
     let p : List ℕ × ℕ := ([0,1,28,29,30,31,32],44)
     ∀ q ∈ witnessTable,
@@ -1644,7 +1516,7 @@ private def witnessRow_66 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,28,29,30,31,32],44).1 ++ q.1.map (fun x => ([0,1,28,29,30,31,32],44).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z144,z89,z145,z61],[z0,z35,z138,z28,z86],[z0,z35,z158,z57,z85],[z0,z35,z169,z170,z88],[z1,z59,z139,z28,z140],[z0,z8,z19,z95,z32],[z0,z8,z4,z166,z7],[z0,z8,z4,z179,z2],[z1,z59,z159,z57,z94],[z0,z8,z19,z162,z7],[z0,z8,z4,z176,z2],[z0,z8,z4,z182,z22],[z1,z141,z142,z28,z143],[z0,z34,z19,z55,z32],[z0,z34,z4,z167,z7],[z0,z34,z4,z185,z2],[z1,z56,z16,z55,z51],[z0,z12,z3,z163,z2],[z0,z12,z3,z180,z22],[z0,z12,z3,z195,z74],[z1,z56,z16,z160,z7],[z0,z12,z3,z177,z22],[z0,z12,z3,z186,z74],[],[z1,z93,z50,z83,z60],[z0,z20,z19,z53,z32],[z0,z20,z4,z164,z7],[z0,z20,z4,z71,z2],[z0,z20,z4,z71,z2],[z1,z29,z16,z53,z51],[z0,z6,z3,z146,z2],[z0,z6,z3,z181,z22],[z0,z6,z3,z75,z46],[z0,z6,z3,z75,z46],[z1,z29,z16,z161,z7],[z0,z6,z3,z187,z46],[z0,z6,z3,z196,z77],[],[z1,z29,z16,z175,z2],[z0,z6,z3,z197,z77],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z1,z137,z171,z172,z2],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,28,29,30,31,32],44).1 ++ q.1.map (fun x => ([0,1,28,29,30,31,32],44).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z144,z89,z145,z61],[z0,z35,z138,z28,z86],[z0,z35,z158,z57,z85],[z0,z35,z169,z170,z88],[z1,z59,z139,z28,z140],[z0,z8,z19,z95,z32],[z0,z8,z4,z166,z7],[z0,z8,z4,z179,z2],[z1,z59,z159,z57,z94],[z0,z8,z19,z162,z7],[z0,z8,z4,z176,z2],[z0,z8,z4,z182,z22],[z1,z141,z142,z28,z143],[z0,z34,z19,z55,z32],[z0,z34,z4,z167,z7],[z0,z34,z4,z185,z2],[z1,z56,z16,z55,z51],[z0,z12,z3,z163,z2],[z0,z12,z3,z180,z22],[z0,z12,z3,z195,z74],[z1,z56,z16,z160,z7],[z0,z12,z3,z177,z22],[z0,z12,z3,z186,z74],[],[z1,z93,z50,z83,z60],[z0,z20,z19,z53,z32],[z0,z20,z4,z164,z7],[z0,z20,z4,z71,z2],[z0,z20,z4,z71,z2],[z1,z29,z16,z53,z51],[z0,z6,z3,z146,z2],[z0,z6,z3,z181,z22],[z0,z6,z3,z75,z46],[z0,z6,z3,z75,z46],[z1,z29,z16,z161,z7],[z0,z6,z3,z187,z46],[z0,z6,z3,z196,z77],[],[z1,z29,z16,z175,z2],[z0,z6,z3,z197,z77],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z1,z137,z171,z172,z2],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,28,29,30,31,32],44) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -1652,8 +1524,6 @@ private def witnessRow_66 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,28,29,30,31,32],44) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_67 :
     let p : List ℕ × ℕ := ([0,1,29,30,31,32,33],45)
     ∀ q ∈ witnessTable,
@@ -1662,7 +1532,7 @@ private def witnessRow_67 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,29,30,31,32,33],45).1 ++ q.1.map (fun x => ([0,1,29,30,31,32,33],45).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z144,z89,z145,z61],[z0,z35,z138,z28,z86],[z0,z35,z158,z57,z85],[z0,z35,z169,z170,z88],[z1,z59,z139,z28,z140],[z0,z8,z19,z95,z32],[z0,z8,z4,z166,z7],[z0,z8,z4,z179,z2],[z1,z59,z159,z57,z94],[z0,z8,z19,z162,z7],[z0,z8,z4,z176,z2],[z0,z8,z4,z182,z22],[z1,z141,z142,z28,z143],[z0,z34,z19,z55,z32],[z0,z34,z4,z167,z7],[z0,z34,z4,z185,z2],[z1,z56,z16,z55,z51],[z0,z12,z3,z163,z2],[z0,z12,z3,z180,z22],[z0,z12,z3,z195,z74],[z1,z56,z16,z160,z7],[z0,z12,z3,z177,z22],[z0,z12,z3,z186,z74],[],[z1,z93,z50,z83,z60],[z0,z20,z19,z53,z32],[z0,z20,z4,z164,z7],[z0,z20,z4,z71,z2],[z0,z20,z4,z71,z2],[z1,z29,z16,z53,z51],[z0,z6,z3,z146,z2],[z0,z6,z3,z181,z22],[z0,z6,z3,z75,z46],[z0,z6,z3,z75,z46],[z1,z29,z16,z161,z7],[z0,z6,z3,z187,z46],[z0,z6,z3,z196,z77],[],[z1,z29,z16,z175,z2],[z0,z6,z3,z197,z77],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z1,z137,z171,z172,z2],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,29,30,31,32,33],45).1 ++ q.1.map (fun x => ([0,1,29,30,31,32,33],45).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z144,z89,z145,z61],[z0,z35,z138,z28,z86],[z0,z35,z158,z57,z85],[z0,z35,z169,z170,z88],[z1,z59,z139,z28,z140],[z0,z8,z19,z95,z32],[z0,z8,z4,z166,z7],[z0,z8,z4,z179,z2],[z1,z59,z159,z57,z94],[z0,z8,z19,z162,z7],[z0,z8,z4,z176,z2],[z0,z8,z4,z182,z22],[z1,z141,z142,z28,z143],[z0,z34,z19,z55,z32],[z0,z34,z4,z167,z7],[z0,z34,z4,z185,z2],[z1,z56,z16,z55,z51],[z0,z12,z3,z163,z2],[z0,z12,z3,z180,z22],[z0,z12,z3,z195,z74],[z1,z56,z16,z160,z7],[z0,z12,z3,z177,z22],[z0,z12,z3,z186,z74],[],[z1,z93,z50,z83,z60],[z0,z20,z19,z53,z32],[z0,z20,z4,z164,z7],[z0,z20,z4,z71,z2],[z0,z20,z4,z71,z2],[z1,z29,z16,z53,z51],[z0,z6,z3,z146,z2],[z0,z6,z3,z181,z22],[z0,z6,z3,z75,z46],[z0,z6,z3,z75,z46],[z1,z29,z16,z161,z7],[z0,z6,z3,z187,z46],[z0,z6,z3,z196,z77],[],[z1,z29,z16,z175,z2],[z0,z6,z3,z197,z77],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z1,z137,z171,z172,z2],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,29,30,31,32,33],45) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -1670,8 +1540,6 @@ private def witnessRow_67 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,29,30,31,32,33],45) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_68 :
     let p : List ℕ × ℕ := ([0,1,30,31,32,33,34],46)
     ∀ q ∈ witnessTable,
@@ -1680,7 +1548,7 @@ private def witnessRow_68 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,30,31,32,33,34],46).1 ++ q.1.map (fun x => ([0,1,30,31,32,33,34],46).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z144,z89,z145,z61],[z0,z35,z138,z28,z86],[z0,z35,z158,z57,z85],[z0,z35,z169,z170,z88],[z1,z59,z139,z28,z140],[z0,z8,z19,z95,z32],[z0,z8,z4,z166,z7],[z0,z8,z4,z179,z2],[z1,z59,z159,z57,z94],[z0,z8,z19,z162,z7],[z0,z8,z4,z176,z2],[z0,z8,z4,z182,z22],[z1,z141,z142,z28,z143],[z0,z34,z19,z55,z32],[z0,z34,z4,z167,z7],[z0,z34,z4,z185,z2],[z1,z56,z16,z55,z51],[z0,z12,z3,z163,z2],[z0,z12,z3,z180,z22],[z0,z12,z3,z195,z74],[z1,z56,z16,z160,z7],[z0,z12,z3,z177,z22],[z0,z12,z3,z186,z74],[],[z1,z93,z50,z83,z60],[z0,z20,z19,z53,z32],[z0,z20,z4,z164,z7],[z0,z20,z4,z71,z2],[z0,z20,z4,z71,z2],[z1,z29,z16,z53,z51],[z0,z6,z3,z146,z2],[z0,z6,z3,z181,z22],[z0,z6,z3,z75,z46],[z0,z6,z3,z75,z46],[z1,z29,z16,z161,z7],[z0,z6,z3,z187,z46],[z0,z6,z3,z196,z77],[],[z1,z29,z16,z175,z2],[z0,z6,z3,z197,z77],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z1,z137,z171,z172,z2],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,30,31,32,33,34],46).1 ++ q.1.map (fun x => ([0,1,30,31,32,33,34],46).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z144,z89,z145,z61],[z0,z35,z138,z28,z86],[z0,z35,z158,z57,z85],[z0,z35,z169,z170,z88],[z1,z59,z139,z28,z140],[z0,z8,z19,z95,z32],[z0,z8,z4,z166,z7],[z0,z8,z4,z179,z2],[z1,z59,z159,z57,z94],[z0,z8,z19,z162,z7],[z0,z8,z4,z176,z2],[z0,z8,z4,z182,z22],[z1,z141,z142,z28,z143],[z0,z34,z19,z55,z32],[z0,z34,z4,z167,z7],[z0,z34,z4,z185,z2],[z1,z56,z16,z55,z51],[z0,z12,z3,z163,z2],[z0,z12,z3,z180,z22],[z0,z12,z3,z195,z74],[z1,z56,z16,z160,z7],[z0,z12,z3,z177,z22],[z0,z12,z3,z186,z74],[],[z1,z93,z50,z83,z60],[z0,z20,z19,z53,z32],[z0,z20,z4,z164,z7],[z0,z20,z4,z71,z2],[z0,z20,z4,z71,z2],[z1,z29,z16,z53,z51],[z0,z6,z3,z146,z2],[z0,z6,z3,z181,z22],[z0,z6,z3,z75,z46],[z0,z6,z3,z75,z46],[z1,z29,z16,z161,z7],[z0,z6,z3,z187,z46],[z0,z6,z3,z196,z77],[],[z1,z29,z16,z175,z2],[z0,z6,z3,z197,z77],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z1,z137,z171,z172,z2],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,30,31,32,33,34],46) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -1688,8 +1556,6 @@ private def witnessRow_68 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,30,31,32,33,34],46) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_69 :
     let p : List ℕ × ℕ := ([0,1,31,32,33,34,35],47)
     ∀ q ∈ witnessTable,
@@ -1698,7 +1564,7 @@ private def witnessRow_69 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,31,32,33,34,35],47).1 ++ q.1.map (fun x => ([0,1,31,32,33,34,35],47).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z144,z89,z145,z61],[z0,z35,z138,z28,z86],[z0,z35,z158,z57,z85],[z0,z35,z169,z170,z88],[z1,z59,z139,z28,z140],[z0,z8,z19,z95,z32],[z0,z8,z4,z166,z7],[z0,z8,z4,z179,z2],[z1,z59,z159,z57,z94],[z0,z8,z19,z162,z7],[z0,z8,z4,z176,z2],[z0,z8,z4,z182,z22],[z1,z141,z142,z28,z143],[z0,z34,z19,z55,z32],[z0,z34,z4,z167,z7],[z0,z34,z4,z185,z2],[z1,z56,z16,z55,z51],[z0,z12,z3,z163,z2],[z0,z12,z3,z180,z22],[z0,z12,z3,z195,z74],[z1,z56,z16,z160,z7],[z0,z12,z3,z177,z22],[z0,z12,z3,z186,z74],[],[z1,z93,z50,z83,z60],[z0,z20,z19,z53,z32],[z0,z20,z4,z164,z7],[z0,z20,z4,z71,z2],[z0,z20,z4,z71,z2],[z1,z29,z16,z53,z51],[z0,z6,z3,z146,z2],[z0,z6,z3,z181,z22],[z0,z6,z3,z75,z46],[z0,z6,z3,z75,z46],[z1,z29,z16,z161,z7],[z0,z6,z3,z187,z46],[z0,z6,z3,z196,z77],[],[z1,z29,z16,z175,z2],[z0,z6,z3,z197,z77],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z1,z137,z171,z172,z2],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,31,32,33,34,35],47).1 ++ q.1.map (fun x => ([0,1,31,32,33,34,35],47).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z144,z89,z145,z61],[z0,z35,z138,z28,z86],[z0,z35,z158,z57,z85],[z0,z35,z169,z170,z88],[z1,z59,z139,z28,z140],[z0,z8,z19,z95,z32],[z0,z8,z4,z166,z7],[z0,z8,z4,z179,z2],[z1,z59,z159,z57,z94],[z0,z8,z19,z162,z7],[z0,z8,z4,z176,z2],[z0,z8,z4,z182,z22],[z1,z141,z142,z28,z143],[z0,z34,z19,z55,z32],[z0,z34,z4,z167,z7],[z0,z34,z4,z185,z2],[z1,z56,z16,z55,z51],[z0,z12,z3,z163,z2],[z0,z12,z3,z180,z22],[z0,z12,z3,z195,z74],[z1,z56,z16,z160,z7],[z0,z12,z3,z177,z22],[z0,z12,z3,z186,z74],[],[z1,z93,z50,z83,z60],[z0,z20,z19,z53,z32],[z0,z20,z4,z164,z7],[z0,z20,z4,z71,z2],[z0,z20,z4,z71,z2],[z1,z29,z16,z53,z51],[z0,z6,z3,z146,z2],[z0,z6,z3,z181,z22],[z0,z6,z3,z75,z46],[z0,z6,z3,z75,z46],[z1,z29,z16,z161,z7],[z0,z6,z3,z187,z46],[z0,z6,z3,z196,z77],[],[z1,z29,z16,z175,z2],[z0,z6,z3,z197,z77],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z1,z137,z171,z172,z2],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,31,32,33,34,35],47) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -1706,8 +1572,6 @@ private def witnessRow_69 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,31,32,33,34,35],47) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_70 :
     let p : List ℕ × ℕ := ([0,1,32,33,34,35,36],48)
     ∀ q ∈ witnessTable,
@@ -1716,7 +1580,7 @@ private def witnessRow_70 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,32,33,34,35,36],48).1 ++ q.1.map (fun x => ([0,1,32,33,34,35,36],48).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z144,z89,z145,z61],[z0,z35,z138,z28,z86],[z0,z35,z158,z57,z85],[z0,z35,z169,z170,z88],[z1,z59,z139,z28,z140],[z0,z8,z19,z95,z32],[z0,z8,z4,z166,z7],[z0,z8,z4,z179,z2],[z1,z59,z159,z57,z94],[z0,z8,z19,z162,z7],[z0,z8,z4,z176,z2],[z0,z8,z4,z182,z22],[z1,z141,z142,z28,z143],[z0,z34,z19,z55,z32],[z0,z34,z4,z167,z7],[z0,z34,z4,z185,z2],[z1,z56,z16,z55,z51],[z0,z12,z3,z163,z2],[z0,z12,z3,z180,z22],[z0,z12,z3,z195,z74],[z1,z56,z16,z160,z7],[z0,z12,z3,z177,z22],[z0,z12,z3,z186,z74],[],[z1,z93,z50,z83,z60],[z0,z20,z19,z53,z32],[z0,z20,z4,z164,z7],[z0,z20,z4,z71,z2],[z0,z20,z4,z71,z2],[z1,z29,z16,z53,z51],[z0,z6,z3,z146,z2],[z0,z6,z3,z181,z22],[z0,z6,z3,z75,z46],[z0,z6,z3,z75,z46],[z1,z29,z16,z161,z7],[z0,z6,z3,z187,z46],[z0,z6,z3,z196,z77],[],[z1,z29,z16,z175,z2],[z0,z6,z3,z197,z77],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z1,z137,z171,z172,z2],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,32,33,34,35,36],48).1 ++ q.1.map (fun x => ([0,1,32,33,34,35,36],48).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z144,z89,z145,z61],[z0,z35,z138,z28,z86],[z0,z35,z158,z57,z85],[z0,z35,z169,z170,z88],[z1,z59,z139,z28,z140],[z0,z8,z19,z95,z32],[z0,z8,z4,z166,z7],[z0,z8,z4,z179,z2],[z1,z59,z159,z57,z94],[z0,z8,z19,z162,z7],[z0,z8,z4,z176,z2],[z0,z8,z4,z182,z22],[z1,z141,z142,z28,z143],[z0,z34,z19,z55,z32],[z0,z34,z4,z167,z7],[z0,z34,z4,z185,z2],[z1,z56,z16,z55,z51],[z0,z12,z3,z163,z2],[z0,z12,z3,z180,z22],[z0,z12,z3,z195,z74],[z1,z56,z16,z160,z7],[z0,z12,z3,z177,z22],[z0,z12,z3,z186,z74],[],[z1,z93,z50,z83,z60],[z0,z20,z19,z53,z32],[z0,z20,z4,z164,z7],[z0,z20,z4,z71,z2],[z0,z20,z4,z71,z2],[z1,z29,z16,z53,z51],[z0,z6,z3,z146,z2],[z0,z6,z3,z181,z22],[z0,z6,z3,z75,z46],[z0,z6,z3,z75,z46],[z1,z29,z16,z161,z7],[z0,z6,z3,z187,z46],[z0,z6,z3,z196,z77],[],[z1,z29,z16,z175,z2],[z0,z6,z3,z197,z77],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z1,z137,z171,z172,z2],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,32,33,34,35,36],48) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -1724,8 +1588,6 @@ private def witnessRow_70 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,32,33,34,35,36],48) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_71 :
     let p : List ℕ × ℕ := ([0,1,33,34,35,36,37],49)
     ∀ q ∈ witnessTable,
@@ -1734,7 +1596,7 @@ private def witnessRow_71 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,33,34,35,36,37],49).1 ++ q.1.map (fun x => ([0,1,33,34,35,36,37],49).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z144,z89,z145,z61],[z0,z35,z138,z28,z86],[z0,z35,z158,z57,z85],[z0,z35,z169,z170,z88],[z1,z59,z139,z28,z140],[z0,z8,z19,z95,z32],[z0,z8,z4,z166,z7],[z0,z8,z4,z179,z2],[z1,z59,z159,z57,z94],[z0,z8,z19,z162,z7],[z0,z8,z4,z176,z2],[z0,z8,z4,z182,z22],[z1,z141,z142,z28,z143],[z0,z34,z19,z55,z32],[z0,z34,z4,z167,z7],[z0,z34,z4,z185,z2],[z1,z56,z16,z55,z51],[z0,z12,z3,z163,z2],[z0,z12,z3,z180,z22],[z0,z12,z3,z195,z74],[z1,z56,z16,z160,z7],[z0,z12,z3,z177,z22],[z0,z12,z3,z186,z74],[],[z1,z93,z50,z83,z60],[z0,z20,z19,z53,z32],[z0,z20,z4,z164,z7],[z0,z20,z4,z71,z2],[z0,z20,z4,z71,z2],[z1,z29,z16,z53,z51],[z0,z6,z3,z146,z2],[z0,z6,z3,z181,z22],[z0,z6,z3,z75,z46],[z0,z6,z3,z75,z46],[z1,z29,z16,z161,z7],[z0,z6,z3,z187,z46],[z0,z6,z3,z196,z77],[],[z1,z29,z16,z175,z2],[z0,z6,z3,z197,z77],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z1,z137,z171,z172,z2],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,33,34,35,36,37],49).1 ++ q.1.map (fun x => ([0,1,33,34,35,36,37],49).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z144,z89,z145,z61],[z0,z35,z138,z28,z86],[z0,z35,z158,z57,z85],[z0,z35,z169,z170,z88],[z1,z59,z139,z28,z140],[z0,z8,z19,z95,z32],[z0,z8,z4,z166,z7],[z0,z8,z4,z179,z2],[z1,z59,z159,z57,z94],[z0,z8,z19,z162,z7],[z0,z8,z4,z176,z2],[z0,z8,z4,z182,z22],[z1,z141,z142,z28,z143],[z0,z34,z19,z55,z32],[z0,z34,z4,z167,z7],[z0,z34,z4,z185,z2],[z1,z56,z16,z55,z51],[z0,z12,z3,z163,z2],[z0,z12,z3,z180,z22],[z0,z12,z3,z195,z74],[z1,z56,z16,z160,z7],[z0,z12,z3,z177,z22],[z0,z12,z3,z186,z74],[],[z1,z93,z50,z83,z60],[z0,z20,z19,z53,z32],[z0,z20,z4,z164,z7],[z0,z20,z4,z71,z2],[z0,z20,z4,z71,z2],[z1,z29,z16,z53,z51],[z0,z6,z3,z146,z2],[z0,z6,z3,z181,z22],[z0,z6,z3,z75,z46],[z0,z6,z3,z75,z46],[z1,z29,z16,z161,z7],[z0,z6,z3,z187,z46],[z0,z6,z3,z196,z77],[],[z1,z29,z16,z175,z2],[z0,z6,z3,z197,z77],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z1,z137,z171,z172,z2],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,33,34,35,36,37],49) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -1742,8 +1604,6 @@ private def witnessRow_71 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,33,34,35,36,37],49) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_72 :
     let p : List ℕ × ℕ := ([0,1,34,35,36,37,38],50)
     ∀ q ∈ witnessTable,
@@ -1752,7 +1612,7 @@ private def witnessRow_72 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,34,35,36,37,38],50).1 ++ q.1.map (fun x => ([0,1,34,35,36,37,38],50).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z144,z89,z145,z61],[z0,z35,z138,z28,z86],[z0,z35,z158,z57,z85],[z0,z35,z169,z170,z88],[z1,z59,z139,z28,z140],[z0,z8,z19,z95,z32],[z0,z8,z4,z166,z7],[z0,z8,z4,z179,z2],[z1,z59,z159,z57,z94],[z0,z8,z19,z162,z7],[z0,z8,z4,z176,z2],[z0,z8,z4,z182,z22],[z1,z141,z142,z28,z143],[z0,z34,z19,z55,z32],[z0,z34,z4,z167,z7],[z0,z34,z4,z185,z2],[z1,z56,z16,z55,z51],[z0,z12,z3,z163,z2],[z0,z12,z3,z180,z22],[z0,z12,z3,z195,z74],[z1,z56,z16,z160,z7],[z0,z12,z3,z177,z22],[z0,z12,z3,z186,z74],[],[z1,z93,z50,z83,z60],[z0,z20,z19,z53,z32],[z0,z20,z4,z164,z7],[z0,z20,z4,z71,z2],[z0,z20,z4,z71,z2],[z1,z29,z16,z53,z51],[z0,z6,z3,z146,z2],[z0,z6,z3,z181,z22],[z0,z6,z3,z75,z46],[z0,z6,z3,z75,z46],[z1,z29,z16,z161,z7],[z0,z6,z3,z187,z46],[z0,z6,z3,z196,z77],[],[z1,z29,z16,z175,z2],[z0,z6,z3,z197,z77],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z1,z137,z171,z172,z2],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,34,35,36,37,38],50).1 ++ q.1.map (fun x => ([0,1,34,35,36,37,38],50).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z144,z89,z145,z61],[z0,z35,z138,z28,z86],[z0,z35,z158,z57,z85],[z0,z35,z169,z170,z88],[z1,z59,z139,z28,z140],[z0,z8,z19,z95,z32],[z0,z8,z4,z166,z7],[z0,z8,z4,z179,z2],[z1,z59,z159,z57,z94],[z0,z8,z19,z162,z7],[z0,z8,z4,z176,z2],[z0,z8,z4,z182,z22],[z1,z141,z142,z28,z143],[z0,z34,z19,z55,z32],[z0,z34,z4,z167,z7],[z0,z34,z4,z185,z2],[z1,z56,z16,z55,z51],[z0,z12,z3,z163,z2],[z0,z12,z3,z180,z22],[z0,z12,z3,z195,z74],[z1,z56,z16,z160,z7],[z0,z12,z3,z177,z22],[z0,z12,z3,z186,z74],[],[z1,z93,z50,z83,z60],[z0,z20,z19,z53,z32],[z0,z20,z4,z164,z7],[z0,z20,z4,z71,z2],[z0,z20,z4,z71,z2],[z1,z29,z16,z53,z51],[z0,z6,z3,z146,z2],[z0,z6,z3,z181,z22],[z0,z6,z3,z75,z46],[z0,z6,z3,z75,z46],[z1,z29,z16,z161,z7],[z0,z6,z3,z187,z46],[z0,z6,z3,z196,z77],[],[z1,z29,z16,z175,z2],[z0,z6,z3,z197,z77],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z1,z137,z171,z172,z2],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,34,35,36,37,38],50) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -1760,8 +1620,6 @@ private def witnessRow_72 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,34,35,36,37,38],50) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_73 :
     let p : List ℕ × ℕ := ([0,1,35,36,37,38,39],51)
     ∀ q ∈ witnessTable,
@@ -1770,7 +1628,7 @@ private def witnessRow_73 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,35,36,37,38,39],51).1 ++ q.1.map (fun x => ([0,1,35,36,37,38,39],51).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z144,z89,z145,z61],[z0,z35,z138,z28,z86],[z0,z35,z158,z57,z85],[z0,z35,z169,z170,z88],[z1,z59,z139,z28,z140],[z0,z8,z19,z95,z32],[z0,z8,z4,z166,z7],[z0,z8,z4,z179,z2],[z1,z59,z159,z57,z94],[z0,z8,z19,z162,z7],[z0,z8,z4,z176,z2],[z0,z8,z4,z182,z22],[z1,z141,z142,z28,z143],[z0,z34,z19,z55,z32],[z0,z34,z4,z167,z7],[z0,z34,z4,z185,z2],[z1,z56,z16,z55,z51],[z0,z12,z3,z163,z2],[z0,z12,z3,z180,z22],[z0,z12,z3,z195,z74],[z1,z56,z16,z160,z7],[z0,z12,z3,z177,z22],[z0,z12,z3,z186,z74],[],[z1,z93,z50,z83,z60],[z0,z20,z19,z53,z32],[z0,z20,z4,z164,z7],[z0,z20,z4,z71,z2],[z0,z20,z4,z71,z2],[z1,z29,z16,z53,z51],[z0,z6,z3,z146,z2],[z0,z6,z3,z181,z22],[z0,z6,z3,z75,z46],[z0,z6,z3,z75,z46],[z1,z29,z16,z161,z7],[z0,z6,z3,z187,z46],[z0,z6,z3,z196,z77],[],[z1,z29,z16,z175,z2],[z0,z6,z3,z197,z77],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z1,z137,z171,z172,z2],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,35,36,37,38,39],51).1 ++ q.1.map (fun x => ([0,1,35,36,37,38,39],51).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z144,z89,z145,z61],[z0,z35,z138,z28,z86],[z0,z35,z158,z57,z85],[z0,z35,z169,z170,z88],[z1,z59,z139,z28,z140],[z0,z8,z19,z95,z32],[z0,z8,z4,z166,z7],[z0,z8,z4,z179,z2],[z1,z59,z159,z57,z94],[z0,z8,z19,z162,z7],[z0,z8,z4,z176,z2],[z0,z8,z4,z182,z22],[z1,z141,z142,z28,z143],[z0,z34,z19,z55,z32],[z0,z34,z4,z167,z7],[z0,z34,z4,z185,z2],[z1,z56,z16,z55,z51],[z0,z12,z3,z163,z2],[z0,z12,z3,z180,z22],[z0,z12,z3,z195,z74],[z1,z56,z16,z160,z7],[z0,z12,z3,z177,z22],[z0,z12,z3,z186,z74],[],[z1,z93,z50,z83,z60],[z0,z20,z19,z53,z32],[z0,z20,z4,z164,z7],[z0,z20,z4,z71,z2],[z0,z20,z4,z71,z2],[z1,z29,z16,z53,z51],[z0,z6,z3,z146,z2],[z0,z6,z3,z181,z22],[z0,z6,z3,z75,z46],[z0,z6,z3,z75,z46],[z1,z29,z16,z161,z7],[z0,z6,z3,z187,z46],[z0,z6,z3,z196,z77],[],[z1,z29,z16,z175,z2],[z0,z6,z3,z197,z77],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z1,z137,z171,z172,z2],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,35,36,37,38,39],51) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -1778,8 +1636,6 @@ private def witnessRow_73 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,35,36,37,38,39],51) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_74 :
     let p : List ℕ × ℕ := ([0,1,36,37,38,39,40],52)
     ∀ q ∈ witnessTable,
@@ -1788,7 +1644,7 @@ private def witnessRow_74 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,36,37,38,39,40],52).1 ++ q.1.map (fun x => ([0,1,36,37,38,39,40],52).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z144,z89,z145,z61],[z0,z35,z138,z28,z86],[z0,z35,z158,z57,z85],[z0,z35,z169,z170,z88],[z1,z59,z139,z28,z140],[z0,z8,z19,z95,z32],[z0,z8,z4,z166,z7],[z0,z8,z4,z179,z2],[z1,z59,z159,z57,z94],[z0,z8,z19,z162,z7],[z0,z8,z4,z176,z2],[z0,z8,z4,z182,z22],[z1,z141,z142,z28,z143],[z0,z34,z19,z55,z32],[z0,z34,z4,z167,z7],[z0,z34,z4,z185,z2],[z1,z56,z16,z55,z51],[z0,z12,z3,z163,z2],[z0,z12,z3,z180,z22],[z0,z12,z3,z195,z74],[z1,z56,z16,z160,z7],[z0,z12,z3,z177,z22],[z0,z12,z3,z186,z74],[],[z1,z93,z50,z83,z60],[z0,z20,z19,z53,z32],[z0,z20,z4,z164,z7],[z0,z20,z4,z71,z2],[z0,z20,z4,z71,z2],[z1,z29,z16,z53,z51],[z0,z6,z3,z146,z2],[z0,z6,z3,z181,z22],[z0,z6,z3,z75,z46],[z0,z6,z3,z75,z46],[z1,z29,z16,z161,z7],[z0,z6,z3,z187,z46],[z0,z6,z3,z196,z77],[],[z1,z29,z16,z175,z2],[z0,z6,z3,z197,z77],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z1,z137,z171,z172,z2],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,36,37,38,39,40],52).1 ++ q.1.map (fun x => ([0,1,36,37,38,39,40],52).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z144,z89,z145,z61],[z0,z35,z138,z28,z86],[z0,z35,z158,z57,z85],[z0,z35,z169,z170,z88],[z1,z59,z139,z28,z140],[z0,z8,z19,z95,z32],[z0,z8,z4,z166,z7],[z0,z8,z4,z179,z2],[z1,z59,z159,z57,z94],[z0,z8,z19,z162,z7],[z0,z8,z4,z176,z2],[z0,z8,z4,z182,z22],[z1,z141,z142,z28,z143],[z0,z34,z19,z55,z32],[z0,z34,z4,z167,z7],[z0,z34,z4,z185,z2],[z1,z56,z16,z55,z51],[z0,z12,z3,z163,z2],[z0,z12,z3,z180,z22],[z0,z12,z3,z195,z74],[z1,z56,z16,z160,z7],[z0,z12,z3,z177,z22],[z0,z12,z3,z186,z74],[],[z1,z93,z50,z83,z60],[z0,z20,z19,z53,z32],[z0,z20,z4,z164,z7],[z0,z20,z4,z71,z2],[z0,z20,z4,z71,z2],[z1,z29,z16,z53,z51],[z0,z6,z3,z146,z2],[z0,z6,z3,z181,z22],[z0,z6,z3,z75,z46],[z0,z6,z3,z75,z46],[z1,z29,z16,z161,z7],[z0,z6,z3,z187,z46],[z0,z6,z3,z196,z77],[],[z1,z29,z16,z175,z2],[z0,z6,z3,z197,z77],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z1,z137,z171,z172,z2],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,36,37,38,39,40],52) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -1796,8 +1652,6 @@ private def witnessRow_74 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,36,37,38,39,40],52) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_75 :
     let p : List ℕ × ℕ := ([0,1,37,38,39,40,41],53)
     ∀ q ∈ witnessTable,
@@ -1806,7 +1660,7 @@ private def witnessRow_75 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,37,38,39,40,41],53).1 ++ q.1.map (fun x => ([0,1,37,38,39,40,41],53).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z144,z89,z145,z61],[z0,z35,z138,z28,z86],[z0,z35,z158,z57,z85],[z0,z35,z169,z170,z88],[z1,z59,z139,z28,z140],[z0,z8,z19,z95,z32],[z0,z8,z4,z166,z7],[z0,z8,z4,z179,z2],[z1,z59,z159,z57,z94],[z0,z8,z19,z162,z7],[z0,z8,z4,z176,z2],[z0,z8,z4,z182,z22],[z1,z141,z142,z28,z143],[z0,z34,z19,z55,z32],[z0,z34,z4,z167,z7],[z0,z34,z4,z185,z2],[z1,z56,z16,z55,z51],[z0,z12,z3,z163,z2],[z0,z12,z3,z180,z22],[z0,z12,z3,z195,z74],[z1,z56,z16,z160,z7],[z0,z12,z3,z177,z22],[z0,z12,z3,z186,z74],[],[z1,z93,z50,z83,z60],[z0,z20,z19,z53,z32],[z0,z20,z4,z164,z7],[z0,z20,z4,z71,z2],[z0,z20,z4,z71,z2],[z1,z29,z16,z53,z51],[z0,z6,z3,z146,z2],[z0,z6,z3,z181,z22],[z0,z6,z3,z75,z46],[z0,z6,z3,z75,z46],[z1,z29,z16,z161,z7],[z0,z6,z3,z187,z46],[z0,z6,z3,z196,z77],[],[z1,z29,z16,z175,z2],[z0,z6,z3,z197,z77],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z1,z137,z171,z172,z2],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,37,38,39,40,41],53).1 ++ q.1.map (fun x => ([0,1,37,38,39,40,41],53).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z144,z89,z145,z61],[z0,z35,z138,z28,z86],[z0,z35,z158,z57,z85],[z0,z35,z169,z170,z88],[z1,z59,z139,z28,z140],[z0,z8,z19,z95,z32],[z0,z8,z4,z166,z7],[z0,z8,z4,z179,z2],[z1,z59,z159,z57,z94],[z0,z8,z19,z162,z7],[z0,z8,z4,z176,z2],[z0,z8,z4,z182,z22],[z1,z141,z142,z28,z143],[z0,z34,z19,z55,z32],[z0,z34,z4,z167,z7],[z0,z34,z4,z185,z2],[z1,z56,z16,z55,z51],[z0,z12,z3,z163,z2],[z0,z12,z3,z180,z22],[z0,z12,z3,z195,z74],[z1,z56,z16,z160,z7],[z0,z12,z3,z177,z22],[z0,z12,z3,z186,z74],[],[z1,z93,z50,z83,z60],[z0,z20,z19,z53,z32],[z0,z20,z4,z164,z7],[z0,z20,z4,z71,z2],[z0,z20,z4,z71,z2],[z1,z29,z16,z53,z51],[z0,z6,z3,z146,z2],[z0,z6,z3,z181,z22],[z0,z6,z3,z75,z46],[z0,z6,z3,z75,z46],[z1,z29,z16,z161,z7],[z0,z6,z3,z187,z46],[z0,z6,z3,z196,z77],[],[z1,z29,z16,z175,z2],[z0,z6,z3,z197,z77],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z1,z137,z171,z172,z2],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,37,38,39,40,41],53) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -1814,8 +1668,6 @@ private def witnessRow_75 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,37,38,39,40,41],53) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_76 :
     let p : List ℕ × ℕ := ([0,1,38,39,40,41,42],54)
     ∀ q ∈ witnessTable,
@@ -1824,7 +1676,7 @@ private def witnessRow_76 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,38,39,40,41,42],54).1 ++ q.1.map (fun x => ([0,1,38,39,40,41,42],54).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z144,z89,z145,z61],[z0,z35,z138,z28,z86],[z0,z35,z158,z57,z85],[z0,z35,z169,z170,z88],[z1,z59,z139,z28,z140],[z0,z8,z19,z95,z32],[z0,z8,z4,z166,z7],[z0,z8,z4,z179,z2],[z1,z59,z159,z57,z94],[z0,z8,z19,z162,z7],[z0,z8,z4,z176,z2],[z0,z8,z4,z182,z22],[z1,z141,z142,z28,z143],[z0,z34,z19,z55,z32],[z0,z34,z4,z167,z7],[z0,z34,z4,z185,z2],[z1,z56,z16,z55,z51],[z0,z12,z3,z163,z2],[z0,z12,z3,z180,z22],[z0,z12,z3,z195,z74],[z1,z56,z16,z160,z7],[z0,z12,z3,z177,z22],[z0,z12,z3,z186,z74],[],[z1,z93,z50,z83,z60],[z0,z20,z19,z53,z32],[z0,z20,z4,z164,z7],[z0,z20,z4,z71,z2],[z0,z20,z4,z71,z2],[z1,z29,z16,z53,z51],[z0,z6,z3,z146,z2],[z0,z6,z3,z181,z22],[z0,z6,z3,z75,z46],[z0,z6,z3,z75,z46],[z1,z29,z16,z161,z7],[z0,z6,z3,z187,z46],[z0,z6,z3,z196,z77],[],[z1,z29,z16,z175,z2],[z0,z6,z3,z197,z77],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z1,z137,z171,z172,z2],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,38,39,40,41,42],54).1 ++ q.1.map (fun x => ([0,1,38,39,40,41,42],54).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z144,z89,z145,z61],[z0,z35,z138,z28,z86],[z0,z35,z158,z57,z85],[z0,z35,z169,z170,z88],[z1,z59,z139,z28,z140],[z0,z8,z19,z95,z32],[z0,z8,z4,z166,z7],[z0,z8,z4,z179,z2],[z1,z59,z159,z57,z94],[z0,z8,z19,z162,z7],[z0,z8,z4,z176,z2],[z0,z8,z4,z182,z22],[z1,z141,z142,z28,z143],[z0,z34,z19,z55,z32],[z0,z34,z4,z167,z7],[z0,z34,z4,z185,z2],[z1,z56,z16,z55,z51],[z0,z12,z3,z163,z2],[z0,z12,z3,z180,z22],[z0,z12,z3,z195,z74],[z1,z56,z16,z160,z7],[z0,z12,z3,z177,z22],[z0,z12,z3,z186,z74],[],[z1,z93,z50,z83,z60],[z0,z20,z19,z53,z32],[z0,z20,z4,z164,z7],[z0,z20,z4,z71,z2],[z0,z20,z4,z71,z2],[z1,z29,z16,z53,z51],[z0,z6,z3,z146,z2],[z0,z6,z3,z181,z22],[z0,z6,z3,z75,z46],[z0,z6,z3,z75,z46],[z1,z29,z16,z161,z7],[z0,z6,z3,z187,z46],[z0,z6,z3,z196,z77],[],[z1,z29,z16,z175,z2],[z0,z6,z3,z197,z77],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z1,z137,z171,z172,z2],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,38,39,40,41,42],54) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -1832,8 +1684,6 @@ private def witnessRow_76 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,38,39,40,41,42],54) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_77 :
     let p : List ℕ × ℕ := ([0,1,39,40,41,42,43],55)
     ∀ q ∈ witnessTable,
@@ -1842,7 +1692,7 @@ private def witnessRow_77 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,39,40,41,42,43],55).1 ++ q.1.map (fun x => ([0,1,39,40,41,42,43],55).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z144,z89,z145,z61],[z0,z35,z138,z28,z86],[z0,z35,z158,z57,z85],[z0,z35,z169,z170,z88],[z1,z59,z139,z28,z140],[z0,z8,z19,z95,z32],[z0,z8,z4,z166,z7],[z0,z8,z4,z179,z2],[z1,z59,z159,z57,z94],[z0,z8,z19,z162,z7],[z0,z8,z4,z176,z2],[z0,z8,z4,z182,z22],[z1,z141,z142,z28,z143],[z0,z34,z19,z55,z32],[z0,z34,z4,z167,z7],[z0,z34,z4,z185,z2],[z1,z56,z16,z55,z51],[z0,z12,z3,z163,z2],[z0,z12,z3,z180,z22],[z0,z12,z3,z195,z74],[z1,z56,z16,z160,z7],[z0,z12,z3,z177,z22],[z0,z12,z3,z186,z74],[],[z1,z93,z50,z83,z60],[z0,z20,z19,z53,z32],[z0,z20,z4,z164,z7],[z0,z20,z4,z71,z2],[z0,z20,z4,z71,z2],[z1,z29,z16,z53,z51],[z0,z6,z3,z146,z2],[z0,z6,z3,z181,z22],[z0,z6,z3,z75,z46],[z0,z6,z3,z75,z46],[z1,z29,z16,z161,z7],[z0,z6,z3,z187,z46],[z0,z6,z3,z196,z77],[],[z1,z29,z16,z175,z2],[z0,z6,z3,z197,z77],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z1,z137,z171,z172,z2],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,39,40,41,42,43],55).1 ++ q.1.map (fun x => ([0,1,39,40,41,42,43],55).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z144,z89,z145,z61],[z0,z35,z138,z28,z86],[z0,z35,z158,z57,z85],[z0,z35,z169,z170,z88],[z1,z59,z139,z28,z140],[z0,z8,z19,z95,z32],[z0,z8,z4,z166,z7],[z0,z8,z4,z179,z2],[z1,z59,z159,z57,z94],[z0,z8,z19,z162,z7],[z0,z8,z4,z176,z2],[z0,z8,z4,z182,z22],[z1,z141,z142,z28,z143],[z0,z34,z19,z55,z32],[z0,z34,z4,z167,z7],[z0,z34,z4,z185,z2],[z1,z56,z16,z55,z51],[z0,z12,z3,z163,z2],[z0,z12,z3,z180,z22],[z0,z12,z3,z195,z74],[z1,z56,z16,z160,z7],[z0,z12,z3,z177,z22],[z0,z12,z3,z186,z74],[],[z1,z93,z50,z83,z60],[z0,z20,z19,z53,z32],[z0,z20,z4,z164,z7],[z0,z20,z4,z71,z2],[z0,z20,z4,z71,z2],[z1,z29,z16,z53,z51],[z0,z6,z3,z146,z2],[z0,z6,z3,z181,z22],[z0,z6,z3,z75,z46],[z0,z6,z3,z75,z46],[z1,z29,z16,z161,z7],[z0,z6,z3,z187,z46],[z0,z6,z3,z196,z77],[],[z1,z29,z16,z175,z2],[z0,z6,z3,z197,z77],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z1,z137,z171,z172,z2],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,39,40,41,42,43],55) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -1850,8 +1700,6 @@ private def witnessRow_77 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,39,40,41,42,43],55) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_78 :
     let p : List ℕ × ℕ := ([0,1,40,41,42,43,44],56)
     ∀ q ∈ witnessTable,
@@ -1860,7 +1708,7 @@ private def witnessRow_78 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,40,41,42,43,44],56).1 ++ q.1.map (fun x => ([0,1,40,41,42,43,44],56).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z144,z89,z145,z61],[z0,z35,z138,z28,z86],[z0,z35,z158,z57,z85],[z0,z35,z169,z170,z88],[z1,z59,z139,z28,z140],[z0,z8,z19,z95,z32],[z0,z8,z4,z166,z7],[z0,z8,z4,z179,z2],[z1,z59,z159,z57,z94],[z0,z8,z19,z162,z7],[z0,z8,z4,z176,z2],[z0,z8,z4,z182,z22],[z1,z141,z142,z28,z143],[z0,z34,z19,z55,z32],[z0,z34,z4,z167,z7],[z0,z34,z4,z185,z2],[z1,z56,z16,z55,z51],[z0,z12,z3,z163,z2],[z0,z12,z3,z180,z22],[z0,z12,z3,z195,z74],[z1,z56,z16,z160,z7],[z0,z12,z3,z177,z22],[z0,z12,z3,z186,z74],[],[z1,z93,z50,z83,z60],[z0,z20,z19,z53,z32],[z0,z20,z4,z164,z7],[z0,z20,z4,z71,z2],[z0,z20,z4,z71,z2],[z1,z29,z16,z53,z51],[z0,z6,z3,z146,z2],[z0,z6,z3,z181,z22],[z0,z6,z3,z75,z46],[z0,z6,z3,z75,z46],[z1,z29,z16,z161,z7],[z0,z6,z3,z187,z46],[z0,z6,z3,z196,z77],[],[z1,z29,z16,z175,z2],[z0,z6,z3,z197,z77],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z1,z137,z171,z172,z2],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,40,41,42,43,44],56).1 ++ q.1.map (fun x => ([0,1,40,41,42,43,44],56).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z144,z89,z145,z61],[z0,z35,z138,z28,z86],[z0,z35,z158,z57,z85],[z0,z35,z169,z170,z88],[z1,z59,z139,z28,z140],[z0,z8,z19,z95,z32],[z0,z8,z4,z166,z7],[z0,z8,z4,z179,z2],[z1,z59,z159,z57,z94],[z0,z8,z19,z162,z7],[z0,z8,z4,z176,z2],[z0,z8,z4,z182,z22],[z1,z141,z142,z28,z143],[z0,z34,z19,z55,z32],[z0,z34,z4,z167,z7],[z0,z34,z4,z185,z2],[z1,z56,z16,z55,z51],[z0,z12,z3,z163,z2],[z0,z12,z3,z180,z22],[z0,z12,z3,z195,z74],[z1,z56,z16,z160,z7],[z0,z12,z3,z177,z22],[z0,z12,z3,z186,z74],[],[z1,z93,z50,z83,z60],[z0,z20,z19,z53,z32],[z0,z20,z4,z164,z7],[z0,z20,z4,z71,z2],[z0,z20,z4,z71,z2],[z1,z29,z16,z53,z51],[z0,z6,z3,z146,z2],[z0,z6,z3,z181,z22],[z0,z6,z3,z75,z46],[z0,z6,z3,z75,z46],[z1,z29,z16,z161,z7],[z0,z6,z3,z187,z46],[z0,z6,z3,z196,z77],[],[z1,z29,z16,z175,z2],[z0,z6,z3,z197,z77],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z1,z137,z171,z172,z2],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,40,41,42,43,44],56) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -1868,8 +1716,6 @@ private def witnessRow_78 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,40,41,42,43,44],56) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_79 :
     let p : List ℕ × ℕ := ([0,1,41,42,43,44,45],57)
     ∀ q ∈ witnessTable,
@@ -1878,7 +1724,7 @@ private def witnessRow_79 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,41,42,43,44,45],57).1 ++ q.1.map (fun x => ([0,1,41,42,43,44,45],57).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z144,z89,z145,z61],[z0,z35,z138,z28,z86],[z0,z35,z158,z57,z85],[z0,z35,z169,z170,z88],[z1,z59,z139,z28,z140],[z0,z8,z19,z95,z32],[z0,z8,z4,z166,z7],[z0,z8,z4,z179,z2],[z1,z59,z159,z57,z94],[z0,z8,z19,z162,z7],[z0,z8,z4,z176,z2],[z0,z8,z4,z182,z22],[z1,z141,z142,z28,z143],[z0,z34,z19,z55,z32],[z0,z34,z4,z167,z7],[z0,z34,z4,z185,z2],[z1,z56,z16,z55,z51],[z0,z12,z3,z163,z2],[z0,z12,z3,z180,z22],[z0,z12,z3,z195,z74],[z1,z56,z16,z160,z7],[z0,z12,z3,z177,z22],[z0,z12,z3,z186,z74],[],[z1,z93,z50,z83,z60],[z0,z20,z19,z53,z32],[z0,z20,z4,z164,z7],[z0,z20,z4,z71,z2],[z0,z20,z4,z71,z2],[z1,z29,z16,z53,z51],[z0,z6,z3,z146,z2],[z0,z6,z3,z181,z22],[z0,z6,z3,z75,z46],[z0,z6,z3,z75,z46],[z1,z29,z16,z161,z7],[z0,z6,z3,z187,z46],[z0,z6,z3,z196,z77],[],[z1,z29,z16,z175,z2],[z0,z6,z3,z197,z77],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z1,z137,z171,z172,z2],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,41,42,43,44,45],57).1 ++ q.1.map (fun x => ([0,1,41,42,43,44,45],57).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z144,z89,z145,z61],[z0,z35,z138,z28,z86],[z0,z35,z158,z57,z85],[z0,z35,z169,z170,z88],[z1,z59,z139,z28,z140],[z0,z8,z19,z95,z32],[z0,z8,z4,z166,z7],[z0,z8,z4,z179,z2],[z1,z59,z159,z57,z94],[z0,z8,z19,z162,z7],[z0,z8,z4,z176,z2],[z0,z8,z4,z182,z22],[z1,z141,z142,z28,z143],[z0,z34,z19,z55,z32],[z0,z34,z4,z167,z7],[z0,z34,z4,z185,z2],[z1,z56,z16,z55,z51],[z0,z12,z3,z163,z2],[z0,z12,z3,z180,z22],[z0,z12,z3,z195,z74],[z1,z56,z16,z160,z7],[z0,z12,z3,z177,z22],[z0,z12,z3,z186,z74],[],[z1,z93,z50,z83,z60],[z0,z20,z19,z53,z32],[z0,z20,z4,z164,z7],[z0,z20,z4,z71,z2],[z0,z20,z4,z71,z2],[z1,z29,z16,z53,z51],[z0,z6,z3,z146,z2],[z0,z6,z3,z181,z22],[z0,z6,z3,z75,z46],[z0,z6,z3,z75,z46],[z1,z29,z16,z161,z7],[z0,z6,z3,z187,z46],[z0,z6,z3,z196,z77],[],[z1,z29,z16,z175,z2],[z0,z6,z3,z197,z77],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z1,z137,z171,z172,z2],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,41,42,43,44,45],57) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -1886,8 +1732,6 @@ private def witnessRow_79 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,41,42,43,44,45],57) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_80 :
     let p : List ℕ × ℕ := ([0,1,42,43,44,45,46],58)
     ∀ q ∈ witnessTable,
@@ -1896,7 +1740,7 @@ private def witnessRow_80 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,42,43,44,45,46],58).1 ++ q.1.map (fun x => ([0,1,42,43,44,45,46],58).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z144,z89,z145,z61],[z0,z35,z138,z28,z86],[z0,z35,z158,z57,z85],[z0,z35,z169,z170,z88],[z1,z59,z139,z28,z140],[z0,z8,z19,z95,z32],[z0,z8,z4,z166,z7],[z0,z8,z4,z179,z2],[z1,z59,z159,z57,z94],[z0,z8,z19,z162,z7],[z0,z8,z4,z176,z2],[z0,z8,z4,z182,z22],[z1,z141,z142,z28,z143],[z0,z34,z19,z55,z32],[z0,z34,z4,z167,z7],[z0,z34,z4,z185,z2],[z1,z56,z16,z55,z51],[z0,z12,z3,z163,z2],[z0,z12,z3,z180,z22],[z0,z12,z3,z195,z74],[z1,z56,z16,z160,z7],[z0,z12,z3,z177,z22],[z0,z12,z3,z186,z74],[],[z1,z93,z50,z83,z60],[z0,z20,z19,z53,z32],[z0,z20,z4,z164,z7],[z0,z20,z4,z71,z2],[z0,z20,z4,z71,z2],[z1,z29,z16,z53,z51],[z0,z6,z3,z146,z2],[z0,z6,z3,z181,z22],[z0,z6,z3,z75,z46],[z0,z6,z3,z75,z46],[z1,z29,z16,z161,z7],[z0,z6,z3,z187,z46],[z0,z6,z3,z196,z77],[],[z1,z29,z16,z175,z2],[z0,z6,z3,z197,z77],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z1,z137,z171,z172,z2],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,42,43,44,45,46],58).1 ++ q.1.map (fun x => ([0,1,42,43,44,45,46],58).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z144,z89,z145,z61],[z0,z35,z138,z28,z86],[z0,z35,z158,z57,z85],[z0,z35,z169,z170,z88],[z1,z59,z139,z28,z140],[z0,z8,z19,z95,z32],[z0,z8,z4,z166,z7],[z0,z8,z4,z179,z2],[z1,z59,z159,z57,z94],[z0,z8,z19,z162,z7],[z0,z8,z4,z176,z2],[z0,z8,z4,z182,z22],[z1,z141,z142,z28,z143],[z0,z34,z19,z55,z32],[z0,z34,z4,z167,z7],[z0,z34,z4,z185,z2],[z1,z56,z16,z55,z51],[z0,z12,z3,z163,z2],[z0,z12,z3,z180,z22],[z0,z12,z3,z195,z74],[z1,z56,z16,z160,z7],[z0,z12,z3,z177,z22],[z0,z12,z3,z186,z74],[],[z1,z93,z50,z83,z60],[z0,z20,z19,z53,z32],[z0,z20,z4,z164,z7],[z0,z20,z4,z71,z2],[z0,z20,z4,z71,z2],[z1,z29,z16,z53,z51],[z0,z6,z3,z146,z2],[z0,z6,z3,z181,z22],[z0,z6,z3,z75,z46],[z0,z6,z3,z75,z46],[z1,z29,z16,z161,z7],[z0,z6,z3,z187,z46],[z0,z6,z3,z196,z77],[],[z1,z29,z16,z175,z2],[z0,z6,z3,z197,z77],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z1,z137,z171,z172,z2],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,42,43,44,45,46],58) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -1904,8 +1748,6 @@ private def witnessRow_80 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,42,43,44,45,46],58) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_81 :
     let p : List ℕ × ℕ := ([0,1,43,44,45,46,47],59)
     ∀ q ∈ witnessTable,
@@ -1914,7 +1756,7 @@ private def witnessRow_81 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,43,44,45,46,47],59).1 ++ q.1.map (fun x => ([0,1,43,44,45,46,47],59).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z144,z89,z145,z61],[z0,z35,z138,z28,z86],[z0,z35,z158,z57,z85],[z0,z35,z169,z170,z88],[z1,z59,z139,z28,z140],[z0,z8,z19,z95,z32],[z0,z8,z4,z166,z7],[z0,z8,z4,z179,z2],[z1,z59,z159,z57,z94],[z0,z8,z19,z162,z7],[z0,z8,z4,z176,z2],[z0,z8,z4,z182,z22],[z1,z141,z142,z28,z143],[z0,z34,z19,z55,z32],[z0,z34,z4,z167,z7],[z0,z34,z4,z185,z2],[z1,z56,z16,z55,z51],[z0,z12,z3,z163,z2],[z0,z12,z3,z180,z22],[z0,z12,z3,z195,z74],[z1,z56,z16,z160,z7],[z0,z12,z3,z177,z22],[z0,z12,z3,z186,z74],[],[z1,z93,z50,z83,z60],[z0,z20,z19,z53,z32],[z0,z20,z4,z164,z7],[z0,z20,z4,z71,z2],[z0,z20,z4,z71,z2],[z1,z29,z16,z53,z51],[z0,z6,z3,z146,z2],[z0,z6,z3,z181,z22],[z0,z6,z3,z75,z46],[z0,z6,z3,z75,z46],[z1,z29,z16,z161,z7],[z0,z6,z3,z187,z46],[z0,z6,z3,z196,z77],[],[z1,z29,z16,z175,z2],[z0,z6,z3,z197,z77],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z1,z137,z171,z172,z2],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,43,44,45,46,47],59).1 ++ q.1.map (fun x => ([0,1,43,44,45,46,47],59).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z144,z89,z145,z61],[z0,z35,z138,z28,z86],[z0,z35,z158,z57,z85],[z0,z35,z169,z170,z88],[z1,z59,z139,z28,z140],[z0,z8,z19,z95,z32],[z0,z8,z4,z166,z7],[z0,z8,z4,z179,z2],[z1,z59,z159,z57,z94],[z0,z8,z19,z162,z7],[z0,z8,z4,z176,z2],[z0,z8,z4,z182,z22],[z1,z141,z142,z28,z143],[z0,z34,z19,z55,z32],[z0,z34,z4,z167,z7],[z0,z34,z4,z185,z2],[z1,z56,z16,z55,z51],[z0,z12,z3,z163,z2],[z0,z12,z3,z180,z22],[z0,z12,z3,z195,z74],[z1,z56,z16,z160,z7],[z0,z12,z3,z177,z22],[z0,z12,z3,z186,z74],[],[z1,z93,z50,z83,z60],[z0,z20,z19,z53,z32],[z0,z20,z4,z164,z7],[z0,z20,z4,z71,z2],[z0,z20,z4,z71,z2],[z1,z29,z16,z53,z51],[z0,z6,z3,z146,z2],[z0,z6,z3,z181,z22],[z0,z6,z3,z75,z46],[z0,z6,z3,z75,z46],[z1,z29,z16,z161,z7],[z0,z6,z3,z187,z46],[z0,z6,z3,z196,z77],[],[z1,z29,z16,z175,z2],[z0,z6,z3,z197,z77],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z1,z137,z171,z172,z2],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,43,44,45,46,47],59) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -1922,8 +1764,6 @@ private def witnessRow_81 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,43,44,45,46,47],59) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_82 :
     let p : List ℕ × ℕ := ([0,1,44,45,46,47,48],60)
     ∀ q ∈ witnessTable,
@@ -1932,7 +1772,7 @@ private def witnessRow_82 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,44,45,46,47,48],60).1 ++ q.1.map (fun x => ([0,1,44,45,46,47,48],60).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z144,z89,z145,z61],[z0,z35,z138,z28,z86],[z0,z35,z158,z57,z85],[z0,z35,z169,z170,z88],[z1,z59,z139,z28,z140],[z0,z8,z19,z95,z32],[z0,z8,z4,z166,z7],[z0,z8,z4,z179,z2],[z1,z59,z159,z57,z94],[z0,z8,z19,z162,z7],[z0,z8,z4,z176,z2],[z0,z8,z4,z182,z22],[z1,z141,z142,z28,z143],[z0,z34,z19,z55,z32],[z0,z34,z4,z167,z7],[z0,z34,z4,z185,z2],[z1,z56,z16,z55,z51],[z0,z12,z3,z163,z2],[z0,z12,z3,z180,z22],[z0,z12,z3,z195,z74],[z1,z56,z16,z160,z7],[z0,z12,z3,z177,z22],[z0,z12,z3,z186,z74],[],[z1,z93,z50,z83,z60],[z0,z20,z19,z53,z32],[z0,z20,z4,z164,z7],[z0,z20,z4,z71,z2],[z0,z20,z4,z71,z2],[z1,z29,z16,z53,z51],[z0,z6,z3,z146,z2],[z0,z6,z3,z181,z22],[z0,z6,z3,z75,z46],[z0,z6,z3,z75,z46],[z1,z29,z16,z161,z7],[z0,z6,z3,z187,z46],[z0,z6,z3,z196,z77],[],[z1,z29,z16,z175,z2],[z0,z6,z3,z197,z77],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z1,z137,z171,z172,z2],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,44,45,46,47,48],60).1 ++ q.1.map (fun x => ([0,1,44,45,46,47,48],60).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z144,z89,z145,z61],[z0,z35,z138,z28,z86],[z0,z35,z158,z57,z85],[z0,z35,z169,z170,z88],[z1,z59,z139,z28,z140],[z0,z8,z19,z95,z32],[z0,z8,z4,z166,z7],[z0,z8,z4,z179,z2],[z1,z59,z159,z57,z94],[z0,z8,z19,z162,z7],[z0,z8,z4,z176,z2],[z0,z8,z4,z182,z22],[z1,z141,z142,z28,z143],[z0,z34,z19,z55,z32],[z0,z34,z4,z167,z7],[z0,z34,z4,z185,z2],[z1,z56,z16,z55,z51],[z0,z12,z3,z163,z2],[z0,z12,z3,z180,z22],[z0,z12,z3,z195,z74],[z1,z56,z16,z160,z7],[z0,z12,z3,z177,z22],[z0,z12,z3,z186,z74],[],[z1,z93,z50,z83,z60],[z0,z20,z19,z53,z32],[z0,z20,z4,z164,z7],[z0,z20,z4,z71,z2],[z0,z20,z4,z71,z2],[z1,z29,z16,z53,z51],[z0,z6,z3,z146,z2],[z0,z6,z3,z181,z22],[z0,z6,z3,z75,z46],[z0,z6,z3,z75,z46],[z1,z29,z16,z161,z7],[z0,z6,z3,z187,z46],[z0,z6,z3,z196,z77],[],[z1,z29,z16,z175,z2],[z0,z6,z3,z197,z77],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z1,z137,z171,z172,z2],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,44,45,46,47,48],60) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -1940,8 +1780,6 @@ private def witnessRow_82 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,44,45,46,47,48],60) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_83 :
     let p : List ℕ × ℕ := ([0,1,45,46,47,48,49],61)
     ∀ q ∈ witnessTable,
@@ -1950,7 +1788,7 @@ private def witnessRow_83 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,45,46,47,48,49],61).1 ++ q.1.map (fun x => ([0,1,45,46,47,48,49],61).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z144,z89,z145,z61],[z0,z35,z138,z28,z86],[z0,z35,z158,z57,z85],[z0,z35,z169,z170,z88],[z1,z59,z139,z28,z140],[z0,z8,z19,z95,z32],[z0,z8,z4,z166,z7],[z0,z8,z4,z179,z2],[z1,z59,z159,z57,z94],[z0,z8,z19,z162,z7],[z0,z8,z4,z176,z2],[z0,z8,z4,z182,z22],[z1,z141,z142,z28,z143],[z0,z34,z19,z55,z32],[z0,z34,z4,z167,z7],[z0,z34,z4,z185,z2],[z1,z56,z16,z55,z51],[z0,z12,z3,z163,z2],[z0,z12,z3,z180,z22],[z0,z12,z3,z195,z74],[z1,z56,z16,z160,z7],[z0,z12,z3,z177,z22],[z0,z12,z3,z186,z74],[],[z1,z93,z50,z83,z60],[z0,z20,z19,z53,z32],[z0,z20,z4,z164,z7],[z0,z20,z4,z71,z2],[z0,z20,z4,z71,z2],[z1,z29,z16,z53,z51],[z0,z6,z3,z146,z2],[z0,z6,z3,z181,z22],[z0,z6,z3,z75,z46],[z0,z6,z3,z75,z46],[z1,z29,z16,z161,z7],[z0,z6,z3,z187,z46],[z0,z6,z3,z196,z77],[],[z1,z29,z16,z175,z2],[z0,z6,z3,z197,z77],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z1,z137,z171,z172,z2],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,45,46,47,48,49],61).1 ++ q.1.map (fun x => ([0,1,45,46,47,48,49],61).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z144,z89,z145,z61],[z0,z35,z138,z28,z86],[z0,z35,z158,z57,z85],[z0,z35,z169,z170,z88],[z1,z59,z139,z28,z140],[z0,z8,z19,z95,z32],[z0,z8,z4,z166,z7],[z0,z8,z4,z179,z2],[z1,z59,z159,z57,z94],[z0,z8,z19,z162,z7],[z0,z8,z4,z176,z2],[z0,z8,z4,z182,z22],[z1,z141,z142,z28,z143],[z0,z34,z19,z55,z32],[z0,z34,z4,z167,z7],[z0,z34,z4,z185,z2],[z1,z56,z16,z55,z51],[z0,z12,z3,z163,z2],[z0,z12,z3,z180,z22],[z0,z12,z3,z195,z74],[z1,z56,z16,z160,z7],[z0,z12,z3,z177,z22],[z0,z12,z3,z186,z74],[],[z1,z93,z50,z83,z60],[z0,z20,z19,z53,z32],[z0,z20,z4,z164,z7],[z0,z20,z4,z71,z2],[z0,z20,z4,z71,z2],[z1,z29,z16,z53,z51],[z0,z6,z3,z146,z2],[z0,z6,z3,z181,z22],[z0,z6,z3,z75,z46],[z0,z6,z3,z75,z46],[z1,z29,z16,z161,z7],[z0,z6,z3,z187,z46],[z0,z6,z3,z196,z77],[],[z1,z29,z16,z175,z2],[z0,z6,z3,z197,z77],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z1,z137,z171,z172,z2],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,45,46,47,48,49],61) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -1958,8 +1796,6 @@ private def witnessRow_83 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,45,46,47,48,49],61) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_84 :
     let p : List ℕ × ℕ := ([0,1,46,47,48,49,50],62)
     ∀ q ∈ witnessTable,
@@ -1968,7 +1804,7 @@ private def witnessRow_84 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,46,47,48,49,50],62).1 ++ q.1.map (fun x => ([0,1,46,47,48,49,50],62).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z144,z89,z145,z61],[z0,z35,z138,z28,z86],[z0,z35,z158,z57,z85],[z0,z35,z169,z170,z88],[z1,z59,z139,z28,z140],[z0,z8,z19,z95,z32],[z0,z8,z4,z166,z7],[z0,z8,z4,z179,z2],[z1,z59,z159,z57,z94],[z0,z8,z19,z162,z7],[z0,z8,z4,z176,z2],[z0,z8,z4,z182,z22],[z1,z141,z142,z28,z143],[z0,z34,z19,z55,z32],[z0,z34,z4,z167,z7],[z0,z34,z4,z185,z2],[z1,z56,z16,z55,z51],[z0,z12,z3,z163,z2],[z0,z12,z3,z180,z22],[z0,z12,z3,z195,z74],[z1,z56,z16,z160,z7],[z0,z12,z3,z177,z22],[z0,z12,z3,z186,z74],[],[z1,z93,z50,z83,z60],[z0,z20,z19,z53,z32],[z0,z20,z4,z164,z7],[z0,z20,z4,z71,z2],[z0,z20,z4,z71,z2],[z1,z29,z16,z53,z51],[z0,z6,z3,z146,z2],[z0,z6,z3,z181,z22],[z0,z6,z3,z75,z46],[z0,z6,z3,z75,z46],[z1,z29,z16,z161,z7],[z0,z6,z3,z187,z46],[z0,z6,z3,z196,z77],[],[z1,z29,z16,z175,z2],[z0,z6,z3,z197,z77],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z1,z137,z171,z172,z2],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,46,47,48,49,50],62).1 ++ q.1.map (fun x => ([0,1,46,47,48,49,50],62).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z144,z89,z145,z61],[z0,z35,z138,z28,z86],[z0,z35,z158,z57,z85],[z0,z35,z169,z170,z88],[z1,z59,z139,z28,z140],[z0,z8,z19,z95,z32],[z0,z8,z4,z166,z7],[z0,z8,z4,z179,z2],[z1,z59,z159,z57,z94],[z0,z8,z19,z162,z7],[z0,z8,z4,z176,z2],[z0,z8,z4,z182,z22],[z1,z141,z142,z28,z143],[z0,z34,z19,z55,z32],[z0,z34,z4,z167,z7],[z0,z34,z4,z185,z2],[z1,z56,z16,z55,z51],[z0,z12,z3,z163,z2],[z0,z12,z3,z180,z22],[z0,z12,z3,z195,z74],[z1,z56,z16,z160,z7],[z0,z12,z3,z177,z22],[z0,z12,z3,z186,z74],[],[z1,z93,z50,z83,z60],[z0,z20,z19,z53,z32],[z0,z20,z4,z164,z7],[z0,z20,z4,z71,z2],[z0,z20,z4,z71,z2],[z1,z29,z16,z53,z51],[z0,z6,z3,z146,z2],[z0,z6,z3,z181,z22],[z0,z6,z3,z75,z46],[z0,z6,z3,z75,z46],[z1,z29,z16,z161,z7],[z0,z6,z3,z187,z46],[z0,z6,z3,z196,z77],[],[z1,z29,z16,z175,z2],[z0,z6,z3,z197,z77],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z1,z137,z171,z172,z2],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,46,47,48,49,50],62) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -1976,8 +1812,6 @@ private def witnessRow_84 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,46,47,48,49,50],62) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_85 :
     let p : List ℕ × ℕ := ([0,1,47,48,49,50,51],63)
     ∀ q ∈ witnessTable,
@@ -1986,7 +1820,7 @@ private def witnessRow_85 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,47,48,49,50,51],63).1 ++ q.1.map (fun x => ([0,1,47,48,49,50,51],63).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z144,z89,z145,z61],[z0,z35,z138,z28,z86],[z0,z35,z158,z57,z85],[z0,z35,z169,z170,z88],[z1,z59,z139,z28,z140],[z0,z8,z19,z95,z32],[z0,z8,z4,z166,z7],[z0,z8,z4,z179,z2],[z1,z59,z159,z57,z94],[z0,z8,z19,z162,z7],[z0,z8,z4,z176,z2],[z0,z8,z4,z182,z22],[z1,z141,z142,z28,z143],[z0,z34,z19,z55,z32],[z0,z34,z4,z167,z7],[z0,z34,z4,z185,z2],[z1,z56,z16,z55,z51],[z0,z12,z3,z163,z2],[z0,z12,z3,z180,z22],[z0,z12,z3,z195,z74],[z1,z56,z16,z160,z7],[z0,z12,z3,z177,z22],[z0,z12,z3,z186,z74],[],[z1,z93,z50,z83,z60],[z0,z20,z19,z53,z32],[z0,z20,z4,z164,z7],[z0,z20,z4,z71,z2],[z0,z20,z4,z71,z2],[z1,z29,z16,z53,z51],[z0,z6,z3,z146,z2],[z0,z6,z3,z181,z22],[z0,z6,z3,z75,z46],[z0,z6,z3,z75,z46],[z1,z29,z16,z161,z7],[z0,z6,z3,z187,z46],[z0,z6,z3,z196,z77],[],[z1,z29,z16,z175,z2],[z0,z6,z3,z197,z77],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z1,z137,z171,z172,z2],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,47,48,49,50,51],63).1 ++ q.1.map (fun x => ([0,1,47,48,49,50,51],63).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z144,z89,z145,z61],[z0,z35,z138,z28,z86],[z0,z35,z158,z57,z85],[z0,z35,z169,z170,z88],[z1,z59,z139,z28,z140],[z0,z8,z19,z95,z32],[z0,z8,z4,z166,z7],[z0,z8,z4,z179,z2],[z1,z59,z159,z57,z94],[z0,z8,z19,z162,z7],[z0,z8,z4,z176,z2],[z0,z8,z4,z182,z22],[z1,z141,z142,z28,z143],[z0,z34,z19,z55,z32],[z0,z34,z4,z167,z7],[z0,z34,z4,z185,z2],[z1,z56,z16,z55,z51],[z0,z12,z3,z163,z2],[z0,z12,z3,z180,z22],[z0,z12,z3,z195,z74],[z1,z56,z16,z160,z7],[z0,z12,z3,z177,z22],[z0,z12,z3,z186,z74],[],[z1,z93,z50,z83,z60],[z0,z20,z19,z53,z32],[z0,z20,z4,z164,z7],[z0,z20,z4,z71,z2],[z0,z20,z4,z71,z2],[z1,z29,z16,z53,z51],[z0,z6,z3,z146,z2],[z0,z6,z3,z181,z22],[z0,z6,z3,z75,z46],[z0,z6,z3,z75,z46],[z1,z29,z16,z161,z7],[z0,z6,z3,z187,z46],[z0,z6,z3,z196,z77],[],[z1,z29,z16,z175,z2],[z0,z6,z3,z197,z77],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z1,z137,z171,z172,z2],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,47,48,49,50,51],63) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -1994,8 +1828,6 @@ private def witnessRow_85 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,47,48,49,50,51],63) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_86 :
     let p : List ℕ × ℕ := ([0,1,48,49,50,51,52],64)
     ∀ q ∈ witnessTable,
@@ -2004,7 +1836,7 @@ private def witnessRow_86 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,48,49,50,51,52],64).1 ++ q.1.map (fun x => ([0,1,48,49,50,51,52],64).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z144,z89,z145,z61],[z0,z35,z138,z28,z86],[z0,z35,z158,z57,z85],[z0,z35,z169,z170,z88],[z1,z59,z139,z28,z140],[z0,z8,z19,z95,z32],[z0,z8,z4,z166,z7],[z0,z8,z4,z179,z2],[z1,z59,z159,z57,z94],[z0,z8,z19,z162,z7],[z0,z8,z4,z176,z2],[z0,z8,z4,z182,z22],[z1,z141,z142,z28,z143],[z0,z34,z19,z55,z32],[z0,z34,z4,z167,z7],[z0,z34,z4,z185,z2],[z1,z56,z16,z55,z51],[z0,z12,z3,z163,z2],[z0,z12,z3,z180,z22],[z0,z12,z3,z195,z74],[z1,z56,z16,z160,z7],[z0,z12,z3,z177,z22],[z0,z12,z3,z186,z74],[],[z1,z93,z50,z83,z60],[z0,z20,z19,z53,z32],[z0,z20,z4,z164,z7],[z0,z20,z4,z71,z2],[z0,z20,z4,z71,z2],[z1,z29,z16,z53,z51],[z0,z6,z3,z146,z2],[z0,z6,z3,z181,z22],[z0,z6,z3,z75,z46],[z0,z6,z3,z75,z46],[z1,z29,z16,z161,z7],[z0,z6,z3,z187,z46],[z0,z6,z3,z196,z77],[],[z1,z29,z16,z175,z2],[z0,z6,z3,z197,z77],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z1,z137,z171,z172,z2],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,48,49,50,51,52],64).1 ++ q.1.map (fun x => ([0,1,48,49,50,51,52],64).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z144,z89,z145,z61],[z0,z35,z138,z28,z86],[z0,z35,z158,z57,z85],[z0,z35,z169,z170,z88],[z1,z59,z139,z28,z140],[z0,z8,z19,z95,z32],[z0,z8,z4,z166,z7],[z0,z8,z4,z179,z2],[z1,z59,z159,z57,z94],[z0,z8,z19,z162,z7],[z0,z8,z4,z176,z2],[z0,z8,z4,z182,z22],[z1,z141,z142,z28,z143],[z0,z34,z19,z55,z32],[z0,z34,z4,z167,z7],[z0,z34,z4,z185,z2],[z1,z56,z16,z55,z51],[z0,z12,z3,z163,z2],[z0,z12,z3,z180,z22],[z0,z12,z3,z195,z74],[z1,z56,z16,z160,z7],[z0,z12,z3,z177,z22],[z0,z12,z3,z186,z74],[],[z1,z93,z50,z83,z60],[z0,z20,z19,z53,z32],[z0,z20,z4,z164,z7],[z0,z20,z4,z71,z2],[z0,z20,z4,z71,z2],[z1,z29,z16,z53,z51],[z0,z6,z3,z146,z2],[z0,z6,z3,z181,z22],[z0,z6,z3,z75,z46],[z0,z6,z3,z75,z46],[z1,z29,z16,z161,z7],[z0,z6,z3,z187,z46],[z0,z6,z3,z196,z77],[],[z1,z29,z16,z175,z2],[z0,z6,z3,z197,z77],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z1,z137,z171,z172,z2],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,48,49,50,51,52],64) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -2012,8 +1844,6 @@ private def witnessRow_86 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,48,49,50,51,52],64) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_87 :
     let p : List ℕ × ℕ := ([0,1,49,50,51,52,53],65)
     ∀ q ∈ witnessTable,
@@ -2022,7 +1852,7 @@ private def witnessRow_87 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,49,50,51,52,53],65).1 ++ q.1.map (fun x => ([0,1,49,50,51,52,53],65).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z144,z89,z145,z61],[z0,z35,z138,z28,z86],[z0,z35,z158,z57,z85],[z0,z35,z169,z170,z88],[z1,z59,z139,z28,z140],[z0,z8,z19,z95,z32],[z0,z8,z4,z166,z7],[z0,z8,z4,z179,z2],[z1,z59,z159,z57,z94],[z0,z8,z19,z162,z7],[z0,z8,z4,z176,z2],[z0,z8,z4,z182,z22],[z1,z141,z142,z28,z143],[z0,z34,z19,z55,z32],[z0,z34,z4,z167,z7],[z0,z34,z4,z185,z2],[z1,z56,z16,z55,z51],[z0,z12,z3,z163,z2],[z0,z12,z3,z180,z22],[z0,z12,z3,z195,z74],[z1,z56,z16,z160,z7],[z0,z12,z3,z177,z22],[z0,z12,z3,z186,z74],[],[z1,z93,z50,z83,z60],[z0,z20,z19,z53,z32],[z0,z20,z4,z164,z7],[z0,z20,z4,z71,z2],[z0,z20,z4,z71,z2],[z1,z29,z16,z53,z51],[z0,z6,z3,z146,z2],[z0,z6,z3,z181,z22],[z0,z6,z3,z75,z46],[z0,z6,z3,z75,z46],[z1,z29,z16,z161,z7],[z0,z6,z3,z187,z46],[z0,z6,z3,z196,z77],[],[z1,z29,z16,z175,z2],[z0,z6,z3,z197,z77],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z1,z137,z171,z172,z2],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,49,50,51,52,53],65).1 ++ q.1.map (fun x => ([0,1,49,50,51,52,53],65).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z144,z89,z145,z61],[z0,z35,z138,z28,z86],[z0,z35,z158,z57,z85],[z0,z35,z169,z170,z88],[z1,z59,z139,z28,z140],[z0,z8,z19,z95,z32],[z0,z8,z4,z166,z7],[z0,z8,z4,z179,z2],[z1,z59,z159,z57,z94],[z0,z8,z19,z162,z7],[z0,z8,z4,z176,z2],[z0,z8,z4,z182,z22],[z1,z141,z142,z28,z143],[z0,z34,z19,z55,z32],[z0,z34,z4,z167,z7],[z0,z34,z4,z185,z2],[z1,z56,z16,z55,z51],[z0,z12,z3,z163,z2],[z0,z12,z3,z180,z22],[z0,z12,z3,z195,z74],[z1,z56,z16,z160,z7],[z0,z12,z3,z177,z22],[z0,z12,z3,z186,z74],[],[z1,z93,z50,z83,z60],[z0,z20,z19,z53,z32],[z0,z20,z4,z164,z7],[z0,z20,z4,z71,z2],[z0,z20,z4,z71,z2],[z1,z29,z16,z53,z51],[z0,z6,z3,z146,z2],[z0,z6,z3,z181,z22],[z0,z6,z3,z75,z46],[z0,z6,z3,z75,z46],[z1,z29,z16,z161,z7],[z0,z6,z3,z187,z46],[z0,z6,z3,z196,z77],[],[z1,z29,z16,z175,z2],[z0,z6,z3,z197,z77],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z1,z137,z171,z172,z2],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,49,50,51,52,53],65) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -2030,8 +1860,6 @@ private def witnessRow_87 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,49,50,51,52,53],65) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_88 :
     let p : List ℕ × ℕ := ([0,1,50,51,52,53,54],66)
     ∀ q ∈ witnessTable,
@@ -2040,7 +1868,7 @@ private def witnessRow_88 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,50,51,52,53,54],66).1 ++ q.1.map (fun x => ([0,1,50,51,52,53,54],66).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z144,z89,z145,z61],[z0,z35,z138,z28,z86],[z0,z35,z158,z57,z85],[z0,z35,z169,z170,z88],[z1,z59,z139,z28,z140],[z0,z8,z19,z95,z32],[z0,z8,z4,z166,z7],[z0,z8,z4,z179,z2],[z1,z59,z159,z57,z94],[z0,z8,z19,z162,z7],[z0,z8,z4,z176,z2],[z0,z8,z4,z182,z22],[z1,z141,z142,z28,z143],[z0,z34,z19,z55,z32],[z0,z34,z4,z167,z7],[z0,z34,z4,z185,z2],[z1,z56,z16,z55,z51],[z0,z12,z3,z163,z2],[z0,z12,z3,z180,z22],[z0,z12,z3,z195,z74],[z1,z56,z16,z160,z7],[z0,z12,z3,z177,z22],[z0,z12,z3,z186,z74],[],[z1,z93,z50,z83,z60],[z0,z20,z19,z53,z32],[z0,z20,z4,z164,z7],[z0,z20,z4,z71,z2],[z0,z20,z4,z71,z2],[z1,z29,z16,z53,z51],[z0,z6,z3,z146,z2],[z0,z6,z3,z181,z22],[z0,z6,z3,z75,z46],[z0,z6,z3,z75,z46],[z1,z29,z16,z161,z7],[z0,z6,z3,z187,z46],[z0,z6,z3,z196,z77],[],[z1,z29,z16,z175,z2],[z0,z6,z3,z197,z77],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z1,z137,z171,z172,z2],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,50,51,52,53,54],66).1 ++ q.1.map (fun x => ([0,1,50,51,52,53,54],66).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z144,z89,z145,z61],[z0,z35,z138,z28,z86],[z0,z35,z158,z57,z85],[z0,z35,z169,z170,z88],[z1,z59,z139,z28,z140],[z0,z8,z19,z95,z32],[z0,z8,z4,z166,z7],[z0,z8,z4,z179,z2],[z1,z59,z159,z57,z94],[z0,z8,z19,z162,z7],[z0,z8,z4,z176,z2],[z0,z8,z4,z182,z22],[z1,z141,z142,z28,z143],[z0,z34,z19,z55,z32],[z0,z34,z4,z167,z7],[z0,z34,z4,z185,z2],[z1,z56,z16,z55,z51],[z0,z12,z3,z163,z2],[z0,z12,z3,z180,z22],[z0,z12,z3,z195,z74],[z1,z56,z16,z160,z7],[z0,z12,z3,z177,z22],[z0,z12,z3,z186,z74],[],[z1,z93,z50,z83,z60],[z0,z20,z19,z53,z32],[z0,z20,z4,z164,z7],[z0,z20,z4,z71,z2],[z0,z20,z4,z71,z2],[z1,z29,z16,z53,z51],[z0,z6,z3,z146,z2],[z0,z6,z3,z181,z22],[z0,z6,z3,z75,z46],[z0,z6,z3,z75,z46],[z1,z29,z16,z161,z7],[z0,z6,z3,z187,z46],[z0,z6,z3,z196,z77],[],[z1,z29,z16,z175,z2],[z0,z6,z3,z197,z77],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z1,z137,z171,z172,z2],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,50,51,52,53,54],66) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -2048,8 +1876,6 @@ private def witnessRow_88 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,50,51,52,53,54],66) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_89 :
     let p : List ℕ × ℕ := ([0,1,51,52,53,54,55],67)
     ∀ q ∈ witnessTable,
@@ -2058,7 +1884,7 @@ private def witnessRow_89 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,51,52,53,54,55],67).1 ++ q.1.map (fun x => ([0,1,51,52,53,54,55],67).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z144,z89,z145,z61],[z0,z35,z138,z28,z86],[z0,z35,z158,z57,z85],[z0,z35,z169,z170,z88],[z1,z59,z139,z28,z140],[z0,z8,z19,z95,z32],[z0,z8,z4,z166,z7],[z0,z8,z4,z179,z2],[z1,z59,z159,z57,z94],[z0,z8,z19,z162,z7],[z0,z8,z4,z176,z2],[z0,z8,z4,z182,z22],[z1,z141,z142,z28,z143],[z0,z34,z19,z55,z32],[z0,z34,z4,z167,z7],[z0,z34,z4,z185,z2],[z1,z56,z16,z55,z51],[z0,z12,z3,z163,z2],[z0,z12,z3,z180,z22],[z0,z12,z3,z195,z74],[z1,z56,z16,z160,z7],[z0,z12,z3,z177,z22],[z0,z12,z3,z186,z74],[],[z1,z93,z50,z83,z60],[z0,z20,z19,z53,z32],[z0,z20,z4,z164,z7],[z0,z20,z4,z71,z2],[z0,z20,z4,z71,z2],[z1,z29,z16,z53,z51],[z0,z6,z3,z146,z2],[z0,z6,z3,z181,z22],[z0,z6,z3,z75,z46],[z0,z6,z3,z75,z46],[z1,z29,z16,z161,z7],[z0,z6,z3,z187,z46],[z0,z6,z3,z196,z77],[],[z1,z29,z16,z175,z2],[z0,z6,z3,z197,z77],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z1,z137,z171,z172,z2],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,51,52,53,54,55],67).1 ++ q.1.map (fun x => ([0,1,51,52,53,54,55],67).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z144,z89,z145,z61],[z0,z35,z138,z28,z86],[z0,z35,z158,z57,z85],[z0,z35,z169,z170,z88],[z1,z59,z139,z28,z140],[z0,z8,z19,z95,z32],[z0,z8,z4,z166,z7],[z0,z8,z4,z179,z2],[z1,z59,z159,z57,z94],[z0,z8,z19,z162,z7],[z0,z8,z4,z176,z2],[z0,z8,z4,z182,z22],[z1,z141,z142,z28,z143],[z0,z34,z19,z55,z32],[z0,z34,z4,z167,z7],[z0,z34,z4,z185,z2],[z1,z56,z16,z55,z51],[z0,z12,z3,z163,z2],[z0,z12,z3,z180,z22],[z0,z12,z3,z195,z74],[z1,z56,z16,z160,z7],[z0,z12,z3,z177,z22],[z0,z12,z3,z186,z74],[],[z1,z93,z50,z83,z60],[z0,z20,z19,z53,z32],[z0,z20,z4,z164,z7],[z0,z20,z4,z71,z2],[z0,z20,z4,z71,z2],[z1,z29,z16,z53,z51],[z0,z6,z3,z146,z2],[z0,z6,z3,z181,z22],[z0,z6,z3,z75,z46],[z0,z6,z3,z75,z46],[z1,z29,z16,z161,z7],[z0,z6,z3,z187,z46],[z0,z6,z3,z196,z77],[],[z1,z29,z16,z175,z2],[z0,z6,z3,z197,z77],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z1,z137,z171,z172,z2],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,51,52,53,54,55],67) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -2066,8 +1892,6 @@ private def witnessRow_89 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,51,52,53,54,55],67) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_90 :
     let p : List ℕ × ℕ := ([0,1,52,53,54,55,56],68)
     ∀ q ∈ witnessTable,
@@ -2076,7 +1900,7 @@ private def witnessRow_90 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,52,53,54,55,56],68).1 ++ q.1.map (fun x => ([0,1,52,53,54,55,56],68).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z144,z89,z145,z61],[z0,z35,z138,z28,z86],[z0,z35,z158,z57,z85],[z0,z35,z169,z170,z88],[z1,z59,z139,z28,z140],[z0,z8,z19,z95,z32],[z0,z8,z4,z166,z7],[z0,z8,z4,z179,z2],[z1,z59,z159,z57,z94],[z0,z8,z19,z162,z7],[z0,z8,z4,z176,z2],[z0,z8,z4,z182,z22],[z1,z141,z142,z28,z143],[z0,z34,z19,z55,z32],[z0,z34,z4,z167,z7],[z0,z34,z4,z185,z2],[z1,z56,z16,z55,z51],[z0,z12,z3,z163,z2],[z0,z12,z3,z180,z22],[z0,z12,z3,z195,z74],[z1,z56,z16,z160,z7],[z0,z12,z3,z177,z22],[z0,z12,z3,z186,z74],[],[z1,z93,z50,z83,z60],[z0,z20,z19,z53,z32],[z0,z20,z4,z164,z7],[z0,z20,z4,z71,z2],[z0,z20,z4,z71,z2],[z1,z29,z16,z53,z51],[z0,z6,z3,z146,z2],[z0,z6,z3,z181,z22],[z0,z6,z3,z75,z46],[z0,z6,z3,z75,z46],[z1,z29,z16,z161,z7],[z0,z6,z3,z187,z46],[z0,z6,z3,z196,z77],[],[z1,z29,z16,z175,z2],[z0,z6,z3,z197,z77],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z1,z137,z171,z172,z2],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,52,53,54,55,56],68).1 ++ q.1.map (fun x => ([0,1,52,53,54,55,56],68).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z144,z89,z145,z61],[z0,z35,z138,z28,z86],[z0,z35,z158,z57,z85],[z0,z35,z169,z170,z88],[z1,z59,z139,z28,z140],[z0,z8,z19,z95,z32],[z0,z8,z4,z166,z7],[z0,z8,z4,z179,z2],[z1,z59,z159,z57,z94],[z0,z8,z19,z162,z7],[z0,z8,z4,z176,z2],[z0,z8,z4,z182,z22],[z1,z141,z142,z28,z143],[z0,z34,z19,z55,z32],[z0,z34,z4,z167,z7],[z0,z34,z4,z185,z2],[z1,z56,z16,z55,z51],[z0,z12,z3,z163,z2],[z0,z12,z3,z180,z22],[z0,z12,z3,z195,z74],[z1,z56,z16,z160,z7],[z0,z12,z3,z177,z22],[z0,z12,z3,z186,z74],[],[z1,z93,z50,z83,z60],[z0,z20,z19,z53,z32],[z0,z20,z4,z164,z7],[z0,z20,z4,z71,z2],[z0,z20,z4,z71,z2],[z1,z29,z16,z53,z51],[z0,z6,z3,z146,z2],[z0,z6,z3,z181,z22],[z0,z6,z3,z75,z46],[z0,z6,z3,z75,z46],[z1,z29,z16,z161,z7],[z0,z6,z3,z187,z46],[z0,z6,z3,z196,z77],[],[z1,z29,z16,z175,z2],[z0,z6,z3,z197,z77],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z1,z137,z171,z172,z2],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,52,53,54,55,56],68) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -2084,8 +1908,6 @@ private def witnessRow_90 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,52,53,54,55,56],68) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_91 :
     let p : List ℕ × ℕ := ([0,1,53,54,55,56,57],69)
     ∀ q ∈ witnessTable,
@@ -2094,7 +1916,7 @@ private def witnessRow_91 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,53,54,55,56,57],69).1 ++ q.1.map (fun x => ([0,1,53,54,55,56,57],69).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z144,z89,z145,z61],[z0,z35,z138,z28,z86],[z0,z35,z158,z57,z85],[z0,z35,z169,z170,z88],[z1,z59,z139,z28,z140],[z0,z8,z19,z95,z32],[z0,z8,z4,z166,z7],[z0,z8,z4,z179,z2],[z1,z59,z159,z57,z94],[z0,z8,z19,z162,z7],[z0,z8,z4,z176,z2],[z0,z8,z4,z182,z22],[z1,z141,z142,z28,z143],[z0,z34,z19,z55,z32],[z0,z34,z4,z167,z7],[z0,z34,z4,z185,z2],[z1,z56,z16,z55,z51],[z0,z12,z3,z163,z2],[z0,z12,z3,z180,z22],[z0,z12,z3,z195,z74],[z1,z56,z16,z160,z7],[z0,z12,z3,z177,z22],[z0,z12,z3,z186,z74],[],[z1,z93,z50,z83,z60],[z0,z20,z19,z53,z32],[z0,z20,z4,z164,z7],[z0,z20,z4,z71,z2],[z0,z20,z4,z71,z2],[z1,z29,z16,z53,z51],[z0,z6,z3,z146,z2],[z0,z6,z3,z181,z22],[z0,z6,z3,z75,z46],[z0,z6,z3,z75,z46],[z1,z29,z16,z161,z7],[z0,z6,z3,z187,z46],[z0,z6,z3,z196,z77],[],[z1,z29,z16,z175,z2],[z0,z6,z3,z197,z77],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z1,z137,z171,z172,z2],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,53,54,55,56,57],69).1 ++ q.1.map (fun x => ([0,1,53,54,55,56,57],69).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z144,z89,z145,z61],[z0,z35,z138,z28,z86],[z0,z35,z158,z57,z85],[z0,z35,z169,z170,z88],[z1,z59,z139,z28,z140],[z0,z8,z19,z95,z32],[z0,z8,z4,z166,z7],[z0,z8,z4,z179,z2],[z1,z59,z159,z57,z94],[z0,z8,z19,z162,z7],[z0,z8,z4,z176,z2],[z0,z8,z4,z182,z22],[z1,z141,z142,z28,z143],[z0,z34,z19,z55,z32],[z0,z34,z4,z167,z7],[z0,z34,z4,z185,z2],[z1,z56,z16,z55,z51],[z0,z12,z3,z163,z2],[z0,z12,z3,z180,z22],[z0,z12,z3,z195,z74],[z1,z56,z16,z160,z7],[z0,z12,z3,z177,z22],[z0,z12,z3,z186,z74],[],[z1,z93,z50,z83,z60],[z0,z20,z19,z53,z32],[z0,z20,z4,z164,z7],[z0,z20,z4,z71,z2],[z0,z20,z4,z71,z2],[z1,z29,z16,z53,z51],[z0,z6,z3,z146,z2],[z0,z6,z3,z181,z22],[z0,z6,z3,z75,z46],[z0,z6,z3,z75,z46],[z1,z29,z16,z161,z7],[z0,z6,z3,z187,z46],[z0,z6,z3,z196,z77],[],[z1,z29,z16,z175,z2],[z0,z6,z3,z197,z77],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z1,z137,z171,z172,z2],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,53,54,55,56,57],69) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -2102,8 +1924,6 @@ private def witnessRow_91 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,53,54,55,56,57],69) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_92 :
     let p : List ℕ × ℕ := ([0,1,54,55,56,57,58],70)
     ∀ q ∈ witnessTable,
@@ -2112,7 +1932,7 @@ private def witnessRow_92 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,54,55,56,57,58],70).1 ++ q.1.map (fun x => ([0,1,54,55,56,57,58],70).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z144,z89,z145,z61],[z0,z35,z138,z28,z86],[z0,z35,z158,z57,z85],[z0,z35,z169,z170,z88],[z1,z59,z139,z28,z140],[z0,z8,z19,z95,z32],[z0,z8,z4,z166,z7],[z0,z8,z4,z179,z2],[z1,z59,z159,z57,z94],[z0,z8,z19,z162,z7],[z0,z8,z4,z176,z2],[z0,z8,z4,z182,z22],[z1,z141,z142,z28,z143],[z0,z34,z19,z55,z32],[z0,z34,z4,z167,z7],[z0,z34,z4,z185,z2],[z1,z56,z16,z55,z51],[z0,z12,z3,z163,z2],[z0,z12,z3,z180,z22],[z0,z12,z3,z195,z74],[z1,z56,z16,z160,z7],[z0,z12,z3,z177,z22],[z0,z12,z3,z186,z74],[],[z1,z93,z50,z83,z60],[z0,z20,z19,z53,z32],[z0,z20,z4,z164,z7],[z0,z20,z4,z71,z2],[z0,z20,z4,z71,z2],[z1,z29,z16,z53,z51],[z0,z6,z3,z146,z2],[z0,z6,z3,z181,z22],[z0,z6,z3,z75,z46],[z0,z6,z3,z75,z46],[z1,z29,z16,z161,z7],[z0,z6,z3,z187,z46],[z0,z6,z3,z196,z77],[],[z1,z29,z16,z175,z2],[z0,z6,z3,z197,z77],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z1,z137,z171,z172,z2],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,54,55,56,57,58],70).1 ++ q.1.map (fun x => ([0,1,54,55,56,57,58],70).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z144,z89,z145,z61],[z0,z35,z138,z28,z86],[z0,z35,z158,z57,z85],[z0,z35,z169,z170,z88],[z1,z59,z139,z28,z140],[z0,z8,z19,z95,z32],[z0,z8,z4,z166,z7],[z0,z8,z4,z179,z2],[z1,z59,z159,z57,z94],[z0,z8,z19,z162,z7],[z0,z8,z4,z176,z2],[z0,z8,z4,z182,z22],[z1,z141,z142,z28,z143],[z0,z34,z19,z55,z32],[z0,z34,z4,z167,z7],[z0,z34,z4,z185,z2],[z1,z56,z16,z55,z51],[z0,z12,z3,z163,z2],[z0,z12,z3,z180,z22],[z0,z12,z3,z195,z74],[z1,z56,z16,z160,z7],[z0,z12,z3,z177,z22],[z0,z12,z3,z186,z74],[],[z1,z93,z50,z83,z60],[z0,z20,z19,z53,z32],[z0,z20,z4,z164,z7],[z0,z20,z4,z71,z2],[z0,z20,z4,z71,z2],[z1,z29,z16,z53,z51],[z0,z6,z3,z146,z2],[z0,z6,z3,z181,z22],[z0,z6,z3,z75,z46],[z0,z6,z3,z75,z46],[z1,z29,z16,z161,z7],[z0,z6,z3,z187,z46],[z0,z6,z3,z196,z77],[],[z1,z29,z16,z175,z2],[z0,z6,z3,z197,z77],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z1,z137,z171,z172,z2],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,54,55,56,57,58],70) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -2120,8 +1940,6 @@ private def witnessRow_92 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,54,55,56,57,58],70) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_93 :
     let p : List ℕ × ℕ := ([0,1,55,56,57,58,59],70)
     ∀ q ∈ witnessTable,
@@ -2130,7 +1948,7 @@ private def witnessRow_93 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,55,56,57,58,59],70).1 ++ q.1.map (fun x => ([0,1,55,56,57,58,59],70).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z144,z89,z145,z61],[z0,z35,z138,z28,z86],[z0,z35,z158,z57,z85],[z0,z35,z169,z170,z88],[z1,z59,z139,z28,z140],[z0,z8,z19,z95,z32],[z0,z8,z4,z166,z7],[z0,z8,z4,z179,z2],[z1,z59,z159,z57,z94],[z0,z8,z19,z162,z7],[z0,z8,z4,z176,z2],[z0,z8,z4,z182,z22],[z1,z141,z142,z28,z143],[z0,z34,z19,z55,z32],[z0,z34,z4,z167,z7],[z0,z34,z4,z185,z2],[z1,z56,z16,z55,z51],[z0,z12,z3,z163,z2],[z0,z12,z3,z180,z22],[],[z1,z56,z16,z160,z7],[z0,z12,z3,z177,z22],[z0,z12,z3,z186,z74],[],[z1,z93,z50,z83,z60],[z0,z20,z19,z53,z32],[z0,z20,z4,z164,z7],[z0,z20,z4,z71,z2],[z0,z20,z4,z71,z2],[z1,z29,z16,z53,z51],[z0,z6,z3,z146,z2],[z0,z6,z3,z181,z22],[z0,z6,z3,z75,z46],[],[z1,z29,z16,z161,z7],[z0,z6,z3,z187,z46],[],[],[z1,z29,z16,z175,z2],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z1,z137,z171,z172,z2],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,55,56,57,58,59],70).1 ++ q.1.map (fun x => ([0,1,55,56,57,58,59],70).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z144,z89,z145,z61],[z0,z35,z138,z28,z86],[z0,z35,z158,z57,z85],[z0,z35,z169,z170,z88],[z1,z59,z139,z28,z140],[z0,z8,z19,z95,z32],[z0,z8,z4,z166,z7],[z0,z8,z4,z179,z2],[z1,z59,z159,z57,z94],[z0,z8,z19,z162,z7],[z0,z8,z4,z176,z2],[z0,z8,z4,z182,z22],[z1,z141,z142,z28,z143],[z0,z34,z19,z55,z32],[z0,z34,z4,z167,z7],[z0,z34,z4,z185,z2],[z1,z56,z16,z55,z51],[z0,z12,z3,z163,z2],[z0,z12,z3,z180,z22],[],[z1,z56,z16,z160,z7],[z0,z12,z3,z177,z22],[z0,z12,z3,z186,z74],[],[z1,z93,z50,z83,z60],[z0,z20,z19,z53,z32],[z0,z20,z4,z164,z7],[z0,z20,z4,z71,z2],[z0,z20,z4,z71,z2],[z1,z29,z16,z53,z51],[z0,z6,z3,z146,z2],[z0,z6,z3,z181,z22],[z0,z6,z3,z75,z46],[],[z1,z29,z16,z161,z7],[z0,z6,z3,z187,z46],[],[],[z1,z29,z16,z175,z2],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z1,z137,z171,z172,z2],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,55,56,57,58,59],70) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -2138,8 +1956,6 @@ private def witnessRow_93 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,55,56,57,58,59],70) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_94 :
     let p : List ℕ × ℕ := ([0,1,56,57,58,59,60],70)
     ∀ q ∈ witnessTable,
@@ -2148,7 +1964,7 @@ private def witnessRow_94 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,56,57,58,59,60],70).1 ++ q.1.map (fun x => ([0,1,56,57,58,59,60],70).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z144,z89,z145,z61],[z0,z35,z138,z28,z86],[z0,z35,z158,z57,z85],[z0,z35,z169,z170,z88],[z1,z59,z139,z28,z140],[z0,z8,z19,z95,z32],[z0,z8,z4,z166,z7],[z0,z8,z4,z179,z2],[z1,z59,z159,z57,z94],[z0,z8,z19,z162,z7],[z0,z8,z4,z176,z2],[],[z1,z141,z142,z28,z143],[z0,z34,z19,z55,z32],[z0,z34,z4,z167,z7],[],[z1,z56,z16,z55,z51],[z0,z12,z3,z163,z2],[z0,z12,z3,z180,z22],[],[z1,z56,z16,z160,z7],[z0,z12,z3,z177,z22],[],[],[z1,z93,z50,z83,z60],[z0,z20,z19,z53,z32],[z0,z20,z4,z164,z7],[z0,z20,z4,z71,z2],[],[z1,z29,z16,z53,z51],[z0,z6,z3,z146,z2],[z0,z6,z3,z181,z22],[],[],[z1,z29,z16,z161,z7],[],[],[],[z1,z29,z16,z175,z2],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z1,z137,z171,z172,z2],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,56,57,58,59,60],70).1 ++ q.1.map (fun x => ([0,1,56,57,58,59,60],70).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z144,z89,z145,z61],[z0,z35,z138,z28,z86],[z0,z35,z158,z57,z85],[z0,z35,z169,z170,z88],[z1,z59,z139,z28,z140],[z0,z8,z19,z95,z32],[z0,z8,z4,z166,z7],[z0,z8,z4,z179,z2],[z1,z59,z159,z57,z94],[z0,z8,z19,z162,z7],[z0,z8,z4,z176,z2],[],[z1,z141,z142,z28,z143],[z0,z34,z19,z55,z32],[z0,z34,z4,z167,z7],[],[z1,z56,z16,z55,z51],[z0,z12,z3,z163,z2],[z0,z12,z3,z180,z22],[],[z1,z56,z16,z160,z7],[z0,z12,z3,z177,z22],[],[],[z1,z93,z50,z83,z60],[z0,z20,z19,z53,z32],[z0,z20,z4,z164,z7],[z0,z20,z4,z71,z2],[],[z1,z29,z16,z53,z51],[z0,z6,z3,z146,z2],[z0,z6,z3,z181,z22],[],[],[z1,z29,z16,z161,z7],[],[],[],[z1,z29,z16,z175,z2],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z1,z137,z171,z172,z2],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,56,57,58,59,60],70) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -2156,8 +1972,6 @@ private def witnessRow_94 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,56,57,58,59,60],70) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_95 :
     let p : List ℕ × ℕ := ([0,1,57,58,59,60,61],70)
     ∀ q ∈ witnessTable,
@@ -2166,7 +1980,7 @@ private def witnessRow_95 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,57,58,59,60,61],70).1 ++ q.1.map (fun x => ([0,1,57,58,59,60,61],70).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z144,z89,z145,z61],[z0,z35,z138,z28,z86],[z0,z35,z158,z57,z85],[z0,z35,z169,z170,z88],[z1,z59,z139,z28,z140],[z0,z8,z19,z95,z32],[z0,z8,z4,z166,z7],[],[z1,z59,z159,z57,z94],[z0,z8,z19,z162,z7],[],[],[z1,z141,z142,z28,z143],[z0,z34,z19,z55,z32],[z0,z34,z4,z167,z7],[],[z1,z56,z16,z55,z51],[z0,z12,z3,z163,z2],[],[],[z1,z56,z16,z160,z7],[],[],[],[z1,z93,z50,z83,z60],[z0,z20,z19,z53,z32],[z0,z20,z4,z164,z7],[],[],[z1,z29,z16,z53,z51],[z0,z6,z3,z146,z2],[],[],[],[z1,z29,z16,z161,z7],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z1,z137,z171,z172,z2],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,57,58,59,60,61],70).1 ++ q.1.map (fun x => ([0,1,57,58,59,60,61],70).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z144,z89,z145,z61],[z0,z35,z138,z28,z86],[z0,z35,z158,z57,z85],[z0,z35,z169,z170,z88],[z1,z59,z139,z28,z140],[z0,z8,z19,z95,z32],[z0,z8,z4,z166,z7],[],[z1,z59,z159,z57,z94],[z0,z8,z19,z162,z7],[],[],[z1,z141,z142,z28,z143],[z0,z34,z19,z55,z32],[z0,z34,z4,z167,z7],[],[z1,z56,z16,z55,z51],[z0,z12,z3,z163,z2],[],[],[z1,z56,z16,z160,z7],[],[],[],[z1,z93,z50,z83,z60],[z0,z20,z19,z53,z32],[z0,z20,z4,z164,z7],[],[],[z1,z29,z16,z53,z51],[z0,z6,z3,z146,z2],[],[],[],[z1,z29,z16,z161,z7],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z1,z137,z171,z172,z2],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,57,58,59,60,61],70) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -2174,8 +1988,6 @@ private def witnessRow_95 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,57,58,59,60,61],70) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_96 :
     let p : List ℕ × ℕ := ([0,1,58,59,60,61,62],70)
     ∀ q ∈ witnessTable,
@@ -2184,7 +1996,7 @@ private def witnessRow_96 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,58,59,60,61,62],70).1 ++ q.1.map (fun x => ([0,1,58,59,60,61,62],70).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z144,z89,z145,z61],[z0,z35,z138,z28,z86],[z0,z35,z158,z57,z85],[],[z1,z59,z139,z28,z140],[z0,z8,z19,z95,z32],[],[],[z1,z59,z159,z57,z94],[],[],[],[z1,z141,z142,z28,z143],[z0,z34,z19,z55,z32],[],[],[z1,z56,z16,z55,z51],[],[],[],[],[],[],[],[z1,z93,z50,z83,z60],[z0,z20,z19,z53,z32],[],[],[],[z1,z29,z16,z53,z51],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,58,59,60,61,62],70).1 ++ q.1.map (fun x => ([0,1,58,59,60,61,62],70).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z144,z89,z145,z61],[z0,z35,z138,z28,z86],[z0,z35,z158,z57,z85],[],[z1,z59,z139,z28,z140],[z0,z8,z19,z95,z32],[],[],[z1,z59,z159,z57,z94],[],[],[],[z1,z141,z142,z28,z143],[z0,z34,z19,z55,z32],[],[],[z1,z56,z16,z55,z51],[],[],[],[],[],[],[],[z1,z93,z50,z83,z60],[z0,z20,z19,z53,z32],[],[],[],[z1,z29,z16,z53,z51],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,58,59,60,61,62],70) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -2192,8 +2004,6 @@ private def witnessRow_96 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,58,59,60,61,62],70) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_97 :
     let p : List ℕ × ℕ := ([0,1,59,60,61,62,63],70)
     ∀ q ∈ witnessTable,
@@ -2202,7 +2012,7 @@ private def witnessRow_97 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,59,60,61,62,63],70).1 ++ q.1.map (fun x => ([0,1,59,60,61,62,63],70).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z144,z89,z145,z61],[z0,z35,z138,z28,z86],[],[],[z1,z59,z139,z28,z140],[],[],[],[],[],[],[],[z1,z141,z142,z28,z143],[],[],[],[],[],[],[],[],[],[],[],[z1,z93,z50,z83,z60],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,59,60,61,62,63],70).1 ++ q.1.map (fun x => ([0,1,59,60,61,62,63],70).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z144,z89,z145,z61],[z0,z35,z138,z28,z86],[],[],[z1,z59,z139,z28,z140],[],[],[],[],[],[],[],[z1,z141,z142,z28,z143],[],[],[],[],[],[],[],[],[],[],[],[z1,z93,z50,z83,z60],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,59,60,61,62,63],70) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -2210,8 +2020,6 @@ private def witnessRow_97 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,59,60,61,62,63],70) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_98 :
     let p : List ℕ × ℕ := ([0,1,60,61,62,63,64],70)
     ∀ q ∈ witnessTable,
@@ -2220,7 +2028,7 @@ private def witnessRow_98 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,60,61,62,63,64],70).1 ++ q.1.map (fun x => ([0,1,60,61,62,63,64],70).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z144,z89,z145,z61],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,1,60,61,62,63,64],70).1 ++ q.1.map (fun x => ([0,1,60,61,62,63,64],70).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z144,z89,z145,z61],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,1,60,61,62,63,64],70) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -2228,8 +2036,6 @@ private def witnessRow_98 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,1,60,61,62,63,64],70) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_99 :
     let p : List ℕ × ℕ := ([0,2,3,5,7,8,9],377)
     ∀ q ∈ witnessTable,
@@ -2238,7 +2044,7 @@ private def witnessRow_99 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,2,3,5,7,8,9],377).1 ++ q.1.map (fun x => ([0,2,3,5,7,8,9],377).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z1,z147,31666581634589843,32796728959857025,z52],[z1,z147,36200967587538067,37281705323757936,z51],[z1,z147,z168,32514149875544192,1987409028],[z1,z147,z168,z173,z152],[z1,z147,z168,z173,z152],[z1,z147,z168,z173,z152],[z1,z147,z168,z173,z152],[z1,z147,z168,z173,z152],[z1,z147,z168,z173,z152],[z1,z147,z168,z173,z152],[z1,z147,z168,z173,z152],[z1,z147,z168,z173,z152],[z1,z147,z168,z173,z152],[z1,z147,z168,z173,z152],[z1,z147,z168,z173,z152],[z1,z147,z168,z173,z152],[z1,z147,z168,z173,z152],[z1,z147,z168,z173,z152],[z1,z147,z168,z173,z152],[z1,z147,z168,z173,z152],[z1,z147,z168,z173,z152],[z1,z147,z168,z173,z152],[z1,z147,z168,z173,z152],[z1,z147,z168,z173,z152],[z1,z147,z168,z173,z152],[z1,z147,z168,z173,z152],[z1,z147,z168,z173,z152],[z1,z147,z168,z173,z152],[z1,z147,z168,z173,z152],[z1,z147,z168,z173,z152],[z1,z147,z168,z173,z152],[z1,z147,z168,z173,z152],[z1,z147,z168,z173,z152],[z1,z147,z168,z173,z152],[z1,z147,z168,z173,z152],[z1,z147,z168,z173,z152],[z1,z147,z168,z173,z152],[z1,z147,z168,z173,z152],[z1,z147,z168,z173,z152],[z1,z147,z168,z173,z152],[z1,z147,z168,z173,z152],[z1,z147,z168,z173,z152],[z1,z147,z168,z173,z152],[z1,z147,z168,z173,z152],[z1,z147,z168,z173,z152],[z1,z147,z168,z173,z152],[z1,z147,z168,z173,z152],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,2,3,5,7,8,9],377).1 ++ q.1.map (fun x => ([0,2,3,5,7,8,9],377).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[z1,z147,31666581634589843,32796728959857025,z52],[z1,z147,36200967587538067,37281705323757936,z51],[z1,z147,z168,32514149875544192,1987409028],[z1,z147,z168,z173,z152],[z1,z147,z168,z173,z152],[z1,z147,z168,z173,z152],[z1,z147,z168,z173,z152],[z1,z147,z168,z173,z152],[z1,z147,z168,z173,z152],[z1,z147,z168,z173,z152],[z1,z147,z168,z173,z152],[z1,z147,z168,z173,z152],[z1,z147,z168,z173,z152],[z1,z147,z168,z173,z152],[z1,z147,z168,z173,z152],[z1,z147,z168,z173,z152],[z1,z147,z168,z173,z152],[z1,z147,z168,z173,z152],[z1,z147,z168,z173,z152],[z1,z147,z168,z173,z152],[z1,z147,z168,z173,z152],[z1,z147,z168,z173,z152],[z1,z147,z168,z173,z152],[z1,z147,z168,z173,z152],[z1,z147,z168,z173,z152],[z1,z147,z168,z173,z152],[z1,z147,z168,z173,z152],[z1,z147,z168,z173,z152],[z1,z147,z168,z173,z152],[z1,z147,z168,z173,z152],[z1,z147,z168,z173,z152],[z1,z147,z168,z173,z152],[z1,z147,z168,z173,z152],[z1,z147,z168,z173,z152],[z1,z147,z168,z173,z152],[z1,z147,z168,z173,z152],[z1,z147,z168,z173,z152],[z1,z147,z168,z173,z152],[z1,z147,z168,z173,z152],[z1,z147,z168,z173,z152],[z1,z147,z168,z173,z152],[z1,z147,z168,z173,z152],[z1,z147,z168,z173,z152],[z1,z147,z168,z173,z152],[z1,z147,z168,z173,z152],[z1,z147,z168,z173,z152],[z1,z147,z168,z173,z152],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,2,3,5,7,8,9],377) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -2246,8 +2052,6 @@ private def witnessRow_99 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,2,3,5,7,8,9],377) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_100 :
     let p : List ℕ × ℕ := ([0,2,9,11,13,15,17],25)
     ∀ q ∈ witnessTable,
@@ -2256,7 +2060,7 @@ private def witnessRow_100 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,2,9,11,13,15,17],25).1 ++ q.1.map (fun x => ([0,2,9,11,13,15,17],25).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[z1,z80,36999127080547010,33361886560158835,2054913164],[z0,z213,36752974453826417,z238,2359064198],[],[z1,z148,36752974447624817,z238,2340189830],[z1,36433969480249394,32231713651475057,37846862925165443,2340195446],[],[],[z1,z214,41274235265708417,z236,z229],[],[],[],[z1,z149,36752974738014833,z238,z84],[z1,z149,36752974738014833,z238,2089580166],[],[],[z1,z148,36752973144154993,z238,2340189830],[],[],[],[],[],[],[],[z1,z150,36771597162562161,z238,z84],[z1,z150,36771597162562161,z238,2089580166],[],[],[],[z1,z215,46041648679055745,z236,z229],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,2,9,11,13,15,17],25).1 ++ q.1.map (fun x => ([0,2,9,11,13,15,17],25).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[z1,z80,36999127080547010,33361886560158835,2054913164],[z0,z213,36752974453826417,z238,2359064198],[],[z1,z148,36752974447624817,z238,2340189830],[z1,36433969480249394,32231713651475057,37846862925165443,2340195446],[],[],[z1,z214,41274235265708417,z236,z229],[],[],[],[z1,z149,36752974738014833,z238,z84],[z1,z149,36752974738014833,z238,2089580166],[],[],[z1,z148,36752973144154993,z238,2340189830],[],[],[],[],[],[],[],[z1,z150,36771597162562161,z238,z84],[z1,z150,36771597162562161,z238,2089580166],[],[],[],[z1,z215,46041648679055745,z236,z229],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,2,9,11,13,15,17],25) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -2264,8 +2068,6 @@ private def witnessRow_100 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,2,9,11,13,15,17],25) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_101 :
     let p : List ℕ × ℕ := ([0,2,11,13,15,17,19],27)
     ∀ q ∈ witnessTable,
@@ -2274,7 +2076,7 @@ private def witnessRow_101 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,2,11,13,15,17,19],27).1 ++ q.1.map (fun x => ([0,2,11,13,15,17,19],27).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z80,36752974453826130,z238,z84],[z1,z80,32231713651475042,37846862925165443,z86],[z0,z213,41274235248927345,z236,2625013365],[],[z1,z148,41274233661317745,z236,z229],[z1,z80,32231713651475042,37846862925165443,2340195446],[],[],[z1,z214,50317379084906881,z257,z78],[],[],[],[z1,z149,41274308001161841,z236,z229],[z1,z149,41274308001161841,z236,2356577909],[],[],[z1,z148,45709663567766129,z82,z70],[],[],[],[],[],[],[],[z1,z150,46041648685277809,z236,z229],[z1,z150,46041648685277809,z236,2356577909],[],[],[],[z1,z215,45795087759864193,37281705324880786,z78],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,2,11,13,15,17,19],27).1 ++ q.1.map (fun x => ([0,2,11,13,15,17,19],27).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z80,36752974453826130,z238,z84],[z1,z80,32231713651475042,37846862925165443,z86],[z0,z213,41274235248927345,z236,2625013365],[],[z1,z148,41274233661317745,z236,z229],[z1,z80,32231713651475042,37846862925165443,2340195446],[],[],[z1,z214,50317379084906881,z257,z78],[],[],[],[z1,z149,41274308001161841,z236,z229],[z1,z149,41274308001161841,z236,2356577909],[],[],[z1,z148,45709663567766129,z82,z70],[],[],[],[],[],[],[],[z1,z150,46041648685277809,z236,z229],[z1,z150,46041648685277809,z236,2356577909],[],[],[],[z1,z215,45795087759864193,37281705324880786,z78],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,2,11,13,15,17,19],27) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -2282,8 +2084,6 @@ private def witnessRow_101 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,2,11,13,15,17,19],27) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_102 :
     let p : List ℕ × ℕ := ([0,2,13,15,17,19,21],29)
     ∀ q ∈ witnessTable,
@@ -2292,7 +2092,7 @@ private def witnessRow_102 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,2,13,15,17,19,21],29).1 ++ q.1.map (fun x => ([0,2,13,15,17,19,21],29).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z80,z89,z236,z229],[z1,z80,36752974453826130,z238,2089580166],[z0,z213,45795494187913841,z82,z70],[],[z1,z148,45795087759856241,z82,z70],[z1,z80,36752974453826130,z238,2089580166],[],[],[z1,z214,54997306982953345,z188,z23],[],[],[],[z1,z149,45814118759944817,z82,z70],[z1,z149,45814118759944817,z82,z70],[],[],[z1,z148,28343639203795569,z257,z78],[],[],[],[],[],[],[],[z1,z150,41274235248857713,32796728959861411,z70],[z1,z150,41274235248857713,32796728959861411,z70],[],[],[],[z1,z215,50212232378872193,z189,z23],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,2,13,15,17,19,21],29).1 ++ q.1.map (fun x => ([0,2,13,15,17,19,21],29).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z80,z89,z236,z229],[z1,z80,36752974453826130,z238,2089580166],[z0,z213,45795494187913841,z82,z70],[],[z1,z148,45795087759856241,z82,z70],[z1,z80,36752974453826130,z238,2089580166],[],[],[z1,z214,54997306982953345,z188,z23],[],[],[],[z1,z149,45814118759944817,z82,z70],[z1,z149,45814118759944817,z82,z70],[],[],[z1,z148,28343639203795569,z257,z78],[],[],[],[],[],[],[],[z1,z150,41274235248857713,32796728959861411,z70],[z1,z150,41274235248857713,32796728959861411,z70],[],[],[],[z1,z215,50212232378872193,z189,z23],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,2,13,15,17,19,21],29) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -2300,8 +2100,6 @@ private def witnessRow_102 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,2,13,15,17,19,21],29) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_103 :
     let p : List ℕ × ℕ := ([0,2,15,17,19,21,23],31)
     ∀ q ∈ witnessTable,
@@ -2310,7 +2108,7 @@ private def witnessRow_103 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,2,15,17,19,21,23],31).1 ++ q.1.map (fun x => ([0,2,15,17,19,21,23],31).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z80,z50,z82,z70],[z1,z80,z89,z236,2356577909],[z0,z213,50316277961605745,z257,z78],[],[z1,z148,50212232378860145,z257,z78],[z1,z80,z89,z236,2356577909],[],[],[z1,z214,28079750237024641,36999127080547011,z201],[],[],[],[z1,z149,55084168401535601,z257,z78],[z1,z149,55084168401535601,z257,z78],[],[],[z1,z148,50212232378860145,32514150161883748,z23],[],[],[],[],[],[],[],[z1,z150,45795494170083953,37281705324880786,z78],[z1,z150,45795494170083953,37281705324880786,z78],[],[],[],[z1,z215,28079750237024641,36999127364706994,z201],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,2,15,17,19,21,23],31).1 ++ q.1.map (fun x => ([0,2,15,17,19,21,23],31).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z80,z50,z82,z70],[z1,z80,z89,z236,2356577909],[z0,z213,50316277961605745,z257,z78],[],[z1,z148,50212232378860145,z257,z78],[z1,z80,z89,z236,2356577909],[],[],[z1,z214,28079750237024641,36999127080547011,z201],[],[],[],[z1,z149,55084168401535601,z257,z78],[z1,z149,55084168401535601,z257,z78],[],[],[z1,z148,50212232378860145,32514150161883748,z23],[],[],[],[],[],[],[],[z1,z150,45795494170083953,37281705324880786,z78],[z1,z150,45795494170083953,37281705324880786,z78],[],[],[],[z1,z215,28079750237024641,36999127364706994,z201],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,2,15,17,19,21,23],31) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -2318,8 +2116,6 @@ private def witnessRow_103 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,2,15,17,19,21,23],31) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_104 :
     let p : List ℕ × ℕ := ([0,2,17,19,21,23,25],33)
     ∀ q ∈ witnessTable,
@@ -2328,7 +2124,7 @@ private def witnessRow_104 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,2,17,19,21,23,25],33).1 ++ q.1.map (fun x => ([0,2,17,19,21,23,25],33).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z80,z50,z82,z70],[z1,z80,z50,z82,z70],[z0,z213,z19,z188,z23],[],[z1,z148,z190,z188,z23],[z1,z80,z50,z82,z70],[],[],[z1,z214,z198,z223,z199],[],[],[],[z1,z149,z76,z191,z23],[z1,z149,z76,z191,z23],[],[],[z1,z148,z190,z224,z201],[],[],[],[],[],[],[],[z1,z150,z76,z189,z23],[z1,z150,z76,z189,z23],[],[],[],[z1,z215,z198,z225,z199],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,2,17,19,21,23,25],33).1 ++ q.1.map (fun x => ([0,2,17,19,21,23,25],33).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z80,z50,z82,z70],[z1,z80,z50,z82,z70],[z0,z213,z19,z188,z23],[],[z1,z148,z190,z188,z23],[z1,z80,z50,z82,z70],[],[],[z1,z214,z198,z223,z199],[],[],[],[z1,z149,z76,z191,z23],[z1,z149,z76,z191,z23],[],[],[z1,z148,z190,z224,z201],[],[],[],[],[],[],[],[z1,z150,z76,z189,z23],[z1,z150,z76,z189,z23],[],[],[],[z1,z215,z198,z225,z199],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,2,17,19,21,23,25],33) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -2336,8 +2132,6 @@ private def witnessRow_104 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,2,17,19,21,23,25],33) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_105 :
     let p : List ℕ × ℕ := ([0,2,19,21,23,25,27],35)
     ∀ q ∈ witnessTable,
@@ -2346,7 +2140,7 @@ private def witnessRow_105 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,2,19,21,23,25,27],35).1 ++ q.1.map (fun x => ([0,2,19,21,23,25,27],35).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z80,z50,z82,z70],[z1,z80,z50,z82,z70],[z0,z213,z19,z188,z23],[],[z1,z148,z190,z188,z23],[z1,z80,z50,z82,z70],[],[],[z1,z214,z198,z223,z199],[],[],[],[z1,z149,z76,z191,z23],[z1,z149,z76,z191,z23],[],[],[z1,z148,z190,z224,z201],[],[],[],[],[],[],[],[z1,z150,z76,z189,z23],[z1,z150,z76,z189,z23],[],[],[],[z1,z215,z198,z225,z199],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,2,19,21,23,25,27],35).1 ++ q.1.map (fun x => ([0,2,19,21,23,25,27],35).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z80,z50,z82,z70],[z1,z80,z50,z82,z70],[z0,z213,z19,z188,z23],[],[z1,z148,z190,z188,z23],[z1,z80,z50,z82,z70],[],[],[z1,z214,z198,z223,z199],[],[],[],[z1,z149,z76,z191,z23],[z1,z149,z76,z191,z23],[],[],[z1,z148,z190,z224,z201],[],[],[],[],[],[],[],[z1,z150,z76,z189,z23],[z1,z150,z76,z189,z23],[],[],[],[z1,z215,z198,z225,z199],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,2,19,21,23,25,27],35) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -2354,8 +2148,6 @@ private def witnessRow_105 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,2,19,21,23,25,27],35) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_106 :
     let p : List ℕ × ℕ := ([0,2,21,23,25,27,29],37)
     ∀ q ∈ witnessTable,
@@ -2364,7 +2156,7 @@ private def witnessRow_106 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,2,21,23,25,27,29],37).1 ++ q.1.map (fun x => ([0,2,21,23,25,27,29],37).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z80,z50,z82,z70],[z1,z80,z50,z82,z70],[z0,z213,z19,z188,z23],[],[z1,z148,z190,z188,z23],[z1,z80,z50,z82,z70],[],[],[z1,z214,z198,z223,z199],[],[],[],[z1,z149,z76,z191,z23],[z1,z149,z76,z191,z23],[],[],[z1,z148,z190,z224,z201],[],[],[],[],[],[],[],[z1,z150,z76,z189,z23],[z1,z150,z76,z189,z23],[],[],[],[z1,z215,z198,z225,z199],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,2,21,23,25,27,29],37).1 ++ q.1.map (fun x => ([0,2,21,23,25,27,29],37).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z80,z50,z82,z70],[z1,z80,z50,z82,z70],[z0,z213,z19,z188,z23],[],[z1,z148,z190,z188,z23],[z1,z80,z50,z82,z70],[],[],[z1,z214,z198,z223,z199],[],[],[],[z1,z149,z76,z191,z23],[z1,z149,z76,z191,z23],[],[],[z1,z148,z190,z224,z201],[],[],[],[],[],[],[],[z1,z150,z76,z189,z23],[z1,z150,z76,z189,z23],[],[],[],[z1,z215,z198,z225,z199],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,2,21,23,25,27,29],37) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -2372,8 +2164,6 @@ private def witnessRow_106 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,2,21,23,25,27,29],37) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_107 :
     let p : List ℕ × ℕ := ([0,2,23,25,27,29,31],39)
     ∀ q ∈ witnessTable,
@@ -2382,7 +2172,7 @@ private def witnessRow_107 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,2,23,25,27,29,31],39).1 ++ q.1.map (fun x => ([0,2,23,25,27,29,31],39).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z80,z50,z82,z70],[z1,z80,z50,z82,z70],[z0,z213,z19,z188,z23],[],[z1,z148,z190,z188,z23],[z1,z80,z50,z82,z70],[],[],[z1,z214,z198,z223,z199],[],[],[],[z1,z149,z76,z191,z23],[z1,z149,z76,z191,z23],[],[],[z1,z148,z190,z224,z201],[],[],[],[],[],[],[],[z1,z150,z76,z189,z23],[z1,z150,z76,z189,z23],[],[],[],[z1,z215,z198,z225,z199],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,2,23,25,27,29,31],39).1 ++ q.1.map (fun x => ([0,2,23,25,27,29,31],39).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z80,z50,z82,z70],[z1,z80,z50,z82,z70],[z0,z213,z19,z188,z23],[],[z1,z148,z190,z188,z23],[z1,z80,z50,z82,z70],[],[],[z1,z214,z198,z223,z199],[],[],[],[z1,z149,z76,z191,z23],[z1,z149,z76,z191,z23],[],[],[z1,z148,z190,z224,z201],[],[],[],[],[],[],[],[z1,z150,z76,z189,z23],[z1,z150,z76,z189,z23],[],[],[],[z1,z215,z198,z225,z199],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,2,23,25,27,29,31],39) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -2390,8 +2180,6 @@ private def witnessRow_107 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,2,23,25,27,29,31],39) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_108 :
     let p : List ℕ × ℕ := ([0,2,25,27,29,31,33],41)
     ∀ q ∈ witnessTable,
@@ -2400,7 +2188,7 @@ private def witnessRow_108 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,2,25,27,29,31,33],41).1 ++ q.1.map (fun x => ([0,2,25,27,29,31,33],41).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z80,z50,z82,z70],[z1,z80,z50,z82,z70],[z0,z213,z19,z188,z23],[],[z1,z148,z190,z188,z23],[z1,z80,z50,z82,z70],[],[],[z1,z214,z198,z223,z199],[],[],[],[z1,z149,z76,z191,z23],[z1,z149,z76,z191,z23],[],[],[z1,z148,z190,z224,z201],[],[],[],[],[],[],[],[z1,z150,z76,z189,z23],[z1,z150,z76,z189,z23],[],[],[],[z1,z215,z198,z225,z199],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,2,25,27,29,31,33],41).1 ++ q.1.map (fun x => ([0,2,25,27,29,31,33],41).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z80,z50,z82,z70],[z1,z80,z50,z82,z70],[z0,z213,z19,z188,z23],[],[z1,z148,z190,z188,z23],[z1,z80,z50,z82,z70],[],[],[z1,z214,z198,z223,z199],[],[],[],[z1,z149,z76,z191,z23],[z1,z149,z76,z191,z23],[],[],[z1,z148,z190,z224,z201],[],[],[],[],[],[],[],[z1,z150,z76,z189,z23],[z1,z150,z76,z189,z23],[],[],[],[z1,z215,z198,z225,z199],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,2,25,27,29,31,33],41) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -2408,8 +2196,6 @@ private def witnessRow_108 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,2,25,27,29,31,33],41) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_109 :
     let p : List ℕ × ℕ := ([0,2,27,29,31,33,35],43)
     ∀ q ∈ witnessTable,
@@ -2418,7 +2204,7 @@ private def witnessRow_109 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,2,27,29,31,33,35],43).1 ++ q.1.map (fun x => ([0,2,27,29,31,33,35],43).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z80,z50,z82,z70],[z1,z80,z50,z82,z70],[z0,z213,z19,z188,z23],[],[z1,z148,z190,z188,z23],[z1,z80,z50,z82,z70],[],[],[z1,z214,z198,z223,z199],[],[],[],[z1,z149,z76,z191,z23],[z1,z149,z76,z191,z23],[],[],[z1,z148,z190,z224,z201],[],[],[],[],[],[],[],[z1,z150,z76,z189,z23],[z1,z150,z76,z189,z23],[],[],[],[z1,z215,z198,z225,z199],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,2,27,29,31,33,35],43).1 ++ q.1.map (fun x => ([0,2,27,29,31,33,35],43).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z80,z50,z82,z70],[z1,z80,z50,z82,z70],[z0,z213,z19,z188,z23],[],[z1,z148,z190,z188,z23],[z1,z80,z50,z82,z70],[],[],[z1,z214,z198,z223,z199],[],[],[],[z1,z149,z76,z191,z23],[z1,z149,z76,z191,z23],[],[],[z1,z148,z190,z224,z201],[],[],[],[],[],[],[],[z1,z150,z76,z189,z23],[z1,z150,z76,z189,z23],[],[],[],[z1,z215,z198,z225,z199],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,2,27,29,31,33,35],43) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -2426,8 +2212,6 @@ private def witnessRow_109 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,2,27,29,31,33,35],43) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_110 :
     let p : List ℕ × ℕ := ([0,2,29,31,33,35,37],45)
     ∀ q ∈ witnessTable,
@@ -2436,7 +2220,7 @@ private def witnessRow_110 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,2,29,31,33,35,37],45).1 ++ q.1.map (fun x => ([0,2,29,31,33,35,37],45).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z80,z50,z82,z70],[z1,z80,z50,z82,z70],[z0,z213,z19,z188,z23],[],[z1,z148,z190,z188,z23],[z1,z80,z50,z82,z70],[],[],[z1,z214,z198,z223,z199],[],[],[],[z1,z149,z76,z191,z23],[z1,z149,z76,z191,z23],[],[],[z1,z148,z190,z224,z201],[],[],[],[],[],[],[],[z1,z150,z76,z189,z23],[z1,z150,z76,z189,z23],[],[],[],[z1,z215,z198,z225,z199],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,2,29,31,33,35,37],45).1 ++ q.1.map (fun x => ([0,2,29,31,33,35,37],45).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z80,z50,z82,z70],[z1,z80,z50,z82,z70],[z0,z213,z19,z188,z23],[],[z1,z148,z190,z188,z23],[z1,z80,z50,z82,z70],[],[],[z1,z214,z198,z223,z199],[],[],[],[z1,z149,z76,z191,z23],[z1,z149,z76,z191,z23],[],[],[z1,z148,z190,z224,z201],[],[],[],[],[],[],[],[z1,z150,z76,z189,z23],[z1,z150,z76,z189,z23],[],[],[],[z1,z215,z198,z225,z199],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,2,29,31,33,35,37],45) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -2444,8 +2228,6 @@ private def witnessRow_110 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,2,29,31,33,35,37],45) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_111 :
     let p : List ℕ × ℕ := ([0,2,31,33,35,37,39],47)
     ∀ q ∈ witnessTable,
@@ -2454,7 +2236,7 @@ private def witnessRow_111 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,2,31,33,35,37,39],47).1 ++ q.1.map (fun x => ([0,2,31,33,35,37,39],47).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z80,z50,z82,z70],[z1,z80,z50,z82,z70],[z0,z213,z19,z188,z23],[],[z1,z148,z190,z188,z23],[z1,z80,z50,z82,z70],[],[],[z1,z214,z198,z223,z199],[],[],[],[z1,z149,z76,z191,z23],[z1,z149,z76,z191,z23],[],[],[z1,z148,z190,z224,z201],[],[],[],[],[],[],[],[z1,z150,z76,z189,z23],[z1,z150,z76,z189,z23],[],[],[],[z1,z215,z198,z225,z199],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,2,31,33,35,37,39],47).1 ++ q.1.map (fun x => ([0,2,31,33,35,37,39],47).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z80,z50,z82,z70],[z1,z80,z50,z82,z70],[z0,z213,z19,z188,z23],[],[z1,z148,z190,z188,z23],[z1,z80,z50,z82,z70],[],[],[z1,z214,z198,z223,z199],[],[],[],[z1,z149,z76,z191,z23],[z1,z149,z76,z191,z23],[],[],[z1,z148,z190,z224,z201],[],[],[],[],[],[],[],[z1,z150,z76,z189,z23],[z1,z150,z76,z189,z23],[],[],[],[z1,z215,z198,z225,z199],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,2,31,33,35,37,39],47) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -2462,8 +2244,6 @@ private def witnessRow_111 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,2,31,33,35,37,39],47) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_112 :
     let p : List ℕ × ℕ := ([0,2,33,35,37,39,41],49)
     ∀ q ∈ witnessTable,
@@ -2472,7 +2252,7 @@ private def witnessRow_112 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,2,33,35,37,39,41],49).1 ++ q.1.map (fun x => ([0,2,33,35,37,39,41],49).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z80,z50,z82,z70],[z1,z80,z50,z82,z70],[z0,z213,z19,z188,z23],[],[z1,z148,z190,z188,z23],[z1,z80,z50,z82,z70],[],[],[z1,z214,z198,z223,z199],[],[],[],[z1,z149,z76,z191,z23],[z1,z149,z76,z191,z23],[],[],[z1,z148,z190,z224,z201],[],[],[],[],[],[],[],[z1,z150,z76,z189,z23],[z1,z150,z76,z189,z23],[],[],[],[z1,z215,z198,z225,z199],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,2,33,35,37,39,41],49).1 ++ q.1.map (fun x => ([0,2,33,35,37,39,41],49).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z80,z50,z82,z70],[z1,z80,z50,z82,z70],[z0,z213,z19,z188,z23],[],[z1,z148,z190,z188,z23],[z1,z80,z50,z82,z70],[],[],[z1,z214,z198,z223,z199],[],[],[],[z1,z149,z76,z191,z23],[z1,z149,z76,z191,z23],[],[],[z1,z148,z190,z224,z201],[],[],[],[],[],[],[],[z1,z150,z76,z189,z23],[z1,z150,z76,z189,z23],[],[],[],[z1,z215,z198,z225,z199],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,2,33,35,37,39,41],49) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -2480,8 +2260,6 @@ private def witnessRow_112 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,2,33,35,37,39,41],49) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_113 :
     let p : List ℕ × ℕ := ([0,2,35,37,39,41,43],51)
     ∀ q ∈ witnessTable,
@@ -2490,7 +2268,7 @@ private def witnessRow_113 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,2,35,37,39,41,43],51).1 ++ q.1.map (fun x => ([0,2,35,37,39,41,43],51).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z80,z50,z82,z70],[z1,z80,z50,z82,z70],[z0,z213,z19,z188,z23],[],[z1,z148,z190,z188,z23],[z1,z80,z50,z82,z70],[],[],[z1,z214,z198,z223,z199],[],[],[],[z1,z149,z76,z191,z23],[z1,z149,z76,z191,z23],[],[],[z1,z148,z190,z224,z201],[],[],[],[],[],[],[],[z1,z150,z76,z189,z23],[z1,z150,z76,z189,z23],[],[],[],[z1,z215,z198,z225,z199],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,2,35,37,39,41,43],51).1 ++ q.1.map (fun x => ([0,2,35,37,39,41,43],51).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z80,z50,z82,z70],[z1,z80,z50,z82,z70],[z0,z213,z19,z188,z23],[],[z1,z148,z190,z188,z23],[z1,z80,z50,z82,z70],[],[],[z1,z214,z198,z223,z199],[],[],[],[z1,z149,z76,z191,z23],[z1,z149,z76,z191,z23],[],[],[z1,z148,z190,z224,z201],[],[],[],[],[],[],[],[z1,z150,z76,z189,z23],[z1,z150,z76,z189,z23],[],[],[],[z1,z215,z198,z225,z199],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,2,35,37,39,41,43],51) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -2498,8 +2276,6 @@ private def witnessRow_113 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,2,35,37,39,41,43],51) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_114 :
     let p : List ℕ × ℕ := ([0,2,37,39,41,43,45],53)
     ∀ q ∈ witnessTable,
@@ -2508,7 +2284,7 @@ private def witnessRow_114 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,2,37,39,41,43,45],53).1 ++ q.1.map (fun x => ([0,2,37,39,41,43,45],53).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z80,z50,z82,z70],[z1,z80,z50,z82,z70],[z0,z213,z19,z188,z23],[],[z1,z148,z190,z188,z23],[z1,z80,z50,z82,z70],[],[],[z1,z214,z198,z223,z199],[],[],[],[z1,z149,z76,z191,z23],[z1,z149,z76,z191,z23],[],[],[z1,z148,z190,z224,z201],[],[],[],[],[],[],[],[z1,z150,z76,z189,z23],[z1,z150,z76,z189,z23],[],[],[],[z1,z215,z198,z225,z199],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,2,37,39,41,43,45],53).1 ++ q.1.map (fun x => ([0,2,37,39,41,43,45],53).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z80,z50,z82,z70],[z1,z80,z50,z82,z70],[z0,z213,z19,z188,z23],[],[z1,z148,z190,z188,z23],[z1,z80,z50,z82,z70],[],[],[z1,z214,z198,z223,z199],[],[],[],[z1,z149,z76,z191,z23],[z1,z149,z76,z191,z23],[],[],[z1,z148,z190,z224,z201],[],[],[],[],[],[],[],[z1,z150,z76,z189,z23],[z1,z150,z76,z189,z23],[],[],[],[z1,z215,z198,z225,z199],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,2,37,39,41,43,45],53) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -2516,8 +2292,6 @@ private def witnessRow_114 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,2,37,39,41,43,45],53) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_115 :
     let p : List ℕ × ℕ := ([0,2,39,41,43,45,47],55)
     ∀ q ∈ witnessTable,
@@ -2526,7 +2300,7 @@ private def witnessRow_115 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,2,39,41,43,45,47],55).1 ++ q.1.map (fun x => ([0,2,39,41,43,45,47],55).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z80,z50,z82,z70],[z1,z80,z50,z82,z70],[z0,z213,z19,z188,z23],[],[z1,z148,z190,z188,z23],[z1,z80,z50,z82,z70],[],[],[z1,z214,z198,z223,z199],[],[],[],[z1,z149,z76,z191,z23],[z1,z149,z76,z191,z23],[],[],[z1,z148,z190,z224,z201],[],[],[],[],[],[],[],[z1,z150,z76,z189,z23],[z1,z150,z76,z189,z23],[],[],[],[z1,z215,z198,z225,z199],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,2,39,41,43,45,47],55).1 ++ q.1.map (fun x => ([0,2,39,41,43,45,47],55).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z80,z50,z82,z70],[z1,z80,z50,z82,z70],[z0,z213,z19,z188,z23],[],[z1,z148,z190,z188,z23],[z1,z80,z50,z82,z70],[],[],[z1,z214,z198,z223,z199],[],[],[],[z1,z149,z76,z191,z23],[z1,z149,z76,z191,z23],[],[],[z1,z148,z190,z224,z201],[],[],[],[],[],[],[],[z1,z150,z76,z189,z23],[z1,z150,z76,z189,z23],[],[],[],[z1,z215,z198,z225,z199],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,2,39,41,43,45,47],55) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -2534,8 +2308,6 @@ private def witnessRow_115 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,2,39,41,43,45,47],55) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_116 :
     let p : List ℕ × ℕ := ([0,2,41,43,45,47,49],57)
     ∀ q ∈ witnessTable,
@@ -2544,7 +2316,7 @@ private def witnessRow_116 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,2,41,43,45,47,49],57).1 ++ q.1.map (fun x => ([0,2,41,43,45,47,49],57).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z80,z50,z82,z70],[z1,z80,z50,z82,z70],[z0,z213,z19,z188,z23],[],[z1,z148,z190,z188,z23],[z1,z80,z50,z82,z70],[],[],[z1,z214,z198,z223,z199],[],[],[],[z1,z149,z76,z191,z23],[z1,z149,z76,z191,z23],[],[],[z1,z148,z190,z224,z201],[],[],[],[],[],[],[],[z1,z150,z76,z189,z23],[z1,z150,z76,z189,z23],[],[],[],[z1,z215,z198,z225,z199],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,2,41,43,45,47,49],57).1 ++ q.1.map (fun x => ([0,2,41,43,45,47,49],57).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z80,z50,z82,z70],[z1,z80,z50,z82,z70],[z0,z213,z19,z188,z23],[],[z1,z148,z190,z188,z23],[z1,z80,z50,z82,z70],[],[],[z1,z214,z198,z223,z199],[],[],[],[z1,z149,z76,z191,z23],[z1,z149,z76,z191,z23],[],[],[z1,z148,z190,z224,z201],[],[],[],[],[],[],[],[z1,z150,z76,z189,z23],[z1,z150,z76,z189,z23],[],[],[],[z1,z215,z198,z225,z199],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,2,41,43,45,47,49],57) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -2552,8 +2324,6 @@ private def witnessRow_116 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,2,41,43,45,47,49],57) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_117 :
     let p : List ℕ × ℕ := ([0,2,43,45,47,49,51],59)
     ∀ q ∈ witnessTable,
@@ -2562,7 +2332,7 @@ private def witnessRow_117 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,2,43,45,47,49,51],59).1 ++ q.1.map (fun x => ([0,2,43,45,47,49,51],59).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z80,z50,z82,z70],[z1,z80,z50,z82,z70],[z0,z213,z19,z188,z23],[],[z1,z148,z190,z188,z23],[z1,z80,z50,z82,z70],[],[],[z1,z214,z198,z223,z199],[],[],[],[z1,z149,z76,z191,z23],[z1,z149,z76,z191,z23],[],[],[z1,z148,z190,z224,z201],[],[],[],[],[],[],[],[z1,z150,z76,z189,z23],[z1,z150,z76,z189,z23],[],[],[],[z1,z215,z198,z225,z199],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,2,43,45,47,49,51],59).1 ++ q.1.map (fun x => ([0,2,43,45,47,49,51],59).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z80,z50,z82,z70],[z1,z80,z50,z82,z70],[z0,z213,z19,z188,z23],[],[z1,z148,z190,z188,z23],[z1,z80,z50,z82,z70],[],[],[z1,z214,z198,z223,z199],[],[],[],[z1,z149,z76,z191,z23],[z1,z149,z76,z191,z23],[],[],[z1,z148,z190,z224,z201],[],[],[],[],[],[],[],[z1,z150,z76,z189,z23],[z1,z150,z76,z189,z23],[],[],[],[z1,z215,z198,z225,z199],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,2,43,45,47,49,51],59) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -2570,8 +2340,6 @@ private def witnessRow_117 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,2,43,45,47,49,51],59) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_118 :
     let p : List ℕ × ℕ := ([0,2,45,47,49,51,53],61)
     ∀ q ∈ witnessTable,
@@ -2580,7 +2348,7 @@ private def witnessRow_118 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,2,45,47,49,51,53],61).1 ++ q.1.map (fun x => ([0,2,45,47,49,51,53],61).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z80,z50,z82,z70],[z1,z80,z50,z82,z70],[z0,z213,z19,z188,z23],[],[z1,z148,z190,z188,z23],[z1,z80,z50,z82,z70],[],[],[z1,z214,z198,z223,z199],[],[],[],[z1,z149,z76,z191,z23],[z1,z149,z76,z191,z23],[],[],[z1,z148,z190,z224,z201],[],[],[],[],[],[],[],[z1,z150,z76,z189,z23],[z1,z150,z76,z189,z23],[],[],[],[z1,z215,z198,z225,z199],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,2,45,47,49,51,53],61).1 ++ q.1.map (fun x => ([0,2,45,47,49,51,53],61).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z80,z50,z82,z70],[z1,z80,z50,z82,z70],[z0,z213,z19,z188,z23],[],[z1,z148,z190,z188,z23],[z1,z80,z50,z82,z70],[],[],[z1,z214,z198,z223,z199],[],[],[],[z1,z149,z76,z191,z23],[z1,z149,z76,z191,z23],[],[],[z1,z148,z190,z224,z201],[],[],[],[],[],[],[],[z1,z150,z76,z189,z23],[z1,z150,z76,z189,z23],[],[],[],[z1,z215,z198,z225,z199],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,2,45,47,49,51,53],61) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -2588,8 +2356,6 @@ private def witnessRow_118 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,2,45,47,49,51,53],61) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_119 :
     let p : List ℕ × ℕ := ([0,2,47,49,51,53,55],63)
     ∀ q ∈ witnessTable,
@@ -2598,7 +2364,7 @@ private def witnessRow_119 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,2,47,49,51,53,55],63).1 ++ q.1.map (fun x => ([0,2,47,49,51,53,55],63).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z80,z50,z82,z70],[z1,z80,z50,z82,z70],[z0,z213,z19,z188,z23],[],[z1,z148,z190,z188,z23],[z1,z80,z50,z82,z70],[],[],[z1,z214,z198,z223,z199],[],[],[],[z1,z149,z76,z191,z23],[z1,z149,z76,z191,z23],[],[],[z1,z148,z190,z224,z201],[],[],[],[],[],[],[],[z1,z150,z76,z189,z23],[z1,z150,z76,z189,z23],[],[],[],[z1,z215,z198,z225,z199],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,2,47,49,51,53,55],63).1 ++ q.1.map (fun x => ([0,2,47,49,51,53,55],63).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z80,z50,z82,z70],[z1,z80,z50,z82,z70],[z0,z213,z19,z188,z23],[],[z1,z148,z190,z188,z23],[z1,z80,z50,z82,z70],[],[],[z1,z214,z198,z223,z199],[],[],[],[z1,z149,z76,z191,z23],[z1,z149,z76,z191,z23],[],[],[z1,z148,z190,z224,z201],[],[],[],[],[],[],[],[z1,z150,z76,z189,z23],[z1,z150,z76,z189,z23],[],[],[],[z1,z215,z198,z225,z199],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,2,47,49,51,53,55],63) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -2606,8 +2372,6 @@ private def witnessRow_119 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,2,47,49,51,53,55],63) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_120 :
     let p : List ℕ × ℕ := ([0,2,49,51,53,55,57],65)
     ∀ q ∈ witnessTable,
@@ -2616,7 +2380,7 @@ private def witnessRow_120 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,2,49,51,53,55,57],65).1 ++ q.1.map (fun x => ([0,2,49,51,53,55,57],65).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z80,z50,z82,z70],[z1,z80,z50,z82,z70],[z0,z213,z19,z188,z23],[],[z1,z148,z190,z188,z23],[z1,z80,z50,z82,z70],[],[],[z1,z214,z198,z223,z199],[],[],[],[z1,z149,z76,z191,z23],[z1,z149,z76,z191,z23],[],[],[z1,z148,z190,z224,z201],[],[],[],[],[],[],[],[z1,z150,z76,z189,z23],[z1,z150,z76,z189,z23],[],[],[],[z1,z215,z198,z225,z199],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,2,49,51,53,55,57],65).1 ++ q.1.map (fun x => ([0,2,49,51,53,55,57],65).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z80,z50,z82,z70],[z1,z80,z50,z82,z70],[z0,z213,z19,z188,z23],[],[z1,z148,z190,z188,z23],[z1,z80,z50,z82,z70],[],[],[z1,z214,z198,z223,z199],[],[],[],[z1,z149,z76,z191,z23],[z1,z149,z76,z191,z23],[],[],[z1,z148,z190,z224,z201],[],[],[],[],[],[],[],[z1,z150,z76,z189,z23],[z1,z150,z76,z189,z23],[],[],[],[z1,z215,z198,z225,z199],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,2,49,51,53,55,57],65) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -2624,8 +2388,6 @@ private def witnessRow_120 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,2,49,51,53,55,57],65) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_121 :
     let p : List ℕ × ℕ := ([0,2,51,53,55,57,59],67)
     ∀ q ∈ witnessTable,
@@ -2634,7 +2396,7 @@ private def witnessRow_121 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,2,51,53,55,57,59],67).1 ++ q.1.map (fun x => ([0,2,51,53,55,57,59],67).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z80,z50,z82,z70],[z1,z80,z50,z82,z70],[z0,z213,z19,z188,z23],[],[z1,z148,z190,z188,z23],[z1,z80,z50,z82,z70],[],[],[z1,z214,z198,z223,z199],[],[],[],[z1,z149,z76,z191,z23],[z1,z149,z76,z191,z23],[],[],[z1,z148,z190,z224,z201],[],[],[],[],[],[],[],[z1,z150,z76,z189,z23],[z1,z150,z76,z189,z23],[],[],[],[z1,z215,z198,z225,z199],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,2,51,53,55,57,59],67).1 ++ q.1.map (fun x => ([0,2,51,53,55,57,59],67).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z80,z50,z82,z70],[z1,z80,z50,z82,z70],[z0,z213,z19,z188,z23],[],[z1,z148,z190,z188,z23],[z1,z80,z50,z82,z70],[],[],[z1,z214,z198,z223,z199],[],[],[],[z1,z149,z76,z191,z23],[z1,z149,z76,z191,z23],[],[],[z1,z148,z190,z224,z201],[],[],[],[],[],[],[],[z1,z150,z76,z189,z23],[z1,z150,z76,z189,z23],[],[],[],[z1,z215,z198,z225,z199],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,2,51,53,55,57,59],67) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -2642,8 +2404,6 @@ private def witnessRow_121 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,2,51,53,55,57,59],67) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_122 :
     let p : List ℕ × ℕ := ([0,2,53,55,57,59,61],69)
     ∀ q ∈ witnessTable,
@@ -2652,7 +2412,7 @@ private def witnessRow_122 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,2,53,55,57,59,61],69).1 ++ q.1.map (fun x => ([0,2,53,55,57,59,61],69).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z80,z50,z82,z70],[z1,z80,z50,z82,z70],[z0,z213,z19,z188,z23],[],[z1,z148,z190,z188,z23],[z1,z80,z50,z82,z70],[],[],[z1,z214,z198,z223,z199],[],[],[],[z1,z149,z76,z191,z23],[z1,z149,z76,z191,z23],[],[],[z1,z148,z190,z224,z201],[],[],[],[],[],[],[],[z1,z150,z76,z189,z23],[z1,z150,z76,z189,z23],[],[],[],[z1,z215,z198,z225,z199],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,2,53,55,57,59,61],69).1 ++ q.1.map (fun x => ([0,2,53,55,57,59,61],69).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z80,z50,z82,z70],[z1,z80,z50,z82,z70],[z0,z213,z19,z188,z23],[],[z1,z148,z190,z188,z23],[z1,z80,z50,z82,z70],[],[],[z1,z214,z198,z223,z199],[],[],[],[z1,z149,z76,z191,z23],[z1,z149,z76,z191,z23],[],[],[z1,z148,z190,z224,z201],[],[],[],[],[],[],[],[z1,z150,z76,z189,z23],[z1,z150,z76,z189,z23],[],[],[],[z1,z215,z198,z225,z199],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,2,53,55,57,59,61],69) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -2660,8 +2420,6 @@ private def witnessRow_122 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,2,53,55,57,59,61],69) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_123 :
     let p : List ℕ × ℕ := ([0,2,55,57,59,61,63],70)
     ∀ q ∈ witnessTable,
@@ -2670,7 +2428,7 @@ private def witnessRow_123 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,2,55,57,59,61,63],70).1 ++ q.1.map (fun x => ([0,2,55,57,59,61,63],70).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z80,z50,z82,z70],[z1,z80,z50,z82,z70],[],[],[z1,z148,z190,z188,z23],[],[],[],[],[],[],[],[z1,z149,z76,z191,z23],[],[],[],[],[],[],[],[],[],[],[],[z1,z150,z76,z189,z23],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,2,55,57,59,61,63],70).1 ++ q.1.map (fun x => ([0,2,55,57,59,61,63],70).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,z80,z50,z82,z70],[z1,z80,z50,z82,z70],[],[],[z1,z148,z190,z188,z23],[],[],[],[],[],[],[],[z1,z149,z76,z191,z23],[],[],[],[],[],[],[],[],[],[],[],[z1,z150,z76,z189,z23],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,2,55,57,59,61,63],70) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -2678,8 +2436,6 @@ private def witnessRow_123 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,2,55,57,59,61,63],70) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_124 :
     let p : List ℕ × ℕ := ([0,3,7,10,13,16,17],24)
     ∀ q ∈ witnessTable,
@@ -2688,7 +2444,7 @@ private def witnessRow_124 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,3,7,10,13,16,17],24).1 ++ q.1.map (fun x => ([0,3,7,10,13,16,17],24).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[z1,36470184375001264,37035341975298673,33079449226613875,z86],[],[],[z1,40937569107619921,41502726707900801,37600499575583619,2340189813],[],[],[],[],[],[],[],[z1,40937569107599792,41502726707900801,37600499575583619,z52],[],[],[],[],[],[],[],[],[],[],[],[z1,54729843519037616,50791401491952001,37601599089374083,z52],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,3,7,10,13,16,17],24).1 ++ q.1.map (fun x => ([0,3,7,10,13,16,17],24).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[],[z1,36470184375001264,37035341975298673,33079449226613875,z86],[],[],[z1,40937569107619921,41502726707900801,37600499575583619,2340189813],[],[],[],[],[],[],[],[z1,40937569107599792,41502726707900801,37600499575583619,z52],[],[],[],[],[],[],[],[],[],[],[],[z1,54729843519037616,50791401491952001,37601599089374083,z52],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,3,7,10,13,16,17],24) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -2696,8 +2452,6 @@ private def witnessRow_124 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,3,7,10,13,16,17],24) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_125 :
     let p : List ℕ × ℕ := ([0,3,8,11,14,17,19],25)
     ∀ q ∈ witnessTable,
@@ -2706,7 +2460,7 @@ private def witnessRow_125 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,3,8,11,14,17,19],25).1 ++ q.1.map (fun x => ([0,3,8,11,14,17,19],25).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,36470184375001264,41502726707917425,37600499575583619,z229],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,3,8,11,14,17,19],25).1 ++ q.1.map (fun x => ([0,3,8,11,14,17,19],25).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,36470184375001264,41502726707917425,37600499575583619,z229],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,3,8,11,14,17,19],25) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -2714,8 +2468,6 @@ private def witnessRow_125 :
   exact H4ReconstructionCommon.witnessRow_sound 13 6 ([0,3,8,11,14,17,19],25) witnessTable w
     (fun _ => true) (by decide) hc q hq rfl hl hp hqc
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessRow_126 :
     let p : List ℕ × ℕ := ([0,4,7,11,15,18,19],25)
     ∀ q ∈ witnessTable,
@@ -2724,7 +2476,7 @@ private def witnessRow_126 :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  let w : List (List (ℕ × ℕ)) := List.zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,4,7,11,15,18,19],25).1 ++ q.1.map (fun x => ([0,4,7,11,15,18,19],25).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,40991376188416176,41556533788701057,42067884308198275,2088138117],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
+  let w : List (List (ℕ × ℕ)) := zipWith (fun q c => c.flatMap (H4ReconstructionCommon.unpackWitness (([0,4,7,11,15,18,19],25).1 ++ q.1.map (fun x => ([0,4,7,11,15,18,19],25).1[6]!+q.1[6]!-x)) 7)) witnessTable ([[z1,40991376188416176,41556533788701057,42067884308198275,2088138117],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]] : List (List ℕ))
   have hc : H4ReconstructionCommon.witnessRow 13 6 ([0,4,7,11,15,18,19],25) witnessTable w (fun _ => true) = true := by
     decide +kernel
   dsimp only
@@ -2740,10 +2492,7 @@ private def witnessRow_126 :
 
 
 
-set_option maxRecDepth 100000 in
 set_option maxHeartbeats 1000000 in
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def witnessAll :
     ∀ p ∈ witnessTable, ∀ q ∈ witnessTable,
     
@@ -2752,7 +2501,9 @@ private def witnessAll :
     3*13-7 ≤ ((p.1 ++ q.1.map (fun x => l-x)).flatMap (fun x =>
       ((p.1 ++ q.1.map (fun x => l-x)).filter (fun y => decide (x<y))).map
         (fun y => x+y))).dedup.length := by
-  exact (List.forall_mem_cons.mpr ⟨witnessRow_0, (List.forall_mem_cons.mpr ⟨witnessRow_1, (List.forall_mem_cons.mpr ⟨witnessRow_2, (List.forall_mem_cons.mpr ⟨witnessRow_3, (List.forall_mem_cons.mpr ⟨witnessRow_4, (List.forall_mem_cons.mpr ⟨witnessRow_5, (List.forall_mem_cons.mpr ⟨witnessRow_6, (List.forall_mem_cons.mpr ⟨witnessRow_7, (List.forall_mem_cons.mpr ⟨witnessRow_8, (List.forall_mem_cons.mpr ⟨witnessRow_9, (List.forall_mem_cons.mpr ⟨witnessRow_10, (List.forall_mem_cons.mpr ⟨witnessRow_11, (List.forall_mem_cons.mpr ⟨witnessRow_12, (List.forall_mem_cons.mpr ⟨witnessRow_13, (List.forall_mem_cons.mpr ⟨witnessRow_14, (List.forall_mem_cons.mpr ⟨witnessRow_15, (List.forall_mem_cons.mpr ⟨witnessRow_16, (List.forall_mem_cons.mpr ⟨witnessRow_17, (List.forall_mem_cons.mpr ⟨witnessRow_18, (List.forall_mem_cons.mpr ⟨witnessRow_19, (List.forall_mem_cons.mpr ⟨witnessRow_20, (List.forall_mem_cons.mpr ⟨witnessRow_21, (List.forall_mem_cons.mpr ⟨witnessRow_22, (List.forall_mem_cons.mpr ⟨witnessRow_23, (List.forall_mem_cons.mpr ⟨witnessRow_24, (List.forall_mem_cons.mpr ⟨witnessRow_25, (List.forall_mem_cons.mpr ⟨witnessRow_26, (List.forall_mem_cons.mpr ⟨witnessRow_27, (List.forall_mem_cons.mpr ⟨witnessRow_28, (List.forall_mem_cons.mpr ⟨witnessRow_29, (List.forall_mem_cons.mpr ⟨witnessRow_30, (List.forall_mem_cons.mpr ⟨witnessRow_31, (List.forall_mem_cons.mpr ⟨witnessRow_32, (List.forall_mem_cons.mpr ⟨witnessRow_33, (List.forall_mem_cons.mpr ⟨witnessRow_34, (List.forall_mem_cons.mpr ⟨witnessRow_35, (List.forall_mem_cons.mpr ⟨witnessRow_36, (List.forall_mem_cons.mpr ⟨witnessRow_37, (List.forall_mem_cons.mpr ⟨witnessRow_38, (List.forall_mem_cons.mpr ⟨witnessRow_39, (List.forall_mem_cons.mpr ⟨witnessRow_40, (List.forall_mem_cons.mpr ⟨witnessRow_41, (List.forall_mem_cons.mpr ⟨witnessRow_42, (List.forall_mem_cons.mpr ⟨witnessRow_43, (List.forall_mem_cons.mpr ⟨witnessRow_44, (List.forall_mem_cons.mpr ⟨witnessRow_45, (List.forall_mem_cons.mpr ⟨witnessRow_46, (List.forall_mem_cons.mpr ⟨witnessRow_47, (List.forall_mem_cons.mpr ⟨witnessRow_48, (List.forall_mem_cons.mpr ⟨witnessRow_49, (List.forall_mem_cons.mpr ⟨witnessRow_50, (List.forall_mem_cons.mpr ⟨witnessRow_51, (List.forall_mem_cons.mpr ⟨witnessRow_52, (List.forall_mem_cons.mpr ⟨witnessRow_53, (List.forall_mem_cons.mpr ⟨witnessRow_54, (List.forall_mem_cons.mpr ⟨witnessRow_55, (List.forall_mem_cons.mpr ⟨witnessRow_56, (List.forall_mem_cons.mpr ⟨witnessRow_57, (List.forall_mem_cons.mpr ⟨witnessRow_58, (List.forall_mem_cons.mpr ⟨witnessRow_59, (List.forall_mem_cons.mpr ⟨witnessRow_60, (List.forall_mem_cons.mpr ⟨witnessRow_61, (List.forall_mem_cons.mpr ⟨witnessRow_62, (List.forall_mem_cons.mpr ⟨witnessRow_63, (List.forall_mem_cons.mpr ⟨witnessRow_64, (List.forall_mem_cons.mpr ⟨witnessRow_65, (List.forall_mem_cons.mpr ⟨witnessRow_66, (List.forall_mem_cons.mpr ⟨witnessRow_67, (List.forall_mem_cons.mpr ⟨witnessRow_68, (List.forall_mem_cons.mpr ⟨witnessRow_69, (List.forall_mem_cons.mpr ⟨witnessRow_70, (List.forall_mem_cons.mpr ⟨witnessRow_71, (List.forall_mem_cons.mpr ⟨witnessRow_72, (List.forall_mem_cons.mpr ⟨witnessRow_73, (List.forall_mem_cons.mpr ⟨witnessRow_74, (List.forall_mem_cons.mpr ⟨witnessRow_75, (List.forall_mem_cons.mpr ⟨witnessRow_76, (List.forall_mem_cons.mpr ⟨witnessRow_77, (List.forall_mem_cons.mpr ⟨witnessRow_78, (List.forall_mem_cons.mpr ⟨witnessRow_79, (List.forall_mem_cons.mpr ⟨witnessRow_80, (List.forall_mem_cons.mpr ⟨witnessRow_81, (List.forall_mem_cons.mpr ⟨witnessRow_82, (List.forall_mem_cons.mpr ⟨witnessRow_83, (List.forall_mem_cons.mpr ⟨witnessRow_84, (List.forall_mem_cons.mpr ⟨witnessRow_85, (List.forall_mem_cons.mpr ⟨witnessRow_86, (List.forall_mem_cons.mpr ⟨witnessRow_87, (List.forall_mem_cons.mpr ⟨witnessRow_88, (List.forall_mem_cons.mpr ⟨witnessRow_89, (List.forall_mem_cons.mpr ⟨witnessRow_90, (List.forall_mem_cons.mpr ⟨witnessRow_91, (List.forall_mem_cons.mpr ⟨witnessRow_92, (List.forall_mem_cons.mpr ⟨witnessRow_93, (List.forall_mem_cons.mpr ⟨witnessRow_94, (List.forall_mem_cons.mpr ⟨witnessRow_95, (List.forall_mem_cons.mpr ⟨witnessRow_96, (List.forall_mem_cons.mpr ⟨witnessRow_97, (List.forall_mem_cons.mpr ⟨witnessRow_98, (List.forall_mem_cons.mpr ⟨witnessRow_99, (List.forall_mem_cons.mpr ⟨witnessRow_100, (List.forall_mem_cons.mpr ⟨witnessRow_101, (List.forall_mem_cons.mpr ⟨witnessRow_102, (List.forall_mem_cons.mpr ⟨witnessRow_103, (List.forall_mem_cons.mpr ⟨witnessRow_104, (List.forall_mem_cons.mpr ⟨witnessRow_105, (List.forall_mem_cons.mpr ⟨witnessRow_106, (List.forall_mem_cons.mpr ⟨witnessRow_107, (List.forall_mem_cons.mpr ⟨witnessRow_108, (List.forall_mem_cons.mpr ⟨witnessRow_109, (List.forall_mem_cons.mpr ⟨witnessRow_110, (List.forall_mem_cons.mpr ⟨witnessRow_111, (List.forall_mem_cons.mpr ⟨witnessRow_112, (List.forall_mem_cons.mpr ⟨witnessRow_113, (List.forall_mem_cons.mpr ⟨witnessRow_114, (List.forall_mem_cons.mpr ⟨witnessRow_115, (List.forall_mem_cons.mpr ⟨witnessRow_116, (List.forall_mem_cons.mpr ⟨witnessRow_117, (List.forall_mem_cons.mpr ⟨witnessRow_118, (List.forall_mem_cons.mpr ⟨witnessRow_119, (List.forall_mem_cons.mpr ⟨witnessRow_120, (List.forall_mem_cons.mpr ⟨witnessRow_121, (List.forall_mem_cons.mpr ⟨witnessRow_122, (List.forall_mem_cons.mpr ⟨witnessRow_123, (List.forall_mem_cons.mpr ⟨witnessRow_124, (List.forall_mem_cons.mpr ⟨witnessRow_125, (List.forall_mem_cons.mpr ⟨witnessRow_126, (by simp)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)
+  exact (List.forall_mem_cons.2 ⟨witnessRow_0, (List.forall_mem_cons.2 ⟨witnessRow_1, (List.forall_mem_cons.2 ⟨witnessRow_2, (List.forall_mem_cons.2 ⟨witnessRow_3, (List.forall_mem_cons.2 ⟨witnessRow_4, (List.forall_mem_cons.2 ⟨witnessRow_5, (List.forall_mem_cons.2 ⟨witnessRow_6, (List.forall_mem_cons.2 ⟨witnessRow_7, (List.forall_mem_cons.2 ⟨witnessRow_8, (List.forall_mem_cons.2 ⟨witnessRow_9, (List.forall_mem_cons.2 ⟨witnessRow_10, (List.forall_mem_cons.2 ⟨witnessRow_11, (List.forall_mem_cons.2 ⟨witnessRow_12, (List.forall_mem_cons.2 ⟨witnessRow_13, (List.forall_mem_cons.2 ⟨witnessRow_14, (List.forall_mem_cons.2 ⟨witnessRow_15, (List.forall_mem_cons.2 ⟨witnessRow_16, (List.forall_mem_cons.2 ⟨witnessRow_17, (List.forall_mem_cons.2 ⟨witnessRow_18, (List.forall_mem_cons.2 ⟨witnessRow_19, (List.forall_mem_cons.2 ⟨witnessRow_20, (List.forall_mem_cons.2 ⟨witnessRow_21, (List.forall_mem_cons.2 ⟨witnessRow_22, (List.forall_mem_cons.2 ⟨witnessRow_23, (List.forall_mem_cons.2 ⟨witnessRow_24, (List.forall_mem_cons.2 ⟨witnessRow_25, (List.forall_mem_cons.2 ⟨witnessRow_26, (List.forall_mem_cons.2 ⟨witnessRow_27, (List.forall_mem_cons.2 ⟨witnessRow_28, (List.forall_mem_cons.2 ⟨witnessRow_29, (List.forall_mem_cons.2 ⟨witnessRow_30, (List.forall_mem_cons.2 ⟨witnessRow_31, (List.forall_mem_cons.2 ⟨witnessRow_32, (List.forall_mem_cons.2 ⟨witnessRow_33, (List.forall_mem_cons.2 ⟨witnessRow_34, (List.forall_mem_cons.2 ⟨witnessRow_35, (List.forall_mem_cons.2 ⟨witnessRow_36, (List.forall_mem_cons.2 ⟨witnessRow_37, (List.forall_mem_cons.2 ⟨witnessRow_38, (List.forall_mem_cons.2 ⟨witnessRow_39, (List.forall_mem_cons.2 ⟨witnessRow_40, (List.forall_mem_cons.2 ⟨witnessRow_41, (List.forall_mem_cons.2 ⟨witnessRow_42, (List.forall_mem_cons.2 ⟨witnessRow_43, (List.forall_mem_cons.2 ⟨witnessRow_44, (List.forall_mem_cons.2 ⟨witnessRow_45, (List.forall_mem_cons.2 ⟨witnessRow_46, (List.forall_mem_cons.2 ⟨witnessRow_47, (List.forall_mem_cons.2 ⟨witnessRow_48, (List.forall_mem_cons.2 ⟨witnessRow_49, (List.forall_mem_cons.2 ⟨witnessRow_50, (List.forall_mem_cons.2 ⟨witnessRow_51, (List.forall_mem_cons.2 ⟨witnessRow_52, (List.forall_mem_cons.2 ⟨witnessRow_53, (List.forall_mem_cons.2 ⟨witnessRow_54, (List.forall_mem_cons.2 ⟨witnessRow_55, (List.forall_mem_cons.2 ⟨witnessRow_56, (List.forall_mem_cons.2 ⟨witnessRow_57, (List.forall_mem_cons.2 ⟨witnessRow_58, (List.forall_mem_cons.2 ⟨witnessRow_59, (List.forall_mem_cons.2 ⟨witnessRow_60, (List.forall_mem_cons.2 ⟨witnessRow_61, (List.forall_mem_cons.2 ⟨witnessRow_62, (List.forall_mem_cons.2 ⟨witnessRow_63, (List.forall_mem_cons.2 ⟨witnessRow_64, (List.forall_mem_cons.2 ⟨witnessRow_65, (List.forall_mem_cons.2 ⟨witnessRow_66, (List.forall_mem_cons.2 ⟨witnessRow_67, (List.forall_mem_cons.2 ⟨witnessRow_68, (List.forall_mem_cons.2 ⟨witnessRow_69, (List.forall_mem_cons.2 ⟨witnessRow_70, (List.forall_mem_cons.2 ⟨witnessRow_71, (List.forall_mem_cons.2 ⟨witnessRow_72, (List.forall_mem_cons.2 ⟨witnessRow_73, (List.forall_mem_cons.2 ⟨witnessRow_74, (List.forall_mem_cons.2 ⟨witnessRow_75, (List.forall_mem_cons.2 ⟨witnessRow_76, (List.forall_mem_cons.2 ⟨witnessRow_77, (List.forall_mem_cons.2 ⟨witnessRow_78, (List.forall_mem_cons.2 ⟨witnessRow_79, (List.forall_mem_cons.2 ⟨witnessRow_80, (List.forall_mem_cons.2 ⟨witnessRow_81, (List.forall_mem_cons.2 ⟨witnessRow_82, (List.forall_mem_cons.2 ⟨witnessRow_83, (List.forall_mem_cons.2 ⟨witnessRow_84, (List.forall_mem_cons.2 ⟨witnessRow_85, (List.forall_mem_cons.2 ⟨witnessRow_86, (List.forall_mem_cons.2 ⟨witnessRow_87, (List.forall_mem_cons.2 ⟨witnessRow_88, (List.forall_mem_cons.2 ⟨witnessRow_89, (List.forall_mem_cons.2 ⟨witnessRow_90, (List.forall_mem_cons.2 ⟨witnessRow_91, (List.forall_mem_cons.2 ⟨witnessRow_92, (List.forall_mem_cons.2 ⟨witnessRow_93, (List.forall_mem_cons.2 ⟨witnessRow_94, (List.forall_mem_cons.2 ⟨witnessRow_95, (List.forall_mem_cons.2 ⟨witnessRow_96, (List.forall_mem_cons.2 ⟨witnessRow_97, (List.forall_mem_cons.2 ⟨witnessRow_98, (List.forall_mem_cons.2 ⟨witnessRow_99, (List.forall_mem_cons.2 ⟨witnessRow_100, (List.forall_mem_cons.2 ⟨witnessRow_101, (List.forall_mem_cons.2 ⟨witnessRow_102, (List.forall_mem_cons.2 ⟨witnessRow_103, (List.forall_mem_cons.2 ⟨witnessRow_104, (List.forall_mem_cons.2 ⟨witnessRow_105, (List.forall_mem_cons.2 ⟨witnessRow_106, (List.forall_mem_cons.2 ⟨witnessRow_107, (List.forall_mem_cons.2 ⟨witnessRow_108, (List.forall_mem_cons.2 ⟨witnessRow_109, (List.forall_mem_cons.2 ⟨witnessRow_110, (List.forall_mem_cons.2 ⟨witnessRow_111, (List.forall_mem_cons.2 ⟨witnessRow_112, (List.forall_mem_cons.2 ⟨witnessRow_113, (List.forall_mem_cons.2 ⟨witnessRow_114, (List.forall_mem_cons.2 ⟨witnessRow_115, (List.forall_mem_cons.2 ⟨witnessRow_116, (List.forall_mem_cons.2 ⟨witnessRow_117, (List.forall_mem_cons.2 ⟨witnessRow_118, (List.forall_mem_cons.2 ⟨witnessRow_119, (List.forall_mem_cons.2 ⟨witnessRow_120, (List.forall_mem_cons.2 ⟨witnessRow_121, (List.forall_mem_cons.2 ⟨witnessRow_122, (List.forall_mem_cons.2 ⟨witnessRow_123, (List.forall_mem_cons.2 ⟨witnessRow_124, (List.forall_mem_cons.2 ⟨witnessRow_125, (List.forall_mem_cons.2 ⟨witnessRow_126, (by simp)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)⟩)
+end
+end
 
 private def capped_pairs :
   let P : List (List ℕ × ℕ) := [([0,1,2,3,4,5,6],377),([0,1,2,3,4,5,7],377),([0,1,2,3,4,5,8],377),([0,1,2,3,4,5,9],377),([0,1,2,3,4,6,7],377),([0,1,2,3,4,6,8],377),([0,1,2,3,4,6,9],377),([0,1,2,3,4,6,10],377),([0,1,2,3,4,7,8],377),([0,1,2,3,4,7,9],377),([0,1,2,3,4,7,10],377),([0,1,2,3,4,7,11],377),([0,1,2,3,5,6,7],377),([0,1,2,3,5,6,8],377),([0,1,2,3,5,6,9],377),([0,1,2,3,5,6,11],377),([0,1,2,3,5,7,8],377),([0,1,2,3,5,7,9],377),([0,1,2,3,5,7,10],377),([0,1,2,3,5,7,12],377),([0,1,2,3,5,8,9],377),([0,1,2,3,5,8,10],377),([0,1,2,3,5,8,11],377),([0,1,2,3,5,8,13],377),([0,1,3,4,5,6,7],377),([0,1,3,4,5,6,8],377),([0,1,3,4,5,6,9],377),([0,1,3,4,5,6,10],377),([0,1,3,4,5,6,11],377),([0,1,3,4,5,7,8],377),([0,1,3,4,5,7,9],377),([0,1,3,4,5,7,10],377),([0,1,3,4,5,7,11],377),([0,1,3,4,5,7,12],377),([0,1,3,4,5,8,9],377),([0,1,3,4,5,8,11],377),([0,1,3,4,5,8,12],377),([0,1,3,4,5,8,13],377),([0,1,3,4,5,9,10],377),([0,1,3,4,5,9,12],377),([0,1,3,4,5,9,13],377),([0,1,3,4,5,9,14],377),([0,1,8,9,10,11,12],24),([0,1,8,9,10,11,17],24),([0,1,8,9,10,11,18],24),([0,1,8,9,10,17,18],24),([0,1,9,10,11,12,13],25),([0,1,9,10,11,12,19],25),([0,1,10,11,12,13,14],26),([0,1,11,12,13,14,15],27),([0,1,12,13,14,15,16],28),([0,1,13,14,15,16,17],29),([0,1,14,15,16,17,18],30),([0,1,15,16,17,18,19],31),([0,1,16,17,18,19,20],32),([0,1,17,18,19,20,21],33),([0,1,18,19,20,21,22],34),([0,1,19,20,21,22,23],35),([0,1,20,21,22,23,24],36),([0,1,21,22,23,24,25],37),([0,1,22,23,24,25,26],38),([0,1,23,24,25,26,27],39),([0,1,24,25,26,27,28],40),([0,1,25,26,27,28,29],41),([0,1,26,27,28,29,30],42),([0,1,27,28,29,30,31],43),([0,1,28,29,30,31,32],44),([0,1,29,30,31,32,33],45),([0,1,30,31,32,33,34],46),([0,1,31,32,33,34,35],47),([0,1,32,33,34,35,36],48),([0,1,33,34,35,36,37],49),([0,1,34,35,36,37,38],50),([0,1,35,36,37,38,39],51),([0,1,36,37,38,39,40],52),([0,1,37,38,39,40,41],53),([0,1,38,39,40,41,42],54),([0,1,39,40,41,42,43],55),([0,1,40,41,42,43,44],56),([0,1,41,42,43,44,45],57),([0,1,42,43,44,45,46],58),([0,1,43,44,45,46,47],59),([0,1,44,45,46,47,48],60),([0,1,45,46,47,48,49],61),([0,1,46,47,48,49,50],62),([0,1,47,48,49,50,51],63),([0,1,48,49,50,51,52],64),([0,1,49,50,51,52,53],65),([0,1,50,51,52,53,54],66),([0,1,51,52,53,54,55],67),([0,1,52,53,54,55,56],68),([0,1,53,54,55,56,57],69),([0,1,54,55,56,57,58],70),([0,1,55,56,57,58,59],70),([0,1,56,57,58,59,60],70),([0,1,57,58,59,60,61],70),([0,1,58,59,60,61,62],70),([0,1,59,60,61,62,63],70),([0,1,60,61,62,63,64],70),([0,2,3,5,7,8,9],377),([0,2,9,11,13,15,17],25),([0,2,11,13,15,17,19],27),([0,2,13,15,17,19,21],29),([0,2,15,17,19,21,23],31),([0,2,17,19,21,23,25],33),([0,2,19,21,23,25,27],35),([0,2,21,23,25,27,29],37),([0,2,23,25,27,29,31],39),([0,2,25,27,29,31,33],41),([0,2,27,29,31,33,35],43),([0,2,29,31,33,35,37],45),([0,2,31,33,35,37,39],47),([0,2,33,35,37,39,41],49),([0,2,35,37,39,41,43],51),([0,2,37,39,41,43,45],53),([0,2,39,41,43,45,47],55),([0,2,41,43,45,47,49],57),([0,2,43,45,47,49,51],59),([0,2,45,47,49,51,53],61),([0,2,47,49,51,53,55],63),([0,2,49,51,53,55,57],65),([0,2,51,53,55,57,59],67),([0,2,53,55,57,59,61],69),([0,2,55,57,59,61,63],70),([0,3,7,10,13,16,17],24),([0,3,8,11,14,17,19],25),([0,4,7,11,15,18,19],25)]
@@ -2771,7 +2522,9 @@ end H4Reconstruction13
 namespace H4Reconstruction13
 
 set_option maxRecDepth 100000 in
+section
 set_option maxHeartbeats 0 in
+section
 private def prefixExtend : (List ℕ × ℕ) → List (List ℕ × ℕ) :=
     fun r : List ℕ × ℕ =>
     ((((r.1.tail.flatMap fun x => (r.1.tail.filter fun y => x<y).map fun y => x+y).eraseDups).filter
@@ -2788,437 +2541,158 @@ private def prefixCheck (r : List ℕ × ℕ) : Bool :=
   (if r.1.length = 7 then [r] else (prefixExtend r).flatMap prefixExtend).all
     (fun p => witnessTable.any (fun q => decide (p.1=q.1 ∧ p.2 ≤ q.2)))
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def prefixSpecial : ([([0,1,2,3,4],377),([0,1,2,3,5],377),([0,1,3,4,5],377),([0,2,3,5,7,8,9],377)] : List (List ℕ × ℕ)).all prefixCheck = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def prefixRow_0 : (List.range 70).all (fun y => (prefixRoots 0 y).all prefixCheck) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def prefixRow_1 : (List.range 70).all (fun y => (prefixRoots 1 y).all prefixCheck) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def prefixRow_2 : (List.range 70).all (fun y => (prefixRoots 2 y).all prefixCheck) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def prefixRow_3 : (List.range 70).all (fun y => (prefixRoots 3 y).all prefixCheck) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def prefixRow_4 : (List.range 70).all (fun y => (prefixRoots 4 y).all prefixCheck) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def prefixRow_5 : (List.range 70).all (fun y => (prefixRoots 5 y).all prefixCheck) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def prefixRow_6 : (List.range 70).all (fun y => (prefixRoots 6 y).all prefixCheck) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def prefixRow_7 : (List.range 70).all (fun y => (prefixRoots 7 y).all prefixCheck) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def prefixRow_8 : (List.range 70).all (fun y => (prefixRoots 8 y).all prefixCheck) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def prefixRow_9 : (List.range 70).all (fun y => (prefixRoots 9 y).all prefixCheck) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def prefixRow_10 : (List.range 70).all (fun y => (prefixRoots 10 y).all prefixCheck) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def prefixRow_11 : (List.range 70).all (fun y => (prefixRoots 11 y).all prefixCheck) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def prefixRow_12 : (List.range 70).all (fun y => (prefixRoots 12 y).all prefixCheck) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def prefixRow_13 : (List.range 70).all (fun y => (prefixRoots 13 y).all prefixCheck) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def prefixRow_14 : (List.range 70).all (fun y => (prefixRoots 14 y).all prefixCheck) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def prefixRow_15 : (List.range 70).all (fun y => (prefixRoots 15 y).all prefixCheck) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def prefixRow_16 : (List.range 70).all (fun y => (prefixRoots 16 y).all prefixCheck) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def prefixRow_17 : (List.range 70).all (fun y => (prefixRoots 17 y).all prefixCheck) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def prefixRow_18 : (List.range 70).all (fun y => (prefixRoots 18 y).all prefixCheck) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def prefixRow_19 : (List.range 70).all (fun y => (prefixRoots 19 y).all prefixCheck) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def prefixRow_20 : (List.range 70).all (fun y => (prefixRoots 20 y).all prefixCheck) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def prefixRow_21 : (List.range 70).all (fun y => (prefixRoots 21 y).all prefixCheck) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def prefixRow_22 : (List.range 70).all (fun y => (prefixRoots 22 y).all prefixCheck) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def prefixRow_23 : (List.range 70).all (fun y => (prefixRoots 23 y).all prefixCheck) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def prefixRow_24 : (List.range 70).all (fun y => (prefixRoots 24 y).all prefixCheck) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def prefixRow_25 : (List.range 70).all (fun y => (prefixRoots 25 y).all prefixCheck) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def prefixRow_26 : (List.range 70).all (fun y => (prefixRoots 26 y).all prefixCheck) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def prefixRow_27 : (List.range 70).all (fun y => (prefixRoots 27 y).all prefixCheck) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def prefixRow_28 : (List.range 70).all (fun y => (prefixRoots 28 y).all prefixCheck) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def prefixRow_29 : (List.range 70).all (fun y => (prefixRoots 29 y).all prefixCheck) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def prefixRow_30 : (List.range 70).all (fun y => (prefixRoots 30 y).all prefixCheck) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def prefixRow_31 : (List.range 70).all (fun y => (prefixRoots 31 y).all prefixCheck) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def prefixRow_32 : (List.range 70).all (fun y => (prefixRoots 32 y).all prefixCheck) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def prefixRow_33 : (List.range 70).all (fun y => (prefixRoots 33 y).all prefixCheck) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def prefixRow_34 : (List.range 70).all (fun y => (prefixRoots 34 y).all prefixCheck) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def prefixRow_35 : (List.range 70).all (fun y => (prefixRoots 35 y).all prefixCheck) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def prefixRow_36 : (List.range 70).all (fun y => (prefixRoots 36 y).all prefixCheck) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def prefixRow_37 : (List.range 70).all (fun y => (prefixRoots 37 y).all prefixCheck) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def prefixRow_38 : (List.range 70).all (fun y => (prefixRoots 38 y).all prefixCheck) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def prefixRow_39 : (List.range 70).all (fun y => (prefixRoots 39 y).all prefixCheck) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def prefixRow_40 : (List.range 70).all (fun y => (prefixRoots 40 y).all prefixCheck) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def prefixRow_41 : (List.range 70).all (fun y => (prefixRoots 41 y).all prefixCheck) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def prefixRow_42 : (List.range 70).all (fun y => (prefixRoots 42 y).all prefixCheck) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def prefixRow_43 : (List.range 70).all (fun y => (prefixRoots 43 y).all prefixCheck) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def prefixRow_44 : (List.range 70).all (fun y => (prefixRoots 44 y).all prefixCheck) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def prefixRow_45 : (List.range 70).all (fun y => (prefixRoots 45 y).all prefixCheck) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def prefixRow_46 : (List.range 70).all (fun y => (prefixRoots 46 y).all prefixCheck) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def prefixRow_47 : (List.range 70).all (fun y => (prefixRoots 47 y).all prefixCheck) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def prefixRow_48 : (List.range 70).all (fun y => (prefixRoots 48 y).all prefixCheck) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def prefixRow_49 : (List.range 70).all (fun y => (prefixRoots 49 y).all prefixCheck) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def prefixRow_50 : (List.range 70).all (fun y => (prefixRoots 50 y).all prefixCheck) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def prefixRow_51 : (List.range 70).all (fun y => (prefixRoots 51 y).all prefixCheck) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def prefixRow_52 : (List.range 70).all (fun y => (prefixRoots 52 y).all prefixCheck) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def prefixRow_53 : (List.range 70).all (fun y => (prefixRoots 53 y).all prefixCheck) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def prefixRow_54 : (List.range 70).all (fun y => (prefixRoots 54 y).all prefixCheck) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def prefixRow_55 : (List.range 70).all (fun y => (prefixRoots 55 y).all prefixCheck) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def prefixRow_56 : (List.range 70).all (fun y => (prefixRoots 56 y).all prefixCheck) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def prefixRow_57 : (List.range 70).all (fun y => (prefixRoots 57 y).all prefixCheck) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def prefixRow_58 : (List.range 70).all (fun y => (prefixRoots 58 y).all prefixCheck) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def prefixRow_59 : (List.range 70).all (fun y => (prefixRoots 59 y).all prefixCheck) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def prefixRow_60 : (List.range 70).all (fun y => (prefixRoots 60 y).all prefixCheck) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def prefixRow_61 : (List.range 70).all (fun y => (prefixRoots 61 y).all prefixCheck) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def prefixRow_62 : (List.range 70).all (fun y => (prefixRoots 62 y).all prefixCheck) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def prefixRow_63 : (List.range 70).all (fun y => (prefixRoots 63 y).all prefixCheck) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def prefixRow_64 : (List.range 70).all (fun y => (prefixRoots 64 y).all prefixCheck) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def prefixRow_65 : (List.range 70).all (fun y => (prefixRoots 65 y).all prefixCheck) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def prefixRow_66 : (List.range 70).all (fun y => (prefixRoots 66 y).all prefixCheck) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def prefixRow_67 : (List.range 70).all (fun y => (prefixRoots 67 y).all prefixCheck) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def prefixRow_68 : (List.range 70).all (fun y => (prefixRoots 68 y).all prefixCheck) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def prefixRow_69 : (List.range 70).all (fun y => (prefixRoots 69 y).all prefixCheck) = true := by
-  decide +kernel
+theorem ckm1 (ν1 : _) (h : (List.range 70).all (fun y => (prefixRoots ν1 y).all prefixCheck) = true := by
+    decide +kernel) :
+    (List.range 70).all (fun y => (prefixRoots ν1 y).all prefixCheck) = true := h
+
+private def prefixRow_0 := ckm1 0
+
+private def prefixRow_1 := ckm1 1
+
+private def prefixRow_2 := ckm1 2
+
+private def prefixRow_3 := ckm1 3
+
+private def prefixRow_4 := ckm1 4
+
+private def prefixRow_5 := ckm1 5
+
+private def prefixRow_6 := ckm1 6
+
+private def prefixRow_7 := ckm1 7
+
+private def prefixRow_8 := ckm1 8
+
+private def prefixRow_9 := ckm1 9
+
+private def prefixRow_10 := ckm1 10
+
+private def prefixRow_11 := ckm1 11
+
+private def prefixRow_12 := ckm1 12
+
+private def prefixRow_13 := ckm1 13
+
+private def prefixRow_14 := ckm1 14
+
+private def prefixRow_15 := ckm1 15
+
+private def prefixRow_16 := ckm1 16
+
+private def prefixRow_17 := ckm1 17
+
+private def prefixRow_18 := ckm1 18
+
+private def prefixRow_19 := ckm1 19
+
+private def prefixRow_20 := ckm1 20
+
+private def prefixRow_21 := ckm1 21
+
+private def prefixRow_22 := ckm1 22
+
+private def prefixRow_23 := ckm1 23
+
+private def prefixRow_24 := ckm1 24
+
+private def prefixRow_25 := ckm1 25
+
+private def prefixRow_26 := ckm1 26
+
+private def prefixRow_27 := ckm1 27
+
+private def prefixRow_28 := ckm1 28
+
+private def prefixRow_29 := ckm1 29
+
+private def prefixRow_30 := ckm1 30
+
+private def prefixRow_31 := ckm1 31
+
+private def prefixRow_32 := ckm1 32
+
+private def prefixRow_33 := ckm1 33
+
+private def prefixRow_34 := ckm1 34
+
+private def prefixRow_35 := ckm1 35
+
+private def prefixRow_36 := ckm1 36
+
+private def prefixRow_37 := ckm1 37
+
+private def prefixRow_38 := ckm1 38
+
+private def prefixRow_39 := ckm1 39
+
+private def prefixRow_40 := ckm1 40
+
+private def prefixRow_41 := ckm1 41
+
+private def prefixRow_42 := ckm1 42
+
+private def prefixRow_43 := ckm1 43
+
+private def prefixRow_44 := ckm1 44
+
+private def prefixRow_45 := ckm1 45
+
+private def prefixRow_46 := ckm1 46
+
+private def prefixRow_47 := ckm1 47
+
+private def prefixRow_48 := ckm1 48
+
+private def prefixRow_49 := ckm1 49
+
+private def prefixRow_50 := ckm1 50
+
+private def prefixRow_51 := ckm1 51
+
+private def prefixRow_52 := ckm1 52
+
+private def prefixRow_53 := ckm1 53
+
+private def prefixRow_54 := ckm1 54
+
+private def prefixRow_55 := ckm1 55
+
+private def prefixRow_56 := ckm1 56
+
+private def prefixRow_57 := ckm1 57
+
+private def prefixRow_58 := ckm1 58
+
+private def prefixRow_59 := ckm1 59
+
+private def prefixRow_60 := ckm1 60
+
+private def prefixRow_61 := ckm1 61
+
+private def prefixRow_62 := ckm1 62
+
+private def prefixRow_63 := ckm1 63
+
+private def prefixRow_64 := ckm1 64
+
+private def prefixRow_65 := ckm1 65
+
+private def prefixRow_66 := ckm1 66
+
+private def prefixRow_67 := ckm1 67
+
+private def prefixRow_68 := ckm1 68
+
+private def prefixRow_69 := ckm1 69
 
 private def prefixRows (x : ℕ) (hx : x < 70) :
     (List.range 70).all (fun y => (prefixRoots x y).all prefixCheck) = true := by
   interval_cases x
-  · exact prefixRow_0
-  · exact prefixRow_1
-  · exact prefixRow_2
-  · exact prefixRow_3
-  · exact prefixRow_4
-  · exact prefixRow_5
-  · exact prefixRow_6
-  · exact prefixRow_7
-  · exact prefixRow_8
-  · exact prefixRow_9
-  · exact prefixRow_10
-  · exact prefixRow_11
-  · exact prefixRow_12
-  · exact prefixRow_13
-  · exact prefixRow_14
-  · exact prefixRow_15
-  · exact prefixRow_16
-  · exact prefixRow_17
-  · exact prefixRow_18
-  · exact prefixRow_19
-  · exact prefixRow_20
-  · exact prefixRow_21
-  · exact prefixRow_22
-  · exact prefixRow_23
-  · exact prefixRow_24
-  · exact prefixRow_25
-  · exact prefixRow_26
-  · exact prefixRow_27
-  · exact prefixRow_28
-  · exact prefixRow_29
-  · exact prefixRow_30
-  · exact prefixRow_31
-  · exact prefixRow_32
-  · exact prefixRow_33
-  · exact prefixRow_34
-  · exact prefixRow_35
-  · exact prefixRow_36
-  · exact prefixRow_37
-  · exact prefixRow_38
-  · exact prefixRow_39
-  · exact prefixRow_40
-  · exact prefixRow_41
-  · exact prefixRow_42
-  · exact prefixRow_43
-  · exact prefixRow_44
-  · exact prefixRow_45
-  · exact prefixRow_46
-  · exact prefixRow_47
-  · exact prefixRow_48
-  · exact prefixRow_49
-  · exact prefixRow_50
-  · exact prefixRow_51
-  · exact prefixRow_52
-  · exact prefixRow_53
-  · exact prefixRow_54
-  · exact prefixRow_55
-  · exact prefixRow_56
-  · exact prefixRow_57
-  · exact prefixRow_58
-  · exact prefixRow_59
-  · exact prefixRow_60
-  · exact prefixRow_61
-  · exact prefixRow_62
-  · exact prefixRow_63
-  · exact prefixRow_64
-  · exact prefixRow_65
-  · exact prefixRow_66
-  · exact prefixRow_67
-  · exact prefixRow_68
-  · exact prefixRow_69
+  exacts [prefixRow_0, prefixRow_1, prefixRow_2, prefixRow_3, prefixRow_4, prefixRow_5, prefixRow_6, prefixRow_7, prefixRow_8, prefixRow_9, prefixRow_10, prefixRow_11, prefixRow_12, prefixRow_13, prefixRow_14, prefixRow_15, prefixRow_16, prefixRow_17, prefixRow_18, prefixRow_19, prefixRow_20, prefixRow_21, prefixRow_22, prefixRow_23, prefixRow_24, prefixRow_25, prefixRow_26, prefixRow_27, prefixRow_28, prefixRow_29, prefixRow_30, prefixRow_31, prefixRow_32, prefixRow_33, prefixRow_34, prefixRow_35, prefixRow_36, prefixRow_37, prefixRow_38, prefixRow_39, prefixRow_40, prefixRow_41, prefixRow_42, prefixRow_43, prefixRow_44, prefixRow_45, prefixRow_46, prefixRow_47, prefixRow_48, prefixRow_49, prefixRow_50, prefixRow_51, prefixRow_52, prefixRow_53, prefixRow_54, prefixRow_55, prefixRow_56, prefixRow_57, prefixRow_58, prefixRow_59, prefixRow_60, prefixRow_61, prefixRow_62, prefixRow_63, prefixRow_64, prefixRow_65, prefixRow_66, prefixRow_67, prefixRow_68, prefixRow_69]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private def prefix_table :
   let P : List (List ℕ × ℕ) := [([0,1,2,3,4,5,6],377),
     ([0,1,2,3,4,5,7],377),
@@ -3363,18 +2837,17 @@ private def prefix_table :
   dsimp only
   intro r hr p hp
   have hgood : prefixCheck r = true := by
-    rcases List.mem_append.mp hr with hs | hg
-    · exact List.all_eq_true.mp prefixSpecial r hs
-    · obtain ⟨x, hx, hr⟩ := List.mem_flatMap.mp hg
-      obtain ⟨y, hy, hr⟩ := List.mem_flatMap.mp hr
-      have hrow := prefixRows x (List.mem_range.mp hx)
-      exact List.all_eq_true.mp (List.all_eq_true.mp hrow y hy) r hr
-  have hh := List.all_eq_true.mp hgood p hp
+    rcases List.mem_append.1 hr with hs | hg
+    · exact all_eq_true.mp prefixSpecial r hs
+    · obtain ⟨x, hx, hr⟩ := mem_flatMap.1 hg
+      obtain ⟨y, hy, hr⟩ := mem_flatMap.1 hr
+      have hrow := prefixRows x (List.mem_range.1 hx)
+      exact all_eq_true.mp (all_eq_true.mp hrow y hy) r hr
+  have hh := all_eq_true.mp hgood p hp
   simpa only [List.any_eq_true, decide_eq_true_eq, witnessTable] using hh
+end
+end
 
-end H4Reconstruction13
-
-namespace H4Reconstruction13
 open OMA.S_arxiv_2608_04760
 
 end H4Reconstruction13
@@ -3514,7 +2987,7 @@ private def indexed_bound :
     (∀ i, i<13 → a i ≤ l) → 2*13-2 ≤ l →
     (∃ b, (((List.range 7).map a),b) ∈ P ∧ l ≤ b) →
     (∃ b, (((List.range 7).map (fun i => l-a (13-1-i))),b) ∈ P ∧ l ≤ b) →
-    3*13-7 ≤ (restrictedSumset ((Finset.range 13).image a)).card := by
+    3*13-7 ≤ (restrictedSumset ((range 13).image a)).card := by
   dsimp only
   intro a l hs hb hd hp hq
   obtain ⟨bp,hp,hbp⟩ := hp
@@ -3841,11 +3314,11 @@ private def prefix_of_residual (a : ℕ → ℕ)
     rcases h4 with h4 | h4
     · apply five 377 ?_ hdiam
       dsimp only [roots]
-      apply List.mem_append_left
+      apply mem_append_left
       simp [List.range,List.range.loop,h0,hseed.1,hseed.2,h3,h4]
     · apply five 377 ?_ hdiam
       dsimp only [roots]
-      apply List.mem_append_left
+      apply mem_append_left
       simp [List.range,List.range.loop,h0,hseed.1,hseed.2,h3,h4]
   by_cases hn13 : (a 1,a 2)=(1,3)
   · have hseed := Prod.mk.inj hn13
@@ -3856,7 +3329,7 @@ private def prefix_of_residual (a : ℕ → ℕ)
         omega
     apply five 377 ?_ hdiam
     dsimp only [roots]
-    apply List.mem_append_left
+    apply mem_append_left
     simp [List.range,List.range.loop,h0,hseed.1,hseed.2,h3,h4']
   by_cases hn23 : (a 1,a 2)=(2,3)
   · have hseed := Prod.mk.inj hn23
@@ -3872,7 +3345,7 @@ private def prefix_of_residual (a : ℕ → ℕ)
       simp [List.range,List.range.loop,h0,hseed.1,hseed.2,h3,h4',h5,h6]
     have hr : ([0,2,3,5,7,8,9],377) ∈ roots := by
       dsimp only [roots]
-      exact List.mem_append_left _ (by simp)
+      exact mem_append_left _ (by simp)
     have hp : ([0,2,3,5,7,8,9],377) ∈
         (if ([0,2,3,5,7,8,9],377).1.length=7 then [([0,2,3,5,7,8,9],377)]
           else (extend ([0,2,3,5,7,8,9],377)).flatMap extend) := by simp
@@ -3894,12 +3367,12 @@ private def prefix_of_residual (a : ℕ → ℕ)
     rw [he]
     dsimp only [roots]
     apply List.mem_append_right
-    apply List.mem_flatMap.mpr
-    refine ⟨a 1,List.mem_range.mpr (by omega),?_⟩
-    apply List.mem_flatMap.mpr
-    refine ⟨a 2,List.mem_range.mpr (by omega),?_⟩
+    apply mem_flatMap.2
+    refine ⟨a 1,List.mem_range.2 (by omega),?_⟩
+    apply mem_flatMap.2
+    refine ⟨a 2,List.mem_range.2 (by omega),?_⟩
     rw [if_pos ⟨hx,hxy,hcop,hn12,hn13,hn23⟩]
-    apply List.mem_filter.mpr
+    apply List.mem_filter.2
     refine ⟨hr,?_⟩
     change decide (2*13-2 ≤ b ∧ z+(13-5) ≤ b)=true
     apply decide_eq_true
@@ -3934,7 +3407,7 @@ theorem proved :
       b (13-1)-b 2 ≤ 2*13-10 ∨ b (13-1)-b 1-b 2 ≤ 2*13-12) ∧
     b (13-1) ≤ 377 ∧
     ((b 1,b 2) ≠ (1,2) → (b 1,b 2) ≠ (1,3) → (b 1,b 2) ≠ (2,3) → b (13-1) ≤ 70)) →
-  3*13-7 ≤ (OMA.S_arxiv_2608_04760.restrictedSumset ((Finset.range 13).image a)).card := by
+  3*13-7 ≤ (OMA.S_arxiv_2608_04760.restrictedSumset ((range 13).image a)).card := by
   intro a hl hall
   let r := fun i : ℕ => a (13-1)-a (13-1-i)
   obtain ⟨h0,hs,hgen,hcop,h3,h4,hshortA,hshortB,hdiam,hcap⟩ := hall a (Or.inl rfl)

@@ -1,4 +1,7 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H2_R1_H1_R1_H3_R3_H2_R1_H4_R1_H4_R1_H4_R1
+open Bool (and_eq_true and_eq_true_iff eq_false_iff false_eq_true or_eq_true or_eq_true_iff)
+open Function (comp_apply)
+open Nat (ModEq cast_sub coprime_primes dvd_of_mod_eq_zero le_of_dvd le_succ mod_lt odd_iff prime_three prime_two sub_le)
 
 /-!
 For the 71, 73 and 127 residual equation, suppose 191 is the least ordinary
@@ -20,10 +23,7 @@ The remaining forest bounds come from `RapidFourRemaining.lean` through
 `coverage_bound`. Their state records whether 37 is present and the unused
 factors of three. Both choices of side are covered.
 
-The nine-prime normalization follows PR #41536 and @studer's six-prime balance
 in PR #35627. The finite candidate and Mersenne arguments build on MatriX-'s
-PR #42675 and @studer's prime-path inequalities. The upstream prime-source
-lemmas are due to @adammcarter and @Dugongue. @npnelson and @huurou supplied
 earlier numerical evidence for the exponent-eleven support restrictions.
 The structural reduction identifying 19 and the two branches is PR #43647.
 
@@ -59,7 +59,7 @@ theorem products_filter_complete (H : Nat) (slots : List Nat) (f : Nat → Bool)
       have hfilter : (c::cs).filter f = c :: cs.filter f := by simp [hf]
       rw [hfilter,List.prod_cons,products,List.mem_append]
       right
-      exact List.mem_filter.mpr ⟨List.mem_map.mpr ⟨_,hm,rfl⟩,decide_eq_true_eq.mpr hprod⟩
+      exact List.mem_filter.2 ⟨List.mem_map.2 ⟨_,hm,rfl⟩,decide_eq_true_eq.mpr hprod⟩
     · have hf' : f c = false := by cases hfc : f c <;> simp_all
       have htail : (cs.filter f).prod ≤ H := by simpa [hf'] using hH
       have hfilter : (c::cs).filter f = cs.filter f := by simp [hf']
@@ -117,14 +117,14 @@ theorem candidate_of_form {K b lo hi p k j : Nat} {slots : List Nat}
     ac_rfl
   have hm : p+1 ∈ shifts K b hi slots := by
     unfold shifts
-    apply List.mem_flatMap.mpr
+    apply List.mem_flatMap.2
     refine ⟨d,hdm,?_⟩
-    apply List.mem_flatMap.mpr
-    refine ⟨j,List.mem_range.mpr (by omega),?_⟩
+    apply List.mem_flatMap.2
+    refine ⟨j,List.mem_range.2 (by omega),?_⟩
     rw [hshift]
     exact doubles_complete _ _ _ _ (by omega) (by rw [← hshift]; omega)
   unfold candidates
-  exact List.mem_filter.mpr ⟨List.mem_map.mpr ⟨p+1,hm,by omega⟩,
+  exact List.mem_filter.2 ⟨List.mem_map.2 ⟨p+1,hm,by omega⟩,
     decide_eq_true_eq.mpr ⟨hlo,hhi⟩⟩
 
 def modPow (m a : Nat) : Nat → Nat → Nat
@@ -136,26 +136,26 @@ def modPow (m a : Nat) : Nat → Nat → Nat
 theorem modPow_lt (m a fuel e : Nat) (hm : 0 < m) :
     modPow m a fuel e < m := by
   cases fuel with
-  | zero => exact Nat.mod_lt _ hm
+  | zero => exact mod_lt _ hm
   | succ fuel =>
     simp only [modPow]
-    split <;> exact Nat.mod_lt _ hm
+    split <;> exact mod_lt _ hm
 theorem modPow_modEq (m a fuel e : Nat) (he : e < 2^fuel) :
     modPow m a fuel e ≡ a^e [MOD m] := by
   induction fuel generalizing e with
   | zero =>
     have he0 : e=0 := by simpa using he
-    simp [he0,modPow,Nat.ModEq]
+    simp [he0,modPow,ModEq]
   | succ fuel ih =>
     by_cases he0 : e=0
-    · simp [he0,modPow,Nat.ModEq]
+    · simp [he0,modPow,ModEq]
     · have hh : e/2 < 2^fuel := by rw [pow_succ] at he; omega
       let r := modPow m a fuel (e/2)
       have hr : r ≡ a^(e/2) [MOD m] := ih (e/2) hh
       simp only [modPow,if_neg he0]
       change (r*r*a^(e%2))%m ≡ a^e [MOD m]
       calc
-        (r*r*a^(e%2))%m ≡ r*r*a^(e%2) [MOD m] := by simp [Nat.ModEq]
+        (r*r*a^(e%2))%m ≡ r*r*a^(e%2) [MOD m] := by simp [ModEq]
         _ ≡ a^(e/2)*a^(e/2)*a^(e%2) [MOD m] :=
           (hr.mul hr).mul (Nat.ModEq.refl _)
         _ ≡ a^e [MOD m] := by
@@ -172,7 +172,7 @@ theorem divisorReject_sound {p a : Nat} (h : divisorReject p a = true) : ¬ p.Pr
   intro hp
   unfold divisorReject at h
   obtain ⟨ha,hap,hd⟩ := decide_eq_true_eq.mp h
-  rcases (Nat.dvd_prime hp).mp (Nat.dvd_of_mod_eq_zero hd) with h1 | h2 <;> omega
+  rcases (Nat.dvd_prime hp).1 (dvd_of_mod_eq_zero hd) with h1 | h2 <;> omega
 def fermatReject (fuel p a : Nat) : Bool :=
   decide (1<a ∧ a<p ∧ p-1<2^fuel) && !(modPow p a fuel (p-1) == 1)
 theorem fermatReject_sound {fuel p a : Nat} (h : fermatReject fuel p a = true) :
@@ -182,9 +182,9 @@ theorem fermatReject_sound {fuel p a : Nat} (h : fermatReject fuel p a = true) :
   obtain ⟨hguard,hbad⟩ := (Bool.and_eq_true_eq_eq_true_and_eq_true _ _).mp h
   obtain ⟨ha,hap,hfuel⟩ := decide_eq_true_eq.mp hguard
   have hn : ¬ p ∣ a := fun hd => by
-    have hle := Nat.le_of_dvd (by omega : 0<a) hd
+    have hle := le_of_dvd (by omega : 0<a) hd
     omega
-  have hc : a.Coprime p := ((hp.coprime_iff_not_dvd).mpr hn).symm
+  have hc : a.Coprime p := ((hp.coprime_iff_not_dvd).2 hn).symm
   have hf := Nat.ModEq.pow_card_sub_one_eq_one hp hc
   change a^(p-1)%p = 1%p at hf
   have hmod : modPow p a fuel (p-1) = 1 := by
@@ -223,9 +223,9 @@ def mCheck (k : Nat) : Bool :=
 private theorem mCheck_all : (List.range 62).all mCheck = true := by decide
 private theorem mExp_allowed {q k : Nat} (hq : q.Prime)
     (hk : q+1=2^k) (h62 : k<62) : k ∈ mExponents := by
-  have hm := (List.all_eq_true.mp mCheck_all) k (List.mem_range.mpr h62)
+  have hm := (List.all_eq_true.mp mCheck_all) k (List.mem_range.2 h62)
   have heq : 2^k-1=q := by omega
-  simp only [mCheck, Bool.or_eq_true, decide_eq_true_eq, or_assoc] at hm
+  simp only [mCheck, or_eq_true, decide_eq_true_eq, or_assoc] at hm
   rcases hm with hlt | hmem | h
   · have hp := hq.two_le
     interval_cases k <;> norm_num at hk <;> omega
@@ -245,7 +245,7 @@ private theorem mSmall {q k : Nat} (hq : q.Prime) (hk : q+1=2^k)
     have hp : 2^62 ≤ 2^k := Nat.pow_le_pow_right (by norm_num) hn
     omega
   rw [← mValues_map]
-  exact List.mem_map.mpr ⟨k,mExp_allowed hq hk hk62,by omega⟩
+  exact List.mem_map.2 ⟨k,mExp_allowed hq hk hk62,by omega⟩
 def mt (x : Nat) : Frac :=
   mValues.foldl (fun acc p => acc.mul (if x<p then bWeight p else ⟨1,1⟩))
     ⟨2^60,2^60-1⟩
@@ -270,7 +270,7 @@ private theorem val_mul (a b : Frac) : (a.mul b).val = a.val * b.val := by
   simp only [Frac.mul, Frac.val, Nat.cast_mul, div_mul_div_comm]
 
 private theorem val_b {p : Nat} (hp : 2 ≤ p) : (bWeight p).val = BW p := by
-  simp [bWeight, Frac.val, BW, Nat.cast_sub (by omega : 1 ≤ p)]
+  simp [bWeight, Frac.val, BW, cast_sub (by omega : 1 ≤ p)]
 
 private theorem fold_val (l : List Nat) (f : Nat → Frac) (a : Frac) :
     (l.foldl (fun acc p => acc.mul (f p)) a).val =
@@ -315,7 +315,7 @@ theorem mersenne_large (x : Nat) (R : Finset Nat)
   have hsub : S ⊆ mValues.toFinset := by
     intro p hps
     obtain ⟨k,hk⟩ := hm p (hS hps)
-    exact List.mem_toFinset.mpr (mSmall (hp p (hS hps)) hk (Finset.mem_filter.mp hps).2)
+    exact List.mem_toFinset.2 (mSmall (hp p (hS hps)) hk (Finset.mem_filter.1 hps).2)
   have hB : (∏ p ∈ S, BW p) = ∏ p ∈ S, MB x p :=
     Finset.prod_congr rfl (fun p hps => (if_pos (hx p (hS hps))).symm)
   have hsmall : (∏ p ∈ S, BW p) ≤ ∏ p ∈ mValues.toFinset, MB x p := by
@@ -324,10 +324,10 @@ theorem mersenne_large (x : Nat) (R : Finset Nat)
     · intro p hps
       exact le_trans (by norm_num) (mb_ge x (hp p (hS hps)).two_le)
     · intro p hpm _
-      exact mb_ge x (mValues_ge p (List.mem_toFinset.mp hpm))
+      exact mb_ge x (mValues_ge p (List.mem_toFinset.1 hpm))
   have htail : (∏ p ∈ Q, BW p) ≤ (2^60 : ℚ)/(2^60-1) := by
     have ht := tail_bound Q.card Q (2^62-1) rfl (by norm_num)
-      (fun p hpq => by have hh := (Finset.mem_filter.mp hpq).2; omega)
+      (fun p hpq => by have hh := (Finset.mem_filter.1 hpq).2; omega)
       (fun p hpq p' hpq' hlt => by
         obtain ⟨k,hk⟩ := hm p (hQ hpq)
         obtain ⟨k',hk'⟩ := hm p' (hQ hpq')
@@ -344,7 +344,7 @@ theorem mersenne_large (x : Nat) (R : Finset Nat)
   rw [hsplit,mt_val]
   exact mul_le_mul hsmall htail
     (Finset.prod_nonneg (fun p hpq => (bw_pos (hp p (hQ hpq)).two_le).le))
-    (Finset.prod_nonneg (fun p hpm => (le_trans (by norm_num) (mb_ge x (mValues_ge p (List.mem_toFinset.mp hpm))))))
+    (Finset.prod_nonneg (fun p hpm => (le_trans (by norm_num) (mb_ge x (mValues_ge p (List.mem_toFinset.1 hpm))))))
 
 end Core243Large
 
@@ -387,7 +387,7 @@ theorem absent_root {a : ℕ} {T : Finset ℕ} (bal : balance a T)
     ∑ p ∈ S, (p+1).factorization 3 = 4 := by
   classical
   dsimp only
-  have still31 : 31 ∈ T.erase 23 := mem_erase.mpr ⟨by decide,h31⟩
+  have still31 : 31 ∈ T.erase 23 := mem_erase.2 ⟨by decide,h31⟩
   unfold balance at bal
   rw [← mul_prod_erase T (fun p : ℕ => p+1) h23, ← mul_prod_erase T (fun p : ℕ => p) h23,
     ← mul_prod_erase (T.erase 23) (fun p : ℕ => p+1) still31,
@@ -488,7 +488,7 @@ private theorem four {p : Pattern} (hv : value p = 4) : p ∈ absentPatterns := 
 theorem bounded_cost {S : Finset ℕ} (h : ∑ p∈S,cost p ≤ 5) :
     ∀ p ∈ S, cost p ≤ 5 := by
   intro p hp
-  exact (Finset.single_le_sum (f := cost) (fun _ _ => Nat.zero_le _) hp).trans h
+  exact (single_le_sum (f := cost) (fun _ _ => Nat.zero_le _) hp).trans h
 
 /-- Every actual normalized solution starts in one of the seven 37-present jobs. -/
 theorem present {a : ℕ} {T : Finset ℕ} (bal : ElevenPartitionStart.balance a T)
@@ -510,13 +510,13 @@ theorem absent {a : ℕ} {T : Finset ℕ} (bal : ElevenPartitionStart.balance a 
 
 /-- An actual positive cost is always admitted by its partition slot. -/
 theorem count_pos {S : Finset ℕ} {p : ℕ} (hp : p∈S) : 0 < count S (cost p) := by
-  exact Finset.card_pos.mpr ⟨p,Finset.mem_filter.mpr ⟨hp,rfl⟩⟩
+  exact card_pos.2 ⟨p,mem_filter.2 ⟨hp,rfl⟩⟩
 
 /-- Erasing one prime updates every slot exactly, including repeated costs. -/
 theorem erase_count {S : Finset ℕ} {p : ℕ} (hp : p∈S) (j : ℕ) :
     count (S.erase p) j = count S j - if cost p=j then 1 else 0 := by
-  have he := count_insert (Finset.notMem_erase p S) j
-  rw [Finset.insert_erase hp] at he
+  have he := count_insert (notMem_erase p S) j
+  rw [insert_erase hp] at he
   omega
 
 /-- This is the exact integer update in the C++ visit loop, conditional on
@@ -558,8 +558,8 @@ theorem least_consumes_open {O S : Finset ℕ} {p : ℕ} (hp : p∈S)
     (children : ∀ q∈S, ∀ c, c.Prime → c≠2 → c≠3 → c∣q+1 → c∈O∪S) :
     used p ⊆ O := by
   intro c hc
-  obtain ⟨prime,c2,c3,div⟩ := used_iff.mp hc
-  rcases mem_union.mp (children p hp c prime c2 c3 div) with old|future
+  obtain ⟨prime,c2,c3,div⟩ := used_iff.1 hc
+  rcases mem_union.1 (children p hp c prime c2 c3 div) with old|future
   · exact old
   · have small := two_mul_le prime c2 pr (by omega) div
     have := least c future
@@ -578,22 +578,22 @@ theorem candidate_shape {p : ℕ}
     · simp [e]
     by_cases t : c=3
     · simp [t]
-    exact mem_insert_of_mem (mem_insert_of_mem (mem_erase.mpr ⟨t,mem_erase.mpr ⟨e,hc⟩⟩))
+    exact mem_insert_of_mem (mem_insert_of_mem (mem_erase.2 ⟨t,mem_erase.2 ⟨e,hc⟩⟩))
   have same : ∏ c∈(p+1).primeFactors,f c = ∏ c∈insert 2 (insert 3 (used p)),f c := by
-    apply Finset.prod_subset all
+    apply prod_subset all
     intro c _ hn
-    have zero : (p+1).factorization c=0 := Finsupp.notMem_support_iff.mp hn
+    have zero : (p+1).factorization c=0 := Finsupp.notMem_support_iff.1 hn
     simp [f,zero]
   have first : 2 ∉ insert 3 (used p) := by simp [used]
   have second : 3 ∉ used p := by simp [used]
   have unweighted : ∏ c∈used p,f c = ∏ c∈used p,c := by
     apply prod_congr rfl
     intro c hc
-    obtain ⟨pr,c2,c3,dv⟩ := used_iff.mp hc
+    obtain ⟨pr,c2,c3,dv⟩ := used_iff.1 hc
     have positive := pr.factorization_pos_of_dvd (by omega : p+1≠0) dv
     have less : (p+1).factorization c < 2 := by
       by_contra! h
-      have dbl := (pr.pow_dvd_iff_le_factorization (by omega : p+1≠0)).mpr h
+      have dbl := (pr.pow_dvd_iff_le_factorization (by omega : p+1≠0)).2 h
       exact square c pr c2 c3 (by simpa only [pow_two] using dbl)
     simp [f,show (p+1).factorization c=1 by omega]
   calc
@@ -609,14 +609,14 @@ theorem remaining_children {O S : Finset ℕ} {p : ℕ} (hp : p∈S)
     ∀ q∈S.erase p, ∀ c, c.Prime → c≠2 → c≠3 → c∣q+1 →
       c∈insert p (O \ used p) ∪ S.erase p := by
   intro q hq c prime c2 c3 dv
-  obtain ⟨ne,hs⟩ := mem_erase.mp hq
-  rcases mem_union.mp (children q hs c prime c2 c3 dv) with old|future
-  · refine mem_union_left _ (mem_insert_of_mem (mem_sdiff.mpr ⟨old,?_⟩))
+  obtain ⟨ne,hs⟩ := mem_erase.1 hq
+  rcases mem_union.1 (children q hs c prime c2 c3 dv) with old|future
+  · refine mem_union_left _ (mem_insert_of_mem (mem_sdiff.2 ⟨old,?_⟩))
     intro hu
-    exact ne (unique q hs p hp c prime c2 c3 dv (used_iff.mp hu).2.2.2)
+    exact ne (unique q hs p hp c prime c2 c3 dv (used_iff.1 hu).2.2.2)
   · by_cases e : c=p
-    · exact mem_union_left _ (mem_insert.mpr (Or.inl e))
-    · exact mem_union_right _ (mem_erase.mpr ⟨e,future⟩)
+    · exact mem_union_left _ (mem_insert.2 (Or.inl e))
+    · exact mem_union_right _ (mem_erase.2 ⟨e,future⟩)
 
 end OMA.ElevenPartitionBridge
 
@@ -627,7 +627,7 @@ def denominator (b : ℕ) (O : Finset ℕ) := 257*3^b*(∏ c∈O,c)
 def oddPart (p : ℕ) := 3^(cost p)*(∏ c∈used p,c)
 
 theorem oddPart_pos (p : ℕ) : 0 < oddPart p :=
-  Nat.mul_pos (by positivity) (Finset.prod_pos fun c hc => (used_iff.mp hc).1.pos)
+  Nat.mul_pos (by positivity) (prod_pos fun c hc => (used_iff.1 hc).1.pos)
 
 /-- The exact division in the implementation is justified by the product
 of the current open primes and the remaining three-adic budget. -/
@@ -636,14 +636,14 @@ theorem denominator_step {O : Finset ℕ} {p b : ℕ} (sub : used p ⊆ O)
     oddPart p ∣ denominator b O ∧
     (denominator b O / oddPart p)*p = denominator (b-cost p) (insert p (O \ used p)) := by
   have hp : 3^b = 3^(b-cost p)*3^(cost p) := by rw [←pow_add,Nat.sub_add_cancel budget]
-  have hs : (∏ c∈O \ used p,c)*(∏ c∈used p,c) = ∏ c∈O,c := Finset.prod_sdiff sub
+  have hs : (∏ c∈O \ used p,c)*(∏ c∈used p,c) = ∏ c∈O,c := prod_sdiff sub
   have eq : denominator b O = denominator (b-cost p) (O \ used p)*oddPart p := by
     unfold denominator oddPart
     rw [←hs,hp]
     ring
   refine ⟨⟨_,eq.trans (Nat.mul_comm _ _)⟩,?_⟩
   rw [eq,Nat.mul_div_cancel _ (oddPart_pos p)]
-  have fn : p∉O \ used p := fun h => fresh (mem_sdiff.mp h).1
+  have fn : p∉O \ used p := fun h => fresh (mem_sdiff.1 h).1
   simp only [denominator,prod_insert fn]
   ring
 
@@ -660,15 +660,15 @@ theorem recipient_count (S : Finset ℕ) (small : ∀ p∈S,cost p ≤ 5) :
     have ih' := ih (fun q hq => small q (mem_insert_of_mem hq))
     have ple := small p (mem_insert_self _ _)
     have cases : cost p = 0 ∨ cost p = 1 ∨ cost p = 2 ∨ cost p = 3 ∨ cost p = 4 ∨ cost p = 5 := by omega
-    have hd : 3∣p+1 ↔ 0<cost p := ⟨Nat.prime_three.factorization_pos_of_dvd (by omega),
+    have hd : 3∣p+1 ↔ 0<cost p := ⟨prime_three.factorization_pos_of_dvd (by omega),
       fun v => Nat.dvd_of_factorization_pos v.ne'⟩
     simp only [recipients,partition] at ih' ⊢
     simp only [count_insert hp,filter_insert]
     by_cases v : 3∣p+1
-    · have pos := hd.mp v
+    · have pos := hd.1 v
       simp [v,hp,←ih']
       rcases cases with h|h|h|h|h|h <;> simp [h] at * <;> omega
-    · have zero : cost p=0 := by have hn := mt hd.mpr v; omega
+    · have zero : cost p=0 := by have hn := mt hd.2 v; omega
       simp [v,zero,ih']
 
 theorem listed_once : presentPatterns.Nodup ∧ absentPatterns.Nodup := by decide
@@ -693,26 +693,26 @@ private theorem ordinary_budget {a z b c : ℕ} {O S : Finset ℕ}
     ∑ r∈S,(r+1).factorization c ≤ if c∈O∪S then 1 else 0 := by
   let P := O∪S
   have primes (r : ℕ) (hr : r∈P) : r.Prime := by
-    rcases mem_union.mp hr with ho|hs
+    rcases mem_union.1 hr with ho|hs
     · exact (state.old r ho).1
     · exact (state.future r hs).1
-  have prodpos : (∏ r∈P,r) ≠ 0 := (Finset.prod_pos (fun r hr => (primes r hr).pos)).ne'
-  have incpos : (∏ r∈S,(r+1)) ≠ 0 := Finset.prod_ne_zero_iff.mpr (fun _ _ => by omega)
+  have prodpos : (∏ r∈P,r) ≠ 0 := (prod_pos (fun r hr => (primes r hr).pos)).ne'
+  have incpos : (∏ r∈S,(r+1)) ≠ 0 := prod_ne_zero_iff.2 (fun _ _ => by omega)
   have countP : (∏ r∈P,r).factorization c = if c∈P then 1 else 0 := by
     rw [Nat.factorization_prod_apply (fun r hr => (primes r hr).ne_zero)]
     calc
       _ = ∑ r∈P, if r=c then 1 else 0 := by
-        apply Finset.sum_congr rfl
+        apply sum_congr rfl
         intro r hr
         simp [(primes r hr).factorization,Finsupp.single_apply,eq_comm]
       _ = _ := by simp
   have nodiv : ¬c ∣ 2^(a+1)*257*3^b := by
     intro dv
-    rcases pr.dvd_mul.mp dv with v|v
-    · rcases pr.dvd_mul.mp v with t|t
-      · exact c2 ((Nat.prime_dvd_prime_iff_eq pr Nat.prime_two).mp (pr.dvd_of_dvd_pow t))
+    rcases pr.dvd_mul.1 dv with v|v
+    · rcases pr.dvd_mul.1 v with t|t
+      · exact c2 ((Nat.prime_dvd_prime_iff_eq pr prime_two).mp (pr.dvd_of_dvd_pow t))
       · exact c257 ((Nat.prime_dvd_prime_iff_eq pr (by norm_num : Nat.Prime 257)).mp t)
-    · exact c3 ((Nat.prime_dvd_prime_iff_eq pr Nat.prime_three).mp (pr.dvd_of_dvd_pow v))
+    · exact c3 ((Nat.prime_dvd_prime_iff_eq pr prime_three).mp (pr.dvd_of_dvd_pow v))
   have eq : (2^a+1)*2^z*(∏ r∈S,(r+1)) = (2^(a+1)*257*3^b)*(∏ r∈P,r) := by
     rw [state.balance,show (∏r∈P,r)=(∏r∈O,r)*(∏r∈S,r) from prod_union state.disjoint]
     unfold denominator
@@ -734,7 +734,7 @@ theorem graph {a z b : ℕ} {O S : Finset ℕ} (state : State a z b O S) :
   have one {c p : ℕ} (hp : p∈S) (pr : c.Prime) (c2 : c≠2) (c3 : c≠3) (dv : c∣p+1) :=
     ordinary_budget state pr c2 c3 (fun he => state.no257 p hp (he ▸ dv))
   have bound {c p : ℕ} (hp : p∈S) : (p+1).factorization c ≤ ∑ r∈S,(r+1).factorization c :=
-    Finset.single_le_sum (f := fun r => (r+1).factorization c) (fun _ _ => Nat.zero_le _) hp
+    single_le_sum (f := fun r => (r+1).factorization c) (fun _ _ => Nat.zero_le _) hp
   refine ⟨?_,?_,?_⟩
   · intro p hp c pr c2 c3 dv
     by_contra hn
@@ -748,14 +748,14 @@ theorem graph {a z b : ℕ} {O S : Finset ℕ} (state : State a z b O S) :
     have l := one hp pr c2 c3 vp
     have ppos := pr.factorization_pos_of_dvd (by omega : p+1≠0) vp
     have qpos := pr.factorization_pos_of_dvd (by omega : q+1≠0) vq
-    have erased := Finset.single_le_sum (f := fun r => (r+1).factorization c)
-      (fun _ _ => Nat.zero_le _) (mem_erase.mpr ⟨Ne.symm hn,hq⟩ : q ∈ S.erase p)
+    have erased := single_le_sum (f := fun r => (r+1).factorization c)
+      (fun _ _ => Nat.zero_le _) (mem_erase.2 ⟨Ne.symm hn,hq⟩ : q ∈ S.erase p)
     rw [← add_sum_erase S (fun r => (r+1).factorization c) hp] at l
     split at l <;> omega
   · intro p hp c pr c2 c3 sq
     have l := one hp pr c2 c3 ((dvd_mul_right c c).trans sq)
     have h := bound (c:=c) hp
-    have high := (pr.pow_dvd_iff_le_factorization (by omega : p+1≠0)).mp
+    have high := (pr.pow_dvd_iff_le_factorization (by omega : p+1≠0)).1
       (show c^2 ∣ p+1 by simpa only [pow_two] using sq)
     split at l <;> omega
 
@@ -771,25 +771,25 @@ theorem advance {a z b p : ℕ} {O S : Finset ℕ} (state : State a z b O S)
   obtain ⟨pr,p5⟩ := state.future p hp
   have odd := (pr.eq_two_or_odd).resolve_left (by omega)
   have even : 2∣p+1 := by omega
-  have two := Nat.prime_two.factorization_pos_of_dvd (by omega : p+1≠0) even
+  have two := prime_two.factorization_pos_of_dvd (by omega : p+1≠0) even
   have sub := least_consumes_open hp least pr p5 closure
   have shape : p+1 = 2^(p+1).factorization 2 * oddPart p := by
     simpa only [oddPart,mul_assoc] using candidate_shape (sq p hp)
-  have cb := (Finset.single_le_sum (f := cost) (fun _ _ => Nat.zero_le _) hp).trans state.total.le
-  obtain ⟨div,dstep⟩ := denominator_step sub (fun ho => Finset.disjoint_left.mp state.disjoint ho hp) cb
+  have cb := (single_le_sum (f := cost) (fun _ _ => Nat.zero_le _) hp).trans state.total.le
+  obtain ⟨div,dstep⟩ := denominator_step sub (fun ho => disjoint_left.1 state.disjoint ho hp) cb
   have next := erase_balance hp shape (oddPart_pos p) div state.balance
   rw [dstep] at next
   refine ⟨two,sub,shape,div,dstep,?_,?_,?_,?_,?_,next⟩
   · intro q hq
-    rcases mem_insert.mp hq with rfl|ho
+    rcases mem_insert.1 hq with rfl|ho
     · exact state.future _ hp
-    · exact state.old _ (mem_sdiff.mp ho).1
+    · exact state.old _ (mem_sdiff.1 ho).1
   · exact fun q hq => state.future q (mem_of_mem_erase hq)
-  · apply Finset.disjoint_left.mpr
+  · apply disjoint_left.2
     intro q old future
-    rcases mem_insert.mp old with rfl|ho
-    · exact (mem_erase.mp future).1 rfl
-    · exact Finset.disjoint_left.mp state.disjoint (mem_sdiff.mp ho).1 (mem_of_mem_erase future)
+    rcases mem_insert.1 old with rfl|ho
+    · exact (mem_erase.1 future).1 rfl
+    · exact disjoint_left.1 state.disjoint (mem_sdiff.1 ho).1 (mem_of_mem_erase future)
   · exact fun q hq => state.no257 q (mem_of_mem_erase hq)
   · have h := state.total
     rw [← add_sum_erase S cost hp] at h
@@ -818,7 +818,7 @@ theorem present_state {a : ℕ} {T : Finset ℕ} (h : InitialPrime T)
   refine ⟨⟨?_,fun p hp => initial_prime h (mem_of_mem_erase hp),?_,
     fun p hp => no257 p (mem_of_mem_erase hp),sum,?_⟩,(present bal budget h37).2⟩
   · intro p hp
-    have := mem_singleton.mp hp
+    have := mem_singleton.1 hp
     subst p; decide
   · simp
   · simpa only [show denominator 5 {37}=2310687 by decide] using eq
@@ -836,13 +836,11 @@ theorem absent_state {a : ℕ} {T : Finset ℕ} (h : InitialPrime T)
   · intro p hp
     simp only [mem_insert,mem_singleton] at hp
     rcases hp with rfl|rfl|rfl <;> decide
-  · apply Finset.disjoint_left.mpr
+  · apply disjoint_left.2
     intro p ho hf
     simp only [mem_insert,mem_singleton] at ho
     rcases ho with rfl|rfl|rfl
-    · exact (h 19 (inc hf)).2.2 (by decide)
-    · exact (mem_erase.mp (mem_of_mem_erase hf)).1 rfl
-    · exact (mem_erase.mp hf).1 rfl
+    exacts [(h 19 (inc hf)).2.2 (by decide), (mem_erase.1 (mem_of_mem_erase hf)).1 rfl, (mem_erase.1 hf).1 rfl]
   · simpa only [show denominator 4 {19,23,31}=282007899 by decide] using eq
 
 /-- An empty actual remainder necessarily triggers the recorded exact-terminal
@@ -852,12 +850,12 @@ theorem terminal {a z b : ℕ} {O : Finset ℕ} (ha : 0<a) (state : State a z b 
   have bzero : b=0 := by simpa using state.total.symm
   have nodvd : ¬2 ∣ denominator b O := by
     intro h
-    rcases Nat.prime_two.dvd_mul.mp h with v|v
-    · rcases Nat.prime_two.dvd_mul.mp v with w|w
+    rcases prime_two.dvd_mul.1 h with v|v
+    · rcases prime_two.dvd_mul.1 v with w|w
       · exact (by decide : ¬2∣257) w
-      · exact (by decide : ¬2∣3) (Nat.prime_two.dvd_of_dvd_pow w)
-    · obtain ⟨p,hp,dv⟩ := (Prime.dvd_finsetProd_iff Nat.prime_two.prime _).mp v
-      have eq := (Nat.prime_dvd_prime_iff_eq Nat.prime_two (state.old p hp).1).mp dv
+      · exact (by decide : ¬2∣3) (prime_two.dvd_of_dvd_pow w)
+    · obtain ⟨p,hp,dv⟩ := (Prime.dvd_finsetProd_iff prime_two.prime _).1 v
+      have eq := (Nat.prime_dvd_prime_iff_eq prime_two (state.old p hp).1).mp dv
       have := (state.old p hp).2
       omega
   have E : (2^a+1)*2^z=2^(a+1)*denominator b O := by simpa using state.balance
@@ -869,7 +867,7 @@ theorem terminal {a z b : ℕ} {O : Finset ℕ} (ha : 0<a) (state : State a z b 
   simp [Nat.factorization_mul (show 2^a+1≠0 by omega) (show (2:ℕ)^z≠0 by positivity),
     Nat.factorization_mul (show (2:ℕ)^(a+1)≠0 by positivity) hd,
     Nat.factorization_eq_zero_of_not_dvd nodvd1,Nat.factorization_eq_zero_of_not_dvd nodvd,
-    Nat.factorization_pow,Nat.prime_two.factorization] at val
+    Nat.factorization_pow,prime_two.factorization] at val
   have zeq : z=a+1 := val
   rw [zeq,mul_comm (2^a+1)] at E
   have deq : denominator b O = 2^a+1 := (Nat.eq_of_mul_eq_mul_left (by positivity) E).symm
@@ -888,7 +886,7 @@ theorem lower_prime (N D p : ℕ) (upper : N*(p+1)<2*D*p) :
     by_contra! rev
     have := Nat.mul_le_mul_right p rev
     nlinarith
-  apply (Nat.div_lt_iff_lt_mul (Nat.sub_pos_of_lt same)).mpr
+  apply (Nat.div_lt_iff_lt_mul (Nat.sub_pos_of_lt same)).2
   rw [Nat.mul_sub]
   have bound : p*N+N<p*(2*D) := by nlinarith only [upper]
   omega
@@ -908,22 +906,21 @@ theorem from_integer_balance (H V N D : ℕ) (T : Finset ℕ) (le : H≤V) (hd :
     change (N:ℚ)*∏p∈T, (((p:ℚ)+1)/(p:ℚ)) = _
     rw [Finset.prod_div_distrib]
     change (N:ℚ)*(A/B) = _
-    apply (eq_div_iff (by positivity : (V:ℚ)+1≠0)).mpr
-    apply (mul_left_inj' (ne_of_gt hB)).mp
+    apply (eq_div_iff (by positivity : (V:ℚ)+1≠0)).2
+    apply (mul_left_inj' (ne_of_gt hB)).1
     field_simp [ne_of_gt hB]
     linarith only [bal,show (N:ℚ)*A*((V:ℚ)+1) = ((V:ℚ)+1)*N*A by ring]
   rw [exact]
-  have hD : (0:ℚ)<D := by exact_mod_cast hd
-  have hle : (H:ℚ)≤V := by exact_mod_cast le
+  have hD : (0:ℚ)<D := mod_cast hd
+  have hle : (H:ℚ)≤V := mod_cast le
   constructor
-  · apply (div_le_div_iff₀ (by positivity) (by positivity)).mpr
+  · apply (div_le_div_iff₀ (by positivity) (by positivity)).2
     nlinarith [mul_le_mul_of_nonneg_left hle hD.le]
-  · apply (div_lt_iff₀ (by positivity)).mpr
+  · apply (div_lt_iff₀ (by positivity)).2
     nlinarith
 end ElevenCensusState
 
 /- Candidate-specific path inequality for the exponent-eleven census. The underlying
-finite path argument is adapted from MatriX- (PR #42675), using @studer's path_bound.
 The open set need not be a prefix of the complete ordered support. -/
 namespace ElevenForest
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1 hiding H1 H2 H3 main
@@ -964,13 +961,13 @@ theorem weight_by_roots (O T : Finset ℕ) (L : ℕ → ℕ) (smooth mers : ℚ)
         ∏ p ∈ R, BW p ≤ mers) :
     (∏ p ∈ T, AW p) ≤ (∏ r ∈ O, BW (L r)) * (smooth * mers) := by
   classical
-  have hnot : ∀ p ∈ T, p ∉ O := fun p hp ho => Finset.disjoint_left.mp hdis ho hp
+  have hnot : ∀ p ∈ T, p ∉ O := fun p hp ho => Finset.disjoint_left.1 hdis ho hp
   obtain ⟨g,hg⟩ := exists_child ({3} : Finset Nat)
   let f : Nat → Nat := fun p => if p ∈ O then 1 else g p
   let β : Nat → ℚ := fun p => if p ∈ O then AW p * BW (L p) else BW p
   have hmem : ∀ p ∈ O ∪ T, 5 ≤ p := by
     intro p hp
-    rcases Finset.mem_union.mp hp with hp | hp
+    rcases Finset.mem_union.1 hp with hp | hp
     · exact (hO p hp).2
     · exact (hT p hp).2
   have hone : 1 ∉ O ∪ T := fun hh => by have := hmem 1 hh; omega
@@ -985,7 +982,7 @@ theorem weight_by_roots (O T : Finset ℕ) (L : ℕ → ℕ) (smooth mers : ℚ)
     · change AW p ≤ if p ∈ O then AW p * BW (L p) else BW p
       rw [if_pos ho]
       have hb := bw_ge (hL p ho)
-      nlinarith [mul_nonneg (aw_pos p).le (sub_nonneg.mpr hb)]
+      nlinarith [mul_nonneg (aw_pos p).le (sub_nonneg.2 hb)]
     · simpa [β,ho,AW,BW] using (one_add_le_B (p := p) (by have := hmem p hp; omega))
   have hpath := path_bound f β (O ∪ T).card (O ∪ T) rfl
     (fun p hp => by have := hmem p hp; omega)
@@ -993,7 +990,7 @@ theorem weight_by_roots (O T : Finset ℕ) (L : ℕ → ℕ) (smooth mers : ℚ)
       have ho : p ∉ O := by
         intro ho
         exact hone (by simpa [f,ho] using hfp)
-      have ht := (Finset.mem_union.mp hp).resolve_left ho
+      have ht := (Finset.mem_union.1 hp).resolve_left ho
       have hne : g p ≠ 1 := fun he => hone (by simpa [f,ho,he] using hfp)
       obtain ⟨hc,hc2,_⟩ := (hg p).2.2.1 hne
       rw [hf p ht]
@@ -1006,8 +1003,8 @@ theorem weight_by_roots (O T : Finset ℕ) (L : ℕ → ℕ) (smooth mers : ℚ)
         intro ho'
         have hfp' : f p' ∈ O ∪ T := he ▸ hfp
         exact hone (by simpa [f,ho'] using hfp')
-      have ht := (Finset.mem_union.mp hp).resolve_left ho
-      have ht' := (Finset.mem_union.mp hp').resolve_left ho'
+      have ht := (Finset.mem_union.1 hp).resolve_left ho
+      have ht' := (Finset.mem_union.1 hp').resolve_left ho'
       have hne : g p ≠ 1 := fun hh => hone (by simpa [f,ho,hh] using hfp)
       obtain ⟨hc,hc2,hc3⟩ := (hg p).2.2.1 hne
       have he' : g p = g p' := by simpa [f,ho,ho'] using he
@@ -1017,7 +1014,7 @@ theorem weight_by_roots (O T : Finset ℕ) (L : ℕ → ℕ) (smooth mers : ℚ)
       have ho : p ∉ O := by
         intro ho
         exact hone (by simpa [f,ho] using hfp)
-      have ht := (Finset.mem_union.mp hp).resolve_left ho
+      have ht := (Finset.mem_union.1 hp).resolve_left ho
       have hne : g p ≠ 1 := fun hh => hone (by simpa [f,ho,hh] using hfp)
       obtain ⟨hc,hc2,_⟩ := (hg p).2.2.1 hne
       have hd := two_mul_le hc hc2 (hT p ht).1 (by have := hmem p hp; omega) (hg p).1
@@ -1035,24 +1032,24 @@ theorem weight_by_roots (O T : Finset ℕ) (L : ℕ → ℕ) (smooth mers : ℚ)
     ext p
     constructor
     · intro hp
-      obtain ⟨hp,hn⟩ := Finset.mem_filter.mp hp
-      apply Finset.mem_union.mpr
-      rcases Finset.mem_union.mp hp with ho | ht
+      obtain ⟨hp,hn⟩ := Finset.mem_filter.1 hp
+      apply Finset.mem_union.2
+      rcases Finset.mem_union.1 hp with ho | ht
       · exact Or.inl ho
       · right
-        apply Finset.mem_filter.mpr
+        apply Finset.mem_filter.2
         refine ⟨ht,?_⟩
         by_contra he
         exact hn (by rw [hf p ht]; exact hchild p ht he)
     · intro hp
-      apply Finset.mem_filter.mpr
-      rcases Finset.mem_union.mp hp with ho | hr
-      · exact ⟨Finset.mem_union.mpr (Or.inl ho),by simpa [f,ho] using hone⟩
-      · obtain ⟨ht,hg1⟩ := Finset.mem_filter.mp hr
-        exact ⟨Finset.mem_union.mpr (Or.inr ht),by rw [hf p ht,hg1]; exact hone⟩
+      apply Finset.mem_filter.2
+      rcases Finset.mem_union.1 hp with ho | hr
+      · exact ⟨Finset.mem_union.2 (Or.inl ho),by simpa [f,ho] using hone⟩
+      · obtain ⟨ht,hg1⟩ := Finset.mem_filter.1 hr
+        exact ⟨Finset.mem_union.2 (Or.inr ht),by rw [hf p ht,hg1]; exact hone⟩
   have hR : R ⊆ T := Finset.filter_subset _ _
-  have hdisR : Disjoint O R := Finset.disjoint_left.mpr (fun p hp hr =>
-    Finset.disjoint_left.mp hdis hp (hR hr))
+  have hdisR : Disjoint O R := Finset.disjoint_left.2 (fun p hp hr =>
+    Finset.disjoint_left.1 hdis hp (hR hr))
   have hBO : (∏ p ∈ O, β p) =
       (∏ p ∈ O, AW p) * ∏ p ∈ O, BW (L p) := by
     rw [← Finset.prod_mul_distrib]
@@ -1074,17 +1071,17 @@ theorem weight_by_roots (O T : Finset ℕ) (L : ℕ → ℕ) (smooth mers : ℚ)
   have hb3 : (∏ p ∈ R3, BW p) ≤ smooth := by
     apply hsmooth R3 hR3
     intro p hp
-    have hr := (Finset.mem_filter.mp hp).1
-    have hg1 := (Finset.mem_filter.mp hr).2
-    refine ⟨(Finset.mem_filter.mp hp).2, two_pow_mul_pow_of_odd_primes_eq (by omega) ?_⟩
+    have hr := (Finset.mem_filter.1 hp).1
+    have hg1 := (Finset.mem_filter.1 hr).2
+    refine ⟨(Finset.mem_filter.1 hp).2, two_pow_mul_pow_of_odd_primes_eq (by omega) ?_⟩
     intro c hc hc2 hd
     simpa using (hg p).2.1 hg1 c hc hc2 hd
   have hbM : (∏ p ∈ RM, BW p) ≤ mers := by
     apply hmers RM hRM
     intro p hp
-    have hr := (Finset.mem_filter.mp hp).1
-    have hg1 := (Finset.mem_filter.mp hr).2
-    have h3 := (Finset.mem_filter.mp hp).2
+    have hr := (Finset.mem_filter.1 hp).1
+    have hg1 := (Finset.mem_filter.1 hr).2
+    have h3 := (Finset.mem_filter.1 hp).2
     apply two_pow_of_no_odd_prime
     intro c hc hc2 hd
     have hc3 : c = 3 := by simpa using (hg p).2.1 hg1 c hc hc2 hd
@@ -1140,7 +1137,7 @@ theorem rootCap_sound {floor : ℕ} (hf : 2 ≤ floor) (b : ℕ) (es : List ℕ)
     | cons y ys =>
       have hy := he y (by simp)
       have hys : ∀ t ∈ ys, 2 ≤ t ∧ t ≤ floor := fun t ht => he t (by simp [ht])
-      obtain ⟨hord,htail⟩ := List.pairwise_cons.mp horder
+      obtain ⟨hord,htail⟩ := List.pairwise_cons.1 horder
       by_cases hnon : R.Nonempty
       · obtain ⟨q,hq,hpick⟩ : ∃ q ∈ R, y ∈ R → q = y := by
           by_cases h : y ∈ R
@@ -1149,16 +1146,16 @@ theorem rootCap_sound {floor : ℕ} (hf : 2 ≤ floor) (b : ℕ) (es : List ℕ)
             exact ⟨q,hq,fun hyR => (h hyR).elim⟩
         have hyq : y ≤ q := by
           rcases hcover q hq with h | hfar
-          · rcases List.mem_cons.mp h with eq | ht
+          · rcases List.mem_cons.1 h with eq | ht
             · exact le_of_eq eq.symm
             · exact hord _ ht
           · exact hy.2.trans hfar
         have hnext := ih ys (R.erase q) hys htail (by
           rw [Finset.card_erase_of_mem hq]; omega) (by
           intro p hp
-          obtain ⟨hne,hpr⟩ := Finset.mem_erase.mp hp
+          obtain ⟨hne,hpr⟩ := Finset.mem_erase.1 hp
           rcases hcover p hpr with hi | hfar
-          · rcases List.mem_cons.mp hi with hy' | ht
+          · rcases List.mem_cons.1 hi with hy' | ht
             · subst p
               exact (hne (hpick hpr).symm).elim
             · exact Or.inl ht
@@ -1170,7 +1167,7 @@ theorem rootCap_sound {floor : ℕ} (hf : 2 ≤ floor) (b : ℕ) (es : List ℕ)
         rcases hcover p (Finset.mem_of_mem_erase hp) with hh | hh
         · exact (bw_pos (he p hh).1).le
         · exact (bw_pos (hf.trans hh)).le
-      · have hr : R = ∅ := Finset.not_nonempty_iff_eq_empty.mp hnon
+      · have hr : R = ∅ := Finset.not_nonempty_iff_eq_empty.1 hnon
         rw [hr, Finset.prod_empty]
         exact rootCap_one hf _ _ fun p hp => (he p hp).1
 
@@ -1200,7 +1197,7 @@ theorem geometric_far_weight (O T : Finset ℕ) (C b : ℕ) (c4 : 4≤C)
         exact ⟨(bw_pos (x2.trans hle)).le,B_anti x2 hle⟩
       · refine (Finset.card_le_card ?_).trans hcost
         intro p hp
-        exact Finset.mem_filter.mpr ⟨hr hp,(smooth p hp).1⟩) (by
+        exact Finset.mem_filter.2 ⟨hr hp,(smooth p hp).1⟩) (by
       intro R hr mers
       apply tail_bound R.card R C rfl c4 (fun p hp => (far p (hr hp)).le)
       intro p hp q hq lt
@@ -1245,7 +1242,7 @@ theorem path_cap (X : ℚ) (h : ℕ) (hx : 4<X) :
     (X-(2*(h:ℚ)+4))*((X+1)/(X-1))^h ≤ X-4 := by
   have step (A : ℚ) (ha : 0≤A) : (X-A-2)*((X+1)/(X-1)) ≤ X-A := by
     rw [← mul_div_assoc]
-    apply (div_le_iff₀ (by linarith : 0<X-1)).mpr
+    apply (div_le_iff₀ (by linarith : 0<X-1)).2
     nlinarith
   have hp : 0≤(X+1)/(X-1) := div_nonneg (by linarith) (by linarith)
   induction h with
@@ -1273,26 +1270,26 @@ theorem no_solution_beyond (H D N h : ℕ) (hd : 0<D) (hH : 0<H) (hn : 0<N)
   have hh := horizon_mul H D N h gap
   have cast : (2*(h:ℚ)+4)*(2*(H:ℚ)*D) < ((horizon H D N h:ℚ)+1)*((2*(H:ℚ)*D)-((H:ℚ)+1)*N) := by
     have hh' : (((2*h+4)*(2*H*D) : ℕ) : ℚ) <
-      (((horizon H D N h+1)*(2*H*D-(H+1)*N) : ℕ) : ℚ) := by exact_mod_cast hh
-    push_cast [Nat.cast_sub gap.le] at hh'
+      (((horizon H D N h+1)*(2*H*D-(H+1)*N) : ℕ) : ℚ) := mod_cast hh
+    push_cast [cast_sub gap.le] at hh'
     exact hh'
   have gap' : A*B < X*(B-Y) := cast
   have xy : X*Y>0 := mul_pos hx hy
   have hab : A*B < X*B := by nlinarith only [gap',xy]
-  have xa : A < X := (mul_lt_mul_iff_left₀ hb).mp hab
+  have xa : A < X := (mul_lt_mul_iff_left₀ hb).1 hab
   have ax4 : 4≤A := by dsimp [A]; linarith [show (0:ℚ) ≤ (h:ℚ) by positivity]
   have x4 : 4<X := ax4.trans_lt xa
   have cp : (X-A)*((X+1)/(X-1))^h ≤ X-4 := path_cap X h x4
   have wpre : W ≤ ((X+1)/(X-1))^h * (X/(X-4)) := hcap
   have wp : (X-A)*W ≤ X := calc
-    _ ≤ (X-A)*(((X+1)/(X-1))^h*(X/(X-4))) := mul_le_mul_of_nonneg_left wpre (sub_nonneg.mpr xa.le)
+    _ ≤ (X-A)*(((X+1)/(X-1))^h*(X/(X-4))) := mul_le_mul_of_nonneg_left wpre (sub_nonneg.2 xa.le)
     _ = ((X-A)*((X+1)/(X-1))^h)*(X/(X-4)) := (mul_assoc _ _ _).symm
     _ ≤ (X-4)*(X/(X-4)) := mul_le_mul_of_nonneg_right cp (div_nonneg hx.le (by linarith))
-    _ = X := by field_simp [ne_of_gt (sub_pos.mpr x4)]
+    _ = X := by field_simp [ne_of_gt (sub_pos.2 x4)]
   have help := mul_le_mul_of_nonneg_left wp hy.le
   have cmp : (Y*W)*(X-A) < B*(X-A) := by nlinarith only [gap',help]
-  have final : Y*W < B := (mul_lt_mul_iff_left₀ (sub_pos.mpr xa)).mp cmp
-  apply (lt_div_iff₀ (by positivity : 0<(H:ℚ)+1)).mpr
+  have final : Y*W < B := (mul_lt_mul_iff_left₀ (sub_pos.2 xa)).1 cmp
+  apply (lt_div_iff₀ (by positivity : 0<(H:ℚ)+1)).2
   dsimp [Y,B] at final
   linarith only [final,show (N:ℚ)*W*((H:ℚ)+1) = ((H:ℚ)+1)*N*W by ring,
     show 2*(D:ℚ)*(H:ℚ) = 2*(H:ℚ)*D by ring]
@@ -1310,7 +1307,7 @@ def mtDynamic (x : ℕ) : Frac :=
 
 private theorem ceiling_ge {x : ℕ} (h : ¬x<2^61-1) : 8≤dyadicCeiling x := by
   have hx : 2^3≤x+1 := by omega
-  have ht : 3≤(x+1).log2 := (Nat.le_log2 (by omega)).mpr hx
+  have ht : 3≤(x+1).log2 := (Nat.le_log2 (by omega)).2 hx
   exact Nat.pow_le_pow_right (by decide : 0<(2:ℕ)) (by omega : 3≤(x+1).log2+1)
 
 theorem dynamic_tail {x : ℕ} (large : ¬x<2^61-1) {R : Finset ℕ}
@@ -1321,7 +1318,7 @@ theorem dynamic_tail {x : ℕ} (large : ¬x<2^61-1) {R : Finset ℕ}
   have ge (p : ℕ) (hp : p∈R) : n-1≤p := by
     obtain ⟨k,hk⟩ := mers p hp
     have lt : x+1<2^k := by have := future p hp; omega
-    have kl := (Nat.log2_lt (by omega : x+1≠0)).mpr lt
+    have kl := (Nat.log2_lt (by omega : x+1≠0)).2 lt
     have dv : n ≤ 2^k := Nat.pow_le_pow_right (by decide) (by omega)
     omega
   have sparse (p : ℕ) (hp : p∈R) (q : ℕ) (hq : q∈R) (lt : p<q) : 2*p+1≤q := by
@@ -1335,7 +1332,7 @@ theorem dynamic_tail {x : ℕ} (large : ¬x<2^61-1) {R : Finset ℕ}
     rw [pow_succ] at pw
     omega
   have ht := tail_bound R.card R (n-1) rfl (by omega) ge sparse
-  rw [Nat.cast_sub (by omega : 1≤n), Nat.cast_one] at ht
+  rw [cast_sub (by omega : 1≤n), Nat.cast_one] at ht
   convert ht using 1
   ring
 
@@ -1347,7 +1344,7 @@ theorem mersenne_dynamic (x : ℕ) (R : Finset ℕ) (hp : ∀p∈R,p.Prime)
     exact mersenne_large x R hp hm hx
   · rw [mtDynamic,if_neg h]
     change _ ≤ (dyadicCeiling x : ℚ)/((dyadicCeiling x-4 : ℕ) : ℚ)
-    rw [Nat.cast_sub (by have := ceiling_ge h; omega : 4≤dyadicCeiling x), Nat.cast_ofNat]
+    rw [cast_sub (by have := ceiling_ge h; omega : 4≤dyadicCeiling x), Nat.cast_ofNat]
     exact dynamic_tail h hm hx
 
 end Core243Large
@@ -1392,9 +1389,9 @@ theorem valuation_correct {p : ℕ} (hp : p.Prime) (fuel n : ℕ) (hn : 0<n)
   | zero => simp at bound; omega
   | succ k ih =>
     by_cases h : n%p=0
-    · have d : p∣n := Nat.dvd_of_mod_eq_zero h
-      have pos : 0<n/p := Nat.div_pos (Nat.le_of_dvd hn d) hp.pos
-      have smaller : n/p<p^k := (Nat.div_lt_iff_lt_mul hp.pos).mpr (by simpa [pow_succ] using bound)
+    · have d : p∣n := dvd_of_mod_eq_zero h
+      have pos : 0<n/p := Nat.div_pos (le_of_dvd hn d) hp.pos
+      have smaller : n/p<p^k := (Nat.div_lt_iff_lt_mul hp.pos).2 (by simpa [pow_succ] using bound)
       have shape : p*(n/p)=n := Nat.mul_div_cancel' d
       have factor : n.factorization p = 1+(n/p).factorization p := by
         conv_lhs => rw [←shape,Nat.factorization_mul hp.ne_zero pos.ne',Finsupp.add_apply]
@@ -1423,11 +1420,9 @@ def excludesComposite (p : ℕ) : Bool :=
   Core243Event.trialReject p || Core243Event.fermatReject 128 p 2 || Core243Event.fermatReject 128 p 3
 
 theorem excludesComposite_sound {p : ℕ} (h : excludesComposite p = true) : ¬p.Prime := by
-  simp only [excludesComposite,Bool.or_eq_true] at h
+  simp only [excludesComposite,or_eq_true] at h
   rcases h with (ha|hb)|hc
-  · exact Core243Event.trialReject_sound ha
-  · exact Core243Event.fermatReject_sound hb
-  · exact Core243Event.fermatReject_sound hc
+  exacts [Core243Event.trialReject_sound ha, Core243Event.fermatReject_sound hb, Core243Event.fermatReject_sound hc]
 
 def choices (present : Bool) (s : Node) (lo hi : ℕ) : List ℕ :=
   let ps := Core243Event.candidates 128 s.parts.sum (lo-1) hi s.openPrimes
@@ -1487,7 +1482,6 @@ end OMA.ElevenCensusReplay
 /- The exact C++ finite search interval for any genuine remaining set.
 
 The horizon and its analytic proof are the census team's geometric forest
-bound, based on the path method of @studer and MatriX- in PR #42675.
 The final theorem specializes it to the integer state invariant and proves
 the lower endpoint from the same state equation.
 -/
@@ -1510,7 +1504,7 @@ theorem next_prime_le_horizon (H D N b : ℕ) (O T : Finset ℕ)
   let C := horizon H D N h
   let G := 2*H*D-(H+1)*N
   have big : 4*G < (C+1)*G := calc
-    _ ≤ 4*(2*H*D) := Nat.mul_le_mul_left _ (Nat.sub_le _ _)
+    _ ≤ 4*(2*H*D) := Nat.mul_le_mul_left _ (sub_le _ _)
     _ ≤ (2*h+4)*(2*H*D) := Nat.mul_le_mul_right _ (by omega)
     _ < (C+1)*G := horizon_mul H D N h gap
   have bound : 4<C+1 := Nat.lt_of_mul_lt_mul_right big
@@ -1535,7 +1529,7 @@ theorem least_in_window {a z b H : ℕ} {O S : Finset ℕ} (state : State a z b 
   let D := denominator b O
   let N := 2^z
   have hd : 0<D := by
-    exact Nat.mul_pos (by positivity) (Finset.prod_pos fun q hq => (state.old q hq).1.pos)
+    exact Nat.mul_pos (by positivity) (prod_pos fun q hq => (state.old q hq).1.pos)
   have hn : 0<N := by dsimp [N]; positivity
   have nexp : (2:ℕ)^(a+1)=2*2^a := by rw [pow_succ,Nat.mul_comm]
   have E : (2^a+1)*N*(∏ q∈S,(q+1)) = 2*2^a*D*(∏ q∈S,q) := by
@@ -1543,7 +1537,7 @@ theorem least_in_window {a z b H : ℕ} {O S : Finset ℕ} (state : State a z b 
   obtain ⟨lo,hi⟩ := ElevenCensusState.from_integer_balance H (2^a) N D S Hle hd
     (fun q hq => (state.future q hq).1.pos) E
   have same : ∏ q∈S,ElevenCensusState.W q = ∏ q∈S,ElevenForest.AW q := by
-    apply Finset.prod_congr rfl
+    apply prod_congr rfl
     intro q hq
     have qpos : (0:ℚ)<q := by exact_mod_cast (state.future q hq).1.pos
     unfold ElevenCensusState.W ElevenForest.AW
@@ -1561,18 +1555,18 @@ theorem least_in_window {a z b H : ℕ} {O S : Finset ℕ} (state : State a z b 
   have wp (r : ℕ) (hr : r∈S) : 1≤ElevenCensusState.W r := by
     have rp : (0:ℚ)<r := by exact_mod_cast (state.future r hr).1.pos
     unfold ElevenCensusState.W
-    apply (le_div_iff₀ rp).mpr
+    apply (le_div_iff₀ rp).2
     linarith
   have tail : 1 ≤ ∏r∈S.erase p,ElevenCensusState.W r :=
-    Finset.one_le_prod fun r hr => wp r (mem_of_mem_erase hr)
+    one_le_prod fun r hr => wp r (mem_of_mem_erase hr)
   have N0 : 0≤(N:ℚ) := by positivity
   have weight : (N:ℚ)*ElevenCensusState.W p < 2*D := by
-    rw [← Finset.mul_prod_erase S ElevenCensusState.W hp,←mul_assoc] at hi
+    rw [← mul_prod_erase S ElevenCensusState.W hp,←mul_assoc] at hi
     exact (le_mul_of_one_le_right (mul_nonneg N0 (by linarith [wp p hp])) tail).trans_lt hi
   have pp : (0:ℚ)<p := by exact_mod_cast (state.future p hp).1.pos
   unfold ElevenCensusState.W at weight
   rw [←mul_div_assoc] at weight
-  have bound := (div_lt_iff₀ pp).mp weight
+  have bound := (div_lt_iff₀ pp).1 weight
   apply ElevenCensusState.lower_prime
   exact_mod_cast bound
 
@@ -1586,21 +1580,21 @@ def fixedAbsent : Finset ℕ := insert 23 (insert 31 fixedPresent)
 
 theorem present_exclusions {T : Finset ℕ} (h : InitialPrime T) :
     Disjoint fixedPresent (T.erase 37) := by
-  apply Finset.disjoint_left.mpr
+  apply disjoint_left.2
   intro p fixed hs
   have hx := (h p (mem_of_mem_erase hs)).2.2
-  have n37 := (mem_erase.mp hs).1
+  have n37 := (mem_erase.1 hs).1
   simp only [fixedPresent,mem_insert,mem_singleton,not_or] at fixed hx
   tauto
 
 theorem absent_exclusions {T : Finset ℕ} (h : InitialPrime T) (no37 : 37∉T) :
     Disjoint fixedAbsent ((T.erase 23).erase 31) := by
-  apply Finset.disjoint_left.mpr
+  apply disjoint_left.2
   intro p fixed hs
   have ht := mem_of_mem_erase (mem_of_mem_erase hs)
   have hx := (h p ht).2.2
-  have n31 := (mem_erase.mp hs).1
-  have n23 := (mem_erase.mp (mem_of_mem_erase hs)).1
+  have n31 := (mem_erase.1 hs).1
+  have n23 := (mem_erase.1 (mem_of_mem_erase hs)).1
   have n37 : p≠37 := fun e => no37 (e ▸ ht)
   simp only [fixedAbsent,fixedPresent,mem_insert,mem_singleton,not_or] at fixed hx
   tauto
@@ -1624,12 +1618,12 @@ theorem next_choice {a z b H first : ℕ} {O S fixed : Finset ℕ} (state : Stat
       Disjoint fixed (S.erase p) ∧ (∀ q∈S.erase p,p+1≤q) := by
   obtain ⟨p,hp,least,lo,hi⟩ := least_in_window state Hpos Hle small gap
   obtain ⟨two,sub,shape,div,den,next⟩ := advance state hp least
-  refine ⟨p,hp,(state.future p hp).1,fun hh => Finset.disjoint_left.mp exc hh hp,
+  refine ⟨p,hp,(state.future p hp).1,fun hh => disjoint_left.1 exc hh hp,
     max_le (floor p hp) (by omega),hi,two,sub,shape,bounded_cost (state.total.le.trans small) p hp,
     Or.inr (count_pos hp),erase_count hp,div,den,next,?_,?_⟩
-  · exact Finset.disjoint_left.mpr fun _ hf hs => Finset.disjoint_left.mp exc hf (mem_of_mem_erase hs)
+  · exact disjoint_left.2 fun _ hf hs => disjoint_left.1 exc hf (mem_of_mem_erase hs)
   · intro q hq
-    obtain ⟨ne,hqs⟩ := mem_erase.mp hq
+    obtain ⟨ne,hqs⟩ := mem_erase.1 hq
     have := least q hqs
     omega
 
@@ -1651,16 +1645,16 @@ theorem mem_candidates {a z b p lo hi K : ℕ} {O S : Finset ℕ}
     ext c
     simp only [List.mem_toFinset,List.mem_filter,choose,decide_eq_true_eq]
     refine ⟨And.right,fun hc => ⟨?_,hc⟩⟩
-    exact List.mem_toFinset.mp (rep ▸ sub hc)
+    exact List.mem_toFinset.1 (rep ▸ sub hc)
   have prodEq : (opens.filter choose).prod = ∏c∈used p,c := by
     have h := List.prod_toFinset id (List.Nodup.filter choose nd)
     simpa only [selected,List.map_id_fun,id_eq] using h.symm
   have p5 := (state.future p hp).2
   have max2 : (p+1).factorization 2≤K :=
     Nat.factorization_le_of_le_pow ((Nat.succ_le_succ high).trans hk)
-  have max3 := (Finset.single_le_sum (f:=cost) (fun _ _ => Nat.zero_le _) hp).trans state.total.le
+  have max3 := (single_le_sum (f:=cost) (fun _ _ => Nat.zero_le _) hp).trans state.total.le
   have positive (c : ℕ) (hc : c∈opens) : 0<c := by
-    have ho : c∈O := rep ▸ List.mem_toFinset.mpr hc
+    have ho : c∈O := rep ▸ List.mem_toFinset.2 hc
     exact (state.old c ho).1.pos
   apply Core243Event.candidate_of_form choose positive two max2 max3 (by omega) high
   simpa only [oddPart,mul_assoc,prodEq] using shape
@@ -1684,7 +1678,7 @@ theorem next_listed {a z b H first K lo hi : ℕ} {O S fixed : Finset ℕ}
   have least (q : ℕ) (hq : q∈S) : p≤q := by
     by_cases e : q=p
     · omega
-    · have := ordered q (mem_erase.mpr ⟨e,hq⟩)
+    · have := ordered q (mem_erase.2 ⟨e,hq⟩)
       omega
   refine ⟨p,mem_candidates state hp least opens nd rep (lower ▸ loP) (upper ▸ hiP) hk,
     hp,pr,allowed,slot,step,still,ordered⟩
@@ -1734,14 +1728,14 @@ private theorem first_match {es : List Entry} {pred : Entry → Bool} (ord : ord
   induction es with
   | nil => simp at mem
   | cons a es ih =>
-    obtain ⟨head,tail⟩ := List.pairwise_cons.mp ord
+    obtain ⟨head,tail⟩ := List.pairwise_cons.1 ord
     by_cases hit : pred a = true
     · refine ⟨a,by simp [List.find?,hit],?_⟩
-      rcases List.mem_cons.mp mem with rfl|h
+      rcases List.mem_cons.1 mem with rfl|h
       · exact le_rfl
       · exact head _ h
-    · have af : pred a = false := Bool.eq_false_iff.mpr hit
-      have m : e∈es := (List.mem_cons.mp mem).resolve_left (fun he => hit (he ▸ yes))
+    · have af : pred a = false := eq_false_iff.2 hit
+      have m : e∈es := (List.mem_cons.1 mem).resolve_left (fun he => hit (he ▸ yes))
       obtain ⟨f,hf,bound⟩ := ih tail m
       exact ⟨f,by simpa [List.find?,af] using hf,bound⟩
 
@@ -1766,34 +1760,34 @@ private theorem supplier_le {a z b : ℕ} {O S : Finset ℕ} {es : List Entry} {
   by_cases hi : p≤C
   · by_cases old : used p⊆O
     · have yes : (decide (r∈(entry p).spent)) = true :=
-        decide_eq_true (used_iff.mpr ⟨rpr,by omega,by omega,dv⟩)
+        decide_eq_true (used_iff.2 ⟨rpr,by omega,by omega,dv⟩)
       obtain ⟨f,hf,le⟩ := first_match (pred:=fun e => decide (r∈e.spent)) cat.order
         (cat.cover _ hp hi old) yes
       rw [hf]
       exact (min_le_right _ _).trans ((min_le_right _ _).trans le)
-    · obtain ⟨c,hc,hn⟩ := Finset.not_subset.mp old
-      obtain ⟨pr,c2,c3,dc⟩ := used_iff.mp hc
-      have cS := (mem_union.mp ((graph st).1 _ hp _ pr c2 c3 dc)).resolve_left hn
+    · obtain ⟨c,hc,hn⟩ := not_subset.1 old
+      obtain ⟨pr,c2,c3,dc⟩ := used_iff.1 hc
+      have cS := (mem_union.1 ((graph st).1 _ hp _ pr c2 c3 dc)).resolve_left hn
       have rc : r≠c := fun e => hn (e ▸ hr)
-      have tr := (Nat.coprime_primes Nat.prime_two rpr).mpr (by omega)
-      have tc := (Nat.coprime_primes Nat.prime_two pr).mpr (by omega)
-      have rc' := (Nat.coprime_primes rpr pr).mpr rc
-      have odd := Nat.odd_iff.mp (ppr.odd_of_ne_two (by omega))
-      have even : 2∣p+1 := Nat.dvd_of_mod_eq_zero (by omega)
-      have both : 2*r*c ∣ p+1 := (Nat.coprime_mul_iff_left.mpr ⟨tc,rc'⟩).mul_dvd_of_dvd_of_dvd
+      have tr := (coprime_primes prime_two rpr).2 (by omega)
+      have tc := (coprime_primes prime_two pr).2 (by omega)
+      have rc' := (coprime_primes rpr pr).2 rc
+      have odd := odd_iff.1 (ppr.odd_of_ne_two (by omega))
+      have even : 2∣p+1 := dvd_of_mod_eq_zero (by omega)
+      have both : 2*r*c ∣ p+1 := (Nat.coprime_mul_iff_left.2 ⟨tc,rc'⟩).mul_dvd_of_dvd_of_dvd
         (tr.mul_dvd_of_dvd_of_dvd even dv) dc
-      have size := (Nat.mul_le_mul_left (2*r) (low _ cS)).trans (Nat.le_of_dvd (by omega) both)
+      have size := (Nat.mul_le_mul_left (2*r) (low _ cS)).trans (le_of_dvd (by omega) both)
       exact (min_le_left _ _).trans (by omega)
   · exact (min_le_right _ _).trans ((min_le_left _ _).trans (max_le (by omega) (by omega)))
 
 private theorem smooth_empty {p k j : ℕ} (h : p+1=2^k*3^j) : used p=∅ := by
-  apply Finset.eq_empty_iff_forall_notMem.mpr
+  apply eq_empty_iff_forall_notMem.2
   intro c hc
-  obtain ⟨pr,c2,c3,dv⟩ := used_iff.mp hc
+  obtain ⟨pr,c2,c3,dv⟩ := used_iff.1 hc
   rw [h] at dv
-  rcases pr.dvd_mul.mp dv with d|d
-  · exact c2 ((Nat.prime_dvd_prime_iff_eq pr Nat.prime_two).mp (pr.dvd_of_dvd_pow d))
-  · exact c3 ((Nat.prime_dvd_prime_iff_eq pr Nat.prime_three).mp (pr.dvd_of_dvd_pow d))
+  rcases pr.dvd_mul.1 dv with d|d
+  · exact c2 ((Nat.prime_dvd_prime_iff_eq pr prime_two).mp (pr.dvd_of_dvd_pow d))
+  · exact c3 ((Nat.prime_dvd_prime_iff_eq pr prime_three).mp (pr.dvd_of_dvd_pow d))
 
 private theorem smooth_bound {a z b : ℕ} {O S R : Finset ℕ} {es : List Entry} {C : ℕ}
     (st : State a z b O S) (cat : Catalog O S es C) (C1 : 1≤C)
@@ -1802,43 +1796,43 @@ private theorem smooth_bound {a z b : ℕ} {O S R : Finset ℕ} {es : List Entry
     (∏p∈R,BW p) ≤ ∏j∈Icc 1 5, rootCap (smoothFloor C j) (count S j) (smoothList es j) := by
   classical
   have maps (p : ℕ) (hp : p∈R) : cost p∈Icc 1 5 :=
-    mem_Icc.mpr ⟨Nat.prime_three.factorization_pos_of_dvd (by omega) (smooth _ hp).1,small _ (sub hp)⟩
-  rw [← Finset.prod_fiberwise_of_maps_to maps BW]
-  apply Finset.prod_le_prod
+    mem_Icc.2 ⟨prime_three.factorization_pos_of_dvd (by omega) (smooth _ hp).1,small _ (sub hp)⟩
+  rw [← prod_fiberwise_of_maps_to maps BW]
+  apply prod_le_prod
   · intro j hj
-    apply Finset.prod_nonneg
+    apply prod_nonneg
     intro p hp
-    obtain ⟨_,p5⟩ := st.future _ (sub (mem_filter.mp hp).1)
+    obtain ⟨_,p5⟩ := st.future _ (sub (mem_filter.1 hp).1)
     unfold BW
     apply div_nonneg (by positivity)
-    exact sub_nonneg.mpr (by exact_mod_cast (show 1≤p by omega))
+    exact sub_nonneg.2 (by exact_mod_cast (show 1≤p by omega))
   · intro j hj
     apply rootCap_sound (floor:=smoothFloor C j) ((by omega : 2≤C+1).trans (le_max_left _ _))
     · intro p hp
-      obtain ⟨e,he,rfl⟩ := List.mem_map.mp hp
-      have hh := cat.bounds _ (List.mem_filter.mp he).1
-      exact ⟨hh.1,hh.2.trans ((Nat.le_succ C).trans (le_max_left _ _))⟩
-    · exact List.pairwise_map.mpr (cat.order.filter _)
-    · apply Finset.card_le_card
+      obtain ⟨e,he,rfl⟩ := List.mem_map.1 hp
+      have hh := cat.bounds _ (List.mem_filter.1 he).1
+      exact ⟨hh.1,hh.2.trans ((le_succ C).trans (le_max_left _ _))⟩
+    · exact List.pairwise_map.2 (cat.order.filter _)
+    · apply card_le_card
       intro p hp
-      obtain ⟨hr,eq⟩ := mem_filter.mp hp
-      exact mem_filter.mpr ⟨sub hr,eq⟩
+      obtain ⟨hr,eq⟩ := mem_filter.1 hp
+      exact mem_filter.2 ⟨sub hr,eq⟩
     · intro p hp
-      obtain ⟨hr,hj'⟩ := mem_filter.mp hp
+      obtain ⟨hr,hj'⟩ := mem_filter.1 hp
       obtain ⟨_,k,t,shape⟩ := smooth _ hr
       have empty := smooth_empty shape
       by_cases hi : p≤C
       · left
-        apply List.mem_map.mpr
-        refine ⟨entry p,List.mem_filter.mpr ⟨cat.cover _ (sub hr) hi (by simp [empty]),?_⟩,rfl⟩
+        apply List.mem_map.2
+        refine ⟨entry p,List.mem_filter.2 ⟨cat.cover _ (sub hr) hi (by simp [empty]),?_⟩,rfl⟩
         simp [entry,empty,hj']
       · right
-        have odd := Nat.odd_iff.mp ((st.future p (sub hr)).1.odd_of_ne_two (by have := (st.future p (sub hr)).2; omega))
-        have even : 2∣p+1 := Nat.dvd_of_mod_eq_zero (by omega)
-        have twos := Nat.prime_two.factorization_pos_of_dvd (by omega : p+1≠0) even
+        have odd := odd_iff.1 ((st.future p (sub hr)).1.odd_of_ne_two (by have := (st.future p (sub hr)).2; omega))
+        have even : 2∣p+1 := dvd_of_mod_eq_zero (by omega)
+        have twos := prime_two.factorization_pos_of_dvd (by omega : p+1≠0) even
         have two : 2≤2^(p+1).factorization 2 := Nat.pow_le_pow_right (n:=2) (by decide) twos
         have form := candidate_shape ((graph st).2.2 _ (sub hr))
-        rw [empty,Finset.prod_empty,mul_one,hj'] at form
+        rw [empty,prod_empty,mul_one,hj'] at form
         have bound := Nat.mul_le_mul_right (3^j) two
         exact max_le (by omega) (by omega)
 
@@ -1854,9 +1848,9 @@ theorem first_lower {a z b : ℕ} {O S : Finset ℕ} {e : Entry} {es : List Entr
   obtain ⟨pr,p5⟩ := st.future _ hu
   have listed := cat.cover _ hu ((least _ hp).trans hi) (least_consumes_open hu least pr p5 (graph st).1)
   have eu : e.p≤u := by
-    rcases List.mem_cons.mp listed with eq|mem
+    rcases List.mem_cons.1 listed with eq|mem
     · exact le_of_eq (congrArg Entry.p eq.symm)
-    · exact (List.pairwise_cons.mp cat.order).1 _ mem
+    · exact (List.pairwise_cons.1 cat.order).1 _ mem
   exact fun q hq => eu.trans (least _ hq)
 
 /-- The exact three factors in the C++ per-node comparison, with the real multiplicities,
@@ -1899,7 +1893,7 @@ def frac (v : Ratio) : Core243Large.Frac := ⟨v.numerator,v.denominator⟩
 
 private theorem inc_val (v : Ratio) {p : ℕ} (hp : 1≤p) :
     val (includePath v p)=val v * BW p := by
-  simp [val,includePath,BW,Nat.cast_sub hp,div_mul_div_comm]
+  simp [val,includePath,BW,cast_sub hp,div_mul_div_comm]
 
 private theorem fold_factor {α : Type} (xs : List α) (step : Ratio → α → Ratio) (f : α → ℚ)
     (h : ∀v,∀x∈xs,val (step v x)=val v*f x) (v : Ratio) :
@@ -1942,8 +1936,8 @@ private theorem smooth_tags (xs : List ℕ) (s : Node) (j : ℕ) :
   rw [List.map_id]
   apply List.filter_congr
   intro p hp
-  simp only [Function.comp_apply,tag,List.toFinset_eq_empty_iff,List.filter_eq_nil_iff,beq_iff_eq]
-  apply Bool.eq_iff_iff.mpr
+  simp only [comp_apply,tag,List.toFinset_eq_empty_iff,List.filter_eq_nil_iff,beq_iff_eq]
+  apply Bool.eq_iff_iff.2
   simp [List.any_eq_false, and_comm]
 
 private theorem slot_tags (xs : List ℕ) (s : Node) {r first hi : ℕ}
@@ -1954,14 +1948,14 @@ private theorem slot_tags (xs : List ℕ) (s : Node) {r first hi : ℕ}
   have same : (fun e : E => decide (r∈e.spent)) ∘ tag s =
       (fun p => (p+1)%r==0) := by
     funext p
-    apply Bool.eq_iff_iff.mpr
+    apply Bool.eq_iff_iff.2
     simp [tag,hr]
   rw [same]
   cases h : xs.find? (fun p => (p+1)%r==0) with
   | none => simp [min_comm]
   | some p =>
     have b := bounded _ (List.mem_of_find?_eq_some h)
-    have le : p ≤ max (2*r-1) (hi+1) := b.trans ((Nat.le_succ _).trans (le_max_right _ _))
+    have le : p ≤ max (2*r-1) (hi+1) := b.trans ((le_succ _).trans (le_max_right _ _))
     simp [tag,min_eq_right le,min_comm]
 
 private theorem cap_take (f n : ℕ) (l : List ℕ) :
@@ -1984,17 +1978,17 @@ private theorem smooth_value (xs : List ℕ) (s : Node) (hi j : ℕ) (v : Ratio)
   by_cases zero : n=0
   · simp [smoothCap,show s.parts.count j=0 from zero,rootCap]
   · have nn : (s.parts.count j==0)=false := by simpa [n] using zero
-    simp only [smoothCap,nn,Bool.false_eq_true,if_false]
+    simp only [smoothCap,nn,false_eq_true,if_false]
     change val ((List.replicate (n-(l.take n).length) f).foldl includePath
       ((l.take n).foldl includePath v)) = val v * rootCap f n l
     rw [fold_factor _ includePath BW (by
       intro a p hp
-      have eq := (List.mem_replicate.mp hp).2
+      have eq := (List.mem_replicate.1 hp).2
       exact inc_val a (eq ▸ fl))]
     rw [fold_factor _ includePath BW (by
       intro a p hp
       have mem := List.mem_of_mem_take hp
-      exact inc_val a ((by decide : 1≤2).trans (bounded _ (List.mem_filter.mp mem).1)))]
+      exact inc_val a ((by decide : 1≤2).trans (bounded _ (List.mem_filter.1 mem).1)))]
     rw [List.map_replicate,List.prod_replicate,mul_assoc,cap_take]
 
 private theorem cap_value {a z b : ℕ} {O S : Finset ℕ} {s : Node} {h : ℕ} {t : List ℕ} {C : ℕ}
@@ -2010,7 +2004,7 @@ private theorem cap_value {a z b : ℕ} {O S : Finset ℕ} {s : Node} {h : ℕ} 
   have hh := bounds h (by simp [xs])
   have floors (r : ℕ) (hr : r∈s.openPrimes) :
       2 ≤ ElevenRemainingWeight.supplier rs r h C := by
-    have ho : r∈O := rep ▸ List.mem_toFinset.mpr hr
+    have ho : r∈O := rep ▸ List.mem_toFinset.2 hr
     exact ElevenRemainingWeight.supplier_two cat (st.old _ ho).2 hh.1
   let slot := fun r => ElevenRemainingWeight.supplier rs r h C
   let smooth := fun j => rootCap (ElevenRemainingWeight.smoothFloor C j) (count S j)
@@ -2018,7 +2012,7 @@ private theorem cap_value {a z b : ℕ} {O S : Finset ℕ} {s : Node} {h : ℕ} 
   have jset : ([1,2,3,4,5]:List ℕ).toFinset = Icc 1 5 := by decide
   have proveJ (j : ℕ) (hj : j∈([1,2,3,4,5]:List ℕ)) (v : Ratio) :
       val (smoothCap xs s C v j) = val v * smooth j := by
-    have jmem : j∈Icc 1 5 := jset ▸ List.mem_toFinset.mpr hj
+    have jmem : j∈Icc 1 5 := jset ▸ List.mem_toFinset.2 hj
     rw [smooth_value xs s C j v (fun p hp => (bounds _ hp).1) (by omega)]
     simp only [smooth,rs,smooth_tags,parts j jmem]
   have jint := List.prod_toFinset smooth (l:=[1,2,3,4,5]) (by decide)
@@ -2062,18 +2056,18 @@ private theorem old_shape {a z b : ℕ} {s : Node} {S : Finset ℕ}
   have selected : (s.openPrimes.filter choose).toFinset=used p := by
     ext c
     simp only [List.mem_toFinset,List.mem_filter,choose,decide_eq_true_eq]
-    exact ⟨And.right,fun hc => ⟨List.mem_toFinset.mp (old hc),hc⟩⟩
+    exact ⟨And.right,fun hc => ⟨List.mem_toFinset.1 (old hc),hc⟩⟩
   have prodEq : (s.openPrimes.filter choose).prod = ∏c∈used p,c := by
     have h := List.prod_toFinset id (List.Nodup.filter choose nd)
     simpa only [selected,List.map_id_fun,id_eq] using h.symm
   obtain ⟨pr,p5⟩ := st.future p hp
-  have odd := Nat.odd_iff.mp (pr.odd_of_ne_two (by omega))
-  have even : 2∣p+1 := Nat.dvd_of_mod_eq_zero (by omega)
-  have twos := Nat.prime_two.factorization_pos_of_dvd (by omega : p+1≠0) even
+  have odd := odd_iff.1 (pr.odd_of_ne_two (by omega))
+  have even : 2∣p+1 := dvd_of_mod_eq_zero (by omega)
+  have twos := prime_two.factorization_pos_of_dvd (by omega : p+1≠0) even
   have max2 : (p+1).factorization 2≤128 :=
     Nat.factorization_le_of_le_pow ((Nat.succ_le_succ high).trans limit.le)
-  have max3 := (Finset.single_le_sum (f:=cost) (fun _ _ => Nat.zero_le _) hp).trans st.total.le
-  apply Core243Event.candidate_of_form choose (fun c hc => (st.old c (List.mem_toFinset.mpr hc)).1.pos)
+  have max3 := (single_le_sum (f:=cost) (fun _ _ => Nat.zero_le _) hp).trans st.total.le
+  apply Core243Event.candidate_of_form choose (fun c hc => (st.old c (List.mem_toFinset.2 hc)).1.pos)
     twos max2 max3 (by omega) high
   simpa only [prodEq] using candidate_shape ((graph st).2.2 p hp)
 
@@ -2081,16 +2075,16 @@ private theorem true_tag {a z b : ℕ} {s : Node} {S : Finset ℕ} {p : ℕ}
     (st : State a z b s.openPrimes.toFinset S) (limit : p+1<2^128)
     (old : used p ⊆ s.openPrimes.toFinset) : tag s p = ElevenRemainingWeight.entry p := by
   have k : valuation 3 128 (p+1) = cost p :=
-    valuation_correct Nat.prime_three _ _ (by omega) (limit.trans_le (Nat.pow_le_pow_left (by decide) 128))
+    valuation_correct prime_three _ _ (by omega) (limit.trans_le (Nat.pow_le_pow_left (by decide) 128))
   have spent : (s.openPrimes.filter (fun r => (p+1)%r==0)).toFinset = used p := by
     ext c
     simp only [List.mem_toFinset,List.mem_filter,beq_iff_eq]
     constructor
     · rintro ⟨ho,d⟩
-      obtain ⟨pr,c5⟩ := st.old c (List.mem_toFinset.mpr ho)
-      exact used_iff.mpr ⟨pr,by omega,by omega,Nat.dvd_of_mod_eq_zero d⟩
+      obtain ⟨pr,c5⟩ := st.old c (List.mem_toFinset.2 ho)
+      exact used_iff.2 ⟨pr,by omega,by omega,dvd_of_mod_eq_zero d⟩
     · intro hc
-      exact ⟨List.mem_toFinset.mp (old hc),Nat.mod_eq_zero_of_dvd (used_iff.mp hc).2.2.2⟩
+      exact ⟨List.mem_toFinset.1 (old hc),Nat.mod_eq_zero_of_dvd (used_iff.1 hc).2.2.2⟩
   simp [tag,ElevenRemainingWeight.entry,k,spent]
 
 theorem choices_catalog {present : Bool} {a z lo hi : ℕ} {s : Node} {S : Finset ℕ}
@@ -2100,12 +2094,12 @@ theorem choices_catalog {present : Bool} {a z lo hi : ℕ} {s : Node} {S : Finse
       p+1<2^128 → p∈choices present s lo hi) :
     Cata s.openPrimes.toFinset S ((choices present s lo hi).map (tag s)) hi := by
   constructor
-  · apply List.pairwise_map.mpr
+  · apply List.pairwise_map.2
     apply List.pairwise_insertionSort
   · intro x hx
-    obtain ⟨p,hp,rfl⟩ := List.mem_map.mp hx
+    obtain ⟨p,hp,rfl⟩ := List.mem_map.1 hx
     simp only [choices,List.mem_insertionSort,List.mem_filter] at hp
-    have range := of_decide_eq_true (List.mem_filter.mp hp.1).2
+    have range := of_decide_eq_true (List.mem_filter.1 hp.1).2
     change 2≤p ∧ p≤hi
     omega
   · intro p hp hhi old
@@ -2131,7 +2125,7 @@ theorem choices_cap_cross {present : Bool} {a z lo hi : ℕ} {s : Node} {S : Fin
   by_cases zero : v.denominator=0
   · simp [zero]
   · have pos : (0:ℚ)<v.denominator := by exact_mod_cast Nat.pos_of_ne_zero zero
-    simpa only [mul_comm] using (le_div_iff₀ pos).mp bound
+    simpa only [mul_comm] using (le_div_iff₀ pos).1 bound
 
 end OMA.ElevenReplayCap
 
@@ -2197,23 +2191,23 @@ theorem interval_ceiling {present a s S} (r : Realizes present a s S) :
 private theorem shape_ok {present a s S p} (r : Realizes present a s S) (hp : p∈S)
     (limit : p+1<2^128) : validShape s.parts p=true := by
   have large : p+1<3^128 := limit.trans_le (Nat.pow_le_pow_left (by decide : 2≤3) _)
-  have v := valuation_correct Nat.prime_three 128 (p+1) (by omega) large
+  have v := valuation_correct prime_three 128 (p+1) (by omega) large
   simp only [validShape,v]
   by_cases e : cost p=0
   · simp [cost] at e
     simp [e]
   · have n := count_pos hp
-    have mem := List.count_pos_iff.mp (by rw [r.counts (cost p) (by omega)]; exact n)
+    have mem := List.count_pos_iff.1 (by rw [r.counts (cost p) (by omega)]; exact n)
     simp [show (p+1).factorization 3 ∈ s.parts from mem]
 
 theorem choice_mem {present a s S p lo hi} (r : Realizes present a s S) (hp : p∈S)
     (raw : p∈Core243Event.candidates 128 s.parts.sum (lo-1) hi s.openPrimes)
     (limit : p+1<2^128) : p∈choices present s lo hi := by
-  have excludedP : p∉excluded present := fun hx => Finset.disjoint_left.mp r.fixed (List.mem_toFinset.mpr hx) hp
-  have composite : excludesComposite p=false := Bool.eq_false_iff.mpr fun bad =>
+  have excludedP : p∉excluded present := fun hx => disjoint_left.1 r.fixed (List.mem_toFinset.2 hx) hp
+  have composite : excludesComposite p=false := eq_false_iff.2 fun bad =>
     excludesComposite_sound bad (r.state.future p hp).1
   have ef : (excluded present).contains p=false := by simpa using excludedP
-  simpa only [choices,List.mem_insertionSort,List.mem_filter,Bool.and_eq_true,Bool.not_eq_true'] using
+  simpa only [choices,List.mem_insertionSort,List.mem_filter,and_eq_true,Bool.not_eq_true'] using
     (show p∈Core243Event.candidates 128 s.parts.sum (lo-1) hi s.openPrimes ∧
       ((excluded present).contains p=false ∧ validShape s.parts p=true) ∧ excludesComposite p=false from
       ⟨raw,⟨ef,shape_ok r hp limit⟩,composite⟩)
@@ -2226,13 +2220,13 @@ theorem next_live {present a s S} (r : Realizes present a s S) (ha : 262≤a)
   obtain ⟨p,raw,hp,_,_,_,_,_,ordered⟩ := next_listed r.state (Nat.two_pow_pos _ : 0<threshold) Hle r.small
     (r.den ▸ cap_gap gap) r.lower r.fixed s.openPrimes r.nodup rfl
     (show floor s = _ by simp only [floor,r.den]) (interval_ceiling r) limit.le
-  have high : p≤ceiling s := (of_decide_eq_true (List.mem_filter.mp raw).2).2
+  have high : p≤ceiling s := (of_decide_eq_true (List.mem_filter.1 raw).2).2
   have short : p+1<2^128 := by omega
   refine ⟨p,choice_mem r hp raw short,hp,?_,short⟩
   intro q hq
   by_cases e : q=p
   · omega
-  · have := ordered q (mem_erase.mpr ⟨e,hq⟩)
+  · have := ordered q (mem_erase.2 ⟨e,hq⟩)
     omega
 
 end OMA.ElevenReplaySound
@@ -2255,7 +2249,7 @@ private theorem erase_sum {present a s S p} (r : Realizes present a s S) (hp : p
     (s.parts.erase (cost p)).sum = s.parts.sum-cost p := by
   by_cases z : cost p=0
   · simp [z,List.erase_of_not_mem r.noZero]
-  · have mem := List.count_pos_iff.mp (by rw [r.counts (cost p) (by omega)]; exact count_pos hp)
+  · have mem := List.count_pos_iff.1 (by rw [r.counts (cost p) (by omega)]; exact count_pos hp)
     have h := (List.perm_cons_erase mem).sum_eq
     simp only [List.sum_cons] at h
     omega
@@ -2263,8 +2257,8 @@ private theorem erase_sum {present a s S p} (r : Realizes present a s S) (hp : p
 theorem after_realizes {present a s S p} (r : Realizes present a s S) (hp : p∈S)
     (least : ∀q∈S,p≤q) (limit : p+1<2^128) :
     Realizes present a (after s p) (S.erase p) := by
-  have v2 := valuation_correct Nat.prime_two 128 (p+1) (by omega) limit
-  have v3 := valuation_correct Nat.prime_three 128 (p+1) (by omega)
+  have v2 := valuation_correct prime_two 128 (p+1) (by omega) limit
+  have v3 := valuation_correct prime_three 128 (p+1) (by omega)
     (limit.trans_le (Nat.pow_le_pow_left (by decide : 2≤3) _))
   obtain ⟨_,_,shape,_,denStep,step⟩ := advance r.state hp least
   have dEq : (p+1)/2^((p+1).factorization 2) = oddPart p :=
@@ -2276,11 +2270,11 @@ theorem after_realizes {present a s S p} (r : Realizes present a s S) (hp : p∈
     simp only [List.mem_toFinset,List.mem_append,List.mem_filter,List.mem_singleton,
       mem_insert,mem_sdiff,keep,bne_iff_ne]
     by_cases hq : q∈s.openPrimes
-    · obtain ⟨pr,q5⟩ := r.state.old q (List.mem_toFinset.mpr hq)
+    · obtain ⟨pr,q5⟩ := r.state.old q (List.mem_toFinset.2 hq)
       have eq : q∈used p ↔ (p+1)%q=0 := by
         rw [used_iff]
         exact ⟨fun h => Nat.mod_eq_zero_of_dvd h.2.2.2,
-          fun h => ⟨pr,by omega,by omega,Nat.dvd_of_mod_eq_zero h⟩⟩
+          fun h => ⟨pr,by omega,by omega,dvd_of_mod_eq_zero h⟩⟩
       simp [hq,eq,or_comm]
     · simp [hq]
   have nextSum : ((after s p).parts).sum = s.parts.sum-cost p := by
@@ -2294,19 +2288,19 @@ theorem after_realizes {present a s S p} (r : Realizes present a s S) (hp : p∈
   · change (s.openPrimes.filter keep ++ [p]).Nodup
     rw [List.nodup_append_comm]
     simp only [List.singleton_append,List.nodup_cons,List.mem_filter,not_and]
-    exact ⟨fun hx => (Finset.disjoint_left.mp r.state.disjoint (List.mem_toFinset.mpr hx) hp).elim,
+    exact ⟨fun hx => (disjoint_left.1 r.state.disjoint (List.mem_toFinset.2 hx) hp).elim,
       r.nodup.filter keep⟩
   · exact fun h => r.noZero (List.mem_of_mem_erase h)
   · intro j hj
     simp only [after,v3,List.count_erase,beq_iff_eq,r.counts j hj,erase_count hp]
   · rw [nextSum]
-    exact (Nat.sub_le _ _).trans r.small
+    exact (sub_le _ _).trans r.small
   · intro q hq
     change p+1≤q
-    obtain ⟨ne,mem⟩ := mem_erase.mp hq
+    obtain ⟨ne,mem⟩ := mem_erase.1 hq
     have := least q mem
     omega
-  · exact Finset.disjoint_left.mpr fun _ hf hs => Finset.disjoint_left.mp r.fixed hf (mem_of_mem_erase hs)
+  · exact disjoint_left.2 fun _ hf hs => disjoint_left.1 r.fixed hf (mem_of_mem_erase hs)
   · change 2≤p+1
     have := (r.state.future p hp).2
     omega
@@ -2323,14 +2317,14 @@ theorem weight_bounds {present a s S} (r : Realizes present a s S) (ha : 262≤a
   have Hle : threshold≤2^a := Nat.pow_le_pow_right (by decide : 0<(2:ℕ)) ha
   have Dpos : 0<s.denominator := by
     rw [r.den]
-    exact Nat.mul_pos (by positivity) (Finset.prod_pos (fun c hc => (r.state.old c hc).1.pos))
+    exact Nat.mul_pos (by positivity) (prod_pos (fun c hc => (r.state.old c hc).1.pos))
   have nexp : (2:ℕ)^(a+1)=2*2^a := by rw [pow_succ,Nat.mul_comm]
   have E : (2^a+1)*2^s.twos*(∏q∈S,(q+1))=2*2^a*s.denominator*(∏q∈S,q) := by
     simpa only [r.den,nexp] using r.state.balance
   have w := ElevenCensusState.from_integer_balance threshold (2^a) (2^s.twos) s.denominator S Hle Dpos
     (fun q hq => (r.state.future q hq).1.pos) E
   have same : ∏q∈S,ElevenCensusState.W q = ∏q∈S,ElevenForest.AW q := by
-    apply Finset.prod_congr rfl
+    apply prod_congr rfl
     intro q hq
     have qpos : (0:ℚ)<q := by exact_mod_cast (r.state.future q hq).1.pos
     unfold ElevenCensusState.W ElevenForest.AW
@@ -2340,7 +2334,7 @@ theorem weight_bounds {present a s S} (r : Realizes present a s S) (ha : 262≤a
 theorem below_two {present a s S} (r : Realizes present a s S) (ha : 262≤a) :
     2^s.twos<2*s.denominator := by
   have weight : (1:ℚ)≤∏p∈S,ElevenForest.AW p := by
-    apply Finset.one_le_prod
+    apply one_le_prod
     intro p _
     unfold ElevenForest.AW
     exact le_add_of_nonneg_right (by positivity)
@@ -2354,13 +2348,13 @@ end OMA.ElevenReplaySound
 namespace OMA.ElevenRemainingWeight
 open Finset ElevenForest ElevenPartitionBridge
 private theorem rapid_smooth_empty {p k j : ℕ} (h : p+1=2^k*3^j) : used p=∅ := by
-  apply Finset.eq_empty_iff_forall_notMem.mpr
+  apply eq_empty_iff_forall_notMem.2
   intro c hc
-  obtain ⟨pr,c2,c3,dv⟩ := used_iff.mp hc
+  obtain ⟨pr,c2,c3,dv⟩ := used_iff.1 hc
   rw [h] at dv
-  rcases pr.dvd_mul.mp dv with d|d
-  · exact c2 ((Nat.prime_dvd_prime_iff_eq pr Nat.prime_two).mp (pr.dvd_of_dvd_pow d))
-  · exact c3 ((Nat.prime_dvd_prime_iff_eq pr Nat.prime_three).mp (pr.dvd_of_dvd_pow d))
+  rcases pr.dvd_mul.1 dv with d|d
+  · exact c2 ((Nat.prime_dvd_prime_iff_eq pr prime_two).mp (pr.dvd_of_dvd_pow d))
+  · exact c3 ((Nat.prime_dvd_prime_iff_eq pr prime_three).mp (pr.dvd_of_dvd_pow d))
 
 private theorem rapid_smooth_bound {a z b : ℕ} {O S R : Finset ℕ} {es : List Entry} {C : ℕ}
     (st : State a z b O S) (cat : Catalog O S es C) (C1 : 1≤C)
@@ -2369,43 +2363,43 @@ private theorem rapid_smooth_bound {a z b : ℕ} {O S R : Finset ℕ} {es : List
     (∏p∈R,BW p) ≤ ∏j∈Icc 1 5, rootCap (smoothFloor C j) (count S j) (smoothList es j) := by
   classical
   have maps (p : ℕ) (hp : p∈R) : cost p∈Icc 1 5 :=
-    mem_Icc.mpr ⟨Nat.prime_three.factorization_pos_of_dvd (by omega) (smooth _ hp).1,small _ (sub hp)⟩
-  rw [← Finset.prod_fiberwise_of_maps_to maps BW]
-  apply Finset.prod_le_prod
+    mem_Icc.2 ⟨prime_three.factorization_pos_of_dvd (by omega) (smooth _ hp).1,small _ (sub hp)⟩
+  rw [← prod_fiberwise_of_maps_to maps BW]
+  apply prod_le_prod
   · intro j hj
-    apply Finset.prod_nonneg
+    apply prod_nonneg
     intro p hp
-    obtain ⟨_,p5⟩ := st.future _ (sub (mem_filter.mp hp).1)
+    obtain ⟨_,p5⟩ := st.future _ (sub (mem_filter.1 hp).1)
     unfold BW
     apply div_nonneg (by positivity)
-    exact sub_nonneg.mpr (by exact_mod_cast (show 1≤p by omega))
+    exact sub_nonneg.2 (by exact_mod_cast (show 1≤p by omega))
   · intro j hj
     apply rootCap_sound (floor:=smoothFloor C j) ((by omega : 2≤C+1).trans (le_max_left _ _))
     · intro p hp
-      obtain ⟨e,he,rfl⟩ := List.mem_map.mp hp
-      have hh := cat.bounds _ (List.mem_filter.mp he).1
-      exact ⟨hh.1,hh.2.trans ((Nat.le_succ C).trans (le_max_left _ _))⟩
-    · exact List.pairwise_map.mpr (cat.order.filter _)
-    · apply Finset.card_le_card
+      obtain ⟨e,he,rfl⟩ := List.mem_map.1 hp
+      have hh := cat.bounds _ (List.mem_filter.1 he).1
+      exact ⟨hh.1,hh.2.trans ((le_succ C).trans (le_max_left _ _))⟩
+    · exact List.pairwise_map.2 (cat.order.filter _)
+    · apply card_le_card
       intro p hp
-      obtain ⟨hr,eq⟩ := mem_filter.mp hp
-      exact mem_filter.mpr ⟨sub hr,eq⟩
+      obtain ⟨hr,eq⟩ := mem_filter.1 hp
+      exact mem_filter.2 ⟨sub hr,eq⟩
     · intro p hp
-      obtain ⟨hr,hj'⟩ := mem_filter.mp hp
+      obtain ⟨hr,hj'⟩ := mem_filter.1 hp
       obtain ⟨_,k,t,shape⟩ := smooth _ hr
       have empty := rapid_smooth_empty shape
       by_cases hi : p≤C
       · left
-        apply List.mem_map.mpr
-        refine ⟨entry p,List.mem_filter.mpr ⟨cat.cover _ (sub hr) hi (by simp [empty]),?_⟩,rfl⟩
+        apply List.mem_map.2
+        refine ⟨entry p,List.mem_filter.2 ⟨cat.cover _ (sub hr) hi (by simp [empty]),?_⟩,rfl⟩
         simp [entry,empty,hj']
       · right
-        have odd := Nat.odd_iff.mp ((st.future p (sub hr)).1.odd_of_ne_two (by have := (st.future p (sub hr)).2; omega))
-        have even : 2∣p+1 := Nat.dvd_of_mod_eq_zero (by omega)
-        have twos := Nat.prime_two.factorization_pos_of_dvd (by omega : p+1≠0) even
+        have odd := odd_iff.1 ((st.future p (sub hr)).1.odd_of_ne_two (by have := (st.future p (sub hr)).2; omega))
+        have even : 2∣p+1 := dvd_of_mod_eq_zero (by omega)
+        have twos := prime_two.factorization_pos_of_dvd (by omega : p+1≠0) even
         have two : 2≤2^(p+1).factorization 2 := Nat.pow_le_pow_right (n:=2) (by decide) twos
         have form := candidate_shape ((graph st).2.2 _ (sub hr))
-        rw [empty,Finset.prod_empty,mul_one,hj'] at form
+        rw [empty,prod_empty,mul_one,hj'] at form
         have bound := Nat.mul_le_mul_right (3^j) two
         exact max_le (by omega) (by omega)
 
@@ -2414,7 +2408,7 @@ namespace OMA.ElevenReplayCap
 open Finset ElevenForest ElevenPartitionBridge ElevenCensusReplay
 private theorem rapid_inc_val (v : Ratio) {p : ℕ} (hp : 1≤p) :
     val (includePath v p)=val v * BW p := by
-  simp [val,includePath,BW,Nat.cast_sub hp,div_mul_div_comm]
+  simp [val,includePath,BW,cast_sub hp,div_mul_div_comm]
 
 private theorem rapid_fold_factor {α : Type} (xs : List α) (step : Ratio → α → Ratio) (f : α → ℚ)
     (h : ∀v,∀x∈xs,val (step v x)=val v*f x) (v : Ratio) :
@@ -2457,8 +2451,8 @@ private theorem rapid_smooth_tags (xs : List ℕ) (s : Node) (j : ℕ) :
   rw [List.map_id]
   apply List.filter_congr
   intro p hp
-  simp only [Function.comp_apply,tag,List.toFinset_eq_empty_iff,List.filter_eq_nil_iff,beq_iff_eq]
-  apply Bool.eq_iff_iff.mpr
+  simp only [comp_apply,tag,List.toFinset_eq_empty_iff,List.filter_eq_nil_iff,beq_iff_eq]
+  apply Bool.eq_iff_iff.2
   simp [List.any_eq_false, and_comm]
 
 private theorem rapid_cap_take (f n : ℕ) (l : List ℕ) :
@@ -2481,17 +2475,17 @@ private theorem rapid_smooth_value (xs : List ℕ) (s : Node) (hi j : ℕ) (v : 
   by_cases zero : n=0
   · simp [smoothCap,show s.parts.count j=0 from zero,rootCap]
   · have nn : (s.parts.count j==0)=false := by simpa [n] using zero
-    simp only [smoothCap,nn,Bool.false_eq_true,if_false]
+    simp only [smoothCap,nn,false_eq_true,if_false]
     change val ((List.replicate (n-(l.take n).length) f).foldl includePath
       ((l.take n).foldl includePath v)) = val v * rootCap f n l
     rw [rapid_fold_factor _ includePath BW (by
       intro a p hp
-      have eq := (List.mem_replicate.mp hp).2
+      have eq := (List.mem_replicate.1 hp).2
       exact rapid_inc_val a (eq ▸ fl))]
     rw [rapid_fold_factor _ includePath BW (by
       intro a p hp
       have mem := List.mem_of_mem_take hp
-      exact rapid_inc_val a ((by decide : 1≤2).trans (bounded _ (List.mem_filter.mp mem).1)))]
+      exact rapid_inc_val a ((by decide : 1≤2).trans (bounded _ (List.mem_filter.1 mem).1)))]
     rw [List.map_replicate,List.prod_replicate,mul_assoc,rapid_cap_take]
 
 end OMA.ElevenReplayCap
@@ -2499,7 +2493,6 @@ end OMA.ElevenReplayCap
 /- Adapted from the 23-and-47 estimate. Each minimal future prime is charged to one ordinary open child. When every
 ordinary prime is at least 23 and the ternary budget is spent, only the five
 dyadic multipliers below 23 can lead to another future prime. The exact
-integer effective floor applies @studer's Graham path bound to this restricted
 set of multipliers. The full forest decomposition uses the earlier path
 inequality and ordinary-prime uniqueness from the accepted reductions. -/
 namespace OMA.ElevenParentRapid
@@ -2529,37 +2522,37 @@ private theorem item_hi (xs : List Nat) {k} (hk : k∈xs) : xs.foldr min 23  ≤
   induction xs with
   | nil => simp at hk
   | cons x xs ih =>
-    rcases List.mem_cons.mp hk with rfl|h
+    rcases List.mem_cons.1 hk with rfl|h
     · exact min_le_left _ _
     · exact (min_le_right _ _).trans (ih h)
 theorem multi_pos (p : Nat) : 1 ≤ multFloor p := by
   apply default_lo
   intro x hx
-  have h := (List.mem_filter.mp hx).1
+  have h := (List.mem_filter.1 hx).1
   simp [factors] at h
   omega
 private theorem mult_max (p : Nat) : multFloor p ≤ 23 := default_hi _
 private theorem first_le {p k : Nat} (mem : k∈factors) (h : parentReject (2*k*p-1)=false) :
-    multFloor p  ≤  k := item_hi _ (List.mem_filter.mpr ⟨mem, by simp [h]⟩)
+    multFloor p  ≤  k := item_hi _ (List.mem_filter.2 ⟨mem, by simp [h]⟩)
 
 private theorem parent_possible {a s S p} (r : Realizes side a s S) (hp : p∈S) :
     parentReject p=false := by
-  apply Bool.eq_false_iff.mpr
+  apply eq_false_iff.2
   intro h
-  rcases Bool.or_eq_true_iff.mp h with fixed|bad
+  rcases or_eq_true_iff.1 h with fixed|bad
   · have incl : (excluded true).toFinset ⊆ (excluded side).toFinset := by cases side <;> decide
-    exact Finset.disjoint_left.mp r.fixed (incl (List.mem_toFinset.mpr (List.contains_iff_mem.mp fixed))) hp
+    exact disjoint_left.1 r.fixed (incl (List.mem_toFinset.2 (List.contains_iff_mem.1 fixed))) hp
   · exact excludesComposite_sound bad (r.state.future _ hp).1
 
 theorem edge_mult {a s S r p} (st : Realizes side a s S) (en : enabled s=true)
     (hr : r∈S) (hp : p∈S) (dv : r∣p+1) : 2*multFloor r*r  ≤  p+1 := by
-  simp only [enabled,Bool.and_eq_true,List.isEmpty_iff,decide_eq_true_eq,List.all_eq_true] at en
+  simp only [enabled,and_eq_true,List.isEmpty_iff,decide_eq_true_eq,List.all_eq_true] at en
   obtain ⟨⟨zero,lower⟩,old⟩ := en
   obtain ⟨rpr,r5⟩ := st.state.future _ hr
   obtain ⟨ppr,p5⟩ := st.state.future _ hp
-  have odd := Nat.odd_iff.mp (ppr.odd_of_ne_two (by omega))
-  have even : 2∣p+1 := Nat.dvd_of_mod_eq_zero (by omega)
-  have co := (Nat.coprime_primes Nat.prime_two rpr).mpr (by omega)
+  have odd := odd_iff.1 (ppr.odd_of_ne_two (by omega))
+  have even : 2∣p+1 := dvd_of_mod_eq_zero (by omega)
+  have co := (coprime_primes prime_two rpr).2 (by omega)
   obtain ⟨k,form⟩ := co.mul_dvd_of_dvd_of_dvd even dv
   have kpos : 0  <  k := by by_contra! no; simp [Nat.eq_zero_of_le_zero no] at form
   have mult : multFloor r  ≤  k := by
@@ -2575,13 +2568,13 @@ theorem edge_mult {a s S r p} (st : Realizes side a s S) (en : enabled s=true)
       have small := c.isLt
       by_cases c3 : c.val=3
       · rw [c3] at dp
-        have costpos := Nat.prime_three.factorization_pos_of_dvd (by omega : p+1≠0) dp
-        have limit := (Finset.single_le_sum (f:=cost) (fun _ _=>Nat.zero_le _) hp).trans st.state.total.le
+        have costpos := prime_three.factorization_pos_of_dvd (by omega : p+1≠0) dp
+        have limit := (single_le_sum (f:=cost) (fun _ _=>Nat.zero_le _) hp).trans st.state.total.le
         simp [zero,cost] at limit
         omega
       · have live := (graph st.state).1 p hp _ prime (by omega) c3 dp
-        rcases Finset.mem_union.mp live with ho|hs
-        · have h := old c.val (List.mem_toFinset.mp ho); omega
+        rcases mem_union.1 live with ho|hs
+        · have h := old c.val (List.mem_toFinset.1 ho); omega
         · have h := st.lower _ hs; omega
   rw [form,mul_right_comm 2 r k]
   exact Nat.mul_le_mul_right _ (Nat.mul_le_mul_left 2 mult)
@@ -2611,8 +2604,8 @@ theorem shifted_cap {p t : Nat} (hp : 2 ≤ p) (ht : 1 ≤ t) :
   have hn : (E-1)*(t+1)  ≤  2*(t*p-1) := by
     simpa only [E,shifted,Nat.add_sub_cancel_left] using Nat.div_mul_le_self (2*(t*p-1)) (t+1)
   have hq : ((E:ℚ)-1)*(t+1)  ≤  2*((t:ℚ)*p-1) := by
-    have h : (((E-1)*(t+1):ℕ):ℚ)  ≤  ((2*(t*p-1):ℕ):ℚ) := by exact_mod_cast hn
-    push_cast [Nat.cast_sub (show 1  ≤  E by omega),Nat.cast_sub (show 1  ≤  t*p by omega)] at h
+    have h : (((E-1)*(t+1):ℕ):ℚ)  ≤  ((2*(t*p-1):ℕ):ℚ) := mod_cast hn
+    push_cast [cast_sub (show 1  ≤  E by omega),cast_sub (show 1  ≤  t*p by omega)] at h
     exact h
   have pp : (0:ℚ) < p := by exact_mod_cast (show 0 < p by omega)
   have tq : (1:ℚ) < (t:ℚ)*p := by exact_mod_cast (show 1 < t*p by omega)
@@ -2620,21 +2613,21 @@ theorem shifted_cap {p t : Nat} (hp : 2 ≤ p) (ht : 1 ≤ t) :
   have height : 1 ≤ 2*t*p := by nlinarith
   change AW p * BW (2*t*p-1)  ≤  BW E
   unfold AW BW
-  push_cast [Nat.cast_sub height]
+  push_cast [cast_sub height]
   have rewrite : (1+1/(p:ℚ))*(((2*(t:ℚ)*p-1)+1)/((2*t*p-1)-1)) =
       1+((t:ℚ)+1)/((t:ℚ)*p-1) := by
     have nz : 2*(t:ℚ)*p-1-1≠0 := by linarith
     have h1 : 1+1/(p:ℚ)=((p:ℚ)+1)/p := by field_simp [ne_of_gt pp]
     have h2 : 1+((t:ℚ)+1)/((t:ℚ)*p-1) =
         (((t:ℚ)*p-1)+(t+1))/((t:ℚ)*p-1) := by
-      conv_rhs => rw [add_div,div_self (sub_ne_zero.mpr (ne_of_gt tq))]
+      conv_rhs => rw [add_div,div_self (sub_ne_zero.2 (ne_of_gt tq))]
     rw [h1,h2,div_mul_div_comm]
-    apply (div_eq_div_iff (mul_ne_zero (ne_of_gt pp) nz) (sub_ne_zero.mpr (ne_of_gt tq))).mpr
+    apply (div_eq_div_iff (mul_ne_zero (ne_of_gt pp) nz) (sub_ne_zero.2 (ne_of_gt tq))).2
     ring
   rw [rewrite]
-  have rhs : ((E:ℚ)+1)/((E:ℚ)-1)=1+2/((E:ℚ)-1) := by field_simp [sub_ne_zero.mpr (ne_of_gt eq)]; ring
+  have rhs : ((E:ℚ)+1)/((E:ℚ)-1)=1+2/((E:ℚ)-1) := by field_simp [sub_ne_zero.2 (ne_of_gt eq)]; ring
   rw [rhs,add_le_add_iff_left]
-  exact (div_le_div_iff₀ (by linarith) (by linarith)).mpr (by linarith)
+  exact (div_le_div_iff₀ (by linarith) (by linarith)).2 (by linarith)
 
 end OMA.ElevenParentRapid
 
@@ -2733,10 +2726,10 @@ theorem path_effect {a s S} (r : Realizes side a s S) :
 
 theorem root_old {a s S} (st : Realizes side a s S) {p} (hp : p∈ElevenMinimalRoots.roots S) :
     used p ⊆ s.openPrimes.toFinset := by
-  obtain ⟨mem,leaf⟩ := mem_filter.mp hp
+  obtain ⟨mem,leaf⟩ := mem_filter.1 hp
   intro c hc
-  obtain ⟨pr,c2,c3,dv⟩ := used_iff.mp hc
-  exact (mem_union.mp ((graph st.state).1 p mem _ pr c2 c3 dv)).resolve_right fun hh => leaf _ hh dv
+  obtain ⟨pr,c2,c3,dv⟩ := used_iff.1 hc
+  exact (mem_union.1 ((graph st.state).1 p mem _ pr c2 c3 dv)).resolve_right fun hh => leaf _ hh dv
 
 set_option maxHeartbeats 1000000 in
 theorem owned_forest {a s S} (st : Realizes side a s S) (F : Nat→Nat) (smooth mers : ℚ)
@@ -2753,20 +2746,20 @@ theorem owned_forest {a s S} (st : Realizes side a s S) (F : Nat→Nat) (smooth 
   let E3:=E.filter (fun p=>3∣p+1)
   let EM:=E.filter (fun p=>¬3∣p+1)
   let wt:=fun p=>BW (effect s p)
-  have rootmem : ∀p∈roots,p∈S := fun p h=>(Finset.mem_filter.mp h).1
-  have eb : ∀p∈E,used p=∅ := fun p h=>Finset.not_nonempty_iff_eq_empty.mp (Finset.mem_filter.mp h).2
-  have esub : E⊆S := fun p h=>rootmem _ (Finset.mem_filter.mp h).1
-  have e3sub : E3⊆S := fun p h=>esub (Finset.mem_filter.mp h).1
-  have emsub : EM⊆S := fun p h=>esub (Finset.mem_filter.mp h).1
+  have rootmem : ∀p∈roots,p∈S := fun p h=>(mem_filter.1 h).1
+  have eb : ∀p∈E,used p=∅ := fun p h=>not_nonempty_iff_eq_empty.1 (mem_filter.1 h).2
+  have esub : E⊆S := fun p h=>rootmem _ (mem_filter.1 h).1
+  have e3sub : E3⊆S := fun p h=>esub (mem_filter.1 h).1
+  have emsub : EM⊆S := fun p h=>esub (mem_filter.1 h).1
   have eform : ∀p∈E,p+1=2^(p+1).factorization 2*3^(cost p) := by
     intro p hp
     simpa [eb p hp] using candidate_shape ((graph st.state).2.2 p (esub hp))
   have bound3 := hsmooth E3 e3sub (by
     intro p hp
-    exact ⟨(mem_filter.mp hp).2,_,_,eform p (mem_filter.mp hp).1⟩)
+    exact ⟨(mem_filter.1 hp).2,_,_,eform p (mem_filter.1 hp).1⟩)
   have boundM := hmers EM emsub (by
     intro p hp
-    obtain ⟨he,n⟩:=mem_filter.mp hp
+    obtain ⟨he,n⟩:=mem_filter.1 hp
     use (p+1).factorization 2
     have zero : cost p=0 := Nat.factorization_eq_zero_of_not_dvd n
     simpa [zero] using eform p he)
@@ -2778,45 +2771,45 @@ theorem owned_forest {a s S} (st : Realizes side a s S) (F : Nat→Nat) (smooth 
     have p5:=(st.state.future _ h).2
     exact B_anti (by omega : 2 ≤ p) (effect_ge s (by omega))
   have e_bound : (∏p∈E,wt p)  ≤  smooth*mers := by
-    have decomp := (Finset.prod_filter_mul_prod_filter_not E (fun p=>3∣p+1) wt).symm
+    have decomp := (prod_filter_mul_prod_filter_not E (fun p=>3∣p+1) wt).symm
     change (∏p∈E,wt p)=(∏p∈E3,wt p)*(∏p∈EM,wt p) at decomp
     rw [decomp]
-    have le3 := (Finset.prod_le_prod (fun p hp=>effnonneg (e3sub hp)) (fun p hp=>effle (e3sub hp))).trans bound3
-    have leM := (Finset.prod_le_prod (fun p hp=>effnonneg (emsub hp)) (fun p hp=>effle (emsub hp))).trans boundM
-    exact mul_le_mul le3 leM (Finset.prod_nonneg fun p hp=>effnonneg (emsub hp))
-      ((Finset.prod_nonneg fun p hp=>effnonneg (e3sub hp)).trans le3)
+    have le3 := (prod_le_prod (fun p hp=>effnonneg (e3sub hp)) (fun p hp=>effle (e3sub hp))).trans bound3
+    have leM := (prod_le_prod (fun p hp=>effnonneg (emsub hp)) (fun p hp=>effle (emsub hp))).trans boundM
+    exact mul_le_mul le3 leM (prod_nonneg fun p hp=>effnonneg (emsub hp))
+      ((prod_nonneg fun p hp=>effnonneg (e3sub hp)).trans le3)
   have assign : ∀p∈A,∃r∈used p,F r ≤ effect s p := fun p h=>
-    charge p (mem_filter.mp h).1 (mem_filter.mp h).2
+    charge p (mem_filter.1 h).1 (mem_filter.1 h).2
   let g:=fun p=>if h:p∈A then (assign p h).choose else 0
   have info (p) (hp : p∈A) : g p∈used p ∧ F (g p) ≤ effect s p := by
     simpa [g,hp] using (assign p hp).choose_spec
   have gold (p) (hp : p∈A) : g p∈s.openPrimes.toFinset :=
-    root_old st (mem_filter.mp hp).1 (info p hp).1
+    root_old st (mem_filter.1 hp).1 (info p hp).1
   have inj : Set.InjOn g (A:Set Nat) := by
     intro p hp q hq same
-    obtain ⟨pr,nt,nh,dv⟩ := used_iff.mp (info p hp).1
-    have eq2 := (used_iff.mp (info q hq).1).2.2.2
-    exact (graph st.state).2.1 p (rootmem _ (mem_filter.mp hp).1) q (rootmem _ (mem_filter.mp hq).1)
+    obtain ⟨pr,nt,nh,dv⟩ := used_iff.1 (info p hp).1
+    have eq2 := (used_iff.1 (info q hq).1).2.2.2
+    exact (graph st.state).2.1 p (rootmem _ (mem_filter.1 hp).1) q (rootmem _ (mem_filter.1 hq).1)
       _ pr nt nh dv (same ▸ eq2)
   have hA : (∏p∈A,wt p) ≤ ∏r∈s.openPrimes.toFinset,BW (F r) := by
-    calc _  ≤  ∏p∈A,BW (F (g p)) := Finset.prod_le_prod (fun p hp=>effnonneg (rootmem _ (mem_filter.mp hp).1))
+    calc _  ≤  ∏p∈A,BW (F (g p)) := prod_le_prod (fun p hp=>effnonneg (rootmem _ (mem_filter.1 hp).1))
            (fun p hp=>B_anti (hf _ (gold p hp)) (info p hp).2)
-         _ = ∏r∈A.image g,BW (F r) := (Finset.prod_image (f:=fun r=>BW (F r)) (s:=A) (g:=g) inj).symm
+         _ = ∏r∈A.image g,BW (F r) := (prod_image (f:=fun r=>BW (F r)) (s:=A) (g:=g) inj).symm
          _  ≤  _ := by
-           apply Finset.prod_le_prod_of_subset_of_one_le
+           apply prod_le_prod_of_subset_of_one_le
            · intro z hz
-             obtain ⟨p,hp,rfl⟩ := Finset.mem_image.mp hz
+             obtain ⟨p,hp,rfl⟩ := mem_image.1 hz
              exact gold p hp
            · intro z hz
-             obtain ⟨p,hp,rfl⟩ := Finset.mem_image.mp hz
+             obtain ⟨p,hp,rfl⟩ := mem_image.1 hz
              exact (bpos (hf _ (gold _ hp))).le
            · exact fun z hz _=>bone (hf _ hz)
   have first := path_effect st
   change (∏p∈S, AW p)  ≤  ∏p∈roots,wt p at first
   apply first.trans
-  rw [←Finset.prod_filter_mul_prod_filter_not roots (fun p=>(used p).Nonempty) wt]
-  exact mul_le_mul hA e_bound (Finset.prod_nonneg (fun p hp=>effnonneg (esub hp)))
-    (Finset.prod_nonneg (fun p hp=>(bpos (hf _ hp)).le))
+  rw [←prod_filter_mul_prod_filter_not roots (fun p=>(used p).Nonempty) wt]
+  exact mul_le_mul hA e_bound (prod_nonneg (fun p hp=>effnonneg (esub hp)))
+    (prod_nonneg (fun p hp=>(bpos (hf _ hp)).le))
 
 end OMA.ElevenParentRapid
 
@@ -2898,9 +2891,9 @@ theorem rapid_upper_value {a s S x xs C} (r : ElevenReplaySound.Realizes side a 
   have jset : ([1,2,3,4,5]:List Nat).toFinset=Icc 1 5 := by decide
   have valJ (j : Nat) (hj : j∈([1,2,3,4,5]:List Nat)) (v : Ratio) :
       val (smoothCap vs s C v j)=val v*sm j := by
-    have jmem : j∈Icc 1 5 := jset ▸ List.mem_toFinset.mpr hj
+    have jmem : j∈Icc 1 5 := jset ▸ List.mem_toFinset.2 hj
     rw [rapid_smooth_value vs s C j v (fun p hp=>(bounds _ hp).1) (by omega)]
-    simp only [sm,rs,rapid_smooth_tags,r.counts j (mem_Icc.mp jmem).1]
+    simp only [sm,rs,rapid_smooth_tags,r.counts j (mem_Icc.1 jmem).1]
   have jint:=List.prod_toFinset sm (l:=[1,2,3,4,5]) (by decide)
   rw [jset] at jint
   have ws : P.map (fun q=>BW q.2)=s.openPrimes.map (fun r=>BW (F r)) := by
@@ -2927,13 +2920,13 @@ private theorem lift_prices (xs : List (Nat×Nat)) (nd : (xs.map Prod.fst).Nodup
   induction xs with
   | nil => exact ⟨fun _=>0,by simp⟩
   | cons x xs ih =>
-    have hh := List.nodup_cons.mp nd
+    have hh := List.nodup_cons.1 nd
     obtain ⟨F,H⟩ := ih hh.2
     refine ⟨fun r => if r=x.1 then x.2 else F r,?_⟩
     intro y hy
-    rcases List.mem_cons.mp hy with rfl|hy
+    rcases List.mem_cons.1 hy with rfl|hy
     · simp
-    · have ne : y.1≠x.1 := fun h=> hh.1 (List.mem_map.mpr ⟨y,hy,h⟩)
+    · have ne : y.1≠x.1 := fun h=> hh.1 (List.mem_map.2 ⟨y,hy,h⟩)
       simpa [ne] using H y hy
 
 theorem coverage_bound {a s S x xs C} (r : Realizes side a s S)
@@ -2941,18 +2934,18 @@ theorem coverage_bound {a s S x xs C} (r : Realizes side a s S)
     (within : ∃p∈S,p ≤ C) (P : Prices) (guard : coverage s (x::xs) C P=true) :
     (∏p∈S,AW p)  ≤  ElevenReplayCap.val (upper s (x::xs) x C P) := by
   classical
-  simp only [coverage,Bool.and_eq_true,beq_iff_eq,List.all_eq_true] at guard
+  simp only [coverage,and_eq_true,beq_iff_eq,List.all_eq_true] at guard
   obtain ⟨⟨rep,good⟩,cover⟩:=guard
   obtain ⟨F,desc⟩:=lift_prices P (rep ▸ r.nodup)
   have pos (w) (hw : w∈P) : 2 ≤ w.2 ∧ w.2 ≤ C+1 := by simpa using good w hw
   have get {t} (ht : t∈s.openPrimes.toFinset) : ∃w∈P,w.1=t :=
-    List.mem_map.mp (rep ▸ List.mem_toFinset.mp ht)
+    List.mem_map.1 (rep ▸ List.mem_toFinset.1 ht)
   have lower (t) (ht : t∈s.openPrimes.toFinset) : 2 ≤ F t := by
     obtain ⟨w,hw,rfl⟩:=get ht
     rw [desc _ hw]; exact (pos _ hw).1
   have ch {p} (hp : p∈ElevenMinimalRoots.roots S) (hn : (used p).Nonempty) :
       ∃t∈used p,F t ≤ effect s p := by
-    have mem := (mem_filter.mp hp).1
+    have mem := (mem_filter.1 hp).1
     have old := root_old r hp
     obtain ⟨t,ht⟩:=hn
     have ot := old ht
@@ -2963,24 +2956,24 @@ theorem coverage_bound {a s S x xs C} (r : Realizes side a s S)
       have equ : q=p := congrArg ElevenRemainingWeight.Entry.p eq
       subst q
       have ok := cover p hq
-      have spentt : t∈spent s p := List.mem_filter.mpr ⟨List.mem_toFinset.mp ot,
-        beq_iff_eq.mpr (Nat.mod_eq_zero_of_dvd (used_iff.mp ht).2.2.2)⟩
+      have spentt : t∈spent s p := List.mem_filter.2 ⟨List.mem_toFinset.1 ot,
+        beq_iff_eq.mpr (Nat.mod_eq_zero_of_dvd (used_iff.1 ht).2.2.2)⟩
       have ne : ¬(spent s p).isEmpty=true := by
         intro hh
-        rw [List.isEmpty_iff.mp hh] at spentt
+        rw [List.isEmpty_iff.1 hh] at spentt
         simp at spentt
-      have alt := (Bool.or_eq_true_iff.mp ok).resolve_left ne
+      have alt := (or_eq_true_iff.1 ok).resolve_left ne
       obtain ⟨u,hu,check⟩:=List.any_eq_true.mp alt
       have ck : (p+1)%u.1=0 ∧ u.2 ≤ effect s p := by simpa using check
-      have ho : u.1∈s.openPrimes.toFinset := List.mem_toFinset.mpr (rep ▸ List.mem_map.mpr ⟨u,hu,rfl⟩)
+      have ho : u.1∈s.openPrimes.toFinset := List.mem_toFinset.2 (rep ▸ List.mem_map.2 ⟨u,hu,rfl⟩)
       obtain ⟨prime,gt⟩:=r.state.old _ ho
-      exact ⟨u.1,used_iff.mpr ⟨prime,by omega,by omega,Nat.dvd_of_mod_eq_zero ck.1⟩,
+      exact ⟨u.1,used_iff.2 ⟨prime,by omega,by omega,dvd_of_mod_eq_zero ck.1⟩,
         (desc _ hu).trans_le ck.2⟩
     · have eq := desc _ hw
       have large:= (r.state.future _ mem).2
       have ef:=effect_ge s (p:=p) (by omega)
       exact ⟨t,ht,by rw [←wt,desc _ hw]; have h:=(pos _ hw).2; omega⟩
-  have hh:=cat.bounds (tag s x) (List.mem_map.mpr ⟨x,by simp,rfl⟩)
+  have hh:=cat.bounds (tag s x) (List.mem_map.2 ⟨x,by simp,rfl⟩)
   have lo := ElevenRemainingWeight.first_lower r.state cat within
   rw [rapid_upper_value r cat P F rep desc (fun _ h=>(pos _ h).1)]
   apply owned_forest r F _ _ lower (fun _ hp use=>ch hp use)
@@ -3146,7 +3139,7 @@ theorem lookup_sound (d : Nat) (t : Cache) (yes : validate t=true) {hi ps} :
   induction t with
   | nil => simp [lookup]
   | node v H qs l r il ir =>
-    simp only [validate,Bool.and_eq_true,decide_eq_true_eq,beq_iff_eq] at yes
+    simp only [validate,and_eq_true,decide_eq_true_eq,beq_iff_eq] at yes
     unfold lookup
     split <;> rename_i h
     · exact il yes.1.2
@@ -3202,201 +3195,81 @@ theorem cached_eq (valid : validate table=true) (present : Bool) (s : Node) (lo 
       · simp only [fit,if_false]
 
 private theorem checked_node {d hi : Nat} {ps : List Nat} {l r : Cache}
-    (ok : (0 < d && ps == scan 0 hi (fun p => !excludesComposite p) 128 (2*d)) = true)
-    (left : validate l = true) (right : validate r = true) :
+ 
+    (left : validate l = true) (right : validate r = true) (ok : (0 < d && ps == scan 0 hi (fun p => !excludesComposite p) 128 (2*d)) = true := by decide +kernel) :
     validate (.node d hi ps l r) = true := by
   simp only [validate, ok, left, right, Bool.true_and]
 
 set_option maxRecDepth 100000 in
+section
 set_option maxHeartbeats 0 in
-private theorem verified32 : validate rr32=true := checked_node (by decide +kernel) (checked_node (by decide +kernel) (by decide +kernel) (by decide +kernel)) (checked_node (by decide +kernel) (by decide +kernel) (by decide +kernel))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem verified33 : validate rr33=true := checked_node (by decide +kernel) (checked_node (by decide +kernel) (by decide +kernel) (by decide +kernel)) (checked_node (by decide +kernel) (by decide +kernel) (by decide +kernel))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem verified16 : validate rr16=true := checked_node (by decide +kernel) verified32 verified33
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem verified34 : validate rr34=true := checked_node (by decide +kernel) (checked_node (by decide +kernel) (by decide +kernel) (by decide +kernel)) (checked_node (by decide +kernel) (by decide +kernel) (by decide +kernel))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem verified35 : validate rr35=true := checked_node (by decide +kernel) (checked_node (by decide +kernel) (by decide +kernel) (by decide +kernel)) (checked_node (by decide +kernel) (by decide +kernel) (by decide +kernel))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem verified17 : validate rr17=true := checked_node (by decide +kernel) verified34 verified35
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem verified8 : validate rr8=true := checked_node (by decide +kernel) verified16 verified17
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem verified36 : validate rr36=true := checked_node (by decide +kernel) (checked_node (by decide +kernel) (by decide +kernel) (by decide +kernel)) (checked_node (by decide +kernel) (by decide +kernel) (by decide +kernel))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem verified37 : validate rr37=true := checked_node (by decide +kernel) (checked_node (by decide +kernel) (by decide +kernel) (by decide +kernel)) (checked_node (by decide +kernel) (by decide +kernel) (by decide +kernel))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem verified18 : validate rr18=true := checked_node (by decide +kernel) verified36 verified37
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem verified38 : validate rr38=true := checked_node (by decide +kernel) (checked_node (by decide +kernel) (by decide +kernel) (by decide +kernel)) (checked_node (by decide +kernel) (by decide +kernel) (by decide +kernel))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem verified39 : validate rr39=true := checked_node (by decide +kernel) (checked_node (by decide +kernel) (by decide +kernel) (by decide +kernel)) (checked_node (by decide +kernel) (by decide +kernel) (by decide +kernel))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem verified19 : validate rr19=true := checked_node (by decide +kernel) verified38 verified39
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem verified9 : validate rr9=true := checked_node (by decide +kernel) verified18 verified19
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem verified4 : validate rr4=true := checked_node (by decide +kernel) verified8 verified9
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem verified40 : validate rr40=true := checked_node (by decide +kernel) (checked_node (by decide +kernel) (by decide +kernel) (by decide +kernel)) (checked_node (by decide +kernel) (by decide +kernel) (by decide +kernel))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem verified41 : validate rr41=true := checked_node (by decide +kernel) (checked_node (by decide +kernel) (by decide +kernel) (by decide +kernel)) (checked_node (by decide +kernel) (by decide +kernel) (by decide +kernel))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem verified20 : validate rr20=true := checked_node (by decide +kernel) verified40 verified41
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem verified42 : validate rr42=true := checked_node (by decide +kernel) (checked_node (by decide +kernel) (by decide +kernel) (by decide +kernel)) (checked_node (by decide +kernel) (by decide +kernel) (by decide +kernel))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem verified43 : validate rr43=true := checked_node (by decide +kernel) (checked_node (by decide +kernel) (by decide +kernel) (by decide +kernel)) (checked_node (by decide +kernel) (by decide +kernel) (by decide +kernel))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem verified21 : validate rr21=true := checked_node (by decide +kernel) verified42 verified43
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem verified10 : validate rr10=true := checked_node (by decide +kernel) verified20 verified21
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem verified44 : validate rr44=true := checked_node (by decide +kernel) (checked_node (by decide +kernel) (by decide +kernel) (by decide +kernel)) (checked_node (by decide +kernel) (by decide +kernel) (by decide +kernel))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem verified45 : validate rr45=true := checked_node (by decide +kernel) (checked_node (by decide +kernel) (by decide +kernel) (by decide +kernel)) (checked_node (by decide +kernel) (by decide +kernel) (by decide +kernel))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem verified22 : validate rr22=true := checked_node (by decide +kernel) verified44 verified45
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem verified46 : validate rr46=true := checked_node (by decide +kernel) (checked_node (by decide +kernel) (by decide +kernel) (by decide +kernel)) (checked_node (by decide +kernel) (by decide +kernel) (by decide +kernel))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem verified47 : validate rr47=true := checked_node (by decide +kernel) (checked_node (by decide +kernel) (by decide +kernel) (by decide +kernel)) (checked_node (by decide +kernel) (by decide +kernel) (by decide +kernel))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem verified23 : validate rr23=true := checked_node (by decide +kernel) verified46 verified47
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem verified11 : validate rr11=true := checked_node (by decide +kernel) verified22 verified23
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem verified5 : validate rr5=true := checked_node (by decide +kernel) verified10 verified11
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem verified2 : validate rr2=true := checked_node (by decide +kernel) verified4 verified5
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem verified48 : validate rr48=true := checked_node (by decide +kernel) (checked_node (by decide +kernel) (by decide +kernel) (by decide +kernel)) (checked_node (by decide +kernel) (by decide +kernel) (by decide +kernel))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem verified49 : validate rr49=true := checked_node (by decide +kernel) (checked_node (by decide +kernel) (by decide +kernel) (by decide +kernel)) (checked_node (by decide +kernel) (by decide +kernel) (by decide +kernel))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem verified24 : validate rr24=true := checked_node (by decide +kernel) verified48 verified49
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem verified50 : validate rr50=true := checked_node (by decide +kernel) (checked_node (by decide +kernel) (by decide +kernel) (by decide +kernel)) (checked_node (by decide +kernel) (by decide +kernel) (by decide +kernel))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem verified51 : validate rr51=true := checked_node (by decide +kernel) (checked_node (by decide +kernel) (by decide +kernel) (by decide +kernel)) (checked_node (by decide +kernel) (by decide +kernel) (by decide +kernel))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem verified25 : validate rr25=true := checked_node (by decide +kernel) verified50 verified51
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem verified12 : validate rr12=true := checked_node (by decide +kernel) verified24 verified25
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem verified52 : validate rr52=true := checked_node (by decide +kernel) (checked_node (by decide +kernel) (by decide +kernel) (by decide +kernel)) (checked_node (by decide +kernel) (by decide +kernel) (by decide +kernel))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem verified53 : validate rr53=true := checked_node (by decide +kernel) (checked_node (by decide +kernel) (by decide +kernel) (by decide +kernel)) (checked_node (by decide +kernel) (by decide +kernel) (by decide +kernel))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem verified26 : validate rr26=true := checked_node (by decide +kernel) verified52 verified53
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem verified54 : validate rr54=true := checked_node (by decide +kernel) (checked_node (by decide +kernel) (by decide +kernel) (by decide +kernel)) (checked_node (by decide +kernel) (by decide +kernel) (by decide +kernel))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem verified55 : validate rr55=true := checked_node (by decide +kernel) (checked_node (by decide +kernel) (by decide +kernel) (by decide +kernel)) (checked_node (by decide +kernel) (by decide +kernel) (by decide +kernel))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem verified27 : validate rr27=true := checked_node (by decide +kernel) verified54 verified55
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem verified13 : validate rr13=true := checked_node (by decide +kernel) verified26 verified27
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem verified6 : validate rr6=true := checked_node (by decide +kernel) verified12 verified13
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem verified56 : validate rr56=true := checked_node (by decide +kernel) (checked_node (by decide +kernel) (by decide +kernel) (by decide +kernel)) (checked_node (by decide +kernel) (by decide +kernel) (by decide +kernel))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem verified57 : validate rr57=true := checked_node (by decide +kernel) (checked_node (by decide +kernel) (by decide +kernel) (by decide +kernel)) (checked_node (by decide +kernel) (by decide +kernel) (by decide +kernel))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem verified28 : validate rr28=true := checked_node (by decide +kernel) verified56 verified57
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem verified58 : validate rr58=true := checked_node (by decide +kernel) (checked_node (by decide +kernel) (by decide +kernel) (by decide +kernel)) (checked_node (by decide +kernel) (by decide +kernel) (by decide +kernel))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem verified59 : validate rr59=true := checked_node (by decide +kernel) (checked_node (by decide +kernel) (by decide +kernel) (by decide +kernel)) (checked_node (by decide +kernel) (by decide +kernel) (by decide +kernel))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem verified29 : validate rr29=true := checked_node (by decide +kernel) verified58 verified59
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem verified14 : validate rr14=true := checked_node (by decide +kernel) verified28 verified29
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem verified60 : validate rr60=true := checked_node (by decide +kernel) (checked_node (by decide +kernel) (by decide +kernel) (by decide +kernel)) (checked_node (by decide +kernel) (by decide +kernel) (by decide +kernel))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem verified61 : validate rr61=true := checked_node (by decide +kernel) (checked_node (by decide +kernel) (by decide +kernel) (by decide +kernel)) (checked_node (by decide +kernel) (by decide +kernel) (by decide +kernel))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem verified30 : validate rr30=true := checked_node (by decide +kernel) verified60 verified61
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem verified62 : validate rr62=true := checked_node (by decide +kernel) (checked_node (by decide +kernel) (by decide +kernel) (by decide +kernel)) (checked_node (by decide +kernel) (by decide +kernel) (by decide +kernel))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem verified63 : validate rr63=true := checked_node (by decide +kernel) (checked_node (by decide +kernel) (by decide +kernel) (by decide +kernel)) (checked_node (by decide +kernel) (by decide +kernel) (by decide +kernel))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem verified31 : validate rr31=true := checked_node (by decide +kernel) verified62 verified63
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem verified15 : validate rr15=true := checked_node (by decide +kernel) verified30 verified31
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem verified7 : validate rr7=true := checked_node (by decide +kernel) verified14 verified15
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem verified3 : validate rr3=true := checked_node (by decide +kernel) verified6 verified7
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem verified1 : validate rr1=true := checked_node (by decide +kernel) verified2 verified3
+section
+private theorem verified32 : validate rr32=true := checked_node (checked_node (by decide +kernel) (by decide +kernel)) (checked_node (by decide +kernel) (by decide +kernel))
+private theorem verified33 : validate rr33=true := checked_node (checked_node (by decide +kernel) (by decide +kernel)) (checked_node (by decide +kernel) (by decide +kernel))
+private theorem verified16 : validate rr16=true := checked_node verified32 verified33
+private theorem verified34 : validate rr34=true := checked_node (checked_node (by decide +kernel) (by decide +kernel)) (checked_node (by decide +kernel) (by decide +kernel))
+private theorem verified35 : validate rr35=true := checked_node (checked_node (by decide +kernel) (by decide +kernel)) (checked_node (by decide +kernel) (by decide +kernel))
+private theorem verified17 : validate rr17=true := checked_node verified34 verified35
+private theorem verified8 : validate rr8=true := checked_node verified16 verified17
+private theorem verified36 : validate rr36=true := checked_node (checked_node (by decide +kernel) (by decide +kernel)) (checked_node (by decide +kernel) (by decide +kernel))
+private theorem verified37 : validate rr37=true := checked_node (checked_node (by decide +kernel) (by decide +kernel)) (checked_node (by decide +kernel) (by decide +kernel))
+private theorem verified18 : validate rr18=true := checked_node verified36 verified37
+private theorem verified38 : validate rr38=true := checked_node (checked_node (by decide +kernel) (by decide +kernel)) (checked_node (by decide +kernel) (by decide +kernel))
+private theorem verified39 : validate rr39=true := checked_node (checked_node (by decide +kernel) (by decide +kernel)) (checked_node (by decide +kernel) (by decide +kernel))
+private theorem verified19 : validate rr19=true := checked_node verified38 verified39
+private theorem verified9 : validate rr9=true := checked_node verified18 verified19
+private theorem verified4 : validate rr4=true := checked_node verified8 verified9
+private theorem verified40 : validate rr40=true := checked_node (checked_node (by decide +kernel) (by decide +kernel)) (checked_node (by decide +kernel) (by decide +kernel))
+private theorem verified41 : validate rr41=true := checked_node (checked_node (by decide +kernel) (by decide +kernel)) (checked_node (by decide +kernel) (by decide +kernel))
+private theorem verified20 : validate rr20=true := checked_node verified40 verified41
+private theorem verified42 : validate rr42=true := checked_node (checked_node (by decide +kernel) (by decide +kernel)) (checked_node (by decide +kernel) (by decide +kernel))
+private theorem verified43 : validate rr43=true := checked_node (checked_node (by decide +kernel) (by decide +kernel)) (checked_node (by decide +kernel) (by decide +kernel))
+private theorem verified21 : validate rr21=true := checked_node verified42 verified43
+private theorem verified10 : validate rr10=true := checked_node verified20 verified21
+private theorem verified44 : validate rr44=true := checked_node (checked_node (by decide +kernel) (by decide +kernel)) (checked_node (by decide +kernel) (by decide +kernel))
+private theorem verified45 : validate rr45=true := checked_node (checked_node (by decide +kernel) (by decide +kernel)) (checked_node (by decide +kernel) (by decide +kernel))
+private theorem verified22 : validate rr22=true := checked_node verified44 verified45
+private theorem verified46 : validate rr46=true := checked_node (checked_node (by decide +kernel) (by decide +kernel)) (checked_node (by decide +kernel) (by decide +kernel))
+private theorem verified47 : validate rr47=true := checked_node (checked_node (by decide +kernel) (by decide +kernel)) (checked_node (by decide +kernel) (by decide +kernel))
+private theorem verified23 : validate rr23=true := checked_node verified46 verified47
+private theorem verified11 : validate rr11=true := checked_node verified22 verified23
+private theorem verified5 : validate rr5=true := checked_node verified10 verified11
+private theorem verified2 : validate rr2=true := checked_node verified4 verified5
+private theorem verified48 : validate rr48=true := checked_node (checked_node (by decide +kernel) (by decide +kernel)) (checked_node (by decide +kernel) (by decide +kernel))
+private theorem verified49 : validate rr49=true := checked_node (checked_node (by decide +kernel) (by decide +kernel)) (checked_node (by decide +kernel) (by decide +kernel))
+private theorem verified24 : validate rr24=true := checked_node verified48 verified49
+private theorem verified50 : validate rr50=true := checked_node (checked_node (by decide +kernel) (by decide +kernel)) (checked_node (by decide +kernel) (by decide +kernel))
+private theorem verified51 : validate rr51=true := checked_node (checked_node (by decide +kernel) (by decide +kernel)) (checked_node (by decide +kernel) (by decide +kernel))
+private theorem verified25 : validate rr25=true := checked_node verified50 verified51
+private theorem verified12 : validate rr12=true := checked_node verified24 verified25
+private theorem verified52 : validate rr52=true := checked_node (checked_node (by decide +kernel) (by decide +kernel)) (checked_node (by decide +kernel) (by decide +kernel))
+private theorem verified53 : validate rr53=true := checked_node (checked_node (by decide +kernel) (by decide +kernel)) (checked_node (by decide +kernel) (by decide +kernel))
+private theorem verified26 : validate rr26=true := checked_node verified52 verified53
+private theorem verified54 : validate rr54=true := checked_node (checked_node (by decide +kernel) (by decide +kernel)) (checked_node (by decide +kernel) (by decide +kernel))
+private theorem verified55 : validate rr55=true := checked_node (checked_node (by decide +kernel) (by decide +kernel)) (checked_node (by decide +kernel) (by decide +kernel))
+private theorem verified27 : validate rr27=true := checked_node verified54 verified55
+private theorem verified13 : validate rr13=true := checked_node verified26 verified27
+private theorem verified6 : validate rr6=true := checked_node verified12 verified13
+private theorem verified56 : validate rr56=true := checked_node (checked_node (by decide +kernel) (by decide +kernel)) (checked_node (by decide +kernel) (by decide +kernel))
+private theorem verified57 : validate rr57=true := checked_node (checked_node (by decide +kernel) (by decide +kernel)) (checked_node (by decide +kernel) (by decide +kernel))
+private theorem verified28 : validate rr28=true := checked_node verified56 verified57
+private theorem verified58 : validate rr58=true := checked_node (checked_node (by decide +kernel) (by decide +kernel)) (checked_node (by decide +kernel) (by decide +kernel))
+private theorem verified59 : validate rr59=true := checked_node (checked_node (by decide +kernel) (by decide +kernel)) (checked_node (by decide +kernel) (by decide +kernel))
+private theorem verified29 : validate rr29=true := checked_node verified58 verified59
+private theorem verified14 : validate rr14=true := checked_node verified28 verified29
+private theorem verified60 : validate rr60=true := checked_node (checked_node (by decide +kernel) (by decide +kernel)) (checked_node (by decide +kernel) (by decide +kernel))
+private theorem verified61 : validate rr61=true := checked_node (checked_node (by decide +kernel) (by decide +kernel)) (checked_node (by decide +kernel) (by decide +kernel))
+private theorem verified30 : validate rr30=true := checked_node verified60 verified61
+private theorem verified62 : validate rr62=true := checked_node (checked_node (by decide +kernel) (by decide +kernel)) (checked_node (by decide +kernel) (by decide +kernel))
+private theorem verified63 : validate rr63=true := checked_node (checked_node (by decide +kernel) (by decide +kernel)) (checked_node (by decide +kernel) (by decide +kernel))
+private theorem verified31 : validate rr31=true := checked_node verified62 verified63
+private theorem verified15 : validate rr15=true := checked_node verified30 verified31
+private theorem verified7 : validate rr7=true := checked_node verified14 verified15
+private theorem verified3 : validate rr3=true := checked_node verified6 verified7
+private theorem verified1 : validate rr1=true := checked_node verified2 verified3
 theorem all_checked : validate table=true := verified1
+end
+end
 
 namespace Fast
 open Core243Event
@@ -3460,7 +3333,7 @@ private theorem row_shape {lo hi z k : Nat} {test : Nat → Bool} {p : Nat}
     split at mem
     · dsimp only at mem
       split at mem
-      · rcases List.mem_cons.mp mem with h | h
+      · rcases List.mem_cons.1 mem with h | h
         · rw [h]
         · exact (ih h).trans (shape_double _ _)
       · exact (ih mem).trans (shape_double _ _)
@@ -3468,9 +3341,9 @@ private theorem row_shape {lo hi z k : Nat} {test : Nat → Bool} {p : Nat}
 
 private theorem far_fixed (present : Bool) {p : Nat} (large : 661<p) :
     (excluded present).contains p = false := by
-  apply Bool.eq_false_iff.mpr
+  apply eq_false_iff.2
   intro h
-  have hm := List.contains_iff_mem.mp h
+  have hm := List.contains_iff_mem.1 h
   have all : ((excluded present).all (fun r => decide (r≤661)))=true := by
     cases present <;> decide
   have hs := of_decide_eq_true (List.all_eq_true.mp all p hm)
@@ -3512,7 +3385,7 @@ private theorem no_rows (present : Bool) (parts : List Nat) (lo hi H k z : Nat)
     (shape : validShape parts (z-1)=false) :
     (scan 0 H (fun p=> !excludesComposite p) k z).filter
       (fun p=>lo-1<p && p≤hi && ((!(excluded present).contains p) && validShape parts p))=[] := by
-  apply List.filter_eq_nil_iff.mpr
+  apply List.filter_eq_nil_iff.2
   intro p hp
   simp [row_shape parts hp,shape]
 
@@ -3543,7 +3416,7 @@ theorem row_eq (present : Bool) (s : Node) (lo hi d : Nat) :
     rw [cached_eq all_checked,scan_filter (lo:=lo-1) (H:=hi) le_rfl _ 128 (2*d) (by omega)]
     exact (no_rows present s.parts lo hi hi 128 (2*d) hs).symm
   | true =>
-    simp only [Bool.not_true,Bool.false_eq_true,if_false]
+    simp only [Bool.not_true,false_eq_true,if_false]
     cases h : lookup d table with
     | none => rw [cached_eq all_checked]; exact fallback present s.parts lo hi d (by omega) hs
     | some ent =>
@@ -3569,7 +3442,7 @@ private theorem products_pos {U : Nat} {xs : List Nat} (positive : ∀c∈xs,0<c
     have tail : ∀r∈cs,0<r := fun r hr=>positive r (List.mem_cons_of_mem _ hr)
     rcases mem with left|right
     · exact ih tail left
-    · obtain ⟨v,hv,eq⟩ := List.mem_map.mp (List.mem_filter.mp right).1
+    · obtain ⟨v,hv,eq⟩ := List.mem_map.1 (List.mem_filter.1 right).1
       rw [←eq]
       exact Nat.mul_pos (positive c (by simp)) (ih tail hv)
 
@@ -3601,7 +3474,7 @@ private theorem walk_eq (emitRow : Nat → List Nat) (H U : Nat) (upper : H≤U)
       simp only [Nat.mul_left_comm,Nat.mul_comm]
     · rw [if_neg yes]
       have empty : (products U cs).flatMap (fun x=>emitRow (d*(c*x)))=[] := by
-        apply List.flatMap_eq_nil_iff.mpr
+        apply List.flatMap_eq_nil_iff.2
         intro x hx
         apply dead
         have xp := products_pos tail hx
@@ -3630,7 +3503,7 @@ private theorem emit_dead (present : Bool) (s : Node) (lo hi d : Nat) (large : (
   unfold emit
   split
   · simp only [row,out,if_true]
-  · apply List.flatMap_eq_nil_iff.mpr
+  · apply List.flatMap_eq_nil_iff.2
     intro x _
     have positive : 1≤3^x := Nat.one_le_pow x 3 (by decide)
     have le : d≤3^x*d := by simpa only [one_mul] using Nat.mul_le_mul_right d positive
@@ -3650,7 +3523,7 @@ theorem choices_eq (present : Bool) (s : Node) (lo hi : Nat) :
       intro r hr
       by_contra! no
       have eq : r=0 := by omega
-      exact h (List.contains_iff_mem.mpr (eq ▸ hr))
+      exact h (List.contains_iff_mem.2 (eq ▸ hr))
     rw [walk_eq _ _ (hi+1) (by omega) (by omega) (emit_dead _ _ _ _) _ positive 1 (by decide)]
     simp only [one_mul,choicesRow,emit_eq]
 
@@ -3682,8 +3555,8 @@ open Finset ElevenCensusReplay ElevenReplayCap ElevenReplaySound
 
 private theorem choice_bounds {present s lo hi p} (h : p∈choices present s lo hi) :
     lo ≤ p ∧ p ≤ hi := by
-  have raw := (List.mem_filter.mp ((List.mem_insertionSort _).mp h)).1
-  have limits : lo-1<p ∧ p≤hi := of_decide_eq_true (List.mem_filter.mp raw).2
+  have raw := (List.mem_filter.1 ((List.mem_insertionSort _).1 h)).1
+  have limits : lo-1<p ∧ p≤hi := of_decide_eq_true (List.mem_filter.1 raw).2
   omega
 
 /-- Zero requests the reference test, one keeps the candidate, and a larger
@@ -3698,9 +3571,9 @@ theorem hintedReject_sound (hint : Nat → Nat) {p : Nat} (hp : p.Prime) :
     hintedReject hint p = false := by
   unfold hintedReject
   split
-  · exact Bool.eq_false_iff.mpr (fun h => excludesComposite_sound h hp)
+  · exact eq_false_iff.2 (fun h => excludesComposite_sound h hp)
   · rfl
-  · exact Bool.eq_false_iff.mpr (fun h => Core243Event.divisorReject_sound h hp)
+  · exact eq_false_iff.2 (fun h => Core243Event.divisorReject_sound h hp)
 
 /-- A certificate can replace this lookup with numeric hints. The proof of
 catalogue completeness holds for every possible lookup function. -/
@@ -3714,8 +3587,8 @@ def choicesWith (hint : Nat → Nat) (side : Bool) (s : Node) (lo hi : Nat) : Li
 private theorem transfer_mem (hint : Nat → Nat) {side a s S p lo hi}
     (r : Realizes side a s S) (hp : p ∈ S) (old : p ∈ choices side s lo hi) :
     p ∈ choicesWith hint side s lo hi := by
-  simp only [choices, List.mem_insertionSort, List.mem_filter, Bool.and_eq_true] at old
-  simp only [choicesWith, List.mem_insertionSort, List.mem_filter, Bool.and_eq_true]
+  simp only [choices, List.mem_insertionSort, List.mem_filter, and_eq_true] at old
+  simp only [choicesWith, List.mem_insertionSort, List.mem_filter, and_eq_true]
   exact ⟨old.1, old.2.1, by simp [hintedReject_sound hint (r.state.future _ hp).1]⟩
 
 private theorem transfer_catalog (hint : Nat → Nat) {side a s S lo hi}
@@ -3723,19 +3596,19 @@ private theorem transfer_catalog (hint : Nat → Nat) {side a s S lo hi}
     (old : Cata s.openPrimes.toFinset S ((choices side s lo hi).map (tag s)) hi) :
     Cata s.openPrimes.toFinset S ((choicesWith hint side s lo hi).map (tag s)) hi := by
   constructor
-  · apply List.pairwise_map.mpr
+  · apply List.pairwise_map.2
     apply List.pairwise_insertionSort
   · intro x hx
-    obtain ⟨p,hp,rfl⟩ := List.mem_map.mp hx
+    obtain ⟨p,hp,rfl⟩ := List.mem_map.1 hx
     simp only [choicesWith,List.mem_insertionSort,List.mem_filter] at hp
-    have range := of_decide_eq_true (List.mem_filter.mp hp.1).2
+    have range := of_decide_eq_true (List.mem_filter.1 hp.1).2
     change 2 ≤ p ∧ p ≤ hi
     omega
   · intro p hp small used
-    obtain ⟨q,hq,eq⟩ := List.mem_map.mp (old.cover p hp small used)
+    obtain ⟨q,hq,eq⟩ := List.mem_map.1 (old.cover p hp small used)
     have same : q=p := congrArg ElevenRemainingWeight.Entry.p eq
     subst q
-    exact List.mem_map.mpr ⟨p,transfer_mem hint r hp hq,eq⟩
+    exact List.mem_map.2 ⟨p,transfer_mem hint r hp hq,eq⟩
 
 inductive Plan where
   | node (scale : Nat) (rich : Bool) (codes : List Nat) (kids : List Plan)
@@ -3780,27 +3653,27 @@ open Finset ElevenCensusReplay ElevenPartitionBridge ElevenReplaySound ElevenRep
 
 private theorem checked {s ps C P rich} (pos : ∀p∈ps,2  ≤  p) (h : valid s ps C P rich=true) :
     coverage s ps C P=true := by
-  simp only [valid,Bool.and_eq_true,List.all_eq_true] at h
-  simp only [coverage,Bool.and_eq_true,List.all_eq_true]
+  simp only [valid,and_eq_true,List.all_eq_true] at h
+  simp only [coverage,and_eq_true,List.all_eq_true]
   refine ⟨h.1,?_⟩
   intro p hp
-  rcases Bool.or_eq_true_iff.mp (h.2 _ hp) with e|a
-  · exact Bool.or_eq_true_iff.mpr (.inl e)
-  · apply Bool.or_eq_true_iff.mpr ∘ Or.inr
+  rcases or_eq_true_iff.1 (h.2 _ hp) with e|a
+  · exact or_eq_true_iff.2 (.inl e)
+  · apply or_eq_true_iff.2 ∘ Or.inr
     obtain ⟨x,hx,hc⟩:=List.any_eq_true.mp a
-    obtain ⟨d,room⟩:=Bool.and_eq_true_iff.mp hc
+    obtain ⟨d,room⟩:=and_eq_true_iff.1 hc
     apply List.any_eq_true.mpr
-    refine ⟨x,hx,Bool.and_eq_true_iff.mpr ⟨d,?_⟩⟩
-    rcases Bool.or_eq_true_iff.mp room with small|eff
+    refine ⟨x,hx,and_eq_true_iff.2 ⟨d,?_⟩⟩
+    rcases or_eq_true_iff.1 room with small|eff
     · exact decide_eq_true ((of_decide_eq_true small).trans (effect_ge s (pos _ hp)))
-    · exact (Bool.and_eq_true_iff.mp eff).2
+    · exact (and_eq_true_iff.1 eff).2
 
 private theorem no_failure {side : Bool} {a s S x xs scan rich codes} (r : Realizes side a s S)
     (ha : 262   ≤   a) (cat : Cata s.openPrimes.toFinset S ((x::xs).map (tag s)) scan)
     (within : ∃p∈S,p   ≤   scan) : failure s scan rich codes x xs=false := by
-  apply Bool.eq_false_iff.mpr
+  apply eq_false_iff.2
   intro yes
-  have yesParts:=Bool.and_eq_true_iff.mp yes
+  have yesParts:=and_eq_true_iff.1 yes
   let P:=getPrices s (x::xs) scan codes
   let v:=upper s (x::xs) x scan P
   let W:=(∏p∈S,ElevenForest.AW p)
@@ -3809,8 +3682,8 @@ private theorem no_failure {side : Bool} {a s S x xs scan rich codes} (r : Reali
   have hQ : (v.denominator:ℚ)*W    ≤    v.numerator := by
     by_cases zero : v.denominator=0
     · simp [zero]
-    · exact (mul_comm _ _).trans_le ((le_div_iff₀ (by exact_mod_cast Nat.pos_of_ne_zero zero)).mp h)
-  have low := (div_le_iff₀ (by positivity : 0 < (threshold:ℚ)+1)).mp (weight_bounds r ha).1
+    · exact (mul_comm _ _).trans_le ((le_div_iff₀ (by exact_mod_cast Nat.pos_of_ne_zero zero)).1 h)
+  have low := (div_le_iff₀ (by positivity : 0 < (threshold:ℚ)+1)).1 (weight_bounds r ha).1
   let N : ℚ := ((2^s.twos:ℕ):ℚ)
   change 2*(s.denominator:ℚ)*threshold    ≤    N*W*((threshold:ℚ)+1) at low
   have rat : (s.denominator:ℚ)*v.denominator*(2*threshold)    ≤    N*v.numerator*((threshold:ℚ)+1) := calc
@@ -3837,9 +3710,9 @@ private theorem take_covers {side : Bool} {a s S hi C p rich codes} (r : Realize
     cases xs with
     | nil => simp at mem
     | cons x xs =>
-      have ord := (List.pairwise_cons.mp cat.order).1
+      have ord := (List.pairwise_cons.1 cat.order).1
       have xp : x ≤ p := by
-        rcases List.mem_cons.mp mem with eq|tl
+        rcases List.mem_cons.1 mem with eq|tl
         · exact eq.ge
         · exact ord _ (List.mem_map_of_mem tl)
       have no := no_failure (rich:=rich) (codes:=codes) r ha cat ⟨p,hp,hhi.trans wide⟩
@@ -3850,13 +3723,13 @@ private theorem take_covers {side : Bool} {a s S hi C p rich codes} (r : Realize
     | nil => simp at mem
     | cons x xs =>
       by_cases eq : p=x
-      · exact List.mem_cons.mpr (.inl eq)
-      have tail := (List.mem_cons.mp mem).resolve_left eq
-      have ord:=List.pairwise_cons.mp cat.order
+      · exact List.mem_cons.2 (.inl eq)
+      have tail := (List.mem_cons.1 mem).resolve_left eq
+      have ord:=List.pairwise_cons.1 cat.order
       have subcat : Cata s.openPrimes.toFinset S (xs.map (tag s)) C := by
         refine ⟨ord.2,fun e he=>cat.bounds e (List.mem_cons_of_mem _ he),?_⟩
         intro q hq upper old
-        apply (List.mem_cons.mp (cat.cover q hq upper old)).resolve_left
+        apply (List.mem_cons.1 (cat.cover q hq upper old)).resolve_left
         intro eqtag
         have qx : q=x := congrArg ElevenRemainingWeight.Entry.p eqtag
         have xp : x ≤ p := ord.1 _ (List.mem_map_of_mem tail)
@@ -3872,7 +3745,7 @@ private theorem zip_cover {α : Type} (xs : List α) (ps : List Nat) {p} (h : p�
     cases ps with
     | nil => simp at h
     | cons q qs =>
-      rcases List.mem_cons.mp h with eq|h
+      rcases List.mem_cons.1 h with eq|h
       · exact ⟨(x,q),List.mem_cons_self,eq.symm⟩
       · obtain ⟨z,hz,e⟩:=ih qs h
         exact ⟨z,List.mem_cons_of_mem _ hz,e⟩
@@ -3897,7 +3770,7 @@ theorem run_sound {side : Bool} {a} (ha : 262 ≤ a) (fuel : Nat) (s : Node) (t 
     split at h
     · cases h
     rename_i good
-    simp only [Bool.or_eq_true,decide_eq_true_eq,not_or] at good
+    simp only [or_eq_true,decide_eq_true_eq,not_or] at good
     have gap:=Nat.lt_of_not_ge good.1
     have limit:=Nat.lt_of_not_ge good.2
     obtain ⟨p,hchoice,hp,least,short⟩:=next_live real ha below gap (show hi+1 < 2^128 by omega)
@@ -3906,8 +3779,8 @@ theorem run_sound {side : Bool} {a} (ha : 262 ≤ a) (fuel : Nat) (s : Node) (t 
     have mem:=choice_mem real hp raw short
     have cat:=choices_catalog (present:=side) real.state real.nodup (real.first_two.trans (le_max_left _ _))
       (fun q hq=>low.trans (least q hq)) limit (fun q hq rw lim=>choice_mem real hq rw lim)
-    obtain ⟨pair,next⟩:=Bool.and_eq_true_iff.mp h
-    have cover:=(Bool.and_eq_true_iff.mp pair).1
+    obtain ⟨pair,next⟩:=and_eq_true_iff.1 h
+    have cover:=(and_eq_true_iff.1 pair).1
     have member := take_covers real ha hp least top wide kids.length ps (transfer_mem hints real hp mem)
       (transfer_catalog hints real (real.first_two.trans (le_max_left _ _)) cat) cover
     obtain ⟨⟨t,q⟩,mq,e⟩:=zip_cover kids ps member
@@ -3954,7 +3827,7 @@ def same (p q : Point) : Bool :=
 private theorem same_sound {p q : Point} (eq : same p q=true) : p=q := by
   rcases p with ⟨k,⟨O,ps,D,z,f⟩⟩
   rcases q with ⟨k',⟨O',ps',D',z',f'⟩⟩
-  simp only [same,Bool.and_eq_true,beq_iff_eq] at eq
+  simp only [same,and_eq_true,beq_iff_eq] at eq
   obtain ⟨⟨⟨⟨⟨rfl,rfl⟩,rfl⟩,rfl⟩,rfl⟩,rfl⟩ := eq
   rfl
 
@@ -4008,8 +3881,8 @@ private theorem all_zip {α β γ : Type} (f : α→β) (a : α→γ→Bool) (b 
     cases ys with
     | nil => simp
     | cons y ys =>
-      simp only [List.zip_cons_cons,List.all_cons,Bool.and_eq_true] at yes
-      simpa only [List.map_cons,List.zip_cons_cons,List.all_cons,Bool.and_eq_true]
+      simp only [List.zip_cons_cons,List.all_cons,and_eq_true] at yes
+      simpa only [List.map_cons,List.zip_cons_cons,List.all_cons,and_eq_true]
         using And.intro (step x y yes.1) (ih ys yes.2)
 
 theorem sound {side : Bool} (refs : List Point) (witness : Nat→Plan)
@@ -4045,11 +3918,11 @@ theorem sound {side : Bool} (refs : List Point) (witness : Nat→Plan)
         simp only [alive,if_false] at h
         split
         · rename_i bad
-          simp only [bad,if_true,Bool.false_eq_true] at h
+          simp only [bad,if_true,false_eq_true] at h
         · rename_i good
-          simp only [good,Bool.false_eq_true,if_false,Bool.and_eq_true] at h
-          apply Bool.and_eq_true_iff.mpr
-          refine ⟨Bool.and_eq_true_iff.mpr h.1,?_⟩
+          simp only [good,false_eq_true,if_false,and_eq_true] at h
+          apply and_eq_true_iff.2
+          refine ⟨and_eq_true_iff.2 h.1,?_⟩
           apply all_zip (fill witness k) (fun t p=>check side refs k (after s p) t)
             (fun t p=>ElevenParentRapid.GuidedFull.run side k (after s p) t) (fun t p=>ih (after s p) t)
           exact h.2
@@ -4109,7 +3982,7 @@ private theorem two_singles {S : Finset ℕ} (total : ∑r∈S,cost r = 2)
     ∀j, 0<j → ([1,1] : List ℕ).count j = count S j := by
   have small (r : ℕ) (hr : r∈S) : cost r ≤ 2 := by
     rw [←total]
-    exact Finset.single_le_sum (f:=cost) (fun _ _ => Nat.zero_le _) hr
+    exact single_le_sum (f:=cost) (fun _ _ => Nat.zero_le _) hr
   have eq := (partition_value S (fun q h => (small q h).trans (by decide))).trans total
   change count S 1 + 2*count S 2 + 3*count S 3 + 4*count S 4 + 5*count S 5 = 2 at eq
   have pos := count_pos hm
@@ -4122,10 +3995,10 @@ private theorem two_singles {S : Finset ℕ} (total : ∑r∈S,cost r = 2)
   have no : count S j=0 := by
     by_cases h2 : j=2
     · subst j; omega
-    · apply Finset.card_eq_zero.mpr
-      apply Finset.eq_empty_iff_forall_notMem.mpr
+    · apply card_eq_zero.mpr
+      apply eq_empty_iff_forall_notMem.2
       intro q hq
-      obtain ⟨mem,qj⟩ := Finset.mem_filter.mp hq
+      obtain ⟨mem,qj⟩ := mem_filter.1 hq
       have := small q mem
       omega
   simp [no,Ne.symm h]
@@ -4148,7 +4021,7 @@ theorem close_at_minimum {p m fuel : ℕ} {S : Finset ℕ}
       _ = _ := by rw [bal]; ring
   have old_small : ∀r∈start127.openPrimes.toFinset,r≤127 := by decide
   have ds : Disjoint start127.openPrimes.toFinset S := by
-    apply disjoint_left.mpr
+    apply disjoint_left.2
     intro q hq hs
     exact (Nat.not_le_of_gt (pr q hs).1) (old_small q hq)
   have real : Realizes true (8*p) start127 S := by
@@ -4156,7 +4029,7 @@ theorem close_at_minimum {p m fuel : ℕ} {S : Finset ℕ}
       ds,no257,total,?_⟩,(by decide),(by decide),(by decide),two_singles total hm one,
       (by decide),fun q hq => (pr q hq).1,?_,(by decide)⟩
     · exact natbal
-    · apply disjoint_left.mpr
+    · apply disjoint_left.2
       intro q he hs
       have cover : ∀x∈(excluded true).toFinset,x≤127 ∨ x∈({257,331,661}:Finset ℕ) := by decide
       rcases cover q he with lo|hi
@@ -4311,571 +4184,304 @@ private def x139 : Box := ⟨(79,⟨[31,71,73,127,191,751],[1],2256702478763181,
 private def x140 : Box := ⟨(80,⟨[31,47,71,73,127,191],[1],141231713051757,48,192⟩),(unpack 72 0x1c11b0a00be0be1578da8232c93dac433e1463da84d1efadb58807e0f2d4202888042a06a000d880a1e5a820357a0805dc8203100dff443f5b7b11c6cbd8810c420623e6b1041842a9b1a8002611002f9a40a0af82fcf8021f043be2bef80539b2f61063ac584094f8c7fe2c20cf874e8008918f7a180c411076209435e8003620c83be76d0025b580249a83612493df0007e0690ae9655ed61d0a6913451ef6a09ef9c9fea31efa20cf827c57a10b6cbe0814d6109f02bd0340d5e82701d820860e401cd97a10319420c6308088040a07f863cf800c757a0831d630007f92af43007e348547fc0cfb60001f8d215076b04831fb57b048cf8524f7a0007c2af0c781fb58067cc4be26208b83610008002c20)⟩
 private abbrev G (x : Box) (rs : List Box) := checkWith OMA.ResidualRows.choices true (rs.map Prod.fst) x.1.1 x.1.2 x.2=true
 private def ticket (x : Box) (rs : List (Ticket true)) (h : G x (rs.map Subtype.val)) : Ticket true := give x rs (useExact OMA.ResidualRows.choices_eq_reference h)
+theorem ckd1 (ν0 : _) (h : G ν0 [] := by decide +kernel) :
+    G ν0 [] := h
+
 set_option maxRecDepth 100000 in
+section
 set_option maxHeartbeats 0 in
-private theorem a0 : G x0 [] := by decide +kernel
+section
+private def a0 := ckd1 x0
 private def c0 := ticket x0 [] a0
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a1 : G x1 [] := by decide +kernel
+private def a1 := ckd1 x1
 private def c1 := ticket x1 [] a1
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a2 : G x2 [] := by decide +kernel
+private def a2 := ckd1 x2
 private def c2 := ticket x2 [] a2
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a3 : G x3 [] := by decide +kernel
+private def a3 := ckd1 x3
 private def c3 := ticket x3 [] a3
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a4 : G x4 [x3,x2] := by decide +kernel
+theorem ckd2 (ν0 : _) (ν1 : _) (ν2 : _) (h : G ν0 [ν1,ν2] := by decide +kernel) :
+    G ν0 [ν1,ν2] := h
+
+private def a4 := ckd2 x4 x3 x2
 private def c4 := ticket x4 [c3,c2] a4
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a5 : G x5 [] := by decide +kernel
+private def a5 := ckd1 x5
 private def c5 := ticket x5 [] a5
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a6 : G x6 [] := by decide +kernel
+private def a6 := ckd1 x6
 private def c6 := ticket x6 [] a6
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a7 : G x7 [] := by decide +kernel
+private def a7 := ckd1 x7
 private def c7 := ticket x7 [] a7
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem a8 : G x8 [x7] := by decide +kernel
 private def c8 := ticket x8 [c7] a8
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a9 : G x9 [] := by decide +kernel
+private def a9 := ckd1 x9
 private def c9 := ticket x9 [] a9
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a10 : G x10 [] := by decide +kernel
+private def a10 := ckd1 x10
 private def c10 := ticket x10 [] a10
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem a11 : G x11 [x9] := by decide +kernel
 private def c11 := ticket x11 [c9] a11
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a12 : G x12 [] := by decide +kernel
+private def a12 := ckd1 x12
 private def c12 := ticket x12 [] a12
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a13 : G x13 [] := by decide +kernel
+private def a13 := ckd1 x13
 private def c13 := ticket x13 [] a13
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a14 : G x14 [] := by decide +kernel
+private def a14 := ckd1 x14
 private def c14 := ticket x14 [] a14
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem a15 : G x15 [x13] := by decide +kernel
 private def c15 := ticket x15 [c13] a15
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a16 : G x16 [x12,x10,x11] := by decide +kernel
+theorem ckd4 (ν0 : _) (ν1 : _) (ν2 : _) (ν3 : _) (h : G ν0 [ν1,ν2,ν3] := by decide +kernel) :
+    G ν0 [ν1,ν2,ν3] := h
+
+private def a16 := ckd4 x16 x12 x10 x11
 private def c16 := ticket x16 [c12,c10,c11] a16
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a17 : G x17 [] := by decide +kernel
+private def a17 := ckd1 x17
 private def c17 := ticket x17 [] a17
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem a18 : G x18 [x17] := by decide +kernel
 private def c18 := ticket x18 [c17] a18
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a19 : G x19 [] := by decide +kernel
+private def a19 := ckd1 x19
 private def c19 := ticket x19 [] a19
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a20 : G x20 [] := by decide +kernel
+private def a20 := ckd1 x20
 private def c20 := ticket x20 [] a20
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a21 : G x21 [] := by decide +kernel
+private def a21 := ckd1 x21
 private def c21 := ticket x21 [] a21
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a22 : G x22 [] := by decide +kernel
+private def a22 := ckd1 x22
 private def c22 := ticket x22 [] a22
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a23 : G x23 [] := by decide +kernel
+private def a23 := ckd1 x23
 private def c23 := ticket x23 [] a23
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem a24 : G x24 [x19] := by decide +kernel
 private def c24 := ticket x24 [c19] a24
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a25 : G x25 [x22,x21,x20] := by decide +kernel
+private def a25 := ckd4 x25 x22 x21 x20
 private def c25 := ticket x25 [c22,c21,c20] a25
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a26 : G x26 [] := by decide +kernel
+private def a26 := ckd1 x26
 private def c26 := ticket x26 [] a26
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a27 : G x27 [] := by decide +kernel
+private def a27 := ckd1 x27
 private def c27 := ticket x27 [] a27
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a28 : G x28 [] := by decide +kernel
+private def a28 := ckd1 x28
 private def c28 := ticket x28 [] a28
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a29 : G x29 [] := by decide +kernel
+private def a29 := ckd1 x29
 private def c29 := ticket x29 [] a29
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem a30 : G x30 [x28] := by decide +kernel
 private def c30 := ticket x30 [c28] a30
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a31 : G x31 [] := by decide +kernel
+private def a31 := ckd1 x31
 private def c31 := ticket x31 [] a31
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a32 : G x32 [] := by decide +kernel
+private def a32 := ckd1 x32
 private def c32 := ticket x32 [] a32
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a33 : G x33 [] := by decide +kernel
+private def a33 := ckd1 x33
 private def c33 := ticket x33 [] a33
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a34 : G x34 [x31,x32] := by decide +kernel
+private def a34 := ckd2 x34 x31 x32
 private def c34 := ticket x34 [c31,c32] a34
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a35 : G x35 [x34,x33] := by decide +kernel
+private def a35 := ckd2 x35 x34 x33
 private def c35 := ticket x35 [c34,c33] a35
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem a36 : G x36 [x35] := by decide +kernel
 private def c36 := ticket x36 [c35] a36
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a37 : G x37 [] := by decide +kernel
+private def a37 := ckd1 x37
 private def c37 := ticket x37 [] a37
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a38 : G x38 [] := by decide +kernel
+private def a38 := ckd1 x38
 private def c38 := ticket x38 [] a38
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a39 : G x39 [] := by decide +kernel
+private def a39 := ckd1 x39
 private def c39 := ticket x39 [] a39
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem a40 : G x40 [x39] := by decide +kernel
 private def c40 := ticket x40 [c39] a40
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem a41 : G x41 [x38] := by decide +kernel
 private def c41 := ticket x41 [c38] a41
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a42 : G x42 [] := by decide +kernel
+private def a42 := ckd1 x42
 private def c42 := ticket x42 [] a42
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a43 : G x43 [x37,x36] := by decide +kernel
+private def a43 := ckd2 x43 x37 x36
 private def c43 := ticket x43 [c37,c36] a43
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a44 : G x44 [] := by decide +kernel
+private def a44 := ckd1 x44
 private def c44 := ticket x44 [] a44
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a45 : G x45 [x30,x27,x29] := by decide +kernel
+private def a45 := ckd4 x45 x30 x27 x29
 private def c45 := ticket x45 [c30,c27,c29] a45
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a46 : G x46 [] := by decide +kernel
+private def a46 := ckd1 x46
 private def c46 := ticket x46 [] a46
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a47 : G x47 [] := by decide +kernel
+private def a47 := ckd1 x47
 private def c47 := ticket x47 [] a47
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a48 : G x48 [] := by decide +kernel
+private def a48 := ckd1 x48
 private def c48 := ticket x48 [] a48
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a49 : G x49 [x48,x47,x46] := by decide +kernel
+private def a49 := ckd4 x49 x48 x47 x46
 private def c49 := ticket x49 [c48,c47,c46] a49
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem a50 : G x50 [x26,x23,x25,x24] := by decide +kernel
 private def c50 := ticket x50 [c26,c23,c25,c24] a50
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a51 : G x51 [] := by decide +kernel
+private def a51 := ckd1 x51
 private def c51 := ticket x51 [] a51
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem a52 : G x52 [x14,x15,x16,x8] := by decide +kernel
 private def c52 := ticket x52 [c14,c15,c16,c8] a52
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem a53 : G x53 [x49,x42,x40,x44,x41,x43,x45,x50] := by decide +kernel
 private def c53 := ticket x53 [c49,c42,c40,c44,c41,c43,c45,c50] a53
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem a54 : G x54 [x18] := by decide +kernel
 private def c54 := ticket x54 [c18] a54
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a55 : G x55 [] := by decide +kernel
+private def a55 := ckd1 x55
 private def c55 := ticket x55 [] a55
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a56 : G x56 [] := by decide +kernel
+private def a56 := ckd1 x56
 private def c56 := ticket x56 [] a56
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a57 : G x57 [] := by decide +kernel
+private def a57 := ckd1 x57
 private def c57 := ticket x57 [] a57
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a58 : G x58 [] := by decide +kernel
+private def a58 := ckd1 x58
 private def c58 := ticket x58 [] a58
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a59 : G x59 [] := by decide +kernel
+private def a59 := ckd1 x59
 private def c59 := ticket x59 [] a59
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a60 : G x60 [x57,x58,x59] := by decide +kernel
+private def a60 := ckd4 x60 x57 x58 x59
 private def c60 := ticket x60 [c57,c58,c59] a60
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a61 : G x61 [] := by decide +kernel
+private def a61 := ckd1 x61
 private def c61 := ticket x61 [] a61
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a62 : G x62 [] := by decide +kernel
+private def a62 := ckd1 x62
 private def c62 := ticket x62 [] a62
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a63 : G x63 [x62,x61] := by decide +kernel
+private def a63 := ckd2 x63 x62 x61
 private def c63 := ticket x63 [c62,c61] a63
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem a64 : G x64 [x63] := by decide +kernel
 private def c64 := ticket x64 [c63] a64
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem a65 : G x65 [x56] := by decide +kernel
 private def c65 := ticket x65 [c56] a65
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a66 : G x66 [] := by decide +kernel
+private def a66 := ckd1 x66
 private def c66 := ticket x66 [] a66
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a67 : G x67 [] := by decide +kernel
+private def a67 := ckd1 x67
 private def c67 := ticket x67 [] a67
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a68 : G x68 [] := by decide +kernel
+private def a68 := ckd1 x68
 private def c68 := ticket x68 [] a68
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a69 : G x69 [] := by decide +kernel
+private def a69 := ckd1 x69
 private def c69 := ticket x69 [] a69
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a70 : G x70 [x69,x68] := by decide +kernel
+private def a70 := ckd2 x70 x69 x68
 private def c70 := ticket x70 [c69,c68] a70
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a71 : G x71 [] := by decide +kernel
+private def a71 := ckd1 x71
 private def c71 := ticket x71 [] a71
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem a72 : G x72 [x71] := by decide +kernel
 private def c72 := ticket x72 [c71] a72
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem a73 : G x73 [x72] := by decide +kernel
 private def c73 := ticket x73 [c72] a73
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a74 : G x74 [] := by decide +kernel
+private def a74 := ckd1 x74
 private def c74 := ticket x74 [] a74
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem a75 : G x75 [x73] := by decide +kernel
 private def c75 := ticket x75 [c73] a75
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a76 : G x76 [x70,x66,x67] := by decide +kernel
+private def a76 := ckd4 x76 x70 x66 x67
 private def c76 := ticket x76 [c70,c66,c67] a76
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a77 : G x77 [x74,x75,x76] := by decide +kernel
+private def a77 := ckd4 x77 x74 x75 x76
 private def c77 := ticket x77 [c74,c75,c76] a77
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem a78 : G x78 [x77] := by decide +kernel
 private def c78 := ticket x78 [c77] a78
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a79 : G x79 [x64,x60,x65] := by decide +kernel
+private def a79 := ckd4 x79 x64 x60 x65
 private def c79 := ticket x79 [c64,c60,c65] a79
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem a80 : G x80 [x51,x53,x54,x55,x52,x6] := by decide +kernel
 private def c80 := ticket x80 [c51,c53,c54,c55,c52,c6] a80
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a81 : G x81 [x4,x5] := by decide +kernel
+private def a81 := ckd2 x81 x4 x5
 private def c81 := ticket x81 [c4,c5] a81
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a82 : G x82 [] := by decide +kernel
+private def a82 := ckd1 x82
 private def c82 := ticket x82 [] a82
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a83 : G x83 [] := by decide +kernel
+private def a83 := ckd1 x83
 private def c83 := ticket x83 [] a83
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a84 : G x84 [x82,x83] := by decide +kernel
+private def a84 := ckd2 x84 x82 x83
 private def c84 := ticket x84 [c82,c83] a84
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem a85 : G x85 [x84] := by decide +kernel
 private def c85 := ticket x85 [c84] a85
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem a86 : G x86 [x85] := by decide +kernel
 private def c86 := ticket x86 [c85] a86
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a87 : G x87 [] := by decide +kernel
+private def a87 := ckd1 x87
 private def c87 := ticket x87 [] a87
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem a88 : G x88 [x87] := by decide +kernel
 private def c88 := ticket x88 [c87] a88
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a89 : G x89 [] := by decide +kernel
+private def a89 := ckd1 x89
 private def c89 := ticket x89 [] a89
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a90 : G x90 [x89,x88] := by decide +kernel
+private def a90 := ckd2 x90 x89 x88
 private def c90 := ticket x90 [c89,c88] a90
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem a91 : G x91 [x90] := by decide +kernel
 private def c91 := ticket x91 [c90] a91
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a92 : G x92 [] := by decide +kernel
+private def a92 := ckd1 x92
 private def c92 := ticket x92 [] a92
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a93 : G x93 [] := by decide +kernel
+private def a93 := ckd1 x93
 private def c93 := ticket x93 [] a93
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem a94 : G x94 [x78,x79,x80,x81] := by decide +kernel
 private def c94 := ticket x94 [c78,c79,c80,c81] a94
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem a95 : G x95 [x86] := by decide +kernel
 private def c95 := ticket x95 [c86] a95
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a96 : G x96 [] := by decide +kernel
+private def a96 := ckd1 x96
 private def c96 := ticket x96 [] a96
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a97 : G x97 [] := by decide +kernel
+private def a97 := ckd1 x97
 private def c97 := ticket x97 [] a97
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a98 : G x98 [] := by decide +kernel
+private def a98 := ckd1 x98
 private def c98 := ticket x98 [] a98
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a99 : G x99 [] := by decide +kernel
+private def a99 := ckd1 x99
 private def c99 := ticket x99 [] a99
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem a100 : G x100 [x99] := by decide +kernel
 private def c100 := ticket x100 [c99] a100
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem a101 : G x101 [x98] := by decide +kernel
 private def c101 := ticket x101 [c98] a101
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem a102 : G x102 [x100] := by decide +kernel
 private def c102 := ticket x102 [c100] a102
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a103 : G x103 [] := by decide +kernel
+private def a103 := ckd1 x103
 private def c103 := ticket x103 [] a103
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem a104 : G x104 [x103] := by decide +kernel
 private def c104 := ticket x104 [c103] a104
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a105 : G x105 [] := by decide +kernel
+private def a105 := ckd1 x105
 private def c105 := ticket x105 [] a105
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a106 : G x106 [] := by decide +kernel
+private def a106 := ckd1 x106
 private def c106 := ticket x106 [] a106
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem a107 : G x107 [x106] := by decide +kernel
 private def c107 := ticket x107 [c106] a107
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem a108 : G x108 [x107] := by decide +kernel
 private def c108 := ticket x108 [c107] a108
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a109 : G x109 [x108,x105,x104] := by decide +kernel
+private def a109 := ckd4 x109 x108 x105 x104
 private def c109 := ticket x109 [c108,c105,c104] a109
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a110 : G x110 [] := by decide +kernel
+private def a110 := ckd1 x110
 private def c110 := ticket x110 [] a110
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a111 : G x111 [] := by decide +kernel
+private def a111 := ckd1 x111
 private def c111 := ticket x111 [] a111
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a112 : G x112 [] := by decide +kernel
+private def a112 := ckd1 x112
 private def c112 := ticket x112 [] a112
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a113 : G x113 [] := by decide +kernel
+private def a113 := ckd1 x113
 private def c113 := ticket x113 [] a113
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem a114 : G x114 [x113] := by decide +kernel
 private def c114 := ticket x114 [c113] a114
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a115 : G x115 [] := by decide +kernel
+private def a115 := ckd1 x115
 private def c115 := ticket x115 [] a115
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem a116 : G x116 [x114] := by decide +kernel
 private def c116 := ticket x116 [c114] a116
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a117 : G x117 [] := by decide +kernel
+private def a117 := ckd1 x117
 private def c117 := ticket x117 [] a117
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a118 : G x118 [] := by decide +kernel
+private def a118 := ckd1 x118
 private def c118 := ticket x118 [] a118
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem a119 : G x119 [x112] := by decide +kernel
 private def c119 := ticket x119 [c112] a119
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem a120 : G x120 [x118,x116,x115,x117,x119] := by decide +kernel
 private def c120 := ticket x120 [c118,c116,c115,c117,c119] a120
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a121 : G x121 [x110,x111] := by decide +kernel
+private def a121 := ckd2 x121 x110 x111
 private def c121 := ticket x121 [c110,c111] a121
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a122 : G x122 [] := by decide +kernel
+private def a122 := ckd1 x122
 private def c122 := ticket x122 [] a122
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a123 : G x123 [x102,x101] := by decide +kernel
+private def a123 := ckd2 x123 x102 x101
 private def c123 := ticket x123 [c102,c101] a123
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem a124 : G x124 [x120] := by decide +kernel
 private def c124 := ticket x124 [c120] a124
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a125 : G x125 [x1,x0] := by decide +kernel
+private def a125 := ckd2 x125 x1 x0
 private def c125 := ticket x125 [c1,c0] a125
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem a126 : G x126 [x97] := by decide +kernel
 private def c126 := ticket x126 [c97] a126
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a127 : G x127 [] := by decide +kernel
+private def a127 := ckd1 x127
 private def c127 := ticket x127 [] a127
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem a128 : G x128 [x91,x95,x93,x96,x94,x92] := by decide +kernel
 private def c128 := ticket x128 [c91,c95,c93,c96,c94,c92] a128
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a129 : G x129 [] := by decide +kernel
+private def a129 := ckd1 x129
 private def c129 := ticket x129 [] a129
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem a130 : G x130 [x127,x122,x124,x121,x109,x123,x126,x128,x125] := by decide +kernel
 private def c130 := ticket x130 [c127,c122,c124,c121,c109,c123,c126,c128,c125] a130
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a131 : G x131 [] := by decide +kernel
+private def a131 := ckd1 x131
 private def c131 := ticket x131 [] a131
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a132 : G x132 [] := by decide +kernel
+private def a132 := ckd1 x132
 private def c132 := ticket x132 [] a132
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a133 : G x133 [] := by decide +kernel
+private def a133 := ckd1 x133
 private def c133 := ticket x133 [] a133
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a134 : G x134 [] := by decide +kernel
+private def a134 := ckd1 x134
 private def c134 := ticket x134 [] a134
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a135 : G x135 [x132,x131,x133] := by decide +kernel
+private def a135 := ckd4 x135 x132 x131 x133
 private def c135 := ticket x135 [c132,c131,c133] a135
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a136 : G x136 [x134,x135] := by decide +kernel
+private def a136 := ckd2 x136 x134 x135
 private def c136 := ticket x136 [c134,c135] a136
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a137 : G x137 [] := by decide +kernel
+private def a137 := ckd1 x137
 private def c137 := ticket x137 [] a137
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a138 : G x138 [x130,x129] := by decide +kernel
+private def a138 := ckd2 x138 x130 x129
 private def c138 := ticket x138 [c130,c129] a138
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem a139 : G x139 [x137] := by decide +kernel
 private def c139 := ticket x139 [c137] a139
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem a140 : G x140 [x139,x136,x138] := by decide +kernel
+private def a140 := ckd4 x140 x139 x136 x138
 private def c140 := ticket x140 [c139,c136,c138] a140
 theorem certified : Closed true x140.1 := c140.property
+end
+end
 end OMA.ElevenResidual191
 
 

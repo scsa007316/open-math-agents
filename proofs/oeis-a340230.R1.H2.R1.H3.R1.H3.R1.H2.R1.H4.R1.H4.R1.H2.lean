@@ -11,6 +11,10 @@ import Mathlib.NumberTheory.ArithmeticFunction.Misc
 import Mathlib.NumberTheory.Primorial
 import Mathlib.Tactic
 import Mathlib.Tactic.FinCases
+set_option maxHeartbeats 0 in
+section
+set_option maxRecDepth 100000 in
+section
 section
 
 namespace A340230
@@ -106,62 +110,6 @@ inductive Chain : ℕ → ℕ → ℕ → Prop
       (tail : Chain (p+1) k u) :
       Chain lo (v+k) (p ^ (2^v-1) * u)
 
-private theorem eq_one_of_card_one {n : ℕ} (hn : n ≠ 0) (h : n.divisors.card = 1) : n = 1 := by
-  by_contra hh
-  have hs : ({1,n} : Finset ℕ) ⊆ n.divisors := by
-    intro x hx
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hx
-    rcases hx with rfl | rfl <;> simp [Nat.mem_divisors, hn]
-  have bound := Finset.card_le_card hs
-  simp [Ne.symm hh, h] at bound
-
-/-- Every integer in the specified divisor-count class is represented. -/
-theorem chain_of_tau (k n lo : ℕ) (hn : n ≠ 0) (ht : n.divisors.card = 2^k)
-    (rough : ∀ p : ℕ, p.Prime → p ∣ n → lo ≤ p) : Chain lo k n := by
-  induction k using Nat.strong_induction_on generalizing n lo with
-  | h k ih =>
-    by_cases hk : k = 0
-    · subst k
-      have h1 := eq_one_of_card_one hn (by simpa using ht)
-      subst n
-      exact .one lo
-    have hn1 : n ≠ 1 := by
-      rintro rfl
-      simp at ht
-      exact hk (Nat.pow_right_injective (by decide : 2 ≤ 2) (by simpa using ht.symm : 2^k = 2^0))
-    let p := n.minFac
-    let e := n.factorization p
-    let u := n / p^e
-    have hp : p.Prime := Nat.minFac_prime hn1
-    have hpn : p ∣ n := Nat.minFac_dvd n
-    have he : 0 < e := hp.factorization_pos_of_dvd hn hpn
-    have hu : 0 < u := Nat.ordCompl_pos p hn
-    have hnot : ¬ p ∣ u := Nat.not_dvd_ordCompl hp hn
-    have hm : p ^ e * u = n := Nat.ordProj_mul_ordCompl_eq_self n p
-    have htau : n.divisors.card = (e+1)*u.divisors.card := by
-      conv_lhs => rw [← hm]
-      rw [((Nat.coprime_ordCompl hp hn).pow_left e).card_divisors_mul, Nat.divisors_prime_pow hp]
-      simp [u,e]
-    have hd : e+1 ∣ 2^k := ⟨u.divisors.card, ht.symm.trans htau⟩
-    obtain ⟨v,hvk,hv⟩ := (Nat.dvd_prime_pow Nat.prime_two).mp hd
-    have hvpos : 0 < v := by
-      by_contra! h
-      have : v = 0 := by omega
-      simp [this] at hv
-      omega
-    have hchild : u.divisors.card = 2^(k-v) := by
-      rw [← Nat.pow_div hvk (by decide : 0 < 2), ← ht, htau, hv,
-        Nat.mul_div_cancel_left _ (by positivity)]
-    have hrough (q : ℕ) (hq : q.Prime) (hqu : q ∣ u) : p+1 ≤ q := by
-      have hl : p ≤ q := Nat.minFac_le_of_dvd hq.two_le (hqu.trans (Nat.ordCompl_dvd n p))
-      have hne : q ≠ p := by rintro rfl; exact hnot hqu
-      omega
-    have tail := ih (k-v) (by omega) u (p+1) hu.ne' hchild hrough
-    have chain := Chain.step hp (rough p hp hpn) hvpos tail
-    have hk' : v + (k-v) = k := by omega
-    have he' : 2^v-1 = e := by omega
-    rwa [hk', he', hm] at chain
-
 /-- The exponent sum gives a cheap safe stop in every prime loop. -/
 theorem Chain.pow_le {lo k n : ℕ} (c : Chain lo k n) : lo^k ≤ n := by
   induction c with
@@ -180,35 +128,6 @@ theorem Chain.zero {lo n : ℕ} (c : Chain lo 0 n) : n = 1 := by
   cases c with
   | one => rfl
   | step hp hlo hv tail => omega
-
-private theorem odd_power_unit {p v : ℕ} (hp : p.Prime) (hlo : 7 ≤ p) (hv : 0 < v) :
-    p^(2^v-1) ≡ p [MOD 24] := by
-  have hh (q : ℕ) (hq : 2 ≤ q) (hq' : q < p) : p % q ≠ 0 := by
-    intro h
-    have := (Nat.dvd_prime_two_le hp hq).mp (Nat.dvd_of_mod_eq_zero h)
-    omega
-  have tab : ∀ s : Fin 24, s.val%2 ≠ 0 → s.val%3 ≠ 0 → s.val^2 % 24 = 1 := by decide +kernel
-  have a := tab ⟨p%24, Nat.mod_lt p (by decide)⟩
-  have h2 : (p%24)%2 ≠ 0 := by rw [Nat.mod_mod_of_dvd _ (by decide : 2 ∣ 24)]; exact hh 2 (by decide) (by omega)
-  have h3 : (p%24)%3 ≠ 0 := by rw [Nat.mod_mod_of_dvd _ (by decide : 3 ∣ 24)]; exact hh 3 (by decide) (by omega)
-  have hs : p^2 ≡ 1 [MOD 24] := by
-    change p^2 % 24 = 1
-    rw [Nat.pow_mod]
-    exact a h2 h3
-  obtain ⟨v,rfl⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.ne_of_gt hv)
-  have hpos : 0 < 2^v := by positivity
-  have e : 2^(v+1)-1 = 2*(2^v-1)+1 := by rw [pow_succ]; omega
-  rw [e, pow_succ, pow_mul]
-  simpa using (hs.pow (2^v-1)).mul (Nat.ModEq.refl p)
-
-/-- With an odd-prime terminal power, the target residue determines its prime residue. -/
-theorem terminal_residue {base p v : ℕ} (hp : p.Prime) (hlo : 7 ≤ p) (hv : 0 < v)
-    (hm : (base*p^(2^v-1)) % 24 = 19) : p % 24 = (19*(base%24))%24 := by
-  have he := (Nat.ModEq.refl base).mul (odd_power_unit hp hlo hv)
-  have h : (base*p)%24 = 19 := Eq.trans (show (base*p)%24 = _ from he.symm) hm
-  have tab : ∀ a r : Fin 24, (a.val*r.val)%24 = 19 → r.val = (19*a.val)%24 := by decide +kernel
-  apply tab ⟨base%24,Nat.mod_lt _ (by decide)⟩ ⟨p%24,Nat.mod_lt _ (by decide)⟩
-  simpa only [← Nat.mul_mod] using h
 
 /-- Walk an arithmetic progression, stopping as soon as its power exceeds the cap. -/
 def scan (visit : ℕ → Bool) (cap exp step : ℕ) : ℕ → ℕ → Bool
@@ -230,112 +149,6 @@ theorem scan_mem (visit : ℕ → Bool) (cap exp step fuel start j : ℕ)
       have eq : start+(j+1)*step = (start+step)+j*step := by ring
       rw [eq] at hu ⊢
       exact ih _ j hh.2 (by omega) hu
-
-/-- Check one possible contribution v to the binary logarithm of the divisor count. -/
-def inspect (bound : ℕ) (primeOK reject : ℕ → Bool) (recur : ℕ → ℕ → ℕ → Bool)
-    (k lo base v : ℕ) : Bool :=
-  let ex := 2^v-1
-  let remaining := k-v
-  let cap := bound/base
-  if remaining = 0 then
-    let strt := (lo/24)*24 + (19*(base%24))%24
-    scan (fun p => decide (p < lo) || !primeOK p || reject (base*p^ex)) cap ex 24 (bound+1) strt
-  else
-    scan (fun p => !primeOK p || recur remaining (p+1) (base*p^ex))
-      cap (ex+remaining) 1 (bound+1) lo
-
-/-- The initial depth is k. Each recursive factor consumes at least one unit. -/
-def verify (bound : ℕ) (primeOK reject : ℕ → Bool) : ℕ → ℕ → ℕ → ℕ → Bool
-  | 0, _, _, base => reject base
-  | depth+1, k, lo, base =>
-    if k = 0 then reject base
-    else (List.range k).all fun j => inspect bound primeOK reject
-      (verify bound primeOK reject depth) k lo base (j+1)
-
-theorem verify_sound (bound : ℕ) (primeOK reject : ℕ → Bool)
-    (prime_ok : ∀ p : ℕ, p.Prime → primeOK p = true) (depth k lo base n : ℕ)
-    (hd : k ≤ depth) (hlo : 7 ≤ lo) (hb : 0 < base) (c : Chain lo k n)
-    (hbound : base*n ≤ bound) (hmod : (base*n)%24 = 19)
-    (checked : verify bound primeOK reject depth k lo base = true) : reject (base*n) = true := by
-  induction depth generalizing k lo base n with
-  | zero =>
-    have hk : k = 0 := by omega
-    subst k
-    simpa [c.zero,verify] using checked
-  | succ depth ih =>
-    cases c with
-    | one => simpa [verify] using checked
-    | @step lo p k v u hp hlp hv tail =>
-      have ht : v+k ≠ 0 := by omega
-      simp only [verify,if_neg ht,List.all_eq_true,List.mem_range] at checked
-      have jlt : v-1 < v+k := by omega
-      have hi := checked (v-1) jlt
-      rw [show v-1+1 = v by omega] at hi
-      let e := 2^v-1
-      have he : 0 < e := by
-        change 0 < 2^v-1
-        have := Nat.lt_two_pow_self (n:=v)
-        omega
-      have hlower : p^k ≤ u :=
-        (Nat.pow_le_pow_left (by omega : p ≤ p+1) k).trans tail.pow_le
-      have hcap : p^(e+k) ≤ bound/base := by
-        apply (Nat.le_div_iff_mul_le hb).mpr
-        rw [pow_add, Nat.mul_comm _ base]
-        exact (Nat.mul_le_mul_left base (Nat.mul_le_mul_left _ hlower)).trans hbound
-      have pbound : p ≤ bound := (Nat.le_self_pow (by omega : e+k ≠ 0) p).trans
-        (hcap.trans (Nat.div_le_self _ _))
-      have hrem : v+k-v = k := by omega
-      by_cases hk : k=0
-      · subst k
-        have hu := tail.zero
-        subst u
-        simp only [Nat.mul_one] at hmod hbound ⊢
-        have hr := terminal_residue hp (hlo.trans hlp) hv hmod
-        let start := lo/24*24+(19*(base%24))%24
-        let j := p/24-lo/24
-        have hidx : start+j*24 = p := by
-          dsimp [start,j]
-          omega
-        have hj : j < bound+1 := by dsimp [j]; omega
-        simp only [inspect,hrem,ite_true] at hi
-        have hh := scan_mem _ _ _ _ _ start j hi hj
-          (by simpa only [hidx,Nat.add_zero] using hcap)
-        rw [hidx] at hh
-        simpa [not_lt.mpr hlp,prime_ok p hp,e] using hh
-      · simp only [inspect,hrem,if_neg hk] at hi
-        have hidx : lo+(p-lo)*1=p := by omega
-        have hh := scan_mem _ _ _ _ _ lo (p-lo) hi (by omega)
-          (by simpa only [hidx] using hcap)
-        rw [hidx] at hh
-        simp only [prime_ok p hp,Bool.not_true,Bool.false_or] at hh
-        have hnext :=  ih k (p+1) (base*p^e) u (by omega) (by omega) (Nat.mul_pos hb (pow_pos hp.pos _)) tail
-          (by simpa only [Nat.mul_assoc] using hbound) (by simpa only [Nat.mul_assoc] using hmod) hh
-        simpa only [Nat.mul_assoc] using hnext
-
-/-- Reduce the prime-start branch to one reflected enumeration and a rejection rule. -/
-theorem prime_start_bound (primeOK reject : ℕ → Bool)
-    (prime_ok : ∀ p : ℕ, p.Prime → primeOK p = true)
-    (checked : verify 213536830506 primeOK reject 7 7 7 1 = true)
-    (reject_sound : ∀ m : ℕ, m < 213536830501 → m.Prime → m % 24 = 13 → ((m+1)/2).Prime →
-      (m+6).Coprime 30 → (∀ i : ℕ, i < 7 →
-        (m+i).divisors.card = 2^i*m.divisors.card) → reject (m+6) = false)
-    (m : ℕ) (hp : m.Prime) (hres : m%24=13) (hh : ((m+1)/2).Prime)
-    (hc : (m+6).Coprime 30)
-    (hrun : ∀ i : ℕ, i < 7 → (m+i).divisors.card = 2^i*m.divisors.card) :
-    213536830501 ≤ m := by
-  by_contra! small
-  have ht : m.divisors.card = 2 := by simp [hp.divisors, ne_of_lt hp.one_lt]
-  have htq : (m+6).divisors.card = 2^7 := by
-    simpa [ht] using hrun 6 (by decide)
-  have rough (p : ℕ) (hprime : p.Prime) (hd : p ∣ m+6) : 7 ≤ p := by
-    by_contra! h
-    have hh30 : p ∣ 30 := by
-      interval_cases p <;> first | decide | norm_num at hprime
-    exact (Nat.Prime.not_coprime_iff_dvd.mpr ⟨p,hprime,hd,hh30⟩) hc
-  have rep := chain_of_tau 7 (m+6) 7 (by omega) htq rough
-  have yes := verify_sound 213536830506 primeOK reject prime_ok 7 7 7 1 (m+6)
-    (by decide) (by decide) (by decide) rep (by omega) (by omega) checked
-  simp [reject_sound m small hp hres hh hc hrun] at yes
 
 end A340230.PrimePower
 end
@@ -373,105 +186,6 @@ private theorem count_pos {lo t n : ℕ} (c : DivisorChain lo t n) : 0 < t := by
   | one => decide
   | step hp hlo he tail ih => exact Nat.mul_pos (by omega) ih
 
-private theorem one_tail {lo t n : ℕ} (c : DivisorChain lo t n) (ht : t=1) : n=1 := by
-  cases c with
-  | one => rfl
-  | @step lo p e t u hp hl he tail =>
-    have h := Nat.mul_le_mul_left (e+1) (count_pos tail)
-    have : e+1 ≤ (e+1)*t := by simpa using h
-    omega
-
-/-- The caller can supply an over-approximation of divisor choices and terminal
-prime residue classes. Their completeness is a hypothesis of the soundness theorem. -/
-def inspect (bound modulus : ℕ) (primes reject : ℕ → Bool)
-    (residues : ℕ → ℕ → List ℕ) (recur : ℕ → ℕ → ℕ → Bool)
-    (t lo base d : ℕ) : Bool :=
-  let e := d-1
-  let rest := t/d
-  if rest=1 then
-    (residues base e).all fun r =>
-      scan (fun p => decide (p<lo) || !primes p || reject (base*p^e))
-        (bound/base) e modulus (bound+1) (lo/modulus*modulus+r)
-  else
-    scan (fun p => !primes p || recur rest (p+1) (base*p^e))
-      (bound/base) (e+needed rest) 1 (bound+1) lo
-
-def verify (bound modulus : ℕ) (primes reject : ℕ → Bool) (choices : ℕ → List ℕ)
-    (residues : ℕ → ℕ → List ℕ) : ℕ → ℕ → ℕ → ℕ → Bool
-  | 0, t, _, base => decide (t=1) && reject base
-  | depth+1, t, lo, base =>
-    if t=1 then reject base else (choices t).all fun d =>
-      inspect bound modulus primes reject residues
-        (verify bound modulus primes reject choices residues depth) t lo base d
-
-theorem verify_sound (bound modulus minPrime : ℕ) (primes reject : ℕ → Bool)
-    (choices : ℕ → List ℕ) (residues : ℕ → ℕ → List ℕ) (allowed : ℕ → Prop)
-    (choice_ok : ∀ d u : ℕ, 2≤d → 0<u → d ∈ choices (d*u))
-    (residue_ok : ∀ base p e : ℕ, minPrime≤p → p.Prime → 0<e →
-      allowed (base*p^e) → p%modulus ∈ residues base e)
-    (depth lo t n base : ℕ) (hb : 0<base) (hlo : minPrime≤lo)
-    (prime_ok : ∀ p : ℕ, p.Prime → p ∣ n → primes p=true)
-    (c : DivisorChain lo t n) (hbound : base*n≤bound) (hallow : allowed (base*n))
-    (checked : verify bound modulus primes reject choices residues depth t lo base=true) :
-    reject (base*n)=true := by
-  induction depth generalizing lo t n base with
-  | zero =>
-    simp only [verify,Bool.and_eq_true,decide_eq_true_eq] at checked
-    simpa [one_tail c checked.1] using checked.2
-  | succ depth ih =>
-    cases c with
-    | one => simpa [verify] using checked
-    | @step lo p e t u hp hlp he tail =>
-      have pd : p ∣ p^e*u := dvd_mul_of_dvd_left (dvd_pow_self p he.ne') _
-      have pok := prime_ok p hp pd
-      have qok (q : ℕ) (hq : q.Prime) (hd : q ∣ u) : primes q=true :=
-        prime_ok q hq (dvd_mul_of_dvd_right hd _)
-      have hpos := count_pos tail
-      have hne : (e+1)*t ≠ 1 := by
-        have h := Nat.mul_le_mul_left (e+1) hpos
-        simp only [Nat.mul_one] at h
-        omega
-      simp only [verify,if_neg hne,List.all_eq_true] at checked
-      have choice := checked (e+1) (choice_ok (e+1) t (by omega) hpos)
-      have rest : ((e+1)*t)/(e+1)=t := Nat.mul_div_cancel_left _ (by omega)
-      have pover : p^(needed t) ≤ u := (Nat.pow_le_pow_left (by omega : p≤p+1) _).trans
-        (tail.rough_power (by omega) (needed_bound t))
-      have cap : p^(e+needed t) ≤ bound/base := by
-        apply (Nat.le_div_iff_mul_le hb).mpr
-        rw [pow_add,Nat.mul_comm _ base]
-        exact (Nat.mul_le_mul_left base (Nat.mul_le_mul_left _ pover)).trans hbound
-      have pb : p ≤ bound := (Nat.le_self_pow (by omega : e+needed t ≠ 0) p).trans
-        (cap.trans (Nat.div_le_self _ _))
-      by_cases ht : t=1
-      · have hu := one_tail tail ht
-        subst u
-        simp only [Nat.mul_one] at hallow hbound ⊢
-        simp only [inspect,rest,Nat.add_sub_cancel] at choice
-        rw [if_pos ht, List.all_eq_true] at choice
-        have hrow := choice (p%modulus) (residue_ok base p e (hlo.trans hlp) hp he hallow)
-        let j := p/modulus-lo/modulus
-        let s := lo/modulus*modulus+p%modulus
-        have hd : lo/modulus ≤ p/modulus := Nat.div_le_div_right hlp
-        have hsum : lo/modulus + j = p/modulus := by dsimp [j]; omega
-        have idx : s+j*modulus=p := by
-          calc
-            _ = p%modulus+(lo/modulus+j)*modulus := by dsimp [s]; ring
-            _ = p := by rw [hsum,Nat.mul_comm (p/modulus),Nat.mod_add_div]
-        have jbound : j < bound+1 := Nat.lt_succ_of_le
-          (((Nat.sub_le (p/modulus) (lo/modulus)).trans (Nat.div_le_self p modulus)).trans pb)
-        have hpbound : p^e ≤ bound/base := (Nat.le_div_iff_mul_le hb).mpr (by simpa [Nat.mul_comm] using hbound)
-        have hh := scan_mem _ _ _ _ _ s j hrow jbound (by rwa [idx])
-        rw [idx] at hh
-        simpa [not_lt.mpr hlp,pok] using hh
-      · simp only [inspect,rest,if_neg ht,Nat.add_sub_cancel] at choice
-        have idx : lo+(p-lo)*1=p := by omega
-        have hh := scan_mem _ _ _ _ _ lo (p-lo) choice (by omega) (by rwa [idx])
-        rw [idx] at hh
-        simp only [pok,Bool.not_true,Bool.false_or] at hh
-        have next := ih (p+1) t u (base*p^e) (Nat.mul_pos hb (pow_pos hp.pos _)) (by omega)
-          qok tail (by simpa [Nat.mul_assoc] using hbound) (by simpa [Nat.mul_assoc] using hallow) hh
-        simpa [Nat.mul_assoc] using next
-
 end A340230.ExactEnumeration
 end
 
@@ -499,20 +213,6 @@ def Covers (b mask : ℕ) : Prop :=
 instance (b mask : ℕ) : Decidable (Covers b mask) := inferInstanceAs
   (Decidable (∀ p : Fin b, p.val.Prime → p.val ∣ mask))
 
-theorem rough_tau {q b mask h : ℕ} (hq : q ≠ 0) (hb : 0 < b) (hc : Covers b mask)
-    (hg : q.Coprime mask) (hu : q < b ^ (h + 1)) : q.divisors.card ≤ 2 ^ h := by
-  have hmin (p : ℕ) (hp : p ∈ q.primeFactorsList) : b ≤ p := by
-    by_contra! hh
-    have hd := hc ⟨p, hh⟩ (Nat.prime_of_mem_primeFactorsList hp)
-    exact (Nat.Prime.not_coprime_iff_dvd.mpr
-      ⟨p, Nat.prime_of_mem_primeFactorsList hp, Nat.dvd_of_mem_primeFactorsList hp, hd⟩) hg
-  have hprod := q.primeFactorsList.pow_card_le_prod b hmin
-  rw [Nat.prod_primeFactorsList hq] at hprod
-  have hlength : q.primeFactorsList.length ≤ h := by
-    by_contra! hh
-    exact (not_lt_of_ge ((Nat.pow_le_pow_right hb hh).trans hprod)) hu
-  exact (tau_le_two_pow_length hq).trans (Nat.pow_le_pow_right (by decide) hlength)
-
 /-- Counts divisors from the list of prime factors. Used only for small smooth parts. -/
 def smallTau (d : ℕ) : ℕ :=
   ∏ p ∈ d.primeFactorsList.toFinset, (d.primeFactorsList.count p + 1)
@@ -530,54 +230,6 @@ structure Rule where
   offset_lt : offset < 7
   excludes : ∀ q : ℕ, q ≠ 0 → q.Coprime mask → q < cap →
     (smooth * q).divisors.card < 3 * 2 ^ offset
-
-def mkRule (i d b mask h td : ℕ)
-    (hi : i < 7) (hd : d ≠ 0) (hb : 0 < b) (hc : Covers b mask)
-    (ht : smallTau d = td) (hu : td * 2 ^ h < 3 * 2 ^ i) : Rule where
-  offset := i
-  smooth := d
-  cap := b ^ (h + 1)
-  mask := d * mask
-  offset_lt := hi
-  excludes := by
-    intro q hq hg hcap
-    obtain ⟨hqd, hqm⟩ := Nat.coprime_mul_iff_right.mp hg
-    rw [hqd.symm.card_divisors_mul, ← smallTau_eq hd, ht]
-    exact (Nat.mul_le_mul_left td (rough_tau hq hb hc hqm hcap)).trans_lt hu
-
-theorem square_three_divisors {r : ℕ} (hr : 2 ≤ r) : 3 ≤ (r*r).divisors.card := by
-  have h1 : 1 < r := by omega
-  have hr2 : r < r*r := by nlinarith
-  have hn : r*r ≠ 0 := by positivity
-  have hs : ({1,r,r*r} : Finset ℕ) ⊆ (r*r).divisors := by
-    intro d hd
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hd
-    rcases hd with h | h | h <;> subst d <;> simp [Nat.mem_divisors, hn]
-  have hz := Finset.card_le_card hs
-  simpa [ne_of_lt h1, ne_of_lt hr2, ne_of_lt (h1.trans hr2)] using hz
-
-def Rule.accepts (w : Rule) (r : ℕ) : Bool :=
-  let n := r*r + w.offset
-  let q := n / w.smooth
-  w.smooth * q == n && q < w.cap && q.gcd w.mask == 1
-
-theorem Rule.sound (w : Rule) {r : ℕ} (hr : 2 ≤ r) (hw : w.accepts r = true) :
-    ¬Run (r*r) := by
-  let q := (r*r + w.offset) / w.smooth
-  change (w.smooth*q == r*r+w.offset && q < w.cap && q.gcd w.mask == 1) = true at hw
-  simp only [Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at hw
-  obtain ⟨⟨heq,hcap⟩,hg⟩ := hw
-  have hq : q ≠ 0 := by
-    intro h
-    rw [h, Nat.mul_zero] at heq
-    have : 0 < r*r := by positivity
-    omega
-  have ht := w.excludes q hq hg hcap
-  rw [heq] at ht
-  intro hrun
-  rw [hrun w.offset w.offset_lt] at ht
-  have hs := Nat.mul_le_mul_left (2 ^ w.offset) (square_three_divisors hr)
-  omega
 
 /-- The interval is half-open so adjacent checked blocks compose directly. -/
 def NoSquares (start stop : ℕ) : Prop :=
@@ -605,48 +257,6 @@ structure Family where
   smooth_ne : smooth ≠ 0
   count_eq : smallTau smooth = count
   limit : count * 2 ^ height < 3 * 2 ^ offset
-
-def Family.rule (f : Family) (c : Cutoff) : Rule :=
-  mkRule f.offset f.smooth c.base c.mask f.height f.count
-    f.offset_lt f.smooth_ne c.pos c.cover f.count_eq f.limit
-
-/-- Read a unary index from the low bits. The fuel bounds work even on invalid data. -/
-def popChoice : ℕ → ℕ → ℕ × ℕ
-  | 0, bits => (0, bits)
-  | fuel+1, bits =>
-    if bits % 2 = 0 then (0, bits / 2)
-    else
-      match popChoice fuel (bits/2) with
-      | (n, rest) => (n+1, rest)
-
-def pickRule (families : ℕ → ℕ → Family) (cut : ℕ → ℕ → Cutoff)
-    (r bits : ℕ) : Rule × ℕ :=
-  match popChoice 64 bits with
-  | (n, rest) =>
-    let f := families (r % 210) n
-    let q := (r*r + f.offset) / f.smooth
-    (f.rule (cut f.height q), rest)
-
-def checkEncoded (choose : ℕ → ℕ → Rule × ℕ) : ℕ → ℕ → ℕ → Bool
-  | 0, _, _ => true
-  | len+1, r, bits =>
-    match choose r bits with
-    | (w, rest) => w.accepts r && checkEncoded choose len (r+1) rest
-
-theorem checkEncoded_sound (choose : ℕ → ℕ → Rule × ℕ) (len start bits : ℕ)
-    (hstart : 2 ≤ start) (hc : checkEncoded choose len start bits = true) :
-    NoSquares start (start + len) := by
-  induction len generalizing start bits with
-  | zero => intro r h₁ h₂; omega
-  | succ len ih =>
-    obtain ⟨w,z,hchoose⟩ : ∃ w z, choose start bits = (w,z) := ⟨_,_,rfl⟩
-    simp only [checkEncoded, hchoose, Bool.and_eq_true] at hc
-    obtain ⟨hw,hrest⟩ := hc
-    intro r hlo hhi
-    by_cases heq : r = start
-    · subst r
-      exact w.sound hstart hw
-    · exact ih (start+1) z (by omega) hrest r (by omega) (by omega)
 
 end A340230
 end
@@ -799,8 +409,6 @@ end
 
 section
 
-
-
 namespace A340230.SmallSquarefreeMasks
 
 /-- Inclusive cutoffs for the six squarefree masks. -/
@@ -829,7 +437,6 @@ end A340230.SmallSquarefreeMasks
 marks all proper multiples of each eligible divisor. The word is proved correct for
 the entire search interval. Numerical checks multiply disjoint slices of this word
 in a balanced tree and identify each of the six constants with its primorial. -/
-
 
 namespace A340230.SmallSquarefreeMasks.PeriodicBits
 
@@ -1076,9 +683,7 @@ theorem primorial_piece (bits depth start len : ℕ)
 
 end A340230.SmallSquarefreeMasks
 
-
 namespace A340230.SmallSquarefreeMasks
-
 
 private def window (a len : ℕ) := piece (flags 255) 9 a len
 
@@ -1086,29 +691,28 @@ private theorem window_correct (a len : ℕ) (hr : a + len ≤ 65521) :
     primorial (a + len) = primorial a * window a len :=
   primorial_piece _ _ _ _ (fun _ hn => flags_prime hn) hr
 
-private theorem advance (a len x y : ℕ) (hr : a + len ≤ 65521)
-    (prior : primorial a = x) (step : x * window a len = y) :
+private theorem advance (a len x y : ℕ)
+    (prior : primorial a = x) (hr : a + len ≤ 65521 := by decide) (step : x * window a len = y := by decide +kernel) :
     primorial (a + len) = y := by
   rw [window_correct a len hr, prior, step]
 
 private theorem tier0 : primorial 53 = value 0 :=
-  advance 0 53 1 (value 0) (by decide) primorial_zero (by decide +kernel)
+  advance 0 53 1 (value 0) primorial_zero
 
 private theorem tier1 : primorial 251 = value 1 :=
-  advance 53 198 (value 0) (value 1) (by decide) tier0 (by decide +kernel)
+  advance 53 198 (value 0) (value 1) tier0
 
 private theorem tier2 : primorial 997 = value 2 :=
-  advance 251 746 (value 1) (value 2) (by decide) tier1 (by decide +kernel)
+  advance 251 746 (value 1) (value 2) tier1
 
 private theorem tier3 : primorial 4093 = value 3 :=
-  advance 997 3096 (value 2) (value 3) (by decide) tier2 (by decide +kernel)
+  advance 997 3096 (value 2) (value 3) tier2
 
 private theorem tier4 : primorial 16381 = value 4 :=
-  advance 4093 12288 (value 3) (value 4) (by decide) tier3 (by decide +kernel)
+  advance 4093 12288 (value 3) (value 4) tier3
 
 private theorem tier5 : primorial 65521 = value 5 :=
-  advance 16381 49140 (value 4) (value 5) (by decide) tier4 (by decide +kernel)
-
+  advance 16381 49140 (value 4) (value 5) tier4
 
 theorem value_eq_primorial (i : Fin 6) : value i = primorial (cut i) := by
   fin_cases i
@@ -1195,8 +799,6 @@ private def valid (w : ℕ × ℕ × ℕ × ℕ) : Bool :=
   decide (j<7 ∧ d≠0 ∧ d*u=n ∧ d.gcd u=1 ∧
     ((u=1 ∧ t≠target) ∨ (1<u ∧ (target%t≠0 ∨ target<2*t))))
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem checked : witnesses.all valid = true := by decide +kernel
 
 private theorem two_le_tau {u : ℕ} (h : 1<u) : 2 ≤ u.divisors.card := by
@@ -1313,13 +915,6 @@ def paired (l K : ℕ) : Bool := runOffsets l K [5,4,3,2,1] ||
   ((term l K || SquarefulExceptions.knownBad l K) &&
     (term (l+7) (128*K) || SquarefulExceptions.knownBad (l+1) (2*K)))
 
-theorem alone_false {m K : ℕ} (hm : 0 < m) (h : ∀ i<7, (m+i).divisors.card=2^i*K) (skip : ℕ) : alone m K skip=false := by
-  have hi (i : ℕ) (hh : i∈[6,5,4,3,2,1,0].filter (·!=skip)) : i<7 := by
-    have h1 := (List.mem_filter.mp hh).1
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at h1
-    omega
-  simp [alone,offsets_false hm h _ hi,except_false h]
-
 theorem paired_left_false {l K : ℕ} (hl : 0<l) (h : ∀ i<7, (l+i).divisors.card=2^i*K) : paired l K=false := by
   have hi (i : ℕ) (hh : i∈[5,4,3,2,1]) : i<7 := by simp only [List.mem_cons,List.not_mem_nil,or_false] at hh; omega
   have start : l.divisors.card=K := by simpa using h 0 (by decide)
@@ -1351,10 +946,6 @@ inductive Family where
 
 def bound (f : Family) : ℕ := if f=.half then 106768415253 else 213536830506
 
-def divisorCount (f : Family) (K : ℕ) : ℕ := match f with
-  | .left | .paired => 64*K
-  | .right | .half => 32*K
-
 def lower (f : Family) : ℕ := if f=.half then 5 else 3
 
 def allowed (f : Family) (q : ℕ) : Bool := if f=.half then q%4 == 1 else true
@@ -1365,59 +956,6 @@ end
 section
 
 namespace A340230.PrimePower
-
-theorem scan_mono (f g : ℕ → Bool) (hfg : ∀ p, f p=true → g p=true)
-    (cap exp step fuel start : ℕ) (h : scan f cap exp step fuel start=true) :
-    scan g cap exp step fuel start=true := by
-  induction fuel generalizing start with
-  | zero => rfl
-  | succ fuel ih =>
-    by_cases hs : start^exp ≤ cap
-    · simp only [scan,if_pos hs,Bool.and_eq_true] at h ⊢
-      exact ⟨hfg start h.1,ih _ h.2⟩
-    · simp [scan,hs]
-
-private theorem inspect_mono (bound : ℕ) (primeOK reject : ℕ → Bool)
-    (f g : ℕ → ℕ → ℕ → Bool) (hfg : ∀ k l b, f k l b=true → g k l b=true)
-    (k lo base v : ℕ) (h : inspect bound primeOK reject f k lo base v = true) :
-    inspect bound primeOK reject g k lo base v = true := by
-  by_cases hz : k-v=0
-  · simpa only [inspect,if_pos hz] using h
-  · simp only [inspect,if_neg hz] at h ⊢
-    apply scan_mono _ _ _ _ _ _ _ _ h
-    intro p hp
-    simp only [Bool.or_eq_true] at hp ⊢
-    exact hp.imp_right (hfg _ _ _)
-
-def checkedTree (bound : ℕ) (primeOK reject : ℕ → Bool) (known : ℕ → ℕ → ℕ → ℕ → Bool) :
-    ℕ → ℕ → ℕ → ℕ → Bool
-  | 0, k, lo, base => known 0 k lo base || reject base
-  | depth+1, k, lo, base =>
-    known (depth+1) k lo base ||
-      (if k=0 then reject base else (List.range k).all fun j =>
-        inspect bound primeOK reject (checkedTree bound primeOK reject known depth) k lo base (j+1))
-
-theorem checkedTree_sound (bound : ℕ) (primeOK reject : ℕ → Bool) (known : ℕ → ℕ → ℕ → ℕ → Bool)
-    (hk : ∀ d k l b, known d k l b=true → verify bound primeOK reject d k l b=true)
-    (depth k lo base : ℕ) (h : checkedTree bound primeOK reject known depth k lo base=true) :
-    verify bound primeOK reject depth k lo base=true := by
-  induction depth generalizing k lo base with
-  | zero =>
-    simp only [checkedTree,Bool.or_eq_true] at h
-    exact h.elim (hk _ _ _ _) id
-  | succ depth ih =>
-    simp only [checkedTree,Bool.or_eq_true] at h
-    rcases h with h | h
-    · exact hk _ _ _ _ h
-    by_cases hz : k=0
-    · simpa only [verify,if_pos hz] using (show reject base=true by simpa [hz] using h)
-    · simp only [verify,if_neg hz,List.all_eq_true] at h ⊢
-      intro j hj
-      exact inspect_mono _ _ _ _ _ ih _ _ _ _ (h j hj)
-
-/-- One packed row represents a depth, remaining weight, prime lower bound and product. -/
-def rowCheck (bound : ℕ) (primeOK reject : ℕ → Bool) (row : ℕ) : Bool :=
-  verify bound primeOK reject (row%8) (row/8%8) (row/64%32768) (row/2097152)
 
 def RowSpan (ok : ℕ → Bool) (start stop : ℕ) : Prop :=
   ∀ i, start ≤ i → i < stop → ok i=true
@@ -1448,84 +986,12 @@ theorem rowBlock_sound (ok : ℕ → Bool) (len start : ℕ) (hh : rowBlock ok l
     · simpa [hi] using hh.1
     · exact ih _ hh.2 i (by omega) (by omega)
 
-def recognizedBy (rowAt indexOf : ℕ → ℕ) (size depth k lo base : ℕ) : Bool :=
-  let i := indexOf base
-  let row := rowAt i
-  decide (i<size) && row%8 == depth && row/8%8 == k &&
-    row/64%32768 == lo && row/2097152 == base
-
-theorem recognizedBy_sound (bound : ℕ) (primeOK reject : ℕ → Bool) (rowAt indexOf : ℕ → ℕ)
-    (size : ℕ) (hRows : RowSpan (fun i => rowCheck bound primeOK reject (rowAt i)) 0 size)
-    (d k l b : ℕ) (hit : recognizedBy rowAt indexOf size d k l b=true) :
-    verify bound primeOK reject d k l b=true := by
-  simp only [recognizedBy,Bool.and_eq_true,decide_eq_true_eq,beq_iff_eq] at hit
-  obtain ⟨⟨⟨⟨hi,hd⟩,hk⟩,hl⟩,hb⟩ := hit
-  have h := hRows (indexOf b) (by omega) hi
-  simpa only [rowCheck,hd,hk,hl,hb] using h
-
 end A340230.PrimePower
 end
 
 section
 
 namespace A340230.PrimeFilter
-
-/-- Modular binary exponentiation. The fuel counts exponent bits. -/
-def powLoop (modulus : ℕ) : ℕ → ℕ → ℕ → ℕ → ℕ
-  | 0, acc, _, _ => acc % modulus
-  | fuel+1, acc, a, e =>
-    if e=0 then acc % modulus else
-      powLoop modulus fuel (if e%2=1 then (acc*a)%modulus else acc)
-        ((a*a)%modulus) (e/2)
-
-theorem powLoop_eq (n fuel acc a e : ℕ) (limit : e < 2^fuel) :
-    powLoop n fuel acc a e = (acc*a^e)%n := by
-  induction fuel generalizing acc a e with
-  | zero =>
-    have he : e = 0 := by simpa using limit
-    simp [powLoop,he]
-  | succ fuel ih =>
-    by_cases hz : e=0
-    · simp [powLoop,hz]
-    rw [powLoop,if_neg hz]
-    have hl : e/2 < 2^fuel := by rw [pow_succ] at limit; omega
-    rw [ih _ _ _ hl]
-    have hsq : ((a*a)%n)^(e/2) ≡ (a*a)^(e/2) [MOD n] := (Nat.mod_modEq _ _).pow _
-    by_cases he : e%2=1
-    · rw [if_pos he]
-      have hmod := (Nat.mod_modEq (acc*a) n).mul hsq
-      have eq : (acc*a)*(a*a)^(e/2) = acc*a^e := by
-        calc
-          _ = acc*(a^(2*(e/2))*a) := by rw [pow_mul,pow_two]; ring
-          _ = _ := by rw [←pow_succ, show 2*(e/2)+1=e by omega]
-      rw [eq] at hmod
-      exact hmod
-    · rw [if_neg he]
-      have hmod := (Nat.ModEq.refl acc).mul hsq
-      have eq : acc*(a*a)^(e/2) = acc*a^e := by
-        rw [←pow_two, ←pow_mul, show 2*(e/2)=e by omega]
-      rw [eq] at hmod
-      exact hmod
-
-/-- A one-sided Fermat test. Its rejection proves compositeness. -/
-def fermatTwo (n : ℕ) : Bool := powLoop n 38 1 2 (n-1) == 1
-
-theorem fermatTwo_prime {p : ℕ} (hp : p.Prime) (h₂ : 2 < p) (hhi : p ≤ 2^38) :
-    fermatTwo p = true := by
-  have hf : ¬p ∣ 2 := fun h => (not_le_of_gt h₂) (Nat.le_of_dvd (by decide) h)
-  have h := Nat.ModEq.pow_totient (hp.coprime_iff_not_dvd.mpr hf).symm
-  rw [Nat.totient_prime hp] at h
-  change (2^(p-1))%p = 1%p at h
-  rw [Nat.mod_eq_of_lt hp.one_lt] at h
-  simp [fermatTwo, powLoop_eq p 38 1 2 (p-1) (by omega),h]
-
-
-/-- Product of the primes through 997. The sole mathematical fact used about
-the stored integer is its verified divisibility into 997 factorial. -/
-def smallMask : ℕ := 0xbe0f0c31d0243c3e18b15e7eb8fd4a97f3ae4a5a61753efe596658ed204dbc89152cce4f6d45ff31e75e47af0d9ee0769cc2359ed51b3d07670fa3841bfb1ab25c81a32286bc76a00d1099cda6579441ac501c02fc26f0af5f8cc3be08a0bf94463ca1907448cce8674a9e295c0ae0e69e87c82733ac3152cbb92ef1bcbd031323b19855bf71377f659746fb77fab5061f6f26bf8cac3eb81bfac313af73f48414820594f2bbfa1772ed42696
-
-set_option maxRecDepth 4096 in
-private theorem smallMask_dvd : smallMask ∣ (997 : ℕ).factorial := by decide +kernel
 
 /-- The trial mask covers the small divisors needed for the factor enumeration.
 For a large input, the test may pass composites. This is safe for enumeration. -/
@@ -1545,34 +1011,10 @@ theorem possiblePrime_prime (p : ℕ) (hp : p.Prime) : possiblePrime p = true :=
   · have hno : ¬p ∣ trialMask := fun d => h (hp.dvd_factorial.mp (d.trans trialMask_dvd))
     simp [possiblePrime,h,hp.coprime_iff_not_dvd.mpr hno]
 
-def viable (m : ℕ) : Bool :=
-  let half := (m+1)/2
-  (m%48 == 37 || m%768 == 637) &&
-  (m%9 == 1 || m%9 == 4 || m%81 == 25 || m%81 == 52) &&
-  (decide (m ≤ 1994) || (m*half).gcd smallMask == 1) &&
-  fermatTwo m && fermatTwo half
-
-theorem viable_of {m : ℕ} (hm : m.Prime) (hh : ((m+1)/2).Prime) (hu : m ≤ 2^38)
-    (h₂ : m%48=37 ∨ m%768=637)
-    (h₃ : m%9=1 ∨ m%9=4 ∨ m%81=25 ∨ m%81=52) : viable m = true := by
-  have bound : (m+1)/2 ≤ 2^38 := by omega
-  have hc : m ≤ 1994 ∨ (m*((m+1)/2)).gcd smallMask=1 := by
-    by_cases h : m ≤ 1994
-    · exact Or.inl h
-    · have cop (p : ℕ) (hp : p.Prime) (big : 997<p) : p.Coprime smallMask :=
-        hp.coprime_iff_not_dvd.mpr fun d =>
-          (not_le_of_gt big) (hp.dvd_factorial.mp (d.trans smallMask_dvd))
-      exact Or.inr (Nat.coprime_mul_iff_left.mpr
-        ⟨cop m hm (by omega), cop _ hh (by omega)⟩)
-  simp only [viable,Bool.and_eq_true,Bool.or_eq_true,beq_iff_eq,decide_eq_true_eq]
-  exact ⟨⟨⟨⟨h₂,by tauto⟩,hc⟩,fermatTwo_prime hm (by omega) hu⟩,
-    fermatTwo_prime hh (by omega) bound⟩
-
 end A340230.PrimeFilter
 end
 
 section
-
 
 namespace A340230.PrimeGaps
 
@@ -1638,627 +1080,471 @@ def gap (n : ℕ) : ℕ := if n<19968 then (word (n/32) >>> (6*(n%32)))%64 else 
 
 private def linked (n : ℕ) : Bool := gap n == 0 || (!PrimeFilter.possiblePrime n && gap n == gap (n+1)+1)
 
-set_option maxRecDepth 4096 in
 private def cert0 : RowCertificate linked 0 128 :=
   ⟨rowBlock_sound linked 128 0 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert128 : RowCertificate linked 128 256 :=
   ⟨rowBlock_sound linked 128 128 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert256 : RowCertificate linked 256 384 :=
   ⟨rowBlock_sound linked 128 256 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert384 : RowCertificate linked 384 512 :=
   ⟨rowBlock_sound linked 128 384 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert512 : RowCertificate linked 512 640 :=
   ⟨rowBlock_sound linked 128 512 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert640 : RowCertificate linked 640 768 :=
   ⟨rowBlock_sound linked 128 640 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert768 : RowCertificate linked 768 896 :=
   ⟨rowBlock_sound linked 128 768 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert896 : RowCertificate linked 896 1024 :=
   ⟨rowBlock_sound linked 128 896 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert1024 : RowCertificate linked 1024 1152 :=
   ⟨rowBlock_sound linked 128 1024 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert1152 : RowCertificate linked 1152 1280 :=
   ⟨rowBlock_sound linked 128 1152 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert1280 : RowCertificate linked 1280 1408 :=
   ⟨rowBlock_sound linked 128 1280 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert1408 : RowCertificate linked 1408 1536 :=
   ⟨rowBlock_sound linked 128 1408 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert1536 : RowCertificate linked 1536 1664 :=
   ⟨rowBlock_sound linked 128 1536 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert1664 : RowCertificate linked 1664 1792 :=
   ⟨rowBlock_sound linked 128 1664 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert1792 : RowCertificate linked 1792 1920 :=
   ⟨rowBlock_sound linked 128 1792 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert1920 : RowCertificate linked 1920 2048 :=
   ⟨rowBlock_sound linked 128 1920 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert2048 : RowCertificate linked 2048 2176 :=
   ⟨rowBlock_sound linked 128 2048 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert2176 : RowCertificate linked 2176 2304 :=
   ⟨rowBlock_sound linked 128 2176 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert2304 : RowCertificate linked 2304 2432 :=
   ⟨rowBlock_sound linked 128 2304 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert2432 : RowCertificate linked 2432 2560 :=
   ⟨rowBlock_sound linked 128 2432 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert2560 : RowCertificate linked 2560 2688 :=
   ⟨rowBlock_sound linked 128 2560 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert2688 : RowCertificate linked 2688 2816 :=
   ⟨rowBlock_sound linked 128 2688 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert2816 : RowCertificate linked 2816 2944 :=
   ⟨rowBlock_sound linked 128 2816 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert2944 : RowCertificate linked 2944 3072 :=
   ⟨rowBlock_sound linked 128 2944 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert3072 : RowCertificate linked 3072 3200 :=
   ⟨rowBlock_sound linked 128 3072 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert3200 : RowCertificate linked 3200 3328 :=
   ⟨rowBlock_sound linked 128 3200 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert3328 : RowCertificate linked 3328 3456 :=
   ⟨rowBlock_sound linked 128 3328 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert3456 : RowCertificate linked 3456 3584 :=
   ⟨rowBlock_sound linked 128 3456 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert3584 : RowCertificate linked 3584 3712 :=
   ⟨rowBlock_sound linked 128 3584 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert3712 : RowCertificate linked 3712 3840 :=
   ⟨rowBlock_sound linked 128 3712 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert3840 : RowCertificate linked 3840 3968 :=
   ⟨rowBlock_sound linked 128 3840 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert3968 : RowCertificate linked 3968 4096 :=
   ⟨rowBlock_sound linked 128 3968 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert4096 : RowCertificate linked 4096 4224 :=
   ⟨rowBlock_sound linked 128 4096 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert4224 : RowCertificate linked 4224 4352 :=
   ⟨rowBlock_sound linked 128 4224 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert4352 : RowCertificate linked 4352 4480 :=
   ⟨rowBlock_sound linked 128 4352 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert4480 : RowCertificate linked 4480 4608 :=
   ⟨rowBlock_sound linked 128 4480 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert4608 : RowCertificate linked 4608 4736 :=
   ⟨rowBlock_sound linked 128 4608 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert4736 : RowCertificate linked 4736 4864 :=
   ⟨rowBlock_sound linked 128 4736 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert4864 : RowCertificate linked 4864 4992 :=
   ⟨rowBlock_sound linked 128 4864 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert4992 : RowCertificate linked 4992 5120 :=
   ⟨rowBlock_sound linked 128 4992 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert5120 : RowCertificate linked 5120 5248 :=
   ⟨rowBlock_sound linked 128 5120 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert5248 : RowCertificate linked 5248 5376 :=
   ⟨rowBlock_sound linked 128 5248 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert5376 : RowCertificate linked 5376 5504 :=
   ⟨rowBlock_sound linked 128 5376 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert5504 : RowCertificate linked 5504 5632 :=
   ⟨rowBlock_sound linked 128 5504 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert5632 : RowCertificate linked 5632 5760 :=
   ⟨rowBlock_sound linked 128 5632 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert5760 : RowCertificate linked 5760 5888 :=
   ⟨rowBlock_sound linked 128 5760 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert5888 : RowCertificate linked 5888 6016 :=
   ⟨rowBlock_sound linked 128 5888 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert6016 : RowCertificate linked 6016 6144 :=
   ⟨rowBlock_sound linked 128 6016 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert6144 : RowCertificate linked 6144 6272 :=
   ⟨rowBlock_sound linked 128 6144 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert6272 : RowCertificate linked 6272 6400 :=
   ⟨rowBlock_sound linked 128 6272 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert6400 : RowCertificate linked 6400 6528 :=
   ⟨rowBlock_sound linked 128 6400 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert6528 : RowCertificate linked 6528 6656 :=
   ⟨rowBlock_sound linked 128 6528 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert6656 : RowCertificate linked 6656 6784 :=
   ⟨rowBlock_sound linked 128 6656 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert6784 : RowCertificate linked 6784 6912 :=
   ⟨rowBlock_sound linked 128 6784 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert6912 : RowCertificate linked 6912 7040 :=
   ⟨rowBlock_sound linked 128 6912 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert7040 : RowCertificate linked 7040 7168 :=
   ⟨rowBlock_sound linked 128 7040 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert7168 : RowCertificate linked 7168 7296 :=
   ⟨rowBlock_sound linked 128 7168 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert7296 : RowCertificate linked 7296 7424 :=
   ⟨rowBlock_sound linked 128 7296 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert7424 : RowCertificate linked 7424 7552 :=
   ⟨rowBlock_sound linked 128 7424 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert7552 : RowCertificate linked 7552 7680 :=
   ⟨rowBlock_sound linked 128 7552 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert7680 : RowCertificate linked 7680 7808 :=
   ⟨rowBlock_sound linked 128 7680 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert7808 : RowCertificate linked 7808 7936 :=
   ⟨rowBlock_sound linked 128 7808 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert7936 : RowCertificate linked 7936 8064 :=
   ⟨rowBlock_sound linked 128 7936 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert8064 : RowCertificate linked 8064 8192 :=
   ⟨rowBlock_sound linked 128 8064 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert8192 : RowCertificate linked 8192 8320 :=
   ⟨rowBlock_sound linked 128 8192 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert8320 : RowCertificate linked 8320 8448 :=
   ⟨rowBlock_sound linked 128 8320 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert8448 : RowCertificate linked 8448 8576 :=
   ⟨rowBlock_sound linked 128 8448 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert8576 : RowCertificate linked 8576 8704 :=
   ⟨rowBlock_sound linked 128 8576 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert8704 : RowCertificate linked 8704 8832 :=
   ⟨rowBlock_sound linked 128 8704 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert8832 : RowCertificate linked 8832 8960 :=
   ⟨rowBlock_sound linked 128 8832 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert8960 : RowCertificate linked 8960 9088 :=
   ⟨rowBlock_sound linked 128 8960 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert9088 : RowCertificate linked 9088 9216 :=
   ⟨rowBlock_sound linked 128 9088 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert9216 : RowCertificate linked 9216 9344 :=
   ⟨rowBlock_sound linked 128 9216 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert9344 : RowCertificate linked 9344 9472 :=
   ⟨rowBlock_sound linked 128 9344 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert9472 : RowCertificate linked 9472 9600 :=
   ⟨rowBlock_sound linked 128 9472 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert9600 : RowCertificate linked 9600 9728 :=
   ⟨rowBlock_sound linked 128 9600 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert9728 : RowCertificate linked 9728 9856 :=
   ⟨rowBlock_sound linked 128 9728 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert9856 : RowCertificate linked 9856 9984 :=
   ⟨rowBlock_sound linked 128 9856 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert9984 : RowCertificate linked 9984 10112 :=
   ⟨rowBlock_sound linked 128 9984 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert10112 : RowCertificate linked 10112 10240 :=
   ⟨rowBlock_sound linked 128 10112 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert10240 : RowCertificate linked 10240 10368 :=
   ⟨rowBlock_sound linked 128 10240 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert10368 : RowCertificate linked 10368 10496 :=
   ⟨rowBlock_sound linked 128 10368 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert10496 : RowCertificate linked 10496 10624 :=
   ⟨rowBlock_sound linked 128 10496 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert10624 : RowCertificate linked 10624 10752 :=
   ⟨rowBlock_sound linked 128 10624 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert10752 : RowCertificate linked 10752 10880 :=
   ⟨rowBlock_sound linked 128 10752 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert10880 : RowCertificate linked 10880 11008 :=
   ⟨rowBlock_sound linked 128 10880 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert11008 : RowCertificate linked 11008 11136 :=
   ⟨rowBlock_sound linked 128 11008 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert11136 : RowCertificate linked 11136 11264 :=
   ⟨rowBlock_sound linked 128 11136 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert11264 : RowCertificate linked 11264 11392 :=
   ⟨rowBlock_sound linked 128 11264 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert11392 : RowCertificate linked 11392 11520 :=
   ⟨rowBlock_sound linked 128 11392 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert11520 : RowCertificate linked 11520 11648 :=
   ⟨rowBlock_sound linked 128 11520 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert11648 : RowCertificate linked 11648 11776 :=
   ⟨rowBlock_sound linked 128 11648 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert11776 : RowCertificate linked 11776 11904 :=
   ⟨rowBlock_sound linked 128 11776 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert11904 : RowCertificate linked 11904 12032 :=
   ⟨rowBlock_sound linked 128 11904 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert12032 : RowCertificate linked 12032 12160 :=
   ⟨rowBlock_sound linked 128 12032 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert12160 : RowCertificate linked 12160 12288 :=
   ⟨rowBlock_sound linked 128 12160 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert12288 : RowCertificate linked 12288 12416 :=
   ⟨rowBlock_sound linked 128 12288 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert12416 : RowCertificate linked 12416 12544 :=
   ⟨rowBlock_sound linked 128 12416 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert12544 : RowCertificate linked 12544 12672 :=
   ⟨rowBlock_sound linked 128 12544 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert12672 : RowCertificate linked 12672 12800 :=
   ⟨rowBlock_sound linked 128 12672 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert12800 : RowCertificate linked 12800 12928 :=
   ⟨rowBlock_sound linked 128 12800 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert12928 : RowCertificate linked 12928 13056 :=
   ⟨rowBlock_sound linked 128 12928 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert13056 : RowCertificate linked 13056 13184 :=
   ⟨rowBlock_sound linked 128 13056 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert13184 : RowCertificate linked 13184 13312 :=
   ⟨rowBlock_sound linked 128 13184 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert13312 : RowCertificate linked 13312 13440 :=
   ⟨rowBlock_sound linked 128 13312 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert13440 : RowCertificate linked 13440 13568 :=
   ⟨rowBlock_sound linked 128 13440 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert13568 : RowCertificate linked 13568 13696 :=
   ⟨rowBlock_sound linked 128 13568 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert13696 : RowCertificate linked 13696 13824 :=
   ⟨rowBlock_sound linked 128 13696 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert13824 : RowCertificate linked 13824 13952 :=
   ⟨rowBlock_sound linked 128 13824 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert13952 : RowCertificate linked 13952 14080 :=
   ⟨rowBlock_sound linked 128 13952 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert14080 : RowCertificate linked 14080 14208 :=
   ⟨rowBlock_sound linked 128 14080 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert14208 : RowCertificate linked 14208 14336 :=
   ⟨rowBlock_sound linked 128 14208 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert14336 : RowCertificate linked 14336 14464 :=
   ⟨rowBlock_sound linked 128 14336 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert14464 : RowCertificate linked 14464 14592 :=
   ⟨rowBlock_sound linked 128 14464 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert14592 : RowCertificate linked 14592 14720 :=
   ⟨rowBlock_sound linked 128 14592 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert14720 : RowCertificate linked 14720 14848 :=
   ⟨rowBlock_sound linked 128 14720 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert14848 : RowCertificate linked 14848 14976 :=
   ⟨rowBlock_sound linked 128 14848 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert14976 : RowCertificate linked 14976 15104 :=
   ⟨rowBlock_sound linked 128 14976 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert15104 : RowCertificate linked 15104 15232 :=
   ⟨rowBlock_sound linked 128 15104 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert15232 : RowCertificate linked 15232 15360 :=
   ⟨rowBlock_sound linked 128 15232 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert15360 : RowCertificate linked 15360 15488 :=
   ⟨rowBlock_sound linked 128 15360 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert15488 : RowCertificate linked 15488 15616 :=
   ⟨rowBlock_sound linked 128 15488 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert15616 : RowCertificate linked 15616 15744 :=
   ⟨rowBlock_sound linked 128 15616 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert15744 : RowCertificate linked 15744 15872 :=
   ⟨rowBlock_sound linked 128 15744 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert15872 : RowCertificate linked 15872 16000 :=
   ⟨rowBlock_sound linked 128 15872 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert16000 : RowCertificate linked 16000 16128 :=
   ⟨rowBlock_sound linked 128 16000 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert16128 : RowCertificate linked 16128 16256 :=
   ⟨rowBlock_sound linked 128 16128 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert16256 : RowCertificate linked 16256 16384 :=
   ⟨rowBlock_sound linked 128 16256 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert16384 : RowCertificate linked 16384 16512 :=
   ⟨rowBlock_sound linked 128 16384 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert16512 : RowCertificate linked 16512 16640 :=
   ⟨rowBlock_sound linked 128 16512 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert16640 : RowCertificate linked 16640 16768 :=
   ⟨rowBlock_sound linked 128 16640 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert16768 : RowCertificate linked 16768 16896 :=
   ⟨rowBlock_sound linked 128 16768 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert16896 : RowCertificate linked 16896 17024 :=
   ⟨rowBlock_sound linked 128 16896 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert17024 : RowCertificate linked 17024 17152 :=
   ⟨rowBlock_sound linked 128 17024 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert17152 : RowCertificate linked 17152 17280 :=
   ⟨rowBlock_sound linked 128 17152 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert17280 : RowCertificate linked 17280 17408 :=
   ⟨rowBlock_sound linked 128 17280 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert17408 : RowCertificate linked 17408 17536 :=
   ⟨rowBlock_sound linked 128 17408 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert17536 : RowCertificate linked 17536 17664 :=
   ⟨rowBlock_sound linked 128 17536 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert17664 : RowCertificate linked 17664 17792 :=
   ⟨rowBlock_sound linked 128 17664 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert17792 : RowCertificate linked 17792 17920 :=
   ⟨rowBlock_sound linked 128 17792 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert17920 : RowCertificate linked 17920 18048 :=
   ⟨rowBlock_sound linked 128 17920 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert18048 : RowCertificate linked 18048 18176 :=
   ⟨rowBlock_sound linked 128 18048 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert18176 : RowCertificate linked 18176 18304 :=
   ⟨rowBlock_sound linked 128 18176 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert18304 : RowCertificate linked 18304 18432 :=
   ⟨rowBlock_sound linked 128 18304 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert18432 : RowCertificate linked 18432 18560 :=
   ⟨rowBlock_sound linked 128 18432 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert18560 : RowCertificate linked 18560 18688 :=
   ⟨rowBlock_sound linked 128 18560 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert18688 : RowCertificate linked 18688 18816 :=
   ⟨rowBlock_sound linked 128 18688 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert18816 : RowCertificate linked 18816 18944 :=
   ⟨rowBlock_sound linked 128 18816 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert18944 : RowCertificate linked 18944 19072 :=
   ⟨rowBlock_sound linked 128 18944 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert19072 : RowCertificate linked 19072 19200 :=
   ⟨rowBlock_sound linked 128 19072 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert19200 : RowCertificate linked 19200 19328 :=
   ⟨rowBlock_sound linked 128 19200 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert19328 : RowCertificate linked 19328 19456 :=
   ⟨rowBlock_sound linked 128 19328 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert19456 : RowCertificate linked 19456 19584 :=
   ⟨rowBlock_sound linked 128 19456 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert19584 : RowCertificate linked 19584 19712 :=
   ⟨rowBlock_sound linked 128 19584 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert19712 : RowCertificate linked 19712 19840 :=
   ⟨rowBlock_sound linked 128 19712 (by decide +kernel)⟩
 
-set_option maxRecDepth 4096 in
 private def cert19840 : RowCertificate linked 19840 19968 :=
   ⟨rowBlock_sound linked 128 19840 (by decide +kernel)⟩
 
@@ -2394,17 +1680,6 @@ theorem walk_mem (yes : ℕ → Bool) (cap e fuel lo p : ℕ) (hp : p.Prime) (hl
     · simpa [hxp] using hh.1
     · apply ih (x+1) (by omega) (by dsimp [x] at *; omega) hh.2
 
-private theorem walk_mono (f g : ℕ → Bool) (fg : ∀ p, f p=true → g p=true)
-    (cap e fuel lo : ℕ) (h : walk f cap e fuel lo=true) : walk g cap e fuel lo=true := by
-  induction fuel generalizing lo with
-  | zero => rfl
-  | succ fuel ih =>
-    let x := lo+PrimeGaps.gap lo
-    by_cases hc : x^e≤cap
-    · simp only [walk,show (lo+PrimeGaps.gap lo)^e≤cap from hc, if_true,Bool.and_eq_true] at h ⊢
-      exact ⟨fg _ h.1, ih _ h.2⟩
-    · simp [walk,show ¬(lo+PrimeGaps.gap lo)^e≤cap from hc]
-
 def branch (B : ℕ) (allowed reject : ℕ → Bool) (next : ℕ → ℕ → ℕ → Bool) (t lo b d : ℕ) : Bool :=
   let e := d-1
   let u := t/d
@@ -2472,30 +1747,6 @@ theorem tree_sound (B : ℕ) (allowed reject : ℕ → Bool) (depth t lo n b : �
           (by simpa [Nat.mul_assoc] using bound) (by simpa [Nat.mul_assoc] using valid) hh
         simpa [Nat.mul_assoc] using next
 
-theorem expand (B : ℕ) (allowed reject : ℕ → Bool) (known : ℕ → ℕ → ℕ → ℕ → Bool)
-    (hk : ∀ d t lo b, known d t lo b=true → tree B allowed reject empty d t lo b=true)
-    (d t lo b : ℕ) (h : tree B allowed reject known d t lo b=true) :
-    tree B allowed reject empty d t lo b=true := by
-  induction d generalizing t lo b with
-  | zero =>
-    simp only [tree,Bool.or_eq_true] at h
-    simp only [tree,empty,Bool.false_or] at hk ⊢
-    exact h.elim (hk _ _ _ _) id
-  | succ d ih =>
-    simp only [tree,Bool.or_eq_true] at h
-    rcases h with hk' | h
-    · exact hk _ _ _ _ hk'
-    simp only [tree,empty,Bool.false_or]
-    by_cases ht : t=1
-    · simpa only [if_pos ht] using (show reject b=true by simpa only [if_pos ht] using h)
-    · simp only [if_neg ht,List.all_eq_true] at h ⊢
-      intro e he
-      have hh := h e he
-      by_cases hu : t/e=1
-      · simpa only [branch,if_pos hu] using hh
-      · simp only [branch,if_neg hu] at hh ⊢
-        exact walk_mono _ _ (fun p => ih _ _ _) _ _ _ _ hh
-
 end A340230.PrimeScan
 end
 
@@ -2512,16 +1763,6 @@ def reject (f : SquarefulTrees.Family) (K q : ℕ) : Bool := match f with
 
 def subtree (f : SquarefulTrees.Family) (K : ℕ) (hint : ℕ → ℕ → ℕ → ℕ → Bool) :=
   PrimeScan.tree (bound f) (allowed f) (reject f K) hint
-
-def search (f : SquarefulTrees.Family) (K : ℕ) := subtree f K PrimeScan.empty 12 (divisorCount f K) (lower f) 1
-
-theorem search_sound {f : SquarefulTrees.Family} {K q : ℕ} (hq : 0<q) (small : q≤bound f)
-    (ht : q.divisors.card=divisorCount f K) (hlo : ∀ p, p.Prime → p∣q → lower f≤p)
-    (hres : allowed f q=true) (checked : search f K=true) : reject f K q=true := by
-  have c := divisorChain_of_pos q (lower f) (by omega) hlo
-  rw [ht] at c
-  simpa using PrimeScan.tree_sound (bound f) (allowed f) (reject f K) 12 (divisorCount f K)
-    (lower f) q 1 (by decide) c (by simpa using small) (by simpa using hres) checked
 
 end A340230.ReducedRuns
 end
@@ -2550,7 +1791,6 @@ theorem hit_sound (f : SquarefulTrees.Family) (K : ℕ) (atRow index : ℕ → �
 
 end A340230.ReducedRuns
 end
-
 
 namespace A340230.PairedParts
 open ReducedRuns OMA.S_oeis_a340230
@@ -2668,12 +1908,12 @@ theorem sweep_sound (L U : ℕ) (root : ℕ → ℕ → ℕ → Bool)
       (eq ▸ size) (keyeq ▸ lower) (keyeq ▸ upper) (keyeq ▸ three) next
     simpa only [eq] using a
 
-private theorem root_checks (q : ℕ) (pos : 0 < q) (odd : q%2=1) (h3 : 3∣q)
+private theorem root_checks (q : ℕ) (h3 : 3∣q)
     (ub : q≤B) (ht : q.divisors.card=384) (L U : ℕ)
     (lo : L ≤ key primes q) (hi : key primes q < U)
     (root : ℕ → ℕ → ℕ → Bool) (root_ok : ∀ d t b, root d t b=true →
        subtree .paired 6 PrimeScan.empty d t 29 b = true)
-    (checked : sweep L U root primes 12 384 1=true) :
+    (checked : sweep L U root primes 12 384 1=true) (pos : 0 < q := by omega) (odd : q%2=1 := by omega) :
     ReducedCheck.paired (q-6) 6=true := by
   have pp : ∀ p∈primes, Nat.Prime p := by decide
   have rough : ∀ p, p.Prime → p∣q → p∈primes ∨ 29≤p := by
@@ -2701,12 +1941,12 @@ theorem lower_bound (L U : ℕ) (root : ℕ → ℕ → ℕ → Bool)
   by_contra! small
   rcases cases with ⟨odd,k,h3,lo,hi⟩ | ⟨even,k,h3,lo,hi⟩
   · have h : ∀ i<7,(m+i).divisors.card=2^i*6 := by simpa only [Good,k] using good
-    have r := root_checks (m+6) (by omega) (by omega) h3
+    have r := root_checks (m+6) h3
       (by change m+6≤213536830506; omega) (by simpa using h 6 (by decide))
       L U lo hi _ root_ok checked
     simp [ReducedCheck.paired_left_false pos h] at r
   · have h : ∀ i<7,(m+i).divisors.card=2^i*12 := by simpa only [Good,k] using good
-    have r := root_checks (m+5) (by omega) (by omega) h3
+    have r := root_checks (m+5) h3
       (by change m+5≤213536830506; omega) (by simpa using h 5 (by decide))
       L U lo hi _ root_ok checked
     have eq : m+5-6+1=m := by omega
@@ -2830,4038 +2070,2424 @@ private def rKnown := hit rAt rIx 1614
 
 private def rOK (i : ℕ) := packedCheck .paired 6 PrimeScan.empty (rAt i)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh0 : RowSpan rOK 0 2 :=
   rowBlock_sound rOK 2 0 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh2 : RowSpan rOK 2 4 :=
   rowBlock_sound rOK 2 2 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh4 : RowSpan rOK 4 6 :=
   rowBlock_sound rOK 2 4 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh6 : RowSpan rOK 6 8 :=
   rowBlock_sound rOK 2 6 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh8 : RowSpan rOK 8 10 :=
   rowBlock_sound rOK 2 8 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh10 : RowSpan rOK 10 12 :=
   rowBlock_sound rOK 2 10 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh12 : RowSpan rOK 12 14 :=
   rowBlock_sound rOK 2 12 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh14 : RowSpan rOK 14 16 :=
   rowBlock_sound rOK 2 14 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh16 : RowSpan rOK 16 18 :=
   rowBlock_sound rOK 2 16 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh18 : RowSpan rOK 18 20 :=
   rowBlock_sound rOK 2 18 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh20 : RowSpan rOK 20 22 :=
   rowBlock_sound rOK 2 20 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh22 : RowSpan rOK 22 24 :=
   rowBlock_sound rOK 2 22 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh24 : RowSpan rOK 24 26 :=
   rowBlock_sound rOK 2 24 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh26 : RowSpan rOK 26 28 :=
   rowBlock_sound rOK 2 26 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh28 : RowSpan rOK 28 30 :=
   rowBlock_sound rOK 2 28 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh30 : RowSpan rOK 30 32 :=
   rowBlock_sound rOK 2 30 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh32 : RowSpan rOK 32 34 :=
   rowBlock_sound rOK 2 32 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh34 : RowSpan rOK 34 36 :=
   rowBlock_sound rOK 2 34 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh36 : RowSpan rOK 36 38 :=
   rowBlock_sound rOK 2 36 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh38 : RowSpan rOK 38 40 :=
   rowBlock_sound rOK 2 38 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh40 : RowSpan rOK 40 42 :=
   rowBlock_sound rOK 2 40 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh42 : RowSpan rOK 42 44 :=
   rowBlock_sound rOK 2 42 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh44 : RowSpan rOK 44 46 :=
   rowBlock_sound rOK 2 44 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh46 : RowSpan rOK 46 48 :=
   rowBlock_sound rOK 2 46 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh48 : RowSpan rOK 48 50 :=
   rowBlock_sound rOK 2 48 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh50 : RowSpan rOK 50 52 :=
   rowBlock_sound rOK 2 50 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh52 : RowSpan rOK 52 54 :=
   rowBlock_sound rOK 2 52 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh54 : RowSpan rOK 54 56 :=
   rowBlock_sound rOK 2 54 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh56 : RowSpan rOK 56 58 :=
   rowBlock_sound rOK 2 56 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh58 : RowSpan rOK 58 60 :=
   rowBlock_sound rOK 2 58 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh60 : RowSpan rOK 60 62 :=
   rowBlock_sound rOK 2 60 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh62 : RowSpan rOK 62 64 :=
   rowBlock_sound rOK 2 62 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh64 : RowSpan rOK 64 66 :=
   rowBlock_sound rOK 2 64 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh66 : RowSpan rOK 66 68 :=
   rowBlock_sound rOK 2 66 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh68 : RowSpan rOK 68 70 :=
   rowBlock_sound rOK 2 68 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh70 : RowSpan rOK 70 72 :=
   rowBlock_sound rOK 2 70 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh72 : RowSpan rOK 72 74 :=
   rowBlock_sound rOK 2 72 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh74 : RowSpan rOK 74 76 :=
   rowBlock_sound rOK 2 74 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh76 : RowSpan rOK 76 78 :=
   rowBlock_sound rOK 2 76 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh78 : RowSpan rOK 78 80 :=
   rowBlock_sound rOK 2 78 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh80 : RowSpan rOK 80 82 :=
   rowBlock_sound rOK 2 80 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh82 : RowSpan rOK 82 84 :=
   rowBlock_sound rOK 2 82 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh84 : RowSpan rOK 84 86 :=
   rowBlock_sound rOK 2 84 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh86 : RowSpan rOK 86 88 :=
   rowBlock_sound rOK 2 86 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh88 : RowSpan rOK 88 90 :=
   rowBlock_sound rOK 2 88 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh90 : RowSpan rOK 90 92 :=
   rowBlock_sound rOK 2 90 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh92 : RowSpan rOK 92 94 :=
   rowBlock_sound rOK 2 92 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh94 : RowSpan rOK 94 96 :=
   rowBlock_sound rOK 2 94 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh96 : RowSpan rOK 96 98 :=
   rowBlock_sound rOK 2 96 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh98 : RowSpan rOK 98 100 :=
   rowBlock_sound rOK 2 98 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh100 : RowSpan rOK 100 102 :=
   rowBlock_sound rOK 2 100 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh102 : RowSpan rOK 102 104 :=
   rowBlock_sound rOK 2 102 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh104 : RowSpan rOK 104 106 :=
   rowBlock_sound rOK 2 104 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh106 : RowSpan rOK 106 108 :=
   rowBlock_sound rOK 2 106 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh108 : RowSpan rOK 108 110 :=
   rowBlock_sound rOK 2 108 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh110 : RowSpan rOK 110 112 :=
   rowBlock_sound rOK 2 110 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh112 : RowSpan rOK 112 114 :=
   rowBlock_sound rOK 2 112 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh114 : RowSpan rOK 114 116 :=
   rowBlock_sound rOK 2 114 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh116 : RowSpan rOK 116 118 :=
   rowBlock_sound rOK 2 116 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh118 : RowSpan rOK 118 120 :=
   rowBlock_sound rOK 2 118 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh120 : RowSpan rOK 120 122 :=
   rowBlock_sound rOK 2 120 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh122 : RowSpan rOK 122 124 :=
   rowBlock_sound rOK 2 122 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh124 : RowSpan rOK 124 126 :=
   rowBlock_sound rOK 2 124 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh126 : RowSpan rOK 126 128 :=
   rowBlock_sound rOK 2 126 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh128 : RowSpan rOK 128 130 :=
   rowBlock_sound rOK 2 128 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh130 : RowSpan rOK 130 132 :=
   rowBlock_sound rOK 2 130 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh132 : RowSpan rOK 132 134 :=
   rowBlock_sound rOK 2 132 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh134 : RowSpan rOK 134 136 :=
   rowBlock_sound rOK 2 134 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh136 : RowSpan rOK 136 138 :=
   rowBlock_sound rOK 2 136 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh138 : RowSpan rOK 138 140 :=
   rowBlock_sound rOK 2 138 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh140 : RowSpan rOK 140 142 :=
   rowBlock_sound rOK 2 140 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh142 : RowSpan rOK 142 144 :=
   rowBlock_sound rOK 2 142 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh144 : RowSpan rOK 144 146 :=
   rowBlock_sound rOK 2 144 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh146 : RowSpan rOK 146 148 :=
   rowBlock_sound rOK 2 146 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh148 : RowSpan rOK 148 150 :=
   rowBlock_sound rOK 2 148 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh150 : RowSpan rOK 150 152 :=
   rowBlock_sound rOK 2 150 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh152 : RowSpan rOK 152 154 :=
   rowBlock_sound rOK 2 152 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh154 : RowSpan rOK 154 156 :=
   rowBlock_sound rOK 2 154 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh156 : RowSpan rOK 156 158 :=
   rowBlock_sound rOK 2 156 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh158 : RowSpan rOK 158 160 :=
   rowBlock_sound rOK 2 158 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh160 : RowSpan rOK 160 162 :=
   rowBlock_sound rOK 2 160 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh162 : RowSpan rOK 162 164 :=
   rowBlock_sound rOK 2 162 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh164 : RowSpan rOK 164 166 :=
   rowBlock_sound rOK 2 164 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh166 : RowSpan rOK 166 168 :=
   rowBlock_sound rOK 2 166 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh168 : RowSpan rOK 168 170 :=
   rowBlock_sound rOK 2 168 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh170 : RowSpan rOK 170 172 :=
   rowBlock_sound rOK 2 170 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh172 : RowSpan rOK 172 174 :=
   rowBlock_sound rOK 2 172 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh174 : RowSpan rOK 174 176 :=
   rowBlock_sound rOK 2 174 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh176 : RowSpan rOK 176 178 :=
   rowBlock_sound rOK 2 176 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh178 : RowSpan rOK 178 180 :=
   rowBlock_sound rOK 2 178 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh180 : RowSpan rOK 180 182 :=
   rowBlock_sound rOK 2 180 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh182 : RowSpan rOK 182 184 :=
   rowBlock_sound rOK 2 182 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh184 : RowSpan rOK 184 186 :=
   rowBlock_sound rOK 2 184 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh186 : RowSpan rOK 186 188 :=
   rowBlock_sound rOK 2 186 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh188 : RowSpan rOK 188 190 :=
   rowBlock_sound rOK 2 188 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh190 : RowSpan rOK 190 192 :=
   rowBlock_sound rOK 2 190 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh192 : RowSpan rOK 192 194 :=
   rowBlock_sound rOK 2 192 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh194 : RowSpan rOK 194 196 :=
   rowBlock_sound rOK 2 194 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh196 : RowSpan rOK 196 198 :=
   rowBlock_sound rOK 2 196 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh198 : RowSpan rOK 198 200 :=
   rowBlock_sound rOK 2 198 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh200 : RowSpan rOK 200 202 :=
   rowBlock_sound rOK 2 200 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh202 : RowSpan rOK 202 204 :=
   rowBlock_sound rOK 2 202 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh204 : RowSpan rOK 204 206 :=
   rowBlock_sound rOK 2 204 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh206 : RowSpan rOK 206 208 :=
   rowBlock_sound rOK 2 206 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh208 : RowSpan rOK 208 210 :=
   rowBlock_sound rOK 2 208 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh210 : RowSpan rOK 210 212 :=
   rowBlock_sound rOK 2 210 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh212 : RowSpan rOK 212 214 :=
   rowBlock_sound rOK 2 212 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh214 : RowSpan rOK 214 216 :=
   rowBlock_sound rOK 2 214 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh216 : RowSpan rOK 216 218 :=
   rowBlock_sound rOK 2 216 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh218 : RowSpan rOK 218 220 :=
   rowBlock_sound rOK 2 218 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh220 : RowSpan rOK 220 222 :=
   rowBlock_sound rOK 2 220 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh222 : RowSpan rOK 222 224 :=
   rowBlock_sound rOK 2 222 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh224 : RowSpan rOK 224 226 :=
   rowBlock_sound rOK 2 224 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh226 : RowSpan rOK 226 228 :=
   rowBlock_sound rOK 2 226 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh228 : RowSpan rOK 228 230 :=
   rowBlock_sound rOK 2 228 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh230 : RowSpan rOK 230 232 :=
   rowBlock_sound rOK 2 230 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh232 : RowSpan rOK 232 234 :=
   rowBlock_sound rOK 2 232 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh234 : RowSpan rOK 234 236 :=
   rowBlock_sound rOK 2 234 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh236 : RowSpan rOK 236 238 :=
   rowBlock_sound rOK 2 236 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh238 : RowSpan rOK 238 240 :=
   rowBlock_sound rOK 2 238 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh240 : RowSpan rOK 240 242 :=
   rowBlock_sound rOK 2 240 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh242 : RowSpan rOK 242 244 :=
   rowBlock_sound rOK 2 242 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh244 : RowSpan rOK 244 246 :=
   rowBlock_sound rOK 2 244 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh246 : RowSpan rOK 246 248 :=
   rowBlock_sound rOK 2 246 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh248 : RowSpan rOK 248 250 :=
   rowBlock_sound rOK 2 248 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh250 : RowSpan rOK 250 252 :=
   rowBlock_sound rOK 2 250 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh252 : RowSpan rOK 252 254 :=
   rowBlock_sound rOK 2 252 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh254 : RowSpan rOK 254 256 :=
   rowBlock_sound rOK 2 254 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh256 : RowSpan rOK 256 258 :=
   rowBlock_sound rOK 2 256 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh258 : RowSpan rOK 258 260 :=
   rowBlock_sound rOK 2 258 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh260 : RowSpan rOK 260 262 :=
   rowBlock_sound rOK 2 260 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh262 : RowSpan rOK 262 264 :=
   rowBlock_sound rOK 2 262 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh264 : RowSpan rOK 264 266 :=
   rowBlock_sound rOK 2 264 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh266 : RowSpan rOK 266 268 :=
   rowBlock_sound rOK 2 266 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh268 : RowSpan rOK 268 270 :=
   rowBlock_sound rOK 2 268 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh270 : RowSpan rOK 270 272 :=
   rowBlock_sound rOK 2 270 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh272 : RowSpan rOK 272 274 :=
   rowBlock_sound rOK 2 272 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh274 : RowSpan rOK 274 276 :=
   rowBlock_sound rOK 2 274 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh276 : RowSpan rOK 276 278 :=
   rowBlock_sound rOK 2 276 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh278 : RowSpan rOK 278 280 :=
   rowBlock_sound rOK 2 278 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh280 : RowSpan rOK 280 282 :=
   rowBlock_sound rOK 2 280 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh282 : RowSpan rOK 282 284 :=
   rowBlock_sound rOK 2 282 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh284 : RowSpan rOK 284 286 :=
   rowBlock_sound rOK 2 284 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh286 : RowSpan rOK 286 288 :=
   rowBlock_sound rOK 2 286 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh288 : RowSpan rOK 288 290 :=
   rowBlock_sound rOK 2 288 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh290 : RowSpan rOK 290 292 :=
   rowBlock_sound rOK 2 290 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh292 : RowSpan rOK 292 294 :=
   rowBlock_sound rOK 2 292 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh294 : RowSpan rOK 294 296 :=
   rowBlock_sound rOK 2 294 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh296 : RowSpan rOK 296 298 :=
   rowBlock_sound rOK 2 296 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh298 : RowSpan rOK 298 300 :=
   rowBlock_sound rOK 2 298 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh300 : RowSpan rOK 300 302 :=
   rowBlock_sound rOK 2 300 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh302 : RowSpan rOK 302 304 :=
   rowBlock_sound rOK 2 302 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh304 : RowSpan rOK 304 306 :=
   rowBlock_sound rOK 2 304 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh306 : RowSpan rOK 306 308 :=
   rowBlock_sound rOK 2 306 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh308 : RowSpan rOK 308 310 :=
   rowBlock_sound rOK 2 308 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh310 : RowSpan rOK 310 312 :=
   rowBlock_sound rOK 2 310 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh312 : RowSpan rOK 312 314 :=
   rowBlock_sound rOK 2 312 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh314 : RowSpan rOK 314 316 :=
   rowBlock_sound rOK 2 314 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh316 : RowSpan rOK 316 318 :=
   rowBlock_sound rOK 2 316 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh318 : RowSpan rOK 318 320 :=
   rowBlock_sound rOK 2 318 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh320 : RowSpan rOK 320 322 :=
   rowBlock_sound rOK 2 320 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh322 : RowSpan rOK 322 324 :=
   rowBlock_sound rOK 2 322 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh324 : RowSpan rOK 324 326 :=
   rowBlock_sound rOK 2 324 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh326 : RowSpan rOK 326 328 :=
   rowBlock_sound rOK 2 326 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh328 : RowSpan rOK 328 330 :=
   rowBlock_sound rOK 2 328 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh330 : RowSpan rOK 330 332 :=
   rowBlock_sound rOK 2 330 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh332 : RowSpan rOK 332 334 :=
   rowBlock_sound rOK 2 332 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh334 : RowSpan rOK 334 336 :=
   rowBlock_sound rOK 2 334 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh336 : RowSpan rOK 336 338 :=
   rowBlock_sound rOK 2 336 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh338 : RowSpan rOK 338 340 :=
   rowBlock_sound rOK 2 338 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh340 : RowSpan rOK 340 342 :=
   rowBlock_sound rOK 2 340 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh342 : RowSpan rOK 342 344 :=
   rowBlock_sound rOK 2 342 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh344 : RowSpan rOK 344 346 :=
   rowBlock_sound rOK 2 344 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh346 : RowSpan rOK 346 348 :=
   rowBlock_sound rOK 2 346 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh348 : RowSpan rOK 348 350 :=
   rowBlock_sound rOK 2 348 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh350 : RowSpan rOK 350 352 :=
   rowBlock_sound rOK 2 350 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh352 : RowSpan rOK 352 354 :=
   rowBlock_sound rOK 2 352 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh354 : RowSpan rOK 354 356 :=
   rowBlock_sound rOK 2 354 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh356 : RowSpan rOK 356 358 :=
   rowBlock_sound rOK 2 356 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh358 : RowSpan rOK 358 360 :=
   rowBlock_sound rOK 2 358 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh360 : RowSpan rOK 360 362 :=
   rowBlock_sound rOK 2 360 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh362 : RowSpan rOK 362 364 :=
   rowBlock_sound rOK 2 362 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh364 : RowSpan rOK 364 366 :=
   rowBlock_sound rOK 2 364 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh366 : RowSpan rOK 366 368 :=
   rowBlock_sound rOK 2 366 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh368 : RowSpan rOK 368 370 :=
   rowBlock_sound rOK 2 368 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh370 : RowSpan rOK 370 372 :=
   rowBlock_sound rOK 2 370 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh372 : RowSpan rOK 372 374 :=
   rowBlock_sound rOK 2 372 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh374 : RowSpan rOK 374 376 :=
   rowBlock_sound rOK 2 374 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh376 : RowSpan rOK 376 378 :=
   rowBlock_sound rOK 2 376 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh378 : RowSpan rOK 378 380 :=
   rowBlock_sound rOK 2 378 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh380 : RowSpan rOK 380 382 :=
   rowBlock_sound rOK 2 380 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh382 : RowSpan rOK 382 384 :=
   rowBlock_sound rOK 2 382 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh384 : RowSpan rOK 384 386 :=
   rowBlock_sound rOK 2 384 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh386 : RowSpan rOK 386 388 :=
   rowBlock_sound rOK 2 386 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh388 : RowSpan rOK 388 390 :=
   rowBlock_sound rOK 2 388 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh390 : RowSpan rOK 390 392 :=
   rowBlock_sound rOK 2 390 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh392 : RowSpan rOK 392 394 :=
   rowBlock_sound rOK 2 392 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh394 : RowSpan rOK 394 396 :=
   rowBlock_sound rOK 2 394 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh396 : RowSpan rOK 396 398 :=
   rowBlock_sound rOK 2 396 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh398 : RowSpan rOK 398 400 :=
   rowBlock_sound rOK 2 398 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh400 : RowSpan rOK 400 402 :=
   rowBlock_sound rOK 2 400 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh402 : RowSpan rOK 402 404 :=
   rowBlock_sound rOK 2 402 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh404 : RowSpan rOK 404 406 :=
   rowBlock_sound rOK 2 404 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh406 : RowSpan rOK 406 408 :=
   rowBlock_sound rOK 2 406 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh408 : RowSpan rOK 408 410 :=
   rowBlock_sound rOK 2 408 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh410 : RowSpan rOK 410 412 :=
   rowBlock_sound rOK 2 410 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh412 : RowSpan rOK 412 414 :=
   rowBlock_sound rOK 2 412 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh414 : RowSpan rOK 414 416 :=
   rowBlock_sound rOK 2 414 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh416 : RowSpan rOK 416 418 :=
   rowBlock_sound rOK 2 416 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh418 : RowSpan rOK 418 420 :=
   rowBlock_sound rOK 2 418 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh420 : RowSpan rOK 420 422 :=
   rowBlock_sound rOK 2 420 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh422 : RowSpan rOK 422 424 :=
   rowBlock_sound rOK 2 422 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh424 : RowSpan rOK 424 426 :=
   rowBlock_sound rOK 2 424 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh426 : RowSpan rOK 426 428 :=
   rowBlock_sound rOK 2 426 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh428 : RowSpan rOK 428 430 :=
   rowBlock_sound rOK 2 428 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh430 : RowSpan rOK 430 432 :=
   rowBlock_sound rOK 2 430 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh432 : RowSpan rOK 432 434 :=
   rowBlock_sound rOK 2 432 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh434 : RowSpan rOK 434 436 :=
   rowBlock_sound rOK 2 434 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh436 : RowSpan rOK 436 438 :=
   rowBlock_sound rOK 2 436 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh438 : RowSpan rOK 438 440 :=
   rowBlock_sound rOK 2 438 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh440 : RowSpan rOK 440 442 :=
   rowBlock_sound rOK 2 440 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh442 : RowSpan rOK 442 444 :=
   rowBlock_sound rOK 2 442 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh444 : RowSpan rOK 444 446 :=
   rowBlock_sound rOK 2 444 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh446 : RowSpan rOK 446 448 :=
   rowBlock_sound rOK 2 446 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh448 : RowSpan rOK 448 450 :=
   rowBlock_sound rOK 2 448 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh450 : RowSpan rOK 450 452 :=
   rowBlock_sound rOK 2 450 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh452 : RowSpan rOK 452 454 :=
   rowBlock_sound rOK 2 452 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh454 : RowSpan rOK 454 456 :=
   rowBlock_sound rOK 2 454 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh456 : RowSpan rOK 456 458 :=
   rowBlock_sound rOK 2 456 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh458 : RowSpan rOK 458 460 :=
   rowBlock_sound rOK 2 458 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh460 : RowSpan rOK 460 462 :=
   rowBlock_sound rOK 2 460 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh462 : RowSpan rOK 462 464 :=
   rowBlock_sound rOK 2 462 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh464 : RowSpan rOK 464 466 :=
   rowBlock_sound rOK 2 464 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh466 : RowSpan rOK 466 468 :=
   rowBlock_sound rOK 2 466 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh468 : RowSpan rOK 468 470 :=
   rowBlock_sound rOK 2 468 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh470 : RowSpan rOK 470 472 :=
   rowBlock_sound rOK 2 470 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh472 : RowSpan rOK 472 474 :=
   rowBlock_sound rOK 2 472 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh474 : RowSpan rOK 474 476 :=
   rowBlock_sound rOK 2 474 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh476 : RowSpan rOK 476 478 :=
   rowBlock_sound rOK 2 476 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh478 : RowSpan rOK 478 480 :=
   rowBlock_sound rOK 2 478 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh480 : RowSpan rOK 480 482 :=
   rowBlock_sound rOK 2 480 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh482 : RowSpan rOK 482 484 :=
   rowBlock_sound rOK 2 482 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh484 : RowSpan rOK 484 486 :=
   rowBlock_sound rOK 2 484 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh486 : RowSpan rOK 486 488 :=
   rowBlock_sound rOK 2 486 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh488 : RowSpan rOK 488 490 :=
   rowBlock_sound rOK 2 488 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh490 : RowSpan rOK 490 492 :=
   rowBlock_sound rOK 2 490 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh492 : RowSpan rOK 492 494 :=
   rowBlock_sound rOK 2 492 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh494 : RowSpan rOK 494 496 :=
   rowBlock_sound rOK 2 494 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh496 : RowSpan rOK 496 498 :=
   rowBlock_sound rOK 2 496 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh498 : RowSpan rOK 498 500 :=
   rowBlock_sound rOK 2 498 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh500 : RowSpan rOK 500 502 :=
   rowBlock_sound rOK 2 500 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh502 : RowSpan rOK 502 504 :=
   rowBlock_sound rOK 2 502 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh504 : RowSpan rOK 504 506 :=
   rowBlock_sound rOK 2 504 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh506 : RowSpan rOK 506 508 :=
   rowBlock_sound rOK 2 506 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh508 : RowSpan rOK 508 510 :=
   rowBlock_sound rOK 2 508 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh510 : RowSpan rOK 510 512 :=
   rowBlock_sound rOK 2 510 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh512 : RowSpan rOK 512 514 :=
   rowBlock_sound rOK 2 512 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh514 : RowSpan rOK 514 516 :=
   rowBlock_sound rOK 2 514 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh516 : RowSpan rOK 516 518 :=
   rowBlock_sound rOK 2 516 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh518 : RowSpan rOK 518 520 :=
   rowBlock_sound rOK 2 518 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh520 : RowSpan rOK 520 522 :=
   rowBlock_sound rOK 2 520 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh522 : RowSpan rOK 522 524 :=
   rowBlock_sound rOK 2 522 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh524 : RowSpan rOK 524 526 :=
   rowBlock_sound rOK 2 524 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh526 : RowSpan rOK 526 528 :=
   rowBlock_sound rOK 2 526 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh528 : RowSpan rOK 528 530 :=
   rowBlock_sound rOK 2 528 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh530 : RowSpan rOK 530 532 :=
   rowBlock_sound rOK 2 530 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh532 : RowSpan rOK 532 534 :=
   rowBlock_sound rOK 2 532 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh534 : RowSpan rOK 534 536 :=
   rowBlock_sound rOK 2 534 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh536 : RowSpan rOK 536 538 :=
   rowBlock_sound rOK 2 536 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh538 : RowSpan rOK 538 540 :=
   rowBlock_sound rOK 2 538 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh540 : RowSpan rOK 540 542 :=
   rowBlock_sound rOK 2 540 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh542 : RowSpan rOK 542 544 :=
   rowBlock_sound rOK 2 542 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh544 : RowSpan rOK 544 546 :=
   rowBlock_sound rOK 2 544 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh546 : RowSpan rOK 546 548 :=
   rowBlock_sound rOK 2 546 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh548 : RowSpan rOK 548 550 :=
   rowBlock_sound rOK 2 548 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh550 : RowSpan rOK 550 552 :=
   rowBlock_sound rOK 2 550 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh552 : RowSpan rOK 552 554 :=
   rowBlock_sound rOK 2 552 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh554 : RowSpan rOK 554 556 :=
   rowBlock_sound rOK 2 554 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh556 : RowSpan rOK 556 558 :=
   rowBlock_sound rOK 2 556 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh558 : RowSpan rOK 558 560 :=
   rowBlock_sound rOK 2 558 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh560 : RowSpan rOK 560 562 :=
   rowBlock_sound rOK 2 560 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh562 : RowSpan rOK 562 564 :=
   rowBlock_sound rOK 2 562 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh564 : RowSpan rOK 564 566 :=
   rowBlock_sound rOK 2 564 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh566 : RowSpan rOK 566 568 :=
   rowBlock_sound rOK 2 566 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh568 : RowSpan rOK 568 570 :=
   rowBlock_sound rOK 2 568 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh570 : RowSpan rOK 570 572 :=
   rowBlock_sound rOK 2 570 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh572 : RowSpan rOK 572 574 :=
   rowBlock_sound rOK 2 572 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh574 : RowSpan rOK 574 576 :=
   rowBlock_sound rOK 2 574 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh576 : RowSpan rOK 576 578 :=
   rowBlock_sound rOK 2 576 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh578 : RowSpan rOK 578 580 :=
   rowBlock_sound rOK 2 578 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh580 : RowSpan rOK 580 582 :=
   rowBlock_sound rOK 2 580 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh582 : RowSpan rOK 582 584 :=
   rowBlock_sound rOK 2 582 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh584 : RowSpan rOK 584 586 :=
   rowBlock_sound rOK 2 584 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh586 : RowSpan rOK 586 588 :=
   rowBlock_sound rOK 2 586 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh588 : RowSpan rOK 588 590 :=
   rowBlock_sound rOK 2 588 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh590 : RowSpan rOK 590 592 :=
   rowBlock_sound rOK 2 590 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh592 : RowSpan rOK 592 594 :=
   rowBlock_sound rOK 2 592 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh594 : RowSpan rOK 594 596 :=
   rowBlock_sound rOK 2 594 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh596 : RowSpan rOK 596 598 :=
   rowBlock_sound rOK 2 596 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh598 : RowSpan rOK 598 600 :=
   rowBlock_sound rOK 2 598 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh600 : RowSpan rOK 600 602 :=
   rowBlock_sound rOK 2 600 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh602 : RowSpan rOK 602 604 :=
   rowBlock_sound rOK 2 602 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh604 : RowSpan rOK 604 606 :=
   rowBlock_sound rOK 2 604 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh606 : RowSpan rOK 606 608 :=
   rowBlock_sound rOK 2 606 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh608 : RowSpan rOK 608 610 :=
   rowBlock_sound rOK 2 608 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh610 : RowSpan rOK 610 612 :=
   rowBlock_sound rOK 2 610 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh612 : RowSpan rOK 612 614 :=
   rowBlock_sound rOK 2 612 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh614 : RowSpan rOK 614 616 :=
   rowBlock_sound rOK 2 614 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh616 : RowSpan rOK 616 618 :=
   rowBlock_sound rOK 2 616 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh618 : RowSpan rOK 618 620 :=
   rowBlock_sound rOK 2 618 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh620 : RowSpan rOK 620 622 :=
   rowBlock_sound rOK 2 620 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh622 : RowSpan rOK 622 624 :=
   rowBlock_sound rOK 2 622 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh624 : RowSpan rOK 624 626 :=
   rowBlock_sound rOK 2 624 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh626 : RowSpan rOK 626 628 :=
   rowBlock_sound rOK 2 626 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh628 : RowSpan rOK 628 630 :=
   rowBlock_sound rOK 2 628 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh630 : RowSpan rOK 630 632 :=
   rowBlock_sound rOK 2 630 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh632 : RowSpan rOK 632 634 :=
   rowBlock_sound rOK 2 632 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh634 : RowSpan rOK 634 636 :=
   rowBlock_sound rOK 2 634 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh636 : RowSpan rOK 636 638 :=
   rowBlock_sound rOK 2 636 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh638 : RowSpan rOK 638 640 :=
   rowBlock_sound rOK 2 638 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh640 : RowSpan rOK 640 642 :=
   rowBlock_sound rOK 2 640 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh642 : RowSpan rOK 642 644 :=
   rowBlock_sound rOK 2 642 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh644 : RowSpan rOK 644 646 :=
   rowBlock_sound rOK 2 644 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh646 : RowSpan rOK 646 648 :=
   rowBlock_sound rOK 2 646 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh648 : RowSpan rOK 648 650 :=
   rowBlock_sound rOK 2 648 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh650 : RowSpan rOK 650 652 :=
   rowBlock_sound rOK 2 650 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh652 : RowSpan rOK 652 654 :=
   rowBlock_sound rOK 2 652 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh654 : RowSpan rOK 654 656 :=
   rowBlock_sound rOK 2 654 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh656 : RowSpan rOK 656 658 :=
   rowBlock_sound rOK 2 656 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh658 : RowSpan rOK 658 660 :=
   rowBlock_sound rOK 2 658 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh660 : RowSpan rOK 660 662 :=
   rowBlock_sound rOK 2 660 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh662 : RowSpan rOK 662 664 :=
   rowBlock_sound rOK 2 662 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh664 : RowSpan rOK 664 666 :=
   rowBlock_sound rOK 2 664 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh666 : RowSpan rOK 666 668 :=
   rowBlock_sound rOK 2 666 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh668 : RowSpan rOK 668 670 :=
   rowBlock_sound rOK 2 668 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh670 : RowSpan rOK 670 672 :=
   rowBlock_sound rOK 2 670 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh672 : RowSpan rOK 672 674 :=
   rowBlock_sound rOK 2 672 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh674 : RowSpan rOK 674 676 :=
   rowBlock_sound rOK 2 674 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh676 : RowSpan rOK 676 678 :=
   rowBlock_sound rOK 2 676 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh678 : RowSpan rOK 678 680 :=
   rowBlock_sound rOK 2 678 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh680 : RowSpan rOK 680 682 :=
   rowBlock_sound rOK 2 680 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh682 : RowSpan rOK 682 684 :=
   rowBlock_sound rOK 2 682 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh684 : RowSpan rOK 684 686 :=
   rowBlock_sound rOK 2 684 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh686 : RowSpan rOK 686 688 :=
   rowBlock_sound rOK 2 686 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh688 : RowSpan rOK 688 690 :=
   rowBlock_sound rOK 2 688 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh690 : RowSpan rOK 690 692 :=
   rowBlock_sound rOK 2 690 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh692 : RowSpan rOK 692 694 :=
   rowBlock_sound rOK 2 692 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh694 : RowSpan rOK 694 696 :=
   rowBlock_sound rOK 2 694 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh696 : RowSpan rOK 696 698 :=
   rowBlock_sound rOK 2 696 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh698 : RowSpan rOK 698 700 :=
   rowBlock_sound rOK 2 698 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh700 : RowSpan rOK 700 702 :=
   rowBlock_sound rOK 2 700 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh702 : RowSpan rOK 702 704 :=
   rowBlock_sound rOK 2 702 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh704 : RowSpan rOK 704 706 :=
   rowBlock_sound rOK 2 704 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh706 : RowSpan rOK 706 708 :=
   rowBlock_sound rOK 2 706 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh708 : RowSpan rOK 708 710 :=
   rowBlock_sound rOK 2 708 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh710 : RowSpan rOK 710 712 :=
   rowBlock_sound rOK 2 710 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh712 : RowSpan rOK 712 714 :=
   rowBlock_sound rOK 2 712 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh714 : RowSpan rOK 714 716 :=
   rowBlock_sound rOK 2 714 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh716 : RowSpan rOK 716 718 :=
   rowBlock_sound rOK 2 716 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh718 : RowSpan rOK 718 720 :=
   rowBlock_sound rOK 2 718 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh720 : RowSpan rOK 720 722 :=
   rowBlock_sound rOK 2 720 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh722 : RowSpan rOK 722 724 :=
   rowBlock_sound rOK 2 722 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh724 : RowSpan rOK 724 726 :=
   rowBlock_sound rOK 2 724 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh726 : RowSpan rOK 726 728 :=
   rowBlock_sound rOK 2 726 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh728 : RowSpan rOK 728 730 :=
   rowBlock_sound rOK 2 728 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh730 : RowSpan rOK 730 732 :=
   rowBlock_sound rOK 2 730 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh732 : RowSpan rOK 732 734 :=
   rowBlock_sound rOK 2 732 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh734 : RowSpan rOK 734 736 :=
   rowBlock_sound rOK 2 734 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh736 : RowSpan rOK 736 738 :=
   rowBlock_sound rOK 2 736 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh738 : RowSpan rOK 738 740 :=
   rowBlock_sound rOK 2 738 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh740 : RowSpan rOK 740 742 :=
   rowBlock_sound rOK 2 740 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh742 : RowSpan rOK 742 744 :=
   rowBlock_sound rOK 2 742 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh744 : RowSpan rOK 744 746 :=
   rowBlock_sound rOK 2 744 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh746 : RowSpan rOK 746 748 :=
   rowBlock_sound rOK 2 746 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh748 : RowSpan rOK 748 750 :=
   rowBlock_sound rOK 2 748 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh750 : RowSpan rOK 750 752 :=
   rowBlock_sound rOK 2 750 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh752 : RowSpan rOK 752 754 :=
   rowBlock_sound rOK 2 752 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh754 : RowSpan rOK 754 756 :=
   rowBlock_sound rOK 2 754 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh756 : RowSpan rOK 756 758 :=
   rowBlock_sound rOK 2 756 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh758 : RowSpan rOK 758 760 :=
   rowBlock_sound rOK 2 758 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh760 : RowSpan rOK 760 762 :=
   rowBlock_sound rOK 2 760 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh762 : RowSpan rOK 762 764 :=
   rowBlock_sound rOK 2 762 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh764 : RowSpan rOK 764 766 :=
   rowBlock_sound rOK 2 764 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh766 : RowSpan rOK 766 768 :=
   rowBlock_sound rOK 2 766 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh768 : RowSpan rOK 768 770 :=
   rowBlock_sound rOK 2 768 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh770 : RowSpan rOK 770 772 :=
   rowBlock_sound rOK 2 770 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh772 : RowSpan rOK 772 774 :=
   rowBlock_sound rOK 2 772 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh774 : RowSpan rOK 774 776 :=
   rowBlock_sound rOK 2 774 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh776 : RowSpan rOK 776 778 :=
   rowBlock_sound rOK 2 776 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh778 : RowSpan rOK 778 780 :=
   rowBlock_sound rOK 2 778 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh780 : RowSpan rOK 780 782 :=
   rowBlock_sound rOK 2 780 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh782 : RowSpan rOK 782 784 :=
   rowBlock_sound rOK 2 782 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh784 : RowSpan rOK 784 786 :=
   rowBlock_sound rOK 2 784 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh786 : RowSpan rOK 786 788 :=
   rowBlock_sound rOK 2 786 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh788 : RowSpan rOK 788 790 :=
   rowBlock_sound rOK 2 788 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh790 : RowSpan rOK 790 792 :=
   rowBlock_sound rOK 2 790 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh792 : RowSpan rOK 792 794 :=
   rowBlock_sound rOK 2 792 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh794 : RowSpan rOK 794 796 :=
   rowBlock_sound rOK 2 794 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh796 : RowSpan rOK 796 798 :=
   rowBlock_sound rOK 2 796 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh798 : RowSpan rOK 798 800 :=
   rowBlock_sound rOK 2 798 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh800 : RowSpan rOK 800 802 :=
   rowBlock_sound rOK 2 800 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh802 : RowSpan rOK 802 804 :=
   rowBlock_sound rOK 2 802 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh804 : RowSpan rOK 804 806 :=
   rowBlock_sound rOK 2 804 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh806 : RowSpan rOK 806 808 :=
   rowBlock_sound rOK 2 806 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh808 : RowSpan rOK 808 810 :=
   rowBlock_sound rOK 2 808 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh810 : RowSpan rOK 810 812 :=
   rowBlock_sound rOK 2 810 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh812 : RowSpan rOK 812 814 :=
   rowBlock_sound rOK 2 812 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh814 : RowSpan rOK 814 816 :=
   rowBlock_sound rOK 2 814 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh816 : RowSpan rOK 816 818 :=
   rowBlock_sound rOK 2 816 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh818 : RowSpan rOK 818 820 :=
   rowBlock_sound rOK 2 818 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh820 : RowSpan rOK 820 822 :=
   rowBlock_sound rOK 2 820 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh822 : RowSpan rOK 822 824 :=
   rowBlock_sound rOK 2 822 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh824 : RowSpan rOK 824 826 :=
   rowBlock_sound rOK 2 824 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh826 : RowSpan rOK 826 828 :=
   rowBlock_sound rOK 2 826 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh828 : RowSpan rOK 828 830 :=
   rowBlock_sound rOK 2 828 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh830 : RowSpan rOK 830 832 :=
   rowBlock_sound rOK 2 830 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh832 : RowSpan rOK 832 834 :=
   rowBlock_sound rOK 2 832 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh834 : RowSpan rOK 834 836 :=
   rowBlock_sound rOK 2 834 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh836 : RowSpan rOK 836 838 :=
   rowBlock_sound rOK 2 836 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh838 : RowSpan rOK 838 840 :=
   rowBlock_sound rOK 2 838 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh840 : RowSpan rOK 840 842 :=
   rowBlock_sound rOK 2 840 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh842 : RowSpan rOK 842 844 :=
   rowBlock_sound rOK 2 842 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh844 : RowSpan rOK 844 846 :=
   rowBlock_sound rOK 2 844 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh846 : RowSpan rOK 846 848 :=
   rowBlock_sound rOK 2 846 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh848 : RowSpan rOK 848 850 :=
   rowBlock_sound rOK 2 848 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh850 : RowSpan rOK 850 852 :=
   rowBlock_sound rOK 2 850 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh852 : RowSpan rOK 852 854 :=
   rowBlock_sound rOK 2 852 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh854 : RowSpan rOK 854 856 :=
   rowBlock_sound rOK 2 854 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh856 : RowSpan rOK 856 858 :=
   rowBlock_sound rOK 2 856 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh858 : RowSpan rOK 858 860 :=
   rowBlock_sound rOK 2 858 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh860 : RowSpan rOK 860 862 :=
   rowBlock_sound rOK 2 860 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh862 : RowSpan rOK 862 864 :=
   rowBlock_sound rOK 2 862 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh864 : RowSpan rOK 864 866 :=
   rowBlock_sound rOK 2 864 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh866 : RowSpan rOK 866 868 :=
   rowBlock_sound rOK 2 866 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh868 : RowSpan rOK 868 870 :=
   rowBlock_sound rOK 2 868 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh870 : RowSpan rOK 870 872 :=
   rowBlock_sound rOK 2 870 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh872 : RowSpan rOK 872 874 :=
   rowBlock_sound rOK 2 872 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh874 : RowSpan rOK 874 876 :=
   rowBlock_sound rOK 2 874 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh876 : RowSpan rOK 876 878 :=
   rowBlock_sound rOK 2 876 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh878 : RowSpan rOK 878 880 :=
   rowBlock_sound rOK 2 878 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh880 : RowSpan rOK 880 882 :=
   rowBlock_sound rOK 2 880 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh882 : RowSpan rOK 882 884 :=
   rowBlock_sound rOK 2 882 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh884 : RowSpan rOK 884 886 :=
   rowBlock_sound rOK 2 884 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh886 : RowSpan rOK 886 888 :=
   rowBlock_sound rOK 2 886 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh888 : RowSpan rOK 888 890 :=
   rowBlock_sound rOK 2 888 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh890 : RowSpan rOK 890 892 :=
   rowBlock_sound rOK 2 890 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh892 : RowSpan rOK 892 894 :=
   rowBlock_sound rOK 2 892 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh894 : RowSpan rOK 894 896 :=
   rowBlock_sound rOK 2 894 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh896 : RowSpan rOK 896 898 :=
   rowBlock_sound rOK 2 896 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh898 : RowSpan rOK 898 900 :=
   rowBlock_sound rOK 2 898 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh900 : RowSpan rOK 900 902 :=
   rowBlock_sound rOK 2 900 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh902 : RowSpan rOK 902 904 :=
   rowBlock_sound rOK 2 902 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh904 : RowSpan rOK 904 906 :=
   rowBlock_sound rOK 2 904 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh906 : RowSpan rOK 906 908 :=
   rowBlock_sound rOK 2 906 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh908 : RowSpan rOK 908 910 :=
   rowBlock_sound rOK 2 908 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh910 : RowSpan rOK 910 912 :=
   rowBlock_sound rOK 2 910 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh912 : RowSpan rOK 912 914 :=
   rowBlock_sound rOK 2 912 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh914 : RowSpan rOK 914 916 :=
   rowBlock_sound rOK 2 914 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh916 : RowSpan rOK 916 918 :=
   rowBlock_sound rOK 2 916 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh918 : RowSpan rOK 918 920 :=
   rowBlock_sound rOK 2 918 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh920 : RowSpan rOK 920 922 :=
   rowBlock_sound rOK 2 920 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh922 : RowSpan rOK 922 924 :=
   rowBlock_sound rOK 2 922 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh924 : RowSpan rOK 924 926 :=
   rowBlock_sound rOK 2 924 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh926 : RowSpan rOK 926 928 :=
   rowBlock_sound rOK 2 926 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh928 : RowSpan rOK 928 930 :=
   rowBlock_sound rOK 2 928 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh930 : RowSpan rOK 930 932 :=
   rowBlock_sound rOK 2 930 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh932 : RowSpan rOK 932 934 :=
   rowBlock_sound rOK 2 932 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh934 : RowSpan rOK 934 936 :=
   rowBlock_sound rOK 2 934 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh936 : RowSpan rOK 936 938 :=
   rowBlock_sound rOK 2 936 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh938 : RowSpan rOK 938 940 :=
   rowBlock_sound rOK 2 938 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh940 : RowSpan rOK 940 942 :=
   rowBlock_sound rOK 2 940 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh942 : RowSpan rOK 942 944 :=
   rowBlock_sound rOK 2 942 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh944 : RowSpan rOK 944 946 :=
   rowBlock_sound rOK 2 944 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh946 : RowSpan rOK 946 948 :=
   rowBlock_sound rOK 2 946 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh948 : RowSpan rOK 948 950 :=
   rowBlock_sound rOK 2 948 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh950 : RowSpan rOK 950 952 :=
   rowBlock_sound rOK 2 950 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh952 : RowSpan rOK 952 954 :=
   rowBlock_sound rOK 2 952 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh954 : RowSpan rOK 954 956 :=
   rowBlock_sound rOK 2 954 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh956 : RowSpan rOK 956 958 :=
   rowBlock_sound rOK 2 956 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh958 : RowSpan rOK 958 960 :=
   rowBlock_sound rOK 2 958 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh960 : RowSpan rOK 960 962 :=
   rowBlock_sound rOK 2 960 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh962 : RowSpan rOK 962 964 :=
   rowBlock_sound rOK 2 962 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh964 : RowSpan rOK 964 966 :=
   rowBlock_sound rOK 2 964 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh966 : RowSpan rOK 966 968 :=
   rowBlock_sound rOK 2 966 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh968 : RowSpan rOK 968 970 :=
   rowBlock_sound rOK 2 968 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh970 : RowSpan rOK 970 972 :=
   rowBlock_sound rOK 2 970 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh972 : RowSpan rOK 972 974 :=
   rowBlock_sound rOK 2 972 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh974 : RowSpan rOK 974 976 :=
   rowBlock_sound rOK 2 974 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh976 : RowSpan rOK 976 978 :=
   rowBlock_sound rOK 2 976 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh978 : RowSpan rOK 978 980 :=
   rowBlock_sound rOK 2 978 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh980 : RowSpan rOK 980 982 :=
   rowBlock_sound rOK 2 980 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh982 : RowSpan rOK 982 984 :=
   rowBlock_sound rOK 2 982 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh984 : RowSpan rOK 984 986 :=
   rowBlock_sound rOK 2 984 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh986 : RowSpan rOK 986 988 :=
   rowBlock_sound rOK 2 986 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh988 : RowSpan rOK 988 990 :=
   rowBlock_sound rOK 2 988 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh990 : RowSpan rOK 990 992 :=
   rowBlock_sound rOK 2 990 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh992 : RowSpan rOK 992 994 :=
   rowBlock_sound rOK 2 992 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh994 : RowSpan rOK 994 996 :=
   rowBlock_sound rOK 2 994 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh996 : RowSpan rOK 996 998 :=
   rowBlock_sound rOK 2 996 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh998 : RowSpan rOK 998 1000 :=
   rowBlock_sound rOK 2 998 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1000 : RowSpan rOK 1000 1002 :=
   rowBlock_sound rOK 2 1000 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1002 : RowSpan rOK 1002 1004 :=
   rowBlock_sound rOK 2 1002 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1004 : RowSpan rOK 1004 1006 :=
   rowBlock_sound rOK 2 1004 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1006 : RowSpan rOK 1006 1008 :=
   rowBlock_sound rOK 2 1006 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1008 : RowSpan rOK 1008 1010 :=
   rowBlock_sound rOK 2 1008 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1010 : RowSpan rOK 1010 1012 :=
   rowBlock_sound rOK 2 1010 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1012 : RowSpan rOK 1012 1014 :=
   rowBlock_sound rOK 2 1012 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1014 : RowSpan rOK 1014 1016 :=
   rowBlock_sound rOK 2 1014 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1016 : RowSpan rOK 1016 1018 :=
   rowBlock_sound rOK 2 1016 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1018 : RowSpan rOK 1018 1020 :=
   rowBlock_sound rOK 2 1018 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1020 : RowSpan rOK 1020 1022 :=
   rowBlock_sound rOK 2 1020 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1022 : RowSpan rOK 1022 1024 :=
   rowBlock_sound rOK 2 1022 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1024 : RowSpan rOK 1024 1026 :=
   rowBlock_sound rOK 2 1024 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1026 : RowSpan rOK 1026 1028 :=
   rowBlock_sound rOK 2 1026 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1028 : RowSpan rOK 1028 1030 :=
   rowBlock_sound rOK 2 1028 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1030 : RowSpan rOK 1030 1032 :=
   rowBlock_sound rOK 2 1030 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1032 : RowSpan rOK 1032 1034 :=
   rowBlock_sound rOK 2 1032 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1034 : RowSpan rOK 1034 1036 :=
   rowBlock_sound rOK 2 1034 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1036 : RowSpan rOK 1036 1038 :=
   rowBlock_sound rOK 2 1036 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1038 : RowSpan rOK 1038 1040 :=
   rowBlock_sound rOK 2 1038 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1040 : RowSpan rOK 1040 1042 :=
   rowBlock_sound rOK 2 1040 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1042 : RowSpan rOK 1042 1044 :=
   rowBlock_sound rOK 2 1042 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1044 : RowSpan rOK 1044 1046 :=
   rowBlock_sound rOK 2 1044 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1046 : RowSpan rOK 1046 1048 :=
   rowBlock_sound rOK 2 1046 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1048 : RowSpan rOK 1048 1050 :=
   rowBlock_sound rOK 2 1048 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1050 : RowSpan rOK 1050 1052 :=
   rowBlock_sound rOK 2 1050 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1052 : RowSpan rOK 1052 1054 :=
   rowBlock_sound rOK 2 1052 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1054 : RowSpan rOK 1054 1056 :=
   rowBlock_sound rOK 2 1054 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1056 : RowSpan rOK 1056 1058 :=
   rowBlock_sound rOK 2 1056 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1058 : RowSpan rOK 1058 1060 :=
   rowBlock_sound rOK 2 1058 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1060 : RowSpan rOK 1060 1062 :=
   rowBlock_sound rOK 2 1060 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1062 : RowSpan rOK 1062 1064 :=
   rowBlock_sound rOK 2 1062 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1064 : RowSpan rOK 1064 1066 :=
   rowBlock_sound rOK 2 1064 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1066 : RowSpan rOK 1066 1068 :=
   rowBlock_sound rOK 2 1066 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1068 : RowSpan rOK 1068 1070 :=
   rowBlock_sound rOK 2 1068 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1070 : RowSpan rOK 1070 1072 :=
   rowBlock_sound rOK 2 1070 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1072 : RowSpan rOK 1072 1074 :=
   rowBlock_sound rOK 2 1072 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1074 : RowSpan rOK 1074 1076 :=
   rowBlock_sound rOK 2 1074 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1076 : RowSpan rOK 1076 1078 :=
   rowBlock_sound rOK 2 1076 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1078 : RowSpan rOK 1078 1080 :=
   rowBlock_sound rOK 2 1078 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1080 : RowSpan rOK 1080 1082 :=
   rowBlock_sound rOK 2 1080 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1082 : RowSpan rOK 1082 1084 :=
   rowBlock_sound rOK 2 1082 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1084 : RowSpan rOK 1084 1086 :=
   rowBlock_sound rOK 2 1084 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1086 : RowSpan rOK 1086 1088 :=
   rowBlock_sound rOK 2 1086 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1088 : RowSpan rOK 1088 1090 :=
   rowBlock_sound rOK 2 1088 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1090 : RowSpan rOK 1090 1092 :=
   rowBlock_sound rOK 2 1090 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1092 : RowSpan rOK 1092 1094 :=
   rowBlock_sound rOK 2 1092 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1094 : RowSpan rOK 1094 1096 :=
   rowBlock_sound rOK 2 1094 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1096 : RowSpan rOK 1096 1098 :=
   rowBlock_sound rOK 2 1096 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1098 : RowSpan rOK 1098 1100 :=
   rowBlock_sound rOK 2 1098 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1100 : RowSpan rOK 1100 1102 :=
   rowBlock_sound rOK 2 1100 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1102 : RowSpan rOK 1102 1104 :=
   rowBlock_sound rOK 2 1102 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1104 : RowSpan rOK 1104 1106 :=
   rowBlock_sound rOK 2 1104 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1106 : RowSpan rOK 1106 1108 :=
   rowBlock_sound rOK 2 1106 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1108 : RowSpan rOK 1108 1110 :=
   rowBlock_sound rOK 2 1108 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1110 : RowSpan rOK 1110 1112 :=
   rowBlock_sound rOK 2 1110 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1112 : RowSpan rOK 1112 1114 :=
   rowBlock_sound rOK 2 1112 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1114 : RowSpan rOK 1114 1116 :=
   rowBlock_sound rOK 2 1114 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1116 : RowSpan rOK 1116 1118 :=
   rowBlock_sound rOK 2 1116 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1118 : RowSpan rOK 1118 1120 :=
   rowBlock_sound rOK 2 1118 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1120 : RowSpan rOK 1120 1122 :=
   rowBlock_sound rOK 2 1120 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1122 : RowSpan rOK 1122 1124 :=
   rowBlock_sound rOK 2 1122 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1124 : RowSpan rOK 1124 1126 :=
   rowBlock_sound rOK 2 1124 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1126 : RowSpan rOK 1126 1128 :=
   rowBlock_sound rOK 2 1126 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1128 : RowSpan rOK 1128 1130 :=
   rowBlock_sound rOK 2 1128 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1130 : RowSpan rOK 1130 1132 :=
   rowBlock_sound rOK 2 1130 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1132 : RowSpan rOK 1132 1134 :=
   rowBlock_sound rOK 2 1132 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1134 : RowSpan rOK 1134 1136 :=
   rowBlock_sound rOK 2 1134 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1136 : RowSpan rOK 1136 1138 :=
   rowBlock_sound rOK 2 1136 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1138 : RowSpan rOK 1138 1140 :=
   rowBlock_sound rOK 2 1138 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1140 : RowSpan rOK 1140 1142 :=
   rowBlock_sound rOK 2 1140 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1142 : RowSpan rOK 1142 1144 :=
   rowBlock_sound rOK 2 1142 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1144 : RowSpan rOK 1144 1146 :=
   rowBlock_sound rOK 2 1144 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1146 : RowSpan rOK 1146 1148 :=
   rowBlock_sound rOK 2 1146 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1148 : RowSpan rOK 1148 1150 :=
   rowBlock_sound rOK 2 1148 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1150 : RowSpan rOK 1150 1152 :=
   rowBlock_sound rOK 2 1150 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1152 : RowSpan rOK 1152 1154 :=
   rowBlock_sound rOK 2 1152 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1154 : RowSpan rOK 1154 1156 :=
   rowBlock_sound rOK 2 1154 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1156 : RowSpan rOK 1156 1158 :=
   rowBlock_sound rOK 2 1156 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1158 : RowSpan rOK 1158 1160 :=
   rowBlock_sound rOK 2 1158 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1160 : RowSpan rOK 1160 1162 :=
   rowBlock_sound rOK 2 1160 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1162 : RowSpan rOK 1162 1164 :=
   rowBlock_sound rOK 2 1162 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1164 : RowSpan rOK 1164 1166 :=
   rowBlock_sound rOK 2 1164 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1166 : RowSpan rOK 1166 1168 :=
   rowBlock_sound rOK 2 1166 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1168 : RowSpan rOK 1168 1170 :=
   rowBlock_sound rOK 2 1168 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1170 : RowSpan rOK 1170 1172 :=
   rowBlock_sound rOK 2 1170 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1172 : RowSpan rOK 1172 1174 :=
   rowBlock_sound rOK 2 1172 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1174 : RowSpan rOK 1174 1176 :=
   rowBlock_sound rOK 2 1174 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1176 : RowSpan rOK 1176 1178 :=
   rowBlock_sound rOK 2 1176 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1178 : RowSpan rOK 1178 1180 :=
   rowBlock_sound rOK 2 1178 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1180 : RowSpan rOK 1180 1182 :=
   rowBlock_sound rOK 2 1180 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1182 : RowSpan rOK 1182 1184 :=
   rowBlock_sound rOK 2 1182 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1184 : RowSpan rOK 1184 1186 :=
   rowBlock_sound rOK 2 1184 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1186 : RowSpan rOK 1186 1188 :=
   rowBlock_sound rOK 2 1186 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1188 : RowSpan rOK 1188 1190 :=
   rowBlock_sound rOK 2 1188 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1190 : RowSpan rOK 1190 1192 :=
   rowBlock_sound rOK 2 1190 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1192 : RowSpan rOK 1192 1194 :=
   rowBlock_sound rOK 2 1192 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1194 : RowSpan rOK 1194 1196 :=
   rowBlock_sound rOK 2 1194 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1196 : RowSpan rOK 1196 1198 :=
   rowBlock_sound rOK 2 1196 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1198 : RowSpan rOK 1198 1200 :=
   rowBlock_sound rOK 2 1198 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1200 : RowSpan rOK 1200 1202 :=
   rowBlock_sound rOK 2 1200 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1202 : RowSpan rOK 1202 1204 :=
   rowBlock_sound rOK 2 1202 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1204 : RowSpan rOK 1204 1206 :=
   rowBlock_sound rOK 2 1204 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1206 : RowSpan rOK 1206 1208 :=
   rowBlock_sound rOK 2 1206 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1208 : RowSpan rOK 1208 1210 :=
   rowBlock_sound rOK 2 1208 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1210 : RowSpan rOK 1210 1212 :=
   rowBlock_sound rOK 2 1210 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1212 : RowSpan rOK 1212 1214 :=
   rowBlock_sound rOK 2 1212 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1214 : RowSpan rOK 1214 1216 :=
   rowBlock_sound rOK 2 1214 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1216 : RowSpan rOK 1216 1218 :=
   rowBlock_sound rOK 2 1216 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1218 : RowSpan rOK 1218 1220 :=
   rowBlock_sound rOK 2 1218 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1220 : RowSpan rOK 1220 1222 :=
   rowBlock_sound rOK 2 1220 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1222 : RowSpan rOK 1222 1224 :=
   rowBlock_sound rOK 2 1222 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1224 : RowSpan rOK 1224 1226 :=
   rowBlock_sound rOK 2 1224 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1226 : RowSpan rOK 1226 1228 :=
   rowBlock_sound rOK 2 1226 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1228 : RowSpan rOK 1228 1230 :=
   rowBlock_sound rOK 2 1228 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1230 : RowSpan rOK 1230 1232 :=
   rowBlock_sound rOK 2 1230 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1232 : RowSpan rOK 1232 1234 :=
   rowBlock_sound rOK 2 1232 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1234 : RowSpan rOK 1234 1236 :=
   rowBlock_sound rOK 2 1234 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1236 : RowSpan rOK 1236 1238 :=
   rowBlock_sound rOK 2 1236 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1238 : RowSpan rOK 1238 1240 :=
   rowBlock_sound rOK 2 1238 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1240 : RowSpan rOK 1240 1242 :=
   rowBlock_sound rOK 2 1240 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1242 : RowSpan rOK 1242 1244 :=
   rowBlock_sound rOK 2 1242 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1244 : RowSpan rOK 1244 1246 :=
   rowBlock_sound rOK 2 1244 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1246 : RowSpan rOK 1246 1248 :=
   rowBlock_sound rOK 2 1246 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1248 : RowSpan rOK 1248 1250 :=
   rowBlock_sound rOK 2 1248 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1250 : RowSpan rOK 1250 1252 :=
   rowBlock_sound rOK 2 1250 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1252 : RowSpan rOK 1252 1254 :=
   rowBlock_sound rOK 2 1252 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1254 : RowSpan rOK 1254 1256 :=
   rowBlock_sound rOK 2 1254 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1256 : RowSpan rOK 1256 1258 :=
   rowBlock_sound rOK 2 1256 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1258 : RowSpan rOK 1258 1260 :=
   rowBlock_sound rOK 2 1258 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1260 : RowSpan rOK 1260 1262 :=
   rowBlock_sound rOK 2 1260 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1262 : RowSpan rOK 1262 1264 :=
   rowBlock_sound rOK 2 1262 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1264 : RowSpan rOK 1264 1266 :=
   rowBlock_sound rOK 2 1264 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1266 : RowSpan rOK 1266 1268 :=
   rowBlock_sound rOK 2 1266 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1268 : RowSpan rOK 1268 1270 :=
   rowBlock_sound rOK 2 1268 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1270 : RowSpan rOK 1270 1272 :=
   rowBlock_sound rOK 2 1270 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1272 : RowSpan rOK 1272 1274 :=
   rowBlock_sound rOK 2 1272 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1274 : RowSpan rOK 1274 1276 :=
   rowBlock_sound rOK 2 1274 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1276 : RowSpan rOK 1276 1278 :=
   rowBlock_sound rOK 2 1276 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1278 : RowSpan rOK 1278 1280 :=
   rowBlock_sound rOK 2 1278 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1280 : RowSpan rOK 1280 1282 :=
   rowBlock_sound rOK 2 1280 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1282 : RowSpan rOK 1282 1284 :=
   rowBlock_sound rOK 2 1282 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1284 : RowSpan rOK 1284 1286 :=
   rowBlock_sound rOK 2 1284 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1286 : RowSpan rOK 1286 1288 :=
   rowBlock_sound rOK 2 1286 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1288 : RowSpan rOK 1288 1290 :=
   rowBlock_sound rOK 2 1288 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1290 : RowSpan rOK 1290 1292 :=
   rowBlock_sound rOK 2 1290 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1292 : RowSpan rOK 1292 1294 :=
   rowBlock_sound rOK 2 1292 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1294 : RowSpan rOK 1294 1296 :=
   rowBlock_sound rOK 2 1294 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1296 : RowSpan rOK 1296 1298 :=
   rowBlock_sound rOK 2 1296 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1298 : RowSpan rOK 1298 1300 :=
   rowBlock_sound rOK 2 1298 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1300 : RowSpan rOK 1300 1302 :=
   rowBlock_sound rOK 2 1300 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1302 : RowSpan rOK 1302 1304 :=
   rowBlock_sound rOK 2 1302 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1304 : RowSpan rOK 1304 1306 :=
   rowBlock_sound rOK 2 1304 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1306 : RowSpan rOK 1306 1308 :=
   rowBlock_sound rOK 2 1306 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1308 : RowSpan rOK 1308 1310 :=
   rowBlock_sound rOK 2 1308 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1310 : RowSpan rOK 1310 1312 :=
   rowBlock_sound rOK 2 1310 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1312 : RowSpan rOK 1312 1314 :=
   rowBlock_sound rOK 2 1312 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1314 : RowSpan rOK 1314 1316 :=
   rowBlock_sound rOK 2 1314 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1316 : RowSpan rOK 1316 1318 :=
   rowBlock_sound rOK 2 1316 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1318 : RowSpan rOK 1318 1320 :=
   rowBlock_sound rOK 2 1318 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1320 : RowSpan rOK 1320 1322 :=
   rowBlock_sound rOK 2 1320 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1322 : RowSpan rOK 1322 1324 :=
   rowBlock_sound rOK 2 1322 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1324 : RowSpan rOK 1324 1326 :=
   rowBlock_sound rOK 2 1324 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1326 : RowSpan rOK 1326 1328 :=
   rowBlock_sound rOK 2 1326 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1328 : RowSpan rOK 1328 1330 :=
   rowBlock_sound rOK 2 1328 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1330 : RowSpan rOK 1330 1332 :=
   rowBlock_sound rOK 2 1330 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1332 : RowSpan rOK 1332 1334 :=
   rowBlock_sound rOK 2 1332 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1334 : RowSpan rOK 1334 1336 :=
   rowBlock_sound rOK 2 1334 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1336 : RowSpan rOK 1336 1338 :=
   rowBlock_sound rOK 2 1336 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1338 : RowSpan rOK 1338 1340 :=
   rowBlock_sound rOK 2 1338 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1340 : RowSpan rOK 1340 1342 :=
   rowBlock_sound rOK 2 1340 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1342 : RowSpan rOK 1342 1344 :=
   rowBlock_sound rOK 2 1342 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1344 : RowSpan rOK 1344 1346 :=
   rowBlock_sound rOK 2 1344 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1346 : RowSpan rOK 1346 1348 :=
   rowBlock_sound rOK 2 1346 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1348 : RowSpan rOK 1348 1350 :=
   rowBlock_sound rOK 2 1348 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1350 : RowSpan rOK 1350 1352 :=
   rowBlock_sound rOK 2 1350 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1352 : RowSpan rOK 1352 1354 :=
   rowBlock_sound rOK 2 1352 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1354 : RowSpan rOK 1354 1356 :=
   rowBlock_sound rOK 2 1354 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1356 : RowSpan rOK 1356 1358 :=
   rowBlock_sound rOK 2 1356 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1358 : RowSpan rOK 1358 1360 :=
   rowBlock_sound rOK 2 1358 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1360 : RowSpan rOK 1360 1362 :=
   rowBlock_sound rOK 2 1360 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1362 : RowSpan rOK 1362 1364 :=
   rowBlock_sound rOK 2 1362 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1364 : RowSpan rOK 1364 1366 :=
   rowBlock_sound rOK 2 1364 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1366 : RowSpan rOK 1366 1368 :=
   rowBlock_sound rOK 2 1366 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1368 : RowSpan rOK 1368 1370 :=
   rowBlock_sound rOK 2 1368 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1370 : RowSpan rOK 1370 1372 :=
   rowBlock_sound rOK 2 1370 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1372 : RowSpan rOK 1372 1374 :=
   rowBlock_sound rOK 2 1372 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1374 : RowSpan rOK 1374 1376 :=
   rowBlock_sound rOK 2 1374 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1376 : RowSpan rOK 1376 1378 :=
   rowBlock_sound rOK 2 1376 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1378 : RowSpan rOK 1378 1380 :=
   rowBlock_sound rOK 2 1378 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1380 : RowSpan rOK 1380 1382 :=
   rowBlock_sound rOK 2 1380 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1382 : RowSpan rOK 1382 1384 :=
   rowBlock_sound rOK 2 1382 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1384 : RowSpan rOK 1384 1386 :=
   rowBlock_sound rOK 2 1384 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1386 : RowSpan rOK 1386 1388 :=
   rowBlock_sound rOK 2 1386 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1388 : RowSpan rOK 1388 1390 :=
   rowBlock_sound rOK 2 1388 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1390 : RowSpan rOK 1390 1392 :=
   rowBlock_sound rOK 2 1390 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1392 : RowSpan rOK 1392 1394 :=
   rowBlock_sound rOK 2 1392 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1394 : RowSpan rOK 1394 1396 :=
   rowBlock_sound rOK 2 1394 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1396 : RowSpan rOK 1396 1398 :=
   rowBlock_sound rOK 2 1396 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1398 : RowSpan rOK 1398 1400 :=
   rowBlock_sound rOK 2 1398 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1400 : RowSpan rOK 1400 1402 :=
   rowBlock_sound rOK 2 1400 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1402 : RowSpan rOK 1402 1404 :=
   rowBlock_sound rOK 2 1402 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1404 : RowSpan rOK 1404 1406 :=
   rowBlock_sound rOK 2 1404 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1406 : RowSpan rOK 1406 1408 :=
   rowBlock_sound rOK 2 1406 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1408 : RowSpan rOK 1408 1410 :=
   rowBlock_sound rOK 2 1408 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1410 : RowSpan rOK 1410 1412 :=
   rowBlock_sound rOK 2 1410 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1412 : RowSpan rOK 1412 1414 :=
   rowBlock_sound rOK 2 1412 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1414 : RowSpan rOK 1414 1416 :=
   rowBlock_sound rOK 2 1414 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1416 : RowSpan rOK 1416 1418 :=
   rowBlock_sound rOK 2 1416 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1418 : RowSpan rOK 1418 1420 :=
   rowBlock_sound rOK 2 1418 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1420 : RowSpan rOK 1420 1422 :=
   rowBlock_sound rOK 2 1420 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1422 : RowSpan rOK 1422 1424 :=
   rowBlock_sound rOK 2 1422 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1424 : RowSpan rOK 1424 1426 :=
   rowBlock_sound rOK 2 1424 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1426 : RowSpan rOK 1426 1428 :=
   rowBlock_sound rOK 2 1426 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1428 : RowSpan rOK 1428 1430 :=
   rowBlock_sound rOK 2 1428 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1430 : RowSpan rOK 1430 1432 :=
   rowBlock_sound rOK 2 1430 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1432 : RowSpan rOK 1432 1434 :=
   rowBlock_sound rOK 2 1432 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1434 : RowSpan rOK 1434 1436 :=
   rowBlock_sound rOK 2 1434 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1436 : RowSpan rOK 1436 1438 :=
   rowBlock_sound rOK 2 1436 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1438 : RowSpan rOK 1438 1440 :=
   rowBlock_sound rOK 2 1438 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1440 : RowSpan rOK 1440 1442 :=
   rowBlock_sound rOK 2 1440 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1442 : RowSpan rOK 1442 1444 :=
   rowBlock_sound rOK 2 1442 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1444 : RowSpan rOK 1444 1446 :=
   rowBlock_sound rOK 2 1444 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1446 : RowSpan rOK 1446 1448 :=
   rowBlock_sound rOK 2 1446 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1448 : RowSpan rOK 1448 1450 :=
   rowBlock_sound rOK 2 1448 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1450 : RowSpan rOK 1450 1452 :=
   rowBlock_sound rOK 2 1450 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1452 : RowSpan rOK 1452 1454 :=
   rowBlock_sound rOK 2 1452 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1454 : RowSpan rOK 1454 1456 :=
   rowBlock_sound rOK 2 1454 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1456 : RowSpan rOK 1456 1458 :=
   rowBlock_sound rOK 2 1456 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1458 : RowSpan rOK 1458 1460 :=
   rowBlock_sound rOK 2 1458 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1460 : RowSpan rOK 1460 1462 :=
   rowBlock_sound rOK 2 1460 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1462 : RowSpan rOK 1462 1464 :=
   rowBlock_sound rOK 2 1462 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1464 : RowSpan rOK 1464 1466 :=
   rowBlock_sound rOK 2 1464 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1466 : RowSpan rOK 1466 1468 :=
   rowBlock_sound rOK 2 1466 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1468 : RowSpan rOK 1468 1470 :=
   rowBlock_sound rOK 2 1468 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1470 : RowSpan rOK 1470 1472 :=
   rowBlock_sound rOK 2 1470 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1472 : RowSpan rOK 1472 1474 :=
   rowBlock_sound rOK 2 1472 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1474 : RowSpan rOK 1474 1476 :=
   rowBlock_sound rOK 2 1474 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1476 : RowSpan rOK 1476 1478 :=
   rowBlock_sound rOK 2 1476 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1478 : RowSpan rOK 1478 1480 :=
   rowBlock_sound rOK 2 1478 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1480 : RowSpan rOK 1480 1482 :=
   rowBlock_sound rOK 2 1480 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1482 : RowSpan rOK 1482 1484 :=
   rowBlock_sound rOK 2 1482 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1484 : RowSpan rOK 1484 1486 :=
   rowBlock_sound rOK 2 1484 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1486 : RowSpan rOK 1486 1488 :=
   rowBlock_sound rOK 2 1486 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1488 : RowSpan rOK 1488 1490 :=
   rowBlock_sound rOK 2 1488 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1490 : RowSpan rOK 1490 1492 :=
   rowBlock_sound rOK 2 1490 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1492 : RowSpan rOK 1492 1494 :=
   rowBlock_sound rOK 2 1492 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1494 : RowSpan rOK 1494 1496 :=
   rowBlock_sound rOK 2 1494 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1496 : RowSpan rOK 1496 1498 :=
   rowBlock_sound rOK 2 1496 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1498 : RowSpan rOK 1498 1500 :=
   rowBlock_sound rOK 2 1498 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1500 : RowSpan rOK 1500 1502 :=
   rowBlock_sound rOK 2 1500 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1502 : RowSpan rOK 1502 1504 :=
   rowBlock_sound rOK 2 1502 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1504 : RowSpan rOK 1504 1506 :=
   rowBlock_sound rOK 2 1504 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1506 : RowSpan rOK 1506 1508 :=
   rowBlock_sound rOK 2 1506 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1508 : RowSpan rOK 1508 1510 :=
   rowBlock_sound rOK 2 1508 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1510 : RowSpan rOK 1510 1512 :=
   rowBlock_sound rOK 2 1510 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1512 : RowSpan rOK 1512 1514 :=
   rowBlock_sound rOK 2 1512 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1514 : RowSpan rOK 1514 1516 :=
   rowBlock_sound rOK 2 1514 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1516 : RowSpan rOK 1516 1518 :=
   rowBlock_sound rOK 2 1516 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1518 : RowSpan rOK 1518 1520 :=
   rowBlock_sound rOK 2 1518 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1520 : RowSpan rOK 1520 1522 :=
   rowBlock_sound rOK 2 1520 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1522 : RowSpan rOK 1522 1524 :=
   rowBlock_sound rOK 2 1522 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1524 : RowSpan rOK 1524 1526 :=
   rowBlock_sound rOK 2 1524 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1526 : RowSpan rOK 1526 1528 :=
   rowBlock_sound rOK 2 1526 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1528 : RowSpan rOK 1528 1530 :=
   rowBlock_sound rOK 2 1528 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1530 : RowSpan rOK 1530 1532 :=
   rowBlock_sound rOK 2 1530 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1532 : RowSpan rOK 1532 1534 :=
   rowBlock_sound rOK 2 1532 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1534 : RowSpan rOK 1534 1536 :=
   rowBlock_sound rOK 2 1534 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1536 : RowSpan rOK 1536 1538 :=
   rowBlock_sound rOK 2 1536 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1538 : RowSpan rOK 1538 1540 :=
   rowBlock_sound rOK 2 1538 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1540 : RowSpan rOK 1540 1542 :=
   rowBlock_sound rOK 2 1540 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1542 : RowSpan rOK 1542 1544 :=
   rowBlock_sound rOK 2 1542 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1544 : RowSpan rOK 1544 1546 :=
   rowBlock_sound rOK 2 1544 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1546 : RowSpan rOK 1546 1548 :=
   rowBlock_sound rOK 2 1546 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1548 : RowSpan rOK 1548 1550 :=
   rowBlock_sound rOK 2 1548 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1550 : RowSpan rOK 1550 1552 :=
   rowBlock_sound rOK 2 1550 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1552 : RowSpan rOK 1552 1554 :=
   rowBlock_sound rOK 2 1552 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1554 : RowSpan rOK 1554 1556 :=
   rowBlock_sound rOK 2 1554 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1556 : RowSpan rOK 1556 1558 :=
   rowBlock_sound rOK 2 1556 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1558 : RowSpan rOK 1558 1560 :=
   rowBlock_sound rOK 2 1558 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1560 : RowSpan rOK 1560 1562 :=
   rowBlock_sound rOK 2 1560 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1562 : RowSpan rOK 1562 1564 :=
   rowBlock_sound rOK 2 1562 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1564 : RowSpan rOK 1564 1566 :=
   rowBlock_sound rOK 2 1564 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1566 : RowSpan rOK 1566 1568 :=
   rowBlock_sound rOK 2 1566 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1568 : RowSpan rOK 1568 1570 :=
   rowBlock_sound rOK 2 1568 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1570 : RowSpan rOK 1570 1572 :=
   rowBlock_sound rOK 2 1570 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1572 : RowSpan rOK 1572 1574 :=
   rowBlock_sound rOK 2 1572 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1574 : RowSpan rOK 1574 1576 :=
   rowBlock_sound rOK 2 1574 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1576 : RowSpan rOK 1576 1578 :=
   rowBlock_sound rOK 2 1576 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1578 : RowSpan rOK 1578 1580 :=
   rowBlock_sound rOK 2 1578 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1580 : RowSpan rOK 1580 1582 :=
   rowBlock_sound rOK 2 1580 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1582 : RowSpan rOK 1582 1584 :=
   rowBlock_sound rOK 2 1582 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1584 : RowSpan rOK 1584 1586 :=
   rowBlock_sound rOK 2 1584 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1586 : RowSpan rOK 1586 1588 :=
   rowBlock_sound rOK 2 1586 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1588 : RowSpan rOK 1588 1590 :=
   rowBlock_sound rOK 2 1588 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1590 : RowSpan rOK 1590 1592 :=
   rowBlock_sound rOK 2 1590 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1592 : RowSpan rOK 1592 1594 :=
   rowBlock_sound rOK 2 1592 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1594 : RowSpan rOK 1594 1596 :=
   rowBlock_sound rOK 2 1594 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1596 : RowSpan rOK 1596 1598 :=
   rowBlock_sound rOK 2 1596 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1598 : RowSpan rOK 1598 1600 :=
   rowBlock_sound rOK 2 1598 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1600 : RowSpan rOK 1600 1602 :=
   rowBlock_sound rOK 2 1600 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1602 : RowSpan rOK 1602 1604 :=
   rowBlock_sound rOK 2 1602 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1604 : RowSpan rOK 1604 1606 :=
   rowBlock_sound rOK 2 1604 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1606 : RowSpan rOK 1606 1608 :=
   rowBlock_sound rOK 2 1606 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1608 : RowSpan rOK 1608 1610 :=
   rowBlock_sound rOK 2 1608 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1610 : RowSpan rOK 1610 1612 :=
   rowBlock_sound rOK 2 1610 (by decide +kernel)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem rh1612 : RowSpan rOK 1612 1614 :=
   rowBlock_sound rOK 2 1612 (by decide +kernel)
 
@@ -6872,8 +4498,6 @@ private theorem rSound : ∀ d t l b, rKnown d t l b = true → subtree .paired 
 
 private def root (d t b : ℕ) := rKnown d t 29 b
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 32768 in
 private theorem covered : sweep 2304540315 24666258375 root primes 12 384 1=true := by decide +kernel
 
 def finish := lower_bound 2304540315 24666258375 root (fun d t b => rSound d t 29 b) covered

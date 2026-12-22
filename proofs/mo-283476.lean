@@ -767,45 +767,6 @@ lemma parallel_unique (h : IsRiemannianMetric g) (hf : FifthPostulate g) (hA : L
   · exact (hp (he ▸ hc)).elim
   · exact hu C ⟨hC, hc, hd'⟩
 
-lemma parallel_trans (h : IsRiemannianMetric g) (hf : FifthPostulate g)
-    (hA : Line g A) (hB : Line g B) (hC : Line g C)
-    (hab : Parallel A B) (hbc : Parallel B C) : Parallel A C := by
-  by_cases hd : Disjoint A C
-  · exact Or.inr hd
-  obtain ⟨x, ha, hc⟩ := not_disjoint_iff.mp hd
-  exact Or.inl ((parallel_unique h hf hB x).unique ⟨hA, ha, hab⟩ ⟨hC, hc, hbc.symm⟩)
-
-def leaf (h : IsRiemannianMetric g) (hf : FifthPostulate g) (hA : Line g A) (p : V) :=
-  (parallel_unique h hf hA p).exists.choose
-
-lemma leaf_spec (h : IsRiemannianMetric g) (hf : FifthPostulate g) (hA : Line g A) (p : V) :
-    Line g (leaf h hf hA p) ∧ p ∈ leaf h hf hA p ∧ Parallel (leaf h hf hA p) A :=
-  (parallel_unique h hf hA p).exists.choose_spec
-
-lemma leaf_eq (h : IsRiemannianMetric g) (hf : FifthPostulate g) (hA : Line g A) (p q : V) :
-    q ∈ leaf h hf hA p ↔ leaf h hf hA q = leaf h hf hA p := by
-  have hp := leaf_spec h hf hA p
-  have hq := leaf_spec h hf hA q
-  constructor
-  · exact fun hmem => (parallel_unique h hf hA q).unique hq ⟨hp.1, hmem, hp.2.2⟩
-  · intro he
-    rw [← he]
-    exact hq.2.1
-
-lemma transverse_leaves (h : IsRiemannianMetric g) (hf : FifthPostulate g)
-    (hA : Line g A) (hB : Line g B) (hab : ¬ Parallel A B) (p q : V) :
-    ¬ Parallel (leaf h hf hA p) (leaf h hf hB q) := by
-  have hp := leaf_spec h hf hA p
-  have hq := leaf_spec h hf hB q
-  intro he
-  exact hab (parallel_trans h hf hA hq.1 hB
-    (parallel_trans h hf hA hp.1 hq.1 hp.2.2.symm he) hq.2.2)
-
-lemma transverse_meet (h : IsRiemannianMetric g) (hf : FifthPostulate g)
-    (hA : Line g A) (hB : Line g B) (hab : ¬ Parallel A B) (p q : V) :
-    ∃ x, x ∈ leaf h hf hA p ∧ x ∈ leaf h hf hB q :=
-  not_disjoint_iff.mp fun d => transverse_leaves h hf hA hB hab p q (Or.inr d)
-
 lemma transverse_velocity (h : IsRiemannianMetric g) {γ σ : ℝ → V}
     (hγ : IsCompleteGeodesic g γ) (hσ : IsCompleteGeodesic g σ)
     (hne : range γ ≠ range σ) {s t : ℝ} (hp : γ s = σ t) (a : ℝ) :
@@ -1021,14 +982,6 @@ lemma state_approximable (h : IsRiemannianMetric g) (hc : IsGeodesicallyComplete
   rw [← eq]
   exact hm.closure cr hw'
 
-theorem no_transverse_return (h : IsRiemannianMetric g) (hc : IsGeodesicallyComplete g)
-    (hf : FifthPostulate g) (hg : IsCompleteGeodesic g γ) {s t : ℝ} (he : γ s = γ t) :
-    ∃ a : ℝ, deriv γ s = a • deriv γ t := by
-  have hh := state_approximable h hc hf hg s
-  unfold state at hh
-  rw [he] at hh
-  exact limit_tangent h hc hg hh
-
 lemma avoiding_shift (h : IsRiemannianMetric g) (hc : IsGeodesicallyComplete g)
     (A : Set V) (s : ℝ) : MapsTo (fun z => flow hc z s) (avoiding hc A) (avoiding hc A) := by
   intro z hz
@@ -1188,32 +1141,6 @@ theorem euclidean_of_zero_energy (h : IsRiemannianMetric g) (hc : IsGeodesically
   have hall : curvature h = fun _ => (0 : ℝ) :=
     Measure.eq_of_ae_eq (μ := μ.map Prod.fst) hm hk continuous_const
   exact euclidean_of_flat h hc (congrFun hall)
-
-/-- An upper bound by the Euclidean area ratio suffices if the integrated
-Riccati estimate holds for the same ratio. -/
-theorem euclidean_of_area_bound (h : IsRiemannianMetric g) (hc : IsGeodesicallyComplete g)
-    {μ : Measure Phase} [Measure.IsOpenPosMeasure (μ.map Prod.fst)]
-    {U : Phase → ℝ} (hu : Riccati h hc μ U)
-    (hinv : ∀ t, MeasurePreserving (fun z => flow hc z t) μ μ)
-    (hi : Integrable (fun z => U z ^ 2) μ) {ratio : ℝ}
-    (bound : (∫ z, U z ^ 2 ∂μ) ≤ 2 * (ratio - Real.pi))
-    (small : ratio ≤ Real.pi) : IsEuclideanPlane g := by
-  apply euclidean_of_zero_energy h hc hu hinv hi
-  exact le_antisymm (bound.trans (by linarith)) (integral_nonneg fun z => sq_nonneg (U z))
-
-lemma curvature_continuous_along (h : IsRiemannianMetric g)
-    (hc : IsGeodesicallyComplete g) :
-    Continuous (fun p : Phase × ℝ => curvature h (flow hc p.1 p.2).1) :=
-  (smooth_curvature h).continuous.comp (flow_continuous h hc).fst
-
-lemma jacobi_ratio_constant (hj : Jacobi K j) (hk : Jacobi K k)
-    (hp : ∀ t, 0 < k t) (h₀ : W j k 0 = 0) (x : ℝ) :
-    j x / k x = j 0 / k 0 := by
-  have hd (t : ℝ) : HasDerivAt (j / k) 0 t := by
-    have hc : HasDerivAt (j / k) (W j k t / k t ^ 2) t :=
-      (hj t).1.div (hk t).1 (hp t).ne'
-    rwa [wronskian_constant hj hk t 0, h₀, zero_div] at hc
-  exact is_const_of_deriv_eq_zero (fun t => (hd t).differentiableAt) (fun t => (hd t).deriv) x 0
 
 end
 end Plane283476
@@ -2164,18 +2091,6 @@ theorem no_conjugate_points (h : IsRiemannianMetric g) (hc : IsGeodesicallyCompl
   obtain ⟨k,hk,hp⟩ := positive_field h hc hf hx
   exact disconjugacy hj hk hp hab ha hb
 
-theorem unit_positive_field (h : IsRiemannianMetric g) (hc : IsGeodesicallyComplete g)
-    (hf : FifthPostulate g) {x : Phase} (hx : pairing g x.1 x.2 x.2 = 1) :
-    ∃ j, Jacobi (fun t => curvature h (ray hc x t)) j ∧ ∀ t, 0 < j t := by
-  have hn : x.2 ≠ 0 := by
-    intro he
-    simp [pairing,he] at hx
-  have he : jacobiCoeff h hc x = fun t => curvature h (ray hc x t) := by
-    funext t
-    rw [jacobiCoeff,hx,one_mul]
-  rw [← he]
-  exact positive_field h hc hf hn
-
 end
 end Plane283476
 
@@ -2281,10 +2196,6 @@ theorem exp_local_homeo (h : IsRiemannianMetric g) (hc : IsGeodesicallyComplete 
   intro v
   obtain ⟨L,hd⟩ := exp_equiv_deriv h hc hf p v
   exact ⟨_,hd.mem_toOpenPartialHomeomorph_source,fun _ _ => rfl⟩
-
-lemma exp_continuous (h : IsRiemannianMetric g) (hc : IsGeodesicallyComplete g) (p : V) :
-    Continuous (expAt hc p) :=
-  continuous_iff_continuousAt.mpr fun v => (exp_strict h hc p v).continuousAt
 
 lemma exp_deriv_lift (h : IsRiemannianMetric g) (hc : IsGeodesicallyComplete g)
     (hf : FifthPostulate g) (p : V) {q : ℝ → V} {t : ℝ} {u : V}
@@ -2682,14 +2593,6 @@ lemma expHomeo_apply (h : IsRiemannianMetric g) (hc : IsGeodesicallyComplete g)
     (hf : FifthPostulate g) (p v : V) :
     expHomeo h hc hf p v = expAt hc p v := rfl
 
-lemma log_strict (h : IsRiemannianMetric g) (hc : IsGeodesicallyComplete g)
-    (hf : FifthPostulate g) (p y : V) :
-    ∃ L : V ≃L[ℝ] V, HasStrictFDerivAt (expHomeo h hc hf p).symm (L : V →L[ℝ] V) y := by
-  let E := expHomeo h hc hf p
-  obtain ⟨L,hl⟩ := exp_equiv_deriv h hc hf p (E.symm y)
-  exact ⟨L.symm,hl.of_local_left_inverse E.symm.continuous.continuousAt
-    (Eventually.of_forall E.apply_symm_apply)⟩
-
 variable {γ : ℝ → V}
 
 lemma exp_geodesic (h : IsRiemannianMetric g) (hc : IsGeodesicallyComplete g)
@@ -2715,14 +2618,6 @@ theorem geodesic_embedding (h : IsRiemannianMetric g) (hc : IsGeodesicallyComple
 theorem geodesic_proper (h : IsRiemannianMetric g) (hc : IsGeodesicallyComplete g)
     (hf : FifthPostulate g) (hg : IsCompleteGeodesic g γ) : IsProperMap γ :=
   (geodesic_embedding h hc hf hg).isProperMap
-
-lemma exp_line (h : IsRiemannianMetric g) (hc : IsGeodesicallyComplete g)
-    (hg : IsGeodesic g γ) {p : V} (hp : γ 0 = p) :
-    range γ = range (fun t : ℝ => expAt hc p (t • deriv γ 0)) := by
-  subst p
-  apply congrArg range
-  funext t
-  simpa only [sub_zero] using (exp_geodesic h hc hg 0 t).symm
 
 theorem join_unique (h : IsRiemannianMetric g) (hc : IsGeodesicallyComplete g)
     (hf : FifthPostulate g) {p q : V} (hpq : p ≠ q) :
@@ -2758,18 +2653,6 @@ theorem lines_meet_once (h : IsRiemannianMetric g) (hc : IsGeodesicallyComplete 
 
 def geoDist (h : IsRiemannianMetric g) (hc : IsGeodesicallyComplete g)
     (hf : FifthPostulate g) (p q : V) := radius g p ((expHomeo h hc hf p).symm q)
-
-theorem distance_le_length (h : IsRiemannianMetric g) (hc : IsGeodesicallyComplete g)
-    (hf : FifthPostulate g) (hg : ContDiff ℝ 1 γ) {a b : ℝ} (hab : a ≤ b) :
-    geoDist h hc hf (γ a) (γ b) ≤ arc g γ a b := by
-  let E := expHomeo h hc hf (γ a)
-  let q := E.symm ∘ γ
-  have cq : Continuous q := E.symm.continuous.comp hg.continuous
-  have h₀ : q a = 0 := E.injective ((E.apply_symm_apply _).trans (exp_zero h hc _).symm)
-  have hh := lifted_arc_bound h hc hf (γ a) hg hab cq.continuousOn
-    (fun t _ => E.apply_symm_apply (γ t))
-  rw [h₀,show radius g (γ a) 0 = 0 by simp [radius,pairing],sub_zero] at hh
-  exact hh
 
 theorem geodesic_distance (h : IsRiemannianMetric g) (hc : IsGeodesicallyComplete g)
     (hf : FifthPostulate g) (hg : IsGeodesic g γ) (a b : ℝ) :
@@ -2871,47 +2754,6 @@ lemma cross_positive {v : V} (hv : v ≠ 0) : ∃ w, 0 < crossForm v w := by
     · exact he.1
     · exact he.2
   rcases hn with h | h <;> nlinarith [sq_pos_of_ne_zero h]
-
-theorem line_separates (h : IsRiemannianMetric g) (hc : IsGeodesicallyComplete g)
-    (hf : FifthPostulate g) {A : Set V} (ha : Line g A) :
-    ∃ U W : Set V, IsOpen U ∧ IsOpen W ∧ IsConnected U ∧ IsConnected W ∧
-      Disjoint U W ∧ Aᶜ = U ∪ W := by
-  obtain ⟨γ,hg,rfl⟩ := ha
-  let E := expHomeo h hc hf (γ 0)
-  let f := crossForm (deriv γ 0)
-  have he (x : V) : x ∈ range γ ↔ f (E.symm x) = 0 := by
-    rw [show f (E.symm x) = detV (deriv γ 0) (E.symm x) from rfl,detV_collinear hg.2]
-    constructor
-    · rintro ⟨t,rfl⟩
-      exact ⟨t-0,log_geodesic h hc hf hg.1 0 t⟩
-    · rintro ⟨t,ht⟩
-      refine ⟨t,?_⟩
-      apply E.symm.injective
-      rw [ht]
-      simpa only [sub_zero] using log_geodesic h hc hf hg.1 0 t
-  let U := {v | 0 < f v}
-  let W := {v | f v < 0}
-  have hu : IsOpen U := isOpen_lt continuous_const f.continuous
-  have hw : IsOpen W := isOpen_lt f.continuous continuous_const
-  obtain ⟨v,hv⟩ := cross_positive hg.2
-  have cu : IsConnected U := (convex_halfSpace_gt f.toLinearMap.isLinear 0).isConnected ⟨v,hv⟩
-  have cw : IsConnected W := (convex_halfSpace_lt f.toLinearMap.isLinear 0).isConnected
-    ⟨-v,show f (-v) < 0 by rw [map_neg]; exact neg_lt_zero.mpr hv⟩
-  refine ⟨E '' U,E '' W,E.isOpenMap _ hu,E.isOpenMap _ hw,cu.image _ E.continuous.continuousOn,
-    cw.image _ E.continuous.continuousOn,?_,?_⟩
-  · apply disjoint_left.mpr
-    rintro _ ⟨u,hu',rfl⟩ ⟨w,hw',he'⟩
-    have heq : w = u := E.injective he'
-    subst w
-    exact lt_asymm (show 0 < f u from hu') (show f u < 0 from hw')
-  · ext x
-    have hm (S : Set V) : x ∈ E '' S ↔ E.symm x ∈ S := by
-      constructor
-      · rintro ⟨u,h',rfl⟩
-        rwa [E.symm_apply_apply]
-      · exact fun h' => ⟨_,h',E.apply_symm_apply x⟩
-    rw [mem_compl_iff,he,mem_union,hm,hm]
-    exact ne_iff_lt_or_gt.trans or_comm
 
 end
 end Plane283476
@@ -3212,120 +3054,6 @@ open OMA.S_mo_283476 Set Filter Metric Asymptotics
 open scoped Topology
 noncomputable section
 variable {g : MetricData}
-
-def flipState (x : Phase) : Phase := (x.1,-x.2)
-
-lemma reverse_ray (h : IsRiemannianMetric g) (hc : IsGeodesicallyComplete g)
-    (x : Phase) : ray hc (flipState x) = fun t => ray hc x (-t) := by
-  have hg := ray_geodesic hc x
-  rw [ray_eq h hc (affine_geodesic hg (-1) 0) _ (by
-    simpa [affine,flipState] using (ray_initial hc x).1) (by
-    simp [affine_deriv hg,(ray_initial hc x).2.deriv,flipState])]
-  funext t
-  simp [affine]
-
-lemma reverse_coeff (h : IsRiemannianMetric g) (hc : IsGeodesicallyComplete g)
-    (x : Phase) : jacobiCoeff h hc (flipState x) = fun t => jacobiCoeff h hc x (-t) := by
-  funext t
-  rw [jacobiCoeff,jacobiCoeff,reverse_ray h]
-  simp only [flipState,(frame h).gram_all,map_neg,neg_mul_neg]
-
-lemma reverse_flow (h : IsRiemannianMetric g) (hc : IsGeodesicallyComplete g)
-    (x : Phase) (t : ℝ) : flow hc (flipState x) (-t) = flipState (flow hc x t) := by
-  have hh := (velocity (ray_geodesic hc x) (-(-t))).scomp
-    (h := fun r => -r) (-t) (hasDerivAt_neg' (-t))
-  simp only [Function.comp_def,neg_neg,neg_one_smul] at hh
-  change (ray hc (flipState x) (-t),deriv (ray hc (flipState x)) (-t)) =
-    (ray hc x t,-deriv (ray hc x) t)
-  simp only [reverse_ray h,hh.deriv,neg_neg]
-
-def backward (h : IsRiemannianMetric g) (hc : IsGeodesicallyComplete g)
-    (hf : FifthPostulate g) (x : Phase) := -forward h hc hf (flipState x)
-
-lemma mirror_deriv {K j : ℝ → ℝ} (hj : Jacobi K j) (t : ℝ) :
-    deriv (fun r => j (-r)) t = -deriv j (-t) := by
-  have he := (hj (-t)).1.comp (h := fun r => -r) t (hasDerivAt_neg' t)
-  simp only [Function.comp_def,mul_neg_one] at he
-  exact he.deriv
-
-lemma mirror_jacobi {K j : ℝ → ℝ} (hj : Jacobi K j) :
-    Jacobi (fun t => K (-t)) (fun t => j (-t)) := by
-  intro t
-  rw [show deriv (fun r => j (-r)) = fun r => -deriv j (-r) from funext (mirror_deriv hj)]
-  have hd := (hj (-t)).1.comp (h := fun r => -r) t (hasDerivAt_neg' t)
-  have hh := ((hj (-t)).2.comp (h := fun r => -r) t (hasDerivAt_neg' t)).neg
-  simp only [Function.comp_def,mul_neg_one,neg_neg] at hd hh
-  exact ⟨hd,hh⟩
-
-lemma backward_field (h : IsRiemannianMetric g) (hc : IsGeodesicallyComplete g)
-    (hf : FifthPostulate g) {x : Phase} (hx : x.2 ≠ 0) :
-    ∃ j, Jacobi (jacobiCoeff h hc x) j ∧ (∀ t, 0 < j t) ∧
-      ∀ t, backward h hc hf (flow hc x t) = logSlope j t := by
-  have hn : (flipState x).2 ≠ 0 := neg_ne_zero.mpr hx
-  obtain ⟨j,hj⟩ := least_exists h hc hf hn
-  have he := mirror_jacobi hj.1
-  simp only [reverse_coeff h hc,neg_neg] at he
-  refine ⟨_,he,fun t => hj.2.1 _,?_⟩
-  intro t
-  rw [backward,← reverse_flow h,congrFun (forward_orbit h hc hf hn hj) (-t),
-    logSlope,logSlope,mirror_deriv hj.1,neg_div]
-
-theorem backward_riccati (h : IsRiemannianMetric g) (hc : IsGeodesicallyComplete g)
-    (hf : FifthPostulate g) {x : Phase} (hx : x.2 ≠ 0) (t : ℝ) :
-    HasDerivAt (fun s => backward h hc hf (flow hc x s))
-      (-(backward h hc hf (flow hc x t) ^ 2) - jacobiCoeff h hc x t) t := by
-  obtain ⟨j,hj,hp,he⟩ := backward_field h hc hf hx
-  simp only [he]
-  exact logarithmic_deriv hj hp t
-
-theorem forward_le_backward (h : IsRiemannianMetric g) (hc : IsGeodesicallyComplete g)
-    (hf : FifthPostulate g) (x : Phase) :
-    forward h hc hf x ≤ backward h hc hf x := by
-  by_cases hx : x.2 = 0
-  · simp [backward,forward,flipState,hx]
-  obtain ⟨j,hj⟩ := least_exists h hc hf hx
-  obtain ⟨k,hk,hp,he⟩ := backward_field h hc hf hx
-  have hh := he 0
-  rw [flow_zero] at hh
-  rw [forward_eq h hc hf hx hj,hh]
-  exact hj.2.2 k hk hp
-
-theorem backward_limit (h : IsRiemannianMetric g) (hc : IsGeodesicallyComplete g)
-    (hf : FifthPostulate g) {x : Phase} (hx : x.2 ≠ 0) :
-    ∃ u : ℝ → ℝ, Jacobi (jacobiCoeff h hc x) u ∧ u 0 = 1 ∧ (∀ t, 0 < u t) ∧
-      deriv u 0 = backward h hc hf x ∧ ∃ J : ℝ → ℝ → ℝ,
-        (∀ T > 0, Jacobi (jacobiCoeff h hc x) (J T) ∧ J T 0 = 1 ∧ J T (-T) = 0) ∧
-        ∀ t, Tendsto (fun T => J T t) atTop (𝓝 (u t)) ∧
-          Tendsto (fun T => deriv (J T) t) atTop (𝓝 (deriv u t)) := by
-  have hn : (flipState x).2 ≠ 0 := neg_ne_zero.mpr hx
-  obtain ⟨j,k,H⟩ := fundamental_exists h hc hf hn
-  obtain ⟨u,hu,h₀,hJ,ht⟩ := H.least_limit
-  have rev {v} (hv : Jacobi (jacobiCoeff h hc (flipState x)) v) :
-      Jacobi (jacobiCoeff h hc x) (fun t => v (-t)) := by
-    simpa only [reverse_coeff h hc,neg_neg] using mirror_jacobi hv
-  refine ⟨_,rev hu.1,by rw [neg_zero,h₀],fun _ => hu.2.1 _,?_,
-    fun T t => terminalField j k T (-t),?_,?_⟩
-  · rw [mirror_deriv hu.1,neg_zero,backward,forward_eq h hc hf hn hu,logSlope,h₀,div_one]
-  · intro T hT
-    obtain ⟨hv,hi,he⟩ := hJ T hT
-    exact ⟨rev hv,by simp only [neg_zero,hi],by simp only [neg_neg,he]⟩
-  · intro t
-    have hv (T : ℝ) : Jacobi (jacobiCoeff h hc (flipState x)) (terminalField j k T) :=
-      H.first.sub (H.second.scale _)
-    refine ⟨(ht (-t)).1,?_⟩
-    simp only [mirror_deriv hu.1,mirror_deriv (hv _)]
-    exact (ht (-t)).2.neg
-
-theorem backward_unit (h : IsRiemannianMetric g) (hc : IsGeodesicallyComplete g)
-    (hf : FifthPostulate g) {μ : MeasureTheory.Measure Phase}
-    (hu : ∀ᵐ x ∂μ, pairing g x.1 x.2 x.2 = 1) :
-    Riccati h hc μ (backward h hc hf) := by
-  filter_upwards [hu] with x hx
-  have hn : x.2 ≠ 0 := by
-    intro he
-    simp [pairing,he] at hx
-  intro t
-  simpa only [jacobiCoeff, hx,one_mul,ray] using backward_riccati h hc hf hn t
 
 end
 end Plane283476
@@ -3928,26 +3656,6 @@ theorem forward_measurable (h : IsRiemannianMetric g) (hc : IsGeodesicallyComple
     simp only [forward,he,ne_eq,not_true_eq_false]
     exact tendsto_const_nhds
 
-theorem backward_measurable (h : IsRiemannianMetric g) (hc : IsGeodesicallyComplete g)
-    (hf : FifthPostulate g) : Measurable (backward h hc hf) := by
-  have hm : Measurable flipState := measurable_fst.prodMk measurable_snd.neg
-  exact ((forward_measurable h hc hf).comp hm).neg
-
-lemma logSlope_bounds (h : IsRiemannianMetric g) (hc : IsGeodesicallyComplete g)
-    (hf : FifthPostulate g) {x : Phase} (hx : x.2 ≠ 0)
-    {u : ℝ → ℝ} (hu : Jacobi (jacobiCoeff h hc x) u) (hp : ∀ t, 0 < u t) :
-    forward h hc hf x ≤ logSlope u 0 ∧ logSlope u 0 ≤ backward h hc hf x := by
-  obtain ⟨j,hj⟩ := least_exists h hc hf hx
-  have hn : (flipState x).2 ≠ 0 := neg_ne_zero.mpr hx
-  obtain ⟨k,hk⟩ := least_exists h hc hf hn
-  have hr : Jacobi (jacobiCoeff h hc (flipState x)) (fun t => u (-t)) := by
-    rw [reverse_coeff h]
-    exact mirror_jacobi hu
-  have he := hk.2.2 _ hr (fun _ => hp _)
-  simp only [logSlope,mirror_deriv hu,neg_zero,neg_div] at he
-  rw [forward_eq h hc hf hx hj,backward,forward_eq h hc hf hn hk]
-  exact ⟨hj.2.2 _ hu hp,by unfold logSlope; linarith⟩
-
 end
 end Plane283476
 
@@ -4009,41 +3717,6 @@ theorem liouville_invariant (h : IsRiemannianMetric g) (hc : IsGeodesicallyCompl
   refine ⟨hm,?_⟩
   rw [liouville,Measure.map_map hm (unit_measurable h)]
   exact scaled_map h hc t
-
-lemma unit_fixed (h : IsRiemannianMetric g) {x : Phase} (hx : pairing g x.1 x.2 x.2 = 1) :
-    unitState g (x.1,(1/2 : ℝ) • x.2) = x := by
-  have hr : radius g x.1 x.2 = 1 := by simp [radius,hx]
-  simp only [unitState,radius_smul h,hr,smul_smul]
-  norm_num
-
-lemma liouville_support (h : IsRiemannianMetric g) {U : Set Phase} (hu : IsOpen U)
-    {x : Phase} (hx : pairing g x.1 x.2 x.2 = 1) (hx' : x ∈ U) : liouville h U ≠ 0 := by
-  let y : Phase := (x.1,(1/2 : ℝ) • x.2)
-  have hr : radius g x.1 x.2 = 1 := by simp [radius,hx]
-  have hy : radius g y.1 y.2 = 1/2 := by simp [y,radius_smul h,hr]
-  have he : pairing g y.1 y.2 y.2 = 1/4 := by
-    have hh : radius g y.1 y.2 ^ 2 = pairing g y.1 y.2 y.2 := Real.sq_sqrt (pairing_nonneg h _ _)
-    rw [hy] at hh
-    linarith
-  have hd : y ∈ disk g := by
-    change pairing g y.1 y.2 y.2 ∈ Ioo (0 : ℝ) 1
-    rw [he]
-    constructor <;> norm_num
-  have cy : ContinuousAt (unitState g) y := continuous_fst.continuousAt.prodMk
-    (((pairing_continuous h).sqrt.continuousAt.inv₀
-      (show radius g y.1 y.2 ≠ 0 by rw [hy]; norm_num)).smul continuous_snd.continuousAt)
-  have hym : unitState g y ∈ U := (unit_fixed h hx).symm ▸ hx'
-  have hn : y ∈ interior (unitState g ⁻¹' U) :=
-    mem_interior_iff_mem_nhds.mpr (cy.preimage_mem_nhds (hu.mem_nhds hym))
-  rw [liouville,Measure.map_apply (unit_measurable h) hu.measurableSet]
-  exact ne_of_gt (lt_of_lt_of_le (pos_iff_ne_zero.mpr
-    (disk_positive h isOpen_interior ⟨y,hn,hd⟩)) (measure_mono interior_subset))
-
-theorem liouville_riccati (h : IsRiemannianMetric g) (hc : IsGeodesicallyComplete g)
-    (hf : FifthPostulate g) :
-    Riccati h hc (liouville h) (forward h hc hf) ∧
-    Riccati h hc (liouville h) (backward h hc hf) :=
-  ⟨forward_unit h hc hf (liouville_unit h),backward_unit h hc hf (liouville_unit h)⟩
 
 theorem euclidean_of_forward_ae_zero (h : IsRiemannianMetric g) (hc : IsGeodesicallyComplete g)
     (hf : FifthPostulate g) (hz : ∀ᵐ x ∂liouville h, forward h hc hf x = 0) :
@@ -4138,74 +3811,6 @@ lemma nonparallel_ae (h : IsRiemannianMetric g) (hc : IsGeodesicallyComplete g)
   filter_upwards [hn,regular_ae h] with x hx hv
   exact mt (parallel_iff_closure h hc hf hg hv).mp hx
 
-def crossing (hc : IsGeodesicallyComplete g) (p : Phase × Phase) :=
-  ∃ s t, ray hc p.1 s = ray hc p.2 t ∧ detV (flow hc p.1 s).2 (flow hc p.2 t).2 ≠ 0
-
-lemma crossing_measurable (h : IsRiemannianMetric g) (hc : IsGeodesicallyComplete g) :
-    MeasurableSet {p | crossing hc p} := by
-  let A := fun q : (Phase × Phase) × ℝ × ℝ × ℝ => flow hc q.1.1 q.2.1
-  let B := fun q : (Phase × Phase) × ℝ × ℝ × ℝ => flow hc q.1.2 q.2.2.1
-  have ca : Continuous A := (flow_continuous h hc).comp
-    (continuous_fst.fst.prodMk continuous_snd.fst)
-  have cb : Continuous B := (flow_continuous h hc).comp
-    (continuous_fst.snd.prodMk continuous_snd.snd.fst)
-  let S := {q | (A q).1 = (B q).1 ∧ detV (A q).2 (B q).2 * q.2.2.2 = 1}
-  have cd : Continuous (fun q => detV (A q).2 (B q).2) := by unfold detV; fun_prop
-  have cs : IsClosed S := (isClosed_eq ca.fst cb.fst).inter
-    (isClosed_eq (cd.mul continuous_snd.snd.snd) continuous_const)
-  have he : {p | crossing hc p} = Prod.fst '' S := by
-    ext p
-    constructor
-    · rintro ⟨s,t,hp,hn⟩
-      exact ⟨(p,s,t,(detV (flow hc p.1 s).2 (flow hc p.2 t).2)⁻¹),
-        ⟨hp,mul_inv_cancel₀ hn⟩,rfl⟩
-    · rintro ⟨⟨p,s,t,r⟩,⟨hp,he⟩,rfl⟩
-      exact ⟨s,t,hp,left_ne_zero_of_mul_eq_one he⟩
-  have hs : IsSigmaCompact S := isSigmaCompact_univ.of_isClosed_subset cs (subset_univ _)
-  obtain ⟨K,hK,hK'⟩ := hs.image continuous_fst
-  rw [he,← hK']
-  exact MeasurableSet.iUnion fun n => (hK n).isClosed.measurableSet
-
-lemma crossing_iff (h : IsRiemannianMetric g) (hc : IsGeodesicallyComplete g)
-    (hf : FifthPostulate g) {x y : Phase} (hx : x.2 ≠ 0) (hy : y.2 ≠ 0) :
-    crossing hc (x,y) ↔ ¬ Parallel (range (ray hc x)) (range (ray hc y)) := by
-  have hg := ray_complete hc (z := x) hx
-  have hk := ray_complete hc (z := y) hy
-  constructor
-  · rintro ⟨s,t,he,hn⟩ (heq | hd)
-    · have hh := state_approximable h hc hf hk t
-      change ray hc x s = ray hc y t at he
-      unfold state at hh
-      rw [← heq,← he] at hh
-      exact hn ((detV_collinear (regular h hg s)).mpr (limit_tangent h hc hg hh))
-    · exact disjoint_range_iff.mp hd s t he
-  · intro hp
-    have hd : ¬ Disjoint (range (ray hc x)) (range (ray hc y)) := fun d => hp (Or.inr d)
-    obtain ⟨_,⟨s,rfl⟩,⟨t,he⟩⟩ := not_disjoint_iff.mp hd
-    refine ⟨s,t,he.symm,?_⟩
-    intro hz
-    obtain ⟨a,ha⟩ := (detV_collinear (regular h hg s)).mp hz
-    exact transverse_velocity h hk hg (fun e => hp (Or.inl e.symm)) he a ha
-
-theorem pairs_intersect_once (h : IsRiemannianMetric g) (hc : IsGeodesicallyComplete g)
-    (hf : FifthPostulate g) :
-    ∀ᵐ p ∂(liouville h).prod (liouville h),
-      ∃! q, q ∈ range (ray hc p.1) ∧ q ∈ range (ray hc p.2) := by
-  let _ := disk_sigma h
-  let _ : SFinite (liouville h) := by unfold liouville; infer_instance
-  have ha : ∀ᵐ p ∂(liouville h).prod (liouville h), crossing hc p := by
-    apply (Measure.ae_prod_iff_ae_ae (crossing_measurable h hc)).mpr
-    filter_upwards [regular_ae h] with x hx
-    filter_upwards [regular_ae h,nonparallel_ae h hc hf (ray_complete hc hx)] with y hy hp
-    exact (crossing_iff h hc hf hx hy).mpr fun he => hp he.symm
-  have hr : ∀ᵐ p ∂(liouville h).prod (liouville h), p.1.2 ≠ 0 ∧ p.2.2 ≠ 0 :=
-    (Measure.ae_prod_iff_ae_ae ((isClosed_eq continuous_fst.snd continuous_const).isOpen_compl.inter
-      (isClosed_eq continuous_snd.snd continuous_const).isOpen_compl).measurableSet).mpr
-        ((regular_ae h).mono fun _ hx => (regular_ae h).mono fun _ hy => ⟨hx,hy⟩)
-  filter_upwards [ha,hr] with p hp hv
-  exact lines_meet_once h hc hf ⟨_,ray_complete hc hv.1,rfl⟩ ⟨_,ray_complete hc hv.2,rfl⟩
-    ((crossing_iff h hc hf hv.1 hv.2).mp hp)
-
 end
 end Plane283476
 
@@ -4243,10 +3848,6 @@ def regroup : TangentMap :=
   let q := ContinuousLinearMap.snd ℝ V V
   (ContinuousLinearMap.pi ![(dx 0).comp p,(dx 0).comp q]).prod
     (ContinuousLinearMap.pi ![(dx 1).comp p,(dx 1).comp q])
-
-lemma regroup_apply (x : Phase) :
-    regroup x = (![x.1 0,x.2 0],![x.1 1,x.2 1]) := by
-  apply Prod.ext <;> ext i <;> fin_cases i <;> rfl
 
 lemma abs_det_regroup : |regroup.det| = 1 := by
   have he : regroup.toLinearMap.comp regroup.toLinearMap = LinearMap.id := by
@@ -4309,18 +3910,6 @@ theorem density_formula (F : Frame g) (x : Phase) :
     change |regroup.det| * density F x = _
     rw [abs_det_regroup,one_mul]
   rw [← ha,ht,abs_of_nonneg (sq_nonneg _),mul_pow]
-
-lemma density_homogeneous (F : Frame g) (p v : V) (a : ℝ) :
-    density F (p,a • v) = a ^ 4 * density F (p,v) := by
-  simp only [density_formula,F.gram_all,map_smul,smul_eq_mul]
-  ring
-
-lemma density_unit (F : Frame g) {x : Phase} (hx : pairing g x.1 x.2 x.2 = 1) :
-    density F x = wedge F.a F.b x.1 ^ 2 := by
-  simp only [density_formula,hx,one_pow,one_mul]
-
-lemma density_at_rest (F : Frame g) (p : V) : density F (p,0) = 0 := by
-  simp [density_formula,pairing]
 
 lemma density_nonneg (F : Frame g) (x : Phase) : 0 ≤ density F x :=
   abs_nonneg _
@@ -4568,7 +4157,6 @@ theorem santalo (h : IsRiemannianMetric g) (hc : IsGeodesicallyComplete g)
   rw [Measure.restrict_eq_self_of_ae_mem (sweep_full h hc hf hg)] at he
   rw [liouville,lintegral_map mf (unit_measurable h)]
   exact he
-
 
 end
 end Plane283476
@@ -5576,21 +5164,6 @@ theorem polar_ball (p : V) (R : ℝ) {f : V → ℝ} (cf : Continuous f) :
 
 def ballArea (p : V) (R : ℝ) := ∫ _ in geoBall h hc hf p R, (1 : ℝ) ∂areaMeasure h
 
-def perimeter (p : V) (R : ℝ) := ∫ θ in angles, jac h hc p θ R
-
-theorem area_perimeter (p : V) {R : ℝ} (hr : 0 ≤ R) :
-    ballArea h hc hf p R = ∫ r in (0 : ℝ)..R, perimeter h hc p r := by
-  obtain ⟨hi,he⟩ := polar_ball h hc hf p R (continuous_const (y := (1 : ℝ)))
-  rw [integral_prod_symm _ hi] at he
-  rw [intervalIntegral.integral_of_le hr]
-  simpa only [polarIntegrand,mul_one,ballArea,perimeter] using he
-
-theorem area_spokes (p : V) (R : ℝ) :
-    ballArea h hc hf p R = ∫ θ in angles, ∫ r in Ioc (0 : ℝ) R, jac h hc p θ r := by
-  obtain ⟨hi,he⟩ := polar_ball h hc hf p R (continuous_const (y := (1 : ℝ)))
-  rw [integral_prod _ hi] at he
-  simpa only [polarIntegrand,mul_one,ballArea] using he
-
 lemma area_real (p : V) (R : ℝ) :
     ballArea h hc hf p R = (areaMeasure h).real (geoBall h hc hf p R) := by
   simp [ballArea]
@@ -5621,36 +5194,6 @@ lemma spoke_continuous (p : V) (θ : ℝ) : Continuous (spoke h hc p θ) :=
 lemma angular_total (c : ℝ) : ∫ _ in angles, c = 2 * π * c := by
   rw [setIntegral_const,smul_eq_mul,Real.volume_real_Ioo_of_le (by linarith [pi_pos] : -π ≤ π)]
   ring
-
-lemma integrated_jacobi (p : V) (θ : ℝ) {R : ℝ} (hr : 0 ≤ R) :
-    (∫ r in Ioc (0 : ℝ) R, jac h hc p θ r * curvature h (spoke h hc p θ r)) =
-      1 - deriv (jac h hc p θ) R := by
-  obtain ⟨hj,_,hd⟩ := spoke_jacobi h hc p θ
-  have hd' (r) : HasDerivAt (fun t => -deriv (jac h hc p θ) t)
-      (jac h hc p θ r * curvature h (spoke h hc p θ r)) r := by
-    convert! (hj r).2.neg using 1
-    ring
-  have ci := (jac_continuous h hc p θ).mul
-    ((smooth_curvature h).continuous.comp (spoke_continuous h hc p θ))
-  rw [← intervalIntegral.integral_of_le hr,intervalIntegral.integral_eq_sub_of_hasDerivAt
-    (fun r _ => hd' r) (ci.intervalIntegrable _ _),hd]
-  ring
-
-theorem polar_gauss_bonnet (p : V) {R : ℝ} (hr : 0 ≤ R) :
-    (∫ x in geoBall h hc hf p R, curvature h x ∂areaMeasure h) =
-      2 * π - ∫ θ in angles, deriv (jac h hc p θ) R := by
-  obtain ⟨hi,he⟩ := polar_ball h hc hf p R (smooth_curvature h).continuous
-  have hj (θ) : (∫ r in Ioc (0 : ℝ) R, polarIntegrand h hc p (curvature h) (θ,r)) =
-      1 - deriv (jac h hc p θ) R := integrated_jacobi h hc p θ hr
-  have hm := hi.integral_prod_left
-  have ht : Integrable (fun θ => 1 - deriv (jac h hc p θ) R) (volume.restrict angles) :=
-    hm.congr (Eventually.of_forall hj)
-  have hc1 : Integrable (fun _ : ℝ => (1 : ℝ)) (volume.restrict angles) := integrable_const _
-  have hd : Integrable (fun θ => deriv (jac h hc p θ) R) (volume.restrict angles) := by
-    simpa [Pi.sub_def] using hc1.sub ht
-  rw [he,integral_prod _ hi]
-  simp_rw [hj]
-  rw [integral_sub hc1 hd,angular_total,mul_one]
 
 lemma weighted_spoke (p : V) (θ : ℝ) {R : ℝ} (hr : 0 ≤ R) :
     (∫ r in Ioc (0 : ℝ) R, jac h hc p θ r *
@@ -5695,15 +5238,6 @@ theorem weighted_gauss_bonnet (p : V) {R : ℝ} (hr : 0 ≤ R) :
   change (∫ x in geoBall h hc hf p R, f x ∂areaMeasure h) = _
   linarith
 
-include hf in
-lemma angle_slope_integrable (p : V) {R : ℝ} (hr : 0 ≤ R) :
-    Integrable (fun θ => deriv (jac h hc p θ) R) (volume.restrict angles) := by
-  have hi := (polar_ball h hc hf p R (smooth_curvature h).continuous).1
-  have ht : Integrable (fun θ => 1 - deriv (jac h hc p θ) R) (volume.restrict angles) :=
-    hi.integral_prod_left.congr (Eventually.of_forall fun θ => integrated_jacobi h hc p θ hr)
-  have ho : Integrable (fun _ : ℝ => (1 : ℝ)) (volume.restrict angles) := integrable_const _
-  simpa [Pi.sub_def] using ho.sub ht
-
 end
 end Plane283476
 
@@ -5716,98 +5250,6 @@ noncomputable section
 variable {g : MetricData}
 
 variable (h : IsRiemannianMetric g) (hc : IsGeodesicallyComplete g) (hf : FifthPostulate g)
-
-def slopeMajorant (p : V) (R θ : ℝ) :=
-  1 + ∫ r in Ioc (0 : ℝ) R, ‖polarIntegrand h hc p (curvature h) (θ,r)‖
-
-include hf in
-lemma slopeMajorant_integrable (p : V) (R : ℝ) :
-    Integrable (slopeMajorant h hc p R) (volume.restrict angles) := by
-  have hi := (polar_ball h hc hf p R (smooth_curvature h).continuous).1
-  exact (integrable_const _).add hi.norm.integral_prod_left
-
-lemma slope_bound (p : V) {R r : ℝ} (hr : r ∈ Icc 0 R) (θ : ℝ) :
-    ‖deriv (jac h hc p θ) r‖ ≤ slopeMajorant h hc p R θ := by
-  let f := fun t => jac h hc p θ t * curvature h (spoke h hc p θ t)
-  have cf : Continuous f := (jac_continuous h hc p θ).mul
-    ((smooth_curvature h).continuous.comp (spoke_continuous h hc p θ))
-  have hh : deriv (jac h hc p θ) r = 1 - ∫ t in Ioc (0 : ℝ) r, f t := by
-    unfold f
-    rw [integrated_jacobi h hc p θ hr.1]
-    ring
-  rw [hh]
-  refine (norm_sub_le _ _).trans ?_
-  rw [norm_one]
-  refine add_le_add le_rfl ((norm_integral_le_integral_norm _).trans ?_)
-  exact setIntegral_mono_set (cf.norm.integrableOn_Icc.mono_set Ioc_subset_Icc_self)
-    (Eventually.of_forall fun _ => norm_nonneg _) (Eventually.of_forall fun _ hx =>
-      ⟨hx.1,hx.2.trans hr.2⟩)
-
-include hf in
-lemma angular_jac_measurable (p : V) {r : ℝ} (hr : 0 < r) :
-    Measurable (fun θ => jac h hc p θ r) := by
-  have he : (fun θ => jac h hc p θ r) =
-      fun θ => (polarWeight h hc p (θ,r)).toReal := by
-    funext θ
-    exact (ENNReal.toReal_ofReal (jacRad_positive h hc hf p
-      (heading_ne h p standardAxis θ) hr).le).symm
-  rw [he]
-  exact ((polarWeight_measurable h hc p).comp
-    (measurable_id.prodMk measurable_const)).ennreal_toReal
-
-include hf in
-lemma angular_jac_integrable (p : V) {R : ℝ} (hr : 0 < R) :
-    Integrable (fun θ => jac h hc p θ R) (volume.restrict angles) := by
-  refine ((slopeMajorant_integrable h hc hf p R).mul_const R).mono'
-    (angular_jac_measurable h hc hf p hr).aestronglyMeasurable ?_
-  apply Eventually.of_forall
-  intro θ
-  obtain ⟨hj,hz,_⟩ := spoke_jacobi h hc p θ
-  have hh := (convex_Icc (0 : ℝ) R).norm_image_sub_le_of_norm_hasDerivWithin_le
-    (fun t _ => (hj t).1.hasDerivWithinAt) (fun t ht => slope_bound h hc p ht θ)
-    (left_mem_Icc.mpr hr.le) (right_mem_Icc.mpr hr.le)
-  simpa only [hz,sub_zero,Real.norm_eq_abs,abs_of_pos hr] using hh
-
-include hf in
-theorem perimeter_deriv (p : V) {R : ℝ} (hr : 0 < R) :
-    HasDerivAt (perimeter h hc p) (∫ θ in angles, deriv (jac h hc p θ) R) R := by
-  let F := fun r θ => jac h hc p θ r
-  let D := fun r θ => deriv (jac h hc p θ) r
-  have hs := Ioo_mem_nhds hr (lt_add_one R)
-  have hm : ∀ᶠ r in 𝓝 R, AEStronglyMeasurable (F r) (volume.restrict angles) := by
-    filter_upwards [hs] with r hR
-    exact (angular_jac_measurable h hc hf p hR.1).aestronglyMeasurable
-  exact (hasDerivAt_integral_of_dominated_loc_of_deriv_le (F := F) (F' := D)
-    hs hm (angular_jac_integrable h hc hf p hr)
-    (angle_slope_integrable h hc hf p hr.le).1
-    (Eventually.of_forall fun θ _ hx => slope_bound h hc p (Ioo_subset_Icc_self hx) θ)
-    (slopeMajorant_integrable h hc hf p (R+1))
-    (Eventually.of_forall fun θ r _ => ((spoke_jacobi h hc p θ).1 r).1)).2
-
-theorem area_deriv (p : V) {R : ℝ} (hr : 0 < R) :
-    HasDerivAt (ballArea h hc hf p) (perimeter h hc p R) R := by
-  have ci := (polar_ball h hc hf p R (continuous_const (y := (1 : ℝ)))).1.integral_prod_right
-  have hi : IntervalIntegrable (perimeter h hc p) volume 0 R := by
-    rw [intervalIntegrable_iff_integrableOn_Ioc_of_le hr.le]
-    simp only [polarIntegrand,mul_one] at ci
-    exact ci
-  have co : ContinuousOn (perimeter h hc p) (Ioi 0) :=
-    fun _ hx => (perimeter_deriv h hc hf p hx).continuousAt.continuousWithinAt
-  have hd := intervalIntegral.integral_hasDerivAt_right hi
-    (show StronglyMeasurableAtFilter (perimeter h hc p) (𝓝 R) volume from
-      ⟨Ioi 0,Ioi_mem_nhds hr,co.aestronglyMeasurable measurableSet_Ioi⟩)
-    (perimeter_deriv h hc hf p hr).continuousAt
-  apply hd.congr_of_eventuallyEq
-  filter_upwards [Ioi_mem_nhds hr] with s hs
-  exact area_perimeter h hc hf p (le_of_lt hs)
-
-theorem area_second (p : V) {R : ℝ} (hr : 0 < R) :
-    HasDerivAt (deriv (ballArea h hc hf p))
-      (2 * π - ∫ x in geoBall h hc hf p R, curvature h x ∂areaMeasure h) R := by
-  rw [polar_gauss_bonnet h hc hf p hr.le,sub_sub_cancel]
-  apply (perimeter_deriv h hc hf p hr).congr_of_eventuallyEq
-  filter_upwards [Ioi_mem_nhds hr] with s hs
-  exact (area_deriv h hc hf p hs).deriv
 
 end
 end Plane283476
@@ -6521,21 +5963,6 @@ theorem energy_exhaustion (p : V) :
   exact (ofReal_integral_eq_lintegral_ofReal (energy_integrable h hc hf p
     (Nat.cast_nonneg n)) (Eventually.of_forall (ed_nonneg h hc hf p n))).symm
 
-theorem finite_energy_of_scales (p : V) {C : ℝ}
-    (ha : ∀ M, ∃ R, M < R ∧ ballArea h hc hf p R ≤ C*R^2) :
-    (∫⁻ x, ENNReal.ofReal (forward h hc hf x ^ 2) ∂liouville h) < ∞ := by
-  rw [energy_exhaustion h hc hf p]
-  exact lt_of_le_of_lt (iSup_le fun n => ENNReal.ofReal_le_ofReal
-    (bounded_energy (energy_nonneg h hc hf p) (coarse_estimate h hc hf p) ha
-      (Nat.cast_nonneg n))) ENNReal.ofReal_lt_top
-
-theorem bangert_emmerich (p : V) (ha : AreaScales (ballArea h hc hf p)) : IsEuclideanPlane g := by
-  apply euclidean_of_forward_lintegral h hc hf
-  rw [energy_exhaustion h hc hf p]
-  have he (n : ℕ) := scales_rigidity ha (energy_nonneg h hc hf p) (energy_monotone h hc hf p)
-    (coarse_estimate h hc hf p) (tail_estimate h hc hf p) (Nat.cast_nonneg n)
-  simp [he]
-
 end
 end Plane283476
 
@@ -6626,11 +6053,6 @@ lemma calibration_bound {a b s : ℝ} (ha : 0 < a) (hs : b ≤ s) (v : ℝ) :
   have hh := calibration_square (v := v) (calibration_identity hp s).le
   rw [calibration_clamp (a := a) hs]
   field_simp
-  linarith
-
-lemma calibration_endpoints {c T u v Fu Fv : ℝ} (hs : 2*T ≤ u+v)
-    (hu : u-π*c/2 ≤ Fu) (hv : v-π*c/2 ≤ Fv) :
-    4*T - 2*Fu - 2*Fv ≤ 2*π*c := by
   linarith
 
 end
@@ -6746,15 +6168,6 @@ lemma calibration_segment {a b x y : ℝ} (ha : 0 < a) (hxy : x ≤ y)
   unfold G c
   exact le_of_eq (by ring)
 
-theorem euclidean_of_incidence (h : IsRiemannianMetric g) (hc : IsGeodesicallyComplete g)
-    (hf : FifthPostulate g) (p : V) {m : ℝ → ℝ}
-    (hi : IncidenceEstimate (ballArea h hc hf p) m) : IsEuclideanPlane g := by
-  apply bangert_emmerich h hc hf p
-  apply incidence_area_scales _ hi
-  intro r
-  rw [area_real]
-  exact measureReal_nonneg
-
 end
 end Plane283476
 
@@ -6769,9 +6182,6 @@ variable {g : MetricData}
 variable (h : IsRiemannianMetric g) (hc : IsGeodesicallyComplete g) (hf : FifthPostulate g)
 
 def orbitRadius (p : V) (x : Phase) := ⨅ t : ℝ, geoDist h hc hf p (ray hc x t)
-
-lemma orbitRadius_nonneg (p : V) (x : Phase) : 0 ≤ orbitRadius h hc hf p x :=
-  le_ciInf fun _ => sqrt_nonneg _
 
 lemma orbitRadius_le (p : V) (x : Phase) (t : ℝ) :
     orbitRadius h hc hf p x ≤ geoDist h hc hf p (ray hc x t) :=
@@ -7194,7 +6604,6 @@ lemma angular_pair_bound {I : ℝ → ℝ≥0∞} (mi : Measurable I) (hi : ∀ 
     _ ≤ _ := by
       rw [lintegral_lintegral_swap mr.aemeasurable]
       exact (add_le_add hd hd).trans (le_of_eq (by ring))
-
 
 end
 end Plane283476
@@ -7620,13 +7029,6 @@ lemma scale_tail (n : ℕ) {a R : ℝ} (ha : 0 < a) (hr : a ≤ R) (b : ℝ) :
         (pow_le_pow_left₀ hn.le hm _))) (by positivity),sub_add_cancel]
   · simp [hb]
 
-lemma scale_support (n : ℕ) (a R : ℝ) (hr : a ≤ R) :
-    ∀ᵐ s ∂scales n a R, s ∈ Icc a R := by
-  rw [scales,ae_add_measure_iff]
-  exact ⟨(withDensity_absolutelyContinuous _ _).ae_le (ae_restrict_mem measurableSet_Icc),
-    Measure.smul_absolutelyContinuous.ae_le
-      ((ae_dirac_iff measurableSet_Icc).mpr (right_mem_Icc.mpr hr))⟩
-
 theorem scale_layers {α : Type*} [MeasurableSpace α] {μ : Measure α} [SFinite μ]
     {b : α → ℝ} (mb : Measurable b) {f : α → ℝ≥0∞} (mf : Measurable f)
     (n : ℕ) {a R : ℝ} (ha : 0 < a) (hr : a ≤ R) :
@@ -7901,17 +7303,6 @@ theorem integrated_incidence (hg : IsCompleteGeodesic g γ) (hu : ∀ s, energy 
     (mul_le_mul_right (area_layers h hc hf (γ 0) ha hr.le) (8 : ℝ≥0∞))
   rw [← mul_add] at hb
   exact hb.trans (mul_le_mul_right hx 8)
-
-lemma lineMass_nonnegative (p : V) (γ : ℝ → V) (r : ℝ) :
-    0 ≤ lineMass h hc hf p γ r := measureReal_nonneg
-
-lemma lineMass_measurable (p : V) (hg : IsCompleteGeodesic g γ)
-    (hu : ∀ s, energy g γ s = 1) :
-    Measurable (lineMass h hc hf p γ) :=
-  (lineMass_mono h hc hf p hg hu).measurable
-
-lemma ballArea_measurable (p : V) : Measurable (ballArea h hc hf p) :=
-  (area_monotone h hc hf p).measurable
 
 end
 end Plane283476
