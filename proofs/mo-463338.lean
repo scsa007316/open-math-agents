@@ -16,7 +16,4 @@ theorem OMA.solution : type_of% @OMA.S_mo_463338.main := by
     rintro x ⟨_,c,_,rfl⟩
     exact W.sum_mem fun i _ => W.smul_mem _ (Submodule.subset_span (Set.mem_range_self _))
   have hnull : volume S = 0 := measure_mono_null hsub (Measure.addHaar_submodule volume W hW)
-  have hinull : volume (interior S) = 0 := measure_mono_null interior_subset hnull
-  refine ⟨?_, hnull⟩
-  by_contra hn
-  exact (isOpen_interior.measure_pos volume (Set.nonempty_iff_ne_empty.mpr hn)).ne' hinull
+  exact ⟨volume.interior_eq_empty_of_null hnull, hnull⟩

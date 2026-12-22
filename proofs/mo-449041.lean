@@ -2,9 +2,9 @@ import OMAStatements.S_mo_449041
 
 open scoped TensorProduct BigOperators
 
-namespace OMA.S_mo_449041
+open OMA.S_mo_449041
 
-theorem complete : type_of% @OMA.S_mo_449041.main := by
+theorem OMA.solution : type_of% @OMA.S_mo_449041.main := by
   intro K U V I J _ _ _ _ _ _ _ W _ _ A B v l p i D
   classical
   have hcompress : compress l v (tensorAction A B) = ∑ j, (l (A j v)) • B j := by
@@ -25,12 +25,6 @@ theorem complete : type_of% @OMA.S_mo_449041.main := by
       rw [TensorProduct.tmul_sum]
       exact Finset.sum_congr rfl fun j _ => TensorProduct.smul_tmul (e j) v (B j x)
     refine ⟨hi, ?_⟩
-    rw [← hcompress]
+    rw [← hcompress, compress, hi]
     ext x
-    have hh := LinearMap.congr_fun hi x
-    simpa [compress, contraction, insertion] using congrArg (contraction l) hh
-
-end OMA.S_mo_449041
-
-theorem OMA.solution : type_of% @OMA.S_mo_449041.main :=
-  OMA.S_mo_449041.complete
+    simp [contraction, insertion]
