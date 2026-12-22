@@ -9,6 +9,10 @@ import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.NormNum.Prime
 import Mathlib.NumberTheory.LucasPrimality
+set_option maxHeartbeats 0 in
+section
+set_option maxRecDepth 22000 in
+section
 
 /-!
 # An elliptic-curve certificate for a large prime factor
@@ -19,43 +23,28 @@ prime factors. The point count uses at most two y-coordinates for each x.
 
 namespace MO239499
 
-
 open WeierstrassCurve
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private abbrev RawPoint (N : ℕ) := Option (ZMod N × ZMod N)
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private def shortCurve {N : ℕ} (a b : ZMod N) : WeierstrassCurve.Affine (ZMod N) :=
   ⟨0, 0, 0, a, b⟩
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private def coordinates {p : ℕ} {W : WeierstrassCurve.Affine (ZMod p)} :
     W.Point → RawPoint p
   | .zero => none
   | .some x y _ => some (x, y)
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private def reducePoint {N p : ℕ} (f : ZMod N →+* ZMod p) (P : RawPoint N) : RawPoint p :=
   P.map fun v => (f v.1, f v.2)
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private def affineResult {N : ℕ} (x u y t : ZMod N) : RawPoint N :=
   let z := t ^ 2 - x - u
   some (z, -(t * (z - x) + y))
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private def checkedStep {N : ℕ} (x u y num den : ZMod N) : Option (RawPoint N) :=
   if den.val.Coprime N then some (affineResult x u y (num * den⁻¹)) else none
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private def checkedAdd {N : ℕ} (a : ZMod N) :
     RawPoint N → RawPoint N → Option (RawPoint N)
   | none, Q => some Q
@@ -67,8 +56,6 @@ private def checkedAdd {N : ℕ} (a : ZMod N) :
       else none
     else checkedStep x u y (y - v) (x - u)
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem inverse_reduces {N p : ℕ} [NeZero N] [Fact p.Prime]
     (f : ZMod N →+* ZMod p) {z : ZMod N} (hc : z.val.Coprime N) :
     f z ≠ 0 ∧ f z⁻¹ = (f z)⁻¹ := by
@@ -83,8 +70,6 @@ private theorem inverse_reduces {N p : ℕ} [NeZero N] [Fact p.Prime]
     exact zero_ne_one hm
   exact ⟨hn, mul_left_cancel₀ hn (hm.trans (mul_inv_cancel₀ hn).symm)⟩
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem affineResult_correct {N p : ℕ} [NeZero N] [Fact p.Prime]
     (f : ZMod N →+* ZMod p) {a b x u y v num den : ZMod N}
     (hP : (shortCurve (f a) (f b)).Nonsingular (f x) (f y))
@@ -100,8 +85,6 @@ private theorem affineResult_correct {N p : ℕ} [NeZero N] [Fact p.Prime]
   rw [hs]
   simp [reducePoint, affineResult, shortCurve, div_eq_mul_inv, (inverse_reduces f hc).2]
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem checkedAdd_correct {N p : ℕ} [NeZero N] [Fact p.Prime]
     (f : ZMod N →+* ZMod p) {a b : ZMod N}
     {U V R : RawPoint N} (P Q : (shortCurve (f a) (f b)).Point)
@@ -165,8 +148,6 @@ private theorem checkedAdd_correct {N p : ℕ} [NeZero N] [Fact p.Prime]
             (by rw [Affine.slope_of_X_ne hxx, map_sub, map_sub])
         · simp [checkedAdd, hx, checkedStep, hden] at hc
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private def checkedMul {N : ℕ} (a : ZMod N) (P : RawPoint N) (n : ℕ) :
     Option (RawPoint N) :=
   Nat.binaryRec (some none) (fun bit _ R => do
@@ -174,8 +155,6 @@ private def checkedMul {N : ℕ} (a : ZMod N) (P : RawPoint N) (n : ℕ) :
     let T ← checkedAdd a Q Q
     if bit then checkedAdd a T P else some T) n
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem checkedMul_correct {N p : ℕ} [NeZero N] [Fact p.Prime]
     (f : ZMod N →+* ZMod p) {a b : ZMod N} {P : RawPoint N}
     (P' : (shortCurve (f a) (f b)).Point)
@@ -211,15 +190,11 @@ private theorem checkedMul_correct {N p : ℕ} [NeZero N] [Fact p.Prime]
           have hR := checkedAdd_correct f (n • P' + n • P') P' hT' hP h
           simpa only [Nat.bit_true, two_mul, add_nsmul, one_nsmul] using hR
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private def pointTag {p : ℕ} (a b : ZMod p) :
     (shortCurve a b).Point → Option (ZMod p × Bool)
   | .zero => none
   | .some x y _ => some (x, decide (y.val ≤ (-y).val))
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem pointTag_injective {p : ℕ} [Fact p.Prime] (a b : ZMod p) :
     Function.Injective (pointTag a b) := by
   intro P Q h
@@ -240,8 +215,6 @@ private theorem pointTag_injective {p : ℕ} [Fact p.Prime] (a b : ZMod p) :
     simp only [Affine.Point.some.injEq]
     exact ⟨trivial, hn.trans hvv⟩
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 /-- A prime-order point modulo every prime divisor gives a certificate for N
 when the order exceeds the elementary point-count bound at sqrt N. -/
 theorem prime_of_curve_certificate {N q : ℕ}
@@ -285,14 +258,10 @@ theorem prime_of_curve_certificate {N q : ℕ}
 
 /- The certificate can supply inverses for the finite arithmetic check.
 The soundness proof identifies each checked inverse with the canonical one. -/
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private def checkedStepWithInverse {N : ℕ} (x u y num den inv : ZMod N) :
     Option (RawPoint N) :=
   if den * inv = 1 then some (affineResult x u y (num * inv)) else none
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem checkedStepWithInverse_sound {N : ℕ} [NeZero N]
     {x u y num den inv : ZMod N} {R : RawPoint N}
     (h : checkedStepWithInverse x u y num den inv = some R) :
@@ -307,8 +276,6 @@ private theorem checkedStepWithInverse_sound {N : ℕ} [NeZero N]
     simpa only [checkedStepWithInverse, hv, if_true] using h
   · simp [checkedStepWithInverse, hv] at h
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private def checkedAddWithInverse {N : ℕ} (a inv : ZMod N) :
     RawPoint N → RawPoint N → Option (RawPoint N)
   | none, Q => some Q
@@ -320,8 +287,6 @@ private def checkedAddWithInverse {N : ℕ} (a inv : ZMod N) :
       else none
     else checkedStepWithInverse x u y (y - v) (x - u) inv
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem checkedAddWithInverse_sound {N : ℕ} [NeZero N]
     {a inv : ZMod N} {P Q R : RawPoint N}
     (h : checkedAddWithInverse a inv P Q = some R) :
@@ -344,93 +309,14 @@ private theorem checkedAddWithInverse_sound {N : ℕ} [NeZero N]
       simpa only [checkedAddWithInverse, hx, if_false] using h
     simpa only [checkedAdd, hx, if_false] using checkedStepWithInverse_sound hstep
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
-private def checkedMulWithInverses {N : ℕ} (a : ZMod N) (P : RawPoint N) (n : ℕ) :
-    List (ℕ × ℕ) → Option (RawPoint N) :=
-  Nat.binaryRec (fun _ => some none)
-    (fun bit n R inverses =>
-      if n = 0 ∧ bit = false then some none
-      else match inverses with
-        | [] => none
-        | w :: ws => do
-          let Q ← R ws
-          let T ← checkedAddWithInverse a (w.1 : ZMod N) Q Q
-          if bit then checkedAddWithInverse a (w.2 : ZMod N) T P else some T) n
-
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
-private theorem checkedMulWithInverses_sound {N : ℕ} [NeZero N]
-    (a : ZMod N) (P : RawPoint N) (n : ℕ) :
-    ∀ (ws : List (ℕ × ℕ)) {R : RawPoint N},
-      checkedMulWithInverses a P n ws = some R → checkedMul a P n = some R := by
-  induction n using Nat.binaryRec with
-  | zero =>
-    intro ws R h
-    simpa only [checkedMulWithInverses, checkedMul, Nat.binaryRec_zero] using h
-  | bit bit n ih =>
-    intro ws R h
-    by_cases hzero : n = 0 ∧ bit = false
-    · obtain ⟨rfl, rfl⟩ := hzero
-      change checkedMulWithInverses a P 0 ws = some R at h
-      change checkedMul a P 0 = some R
-      simpa only [checkedMulWithInverses, checkedMul, Nat.binaryRec_zero] using h
-    rw [checkedMulWithInverses, Nat.binaryRec_eq bit n (Or.inl rfl)] at h
-    simp only [hzero, if_false] at h
-    rw [checkedMul, Nat.binaryRec_eq bit n (Or.inl rfl)]
-    change (do
-      let Q ← checkedMul a P n
-      let T ← checkedAdd a Q Q
-      if bit then checkedAdd a T P else some T) = some R
-    cases ws with
-    | nil => simp at h
-    | cons w ws =>
-      change (do
-        let Q ← checkedMulWithInverses a P n ws
-        let T ← checkedAddWithInverse a (w.1 : ZMod N) Q Q
-        if bit then checkedAddWithInverse a (w.2 : ZMod N) T P else some T) = some R at h
-      cases hQ : checkedMulWithInverses a P n ws with
-      | none => simp [hQ, Bind.bind, Option.bind] at h
-      | some Q =>
-        have hQ' := ih ws hQ
-        cases hT : checkedAddWithInverse a (w.1 : ZMod N) Q Q with
-        | none => simp [hQ, hT, Bind.bind, Option.bind] at h
-        | some T =>
-          have hT' := checkedAddWithInverse_sound hT
-          cases bit
-          · simp [hQ, hT, Bind.bind, Option.bind] at h
-            subst R
-            simp [hQ', hT', Bind.bind, Option.bind]
-          · simp [hQ, hT, Bind.bind, Option.bind] at h
-            simpa [hQ', hT', Bind.bind, Option.bind] using checkedAddWithInverse_sound h
-
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
-/-- A curve certificate whose scalar multiplication supplies the inverses used
-in its affine additions. Lean checks every inverse by multiplication. -/
-theorem prime_of_curve_certificate_with_inverses {N q : ℕ}
-    (hN : 1 < N) (hq : q.Prime) (hsize : N < (q / 2) ^ 2)
-    (a b x y : ZMod N) (inverses : List (ℕ × ℕ))
-    (heq : y ^ 2 = x ^ 3 + a * x + b) (hy : (2 * y).val.Coprime N)
-    (hcheck : checkedMulWithInverses a (some (x, y)) q inverses = some none) :
-    N.Prime := by
-  let : NeZero N := ⟨by omega⟩
-  exact prime_of_curve_certificate hN hq hsize a b x y heq hy
-    (checkedMulWithInverses_sound a (some (x, y)) q inverses hcheck)
-
-
 /- Compute an inverse candidate by tracking the alternating signs of Euclid coefficients.
 The inverse-witness checker then validates the candidate. -/
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private def inverseCandidateLoop (N : ℕ) : ℕ → ℕ → ℕ → ℕ → ℕ → Bool → ℕ
   | 0, _, _, _, _, _ => 0
   | fuel + 1, r, s, u, v, neg =>
     if s = 0 then (if neg then N - u % N else u % N)
     else inverseCandidateLoop N fuel s (r % s) v (u + (r / s) * v) (!neg)
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private def checkedAddCompact {N : ℕ} (a : ZMod N) (P Q : RawPoint N) :
     Option (RawPoint N) :=
   let den := match P, Q with
@@ -439,16 +325,12 @@ private def checkedAddCompact {N : ℕ} (a : ZMod N) (P Q : RawPoint N) :
   let w := inverseCandidateLoop N (2 * N.log2 + 2) N den.val 0 1 true
   checkedAddWithInverse a (w : ZMod N) P Q
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem checkedAddCompact_sound {N : ℕ} [NeZero N]
     {a : ZMod N} {P Q R : RawPoint N} (h : checkedAddCompact a P Q = some R) :
     checkedAdd a P Q = some R := by
   unfold checkedAddCompact at h
   exact checkedAddWithInverse_sound h
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private def checkedMulCompact {N : ℕ} (a : ZMod N) (P : RawPoint N) (n : ℕ) :
     Option (RawPoint N) :=
   Nat.binaryRec (some none) (fun bit _ R => do
@@ -456,8 +338,6 @@ private def checkedMulCompact {N : ℕ} (a : ZMod N) (P : RawPoint N) (n : ℕ) 
     let T ← checkedAddCompact a Q Q
     if bit then checkedAddCompact a T P else some T) n
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem checkedMulCompact_sound {N : ℕ} [NeZero N]
     (a : ZMod N) (P : RawPoint N) (n : ℕ) :
     ∀ {R}, checkedMulCompact a P n = some R → checkedMul a P n = some R := by
@@ -492,13 +372,11 @@ private theorem checkedMulCompact_sound {N : ℕ} [NeZero N]
         · simp [hQ, hT, Bind.bind, Option.bind] at h
           simpa [hQ', hT', Bind.bind, Option.bind] using checkedAddCompact_sound h
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 /-- Check curve multiplication with computed inverse candidates. -/
 theorem prime_of_curve_certificate_compact {N q : ℕ}
-    (hN : 1 < N) (hq : q.Prime) (hsize : N < (q / 2) ^ 2)
-    (a b x y : ZMod N) (heq : y ^ 2 = x ^ 3 + a * x + b)
-    (hy : (2 * y).val.Coprime N) (hcheck : checkedMulCompact a (some (x, y)) q = some none) :
+    (hq : q.Prime)
+    (a b x y : ZMod N) (hN : 1 < N := by decide +kernel) (hsize : N < (q / 2) ^ 2 := by decide +kernel) (heq : y ^ 2 = x ^ 3 + a * x + b := by decide +kernel)
+    (hy : (2 * y).val.Coprime N := by decide +kernel) (hcheck : checkedMulCompact a (some (x, y)) q = some none := by decide +kernel) :
     N.Prime := by
   let : NeZero N := ⟨by omega⟩
   exact prime_of_curve_certificate hN hq hsize a b x y heq hy
@@ -515,8 +393,6 @@ the odd multiples of half the order of (2, 2) in the product ring.
 
 namespace MO239499
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem powerOfInvolution {M : Type*} [Monoid M] {x s : M} {k : ℕ}
     (hpow : x ^ k = s) (hsq : s ^ 2 = 1) (hne : s ≠ 1) :
     0 < orderOf x / 2 ∧
@@ -568,14 +444,10 @@ private theorem powerOfInvolution {M : Type*} [Monoid M] {x s : M} {k : ℕ}
   rintro ⟨t, rfl⟩
   exact (hPowOdd t).trans hdPow
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 /-- Half the multiplicative order of 2 in the product of the two modular rings. -/
 noncomputable def leastCommonExponent (p q : ℕ) : ℕ :=
   orderOf ((2 : ZMod p), (2 : ZMod q)) / 2
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 theorem leastCommonExponent_eq_lcm (p q : ℕ) :
     leastCommonExponent p q = Nat.lcm (orderOf (2 : ZMod p)) (orderOf (2 : ZMod q)) / 2 := by
   unfold leastCommonExponent
@@ -589,15 +461,11 @@ theorem leastCommonExponent_eq_lcm (p q : ℕ) :
     exact Nat.lcm_dvd (orderOf_dvd_of_pow_eq_one (congrArg Prod.fst h))
       (orderOf_dvd_of_pow_eq_one (congrArg Prod.snd h))
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem twoPow_eq_negOne_iff (p e : ℕ) :
     (2 : ZMod p) ^ e = -1 ↔ p ∣ 2 ^ e + 1 := by
   rw [← ZMod.natCast_eq_zero_iff (2 ^ e + 1) p]
   simp only [Nat.cast_add, Nat.cast_pow, Nat.cast_ofNat, Nat.cast_one, add_eq_zero_iff_eq_neg]
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem pairPow_eq_negOne_iff (p q e : ℕ) :
     ((2 : ZMod p), (2 : ZMod q)) ^ e = (-1, -1) ↔ p ∣ 2 ^ e + 1 ∧ q ∣ 2 ^ e + 1 := by
   constructor
@@ -607,8 +475,6 @@ private theorem pairPow_eq_negOne_iff (p q e : ℕ) :
   · rintro ⟨hp, hq⟩
     exact Prod.ext ((twoPow_eq_negOne_iff p e).mpr hp) ((twoPow_eq_negOne_iff q e).mpr hq)
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 /-- Given one simultaneous minus-one exponent, every such exponent is an odd multiple
 of the least one. -/
 theorem leastCommonExponent_spec {p q k : ℕ} (hp : 2 < p)
@@ -631,8 +497,6 @@ theorem leastCommonExponent_spec {p q k : ℕ} (hp : 2 < p)
     ((pairPow_eq_negOne_iff p q k).mpr ⟨hpk, hqk⟩) hsq hne
   exact ⟨hpos, fun e => (pairPow_eq_negOne_iff p q e).symm.trans (hs e)⟩
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 /-- The least simultaneous exponent divides the starting exponent and works
 for both divisors. -/
 theorem leastCommonExponent_reduction {p q k : ℕ} (hp : 2 < p)
@@ -643,21 +507,6 @@ theorem leastCommonExponent_reduction {p q k : ℕ} (hp : 2 < p)
   have hd := (h (leastCommonExponent p q)).mpr ⟨0, by simp⟩
   obtain ⟨a, ha⟩ := (h k).mp ⟨hpk, hqk⟩
   exact ⟨hpos, ⟨2 * a + 1, ha⟩, hd⟩
-
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
-/-- The resulting exponent is the minimum of the simultaneous exponents. -/
-theorem leastCommonExponent_isLeast {p q k : ℕ} (hp : 2 < p)
-    (hpk : p ∣ 2 ^ k + 1) (hqk : q ∣ 2 ^ k + 1) :
-    IsLeast {e : ℕ | p ∣ 2 ^ e + 1 ∧ q ∣ 2 ^ e + 1} (leastCommonExponent p q) := by
-  obtain ⟨_, h⟩ := leastCommonExponent_spec hp hpk hqk
-  refine ⟨(h (leastCommonExponent p q)).mpr ⟨0, by simp⟩, ?_⟩
-  intro e he
-  obtain ⟨a, ha⟩ := (h e).mp he
-  calc
-    leastCommonExponent p q = leastCommonExponent p q * 1 := (Nat.mul_one _).symm
-    _ ≤ leastCommonExponent p q * (2 * a + 1) := Nat.mul_le_mul_left _ (by omega)
-    _ = e := ha.symm
 
 end MO239499
 
@@ -670,15 +519,11 @@ the size of the exponent.
 
 namespace MO239499
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem squareAddThree_eq_zero {m n : ℕ} (h : m ∣ n ^ 2 + 3) :
     (n : ZMod m) ^ 2 + 3 = 0 := by
   simpa only [Nat.cast_add, Nat.cast_pow, Nat.cast_ofNat] using
     (ZMod.natCast_eq_zero_iff (n ^ 2 + 3) m).mpr h
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime_mod_three_of_dvd_square_add_three {ℓ n : ℕ}
     (hℓ : ℓ.Prime) (hlt : 3 < ℓ) (hdvd : ℓ ∣ n ^ 2 + 3) : ℓ % 3 = 1 := by
   let : Fact ℓ.Prime := ⟨hℓ⟩
@@ -713,8 +558,6 @@ private theorem prime_mod_three_of_dvd_square_add_three {ℓ n : ℕ}
   have hmod := Nat.mod_eq_zero_of_dvd hdiv
   omega
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 /-- In the MO 239499 search, the congruence on the least common exponent excludes
 a factor of 9 and restricts every prime divisor above 3 to 1 modulo 3. -/
 theorem exponent_divisibility_constraints {d n : ℕ} (h : 2 * d ∣ n ^ 2 + 3) :
@@ -739,8 +582,6 @@ stronger product residue.
 
 namespace MO239499
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem orderOfTwo_dvd_twice {p d : ℕ} (h : p ∣ 2 ^ d + 1) :
     orderOf (2 : ZMod p) ∣ 2 * d := by
   have hzero : (2 : ZMod p) ^ d + 1 = 0 := by
@@ -750,14 +591,10 @@ private theorem orderOfTwo_dvd_twice {p d : ℕ} (h : p ∣ 2 ^ d + 1) :
   apply orderOf_dvd_of_pow_eq_one
   rw [Nat.mul_comm 2 d, pow_mul, hpow, neg_one_sq]
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem two_ne_zero_of_lt {p : ℕ} (hp : 2 < p) : (2 : ZMod p) ≠ 0 := by
   intro h
   exact (Nat.not_dvd_of_pos_of_lt (by decide) hp) ((ZMod.natCast_eq_zero_iff 2 p).mp h)
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem dvd_other_sub_one {a p q : ℕ} (hp : 0 < p) (hq : 0 < q)
     (h : a ∣ p - 1) (hprod : a ∣ p * q - 1) : a ∣ q - 1 := by
   have hm : 1 ≡ p [MOD a] := (Nat.modEq_iff_dvd' hp).2 h
@@ -767,8 +604,6 @@ private theorem dvd_other_sub_one {a p q : ℕ} (hp : 0 < p) (hq : 0 < q)
     simpa only [one_mul] using hm.mul_right q
   exact (Nat.modEq_iff_dvd' hq).1 (hm'.trans hqmod.symm)
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 /-- Both prime factors are 1 modulo twice the least common exponent. -/
 theorem leastCommonExponent_dvd_prime_sub_one {p q d : ℕ}
     (hp : p.Prime) (hq : q.Prime) (hp2 : 2 < p) (hq2 : 2 < q)
@@ -792,28 +627,6 @@ theorem leastCommonExponent_dvd_prime_sub_one {p q d : ℕ}
   rw [hfull]
   exact ⟨Nat.lcm_dvd hpOrder hqOther, Nat.lcm_dvd hpOther hqOrder⟩
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
-/-- A factor of 3 in the exponent forces the product into one class modulo 72. -/
-theorem product_mod_seventyTwo_of_three_dvd {d p q n : ℕ}
-    (hd : 3 ∣ d) (hdiv : 2 * d ∣ n ^ 2 + 3) (hn : n % 2 = 1)
-    (he : p * q = 4 + n ^ 2) : p * q % 72 = 13 := by
-  have h3 := (hd.trans (dvd_mul_left d 2)).trans hdiv
-  have hsq : 3 ∣ n ^ 2 := by
-    simpa only [Nat.add_sub_cancel] using Nat.dvd_sub h3 (dvd_refl 3)
-  obtain ⟨m, rfl⟩ := (by decide : Nat.Prime 3).dvd_of_dvd_pow hsq
-  have hm : m % 2 = 1 := by omega
-  have hs : m ^ 2 % 8 = 1 := by
-    rw [Nat.pow_mod]
-    have hb := Nat.mod_lt m (by decide : 0 < 8)
-    have ho : m % 8 % 2 = 1 := by
-      rw [Nat.mod_mod_of_dvd _ (by decide : 2 ∣ 8)]
-      exact hm
-    interval_cases hrem : m % 8 <;> simp_all
-  rw [he, mul_pow]
-  norm_num
-  omega
-
 end MO239499
 
 /-!
@@ -825,8 +638,6 @@ three Euler tests cover all eligible prime pairs.
 
 namespace MO239499.At1226
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 /-- The residue conditions leave three exponents in the next finite range. -/
 theorem admissible_exponents_between_1202_and_1262 {d n : ℕ}
     (lo : 1202 < d) (hi : d < 1262) (hfour : d % 4 = 2)
@@ -853,30 +664,12 @@ theorem admissible_exponents_between_1202_and_1262 {d n : ℕ}
   have h1258 := bad (m := 1258) (r := 17) (by norm_num) (by decide) (by decide) (by decide)
   omega
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
-/-- 1262 is the first exponent above 1238 satisfying the residue conditions. -/
-theorem first_admissible_exponent_above_1238 :
-    IsLeast {d : ℕ | 1238 < d ∧ d % 4 = 2 ∧
-      ∃ n : ℕ, n % 2 = 1 ∧ 2 * d ∣ n ^ 2 + 3} 1262 := by
-  refine ⟨⟨by decide, by decide, 87, by decide, by decide⟩, ?_⟩
-  rintro d ⟨hd, hfour, n, _, hdiv⟩
-  by_contra h
-  have hcases := admissible_exponents_between_1202_and_1262
-    (by omega : 1202 < d) (by omega : d < 1262) hfour hdiv
-  omega
-
-
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem binaryPower_eq {M : Type*} [Monoid M] (z : M) (e : ℕ) :
     npowBinRec e z = z ^ e := by
   induction e with
   | zero => simp [npowBinRec_zero]
   | succ e ih => rw [npowBinRec_succ, ih, pow_succ]
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem oddSquareAddFour (n : ℕ) (hn : n % 2 = 1) :
     (4 + n ^ 2) % 8 = 5 := by
   rw [Nat.add_mod, Nat.pow_mod]
@@ -884,17 +677,11 @@ private theorem oddSquareAddFour (n : ℕ) (hn : n % 2 = 1) :
   have ho : n % 8 % 2 = 1 := by rw [Nat.mod_mod_of_dvd _ (by decide : 2 ∣ 8)]; exact hn
   interval_cases hrem : n % 8 <;> simp_all
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private abbrev PrimeFactor := {p : ℕ // p.Prime}
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private def factorValues (factors : List PrimeFactor) : List ℕ :=
   factors.map Subtype.val
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime_mem_factors {p : ℕ} (hp : p.Prime) (factors : List PrimeFactor)
     (hd : p ∣ (factorValues factors).prod) : p ∈ factorValues factors := by
   induction factors with
@@ -906,20 +693,16 @@ private theorem prime_mem_factors {p : ℕ} (hp : p.Prime) (factors : List Prime
     · exact List.mem_cons.mpr (Or.inl ((Nat.dvd_prime_two_le head.property hp.two_le).1 first))
     · exact List.mem_cons.mpr (Or.inr (ih rest))
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem primeOfLucas (m base : ℕ) (factors : List PrimeFactor)
-    (complete : (factorValues factors).prod = m - 1)
-    (fermat : npowBinRec (m - 1) (base : ZMod m) = 1)
+    (complete : (factorValues factors).prod = m - 1 := by decide +kernel)
+    (fermat : npowBinRec (m - 1) (base : ZMod m) = 1 := by decide +kernel)
     (order : ∀ p ∈ factorValues factors,
-      npowBinRec ((m - 1) / p) (base : ZMod m) ≠ 1) : m.Prime := by
+      npowBinRec ((m - 1) / p) (base : ZMod m) ≠ 1 := by decide +kernel) : m.Prime := by
   refine lucas_primality m (base : ZMod m) (by simpa only [binaryPower_eq] using fermat) ?_
   intro p hp hd
   rw [← complete] at hd
   simpa only [binaryPower_eq] using order p (prime_mem_factors hp factors hd)
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private def eulerRejects (r s : ℕ) : Prop :=
   let residue := npowBinRec ((r - 1) / 2) (s : ZMod r)
   residue ≠ 0 ∧ residue ≠ 1
@@ -928,10 +711,8 @@ private instance (r s : ℕ) : Decidable (eulerRejects r s) := by
   unfold eulerRejects
   infer_instance
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
-private theorem nonSquareFromEuler {r s n : ℕ} (hr : r.Prime) (odd : r % 2 = 1)
-    (reject : eulerRejects r s) (hyp : n ^ 2 ≡ s [MOD r]) : False := by
+private theorem nonSquareFromEuler {r s n : ℕ} (hr : r.Prime)
+    (reject : eulerRejects r s) (hyp : n ^ 2 ≡ s [MOD r]) (odd : r % 2 = 1 := by decide) : False := by
   let : Fact r.Prime := ⟨hr⟩
   have hv : (n : ZMod r) ^ 2 = (s : ZMod r) := by
     simpa only [Nat.cast_pow] using (ZMod.natCast_eq_natCast_iff _ _ _).2 hyp
@@ -943,30 +724,16 @@ private theorem nonSquareFromEuler {r s n : ℕ} (hr : r.Prime) (odd : r % 2 = 1
   simp only [binaryPower_eq, hpow, ZMod.pow_card_sub_one] at reject
   split at reject <;> simp_all
 
-set_option maxRecDepth 22000 in
-
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime241 : Nat.Prime 241 := by norm_num
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime5 : Nat.Prime 5 := by norm_num
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime2 : Nat.Prime 2 := by norm_num
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime89 : Nat.Prime 89 := by norm_num
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime613 : Nat.Prime 613 := by norm_num
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime17458241 : Nat.Prime 17458241 :=
   primeOfLucas 17458241 3
     [⟨2, prime2⟩,
@@ -978,22 +745,13 @@ private theorem prime17458241 : Nat.Prime 17458241 :=
     ⟨5, prime5⟩,
     ⟨89, prime89⟩,
     ⟨613, prime613⟩]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime3 : Nat.Prime 3 := by norm_num
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime881 : Nat.Prime 881 := by norm_num
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime43 : Nat.Prime 43 := by norm_num
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime1549 : Nat.Prime 1549 :=
   primeOfLucas 1549 2
     [⟨2, prime2⟩,
@@ -1001,14 +759,9 @@ private theorem prime1549 : Nat.Prime 1549 :=
     ⟨3, prime3⟩,
     ⟨3, prime3⟩,
     ⟨43, prime43⟩]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime59 : Nat.Prime 59 := by norm_num
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime2833 : Nat.Prime 2833 :=
   primeOfLucas 2833 5
     [⟨2, prime2⟩,
@@ -1017,10 +770,7 @@ private theorem prime2833 : Nat.Prime 2833 :=
     ⟨2, prime2⟩,
     ⟨3, prime3⟩,
     ⟨59, prime59⟩]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime45329 : Nat.Prime 45329 :=
   primeOfLucas 45329 3
     [⟨2, prime2⟩,
@@ -1028,10 +778,7 @@ private theorem prime45329 : Nat.Prime 45329 :=
     ⟨2, prime2⟩,
     ⟨2, prime2⟩,
     ⟨2833, prime2833⟩]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime618590811011 : Nat.Prime 618590811011 :=
   primeOfLucas 618590811011 2
     [⟨2, prime2⟩,
@@ -1039,49 +786,31 @@ private theorem prime618590811011 : Nat.Prime 618590811011 :=
     ⟨881, prime881⟩,
     ⟨1549, prime1549⟩,
     ⟨45329, prime45329⟩]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime1237181622023 : Nat.Prime 1237181622023 :=
   primeOfLucas 1237181622023 5
     [⟨2, prime2⟩,
     ⟨618590811011, prime618590811011⟩]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime7423089732139 : Nat.Prime 7423089732139 :=
   primeOfLucas 7423089732139 2
     [⟨2, prime2⟩,
     ⟨3, prime3⟩,
     ⟨1237181622023, prime1237181622023⟩]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime18201416023204829 : Nat.Prime 18201416023204829 :=
   primeOfLucas 18201416023204829 3
     [⟨2, prime2⟩,
     ⟨2, prime2⟩,
     ⟨613, prime613⟩,
     ⟨7423089732139, prime7423089732139⟩]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime7 : Nat.Prime 7 := by norm_num
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime17 : Nat.Prime 17 := by norm_num
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime131 : Nat.Prime 131 := by norm_num
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime80173 : Nat.Prime 80173 :=
   primeOfLucas 80173 6
     [⟨2, prime2⟩,
@@ -1090,26 +819,15 @@ private theorem prime80173 : Nat.Prime 80173 :=
     ⟨3, prime3⟩,
     ⟨17, prime17⟩,
     ⟨131, prime131⟩]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime41 : Nat.Prime 41 := by norm_num
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime103 : Nat.Prime 103 := by norm_num
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime13 : Nat.Prime 13 := by norm_num
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime97 : Nat.Prime 97 := by norm_num
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime141233 : Nat.Prime 141233 :=
   primeOfLucas 141233 3
     [⟨2, prime2⟩,
@@ -1119,10 +837,7 @@ private theorem prime141233 : Nat.Prime 141233 :=
     ⟨7, prime7⟩,
     ⟨13, prime13⟩,
     ⟨97, prime97⟩]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime1745639881 : Nat.Prime 1745639881 :=
   primeOfLucas 1745639881 13
     [⟨2, prime2⟩,
@@ -1132,28 +847,19 @@ private theorem prime1745639881 : Nat.Prime 1745639881 :=
     ⟨5, prime5⟩,
     ⟨103, prime103⟩,
     ⟨141233, prime141233⟩]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime143142470243 : Nat.Prime 143142470243 :=
   primeOfLucas 143142470243 2
     [⟨2, prime2⟩,
     ⟨41, prime41⟩,
     ⟨1745639881, prime1745639881⟩]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime2003994583403 : Nat.Prime 2003994583403 :=
   primeOfLucas 2003994583403 5
     [⟨2, prime2⟩,
     ⟨7, prime7⟩,
     ⟨143142470243, prime143142470243⟩]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime22061405182131487143329 : Nat.Prime 22061405182131487143329 :=
   primeOfLucas 22061405182131487143329 3
     [⟨2, prime2⟩,
@@ -1165,36 +871,22 @@ private theorem prime22061405182131487143329 : Nat.Prime 22061405182131487143329
     ⟨613, prime613⟩,
     ⟨80173, prime80173⟩,
     ⟨2003994583403, prime2003994583403⟩]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime19 : Nat.Prime 19 := by norm_num
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime773 : Nat.Prime 773 := by norm_num
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime1069 : Nat.Prime 1069 :=
   primeOfLucas 1069 6
     [⟨2, prime2⟩,
     ⟨2, prime2⟩,
     ⟨3, prime3⟩,
     ⟨89, prime89⟩]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime31 : Nat.Prime 31 := by norm_num
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime167 : Nat.Prime 167 := by norm_num
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime108217 : Nat.Prime 108217 :=
   primeOfLucas 108217 5
     [⟨2, prime2⟩,
@@ -1205,22 +897,13 @@ private theorem prime108217 : Nat.Prime 108217 :=
     ⟨3, prime3⟩,
     ⟨3, prime3⟩,
     ⟨167, prime167⟩]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime11 : Nat.Prime 11 := by norm_num
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime431 : Nat.Prime 431 := by norm_num
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime29 : Nat.Prime 29 := by norm_num
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime2089 : Nat.Prime 2089 :=
   primeOfLucas 2089 7
     [⟨2, prime2⟩,
@@ -1229,14 +912,9 @@ private theorem prime2089 : Nat.Prime 2089 :=
     ⟨3, prime3⟩,
     ⟨3, prime3⟩,
     ⟨29, prime29⟩]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime53 : Nat.Prime 53 := by norm_num
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime46747 : Nat.Prime 46747 :=
   primeOfLucas 46747 2
     [⟨2, prime2⟩,
@@ -1245,10 +923,7 @@ private theorem prime46747 : Nat.Prime 46747 :=
     ⟨7, prime7⟩,
     ⟨7, prime7⟩,
     ⟨53, prime53⟩]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime18554351771 : Nat.Prime 18554351771 :=
   primeOfLucas 18554351771 2
     [⟨2, prime2⟩,
@@ -1256,14 +931,9 @@ private theorem prime18554351771 : Nat.Prime 18554351771 :=
     ⟨19, prime19⟩,
     ⟨2089, prime2089⟩,
     ⟨46747, prime46747⟩]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime277 : Nat.Prime 277 := by norm_num
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime182821 : Nat.Prime 182821 :=
   primeOfLucas 182821 6
     [⟨2, prime2⟩,
@@ -1272,29 +942,20 @@ private theorem prime182821 : Nat.Prime 182821 :=
     ⟨5, prime5⟩,
     ⟨11, prime11⟩,
     ⟨277, prime277⟩]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime2193853 : Nat.Prime 2193853 :=
   primeOfLucas 2193853 11
     [⟨2, prime2⟩,
     ⟨2, prime2⟩,
     ⟨3, prime3⟩,
     ⟨182821, prime182821⟩]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime8775413 : Nat.Prime 8775413 :=
   primeOfLucas 8775413 2
     [⟨2, prime2⟩,
     ⟨2, prime2⟩,
     ⟨2193853, prime2193853⟩]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime1228557821 : Nat.Prime 1228557821 :=
   primeOfLucas 1228557821 2
     [⟨2, prime2⟩,
@@ -1302,20 +963,14 @@ private theorem prime1228557821 : Nat.Prime 1228557821 :=
     ⟨5, prime5⟩,
     ⟨7, prime7⟩,
     ⟨8775413, prime8775413⟩]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime2041863098503 : Nat.Prime 2041863098503 :=
   primeOfLucas 2041863098503 3
     [⟨2, prime2⟩,
     ⟨3, prime3⟩,
     ⟨277, prime277⟩,
     ⟨1228557821, prime1228557821⟩]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime275888487051264949171004057089 : Nat.Prime 275888487051264949171004057089 :=
   primeOfLucas 275888487051264949171004057089 7
     [⟨2, prime2⟩,
@@ -1332,10 +987,7 @@ private theorem prime275888487051264949171004057089 : Nat.Prime 2758884870512649
     ⟨431, prime431⟩,
     ⟨18554351771, prime18554351771⟩,
     ⟨2041863098503, prime2041863098503⟩]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime446939349023049217657026572484181 : Nat.Prime 446939349023049217657026572484181 :=
   primeOfLucas 446939349023049217657026572484181 6
     [⟨2, prime2⟩,
@@ -1346,55 +998,37 @@ private theorem prime446939349023049217657026572484181 : Nat.Prime 4469393490230
     ⟨3, prime3⟩,
     ⟨5, prime5⟩,
     ⟨275888487051264949171004057089, prime275888487051264949171004057089⟩]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime9003831118633720720040010935485711204769584289394863093008931 : Nat.Prime 9003831118633720720040010935485711204769584289394863093008931 :=
   prime_of_curve_certificate_compact (q := 446939349023049217657026572484181)
-    (by decide +kernel) prime446939349023049217657026572484181 (by decide +kernel)
+    prime446939349023049217657026572484181
     713637028908065394960312162086816535784116903289692580592303 8544424181753511098933406160146286252548274531678446024680737
     7149661445005190265542663878038993224587177710690924193445040 5798137246296086203283030480074989794630490236843241272957192
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime145899608925333121263946153683839764239864950571740276481998620337298539421521878573 : Nat.Prime 145899608925333121263946153683839764239864950571740276481998620337298539421521878573 :=
   prime_of_curve_certificate_compact (q := 9003831118633720720040010935485711204769584289394863093008931)
-    (by decide +kernel) prime9003831118633720720040010935485711204769584289394863093008931 (by decide +kernel)
+    prime9003831118633720720040010935485711204769584289394863093008931
     54802887957661925053140263958952385224799954278924523734839108637380933171494904674 30116172801032872865414294924335543661216390478601499991467370680815316849430395309
     11514407271229573504595645380527423535216624105046677702396430148320449154557142152 74226028864200204079037339927881456018012800407834247702419345024931281179629601767
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime249460390096333559955893737327669855863293783916206603958171221521114297282945268353916757032492420867771993 : Nat.Prime 249460390096333559955893737327669855863293783916206603958171221521114297282945268353916757032492420867771993 :=
   prime_of_curve_certificate_compact (q := 145899608925333121263946153683839764239864950571740276481998620337298539421521878573)
-    (by decide +kernel) prime145899608925333121263946153683839764239864950571740276481998620337298539421521878573 (by decide +kernel)
+    prime145899608925333121263946153683839764239864950571740276481998620337298539421521878573
     102819548801933598507684758941716387240644989486489870086156989720197318448889703807141483836259154875095702 0
     58924701474428495931590183787494381587915714444598641544843763233666618384898843266415405027583593369637160 214608655420975453469327559627349495684445456249837832859461204181630656716715304813790416694829000615648211
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime322557452216000528668998648659339603639972926597682747053944775299477390617963763755861533934038123359139076741955571 : Nat.Prime 322557452216000528668998648659339603639972926597682747053944775299477390617963763755861533934038123359139076741955571 :=
   prime_of_curve_certificate_compact (q := 249460390096333559955893737327669855863293783916206603958171221521114297282945268353916757032492420867771993)
-    (by decide +kernel) prime249460390096333559955893737327669855863293783916206603958171221521114297282945268353916757032492420867771993 (by decide +kernel)
+    prime249460390096333559955893737327669855863293783916206603958171221521114297282945268353916757032492420867771993
     79413489460518970782927202976109929138425520977178658333876001663745121411845855757631132636784310717064522612078007 18521638072023643124826970708169664261558821837982657025508365029404440050232932165270388666431536142626693353611761
     262077274849513421074660015899626845781283306804649959226700798242131938069042586582172970631884992848285323565453275 14269764544888083684315725875748122417097589535041520193351688280128599571444323575583786141344125169723030059110035
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime1290229808864002114675994594637358414559891706390730988215818724251068363180898120646711298316984464761992047288929391 : Nat.Prime 1290229808864002114675994594637358414559891706390730988215818724251068363180898120646711298316984464761992047288929391 :=
   prime_of_curve_certificate_compact (q := 322557452216000528668998648659339603639972926597682747053944775299477390617963763755861533934038123359139076741955571)
-    (by decide +kernel) prime322557452216000528668998648659339603639972926597682747053944775299477390617963763755861533934038123359139076741955571 (by decide +kernel)
+    prime322557452216000528668998648659339603639972926597682747053944775299477390617963763755861533934038123359139076741955571
     866418633974755443306014005559505424531950717316397021490252737544286096902209872161066097265298677517105202027937018 103033884202443205080911762107287672185103772327145013473929270605262920756308879954902477265202004385270822690496769
     427744510117067900211302283824012779688442313809125945347313633379602097750409793174258313764963529478382700194470006 420530705594938587775462369332260706946165871869917317460992712892667081603089432138146520938917216255052924766471258
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime8397035425441760010991671317858962875082447939539812124054320468620190804609003730590592916117942144484150391961369564417638581 : Nat.Prime 8397035425441760010991671317858962875082447939539812124054320468620190804609003730590592916117942144484150391961369564417638581 :=
   primeOfLucas 8397035425441760010991671317858962875082447939539812124054320468620190804609003730590592916117942144484150391961369564417638581 2
     [⟨2, prime2⟩,
@@ -1404,10 +1038,7 @@ private theorem prime83970354254417600109916713178589628750824479395398121240543
     ⟨97, prime97⟩,
     ⟨108217, prime108217⟩,
     ⟨1290229808864002114675994594637358414559891706390730988215818724251068363180898120646711298316984464761992047288929391, prime1290229808864002114675994594637358414559891706390730988215818724251068363180898120646711298316984464761992047288929391⟩]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime4848958981993710493724177958101828229984641082466898510325509992639309547157221556434971599209645511182360580438245794181257178185170699541 : Nat.Prime 4848958981993710493724177958101828229984641082466898510325509992639309547157221556434971599209645511182360580438245794181257178185170699541 :=
   primeOfLucas 4848958981993710493724177958101828229984641082466898510325509992639309547157221556434971599209645511182360580438245794181257178185170699541 10
     [⟨2, prime2⟩,
@@ -1419,44 +1050,26 @@ private theorem prime48489589819937104937241779581018282299846410824668985103255
     ⟨773, prime773⟩,
     ⟨1069, prime1069⟩,
     ⟨8397035425441760010991671317858962875082447939539812124054320468620190804609003730590592916117942144484150391961369564417638581, prime8397035425441760010991671317858962875082447939539812124054320468620190804609003730590592916117942144484150391961369564417638581⟩]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime37 : Nat.Prime 37 := by norm_num
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime109 : Nat.Prime 109 := by norm_num
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime137 : Nat.Prime 137 := by norm_num
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime409 : Nat.Prime 409 := by norm_num
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime953 : Nat.Prime 953 := by norm_num
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime61 : Nat.Prime 61 := by norm_num
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime1831 : Nat.Prime 1831 :=
   primeOfLucas 1831 3
     [⟨2, prime2⟩,
     ⟨3, prime3⟩,
     ⟨5, prime5⟩,
     ⟨61, prime61⟩]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime2441 : Nat.Prime 2441 :=
   primeOfLucas 2441 6
     [⟨2, prime2⟩,
@@ -1464,10 +1077,7 @@ private theorem prime2441 : Nat.Prime 2441 :=
     ⟨2, prime2⟩,
     ⟨5, prime5⟩,
     ⟨61, prime61⟩]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime3061 : Nat.Prime 3061 :=
   primeOfLucas 3061 6
     [⟨2, prime2⟩,
@@ -1476,24 +1086,16 @@ private theorem prime3061 : Nat.Prime 3061 :=
     ⟨3, prime3⟩,
     ⟨5, prime5⟩,
     ⟨17, prime17⟩]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime4271 : Nat.Prime 4271 :=
   primeOfLucas 4271 7
     [⟨2, prime2⟩,
     ⟨5, prime5⟩,
     ⟨7, prime7⟩,
     ⟨61, prime61⟩]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime67 : Nat.Prime 67 := by norm_num
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime13669 : Nat.Prime 13669 :=
   primeOfLucas 13669 6
     [⟨2, prime2⟩,
@@ -1501,10 +1103,7 @@ private theorem prime13669 : Nat.Prime 13669 :=
     ⟨3, prime3⟩,
     ⟨17, prime17⟩,
     ⟨67, prime67⟩]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime26317 : Nat.Prime 26317 :=
   primeOfLucas 26317 6
     [⟨2, prime2⟩,
@@ -1513,10 +1112,7 @@ private theorem prime26317 : Nat.Prime 26317 :=
     ⟨3, prime3⟩,
     ⟨17, prime17⟩,
     ⟨43, prime43⟩]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime270841 : Nat.Prime 270841 :=
   primeOfLucas 270841 17
     [⟨2, prime2⟩,
@@ -1526,20 +1122,14 @@ private theorem prime270841 : Nat.Prime 270841 :=
     ⟨5, prime5⟩,
     ⟨37, prime37⟩,
     ⟨61, prime61⟩]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime4219 : Nat.Prime 4219 :=
   primeOfLucas 4219 2
     [⟨2, prime2⟩,
     ⟨3, prime3⟩,
     ⟨19, prime19⟩,
     ⟨37, prime37⟩]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime2582029 : Nat.Prime 2582029 :=
   primeOfLucas 2582029 6
     [⟨2, prime2⟩,
@@ -1548,10 +1138,7 @@ private theorem prime2582029 : Nat.Prime 2582029 :=
     ⟨3, prime3⟩,
     ⟨17, prime17⟩,
     ⟨4219, prime4219⟩]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime6961 : Nat.Prime 6961 :=
   primeOfLucas 6961 13
     [⟨2, prime2⟩,
@@ -1561,10 +1148,7 @@ private theorem prime6961 : Nat.Prime 6961 :=
     ⟨3, prime3⟩,
     ⟨5, prime5⟩,
     ⟨29, prime29⟩]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime4260133 : Nat.Prime 4260133 :=
   primeOfLucas 4260133 5
     [⟨2, prime2⟩,
@@ -1573,14 +1157,9 @@ private theorem prime4260133 : Nat.Prime 4260133 :=
     ⟨3, prime3⟩,
     ⟨17, prime17⟩,
     ⟨6961, prime6961⟩]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime211 : Nat.Prime 211 := by norm_num
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime23633 : Nat.Prime 23633 :=
   primeOfLucas 23633 5
     [⟨2, prime2⟩,
@@ -1589,10 +1168,7 @@ private theorem prime23633 : Nat.Prime 23633 :=
     ⟨2, prime2⟩,
     ⟨7, prime7⟩,
     ⟨211, prime211⟩]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime318194713 : Nat.Prime 318194713 :=
   primeOfLucas 318194713 10
     [⟨2, prime2⟩,
@@ -1603,10 +1179,7 @@ private theorem prime318194713 : Nat.Prime 318194713 :=
     ⟨11, prime11⟩,
     ⟨17, prime17⟩,
     ⟨23633, prime23633⟩]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime1093 : Nat.Prime 1093 :=
   primeOfLucas 1093 5
     [⟨2, prime2⟩,
@@ -1614,20 +1187,14 @@ private theorem prime1093 : Nat.Prime 1093 :=
     ⟨3, prime3⟩,
     ⟨7, prime7⟩,
     ⟨13, prime13⟩]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime76511 : Nat.Prime 76511 :=
   primeOfLucas 76511 7
     [⟨2, prime2⟩,
     ⟨5, prime5⟩,
     ⟨7, prime7⟩,
     ⟨1093, prime1093⟩]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime1326700741 : Nat.Prime 1326700741 :=
   primeOfLucas 1326700741 13
     [⟨2, prime2⟩,
@@ -1637,10 +1204,7 @@ private theorem prime1326700741 : Nat.Prime 1326700741 :=
     ⟨17, prime17⟩,
     ⟨17, prime17⟩,
     ⟨76511, prime76511⟩]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime147629 : Nat.Prime 147629 :=
   primeOfLucas 147629 2
     [⟨2, prime2⟩,
@@ -1648,20 +1212,14 @@ private theorem prime147629 : Nat.Prime 147629 :=
     ⟨13, prime13⟩,
     ⟨17, prime17⟩,
     ⟨167, prime167⟩]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime15058159 : Nat.Prime 15058159 :=
   primeOfLucas 15058159 7
     [⟨2, prime2⟩,
     ⟨3, prime3⟩,
     ⟨17, prime17⟩,
     ⟨147629, prime147629⟩]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime1505815901 : Nat.Prime 1505815901 :=
   primeOfLucas 1505815901 2
     [⟨2, prime2⟩,
@@ -1669,10 +1227,7 @@ private theorem prime1505815901 : Nat.Prime 1505815901 :=
     ⟨5, prime5⟩,
     ⟨5, prime5⟩,
     ⟨15058159, prime15058159⟩]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime484074637694471 : Nat.Prime 484074637694471 :=
   primeOfLucas 484074637694471 13
     [⟨2, prime2⟩,
@@ -1681,14 +1236,9 @@ private theorem prime484074637694471 : Nat.Prime 484074637694471 :=
     ⟨31, prime31⟩,
     ⟨61, prime61⟩,
     ⟨1505815901, prime1505815901⟩]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime181 : Nat.Prime 181 := by norm_num
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime2897 : Nat.Prime 2897 :=
   primeOfLucas 2897 3
     [⟨2, prime2⟩,
@@ -1696,10 +1246,7 @@ private theorem prime2897 : Nat.Prime 2897 :=
     ⟨2, prime2⟩,
     ⟨2, prime2⟩,
     ⟨181, prime181⟩]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime10093 : Nat.Prime 10093 :=
   primeOfLucas 10093 2
     [⟨2, prime2⟩,
@@ -1707,33 +1254,22 @@ private theorem prime10093 : Nat.Prime 10093 :=
     ⟨3, prime3⟩,
     ⟨29, prime29⟩,
     ⟨29, prime29⟩]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime293 : Nat.Prime 293 := by norm_num
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime12893 : Nat.Prime 12893 :=
   primeOfLucas 12893 3
     [⟨2, prime2⟩,
     ⟨2, prime2⟩,
     ⟨11, prime11⟩,
     ⟨293, prime293⟩]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime77359 : Nat.Prime 77359 :=
   primeOfLucas 77359 3
     [⟨2, prime2⟩,
     ⟨3, prime3⟩,
     ⟨12893, prime12893⟩]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime12458723489217613 : Nat.Prime 12458723489217613 :=
   primeOfLucas 12458723489217613 5
     [⟨2, prime2⟩,
@@ -1746,10 +1282,7 @@ private theorem prime12458723489217613 : Nat.Prime 12458723489217613 :=
     ⟨2897, prime2897⟩,
     ⟨10093, prime10093⟩,
     ⟨77359, prime77359⟩]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime8263 : Nat.Prime 8263 :=
   primeOfLucas 8263 3
     [⟨2, prime2⟩,
@@ -1759,23 +1292,15 @@ private theorem prime8263 : Nat.Prime 8263 :=
     ⟨3, prime3⟩,
     ⟨3, prime3⟩,
     ⟨17, prime17⟩]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime33053 : Nat.Prime 33053 :=
   primeOfLucas 33053 2
     [⟨2, prime2⟩,
     ⟨2, prime2⟩,
     ⟨8263, prime8263⟩]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime239 : Nat.Prime 239 := by norm_num
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime72778369 : Nat.Prime 72778369 :=
   primeOfLucas 72778369 7
     [⟨2, prime2⟩,
@@ -1789,10 +1314,7 @@ private theorem prime72778369 : Nat.Prime 72778369 :=
     ⟨13, prime13⟩,
     ⟨61, prime61⟩,
     ⟨239, prime239⟩]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime238495197879143209 : Nat.Prime 238495197879143209 :=
   primeOfLucas 238495197879143209 19
     [⟨2, prime2⟩,
@@ -1807,18 +1329,11 @@ private theorem prime238495197879143209 : Nat.Prime 238495197879143209 :=
     ⟨17, prime17⟩,
     ⟨33053, prime33053⟩,
     ⟨72778369, prime72778369⟩]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime151 : Nat.Prime 151 := by norm_num
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime331 : Nat.Prime 331 := by norm_num
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime1321 : Nat.Prime 1321 :=
   primeOfLucas 1321 13
     [⟨2, prime2⟩,
@@ -1827,10 +1342,7 @@ private theorem prime1321 : Nat.Prime 1321 :=
     ⟨3, prime3⟩,
     ⟨5, prime5⟩,
     ⟨11, prime11⟩]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime2305843009213693951 : Nat.Prime 2305843009213693951 :=
   primeOfLucas 2305843009213693951 37
     [⟨2, prime2⟩,
@@ -1847,18 +1359,11 @@ private theorem prime2305843009213693951 : Nat.Prime 2305843009213693951 :=
     ⟨151, prime151⟩,
     ⟨331, prime331⟩,
     ⟨1321, prime1321⟩]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime83 : Nat.Prime 83 := by norm_num
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime23 : Nat.Prime 23 := by norm_num
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime3221 : Nat.Prime 3221 :=
   primeOfLucas 3221 10
     [⟨2, prime2⟩,
@@ -1866,10 +1371,7 @@ private theorem prime3221 : Nat.Prime 3221 :=
     ⟨5, prime5⟩,
     ⟨7, prime7⟩,
     ⟨23, prime23⟩]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime36358649 : Nat.Prime 36358649 :=
   primeOfLucas 36358649 3
     [⟨2, prime2⟩,
@@ -1878,14 +1380,9 @@ private theorem prime36358649 : Nat.Prime 36358649 :=
     ⟨17, prime17⟩,
     ⟨83, prime83⟩,
     ⟨3221, prime3221⟩]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime107 : Nat.Prime 107 := by norm_num
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime8731 : Nat.Prime 8731 :=
   primeOfLucas 8731 2
     [⟨2, prime2⟩,
@@ -1893,10 +1390,7 @@ private theorem prime8731 : Nat.Prime 8731 :=
     ⟨3, prime3⟩,
     ⟨5, prime5⟩,
     ⟨97, prime97⟩]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime359291 : Nat.Prime 359291 :=
   primeOfLucas 359291 2
     [⟨2, prime2⟩,
@@ -1904,33 +1398,22 @@ private theorem prime359291 : Nat.Prime 359291 :=
     ⟨19, prime19⟩,
     ⟨31, prime31⟩,
     ⟨61, prime61⟩]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime47 : Nat.Prime 47 := by norm_num
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime1151 : Nat.Prime 1151 :=
   primeOfLucas 1151 17
     [⟨2, prime2⟩,
     ⟨5, prime5⟩,
     ⟨5, prime5⟩,
     ⟨23, prime23⟩]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime1109 : Nat.Prime 1109 :=
   primeOfLucas 1109 2
     [⟨2, prime2⟩,
     ⟨2, prime2⟩,
     ⟨277, prime277⟩]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime674273 : Nat.Prime 674273 :=
   primeOfLucas 674273 3
     [⟨2, prime2⟩,
@@ -1940,36 +1423,24 @@ private theorem prime674273 : Nat.Prime 674273 :=
     ⟨2, prime2⟩,
     ⟨19, prime19⟩,
     ⟨1109, prime1109⟩]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime1348547 : Nat.Prime 1348547 :=
   primeOfLucas 1348547 2
     [⟨2, prime2⟩,
     ⟨674273, prime674273⟩]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime26970941 : Nat.Prime 26970941 :=
   primeOfLucas 26970941 2
     [⟨2, prime2⟩,
     ⟨2, prime2⟩,
     ⟨5, prime5⟩,
     ⟨1348547, prime1348547⟩]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime53941883 : Nat.Prime 53941883 :=
   primeOfLucas 53941883 2
     [⟨2, prime2⟩,
     ⟨26970941, prime26970941⟩]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime745045287997 : Nat.Prime 745045287997 :=
   primeOfLucas 745045287997 2
     [⟨2, prime2⟩,
@@ -1977,10 +1448,7 @@ private theorem prime745045287997 : Nat.Prime 745045287997 :=
     ⟨3, prime3⟩,
     ⟨1151, prime1151⟩,
     ⟨53941883, prime53941883⟩]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime280137028286873 : Nat.Prime 280137028286873 :=
   primeOfLucas 280137028286873 3
     [⟨2, prime2⟩,
@@ -1988,10 +1456,7 @@ private theorem prime280137028286873 : Nat.Prime 280137028286873 :=
     ⟨2, prime2⟩,
     ⟨47, prime47⟩,
     ⟨745045287997, prime745045287997⟩]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime7334309359646255843738725819 : Nat.Prime 7334309359646255843738725819 :=
   primeOfLucas 7334309359646255843738725819 2
     [⟨2, prime2⟩,
@@ -2001,10 +1466,7 @@ private theorem prime7334309359646255843738725819 : Nat.Prime 733430935964625584
     ⟨8731, prime8731⟩,
     ⟨359291, prime359291⟩,
     ⟨280137028286873, prime280137028286873⟩]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime364371848053973128400380293624417256758401 : Nat.Prime 364371848053973128400380293624417256758401 :=
   primeOfLucas 364371848053973128400380293624417256758401 3
     [⟨2, prime2⟩,
@@ -2020,10 +1482,7 @@ private theorem prime364371848053973128400380293624417256758401 : Nat.Prime 3643
     ⟨61, prime61⟩,
     ⟨36358649, prime36358649⟩,
     ⟨7334309359646255843738725819, prime7334309359646255843738725819⟩]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem prime6798566308054618863226729043871598429818791906906008616952884968965165566218908707061280028942786735567620573615483003373156134599037061786593887711927122601408878992751613525311147213 : Nat.Prime 6798566308054618863226729043871598429818791906906008616952884968965165566218908707061280028942786735567620573615483003373156134599037061786593887711927122601408878992751613525311147213 :=
   primeOfLucas 6798566308054618863226729043871598429818791906906008616952884968965165566218908707061280028942786735567620573615483003373156134599037061786593887711927122601408878992751613525311147213 3
     [⟨2, prime2⟩,
@@ -2052,10 +1511,7 @@ private theorem prime67985663080546188632267290438715984298187919069060086169528
     ⟨238495197879143209, prime238495197879143209⟩,
     ⟨2305843009213693951, prime2305843009213693951⟩,
     ⟨364371848053973128400380293624417256758401, prime364371848053973128400380293624417256758401⟩]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private def factors1226 : List PrimeFactor :=
   [⟨5, prime5⟩,
     ⟨17458241, prime17458241⟩,
@@ -2064,8 +1520,6 @@ private def factors1226 : List PrimeFactor :=
     ⟨4848958981993710493724177958101828229984641082466898510325509992639309547157221556434971599209645511182360580438245794181257178185170699541, prime4848958981993710493724177958101828229984641082466898510325509992639309547157221556434971599209645511182360580438245794181257178185170699541⟩,
     ⟨6798566308054618863226729043871598429818791906906008616952884968965165566218908707061280028942786735567620573615483003373156134599037061786593887711927122601408878992751613525311147213, prime6798566308054618863226729043871598429818791906906008616952884968965165566218908707061280028942786735567620573615483003373156134599037061786593887711927122601408878992751613525311147213⟩]
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 private theorem excludeFromBatchFactors {d p q n : ℕ} (fs : List PrimeFactor)
     (product : (factorValues fs).prod = 2 ^ d + 1)
     (checked : ∀ a ∈ factorValues fs, ∀ b ∈ factorValues fs,
@@ -2089,12 +1543,10 @@ private theorem excludeFromBatchFactors {d p q n : ℕ} (fs : List PrimeFactor)
     simpa only [show p * q - 4 = n ^ 2 by omega] using
       (Nat.ModEq.refl (n ^ 2) : n ^ 2 ≡ n ^ 2 [MOD r])
   rcases checked p hpMem q hqMem hpbig hqbig hpMod hqMod h8 with h | h | h
-  · exact nonSquareFromEuler prime241 (by decide) h hres
-  · exact nonSquareFromEuler prime89 (by decide) h hres
-  · exact nonSquareFromEuler prime61 (by decide) h hres
+  · exact nonSquareFromEuler prime241 h hres
+  · exact nonSquareFromEuler prime89 h hres
+  · exact nonSquareFromEuler prime61 h hres
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 theorem no_divisor_search_pair_at_1226 {p q n : ℕ}
     (hp : p.Prime) (hq : q.Prime) (hpd : p ∣ 2 ^ 1226 + 1) (hqd : q ∣ 2 ^ 1226 + 1)
     (hpbig : 73 < p) (hqbig : 73 < q) (hd : 1226 = leastCommonExponent p q)
@@ -2104,8 +1556,6 @@ theorem no_divisor_search_pair_at_1226 {p q n : ℕ}
 
 end MO239499.At1226
 
-set_option maxRecDepth 22000 in
-set_option maxHeartbeats 0 in
 /-- Exclude all candidates in the finite exponent interval of this step. -/
 theorem OMA.solution : OMA.R_mo_239499_R2_H1_R1_H2_R2_H4_R1_H4_R1.H2 := by
   intro d lo hi hmod p q hp hq hpd hqd hpbig hpq hd n hn hdiv
