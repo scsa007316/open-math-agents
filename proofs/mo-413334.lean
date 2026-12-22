@@ -17,11 +17,7 @@ lemma criterion (A : Type) [Ring A] :
     let M := Multiplicative A × A
     let e : A × A ≃ M := Multiplicative.ofAdd.prodCongr (Equiv.refl A)
     refine ⟨M, inferInstanceAs (Monoid (Multiplicative A × A)), e, fun a u => ?_⟩
-    let w : (Multiplicative A × A)ˣ :=
-      { val := (Multiplicative.ofAdd a, u)
-        inv := (Multiplicative.ofAdd (-a), ↑u⁻¹)
-        val_inv := Prod.ext (congrArg Multiplicative.ofAdd (add_neg_cancel a)) u.val_inv
-        inv_val := Prod.ext (congrArg Multiplicative.ofAdd (neg_add_cancel a)) u.inv_val }
+    let w := MulEquiv.prodUnits.symm (toUnits (Multiplicative.ofAdd a), u)
     refine ⟨w, rfl, fun b v => ⟨(u : A)*v*((u⁻¹ : Aˣ) : A), Prod.ext ?_ rfl⟩⟩
     change Multiplicative.ofAdd ((a+b)+ -a) = Multiplicative.ofAdd _
     rw [h]

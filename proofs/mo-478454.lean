@@ -15,10 +15,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_478454.main := by
     rintro rfl
     exact hpz (by simpa using hx)
   refine ⟨x⁻¹, inv_ne_zero hx0, ?_⟩
-  rw [Matrix.det_smul, Matrix.det_fin_two_of, Fintype.card_fin]
-  have hdet : ((a0 : ZMod q) + i * a1) * (a0 - i * a1) - (a2 + i * a3) * (-a2 + i * a3)
-      = x * x := by
-    rw [← hx]
-    linear_combination hsum' - ((a1 : ZMod q) ^ 2 + (a3 : ZMod q) ^ 2) * hi
-  rw [hdet]
-  field_simp
+  rw [Matrix.det_smul, Matrix.det_fin_two_of, Fintype.card_fin,
+    inv_pow, inv_mul_eq_one₀ (pow_ne_zero 2 hx0), sq x, ← hx]
+  symm
+  linear_combination hsum' - ((a1 : ZMod q) ^ 2 + (a3 : ZMod q) ^ 2) * hi

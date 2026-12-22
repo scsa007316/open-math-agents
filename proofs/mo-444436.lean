@@ -1,12 +1,8 @@
 import OMAStatements.S_mo_444436
-import Mathlib
 open CategoryTheory Opposite OMA.S_mo_444436
 theorem OMA.solution : type_of% @OMA.S_mo_444436.main := by
-  intro M _ points E _ X A B D f g hex
-  obtain ⟨hz, hl⟩ := hex
-  constructor
-  · intro U a
-    exact congrArg (fun t : A ⟶ D => t.app (op U.obj) a) hz
+  rintro M _ points E _ X A B D f g ⟨hz, hl⟩
+  refine ⟨fun U a => congrArg (fun t : A ⟶ D => t.app (op U.obj) a) hz, ?_⟩
   · intro U b hb x
     obtain ⟨V,h,he,hx,ha⟩ := hl U.obj b hb x
     have hv : E V.hom := by

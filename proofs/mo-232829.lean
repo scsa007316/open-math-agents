@@ -12,12 +12,9 @@ theorem OMA.solution : type_of% @OMA.S_mo_232829.main := by
     let Q := M ⧸ (Ideal.span {r : R | r ∈ xs}) • (⊤ : Submodule R M)
     let bad := {P : Ideal R | P ∈ associatedPrimes R Q ∧ ¬ I.toIdeal ≤ P}
     have hfin : bad.Finite := (associatedPrimes.finite R Q).subset (fun _ h => h.1)
-    have havoid : ¬ (I.toIdeal : Set R) ⊆ ⋃ P ∈ bad, (P : Set R) := by
-      intro h
-      obtain ⟨P, hP, hle⟩ := (Ideal.subset_union_prime_finite hfin (f := id) ⊥ ⊥
-        (fun p hp _ _ => hp.1.isPrime)).mp h
-      exact hP.2 hle
-    obtain ⟨x, hx, hnot⟩ := Set.not_subset.mp havoid
-    refine ⟨x :: xs, by simp [hlen], hreg, hx, ?_⟩
-    intro P hP hI hxP
-    exact hnot (Set.mem_iUnion₂.mpr ⟨P, ⟨hP, hI⟩, hxP⟩)
+    have avoid := Ideal.subset_union_prime_finite hfin (f := id) ⊥ ⊥
+      (fun p hp _ _ => hp.1.isPrime) (I := I.toIdeal)
+    obtain ⟨x, hx, hnot⟩ := Set.not_subset.mp (mt avoid.mp
+      (fun ⟨_, hp, hle⟩ => hp.2 hle))
+    exact ⟨x :: xs, by simp [hlen], hreg, hx, fun P hP hI hxP =>
+      hnot (Set.mem_iUnion₂.mpr ⟨P, ⟨hP, hI⟩, hxP⟩)⟩

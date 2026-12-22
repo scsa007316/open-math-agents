@@ -15,4 +15,4 @@ theorem OMA.solution : type_of% @OMA.S_mo_54830.main := by
     simp [Set.mem_pi]
   · rw [Set.ofPred_forall]
     exact MeasurableSet.iInter fun j =>
-      measurableSet_lt ((measurable_pi_apply j).comp measurable_snd) measurable_fst
+      measurableSet_lt (by fun_prop) (by fun_prop)

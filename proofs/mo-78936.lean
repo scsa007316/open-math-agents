@@ -12,12 +12,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_78936.main := by
     exact (memLp_id_gaussianReal' 2 (by norm_num)).comp_measurePreserving
       (measurePreserving_eval_multivariateGaussian (μ := m a) (i := i) (hS a))
   have hmean (a : Fin k) (i : Fin d) : (∫ x, x i ∂(G a)) = m a i := by
-    let e : EuclideanSpace ℝ (Fin d) → ℝ := fun x => x i
-    have he := measurePreserving_eval_multivariateGaussian (μ := m a) (i := i) (hS a)
-    calc
-      _ = ∫ y, y ∂(Measure.map e (G a)) := (integral_map he.measurable.aemeasurable
-        (f := fun y : ℝ => y) (by fun_prop)).symm
-      _ = _ := by rw [show Measure.map e (G a) = _ from he.map_eq, integral_id_gaussianReal]
+    rw [← EuclideanSpace.coe_proj, ContinuousLinearMap.integral_comp_id_comm IsGaussian.integrable_id]
+    simp [G]
   have splitInt (f : EuclideanSpace ℝ (Fin d) → ℝ) (hf : ∀ a, Integrable f (G a)) :
       (∫ x, f x ∂(∑ a, w a • G a)) = ∑ a, (w a : ℝ) * ∫ x, f x ∂(G a) := by
     rw [integral_finsetSum_measure (fun a _ => (hf a).smul_measure_nnreal)]

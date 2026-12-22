@@ -17,16 +17,11 @@ theorem OMA.solution : type_of% @OMA.S_mo_307574.main := by
     exact Submodule.starProjection_inner_eq_zero R z hz
   have hpyth (B) : ‖R - T B‖ ^ 2 = ‖R - T W‖ ^ 2 + ‖T W - T B‖ ^ 2 := by
     have ho := horth _ (S.sub_mem (LinearMap.mem_range_self T W) (LinearMap.mem_range_self T B))
-    have eqn := (norm_add_sq_eq_norm_sq_add_norm_sq_iff_real_inner_eq_zero _ _).2 ho
-    rw [show R - T W + (T W - T B) = R - T B by abel] at eqn
-    simpa only [pow_two] using eqn
+    simpa only [sub_add_sub_cancel, pow_two] using
+      (norm_add_sq_eq_norm_sq_add_norm_sq_iff_real_inner_eq_zero _ _).2 ho
   refine ⟨fun B => horth _ (LinearMap.mem_range_self T B), hpyth, ?_⟩
   change ‖R - T W‖ < ‖R‖ ↔ T W ≠ 0
   have h0 := hpyth 0
   simp only [map_zero, sub_zero] at h0
-  constructor
-  · rintro h hz
-    simpa [hz] using h
-  · intro hn
-    nlinarith [norm_pos_iff.mpr hn, norm_nonneg R, norm_nonneg (R - T W),
-      sq_pos_of_pos (norm_pos_iff.mpr hn)]
+  rw [← sq_lt_sq₀ (norm_nonneg _) (norm_nonneg _), h0, lt_add_iff_pos_right,
+    sq_pos_iff, norm_ne_zero_iff]

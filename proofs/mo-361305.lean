@@ -15,9 +15,10 @@ open Topology ContinuousMap in
 theorem OMA.solution : type_of% @OMA.S_mo_361305.main := by
   intro X Y _ _ _ _
   refine { continuous_mul := ?_, continuous_inv := ?_ }
-  · let _ : UniformSpace Y := IsTopologicalGroup.rightUniformSpace Y
-    have hprod : Continuous (fun p : C(X, Y) × C(X, Y) => p.1.prodMk p.2) := by
-      rw [continuous_iff_continuousAt]
+  · let _ :=  IsTopologicalGroup.rightUniformSpace Y
+    refine (continuous_postcomp (X := X) (⟨_, continuous_mul⟩ : C(Y × Y, Y))).comp
+      (f := fun p : C(X, Y) × C(X, Y) => p.1.prodMk p.2) ?_
+    · rw [continuous_iff_continuousAt]
       rintro ⟨f, g⟩
       rw [ContinuousAt, tendsto_iff_forall_isCompact_tendstoUniformlyOn,
         nhds_prod_eq]
@@ -25,5 +26,4 @@ theorem OMA.solution : type_of% @OMA.S_mo_361305.main := by
       have h (u : C(X, Y)) := tendsto_iff_forall_isCompact_tendstoUniformlyOn.mp
         (Filter.tendsto_id (x := 𝓝 u)) K hK
       exact (h f).prodMk (h g)
-    exact (continuous_postcomp (X := X) (⟨_, continuous_mul⟩ : C(Y × Y, Y))).comp hprod
   · exact continuous_postcomp (X := X) (⟨_, continuous_inv⟩ : C(Y, Y))

@@ -50,9 +50,7 @@ theorem h_k (w : ℂ) (hw : w ∈ Metric.ball (0 : ℂ) 1) : h (k w) = w := by
 theorem h_smooth : ContDiff ℝ (⊤ : ℕ∞) h := by
   have h1 : ContDiff ℝ (⊤ : ℕ∞) fun z : ℂ => 1 + ‖z‖ ^ 2 :=
     contDiff_const.add (contDiff_norm_sq ℝ)
-  have h2 : ContDiff ℝ (⊤ : ℕ∞) fun z : ℂ => Real.sqrt (1 + ‖z‖ ^ 2) :=
-    h1.sqrt fun z => by positivity
-  exact (h2.inv fun z => (s_pos z).ne').smul contDiff_id
+  exact ((h1.sqrt fun z => by positivity).inv fun z => (s_pos z).ne').smul contDiff_id
 
 theorem k_smooth : ContDiffOn ℝ (⊤ : ℕ∞) k (Metric.ball 0 1) := by
   have h1 : ContDiffOn ℝ (⊤ : ℕ∞) (fun w : ℂ => 1 - ‖w‖ ^ 2) (Metric.ball 0 1) :=
@@ -61,9 +59,8 @@ theorem k_smooth : ContDiffOn ℝ (⊤ : ℕ∞) k (Metric.ball 0 1) := by
     intro w hw
     rw [mem_ball_zero_iff] at hw
     nlinarith [norm_nonneg w]
-  have h2 : ContDiffOn ℝ (⊤ : ℕ∞) (fun w : ℂ => Real.sqrt (1 - ‖w‖ ^ 2)) (Metric.ball 0 1) :=
-    h1.sqrt fun w hw => (pos w hw).ne'
-  exact (h2.inv fun w hw => (Real.sqrt_pos.mpr (pos w hw)).ne').smul contDiffOn_id
+  exact ((h1.sqrt fun w hw => (pos w hw).ne').inv fun w hw =>
+    (Real.sqrt_pos.mpr (pos w hw)).ne').smul contDiffOn_id
 
 end OMA.P393650
 
@@ -71,6 +68,4 @@ open OMA.P393650 in
 theorem OMA.solution : type_of% @OMA.S_mo_393650.main := by
   refine ⟨fun f hf hball z w => ?_, h, k, h_smooth, k_smooth, h_mem, k_h, h_k⟩
   refine hf.apply_eq_apply_of_bounded ?_ z w
-  refine (Metric.isBounded_ball (x := (0 : ℂ)) (r := 1)).subset ?_
-  rintro _ ⟨x, rfl⟩
-  exact hball x
+  exact Metric.isBounded_ball.subset (Set.range_subset_iff.mpr hball)
