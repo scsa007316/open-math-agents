@@ -25,7 +25,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_377151.main := by
     have hNP : I N P = 0 := (hSym N P).trans hPN
     have hExpand : I (P + N) (P + N) = I P P + I N N := by
       simp only [map_add, LinearMap.add_apply, hPN, hNP, add_zero, zero_add]
-    rw [hExpand, add_le_iff_nonpos_right, add_lt_iff_neg_right]
+    rw [hExpand, add_le_iff_nonpos_right, add_lt_iff_neg_left]
     by_cases hz : a = 0
     · subst a
       simp [N]
