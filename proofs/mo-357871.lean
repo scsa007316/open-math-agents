@@ -13,11 +13,7 @@ noncomputable def xx (n : ℕ) : ℝ := if n % 2 = 0 then 0 else 1 / (n : ℝ)
 
 lemma tt_inj : Function.Injective tt := by
   intro a b h
-  unfold tt at h
-  have ha : (0 : ℝ) < (a : ℝ) + 1 := by positivity
-  have hb : (0 : ℝ) < (b : ℝ) + 1 := by positivity
-  rw [div_eq_div_iff ha.ne' hb.ne'] at h
-  exact_mod_cast (by linarith : (a : ℝ) = b)
+  simpa [tt, one_div] using h
 
 lemma tt_pos (n : ℕ) : 0 < tt n := by unfold tt; positivity
 

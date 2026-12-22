@@ -10,8 +10,8 @@ private def f : (Fin 2 → ℂ) ≃ (Fin 2 → ℂ) where
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_331156.main) := by
   intro hall
   obtain ⟨g, -, -, hg⟩ := hall 2 f
-    (differentiable_pi.2 fun i => by change Differentiable ℂ (fun z : Fin 2 → ℂ => ![z 1, z 0 + h (z 1)] i); fin_cases i <;> (dsimp [h]; fun_prop))
-    (differentiable_pi.2 fun i => by change Differentiable ℂ (fun z : Fin 2 → ℂ => ![z 1 - h (z 0), z 0] i); fin_cases i <;> (dsimp [h]; fun_prop))
+    (differentiable_pi.2 fun i => by fin_cases i <;> (dsimp [f, h]; fun_prop))
+    (differentiable_pi.2 fun i => by fin_cases i <;> (dsimp [f, h]; fun_prop))
   let p : Fin 2 → ℂ := ![0, 1]
   let q : Fin 2 → ℂ := ![1, 0]
   have hpq : p ≠ q := fun e => by simpa [p, q] using congrFun e 0

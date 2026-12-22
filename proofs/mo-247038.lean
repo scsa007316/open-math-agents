@@ -46,16 +46,10 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_247038.main) := by
       ‖∑ n ∈ Finset.range N, (catalan n : ℂ) * (-1 : ℂ) ^ n‖ ≤ M :=
     hM ⟨N, rfl⟩
   have hcat (N : ℕ) : (catalan N : ℝ) ≤ 2 * M := by
-    let S : ℕ → ℂ := fun k => ∑ n ∈ Finset.range k, (catalan n : ℂ) * (-1 : ℂ) ^ n
-    have hd : ‖(catalan N : ℂ) * (-1 : ℂ) ^ N‖ ≤ ‖S (N + 1)‖ + ‖S N‖ := by
-      have heq : (catalan N : ℂ) * (-1 : ℂ) ^ N = S (N + 1) - S N := by
-        simp [S, Finset.sum_range_succ]
-      rw [heq]
-      exact norm_sub_le _ _
-    have hb1 : ‖S (N + 1)‖ ≤ M := hbound (N + 1)
-    have hb2 : ‖S N‖ ≤ M := hbound N
+    have hd := (norm_sub_le _ _).trans (add_le_add (hbound (N + 1)) (hbound N))
+    rw [Finset.sum_range_succ, add_sub_cancel_left] at hd
     norm_num at hd
-    exact le_trans hd (by linarith)
+    linarith
   obtain ⟨N, hN⟩ : ∃ N : ℕ, 2 * M < N := exists_nat_gt (2 * M)
   have := hcat N
   have hc := catalan_ge_index N

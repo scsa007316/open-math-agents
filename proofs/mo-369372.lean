@@ -12,16 +12,8 @@ theorem term_bound {T C p A t y : ℝ} {f : ℝ → ℝ} (hT : 0 < T) (hp : 1 < 
     |f (t - y * T)| ≤ C * (|y| * T / 2) ^ (-p) := by
   have hm : 0 < |y| * T / 2 := by linarith
   have hy : |y| * T / 2 ≤ |t - y * T| := by
-    have h1 : |y * T| ≤ |t - y * T| + |t| := by
-      have := abs_sub (y * T) (t - y * T)
-      have e : y * T - (t - y * T) = 2 * (y * T) - t := by ring
-      have := abs_sub_abs_le_abs_sub (y * T) t
-      have e2 : |t - y * T| = |y * T - t| := abs_sub_comm _ _
-      linarith
-    have h2 : |y * T| = |y| * T := by
-      rw [abs_mul]
-      congr 1
-      exact abs_of_pos hT
+    have h := abs_sub_abs_le_abs_sub (y * T) t
+    rw [abs_mul, abs_of_pos hT, abs_sub_comm (y * T)] at h
     linarith
   have hpow : (|y| * T / 2) ^ p ≤ |t - y * T| ^ p :=
     Real.rpow_le_rpow hm.le hy (by linarith)
