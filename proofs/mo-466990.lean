@@ -27,26 +27,11 @@ theorem OMA.solution : type_of% @OMA.S_mo_466990.main := by
       _ ≤ B * ‖h‖ := mul_le_mul_of_nonneg_right (hfeat x) (norm_nonneg h)
   let T : H →L[ℝ] C₀(X, ℝ) := Tl.mkContinuous B hTl
   have hT : ‖T‖ ≤ B := LinearMap.mkContinuous_norm_le _ hB _
-  let meanl : StrongDual ℝ C₀(X, ℝ) →ₗ[ℝ] H :=
-    { toFun := fun μ => (InnerProductSpace.toDual ℝ H).symm (μ.comp T)
-      map_add' := by
-        intro a b
-        apply ext_inner_right ℝ
-        intro v
-        simp [InnerProductSpace.toDual_symm_apply, inner_add_left]
-      map_smul' := by
-        intro c a
-        apply ext_inner_right ℝ
-        intro v
-        simp [InnerProductSpace.toDual_symm_apply, inner_smul_left] }
-  have hmeanl : ∀ μ, ‖meanl μ‖ ≤ B * ‖μ‖ := by
-    intro μ
-    show ‖(InnerProductSpace.toDual ℝ H).symm (μ.comp T)‖ ≤ _
-    rw [LinearIsometryEquiv.norm_map, mul_comm]
-    exact (ContinuousLinearMap.opNorm_comp_le _ _).trans
-      (mul_le_mul_of_nonneg_left hT (norm_nonneg _))
+  -- Precompose functionals with T, then take the Riesz representative.
+  let R : StrongDual ℝ H →L[ℝ] H :=
+    (InnerProductSpace.toDual ℝ H).symm.toContinuousLinearEquiv.toContinuousLinearMap
   let mean : StrongDual ℝ C₀(X, ℝ) →L[ℝ] H :=
-    @LinearMap.mkContinuous ℝ ℝ (StrongDual ℝ C₀(X, ℝ)) H _ _ _ _ _ _ (RingHom.id ℝ) meanl B hmeanl
+    R.comp ((ContinuousLinearMap.compL ℝ H C₀(X, ℝ) ℝ).flip T)
   have hmean : ∀ (μ : StrongDual ℝ C₀(X, ℝ)) (h : H), ⟪mean μ, h⟫_ℝ = μ (test h) := by
     intro μ h
     show ⟪(InnerProductSpace.toDual ℝ H).symm (μ.comp T), h⟫_ℝ = μ (test h)
@@ -54,8 +39,10 @@ theorem OMA.solution : type_of% @OMA.S_mo_466990.main := by
     rfl
   refine ⟨mean, hmean, ?_, ?_⟩
   · intro μ
-    rw [mul_comm]
-    exact hmeanl μ
+    show ‖(InnerProductSpace.toDual ℝ H).symm (μ.comp T)‖ ≤ _
+    rw [LinearIsometryEquiv.norm_map]
+    exact (ContinuousLinearMap.opNorm_comp_le _ _).trans
+      (mul_le_mul_of_nonneg_left hT (norm_nonneg _))
   · refine WeakBilin.continuous_of_continuous_eval _ ?_
     intro f
     have key : ∀ μ : WeakDual ℝ C₀(X, ℝ),

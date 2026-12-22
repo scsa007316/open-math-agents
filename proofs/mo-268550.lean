@@ -12,9 +12,7 @@ open MeasureTheory
 
 theorem OMA.solution : type_of% @OMA.S_mo_268550.main := by
   intro X _ _
-  obtain ⟨m, hm⟩ : ∃ m : MeasurableSpace (X ≃ₜ X),
-      m = ⨆ x : X, MeasurableSpace.comap (fun h : X ≃ₜ X => h x) (borel X) := ⟨_, rfl⟩
-  rw [← hm]
+  set m := ⨆ x : X, MeasurableSpace.comap (fun h : X ≃ₜ X => h x) (borel X) with hm
   have hev : ∀ (d : X) (V : Set X), IsOpen V → MeasurableSet[m] {h : X ≃ₜ X | h d ∈ V} := by
     intro d V hV
     rw [hm]
@@ -25,7 +23,6 @@ theorem OMA.solution : type_of% @OMA.S_mo_268550.main := by
     rw [borel_eq_generateFrom_isClosed]
     refine @measurable_generateFrom _ _ m _ _ ?_
     intro C hC
-    have hCc : IsClosed C := hC
     obtain ⟨D0, hD0c, hD0d⟩ := TopologicalSpace.exists_countable_dense C
     obtain ⟨b, hbc, -, hb⟩ := TopologicalSpace.exists_countable_basis X
     have hDC : Subtype.val '' D0 ⊆ C := by
@@ -38,21 +35,16 @@ theorem OMA.solution : type_of% @OMA.S_mo_268550.main := by
       simp only [Set.mem_preimage, Set.mem_iInter, Set.mem_iUnion, Set.mem_ofPred_eq, exists_prop]
       constructor
       · intro hh V hV hyV
-        have hopen : IsOpen (h ⁻¹' V) := (hb.isOpen hV).preimage h.continuous
-        have hmem : h.symm y ∈ h ⁻¹' V := by
-          show h (h.symm y) ∈ V
-          rw [h.apply_symm_apply]
-          exact hyV
-        obtain ⟨x, hx1, hx2⟩ := mem_closure_iff.mp (hCD hh) _ hopen hmem
+        obtain ⟨x, hx1, hx2⟩ := mem_closure_iff.mp (hCD hh) _
+          ((hb.isOpen hV).preimage h.continuous)
+          (show h (h.symm y) ∈ V by simpa using hyV)
         exact ⟨x, hx2, hx1⟩
       · intro hh
-        refine closure_minimal hDC hCc (mem_closure_iff.mpr fun o ho hyo => ?_)
+        refine closure_minimal hDC hC (mem_closure_iff.mpr fun o ho hyo => ?_)
         obtain ⟨V, hV, hyV, hVo⟩ := hb.exists_subset_of_mem_open
           (show y ∈ h.symm ⁻¹' o from hyo) (ho.preimage h.symm.continuous)
         obtain ⟨d, hd, hdV⟩ := hh V hV hyV
-        have hdo : h.symm (h d) ∈ o := hVo hdV
-        rw [h.symm_apply_apply] at hdo
-        exact ⟨d, hdo, hd⟩
+        exact ⟨d, by simpa using (show h.symm (h d) ∈ o from hVo hdV), hd⟩
     rw [hset]
     let _ : MeasurableSpace (X ≃ₜ X) := m
     exact MeasurableSet.biInter hbc fun V hV => MeasurableSet.iInter fun _ =>
@@ -62,4 +54,4 @@ theorem OMA.solution : type_of% @OMA.S_mo_268550.main := by
   rw [MeasurableSpace.comap_iSup]
   refine iSup_le fun y => ?_
   rw [MeasurableSpace.comap_comp]
-  exact (@measurable_iff_comap_le _ _ m (borel X) _).mp (hpt y)
+  exact (hpt y).comap_le

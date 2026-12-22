@@ -14,9 +14,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_377151.main := by
       exact ⟨A, hA, F + E, hAdd F hF E hE, add_assoc A F E⟩
     · intro D hD P hMax
       obtain ⟨A, hA, E, hE, rfl⟩ := hD
-      have hDiff : (A + E) - A ∈ Eff := by
-        simpa [add_comm A E] using hE
-      exact ⟨A, hA, P - A, hMax A (hAmp hA) hDiff, by
+      exact ⟨A, hA, P - A, hMax A (hAmp hA) (by simpa [add_comm A E] using hE), by
         rw [add_comm A, sub_add_cancel]⟩
   · intro V _ _ I hSym r C a P hOrth hNegDef
     let N : V := ∑ i : Fin r, a i • C i
@@ -27,7 +25,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_377151.main := by
     have hNP : I N P = 0 := (hSym N P).trans hPN
     have hExpand : I (P + N) (P + N) = I P P + I N N := by
       simp only [map_add, LinearMap.add_apply, hPN, hNP, add_zero, zero_add]
-    rw [hExpand]
+    rw [hExpand, add_le_iff_nonpos_right, add_lt_iff_neg_right]
     by_cases hz : a = 0
     · subst a
       simp [N]
@@ -39,6 +37,5 @@ theorem OMA.solution : type_of% @OMA.S_mo_377151.main := by
         apply Finset.sum_congr rfl
         intro j _
         rw [hSym (C j) (C i)]
-      have hStrict : I N N < 0 := hQuad ▸ hNegDef a hz
-      exact ⟨by simpa using add_le_add_left hStrict.le (I P P),
-        fun _ => by simpa using add_lt_add_left hStrict (I P P)⟩
+      rw [hQuad]
+      exact ⟨(hNegDef a hz).le, fun _ => hNegDef a hz⟩
