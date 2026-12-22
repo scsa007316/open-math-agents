@@ -14,4 +14,5 @@ theorem OMA.solution : type_of% @OMA.S_mo_390611.main := by
   have nat (γ : F ⟶ forget CommRingCat) {A B : CommRingCat} (k : A ⟶ B) (z : F.obj A) :
       γ.app B (F.map k z) = k (γ.app A z) := ConcreteCategory.congr_hom (γ.naturality k) z
   have eqi : α.app (S i) (s i) = β.app (S i) (s i) := congrFun he i
+  change f (α.app R x) = f (β.app R x)
   rw [← nat α f x, ← nat β f x, hg, nat α g, nat β g, eqi]
