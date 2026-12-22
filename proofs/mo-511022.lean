@@ -1,8 +1,6 @@
 import OMAStatements.S_mo_511022
 import Mathlib
 open CategoryTheory
-open scoped TensorProduct
-open TensorProduct
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_511022.main) := by
   intro h
   let e : GaussianInt ≃ₗ[ℤ] ℤ × ℤ := AddEquiv.toIntLinearEquiv {
@@ -15,10 +13,7 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_511022.main) := by
   obtain ⟨G, ⟨η⟩⟩ := h (ℤ × ℤ) GaussianInt ⟨fun X _ => TensorProduct.congr e (LinearEquiv.refl ℤ X), by
     intro X Y _ _ f t
     change TensorProduct.map e.toLinearMap (LinearMap.id : Y →ₗ[ℤ] Y) (TensorProduct.map LinearMap.id f t) = TensorProduct.map LinearMap.id f (TensorProduct.map e.toLinearMap (LinearMap.id : X →ₗ[ℤ] X) t)
-    induction t using TensorProduct.induction_on with
-    | zero => simp
-    | tmul a b => simp
-    | add a b ha hb => simp only [map_add, ha, hb]⟩
+    rw [TensorProduct.map_map, TensorProduct.map_map] <;> rfl⟩
   let M := ModuleCat.of (ℤ × ℤ) ℤ
   let q : ℤ ≃+ G.obj M := (η.symm.app M).addCommGroupIsoToAddEquiv
   letI := q.module GaussianInt

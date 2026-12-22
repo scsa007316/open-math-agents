@@ -2,24 +2,19 @@ import OMAStatements.S_mo_292113
 
 open OMA.S_mo_292113
 
-namespace OMA.P_mo_292113
-end OMA.P_mo_292113
-
 theorem OMA.solution : type_of% @OMA.S_mo_292113.main := by
   constructor
   · intro s x
-    unfold cutVolume cut
+    unfold cutVolume
     split_ifs with h
-    · have hU : {z : Fin 0 → ℝ | (∀ i, z i ∈ Set.Icc (0:ℝ) 1) ∧ ∑ i, (z i - x i) ^ 2 ≤ s} = Set.univ := by
-        exact Set.eq_univ_of_forall fun z => ⟨fun i => i.elim0, by simpa using h⟩
+    · have hU : cut 0 s x = Set.univ :=
+        Set.eq_univ_of_forall fun z => ⟨fun i => i.elim0, by simpa using h⟩
       rw [hU, MeasureTheory.volume_pi, MeasureTheory.Measure.pi_of_empty (x := x)]
       simp
-    · have hE : {z : Fin 0 → ℝ | (∀ i, z i ∈ Set.Icc (0:ℝ) 1) ∧ ∑ i, (z i - x i) ^ 2 ≤ s} = ∅ := by
+    · have hE : cut 0 s x = ∅ := by
         ext z
-        constructor
-        · rintro ⟨-, hz⟩
-          exact absurd (by simpa using hz) h
-        · intro hz; exact absurd hz (Set.notMem_empty _)
+        simp only [cut, Set.mem_setOf_eq, Set.mem_empty_iff_false, iff_false]
+        exact fun hz => h (by simpa using hz.2)
       rw [hE]; simp
   · intro n s x
     let S : Set (ℝ × (Fin n → ℝ)) := {p | p.1 ∈ Set.Icc (0:ℝ) 1 ∧

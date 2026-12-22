@@ -9,7 +9,7 @@ bijection between jet coefficients and lift coefficients, and under it `pullVelo
 Leibniz rule of the universal derivation.
 -/
 
-open AlgebraicGeometry CategoryTheory OMA.S_mo_419729
+open OMA.S_mo_419729
 
 universe u
 
@@ -29,9 +29,7 @@ theorem vel_eq {i : F.I} (v : Velocity (k := k) (R F i)) :
   | mk eval nat =>
     simp only [toVel, Velocity.mk.injEq]
     funext M _ _ D
-    have := nat _ M LinearMap.id D
-    rw [LinearMap.comp_id] at this
-    exact this
+    simpa only [LinearMap.comp_id] using nat _ M LinearMap.id D
 
 theorem pullVelocity_eq {i j : F.I} (h : F.U j ≤ F.U i) (w : Velocity (k := k) (R F i)) :
     pullVelocity F h w = pull F h (w.eval _ LinearMap.id) := by
@@ -39,14 +37,10 @@ theorem pullVelocity_eq {i j : F.I} (h : F.U j ≤ F.U i) (w : Velocity (k := k)
   rfl
 
 def equiv : JetSplitting F ≃ Ehresmann F where
-  toFun J := ⟨fun i a b => toVel F (J.val i a b), by
-    intro i j h a b
-    exact J.property i j h a b⟩
+  toFun J := ⟨fun i a b => toVel F (J.val i a b), J.property⟩
   invFun H := ⟨fun i a b => (H.val i a b).eval _ LinearMap.id, by
     intro i j h a b
-    have := H.property i j h a b
-    simp only [pullVelocity_eq] at this
-    exact this⟩
+    simpa only [pullVelocity_eq] using H.property i j h a b⟩
   left_inv J := rfl
   right_inv H := by
     apply Subtype.ext
@@ -60,9 +54,7 @@ end OMA.P_mo_419729
 open OMA.P_mo_419729 in
 theorem OMA.solution : type_of% @OMA.S_mo_419729.main := by
   intro k _ F
-  refine ⟨equiv F, ?_, ?_⟩
-  · intro J i a b M _ _ D
-    rfl
+  refine ⟨equiv F, fun _ _ _ _ _ _ _ _ => rfl, ?_⟩
   · intro J i f s a
     simp only [covariant, Pi.smul_apply, smul_eq_mul, Derivation.leibniz, smul_sub,
       Finset.smul_sum, mul_smul]
