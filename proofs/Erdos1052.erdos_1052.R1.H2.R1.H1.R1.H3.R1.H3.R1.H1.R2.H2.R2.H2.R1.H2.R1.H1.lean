@@ -1,9 +1,12 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H3_R1_H3_R1_H1_R2_H2_R2_H2_R1_H2_R1
 import Mathlib.NumberTheory.LucasPrimality
 import Mathlib.Tactic
--- Credit: @RGerhardt-Pressmind
+open Bool (and_eq_true)
+open ZMod (natCast_eq_zero_iff)
+open List (not_mem_nil)
+open Nat (ModEq cast_ofNat cast_one cast_pow mem_primeFactors mod_eq_of_lt mod_lt odd_iff prime_two)
 
-/-! Exact dyadic order and a lower bound for every odd prime from the repeated 29-source. The modular exponentiation checker adapts the Lucas certificates of @MatriX- (PR #42675). -/
+/-! Exact dyadic order and a lower bound for every odd prime from the repeated 29-source. The modular exponentiation checker adapts the Lucas certificates of  (PR #42675). -/
 
 /- The fixed repeated-prime pair in the two-member branch of #49947.H2. -/
 namespace OMA.Fixed1729
@@ -15,7 +18,7 @@ open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H3_R1_H3_R1 (mem_S_of)
 theorem source_mem {n r c : ℕ} (h : Erdos1052.IsUnitaryPerfect n)
     (m : r∈n.primeFactors) (pc : c.Prime) (c2 : c≠2) (d : c∣1+r^n.factorization r) :
     c∈n.primeFactors :=
-  Nat.mem_primeFactors.mpr ⟨pc,(cop2 pc c2).dvd_of_dvd_mul_left (dvd_two_mul_of_src h m d),h.2.ne'⟩
+  mem_primeFactors.2 ⟨pc,(cop2 pc c2).dvd_of_dvd_mul_left (dvd_two_mul_of_src h m d),h.2.ne'⟩
 
 theorem simple {n r : ℕ} {S : Finset ℕ} (h : Erdos1052.IsUnitaryPerfect n)
     (spec : ∀p,p∈S↔p.Prime ∧ p≠2 ∧ p^2∣n) (pair : S={17,29})
@@ -23,18 +26,18 @@ theorem simple {n r : ℕ} {S : Finset ℕ} (h : Erdos1052.IsUnitaryPerfect n)
   have pr := Nat.prime_of_mem_primeFactors mr
   have pos := fact_pos mr
   by_contra ne
-  have ins := (spec r).mpr ⟨pr,r2,(pr.pow_dvd_iff_le_factorization h.2.ne').mpr (by omega)⟩
+  have ins := (spec r).2 ⟨pr,r2,(pr.pow_dvd_iff_le_factorization h.2.ne').2 (by omega)⟩
   simp [pair,r17,r29] at ins
 
 theorem phase17 {n : ℕ} {S : Finset ℕ} (h : Erdos1052.IsUnitaryPerfect n)
     (spec : ∀p,p∈S↔p.Prime ∧ p≠2 ∧ p^2∣n) (m17 : 17∈S)
     (v : padicValNat 2 (n.factorization 17)=1) : n.factorization 17%4=2 := by
-  have big := (Nat.Prime.pow_dvd_iff_le_factorization (by decide : Nat.Prime 17) h.2.ne').mp
-    ((spec 17).mp m17).2.2
-  have d2 : 2^1∣n.factorization 17 := (padicValNat_dvd_iff 1 _).mpr (Or.inr (by omega))
+  have big := (Nat.Prime.pow_dvd_iff_le_factorization (by decide : Nat.Prime 17) h.2.ne').1
+    ((spec 17).1 m17).2.2
+  have d2 : 2^1∣n.factorization 17 := (padicValNat_dvd_iff 1 _).2 (Or.inr (by omega))
   have n4 : ¬ 2^2∣n.factorization 17 := by
     intro d
-    rcases (padicValNat_dvd_iff 2 _).mp d with z|le <;> omega
+    rcases (padicValNat_dvd_iff 2 _).1 d with z|le <;> omega
   norm_num at d2 n4
   omega
 
@@ -45,8 +48,8 @@ theorem support {n q : ℕ} {S : Finset ℕ} (h : Erdos1052.IsUnitaryPerfect n)
     S={17,29} ∧ q=5 ∧ 29∈n.primeFactors ∧ 5∈n.primeFactors ∧
       n.factorization 5=1 ∧ Even (n.factorization 29) ∧ ¬5∣n.factorization 17 := by
   have pp : Nat.Prime 17 := by decide
-  have pf17 : 17∈n.primeFactors := Nat.mem_primeFactors.mpr
-    ⟨pp,(dvd_pow_self _ (by decide : (2:ℕ)≠0)).trans ((spec 17).mp m17).2.2,h.2.ne'⟩
+  have pf17 : 17∈n.primeFactors := mem_primeFactors.2
+    ⟨pp,(dvd_pow_self _ (by decide : (2:ℕ)≠0)).trans ((spec 17).1 m17).2.2,h.2.ne'⟩
   have ph := phase17 h spec m17 v
   have step : 1+17^2∣1+17^n.factorization 17 := one_add_pow_dvd_of_odd_mul ph
   have p5 : 5∈n.primeFactors := source_mem h pf17 (by decide) (by decide)
@@ -56,9 +59,9 @@ theorem support {n q : ℕ} {S : Finset ℕ} (h : Erdos1052.IsUnitaryPerfect n)
   have m29 := mem_S_of h spec uq (by decide : Nat.Prime 29) (by decide) (by decide)
     (by rintro rfl; norm_num at q9) (Nat.dvd_of_mem_primeFactors p29)
   have pair : S={17,29} := Eq.symm (Finset.eq_of_subset_of_card_le (s:=({17,29}:Finset ℕ)) (t:=S)
-    (by intro p hp; rcases Finset.mem_insert.mp hp with rfl|hm
+    (by intro p hp; rcases Finset.mem_insert.1 hp with rfl|hm
         · exact m17
-        · exact (Finset.mem_singleton.mp hm) ▸ m29)
+        · exact (Finset.mem_singleton.1 hm) ▸ m29)
     (by simpa only [card] using (by decide : 2≤({17,29}:Finset ℕ).card)))
   have five := simple h spec pair p5 (by decide) (by decide) (by decide)
   have eq5 : q=5 := (uq 5 p5 (by decide) (by omega)).symm
@@ -77,7 +80,7 @@ theorem support {n q : ℕ} {S : Finset ℕ} (h : Erdos1052.IsUnitaryPerfect n)
 
 end OMA.Fixed1729
 
-/- Binary Lucas certificates for the forced 29-adic gates. The verifier derives from the earlier OMA ElevenPratt construction for Erdős 1052. Its modular exponentiation proof was adapted from @MatriX- in PR #42675; the 29-source factors and their certificates were computed independently here. -/
+/- Binary Lucas certificates for the forced 29-adic gates. The verifier derives from the earlier OMA ElevenPratt construction for Erdős 1052. Its modular exponentiation proof was adapted from  in PR #42675; the 29-source factors and their certificates were computed independently here. -/
 
 namespace OMA.Fixed1729Pow
 def modPow (m a : Nat) : Nat → Nat → Nat
@@ -89,26 +92,26 @@ def modPow (m a : Nat) : Nat → Nat → Nat
 theorem modPow_lt (m a fuel e : Nat) (hm : 0 < m) :
     modPow m a fuel e < m := by
   cases fuel with
-  | zero => exact Nat.mod_lt _ hm
+  | zero => exact mod_lt _ hm
   | succ fuel =>
     simp only [modPow]
-    split <;> exact Nat.mod_lt _ hm
+    split <;> exact mod_lt _ hm
 theorem modPow_modEq (m a fuel e : Nat) (he : e < 2^fuel) :
     modPow m a fuel e ≡ a^e [MOD m] := by
   induction fuel generalizing e with
   | zero =>
     have he0 : e=0 := by simpa using he
-    simp [he0,modPow,Nat.ModEq]
+    simp [he0,modPow,ModEq]
   | succ fuel ih =>
     by_cases he0 : e=0
-    · simp [he0,modPow,Nat.ModEq]
+    · simp [he0,modPow,ModEq]
     · have hh : e/2 < 2^fuel := by rw [pow_succ] at he; omega
       let r := modPow m a fuel (e/2)
       have hr : r ≡ a^(e/2) [MOD m] := ih (e/2) hh
       simp only [modPow,if_neg he0]
       change (r*r*a^(e%2))%m ≡ a^e [MOD m]
       calc
-        (r*r*a^(e%2))%m ≡ r*r*a^(e%2) [MOD m] := by simp [Nat.ModEq]
+        (r*r*a^(e%2))%m ≡ r*r*a^(e%2) [MOD m] := by simp [ModEq]
         _ ≡ a^(e/2)*a^(e/2)*a^(e%2) [MOD m] :=
           (hr.mul hr).mul (Nat.ModEq.refl _)
         _ ≡ a^e [MOD m] := by
@@ -119,32 +122,32 @@ theorem modPow_correct (m a fuel e : Nat) (hm : 0 < m) (he : e < 2^fuel) :
     modPow m a fuel e = a^e % m := by
   have h := modPow_modEq m a fuel e he
   change modPow m a fuel e % m = a^e % m at h
-  rwa [Nat.mod_eq_of_lt (modPow_lt m a fuel e hm)] at h
+  rwa [mod_eq_of_lt (modPow_lt m a fuel e hm)] at h
 
 end OMA.Fixed1729Pow
 
 namespace OMA.Fixed1729Lucas
 open OMA.Fixed1729Pow
 
-theorem certify (n g bits : ℕ) (fs : List ℕ) (hn : 1<n)
-    (power : n-1 < 2^bits) (decomp : fs.prod = n-1)
+theorem certify (n g bits : ℕ) (fs : List ℕ) 
+ 
     (primes : ∀ p ∈ fs, Nat.Prime p)
     (check : modPow n g bits (n-1) = 1 ∧
-      fs.all (fun p => !(modPow n g bits ((n-1)/p) == 1)) = true) : n.Prime := by
+      fs.all (fun p => !(modPow n g bits ((n-1)/p) == 1)) = true) (hn : 1<n := by decide) (power : n-1 < 2^bits := by decide +kernel) (decomp : fs.prod = n-1 := by decide +kernel) : n.Prime := by
   have translate (e : ℕ) (he : e < 2^bits) :
       (g : ZMod n)^e = 1 ↔ modPow n g bits e = 1 := by
     rw [modPow_correct _ _ _ _ (by omega) he]
-    simpa only [Nat.cast_pow, Nat.cast_one, Nat.mod_eq_of_lt hn] using
+    simpa only [cast_pow, cast_one, mod_eq_of_lt hn] using
       (ZMod.natCast_eq_natCast_iff' (g^e) 1 n)
-  apply lucas_primality n (g : ZMod n) ((translate (n-1) power).mpr check.1)
+  apply lucas_primality n (g : ZMod n) ((translate (n-1) power).2 check.1)
   intro p hp hd
   rw [←decomp] at hd
-  obtain ⟨q,hq,d⟩ := (Prime.dvd_prod_iff hp.prime).mp hd
+  obtain ⟨q,hq,d⟩ := (Prime.dvd_prod_iff hp.prime).1 hd
   have eq := (Nat.prime_dvd_prime_iff_eq hp (primes q hq)).mp d
   subst q
   have test := List.all_eq_true.mp check.2 p hq
   have notone : modPow n g bits ((n-1)/p) ≠ 1 := by simpa using test
-  exact fun h => notone ((translate _ (lt_of_le_of_lt (Nat.div_le_self _ _) power)).mp h)
+  exact fun h => notone ((translate _ (lt_of_le_of_lt (Nat.div_le_self _ _) power)).1 h)
 
 
 end OMA.Fixed1729Lucas
@@ -155,54 +158,49 @@ namespace OMA.Fixed1729Certs
 
 open OMA.Fixed1729Lucas
 
-theorem c2 : Nat.Prime 2 := by norm_num
+theorem ckd1 (ν0 : _) (h : Nat.Prime ν0 := by norm_num) :
+    Nat.Prime ν0 := h
 
-theorem c3 : Nat.Prime 3 := by norm_num
+def c2 := ckd1 2
 
-theorem c5 : Nat.Prime 5 := by norm_num
+def c3 := ckd1 3
 
-theorem c7 : Nat.Prime 7 := by norm_num
+def c5 := ckd1 5
 
-
-theorem c17 : Nat.Prime 17 := by norm_num
-
-theorem c19 : Nat.Prime 19 := by norm_num
-
-theorem c53 : Nat.Prime 53 := by norm_num
+def c7 := ckd1 7
 
 
-theorem c421 : Nat.Prime 421 := by norm_num
+def c17 := ckd1 17
 
-theorem c10753 : Nat.Prime 10753 := by norm_num
+def c19 := ckd1 19
 
-theorem c26209 : Nat.Prime 26209 := by norm_num
+def c53 := ckd1 53
 
-theorem c47809 : Nat.Prime 47809 := by norm_num
 
-theorem c58369 : Nat.Prime 58369 := by norm_num
+def c421 := ckd1 421
 
-theorem c95617 : Nat.Prime 95617 := by norm_num
+def c10753 := ckd1 10753
 
-theorem c353641 : Nat.Prime 353641 := by norm_num
+def c26209 := ckd1 26209
 
-theorem c428033 : Nat.Prime 428033 := by norm_num
+def c47809 := ckd1 47809
 
-theorem c561377 : Nat.Prime 561377 := by norm_num
+def c58369 := ckd1 58369
+
+def c95617 := ckd1 95617
+
+def c353641 := ckd1 353641
+
+def c428033 := ckd1 428033
+
+def c561377 := ckd1 561377
 
 theorem c125123236840173674393761 : Nat.Prime 125123236840173674393761 := by
-  apply certify 125123236840173674393761 19 77 [2,2,2,2,2,3,5,7,17,421,26209,353641,561377] (by decide) (by decide +kernel) (by decide +kernel)
+  apply certify 125123236840173674393761 19 77 [2,2,2,2,2,3,5,7,17,421,26209,353641,561377]
   · intro q hq
     have h : ∀q∈([2,2,2,2,2,3,5,7,17,421,26209,353641,561377]:List ℕ), q=2 ∨ q=3 ∨ q=5 ∨ q=7 ∨ q=17 ∨ q=421 ∨ q=26209 ∨ q=353641 ∨ q=561377 := by decide +kernel
     rcases h q hq with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
-    · exact c2
-    · exact c3
-    · exact c5
-    · exact c7
-    · exact c17
-    · exact c421
-    · exact c26209
-    · exact c353641
-    · exact c561377
+    exacts [c2, c3, c5, c7, c17, c421, c26209, c353641, c561377]
   · decide +kernel
 
 end OMA.Fixed1729Certs
@@ -233,8 +231,8 @@ theorem exponent29 {n q : ℕ} {S : Finset ℕ} (h : Erdos1052.IsUnitaryPerfect 
     (uq : ∀r∈n.primeFactors,r%3=2 → n.factorization r%2=1 → r=q) :
     1024∣n.factorization 29 := by
   obtain ⟨pair,rfl,p29,_,five,even,_⟩ := support h spec card m17 v q9 uq
-  have pf17 : 17∈n.primeFactors := Nat.mem_primeFactors.mpr
-    ⟨by decide,(dvd_pow_self _ (by decide : (2:ℕ)≠0)).trans ((spec 17).mp m17).2.2,h.2.ne'⟩
+  have pf17 : 17∈n.primeFactors := mem_primeFactors.2
+    ⟨by decide,(dvd_pow_self _ (by decide : (2:ℕ)≠0)).trans ((spec 17).1 m17).2.2,h.2.ne'⟩
   have firstFive : 5∣1+17^n.factorization 17 := (by decide : 5∣1+17^2).trans
     (one_add_pow_dvd_of_odd_mul (phase17 h spec m17 v))
   have single (p : ℕ) (m : p∈n.primeFactors) (off : p∉({2,17,29}:Finset ℕ)) : n.factorization p=1 :=
@@ -278,7 +276,7 @@ theorem exponent29 {n q : ℕ} {S : Finset ℕ} (h : Erdos1052.IsUnitaryPerfect 
         rw [single 97 m97 (by decide)]; decide)
       have large := le_fact_of_sq h.2.ne' (by decide : Nat.Prime 7) (by decide) d
       have sq7 := ((by decide : Nat.Prime 7).pow_dvd_iff_le_factorization h.2.ne').mpr large
-      have inside := (spec 7).mpr ⟨by decide,by decide,sq7⟩
+      have inside := (spec 7).2 ⟨by decide,by decide,sq7⟩
       simp [pair] at inside))
   have d128 : 128∣n.factorization 29 := double_if_absent d64 (by decide +kernel : 257∣1+29^64)
     (seed _ (by decide : Nat.Prime 257) (by decide) (fun m => red _ m (by decide) (by decide) (by decide)))
@@ -303,7 +301,7 @@ open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H3_R1
 
 private theorem lone_red {N p : ℕ} (mp : p%3=2) (prime : p.Prime) (mn : N%3=2)
     (unique : ∀c : ℕ,c.Prime → c∣N → c%3=2 → c=p) : Odd (N.factorization p) := by
-  rw [Nat.odd_iff]
+  rw [odd_iff]
   by_contra ne
   have ev : N.factorization p%2=0 := by omega
   have pe := pmod_two_even mp ev
@@ -320,7 +318,7 @@ theorem no29binary {a : ℕ} (ha : a%8=4) : ¬29∣1+2^a := by
   have d4 : 4∣a := by omega
   obtain ⟨k,ek⟩ := d4
   intro bad
-  have cv := (ZMod.natCast_eq_zero_iff _ _).mpr bad
+  have cv := (natCast_eq_zero_iff _ _).2 bad
   push_cast at cv
   have eq : (2:ZMod 29)^a= -1 := by linear_combination cv
   have p7 := congrArg (fun z : ZMod 29 => z^7) eq
@@ -334,8 +332,8 @@ theorem no17source29 {e : ℕ} (dv : 16∣e) : ¬17∣1+29^e := by
     rw [eq,pow_mul]
     simpa only [one_pow] using (show 29^16 ≡ 1 [MOD 17] by decide).pow k
   intro d
-  have abs := (md.add_left 1).symm.trans (Nat.modEq_zero_iff_dvd.mpr d)
-  exact (by decide : ¬17∣1+1) (Nat.modEq_zero_iff_dvd.mp abs)
+  have abs := (md.add_left 1).symm.trans (Nat.modEq_zero_iff_dvd.2 d)
+  exact (by decide : ¬17∣1+1) (Nat.modEq_zero_iff_dvd.1 abs)
 
 theorem source_parities {n q : ℕ} {S : Finset ℕ} (h : Erdos1052.IsUnitaryPerfect n)
     (spec : ∀p,p∈S↔p.Prime ∧ p≠2 ∧ p^2∣n) (card : S.card=2) (m17 : 17∈S)
@@ -351,9 +349,9 @@ theorem source_parities {n q : ℕ} {S : Finset ℕ} (h : Erdos1052.IsUnitaryPer
     by_contra! off
     have one := simple h spec pair dr off.1 off.2.2.1 off.2.2.2
     exact off.2.1 (uq r dr mr (by rw [one]))
-  have pf2 : 2∈n.primeFactors := Nat.mem_primeFactors.mpr ⟨Nat.prime_two,two_dvd_of_isUnitaryPerfect h,h.2.ne'⟩
-  have pf17 : 17∈n.primeFactors := Nat.mem_primeFactors.mpr
-    ⟨by decide,(dvd_pow_self _ (by decide : (2:ℕ)≠0)).trans ((spec 17).mp m17).2.2,h.2.ne'⟩
+  have pf2 : 2∈n.primeFactors := mem_primeFactors.2 ⟨prime_two,two_dvd_of_isUnitaryPerfect h,h.2.ne'⟩
+  have pf17 : 17∈n.primeFactors := mem_primeFactors.2
+    ⟨by decide,(dvd_pow_self _ (by decide : (2:ℕ)≠0)).trans ((spec 17).1 m17).2.2,h.2.ne'⟩
   have n29 := no29binary ha
   constructor
   · have residue := pmod_two_even (q:=2) (e:=n.factorization 2) (by decide) (by omega)
@@ -433,14 +431,14 @@ private theorem another_odd_source {n b c : ℕ} (h : Erdos1052.IsUnitaryPerfect
     Finsupp.add_apply,Nat.factorization_eq_zero_of_not_dvd nc,zero_add] at vals
   change ∑r∈n.primeFactors,f r=n.factorization c at vals
   by_contra no
-  have es : Even (∑r∈n.primeFactors.erase b,f r) := Finset.even_sum f (by
+  have es : Even (∑r∈n.primeFactors.erase b,f r) := even_sum f (by
     intro r hr
-    rcases Finset.mem_erase.mp hr with ⟨ne,mem⟩
-    exact Nat.not_odd_iff_even.mp (fun o => no ⟨r,mem,ne,o⟩))
+    rcases mem_erase.1 hr with ⟨ne,mem⟩
+    exact Nat.not_odd_iff_even.1 (fun o => no ⟨r,mem,ne,o⟩))
   have bad := es.add_odd odd
   change Odd ((∑r∈n.primeFactors.erase b,f r)+f b) at bad
-  rw [Finset.sum_erase_add _ _ mb,vals] at bad
-  exact (Nat.not_even_iff_odd.mpr bad) even
+  rw [sum_erase_add _ _ mb,vals] at bad
+  exact (Nat.not_even_iff_odd.2 bad) even
 
 private theorem odd_dvd {c N : ℕ} (odd : Odd (N.factorization c)) : c∣N := by
   by_contra ne
@@ -457,14 +455,14 @@ theorem required_suppliers {n q : ℕ} {S : Finset ℕ} (h : Erdos1052.IsUnitary
   have both := source_parities h spec card m17 v q9 uq ha no5bin
   have exp29 := exponent29 h spec card m17 v q9 uq
   obtain ⟨pair,rfl,p29,_,_,even29,_⟩ := support h spec card m17 v q9 uq
-  have pf2 : 2∈n.primeFactors := Nat.mem_primeFactors.mpr ⟨Nat.prime_two,two_dvd_of_isUnitaryPerfect h,h.2.ne'⟩
-  have pf17 : 17∈n.primeFactors := Nat.mem_primeFactors.mpr
-    ⟨by decide,(dvd_pow_self _ (by decide : (2:ℕ)≠0)).trans ((spec 17).mp m17).2.2,h.2.ne'⟩
-  have even17 : Even (n.factorization 17) := Nat.even_iff.mpr (by have ph := phase17 h spec m17 v; omega)
+  have pf2 : 2∈n.primeFactors := mem_primeFactors.2 ⟨prime_two,two_dvd_of_isUnitaryPerfect h,h.2.ne'⟩
+  have pf17 : 17∈n.primeFactors := mem_primeFactors.2
+    ⟨by decide,(dvd_pow_self _ (by decide : (2:ℕ)≠0)).trans ((spec 17).1 m17).2.2,h.2.ne'⟩
+  have even17 : Even (n.factorization 17) := Nat.even_iff.2 (by have ph := phase17 h spec m17 v; omega)
   have evenSelf (p : ℕ) (m : p∈n.primeFactors) : ¬p∣1+p^n.factorization p := by
     have pp := Nat.prime_of_mem_primeFactors m
     have pos := fact_pos m
-    exact fun dg => pp.not_dvd_one ((Nat.dvd_add_iff_left (dvd_pow_self p (by omega))).mpr dg)
+    exact fun dg => pp.not_dvd_one ((Nat.dvd_add_iff_left (dvd_pow_self p (by omega))).2 dg)
   have cross17 := no17source29 ((by decide : 16∣1024).trans exp29)
   have cross29 := no29binary (a:=n.factorization 2) (by rwa [fact2_eq])
   have finish (c p : ℕ) (pc : c=17 ∨ c=29) (mp : p∈n.primeFactors)
@@ -479,11 +477,11 @@ theorem required_suppliers {n q : ℕ} {S : Finset ℕ} (h : Erdos1052.IsUnitary
     have rr : p%3≠2 := fun two => p5 (uq p mp two (by rw [one]))
     exact ⟨p,mp,by simp [p2,p3,p5,p17,p29],by omega,one,od⟩
   intro c hc
-  rcases Finset.mem_insert.mp hc with rfl|last
+  rcases mem_insert.1 hc with rfl|last
   · obtain ⟨p,mp,p2,od⟩ := another_odd_source h pf2 (by decide : ¬17∣2) even17 both.1
     have d := odd_dvd od
     exact finish 17 p (Or.inl rfl) mp p2 (fun e => evenSelf 17 pf17 (e ▸ d)) (fun e => cross17 (e ▸ d)) od
-  · obtain rfl := Finset.mem_singleton.mp last
+  · obtain rfl := mem_singleton.1 last
     obtain ⟨p,mp,p17,od⟩ := another_odd_source h pf17 (by decide : ¬29∣2) even29 both.2
     have d := odd_dvd od
     exact finish 29 p (Or.inr rfl) mp (fun e => cross29 (e ▸ d)) p17 (fun e => evenSelf 29 p29 (e ▸ d)) od
@@ -497,28 +495,28 @@ namespace OMA.Fixed1729
 theorem order_bound29 {q e : ℕ} (prime : q.Prime) (odd : q≠2) (ep : 0<e)
     (index : 1024∣e) (mem : q∣29^e+1) : 2048∣q-1 := by
   let : Fact q.Prime := ⟨prime⟩
-  have nd : ¬q∣29 := fun d => prime.not_dvd_one ((Nat.dvd_add_right (d.trans (dvd_pow_self 29 ep.ne'))).mp mem)
-  have nz : (29:ZMod q)≠0 := by simpa using (mt ((ZMod.natCast_eq_zero_iff 29 q).mp) nd)
-  have n2 : ¬q∣2 := fun h => odd ((Nat.prime_dvd_prime_iff_eq prime Nat.prime_two).mp h)
-  have two : (2:ZMod q)≠0 := by simpa using (mt ((ZMod.natCast_eq_zero_iff 2 q).mp) n2)
+  have nd : ¬q∣29 := fun d => prime.not_dvd_one ((Nat.dvd_add_right (d.trans (dvd_pow_self 29 ep.ne'))).1 mem)
+  have nz : (29:ZMod q)≠0 := by simpa using (mt ((natCast_eq_zero_iff 29 q).1) nd)
+  have n2 : ¬q∣2 := fun h => odd ((Nat.prime_dvd_prime_iff_eq prime prime_two).mp h)
+  have two : (2:ZMod q)≠0 := by simpa using (mt ((natCast_eq_zero_iff 2 q).1) n2)
   have neg : (29:ZMod q)^e = -1 := by
-    have w := (ZMod.natCast_eq_zero_iff _ _).mpr mem
+    have w := (natCast_eq_zero_iff _ _).2 mem
     push_cast at w
     exact eq_neg_of_add_eq_zero_left w
   let o := orderOf (29:ZMod q)
   have nondiv : ¬o∣e := by
     intro dv
-    have bad := (orderOf_dvd_iff_pow_eq_one.mp dv).symm.trans neg
+    have bad := (orderOf_dvd_iff_pow_eq_one.1 dv).symm.trans neg
     apply two
     calc (2:ZMod q) = 1+1 := by norm_num
          _ = -1+1 := congrArg (·+1) bad
          _ = 0 := by ring
   have dv : o∣2*e := by
-    apply orderOf_dvd_iff_pow_eq_one.mpr
+    apply orderOf_dvd_iff_pow_eq_one.2
     rw [Nat.mul_comm 2 e,pow_mul,neg]; norm_num
   obtain ⟨k,hk⟩ := dv
   have ok : Odd k := by
-    rw [Nat.odd_iff]; by_contra h
+    rw [odd_iff]; by_contra h
     have ev : k=2*(k/2) := by omega
     have twice : 2*e=2*(o*(k/2)) := calc
       2*e = o*k := hk
@@ -561,440 +559,443 @@ open OMA.Fixed1729Lucas
 
 
 
-private theorem p2 : Nat.Prime 2 := by norm_num
+theorem ckd1 (ν0 : _) (h : Nat.Prime ν0 := by norm_num) :
+    Nat.Prime ν0 := h
 
-private theorem p3 : Nat.Prime 3 := by norm_num
+private def p2 := ckd1 2
 
-private theorem p5 : Nat.Prime 5 := by norm_num
+private def p3 := ckd1 3
 
-private theorem p7 : Nat.Prime 7 := by norm_num
+private def p5 := ckd1 5
 
-private theorem p11 : Nat.Prime 11 := by norm_num
+private def p7 := ckd1 7
 
-private theorem p13 : Nat.Prime 13 := by norm_num
+private def p11 := ckd1 11
 
-private theorem p17 : Nat.Prime 17 := by norm_num
+private def p13 := ckd1 13
 
-private theorem p19 : Nat.Prime 19 := by norm_num
+private def p17 := ckd1 17
 
-private theorem p23 : Nat.Prime 23 := by norm_num
+private def p19 := ckd1 19
 
-private theorem p29 : Nat.Prime 29 := by norm_num
+private def p23 := ckd1 23
 
-private theorem p31 : Nat.Prime 31 := by norm_num
+private def p29 := ckd1 29
 
-private theorem p37 : Nat.Prime 37 := by norm_num
+private def p31 := ckd1 31
 
-private theorem p41 : Nat.Prime 41 := by norm_num
+private def p37 := ckd1 37
 
-private theorem p43 : Nat.Prime 43 := by norm_num
+private def p41 := ckd1 41
 
-private theorem p47 : Nat.Prime 47 := by norm_num
+private def p43 := ckd1 43
 
-private theorem p53 : Nat.Prime 53 := by norm_num
+private def p47 := ckd1 47
 
-private theorem p59 : Nat.Prime 59 := by norm_num
+private def p53 := ckd1 53
 
-private theorem p61 : Nat.Prime 61 := by norm_num
+private def p59 := ckd1 59
 
-private theorem p71 : Nat.Prime 71 := by norm_num
+private def p61 := ckd1 61
 
-private theorem p73 : Nat.Prime 73 := by norm_num
+private def p71 := ckd1 71
 
-private theorem p79 : Nat.Prime 79 := by norm_num
+private def p73 := ckd1 73
 
-private theorem p83 : Nat.Prime 83 := by norm_num
+private def p79 := ckd1 79
 
-private theorem p89 : Nat.Prime 89 := by norm_num
+private def p83 := ckd1 83
 
-private theorem p97 : Nat.Prime 97 := by norm_num
+private def p89 := ckd1 89
 
-private theorem p101 : Nat.Prime 101 := by norm_num
+private def p97 := ckd1 97
 
-private theorem p103 : Nat.Prime 103 := by norm_num
+private def p101 := ckd1 101
 
-private theorem p107 : Nat.Prime 107 := by norm_num
+private def p103 := ckd1 103
 
-private theorem p109 : Nat.Prime 109 := by norm_num
+private def p107 := ckd1 107
 
-private theorem p113 : Nat.Prime 113 := by norm_num
+private def p109 := ckd1 109
 
-private theorem p131 : Nat.Prime 131 := by norm_num
+private def p113 := ckd1 113
 
-private theorem p137 : Nat.Prime 137 := by norm_num
+private def p131 := ckd1 131
 
-private theorem p139 : Nat.Prime 139 := by norm_num
+private def p137 := ckd1 137
 
-private theorem p149 : Nat.Prime 149 := by norm_num
+private def p139 := ckd1 139
 
-private theorem p151 : Nat.Prime 151 := by norm_num
+private def p149 := ckd1 149
 
-private theorem p163 : Nat.Prime 163 := by norm_num
+private def p151 := ckd1 151
 
-private theorem p167 : Nat.Prime 167 := by norm_num
+private def p163 := ckd1 163
 
-private theorem p173 : Nat.Prime 173 := by norm_num
+private def p167 := ckd1 167
 
-private theorem p179 : Nat.Prime 179 := by norm_num
+private def p173 := ckd1 173
 
-private theorem p181 : Nat.Prime 181 := by norm_num
+private def p179 := ckd1 179
 
-private theorem p191 : Nat.Prime 191 := by norm_num
+private def p181 := ckd1 181
 
-private theorem p193 : Nat.Prime 193 := by norm_num
+private def p191 := ckd1 191
 
-private theorem p199 : Nat.Prime 199 := by norm_num
+private def p193 := ckd1 193
 
-private theorem p223 : Nat.Prime 223 := by norm_num
+private def p199 := ckd1 199
 
-private theorem p227 : Nat.Prime 227 := by norm_num
+private def p223 := ckd1 223
 
-private theorem p229 : Nat.Prime 229 := by norm_num
+private def p227 := ckd1 227
 
-private theorem p233 : Nat.Prime 233 := by norm_num
+private def p229 := ckd1 229
 
-private theorem p239 : Nat.Prime 239 := by norm_num
+private def p233 := ckd1 233
 
-private theorem p241 : Nat.Prime 241 := by norm_num
+private def p239 := ckd1 239
 
-private theorem p251 : Nat.Prime 251 := by norm_num
+private def p241 := ckd1 241
 
-private theorem p257 : Nat.Prime 257 := by norm_num
+private def p251 := ckd1 251
 
-private theorem p277 : Nat.Prime 277 := by norm_num
+private def p257 := ckd1 257
 
-private theorem p281 : Nat.Prime 281 := by norm_num
+private def p277 := ckd1 277
 
-private theorem p347 : Nat.Prime 347 := by norm_num
+private def p281 := ckd1 281
 
-private theorem p349 : Nat.Prime 349 := by norm_num
+private def p347 := ckd1 347
 
-private theorem p353 : Nat.Prime 353 := by norm_num
+private def p349 := ckd1 349
 
-private theorem p359 : Nat.Prime 359 := by norm_num
+private def p353 := ckd1 353
 
-private theorem p367 : Nat.Prime 367 := by norm_num
+private def p359 := ckd1 359
 
-private theorem p379 : Nat.Prime 379 := by norm_num
+private def p367 := ckd1 367
 
-private theorem p383 : Nat.Prime 383 := by norm_num
+private def p379 := ckd1 379
 
+private def p383 := ckd1 383
 
-private theorem p409 : Nat.Prime 409 := by norm_num
 
-private theorem p431 : Nat.Prime 431 := by norm_num
+private def p409 := ckd1 409
 
-private theorem p439 : Nat.Prime 439 := by norm_num
+private def p431 := ckd1 431
 
-private theorem p443 : Nat.Prime 443 := by norm_num
+private def p439 := ckd1 439
 
-private theorem p449 : Nat.Prime 449 := by norm_num
+private def p443 := ckd1 443
 
-private theorem p461 : Nat.Prime 461 := by norm_num
+private def p449 := ckd1 449
 
-private theorem p479 : Nat.Prime 479 := by norm_num
+private def p461 := ckd1 461
 
-private theorem p509 : Nat.Prime 509 := by norm_num
+private def p479 := ckd1 479
 
-private theorem p563 : Nat.Prime 563 := by norm_num
+private def p509 := ckd1 509
 
-private theorem p587 : Nat.Prime 587 := by norm_num
+private def p563 := ckd1 563
 
-private theorem p599 : Nat.Prime 599 := by norm_num
+private def p587 := ckd1 587
 
-private theorem p709 : Nat.Prime 709 := by norm_num
+private def p599 := ckd1 599
 
-private theorem p739 : Nat.Prime 739 := by norm_num
+private def p709 := ckd1 709
 
-private theorem p761 : Nat.Prime 761 := by norm_num
+private def p739 := ckd1 739
 
-private theorem p811 : Nat.Prime 811 := by norm_num
+private def p761 := ckd1 761
 
-private theorem p857 : Nat.Prime 857 := by norm_num
+private def p811 := ckd1 811
 
-private theorem p877 : Nat.Prime 877 := by norm_num
+private def p857 := ckd1 857
 
-private theorem p967 : Nat.Prime 967 := by norm_num
+private def p877 := ckd1 877
 
-private theorem p991 : Nat.Prime 991 := by norm_num
+private def p967 := ckd1 967
 
-private theorem p1039 : Nat.Prime 1039 := by norm_num
+private def p991 := ckd1 991
 
-private theorem p1109 : Nat.Prime 1109 := by norm_num
+private def p1039 := ckd1 1039
 
-private theorem p1129 : Nat.Prime 1129 := by norm_num
+private def p1109 := ckd1 1109
 
-private theorem p1231 : Nat.Prime 1231 := by norm_num
+private def p1129 := ckd1 1129
 
-private theorem p1399 : Nat.Prime 1399 := by norm_num
+private def p1231 := ckd1 1231
 
-private theorem p1483 : Nat.Prime 1483 := by norm_num
+private def p1399 := ckd1 1399
 
-private theorem p1609 : Nat.Prime 1609 := by norm_num
+private def p1483 := ckd1 1483
 
-private theorem p1759 : Nat.Prime 1759 := by norm_num
+private def p1609 := ckd1 1609
 
-private theorem p2027 : Nat.Prime 2027 := by norm_num
+private def p1759 := ckd1 1759
 
+private def p2027 := ckd1 2027
 
-private theorem p2393 : Nat.Prime 2393 := by norm_num
 
+private def p2393 := ckd1 2393
 
-private theorem p3137 : Nat.Prime 3137 := by norm_num
 
-private theorem p3361 : Nat.Prime 3361 := by norm_num
+private def p3137 := ckd1 3137
 
-private theorem p3691 : Nat.Prime 3691 := by norm_num
+private def p3361 := ckd1 3361
 
-private theorem p3739 : Nat.Prime 3739 := by norm_num
+private def p3691 := ckd1 3691
 
-private theorem p4241 : Nat.Prime 4241 := by norm_num
+private def p3739 := ckd1 3739
 
+private def p4241 := ckd1 4241
 
-private theorem p4337 : Nat.Prime 4337 := by norm_num
 
+private def p4337 := ckd1 4337
 
-private theorem p5503 : Nat.Prime 5503 := by norm_num
 
+private def p5503 := ckd1 5503
 
 
-private theorem p6271 : Nat.Prime 6271 := by norm_num
 
+private def p6271 := ckd1 6271
 
-private theorem p7207 : Nat.Prime 7207 := by norm_num
 
-private theorem p7451 : Nat.Prime 7451 := by norm_num
+private def p7207 := ckd1 7207
 
+private def p7451 := ckd1 7451
 
-private theorem p8017 : Nat.Prime 8017 := by norm_num
 
-private theorem p11863 : Nat.Prime 11863 := by norm_num
+private def p8017 := ckd1 8017
 
-private theorem p11941 : Nat.Prime 11941 := by norm_num
+private def p11863 := ckd1 11863
 
-private theorem p12149 : Nat.Prime 12149 := by norm_num
+private def p11941 := ckd1 11941
 
-private theorem p12527 : Nat.Prime 12527 := by norm_num
+private def p12149 := ckd1 12149
 
-private theorem p12547 : Nat.Prime 12547 := by norm_num
+private def p12527 := ckd1 12527
 
+private def p12547 := ckd1 12547
 
-private theorem p16069 : Nat.Prime 16069 := by norm_num
 
-private theorem p17551 : Nat.Prime 17551 := by norm_num
+private def p16069 := ckd1 16069
 
-private theorem p20983 : Nat.Prime 20983 := by norm_num
+private def p17551 := ckd1 17551
 
-private theorem p21943 : Nat.Prime 21943 := by norm_num
+private def p20983 := ckd1 20983
 
-private theorem p22811 : Nat.Prime 22811 := by norm_num
+private def p21943 := ckd1 21943
 
-private theorem p26731 : Nat.Prime 26731 := by norm_num
+private def p22811 := ckd1 22811
 
-private theorem p29527 : Nat.Prime 29527 := by norm_num
+private def p26731 := ckd1 26731
 
-private theorem p29803 : Nat.Prime 29803 := by norm_num
+private def p29527 := ckd1 29527
 
-private theorem p34019 : Nat.Prime 34019 := by norm_num
+private def p29803 := ckd1 29803
 
-private theorem p35381 : Nat.Prime 35381 := by norm_num
+private def p34019 := ckd1 34019
 
-private theorem p39239 : Nat.Prime 39239 := by norm_num
+private def p35381 := ckd1 35381
 
+private def p39239 := ckd1 39239
 
 
-private theorem p44839 : Nat.Prime 44839 := by norm_num
 
-private theorem p50417 : Nat.Prime 50417 := by norm_num
+private def p44839 := ckd1 44839
 
-private theorem p54751 : Nat.Prime 54751 := by norm_num
+private def p50417 := ckd1 50417
 
-private theorem p65777 : Nat.Prime 65777 := by norm_num
+private def p54751 := ckd1 54751
 
-private theorem p70573 : Nat.Prime 70573 := by norm_num
+private def p65777 := ckd1 65777
 
-private theorem p74167 : Nat.Prime 74167 := by norm_num
+private def p70573 := ckd1 70573
 
-private theorem p74719 : Nat.Prime 74719 := by norm_num
+private def p74167 := ckd1 74167
 
-private theorem p83449 : Nat.Prime 83449 := by norm_num
+private def p74719 := ckd1 74719
 
-private theorem p89527 : Nat.Prime 89527 := by norm_num
+private def p83449 := ckd1 83449
 
-private theorem p90353 : Nat.Prime 90353 := by norm_num
+private def p89527 := ckd1 89527
 
-private theorem p91243 : Nat.Prime 91243 := by norm_num
+private def p90353 := ckd1 90353
 
-private theorem p94903 : Nat.Prime 94903 := by norm_num
+private def p91243 := ckd1 91243
 
-private theorem p96497 : Nat.Prime 96497 := by norm_num
+private def p94903 := ckd1 94903
 
-private theorem p101377 : Nat.Prime 101377 := by norm_num
+private def p96497 := ckd1 96497
 
-private theorem p111799 : Nat.Prime 111799 := by norm_num
+private def p101377 := ckd1 101377
 
-private theorem p138157 : Nat.Prime 138157 := by norm_num
+private def p111799 := ckd1 111799
 
-private theorem p160453 : Nat.Prime 160453 := by norm_num
+private def p138157 := ckd1 138157
 
-private theorem p167863 : Nat.Prime 167863 := by norm_num
+private def p160453 := ckd1 160453
 
-private theorem p169951 : Nat.Prime 169951 := by norm_num
+private def p167863 := ckd1 167863
 
-private theorem p179441 : Nat.Prime 179441 := by norm_num
+private def p169951 := ckd1 169951
 
-private theorem p200671 : Nat.Prime 200671 := by norm_num
+private def p179441 := ckd1 179441
 
-private theorem p233911 : Nat.Prime 233911 := by norm_num
+private def p200671 := ckd1 200671
 
-private theorem p279991 : Nat.Prime 279991 := by norm_num
+private def p233911 := ckd1 233911
 
-private theorem p280817 : Nat.Prime 280817 := by norm_num
+private def p279991 := ckd1 279991
 
-private theorem p319489 : Nat.Prime 319489 := by norm_num
+private def p280817 := ckd1 280817
 
-private theorem p375223 : Nat.Prime 375223 := by norm_num
+private def p319489 := ckd1 319489
 
-private theorem p473089 : Nat.Prime 473089 := by norm_num
+private def p375223 := ckd1 375223
 
-private theorem p498103 : Nat.Prime 498103 := by norm_num
+private def p473089 := ckd1 473089
 
-private theorem p507589 : Nat.Prime 507589 := by norm_num
+private def p498103 := ckd1 498103
 
-private theorem p559813 : Nat.Prime 559813 := by norm_num
+private def p507589 := ckd1 507589
 
-private theorem p581047 : Nat.Prime 581047 := by norm_num
+private def p559813 := ckd1 559813
 
-private theorem p648631 : Nat.Prime 648631 := by norm_num
+private def p581047 := ckd1 581047
 
-private theorem p685057 : Nat.Prime 685057 := by norm_num
+private def p648631 := ckd1 648631
 
-private theorem p746497 : Nat.Prime 746497 := by norm_num
+private def p685057 := ckd1 685057
 
-private theorem p759223 : Nat.Prime 759223 := by norm_num
+private def p746497 := ckd1 746497
 
-private theorem p814081 : Nat.Prime 814081 := by norm_num
+private def p759223 := ckd1 759223
 
-private theorem p826807 : Nat.Prime 826807 := by norm_num
+private def p814081 := ckd1 814081
 
-private theorem p875521 : Nat.Prime 875521 := by norm_num
+private def p826807 := ckd1 826807
 
-private theorem p894391 : Nat.Prime 894391 := by norm_num
+private def p875521 := ckd1 875521
 
-private theorem p921601 : Nat.Prime 921601 := by norm_num
+private def p894391 := ckd1 894391
 
-private theorem p995329 : Nat.Prime 995329 := by norm_num
+private def p921601 := ckd1 921601
 
-private theorem p1053697 : Nat.Prime 1053697 := by norm_num
+private def p995329 := ckd1 995329
 
-private theorem p1256449 : Nat.Prime 1256449 := by norm_num
+private def p1053697 := ckd1 1053697
 
-private theorem p1320961 : Nat.Prime 1320961 := by norm_num
+private def p1256449 := ckd1 1256449
 
-private theorem p1376257 : Nat.Prime 1376257 := by norm_num
+private def p1320961 := ckd1 1320961
 
-private theorem p1397761 : Nat.Prime 1397761 := by norm_num
+private def p1376257 := ckd1 1376257
 
-private theorem p1437697 : Nat.Prime 1437697 := by norm_num
+private def p1397761 := ckd1 1397761
 
-private theorem p1563649 : Nat.Prime 1563649 := by norm_num
+private def p1437697 := ckd1 1437697
 
-private theorem p1597441 : Nat.Prime 1597441 := by norm_num
+private def p1563649 := ckd1 1563649
 
-private theorem p1714177 : Nat.Prime 1714177 := by norm_num
+private def p1597441 := ckd1 1597441
 
-private theorem p1794049 : Nat.Prime 1794049 := by norm_num
+private def p1714177 := ckd1 1714177
 
-private theorem p1843201 : Nat.Prime 1843201 := by norm_num
+private def p1794049 := ckd1 1794049
 
-private theorem p2052097 : Nat.Prime 2052097 := by norm_num
+private def p1843201 := ckd1 1843201
 
-private theorem p2147329 : Nat.Prime 2147329 := by norm_num
+private def p2052097 := ckd1 2052097
 
-private theorem p2297857 : Nat.Prime 2297857 := by norm_num
+private def p2147329 := ckd1 2147329
 
-private theorem p2331649 : Nat.Prime 2331649 := by norm_num
+private def p2297857 := ckd1 2297857
 
-private theorem p2350081 : Nat.Prime 2350081 := by norm_num
+private def p2331649 := ckd1 2331649
 
-private theorem p2654209 : Nat.Prime 2654209 := by norm_num
+private def p2350081 := ckd1 2350081
 
-private theorem p2715649 : Nat.Prime 2715649 := by norm_num
+private def p2654209 := ckd1 2654209
 
-private theorem p2761729 : Nat.Prime 2761729 := by norm_num
+private def p2715649 := ckd1 2715649
 
-private theorem p2795521 : Nat.Prime 2795521 := by norm_num
+private def p2761729 := ckd1 2761729
 
-private theorem p2912257 : Nat.Prime 2912257 := by norm_num
+private def p2795521 := ckd1 2795521
 
-private theorem p3038209 : Nat.Prime 3038209 := by norm_num
+private def p2912257 := ckd1 2912257
 
-private theorem p3072001 : Nat.Prime 3072001 := by norm_num
+private def p3038209 := ckd1 3038209
 
-private theorem p3115009 : Nat.Prime 3115009 := by norm_num
+private def p3072001 := ckd1 3072001
 
-private theorem p3127297 : Nat.Prime 3127297 := by norm_num
+private def p3115009 := ckd1 3115009
 
-private theorem p3391489 : Nat.Prime 3391489 := by norm_num
+private def p3127297 := ckd1 3127297
 
-private theorem p3394561 : Nat.Prime 3394561 := by norm_num
+private def p3391489 := ckd1 3391489
 
-private theorem p3445249 : Nat.Prime 3445249 := by norm_num
+private def p3394561 := ckd1 3394561
 
-private theorem p3621889 : Nat.Prime 3621889 := by norm_num
+private def p3445249 := ckd1 3445249
 
-private theorem p3652609 : Nat.Prime 3652609 := by norm_num
+private def p3621889 := ckd1 3621889
 
-private theorem p3870721 : Nat.Prime 3870721 := by norm_num
+private def p3652609 := ckd1 3652609
 
-private theorem p3956737 : Nat.Prime 3956737 := by norm_num
+private def p3870721 := ckd1 3870721
 
-private theorem p4079617 : Nat.Prime 4079617 := by norm_num
+private def p3956737 := ckd1 3956737
 
-private theorem p4263937 : Nat.Prime 4263937 := by norm_num
+private def p4079617 := ckd1 4079617
 
-private theorem p4663297 : Nat.Prime 4663297 := by norm_num
+private def p4263937 := ckd1 4263937
 
-private theorem p4866049 : Nat.Prime 4866049 := by norm_num
+private def p4663297 := ckd1 4663297
 
-private theorem p4924417 : Nat.Prime 4924417 := by norm_num
+private def p4866049 := ckd1 4866049
 
-private theorem p5019649 : Nat.Prime 5019649 := by norm_num
+private def p4924417 := ckd1 4924417
 
-private theorem p5222401 : Nat.Prime 5222401 := by norm_num
+private def p5019649 := ckd1 5019649
 
-private theorem p5246977 : Nat.Prime 5246977 := by norm_num
+private def p5222401 := ckd1 5222401
 
-private theorem p5369857 : Nat.Prime 5369857 := by norm_num
+private def p5246977 := ckd1 5246977
 
-private theorem p5403649 : Nat.Prime 5403649 := by norm_num
+private def p5369857 := ckd1 5369857
 
-private theorem p5523457 : Nat.Prime 5523457 := by norm_num
+private def p5403649 := ckd1 5403649
 
-private theorem p6190081 : Nat.Prime 6190081 := by norm_num
+private def p5523457 := ckd1 5523457
 
-private theorem p6383617 : Nat.Prime 6383617 := by norm_num
+private def p6190081 := ckd1 6190081
 
-private theorem p6537217 : Nat.Prime 6537217 := by norm_num
+private def p6383617 := ckd1 6383617
 
-private theorem p6666241 : Nat.Prime 6666241 := by norm_num
+private def p6537217 := ckd1 6537217
 
-private theorem p6782977 : Nat.Prime 6782977 := by norm_num
+private def p6666241 := ckd1 6666241
 
-private theorem p6789121 : Nat.Prime 6789121 := by norm_num
+private def p6782977 := ckd1 6782977
 
-private theorem p6890497 : Nat.Prime 6890497 := by norm_num
+private def p6789121 := ckd1 6789121
 
-private theorem p7305217 : Nat.Prime 7305217 := by norm_num
+private def p6890497 := ckd1 6890497
 
-private theorem p7342081 : Nat.Prime 7342081 := by norm_num
+private def p7305217 := ckd1 7305217
+
+private def p7342081 := ckd1 7342081
 
 def listed : List ℕ := [7,11,13,19,23,31,37,41,43,47,53,59,71,73,79,89,97,103,107,109,113,137,139,149,151,163,173,179,181,191,193,199,227,233,239,241,251,257,281,347,349,353,359,367,379,383,409,431,439,443,449,461,479,563,587,599,709,739,761,811,877,967,991,1109,1129,1231,1399,1483,1609,2027,2393,3137,3691,3739,4337,5503,6271,7451,8017,11863,11941,12149,12527,12547,16069,20983,21943,22811,26731,29527,29803,34019,35381,39239,44839,50417,54751,65777,70573,74167,74719,83449,89527,90353,91243,94903,96497,101377,111799,138157,160453,167863,169951,179441,200671,233911,279991,280817,319489,375223,473089,498103,507589,559813,581047,648631,685057,746497,759223,814081,826807,875521,894391,921601,995329,1053697,1256449,1320961,1376257,1397761,1437697,1563649,1597441,1714177,1794049,1843201,2052097,2147329,2297857,2331649,2350081,2654209,2715649,2761729,2795521,2912257,3038209,3072001,3115009,3127297,3391489,3394561,3445249,3621889,3652609,3870721,3956737,4079617,4263937,4663297,4866049,4924417,5019649,5222401,5246977,5369857,5403649,5523457,6190081,6383617,6537217,6666241,6782977,6789121,6890497,7305217,7342081]
 
 set_option maxRecDepth 65536 in
 set_option maxHeartbeats 3000000 in
 theorem listed_sound : ∀p∈listed,p.Prime := by
-  simp only [listed,List.forall_mem_cons,List.not_mem_nil,false_implies,implies_true,and_true]
+  simp only [listed,List.forall_mem_cons,not_mem_nil,false_implies,implies_true,and_true]
   exact ⟨p7,p11,p13,p19,p23,p31,p37,p41,p43,p47,p53,p59,p71,p73,p79,p89,p97,p103,p107,p109,p113,p137,p139,p149,p151,p163,p173,p179,p181,p191,p193,p199,p227,p233,p239,p241,p251,p257,p281,p347,p349,p353,p359,p367,p379,p383,p409,p431,p439,p443,p449,p461,p479,p563,p587,p599,p709,p739,p761,p811,p877,p967,p991,p1109,p1129,p1231,p1399,p1483,p1609,p2027,p2393,p3137,p3691,p3739,p4337,p5503,p6271,p7451,p8017,p11863,p11941,p12149,p12527,p12547,p16069,p20983,p21943,p22811,p26731,p29527,p29803,p34019,p35381,p39239,p44839,p50417,p54751,p65777,p70573,p74167,p74719,p83449,p89527,p90353,p91243,p94903,p96497,p101377,p111799,p138157,p160453,p167863,p169951,p179441,p200671,p233911,p279991,p280817,p319489,p375223,p473089,p498103,p507589,p559813,p581047,p648631,p685057,p746497,p759223,p814081,p826807,p875521,p894391,p921601,p995329,p1053697,p1256449,p1320961,p1376257,p1397761,p1437697,p1563649,p1597441,p1714177,p1794049,p1843201,p2052097,p2147329,p2297857,p2331649,p2350081,p2654209,p2715649,p2761729,p2795521,p2912257,p3038209,p3072001,p3115009,p3127297,p3391489,p3394561,p3445249,p3621889,p3652609,p3870721,p3956737,p4079617,p4263937,p4663297,p4866049,p4924417,p5019649,p5222401,p5246977,p5369857,p5403649,p5523457,p6190081,p6383617,p6537217,p6666241,p6782977,p6789121,p6890497,p7305217,p7342081⟩
 
 end OMA.Fixed1729.Catalog
@@ -1022,8 +1023,8 @@ theorem raw_rules {n q : ℕ} {S : Finset ℕ} (h : Erdos1052.IsUnitaryPerfect n
     (uq : ∀r∈n.primeFactors,r%3=2 → n.factorization r%2=1 → r=q) :
     Rules n.primeFactors := by
   obtain ⟨pair,rfl,_,_,five,_,_⟩ := support h spec card m17 v q9 uq
-  have pf17 : 17∈n.primeFactors := Nat.mem_primeFactors.mpr
-    ⟨by decide,(dvd_pow_self _ (by decide : (2:ℕ)≠0)).trans ((spec 17).mp m17).2.2,h.2.ne'⟩
+  have pf17 : 17∈n.primeFactors := mem_primeFactors.2
+    ⟨by decide,(dvd_pow_self _ (by decide : (2:ℕ)≠0)).trans ((spec 17).1 m17).2.2,h.2.ne'⟩
   have first : 5∣1+17^n.factorization 17 := (by decide : 5∣1+17^2).trans
     (one_add_pow_dvd_of_odd_mul (phase17 h spec m17 v))
   have one (p : ℕ) (m : p∈n.primeFactors) (off : ordinary p) : n.factorization p=1 :=
@@ -1034,7 +1035,7 @@ theorem raw_rules {n q : ℕ} {S : Finset ℕ} (h : Erdos1052.IsUnitaryPerfect n
   have repeated (c : ℕ) (pc : c.Prime) (off : ordinary c) (sq : c*c∣2*n) : False := by
     have c2 : c≠2 := by rintro rfl; exact off (by decide)
     have ge := le_fact_of_sq h.2.ne' pc c2 sq
-    have mc := (spec c).mpr ⟨pc,c2,(pc.pow_dvd_iff_le_factorization h.2.ne').mpr ge⟩
+    have mc := (spec c).2 ⟨pc,c2,(pc.pow_dvd_iff_le_factorization h.2.ne').2 ge⟩
     apply off
     rw [pair] at mc
     exact Finset.mem_insert_of_mem mc
@@ -1072,7 +1073,7 @@ private theorem arrival_mem {F : Finset ℕ} (ctx : Rules F) {p : ℕ} (m : p∈
   induction l generalizing p with
   | nil => exact m
   | cons c cs ih =>
-    simp only [routeOk,Bool.and_eq_true,decide_eq_true_eq] at h
+    simp only [routeOk,and_eq_true,decide_eq_true_eq] at h
     exact ih (ctx.child p m h.1.1 c (Catalog.listed_sound c h.1.2.1) h.1.2.2.1 h.1.2.2.2) h.2
 
 def rowOk (p : ℕ) : Evidence → Bool
@@ -1092,41 +1093,41 @@ private theorem period_impossible {p e u : ℕ} (pr : p.Prime) (p2 : p≠2) (de 
   have pos := pr.two_le
   have mod : 29^(1024*u) ≡ 1 [MOD p] := by
     change 29^(1024*u)%p=1%p
-    rwa [Nat.mod_eq_of_lt (by omega : 1<p)]
+    rwa [mod_eq_of_lt (by omega : 1<p)]
   have per : (29:ZMod p)^(1024*u)=1 := by
-    simpa only [Nat.cast_pow,Nat.cast_ofNat,Nat.cast_one] using (ZMod.natCast_eq_natCast_iff _ _ _).mpr mod
-  have cv := (ZMod.natCast_eq_zero_iff _ _).mpr dv
+    simpa only [cast_pow,cast_ofNat,cast_one] using (ZMod.natCast_eq_natCast_iff _ _ _).2 mod
+  have cv := (natCast_eq_zero_iff _ _).2 dv
   push_cast at cv
   have neg : (29:ZMod p)^e = -1 := by linear_combination cv
   obtain ⟨k,ek⟩ := de
   have eq := congrArg (fun z : ZMod p => z^u) neg
   change ((29:ZMod p)^e)^u=(-1:ZMod p)^u at eq
-  rw [←pow_mul,show e*u=(1024*u)*k by rw [ek];ring,pow_mul,per,one_pow,(Nat.odd_iff.mpr tu).neg_pow,one_pow] at eq
+  rw [←pow_mul,show e*u=(1024*u)*k by rw [ek];ring,pow_mul,per,one_pow,(odd_iff.2 tu).neg_pow,one_pow] at eq
   have two : (2:ZMod p)=0 := by linear_combination eq
-  have div := (ZMod.natCast_eq_zero_iff 2 p).mp (by simpa using two)
-  exact p2 ((Nat.prime_dvd_prime_iff_eq pr Nat.prime_two).mp div)
+  have div := (natCast_eq_zero_iff 2 p).1 (by simpa using two)
+  exact p2 ((Nat.prime_dvd_prime_iff_eq pr prime_two).mp div)
 
 private theorem row_absurd {p e : ℕ} {F : Finset ℕ} (ctx : Rules F) (pr : p.Prime) (p2 : p≠2)
     (m : p∈F) (de : 1024∣e) (dv : p∣1+29^e) (r : Evidence) (chk : rowOk p r=true) : False := by
   cases r with
-  | tiny => exact (Nat.not_lt.mpr pr.two_le) (of_decide_eq_true chk)
+  | tiny => exact (Nat.not_lt.2 pr.two_le) (of_decide_eq_true chk)
   | factor d =>
     obtain ⟨lo,hi,dv⟩ : 1<d ∧ d<p ∧ d∣p := of_decide_eq_true chk
-    rcases (Nat.dvd_prime pr).mp dv with one|same <;> omega
+    rcases (Nat.dvd_prime pr).1 dv with one|same <;> omega
   | period u =>
     obtain ⟨odd,cap,hit⟩ : u%2=1 ∧ 1024*u<2^32 ∧ _ := of_decide_eq_true chk
     exact period_impossible pr p2 de dv odd cap hit
   | red l =>
-    simp only [rowOk,Bool.and_eq_true,decide_eq_true_eq] at chk
+    simp only [rowOk,and_eq_true,decide_eq_true_eq] at chk
     exact ctx.red _ (arrival_mem ctx m chk.1) chk.2.1 chk.2.2.1 chk.2.2.2
   | five l =>
-    simp only [rowOk,Bool.and_eq_true,decide_eq_true_eq] at chk
+    simp only [rowOk,and_eq_true,decide_eq_true_eq] at chk
     exact ctx.five _ (arrival_mem ctx m chk.1) chk.2.1 chk.2.2
   | square l c =>
-    simp only [rowOk,Bool.and_eq_true,decide_eq_true_eq] at chk
+    simp only [rowOk,and_eq_true,decide_eq_true_eq] at chk
     exact ctx.square _ (arrival_mem ctx m chk.1) chk.2.1 c (Catalog.listed_sound _ chk.2.2.1) chk.2.2.2.1 chk.2.2.2.2
   | duplicate l r c =>
-    simp only [rowOk,Bool.and_eq_true,decide_eq_true_eq] at chk
+    simp only [rowOk,and_eq_true,decide_eq_true_eq] at chk
     exact ctx.distinct _ (arrival_mem ctx m chk.1.1) chk.2.1 _ (arrival_mem ctx m chk.1.2) chk.2.2.1
       chk.2.2.2.1 c (Catalog.listed_sound _ chk.2.2.2.2.1) chk.2.2.2.2.2.1 chk.2.2.2.2.2.2.1 chk.2.2.2.2.2.2.2
 
@@ -1141,7 +1142,7 @@ theorem scan_absurd {p e k : ℕ} {F : Finset ℕ} (ctx : Rules F) (pr : p.Prime
   induction rows generalizing start with
   | nil => simp at hi; omega
   | cons r rows ih =>
-    simp only [scans,Bool.and_eq_true] at chk
+    simp only [scans,and_eq_true] at chk
     by_cases eq : start=k
     · obtain rfl := eq
       exact row_absurd ctx pr p2 m de dv r (pk ▸ chk.1)
@@ -1207,7 +1208,10 @@ private def rows0 : List Evidence := [
   .factor 13
 ]
 
-private theorem proof0 : scans 0 rows0=true := by decide +kernel
+theorem ckd2 (ν0 : _) (ν1 : _) (h : scans ν0 ν1=true := by decide +kernel) :
+    scans ν0 ν1=true := h
+
+private def proof0 := ckd2 0 rows0
 
 theorem exclude0 {p e k : ℕ} {F : Finset ℕ} (ctx : Rules F) (pr : p.Prime) (p2 : p≠2) (m : p∈F) (de : 1024∣e) (dv : p∣1+29^e) (pk : p=6144*k+1) (lo : 0≤k) (hi : k<48) : False :=
   scan_absurd ctx pr p2 m de dv pk 0 rows0 proof0 lo hi
@@ -1263,7 +1267,7 @@ private def rows1 : List Evidence := [
   .factor 7
 ]
 
-private theorem proof1 : scans 48 rows1=true := by decide +kernel
+private def proof1 := ckd2 48 rows1
 
 theorem exclude1 {p e k : ℕ} {F : Finset ℕ} (ctx : Rules F) (pr : p.Prime) (p2 : p≠2) (m : p∈F) (de : 1024∣e) (dv : p∣1+29^e) (pk : p=6144*k+1) (lo : 48≤k) (hi : k<96) : False :=
   scan_absurd ctx pr p2 m de dv pk 48 rows1 proof1 lo hi
@@ -1319,7 +1323,7 @@ private def rows2 : List Evidence := [
   .period 429
 ]
 
-private theorem proof2 : scans 96 rows2=true := by decide +kernel
+private def proof2 := ckd2 96 rows2
 
 theorem exclude2 {p e k : ℕ} {F : Finset ℕ} (ctx : Rules F) (pr : p.Prime) (p2 : p≠2) (m : p∈F) (de : 1024∣e) (dv : p∣1+29^e) (pk : p=6144*k+1) (lo : 96≤k) (hi : k<144) : False :=
   scan_absurd ctx pr p2 m de dv pk 96 rows2 proof2 lo hi
@@ -1375,7 +1379,7 @@ private def rows3 : List Evidence := [
   .factor 5
 ]
 
-private theorem proof3 : scans 144 rows3=true := by decide +kernel
+private def proof3 := ckd2 144 rows3
 
 theorem exclude3 {p e k : ℕ} {F : Finset ℕ} (ctx : Rules F) (pr : p.Prime) (p2 : p≠2) (m : p∈F) (de : 1024∣e) (dv : p∣1+29^e) (pk : p=6144*k+1) (lo : 144≤k) (hi : k<192) : False :=
   scan_absurd ctx pr p2 m de dv pk 144 rows3 proof3 lo hi
@@ -1431,7 +1435,7 @@ private def rows4 : List Evidence := [
   .factor 431
 ]
 
-private theorem proof4 : scans 192 rows4=true := by decide +kernel
+private def proof4 := ckd2 192 rows4
 
 theorem exclude4 {p e k : ℕ} {F : Finset ℕ} (ctx : Rules F) (pr : p.Prime) (p2 : p≠2) (m : p∈F) (de : 1024∣e) (dv : p∣1+29^e) (pk : p=6144*k+1) (lo : 192≤k) (hi : k<240) : False :=
   scan_absurd ctx pr p2 m de dv pk 192 rows4 proof4 lo hi
@@ -1495,7 +1499,7 @@ private def rows5 : List Evidence := [
   .factor 179
 ]
 
-private theorem proof5 : scans 240 rows5=true := by decide +kernel
+private def proof5 := ckd2 240 rows5
 
 theorem exclude5 {p e k : ℕ} {F : Finset ℕ} (ctx : Rules F) (pr : p.Prime) (p2 : p≠2) (m : p∈F) (de : 1024∣e) (dv : p∣1+29^e) (pk : p=6144*k+1) (lo : 240≤k) (hi : k<288) : False :=
   scan_absurd ctx pr p2 m de dv pk 240 rows5 proof5 lo hi
@@ -1551,7 +1555,7 @@ private def rows6 : List Evidence := [
   .factor 17
 ]
 
-private theorem proof6 : scans 288 rows6=true := by decide +kernel
+private def proof6 := ckd2 288 rows6
 
 theorem exclude6 {p e k : ℕ} {F : Finset ℕ} (ctx : Rules F) (pr : p.Prime) (p2 : p≠2) (m : p∈F) (de : 1024∣e) (dv : p∣1+29^e) (pk : p=6144*k+1) (lo : 288≤k) (hi : k<336) : False :=
   scan_absurd ctx pr p2 m de dv pk 288 rows6 proof6 lo hi
@@ -1607,7 +1611,7 @@ private def rows7 : List Evidence := [
   .factor 11
 ]
 
-private theorem proof7 : scans 336 rows7=true := by decide +kernel
+private def proof7 := ckd2 336 rows7
 
 theorem exclude7 {p e k : ℕ} {F : Finset ℕ} (ctx : Rules F) (pr : p.Prime) (p2 : p≠2) (m : p∈F) (de : 1024∣e) (dv : p∣1+29^e) (pk : p=6144*k+1) (lo : 336≤k) (hi : k<384) : False :=
   scan_absurd ctx pr p2 m de dv pk 336 rows7 proof7 lo hi
@@ -1663,7 +1667,7 @@ private def rows8 : List Evidence := [
   .factor 5
 ]
 
-private theorem proof8 : scans 384 rows8=true := by decide +kernel
+private def proof8 := ckd2 384 rows8
 
 theorem exclude8 {p e k : ℕ} {F : Finset ℕ} (ctx : Rules F) (pr : p.Prime) (p2 : p≠2) (m : p∈F) (de : 1024∣e) (dv : p∣1+29^e) (pk : p=6144*k+1) (lo : 384≤k) (hi : k<432) : False :=
   scan_absurd ctx pr p2 m de dv pk 384 rows8 proof8 lo hi
@@ -1727,7 +1731,7 @@ private def rows9 : List Evidence := [
   .period 1437
 ]
 
-private theorem proof9 : scans 432 rows9=true := by decide +kernel
+private def proof9 := ckd2 432 rows9
 
 theorem exclude9 {p e k : ℕ} {F : Finset ℕ} (ctx : Rules F) (pr : p.Prime) (p2 : p≠2) (m : p∈F) (de : 1024∣e) (dv : p∣1+29^e) (pk : p=6144*k+1) (lo : 432≤k) (hi : k<480) : False :=
   scan_absurd ctx pr p2 m de dv pk 432 rows9 proof9 lo hi
@@ -1783,7 +1787,7 @@ private def rows10 : List Evidence := [
   .five []
 ]
 
-private theorem proof10 : scans 480 rows10=true := by decide +kernel
+private def proof10 := ckd2 480 rows10
 
 theorem exclude10 {p e k : ℕ} {F : Finset ℕ} (ctx : Rules F) (pr : p.Prime) (p2 : p≠2) (m : p∈F) (de : 1024∣e) (dv : p∣1+29^e) (pk : p=6144*k+1) (lo : 480≤k) (hi : k<528) : False :=
   scan_absurd ctx pr p2 m de dv pk 480 rows10 proof10 lo hi
@@ -1839,7 +1843,7 @@ private def rows11 : List Evidence := [
   .factor 79
 ]
 
-private theorem proof11 : scans 528 rows11=true := by decide +kernel
+private def proof11 := ckd2 528 rows11
 
 theorem exclude11 {p e k : ℕ} {F : Finset ℕ} (ctx : Rules F) (pr : p.Prime) (p2 : p≠2) (m : p∈F) (de : 1024∣e) (dv : p∣1+29^e) (pk : p=6144*k+1) (lo : 528≤k) (hi : k<576) : False :=
   scan_absurd ctx pr p2 m de dv pk 528 rows11 proof11 lo hi
@@ -1895,7 +1899,7 @@ private def rows12 : List Evidence := [
   .factor 53
 ]
 
-private theorem proof12 : scans 576 rows12=true := by decide +kernel
+private def proof12 := ckd2 576 rows12
 
 theorem exclude12 {p e k : ℕ} {F : Finset ℕ} (ctx : Rules F) (pr : p.Prime) (p2 : p≠2) (m : p∈F) (de : 1024∣e) (dv : p∣1+29^e) (pk : p=6144*k+1) (lo : 576≤k) (hi : k<624) : False :=
   scan_absurd ctx pr p2 m de dv pk 576 rows12 proof12 lo hi
@@ -1959,7 +1963,7 @@ private def rows13 : List Evidence := [
   .factor 5
 ]
 
-private theorem proof13 : scans 624 rows13=true := by decide +kernel
+private def proof13 := ckd2 624 rows13
 
 theorem exclude13 {p e k : ℕ} {F : Finset ℕ} (ctx : Rules F) (pr : p.Prime) (p2 : p≠2) (m : p∈F) (de : 1024∣e) (dv : p∣1+29^e) (pk : p=6144*k+1) (lo : 624≤k) (hi : k<672) : False :=
   scan_absurd ctx pr p2 m de dv pk 624 rows13 proof13 lo hi
@@ -2015,7 +2019,7 @@ private def rows14 : List Evidence := [
   .period 2157
 ]
 
-private theorem proof14 : scans 672 rows14=true := by decide +kernel
+private def proof14 := ckd2 672 rows14
 
 theorem exclude14 {p e k : ℕ} {F : Finset ℕ} (ctx : Rules F) (pr : p.Prime) (p2 : p≠2) (m : p∈F) (de : 1024∣e) (dv : p∣1+29^e) (pk : p=6144*k+1) (lo : 672≤k) (hi : k<720) : False :=
   scan_absurd ctx pr p2 m de dv pk 672 rows14 proof14 lo hi
@@ -2071,7 +2075,7 @@ private def rows15 : List Evidence := [
   .factor 7
 ]
 
-private theorem proof15 : scans 720 rows15=true := by decide +kernel
+private def proof15 := ckd2 720 rows15
 
 theorem exclude15 {p e k : ℕ} {F : Finset ℕ} (ctx : Rules F) (pr : p.Prime) (p2 : p≠2) (m : p∈F) (de : 1024∣e) (dv : p∣1+29^e) (pk : p=6144*k+1) (lo : 720≤k) (hi : k<768) : False :=
   scan_absurd ctx pr p2 m de dv pk 720 rows15 proof15 lo hi
@@ -2127,7 +2131,7 @@ private def rows16 : List Evidence := [
   .factor 397
 ]
 
-private theorem proof16 : scans 768 rows16=true := by decide +kernel
+private def proof16 := ckd2 768 rows16
 
 theorem exclude16 {p e k : ℕ} {F : Finset ℕ} (ctx : Rules F) (pr : p.Prime) (p2 : p≠2) (m : p∈F) (de : 1024∣e) (dv : p∣1+29^e) (pk : p=6144*k+1) (lo : 768≤k) (hi : k<816) : False :=
   scan_absurd ctx pr p2 m de dv pk 768 rows16 proof16 lo hi
@@ -2183,7 +2187,7 @@ private def rows17 : List Evidence := [
   .factor 19
 ]
 
-private theorem proof17 : scans 816 rows17=true := by decide +kernel
+private def proof17 := ckd2 816 rows17
 
 theorem exclude17 {p e k : ℕ} {F : Finset ℕ} (ctx : Rules F) (pr : p.Prime) (p2 : p≠2) (m : p∈F) (de : 1024∣e) (dv : p∣1+29^e) (pk : p=6144*k+1) (lo : 816≤k) (hi : k<864) : False :=
   scan_absurd ctx pr p2 m de dv pk 816 rows17 proof17 lo hi
@@ -2247,7 +2251,7 @@ private def rows18 : List Evidence := [
   .factor 5
 ]
 
-private theorem proof18 : scans 864 rows18=true := by decide +kernel
+private def proof18 := ckd2 864 rows18
 
 theorem exclude18 {p e k : ℕ} {F : Finset ℕ} (ctx : Rules F) (pr : p.Prime) (p2 : p≠2) (m : p∈F) (de : 1024∣e) (dv : p∣1+29^e) (pk : p=6144*k+1) (lo : 864≤k) (hi : k<912) : False :=
   scan_absurd ctx pr p2 m de dv pk 864 rows18 proof18 lo hi
@@ -2303,7 +2307,7 @@ private def rows19 : List Evidence := [
   .factor 193
 ]
 
-private theorem proof19 : scans 912 rows19=true := by decide +kernel
+private def proof19 := ckd2 912 rows19
 
 theorem exclude19 {p e k : ℕ} {F : Finset ℕ} (ctx : Rules F) (pr : p.Prime) (p2 : p≠2) (m : p∈F) (de : 1024∣e) (dv : p∣1+29^e) (pk : p=6144*k+1) (lo : 912≤k) (hi : k<960) : False :=
   scan_absurd ctx pr p2 m de dv pk 912 rows19 proof19 lo hi
@@ -2359,7 +2363,7 @@ private def rows20 : List Evidence := [
   .factor 613
 ]
 
-private theorem proof20 : scans 960 rows20=true := by decide +kernel
+private def proof20 := ckd2 960 rows20
 
 theorem exclude20 {p e k : ℕ} {F : Finset ℕ} (ctx : Rules F) (pr : p.Prime) (p2 : p≠2) (m : p∈F) (de : 1024∣e) (dv : p∣1+29^e) (pk : p=6144*k+1) (lo : 960≤k) (hi : k<1008) : False :=
   scan_absurd ctx pr p2 m de dv pk 960 rows20 proof20 lo hi
@@ -2415,7 +2419,7 @@ private def rows21 : List Evidence := [
   .factor 61
 ]
 
-private theorem proof21 : scans 1008 rows21=true := by decide +kernel
+private def proof21 := ckd2 1008 rows21
 
 theorem exclude21 {p e k : ℕ} {F : Finset ℕ} (ctx : Rules F) (pr : p.Prime) (p2 : p≠2) (m : p∈F) (de : 1024∣e) (dv : p∣1+29^e) (pk : p=6144*k+1) (lo : 1008≤k) (hi : k<1056) : False :=
   scan_absurd ctx pr p2 m de dv pk 1008 rows21 proof21 lo hi
@@ -2479,7 +2483,7 @@ private def rows22 : List Evidence := [
   .factor 7
 ]
 
-private theorem proof22 : scans 1056 rows22=true := by decide +kernel
+private def proof22 := ckd2 1056 rows22
 
 theorem exclude22 {p e k : ℕ} {F : Finset ℕ} (ctx : Rules F) (pr : p.Prime) (p2 : p≠2) (m : p∈F) (de : 1024∣e) (dv : p∣1+29^e) (pk : p=6144*k+1) (lo : 1056≤k) (hi : k<1104) : False :=
   scan_absurd ctx pr p2 m de dv pk 1056 rows22 proof22 lo hi
@@ -2535,7 +2539,7 @@ private def rows23 : List Evidence := [
   .factor 5
 ]
 
-private theorem proof23 : scans 1104 rows23=true := by decide +kernel
+private def proof23 := ckd2 1104 rows23
 
 theorem exclude23 {p e k : ℕ} {F : Finset ℕ} (ctx : Rules F) (pr : p.Prime) (p2 : p≠2) (m : p∈F) (de : 1024∣e) (dv : p∣1+29^e) (pk : p=6144*k+1) (lo : 1104≤k) (hi : k<1152) : False :=
   scan_absurd ctx pr p2 m de dv pk 1104 rows23 proof23 lo hi
@@ -2591,7 +2595,7 @@ private def rows24 : List Evidence := [
   .factor 311
 ]
 
-private theorem proof24 : scans 1152 rows24=true := by decide +kernel
+private def proof24 := ckd2 1152 rows24
 
 theorem exclude24 {p e k : ℕ} {F : Finset ℕ} (ctx : Rules F) (pr : p.Prime) (p2 : p≠2) (m : p∈F) (de : 1024∣e) (dv : p∣1+29^e) (pk : p=6144*k+1) (lo : 1152≤k) (hi : k<1200) : False :=
   scan_absurd ctx pr p2 m de dv pk 1152 rows24 proof24 lo hi
@@ -2647,7 +2651,7 @@ private def rows25 : List Evidence := [
   .factor 73
 ]
 
-private theorem proof25 : scans 1200 rows25=true := by decide +kernel
+private def proof25 := ckd2 1200 rows25
 
 theorem exclude25 {p e k : ℕ} {F : Finset ℕ} (ctx : Rules F) (pr : p.Prime) (p2 : p≠2) (m : p∈F) (de : 1024∣e) (dv : p∣1+29^e) (pk : p=6144*k+1) (lo : 1200≤k) (hi : k<1248) : False :=
   scan_absurd ctx pr p2 m de dv pk 1200 rows25 proof25 lo hi
@@ -2711,7 +2715,7 @@ private def rows26 : List Evidence := [
   .factor 13
 ]
 
-private theorem proof26 : scans 1248 rows26=true := by decide +kernel
+private def proof26 := ckd2 1248 rows26
 
 theorem exclude26 {p e k : ℕ} {F : Finset ℕ} (ctx : Rules F) (pr : p.Prime) (p2 : p≠2) (m : p∈F) (de : 1024∣e) (dv : p∣1+29^e) (pk : p=6144*k+1) (lo : 1248≤k) (hi : k<1296) : False :=
   scan_absurd ctx pr p2 m de dv pk 1248 rows26 proof26 lo hi
@@ -2767,7 +2771,7 @@ private def rows27 : List Evidence := [
   .factor 1231
 ]
 
-private theorem proof27 : scans 1296 rows27=true := by decide +kernel
+private def proof27 := ckd2 1296 rows27
 
 theorem exclude27 {p e k : ℕ} {F : Finset ℕ} (ctx : Rules F) (pr : p.Prime) (p2 : p≠2) (m : p∈F) (de : 1024∣e) (dv : p∣1+29^e) (pk : p=6144*k+1) (lo : 1296≤k) (hi : k<1344) : False :=
   scan_absurd ctx pr p2 m de dv pk 1296 rows27 proof27 lo hi
@@ -2823,7 +2827,7 @@ private def rows28 : List Evidence := [
   .factor 5
 ]
 
-private theorem proof28 : scans 1344 rows28=true := by decide +kernel
+private def proof28 := ckd2 1344 rows28
 
 theorem exclude28 {p e k : ℕ} {F : Finset ℕ} (ctx : Rules F) (pr : p.Prime) (p2 : p≠2) (m : p∈F) (de : 1024∣e) (dv : p∣1+29^e) (pk : p=6144*k+1) (lo : 1344≤k) (hi : k<1392) : False :=
   scan_absurd ctx pr p2 m de dv pk 1344 rows28 proof28 lo hi
@@ -2879,7 +2883,7 @@ private def rows29 : List Evidence := [
   .factor 7
 ]
 
-private theorem proof29 : scans 1392 rows29=true := by decide +kernel
+private def proof29 := ckd2 1392 rows29
 
 theorem exclude29 {p e k : ℕ} {F : Finset ℕ} (ctx : Rules F) (pr : p.Prime) (p2 : p≠2) (m : p∈F) (de : 1024∣e) (dv : p∣1+29^e) (pk : p=6144*k+1) (lo : 1392≤k) (hi : k<1440) : False :=
   scan_absurd ctx pr p2 m de dv pk 1392 rows29 proof29 lo hi
@@ -2935,7 +2939,7 @@ private def rows30 : List Evidence := [
   .factor 23
 ]
 
-private theorem proof30 : scans 1440 rows30=true := by decide +kernel
+private def proof30 := ckd2 1440 rows30
 
 theorem exclude30 {p e k : ℕ} {F : Finset ℕ} (ctx : Rules F) (pr : p.Prime) (p2 : p≠2) (m : p∈F) (de : 1024∣e) (dv : p∣1+29^e) (pk : p=6144*k+1) (lo : 1440≤k) (hi : k<1488) : False :=
   scan_absurd ctx pr p2 m de dv pk 1440 rows30 proof30 lo hi
@@ -2999,7 +3003,7 @@ private def rows31 : List Evidence := [
   .factor 37
 ]
 
-private theorem proof31 : scans 1488 rows31=true := by decide +kernel
+private def proof31 := ckd2 1488 rows31
 
 theorem exclude31 {p e k : ℕ} {F : Finset ℕ} (ctx : Rules F) (pr : p.Prime) (p2 : p≠2) (m : p∈F) (de : 1024∣e) (dv : p∣1+29^e) (pk : p=6144*k+1) (lo : 1488≤k) (hi : k<1536) : False :=
   scan_absurd ctx pr p2 m de dv pk 1488 rows31 proof31 lo hi
@@ -3055,7 +3059,7 @@ private def rows32 : List Evidence := [
   .period 4749
 ]
 
-private theorem proof32 : scans 1536 rows32=true := by decide +kernel
+private def proof32 := ckd2 1536 rows32
 
 theorem exclude32 {p e k : ℕ} {F : Finset ℕ} (ctx : Rules F) (pr : p.Prime) (p2 : p≠2) (m : p∈F) (de : 1024∣e) (dv : p∣1+29^e) (pk : p=6144*k+1) (lo : 1536≤k) (hi : k<1584) : False :=
   scan_absurd ctx pr p2 m de dv pk 1536 rows32 proof32 lo hi
@@ -3111,7 +3115,7 @@ private def rows33 : List Evidence := [
   .factor 5
 ]
 
-private theorem proof33 : scans 1584 rows33=true := by decide +kernel
+private def proof33 := ckd2 1584 rows33
 
 theorem exclude33 {p e k : ℕ} {F : Finset ℕ} (ctx : Rules F) (pr : p.Prime) (p2 : p≠2) (m : p∈F) (de : 1024∣e) (dv : p∣1+29^e) (pk : p=6144*k+1) (lo : 1584≤k) (hi : k<1632) : False :=
   scan_absurd ctx pr p2 m de dv pk 1584 rows33 proof33 lo hi
@@ -3167,7 +3171,7 @@ private def rows34 : List Evidence := [
   .factor 31
 ]
 
-private theorem proof34 : scans 1632 rows34=true := by decide +kernel
+private def proof34 := ckd2 1632 rows34
 
 theorem exclude34 {p e k : ℕ} {F : Finset ℕ} (ctx : Rules F) (pr : p.Prime) (p2 : p≠2) (m : p∈F) (de : 1024∣e) (dv : p∣1+29^e) (pk : p=6144*k+1) (lo : 1632≤k) (hi : k<1680) : False :=
   scan_absurd ctx pr p2 m de dv pk 1632 rows34 proof34 lo hi
@@ -3231,7 +3235,7 @@ private def rows35 : List Evidence := [
   .period 5181
 ]
 
-private theorem proof35 : scans 1680 rows35=true := by decide +kernel
+private def proof35 := ckd2 1680 rows35
 
 theorem exclude35 {p e k : ℕ} {F : Finset ℕ} (ctx : Rules F) (pr : p.Prime) (p2 : p≠2) (m : p∈F) (de : 1024∣e) (dv : p∣1+29^e) (pk : p=6144*k+1) (lo : 1680≤k) (hi : k<1728) : False :=
   scan_absurd ctx pr p2 m de dv pk 1680 rows35 proof35 lo hi
@@ -3287,7 +3291,7 @@ private def rows36 : List Evidence := [
   .factor 7
 ]
 
-private theorem proof36 : scans 1728 rows36=true := by decide +kernel
+private def proof36 := ckd2 1728 rows36
 
 theorem exclude36 {p e k : ℕ} {F : Finset ℕ} (ctx : Rules F) (pr : p.Prime) (p2 : p≠2) (m : p∈F) (de : 1024∣e) (dv : p∣1+29^e) (pk : p=6144*k+1) (lo : 1728≤k) (hi : k<1776) : False :=
   scan_absurd ctx pr p2 m de dv pk 1728 rows36 proof36 lo hi
@@ -3343,7 +3347,7 @@ private def rows37 : List Evidence := [
   .factor 109
 ]
 
-private theorem proof37 : scans 1776 rows37=true := by decide +kernel
+private def proof37 := ckd2 1776 rows37
 
 theorem exclude37 {p e k : ℕ} {F : Finset ℕ} (ctx : Rules F) (pr : p.Prime) (p2 : p≠2) (m : p∈F) (de : 1024∣e) (dv : p∣1+29^e) (pk : p=6144*k+1) (lo : 1776≤k) (hi : k<1824) : False :=
   scan_absurd ctx pr p2 m de dv pk 1776 rows37 proof37 lo hi
@@ -3399,7 +3403,7 @@ private def rows38 : List Evidence := [
   .factor 5
 ]
 
-private theorem proof38 : scans 1824 rows38=true := by decide +kernel
+private def proof38 := ckd2 1824 rows38
 
 theorem exclude38 {p e k : ℕ} {F : Finset ℕ} (ctx : Rules F) (pr : p.Prime) (p2 : p≠2) (m : p∈F) (de : 1024∣e) (dv : p∣1+29^e) (pk : p=6144*k+1) (lo : 1824≤k) (hi : k<1872) : False :=
   scan_absurd ctx pr p2 m de dv pk 1824 rows38 proof38 lo hi
@@ -3463,7 +3467,7 @@ private def rows39 : List Evidence := [
   .factor 13
 ]
 
-private theorem proof39 : scans 1872 rows39=true := by decide +kernel
+private def proof39 := ckd2 1872 rows39
 
 theorem exclude39 {p e k : ℕ} {F : Finset ℕ} (ctx : Rules F) (pr : p.Prime) (p2 : p≠2) (m : p∈F) (de : 1024∣e) (dv : p∣1+29^e) (pk : p=6144*k+1) (lo : 1872≤k) (hi : k<1920) : False :=
   scan_absurd ctx pr p2 m de dv pk 1872 rows39 proof39 lo hi
@@ -3519,7 +3523,7 @@ private def rows40 : List Evidence := [
   .factor 11
 ]
 
-private theorem proof40 : scans 1920 rows40=true := by decide +kernel
+private def proof40 := ckd2 1920 rows40
 
 theorem exclude40 {p e k : ℕ} {F : Finset ℕ} (ctx : Rules F) (pr : p.Prime) (p2 : p≠2) (m : p∈F) (de : 1024∣e) (dv : p∣1+29^e) (pk : p=6144*k+1) (lo : 1920≤k) (hi : k<1968) : False :=
   scan_absurd ctx pr p2 m de dv pk 1920 rows40 proof40 lo hi
@@ -3575,7 +3579,7 @@ private def rows41 : List Evidence := [
   .red [6190081,23]
 ]
 
-private theorem proof41 : scans 1968 rows41=true := by decide +kernel
+private def proof41 := ckd2 1968 rows41
 
 theorem exclude41 {p e k : ℕ} {F : Finset ℕ} (ctx : Rules F) (pr : p.Prime) (p2 : p≠2) (m : p∈F) (de : 1024∣e) (dv : p∣1+29^e) (pk : p=6144*k+1) (lo : 1968≤k) (hi : k<2016) : False :=
   scan_absurd ctx pr p2 m de dv pk 1968 rows41 proof41 lo hi
@@ -3631,7 +3635,7 @@ private def rows42 : List Evidence := [
   .factor 1987
 ]
 
-private theorem proof42 : scans 2016 rows42=true := by decide +kernel
+private def proof42 := ckd2 2016 rows42
 
 theorem exclude42 {p e k : ℕ} {F : Finset ℕ} (ctx : Rules F) (pr : p.Prime) (p2 : p≠2) (m : p∈F) (de : 1024∣e) (dv : p∣1+29^e) (pk : p=6144*k+1) (lo : 2016≤k) (hi : k<2064) : False :=
   scan_absurd ctx pr p2 m de dv pk 2016 rows42 proof42 lo hi
@@ -3687,7 +3691,7 @@ private def rows43 : List Evidence := [
   .factor 5
 ]
 
-private theorem proof43 : scans 2064 rows43=true := by decide +kernel
+private def proof43 := ckd2 2064 rows43
 
 theorem exclude43 {p e k : ℕ} {F : Finset ℕ} (ctx : Rules F) (pr : p.Prime) (p2 : p≠2) (m : p∈F) (de : 1024∣e) (dv : p∣1+29^e) (pk : p=6144*k+1) (lo : 2064≤k) (hi : k<2112) : False :=
   scan_absurd ctx pr p2 m de dv pk 2064 rows43 proof43 lo hi
@@ -3751,7 +3755,7 @@ private def rows44 : List Evidence := [
   .factor 107
 ]
 
-private theorem proof44 : scans 2112 rows44=true := by decide +kernel
+private def proof44 := ckd2 2112 rows44
 
 theorem exclude44 {p e k : ℕ} {F : Finset ℕ} (ctx : Rules F) (pr : p.Prime) (p2 : p≠2) (m : p∈F) (de : 1024∣e) (dv : p∣1+29^e) (pk : p=6144*k+1) (lo : 2112≤k) (hi : k<2160) : False :=
   scan_absurd ctx pr p2 m de dv pk 2112 rows44 proof44 lo hi
@@ -3807,7 +3811,7 @@ private def rows45 : List Evidence := [
   .factor 617
 ]
 
-private theorem proof45 : scans 2160 rows45=true := by decide +kernel
+private def proof45 := ckd2 2160 rows45
 
 theorem exclude45 {p e k : ℕ} {F : Finset ℕ} (ctx : Rules F) (pr : p.Prime) (p2 : p≠2) (m : p∈F) (de : 1024∣e) (dv : p∣1+29^e) (pk : p=6144*k+1) (lo : 2160≤k) (hi : k<2208) : False :=
   scan_absurd ctx pr p2 m de dv pk 2160 rows45 proof45 lo hi
@@ -3863,7 +3867,7 @@ private def rows46 : List Evidence := [
   .factor 29
 ]
 
-private theorem proof46 : scans 2208 rows46=true := by decide +kernel
+private def proof46 := ckd2 2208 rows46
 
 theorem exclude46 {p e k : ℕ} {F : Finset ℕ} (ctx : Rules F) (pr : p.Prime) (p2 : p≠2) (m : p∈F) (de : 1024∣e) (dv : p∣1+29^e) (pk : p=6144*k+1) (lo : 2208≤k) (hi : k<2256) : False :=
   scan_absurd ctx pr p2 m de dv pk 2208 rows46 proof46 lo hi
@@ -3919,7 +3923,7 @@ private def rows47 : List Evidence := [
   .factor 41
 ]
 
-private theorem proof47 : scans 2256 rows47=true := by decide +kernel
+private def proof47 := ckd2 2256 rows47
 
 theorem exclude47 {p e k : ℕ} {F : Finset ℕ} (ctx : Rules F) (pr : p.Prime) (p2 : p≠2) (m : p∈F) (de : 1024∣e) (dv : p∣1+29^e) (pk : p=6144*k+1) (lo : 2256≤k) (hi : k<2304) : False :=
   scan_absurd ctx pr p2 m de dv pk 2256 rows47 proof47 lo hi
@@ -3983,7 +3987,7 @@ private def rows48 : List Evidence := [
   .factor 5
 ]
 
-private theorem proof48 : scans 2304 rows48=true := by decide +kernel
+private def proof48 := ckd2 2304 rows48
 
 theorem exclude48 {p e k : ℕ} {F : Finset ℕ} (ctx : Rules F) (pr : p.Prime) (p2 : p≠2) (m : p∈F) (de : 1024∣e) (dv : p∣1+29^e) (pk : p=6144*k+1) (lo : 2304≤k) (hi : k<2352) : False :=
   scan_absurd ctx pr p2 m de dv pk 2304 rows48 proof48 lo hi
@@ -4039,7 +4043,7 @@ private def rows49 : List Evidence := [
   .period 7197
 ]
 
-private theorem proof49 : scans 2352 rows49=true := by decide +kernel
+private def proof49 := ckd2 2352 rows49
 
 theorem exclude49 {p e k : ℕ} {F : Finset ℕ} (ctx : Rules F) (pr : p.Prime) (p2 : p≠2) (m : p∈F) (de : 1024∣e) (dv : p∣1+29^e) (pk : p=6144*k+1) (lo : 2352≤k) (hi : k<2400) : False :=
   scan_absurd ctx pr p2 m de dv pk 2352 rows49 proof49 lo hi
@@ -4095,7 +4099,7 @@ private def rows50 : List Evidence := [
   .factor 7
 ]
 
-private theorem proof50 : scans 2400 rows50=true := by decide +kernel
+private def proof50 := ckd2 2400 rows50
 
 theorem exclude50 {p e k : ℕ} {F : Finset ℕ} (ctx : Rules F) (pr : p.Prime) (p2 : p≠2) (m : p∈F) (de : 1024∣e) (dv : p∣1+29^e) (pk : p=6144*k+1) (lo : 2400≤k) (hi : k<2448) : False :=
   scan_absurd ctx pr p2 m de dv pk 2400 rows50 proof50 lo hi
@@ -4105,7 +4109,7 @@ private def rows51 : List Evidence := [
   .period 7347
 ]
 
-private theorem proof51 : scans 2448 rows51=true := by decide +kernel
+private def proof51 := ckd2 2448 rows51
 
 theorem exclude51 {p e k : ℕ} {F : Finset ℕ} (ctx : Rules F) (pr : p.Prime) (p2 : p≠2) (m : p∈F) (de : 1024∣e) (dv : p∣1+29^e) (pk : p=6144*k+1) (lo : 2448≤k) (hi : k<2450) : False :=
   scan_absurd ctx pr p2 m de dv pk 2448 rows51 proof51 lo hi
@@ -4237,14 +4241,14 @@ private theorem residue (e t : ℕ) (he : e<2^32) (ht : t<15052801)
   rw [Fixed1729Pow.modPow_correct _ _ _ _ (by decide) he] at w
   have mo : 29^e ≡ t [MOD 15052801] := by
     change 29^e%15052801=t%15052801
-    rwa [Nat.mod_eq_of_lt ht]
-  simpa only [Nat.cast_pow,Nat.cast_ofNat] using (ZMod.natCast_eq_natCast_iff _ _ _).mpr mo
+    rwa [mod_eq_of_lt ht]
+  simpa only [cast_pow,cast_ofNat] using (ZMod.natCast_eq_natCast_iff _ _ _).2 mo
 
 theorem endpoint_order : orderOf (29:ZMod 15052801)=15052800 := by
   apply orderOf_eq_of_pow_and_pow_div_prime (by decide)
   · exact residue _ 1 (by decide) (by decide) (by decide +kernel)
   · intro p pp dv
-    have m := Nat.mem_primeFactors.mpr ⟨pp,dv,(by decide : (15052800:ℕ)≠0)⟩
+    have m := mem_primeFactors.2 ⟨pp,dv,(by decide : (15052800:ℕ)≠0)⟩
     have fs : (15052800:ℕ).primeFactors={2,3,5,7} := by decide +kernel
     rw [fs] at m
     simp only [Finset.mem_insert,Finset.mem_singleton] at m
@@ -4258,12 +4262,12 @@ theorem endpoint_iff (e : ℕ) : 15052801∣1+29^e ↔ e%15052800=7526400 := by
   have half : (29:ZMod 15052801)^7526400 = -1 := by
     rw [residue _ 15052800 (by decide) (by decide) (by decide +kernel)]
     decide +kernel
-  have finite : IsOfFinOrder (29:ZMod 15052801) := orderOf_pos_iff.mp (by rw [endpoint_order];decide)
+  have finite : IsOfFinOrder (29:ZMod 15052801) := orderOf_pos_iff.1 (by rw [endpoint_order];decide)
   have iff := finite.pow_eq_pow_iff_modEq (n:=e) (m:=7526400)
   rw [endpoint_order] at iff
   change ((29:ZMod 15052801)^e=(29:ZMod 15052801)^7526400 ↔ e%15052800=7526400%15052800) at iff
   rw [show 7526400%15052800=7526400 by decide,half] at iff
-  rw [←iff,← ZMod.natCast_eq_zero_iff]
+  rw [←iff,← natCast_eq_zero_iff]
   push_cast
   constructor <;> intro h <;> linear_combination h
 
@@ -4305,7 +4309,7 @@ theorem source_floor {n q : ℕ} {S : Finset ℕ} (h : Erdos1052.IsUnitaryPerfec
     have p127 := ctx.child 15052801 m (by decide) 127 (by decide) (by decide) (by decide)
     have p59263 := ctx.child 15052801 m (by decide) 59263 (by norm_num) (by decide) (by decide)
     have p463 := ctx.child 59263 p59263 (by decide) 463 (by decide) (by decide) (by decide)
-    refine ⟨(endpoint_iff _).mp hit,?_⟩
+    refine ⟨(endpoint_iff _).1 hit,?_⟩
     intro r hr
     simp only [Finset.mem_insert,Finset.mem_singleton] at hr
     rcases hr with rfl|rfl|rfl|rfl <;> assumption
@@ -4364,18 +4368,21 @@ theorem in_phase {b t r e : ℕ} (res : e%(2*t)=t) (root : r∣b^t+1) : r∣1+b^
 
 theorem mem_base {n p : ℕ} (X : Context n) (inside : p∈({17,29}:Finset ℕ)) :
     p∈n.primeFactors := by
-  obtain ⟨pp,_,dv⟩ := (X.repeated p).mp inside
-  exact Nat.mem_primeFactors.mpr ⟨pp,(dvd_pow_self p (by decide : (2:ℕ)≠0)).trans dv,X.perfect.2.ne'⟩
+  obtain ⟨pp,_,dv⟩ := (X.repeated p).1 inside
+  exact mem_primeFactors.2 ⟨pp,(dvd_pow_self p (by decide : (2:ℕ)≠0)).trans dv,X.perfect.2.ne'⟩
 
-private theorem prime30 : Nat.Prime 30105601 := by norm_num
-private theorem prime15 : Nat.Prime 15052801 := by norm_num
+theorem ckd1 (ν0 : _) (h : Nat.Prime ν0 := by norm_num) :
+    Nat.Prime ν0 := h
+
+private def prime30 := ckd1 30105601
+private def prime15 := ckd1 15052801
 
 theorem second29 {e : ℕ} (phase : e%5017600=2508800) : 30105601∣1+29^e :=
   in_phase (t:=2508800) phase (finite_power (by decide) (by decide) (by decide +kernel))
 
 theorem no_first29 {n : ℕ} (X : Context n) : ¬15052801∣1+29^n.factorization 29 := by
   intro hit
-  have phase := (OMA.Fixed1729.endpoint_iff _).mp hit
+  have phase := (OMA.Fixed1729.endpoint_iff _).1 hit
   have small := congrArg (·%5017600) phase
   rw [Nat.mod_mod_of_dvd _ (by decide : 5017600∣15052800)] at small
   have base := mem_base X (by decide : 29∈({17,29}:Finset ℕ))
@@ -4384,7 +4391,7 @@ theorem no_first29 {n : ℕ} (X : Context n) : ¬15052801∣1+29^n.factorization
   exact X.collision ⟨base,hit⟩ shifted (by decide) prime15 (by decide)
 
 theorem excluded_29_residue {n : ℕ} (X : Context n) :
-    n.factorization 29%15052800≠7526400 := fun h => no_first29 X ((OMA.Fixed1729.endpoint_iff _).mpr h)
+    n.factorization 29%15052800≠7526400 := fun h => no_first29 X ((OMA.Fixed1729.endpoint_iff _).2 h)
 
 
 end OMA.Fresh0510.NoThirteenOrders
@@ -4399,26 +4406,26 @@ open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H3_R1 (fact2_eq)
 private theorem from_odd_part {e h u d b r : ℕ} (decomp : e=h*u) (odd : Odd u)
     (idx : d∣e) (cop : d.Coprime h) (src : r∣b^(h*d)+1) : r∣1+b^e := by
   obtain ⟨t,dt⟩ := cop.dvd_of_dvd_mul_left (decomp ▸ idx)
-  have ot := (Nat.odd_mul.mp (dt ▸ odd : Odd (d*t))).2
+  have ot := (Nat.odd_mul.1 (dt ▸ odd : Odd (d*t))).2
   have ex : e=(h*d)*t := by rw [decomp,dt,Nat.mul_assoc]
   rw [ex,pow_mul,Nat.add_comm 1]
   exact src.trans (by simpa only [one_pow] using ot.nat_add_dvd_pow_add_pow (b^(h*d)) 1)
 
 theorem Context.binary {n r d : ℕ} (X : Context n) (ha : padicValNat 2 n%8=4)
     (idx : d∣padicValNat 2 n) (cop : d.Coprime 4) (src : r∣2^(4*d)+1) : Signal n 2 r := by
-  have mb : 2∈n.primeFactors := Nat.mem_primeFactors.mpr
-    ⟨Nat.prime_two,two_dvd_of_isUnitaryPerfect X.perfect,X.perfect.2.ne'⟩
+  have mb : 2∈n.primeFactors := mem_primeFactors.2
+    ⟨prime_two,two_dvd_of_isUnitaryPerfect X.perfect,X.perfect.2.ne'⟩
   refine ⟨mb,?_⟩
   rw [fact2_eq]
   exact from_odd_part (show padicValNat 2 n=4*(padicValNat 2 n/4) by omega)
-    (Nat.odd_iff.mpr (by omega)) idx cop src
+    (odd_iff.2 (by omega)) idx cop src
 
 theorem Context.seventeen {n r d : ℕ} (X : Context n) (phase : padicValNat 2 (n.factorization 17)=1)
     (idx : d∣n.factorization 17) (cop : d.Coprime 2) (src : r∣17^(2*d)+1) : Signal n 17 r := by
   have b4 := phase17 X.perfect X.repeated (by decide) phase
   refine ⟨mem_base X (by decide),?_⟩
   exact from_odd_part (show n.factorization 17=2*(n.factorization 17/2) by omega)
-    (Nat.odd_iff.mpr (by omega)) idx cop src
+    (odd_iff.2 (by omega)) idx cop src
 
 theorem Context.twentynine {n r t : ℕ} (X : Context n) (res : n.factorization 29%(2*t)=t)
     (src : r∣29^t+1) : Signal n 29 r :=
@@ -4443,17 +4450,17 @@ private def checked (r b o : ℕ) : Bool := decide
 private theorem power_iff {r b e : ℕ} (r1 : 1<r) (cap : e<2^32) :
     (b:ZMod r)^e=1 ↔ Fixed1729Pow.modPow r b 32 e=1 := by
   rw [Fixed1729Pow.modPow_correct _ _ _ _ (by omega) cap]
-  simpa only [Nat.cast_pow,Nat.cast_one,Nat.ModEq,Nat.mod_eq_of_lt r1] using
+  simpa only [cast_pow,cast_one,ModEq,mod_eq_of_lt r1] using
     (ZMod.natCast_eq_natCast_iff (b^e) 1 r)
 
 private theorem order_checked {r b o : ℕ} (ok : checked r b o=true) :
     orderOf (b:ZMod r)=o := by
   obtain ⟨r1,pos,cap,period,proper⟩ := of_decide_eq_true ok
   apply orderOf_eq_of_pow_and_pow_div_prime pos
-  · exact (power_iff r1 cap).mpr period
+  · exact (power_iff r1 cap).2 period
   · intro p prime dv h
-    have notOne := proper p (Nat.mem_primeFactors.mpr ⟨prime,dv,pos.ne'⟩)
-    exact notOne ((power_iff r1 ((Nat.div_le_self ..).trans_lt cap)).mp h)
+    have notOne := proper p (mem_primeFactors.2 ⟨prime,dv,pos.ne'⟩)
+    exact notOne ((power_iff r1 ((Nat.div_le_self ..).trans_lt cap)).1 h)
 
 structure MandatoryOrder where
   prime : ℕ
@@ -4491,7 +4498,7 @@ def explicitSourceOrders : List SourceOrder :=
    ⟨60211201,29,10035200⟩, ⟨108810241,29,4730880⟩, ⟨111599617,29,111599616⟩,
    ⟨229079041,29,229079040⟩, ⟨457082881,29,152360960⟩, ⟨914165761,29,182833152⟩]
 
-theorem source_orders_exact {row : SourceOrder} (inside : row∈explicitSourceOrders) :
+theorem source_orders_exact {row : SourceOrder} (inside : row∈explicitSourceOrders := by decide) :
     orderOf (row.base:ZMod row.modulus)=row.value := by
   have ok : ∀r∈explicitSourceOrders, checked r.modulus r.base r.value=true := by decide +kernel
   exact order_checked (ok row inside)
@@ -4502,59 +4509,49 @@ end OMA.Fresh0510.NoThirteenOrders
 namespace OMA.Fresh0510.NoThirteenOrders.DyadicPrimes
 open OMA.Fixed1729Lucas
 
-theorem cert2 : Nat.Prime 2 := by norm_num
-theorem cert3 : Nat.Prime 3 := by norm_num
-theorem cert5 : Nat.Prime 5 := by norm_num
-theorem cert7 : Nat.Prime 7 := by norm_num
-theorem cert11 : Nat.Prime 11 := by norm_num
-theorem cert443 : Nat.Prime 443 := by norm_num
-theorem cert3191 : Nat.Prime 3191 := by norm_num
-theorem cert9479983 : Nat.Prime 9479983 := by norm_num
+def cert2 := ckd1 2
+def cert3 := ckd1 3
+def cert5 := ckd1 5
+def cert7 := ckd1 7
+def cert11 := ckd1 11
+def cert443 := ckd1 443
+def cert3191 := ckd1 3191
+def cert9479983 := ckd1 9479983
 
 theorem cert398159287 : Nat.Prime 398159287 := by
-  apply certify 398159287 3 29 [2,3,7,9479983] (by decide) (by decide +kernel) (by decide +kernel)
+  apply certify 398159287 3 29 [2,3,7,9479983]
   · intro q h
     have split : ∀q∈([2,3,7,9479983]:List ℕ), q=2 ∨ q=3 ∨ q=7 ∨ q=9479983 := by decide +kernel
     rcases split q h with rfl|rfl|rfl|rfl
-    · exact cert2
-    · exact cert3
-    · exact cert7
-    · exact cert9479983
+    exacts [cert2, cert3, cert7, cert9479983]
   · decide +kernel
 
 theorem cert5574230017 : Nat.Prime 5574230017 := by
-  apply certify 5574230017 14 33 [2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,3,443] (by decide) (by decide +kernel) (by decide +kernel)
+  apply certify 5574230017 14 33 [2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,3,443]
   · intro q h
     have split : ∀q∈([2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,3,443]:List ℕ), q=2 ∨ q=3 ∨ q=443 := by decide +kernel
     rcases split q h with rfl|rfl|rfl
-    · exact cert2
-    · exact cert3
-    · exact cert443
+    exacts [cert2, cert3, cert443]
   · decide +kernel
 
 theorem cert220836397057 : Nat.Prime 220836397057 := by
-  apply certify 220836397057 5 38 [2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,3,11,3191] (by decide) (by decide +kernel) (by decide +kernel)
+  apply certify 220836397057 5 38 [2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,3,11,3191]
   · intro q h
     have split : ∀q∈([2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,3,11,3191]:List ℕ), q=2 ∨ q=3 ∨ q=11 ∨ q=3191 := by decide +kernel
     rcases split q h with rfl|rfl|rfl|rfl
-    · exact cert2
-    · exact cert3
-    · exact cert11
-    · exact cert3191
+    exacts [cert2, cert3, cert11, cert3191]
   · decide +kernel
 
 theorem cert2061584302081 : Nat.Prime 2061584302081 := by
-  apply certify 2061584302081 7 41 [2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,3,5] (by decide) (by decide +kernel) (by decide +kernel)
+  apply certify 2061584302081 7 41 [2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,3,5]
   · intro q h
     have split : ∀q∈([2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,3,5]:List ℕ), q=2 ∨ q=3 ∨ q=5 := by decide +kernel
     rcases split q h with rfl|rfl|rfl
-    · exact cert2
-    · exact cert3
-    · exact cert5
+    exacts [cert2, cert3, cert5]
   · decide +kernel
 
 theorem cert2783138807809 : Nat.Prime 2783138807809 := by
-  apply certify 2783138807809 11 42 [2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,3,3,3,3] (by decide) (by decide +kernel) (by decide +kernel)
+  apply certify 2783138807809 11 42 [2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,3,3,3,3]
   · intro q h
     have split : ∀q∈([2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,3,3,3,3]:List ℕ), q=2 ∨ q=3 := by decide +kernel
     rcases split q h with rfl|rfl
@@ -4563,17 +4560,15 @@ theorem cert2783138807809 : Nat.Prime 2783138807809 := by
   · decide +kernel
 
 theorem cert4123168604161 : Nat.Prime 4123168604161 := by
-  apply certify 4123168604161 7 42 [2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,3,5] (by decide) (by decide +kernel) (by decide +kernel)
+  apply certify 4123168604161 7 42 [2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,3,5]
   · intro q h
     have split : ∀q∈([2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,3,5]:List ℕ), q=2 ∨ q=3 ∨ q=5 := by decide +kernel
     rcases split q h with rfl|rfl|rfl
-    · exact cert2
-    · exact cert3
-    · exact cert5
+    exacts [cert2, cert3, cert5]
   · decide +kernel
 
 theorem cert5566277615617 : Nat.Prime 5566277615617 := by
-  apply certify 5566277615617 5 43 [2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,3,3,3,3] (by decide) (by decide +kernel) (by decide +kernel)
+  apply certify 5566277615617 5 43 [2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,3,3,3,3]
   · intro q h
     have split : ∀q∈([2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,3,3,3,3]:List ℕ), q=2 ∨ q=3 := by decide +kernel
     rcases split q h with rfl|rfl
@@ -4582,7 +4577,7 @@ theorem cert5566277615617 : Nat.Prime 5566277615617 := by
   · decide +kernel
 
 theorem cert6597069766657 : Nat.Prime 6597069766657 := by
-  apply certify 6597069766657 5 43 [2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,3] (by decide) (by decide +kernel) (by decide +kernel)
+  apply certify 6597069766657 5 43 [2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,3]
   · intro q h
     have split : ∀q∈([2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,3]:List ℕ), q=2 ∨ q=3 := by decide +kernel
     rcases split q h with rfl|rfl
@@ -4626,7 +4621,7 @@ def dyadic29Cuts : List ℕ := [11,13,15,16,17,20,35,36,40]
 theorem dyadic29_residues {n : ℕ} (X : Context n) (v : padicValNat 2 (n.factorization 17)=1) :
     ∀s∈dyadic29Cuts, n.factorization 29%(2*2^s)≠2^s := by
   intro s hs res
-  simp only [dyadic29Cuts,List.mem_cons,List.not_mem_nil,or_false] at hs
+  simp only [dyadic29Cuts,List.mem_cons,not_mem_nil,or_false] at hs
   rcases hs with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
   · exact too_small X v (p:=8441857) (by decide) (by norm_num) (by decide)
       (pure X res (by decide +kernel) (by decide) (by decide))
@@ -4660,19 +4655,19 @@ theorem dyadic29_residues {n : ℕ} (X : Context n) (v : padicValNat 2 (n.factor
 
 theorem residue_of_val {e s : ℕ} (nz : e≠0) (eq : padicValNat 2 e=s) :
     e%(2*2^s)=2^s := by
-  obtain ⟨t,et⟩ := (padicValNat_dvd_iff_le (p:=2) nz).mpr eq.ge
+  obtain ⟨t,et⟩ := (padicValNat_dvd_iff_le (p:=2) nz).2 eq.ge
   have odd : Odd t := by
-    rw [Nat.odd_iff]
+    rw [odd_iff]
     by_contra! nt
     have twice : t=2*(t/2) := by omega
     have dv : 2^(s+1)∣e := ⟨t/2,by
       calc e = 2^s*(2*(t/2)) := et.trans (congrArg (2^s*·) twice)
            _ = 2^(s+1)*(t/2) := by rw [pow_succ,Nat.mul_assoc]⟩
-    have high := (padicValNat_dvd_iff_le (p:=2) nz).mp dv
+    have high := (padicValNat_dvd_iff_le (p:=2) nz).1 dv
     omega
   obtain ⟨k,tk⟩ := odd
   have h : e=2^s+(2*2^s)*k := by rw [et,tk]; ring
-  rw [h,Nat.add_mul_mod_self_left,Nat.mod_eq_of_lt]
+  rw [h,Nat.add_mul_mod_self_left,mod_eq_of_lt]
   have pos : 0<2^s := by positivity
   omega
 
@@ -4690,10 +4685,10 @@ theorem no_second29 {n : ℕ} (X : Context n) (v : padicValNat 2 (n.factorizatio
     ¬30105601∣1+29^n.factorization 29 := by
   intro source
   have ord : orderOf (29:ZMod 30105601)=5017600 :=
-    source_orders_exact (row:=⟨30105601,29,5017600⟩) (by decide)
+    source_orders_exact (row:=⟨30105601,29,5017600⟩)
   let e := n.factorization 29
   have neg : (29:ZMod 30105601)^e = -1 := by
-    have w := (ZMod.natCast_eq_zero_iff _ _).mpr source
+    have w := (natCast_eq_zero_iff _ _).2 source
     push_cast at w
     exact eq_neg_of_add_eq_zero_right w
   have dv : 5017600∣2*e := by
@@ -4714,14 +4709,14 @@ open OMA.Fixed1729
 private theorem exact_phase {r o e : ℕ} (ord : orderOf (29:ZMod r)=o) (pos : 0<o)
     (half : r∣1+29^(o/2)) (source : r∣1+29^e) : e%o=o/2 := by
   have neg (t : ℕ) (dvd : r∣1+29^t) : (29:ZMod r)^t = -1 := by
-    have w := (ZMod.natCast_eq_zero_iff _ _).mpr dvd
+    have w := (natCast_eq_zero_iff _ _).2 dvd
     push_cast at w
     exact eq_neg_of_add_eq_zero_right w
-  have finite : IsOfFinOrder (29:ZMod r) := orderOf_pos_iff.mp (ord.trans_gt pos)
-  have mo := finite.pow_eq_pow_iff_modEq.mp ((neg _ source).trans (neg _ half).symm)
+  have finite : IsOfFinOrder (29:ZMod r) := orderOf_pos_iff.1 (ord.trans_gt pos)
+  have mo := finite.pow_eq_pow_iff_modEq.1 ((neg _ source).trans (neg _ half).symm)
   rw [ord] at mo
   change e%o=(o/2)%o at mo
-  exact mo.trans (Nat.mod_eq_of_lt (Nat.div_lt_self pos (by decide : 1<2)))
+  exact mo.trans (mod_eq_of_lt (Nat.div_lt_self pos (by decide : 1<2)))
 
 private theorem cross_forbidden {n r t q : ℕ} (X : Context n) (v : padicValNat 2 (n.factorization 17)=1)
     (ord : orderOf (29:ZMod r)=2*t) (tp : 0<t) (cap : t<2^32)
@@ -4744,33 +4739,33 @@ def early29Primes : List ℕ :=
 theorem early29_forbidden {n : ℕ} (X : Context n) (v : padicValNat 2 (n.factorization 17)=1) :
     ∀r∈early29Primes, ¬r∣1+29^n.factorization 29 := by
   intro r inside
-  simp only [early29Primes,List.mem_cons,List.not_mem_nil,or_false] at inside
+  simp only [early29Primes,List.mem_cons,not_mem_nil,or_false] at inside
   rcases inside with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
   · exact no_first29 X
   · exact no_second29 X v
   · exact cross_forbidden X v (r:=54405121) (t:=27202560) (q:=12289)
-      (source_orders_exact (row:=⟨54405121,29,54405120⟩) (by decide))
+      (source_orders_exact (row:=⟨54405121,29,54405120⟩))
       (by decide) (by decide) (by decide) (by decide +kernel) (by decide) (by norm_num) (by decide) (by decide +kernel)
   · exact cross_forbidden X v (r:=56635393) (t:=2574336) (q:=8441857)
-      (source_orders_exact (row:=⟨56635393,29,5148672⟩) (by decide))
+      (source_orders_exact (row:=⟨56635393,29,5148672⟩))
       (by decide) (by decide) (by decide) (by decide +kernel) (by decide) (by norm_num) (by decide) (by decide +kernel)
   · exact cross_forbidden X v (r:=60211201) (t:=5017600) (q:=114689)
-      (source_orders_exact (row:=⟨60211201,29,10035200⟩) (by decide))
+      (source_orders_exact (row:=⟨60211201,29,10035200⟩))
       (by decide) (by decide) (by decide) (by decide +kernel) (by decide) (by norm_num) (by decide) (by decide +kernel)
   · exact cross_forbidden X v (r:=108810241) (t:=2365440) (q:=8441857)
-      (source_orders_exact (row:=⟨108810241,29,4730880⟩) (by decide))
+      (source_orders_exact (row:=⟨108810241,29,4730880⟩))
       (by decide) (by decide) (by decide) (by decide +kernel) (by decide) (by norm_num) (by decide) (by decide +kernel)
   · exact cross_forbidden X v (r:=111599617) (t:=55799808) (q:=3072001)
-      (source_orders_exact (row:=⟨111599617,29,111599616⟩) (by decide))
+      (source_orders_exact (row:=⟨111599617,29,111599616⟩))
       (by decide) (by decide) (by decide) (by decide +kernel) (by decide) (by norm_num) (by decide) (by decide +kernel)
   · exact cross_forbidden X v (r:=229079041) (t:=114539520) (q:=12289)
-      (source_orders_exact (row:=⟨229079041,29,229079040⟩) (by decide))
+      (source_orders_exact (row:=⟨229079041,29,229079040⟩))
       (by decide) (by decide) (by decide) (by decide +kernel) (by decide) (by norm_num) (by decide) (by decide +kernel)
   · exact cross_forbidden X v (r:=457082881) (t:=76180480) (q:=133121)
-      (source_orders_exact (row:=⟨457082881,29,152360960⟩) (by decide))
+      (source_orders_exact (row:=⟨457082881,29,152360960⟩))
       (by decide) (by decide) (by decide) (by decide +kernel) (by decide) (by norm_num) (by decide) (by decide +kernel)
   · exact cross_forbidden X v (r:=914165761) (t:=91416576) (q:=8441857)
-      (source_orders_exact (row:=⟨914165761,29,182833152⟩) (by decide))
+      (source_orders_exact (row:=⟨914165761,29,182833152⟩))
       (by decide) (by decide) (by decide) (by decide +kernel) (by decide) (by norm_num) (by decide) (by decide +kernel)
 
 end OMA.Fresh0510.NoThirteenOrders
@@ -4795,7 +4790,7 @@ private theorem PrimeList.all {l : List ℕ} (h : PrimeList l) : ∀p∈l,p.Prim
   | e => simp
   | c hp _ ih =>
     intro q qm
-    rcases List.mem_cons.mp qm with rfl|inside
+    rcases List.mem_cons.1 qm with rfl|inside
     · exact hp
     · exact ih q inside
 
@@ -4803,9 +4798,9 @@ private def witnessOK (n g : ℕ) (fs : List ℕ) : Bool := decide (1<n ∧ n-1<
   fs.prod=n-1 ∧ modPow n g 32 (n-1)=1 ∧ fs.all (fun p => !(modPow n g 32 ((n-1)/p)==1))=true)
 
 private theorem verified {n : ℕ} {fs : List ℕ} (g : ℕ) (hf : PrimeList fs)
-    (check : witnessOK n g fs=true) : n.Prime := by
+    (check : witnessOK n g fs=true := by decide +kernel) : n.Prime := by
   obtain ⟨large,bound,prod,power,checks⟩ := of_decide_eq_true check
-  exact certify n g 32 fs large bound prod hf.all ⟨power,checks⟩
+  exact certify n g 32 fs hf.all ⟨power,checks⟩ large bound prod
 
 private def inSlot (book : List (List ℕ)) (i p : ℕ) : Prop := p∈(book[i]?).getD []
 
@@ -4818,7 +4813,7 @@ private theorem slot_sound {book : List (List ℕ)} (cert : ∀l∈book, ∀p∈
   match eq : book[i]? with
   | none => simp [eq] at inside
   | some l =>
-    have member : l∈book := List.mem_iff_getElem?.mpr ⟨i,eq⟩
+    have member : l∈book := List.mem_iff_getElem?.2 ⟨i,eq⟩
     exact cert l member p (by simpa only [eq,Option.getD_some] using inside)
 
 end OMA.Fresh0510.NoThirteenOrders.HundredTable
@@ -5299,494 +5294,494 @@ private theorem p94033 : P 94033 := by change Nat.Prime 94033;norm_num
 private theorem p94057 : P 94057 := by change Nat.Prime 94057;norm_num
 private theorem p97127 : P 97127 := by change Nat.Prime 97127;norm_num
 private theorem p98369 : P 98369 := by change Nat.Prime 98369;norm_num
-private theorem p100183 : P 100183 := verified 3 (.c p2 (.c p3 (.c p59 (.c p283 .e)))) (by decide +kernel)
-private theorem p100279 : P 100279 := verified 3 (.c p2 (.r 4 p3 (.c p619 .e))) (by decide +kernel)
-private theorem p102607 : P 102607 := verified 5 (.c p2 (.c p3 (.r 2 p7 (.c p349 .e)))) (by decide +kernel)
-private theorem p107747 : P 107747 := verified 2 (.c p2 (.c p17 (.c p3169 .e))) (by decide +kernel)
-private theorem p110731 : P 110731 := verified 2 (.c p2 (.c p3 (.c p5 (.c p3691 .e)))) (by decide +kernel)
-private theorem p112691 : P 112691 := verified 2 (.c p2 (.c p5 (.c p59 (.c p191 .e)))) (by decide +kernel)
-private theorem p118891 : P 118891 := verified 10 (.c p2 (.r 2 p3 (.c p5 (.c p1321 .e)))) (by decide +kernel)
-private theorem p118927 : P 118927 := verified 3 (.c p2 (.r 2 p3 (.c p6607 .e))) (by decide +kernel)
-private theorem p121687 : P 121687 := verified 5 (.c p2 (.c p3 (.c p17 (.c p1193 .e)))) (by decide +kernel)
-private theorem p122741 : P 122741 := verified 2 (.r 2 p2 (.c p5 (.c p17 (.r 2 p19 .e)))) (by decide +kernel)
-private theorem p129083 : P 129083 := verified 2 (.c p2 (.c p233 (.c p277 .e))) (by decide +kernel)
-private theorem p130633 : P 130633 := verified 10 (.r 3 p2 (.c p3 (.c p5443 .e))) (by decide +kernel)
-private theorem p131779 : P 131779 := verified 2 (.c p2 (.r 2 p3 (.c p7321 .e))) (by decide +kernel)
-private theorem p149269 : P 149269 := verified 2 (.r 2 p2 (.c p3 (.c p7 (.c p1777 .e)))) (by decide +kernel)
-private theorem p152407 : P 152407 := verified 3 (.c p2 (.r 2 p3 (.c p8467 .e))) (by decide +kernel)
-private theorem p156899 : P 156899 := verified 2 (.c p2 (.r 2 p7 (.c p1601 .e))) (by decide +kernel)
-private theorem p162529 : P 162529 := verified 7 (.r 5 p2 (.c p3 (.c p1693 .e))) (by decide +kernel)
-private theorem p170767 : P 170767 := verified 3 (.c p2 (.r 2 p3 (.c p53 (.c p179 .e)))) (by decide +kernel)
-private theorem p194431 : P 194431 := verified 19 (.c p2 (.c p3 (.c p5 (.c p6481 .e)))) (by decide +kernel)
-private theorem p215863 : P 215863 := verified 3 (.c p2 (.c p3 (.c p35977 .e))) (by decide +kernel)
-private theorem p218819 : P 218819 := verified 2 (.c p2 (.c p37 (.c p2957 .e))) (by decide +kernel)
-private theorem p221461 : P 221461 := verified 2 (.r 2 p2 (.c p3 (.c p5 (.c p3691 .e)))) (by decide +kernel)
-private theorem p224309 : P 224309 := verified 2 (.r 2 p2 (.c p7 (.c p8011 .e))) (by decide +kernel)
-private theorem p230203 : P 230203 := verified 2 (.c p2 (.r 4 p3 (.r 2 p7 (.c p29 .e)))) (by decide +kernel)
-private theorem p245149 : P 245149 := verified 2 (.r 2 p2 (.c p3 (.c p31 (.c p659 .e)))) (by decide +kernel)
-private theorem p265781 : P 265781 := verified 2 (.r 2 p2 (.c p5 (.c p97 (.c p137 .e)))) (by decide +kernel)
-private theorem p267541 : P 267541 := verified 11 (.r 2 p2 (.c p3 (.c p5 (.r 3 p7 (.c p13 .e))))) (by decide +kernel)
-private theorem p275783 : P 275783 := verified 5 (.c p2 (.c p13 (.c p10607 .e))) (by decide +kernel)
-private theorem p276041 : P 276041 := verified 3 (.r 3 p2 (.c p5 (.c p67 (.c p103 .e)))) (by decide +kernel)
-private theorem p277051 : P 277051 := verified 2 (.c p2 (.c p3 (.r 2 p5 (.c p1847 .e)))) (by decide +kernel)
-private theorem p278269 : P 278269 := verified 6 (.r 2 p2 (.c p3 (.c p23189 .e))) (by decide +kernel)
-private theorem p280817 : P 280817 := verified 3 (.r 4 p2 (.c p17551 .e)) (by decide +kernel)
-private theorem p296503 : P 296503 := verified 3 (.c p2 (.c p3 (.c p49417 .e))) (by decide +kernel)
-private theorem p316663 : P 316663 := verified 3 (.c p2 (.c p3 (.c p89 (.c p593 .e)))) (by decide +kernel)
-private theorem p329059 : P 329059 := verified 2 (.c p2 (.r 2 p3 (.c p101 (.c p181 .e)))) (by decide +kernel)
-private theorem p336727 : P 336727 := verified 3 (.c p2 (.r 2 p3 (.c p13 (.c p1439 .e)))) (by decide +kernel)
-private theorem p349291 : P 349291 := verified 3 (.c p2 (.r 2 p3 (.c p5 (.c p3881 .e)))) (by decide +kernel)
-private theorem p352951 : P 352951 := verified 3 (.c p2 (.c p3 (.r 2 p5 (.c p13 (.c p181 .e))))) (by decide +kernel)
-private theorem p354271 : P 354271 := verified 3 (.c p2 (.c p3 (.c p5 (.r 2 p7 (.c p241 .e))))) (by decide +kernel)
-private theorem p366463 : P 366463 := verified 3 (.c p2 (.r 2 p3 (.c p20359 .e))) (by decide +kernel)
-private theorem p380657 : P 380657 := verified 3 (.r 4 p2 (.c p37 (.c p643 .e))) (by decide +kernel)
-private theorem p385589 : P 385589 := verified 2 (.r 2 p2 (.c p7 (.c p47 (.c p293 .e)))) (by decide +kernel)
-private theorem p408631 : P 408631 := verified 3 (.c p2 (.c p3 (.c p5 (.c p53 (.c p257 .e))))) (by decide +kernel)
-private theorem p410731 : P 410731 := verified 14 (.c p2 (.c p3 (.c p5 (.c p13691 .e)))) (by decide +kernel)
-private theorem p412639 : P 412639 := verified 3 (.c p2 (.c p3 (.c p97 (.c p709 .e)))) (by decide +kernel)
-private theorem p415159 : P 415159 := verified 6 (.c p2 (.c p3 (.c p69193 .e))) (by decide +kernel)
-private theorem p415577 : P 415577 := verified 3 (.r 3 p2 (.c p7 (.c p41 (.c p181 .e)))) (by decide +kernel)
-private theorem p426737 : P 426737 := verified 3 (.r 4 p2 (.c p149 (.c p179 .e))) (by decide +kernel)
-private theorem p441109 : P 441109 := verified 2 (.r 2 p2 (.r 2 p3 (.c p12253 .e))) (by decide +kernel)
-private theorem p458993 : P 458993 := verified 3 (.r 4 p2 (.c p28687 .e)) (by decide +kernel)
-private theorem p461239 : P 461239 := verified 3 (.c p2 (.c p3 (.c p76873 .e))) (by decide +kernel)
-private theorem p477637 : P 477637 := verified 6 (.r 2 p2 (.c p3 (.c p53 (.c p751 .e)))) (by decide +kernel)
-private theorem p478039 : P 478039 := verified 7 (.c p2 (.c p3 (.c p11 (.c p7243 .e)))) (by decide +kernel)
-private theorem p498761 : P 498761 := verified 6 (.r 3 p2 (.c p5 (.c p37 (.c p337 .e)))) (by decide +kernel)
-private theorem p506551 : P 506551 := verified 3 (.c p2 (.c p3 (.r 2 p5 (.c p11 (.c p307 .e))))) (by decide +kernel)
-private theorem p530197 : P 530197 := verified 5 (.r 2 p2 (.c p3 (.c p17 (.c p23 (.c p113 .e))))) (by decide +kernel)
-private theorem p546103 : P 546103 := verified 3 (.c p2 (.r 4 p3 (.c p3371 .e))) (by decide +kernel)
-private theorem p556537 : P 556537 := verified 19 (.r 3 p2 (.c p3 (.c p23189 .e))) (by decide +kernel)
-private theorem p567991 : P 567991 := verified 3 (.c p2 (.r 2 p3 (.c p5 (.c p6311 .e)))) (by decide +kernel)
-private theorem p572657 : P 572657 := verified 3 (.r 4 p2 (.c p7 (.c p5113 .e))) (by decide +kernel)
-private theorem p576439 : P 576439 := verified 6 (.c p2 (.c p3 (.c p191 (.c p503 .e)))) (by decide +kernel)
-private theorem p581047 : P 581047 := verified 5 (.c p2 (.c p3 (.c p113 (.c p857 .e)))) (by decide +kernel)
-private theorem p581599 : P 581599 := verified 3 (.c p2 (.r 2 p3 (.c p79 (.c p409 .e)))) (by decide +kernel)
-private theorem p582499 : P 582499 := verified 2 (.c p2 (.r 3 p3 (.c p7 (.c p23 (.c p67 .e))))) (by decide +kernel)
-private theorem p582763 : P 582763 := verified 5 (.c p2 (.c p3 (.c p97127 .e))) (by decide +kernel)
-private theorem p597781 : P 597781 := verified 2 (.r 2 p2 (.r 6 p3 (.c p5 (.c p41 .e)))) (by decide +kernel)
-private theorem p624259 : P 624259 := verified 2 (.c p2 (.r 2 p3 (.c p79 (.c p439 .e)))) (by decide +kernel)
-private theorem p624607 : P 624607 := verified 3 (.c p2 (.c p3 (.c p19 (.c p5479 .e)))) (by decide +kernel)
-private theorem p626761 : P 626761 := verified 17 (.r 3 p2 (.r 2 p3 (.c p5 (.c p1741 .e)))) (by decide +kernel)
-private theorem p627953 : P 627953 := verified 3 (.r 4 p2 (.c p13 (.c p3019 .e))) (by decide +kernel)
-private theorem p636547 : P 636547 := verified 2 (.c p2 (.c p3 (.c p277 (.c p383 .e)))) (by decide +kernel)
-private theorem p637717 : P 637717 := verified 2 (.r 2 p2 (.c p3 (.c p19 (.c p2797 .e)))) (by decide +kernel)
-private theorem p642871 : P 642871 := verified 3 (.c p2 (.r 3 p3 (.c p5 (.c p2381 .e)))) (by decide +kernel)
-private theorem p650347 : P 650347 := verified 5 (.c p2 (.c p3 (.c p107 (.c p1013 .e)))) (by decide +kernel)
-private theorem p658117 : P 658117 := verified 2 (.r 2 p2 (.r 2 p3 (.c p101 (.c p181 .e)))) (by decide +kernel)
-private theorem p659563 : P 659563 := verified 3 (.c p2 (.c p3 (.c p37 (.c p2971 .e)))) (by decide +kernel)
-private theorem p663991 : P 663991 := verified 3 (.c p2 (.c p3 (.c p5 (.c p22133 .e)))) (by decide +kernel)
-private theorem p667129 : P 667129 := verified 23 (.r 3 p2 (.c p3 (.c p7 (.c p11 (.r 2 p19 .e))))) (by decide +kernel)
-private theorem p671851 : P 671851 := verified 11 (.c p2 (.r 2 p3 (.r 2 p5 (.c p1493 .e)))) (by decide +kernel)
-private theorem p698053 : P 698053 := verified 6 (.r 2 p2 (.c p3 (.c p58171 .e))) (by decide +kernel)
-private theorem p717751 : P 717751 := verified 3 (.c p2 (.r 2 p3 (.r 3 p5 (.c p11 (.c p29 .e))))) (by decide +kernel)
-private theorem p735473 : P 735473 := verified 3 (.r 4 p2 (.c p43 (.c p1069 .e))) (by decide +kernel)
-private theorem p736951 : P 736951 := verified 19 (.c p2 (.c p3 (.r 2 p5 (.r 3 p17 .e)))) (by decide +kernel)
-private theorem p774853 : P 774853 := verified 2 (.r 2 p2 (.c p3 (.c p13 (.c p4967 .e)))) (by decide +kernel)
-private theorem p783799 : P 783799 := verified 3 (.c p2 (.c p3 (.c p130633 .e))) (by decide +kernel)
-private theorem p802231 : P 802231 := verified 6 (.c p2 (.c p3 (.c p5 (.r 2 p11 (.c p13 (.c p17 .e)))))) (by decide +kernel)
-private theorem p809201 : P 809201 := verified 11 (.r 4 p2 (.r 2 p5 (.c p7 (.r 2 p17 .e)))) (by decide +kernel)
-private theorem p815669 : P 815669 := verified 2 (.r 2 p2 (.c p7 (.c p29131 .e))) (by decide +kernel)
-private theorem p826807 : P 826807 := verified 3 (.c p2 (.c p3 (.c p41 (.c p3361 .e)))) (by decide +kernel)
-private theorem p839921 : P 839921 := verified 3 (.r 4 p2 (.c p5 (.c p10499 .e))) (by decide +kernel)
-private theorem p857161 : P 857161 := verified 13 (.r 3 p2 (.r 2 p3 (.c p5 (.c p2381 .e)))) (by decide +kernel)
-private theorem p860599 : P 860599 := verified 6 (.c p2 (.r 3 p3 (.c p15937 .e))) (by decide +kernel)
-private theorem p888799 : P 888799 := verified 3 (.c p2 (.c p3 (.c p41 (.c p3613 .e)))) (by decide +kernel)
-private theorem p906949 : P 906949 := verified 2 (.r 2 p2 (.r 2 p3 (.c p7 (.c p59 (.c p61 .e))))) (by decide +kernel)
-private theorem p928453 : P 928453 := verified 5 (.r 2 p2 (.c p3 (.r 2 p7 (.c p1579 .e)))) (by decide +kernel)
-private theorem p934597 : P 934597 := verified 2 (.r 2 p2 (.r 2 p3 (.c p13 (.c p1997 .e)))) (by decide +kernel)
-private theorem p977539 : P 977539 := verified 2 (.c p2 (.c p3 (.c p191 (.c p853 .e)))) (by decide +kernel)
-private theorem p1039327 : P 1039327 := verified 3 (.c p2 (.c p3 (.c p83 (.c p2087 .e)))) (by decide +kernel)
-private theorem p1075843 : P 1075843 := verified 3 (.c p2 (.r 4 p3 (.c p29 (.c p229 .e)))) (by decide +kernel)
-private theorem p1076191 : P 1076191 := verified 3 (.c p2 (.c p3 (.c p5 (.c p29 (.c p1237 .e))))) (by decide +kernel)
-private theorem p1100419 : P 1100419 := verified 2 (.c p2 (.c p3 (.c p11 (.c p16673 .e)))) (by decide +kernel)
-private theorem p1153589 : P 1153589 := verified 2 (.r 2 p2 (.c p23 (.c p12539 .e))) (by decide +kernel)
-private theorem p1164997 : P 1164997 := verified 2 (.r 2 p2 (.r 3 p3 (.c p7 (.c p23 (.c p67 .e))))) (by decide +kernel)
-private theorem p1226993 : P 1226993 := verified 3 (.r 4 p2 (.c p13 (.c p17 (.c p347 .e)))) (by decide +kernel)
-private theorem p1254367 : P 1254367 := verified 5 (.c p2 (.r 5 p3 (.c p29 (.c p89 .e)))) (by decide +kernel)
-private theorem p1257713 : P 1257713 := verified 3 (.r 4 p2 (.c p78607 .e)) (by decide +kernel)
-private theorem p1383391 : P 1383391 := verified 3 (.c p2 (.r 2 p3 (.c p5 (.c p19 (.c p809 .e))))) (by decide +kernel)
-private theorem p1434353 : P 1434353 := verified 3 (.r 4 p2 (.c p157 (.c p571 .e))) (by decide +kernel)
-private theorem p1463537 : P 1463537 := verified 3 (.r 4 p2 (.c p23 (.c p41 (.c p97 .e)))) (by decide +kernel)
-private theorem p1518277 : P 1518277 := verified 2 (.r 2 p2 (.c p3 (.c p23 (.c p5501 .e)))) (by decide +kernel)
-private theorem p1536991 : P 1536991 := verified 3 (.c p2 (.c p3 (.c p5 (.c p7 (.c p13 (.c p563 .e)))))) (by decide +kernel)
-private theorem p1548997 : P 1548997 := verified 6 (.r 2 p2 (.c p3 (.c p129083 .e))) (by decide +kernel)
-private theorem p1552351 : P 1552351 := verified 3 (.c p2 (.c p3 (.r 2 p5 (.c p79 (.c p131 .e))))) (by decide +kernel)
-private theorem p1558213 : P 1558213 := verified 2 (.r 2 p2 (.c p3 (.c p89 (.c p1459 .e)))) (by decide +kernel)
-private theorem p1588663 : P 1588663 := verified 3 (.c p2 (.r 2 p3 (.c p88259 .e))) (by decide +kernel)
-private theorem p1594807 : P 1594807 := verified 5 (.c p2 (.c p3 (.c p157 (.c p1693 .e)))) (by decide +kernel)
-private theorem p1613509 : P 1613509 := verified 14 (.r 2 p2 (.c p3 (.c p13 (.c p10343 .e)))) (by decide +kernel)
-private theorem p1641713 : P 1641713 := verified 3 (.r 4 p2 (.c p102607 .e)) (by decide +kernel)
-private theorem p1656247 : P 1656247 := verified 3 (.c p2 (.c p3 (.c p276041 .e))) (by decide +kernel)
-private theorem p1662307 : P 1662307 := verified 2 (.c p2 (.c p3 (.c p277051 .e))) (by decide +kernel)
-private theorem p1726903 : P 1726903 := verified 6 (.c p2 (.r 2 p3 (.c p197 (.c p487 .e)))) (by decide +kernel)
-private theorem p1818979 : P 1818979 := verified 2 (.c p2 (.c p3 (.r 2 p7 (.c p23 (.c p269 .e))))) (by decide +kernel)
-private theorem p1819333 : P 1819333 := verified 2 (.r 2 p2 (.r 2 p3 (.c p97 (.c p521 .e)))) (by decide +kernel)
-private theorem p1828549 : P 1828549 := verified 10 (.r 2 p2 (.r 3 p3 (.c p16931 .e))) (by decide +kernel)
-private theorem p1863607 : P 1863607 := verified 6 (.c p2 (.c p3 (.c p131 (.c p2371 .e)))) (by decide +kernel)
-private theorem p1902833 : P 1902833 := verified 3 (.r 4 p2 (.c p118927 .e)) (by decide +kernel)
-private theorem p1957573 : P 1957573 := verified 5 (.r 2 p2 (.r 2 p3 (.c p54377 .e))) (by decide +kernel)
-private theorem p1970417 : P 1970417 := verified 3 (.r 4 p2 (.c p7 (.c p73 (.c p241 .e)))) (by decide +kernel)
-private theorem p2132407 : P 2132407 := verified 5 (.c p2 (.r 4 p3 (.c p13163 .e))) (by decide +kernel)
-private theorem p2138551 : P 2138551 := verified 3 (.c p2 (.c p3 (.r 2 p5 (.c p53 (.c p269 .e))))) (by decide +kernel)
-private theorem p2160881 : P 2160881 := verified 6 (.r 4 p2 (.c p5 (.c p27011 .e))) (by decide +kernel)
-private theorem p2172343 : P 2172343 := verified 3 (.c p2 (.c p3 (.c p79 (.c p4583 .e)))) (by decide +kernel)
-private theorem p2187973 : P 2187973 := verified 2 (.r 2 p2 (.r 5 p3 (.c p2251 .e))) (by decide +kernel)
-private theorem p2222321 : P 2222321 := verified 3 (.r 4 p2 (.c p5 (.c p27779 .e))) (by decide +kernel)
-private theorem p2224837 : P 2224837 := verified 2 (.r 2 p2 (.r 2 p3 (.c p23 (.c p2687 .e)))) (by decide +kernel)
-private theorem p2225393 : P 2225393 := verified 3 (.r 4 p2 (.r 2 p13 (.c p823 .e))) (by decide +kernel)
-private theorem p2289349 : P 2289349 := verified 2 (.r 2 p2 (.r 2 p3 (.c p19 (.c p3347 .e)))) (by decide +kernel)
-private theorem p2356663 : P 2356663 := verified 3 (.c p2 (.c p3 (.c p7 (.c p11 (.c p5101 .e))))) (by decide +kernel)
-private theorem p2372023 : P 2372023 := verified 3 (.c p2 (.r 2 p3 (.c p131779 .e))) (by decide +kernel)
-private theorem p2403013 : P 2403013 := verified 2 (.r 2 p2 (.c p3 (.c p43 (.c p4657 .e)))) (by decide +kernel)
-private theorem p2431217 : P 2431217 := verified 3 (.r 4 p2 (.c p47 (.c p53 (.c p61 .e)))) (by decide +kernel)
-private theorem p2452721 : P 2452721 := verified 3 (.r 4 p2 (.c p5 (.c p23 (.c p31 (.c p43 .e))))) (by decide +kernel)
-private theorem p2526721 : P 2526721 := verified 17 (.r 9 p2 (.c p3 (.c p5 (.c p7 (.c p47 .e))))) (by decide +kernel)
-private theorem p2533303 : P 2533303 := verified 3 (.c p2 (.r 3 p3 (.c p43 (.c p1091 .e)))) (by decide +kernel)
-private theorem p2654917 : P 2654917 := verified 5 (.r 2 p2 (.c p3 (.c p11 (.c p20113 .e)))) (by decide +kernel)
-private theorem p2732273 : P 2732273 := verified 3 (.r 4 p2 (.c p170767 .e)) (by decide +kernel)
-private theorem p2762437 : P 2762437 := verified 2 (.r 2 p2 (.c p3 (.c p230203 .e))) (by decide +kernel)
-private theorem p2796229 : P 2796229 := verified 6 (.r 2 p2 (.r 3 p3 (.c p17 (.c p1523 .e)))) (by decide +kernel)
-private theorem p2823607 : P 2823607 := verified 3 (.c p2 (.r 3 p3 (.c p52289 .e))) (by decide +kernel)
-private theorem p2824433 : P 2824433 := verified 3 (.r 4 p2 (.c p13 (.c p37 (.c p367 .e)))) (by decide +kernel)
-private theorem p2829751 : P 2829751 := verified 3 (.c p2 (.c p3 (.r 3 p5 (.r 3 p7 (.c p11 .e))))) (by decide +kernel)
-private theorem p2833093 : P 2833093 := verified 2 (.r 2 p2 (.r 2 p3 (.c p78697 .e))) (by decide +kernel)
-private theorem p2846647 : P 2846647 := verified 3 (.c p2 (.r 2 p3 (.r 2 p11 (.c p1307 .e)))) (by decide +kernel)
-private theorem p2873029 : P 2873029 := verified 2 (.r 2 p2 (.c p3 (.c p19 (.c p12601 .e)))) (by decide +kernel)
-private theorem p2882801 : P 2882801 := verified 3 (.r 4 p2 (.r 2 p5 (.c p7207 .e))) (by decide +kernel)
-private theorem p2992567 : P 2992567 := verified 3 (.c p2 (.c p3 (.c p498761 .e))) (by decide +kernel)
-private theorem p3241669 : P 3241669 := verified 2 (.r 2 p2 (.c p3 (.c p151 (.c p1789 .e)))) (by decide +kernel)
-private theorem p3269047 : P 3269047 := verified 3 (.c p2 (.c p3 (.c p11 (.c p49531 .e)))) (by decide +kernel)
-private theorem p3275191 : P 3275191 := verified 3 (.c p2 (.r 2 p3 (.c p5 (.c p151 (.c p241 .e))))) (by decide +kernel)
-private theorem p3321271 : P 3321271 := verified 6 (.c p2 (.r 3 p3 (.c p5 (.c p12301 .e)))) (by decide +kernel)
-private theorem p3324613 : P 3324613 := verified 2 (.r 2 p2 (.c p3 (.c p277051 .e))) (by decide +kernel)
-private theorem p3585733 : P 3585733 := verified 2 (.r 2 p2 (.c p3 (.c p131 (.c p2281 .e)))) (by decide +kernel)
-private theorem p3637957 : P 3637957 := verified 2 (.r 2 p2 (.c p3 (.r 2 p7 (.c p23 (.c p269 .e))))) (by decide +kernel)
-private theorem p3689911 : P 3689911 := verified 6 (.c p2 (.r 2 p3 (.c p5 (.c p7 (.c p5857 .e))))) (by decide +kernel)
-private theorem p3708613 : P 3708613 := verified 2 (.r 2 p2 (.r 3 p3 (.c p23 (.c p1493 .e)))) (by decide +kernel)
-private theorem p3760567 : P 3760567 := verified 5 (.c p2 (.c p3 (.c p626761 .e))) (by decide +kernel)
-private theorem p3785143 : P 3785143 := verified 5 (.c p2 (.c p3 (.c p19 (.c p33203 .e)))) (by decide +kernel)
-private theorem p3831493 : P 3831493 := verified 11 (.r 2 p2 (.c p3 (.c p7 (.c p45613 .e)))) (by decide +kernel)
-private theorem p3874231 : P 3874231 := verified 3 (.c p2 (.r 4 p3 (.c p5 (.c p4783 .e)))) (by decide +kernel)
-private theorem p3938743 : P 3938743 := verified 3 (.c p2 (.r 2 p3 (.c p218819 .e))) (by decide +kernel)
-private theorem p3990967 : P 3990967 := verified 3 (.c p2 (.c p3 (.c p7 (.c p167 (.c p569 .e))))) (by decide +kernel)
-private theorem p4052407 : P 4052407 := verified 10 (.c p2 (.c p3 (.c p43 (.c p113 (.c p139 .e))))) (by decide +kernel)
-private theorem p4119991 : P 4119991 := verified 6 (.c p2 (.c p3 (.c p5 (.c p7 (.c p23 (.c p853 .e)))))) (by decide +kernel)
-private theorem p4368823 : P 4368823 := verified 3 (.c p2 (.c p3 (.r 2 p19 (.c p2017 .e)))) (by decide +kernel)
-private theorem p4384183 : P 4384183 := verified 3 (.c p2 (.c p3 (.c p11 (.c p181 (.c p367 .e))))) (by decide +kernel)
-private theorem p4411831 : P 4411831 := verified 3 (.c p2 (.c p3 (.c p5 (.c p199 (.c p739 .e))))) (by decide +kernel)
-private theorem p4430263 : P 4430263 := verified 5 (.c p2 (.c p3 (.c p233 (.c p3169 .e)))) (by decide +kernel)
-private theorem p4543927 : P 4543927 := verified 3 (.c p2 (.c p3 (.c p19 (.c p23 (.c p1733 .e))))) (by decide +kernel)
-private theorem p4611511 : P 4611511 := verified 6 (.c p2 (.r 2 p3 (.c p5 (.c p51239 .e)))) (by decide +kernel)
-private theorem p4679041 : P 4679041 := verified 21 (.r 7 p2 (.c p3 (.c p5 (.c p2437 .e)))) (by decide +kernel)
-private theorem p4851127 : P 4851127 := verified 3 (.c p2 (.r 2 p3 (.c p7 (.c p38501 .e)))) (by decide +kernel)
-private theorem p5019649 : P 5019649 := verified 7 (.r 11 p2 (.c p3 (.c p19 (.c p43 .e)))) (by decide +kernel)
-private theorem p5053441 : P 5053441 := verified 29 (.r 10 p2 (.c p3 (.c p5 (.c p7 (.c p47 .e))))) (by decide +kernel)
-private theorem p5142967 : P 5142967 := verified 6 (.c p2 (.c p3 (.c p857161 .e))) (by decide +kernel)
-private theorem p5311927 : P 5311927 := verified 6 (.c p2 (.r 3 p3 (.c p98369 .e))) (by decide +kernel)
-private theorem p5612983 : P 5612983 := verified 3 (.c p2 (.c p3 (.c p41 (.c p22817 .e)))) (by decide +kernel)
-private theorem p5717431 : P 5717431 := verified 3 (.c p2 (.r 2 p3 (.c p5 (.c p63527 .e)))) (by decide +kernel)
-private theorem p5742007 : P 5742007 := verified 5 (.c p2 (.c p3 (.c p31 (.c p30871 .e)))) (by decide +kernel)
-private theorem p5828023 : P 5828023 := verified 3 (.c p2 (.r 2 p3 (.c p19 (.c p17041 .e)))) (by decide +kernel)
-private theorem p5895607 : P 5895607 := verified 3 (.c p2 (.c p3 (.c p593 (.c p1657 .e)))) (by decide +kernel)
-private theorem p6270391 : P 6270391 := verified 7 (.c p2 (.r 2 p3 (.c p5 (.c p7 (.c p37 (.c p269 .e)))))) (by decide +kernel)
-private theorem p6310327 : P 6310327 := verified 3 (.c p2 (.c p3 (.c p11 (.c p23 (.c p4157 .e))))) (by decide +kernel)
-private theorem p6417847 : P 6417847 := verified 3 (.c p2 (.r 3 p3 (.c p157 (.c p757 .e)))) (by decide +kernel)
-private theorem p6884791 : P 6884791 := verified 6 (.c p2 (.c p3 (.c p5 (.c p11 (.c p31 (.c p673 .e)))))) (by decide +kernel)
-private theorem p7342081 : P 7342081 := verified 11 (.r 11 p2 (.c p3 (.c p5 (.c p239 .e)))) (by decide +kernel)
-private theorem p7362049 : P 7362049 := verified 13 (.r 9 p2 (.c p3 (.c p4793 .e))) (by decide +kernel)
-private theorem p7815169 : P 7815169 := verified 7 (.r 14 p2 (.r 2 p3 (.c p53 .e))) (by decide +kernel)
-private theorem p7964161 : P 7964161 := verified 11 (.r 9 p2 (.c p3 (.c p5 (.c p17 (.c p61 .e))))) (by decide +kernel)
-private theorem p8025601 : P 8025601 := verified 14 (.r 9 p2 (.c p3 (.r 2 p5 (.c p11 (.c p19 .e))))) (by decide +kernel)
-private theorem p8122369 : P 8122369 := verified 11 (.r 12 p2 (.c p3 (.c p661 .e))) (by decide +kernel)
-private theorem p8134657 : P 8134657 := verified 7 (.r 13 p2 (.c p3 (.c p331 .e))) (by decide +kernel)
-private theorem p8257537 : P 8257537 := verified 5 (.r 17 p2 (.r 2 p3 (.c p7 .e))) (by decide +kernel)
-private theorem p8567809 : P 8567809 := verified 7 (.r 10 p2 (.c p3 (.c p2789 .e))) (by decide +kernel)
-private theorem p8844289 : P 8844289 := verified 7 (.r 10 p2 (.c p3 (.c p2879 .e))) (by decide +kernel)
-private theorem p8885761 : P 8885761 := verified 14 (.r 9 p2 (.c p3 (.c p5 (.c p13 (.c p89 .e))))) (by decide +kernel)
-private theorem p8939521 : P 8939521 := verified 7 (.r 11 p2 (.r 2 p3 (.c p5 (.c p97 .e)))) (by decide +kernel)
-private theorem p9031681 : P 9031681 := verified 17 (.r 12 p2 (.r 2 p3 (.c p5 (.r 2 p7 .e)))) (by decide +kernel)
-private theorem p9059329 : P 9059329 := verified 13 (.r 10 p2 (.r 2 p3 (.c p983 .e))) (by decide +kernel)
-private theorem p9102337 : P 9102337 := verified 7 (.r 10 p2 (.c p3 (.c p2963 .e))) (by decide +kernel)
-private theorem p9166849 : P 9166849 := verified 7 (.r 13 p2 (.c p3 (.c p373 .e))) (by decide +kernel)
-private theorem p9250561 : P 9250561 := verified 7 (.r 8 p2 (.r 2 p3 (.c p5 (.c p11 (.c p73 .e))))) (by decide +kernel)
-private theorem p9358081 : P 9358081 := verified 11 (.r 8 p2 (.c p3 (.c p5 (.c p2437 .e)))) (by decide +kernel)
-private theorem p9520129 : P 9520129 := verified 7 (.r 10 p2 (.r 2 p3 (.c p1033 .e))) (by decide +kernel)
-private theorem p9547777 : P 9547777 := verified 5 (.r 12 p2 (.r 2 p3 (.c p7 (.c p37 .e)))) (by decide +kernel)
-private theorem p9784321 : P 9784321 := verified 29 (.r 10 p2 (.c p3 (.c p5 (.r 2 p7 (.c p13 .e))))) (by decide +kernel)
-private theorem p9811969 : P 9811969 := verified 7 (.r 11 p2 (.c p3 (.c p1597 .e))) (by decide +kernel)
-private theorem p9950209 : P 9950209 := verified 14 (.r 10 p2 (.c p3 (.c p41 (.c p79 .e)))) (by decide +kernel)
-private theorem p10027009 : P 10027009 := verified 7 (.r 16 p2 (.r 2 p3 (.c p17 .e))) (by decide +kernel)
-private theorem p10039297 : P 10039297 := verified 13 (.r 12 p2 (.c p3 (.c p19 (.c p43 .e)))) (by decide +kernel)
-private theorem p10106881 : P 10106881 := verified 13 (.r 11 p2 (.c p3 (.c p5 (.c p7 (.c p47 .e))))) (by decide +kernel)
-private theorem p10214401 : P 10214401 := verified 26 (.r 10 p2 (.c p3 (.r 2 p5 (.c p7 (.c p19 .e))))) (by decide +kernel)
-private theorem p10242049 : P 10242049 := verified 21 (.r 11 p2 (.c p3 (.c p1667 .e))) (by decide +kernel)
-private theorem p10457089 : P 10457089 := verified 7 (.r 12 p2 (.c p3 (.c p23 (.c p37 .e)))) (by decide +kernel)
-private theorem p10460161 : P 10460161 := verified 7 (.r 10 p2 (.r 2 p3 (.c p5 (.c p227 .e)))) (by decide +kernel)
-private theorem p10610689 : P 10610689 := verified 13 (.r 11 p2 (.c p3 (.c p11 (.c p157 .e)))) (by decide +kernel)
-private theorem p10838017 : P 10838017 := verified 5 (.r 13 p2 (.r 3 p3 (.r 2 p7 .e))) (by decide +kernel)
-private theorem p10879489 : P 10879489 := verified 7 (.r 9 p2 (.r 3 p3 (.c p787 .e))) (by decide +kernel)
-private theorem p10890241 : P 10890241 := verified 13 (.r 10 p2 (.c p3 (.c p5 (.c p709 .e)))) (by decide +kernel)
-private theorem p10994689 : P 10994689 := verified 7 (.r 10 p2 (.r 2 p3 (.c p1193 .e))) (by decide +kernel)
-private theorem p11059201 : P 11059201 := verified 7 (.r 14 p2 (.r 3 p3 (.r 2 p5 .e))) (by decide +kernel)
-private theorem p11225089 : P 11225089 := verified 11 (.r 11 p2 (.r 3 p3 (.c p7 (.c p29 .e)))) (by decide +kernel)
-private theorem p11424769 : P 11424769 := verified 13 (.r 10 p2 (.c p3 (.c p3719 .e))) (by decide +kernel)
-private theorem p11555329 : P 11555329 := verified 23 (.r 9 p2 (.c p3 (.c p7523 .e))) (by decide +kernel)
-private theorem p11575297 : P 11575297 := verified 7 (.r 13 p2 (.r 2 p3 (.c p157 .e))) (by decide +kernel)
-private theorem p11619841 : P 11619841 := verified 11 (.r 9 p2 (.c p3 (.c p5 (.c p17 (.c p89 .e))))) (by decide +kernel)
-private theorem p11778049 : P 11778049 := verified 17 (.r 11 p2 (.r 4 p3 (.c p71 .e))) (by decide +kernel)
-private theorem p11974657 : P 11974657 := verified 5 (.r 11 p2 (.c p3 (.c p1949 .e))) (by decide +kernel)
-private theorem p12418561 : P 12418561 := verified 34 (.r 9 p2 (.r 2 p3 (.c p5 (.r 2 p7 (.c p11 .e))))) (by decide +kernel)
-private theorem p12942337 : P 12942337 := verified 10 (.r 10 p2 (.c p3 (.c p11 (.c p383 .e)))) (by decide +kernel)
-private theorem p13009921 : P 13009921 := verified 26 (.r 10 p2 (.c p3 (.c p5 (.c p7 (.r 2 p11 .e))))) (by decide +kernel)
-private theorem p13019137 : P 13019137 := verified 5 (.r 11 p2 (.c p3 (.c p13 (.c p163 .e)))) (by decide +kernel)
-private theorem p13114369 : P 13114369 := verified 13 (.r 10 p2 (.r 2 p3 (.c p1423 .e))) (by decide +kernel)
-private theorem p13440001 : P 13440001 := verified 17 (.r 10 p2 (.c p3 (.r 4 p5 (.c p7 .e)))) (by decide +kernel)
-private theorem p13664257 : P 13664257 := verified 5 (.r 15 p2 (.c p3 (.c p139 .e))) (by decide +kernel)
-private theorem p14100481 : P 14100481 := verified 7 (.r 11 p2 (.r 4 p3 (.c p5 (.c p17 .e)))) (by decide +kernel)
-private theorem p14155777 : P 14155777 := verified 7 (.r 19 p2 (.r 3 p3 .e)) (by decide +kernel)
-private theorem p14284801 : P 14284801 := verified 7 (.r 11 p2 (.r 2 p3 (.r 2 p5 (.c p31 .e)))) (by decide +kernel)
-private theorem p14469121 : P 14469121 := verified 11 (.r 11 p2 (.r 2 p3 (.c p5 (.c p157 .e)))) (by decide +kernel)
-private theorem p14509057 : P 14509057 := verified 7 (.r 10 p2 (.c p3 (.c p4723 .e))) (by decide +kernel)
-private theorem p14684161 : P 14684161 := verified 11 (.r 12 p2 (.c p3 (.c p5 (.c p239 .e)))) (by decide +kernel)
-private theorem p14714881 : P 14714881 := verified 19 (.r 11 p2 (.c p3 (.c p5 (.c p479 .e)))) (by decide +kernel)
-private theorem p14724097 : P 14724097 := verified 5 (.r 10 p2 (.c p3 (.c p4793 .e))) (by decide +kernel)
-private theorem p14799361 : P 14799361 := verified 19 (.r 9 p2 (.c p3 (.c p5 (.c p41 (.c p47 .e))))) (by decide +kernel)
-private theorem p14942209 : P 14942209 := verified 11 (.r 18 p2 (.c p3 (.c p19 .e))) (by decide +kernel)
-private theorem p14988289 : P 14988289 := verified 22 (.r 10 p2 (.c p3 (.c p7 (.c p17 (.c p41 .e))))) (by decide +kernel)
-private theorem p15203329 : P 15203329 := verified 13 (.r 10 p2 (.c p3 (.r 2 p7 (.c p101 .e)))) (by decide +kernel)
-private theorem p15246337 : P 15246337 := verified 10 (.r 10 p2 (.c p3 (.c p7 (.c p709 .e)))) (by decide +kernel)
-private theorem p15277057 : P 15277057 := verified 5 (.r 10 p2 (.c p3 (.c p4973 .e))) (by decide +kernel)
-private theorem p15372289 : P 15372289 := verified 47 (.r 12 p2 (.r 3 p3 (.c p139 .e))) (by decide +kernel)
-private theorem p15415297 : P 15415297 := verified 10 (.r 11 p2 (.c p3 (.c p13 (.c p193 .e)))) (by decide +kernel)
-private theorem p15556609 : P 15556609 := verified 11 (.r 13 p2 (.r 2 p3 (.c p211 .e))) (by decide +kernel)
-private theorem p15618049 : P 15618049 := verified 11 (.r 12 p2 (.c p3 (.c p31 (.c p41 .e)))) (by decide +kernel)
-private theorem p15694849 : P 15694849 := verified 19 (.r 10 p2 (.r 2 p3 (.c p13 (.c p131 .e)))) (by decide +kernel)
-private theorem p15928321 : P 15928321 := verified 11 (.r 10 p2 (.c p3 (.c p5 (.c p17 (.c p61 .e))))) (by decide +kernel)
-private theorem p15974401 : P 15974401 := verified 17 (.r 14 p2 (.c p3 (.r 2 p5 (.c p13 .e)))) (by decide +kernel)
-private theorem p16009729 : P 16009729 := verified 13 (.r 9 p2 (.c p3 (.c p7 (.c p1489 .e)))) (by decide +kernel)
-private theorem p16040449 : P 16040449 := verified 7 (.r 9 p2 (.r 2 p3 (.r 2 p59 .e))) (by decide +kernel)
-private theorem p16051201 : P 16051201 := verified 7 (.r 10 p2 (.c p3 (.r 2 p5 (.c p11 (.c p19 .e))))) (by decide +kernel)
-private theorem p16128001 : P 16128001 := verified 13 (.r 11 p2 (.r 2 p3 (.r 3 p5 (.c p7 .e)))) (by decide +kernel)
-private theorem p16244737 : P 16244737 := verified 5 (.r 13 p2 (.c p3 (.c p661 .e))) (by decide +kernel)
-private theorem p16465921 : P 16465921 := verified 11 (.r 14 p2 (.c p3 (.c p5 (.c p67 .e)))) (by decide +kernel)
-private theorem p16588801 : P 16588801 := verified 19 (.r 13 p2 (.r 4 p3 (.r 2 p5 .e))) (by decide +kernel)
-private theorem p16674817 : P 16674817 := verified 7 (.r 12 p2 (.c p3 (.c p23 (.c p59 .e)))) (by decide +kernel)
-private theorem p16770049 : P 16770049 := verified 11 (.r 10 p2 (.c p3 (.c p53 (.c p103 .e)))) (by decide +kernel)
-private theorem p17089537 : P 17089537 := verified 5 (.r 10 p2 (.c p3 (.c p5563 .e))) (by decide +kernel)
-private theorem p17115649 : P 17115649 := verified 7 (.r 9 p2 (.c p3 (.c p11 (.c p1013 .e)))) (by decide +kernel)
-private theorem p17135617 : P 17135617 := verified 5 (.r 11 p2 (.c p3 (.c p2789 .e))) (by decide +kernel)
-private theorem p17233921 : P 17233921 := verified 14 (.r 11 p2 (.r 2 p3 (.c p5 (.c p11 (.c p17 .e))))) (by decide +kernel)
-private theorem p17264641 : P 17264641 := verified 43 (.r 12 p2 (.c p3 (.c p5 (.c p281 .e)))) (by decide +kernel)
-private theorem p17369089 : P 17369089 := verified 7 (.r 11 p2 (.c p3 (.c p11 (.c p257 .e)))) (by decide +kernel)
-private theorem p17448961 : P 17448961 := verified 11 (.r 14 p2 (.c p3 (.c p5 (.c p71 .e)))) (by decide +kernel)
-private theorem p17522689 : P 17522689 := verified 11 (.r 13 p2 (.c p3 (.c p23 (.c p31 .e)))) (by decide +kernel)
-private theorem p17611777 : P 17611777 := verified 10 (.r 10 p2 (.r 3 p3 (.r 2 p7 (.c p13 .e)))) (by decide +kernel)
-private theorem p17771521 : P 17771521 := verified 7 (.r 10 p2 (.c p3 (.c p5 (.c p13 (.c p89 .e))))) (by decide +kernel)
-private theorem p17879041 : P 17879041 := verified 7 (.r 12 p2 (.r 2 p3 (.c p5 (.c p97 .e)))) (by decide +kernel)
-private theorem p17983489 : P 17983489 := verified 7 (.r 11 p2 (.c p3 (.c p2927 .e))) (by decide +kernel)
-private theorem p18382849 : P 18382849 := verified 23 (.r 15 p2 (.c p3 (.c p11 (.c p17 .e)))) (by decide +kernel)
-private theorem p18501121 : P 18501121 := verified 26 (.r 9 p2 (.r 2 p3 (.c p5 (.c p11 (.c p73 .e))))) (by decide +kernel)
-private theorem p18685441 : P 18685441 := verified 17 (.r 9 p2 (.r 2 p3 (.c p5 (.c p811 .e)))) (by decide +kernel)
-private theorem p18716161 : P 18716161 := verified 17 (.r 9 p2 (.c p3 (.c p5 (.c p2437 .e)))) (by decide +kernel)
-private theorem p18800641 : P 18800641 := verified 11 (.r 13 p2 (.r 3 p3 (.c p5 (.c p17 .e)))) (by decide +kernel)
-private theorem p18908161 : P 18908161 := verified 22 (.r 10 p2 (.c p3 (.c p5 (.c p1231 .e)))) (by decide +kernel)
-private theorem p18920449 : P 18920449 := verified 13 (.r 10 p2 (.r 2 p3 (.c p2053 .e))) (by decide +kernel)
-private theorem p19089409 : P 19089409 := verified 14 (.r 11 p2 (.c p3 (.c p13 (.c p239 .e)))) (by decide +kernel)
-private theorem p19196929 : P 19196929 := verified 7 (.r 10 p2 (.r 2 p3 (.c p2083 .e))) (by decide +kernel)
-private theorem p19470337 : P 19470337 := verified 7 (.r 11 p2 (.c p3 (.c p3169 .e))) (by decide +kernel)
-private theorem p19534849 : P 19534849 := verified 14 (.r 10 p2 (.c p3 (.c p6359 .e))) (by decide +kernel)
-private theorem p19608577 : P 19608577 := verified 5 (.r 10 p2 (.c p3 (.c p13 (.c p491 .e)))) (by decide +kernel)
-private theorem p19676161 : P 19676161 := verified 37 (.r 10 p2 (.r 2 p3 (.c p5 (.c p7 (.c p61 .e))))) (by decide +kernel)
-private theorem p19726849 : P 19726849 := verified 11 (.r 9 p2 (.r 3 p3 (.c p1427 .e))) (by decide +kernel)
-private theorem p19799041 : P 19799041 := verified 14 (.r 10 p2 (.c p3 (.c p5 (.c p1289 .e)))) (by decide +kernel)
-private theorem p20146177 : P 20146177 := verified 10 (.r 11 p2 (.r 2 p3 (.c p1093 .e))) (by decide +kernel)
-private theorem p20213761 : P 20213761 := verified 33 (.r 12 p2 (.c p3 (.c p5 (.c p7 (.c p47 .e))))) (by decide +kernel)
-private theorem p20428801 : P 20428801 := verified 11 (.r 11 p2 (.c p3 (.r 2 p5 (.c p7 (.c p19 .e))))) (by decide +kernel)
-private theorem p20563969 : P 20563969 := verified 7 (.r 11 p2 (.c p3 (.c p3347 .e))) (by decide +kernel)
-private theorem p20610049 : P 20610049 := verified 7 (.r 10 p2 (.c p3 (.c p6709 .e))) (by decide +kernel)
-private theorem p20901889 : P 20901889 := verified 13 (.r 12 p2 (.r 6 p3 (.c p7 .e))) (by decide +kernel)
-private theorem p21027841 : P 21027841 := verified 22 (.r 10 p2 (.c p3 (.c p5 (.r 2 p37 .e)))) (by decide +kernel)
-private theorem p21144577 : P 21144577 := verified 5 (.r 10 p2 (.c p3 (.c p6883 .e))) (by decide +kernel)
-private theorem p21304321 : P 21304321 := verified 17 (.r 10 p2 (.c p3 (.c p5 (.c p19 (.c p73 .e))))) (by decide +kernel)
-private theorem p21439489 : P 21439489 := verified 17 (.r 10 p2 (.c p3 (.c p7 (.c p997 .e)))) (by decide +kernel)
-private theorem p21577729 : P 21577729 := verified 7 (.r 14 p2 (.c p3 (.c p439 .e))) (by decide +kernel)
-private theorem p21758977 : P 21758977 := verified 10 (.r 10 p2 (.r 3 p3 (.c p787 .e))) (by decide +kernel)
-private theorem p21964801 : P 21964801 := verified 19 (.r 11 p2 (.c p3 (.r 2 p5 (.c p11 (.c p13 .e))))) (by decide +kernel)
-private theorem p22142977 : P 22142977 := verified 5 (.r 13 p2 (.c p3 (.c p17 (.c p53 .e)))) (by decide +kernel)
-private theorem p22422529 : P 22422529 := verified 7 (.r 10 p2 (.r 3 p3 (.c p811 .e))) (by decide +kernel)
-private theorem p22450177 : P 22450177 := verified 17 (.r 12 p2 (.r 3 p3 (.c p7 (.c p29 .e)))) (by decide +kernel)
-private theorem p22665217 : P 22665217 := verified 15 (.r 11 p2 (.c p3 (.c p7 (.c p17 (.c p31 .e))))) (by decide +kernel)
-private theorem p22760449 : P 22760449 := verified 7 (.r 10 p2 (.c p3 (.c p31 (.c p239 .e)))) (by decide +kernel)
-private theorem p22794241 : P 22794241 := verified 33 (.r 12 p2 (.c p3 (.c p5 (.c p7 (.c p53 .e))))) (by decide +kernel)
-private theorem p22824961 : P 22824961 := verified 21 (.r 11 p2 (.c p3 (.c p5 (.c p743 .e)))) (by decide +kernel)
-private theorem p23110657 : P 23110657 := verified 7 (.r 10 p2 (.c p3 (.c p7523 .e))) (by decide +kernel)
-private theorem p23239681 : P 23239681 := verified 21 (.r 10 p2 (.c p3 (.c p5 (.c p17 (.c p89 .e))))) (by decide +kernel)
-private theorem p23294977 : P 23294977 := verified 5 (.r 10 p2 (.c p3 (.c p7583 .e))) (by decide +kernel)
-private theorem p23316481 : P 23316481 := verified 7 (.r 11 p2 (.r 2 p3 (.c p5 (.c p11 (.c p23 .e))))) (by decide +kernel)
-private theorem p23482369 : P 23482369 := verified 31 (.r 12 p2 (.r 2 p3 (.r 2 p7 (.c p13 .e)))) (by decide +kernel)
-private theorem p23500801 : P 23500801 := verified 23 (.r 11 p2 (.r 3 p3 (.r 2 p5 (.c p17 .e)))) (by decide +kernel)
-private theorem p23556097 : P 23556097 := verified 7 (.r 12 p2 (.r 4 p3 (.c p71 .e))) (by decide +kernel)
-private theorem p23869441 : P 23869441 := verified 22 (.r 11 p2 (.r 2 p3 (.c p5 (.c p7 (.c p37 .e))))) (by decide +kernel)
-private theorem p23961601 : P 23961601 := verified 14 (.r 13 p2 (.r 2 p3 (.r 2 p5 (.c p13 .e)))) (by decide +kernel)
-private theorem p24004609 : P 24004609 := verified 11 (.r 11 p2 (.c p3 (.c p3907 .e))) (by decide +kernel)
-private theorem p24035329 : P 24035329 := verified 7 (.r 14 p2 (.r 2 p3 (.c p163 .e))) (by decide +kernel)
-private theorem p24176641 : P 24176641 := verified 19 (.r 11 p2 (.c p3 (.c p5 (.c p787 .e)))) (by decide +kernel)
-private theorem p24360961 : P 24360961 := verified 23 (.r 11 p2 (.c p3 (.c p5 (.c p13 (.c p61 .e))))) (by decide +kernel)
-private theorem p24511489 : P 24511489 := verified 11 (.r 10 p2 (.c p3 (.c p79 (.c p101 .e)))) (by decide +kernel)
-private theorem p24542209 : P 24542209 := verified 7 (.r 10 p2 (.r 2 p3 (.c p2663 .e))) (by decide +kernel)
-private theorem p24576001 : P 24576001 := verified 11 (.r 16 p2 (.c p3 (.r 3 p5 .e))) (by decide +kernel)
-private theorem p24800257 : P 24800257 := verified 7 (.r 10 p2 (.r 4 p3 (.c p13 (.c p23 .e)))) (by decide +kernel)
-private theorem p24837121 : P 24837121 := verified 23 (.r 10 p2 (.r 2 p3 (.c p5 (.r 2 p7 (.c p11 .e))))) (by decide +kernel)
-private theorem p24975361 : P 24975361 := verified 7 (.r 11 p2 (.r 2 p3 (.c p5 (.c p271 .e)))) (by decide +kernel)
-private theorem p25276417 : P 25276417 := verified 5 (.r 12 p2 (.c p3 (.r 2 p11 (.c p17 .e)))) (by decide +kernel)
-private theorem p25620481 : P 25620481 := verified 7 (.r 12 p2 (.r 2 p3 (.c p5 (.c p139 .e)))) (by decide +kernel)
-private theorem p25758721 : P 25758721 := verified 22 (.r 10 p2 (.r 2 p3 (.c p5 (.c p13 (.c p43 .e))))) (by decide +kernel)
-private theorem p26090497 : P 26090497 := verified 5 (.r 10 p2 (.r 2 p3 (.c p19 (.c p149 .e)))) (by decide +kernel)
-private theorem p26136577 : P 26136577 := verified 7 (.r 12 p2 (.r 2 p3 (.c p709 .e))) (by decide +kernel)
-private theorem p26228737 : P 26228737 := verified 5 (.r 11 p2 (.r 2 p3 (.c p1423 .e))) (by decide +kernel)
-private theorem p26403841 : P 26403841 := verified 11 (.r 10 p2 (.r 3 p3 (.c p5 (.c p191 .e)))) (by decide +kernel)
-private theorem p26572801 : P 26572801 := verified 7 (.r 11 p2 (.c p3 (.r 2 p5 (.c p173 .e)))) (by decide +kernel)
-private theorem p26787841 : P 26787841 := verified 14 (.r 14 p2 (.c p3 (.c p5 (.c p109 .e)))) (by decide +kernel)
-private theorem p26910721 : P 26910721 := verified 11 (.r 13 p2 (.r 2 p3 (.c p5 (.c p73 .e)))) (by decide +kernel)
-private theorem p27018241 : P 27018241 := verified 11 (.r 10 p2 (.c p3 (.c p5 (.c p1759 .e)))) (by decide +kernel)
-private theorem p27091969 : P 27091969 := verified 19 (.r 10 p2 (.c p3 (.c p8819 .e))) (by decide +kernel)
-private theorem p27104257 : P 27104257 := verified 13 (.r 10 p2 (.r 2 p3 (.c p17 (.c p173 .e)))) (by decide +kernel)
-private theorem p27875329 : P 27875329 := verified 7 (.r 11 p2 (.c p3 (.c p13 (.c p349 .e)))) (by decide +kernel)
-private theorem p27921409 : P 27921409 := verified 7 (.r 10 p2 (.c p3 (.c p61 (.c p149 .e)))) (by decide +kernel)
-private theorem p27985921 : P 27985921 := verified 7 (.r 11 p2 (.c p3 (.c p5 (.c p911 .e)))) (by decide +kernel)
-private theorem p28121089 : P 28121089 := verified 7 (.r 11 p2 (.c p3 (.c p23 (.c p199 .e)))) (by decide +kernel)
-private theorem p28200961 : P 28200961 := verified 19 (.r 12 p2 (.r 4 p3 (.c p5 (.c p17 .e)))) (by decide +kernel)
-private theorem p28627969 : P 28627969 := verified 7 (.r 10 p2 (.c p3 (.c p9319 .e))) (by decide +kernel)
-private theorem p28907521 : P 28907521 := verified 7 (.r 11 p2 (.c p3 (.c p5 (.c p941 .e)))) (by decide +kernel)
-private theorem p29030401 : P 29030401 := verified 17 (.r 11 p2 (.r 4 p3 (.r 2 p5 (.c p7 .e)))) (by decide +kernel)
-private theorem p29147137 : P 29147137 := verified 10 (.r 14 p2 (.c p3 (.c p593 .e))) (by decide +kernel)
-private theorem p29168641 : P 29168641 := verified 13 (.r 10 p2 (.r 3 p3 (.c p5 (.c p211 .e)))) (by decide +kernel)
-private theorem p29239297 : P 29239297 := verified 5 (.r 11 p2 (.c p3 (.c p4759 .e))) (by decide +kernel)
-private theorem p29245441 : P 29245441 := verified 29 (.r 14 p2 (.c p3 (.c p5 (.c p7 (.c p17 .e))))) (by decide +kernel)
-private theorem p29411329 : P 29411329 := verified 7 (.r 11 p2 (.c p3 (.c p4787 .e))) (by decide +kernel)
-private theorem p29518849 : P 29518849 := verified 7 (.r 10 p2 (.r 2 p3 (.c p3203 .e))) (by decide +kernel)
-private theorem p29598721 : P 29598721 := verified 23 (.r 10 p2 (.c p3 (.c p5 (.c p41 (.c p47 .e))))) (by decide +kernel)
-private theorem p29779969 : P 29779969 := verified 13 (.r 11 p2 (.c p3 (.c p37 (.c p131 .e)))) (by decide +kernel)
-private theorem p29853697 : P 29853697 := verified 5 (.r 11 p2 (.c p3 (.c p43 (.c p113 .e)))) (by decide +kernel)
-private theorem p30007297 : P 30007297 := verified 5 (.r 13 p2 (.r 2 p3 (.c p11 (.c p37 .e)))) (by decide +kernel)
-private theorem p30059521 : P 30059521 := verified 26 (.r 10 p2 (.c p3 (.c p5 (.c p19 (.c p103 .e))))) (by decide +kernel)
-private theorem p30099457 : P 30099457 := verified 5 (.r 11 p2 (.r 2 p3 (.c p23 (.c p71 .e)))) (by decide +kernel)
-private theorem p30148609 : P 30148609 := verified 11 (.r 11 p2 (.c p3 (.c p7 (.c p701 .e)))) (by decide +kernel)
-private theorem p30348289 : P 30348289 := verified 7 (.r 10 p2 (.r 2 p3 (.c p37 (.c p89 .e)))) (by decide +kernel)
-private theorem p30566401 : P 30566401 := verified 7 (.r 11 p2 (.c p3 (.r 2 p5 (.c p199 .e)))) (by decide +kernel)
-private theorem p30658561 : P 30658561 := verified 7 (.r 12 p2 (.c p3 (.c p5 (.c p499 .e)))) (by decide +kernel)
-private theorem p30944257 : P 30944257 := verified 5 (.r 10 p2 (.c p3 (.c p7 (.c p1439 .e)))) (by decide +kernel)
-private theorem p31024129 : P 31024129 := verified 7 (.r 10 p2 (.c p3 (.c p10099 .e))) (by decide +kernel)
-private theorem p31113217 : P 31113217 := verified 5 (.r 14 p2 (.r 2 p3 (.c p211 .e))) (by decide +kernel)
-private theorem p31196161 : P 31196161 := verified 7 (.r 10 p2 (.r 2 p3 (.c p5 (.c p677 .e)))) (by decide +kernel)
-private theorem p31282177 : P 31282177 := verified 5 (.r 10 p2 (.c p3 (.c p17 (.c p599 .e)))) (by decide +kernel)
-private theorem p31395841 : P 31395841 := verified 19 (.r 12 p2 (.c p3 (.c p5 (.c p7 (.c p73 .e))))) (by decide +kernel)
-private theorem p31435777 : P 31435777 := verified 5 (.r 10 p2 (.r 4 p3 (.c p379 .e))) (by decide +kernel)
-private theorem p31469569 : P 31469569 := verified 7 (.r 12 p2 (.c p3 (.c p13 (.c p197 .e)))) (by decide +kernel)
-private theorem p31561729 : P 31561729 := verified 14 (.r 11 p2 (.c p3 (.c p11 (.c p467 .e)))) (by decide +kernel)
-private theorem p31641601 : P 31641601 := verified 7 (.r 12 p2 (.c p3 (.r 2 p5 (.c p103 .e)))) (by decide +kernel)
-private theorem p31856641 : P 31856641 := verified 7 (.r 11 p2 (.c p3 (.c p5 (.c p17 (.c p61 .e))))) (by decide +kernel)
-private theorem p31865857 : P 31865857 := verified 10 (.r 10 p2 (.c p3 (.c p11 (.c p23 (.c p41 .e))))) (by decide +kernel)
-private theorem p31948801 : P 31948801 := verified 21 (.r 15 p2 (.c p3 (.r 2 p5 (.c p13 .e)))) (by decide +kernel)
-private theorem p32019457 : P 32019457 := verified 5 (.r 10 p2 (.c p3 (.c p7 (.c p1489 .e)))) (by decide +kernel)
-private theorem p32080897 : P 32080897 := verified 10 (.r 10 p2 (.r 2 p3 (.r 2 p59 .e))) (by decide +kernel)
-private theorem p32188417 : P 32188417 := verified 5 (.r 11 p2 (.c p3 (.r 2 p13 (.c p31 .e)))) (by decide +kernel)
-private theorem p32249857 : P 32249857 := verified 5 (.r 11 p2 (.c p3 (.c p29 (.c p181 .e)))) (by decide +kernel)
-private theorem p32640001 : P 32640001 := verified 19 (.r 10 p2 (.c p3 (.r 4 p5 (.c p17 .e)))) (by decide +kernel)
-private theorem p32962561 : P 32962561 := verified 13 (.r 11 p2 (.c p3 (.c p5 (.c p29 (.c p37 .e))))) (by decide +kernel)
-private theorem p33005569 : P 33005569 := verified 23 (.r 13 p2 (.c p3 (.c p17 (.c p79 .e)))) (by decide +kernel)
-private theorem p33082369 : P 33082369 := verified 7 (.r 10 p2 (.c p3 (.r 2 p11 (.c p89 .e)))) (by decide +kernel)
-private theorem p34231297 : P 34231297 := verified 5 (.r 10 p2 (.c p3 (.c p11 (.c p1013 .e)))) (by decide +kernel)
-private theorem p34492417 : P 34492417 := verified 13 (.r 12 p2 (.c p3 (.c p7 (.c p401 .e)))) (by decide +kernel)
-private theorem p34652161 : P 34652161 := verified 7 (.r 14 p2 (.r 2 p3 (.c p5 (.c p47 .e)))) (by decide +kernel)
-private theorem p34940929 : P 34940929 := verified 23 (.r 11 p2 (.c p3 (.r 2 p11 (.c p47 .e)))) (by decide +kernel)
-private theorem p35094529 : P 35094529 := verified 11 (.r 15 p2 (.r 2 p3 (.c p7 (.c p17 .e)))) (by decide +kernel)
-private theorem p35466241 : P 35466241 := verified 13 (.r 10 p2 (.c p3 (.c p5 (.c p2309 .e)))) (by decide +kernel)
-private theorem p35589121 : P 35589121 := verified 19 (.r 10 p2 (.c p3 (.c p5 (.c p7 (.c p331 .e))))) (by decide +kernel)
-private theorem p35650561 : P 35650561 := verified 31 (.r 10 p2 (.c p3 (.c p5 (.c p11 (.c p211 .e))))) (by decide +kernel)
-private theorem p35788801 : P 35788801 := verified 7 (.r 11 p2 (.c p3 (.r 2 p5 (.c p233 .e)))) (by decide +kernel)
-private theorem p35834881 : P 35834881 := verified 14 (.r 10 p2 (.c p3 (.c p5 (.c p2333 .e)))) (by decide +kernel)
-private theorem p36357121 : P 36357121 := verified 13 (.r 10 p2 (.r 3 p3 (.c p5 (.c p263 .e)))) (by decide +kernel)
-private theorem p36372481 : P 36372481 := verified 7 (.r 16 p2 (.c p3 (.c p5 (.c p37 .e)))) (by decide +kernel)
-private theorem p36876289 : P 36876289 := verified 11 (.r 12 p2 (.c p3 (.c p3001 .e))) (by decide +kernel)
-private theorem p37002241 : P 37002241 := verified 14 (.r 10 p2 (.r 2 p3 (.c p5 (.c p11 (.c p73 .e))))) (by decide +kernel)
-private theorem p37137409 : P 37137409 := verified 23 (.r 10 p2 (.c p3 (.c p7 (.c p11 (.c p157 .e))))) (by decide +kernel)
-private theorem p37370881 : P 37370881 := verified 13 (.r 10 p2 (.r 2 p3 (.c p5 (.c p811 .e)))) (by decide +kernel)
-private theorem p37426177 : P 37426177 := verified 10 (.r 10 p2 (.r 2 p3 (.c p31 (.c p131 .e)))) (by decide +kernel)
-private theorem p37432321 : P 37432321 := verified 7 (.r 10 p2 (.c p3 (.c p5 (.c p2437 .e)))) (by decide +kernel)
-private theorem p37447681 : P 37447681 := verified 7 (.r 11 p2 (.c p3 (.c p5 (.c p23 (.c p53 .e))))) (by decide +kernel)
-private theorem p37475329 : P 37475329 := verified 13 (.r 10 p2 (.c p3 (.c p11 (.c p1109 .e)))) (by decide +kernel)
-private theorem p37920769 : P 37920769 := verified 11 (.r 13 p2 (.c p3 (.c p1543 .e))) (by decide +kernel)
-private theorem p38154241 : P 38154241 := verified 7 (.r 12 p2 (.r 4 p3 (.c p5 (.c p23 .e)))) (by decide +kernel)
-private theorem p38535169 : P 38535169 := verified 11 (.r 18 p2 (.c p3 (.r 2 p7 .e))) (by decide +kernel)
-private theorem p39069697 : P 39069697 := verified 10 (.r 11 p2 (.c p3 (.c p6359 .e))) (by decide +kernel)
-private theorem p39223297 : P 39223297 := verified 10 (.r 15 p2 (.r 2 p3 (.c p7 (.c p19 .e)))) (by decide +kernel)
-private theorem p39303169 : P 39303169 := verified 7 (.r 11 p2 (.c p3 (.c p6397 .e))) (by decide +kernel)
-private theorem p39349249 : P 39349249 := verified 23 (.r 10 p2 (.c p3 (.c p12809 .e))) (by decide +kernel)
-private theorem p39453697 : P 39453697 := verified 5 (.r 10 p2 (.r 3 p3 (.c p1427 .e))) (by decide +kernel)
-private theorem p39475201 : P 39475201 := verified 11 (.r 11 p2 (.c p3 (.r 2 p5 (.c p257 .e)))) (by decide +kernel)
-private theorem p39628801 : P 39628801 := verified 29 (.r 12 p2 (.r 2 p3 (.r 2 p5 (.c p43 .e)))) (by decide +kernel)
-private theorem p39748609 : P 39748609 := verified 7 (.r 10 p2 (.r 2 p3 (.c p19 (.c p227 .e)))) (by decide +kernel)
-private theorem p39853057 : P 39853057 := verified 5 (.r 10 p2 (.c p3 (.c p12973 .e))) (by decide +kernel)
-private theorem p40058881 : P 40058881 := verified 13 (.r 14 p2 (.c p3 (.c p5 (.c p163 .e)))) (by decide +kernel)
-private theorem p40101889 : P 40101889 := verified 34 (.r 11 p2 (.c p3 (.c p61 (.c p107 .e)))) (by decide +kernel)
-private theorem p40209409 : P 40209409 := verified 17 (.r 10 p2 (.r 2 p3 (.c p4363 .e))) (by decide +kernel)
-private theorem p40270849 : P 40270849 := verified 7 (.r 10 p2 (.c p3 (.c p13109 .e))) (by decide +kernel)
-private theorem p40329217 : P 40329217 := verified 5 (.r 13 p2 (.r 2 p3 (.c p547 .e))) (by decide +kernel)
-private theorem p40636417 : P 40636417 := verified 5 (.r 12 p2 (.c p3 (.c p3307 .e))) (by decide +kernel)
-private theorem p40657921 : P 40657921 := verified 26 (.r 10 p2 (.c p3 (.c p5 (.c p2647 .e)))) (by decide +kernel)
-private theorem p40836097 : P 40836097 := verified 5 (.r 10 p2 (.r 3 p3 (.c p7 (.c p211 .e)))) (by decide +kernel)
-private theorem p40857601 : P 40857601 := verified 13 (.r 12 p2 (.c p3 (.r 2 p5 (.c p7 (.c p19 .e))))) (by decide +kernel)
-private theorem p40900609 : P 40900609 := verified 17 (.r 11 p2 (.r 2 p3 (.c p7 (.c p317 .e)))) (by decide +kernel)
-private theorem p41131009 : P 41131009 := verified 14 (.r 10 p2 (.r 2 p3 (.c p4463 .e))) (by decide +kernel)
-private theorem p41195521 : P 41195521 := verified 7 (.r 11 p2 (.r 3 p3 (.c p5 (.c p149 .e)))) (by decide +kernel)
-private theorem p41453569 : P 41453569 := verified 7 (.r 11 p2 (.r 2 p3 (.c p13 (.c p173 .e)))) (by decide +kernel)
-private theorem p41680897 : P 41680897 := verified 5 (.r 18 p2 (.c p3 (.c p53 .e))) (by decide +kernel)
-private theorem p41834497 : P 41834497 := verified 5 (.r 11 p2 (.c p3 (.c p11 (.c p619 .e)))) (by decide +kernel)
-private theorem p42018817 : P 42018817 := verified 10 (.r 11 p2 (.c p3 (.c p7 (.c p977 .e)))) (by decide +kernel)
-private theorem p42071041 : P 42071041 := verified 14 (.r 10 p2 (.r 2 p3 (.c p5 (.c p11 (.c p83 .e))))) (by decide +kernel)
-private theorem p42080257 : P 42080257 := verified 5 (.r 11 p2 (.r 3 p3 (.c p761 .e))) (by decide +kernel)
-private theorem p42326017 : P 42326017 := verified 5 (.r 11 p2 (.c p3 (.r 2 p83 .e))) (by decide +kernel)
-private theorem p42347521 : P 42347521 := verified 7 (.r 10 p2 (.r 2 p3 (.c p5 (.c p919 .e)))) (by decide +kernel)
-private theorem p42359809 : P 42359809 := verified 11 (.r 10 p2 (.c p3 (.c p13789 .e))) (by decide +kernel)
-private theorem p42378241 : P 42378241 := verified 7 (.r 10 p2 (.c p3 (.c p5 (.c p31 (.c p89 .e))))) (by decide +kernel)
-private theorem p42608641 : P 42608641 := verified 7 (.r 11 p2 (.c p3 (.c p5 (.c p19 (.c p73 .e))))) (by decide +kernel)
-private theorem p42786817 : P 42786817 := verified 7 (.r 13 p2 (.c p3 (.c p1741 .e))) (by decide +kernel)
-private theorem p42974209 : P 42974209 := verified 7 (.r 10 p2 (.r 2 p3 (.c p4663 .e))) (by decide +kernel)
-private theorem p43081729 : P 43081729 := verified 13 (.r 13 p2 (.c p3 (.c p1753 .e))) (by decide +kernel)
-private theorem p43238401 : P 43238401 := verified 13 (.r 10 p2 (.c p3 (.r 2 p5 (.c p563 .e)))) (by decide +kernel)
-private theorem p43327489 : P 43327489 := verified 11 (.r 13 p2 (.c p3 (.c p41 (.c p43 .e)))) (by decide +kernel)
-private theorem p43422721 : P 43422721 := verified 7 (.r 10 p2 (.c p3 (.c p5 (.c p11 (.c p257 .e))))) (by decide +kernel)
-private theorem p43769857 : P 43769857 := verified 7 (.r 13 p2 (.c p3 (.c p13 (.c p137 .e)))) (by decide +kernel)
-private theorem p43868161 : P 43868161 := verified 11 (.r 13 p2 (.r 2 p3 (.c p5 (.c p7 (.c p17 .e))))) (by decide +kernel)
-private theorem p44249089 : P 44249089 := verified 7 (.r 12 p2 (.c p3 (.c p13 (.c p277 .e)))) (by decide +kernel)
-private theorem p44264449 : P 44264449 := verified 7 (.r 10 p2 (.r 3 p3 (.c p1601 .e))) (by decide +kernel)
-private theorem p44445697 : P 44445697 := verified 10 (.r 12 p2 (.c p3 (.c p3617 .e))) (by decide +kernel)
-private theorem p44476417 : P 44476417 := verified 5 (.r 11 p2 (.r 2 p3 (.c p19 (.c p127 .e)))) (by decide +kernel)
-private theorem p44587009 : P 44587009 := verified 7 (.r 11 p2 (.r 2 p3 (.c p41 (.c p59 .e)))) (by decide +kernel)
-private theorem p45229057 : P 45229057 := verified 5 (.r 10 p2 (.c p3 (.c p14723 .e))) (by decide +kernel)
-private theorem p45585409 : P 45585409 := verified 43 (.r 10 p2 (.c p3 (.c p11 (.c p19 (.c p71 .e))))) (by decide +kernel)
-private theorem p45588481 : P 45588481 := verified 23 (.r 13 p2 (.c p3 (.c p5 (.c p7 (.c p53 .e))))) (by decide +kernel)
-private theorem p45649921 : P 45649921 := verified 19 (.r 12 p2 (.c p3 (.c p5 (.c p743 .e)))) (by decide +kernel)
-private theorem p45800449 : P 45800449 := verified 11 (.r 10 p2 (.c p3 (.c p17 (.c p877 .e)))) (by decide +kernel)
-private theorem p45907969 : P 45907969 := verified 11 (.r 15 p2 (.c p3 (.c p467 .e))) (by decide +kernel)
-private theorem p45969409 : P 45969409 := verified 11 (.r 12 p2 (.r 2 p3 (.c p29 (.c p43 .e)))) (by decide +kernel)
-private theorem p46169089 : P 46169089 := verified 11 (.r 10 p2 (.c p3 (.c p7 (.c p19 (.c p113 .e))))) (by decide +kernel)
-private theorem p46507009 : P 46507009 := verified 7 (.r 10 p2 (.c p3 (.c p15139 .e))) (by decide +kernel)
-private theorem p46565377 : P 46565377 := verified 5 (.r 11 p2 (.c p3 (.c p11 (.c p13 (.c p53 .e))))) (by decide +kernel)
-private theorem p46780417 : P 46780417 := verified 7 (.r 12 p2 (.r 5 p3 (.c p47 .e))) (by decide +kernel)
-private theorem p47047681 : P 47047681 := verified 19 (.r 10 p2 (.r 2 p3 (.c p5 (.c p1021 .e)))) (by decide +kernel)
-private theorem p47241217 : P 47241217 := verified 5 (.r 11 p2 (.r 2 p3 (.c p11 (.c p233 .e)))) (by decide +kernel)
-private theorem p47585281 : P 47585281 := verified 17 (.r 11 p2 (.c p3 (.c p5 (.c p1549 .e)))) (by decide +kernel)
-private theorem p48199681 : P 48199681 := verified 11 (.r 11 p2 (.r 2 p3 (.c p5 (.c p523 .e)))) (by decide +kernel)
-private theorem p48334849 : P 48334849 := verified 7 (.r 11 p2 (.c p3 (.c p7867 .e))) (by decide +kernel)
-private theorem p48768001 : P 48768001 := verified 11 (.r 10 p2 (.c p3 (.r 3 p5 (.c p127 .e)))) (by decide +kernel)
-private theorem p48792577 : P 48792577 := verified 5 (.r 10 p2 (.c p3 (.c p7 (.c p2269 .e)))) (by decide +kernel)
-private theorem p49274881 : P 49274881 := verified 7 (.r 13 p2 (.c p3 (.c p5 (.c p401 .e)))) (by decide +kernel)
-private theorem p49474561 : P 49474561 := verified 14 (.r 10 p2 (.c p3 (.c p5 (.c p3221 .e)))) (by decide +kernel)
-private theorem p49674241 : P 49674241 := verified 13 (.r 11 p2 (.r 2 p3 (.c p5 (.r 2 p7 (.c p11 .e))))) (by decide +kernel)
-private theorem p49993729 : P 49993729 := verified 13 (.r 11 p2 (.c p3 (.c p79 (.c p103 .e)))) (by decide +kernel)
+private theorem p100183 : P 100183 := verified 3 (.c p2 (.c p3 (.c p59 (.c p283 .e))))
+private theorem p100279 : P 100279 := verified 3 (.c p2 (.r 4 p3 (.c p619 .e)))
+private theorem p102607 : P 102607 := verified 5 (.c p2 (.c p3 (.r 2 p7 (.c p349 .e))))
+private theorem p107747 : P 107747 := verified 2 (.c p2 (.c p17 (.c p3169 .e)))
+private theorem p110731 : P 110731 := verified 2 (.c p2 (.c p3 (.c p5 (.c p3691 .e))))
+private theorem p112691 : P 112691 := verified 2 (.c p2 (.c p5 (.c p59 (.c p191 .e))))
+private theorem p118891 : P 118891 := verified 10 (.c p2 (.r 2 p3 (.c p5 (.c p1321 .e))))
+private theorem p118927 : P 118927 := verified 3 (.c p2 (.r 2 p3 (.c p6607 .e)))
+private theorem p121687 : P 121687 := verified 5 (.c p2 (.c p3 (.c p17 (.c p1193 .e))))
+private theorem p122741 : P 122741 := verified 2 (.r 2 p2 (.c p5 (.c p17 (.r 2 p19 .e))))
+private theorem p129083 : P 129083 := verified 2 (.c p2 (.c p233 (.c p277 .e)))
+private theorem p130633 : P 130633 := verified 10 (.r 3 p2 (.c p3 (.c p5443 .e)))
+private theorem p131779 : P 131779 := verified 2 (.c p2 (.r 2 p3 (.c p7321 .e)))
+private theorem p149269 : P 149269 := verified 2 (.r 2 p2 (.c p3 (.c p7 (.c p1777 .e))))
+private theorem p152407 : P 152407 := verified 3 (.c p2 (.r 2 p3 (.c p8467 .e)))
+private theorem p156899 : P 156899 := verified 2 (.c p2 (.r 2 p7 (.c p1601 .e)))
+private theorem p162529 : P 162529 := verified 7 (.r 5 p2 (.c p3 (.c p1693 .e)))
+private theorem p170767 : P 170767 := verified 3 (.c p2 (.r 2 p3 (.c p53 (.c p179 .e))))
+private theorem p194431 : P 194431 := verified 19 (.c p2 (.c p3 (.c p5 (.c p6481 .e))))
+private theorem p215863 : P 215863 := verified 3 (.c p2 (.c p3 (.c p35977 .e)))
+private theorem p218819 : P 218819 := verified 2 (.c p2 (.c p37 (.c p2957 .e)))
+private theorem p221461 : P 221461 := verified 2 (.r 2 p2 (.c p3 (.c p5 (.c p3691 .e))))
+private theorem p224309 : P 224309 := verified 2 (.r 2 p2 (.c p7 (.c p8011 .e)))
+private theorem p230203 : P 230203 := verified 2 (.c p2 (.r 4 p3 (.r 2 p7 (.c p29 .e))))
+private theorem p245149 : P 245149 := verified 2 (.r 2 p2 (.c p3 (.c p31 (.c p659 .e))))
+private theorem p265781 : P 265781 := verified 2 (.r 2 p2 (.c p5 (.c p97 (.c p137 .e))))
+private theorem p267541 : P 267541 := verified 11 (.r 2 p2 (.c p3 (.c p5 (.r 3 p7 (.c p13 .e)))))
+private theorem p275783 : P 275783 := verified 5 (.c p2 (.c p13 (.c p10607 .e)))
+private theorem p276041 : P 276041 := verified 3 (.r 3 p2 (.c p5 (.c p67 (.c p103 .e))))
+private theorem p277051 : P 277051 := verified 2 (.c p2 (.c p3 (.r 2 p5 (.c p1847 .e))))
+private theorem p278269 : P 278269 := verified 6 (.r 2 p2 (.c p3 (.c p23189 .e)))
+private theorem p280817 : P 280817 := verified 3 (.r 4 p2 (.c p17551 .e))
+private theorem p296503 : P 296503 := verified 3 (.c p2 (.c p3 (.c p49417 .e)))
+private theorem p316663 : P 316663 := verified 3 (.c p2 (.c p3 (.c p89 (.c p593 .e))))
+private theorem p329059 : P 329059 := verified 2 (.c p2 (.r 2 p3 (.c p101 (.c p181 .e))))
+private theorem p336727 : P 336727 := verified 3 (.c p2 (.r 2 p3 (.c p13 (.c p1439 .e))))
+private theorem p349291 : P 349291 := verified 3 (.c p2 (.r 2 p3 (.c p5 (.c p3881 .e))))
+private theorem p352951 : P 352951 := verified 3 (.c p2 (.c p3 (.r 2 p5 (.c p13 (.c p181 .e)))))
+private theorem p354271 : P 354271 := verified 3 (.c p2 (.c p3 (.c p5 (.r 2 p7 (.c p241 .e)))))
+private theorem p366463 : P 366463 := verified 3 (.c p2 (.r 2 p3 (.c p20359 .e)))
+private theorem p380657 : P 380657 := verified 3 (.r 4 p2 (.c p37 (.c p643 .e)))
+private theorem p385589 : P 385589 := verified 2 (.r 2 p2 (.c p7 (.c p47 (.c p293 .e))))
+private theorem p408631 : P 408631 := verified 3 (.c p2 (.c p3 (.c p5 (.c p53 (.c p257 .e)))))
+private theorem p410731 : P 410731 := verified 14 (.c p2 (.c p3 (.c p5 (.c p13691 .e))))
+private theorem p412639 : P 412639 := verified 3 (.c p2 (.c p3 (.c p97 (.c p709 .e))))
+private theorem p415159 : P 415159 := verified 6 (.c p2 (.c p3 (.c p69193 .e)))
+private theorem p415577 : P 415577 := verified 3 (.r 3 p2 (.c p7 (.c p41 (.c p181 .e))))
+private theorem p426737 : P 426737 := verified 3 (.r 4 p2 (.c p149 (.c p179 .e)))
+private theorem p441109 : P 441109 := verified 2 (.r 2 p2 (.r 2 p3 (.c p12253 .e)))
+private theorem p458993 : P 458993 := verified 3 (.r 4 p2 (.c p28687 .e))
+private theorem p461239 : P 461239 := verified 3 (.c p2 (.c p3 (.c p76873 .e)))
+private theorem p477637 : P 477637 := verified 6 (.r 2 p2 (.c p3 (.c p53 (.c p751 .e))))
+private theorem p478039 : P 478039 := verified 7 (.c p2 (.c p3 (.c p11 (.c p7243 .e))))
+private theorem p498761 : P 498761 := verified 6 (.r 3 p2 (.c p5 (.c p37 (.c p337 .e))))
+private theorem p506551 : P 506551 := verified 3 (.c p2 (.c p3 (.r 2 p5 (.c p11 (.c p307 .e)))))
+private theorem p530197 : P 530197 := verified 5 (.r 2 p2 (.c p3 (.c p17 (.c p23 (.c p113 .e)))))
+private theorem p546103 : P 546103 := verified 3 (.c p2 (.r 4 p3 (.c p3371 .e)))
+private theorem p556537 : P 556537 := verified 19 (.r 3 p2 (.c p3 (.c p23189 .e)))
+private theorem p567991 : P 567991 := verified 3 (.c p2 (.r 2 p3 (.c p5 (.c p6311 .e))))
+private theorem p572657 : P 572657 := verified 3 (.r 4 p2 (.c p7 (.c p5113 .e)))
+private theorem p576439 : P 576439 := verified 6 (.c p2 (.c p3 (.c p191 (.c p503 .e))))
+private theorem p581047 : P 581047 := verified 5 (.c p2 (.c p3 (.c p113 (.c p857 .e))))
+private theorem p581599 : P 581599 := verified 3 (.c p2 (.r 2 p3 (.c p79 (.c p409 .e))))
+private theorem p582499 : P 582499 := verified 2 (.c p2 (.r 3 p3 (.c p7 (.c p23 (.c p67 .e)))))
+private theorem p582763 : P 582763 := verified 5 (.c p2 (.c p3 (.c p97127 .e)))
+private theorem p597781 : P 597781 := verified 2 (.r 2 p2 (.r 6 p3 (.c p5 (.c p41 .e))))
+private theorem p624259 : P 624259 := verified 2 (.c p2 (.r 2 p3 (.c p79 (.c p439 .e))))
+private theorem p624607 : P 624607 := verified 3 (.c p2 (.c p3 (.c p19 (.c p5479 .e))))
+private theorem p626761 : P 626761 := verified 17 (.r 3 p2 (.r 2 p3 (.c p5 (.c p1741 .e))))
+private theorem p627953 : P 627953 := verified 3 (.r 4 p2 (.c p13 (.c p3019 .e)))
+private theorem p636547 : P 636547 := verified 2 (.c p2 (.c p3 (.c p277 (.c p383 .e))))
+private theorem p637717 : P 637717 := verified 2 (.r 2 p2 (.c p3 (.c p19 (.c p2797 .e))))
+private theorem p642871 : P 642871 := verified 3 (.c p2 (.r 3 p3 (.c p5 (.c p2381 .e))))
+private theorem p650347 : P 650347 := verified 5 (.c p2 (.c p3 (.c p107 (.c p1013 .e))))
+private theorem p658117 : P 658117 := verified 2 (.r 2 p2 (.r 2 p3 (.c p101 (.c p181 .e))))
+private theorem p659563 : P 659563 := verified 3 (.c p2 (.c p3 (.c p37 (.c p2971 .e))))
+private theorem p663991 : P 663991 := verified 3 (.c p2 (.c p3 (.c p5 (.c p22133 .e))))
+private theorem p667129 : P 667129 := verified 23 (.r 3 p2 (.c p3 (.c p7 (.c p11 (.r 2 p19 .e)))))
+private theorem p671851 : P 671851 := verified 11 (.c p2 (.r 2 p3 (.r 2 p5 (.c p1493 .e))))
+private theorem p698053 : P 698053 := verified 6 (.r 2 p2 (.c p3 (.c p58171 .e)))
+private theorem p717751 : P 717751 := verified 3 (.c p2 (.r 2 p3 (.r 3 p5 (.c p11 (.c p29 .e)))))
+private theorem p735473 : P 735473 := verified 3 (.r 4 p2 (.c p43 (.c p1069 .e)))
+private theorem p736951 : P 736951 := verified 19 (.c p2 (.c p3 (.r 2 p5 (.r 3 p17 .e))))
+private theorem p774853 : P 774853 := verified 2 (.r 2 p2 (.c p3 (.c p13 (.c p4967 .e))))
+private theorem p783799 : P 783799 := verified 3 (.c p2 (.c p3 (.c p130633 .e)))
+private theorem p802231 : P 802231 := verified 6 (.c p2 (.c p3 (.c p5 (.r 2 p11 (.c p13 (.c p17 .e))))))
+private theorem p809201 : P 809201 := verified 11 (.r 4 p2 (.r 2 p5 (.c p7 (.r 2 p17 .e))))
+private theorem p815669 : P 815669 := verified 2 (.r 2 p2 (.c p7 (.c p29131 .e)))
+private theorem p826807 : P 826807 := verified 3 (.c p2 (.c p3 (.c p41 (.c p3361 .e))))
+private theorem p839921 : P 839921 := verified 3 (.r 4 p2 (.c p5 (.c p10499 .e)))
+private theorem p857161 : P 857161 := verified 13 (.r 3 p2 (.r 2 p3 (.c p5 (.c p2381 .e))))
+private theorem p860599 : P 860599 := verified 6 (.c p2 (.r 3 p3 (.c p15937 .e)))
+private theorem p888799 : P 888799 := verified 3 (.c p2 (.c p3 (.c p41 (.c p3613 .e))))
+private theorem p906949 : P 906949 := verified 2 (.r 2 p2 (.r 2 p3 (.c p7 (.c p59 (.c p61 .e)))))
+private theorem p928453 : P 928453 := verified 5 (.r 2 p2 (.c p3 (.r 2 p7 (.c p1579 .e))))
+private theorem p934597 : P 934597 := verified 2 (.r 2 p2 (.r 2 p3 (.c p13 (.c p1997 .e))))
+private theorem p977539 : P 977539 := verified 2 (.c p2 (.c p3 (.c p191 (.c p853 .e))))
+private theorem p1039327 : P 1039327 := verified 3 (.c p2 (.c p3 (.c p83 (.c p2087 .e))))
+private theorem p1075843 : P 1075843 := verified 3 (.c p2 (.r 4 p3 (.c p29 (.c p229 .e))))
+private theorem p1076191 : P 1076191 := verified 3 (.c p2 (.c p3 (.c p5 (.c p29 (.c p1237 .e)))))
+private theorem p1100419 : P 1100419 := verified 2 (.c p2 (.c p3 (.c p11 (.c p16673 .e))))
+private theorem p1153589 : P 1153589 := verified 2 (.r 2 p2 (.c p23 (.c p12539 .e)))
+private theorem p1164997 : P 1164997 := verified 2 (.r 2 p2 (.r 3 p3 (.c p7 (.c p23 (.c p67 .e)))))
+private theorem p1226993 : P 1226993 := verified 3 (.r 4 p2 (.c p13 (.c p17 (.c p347 .e))))
+private theorem p1254367 : P 1254367 := verified 5 (.c p2 (.r 5 p3 (.c p29 (.c p89 .e))))
+private theorem p1257713 : P 1257713 := verified 3 (.r 4 p2 (.c p78607 .e))
+private theorem p1383391 : P 1383391 := verified 3 (.c p2 (.r 2 p3 (.c p5 (.c p19 (.c p809 .e)))))
+private theorem p1434353 : P 1434353 := verified 3 (.r 4 p2 (.c p157 (.c p571 .e)))
+private theorem p1463537 : P 1463537 := verified 3 (.r 4 p2 (.c p23 (.c p41 (.c p97 .e))))
+private theorem p1518277 : P 1518277 := verified 2 (.r 2 p2 (.c p3 (.c p23 (.c p5501 .e))))
+private theorem p1536991 : P 1536991 := verified 3 (.c p2 (.c p3 (.c p5 (.c p7 (.c p13 (.c p563 .e))))))
+private theorem p1548997 : P 1548997 := verified 6 (.r 2 p2 (.c p3 (.c p129083 .e)))
+private theorem p1552351 : P 1552351 := verified 3 (.c p2 (.c p3 (.r 2 p5 (.c p79 (.c p131 .e)))))
+private theorem p1558213 : P 1558213 := verified 2 (.r 2 p2 (.c p3 (.c p89 (.c p1459 .e))))
+private theorem p1588663 : P 1588663 := verified 3 (.c p2 (.r 2 p3 (.c p88259 .e)))
+private theorem p1594807 : P 1594807 := verified 5 (.c p2 (.c p3 (.c p157 (.c p1693 .e))))
+private theorem p1613509 : P 1613509 := verified 14 (.r 2 p2 (.c p3 (.c p13 (.c p10343 .e))))
+private theorem p1641713 : P 1641713 := verified 3 (.r 4 p2 (.c p102607 .e))
+private theorem p1656247 : P 1656247 := verified 3 (.c p2 (.c p3 (.c p276041 .e)))
+private theorem p1662307 : P 1662307 := verified 2 (.c p2 (.c p3 (.c p277051 .e)))
+private theorem p1726903 : P 1726903 := verified 6 (.c p2 (.r 2 p3 (.c p197 (.c p487 .e))))
+private theorem p1818979 : P 1818979 := verified 2 (.c p2 (.c p3 (.r 2 p7 (.c p23 (.c p269 .e)))))
+private theorem p1819333 : P 1819333 := verified 2 (.r 2 p2 (.r 2 p3 (.c p97 (.c p521 .e))))
+private theorem p1828549 : P 1828549 := verified 10 (.r 2 p2 (.r 3 p3 (.c p16931 .e)))
+private theorem p1863607 : P 1863607 := verified 6 (.c p2 (.c p3 (.c p131 (.c p2371 .e))))
+private theorem p1902833 : P 1902833 := verified 3 (.r 4 p2 (.c p118927 .e))
+private theorem p1957573 : P 1957573 := verified 5 (.r 2 p2 (.r 2 p3 (.c p54377 .e)))
+private theorem p1970417 : P 1970417 := verified 3 (.r 4 p2 (.c p7 (.c p73 (.c p241 .e))))
+private theorem p2132407 : P 2132407 := verified 5 (.c p2 (.r 4 p3 (.c p13163 .e)))
+private theorem p2138551 : P 2138551 := verified 3 (.c p2 (.c p3 (.r 2 p5 (.c p53 (.c p269 .e)))))
+private theorem p2160881 : P 2160881 := verified 6 (.r 4 p2 (.c p5 (.c p27011 .e)))
+private theorem p2172343 : P 2172343 := verified 3 (.c p2 (.c p3 (.c p79 (.c p4583 .e))))
+private theorem p2187973 : P 2187973 := verified 2 (.r 2 p2 (.r 5 p3 (.c p2251 .e)))
+private theorem p2222321 : P 2222321 := verified 3 (.r 4 p2 (.c p5 (.c p27779 .e)))
+private theorem p2224837 : P 2224837 := verified 2 (.r 2 p2 (.r 2 p3 (.c p23 (.c p2687 .e))))
+private theorem p2225393 : P 2225393 := verified 3 (.r 4 p2 (.r 2 p13 (.c p823 .e)))
+private theorem p2289349 : P 2289349 := verified 2 (.r 2 p2 (.r 2 p3 (.c p19 (.c p3347 .e))))
+private theorem p2356663 : P 2356663 := verified 3 (.c p2 (.c p3 (.c p7 (.c p11 (.c p5101 .e)))))
+private theorem p2372023 : P 2372023 := verified 3 (.c p2 (.r 2 p3 (.c p131779 .e)))
+private theorem p2403013 : P 2403013 := verified 2 (.r 2 p2 (.c p3 (.c p43 (.c p4657 .e))))
+private theorem p2431217 : P 2431217 := verified 3 (.r 4 p2 (.c p47 (.c p53 (.c p61 .e))))
+private theorem p2452721 : P 2452721 := verified 3 (.r 4 p2 (.c p5 (.c p23 (.c p31 (.c p43 .e)))))
+private theorem p2526721 : P 2526721 := verified 17 (.r 9 p2 (.c p3 (.c p5 (.c p7 (.c p47 .e)))))
+private theorem p2533303 : P 2533303 := verified 3 (.c p2 (.r 3 p3 (.c p43 (.c p1091 .e))))
+private theorem p2654917 : P 2654917 := verified 5 (.r 2 p2 (.c p3 (.c p11 (.c p20113 .e))))
+private theorem p2732273 : P 2732273 := verified 3 (.r 4 p2 (.c p170767 .e))
+private theorem p2762437 : P 2762437 := verified 2 (.r 2 p2 (.c p3 (.c p230203 .e)))
+private theorem p2796229 : P 2796229 := verified 6 (.r 2 p2 (.r 3 p3 (.c p17 (.c p1523 .e))))
+private theorem p2823607 : P 2823607 := verified 3 (.c p2 (.r 3 p3 (.c p52289 .e)))
+private theorem p2824433 : P 2824433 := verified 3 (.r 4 p2 (.c p13 (.c p37 (.c p367 .e))))
+private theorem p2829751 : P 2829751 := verified 3 (.c p2 (.c p3 (.r 3 p5 (.r 3 p7 (.c p11 .e)))))
+private theorem p2833093 : P 2833093 := verified 2 (.r 2 p2 (.r 2 p3 (.c p78697 .e)))
+private theorem p2846647 : P 2846647 := verified 3 (.c p2 (.r 2 p3 (.r 2 p11 (.c p1307 .e))))
+private theorem p2873029 : P 2873029 := verified 2 (.r 2 p2 (.c p3 (.c p19 (.c p12601 .e))))
+private theorem p2882801 : P 2882801 := verified 3 (.r 4 p2 (.r 2 p5 (.c p7207 .e)))
+private theorem p2992567 : P 2992567 := verified 3 (.c p2 (.c p3 (.c p498761 .e)))
+private theorem p3241669 : P 3241669 := verified 2 (.r 2 p2 (.c p3 (.c p151 (.c p1789 .e))))
+private theorem p3269047 : P 3269047 := verified 3 (.c p2 (.c p3 (.c p11 (.c p49531 .e))))
+private theorem p3275191 : P 3275191 := verified 3 (.c p2 (.r 2 p3 (.c p5 (.c p151 (.c p241 .e)))))
+private theorem p3321271 : P 3321271 := verified 6 (.c p2 (.r 3 p3 (.c p5 (.c p12301 .e))))
+private theorem p3324613 : P 3324613 := verified 2 (.r 2 p2 (.c p3 (.c p277051 .e)))
+private theorem p3585733 : P 3585733 := verified 2 (.r 2 p2 (.c p3 (.c p131 (.c p2281 .e))))
+private theorem p3637957 : P 3637957 := verified 2 (.r 2 p2 (.c p3 (.r 2 p7 (.c p23 (.c p269 .e)))))
+private theorem p3689911 : P 3689911 := verified 6 (.c p2 (.r 2 p3 (.c p5 (.c p7 (.c p5857 .e)))))
+private theorem p3708613 : P 3708613 := verified 2 (.r 2 p2 (.r 3 p3 (.c p23 (.c p1493 .e))))
+private theorem p3760567 : P 3760567 := verified 5 (.c p2 (.c p3 (.c p626761 .e)))
+private theorem p3785143 : P 3785143 := verified 5 (.c p2 (.c p3 (.c p19 (.c p33203 .e))))
+private theorem p3831493 : P 3831493 := verified 11 (.r 2 p2 (.c p3 (.c p7 (.c p45613 .e))))
+private theorem p3874231 : P 3874231 := verified 3 (.c p2 (.r 4 p3 (.c p5 (.c p4783 .e))))
+private theorem p3938743 : P 3938743 := verified 3 (.c p2 (.r 2 p3 (.c p218819 .e)))
+private theorem p3990967 : P 3990967 := verified 3 (.c p2 (.c p3 (.c p7 (.c p167 (.c p569 .e)))))
+private theorem p4052407 : P 4052407 := verified 10 (.c p2 (.c p3 (.c p43 (.c p113 (.c p139 .e)))))
+private theorem p4119991 : P 4119991 := verified 6 (.c p2 (.c p3 (.c p5 (.c p7 (.c p23 (.c p853 .e))))))
+private theorem p4368823 : P 4368823 := verified 3 (.c p2 (.c p3 (.r 2 p19 (.c p2017 .e))))
+private theorem p4384183 : P 4384183 := verified 3 (.c p2 (.c p3 (.c p11 (.c p181 (.c p367 .e)))))
+private theorem p4411831 : P 4411831 := verified 3 (.c p2 (.c p3 (.c p5 (.c p199 (.c p739 .e)))))
+private theorem p4430263 : P 4430263 := verified 5 (.c p2 (.c p3 (.c p233 (.c p3169 .e))))
+private theorem p4543927 : P 4543927 := verified 3 (.c p2 (.c p3 (.c p19 (.c p23 (.c p1733 .e)))))
+private theorem p4611511 : P 4611511 := verified 6 (.c p2 (.r 2 p3 (.c p5 (.c p51239 .e))))
+private theorem p4679041 : P 4679041 := verified 21 (.r 7 p2 (.c p3 (.c p5 (.c p2437 .e))))
+private theorem p4851127 : P 4851127 := verified 3 (.c p2 (.r 2 p3 (.c p7 (.c p38501 .e))))
+private theorem p5019649 : P 5019649 := verified 7 (.r 11 p2 (.c p3 (.c p19 (.c p43 .e))))
+private theorem p5053441 : P 5053441 := verified 29 (.r 10 p2 (.c p3 (.c p5 (.c p7 (.c p47 .e)))))
+private theorem p5142967 : P 5142967 := verified 6 (.c p2 (.c p3 (.c p857161 .e)))
+private theorem p5311927 : P 5311927 := verified 6 (.c p2 (.r 3 p3 (.c p98369 .e)))
+private theorem p5612983 : P 5612983 := verified 3 (.c p2 (.c p3 (.c p41 (.c p22817 .e))))
+private theorem p5717431 : P 5717431 := verified 3 (.c p2 (.r 2 p3 (.c p5 (.c p63527 .e))))
+private theorem p5742007 : P 5742007 := verified 5 (.c p2 (.c p3 (.c p31 (.c p30871 .e))))
+private theorem p5828023 : P 5828023 := verified 3 (.c p2 (.r 2 p3 (.c p19 (.c p17041 .e))))
+private theorem p5895607 : P 5895607 := verified 3 (.c p2 (.c p3 (.c p593 (.c p1657 .e))))
+private theorem p6270391 : P 6270391 := verified 7 (.c p2 (.r 2 p3 (.c p5 (.c p7 (.c p37 (.c p269 .e))))))
+private theorem p6310327 : P 6310327 := verified 3 (.c p2 (.c p3 (.c p11 (.c p23 (.c p4157 .e)))))
+private theorem p6417847 : P 6417847 := verified 3 (.c p2 (.r 3 p3 (.c p157 (.c p757 .e))))
+private theorem p6884791 : P 6884791 := verified 6 (.c p2 (.c p3 (.c p5 (.c p11 (.c p31 (.c p673 .e))))))
+private theorem p7342081 : P 7342081 := verified 11 (.r 11 p2 (.c p3 (.c p5 (.c p239 .e))))
+private theorem p7362049 : P 7362049 := verified 13 (.r 9 p2 (.c p3 (.c p4793 .e)))
+private theorem p7815169 : P 7815169 := verified 7 (.r 14 p2 (.r 2 p3 (.c p53 .e)))
+private theorem p7964161 : P 7964161 := verified 11 (.r 9 p2 (.c p3 (.c p5 (.c p17 (.c p61 .e)))))
+private theorem p8025601 : P 8025601 := verified 14 (.r 9 p2 (.c p3 (.r 2 p5 (.c p11 (.c p19 .e)))))
+private theorem p8122369 : P 8122369 := verified 11 (.r 12 p2 (.c p3 (.c p661 .e)))
+private theorem p8134657 : P 8134657 := verified 7 (.r 13 p2 (.c p3 (.c p331 .e)))
+private theorem p8257537 : P 8257537 := verified 5 (.r 17 p2 (.r 2 p3 (.c p7 .e)))
+private theorem p8567809 : P 8567809 := verified 7 (.r 10 p2 (.c p3 (.c p2789 .e)))
+private theorem p8844289 : P 8844289 := verified 7 (.r 10 p2 (.c p3 (.c p2879 .e)))
+private theorem p8885761 : P 8885761 := verified 14 (.r 9 p2 (.c p3 (.c p5 (.c p13 (.c p89 .e)))))
+private theorem p8939521 : P 8939521 := verified 7 (.r 11 p2 (.r 2 p3 (.c p5 (.c p97 .e))))
+private theorem p9031681 : P 9031681 := verified 17 (.r 12 p2 (.r 2 p3 (.c p5 (.r 2 p7 .e))))
+private theorem p9059329 : P 9059329 := verified 13 (.r 10 p2 (.r 2 p3 (.c p983 .e)))
+private theorem p9102337 : P 9102337 := verified 7 (.r 10 p2 (.c p3 (.c p2963 .e)))
+private theorem p9166849 : P 9166849 := verified 7 (.r 13 p2 (.c p3 (.c p373 .e)))
+private theorem p9250561 : P 9250561 := verified 7 (.r 8 p2 (.r 2 p3 (.c p5 (.c p11 (.c p73 .e)))))
+private theorem p9358081 : P 9358081 := verified 11 (.r 8 p2 (.c p3 (.c p5 (.c p2437 .e))))
+private theorem p9520129 : P 9520129 := verified 7 (.r 10 p2 (.r 2 p3 (.c p1033 .e)))
+private theorem p9547777 : P 9547777 := verified 5 (.r 12 p2 (.r 2 p3 (.c p7 (.c p37 .e))))
+private theorem p9784321 : P 9784321 := verified 29 (.r 10 p2 (.c p3 (.c p5 (.r 2 p7 (.c p13 .e)))))
+private theorem p9811969 : P 9811969 := verified 7 (.r 11 p2 (.c p3 (.c p1597 .e)))
+private theorem p9950209 : P 9950209 := verified 14 (.r 10 p2 (.c p3 (.c p41 (.c p79 .e))))
+private theorem p10027009 : P 10027009 := verified 7 (.r 16 p2 (.r 2 p3 (.c p17 .e)))
+private theorem p10039297 : P 10039297 := verified 13 (.r 12 p2 (.c p3 (.c p19 (.c p43 .e))))
+private theorem p10106881 : P 10106881 := verified 13 (.r 11 p2 (.c p3 (.c p5 (.c p7 (.c p47 .e)))))
+private theorem p10214401 : P 10214401 := verified 26 (.r 10 p2 (.c p3 (.r 2 p5 (.c p7 (.c p19 .e)))))
+private theorem p10242049 : P 10242049 := verified 21 (.r 11 p2 (.c p3 (.c p1667 .e)))
+private theorem p10457089 : P 10457089 := verified 7 (.r 12 p2 (.c p3 (.c p23 (.c p37 .e))))
+private theorem p10460161 : P 10460161 := verified 7 (.r 10 p2 (.r 2 p3 (.c p5 (.c p227 .e))))
+private theorem p10610689 : P 10610689 := verified 13 (.r 11 p2 (.c p3 (.c p11 (.c p157 .e))))
+private theorem p10838017 : P 10838017 := verified 5 (.r 13 p2 (.r 3 p3 (.r 2 p7 .e)))
+private theorem p10879489 : P 10879489 := verified 7 (.r 9 p2 (.r 3 p3 (.c p787 .e)))
+private theorem p10890241 : P 10890241 := verified 13 (.r 10 p2 (.c p3 (.c p5 (.c p709 .e))))
+private theorem p10994689 : P 10994689 := verified 7 (.r 10 p2 (.r 2 p3 (.c p1193 .e)))
+private theorem p11059201 : P 11059201 := verified 7 (.r 14 p2 (.r 3 p3 (.r 2 p5 .e)))
+private theorem p11225089 : P 11225089 := verified 11 (.r 11 p2 (.r 3 p3 (.c p7 (.c p29 .e))))
+private theorem p11424769 : P 11424769 := verified 13 (.r 10 p2 (.c p3 (.c p3719 .e)))
+private theorem p11555329 : P 11555329 := verified 23 (.r 9 p2 (.c p3 (.c p7523 .e)))
+private theorem p11575297 : P 11575297 := verified 7 (.r 13 p2 (.r 2 p3 (.c p157 .e)))
+private theorem p11619841 : P 11619841 := verified 11 (.r 9 p2 (.c p3 (.c p5 (.c p17 (.c p89 .e)))))
+private theorem p11778049 : P 11778049 := verified 17 (.r 11 p2 (.r 4 p3 (.c p71 .e)))
+private theorem p11974657 : P 11974657 := verified 5 (.r 11 p2 (.c p3 (.c p1949 .e)))
+private theorem p12418561 : P 12418561 := verified 34 (.r 9 p2 (.r 2 p3 (.c p5 (.r 2 p7 (.c p11 .e)))))
+private theorem p12942337 : P 12942337 := verified 10 (.r 10 p2 (.c p3 (.c p11 (.c p383 .e))))
+private theorem p13009921 : P 13009921 := verified 26 (.r 10 p2 (.c p3 (.c p5 (.c p7 (.r 2 p11 .e)))))
+private theorem p13019137 : P 13019137 := verified 5 (.r 11 p2 (.c p3 (.c p13 (.c p163 .e))))
+private theorem p13114369 : P 13114369 := verified 13 (.r 10 p2 (.r 2 p3 (.c p1423 .e)))
+private theorem p13440001 : P 13440001 := verified 17 (.r 10 p2 (.c p3 (.r 4 p5 (.c p7 .e))))
+private theorem p13664257 : P 13664257 := verified 5 (.r 15 p2 (.c p3 (.c p139 .e)))
+private theorem p14100481 : P 14100481 := verified 7 (.r 11 p2 (.r 4 p3 (.c p5 (.c p17 .e))))
+private theorem p14155777 : P 14155777 := verified 7 (.r 19 p2 (.r 3 p3 .e))
+private theorem p14284801 : P 14284801 := verified 7 (.r 11 p2 (.r 2 p3 (.r 2 p5 (.c p31 .e))))
+private theorem p14469121 : P 14469121 := verified 11 (.r 11 p2 (.r 2 p3 (.c p5 (.c p157 .e))))
+private theorem p14509057 : P 14509057 := verified 7 (.r 10 p2 (.c p3 (.c p4723 .e)))
+private theorem p14684161 : P 14684161 := verified 11 (.r 12 p2 (.c p3 (.c p5 (.c p239 .e))))
+private theorem p14714881 : P 14714881 := verified 19 (.r 11 p2 (.c p3 (.c p5 (.c p479 .e))))
+private theorem p14724097 : P 14724097 := verified 5 (.r 10 p2 (.c p3 (.c p4793 .e)))
+private theorem p14799361 : P 14799361 := verified 19 (.r 9 p2 (.c p3 (.c p5 (.c p41 (.c p47 .e)))))
+private theorem p14942209 : P 14942209 := verified 11 (.r 18 p2 (.c p3 (.c p19 .e)))
+private theorem p14988289 : P 14988289 := verified 22 (.r 10 p2 (.c p3 (.c p7 (.c p17 (.c p41 .e)))))
+private theorem p15203329 : P 15203329 := verified 13 (.r 10 p2 (.c p3 (.r 2 p7 (.c p101 .e))))
+private theorem p15246337 : P 15246337 := verified 10 (.r 10 p2 (.c p3 (.c p7 (.c p709 .e))))
+private theorem p15277057 : P 15277057 := verified 5 (.r 10 p2 (.c p3 (.c p4973 .e)))
+private theorem p15372289 : P 15372289 := verified 47 (.r 12 p2 (.r 3 p3 (.c p139 .e)))
+private theorem p15415297 : P 15415297 := verified 10 (.r 11 p2 (.c p3 (.c p13 (.c p193 .e))))
+private theorem p15556609 : P 15556609 := verified 11 (.r 13 p2 (.r 2 p3 (.c p211 .e)))
+private theorem p15618049 : P 15618049 := verified 11 (.r 12 p2 (.c p3 (.c p31 (.c p41 .e))))
+private theorem p15694849 : P 15694849 := verified 19 (.r 10 p2 (.r 2 p3 (.c p13 (.c p131 .e))))
+private theorem p15928321 : P 15928321 := verified 11 (.r 10 p2 (.c p3 (.c p5 (.c p17 (.c p61 .e)))))
+private theorem p15974401 : P 15974401 := verified 17 (.r 14 p2 (.c p3 (.r 2 p5 (.c p13 .e))))
+private theorem p16009729 : P 16009729 := verified 13 (.r 9 p2 (.c p3 (.c p7 (.c p1489 .e))))
+private theorem p16040449 : P 16040449 := verified 7 (.r 9 p2 (.r 2 p3 (.r 2 p59 .e)))
+private theorem p16051201 : P 16051201 := verified 7 (.r 10 p2 (.c p3 (.r 2 p5 (.c p11 (.c p19 .e)))))
+private theorem p16128001 : P 16128001 := verified 13 (.r 11 p2 (.r 2 p3 (.r 3 p5 (.c p7 .e))))
+private theorem p16244737 : P 16244737 := verified 5 (.r 13 p2 (.c p3 (.c p661 .e)))
+private theorem p16465921 : P 16465921 := verified 11 (.r 14 p2 (.c p3 (.c p5 (.c p67 .e))))
+private theorem p16588801 : P 16588801 := verified 19 (.r 13 p2 (.r 4 p3 (.r 2 p5 .e)))
+private theorem p16674817 : P 16674817 := verified 7 (.r 12 p2 (.c p3 (.c p23 (.c p59 .e))))
+private theorem p16770049 : P 16770049 := verified 11 (.r 10 p2 (.c p3 (.c p53 (.c p103 .e))))
+private theorem p17089537 : P 17089537 := verified 5 (.r 10 p2 (.c p3 (.c p5563 .e)))
+private theorem p17115649 : P 17115649 := verified 7 (.r 9 p2 (.c p3 (.c p11 (.c p1013 .e))))
+private theorem p17135617 : P 17135617 := verified 5 (.r 11 p2 (.c p3 (.c p2789 .e)))
+private theorem p17233921 : P 17233921 := verified 14 (.r 11 p2 (.r 2 p3 (.c p5 (.c p11 (.c p17 .e)))))
+private theorem p17264641 : P 17264641 := verified 43 (.r 12 p2 (.c p3 (.c p5 (.c p281 .e))))
+private theorem p17369089 : P 17369089 := verified 7 (.r 11 p2 (.c p3 (.c p11 (.c p257 .e))))
+private theorem p17448961 : P 17448961 := verified 11 (.r 14 p2 (.c p3 (.c p5 (.c p71 .e))))
+private theorem p17522689 : P 17522689 := verified 11 (.r 13 p2 (.c p3 (.c p23 (.c p31 .e))))
+private theorem p17611777 : P 17611777 := verified 10 (.r 10 p2 (.r 3 p3 (.r 2 p7 (.c p13 .e))))
+private theorem p17771521 : P 17771521 := verified 7 (.r 10 p2 (.c p3 (.c p5 (.c p13 (.c p89 .e)))))
+private theorem p17879041 : P 17879041 := verified 7 (.r 12 p2 (.r 2 p3 (.c p5 (.c p97 .e))))
+private theorem p17983489 : P 17983489 := verified 7 (.r 11 p2 (.c p3 (.c p2927 .e)))
+private theorem p18382849 : P 18382849 := verified 23 (.r 15 p2 (.c p3 (.c p11 (.c p17 .e))))
+private theorem p18501121 : P 18501121 := verified 26 (.r 9 p2 (.r 2 p3 (.c p5 (.c p11 (.c p73 .e)))))
+private theorem p18685441 : P 18685441 := verified 17 (.r 9 p2 (.r 2 p3 (.c p5 (.c p811 .e))))
+private theorem p18716161 : P 18716161 := verified 17 (.r 9 p2 (.c p3 (.c p5 (.c p2437 .e))))
+private theorem p18800641 : P 18800641 := verified 11 (.r 13 p2 (.r 3 p3 (.c p5 (.c p17 .e))))
+private theorem p18908161 : P 18908161 := verified 22 (.r 10 p2 (.c p3 (.c p5 (.c p1231 .e))))
+private theorem p18920449 : P 18920449 := verified 13 (.r 10 p2 (.r 2 p3 (.c p2053 .e)))
+private theorem p19089409 : P 19089409 := verified 14 (.r 11 p2 (.c p3 (.c p13 (.c p239 .e))))
+private theorem p19196929 : P 19196929 := verified 7 (.r 10 p2 (.r 2 p3 (.c p2083 .e)))
+private theorem p19470337 : P 19470337 := verified 7 (.r 11 p2 (.c p3 (.c p3169 .e)))
+private theorem p19534849 : P 19534849 := verified 14 (.r 10 p2 (.c p3 (.c p6359 .e)))
+private theorem p19608577 : P 19608577 := verified 5 (.r 10 p2 (.c p3 (.c p13 (.c p491 .e))))
+private theorem p19676161 : P 19676161 := verified 37 (.r 10 p2 (.r 2 p3 (.c p5 (.c p7 (.c p61 .e)))))
+private theorem p19726849 : P 19726849 := verified 11 (.r 9 p2 (.r 3 p3 (.c p1427 .e)))
+private theorem p19799041 : P 19799041 := verified 14 (.r 10 p2 (.c p3 (.c p5 (.c p1289 .e))))
+private theorem p20146177 : P 20146177 := verified 10 (.r 11 p2 (.r 2 p3 (.c p1093 .e)))
+private theorem p20213761 : P 20213761 := verified 33 (.r 12 p2 (.c p3 (.c p5 (.c p7 (.c p47 .e)))))
+private theorem p20428801 : P 20428801 := verified 11 (.r 11 p2 (.c p3 (.r 2 p5 (.c p7 (.c p19 .e)))))
+private theorem p20563969 : P 20563969 := verified 7 (.r 11 p2 (.c p3 (.c p3347 .e)))
+private theorem p20610049 : P 20610049 := verified 7 (.r 10 p2 (.c p3 (.c p6709 .e)))
+private theorem p20901889 : P 20901889 := verified 13 (.r 12 p2 (.r 6 p3 (.c p7 .e)))
+private theorem p21027841 : P 21027841 := verified 22 (.r 10 p2 (.c p3 (.c p5 (.r 2 p37 .e))))
+private theorem p21144577 : P 21144577 := verified 5 (.r 10 p2 (.c p3 (.c p6883 .e)))
+private theorem p21304321 : P 21304321 := verified 17 (.r 10 p2 (.c p3 (.c p5 (.c p19 (.c p73 .e)))))
+private theorem p21439489 : P 21439489 := verified 17 (.r 10 p2 (.c p3 (.c p7 (.c p997 .e))))
+private theorem p21577729 : P 21577729 := verified 7 (.r 14 p2 (.c p3 (.c p439 .e)))
+private theorem p21758977 : P 21758977 := verified 10 (.r 10 p2 (.r 3 p3 (.c p787 .e)))
+private theorem p21964801 : P 21964801 := verified 19 (.r 11 p2 (.c p3 (.r 2 p5 (.c p11 (.c p13 .e)))))
+private theorem p22142977 : P 22142977 := verified 5 (.r 13 p2 (.c p3 (.c p17 (.c p53 .e))))
+private theorem p22422529 : P 22422529 := verified 7 (.r 10 p2 (.r 3 p3 (.c p811 .e)))
+private theorem p22450177 : P 22450177 := verified 17 (.r 12 p2 (.r 3 p3 (.c p7 (.c p29 .e))))
+private theorem p22665217 : P 22665217 := verified 15 (.r 11 p2 (.c p3 (.c p7 (.c p17 (.c p31 .e)))))
+private theorem p22760449 : P 22760449 := verified 7 (.r 10 p2 (.c p3 (.c p31 (.c p239 .e))))
+private theorem p22794241 : P 22794241 := verified 33 (.r 12 p2 (.c p3 (.c p5 (.c p7 (.c p53 .e)))))
+private theorem p22824961 : P 22824961 := verified 21 (.r 11 p2 (.c p3 (.c p5 (.c p743 .e))))
+private theorem p23110657 : P 23110657 := verified 7 (.r 10 p2 (.c p3 (.c p7523 .e)))
+private theorem p23239681 : P 23239681 := verified 21 (.r 10 p2 (.c p3 (.c p5 (.c p17 (.c p89 .e)))))
+private theorem p23294977 : P 23294977 := verified 5 (.r 10 p2 (.c p3 (.c p7583 .e)))
+private theorem p23316481 : P 23316481 := verified 7 (.r 11 p2 (.r 2 p3 (.c p5 (.c p11 (.c p23 .e)))))
+private theorem p23482369 : P 23482369 := verified 31 (.r 12 p2 (.r 2 p3 (.r 2 p7 (.c p13 .e))))
+private theorem p23500801 : P 23500801 := verified 23 (.r 11 p2 (.r 3 p3 (.r 2 p5 (.c p17 .e))))
+private theorem p23556097 : P 23556097 := verified 7 (.r 12 p2 (.r 4 p3 (.c p71 .e)))
+private theorem p23869441 : P 23869441 := verified 22 (.r 11 p2 (.r 2 p3 (.c p5 (.c p7 (.c p37 .e)))))
+private theorem p23961601 : P 23961601 := verified 14 (.r 13 p2 (.r 2 p3 (.r 2 p5 (.c p13 .e))))
+private theorem p24004609 : P 24004609 := verified 11 (.r 11 p2 (.c p3 (.c p3907 .e)))
+private theorem p24035329 : P 24035329 := verified 7 (.r 14 p2 (.r 2 p3 (.c p163 .e)))
+private theorem p24176641 : P 24176641 := verified 19 (.r 11 p2 (.c p3 (.c p5 (.c p787 .e))))
+private theorem p24360961 : P 24360961 := verified 23 (.r 11 p2 (.c p3 (.c p5 (.c p13 (.c p61 .e)))))
+private theorem p24511489 : P 24511489 := verified 11 (.r 10 p2 (.c p3 (.c p79 (.c p101 .e))))
+private theorem p24542209 : P 24542209 := verified 7 (.r 10 p2 (.r 2 p3 (.c p2663 .e)))
+private theorem p24576001 : P 24576001 := verified 11 (.r 16 p2 (.c p3 (.r 3 p5 .e)))
+private theorem p24800257 : P 24800257 := verified 7 (.r 10 p2 (.r 4 p3 (.c p13 (.c p23 .e))))
+private theorem p24837121 : P 24837121 := verified 23 (.r 10 p2 (.r 2 p3 (.c p5 (.r 2 p7 (.c p11 .e)))))
+private theorem p24975361 : P 24975361 := verified 7 (.r 11 p2 (.r 2 p3 (.c p5 (.c p271 .e))))
+private theorem p25276417 : P 25276417 := verified 5 (.r 12 p2 (.c p3 (.r 2 p11 (.c p17 .e))))
+private theorem p25620481 : P 25620481 := verified 7 (.r 12 p2 (.r 2 p3 (.c p5 (.c p139 .e))))
+private theorem p25758721 : P 25758721 := verified 22 (.r 10 p2 (.r 2 p3 (.c p5 (.c p13 (.c p43 .e)))))
+private theorem p26090497 : P 26090497 := verified 5 (.r 10 p2 (.r 2 p3 (.c p19 (.c p149 .e))))
+private theorem p26136577 : P 26136577 := verified 7 (.r 12 p2 (.r 2 p3 (.c p709 .e)))
+private theorem p26228737 : P 26228737 := verified 5 (.r 11 p2 (.r 2 p3 (.c p1423 .e)))
+private theorem p26403841 : P 26403841 := verified 11 (.r 10 p2 (.r 3 p3 (.c p5 (.c p191 .e))))
+private theorem p26572801 : P 26572801 := verified 7 (.r 11 p2 (.c p3 (.r 2 p5 (.c p173 .e))))
+private theorem p26787841 : P 26787841 := verified 14 (.r 14 p2 (.c p3 (.c p5 (.c p109 .e))))
+private theorem p26910721 : P 26910721 := verified 11 (.r 13 p2 (.r 2 p3 (.c p5 (.c p73 .e))))
+private theorem p27018241 : P 27018241 := verified 11 (.r 10 p2 (.c p3 (.c p5 (.c p1759 .e))))
+private theorem p27091969 : P 27091969 := verified 19 (.r 10 p2 (.c p3 (.c p8819 .e)))
+private theorem p27104257 : P 27104257 := verified 13 (.r 10 p2 (.r 2 p3 (.c p17 (.c p173 .e))))
+private theorem p27875329 : P 27875329 := verified 7 (.r 11 p2 (.c p3 (.c p13 (.c p349 .e))))
+private theorem p27921409 : P 27921409 := verified 7 (.r 10 p2 (.c p3 (.c p61 (.c p149 .e))))
+private theorem p27985921 : P 27985921 := verified 7 (.r 11 p2 (.c p3 (.c p5 (.c p911 .e))))
+private theorem p28121089 : P 28121089 := verified 7 (.r 11 p2 (.c p3 (.c p23 (.c p199 .e))))
+private theorem p28200961 : P 28200961 := verified 19 (.r 12 p2 (.r 4 p3 (.c p5 (.c p17 .e))))
+private theorem p28627969 : P 28627969 := verified 7 (.r 10 p2 (.c p3 (.c p9319 .e)))
+private theorem p28907521 : P 28907521 := verified 7 (.r 11 p2 (.c p3 (.c p5 (.c p941 .e))))
+private theorem p29030401 : P 29030401 := verified 17 (.r 11 p2 (.r 4 p3 (.r 2 p5 (.c p7 .e))))
+private theorem p29147137 : P 29147137 := verified 10 (.r 14 p2 (.c p3 (.c p593 .e)))
+private theorem p29168641 : P 29168641 := verified 13 (.r 10 p2 (.r 3 p3 (.c p5 (.c p211 .e))))
+private theorem p29239297 : P 29239297 := verified 5 (.r 11 p2 (.c p3 (.c p4759 .e)))
+private theorem p29245441 : P 29245441 := verified 29 (.r 14 p2 (.c p3 (.c p5 (.c p7 (.c p17 .e)))))
+private theorem p29411329 : P 29411329 := verified 7 (.r 11 p2 (.c p3 (.c p4787 .e)))
+private theorem p29518849 : P 29518849 := verified 7 (.r 10 p2 (.r 2 p3 (.c p3203 .e)))
+private theorem p29598721 : P 29598721 := verified 23 (.r 10 p2 (.c p3 (.c p5 (.c p41 (.c p47 .e)))))
+private theorem p29779969 : P 29779969 := verified 13 (.r 11 p2 (.c p3 (.c p37 (.c p131 .e))))
+private theorem p29853697 : P 29853697 := verified 5 (.r 11 p2 (.c p3 (.c p43 (.c p113 .e))))
+private theorem p30007297 : P 30007297 := verified 5 (.r 13 p2 (.r 2 p3 (.c p11 (.c p37 .e))))
+private theorem p30059521 : P 30059521 := verified 26 (.r 10 p2 (.c p3 (.c p5 (.c p19 (.c p103 .e)))))
+private theorem p30099457 : P 30099457 := verified 5 (.r 11 p2 (.r 2 p3 (.c p23 (.c p71 .e))))
+private theorem p30148609 : P 30148609 := verified 11 (.r 11 p2 (.c p3 (.c p7 (.c p701 .e))))
+private theorem p30348289 : P 30348289 := verified 7 (.r 10 p2 (.r 2 p3 (.c p37 (.c p89 .e))))
+private theorem p30566401 : P 30566401 := verified 7 (.r 11 p2 (.c p3 (.r 2 p5 (.c p199 .e))))
+private theorem p30658561 : P 30658561 := verified 7 (.r 12 p2 (.c p3 (.c p5 (.c p499 .e))))
+private theorem p30944257 : P 30944257 := verified 5 (.r 10 p2 (.c p3 (.c p7 (.c p1439 .e))))
+private theorem p31024129 : P 31024129 := verified 7 (.r 10 p2 (.c p3 (.c p10099 .e)))
+private theorem p31113217 : P 31113217 := verified 5 (.r 14 p2 (.r 2 p3 (.c p211 .e)))
+private theorem p31196161 : P 31196161 := verified 7 (.r 10 p2 (.r 2 p3 (.c p5 (.c p677 .e))))
+private theorem p31282177 : P 31282177 := verified 5 (.r 10 p2 (.c p3 (.c p17 (.c p599 .e))))
+private theorem p31395841 : P 31395841 := verified 19 (.r 12 p2 (.c p3 (.c p5 (.c p7 (.c p73 .e)))))
+private theorem p31435777 : P 31435777 := verified 5 (.r 10 p2 (.r 4 p3 (.c p379 .e)))
+private theorem p31469569 : P 31469569 := verified 7 (.r 12 p2 (.c p3 (.c p13 (.c p197 .e))))
+private theorem p31561729 : P 31561729 := verified 14 (.r 11 p2 (.c p3 (.c p11 (.c p467 .e))))
+private theorem p31641601 : P 31641601 := verified 7 (.r 12 p2 (.c p3 (.r 2 p5 (.c p103 .e))))
+private theorem p31856641 : P 31856641 := verified 7 (.r 11 p2 (.c p3 (.c p5 (.c p17 (.c p61 .e)))))
+private theorem p31865857 : P 31865857 := verified 10 (.r 10 p2 (.c p3 (.c p11 (.c p23 (.c p41 .e)))))
+private theorem p31948801 : P 31948801 := verified 21 (.r 15 p2 (.c p3 (.r 2 p5 (.c p13 .e))))
+private theorem p32019457 : P 32019457 := verified 5 (.r 10 p2 (.c p3 (.c p7 (.c p1489 .e))))
+private theorem p32080897 : P 32080897 := verified 10 (.r 10 p2 (.r 2 p3 (.r 2 p59 .e)))
+private theorem p32188417 : P 32188417 := verified 5 (.r 11 p2 (.c p3 (.r 2 p13 (.c p31 .e))))
+private theorem p32249857 : P 32249857 := verified 5 (.r 11 p2 (.c p3 (.c p29 (.c p181 .e))))
+private theorem p32640001 : P 32640001 := verified 19 (.r 10 p2 (.c p3 (.r 4 p5 (.c p17 .e))))
+private theorem p32962561 : P 32962561 := verified 13 (.r 11 p2 (.c p3 (.c p5 (.c p29 (.c p37 .e)))))
+private theorem p33005569 : P 33005569 := verified 23 (.r 13 p2 (.c p3 (.c p17 (.c p79 .e))))
+private theorem p33082369 : P 33082369 := verified 7 (.r 10 p2 (.c p3 (.r 2 p11 (.c p89 .e))))
+private theorem p34231297 : P 34231297 := verified 5 (.r 10 p2 (.c p3 (.c p11 (.c p1013 .e))))
+private theorem p34492417 : P 34492417 := verified 13 (.r 12 p2 (.c p3 (.c p7 (.c p401 .e))))
+private theorem p34652161 : P 34652161 := verified 7 (.r 14 p2 (.r 2 p3 (.c p5 (.c p47 .e))))
+private theorem p34940929 : P 34940929 := verified 23 (.r 11 p2 (.c p3 (.r 2 p11 (.c p47 .e))))
+private theorem p35094529 : P 35094529 := verified 11 (.r 15 p2 (.r 2 p3 (.c p7 (.c p17 .e))))
+private theorem p35466241 : P 35466241 := verified 13 (.r 10 p2 (.c p3 (.c p5 (.c p2309 .e))))
+private theorem p35589121 : P 35589121 := verified 19 (.r 10 p2 (.c p3 (.c p5 (.c p7 (.c p331 .e)))))
+private theorem p35650561 : P 35650561 := verified 31 (.r 10 p2 (.c p3 (.c p5 (.c p11 (.c p211 .e)))))
+private theorem p35788801 : P 35788801 := verified 7 (.r 11 p2 (.c p3 (.r 2 p5 (.c p233 .e))))
+private theorem p35834881 : P 35834881 := verified 14 (.r 10 p2 (.c p3 (.c p5 (.c p2333 .e))))
+private theorem p36357121 : P 36357121 := verified 13 (.r 10 p2 (.r 3 p3 (.c p5 (.c p263 .e))))
+private theorem p36372481 : P 36372481 := verified 7 (.r 16 p2 (.c p3 (.c p5 (.c p37 .e))))
+private theorem p36876289 : P 36876289 := verified 11 (.r 12 p2 (.c p3 (.c p3001 .e)))
+private theorem p37002241 : P 37002241 := verified 14 (.r 10 p2 (.r 2 p3 (.c p5 (.c p11 (.c p73 .e)))))
+private theorem p37137409 : P 37137409 := verified 23 (.r 10 p2 (.c p3 (.c p7 (.c p11 (.c p157 .e)))))
+private theorem p37370881 : P 37370881 := verified 13 (.r 10 p2 (.r 2 p3 (.c p5 (.c p811 .e))))
+private theorem p37426177 : P 37426177 := verified 10 (.r 10 p2 (.r 2 p3 (.c p31 (.c p131 .e))))
+private theorem p37432321 : P 37432321 := verified 7 (.r 10 p2 (.c p3 (.c p5 (.c p2437 .e))))
+private theorem p37447681 : P 37447681 := verified 7 (.r 11 p2 (.c p3 (.c p5 (.c p23 (.c p53 .e)))))
+private theorem p37475329 : P 37475329 := verified 13 (.r 10 p2 (.c p3 (.c p11 (.c p1109 .e))))
+private theorem p37920769 : P 37920769 := verified 11 (.r 13 p2 (.c p3 (.c p1543 .e)))
+private theorem p38154241 : P 38154241 := verified 7 (.r 12 p2 (.r 4 p3 (.c p5 (.c p23 .e))))
+private theorem p38535169 : P 38535169 := verified 11 (.r 18 p2 (.c p3 (.r 2 p7 .e)))
+private theorem p39069697 : P 39069697 := verified 10 (.r 11 p2 (.c p3 (.c p6359 .e)))
+private theorem p39223297 : P 39223297 := verified 10 (.r 15 p2 (.r 2 p3 (.c p7 (.c p19 .e))))
+private theorem p39303169 : P 39303169 := verified 7 (.r 11 p2 (.c p3 (.c p6397 .e)))
+private theorem p39349249 : P 39349249 := verified 23 (.r 10 p2 (.c p3 (.c p12809 .e)))
+private theorem p39453697 : P 39453697 := verified 5 (.r 10 p2 (.r 3 p3 (.c p1427 .e)))
+private theorem p39475201 : P 39475201 := verified 11 (.r 11 p2 (.c p3 (.r 2 p5 (.c p257 .e))))
+private theorem p39628801 : P 39628801 := verified 29 (.r 12 p2 (.r 2 p3 (.r 2 p5 (.c p43 .e))))
+private theorem p39748609 : P 39748609 := verified 7 (.r 10 p2 (.r 2 p3 (.c p19 (.c p227 .e))))
+private theorem p39853057 : P 39853057 := verified 5 (.r 10 p2 (.c p3 (.c p12973 .e)))
+private theorem p40058881 : P 40058881 := verified 13 (.r 14 p2 (.c p3 (.c p5 (.c p163 .e))))
+private theorem p40101889 : P 40101889 := verified 34 (.r 11 p2 (.c p3 (.c p61 (.c p107 .e))))
+private theorem p40209409 : P 40209409 := verified 17 (.r 10 p2 (.r 2 p3 (.c p4363 .e)))
+private theorem p40270849 : P 40270849 := verified 7 (.r 10 p2 (.c p3 (.c p13109 .e)))
+private theorem p40329217 : P 40329217 := verified 5 (.r 13 p2 (.r 2 p3 (.c p547 .e)))
+private theorem p40636417 : P 40636417 := verified 5 (.r 12 p2 (.c p3 (.c p3307 .e)))
+private theorem p40657921 : P 40657921 := verified 26 (.r 10 p2 (.c p3 (.c p5 (.c p2647 .e))))
+private theorem p40836097 : P 40836097 := verified 5 (.r 10 p2 (.r 3 p3 (.c p7 (.c p211 .e))))
+private theorem p40857601 : P 40857601 := verified 13 (.r 12 p2 (.c p3 (.r 2 p5 (.c p7 (.c p19 .e)))))
+private theorem p40900609 : P 40900609 := verified 17 (.r 11 p2 (.r 2 p3 (.c p7 (.c p317 .e))))
+private theorem p41131009 : P 41131009 := verified 14 (.r 10 p2 (.r 2 p3 (.c p4463 .e)))
+private theorem p41195521 : P 41195521 := verified 7 (.r 11 p2 (.r 3 p3 (.c p5 (.c p149 .e))))
+private theorem p41453569 : P 41453569 := verified 7 (.r 11 p2 (.r 2 p3 (.c p13 (.c p173 .e))))
+private theorem p41680897 : P 41680897 := verified 5 (.r 18 p2 (.c p3 (.c p53 .e)))
+private theorem p41834497 : P 41834497 := verified 5 (.r 11 p2 (.c p3 (.c p11 (.c p619 .e))))
+private theorem p42018817 : P 42018817 := verified 10 (.r 11 p2 (.c p3 (.c p7 (.c p977 .e))))
+private theorem p42071041 : P 42071041 := verified 14 (.r 10 p2 (.r 2 p3 (.c p5 (.c p11 (.c p83 .e)))))
+private theorem p42080257 : P 42080257 := verified 5 (.r 11 p2 (.r 3 p3 (.c p761 .e)))
+private theorem p42326017 : P 42326017 := verified 5 (.r 11 p2 (.c p3 (.r 2 p83 .e)))
+private theorem p42347521 : P 42347521 := verified 7 (.r 10 p2 (.r 2 p3 (.c p5 (.c p919 .e))))
+private theorem p42359809 : P 42359809 := verified 11 (.r 10 p2 (.c p3 (.c p13789 .e)))
+private theorem p42378241 : P 42378241 := verified 7 (.r 10 p2 (.c p3 (.c p5 (.c p31 (.c p89 .e)))))
+private theorem p42608641 : P 42608641 := verified 7 (.r 11 p2 (.c p3 (.c p5 (.c p19 (.c p73 .e)))))
+private theorem p42786817 : P 42786817 := verified 7 (.r 13 p2 (.c p3 (.c p1741 .e)))
+private theorem p42974209 : P 42974209 := verified 7 (.r 10 p2 (.r 2 p3 (.c p4663 .e)))
+private theorem p43081729 : P 43081729 := verified 13 (.r 13 p2 (.c p3 (.c p1753 .e)))
+private theorem p43238401 : P 43238401 := verified 13 (.r 10 p2 (.c p3 (.r 2 p5 (.c p563 .e))))
+private theorem p43327489 : P 43327489 := verified 11 (.r 13 p2 (.c p3 (.c p41 (.c p43 .e))))
+private theorem p43422721 : P 43422721 := verified 7 (.r 10 p2 (.c p3 (.c p5 (.c p11 (.c p257 .e)))))
+private theorem p43769857 : P 43769857 := verified 7 (.r 13 p2 (.c p3 (.c p13 (.c p137 .e))))
+private theorem p43868161 : P 43868161 := verified 11 (.r 13 p2 (.r 2 p3 (.c p5 (.c p7 (.c p17 .e)))))
+private theorem p44249089 : P 44249089 := verified 7 (.r 12 p2 (.c p3 (.c p13 (.c p277 .e))))
+private theorem p44264449 : P 44264449 := verified 7 (.r 10 p2 (.r 3 p3 (.c p1601 .e)))
+private theorem p44445697 : P 44445697 := verified 10 (.r 12 p2 (.c p3 (.c p3617 .e)))
+private theorem p44476417 : P 44476417 := verified 5 (.r 11 p2 (.r 2 p3 (.c p19 (.c p127 .e))))
+private theorem p44587009 : P 44587009 := verified 7 (.r 11 p2 (.r 2 p3 (.c p41 (.c p59 .e))))
+private theorem p45229057 : P 45229057 := verified 5 (.r 10 p2 (.c p3 (.c p14723 .e)))
+private theorem p45585409 : P 45585409 := verified 43 (.r 10 p2 (.c p3 (.c p11 (.c p19 (.c p71 .e)))))
+private theorem p45588481 : P 45588481 := verified 23 (.r 13 p2 (.c p3 (.c p5 (.c p7 (.c p53 .e)))))
+private theorem p45649921 : P 45649921 := verified 19 (.r 12 p2 (.c p3 (.c p5 (.c p743 .e))))
+private theorem p45800449 : P 45800449 := verified 11 (.r 10 p2 (.c p3 (.c p17 (.c p877 .e))))
+private theorem p45907969 : P 45907969 := verified 11 (.r 15 p2 (.c p3 (.c p467 .e)))
+private theorem p45969409 : P 45969409 := verified 11 (.r 12 p2 (.r 2 p3 (.c p29 (.c p43 .e))))
+private theorem p46169089 : P 46169089 := verified 11 (.r 10 p2 (.c p3 (.c p7 (.c p19 (.c p113 .e)))))
+private theorem p46507009 : P 46507009 := verified 7 (.r 10 p2 (.c p3 (.c p15139 .e)))
+private theorem p46565377 : P 46565377 := verified 5 (.r 11 p2 (.c p3 (.c p11 (.c p13 (.c p53 .e)))))
+private theorem p46780417 : P 46780417 := verified 7 (.r 12 p2 (.r 5 p3 (.c p47 .e)))
+private theorem p47047681 : P 47047681 := verified 19 (.r 10 p2 (.r 2 p3 (.c p5 (.c p1021 .e))))
+private theorem p47241217 : P 47241217 := verified 5 (.r 11 p2 (.r 2 p3 (.c p11 (.c p233 .e))))
+private theorem p47585281 : P 47585281 := verified 17 (.r 11 p2 (.c p3 (.c p5 (.c p1549 .e))))
+private theorem p48199681 : P 48199681 := verified 11 (.r 11 p2 (.r 2 p3 (.c p5 (.c p523 .e))))
+private theorem p48334849 : P 48334849 := verified 7 (.r 11 p2 (.c p3 (.c p7867 .e)))
+private theorem p48768001 : P 48768001 := verified 11 (.r 10 p2 (.c p3 (.r 3 p5 (.c p127 .e))))
+private theorem p48792577 : P 48792577 := verified 5 (.r 10 p2 (.c p3 (.c p7 (.c p2269 .e))))
+private theorem p49274881 : P 49274881 := verified 7 (.r 13 p2 (.c p3 (.c p5 (.c p401 .e))))
+private theorem p49474561 : P 49474561 := verified 14 (.r 10 p2 (.c p3 (.c p5 (.c p3221 .e))))
+private theorem p49674241 : P 49674241 := verified 13 (.r 11 p2 (.r 2 p3 (.c p5 (.r 2 p7 (.c p11 .e)))))
+private theorem p49993729 : P 49993729 := verified 13 (.r 11 p2 (.c p3 (.c p79 (.c p103 .e))))
 private def book : List (List ℕ) :=
   [[193,257,449,2753,4801,9281,13249,91969,2526721,4679041,5019649,5053441,7342081,7362049,7815169,7964161,8025601,8122369,8134657,8257537,8567809,8844289,8885761,8939521,9031681,9059329,9102337,9166849,9250561,9358081,9520129,9547777,9784321,9811969,9950209,10027009,10039297,10106881,10214401,10242049,10457089,10460161,10610689,10838017,10879489,10890241,10994689,11059201,11225089,11424769,11555329,11575297,11619841,11778049,11974657,12418561,12942337,13009921,13019137,13114369,13440001,13664257,14100481,14155777,14284801,14469121,14509057,14684161,14714881,14724097,14799361,14942209,14988289,15203329,15246337,15277057,15372289,15415297,15556609,15618049,15694849,15928321,15974401,16009729,16040449,16051201,16128001,16244737,16465921,16588801,16674817,16770049,17089537,17115649,17135617,17233921,17264641,17369089,17448961,17522689,17611777,17771521,17879041,17983489,18382849,18501121,18685441,18716161,18800641,18908161,18920449,19089409,19196929,19470337,19534849,19608577,19676161,19726849,19799041,20146177,20213761,20428801,20563969,20610049,20901889,21027841,21144577,21304321,21439489,21577729,21758977,21964801,22142977,22422529,22450177,22665217,22760449,22794241,22824961,23110657,23239681,23294977,23316481,23482369,23500801,23556097,23869441,23961601,24004609,24035329,24176641,24360961,24511489,24542209,24576001,24800257,24837121,24975361,25276417,25620481,25758721,26090497,26136577,26228737,26403841,26572801,26787841,26910721,27018241,27091969,27104257,27875329,27921409,27985921,28121089,28200961,28627969,28907521,29030401,29147137,29168641,29239297,29245441,29411329,29518849,29598721,29779969,29853697,30007297,30059521,30099457,30148609,30348289,30566401,30658561,30944257,31024129,31113217,31196161,31282177,31395841,31435777,31469569,31561729,31641601,31856641,31865857,31948801,32019457,32080897,32188417,32249857,32640001,32962561,33005569,33082369,34231297,34492417,34652161,34940929,35094529,35466241,35589121,35650561,35788801,35834881,36357121,36372481,36876289,37002241,37137409,37370881,37426177,37432321,37447681,37475329,37920769,38154241,38535169,39069697,39223297,39303169,39349249,39453697,39475201,39628801,39748609,39853057,40058881,40101889,40209409,40270849,40329217,40636417,40657921,40836097,40857601,40900609,41131009,41195521,41453569,41680897,41834497,42018817,42071041,42080257,42326017,42347521,42359809,42378241,42608641,42786817,42974209,43081729,43238401,43327489,43422721,43769857,43868161,44249089,44264449,44445697,44476417,44587009,45229057,45585409,45588481,45649921,45800449,45907969,45969409,46169089,46507009,46565377,46780417,47047681,47241217,47585281,48199681,48334849,48768001,48792577,49274881,49474561,49674241,49993729],
    [67,131,643,1091,1667,2371,3331,21379,37123,55171,624259,636547,977539,1075843,1100419],
@@ -5823,7 +5818,7 @@ private def book : List (List ℕ) :=
 set_option maxRecDepth 65536 in
 set_option maxHeartbeats 3000000 in
 private theorem book_primes : ∀l∈book,∀p∈l,p.Prime := by
-  simp only [book,List.forall_mem_cons,List.not_mem_nil,false_implies,implies_true,and_true]
+  simp only [book,List.forall_mem_cons,not_mem_nil,false_implies,implies_true,and_true]
   exact ⟨⟨p193,p257,p449,p2753,p4801,p9281,p13249,p91969,p2526721,p4679041,p5019649,p5053441,p7342081,p7362049,p7815169,p7964161,p8025601,p8122369,p8134657,p8257537,p8567809,p8844289,p8885761,p8939521,p9031681,p9059329,p9102337,p9166849,p9250561,p9358081,p9520129,p9547777,p9784321,p9811969,p9950209,p10027009,p10039297,p10106881,p10214401,p10242049,p10457089,p10460161,p10610689,p10838017,p10879489,p10890241,p10994689,p11059201,p11225089,p11424769,p11555329,p11575297,p11619841,p11778049,p11974657,p12418561,p12942337,p13009921,p13019137,p13114369,p13440001,p13664257,p14100481,p14155777,p14284801,p14469121,p14509057,p14684161,p14714881,p14724097,p14799361,p14942209,p14988289,p15203329,p15246337,p15277057,p15372289,p15415297,p15556609,p15618049,p15694849,p15928321,p15974401,p16009729,p16040449,p16051201,p16128001,p16244737,p16465921,p16588801,p16674817,p16770049,p17089537,p17115649,p17135617,p17233921,p17264641,p17369089,p17448961,p17522689,p17611777,p17771521,p17879041,p17983489,p18382849,p18501121,p18685441,p18716161,p18800641,p18908161,p18920449,p19089409,p19196929,p19470337,p19534849,p19608577,p19676161,p19726849,p19799041,p20146177,p20213761,p20428801,p20563969,p20610049,p20901889,p21027841,p21144577,p21304321,p21439489,p21577729,p21758977,p21964801,p22142977,p22422529,p22450177,p22665217,p22760449,p22794241,p22824961,p23110657,p23239681,p23294977,p23316481,p23482369,p23500801,p23556097,p23869441,p23961601,p24004609,p24035329,p24176641,p24360961,p24511489,p24542209,p24576001,p24800257,p24837121,p24975361,p25276417,p25620481,p25758721,p26090497,p26136577,p26228737,p26403841,p26572801,p26787841,p26910721,p27018241,p27091969,p27104257,p27875329,p27921409,p27985921,p28121089,p28200961,p28627969,p28907521,p29030401,p29147137,p29168641,p29239297,p29245441,p29411329,p29518849,p29598721,p29779969,p29853697,p30007297,p30059521,p30099457,p30148609,p30348289,p30566401,p30658561,p30944257,p31024129,p31113217,p31196161,p31282177,p31395841,p31435777,p31469569,p31561729,p31641601,p31856641,p31865857,p31948801,p32019457,p32080897,p32188417,p32249857,p32640001,p32962561,p33005569,p33082369,p34231297,p34492417,p34652161,p34940929,p35094529,p35466241,p35589121,p35650561,p35788801,p35834881,p36357121,p36372481,p36876289,p37002241,p37137409,p37370881,p37426177,p37432321,p37447681,p37475329,p37920769,p38154241,p38535169,p39069697,p39223297,p39303169,p39349249,p39453697,p39475201,p39628801,p39748609,p39853057,p40058881,p40101889,p40209409,p40270849,p40329217,p40636417,p40657921,p40836097,p40857601,p40900609,p41131009,p41195521,p41453569,p41680897,p41834497,p42018817,p42071041,p42080257,p42326017,p42347521,p42359809,p42378241,p42608641,p42786817,p42974209,p43081729,p43238401,p43327489,p43422721,p43769857,p43868161,p44249089,p44264449,p44445697,p44476417,p44587009,p45229057,p45585409,p45588481,p45649921,p45800449,p45907969,p45969409,p46169089,p46507009,p46565377,p46780417,p47047681,p47241217,p47585281,p48199681,p48334849,p48768001,p48792577,p49274881,p49474561,p49674241,p49993729⟩,⟨p67,p131,p643,p1091,p1667,p2371,p3331,p21379,p37123,p55171,p624259,p636547,p977539,p1075843,p1100419⟩,⟨p197,p389,p709,p2053,p3461,p4229,p6661,p477637,p658117,p698053,p774853,p906949,p928453,p934597,p1164997,p1518277,p1548997,p1558213,p1613509,p1819333,p1828549,p1957573,p2187973,p2224837,p2289349,p2403013,p2654917,p2762437,p2796229,p2833093,p2873029,p3241669,p3324613,p3585733,p3637957,p3708613,p3831493⟩,⟨p7,p71,p199,p263,p647,p839,p967,p1031,p1543,p3079,p4999,p7879,p20807,p67399,p69959,p275783⟩,⟨p73,p137,p457,p521,p1609,p2441,p3529,p52489,p69833⟩,⟨p11,p139,p587,p1163,p1291,p2251,p3019,p3851,p16267,p110731⟩,⟨p13,p269,p461,p653,p1229,p1613,p1933,p4813,p4877,p5581,p7309,p14669⟩,⟨p79,p271,p719,p911,p1039,p1103,p1231,p1487,p1871,p2063,p2447,p3343,p5519,p5839⟩,⟨p337,p401,p593,p1297,p1361,p3089,p4241,p6673,p94033⟩,⟨p19,p83,p211,p467,p659,p787,p1171,p1619,p3923,p39251⟩,⟨p149,p277,p1301,p1877,p2389,p2837,p17749,p23509,p149269,p221461,p267541,p441109,p530197,p597781,p637717⟩,⟨p23,p151,p599,p727,p1367,p1879,p2711,p24151,p44119,p70999,p92119,p100183,p121687,p152407,p336727,p478039⟩,⟨p89,p281,p409,p601,p1433,p2137,p2969,p9433,p11161,p415577⟩,⟨p1307,p2267,p5659,p29723,p87323⟩,⟨p157,p349,p797,p1117,p1373,p2269,p10909,p11677,p32029,p44701,p45533,p71389,p76253,p245149⟩,⟨p31,p223,p479,p863,p1567,p1759,p2399,p4127,p32479,p39199,p354271,p412639,p581599,p624607,p888799,p1039327,p1076191,p1254367,p1383391,p1536991,p1552351⟩,⟨p97,p353,p673,p929,p1249,p1889,p2017,p2081,p2657,p3361,p8161,p162529⟩,⟨p163,p227,p419,p739,p1123,p1187,p1571,p2339,p8419,p12899,p17443,p20899,p46307,p107747,p156899,p329059,p582499,p1662307,p1818979⟩,⟨p37,p101,p229,p293,p1061,p2341,p2917,p13669,p70309,p85669⟩,⟨p103,p167,p359,p743,p1063,p2791,p3559,p4583⟩,⟨p41,p233,p617,p809,p1129,p33641,p47017,p47977,p63337,p94057⟩,⟨p43,p107,p491,p619,p683,p811,p1579,p19051,p41771,p118891,p349291,p410731,p582763,p650347,p659563,p671851⟩,⟨p109,p173,p557,p877,p1069,p2221,p2797,p2861,p4909⟩,⟨p47,p239,p431,p751,p1327,p2543,p3119,p34031,p71983⟩,⟨p113,p241,p433,p1009,p1201,p6449,p6961,p38449,p280817,p380657,p426737,p458993,p572657,p627953,p735473,p809201,p839921,p1226993,p1257713,p1434353,p1463537,p1641713,p1902833,p1970417,p2160881,p2222321,p2225393,p2431217,p2452721,p2732273,p2824433,p2882801⟩,⟨p179,p307,p499,p563,p1459,p2099,p2803,p3187,p4339,p15091,p112691⟩,⟨p53,p181,p1013,p1973,p4789,p9781,p11317,p57397,p122741,p224309,p265781,p385589,p815669,p1153589⟩,⟨p311,p439,p503,p1399,p2039,p2551,p12343,p100279,p215863,p296503,p316663,p352951,p408631,p415159,p461239,p506551,p546103,p567991,p576439,p581047,p642871,p663991,p717751,p736951,p783799,p802231,p826807,p860599,p1588663,p1594807,p1656247,p1726903,p1863607,p2132407,p2138551,p2172343,p2356663,p2372023,p2533303,p2823607,p2829751,p2846647,p2992567,p3269047,p3275191,p3321271,p3689911,p3760567,p3785143,p3874231,p3938743,p3990967,p4052407,p4119991,p4368823,p4384183,p4411831,p4430263,p4543927,p4611511,p4851127,p5142967,p5311927,p5612983,p5717431,p5742007,p5828023,p5895607,p6270391,p6310327,p6417847,p6884791⟩,⟨p569,p953,p1657,p8377,p556537,p667129⟩,⟨p59,p251,p379,p443,p1019,p1531,p1723,p1787,p14011,p27067⟩,⟨p61,p317,p509,p701,p829,p1021,p1277,p3389,p4157,p12541,p41149,p57853,p278269⟩,⟨p191,p383,p1151,p1279,p1471,p3583,p6271,p11071,p13759,p28927,p55807,p194431,p366463⟩⟩
 private def known (p:ℕ) : Prop := inSlot book (p/2%32) p
 private instance (p:ℕ) : Decidable (known p) := inferInstanceAs (Decidable (inSlot _ _ _))
@@ -5851,7 +5846,7 @@ private theorem arrival_mem {F : Finset ℕ} (ctx : Rules F) {p : ℕ} (m : p∈
   induction l generalizing p with
   | nil => exact m
   | cons c cs ih =>
-    simp only [routeOk,Bool.and_eq_true,decide_eq_true_eq] at h
+    simp only [routeOk,and_eq_true,decide_eq_true_eq] at h
     exact ih (ctx.child p m h.1.1 c (known_prime c h.1.2.1) h.1.2.2.1 h.1.2.2.2) h.2
 
 def rowOk (p : ℕ) : Evidence → Bool
@@ -5871,41 +5866,41 @@ private theorem period_impossible {p e u : ℕ} (pr : p.Prime) (p2 : p≠2) (de 
   have pos := pr.two_le
   have mod : 29^(1024*u) ≡ 1 [MOD p] := by
     change 29^(1024*u)%p=1%p
-    rwa [Nat.mod_eq_of_lt (by omega : 1<p)]
+    rwa [mod_eq_of_lt (by omega : 1<p)]
   have per : (29:ZMod p)^(1024*u)=1 := by
-    simpa only [Nat.cast_pow,Nat.cast_ofNat,Nat.cast_one] using (ZMod.natCast_eq_natCast_iff _ _ _).mpr mod
-  have cv := (ZMod.natCast_eq_zero_iff _ _).mpr dv
+    simpa only [cast_pow,cast_ofNat,cast_one] using (ZMod.natCast_eq_natCast_iff _ _ _).2 mod
+  have cv := (natCast_eq_zero_iff _ _).2 dv
   push_cast at cv
   have neg : (29:ZMod p)^e = -1 := by linear_combination cv
   obtain ⟨k,ek⟩ := de
   have eq := congrArg (fun z : ZMod p => z^u) neg
   change ((29:ZMod p)^e)^u=(-1:ZMod p)^u at eq
-  rw [←pow_mul,show e*u=(1024*u)*k by rw [ek];ring,pow_mul,per,one_pow,(Nat.odd_iff.mpr tu).neg_pow,one_pow] at eq
+  rw [←pow_mul,show e*u=(1024*u)*k by rw [ek];ring,pow_mul,per,one_pow,(odd_iff.2 tu).neg_pow,one_pow] at eq
   have two : (2:ZMod p)=0 := by linear_combination eq
-  have div := (ZMod.natCast_eq_zero_iff 2 p).mp (by simpa using two)
-  exact p2 ((Nat.prime_dvd_prime_iff_eq pr Nat.prime_two).mp div)
+  have div := (natCast_eq_zero_iff 2 p).1 (by simpa using two)
+  exact p2 ((Nat.prime_dvd_prime_iff_eq pr prime_two).mp div)
 
 private theorem row_absurd {p e : ℕ} {F : Finset ℕ} (ctx : Rules F) (pr : p.Prime) (p2 : p≠2)
     (m : p∈F) (de : 1024∣e) (dv : p∣1+29^e) (r : Evidence) (chk : rowOk p r=true) : False := by
   cases r with
-  | z => exact (Nat.not_lt.mpr pr.two_le) (of_decide_eq_true chk)
+  | z => exact (Nat.not_lt.2 pr.two_le) (of_decide_eq_true chk)
   | f d =>
     obtain ⟨lo,hi,dv⟩ : 1<d ∧ d<p ∧ d∣p := of_decide_eq_true chk
-    rcases (Nat.dvd_prime pr).mp dv with one|same <;> omega
+    rcases (Nat.dvd_prime pr).1 dv with one|same <;> omega
   | p u =>
     obtain ⟨odd,cap,hit⟩ : u%2=1 ∧ 1024*u<2^32 ∧ _ := of_decide_eq_true chk
     exact period_impossible pr p2 de dv odd cap hit
   | r l =>
-    simp only [rowOk,Bool.and_eq_true,decide_eq_true_eq] at chk
+    simp only [rowOk,and_eq_true,decide_eq_true_eq] at chk
     exact ctx.red _ (arrival_mem ctx m chk.1) chk.2.1 chk.2.2.1 chk.2.2.2
   | v l =>
-    simp only [rowOk,Bool.and_eq_true,decide_eq_true_eq] at chk
+    simp only [rowOk,and_eq_true,decide_eq_true_eq] at chk
     exact ctx.five _ (arrival_mem ctx m chk.1) chk.2.1 chk.2.2
   | s l c =>
-    simp only [rowOk,Bool.and_eq_true,decide_eq_true_eq] at chk
+    simp only [rowOk,and_eq_true,decide_eq_true_eq] at chk
     exact ctx.square _ (arrival_mem ctx m chk.1) chk.2.1 c (known_prime _ chk.2.2.1) chk.2.2.2.1 chk.2.2.2.2
   | d l r c =>
-    simp only [rowOk,Bool.and_eq_true,decide_eq_true_eq] at chk
+    simp only [rowOk,and_eq_true,decide_eq_true_eq] at chk
     exact ctx.distinct _ (arrival_mem ctx m chk.1.1) chk.2.1 _ (arrival_mem ctx m chk.1.2) chk.2.2.1
       chk.2.2.2.1 c (known_prime _ chk.2.2.2.2.1) chk.2.2.2.2.2.1 chk.2.2.2.2.2.2.1 chk.2.2.2.2.2.2.2
 
@@ -5920,7 +5915,7 @@ theorem scan_absurd {p e k : ℕ} {F : Finset ℕ} (ctx : Rules F) (pr : p.Prime
   induction rows generalizing start with
   | nil => simp at hi; omega
   | cons r rows ih =>
-    simp only [scans,Bool.and_eq_true] at chk
+    simp only [scans,and_eq_true] at chk
     by_cases eq : start=k
     · obtain rfl := eq
       exact row_absurd ctx pr p2 m de dv r (pk ▸ chk.1)
@@ -5934,8 +5929,8 @@ namespace OMA.Fresh0510.NoThirteenOrders
 open OMA.Fixed1729
 private def excludedRange (a b : ℕ) : Prop := ∀ {p e k : ℕ} {F : Finset ℕ},
   Rules F → p.Prime → p≠2 → p∈F → 1024∣e → p∣1+29^e → p=6144*k+1 → a≤k → k<a+b → False
-private theorem checkedRange (a b : ℕ) (rs : List HundredTable.Evidence) (len : rs.length=b)
-    (check : HundredTable.scans a rs=true) : excludedRange a b := by
+private theorem checkedRange (a b : ℕ) (rs : List HundredTable.Evidence) (len : rs.length=b := by decide)
+    (check : HundredTable.scans a rs=true := by decide +kernel) : excludedRange a b := by
   intro p e k F ctx pr p2 m de src pk lo hi
   exact HundredTable.scan_absurd ctx pr p2 m de src pk a rs check lo (by rwa [len])
 private def d2451 : List HundredTable.Evidence :=
@@ -5946,7 +5941,7 @@ private def d2451 : List HundredTable.Evidence :=
    .f 23,.f 59,.f 5,.v [],.f 7,.f 13,.f 631,.f 5,.p 7521,.f 41,.p 7527,.f 7,
    .f 5,.f 2221,.f 71,.f 761,.f 941,.f 5,.f 7,.r [53],.f 61,.f 43,.f 5,.f 23]
 private theorem g2451 : excludedRange 2451 72 :=
-  checkedRange 2451 72 d2451 (by decide) (by decide +kernel)
+  checkedRange 2451 72 d2451
 private def d2523 : List HundredTable.Evidence :=
   [.f 521,.f 7,.p 7575,.f 5,.v [],.f 11,.p 7587,.f 13,.f 5,.v [],.f 251,.f 37,
    .f 19,.f 5,.v [],.f 7,.f 11,.r [458993],.f 5,.v [],.f 13,.v [7815169],.f 7,.f 5,
@@ -5955,7 +5950,7 @@ private def d2523 : List HundredTable.Evidence :=
    .f 5,.f 11,.f 7,.f 29,.f 907,.f 5,.v [],.f 31,.f 17,.f 7,.f 5,.f 13,
    .f 11,.f 53,.f 3049,.f 5,.f 7,.r [2441],.v [4999],.f 41,.f 5,.f 19,.r [118891,29723],.f 7]
 private theorem g2523 : excludedRange 2523 72 :=
-  checkedRange 2523 72 d2523 (by decide) (by decide +kernel)
+  checkedRange 2523 72 d2523
 private def d2595 : List HundredTable.Evidence :=
   [.f 13,.f 5,.f 479,.p 3897,.f 1217,.v [19],.f 5,.f 2341,.f 29,.r [797],.f 11,.f 5,
    .p 7821,.f 7,.f 31,.f 131,.f 5,.f 151,.f 17,.f 23,.f 7,.f 5,.v [],.f 59,
@@ -5964,7 +5959,7 @@ private def d2595 : List HundredTable.Evidence :=
    .f 7,.v [8122369],.f 37,.f 5,.f 13,.d [8134657,581047,13] [8134657] 7,.f 11,.f 7,.f 5,.v [],.f 3607,.f 157,
    .f 71,.f 5,.f 7,.f 103,.f 2063,.f 11,.f 5,.p 3993,.v [37,19],.f 7,.f 269,.f 5]
 private theorem g2595 : excludedRange 2595 72 :=
-  checkedRange 2595 72 d2595 (by decide) (by decide +kernel)
+  checkedRange 2595 72 d2595
 private def d2667 : List HundredTable.Evidence :=
   [.f 211,.f 19,.r [11],.f 67,.f 5,.f 41,.f 13,.f 313,.f 1867,.f 5,.f 59,.f 7,
    .f 547,.s [] 11,.f 5,.f 11,.f 23,.p 2013,.f 7,.f 5,.f 19,.r [8257537,137],.p 8067,.f 29,
@@ -5973,7 +5968,7 @@ private def d2667 : List HundredTable.Evidence :=
    .f 11,.f 5,.v [],.p 4077,.f 29,.f 7,.f 5,.f 317,.f 3307,.r [11],.f 13,.f 5,
    .f 7,.p 1023,.f 23,.f 433,.f 5,.f 17,.f 31,.f 7,.f 43,.f 5,.f 11,.f 13]
 private theorem g2667 : excludedRange 2667 72 :=
-  checkedRange 2667 72 d2667 (by decide) (by decide +kernel)
+  checkedRange 2667 72 d2667
 private def d2739 : List HundredTable.Evidence :=
   [.f 2179,.f 3217,.f 5,.f 197,.f 53,.f 19,.f 353,.f 5,.f 2087,.f 7,.f 17,.f 1303,
    .f 5,.f 23,.p 8259,.f 41,.f 7,.f 5,.f 491,.f 1741,.f 11,.v [457,229],.f 5,.f 7,
@@ -5982,7 +5977,7 @@ private def d2739 : List HundredTable.Evidence :=
    .f 79,.r [89],.v [8567809],.f 7,.f 5,.f 11,.f 37,.f 199,.f 31,.f 5,.f 7,.f 23,
    .p 8397,.f 17,.f 5,.f 47,.f 11,.f 7,.p 8415,.f 5,.f 1297,.d [8161] [] 7,.v [19],.p 4215]
 private theorem g2739 : excludedRange 2739 72 :=
-  checkedRange 2739 72 d2739 (by decide) (by decide +kernel)
+  checkedRange 2739 72 d2739
 private def d2811 : List HundredTable.Evidence :=
   [.f 5,.v [],.p 8439,.f 11,.f 1061,.f 5,.f 17,.f 7,.f 967,.f 19,.f 5,.f 811,
    .f 1031,.f 61,.f 7,.f 5,.v [],.p 2121,.f 13,.f 37,.f 5,.f 7,.v [379],.f 17,
@@ -5991,7 +5986,7 @@ private def d2811 : List HundredTable.Evidence :=
    .f 191,.f 7,.f 5,.v [],.f 83,.f 29,.f 293,.f 5,.f 7,.f 13,.f 11,.p 4305,
    .f 5,.f 131,.p 8619,.f 7,.f 3793,.f 5,.f 19,.f 181,.v [8844289],.f 11,.f 5,.v []]
 private theorem g2811 : excludedRange 2811 72 :=
-  checkedRange 2811 72 d2811 (by decide) (by decide +kernel)
+  checkedRange 2811 72 d2811
 private def d2883 : List HundredTable.Evidence :=
   [.f 1889,.p 2163,.f 17,.f 5,.f 3889,.f 7,.f 193,.f 23,.f 5,.f 1733,.f 29,.f 13,
    .f 7,.f 5,.p 8691,.f 643,.f 863,.f 2129,.f 5,.f 7,.f 113,.f 37,.f 4177,.f 5,
@@ -6000,7 +5995,7 @@ private def d2883 : List HundredTable.Evidence :=
    .f 5,.v [],.f 13,.f 19,.f 11,.f 5,.f 7,.f 67,.f 71,.s [9031681] 11,.f 5,.p 4413,
    .f 47,.f 7,.f 79,.f 5,.f 619,.f 1609,.v [9059329],.f 31,.f 5,.v [],.f 17,.s [698053] 7]
 private theorem g2883 : excludedRange 2883 72 :=
-  checkedRange 2883 72 d2883 (by decide) (by decide +kernel)
+  checkedRange 2883 72 d2883
 private def d2955 : List HundredTable.Evidence :=
   [.f 53,.f 5,.f 11,.f 7,.f 13,.f 683,.f 5,.f 1637,.s [9102337] 7,.v [149269],.f 7,.f 5,
    .f 103,.f 11,.r [839],.f 17,.f 5,.f 7,.f 241,.f 2269,.p 8925,.f 5,.v [],.f 37,
@@ -6009,7 +6004,7 @@ private def d2955 : List HundredTable.Evidence :=
    .f 127,.f 17,.f 23,.f 5,.f 7,.f 53,.f 29,.f 19,.f 5,.f 11,.f 1069,.f 7,
    .f 37,.f 5,.f 443,.p 4527,.r [47],.f 1447,.f 5,.f 109,.f 11,.f 13,.f 2909,.f 5]
 private theorem g2955 : excludedRange 2955 72 :=
-  checkedRange 2955 72 d2955 (by decide) (by decide +kernel)
+  checkedRange 2955 72 d2955
 private def d3027 : List HundredTable.Evidence :=
   [.v [],.f 7,.f 19,.f 599,.f 5,.f 857,.p 9099,.f 11,.f 7,.f 5,.f 13,.f 17,
    .f 317,.f 383,.f 5,.f 7,.f 31,.f 521,.f 11,.f 5,.p 9141,.f 19,.f 7,.f 13,
@@ -6018,7 +6013,7 @@ private def d3027 : List HundredTable.Evidence :=
    .v [19],.f 5,.f 7,.f 11,.f 43,.f 3833,.f 5,.f 41,.p 9249,.f 7,.f 89,.f 5,
    .p 9261,.f 1979,.f 11,.f 59,.f 5,.v [],.r [293],.s [] 19,.p 9285,.f 5,.f 23,.f 7]
 private theorem g3027 : excludedRange 3027 72 :=
-  checkedRange 3027 72 d3027 (by decide) (by decide +kernel)
+  checkedRange 3027 72 d3027
 private def d3099 : List HundredTable.Evidence :=
   [.v [9520129],.f 11,.f 5,.f 13,.f 79,.s [1933,967] 11,.f 7,.f 5,.v [],.r [9547777,280817],.p 9327,.v [151,19],
    .f 5,.f 7,.v [19],.f 53,.f 13,.f 5,.f 3167,.f 1187,.f 7,.f 23,.f 5,.f 11,
@@ -6027,7 +6022,7 @@ private def d3099 : List HundredTable.Evidence :=
    .f 7,.f 2053,.f 59,.f 773,.f 5,.f 71,.f 601,.f 7,.f 11,.f 5,.f 17,.f 293,
    .f 257,.r [47],.f 5,.f 19,.f 37,.f 41,.f 43,.f 5,.f 13,.f 7,.r [572657],.v [19]]
 private theorem g3099 : excludedRange 3099 72 :=
-  checkedRange 3099 72 d3099 (by decide) (by decide +kernel)
+  checkedRange 3099 72 d3099
 private def d3171 : List HundredTable.Evidence :=
   [.f 5,.f 163,.f 103,.f 17,.f 7,.f 5,.f 11,.f 47,.f 2417,.f 13,.f 5,.f 7,
    .f 29,.f 349,.r [9784321,41],.f 5,.p 9561,.f 11,.f 7,.f 61,.f 5,.f 139,.f 13,.v [9811969],
@@ -6036,7 +6031,7 @@ private def d3171 : List HundredTable.Evidence :=
    .f 13,.f 53,.f 5,.v [],.f 71,.f 7,.f 17,.f 5,.v [],.f 2333,.f 31,.r [11],
    .f 5,.f 11,.f 4421,.p 4851,.f 23,.f 5,.f 37,.f 7,.v [9950209],.f 109,.f 5,.f 17]
 private theorem g3171 : excludedRange 3171 72 :=
-  checkedRange 3171 72 d3171 (by decide) (by decide +kernel)
+  checkedRange 3171 72 d3171
 private def d3243 : List HundredTable.Evidence :=
   [.f 11,.f 1039,.f 7,.f 5,.f 239,.f 97,.s [337] 13,.p 4875,.f 5,.f 7,.f 229,.f 11,
    .r [131],.f 5,.f 19,.f 13,.f 7,.f 31,.f 5,.v [],.f 89,.v [10027009],.f 11,.f 5,
@@ -6045,7 +6040,7 @@ private def d3243 : List HundredTable.Evidence :=
    .f 5,.f 1091,.f 17,.f 7,.f 19,.f 5,.f 13,.f 11,.f 29,.f 211,.f 5,.v [],
    .p 9909,.f 23,.p 9915,.f 5,.f 1759,.f 7,.f 11,.f 13,.f 5,.f 61,.f 971,.f 19]
 private theorem g3243 : excludedRange 3243 72 :=
-  checkedRange 3243 72 d3243 (by decide) (by decide +kernel)
+  checkedRange 3243 72 d3243
 private def d3315 : List HundredTable.Evidence :=
   [.f 7,.f 5,.v [],.f 3001,.f 47,.f 11,.f 5,.f 7,.f 13,.r [2803,701],.r [10214401,11],.f 5,
    .f 17,.f 29,.f 7,.f 179,.f 5,.v [],.f 19,.v [10242049],.f 163,.f 5,.f 43,.f 2837,
@@ -6054,7 +6049,7 @@ private def d3315 : List HundredTable.Evidence :=
    .p 10089,.f 7,.f 71,.f 5,.f 151,.f 2003,.f 41,.v [10909],.f 5,.v [],.f 23,.f 223,
    .f 11,.f 5,.f 1861,.f 7,.f 53,.f 43,.f 5,.v [],.f 263,.f 31,.f 7,.f 5]
 private theorem g3315 : excludedRange 3315 72 :=
-  checkedRange 3315 72 d3315 (by decide) (by decide +kernel)
+  checkedRange 3315 72 d3315
 private def d3387 : List HundredTable.Evidence :=
   [.p 10161,.f 13,.d [47977] [] 7,.f 19,.f 5,.f 7,.f 1499,.f 659,.f 17,.f 5,.f 11,.v [19],
    .f 7,.f 2693,.f 5,.p 5103,.f 2777,.v [10457089],.v [10460161,2017,1009],.f 5,.f 67,.f 11,.f 19,.f 41,
@@ -6063,7 +6058,7 @@ private def d3387 : List HundredTable.Evidence :=
    .p 10305,.f 5,.f 73,.p 5157,.f 157,.f 13,.f 5,.f 23,.f 107,.f 29,.f 167,.f 5,
    .f 19,.f 7,.f 2203,.f 2579,.f 5,.f 11,.f 13,.v [10610689],.f 7,.f 5,.f 829,.f 109]
 private theorem g3387 : excludedRange 3387 72 :=
-  checkedRange 3387 72 d3387 (by decide) (by decide +kernel)
+  checkedRange 3387 72 d3387
 private def d3459 : List HundredTable.Evidence :=
   [.f 37,.f 47,.f 5,.f 7,.f 11,.f 509,.f 23,.f 5,.f 2659,.f 113,.f 7,.f 139,
    .f 5,.f 269,.f 29,.f 11,.r [627953],.f 5,.f 31,.f 337,.f 13,.f 17,.f 5,.f 103,
@@ -6072,7 +6067,7 @@ private def d3459 : List HundredTable.Evidence :=
    .f 11,.f 31,.f 43,.f 73,.f 5,.v [],.f 827,.f 17,.f 3511,.f 5,.v [],.f 7,
    .v [3079],.v [79],.f 5,.f 701,.f 19,.f 2477,.f 7,.f 5,.f 83,.v [10838017,19],.f 11,.f 89]
 private theorem g3459 : excludedRange 3459 72 :=
-  checkedRange 3459 72 d3459 (by decide) (by decide +kernel)
+  checkedRange 3459 72 d3459
 private def d3531 : List HundredTable.Evidence :=
   [.f 5,.f 7,.f 37,.f 23,.p 10605,.f 5,.f 251,.f 53,.f 7,.f 11,.f 5,.f 19,
    .f 1487,.f 13,.s [10890241] 11,.f 5,.p 10641,.f 17,.f 137,.f 107,.f 5,.f 43,.f 7,.f 47,
@@ -6081,7 +6076,7 @@ private def d3531 : List HundredTable.Evidence :=
    .v [10994689],.f 19,.f 5,.f 17,.f 13,.f 11,.f 103,.f 5,.f 3251,.f 7,.f 29,.f 199,
    .f 5,.v [],.f 149,.f 397,.f 7,.f 5,.f 223,.f 173,.f 17,.s [11059201] 7,.f 5,.f 7]
 private theorem g3531 : excludedRange 3531 72 :=
-  checkedRange 3531 72 d3531 (by decide) (by decide +kernel)
+  checkedRange 3531 72 d3531
 private def d3603 : List HundredTable.Evidence :=
   [.f 23,.r [11],.p 10815,.f 5,.f 37,.f 67,.f 7,.f 83,.f 5,.f 167,.f 313,.p 5421,
    .f 41,.f 5,.f 11,.f 19,.f 89,.d [1588663] [] 7,.f 5,.f 13,.f 7,.r [647],.f 359,.f 5,
@@ -6090,7 +6085,7 @@ private def d3603 : List HundredTable.Evidence :=
    .f 5,.v [],.f 823,.v [11225089],.s [193,97] 7,.f 5,.f 107,.f 7,.r [11],.r [359],.f 5,.v [],
    .f 31,.f 1549,.f 7,.f 5,.f 17,.v [3529],.f 151,.r [11],.f 5,.f 7,.f 257,.f 13]
 private theorem g3603 : excludedRange 3603 72 :=
-  checkedRange 3603 72 d3603 (by decide) (by decide +kernel)
+  checkedRange 3603 72 d3603
 private def d3675 : List HundredTable.Evidence :=
   [.f 19,.f 5,.p 11031,.f 61,.f 7,.f 59,.f 5,.v [],.f 11,.f 17,.p 11055,.f 5,
    .f 13,.f 103,.p 11067,.f 281,.f 5,.v [],.f 7,.f 11,.f 23,.f 5,.f 41,.f 2917,
@@ -6099,7 +6094,7 @@ private def d3675 : List HundredTable.Evidence :=
    .f 2657,.f 43,.f 31,.f 5,.f 11,.f 7,.f 73,.v [1279],.f 5,.f 19,.f 97,.f 29,
    .f 7,.f 5,.v [],.f 11,.f 13,.f 4231,.f 5,.f 7,.f 101,.f 293,.f 1559,.f 5]
 private theorem g3675 : excludedRange 3675 72 :=
-  checkedRange 3675 72 d3675 (by decide) (by decide +kernel)
+  checkedRange 3675 72 d3675
 private def d3747 : List HundredTable.Evidence :=
   [.f 1583,.f 139,.f 7,.f 53,.f 5,.f 13,.f 157,.f 601,.f 37,.f 5,.f 421,.p 5637,
    .f 2099,.f 11,.f 5,.f 863,.f 7,.f 23,.f 13,.f 5,.f 43,.d [11575297,826807,181] [11575297] 7,.f 17,.f 7,
@@ -6108,7 +6103,7 @@ private def d3747 : List HundredTable.Evidence :=
    .r [569],.f 5,.f 89,.f 7,.p 11397,.f 61,.f 5,.f 73,.f 17,.f 11,.f 7,.f 5,
    .f 113,.f 19,.f 67,.f 23,.f 5,.f 7,.f 4153,.f 79,.f 11,.f 5,.f 13,.f 31]
 private theorem g3747 : excludedRange 3747 72 :=
-  checkedRange 3747 72 d3747 (by decide) (by decide +kernel)
+  checkedRange 3747 72 d3747
 private def d3819 : List HundredTable.Evidence :=
   [.f 7,.f 17,.f 5,.p 5733,.f 137,.f 163,.p 11475,.f 5,.f 19,.f 757,.f 37,.f 13,
    .f 5,.f 1973,.f 7,.v [11778049],.f 919,.f 5,.f 11,.v [906949],.r [2837],.f 7,.f 5,.v [],
@@ -6117,7 +6112,7 @@ private def d3819 : List HundredTable.Evidence :=
    .f 179,.f 7,.f 13,.f 11,.f 5,.v [],.f 1931,.r [227],.f 7,.f 5,.f 233,.f 1873,
    .f 23,.f 31,.f 5,.f 7,.f 47,.f 19,.p 11655,.f 5,.f 139,.f 17,.f 7,.f 883]
 private theorem g3819 : excludedRange 3819 72 :=
-  checkedRange 3819 72 d3819 (by decide) (by decide +kernel)
+  checkedRange 3819 72 d3819
 private def d3891 : List HundredTable.Evidence :=
   [.f 5,.f 11,.f 79,.f 103,.f 13,.f 5,.v [],.r [11974657,257],.p 11697,.r [83],.f 5,.f 23,
    .f 7,.f 1531,.f 17,.f 5,.p 11721,.f 13,.f 53,.f 7,.f 5,.p 1467,.p 11739,.f 11,
@@ -6126,7 +6121,7 @@ private def d3891 : List HundredTable.Evidence :=
    .f 17,.f 37,.f 5,.f 31,.f 41,.f 173,.f 7,.f 5,.f 11,.f 23,.v [19],.f 277,
    .f 5,.f 7,.p 11859,.f 4483,.d [934597] [13] 7,.f 5,.p 11871,.f 11,.f 7,.f 13,.f 5,.f 53]
 private theorem g3891 : excludedRange 3891 72 :=
-  checkedRange 3891 72 d3891 (by decide) (by decide +kernel)
+  checkedRange 3891 72 d3891
 private def d3963 : List HundredTable.Evidence :=
   [.r [23],.f 181,.p 11895,.f 5,.p 11901,.f 3863,.f 11,.f 4271,.f 5,.f 79,.f 7,.s [97] 7,
    .f 59,.f 5,.f 37,.f 107,.f 19,.f 7,.f 5,.f 43,.f 61,.f 41,.f 577,.f 5,
@@ -6135,7 +6130,7 @@ private def d3963 : List HundredTable.Evidence :=
    .f 5,.f 13,.f 11,.f 37,.f 7,.f 5,.f 19,.p 6027,.f 127,.p 3015,.f 5,.f 7,
    .p 12069,.f 11,.f 13,.f 5,.v [],.r [1619],.f 7,.f 557,.f 5,.v [],.f 113,.f 59]
 private theorem g3963 : excludedRange 3963 72 :=
-  checkedRange 3963 72 d3963 (by decide) (by decide +kernel)
+  checkedRange 3963 72 d3963
 private def d4035 : List HundredTable.Evidence :=
   [.f 11,.f 5,.f 293,.f 13,.f 251,.f 23,.f 5,.f 1019,.f 7,.f 61,.f 4751,.f 5,
    .f 193,.f 1913,.f 3967,.f 7,.f 5,.f 4373,.f 29,.f 4943,.f 19,.f 5,.f 7,.f 17,
@@ -6144,7 +6139,7 @@ private def d4035 : List HundredTable.Evidence :=
    .p 12249,.r [137],.f 7,.f 5,.p 12261,.f 37,.p 12267,.f 11,.f 5,.f 7,.f 19,.f 73,
    .p 12285,.f 5,.f 31,.p 6147,.f 7,.f 103,.f 5,.v [],.f 13,.f 1297,.f 61,.f 5]
 private theorem g4035 : excludedRange 4035 72 :=
-  checkedRange 4035 72 d4035 (by decide) (by decide +kernel)
+  checkedRange 4035 72 d4035
 private def d4107 : List HundredTable.Evidence :=
   [.f 41,.f 83,.f 17,.f 233,.f 5,.f 11,.f 7,.r [41],.f 4159,.f 5,.f 173,.f 47,
    .r [809],.f 7,.f 5,.f 151,.f 11,.f 3761,.f 37,.f 5,.f 7,.f 31,.f 13,.f 79,
@@ -6153,7 +6148,7 @@ private def d4107 : List HundredTable.Evidence :=
    .f 7,.f 5,.f 353,.f 449,.f 31,.f 17,.f 5,.f 7,.p 12489,.v [412639],.f 47,.f 5,
    .f 11,.f 13,.f 7,.p 6255,.f 5,.f 263,.p 12519,.f 53,.f 1747,.f 5,.f 17,.f 11]
 private theorem g4107 : excludedRange 4107 72 :=
-  checkedRange 4107 72 d4107 (by decide) (by decide +kernel)
+  checkedRange 4107 72 d4107
 private def d4179 : List HundredTable.Evidence :=
   [.s [] 3583,.v [37,19],.f 5,.f 131,.f 7,.f 643,.f 619,.f 5,.f 199,.f 19,.f 11,.f 7,
    .f 5,.f 107,.p 12579,.f 13,.v [199],.f 5,.f 7,.f 29,.f 37,.f 11,.f 5,.f 2689,
@@ -6162,7 +6157,7 @@ private def d4179 : List HundredTable.Evidence :=
    .f 29,.f 17,.f 2039,.f 41,.f 5,.f 7,.f 11,.f 137,.r [13009921,224309],.f 5,.v [],.r [13019137,11],
    .f 7,.f 43,.f 5,.f 89,.f 4457,.f 11,.f 17,.f 5,.f 23,.f 101,.f 1009,.f 4049]
 private theorem g4179 : excludedRange 4179 72 :=
-  checkedRange 4179 72 d4179 (by decide) (by decide +kernel)
+  checkedRange 4179 72 d4179
 private def d4251 : List HundredTable.Evidence :=
   [.f 5,.f 31,.f 7,.r [101],.f 11,.f 5,.p 12771,.f 487,.f 13,.f 7,.f 5,.f 17,
    .p 12789,.f 19,.f 5119,.f 5,.f 7,.f 401,.p 12807,.f 23,.f 5,.f 13,.f 37,.f 7,
@@ -6171,7 +6166,7 @@ private def d4251 : List HundredTable.Evidence :=
    .f 11,.v [109],.f 5,.f 7,.r [131],.f 139,.f 1187,.f 5,.f 317,.r [11],.f 7,.f 11,
    .f 5,.f 41,.f 17,.f 29,.f 97,.f 5,.f 1427,.f 197,.f 4241,.f 547,.f 5,.v []]
 private theorem g4251 : excludedRange 4251 72 :=
-  checkedRange 4251 72 d4251 (by decide) (by decide +kernel)
+  checkedRange 4251 72 d4251
 private def d4323 : List HundredTable.Evidence :=
   [.f 7,.f 13,.r [719],.f 5,.p 12981,.r [227],.f 59,.f 7,.f 5,.f 11,.f 53,.f 373,
    .f 3517,.f 5,.f 7,.f 149,.f 23,.f 19,.f 5,.f 4547,.f 11,.f 7,.f 31,.f 5,
@@ -6180,7 +6175,7 @@ private def d4323 : List HundredTable.Evidence :=
    .f 5,.f 7,.f 2161,.f 1409,.r [13440001,163,41],.f 5,.p 13131,.f 19,.f 7,.r [2039],.f 5,.v [],
    .f 1091,.f 37,.f 23,.f 5,.f 11,.f 59,.f 13,.r [89],.f 5,.v [],.f 7,.f 41]
 private theorem g4323 : excludedRange 4323 72 :=
-  checkedRange 4323 72 d4323 (by decide) (by decide +kernel)
+  checkedRange 4323 72 d4323
 private def d4395 : List HundredTable.Evidence :=
   [.p 13185,.f 5,.f 19,.f 11,.r [263],.f 7,.f 5,.f 13,.f 271,.f 179,.f 1013,.f 5,
    .f 7,.f 23,.f 11,.f 61,.f 5,.f 43,.r [3461],.f 7,.f 13,.f 5,.p 13251,.r [11],
@@ -6189,7 +6184,7 @@ private def d4395 : List HundredTable.Evidence :=
    .f 139,.f 131,.f 977,.f 5,.f 47,.r [13664257,359],.f 7,.f 101,.f 5,.p 3339,.f 11,.f 13,
    .f 43,.f 5,.f 1667,.f 37,.f 29,.f 1811,.f 5,.f 433,.f 7,.f 11,.f 2803,.f 5]
 private theorem g4395 : excludedRange 4395 72 :=
-  checkedRange 4395 72 d4395 (by decide) (by decide +kernel)
+  checkedRange 4395 72 d4395
 private def d4467 : List HundredTable.Evidence :=
   [.f 13,.p 3351,.f 31,.f 7,.f 5,.v [],.f 19,.r [63337,11],.f 11,.f 5,.f 7,.r [809201],
    .f 67,.f 13,.f 5,.f 509,.f 17,.f 7,.f 113,.f 5,.f 149,.f 29,.f 223,.f 797,
@@ -6198,7 +6193,7 @@ private def d4467 : List HundredTable.Evidence :=
    .f 197,.f 5,.f 17,.f 769,.f 7,.f 739,.f 5,.v [],.f 23,.r [41],.f 79,.f 5,
    .f 127,.f 307,.f 331,.f 11,.f 5,.f 13,.f 7,.f 17,.f 3229,.f 5,.p 13611,.f 157]
 private theorem g4467 : excludedRange 4467 72 :=
-  checkedRange 4467 72 d4467 (by decide) (by decide +kernel)
+  checkedRange 4467 72 d4467
 private def d4539 : List HundredTable.Evidence :=
   [.f 1319,.f 7,.f 5,.f 1867,.f 571,.s [] 7,.f 13,.f 5,.f 7,.f 109,.f 19,.p 6825,
    .f 5,.f 11,.f 2731,.f 7,.p 13665,.f 5,.f 1609,.f 13,.p 13677,.f 3203,.f 5,.f 31,
@@ -6207,7 +6202,7 @@ private def d4539 : List HundredTable.Evidence :=
    .f 19,.f 47,.f 7,.r [14100481,11],.f 5,.f 23,.f 31,.r [11],.f 3851,.f 5,.f 13,.f 53,
    .f 41,.r [71],.f 5,.f 17,.f 7,.f 29,.f 73,.f 5,.f 11,.s [14155777] 13,.p 13827,.f 7]
 private theorem g4539 : excludedRange 4539 72 :=
-  checkedRange 4539 72 d4539 (by decide) (by decide +kernel)
+  checkedRange 4539 72 d4539
 private def d4611 : List HundredTable.Evidence :=
   [.f 5,.v [],.f 67,.f 167,.f 23,.f 5,.f 7,.f 11,.f 17,.f 107,.f 5,.f 821,
    .f 13,.f 7,.f 19,.f 5,.f 43,.p 3471,.f 11,.r [23],.f 5,.v [],.f 29,.f 641,
@@ -6216,7 +6211,7 @@ private def d4611 : List HundredTable.Evidence :=
    .f 7,.f 241,.f 5,.f 11,.f 19,.r [47],.f 1489,.f 5,.f 887,.f 461,.f 401,.f 17,
    .f 5,.v [],.f 7,.f 271,.f 13,.f 5,.f 4637,.f 73,.f 719,.f 7,.f 5,.f 19]
 private theorem g4611 : excludedRange 4611 72 :=
-  checkedRange 4611 72 d4611 (by decide) (by decide +kernel)
+  checkedRange 4611 72 d4611
 private def d4683 : List HundredTable.Evidence :=
   [.f 59,.f 11,.f 613,.f 5,.f 7,.f 13,.f 83,.f 503,.f 5,.p 3519,.r [11],.f 7,
    .f 11,.f 5,.f 1129,.f 263,.f 1439,.f 1277,.f 5,.f 359,.f 97,.f 17,.r [59],.f 5,
@@ -6225,7 +6220,7 @@ private def d4683 : List HundredTable.Evidence :=
    .f 5,.v [],.f 2221,.f 5147,.v [37,19],.f 5,.v [],.f 17,.f 11,.f 13,.f 5,.f 59,
    .f 7,.r [53],.f 487,.f 5,.f 67,.f 31,.f 29,.f 7,.f 5,.f 1193,.f 13,.f 37]
 private theorem g4683 : excludedRange 4683 72 :=
-  checkedRange 4683 72 d4683 (by decide) (by decide +kernel)
+  checkedRange 4683 72 d4683
 private def d4755 : List HundredTable.Evidence :=
   [.f 17,.f 5,.f 7,.f 19,.r [11],.r [751,47],.f 5,.f 79,.f 41,.f 7,.p 14295,.f 5,
    .f 1237,.r [23],.f 191,.r [11],.f 5,.f 11,.f 883,.f 1523,.r [389],.f 5,.f 19,.f 7,
@@ -6234,7 +6229,7 @@ private def d4755 : List HundredTable.Evidence :=
    .f 2437,.f 41,.f 11,.f 5,.f 29,.f 1181,.f 173,.f 31,.f 5,.f 1847,.f 7,.f 67,
    .f 19,.f 5,.f 269,.f 13,.f 193,.f 7,.f 5,.f 23,.f 17,.f 73,.r [11],.f 5]
 private theorem g4755 : excludedRange 4755 72 :=
-  checkedRange 4755 72 d4755 (by decide) (by decide +kernel)
+  checkedRange 4755 72 d4755
 private def d4827 : List HundredTable.Evidence :=
   [.f 7,.f 37,.p 14487,.v [439],.f 5,.v [],.f 4603,.f 7,.f 307,.f 5,.f 61,.f 11,
    .f 4327,.f 17,.f 5,.f 43,.p 14529,.f 13,.f 23,.f 5,.v [],.f 7,.f 11,.r [53],
@@ -6243,11 +6238,11 @@ private def d4827 : List HundredTable.Evidence :=
    .f 109,.f 5,.f 151,.d [1021] [13] 7,.v [14988289],.f 1087,.f 5,.f 11,.f 7,.r [71],.f 43,.f 5,
    .f 2903,.f 227,.p 14667,.f 7,.f 5,.f 1499,.f 11,.f 29,.f 433,.f 5,.f 7,.f 61]
 private theorem g4827 : excludedRange 4827 72 :=
-  checkedRange 4827 72 d4827 (by decide) (by decide +kernel)
+  checkedRange 4827 72 d4827
 private def d4899 : List HundredTable.Evidence :=
   [.p 14697]
 private theorem g4899 : excludedRange 4899 1 :=
-  checkedRange 4899 1 d4899 (by decide) (by decide +kernel)
+  checkedRange 4899 1 d4899
 private def d4901 : List HundredTable.Evidence :=
   [.f 5,.f 37,.f 31,.f 7,.f 1907,.f 5,.p 14721,.f 17,.f 13,.f 19,.f 5,.v [],
    .r [11],.f 23,.f 11,.f 5,.f 47,.f 7,.f 59,.f 79,.f 5,.f 13,.f 29,.f 103,
@@ -6256,7 +6251,7 @@ private def d4901 : List HundredTable.Evidence :=
    .v [15203329],.r [2172343,41],.f 5,.f 29,.f 7,.f 89,.f 101,.f 5,.p 14871,.f 257,.f 11,.f 7,
    .f 5,.v [],.r [15246337,43,11],.f 47,.f 31,.f 5,.f 7,.f 41,.f 53,.f 11,.f 5,.v []]
 private theorem g4901 : excludedRange 4901 72 :=
-  checkedRange 4901 72 d4901 (by decide) (by decide +kernel)
+  checkedRange 4901 72 d4901
 private def d4973 : List HundredTable.Evidence :=
   [.r [15277057,101],.f 7,.p 14925,.f 5,.p 14931,.f 59,.s [] 11,.f 431,.f 5,.f 173,.f 23,.f 109,
    .p 14955,.f 5,.f 13,.f 7,.f 911,.p 7485,.f 5,.f 11,.f 17,.f 97,.f 7,.f 5,
@@ -6265,7 +6260,7 @@ private def d4973 : List HundredTable.Evidence :=
    .f 5,.f 53,.f 7,.f 19,.f 11,.f 5,.f 17,.f 151,.f 23,.f 7,.f 5,.v [],
    .f 1217,.f 4951,.f 127,.f 5,.f 7,.f 3271,.f 13,.s [] 47,.f 5,.f 233,.f 19,.f 7]
 private theorem g4973 : excludedRange 4973 72 :=
-  checkedRange 4973 72 d4973 (by decide) (by decide +kernel)
+  checkedRange 4973 72 d4973
 private def d5045 : List HundredTable.Evidence :=
   [.p 15135,.f 5,.f 11,.f 107,.f 439,.f 37,.f 5,.f 13,.f 1607,.f 541,.p 15165,.f 5,
    .f 43,.f 7,.p 15177,.f 2399,.f 5,.f 19,.p 15189,.v [15556609],.f 7,.f 5,.f 1979,.f 29,
@@ -6274,7 +6269,7 @@ private def d5045 : List HundredTable.Evidence :=
    .f 7,.f 2767,.f 17,.f 5,.f 29,.f 23,.f 131,.f 7,.f 5,.f 11,.p 15309,.f 13,
    .f 47,.f 5,.f 7,.v [19],.v [15694849],.r [152407,19051,11],.f 5,.f 17,.f 11,.f 7,.f 167,.f 5]
 private theorem g5045 : excludedRange 5045 72 :=
-  checkedRange 5045 72 d5045 (by decide) (by decide +kernel)
+  checkedRange 5045 72 d5045
 private def d5117 : List HundredTable.Evidence :=
   [.f 13,.r [59],.f 19,.f 31,.f 5,.p 7683,.r [211,53],.f 11,.f 1543,.f 5,.f 5153,.f 7,
    .f 17,.f 13,.f 5,.f 41,.p 15399,.f 4349,.f 7,.f 5,.v [],.f 19,.f 577,.f 71,
@@ -6283,7 +6278,7 @@ private def d5117 : List HundredTable.Evidence :=
    .v [19],.f 5,.f 23,.f 11,.f 13,.f 7,.f 5,.v [],.f 41,.r [107],.f 2389,.f 5,
    .f 7,.f 313,.f 11,.f 17,.f 5,.f 13,.p 15549,.f 7,.p 15555,.f 5,.f 83,.f 97]
 private theorem g5117 : excludedRange 5117 72 :=
-  checkedRange 5117 72 d5117 (by decide) (by decide +kernel)
+  checkedRange 5117 72 d5117
 private def d5189 : List HundredTable.Evidence :=
   [.f 73,.f 11,.f 5,.f 2081,.f 137,.r [479],.f 13,.f 5,.f 17,.f 7,.f 47,.v [15974401,19],
    .f 5,.f 109,.f 61,.p 3903,.f 7,.f 5,.p 15621,.f 13,.f 293,.r [11],.f 5,.f 7,
@@ -6292,7 +6287,7 @@ private def d5189 : List HundredTable.Evidence :=
    .p 15711,.f 1861,.r [71],.f 7,.f 5,.f 29,.f 2269,.f 31,.f 11,.f 5,.f 7,.f 17,
    .p 15747,.r [16128001,11],.f 5,.f 19,.r [587],.f 7,.f 41,.f 5,.v [],.f 101,.f 23,.f 13]
 private theorem g5189 : excludedRange 5189 72 :=
-  checkedRange 5189 72 d5189 (by decide) (by decide +kernel)
+  checkedRange 5189 72 d5189
 private def d5261 : List HundredTable.Evidence :=
   [.f 5,.f 73,.f 2633,.f 61,.f 17,.f 5,.f 11,.f 7,.f 3019,.f 83,.f 5,.f 37,
    .f 13,.r [23],.f 7,.f 5,.f 139,.f 11,.f 929,.r [89],.f 5,.f 7,.f 67,.f 5227,
@@ -6301,7 +6296,7 @@ private def d5261 : List HundredTable.Evidence :=
    .f 19,.f 7,.f 5,.f 13,.p 15939,.f 229,.f 43,.f 5,.f 7,.r [2063],.f 709,.r [11],
    .f 5,.f 11,.f 157,.f 7,.f 13,.f 5,.v [],.f 19,.f 29,.f 137,.f 5,.f 59]
 private theorem g5261 : excludedRange 5261 72 :=
-  checkedRange 5261 72 d5261 (by decide) (by decide +kernel)
+  checkedRange 5261 72 d5261
 private def d5333 : List HundredTable.Evidence :=
   [.f 11,.f 4409,.f 73,.f 5,.f 31,.f 7,.r [3851],.f 47,.f 5,.f 191,.f 419,.f 11,
    .f 7,.f 5,.f 19,.v [52489],.f 2549,.f 17,.f 5,.f 7,.f 71,.r [59],.f 11,.f 5,
@@ -6310,7 +6305,7 @@ private def d5333 : List HundredTable.Evidence :=
    .f 5,.f 97,.f 37,.f 17,.f 19,.f 5,.f 7,.f 11,.f 113,.f 13,.f 5,.v [],
    .f 53,.f 7,.f 3659,.f 5,.f 23,.f 193,.f 11,.v [16588801,37,19],.f 5,.v [],.f 13,.f 19]
 private theorem g5333 : excludedRange 5333 72 :=
-  checkedRange 5333 72 d5333 (by decide) (by decide +kernel)
+  checkedRange 5333 72 d5333
 private def d5405 : List HundredTable.Evidence :=
   [.d [2372023,296503,13] [] 7,.f 5,.p 16221,.f 7,.p 16227,.f 11,.f 5,.f 181,.s [] 59,.f 547,.f 7,.f 5,
    .f 67,.f 17,.f 41,.f 23,.f 5,.f 7,.f 19,.f 71,.p 16275,.f 5,.v [],.v [16674817,19],
@@ -6319,7 +6314,7 @@ private def d5405 : List HundredTable.Evidence :=
    .f 373,.f 11,.f 13,.f 5,.f 7,.r [23],.v [16770049],.f 41,.f 5,.f 2531,.s [] 11,.f 7,
    .f 11,.f 5,.f 137,.f 13,.f 17,.f 643,.f 5,.f 257,.f 79,.f 29,.f 2393,.f 5]
 private theorem g5405 : excludedRange 5405 72 :=
-  checkedRange 5405 72 d5405 (by decide) (by decide +kernel)
+  checkedRange 5405 72 d5405
 private def d5477 : List HundredTable.Evidence :=
   [.v [],.f 7,.f 97,.f 19,.f 5,.v [],.p 16449,.f 67,.f 7,.f 5,.f 11,.f 89,
    .f 23,.r [353],.f 5,.f 7,.f 457,.f 13,.f 71,.f 5,.p 16491,.f 11,.f 7,.f 197,
@@ -6328,7 +6323,7 @@ private def d5477 : List HundredTable.Evidence :=
    .p 16575,.f 5,.f 7,.f 47,.f 109,.f 43,.f 5,.f 29,.f 13,.f 7,.f 23,.f 5,
    .f 17,.f 1831,.f 1151,.r [11],.f 5,.f 11,.f 127,.v [409],.f 251,.f 5,.f 1627,.f 7]
 private theorem g5477 : excludedRange 5477 72 :=
-  checkedRange 5477 72 d5477 (by decide) (by decide +kernel)
+  checkedRange 5477 72 d5477
 private def d5549 : List HundredTable.Evidence :=
   [.f 1153,.r [23],.f 5,.f 53,.f 11,.f 17,.f 7,.f 5,.f 601,.f 23,.f 13,.r [83],
    .f 5,.f 7,.r [17089537,41],.f 11,.p 16695,.f 5,.p 16701,.f 37,.f 7,.p 8355,.f 5,.f 13,
@@ -6337,7 +6332,7 @@ private def d5549 : List HundredTable.Evidence :=
    .f 7,.f 13,.f 2819,.f 2273,.f 5,.f 83,.f 857,.f 7,.f 17,.f 5,.f 2111,.f 11,
    .f 2357,.s [17233921,15091] 7,.f 5,.f 277,.f 19,.p 8421,.f 113,.f 5,.f 163,.f 7,.f 11,.s [17264641,97] 7]
 private theorem g5549 : excludedRange 5549 72 :=
-  checkedRange 5549 72 d5549 (by decide) (by decide +kernel)
+  checkedRange 5549 72 d5549
 private def d5621 : List HundredTable.Evidence :=
   [.f 5,.f 17,.f 131,.f 13,.f 7,.f 5,.f 23,.p 4221,.f 3301,.f 11,.f 5,.f 7,
    .d [1063] [223] 7,.f 3049,.f 409,.f 5,.f 13,.f 109,.f 7,.v [19],.f 5,.f 37,.f 4877,.v [21379],
@@ -6346,7 +6341,7 @@ private def d5621 : List HundredTable.Evidence :=
    .f 47,.f 19,.f 5,.v [],.f 17,.f 7,.f 443,.f 5,.f 29,.f 31,.f 37,.r [17448961,101],
    .f 5,.p 8523,.p 17049,.f 5779,.f 11,.f 5,.v [],.f 7,.f 13,.f 17,.f 5,.f 683]
 private theorem g5621 : excludedRange 5621 72 :=
-  checkedRange 5621 72 d5621 (by decide) (by decide +kernel)
+  checkedRange 5621 72 d5621
 private def d5693 : List HundredTable.Evidence :=
   [.p 17079,.f 139,.f 7,.f 5,.f 197,.r [47],.f 5557,.f 73,.f 5,.f 7,.f 491,.v [17522689],
    .p 17115,.f 5,.f 11,.f 19,.f 7,.f 79,.f 5,.v [],.p 17139,.r [263],.f 13,.f 5,
@@ -6355,7 +6350,7 @@ private def d5693 : List HundredTable.Evidence :=
    .f 5,.f 23,.f 1997,.f 7,.f 43,.f 5,.f 41,.f 103,.f 661,.f 263,.f 5,.f 61,
    .f 37,.f 13,.f 89,.f 5,.p 17271,.f 7,.f 1301,.r [11],.f 5,.f 11,.f 47,.f 29]
 private theorem g5693 : excludedRange 5693 72 :=
-  checkedRange 5693 72 d5693 (by decide) (by decide +kernel)
+  checkedRange 5693 72 d5693
 private def d5765 : List HundredTable.Evidence :=
   [.f 7,.f 5,.f 13,.f 83,.p 17307,.f 97,.f 5,.f 7,.f 11,.f 181,.f 17,.f 5,
    .f 1423,.v [91969],.f 7,.f 13,.f 5,.v [],.f 151,.f 11,.v [17771521,8885761,79],.f 5,.p 17361,.f 23,
@@ -6364,7 +6359,7 @@ private def d5765 : List HundredTable.Evidence :=
    .f 61,.f 7,.p 17445,.f 5,.f 11,.s [] 7,.f 13,.r [17879041,8939521,1231,11],.f 5,.f 19,.p 17469,.f 2957,
    .r [9433,53],.f 5,.f 37,.f 7,.f 41,.v [19],.f 5,.f 13,.f 31,.f 23,.f 7,.f 5]
 private theorem g5765 : excludedRange 5765 72 :=
-  checkedRange 5765 72 d5765 (by decide) (by decide +kernel)
+  checkedRange 5765 72 d5765
 private def d5837 : List HundredTable.Evidence :=
   [.f 337,.r [34031],.f 11,.r [587],.f 5,.f 7,.f 17,.f 89,.f 13,.f 5,.f 173,.f 4799,
    .f 7,.f 11,.f 5,.f 4801,.f 331,.v [17983489],.f 587,.f 5,.f 23,.f 13,.f 4909,.f 17,
@@ -6373,7 +6368,7 @@ private def d5837 : List HundredTable.Evidence :=
    .f 131,.f 5,.p 17661,.r [167],.f 277,.f 1373,.f 5,.f 317,.f 269,.f 11,.f 31,.f 5,
    .f 13,.f 7,.v [17749],.f 911,.f 5,.v [],.f 23,.f 47,.f 7,.f 5,.v [],.f 1511]
 private theorem g5837 : excludedRange 5837 72 :=
-  checkedRange 5837 72 d5837 (by decide) (by decide +kernel)
+  checkedRange 5837 72 d5837
 private def d5909 : List HundredTable.Evidence :=
   [.f 29,.f 13,.f 5,.f 7,.p 17739,.f 1447,.f 191,.f 5,.f 19,.f 2789,.f 7,.r [683],
    .f 5,.f 59,.f 13,.f 127,.f 1483,.f 5,.f 11,.f 17,.f 1999,.f 4993,.f 5,.v [],
@@ -6382,7 +6377,7 @@ private def d5909 : List HundredTable.Evidence :=
    .f 31,.r [11],.f 2609,.f 11,.f 5,.f 13,.f 523,.f 97,.f 101,.f 5,.f 29,.f 7,
    .r [11],.f 743,.f 5,.f 23,.p 17919,.f 19,.f 7,.f 5,.f 149,.f 199,.f 17,.r [11]]
 private theorem g5909 : excludedRange 5909 72 :=
-  checkedRange 5909 72 d5909 (by decide) (by decide +kernel)
+  checkedRange 5909 72 d5909
 private def d5981 : List HundredTable.Evidence :=
   [.f 5,.f 7,.f 4423,.v [18382849],.r [173],.f 5,.p 17961,.f 13,.f 7,.s [1567] 7,.f 5,.f 71,
    .f 11,.f 827,.f 23,.f 5,.p 17991,.f 47,.f 3881,.f 4091,.f 5,.p 9003,.f 7,.f 11,
@@ -6391,7 +6386,7 @@ private def d5981 : List HundredTable.Evidence :=
    .f 53,.f 17,.f 5,.v [],.r [23],.f 41,.r [11],.f 5,.f 11,.f 7,.f 467,.f 13,
    .f 5,.f 619,.f 211,.f 409,.f 7,.f 5,.f 17,.f 11,.f 37,.f 19,.f 5,.f 7]
 private theorem g5981 : excludedRange 5981 72 :=
-  checkedRange 5981 72 d5981 (by decide) (by decide +kernel)
+  checkedRange 5981 72 d5981
 private def d6053 : List HundredTable.Evidence :=
   [.f 13,.f 29,.p 18165,.f 5,.f 61,.p 9087,.f 7,.r [599],.f 5,.f 997,.f 71,.f 17,
    .f 73,.f 5,.f 113,.s [] 11,.f 19,.f 11,.f 5,.v [],.f 7,.f 109,.f 41,.f 5,
@@ -6400,7 +6395,7 @@ private def d6053 : List HundredTable.Evidence :=
    .f 5,.f 653,.f 11,.f 383,.f 13,.f 5,.f 19,.f 7,.r [461],.f 23,.f 5,.f 29,
    .f 643,.f 11,.f 7,.f 5,.f 167,.f 13,.f 463,.r [18800641,46307],.f 5,.f 7,.f 37,.f 1667]
 private theorem g6053 : excludedRange 6053 72 :=
-  checkedRange 6053 72 d6053 (by decide) (by decide +kernel)
+  checkedRange 6053 72 d6053
 private def d6125 : List HundredTable.Evidence :=
   [.f 11,.f 5,.v [],.f 3947,.f 7,.r [311],.f 5,.f 17,.f 23,.f 71,.f 53,.f 5,
    .p 18411,.f 73,.f 47,.f 5953,.f 5,.f 6143,.f 7,.f 13,.f 19,.f 5,.f 11,.r [23],
@@ -6409,7 +6404,7 @@ private def d6125 : List HundredTable.Evidence :=
    .f 5843,.f 31,.f 43,.f 5,.f 199,.f 7,.f 23,.f 11,.f 5,.v [],.f 13,.f 79,
    .f 7,.f 5,.f 1693,.f 53,.f 1493,.p 9285,.f 5,.f 7,.f 173,.f 179,.p 18585,.f 5]
 private theorem g6125 : excludedRange 6125 72 :=
-  checkedRange 6125 72 d6125 (by decide) (by decide +kernel)
+  checkedRange 6125 72 d6125
 private def d6197 : List HundredTable.Evidence :=
   [.f 37,.f 41,.f 7,.f 17,.f 5,.f 11,.f 907,.p 4653,.f 31,.f 5,.f 233,.f 929,
    .f 13,.s [] 7,.f 5,.f 1871,.f 7,.v [19089409],.p 18645,.f 5,.f 17,.f 43,.f 281,.f 7,
@@ -6418,7 +6413,7 @@ private def d6197 : List HundredTable.Evidence :=
    .v [139],.f 5,.f 5179,.f 7,.v [19196929],.f 139,.f 5,.v [],.p 18759,.f 211,.f 7,.f 5,
    .f 11,.f 557,.f 19,.f 3607,.f 5,.f 7,.f 79,.f 821,.f 157,.f 5,.f 31,.f 11]
 private theorem g6197 : excludedRange 6197 72 :=
-  checkedRange 6197 72 d6197 (by decide) (by decide +kernel)
+  checkedRange 6197 72 d6197
 private def d6269 : List HundredTable.Evidence :=
   [.f 7,.f 937,.f 5,.v [],.f 223,.f 13,.f 149,.f 5,.f 1721,.f 19,.f 11,.f 41,
    .f 5,.p 9423,.f 7,.f 73,.f 17,.f 5,.f 13,.f 67,.f 89,.f 7,.f 5,.f 109,
@@ -6427,7 +6422,7 @@ private def d6269 : List HundredTable.Evidence :=
    .f 23,.f 7,.f 17,.f 673,.f 5,.p 9483,.f 11,.f 367,.f 7,.f 5,.f 47,.f 727,
    .f 31,.f 1109,.f 5,.f 7,.f 283,.f 11,.f 19,.f 5,.f 1657,.r [19470337,572657],.f 7,.f 23]
 private theorem g6269 : excludedRange 6269 72 :=
-  checkedRange 6269 72 d6269 (by decide) (by decide +kernel)
+  checkedRange 6269 72 d6269
 private def d6341 : List HundredTable.Evidence :=
   [.f 5,.f 79,.p 19029,.f 29,.f 11,.f 5,.f 43,.f 691,.f 83,.p 9525,.f 5,.f 13,
    .f 7,.f 19,.f 67,.f 5,.f 73,.f 1733,.v [19534849],.f 7,.f 5,.f 41,.f 23,.p 4773,
@@ -6436,7 +6431,7 @@ private def d6341 : List HundredTable.Evidence :=
    .f 11,.f 43,.f 5,.f 19,.p 19179,.f 59,.f 7,.f 5,.p 19191,.f 2017,.f 977,.f 11,
    .f 5,.f 7,.f 41,.f 13,.r [19676161,11],.f 5,.f 457,.s [3361] 41,.f 7,.f 661,.f 5,.v []]
 private theorem g6341 : excludedRange 6341 72 :=
-  checkedRange 6341 72 d6341 (by decide) (by decide +kernel)
+  checkedRange 6341 72 d6341
 private def d6413 : List HundredTable.Evidence :=
   [.r [137],.f 3673,.f 4447,.f 5,.f 13,.f 71,.f 37,.r [11],.f 5,.f 11,.f 7,.f 149,
    .p 19275,.f 5,.p 19281,.s [241] 11,.f 479,.f 7,.f 5,.f 23,.f 11,.v [2823607,352951,44119],.f 2377,.f 5,
@@ -6445,7 +6440,7 @@ private def d6413 : List HundredTable.Evidence :=
    .f 5,.f 4583,.r [383],.r [11],.f 7,.f 5,.f 89,.f 19,.f 13,.f 101,.f 5,.f 7,
    .p 19419,.r [467],.r [11],.f 5,.f 11,.f 23,.f 7,.f 3919,.f 5,.f 13,.p 19449,.f 31]
 private theorem g6413 : excludedRange 6413 72 :=
-  checkedRange 6413 72 d6413 (by decide) (by decide +kernel)
+  checkedRange 6413 72 d6413
 private def d6485 : List HundredTable.Evidence :=
   [.f 41,.f 5,.f 19,.f 11,.f 17,.p 9735,.f 5,.f 1093,.f 7,.r [239],.f 13,.f 5,
    .f 359,.f 181,.f 11,.f 7,.f 5,.p 9753,.f 73,.s [] 7,.p 19515,.f 5,.f 7,.f 13,
@@ -6454,7 +6449,7 @@ private def d6485 : List HundredTable.Evidence :=
    .f 379,.f 13,.f 7,.f 5,.f 1063,.f 151,.f 173,.f 17,.f 5,.f 7,.f 11,.f 19,
    .f 61,.f 5,.f 13,.v [37,19],.f 7,.r [137],.f 5,.f 179,.f 5741,.f 11,.r [1548997,11],.f 5]
 private theorem g6485 : excludedRange 6485 72 :=
-  checkedRange 6485 72 d6485 (by decide) (by decide +kernel)
+  checkedRange 6485 72 d6485
 private def d6557 : List HundredTable.Evidence :=
   [.f 17,.s [20146177,774853] 37,.f 53,.f 13,.f 5,.f 43,.f 7,.v [157,79],.f 11,.f 5,.f 37,.r [3187,797],
    .p 19707,.f 7,.f 5,.f 103,.f 13,.f 17,.f 199,.f 5,.f 7,.f 5449,.f 79,.s [20213761,10106881,5053441,2526721] 11,
@@ -6463,7 +6458,7 @@ private def d6557 : List HundredTable.Evidence :=
    .f 7,.f 5,.v [],.f 17,.f 11,.f 2791,.f 5,.f 7,.d [9781] [] 67,.p 9921,.f 2917,.f 5,
    .v [],.f 167,.f 7,.f 11,.f 5,.v [],.f 67,.f 599,.f 13,.f 5,.f 433,.f 353]
 private theorem g6557 : excludedRange 6557 72 :=
-  checkedRange 6557 72 d6557 (by decide) (by decide +kernel)
+  checkedRange 6557 72 d6557
 private def d6629 : List HundredTable.Evidence :=
   [.p 19887,.f 59,.f 5,.f 113,.f 7,.f 29,.p 19905,.f 5,.v [],.f 13,.f 19,.f 7,
    .f 5,.f 11,.f 97,.r [94057,131],.f 89,.f 5,.f 7,.f 43,.f 41,.r [20428801,10214401,11],.f 5,.v [],
@@ -6472,7 +6467,7 @@ private def d6629 : List HundredTable.Evidence :=
    .f 13,.f 37,.f 181,.v [79],.f 5,.f 7,.p 20049,.r [11],.f 23,.f 5,.f 967,.f 229,
    .f 7,.f 13,.f 5,.f 29,.f 17,.v [20563969],.r [11],.f 5,.f 11,.f 1297,.p 20097,.f 137]
 private theorem g6629 : excludedRange 6629 72 :=
-  checkedRange 6629 72 d6629 (by decide) (by decide +kernel)
+  checkedRange 6629 72 d6629
 private def d6701 : List HundredTable.Evidence :=
   [.f 5,.f 71,.f 7,.f 227,.p 20115,.f 5,.f 3299,.f 11,.v [20610049],.f 7,.f 5,.f 173,
    .f 743,.f 1171,.f 19,.f 5,.f 7,.f 53,.f 11,.f 277,.f 5,.f 73,.f 2707,.f 7,
@@ -6481,7 +6476,7 @@ private def d6701 : List HundredTable.Evidence :=
    .f 193,.f 29,.f 5,.f 7,.f 19,.f 23,.f 13,.f 5,.f 67,.f 163,.f 7,.f 107,
    .f 5,.f 1549,.f 11,.f 83,.f 5309,.f 5,.v [],.f 13,.r [23],.f 397,.f 5,.f 19]
 private theorem g6701 : excludedRange 6701 72 :=
-  checkedRange 6701 72 d6701 (by decide) (by decide +kernel)
+  checkedRange 6701 72 d6701
 private def d6773 : List HundredTable.Evidence :=
   [.f 7,.f 11,.f 5023,.f 5,.f 23,.f 17,.f 29,.f 7,.f 5,.f 5701,.p 20349,.r [1013],
    .f 11,.f 5,.f 7,.r [659],.f 37,.r [1226993],.f 5,.v [],.r [89],.f 7,.f 17,.f 5,
@@ -6490,7 +6485,7 @@ private def d6773 : List HundredTable.Evidence :=
    .f 5,.f 7,.f 23,.f 53,.f 31,.f 5,.f 571,.v [1613509],.f 7,.f 3163,.f 5,.f 239,
    .f 13,.r [4127],.r [1327,83],.f 5,.f 29,.f 3251,.r [179],.f 11,.f 5,.f 271,.f 7,.f 47]
 private theorem g6773 : excludedRange 6773 72 :=
-  checkedRange 6773 72 d6773 (by decide) (by decide +kernel)
+  checkedRange 6773 72 d6773
 private def d6845 : List HundredTable.Evidence :=
   [.r [21027841,11],.f 5,.f 83,.f 19,.r [11],.f 7,.f 5,.f 449,.p 20559,.f 41,.f 1097,.f 5,
    .f 7,.f 113,.f 13,.f 181,.f 5,.f 11,.f 17,.f 7,.f 1787,.f 5,.f 19,.f 73,
@@ -6499,7 +6494,7 @@ private def d6845 : List HundredTable.Evidence :=
    .f 157,.p 10341,.f 11,.f 5,.f 17,.f 13,.f 7,.f 37,.f 5,.p 10353,.s [4801] 7,.r [11],
    .f 19,.f 5,.v [],.f 479,.s [] 271,.f 179,.f 5,.f 89,.f 7,.f 17,.f 23,.f 5]
 private theorem g6845 : excludedRange 6845 72 :=
-  checkedRange 6845 72 d6845 (by decide) (by decide +kernel)
+  checkedRange 6845 72 d6845
 private def d6917 : List HundredTable.Evidence :=
   [.f 11,.f 31,.f 2383,.f 7,.f 5,.f 631,.f 347,.f 13,.f 59,.f 5,.f 7,.f 11,
    .p 20787,.f 53,.f 5,.v [],.f 131,.f 7,.r [21304321,137],.f 5,.f 13,.f 23,.f 11,.f 127,
@@ -6508,7 +6503,7 @@ private def d6917 : List HundredTable.Evidence :=
    .f 17,.f 5,.f 293,.r [3119],.f 7,.f 499,.f 5,.f 11,.f 199,.f 37,.f 101,.f 5,
    .f 41,.p 10467,.v [21439489],.f 31,.f 5,.f 17,.f 7,.f 23,.f 47,.f 5,.p 20961,.f 647]
 private theorem g6917 : excludedRange 6917 72 :=
-  checkedRange 6917 72 d6917 (by decide) (by decide +kernel)
+  checkedRange 6917 72 d6917
 private def d6989 : List HundredTable.Evidence :=
   [.f 13,.f 7,.f 5,.f 43,.f 673,.f 11,.p 20985,.f 5,.f 7,.r [2371,593],.f 17,.f 19,
    .f 5,.f 13,.r [11],.f 7,.f 11,.f 5,.f 23,.f 733,.f 523,.p 10515,.f 5,.v [],
@@ -6517,7 +6512,7 @@ private def d6989 : List HundredTable.Evidence :=
    .v [],.f 11,.f 7,.f 29,.f 5,.f 31,.f 59,.r [701],.f 463,.f 5,.p 21141,.f 37,
    .f 11,.f 17,.f 5,.v [],.f 7,.f 13,.f 109,.f 5,.f 19,.f 173,.f 41,.f 7]
 private theorem g6989 : excludedRange 6989 72 :=
-  checkedRange 6989 72 d6989 (by decide) (by decide +kernel)
+  checkedRange 6989 72 d6989
 private def d7061 : List HundredTable.Evidence :=
   [.f 5,.f 281,.p 21189,.f 131,.f 263,.f 5,.f 7,.r [23],.f 29,.f 241,.f 5,.f 3389,
    .f 31,.f 7,.f 401,.f 5,.f 3181,.f 43,.f 47,.f 13,.f 5,.f 11,.v [21758977,10879489],.f 17,
@@ -6526,7 +6521,7 @@ private def d7061 : List HundredTable.Evidence :=
    .f 7,.f 907,.f 5,.f 3041,.f 271,.f 19,.f 11,.f 5,.v [],.f 17,.f 13,.r [107747],
    .f 5,.f 23,.f 7,.r [11],.f 421,.f 5,.f 29,.f 71,.r [53],.f 7,.f 5,.f 13]
 private theorem g7061 : excludedRange 7061 72 :=
-  checkedRange 7061 72 d7061 (by decide) (by decide +kernel)
+  checkedRange 7061 72 d7061
 private def d7133 : List HundredTable.Evidence :=
   [.f 19,.v [109],.f 17,.f 5,.f 7,.f 1193,.f 233,.v [37,19],.f 5,.f 53,.f 617,.f 7,
    .f 13,.f 5,.f 3083,.f 11,.f 5851,.r [21964801,354271,11071,173],.f 5,.f 17,.f 1699,.f 5801,.f 61,.f 5,
@@ -6535,7 +6530,7 @@ private def d7133 : List HundredTable.Evidence :=
    .f 5,.f 41,.s [] 23,.f 13,.f 29,.f 5,.v [],.f 107,.f 4481,.f 19,.f 5,.f 11,
    .f 7,.f 127,.f 53,.f 5,.f 13,.f 641,.f 71,.f 7,.f 5,.v [],.f 11,.f 5101]
 private theorem g7133 : excludedRange 7133 72 :=
-  checkedRange 7133 72 d7133 (by decide) (by decide +kernel)
+  checkedRange 7133 72 d7133
 private def d7205 : List HundredTable.Evidence :=
   [.f 503,.f 5,.f 7,.r [22142977,11],.f 19,.f 13,.f 5,.f 521,.p 21639,.f 7,.f 359,.f 5,
    .f 3877,.f 541,.p 21657,.f 17,.f 5,.f 181,.f 13,.r [167],.f 11,.f 5,.p 21681,.f 7,
@@ -6544,7 +6539,7 @@ private def d7205 : List HundredTable.Evidence :=
    .f 383,.f 17,.v [19],.f 5,.v [],.f 11,.f 31,.f 23,.f 5,.f 13,.f 7,.f 41,
    .p 21795,.f 5,.f 47,.f 89,.f 11,.f 7,.f 5,.f 29,.f 109,.f 277,.f 13,.f 5]
 private theorem g7205 : excludedRange 7205 72 :=
-  checkedRange 7205 72 d7205 (by decide) (by decide +kernel)
+  checkedRange 7205 72 d7205
 private def d7277 : List HundredTable.Evidence :=
   [.f 7,.f 101,.f 59,.f 11,.f 5,.v [],.f 23,.f 7,.f 19,.f 5,.f 2879,.f 13,
    .f 1069,.f 31,.f 5,.v [],.f 43,.f 5323,.f 107,.f 5,.f 2423,.f 7,.v [22422529],.r [11],
@@ -6553,7 +6548,7 @@ private def d7277 : List HundredTable.Evidence :=
    .f 607,.f 5,.f 13,.f 193,.f 23,.f 29,.f 5,.f 3923,.f 7,.f 353,.f 11,.f 5,
    .p 22011,.f 59,.f 17,.f 7,.f 5,.f 19,.f 281,.f 37,.f 83,.f 5,.f 7,.f 659]
 private theorem g7277 : excludedRange 7277 72 :=
-  checkedRange 7277 72 d7277 (by decide) (by decide +kernel)
+  checkedRange 7277 72 d7277
 private def d7349 : List HundredTable.Evidence :=
   [.v [157,79],.f 1049,.f 5,.f 23,.f 13,.f 7,.f 1723,.f 5,.f 11,.p 11037,.f 29,.f 67,
    .f 5,.f 139,.p 22089,.f 157,.p 22095,.f 5,.f 4759,.f 7,.f 79,.f 1289,.f 5,.f 233,
@@ -6562,7 +6557,7 @@ private def d7349 : List HundredTable.Evidence :=
    .f 59,.f 23,.f 19,.f 1039,.f 5,.f 107,.f 7,.f 173,.f 13,.f 5,.f 17,.f 47,
    .v [22760449],.f 7,.f 5,.f 11,.p 22239,.f 31,.v [349],.f 5,.f 7,.f 13,.f 97,.r [22794241,23]]
 private theorem g7349 : excludedRange 7349 72 :=
-  checkedRange 7349 72 d7349 (by decide) (by decide +kernel)
+  checkedRange 7349 72 d7349
 private def d7421 : List HundredTable.Evidence :=
   [.f 5,.f 43,.f 11,.f 7,.f 367,.f 5,.f 67,.f 41,.r [2267],.p 11145,.f 5,.v [],
    .p 22299,.f 11,.s [] 7,.f 5,.f 19,.f 7,.f 1109,.f 467,.f 5,.v [],.f 191,.f 13,
@@ -6571,7 +6566,7 @@ private def d7421 : List HundredTable.Evidence :=
    .f 41,.f 13,.f 5,.v [],.f 7,.p 11211,.f 17,.f 5,.f 317,.f 11,.f 593,.f 7,
    .f 5,.p 11223,.f 13,.p 5613,.r [163,41],.f 5,.f 7,.f 3847,.f 11,.f 23,.f 5,.f 17]
 private theorem g7421 : excludedRange 7421 72 :=
-  checkedRange 7421 72 d7421 (by decide) (by decide +kernel)
+  checkedRange 7421 72 d7421
 private def d7493 : List HundredTable.Evidence :=
   [.f 433,.f 7,.p 22485,.f 5,.p 22491,.f 1231,.f 103,.f 11,.f 5,.f 47,.p 22509,.f 29,
    .p 22515,.f 5,.f 31,.f 7,.f 13,.f 41,.f 5,.f 2269,.f 19,.f 2887,.f 7,.f 5,
@@ -6580,7 +6575,7 @@ private def d7493 : List HundredTable.Evidence :=
    .f 5,.f 877,.f 7,.f 11,.r [2341,1171,293],.f 5,.v [],.f 13,.f 47,.f 7,.f 5,.f 241,
    .f 251,.f 71,.f 11,.f 5,.f 7,.f 1451,.f 23,.f 17,.f 5,.f 29,.p 22689,.f 7]
 private theorem g7493 : excludedRange 7493 72 :=
-  checkedRange 7493 72 d7493 (by decide) (by decide +kernel)
+  checkedRange 7493 72 d7493
 private def d7565 : List HundredTable.Evidence :=
   [.d [23239681,11619841,103] [23239681,11619841] 13,.f 5,.p 22701,.v [3321271,415159],.f 31,.f 19,.f 5,.v [],.f 163,.f 13,.f 127,.f 5,
    .f 11,.f 7,.v [1879],.f 2347,.f 5,.f 23,.v [23294977,37,19],.f 181,.f 7,.f 5,.f 13,.f 11,
@@ -6589,7 +6584,7 @@ private def d7565 : List HundredTable.Evidence :=
    .f 7,.r [113],.p 22845,.f 5,.f 347,.r [349291,87323],.f 53,.f 7,.f 5,.f 2351,.f 1051,.f 89,
    .f 71,.f 5,.f 7,.f 17,.f 4969,.f 2671,.f 5,.f 11,.f 41,.f 7,.f 647,.f 5]
 private theorem g7565 : excludedRange 7565 72 :=
-  checkedRange 7565 72 d7565 (by decide) (by decide +kernel)
+  checkedRange 7565 72 d7565
 private def d7637 : List HundredTable.Evidence :=
   [.f 43,.d [1201,601] [] 7,.f 13,.f 37,.f 5,.v [],.f 11,.v [23482369],.f 17,.f 5,.v [],.f 7,
    .f 29,.s [23500801] 13,.f 5,.f 13,.p 22959,.f 11,.f 7,.f 5,.f 5813,.f 4733,.f 137,.s [97] 7,
@@ -6598,7 +6593,7 @@ private def d7637 : List HundredTable.Evidence :=
    .f 79,.f 5,.f 11,.f 811,.r [23],.f 7,.f 5,.f 59,.f 31,.f 4679,.f 67,.f 5,
    .f 7,.f 11,.r [1819333,11],.r [815669],.f 5,.f 127,.f 19,.f 7,.f 103,.f 5,.f 29,.f 503]
 private theorem g7637 : excludedRange 7637 72 :=
-  checkedRange 7637 72 d7637 (by decide) (by decide +kernel)
+  checkedRange 7637 72 d7637
 private def d7709 : List HundredTable.Evidence :=
   [.f 11,.f 97,.f 5,.v [],.f 17,.f 37,.f 41,.f 5,.f 13,.f 7,.f 131,.f 11,
    .f 5,.f 19,.f 43,.f 31,.f 7,.f 5,.p 23181,.f 701,.f 4523,.f 13,.f 5,.f 7,
@@ -6607,7 +6602,7 @@ private def d7709 : List HundredTable.Evidence :=
    .v [],.p 11637,.f 541,.f 7,.f 5,.f 67,.f 3203,.f 11,.f 29,.f 5,.f 7,.f 823,
    .f 13,.r [23869441,113],.f 5,.f 1709,.r [11],.f 7,.f 11,.f 5,.f 839,.f 53,.f 19,.r [27067,101]]
 private theorem g7709 : excludedRange 7709 72 :=
-  checkedRange 7709 72 d7709 (by decide) (by decide +kernel)
+  checkedRange 7709 72 d7709
 private def d7781 : List HundredTable.Evidence :=
   [.f 5,.f 13,.f 101,.f 47,.f 257,.f 5,.f 167,.f 7,.f 23,.f 2903,.f 5,.f 367,
    .f 241,.f 29,.f 7,.f 5,.f 11,.f 17,.p 23397,.r [23961601,83],.f 5,.f 7,.p 23409,.f 251,
@@ -6616,7 +6611,7 @@ private def d7781 : List HundredTable.Evidence :=
    .f 67,.f 7,.f 5,.f 17,.f 229,.f 13,.f 23,.f 5,.f 7,.f 41,.f 227,.r [113],
    .f 5,.v [],.f 79,.f 7,.p 23535,.f 5,.f 13,.f 31,.f 17,.f 131,.f 5,.f 11]
 private theorem g7781 : excludedRange 7781 72 :=
-  checkedRange 7781 72 d7781 (by decide) (by decide +kernel)
+  checkedRange 7781 72 d7781
 private def d7853 : List HundredTable.Evidence :=
   [.p 23559,.f 263,.f 19,.f 5,.f 419,.f 7,.f 337,.f 13,.f 5,.f 37,.f 11,.f 197,
    .f 7,.f 5,.v [],.f 2393,.f 59,.s [24176641,1726903,215863] 11,.f 5,.f 7,.f 13,.f 11,.f 113,.f 5,
@@ -6625,7 +6620,7 @@ private def d7853 : List HundredTable.Evidence :=
    .f 5,.v [],.p 23709,.f 23,.f 281,.f 5,.f 7,.f 5197,.f 71,.f 29,.f 5,.f 13,
    .v [139],.f 7,.p 23745,.f 5,.f 17,.f 11,.p 23757,.f 41,.f 5,.f 79,.f 173,.r [53]]
 private theorem g7853 : excludedRange 7853 72 :=
-  checkedRange 7853 72 d7853 (by decide) (by decide +kernel)
+  checkedRange 7853 72 d7853
 private def d7925 : List HundredTable.Evidence :=
   [.f 13,.f 5,.f 23,.f 7,.f 11,.r [24360961,43,11],.f 5,.f 607,.f 137,.f 17,.f 7,.f 5,
    .f 53,.f 13,.f 29,.f 11,.f 5,.f 7,.p 23829,.f 2753,.p 23835,.f 5,.v [],.f 61,
@@ -6634,7 +6629,7 @@ private def d7925 : List HundredTable.Evidence :=
    .f 11,.s [] 7,.f 2591,.f 5,.f 7,.f 1031,.v [24511489],.f 71,.f 5,.f 2593,.f 1471,.f 7,
    .f 17,.f 5,.f 59,.f 19,.v [24542209],.f 13,.f 5,.f 157,.f 2531,.f 1657,.f 11,.f 5]
 private theorem g7925 : excludedRange 7925 72 :=
-  checkedRange 7925 72 d7925 (by decide) (by decide +kernel)
+  checkedRange 7925 72 d7925
 private def d7997 : List HundredTable.Evidence :=
   [.f 29,.f 7,.f 2969,.r [24576001,11],.f 5,.f 17,.f 13,.f 1487,.f 7,.f 5,.f 19,.r [71],
    .f 61,.f 37,.f 5,.f 7,.f 2417,.f 103,.f 1213,.f 5,.f 11,.r [5519],.f 7,.r [269],
@@ -6643,7 +6638,7 @@ private def d7997 : List HundredTable.Evidence :=
    .f 19,.f 5,.f 7,.f 151,.f 379,.f 11,.f 5,.v [],.f 17,.f 7,.f 13,.f 5,
    .f 139,.d [433] [] 7,.p 24177,.r [557],.f 5,.f 163,.f 149,.f 19,.f 23,.f 5,.f 43,.f 7]
 private theorem g7997 : excludedRange 7997 72 :=
-  checkedRange 7997 72 d7997 (by decide) (by decide +kernel)
+  checkedRange 7997 72 d7997
 private def d8069 : List HundredTable.Evidence :=
   [.f 89,.f 17,.f 5,.f 11,.d [24800257,181] [24800257] 7,.r [293],.f 7,.f 5,.f 863,.f 3371,.p 24237,.f 79,
    .f 5,.f 7,.f 11,.f 29,.p 24255,.f 5,.f 17,.f 23,.f 7,.f 6421,.f 5,.f 83,
@@ -6652,7 +6647,7 @@ private def d8069 : List HundredTable.Evidence :=
    .f 7,.f 1019,.p 24357,.f 13,.f 5,.f 71,.r [1277],.f 7,.f 41,.f 5,.f 11,.d [13] [] 7,
    .p 24387,.r [24975361,1877],.f 5,.v [],.f 13,.f 23,.p 24405,.f 5,.p 24411,.f 7,.f 293,.f 19]
 private theorem g8069 : excludedRange 8069 72 :=
-  checkedRange 8069 72 d8069 (by decide) (by decide +kernel)
+  checkedRange 8069 72 d8069
 private def d8141 : List HundredTable.Evidence :=
   [.f 5,.f 29,.p 24429,.f 937,.f 7,.f 5,.p 24441,.s [] 19,.f 11,.r [71],.f 5,.f 7,
    .f 43,.f 487,.f 17,.f 5,.f 23,.f 31,.f 7,.f 11,.f 5,.f 4051,.f 179,.f 59,
@@ -6661,7 +6656,7 @@ private def d8141 : List HundredTable.Evidence :=
    .f 17,.f 859,.f 5,.f 61,.f 11,.f 7,.f 37,.f 5,.f 19,.f 13,.f 151,.f 29,
    .f 5,.f 53,.f 23,.f 11,.f 4073,.f 5,.f 41,.f 7,.f 3061,.f 127,.f 5,.f 149]
 private theorem g8141 : excludedRange 8141 72 :=
-  checkedRange 8141 72 d8141 (by decide) (by decide +kernel)
+  checkedRange 8141 72 d8141
 private def d8213 : List HundredTable.Evidence :=
   [.f 5501,.f 113,.f 7,.f 5,.v [],.r [23],.s [] 7,.f 31,.f 5,.f 7,.f 17,.f 13,
    .f 163,.f 5,.v [],.r [25276417,41],.f 7,.p 12345,.f 5,.f 37,.p 24699,.p 12351,.f 19,.f 5,
@@ -6670,7 +6665,7 @@ private def d8213 : List HundredTable.Evidence :=
    .f 5,.f 6947,.f 13,.f 7,.p 24795,.f 5,.f 1607,.s [] 7,.f 37,.f 11,.f 5,.f 23,
    .f 19,.f 17,.f 241,.f 5,.f 6701,.f 7,.r [11],.f 223,.f 5,.f 31,.p 24849,.r [1957573,167]]
 private theorem g8213 : excludedRange 8213 72 :=
-  checkedRange 8213 72 d8213 (by decide) (by decide +kernel)
+  checkedRange 8213 72 d8213
 private def d8285 : List HundredTable.Evidence :=
   [.f 7,.f 5,.f 29,.f 101,.f 13,.r [11],.f 5,.f 7,.f 193,.p 12441,.f 23,.f 5,
    .v [],.f 67,.f 7,.f 541,.f 5,.f 13,.f 11,.f 233,.f 883,.f 5,.f 2039,.f 17,
@@ -6679,7 +6674,7 @@ private def d8285 : List HundredTable.Evidence :=
    .f 443,.f 7,.f 71,.f 5,.f 127,.p 12507,.f 673,.r [25620481,23],.f 5,.f 17,.f 37,.f 31,
    .f 29,.f 5,.f 11,.f 7,.f 19,.f 151,.f 5,.f 311,.f 977,.f 13,.f 7,.f 5]
 private theorem g8285 : excludedRange 8285 72 :=
-  checkedRange 8285 72 d8285 (by decide) (by decide +kernel)
+  checkedRange 8285 72 d8285
 private def d8357 : List HundredTable.Evidence :=
   [.v [],.f 11,.f 17,.f 953,.f 5,.f 7,.f 109,.f 23,.f 67,.f 5,.f 13,.f 19,
    .f 7,.f 757,.f 5,.v [],.p 25119,.f 29,.f 31,.f 5,.f 617,.r [11],.p 25137,.f 11,
@@ -6688,7 +6683,7 @@ private def d8357 : List HundredTable.Evidence :=
    .f 3319,.f 5,.p 25221,.v [3689911,461239],.f 4723,.f 17,.f 5,.f 41,.f 11,.f 53,.f 2017,.f 5,
    .f 37,.f 7,.f 13,.f 3221,.f 5,.f 1559,.p 25269,.f 11,.f 7,.f 5,.f 17,.f 317]
 private theorem g8357 : excludedRange 8357 72 :=
-  checkedRange 8357 72 d8357 (by decide) (by decide +kernel)
+  checkedRange 8357 72 d8357
 private def d8429 : List HundredTable.Evidence :=
   [.f 701,.f 919,.f 5,.f 7,.f 23,.f 463,.f 11,.f 5,.f 31,.r [1433],.f 7,.f 113,
    .f 5,.f 47,.f 2237,.f 17,.f 13,.f 5,.v [],.f 6277,.r [2447],.r [179],.f 5,.p 6339,
@@ -6697,7 +6692,7 @@ private def d8429 : List HundredTable.Evidence :=
    .f 71,.f 17,.f 11,.f 641,.f 5,.f 19,.f 1123,.f 13,.p 25455,.f 5,.f 1879,.f 7,
    .f 47,.f 11,.f 5,.v [],.r [26090497,1863607,71],.f 41,.f 7,.f 5,.f 13,.f 409,.f 31,.r [6449]]
 private theorem g8429 : excludedRange 8429 72 :=
-  checkedRange 8429 72 d8429 (by decide) (by decide +kernel)
+  checkedRange 8429 72 d8429
 private def d8501 : List HundredTable.Evidence :=
   [.f 5,.f 7,.f 223,.f 5087,.f 131,.f 5,.f 83,.r [26136577,101],.f 7,.f 13,.f 5,.f 11,
    .f 6101,.f 89,.p 25545,.f 5,.v [],.f 59,.f 29,.f 19,.f 5,.v [],.f 7,.f 4391,
@@ -6706,7 +6701,7 @@ private def d8501 : List HundredTable.Evidence :=
    .f 13,.f 1889,.f 5,.p 3207,.f 113,.f 79,.p 25665,.f 5,.f 251,.f 7,.f 3331,.f 4241,
    .f 5,.f 13,.f 17,.r [4229],.f 7,.f 5,.f 11,.f 2609,.d [3760567] [] 7,.r [69833],.f 5,.f 7]
 private theorem g8501 : excludedRange 8501 72 :=
-  checkedRange 8501 72 d8501 (by decide) (by decide +kernel)
+  checkedRange 8501 72 d8501
 private def d8573 : List HundredTable.Evidence :=
   [.f 53,.f 4861,.f 13,.f 5,.f 19,.f 11,.f 7,.f 17,.f 5,.f 6577,.f 43,.f 1759,
    .v [19],.f 5,.v [],.f 13,.f 11,.f 83,.f 5,.f 31,.f 7,.f 23,.r [26403841,307,11],.f 5,
@@ -6715,7 +6710,7 @@ private def d8573 : List HundredTable.Evidence :=
    .f 5,.f 11,.f 31,.r [41],.r [3785143,11],.f 5,.f 13,.f 7,.p 25887,.f 47,.f 5,.f 103,
    .f 11,.f 19,.f 7,.f 5,.f 3767,.r [4241],.f 37,.f 13,.f 5,.f 7,.f 263,.f 11]
 private theorem g8573 : excludedRange 8573 72 :=
-  checkedRange 8573 72 d8573 (by decide) (by decide +kernel)
+  checkedRange 8573 72 d8573
 private def d8645 : List HundredTable.Evidence :=
   [.r [239],.f 5,.v [],.f 17,.f 7,.r [26572801,719],.f 5,.f 151,.f 13,.f 31,.f 11,.f 5,
    .f 7057,.f 41,.f 149,.f 5279,.f 5,.v [],.f 7,.f 29,.f 17,.f 5,.v [],.v [71389],
@@ -6724,7 +6719,7 @@ private def d8645 : List HundredTable.Evidence :=
    .f 29,.p 13041,.f 59,.f 5,.p 26091,.f 7,.f 11,.f 67,.f 5,.p 13053,.r [1103],.f 1033,
    .f 7,.f 5,.f 2789,.r [11],.f 23,.f 11,.f 5,.f 7,.f 37,.f 163,.f 2711,.f 5]
 private theorem g8645 : excludedRange 8645 72 :=
-  checkedRange 8645 72 d8645 (by decide) (by decide +kernel)
+  checkedRange 8645 72 d8645
 private def d8717 : List HundredTable.Evidence :=
   [.p 26151,.f 13,.f 7,.r [26787841,41],.f 5,.f 29,.f 5413,.f 47,.f 293,.f 5,.f 821,.p 3273,
    .f 19,.s [] 11,.f 5,.f 11,.f 7,.v [79],.f 103,.f 5,.v [],.v [624259],.f 271,.f 7,
@@ -6733,7 +6728,7 @@ private def d8717 : List HundredTable.Evidence :=
    .f 11,.f 5,.f 17,.f 7,.v [109],.f 13,.f 5,.f 1613,.p 26319,.p 13161,.f 7,.f 5,
    .f 97,.f 23,.f 113,.f 29,.f 5,.f 7,.f 13,.f 17,.f 53,.f 5,.f 11,.f 173]
 private theorem g8717 : excludedRange 8717 72 :=
-  checkedRange 8717 72 d8717 (by decide) (by decide +kernel)
+  checkedRange 8717 72 d8717
 private def d8789 : List HundredTable.Evidence :=
   [.f 7,.f 587,.f 5,.f 433,.f 101,.v [19],.d [27018241,221461,110731] [27018241,61] 31,.f 5,.v [],.f 11,.f 109,.r [47],
    .f 5,.f 61,.f 7,.f 5471,.f 19,.f 5,.f 379,.f 149,.f 11,.f 7,.f 5,.f 2377,
@@ -6742,7 +6737,7 @@ private def d8789 : List HundredTable.Evidence :=
    .p 26511,.f 7,.f 73,.f 31,.f 5,.f 11,.f 19,.f 1459,.f 7,.f 5,.f 23,.f 13,
    .f 197,.v [3559],.f 5,.f 7,.f 11,.v [41149]]
 private theorem g8789 : excludedRange 8789 66 :=
-  checkedRange 8789 66 d8789 (by decide) (by decide +kernel)
+  checkedRange 8789 66 d8789
 private def d8856 : List HundredTable.Evidence :=
   [.f 5,.f 6427,.p 13287,.f 7,.f 6029,.f 5,.f 19,.f 41,.f 11,.f 47,.f 5,.f 29,
    .f 1753,.f 17,.f 23,.f 5,.f 59,.f 7,.f 13,.f 11,.f 5,.f 163,.r [53],.f 179,
@@ -6751,7 +6746,7 @@ private def d8856 : List HundredTable.Evidence :=
    .f 41,.p 26715,.f 5,.f 409,.f 7,.p 26727,.d [636547] [43] 11,.f 5,.f 47,.f 13,.r [1667],.f 7,
    .f 5,.f 2141,.p 13377,.f 11,.f 17,.f 5,.f 7,.f 3701,.f 61,.f 29,.f 5,.f 43]
 private theorem g8856 : excludedRange 8856 72 :=
-  checkedRange 8856 72 d8856 (by decide) (by decide +kernel)
+  checkedRange 8856 72 d8856
 private def d8928 : List HundredTable.Evidence :=
   [.r [11],.f 7,.f 11,.f 5,.v [],.f 31,.f 157,.f 37,.f 5,.f 17,.f 19,.f 13,
    .f 863,.f 5,.f 743,.f 7,.f 53,.f 41,.f 5,.f 677,.f 3643,.f 79,.f 7,.f 5,
@@ -6760,7 +6755,7 @@ private def d8928 : List HundredTable.Evidence :=
    .f 5,.f 6709,.f 7,.p 26937,.r [797],.f 5,.v [],.f 29,.v [19],.f 7,.f 5,.p 26961,
    .f 17,.p 26967,.f 59,.f 5,.f 7,.f 719,.f 617,.f 19,.f 5,.f 53,.f 241,.f 7]
 private theorem g8928 : excludedRange 8928 72 :=
-  checkedRange 8928 72 d8928 (by decide) (by decide +kernel)
+  checkedRange 8928 72 d8928
 private def d9000 : List HundredTable.Evidence :=
   [.f 439,.f 5,.v [],.f 233,.f 13,.f 17,.f 5,.f 11,.f 23,.f 37,.f 271,.f 5,
    .f 29,.f 7,.f 19,.v [1579],.f 5,.f 13,.f 11,.p 27057,.f 7,.f 5,.f 17,.r [23],
@@ -6769,7 +6764,7 @@ private def d9000 : List HundredTable.Evidence :=
    .f 7,.f 59,.f 53,.f 5,.f 19,.f 47,.f 23,.f 7,.f 5,.f 31,.f 73,.f 251,
    .r [11],.f 5,.f 7,.f 509,.f 6659,.f 193,.f 5,.v [],.f 41,.f 7,.f 29,.f 5]
 private theorem g9000 : excludedRange 9000 72 :=
-  checkedRange 9000 72 d9000 (by decide) (by decide +kernel)
+  checkedRange 9000 72 d9000
 private def d9072 : List HundredTable.Evidence :=
   [.v [],.f 11,.v [27875329],.p 27225,.f 5,.f 23,.f 1723,.p 27237,.f 401,.f 5,.f 13,.f 7,
    .f 11,.r [1641713],.f 5,.v [],.f 31,.v [27921409],.f 7,.f 5,.f 3709,.f 5039,.s [3990967,97] 7,.f 11,
@@ -6778,7 +6773,7 @@ private def d9072 : List HundredTable.Evidence :=
    .f 37,.f 5,.v [],.f 23,.f 17,.f 7,.f 5,.f 757,.f 11,.p 27387,.f 701,.f 5,
    .f 7,.f 307,.f 13,.p 27405,.f 5,.f 89,.f 2207,.f 7,.f 491,.f 5,.f 43,.r [53]]
 private theorem g9072 : excludedRange 9072 72 :=
-  checkedRange 9072 72 d9072 (by decide) (by decide +kernel)
+  checkedRange 9072 72 d9072
 private def d9144 : List HundredTable.Evidence :=
   [.f 5563,.r [257],.f 5,.f 13,.r [11],.f 457,.f 11,.f 5,.f 397,.f 7,.v [28121089],.v [19],
    .f 5,.f 29,.f 17,.r [11],.f 7,.f 5,.f 191,.f 283,.f 6047,.f 97,.f 5,.f 7,
@@ -6787,11 +6782,11 @@ private def d9144 : List HundredTable.Evidence :=
    .f 17,.p 27579,.f 11,.f 7,.f 5,.f 101,.r [41],.f 13,.f 1831,.f 5,.f 7,.f 163,
    .f 19,.f 11,.f 5,.f 229,.f 211,.f 7,.f 5981,.f 5,.f 13,.f 181,.f 2339,.f 23]
 private theorem g9144 : excludedRange 9144 72 :=
-  checkedRange 9144 72 d9144 (by decide) (by decide +kernel)
+  checkedRange 9144 72 d9144
 private def d9216 : List HundredTable.Evidence :=
   [.f 5,.f 503]
 private theorem g9216 : excludedRange 9216 2 :=
-  checkedRange 9216 2 d9216 (by decide) (by decide +kernel)
+  checkedRange 9216 2 d9216
 private def d9219 : List HundredTable.Evidence :=
   [.f 443,.d [13] [] 7,.f 5,.f 239,.f 7,.p 3459,.f 13,.f 5,.f 11,.f 43,.f 61,.f 7,
    .f 5,.f 41,.s [] 13,.r [4052407,506551,23],.f 109,.f 5,.f 7,.f 11,.f 241,.r [107],.f 5,.f 19,
@@ -6800,7 +6795,7 @@ private def d9219 : List HundredTable.Evidence :=
    .p 27801,.f 37,.p 27807,.f 2939,.f 5,.f 7,.f 29,.f 31,.s [673,337] 13,.f 5,.f 13,.f 461,
    .f 7,.f 19,.f 5,.f 11,.v [55807,109],.f 23,.f 59,.f 5,.f 2129,.f 47,.p 27867,.f 13]
 private theorem g9219 : excludedRange 9219 72 :=
-  checkedRange 9219 72 d9219 (by decide) (by decide +kernel)
+  checkedRange 9219 72 d9219
 private def d9291 : List HundredTable.Evidence :=
   [.f 5,.f 1297,.f 7,.f 17,.p 27885,.f 5,.p 27891,.f 101,.f 19,.f 7,.f 5,.f 29,
    .f 13,.f 11,.f 31,.f 5,.f 7,.f 139,.p 27927,.f 251,.f 5,.v [],.f 953,.f 7,
@@ -6809,7 +6804,7 @@ private def d9291 : List HundredTable.Evidence :=
    .r [1531,383],.r [39251],.f 5,.f 7,.f 1523,.f 59,.f 17,.f 5,.p 28041,.f 11,.f 7,.f 73,
    .f 5,.f 347,.f 23,.f 2081,.f 13,.f 5,.f 43,.r [719],.f 11,.f 29,.f 5,.f 17]
 private theorem g9291 : excludedRange 9291 72 :=
-  checkedRange 9291 72 d9291 (by decide) (by decide +kernel)
+  checkedRange 9291 72 d9291
 private def d9363 : List HundredTable.Evidence :=
   [.f 7,.v [19],.p 28095,.f 5,.f 31,.f 13,.f 359,.f 7,.f 5,.v [],.f 5419,.r [89],
    .f 19,.f 5,.f 7,.f 2897,.f 17,.r [503],.f 5,.f 47,.p 28149,.f 7,.p 28155,.f 5,
@@ -6818,7 +6813,7 @@ private def d9363 : List HundredTable.Evidence :=
    .f 5,.f 7,.f 17,.f 11,.d [2224837] [13] 7,.f 5,.f 1789,.f 29,.f 7,.f 13,.f 5,.f 23,
    .f 73,.r [197],.f 11,.f 5,.f 1069,.f 227,.f 31,.f 17,.f 5,.f 19,.f 7,.p 14151]
 private theorem g9363 : excludedRange 9363 72 :=
-  checkedRange 9363 72 d9363 (by decide) (by decide +kernel)
+  checkedRange 9363 72 d9363
 private def d9435 : List HundredTable.Evidence :=
   [.f 107,.f 5,.f 41,.p 14157,.f 439,.f 7,.f 5,.v [],.f 43,.s [] 7,.f 23,.f 5,
    .f 7,.f 1049,.v [499],.r [29030401,233],.f 5,.f 353,.f 37,.f 7,.f 839,.f 5,.f 113,.f 11,
@@ -6827,7 +6822,7 @@ private def d9435 : List HundredTable.Evidence :=
    .f 4349,.f 5009,.f 13,.f 5,.v [],.r [29147137,53],.f 7,.f 37,.f 5,.v [],.f 89,.f 331,
    .r [29168641,1151],.f 5,.f 1873,.f 13,.p 28497,.f 101,.f 5,.f 11,.f 7,.f 67,.f 29,.f 5]
 private theorem g9435 : excludedRange 9435 72 :=
-  checkedRange 9435 72 d9435 (by decide) (by decide +kernel)
+  checkedRange 9435 72 d9435
 private def d9507 : List HundredTable.Evidence :=
   [.v [],.f 19,.p 28527,.f 7,.f 5,.v [],.f 11,.f 23,.f 17,.f 5,.f 7,.r [29239297,11],
    .f 41,.r [29245441,751,47],.f 5,.f 31,.f 47,.f 7,.p 28575,.f 5,.f 19,.f 5519,.f 43,.p 14295,
@@ -6836,7 +6831,7 @@ private def d9507 : List HundredTable.Evidence :=
    .r [11],.f 5,.f 11,.f 151,.f 7,.f 23,.f 5,.f 109,.f 13,.f 37,.f 19,.f 5,
    .p 28701,.f 11,.f 73,.f 47,.f 5,.f 43,.f 7,.v [29411329],.f 181,.f 5,.f 137,.r [443]]
 private theorem g9507 : excludedRange 9507 72 :=
-  checkedRange 9507 72 d9507 (by decide) (by decide +kernel)
+  checkedRange 9507 72 d9507
 private def d9579 : List HundredTable.Evidence :=
   [.f 11,.f 7,.f 5,.f 89,.f 17,.f 19,.p 28755,.f 5,.f 7,.f 967,.f 13,.f 11,
    .f 5,.f 29,.p 28779,.f 7,.f 61,.f 5,.p 28791,.p 14397,.p 28797,.f 17,.f 5,.f 13,
@@ -6845,7 +6840,7 @@ private def d9579 : List HundredTable.Evidence :=
    .f 367,.f 13,.f 7,.f 211,.f 5,.f 2239,.f 53,.f 11,.r [29598721,14799361,179],.f 5,.f 197,.f 37,
    .f 59,.f 1949,.f 5,.f 41,.f 7,.f 193,.f 11,.f 5,.v [],.r [113],.f 107,.f 7]
 private theorem g9579 : excludedRange 9579 72 :=
-  checkedRange 9579 72 d9579 (by decide) (by decide +kernel)
+  checkedRange 9579 72 d9579
 private def d9651 : List HundredTable.Evidence :=
   [.f 5,.f 23,.f 173,.f 13,.f 227,.f 5,.f 7,.f 43,.f 269,.f 19,.f 5,.f 103,
    .p 28989,.f 7,.f 229,.f 5,.f 11,.f 17,.f 83,.p 14505,.f 5,.p 3627,.p 29019,.p 14511,
@@ -6854,7 +6849,7 @@ private def d9651 : List HundredTable.Evidence :=
    .f 7,.f 11,.f 5,.f 17,.p 29109,.v [157,79],.f 67,.f 5,.p 29121,.f 29,.f 151,.r [83],
    .f 5,.f 37,.f 7,.f 137,.f 73,.f 5,.f 19,.v [29853697,2132407,19],.f 13,.f 7,.f 5,.f 11]
 private theorem g9651 : excludedRange 9651 72 :=
-  checkedRange 9651 72 d9651 (by decide) (by decide +kernel)
+  checkedRange 9651 72 d9651
 private def d9723 : List HundredTable.Evidence :=
   [.f 1601,.f 41,.f 139,.f 5,.f 7,.f 359,.f 283,.r [89],.f 5,.f 13,.f 11,.f 7,
    .f 191,.f 5,.f 29,.f 853,.f 31,.s [] 13,.f 5,.p 14613,.f 4409,.f 11,.f 13,.f 5,
@@ -6863,11 +6858,11 @@ private def d9723 : List HundredTable.Evidence :=
    .f 5,.f 67,.p 29319,.f 19,.f 467,.f 5,.f 11,.f 61,.p 29337,.f 109,.f 5,.f 479,
    .f 7,.f 13,.r [30059521,131],.f 5,.f 17,.f 11,.p 29367,.f 7,.f 5,.f 53,.f 19,.p 14691]
 private theorem g9723 : excludedRange 9723 72 :=
-  checkedRange 9723 72 d9723 (by decide) (by decide +kernel)
+  checkedRange 9723 72 d9723
 private def d9795 : List HundredTable.Evidence :=
   [.f 29,.f 5,.f 7,.s [30099457] 19,.f 11]
 private theorem g9795 : excludedRange 9795 5 :=
-  checkedRange 9795 5 d9795 (by decide) (by decide +kernel)
+  checkedRange 9795 5 d9795
 private def d9801 : List HundredTable.Evidence :=
   [.f 5,.v [],.f 101,.f 7,.f 47,.f 5,.v [],.f 1277,.r [101],.f 11,.f 5,.f 19,
    .f 23,.v [30148609],.f 131,.f 5,.f 521,.f 7,.p 29457,.v [19],.f 5,.f 5903,.f 13,.f 29,
@@ -6876,7 +6871,7 @@ private def d9801 : List HundredTable.Evidence :=
    .f 13,.f 19,.f 5,.f 47,.f 7,.f 11,.f 17,.f 5,.p 29571,.f 2399,.f 23,.f 7,
    .f 5,.f 13,.f 31,.f 139,.f 11,.f 5,.f 7,.f 103,.f 19,.d [223] [13] 7,.f 5,.f 17]
 private theorem g9801 : excludedRange 9801 72 :=
-  checkedRange 9801 72 d9801 (by decide) (by decide +kernel)
+  checkedRange 9801 72 d9801
 private def d9873 : List HundredTable.Evidence :=
   [.f 43,.f 7,.f 13,.f 5,.p 29631,.f 439,.v [30348289],.f 3881,.f 5,.f 23,.p 29649,.f 757,
    .f 3449,.f 5,.f 11,.f 7,.f 17,.f 751,.f 5,.v [],.f 1811,.f 31,.f 7,.f 5,
@@ -6885,7 +6880,7 @@ private def d9873 : List HundredTable.Evidence :=
    .f 5,.v [],.f 7,.f 929,.f 31,.f 5,.f 13,.f 23,.f 41,.f 7,.f 5,.v [],
    .p 29799,.f 37,.f 233,.f 5,.f 7,.f 89,.f 239,.f 13,.f 5,.f 11,.f 6011,.f 7]
 private theorem g9873 : excludedRange 9873 72 :=
-  checkedRange 9873 72 d9873 (by decide) (by decide +kernel)
+  checkedRange 9873 72 d9873
 private def d9945 : List HundredTable.Evidence :=
   [.f 19,.f 5,.p 29841,.f 1289,.p 29847,.v [30566401,19],.f 5,.f 419,.f 11,.f 1871,.d [4368823,546103,13] [] 7,.f 5,
    .f 17,.f 7,.f 43,.f 1231,.f 5,.f 241,.f 727,.f 11,.f 7,.f 5,.f 2029,.f 71,
@@ -6894,7 +6889,7 @@ private def d9945 : List HundredTable.Evidence :=
    .f 7,.f 367,.f 449,.f 5,.f 11,.f 29,.f 173,.f 7,.f 5,.f 19,.f 139,.f 53,
    .f 13,.f 5,.f 7,.f 11,.f 1373,.f 1409,.f 5,.f 283,.f 317,.f 7,.f 2731,.f 5]
 private theorem g9945 : excludedRange 9945 72 :=
-  checkedRange 9945 72 d9945 (by decide) (by decide +kernel)
+  checkedRange 9945 72 d9945
 private def d10017 : List HundredTable.Evidence :=
   [.v [],.f 13,.f 11,.f 23,.f 5,.f 61,.f 6967,.f 5927,.f 17,.f 5,.f 29,.f 7,
    .v [19],.f 11,.f 5,.v [],.f 157,.f 1579,.f 7,.f 5,.f 1223,.f 97,.f 71,.f 19,
@@ -6903,7 +6898,7 @@ private def d10017 : List HundredTable.Evidence :=
    .p 30195,.f 5,.v [],.f 6287,.f 797,.f 7,.f 5,.f 421,.r [30944257,41],.f 11,.f 3947,.f 5,
    .f 7,.f 19,.f 1583,.f 31,.f 5,.f 37,.f 13,.f 7,.f 11,.f 5,.f 47,.f 43]
 private theorem g10017 : excludedRange 10017 72 :=
-  checkedRange 10017 72 d10017 (by decide) (by decide +kernel)
+  checkedRange 10017 72 d10017
 private def d10089 : List HundredTable.Evidence :=
   [.f 23,.p 15135,.f 5,.f 5849,.f 17,.f 271,.r [4430263,101],.f 5,.f 19,.f 7,.v [31024129],.r [41],
    .f 5,.f 487,.r [2657],.r [23],.f 7,.f 5,.f 11,.r [57397,11],.f 13,.f 17,.f 5,.f 7,
@@ -6912,7 +6907,7 @@ private def d10089 : List HundredTable.Evidence :=
    .p 30411,.f 6323,.p 30417,.f 7,.f 5,.f 31,.f 29,.f 17,.f 7883,.f 5,.f 7,.f 13,
    .f 149,.p 15225,.f 5,.f 431,.f 73,.f 7,.r [31196161,41],.f 5,.f 199,.f 23,.p 30477,.r [11]]
 private theorem g10089 : excludedRange 10089 72 :=
-  checkedRange 10089 72 d10089 (by decide) (by decide +kernel)
+  checkedRange 10089 72 d10089
 private def d10161 : List HundredTable.Evidence :=
   [.f 5,.f 11,.f 53,.f 349,.p 30495,.f 5,.f 83,.f 7,.v [2403013,109],.f 59,.f 5,.f 29,
    .f 11,.f 13,.f 7,.f 5,.f 103,.f 17,.p 30537,.r [563],.f 5,.f 7,.v [31282177,1609],.f 11,
@@ -6921,7 +6916,7 @@ private def d10161 : List HundredTable.Evidence :=
    .f 5867,.f 7,.f 5,.f 17,.f 13,.p 15321,.r [11],.f 5,.f 7,.f 311,.v [19],.r [31395841,152407,19051,11],
    .f 5,.f 2971,.f 193,.f 7,.p 30675,.f 5,.f 23,.f 11,.f 17,.f 19,.f 5,.f 97]
 private theorem g10161 : excludedRange 10161 72 :=
-  checkedRange 10161 72 d10161 (by decide) (by decide +kernel)
+  checkedRange 10161 72 d10161
 private def d10233 : List HundredTable.Evidence :=
   [.r [31435777,11],.f 7177,.f 31,.f 5,.f 823,.f 7,.f 11,.f 1187,.f 5,.f 127,.p 30729,.v [31469569],
    .f 7,.f 5,.v [],.f 113,.f 19,.f 11,.f 5,.f 7,.f 571,.f 3697,.f 1447,.f 5,
@@ -6930,7 +6925,7 @@ private def d10233 : List HundredTable.Evidence :=
    .f 5,.f 709,.f 11,.s [241] 11,.v [37,19],.f 5,.f 7,.f 29,.p 30867,.f 4297,.f 5,.f 79,
    .f 4871,.f 7,.f 283,.f 5,.f 17,.f 41,.f 73,.s [31641601,17443] 7,.f 5,.f 373,.f 43,.f 13]
 private theorem g10233 : excludedRange 10233 72 :=
-  checkedRange 10233 72 d10233 (by decide) (by decide +kernel)
+  checkedRange 10233 72 d10233
 private def d10305 : List HundredTable.Evidence :=
   [.f 11,.f 5,.f 977,.f 7,.f 7561,.f 1783,.f 5,.v [],.f 151,.f 17,.f 7,.f 5,
    .f 13,.p 15477,.f 23,.f 6271,.f 5,.f 7,.f 71,.f 2143,.f 19,.f 5,.f 11,.f 31,
@@ -6939,7 +6934,7 @@ private def d10305 : List HundredTable.Evidence :=
    .f 1847,.v [4543927,567991,70999],.f 257,.f 5,.f 7,.f 673,.f 31,.f 11,.f 5,.f 389,.f 19,.f 7,
    .f 17,.f 5,.v [],.r [156899],.f 13,.v [31856641,15928321,7964161,229],.f 5,.f 73,.r [31865857,83],.f 1483,.f 29,.f 5]
 private theorem g10305 : excludedRange 10305 72 :=
-  checkedRange 10305 72 d10305 (by decide) (by decide +kernel)
+  checkedRange 10305 72 d10305
 private def d10377 : List HundredTable.Evidence :=
   [.v [],.f 7,.p 31137,.f 41,.f 5,.f 11,.f 89,.r [2081],.f 7,.f 5,.v [],.f 23,
    .f 43,.f 31,.f 5,.f 7,.f 11,.f 71,.f 13,.f 5,.p 31191,.f 107,.f 7,.v [31948801,15974401,19],
@@ -6948,7 +6943,7 @@ private def d10377 : List HundredTable.Evidence :=
    .f 197,.f 5,.f 7,.f 53,.p 31287,.f 2417,.f 5,.f 43,.f 17,.f 7,.r [11],.f 5,
    .f 11,.p 15657,.f 19,.f 4451,.f 5,.f 67,.v [32080897,16040449],.f 241,.f 73,.f 5,.f 13,.f 7]
 private theorem g10377 : excludedRange 10377 72 :=
-  checkedRange 10377 72 d10377 (by decide) (by decide +kernel)
+  checkedRange 10377 72 d10377
 private def d10449 : List HundredTable.Evidence :=
   [.f 61,.f 17,.f 5,.f 31,.p 31359,.r [743],.f 7,.f 5,.f 23,.f 19,.f 11,.f 13,
    .f 5,.f 7,.f 47,.f 151,.f 59,.f 5,.f 17,.f 5387,.f 7,.f 11,.f 5,.f 89,
@@ -6957,7 +6952,7 @@ private def d10449 : List HundredTable.Evidence :=
    .f 7,.r [32249857,149],.f 13,.p 7875,.f 5,.v [],.f 11,.f 7,.f 107,.f 5,.f 163,.v [4611511,576439],
    .f 67,.f 47,.f 5,.f 13,.f 349,.f 11,.f 19,.f 5,.f 1039,.f 7,.f 3797,.f 29]
 private theorem g10449 : excludedRange 10449 72 :=
-  checkedRange 10449 72 d10449 (by decide) (by decide +kernel)
+  checkedRange 10449 72 d10449
 private def d10521 : List HundredTable.Evidence :=
   [.f 5,.v [],.f 97,.f 59,.f 7,.f 5,.p 31581,.r [530197,179],.f 79,.r [1902833],.f 5,.f 7,
    .p 31599,.f 19,.f 17,.f 5,.f 3511,.f 13,.f 7,.p 7905,.f 5,.v [],.f 109,.f 41,
@@ -6966,7 +6961,7 @@ private def d10521 : List HundredTable.Evidence :=
    .f 11,.s [97] 7,.f 5,.f 19,.p 31719,.f 7,.f 2593,.f 5,.f 13,.f 29,.f 5479,.f 11,
    .f 5,.f 83,.f 59,.r [617],.f 41,.f 5,.f 53,.f 7,.f 103,.f 13,.f 5,.v []]
 private theorem g10521 : excludedRange 10521 72 :=
-  checkedRange 10521 72 d10521 (by decide) (by decide +kernel)
+  checkedRange 10521 72 d10521
 private def d10593 : List HundredTable.Evidence :=
   [.f 2797,.v [1579],.f 7,.f 5,.f 7547,.f 277,.v [19],.f 37,.f 5,.f 7,.f 13,.f 43,
    .r [59],.f 5,.f 29,.f 79,.f 7,.f 19,.f 5,.f 107,.f 11,.f 643,.f 151,.f 5,
@@ -6975,7 +6970,7 @@ private def d10593 : List HundredTable.Evidence :=
    .f 5,.f 13,.f 67,.f 7,.f 7079,.f 5,.f 43,.f 19,.p 31947,.f 89,.f 5,.f 109,
    .f 4801,.f 17,.f 13,.f 5,.f 11,.f 7,.p 31977,.f 3557,.f 5,.f 6761,.s [337] 13,.f 23]
 private theorem g10593 : excludedRange 10593 72 :=
-  checkedRange 10593 72 d10593 (by decide) (by decide +kernel)
+  checkedRange 10593 72 d10593
 private def d10665 : List HundredTable.Evidence :=
   [.f 7,.f 5,.f 19,.f 11,.f 31,.f 163,.f 5,.f 7,.f 137,.f 37,.f 373,.f 5,
    .f 2137,.f 71,.f 7,.f 2237,.f 5,.v [],.r [275783],.f 401,.f 211,.f 5,.f 23,.f 17,
@@ -6984,7 +6979,7 @@ private def d10665 : List HundredTable.Evidence :=
    .f 1181,.f 7,.f 281,.f 5,.f 97,.f 3677,.f 107,.f 13,.f 5,.f 17,.f 11,.f 19,
    .r [23],.f 5,.p 32181,.f 7,.f 1123,.r [32962561,101],.f 5,.f 131,.f 13,.f 11,.f 7,.f 5]
 private theorem g10665 : excludedRange 10665 72 :=
-  checkedRange 10665 72 d10665 (by decide) (by decide +kernel)
+  checkedRange 10665 72 d10665
 private def d10737 : List HundredTable.Evidence :=
   [.f 73,.f 907,.f 17,.f 347,.f 5,.f 7,.f 19,.v [33005569],.f 11,.f 5,.f 263,.f 37,
    .f 7,.f 127,.f 5,.f 29,.f 3347,.f 61,.r [3389],.f 5,.p 32271,.v [1399],.f 13,.f 59,
@@ -6993,7 +6988,7 @@ private def d10737 : List HundredTable.Evidence :=
    .f 13,.f 5,.p 32361,.v [79],.f 11,.f 17,.f 5,.f 47,.f 31,.p 16191,.f 103,.f 5,
    .p 32391,.f 7,.f 53,.f 11,.f 5,.f 23,.p 32409,.p 8103,.f 7,.f 5,.f 17,.v [19]]
 private theorem g10737 : excludedRange 10737 72 :=
-  checkedRange 10737 72 d10737 (by decide) (by decide +kernel)
+  checkedRange 10737 72 d10737
 private def d10809 : List HundredTable.Evidence :=
   [.f 983,.f 29,.f 5,.f 7,.f 101,.f 97,.f 61,.f 5,.f 599,.f 157,.f 7,.f 71,
    .f 5,.f 11,.p 32469,.f 13,.f 23,.f 5,.v [],.f 89,.r [173],.f 1567,.f 5,.v [],
@@ -7002,7 +6997,7 @@ private def d10809 : List HundredTable.Evidence :=
    .f 19,.f 17,.f 37,.s [1076191] 13,.f 5,.f 43,.f 13,.f 173,.s [] 7,.f 5,.f 233,.f 7,
    .f 257,.f 109,.f 5,.f 41,.p 32619,.f 6197,.f 7,.f 5,.f 11,.f 59,.r [41],.f 773]
 private theorem g10809 : excludedRange 10809 72 :=
-  checkedRange 10809 72 d10809 (by decide) (by decide +kernel)
+  checkedRange 10809 72 d10809
 private def d10881 : List HundredTable.Evidence :=
   [.f 5,.f 7,.f 73,.f 547,.f 761,.f 5,.v [],.f 11,.f 7,.r [1153589],.f 5,.f 17,
    .f 449,.f 23,.f 19,.f 5,.f 29,.f 103,.f 11,.r [59],.f 5,.f 13,.f 7,.r [1970417],
@@ -7011,7 +7006,7 @@ private def d10881 : List HundredTable.Evidence :=
    .f 1091,.p 16395,.f 5,.f 11,.f 19,.f 5581,.f 4253,.f 5,.f 59,.f 7,.p 32817,.f 23,
    .f 5,.v [],.f 11,.r [257],.f 7,.f 5,.f 137,.f 31,.p 32847,.p 16425,.f 5,.f 7]
 private theorem g10881 : excludedRange 10881 72 :=
-  checkedRange 10881 72 d10881 (by decide) (by decide +kernel)
+  checkedRange 10881 72 d10881
 private def d10953 : List HundredTable.Evidence :=
   [.f 199,.f 11,.f 29,.f 5,.f 433,.f 53,.f 7,.f 17,.f 5,.f 71,.f 23,.f 317,
    .f 11,.f 5,.f 13,.f 2969,.f 2069,.f 37,.f 5,.v [],.f 7,.r [11],.f 157,.f 5,
@@ -7020,7 +7015,7 @@ private def d10953 : List HundredTable.Evidence :=
    .f 5,.f 6037,.f 79,.f 127,.f 541,.f 5,.f 37,.f 7,.f 11,.f 31,.f 5,.v [],
    .f 29,.f 431,.f 7,.f 5,.f 227,.r [11],.f 13,.f 11,.f 5,.f 7,.f 181,.r [23]]
 private theorem g10953 : excludedRange 10953 72 :=
-  checkedRange 10953 72 d10953 (by decide) (by decide +kernel)
+  checkedRange 10953 72 d10953
 private def d11025 : List HundredTable.Evidence :=
   [.f 1201,.f 5,.f 47,.f 17,.f 7,.s [16267] 7,.f 5,.f 13,.f 71,.f 43,.f 7121,.f 5,
    .f 173,.p 16557,.f 113,.f 107,.f 5,.f 11,.f 7,.f 37,.f 13,.f 5,.f 19,.f 373,
@@ -7029,7 +7024,7 @@ private def d11025 : List HundredTable.Evidence :=
    .r [11],.f 47,.f 11,.f 5,.f 41,.f 7,.f 17,.f 83,.f 5,.f 79,.f 383,.f 13,
    .f 7,.f 5,.f 347,.f 109,.f 2833,.r [251],.f 5,.f 7,.p 33279,.f 3877,.f 89,.f 5]
 private theorem g11025 : excludedRange 11025 72 :=
-  checkedRange 11025 72 d11025 (by decide) (by decide +kernel)
+  checkedRange 11025 72 d11025
 private def d11097 : List HundredTable.Evidence :=
   [.f 11,.f 1571,.f 7,.f 29,.f 5,.f 73,.f 31,.f 19,.f 97,.f 5,.f 211,.f 11,
    .f 3623,.f 13,.f 5,.f 67,.f 7,.f 59,.f 139,.f 5,.f 53,.f 37,.f 11,.f 7,
@@ -7038,7 +7033,7 @@ private def d11097 : List HundredTable.Evidence :=
    .p 33435,.f 5,.f 17,.f 7,.f 13,.f 719,.f 5,.f 11,.p 33459,.f 8171,.f 7,.f 5,
    .f 7757,.f 29,.f 41,.v [199],.f 5,.f 7,.f 11,.f 17,.f 31,.f 5,.f 241,.f 47]
 private theorem g11097 : excludedRange 11097 72 :=
-  checkedRange 11097 72 d11097 (by decide) (by decide +kernel)
+  checkedRange 11097 72 d11097
 private def d11169 : List HundredTable.Evidence :=
   [.f 7,.f 23,.f 5,.v [],.f 59,.f 11,.f 13,.f 5,.f 2609,.f 271,.f 67,.f 19,
    .f 5,.v [],.f 7,.f 89,.f 11,.f 5,.f 29,.f 13,.f 2377,.f 7,.f 5,.f 37,
@@ -7047,7 +7042,7 @@ private def d11169 : List HundredTable.Evidence :=
    .f 101,.f 7,.f 151,.p 8415,.f 5,.v [],.f 53,.f 7793,.f 7,.f 5,.f 13,.r [34492417,1297,11],
    .f 11,.r [113],.f 5,.f 7,.f 701,.f 3769,.s [2654917] 7,.f 5,.f 19,.p 16857,.f 7,.f 11]
 private theorem g11169 : excludedRange 11169 72 :=
-  checkedRange 11169 72 d11169 (by decide) (by decide +kernel)
+  checkedRange 11169 72 d11169
 private def d11241 : List HundredTable.Evidence :=
   [.f 5,.f 61,.f 1097,.f 227,.f 29,.f 5,.v [],.f 73,.f 17,.f 2287,.f 5,.v [],
    .f 7,.f 107,.f 3923,.f 5,.f 643,.f 31,.f 4177,.f 7,.f 5,.f 11,.f 191,.v [19],
@@ -7056,7 +7051,7 @@ private def d11241 : List HundredTable.Evidence :=
    .f 31,.s [336727] 7,.f 5,.f 13,.r [11],.f 19,.f 7,.f 5,.f 1543,.r [521],.f 97,.f 17,
    .f 5,.f 7,.f 29,.f 4289,.f 13,.f 5,.f 3019,.f 23,.f 7,.f 103,.f 5,.f 1009]
 private theorem g11241 : excludedRange 11241 72 :=
-  checkedRange 11241 72 d11241 (by decide) (by decide +kernel)
+  checkedRange 11241 72 d11241
 private def d11313 : List HundredTable.Evidence :=
   [.f 19,.f 1153,.f 5077,.f 5,.f 11,.f 13,.f 79,.f 31,.f 5,.f 163,.f 7,.f 1601,
    .p 33975,.f 5,.f 5107,.f 11,.f 53,.f 7,.f 5,.f 19,.f 233,.f 17,.f 43,.f 5,
@@ -7065,7 +7060,7 @@ private def d11313 : List HundredTable.Evidence :=
    .f 5,.f 89,.f 809,.f 41,.f 7,.f 5,.p 34101,.f 17,.f 3517,.f 13,.f 5,.f 7,
    .f 239,.v [34940929],.f 3413,.f 5,.f 23,.f 43,.f 7,.f 67,.f 5,.f 31,.f 11,.f 1433]
 private theorem g11313 : excludedRange 11313 72 :=
-  checkedRange 11313 72 d11313 (by decide) (by decide +kernel)
+  checkedRange 11313 72 d11313
 private def d11385 : List HundredTable.Evidence :=
   [.f 17,.f 5,.f 131,.f 71,.f 19,.f 29,.f 5,.f 751,.f 7,.f 11,.f 571,.f 5,
    .p 34191,.f 79,.f 1321,.f 7,.f 5,.f 17,.f 47,.s [] 7,.f 11,.f 5,.f 7,.f 19,
@@ -7074,7 +7069,7 @@ private def d11385 : List HundredTable.Evidence :=
    .r [1889],.f 347,.f 7,.f 5,.v [],.f 11,.f 769,.f 1721,.f 5,.f 7,.p 34329,.f 31,
    .f 431,.f 5,.f 67,.f 13,.f 7,.f 47,.f 5,.f 1427,.f 17,.f 191,.f 2179,.f 5]
 private theorem g11385 : excludedRange 11385 72 :=
-  checkedRange 11385 72 d11385 (by decide) (by decide +kernel)
+  checkedRange 11385 72 d11385
 private def d11457 : List HundredTable.Evidence :=
   [.p 34371,.r [11],.f 71,.f 11,.f 5,.f 311,.f 7,.f 43,.f 19,.f 5,.f 73,.f 59,
    .f 23,.f 7,.f 5,.v [],.p 34419,.f 13,.f 31,.f 5,.f 7,.f 8011,.f 2693,.f 331,
@@ -7083,7 +7078,7 @@ private def d11457 : List HundredTable.Evidence :=
    .f 7,.f 5,.f 43,.r [131],.r [509],.f 7451,.f 5,.f 7,.f 13,.f 67,.f 11,.f 5,
    .f 647,.f 131,.f 7,.f 101,.f 5,.f 19,.f 359,.f 109,.f 37,.f 5,.f 59,.f 41]
 private theorem g11457 : excludedRange 11457 72 :=
-  checkedRange 11457 72 d11457 (by decide) (by decide +kernel)
+  checkedRange 11457 72 d11457
 private def d11529 : List HundredTable.Evidence :=
   [.f 211,.f 71,.f 5,.f 139,.f 7,.f 397,.f 29,.f 5,.f 11,.f 17,.f 13,.f 7,
    .f 5,.f 269,.f 3559,.f 47,.r [35466241,2533303,316663,23],.f 5,.f 7,.f 11,.v [19],.f 43,.f 5,.f 13,
@@ -7092,7 +7087,7 @@ private def d11529 : List HundredTable.Evidence :=
    .p 34731,.f 13,.f 19,.f 3271,.f 5,.f 7,.f 461,.f 23,.r [35589121,43,11],.f 5,.p 34761,.v [157,79],
    .f 7,.f 97,.f 5,.f 11,.f 29,.f 53,.f 491,.f 5,.f 1931,.f 19,.f 31,.s [] 7]
 private theorem g11529 : excludedRange 11529 72 :=
-  checkedRange 11529 72 d11529 (by decide) (by decide +kernel)
+  checkedRange 11529 72 d11529
 private def d11601 : List HundredTable.Evidence :=
   [.f 5,.f 857,.f 7,.f 13,.v [35650561,2797,1399],.f 5,.f 23,.f 61,.p 34827,.f 7,.f 5,.f 239,
    .f 73,.f 11,.f 3373,.f 5,.f 7,.p 17427,.f 103,.r [47],.f 5,.f 29,.f 17,.f 7,
@@ -7101,7 +7096,7 @@ private def d11601 : List HundredTable.Evidence :=
    .f 131,.r [35788801,9433,53],.f 5,.f 7,.f 23,.f 1213,.f 19,.f 5,.f 17,.f 11,.f 7,.f 4967,
    .f 5,.f 1583,.f 797,.r [211,53],.r [35834881,307,11],.f 5,.p 35001,.r [23],.f 11,.f 4481,.f 5,.f 71]
 private theorem g11601 : excludedRange 11601 72 :=
-  checkedRange 11601 72 d11601 (by decide) (by decide +kernel)
+  checkedRange 11601 72 d11601
 private def d11673 : List HundredTable.Evidence :=
   [.f 7,.f 17,.f 463,.f 5,.f 2503,.f 4129,.f 43,.f 7,.f 5,.f 13,.v [1039],.p 8763,
    .f 47,.f 5,.f 7,.r [89],.p 35067,.d [2762437] [13] 7,.f 5,.f 31,.f 19,.f 7,.f 13,.f 5,
@@ -7110,7 +7105,7 @@ private def d11673 : List HundredTable.Evidence :=
    .f 5,.f 7,.f 31,.f 11,.f 17,.f 5,.f 6043,.f 1619,.f 7,.f 61,.f 5,.f 47,
    .f 41,.f 13,.f 11,.f 5,.f 3617,.f 29,.p 35217,.f 211,.f 5,.f 17,.f 7,.f 83]
 private theorem g11673 : excludedRange 11673 72 :=
-  checkedRange 11673 72 d11673 (by decide) (by decide +kernel)
+  checkedRange 11673 72 d11673
 private def d11745 : List HundredTable.Evidence :=
   [.f 23,.f 5,.f 13,.v [13759],.f 199,.f 7,.f 5,.f 2909,.f 53,.f 31,.s [] 11,.f 5,
    .f 7,.f 2011,.f 17,.f 13,.f 5,.f 1459,.f 59,.f 7,.f 43,.f 5,.f 29,.f 11,
@@ -7119,7 +7114,7 @@ private def d11745 : List HundredTable.Evidence :=
    .f 17,.f 373,.f 167,.f 5,.f 4931,.f 5023,.f 7,.r [911],.f 5,.v [],.f 1033,.f 197,
    .p 35415,.f 5,.f 19,.f 43,.p 35427,.f 17,.f 5,.f 11,.f 7,.f 23,.f 41,.f 5]
 private theorem g11745 : excludedRange 11745 72 :=
-  checkedRange 11745 72 d11745 (by decide) (by decide +kernel)
+  checkedRange 11745 72 d11745
 private def d11817 : List HundredTable.Evidence :=
   [.f 947,.r [617],.f 1621,.f 7,.f 5,.f 59,.f 11,.f 4093,.f 13,.f 5,.f 7,.f 557,
    .f 367,.f 113,.f 5,.f 73,.v [2796229],.f 7,.r [36357121,4157],.f 5,.f 23,.f 13,.f 281,.r [36372481,683],
@@ -7128,7 +7123,7 @@ private def d11817 : List HundredTable.Evidence :=
    .r [11],.f 5,.f 11,.r [83],.f 7,.r [597781,257],.f 5,.f 79,.f 47,.p 17811,.f 1109,.f 5,
    .f 13,.f 11,.f 6661,.r [1307],.f 5,.f 359,.f 7,.f 3457,.f 71,.f 5,.f 401,.v [829]]
 private theorem g11817 : excludedRange 11817 72 :=
-  checkedRange 11817 72 d11817 (by decide) (by decide +kernel)
+  checkedRange 11817 72 d11817
 private def d11889 : List HundredTable.Evidence :=
   [.f 11,.f 7,.f 5,.f 937,.f 127,.f 43,.f 17,.f 5,.f 7,.r [11],.p 35697,.f 11,
    .f 5,.f 19,.f 13,.f 7,.f 73,.f 5,.p 35721,.f 7573,.f 31,.f 83,.f 5,.f 17,
@@ -7137,7 +7132,7 @@ private def d11889 : List HundredTable.Evidence :=
    .f 43,.f 41,.f 7,.f 19,.f 5,.f 13,.f 113,.f 11,.p 35835,.f 5,.p 35841,.f 199,
    .f 139,.p 17925,.f 5,.f 23,.f 7,.p 17931,.f 11,.f 5,.f 1093,.r [2160881],.f 19,.f 7]
 private theorem g11889 : excludedRange 11889 72 :=
-  checkedRange 11889 72 d11889 (by decide) (by decide +kernel)
+  checkedRange 11889 72 d11889
 private def d11961 : List HundredTable.Evidence :=
   [.f 5,.f 167,.f 17,.f 5477,.f 53,.f 5,.f 7,.f 13,.f 37,.f 29,.f 5,.f 839,
    .v [79],.f 7,.f 23,.f 5,.f 11,.f 19,.f 41,.f 17,.f 5,.v [],.f 67,.r [71],
@@ -7146,7 +7141,7 @@ private def d11961 : List HundredTable.Evidence :=
    .f 7,.f 11,.f 5,.f 6653,.r [23],.f 17,.f 599,.f 5,.v [],.f 53,.f 4783,.f 13,
    .f 5,.v [],.f 7,.f 4673,.f 101,.f 5,.f 71,.f 29,.p 36087,.f 7,.f 5,.f 11]
 private theorem g11961 : excludedRange 11961 72 :=
-  checkedRange 11961 72 d11961 (by decide) (by decide +kernel)
+  checkedRange 11961 72 d11961
 private def d12033 : List HundredTable.Evidence :=
   [.f 13,.r [83],.f 19,.f 5,.f 7,.f 787,.v [109],.r [173],.f 5,.f 131,.f 11,.f 7,
    .v [37002241,18501121,9250561,151,19],.f 5,.f 419,.f 17,.r [43,11],.f 67,.f 5,.f 971,.p 36159,.f 11,.f 1627,.f 5,
@@ -7155,7 +7150,7 @@ private def d12033 : List HundredTable.Evidence :=
    .f 5,.f 17,.v [139],.f 311,.f 13,.f 5,.f 11,.f 139,.v [37137409],.f 23,.f 5,.f 19,
    .f 7,.r [251],.f 31,.f 5,.f 1279,.f 11,.f 17,.f 7,.f 5,.f 41,.r [149],.d [5311927,663991] [] 7]
 private theorem g12033 : excludedRange 12033 72 :=
-  checkedRange 12033 72 d12033 (by decide) (by decide +kernel)
+  checkedRange 12033 72 d12033
 private def d12105 : List HundredTable.Evidence :=
   [.r [23],.f 5,.f 7,.f 47,.f 11,.f 107,.f 5,.v [],.f 23,.f 7,.f 29,.f 5,
    .f 37,.s [] 11,.f 4153,.f 11,.f 5,.p 18183,.r [1619],.f 13,.f 151,.f 5,.v [],.f 7,
@@ -7164,7 +7159,7 @@ private def d12105 : List HundredTable.Evidence :=
    .f 11,.f 37,.f 47,.f 5,.f 31,.v [2873029],.f 23,.r [1019],.f 5,.f 211,.f 7,.f 11,
    .r [37370881,18685441,257],.f 5,.f 17,.f 19,.f 71,.f 7,.f 5,.f 97,.f 29,.r [23],.f 11,.f 5]
 private theorem g12105 : excludedRange 12105 72 :=
-  checkedRange 12105 72 d12105 (by decide) (by decide +kernel)
+  checkedRange 12105 72 d12105
 private def d12177 : List HundredTable.Evidence :=
   [.f 7,.f 109,.f 409,.f 137,.f 5,.f 23,.r [37426177,59],.f 7,.r [37432321,18716161,9358081,4679041,71],.f 5,.f 19,.f 31,
    .f 13,.r [37447681,1723,431],.f 5,.f 2791,.p 36579,.f 1019,.f 43,.f 5,.f 11,.f 7,.v [37475329],.f 1847,
@@ -7173,7 +7168,7 @@ private def d12177 : List HundredTable.Evidence :=
    .f 19,.f 5,.f 101,.f 13,.f 5273,.f 11,.f 5,.f 317,.f 7,.r [167],.f 17,.f 5,
    .f 103,.f 43,.f 523,.f 7,.f 5,.f 83,.r [23],.f 19,.f 1879,.f 5,.f 7,.f 173]
 private theorem g12177 : excludedRange 12177 72 :=
-  checkedRange 12177 72 d12177 (by decide) (by decide +kernel)
+  checkedRange 12177 72 d12177
 private def d12249 : List HundredTable.Evidence :=
   [.f 47,.f 31,.f 5,.f 11,.p 36759,.f 7,.p 36765,.f 5,.f 2399,.f 349,.f 2687,.f 29,
    .f 5,.f 271,.f 11,.f 1301,.f 37,.f 5,.f 13,.f 7,.f 17,.f 73,.f 5,.v [],
@@ -7182,7 +7177,7 @@ private def d12249 : List HundredTable.Evidence :=
    .f 23,.r [2222321],.f 1663,.f 163,.f 5,.f 37,.f 7,.f 131,.f 5101,.f 5,.f 11,.v [379],
    .p 36927,.f 7,.f 5,.f 31,.p 36939,.p 18471,.r [2225393],.f 5,.f 7,.f 11,.f 13,.f 17]
 private theorem g12249 : excludedRange 12249 72 :=
-  checkedRange 12249 72 d12249 (by decide) (by decide +kernel)
+  checkedRange 12249 72 d12249
 private def d12321 : List HundredTable.Evidence :=
   [.f 5,.f 251,.p 36969,.f 7,.f 83,.f 5,.p 36981,.f 101,.f 11,.r [569],.f 5,.f 13,
    .v [1291,19],.r [101],.f 1217,.f 5,.f 17,.f 7,.f 19,.f 11,.f 5,.f 2389,.f 23,.v [37920769],
@@ -7191,7 +7186,7 @@ private def d12321 : List HundredTable.Evidence :=
    .p 37107,.p 18555,.f 5,.f 241,.f 7,.f 31,.p 37125,.f 5,.f 19,.f 4903,.f 227,.f 7,
    .f 5,.f 71,.f 8233,.f 11,.f 67,.f 5,.f 7,.f 17,.f 23,.f 47,.f 5,.f 863]
 private theorem g12321 : excludedRange 12321 72 :=
-  checkedRange 12321 72 d12321 (by decide) (by decide +kernel)
+  checkedRange 12321 72 d12321
 private def d12393 : List HundredTable.Evidence :=
   [.r [11],.f 7,.f 11,.f 5,.f 13,.r [503],.p 37197,.r [89],.f 5,.f 3191,.r [191],.f 3767,
    .f 17,.f 5,.f 761,.f 7,.f 191,.f 13,.f 5,.f 23,.f 37,.r [233],.f 7,.f 5,
@@ -7200,7 +7195,7 @@ private def d12393 : List HundredTable.Evidence :=
    .f 5,.f 53,.f 7,.s [] 13,.f 1151,.f 5,.p 37341,.r [11],.f 13,.f 7,.f 5,.f 67,
    .f 19,.f 137,.v [2053,79],.f 5,.f 7,.f 23,.f 179,.f 797,.f 5,.f 13,.f 29,.f 7]
 private theorem g12393 : excludedRange 12393 72 :=
-  checkedRange 12393 72 d12393 (by decide) (by decide +kernel)
+  checkedRange 12393 72 d12393
 private def d12465 : List HundredTable.Evidence :=
   [.f 1487,.f 5,.f 31,.p 9351,.p 37407,.r [11],.f 5,.f 11,.f 17,.r [1123,281],.f 13,.f 5,
    .f 6337,.f 7,.p 37437,.s [] 19,.f 5,.f 4513,.f 11,.f 47,.f 7,.f 5,.f 37,.f 13,
@@ -7209,7 +7204,7 @@ private def d12465 : List HundredTable.Evidence :=
    .f 7,.f 13,.p 37545,.f 5,.f 223,.v [19],.f 67,.f 7,.f 5,.f 683,.f 61,.f 17,
    .f 547,.f 5,.f 7,.f 127,.f 19,.f 59,.f 5,.v [],.f 149,.f 7,.r [53],.f 5]
 private theorem g12465 : excludedRange 12465 72 :=
-  checkedRange 12465 72 d12465 (by decide) (by decide +kernel)
+  checkedRange 12465 72 d12465
 private def d12537 : List HundredTable.Evidence :=
   [.f 277,.f 11,.f 43,.f 13,.f 5,.f 3943,.f 643,.v [38535169],.f 157,.f 5,.v [],.f 7,
    .f 11,.f 23,.f 5,.f 907,.f 13,.f 811,.f 7,.f 5,.f 5591,.f 17,.f 283,.f 11,
@@ -7218,7 +7213,7 @@ private def d12537 : List HundredTable.Evidence :=
    .p 37755,.f 5,.v [],.f 263,.f 59,.f 7,.f 5,.f 13,.f 11,.f 41,.f 71,.f 5,
    .f 7,.f 37,.p 37797,.f 191,.f 5,.f 1609,.f 3907,.f 7,.f 13,.f 5,.f 349,.f 29]
 private theorem g12537 : excludedRange 12537 72 :=
-  checkedRange 12537 72 d12537 (by decide) (by decide +kernel)
+  checkedRange 12537 72 d12537
 private def d12609 : List HundredTable.Evidence :=
   [.f 17,.f 827,.f 5,.v [],.f 241,.f 109,.f 11,.f 5,.f 5323,.f 7,.f 23,.f 659,
    .f 5,.f 31,.f 3329,.f 19,.f 7,.f 5,.f 3169,.f 541,.f 353,.f 167,.f 5,.f 7,
@@ -7227,7 +7222,7 @@ private def d12609 : List HundredTable.Evidence :=
    .f 13,.v [1254367,39199],.f 11,.f 7,.f 5,.f 19,.r [637717,419],.f 6491,.f 23,.f 5,.f 7,.f 43,
    .f 1571,.f 11,.f 5,.f 37,.p 38019,.f 7,.f 8123,.f 5,.f 17,.s [] 7,.p 38037,.f 2357]
 private theorem g12609 : excludedRange 12609 72 :=
-  checkedRange 12609 72 d12609 (by decide) (by decide +kernel)
+  checkedRange 12609 72 d12609
 private def d12681 : List HundredTable.Evidence :=
   [.f 5,.f 149,.f 13,.f 31,.s [337] 13,.f 5,.f 7607,.f 7,.f 401,.f 313,.f 5,.f 11,
    .v [109],.f 17,.f 7,.f 5,.f 89,.r [83],.p 38097,.f 19,.f 5,.f 7,.f 11,.s [97] 7,
@@ -7236,7 +7231,7 @@ private def d12681 : List HundredTable.Evidence :=
    .f 151,.f 7,.f 5,.f 101,.f 4001,.f 23,.f 13,.f 5,.f 7,.f 19,.v [2389],.f 83,
    .f 5,.v [],.r [257],.f 7,.f 17,.f 5,.f 11,.f 13,.p 38247,.r [683],.f 5,.f 103]
 private theorem g12681 : excludedRange 12681 72 :=
-  checkedRange 12681 72 d12681 (by decide) (by decide +kernel)
+  checkedRange 12681 72 d12681
 private def d12753 : List HundredTable.Evidence :=
   [.f 29,.f 43,.f 1373,.f 5,.f 19,.f 7,.p 38277,.f 53,.f 5,.f 17,.f 443,.f 947,
    .f 7,.f 5,.f 61,.v [39223297,139],.f 11,.r [1571],.f 5,.f 7,.f 7211,.f 13,.f 983,.f 5,
@@ -7245,7 +7240,7 @@ private def d12753 : List HundredTable.Evidence :=
    .f 5,.f 11,.f 23,.f 271,.f 457,.f 5,.f 7,.f 31,.v [39349249],.f 3533,.f 5,.v [],
    .f 11,.f 7,.p 38445,.f 5,.f 179,.r [23],.r [1301],.f 37,.f 5,.f 347,.f 83,.f 11]
 private theorem g12753 : excludedRange 12753 72 :=
-  checkedRange 12753 72 d12753 (by decide) (by decide +kernel)
+  checkedRange 12753 72 d12753
 private def d12825 : List HundredTable.Evidence :=
   [.f 59,.f 5,.f 293,.f 7,.f 937,.f 17,.f 5,.f 109,.f 19,.p 19251,.f 7,.f 5,
    .v [],.v [37,19],.f 13,.f 29,.f 5,.f 7,.v [39453697,19726849],.f 2719,.f 3187,.f 5,.f 17,.f 1597,
@@ -7254,7 +7249,7 @@ private def d12825 : List HundredTable.Evidence :=
    .p 38619,.f 2803,.f 89,.f 5,.f 7,.f 13,.f 11,.f 151,.f 5,.v [],.f 43,.f 7,
    .f 419,.f 5,.f 269,.f 991,.f 61,.f 11,.f 5,.f 1423,.p 38679,.f 37,.f 23,.f 5]
 private theorem g12825 : excludedRange 12825 72 :=
-  checkedRange 12825 72 d12825 (by decide) (by decide +kernel)
+  checkedRange 12825 72 d12825
 private def d12897 : List HundredTable.Evidence :=
   [.p 38691,.f 7,.f 79,.r [39628801,47],.f 5,.f 2027,.p 38709,.f 13,.f 7,.f 5,.f 47,.r [953],
    .f 19,.f 1747,.f 5,.f 7,.f 373,.f 337,.f 17,.f 5,.f 13,.f 23,.f 7,.f 4483,
@@ -7263,7 +7258,7 @@ private def d12897 : List HundredTable.Evidence :=
    .f 11,.f 5,.f 7,.f 97,.f 17,.f 61,.f 5,.f 163,.r [719],.f 7,.f 5801,.f 5,
    .f 6911,.f 103,.f 131,.f 113,.f 5,.p 19443,.f 31,.f 23,.f 1657,.f 5,.f 11,.f 7]
 private theorem g12897 : excludedRange 12897 72 :=
-  checkedRange 12897 72 d12897 (by decide) (by decide +kernel)
+  checkedRange 12897 72 d12897
 private def d12969 : List HundredTable.Evidence :=
   [.f 13,.r [41],.f 5,.f 53,.d [39853057,2846647] [39853057] 7,.f 2063,.f 7,.f 5,.f 769,.f 11,.p 38937,.f 149,
    .f 5,.f 7,.f 17,.f 1109,.f 19,.f 5,.f 23,.f 67,.f 7,.p 19485,.f 5,.f 3089,
@@ -7272,7 +7267,7 @@ private def d12969 : List HundredTable.Evidence :=
    .f 7,.r [809],.f 421,.f 661,.f 5,.f 11,.f 19,.f 7,.f 31,.f 5,.p 39081,.d [5717431] [] 7,
    .r [2969],.p 19545,.f 5,.f 4133,.f 11,.f 13,.f 101,.f 5,.p 39111,.f 7,.p 39117,.r [40058881,449]]
 private theorem g12969 : excludedRange 12969 72 :=
-  checkedRange 12969 72 d12969 (by decide) (by decide +kernel)
+  checkedRange 12969 72 d12969
 private def d13041 : List HundredTable.Evidence :=
   [.f 5,.f 19,.f 29,.f 11,.f 7,.f 5,.f 13,.f 47,.p 39147,.f 109,.f 5,.f 7,
    .f 89,.v [40101889],.f 11,.f 5,.f 79,.r [787,197],.f 7,.f 13,.f 5,.v [],.f 3671,.f 463,
@@ -7281,7 +7276,7 @@ private def d13041 : List HundredTable.Evidence :=
    .v [40209409],.f 131,.f 5,.f 71,.r [41],.f 7,.f 47,.f 5,.f 3259,.f 43,.f 11,.f 229,
    .f 5,.f 17,.f 1193,.r [179],.f 5197,.f 5,.p 39321,.f 7,.v [40270849],.f 11,.f 5,.f 13]
 private theorem g13041 : excludedRange 13041 72 :=
-  checkedRange 13041 72 d13041 (by decide) (by decide +kernel)
+  checkedRange 13041 72 d13041
 private def d13113 : List HundredTable.Evidence :=
   [.f 173,.f 263,.f 7,.f 5,.f 7213,.f 19,.f 17,.f 59,.f 5,.f 7,.p 39369,.f 307,
    .f 13,.f 5,.f 41,.v [40329217,157,79],.f 7,.f 29,.f 5,.f 11,.f 61,.p 19701,.f 331,.f 5,
@@ -7290,7 +7285,7 @@ private def d13113 : List HundredTable.Evidence :=
    .f 5,.f 2633,.f 71,.f 7,.f 11,.f 5,.v [],.f 41,.f 347,.f 17,.f 5,.f 7949,
    .f 157,.f 1303,.f 19,.f 5,.f 13,.f 7,.f 59,.f 31,.f 5,.f 151,.f 197,.f 43]
 private theorem g13113 : excludedRange 13113 72 :=
-  checkedRange 13113 72 d13113 (by decide) (by decide +kernel)
+  checkedRange 13113 72 d13113
 private def d13185 : List HundredTable.Evidence :=
   [.f 7,.f 5,.f 11,.f 29,.f 47,.f 13,.f 5,.f 7,.f 2971,.f 19,.f 181,.f 5,
    .f 233,.f 11,.f 7,.f 139,.f 5,.f 2213,.f 13,.f 17,.f 683,.f 5,.f 1259,.v [37,19],
@@ -7299,7 +7294,7 @@ private def d13185 : List HundredTable.Evidence :=
    .p 39699,.f 7,.s [40657921,12541,6271] 7,.f 5,.f 53,.f 17,.f 97,.f 23,.f 5,.f 11,.f 1873,.f 281,
    .f 1583,.f 5,.p 39741,.f 7,.f 2999,.f 41,.f 5,.v [],.f 11,.v [94033,47017,23509],.f 7,.f 5]
 private theorem g13185 : excludedRange 13185 72 :=
-  checkedRange 13185 72 d13185 (by decide) (by decide +kernel)
+  checkedRange 13185 72 d13185
 private def d13257 : List HundredTable.Evidence :=
   [.f 797,.f 691,.p 39777,.r [59],.f 5,.f 7,.f 23,.f 11,.r [47],.f 5,.f 103,.f 13,
    .f 7,.f 19,.f 5,.f 17,.f 31,.p 19911,.f 11,.f 5,.f 4651,.f 149,.f 659,.r [5828023,173],
@@ -7308,7 +7303,7 @@ private def d13257 : List HundredTable.Evidence :=
    .f 71,.f 5,.f 13,.f 11,.f 23,.v [11317,5659],.f 5,.v [],.f 43,.v [40900609],.f 2293,.f 5,
    .f 4259,.f 7,.f 11,.f 13,.f 5,.v [],.f 17,.r [23],.f 7,.f 5,.f 19,.f 311]
 private theorem g13257 : excludedRange 13257 72 :=
-  checkedRange 13257 72 d13257 (by decide) (by decide +kernel)
+  checkedRange 13257 72 d13257
 private def d13329 : List HundredTable.Evidence :=
   [.f 229,.f 11,.f 5,.f 7,.f 13,.f 3449,.f 31,.f 5,.p 40011,.f 37,.f 7,.f 17,
    .f 5,.p 20013,.f 53,.f 859,.r [929],.f 5,.f 1619,.r [293],.p 40047,.r [11],.f 5,.f 11,
@@ -7317,7 +7312,7 @@ private def d13329 : List HundredTable.Evidence :=
    .f 47,.f 23,.r [89],.f 197,.f 5,.v [],.f 2003,.f 19,.f 11,.f 5,.p 40161,.f 7,
    .v [41131009],.f 67,.f 5,.f 5527,.r [23],.f 107,.f 7,.f 5,.f 31,.f 13,.f 43,.f 743]
 private theorem g13329 : excludedRange 13329 72 :=
-  checkedRange 13329 72 d13329 (by decide) (by decide +kernel)
+  checkedRange 13329 72 d13329
 private def d13401 : List HundredTable.Evidence :=
   [.f 5,.f 7,.f 19,.f 83,.f 829,.f 5,.f 11,.f 17,.f 7,.r [41195521,53],.f 5,.f 37,
    .f 137,.f 41,.f 59,.f 5,.f 127,.f 11,.f 6571,.f 29,.f 5,.f 19,.f 7,.f 13,
@@ -7326,7 +7321,7 @@ private def d13401 : List HundredTable.Evidence :=
    .f 29,.f 13,.f 5,.f 79,.p 40359,.r [2431217],.f 41,.f 5,.f 67,.f 7,.f 17,.f 19,
    .f 5,.f 11,.f 13,.f 521,.f 7,.f 5,.v [],.f 7541,.p 40407,.f 23,.f 5,.f 7]
 private theorem g13401 : excludedRange 13401 72 :=
-  checkedRange 13401 72 d13401 (by decide) (by decide +kernel)
+  checkedRange 13401 72 d13401
 private def d13473 : List HundredTable.Evidence :=
   [.f 11,.f 59,.r [71],.f 5,.p 40431,.f 29,.f 7,.s [97] 7,.f 5,.f 5653,.f 131,.f 11,
    .f 43,.f 5,.f 83,.r [1367],.f 13,.f 31,.f 5,.f 1993,.f 7,.v [41453569],.f 11,.f 5,
@@ -7335,7 +7330,7 @@ private def d13473 : List HundredTable.Evidence :=
    .f 5,.f 1013,.f 37,.f 67,.f 113,.f 5,.f 17,.f 7,.f 823,.f 97,.f 5,.v [],
    .f 59,.f 5743,.f 7,.f 5,.f 41,.f 1949,.f 11,.f 101,.f 5,.f 7,.p 40629,.f 17]
 private theorem g13473 : excludedRange 13473 72 :=
-  checkedRange 13473 72 d13473 (by decide) (by decide +kernel)
+  checkedRange 13473 72 d13473
 private def d13545 : List HundredTable.Evidence :=
   [.f 2129,.f 5,.f 4751,.r [11],.f 7,.f 11,.f 5,.f 31,.v [79],.f 13,.f 19,.f 5,
    .f 181,.f 229,.f 491,.f 37,.f 5,.f 23,.f 7,.v [7309],.f 29,.f 5,.f 13,.r [41680897,1013],
@@ -7344,7 +7339,7 @@ private def d13545 : List HundredTable.Evidence :=
    .f 13,.f 11,.f 17,.f 5,.f 37,.f 7,.f 1489,.f 431,.f 5,.v [],.f 883,.f 163,
    .f 7,.f 5,.p 40821,.f 23,.s [] 7,.f 79,.f 5,.f 7,.f 1913,.f 31,.v [37,19],.f 5]
 private theorem g13545 : excludedRange 13545 72 :=
-  checkedRange 13545 72 d13545 (by decide) (by decide +kernel)
+  checkedRange 13545 72 d13545
 private def d13617 : List HundredTable.Evidence :=
   [.f 139,.v [41834497,4909],.f 7,.f 1153,.f 5,.f 2153,.f 29,.f 2281,.r [11],.f 5,.f 11,.r [3089],
    .f 17,.r [557],.f 5,.f 13,.f 7,.f 37,.f 151,.f 5,.v [],.f 11,.f 211,.f 7,
@@ -7353,7 +7348,7 @@ private def d13617 : List HundredTable.Evidence :=
    .p 40995,.f 5,.v [],.f 7,.f 19,.f 1021,.f 5,.v [],.r [59],.f 5521,.f 7,.f 5,
    .f 23,.r [42018817,179],.f 103,.f 17,.f 5,.f 7,.v [977539],.f 13,.p 41055,.f 5,.f 137,.f 19]
 private theorem g13617 : excludedRange 13617 72 :=
-  checkedRange 13617 72 d13617 (by decide) (by decide +kernel)
+  checkedRange 13617 72 d13617
 private def d13689 : List HundredTable.Evidence :=
   [.f 7,.p 20535,.f 5,.v [],.f 11,.f 269,.v [42071041,24151,3019],.f 5,.f 13,.r [42080257,11],.f 8147,.f 23,
    .f 5,.v [],.f 7,.f 11,.p 41115,.f 5,.f 19,.f 37,.p 41127,.f 7,.f 5,.f 179,
@@ -7362,7 +7357,7 @@ private def d13689 : List HundredTable.Evidence :=
    .f 11,.f 7,.f 29,.f 1171,.f 5,.f 41,.f 43,.f 503,.f 7,.f 5,.v [],.f 11,
    .f 13,.r [2339],.f 5,.f 7,.f 47,.r [53],.p 41265,.f 5,.v [],.f 983,.f 7,.f 3673]
 private theorem g13689 : excludedRange 13689 72 :=
-  checkedRange 13689 72 d13689 (by decide) (by decide +kernel)
+  checkedRange 13689 72 d13689
 private def d13761 : List HundredTable.Evidence :=
   [.f 5,.f 13,.f 239,.f 19,.f 17,.f 5,.f 53,.f 29,.f 23,.f 11,.f 5,.f 1319,
    .f 7,.f 197,.f 13,.f 5,.p 41331,.v [42326017,70309],.r [11],.f 7,.f 5,.f 17,.f 19,.r [23],
@@ -7371,7 +7366,7 @@ private def d13761 : List HundredTable.Evidence :=
    .d [44701] [13] 7,.p 20715,.f 5,.f 599,.f 109,.f 11,.f 7,.f 5,.f 317,.f 241,.f 37,.f 53,
    .f 5,.f 7,.r [11],.f 41,.f 11,.f 5,.f 13,.f 59,.f 7,.p 20745,.f 5,.f 4349]
 private theorem g13761 : excludedRange 13761 72 :=
-  checkedRange 13761 72 d13761 (by decide) (by decide +kernel)
+  checkedRange 13761 72 d13761
 private def d13833 : List HundredTable.Evidence :=
   [.f 17,.r [11],.p 41505,.f 5,.v [],.f 23,.p 41517,.f 13,.f 5,.p 20763,.f 7,.v [67399],
    .r [11],.f 5,.f 11,.v [19],.f 6569,.f 7,.f 5,.v [],.f 13,.f 89,.f 29,.f 5,
@@ -7380,7 +7375,7 @@ private def d13833 : List HundredTable.Evidence :=
    .f 5,.v [],.f 3463,.f 17,.f 7,.f 5,.f 59,.f 271,.p 41667,.f 193,.f 5,.f 7,
    .f 31,.f 47,.f 139,.f 5,.f 19,.v [32029],.f 7,.r [11],.f 5,.f 11,.f 263,.r [167]]
 private theorem g13833 : excludedRange 13833 72 :=
-  checkedRange 13833 72 d13833 (by decide) (by decide +kernel)
+  checkedRange 13833 72 d13833
 private def d13905 : List HundredTable.Evidence :=
   [.f 13,.f 5,.f 23,.r [2221,11],.p 41727,.v [1129],.f 5,.f 1523,.f 7,.s [12343,1543,193,97] 7,.f 43,.f 5,
    .p 41751,.f 13,.f 181,.f 7,.f 5,.f 109,.r [47],.f 11,.f 127,.f 5,.f 7,.v [42786817,229],
@@ -7389,7 +7384,7 @@ private def d13905 : List HundredTable.Evidence :=
    .f 23,.f 19,.f 7,.f 5,.f 11,.f 43,.f 3637,.r [1383391,2543],.f 5,.f 7,.f 269,.f 1567,
    .p 41895,.f 5,.f 37,.f 11,.f 7,.f 13,.f 5,.f 773,.f 19,.f 283,.p 41925,.f 5]
 private theorem g13905 : excludedRange 13905 72 :=
-  checkedRange 13905 72 d13905 (by decide) (by decide +kernel)
+  checkedRange 13905 72 d13905
 private def d13977 : List HundredTable.Evidence :=
   [.f 113,.f 173,.f 11,.p 10485,.f 5,.v [],.f 7,.r [43,11],.f 83,.f 5,.f 61,.f 41,
    .v [42974209],.f 7,.f 5,.f 19,.f 67,.f 971,.f 7417,.f 5,.f 7,.f 487,.f 23,.f 29,
@@ -7398,7 +7393,7 @@ private def d13977 : List HundredTable.Evidence :=
    .f 7,.f 5,.f 3823,.r [257],.f 29,.f 19,.f 5,.f 7,.p 42099,.f 11,.f 13,.f 5,
    .f 17,.f 997,.f 7,.r [149],.f 5,.v [],.r [11],.f 43,.f 11,.f 5,.f 1847,.f 13]
 private theorem g13977 : excludedRange 13977 72 :=
-  checkedRange 13977 72 d13977 (by decide) (by decide +kernel)
+  checkedRange 13977 72 d13977
 private def d14049 : List HundredTable.Evidence :=
   [.f 19,.f 491,.f 5,.f 127,.f 7,.f 17,.r [107],.f 5,.f 4261,.f 29,.f 241,.f 7,
    .f 5,.f 5827,.f 4567,.f 59,.f 2113,.f 5,.f 7,.f 19,.r [3324613,1662307,415577],.f 41,.f 5,.v [],
@@ -7407,7 +7402,7 @@ private def d14049 : List HundredTable.Evidence :=
    .v [],.f 137,.f 911,.f 11,.f 5,.f 7,.f 2659,.v [43327489],.f 17,.f 5,.p 42321,.f 1163,
    .f 7,.f 31,.f 5,.f 97,.f 13,.f 23,.f 37,.f 5,.p 42351,.f 863,.f 4099,.r [11]]
 private theorem g14049 : excludedRange 14049 72 :=
-  checkedRange 14049 72 d14049 (by decide) (by decide +kernel)
+  checkedRange 14049 72 d14049
 private def d14121 : List HundredTable.Evidence :=
   [.f 5,.f 11,.f 7,.f 1879,.f 19,.f 5,.f 67,.f 191,.f 47,.f 7,.f 5,.f 5039,
    .f 11,.f 317,.s [43422721] 7,.f 5,.f 7,.f 53,.f 13,.f 109,.f 5,.f 419,.f 107,.f 7,
@@ -7416,7 +7411,7 @@ private def d14121 : List HundredTable.Evidence :=
    .f 3203,.f 61,.f 5,.f 7,.f 17,.f 29,.p 42525,.f 5,.f 11,.f 13,.f 7,.f 2503,
    .f 5,.f 19,.f 23,.r [650347,23],.r [71],.f 5,.p 42561,.f 11,.f 37,.f 17,.f 5,.v []]
 private theorem g14121 : excludedRange 14121 72 :=
-  checkedRange 14121 72 d14121 (by decide) (by decide +kernel)
+  checkedRange 14121 72 d14121
 private def d14193 : List HundredTable.Evidence :=
   [.f 7,.f 67,.f 227,.f 5,.p 42591,.f 2243,.f 11,.f 7,.f 5,.f 1091,.f 29,.f 13,
    .f 7753,.f 5,.f 7,.r [11],.f 97,.f 11,.f 5,.p 10659,.v [739],.f 7,.f 977,.f 5,
@@ -7425,7 +7420,7 @@ private def d14193 : List HundredTable.Evidence :=
    .f 5,.f 7,.f 11,.f 53,.f 229,.f 5,.f 101,.r [43769857,11],.f 7,.f 107,.f 5,.f 23,
    .r [101],.f 11,.f 313,.f 5,.f 283,.f 17,.f 43,.r [1163],.f 5,.f 337,.f 7,.f 827]
 private theorem g14193 : excludedRange 14193 72 :=
-  checkedRange 14193 72 d14193 (by decide) (by decide +kernel)
+  checkedRange 14193 72 d14193
 private def d14265 : List HundredTable.Evidence :=
   [.f 11,.f 5,.p 42801,.f 439,.f 13,.f 7,.f 5,.f 157,.f 1361,.p 21411,.f 17,.f 5,
    .f 7,.r [233],.v [10909],.v [43868161,37,19],.f 5,.f 13,.p 42849,.f 7,.f 2789,.f 5,.f 11,.v [6270391,783799],
@@ -7434,7 +7429,7 @@ private def d14265 : List HundredTable.Evidence :=
    .f 397,.f 73,.f 19,.f 5,.f 47,.f 3919,.f 7,.f 11,.f 5,.f 3257,.p 42969,.f 173,
    .f 727,.f 5,.f 31,.f 67,.r [11],.f 251,.f 5,.v [],.f 7,.f 13,.p 43005,.f 5]
 private theorem g14265 : excludedRange 14265 72 :=
-  checkedRange 14265 72 d14265 (by decide) (by decide +kernel)
+  checkedRange 14265 72 d14265
 private def d14337 : List HundredTable.Evidence :=
   [.f 37,.f 733,.f 1009,.f 7,.f 5,.f 11,.f 17,.f 23,.f 43,.f 5,.f 7,.f 29,
    .f 461,.f 53,.f 5,.f 307,.f 11,.f 7,.p 43065,.f 5,.f 41,.f 31,.f 59,.f 13,
@@ -7443,7 +7438,7 @@ private def d14337 : List HundredTable.Evidence :=
    .r [659563,911],.f 5,.f 73,.f 43,.f 7,.f 23,.f 5,.v [],.p 43179,.f 17,.f 67,.f 5,
    .f 11,.f 41,.f 13,.f 79,.f 5,.p 21603,.f 7,.v [44249089],.f 373,.f 5,.f 7019,.f 11]
 private theorem g14337 : excludedRange 14337 72 :=
-  checkedRange 14337 72 d14337 (by decide) (by decide +kernel)
+  checkedRange 14337 72 d14337
 private def d14409 : List HundredTable.Evidence :=
   [.v [44264449],.f 7,.f 5,.f 13,.f 23,.f 61,.p 43245,.f 5,.f 7,.f 59,.f 11,.f 31,
    .f 5,.f 227,.f 967,.f 7,.f 13,.f 5,.f 6581,.f 17,.f 19,.f 11,.f 5,.f 2551,
@@ -7452,7 +7447,7 @@ private def d14409 : List HundredTable.Evidence :=
    .p 43371,.f 47,.f 7,.f 73,.f 5,.f 17,.f 11,.f 13,.p 43395,.f 5,.f 19,.r [44445697,11],
    .f 193,.f 149,.f 5,.f 643,.f 7,.f 11,.f 61,.f 5,.f 13,.s [44476417] 7,.f 17,.f 7]
 private theorem g14409 : excludedRange 14409 72 :=
-  checkedRange 14409 72 d14409 (by decide) (by decide +kernel)
+  checkedRange 14409 72 d14409
 private def d14481 : List HundredTable.Evidence :=
   [.f 5,.f 23,.f 83,.p 10863,.f 11,.f 5,.f 7,.v [439],.f 839,.f 13,.f 5,.f 379,
    .f 29,.f 7,.r [1471,23],.f 5,.f 173,.d [13] [] 7,.p 43497,.f 97,.f 5,.v [],.f 13,.r [191],
@@ -7461,7 +7456,7 @@ private def d14481 : List HundredTable.Evidence :=
    .f 7,.f 17,.f 5,.v [],.f 73,.f 1097,.f 199,.f 5,.v [],.p 21807,.v [73,37,19],.f 11,
    .f 5,.f 13,.f 7,.f 31,.p 43635,.f 5,.f 17,.v [277,139],.f 2131,.f 7,.f 5,.f 47]
 private theorem g14481 : excludedRange 14481 72 :=
-  checkedRange 14481 72 d14481 (by decide) (by decide +kernel)
+  checkedRange 14481 72 d14481
 private def d14553 : List HundredTable.Evidence :=
   [.d [433] [223] 7,.f 3889,.f 13,.f 5,.f 7,.f 79,.f 37,.f 43,.f 5,.f 11,.r [509],.f 7,
    .d [55171,13] [811] 7,.f 5,.f 6883,.f 13,.f 929,.v [19],.f 5,.f 311,.f 11,.f 23,.f 31,.f 5,
@@ -7470,7 +7465,7 @@ private def d14553 : List HundredTable.Evidence :=
    .f 5,.f 5431,.f 41,.r [11],.p 43815,.f 5,.f 13,.f 1709,.f 29,.f 2143,.f 5,.v [],
    .f 7,.f 6101,.f 17,.f 5,.f 11,.p 21927,.f 19,.f 7,.f 5,.f 1657,.r [647],.v [6417847,802231,100279]]
 private theorem g14553 : excludedRange 14553 72 :=
-  checkedRange 14553 72 d14553 (by decide) (by decide +kernel)
+  checkedRange 14553 72 d14553
 private def d14625 : List HundredTable.Evidence :=
   [.p 43875,.f 5,.f 7,.f 11,.p 43887,.f 3583,.f 5,.f 17,.f 13,.f 7,.r [23],.f 5,
    .f 31,.f 19,.f 11,.f 691,.f 5,.v [],.f 23,.f 41,.p 43935,.f 5,.p 43941,.f 7,
@@ -7479,7 +7474,7 @@ private def d14625 : List HundredTable.Evidence :=
    .f 1039,.p 22011,.f 2351,.f 5,.v [],.f 107,.f 73,.f 1459,.f 5,.v [],.f 7,.v [19],
    .f 13,.f 5,.f 127,.v [37,19],.f 23,.f 7,.f 5,.f 151,.f 47,.f 11,.f 19,.f 5]
 private theorem g14625 : excludedRange 14625 72 :=
-  checkedRange 14625 72 d14625 (by decide) (by decide +kernel)
+  checkedRange 14625 72 d14625
 private def d14697 : List HundredTable.Evidence :=
   [.f 7,.f 13,.f 31,.f 17,.f 5,.v [],.f 229,.f 7,.f 11,.f 5,.f 37,.f 619,
    .f 103,.f 397,.f 5,.f 23,.f 59,.f 19,.r [179],.f 5,.f 17,.f 7,.f 61,.r [1123,281],
@@ -7488,7 +7483,7 @@ private def d14697 : List HundredTable.Evidence :=
    .f 163,.f 5,.f 223,.f 941,.f 11,.f 13,.f 5,.f 19,.f 7,.f 29,.p 44265,.f 5,
    .v [],.f 23,.f 197,.f 7,.f 5,.f 8243,.f 13,.f 1901,.f 367,.f 5,.f 7,.f 17]
 private theorem g14697 : excludedRange 14697 72 :=
-  checkedRange 14697 72 d14697 (by decide) (by decide +kernel)
+  checkedRange 14697 72 d14697
 private def d14769 : List HundredTable.Evidence :=
   [.f 1217,.f 269,.f 5,.f 59,.f 1153,.f 7,.f 43,.f 5,.p 44331,.f 373,.p 44337,.f 61,
    .f 5,.f 11,.f 29,.f 1789,.f 17,.f 5,.f 47,.f 7,.f 13,.f 19,.f 5,.f 31,
@@ -7497,7 +7492,7 @@ private def d14769 : List HundredTable.Evidence :=
    .p 44451,.f 37,.f 17,.f 3371,.f 5,.v [],.f 7,.f 181,.f 73,.f 5,.f 23,.f 13,
    .f 4423,.f 7,.f 5,.f 251,.f 89,.f 47,.f 6089,.f 5,.f 7,.s [97] 7,.v [45585409],.r [45588481,22794241,23]]
 private theorem g14769 : excludedRange 14769 72 :=
-  checkedRange 14769 72 d14769 (by decide) (by decide +kernel)
+  checkedRange 14769 72 d14769
 private def d14841 : List HundredTable.Evidence :=
   [.f 5,.v [],.f 151,.f 7,.f 6269,.f 5,.f 19,.f 11,.f 41,.f 23,.f 5,.f 8039,
    .f 17,.f 13,.f 37,.f 5,.p 44571,.f 7,.f 11,.r [45649921,22824961,653],.f 5,.f 3221,.f 919,.f 67,
@@ -7506,7 +7501,7 @@ private def d14841 : List HundredTable.Evidence :=
    .f 6029,.f 41,.f 5,.f 11,.f 7,.p 22341,.p 44685,.f 5,.v [],.f 73,.f 29,.f 7,
    .f 5,.f 61,.f 11,.f 17,.f 211,.f 5,.f 7,.f 163,.v [45800449],.r [47],.f 5,.f 467]
 private theorem g14841 : excludedRange 14841 72 :=
-  checkedRange 14841 72 d14841 (by decide) (by decide +kernel)
+  checkedRange 14841 72 d14841
 private def d14913 : List HundredTable.Evidence :=
   [.f 383,.f 7,.f 103,.f 5,.f 149,.f 5857,.f 13,.f 137,.f 5,.f 89,.f 19,.f 131,
    .f 11,.f 5,.p 44781,.f 7,.f 37,.f 281,.f 5,.f 13,.f 53,.f 449,.f 7,.f 5,
@@ -7515,7 +7510,7 @@ private def d14913 : List HundredTable.Evidence :=
    .f 5,.f 1979,.f 7,.v [45969409],.f 23,.f 5,.v [],.f 167,.f 11,.f 7,.f 5,.f 17,
    .p 44919,.f 1511,.f 47,.f 5,.f 7,.f 31,.p 44937,.f 11,.f 5,.v [],.f 2791,.f 7]
 private theorem g14913 : excludedRange 14913 72 :=
-  checkedRange 14913 72 d14913 (by decide) (by decide +kernel)
+  checkedRange 14913 72 d14913
 private def d14985 : List HundredTable.Evidence :=
   [.f 97,.f 5,.f 811,.f 23,.f 17,.f 43,.f 5,.p 2811,.p 44979,.f 113,.p 44985,.f 5,
    .f 13,.f 7,.f 19,.r [11],.f 5,.f 11,.f 37,.r [47],.f 7,.f 5,.f 139,.f 59,
@@ -7524,7 +7519,7 @@ private def d14985 : List HundredTable.Evidence :=
    .f 7,.f 23,.f 11,.f 5,.f 19,.p 22557,.f 53,.f 7,.f 5,.f 409,.f 3319,.f 29,
    .p 45135,.f 5,.f 7,.f 193,.f 13,.f 349,.f 5,.f 727,.f 2843,.f 7,.f 101,.f 5]
 private theorem g14985 : excludedRange 14985 72 :=
-  checkedRange 14985 72 d14985 (by decide) (by decide +kernel)
+  checkedRange 14985 72 d14985
 private def d15057 : List HundredTable.Evidence :=
   [.f 11,.v [37,19],.s [1075843] 7,.p 11295,.f 5,.f 13,.f 829,.f 83,.f 67,.f 5,.f 59,.f 7,
    .f 47,.r [89],.f 5,.v [],.f 29,.f 17,.f 7,.f 5,.f 37,.f 5297,.f 11,.f 23,
@@ -7533,7 +7528,7 @@ private def d15057 : List HundredTable.Evidence :=
    .r [83],.f 5,.f 113,.f 17,.p 45327,.f 7,.f 5,.f 11,.f 19,.f 13,.f 643,.f 5,
    .f 7,.p 22677,.f 43,.r [2732273],.f 5,.p 22683,.f 11,.f 7,.f 17,.f 5,.f 13,.s [] 7]
 private theorem g15057 : excludedRange 15057 72 :=
-  checkedRange 15057 72 d15057 (by decide) (by decide +kernel)
+  checkedRange 15057 72 d15057
 private def d15129 : List HundredTable.Evidence :=
   [.s [97] 7,.f 3137,.f 5,.f 19,.f 31,.f 11,.f 167,.f 5,.p 45411,.f 7,.v [46507009],.f 13,
    .f 5,.f 17,.s [] 11,.f 179,.f 7,.f 5,.f 83,.f 2939,.f 23,.v [366463,409],.f 5,.f 7,
@@ -7542,7 +7537,7 @@ private def d15129 : List HundredTable.Evidence :=
    .f 41,.f 11,.f 13,.f 7,.f 5,.f 3847,.f 757,.r [41],.f 59,.f 5,.f 7,.f 37,
    .f 11,.f 73,.f 5,.f 13,.f 17,.f 7,.f 23,.f 5,.f 239,.f 53,.f 67,.f 11]
 private theorem g15129 : excludedRange 15129 72 :=
-  checkedRange 15129 72 d15129 (by decide) (by decide +kernel)
+  checkedRange 15129 72 d15129
 private def d15201 : List HundredTable.Evidence :=
   [.f 5,.f 1109,.r [929],.v [829],.f 13,.f 5,.f 61,.f 7,.f 6947,.f 17,.f 5,.v [],
    .f 107,.f 157,.f 7,.f 5,.p 45651,.f 13,.p 45657,.f 113,.f 5,.f 7,.p 45669,.f 103,
@@ -7551,7 +7546,7 @@ private def d15201 : List HundredTable.Evidence :=
    .r [4813,83],.f 7,.f 5,.v [],.f 503,.f 683,.f 11,.f 5,.f 7,.f 3323,.f 41,.f 547,
    .f 5,.f 37,.f 73,.f 7,.f 19,.f 5,.f 5393,.f 61,.f 79,.f 13,.f 5,.v []]
 private theorem g15201 : excludedRange 15201 72 :=
-  checkedRange 15201 72 d15201 (by decide) (by decide +kernel)
+  checkedRange 15201 72 d15201
 private def d15273 : List HundredTable.Evidence :=
   [.f 307,.f 191,.f 4919,.f 5,.f 11,.f 7,.r [23],.p 2865,.f 5,.p 22923,.f 13,.f 19,
    .f 7,.f 5,.f 23,.f 11,.p 45867,.v [162529],.f 5,.f 7,.f 71,.f 233,.f 17,.f 5,
@@ -7560,7 +7555,7 @@ private def d15273 : List HundredTable.Evidence :=
    .f 5,.f 13,.f 179,.f 431,.p 45975,.f 5,.f 7,.f 839,.f 17,.f 227,.f 5,.f 11,
    .f 23,.f 7,.f 13,.f 5,.v [],.f 1471,.f 109,.f 2141,.f 5,.v [],.f 11,.r [53]]
 private theorem g15273 : excludedRange 15273 72 :=
-  checkedRange 15273 72 d15273 (by decide) (by decide +kernel)
+  checkedRange 15273 72 d15273
 private def d15345 : List HundredTable.Evidence :=
   [.s [241] 11,.f 5,.p 46041,.f 7,.v [19],.f 31,.f 5,.f 4003,.r [401],.f 11,.f 7,.f 5,
    .f 53,.f 101,.f 1249,.f 19,.f 5,.f 7,.f 17,.f 71,.f 11,.f 5,.f 89,.f 2857,
@@ -7569,7 +7564,7 @@ private def d15345 : List HundredTable.Evidence :=
    .p 46179,.f 9043,.v [3637957,1818979],.f 5,.f 7,.f 11,.f 349,.f 13,.f 5,.f 23,.v [1100419],.f 7,
    .p 46215,.f 5,.f 3761,.f 809,.f 11,.f 37,.f 5,.f 31,.f 13,.f 17,.f 2213,.f 5]
 private theorem g15345 : excludedRange 15345 72 :=
-  checkedRange 15345 72 d15345 (by decide) (by decide +kernel)
+  checkedRange 15345 72 d15345
 private def d15417 : List HundredTable.Evidence :=
   [.f 19,.f 7,.f 389,.f 11,.f 5,.v [],.f 41,.f 139,.f 7,.f 5,.f 79,.v [37,19],
    .f 6521,.f 103,.f 5,.f 7,.f 5153,.f 193,.f 71,.f 5,.f 1181,.f 5693,.f 7,.r [11],
@@ -7578,7 +7573,7 @@ private def d15417 : List HundredTable.Evidence :=
    .f 13,.f 5,.f 7,.f 137,.f 167,.f 97,.f 5,.f 359,.p 46419,.f 7,.f 11,.f 5,
    .f 2731,.f 13,.f 29,.f 59,.f 5,.f 17,.p 46449,.f 37,.f 1993,.f 5,.f 1949,.f 7]
 private theorem g15417 : excludedRange 15417 72 :=
-  checkedRange 15417 72 d15417 (by decide) (by decide +kernel)
+  checkedRange 15417 72 d15417
 private def d15489 : List HundredTable.Evidence :=
   [.f 1193,.r [47585281,701],.f 5,.f 47,.f 19,.f 23,.f 7,.f 5,.f 11,.f 929,.f 17,.r [173],
    .f 5,.f 7,.f 3109,.f 13,.f 31,.f 5,.f 313,.f 11,.f 7,.d [1536991,1117] [1536991] 43,.f 5,.f 19,
@@ -7587,7 +7582,7 @@ private def d15489 : List HundredTable.Evidence :=
    .f 7,.f 211,.f 47,.f 23,.f 5,.v [],.f 13,.f 7,.f 89,.f 5,.f 197,.f 181,
    .f 43,.f 17,.f 5,.f 11,.p 46659,.r [839],.f 73,.f 5,.f 109,.f 7,.f 113,.f 101]
 private theorem g15489 : excludedRange 15489 72 :=
-  checkedRange 15489 72 d15489 (by decide) (by decide +kernel)
+  checkedRange 15489 72 d15489
 private def d15561 : List HundredTable.Evidence :=
   [.f 5,.f 83,.f 11,.d [727] [13] 7,.f 7,.f 5,.f 17,.f 7129,.f 13,.r [257],.f 5,.f 7,
    .f 61,.f 11,.p 46725,.f 5,.f 71,.r [23],.f 7,.f 307,.f 5,.f 13,.r [11],.f 17,
@@ -7596,7 +7591,7 @@ private def d15561 : List HundredTable.Evidence :=
    .f 23,.f 337,.f 5,.v [],.r [76253],.f 7,.f 3079,.f 5,.p 46851,.f 11,.f 229,.f 1759,
    .f 5,.f 53,.p 46869,.f 29,.f 1663,.f 5,.f 193,.f 7,.f 11,.r [2824433],.f 5,.f 23]
 private theorem g15561 : excludedRange 15561 72 :=
-  checkedRange 15561 72 d15561 (by decide) (by decide +kernel)
+  checkedRange 15561 72 d15561
 private def d15633 : List HundredTable.Evidence :=
   [.f 47,.f 13,.f 7,.f 5,.p 46911,.r [11],.f 223,.f 11,.f 5,.f 7,.f 2671,.r [599],
    .f 19,.f 5,.f 13,.f 71,.f 7,.r [191],.f 5,.f 17,.f 29,.p 23481,.f 23,.f 5,
@@ -7605,7 +7600,7 @@ private def d15633 : List HundredTable.Evidence :=
    .f 5,.f 29,.f 19,.f 7,.f 157,.f 5,.p 47061,.v [6884791,860599],.f 941,.r [48199681,41],.f 5,.v [],
    .r [11],.s [3708613] 7,.f 11,.f 5,.f 2557,.f 7,.f 13,.r [131],.f 5,.f 19,.f 17,.r [11]]
 private theorem g15633 : excludedRange 15633 72 :=
-  checkedRange 15633 72 d15633 (by decide) (by decide +kernel)
+  checkedRange 15633 72 d15633
 private def d15705 : List HundredTable.Evidence :=
   [.f 7,.f 5,.p 47121,.f 173,.f 853,.f 41,.f 5,.f 7,.f 8419,.f 7057,.p 47145,.f 5,
    .f 11,.s [337] 13,.f 7,.f 17,.f 5,.f 31,.f 89,.f 23,.f 13,.f 5,.f 47,.f 11,
@@ -7614,7 +7609,7 @@ private def d15705 : List HundredTable.Evidence :=
    .f 31,.f 7,.f 431,.f 5,.f 293,.f 643,.f 19,.f 233,.f 5,.f 101,.p 47289,.f 13,
    .f 8117,.f 5,.v [],.f 7,.f 29,.f 23,.f 5,.f 11,.f 281,.f 47,.f 7,.f 5]
 private theorem g15705 : excludedRange 15705 72 :=
-  checkedRange 15705 72 d15705 (by decide) (by decide +kernel)
+  checkedRange 15705 72 d15705
 private def d15777 : List HundredTable.Evidence :=
   [.f 13,.f 19,.f 727,.f 37,.f 5,.f 7,.f 11,.f 31,.f 113,.f 5,.f 563,.f 17,
    .f 7,.f 13,.f 5,.f 41,.f 23,.f 11,.f 2633,.f 5,.f 19,.f 29,.p 47397,.f 1787,
@@ -7623,7 +7618,7 @@ private def d15777 : List HundredTable.Evidence :=
    .f 4639,.f 5,.f 11,.r [149],.f 13,.f 127,.f 5,.f 449,.f 41,.f 53,.f 19,.f 5,
    .v [],.f 7,.f 17,.r [41],.f 5,.f 13,.f 7591,.f 863,.f 7,.f 5,.f 73,.f 229]
 private theorem g15777 : excludedRange 15777 72 :=
-  checkedRange 15777 72 d15777 (by decide) (by decide +kernel)
+  checkedRange 15777 72 d15777
 private def d15849 : List HundredTable.Evidence :=
   [.f 11,.f 43,.f 5,.f 7,.v [667129],.f 19,.f 13,.f 5,.p 47571,.f 97,.f 7,.f 11,
    .f 5,.f 23,.f 101,.f 443,.f 3929,.f 5,.v [],.f 13,.f 67,.f 3343,.f 5,.f 2699,
@@ -7632,7 +7627,7 @@ private def d15849 : List HundredTable.Evidence :=
    .f 373,.f 113,.r [1373],.f 151,.f 5,.v [],.f 4649,.f 11,.f 2281,.f 5,.f 13,.f 7,
    .f 2477,.f 181,.f 5,.v [],.p 47739,.f 29,.f 7,.f 5,.f 4093,.f 827,.p 47757,.f 13]
 private theorem g15849 : excludedRange 15849 72 :=
-  checkedRange 15849 72 d15849 (by decide) (by decide +kernel)
+  checkedRange 15849 72 d15849
 private def d15921 : List HundredTable.Evidence :=
   [.f 5,.f 7,.p 47769,.f 17,.r [197],.f 5,.p 47781,.f 37,.f 7,.f 19,.f 5,.f 71,
    .f 13,.f 1279,.f 1033,.f 5,.f 11,.p 23907,.f 31,.f 53,.f 5,.v [],.f 7,.r [47],
@@ -7641,7 +7636,7 @@ private def d15921 : List HundredTable.Evidence :=
    .r [23],.f 11,.f 5,.f 13,.f 787,.r [59],.f 17,.f 5,.f 23,.f 7,.f 43,.f 79,
    .f 5,.v [],.v [37,19],.f 953,.f 7,.f 5,.f 19,.v [1657,829],.f 4019,.f 89,.f 5,.f 7]
 private theorem g15921 : excludedRange 15921 72 :=
-  checkedRange 15921 72 d15921 (by decide) (by decide +kernel)
+  checkedRange 15921 72 d15921
 private def d15993 : List HundredTable.Evidence :=
   [.f 53,.f 3719,.p 47985,.f 5,.f 41,.f 13,.f 7,.f 23,.f 5,.f 37,.f 11,.f 457,
    .p 48015,.f 5,.f 263,.f 379,.f 17,.p 24015,.f 5,.v [],.f 7,.f 11,.r [23],.f 5,
@@ -7650,7 +7645,7 @@ private def d15993 : List HundredTable.Evidence :=
    .f 5,.f 1597,.f 17,.f 19,.r [11],.f 5,.f 11,.f 7,.f 163,.f 13,.f 5,.f 97,
    .f 769,.f 173,.f 7,.f 5,.v [],.f 11,.f 29,.f 17,.f 5,.f 7,.f 13,.r [57853,28927,113]]
 private theorem g15993 : excludedRange 15993 72 :=
-  checkedRange 15993 72 d15993 (by decide) (by decide +kernel)
+  checkedRange 15993 72 d15993
 private def d16065 : List HundredTable.Evidence :=
   [.f 43,.f 5,.v [],.s [241] 11,.f 7,.f 59,.f 5,.v [],.d [181] [] 7,.f 71,.p 48225,.f 5,
    .f 17,.r [11],.f 41,.f 11,.f 5,.f 19,.f 7,.f 127,.f 223,.f 5,.f 251,.f 29,
@@ -7659,7 +7654,7 @@ private def d16065 : List HundredTable.Evidence :=
    .f 11,.f 331,.f 13,.f 5,.f 29,.f 7,.f 139,.f 19,.f 5,.f 61,.p 48369,.f 11,
    .f 7,.f 5,.f 199,.f 13,.f 59,.p 24195,.f 5,.f 7,.f 313,.r [43,11],.f 11,.f 5]
 private theorem g16065 : excludedRange 16065 72 :=
-  checkedRange 16065 72 d16065 (by decide) (by decide +kernel)
+  checkedRange 16065 72 d16065
 private def d16137 : List HundredTable.Evidence :=
   [.f 67,.f 23,.f 7,.f 701,.f 5,.f 2617,.f 83,.r [11],.f 17,.f 5,.p 48441,.f 3851,
    .f 97,.f 37,.f 5,.f 53,.f 7,.f 13,.p 48465,.f 5,.f 11,.f 19,.f 353,.f 7,
@@ -7668,7 +7663,7 @@ private def d16137 : List HundredTable.Evidence :=
    .v [19],.f 5,.f 31,.f 7,.f 509,.f 11,.f 5,.v [],.f 13,.f 43,.f 7,.f 5,
    .f 47,.f 887,.p 48597,.s [193,97] 7,.f 5,.f 7,.f 2753,.f 29,.f 53,.f 5,.f 23,.f 599]
 private theorem g16137 : excludedRange 16137 72 :=
-  checkedRange 16137 72 d16137 (by decide) (by decide +kernel)
+  checkedRange 16137 72 d16137
 private def d16209 : List HundredTable.Evidence :=
   [.f 7,.f 4519,.f 5,.f 11,.f 17,.r [3831493,112691],.f 19,.f 5,.f 79,.f 31,.f 13,.p 12165,
    .f 5,.v [],.f 7,.f 37,.r [359],.f 5,.f 173,.f 241,.f 191,.f 7,.f 5,.f 13,
@@ -7677,7 +7672,7 @@ private def d16209 : List HundredTable.Evidence :=
    .f 89,.f 7,.f 503,.f 6829,.f 5,.f 29,.p 48789,.f 17,.f 7,.f 5,.f 11,.r [23],
    .f 409,.f 263,.f 5,.f 7,.f 6079,.v [49993729],.p 48825,.f 5]
 private theorem g16209 : excludedRange 16209 68 :=
-  checkedRange 16209 68 d16209 (by decide) (by decide +kernel)
+  checkedRange 16209 68 d16209
 theorem hundred_million_29_floor {n p : ℕ} (X : Context n) (v : padicValNat 2 (n.factorization 17)=1)
     (pr : p.Prime) (p2 : p≠2) (src : p∣1+29^n.factorization 29) : 100005889≤p := by
   obtain ⟨m,_,cls,low⟩ := (source_floor X.perfect X.repeated (by decide) (by decide) v (by decide : 5%9=5) X.unique).1 p pr p2 src
@@ -8122,10 +8117,10 @@ private theorem pure_order {r s : ℕ} (pp : r.Prime) (odd : r≠2) (source : r�
     orderOf (29:ZMod r)=2^(s+1) ∧ 2^(s+1)∣r-1 := by
   let : Fact r.Prime := ⟨pp⟩
   have n2 : (2:ZMod r)≠0 := by
-    have nd : ¬r∣2 := fun d => odd ((Nat.prime_dvd_prime_iff_eq pp Nat.prime_two).mp d)
-    simpa using (mt ((ZMod.natCast_eq_zero_iff 2 r).mp) nd)
+    have nd : ¬r∣2 := fun d => odd ((Nat.prime_dvd_prime_iff_eq pp prime_two).mp d)
+    simpa using (mt ((natCast_eq_zero_iff 2 r).1) nd)
   have neg : (29:ZMod r)^(2^s) = -1 := by
-    have w := (ZMod.natCast_eq_zero_iff _ _).mpr source
+    have w := (natCast_eq_zero_iff _ _).2 source
     push_cast at w
     exact eq_neg_of_add_eq_zero_right w
   have nz : (29:ZMod r)≠0 := by
@@ -8133,12 +8128,12 @@ private theorem pure_order {r s : ℕ} (pp : r.Prime) (odd : r≠2) (source : r�
     rw [z,zero_pow (by positivity : 2^s≠0)] at neg
     exact one_ne_zero (by linear_combination neg)
   let o := orderOf (29:ZMod r)
-  have dv : o∣2^(s+1) := orderOf_dvd_iff_pow_eq_one.mpr (by rw [pow_succ,pow_mul,neg];norm_num)
+  have dv : o∣2^(s+1) := orderOf_dvd_iff_pow_eq_one.2 (by rw [pow_succ,pow_mul,neg];norm_num)
   have no : ¬o∣2^s := by
     intro d
-    have h := (orderOf_dvd_iff_pow_eq_one.mp d).symm.trans neg
+    have h := (orderOf_dvd_iff_pow_eq_one.1 d).symm.trans neg
     exact n2 (by linear_combination h)
-  obtain ⟨k,low,hk⟩ := (Nat.dvd_prime_pow Nat.prime_two).mp dv
+  obtain ⟨k,low,hk⟩ := (Nat.dvd_prime_pow prime_two).1 dv
   have eqk : k=s+1 := by
     by_contra! ne
     apply no
@@ -8163,8 +8158,8 @@ theorem pure_prime_exact_class (s : ℕ) :
   have fails : ¬M≡1 [MOD 2*A] := by
     change M%(2*A)≠1%(2*A)
     have eq : M=(1+A)+(2*A)*k := by dsimp [M];ring
-    rw [eq,Nat.add_mul_mod_self_left,Nat.mod_eq_of_lt (by omega : 1+A<2*A),
-      Nat.mod_eq_of_lt (by omega : 1<2*A)]
+    rw [eq,Nat.add_mul_mod_self_left,mod_eq_of_lt (by omega : 1+A<2*A),
+      mod_eq_of_lt (by omega : 1<2*A)]
     omega
   obtain ⟨r,prime,dvd,off⟩ : ∃r : ℕ,r.Prime ∧ r∣M ∧ ¬r≡1 [MOD 2*A] := by
     by_contra! all
@@ -8177,7 +8172,7 @@ theorem pure_prime_exact_class (s : ℕ) :
   obtain ⟨order,div⟩ := pure_order prime r2 (by simpa only [Nat.add_comm 1] using whole)
   refine ⟨r,prime,r2,whole,order,?_⟩
   have nonzero : r-1≠0 := by have p := prime.two_le;omega
-  have small := (padicValNat_dvd_iff_le (p:=2) nonzero).mp div
+  have small := (padicValNat_dvd_iff_le (p:=2) nonzero).1 div
   have big : ¬2^(s+2)∣r-1 := by
     rintro ⟨t,dt⟩
     apply off
@@ -8187,7 +8182,7 @@ theorem pure_prime_exact_class (s : ℕ) :
     have eq : r=1+2*A*t := by omega
     change r%(2*A)=1%(2*A)
     rw [eq,Nat.add_mul_mod_self_left]
-  have high := mt (padicValNat_dvd_iff_le (p:=2) (n:=s+2) nonzero).mpr big
+  have high := mt (padicValNat_dvd_iff_le (p:=2) (n:=s+2) nonzero).2 big
   omega
 
 theorem actual_pure_class {n : ℕ} (X : Context n) (v : padicValNat 2 (n.factorization 17)=1) :
@@ -8198,8 +8193,8 @@ theorem actual_pure_class {n : ℕ} (X : Context n) (v : padicValNat 2 (n.factor
   intro e s
   obtain ⟨r,pr,r2,half,ord,val⟩ := pure_prime_exact_class s
   have e0 : e≠0 := by
-    have inside := (X.repeated 29).mp (by decide)
-    have low := (Nat.Prime.pow_dvd_iff_le_factorization inside.1 X.perfect.2.ne').mp inside.2.2
+    have inside := (X.repeated 29).1 (by decide)
+    have low := (Nat.Prime.pow_dvd_iff_le_factorization inside.1 X.perfect.2.ne').1 inside.2.2
     dsimp [e];omega
   have src : r∣1+29^e := in_phase (residue_of_val e0 (rfl : padicValNat 2 e=s)) half
   have all := (source_floor X.perfect X.repeated (by decide) (by decide) v (by decide : 5%9=5) X.unique).1 r pr r2 src
@@ -8215,17 +8210,17 @@ open OMA.Fixed1729
 
 private theorem forced_third {e s : ℕ} (nz : e≠0) (v : padicValNat 2 e=s) (three : 3∣e) :
     ∃k : ℕ, e=(2^s*3)*(2*k+1) := by
-  have dp := (padicValNat_dvd_iff_le (p:=2) nz).mpr v.ge
+  have dp := (padicValNat_dvd_iff_le (p:=2) nz).2 v.ge
   have cp : (2^s).Coprime 3 := (by decide : Nat.Coprime 2 3).pow_left s
   obtain ⟨t,ht⟩ := cp.mul_dvd_of_dvd_of_dvd dp three
   have odd : Odd t := by
-    rw [Nat.odd_iff]
+    rw [odd_iff]
     by_contra! nt
     have twice : t=2*(t/2) := by omega
     have high : 2^(s+1)∣e := ⟨3*(t/2),by
       calc e = (2^s*3)*(2*(t/2)) := ht.trans (congrArg ((2^s*3)*·) twice)
            _ = 2^(s+1)*(3*(t/2)) := by rw [pow_succ];ring⟩
-    have bad := (padicValNat_dvd_iff_le (p:=2) nz).mp high
+    have bad := (padicValNat_dvd_iff_le (p:=2) nz).1 high
     omega
   obtain ⟨k,hk⟩ := odd
   exact ⟨k,by rw [ht,hk]⟩
@@ -8237,8 +8232,8 @@ private theorem third_gate {n : ℕ} (X : Context n) (v : padicValNat 2 (n.facto
   by_cases nz : e=0
   · rw [nz];exact dvd_zero _
   let t:=padicValNat 2 e
-  have low : 10≤t := (padicValNat_dvd_iff_le (p:=2) nz).mp (show 2^10∣e from de)
-  apply (padicValNat_dvd_iff_le (p:=2) (n:=19) nz).mpr
+  have low : 10≤t := (padicValNat_dvd_iff_le (p:=2) nz).1 (show 2^10∣e from de)
+  apply (padicValNat_dvd_iff_le (p:=2) (n:=19) nz).2
   by_contra! small
   obtain ⟨k,eq⟩ := forced_third nz (s:=t) rfl three
   have incompatible (s p : ℕ) (h : t=s) (pr : p.Prime) (p2 : p≠2) (lt : p<100005889)
@@ -8252,27 +8247,19 @@ private theorem third_gate {n : ℕ} (X : Context n) (v : padicValNat 2 (n.facto
   have parts : t=10 ∨ t=11 ∨ t=12 ∨ t=13 ∨ t=14 ∨ t=15 ∨ t=16 ∨ t=17 ∨ t=18 := by
     change t<19 at small;omega
   rcases parts with h|h|h|h|h|h|h|h|h
-  · exact incompatible 10 12289 h (by norm_num) (by decide) (by decide) (by decide) (by decide +kernel)
-  · exact dyadic29_exponents X v _ (by decide : 11∈dyadic29Cuts) h
-  · exact incompatible 12 3072001 h (by norm_num) (by decide) (by decide) (by decide) (by decide +kernel)
-  · exact dyadic29_exponents X v _ (by decide : 13∈dyadic29Cuts) h
-  · exact incompatible 14 1179649 h (by norm_num) (by decide) (by decide) (by decide) (by decide +kernel)
-  · exact dyadic29_exponents X v _ (by decide : 15∈dyadic29Cuts) h
-  · exact dyadic29_exponents X v _ (by decide : 16∈dyadic29Cuts) h
-  · exact dyadic29_exponents X v _ (by decide : 17∈dyadic29Cuts) h
-  · exact incompatible 18 28311553 h (by norm_num) (by decide) (by decide) (by decide) (by decide +kernel)
+  exacts [incompatible 10 12289 h (by norm_num) (by decide) (by decide) (by decide) (by decide +kernel), dyadic29_exponents X v _ (by decide : 11∈dyadic29Cuts) h, incompatible 12 3072001 h (by norm_num) (by decide) (by decide) (by decide) (by decide +kernel), dyadic29_exponents X v _ (by decide : 13∈dyadic29Cuts) h, incompatible 14 1179649 h (by norm_num) (by decide) (by decide) (by decide) (by decide +kernel), dyadic29_exponents X v _ (by decide : 15∈dyadic29Cuts) h, dyadic29_exponents X v _ (by decide : 16∈dyadic29Cuts) h, dyadic29_exponents X v _ (by decide : 17∈dyadic29Cuts) h, incompatible 18 28311553 h (by norm_num) (by decide) (by decide) (by decide) (by decide +kernel)]
 
 private theorem thirteen_supplier {n : ℕ} (X : Context n) (d : 13∣n) :
     7∣n ∧ ¬223∣n ∧ (∀p∈n.primeFactors, 7∣1+p^n.factorization p → p=13) := by
-  have m : 13∈n.primeFactors := Nat.mem_primeFactors.mpr ⟨by decide,d,X.perfect.2.ne'⟩
+  have m : 13∈n.primeFactors := mem_primeFactors.2 ⟨by decide,d,X.perfect.2.ne'⟩
   have used : Signal n 13 7 := X.shift m (by decide) (by decide)
   have seven := source_mem X.perfect used.1 (by decide : Nat.Prime 7) (by decide) used.2
   have only (p : ℕ) (pm : p∈n.primeFactors) (hit : 7∣1+p^n.factorization p) : p=13 := by
     by_contra neq
     exact X.collision ⟨pm,hit⟩ used neq (by decide) (by decide)
-  refine ⟨(Nat.mem_primeFactors.mp seven).2.1,?_,only⟩
+  refine ⟨(mem_primeFactors.1 seven).2.1,?_,only⟩
   intro d223
-  have m223 : 223∈n.primeFactors := Nat.mem_primeFactors.mpr ⟨by norm_num,d223,X.perfect.2.ne'⟩
+  have m223 : 223∈n.primeFactors := mem_primeFactors.2 ⟨by norm_num,d223,X.perfect.2.ne'⟩
   have other : Signal n 223 7 := X.shift m223 (by decide) (by decide)
   exact (by decide : 223≠13) (only _ m223 other.2)
 
@@ -8287,6 +8274,6 @@ theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H3_R1_H3_R1_H1_
     hundred_million_29_floor X phase pr p2 src
   refine ⟨⟨lower,?_,?_,third_gate X phase div29⟩,thirteen_supplier X⟩
   · obtain ⟨r,m,cls,src,ord,hv⟩ := actual_pure_class X phase
-    exact ⟨r,m,lower r (Nat.mem_primeFactors.mp m).1 (by omega) src,cls,src,ord,hv⟩
+    exact ⟨r,m,lower r (mem_primeFactors.1 m).1 (by omega) src,cls,src,ord,hv⟩
   · intro member
     exact dyadic29_exponents X phase t member rfl
