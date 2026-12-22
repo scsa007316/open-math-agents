@@ -14,7 +14,6 @@ import Mathlib.Topology.Baire.LocallyCompactRegular
 import Mathlib.Topology.Connected.LocallyConnected
 
 -- Step Hilbert5.hilbert_smith_conjecture.R1.H2: hypothesis H2 of reduction Hilbert5.hilbert_smith_conjecture.R1
--- Credit: @longvvy
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/8d55196e55a47e0a41295747e7d8547f9b5a01f7/proofs/Hilbert5.hilbert_smith_conjecture.R1.H2.lean (via LTS Wiki)
 
 /-!
@@ -102,17 +101,6 @@ lemma isAlt_smul {X R : Type*} [CommRing R] {k : ℕ} (c : R) {f : RawCochain X 
     (hf : IsAlt f) : IsAlt (c • f) :=
   ⟨fun x σ => by simp [hf.1 x σ]; ring, fun x i j hij hxy => by simp [hf.2 x i j hij hxy]⟩
 
-lemma isAlt_sum {X R ι : Type*} [CommRing R] {k : ℕ} (s : Finset ι)
-    (f : ι → RawCochain X R k) (hf : ∀ i ∈ s, IsAlt (f i)) :
-    IsAlt (∑ i ∈ s, f i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simpa using isAlt_zero
-  | @insert a s ha ih =>
-    rw [Finset.sum_insert ha]
-    exact isAlt_add (hf a (Finset.mem_insert_self a s))
-      (ih (fun i hi => hf i (Finset.mem_insert_of_mem hi)))
-
 lemma isAlt_pullback {X Y R : Type*} [CommRing R] {k : ℕ} (φ : X → Y)
     {f : RawCochain Y R k} (hf : IsAlt f) : IsAlt (fun x => f (φ ∘ x)) :=
   ⟨fun x σ => by simpa [Function.comp_assoc] using hf.1 (φ ∘ x) σ,
@@ -144,15 +132,6 @@ lemma coboundary_smul {X R : Type*} [CommRing R] {k : ℕ} (c : R) (f : RawCocha
   simp only [coboundary, Pi.smul_apply, smul_eq_mul, Finset.mul_sum]
   refine Finset.sum_congr rfl fun i _ => ?_
   ring
-
-lemma coboundary_sum {X R ι : Type*} [CommRing R] {k : ℕ} (s : Finset ι)
-    (f : ι → RawCochain X R k) :
-    coboundary (∑ i ∈ s, f i) = ∑ i ∈ s, coboundary (f i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simpa using coboundary_zero
-  | @insert a s ha ih =>
-    rw [Finset.sum_insert ha, Finset.sum_insert ha, coboundary_add, ih]
 
 lemma coboundary_pullback {X Y R : Type*} [CommRing R] {k : ℕ} (φ : X → Y)
     (f : RawCochain Y R k) :
@@ -550,17 +529,6 @@ lemma vanishesNear_smul {X R : Type*} [TopologicalSpace X] [CommRing R] {k : ℕ
   obtain ⟨U, hU, hsU, h⟩ := hf s hs
   exact ⟨U, hU, hsU, fun x hx => by simp [h x hx]⟩
 
-lemma vanishesNear_sum {X R ι : Type*} [TopologicalSpace X] [AddCommMonoid R] {k : ℕ}
-    {S : Set X} (s : Finset ι) (f : ι → RawCochain X R k)
-    (hf : ∀ i ∈ s, VanishesNear S (f i)) : VanishesNear S (∑ i ∈ s, f i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simpa using vanishesNear_zero S
-  | @insert a s ha ih =>
-    rw [Finset.sum_insert ha]
-    exact vanishesNear_add (hf a (Finset.mem_insert_self a s))
-      (ih (fun i hi => hf i (Finset.mem_insert_of_mem hi)))
-
 lemma vanishesNear_coboundary {X R : Type*} [TopologicalSpace X] [CommRing R] {k : ℕ}
     {S : Set X} {f : RawCochain X R k} (hf : VanishesNear S f) :
     VanishesNear S (coboundary f) := by
@@ -603,20 +571,6 @@ lemma isRelCoboundary_add {X R : Type*} [TopologicalSpace X] [CommRing R] {k : �
       rw [coboundary_add]; abel
     rw [heq]; exact vanishesNear_add hd₁ hd₂
 
-lemma isRelCoboundary_sub {X R : Type*} [TopologicalSpace X] [CommRing R] {k : ℕ}
-    {A : Set X} {f₁ f₂ : RawCochain X R k}
-    (h₁ : IsRelCoboundary A f₁) (h₂ : IsRelCoboundary A f₂) :
-    IsRelCoboundary A (f₁ - f₂) := by
-  cases k with
-  | zero => exact vanishesNear_sub h₁ h₂
-  | succ m =>
-    obtain ⟨g₁, ha₁, hv₁, hd₁⟩ := h₁
-    obtain ⟨g₂, ha₂, hv₂, hd₂⟩ := h₂
-    refine ⟨g₁ - g₂, isAlt_sub ha₁ ha₂, vanishesNear_sub hv₁ hv₂, ?_⟩
-    have heq : f₁ - f₂ - coboundary (g₁ - g₂) = (f₁ - coboundary g₁) - (f₂ - coboundary g₂) := by
-      rw [coboundary_sub]; abel
-    rw [heq]; exact vanishesNear_sub hd₁ hd₂
-
 lemma isRelCoboundary_sum {X R ι : Type*} [TopologicalSpace X] [CommRing R] {k : ℕ}
     {A : Set X} (s : Finset ι) (f : ι → RawCochain X R k)
     (hf : ∀ i ∈ s, IsRelCoboundary A (f i)) :
@@ -632,22 +586,6 @@ lemma isRelCoboundary_sum {X R ι : Type*} [TopologicalSpace X] [CommRing R] {k 
     rw [Finset.sum_insert ha]
     exact isRelCoboundary_add (hf a (Finset.mem_insert_self a s))
       (ih (fun i hi => hf i (Finset.mem_insert_of_mem hi)))
-
-lemma isRelCoboundary_pullback {X Y R : Type*} [TopologicalSpace X] [TopologicalSpace Y]
-    [CommRing R] {k : ℕ} {φ : X → Y} (hφ : Continuous φ)
-    {A : Set X} {B : Set Y} (hmap : Set.MapsTo φ A B)
-    {f : RawCochain Y R k} (hf : IsRelCoboundary B f) :
-    IsRelCoboundary A (fun x => f (φ ∘ x)) := by
-  cases k with
-  | zero => exact vanishesNear_pullback hφ (Set.mapsTo_univ _ _) hf
-  | succ m =>
-    obtain ⟨g, ha, hv, hd⟩ := hf
-    refine ⟨fun x => g (φ ∘ x), isAlt_pullback φ ha, vanishesNear_pullback hφ hmap hv, ?_⟩
-    have heq : (fun x => f (φ ∘ x)) - coboundary (fun x => g (φ ∘ x)) =
-        fun x => (f - coboundary g) (φ ∘ x) := by
-      ext x; simp [coboundary_pullback]
-    rw [heq]
-    exact vanishesNear_pullback hφ (Set.mapsTo_univ _ _) hd
 
 /-! ### Ordered Prism Homotopy & Sorting-Permutation Alternation -/
 
@@ -1733,9 +1671,7 @@ lemma spernerCocycle_kuhn {m : ℕ} (R : Type*) [CommRing R] {y₀ : Fin (m + 1)
       · by_cases h2 : (π.symm ⟨j + 1, hj⟩).1 < r.1
         · simp [h1, h2] at hr
         · omega
-      · by_cases h2 : (π.symm ⟨j + 1, hj⟩).1 < r.1
-        · simp [h1, h2] at hr
-        · simp [h1, h2] at hr
+      · by_cases h2 : (π.symm ⟨j + 1, hj⟩).1 < r.1 <;> simp [h1, h2] at hr
     have hπ_strict : StrictMono π.symm := by
       intro u v huv
       have hrec : ∀ d (hd : u.1 + d < m + 1), d > 0 →
@@ -3173,19 +3109,10 @@ lemma sigmaOp_sub {X R : Type*} [CommRing R] {k : ℕ} (T : X → X) (f g : RawC
     sigmaOp T (f - g) = sigmaOp T f - sigmaOp T g := by
   ext x; simp only [sigmaOp, pullTk, Pi.sub_apply]; ring
 
-lemma sigmaOp_add {X R : Type*} [CommRing R] {k : ℕ} (T : X → X) (f g : RawCochain X R k) :
-    sigmaOp T (f + g) = sigmaOp T f + sigmaOp T g := by
-  ext x; simp only [sigmaOp, pullTk, Pi.add_apply, Pi.sub_apply]; ring
-
 lemma tauOp_sub {X R : Type*} [CommRing R] {k : ℕ} (p : ℕ) (T : X → X)
     (f g : RawCochain X R k) :
     tauOp p T (f - g) = tauOp p T f - tauOp p T g := by
   ext x; simp only [tauOp, Pi.sub_apply, Finset.sum_sub_distrib]
-
-lemma tauOp_add {X R : Type*} [CommRing R] {k : ℕ} (p : ℕ) (T : X → X)
-    (f g : RawCochain X R k) :
-    tauOp p T (f + g) = tauOp p T f + tauOp p T g := by
-  ext x; simp only [tauOp, Pi.add_apply, Finset.sum_add_distrib]
 
 lemma tauOp_pullT_eq {X R : Type*} [CommRing R] {k p : ℕ} (hp : 0 < p) (T : X → X)
     (hTp : T^[p] = id) (f : RawCochain X R k) :
@@ -4347,417 +4274,6 @@ lemma isRelCoboundary_finset_sum {X R ι : Type*} [TopologicalSpace X] [CommRing
     have heq : (fun x => ∑ i ∈ insert a s, f i x) = f a + (fun x => ∑ i ∈ s, f i x) := by
       ext x; simp [Finset.sum_insert ha]
     rwa [heq]
-
-/-- **Local Newman's Theorem**: if a prime-order `p` homeomorphism `T : X ≃ₜ X` moves every point
-in the coordinate ball `closedBall 0 3` (under a chart `ψ` covering `closedBall 0 4`) by `< 1/10`
-for all powers `T^[k]` (`k < p`), then `T` fixes the entire unit ball `ball 0 1`! -/
-theorem local_newman {m p : ℕ} [Fact p.Prime] {X : Type*} [TopologicalSpace X]
-    (T : X ≃ₜ X) (hTp : (T : X → X)^[p] = id)
-    (ψ : OpenPartialHomeomorph X (Fin (m + 1) → ℝ))
-    (htarg : Metric.closedBall (0 : Fin (m + 1) → ℝ) 4 ⊆ ψ.target)
-    (hsmall : ∀ (k : Fin p) (y : Fin (m + 1) → ℝ), y ∈ Metric.closedBall 0 3 →
-      T^[k.1] (ψ.symm y) ∈ ψ.source ∧ dist (ψ (T^[k.1] (ψ.symm y))) y < 1 / 10) :
-    ∀ y ∈ Metric.ball (0 : Fin (m + 1) → ℝ) 1, T (ψ.symm y) = ψ.symm y := by
-  classical
-  have hp : p.Prime := Fact.out
-  have hp0 : 0 < p := hp.pos
-  haveI : NeZero p := ⟨hp.ne_zero⟩
-  haveI : Nontrivial (ZMod p) := ZMod.nontrivial_iff.mpr hp.ne_one
-  intro y₀ hy₀
-  by_contra hne_y0
-  have hy0_norm : dist y₀ 0 < 1 := Metric.mem_ball.mp hy₀
-  have hcb2_sub_cb3 : Metric.closedBall y₀ 2 ⊆ Metric.closedBall (0 : Fin (m + 1) → ℝ) 3 := by
-    intro z hz
-    rw [Metric.mem_closedBall] at hz ⊢
-    linarith [dist_triangle z y₀ 0]
-  have hcb3_sub_targ : Metric.closedBall (0 : Fin (m + 1) → ℝ) 3 ⊆ ψ.target :=
-    (Metric.closedBall_subset_closedBall (by norm_num : (3 : ℝ) ≤ 4)).trans htarg
-  -- Local chart map S z = ψ (T (ψ.symm z))
-  let S : (Fin (m + 1) → ℝ) → (Fin (m + 1) → ℝ) := fun z => ψ (T (ψ.symm z))
-  have hS_iter : ∀ z ∈ Metric.closedBall y₀ 2, ∀ j : ℕ,
-      S^[j] z = ψ (T^[j] (ψ.symm z)) ∧ ψ.symm (S^[j] z) = T^[j] (ψ.symm z) := by
-    intro z hz j
-    have hz3 : z ∈ Metric.closedBall (0 : Fin (m + 1) → ℝ) 3 := hcb2_sub_cb3 hz
-    induction j with
-    | zero =>
-      exact ⟨(ψ.right_inv (hcb3_sub_targ hz3)).symm, rfl⟩
-    | succ j ih =>
-      rw [Function.iterate_succ_apply' S j z, Function.iterate_succ_apply' T j (ψ.symm z)]
-      have h1 : S (S^[j] z) = ψ (T (T^[j] (ψ.symm z))) := by
-        simp only [S, ih.2]
-      refine ⟨h1, ?_⟩
-      rw [h1]
-      have hsrc : T (T^[j] (ψ.symm z)) ∈ ψ.source := by
-        rw [← Function.iterate_succ_apply' T j (ψ.symm z), iterate_mod_of_iterate_eq T hTp]
-        exact (hsmall ⟨(j + 1) % p, Nat.mod_lt _ hp0⟩ z hz3).1
-      exact ψ.left_inv hsrc
-  have hS_p : ∀ z ∈ Metric.closedBall y₀ 2, S^[p] z = z := by
-    intro z hz
-    rw [(hS_iter z hz p).1, hTp, id_eq]
-    exact ψ.right_inv (hcb3_sub_targ (hcb2_sub_cb3 hz))
-  have hS_dist : ∀ z ∈ Metric.closedBall y₀ 2, ∀ k : Fin p, dist (S^[k.1] z) z < 1 / 10 := by
-    intro z hz k
-    rw [(hS_iter z hz k.1).1]
-    exact (hsmall k z (hcb2_sub_cb3 hz)).2
-  have hS_cont_on : ∀ j : ℕ, ContinuousOn (S^[j]) (Metric.closedBall y₀ 2) := by
-    intro j
-    have heq : Set.EqOn (S^[j]) (fun z => ψ (T^[j] (ψ.symm z))) (Metric.closedBall y₀ 2) :=
-      fun z hz => (hS_iter z hz j).1
-    refine ContinuousOn.congr ?_ heq
-    refine ψ.continuousOn.comp ((T.continuous.iterate j).continuousOn.comp
-      (ψ.continuousOn_symm.mono (hcb2_sub_cb3.trans hcb3_sub_targ)) (Set.mapsTo_univ _ _)) ?_
-    intro z hz
-    dsimp only
-    rw [iterate_mod_of_iterate_eq T hTp]
-    exact (hsmall ⟨j % p, Nat.mod_lt _ hp0⟩ z (hcb2_sub_cb3 hz)).1
-  -- Define compact S-invariant set K = ⋃ k : Fin p, S^[k] '' closedBall y₀ 1.8
-  let K₀ : Set (Fin (m + 1) → ℝ) := Metric.closedBall y₀ (9 / 5)
-  have hK0_sub_cb2 : K₀ ⊆ Metric.closedBall y₀ 2 :=
-    Metric.closedBall_subset_closedBall (by norm_num)
-  have hK0_comp : IsCompact K₀ := isCompact_closedBall y₀ (9 / 5)
-  let K : Set (Fin (m + 1) → ℝ) := ⋃ k : Fin p, S^[k.1] '' K₀
-  have hK_comp : IsCompact K := isCompact_iUnion fun k =>
-    hK0_comp.image_of_continuousOn ((hS_cont_on k.1).mono hK0_sub_cb2)
-  have hK0_sub_K : K₀ ⊆ K := by
-    intro z hz
-    exact Set.mem_iUnion.mpr ⟨⟨0, hp0⟩, z, hz, rfl⟩
-  have hK_sub_cb2 : K ⊆ Metric.closedBall y₀ 2 := by
-    intro w hw
-    obtain ⟨k, z, hz, rfl⟩ := Set.mem_iUnion.mp hw
-    have hd1 : dist (S^[k.1] z) z < 1 / 10 := hS_dist z (hK0_sub_cb2 hz) k
-    have hd2 : dist z y₀ ≤ 9 / 5 := Metric.mem_closedBall.mp hz
-    exact Metric.mem_closedBall.mpr (by linarith [dist_triangle (S^[k.1] z) z y₀])
-  have hK_inv : ∀ w ∈ K, S w ∈ K := by
-    intro w hw
-    obtain ⟨k, z, hz, rfl⟩ := Set.mem_iUnion.mp hw
-    refine Set.mem_iUnion.mpr ⟨⟨(k.1 + 1) % p, Nat.mod_lt _ hp0⟩, z, hz, ?_⟩
-    dsimp only
-    rw [← Function.iterate_succ_apply' S k.1 z]
-    have h1 := (hS_iter z (hK0_sub_cb2 hz) (k.1 + 1)).1
-    have h2 := (hS_iter z (hK0_sub_cb2 hz) ((k.1 + 1) % p)).1
-    rw [h1, h2, iterate_mod_of_iterate_eq T hTp (k.1 + 1)]
-  have hK_inv_iter : ∀ n : ℕ, ∀ w ∈ K, S^[n] w ∈ K := by
-    intro n; induction n with
-    | zero => intro w hw; exact hw
-    | succ n ih => intro w hw; rw [Function.iterate_succ_apply']; exact hK_inv _ (ih w hw)
-  -- Homeomorphism T_K : K ≃ₜ K of order p
-  let T_K : K ≃ₜ K :=
-    { toFun := fun w => ⟨S w.1, hK_inv w.1 w.2⟩
-      invFun := fun w => ⟨S^[p - 1] w.1, hK_inv_iter (p - 1) w.1 w.2⟩
-      left_inv := fun w => by
-        apply Subtype.ext; dsimp
-        rw [← Function.iterate_succ_apply S (p - 1) w.1, show (p - 1).succ = p by omega]
-        exact hS_p w.1 (hK_sub_cb2 w.2)
-      right_inv := fun w => by
-        apply Subtype.ext; dsimp
-        rw [← Function.iterate_succ_apply' S (p - 1) w.1, show (p - 1).succ = p by omega]
-        exact hS_p w.1 (hK_sub_cb2 w.2)
-      continuous_toFun := ((hS_cont_on 1).mono hK_sub_cb2).comp_continuous continuous_subtype_val (fun w => w.2)
-        |> Continuous.subtype_mk <| _
-      continuous_invFun := ((hS_cont_on (p - 1)).mono hK_sub_cb2).comp_continuous continuous_subtype_val (fun w => w.2)
-        |> Continuous.subtype_mk <| _ }
-  have hTK_val : ∀ (n : ℕ) (w : K), (T_K^[n] w).1 = S^[n] w.1 := by
-    intro n; induction n with
-    | zero => intro w; rfl
-    | succ n ih => intro w; rw [Function.iterate_succ_apply', Function.iterate_succ_apply']; exact congrArg S (ih w)
-  have hTp_K : (T_K : K → K)^[p] = id := by
-    funext w; apply Subtype.ext; rw [hTK_val, id_eq]; exact hS_p w.1 (hK_sub_cb2 w.2)
-  -- Closed T_K-invariant sets F, L, B = F ∪ L
-  let F : Set K := {x : K | T_K x = x}
-  let L : Set K := {x : K | ∀ k : Fin p, (13 / 10 : ℝ) ≤ dist (T_K^[k.1] x).1 y₀}
-  let B : Set K := F ∪ L
-  have hF_closed : IsClosed F := isClosed_eq T_K.continuous continuous_id
-  have hL_closed : IsClosed L := by
-    have heq : L = ⋂ k : Fin p, {x : K | (13 / 10 : ℝ) ≤ dist (T_K^[k.1] x).1 y₀} := by
-      ext x; simp [L]
-    rw [heq]
-    exact isClosed_iInter fun k =>
-      isClosed_le continuous_const ((continuous_subtype_val.comp (T_K.continuous.iterate k.1)).dist continuous_const)
-  have hB_closed : IsClosed B := hF_closed.union hL_closed
-  have hB_inv : ∀ x ∈ B, T_K x ∈ B := by
-    intro x hx
-    rcases hx with hxF | hxL
-    · exact Or.inl (congrArg T_K hxF)
-    · refine Or.inr fun k => ?_
-      have hmod : T_K^[k.1] (T_K x) = T_K^[(k.1 + 1) % p] x := by
-        rw [← Function.iterate_succ_apply, iterate_mod_of_iterate_eq T_K hTp_K]
-      rw [hmod]
-      exact hxL ⟨(k.1 + 1) % p, Nat.mod_lt _ hp0⟩
-  have hF_sub : ∀ x : K, T_K x = x → x ∈ B := fun _ hx => Or.inl hx
-  -- Dress averaging map π : K → ℝ^(m+1), descending to πbar : K/G → ℝ^(m+1)
-  let π : K → (Fin (m + 1) → ℝ) := fun x => (p : ℝ)⁻¹ • ∑ k : Fin p, (T_K^[k.1] x).1
-  have hπ_cont : Continuous π :=
-    (continuous_finset_sum Finset.univ fun k _ =>
-      continuous_subtype_val.comp (T_K.continuous.iterate k.1)).const_smul (p : ℝ)⁻¹
-  have hπ_T : ∀ x : K, π (T_K x) = π x := by
-    intro x
-    simp only [π]
-    congr 1
-    have hstep : ∀ k : Fin p, T_K^[k.1] (T_K x) = T_K^[(k.1 + 1) % p] x := fun k => by
-      rw [← Function.iterate_succ_apply, iterate_mod_of_iterate_eq T_K hTp_K]
-    simp_rw [hstep]
-    let e : Fin p ≃ Fin p :=
-      { toFun := fun j => ⟨(j.1 + 1) % p, Nat.mod_lt _ hp0⟩
-        invFun := fun j => ⟨(j.1 + p - 1) % p, Nat.mod_lt _ hp0⟩
-        left_inv := fun j => by
-          ext; dsimp
-          have ha : (j.1 + 1) % p + p - 1 = (j.1 + 1) % p + (p - 1) := by omega
-          have hb : j.1 + 1 + p - 1 = (j.1 + 1) + (p - 1) := by omega
-          have h1 : (j.1 + 1) % p + (p - 1) ≡ (j.1 + 1) + (p - 1) [MOD p] :=
-            Nat.ModEq.add_right (p - 1) (Nat.mod_modEq _ p)
-          change ((j.1 + 1) % p + (p - 1)) % p = ((j.1 + 1) + (p - 1)) % p at h1
-          rw [ha, h1, ← hb, show j.1 + 1 + p - 1 = j.1 + p by omega,
-            Nat.add_mod_right, Nat.mod_eq_of_lt j.2]
-        right_inv := fun j => by
-          ext; dsimp
-          have h1 : (j.1 + p - 1) % p + 1 ≡ (j.1 + p - 1) + 1 [MOD p] :=
-            Nat.ModEq.add_right 1 (Nat.mod_modEq _ p)
-          change ((j.1 + p - 1) % p + 1) % p = (j.1 + p - 1 + 1) % p at h1
-          rw [h1, show j.1 + p - 1 + 1 = j.1 + p by omega,
-            Nat.add_mod_right, Nat.mod_eq_of_lt j.2] }
-    exact Fintype.sum_equiv e _ _ (fun _ => rfl)
-  have hπ_iter : ∀ n : ℕ, ∀ x : K, π (T_K^[n] x) = π x := by
-    intro n; induction n with
-    | zero => intro x; rfl
-    | succ n ih => intro x; rw [Function.iterate_succ_apply', hπ_T, ih]
-  let q := orbitProj hp0 T_K hTp_K
-  let πbar : OrbitSpace hp0 T_K hTp_K → (Fin (m + 1) → ℝ) :=
-    Quotient.lift π (by rintro x y ⟨k, rfl⟩; exact (hπ_iter k.1 x).symm)
-  have hπbar_cont : Continuous πbar := hπ_cont.quotient_lift _
-  have hπ_dist : ∀ x : K, dist (π x) x.1 ≤ 1 / 10 := by
-    intro x
-    rw [dist_pi_le_iff (by norm_num : (0 : ℝ) ≤ 1 / 10)]
-    intro j
-    rw [Real.dist_eq]
-    have hp_pos : (0 : ℝ) < (p : ℝ) := Nat.cast_pos.mpr hp0
-    have hrew : π x j - x.1 j = (p : ℝ)⁻¹ * ∑ k : Fin p, ((T_K^[k.1] x).1 j - x.1 j) := by
-      simp only [π, Pi.smul_apply, smul_eq_mul, Finset.sum_apply, Finset.sum_sub_distrib,
-        Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-      field_simp
-    rw [hrew, abs_mul, abs_of_pos (inv_pos.mpr hp_pos)]
-    have hsum_le : |∑ k : Fin p, ((T_K^[k.1] x).1 j - x.1 j)| ≤ ∑ _k : Fin p, (1 / 10 : ℝ) := by
-      calc |∑ k : Fin p, ((T_K^[k.1] x).1 j - x.1 j)|
-          ≤ ∑ k : Fin p, |(T_K^[k.1] x).1 j - x.1 j| := Finset.abs_sum_le_sum_abs _ _
-        _ ≤ ∑ _k : Fin p, (1 / 10 : ℝ) := by
-            refine Finset.sum_le_sum fun k _ => ?_
-            have hd := hS_dist x.1 (hK_sub_cb2 x.2) k
-            rw [← hTK_val k.1 x] at hd
-            have hjd := dist_le_pi_dist (T_K^[k.1] x).1 x.1 j
-            rw [Real.dist_eq] at hjd
-            linarith
-    simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] at hsum_le
-    calc (p : ℝ)⁻¹ * |∑ k : Fin p, ((T_K^[k.1] x).1 j - x.1 j)|
-        ≤ (p : ℝ)⁻¹ * ((p : ℝ) * (1 / 10 : ℝ)) := mul_le_mul_of_nonneg_left hsum_le (inv_pos.mpr hp_pos).le
-      _ = 1 / 10 := by field_simp
-  have hπ_B_avoid : ∀ x ∈ B, π x ≠ y₀ := by
-    intro x hx
-    rcases hx with hxF | hxL
-    · have hfix : ∀ k : ℕ, T_K^[k] x = x := by
-        intro k; induction k with
-        | zero => rfl
-        | succ k ih => rw [Function.iterate_succ_apply', ih, hxF]
-      have hπx : π x = x.1 := by
-        have hp_ne : (p : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hp.ne_zero
-        ext j
-        simp only [π, Pi.smul_apply, smul_eq_mul, Finset.sum_apply, hfix, Finset.sum_const,
-          Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-        field_simp
-      rw [hπx]
-      intro hxy0
-      apply hne_y0
-      have hSy0 : S y₀ = y₀ := by
-        have h1 : S x.1 = x.1 := congrArg Subtype.val hxF
-        rw [hxy0] at h1
-        exact h1
-      have hT_src : T (ψ.symm y₀) ∈ ψ.source :=
-        (hsmall ⟨1, hp.one_lt⟩ y₀ (hcb2_sub_cb3 (Metric.mem_closedBall_self (by norm_num)))).1
-      calc T (ψ.symm y₀) = ψ.symm (ψ (T (ψ.symm y₀))) := (ψ.left_inv hT_src).symm
-        _ = ψ.symm (S y₀) := rfl
-        _ = ψ.symm y₀ := by rw [hSy0]
-    · have hd0 : (13 / 10 : ℝ) ≤ dist x.1 y₀ := hxL ⟨0, hp0⟩
-      have hdπ := hπ_dist x
-      intro heq
-      rw [heq] at hdπ
-      rw [dist_comm] at hdπ
-      linarith
-  -- Pull back spernerCocycle (ZMod p) y₀ along πbar to (K/G, B/G)
-  let u := spernerCocycle (ZMod p) y₀
-  have hu_coc : IsRelCocycle {y₀}ᶜ u := isRelCocycle_spernerCocycle (ZMod p) y₀
-  let f₀ : RawCochain (OrbitSpace hp0 T_K hTp_K) (ZMod p) (m + 1) := fun z => u (πbar ∘ z)
-  have hf₀_coc : IsRelCocycle (q '' B) f₀ := by
-    refine ⟨isAlt_pullback πbar hu_coc.1, ?_, ?_⟩
-    · refine vanishesNear_pullback (S := q '' B) (T := {y₀}ᶜ) hπbar_cont ?_ hu_coc.2.1
-      rintro _ ⟨x, hxB, rfl⟩
-      exact hπ_B_avoid x hxB
-    · rw [coboundary_pullback]
-      exact vanishesNear_pullback (S := Set.univ) (T := Set.univ) hπbar_cont
-        (fun _ _ => Set.mem_univ _) hu_coc.2.2
-  -- Apply Smith Theory Degree-(m+1) Surjectivity!
-  obtain ⟨β, hβ_coc, hβ_eq⟩ := smith_tau_surjective hK_comp T_K hTp_K hB_closed hB_inv hF_sub hf₀_coc
-  -- Restrict everything to the cube Q = {x | ∀ j, |x j - y₀ j| ≤ 8/5} ⊆ K₀ ⊆ K
-  let rQ : ℝ := 8 / 5
-  have hrQ : 0 < rQ := by norm_num
-  let Q : Set (Fin (m + 1) → ℝ) := {x | ∀ j, |x j - y₀ j| ≤ rQ}
-  let dQ : Set Q := {x | ∃ j, |x.1 j - y₀ j| = rQ}
-  have hQ_eq_cb : Q = Metric.closedBall y₀ rQ := by
-    ext x
-    simp only [Q, Metric.mem_closedBall, dist_pi_le_iff hrQ.le, Real.dist_eq]
-    rfl
-  have hQ_comp : IsCompact Q := by rw [hQ_eq_cb]; exact isCompact_closedBall y₀ rQ
-  haveI : CompactSpace Q := isCompact_iff_compactSpace.mp hQ_comp
-  have hdQ_closed : IsClosed dQ := by
-    have heq : dQ = ⋃ j : Fin (m + 1), {x : Q | |x.1 j - y₀ j| = rQ} := by ext x; simp [dQ]
-    rw [heq]
-    exact isClosed_iUnion_of_finite fun j =>
-      isClosed_eq (((continuous_apply j).comp continuous_subtype_val).sub continuous_const).abs
-        continuous_const
-  have hQ_sub_K : Q ⊆ K := by
-    rw [hQ_eq_cb]
-    exact (Metric.closedBall_subset_closedBall (by norm_num : rQ ≤ 9 / 5)).trans hK0_sub_K
-  let iQ : Q → K := fun x => ⟨x.1, hQ_sub_K x.2⟩
-  have hiQ_cont : Continuous iQ := continuous_subtype_val.subtype_mk _
-  have hdQ_dist : ∀ x ∈ dQ, dist x.1 y₀ = rQ := by
-    intro x ⟨j, hj⟩
-    apply le_antisymm
-    · rw [dist_pi_le_iff hrQ.le]; intro c; rw [Real.dist_eq]; exact x.2 c
-    · have h1 := dist_le_pi_dist x.1 y₀ j; rw [Real.dist_eq, hj] at h1; exact h1
-  -- Homotopy 1: on (Q, dQ), π ∘ iQ is homotopic to Subtype.val inside (ℝ^(m+1), {y₀}ᶜ)
-  have hhom_π : IsRelCoboundary dQ (fun x : Fin (m + 2) → Q =>
-      u ((π ∘ iQ) ∘ x) - u (Subtype.val ∘ x)) := by
-    let H : Set.Icc (0 : ℝ) 1 × Q → (Fin (m + 1) → ℝ) :=
-      fun p => (1 - p.1.1) • p.2.1 + p.1.1 • π (iQ p.2)
-    have hH_cont : Continuous H :=
-      ((continuous_const.sub (continuous_subtype_val.comp continuous_fst)).smul
-        (continuous_subtype_val.comp continuous_snd)).add
-      ((continuous_subtype_val.comp continuous_fst).smul
-        ((hπ_cont.comp hiQ_cont).comp continuous_snd))
-    have hH_bdry : ∀ t : Set.Icc (0 : ℝ) 1, ∀ x ∈ dQ, H (t, x) ∈ ({y₀}ᶜ : Set _) := by
-      intro t x hx heq
-      have hdt : dist (H (t, x)) x.1 ≤ 1 / 10 := by
-        rw [dist_pi_le_iff (by norm_num : (0 : ℝ) ≤ 1 / 10)]
-        intro j
-        rw [Real.dist_eq]
-        have hrew : H (t, x) j - x.1 j = t.1 * (π (iQ x) j - x.1 j) := by
-          simp only [H, Pi.add_apply, Pi.smul_apply, smul_eq_mul]; ring
-        rw [hrew, abs_mul, abs_of_nonneg t.2.1]
-        have hd1 : |π (iQ x) j - x.1 j| ≤ 1 / 10 := by
-          have := dist_le_pi_dist (π (iQ x)) (iQ x).1 j
-          rw [Real.dist_eq] at this
-          exact le_trans this (hπ_dist (iQ x))
-        have ht1 : t.1 ≤ 1 := t.2.2
-        nlinarith [abs_nonneg (π (iQ x) j - x.1 j)]
-      rw [heq, dist_comm] at hdt
-      have hx_d : dist x.1 y₀ = 8 / 5 := hdQ_dist x hx
-      linarith
-    have hinv := homotopy_invariance hdQ_closed H hH_cont hH_bdry hu_coc
-    have h1 : (fun s : Q => H (⟨1, by norm_num⟩, s)) = π ∘ iQ := by
-      funext s; simp [H]
-    have h0 : (fun s : Q => H (⟨0, by norm_num⟩, s)) = Subtype.val := by
-      funext s; simp [H]
-    rwa [h1, h0] at hinv
-  -- Homotopy 2: for each k : Fin p, on (Q, dQ), T_K^[k] ∘ iQ is homotopic to iQ inside (K, B)
-  have hhom_Tk : ∀ k : Fin p, IsRelCoboundary dQ (fun x : Fin (m + 2) → Q =>
-      β ((T_K^[k.1] ∘ iQ) ∘ x) - β (iQ ∘ x)) := by
-    intro k
-    have hconv_K : ∀ (t : Set.Icc (0 : ℝ) 1) (x : Q),
-        (1 - t.1) • x.1 + t.1 • (T_K^[k.1] (iQ x)).1 ∈ K := by
-      intro t x
-      apply hK0_sub_K
-      rw [Metric.mem_closedBall, dist_pi_le_iff (by norm_num : (0 : ℝ) ≤ 9 / 5)]
-      intro j
-      rw [Real.dist_eq]
-      have hrew : ((1 - t.1) • x.1 + t.1 • (T_K^[k.1] (iQ x)).1) j - y₀ j =
-          (x.1 j - y₀ j) + t.1 * ((T_K^[k.1] (iQ x)).1 j - x.1 j) := by
-        simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]; ring
-      rw [hrew]
-      have h1 : |x.1 j - y₀ j| ≤ 8 / 5 := x.2 j
-      have h2 : |(T_K^[k.1] (iQ x)).1 j - x.1 j| < 1 / 10 := by
-        have hd := hS_dist (iQ x).1 (hK_sub_cb2 (iQ x).2) k
-        rw [← hTK_val k.1 (iQ x)] at hd
-        have hjd := dist_le_pi_dist (T_K^[k.1] (iQ x)).1 (iQ x).1 j
-        rw [Real.dist_eq] at hjd
-        linarith
-      have htri := abs_add_le (x.1 j - y₀ j) (t.1 * ((T_K^[k.1] (iQ x)).1 j - x.1 j))
-      rw [abs_mul, abs_of_nonneg t.2.1] at htri
-      have ht1 : t.1 ≤ 1 := t.2.2
-      nlinarith [abs_nonneg ((T_K^[k.1] (iQ x)).1 j - x.1 j)]
-    let H : Set.Icc (0 : ℝ) 1 × Q → K :=
-      fun p => ⟨(1 - p.1.1) • p.2.1 + p.1.1 • (T_K^[k.1] (iQ p.2)).1, hconv_K p.1 p.2⟩
-    have hH_cont : Continuous H :=
-      (((continuous_const.sub (continuous_subtype_val.comp continuous_fst)).smul
-        (continuous_subtype_val.comp continuous_snd)).add
-      ((continuous_subtype_val.comp continuous_fst).smul
-        ((continuous_subtype_val.comp ((T_K.continuous.iterate k.1).comp hiQ_cont)).comp continuous_snd))).subtype_mk _
-    have hH_bdry : ∀ t : Set.Icc (0 : ℝ) 1, ∀ x ∈ dQ, H (t, x) ∈ B := by
-      intro t x hx
-      refine Or.inr fun r => ?_
-      have hdx_H : dist (H (t, x)).1 x.1 ≤ 1 / 10 := by
-        rw [dist_pi_le_iff (by norm_num : (0 : ℝ) ≤ 1 / 10)]
-        intro j; rw [Real.dist_eq]
-        have hrew : (H (t, x)).1 j - x.1 j = t.1 * ((T_K^[k.1] (iQ x)).1 j - x.1 j) := by
-          simp only [H, Pi.add_apply, Pi.smul_apply, smul_eq_mul]; ring
-        rw [hrew, abs_mul, abs_of_nonneg t.2.1]
-        have h2 : |(T_K^[k.1] (iQ x)).1 j - x.1 j| < 1 / 10 := by
-          have hd := hS_dist (iQ x).1 (hK_sub_cb2 (iQ x).2) k
-          rw [← hTK_val k.1 (iQ x)] at hd
-          have hjd := dist_le_pi_dist (T_K^[k.1] (iQ x)).1 (iQ x).1 j
-          rw [Real.dist_eq] at hjd
-          linarith
-        nlinarith [t.2.2, abs_nonneg ((T_K^[k.1] (iQ x)).1 j - x.1 j)]
-      have hH_r : dist (T_K^[r.1] (H (t, x))).1 (H (t, x)).1 < 1 / 10 := by
-        rw [hTK_val]
-        exact hS_dist (H (t, x)).1 (hK_sub_cb2 (H (t, x)).2) r
-      have hx_d : dist x.1 y₀ = 8 / 5 := hdQ_dist x hx
-      have htri1 := dist_triangle x.1 (H (t, x)).1 y₀
-      rw [dist_comm x.1 (H (t, x)).1] at htri1
-      have htri2 := dist_triangle (H (t, x)).1 (T_K^[r.1] (H (t, x))).1 y₀
-      rw [dist_comm (H (t, x)).1 (T_K^[r.1] (H (t, x))).1] at htri2
-      linarith
-    have hinv := homotopy_invariance hdQ_closed H hH_cont hH_bdry hβ_coc
-    have h1 : (fun s : Q => H (⟨1, by norm_num⟩, s)) = T_K^[k.1] ∘ iQ := by
-      funext s; apply Subtype.ext; simp [H]
-    have h0 : (fun s : Q => H (⟨0, by norm_num⟩, s)) = iQ := by
-      funext s; apply Subtype.ext; simp [H, iQ]
-    rwa [h1, h0] at hinv
-  -- Sum hhom_Tk over k : Fin p, use (p : ZMod p) = 0!
-  have hsum_cob : IsRelCoboundary dQ (fun x : Fin (m + 2) → Q =>
-      ∑ k : Fin p, β ((T_K^[k.1] ∘ iQ) ∘ x)) := by
-    have hsum := isRelCoboundary_finset_sum Finset.univ
-      (fun (k : Fin p) (x : Fin (m + 2) → Q) => β ((T_K^[k.1] ∘ iQ) ∘ x) - β (iQ ∘ x))
-      (fun k _ => hhom_Tk k)
-    have hrew : (fun x : Fin (m + 2) → Q =>
-        ∑ k : Fin p, (β ((T_K^[k.1] ∘ iQ) ∘ x) - β (iQ ∘ x))) =
-        (fun x : Fin (m + 2) → Q => ∑ k : Fin p, β ((T_K^[k.1] ∘ iQ) ∘ x)) := by
-      ext x
-      rw [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
-        nsmul_eq_mul, ZMod.natCast_self, zero_mul, sub_zero]
-    rwa [hrew] at hsum
-  -- Combine with hβ_eq pulled back along iQ to deduce u|_Q is a relative coboundary on (Q, dQ)!
-  have hvan_Q : VanishesNear Set.univ (fun x : Fin (m + 2) → Q =>
-      u ((π ∘ iQ) ∘ x) - ∑ k : Fin p, β ((T_K^[k.1] ∘ iQ) ∘ x)) := by
-    have hpb := vanishesNear_pullback (S := Set.univ) (T := Set.univ) hiQ_cont
-      (fun _ _ => Set.mem_univ _) hβ_eq
-    have heq : (fun x : Fin (m + 2) → Q =>
-        u ((π ∘ iQ) ∘ x) - ∑ k : Fin p, β ((T_K^[k.1] ∘ iQ) ∘ x)) =
-        (fun x : Fin (m + 2) → Q =>
-          ((fun y => f₀ (q ∘ y)) - tauOp p T_K β) (iQ ∘ x)) := by
-      ext x
-      simp only [Pi.sub_apply, f₀, tauOp, q]
-      congr 1
-    rwa [heq]
-  have hcob_Q : IsRelCoboundary dQ (fun x : Fin (m + 2) → Q => u (Subtype.val ∘ x)) := by
-    obtain ⟨g₁, hg₁_alt, hg₁_dQ, hg₁_eq⟩ := hhom_π
-    obtain ⟨g₂, hg₂_alt, hg₂_dQ, hg₂_eq⟩ := hsum_cob
-    refine ⟨g₂ - g₁, isAlt_sub hg₂_alt hg₁_alt, vanishesNear_sub hg₂_dQ hg₁_dQ, ?_⟩
-    have hrew : (fun x : Fin (m + 2) → Q => u (Subtype.val ∘ x)) - coboundary (g₂ - g₁) =
-        ((fun x => ∑ k : Fin p, β ((T_K^[k.1] ∘ iQ) ∘ x)) - coboundary g₂) -
-        ((fun x => u ((π ∘ iQ) ∘ x) - u (Subtype.val ∘ x)) - coboundary g₁) +
-        (fun x => u ((π ∘ iQ) ∘ x) - ∑ k : Fin p, β ((T_K^[k.1] ∘ iQ) ∘ x)) := by
-      rw [coboundary_sub]
-      ext x; simp only [Pi.sub_apply, Pi.add_apply]; ring
-    rw [hrew]
-    exact vanishesNear_add (vanishesNear_sub hg₂_eq hg₁_eq) hvan_Q
-  exact sperner_not_coboundary (ZMod p) y₀ hrQ hcob_Q
 
 /-- Helper: from a `ChartedSpace (EuclideanSpace ℝ (Fin (m + 1))) X` and a point `x₀ : X`,
 construct an `OpenPartialHomeomorph X (Fin (m + 1) → ℝ)` sending `x₀ ↦ 0` whose target contains
@@ -7968,9 +7484,6 @@ private def homeoPow {X : Type*} [TopologicalSpace X] (f : X ≃ₜ X) (k : ℕ)
       exact ih
   continuous_toFun := f.continuous.iterate k
   continuous_invFun := f.symm.continuous.iterate k
-
-private lemma homeoPow_apply {X : Type*} [TopologicalSpace X] (f : X ≃ₜ X) (k : ℕ) (x : X) :
-    homeoPow f k x = f^[k] x := rfl
 
 private lemma homeoPow_symm_apply {X : Type*} [TopologicalSpace X] (f : X ≃ₜ X) (k : ℕ) (x : X) :
     (homeoPow f k).symm x = f.symm^[k] x := rfl

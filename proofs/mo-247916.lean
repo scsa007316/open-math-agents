@@ -1,4 +1,10 @@
 import OMAStatements.S_mo_247916
+open Bool (and_eq_true_iff)
+open Fintype (ofFinite)
+open Function (LeftInverse)
+open List (all_eq_true)
+open Nat (mod_lt)
+open Finset (mem_filter mem_insert mem_univ univ)
 
 
 namespace BooleanHeisenberg
@@ -174,7 +180,7 @@ def overgroupIso (D : Subgroup N) (hD : Stable φ D) :
     intro A B
     constructor
     · intro h x hx
-      exact (mem_iff_left φ B.property x).mpr (h ((mem_iff_left φ A.property x).mp hx))
+      exact (mem_iff_left φ B.property x).2 (h ((mem_iff_left φ A.property x).1 hx))
     · intro h n hn
       exact h hn
 
@@ -203,8 +209,8 @@ theorem lift_nonfactorable {A B C D E F : Subgroup N}
     SemidirectProduct.inl n ∈ (extend φ A hA : Set (N ⋊[φ] P)) * (extend φ B hB : Set (N ⋊[φ] P)) ∧
     SemidirectProduct.inl n ∈ (extend φ C hC : Set (N ⋊[φ] P)) * (extend φ D hD : Set (N ⋊[φ] P)) ∧
     SemidirectProduct.inl n ∉ (extend φ E hE : Set (N ⋊[φ] P)) * (extend φ F hF : Set (N ⋊[φ] P)) :=
-  ⟨(inl_mem_extend_mul_iff φ hA hB n).mpr hAB, (inl_mem_extend_mul_iff φ hC hD n).mpr hCD,
-    fun h => hEF ((inl_mem_extend_mul_iff φ hE hF n).mp h)⟩
+  ⟨(inl_mem_extend_mul_iff φ hA hB n).2 hAB, (inl_mem_extend_mul_iff φ hC hD n).2 hCD,
+    fun h => hEF ((inl_mem_extend_mul_iff φ hE hF n).1 h)⟩
 
 def permutationAction (Q Ω T : Type*) [Group Q] [MulAction Q Ω] [Group T] : Q →* MulAut (Ω → T) where
   toFun p :=
@@ -279,9 +285,9 @@ private theorem sepPair (i j : Ω) (h : ¬ Agrees K i j) :
       change f.val j * (f.val j)⁻¹ = 1
       simp
     have hm : (evalAt K i) g ∈ ((evalAt K j).ker).map (evalAt K i) := ⟨g,hg,rfl⟩
-    rw [hb, Subgroup.mem_bot] at hm
+    rw [hb, mem_bot] at hm
     change f.val i * (f.val j)⁻¹ = 1 at hm
-    exact mul_inv_eq_one.mp hm
+    exact mul_inv_eq_one.1 hm
   · exact ht
 
 private theorem sepFinite (hnc : ¬ IsMulCommutative T) (i : Ω) (s : Finset Ω)
@@ -301,27 +307,27 @@ private theorem sepFinite (hnc : ¬ IsMulCommutative T) (i : Ω) (s : Finset Ω)
     let _ : M.Normal := (evalAt K j).normal_ker
     have hm : M.map (evalAt K i) = ⊤ := sepPair K diag i j (hs j (Finset.mem_insert_self _ _))
     have hc : ⁅(⊤ : Subgroup T), (⊤ : Subgroup T)⁆ = ⊤ := by
-      rcases (Subgroup.commutator_normal (⊤ : Subgroup T) ⊤).eq_bot_or_eq_top with hh|hh
-      · exact (hnc ((commutator_eq_bot_iff T).mp hh)).elim
+      rcases (commutator_normal (⊤ : Subgroup T) ⊤).eq_bot_or_eq_top with hh|hh
+      · exact (hnc ((commutator_eq_bot_iff T).1 hh)).elim
       · exact hh
     refine ⟨N ⊓ M, inferInstance, top_unique ?_, ?_⟩
-    · have hx : (⁅N,M⁆).map (evalAt K i) = ⊤ := by rw [Subgroup.map_commutator,hi,hm,hc]
+    · have hx : (⁅N,M⁆).map (evalAt K i) = ⊤ := by rw [map_commutator,hi,hm,hc]
       rw [← hx]
-      exact Subgroup.map_mono (le_inf (Subgroup.commutator_le_left _ _) (Subgroup.commutator_le_right _ _))
+      exact map_mono (le_inf (commutator_le_left _ _) (commutator_le_right _ _))
     · intro f hf k hk
-      rcases Finset.mem_insert.mp hk with rfl | hk
+      rcases mem_insert.1 hk with rfl | hk
       · exact hf.2
       · exact hz f hf.1 k hk
 
 theorem isolate [Finite Ω] (hnc : ¬ IsMulCommutative T) (i : Ω) (t : T) :
     ∃ f : K, f.val i = t ∧ ∀ j, ¬ Agrees K i j → f.val j = 1 := by
   classical
-  let _ := Fintype.ofFinite Ω
-  let s := Finset.univ.filter fun j => ¬ Agrees K i j
-  obtain ⟨N,_,hmap,hz⟩ := sepFinite K diag hnc i s (fun j hj => (Finset.mem_filter.mp hj).2)
-  have ht : t ∈ N.map (evalAt K i) := by rw [hmap]; exact Subgroup.mem_top _
+  let _ := ofFinite Ω
+  let s := univ.filter fun j => ¬ Agrees K i j
+  obtain ⟨N,_,hmap,hz⟩ := sepFinite K diag hnc i s (fun j hj => (mem_filter.1 hj).2)
+  have ht : t ∈ N.map (evalAt K i) := by rw [hmap]; exact mem_top _
   obtain ⟨f,hf,ht⟩ := ht
-  exact ⟨f,ht,fun j hj => hz f hf j (Finset.mem_filter.mpr ⟨Finset.mem_univ _,hj⟩)⟩
+  exact ⟨f,ht,fun j hj => hz f hf j (mem_filter.2 ⟨mem_univ _,hj⟩)⟩
 
 theorem rigidity [Finite Ω] (hnc : ¬ IsMulCommutative T) (f : Ω → T) :
     f ∈ K ↔ ∀ i j, Agrees K i j → f i = f j := by
@@ -330,7 +336,7 @@ theorem rigidity [Finite Ω] (hnc : ¬ IsMulCommutative T) (f : Ω → T) :
   · intro hf i j he
     exact he ⟨f,hf⟩
   · intro hf
-    let _ := Fintype.ofFinite Ω
+    let _ := ofFinite Ω
     have aux (s : Finset Ω) : ∃ x : K, ∀ j ∈ s, x.val j = f j := by
       induction s using Finset.induction_on with
       | empty => exact ⟨1,by simp⟩
@@ -343,9 +349,9 @@ theorem rigidity [Finite Ω] (hnc : ¬ IsMulCommutative T) (f : Ω → T) :
         by_cases he : Agrees K i j
         · rw [← he x, ← he y, hy, ← hf i j he, mul_inv_cancel_left]
         · have hne : j ≠ i := by rintro rfl; exact he (fun _ => rfl)
-          rw [hout j he, mul_one, hx j ((Finset.mem_insert.mp hj).resolve_left hne)]
-    obtain ⟨x,hx⟩ := aux Finset.univ
-    exact (funext (fun j => hx j (Finset.mem_univ j))) ▸ x.property
+          rw [hout j he, mul_one, hx j ((mem_insert.1 hj).resolve_left hne)]
+    obtain ⟨x,hx⟩ := aux univ
+    exact (funext (fun j => hx j (mem_univ j))) ▸ x.property
 
 end BoolInterval.Scott
 
@@ -402,7 +408,7 @@ def stableKernel (K : StableBases φ D) : StableRelations P Ω := by
 def stableBlocks (E : StableRelations P Ω) : StableBases φ D := by
   refine ⟨constBlocks E.val, ?_, ?_⟩
   · intro f hf
-    obtain ⟨t,rfl⟩ := (hD f).mp hf
+    obtain ⟨t,rfl⟩ := (hD f).1 hf
     intro i j _
     rfl
   · intro p f hf i j h
@@ -427,7 +433,7 @@ def stableAntiIso [Finite Ω] (hnc : ¬ IsMulCommutative T) :
     change (kernelSetoid B.val ≤ kernelSetoid A.val) ↔ A.val ≤ B.val
     constructor
     · intro h f hf
-      apply (rigidity B.val (fun t => B.property.1 ((hD _).2 ⟨t,rfl⟩)) hnc f).mpr
+      apply (rigidity B.val (fun t => B.property.1 ((hD _).2 ⟨t,rfl⟩)) hnc f).2
       intro i j hij
       exact (h hij) ⟨f,hf⟩
     · intro h i j hij f
@@ -517,7 +523,7 @@ theorem panels_le {S : Set I} {r : Setoid X}
   exact h i hi hab
 
 theorem panels_le_mask (S : Set I) : panels coord S ≤ mask coord S :=
-  panels_le coord fun _ hi => mask_mono coord (Set.singleton_subset_iff.mpr hi)
+  panels_le coord fun _ hi => mask_mono coord (Set.singleton_subset_iff.2 hi)
 
 
 structure Certificate (G : Type*) [Group G] [MulAction G X] (x₀ : X) : Prop where
@@ -541,7 +547,7 @@ theorem changed_mask (x₀ : X)
     exact hi (hy i hn)
   · intro hi
     obtain ⟨z,hz,hne⟩ := haxis i
-    exact ⟨z, mask_mono coord (Set.singleton_subset_iff.mpr hi) hz, hne⟩
+    exact ⟨z, mask_mono coord (Set.singleton_subset_iff.2 hi) hz, hne⟩
 
 theorem mask_changed (x₀ : X) (h : Certificate coord G x₀) (r : StableSetoid G X) :
     mask coord (changed coord x₀ r.val) = r.val := by
@@ -587,7 +593,7 @@ theorem forces_of_principal_masks (x₀ : X)
     (hc : ∀ y, mask coord (differences coord x₀ y) ≤ principal G x₀ y)
     (y : X) (i : I) (hi : coord i x₀ ≠ coord i y) (z : X)
     (hz : mask coord {i} x₀ z) : principal G x₀ y x₀ z :=
-  hc y (mask_mono coord (Set.singleton_subset_iff.mpr hi) hz)
+  hc y (mask_mono coord (Set.singleton_subset_iff.2 hi) hz)
 
 
 theorem coord_smul_iff (hc : Preserves coord G) (i : I) (g : G) (x y : X) :
@@ -605,7 +611,7 @@ theorem principal_smul (g : G) (x y : X) :
   apply le_antisymm
   · exact principal_le (principal_stable x y) (principal_stable x y g (principal_pair x y))
   · apply principal_le (principal_stable _ _)
-    exact (stable_smul_iff (principal_stable (g • x) (g • y)) g x y).mp (principal_pair _ _)
+    exact (stable_smul_iff (principal_stable (g • x) (g • y)) g x y).1 (principal_pair _ _)
 
 theorem panels_stable (hc : Preserves coord G) (S : Set I) : Stable G (panels coord S) := by
   intro g a b h
@@ -629,7 +635,7 @@ theorem connected_of_representatives (x₀ : X) (reps : Set X)
     (S : Set I) (z : X) (hz : mask coord S x₀ z) : panels coord S x₀ z := by
   obtain ⟨w, hw, g, hg, rfl⟩ := hr z
   have hzw : mask coord S x₀ w :=
-    (stable_smul_iff (mask_stable coord hc S) g x₀ w).mp (by simpa only [hg] using hz)
+    (stable_smul_iff (mask_stable coord hc S) g x₀ w).1 (by simpa only [hg] using hz)
   simpa only [hg] using panels_stable coord hc S g (h S w hw hzw)
 
 theorem forces_of_representatives (x₀ : X) (reps : Set X)
@@ -642,7 +648,7 @@ theorem forces_of_representatives (x₀ : X) (reps : Set X)
   obtain ⟨w, hw, k, hk, rfl⟩ := hr z
   have hv' : coord i x₀ ≠ coord i v := fun he => hy (by simpa only [hg] using hc i g he)
   have hw' : mask coord {i} x₀ w :=
-    (stable_smul_iff (mask_stable coord hc {i}) k x₀ w).mp (by simpa only [hk] using hz)
+    (stable_smul_iff (mask_stable coord hc {i}) k x₀ w).1 (by simpa only [hk] using hz)
   have hp : principal G x₀ (g • v) = principal G x₀ v := by
     simpa only [hg] using principal_smul g x₀ v
   rw [hp]
@@ -688,7 +694,7 @@ theorem certificateOfJoins [Finite I] (x₀ : X) (reps : Set X) (hr : Represents
   axis_nontrivial := ha
   connected S _ e := connected_of_joins coord hb hj S (Set.toFinite S) e
   forces_panel := forces_of_representatives coord x₀ reps hr hc (fun y hy _i hi z hz e =>
-    hp y hy z hz (mask_mono coord (Set.singleton_subset_iff.mpr hi) e))
+    hp y hy z hz (mask_mono coord (Set.singleton_subset_iff.2 hi) e))
 
 end BooleanPrincipal
 
@@ -895,7 +901,7 @@ namespace BooleanGenerated
 
 variable {Ω J : Type*}
 
-def tablePerm (f g : Ω → Ω) (hgf : Function.LeftInverse g f) (hfg : Function.RightInverse g f) :
+def tablePerm (f g : Ω → Ω) (hgf : LeftInverse g f) (hfg : Function.RightInverse g f) :
     Equiv.Perm Ω := ⟨f,g,hgf,hfg⟩
 
 variable (move : J → Equiv.Perm Ω)
@@ -929,7 +935,7 @@ theorem stable_iff [Finite Ω] (r : Ω → Ω → Prop) :
     carrier := {k | ∀ ⦃x y⦄, r x y → r (k x) (k y)}
     one_mem' := fun _ _ hxy => hxy
     mul_mem' := fun ha hb _ _ hxy => ha (hb hxy) }
-  have hle : Submonoid.closure (Set.range move) ≤ K := Submonoid.closure_le.mpr (by
+  have hle : Submonoid.closure (Set.range move) ≤ K := Submonoid.closure_le.2 (by
     rintro _ ⟨j,rfl⟩
     exact h j)
   exact hle hg
@@ -941,7 +947,7 @@ theorem stable_iff_signed [Finite Ω] (r : Ω → Ω → Prop) :
   · intro h j b x y hxy
     simpa only [signed_act] using h (signedGenerator move j b) hxy
   · intro h
-    exact (stable_iff move r).mpr fun j => @h j false
+    exact (stable_iff move r).2 fun j => @h j false
 
 theorem preserves_iff [Finite Ω] {I : Type*} {A : I → Type*} (coord : (i : I) → Ω → A i) :
     (∀ i (g : P move) ⦃x y : Ω⦄, coord i x = coord i y → coord i (g • x) = coord i (g • y)) ↔
@@ -951,7 +957,7 @@ theorem preserves_iff [Finite Ω] {I : Type*} {A : I → Type*} (coord : (i : I)
 theorem preserves_of_coordMoves [Finite Ω] {I : Type*} {A : I → Type*} (coord : (i : I) → Ω → A i)
     (v : (i : I) → J → A i → A i) (hv : ∀ i j x, coord i (move j x) = v i j (coord i x)) :
     ∀ i (g : P move) ⦃x y : Ω⦄, coord i x = coord i y → coord i (g • x) = coord i (g • y) := by
-  apply (preserves_iff move coord).mpr
+  apply (preserves_iff move coord).2
   intro i j x y he
   rw [hv,hv,he]
 
@@ -1063,7 +1069,7 @@ theorem class_move_iff {r : Setoid X} (hr : Stable G r) {o : X} (g : G)
     (hg : r o (g • o)) (x : X) : r o (g • x) ↔ r o x := by
   constructor
   · intro h
-    exact (stable_smul_iff hr g o x).mp (r.trans (r.symm hg) h)
+    exact (stable_smul_iff hr g o x).1 (r.trans (r.symm hg) h)
   · intro h
     exact r.trans hg (hr g h)
 
@@ -1106,7 +1112,7 @@ theorem principal_of_endpoint (step : K → X → X) (hm : Realizes G step)
     (hbase : ∀ s ∈ path, principal G o y o (step s o))
     (hend : run step path o = z) : principal G o y o z := by
   rw [← hend]
-  exact (class_word_iff (principal_stable o y) step hm path hbase o).mpr
+  exact (class_word_iff (principal_stable o y) step hm path hbase o).2
     ((principal G o y).refl o)
 
 theorem certificate_sound [DecidableEq X] (step : L → X → X) (hm : Realizes G step)
@@ -1114,11 +1120,11 @@ theorem certificate_sound [DecidableEq X] (step : L → X → X) (hm : Realizes 
     (hc : validate step shortWordWord o y z path = true) : principal G o y o z := by
   let move := fun s => run step (shortWordWord s)
   have hmove : Realizes G move := fun s => realizes_run step hm (shortWordWord s)
-  obtain ⟨ha,he⟩ := Bool.and_eq_true_iff.mp hc
+  obtain ⟨ha,he⟩ := and_eq_true_iff.1 hc
   apply principal_of_endpoint move hmove o y z path _ (of_decide_eq_true he)
   intro s hs
   exact base_of_admissible (principal_stable o y) (principal_pair o y) (move s)
-    (hmove s) (of_decide_eq_true (List.all_eq_true.mp ha s hs))
+    (hmove s) (of_decide_eq_true (all_eq_true.1 ha s hs))
 
 theorem forces_panel_of_paths {I R J : Type*} {A : I → Type*}
     (coord : (i : I) → X → A i) (o : X) (rep : R → X) (panel : J → X)
@@ -1162,9 +1168,9 @@ abbrev Chamber := Fin 2835 × Fin 3 × Fin 3
 
 def coordA (x : Chamber) : Fin 2835 := x.1
 def coordB (x : Chamber) : Fin 567 :=
-  ⟨(getSmall tableB x.1 x.2.1 % 1024) % 567, Nat.mod_lt _ (by decide)⟩
+  ⟨(getSmall tableB x.1 x.2.1 % 1024) % 567, mod_lt _ (by decide)⟩
 def coordC (x : Chamber) : Fin 567 :=
-  ⟨(getSmall tableC x.1 x.2.2 % 1024) % 567, Nat.mod_lt _ (by decide)⟩
+  ⟨(getSmall tableC x.1 x.2.2 % 1024) % 567, mod_lt _ (by decide)⟩
 
 private def smallLabel (v : ℕ) (t n : ℕ) : ℕ :=
   let a := getSmall v t 0
@@ -1193,7 +1199,7 @@ private theorem checkRange_true {f : ℕ → Bool} {n s : ℕ}
   induction n generalizing s j with
   | zero => omega
   | succ n ih =>
-    obtain ⟨ha, hb⟩ := Bool.and_eq_true_iff.mp h
+    obtain ⟨ha, hb⟩ := and_eq_true_iff.1 h
     cases j with
     | zero => simpa using ha
     | succ j =>
@@ -1207,140 +1213,100 @@ private def checkFlag (t i j : ℕ) : Bool :=
 private def checkPanel (t : ℕ) : Bool :=
   checkRange (fun i => checkRange (checkFlag t i) 0 3) 0 3
 
-set_option maxRecDepth 16384 in
-private theorem flatChunk0 : checkRange checkPanel 0 63 = true := by decide +kernel
+theorem ckd1 (ν0 : _) (h : checkRange checkPanel ν0 63 = true := by decide +kernel) :
+    checkRange checkPanel ν0 63 = true := h
 
 set_option maxRecDepth 16384 in
-private theorem flatChunk1 : checkRange checkPanel 63 63 = true := by decide +kernel
+section
+private def flatChunk0 := ckd1 0
 
-set_option maxRecDepth 16384 in
-private theorem flatChunk2 : checkRange checkPanel 126 63 = true := by decide +kernel
+private def flatChunk1 := ckd1 63
 
-set_option maxRecDepth 16384 in
-private theorem flatChunk3 : checkRange checkPanel 189 63 = true := by decide +kernel
+private def flatChunk2 := ckd1 126
 
-set_option maxRecDepth 16384 in
-private theorem flatChunk4 : checkRange checkPanel 252 63 = true := by decide +kernel
+private def flatChunk3 := ckd1 189
 
-set_option maxRecDepth 16384 in
-private theorem flatChunk5 : checkRange checkPanel 315 63 = true := by decide +kernel
+private def flatChunk4 := ckd1 252
 
-set_option maxRecDepth 16384 in
-private theorem flatChunk6 : checkRange checkPanel 378 63 = true := by decide +kernel
+private def flatChunk5 := ckd1 315
 
-set_option maxRecDepth 16384 in
-private theorem flatChunk7 : checkRange checkPanel 441 63 = true := by decide +kernel
+private def flatChunk6 := ckd1 378
 
-set_option maxRecDepth 16384 in
-private theorem flatChunk8 : checkRange checkPanel 504 63 = true := by decide +kernel
+private def flatChunk7 := ckd1 441
 
-set_option maxRecDepth 16384 in
-private theorem flatChunk9 : checkRange checkPanel 567 63 = true := by decide +kernel
+private def flatChunk8 := ckd1 504
 
-set_option maxRecDepth 16384 in
-private theorem flatChunk10 : checkRange checkPanel 630 63 = true := by decide +kernel
+private def flatChunk9 := ckd1 567
 
-set_option maxRecDepth 16384 in
-private theorem flatChunk11 : checkRange checkPanel 693 63 = true := by decide +kernel
+private def flatChunk10 := ckd1 630
 
-set_option maxRecDepth 16384 in
-private theorem flatChunk12 : checkRange checkPanel 756 63 = true := by decide +kernel
+private def flatChunk11 := ckd1 693
 
-set_option maxRecDepth 16384 in
-private theorem flatChunk13 : checkRange checkPanel 819 63 = true := by decide +kernel
+private def flatChunk12 := ckd1 756
 
-set_option maxRecDepth 16384 in
-private theorem flatChunk14 : checkRange checkPanel 882 63 = true := by decide +kernel
+private def flatChunk13 := ckd1 819
 
-set_option maxRecDepth 16384 in
-private theorem flatChunk15 : checkRange checkPanel 945 63 = true := by decide +kernel
+private def flatChunk14 := ckd1 882
 
-set_option maxRecDepth 16384 in
-private theorem flatChunk16 : checkRange checkPanel 1008 63 = true := by decide +kernel
+private def flatChunk15 := ckd1 945
 
-set_option maxRecDepth 16384 in
-private theorem flatChunk17 : checkRange checkPanel 1071 63 = true := by decide +kernel
+private def flatChunk16 := ckd1 1008
 
-set_option maxRecDepth 16384 in
-private theorem flatChunk18 : checkRange checkPanel 1134 63 = true := by decide +kernel
+private def flatChunk17 := ckd1 1071
 
-set_option maxRecDepth 16384 in
-private theorem flatChunk19 : checkRange checkPanel 1197 63 = true := by decide +kernel
+private def flatChunk18 := ckd1 1134
 
-set_option maxRecDepth 16384 in
-private theorem flatChunk20 : checkRange checkPanel 1260 63 = true := by decide +kernel
+private def flatChunk19 := ckd1 1197
 
-set_option maxRecDepth 16384 in
-private theorem flatChunk21 : checkRange checkPanel 1323 63 = true := by decide +kernel
+private def flatChunk20 := ckd1 1260
 
-set_option maxRecDepth 16384 in
-private theorem flatChunk22 : checkRange checkPanel 1386 63 = true := by decide +kernel
+private def flatChunk21 := ckd1 1323
 
-set_option maxRecDepth 16384 in
-private theorem flatChunk23 : checkRange checkPanel 1449 63 = true := by decide +kernel
+private def flatChunk22 := ckd1 1386
 
-set_option maxRecDepth 16384 in
-private theorem flatChunk24 : checkRange checkPanel 1512 63 = true := by decide +kernel
+private def flatChunk23 := ckd1 1449
 
-set_option maxRecDepth 16384 in
-private theorem flatChunk25 : checkRange checkPanel 1575 63 = true := by decide +kernel
+private def flatChunk24 := ckd1 1512
 
-set_option maxRecDepth 16384 in
-private theorem flatChunk26 : checkRange checkPanel 1638 63 = true := by decide +kernel
+private def flatChunk25 := ckd1 1575
 
-set_option maxRecDepth 16384 in
-private theorem flatChunk27 : checkRange checkPanel 1701 63 = true := by decide +kernel
+private def flatChunk26 := ckd1 1638
 
-set_option maxRecDepth 16384 in
-private theorem flatChunk28 : checkRange checkPanel 1764 63 = true := by decide +kernel
+private def flatChunk27 := ckd1 1701
 
-set_option maxRecDepth 16384 in
-private theorem flatChunk29 : checkRange checkPanel 1827 63 = true := by decide +kernel
+private def flatChunk28 := ckd1 1764
 
-set_option maxRecDepth 16384 in
-private theorem flatChunk30 : checkRange checkPanel 1890 63 = true := by decide +kernel
+private def flatChunk29 := ckd1 1827
 
-set_option maxRecDepth 16384 in
-private theorem flatChunk31 : checkRange checkPanel 1953 63 = true := by decide +kernel
+private def flatChunk30 := ckd1 1890
 
-set_option maxRecDepth 16384 in
-private theorem flatChunk32 : checkRange checkPanel 2016 63 = true := by decide +kernel
+private def flatChunk31 := ckd1 1953
 
-set_option maxRecDepth 16384 in
-private theorem flatChunk33 : checkRange checkPanel 2079 63 = true := by decide +kernel
+private def flatChunk32 := ckd1 2016
 
-set_option maxRecDepth 16384 in
-private theorem flatChunk34 : checkRange checkPanel 2142 63 = true := by decide +kernel
+private def flatChunk33 := ckd1 2079
 
-set_option maxRecDepth 16384 in
-private theorem flatChunk35 : checkRange checkPanel 2205 63 = true := by decide +kernel
+private def flatChunk34 := ckd1 2142
 
-set_option maxRecDepth 16384 in
-private theorem flatChunk36 : checkRange checkPanel 2268 63 = true := by decide +kernel
+private def flatChunk35 := ckd1 2205
 
-set_option maxRecDepth 16384 in
-private theorem flatChunk37 : checkRange checkPanel 2331 63 = true := by decide +kernel
+private def flatChunk36 := ckd1 2268
 
-set_option maxRecDepth 16384 in
-private theorem flatChunk38 : checkRange checkPanel 2394 63 = true := by decide +kernel
+private def flatChunk37 := ckd1 2331
 
-set_option maxRecDepth 16384 in
-private theorem flatChunk39 : checkRange checkPanel 2457 63 = true := by decide +kernel
+private def flatChunk38 := ckd1 2394
 
-set_option maxRecDepth 16384 in
-private theorem flatChunk40 : checkRange checkPanel 2520 63 = true := by decide +kernel
+private def flatChunk39 := ckd1 2457
 
-set_option maxRecDepth 16384 in
-private theorem flatChunk41 : checkRange checkPanel 2583 63 = true := by decide +kernel
+private def flatChunk40 := ckd1 2520
 
-set_option maxRecDepth 16384 in
-private theorem flatChunk42 : checkRange checkPanel 2646 63 = true := by decide +kernel
+private def flatChunk41 := ckd1 2583
 
-set_option maxRecDepth 16384 in
-private theorem flatChunk43 : checkRange checkPanel 2709 63 = true := by decide +kernel
+private def flatChunk42 := ckd1 2646
 
-set_option maxRecDepth 16384 in
-private theorem flatChunk44 : checkRange checkPanel 2772 63 = true := by decide +kernel
+private def flatChunk43 := ckd1 2709
+
+private def flatChunk44 := ckd1 2772
 
 private theorem check_all (t : Fin 2835) : checkPanel t = true := by
   have h := t.isLt
@@ -1493,7 +1459,6 @@ theorem flat (x : Chamber) :
   simpa only [coordA,coordB,coordC,Nat.zero_add] using hval
 
 set_option maxHeartbeats 1600000 in
-set_option maxRecDepth 16384 in
 theorem obstruction (fa : Fin 2835 → ZMod 3) (fb fc : Fin 567 → ZMod 3)
     (hab : ∀ x, edgeAB (coordA x) (coordB x) = fb (coordB x) - fa (coordA x))
     (hbc : ∀ x, edgeBC (coordB x) (coordC x) = fc (coordC x) - fb (coordB x))
@@ -1511,7 +1476,6 @@ theorem obstruction (fa : Fin 2835 → ZMod 3) (fb fc : Fin 567 → ZMod 3)
 
 
 set_option maxHeartbeats 1600000 in
-set_option maxRecDepth 16384 in
 theorem noFactor {T : Type*} [Group T] (z : ZMod 3 → T) (hz : z 0 ≠ z 2)
     (u : Fin 2835 → T) (v : Fin 567 → Fin 567 → T)
     (h : ∀ x, u (coordA x) * v (coordB x) (coordC x) =
@@ -1537,6 +1501,7 @@ theorem noFactor {T : Type*} [Group T] (z : ZMod 3 → T) (hz : z 0 ≠ z 2)
   have h5747 : u 57 = u 47 := h579.trans (h90.trans (h01.trans (h17.trans h747)))
   rw [h5747] at e7
   exact hz (e7.symm.trans e6)
+end
 
 end U43Cert
 
@@ -1573,8 +1538,8 @@ def code (x : Chamber) : ℕ := 9*x.1.val+3*x.2.1.val+x.2.2.val
 private def slot (k : ℕ) : ℕ := if k < 6 then k else if k = 6 then 1 else if k = 7 then 2 else k-2
 private def row (k : ℕ) (t : Fin 2835) : ℕ := ((rows (slot k)) >>> (18*t.val)) % 262144
 private def turn (v : ℕ) (x : Fin 3) : Fin 3 :=
-  ⟨(v%3 + (if v<3 then x.val else 3-x.val))%3, Nat.mod_lt _ (by decide)⟩
-private def moveA (r : ℕ) : Fin 2835 := ⟨(r >>> 6)%2835, Nat.mod_lt _ (by decide)⟩
+  ⟨(v%3 + (if v<3 then x.val else 3-x.val))%3, mod_lt _ (by decide)⟩
+private def moveA (r : ℕ) : Fin 2835 := ⟨(r >>> 6)%2835, mod_lt _ (by decide)⟩
 private def moveB (r : ℕ) := turn ((r >>> 3)%8)
 private def moveC (r : ℕ) := turn (r%8)
 
@@ -1588,8 +1553,8 @@ private def vertex (i : Fin 3) (k : Fin 5) (v : ℕ) : ℕ :=
   if i.val = 0 then (moveA (row k (Fin.ofNat 2835 v))).val
   else (((if i.val = 1 then vertexB else vertexC) k.val) >>> (10*v)) % 1024
 
-private def bCode (r : ℕ) : Fin 8 := ⟨(r >>> 3)%8, Nat.mod_lt _ (by decide)⟩
-private def cCode (r : ℕ) : Fin 8 := ⟨r%8, Nat.mod_lt _ (by decide)⟩
+private def bCode (r : ℕ) : Fin 8 := ⟨(r >>> 3)%8, mod_lt _ (by decide)⟩
+private def cCode (r : ℕ) : Fin 8 := ⟨r%8, mod_lt _ (by decide)⟩
 private def reverseCode (c : Fin 8) := if c.val<3 then (3-c.val)%3 else c.val
 private theorem turn_inverse : ∀ c d : Fin 8, reverseCode c = d.val →
     ∀ i : Fin 3, turn d (turn c i) = i := by decide +kernel
@@ -1614,174 +1579,99 @@ private theorem range_get {p : ℕ → Bool} {s n : ℕ} (h : range p s n = true
   induction n generalizing s j with
   | zero => omega
   | succ n ih =>
-    obtain ⟨ha,hb⟩ := Bool.and_eq_true_iff.mp h
+    obtain ⟨ha,hb⟩ := and_eq_true_iff.1 h
     cases j with
     | zero => simpa using ha
     | succ j => simpa [Nat.add_assoc,Nat.add_comm,Nat.add_left_comm] using ih hb (j:=j) (by omega)
 
 private def test (t : ℕ) := decide (good (Fin.ofNat 2835 t))
-set_option maxRecDepth 16384 in
-private theorem rowCheck0 : range test 0 35 = true := by decide +kernel
-set_option maxRecDepth 16384 in
-private theorem rowCheck1 : range test 35 35 = true := by decide +kernel
-set_option maxRecDepth 16384 in
-private theorem rowCheck2 : range test 70 35 = true := by decide +kernel
-set_option maxRecDepth 16384 in
-private theorem rowCheck3 : range test 105 35 = true := by decide +kernel
-set_option maxRecDepth 16384 in
-private theorem rowCheck4 : range test 140 35 = true := by decide +kernel
-set_option maxRecDepth 16384 in
-private theorem rowCheck5 : range test 175 35 = true := by decide +kernel
-set_option maxRecDepth 16384 in
-private theorem rowCheck6 : range test 210 35 = true := by decide +kernel
-set_option maxRecDepth 16384 in
-private theorem rowCheck7 : range test 245 35 = true := by decide +kernel
-set_option maxRecDepth 16384 in
-private theorem rowCheck8 : range test 280 35 = true := by decide +kernel
-set_option maxRecDepth 16384 in
-private theorem rowCheck9 : range test 315 35 = true := by decide +kernel
-set_option maxRecDepth 16384 in
-private theorem rowCheck10 : range test 350 35 = true := by decide +kernel
-set_option maxRecDepth 16384 in
-private theorem rowCheck11 : range test 385 35 = true := by decide +kernel
-set_option maxRecDepth 16384 in
-private theorem rowCheck12 : range test 420 35 = true := by decide +kernel
-set_option maxRecDepth 16384 in
-private theorem rowCheck13 : range test 455 35 = true := by decide +kernel
-set_option maxRecDepth 16384 in
-private theorem rowCheck14 : range test 490 35 = true := by decide +kernel
-set_option maxRecDepth 16384 in
-private theorem rowCheck15 : range test 525 35 = true := by decide +kernel
-set_option maxRecDepth 16384 in
-private theorem rowCheck16 : range test 560 35 = true := by decide +kernel
-set_option maxRecDepth 16384 in
-private theorem rowCheck17 : range test 595 35 = true := by decide +kernel
-set_option maxRecDepth 16384 in
-private theorem rowCheck18 : range test 630 35 = true := by decide +kernel
-set_option maxRecDepth 16384 in
-private theorem rowCheck19 : range test 665 35 = true := by decide +kernel
-set_option maxRecDepth 16384 in
-private theorem rowCheck20 : range test 700 35 = true := by decide +kernel
-set_option maxRecDepth 16384 in
-private theorem rowCheck21 : range test 735 35 = true := by decide +kernel
-set_option maxRecDepth 16384 in
-private theorem rowCheck22 : range test 770 35 = true := by decide +kernel
-set_option maxRecDepth 16384 in
-private theorem rowCheck23 : range test 805 35 = true := by decide +kernel
-set_option maxRecDepth 16384 in
-private theorem rowCheck24 : range test 840 35 = true := by decide +kernel
-set_option maxRecDepth 16384 in
-private theorem rowCheck25 : range test 875 35 = true := by decide +kernel
-set_option maxRecDepth 16384 in
-private theorem rowCheck26 : range test 910 35 = true := by decide +kernel
-set_option maxRecDepth 16384 in
-private theorem rowCheck27 : range test 945 35 = true := by decide +kernel
-set_option maxRecDepth 16384 in
-private theorem rowCheck28 : range test 980 35 = true := by decide +kernel
-set_option maxRecDepth 16384 in
-private theorem rowCheck29 : range test 1015 35 = true := by decide +kernel
-set_option maxRecDepth 16384 in
-private theorem rowCheck30 : range test 1050 35 = true := by decide +kernel
-set_option maxRecDepth 16384 in
-private theorem rowCheck31 : range test 1085 35 = true := by decide +kernel
-set_option maxRecDepth 16384 in
-private theorem rowCheck32 : range test 1120 35 = true := by decide +kernel
-set_option maxRecDepth 16384 in
-private theorem rowCheck33 : range test 1155 35 = true := by decide +kernel
-set_option maxRecDepth 16384 in
-private theorem rowCheck34 : range test 1190 35 = true := by decide +kernel
-set_option maxRecDepth 16384 in
-private theorem rowCheck35 : range test 1225 35 = true := by decide +kernel
-set_option maxRecDepth 16384 in
-private theorem rowCheck36 : range test 1260 35 = true := by decide +kernel
-set_option maxRecDepth 16384 in
-private theorem rowCheck37 : range test 1295 35 = true := by decide +kernel
-set_option maxRecDepth 16384 in
-private theorem rowCheck38 : range test 1330 35 = true := by decide +kernel
-set_option maxRecDepth 16384 in
-private theorem rowCheck39 : range test 1365 35 = true := by decide +kernel
-set_option maxRecDepth 16384 in
-private theorem rowCheck40 : range test 1400 35 = true := by decide +kernel
-set_option maxRecDepth 16384 in
-private theorem rowCheck41 : range test 1435 35 = true := by decide +kernel
-set_option maxRecDepth 16384 in
-private theorem rowCheck42 : range test 1470 35 = true := by decide +kernel
-set_option maxRecDepth 16384 in
-private theorem rowCheck43 : range test 1505 35 = true := by decide +kernel
-set_option maxRecDepth 16384 in
-private theorem rowCheck44 : range test 1540 35 = true := by decide +kernel
-set_option maxRecDepth 16384 in
-private theorem rowCheck45 : range test 1575 35 = true := by decide +kernel
-set_option maxRecDepth 16384 in
-private theorem rowCheck46 : range test 1610 35 = true := by decide +kernel
-set_option maxRecDepth 16384 in
-private theorem rowCheck47 : range test 1645 35 = true := by decide +kernel
-set_option maxRecDepth 16384 in
-private theorem rowCheck48 : range test 1680 35 = true := by decide +kernel
-set_option maxRecDepth 16384 in
-private theorem rowCheck49 : range test 1715 35 = true := by decide +kernel
-set_option maxRecDepth 16384 in
-private theorem rowCheck50 : range test 1750 35 = true := by decide +kernel
-set_option maxRecDepth 16384 in
-private theorem rowCheck51 : range test 1785 35 = true := by decide +kernel
-set_option maxRecDepth 16384 in
-private theorem rowCheck52 : range test 1820 35 = true := by decide +kernel
-set_option maxRecDepth 16384 in
-private theorem rowCheck53 : range test 1855 35 = true := by decide +kernel
-set_option maxRecDepth 16384 in
-private theorem rowCheck54 : range test 1890 35 = true := by decide +kernel
-set_option maxRecDepth 16384 in
-private theorem rowCheck55 : range test 1925 35 = true := by decide +kernel
-set_option maxRecDepth 16384 in
-private theorem rowCheck56 : range test 1960 35 = true := by decide +kernel
-set_option maxRecDepth 16384 in
-private theorem rowCheck57 : range test 1995 35 = true := by decide +kernel
-set_option maxRecDepth 16384 in
-private theorem rowCheck58 : range test 2030 35 = true := by decide +kernel
-set_option maxRecDepth 16384 in
-private theorem rowCheck59 : range test 2065 35 = true := by decide +kernel
-set_option maxRecDepth 16384 in
-private theorem rowCheck60 : range test 2100 35 = true := by decide +kernel
-set_option maxRecDepth 16384 in
-private theorem rowCheck61 : range test 2135 35 = true := by decide +kernel
-set_option maxRecDepth 16384 in
-private theorem rowCheck62 : range test 2170 35 = true := by decide +kernel
-set_option maxRecDepth 16384 in
-private theorem rowCheck63 : range test 2205 35 = true := by decide +kernel
-set_option maxRecDepth 16384 in
-private theorem rowCheck64 : range test 2240 35 = true := by decide +kernel
-set_option maxRecDepth 16384 in
-private theorem rowCheck65 : range test 2275 35 = true := by decide +kernel
-set_option maxRecDepth 16384 in
-private theorem rowCheck66 : range test 2310 35 = true := by decide +kernel
-set_option maxRecDepth 16384 in
-private theorem rowCheck67 : range test 2345 35 = true := by decide +kernel
-set_option maxRecDepth 16384 in
-private theorem rowCheck68 : range test 2380 35 = true := by decide +kernel
-set_option maxRecDepth 16384 in
-private theorem rowCheck69 : range test 2415 35 = true := by decide +kernel
-set_option maxRecDepth 16384 in
-private theorem rowCheck70 : range test 2450 35 = true := by decide +kernel
-set_option maxRecDepth 16384 in
-private theorem rowCheck71 : range test 2485 35 = true := by decide +kernel
-set_option maxRecDepth 16384 in
-private theorem rowCheck72 : range test 2520 35 = true := by decide +kernel
-set_option maxRecDepth 16384 in
-private theorem rowCheck73 : range test 2555 35 = true := by decide +kernel
-set_option maxRecDepth 16384 in
-private theorem rowCheck74 : range test 2590 35 = true := by decide +kernel
-set_option maxRecDepth 16384 in
-private theorem rowCheck75 : range test 2625 35 = true := by decide +kernel
-set_option maxRecDepth 16384 in
-private theorem rowCheck76 : range test 2660 35 = true := by decide +kernel
-set_option maxRecDepth 16384 in
-private theorem rowCheck77 : range test 2695 35 = true := by decide +kernel
-set_option maxRecDepth 16384 in
-private theorem rowCheck78 : range test 2730 35 = true := by decide +kernel
-set_option maxRecDepth 16384 in
-private theorem rowCheck79 : range test 2765 35 = true := by decide +kernel
-set_option maxRecDepth 16384 in
-private theorem rowCheck80 : range test 2800 35 = true := by decide +kernel
+theorem ckd2 (ν0 : _) (h : range test ν0 35 = true := by decide +kernel) :
+    range test ν0 35 = true := h
+
+set_option maxRecDepth 16384 in
+section
+private def rowCheck0 := ckd2 0
+private def rowCheck1 := ckd2 35
+private def rowCheck2 := ckd2 70
+private def rowCheck3 := ckd2 105
+private def rowCheck4 := ckd2 140
+private def rowCheck5 := ckd2 175
+private def rowCheck6 := ckd2 210
+private def rowCheck7 := ckd2 245
+private def rowCheck8 := ckd2 280
+private def rowCheck9 := ckd2 315
+private def rowCheck10 := ckd2 350
+private def rowCheck11 := ckd2 385
+private def rowCheck12 := ckd2 420
+private def rowCheck13 := ckd2 455
+private def rowCheck14 := ckd2 490
+private def rowCheck15 := ckd2 525
+private def rowCheck16 := ckd2 560
+private def rowCheck17 := ckd2 595
+private def rowCheck18 := ckd2 630
+private def rowCheck19 := ckd2 665
+private def rowCheck20 := ckd2 700
+private def rowCheck21 := ckd2 735
+private def rowCheck22 := ckd2 770
+private def rowCheck23 := ckd2 805
+private def rowCheck24 := ckd2 840
+private def rowCheck25 := ckd2 875
+private def rowCheck26 := ckd2 910
+private def rowCheck27 := ckd2 945
+private def rowCheck28 := ckd2 980
+private def rowCheck29 := ckd2 1015
+private def rowCheck30 := ckd2 1050
+private def rowCheck31 := ckd2 1085
+private def rowCheck32 := ckd2 1120
+private def rowCheck33 := ckd2 1155
+private def rowCheck34 := ckd2 1190
+private def rowCheck35 := ckd2 1225
+private def rowCheck36 := ckd2 1260
+private def rowCheck37 := ckd2 1295
+private def rowCheck38 := ckd2 1330
+private def rowCheck39 := ckd2 1365
+private def rowCheck40 := ckd2 1400
+private def rowCheck41 := ckd2 1435
+private def rowCheck42 := ckd2 1470
+private def rowCheck43 := ckd2 1505
+private def rowCheck44 := ckd2 1540
+private def rowCheck45 := ckd2 1575
+private def rowCheck46 := ckd2 1610
+private def rowCheck47 := ckd2 1645
+private def rowCheck48 := ckd2 1680
+private def rowCheck49 := ckd2 1715
+private def rowCheck50 := ckd2 1750
+private def rowCheck51 := ckd2 1785
+private def rowCheck52 := ckd2 1820
+private def rowCheck53 := ckd2 1855
+private def rowCheck54 := ckd2 1890
+private def rowCheck55 := ckd2 1925
+private def rowCheck56 := ckd2 1960
+private def rowCheck57 := ckd2 1995
+private def rowCheck58 := ckd2 2030
+private def rowCheck59 := ckd2 2065
+private def rowCheck60 := ckd2 2100
+private def rowCheck61 := ckd2 2135
+private def rowCheck62 := ckd2 2170
+private def rowCheck63 := ckd2 2205
+private def rowCheck64 := ckd2 2240
+private def rowCheck65 := ckd2 2275
+private def rowCheck66 := ckd2 2310
+private def rowCheck67 := ckd2 2345
+private def rowCheck68 := ckd2 2380
+private def rowCheck69 := ckd2 2415
+private def rowCheck70 := ckd2 2450
+private def rowCheck71 := ckd2 2485
+private def rowCheck72 := ckd2 2520
+private def rowCheck73 := ckd2 2555
+private def rowCheck74 := ckd2 2590
+private def rowCheck75 := ckd2 2625
+private def rowCheck76 := ckd2 2660
+private def rowCheck77 := ckd2 2695
+private def rowCheck78 := ckd2 2730
+private def rowCheck79 := ckd2 2765
+private def rowCheck80 := ckd2 2800
+end
 
 
 private def GoodRange (s n : ℕ) : Prop :=
@@ -1975,14 +1865,13 @@ theorem fwdInv (k : Fin 5) (x : Chamber) : step (k.val+5) (step k.val x) = x := 
   exact Prod.ext h.1 (Prod.ext (turn_inverse _ _ h.2.1 b) (turn_inverse _ _ h.2.2 c))
 
 theorem invFwd (k : Fin 5) (x : Chamber) : step k.val (step (k.val+5) x) = x := by
-  have h : Function.LeftInverse (step (k.val+5)) (step k.val) := fwdInv k
+  have h : LeftInverse (step (k.val+5)) (step k.val) := fwdInv k
   obtain ⟨y, rfl⟩ := Finite.surjective_of_injective h.injective x
   rw [h y]
 
 abbrev G := BooleanGenerated.tableGroup step fwdInv invFwd
 
-theorem realize (k : ℕ) : ∃ g : G, ∀ x, step k x = g • x :=
-  BooleanGenerated.table_realizes_all step fwdInv invFwd (fun n hn x => if_neg (by omega)) k
+def realize := BooleanGenerated.table_realizes_all step fwdInv invFwd (fun n hn x => if_neg (by omega))
 
 theorem preserves : BooleanPrincipal.Preserves coord G := by
   apply BooleanGenerated.preserves_of_coordMoves (BooleanGenerated.tableAction step fwdInv invFwd)
@@ -2101,85 +1990,54 @@ private theorem extract {s n : Nat} (h : chunk s n = true) {j : Nat} (hj : j<n) 
   induction n generalizing s j with
   | zero => omega
   | succ n ih =>
-    obtain ⟨ha,hb⟩ := Bool.and_eq_true_iff.mp h
+    obtain ⟨ha,hb⟩ := and_eq_true_iff.1 h
     cases j with
     | zero => simpa using ha
     | succ j => simpa [Nat.add_assoc, Nat.add_left_comm, Nat.add_comm] using ih hb (j:=j) (by omega)
 
+theorem ckd3 (ν0 : _) (ν1 : _) (h : chunk ν0 ν1 = true := by decide +kernel) :
+    chunk ν0 ν1 = true := h
+
 set_option maxRecDepth 65536 in
-private theorem chunk0 : chunk 0 8 = true := by decide +kernel
-set_option maxRecDepth 65536 in
-private theorem chunk8 : chunk 8 8 = true := by decide +kernel
-set_option maxRecDepth 65536 in
-private theorem chunk16 : chunk 16 8 = true := by decide +kernel
-set_option maxRecDepth 65536 in
-private theorem chunk24 : chunk 24 8 = true := by decide +kernel
-set_option maxRecDepth 65536 in
-private theorem chunk32 : chunk 32 8 = true := by decide +kernel
-set_option maxRecDepth 65536 in
-private theorem chunk40 : chunk 40 8 = true := by decide +kernel
-set_option maxRecDepth 65536 in
-private theorem chunk48 : chunk 48 8 = true := by decide +kernel
-set_option maxRecDepth 65536 in
-private theorem chunk56 : chunk 56 8 = true := by decide +kernel
-set_option maxRecDepth 65536 in
-private theorem chunk64 : chunk 64 8 = true := by decide +kernel
-set_option maxRecDepth 65536 in
-private theorem chunk72 : chunk 72 8 = true := by decide +kernel
-set_option maxRecDepth 65536 in
-private theorem chunk80 : chunk 80 8 = true := by decide +kernel
-set_option maxRecDepth 65536 in
-private theorem chunk88 : chunk 88 8 = true := by decide +kernel
-set_option maxRecDepth 65536 in
-private theorem chunk96 : chunk 96 8 = true := by decide +kernel
-set_option maxRecDepth 65536 in
-private theorem chunk104 : chunk 104 8 = true := by decide +kernel
-set_option maxRecDepth 65536 in
-private theorem chunk112 : chunk 112 8 = true := by decide +kernel
-set_option maxRecDepth 65536 in
-private theorem chunk120 : chunk 120 8 = true := by decide +kernel
-set_option maxRecDepth 65536 in
-private theorem chunk128 : chunk 128 8 = true := by decide +kernel
-set_option maxRecDepth 65536 in
-private theorem chunk136 : chunk 136 8 = true := by decide +kernel
-set_option maxRecDepth 65536 in
-private theorem chunk144 : chunk 144 8 = true := by decide +kernel
-set_option maxRecDepth 65536 in
-private theorem chunk152 : chunk 152 8 = true := by decide +kernel
-set_option maxRecDepth 65536 in
-private theorem chunk160 : chunk 160 8 = true := by decide +kernel
-set_option maxRecDepth 65536 in
-private theorem chunk168 : chunk 168 8 = true := by decide +kernel
-set_option maxRecDepth 65536 in
-private theorem chunk176 : chunk 176 8 = true := by decide +kernel
-set_option maxRecDepth 65536 in
-private theorem chunk184 : chunk 184 8 = true := by decide +kernel
-set_option maxRecDepth 65536 in
-private theorem chunk192 : chunk 192 8 = true := by decide +kernel
-set_option maxRecDepth 65536 in
-private theorem chunk200 : chunk 200 8 = true := by decide +kernel
-set_option maxRecDepth 65536 in
-private theorem chunk208 : chunk 208 8 = true := by decide +kernel
-set_option maxRecDepth 65536 in
-private theorem chunk216 : chunk 216 8 = true := by decide +kernel
-set_option maxRecDepth 65536 in
-private theorem chunk224 : chunk 224 8 = true := by decide +kernel
-set_option maxRecDepth 65536 in
-private theorem chunk232 : chunk 232 8 = true := by decide +kernel
-set_option maxRecDepth 65536 in
-private theorem chunk240 : chunk 240 8 = true := by decide +kernel
-set_option maxRecDepth 65536 in
-private theorem chunk248 : chunk 248 8 = true := by decide +kernel
-set_option maxRecDepth 65536 in
-private theorem chunk256 : chunk 256 8 = true := by decide +kernel
-set_option maxRecDepth 65536 in
-private theorem chunk264 : chunk 264 8 = true := by decide +kernel
-set_option maxRecDepth 65536 in
-private theorem chunk272 : chunk 272 8 = true := by decide +kernel
-set_option maxRecDepth 65536 in
-private theorem chunk280 : chunk 280 8 = true := by decide +kernel
-set_option maxRecDepth 65536 in
-private theorem chunk288 : chunk 288 3 = true := by decide +kernel
+section
+private def chunk0 := ckd3 0 8
+private def chunk8 := ckd3 8 8
+private def chunk16 := ckd3 16 8
+private def chunk24 := ckd3 24 8
+private def chunk32 := ckd3 32 8
+private def chunk40 := ckd3 40 8
+private def chunk48 := ckd3 48 8
+private def chunk56 := ckd3 56 8
+private def chunk64 := ckd3 64 8
+private def chunk72 := ckd3 72 8
+private def chunk80 := ckd3 80 8
+private def chunk88 := ckd3 88 8
+private def chunk96 := ckd3 96 8
+private def chunk104 := ckd3 104 8
+private def chunk112 := ckd3 112 8
+private def chunk120 := ckd3 120 8
+private def chunk128 := ckd3 128 8
+private def chunk136 := ckd3 136 8
+private def chunk144 := ckd3 144 8
+private def chunk152 := ckd3 152 8
+private def chunk160 := ckd3 160 8
+private def chunk168 := ckd3 168 8
+private def chunk176 := ckd3 176 8
+private def chunk184 := ckd3 184 8
+private def chunk192 := ckd3 192 8
+private def chunk200 := ckd3 200 8
+private def chunk208 := ckd3 208 8
+private def chunk216 := ckd3 216 8
+private def chunk224 := ckd3 224 8
+private def chunk232 := ckd3 232 8
+private def chunk240 := ckd3 240 8
+private def chunk248 := ckd3 248 8
+private def chunk256 := ckd3 256 8
+private def chunk264 := ckd3 264 8
+private def chunk272 := ckd3 272 8
+private def chunk280 := ckd3 280 8
+private def chunk288 := ckd3 288 3
+end
 
 private theorem good (r : Fin 291) : Good r := by
   have H : row r.val = true := by
@@ -2314,10 +2172,10 @@ theorem endpoint (r : Fin 291) (j : Fin 6)
   (good r).2.2.1 j hd
 
 theorem transport_lt (r : Fin 291) (a : Nat) (ha : a ∈ transport r) : a < 10 :=
-  of_decide_eq_true (List.all_eq_true.mp (good r).2.2.2.1 a ha)
+  of_decide_eq_true (all_eq_true.1 (good r).2.2.2.1 a ha)
 
 theorem shortWord_lt (r : Fin 291) (k : Fin 8) (a : Nat) (ha : a ∈ shortWord r k) : a < 10 :=
-  of_decide_eq_true (List.all_eq_true.mp ((good r).2.2.2.2 k) a ha)
+  of_decide_eq_true (all_eq_true.1 ((good r).2.2.2.2 k) a ha)
 
 end U43Witness
 
@@ -2409,342 +2267,105 @@ private theorem at_checked {p : ℕ → Bool} {s n : ℕ} (h : rangeCheck p s n 
   induction n generalizing s j with
   | zero => omega
   | succ n ih =>
-    obtain ⟨ha,hb⟩ := Bool.and_eq_true_iff.mp h
+    obtain ⟨ha,hb⟩ := and_eq_true_iff.1 h
     cases j with
     | zero => simpa using ha
     | succ j => simpa [Nat.add_assoc,Nat.add_left_comm,Nat.add_comm] using ih hb (j:=j) (by omega)
 
 private def check (n : ℕ) := decide (valid (chart n))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
-private theorem ok0 : rangeCheck check 0 315 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
-private theorem ok1 : rangeCheck check 315 315 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
-private theorem ok2 : rangeCheck check 630 315 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
-private theorem ok3 : rangeCheck check 945 315 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
-private theorem ok4 : rangeCheck check 1260 315 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
-private theorem ok5 : rangeCheck check 1575 315 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
-private theorem ok6 : rangeCheck check 1890 315 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
-private theorem ok7 : rangeCheck check 2205 315 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
-private theorem ok8 : rangeCheck check 2520 315 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
-private theorem ok9 : rangeCheck check 2835 315 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
-private theorem ok10 : rangeCheck check 3150 315 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
-private theorem ok11 : rangeCheck check 3465 315 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
-private theorem ok12 : rangeCheck check 3780 315 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
-private theorem ok13 : rangeCheck check 4095 315 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
-private theorem ok14 : rangeCheck check 4410 315 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
-private theorem ok15 : rangeCheck check 4725 315 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
-private theorem ok16 : rangeCheck check 5040 315 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
-private theorem ok17 : rangeCheck check 5355 315 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
-private theorem ok18 : rangeCheck check 5670 315 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
-private theorem ok19 : rangeCheck check 5985 315 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
-private theorem ok20 : rangeCheck check 6300 315 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
-private theorem ok21 : rangeCheck check 6615 315 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
-private theorem ok22 : rangeCheck check 6930 315 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
-private theorem ok23 : rangeCheck check 7245 315 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
-private theorem ok24 : rangeCheck check 7560 315 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
-private theorem ok25 : rangeCheck check 7875 315 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
-private theorem ok26 : rangeCheck check 8190 315 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
-private theorem ok27 : rangeCheck check 8505 315 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
-private theorem ok28 : rangeCheck check 8820 315 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
-private theorem ok29 : rangeCheck check 9135 315 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
-private theorem ok30 : rangeCheck check 9450 315 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
-private theorem ok31 : rangeCheck check 9765 315 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
-private theorem ok32 : rangeCheck check 10080 315 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
-private theorem ok33 : rangeCheck check 10395 315 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
-private theorem ok34 : rangeCheck check 10710 315 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
-private theorem ok35 : rangeCheck check 11025 315 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
-private theorem ok36 : rangeCheck check 11340 315 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
-private theorem ok37 : rangeCheck check 11655 315 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
-private theorem ok38 : rangeCheck check 11970 315 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
-private theorem ok39 : rangeCheck check 12285 315 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
-private theorem ok40 : rangeCheck check 12600 315 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
-private theorem ok41 : rangeCheck check 12915 315 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
-private theorem ok42 : rangeCheck check 13230 315 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
-private theorem ok43 : rangeCheck check 13545 315 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
-private theorem ok44 : rangeCheck check 13860 315 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
-private theorem ok45 : rangeCheck check 14175 315 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
-private theorem ok46 : rangeCheck check 14490 315 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
-private theorem ok47 : rangeCheck check 14805 315 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
-private theorem ok48 : rangeCheck check 15120 315 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
-private theorem ok49 : rangeCheck check 15435 315 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
-private theorem ok50 : rangeCheck check 15750 315 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
-private theorem ok51 : rangeCheck check 16065 315 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
-private theorem ok52 : rangeCheck check 16380 315 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
-private theorem ok53 : rangeCheck check 16695 315 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
-private theorem ok54 : rangeCheck check 17010 315 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
-private theorem ok55 : rangeCheck check 17325 315 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
-private theorem ok56 : rangeCheck check 17640 315 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
-private theorem ok57 : rangeCheck check 17955 315 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
-private theorem ok58 : rangeCheck check 18270 315 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
-private theorem ok59 : rangeCheck check 18585 315 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
-private theorem ok60 : rangeCheck check 18900 315 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
-private theorem ok61 : rangeCheck check 19215 315 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
-private theorem ok62 : rangeCheck check 19530 315 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
-private theorem ok63 : rangeCheck check 19845 315 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
-private theorem ok64 : rangeCheck check 20160 315 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
-private theorem ok65 : rangeCheck check 20475 315 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
-private theorem ok66 : rangeCheck check 20790 315 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
-private theorem ok67 : rangeCheck check 21105 315 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
-private theorem ok68 : rangeCheck check 21420 315 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
-private theorem ok69 : rangeCheck check 21735 315 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
-private theorem ok70 : rangeCheck check 22050 315 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
-private theorem ok71 : rangeCheck check 22365 315 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
-private theorem ok72 : rangeCheck check 22680 315 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
-private theorem ok73 : rangeCheck check 22995 315 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
-private theorem ok74 : rangeCheck check 23310 315 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
-private theorem ok75 : rangeCheck check 23625 315 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
-private theorem ok76 : rangeCheck check 23940 315 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
-private theorem ok77 : rangeCheck check 24255 315 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
-private theorem ok78 : rangeCheck check 24570 315 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
-private theorem ok79 : rangeCheck check 24885 315 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
-private theorem ok80 : rangeCheck check 25200 315 = true := by decide +kernel
+theorem ckd4 (ν0 : _) (h : rangeCheck check ν0 315 = true := by decide +kernel) :
+    rangeCheck check ν0 315 = true := h
 
 set_option maxRecDepth 20000 in
+section
 set_option maxHeartbeats 12000000 in
+section
+private def ok0 := ckd4 0
+private def ok1 := ckd4 315
+private def ok2 := ckd4 630
+private def ok3 := ckd4 945
+private def ok4 := ckd4 1260
+private def ok5 := ckd4 1575
+private def ok6 := ckd4 1890
+private def ok7 := ckd4 2205
+private def ok8 := ckd4 2520
+private def ok9 := ckd4 2835
+private def ok10 := ckd4 3150
+private def ok11 := ckd4 3465
+private def ok12 := ckd4 3780
+private def ok13 := ckd4 4095
+private def ok14 := ckd4 4410
+private def ok15 := ckd4 4725
+private def ok16 := ckd4 5040
+private def ok17 := ckd4 5355
+private def ok18 := ckd4 5670
+private def ok19 := ckd4 5985
+private def ok20 := ckd4 6300
+private def ok21 := ckd4 6615
+private def ok22 := ckd4 6930
+private def ok23 := ckd4 7245
+private def ok24 := ckd4 7560
+private def ok25 := ckd4 7875
+private def ok26 := ckd4 8190
+private def ok27 := ckd4 8505
+private def ok28 := ckd4 8820
+private def ok29 := ckd4 9135
+private def ok30 := ckd4 9450
+private def ok31 := ckd4 9765
+private def ok32 := ckd4 10080
+private def ok33 := ckd4 10395
+private def ok34 := ckd4 10710
+private def ok35 := ckd4 11025
+private def ok36 := ckd4 11340
+private def ok37 := ckd4 11655
+private def ok38 := ckd4 11970
+private def ok39 := ckd4 12285
+private def ok40 := ckd4 12600
+private def ok41 := ckd4 12915
+private def ok42 := ckd4 13230
+private def ok43 := ckd4 13545
+private def ok44 := ckd4 13860
+private def ok45 := ckd4 14175
+private def ok46 := ckd4 14490
+private def ok47 := ckd4 14805
+private def ok48 := ckd4 15120
+private def ok49 := ckd4 15435
+private def ok50 := ckd4 15750
+private def ok51 := ckd4 16065
+private def ok52 := ckd4 16380
+private def ok53 := ckd4 16695
+private def ok54 := ckd4 17010
+private def ok55 := ckd4 17325
+private def ok56 := ckd4 17640
+private def ok57 := ckd4 17955
+private def ok58 := ckd4 18270
+private def ok59 := ckd4 18585
+private def ok60 := ckd4 18900
+private def ok61 := ckd4 19215
+private def ok62 := ckd4 19530
+private def ok63 := ckd4 19845
+private def ok64 := ckd4 20160
+private def ok65 := ckd4 20475
+private def ok66 := ckd4 20790
+private def ok67 := ckd4 21105
+private def ok68 := ckd4 21420
+private def ok69 := ckd4 21735
+private def ok70 := ckd4 22050
+private def ok71 := ckd4 22365
+private def ok72 := ckd4 22680
+private def ok73 := ckd4 22995
+private def ok74 := ckd4 23310
+private def ok75 := ckd4 23625
+private def ok76 := ckd4 23940
+private def ok77 := ckd4 24255
+private def ok78 := ckd4 24570
+private def ok79 := ckd4 24885
+private def ok80 := ckd4 25200
+
 private theorem blocks (i : Fin 81) : rangeCheck check (315*i.val) 315 = true := by
   fin_cases i
-  · exact ok0
-  · exact ok1
-  · exact ok2
-  · exact ok3
-  · exact ok4
-  · exact ok5
-  · exact ok6
-  · exact ok7
-  · exact ok8
-  · exact ok9
-  · exact ok10
-  · exact ok11
-  · exact ok12
-  · exact ok13
-  · exact ok14
-  · exact ok15
-  · exact ok16
-  · exact ok17
-  · exact ok18
-  · exact ok19
-  · exact ok20
-  · exact ok21
-  · exact ok22
-  · exact ok23
-  · exact ok24
-  · exact ok25
-  · exact ok26
-  · exact ok27
-  · exact ok28
-  · exact ok29
-  · exact ok30
-  · exact ok31
-  · exact ok32
-  · exact ok33
-  · exact ok34
-  · exact ok35
-  · exact ok36
-  · exact ok37
-  · exact ok38
-  · exact ok39
-  · exact ok40
-  · exact ok41
-  · exact ok42
-  · exact ok43
-  · exact ok44
-  · exact ok45
-  · exact ok46
-  · exact ok47
-  · exact ok48
-  · exact ok49
-  · exact ok50
-  · exact ok51
-  · exact ok52
-  · exact ok53
-  · exact ok54
-  · exact ok55
-  · exact ok56
-  · exact ok57
-  · exact ok58
-  · exact ok59
-  · exact ok60
-  · exact ok61
-  · exact ok62
-  · exact ok63
-  · exact ok64
-  · exact ok65
-  · exact ok66
-  · exact ok67
-  · exact ok68
-  · exact ok69
-  · exact ok70
-  · exact ok71
-  · exact ok72
-  · exact ok73
-  · exact ok74
-  · exact ok75
-  · exact ok76
-  · exact ok77
-  · exact ok78
-  · exact ok79
-  · exact ok80
+  exacts [ok0, ok1, ok2, ok3, ok4, ok5, ok6, ok7, ok8, ok9, ok10, ok11, ok12, ok13, ok14, ok15, ok16, ok17, ok18, ok19, ok20, ok21, ok22, ok23, ok24, ok25, ok26, ok27, ok28, ok29, ok30, ok31, ok32, ok33, ok34, ok35, ok36, ok37, ok38, ok39, ok40, ok41, ok42, ok43, ok44, ok45, ok46, ok47, ok48, ok49, ok50, ok51, ok52, ok53, ok54, ok55, ok56, ok57, ok58, ok59, ok60, ok61, ok62, ok63, ok64, ok65, ok66, ok67, ok68, ok69, ok70, ok71, ok72, ok73, ok74, ok75, ok76, ok77, ok78, ok79, ok80]
 
 private theorem valid_all (x : Chamber) : valid x := by
   let n := U43Action.code x
@@ -2760,13 +2381,9 @@ private theorem valid_all (x : Chamber) : valid x := by
   have hv : valid (chart (U43Action.code x)) := of_decide_eq_true h
   rwa [chart_code] at hv
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 private theorem fixes (d : Fin 6) : move d U43Action.root = U43Action.root := by
   fin_cases d <;> decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 12000000 in
 private theorem realizes_moves (G : Type*) [Group G] [MulAction G Chamber]
     (hs : ∀ k : ℕ, ∃ g : G, ∀ x, U43Action.step k x = g • x) (d : Fin 6) :
     ∃ g : G, ∀ x, move d x = g • x := by
@@ -2784,6 +2401,8 @@ private theorem realizes_moves (G : Type*) [Group G] [MulAction G Chamber]
   · exact hs 8
   · exact comp (f:=U43Action.step 5) (h:=fun x => U43Action.step 6 (U43Action.step 0 x)) (hs 5)
       (comp (f:=U43Action.step 6) (h:=U43Action.step 0) (hs 6) (hs 0))
+end
+end
 
 theorem represents (G : Type*) [Group G] [MulAction G Chamber]
     (hs : ∀ k : ℕ, ∃ g : G, ∀ x, U43Action.step k x = g • x) :
@@ -3108,8 +2727,8 @@ private def codes : Array Nat := #[
 1144643286892550
 ]
 private def unpack (u : Nat) : Chamber :=
- (⟨(u/9)%2835,Nat.mod_lt _ (by decide)⟩,⟨(u/3)%3,Nat.mod_lt _ (by decide)⟩,⟨u%3,Nat.mod_lt _ (by decide)⟩)
-private def axis (w : Nat) : Fin 3 := ⟨((w >>> 15)%4)%3,Nat.mod_lt _ (by decide)⟩
+ (⟨(u/9)%2835,mod_lt _ (by decide)⟩,⟨(u/3)%3,mod_lt _ (by decide)⟩,⟨u%3,mod_lt _ (by decide)⟩)
+private def axis (w : Nat) : Fin 3 := ⟨((w >>> 15)%4)%3,mod_lt _ (by decide)⟩
 
 private def stepOK (z x y : Chamber) (i : Fin 3) : Bool := decide
   (coord i root ≠ coord i z ∧ ∀ j : Fin 3, j ≠ i → coord j x = coord j y)
@@ -3143,7 +2762,7 @@ private theorem path_sound (S : Set (Fin 3)) (z : Chamber) (hz : mask coord S ro
       exact (panels coord S).trans' hxy (ih hp.2)
 
 private def checkRep (j : Nat) : Bool :=
-  checkPath (U43Witness.rep ⟨j%291,Nat.mod_lt _ (by decide)⟩) 10 (codes.getD j 0) root
+  checkPath (U43Witness.rep ⟨j%291,mod_lt _ (by decide)⟩) 10 (codes.getD j 0) root
 
 private def sweep (f : Nat → Bool) : Nat → Nat → Bool
   | _,0 => true
@@ -3154,121 +2773,90 @@ private theorem sweep_sound {f : Nat → Bool} {s n : Nat} (h : sweep f s n=true
   induction n generalizing s k with
   | zero => omega
   | succ n ih =>
-    obtain ⟨ha,hb⟩ := Bool.and_eq_true_iff.mp h
+    obtain ⟨ha,hb⟩ := and_eq_true_iff.1 h
     cases k with
     | zero => simpa using ha
     | succ k => simpa [Nat.add_assoc,Nat.add_comm,Nat.add_left_comm] using ih hb (k:=k) (by omega)
 
-set_option maxRecDepth 16000 in
-private theorem block0 : sweep checkRep 0 8=true := by decide +kernel
+theorem ckd5 (ν0 : _) (ν1 : _) (h : sweep checkRep ν0 ν1=true := by decide +kernel) :
+    sweep checkRep ν0 ν1=true := h
 
 set_option maxRecDepth 16000 in
-private theorem block8 : sweep checkRep 8 8=true := by decide +kernel
+section
+private def block0 := ckd5 0 8
 
-set_option maxRecDepth 16000 in
-private theorem block16 : sweep checkRep 16 8=true := by decide +kernel
+private def block8 := ckd5 8 8
 
-set_option maxRecDepth 16000 in
-private theorem block24 : sweep checkRep 24 8=true := by decide +kernel
+private def block16 := ckd5 16 8
 
-set_option maxRecDepth 16000 in
-private theorem block32 : sweep checkRep 32 8=true := by decide +kernel
+private def block24 := ckd5 24 8
 
-set_option maxRecDepth 16000 in
-private theorem block40 : sweep checkRep 40 8=true := by decide +kernel
+private def block32 := ckd5 32 8
 
-set_option maxRecDepth 16000 in
-private theorem block48 : sweep checkRep 48 8=true := by decide +kernel
+private def block40 := ckd5 40 8
 
-set_option maxRecDepth 16000 in
-private theorem block56 : sweep checkRep 56 8=true := by decide +kernel
+private def block48 := ckd5 48 8
 
-set_option maxRecDepth 16000 in
-private theorem block64 : sweep checkRep 64 8=true := by decide +kernel
+private def block56 := ckd5 56 8
 
-set_option maxRecDepth 16000 in
-private theorem block72 : sweep checkRep 72 8=true := by decide +kernel
+private def block64 := ckd5 64 8
 
-set_option maxRecDepth 16000 in
-private theorem block80 : sweep checkRep 80 8=true := by decide +kernel
+private def block72 := ckd5 72 8
 
-set_option maxRecDepth 16000 in
-private theorem block88 : sweep checkRep 88 8=true := by decide +kernel
+private def block80 := ckd5 80 8
 
-set_option maxRecDepth 16000 in
-private theorem block96 : sweep checkRep 96 8=true := by decide +kernel
+private def block88 := ckd5 88 8
 
-set_option maxRecDepth 16000 in
-private theorem block104 : sweep checkRep 104 8=true := by decide +kernel
+private def block96 := ckd5 96 8
 
-set_option maxRecDepth 16000 in
-private theorem block112 : sweep checkRep 112 8=true := by decide +kernel
+private def block104 := ckd5 104 8
 
-set_option maxRecDepth 16000 in
-private theorem block120 : sweep checkRep 120 8=true := by decide +kernel
+private def block112 := ckd5 112 8
 
-set_option maxRecDepth 16000 in
-private theorem block128 : sweep checkRep 128 8=true := by decide +kernel
+private def block120 := ckd5 120 8
 
-set_option maxRecDepth 16000 in
-private theorem block136 : sweep checkRep 136 8=true := by decide +kernel
+private def block128 := ckd5 128 8
 
-set_option maxRecDepth 16000 in
-private theorem block144 : sweep checkRep 144 8=true := by decide +kernel
+private def block136 := ckd5 136 8
 
-set_option maxRecDepth 16000 in
-private theorem block152 : sweep checkRep 152 8=true := by decide +kernel
+private def block144 := ckd5 144 8
 
-set_option maxRecDepth 16000 in
-private theorem block160 : sweep checkRep 160 8=true := by decide +kernel
+private def block152 := ckd5 152 8
 
-set_option maxRecDepth 16000 in
-private theorem block168 : sweep checkRep 168 8=true := by decide +kernel
+private def block160 := ckd5 160 8
 
-set_option maxRecDepth 16000 in
-private theorem block176 : sweep checkRep 176 8=true := by decide +kernel
+private def block168 := ckd5 168 8
 
-set_option maxRecDepth 16000 in
-private theorem block184 : sweep checkRep 184 8=true := by decide +kernel
+private def block176 := ckd5 176 8
 
-set_option maxRecDepth 16000 in
-private theorem block192 : sweep checkRep 192 8=true := by decide +kernel
+private def block184 := ckd5 184 8
 
-set_option maxRecDepth 16000 in
-private theorem block200 : sweep checkRep 200 8=true := by decide +kernel
+private def block192 := ckd5 192 8
 
-set_option maxRecDepth 16000 in
-private theorem block208 : sweep checkRep 208 8=true := by decide +kernel
+private def block200 := ckd5 200 8
 
-set_option maxRecDepth 16000 in
-private theorem block216 : sweep checkRep 216 8=true := by decide +kernel
+private def block208 := ckd5 208 8
 
-set_option maxRecDepth 16000 in
-private theorem block224 : sweep checkRep 224 8=true := by decide +kernel
+private def block216 := ckd5 216 8
 
-set_option maxRecDepth 16000 in
-private theorem block232 : sweep checkRep 232 8=true := by decide +kernel
+private def block224 := ckd5 224 8
 
-set_option maxRecDepth 16000 in
-private theorem block240 : sweep checkRep 240 8=true := by decide +kernel
+private def block232 := ckd5 232 8
 
-set_option maxRecDepth 16000 in
-private theorem block248 : sweep checkRep 248 8=true := by decide +kernel
+private def block240 := ckd5 240 8
 
-set_option maxRecDepth 16000 in
-private theorem block256 : sweep checkRep 256 8=true := by decide +kernel
+private def block248 := ckd5 248 8
 
-set_option maxRecDepth 16000 in
-private theorem block264 : sweep checkRep 264 8=true := by decide +kernel
+private def block256 := ckd5 256 8
 
-set_option maxRecDepth 16000 in
-private theorem block272 : sweep checkRep 272 8=true := by decide +kernel
+private def block264 := ckd5 264 8
 
-set_option maxRecDepth 16000 in
-private theorem block280 : sweep checkRep 280 8=true := by decide +kernel
+private def block272 := ckd5 272 8
 
-set_option maxRecDepth 16000 in
-private theorem block288 : sweep checkRep 288 3=true := by decide +kernel
+private def block280 := ckd5 280 8
+
+private def block288 := ckd5 288 3
+end
 
 private theorem all_reps (j : Fin 291) : checkRep j = true := by
   have hj := j.isLt

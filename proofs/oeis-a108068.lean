@@ -1,6 +1,9 @@
 import OMAStatements.S_oeis_a108068
+set_option maxHeartbeats 5000000 in
+section
+set_option maxRecDepth 20000 in
+section
 
--- Credit: @wzwzwz9394
 /- A108068. The maximum number of ordered factorial-pair representations.
    The argument uses a 2-adic comparison of factorial products, inspired by
    Daniel M. Kane, On the number of ways of writing t as a product of factorials
@@ -73,8 +76,8 @@ theorem from_first {n i : ℕ} (hn : 1 < n) (hi : i ∈ firstIndices n) :
   obtain ⟨⟨k,j⟩,h,rfl⟩ := mem_image.mp hi
   exact ⟨j,(mem_filter.mp h).2,right_big hn h,(mem_filter.mp (mem_filter.mp h).1).2⟩
 
-theorem strict_right {i j x y n : ℕ} (hi : 0 < i) (h : i < x)
-    (e : i ! * j ! = n) (f : x ! * y ! = n) : y < j := by
+theorem strict_right {i j x y n : ℕ} (h : i < x)
+    (e : i ! * j ! = n) (f : x ! * y ! = n) (hi : 0 < i := by omega) : y < j := by
   by_contra! h'
   have A := Nat.mul_lt_mul_of_pos_right ((factorial_lt hi).mpr h) (factorial_pos j)
   have B := Nat.mul_le_mul_left (x !) (factorial_le h')
@@ -98,11 +101,11 @@ theorem sorted_bound (ht : TriangleFree) (hq : QuadFree) {n : ℕ} (hn : 1 < n) 
   obtain ⟨q,_,_,eq⟩ := from_first hn (mem j)
   obtain ⟨s,_,_,es⟩ := from_first hn (mem k)
   obtain ⟨e,hle,_,ee⟩ := from_first hn (mem l)
-  have hes := strict_right (by omega) h₃ es ee
-  have hsq := strict_right (by omega) h₂ eq es
+  have hes := strict_right h₃ es ee
+  have hsq := strict_right h₂ eq es
   by_cases h : 2 ≤ f i
   · exact hq (f i) c (f j) q (f k) s (f l) e h h₁ h₂ h₃ hle hes hsq
-      (strict_right (by omega) h₁ ec eq)
+      (strict_right h₁ ec eq)
       (ec.trans eq.symm) (eq.trans es.symm) (es.trans ee.symm)
   · rw [factorial_eq_one.mpr (show f i ≤ 1 from by omega), one_mul] at ec
     have hsc : s < c := by
@@ -368,7 +371,6 @@ theorem dyadic_growth {L : ℕ} (h : 9 ≤ L) : 3*L^2 < 2^(L-1) := by
     rw [show L+1-1=L-1+1 by omega, pow_succ 2]
     nlinarith
 
-set_option maxHeartbeats 1000000 in
 theorem length_bound {a b c d e : ℕ}
     (ha : 2 ≤ a) (had : a < d) (hde : d ≤ e) (heb : e < b) (hbc : b < c)
     (h₁ : a ! * b ! = c !) (h₂ : d ! * e ! = c !) : d < 256 := by
@@ -448,7 +450,7 @@ open Nat
 
 def smallWeight (n : ℕ) := n/2 + n/4 + n/8 + n/16 + n/32 + n/64 + n/128
 
-theorem smallWeight_eq (n : ℕ) (hn : n < 256) : smallWeight n = wt n := by
+theorem smallWeight_eq (n : ℕ) (hn : n < 256 := by omega) : smallWeight n = wt n := by
   have h₀ : wt 0 = 0 := Nat.eq_zero_of_le_zero (wt_upper_nat 0)
   have h₁ := wt_half n
   have h₂ := wt_half (n/2)
@@ -524,8 +526,6 @@ theorem scan_true {p : ℕ → Bool} {n : ℕ} (ok : scan p n = true) {i : ℕ} 
 
 def tinyCheck (d : ℕ) := scan (fun t ↦ decide (smallCandidate d t → goodCut d t)) d
 
-set_option maxRecDepth 6000 in
-set_option maxHeartbeats 1200000 in
 theorem checked : scan tinyCheck 256 = true := by decide +kernel
 
 theorem finite_cover {d t : ℕ} (hd : d < 256) (ht : t < d)
@@ -604,7 +604,7 @@ theorem triangle_free : TriangleFree := by
     refine ⟨ht', (Nat.pow_le_pow_left (Nat.succ_le_succ hde) _).trans hlow, ?_, ?_⟩
     · obtain ⟨x,hx,hxc,hp⟩ := peak (Nat.zero_le _) (heb.trans hbc) h₀
       rw [Nat.sub_zero] at hp
-      rw [smallWeight_eq _ hd,smallWeight_eq _ (by omega)]
+      rw [smallWeight_eq _ hd,smallWeight_eq _]
       have hk := Nat.le_of_dvd (show 0 < x by omega) hp
       exact (Nat.pow_le_pow_left (show 2^(wt d-wt (c-e-1))-(c-e)+1 ≤ e+1 by omega) _).trans hlow
     · intro h
@@ -619,35 +619,6 @@ theorem triangle_free : TriangleFree := by
   have hc : c = 10 := by omega
   subst c
   interval_cases a <;> interval_cases b <;> exact (by decide : ¬ _) h₁
-
-theorem factorial_bound (c : ℕ) : a (c !) ≤ 6 := by
-  by_cases hc : 1 < c
-  · have hn : 1 < c ! := (factorial_lt (n := 1) (by decide)).mpr hc
-    have hℓ : (firstIndices (c !)).card ≤ 3 := by
-      by_contra! h
-      let t := firstIndices (c !)
-      let f : Fin t.card ↪o ℕ := t.orderEmbOfFin rfl
-      let i : Fin t.card := ⟨2,by unfold t; omega⟩
-      let j : Fin t.card := ⟨3,h⟩
-      have h₁ : f i < f j := f.strictMono (show i < j from by exact Nat.lt_succ_self _)
-      have ha : 2 ≤ f i := by
-        have hp := f.strictMono (show (⟨0,by unfold t; omega⟩ : Fin t.card) <
-          (⟨1,by unfold t; omega⟩ : Fin t.card) from by exact Nat.zero_lt_succ _)
-        have hq := f.strictMono (show (⟨1,by unfold t; omega⟩ : Fin t.card) < i
-          from by exact Nat.lt_succ_self _)
-        omega
-      obtain ⟨b,_,_,hb⟩ := from_first hn (show f i ∈ firstIndices (c !) from t.orderEmbOfFin_mem rfl i)
-      obtain ⟨e,hde,_,he⟩ := from_first hn (show f j ∈ firstIndices (c !) from t.orderEmbOfFin_mem rfl j)
-      have heb := strict_right (by omega) h₁ hb he
-      have hbc := strict_right (i := 1) (j := c) (by decide) ha (by simp) hb
-      exact triangle_free (f i) b (f j) e c ha h₁ hde heb hbc hb he
-    rw [card_first hn] at hℓ
-    exact (ordered_bound _).trans (Nat.mul_le_mul_left 2 hℓ)
-  · rw [factorial_eq_one.mpr (by omega)]
-    decide
-
-theorem value720 : a 720 = 6 :=
-  le_antisymm (show a 720 ≤ 6 from factorial_bound 6) six_lower
 
 theorem reduction_quad (hq : QuadFree) : type_of% @OMA.S_oeis_a108068.main :=
   reduction triangle_free hq
@@ -693,7 +664,6 @@ theorem sd_chain (hx : x < y) (hy : y < z) (ha : a < b) (hb : b < c)
   field_simp
   ring
 
-set_option maxHeartbeats 1800000 in
 theorem td_chain (hx : x < y) (hy : y < z) (hz : z < w)
     (ha : a < b) (hb : b < c) (hc : c < d) (u v r s : ℝ) :
     td x y z w u v r s =
@@ -1032,7 +1002,7 @@ private theorem ant_deriv (j : ℕ) (x : ℝ) (hx : 0 < x) :
   rw [pow_succ]
   ring
 
-private theorem ant_step (j : ℕ) (x : ℝ) (hx : 0 < x) :
+private theorem ant_step (j : ℕ) (x : ℝ) (hx : 0 < x := by positivity) :
     1/(x+1)^(j+1) ≤ ant j (x+1)-ant j x ∧ ant j (x+1)-ant j x ≤ 1/x^(j+1) := by
   obtain ⟨c,hc,he⟩ := exists_hasDerivAt_eq_slope (ant j) (fun t ↦ 1/t^(j+1))
     (show x < x+1 by linarith)
@@ -1055,8 +1025,8 @@ private theorem harm_telescope {S : ℝ} (hs : 0 < S) (M j : ℕ) :
   induction M with
   | zero => simp [harm]
   | succ M ih =>
-    have ha := (ant_step j (S+M) (by positivity)).1
-    have hb := (ant_step j (S+M+1) (by positivity)).2
+    have ha := (ant_step j (S+M)).1
+    have hb := (ant_step j (S+M+1)).2
     unfold harm at *
     unfold rad at *
     rw [sum_range_succ, Nat.cast_succ, ← add_assoc]
@@ -1114,7 +1084,7 @@ theorem harmonic_first (hs : 1000000 ≤ S) (hm : S^2 ≤ M) :
     linarith
   constructor <;> linarith
 
-theorem harmonic_more (hs : 1000000 ≤ S) (hm : S^2 ≤ M) {j : ℕ} (hj : 1 ≤ j) (hu : j ≤ 5) :
+theorem harmonic_more (hs : 1000000 ≤ S) (hm : S^2 ≤ M) {j : ℕ} (hj : 1 ≤ j := by decide) (hu : j ≤ 5 := by decide) :
     0.9998 / (j : ℝ) ≤ avg S M (fun i ↦ wtR S i ^ (j+1)) ∧
     avg S M (fun i ↦ wtR S i ^ (j+1)) ≤ 1 / (j : ℝ) := by
   have hp : 0 < S := by linarith
@@ -1183,23 +1153,23 @@ theorem lens_pos (i : ℕ) : 0 < lens S (log S) i := by
 
 theorem h2 : 0.9998 ≤ avg S M (fun i ↦ wtR S i ^ 2) ∧
     avg S M (fun i ↦ wtR S i ^ 2) ≤ 1 := by
-  simpa using harmonic_more h.large h.scale (j := 1) (by decide) (by decide)
+  simpa using harmonic_more h.large h.scale (j := 1)
 
 theorem h3 : 0.9998/2 ≤ avg S M (fun i ↦ wtR S i ^ 3) ∧
     avg S M (fun i ↦ wtR S i ^ 3) ≤ 1/2 := by
-  simpa using harmonic_more h.large h.scale (j := 2) (by decide) (by decide)
+  simpa using harmonic_more h.large h.scale (j := 2)
 
 theorem h4 : 0.9998/3 ≤ avg S M (fun i ↦ wtR S i ^ 4) ∧
     avg S M (fun i ↦ wtR S i ^ 4) ≤ 1/3 := by
-  simpa using harmonic_more h.large h.scale (j := 3) (by decide) (by decide)
+  simpa using harmonic_more h.large h.scale (j := 3)
 
 theorem h5 : 0.9998/4 ≤ avg S M (fun i ↦ wtR S i ^ 5) ∧
     avg S M (fun i ↦ wtR S i ^ 5) ≤ 1/4 := by
-  simpa using harmonic_more h.large h.scale (j := 4) (by decide) (by decide)
+  simpa using harmonic_more h.large h.scale (j := 4)
 
 theorem h6 : 0.9998/5 ≤ avg S M (fun i ↦ wtR S i ^ 6) ∧
     avg S M (fun i ↦ wtR S i ^ 6) ≤ 1/5 := by
-  simpa using harmonic_more h.large h.scale (j := 5) (by decide) (by decide)
+  simpa using harmonic_more h.large h.scale (j := 5)
 
 theorem momentA {u : ℝ} (hu : 0 ≤ u) :
     0.9998 * polyA u ≤ avg S M (fun i ↦ wtR S i ^ 2 * lens S u i ^ 2) ∧
@@ -1636,10 +1606,6 @@ theorem Step.q_bounds (h : Step x y) (s : Scale S M) (i : ℕ) :
   · linarith only [mul_le_mul_of_nonneg_right (h.slope_bounds s).1 hw.le]
   · linarith only [mul_le_mul_of_nonneg_right (h.slope_bounds s).2 hw.le]
 
-theorem Step.q_pos (h : Step x y) (s : Scale S M) (i : ℕ) :
-    0 < q x y i / rad S i :=
-  (mul_pos (by norm_num) (s.lens_pos i)).trans_le (h.q_bounds s i).1
-
 end Node
 end
 end FactorialPairs
@@ -2037,7 +2003,6 @@ theorem hpos : 0 < X.h := by have := X.Gh; have := X.G_ge; omega
 theorem tpos : 0 < X.t := by have := X.t_ge; omega
 theorem tlt : X.t < X.d := by have := X.ha2; have := X.Gh; omega
 theorem dpos : 0 < X.d := by have := X.d_ge; omega
-theorem Gpos : 0 < X.G := by have := X.G_ge; omega
 theorem apos : 0 < X.a := by have := X.ha; omega
 theorem epos : 0 < X.e := X.dpos.trans_le X.hde
 theorem cpos : 0 < X.c := X.epos.trans X.hec
@@ -2122,7 +2087,7 @@ noncomputable section
 
 open Real Finset
 
-theorem log_diff_le {x y z : ℝ} (hx : 0 < x) (hy : x ≤ y) (hz : z ≤ x) :
+theorem log_diff_le {x y z : ℝ} (hy : x ≤ y) (hz : z ≤ x) (hx : 0 < x := by positivity) :
     z*(log y - log x) ≤ y-x := by
   have hp := hx.trans_le hy
   have h := log_le_sub_one_of_pos (div_pos hp hx)
@@ -2194,10 +2159,6 @@ variable (X : Quad)
 theorem log_upper :
     (X.t:ℝ)*log ((X.e:ℝ)+1) ≤ (X.h:ℝ)*log X.d := by
   simpa [h,t] using log_pow_mono (Nat.succ_pos X.e) (lower_power X.had.le X.hec.le X.eq)
-
-theorem log_lower :
-    (X.h:ℝ)*log ((X.a:ℝ)+1) ≤ (X.t:ℝ)*log X.c := by
-  simpa [h,t] using log_pow_mono (Nat.succ_pos X.a) (power_other X.had.le X.hec.le X.eq)
 
 theorem rel : (X.e:ℝ) < X.d * exp ((X.G:ℝ)*log X.d/X.t) := by
   have he : 0 < (X.e:ℝ) := by exact_mod_cast X.epos
@@ -2295,8 +2256,8 @@ theorem slopes :
   have h₉ : (16:ℝ)/X.h^2 * log ((X.e:ℝ)+1) ≤
       (log X.d-log ((X.a:ℝ)+1)) + (log X.c-log ((X.e:ℝ)+1)) := by
     linarith only [h₅,h₆,h₇,h₈]
-  have ha := log_diff_le (by positivity) hac le_rfl
-  have hb := log_diff_le (by positivity) hec hae
+  have ha := log_diff_le hac le_rfl
+  have hb := log_diff_le hec hae
   have hd : (X.d:ℝ) = X.a+X.h := by exact_mod_cast X.da
   have hc : (X.c:ℝ) = X.e+X.t := by exact_mod_cast X.ce
   have ht : (X.t:ℝ) ≤ X.h := by exact_mod_cast (show X.t ≤ X.h by have := X.Gh; omega)
@@ -2319,7 +2280,7 @@ namespace FactorialPairs
 noncomputable section
 open Real
 
-theorem log_reverse {x y : ℝ} (hx : 0 < x) (hy : 0 < y) :
+theorem log_reverse {x y : ℝ} (hx : 0 < x) (hy : 0 < y := by norm_num) :
     x-y ≤ x*(log x-log y) := by
   have h := Real.log_le_sub_one_of_pos (div_pos hy hx)
   rw [log_div hy.ne' hx.ne'] at h
@@ -2328,7 +2289,7 @@ theorem log_reverse {x y : ℝ} (hx : 0 < x) (hy : 0 < y) :
   linarith
 
 theorem exp_small : exp 0.33 < 1.4 := by
-  have h := log_reverse (x:=(1.005:ℝ)) (y:=1) (by norm_num) (by norm_num)
+  have h := log_reverse (x:=(1.005:ℝ)) (y:=1) (by norm_num)
   rw [log_one] at h
   have h₁ := Real.log_le_log (show 0 < (1.005:ℝ)^67 by positivity)
     (show (1.005:ℝ)^67 ≤ 1.4 by norm_num)
@@ -2338,7 +2299,7 @@ theorem exp_small : exp 0.33 < 1.4 := by
   linarith
 
 theorem exp_medium : exp 1.05 < 3 := by
-  have h := log_reverse (x:=(1.025:ℝ)) (y:=1) (by norm_num) (by norm_num)
+  have h := log_reverse (x:=(1.025:ℝ)) (y:=1) (by norm_num)
   rw [log_one] at h
   have h₁ := Real.log_le_log (show 0 < (1.025:ℝ)^44 by positivity)
     (show (1.025:ℝ)^44 ≤ 3 by norm_num)
@@ -2793,8 +2754,8 @@ theorem factPow_dvd {k i : ℕ} (hi : 0 < i) (h : i ≤ 2^k) : i ∣ factPow k :
   have hh := treeProd_dvd (fun i ↦ i+1) (s:=0) (k:=k) (i:=i-1) (by omega) (by omega)
   simpa [Nat.sub_add_cancel hi,factPow] using hh
 
-theorem prime_gcd {k i : ℕ} (hi : 1 < i) (h : i ≤ (2^k)^2)
-    (ok : Nat.gcd (factPow k) i = 1) : i.Prime := by
+theorem prime_gcd {k i : ℕ} (h : i ≤ (2^k)^2)
+    (ok : Nat.gcd (factPow k) i = 1) (hi : 1 < i := by omega) : i.Prime := by
   by_contra hn
   have hsq := (Nat.minFac_sq_le_self (by omega) hn).trans h
   have hle : i.minFac ≤ 2^k := by
@@ -2871,7 +2832,7 @@ theorem bracketed {k b x : ℕ} (hk : 20 ≤ k) (hb : 10 ≤ b)
   simp only [← he',if_neg (Nat.not_lt.mpr lo),brackets,Bool.and_eq_true] at hh
   obtain ⟨p,hp,hl,hg⟩ := leftGood_valid hh.1
   obtain ⟨q,hq,hr,hf⟩ := rightGood_valid hh.2
-  exact ⟨p,q,prime_gcd (by omega) (by omega) hg,prime_gcd (by omega) (by omega) hf,
+  exact ⟨p,q,prime_gcd (by omega) hg,prime_gcd (by omega) hf,
     by omega,by omega,by omega⟩
 
 end FactorialPairs
@@ -2881,47 +2842,19 @@ end
 section
 namespace FactorialPairs
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 5000000 in
 theorem primeTable20 : peakCheck 20 10 = true := by decide +kernel
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 5000000 in
 theorem primeTable21 : peakCheck 21 10 = true := by decide +kernel
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 5000000 in
 theorem primeTable22 : peakCheck 22 11 = true := by decide +kernel
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 5000000 in
 theorem primeTable23 : peakCheck 23 15 = true := by decide +kernel
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 5000000 in
 theorem primeTable24 : peakCheck 24 15 = true := by decide +kernel
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 5000000 in
 theorem primeTable25 : peakCheck 25 16 = true := by decide +kernel
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 5000000 in
 theorem primeTable26 : peakCheck 26 18 = true := by decide +kernel
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 5000000 in
 theorem primeTable27 : peakCheck 27 19 = true := by decide +kernel
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 5000000 in
 theorem primeTable28 : peakCheck 28 22 = true := by decide +kernel
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 5000000 in
 theorem primeTable29 : peakCheck 29 23 = true := by decide +kernel
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 5000000 in
 theorem primeTable30 : peakCheck 30 25 = true := by decide +kernel
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 5000000 in
 theorem primeTable31 : peakCheck 31 31 = true := by decide +kernel
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 5000000 in
 theorem primeTable32 : peakCheck 32 32 = true := by decide +kernel
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 5000000 in
 theorem primeTable33 : peakCheck 33 35 = true := by decide +kernel
 end FactorialPairs
 end
@@ -3118,7 +3051,7 @@ theorem grid_valid {m u s T e : ℕ} (ok : grid m u s T = true)
       (show m+1 ≤ (m+2)/2*2 by omega))
     rw [pow_succ]
     omega
-  exact ⟨p,prime_gcd (by omega) htop hg,hp,hq⟩
+  exact ⟨p,prime_gcd htop hg,hp,hq⟩
 
 theorem treeAll_join {f : ℕ → Bool} {s k : ℕ}
     (h₁ : treeAll f s k = true) (h₂ : treeAll f (s+2^k) k = true) :
@@ -3130,99 +3063,60 @@ end
 -- GridTable
 section
 namespace FactorialPairs
-set_option maxHeartbeats 2500000 in
 private theorem gridPart8at0 : treeAll (gridCell 8 5 3 14) 0 5 = true := by decide +kernel
 theorem grid8 : grid 8 5 3 14 = true :=
   gridPart8at0
-set_option maxHeartbeats 2500000 in
 private theorem gridPart9at0 : treeAll (gridCell 9 8 4 20) 0 5 = true := by decide +kernel
 theorem grid9 : grid 9 8 4 20 = true :=
   gridPart9at0
-set_option maxHeartbeats 2500000 in
 private theorem gridPart12at0 : treeAll (gridCell 12 9 5 34) 0 7 = true := by decide +kernel
 theorem grid12 : grid 12 9 5 34 = true :=
   gridPart12at0
-set_option maxHeartbeats 2500000 in
 private theorem gridPart13at0 : treeAll (gridCell 13 12 5 44) 0 8 = true := by decide +kernel
 theorem grid13 : grid 13 12 5 44 = true :=
   gridPart13at0
-set_option maxHeartbeats 2500000 in
 private theorem gridPart16at0 : treeAll (gridCell 16 13 6 72) 0 10 = true := by decide +kernel
 theorem grid16 : grid 16 13 6 72 = true :=
   gridPart16at0
-set_option maxHeartbeats 2500000 in
 private theorem gridPart17at0 : treeAll (gridCell 17 16 6 86) 0 10 = true := by decide +kernel
-set_option maxHeartbeats 2500000 in
 private theorem gridPart17at1024 : treeAll (gridCell 17 16 6 86) 1024 10 = true := by decide +kernel
 theorem grid17 : grid 17 16 6 86 = true :=
   (treeAll_join gridPart17at0 gridPart17at1024)
-set_option maxHeartbeats 2500000 in
 private theorem gridPart19at0 : treeAll (gridCell 19 17 6 114) 0 10 = true := by decide +kernel
-set_option maxHeartbeats 2500000 in
 private theorem gridPart19at1024 : treeAll (gridCell 19 17 6 114) 1024 10 = true := by decide +kernel
-set_option maxHeartbeats 2500000 in
 private theorem gridPart19at2048 : treeAll (gridCell 19 17 6 114) 2048 10 = true := by decide +kernel
-set_option maxHeartbeats 2500000 in
 private theorem gridPart19at3072 : treeAll (gridCell 19 17 6 114) 3072 10 = true := by decide +kernel
-set_option maxHeartbeats 2500000 in
 private theorem gridPart19at4096 : treeAll (gridCell 19 17 6 114) 4096 10 = true := by decide +kernel
-set_option maxHeartbeats 2500000 in
 private theorem gridPart19at5120 : treeAll (gridCell 19 17 6 114) 5120 10 = true := by decide +kernel
-set_option maxHeartbeats 2500000 in
 private theorem gridPart19at6144 : treeAll (gridCell 19 17 6 114) 6144 10 = true := by decide +kernel
-set_option maxHeartbeats 2500000 in
 private theorem gridPart19at7168 : treeAll (gridCell 19 17 6 114) 7168 10 = true := by decide +kernel
 theorem grid19 : grid 19 17 6 114 = true :=
   (treeAll_join (treeAll_join (treeAll_join gridPart19at0 gridPart19at1024) (treeAll_join gridPart19at2048 gridPart19at3072)) (treeAll_join (treeAll_join gridPart19at4096 gridPart19at5120) (treeAll_join gridPart19at6144 gridPart19at7168)))
-set_option maxHeartbeats 2500000 in
 private theorem gridPart20at0 : treeAll (gridCell 20 19 7 165) 0 10 = true := by decide +kernel
-set_option maxHeartbeats 2500000 in
 private theorem gridPart20at1024 : treeAll (gridCell 20 19 7 165) 1024 10 = true := by decide +kernel
-set_option maxHeartbeats 2500000 in
 private theorem gridPart20at2048 : treeAll (gridCell 20 19 7 165) 2048 10 = true := by decide +kernel
-set_option maxHeartbeats 2500000 in
 private theorem gridPart20at3072 : treeAll (gridCell 20 19 7 165) 3072 10 = true := by decide +kernel
-set_option maxHeartbeats 2500000 in
 private theorem gridPart20at4096 : treeAll (gridCell 20 19 7 165) 4096 10 = true := by decide +kernel
-set_option maxHeartbeats 2500000 in
 private theorem gridPart20at5120 : treeAll (gridCell 20 19 7 165) 5120 10 = true := by decide +kernel
-set_option maxHeartbeats 2500000 in
 private theorem gridPart20at6144 : treeAll (gridCell 20 19 7 165) 6144 10 = true := by decide +kernel
-set_option maxHeartbeats 2500000 in
 private theorem gridPart20at7168 : treeAll (gridCell 20 19 7 165) 7168 10 = true := by decide +kernel
 theorem grid20 : grid 20 19 7 165 = true :=
   (treeAll_join (treeAll_join (treeAll_join gridPart20at0 gridPart20at1024) (treeAll_join gridPart20at2048 gridPart20at3072)) (treeAll_join (treeAll_join gridPart20at4096 gridPart20at5120) (treeAll_join gridPart20at6144 gridPart20at7168)))
-set_option maxHeartbeats 2500000 in
 private theorem gridPart22at0 : treeAll (gridCell 22 20 8 300) 0 10 = true := by decide +kernel
-set_option maxHeartbeats 2500000 in
 private theorem gridPart22at1024 : treeAll (gridCell 22 20 8 300) 1024 10 = true := by decide +kernel
-set_option maxHeartbeats 2500000 in
 private theorem gridPart22at2048 : treeAll (gridCell 22 20 8 300) 2048 10 = true := by decide +kernel
-set_option maxHeartbeats 2500000 in
 private theorem gridPart22at3072 : treeAll (gridCell 22 20 8 300) 3072 10 = true := by decide +kernel
-set_option maxHeartbeats 2500000 in
 private theorem gridPart22at4096 : treeAll (gridCell 22 20 8 300) 4096 10 = true := by decide +kernel
-set_option maxHeartbeats 2500000 in
 private theorem gridPart22at5120 : treeAll (gridCell 22 20 8 300) 5120 10 = true := by decide +kernel
-set_option maxHeartbeats 2500000 in
 private theorem gridPart22at6144 : treeAll (gridCell 22 20 8 300) 6144 10 = true := by decide +kernel
-set_option maxHeartbeats 2500000 in
 private theorem gridPart22at7168 : treeAll (gridCell 22 20 8 300) 7168 10 = true := by decide +kernel
-set_option maxHeartbeats 2500000 in
 private theorem gridPart22at8192 : treeAll (gridCell 22 20 8 300) 8192 10 = true := by decide +kernel
-set_option maxHeartbeats 2500000 in
 private theorem gridPart22at9216 : treeAll (gridCell 22 20 8 300) 9216 10 = true := by decide +kernel
-set_option maxHeartbeats 2500000 in
 private theorem gridPart22at10240 : treeAll (gridCell 22 20 8 300) 10240 10 = true := by decide +kernel
-set_option maxHeartbeats 2500000 in
 private theorem gridPart22at11264 : treeAll (gridCell 22 20 8 300) 11264 10 = true := by decide +kernel
-set_option maxHeartbeats 2500000 in
 private theorem gridPart22at12288 : treeAll (gridCell 22 20 8 300) 12288 10 = true := by decide +kernel
-set_option maxHeartbeats 2500000 in
 private theorem gridPart22at13312 : treeAll (gridCell 22 20 8 300) 13312 10 = true := by decide +kernel
-set_option maxHeartbeats 2500000 in
 private theorem gridPart22at14336 : treeAll (gridCell 22 20 8 300) 14336 10 = true := by decide +kernel
-set_option maxHeartbeats 2500000 in
 private theorem gridPart22at15360 : treeAll (gridCell 22 20 8 300) 15360 10 = true := by decide +kernel
 theorem grid22 : grid 22 20 8 300 = true :=
   (treeAll_join (treeAll_join (treeAll_join (treeAll_join gridPart22at0 gridPart22at1024) (treeAll_join gridPart22at2048 gridPart22at3072)) (treeAll_join (treeAll_join gridPart22at4096 gridPart22at5120) (treeAll_join gridPart22at6144 gridPart22at7168))) (treeAll_join (treeAll_join (treeAll_join gridPart22at8192 gridPart22at9216) (treeAll_join gridPart22at10240 gridPart22at11264)) (treeAll_join (treeAll_join gridPart22at12288 gridPart22at13312) (treeAll_join gridPart22at14336 gridPart22at15360))))
@@ -3260,7 +3154,6 @@ theorem grid0 (hi : X.e < 2^5) : X.t < 14 := by
   · exact X.noP 23 (by decide) hh (by omega)
   exact X.noP 37 (by decide) (by omega) (by omega)
 
-set_option maxHeartbeats 900000 in
 theorem local_gap {m : ℕ} (hm : m ≤ 22) (he : X.e < 2^m) : X.t < gapT m := by
   by_cases he5 : X.e < 2^5
   · have := X.grid0 he5
@@ -3403,7 +3296,7 @@ theorem average_low {a n : ℕ} {D : ℝ} (hd : D ≤ (a:ℝ)+1) :
     have h₃ : D ≤ (a:ℝ)+n := by
       have hi : (1:ℝ) ≤ n := by exact_mod_cast Nat.pos_of_ne_zero hn
       linarith
-    have hh := log_diff_le h₁ h₂ h₃
+    have hh := log_diff_le h₂ h₃ h₁
     have hi : rad a n - ((a:ℝ)+n) = 1 := by unfold rad; ring
     rw [hi] at hh
     linarith only [ih,mul_le_mul_of_nonneg_right hh (Nat.cast_nonneg (α:=ℝ) n)]
@@ -3544,7 +3437,7 @@ theorem capBounds (t : ℕ) (ht : t < 300) :
     cutCap t ≤ 10 ∧ t ≤ 2^wt (cutCap t + 2) := by
   have hl : cutCap t ≤ 10 := by unfold cutCap; split_ifs <;> omega
   refine ⟨hl,?_⟩
-  rw [← smallWeight_eq _ (by omega)]
+  rw [← smallWeight_eq _]
   unfold cutCap
   split_ifs <;> norm_num [smallWeight] <;> omega
 
@@ -3601,7 +3494,6 @@ theorem tsum : C.s+C.S=X.t := by
 theorem gr : C.s+C.g=C.r := by unfold g; have := C.sr; omega
 theorem gG : C.g+(C.R-C.S)=X.G := by
   have := C.gr; have := C.SR; have := C.hsum; have := C.tsum; have := X.Gh; omega
-theorem gl : 0 < C.g := Nat.sub_pos_of_lt C.sr
 theorem gu : C.g < X.G := by have := C.gG; have := C.SR; omega
 theorem su : C.s < X.t := by have := C.tsum; have := C.Sl; omega
 theorem cross : C.s*C.R < C.S*C.r :=
@@ -3747,7 +3639,7 @@ theorem ceilN_up {y : ℕ} (x : ℕ) (hy : 0 < y) : x ≤ ceilN x y * y := by
 
 theorem weight9_eq {n : ℕ} (hn : n < 512) : weight9 n = wt n := by
   unfold weight9
-  rw [smallWeight_eq _ (by omega), ← wt_half]
+  rw [smallWeight_eq _, ← wt_half]
 
 namespace Quad
 variable (X : Quad)
@@ -3920,7 +3812,7 @@ theorem left_bound {x b : ℕ} (r : ℕ) (hc : x ≤ X.c) (hx : x ≤ (2^b)^2) :
     split_ifs with h
     · simp only [Bool.and_eq_true,decide_eq_true_eq,beq_iff_eq] at h
       by_contra! hu
-      exact X.noP x (prime_gcd h.1 hx h.2) hu hc
+      exact X.noP x (prime_gcd hx h.2 h.1) hu hc
     · exact ih (by omega) (by omega)
 
 theorem right_bound {x b : ℕ} (r : ℕ) (he : X.e < x)
@@ -3934,7 +3826,7 @@ theorem right_bound {x b : ℕ} (r : ℕ) (he : X.e < x)
     · rw [beq_iff_eq] at h
       have := X.epos
       by_contra! hu
-      exact X.noP x (prime_gcd (by omega) (by omega) h) he hu
+      exact X.noP x (prime_gcd (by omega) h) he hu
     · exact ih (by omega) (by omega) (by omega)
 
 theorem nearPeak_false {m x : ℕ} (hx : X.e < x) (hc : x ≤ X.c)
@@ -4012,541 +3904,205 @@ end
 -- SmallTable
 section
 namespace FactorialPairs
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row3at0 : treeAll (tinyT 3) 0 4 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row3at16 : treeAll (tinyT 3) 16 4 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row3at32 : treeAll (tinyT 3) 32 5 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row3at64 : treeAll (tinyT 3) 64 6 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row3at128 : treeAll (tinyT 3) 128 7 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row3at256 : treeAll (tinyT 3) 256 8 = true := by decide +kernel
 theorem table3 : treeAll (tinyT 3) 0 9 = true :=
   (treeAll_join (treeAll_join (treeAll_join (treeAll_join (treeAll_join row3at0 row3at16) row3at32) row3at64) row3at128) row3at256)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row4at0 : treeAll (tinyT 4) 0 1 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row4at2 : treeAll (tinyT 4) 2 0 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row4at3 : treeAll (tinyT 4) 3 0 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row4at4 : treeAll (tinyT 4) 4 0 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row4at5 : treeAll (tinyT 4) 5 0 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row4at6 : treeAll (tinyT 4) 6 1 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row4at8 : treeAll (tinyT 4) 8 3 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row4at16 : treeAll (tinyT 4) 16 4 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row4at32 : treeAll (tinyT 4) 32 5 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row4at64 : treeAll (tinyT 4) 64 6 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row4at128 : treeAll (tinyT 4) 128 7 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row4at256 : treeAll (tinyT 4) 256 8 = true := by decide +kernel
 theorem table4 : treeAll (tinyT 4) 0 9 = true :=
   (treeAll_join (treeAll_join (treeAll_join (treeAll_join (treeAll_join (treeAll_join (treeAll_join (treeAll_join row4at0 (treeAll_join row4at2 row4at3)) (treeAll_join (treeAll_join row4at4 row4at5) row4at6)) row4at8) row4at16) row4at32) row4at64) row4at128) row4at256)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row5at0 : treeAll (tinyT 5) 0 2 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row5at4 : treeAll (tinyT 5) 4 1 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row5at6 : treeAll (tinyT 5) 6 0 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row5at7 : treeAll (tinyT 5) 7 0 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row5at8 : treeAll (tinyT 5) 8 1 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row5at10 : treeAll (tinyT 5) 10 1 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row5at12 : treeAll (tinyT 5) 12 2 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row5at16 : treeAll (tinyT 5) 16 4 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row5at32 : treeAll (tinyT 5) 32 5 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row5at64 : treeAll (tinyT 5) 64 6 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row5at128 : treeAll (tinyT 5) 128 7 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row5at256 : treeAll (tinyT 5) 256 8 = true := by decide +kernel
 theorem table5 : treeAll (tinyT 5) 0 9 = true :=
   (treeAll_join (treeAll_join (treeAll_join (treeAll_join (treeAll_join (treeAll_join (treeAll_join row5at0 (treeAll_join row5at4 (treeAll_join row5at6 row5at7))) (treeAll_join (treeAll_join row5at8 row5at10) row5at12)) row5at16) row5at32) row5at64) row5at128) row5at256)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row6at0 : treeAll (tinyT 6) 0 3 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row6at8 : treeAll (tinyT 6) 8 0 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row6at9 : treeAll (tinyT 6) 9 0 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row6at10 : treeAll (tinyT 6) 10 0 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row6at11 : treeAll (tinyT 6) 11 0 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row6at12 : treeAll (tinyT 6) 12 2 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row6at16 : treeAll (tinyT 6) 16 1 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row6at18 : treeAll (tinyT 6) 18 1 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row6at20 : treeAll (tinyT 6) 20 2 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row6at24 : treeAll (tinyT 6) 24 3 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row6at32 : treeAll (tinyT 6) 32 5 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row6at64 : treeAll (tinyT 6) 64 6 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row6at128 : treeAll (tinyT 6) 128 7 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row6at256 : treeAll (tinyT 6) 256 8 = true := by decide +kernel
 theorem table6 : treeAll (tinyT 6) 0 9 = true :=
   (treeAll_join (treeAll_join (treeAll_join (treeAll_join (treeAll_join (treeAll_join row6at0 (treeAll_join (treeAll_join (treeAll_join row6at8 row6at9) (treeAll_join row6at10 row6at11)) row6at12)) (treeAll_join (treeAll_join (treeAll_join row6at16 row6at18) row6at20) row6at24)) row6at32) row6at64) row6at128) row6at256)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row7at0 : treeAll (tinyT 7) 0 3 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row7at8 : treeAll (tinyT 7) 8 0 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row7at9 : treeAll (tinyT 7) 9 0 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row7at10 : treeAll (tinyT 7) 10 1 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row7at12 : treeAll (tinyT 7) 12 1 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row7at14 : treeAll (tinyT 7) 14 1 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row7at16 : treeAll (tinyT 7) 16 0 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row7at17 : treeAll (tinyT 7) 17 0 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row7at18 : treeAll (tinyT 7) 18 0 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row7at19 : treeAll (tinyT 7) 19 0 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row7at20 : treeAll (tinyT 7) 20 1 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row7at22 : treeAll (tinyT 7) 22 1 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row7at24 : treeAll (tinyT 7) 24 1 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row7at26 : treeAll (tinyT 7) 26 1 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row7at28 : treeAll (tinyT 7) 28 2 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row7at32 : treeAll (tinyT 7) 32 5 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row7at64 : treeAll (tinyT 7) 64 6 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row7at128 : treeAll (tinyT 7) 128 7 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row7at256 : treeAll (tinyT 7) 256 8 = true := by decide +kernel
 theorem table7 : treeAll (tinyT 7) 0 9 = true :=
   (treeAll_join (treeAll_join (treeAll_join (treeAll_join (treeAll_join (treeAll_join row7at0 (treeAll_join (treeAll_join (treeAll_join row7at8 row7at9) row7at10) (treeAll_join row7at12 row7at14))) (treeAll_join (treeAll_join (treeAll_join (treeAll_join row7at16 row7at17) (treeAll_join row7at18 row7at19)) (treeAll_join row7at20 row7at22)) (treeAll_join (treeAll_join row7at24 row7at26) row7at28))) row7at32) row7at64) row7at128) row7at256)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row8at0 : treeAll (tinyT 8) 0 3 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row8at8 : treeAll (tinyT 8) 8 1 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row8at10 : treeAll (tinyT 8) 10 0 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row8at11 : treeAll (tinyT 8) 11 0 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row8at12 : treeAll (tinyT 8) 12 2 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row8at16 : treeAll (tinyT 8) 16 1 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row8at18 : treeAll (tinyT 8) 18 0 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row8at19 : treeAll (tinyT 8) 19 0 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row8at20 : treeAll (tinyT 8) 20 1 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row8at22 : treeAll (tinyT 8) 22 0 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row8at23 : treeAll (tinyT 8) 23 0 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row8at24 : treeAll (tinyT 8) 24 0 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row8at25 : treeAll (tinyT 8) 25 0 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row8at26 : treeAll (tinyT 8) 26 0 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row8at27 : treeAll (tinyT 8) 27 0 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row8at28 : treeAll (tinyT 8) 28 2 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row8at32 : treeAll (tinyT 8) 32 0 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row8at33 : treeAll (tinyT 8) 33 0 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row8at34 : treeAll (tinyT 8) 34 1 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row8at36 : treeAll (tinyT 8) 36 2 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row8at40 : treeAll (tinyT 8) 40 3 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row8at48 : treeAll (tinyT 8) 48 4 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row8at64 : treeAll (tinyT 8) 64 6 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row8at128 : treeAll (tinyT 8) 128 7 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row8at256 : treeAll (tinyT 8) 256 8 = true := by decide +kernel
 theorem table8 : treeAll (tinyT 8) 0 9 = true :=
   (treeAll_join (treeAll_join (treeAll_join (treeAll_join (treeAll_join (treeAll_join row8at0 (treeAll_join (treeAll_join row8at8 (treeAll_join row8at10 row8at11)) row8at12)) (treeAll_join (treeAll_join (treeAll_join row8at16 (treeAll_join row8at18 row8at19)) (treeAll_join row8at20 (treeAll_join row8at22 row8at23))) (treeAll_join (treeAll_join (treeAll_join row8at24 row8at25) (treeAll_join row8at26 row8at27)) row8at28))) (treeAll_join (treeAll_join (treeAll_join (treeAll_join (treeAll_join row8at32 row8at33) row8at34) row8at36) row8at40) row8at48)) row8at64) row8at128) row8at256)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row9at0 : treeAll (tinyT 9) 0 4 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row9at16 : treeAll (tinyT 9) 16 3 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row9at24 : treeAll (tinyT 9) 24 2 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row9at28 : treeAll (tinyT 9) 28 2 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row9at32 : treeAll (tinyT 9) 32 1 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row9at34 : treeAll (tinyT 9) 34 1 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row9at36 : treeAll (tinyT 9) 36 2 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row9at40 : treeAll (tinyT 9) 40 3 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row9at48 : treeAll (tinyT 9) 48 4 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row9at64 : treeAll (tinyT 9) 64 6 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row9at128 : treeAll (tinyT 9) 128 7 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row9at256 : treeAll (tinyT 9) 256 8 = true := by decide +kernel
 theorem table9 : treeAll (tinyT 9) 0 9 = true :=
   (treeAll_join (treeAll_join (treeAll_join (treeAll_join (treeAll_join row9at0 (treeAll_join row9at16 (treeAll_join row9at24 row9at28))) (treeAll_join (treeAll_join (treeAll_join (treeAll_join row9at32 row9at34) row9at36) row9at40) row9at48)) row9at64) row9at128) row9at256)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row10at0 : treeAll (tinyT 10) 0 5 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row10at32 : treeAll (tinyT 10) 32 2 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row10at36 : treeAll (tinyT 10) 36 1 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row10at38 : treeAll (tinyT 10) 38 1 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row10at40 : treeAll (tinyT 10) 40 0 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row10at41 : treeAll (tinyT 10) 41 0 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row10at42 : treeAll (tinyT 10) 42 0 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row10at43 : treeAll (tinyT 10) 43 0 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row10at44 : treeAll (tinyT 10) 44 2 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row10at48 : treeAll (tinyT 10) 48 4 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row10at64 : treeAll (tinyT 10) 64 6 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row10at128 : treeAll (tinyT 10) 128 7 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row10at256 : treeAll (tinyT 10) 256 8 = true := by decide +kernel
 theorem table10 : treeAll (tinyT 10) 0 9 = true :=
   (treeAll_join (treeAll_join (treeAll_join (treeAll_join row10at0 (treeAll_join (treeAll_join (treeAll_join row10at32 (treeAll_join row10at36 row10at38)) (treeAll_join (treeAll_join (treeAll_join row10at40 row10at41) (treeAll_join row10at42 row10at43)) row10at44)) row10at48)) row10at64) row10at128) row10at256)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row11at0 : treeAll (tinyT 11) 0 5 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row11at32 : treeAll (tinyT 11) 32 4 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row11at48 : treeAll (tinyT 11) 48 0 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row11at49 : treeAll (tinyT 11) 49 0 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row11at50 : treeAll (tinyT 11) 50 1 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row11at52 : treeAll (tinyT 11) 52 0 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row11at53 : treeAll (tinyT 11) 53 0 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row11at54 : treeAll (tinyT 11) 54 1 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row11at56 : treeAll (tinyT 11) 56 1 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row11at58 : treeAll (tinyT 11) 58 1 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row11at60 : treeAll (tinyT 11) 60 2 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row11at64 : treeAll (tinyT 11) 64 1 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row11at66 : treeAll (tinyT 11) 66 1 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row11at68 : treeAll (tinyT 11) 68 1 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row11at70 : treeAll (tinyT 11) 70 1 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row11at72 : treeAll (tinyT 11) 72 3 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row11at80 : treeAll (tinyT 11) 80 4 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row11at96 : treeAll (tinyT 11) 96 5 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row11at128 : treeAll (tinyT 11) 128 7 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row11at256 : treeAll (tinyT 11) 256 8 = true := by decide +kernel
 theorem table11 : treeAll (tinyT 11) 0 9 = true :=
   (treeAll_join (treeAll_join (treeAll_join (treeAll_join row11at0 (treeAll_join row11at32 (treeAll_join (treeAll_join (treeAll_join (treeAll_join row11at48 row11at49) row11at50) (treeAll_join (treeAll_join row11at52 row11at53) row11at54)) (treeAll_join (treeAll_join row11at56 row11at58) row11at60)))) (treeAll_join (treeAll_join (treeAll_join (treeAll_join (treeAll_join row11at64 row11at66) (treeAll_join row11at68 row11at70)) row11at72) row11at80) row11at96)) row11at128) row11at256)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row12at0 : treeAll (tinyT 12) 0 6 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row12at64 : treeAll (tinyT 12) 64 0 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row12at65 : treeAll (tinyT 12) 65 0 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row12at66 : treeAll (tinyT 12) 66 0 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row12at67 : treeAll (tinyT 12) 67 0 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row12at68 : treeAll (tinyT 12) 68 0 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row12at69 : treeAll (tinyT 12) 69 0 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row12at70 : treeAll (tinyT 12) 70 0 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row12at71 : treeAll (tinyT 12) 71 0 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row12at72 : treeAll (tinyT 12) 72 3 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row12at80 : treeAll (tinyT 12) 80 4 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row12at96 : treeAll (tinyT 12) 96 5 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row12at128 : treeAll (tinyT 12) 128 7 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row12at256 : treeAll (tinyT 12) 256 8 = true := by decide +kernel
 theorem table12 : treeAll (tinyT 12) 0 9 = true :=
   (treeAll_join (treeAll_join (treeAll_join row12at0 (treeAll_join (treeAll_join (treeAll_join (treeAll_join (treeAll_join (treeAll_join row12at64 row12at65) (treeAll_join row12at66 row12at67)) (treeAll_join (treeAll_join row12at68 row12at69) (treeAll_join row12at70 row12at71))) row12at72) row12at80) row12at96)) row12at128) row12at256)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row13at0 : treeAll (tinyT 13) 0 6 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row13at64 : treeAll (tinyT 13) 64 6 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row13at128 : treeAll (tinyT 13) 128 7 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row13at256 : treeAll (tinyT 13) 256 8 = true := by decide +kernel
 theorem table13 : treeAll (tinyT 13) 0 9 = true :=
   (treeAll_join (treeAll_join (treeAll_join row13at0 row13at64) row13at128) row13at256)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row14at0 : treeAll (tinyT 14) 0 7 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row14at128 : treeAll (tinyT 14) 128 7 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row14at256 : treeAll (tinyT 14) 256 8 = true := by decide +kernel
 theorem table14 : treeAll (tinyT 14) 0 9 = true :=
   (treeAll_join (treeAll_join row14at0 row14at128) row14at256)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row15at0 : treeAll (tinyT 15) 0 9 = true := by decide +kernel
 theorem table15 : treeAll (tinyT 15) 0 9 = true :=
   row15at0
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row16at0 : treeAll (tinyT 16) 0 9 = true := by decide +kernel
 theorem table16 : treeAll (tinyT 16) 0 9 = true :=
   row16at0
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row17at0 : treeAll (tinyT 17) 0 9 = true := by decide +kernel
 theorem table17 : treeAll (tinyT 17) 0 9 = true :=
   row17at0
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row18at0 : treeAll (tinyT 18) 0 8 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row18at256 : treeAll (tinyT 18) 256 4 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row18at272 : treeAll (tinyT 18) 272 3 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row18at280 : treeAll (tinyT 18) 280 3 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row18at288 : treeAll (tinyT 18) 288 2 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row18at292 : treeAll (tinyT 18) 292 2 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row18at296 : treeAll (tinyT 18) 296 3 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row18at304 : treeAll (tinyT 18) 304 4 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row18at320 : treeAll (tinyT 18) 320 6 = true := by decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row18at384 : treeAll (tinyT 18) 384 7 = true := by decide +kernel
 theorem table18 : treeAll (tinyT 18) 0 9 = true :=
   (treeAll_join row18at0 (treeAll_join (treeAll_join (treeAll_join (treeAll_join row18at256 (treeAll_join row18at272 row18at280)) (treeAll_join (treeAll_join (treeAll_join row18at288 row18at292) row18at296) row18at304)) row18at320) row18at384))
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4800000 in
 private theorem row19at0 : treeAll (tinyT 19) 0 9 = true := by decide +kernel
 theorem table19 : treeAll (tinyT 19) 0 9 = true :=
   row19at0

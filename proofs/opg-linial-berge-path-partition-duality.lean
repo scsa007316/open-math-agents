@@ -173,55 +173,6 @@ noncomputable def optimalPathPartition (D : Digraph V) (k : ℕ) : PathPartition
   unfold optimalPathPartition
   exact Classical.choose_spec (minPathNorm_attained D k)
 
-/-- Every path-partition norm bounds the minimum from above. -/
-lemma minPathNorm_le (D : Digraph V) (k : ℕ) (P : PathPartition D) :
-    minPathNorm D k ≤ P.norm k := by
-  classical
-  unfold minPathNorm
-  apply le_of_not_gt
-  intro hlt
-  exact (Nat.find_min (exists_pathPartition_norm D k) hlt) ⟨P, rfl⟩
-
-/-- Transporting a partition along arc inclusion gives the corresponding
-comparison with an arbitrary partition of the spanning subgraph. -/
-lemma minPathNorm_le_lift {H D : Digraph V} (hHD : ArcIncluded H D)
-    (k : ℕ) (P : PathPartition H) :
-    minPathNorm D k ≤ P.norm k := by
-  calc
-    minPathNorm D k ≤ (P.lift hHD).norm k := minPathNorm_le D k _
-    _ = P.norm k := lift_norm_eq P hHD k
-
-/-- Adding arcs cannot increase the minimum path-partition norm. -/
-theorem minPathNorm_le_of_arcIncluded {H D : Digraph V}
-    (hHD : ArcIncluded H D) (k : ℕ) :
-    minPathNorm D k ≤ minPathNorm H k := by
-  calc
-    minPathNorm D k ≤ (optimalPathPartition H k).norm k :=
-      minPathNorm_le_lift hHD k (optimalPathPartition H k)
-    _ = minPathNorm H k := optimalPathPartition_norm H k
-
-/-- For positive `k`, the singleton partition has exactly `|V|` as its norm. -/
-lemma singletonPartition_norm (D : Digraph V) {k : ℕ} (hk : 0 < k) :
-    (singletonPartition D).norm k = Fintype.card V := by
-  classical
-  have hk1 : 1 ≤ k := hk
-  change ((Finset.univ.image fun v : V => [v]).sum fun p => min k p.length) =
-    Fintype.card V
-  have hinj : ∀ x ∈ (Finset.univ : Finset V), ∀ y ∈ (Finset.univ : Finset V),
-      [x] = [y] → x = y := by
-    intro x _ y _ hxy
-    simpa using hxy
-  rw [Finset.sum_image hinj]
-  simp [min_eq_right hk1]
-
-/-- Consequently all minimum norms lie in the range `0, …, |V|` for positive
-`k`. -/
-lemma minPathNorm_le_card (D : Digraph V) {k : ℕ} (hk : 0 < k) :
-    minPathNorm D k ≤ Fintype.card V := by
-  calc
-    minPathNorm D k ≤ (singletonPartition D).norm k := minPathNorm_le D k _
-    _ = Fintype.card V := singletonPartition_norm D hk
-
 end FiniteVertices
 
 end LinialBerge
@@ -240,8 +191,6 @@ variable {V : Type u}
 section FiniteVertices
 
 variable [Fintype V] [DecidableEq V]
-
-
 
 /-- The set of vertices occurring in some class of a partial coloring. -/
 def PartialColoring.vertices {D : Digraph V} {k : ℕ}
@@ -263,16 +212,6 @@ lemma PartialColoring.card_vertices {D : Digraph V} {k : ℕ}
   apply Finset.card_biUnion
   intro i _ j _ hij
   exact C.disjoint_classes i j hij
-
-/-- A partial coloring colors at most all the vertices. -/
-lemma PartialColoring.size_le_card {D : Digraph V} {k : ℕ}
-    (C : PartialColoring D k) :
-    C.size ≤ Fintype.card V := by
-  calc
-    C.size = C.vertices.card := C.card_vertices.symm
-    _ ≤ (Finset.univ : Finset V).card :=
-      Finset.card_le_card (Finset.subset_univ _)
-    _ = Fintype.card V := Finset.card_univ
 
 /-- Restrict a partial coloring to a spanning subgraph. Stability is preserved
 because the subgraph has fewer arcs. -/
@@ -322,24 +261,6 @@ lemma maxColoringSize_attained (D : Digraph V) (k : ℕ) :
   rw [attainableColoringSizes, Finset.mem_filter] at hmem
   exact hmem.2
 
-/-- Every partial coloring is bounded by the maximum coloring size. -/
-lemma partialColoringSize_le_max (D : Digraph V) (k : ℕ)
-    (C : PartialColoring D k) :
-    C.size ≤ maxColoringSize D k := by
-  classical
-  have hmem : C.size ∈ attainableColoringSizes D k := by
-    rw [attainableColoringSizes, Finset.mem_filter]
-    exact ⟨Finset.mem_range.mpr (Nat.lt_succ_of_le C.size_le_card), ⟨C, rfl⟩⟩
-  unfold maxColoringSize
-  exact Finset.le_max' _ _ hmem
-
-lemma maxColoringSize_le_card (D : Digraph V) (k : ℕ) :
-    maxColoringSize D k ≤ Fintype.card V := by
-  rcases maxColoringSize_attained D k with ⟨C, hC⟩
-  calc
-    maxColoringSize D k = C.size := hC.symm
-    _ ≤ Fintype.card V := C.size_le_card
-
 /-- A chosen partial coloring attaining `maxColoringSize`. -/
 noncomputable def optimalPartialColoring (D : Digraph V) (k : ℕ) :
     PartialColoring D k :=
@@ -349,17 +270,6 @@ noncomputable def optimalPartialColoring (D : Digraph V) (k : ℕ) :
     (optimalPartialColoring D k).size = maxColoringSize D k := by
   unfold optimalPartialColoring
   exact Classical.choose_spec (maxColoringSize_attained D k)
-
-/-- Adding arcs cannot increase the maximum partial-coloring size. -/
-theorem maxColoringSize_le_of_arcIncluded {H D : Digraph V}
-    (hHD : ArcIncluded H D) (k : ℕ) :
-    maxColoringSize D k ≤ maxColoringSize H k := by
-  calc
-    maxColoringSize D k = (optimalPartialColoring D k).size :=
-      (optimalPartialColoring_size D k).symm
-    _ = ((optimalPartialColoring D k).toSubgraph hHD).size := by
-      rfl
-    _ ≤ maxColoringSize H k := partialColoringSize_le_max H k _
 
 end FiniteVertices
 
@@ -374,8 +284,6 @@ variable {V : Type u}
 section FiniteVertices
 
 variable [Fintype V] [DecidableEq V]
-
-
 
 /-- A colored vertex belongs to exactly one class of a partial coloring. -/
 lemma PartialColoring.exists_unique_class {D : Digraph V} {k : ℕ}
@@ -504,71 +412,6 @@ noncomputable def PartialColoring.inducedColoring {D : Digraph V} {k : ℕ}
       apply PartialColoring.size_ofProper
     _ = C.vertices.card := Fintype.card_coe C.vertices
     _ = C.size := C.card_vertices
-
-/-- A total proper coloring uses the largest possible number of colored
-vertices. -/
-theorem maxColoringSize_eq_card_ofProper (D : Digraph V) (k : ℕ)
-    (f : V → Fin k) (hf : ∀ u v, D.arc u v → f u ≠ f v) :
-    maxColoringSize D k = Fintype.card V := by
-  apply le_antisymm (maxColoringSize_le_card D k)
-  calc
-    Fintype.card V = (PartialColoring.ofProper D k f hf).size :=
-      (PartialColoring.size_ofProper D k f hf).symm
-    _ ≤ maxColoringSize D k := partialColoringSize_le_max D k _
-
-end FiniteVertices
-
-end LinialBerge
-
-namespace LinialBerge
-
-universe u
-
-variable {V : Type u}
-
-section FiniteVertices
-
-variable [Fintype V] [DecidableEq V]
-
-/-- A partial coloring that colors every vertex extends to a total proper
-coloring, compatibly with every original color class. -/
-theorem PartialColoring.exists_proper_extension_of_size_eq_card
-    {D : Digraph V} {k : ℕ} (C : PartialColoring D k)
-    (hC : C.size = Fintype.card V) :
-    ∃ f : V → Fin k,
-      (∀ u v, D.arc u v → f u ≠ f v) ∧
-      (∀ v i, v ∈ C.classes i → f v = i) := by
-  have hcard : C.vertices.card = Fintype.card V := by
-    calc
-      C.vertices.card = C.size := C.card_vertices
-      _ = Fintype.card V := hC
-  have hvertices : C.vertices = Finset.univ :=
-    Finset.eq_univ_of_card C.vertices hcard
-  have hmem (v : V) : v ∈ C.vertices := by
-    rw [hvertices]
-    exact Finset.mem_univ v
-  let f : V → Fin k := fun v => C.classOf ⟨v, hmem v⟩
-  refine ⟨f, ?_, ?_⟩
-  · intro u v huv
-    change C.classOf ⟨u, hmem u⟩ ≠ C.classOf ⟨v, hmem v⟩
-    exact C.classOf_ne_of_arc huv
-  · intro v i hvi
-    change C.classOf ⟨v, hmem v⟩ = i
-    exact C.classOf_eq_of_mem hvi
-
-/-- Total proper `k`-colorability is equivalent to attaining the absolute
-upper bound `|V|` for the size of a partial `k`-coloring. -/
-theorem maxColoringSize_eq_card_iff (D : Digraph V) (k : ℕ) :
-    maxColoringSize D k = Fintype.card V ↔
-      ∃ f : V → Fin k, ∀ u v, D.arc u v → f u ≠ f v := by
-  constructor
-  · intro hmax
-    rcases maxColoringSize_attained D k with ⟨C, hC⟩
-    have hsize : C.size = Fintype.card V := hC.trans hmax
-    rcases C.exists_proper_extension_of_size_eq_card hsize with ⟨f, hf, _⟩
-    exact ⟨f, hf⟩
-  · rintro ⟨f, hf⟩
-    exact maxColoringSize_eq_card_ofProper D k f hf
 
 end FiniteVertices
 
@@ -1096,8 +939,6 @@ section DecidableVertices
 
 variable [DecidableEq V]
 
-
-
 /-- Among the strict `S`-descendants of `u`, one of greatest forest rank has
 no intermediate strict `S`-descendant. -/
 lemma NormalForest.exists_closest_descendant {D : Digraph V}
@@ -1300,8 +1141,6 @@ section FiniteVertices
 
 variable [Fintype V] [DecidableEq V]
 
-
-
 /-- Retained arcs have weight `k`, diagonal entries have weight `k − 1`,
 and all remaining entries have weight zero. -/
 noncomputable def splitWeight (H : Digraph V) (k : ℕ) (u v : V) : ℤ := by
@@ -1443,60 +1282,6 @@ namespace LinialBerge
 
 universe u
 
-variable {V : Type u}
-
-section FiniteVertices
-
-variable [Fintype V] [DecidableEq V]
-
-
-
-/-- A finite nonempty set closed under a permutation successor contains a
-successor jump which is not an arc, whenever arcs strictly decrease rank.
-Indeed, such an arc issuing from a minimum-rank vertex would contradict
-minimality. -/
-lemma exists_not_arc_of_invariant
-    {H : Digraph V} {rank : V → ℕ}
-    (hdecreases : ∀ {u v}, H.arc u v → rank v < rank u)
-    (σ : Equiv.Perm V) (s : Finset V) (hs : s.Nonempty)
-    (hclosed : ∀ z ∈ s, σ z ∈ s) :
-    ∃ z ∈ s, ¬ H.arc z (σ z) := by
-  classical
-  have hranks : (s.image rank).Nonempty := by
-    rcases hs with ⟨x, hx⟩
-    exact ⟨rank x, Finset.mem_image.mpr ⟨x, hx, rfl⟩⟩
-  rcases Finset.mem_image.mp
-      (Finset.min'_mem (s.image rank) hranks) with ⟨z, hzs, hzrank⟩
-  refine ⟨z, hzs, ?_⟩
-  intro harc
-  have hle : (s.image rank).min' hranks ≤ rank (σ z) := by
-    exact Finset.min'_le (s.image rank) (rank (σ z))
-      (Finset.mem_image.mpr ⟨σ z, hclosed z hzs, rfl⟩)
-  have hlt : rank (σ z) < rank z := hdecreases harc
-  omega
-
-/-- Every nonempty permutation-invariant set on which the permutation has no
-fixed points contains a nonfixed jump outside the retained forest.  Applied
-to a nontrivial permutation cycle, this supplies the compulsory non-arc at
-which the cycle must be split. -/
-theorem NormalForest.exists_nonfixed_not_arc_of_invariant
-    {D : Digraph V} (F : NormalForest D) (σ : Equiv.Perm V)
-    (s : Finset V) (hs : s.Nonempty)
-    (hclosed : ∀ z ∈ s, σ z ∈ s)
-    (hmoved : ∀ z ∈ s, z ≠ σ z) :
-    ∃ z ∈ s, z ≠ σ z ∧ ¬ F.kept.arc z (σ z) := by
-  rcases exists_not_arc_of_invariant (H := F.kept) (rank := F.rank)
-      F.arc_decreases σ s hs hclosed with ⟨z, hzs, hzarc⟩
-  exact ⟨z, hzs, hmoved z hzs, hzarc⟩
-
-end FiniteVertices
-
-end LinialBerge
-
-namespace LinialBerge
-
-universe u
-
 open scoped BigOperators
 
 variable {V : Type u}
@@ -1504,8 +1289,6 @@ variable {V : Type u}
 section FiniteVertices
 
 variable [Fintype V] [DecidableEq V]
-
-
 
 /-- The assignment-duality branch specializes to the splitting weights. -/
 theorem exists_tight_split_assignment (H : Digraph V) {k : ℕ} (hk : 0 < k) :
@@ -1610,8 +1393,6 @@ variable {V : Type u}
 section FiniteVertices
 
 variable [Fintype V] [DecidableEq V]
-
-
 
 /-- The indicator that the level `i + 1` lies at or below an integer height. -/
 def levelIndicator (p : ℤ) (i : ℕ) : ℤ :=
@@ -1798,8 +1579,6 @@ section FiniteVertices
 
 variable [Fintype V] [DecidableEq V]
 
-
-
 /-- The positive level classes reindexed by `Fin k`. -/
 noncomputable def positiveFinLevelClass {k : ℕ} (a b : V → ℤ) (i : Fin k) :
     Finset V :=
@@ -1887,31 +1666,6 @@ theorem sum_fin_levelClass_cards_eq_sum_levelDifferences
     _ = ∑ v, (((k : ℤ) - b v) - a v) :=
       sum_range_levelClass_cards_eq_sum_levelDifferences a b ha hb
 
-/-- The structural part of the level-certificate construction: its positive
-classes are stable and pairwise disjoint, each positive class is disjoint
-from the corresponding negative class, and their signed cardinalities carry
-exactly the assignment bound. -/
-theorem finLevelClasses_spec (H : Digraph V) {k : ℕ} {a b : V → ℤ}
-    (ha : ∀ v, 0 ≤ a v ∧ a v ≤ (k : ℤ))
-    (hb : ∀ v, 0 ≤ b v ∧ b v ≤ (k : ℤ))
-    (hcover : ∀ u v, splitWeight H k u v ≤ a u + b v) :
-    (∀ i, Stable H (positiveFinLevelClass (k := k) a b i)) ∧
-    (∀ i j, i ≠ j →
-      Disjoint (positiveFinLevelClass (k := k) a b i)
-        (positiveFinLevelClass (k := k) a b j)) ∧
-    (∀ i, Disjoint (positiveFinLevelClass (k := k) a b i)
-      (negativeFinLevelClass (k := k) a b i)) ∧
-    ((∑ i : Fin k,
-      (((positiveFinLevelClass (k := k) a b i).card : ℤ) -
-        ((negativeFinLevelClass (k := k) a b i).card : ℤ))) =
-      ∑ v, (((k : ℤ) - b v) - a v)) := by
-  refine ⟨fun i => stable_positiveFinLevelClass H hcover i, ?_,
-    fun i => disjoint_positiveFinLevelClass_negativeFinLevelClass
-      (k := k) a b i,
-    sum_fin_levelClass_cards_eq_sum_levelDifferences a b ha hb⟩
-  intro i j hij
-  exact disjoint_positiveFinLevelClass H hcover hij
-
 end FiniteVertices
 
 end LinialBerge
@@ -1961,15 +1715,6 @@ theorem normalForest_of_isEmpty [IsEmpty V] (D : Digraph V) :
   apply normalForest_of_arcFree D
   intro a
   exact isEmptyElim a
-
-/-- Looplessness makes every digraph on a subsingleton vertex type arc-free. -/
-theorem normalForest_of_subsingleton [Subsingleton V] (D : Digraph V) :
-    Nonempty (NormalForest D) := by
-  apply normalForest_of_arcFree D
-  intro a b hab
-  have h : a = b := Subsingleton.elim a b
-  subst b
-  exact D.loopless a hab
 
 end LinialBerge.DFS
 
@@ -2041,14 +1786,6 @@ decomposition on disconnected graphs. -/
 def reachableBlock (D : Digraph V) (r : V) : Set V :=
   {y | Reachable D r y}
 
-theorem reachableBlock_spec (D : Digraph V) (r : V) :
-    r ∈ reachableBlock D r ∧
-      ∀ {a b : V}, a ∈ reachableBlock D r → D.arc a b →
-        b ∈ reachableBlock D r := by
-  refine ⟨Reachable.refl D r, ?_⟩
-  intro a b ha hab
-  exact Reachable.tail ha hab
-
 /-- Basic specification of the residual reachable block used in recursive DFS.
 Its vertices avoid `r`, are reachable from `r` in the original digraph, and no
 arc leaves the block except an arc back to `r`. -/
@@ -2072,10 +1809,6 @@ theorem excursionBlock_spec (D : Digraph V) {r x : V} (hrx : D.arc r x) :
     · exact Or.inl hb
     · exact Or.inr (AvoidReachable.tail ha hab hb)
 
-theorem excursionBlock_finite [Finite V] (D : Digraph V) (r x : V) :
-    (excursionBlock D r x).Finite :=
-  Set.toFinite _
-
 end LinialBerge.DFS
 
 namespace LinialBerge.DFS
@@ -2089,32 +1822,10 @@ def induced (D : Digraph V) (s : Set V) : Digraph s where
   arc a b := D.arc a.1 b.1
   loopless a haa := D.loopless a.1 haa
 
-/-- Reachability in an induced digraph projects to reachability in the original
-digraph. -/
-theorem reachable_of_induced {D : Digraph V} {s : Set V} {a b : s}
-    (h : Reachable (induced D s) a b) : Reachable D a.1 b.1 := by
-  induction h with
-  | refl => exact Reachable.refl D a.1
-  | tail _ hstep ih => exact ih.tail hstep
-
 /-- After choosing the excursion rooted at `x`, the residual vertices are
 those other than `r` which have not already been included in its block. -/
 def residual (D : Digraph V) (r x : V) : Set V :=
   {y | y ≠ r ∧ y ∉ excursionBlock D r x}
-
-/-- The root, the excursion block, and the residual vertex set exhaust the
-vertex type. -/
-theorem root_or_excursion_or_residual (D : Digraph V) (r x y : V) :
-    y = r ∨ y ∈ excursionBlock D r x ∨ y ∈ residual D r x := by
-  by_cases hyr : y = r
-  · exact Or.inl hyr
-  by_cases hy : y ∈ excursionBlock D r x
-  · exact Or.inr (Or.inl hy)
-  · exact Or.inr (Or.inr ⟨hyr, hy⟩)
-
-theorem residual_finite [Finite V] (D : Digraph V) (r x : V) :
-    (residual D r x).Finite :=
-  Set.toFinite _
 
 /-- A vertex reachable from `r` in the residual complement can be reached by
 first taking an arc from `r` directly into that complement and then remaining
@@ -2182,13 +1893,6 @@ theorem isPath_map {H : Digraph W} {D : Digraph V} (f : W → V)
   refine ⟨?_, hnodup.map hf, isChain_map f harcs hchain⟩
   simpa using hne
 
-/-- In particular, a path in an induced digraph projects to a path in the
-original digraph. -/
-theorem isPath_induced {D : Digraph V} {s : Set V} {p : List s}
-    (hp : IsPath (induced D s) p) :
-    IsPath D (p.map Subtype.val) :=
-  isPath_map Subtype.val Subtype.val_injective (fun h => h) hp
-
 /-- Transport a normal forest along an equivalence of vertex types. The
 segment paths are mapped back by the inverse equivalence, so their simplicity
 and all their internal-vertex conditions are preserved. -/
@@ -2234,13 +1938,6 @@ def normalForestComap {D : Digraph V} (F : NormalForest D) (e : W ≃ V) :
       rcases List.mem_map.mp ht with ⟨v, hv, rfl⟩
       simpa only [Equiv.apply_symm_apply] using hinner v hv
 
-/-- Existence of a normal forest is invariant under relabelling the vertices
-and pulling back the digraph. This will transport recursive forests on induced
-subtypes back to any equivalent decomposition of the original vertex type. -/
-theorem normalForest_comap {D : Digraph V} (F : NormalForest D) (e : W ≃ V) :
-    Nonempty (NormalForest (digraphComap e D)) :=
-  ⟨normalForestComap F e⟩
-
 /-- Extend the ambient digraph without changing a normal forest. Every newly
 added arc must already point from a descendant to an ancestor whenever it is
 not one of the retained arcs. -/
@@ -2264,13 +1961,6 @@ def normalForestExtend {H D : Digraph V} (F : NormalForest H)
     · exact F.omitted hH hnot
     · exact hnew hab hH
   segment := F.segment
-
-/-- Packaged existence form of `normalForestExtend`. -/
-theorem normalForest_extend {H D : Digraph V} (F : NormalForest H)
-    (hHD : ArcIncluded H D)
-    (hnew : ∀ {a b}, D.arc a b → ¬ H.arc a b → F.above b a) :
-    Nonempty (NormalForest D) :=
-  ⟨normalForestExtend F hHD hnew⟩
 
 end LinialBerge.DFS
 
@@ -2519,9 +2209,7 @@ noncomputable def setSumEquiv (s : Set V) :
     | inl a => simp [a.2]
     | inr a => simp [a.2]
   · intro y
-    by_cases hy : y ∈ s
-    · simp [hy]
-    · simp [hy]
+    by_cases hy : y ∈ s <;> simp [hy]
 
 /-- Transport a normal forest back from a digraph pulled back along an
 equivalence. The two pullbacks around the round trip have exactly the same
@@ -2599,10 +2287,6 @@ namespace RootedNormalForest
 
 variable {D : Digraph V} {r : V}
 
-theorem rank_lt_root (F : RootedNormalForest D r) {b : V} (hb : b ≠ r) :
-    F.forest.rank b < F.forest.rank r :=
-  F.forest.above_decreases (F.root_above hb)
-
 /-- Nothing is a strict ancestor of the root of a rooted normal forest. -/
 theorem not_above_root (F : RootedNormalForest D r) (a : V) :
     ¬ F.forest.above a r := by
@@ -2636,22 +2320,6 @@ def rootedNormalForestOfSubsingleton [Subsingleton V] (D : Digraph V) (r : V) :
   root_above := by
     intro b hb
     exact (hb (Subsingleton.elim b r)).elim
-
-/-- Transport a rooted normal forest along an equivalence of vertex types. -/
-def rootedNormalForestComap {D : Digraph V} {r : V}
-    (F : RootedNormalForest D r) (e : W ≃ V) :
-    RootedNormalForest (digraphComap e D) (e.symm r) where
-  forest := normalForestComap F.forest e
-  root_above := by
-    intro b hb
-    change F.forest.above (e (e.symm r)) (e b)
-    rw [Equiv.apply_symm_apply]
-    apply F.root_above
-    intro hbr
-    apply hb
-    calc
-      b = e.symm (e b) := (e.symm_apply_apply b).symm
-      _ = e.symm r := congrArg e.symm hbr
 
 /-- Transport a rooted normal forest back along an equivalence. -/
 def rootedNormalForestOfComap {D : Digraph V} (e : W ≃ V) {r : W}
@@ -3335,8 +3003,6 @@ section FiniteVertices
 
 variable [Fintype V] [DecidableEq V]
 
-
-
 /-- A nonempty list with a specified last entry is obtained by appending that
 entry to an initial list. -/
 lemma exists_append_singleton_of_getLast :
@@ -3576,8 +3242,6 @@ variable {V : Type u}
 section FiniteVertices
 
 variable [Fintype V] [DecidableEq V]
-
-
 
 /-- Every nonempty list has a last entry. -/
 lemma exists_getLast_of_ne_nil :
@@ -3892,8 +3556,6 @@ section FiniteVertices
 
 variable [Fintype V] [DecidableEq V]
 
-
-
 /-- Along a directed chain whose arcs strictly decrease rank, the rank at the
 last vertex is strictly below the rank at the head whenever these vertices
 differ. The distinction hypothesis excludes the singleton-chain case. -/
@@ -3992,8 +3654,6 @@ variable {V : Type u}
 section FiniteVertices
 
 variable [Fintype V] [DecidableEq V]
-
-
 
 /-- Two paths of a path partition containing a common vertex coincide. -/
 lemma PathPartition.eq_of_mem_of_mem {D : Digraph V}
