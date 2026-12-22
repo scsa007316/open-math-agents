@@ -6,24 +6,9 @@ theorem OMA.solution : type_of% @OMA.S_mo_155179.main := by
   intro A _ _ e
   constructor
   · rintro ⟨m, hassoc, hadd₁, hadd₂, hunit₁, hunit₂⟩
-    let L (a : A) : A →+ A :=
-      { toFun := m a
-        map_zero' := by
-          have h := hadd₂ a 0 0
-          rw [zero_add] at h
-          apply add_left_cancel (a := m a 0)
-          rw [add_zero]
-          exact h.symm
-        map_add' := hadd₂ a }
+    let L (a : A) : A →+ A := AddMonoidHom.mk' (m a) (hadd₂ a)
     let R (b : A) : A →+ A :=
-      { toFun := fun a => m a b
-        map_zero' := by
-          have h := hadd₁ 0 0 b
-          rw [zero_add] at h
-          apply add_left_cancel (a := m 0 b)
-          rw [add_zero]
-          exact h.symm
-        map_add' := fun a c => hadd₁ a c b }
+      AddMonoidHom.mk' (fun a => m a b) (fun a c => hadd₁ a c b)
     refine ⟨Set.range L, ?_, ?_⟩
     · intro a
       exact ⟨L a, ⟨a, rfl⟩, hunit₂ a⟩
