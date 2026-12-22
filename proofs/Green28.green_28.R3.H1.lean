@@ -1,5 +1,8 @@
--- Credit: @longvvy
 import OMAReductions.R_Green28_green_28_R3
+set_option maxHeartbeats 20000000 in
+section
+set_option maxRecDepth 12000 in
+section
 
 /-!
 # The even interior of a monic septic factor
@@ -362,100 +365,52 @@ namespace Septic
 open Polynomial
 
 /- The segments for the two trinomial cases, then the ten triangles. -/
-set_option maxHeartbeats 20000000 in
-set_option maxRecDepth 12000 in
 theorem seg0 : uni 5 18 0 120 73 = true := by decide +kernel
 
-set_option maxHeartbeats 20000000 in
-set_option maxRecDepth 12000 in
 theorem seg1 : uni 5 25 18 120 82 = true := by decide +kernel
 
-set_option maxHeartbeats 20000000 in
-set_option maxRecDepth 12000 in
 theorem seg2 : uni 5 32 25 120 108 = true := by decide +kernel
 
-set_option maxHeartbeats 20000000 in
-set_option maxRecDepth 12000 in
 theorem seg3 : uni 2 36 32 120 67 = true := by decide +kernel
 
-set_option maxHeartbeats 20000000 in
-set_option maxRecDepth 12000 in
 theorem seg4 : uni 2 41 36 120 53 = true := by decide +kernel
 
-set_option maxHeartbeats 20000000 in
-set_option maxRecDepth 12000 in
 theorem seg5 : uni 2 49 41 120 39 = true := by decide +kernel
 
-set_option maxHeartbeats 20000000 in
-set_option maxRecDepth 12000 in
 theorem seg6 : uni 2 60 49 120 25 = true := by decide +kernel
 
-set_option maxHeartbeats 20000000 in
-set_option maxRecDepth 12000 in
 theorem seg7 : uni 2 90 60 120 11 = true := by decide +kernel
 
-set_option maxHeartbeats 20000000 in
-set_option maxRecDepth 12000 in
 theorem seg8 : uni 2 90 120 120 11 = true := by decide +kernel
 
-set_option maxHeartbeats 20000000 in
-set_option maxRecDepth 12000 in
 theorem seg9 : uni 3 52 0 120 38 = true := by decide +kernel
 
-set_option maxHeartbeats 20000000 in
-set_option maxRecDepth 12000 in
 theorem seg10 : uni 4 52 60 120 43 = true := by decide +kernel
 
-set_option maxHeartbeats 20000000 in
-set_option maxRecDepth 12000 in
 theorem seg11 : uni 3 60 58 120 33 = true := by decide +kernel
 
-set_option maxHeartbeats 20000000 in
-set_option maxRecDepth 12000 in
 theorem seg12 : uni 3 90 60 120 13 = true := by decide +kernel
 
-set_option maxHeartbeats 20000000 in
-set_option maxRecDepth 12000 in
 theorem seg13 : uni 3 90 120 120 13 = true := by decide +kernel
 
-set_option maxHeartbeats 20000000 in
-set_option maxRecDepth 12000 in
 theorem tri0 : bi ⟨2, 2, 0⟩ ⟨1, 0, 0⟩ 6 10 = true := by decide +kernel
 
-set_option maxHeartbeats 20000000 in
-set_option maxRecDepth 12000 in
 theorem tri1 : bi ⟨2, 2, 0⟩ ⟨2, 1, 0⟩ 6 24 = true := by decide +kernel
 
-set_option maxHeartbeats 20000000 in
-set_option maxRecDepth 12000 in
 theorem tri2 : bi ⟨2, 1, 0⟩ ⟨2, 2, 0⟩ 6 26 = true := by decide +kernel
 
-set_option maxHeartbeats 20000000 in
-set_option maxRecDepth 12000 in
 theorem tri3 : bi ⟨1, 0, 0⟩ ⟨2, 2, 0⟩ 6 12 = true := by decide +kernel
 
-set_option maxHeartbeats 20000000 in
-set_option maxRecDepth 12000 in
 theorem tri4 : bi ⟨1, 0, 0⟩ ⟨2, 2, 3⟩ 6 12 = true := by decide +kernel
 
-set_option maxHeartbeats 20000000 in
-set_option maxRecDepth 12000 in
 theorem tri5 : bi ⟨1, 1, 0⟩ ⟨3, 2, 3⟩ 6 12 = true := by decide +kernel
 
-set_option maxHeartbeats 20000000 in
-set_option maxRecDepth 12000 in
 theorem tri6 : bi ⟨1, 1, 2⟩ ⟨3, 2, 2⟩ 6 26 = true := by decide +kernel
 
-set_option maxHeartbeats 20000000 in
-set_option maxRecDepth 12000 in
 theorem tri7 : bi ⟨16, 12, 8⟩ ⟨16, 24, 24⟩ 48 26 = true := by decide +kernel
 
-set_option maxHeartbeats 20000000 in
-set_option maxRecDepth 12000 in
 theorem tri8 : bi ⟨16, 16, 12⟩ ⟨18, 16, 24⟩ 48 26 = true := by decide +kernel
 
-set_option maxHeartbeats 20000000 in
-set_option maxRecDepth 12000 in
 theorem tri9 : bi ⟨16, 16, 12⟩ ⟨24, 18, 24⟩ 48 13 = true := by decide +kernel
 
 variable {Q R : ℝ[X]} {a b : ℝ}

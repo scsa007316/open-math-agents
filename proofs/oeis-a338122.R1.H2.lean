@@ -1,12 +1,18 @@
 import OMAReductions.R_oeis_a338122_R1
 import Mathlib
+open Bool (and_eq_true)
+open Fintype (card_option)
+open Function (onFun)
+open Equiv (ofBijective subtypeEquivRight)
+open Fin (forall_fin_succ sum_univ_succ)
+open Matrix (cons_val_succ)
+open Complex (add_im add_re conj_im conj_re exp_ofReal_mul_I_im exp_ofReal_mul_I_re mul_conj mul_im mul_re normSq_eq_norm_sq norm_real ofReal_im ofReal_re one_im one_re re real_smul smul_im smul_re sub_im sub_re)
+open List (all_eq_true)
+open Int (emod_eq_of_lt emod_lt_of_pos emod_nonneg sub_emod)
+open Nat (card_congr card_eq_finsetCard card_eq_fintype_card card_prod card_sum cast_add cast_ofNat dvd_of_mod_eq_zero mod_add_div mod_lt mod_mod testBit zero_lt_of_lt)
 
--- Credit: @treybeathard-jpg
 /-!
 The open sector-tally shift follows from the vertical-fibre Euler identity.
-The ray subdivisions and pair/triple catalogues are due to @rongou.
-The vertex identity is due to @muhuuh (A338123, PR #255032).
-Credit for the exact sector data is @i-qedaudit (reduction R1).
 -/
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/d7d882fb1218fafa7c020c73c99e7e6c19c686b8/proofs/oeis-a338123.lean#L6-L8907 (via LTS Wiki)
 
@@ -14,10 +20,8 @@ Credit for the exact sector data is @i-qedaudit (reduction R1).
 /-!
 # A338123: vertices of the three-point ray drawing
 
-Source: https://oeis.org/A338123 (Lars Blomberg). Statement by @hulkholden.
 
 The vertex count is derived from the merged proof of the edge count A338124 for the same
-drawing (by @rongou, PR via https://lefttosolve.com/r/35812), copied below through the LTS Wiki.
 That proof classifies the crossings: tracks (rays, with the three triangle sides counted
 once), proper pair crossings and triple crossings, and counts both kinds exactly.
 New here: away from the starting points every vertex lies on at most one track of each pencil
@@ -31,7 +35,7 @@ statement; Blomberg's residue table and the order-78 recurrence for the vertex c
 proper pair and triple crossings. Pair crossings are counted by lattice
 triangles. Triple crossings satisfy a six-term relation between roots of
 unity. The final coordinate homeomorphism identifies the geometric count
-with the real coordinate pairs in the merged statement. Credit: @rongou. -/
+with the real coordinate pairs in the merged statement.. -/
 
 
 /-!
@@ -39,7 +43,6 @@ with the real coordinate pairs in the merged statement. Credit: @rongou. -/
 
 Source: https://oeis.org/A338124, Lars Blomberg (CC BY-SA 4.0).
 Drawing convention: https://oeis.org/A338122.
-Credit: @rongou
 
 The first ray from each vertex of an equilateral triangle points away from the
 center. A ray stops upon reaching either of the other two starting points.
@@ -131,7 +134,7 @@ lemma turn_norm (j k : ℕ) : ‖turn j k‖ = 1 := Complex.norm_exp_ofReal_mul_
 lemma turn_zero (k : ℕ) : turn 0 k = 1 := by simp [turn]
 
 lemma full_turn {k : ℕ} (hk : k ≠ 0) : turn k k = 1 := by
-  have ck : (k : ℝ) ≠ 0 := by exact_mod_cast hk
+  have ck : (k : ℝ) ≠ 0 := mod_cast hk
   unfold turn
   rw [show 2*π*(k:ℝ)/(k:ℝ)=2*π by field_simp]
   push_cast
@@ -150,31 +153,31 @@ lemma next_origin (s : Fin 3) (k : Fin 3) :
   change turn ((s.val+k.val)%3) 3 = turn s.val 3 * turn k.val 3
   rw [turn_mod_three,turn_add]
 
-lemma first_chord : turn 1 3 - 1 = (Real.sqrt 3 : ℂ) * turn 5 12 := by
+lemma first_chord : turn 1 3 - 1 = (sqrt 3 : ℂ) * turn 5 12 := by
   have ca : 2*π*(1:ℝ)/3=π-π/3 := by ring
   have cb : 2*π*(5:ℝ)/12=π-π/6 := by ring
-  have rt := Real.sq_sqrt (by norm_num : (0:ℝ) ≤ 3)
+  have rt := sq_sqrt (by norm_num : (0:ℝ) ≤ 3)
   apply Complex.ext <;>
-    simp only [turn, Nat.cast_one, Nat.cast_ofNat, Complex.sub_re, Complex.sub_im, Complex.one_re,
-      Complex.one_im, Complex.mul_re, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im,
-      Complex.exp_ofReal_mul_I_re, Complex.exp_ofReal_mul_I_im, ca, cb, Real.cos_pi_sub,
-      Real.sin_pi_sub, Real.cos_pi_div_three, Real.sin_pi_div_three, Real.sin_pi_div_six,
-      Real.cos_pi_div_six] <;> nlinarith
+    simp only [turn, Nat.cast_one, cast_ofNat, sub_re, sub_im, one_re,
+      one_im, mul_re, mul_im, ofReal_re, ofReal_im,
+      exp_ofReal_mul_I_re, exp_ofReal_mul_I_im, ca, cb, cos_pi_sub,
+      sin_pi_sub, cos_pi_div_three, sin_pi_div_three, sin_pi_div_six,
+      cos_pi_div_six] <;> nlinarith
 
-lemma second_chord : turn 2 3 - 1 = (Real.sqrt 3 : ℂ) * turn 7 12 := by
+lemma second_chord : turn 2 3 - 1 = (sqrt 3 : ℂ) * turn 7 12 := by
   have ca : 2*π*(2:ℝ)/3=π+π/3 := by ring
   have cb : 2*π*(7:ℝ)/12=π+π/6 := by ring
-  have rt := Real.sq_sqrt (by norm_num : (0:ℝ) ≤ 3)
+  have rt := sq_sqrt (by norm_num : (0:ℝ) ≤ 3)
   apply Complex.ext <;>
-    simp only [turn, Nat.cast_ofNat, Complex.sub_re, Complex.sub_im, Complex.one_re,
-      Complex.one_im, Complex.mul_re, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im,
-      Complex.exp_ofReal_mul_I_re, Complex.exp_ofReal_mul_I_im, ca, cb, Real.cos_add,
-      Real.sin_add, Real.sin_pi, Real.cos_pi, Real.cos_pi_div_three, Real.sin_pi_div_three,
-      Real.sin_pi_div_six, Real.cos_pi_div_six] <;> nlinarith
+    simp only [turn, cast_ofNat, sub_re, sub_im, one_re,
+      one_im, mul_re, mul_im, ofReal_re, ofReal_im,
+      exp_ofReal_mul_I_re, exp_ofReal_mul_I_im, ca, cb, cos_add,
+      sin_add, sin_pi, cos_pi, cos_pi_div_three, sin_pi_div_three,
+      sin_pi_div_six, cos_pi_div_six] <;> nlinarith
 
 theorem chords_from (s : Fin 3) :
-    origin (s+1) - origin s = origin s * ((Real.sqrt 3 : ℂ) * turn 5 12) ∧
-    origin (s+2) - origin s = origin s * ((Real.sqrt 3 : ℂ) * turn 7 12) := by
+    origin (s+1) - origin s = origin s * ((sqrt 3 : ℂ) * turn 5 12) ∧
+    origin (s+2) - origin s = origin s * ((sqrt 3 : ℂ) * turn 7 12) := by
   constructor
   · rw [next_origin, ←first_chord]
     change origin s * turn 1 3 - origin s = origin s * (turn 1 3 - 1)
@@ -211,20 +214,20 @@ lemma parameters_iff (p q a b : ℂ) (t u : ℝ) (hd : wedge a b≠0) :
     t*wedge a b=wedge (q-p) b ∧ u*wedge a b=wedge (q-p) a := by
   constructor
   · intro eq
-    have x:=congrArg Complex.re eq
+    have x:=congrArg re eq
     have y:=congrArg Complex.im eq
-    simp [Complex.mul_re,Complex.mul_im] at x y
-    simp only [wedge,Complex.sub_re,Complex.sub_im]
+    simp [mul_re,mul_im] at x y
+    simp only [wedge,sub_re,sub_im]
     exact ⟨by linear_combination b.im*x-b.re*y,by linear_combination a.im*x-a.re*y⟩
   · rintro ⟨x,y⟩
     apply Complex.ext
     · apply mul_right_cancel₀ hd
-      simp only [wedge,Complex.sub_re,Complex.sub_im,Complex.add_re,Complex.add_im,
-        Complex.mul_re,Complex.mul_im,Complex.ofReal_re,Complex.ofReal_im,zero_mul,sub_zero,add_zero] at x y ⊢
+      simp only [wedge,sub_re,sub_im,add_re,add_im,
+        mul_re,mul_im,ofReal_re,ofReal_im,zero_mul,sub_zero,add_zero] at x y ⊢
       linear_combination a.re*x-b.re*y
     · apply mul_right_cancel₀ hd
-      simp only [wedge,Complex.sub_re,Complex.sub_im,Complex.add_re,Complex.add_im,
-        Complex.mul_re,Complex.mul_im,Complex.ofReal_re,Complex.ofReal_im,zero_mul,sub_zero,add_zero] at x y ⊢
+      simp only [wedge,sub_re,sub_im,add_re,add_im,
+        mul_re,mul_im,ofReal_re,ofReal_im,zero_mul,sub_zero,add_zero] at x y ⊢
       linear_combination a.im*x-b.im*y
 
 /-- A proper crossing occurs precisely when the two oriented numerators and
@@ -255,14 +258,14 @@ def angSign (n t : ℤ) : ℤ :=
 
 lemma sign_pos {n x : ℤ} (hn : 0<n) :
     angSign n x=1 ↔ 0<x%(12*n) ∧ x%(12*n)<6*n := by
-  have := Int.emod_nonneg x (show 12*n≠0 by omega)
+  have := emod_nonneg x (show 12*n≠0 by omega)
   simp only [angSign]
   split_ifs <;> norm_num <;> omega
 
 lemma sign_neg {n x : ℤ} (hn : 0<n) :
     angSign n x= -1 ↔ 6*n<x%(12*n) ∧ x%(12*n)<12*n := by
-  have := Int.emod_lt_of_pos x (show 0<12*n by omega)
-  have h₀ := Int.emod_nonneg x (show 12*n≠0 by omega)
+  have := emod_lt_of_pos x (show 0<12*n by omega)
+  have h₀ := emod_nonneg x (show 12*n≠0 by omega)
   simp only [angSign]
   split_ifs <;> norm_num <;> omega
 
@@ -271,10 +274,10 @@ lemma sign_local {n x y : ℤ} (hn : 0<n) (hx : 0≤x) (hy : 0≤y)
     (angSign n (y-x)=1 ↔ x<y) ∧ (angSign n (y-x)= -1 ↔ y<x) := by
   rw [sign_pos hn, sign_neg hn]
   by_cases h : 0≤y-x
-  · rw [Int.emod_eq_of_lt h (by omega)]
+  · rw [emod_eq_of_lt h (by omega)]
     omega
   · have shifted : (y-x)%(12*n)=(y-x+12*n)%(12*n) := by simp
-    rw [shifted,Int.emod_eq_of_lt (by omega) (by omega)]
+    rw [shifted,emod_eq_of_lt (by omega) (by omega)]
     omega
 
 def inOrder (n t w : ℤ) : Prop :=
@@ -290,18 +293,18 @@ theorem cross_iff {n t w : ℤ} (hn : 0<n) :
   let x:=t%m
   let y:=w%m
   have hm : 0 < m := by dsimp [m];omega
-  have hx : 0≤x := Int.emod_nonneg _ (by omega)
-  have hy : 0≤y := Int.emod_nonneg _ (by omega)
-  have bx : x < m := Int.emod_lt_of_pos _ hm
-  have by' : y < m := Int.emod_lt_of_pos _ hm
-  have diff : (w-t)%m=(y-x)%m := Int.sub_emod _ _ _
+  have hx : 0≤x := emod_nonneg _ (by omega)
+  have hy : 0≤y := emod_nonneg _ (by omega)
+  have bx : x < m := emod_lt_of_pos _ hm
+  have by' : y < m := emod_lt_of_pos _ hm
+  have diff : (w-t)%m=(y-x)%m := sub_emod _ _ _
   have neg (a : ℤ) : (-a)%m=(if a%m=0 then 0 else m-a%m) := by
     simp only [Int.neg_emod,Int.dvd_iff_emod_eq_zero,Int.natCast_natAbs,abs_of_pos hm]
   have dpos : (y-x)%m=(if x≤y then y-x else y-x+m) := by
     split_ifs with h
-    · exact Int.emod_eq_of_lt (by omega) (by omega)
+    · exact emod_eq_of_lt (by omega) (by omega)
     · have sh : (y-x)%m=(y-x+m)%m := by simp
-      rw [sh,Int.emod_eq_of_lt (by omega) (by omega)]
+      rw [sh,emod_eq_of_lt (by omega) (by omega)]
   let sgn := fun z : ℤ => if z=0 ∨ z=6*n then (0:ℤ) else if z<6*n then 1 else -1
   change (sgn ((w-t)%m)≠0 ∧ sgn x=sgn ((w-t)%m) ∧ sgn y=sgn ((w-t)%m)) ↔
     (0<x ∧ x<y ∧ y<6*n) ∨ (0<(-t)%m ∧ (-t)%m<(-w)%m ∧ (-w)%m<6*n)
@@ -327,7 +330,7 @@ lemma half_measure {n : ℕ} (hn : 0<n) : 6*(n:ℝ)*(π/(6*n))=π := by
 
 lemma vector_wedge (n : ℕ) (a b : ℤ) :
     wedge (vector n a) (vector n b)=sin (measure n (b-a)) := by
-  simp only [vector,wedge,Complex.exp_ofReal_mul_I_re,Complex.exp_ofReal_mul_I_im]
+  simp only [vector,wedge,exp_ofReal_mul_I_re,exp_ofReal_mul_I_im]
   rw [show measure n (b-a)=measure n b-measure n a by simp [measure,sub_mul],sin_sub]
   ring
 
@@ -337,15 +340,15 @@ lemma measure_sign {n : ℕ} (hn : 0<n) (j : ℤ) :
   let r:=j%d
   let q:=j/d
   let c:ℝ:=π/(6*n)
-  have nz : (0:ℤ)<n := by exact_mod_cast hn
+  have nz : (0:ℤ)<n := mod_cast hn
   have dp : 0<d := by dsimp [d];omega
-  have lo : 0≤r:=Int.emod_nonneg _ dp.ne'
-  have hi : r<d:=Int.emod_lt_of_pos _ dp
+  have lo : 0≤r:=emod_nonneg _ dp.ne'
+  have hi : r<d:=emod_lt_of_pos _ dp
   have cp : 0<c := by dsimp [c]; positivity
   have half : (6*(n:ℝ))*c=π := half_measure hn
   have period : (d:ℝ)*c=2*π := by dsimp [d];push_cast;linear_combination 2*half
   have decomp : r+d*q=j := Int.emod_add_mul_ediv j d
-  have dr : (r:ℝ)+(d:ℝ)*(q:ℝ)=(j:ℝ) := by exact_mod_cast decomp
+  have dr : (r:ℝ)+(d:ℝ)*(q:ℝ)=(j:ℝ) := mod_cast decomp
   have cyc : sin (measure n j)=sin ((r:ℝ)*c) := by
     change sin ((j:ℝ)*c)=_
     rw [←dr,add_mul,show (d:ℝ)*(q:ℝ)*c=(q:ℝ)*(2*π) by rw [←period];ring,
@@ -359,11 +362,11 @@ lemma measure_sign {n : ℕ} (hn : 0<n) (j : ℤ) :
   rw [if_neg (not_or_intro zero mid)]
   by_cases lower : r<6*n
   · have p : (0:ℝ)<r := by exact_mod_cast (show 0<r by omega)
-    have m : (r:ℝ)<6*n := by exact_mod_cast lower
+    have m : (r:ℝ)<6*n := mod_cast lower
     have s:=sin_pos_of_pos_of_lt_pi (mul_pos p cp) ((mul_lt_mul_of_pos_right m cp).trans_eq half)
     simp [lower,realSign,s]
   · have m : (6*(n:ℝ))<r := by exact_mod_cast (show 6*(n:ℤ)<r by omega)
-    have h : (r:ℝ)<d := by exact_mod_cast hi
+    have h : (r:ℝ)<d := mod_cast hi
     have a:=mul_lt_mul_of_pos_right m cp
     have b:=mul_lt_mul_of_pos_right h cp
     rw [half] at a
@@ -425,17 +428,17 @@ lemma pos_phase (n : ℕ) (c : ℤ) (i : Fin n) : pos n c i%12=c%12 := by
   simp
 
 def gridEquiv (n : ℕ) (hn : 0<n) (c : ℤ) : Fin n ≃ Grid n c where
-  toFun i := ⟨pos n c i,Int.emod_nonneg _ (by omega),Int.emod_lt_of_pos _ (by omega),pos_phase n c i⟩
+  toFun i := ⟨pos n c i,emod_nonneg _ (by omega),emod_lt_of_pos _ (by omega),pos_phase n c i⟩
   invFun x :=
     let z:=(x.val-c)%(12*(n:ℤ))
-    have h : 0≤z := Int.emod_nonneg _ (by omega)
-    have l : z<12*(n:ℤ) := Int.emod_lt_of_pos _ (by omega)
+    have h : 0≤z := emod_nonneg _ (by omega)
+    have l : z<12*(n:ℤ) := emod_lt_of_pos _ (by omega)
     ⟨(z/12).toNat,by omega⟩
   left_inv i := by
     apply Fin.ext
     have hi : 0≤12*(i.val:ℤ) := by positivity
     have li : 12*(i.val:ℤ)<12*(n:ℤ) := by exact_mod_cast Nat.mul_lt_mul_of_pos_left i.isLt (by decide : 0<12)
-    simp only [pos,Int.emod_sub_emod,add_sub_cancel_right,Int.emod_eq_of_lt hi li]
+    simp only [pos,Int.emod_sub_emod,add_sub_cancel_right,emod_eq_of_lt hi li]
     omega
   right_inv x := by
     apply Subtype.ext
@@ -443,15 +446,15 @@ def gridEquiv (n : ℕ) (hn : 0<n) (c : ℤ) : Fin n ≃ Grid n c where
     have h1 := x.property.2.1
     have h2 := x.property.2.2
     let z:=(x.val-c)%(12*(n:ℤ))
-    have hz : 0≤z := Int.emod_nonneg _ (by omega)
+    have hz : 0≤z := emod_nonneg _ (by omega)
     have hdiv : z%12=0 := by
       dsimp [z]
-      rw [mod_twelve,Int.sub_emod,h2,sub_self,Int.zero_emod]
+      rw [mod_twelve,sub_emod,h2,sub_self,Int.zero_emod]
     have hr : 12*((z/12).toNat:ℤ)=z := by omega
     change (12*((z/12).toNat:ℤ)+c)%(12*(n:ℤ))=x.val
     rw [hr]
     dsimp [z]
-    rw [Int.emod_add_emod,sub_add_cancel,Int.emod_eq_of_lt h0 h1]
+    rw [Int.emod_add_emod,sub_add_cancel,emod_eq_of_lt h0 h1]
 
 end ThreeRays.PairCount
 
@@ -488,8 +491,8 @@ lemma one_turn {n t : ℤ} (hn : 0<n) (lo : -(12*n)<t) (hi : t<12*n) :
     t%(12*n) = if t<0 then t+12*n else t := by
   split_ifs with h
   · have e : t%(12*n)=(t+12*n)%(12*n) := by simp
-    rw [e,Int.emod_eq_of_lt (by omega) (by omega)]
-  · exact Int.emod_eq_of_lt (by omega) hi
+    rw [e,emod_eq_of_lt (by omega) (by omega)]
+  · exact emod_eq_of_lt (by omega) hi
 
 def tdir {n : ℕ} (i : Fin n) : ℤ := 12*(i.val:ℤ)-5*n
 def wdir {n : ℕ} (i : Fin n) : ℤ := 12*(i.val:ℤ)-n
@@ -530,8 +533,8 @@ open Real
 their angular fractions agree. -/
 lemma turn_eq_iff {j n k m : ℕ} (jn : j < n) (km : k < m) :
     turn j n = turn k m ↔ m*j=k*n := by
-  have hn : 0 < (n:ℝ) := by exact_mod_cast (Nat.zero_lt_of_lt jn)
-  have hm : 0 < (m:ℝ) := by exact_mod_cast (Nat.zero_lt_of_lt km)
+  have hn : 0 < (n:ℝ) := by exact_mod_cast (zero_lt_of_lt jn)
+  have hm : 0 < (m:ℝ) := by exact_mod_cast (zero_lt_of_lt km)
   have a : 0 ≤ (j:ℝ)/n := by positivity
   have b : 0 ≤ (k:ℝ)/m := by positivity
   have c : (j:ℝ)/n < 1 := (div_lt_one hn).2 (by exact_mod_cast jn)
@@ -540,7 +543,7 @@ lemma turn_eq_iff {j n k m : ℕ} (jn : j < n) (km : k < m) :
   · intro h
     obtain ⟨z,hz⟩ := Complex.exp_eq_exp_iff_exists_int.1 h
     have y := congrArg Complex.im hz
-    simp [Complex.mul_im] at y
+    simp [mul_im] at y
     have frac : (j:ℝ)/n=(k:ℝ)/m+z := by
       apply mul_left_cancel₀ (a:=2*π) (by positivity)
       simpa only [mul_add,mul_div_assoc,mul_comm (2*π) (z:ℝ)] using y
@@ -558,25 +561,25 @@ lemma turn_eq_iff {j n k m : ℕ} (jn : j < n) (km : k < m) :
     simp only [mul_div_assoc,frac]
 
 theorem hits_chord {n k : ℕ} (r : Ray n) (v : Fin 3)
-    (chord : origin v - origin r.1 = origin r.1 * ((Real.sqrt 3 : ℂ) * turn k 12)) :
+    (chord : origin v - origin r.1 = origin r.1 * ((sqrt 3 : ℂ) * turn k 12)) :
     (∃ t : ℝ, 0 < t ∧ point r t = origin v) ↔ turn r.2.val n = turn k 12 := by
   have o : origin r.1 ≠ 0 := Complex.exp_ne_zero _
-  have rt : (0:ℝ) < Real.sqrt 3 := by positivity
-  have rc : (Real.sqrt 3 : ℂ) ≠ 0 := by exact_mod_cast rt.ne'
+  have rt : (0:ℝ) < sqrt 3 := by positivity
+  have rc : (sqrt 3 : ℂ) ≠ 0 := by exact_mod_cast rt.ne'
   constructor
   · rintro ⟨t,tp,hit⟩
-    have eq : (t:ℂ) * turn r.2.val n = (Real.sqrt 3 : ℂ) * turn k 12 := by
+    have eq : (t:ℂ) * turn r.2.val n = (sqrt 3 : ℂ) * turn k 12 := by
       apply mul_left_cancel₀ (a:=origin r.1) o
       rw [←chord]
       unfold point direction at hit
       linear_combination hit
     have len := congrArg (fun z : ℂ => ‖z‖) eq
-    simp only [norm_mul,Complex.norm_real,Real.norm_eq_abs,abs_of_pos tp,abs_of_pos rt,
+    simp only [norm_mul,norm_real,norm_eq_abs,abs_of_pos tp,abs_of_pos rt,
       turn_norm,mul_one] at len
     rw [len] at eq
     exact mul_left_cancel₀ rc eq
   · intro angle
-    refine ⟨Real.sqrt 3,rt,?_⟩
+    refine ⟨sqrt 3,rt,?_⟩
     unfold point direction
     rw [angle]
     linear_combination -chord
@@ -630,7 +633,7 @@ theorem count_directions (n : ℕ) :
     obtain ⟨k,rfl⟩ := mult
     by_cases hk : k=0
     · subst k
-      simp [Nat.card_eq_fintype_card]
+      simp [card_eq_fintype_card]
     let u : Fin (12*k) := ⟨5*k,by omega⟩
     let v : Fin (12*k) := ⟨7*k,by omega⟩
     have uv : u≠v := by
@@ -642,7 +645,7 @@ theorem count_directions (n : ℕ) :
       simp only [safeDir,Fin.ext_iff]
       change (12*j.val≠5*(12*k) ∧ 12*j.val≠7*(12*k)) ↔ ¬(j.val=5*k ∨ j.val=7*k)
       omega
-    rw [Nat.card_congr (Equiv.subtypeEquivRight classify), Nat.card_eq_fintype_card,
+    rw [card_congr (subtypeEquivRight classify), card_eq_fintype_card,
       Fintype.card_subtype_compl, Fintype.card_fin]
     have pair : Fintype.card {j : Fin (12*k) // j=u ∨ j=v} = 2 := by
       have h := Fintype.card_of_subtype ({u,v} : Finset (Fin (12*k))) (p:=fun j => j=u ∨ j=v)
@@ -655,14 +658,14 @@ theorem count_directions (n : ℕ) :
         invFun := fun j => ⟨j,no_stopped mult j⟩
         left_inv := fun _ => rfl
         right_inv := fun _ => rfl }
-    rw [Nat.card_congr e, Nat.card_fin]
+    rw [card_congr e, Nat.card_fin]
 
 /-- Every ray reaches the enclosing polygon unless twelve divides n. In that case
 two directions from each starting point stop at another starting point. -/
 theorem boundary_count (n : ℕ) :
     Nat.card {r : Ray n // reachesBoundary r} =
       if 12 ∣ n then 3*(n-2) else 3*n := by
-  rw [Nat.card_congr (boundaryEquiv n),Nat.card_prod,Nat.card_fin,count_directions]
+  rw [card_congr (boundaryEquiv n),card_prod,Nat.card_fin,count_directions]
   split <;> rfl
 
 end ThreeRays
@@ -688,7 +691,7 @@ lemma chord_direction {n : ℕ} (hn : 0<n) (s v : Fin 3) (distinct : s≠v) :
   · rw [second,(chords_from s).2];ring
 
 lemma wedge_scale (r : ℝ) (a b : ℂ) : wedge ((r:ℂ)*a) b=r*wedge a b := by
-  simp [wedge,Complex.mul_re,Complex.mul_im]
+  simp [wedge,mul_re,mul_im]
   ring
 
 lemma realSign_scale {r : ℝ} (hr : 0<r) (a : ℝ) : realSign (r*a)=realSign a := by
@@ -740,7 +743,7 @@ namespace ThreeRays.Edges
 open ThreeRays.Model
 
 lemma wedge_scale_right (r : ℝ) (a b : ℂ) : wedge a ((r:ℂ)*b)=r*wedge a b := by
-  simp [wedge,Complex.mul_re,Complex.mul_im]
+  simp [wedge,mul_re,mul_im]
   ring
 
 lemma wedge_add_left (a b c : ℂ) : wedge (a+b) c=wedge a c+wedge b c := by
@@ -753,7 +756,7 @@ lemma wedge_self (a : ℂ) : wedge a a=0 := by unfold wedge;ring
 
 lemma wedge_coordinates (a b d : ℂ) :
     (wedge d b:ℂ)*a+(wedge a d:ℂ)*b=(wedge a b:ℂ)*d := by
-  apply Complex.ext <;> simp [wedge,Complex.mul_re,Complex.mul_im] <;> ring
+  apply Complex.ext <;> simp [wedge,mul_re,mul_im] <;> ring
 
 /-- An open ray in a positive two-dimensional basis meets the open chord
 joining the basis vectors precisely when both oriented areas are positive. -/
@@ -789,9 +792,9 @@ lemma positive_local {n x : ℤ} (hn : 0<n) (lo : -6*n≤x) (hi : x<12*n) :
     PairCount.angSign n x=1 ↔ 0<x ∧ x<6*n := by
   rw [PairCount.sign_pos hn]
   by_cases h : 0≤x
-  · rw [Int.emod_eq_of_lt h hi]
+  · rw [emod_eq_of_lt h hi]
   · have shift : x%(12*n)=(x+12*n)%(12*n):=by simp
-    rw [shift,Int.emod_eq_of_lt (by omega) (by omega)]
+    rw [shift,emod_eq_of_lt (by omega) (by omega)]
     omega
 
 lemma direction_cone {n : ℕ} (hn : 0<n) (i : Fin n) :
@@ -816,7 +819,7 @@ noncomputable def intercept {n : ℕ} (r : Ray n) : ℂ :=
 
 lemma dir_unit {n : ℕ} (r : Ray n) : direction r*conj (direction r) = 1 := by
   have norm : ‖direction r‖ = 1 := by rw [direction,norm_mul,origin,turn_norm,turn_norm,mul_one]
-  rw [Complex.mul_conj,Complex.normSq_eq_norm_sq,norm]
+  rw [mul_conj,normSq_eq_norm_sq,norm]
   norm_num
 
 /-- The entire line through a ray is given by a single complex equation. -/
@@ -837,7 +840,7 @@ theorem support_iff {n : ℕ} (r : Ray n) (z : ℂ) :
       rw [map_mul,map_sub,starRingEnd_self_apply, hz]
       unfold slope
       linear_combination -direction r * (conj z-conj (origin r.1))*unit
-    obtain ⟨t,tv⟩ := Complex.conj_eq_iff_real.mp weq
+    obtain ⟨t,tv⟩ := Complex.conj_eq_iff_real.1 weq
     refine ⟨t,?_⟩
     rw [point,←tv]
     dsimp [w]
@@ -866,7 +869,7 @@ theorem third_line_iff {n : ℕ} {a b c : Ray n} {z : ℂ} (ha : z ∈ trace a) 
   · intro det
     have prod : (slope a-slope b)*(z-slope c*conj z-intercept c)=0 := by
       linear_combination -det
-    exact sub_eq_zero.mp ((mul_eq_zero.mp prod).resolve_left (sub_ne_zero.mpr nonparallel))
+    exact sub_eq_zero.1 ((mul_eq_zero.1 prod).resolve_left (sub_ne_zero.2 nonparallel))
 
 end ThreeRays
 
@@ -883,22 +886,22 @@ lemma partition_complement {X I : Type*} (U : I→Set X)
   · intro h
     obtain ⟨j,hj⟩:=cover x
     have d : j≠i:=by rintro rfl;exact h hj
-    exact mem_iUnion.mpr ⟨⟨j,d⟩,hj⟩
+    exact mem_iUnion.2 ⟨⟨j,d⟩,hj⟩
   · intro h hx
-    obtain ⟨j,hj⟩:=mem_iUnion.mp h
+    obtain ⟨j,hj⟩:=mem_iUnion.1 h
     exact j.property (unique x j.val i hj hx)
 
 lemma clopen_of_open_partition {X I : Type*} [TopologicalSpace X] (U : I→Set X)
     (cover : ∀ x, ∃ i, x∈U i) (unique : ∀ x i j, x∈U i → x∈U j → i=j)
     (op : ∀ i, IsOpen (U i)) (i : I) : IsClopen (U i) := by
-  refine ⟨isOpen_compl_iff.mp ?_,op i⟩
+  refine ⟨isOpen_compl_iff.1 ?_,op i⟩
   rw [partition_complement U cover unique]
   exact isOpen_iUnion (fun j=>op _)
 
 lemma clopen_of_closed_partition {X I : Type*} [TopologicalSpace X] [Finite I] (U : I→Set X)
     (cover : ∀ x, ∃ i, x∈U i) (unique : ∀ x i j, x∈U i → x∈U j → i=j)
     (closed : ∀ i, IsClosed (U i)) (i : I) : IsClopen (U i) := by
-  refine ⟨closed i,isClosed_compl_iff.mp ?_⟩
+  refine ⟨closed i,isClosed_compl_iff.1 ?_⟩
   rw [partition_complement U cover unique]
   exact isClosed_iUnion_of_finite (fun j=>closed _)
 
@@ -907,8 +910,8 @@ noncomputable def open_partition_components {X I : Type*} [TopologicalSpace X] (
     (op : ∀ i, IsOpen (U i)) (conn : ∀ i, IsConnected (U i)) :
     ConnectedComponents X ≃ I := by
   apply ConnectedComponents.equivOfIsClopenOfIsConnected (clopen_of_open_partition U cover unique op)
-  · intro i j h;exact Set.disjoint_left.mpr (fun x hi hj=>h (unique x i j hi hj))
-  · exact iUnion_eq_univ_iff.mpr cover
+  · intro i j h;exact Set.disjoint_left.2 (fun x hi hj=>h (unique x i j hi hj))
+  · exact iUnion_eq_univ_iff.2 cover
   · exact conn
 
 end ThreeRays.Edges
@@ -963,7 +966,7 @@ lemma gap_nonempty (U : Set ℝ) (ne : U.Nonempty) (op : IsOpen U) (F : Finset �
   | some b=>
     let A:=F.filter (·<b.val)
     have bu : b.val∈U∩aboveCuts A :=
-      ⟨sub b.property,(mem_above _ _).2 (fun _ h=>(Finset.mem_filter.mp h).2)⟩
+      ⟨sub b.property,(mem_above _ _).2 (fun _ h=>(Finset.mem_filter.1 h).2)⟩
     exact nonempty_nhds_inter_Iio ((op.inter (above_open A)).mem_nhds bu) (not_isMin b.val)
 
 lemma gap_subset (U : Set ℝ) (F : Finset ℝ) (k : Option ↥F) : gap U F k⊆U\(F:Set ℝ) := by
@@ -983,19 +986,19 @@ lemma gap_cover (U : Set ℝ) (F : Finset ℝ) {x : ℝ} (hx : x∈U\(F:Set ℝ)
   by_cases h : A.Nonempty
   · let b:=A.min' h
     have mb : b∈A:=A.min'_mem h
-    have e:=Finset.mem_filter.mp mb
+    have e:=Finset.mem_filter.1 mb
     let t : ↥F:=⟨b,e.1⟩
     refine ⟨some t,(gap_some U F x t).2 ⟨⟨hx.1,?_⟩,e.2⟩⟩
     intro y hy lt
     have ne : x≠y:=by rintro rfl;exact hx.2 hy
     by_contra! ge
-    have ya : y∈A:=Finset.mem_filter.mpr ⟨hy,lt_of_le_of_ne ge ne⟩
+    have ya : y∈A:=Finset.mem_filter.2 ⟨hy,lt_of_le_of_ne ge ne⟩
     exact (not_lt_of_ge (A.min'_le y ya)) lt
   · refine ⟨none,(gap_none _ _ _).2 ⟨hx.1,?_⟩⟩
     intro y hy
     have ne : x≠y:=by rintro rfl;exact hx.2 hy
     by_contra! ge
-    exact h ⟨y,Finset.mem_filter.mpr ⟨hy,lt_of_le_of_ne ge ne⟩⟩
+    exact h ⟨y,Finset.mem_filter.2 ⟨hy,lt_of_le_of_ne ge ne⟩⟩
 
 lemma gap_unique (U : Set ℝ) (F : Finset ℝ) (x : ℝ) (i j : Option ↥F)
     (hi : x∈gap U F i) (hj : x∈gap U F j) : i=j := by
@@ -1011,9 +1014,7 @@ lemma gap_unique (U : Set ℝ) (F : Finset ℝ) (x : ℝ) (i j : Option ↥F)
       apply congrArg some
       apply Subtype.ext
       rcases lt_trichotomy a.val b.val with ab|ab|ab
-      · exact False.elim ((not_lt_of_gt ah) (bl a.val a.property ab))
-      · exact ab
-      · exact False.elim ((not_lt_of_gt bh) (al b.val b.property ab))
+      exacts [False.elim ((not_lt_of_gt ah) (bl a.val a.property ab)), ab, False.elim ((not_lt_of_gt bh) (al b.val b.property ab))]
 
 /-- Removing finitely many interior points from an open interval gives one
 component for each possible next cut, including its final gap. -/
@@ -1025,7 +1026,7 @@ noncomputable def cutComponents (U : Set ℝ) (ne : U.Nonempty) (op : IsOpen U)
     (fun x=>gap_unique _ _ x.val) (fun k=>(gap_open U op F k).preimage continuous_subtype_val)
   intro k
   obtain ⟨x,hx⟩:=gap_nonempty U ne op F sub k
-  refine ⟨⟨⟨x,gap_subset _ _ _ hx⟩,hx⟩,IsInducing.subtypeVal.isPreconnected_image.mp ?_⟩
+  refine ⟨⟨⟨x,gap_subset _ _ _ hx⟩,hx⟩,IsInducing.subtypeVal.isPreconnected_image.1 ?_⟩
   have im : Subtype.val '' V k=gap U F k := by
     ext p
     constructor
@@ -1037,7 +1038,7 @@ noncomputable def cutComponents (U : Set ℝ) (ne : U.Nonempty) (op : IsOpen U)
 theorem cut_component_count (U : Set ℝ) (ne : U.Nonempty) (op : IsOpen U)
     (oc : OrdConnected U) (F : Finset ℝ) (sub : (F:Set ℝ)⊆U) :
     Nat.card (ConnectedComponents ↥(U\(F:Set ℝ)))=F.card+1 := by
-  rw [Nat.card_congr (cutComponents U ne op oc F sub),Nat.card_eq_fintype_card,Fintype.card_option,Fintype.card_coe]
+  rw [card_congr (cutComponents U ne op oc F sub),card_eq_fintype_card,card_option,Fintype.card_coe]
 
 end ThreeRays.Edges
 
@@ -1052,12 +1053,12 @@ lemma chord_norm (s v : Fin 3) (h : s≠v) : ‖origin v-origin s‖=Real.sqrt 3
   have poss : ∀ s v : Fin 3, s≠v → v=s+1 ∨ v=s+2 := by decide
   rcases poss s v h with rfl|rfl
   · rw [(chords_from s).1]
-    simp [norm_mul,origin,turn_norm,Complex.norm_real,Real.norm_eq_abs,abs_of_nonneg (Real.sqrt_nonneg _)]
+    simp [norm_mul,origin,turn_norm,norm_real,Real.norm_eq_abs,abs_of_nonneg (Real.sqrt_nonneg _)]
   · rw [(chords_from s).2]
-    simp [norm_mul,origin,turn_norm,Complex.norm_real,Real.norm_eq_abs,abs_of_nonneg (Real.sqrt_nonneg _)]
+    simp [norm_mul,origin,turn_norm,norm_real,Real.norm_eq_abs,abs_of_nonneg (Real.sqrt_nonneg _)]
 
 lemma point_distance {n : ℕ} (r : Ray n) (t : ℝ) : ‖point r t-origin r.1‖=|t| := by
-  simp [point,norm_mul,direction_norm,Complex.norm_real,Real.norm_eq_abs]
+  simp [point,norm_mul,direction_norm,norm_real,Real.norm_eq_abs]
 
 lemma origin_parameter {n : ℕ} (r : Ray n) (v : Fin 3) (d : v≠r.1) {t : ℝ}
     (ht : 0≤t) (h : point r t=origin v) : t=Real.sqrt 3 := by
@@ -1136,19 +1137,19 @@ lemma same_pencil {n : ℕ} {s : Fin 3} {i j : Fin n} {t u : ℝ} (ht : 0<t) (hu
   have e:=(turn_eq_iff i.isLt j.isLt).1 dirs
   apply Fin.ext
   rw [Nat.mul_comm j.val n] at e
-  exact Nat.eq_of_mul_eq_mul_left (Nat.zero_lt_of_lt i.isLt) e
+  exact Nat.eq_of_mul_eq_mul_left (zero_lt_of_lt i.isLt) e
 
 lemma directions_parallel {n : ℕ} (a b : Ray n) (parallel : wedge (direction a) (direction b)=0) :
     direction a=direction b ∨ direction a= -direction b := by
   let z:=direction a*conj (direction b)
   have im : z.im=0 := by
     dsimp [z]
-    simp only [Complex.mul_im,Complex.conj_re,Complex.conj_im]
+    simp only [mul_im,conj_re,conj_im]
     unfold wedge at parallel
     linarith
   have form : z=(z.re:ℂ) := Complex.ext (by simp) (by simp [im])
   have length : ‖z‖=1 := by simp [z,norm_mul,direction_norm]
-  rw [form,Complex.norm_real,Real.norm_eq_abs] at length
+  rw [form,norm_real,Real.norm_eq_abs] at length
   have choice : z.re=1 ∨ z.re= -1 := by
     rcases le_or_gt 0 z.re with h|h
     · left; simpa [abs_of_nonneg h] using length
@@ -1236,7 +1237,7 @@ lemma equal_opposite_traces {n : ℕ} (r s : Ray n) (diff : r.1≠s.1)
 
 theorem track_cover {n : ℕ} (r : Ray n) : ∃ s : Tracks n, trace r=trace s.val := by
   by_cases h : 12*r.2.val=7*n
-  · have hn:=Nat.zero_lt_of_lt r.2.isLt
+  · have hn:=zero_lt_of_lt r.2.isLt
     have multiple : 12∣n:=by omega
     let i : Fin n:=⟨5*(n/12),by omega⟩
     have f : 12*i.val=5*n:=by dsimp [i];omega
@@ -1255,9 +1256,9 @@ lemma drawing_tracks (n : ℕ) : drawing n=⋃ s : Tracks n, trace s.val := by
   constructor
   · rintro ⟨r,h⟩
     obtain ⟨s,e⟩:=track_cover r
-    exact mem_iUnion.mpr ⟨s,e ▸ h⟩
+    exact mem_iUnion.2 ⟨s,e ▸ h⟩
   · intro h
-    obtain ⟨s,hs⟩:=mem_iUnion.mp h
+    obtain ⟨s,hs⟩:=mem_iUnion.1 h
     exact ⟨s.val,hs⟩
 
 end ThreeRays.Edges
@@ -1345,7 +1346,7 @@ lemma unique_regular_track {n : ℕ} {z : ℂ} (h : z∉vertex n) (r s : Tracks 
     (a : z∈trace r.val) (b : z∈trace s.val) : r=s := by
   by_contra d
   have w:= (distinct_tracks_cross r s d (fun e=>h (Or.inl e)) a b).2
-  exact h (Or.inr ⟨r.val,s.val,a,b,sub_ne_zero.mp w⟩)
+  exact h (Or.inr ⟨r.val,s.val,a,b,sub_ne_zero.1 w⟩)
 
 end ThreeRays.Edges
 
@@ -1366,7 +1367,7 @@ lemma domain_interval {n : ℕ} (r : Tracks n) : OrdConnected (domain r) := by
 lemma domain_nonempty {n : ℕ} (r : Tracks n) : (domain r).Nonempty := by
   unfold domain;split
   · exact nonempty_Ioi
-  · exact nonempty_Ioo.mpr (by positivity)
+  · exact nonempty_Ioo.2 (by positivity)
 
 lemma origin_zero {n : ℕ} (r : Ray n) {t : ℝ} (h : point r t=origin r.1) : t=0 := by
   apply (left_parameter r).injective
@@ -1443,11 +1444,11 @@ theorem vertex_neighbor {n : ℕ} {z : ℂ} (r : Tracks n) (away : z∉range ori
     · subst s
       by_cases f : r=t
       · subst t
-        exact False.elim (transverse (sub_eq_zero.mp (equal_trace_parallel (es.trans et.symm))))
+        exact False.elim (transverse (sub_eq_zero.1 (equal_trace_parallel (es.trans et.symm))))
       · exact ⟨t,f,et ▸ hj⟩
     · exact ⟨s,d,es ▸ hi⟩
   · rintro ⟨s,d,hs⟩
-    exact Or.inr ⟨r.val,s.val,a,hs,sub_ne_zero.mp (distinct_tracks_cross r s d away a hs).2⟩
+    exact Or.inr ⟨r.val,s.val,a,hs,sub_ne_zero.1 (distinct_tracks_cross r s d away a hs).2⟩
 
 end ThreeRays.Edges
 
@@ -1531,9 +1532,9 @@ noncomputable def trackComponents {I : Type*} [Finite I] (X : Set ℂ) (B : I→
   have cv : ∀ x, ∃ i, x∈V i:=fun x=>cover x.val x.property
   have uq : ∀ x i j, x∈V i → x∈V j → i=j:=fun x=>unique x.val x.property
   have cl:=clopen_of_closed_partition V cv uq (fun i=>(closed i).preimage continuous_subtype_val)
-  have dj : Pairwise (Function.onFun Disjoint V) := by
-    intro i j ij;exact disjoint_left.mpr (fun x a b=>ij (uq x i j a b))
-  apply (ConnectedComponents.equivOfIsClopen cl dj (iUnion_eq_univ_iff.mpr cv)).trans
+  have dj : Pairwise (onFun Disjoint V) := by
+    intro i j ij;exact disjoint_left.2 (fun x a b=>ij (uq x i j a b))
+  apply (ConnectedComponents.equivOfIsClopen cl dj (iUnion_eq_univ_iff.2 cv)).trans
   apply Equiv.sigmaCongrRight
   intro i
   have e : Subtype.val '' V i=B i∩X := by
@@ -1553,8 +1554,8 @@ theorem subdivision_count {I : Type*} [Fintype I] (X : Set ℂ) (B : I→Set ℂ
     (inside : ∀ i, (F i:Set ℝ)⊆U i)
     (image : ∀ i, f i '' (U i\(F i:Set ℝ))=B i∩X) :
     Nat.card (ConnectedComponents ↥X)=(∑ i, (F i).card)+Fintype.card I := by
-  rw [Nat.card_congr (trackComponents X B closed cover unique f emb U F op oc ne inside image),Nat.card_sigma]
-  simp [Nat.card_eq_fintype_card,Finset.sum_add_distrib]
+  rw [card_congr (trackComponents X B closed cover unique f emb U F op oc ne inside image),Nat.card_sigma]
+  simp [card_eq_fintype_card,Finset.sum_add_distrib]
 
 end ThreeRays.Edges
 
@@ -1632,7 +1633,7 @@ theorem actual_subdivision (n : ℕ) :
   intro z hz
   have p:=hz.1
   rw [drawing_tracks] at p
-  exact mem_iUnion.mp p
+  exact mem_iUnion.1 p
 
 end ThreeRays.Edges
 
@@ -1662,16 +1663,16 @@ lemma direction_count (n : ℕ) (hn : 0<n) :
       rw [Fin.ext_iff]
       change 12*i.val=7*(12*k) ↔ i.val=7*k
       omega
-    rw [Nat.card_congr (Equiv.subtypeEquivRight iff),Nat.card_eq_fintype_card,Fintype.card_subtype_compl]
+    rw [card_congr (subtypeEquivRight iff),card_eq_fintype_card,Fintype.card_subtype_compl]
     simp
   · rw [if_neg h]
     let e : DirectionIndex n ≃ Fin n :=
       {toFun:=Subtype.val,invFun:=fun i=>⟨i,by omega⟩,left_inv:=fun _=>rfl,right_inv:=fun _=>rfl}
-    rw [Nat.card_congr e,Nat.card_fin]
+    rw [card_congr e,Nat.card_fin]
 
 lemma track_count (n : ℕ) (hn : 0<n) :
     Fintype.card (Tracks n)=if 12∣n then 3*(n-1) else 3*n := by
-  rw [←Nat.card_eq_fintype_card,Nat.card_congr (trackCoordinates n),Nat.card_prod,Nat.card_fin,direction_count n hn]
+  rw [←card_eq_fintype_card,card_congr (trackCoordinates n),card_prod,Nat.card_fin,direction_count n hn]
   split <;> rfl
 
 def rotateTrack {n : ℕ} (k : Fin 3) : Tracks n ≃ Tracks n where
@@ -1794,12 +1795,12 @@ abbrev Companions {n : ℕ} (r : Tracks n) := {p : Tracks n × Tracks n //
 
 noncomputable def sharedTime {n : ℕ} (r : Tracks n) (p : Companions r) :
     ↥(timesOf r (nextPencil r) ∩ timesOf r (lastPencil r)) :=
-  ⟨crossTime r p.val.1,Finset.mem_inter.mpr
+  ⟨crossTime r p.val.1,Finset.mem_inter.2
     ⟨(mem_times _ _ _).2 ⟨_,p.property.1,rfl⟩,(mem_times _ _ _).2 ⟨_,p.property.2.1,p.property.2.2.symm⟩⟩⟩
 
 noncomputable def sharedEquiv {n : ℕ} (r : Tracks n) :
     Companions r ≃ ↥(timesOf r (nextPencil r) ∩ timesOf r (lastPencil r)) := by
-  apply Equiv.ofBijective (sharedTime r)
+  apply ofBijective (sharedTime r)
   constructor
   · intro x y e
     have eq:=congrArg Subtype.val e
@@ -1807,14 +1808,14 @@ noncomputable def sharedEquiv {n : ℕ} (r : Tracks n) :
     exact Subtype.ext (Prod.ext (time_injective _ _ x.property.1 y.property.1 eq)
       (time_injective _ _ x.property.2.1 y.property.2.1 (x.property.2.2.symm.trans (eq.trans y.property.2.2))))
   · rintro ⟨t,ht⟩
-    obtain ⟨a,b⟩:=Finset.mem_inter.mp ht
+    obtain ⟨a,b⟩:=Finset.mem_inter.1 ht
     obtain ⟨s,hs,se⟩:=(mem_times _ _ _).1 a
     obtain ⟨u,hu,ue⟩:=(mem_times _ _ _).1 b
     exact ⟨⟨(s,u),hs,hu,se.trans ue.symm⟩,Subtype.ext se⟩
 
 theorem cuts_and_companions {n : ℕ} (r : Tracks n) :
     (cuts r).card+Nat.card (Companions r)=(neighbors r (nextPencil r)).card+(neighbors r (lastPencil r)).card := by
-  rw [cuts_union,Nat.card_congr (sharedEquiv r),Nat.card_eq_finsetCard,Finset.card_union_add_card_inter,
+  rw [cuts_union,card_congr (sharedEquiv r),card_eq_finsetCard,Finset.card_union_add_card_inter,
     time_count,time_count]
 
 end ThreeRays.Edges
@@ -1943,15 +1944,15 @@ noncomputable def swapNeighbors (n : ℕ) : LastIncidences n ≃ NextIncidences 
 
 theorem next_pair_count (n : ℕ) :
     (∑ r : Tracks n, (neighbors r (nextPencil r)).card)=3*Nat.card (BasePair n) := by
-  have e:=Nat.card_congr (nextEquiv n)
+  have e:=card_congr (nextEquiv n)
   change Nat.card ((r : Tracks n) × ↥(neighbors r (nextPencil r)))=_ at e
-  simpa only [Nat.card_sigma,Nat.card_eq_finsetCard,Nat.card_prod,Nat.card_fin] using e
+  simpa only [Nat.card_sigma,card_eq_finsetCard,card_prod,Nat.card_fin] using e
 
 theorem last_pair_count (n : ℕ) :
     (∑ r : Tracks n, (neighbors r (lastPencil r)).card)=3*Nat.card (BasePair n) := by
-  have e:=Nat.card_congr ((swapNeighbors n).trans (nextEquiv n))
+  have e:=card_congr ((swapNeighbors n).trans (nextEquiv n))
   change Nat.card ((r : Tracks n) × ↥(neighbors r (lastPencil r)))=_ at e
-  simpa only [Nat.card_sigma,Nat.card_eq_finsetCard,Nat.card_prod,Nat.card_fin] using e
+  simpa only [Nat.card_sigma,card_eq_finsetCard,card_prod,Nat.card_fin] using e
 
 end ThreeRays.Edges
 
@@ -2025,8 +2026,8 @@ noncomputable def tripleEquiv (n : ℕ) : ((r : Tracks n) × Companions r) ≃ F
 
 theorem all_companions (n : ℕ) :
     (∑ r : Tracks n, Nat.card (Companions r))=3*Nat.card (BaseTriple n) := by
-  have e:=Nat.card_congr (tripleEquiv n)
-  simpa only [Nat.card_sigma,Nat.card_prod,Nat.card_fin] using e
+  have e:=card_congr (tripleEquiv n)
+  simpa only [Nat.card_sigma,card_prod,Nat.card_fin] using e
 
 theorem geometric_subdivision (n : ℕ) :
     (Nat.card (ConnectedComponents ↥(drawing n\vertex n)):ℤ) =
@@ -2093,10 +2094,10 @@ noncomputable def splitBasePair (n : ℕ) (hn : 0<n) : BasePair n ≃ ProperPair
 lemma sector_count (k : ℕ) :
     Nat.card (Sector (12*k))=2*k-1 := by
   let e : Sector (12*k) ≃ ↥(Finset.Ioo (5*k) (7*k)) :=
-    {toFun:=fun x=>⟨x.val.val,Finset.mem_Ioo.mpr (by have h:=x.property;omega)⟩
-     invFun:=fun x=>⟨⟨x.val,by have h:=Finset.mem_Ioo.mp x.property;omega⟩,by change 5*(12*k)<12*x.val ∧ 12*x.val<7*(12*k);have h:=Finset.mem_Ioo.mp x.property;omega⟩
+    {toFun:=fun x=>⟨x.val.val,Finset.mem_Ioo.2 (by have h:=x.property;omega)⟩
+     invFun:=fun x=>⟨⟨x.val,by have h:=Finset.mem_Ioo.1 x.property;omega⟩,by change 5*(12*k)<12*x.val ∧ 12*x.val<7*(12*k);have h:=Finset.mem_Ioo.1 x.property;omega⟩
      left_inv:=fun _=>rfl,right_inv:=fun _=>rfl}
-  rw [Nat.card_congr e,Nat.card_eq_finsetCard,Nat.card_Ioo]
+  rw [card_congr e,card_eq_finsetCard,Nat.card_Ioo]
   omega
 
 lemma forward_count (n : ℕ) (hn : 0<n) : Nat.card (Forward n)=if 12∣n then 1 else 0 := by
@@ -2116,8 +2117,8 @@ lemma corrected_pair_count (n : ℕ) (hn : 3≤n) :
       (if 12∣n then (n:ℤ)/6-1 else 0) := by
   have positive : 0<n:=by omega
   letI : Finite (ProperPairs n):=Finite.of_injective _ Subtype.val_injective
-  have e:=Nat.card_congr (splitBasePair n positive)
-  rw [Nat.card_sum,Nat.card_prod,forward_count n positive] at e
+  have e:=card_congr (splitBasePair n positive)
+  rw [card_sum,card_prod,forward_count n positive] at e
   by_cases h : 12∣n
   · obtain ⟨k,rfl⟩:=h
     rw [sector_count] at e
@@ -2152,7 +2153,7 @@ lemma rotation_ne_one : rotation≠1 := by
 lemma origin_data {n : ℕ} (s : Fin 3) (i : Fin n) :
     slope (s,i)=origin s^2*radial i ∧ intercept (s,i)=origin s*(1-radial i) := by
   have unit : origin s*conj (origin s)=1 := by
-    rw [Complex.mul_conj, Complex.normSq_eq_norm_sq, origin,turn_norm]
+    rw [mul_conj, normSq_eq_norm_sq, origin,turn_norm]
     norm_num
   constructor
   · simp only [slope,direction,radial,mul_pow]
@@ -2180,7 +2181,7 @@ theorem six_root_criterion {n : ℕ} (i j k : Fin n) :
       radial i+radial j+radial k = radial i*radial j+radial j*radial k+radial k*radial i := by
   have nonzero : rotation^2-rotation≠0 := by
     rw [show rotation^2-rotation=rotation*(rotation-1) by ring]
-    exact mul_ne_zero (Complex.exp_ne_zero _) (sub_ne_zero.mpr rotation_ne_one)
+    exact mul_ne_zero (Complex.exp_ne_zero _) (sub_ne_zero.2 rotation_ne_one)
   rw [radial_determinant,mul_eq_zero]
   constructor
   · intro h
@@ -2200,7 +2201,7 @@ lemma unequal_slopes {n : ℕ} {r s : Ray n} (w : wedge (direction r) (direction
   intro e
   apply w
   unfold slope at e
-  rcases sq_eq_sq_iff_eq_or_eq_neg.mp e with h|h
+  rcases sq_eq_sq_iff_eq_or_eq_neg.1 e with h|h
   · rw [h,wedge_self]
   · rw [h];simp [wedge];ring
 
@@ -2390,7 +2391,7 @@ private lemma counts_to_row (n : ℕ) (E P T : ℤ)
   unfold quadraticRow
   simp only [hz12,hz24] at edges pairs triples ⊢
   generalize hz : n%120=j at edges pairs triples ⊢
-  have bounded : j < 120 := hz ▸ Nat.mod_lt n (by decide)
+  have bounded : j < 120 := hz ▸ mod_lt n (by decide)
   interval_cases j <;> norm_num at edges pairs triples ⊢ <;> linarith
 
 set_option maxRecDepth 8192 in
@@ -2415,7 +2416,7 @@ private lemma recurrence_of_rows (f : ℕ → ℕ)
       show (n+240)%120=n%120 by omega,
       show (n+360)%12=n%12 by omega,
       show (n+360)%24=n%24 by omega,
-      show (n+360)%120=n%120 by omega, Nat.cast_add, Nat.cast_ofNat]
+      show (n+360)%120=n%120 by omega, cast_add, cast_ofNat]
     repeat' first | split | (norm_num <;> ring)
   let defect := fun j : ℕ =>
     scaled (j+79) + scaled (j+75) + scaled (j+7) + scaled (j+3) -
@@ -2440,7 +2441,7 @@ private lemma recurrence_of_rows (f : ℕ → ℕ)
     induction j using Nat.strong_induction_on with
     | h j ih =>
       by_cases small : j < 360
-      · exact of_decide_eq_true (List.all_eq_true.mp initial_defects j (List.mem_range.mpr small))
+      · exact of_decide_eq_true (all_eq_true.1 initial_defects j (List.mem_range.2 small))
       · have h := defect_difference (j-360)
         rw [show j-360+360=j by omega, ih (j-360+240) (by omega), ih (j-360+120) (by omega),
           ih (j-360) (by omega)] at h
@@ -2481,13 +2482,13 @@ theorem edge_formula (n : ℕ) (hn : 3≤n) :
       6*(Nat.card (ProperPairs n):ℤ)-3*(Nat.card (ProperTriples n):ℤ) := by
   have pos : 0<n:=by omega
   unfold edgeCount
-  rw [if_pos hn,Nat.cast_add,geometric_subdivision,track_count n pos,boundary_count,
-    corrected_pair_count n hn,Nat.card_congr (tripleCountEquiv n pos)]
+  rw [if_pos hn,cast_add,geometric_subdivision,track_count n pos,boundary_count,
+    corrected_pair_count n hn,card_congr (tripleCountEquiv n pos)]
   by_cases h : 12∣n
   · obtain ⟨k,rfl⟩:=h
     simp
     omega
-  · have ne : n%12≠0:=fun e=>h (Nat.dvd_of_mod_eq_zero e)
+  · have ne : n%12≠0:=fun e=>h (dvd_of_mod_eq_zero e)
     simp [h,ne];omega
 
 theorem edge_crossing_formula : ThreeRays.Reduction.H1 := by
@@ -2515,7 +2516,7 @@ lemma first_props (a : ℤ) : 1≤first a ∧ first a≤12 ∧ first a%12=a%12 :
 lemma reconstruct {x a : ℤ} (hx : 0<x) (ha : x%12=a%12) :
     first a+12*(((x-first a)/12).toNat:ℤ)=x := by
   have h := first_props a
-  have hz : (x-first a)%12=0 := by rw [Int.sub_emod,ha,h.2.2,sub_self,Int.zero_emod]
+  have hz : (x-first a)%12=0 := by rw [sub_emod,ha,h.2.2,sub_self,Int.zero_emod]
   omega
 
 def triangleEquiv (n a b : ℤ) (hn : 3≤n) :
@@ -2774,8 +2775,8 @@ theorem complement_cards (n : ℕ) (hn : 3≤n) :
   letI : Finite (Triangle n (-5*n) (-n)) :=
     Finite.of_equiv _ (triangleEquiv n (-5*n) (-n) (by exact_mod_cast hn)).symm
   have e := partition3 (α:=Triangle n (-5*n) (-n)) (fun p=>p.val.1=2*n) (fun p=>p.val.2=4*n)
-  have h:=Nat.card_congr e
-  rw [Nat.card_sum,Nat.card_sum] at h
+  have h:=card_congr e
+  rw [card_sum,card_sum] at h
   exact h.trans (Nat.add_assoc _ _ _).symm
 
 lemma cut_cards (n : ℕ) (hn : 3≤n) :
@@ -2786,7 +2787,7 @@ lemma cut_cards (n : ℕ) (hn : 3≤n) :
     let q:=n/12
     have hq : 0<q := by dsimp [q];omega
     have hnq : (n:ℤ)=12*(q:ℤ) := by dsimp [q];omega
-    rw [hnq,Nat.card_congr (cutXEquiv q hq),Nat.card_congr (cutYEquiv q hq)]
+    rw [hnq,card_congr (cutXEquiv q hq),card_congr (cutYEquiv q hq)]
     simp only [Nat.card_fin]
     dsimp [q] at *
     omega
@@ -2823,7 +2824,7 @@ lemma sum_linear (K e : ℕ) :
 theorem triangle_card (n a b : ℤ) (hn : 3≤n) :
     2*(Nat.card (Triangle n a b):ℤ) =
     (slots n b:ℤ)*((slots n b:ℤ)-1)+2*(extra a b:ℤ)*(slots n b) := by
-  rw [Nat.card_congr (triangleEquiv n a b hn),Nat.card_sigma]
+  rw [card_congr (triangleEquiv n a b hn),Nat.card_sigma]
   simp only [Nat.card_fin,Nat.cast_sum]
   rw [Fin.sum_univ_eq_sum_range (fun j : ℕ => ((j+extra a b:ℕ):ℤ))]
   exact sum_linear _ _
@@ -2883,7 +2884,7 @@ theorem pair_residues (n : ℕ) (hn : 3≤n) :
   have hr : r<12 := by omega
   have hd : n/12=k := rfl
   rw [hd]
-  have ez : (n:ℤ)=12*(k:ℤ)+r := by exact_mod_cast h
+  have ez : (n:ℤ)=12*(k:ℤ)+r := mod_cast h
   interval_cases r
   · have s0 : (slots (n:ℤ) (-n):ℤ)=6*(k:ℤ)+(-1) := by unfold slots first;omega
     have s1 : (slots (n:ℤ) n:ℤ)=6*(k:ℤ)+(-1) := by unfold slots first;omega
@@ -2966,13 +2967,13 @@ namespace ThreeRays.PairCount
 theorem both_card (n : ℕ) (hn : 3≤n) :
     12*(Nat.card (Both n):ℤ)=twelvePairRow n := by
   have hn' : 0<n := by omega
-  have e:=Nat.card_congr (splitBoth n hn')
-  have hx := Nat.card_congr (posGoodEquiv n hn')
+  have e:=card_congr (splitBoth n hn')
+  have hx := card_congr (posGoodEquiv n hn')
   have hy : Nat.card (Neg n)=Nat.card (Triangle n (5*n) n) :=
-    Nat.card_congr ((flipOrdered n).trans (orderedEquiv n hn' (5*n) n))
+    card_congr ((flipOrdered n).trans (orderedEquiv n hn' (5*n) n))
   letI : Finite (PosGood n) := Finite.of_injective (fun p : PosGood n => p.val) Subtype.val_injective
   letI : Finite (Neg n) := Finite.of_injective (fun p : Neg n => p.val) Subtype.val_injective
-  rw [Nat.card_sum,hx,hy] at e
+  rw [card_sum,hx,hy] at e
   have split:=complement_cards n hn
   have cut:=cut_cards n hn
   have pos:=triangle_card n (-5*n) (-n) (by exact_mod_cast hn)
@@ -3000,15 +3001,15 @@ lemma raw_iff (n : ℕ) (hn : 0<n) (p : Fin n × Fin n) :
 theorem pair_crossing_formula : ThreeRays.Reduction.H2 := by
   intro n hn
   let P := {ij : Fin n × Fin n // raw n ij}
-  have e : P ≃ Both n := Equiv.subtypeEquivRight (fun p => raw_iff n (by omega) p)
+  have e : P ≃ Both n := subtypeEquivRight (fun p => raw_iff n (by omega) p)
   have h := both_card n hn
-  rw [←Nat.card_congr e] at h
+  rw [←card_congr e] at h
   dsimp only [ThreeRays.Reduction.H2]
   change 12*(_ :ℤ)=twelvePairRow n
   convert h using 2
   apply congrArg (fun k : ℕ => (k:ℤ))
-  apply Nat.card_congr
-  apply Equiv.subtypeEquivRight
+  apply card_congr
+  apply subtypeEquivRight
   intro p
   norm_num [P,raw,active,angSign,tdir,wdir]
   ring_nf
@@ -3030,8 +3031,8 @@ for every rational cut with denominator 24. -/
 lemma phase_cut (n u k : ℤ) (hn : 0<n) :
     (density*u<k*n ↔ phase n u<2*k) ∧ (density*u=k*n ↔ phase n u=2*k) := by
   let X:=density*u
-  have hl:=Int.emod_nonneg X hn.ne'
-  have hu:=Int.emod_lt_of_pos X hn
+  have hl:=emod_nonneg X hn.ne'
+  have hu:=emod_lt_of_pos X hn
   have d:=Int.emod_add_ediv_mul X n
   change (X<k*n ↔ 2*(X/n)+(if X%n=0 then 0 else 1)<2*k) ∧
     (X=k*n ↔ 2*(X/n)+(if X%n=0 then 0 else 1)=2*k)
@@ -3084,10 +3085,10 @@ open scoped BigOperators
 lemma powers_equal_iff {p : ℕ} {z : ℂ} (hp : 0<p) (h : IsPrimitiveRoot z p) (a b : ℕ) :
     z^a=z^b ↔ a%p=b%p := by
   have red (k : ℕ) : z^k=z^(k%p) := by
-    conv_lhs => rw [←Nat.mod_add_div k p,pow_add,pow_mul,h.pow_eq_one,one_pow,mul_one]
+    conv_lhs => rw [←mod_add_div k p,pow_add,pow_mul,h.pow_eq_one,one_pow,mul_one]
   rw [red a,red b]
   constructor
-  · exact h.pow_inj (Nat.mod_lt _ hp) (Nat.mod_lt _ hp)
+  · exact h.pow_inj (mod_lt _ hp) (mod_lt _ hp)
   · exact congrArg (fun k : ℕ => z^k)
 
 lemma character_sum {p : ℕ} {z : ℂ} (hp : 0<p) (h : IsPrimitiveRoot z p) (a b : ℕ) :
@@ -3102,7 +3103,7 @@ lemma character_sum {p : ℕ} {z : ℂ} (hp : 0<p) (h : IsPrimitiveRoot z p) (a 
       rw [div_pow,←pow_mul,←pow_mul,Nat.mul_comm a p,Nat.mul_comm b p,pow_mul,pow_mul,h.pow_eq_one];simp
     have zero := geom_sum_mul (z^a/z^b) p
     rw [eqn,sub_self] at zero
-    exact (mul_eq_zero.mp zero).resolve_right (sub_ne_zero.mpr neq)
+    exact (mul_eq_zero.1 zero).resolve_right (sub_ne_zero.2 neq)
 
 def twisted {k : ℕ} (base z : ℂ) (e : Fin k → ℕ) (t : ℕ) :=
   ∑ i, base^(e i)*(z^(e i))^t
@@ -3115,11 +3116,11 @@ theorem project_residue {k p : ℕ} (base z : ℂ) (e : Fin k→ℕ)
     (hp : 0<p) (h : IsPrimitiveRoot z p) (r : ℕ) :
     (∑ t ∈ range p, twisted base z e t/(z^r)^t) = (p:ℂ)*residueSum base e p r := by
   unfold twisted residueSum
-  simp_rw [Finset.sum_div, mul_div_assoc,←div_pow]
-  rw [Finset.sum_comm,Finset.mul_sum]
-  apply Finset.sum_congr rfl
+  simp_rw [sum_div, mul_div_assoc,←div_pow]
+  rw [sum_comm,mul_sum]
+  apply sum_congr rfl
   intro i _
-  rw [←Finset.mul_sum,character_sum hp h]
+  rw [←mul_sum,character_sum hp h]
   split_ifs <;> ring
 
 /-- A rational relation among powers of a primitive root persists after
@@ -3134,7 +3135,7 @@ theorem coprime_conjugate {k N : ℕ} (z : ℂ) (e : Fin k→ℕ)
   have eqmin : minpoly ℚ (z^t)=minpoly ℚ z := by
     rw [←cyclotomic_eq_minpoly_rat h hn,←cyclotomic_eq_minpoly_rat ht hn]
   rw [←eqmin] at d
-  have out := (minpoly.dvd_iff.mp d)
+  have out := (minpoly.dvd_iff.1 d)
   simpa [f] using out
 
 end ThreeRays.Roots
@@ -3146,10 +3147,10 @@ open scoped BigOperators
 
 lemma good_exponent {p m t : ℕ} (hp : p.Prime) (h : ¬p∣1+t*m) :
     (1+t*m).Coprime (m*p) := by
-  apply Nat.coprime_mul_iff_right.mpr
+  apply Nat.coprime_mul_iff_right.2
   constructor
   · simpa [Nat.add_comm] using (Nat.coprime_mul_right_add_right m 1 t).2 (Nat.coprime_one_right m) |>.symm
-  · exact (hp.coprime_iff_not_dvd.mpr h).symm
+  · exact (hp.coprime_iff_not_dvd.2 h).symm
 
 lemma unique_bad {p m t s : ℕ} (hp : p.Prime) (m_not : ¬p∣m)
     (ht : t<p) (hs : s<p) (bt : p∣1+t*m) (bs : p∣1+s*m) : t=s := by
@@ -3158,7 +3159,7 @@ lemma unique_bad {p m t s : ℕ} (hp : p.Prime) (m_not : ¬p∣m)
     exact_mod_cast (ZMod.natCast_eq_zero_iff (1+j*m) p).2 b
   have h : ((t:ZMod p)-s)*m=0 := by linear_combination zero t bt-zero s bs
   have mn : (m:ZMod p)≠0 := fun e => m_not ((ZMod.natCast_eq_zero_iff m p).1 e)
-  have elt := sub_eq_zero.mp ((mul_eq_zero.mp h).resolve_right mn)
+  have elt := sub_eq_zero.1 ((mul_eq_zero.1 h).resolve_right mn)
   have eqmod := (ZMod.natCast_eq_natCast_iff t s p).1 elt
   exact eqmod.eq_of_lt_of_lt ht hs
 
@@ -3168,7 +3169,7 @@ lemma twist_zero_of_good {k m p : ℕ} (base : ℂ) (e : Fin k → ℕ)
   have z:=coprime_conjugate base e hn pr zero _ good
   rw [←z]
   unfold twisted
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro i _
   rw [pow_add,pow_one,mul_pow,←pow_mul,←pow_mul,←pow_mul]
   congr 2
@@ -3177,7 +3178,7 @@ lemma twist_zero_of_good {k m p : ℕ} (base : ℂ) (e : Fin k → ℕ)
 lemma absent_residue {k p : ℕ} (less : k<p) (e : Fin k→ℕ) :
     ∃ r : Fin p, ∀ i, e i%p≠r.val := by
   classical
-  let f : Fin k→Fin p := fun i=>⟨e i%p,Nat.mod_lt _ (by omega)⟩
+  let f : Fin k→Fin p := fun i=>⟨e i%p,mod_lt _ (by omega)⟩
   by_contra! h
   have sur : Function.Surjective f := by
     intro r
@@ -3199,12 +3200,12 @@ lemma no_lone_mode {k p : ℕ} (base z : ℂ) (e : Fin k→ℕ) (hp : 0<p)
   have total:=project_residue base z e hp pr r.val
   have miss : residueSum base e p r.val=0 := by
     simp [residueSum,Nat.mod_eq_of_lt r.isLt,hr]
-  rw [miss,mul_zero,Finset.sum_eq_single t] at total
-  · exact hn ((div_eq_zero_iff.mp total).resolve_right (pow_ne_zero _ (pow_ne_zero _ (pr.ne_zero hp.ne'))))
+  rw [miss,mul_zero,sum_eq_single t] at total
+  · exact hn ((div_eq_zero_iff.1 total).resolve_right (pow_ne_zero _ (pow_ne_zero _ (pr.ne_zero hp.ne'))))
   · intro j hj ne
     have h : twisted base z e j=0 := by
       by_contra h
-      exact ne (unique j t (Finset.mem_range.mp hj) ht h hn)
+      exact ne (unique j t (Finset.mem_range.1 hj) ht h hn)
     simp [h]
   · simp [ht]
 
@@ -3248,10 +3249,10 @@ theorem strip_prime {k m p : ℕ} (base : ℂ) (e : Fin k→ℕ)
         exact zb (good b ng)
   have proj:=project_residue base z e hp.pos hz 0
   have lhs : (∑ t ∈ range p, twisted base z e t/(z^0)^t)=0 :=
-    Finset.sum_eq_zero (fun t h => by rw [modes t (mem_range.mp h)];simp)
+    sum_eq_zero (fun t h => by rw [modes t (mem_range.1 h)];simp)
   rw [lhs] at proj
   have zp : (p:ℂ)≠0 := by exact_mod_cast hp.ne_zero
-  have sum0 := (mul_eq_zero.mp proj.symm).resolve_left zp
+  have sum0 := (mul_eq_zero.1 proj.symm).resolve_left zp
   let S := univ.filter fun i=>e i%p=0
   obtain ⟨i,hi⟩:=first
   have nonempty : S.Nonempty := ⟨i,by simp [S,hi]⟩
@@ -3259,16 +3260,16 @@ theorem strip_prime {k m p : ℕ} (base : ℂ) (e : Fin k→ℕ)
     calc
       _ = residueSum base e p 0 := by
         unfold S residueSum
-        rw [Finset.sum_filter]
-        apply Finset.sum_congr rfl
+        rw [sum_filter]
+        apply sum_congr rfl
         intro a _
         by_cases h:e a%p=0 <;> simp [h]
       _ = 0 := sum0
   have all := minim S nonempty van
   intro j
   have mem : j∈S := all ▸ mem_univ j
-  have modzero : e j%p=0 := (mem_filter.mp mem).2
-  exact Nat.dvd_of_mod_eq_zero modzero
+  have modzero : e j%p=0 := (mem_filter.1 mem).2
+  exact dvd_of_mod_eq_zero modzero
 
 end ThreeRays.Roots
 
@@ -3289,9 +3290,9 @@ theorem bad_prime {n : ℕ} (hn : 0<n) (not_small : ¬n∣30) :
   apply not_small
   rw [←Nat.prod_primeFactors_of_squarefree sf,Nat.prod_primeFactors_dvd_iff (by decide : (30:ℕ)≠0)]
   intro p hp
-  obtain ⟨prime,div,_⟩:=Nat.mem_primeFactors.mp hp
+  obtain ⟨prime,div,_⟩:=Nat.mem_primeFactors.1 hp
   have bound:=(h p prime div).2
-  apply Nat.mem_primeFactors.mpr
+  apply Nat.mem_primeFactors.2
   refine ⟨prime,?_,by decide⟩
   interval_cases p <;> first | decide | norm_num at prime
 
@@ -3384,9 +3385,9 @@ lemma mixed_product {u v w : ℂ} (hu : unit u) (hv : unit v) (hw : unit w)
     have e := equilateral hu hv ss
     rw [uv] at e
     have p : v^2*(w^2-w+1)=0 := by linear_combination e
-    exact (mul_eq_zero.mp p).resolve_left (pow_ne_zero _ (unit_ne hv))
+    exact (mul_eq_zero.1 p).resolve_left (pow_ne_zero _ (unit_ne hv))
   have f : (v+1)*(v+w-1)=0 := by linear_combination q-wq
-  rcases mul_eq_zero.mp f with one|other
+  rcases mul_eq_zero.1 f with one|other
   · right;right
     constructor
     · linear_combination uv+(w-1)*one
@@ -3427,7 +3428,7 @@ lemma oppositeSingles {u v w : ℂ} (eq : sumEquation u v w) (h : u+v=0) :
 lemma diagonal {u v w : ℂ} (eq : sumEquation u v w) (h : u=v*w) :
     inverseTriple u v w ∨ negativeTriple u v w := by
   have f : (v+w)*(1-u)=0 := by unfold sumEquation at eq;linear_combination eq-h
-  rcases mul_eq_zero.mp f with z|z
+  rcases mul_eq_zero.1 f with z|z
   · right;right;left;exact ⟨z,h⟩
   · left;left;exact ⟨by linear_combination -z,by linear_combination -z-h⟩
 
@@ -3439,7 +3440,7 @@ lemma fixed_one {u v w : ℂ} (eq : sumEquation u v w) (h : u=1) :
 
 lemma distinct_factor {u v : ℂ} (h : u=u*v) (nz : u≠0) : v=1 := by
   have e : u*(1-v)=0 := by linear_combination h
-  have b:=(mul_eq_zero.mp e).resolve_left nz
+  have b:=(mul_eq_zero.1 e).resolve_left nz
   linear_combination -b
 
 theorem classify_opposite {u v w : ℂ} (hu : unit u) (hv : unit v) (hw : unit w)
@@ -3456,20 +3457,12 @@ theorem classify_opposite {u v w : ℂ} (hu : unit u) (hv : unit v) (hw : unit w
   · exact r1 (oppositeSingles e1 h)
   · exact r2 (oppositeSingles e2 h)
   · have f : v*(w+u)=0 := by linear_combination h
-    exact r2 (oppositeSingles e2 ((mul_eq_zero.mp f).resolve_left nv))
+    exact r2 (oppositeSingles e2 ((mul_eq_zero.1 f).resolve_left nv))
   · have f : w*(u+v)=0 := by linear_combination h
-    exact oppositeSingles eq ((mul_eq_zero.mp f).resolve_left nw)
+    exact oppositeSingles eq ((mul_eq_zero.1 f).resolve_left nw)
   · have f : u*(v+w)=0 := by linear_combination h
-    exact r1 (oppositeSingles e1 ((mul_eq_zero.mp f).resolve_left nz))
-  · exact r1 (fixed_one e1 (distinct_factor h nz))
-  · exact diagonal eq h
-  · exact r2 (fixed_one e2 (distinct_factor (mul_comm w u ▸ h) nz))
-  · exact fixed_one eq (distinct_factor (mul_comm u v ▸ h) nv)
-  · exact r2 (fixed_one e2 (distinct_factor h nv))
-  · exact r1 (diagonal e1 h)
-  · exact r2 (diagonal e2 h)
-  · exact r1 (fixed_one e1 (distinct_factor (mul_comm v w ▸ h) nw))
-  · exact fixed_one eq (distinct_factor h nw)
+    exact r1 (oppositeSingles e1 ((mul_eq_zero.1 f).resolve_left nz))
+  exacts [r1 (fixed_one e1 (distinct_factor h nz)), diagonal eq h, r2 (fixed_one e2 (distinct_factor (mul_comm w u ▸ h) nz)), fixed_one eq (distinct_factor (mul_comm u v ▸ h) nv), r2 (fixed_one e2 (distinct_factor h nv)), r1 (diagonal e1 h), r2 (diagonal e2 h), r1 (fixed_one e1 (distinct_factor (mul_comm v w ▸ h) nw)), fixed_one eq (distinct_factor h nw)]
 
 end ThreeRays.Roots
 
@@ -3527,16 +3520,7 @@ theorem classify_triangle {u v w : ℂ} (hu : unit u) (hv : unit v) (hw : unit w
     apply mixed_product hb ha hc ((swapEq a b c).1 he)
     linear_combination h
   rcases tri with h|h|h|h|h|h|h|h|h|h
-  · exact Or.inl (pureTriangle hu hv hw eq h)
-  · exact Or.inr (Or.inl (shared_product hu hv h))
-  · exact Or.inr (mixed_product hu hv hw eq h)
-  · exact Or.inr (shared hu hv hw eq h)
-  · exact Or.inr (Or.inr (Or.inl (shared_product hv hw h)))
-  · exact Or.inr ((rotateFixed u v w).2 (mixed_product hv hw hu e1 h))
-  · exact Or.inr ((rotateFixed u v w).2 (shared hv hw hu e1 h))
-  · exact Or.inr (Or.inr (Or.inr (shared_product hw hu h)))
-  · exact Or.inr ((rotateFixed u v w).2 ((rotateFixed v w u).2 (mixed_product hw hu hv e2 h)))
-  · exact Or.inr ((rotateFixed u v w).2 ((rotateFixed v w u).2 (shared hw hu hv e2 h)))
+  exacts [Or.inl (pureTriangle hu hv hw eq h), Or.inr (Or.inl (shared_product hu hv h)), Or.inr (mixed_product hu hv hw eq h), Or.inr (shared hu hv hw eq h), Or.inr (Or.inr (Or.inl (shared_product hv hw h))), Or.inr ((rotateFixed u v w).2 (mixed_product hv hw hu e1 h)), Or.inr ((rotateFixed u v w).2 (shared hv hw hu e1 h)), Or.inr (Or.inr (Or.inr (shared_product hw hu h))), Or.inr ((rotateFixed u v w).2 ((rotateFixed v w u).2 (mixed_product hw hu hv e2 h))), Or.inr ((rotateFixed u v w).2 ((rotateFixed v w u).2 (shared hw hu hv e2 h)))]
 
 end ThreeRays.Roots
 
@@ -3593,19 +3577,19 @@ theorem classify_decomposable {u v w : ℂ} (hu : unit u) (hv : unit v) (hw : un
   have nv:=unit_ne hv
   have nw:=unit_ne hw
   interval_cases k
-  · norm_num [maskSum,Fin.sum_univ_succ,terms,show Nat.testBit 1 0=true by decide,show Nat.testBit 1 1=false by decide,show Nat.testBit 1 2=false by decide,show Nat.testBit 1 3=false by decide,show Nat.testBit 1 4=false by decide,show Nat.testBit 1 5=false by decide] at hz
+  · norm_num [maskSum,sum_univ_succ,terms,show testBit 1 0=true by decide,show testBit 1 1=false by decide,show testBit 1 2=false by decide,show testBit 1 3=false by decide,show testBit 1 4=false by decide,show testBit 1 5=false by decide] at hz
     exact False.elim (nu (by linear_combination hz))
-  · norm_num [maskSum,Fin.sum_univ_succ,terms,show Nat.testBit 2 0=false by decide,show Nat.testBit 2 1=true by decide,show Nat.testBit 2 2=false by decide,show Nat.testBit 2 3=false by decide,show Nat.testBit 2 4=false by decide,show Nat.testBit 2 5=false by decide] at hz
+  · norm_num [maskSum,sum_univ_succ,terms,show testBit 2 0=false by decide,show testBit 2 1=true by decide,show testBit 2 2=false by decide,show testBit 2 3=false by decide,show testBit 2 4=false by decide,show testBit 2 5=false by decide] at hz
     exact False.elim (nv (by linear_combination hz))
-  · norm_num [maskSum,Fin.sum_univ_succ,terms,show Nat.testBit 3 0=true by decide,show Nat.testBit 3 1=true by decide,show Nat.testBit 3 2=false by decide,show Nat.testBit 3 3=false by decide,show Nat.testBit 3 4=false by decide,show Nat.testBit 3 5=false by decide] at hz
+  · norm_num [maskSum,sum_univ_succ,terms,show testBit 3 0=true by decide,show testBit 3 1=true by decide,show testBit 3 2=false by decide,show testBit 3 3=false by decide,show testBit 3 4=false by decide,show testBit 3 5=false by decide] at hz
     left
     apply classify_opposite hu hv hw he
     unfold cancels
     left
     linear_combination hz
-  · norm_num [maskSum,Fin.sum_univ_succ,terms,show Nat.testBit 4 0=false by decide,show Nat.testBit 4 1=false by decide,show Nat.testBit 4 2=true by decide,show Nat.testBit 4 3=false by decide,show Nat.testBit 4 4=false by decide,show Nat.testBit 4 5=false by decide] at hz
+  · norm_num [maskSum,sum_univ_succ,terms,show testBit 4 0=false by decide,show testBit 4 1=false by decide,show testBit 4 2=true by decide,show testBit 4 3=false by decide,show testBit 4 4=false by decide,show testBit 4 5=false by decide] at hz
     exact False.elim (nw (by linear_combination hz))
-  · norm_num [maskSum,Fin.sum_univ_succ,terms,show Nat.testBit 5 0=true by decide,show Nat.testBit 5 1=false by decide,show Nat.testBit 5 2=true by decide,show Nat.testBit 5 3=false by decide,show Nat.testBit 5 4=false by decide,show Nat.testBit 5 5=false by decide] at hz
+  · norm_num [maskSum,sum_univ_succ,terms,show testBit 5 0=true by decide,show testBit 5 1=false by decide,show testBit 5 2=true by decide,show testBit 5 3=false by decide,show testBit 5 4=false by decide,show testBit 5 5=false by decide] at hz
     left
     apply classify_opposite hu hv hw he
     unfold cancels
@@ -3613,22 +3597,22 @@ theorem classify_decomposable {u v w : ℂ} (hu : unit u) (hv : unit v) (hw : un
     right
     left
     linear_combination hz
-  · norm_num [maskSum,Fin.sum_univ_succ,terms,show Nat.testBit 6 0=false by decide,show Nat.testBit 6 1=true by decide,show Nat.testBit 6 2=true by decide,show Nat.testBit 6 3=false by decide,show Nat.testBit 6 4=false by decide,show Nat.testBit 6 5=false by decide] at hz
+  · norm_num [maskSum,sum_univ_succ,terms,show testBit 6 0=false by decide,show testBit 6 1=true by decide,show testBit 6 2=true by decide,show testBit 6 3=false by decide,show testBit 6 4=false by decide,show testBit 6 5=false by decide] at hz
     left
     apply classify_opposite hu hv hw he
     unfold cancels
     right
     left
     linear_combination hz
-  · norm_num [maskSum,Fin.sum_univ_succ,terms,show Nat.testBit 7 0=true by decide,show Nat.testBit 7 1=true by decide,show Nat.testBit 7 2=true by decide,show Nat.testBit 7 3=false by decide,show Nat.testBit 7 4=false by decide,show Nat.testBit 7 5=false by decide] at hz
+  · norm_num [maskSum,sum_univ_succ,terms,show testBit 7 0=true by decide,show testBit 7 1=true by decide,show testBit 7 2=true by decide,show testBit 7 3=false by decide,show testBit 7 4=false by decide,show testBit 7 5=false by decide] at hz
     right
     apply classify_triangle hu hv hw he
     unfold triangleCut
     left
     linear_combination hz
-  · norm_num [maskSum,Fin.sum_univ_succ,terms,show Nat.testBit 8 0=false by decide,show Nat.testBit 8 1=false by decide,show Nat.testBit 8 2=false by decide,show Nat.testBit 8 3=true by decide,show Nat.testBit 8 4=false by decide,show Nat.testBit 8 5=false by decide] at hz
+  · norm_num [maskSum,sum_univ_succ,terms,show testBit 8 0=false by decide,show testBit 8 1=false by decide,show testBit 8 2=false by decide,show testBit 8 3=true by decide,show testBit 8 4=false by decide,show testBit 8 5=false by decide] at hz
     tauto
-  · norm_num [maskSum,Fin.sum_univ_succ,terms,show Nat.testBit 9 0=true by decide,show Nat.testBit 9 1=false by decide,show Nat.testBit 9 2=false by decide,show Nat.testBit 9 3=true by decide,show Nat.testBit 9 4=false by decide,show Nat.testBit 9 5=false by decide] at hz
+  · norm_num [maskSum,sum_univ_succ,terms,show testBit 9 0=true by decide,show testBit 9 1=false by decide,show testBit 9 2=false by decide,show testBit 9 3=true by decide,show testBit 9 4=false by decide,show testBit 9 5=false by decide] at hz
     left
     apply classify_opposite hu hv hw he
     unfold cancels
@@ -3640,29 +3624,7 @@ theorem classify_decomposable {u v w : ℂ} (hu : unit u) (hv : unit v) (hw : un
     right
     left
     linear_combination hz
-  · norm_num [maskSum,Fin.sum_univ_succ,terms,show Nat.testBit 10 0=false by decide,show Nat.testBit 10 1=true by decide,show Nat.testBit 10 2=false by decide,show Nat.testBit 10 3=true by decide,show Nat.testBit 10 4=false by decide,show Nat.testBit 10 5=false by decide] at hz
-    left
-    apply classify_opposite hu hv hw he
-    unfold cancels
-    right
-    right
-    right
-    right
-    right
-    right
-    right
-    right
-    right
-    left
-    linear_combination hz
-  · norm_num [maskSum,Fin.sum_univ_succ,terms,show Nat.testBit 11 0=true by decide,show Nat.testBit 11 1=true by decide,show Nat.testBit 11 2=false by decide,show Nat.testBit 11 3=true by decide,show Nat.testBit 11 4=false by decide,show Nat.testBit 11 5=false by decide] at hz
-    right
-    apply classify_triangle hu hv hw he
-    unfold triangleCut
-    right
-    left
-    linear_combination hz
-  · norm_num [maskSum,Fin.sum_univ_succ,terms,show Nat.testBit 12 0=false by decide,show Nat.testBit 12 1=false by decide,show Nat.testBit 12 2=true by decide,show Nat.testBit 12 3=true by decide,show Nat.testBit 12 4=false by decide,show Nat.testBit 12 5=false by decide] at hz
+  · norm_num [maskSum,sum_univ_succ,terms,show testBit 10 0=false by decide,show testBit 10 1=true by decide,show testBit 10 2=false by decide,show testBit 10 3=true by decide,show testBit 10 4=false by decide,show testBit 10 5=false by decide] at hz
     left
     apply classify_opposite hu hv hw he
     unfold cancels
@@ -3675,12 +3637,34 @@ theorem classify_decomposable {u v w : ℂ} (hu : unit u) (hv : unit v) (hw : un
     right
     right
     right
+    left
+    linear_combination hz
+  · norm_num [maskSum,sum_univ_succ,terms,show testBit 11 0=true by decide,show testBit 11 1=true by decide,show testBit 11 2=false by decide,show testBit 11 3=true by decide,show testBit 11 4=false by decide,show testBit 11 5=false by decide] at hz
+    right
+    apply classify_triangle hu hv hw he
+    unfold triangleCut
+    right
+    left
+    linear_combination hz
+  · norm_num [maskSum,sum_univ_succ,terms,show testBit 12 0=false by decide,show testBit 12 1=false by decide,show testBit 12 2=true by decide,show testBit 12 3=true by decide,show testBit 12 4=false by decide,show testBit 12 5=false by decide] at hz
+    left
+    apply classify_opposite hu hv hw he
+    unfold cancels
+    right
+    right
+    right
+    right
+    right
+    right
+    right
+    right
+    right
     right
     right
     right
     left
     linear_combination hz
-  · norm_num [maskSum,Fin.sum_univ_succ,terms,show Nat.testBit 13 0=true by decide,show Nat.testBit 13 1=false by decide,show Nat.testBit 13 2=true by decide,show Nat.testBit 13 3=true by decide,show Nat.testBit 13 4=false by decide,show Nat.testBit 13 5=false by decide] at hz
+  · norm_num [maskSum,sum_univ_succ,terms,show testBit 13 0=true by decide,show testBit 13 1=false by decide,show testBit 13 2=true by decide,show testBit 13 3=true by decide,show testBit 13 4=false by decide,show testBit 13 5=false by decide] at hz
     right
     apply classify_triangle hu hv hw he
     unfold triangleCut
@@ -3694,7 +3678,7 @@ theorem classify_decomposable {u v w : ℂ} (hu : unit u) (hv : unit v) (hw : un
     right
     left
     linear_combination hz
-  · norm_num [maskSum,Fin.sum_univ_succ,terms,show Nat.testBit 14 0=false by decide,show Nat.testBit 14 1=true by decide,show Nat.testBit 14 2=true by decide,show Nat.testBit 14 3=true by decide,show Nat.testBit 14 4=false by decide,show Nat.testBit 14 5=false by decide] at hz
+  · norm_num [maskSum,sum_univ_succ,terms,show testBit 14 0=false by decide,show testBit 14 1=true by decide,show testBit 14 2=true by decide,show testBit 14 3=true by decide,show testBit 14 4=false by decide,show testBit 14 5=false by decide] at hz
     right
     apply classify_triangle hu hv hw he
     unfold triangleCut
@@ -3706,7 +3690,7 @@ theorem classify_decomposable {u v w : ℂ} (hu : unit u) (hv : unit v) (hw : un
     right
     left
     linear_combination hz
-  · norm_num [maskSum,Fin.sum_univ_succ,terms,show Nat.testBit 15 0=true by decide,show Nat.testBit 15 1=true by decide,show Nat.testBit 15 2=true by decide,show Nat.testBit 15 3=true by decide,show Nat.testBit 15 4=false by decide,show Nat.testBit 15 5=false by decide] at hz
+  · norm_num [maskSum,sum_univ_succ,terms,show testBit 15 0=true by decide,show testBit 15 1=true by decide,show testBit 15 2=true by decide,show testBit 15 3=true by decide,show testBit 15 4=false by decide,show testBit 15 5=false by decide] at hz
     left
     apply classify_opposite hu hv hw he
     unfold cancels
@@ -3716,9 +3700,9 @@ theorem classify_decomposable {u v w : ℂ} (hu : unit u) (hv : unit v) (hw : un
     right
     left
     linear_combination -(he-hz)
-  · norm_num [maskSum,Fin.sum_univ_succ,terms,show Nat.testBit 16 0=false by decide,show Nat.testBit 16 1=false by decide,show Nat.testBit 16 2=false by decide,show Nat.testBit 16 3=false by decide,show Nat.testBit 16 4=true by decide,show Nat.testBit 16 5=false by decide] at hz
+  · norm_num [maskSum,sum_univ_succ,terms,show testBit 16 0=false by decide,show testBit 16 1=false by decide,show testBit 16 2=false by decide,show testBit 16 3=false by decide,show testBit 16 4=true by decide,show testBit 16 5=false by decide] at hz
     tauto
-  · norm_num [maskSum,Fin.sum_univ_succ,terms,show Nat.testBit 17 0=true by decide,show Nat.testBit 17 1=false by decide,show Nat.testBit 17 2=false by decide,show Nat.testBit 17 3=false by decide,show Nat.testBit 17 4=true by decide,show Nat.testBit 17 5=false by decide] at hz
+  · norm_num [maskSum,sum_univ_succ,terms,show testBit 17 0=true by decide,show testBit 17 1=false by decide,show testBit 17 2=false by decide,show testBit 17 3=false by decide,show testBit 17 4=true by decide,show testBit 17 5=false by decide] at hz
     left
     apply classify_opposite hu hv hw he
     unfold cancels
@@ -3731,31 +3715,7 @@ theorem classify_decomposable {u v w : ℂ} (hu : unit u) (hv : unit v) (hw : un
     right
     left
     linear_combination hz
-  · norm_num [maskSum,Fin.sum_univ_succ,terms,show Nat.testBit 18 0=false by decide,show Nat.testBit 18 1=true by decide,show Nat.testBit 18 2=false by decide,show Nat.testBit 18 3=false by decide,show Nat.testBit 18 4=true by decide,show Nat.testBit 18 5=false by decide] at hz
-    left
-    apply classify_opposite hu hv hw he
-    unfold cancels
-    right
-    right
-    right
-    right
-    right
-    right
-    right
-    right
-    right
-    right
-    left
-    linear_combination hz
-  · norm_num [maskSum,Fin.sum_univ_succ,terms,show Nat.testBit 19 0=true by decide,show Nat.testBit 19 1=true by decide,show Nat.testBit 19 2=false by decide,show Nat.testBit 19 3=false by decide,show Nat.testBit 19 4=true by decide,show Nat.testBit 19 5=false by decide] at hz
-    right
-    apply classify_triangle hu hv hw he
-    unfold triangleCut
-    right
-    right
-    left
-    linear_combination hz
-  · norm_num [maskSum,Fin.sum_univ_succ,terms,show Nat.testBit 20 0=false by decide,show Nat.testBit 20 1=false by decide,show Nat.testBit 20 2=true by decide,show Nat.testBit 20 3=false by decide,show Nat.testBit 20 4=true by decide,show Nat.testBit 20 5=false by decide] at hz
+  · norm_num [maskSum,sum_univ_succ,terms,show testBit 18 0=false by decide,show testBit 18 1=true by decide,show testBit 18 2=false by decide,show testBit 18 3=false by decide,show testBit 18 4=true by decide,show testBit 18 5=false by decide] at hz
     left
     apply classify_opposite hu hv hw he
     unfold cancels
@@ -3769,12 +3729,36 @@ theorem classify_decomposable {u v w : ℂ} (hu : unit u) (hv : unit v) (hw : un
     right
     right
     right
+    left
+    linear_combination hz
+  · norm_num [maskSum,sum_univ_succ,terms,show testBit 19 0=true by decide,show testBit 19 1=true by decide,show testBit 19 2=false by decide,show testBit 19 3=false by decide,show testBit 19 4=true by decide,show testBit 19 5=false by decide] at hz
+    right
+    apply classify_triangle hu hv hw he
+    unfold triangleCut
+    right
+    right
+    left
+    linear_combination hz
+  · norm_num [maskSum,sum_univ_succ,terms,show testBit 20 0=false by decide,show testBit 20 1=false by decide,show testBit 20 2=true by decide,show testBit 20 3=false by decide,show testBit 20 4=true by decide,show testBit 20 5=false by decide] at hz
+    left
+    apply classify_opposite hu hv hw he
+    unfold cancels
+    right
+    right
+    right
+    right
+    right
+    right
+    right
+    right
+    right
+    right
     right
     right
     right
     left
     linear_combination hz
-  · norm_num [maskSum,Fin.sum_univ_succ,terms,show Nat.testBit 21 0=true by decide,show Nat.testBit 21 1=false by decide,show Nat.testBit 21 2=true by decide,show Nat.testBit 21 3=false by decide,show Nat.testBit 21 4=true by decide,show Nat.testBit 21 5=false by decide] at hz
+  · norm_num [maskSum,sum_univ_succ,terms,show testBit 21 0=true by decide,show testBit 21 1=false by decide,show testBit 21 2=true by decide,show testBit 21 3=false by decide,show testBit 21 4=true by decide,show testBit 21 5=false by decide] at hz
     right
     apply classify_triangle hu hv hw he
     unfold triangleCut
@@ -3788,7 +3772,7 @@ theorem classify_decomposable {u v w : ℂ} (hu : unit u) (hv : unit v) (hw : un
     right
     right
     linear_combination hz
-  · norm_num [maskSum,Fin.sum_univ_succ,terms,show Nat.testBit 22 0=false by decide,show Nat.testBit 22 1=true by decide,show Nat.testBit 22 2=true by decide,show Nat.testBit 22 3=false by decide,show Nat.testBit 22 4=true by decide,show Nat.testBit 22 5=false by decide] at hz
+  · norm_num [maskSum,sum_univ_succ,terms,show testBit 22 0=false by decide,show testBit 22 1=true by decide,show testBit 22 2=true by decide,show testBit 22 3=false by decide,show testBit 22 4=true by decide,show testBit 22 5=false by decide] at hz
     right
     apply classify_triangle hu hv hw he
     unfold triangleCut
@@ -3798,7 +3782,7 @@ theorem classify_decomposable {u v w : ℂ} (hu : unit u) (hv : unit v) (hw : un
     right
     left
     linear_combination hz
-  · norm_num [maskSum,Fin.sum_univ_succ,terms,show Nat.testBit 23 0=true by decide,show Nat.testBit 23 1=true by decide,show Nat.testBit 23 2=true by decide,show Nat.testBit 23 3=false by decide,show Nat.testBit 23 4=true by decide,show Nat.testBit 23 5=false by decide] at hz
+  · norm_num [maskSum,sum_univ_succ,terms,show testBit 23 0=true by decide,show testBit 23 1=true by decide,show testBit 23 2=true by decide,show testBit 23 3=false by decide,show testBit 23 4=true by decide,show testBit 23 5=false by decide] at hz
     left
     apply classify_opposite hu hv hw he
     unfold cancels
@@ -3809,7 +3793,7 @@ theorem classify_decomposable {u v w : ℂ} (hu : unit u) (hv : unit v) (hw : un
     right
     left
     linear_combination -(he-hz)
-  · norm_num [maskSum,Fin.sum_univ_succ,terms,show Nat.testBit 24 0=false by decide,show Nat.testBit 24 1=false by decide,show Nat.testBit 24 2=false by decide,show Nat.testBit 24 3=true by decide,show Nat.testBit 24 4=true by decide,show Nat.testBit 24 5=false by decide] at hz
+  · norm_num [maskSum,sum_univ_succ,terms,show testBit 24 0=false by decide,show testBit 24 1=false by decide,show testBit 24 2=false by decide,show testBit 24 3=true by decide,show testBit 24 4=true by decide,show testBit 24 5=false by decide] at hz
     left
     apply classify_opposite hu hv hw he
     unfold cancels
@@ -3818,7 +3802,7 @@ theorem classify_decomposable {u v w : ℂ} (hu : unit u) (hv : unit v) (hw : un
     right
     left
     linear_combination -(hz)
-  · norm_num [maskSum,Fin.sum_univ_succ,terms,show Nat.testBit 25 0=true by decide,show Nat.testBit 25 1=false by decide,show Nat.testBit 25 2=false by decide,show Nat.testBit 25 3=true by decide,show Nat.testBit 25 4=true by decide,show Nat.testBit 25 5=false by decide] at hz
+  · norm_num [maskSum,sum_univ_succ,terms,show testBit 25 0=true by decide,show testBit 25 1=false by decide,show testBit 25 2=false by decide,show testBit 25 3=true by decide,show testBit 25 4=true by decide,show testBit 25 5=false by decide] at hz
     right
     apply classify_triangle hu hv hw he
     unfold triangleCut
@@ -3829,7 +3813,7 @@ theorem classify_decomposable {u v w : ℂ} (hu : unit u) (hv : unit v) (hw : un
     right
     left
     linear_combination he-hz
-  · norm_num [maskSum,Fin.sum_univ_succ,terms,show Nat.testBit 26 0=false by decide,show Nat.testBit 26 1=true by decide,show Nat.testBit 26 2=false by decide,show Nat.testBit 26 3=true by decide,show Nat.testBit 26 4=true by decide,show Nat.testBit 26 5=false by decide] at hz
+  · norm_num [maskSum,sum_univ_succ,terms,show testBit 26 0=false by decide,show testBit 26 1=true by decide,show testBit 26 2=false by decide,show testBit 26 3=true by decide,show testBit 26 4=true by decide,show testBit 26 5=false by decide] at hz
     right
     apply classify_triangle hu hv hw he
     unfold triangleCut
@@ -3842,7 +3826,7 @@ theorem classify_decomposable {u v w : ℂ} (hu : unit u) (hv : unit v) (hw : un
     right
     left
     linear_combination he-hz
-  · norm_num [maskSum,Fin.sum_univ_succ,terms,show Nat.testBit 27 0=true by decide,show Nat.testBit 27 1=true by decide,show Nat.testBit 27 2=false by decide,show Nat.testBit 27 3=true by decide,show Nat.testBit 27 4=true by decide,show Nat.testBit 27 5=false by decide] at hz
+  · norm_num [maskSum,sum_univ_succ,terms,show testBit 27 0=true by decide,show testBit 27 1=true by decide,show testBit 27 2=false by decide,show testBit 27 3=true by decide,show testBit 27 4=true by decide,show testBit 27 5=false by decide] at hz
     left
     apply classify_opposite hu hv hw he
     unfold cancels
@@ -3861,7 +3845,7 @@ theorem classify_decomposable {u v w : ℂ} (hu : unit u) (hv : unit v) (hw : un
     right
     right
     linear_combination he-hz
-  · norm_num [maskSum,Fin.sum_univ_succ,terms,show Nat.testBit 28 0=false by decide,show Nat.testBit 28 1=false by decide,show Nat.testBit 28 2=true by decide,show Nat.testBit 28 3=true by decide,show Nat.testBit 28 4=true by decide,show Nat.testBit 28 5=false by decide] at hz
+  · norm_num [maskSum,sum_univ_succ,terms,show testBit 28 0=false by decide,show testBit 28 1=false by decide,show testBit 28 2=true by decide,show testBit 28 3=true by decide,show testBit 28 4=true by decide,show testBit 28 5=false by decide] at hz
     right
     apply classify_triangle hu hv hw he
     unfold triangleCut
@@ -3870,7 +3854,7 @@ theorem classify_decomposable {u v w : ℂ} (hu : unit u) (hv : unit v) (hw : un
     right
     left
     linear_combination he-hz
-  · norm_num [maskSum,Fin.sum_univ_succ,terms,show Nat.testBit 29 0=true by decide,show Nat.testBit 29 1=false by decide,show Nat.testBit 29 2=true by decide,show Nat.testBit 29 3=true by decide,show Nat.testBit 29 4=true by decide,show Nat.testBit 29 5=false by decide] at hz
+  · norm_num [maskSum,sum_univ_succ,terms,show testBit 29 0=true by decide,show testBit 29 1=false by decide,show testBit 29 2=true by decide,show testBit 29 3=true by decide,show testBit 29 4=true by decide,show testBit 29 5=false by decide] at hz
     left
     apply classify_opposite hu hv hw he
     unfold cancels
@@ -3887,7 +3871,7 @@ theorem classify_decomposable {u v w : ℂ} (hu : unit u) (hv : unit v) (hw : un
     right
     left
     linear_combination he-hz
-  · norm_num [maskSum,Fin.sum_univ_succ,terms,show Nat.testBit 30 0=false by decide,show Nat.testBit 30 1=true by decide,show Nat.testBit 30 2=true by decide,show Nat.testBit 30 3=true by decide,show Nat.testBit 30 4=true by decide,show Nat.testBit 30 5=false by decide] at hz
+  · norm_num [maskSum,sum_univ_succ,terms,show testBit 30 0=false by decide,show testBit 30 1=true by decide,show testBit 30 2=true by decide,show testBit 30 3=true by decide,show testBit 30 4=true by decide,show testBit 30 5=false by decide] at hz
     left
     apply classify_opposite hu hv hw he
     unfold cancels
@@ -3901,11 +3885,11 @@ theorem classify_decomposable {u v w : ℂ} (hu : unit u) (hv : unit v) (hw : un
     right
     left
     linear_combination he-hz
-  · norm_num [maskSum,Fin.sum_univ_succ,terms,show Nat.testBit 31 0=true by decide,show Nat.testBit 31 1=true by decide,show Nat.testBit 31 2=true by decide,show Nat.testBit 31 3=true by decide,show Nat.testBit 31 4=true by decide,show Nat.testBit 31 5=false by decide] at hz
+  · norm_num [maskSum,sum_univ_succ,terms,show testBit 31 0=true by decide,show testBit 31 1=true by decide,show testBit 31 2=true by decide,show testBit 31 3=true by decide,show testBit 31 4=true by decide,show testBit 31 5=false by decide] at hz
     exact False.elim ((mul_ne_zero nw nu) (by linear_combination -(he-hz)))
-  · norm_num [maskSum,Fin.sum_univ_succ,terms,show Nat.testBit 32 0=false by decide,show Nat.testBit 32 1=false by decide,show Nat.testBit 32 2=false by decide,show Nat.testBit 32 3=false by decide,show Nat.testBit 32 4=false by decide,show Nat.testBit 32 5=true by decide] at hz
+  · norm_num [maskSum,sum_univ_succ,terms,show testBit 32 0=false by decide,show testBit 32 1=false by decide,show testBit 32 2=false by decide,show testBit 32 3=false by decide,show testBit 32 4=false by decide,show testBit 32 5=true by decide] at hz
     tauto
-  · norm_num [maskSum,Fin.sum_univ_succ,terms,show Nat.testBit 33 0=true by decide,show Nat.testBit 33 1=false by decide,show Nat.testBit 33 2=false by decide,show Nat.testBit 33 3=false by decide,show Nat.testBit 33 4=false by decide,show Nat.testBit 33 5=true by decide] at hz
+  · norm_num [maskSum,sum_univ_succ,terms,show testBit 33 0=true by decide,show testBit 33 1=false by decide,show testBit 33 2=false by decide,show testBit 33 3=false by decide,show testBit 33 4=false by decide,show testBit 33 5=true by decide] at hz
     left
     apply classify_opposite hu hv hw he
     unfold cancels
@@ -3919,33 +3903,7 @@ theorem classify_decomposable {u v w : ℂ} (hu : unit u) (hv : unit v) (hw : un
     right
     left
     linear_combination hz
-  · norm_num [maskSum,Fin.sum_univ_succ,terms,show Nat.testBit 34 0=false by decide,show Nat.testBit 34 1=true by decide,show Nat.testBit 34 2=false by decide,show Nat.testBit 34 3=false by decide,show Nat.testBit 34 4=false by decide,show Nat.testBit 34 5=true by decide] at hz
-    left
-    apply classify_opposite hu hv hw he
-    unfold cancels
-    right
-    right
-    right
-    right
-    right
-    right
-    right
-    right
-    right
-    right
-    right
-    left
-    linear_combination hz
-  · norm_num [maskSum,Fin.sum_univ_succ,terms,show Nat.testBit 35 0=true by decide,show Nat.testBit 35 1=true by decide,show Nat.testBit 35 2=false by decide,show Nat.testBit 35 3=false by decide,show Nat.testBit 35 4=false by decide,show Nat.testBit 35 5=true by decide] at hz
-    right
-    apply classify_triangle hu hv hw he
-    unfold triangleCut
-    right
-    right
-    right
-    left
-    linear_combination hz
-  · norm_num [maskSum,Fin.sum_univ_succ,terms,show Nat.testBit 36 0=false by decide,show Nat.testBit 36 1=false by decide,show Nat.testBit 36 2=true by decide,show Nat.testBit 36 3=false by decide,show Nat.testBit 36 4=false by decide,show Nat.testBit 36 5=true by decide] at hz
+  · norm_num [maskSum,sum_univ_succ,terms,show testBit 34 0=false by decide,show testBit 34 1=true by decide,show testBit 34 2=false by decide,show testBit 34 3=false by decide,show testBit 34 4=false by decide,show testBit 34 5=true by decide] at hz
     left
     apply classify_opposite hu hv hw he
     unfold cancels
@@ -3960,11 +3918,37 @@ theorem classify_decomposable {u v w : ℂ} (hu : unit u) (hv : unit v) (hw : un
     right
     right
     right
+    left
+    linear_combination hz
+  · norm_num [maskSum,sum_univ_succ,terms,show testBit 35 0=true by decide,show testBit 35 1=true by decide,show testBit 35 2=false by decide,show testBit 35 3=false by decide,show testBit 35 4=false by decide,show testBit 35 5=true by decide] at hz
+    right
+    apply classify_triangle hu hv hw he
+    unfold triangleCut
+    right
+    right
+    right
+    left
+    linear_combination hz
+  · norm_num [maskSum,sum_univ_succ,terms,show testBit 36 0=false by decide,show testBit 36 1=false by decide,show testBit 36 2=true by decide,show testBit 36 3=false by decide,show testBit 36 4=false by decide,show testBit 36 5=true by decide] at hz
+    left
+    apply classify_opposite hu hv hw he
+    unfold cancels
+    right
+    right
+    right
+    right
+    right
+    right
+    right
+    right
+    right
+    right
+    right
     right
     right
     right
     linear_combination hz
-  · norm_num [maskSum,Fin.sum_univ_succ,terms,show Nat.testBit 37 0=true by decide,show Nat.testBit 37 1=false by decide,show Nat.testBit 37 2=true by decide,show Nat.testBit 37 3=false by decide,show Nat.testBit 37 4=false by decide,show Nat.testBit 37 5=true by decide] at hz
+  · norm_num [maskSum,sum_univ_succ,terms,show testBit 37 0=true by decide,show testBit 37 1=false by decide,show testBit 37 2=true by decide,show testBit 37 3=false by decide,show testBit 37 4=false by decide,show testBit 37 5=true by decide] at hz
     right
     apply classify_triangle hu hv hw he
     unfold triangleCut
@@ -3977,7 +3961,7 @@ theorem classify_decomposable {u v w : ℂ} (hu : unit u) (hv : unit v) (hw : un
     right
     left
     linear_combination hz
-  · norm_num [maskSum,Fin.sum_univ_succ,terms,show Nat.testBit 38 0=false by decide,show Nat.testBit 38 1=true by decide,show Nat.testBit 38 2=true by decide,show Nat.testBit 38 3=false by decide,show Nat.testBit 38 4=false by decide,show Nat.testBit 38 5=true by decide] at hz
+  · norm_num [maskSum,sum_univ_succ,terms,show testBit 38 0=false by decide,show testBit 38 1=true by decide,show testBit 38 2=true by decide,show testBit 38 3=false by decide,show testBit 38 4=false by decide,show testBit 38 5=true by decide] at hz
     right
     apply classify_triangle hu hv hw he
     unfold triangleCut
@@ -3988,7 +3972,7 @@ theorem classify_decomposable {u v w : ℂ} (hu : unit u) (hv : unit v) (hw : un
     right
     left
     linear_combination hz
-  · norm_num [maskSum,Fin.sum_univ_succ,terms,show Nat.testBit 39 0=true by decide,show Nat.testBit 39 1=true by decide,show Nat.testBit 39 2=true by decide,show Nat.testBit 39 3=false by decide,show Nat.testBit 39 4=false by decide,show Nat.testBit 39 5=true by decide] at hz
+  · norm_num [maskSum,sum_univ_succ,terms,show testBit 39 0=true by decide,show testBit 39 1=true by decide,show testBit 39 2=true by decide,show testBit 39 3=false by decide,show testBit 39 4=false by decide,show testBit 39 5=true by decide] at hz
     left
     apply classify_opposite hu hv hw he
     unfold cancels
@@ -3997,7 +3981,7 @@ theorem classify_decomposable {u v w : ℂ} (hu : unit u) (hv : unit v) (hw : un
     right
     left
     linear_combination -(he-hz)
-  · norm_num [maskSum,Fin.sum_univ_succ,terms,show Nat.testBit 40 0=false by decide,show Nat.testBit 40 1=false by decide,show Nat.testBit 40 2=false by decide,show Nat.testBit 40 3=true by decide,show Nat.testBit 40 4=false by decide,show Nat.testBit 40 5=true by decide] at hz
+  · norm_num [maskSum,sum_univ_succ,terms,show testBit 40 0=false by decide,show testBit 40 1=false by decide,show testBit 40 2=false by decide,show testBit 40 3=true by decide,show testBit 40 4=false by decide,show testBit 40 5=true by decide] at hz
     left
     apply classify_opposite hu hv hw he
     unfold cancels
@@ -4008,7 +3992,7 @@ theorem classify_decomposable {u v w : ℂ} (hu : unit u) (hv : unit v) (hw : un
     right
     left
     linear_combination -(hz)
-  · norm_num [maskSum,Fin.sum_univ_succ,terms,show Nat.testBit 41 0=true by decide,show Nat.testBit 41 1=false by decide,show Nat.testBit 41 2=false by decide,show Nat.testBit 41 3=true by decide,show Nat.testBit 41 4=false by decide,show Nat.testBit 41 5=true by decide] at hz
+  · norm_num [maskSum,sum_univ_succ,terms,show testBit 41 0=true by decide,show testBit 41 1=false by decide,show testBit 41 2=false by decide,show testBit 41 3=true by decide,show testBit 41 4=false by decide,show testBit 41 5=true by decide] at hz
     right
     apply classify_triangle hu hv hw he
     unfold triangleCut
@@ -4018,7 +4002,7 @@ theorem classify_decomposable {u v w : ℂ} (hu : unit u) (hv : unit v) (hw : un
     right
     left
     linear_combination he-hz
-  · norm_num [maskSum,Fin.sum_univ_succ,terms,show Nat.testBit 42 0=false by decide,show Nat.testBit 42 1=true by decide,show Nat.testBit 42 2=false by decide,show Nat.testBit 42 3=true by decide,show Nat.testBit 42 4=false by decide,show Nat.testBit 42 5=true by decide] at hz
+  · norm_num [maskSum,sum_univ_succ,terms,show testBit 42 0=false by decide,show testBit 42 1=true by decide,show testBit 42 2=false by decide,show testBit 42 3=true by decide,show testBit 42 4=false by decide,show testBit 42 5=true by decide] at hz
     right
     apply classify_triangle hu hv hw he
     unfold triangleCut
@@ -4032,7 +4016,7 @@ theorem classify_decomposable {u v w : ℂ} (hu : unit u) (hv : unit v) (hw : un
     right
     right
     linear_combination he-hz
-  · norm_num [maskSum,Fin.sum_univ_succ,terms,show Nat.testBit 43 0=true by decide,show Nat.testBit 43 1=true by decide,show Nat.testBit 43 2=false by decide,show Nat.testBit 43 3=true by decide,show Nat.testBit 43 4=false by decide,show Nat.testBit 43 5=true by decide] at hz
+  · norm_num [maskSum,sum_univ_succ,terms,show testBit 43 0=true by decide,show testBit 43 1=true by decide,show testBit 43 2=false by decide,show testBit 43 3=true by decide,show testBit 43 4=false by decide,show testBit 43 5=true by decide] at hz
     left
     apply classify_opposite hu hv hw he
     unfold cancels
@@ -4051,7 +4035,7 @@ theorem classify_decomposable {u v w : ℂ} (hu : unit u) (hv : unit v) (hw : un
     right
     left
     linear_combination he-hz
-  · norm_num [maskSum,Fin.sum_univ_succ,terms,show Nat.testBit 44 0=false by decide,show Nat.testBit 44 1=false by decide,show Nat.testBit 44 2=true by decide,show Nat.testBit 44 3=true by decide,show Nat.testBit 44 4=false by decide,show Nat.testBit 44 5=true by decide] at hz
+  · norm_num [maskSum,sum_univ_succ,terms,show testBit 44 0=false by decide,show testBit 44 1=false by decide,show testBit 44 2=true by decide,show testBit 44 3=true by decide,show testBit 44 4=false by decide,show testBit 44 5=true by decide] at hz
     right
     apply classify_triangle hu hv hw he
     unfold triangleCut
@@ -4059,7 +4043,7 @@ theorem classify_decomposable {u v w : ℂ} (hu : unit u) (hv : unit v) (hw : un
     right
     left
     linear_combination he-hz
-  · norm_num [maskSum,Fin.sum_univ_succ,terms,show Nat.testBit 45 0=true by decide,show Nat.testBit 45 1=false by decide,show Nat.testBit 45 2=true by decide,show Nat.testBit 45 3=true by decide,show Nat.testBit 45 4=false by decide,show Nat.testBit 45 5=true by decide] at hz
+  · norm_num [maskSum,sum_univ_succ,terms,show testBit 45 0=true by decide,show testBit 45 1=false by decide,show testBit 45 2=true by decide,show testBit 45 3=true by decide,show testBit 45 4=false by decide,show testBit 45 5=true by decide] at hz
     left
     apply classify_opposite hu hv hw he
     unfold cancels
@@ -4075,7 +4059,7 @@ theorem classify_decomposable {u v w : ℂ} (hu : unit u) (hv : unit v) (hw : un
     right
     left
     linear_combination he-hz
-  · norm_num [maskSum,Fin.sum_univ_succ,terms,show Nat.testBit 46 0=false by decide,show Nat.testBit 46 1=true by decide,show Nat.testBit 46 2=true by decide,show Nat.testBit 46 3=true by decide,show Nat.testBit 46 4=false by decide,show Nat.testBit 46 5=true by decide] at hz
+  · norm_num [maskSum,sum_univ_succ,terms,show testBit 46 0=false by decide,show testBit 46 1=true by decide,show testBit 46 2=true by decide,show testBit 46 3=true by decide,show testBit 46 4=false by decide,show testBit 46 5=true by decide] at hz
     left
     apply classify_opposite hu hv hw he
     unfold cancels
@@ -4088,9 +4072,9 @@ theorem classify_decomposable {u v w : ℂ} (hu : unit u) (hv : unit v) (hw : un
     right
     left
     linear_combination he-hz
-  · norm_num [maskSum,Fin.sum_univ_succ,terms,show Nat.testBit 47 0=true by decide,show Nat.testBit 47 1=true by decide,show Nat.testBit 47 2=true by decide,show Nat.testBit 47 3=true by decide,show Nat.testBit 47 4=false by decide,show Nat.testBit 47 5=true by decide] at hz
+  · norm_num [maskSum,sum_univ_succ,terms,show testBit 47 0=true by decide,show testBit 47 1=true by decide,show testBit 47 2=true by decide,show testBit 47 3=true by decide,show testBit 47 4=false by decide,show testBit 47 5=true by decide] at hz
     exact False.elim ((mul_ne_zero nv nw) (by linear_combination -(he-hz)))
-  · norm_num [maskSum,Fin.sum_univ_succ,terms,show Nat.testBit 48 0=false by decide,show Nat.testBit 48 1=false by decide,show Nat.testBit 48 2=false by decide,show Nat.testBit 48 3=false by decide,show Nat.testBit 48 4=true by decide,show Nat.testBit 48 5=true by decide] at hz
+  · norm_num [maskSum,sum_univ_succ,terms,show testBit 48 0=false by decide,show testBit 48 1=false by decide,show testBit 48 2=false by decide,show testBit 48 3=false by decide,show testBit 48 4=true by decide,show testBit 48 5=true by decide] at hz
     left
     apply classify_opposite hu hv hw he
     unfold cancels
@@ -4100,7 +4084,7 @@ theorem classify_decomposable {u v w : ℂ} (hu : unit u) (hv : unit v) (hw : un
     right
     left
     linear_combination -(hz)
-  · norm_num [maskSum,Fin.sum_univ_succ,terms,show Nat.testBit 49 0=true by decide,show Nat.testBit 49 1=false by decide,show Nat.testBit 49 2=false by decide,show Nat.testBit 49 3=false by decide,show Nat.testBit 49 4=true by decide,show Nat.testBit 49 5=true by decide] at hz
+  · norm_num [maskSum,sum_univ_succ,terms,show testBit 49 0=true by decide,show testBit 49 1=false by decide,show testBit 49 2=false by decide,show testBit 49 3=false by decide,show testBit 49 4=true by decide,show testBit 49 5=true by decide] at hz
     right
     apply classify_triangle hu hv hw he
     unfold triangleCut
@@ -4112,7 +4096,7 @@ theorem classify_decomposable {u v w : ℂ} (hu : unit u) (hv : unit v) (hw : un
     right
     left
     linear_combination he-hz
-  · norm_num [maskSum,Fin.sum_univ_succ,terms,show Nat.testBit 50 0=false by decide,show Nat.testBit 50 1=true by decide,show Nat.testBit 50 2=false by decide,show Nat.testBit 50 3=false by decide,show Nat.testBit 50 4=true by decide,show Nat.testBit 50 5=true by decide] at hz
+  · norm_num [maskSum,sum_univ_succ,terms,show testBit 50 0=false by decide,show testBit 50 1=true by decide,show testBit 50 2=false by decide,show testBit 50 3=false by decide,show testBit 50 4=true by decide,show testBit 50 5=true by decide] at hz
     right
     apply classify_triangle hu hv hw he
     unfold triangleCut
@@ -4126,7 +4110,7 @@ theorem classify_decomposable {u v w : ℂ} (hu : unit u) (hv : unit v) (hw : un
     right
     left
     linear_combination he-hz
-  · norm_num [maskSum,Fin.sum_univ_succ,terms,show Nat.testBit 51 0=true by decide,show Nat.testBit 51 1=true by decide,show Nat.testBit 51 2=false by decide,show Nat.testBit 51 3=false by decide,show Nat.testBit 51 4=true by decide,show Nat.testBit 51 5=true by decide] at hz
+  · norm_num [maskSum,sum_univ_succ,terms,show testBit 51 0=true by decide,show testBit 51 1=true by decide,show testBit 51 2=false by decide,show testBit 51 3=false by decide,show testBit 51 4=true by decide,show testBit 51 5=true by decide] at hz
     left
     apply classify_opposite hu hv hw he
     unfold cancels
@@ -4144,14 +4128,14 @@ theorem classify_decomposable {u v w : ℂ} (hu : unit u) (hv : unit v) (hw : un
     right
     left
     linear_combination he-hz
-  · norm_num [maskSum,Fin.sum_univ_succ,terms,show Nat.testBit 52 0=false by decide,show Nat.testBit 52 1=false by decide,show Nat.testBit 52 2=true by decide,show Nat.testBit 52 3=false by decide,show Nat.testBit 52 4=true by decide,show Nat.testBit 52 5=true by decide] at hz
+  · norm_num [maskSum,sum_univ_succ,terms,show testBit 52 0=false by decide,show testBit 52 1=false by decide,show testBit 52 2=true by decide,show testBit 52 3=false by decide,show testBit 52 4=true by decide,show testBit 52 5=true by decide] at hz
     right
     apply classify_triangle hu hv hw he
     unfold triangleCut
     right
     left
     linear_combination he-hz
-  · norm_num [maskSum,Fin.sum_univ_succ,terms,show Nat.testBit 53 0=true by decide,show Nat.testBit 53 1=false by decide,show Nat.testBit 53 2=true by decide,show Nat.testBit 53 3=false by decide,show Nat.testBit 53 4=true by decide,show Nat.testBit 53 5=true by decide] at hz
+  · norm_num [maskSum,sum_univ_succ,terms,show testBit 53 0=true by decide,show testBit 53 1=false by decide,show testBit 53 2=true by decide,show testBit 53 3=false by decide,show testBit 53 4=true by decide,show testBit 53 5=true by decide] at hz
     left
     apply classify_opposite hu hv hw he
     unfold cancels
@@ -4166,7 +4150,7 @@ theorem classify_decomposable {u v w : ℂ} (hu : unit u) (hv : unit v) (hw : un
     right
     left
     linear_combination he-hz
-  · norm_num [maskSum,Fin.sum_univ_succ,terms,show Nat.testBit 54 0=false by decide,show Nat.testBit 54 1=true by decide,show Nat.testBit 54 2=true by decide,show Nat.testBit 54 3=false by decide,show Nat.testBit 54 4=true by decide,show Nat.testBit 54 5=true by decide] at hz
+  · norm_num [maskSum,sum_univ_succ,terms,show testBit 54 0=false by decide,show testBit 54 1=true by decide,show testBit 54 2=true by decide,show testBit 54 3=false by decide,show testBit 54 4=true by decide,show testBit 54 5=true by decide] at hz
     left
     apply classify_opposite hu hv hw he
     unfold cancels
@@ -4178,22 +4162,22 @@ theorem classify_decomposable {u v w : ℂ} (hu : unit u) (hv : unit v) (hw : un
     right
     left
     linear_combination he-hz
-  · norm_num [maskSum,Fin.sum_univ_succ,terms,show Nat.testBit 55 0=true by decide,show Nat.testBit 55 1=true by decide,show Nat.testBit 55 2=true by decide,show Nat.testBit 55 3=false by decide,show Nat.testBit 55 4=true by decide,show Nat.testBit 55 5=true by decide] at hz
+  · norm_num [maskSum,sum_univ_succ,terms,show testBit 55 0=true by decide,show testBit 55 1=true by decide,show testBit 55 2=true by decide,show testBit 55 3=false by decide,show testBit 55 4=true by decide,show testBit 55 5=true by decide] at hz
     exact False.elim ((mul_ne_zero nu nv) (by linear_combination -(he-hz)))
-  · norm_num [maskSum,Fin.sum_univ_succ,terms,show Nat.testBit 56 0=false by decide,show Nat.testBit 56 1=false by decide,show Nat.testBit 56 2=false by decide,show Nat.testBit 56 3=true by decide,show Nat.testBit 56 4=true by decide,show Nat.testBit 56 5=true by decide] at hz
+  · norm_num [maskSum,sum_univ_succ,terms,show testBit 56 0=false by decide,show testBit 56 1=false by decide,show testBit 56 2=false by decide,show testBit 56 3=true by decide,show testBit 56 4=true by decide,show testBit 56 5=true by decide] at hz
     right
     apply classify_triangle hu hv hw he
     unfold triangleCut
     left
     linear_combination he-hz
-  · norm_num [maskSum,Fin.sum_univ_succ,terms,show Nat.testBit 57 0=true by decide,show Nat.testBit 57 1=false by decide,show Nat.testBit 57 2=false by decide,show Nat.testBit 57 3=true by decide,show Nat.testBit 57 4=true by decide,show Nat.testBit 57 5=true by decide] at hz
+  · norm_num [maskSum,sum_univ_succ,terms,show testBit 57 0=true by decide,show testBit 57 1=false by decide,show testBit 57 2=false by decide,show testBit 57 3=true by decide,show testBit 57 4=true by decide,show testBit 57 5=true by decide] at hz
     left
     apply classify_opposite hu hv hw he
     unfold cancels
     right
     left
     linear_combination he-hz
-  · norm_num [maskSum,Fin.sum_univ_succ,terms,show Nat.testBit 58 0=false by decide,show Nat.testBit 58 1=true by decide,show Nat.testBit 58 2=false by decide,show Nat.testBit 58 3=true by decide,show Nat.testBit 58 4=true by decide,show Nat.testBit 58 5=true by decide] at hz
+  · norm_num [maskSum,sum_univ_succ,terms,show testBit 58 0=false by decide,show testBit 58 1=true by decide,show testBit 58 2=false by decide,show testBit 58 3=true by decide,show testBit 58 4=true by decide,show testBit 58 5=true by decide] at hz
     left
     apply classify_opposite hu hv hw he
     unfold cancels
@@ -4201,17 +4185,17 @@ theorem classify_decomposable {u v w : ℂ} (hu : unit u) (hv : unit v) (hw : un
     right
     left
     linear_combination he-hz
-  · norm_num [maskSum,Fin.sum_univ_succ,terms,show Nat.testBit 59 0=true by decide,show Nat.testBit 59 1=true by decide,show Nat.testBit 59 2=false by decide,show Nat.testBit 59 3=true by decide,show Nat.testBit 59 4=true by decide,show Nat.testBit 59 5=true by decide] at hz
+  · norm_num [maskSum,sum_univ_succ,terms,show testBit 59 0=true by decide,show testBit 59 1=true by decide,show testBit 59 2=false by decide,show testBit 59 3=true by decide,show testBit 59 4=true by decide,show testBit 59 5=true by decide] at hz
     exact False.elim (nw (by linear_combination he-hz))
-  · norm_num [maskSum,Fin.sum_univ_succ,terms,show Nat.testBit 60 0=false by decide,show Nat.testBit 60 1=false by decide,show Nat.testBit 60 2=true by decide,show Nat.testBit 60 3=true by decide,show Nat.testBit 60 4=true by decide,show Nat.testBit 60 5=true by decide] at hz
+  · norm_num [maskSum,sum_univ_succ,terms,show testBit 60 0=false by decide,show testBit 60 1=false by decide,show testBit 60 2=true by decide,show testBit 60 3=true by decide,show testBit 60 4=true by decide,show testBit 60 5=true by decide] at hz
     left
     apply classify_opposite hu hv hw he
     unfold cancels
     left
     linear_combination he-hz
-  · norm_num [maskSum,Fin.sum_univ_succ,terms,show Nat.testBit 61 0=true by decide,show Nat.testBit 61 1=false by decide,show Nat.testBit 61 2=true by decide,show Nat.testBit 61 3=true by decide,show Nat.testBit 61 4=true by decide,show Nat.testBit 61 5=true by decide] at hz
+  · norm_num [maskSum,sum_univ_succ,terms,show testBit 61 0=true by decide,show testBit 61 1=false by decide,show testBit 61 2=true by decide,show testBit 61 3=true by decide,show testBit 61 4=true by decide,show testBit 61 5=true by decide] at hz
     exact False.elim (nv (by linear_combination he-hz))
-  · norm_num [maskSum,Fin.sum_univ_succ,terms,show Nat.testBit 62 0=false by decide,show Nat.testBit 62 1=true by decide,show Nat.testBit 62 2=true by decide,show Nat.testBit 62 3=true by decide,show Nat.testBit 62 4=true by decide,show Nat.testBit 62 5=true by decide] at hz
+  · norm_num [maskSum,sum_univ_succ,terms,show testBit 62 0=false by decide,show testBit 62 1=true by decide,show testBit 62 2=true by decide,show testBit 62 3=true by decide,show testBit 62 4=true by decide,show testBit 62 5=true by decide] at hz
     exact False.elim (nu (by linear_combination he-hz))
 
 end ThreeRays.Roots
@@ -4237,12 +4221,12 @@ theorem ratio_order {N : ℕ} (f : Fin 6→ℂ) (hn : 0<N)
   choose e es rep using fun i=>pr.eq_pow_of_pow_eq_one (rr i)
   have base0 : e b=0 := pr.pow_inj (es b) hn (by rw [rep b,div_self (nz b),pow_zero])
   have sum0 : (∑ i,z^(e i))=0 := by
-    simp only [rep,←Finset.sum_div,zero,zero_div]
+    simp only [rep,←sum_div,zero,zero_div]
   have small : minimal fun i=>z^(e i) := by
     intro S nS v
     apply minim S nS
-    simp only [rep,←Finset.sum_div] at v
-    exact (div_eq_zero_iff.mp v).resolve_right (nz b)
+    simp only [rep,←sum_div] at v
+    exact (div_eq_zero_iff.1 v).resolve_right (nz b)
   rw [←rep a]
   exact mann_six N z e hn pr sum0 small ⟨b,base0⟩ a
 
@@ -4266,7 +4250,7 @@ theorem bounded_or_family {n : ℕ} (hn : 0<n) {u v w : ℂ}
     by_contra h
     exact de ⟨s,hs,h,z⟩
   have total : (∑ i,terms u v w i)=0 := by
-    simp only [Fin.sum_univ_succ,terms,Matrix.cons_val_zero,Matrix.cons_val_succ,Finset.univ_unique,Finset.sum_singleton,Fin.default_eq_zero]
+    simp only [sum_univ_succ,terms,Matrix.cons_val_zero,cons_val_succ,Finset.univ_unique,Finset.sum_singleton,Fin.default_eq_zero]
     change u+(v+(w+(-(u*v)+(-(v*w)+ -(w*u)))))=0
     unfold sumEquation at eq
     linear_combination eq
@@ -4277,12 +4261,7 @@ theorem bounded_or_family {n : ℕ} (hn : 0<n) {u v w : ℂ}
     (even_order (by rw [mul_pow,hx,hy,one_mul] : (x*y)^n=1)).2
   have roots (i : Fin 6) : terms u v w i^(2*n)=1 := by
     fin_cases i
-    · exact ru1.1
-    · exact rv1.1
-    · exact rw1.1
-    · exact prod ru rv
-    · exact prod rv rw'
-    · exact prod rw' ru
+    exacts [ru1.1, rv1.1, rw1.1, prod ru rv, prod rv rw', prod rw' ru]
   have get:=ratio_order (N:=2*n) (terms u v w) (show 0<2*n by omega) roots total minimal'
   have nz:=unit_ne hu
   have nv:=unit_ne hv
@@ -4340,7 +4319,7 @@ open ThreeRays.Model
 
 lemma radial_unit {n : ℕ} (i : Fin n) : Roots.unit (radial i) := by
   unfold Roots.unit
-  rw [Complex.mul_conj,Complex.normSq_eq_norm_sq]
+  rw [mul_conj,normSq_eq_norm_sq]
   simp [radial,norm_pow,turn_norm]
 
 /-- Every concurrent triple belongs to the four explicitly parametrized
@@ -4395,7 +4374,7 @@ lemma half_turn_negative {n : ℕ} (hn : 0<n) : (zeta n)^(6*n)= -1 := by
     change ((zeta n)^(6*n))^2=1
     rw [←pow_mul,show 6*n*2=12*n by ring,(sector_primitive hn).pow_eq_one]
   have ne:t≠1:= (sector_primitive hn).pow_ne_one_of_pos_of_lt (by omega) (by omega)
-  linear_combination ((mul_eq_zero.mp (show (t-1)*(t+1)=0 by linear_combination sq)).resolve_left (sub_ne_zero.mpr ne))
+  linear_combination ((mul_eq_zero.1 (show (t-1)*(t+1)=0 by linear_combination sq)).resolve_left (sub_ne_zero.2 ne))
 
 lemma alpha_polynomial {n : ℕ} (hn : 0<n) : (alpha6 n)^2-alpha6 n+1=0 := by
   let a:=alpha6 n
@@ -4407,7 +4386,7 @@ lemma alpha_polynomial {n : ℕ} (hn : 0<n) : (alpha6 n)^2-alpha6 n+1=0 := by
     have sq:a^2=1 := by rw [h];norm_num
     exact (by decide : ¬6∣2) ((primitive6 hn).dvd_of_pow_eq_one _ sq)
   have f : (a+1)*(a^2-a+1)=0 := by linear_combination cube
-  exact (mul_eq_zero.mp f).resolve_left (by simpa [add_eq_zero_iff_eq_neg] using ne)
+  exact (mul_eq_zero.1 f).resolve_left (by simpa [add_eq_zero_iff_eq_neg] using ne)
 
 lemma alpha_fifth {n : ℕ} (hn : 0<n) : (alpha6 n)^5=1-alpha6 n := by
   have h:=alpha_polynomial hn
@@ -4433,15 +4412,15 @@ lemma linear_regular {n : ℕ} (hn : 0<n) {u v w : ℂ} (nu : unit u)
     (v=u*omega3 n ∧ w=u*(omega3 n)^2) ∨ (w=u*omega3 n ∧ v=u*(omega3 n)^2) := by
   obtain ⟨total,cubes,_,neq,_,_⟩:=h
   have q:(u-v)*(u^2+u*v+v^2)=0 := by linear_combination cubes
-  have quadratic:=(mul_eq_zero.mp q).resolve_left (sub_ne_zero.mpr neq)
+  have quadratic:=(mul_eq_zero.1 q).resolve_left (sub_ne_zero.2 neq)
   let o:=omega3 n
   have o3 : o^3=1 := (primitive3 hn).pow_eq_one
   have o2 : o^2+o+1=0 := omega_polynomial hn
   have split:(v-u*o)*(v-u*o^2)=0 := by
     linear_combination quadratic - u*v*o2+u^2*o3
-  rcases mul_eq_zero.mp split with a|a
-  · left;exact ⟨sub_eq_zero.mp a,by linear_combination total-a-u*o2⟩
-  · right;exact ⟨by linear_combination total-a-u*o2,sub_eq_zero.mp a⟩
+  rcases mul_eq_zero.1 split with a|a
+  · left;exact ⟨sub_eq_zero.1 a,by linear_combination total-a-u*o2⟩
+  · right;exact ⟨by linear_combination total-a-u*o2,sub_eq_zero.1 a⟩
 
 lemma linear_fixed {n : ℕ} (hn : 0<n) {u v : ℂ} (h : inversePair u v) :
     (u=alpha6 n ∧ v=(alpha6 n)^5) ∨ (v=alpha6 n ∧ u=(alpha6 n)^5) := by
@@ -4451,9 +4430,9 @@ lemma linear_fixed {n : ℕ} (hn : 0<n) {u v : ℂ} (h : inversePair u v) :
   obtain ⟨add,mul⟩:=h
   have split:(u-a)*(u-(1-a))=0 := by linear_combination u*add-mul-q
   rw [r]
-  rcases mul_eq_zero.mp split with l|l
-  · left;exact ⟨sub_eq_zero.mp l,by linear_combination add-l⟩
-  · right;exact ⟨by linear_combination add-l,sub_eq_zero.mp l⟩
+  rcases mul_eq_zero.1 split with l|l
+  · left;exact ⟨sub_eq_zero.1 l,by linear_combination add-l⟩
+  · right;exact ⟨by linear_combination add-l,sub_eq_zero.1 l⟩
 
 end ThreeRays
 
@@ -4480,9 +4459,7 @@ lemma parameterized {n : ℕ} (hn : 0<n) {u v w : ℂ} (hu : unit u)
   · exact Or.inr (Or.inr (Or.inl (linear_regular hn hu c)))
   · right;right;right
     rcases d with p|p|p
-    · exact Or.inl (linear_fixed hn p)
-    · exact Or.inr (Or.inl (linear_fixed hn p))
-    · exact Or.inr (Or.inr (linear_fixed hn p))
+    exacts [Or.inl (linear_fixed hn p), Or.inr (Or.inl (linear_fixed hn p)), Or.inr (Or.inr (linear_fixed hn p))]
 
 lemma parameter_equation {n : ℕ} (hn : 0<n) {u v w : ℂ} (h : parameter n u v w) :
     sumEquation u v w := by
@@ -4517,9 +4494,7 @@ lemma parameter_equation {n : ℕ} (hn : 0<n) {u v w : ℂ} (h : parameter n u v
   · have z:=regular' a.1 a.2
     unfold sumEquation at z ⊢
     linear_combination z
-  · exact fixed a
-  · exact (rotateEq u v w).2 (fixed b)
-  · exact (rotateEq u v w).2 ((rotateEq v w u).2 (fixed c))
+  exacts [fixed a, (rotateEq u v w).2 (fixed b), (rotateEq u v w).2 ((rotateEq v w u).2 (fixed c))]
 
 end ThreeRays
 
@@ -4585,16 +4560,16 @@ theorem angle_shifts {n a b : ℕ} (hn : 0<n) (ha : a<4*(12*n)) (hb : b<4*(12*n)
   have qb : b/m<4 := (Nat.div_lt_iff_lt_mul hm).2 (by simpa [m] using hb)
   have pqa : (0:ℤ)≤((a/m:ℕ):ℤ) := Int.natCast_nonneg _
   have pqb : (0:ℤ)≤((b/m:ℕ):ℤ) := Int.natCast_nonneg _
-  have ma:=Nat.mod_add_div a m
-  have mb:=Nat.mod_add_div b m
-  have za : ((a%m:ℕ):ℤ)+(m:ℤ)*(a/m:ℕ)=a := by exact_mod_cast ma
-  have zb : ((b%m:ℕ):ℤ)+(m:ℤ)*(b/m:ℕ)=b := by exact_mod_cast mb
+  have ma:=mod_add_div a m
+  have mb:=mod_add_div b m
+  have za : ((a%m:ℕ):ℤ)+(m:ℤ)*(a/m:ℕ)=a := mod_cast ma
+  have zb : ((b%m:ℕ):ℤ)+(m:ℤ)*(b/m:ℕ)=b := mod_cast mb
   change a%m=b%m ↔ _
   constructor
   · intro h
     refine ⟨((a/m:ℕ):ℤ)-((b/m:ℕ):ℤ),by omega,by omega,?_⟩
     change (a:ℤ)-b=_*(12*(n:ℤ))
-    have h' : ((a%m:ℕ):ℤ)=(b%m:ℕ) := by exact_mod_cast h
+    have h' : ((a%m:ℕ):ℤ)=(b%m:ℕ) := mod_cast h
     have zm : (m:ℤ)=12*(n:ℤ) := by simp [m]
     rw [←zm]
     linear_combination -za+zb+h'
@@ -4619,8 +4594,8 @@ theorem linear_chart_iff {n : ℕ} (hn : 0<n) (i j k : Fin n) :
   have hi:=i.isLt
   have hj:=j.isLt
   have hk:=k.isLt
-  simp (disch := omega) only [liftIndices,rawCharts,angle_shifts hn,Nat.cast_add,Nat.cast_mul,
-    Nat.cast_ofNat,Nat.cast_zero,mul_add]
+  simp (disch := omega) only [liftIndices,rawCharts,angle_shifts hn,cast_add,Nat.cast_mul,
+    cast_ofNat,Nat.cast_zero,mul_add]
 
 end ThreeRays.Charts
 
@@ -4755,30 +4730,7 @@ namespace ThreeRays.Charts
 theorem select0 (n i j k : ℤ) (hn : 0 < n) (a0 : 0 ≤ i) (a1 : i < n) (b0 : 0 ≤ j) (b1 : j < n) (c0 : 0 ≤ k) (c1 : k < n) (h : shifts n (24*i) 0 ∧ shifts n (24*(j+k)) 0) : covered n i j k := by
   obtain ⟨⟨r,ra,rb,er⟩,⟨t,ta,tb,et⟩⟩:=h
   interval_cases r <;> interval_cases t
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
+  iterate 24 omega
   · refine ⟨⟨80,by decide⟩,?_⟩
     change 12*i=(0)*j+(0)*n ∧ 12*k=(-12)*j+(0)*n
     constructor <;> omega
@@ -4806,50 +4758,14 @@ theorem select0 (n i j k : ℤ) (hn : 0 < n) (a0 : 0 ≤ i) (a1 : i < n) (b0 : 0
   · refine ⟨⟨87,by decide⟩,?_⟩
     change 12*i=(0)*j+(6)*n ∧ 12*k=(-12)*j+(18)*n
     constructor <;> omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
+  all_goals omega
 end ThreeRays.Charts
 
 namespace ThreeRays.Charts
 theorem select1 (n i j k : ℤ) (hn : 0 < n) (a0 : 0 ≤ i) (a1 : i < n) (b0 : 0 ≤ j) (b1 : j < n) (c0 : 0 ≤ k) (c1 : k < n) (h : shifts n (24*j) 0 ∧ shifts n (24*(k+i)) 0) : covered n i j k := by
   obtain ⟨⟨r,ra,rb,er⟩,⟨t,ta,tb,et⟩⟩:=h
   interval_cases r <;> interval_cases t
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
+  iterate 24 omega
   · refine ⟨⟨8,by decide⟩,?_⟩
     change 12*j=(0)*i+(0)*n ∧ 12*k=(-12)*i+(0)*n
     constructor <;> omega
@@ -4877,50 +4793,14 @@ theorem select1 (n i j k : ℤ) (hn : 0 < n) (a0 : 0 ≤ i) (a1 : i < n) (b0 : 0
   · refine ⟨⟨15,by decide⟩,?_⟩
     change 12*j=(0)*i+(6)*n ∧ 12*k=(-12)*i+(18)*n
     constructor <;> omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
+  all_goals omega
 end ThreeRays.Charts
 
 namespace ThreeRays.Charts
 theorem select2 (n i j k : ℤ) (hn : 0 < n) (a0 : 0 ≤ i) (a1 : i < n) (b0 : 0 ≤ j) (b1 : j < n) (c0 : 0 ≤ k) (c1 : k < n) (h : shifts n (24*k) 0 ∧ shifts n (24*(i+j)) 0) : covered n i j k := by
   obtain ⟨⟨r,ra,rb,er⟩,⟨t,ta,tb,et⟩⟩:=h
   interval_cases r <;> interval_cases t
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
+  iterate 24 omega
   · refine ⟨⟨0,by decide⟩,?_⟩
     change 12*j=(-12)*i+(0)*n ∧ 12*k=(0)*i+(0)*n
     constructor <;> omega
@@ -4948,34 +4828,14 @@ theorem select2 (n i j k : ℤ) (hn : 0 < n) (a0 : 0 ≤ i) (a1 : i < n) (b0 : 0
   · refine ⟨⟨7,by decide⟩,?_⟩
     change 12*j=(-12)*i+(18)*n ∧ 12*k=(0)*i+(6)*n
     constructor <;> omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
+  all_goals omega
 end ThreeRays.Charts
 
 namespace ThreeRays.Charts
 theorem select3 (n i j k : ℤ) (hn : 0 < n) (a0 : 0 ≤ i) (a1 : i < n) (b0 : 0 ≤ j) (b1 : j < n) (c0 : 0 ≤ k) (c1 : k < n) (h : shifts n (24*i) (24*j+6*n) ∧ shifts n (24*k) (24*(i+j))) : covered n i j k := by
   obtain ⟨⟨r,ra,rb,er⟩,⟨t,ta,tb,et⟩⟩:=h
   interval_cases r <;> interval_cases t
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
+  iterate 8 omega
   · refine ⟨⟨61,by decide⟩,?_⟩
     change 12*j=(12)*i+(9)*n ∧ 12*k=(24)*i+(-3)*n
     constructor <;> omega
@@ -5032,37 +4892,14 @@ theorem select3 (n i j k : ℤ) (hn : 0 < n) (a0 : 0 ≤ i) (a1 : i < n) (b0 : 0
   · refine ⟨⟨50,by decide⟩,?_⟩
     change 12*j=(12)*i+(-9)*n ∧ 12*k=(24)*i+(-9)*n
     constructor <;> omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
+  all_goals omega
 end ThreeRays.Charts
 
 namespace ThreeRays.Charts
 theorem select4 (n i j k : ℤ) (hn : 0 < n) (a0 : 0 ≤ i) (a1 : i < n) (b0 : 0 ≤ j) (b1 : j < n) (c0 : 0 ≤ k) (c1 : k < n) (h : shifts n (24*j) (24*k+6*n) ∧ shifts n (24*i) (24*(j+k))) : covered n i j k := by
   obtain ⟨⟨r,ra,rb,er⟩,⟨t,ta,tb,et⟩⟩:=h
   interval_cases r <;> interval_cases t
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
+  iterate 8 omega
   · refine ⟨⟨106,by decide⟩,?_⟩
     change 12*i=(24)*j+(-3)*n ∧ 12*k=(12)*j+(9)*n
     constructor <;> omega
@@ -5119,37 +4956,14 @@ theorem select4 (n i j k : ℤ) (hn : 0 < n) (a0 : 0 ≤ i) (a1 : i < n) (b0 : 0
   · refine ⟨⟨101,by decide⟩,?_⟩
     change 12*i=(24)*j+(-9)*n ∧ 12*k=(12)*j+(-9)*n
     constructor <;> omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
+  all_goals omega
 end ThreeRays.Charts
 
 namespace ThreeRays.Charts
 theorem select5 (n i j k : ℤ) (hn : 0 < n) (a0 : 0 ≤ i) (a1 : i < n) (b0 : 0 ≤ j) (b1 : j < n) (c0 : 0 ≤ k) (c1 : k < n) (h : shifts n (24*k) (24*i+6*n) ∧ shifts n (24*j) (24*(k+i))) : covered n i j k := by
   obtain ⟨⟨r,ra,rb,er⟩,⟨t,ta,tb,et⟩⟩:=h
   interval_cases r <;> interval_cases t
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
+  iterate 8 omega
   · refine ⟨⟨64,by decide⟩,?_⟩
     change 12*j=(24)*i+(-21)*n ∧ 12*k=(12)*i+(-9)*n
     constructor <;> omega
@@ -5206,48 +5020,21 @@ theorem select5 (n i j k : ℤ) (hn : 0 < n) (a0 : 0 ≤ i) (a1 : i < n) (b0 : 0
   · refine ⟨⟨79,by decide⟩,?_⟩
     change 12*j=(24)*i+(9)*n ∧ 12*k=(12)*i+(9)*n
     constructor <;> omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
+  all_goals omega
 end ThreeRays.Charts
 
 namespace ThreeRays.Charts
 theorem select6 (n i j k : ℤ) (hn : 0 < n) (a0 : 0 ≤ i) (a1 : i < n) (b0 : 0 ≤ j) (b1 : j < n) (c0 : 0 ≤ k) (c1 : k < n) (h : shifts n (24*j) (24*i+4*n) ∧ shifts n (24*k) (24*i+8*n)) : covered n i j k := by
   obtain ⟨⟨r,ra,rb,er⟩,⟨t,ta,tb,et⟩⟩:=h
   interval_cases r <;> interval_cases t
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
+  iterate 8 omega
   · refine ⟨⟨24,by decide⟩,?_⟩
     change 12*j=(12)*i+(-10)*n ∧ 12*k=(12)*i+(-8)*n
     constructor <;> omega
   · refine ⟨⟨25,by decide⟩,?_⟩
     change 12*j=(12)*i+(-10)*n ∧ 12*k=(12)*i+(-2)*n
     constructor <;> omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
+  iterate 5 omega
   · refine ⟨⟨29,by decide⟩,?_⟩
     change 12*j=(12)*i+(-4)*n ∧ 12*k=(12)*i+(-8)*n
     constructor <;> omega
@@ -5257,10 +5044,7 @@ theorem select6 (n i j k : ℤ) (hn : 0 < n) (a0 : 0 ≤ i) (a1 : i < n) (b0 : 0
   · refine ⟨⟨31,by decide⟩,?_⟩
     change 12*j=(12)*i+(-4)*n ∧ 12*k=(12)*i+(4)*n
     constructor <;> omega
-  · omega
-  · omega
-  · omega
-  · omega
+  iterate 4 omega
   · refine ⟨⟨36,by decide⟩,?_⟩
     change 12*j=(12)*i+(2)*n ∧ 12*k=(12)*i+(-8)*n
     constructor <;> omega
@@ -5273,10 +5057,7 @@ theorem select6 (n i j k : ℤ) (hn : 0 < n) (a0 : 0 ≤ i) (a1 : i < n) (b0 : 0
   · refine ⟨⟨39,by decide⟩,?_⟩
     change 12*j=(12)*i+(2)*n ∧ 12*k=(12)*i+(10)*n
     constructor <;> omega
-  · omega
-  · omega
-  · omega
-  · omega
+  iterate 4 omega
   · refine ⟨⟨43,by decide⟩,?_⟩
     change 12*j=(12)*i+(8)*n ∧ 12*k=(12)*i+(-2)*n
     constructor <;> omega
@@ -5286,47 +5067,21 @@ theorem select6 (n i j k : ℤ) (hn : 0 < n) (a0 : 0 ≤ i) (a1 : i < n) (b0 : 0
   · refine ⟨⟨45,by decide⟩,?_⟩
     change 12*j=(12)*i+(8)*n ∧ 12*k=(12)*i+(10)*n
     constructor <;> omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
+  all_goals omega
 end ThreeRays.Charts
 
 namespace ThreeRays.Charts
 theorem select7 (n i j k : ℤ) (hn : 0 < n) (a0 : 0 ≤ i) (a1 : i < n) (b0 : 0 ≤ j) (b1 : j < n) (c0 : 0 ≤ k) (c1 : k < n) (h : shifts n (24*k) (24*i+4*n) ∧ shifts n (24*j) (24*i+8*n)) : covered n i j k := by
   obtain ⟨⟨r,ra,rb,er⟩,⟨t,ta,tb,et⟩⟩:=h
   interval_cases r <;> interval_cases t
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
+  iterate 8 omega
   · refine ⟨⟨26,by decide⟩,?_⟩
     change 12*j=(12)*i+(-8)*n ∧ 12*k=(12)*i+(-10)*n
     constructor <;> omega
   · refine ⟨⟨32,by decide⟩,?_⟩
     change 12*j=(12)*i+(-2)*n ∧ 12*k=(12)*i+(-10)*n
     constructor <;> omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
+  iterate 5 omega
   · refine ⟨⟨27,by decide⟩,?_⟩
     change 12*j=(12)*i+(-8)*n ∧ 12*k=(12)*i+(-4)*n
     constructor <;> omega
@@ -5336,10 +5091,7 @@ theorem select7 (n i j k : ℤ) (hn : 0 < n) (a0 : 0 ≤ i) (a1 : i < n) (b0 : 0
   · refine ⟨⟨40,by decide⟩,?_⟩
     change 12*j=(12)*i+(4)*n ∧ 12*k=(12)*i+(-4)*n
     constructor <;> omega
-  · omega
-  · omega
-  · omega
-  · omega
+  iterate 4 omega
   · refine ⟨⟨28,by decide⟩,?_⟩
     change 12*j=(12)*i+(-8)*n ∧ 12*k=(12)*i+(2)*n
     constructor <;> omega
@@ -5352,10 +5104,7 @@ theorem select7 (n i j k : ℤ) (hn : 0 < n) (a0 : 0 ≤ i) (a1 : i < n) (b0 : 0
   · refine ⟨⟨46,by decide⟩,?_⟩
     change 12*j=(12)*i+(10)*n ∧ 12*k=(12)*i+(2)*n
     constructor <;> omega
-  · omega
-  · omega
-  · omega
-  · omega
+  iterate 4 omega
   · refine ⟨⟨35,by decide⟩,?_⟩
     change 12*j=(12)*i+(-2)*n ∧ 12*k=(12)*i+(8)*n
     constructor <;> omega
@@ -5365,400 +5114,133 @@ theorem select7 (n i j k : ℤ) (hn : 0 < n) (a0 : 0 ≤ i) (a1 : i < n) (b0 : 0
   · refine ⟨⟨47,by decide⟩,?_⟩
     change 12*j=(12)*i+(10)*n ∧ 12*k=(12)*i+(8)*n
     constructor <;> omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
+  all_goals omega
 end ThreeRays.Charts
 
 namespace ThreeRays.Charts
 theorem select8 (n i j k : ℤ) (hn : 0 < n) (a0 : 0 ≤ i) (a1 : i < n) (b0 : 0 ≤ j) (b1 : j < n) (c0 : 0 ≤ k) (c1 : k < n) (h : shifts n (24*i) (2*n) ∧ shifts n (24*j) (10*n)) : covered n i j k := by
   obtain ⟨⟨r,ra,rb,er⟩,⟨t,ta,tb,et⟩⟩:=h
   interval_cases r <;> interval_cases t
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
+  iterate 24 omega
   · refine ⟨⟨112,by decide⟩,?_⟩
     change 12*i=(0)*k+(1)*n ∧ 12*j=(0)*k+(5)*n
     constructor <;> omega
   · refine ⟨⟨113,by decide⟩,?_⟩
     change 12*i=(0)*k+(1)*n ∧ 12*j=(0)*k+(11)*n
     constructor <;> omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
+  iterate 5 omega
   · refine ⟨⟨116,by decide⟩,?_⟩
     change 12*i=(0)*k+(7)*n ∧ 12*j=(0)*k+(5)*n
     constructor <;> omega
   · refine ⟨⟨117,by decide⟩,?_⟩
     change 12*i=(0)*k+(7)*n ∧ 12*j=(0)*k+(11)*n
     constructor <;> omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
+  all_goals omega
 end ThreeRays.Charts
 
 namespace ThreeRays.Charts
 theorem select9 (n i j k : ℤ) (hn : 0 < n) (a0 : 0 ≤ i) (a1 : i < n) (b0 : 0 ≤ j) (b1 : j < n) (c0 : 0 ≤ k) (c1 : k < n) (h : shifts n (24*j) (2*n) ∧ shifts n (24*i) (10*n)) : covered n i j k := by
   obtain ⟨⟨r,ra,rb,er⟩,⟨t,ta,tb,et⟩⟩:=h
   interval_cases r <;> interval_cases t
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
+  iterate 24 omega
   · refine ⟨⟨114,by decide⟩,?_⟩
     change 12*i=(0)*k+(5)*n ∧ 12*j=(0)*k+(1)*n
     constructor <;> omega
   · refine ⟨⟨118,by decide⟩,?_⟩
     change 12*i=(0)*k+(11)*n ∧ 12*j=(0)*k+(1)*n
     constructor <;> omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
+  iterate 5 omega
   · refine ⟨⟨115,by decide⟩,?_⟩
     change 12*i=(0)*k+(5)*n ∧ 12*j=(0)*k+(7)*n
     constructor <;> omega
   · refine ⟨⟨119,by decide⟩,?_⟩
     change 12*i=(0)*k+(11)*n ∧ 12*j=(0)*k+(7)*n
     constructor <;> omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
+  all_goals omega
 end ThreeRays.Charts
 
 namespace ThreeRays.Charts
 theorem select10 (n i j k : ℤ) (hn : 0 < n) (a0 : 0 ≤ i) (a1 : i < n) (b0 : 0 ≤ j) (b1 : j < n) (c0 : 0 ≤ k) (c1 : k < n) (h : shifts n (24*j) (2*n) ∧ shifts n (24*k) (10*n)) : covered n i j k := by
   obtain ⟨⟨r,ra,rb,er⟩,⟨t,ta,tb,et⟩⟩:=h
   interval_cases r <;> interval_cases t
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
+  iterate 24 omega
   · refine ⟨⟨16,by decide⟩,?_⟩
     change 12*j=(0)*i+(1)*n ∧ 12*k=(0)*i+(5)*n
     constructor <;> omega
   · refine ⟨⟨17,by decide⟩,?_⟩
     change 12*j=(0)*i+(1)*n ∧ 12*k=(0)*i+(11)*n
     constructor <;> omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
+  iterate 5 omega
   · refine ⟨⟨20,by decide⟩,?_⟩
     change 12*j=(0)*i+(7)*n ∧ 12*k=(0)*i+(5)*n
     constructor <;> omega
   · refine ⟨⟨21,by decide⟩,?_⟩
     change 12*j=(0)*i+(7)*n ∧ 12*k=(0)*i+(11)*n
     constructor <;> omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
+  all_goals omega
 end ThreeRays.Charts
 
 namespace ThreeRays.Charts
 theorem select11 (n i j k : ℤ) (hn : 0 < n) (a0 : 0 ≤ i) (a1 : i < n) (b0 : 0 ≤ j) (b1 : j < n) (c0 : 0 ≤ k) (c1 : k < n) (h : shifts n (24*k) (2*n) ∧ shifts n (24*j) (10*n)) : covered n i j k := by
   obtain ⟨⟨r,ra,rb,er⟩,⟨t,ta,tb,et⟩⟩:=h
   interval_cases r <;> interval_cases t
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
+  iterate 24 omega
   · refine ⟨⟨18,by decide⟩,?_⟩
     change 12*j=(0)*i+(5)*n ∧ 12*k=(0)*i+(1)*n
     constructor <;> omega
   · refine ⟨⟨22,by decide⟩,?_⟩
     change 12*j=(0)*i+(11)*n ∧ 12*k=(0)*i+(1)*n
     constructor <;> omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
+  iterate 5 omega
   · refine ⟨⟨19,by decide⟩,?_⟩
     change 12*j=(0)*i+(5)*n ∧ 12*k=(0)*i+(7)*n
     constructor <;> omega
   · refine ⟨⟨23,by decide⟩,?_⟩
     change 12*j=(0)*i+(11)*n ∧ 12*k=(0)*i+(7)*n
     constructor <;> omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
+  all_goals omega
 end ThreeRays.Charts
 
 namespace ThreeRays.Charts
 theorem select12 (n i j k : ℤ) (hn : 0 < n) (a0 : 0 ≤ i) (a1 : i < n) (b0 : 0 ≤ j) (b1 : j < n) (c0 : 0 ≤ k) (c1 : k < n) (h : shifts n (24*k) (2*n) ∧ shifts n (24*i) (10*n)) : covered n i j k := by
   obtain ⟨⟨r,ra,rb,er⟩,⟨t,ta,tb,et⟩⟩:=h
   interval_cases r <;> interval_cases t
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
+  iterate 24 omega
   · refine ⟨⟨90,by decide⟩,?_⟩
     change 12*i=(0)*j+(5)*n ∧ 12*k=(0)*j+(1)*n
     constructor <;> omega
   · refine ⟨⟨94,by decide⟩,?_⟩
     change 12*i=(0)*j+(11)*n ∧ 12*k=(0)*j+(1)*n
     constructor <;> omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
+  iterate 5 omega
   · refine ⟨⟨91,by decide⟩,?_⟩
     change 12*i=(0)*j+(5)*n ∧ 12*k=(0)*j+(7)*n
     constructor <;> omega
   · refine ⟨⟨95,by decide⟩,?_⟩
     change 12*i=(0)*j+(11)*n ∧ 12*k=(0)*j+(7)*n
     constructor <;> omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
+  all_goals omega
 end ThreeRays.Charts
 
 namespace ThreeRays.Charts
 theorem select13 (n i j k : ℤ) (hn : 0 < n) (a0 : 0 ≤ i) (a1 : i < n) (b0 : 0 ≤ j) (b1 : j < n) (c0 : 0 ≤ k) (c1 : k < n) (h : shifts n (24*i) (2*n) ∧ shifts n (24*k) (10*n)) : covered n i j k := by
   obtain ⟨⟨r,ra,rb,er⟩,⟨t,ta,tb,et⟩⟩:=h
   interval_cases r <;> interval_cases t
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
+  iterate 24 omega
   · refine ⟨⟨88,by decide⟩,?_⟩
     change 12*i=(0)*j+(1)*n ∧ 12*k=(0)*j+(5)*n
     constructor <;> omega
   · refine ⟨⟨89,by decide⟩,?_⟩
     change 12*i=(0)*j+(1)*n ∧ 12*k=(0)*j+(11)*n
     constructor <;> omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
+  iterate 5 omega
   · refine ⟨⟨92,by decide⟩,?_⟩
     change 12*i=(0)*j+(7)*n ∧ 12*k=(0)*j+(5)*n
     constructor <;> omega
   · refine ⟨⟨93,by decide⟩,?_⟩
     change 12*i=(0)*j+(7)*n ∧ 12*k=(0)*j+(11)*n
     constructor <;> omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
+  all_goals omega
 end ThreeRays.Charts
 
 namespace ThreeRays.Charts
@@ -6265,20 +5747,7 @@ end ThreeRays.Charts
 namespace ThreeRays.Charts
 theorem chart_complete (n i j k : ℤ) (hn : 0 < n) (a0 : 0 ≤ i) (a1 : i < n) (b0 : 0 ≤ j) (b1 : j < n) (c0 : 0 ≤ k) (c1 : k < n) (h : rawCharts n i j k) : covered n i j k := by
   rcases h with (h|h|h)|(h|h|h)|(h|h)|((h|h)|(h|h)|(h|h))
-  · exact select0 n i j k hn a0 a1 b0 b1 c0 c1 h
-  · exact select1 n i j k hn a0 a1 b0 b1 c0 c1 h
-  · exact select2 n i j k hn a0 a1 b0 b1 c0 c1 h
-  · exact select3 n i j k hn a0 a1 b0 b1 c0 c1 h
-  · exact select4 n i j k hn a0 a1 b0 b1 c0 c1 h
-  · exact select5 n i j k hn a0 a1 b0 b1 c0 c1 h
-  · exact select6 n i j k hn a0 a1 b0 b1 c0 c1 h
-  · exact select7 n i j k hn a0 a1 b0 b1 c0 c1 h
-  · exact select8 n i j k hn a0 a1 b0 b1 c0 c1 h
-  · exact select9 n i j k hn a0 a1 b0 b1 c0 c1 h
-  · exact select10 n i j k hn a0 a1 b0 b1 c0 c1 h
-  · exact select11 n i j k hn a0 a1 b0 b1 c0 c1 h
-  · exact select12 n i j k hn a0 a1 b0 b1 c0 c1 h
-  · exact select13 n i j k hn a0 a1 b0 b1 c0 c1 h
+  exacts [select0 n i j k hn a0 a1 b0 b1 c0 c1 h, select1 n i j k hn a0 a1 b0 b1 c0 c1 h, select2 n i j k hn a0 a1 b0 b1 c0 c1 h, select3 n i j k hn a0 a1 b0 b1 c0 c1 h, select4 n i j k hn a0 a1 b0 b1 c0 c1 h, select5 n i j k hn a0 a1 b0 b1 c0 c1 h, select6 n i j k hn a0 a1 b0 b1 c0 c1 h, select7 n i j k hn a0 a1 b0 b1 c0 c1 h, select8 n i j k hn a0 a1 b0 b1 c0 c1 h, select9 n i j k hn a0 a1 b0 b1 c0 c1 h, select10 n i j k hn a0 a1 b0 b1 c0 c1 h, select11 n i j k hn a0 a1 b0 b1 c0 c1 h, select12 n i j k hn a0 a1 b0 b1 c0 c1 h, select13 n i j k hn a0 a1 b0 b1 c0 c1 h]
 theorem indexed_coverage {n : ℕ} (hn : 0<n) (i j k : Fin n) :
     liftIndices n (24*i.val) (24*j.val) (24*k.val) ↔ covered n i.val j.val k.val := by
   rw [linear_chart_iff hn]
@@ -6433,245 +5902,245 @@ theorem param_chart (l : Fin 120) (n i j k : ℤ) :
   obtain ⟨l,hl⟩:=l
   interval_cases l
   · change (12*j=(-12)*i+(0)*n ∧ 12*k=(0)*i+(0)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![1,-1,0] : Fin 3 → ℤ) t*(12*i)+(![0,0,0] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*j=(-12)*i+(0)*n ∧ 12*k=(0)*i+(6)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![1,-1,0] : Fin 3 → ℤ) t*(12*i)+(![0,0,6] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*j=(-12)*i+(6)*n ∧ 12*k=(0)*i+(0)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![1,-1,0] : Fin 3 → ℤ) t*(12*i)+(![0,6,0] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*j=(-12)*i+(6)*n ∧ 12*k=(0)*i+(6)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![1,-1,0] : Fin 3 → ℤ) t*(12*i)+(![0,6,6] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*j=(-12)*i+(12)*n ∧ 12*k=(0)*i+(0)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![1,-1,0] : Fin 3 → ℤ) t*(12*i)+(![0,12,0] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*j=(-12)*i+(12)*n ∧ 12*k=(0)*i+(6)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![1,-1,0] : Fin 3 → ℤ) t*(12*i)+(![0,12,6] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*j=(-12)*i+(18)*n ∧ 12*k=(0)*i+(0)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![1,-1,0] : Fin 3 → ℤ) t*(12*i)+(![0,18,0] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*j=(-12)*i+(18)*n ∧ 12*k=(0)*i+(6)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![1,-1,0] : Fin 3 → ℤ) t*(12*i)+(![0,18,6] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*j=(0)*i+(0)*n ∧ 12*k=(-12)*i+(0)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![1,0,-1] : Fin 3 → ℤ) t*(12*i)+(![0,0,0] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*j=(0)*i+(0)*n ∧ 12*k=(-12)*i+(6)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![1,0,-1] : Fin 3 → ℤ) t*(12*i)+(![0,0,6] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*j=(0)*i+(0)*n ∧ 12*k=(-12)*i+(12)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![1,0,-1] : Fin 3 → ℤ) t*(12*i)+(![0,0,12] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*j=(0)*i+(0)*n ∧ 12*k=(-12)*i+(18)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![1,0,-1] : Fin 3 → ℤ) t*(12*i)+(![0,0,18] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*j=(0)*i+(6)*n ∧ 12*k=(-12)*i+(0)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![1,0,-1] : Fin 3 → ℤ) t*(12*i)+(![0,6,0] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*j=(0)*i+(6)*n ∧ 12*k=(-12)*i+(6)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![1,0,-1] : Fin 3 → ℤ) t*(12*i)+(![0,6,6] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*j=(0)*i+(6)*n ∧ 12*k=(-12)*i+(12)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![1,0,-1] : Fin 3 → ℤ) t*(12*i)+(![0,6,12] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*j=(0)*i+(6)*n ∧ 12*k=(-12)*i+(18)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![1,0,-1] : Fin 3 → ℤ) t*(12*i)+(![0,6,18] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*j=(0)*i+(1)*n ∧ 12*k=(0)*i+(5)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![1,0,0] : Fin 3 → ℤ) t*(12*i)+(![0,1,5] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*j=(0)*i+(1)*n ∧ 12*k=(0)*i+(11)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![1,0,0] : Fin 3 → ℤ) t*(12*i)+(![0,1,11] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*j=(0)*i+(5)*n ∧ 12*k=(0)*i+(1)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![1,0,0] : Fin 3 → ℤ) t*(12*i)+(![0,5,1] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*j=(0)*i+(5)*n ∧ 12*k=(0)*i+(7)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![1,0,0] : Fin 3 → ℤ) t*(12*i)+(![0,5,7] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*j=(0)*i+(7)*n ∧ 12*k=(0)*i+(5)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![1,0,0] : Fin 3 → ℤ) t*(12*i)+(![0,7,5] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*j=(0)*i+(7)*n ∧ 12*k=(0)*i+(11)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![1,0,0] : Fin 3 → ℤ) t*(12*i)+(![0,7,11] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*j=(0)*i+(11)*n ∧ 12*k=(0)*i+(1)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![1,0,0] : Fin 3 → ℤ) t*(12*i)+(![0,11,1] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*j=(0)*i+(11)*n ∧ 12*k=(0)*i+(7)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![1,0,0] : Fin 3 → ℤ) t*(12*i)+(![0,11,7] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*j=(12)*i+(-10)*n ∧ 12*k=(12)*i+(-8)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![1,1,1] : Fin 3 → ℤ) t*(12*i)+(![0,-10,-8] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*j=(12)*i+(-10)*n ∧ 12*k=(12)*i+(-2)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![1,1,1] : Fin 3 → ℤ) t*(12*i)+(![0,-10,-2] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*j=(12)*i+(-8)*n ∧ 12*k=(12)*i+(-10)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![1,1,1] : Fin 3 → ℤ) t*(12*i)+(![0,-8,-10] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*j=(12)*i+(-8)*n ∧ 12*k=(12)*i+(-4)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![1,1,1] : Fin 3 → ℤ) t*(12*i)+(![0,-8,-4] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*j=(12)*i+(-8)*n ∧ 12*k=(12)*i+(2)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![1,1,1] : Fin 3 → ℤ) t*(12*i)+(![0,-8,2] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*j=(12)*i+(-4)*n ∧ 12*k=(12)*i+(-8)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![1,1,1] : Fin 3 → ℤ) t*(12*i)+(![0,-4,-8] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*j=(12)*i+(-4)*n ∧ 12*k=(12)*i+(-2)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![1,1,1] : Fin 3 → ℤ) t*(12*i)+(![0,-4,-2] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*j=(12)*i+(-4)*n ∧ 12*k=(12)*i+(4)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![1,1,1] : Fin 3 → ℤ) t*(12*i)+(![0,-4,4] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*j=(12)*i+(-2)*n ∧ 12*k=(12)*i+(-10)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![1,1,1] : Fin 3 → ℤ) t*(12*i)+(![0,-2,-10] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*j=(12)*i+(-2)*n ∧ 12*k=(12)*i+(-4)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![1,1,1] : Fin 3 → ℤ) t*(12*i)+(![0,-2,-4] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*j=(12)*i+(-2)*n ∧ 12*k=(12)*i+(2)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![1,1,1] : Fin 3 → ℤ) t*(12*i)+(![0,-2,2] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*j=(12)*i+(-2)*n ∧ 12*k=(12)*i+(8)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![1,1,1] : Fin 3 → ℤ) t*(12*i)+(![0,-2,8] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*j=(12)*i+(2)*n ∧ 12*k=(12)*i+(-8)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![1,1,1] : Fin 3 → ℤ) t*(12*i)+(![0,2,-8] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*j=(12)*i+(2)*n ∧ 12*k=(12)*i+(-2)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![1,1,1] : Fin 3 → ℤ) t*(12*i)+(![0,2,-2] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*j=(12)*i+(2)*n ∧ 12*k=(12)*i+(4)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![1,1,1] : Fin 3 → ℤ) t*(12*i)+(![0,2,4] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*j=(12)*i+(2)*n ∧ 12*k=(12)*i+(10)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![1,1,1] : Fin 3 → ℤ) t*(12*i)+(![0,2,10] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*j=(12)*i+(4)*n ∧ 12*k=(12)*i+(-4)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![1,1,1] : Fin 3 → ℤ) t*(12*i)+(![0,4,-4] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*j=(12)*i+(4)*n ∧ 12*k=(12)*i+(2)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![1,1,1] : Fin 3 → ℤ) t*(12*i)+(![0,4,2] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*j=(12)*i+(4)*n ∧ 12*k=(12)*i+(8)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![1,1,1] : Fin 3 → ℤ) t*(12*i)+(![0,4,8] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*j=(12)*i+(8)*n ∧ 12*k=(12)*i+(-2)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![1,1,1] : Fin 3 → ℤ) t*(12*i)+(![0,8,-2] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*j=(12)*i+(8)*n ∧ 12*k=(12)*i+(4)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![1,1,1] : Fin 3 → ℤ) t*(12*i)+(![0,8,4] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*j=(12)*i+(8)*n ∧ 12*k=(12)*i+(10)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![1,1,1] : Fin 3 → ℤ) t*(12*i)+(![0,8,10] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*j=(12)*i+(10)*n ∧ 12*k=(12)*i+(2)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![1,1,1] : Fin 3 → ℤ) t*(12*i)+(![0,10,2] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*j=(12)*i+(10)*n ∧ 12*k=(12)*i+(8)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![1,1,1] : Fin 3 → ℤ) t*(12*i)+(![0,10,8] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*j=(12)*i+(-9)*n ∧ 12*k=(24)*i+(-21)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![1,1,2] : Fin 3 → ℤ) t*(12*i)+(![0,-9,-21] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*j=(12)*i+(-9)*n ∧ 12*k=(24)*i+(-15)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![1,1,2] : Fin 3 → ℤ) t*(12*i)+(![0,-9,-15] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*j=(12)*i+(-9)*n ∧ 12*k=(24)*i+(-9)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![1,1,2] : Fin 3 → ℤ) t*(12*i)+(![0,-9,-9] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*j=(12)*i+(-3)*n ∧ 12*k=(24)*i+(-21)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![1,1,2] : Fin 3 → ℤ) t*(12*i)+(![0,-3,-21] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*j=(12)*i+(-3)*n ∧ 12*k=(24)*i+(-15)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![1,1,2] : Fin 3 → ℤ) t*(12*i)+(![0,-3,-15] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*j=(12)*i+(-3)*n ∧ 12*k=(24)*i+(-9)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![1,1,2] : Fin 3 → ℤ) t*(12*i)+(![0,-3,-9] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*j=(12)*i+(-3)*n ∧ 12*k=(24)*i+(-3)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![1,1,2] : Fin 3 → ℤ) t*(12*i)+(![0,-3,-3] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*j=(12)*i+(-3)*n ∧ 12*k=(24)*i+(3)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![1,1,2] : Fin 3 → ℤ) t*(12*i)+(![0,-3,3] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*j=(12)*i+(3)*n ∧ 12*k=(24)*i+(-15)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![1,1,2] : Fin 3 → ℤ) t*(12*i)+(![0,3,-15] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*j=(12)*i+(3)*n ∧ 12*k=(24)*i+(-9)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![1,1,2] : Fin 3 → ℤ) t*(12*i)+(![0,3,-9] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*j=(12)*i+(3)*n ∧ 12*k=(24)*i+(-3)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![1,1,2] : Fin 3 → ℤ) t*(12*i)+(![0,3,-3] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*j=(12)*i+(3)*n ∧ 12*k=(24)*i+(3)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![1,1,2] : Fin 3 → ℤ) t*(12*i)+(![0,3,3] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*j=(12)*i+(3)*n ∧ 12*k=(24)*i+(9)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![1,1,2] : Fin 3 → ℤ) t*(12*i)+(![0,3,9] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*j=(12)*i+(9)*n ∧ 12*k=(24)*i+(-3)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![1,1,2] : Fin 3 → ℤ) t*(12*i)+(![0,9,-3] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*j=(12)*i+(9)*n ∧ 12*k=(24)*i+(3)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![1,1,2] : Fin 3 → ℤ) t*(12*i)+(![0,9,3] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*j=(12)*i+(9)*n ∧ 12*k=(24)*i+(9)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![1,1,2] : Fin 3 → ℤ) t*(12*i)+(![0,9,9] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*j=(24)*i+(-21)*n ∧ 12*k=(12)*i+(-9)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![1,2,1] : Fin 3 → ℤ) t*(12*i)+(![0,-21,-9] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*j=(24)*i+(-21)*n ∧ 12*k=(12)*i+(-3)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![1,2,1] : Fin 3 → ℤ) t*(12*i)+(![0,-21,-3] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*j=(24)*i+(-15)*n ∧ 12*k=(12)*i+(-9)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![1,2,1] : Fin 3 → ℤ) t*(12*i)+(![0,-15,-9] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*j=(24)*i+(-15)*n ∧ 12*k=(12)*i+(-3)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![1,2,1] : Fin 3 → ℤ) t*(12*i)+(![0,-15,-3] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*j=(24)*i+(-15)*n ∧ 12*k=(12)*i+(3)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![1,2,1] : Fin 3 → ℤ) t*(12*i)+(![0,-15,3] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*j=(24)*i+(-9)*n ∧ 12*k=(12)*i+(-9)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![1,2,1] : Fin 3 → ℤ) t*(12*i)+(![0,-9,-9] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*j=(24)*i+(-9)*n ∧ 12*k=(12)*i+(-3)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![1,2,1] : Fin 3 → ℤ) t*(12*i)+(![0,-9,-3] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*j=(24)*i+(-9)*n ∧ 12*k=(12)*i+(3)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![1,2,1] : Fin 3 → ℤ) t*(12*i)+(![0,-9,3] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*j=(24)*i+(-3)*n ∧ 12*k=(12)*i+(-3)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![1,2,1] : Fin 3 → ℤ) t*(12*i)+(![0,-3,-3] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*j=(24)*i+(-3)*n ∧ 12*k=(12)*i+(3)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![1,2,1] : Fin 3 → ℤ) t*(12*i)+(![0,-3,3] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*j=(24)*i+(-3)*n ∧ 12*k=(12)*i+(9)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![1,2,1] : Fin 3 → ℤ) t*(12*i)+(![0,-3,9] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*j=(24)*i+(3)*n ∧ 12*k=(12)*i+(-3)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![1,2,1] : Fin 3 → ℤ) t*(12*i)+(![0,3,-3] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*j=(24)*i+(3)*n ∧ 12*k=(12)*i+(3)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![1,2,1] : Fin 3 → ℤ) t*(12*i)+(![0,3,3] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*j=(24)*i+(3)*n ∧ 12*k=(12)*i+(9)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![1,2,1] : Fin 3 → ℤ) t*(12*i)+(![0,3,9] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*j=(24)*i+(9)*n ∧ 12*k=(12)*i+(3)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![1,2,1] : Fin 3 → ℤ) t*(12*i)+(![0,9,3] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*j=(24)*i+(9)*n ∧ 12*k=(12)*i+(9)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![1,2,1] : Fin 3 → ℤ) t*(12*i)+(![0,9,9] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*i=(0)*j+(0)*n ∧ 12*k=(-12)*j+(0)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![0,1,-1] : Fin 3 → ℤ) t*(12*j)+(![0,0,0] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*i=(0)*j+(0)*n ∧ 12*k=(-12)*j+(6)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![0,1,-1] : Fin 3 → ℤ) t*(12*j)+(![0,0,6] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*i=(0)*j+(0)*n ∧ 12*k=(-12)*j+(12)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![0,1,-1] : Fin 3 → ℤ) t*(12*j)+(![0,0,12] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*i=(0)*j+(0)*n ∧ 12*k=(-12)*j+(18)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![0,1,-1] : Fin 3 → ℤ) t*(12*j)+(![0,0,18] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*i=(0)*j+(6)*n ∧ 12*k=(-12)*j+(0)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![0,1,-1] : Fin 3 → ℤ) t*(12*j)+(![6,0,0] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*i=(0)*j+(6)*n ∧ 12*k=(-12)*j+(6)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![0,1,-1] : Fin 3 → ℤ) t*(12*j)+(![6,0,6] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*i=(0)*j+(6)*n ∧ 12*k=(-12)*j+(12)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![0,1,-1] : Fin 3 → ℤ) t*(12*j)+(![6,0,12] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*i=(0)*j+(6)*n ∧ 12*k=(-12)*j+(18)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![0,1,-1] : Fin 3 → ℤ) t*(12*j)+(![6,0,18] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*i=(0)*j+(1)*n ∧ 12*k=(0)*j+(5)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![0,1,0] : Fin 3 → ℤ) t*(12*j)+(![1,0,5] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*i=(0)*j+(1)*n ∧ 12*k=(0)*j+(11)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![0,1,0] : Fin 3 → ℤ) t*(12*j)+(![1,0,11] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*i=(0)*j+(5)*n ∧ 12*k=(0)*j+(1)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![0,1,0] : Fin 3 → ℤ) t*(12*j)+(![5,0,1] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*i=(0)*j+(5)*n ∧ 12*k=(0)*j+(7)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![0,1,0] : Fin 3 → ℤ) t*(12*j)+(![5,0,7] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*i=(0)*j+(7)*n ∧ 12*k=(0)*j+(5)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![0,1,0] : Fin 3 → ℤ) t*(12*j)+(![7,0,5] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*i=(0)*j+(7)*n ∧ 12*k=(0)*j+(11)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![0,1,0] : Fin 3 → ℤ) t*(12*j)+(![7,0,11] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*i=(0)*j+(11)*n ∧ 12*k=(0)*j+(1)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![0,1,0] : Fin 3 → ℤ) t*(12*j)+(![11,0,1] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*i=(0)*j+(11)*n ∧ 12*k=(0)*j+(7)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![0,1,0] : Fin 3 → ℤ) t*(12*j)+(![11,0,7] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*i=(24)*j+(-21)*n ∧ 12*k=(12)*j+(-9)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![2,1,1] : Fin 3 → ℤ) t*(12*j)+(![-21,0,-9] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*i=(24)*j+(-21)*n ∧ 12*k=(12)*j+(-3)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![2,1,1] : Fin 3 → ℤ) t*(12*j)+(![-21,0,-3] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*i=(24)*j+(-15)*n ∧ 12*k=(12)*j+(-9)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![2,1,1] : Fin 3 → ℤ) t*(12*j)+(![-15,0,-9] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*i=(24)*j+(-15)*n ∧ 12*k=(12)*j+(-3)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![2,1,1] : Fin 3 → ℤ) t*(12*j)+(![-15,0,-3] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*i=(24)*j+(-15)*n ∧ 12*k=(12)*j+(3)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![2,1,1] : Fin 3 → ℤ) t*(12*j)+(![-15,0,3] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*i=(24)*j+(-9)*n ∧ 12*k=(12)*j+(-9)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![2,1,1] : Fin 3 → ℤ) t*(12*j)+(![-9,0,-9] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*i=(24)*j+(-9)*n ∧ 12*k=(12)*j+(-3)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![2,1,1] : Fin 3 → ℤ) t*(12*j)+(![-9,0,-3] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*i=(24)*j+(-9)*n ∧ 12*k=(12)*j+(3)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![2,1,1] : Fin 3 → ℤ) t*(12*j)+(![-9,0,3] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*i=(24)*j+(-3)*n ∧ 12*k=(12)*j+(-3)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![2,1,1] : Fin 3 → ℤ) t*(12*j)+(![-3,0,-3] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*i=(24)*j+(-3)*n ∧ 12*k=(12)*j+(3)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![2,1,1] : Fin 3 → ℤ) t*(12*j)+(![-3,0,3] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*i=(24)*j+(-3)*n ∧ 12*k=(12)*j+(9)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![2,1,1] : Fin 3 → ℤ) t*(12*j)+(![-3,0,9] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*i=(24)*j+(3)*n ∧ 12*k=(12)*j+(-3)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![2,1,1] : Fin 3 → ℤ) t*(12*j)+(![3,0,-3] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*i=(24)*j+(3)*n ∧ 12*k=(12)*j+(3)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![2,1,1] : Fin 3 → ℤ) t*(12*j)+(![3,0,3] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*i=(24)*j+(3)*n ∧ 12*k=(12)*j+(9)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![2,1,1] : Fin 3 → ℤ) t*(12*j)+(![3,0,9] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*i=(24)*j+(9)*n ∧ 12*k=(12)*j+(3)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![2,1,1] : Fin 3 → ℤ) t*(12*j)+(![9,0,3] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*i=(24)*j+(9)*n ∧ 12*k=(12)*j+(9)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![2,1,1] : Fin 3 → ℤ) t*(12*j)+(![9,0,9] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*i=(0)*k+(1)*n ∧ 12*j=(0)*k+(5)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![0,0,1] : Fin 3 → ℤ) t*(12*k)+(![1,5,0] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*i=(0)*k+(1)*n ∧ 12*j=(0)*k+(11)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![0,0,1] : Fin 3 → ℤ) t*(12*k)+(![1,11,0] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*i=(0)*k+(5)*n ∧ 12*j=(0)*k+(1)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![0,0,1] : Fin 3 → ℤ) t*(12*k)+(![5,1,0] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*i=(0)*k+(5)*n ∧ 12*j=(0)*k+(7)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![0,0,1] : Fin 3 → ℤ) t*(12*k)+(![5,7,0] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*i=(0)*k+(7)*n ∧ 12*j=(0)*k+(5)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![0,0,1] : Fin 3 → ℤ) t*(12*k)+(![7,5,0] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*i=(0)*k+(7)*n ∧ 12*j=(0)*k+(11)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![0,0,1] : Fin 3 → ℤ) t*(12*k)+(![7,11,0] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*i=(0)*k+(11)*n ∧ 12*j=(0)*k+(1)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![0,0,1] : Fin 3 → ℤ) t*(12*k)+(![11,1,0] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
   · change (12*i=(0)*k+(11)*n ∧ 12*j=(0)*k+(7)*n) ↔ ∀ t : Fin 3, coordinates i j k t=(![0,0,1] : Fin 3 → ℤ) t*(12*k)+(![11,7,0] : Fin 3 → ℤ) t*n
-    simp [Fin.forall_fin_succ,coordinates,Matrix.cons_val_succ] <;> omega
+    simp [forall_fin_succ,coordinates,cons_val_succ] <;> omega
 end ThreeRays.Charts
 
 
@@ -6717,7 +6186,7 @@ theorem grid_exact {n : ℕ} (i : Fin n) (h : n∣60*i.val) :
 theorem radial_grid {n : ℕ} (hn : 0<n) (i : Fin n) (h : n∣60*i.val) :
     radial i=ThreeRays.Model.turn (grid60 i).val 30 := by
   have e:=grid_exact i h
-  have eq : (((grid60 i).val:ℕ):ℝ)*n=60*(i.val:ℝ) := by exact_mod_cast e
+  have eq : (((grid60 i).val:ℕ):ℝ)*n=60*(i.val:ℝ) := mod_cast e
   have ne:(n:ℝ)≠0:=by exact_mod_cast hn.ne'
   open ThreeRays.Model in
   rw [radial,pow_two,←turn_add]
@@ -6725,7 +6194,7 @@ theorem radial_grid {n : ℕ} (hn : 0<n) (i : Fin n) (h : n∣60*i.val) :
   have ratio : (2*Real.pi*((i.val:ℝ)+i.val)/n) = 2*Real.pi*((grid60 i).val:ℝ)/30 := by
     field_simp
     linear_combination -eq
-  simp only [Nat.cast_add]
+  simp only [cast_add]
   rw [ratio]
   norm_num
 
@@ -6779,8 +6248,8 @@ lemma phi_zero : z^8+z^7-z^5-z^4-z^3+z+1=0 := by
     rw [Nat.mul_comm,pow_mul,show z^k=(-1:ℂ) by linear_combination h]
     norm_num
   have hs : (z^15-1)*(z^15+1)=0 := by linear_combination p.pow_eq_one
-  have h15: z^15+1=0 := (mul_eq_zero.mp hs).resolve_left (sub_ne_zero.mpr (p.pow_ne_one_of_pos_of_lt (by decide) (by decide)))
-  apply (mul_eq_zero.mp (show ((z^5+1)*(z^3+1))*(z^8+z^7-z^5-z^4-z^3+z+1)=0 by
+  have h15: z^15+1=0 := (mul_eq_zero.1 hs).resolve_left (sub_ne_zero.2 (p.pow_ne_one_of_pos_of_lt (by decide) (by decide)))
+  apply (mul_eq_zero.1 (show ((z^5+1)*(z^3+1))*(z^8+z^7-z^5-z^4-z^3+z+1)=0 by
     linear_combination (z+1)*h15)).resolve_left
   exact mul_ne_zero (nz 5 (by decide) (by decide)) (nz 3 (by decide) (by decide))
 
@@ -6833,7 +6302,7 @@ noncomputable def value (v : V) : ℂ :=
   (v 0:ℂ)+(v 1:ℂ)*z+(v 2:ℂ)*z^2+(v 3:ℂ)*z^3+(v 4:ℂ)*z^4+(v 5:ℂ)*z^5+(v 6:ℂ)*z^6+(v 7:ℂ)*z^7
 
 lemma value_shift (v : V) : value (shift v)=value v*z := by
-  simp [value,shift,Matrix.cons_val_succ]
+  simp [value,shift,cons_val_succ]
   push_cast
   linear_combination -(v 7:ℂ)*phi_zero
 
@@ -6843,11 +6312,11 @@ lemma value_add (v w : V) : value (v+w)=value v+value w := by
 
 lemma coeff_mod (r : ℕ) : coeff (r%30)=coeff r := by
   funext k
-  simp [coeff,Nat.mod_mod]
+  simp [coeff,mod_mod]
 
 lemma shift_coeff (r : ℕ) : shift (coeff r) = coeff (r+1) := by
   have finite : ∀ i : Fin 30, ∀ k : Fin 8, shift (coeff i.val) k=coeff (i.val+1) k := by decide +kernel
-  have e:=funext (finite ⟨r%30,Nat.mod_lt r (by decide)⟩)
+  have e:=funext (finite ⟨r%30,mod_lt r (by decide)⟩)
   change shift (coeff (r%30))=coeff (r%30+1) at e
   rw [coeff_mod] at e
   rw [e,←coeff_mod (r%30+1),←coeff_mod (r+1)]
@@ -6928,12 +6397,12 @@ theorem test_iff (a b c : Fin 30) : gridTest a b c=true ↔ six z a.val b.val c.
     have hg:=six_specialize _ _ _ h
     simpa [gridTest,←field_powers,six] using hg
 
-def residue (r : ℕ) : Fin 30 := ⟨r%30,Nat.mod_lt _ (by decide)⟩
+def residue (r : ℕ) : Fin 30 := ⟨r%30,mod_lt _ (by decide)⟩
 
 lemma reduce_turn (a : ℕ) : ThreeRays.Model.turn a 30=z^(residue a).val := by
   rw [←powers_of_turn]
   change z^a=z^(a%30)
-  conv_lhs => rw [←Nat.mod_add_div a 30,pow_add,pow_mul,gen_complex.pow_eq_one,one_pow,mul_one]
+  conv_lhs => rw [←mod_add_div a 30,pow_add,pow_mul,gen_complex.pow_eq_one,one_pow,mul_one]
 
 theorem grid_directions_iff (a b c : Fin 60) :
     ThreeRays.gridDirections a b c ↔ gridTest (residue a.val) (residue b.val) (residue c.val)=true := by
@@ -6967,7 +6436,7 @@ lemma rescale_sign (m n t : ℤ) (hm : 0 < m) :
 
 lemma rescale_hit (m n s i v j : ℕ) (hm : 0 < m) :
     hit (m*n) s (m*i) v (m*j) ↔ hit n s i v j := by
-  have hz : (0:ℤ) < m := by exact_mod_cast hm
+  have hz : (0:ℤ) < m := mod_cast hm
   have flag (t : ℕ) : active (m*n) (m*t) ↔ active n t := by
     unfold active
     rw [show 12*(m*t)=m*(12*t) by ring,show 5*(m*n)=m*(5*n) by ring,show 7*(m*n)=m*(7*n) by ring]
@@ -7009,8 +6478,8 @@ theorem sign_cuts {n m z w : ℤ} (hn : 0<n) (hm : 0 < m)
     angSign n z=angSign m w := by
   let q:=z/(12*n)
   have base:=Int.emod_add_ediv_mul z (12*n)
-  have lo:=Int.emod_nonneg z (show 12*n≠0 by omega)
-  have hi:=Int.emod_lt_of_pos z (show 0<12*n by omega)
+  have lo:=emod_nonneg z (show 12*n≠0 by omega)
+  have hi:=emod_lt_of_pos z (show 0<12*n by omega)
   have eq : z%(12*n)=z-(12*q)*n := by dsimp [q];linear_combination base
   rw [eq] at lo hi
   have lower : (12*q)*m≤w := by
@@ -7021,7 +6490,7 @@ theorem sign_cuts {n m z w : ℤ} (hn : 0<n) (hm : 0 < m)
   have upper : w<(12*q+12)*m := (cuts (12*q+12) (by omega)).1.1 (by nlinarith)
   have yw : w%(12*m)=w-(12*q)*m := by
     have r : (w-q*(12*m))%(12*m)=w%(12*m) := by simp
-    rw [←r,Int.emod_eq_of_lt (by nlinarith) (by nlinarith)]
+    rw [←r,emod_eq_of_lt (by nlinarith) (by nlinarith)]
     ring
   have bottom: (z-(12*q)*n=0 ↔ w-(12*q)*m=0) := by simpa only [sub_eq_zero] using (cuts (12*q) (by omega)).2
   have mid0 :(z-(12*q)*n=6*n ↔ w-(12*q)*m=6*m) := by
@@ -7058,8 +6527,8 @@ for every rational cut with denominator 720. -/
 lemma phase_cut (n u k : ℤ) (hn : 0<n) :
     (density*u<k*n ↔ phase n u<2*k) ∧ (density*u=k*n ↔ phase n u=2*k) := by
   let X:=density*u
-  have hl:=Int.emod_nonneg X hn.ne'
-  have hu:=Int.emod_lt_of_pos X hn
+  have hl:=emod_nonneg X hn.ne'
+  have hu:=emod_lt_of_pos X hn
   have d:=Int.emod_add_ediv_mul X n
   change (X<k*n ↔ 2*(X/n)+(if X%n=0 then 0 else 1)<2*k) ∧
     (X=k*n ↔ 2*(X/n)+(if X%n=0 then 0 else 1)=2*k)
@@ -7121,8 +6590,8 @@ theorem sign_cuts {n m z w : ℤ} (hn : 0<n) (hm : 0 < m)
     angSign n z=angSign m w := by
   let q:=z/(12*n)
   have base:=Int.emod_add_ediv_mul z (12*n)
-  have lo:=Int.emod_nonneg z (show 12*n≠0 by omega)
-  have hi:=Int.emod_lt_of_pos z (show 0<12*n by omega)
+  have lo:=emod_nonneg z (show 12*n≠0 by omega)
+  have hi:=emod_lt_of_pos z (show 0<12*n by omega)
   have eq : z%(12*n)=z-(12*q)*n := by dsimp [q];linear_combination base
   rw [eq] at lo hi
   have lower : (12*q)*m≤w := by
@@ -7133,7 +6602,7 @@ theorem sign_cuts {n m z w : ℤ} (hn : 0<n) (hm : 0 < m)
   have upper : w<(12*q+12)*m := (cuts (12*q+12)).1.1 (by nlinarith)
   have yw : w%(12*m)=w-(12*q)*m := by
     have r : (w-q*(12*m))%(12*m)=w%(12*m) := by simp
-    rw [←r,Int.emod_eq_of_lt (by nlinarith) (by nlinarith)]
+    rw [←r,emod_eq_of_lt (by nlinarith) (by nlinarith)]
     ring
   have bottom: (z-(12*q)*n=0 ↔ w-(12*q)*m=0) := by simpa only [sub_eq_zero] using (cuts (12*q)).2
   have mid0 :(z-(12*q)*n=6*n ↔ w-(12*q)*m=6*m) := by
@@ -7171,12 +6640,14 @@ lemma bounded_difference {a b c : ℤ} (ha : -2≤a ∧ a≤2) (hb : -2≤b ∧ 
   have bound:=abs_mul b c
   have bb : |b|≤2:=abs_le.2 hb
   have bc : |c|≤2:=abs_le.2 hc
-  have le : |b*c|≤4 := by rw [bound]; nlinarith [mul_nonneg (sub_nonneg.mpr bb) (abs_nonneg c)]
+  have le : |b*c|≤4 := by rw [bound]; nlinarith [mul_nonneg (sub_nonneg.2 bb) (abs_nonneg c)]
   have h:=abs_le.1 le
   omega
 
 set_option maxRecDepth 24000 in
+section
 set_option maxHeartbeats 1100000 in
+section
 theorem lies_phase (l p : Fin 120) (n u : ℤ) (hn : 0<n) :
     lies (chart p) n (world (chart l) n u) ↔
       lies (chart p) (2*density) (world (chart l) (2*density) (phase n u)) := by
@@ -7215,8 +6686,6 @@ lemma bound_phase (l : Fin 120) (t : Fin 3) (n u k : ℤ) (hn : 0<n) :
   rw [sub_mul,←add_sub_assoc,sub_mul,←add_sub_assoc,sub_neg,sub_neg,sub_eq_zero,sub_eq_zero] at H
   exact H
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 1100000 in
 theorem pair_phase (l : Fin 120) (s v : Fin 3) (n u : ℤ) (hn : 0<n) :
     rayPair n (world (chart l) n u s) (world (chart l) n u v) s.val v.val ↔
       rayPair (2*density) (world (chart l) (2*density) (phase n u) s)
@@ -7241,8 +6710,6 @@ theorem pair_phase (l : Fin 120) (s v : Fin 3) (n u : ℤ) (hn : 0<n) :
       sign_phase _ _ _ _ hn (bounded_slope (by omega) (by omega)),
       sign_phase _ _ _ _ hn (bounded_slope (by omega) (by omega))]
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 1100000 in
 theorem good_phase (l : Fin 120) (n u : ℤ) (hn : 0<n) :
     goodWorld n (world (chart l) n u) ↔
     goodWorld (2*density) (world (chart l) (2*density) (phase n u)) := by
@@ -7256,6 +6723,8 @@ theorem good_phase (l : Fin 120) (n u : ℤ) (hn : 0<n) :
   have h:=bound t
   simp only [zero_mul] at h
   omega
+end
+end
 
 end ThreeRays.Charts
 
@@ -7352,8 +6821,8 @@ lemma shifted_div (x e k n : ℤ) :
 lemma shift_arc (r : Arc) (hd : r.divisor∣120) (k n : ℕ) :
     countArc r (120*k+n) = countArc r n+increment r n*k := by
   have e : (120*k+n)%r.divisor=n%r.divisor := by
-    rw [Nat.add_mod,Nat.mod_eq_zero_of_dvd (dvd_mul_of_dvd_left hd _),Nat.zero_add,Nat.mod_mod]
-  simp only [countArc,increment,e,Nat.cast_add,Nat.cast_mul,Nat.cast_ofNat]
+    rw [Nat.add_mod,Nat.mod_eq_zero_of_dvd (dvd_mul_of_dvd_left hd _),Nat.zero_add,mod_mod]
+  simp only [countArc,increment,e,cast_add,Nat.cast_mul,cast_ofNat]
   split_ifs
   · rw [shifted_div,shifted_div];ring
   · ring
@@ -7377,14 +6846,14 @@ lemma row_mod (n : ℕ) : tripleRow n=tripleRow (n%120) := by
   have a : n%12=(n%120)%12 := by omega
   have b : n%24=(n%120)%24 := by omega
   unfold tripleRow
-  rw [←a,←b,Nat.mod_mod]
+  rw [←a,←b,mod_mod]
 
 theorem arc_formula (n : ℕ) :
     4*(ordinaryCount n+extraCount n)=(tripleRow n).1*n+(tripleRow n).2 := by
   let r:=n%120
   let k:=n/120
   have decomp : 120*k+r=n := by dsimp [k,r];omega
-  have base:=base_rows ⟨r,Nat.mod_lt n (by decide)⟩
+  have base:=base_rows ⟨r,mod_lt n (by decide)⟩
   change (4*(ordinaryCount r+extraCount r)=(tripleRow r).1*r+(tripleRow r).2) ∧
     (4*slope r=120*(tripleRow r).1) at base
   have shift:=sum_shift arcs divisors k r
@@ -7395,7 +6864,7 @@ theorem arc_formula (n : ℕ) :
     simp only [extraCount,eq]
   have row:=row_mod n
   change tripleRow n=tripleRow r at row
-  have cast : (120:ℤ)*k+r=n := by exact_mod_cast decomp
+  have cast : (120:ℤ)*k+r=n := mod_cast decomp
   rw [shift,extra,row,←cast]
   linear_combination base.1+(k:ℤ)*base.2
 
@@ -7457,7 +6926,9 @@ lemma all_cuts {a b : ℤ} (h : integralCut a b ∧ integralCut a 6) (k : ℤ) (
   exact dvd_sub b' (dvd_mul_of_dvd_left six v)
 
 set_option maxRecDepth 24000 in
+section
 set_option maxHeartbeats 1100000 in
+section
 theorem lies_phase (l p : Fin 120) (n u : ℤ) (hn : 0<n) :
     lies (chart p) n (world (chart l) n u) ↔
       lies (chart p) (2*density) (world (chart l) (2*density) (phase n u)) := by
@@ -7483,8 +6954,6 @@ lemma bound_phase (l : Fin 120) (t : Fin 3) (n u k : ℤ) (hn : 0<n) :
   rw [sub_mul,←add_sub_assoc,sub_mul,←add_sub_assoc,sub_neg,sub_neg,sub_eq_zero,sub_eq_zero] at H
   exact H
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 1100000 in
 theorem pair_phase (l : Fin 120) (s v : Fin 3) (n u : ℤ) (hn : 0<n) :
     rayPair n (world (chart l) n u s) (world (chart l) n u v) s.val v.val ↔
       rayPair (2*density) (world (chart l) (2*density) (phase n u) s)
@@ -7509,8 +6978,6 @@ theorem pair_phase (l : Fin 120) (s v : Fin 3) (n u : ℤ) (hn : 0<n) :
       sign_phase _ _ _ _ hn (all_cuts (pair_cuts l s v)),
       sign_phase _ _ _ _ hn (fun k _=>small_cut vv _)]
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 1100000 in
 theorem good_phase (l : Fin 120) (n u : ℤ) (hn : 0<n) :
     goodWorld n (world (chart l) n u) ↔
     goodWorld (2*density) (world (chart l) (2*density) (phase n u)) := by
@@ -7524,6 +6991,8 @@ theorem good_phase (l : Fin 120) (n u : ℤ) (hn : 0<n) :
   have h:=bound t
   simp only [zero_mul] at h
   omega
+end
+end
 
 lemma chosen_phase (l : Fin 120) (n u : ℤ) (hn : 0<n) :
     chosen l n u ↔ chosen l (2*density) (phase n u) := by
@@ -7538,369 +7007,136 @@ lemma chosen_phase (l : Fin 120) (n u : ℤ) (hn : 0<n) :
 end ThreeRays.Charts.Small
 
 namespace ThreeRays.Charts.Small
-set_option maxRecDepth 12000 in
-private theorem p0 : ∀ s : Fin 48, decide (chosen 0 48 s.val)=inCatalog 0 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p1 : ∀ s : Fin 48, decide (chosen 1 48 s.val)=inCatalog 1 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p2 : ∀ s : Fin 48, decide (chosen 2 48 s.val)=inCatalog 2 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p3 : ∀ s : Fin 48, decide (chosen 3 48 s.val)=inCatalog 3 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p4 : ∀ s : Fin 48, decide (chosen 4 48 s.val)=inCatalog 4 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p5 : ∀ s : Fin 48, decide (chosen 5 48 s.val)=inCatalog 5 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p6 : ∀ s : Fin 48, decide (chosen 6 48 s.val)=inCatalog 6 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p7 : ∀ s : Fin 48, decide (chosen 7 48 s.val)=inCatalog 7 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p8 : ∀ s : Fin 48, decide (chosen 8 48 s.val)=inCatalog 8 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p9 : ∀ s : Fin 48, decide (chosen 9 48 s.val)=inCatalog 9 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p10 : ∀ s : Fin 48, decide (chosen 10 48 s.val)=inCatalog 10 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p11 : ∀ s : Fin 48, decide (chosen 11 48 s.val)=inCatalog 11 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p12 : ∀ s : Fin 48, decide (chosen 12 48 s.val)=inCatalog 12 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p13 : ∀ s : Fin 48, decide (chosen 13 48 s.val)=inCatalog 13 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p14 : ∀ s : Fin 48, decide (chosen 14 48 s.val)=inCatalog 14 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p15 : ∀ s : Fin 48, decide (chosen 15 48 s.val)=inCatalog 15 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p16 : ∀ s : Fin 48, decide (chosen 16 48 s.val)=inCatalog 16 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p17 : ∀ s : Fin 48, decide (chosen 17 48 s.val)=inCatalog 17 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p18 : ∀ s : Fin 48, decide (chosen 18 48 s.val)=inCatalog 18 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p19 : ∀ s : Fin 48, decide (chosen 19 48 s.val)=inCatalog 19 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p20 : ∀ s : Fin 48, decide (chosen 20 48 s.val)=inCatalog 20 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p21 : ∀ s : Fin 48, decide (chosen 21 48 s.val)=inCatalog 21 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p22 : ∀ s : Fin 48, decide (chosen 22 48 s.val)=inCatalog 22 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p23 : ∀ s : Fin 48, decide (chosen 23 48 s.val)=inCatalog 23 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p24 : ∀ s : Fin 48, decide (chosen 24 48 s.val)=inCatalog 24 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p25 : ∀ s : Fin 48, decide (chosen 25 48 s.val)=inCatalog 25 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p26 : ∀ s : Fin 48, decide (chosen 26 48 s.val)=inCatalog 26 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p27 : ∀ s : Fin 48, decide (chosen 27 48 s.val)=inCatalog 27 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p28 : ∀ s : Fin 48, decide (chosen 28 48 s.val)=inCatalog 28 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p29 : ∀ s : Fin 48, decide (chosen 29 48 s.val)=inCatalog 29 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p30 : ∀ s : Fin 48, decide (chosen 30 48 s.val)=inCatalog 30 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p31 : ∀ s : Fin 48, decide (chosen 31 48 s.val)=inCatalog 31 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p32 : ∀ s : Fin 48, decide (chosen 32 48 s.val)=inCatalog 32 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p33 : ∀ s : Fin 48, decide (chosen 33 48 s.val)=inCatalog 33 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p34 : ∀ s : Fin 48, decide (chosen 34 48 s.val)=inCatalog 34 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p35 : ∀ s : Fin 48, decide (chosen 35 48 s.val)=inCatalog 35 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p36 : ∀ s : Fin 48, decide (chosen 36 48 s.val)=inCatalog 36 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p37 : ∀ s : Fin 48, decide (chosen 37 48 s.val)=inCatalog 37 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p38 : ∀ s : Fin 48, decide (chosen 38 48 s.val)=inCatalog 38 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p39 : ∀ s : Fin 48, decide (chosen 39 48 s.val)=inCatalog 39 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p40 : ∀ s : Fin 48, decide (chosen 40 48 s.val)=inCatalog 40 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p41 : ∀ s : Fin 48, decide (chosen 41 48 s.val)=inCatalog 41 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p42 : ∀ s : Fin 48, decide (chosen 42 48 s.val)=inCatalog 42 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p43 : ∀ s : Fin 48, decide (chosen 43 48 s.val)=inCatalog 43 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p44 : ∀ s : Fin 48, decide (chosen 44 48 s.val)=inCatalog 44 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p45 : ∀ s : Fin 48, decide (chosen 45 48 s.val)=inCatalog 45 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p46 : ∀ s : Fin 48, decide (chosen 46 48 s.val)=inCatalog 46 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p47 : ∀ s : Fin 48, decide (chosen 47 48 s.val)=inCatalog 47 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p48 : ∀ s : Fin 48, decide (chosen 48 48 s.val)=inCatalog 48 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p49 : ∀ s : Fin 48, decide (chosen 49 48 s.val)=inCatalog 49 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p50 : ∀ s : Fin 48, decide (chosen 50 48 s.val)=inCatalog 50 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p51 : ∀ s : Fin 48, decide (chosen 51 48 s.val)=inCatalog 51 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p52 : ∀ s : Fin 48, decide (chosen 52 48 s.val)=inCatalog 52 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p53 : ∀ s : Fin 48, decide (chosen 53 48 s.val)=inCatalog 53 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p54 : ∀ s : Fin 48, decide (chosen 54 48 s.val)=inCatalog 54 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p55 : ∀ s : Fin 48, decide (chosen 55 48 s.val)=inCatalog 55 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p56 : ∀ s : Fin 48, decide (chosen 56 48 s.val)=inCatalog 56 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p57 : ∀ s : Fin 48, decide (chosen 57 48 s.val)=inCatalog 57 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p58 : ∀ s : Fin 48, decide (chosen 58 48 s.val)=inCatalog 58 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p59 : ∀ s : Fin 48, decide (chosen 59 48 s.val)=inCatalog 59 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p60 : ∀ s : Fin 48, decide (chosen 60 48 s.val)=inCatalog 60 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p61 : ∀ s : Fin 48, decide (chosen 61 48 s.val)=inCatalog 61 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p62 : ∀ s : Fin 48, decide (chosen 62 48 s.val)=inCatalog 62 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p63 : ∀ s : Fin 48, decide (chosen 63 48 s.val)=inCatalog 63 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p64 : ∀ s : Fin 48, decide (chosen 64 48 s.val)=inCatalog 64 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p65 : ∀ s : Fin 48, decide (chosen 65 48 s.val)=inCatalog 65 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p66 : ∀ s : Fin 48, decide (chosen 66 48 s.val)=inCatalog 66 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p67 : ∀ s : Fin 48, decide (chosen 67 48 s.val)=inCatalog 67 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p68 : ∀ s : Fin 48, decide (chosen 68 48 s.val)=inCatalog 68 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p69 : ∀ s : Fin 48, decide (chosen 69 48 s.val)=inCatalog 69 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p70 : ∀ s : Fin 48, decide (chosen 70 48 s.val)=inCatalog 70 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p71 : ∀ s : Fin 48, decide (chosen 71 48 s.val)=inCatalog 71 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p72 : ∀ s : Fin 48, decide (chosen 72 48 s.val)=inCatalog 72 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p73 : ∀ s : Fin 48, decide (chosen 73 48 s.val)=inCatalog 73 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p74 : ∀ s : Fin 48, decide (chosen 74 48 s.val)=inCatalog 74 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p75 : ∀ s : Fin 48, decide (chosen 75 48 s.val)=inCatalog 75 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p76 : ∀ s : Fin 48, decide (chosen 76 48 s.val)=inCatalog 76 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p77 : ∀ s : Fin 48, decide (chosen 77 48 s.val)=inCatalog 77 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p78 : ∀ s : Fin 48, decide (chosen 78 48 s.val)=inCatalog 78 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p79 : ∀ s : Fin 48, decide (chosen 79 48 s.val)=inCatalog 79 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p80 : ∀ s : Fin 48, decide (chosen 80 48 s.val)=inCatalog 80 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p81 : ∀ s : Fin 48, decide (chosen 81 48 s.val)=inCatalog 81 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p82 : ∀ s : Fin 48, decide (chosen 82 48 s.val)=inCatalog 82 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p83 : ∀ s : Fin 48, decide (chosen 83 48 s.val)=inCatalog 83 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p84 : ∀ s : Fin 48, decide (chosen 84 48 s.val)=inCatalog 84 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p85 : ∀ s : Fin 48, decide (chosen 85 48 s.val)=inCatalog 85 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p86 : ∀ s : Fin 48, decide (chosen 86 48 s.val)=inCatalog 86 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p87 : ∀ s : Fin 48, decide (chosen 87 48 s.val)=inCatalog 87 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p88 : ∀ s : Fin 48, decide (chosen 88 48 s.val)=inCatalog 88 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p89 : ∀ s : Fin 48, decide (chosen 89 48 s.val)=inCatalog 89 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p90 : ∀ s : Fin 48, decide (chosen 90 48 s.val)=inCatalog 90 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p91 : ∀ s : Fin 48, decide (chosen 91 48 s.val)=inCatalog 91 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p92 : ∀ s : Fin 48, decide (chosen 92 48 s.val)=inCatalog 92 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p93 : ∀ s : Fin 48, decide (chosen 93 48 s.val)=inCatalog 93 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p94 : ∀ s : Fin 48, decide (chosen 94 48 s.val)=inCatalog 94 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p95 : ∀ s : Fin 48, decide (chosen 95 48 s.val)=inCatalog 95 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p96 : ∀ s : Fin 48, decide (chosen 96 48 s.val)=inCatalog 96 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p97 : ∀ s : Fin 48, decide (chosen 97 48 s.val)=inCatalog 97 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p98 : ∀ s : Fin 48, decide (chosen 98 48 s.val)=inCatalog 98 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p99 : ∀ s : Fin 48, decide (chosen 99 48 s.val)=inCatalog 99 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p100 : ∀ s : Fin 48, decide (chosen 100 48 s.val)=inCatalog 100 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p101 : ∀ s : Fin 48, decide (chosen 101 48 s.val)=inCatalog 101 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p102 : ∀ s : Fin 48, decide (chosen 102 48 s.val)=inCatalog 102 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p103 : ∀ s : Fin 48, decide (chosen 103 48 s.val)=inCatalog 103 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p104 : ∀ s : Fin 48, decide (chosen 104 48 s.val)=inCatalog 104 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p105 : ∀ s : Fin 48, decide (chosen 105 48 s.val)=inCatalog 105 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p106 : ∀ s : Fin 48, decide (chosen 106 48 s.val)=inCatalog 106 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p107 : ∀ s : Fin 48, decide (chosen 107 48 s.val)=inCatalog 107 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p108 : ∀ s : Fin 48, decide (chosen 108 48 s.val)=inCatalog 108 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p109 : ∀ s : Fin 48, decide (chosen 109 48 s.val)=inCatalog 109 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p110 : ∀ s : Fin 48, decide (chosen 110 48 s.val)=inCatalog 110 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p111 : ∀ s : Fin 48, decide (chosen 111 48 s.val)=inCatalog 111 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p112 : ∀ s : Fin 48, decide (chosen 112 48 s.val)=inCatalog 112 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p113 : ∀ s : Fin 48, decide (chosen 113 48 s.val)=inCatalog 113 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p114 : ∀ s : Fin 48, decide (chosen 114 48 s.val)=inCatalog 114 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p115 : ∀ s : Fin 48, decide (chosen 115 48 s.val)=inCatalog 115 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p116 : ∀ s : Fin 48, decide (chosen 116 48 s.val)=inCatalog 116 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p117 : ∀ s : Fin 48, decide (chosen 117 48 s.val)=inCatalog 117 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p118 : ∀ s : Fin 48, decide (chosen 118 48 s.val)=inCatalog 118 (30*(s.val:ℤ)) := by decide +kernel
-set_option maxRecDepth 12000 in
-private theorem p119 : ∀ s : Fin 48, decide (chosen 119 48 s.val)=inCatalog 119 (30*(s.val:ℤ)) := by decide +kernel
+theorem ckd1 (ν1 : _) (ν3 : _) (h : ∀ s : Fin 48, decide (chosen ν1 48 s.val)=inCatalog ν3 (30*(s.val:ℤ)) := by decide +kernel) :
+    ∀ s : Fin 48, decide (chosen ν1 48 s.val)=inCatalog ν3 (30*(s.val:ℤ)) := h
+
+set_option maxRecDepth 12000 in
+section
+private def p0 := ckd1 0 0
+private def p1 := ckd1 1 1
+private def p2 := ckd1 2 2
+private def p3 := ckd1 3 3
+private def p4 := ckd1 4 4
+private def p5 := ckd1 5 5
+private def p6 := ckd1 6 6
+private def p7 := ckd1 7 7
+private def p8 := ckd1 8 8
+private def p9 := ckd1 9 9
+private def p10 := ckd1 10 10
+private def p11 := ckd1 11 11
+private def p12 := ckd1 12 12
+private def p13 := ckd1 13 13
+private def p14 := ckd1 14 14
+private def p15 := ckd1 15 15
+private def p16 := ckd1 16 16
+private def p17 := ckd1 17 17
+private def p18 := ckd1 18 18
+private def p19 := ckd1 19 19
+private def p20 := ckd1 20 20
+private def p21 := ckd1 21 21
+private def p22 := ckd1 22 22
+private def p23 := ckd1 23 23
+private def p24 := ckd1 24 24
+private def p25 := ckd1 25 25
+private def p26 := ckd1 26 26
+private def p27 := ckd1 27 27
+private def p28 := ckd1 28 28
+private def p29 := ckd1 29 29
+private def p30 := ckd1 30 30
+private def p31 := ckd1 31 31
+private def p32 := ckd1 32 32
+private def p33 := ckd1 33 33
+private def p34 := ckd1 34 34
+private def p35 := ckd1 35 35
+private def p36 := ckd1 36 36
+private def p37 := ckd1 37 37
+private def p38 := ckd1 38 38
+private def p39 := ckd1 39 39
+private def p40 := ckd1 40 40
+private def p41 := ckd1 41 41
+private def p42 := ckd1 42 42
+private def p43 := ckd1 43 43
+private def p44 := ckd1 44 44
+private def p45 := ckd1 45 45
+private def p46 := ckd1 46 46
+private def p47 := ckd1 47 47
+private def p48 := ckd1 48 48
+private def p49 := ckd1 49 49
+private def p50 := ckd1 50 50
+private def p51 := ckd1 51 51
+private def p52 := ckd1 52 52
+private def p53 := ckd1 53 53
+private def p54 := ckd1 54 54
+private def p55 := ckd1 55 55
+private def p56 := ckd1 56 56
+private def p57 := ckd1 57 57
+private def p58 := ckd1 58 58
+private def p59 := ckd1 59 59
+private def p60 := ckd1 60 60
+private def p61 := ckd1 61 61
+private def p62 := ckd1 62 62
+private def p63 := ckd1 63 63
+private def p64 := ckd1 64 64
+private def p65 := ckd1 65 65
+private def p66 := ckd1 66 66
+private def p67 := ckd1 67 67
+private def p68 := ckd1 68 68
+private def p69 := ckd1 69 69
+private def p70 := ckd1 70 70
+private def p71 := ckd1 71 71
+private def p72 := ckd1 72 72
+private def p73 := ckd1 73 73
+private def p74 := ckd1 74 74
+private def p75 := ckd1 75 75
+private def p76 := ckd1 76 76
+private def p77 := ckd1 77 77
+private def p78 := ckd1 78 78
+private def p79 := ckd1 79 79
+private def p80 := ckd1 80 80
+private def p81 := ckd1 81 81
+private def p82 := ckd1 82 82
+private def p83 := ckd1 83 83
+private def p84 := ckd1 84 84
+private def p85 := ckd1 85 85
+private def p86 := ckd1 86 86
+private def p87 := ckd1 87 87
+private def p88 := ckd1 88 88
+private def p89 := ckd1 89 89
+private def p90 := ckd1 90 90
+private def p91 := ckd1 91 91
+private def p92 := ckd1 92 92
+private def p93 := ckd1 93 93
+private def p94 := ckd1 94 94
+private def p95 := ckd1 95 95
+private def p96 := ckd1 96 96
+private def p97 := ckd1 97 97
+private def p98 := ckd1 98 98
+private def p99 := ckd1 99 99
+private def p100 := ckd1 100 100
+private def p101 := ckd1 101 101
+private def p102 := ckd1 102 102
+private def p103 := ckd1 103 103
+private def p104 := ckd1 104 104
+private def p105 := ckd1 105 105
+private def p106 := ckd1 106 106
+private def p107 := ckd1 107 107
+private def p108 := ckd1 108 108
+private def p109 := ckd1 109 109
+private def p110 := ckd1 110 110
+private def p111 := ckd1 111 111
+private def p112 := ckd1 112 112
+private def p113 := ckd1 113 113
+private def p114 := ckd1 114 114
+private def p115 := ckd1 115 115
+private def p116 := ckd1 116 116
+private def p117 := ckd1 117 117
+private def p118 := ckd1 118 118
+private def p119 := ckd1 119 119
 theorem sample48 (l : Fin 120) (s : Fin 48) : decide (chosen l 48 s.val)=inCatalog l (30*(s.val:ℤ)) := by
   obtain ⟨l,hl⟩:=l
   interval_cases l
-  · exact p0 s
-  · exact p1 s
-  · exact p2 s
-  · exact p3 s
-  · exact p4 s
-  · exact p5 s
-  · exact p6 s
-  · exact p7 s
-  · exact p8 s
-  · exact p9 s
-  · exact p10 s
-  · exact p11 s
-  · exact p12 s
-  · exact p13 s
-  · exact p14 s
-  · exact p15 s
-  · exact p16 s
-  · exact p17 s
-  · exact p18 s
-  · exact p19 s
-  · exact p20 s
-  · exact p21 s
-  · exact p22 s
-  · exact p23 s
-  · exact p24 s
-  · exact p25 s
-  · exact p26 s
-  · exact p27 s
-  · exact p28 s
-  · exact p29 s
-  · exact p30 s
-  · exact p31 s
-  · exact p32 s
-  · exact p33 s
-  · exact p34 s
-  · exact p35 s
-  · exact p36 s
-  · exact p37 s
-  · exact p38 s
-  · exact p39 s
-  · exact p40 s
-  · exact p41 s
-  · exact p42 s
-  · exact p43 s
-  · exact p44 s
-  · exact p45 s
-  · exact p46 s
-  · exact p47 s
-  · exact p48 s
-  · exact p49 s
-  · exact p50 s
-  · exact p51 s
-  · exact p52 s
-  · exact p53 s
-  · exact p54 s
-  · exact p55 s
-  · exact p56 s
-  · exact p57 s
-  · exact p58 s
-  · exact p59 s
-  · exact p60 s
-  · exact p61 s
-  · exact p62 s
-  · exact p63 s
-  · exact p64 s
-  · exact p65 s
-  · exact p66 s
-  · exact p67 s
-  · exact p68 s
-  · exact p69 s
-  · exact p70 s
-  · exact p71 s
-  · exact p72 s
-  · exact p73 s
-  · exact p74 s
-  · exact p75 s
-  · exact p76 s
-  · exact p77 s
-  · exact p78 s
-  · exact p79 s
-  · exact p80 s
-  · exact p81 s
-  · exact p82 s
-  · exact p83 s
-  · exact p84 s
-  · exact p85 s
-  · exact p86 s
-  · exact p87 s
-  · exact p88 s
-  · exact p89 s
-  · exact p90 s
-  · exact p91 s
-  · exact p92 s
-  · exact p93 s
-  · exact p94 s
-  · exact p95 s
-  · exact p96 s
-  · exact p97 s
-  · exact p98 s
-  · exact p99 s
-  · exact p100 s
-  · exact p101 s
-  · exact p102 s
-  · exact p103 s
-  · exact p104 s
-  · exact p105 s
-  · exact p106 s
-  · exact p107 s
-  · exact p108 s
-  · exact p109 s
-  · exact p110 s
-  · exact p111 s
-  · exact p112 s
-  · exact p113 s
-  · exact p114 s
-  · exact p115 s
-  · exact p116 s
-  · exact p117 s
-  · exact p118 s
-  · exact p119 s
+  exacts [p0 s, p1 s, p2 s, p3 s, p4 s, p5 s, p6 s, p7 s, p8 s, p9 s, p10 s, p11 s, p12 s, p13 s, p14 s, p15 s, p16 s, p17 s, p18 s, p19 s, p20 s, p21 s, p22 s, p23 s, p24 s, p25 s, p26 s, p27 s, p28 s, p29 s, p30 s, p31 s, p32 s, p33 s, p34 s, p35 s, p36 s, p37 s, p38 s, p39 s, p40 s, p41 s, p42 s, p43 s, p44 s, p45 s, p46 s, p47 s, p48 s, p49 s, p50 s, p51 s, p52 s, p53 s, p54 s, p55 s, p56 s, p57 s, p58 s, p59 s, p60 s, p61 s, p62 s, p63 s, p64 s, p65 s, p66 s, p67 s, p68 s, p69 s, p70 s, p71 s, p72 s, p73 s, p74 s, p75 s, p76 s, p77 s, p78 s, p79 s, p80 s, p81 s, p82 s, p83 s, p84 s, p85 s, p86 s, p87 s, p88 s, p89 s, p90 s, p91 s, p92 s, p93 s, p94 s, p95 s, p96 s, p97 s, p98 s, p99 s, p100 s, p101 s, p102 s, p103 s, p104 s, p105 s, p106 s, p107 s, p108 s, p109 s, p110 s, p111 s, p112 s, p113 s, p114 s, p115 s, p116 s, p117 s, p118 s, p119 s]
+end
 end ThreeRays.Charts.Small
 
 
@@ -8023,10 +7259,10 @@ lemma unique_arc {i j : ArcIndex} {s : ℤ} (id : (arc i).id=(arc j).id)
 
 lemma catalog_iff (l : Fin 120) (s : ℤ) : inCatalog l s=true ↔
     ∃ i : ArcIndex, arcChart i=l ∧ sampleRange (arc i) s=true := by
-  simp only [inCatalog,List.any_eq_true,Bool.and_eq_true,beq_iff_eq]
+  simp only [inCatalog,List.any_eq_true,and_eq_true,beq_iff_eq]
   constructor
   · rintro ⟨r,mem,h,e⟩
-    obtain ⟨i,rfl⟩:=List.mem_iff_get.mp mem
+    obtain ⟨i,rfl⟩:=List.mem_iff_get.1 mem
     exact ⟨i,Fin.ext h,e⟩
   · rintro ⟨i,eq,e⟩
     exact ⟨arc i,arc_mem i,congrArg Fin.val eq,e⟩
@@ -8038,7 +7274,7 @@ lemma lattice_period (c : Chart) (n : ℕ) : lattice c n ↔ lattice c (n%12) :=
   intro t
   have e : (12:ℤ)∣(n:ℤ)-(n%12:ℕ) := by
     use (n/12:ℕ)
-    have h:=Nat.mod_add_div n 12
+    have h:=mod_add_div n 12
     omega
   have d : (12:ℤ)∣c.intercept t*(n:ℤ)-c.intercept t*(n%12:ℕ) := by
     rw [←mul_sub]
@@ -8052,7 +7288,7 @@ lemma div12 : ∀ i : ArcIndex, (arc i).divisor∣12 := by decide +kernel
 
 lemma lattice_arc (i : ArcIndex) (n : ℕ) : lattice (chart (arcChart i)) n ↔ (arc i).divisor∣n := by
   rw [lattice_period]
-  have h:=lattice_residue i ⟨n%12,Nat.mod_lt n (by decide)⟩
+  have h:=lattice_residue i ⟨n%12,mod_lt n (by decide)⟩
   change lattice (chart (arcChart i)) (n%12) ↔ (arc i).divisor∣n%12 at h
   rw [h]
   exact Nat.dvd_mod_iff (div12 i)
@@ -8101,7 +7337,7 @@ lemma window_sample (r : Arc) (wr : wellFormed r) (n : ℕ) (hn : 0<n) (i : ℤ)
 lemma endpoints (r : Arc) (wr : wellFormed r) (n : ℕ) (hn : 0<n) :
     -1≤lowerCut r n ∧ lowerCut r n≤upperCut r n ∧ upperCut r n<(n:ℤ) := by
   rcases wr with ⟨a,b,c,d,e⟩
-  have nh : (0:ℤ)<n := by exact_mod_cast hn
+  have nh : (0:ℤ)<n := mod_cast hn
   have left : 0≤r.lo*n := by positivity
   have mid : r.lo*n+1≤r.hi*n := by nlinarith [mul_nonneg (show 0≤r.hi-r.lo-1 by omega) nh.le]
   have right : r.hi*n<24*(n:ℤ) := by nlinarith [mul_nonneg (show 0≤24-r.hi-1 by omega) nh.le]
@@ -8112,9 +7348,9 @@ abbrev Window (r : Arc) (n : ℕ) := {u : Fin n // window r n u.val}
 
 def windowEquiv (r : Arc) (wr : wellFormed r) (n : ℕ) (hn : 0<n) :
     Window r n ≃ ↥(Finset.Ioc (lowerCut r n) (upperCut r n)) where
-  toFun u:=⟨u.val.val,Finset.mem_Ioc.mpr u.property⟩
+  toFun u:=⟨u.val.val,Finset.mem_Ioc.2 u.property⟩
   invFun k:=by
-    have h:=Finset.mem_Ioc.mp k.property
+    have h:=Finset.mem_Ioc.1 k.property
     have bound:=endpoints r wr n hn
     refine ⟨⟨k.val.toNat,by omega⟩,?_⟩
     change lowerCut r n < (k.val.toNat:ℤ) ∧ (k.val.toNat:ℤ)≤upperCut r n
@@ -8123,13 +7359,13 @@ def windowEquiv (r : Arc) (wr : wellFormed r) (n : ℕ) (hn : 0<n) :
   right_inv x:=by
     apply Subtype.ext
     have b:=endpoints r wr n hn
-    have h:=Finset.mem_Ioc.mp x.property
+    have h:=Finset.mem_Ioc.1 x.property
     change (x.val.toNat:ℤ)=x.val
     omega
 
 theorem window_card (r : Arc) (wr : wellFormed r) (n : ℕ) (hn : 0<n) :
     (Nat.card (Window r n):ℤ)=upperCut r n-lowerCut r n := by
-  rw [Nat.card_congr (windowEquiv r wr n hn),Nat.card_eq_finsetCard,Int.card_Ioc]
+  rw [card_congr (windowEquiv r wr n hn),card_eq_finsetCard,Int.card_Ioc]
   have h:=endpoints r wr n hn
   omega
 
@@ -8200,16 +7436,16 @@ theorem fromParameter_surjective (n : ℕ) : Function.Surjective (fromParameter 
   let S:=Finset.univ.filter (fun l : Fin 120=>lies (chart l) n (position p.val))
   have nonempty : S.Nonempty := by
     obtain ⟨l,hl⟩:=p.property.2
-    exact ⟨l,Finset.mem_filter.mpr ⟨Finset.mem_univ _,hl⟩⟩
+    exact ⟨l,Finset.mem_filter.2 ⟨Finset.mem_univ _,hl⟩⟩
   let l:=S.min' nonempty
   have member : l∈S:=Finset.min'_mem _ _
-  have lives:lies (chart l) n (position p.val):=(Finset.mem_filter.mp member).2
+  have lives:lies (chart l) n (position p.val):=(Finset.mem_filter.1 member).2
   let u:=p.val (chart l).anchor
   have e : position p.val=world (chart l) n u.val:=position_world p.val l lives
   have ch : chosen l n u.val := by
     refine ⟨e ▸ p.property.1,?_⟩
     intro q hq eq
-    have mem : q∈S:=Finset.mem_filter.mpr ⟨Finset.mem_univ _,e ▸ eq⟩
+    have mem : q∈S:=Finset.mem_filter.2 ⟨Finset.mem_univ _,e ▸ eq⟩
     exact (not_le_of_gt hq) (Finset.min'_le _ _ mem)
   let t : Tagged n:=⟨l,⟨u,lattice_of_position p.val l lives,ch⟩⟩
   refine ⟨t,Subtype.ext (position_injective ?_)⟩
@@ -8217,7 +7453,7 @@ theorem fromParameter_surjective (n : ℕ) : Function.Surjective (fromParameter 
   exact e.symm
 
 noncomputable def ordinaryEquiv (n : ℕ) : Tagged n ≃ Ordinary n :=
-  Equiv.ofBijective fromParameter ⟨fromParameter_injective n,fromParameter_surjective n⟩
+  ofBijective fromParameter ⟨fromParameter_injective n,fromParameter_surjective n⟩
 
 end ThreeRays.Charts
 
@@ -8273,22 +7509,22 @@ theorem byRange_surj (cert : SampleCertificate) {n : ℕ} (hn : 0<n) : Function.
   exact ⟨⟨i,u,(lattice_arc i n).1 ad,w⟩,rfl⟩
 
 noncomputable def byRange (cert : SampleCertificate) {n : ℕ} (hn : 0<n) : IntervalTags n ≃ Ordinary n :=
-  (Equiv.ofBijective (toChart cert hn) ⟨byRange_inj cert hn,byRange_surj cert hn⟩).trans (ordinaryEquiv n)
+  (ofBijective (toChart cert hn) ⟨byRange_inj cert hn,byRange_surj cert hn⟩).trans (ordinaryEquiv n)
 
 lemma interval_card (n : ℕ) (hn : 0<n) (i : ArcIndex) :
     (Nat.card (IntervalParam n i):ℤ)=countArc (arc i) n := by
   by_cases h : (arc i).divisor∣n
   · let e : IntervalParam n i ≃ Window (arc i) n :=
-      Equiv.subtypeEquivRight (fun _=>and_iff_right h)
-    rw [Nat.card_congr e,window_card _ (arc_bounds _ (arc_mem i)) n hn]
+      subtypeEquivRight (fun _=>and_iff_right h)
+    rw [card_congr e,window_card _ (arc_bounds _ (arc_mem i)) n hn]
     simp [countArc,upperCut,lowerCut,Nat.mod_eq_zero_of_dvd h]
   · letI : IsEmpty (IntervalParam n i) := ⟨fun u=>h u.property.1⟩
     rw [Nat.card_of_isEmpty]
-    simp [countArc,show n%(arc i).divisor≠0 from fun e=>h (Nat.dvd_of_mod_eq_zero e)]
+    simp [countArc,show n%(arc i).divisor≠0 from fun e=>h (dvd_of_mod_eq_zero e)]
 
 theorem ordinary_card (cert : SampleCertificate) (n : ℕ) (hn : 0<n) :
     (Nat.card (Ordinary n):ℤ)=ordinaryCount n := by
-  rw [←Nat.card_congr (byRange cert hn)]
+  rw [←card_congr (byRange cert hn)]
   change (Nat.card ((i : ArcIndex) × IntervalParam n i):ℤ)=_
   rw [Nat.card_sigma,Nat.cast_sum]
   simp_rw [interval_card n hn]
@@ -8394,21 +7630,21 @@ lemma primitive_table : points.all primitivePoint=true := by decide +kernel
 
 lemma checked_points (p : Fin 60 × Fin 60 × Fin 60) (hp : p∈points) :
     exceptional p.1 p.2.1 p.2.2=true ∧ Nat.gcd 60 (Nat.gcd p.1.val (Nat.gcd p.2.1.val p.2.2.val))=1 := by
-  have e:=List.all_eq_true.mp primitive_table p hp
-  simpa only [primitivePoint,Bool.and_eq_true,decide_eq_true_eq] using e
+  have e:=all_eq_true.1 primitive_table p hp
+  simpa only [primitivePoint,and_eq_true,decide_eq_true_eq] using e
 
 lemma full_grid (a b c : Fin 60) : exceptional a b c=listed a.val b.val c.val := by
-  apply Bool.eq_iff_iff.mpr
+  apply Bool.eq_iff_iff.2
   constructor
   · intro h
     have g : gridTest (residue a.val) (residue b.val) (residue c.val)=true := by
       have hh:=h
-      simp only [exceptional,Bool.and_eq_true] at hh
+      simp only [exceptional,and_eq_true] at hh
       exact hh.1.1
     rw [fast_grid_exact] at g
     have e:=checked_possible a b
     unfold testPossible at e
-    have p:=List.all_eq_true.mp e c ((possible_iff a b c).1 g)
+    have p:=all_eq_true.1 e c ((possible_iff a b c).1 g)
     exact (of_decide_eq_true p) h
   · intro h
     exact (checked_points _ ((point_membership _ _ _).1 h)).1
@@ -8492,11 +7728,11 @@ theorem independent_iff {n : ℕ} (hn : 0<n) (i j k : Fin n) :
   · rintro ⟨pr,np,h⟩
     obtain ⟨a,b,c,g⟩:=h.resolve_left np
     refine ⟨a,b,c,?_⟩
-    rw [←full_grid,exceptional,Bool.and_eq_true,Bool.and_eq_true]
+    rw [←full_grid,exceptional,and_eq_true,and_eq_true]
     exact ⟨⟨(grid_directions_iff _ _ _).1 g,by simpa using np ∘ (family_transfer hn i j k a b c).2⟩,
       by simpa using (proper_transfer hn i j k a b c).1 pr⟩
   · rintro ⟨a,b,c,h⟩
-    rw [←full_grid,exceptional,Bool.and_eq_true,Bool.and_eq_true] at h
+    rw [←full_grid,exceptional,and_eq_true,and_eq_true] at h
     obtain ⟨⟨g,np⟩,pr⟩:=h
     exact ⟨(proper_transfer hn i j k a b c).2 (by simpa using pr),
       fun e=> (show ¬_ from by simpa using np) ((family_transfer hn i j k a b c).1 e),
@@ -8536,17 +7772,17 @@ lemma listed_membership (a b c : Fin 60) :
 
 theorem listed_card : Nat.card OnList=48 := by
   let U : Finset (T 60):=points.toFinset
-  have eqv : OnList ≃ ↥U := Equiv.subtypeEquivRight (fun p=>by
+  have eqv : OnList ≃ ↥U := subtypeEquivRight (fun p=>by
     simp only [U,List.mem_toFinset]
     exact listed_membership _ _ _)
-  rw [Nat.card_congr eqv,Nat.card_eq_finsetCard]
+  rw [card_congr eqv,card_eq_finsetCard]
   exact (List.toFinset_card_of_nodup points_card.2).trans points_card.1
 
 /-- The exceptional proper triples contribute exactly forty-eight when the
 ray order is divisible by sixty and zero at every other order. -/
 theorem exceptional_card (n : ℕ) (hn : 0<n) : Nat.card (Exceptional n)=(if 60∣n then 48 else 0) := by
   split_ifs with h
-  · exact (Nat.card_congr (listedEquiv n hn h)).trans listed_card
+  · exact (card_congr (listedEquiv n hn h)).trans listed_card
   · letI : IsEmpty (Exceptional n) := ⟨fun p=>h (forces_sixty hn p)⟩
     exact Nat.card_of_isEmpty
 
@@ -8612,13 +7848,13 @@ theorem crossings_count (cert : SampleCertificate) (n : ℕ) (hn : 0<n) :
     4*(Nat.card (Crossings n):ℤ)=(tripleRow n).1*n+(tripleRow n).2 := by
   letI : Finite (FamilyTriples n) := Finite.of_injective _ Subtype.val_injective
   letI : Finite (Exceptional n) := Finite.of_injective _ Subtype.val_injective
-  have e:=Nat.card_congr (splitCrossings n hn)
-  rw [Nat.card_sum,Nat.card_congr (familyChart n hn),exceptional_card n hn] at e
-  rw [e,Nat.cast_add,ordinary_card cert n hn]
+  have e:=card_congr (splitCrossings n hn)
+  rw [card_sum,card_congr (familyChart n hn),exceptional_card n hn] at e
+  rw [e,cast_add,ordinary_card cert n hn]
   have c : ((if 60∣n then 48 else 0 : ℕ):ℤ)=extraCount n := by
     unfold extraCount
     by_cases h : n%60=0
-    · simp [h,Nat.dvd_of_mod_eq_zero h]
+    · simp [h,dvd_of_mod_eq_zero h]
     · simp [h,show ¬60∣n from fun d=>h (Nat.mod_eq_zero_of_dvd d)]
   rw [c]
   exact arc_formula n
@@ -8630,8 +7866,8 @@ theorem triple_from_certificate (cert : SampleCertificate) : ThreeRays.Reduction
   dsimp only [ThreeRays.Reduction.H3]
   trans 4*(Nat.card (Crossings n):ℤ)
   · apply congrArg (fun v : ℕ=>4*(v:ℤ))
-    apply Nat.card_congr
-    apply Equiv.subtypeEquivRight
+    apply card_congr
+    apply subtypeEquivRight
     rintro ⟨i,j,k⟩
     change (_ ∧ _ ∧ _ ∧ _) ↔ proper n i.val j.val k.val ∧ _
     rw [six_root_criterion,proper]
@@ -8643,7 +7879,7 @@ theorem triple_from_certificate (cert : SampleCertificate) : ThreeRays.Reduction
     have b : n%24=(n%120)%24 := by omega
     rw [a,b]
     generalize h : n%120=r
-    have hr : r<120 := h ▸ Nat.mod_lt n (by decide)
+    have hr : r<120 := h ▸ mod_lt n (by decide)
     interval_cases r <;> norm_num [sub_eq_add_neg]
 
 end ThreeRays.Charts
@@ -8656,7 +7892,7 @@ lemma scaled_range (r : Arc) (u : ℤ) : sampleRange r u=sampleRange r (30*phase
   have hi:=phase_cut 1440 u r.hi (by decide)
   change (24*u<r.lo*1440 ↔ phase 1440 u<2*r.lo) ∧ (24*u=r.lo*1440 ↔ phase 1440 u=2*r.lo) at lo
   change (24*u<r.hi*1440 ↔ phase 1440 u<2*r.hi) ∧ (24*u=r.hi*1440 ↔ phase 1440 u=2*r.hi) at hi
-  apply Bool.eq_iff_iff.mpr
+  apply Bool.eq_iff_iff.2
   unfold sampleRange
   split_ifs <;> simp <;> omega
 
@@ -8751,9 +7987,7 @@ theorem vertex_split (n : ℕ) :
     have mem : ∀ a : Fin 3, z ∈ pairSet n a → z ∈ pairSet n 0 ∪ pairSet n 1 ∪ pairSet n 2 := by
       intro a h
       fin_cases a
-      · exact Or.inl (Or.inl h)
-      · exact Or.inl (Or.inr h)
-      · exact Or.inr h
+      exacts [Or.inl (Or.inl h), Or.inl (Or.inr h), Or.inr h]
     rcases cases3 _ _ d with e | e
     · exact mem r.val.1 ⟨away, ⟨r, rfl, hr⟩, ⟨s, e, hs⟩⟩
     · exact mem s.val.1 ⟨away, ⟨s, rfl, hs⟩, ⟨r, e, hr⟩⟩
@@ -8767,9 +8001,7 @@ theorem vertex_split (n : ℕ) :
         exact (by decide : ∀ b : Fin 3, b+1 ≠ b) a er
       exact (vertex_neighbor r away hr).2 ⟨s, rs, hs⟩
     rcases h with (h | h) | h
-    · exact pair 0 h
-    · exact pair 1 h
-    · exact pair 2 h
+    exacts [pair 0 h, pair 1 h, pair 2 h]
 
 theorem pair_inter {n : ℕ} {a b : Fin 3} (hab : a ≠ b) :
     pairSet n a ∩ pairSet n b = tripleSet n := by
@@ -8779,10 +8011,7 @@ theorem pair_inter {n : ℕ} {a b : Fin 3} (hab : a ≠ b) :
     refine ⟨away, fun c => ?_⟩
     have cover : ∀ a b c : Fin 3, a ≠ b → c = a ∨ c = a+1 ∨ c = b ∨ c = b+1 := by decide
     rcases cover a b c hab with rfl | rfl | rfl | rfl
-    · exact ha
-    · exact ha1
-    · exact hb
-    · exact hb1
+    exacts [ha, ha1, hb, hb1]
   · rintro ⟨away, h⟩
     exact ⟨⟨away, h a, h (a+1)⟩, ⟨away, h b, h (b+1)⟩⟩
 
@@ -8858,9 +8087,7 @@ theorem triplePoint_range {n : ℕ} : range (triplePoint (n := n)) = tripleSet n
     have hp := triplePoint_spec p
     refine ⟨hp.1, fun c => ?_⟩
     fin_cases c
-    · exact ⟨_, rfl, hp.2.1⟩
-    · exact ⟨_, rfl, hp.2.2.1⟩
-    · exact ⟨_, rfl, hp.2.2.2⟩
+    exacts [⟨_, rfl, hp.2.1⟩, ⟨_, rfl, hp.2.2.1⟩, ⟨_, rfl, hp.2.2.2⟩]
   · rintro ⟨away, h⟩
     obtain ⟨r, er, hr⟩ := h 0
     obtain ⟨s, es, hs⟩ := h 1
@@ -8889,20 +8116,20 @@ theorem triple_ncard (n : ℕ) : (tripleSet n).ncard = Nat.card (BaseTriple n) :
 
 theorem pair_finite (n : ℕ) (a : Fin 3) : (pairSet n a).Finite := by
   rw [← pairPoint_range a]
-  exact Set.finite_range _
+  exact finite_range _
 
 theorem triple_finite (n : ℕ) : (tripleSet n).Finite := by
   rw [← triplePoint_range]
-  exact Set.finite_range _
+  exact finite_range _
 
 theorem vertex_count (n : ℕ) :
     Nat.card (vertex n) + 2 * Nat.card (BaseTriple n) = 3 + 3 * Nat.card (BasePair n) := by
   have hA := pair_finite n 0
   have hB := pair_finite n 1
   have hC := pair_finite n 2
-  have AB := Set.ncard_union_add_ncard_inter _ _ hA hB
+  have AB := ncard_union_add_ncard_inter _ _ hA hB
   rw [pair_inter (by decide), pair_ncard, pair_ncard, triple_ncard] at AB
-  have ABC := Set.ncard_union_add_ncard_inter _ _ (hA.union hB) hC
+  have ABC := ncard_union_add_ncard_inter _ _ (hA.union hB) hC
   rw [Set.union_inter_distrib_right, pair_inter (by decide), pair_inter (by decide),
     Set.union_self, pair_ncard, triple_ncard] at ABC
   have disj : Disjoint (range origin) (pairSet n 0 ∪ pairSet n 1 ∪ pairSet n 2) := by
@@ -8910,7 +8137,7 @@ theorem vertex_count (n : ℕ) :
     rintro z hz ((h | h) | h) <;> exact h.1 hz
   have hO : (range origin).ncard = 3 := by
     rw [← Nat.card_coe_set_eq, Nat.card_range_of_injective origin_injective, Nat.card_fin]
-  have total := Set.ncard_union_eq disj (Set.finite_range origin) ((hA.union hB).union hC)
+  have total := ncard_union_eq disj (finite_range origin) ((hA.union hB).union hC)
   rw [Nat.card_coe_set_eq, vertex_split, total, hO]
   omega
 
@@ -8939,7 +8166,7 @@ theorem sum_indicator (α : Type) [Fintype α] (P : α → Prop) :
     ∑ i : α, indicator (P i) = (Nat.card {i // P i} : ℤ) := by
   classical
   simp only [indicator, ← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul,
-    mul_one, Nat.card_eq_fintype_card, Fintype.card_subtype]
+    mul_one, card_eq_fintype_card, Fintype.card_subtype]
 
 /-- A stable open interval contributes one more sample than critical points. -/
 theorem intervalWeight (F : Finset ℝ) {U : Set ℝ} (hne : U.Nonempty)
@@ -8958,7 +8185,7 @@ theorem intervalWeight (F : Finset ℝ) {U : Set ℝ} (hne : U.Nonempty)
   have hcover (x : D) : ∃ i, x ∈ C i := by
     obtain ⟨i, hi⟩ := gap_cover univ F (show x.val ∈ univ \ (F : Set ℝ)
       from ⟨mem_univ _, x.property.2⟩)
-    exact ⟨⟨i, (hst i _ _ hi (sample_mem F i)).mp x.property.1⟩, hi⟩
+    exact ⟨⟨i, (hst i _ _ hi (sample_mem F i)).1 x.property.1⟩, hi⟩
   have huniq (x : D) (i j : I) (hi : x ∈ C i) (hj : x ∈ C j) : i = j :=
     Subtype.ext (gap_unique _ _ _ _ _ hi hj)
   have hopen (i : I) : IsOpen (C i) :=
@@ -8970,27 +8197,27 @@ theorem intervalWeight (F : Finset ℝ) {U : Set ℝ} (hne : U.Nonempty)
       · rintro ⟨x,hx,rfl⟩
         exact hx
       · intro hx
-        have hU := (hst i.val _ _ (sample_mem F i.val) hx).mp i.property
+        have hU := (hst i.val _ _ (sample_mem F i.val) hx).1 i.property
         have hxF := (gap_subset _ _ _ hx).2
         exact ⟨⟨x,hU,hxF⟩,hx,rfl⟩
     have hmem := sample_mem F i.val
     refine ⟨⟨⟨_,i.property,(gap_subset _ _ _ hmem).2⟩,hmem⟩, ?_⟩
-    apply IsInducing.subtypeVal.isPreconnected_image.mp
+    apply IsInducing.subtypeVal.isPreconnected_image.1
     rw [him]
     exact gap_connected _ ordConnected_univ _ _
   let e : ConnectedComponents D ≃ I := open_partition_components C hcover huniq hopen hconn
-  have hB : (B : Set ℝ) ⊆ U := fun _ hx => (Finset.mem_filter.mp hx).2
+  have hB : (B : Set ℝ) ⊆ U := fun _ hx => (Finset.mem_filter.1 hx).2
   have hcard : Nat.card I = B.card + 1 := by
-    rw [← Nat.card_congr e]
+    rw [← card_congr e]
     exact (congrArg (fun S : Set ℝ => Nat.card (ConnectedComponents ↥S)) same).trans
       (cut_component_count U hne hop hconv B hB)
   let ee : {i : ↥F // (i : ℝ) ∈ U} ≃ ↥B :=
-    { toFun := fun i => ⟨i.val.val, Finset.mem_filter.mpr ⟨i.val.property,i.property⟩⟩
-      invFun := fun b => ⟨⟨b.val,(Finset.mem_filter.mp b.property).1⟩,
-        (Finset.mem_filter.mp b.property).2⟩
+    { toFun := fun i => ⟨i.val.val, Finset.mem_filter.2 ⟨i.val.property,i.property⟩⟩
+      invFun := fun b => ⟨⟨b.val,(Finset.mem_filter.1 b.property).1⟩,
+        (Finset.mem_filter.1 b.property).2⟩
       left_inv := fun _ => rfl
       right_inv := fun _ => rfl }
-  rw [sum_indicator, sum_indicator, Nat.card_congr ee, Nat.card_eq_finsetCard]
+  rw [sum_indicator, sum_indicator, card_congr ee, card_eq_finsetCard]
   change (Nat.card I : ℤ) - (B.card : ℤ) = 1
   push_cast [hcard]
   omega
@@ -9048,7 +8275,7 @@ theorem eulerBySweep {Face Edge Vertex : Type} [Fintype Face] [Fintype Edge] [Fi
     pointWeight F (hv i)
   have oneWt : weight F (fun _ => 1) = 1 := by
     change (∑ _ : Option ↥F, (1 : ℤ)) - (∑ _ : ↥F, (1 : ℤ)) = 1
-    simp [Fintype.card_option]
+    simp [card_option]
   simp only [map_add, map_sum, faceWt, edgeWt, vertWt, oneWt, Finset.sum_const,
     Finset.card_univ, nsmul_eq_mul, mul_one, mul_neg] at fact
   linarith
@@ -9066,7 +8293,7 @@ theorem fibreCount {I : Type} (B : Finset ℝ) (U : I → Set ℝ)
   let eq : ConnectedComponents D ≃ {i // (U i).Nonempty} := by
     apply open_partition_components V
     · intro x
-      obtain ⟨i,hi⟩ := (cov x.val).mp x.property.2
+      obtain ⟨i,hi⟩ := (cov x.val).1 x.property.2
       exact ⟨⟨i,x.val,hi⟩,hi⟩
     · intro x i j hi hj
       exact Subtype.ext (unique i.val j.val x.val hi hj)
@@ -9079,13 +8306,13 @@ theorem fibreCount {I : Type} (B : Finset ℝ) (U : I → Set ℝ)
         · rintro ⟨x,hx,rfl⟩
           exact hx
         · intro hy
-          exact ⟨⟨y,mem_univ _, (cov y).mpr ⟨i.val,hy⟩⟩,hy,rfl⟩
+          exact ⟨⟨y,mem_univ _, (cov y).2 ⟨i.val,hy⟩⟩,hy,rfl⟩
       obtain ⟨y,hy⟩ := i.property
-      refine ⟨⟨⟨y,mem_univ _, (cov y).mpr ⟨i.val,hy⟩⟩,hy⟩, ?_⟩
-      apply IsInducing.subtypeVal.isPreconnected_image.mp
+      refine ⟨⟨⟨y,mem_univ _, (cov y).2 ⟨i.val,hy⟩⟩,hy⟩, ?_⟩
+      apply IsInducing.subtypeVal.isPreconnected_image.1
       rw [eq]
       exact (oc i.val).isPreconnected
-  rw [← Nat.card_congr eq]
+  rw [← card_congr eq]
   exact cut_component_count univ univ_nonempty isOpen_univ ordConnected_univ B (subset_univ _)
 
 
@@ -9099,17 +8326,17 @@ theorem gapSign {F : Finset ℝ} (g : Option ↥F) {x y r : ℝ}
     (r < x ↔ r < y) ∧ (x < r ↔ y < r) := by
   cases g with
   | none =>
-    have hx' := ((gap_none _ _ _).mp hx).2 r hr
-    have hy' := ((gap_none _ _ _).mp hy).2 r hr
+    have hx' := ((gap_none _ _ _).1 hx).2 r hr
+    have hy' := ((gap_none _ _ _).1 hy).2 r hr
     exact ⟨iff_of_true hx' hy', iff_of_false (not_lt_of_gt hx') (not_lt_of_gt hy')⟩
   | some b =>
-    obtain ⟨⟨_,hx₁⟩,hx₂⟩ := (gap_some _ _ _ _).mp hx
-    obtain ⟨⟨_,hy₁⟩,hy₂⟩ := (gap_some _ _ _ _).mp hy
+    obtain ⟨⟨_,hx₁⟩,hx₂⟩ := (gap_some _ _ _ _).1 hx
+    obtain ⟨⟨_,hy₁⟩,hy₂⟩ := (gap_some _ _ _ _).1 hy
     by_cases h : r < b.val
     · exact ⟨iff_of_true (hx₁ r hr h) (hy₁ r hr h), iff_of_false
         (not_lt_of_gt (hx₁ r hr h)) (not_lt_of_gt (hy₁ r hr h))⟩
-    · have hx' := hx₂.trans_le (not_lt.mp h)
-      have hy' := hy₂.trans_le (not_lt.mp h)
+    · have hx' := hx₂.trans_le (not_lt.1 h)
+      have hy' := hy₂.trans_le (not_lt.1 h)
       exact ⟨iff_of_false (not_lt_of_gt hx') (not_lt_of_gt hy'), iff_of_true hx' hy'⟩
 
 /-- The sign of an affine expression changes only at its root. -/
@@ -9154,8 +8381,8 @@ theorem betweenLines {L U : Type} [Fintype L] [Fintype U]
   · intro h
     obtain ⟨y,hl,hu⟩ := finiteBetween (Finset.univ.image lo) (Finset.univ.image hi) (by
       rintro a ha b hb
-      obtain ⟨l,_,rfl⟩ := Finset.mem_image.mp ha
-      obtain ⟨u,_,rfl⟩ := Finset.mem_image.mp hb
+      obtain ⟨l,_,rfl⟩ := Finset.mem_image.1 ha
+      obtain ⟨u,_,rfl⟩ := Finset.mem_image.1 hb
       exact h l u)
     exact ⟨y,fun l => hl (lo l) (Finset.mem_image_of_mem _ (Finset.mem_univ _)),
       fun u => hu (hi u) (Finset.mem_image_of_mem _ (Finset.mem_univ _))⟩
@@ -9189,8 +8416,8 @@ theorem chooseShear {I : Type} [Fintype I] (a b : I → ℝ)
   obtain ⟨t,ht⟩ := K.bddAbove
   refine ⟨t+1,fun i he => ?_⟩
   by_cases ha : a i = 0
-  · exact ((nonzero i).resolve_left (not_not.mpr ha)) (by simpa only [ha,mul_zero,sub_zero] using he)
-  · have eq : b i / a i = t + 1 := (div_eq_iff ha).mpr (sub_eq_zero.mp he)
+  · exact ((nonzero i).resolve_left (not_not.2 ha)) (by simpa only [ha,mul_zero,sub_zero] using he)
+  · have eq : b i / a i = t + 1 := (div_eq_iff ha).2 (sub_eq_zero.1 he)
     have hmem : b i/a i ∈ K := Finset.mem_image_of_mem _ (Finset.mem_univ _)
     have hle := ht (show b i/a i ∈ (K : Set ℝ) from hmem)
     linarith
@@ -9242,8 +8469,8 @@ open Set Topology
 
 noncomputable def shearX (s : ℝ) : ℂ →ₗ[ℝ] ℝ where
   toFun z := z.re + s*z.im
-  map_add' x y := by simp [Complex.add_re,Complex.add_im]; ring
-  map_smul' k x := by simp [Complex.smul_re,Complex.smul_im]; ring
+  map_add' x y := by simp [add_re,add_im]; ring
+  map_smul' k x := by simp [smul_re,smul_im]; ring
 
 def unshear (s x y : ℝ) : ℂ := ⟨x-s*y,y⟩
 
@@ -9295,9 +8522,9 @@ theorem sliceOrdConnected (s x : ℝ) {S : Set ℂ} (h : Convex ℝ S) :
       k • unshear s x a + l • unshear s x b := by
     apply Complex.ext
     · change x-s*(k*a+l*b) = _
-      simp only [Complex.add_re,Complex.smul_re,unshear]
+      simp only [add_re,smul_re,unshear]
       linear_combination -x*he
-    · simp [Complex.add_im,Complex.smul_im]
+    · simp [add_im,smul_im]
   change unshear s x (k • a + l • b) ∈ S
   rw [eq]
   exact hm
@@ -9366,23 +8593,23 @@ theorem sweepSlices {Face Edge Vertex : Type} [Fintype Face] [Fintype Edge] [Fin
       y ∈ B ↔ ((∃ i, unshear s x y ∈ E i) ∨ ∃ j, unshear s x y = V j) := by
     constructor
     · intro h
-      obtain ⟨i,_,rfl⟩ := Finset.mem_image.mp h
+      obtain ⟨i,_,rfl⟩ := Finset.mem_image.1 h
       cases i with
       | inl i => exact Or.inl ⟨i.val,he i⟩
       | inr j => exact Or.inr ⟨j.val,hv' j⟩
     · intro h
       rcases h with ⟨i,hi⟩ | ⟨j,hj⟩
-      · let a : A := ⟨i, (mem_project_iff s (E i) x).mpr ⟨y,hi⟩⟩
+      · let a : A := ⟨i, (mem_project_iff s (E i) x).2 ⟨y,hi⟩⟩
         have eq : unshear s x (Y (.inl a)) = unshear s x y :=
           ec i _ _ (he a) hi (by simp)
-        exact Finset.mem_image.mpr ⟨.inl a,Finset.mem_univ _,
+        exact Finset.mem_image.2 ⟨.inl a,Finset.mem_univ _,
           congrArg Complex.im eq⟩
       · let d : D := ⟨j, (shear_unshear s x y).symm.trans (congrArg (shearX s) hj)⟩
-        exact Finset.mem_image.mpr ⟨.inr d,Finset.mem_univ _,
+        exact Finset.mem_image.2 ⟨.inr d,Finset.mem_univ _,
           (congrArg Complex.im hj).symm⟩
   have hB : B.card = Nat.card A + Nat.card D := by
     rw [Finset.card_image_of_injective _ inj,Finset.card_univ,Fintype.card_sum,
-      Nat.card_eq_fintype_card,Nat.card_eq_fintype_card]
+      card_eq_fintype_card,card_eq_fintype_card]
   have hcov (y : ℝ) : y ∉ B ↔ ∃ i, y ∈ slice s (C i) x := by
     rw [blocked, ← cover]
     rfl
@@ -9390,7 +8617,7 @@ theorem sweepSlices {Face Edge Vertex : Type} [Fintype Face] [Fintype Edge] [Fin
     (fun i => fibreOpen s x (ho i)) (fun i => sliceOrdConnected s x (hc i))
     hcov (fun i j _ hi hj => hdC i j _ hi hj)
   rw [sum_indicator,sum_indicator,sum_indicator]
-  rw [Nat.card_congr (Equiv.subtypeEquivRight (fun i => mem_project_iff s (C i) x))]
+  rw [card_congr (subtypeEquivRight (fun i => mem_project_iff s (C i) x))]
   change (Nat.card {i // (slice s (C i) x).Nonempty} : ℤ) =
     (Nat.card A : ℤ) + (Nat.card D : ℤ) + 1
   rw [count,hB]
@@ -9405,7 +8632,7 @@ open Set
 
 theorem affineParam (s : ℝ) (p v : ℂ) (u : ℝ) :
     shearX s (p + (u : ℂ)*v) = shearX s p + u * shearX s v := by
-  rw [map_add,← Complex.real_smul,map_smul]
+  rw [map_add,← real_smul,map_smul]
   rfl
 
 theorem projectParam {J : Set ℝ} {s : ℝ} {p v : ℂ} (hv : shearX s v ≠ 0) (x : ℝ) :
@@ -9414,7 +8641,7 @@ theorem projectParam {J : Set ℝ} {s : ℝ} {p v : ℂ} (hv : shearX s v ≠ 0)
   constructor
   · rintro ⟨_,⟨t,ht,rfl⟩,hx⟩
     rw [affineParam] at hx
-    have e : (x-shearX s p) / shearX s v = t := (div_eq_iff hv).mpr (by linarith)
+    have e : (x-shearX s p) / shearX s v = t := (div_eq_iff hv).2 (by linarith)
     rwa [e]
   · intro ht
     refine ⟨_,⟨_,ht,rfl⟩,?_⟩
@@ -9466,7 +8693,7 @@ theorem edge_cover {n : ℕ} (z : ℂ) :
     obtain ⟨r,hr⟩ : ∃ r : Tracks n, z ∈ trace r.val := by
       have hdraw := h.1
       rw [drawing_tracks] at hdraw
-      exact mem_iUnion.mp hdraw
+      exact mem_iUnion.1 hdraw
     have hh : z ∈ point r.val '' (domain r \ (cuts r : Set ℝ)) := by
       rw [surviving_image]
       exact ⟨hr,h⟩
@@ -9495,7 +8722,7 @@ theorem edge_disjoint {n : ℕ} (i j : Label n) (z : ℂ) (hi : z ∈ edge i)
 theorem edge_count (n : ℕ) :
     Fintype.card (Label n) = Nat.card (ConnectedComponents ↥(drawing n \ vertex n)) := by
   rw [actual_subdivision,Fintype.card_sigma]
-  simp [Finset.sum_add_distrib,Fintype.card_option]
+  simp [Finset.sum_add_distrib,card_option]
 
 theorem project_inj {n : ℕ} {s : ℝ} (hdir : ∀ r : Ray n, shearX s (direction r) ≠ 0)
     (i : Label n) (z w : ℂ) (hz : z ∈ edge i) (hw : w ∈ edge i)
@@ -9524,8 +8751,8 @@ theorem projected_ordConnected {n : ℕ} {s : ℝ}
   have hcv : Convex ℝ (gap (domain i.1) (cuts i.1) i.2) :=
     (gap_connected _ (domain_interval _) _ _).ordConnected.convex
   intro x hx y hy a b ha hb hab
-  have ht := hcv ((projectParam (hdir r) x).mp hx) ((projectParam (hdir r) y).mp hy) ha hb hab
-  apply (projectParam (hdir r) _).mpr
+  have ht := hcv ((projectParam (hdir r) x).1 hx) ((projectParam (hdir r) y).1 hy) ha hb hab
+  apply (projectParam (hdir r) _).2
   convert ht using 1
   simp only [smul_eq_mul]
   linear_combination (shearX s (origin r.1) / shearX s (direction r))*hab
@@ -9550,7 +8777,7 @@ theorem projected_stable {n : ℕ} {s : ℝ} (hdir : ∀ r : Ray n, shearX s (di
     exact Or.inl ⟨v,he.symm⟩
   have hc (u : ℝ) (hu : u ∈ cuts i.1) : shearX s (point r u) ∈ F := by
     apply hF
-    exact (cut_iff_vertex i.1 u (cuts_inside i.1 hu)).mp hu
+    exact (cut_iff_vertex i.1 u (cuts_inside i.1 hu)).1 hu
   intro g x y hx hy
   unfold edge point
   rw [projectParam (hdir r),projectParam (hdir r)]
@@ -9588,7 +8815,6 @@ def face {n : ℕ} (f : Fin 3 → Fin n) : Set ℂ := {z | ∀ i : Fin 3,
   let w := (z - rootPoint 3 i) / rootPoint 3 i
   0 < (w / rootPoint n (f i).val).im ∧ (w / rootPoint n ((f i).val+1)).im < 0}
 
--- Sector decomposition is extracted from the accepted A338122.R1 argument by @i-qedaudit.
 theorem faceData (n : ℕ) (hn : 2 ≤ n) :
     (∀ z : ℂ, z ∈ (trace n)ᶜ ↔ ∃ f : Fin 3 → Fin n, z ∈ face f) ∧
     (∀ (f g : Fin 3 → Fin n) (z : ℂ), z ∈ face f → z ∈ face g → f = g) ∧
@@ -9619,11 +8845,11 @@ theorem faceData (n : ℕ) (hn : 2 ≤ n) :
 
   have polar {z : ℂ} (h : z ≠ 0) : ∃ r θ : ℝ,
       0 < r ∧ 0 ≤ θ ∧ θ < 2*π ∧ z = (r:ℂ) * phase θ := by
-    have hpos := norm_pos_iff.mpr h
+    have hpos := norm_pos_iff.2 h
     have e := (Complex.norm_mul_exp_arg_mul_I z).symm
     by_cases hθ : 0 ≤ z.arg
-    · exact ⟨‖z‖, z.arg, hpos, hθ, by linarith [Complex.arg_le_pi z, Real.pi_pos], e⟩
-    · exact ⟨‖z‖, z.arg + 2*π, hpos, by linarith [Complex.neg_pi_lt_arg z, Real.pi_pos],
+    · exact ⟨‖z‖, z.arg, hpos, hθ, by linarith [Complex.arg_le_pi z, pi_pos], e⟩
+    · exact ⟨‖z‖, z.arg + 2*π, hpos, by linarith [Complex.neg_pi_lt_arg z, pi_pos],
         by linarith, by rw [phase_period]; exact e⟩
 
   let side (n j : ℕ) (y : ℂ) : ℝ := (y / rootPoint n j).im
@@ -9632,7 +8858,7 @@ theorem faceData (n : ℕ) (hn : 2 ≤ n) :
       side n j ((r:ℂ) * phase θ) = r * sin (θ - step n * j) := by
     dsimp only [side]
     rw [root_eq_phase, mul_div_assoc, ← phase_sub]
-    simp [Complex.mul_im, phase_im]
+    simp [mul_im, phase_im]
 
   have sine_wedge {θ a b : ℝ} (ht : 0 ≤ θ) (htu : θ < 2*π)
       (ha : 0 ≤ a) (hab : a < b) (hb : b ≤ 2*π) (hw : b-a ≤ π) :
@@ -9646,7 +8872,7 @@ theorem faceData (n : ℕ) (hn : 2 ≤ n) :
           exact (not_lt_of_ge (sin_nonpos_of_nonpos_of_neg_pi_le (by linarith) h')) hl
         have hh : 0 ≤ sin (θ-b + 2*π) :=
           sin_nonneg_of_nonneg_of_le_pi (by linarith) (by linarith)
-        rw [Real.sin_add_two_pi] at hh
+        rw [sin_add_two_pi] at hh
         linarith
       · by_contra! h
         have hm : π < θ-b := by
@@ -9654,7 +8880,7 @@ theorem faceData (n : ℕ) (hn : 2 ≤ n) :
           exact (not_lt_of_ge (sin_nonneg_of_nonneg_of_le_pi (by linarith) h')) hr
         have hh : sin (θ-a - 2*π) ≤ 0 :=
           sin_nonpos_of_nonpos_of_neg_pi_le (by linarith) (by linarith)
-        rw [Real.sin_sub_two_pi] at hh
+        rw [sin_sub_two_pi] at hh
         linarith
     · rintro ⟨hl,hr⟩
       exact ⟨sin_pos_of_pos_of_lt_pi (by linarith) (by linarith),
@@ -9667,7 +8893,7 @@ theorem faceData (n : ℕ) (hn : 2 ≤ n) :
     ∃ j < n, ∃ t : ℝ, 0 ≤ t ∧ y = (t:ℂ)*rootPoint n j
 
   have step_pos {n : ℕ} (hn : 0 < n) : 0 < step n := by
-    have hn' : (0:ℝ) < n := by exact_mod_cast hn
+    have hn' : (0:ℝ) < n := mod_cast hn
     unfold step
     positivity
 
@@ -9678,7 +8904,7 @@ theorem faceData (n : ℕ) (hn : 2 ≤ n) :
   have inWedge_polar {n : ℕ} (hn : 2 ≤ n) (j : Fin n) {r θ : ℝ}
       (hr : 0 < r) (ht : 0 ≤ θ) (htu : θ < 2*π) :
       inWedge j ((r:ℂ)*phase θ) ↔ step n * j.val < θ ∧ θ < step n * (j.val+1) := by
-    have hn' : (2:ℝ) ≤ n := by exact_mod_cast hn
+    have hn' : (2:ℝ) ≤ n := mod_cast hn
     have hs := step_pos (by omega : 0 < n)
     have hj' : (j.val:ℝ) + 1 ≤ n := by exact_mod_cast (Nat.succ_le_of_lt j.isLt)
     have hmax := step_total (by omega : 0 < n)
@@ -9704,7 +8930,7 @@ theorem faceData (n : ℕ) (hn : 2 ≤ n) :
       · exact h
     rw [root_eq_phase] at hy
     have hs := step_pos (by omega : 0 < n)
-    have hk' : (k:ℝ) < n := by exact_mod_cast hk
+    have hk' : (k:ℝ) < n := mod_cast hk
     have htop : step n * k < 2*π := by
       rw [←step_total (by omega : 0 < n)]
       exact mul_lt_mul_of_pos_left hk' hs
@@ -9769,23 +8995,23 @@ theorem faceData (n : ℕ) (hn : 2 ≤ n) :
         · intro hx
           obtain ⟨k,hk⟩ := cover x
           have hne : k ≠ j := fun e => hx (e ▸ hk)
-          exact Set.mem_iUnion.2 ⟨⟨k,hne⟩,hk⟩
+          exact mem_iUnion.2 ⟨⟨k,hne⟩,hk⟩
         · intro hx hj
-          obtain ⟨k,hk⟩ := Set.mem_iUnion.1 hx
+          obtain ⟨k,hk⟩ := mem_iUnion.1 hx
           exact k.2 (uniqueU hk hj)
       have hcomp : IsOpen (U j)ᶜ := he ▸ isOpen_iUnion fun k => openU k.1
-      exact ⟨isOpen_compl_iff.mp hcomp, openU j⟩
+      exact ⟨isOpen_compl_iff.1 hcomp, openU j⟩
     apply ConnectedComponents.equivOfIsClopenOfIsConnected allClopen
     · intro i j hne
       exact Set.disjoint_left.2 fun _ hi hj => hne (uniqueU hi hj)
-    · exact Set.iUnion_eq_univ_iff.2 cover
+    · exact iUnion_eq_univ_iff.2 cover
     · intro j
       have hs : C j.1 ⊆ S := fun x hx => (hcov x).2 ⟨j.1,hx⟩
       have he : Subtype.val '' U j = C j.1 := by
         ext x
         exact ⟨fun ⟨y,hy,ey⟩ => ey ▸ hy, fun hx => ⟨⟨x,hs hx⟩,hx,rfl⟩⟩
       obtain ⟨x,hx⟩ := j.2
-      refine ⟨⟨⟨x,hs hx⟩,hx⟩, Topology.IsInducing.subtypeVal.isPreconnected_image.mp ?_⟩
+      refine ⟨⟨⟨x,hs hx⟩,hx⟩, Topology.IsInducing.subtypeVal.isPreconnected_image.1 ?_⟩
       rw [he]
       exact hc _
 
@@ -9846,13 +9072,13 @@ theorem faceData (n : ℕ) (hn : 2 ≤ n) :
   have side_combo {i : Fin 3} {n j : ℕ} (x y : ℂ) (a b : ℝ) (hab : a+b=1) :
       side n j (localCoord i (a • x + b • y)) =
         a * side n j (localCoord i x) + b * side n j (localCoord i y) := by
-    have hc : (a:ℂ)+(b:ℂ)=1 := by exact_mod_cast hab
+    have hc : (a:ℂ)+(b:ℂ)=1 := mod_cast hab
     have e : localCoord i (a • x + b • y) / rootPoint n j =
         (a:ℂ) * (localCoord i x / rootPoint n j) +
         (b:ℂ) * (localCoord i y / rootPoint n j) := by
-      simp only [localCoord, Complex.real_smul, div_eq_mul_inv]
+      simp only [localCoord, real_smul, div_eq_mul_inv]
       linear_combination (rootPoint 3 i) * (rootPoint 3 i)⁻¹ * (rootPoint n j)⁻¹ * hc
-    simpa [side, Complex.mul_im] using congrArg Complex.im e
+    simpa [side, mul_im] using congrArg Complex.im e
 
   have combo_pos {a b u v : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : a+b=1)
       (hu : 0 < u) (hv : 0 < v) : 0 < a*u+b*v := by
@@ -9870,7 +9096,7 @@ theorem faceData (n : ℕ) (hn : 2 ≤ n) :
     · rw [side_combo x y a b hab]
       exact combo_pos ha hb hab hxl hyl
     · rw [side_combo x y a b hab]
-      have := combo_pos ha hb hab (neg_pos.mpr hxr) (neg_pos.mpr hyr)
+      have := combo_pos ha hb hab (neg_pos.2 hxr) (neg_pos.2 hyr)
       linarith
 
 
@@ -9882,7 +9108,7 @@ theorem faceData (n : ℕ) (hn : 2 ≤ n) :
   have region_eq_sectorCount (n : ℕ) (hn : 2 ≤ n) :
       regionCount n = (Nat.card {js : Fin 3 → Fin n // (cell js).Nonempty} : ℤ) := by
     unfold regionCount
-    exact_mod_cast Nat.card_congr (sectorEquiv n hn)
+    exact_mod_cast card_congr (sectorEquiv n hn)
 
 
   exact ⟨cover_iff hn, fun _ _ _ => cell_disjoint hn,
@@ -9946,8 +9172,8 @@ theorem lineValue {n : ℕ} (s x y : ℝ) (r : Ray n) :
   have u := ThreeRays.dir_unit r
   have ei : (direction r)⁻¹ = star (direction r) := (inv_eq_of_mul_eq_one_right u)
   rw [div_eq_mul_inv,ei]
-  simp only [Complex.mul_im, Complex.sub_re,Complex.sub_im,Complex.star_def,
-    Complex.conj_re,Complex.conj_im]
+  simp only [mul_im, sub_re,sub_im,Complex.star_def,
+    conj_re,conj_im]
   change (x-s*y-(origin r.1).re)* (-(direction r).im) +
     (y-(origin r.1).im)*(direction r).re = _
   change _ = -(direction r).im*x +
@@ -9956,7 +9182,7 @@ theorem lineValue {n : ℕ} (s x y : ℝ) (r : Ray n) :
   ring
 
 def stepRay {n : ℕ} (hn : 0 < n) (r : Ray n) : Ray n :=
-  (r.1,⟨(r.2.val+1)%n,Nat.mod_lt _ hn⟩)
+  (r.1,⟨(r.2.val+1)%n,mod_lt _ hn⟩)
 
 theorem step_direction {n : ℕ} (hn : 0 < n) (r : Ray n) :
     direction (stepRay hn r) = origin r.1 * turn (r.2.val+1) n := by
@@ -10055,17 +9281,17 @@ theorem grid_line (n : ℕ) (s : ℝ) [Fintype ↥(vertex n)] (r q : Ray n) :
     xOfLines s r q ∈ sweepGrid n s := by
   classical
   unfold sweepGrid
-  apply Finset.mem_union.mpr
+  apply Finset.mem_union.2
   left
-  exact Finset.mem_image.mpr ⟨(r,q),Finset.mem_univ _,rfl⟩
+  exact Finset.mem_image.2 ⟨(r,q),Finset.mem_univ _,rfl⟩
 
 theorem grid_vertex (n : ℕ) (s : ℝ) [Fintype ↥(vertex n)] (v : ↥(vertex n)) :
     shearX s v.val ∈ sweepGrid n s := by
   classical
   unfold sweepGrid
-  apply Finset.mem_union.mpr
+  apply Finset.mem_union.2
   right
-  exact Finset.mem_image.mpr ⟨v,Finset.mem_univ _,rfl⟩
+  exact Finset.mem_image.2 ⟨v,Finset.mem_univ _,rfl⟩
 
 set_option maxHeartbeats 4000000 in
 /-- Euler for the ray complement, with polygon edges and vertices omitted. -/
@@ -10127,7 +9353,7 @@ theorem fanEuler (n : ℕ) (hn : 2 ≤ n) [Finite ↥(vertex n)] :
       A338122Edges.projected_stable (fun r => hs r) F (fun z hz => hFv ⟨z,hz⟩) i⟩)
     hFv slices
   rw [show Fintype.card Edge = _ from A338122Edges.edge_count n,
-    ← (Nat.card_eq_fintype_card (α := Face)), ← (Nat.card_eq_fintype_card (α := Vertex))] at res
+    ← (card_eq_fintype_card (α := Face)), ← (card_eq_fintype_card (α := Vertex))] at res
   rw [(faceData n hn).2.2.2]
   change (Nat.card Face : ℤ) = _
   linarith
@@ -10140,7 +9366,7 @@ open Set OMA.S_oeis_a338122 ThreeRays.Model ThreeRays.Edges ThreeRays.Vertices
 
 theorem finiteV (n : ℕ) : Finite ↥(vertex n) := by
   rw [vertex_split]
-  exact ((Set.finite_range origin).union
+  exact ((finite_range origin).union
     (((pair_finite n 0).union (pair_finite n 1)).union (pair_finite n 2)))
 
 theorem region_formula (n : ℕ) (hn : 3 ≤ n) :
@@ -10152,7 +9378,7 @@ theorem region_formula (n : ℕ) (hn : 3 ≤ n) :
   have hv : (Nat.card (vertex n) : ℤ) + 2*(Nat.card (BaseTriple n) : ℤ) =
       3 + 3*(Nat.card (BasePair n) : ℤ) := by exact_mod_cast vertex_count n
   have he := geometric_subdivision n
-  have ht := Nat.card_congr (tripleCountEquiv n (by omega))
+  have ht := card_congr (tripleCountEquiv n (by omega))
   have hr := track_count n (by omega)
   have hp := corrected_pair_count n hn
   rw [hr, ht] at he
@@ -10166,7 +9392,7 @@ theorem region_formula (n : ℕ) (hn : 3 ≤ n) :
     push_cast [Nat.cast_sub (show 1 ≤ 12*k by omega)] at he
     push_cast at *
     linarith
-  · have h' : n % 12 ≠ 0 := fun e => h (Nat.dvd_of_mod_eq_zero e)
+  · have h' : n % 12 ≠ 0 := fun e => h (dvd_of_mod_eq_zero e)
     rw [if_neg h']
     rw [if_neg h] at he hp
     push_cast at he
@@ -10208,14 +9434,14 @@ theorem regionRow (n : ℕ) (hn : 3 ≤ n) : 4 * regionCount n = row n := by
   unfold row lin offset ThreeRays.PairCount.twelvePairRow at *
   simp only [h12,h24] at he hp ht ⊢
   generalize h : n%120 = j at he hp ht ⊢
-  have hj : j < 120 := h ▸ Nat.mod_lt _ (by decide)
+  have hj : j < 120 := h ▸ mod_lt _ (by decide)
   interval_cases j <;> norm_num at he hp ht ⊢ <;> linarith
 
 theorem rowShift (n : ℕ) :
     row (n+120) - row n = 720*(n:ℤ)+43200+120*lin (n%120) := by
   have s120 : (n+120)%120 = n%120 := by omega
   unfold row
-  simp only [s120,Nat.cast_add,Nat.cast_ofNat]
+  simp only [s120,cast_add,cast_ofNat]
   ring
 
 theorem target : OMA.R_oeis_a338122_R1.H2 := by

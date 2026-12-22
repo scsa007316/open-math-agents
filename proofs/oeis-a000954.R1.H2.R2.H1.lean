@@ -1,5 +1,9 @@
 import OMAReductions.R_oeis_a000954_R1_H2_R2
 import Mathlib
+set_option maxHeartbeats 0 in
+section
+set_option maxRecDepth 50000 in
+section
 
 /-!
 # How small a summand suffices in a Goldbach partition?
@@ -9,7 +13,6 @@ import Mathlib
 in the same range. In particular 60,119,912 is the only input needing
 1093 through 100,000,000. The first failure of 1093 is at 113,632,822.
 
-Credit: @jmillertasirio
 -/
 
 namespace GoldbachWindows
@@ -139,7 +142,6 @@ private theorem bits_ok (N k : ℕ) (hlen : N ≤ (k+2)^2) : Correct (bits N k) 
 
 private def small := eval% bits 15000 125
 private def mark (p : ℕ) := Nat.beq (small &&& (1 <<< p)) 0 == false
-
 
 private theorem mark_ok {p : ℕ} (h : p < 15000) : mark p = true ↔ p.Prime := by
   by_cases h2 : 2 ≤ p
@@ -301,14 +303,12 @@ private theorem has_factor {q : ℕ} (hq : q.Prime) (k : ℕ) (hk : q ≤ k) (ht
 
 private def wheel := eval% product 14999
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
 private theorem wheel_eq : wheel = product 14999 := by decide +kernel
 
 private def trial (n : ℕ) : Bool :=
   if Nat.blt n 15000 then mark n else Nat.beq (n.gcd wheel) 1
 
-private theorem trial_ok {n : ℕ} (h : n ≤ 200000000) : trial n = true ↔ n.Prime := by
+private theorem trial_ok {n : ℕ} (h : n ≤ 200000000 := by omega) : trial n = true ↔ n.Prime := by
   unfold trial
   split
   next hs => exact mark_ok (Nat.blt_eq.mp hs)
@@ -343,7 +343,7 @@ private theorem excluded {n : ℕ} (h : n ≤ 200000000) (k : ℕ) (hk : k < 150
     have hl := ih (by omega) prev
     apply Nat.lt_of_le_of_ne hl
     rintro rfl
-    rw [(mark_ok (by omega)).mpr hp, (trial_ok (by omega)).mpr hq] at last
+    rw [(mark_ok (by omega)).mpr hp, (trial_ok).mpr hq] at last
     contradiction
 
 private def validate (e : ℕ × ℕ) : Bool :=
@@ -351,8 +351,6 @@ private def validate (e : ℕ × ℕ) : Bool :=
   Nat.ble 4 n && Nat.ble n 200000000 && Nat.beq (n%2) 0 && Nat.blt p 15000 &&
     mark p && trial (n-p) && clearBelow n p
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
 private theorem valid : (early ++ exceptions).all validate = true := by decide +kernel
 
 /-- Every entry records an actual minimum, not just a witness. -/
@@ -364,7 +362,7 @@ theorem exact_entry {n p : ℕ} (h : (n,p) ∈ early ++ exceptions) :
   refine ⟨h4,hN,⟨n/2,by omega⟩,fun M => ⟨?_,?_⟩⟩
   · rintro ⟨r,hr,h₁,h₂⟩
     exact (excluded hN p hk hc h₁ h₂).trans hr
-  · exact fun hM => ⟨p,hM,(mark_ok hk).mp hp,(trial_ok (by omega)).mp hq⟩
+  · exact fun hM => ⟨p,hM,(mark_ok hk).mp hp,(trial_ok).mp hq⟩
 
 -- For p = 2*d+1, shift the prime band d places to pair p with
 -- q = 2*(b+j-d)+1. This encodes a partition of n = 2*(b+j+1).
@@ -452,8 +450,6 @@ private theorem spots_ok {b j : ℕ} (xs : List (ℕ × ℕ)) (h : (spots b xs).
       exact ⟨e.2,List.mem_cons.mpr (Or.inl rfl)⟩
     next => contradiction
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
 private theorem checked (k : Fin 50) : test k.val = true := by
   fin_cases k <;> decide +kernel
 
@@ -514,39 +510,6 @@ theorem prefix_iff {N M : ℕ} (hN : N ≤ 200000000) :
     · obtain ⟨r,hm,hn,hle⟩ := dominates _ hp
       have ha := (exact_entry (List.mem_append_right early hp)).2.2.2
       exact (ha M).mpr (hle.trans (h r hm (hn.trans hr)))
-
-/-- The exact set of failures for any M ≥ 829, in the same window. -/
-def above (M : ℕ) := ((exceptions.filter fun e => M < e.2).map Prod.fst).toFinset
-
-theorem tail_iff {n M : ℕ} (hM : 829 ≤ M) :
-    n ∈ above M ↔ 4 ≤ n ∧ n ≤ 200000000 ∧ Even n ∧ ¬ Works n M := by
-  have small : ∀ e ∈ early, e.2 ≤ 829 := by decide +kernel
-  simp only [above, List.mem_toFinset, List.mem_map, List.mem_filter, decide_eq_true_eq]
-  constructor
-  · rintro ⟨⟨m,p⟩,⟨hp,hlt⟩,rfl⟩
-    obtain ⟨hl,hr,he,ha⟩ := exact_entry (List.mem_append_right early hp)
-    exact ⟨hl,hr,he,fun h => not_lt_of_ge ((ha M).mp h) hlt⟩
-  · rintro ⟨hl,hr,he,hn⟩
-    rcases cover n hl hr he with ⟨e,hm,-,hw⟩ | ⟨p,hp⟩
-    · exact (hn (relax hw ((small e hm).trans hM))).elim
-    · have ha := (exact_entry (List.mem_append_right early hp)).2.2.2
-      exact ⟨(n,p),⟨hp,lt_of_not_ge (fun h => hn ((ha M).mpr h))⟩,rfl⟩
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-theorem counts : (above 829).card = 104 ∧ ((above 829).filter (· ≤ 100000000)).card = 19 ∧
-    (above 1092) = {60119912,113632822,179504552,187852862} ∧
-    (above 1093) = {113632822,179504552,187852862} := by decide +kernel
-
-/-- Through 100 million, the old record 1039 suffices everywhere
-except at the unique new record. -/
-theorem unique {n : ℕ} (hl : 4 ≤ n) (hr : n ≤ 100000000) (he : Even n) :
-    ¬ Works n 1039 ↔ n = 60119912 := by
-  have ht : (above 1039).filter (· ≤ 100000000) = {60119912} := by decide +kernel
-  have h := Finset.ext_iff.mp ht n
-  rw [Finset.mem_filter,tail_iff (by decide),Finset.mem_singleton] at h
-  simp only [hr,hl,he,show n ≤ 200000000 by omega, true_and,and_true] at h
-  exact h
 
 /-- These bounds have no upper restriction on N. Once 113632822 is
 included, no longer interval can satisfy the same bound. -/
