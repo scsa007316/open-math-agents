@@ -11,11 +11,11 @@ theorem OMA.solution : type_of% @OMA.S_mo_110048.main := by
       map_id := fun t => by
         apply ConcreteCategory.hom_ext
         rintro ⟨s, g⟩
-        exact congrArg (Sigma.mk s : (s ⟶ t) → Σ r : C, r ⟶ t) (Category.comp_id g)
+        exact congrArg (Sigma.mk (β := fun r : C => r ⟶ t) s) (Category.comp_id g)
       map_comp := fun {r s t} f g => by
         apply ConcreteCategory.hom_ext
         rintro ⟨a, h⟩
-        exact congrArg (Sigma.mk a : (a ⟶ t) → Σ b : C, b ⟶ t) (Category.assoc h f g).symm }
+        exact congrArg (Sigma.mk (β := fun r : C => r ⟶ t) a) (Category.assoc h f g).symm }
   haveI : F.Faithful := by
     constructor
     intro s t f g h

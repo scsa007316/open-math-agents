@@ -26,4 +26,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_146311.main := by
     | nil => exact h
     | cons a l ih =>
       obtain ⟨s, c⟩ := a
-      simpa [applyTwists, dehnTwistAction, sympForm] using ih
+      have hz : dehnTwistAction g s c (fun _ => 0) = fun _ => 0 := by
+        ext
+        simp [dehnTwistAction, sympForm]
+      rwa [applyTwists, hz]
