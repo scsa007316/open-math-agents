@@ -13,7 +13,9 @@ theorem OMA.solution : type_of% @OMA.S_mo_392169.main := by
   · intro q h0 h1 hm k J E F
     have hn : q-1 ≠ 0 := sub_ne_zero.mpr h1
     have hp : q+1 ≠ 0 := by intro h; apply hm; linarith
-    have hd : q-q⁻¹ ≠ 0 := by intro h; field_simp at h; apply hn; rcases mul_eq_zero.mp (show (q-1)*(q+1)=0 by nlinarith) with h|h <;> tauto
+    have hd : q - q⁻¹ ≠ 0 := by
+      rw [Ne, sub_eq_zero, self_eq_inv₀]
+      exact fun h => h.elim hm (fun e => e.elim h0 h1)
     unfold DJ Family K
     rw [smul_smul, mul_inv_cancel₀ hn, one_smul]
     simp only [add_sub_cancel]
@@ -21,11 +23,10 @@ theorem OMA.solution : type_of% @OMA.S_mo_392169.main := by
     have hc : q/(q+1)*(q-1)⁻¹=(q-q⁻¹)⁻¹ := by
       rw [inv_eq_one_div, inv_eq_one_div, eq_div_iff hd]
       field_simp <;> ring
-    constructor <;> rintro ⟨u,v,x,y,z⟩ <;> refine ⟨u,v,x,y,?_⟩
-    all_goals
-      have he : (k-1)*(1+J)=k-J := by rw [sub_mul,mul_add,u,mul_one,one_mul]; abel
-    · rw [smul_mul_assoc, smul_smul, hc, he, eq_inv_smul_iff₀ hd]; exact z
-    · rw [smul_mul_assoc, smul_smul, hc, he, eq_inv_smul_iff₀ hd] at z; exact z
+    apply and_congr_right
+    intro u
+    have he : (k-1)*(1+J)=k-J := by rw [sub_mul,mul_add,u,mul_one,one_mul]; abel
+    rw [smul_mul_assoc, smul_smul, hc, he, eq_inv_smul_iff₀ hd]
   · intro T J E F
     norm_num [Family,K]
     rintro rfl

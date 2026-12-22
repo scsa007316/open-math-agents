@@ -8,8 +8,7 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_417689.main) := by
   set δ : ℝ := 2 / 5 * Real.exp (-K) with hδ
   have hδ0 : 0 < δ := by positivity
   have hδ1 : δ ≤ 2 / 5 := by
-    have : Real.exp (-K) ≤ 1 := Real.exp_le_one_iff.mpr (by linarith)
-    nlinarith
+    exact mul_le_of_le_one_right (by norm_num) (Real.exp_le_one_iff.mpr (by linarith))
   obtain ⟨s, hs1, hs2⟩ := H 2 ![1 - δ, δ] ![3 / 5, 2 / 5]
     (by intro i; fin_cases i <;> simp <;> linarith)
     (by intro i; fin_cases i <;> norm_num)
@@ -42,17 +41,11 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_417689.main) := by
       have h := Real.one_sub_inv_le_log_of_pos (x := 3 / 5 / (1 - δ)) (by
         apply div_pos (by norm_num); linarith)
       rw [inv_div] at h
-      have : (1 - δ) / (3 / 5) ≤ 5 / 3 := by
-        rw [div_le_iff₀ (by norm_num)]; linarith
       linarith
     rw [e1]
     linarith
   have hb : C * Real.exp (-(∑ i, ![(3 : ℝ) / 5, 2 / 5] i *
       Real.log (![(3 : ℝ) / 5, 2 / 5] i / ![1 - δ, δ] i))) ≤ Real.exp (-1) := by
-    calc _ ≤ C * Real.exp (-1 - Real.log C) := by
-          gcongr
-          linarith [le_abs_self (Real.log C)]
-      _ = Real.exp (-1) := by
-          rw [sub_eq_add_neg, Real.exp_add, Real.exp_neg (Real.log C), Real.exp_log hC]
-          field_simp
+    rw [← Real.exp_log hC, ← Real.exp_add, Real.exp_le_exp]
+    linarith [le_abs_self (Real.log C)]
   linarith [Real.exp_neg_one_lt_half]

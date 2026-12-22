@@ -27,33 +27,19 @@ theorem OMA.solution : type_of% @OMA.S_mo_330816.main := by
         obtain ⟨n, hn⟩ := Set.mem_iUnion.mp hx
         exact ⟨e n, hn⟩
     choose f hf using key
-    have hrep : ∀ S : Set Y, φ S = f ⁻¹' S := by
-      intro S
+    have hmem (x : X) (S : Set Y) (h : f x ∈ S) : x ∈ φ S := by
+      have e : {f x} ∪ S = S :=
+        Set.union_eq_self_of_subset_left (Set.singleton_subset_iff.mpr h)
+      rw [← e, hU]
+      exact Or.inl (hf x)
+    refine ⟨f, ?_, ?_⟩
+    · intro S
       ext x
-      constructor
-      · intro hx
-        by_contra hfx
-        have h2 : x ∈ φ Sᶜ := by
-          have h3 : ({f x} : Set Y) ∪ Sᶜ = Sᶜ := by
-            apply Set.union_eq_self_of_subset_left
-            intro y hy
-            rw [Set.mem_singleton_iff] at hy
-            subst hy
-            exact hfx
-          rw [← h3, hU]
-          exact Or.inl (hf x)
-        rw [hC] at h2
-        exact h2 hx
-      · intro hx
-        have h3 : ({f x} : Set Y) ∪ S = S := by
-          apply Set.union_eq_self_of_subset_left
-          intro y hy
-          rw [Set.mem_singleton_iff] at hy
-          subst hy
-          exact hx
-        rw [← h3, hU]
-        exact Or.inl (hf x)
-    refine ⟨f, hrep, ?_⟩
+      refine ⟨fun hx => ?_, hmem x S⟩
+      by_contra hn
+      have hc := hmem x Sᶜ hn
+      rw [hC] at hc
+      exact hc hx
     intro g hg
     funext x
     have h4 : x ∈ φ {f x} := hf x
