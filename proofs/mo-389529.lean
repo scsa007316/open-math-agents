@@ -2,14 +2,11 @@ import OMAStatements.S_mo_389529
 
 theorem OMA.solution : type_of% @OMA.S_mo_389529.main := by
   refine ⟨fun t u v => (u.1 * v.1, u.1 * v.2 + u.2 * v.1 + (t - 1) * u.2 * v.2), (1, 0), ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · intro t u v w
-    ext <;> simp <;> ring
+  · intros; ext <;> simp <;> ring
   · intro t u
     constructor <;> (ext <;> simp)
-  · intro t u v w
-    ext <;> simp <;> ring
-  · intro t u v w
-    ext <;> simp <;> ring
+  · intros; ext <;> simp <;> ring
+  · intros; ext <;> simp <;> ring
   · intro t c u v
     constructor <;> (ext <;> simp <;> ring)
   · refine ⟨(0, 1), by simp, ?_⟩
@@ -17,18 +14,12 @@ theorem OMA.solution : type_of% @OMA.S_mo_389529.main := by
   · intro e he
     have h1 : e.1 * e.1 = e.1 := congrArg Prod.fst he
     have h2 : e.1 * e.2 + e.2 * e.1 + (1 - 1) * e.2 * e.2 = e.2 := congrArg Prod.snd he
-    have h1' : e.1 = 0 ∨ e.1 = 1 := by
-      have : e.1 * (e.1 - 1) = 0 := by linarith
-      rcases mul_eq_zero.mp this with h | h
-      · left; exact h
-      · right; linarith
-    rcases h1' with h0 | h1eq
+    by_cases h : e.1 = 0
     · left
-      have he2 : e.2 = 0 := by rw [h0] at h2; linarith
-      ext <;> simp [h0, he2]
+      exact Prod.ext h (by change e.2 = 0; rw [h] at h2; linarith)
     · right
-      have he2 : e.2 = 0 := by rw [h1eq] at h2; linarith
-      ext <;> simp [h1eq, he2]
+      have ha := (mul_eq_left₀ h).mp h1
+      exact Prod.ext ha (by change e.2 = 0; rw [ha] at h2; linarith)
   · refine ⟨LinearMap.snd ℚ ℚ ℚ, ?_, ?_⟩
     · intro u v
       simp

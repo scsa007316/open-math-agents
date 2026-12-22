@@ -24,7 +24,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_404040.main := by
     have hne : g c.val ≠ 0 := c.property
     have hprod := congrArg g hc
     simp only [map_mul, map_one, mul_one] at hprod
-    have hs : g (u : B) = 1 := by rcases mul_eq_zero.mp (show g c.val * (g (u : B) - 1) = 0 by rw [mul_sub, mul_one, hprod, sub_self]) with h|h <;> omega
+    have hs : g (u : B) = 1 := (mul_eq_left₀ hne).mp hprod
     have hcompat := (u : B).property
     change ((first n (u : B) : ℤ) : ZMod n) = ((g (u : B) : ℤ) : ZMod n) at hcompat
     rw [hs] at hcompat
@@ -37,9 +37,6 @@ theorem OMA.solution : type_of% @OMA.S_mo_404040.main := by
         have hd := (ZMod.intCast_zmod_eq_zero_iff_dvd 2 n).mp hz
         have := Int.le_of_dvd (by decide : (0 : ℤ) < 2) hd
         omega
-    apply Subtype.ext
-    apply Units.ext
-    apply Subtype.ext
-    exact Prod.ext hf hs
+    exact Subtype.ext (Units.ext (Subtype.ext (Prod.ext hf hs)))
   have h := congrArg e (hall (e.symm (-1)))
   simp at h
