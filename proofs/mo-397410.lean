@@ -14,10 +14,11 @@ import Mathlib.Analysis.Complex.Trigonometric
 import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 import Mathlib.Topology.Maps.Proper.CompactlyGenerated
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
+set_option maxHeartbeats 1000000 in
+section
 
 /-!
 # A spun-trefoil counterexample to Euclidean engulfing
-Credit: @KirAnRumyantsev1
 Question: https://mathoverflow.net/questions/397410/embedding-with-vanishing-images-of-homotopy-groups
 
 In the complement of a trefoil, the twisted disk's boundary is an unknotted
@@ -74,18 +75,6 @@ theorem continuousOn_radial {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ 
     (continuousAt_const.max hr).smul continuousAt_id
   exact hg.continuousWithinAt
 
-theorem missed_fiber (f : ContinuousMap (S 2 × E 2) (S 2 × E 2))
-    (a : S 2) (hm : ∀ x, (f x).1 ≠ a) :
-    ∃ U : Set (S 2 × E 2), IsOpen U ∧ Set.range f ⊆ U ∧ Nonempty (U ≃ₜ E 4) := by
-  refine ⟨({a}ᶜ : Set (S 2)) ×ˢ (Set.univ : Set (E 2)), isClosed_singleton.isOpen_compl.prod isOpen_univ,
-    ?_, ⟨?_⟩⟩
-  · rintro _ ⟨x, rfl⟩
-    exact ⟨hm x, Set.mem_univ _⟩
-  · exact (Homeomorph.Set.prod _ _).trans <|
-      ((puncture 2 a).prodCongr (Homeomorph.Set.univ _)).trans <|
-        (EuclideanSpace.finAddEquivProd (𝕜 := ℝ) (n := 2) (m := 2)).symm.toHomeomorph
-
-
 noncomputable def push {X : Type*} [TopologicalSpace X] {n : ℕ}
     (e : OpenPartialHomeomorph X (E n)) (r : ℝ) (x : X) : X := by
   classical
@@ -103,7 +92,6 @@ theorem push_fixed {X : Type*} [TopologicalSpace X] {n : ℕ}
     unfold push
     rw [if_pos hs, radial_eq _ _ (norm_pos_iff.mp (hr.trans_lt hnorm)) hnorm.le, e.left_inv hs]
   · simp [push, hs]
-
 
 theorem push_continuousOn {X : Type*} [TopologicalSpace X] [T2Space X] {n : ℕ}
     (e : OpenPartialHomeomorph X (E n)) (ht : e.target = Set.univ)
@@ -148,7 +136,6 @@ theorem push_continuousOn {X : Type*} [TopologicalSpace X] [T2Space X] {n : ℕ}
       e.continuousOn_symm.comp h1 (by simp [ht, mapsTo_univ])
     exact h2.congr (fun x hx => by simp [push, hx.1])
   · exact continuousOn_id.congr (fun x hx => push_fixed e r hr hx)
-
 
 theorem push_avoids {X : Type*} [TopologicalSpace X] {n : ℕ}
     (e : OpenPartialHomeomorph X (E n)) (ht : e.target = Set.univ)
@@ -210,8 +197,6 @@ theorem engulfed_null {A : Type*} [TopologicalSpace A]
     simpa using (id_nullhomotopic D).comp_left g
   exact hEq ▸ hgn.comp_right q
 
-
-
 noncomputable def chartOfHomeomorph {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
     [Nonempty Y] {U : Set X} (hU : IsOpen U) (i : U ≃ₜ Y) : OpenPartialHomeomorph X Y :=
   let UO : TopologicalSpace.Opens X := ⟨U, hU⟩
@@ -270,8 +255,6 @@ theorem disproof_of_link {A : Type*} [TopologicalSpace A] [Nonempty X]
     change (link a : S 4) ∈ (e₁.trans e₂).source at ha
     rw [OpenPartialHomeomorph.trans_source, hs₁] at ha
     exact ha.1 (hin a)
-
-
 
 section Spin
 
@@ -333,9 +316,7 @@ theorem spin_preserves_nonnull {A : Type*} [TopologicalSpace A] (K : Set ThreeBa
   have hh := h.comp_right (spinProjCompl K)
   simpa only [← ContinuousMap.comp_assoc, spin_compl_section, ContinuousMap.id_comp] using hh
 
-
 end Spin
-
 
 section ChangeNorm
 
@@ -383,7 +364,6 @@ noncomputable def spinBoundarySphere : S 4 ≃ₜ SpinBoundary :=
   sphereTransport (EuclideanSpace.finAddEquivProd (𝕜 := ℝ) (n := 3) (m := 2))
 
 end ChangeNorm
-
 
 section ArcSpin
 
@@ -442,45 +422,6 @@ theorem spinArc_continuous_homotopy
     (continuous_snd.comp (continuous_subtype_val.comp continuous_snd))
 
 end ArcSpin
-
-
-section NoLift
-variable {A B Y : Type*} [TopologicalSpace A] [TopologicalSpace B] [TopologicalSpace Y]
-
-theorem nullhomotopic_has_lift {p : Y → B} (hp : IsCoveringMap p)
-    (hsurj : Function.Surjective p) (f : ContinuousMap A B) (hf : f.Nullhomotopic) :
-    ∃ q : ContinuousMap A Y, p ∘ q = f := by
-  obtain ⟨b, ⟨H⟩⟩ := hf
-  obtain ⟨y, hy⟩ := hsurj b
-  let H' := H.symm
-  let G := ContinuousMap.const A y
-  have h0 (a : A) : H' (0,a) = p (G a) := by simp [G, hy, H'.apply_zero a]
-  let lift := hp.liftHomotopy H'.toContinuousMap G h0
-  let J : ContinuousMap A (unitInterval × A) := (ContinuousMap.const A 1).prodMk (ContinuousMap.id A)
-  refine ⟨lift.comp J, funext fun a => ?_⟩
-  change p (lift (1,a)) = f a
-  have hh := congrFun (hp.liftHomotopy_lifts H'.toContinuousMap G h0) (1,a)
-  exact hh.trans (H'.apply_one a)
-
-theorem nonnull_of_moving_all_lifts {p : Y → B} (hp : IsCoveringMap p)
-    (hsurj : Function.Surjective p) (f : ContinuousMap A B)
-    (g : ContinuousMap unitInterval A) (hclosed : g 0 = g 1)
-    (hm : ∀ y (hy : (f.comp g) 0 = p y), hp.liftPath (f.comp g) y hy 1 ≠ y) :
-    ¬ f.Nullhomotopic := by
-  intro hf
-  obtain ⟨q, hq⟩ := nullhomotopic_has_lift hp hsurj f hf
-  have hqg : p ∘ q.comp g = f.comp g := by
-    funext t
-    exact congrFun hq (g t)
-  let y := q (g 0)
-  have hy : (f.comp g) 0 = p y := (congrFun hqg 0).symm
-  have he : q.comp g = hp.liftPath (f.comp g) y hy :=
-    (hp.eq_liftPath_iff' _).mpr ⟨hqg, rfl⟩
-  apply hm y hy
-  rw [← he, ContinuousMap.comp_apply, ← hclosed]
-
-end NoLift
-
 
 section SpinNull
 
@@ -571,7 +512,6 @@ theorem repeated_root (a b : ℂ) :
         linear_combination h
 
 end Cubic
-
 
 section CubicCover
 
@@ -693,37 +633,12 @@ theorem cubic_covering : IsCoveringMapOn coeffMap DiscCompl :=
   coeffMap_proper.isClosedMap.isCoveringMapOn_of_isLocalHomeomorphOn
     (fun y _ => coeffMap_finite y) coeffMap_locally
 
-
-theorem coeffMap_surj : Function.Surjective coeffMap := by
-  intro y
-  let p : ℂ[X] := Polynomial.X^3 + C y.1 * Polynomial.X + C y.2
-  have hc : p.coeff 3 = 1 := by
-    norm_num [p, Polynomial.coeff_add, Polynomial.coeff_X_pow, Polynomial.coeff_C_mul_X]
-  have hp : p.degree ≠ 0 := ne_of_gt <| 
-    (by decide : (0 : WithBot ℕ) < (3 : ℕ)).trans_le (le_degree_of_ne_zero (hc.trans_ne one_ne_zero))
-  obtain ⟨z,hz⟩ := (IsAlgClosed.splits p).exists_eval_eq_zero hp
-  refine ⟨(y.1,z), Prod.ext rfl ?_⟩
-  change -z^3-y.1*z = y.2
-  simp [p] at hz
-  linear_combination -hz
-
 noncomputable abbrev cubicProjection := DiscCompl.restrictPreimage coeffMap
 
 theorem cubicProjection_covering : IsCoveringMap cubicProjection :=
   cubic_covering.isCoveringMap_restrictPreimage
 
-theorem cubicProjection_surj : Function.Surjective cubicProjection := by
-  intro y
-  obtain ⟨x,hx⟩ := coeffMap_surj y.val
-  have hmem : x ∈ coeffMap ⁻¹' DiscCompl := by
-    change coeffMap x ∈ DiscCompl
-    rw [hx]
-    exact y.prop
-  exact ⟨⟨x, hmem⟩, Subtype.ext hx⟩
-
-
 end CubicCover
-
 
 section CubicMeridians
 
@@ -780,9 +695,7 @@ theorem leftLift_roots (u : ℂ) :
   unfold coeffMap qMer
   constructor
   · apply Prod.ext <;> first | rfl | ring
-  constructor
-  · apply Prod.ext <;> first | rfl | ring
-  · apply Prod.ext <;> first | rfl | ring
+  constructor <;> (apply Prod.ext <;> first | rfl | ring)
 
 theorem rightLift_roots (u : ℂ) :
     coeffMap ((qMer (-1) u).1,-1) = qMer (-1) u ∧
@@ -791,10 +704,7 @@ theorem rightLift_roots (u : ℂ) :
   unfold coeffMap qMer
   constructor
   · apply Prod.ext <;> first | rfl | ring
-  constructor
-  · apply Prod.ext <;> first | rfl | ring
-  · apply Prod.ext <;> first | rfl | ring
-
+  constructor <;> (apply Prod.ext <;> first | rfl | ring)
 
 abbrev CubicRootSpace := coeffMap ⁻¹' DiscCompl
 
@@ -816,8 +726,6 @@ theorem lift_explicit (g : ContinuousMap unitInterval DiscCompl)
   have hZ0 : Z 0 = e₀ := Subtype.ext he₀.symm
   rw [← (cubicProjection_covering.eq_liftPath_iff' hlift).mpr ⟨hZ,hZ0⟩]
   rfl
-
-
 
 noncomputable def sheetVal (k : Fin 3) : ℂ := (k.val : ℂ)-1
 
@@ -877,8 +785,6 @@ theorem lift_right_endpoint (k : Fin 3) (h : γR 0 = cubicProjection (sheet k)) 
     · exact hh.2.1
     · exact hh.2.2
   · fin_cases k <;> norm_num [sheet, sheetVal, γR, coeffLoop, qMer, zRight]
-
-
 
 abbrev CubicFiber := cubicProjection ⁻¹' ({cubicBase} : Set DiscCompl)
 
@@ -942,48 +848,11 @@ theorem cubic_mono_nofix (e : CubicFiber) :
   have hc : ((swapRight (swapLeft k)).val : ℂ) = (k.val : ℂ) := by linear_combination eq
   exact_mod_cast hc
 
-
 end CubicMeridians
-
 
 section TrefoilChart
 
 noncomputable def weight (p : ℂ × ℂ) : ℝ := ‖p.1‖^3 + ‖p.2‖^2
-noncomputable def trefoilPoint (z : ℂ) : ℂ × ℂ := (-3*z^2, 2*z^3)
-
-theorem weight_trefoilPoint (z : ℂ) : weight (trefoilPoint z) = 31*‖z‖^6 := by
-  simp [weight, trefoilPoint, norm_pow]
-  ring
-
-theorem trefoilPoint_description (p : ℂ × ℂ) :
-    4*p.1^3+27*p.2^2 = 0 ↔ ∃ z, trefoilPoint z = p := by
-  constructor
-  · intro h
-    obtain ⟨z,hp,hd⟩ := (repeated_root p.1 p.2).mpr h
-    have ha : p.1 = -3*z^2 := by linear_combination hd
-    rw [ha] at hp
-    have hb : p.2 = 2*z^3 := by linear_combination hp
-    exact ⟨z,Prod.ext ha.symm hb.symm⟩
-  · rintro ⟨z,rfl⟩
-    unfold trefoilPoint
-    ring
-
-theorem trefoilPoint_inj : Function.Injective trefoilPoint := by
-  intro z w h
-  have h₂ := congrArg Prod.fst h
-  have h₃ := congrArg Prod.snd h
-  change -3*z^2 = -3*w^2 at h₂
-  change 2*z^3 = 2*w^3 at h₃
-  by_cases hz : z = 0
-  · subst z
-    have hh : -3 * w^2 = 0 := by linear_combination -h₂
-    rcases mul_eq_zero.mp hh with hconst | hw
-    · norm_num at hconst
-    · by_contra h
-      exact pow_ne_zero 2 (Ne.symm h) hw
-  · have hw : z^2 * (z - w) = 0 := by linear_combination (1/2 : ℂ)*h₃ + (w/3 : ℂ)*h₂
-    exact sub_eq_zero.mp ((mul_eq_zero.mp hw).resolve_left (pow_ne_zero 2 hz))
-
 noncomputable def chartTuple (u b : ℂ) : ℂ × ℂ := (-3*u^2,u^3*b)
 
 theorem chartTuple_disc (u b : ℂ) (hu : u ≠ 0) :
@@ -995,7 +864,6 @@ theorem chartTuple_disc (u b : ℂ) (hu : u ≠ 0) :
   simp [h]
 
 end TrefoilChart
-
 
 section TwistedStrip
 
@@ -1017,18 +885,8 @@ theorem rotateLayer_inverse (φ : ℝ → ℝ) (p : StripSpace) :
     · simp only [rotateLayer, Real.cos_neg, Real.sin_neg]
       linear_combination p.2.2 * H
 
-noncomputable def stripHomeo (φ : ℝ → ℝ) (hc : Continuous φ) : StripSpace ≃ₜ StripSpace where
-  toFun := rotateLayer φ
-  invFun := rotateLayer fun x => -(φ x)
-  left_inv := rotateLayer_inverse φ
-  right_inv := fun p => by simpa only [neg_neg] using rotateLayer_inverse (fun x => -(φ x)) p
-  continuous_toFun := by unfold rotateLayer; fun_prop
-  continuous_invFun := by unfold rotateLayer; fun_prop
-
 noncomputable def twistedStrip (s t : ℝ) : StripSpace :=
   rotateLayer stripAngle (s,t,0)
-
-theorem twistedStrip_first (s t : ℝ) : (twistedStrip s t).1 = s := rfl
 
 theorem twistedStrip_intersections (s t : ℝ) :
     (((twistedStrip s t).1 = -2 ∨ (twistedStrip s t).1 = 2) ∧
@@ -1046,7 +904,6 @@ theorem twistedStrip_intersections (s t : ℝ) :
     simp [hs]
 
 end TwistedStrip
-
 
 section FlattenMeridians
 
@@ -1093,11 +950,6 @@ noncomputable def flattenFamily (σ : ℂ) (hσ : σ^2=1) :
     unfold flattenQ
     unfold rot; fun_prop
 
-theorem flatten_closed (σ : ℂ) (hσ : σ^2=1) (t : unitInterval) :
-    flattenFamily σ hσ (t,0) = flattenFamily σ hσ (t,1) ∧
-    flattenFamily σ hσ (t,0) = flattenFamily (-σ) (by simpa using hσ) (t,0) := by
-  constructor <;> (apply Subtype.ext; simp [flattenFamily, flattenQ])
-
 theorem flatten_start (σ : ℂ) (hσ : σ^2=1) (t : unitInterval) :
     flattenFamily σ hσ (0,t) = coeffLoop σ hσ t := by
   apply Subtype.ext
@@ -1118,7 +970,6 @@ theorem dilate_meridian (σ u : ℂ) : dilate 2 (flattenQ 0 σ u) = (-3,2*σ*(u^
   apply Prod.ext <;> norm_num [dilate,flattenQ] <;> try ring
 
 end FlattenMeridians
-
 
 section CanonicalCircle
 abbrev StdCircleComplement := {x : SpinBoundary // x.val.1 ≠ 0}
@@ -1217,12 +1068,9 @@ noncomputable def canonicalCircleComplement : StdCircleComplement ≃ₜ X where
 
 end CanonicalCircle
 
-
 section WeightSphere
 
 abbrev WeightedSphere := {v : ℂ × ℂ | weight v = 1}
-abbrev MaxComplexSphere := Metric.sphere (0 : ℂ × ℂ) 1
-
 theorem weight_cont : Continuous weight := by unfold weight; fun_prop
 
 theorem weighted_compact : IsCompact (WeightedSphere : Set (ℂ × ℂ)) := by
@@ -1240,103 +1088,7 @@ theorem weighted_compact : IsCompact (WeightedSphere : Set (ℂ × ℂ)) := by
     have hh := pow_lt_pow_left₀ h zero_le_one (by norm_num : 2 ≠ 0)
     nlinarith [pow_nonneg (norm_nonneg p.1) 3]
 
-theorem weighted_ne_zero (x : WeightedSphere) : x.val ≠ 0 := by
-  intro h
-  have hh := x.prop
-  change weight x.val = 1 at hh
-  simp [h,weight] at hh
-
-noncomputable def weightToMax (x : WeightedSphere) : MaxComplexSphere :=
-  ⟨‖x.val‖⁻¹ • x.val, by
-      have hp : 0 < ‖x.val‖ := norm_pos_iff.mpr (weighted_ne_zero x)
-      rw [mem_sphere_zero_iff_norm, norm_smul, Real.norm_eq_abs, abs_of_pos (inv_pos.mpr hp),
-        inv_mul_cancel₀ hp.ne']⟩
-
-theorem weightToMax_cont : Continuous weightToMax := by
-  let f : WeightedSphere → ℂ × ℂ := Subtype.val
-  have hf : Continuous f := continuous_subtype_val
-  exact ((hf.norm.inv₀ (fun x => norm_ne_zero_iff.mpr (weighted_ne_zero x))).smul hf).subtype_mk _
-
-theorem weight_ray (p : ℂ × ℂ) (r : ℝ) (hr : 0 ≤ r) :
-    weight (r • p) = ‖p.1‖^3*r^3 + ‖p.2‖^2*r^2 := by
-  unfold weight
-  simp only [Prod.smul_fst, Prod.smul_snd, norm_smul, Real.norm_eq_abs,
-    abs_of_nonneg hr, mul_pow]
-  ring
-
-theorem weight_ray_strict (p : ℂ × ℂ) (h : ‖p‖=1) :
-    StrictMonoOn (fun r : ℝ => weight (r • p)) (Set.Ici 0) := by
-  intro a ha b _ hb
-  change weight (a • p) < weight (b • p)
-  rw [weight_ray p a ha, weight_ray p b (ha.trans hb.le)]
-  have hp : max ‖p.1‖ ‖p.2‖ = 1 := h
-  have hag := pow_lt_pow_left₀ hb ha (by norm_num : 3 ≠ 0)
-  have hbg := pow_lt_pow_left₀ hb ha (by norm_num : 2 ≠ 0)
-  rcases le_total ‖p.1‖ ‖p.2‖ with h12 | h21
-  · have hp2 : ‖p.2‖ = 1 := (max_eq_right h12).symm.trans hp
-    exact add_lt_add_of_le_of_lt (mul_le_mul_of_nonneg_left hag.le (pow_nonneg (norm_nonneg _) _))
-      (mul_lt_mul_of_pos_left hbg (by rw [hp2]; positivity))
-  · have hp1 : ‖p.1‖ = 1 := (max_eq_left h21).symm.trans hp
-    exact add_lt_add_of_lt_of_le (mul_lt_mul_of_pos_left hag (by rw [hp1]; positivity))
-      (mul_le_mul_of_nonneg_left hbg.le (pow_nonneg (norm_nonneg _) _))
-
-theorem weightToMax_inj : Function.Injective weightToMax := by
-  intro x y he
-  let v := (weightToMax x).val
-  have hv : ‖v‖ = 1 := mem_sphere_zero_iff_norm.mp (weightToMax x).prop
-  have hhx : ‖x.val‖ • v = x.val := by
-    change ‖x.val‖ • (‖x.val‖⁻¹ • x.val) = x.val
-    rw [smul_smul, mul_inv_cancel₀ (norm_ne_zero_iff.mpr (weighted_ne_zero x)), one_smul]
-  have hhy : ‖y.val‖ • v = y.val := by
-    change ‖y.val‖ • (weightToMax x).val = y.val
-    rw [he]
-    change ‖y.val‖ • (‖y.val‖⁻¹ • y.val) = y.val
-    rw [smul_smul, mul_inv_cancel₀ (norm_ne_zero_iff.mpr (weighted_ne_zero y)), one_smul]
-  have hyx : weight (‖x.val‖ • v) = weight (‖y.val‖ • v) := by rw [hhx,hhy,x.prop,y.prop]
-  have hn : ‖x.val‖ = ‖y.val‖ :=
-    (weight_ray_strict v hv).injOn (norm_nonneg _) (norm_nonneg _) hyx
-  exact Subtype.ext (hhx.symm.trans (hn ▸ hhy))
-
-theorem weightToMax_surj : Function.Surjective weightToMax := by
-  intro y
-  have hy : ‖y.val‖ = 1 := mem_sphere_zero_iff_norm.mp y.prop
-  have hyp : max ‖y.val.1‖ ‖y.val.2‖ = 1 := hy
-  have hlarge : 1 ≤ weight y.val := by
-    unfold weight
-    rcases le_total ‖y.val.1‖ ‖y.val.2‖ with hab | hba
-    · rw [(max_eq_right hab).symm.trans hyp, one_pow]
-      linarith [pow_nonneg (norm_nonneg y.val.1) 3]
-    · rw [(max_eq_left hba).symm.trans hyp, one_pow]
-      linarith [sq_nonneg ‖y.val.2‖]
-  have hc : Continuous (fun r : ℝ => weight (r • y.val)) := by
-    exact weight_cont.comp (continuous_id.smul continuous_const)
-  have hzero : weight ((0:ℝ) • y.val) = 0 := by simp [weight]
-  have hone : 1 ≤ weight ((1:ℝ) • y.val) := by simpa using hlarge
-  obtain ⟨r,hr,hwr⟩ := intermediate_value_Icc (by norm_num : (0:ℝ) ≤ 1) hc.continuousOn
-    (show (1:ℝ) ∈ Set.Icc (weight ((0:ℝ) • y.val)) (weight ((1:ℝ) • y.val)) by
-      exact ⟨hzero.symm ▸ zero_le_one, hone⟩)
-  change weight (r • y.val) = 1 at hwr
-  have hrpos : 0 < r := by
-    apply lt_of_le_of_ne hr.1
-    intro hh
-    rw [← hh,hzero] at hwr
-    norm_num at hwr
-  refine ⟨⟨r • y.val,hwr⟩,Subtype.ext ?_⟩
-  change ‖r • y.val‖⁻¹ • (r • y.val) = y.val
-  rw [norm_smul, Real.norm_eq_abs, abs_of_pos hrpos, hy, mul_one, smul_smul, inv_mul_cancel₀ hrpos.ne', one_smul]
-
-noncomputable def weightSphereEquiv : WeightedSphere ≃ₜ MaxComplexSphere := by
-  let : CompactSpace WeightedSphere := isCompact_iff_compactSpace.mp weighted_compact
-  exact Continuous.homeoOfEquivCompactToT2 (f := Equiv.ofBijective weightToMax
-    ⟨weightToMax_inj,weightToMax_surj⟩) weightToMax_cont
-
-noncomputable def weightedStdSphere : S 3 ≃ₜ WeightedSphere :=
-  (sphereTransport ((EuclideanSpace.finAddEquivProd (𝕜 := ℝ) (n := 2) (m := 2)).trans
-    ((Complex.orthonormalBasisOneI.repr.symm.toContinuousLinearEquiv).prodCongr
-      (Complex.orthonormalBasisOneI.repr.symm.toContinuousLinearEquiv)))).trans weightSphereEquiv.symm
-
 end WeightSphere
-
 
 section RelativeTube
 
@@ -1427,7 +1179,6 @@ theorem tubeSpin_open_embedding (g : ContinuousMap (ArcParameter × E 2) ThreeBa
   exact tubeBoundaryTargetHomeo.isOpenEmbedding.comp
     ((hu.restrictPreimage TubeBoundaryTarget).comp d.isOpenEmbedding)
 
-
 theorem tubeSpin_null_of_core (L : Set SpinBoundary)
     (g : ContinuousMap (ArcParameter × E 2) ThreeBall)
     (hg : ∀ p, ‖(g p).val‖ = 1 ↔ |p.1.val| = 1)
@@ -1457,19 +1208,7 @@ theorem tubeSpin_null_of_core (L : Set SpinBoundary)
 
 end RelativeTube
 
-
 section RemoveCenter
-
-theorem smooth_surface_avoids_open (f : E 2 → E 3) {Q U : Set (E 2)} (hQ : Q ⊆ U)
-    (hU : Convex ℝ U) (hf : ContDiffOn ℝ 1 f U) :
-    Dense (f '' Q)ᶜ := by
-  apply hf.dense_compl_image_of_dimH_lt_finrank hU hQ
-  have hh := (dimH_mono (subset_univ Q)).trans_eq (Real.dimH_univ_eq_finrank (E 2))
-  have h₂ : Module.finrank ℝ (E 2) = 2 := by simp [E]
-  have h₃ : Module.finrank ℝ (E 3) = 3 := by simp [E]
-  rw [h₂] at hh
-  rw [h₃]
-  exact hh.trans_lt (by norm_num)
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 
@@ -1527,59 +1266,6 @@ theorem moveBallCenter_mem [CompleteSpace V] [NontrivialTopology V]
   · rw [moveBallCenter_fixed c hc x (le_of_not_gt hx)]
 
 end RemoveCenter
-
-
-section TrefoilEmbedding
-
-abbrev TrefoilSetOnSphere := {p : WeightedSphere | 4*p.val.1^3+27*p.val.2^2=0}
-
-theorem exists_trefoilRadius : ∃ r : ℝ, 0 < r ∧ 31*r^6=1 := by
-  let f : ℝ → ℝ := fun r => 31*r^6
-  have hc : Continuous f := by dsimp [f]; fun_prop
-  obtain ⟨r,hr,he⟩ := intermediate_value_Icc (by norm_num : (0:ℝ) ≤ 1) hc.continuousOn
-    (show (1:ℝ) ∈ Set.Icc (f 0) (f 1) by norm_num [f])
-  change 31*r^6=1 at he
-  refine ⟨r,lt_of_le_of_ne hr.1 ?_,he⟩
-  intro hh
-  rw [← hh] at he
-  norm_num at he
-
-noncomputable def trefoilRestriction (r : ℝ) (hr : 0 < r) (hq : 31*r^6=1)
-    (z : Metric.sphere (0 : ℂ) r) : TrefoilSetOnSphere :=
-  ⟨⟨trefoilPoint z.val, by
-      change weight (trefoilPoint z.val) = 1
-      rw [weight_trefoilPoint,mem_sphere_zero_iff_norm.mp z.prop,hq]⟩,
-    (trefoilPoint_description _).mpr ⟨z.val,rfl⟩⟩
-
-theorem trefoilRestriction_cont (r : ℝ) (hr : 0 < r) (hq : 31*r^6=1) :
-    Continuous (trefoilRestriction r hr hq) := by
-  apply Continuous.subtype_mk
-  apply Continuous.subtype_mk
-  unfold trefoilPoint
-  fun_prop
-
-theorem trefoilRestriction_bij (r : ℝ) (hr : 0 < r) (hq : 31*r^6=1) :
-    Function.Bijective (trefoilRestriction r hr hq) := by
-  constructor
-  · intro x y hh
-    apply Subtype.ext
-    exact trefoilPoint_inj (congrArg (fun p : TrefoilSetOnSphere => p.val.val) hh)
-  · intro p
-    obtain ⟨z,hz⟩ := (trefoilPoint_description p.val.val).mp p.prop
-    have hw : weight (trefoilPoint z) = 1 := hz ▸ p.val.prop
-    have hnorm : ‖z‖ = r := by
-      apply (pow_left_inj₀ (norm_nonneg z) hr.le (by norm_num : 6 ≠ 0)).mp
-      rw [weight_trefoilPoint] at hw
-      linarith
-    exact ⟨⟨z,mem_sphere_zero_iff_norm.mpr hnorm⟩,Subtype.ext (Subtype.ext hz)⟩
-
-noncomputable def trefoilHomeo (r : ℝ) (hr : 0 < r) (hq : 31*r^6=1) :
-    Metric.sphere (0 : ℂ) r ≃ₜ TrefoilSetOnSphere :=
-  Continuous.homeoOfEquivCompactToT2
-    (f := Equiv.ofBijective _ (trefoilRestriction_bij r hr hq)) (trefoilRestriction_cont r hr hq)
-
-end TrefoilEmbedding
-
 
 section TubeCoordinates
 
@@ -1660,7 +1346,6 @@ theorem knotTubePoint_disc (w δ : Circle) (r : TubeHeight) :
     norm_num
 
 end TubeCoordinates
-
 
 section TubePolar
 
@@ -1844,7 +1529,6 @@ theorem stripCoeff_planar (σ s t : ℝ) : stripCoeff σ 1 s t = (-3,⟨s,t*σ�
 
 end StripHomotopy
 
-
 section StripNormalization
 noncomputable def normDiscScale (p : DiscCompl) : ℝ :=
   (weight p.val) ^ (-1/6 : ℝ)
@@ -1891,25 +1575,9 @@ theorem normDisc_cont : Continuous normDisc := by
 
 end StripNormalization
 
-
 section ArcCap
 noncomputable def capHeight (θ : ℝ) : ℝ :=
   (27/31)*Real.cos (2*θ)+(4/31)*Real.cos (3*θ)
-
-theorem capHeight_even (θ : ℝ) : capHeight (-θ) = capHeight θ := by
-  unfold capHeight
-  simp [mul_neg,Real.cos_neg]
-
-theorem capHeight_local_strict : StrictAntiOn capHeight (Set.Icc 0 (Real.pi/3)) := by
-  intro x hx y hy hxy
-  have a : Real.cos (2*y) < Real.cos (2*x) :=
-    Real.strictAntiOn_cos ⟨by linarith [hx.1],by linarith [hx.2,Real.pi_pos]⟩
-      ⟨by linarith [hy.1],by linarith [hy.2,Real.pi_pos]⟩ (by linarith)
-  have b : Real.cos (3*y) < Real.cos (3*x) :=
-    Real.strictAntiOn_cos ⟨by linarith [hx.1],by linarith [hx.2]⟩
-      ⟨by linarith [hy.1],by linarith [hy.2]⟩ (by linarith)
-  unfold capHeight
-  linarith
 
 theorem capHeight_at_zero : capHeight 0 = 1 := by
   norm_num [capHeight]
@@ -1938,7 +1606,6 @@ theorem capHeight_max_unique (θ : ℝ) (hθ : θ ∈ Set.Icc (-Real.pi) Real.pi
   exact hz
 
 end ArcCap
-
 
 section RoundMeridian
 noncomputable def squareGauge (z : Circle) := max |z.val.re| |z.val.im|
@@ -2024,37 +1691,8 @@ theorem rectMeridian_ne_punctures (σ ε : ℝ) (hσ : σ=1 ∨ σ=(-1)) (hε : 
 
 end RoundMeridian
 
-
 section GluingMeridians
 abbrev PClass {Y : Type*} [TopologicalSpace Y] (x y : Y) := Path.Homotopic.Quotient x y
-
-theorem disk_split_pathclass {Y : Type*} [TopologicalSpace Y] {a b c : Y}
-    (j : PClass a b) (k : PClass a c) (ℓ : PClass c b) (r : PClass b c) :
-    ((k.trans ℓ).trans j.symm).trans ((j.trans r).trans k.symm) =
-      (k.trans (ℓ.trans r)).trans k.symm := by
-  simp only [Path.Homotopic.Quotient.trans_assoc]
-  rw [← Path.Homotopic.Quotient.trans_assoc j.symm j,
-    Path.Homotopic.Quotient.symm_trans,Path.Homotopic.Quotient.refl_trans]
-
-theorem conjugate_nontrivial {Y : Type*} [TopologicalSpace Y] {a b : Y}
-    (k : PClass a b) (p : PClass b b) (hp : p ≠ Path.Homotopic.Quotient.refl b) :
-    (k.trans p).trans k.symm ≠ Path.Homotopic.Quotient.refl a := by
-  intro he
-  apply hp
-  have he' := congrArg (fun z => (k.symm.trans z).trans k) he
-  simpa only [← Path.Homotopic.Quotient.trans_assoc k.symm k p,
-    Path.Homotopic.Quotient.trans_assoc, Path.Homotopic.Quotient.trans_symm,
-    Path.Homotopic.Quotient.symm_trans,Path.Homotopic.Quotient.trans_refl,
-    Path.Homotopic.Quotient.refl_trans] using he'
-
-theorem disk_outer_nontrivial {Y : Type*} [TopologicalSpace Y] {a b c : Y}
-    (j : PClass a b) (k : PClass a c) (ℓ : PClass c b) (r : PClass b c)
-    (h : ((k.trans ℓ).trans j.symm).trans ((j.trans r).trans k.symm) ≠
-      Path.Homotopic.Quotient.refl a) :
-    ℓ.trans r ≠ Path.Homotopic.Quotient.refl c := by
-  intro hh
-  apply h
-  rw [disk_split_pathclass,hh,Path.Homotopic.Quotient.trans_refl,Path.Homotopic.Quotient.trans_symm]
 
 theorem cubic_meridians_nontrivial :
     (Path.Homotopic.Quotient.mk γL).trans (.mk γR.symm) ≠
@@ -2064,7 +1702,6 @@ theorem cubic_meridians_nontrivial :
   rw [he,IsCoveringMap.monodromy_refl,id_eq]
 
 end GluingMeridians
-
 
 section NormalizeLoop
 
@@ -2160,7 +1797,6 @@ theorem normalizeLoop_detects (p : Path cubicBase cubicBase)
 
 end NormalizeLoop
 
-
 section RealizeRoundSphere
 abbrev RoundComplexSphere := {p : ℂ × ℂ | ‖p.1‖^2 + ‖p.2‖^2 = 1}
 
@@ -2235,7 +1871,6 @@ noncomputable def roundSphere : WeightedSphere ≃ₜ RoundComplexSphere := by
 
 end RealizeRoundSphere
 
-
 section NormDilate
 theorem dilate_comp (a b : ℝ) (p : ℂ × ℂ) :
     dilate a (dilate b p) = dilate (a*b) p := by
@@ -2297,7 +1932,6 @@ theorem flatten_norm_start (σ : ℂ) (hs : σ^2=1) (t : unitInterval) :
 
 end NormDilate
 
-
 section Threshold
 theorem continuous_threshold {P : Type*} [TopologicalSpace P] [T2Space P] [CompactSpace P]
     {a b t : ℝ} (hab : a ≤ b) (F : ContinuousMap (P × Set.Icc a b) ℝ)
@@ -2344,7 +1978,6 @@ theorem continuous_threshold {P : Type*} [TopologicalSpace P] [T2Space P] [Compa
   exact h
 
 end Threshold
-
 
 section OppositeCrossings
 open Filter
@@ -2428,7 +2061,6 @@ theorem shiftedArg_lifts {A : Type*} {g : A → ℂ} (p : Set A) (x : A) (hz : g
 
 end OppositeCrossings
 
-
 section SupportedHomeomorph
 noncomputable def extendHomeoFun {X : Type*} [TopologicalSpace X] {U : Set X}
     (f : U ≃ₜ U) (x : X) : X := by
@@ -2490,7 +2122,6 @@ noncomputable def extendHomeo {X : Type*} [TopologicalSpace X] {U K : Set X}
 
 end SupportedHomeomorph
 
-
 section PreciseCap
 theorem sqrtAmpMul_eq (r : TubeHeight) :
     Real.sqrt (ampA r) * ampA r = Real.sqrt (1-r.val) := by
@@ -2547,7 +2178,6 @@ theorem capCoord_exact (θ : ℝ) : capCoord 0 ⟨4/31,by norm_num,by norm_num�
 
 end PreciseCap
 
-
 section CoeffLinear
 noncomputable def coeffLinear : E 4 ≃L[ℝ] ℂ × ℂ :=
   (EuclideanSpace.finAddEquivProd (𝕜 := ℝ) (n := 2) (m := 2)).trans
@@ -2576,20 +2206,10 @@ noncomputable def coeffStdRound : S 3 ≃ₜ RoundComplexSphere :=
 
 end CoeffLinear
 
-
 section StandardCap
 open scoped InnerProductSpace
 abbrev RoundCap (p : S 3) (h : ℝ) :=
     {x : S 3 | ⟪p.val,x.val⟫_ℝ ≤ h}
-
-theorem cap_pole_excluded (p : S 3) (h : ℝ) (hh : h<1) (x : RoundCap p h) :
-    x.val ≠ p := by
-  intro he
-  have hp := x.prop
-  change ⟪p.val,x.val.val⟫_ℝ ≤ h at hp
-  rw [he,real_inner_self_eq_norm_sq,norm_eq_of_mem_sphere p] at hp
-  norm_num at hp
-  linarith
 
 theorem puncture_symm_inner (p : S 3) (x : E 3) :
     ⟪p.val,((puncture 3 p).symm x).val.val⟫_ℝ = (‖x‖^2-4)/(‖x‖^2+4) := by
@@ -2611,7 +2231,7 @@ theorem puncture_symm_inner (p : S 3) (x : E 3) :
 
 noncomputable def capRadius (h : ℝ) : ℝ := Real.sqrt (4*(1+h)/(1-h))
 
-theorem capRadius_pos (h : ℝ) (hlo : -1<h) (hhi : h<1) : 0<capRadius h :=
+theorem capRadius_pos (h : ℝ) (hlo : -1<h) (hhi : h<1 := by linarith) : 0<capRadius h :=
   Real.sqrt_pos_of_pos (div_pos (by linarith) (sub_pos.mpr hhi))
 
 theorem puncture_cap_iff (p : S 3) (h : ℝ) (hlo : -1<h) (hhi : h<1) (x : E 3) :
@@ -2623,33 +2243,7 @@ theorem puncture_cap_iff (p : S 3) (h : ℝ) (hlo : -1<h) (hhi : h<1) (x : E 3) 
     hR,le_div_iff₀ (sub_pos.mpr hhi)]
   constructor <;> intro hh <;> nlinarith
 
-noncomputable def capToBall (p : S 3) (h : ℝ) (hlo : -1<h) (hhi : h<1) :
-    RoundCap p h ≃ₜ ThreeBall := by
-  let C := {q : (({p} : Set (S 3))ᶜ : Set (S 3)) // ⟪p.val,q.val.val⟫_ℝ≤h}
-  let j : RoundCap p h ≃ₜ C :=
-    { toFun := fun x => ⟨⟨x.val,cap_pole_excluded p h hhi x⟩,x.prop⟩
-      invFun := fun x => ⟨x.val.val,x.prop⟩
-      left_inv := fun _ => rfl
-      right_inv := fun _ => rfl
-      continuous_toFun := (continuous_subtype_val.subtype_mk _).subtype_mk _
-      continuous_invFun := (continuous_subtype_val.comp continuous_subtype_val).subtype_mk _ }
-  let e : C ≃ₜ Metric.closedBall (0:E 3) (capRadius h) :=
-    (puncture 3 p).subtype fun q => by
-      have H := puncture_cap_iff p h hlo hhi ((puncture 3 p) q)
-      rw [(puncture 3 p).symm_apply_apply] at H
-      simpa [Metric.mem_closedBall, dist_zero_right] using H
-  let g : Metric.closedBall (0:E 3) (capRadius h) ≃ₜ ThreeBall :=
-    (Homeomorph.smulOfNeZero (capRadius h)⁻¹ (inv_ne_zero (capRadius_pos h hlo hhi).ne')).subtype
-      fun x => by
-        change x ∈ Metric.closedBall (0:E 3) (capRadius h) ↔
-          (capRadius h)⁻¹ • x ∈ Metric.closedBall (0:E 3) 1
-        rw [Metric.mem_closedBall,Metric.mem_closedBall,dist_zero_right,dist_zero_right,norm_smul,
-          Real.norm_eq_abs,abs_of_pos (inv_pos.mpr (capRadius_pos h hlo hhi)),inv_mul_le_iff₀
-          (capRadius_pos h hlo hhi),mul_one]
-  exact j.trans (e.trans g)
-
 end StandardCap
-
 
 section SolidTorus
 abbrev DiskComplex := Metric.ball (0 : ℂ) 1
@@ -2715,7 +2309,6 @@ noncomputable def solidTorus : RoundTorus ≃ₜ Circle × DiskComplex where
     exact (hp.subtype_mk _).subtype_mk _
 
 end SolidTorus
-
 
 section DiskScaling
 noncomputable def betaDenom (b : ℂ) : ℝ := Real.sqrt (27+‖b‖^2)
@@ -2783,7 +2376,6 @@ noncomputable def betaDisk : ℂ ≃ₜ DiskComplex where
 
 end DiskScaling
 
-
 section AngleSlit
 abbrev CircleSlit := {u : Circle // u.val ∈ Complex.slitPlane}
 abbrev AngleSlit := Set.Ioo (-Real.pi) Real.pi
@@ -2815,7 +2407,6 @@ theorem circle_neg_mul (u : Circle) : (-1:Circle)*u = -u := by
   rw [Circle.coe_mul,Circle.coe_neg,Circle.coe_one,neg_mul,one_mul,Circle.coe_neg]
 
 end AngleSlit
-
 
 section MeridianFamilies
 theorem abs_sign {σ : ℝ} (hs : σ=1 ∨ σ=(-1)) : |σ|=1 := by
@@ -2925,7 +2516,6 @@ theorem normalizedRect_finish (σ ε : ℝ) (hs : σ=1 ∨ σ=(-1)) (hε : 0<ε)
 
 end MeridianFamilies
 
-
 section PlanarChart
 noncomputable def diskMultiply (u : Circle) (b : DiskComplex) : DiskComplex :=
   ⟨u.val*b.val,by
@@ -2984,7 +2574,6 @@ noncomputable def roundSlitChart : slitRound ≃ₜ (AngleSlit × ℂ) := by
 
 end PlanarChart
 
-
 section HomotopyFamilies
 noncomputable def familyLoop {Y : Type*} [TopologicalSpace Y] (f : ContinuousMap (unitInterval × unitInterval) Y)
     (base : Y) (hf : ∀ s, f (s,0)=base ∧ f (s,1)=base) (s : unitInterval) : Path base base where
@@ -3036,7 +2625,6 @@ theorem rectLoop_homotopy (σ ε : ℝ) (hs : σ=1 ∨ σ=(-1)) (hε : 0<ε) :
   exact hm'.trans hn'.symm
 
 end HomotopyFamilies
-
 
 section TrimmingChart
 open Filter
@@ -3093,7 +2681,6 @@ noncomputable def affineFiber {P : Type*} [TopologicalSpace P] (l u : P → ℝ)
       (fun w => (sub_pos.mpr (hlu w.val.1)).ne')).subtype_mk _)
 
 end TrimmingChart
-
 
 section PhysHalfStrip
 noncomputable def halfRectParam (σ ε : ℝ) (hs : σ=1 ∨ σ=(-1)) (t : unitInterval) : ℝ × ℝ :=
@@ -3178,7 +2765,6 @@ theorem halfRect_end (σ ε : ℝ) (hs : σ=1 ∨ σ=(-1)) (hε : 0<ε) (t : uni
   simp [chartTuple,Complex.eta]
 
 end PhysHalfStrip
-
 
 section SupportedStrip
 abbrev TrimAngles := {p : StripSpace | |p.2.2| < 50*Real.pi}
@@ -3318,7 +2904,6 @@ noncomputable def supportedTwist : TrimAngles ≃ₜ TrimAngles where
 
 end SupportedStrip
 
-
 section HalfBoundary
 noncomputable def physicalSideLoop (σ ε : ℝ) (hs : σ=1 ∨ σ=(-1)) (hε : 0<ε) :
     Path (normDisc cubicBase) (normDisc cubicBase) :=
@@ -3402,7 +2987,6 @@ theorem rectParam_explicit (σ ε : ℝ) (hs : σ=1 ∨ σ=(-1)) (t : unitInterv
 
 end HalfBoundary
 
-
 section NullLoop
 theorem nullhomotopic_loop {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
     (f : ContinuousMap X Y) (hf : f.Nullhomotopic) {a : X} (p : Path a a) :
@@ -3442,7 +3026,6 @@ theorem loop_subset_nonnull {X : Type*} [TopologicalSpace X] {A : Set X} {a : X}
   exact H
 
 end NullLoop
-
 
 section StripSegments
 theorem sin_abs_le_cos_short (θ : ℝ) (h0 : 0 ≤ θ) (h1 : θ ≤ Real.pi/4) :
@@ -3572,7 +3155,6 @@ theorem middleParam_outer (σ ε : ℝ) (hs : σ=1 ∨ σ=(-1)) (hε : 0<ε)
 
 end StripSegments
 
-
 section RadialExtension
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 
@@ -3667,7 +3249,6 @@ theorem radialExtend_on_sphere (h : Metric.sphere (0:V) 1 ≃ₜ Metric.sphere (
 
 end RadialExtension
 
-
 section ThreeSubpaths
 variable {Y : Type*} [TopologicalSpace Y] {a b c : Y}
 
@@ -3749,7 +3330,6 @@ theorem midSubpath_nontrivial (p q : Path a a) (u v : unitInterval)
 
 end ThreeSubpaths
 
-
 section OuterStripLink
 theorem stripCoeff_zero_sign (σ τ s t : ℝ) :
     stripCoeff σ 0 s t=stripCoeff τ 0 s t := by
@@ -3825,7 +3405,6 @@ theorem outerStrip_nonnull (ε : ℝ) (hε : 0<ε) :
     exact physicalMid_in_outer 1 ε (Or.inl rfl) hε s hs
 
 end OuterStripLink
-
 
 section MatchActualChart
 theorem weight_chart_unit (u : Circle) (b : ℂ) :
@@ -3941,7 +3520,6 @@ theorem actualChart_normalized (θ : AngleSlit) (b : ℂ) :
     ring
 
 end MatchActualChart
-
 
 section ExtendThrough
 noncomputable def extendThrough {X Z : Type*} [TopologicalSpace X] [T2Space X] [TopologicalSpace Z]
@@ -4065,7 +3643,6 @@ theorem roundTwist_apply (p : TrimAngles) :
 
 end ExtendThrough
 
-
 section StripIdentity
 noncomputable def planeCoord (p : ℝ × ℝ) : TrimAngles :=
   ⟨(p.1,p.2,0),by
@@ -4147,7 +3724,6 @@ theorem outerStripPoint_inj (ε : ℝ) (hε : 0<ε) (hε' : ε≤4) :
 
 end StripIdentity
 
-
 section CircleTransfer
 noncomputable def planarNorm (p : ℝ × ℝ) : ℝ := Real.sqrt (p.1^2+p.2^2)
 
@@ -4177,13 +3753,6 @@ theorem circleFactor_pos (c : unitInterval) (p : OuterStrip 4) : 0<circleFactor 
     norm_num [circleFactor,hz]
   · exact add_pos_of_nonneg_of_pos hh (mul_pos h hp)
 
-theorem circleFactor_le (c : unitInterval) (p : OuterStrip 4) : circleFactor c p≤1 := by
-  have hh : 4/planarNorm p.val≤1 :=
-    (div_le_one ((by norm_num : 0<(4:ℝ)).trans_le (squareNorm_ge p))).mpr (squareNorm_ge p)
-  have hc := mul_le_mul_of_nonneg_left hh c.prop.1
-  unfold circleFactor
-  linarith
-
 theorem circleFactor_flat (c : unitInterval) (p : OuterStrip 4) (h : p.val.2=0) :
     circleFactor c p=1 := by
   have hh : |p.val.1|=4 := p.prop.2.2.resolve_right (by simp [h])
@@ -4194,13 +3763,6 @@ theorem circleFactor_flat (c : unitInterval) (p : OuterStrip 4) (h : p.val.2=0) 
 
 noncomputable def circleBlend (c : unitInterval) (p : OuterStrip 4) : ℝ × ℝ :=
     (circleFactor c p*p.val.1,circleFactor c p*p.val.2)
-
-theorem circleBlend_bounds (c : unitInterval) (p : OuterStrip 4) :
-    |(circleBlend c p).1|≤4 ∧ |(circleBlend c p).2|≤4 := by
-  change |circleFactor c p*p.val.1|≤4 ∧ |circleFactor c p*p.val.2|≤4
-  rw [abs_mul,abs_mul,abs_of_pos (circleFactor_pos c p)]
-  exact ⟨(mul_le_mul_of_nonneg_right (circleFactor_le c p) (abs_nonneg _)).trans (by simpa using p.prop.1),
-    (mul_le_mul_of_nonneg_right (circleFactor_le c p) (abs_nonneg _)).trans (by simpa using p.prop.2.1)⟩
 
 theorem circleBlend_avoids (c : unitInterval) (p : OuterStrip 4) :
     ((circleBlend c p).1= -2 ∨ (circleBlend c p).1=2) → (circleBlend c p).2≠0 := by
@@ -4307,7 +3869,6 @@ theorem circleStripPoint_nonnull : ¬circleStripPoint.Nullhomotopic := by
   exact hO.comp_left (⟨e.symm,e.symm.continuous⟩ : ContinuousMap (Set.range p) (OuterStrip 4))
 
 end CircleTransfer
-
 
 section DiskFiberMove
 noncomputable def localMoveRadius (c : ℂ) : ℝ := (1+‖c‖)/2
@@ -4457,7 +4018,6 @@ theorem roundFiberMove_zero_iff (c : ℂ) (hc : ‖c‖<1) (q : RoundComplexSphe
 
 end DiskFiberMove
 
-
 section RoundCircleIdentification
 noncomputable def circleLatitude : ℂ := -(↑(Real.sqrt 27/(Real.sqrt 43)):ℂ)
 
@@ -4576,7 +4136,6 @@ theorem linkStraightener_mem (p : RoundComplexSphere) :
 
 end RoundCircleIdentification
 
-
 section MatchCapCoordinate
 open scoped InnerProductSpace
 theorem coeffLinear_inner (x y : E 4) :
@@ -4669,7 +4228,6 @@ theorem trimmed_cap_formula (η : ℝ) (r : TubeHeight) (θ : ℝ) :
 
 end MatchCapCoordinate
 
-
 section TwoComplements
 noncomputable def roundTrefoil : Set RoundComplexSphere :=
   {q | 4*(roundSphere.symm q).val.1^3+27*(roundSphere.symm q).val.2^2=0}
@@ -4706,7 +4264,6 @@ noncomputable def linkToSolid : (roundLinkᶜ : Set RoundComplexSphere) ≃ₜ C
     exact not_congr h).trans solidTorus
 
 end TwoComplements
-
 
 section IsolateCap
 open Filter
@@ -4768,7 +4325,6 @@ theorem capCoord_uniform_near (a τ : ℝ) (h : ∀ θ∈Set.Icc (-a) a, τ<capH
     (fun y hy => by change τ<capCoord 0 baseHeight y; rw [baseHeight,capCoord_exact]; exact h y hy)
 
 end IsolateCap
-
 
 section OrderAcrossCircle
 theorem roundFiberMove_outsideU (c : ℂ) (hc : ‖c‖<1) (q : RoundComplexSphere)
@@ -4902,7 +4458,6 @@ theorem untwistedFirst_negative_cut (q : RoundComplexSphere) :
 
 end OrderAcrossCircle
 
-
 section TrimLevel
 open scoped Topology
 theorem levelSlice {f : ℝ→ℝ} {a b c d l u τ : ℝ}
@@ -4972,7 +4527,6 @@ theorem capHeight_near_bound (τ b : ℝ) (hτ : τ<1) (hb : 0<b) :
 
 end TrimLevel
 
-
 section ContractibleLift
 noncomputable def mixDisk (t : unitInterval) (x y : DiskComplex) : DiskComplex :=
   ⟨(1-t.val) • x.val+t.val • y.val, by
@@ -4998,47 +4552,6 @@ theorem mixDisk_cont :
   rw [← add_smul]
   simp
 
-theorem path_contractible_by_phase_lift {b : Circle × DiskComplex}
-    (p : Path b b) (α : ContinuousMap unitInterval ℝ) (hα : α 0=α 1)
-    (hp : ∀ t, Circle.exp (α t)=(p t).1) :
-    p.Homotopic (Path.refl b) := by
-  refine ⟨{ toFun := fun q =>
-              (Circle.exp ((1-q.1.val)*α q.2+q.1.val*α 0),mixDisk q.1 (p q.2).2 b.2)
-            continuous_toFun := ?_
-            map_zero_left := ?_
-            map_one_left := ?_
-            prop' := ?_ }⟩
-  · have ht : Continuous (fun q : unitInterval × unitInterval => q.1.val) :=
-      continuous_subtype_val.comp continuous_fst
-    have ha : Continuous (fun q : unitInterval × unitInterval => α q.2) :=
-      α.continuous.comp continuous_snd
-    have hm : Continuous (fun q : unitInterval×unitInterval =>
-        (1-q.1.val)*α q.2+q.1.val*α 0) :=
-      ((continuous_const.sub ht).mul ha).add (ht.mul continuous_const)
-    have hd : Continuous (fun t => (p t).2) := continuous_snd.comp p.continuous
-    exact (Circle.exp.continuous.comp hm).prodMk (mixDisk_cont.comp
-      (continuous_fst.prodMk ((hd.comp continuous_snd).prodMk continuous_const)))
-  · intro t
-    apply Prod.ext
-    · change Circle.exp ((1-(0:unitInterval).val)*α t+(0:unitInterval).val*α 0)=(p t).1
-      simpa using hp t
-    · apply mixDisk_zero
-  · intro t
-    apply Prod.ext
-    · change Circle.exp ((1-(1:unitInterval).val)*α t+(1:unitInterval).val*α 0)=b.1
-      have hh : Circle.exp (α 0)=b.1 := (hp 0).trans (congrArg Prod.fst p.source)
-      simpa using hh
-    · apply mixDisk_one
-  · intro c t ht
-    change (Circle.exp ((1-c.val)*α t+c.val*α 0),mixDisk c (p t).2 b.2)=p t
-    have hh : (1-c.val)*α 0+c.val*α 0=α 0 := by ring
-    rcases ht with h|h
-    · rw [h,p.source,hh,mixDisk_self]
-      exact Prod.ext ((hp 0).trans (congrArg Prod.fst p.source)) rfl
-    · rw [Set.mem_singleton_iff] at h
-      rw [h,p.target,← hα,hh,mixDisk_self]
-      exact Prod.ext ((hp 0).trans (congrArg Prod.fst p.source)) rfl
-
 theorem path_mid_replace_of_trivial {Y : Type*} [TopologicalSpace Y] {a b c : Y}
     (d : Path a b) (s t : Path b c) (e : Path c a)
     (hs : ((d.trans s).trans e).Homotopic (Path.refl _))
@@ -5061,10 +4574,9 @@ theorem path_mid_replace_of_trivial {Y : Type*} [TopologicalSpace Y] {a b c : Y}
 
 end ContractibleLift
 
-
 section ApproximateRelative
 open scoped Polynomial
-theorem smooth_approx_path_fixed (f : ContinuousMap unitInterval ℝ) (ε : ℝ) (he : 0<ε) :
+theorem smooth_approx_path_fixed (f : ContinuousMap unitInterval ℝ) (ε : ℝ) (he : 0<ε := by positivity) :
     ∃ g : ℝ → ℝ, ContDiff ℝ ⊤ g ∧ g 0=f 0 ∧ g 1=f 1 ∧
       ∀ t : unitInterval, |g t.val-f t|<ε := by
   let ρ := ε/3
@@ -5105,8 +4617,8 @@ theorem smooth_approx_complex_fixed (f : ContinuousMap unitInterval ℂ) (ε : �
       ∀ t : unitInterval, ‖g t.val-f t‖<ε := by
   let r := ContinuousMap.mk (Complex.re ∘ f) (Complex.continuous_re.comp f.continuous)
   let i := ContinuousMap.mk (Complex.im ∘ f) (Complex.continuous_im.comp f.continuous)
-  obtain ⟨gr,hr,h0r,h1r,har⟩ := smooth_approx_path_fixed r (ε/2) (by positivity)
-  obtain ⟨gi,hi,h0i,h1i,hai⟩ := smooth_approx_path_fixed i (ε/2) (by positivity)
+  obtain ⟨gr,hr,h0r,h1r,har⟩ := smooth_approx_path_fixed r (ε/2)
+  obtain ⟨gi,hi,h0i,h1i,hai⟩ := smooth_approx_path_fixed i (ε/2)
   let g : ℝ→ℂ := fun t => (gr t:ℂ)+(gi t:ℂ)*Complex.I
   have hc : ContDiff ℝ ⊤ (Complex.ofReal : ℝ→ℂ) := Complex.ofRealCLM.contDiff
   have hg : ContDiff ℝ ⊤ g := (hc.comp hr).add ((hc.comp hi).mul contDiff_const)
@@ -5122,7 +4634,6 @@ theorem smooth_approx_complex_fixed (f : ContinuousMap unitInterval ℂ) (ε : �
     linarith [har t,hai t]
 
 end ApproximateRelative
-
 
 section ExactDiskIntersections
 theorem stripCoeff_unit_weight (σ s t : ℝ) (c : unitInterval) : 0<weight (stripCoeff σ c s t) := by
@@ -5268,7 +4779,6 @@ theorem plane_from_real_negative (q : RoundComplexSphere) (hi : q.val.1.im=0)
 
 end ExactDiskIntersections
 
-
 section TrefoilTrace
 theorem tubeAsRound_disc (w δ : Circle) (r : TubeHeight) :
     tubeAsRound w δ r∈roundTrefoil ↔ δ=1 ∧ r.val=4/31 := by
@@ -5373,7 +4883,6 @@ theorem trefTrace_avoids_L (t : unitInterval) : trefTrace t∉roundLink :=
 
 end TrefoilTrace
 
-
 section TraceCutTimes
 noncomputable def firstCut : unitInterval := ⟨1/4,by norm_num,by norm_num⟩
 noncomputable def secondCut : unitInterval := ⟨3/4,by norm_num,by norm_num⟩
@@ -5466,7 +4975,7 @@ theorem plane_axis_trace_second :
   congr 1
   norm_num [angleZero]
 
-theorem plane_axis_fixed (s : ℝ) (hs : |s|≤4) :
+theorem plane_axis_fixed (s : ℝ) (hs : |s|≤4 := by norm_num) :
     roundTwist (trimIntoRound (planeCoord (s,0)))=trimIntoRound (planeCoord (s,0)) := by
   rw [roundTwist_apply]
   apply congrArg trimIntoRound
@@ -5508,28 +5017,27 @@ theorem traceArgument_negative_iff (t : unitInterval) :
       have hp' : p=(-2,0) := Prod.ext hneg hzero
       rw [hp'] at hp
       have H := congrArg roundTwist hp
-      rw [roundTwist.apply_symm_apply,plane_axis_fixed (-2) (by norm_num),plane_axis_trace_first] at H
+      rw [roundTwist.apply_symm_apply,plane_axis_fixed (-2),plane_axis_trace_first] at H
       exact traceCircle_eq_internal _ _ (by norm_num [firstCut]) (by norm_num [firstCut])
         (tubeAsRound_fixed_inj baseHeight 1 H.symm)
     · right
       have hp' : p=(2,0) := Prod.ext hpos hzero
       rw [hp'] at hp
       have H := congrArg roundTwist hp
-      rw [roundTwist.apply_symm_apply,plane_axis_fixed 2 (by norm_num),plane_axis_trace_second] at H
+      rw [roundTwist.apply_symm_apply,plane_axis_fixed 2,plane_axis_trace_second] at H
       exact traceCircle_eq_internal _ _ (by norm_num [secondCut]) (by norm_num [secondCut])
         (tubeAsRound_fixed_inj baseHeight 1 H.symm)
   · rintro (rfl|rfl)
-    · rw [← plane_axis_trace_first,← plane_axis_fixed (-2) (by norm_num),roundTwist.symm_apply_apply]
+    · rw [← plane_axis_trace_first,← plane_axis_fixed (-2),roundTwist.symm_apply_apply]
       refine ⟨by rw [trimIntoPlane_pair]; simp, (plane_a_order _).mpr ?_⟩
       unfold planarNorm
       norm_num
-    · rw [← plane_axis_trace_second,← plane_axis_fixed 2 (by norm_num),roundTwist.symm_apply_apply]
+    · rw [← plane_axis_trace_second,← plane_axis_fixed 2,roundTwist.symm_apply_apply]
       refine ⟨by rw [trimIntoPlane_pair]; simp, (plane_a_order _).mpr ?_⟩
       unfold planarNorm
       norm_num
 
 end TraceCutTimes
-
 
 section FillPunctures
 open Filter
@@ -5620,7 +5128,6 @@ noncomputable def fillPuncture (x₀ : X) (y₀ : Y)
   continuous_invFun := fillPuncture_cont y₀ x₀ e.symm
 
 end FillPunctures
-
 
 section CalibrateCap
 open scoped InnerProductSpace
@@ -5763,7 +5270,6 @@ theorem equatorChart_cap (x : S 3) :
     linarith
 
 end CalibrateCap
-
 
 section TraceSigns
 open Filter
@@ -5953,7 +5459,6 @@ theorem phase_local_second_sign (t : unitInterval) (h : |traceZ secondCut t|≤4
 
 end TraceSigns
 
-
 section ClosedTraceLift
 open Filter
 open scoped Topology
@@ -6065,28 +5570,6 @@ noncomputable def trefLoop : Path (⟨trefTrace 0,trefTrace_avoids_L 0⟩ : (rou
   continuous_toFun := trefTrace_cont.subtype_mk _
   source' := rfl
   target' := Subtype.ext trefTrace_closed.symm
-
-theorem trefLoop_homotopic_refl : trefLoop.Homotopic (Path.refl _) := by
-  let Q := trefLoop.map linkToSolid.continuous
-  have hp : ∀ t, Circle.exp (closedTraceArg t)=(Q t).1 := fun t =>
-    (shiftedArg_lifts traceShift t (traceArgumentInput_ne t)).trans
-      (untwistedFirst_phase (trefTrace t) (trefTrace_avoids_L t)).symm
-  have H := path_contractible_by_phase_lift Q closedTraceArg closedTraceArg_endpoint hp
-  let g : ContinuousMap (Circle × DiskComplex) (roundLinkᶜ : Set RoundComplexSphere) :=
-    ⟨linkToSolid.symm,linkToSolid.symm.continuous⟩
-  have H' := H.map g
-  have hb := linkToSolid.symm_apply_apply (⟨trefTrace 0,trefTrace_avoids_L 0⟩ : (roundLinkᶜ : Set RoundComplexSphere))
-  have H'' := H'.pathCast hb.symm hb.symm
-  have hP : (Q.map g.continuous).cast hb.symm hb.symm = trefLoop := by
-    apply Path.ext
-    funext t
-    exact linkToSolid.symm_apply_apply (trefLoop t)
-  have hQ : ((Path.refl _).map g.continuous).cast hb.symm hb.symm = Path.refl _ := by
-    apply Path.ext
-    funext t
-    exact hb
-  rw [hP,hQ] at H''
-  exact H''
 
 end ClosedTraceLift
 
@@ -6253,12 +5736,7 @@ theorem positive_level_monotone (C : CapSetup) (p : CapBox C) :
     unfold windowWidth at h
     linarith [Real.pi_pos]
 
-theorem negative_level_reflection (C : CapSetup) (p : CapBox C) (t : ℝ) :
-    boxCapFun C (p,-t) = capCoord (-p.1.val) (boxTubeHeight C p) t :=
-  capCoord_reflect _ _ _
-
 end ChosenCut
-
 
 section BoxRoots
 open scoped Topology
@@ -6275,9 +5753,6 @@ def boxFlip (C : CapSetup) (p : CapBox C) : CapBox C := (⟨-p.1.val,box_flip_me
 
 theorem boxFlip_cont (C : CapSetup) : Continuous (boxFlip C) :=
   ((continuous_subtype_val.comp continuous_fst).neg.subtype_mk _).prodMk continuous_snd
-
-theorem boxFlip_height (C : CapSetup) (p : CapBox C) :
-    boxTubeHeight C (boxFlip C p)=boxTubeHeight C p := rfl
 
 theorem boxCap_reflect (C : CapSetup) (p : CapBox C) (θ : ℝ) :
     boxCapFun C (p,-θ)=boxCapFun C (boxFlip C p,θ) :=
@@ -6452,7 +5927,6 @@ theorem box_level (C : CapSetup) (p : CapBox C) (θ : ℝ) (hθ : θ∈Set.Icc 0
 
 end BoxRoots
 
-
 section OpenTubeChart
 open scoped Topology InnerProductSpace
 theorem exp_open_interval {a b : ℝ} (hab : b-a≤2*Real.pi) :
@@ -6519,7 +5993,6 @@ theorem roundTube_embed :
   exact coeffStdRound.symm.isOpenEmbedding.comp (roundSphere.isOpenEmbedding.comp
     ((hW.isOpenEmbedding_subtypeVal).comp (polarTubeHomeo.symm.isOpenEmbedding.comp T.isOpenEmbedding)))
 
-set_option maxHeartbeats 1000000 in
 theorem capTubeRaw_isOpenEmbedding (C : CapSetup) : Topology.IsOpenEmbedding (capTubeRaw C) := by
   have h1 : Topology.IsOpenEmbedding (fun x : TubeAngles => capPoleCircle*Circle.exp x.val) :=
     (Homeomorph.mulLeft capPoleCircle).isOpenEmbedding.comp (exp_open_interval (by linarith))
@@ -6543,7 +6016,6 @@ theorem capTubeRaw_level (C : CapSetup) (p : TubeAngles × OpenCapBox C) :
   trimmed_cap_formula _ _ _
 
 end OpenTubeChart
-
 
 section TrimmedTubeMap
 open scoped InnerProductSpace
@@ -6643,7 +6115,6 @@ theorem cutTubeCap_boundary (C : CapSetup) (p : OpenCapBox C) (t : unitInterval)
       ring
 
 end TrimmedTubeMap
-
 
 section CalibratedFace
 open scoped InnerProductSpace
@@ -6765,7 +6236,6 @@ theorem capFaceChart_boundary (p : S 3) (h : ℝ) (h₀ : -1<h) (h₁ : h<1)
 
 end CalibratedFace
 
-
 section AvoidPatch
 open scoped Topology
 noncomputable def solidCover : ContinuousMap (ℝ × DiskComplex) (Circle × DiskComplex) :=
@@ -6829,7 +6299,6 @@ theorem smooth_complexPair_homotopy (a : ℝ → ℝ) (b : ℝ → ℂ)
 
 end AvoidPatch
 
-
 section RelativeSmoothContraction
 open scoped Topology
 noncomputable def mixVector (t : unitInterval) (x y : ℝ × ℂ) : ℝ × ℂ :=
@@ -6875,13 +6344,6 @@ noncomputable def relativeSmoothLiftHom {b : Circle × DiskComplex}
     · rw [hh,hA _ h0,ha,p.source,q.source,mixDisk_self]
     · rw [Set.mem_singleton_iff] at hh
       rw [hh,hA _ h1,ha,p.target,q.target,mixDisk_self]
-
-theorem relativeSmoothLiftHom_val {b : Circle × DiskComplex}
-    (p q : Path b b) (α β : ContinuousMap unitInterval ℝ)
-    (ha : ∀ t,Circle.exp (α t)=(p t).1) (hb : ∀ t,Circle.exp (β t)=(q t).1)
-    (h0 : α 0=β 0) (h1 : α 1=β 1) (z : unitInterval × unitInterval) :
-    relativeSmoothLiftHom p q α β ha hb h0 h1 z =
-      (Circle.exp ((1-z.1.val)*α z.2+z.1.val*β z.2),mixDisk z.1 (p z.2).2 (q z.2).2) := rfl
 
 theorem closed_lift_avoid_patch {b : Circle × DiskComplex}
     (p : Path b b) (α : ContinuousMap unitInterval ℝ) (hα : α 0=α 1)
@@ -6980,29 +6442,8 @@ theorem closed_lift_avoid_patch {b : Circle × DiskComplex}
 
 end RelativeSmoothContraction
 
-
 section CapRetraction
 open scoped InnerProductSpace
-theorem sphere_antipodes_ne (p : S 3) : p≠ -p := by
-  intro h
-  have h' : p.val= -p.val := congrArg Subtype.val h
-  have hh : (2:ℝ) • p.val = 0 := by
-    calc (2:ℝ) • p.val = p.val+p.val := two_smul ℝ _
-      _ = -p.val+p.val := congrArg (fun q => q+p.val) h'
-      _ = 0 := neg_add_cancel _
-  exact ne_zero_of_mem_unit_sphere p ((smul_eq_zero.mp hh).resolve_left (by norm_num))
-
-theorem cap_opposite_puncture (p : S 3) :
-    (puncture 3 (-p)) ⟨p,sphere_antipodes_ne p⟩=0 := by
-  let q : (({-p}:Set (S 3))ᶜ : Set (S 3)) := ⟨p,sphere_antipodes_ne p⟩
-  let x := puncture 3 (-p) q
-  have h := puncture_symm_inner (-p) x
-  rw [(puncture 3 (-p)).symm_apply_apply] at h
-  change ⟪-p.val,p.val⟫_ℝ=(‖x‖^2-4)/(‖x‖^2+4) at h
-  rw [inner_neg_left,real_inner_self_eq_norm_sq,norm_eq_of_mem_sphere p,one_pow] at h
-  have ht := (eq_div_iff (show ‖x‖^2+4≠0 by positivity)).mp h
-  exact norm_eq_zero.mp (by nlinarith : ‖x‖=0)
-
 theorem removed_cap_norm (p : S 3) (h : ℝ) (h₀ : -1<h) (h₁ : h<1)
     (x : (({-p}:Set (S 3))ᶜ : Set (S 3))) :
     (h≤⟪p.val,x.val.val⟫_ℝ ↔ ‖puncture 3 (-p) x‖≤capRadius (-h)) ∧
@@ -7044,7 +6485,6 @@ theorem scaledMoveCenter_fixed (R : ℝ) (hR : 0<R) (c : E 3) (hc : ‖c‖<R)
   change R • (moveBallCenter (R⁻¹ • c) _ (R⁻¹ • x)) = x
   rw [moveBallCenter_fixed _ _ _ hh,smul_smul,mul_inv_cancel₀ hR.ne',one_smul]
 
-
 theorem radial_norm_eq_le (r : ℝ) (x : E 3) (hx : x≠0) (hr : ‖x‖≤r) :
     ‖radial r x‖=r := by
   have hn : 0<‖x‖ := norm_pos_iff.mpr hx
@@ -7058,7 +6498,7 @@ noncomputable def removedCapRetFun (p : S 3) (h : ℝ) (h₀ : -1<h) (h₁ : h<1
   classical
   exact if hn : q ≠ -p then
     ((puncture 3 (-p)).symm (radial (capRadius (-h))
-      ((scaledMoveCenter (capRadius (-h)) (capRadius_pos _ (by linarith) (by linarith))
+      ((scaledMoveCenter (capRadius (-h)) (capRadius_pos _ (by linarith))
         ((puncture 3 (-p)) ⟨y,hy⟩) hc).symm ((puncture 3 (-p)) ⟨q,hn⟩)))).val
     else q
 
@@ -7067,7 +6507,7 @@ theorem removedCapRet_punctured (p : S 3) (h : ℝ) (h₀ : -1<h) (h₁ : h<1)
     (q : S 3) (hn : q ≠ -p) :
     removedCapRetFun p h h₀ h₁ y hy hc q =
     ((puncture 3 (-p)).symm (radial (capRadius (-h))
-      ((scaledMoveCenter (capRadius (-h)) (capRadius_pos _ (by linarith) (by linarith))
+      ((scaledMoveCenter (capRadius (-h)) (capRadius_pos _ (by linarith))
         ((puncture 3 (-p)) ⟨y,hy⟩) hc).symm ((puncture 3 (-p)) ⟨q,hn⟩)))).val := by
   simp [removedCapRetFun,hn]
 
@@ -7078,7 +6518,7 @@ theorem removedCapRet_fixed (p : S 3) (h : ℝ) (h₀ : -1<h) (h₁ : h<1)
   by_cases hn : q≠ -p
   · let e := puncture 3 (-p)
     let R := capRadius (-h)
-    let hR : 0<R := capRadius_pos _ (by linarith) (by linarith)
+    let hR : 0<R := capRadius_pos _ (by linarith)
     let m := scaledMoveCenter R hR (e ⟨y,hy⟩) hc
     let x := e ⟨q,hn⟩
     have hX : R≤‖x‖ := le_of_not_gt (fun ht =>
@@ -7103,7 +6543,7 @@ theorem removedCapRet_boundary (p : S 3) (h : ℝ) (h₀ : -1<h) (h₁ : h<1)
     linarith
   let e := puncture 3 (-p)
   let R := capRadius (-h)
-  let hR : 0<R := capRadius_pos _ (by linarith) (by linarith)
+  let hR : 0<R := capRadius_pos _ (by linarith)
   let m := scaledMoveCenter R hR (e ⟨y,hy⟩) hc
   let x := e ⟨q,hn⟩
   let u := m.symm x
@@ -7161,7 +6601,7 @@ theorem removedCapRet_contOn (p : S 3) (h : ℝ) (h₀ : -1<h) (h₁ : h<1)
   · rw [continuousOn_iff_continuous_restrict]
     let e := puncture 3 (-p)
     let R := capRadius (-h)
-    let hR : 0<R := capRadius_pos _ (by linarith) (by linarith)
+    let hR : 0<R := capRadius_pos _ (by linarith)
     let m := scaledMoveCenter R hR (e ⟨y,hy⟩) hc
     let d : U→(({ -p }:Set (S 3))ᶜ : Set (S 3)) := fun q => ⟨q.val,q.prop.1⟩
     have hd : Continuous d := continuous_subtype_val.subtype_mk _
@@ -7202,12 +6642,9 @@ theorem removedCapRet_avoid {p : S 3} {h : ℝ} {h₀ : -1<h} {h₁ : h<1}
   · exact False.elim ((ne_of_lt (hL _ hh))
       (removedCapRet_boundary p h h₀ h₁ y hy hc q.val q.prop (le_of_not_ge hq')))
 
-
 end CapRetraction
 
 end M397
-
-
 
 open Set
 namespace M397
@@ -7319,8 +6756,6 @@ noncomputable def projectedTraceHom (C : CapSetup) (y : Circle × DiskComplex)
 end ProjectedTrace
 end M397
 
-
-
 open Set
 namespace M397
 section EquatorialStraightening
@@ -7393,11 +6828,6 @@ theorem nestedStraight_equator (C : CapSetup) (q : EquatorSphere) :
   apply Subtype.ext
   change (radialExtend (equatorStraight C) q.val, (0:E 1)) = ((equatorStraight C q).val,0)
   rw [radialExtend_on_sphere]
-
-theorem nestedStraight_equator_symm (C : CapSetup) (q : EquatorSphere) :
-    (nestedStraight C).symm (equatorIncl q)=equatorIncl ((equatorStraight C).symm q) := by
-  apply (nestedStraight C).injective
-  rw [Homeomorph.apply_symm_apply, nestedStraight_equator, Homeomorph.apply_symm_apply]
 
 noncomputable def complexAndLast : ((E 3 × E 1) × E 1) ≃L[ℝ] ((ℂ × ℂ) × E 1) :=
   (equatorLinear.symm.trans coeffLinear).prodCongr (ContinuousLinearEquiv.refl ℝ (E 1))
@@ -7512,10 +6942,8 @@ noncomputable def angularLinkComplement (C : CapSetup) :
   ((ambientSpin C).subtype (fun p => not_congr (ambientSpin_zero_iff C p).symm)).trans
     canonicalCircleComplement
 
-
 end EquatorialStraightening
 end M397
-
 
 open Set
 namespace M397
@@ -7659,7 +7087,6 @@ theorem projected_loop_exists (C : CapSetup) :
 end CuttingTrace
 end M397
 
-
 open Set
 namespace M397
 section ProperArc
@@ -7795,7 +7222,6 @@ theorem cap_middle_homotopy (C : CapSetup) :
 end ProperArc
 end M397
 
-
 open Set
 namespace M397
 section SmallTube
@@ -7866,7 +7292,6 @@ theorem smallNormal_embed (C : CapSetup) (d : ℝ) (hd : 0<d) (hd' : d≤C.ρ) :
   exact ((shrinkAxis_open_embedding d 0 hd).prodMap (shrinkAxis_open_embedding d (4/31) hd)).comp
     realTwo.toHomeomorph.isOpenEmbedding
 
-
 noncomputable def smallRaw (C : CapSetup) (δ : ℝ) (hδ : 0<δ) (hδ' : δ≤C.ρ) :
     (ArcParameter×E 2)→OpenCapBox C×unitInterval :=
   fun q => (smallNormal C δ hδ hδ' q.2,arcClock q.1)
@@ -7927,7 +7352,6 @@ theorem safe_open_tube (C : CapSetup) :
 
 end SmallTube
 end M397
-
 
 open Set
 namespace M397
