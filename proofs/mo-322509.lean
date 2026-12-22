@@ -1,5 +1,10 @@
 import OMAStatements.S_mo_322509
-import Mathlib
+
+
+/-!
+Shortening of @AndrewG179's proof. Average the crossing inequalities,
+then apply nonnegativity of variance for the area probability measure.
+-/
 open MeasureTheory Set OMA.S_mo_322509
 private theorem mass : m Set.univ = 1 := by simp [m, Real.volume_Ioo]
 private noncomputable instance : IsProbabilityMeasure m := ⟨mass⟩
@@ -22,25 +27,24 @@ private lemma bound {w c : ℝ} {h : Bool} (hw : 0 < w) (hc : 0 ≤ c)
       rw [area, integral_prod_symm _ hr1]
       calc c = ∫ _ : ℝ, c ∂m := by simp
            _ ≤ _ := integral_mono_ae (integrable_const _) hr1.integral_prod_right (hmem.mono fun x hx => by have := hl x hx; nlinarith)
-  have hz := integral_nonneg (μ := area) (fun p => by simpa using sq_nonneg (r p - c))
-  have id : (fun p => (r p - c)^2) = (fun p => r p^2 - (2*c)*r p + c^2) := by funext p; ring
-  have hh : Integrable (fun p => r p^2 - 2*c*r p) area := hi.sub (hr1.const_mul (2*c))
-  rw [id, integral_add hh (integrable_const (c^2)), integral_sub hi (hr1.const_mul (2*c)), integral_const_mul] at hz
-  simp at hz
-  nlinarith [mul_nonneg hc (sub_nonneg.mpr hav)]
-private lemma extc (w c : ℝ) (h : Bool) (hw : 0 < w) (hc : 0 ≤ c) (he : (if h then w*c else c) = 1) : Extr w h (fun _ => c) := by
+  have hv := ProbabilityTheory.variance_nonneg r area
+  rw [ProbabilityTheory.variance_eq_sub hr2] at hv
+  exact (pow_le_pow_left₀ hc hav 2).trans (sub_nonneg.mp hv)
+
+private lemma extc (w c : ℝ) (h : Bool)
+    (hw : 0 < w := by norm_num) (hc : 0 ≤ c := by norm_num)
+    (he : (if h then w*c else c) = 1 := by norm_num) : Extr w h (fun _ => c) := by
   constructor
   · refine ⟨measurable_const, fun _ _ => hc, integrable_const _, ?_⟩
     cases h <;> simp_all
   · intro q hq
     have := bound hw hc he hq
     simpa [energy] using mul_le_mul_of_nonneg_left this hw.le
+
 theorem OMA.solution : type_of% @OMA.S_mo_322509.main := by
-  have a := extc 1 1 true (by norm_num) (by norm_num) (by norm_num)
-  have b := extc 1 1 false (by norm_num) (by norm_num) (by norm_num)
-  have c := extc 2 (1/2) true (by norm_num) (by norm_num) (by norm_num)
-  have d := extc 2 1 false (by norm_num) (by norm_num) (by norm_num)
-  refine ⟨a,b,c,d, ?_⟩
+  have c := extc 2 (1/2) true
+  have d := extc 2 1 false
+  refine ⟨extc 1 1 true, extc 1 1 false, c, d, ?_⟩
   rintro ⟨r, hr, hs⟩
   have h₁ := hr.2 _ c.1
   have h₂ := d.2 _ hs.1
