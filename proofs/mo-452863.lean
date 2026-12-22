@@ -12,13 +12,11 @@ theorem OMA.solution : type_of% @OMA.S_mo_452863.main := by
     let M := ∫ x, f x ^ 2 * (p x + q x) ∂μ
     have hab : Integrable (fun x => |p x - q x|) μ := (hp.sub hq).abs
     have H (t : ℝ) : 0 ≤ V * (t*t) + (2*D)*t + M := by
-      have hd : Integrable (fun x => f x * p x - f x * q x) μ := hfp.sub hfq
-      have hab' : Integrable (fun x => |p x-q x| *(t*t)) μ := hab.mul_const _
-      have hd' : Integrable (fun x => (f x*p x-f x*q x)*(2*t)) μ := hd.mul_const _
-      have hsum : Integrable (fun x => |p x-q x| *(t*t) + (f x*p x-f x*q x)*(2*t)) μ := hab'.add hd'
+      have hab' := hab.mul_const (t*t)
+      have hd' := (hfp.sub' hfq).mul_const (2*t)
       have h := integral_nonneg_of_ae (μ := μ) (f := fun x =>
         |p x - q x| * (t*t) + (f x * p x - f x * q x) * (2*t) + f x^2*(p x + q x)) ?_
-      · rw [integral_add hsum h2, integral_add hab' hd',
+      · rw [integral_add (hab'.fun_add hd') h2, integral_add hab' hd',
           integral_mul_const, integral_mul_const, integral_sub hfp hfq] at h
         dsimp [D,V,M,mean]
         linarith only [h]

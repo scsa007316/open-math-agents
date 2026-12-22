@@ -34,16 +34,13 @@ theorem OMA.solution : type_of% @OMA.S_mo_75175.main := by
           ((W ⊗ V) ◁ J V W ≫ ε_ (ᘁ(W ⊗ V) : C) (W ⊗ V)) := by
         rw [whisker_exchange]; monoidal
       _ = _ := by rw [hJ V W]; monoidal
-  have hR : ((W ⊗ V) ⊗ U) ◁ (J U V ▷ (ᘁW : C) ≫ J (V ⊗ U) W ≫
-      leftAdjointMate (α_ W V U).hom) ≫ ε_ _ ((W ⊗ V) ⊗ U) =
-      𝟙 _ ⊗≫ (W ⊗ V) ◁ (ε_ (ᘁU : C) U ▷ ((ᘁV : C) ⊗ (ᘁW : C))) ⊗≫
-        W ◁ (ε_ (ᘁV : C) V ▷ (ᘁW : C)) ⊗≫ ε_ (ᘁW : C) W := by
-    rw [MonoidalCategory.whiskerLeft_comp, MonoidalCategory.whiskerLeft_comp, Category.assoc,
-      Category.assoc, leftAdjointMate_comp_evaluation]
-    calc _ = 𝟙 _ ⊗≫ (W ⊗ (V ⊗ U)) ◁ (J U V ▷ (ᘁW : C)) ⊗≫
-          ((W ⊗ (V ⊗ U)) ◁ J (V ⊗ U) W ≫ ε_ (ᘁ(W ⊗ (V ⊗ U)) : C) (W ⊗ (V ⊗ U))) := by
-          rw [whisker_exchange_assoc]; monoidal
-      _ = 𝟙 _ ⊗≫ W ◁ (((V ⊗ U) ◁ J U V ≫ ε_ (ᘁ(V ⊗ U) : C) (V ⊗ U)) ▷ (ᘁW : C)) ⊗≫
-          ε_ (ᘁW : C) W := by rw [hJ (V ⊗ U) W]; monoidal
-      _ = _ := by rw [hJ U V]; monoidal
-  rw [hL, hR]
+  rw [hL]
+  symm
+  rw [MonoidalCategory.whiskerLeft_comp, MonoidalCategory.whiskerLeft_comp, Category.assoc,
+    Category.assoc, leftAdjointMate_comp_evaluation]
+  calc _ = 𝟙 _ ⊗≫ (W ⊗ (V ⊗ U)) ◁ (J U V ▷ (ᘁW : C)) ⊗≫
+        ((W ⊗ (V ⊗ U)) ◁ J (V ⊗ U) W ≫ ε_ (ᘁ(W ⊗ (V ⊗ U)) : C) (W ⊗ (V ⊗ U))) := by
+        rw [whisker_exchange_assoc]; monoidal
+    _ = 𝟙 _ ⊗≫ W ◁ (((V ⊗ U) ◁ J U V ≫ ε_ (ᘁ(V ⊗ U) : C) (V ⊗ U)) ▷ (ᘁW : C)) ⊗≫
+        ε_ (ᘁW : C) W := by rw [hJ (V ⊗ U) W]; monoidal
+    _ = _ := by rw [hJ U V]; monoidal
