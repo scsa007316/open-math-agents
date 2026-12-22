@@ -1,32 +1,22 @@
 import OMAStatements.S_mo_401977
 
-open OMA.S_mo_401977
-
 theorem OMA.solution : type_of% @OMA.S_mo_401977.main := by
   intro f h hf hh a b U hU hbU hba
-  obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp hU b hbU
-  have hab : 0 < dist a b := dist_pos.mpr (Ne.symm hba)
-  set R : ℝ := min (ε / 2) (dist a b / 2) with hRdef
-  have hR : 0 < R := lt_min (by linarith) (by linarith)
-  have hR1 : R ≤ ε / 2 := min_le_left _ _
-  have hR2 : R ≤ dist a b / 2 := min_le_right _ _
-  let φ : ContDiffBump b := ⟨R / 2, R, by linarith, by linarith⟩
-  refine ⟨fun x => f x + φ x * (h x - f x), ?_, ?_, ?_, ?_⟩
-  · exact hf.add ((φ.contDiff).mul (hh.sub hf))
-  · filter_upwards [Metric.ball_mem_nhds b (half_pos hR)] with x hx
-    have : φ x = 1 := φ.one_of_mem_closedBall (Metric.ball_subset_closedBall hx)
-    simp [this]
-  · intro x hx
-    have hxb : ε ≤ dist x b := by
-      by_contra hcon
-      exact hx (hball (Metric.mem_ball.mpr (lt_of_not_ge hcon)))
-    have : φ x = 0 := φ.zero_of_le_dist (by show R ≤ dist x b; linarith)
-    simp [this]
+  have hN : U ∩ {a}ᶜ ∈ nhds b :=
+    Filter.inter_mem (hU.mem_nhds hbU) (isOpen_compl_singleton.mem_nhds hba)
+  obtain ⟨r, hr, sub⟩ := Metric.nhds_basis_closedBall.mem_iff.mp hN
+  let φ : ContDiffBump b := ⟨r/2, r, half_pos hr, half_lt_self hr⟩
+  let g := fun x => f x + φ x * (h x - f x)
+  have off (x) (hx : x ∉ Metric.closedBall b r) : g x = f x := by
+    have hz : φ x = 0 := φ.zero_of_le_dist (le_of_not_ge (fun h => hx (Metric.mem_closedBall.mpr h)))
+    simp [g, hz]
+  refine ⟨g, hf.add (φ.contDiff.mul (hh.sub hf)), ?_, fun x hx =>
+    off x (fun h => hx (sub h).1), ?_⟩
+  · filter_upwards [φ.eventuallyEq_one] with x hx
+    change φ x = 1 at hx
+    simp [g, hx]
   · intro n
     apply Filter.EventuallyEq.iteratedDeriv_eq
-    filter_upwards [Metric.ball_mem_nhds a (half_pos hab)] with x hx
-    have hxa : dist x a < dist a b / 2 := hx
-    have htri : dist a b ≤ dist a x + dist x b := dist_triangle a x b
-    rw [dist_comm a x] at htri
-    have : φ x = 0 := φ.zero_of_le_dist (by show R ≤ dist x b; linarith)
-    simp [this]
+    have ha : a ∉ Metric.closedBall b r := fun h => (sub h).2 rfl
+    filter_upwards [Metric.isClosed_closedBall.isOpen_compl.mem_nhds ha] with x hx
+    exact off x hx

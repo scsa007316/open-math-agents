@@ -48,12 +48,10 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_355738.main) := by
       filter_upwards [hs, heq] with y hy he
       simpa [hgzero, he] using hy
     obtain ⟨δ, hδ, hball⟩ := Metric.eventually_nhds_iff.mp hlower
-    have hp : s * (δ/2) ≤ -|δ/2| := hball (by
-      rw [Real.dist_eq, sub_zero, abs_of_pos (by positivity)]
-      linarith)
-    have hn : s * (-(δ/2)) ≤ -|-(δ/2)| := hball (by
-      rw [Real.dist_eq, sub_zero, abs_neg, abs_of_pos (by positivity)]
-      linarith)
-    rw [abs_of_pos (by positivity : 0 < δ/2)] at hp
-    rw [abs_neg, abs_of_pos (by positivity : 0 < δ/2)] at hn
-    linarith
+    have bound (y : ℝ) (hy : |y| = δ/2) : s*y ≤ -(δ/2) := by
+      rw [← hy]
+      apply hball
+      rw [Real.dist_eq, sub_zero, hy]
+      exact half_lt_self hδ
+    have e : |δ/2| = δ/2 := abs_of_pos (half_pos hδ)
+    linarith [bound _ e, bound _ ((abs_neg _).trans e)]
