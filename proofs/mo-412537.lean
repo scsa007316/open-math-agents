@@ -44,11 +44,12 @@ end OMA.W282_412537
 
 theorem OMA.solution : type_of% @OMA.S_mo_412537.main := by
   intro S hS A hA x hx
+  have hO := (Matrix.mem_orthogonalGroup_iff (Fin 3) ℝ).mp hA
   have hdet : A.det = 1 ∨ A.det = -1 := by
     apply sq_eq_one_iff.mp
     rw [sq]
     simpa only [Matrix.det_mul, Matrix.det_one, Matrix.det_transpose] using
-      congrArg Matrix.det (Matrix.mem_orthogonalGroup_iff.mp hA)
+      congrArg Matrix.det (hO)
   rcases hdet with h1 | h1
   · exact hS A (Matrix.mem_specialOrthogonalGroup_iff.mpr ⟨hA, h1⟩) x hx
   · obtain ⟨v, hv, hvx⟩ := OMA.W282_412537.exists_v x
@@ -59,7 +60,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_412537.main := by
       rw [Matrix.mem_specialOrthogonalGroup_iff, Matrix.mem_orthogonalGroup_iff]
       refine ⟨?_, ?_⟩
       · rw [Matrix.transpose_neg, neg_mul_neg]
-        exact Matrix.mem_orthogonalGroup_iff.mp hA
+        exact hO
       · rw [Matrix.det_neg, h1]; simp; norm_num
     have := hS _ hA' (-x) hneg
     simpa [Matrix.neg_mulVec, Matrix.mulVec_neg] using this
