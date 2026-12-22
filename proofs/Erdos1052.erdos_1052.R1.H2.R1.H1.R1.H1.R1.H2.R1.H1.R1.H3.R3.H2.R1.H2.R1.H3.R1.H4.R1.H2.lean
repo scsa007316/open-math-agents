@@ -1,4 +1,8 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H2_R1_H1_R1_H3_R3_H2_R1_H2_R1_H3_R1_H4_R1
+set_option maxHeartbeats 20000000 in
+section
+set_option maxRecDepth 100000 in
+section
 
 /-! Uniform bound in the two-one-one profile of Erdős 1052 after removing 73, 127 and 991.
 The exact denominator is 257 times 3^4 times the four remaining prime factors.
@@ -14,10 +18,7 @@ The remaining forest bounds come from `RapidFourRemaining.lean` through
 `coverage_bound`. Their state records whether 37 is present and the unused
 factors of three. Both choices of side are covered.
 
-The nine-prime normalization follows PR #41536 and @studer's six-prime balance
 in PR #35627. The finite candidate and Mersenne arguments build on MatriX-'s
-PR #42675 and @studer's prime-path inequalities. The upstream prime-source
-lemmas are due to @adammcarter and @Dugongue. @npnelson and @huurou supplied
 earlier numerical evidence for the exponent-eleven support restrictions.
 The structural reduction identifying 19 and the two branches is PR #43647.
 
@@ -185,7 +186,6 @@ theorem fermatReject_sound {fuel p a : Nat} (h : fermatReject fuel p a = true) :
     rw [modPow_correct _ _ _ _ hp.pos hfuel,hf,Nat.mod_eq_of_lt hp.one_lt]
   simp [hmod] at hbad
 def trialBases : List Nat := [2,3,5,7,11,13,17,19,23,29,31,37,41,43,47,53]
-def fermatBases : List Nat := [2,3,5,7,11,13,17,19,23,29,31,37]
 def trialReject (p : Nat) : Bool := trialBases.any (divisorReject p)
 
 theorem trialReject_sound {p : Nat} (h : trialReject p = true) : ¬ p.Prime := by
@@ -202,9 +202,7 @@ structure Frac where
   d : Nat
   deriving DecidableEq, Repr
 def Frac.mul (a b : Frac) : Frac := ⟨a.n*b.n, a.d*b.d⟩
-def Frac.pow (a : Frac) (k : Nat) : Frac := ⟨a.n^k,a.d^k⟩
 def Frac.val (a : Frac) : ℚ := (a.n : ℚ)/a.d
-def aWeight (p : Nat) : Frac := ⟨p+1,p⟩
 def bWeight (p : Nat) : Frac := ⟨p+1,p-1⟩
 
 def mExponents : List Nat := [2, 3, 5, 7, 13, 17, 19, 31, 61]
@@ -374,30 +372,6 @@ theorem present_root {a : ℕ} {T : Finset ℕ} (bal : balance a T)
   · rw [← add_sum_erase T (fun p : ℕ => (p+1).factorization 3) h] at cost
     simpa only [show (37+1 : ℕ).factorization 3 = 0 by decide +kernel, zero_add] using cost
 
-theorem absent_root {a : ℕ} {T : Finset ℕ} (bal : balance a T)
-    (cost : ∑ p ∈ T, (p+1).factorization 3 = 5) (h23 : 23 ∈ T) (h31 : 31 ∈ T) :
-    let S := (T.erase 23).erase 31
-    (2^a+1)*2^29*(∏ p ∈ S, (p+1)) = 2^(a+1)*282007899*(∏ p ∈ S, p) ∧
-    ∑ p ∈ S, (p+1).factorization 3 = 4 := by
-  classical
-  dsimp only
-  have still31 : 31 ∈ T.erase 23 := mem_erase.mpr ⟨by decide,h31⟩
-  unfold balance at bal
-  rw [← mul_prod_erase T (fun p : ℕ => p+1) h23, ← mul_prod_erase T (fun p : ℕ => p) h23,
-    ← mul_prod_erase (T.erase 23) (fun p : ℕ => p+1) still31,
-    ← mul_prod_erase (T.erase 23) (fun p : ℕ => p) still31] at bal
-  constructor
-  · apply Nat.eq_of_mul_eq_mul_left (by decide : 0 < 3)
-    calc
-      3*((2^a+1)*2^29*(∏ p ∈ (T.erase 23).erase 31, (p+1))) =
-          (2^a+1)*2^21*((23+1)*((31+1)*(∏ p ∈ (T.erase 23).erase 31, (p+1)))) := by ring
-      _ = 2^(a+1)*(3^5*257*19)*(23*(31*(∏ p ∈ (T.erase 23).erase 31, p))) := bal
-      _ = 3*(2^(a+1)*282007899*(∏ p ∈ (T.erase 23).erase 31, p)) := by ring
-  · rw [← add_sum_erase T (fun p : ℕ => (p+1).factorization 3) h23,
-      ← add_sum_erase (T.erase 23) (fun p : ℕ => (p+1).factorization 3) still31] at cost
-    simp only [show (23+1 : ℕ).factorization 3 = 1 by decide +kernel,
-      show (31+1 : ℕ).factorization 3 = 0 by decide +kernel, zero_add] at cost
-    omega
 end OMA.ElevenPartitionStart
 
 namespace OMA.ElevenPartitionBridge
@@ -424,9 +398,6 @@ def value (p : Pattern) := p.ones + 2*p.twos + 3*p.threes + 4*p.fours + 5*p.five
 def presentPatterns : List Pattern :=
   [⟨0,0,0,0,1⟩, ⟨1,0,0,1,0⟩, ⟨0,1,1,0,0⟩, ⟨2,0,1,0,0⟩,
    ⟨1,2,0,0,0⟩, ⟨3,1,0,0,0⟩, ⟨5,0,0,0,0⟩]
-
-def absentPatterns : List Pattern :=
-  [⟨0,0,0,1,0⟩, ⟨1,0,1,0,0⟩, ⟨0,2,0,0,0⟩, ⟨2,1,0,0,0⟩, ⟨4,0,0,0,0⟩]
 
 theorem count_insert {p : ℕ} {S : Finset ℕ} (hp : p ∉ S) (j : ℕ) :
     count (insert p S) j = count S j + if cost p = j then 1 else 0 := by
@@ -465,20 +436,6 @@ private theorem five {p : Pattern} (hv : value p = 5) : p ∈ presentPatterns :=
   · right; right; right; right; right; left; omega
   · right; right; right; right; right; right; omega
 
-private theorem four {p : Pattern} (hv : value p = 4) : p ∈ absentPatterns := by
-  rcases p with ⟨u,v,w,x,y⟩
-  change u+2*v+3*w+4*x+5*y = 4 at hv
-  simp only [absentPatterns,List.mem_cons,List.not_mem_nil,or_false,Pattern.mk.injEq]
-  by_cases hx : 0 < x
-  · left; omega
-  by_cases hw : 0 < w
-  · right; left; omega
-  by_cases hv2 : v = 2
-  · right; right; left; omega
-  by_cases hv1 : v = 1
-  · right; right; right; left; omega
-  · right; right; right; right; omega
-
 theorem bounded_cost {S : Finset ℕ} (h : ∑ p∈S,cost p ≤ 5) :
     ∀ p ∈ S, cost p ≤ 5 := by
   intro p hp
@@ -492,15 +449,6 @@ theorem present {a : ℕ} {T : Finset ℕ} (bal : ElevenPartitionStart.balance a
     partition S ∈ presentPatterns := by
   obtain ⟨eq,sum⟩ := ElevenPartitionStart.present_root bal budget h
   exact ⟨eq,five ((partition_value _ (bounded_cost sum.le)).trans sum)⟩
-
-/-- Every actual normalized solution in the 37-absent case starts in one of the five jobs. -/
-theorem absent {a : ℕ} {T : Finset ℕ} (bal : ElevenPartitionStart.balance a T)
-    (budget : ∑ p ∈ T,cost p = 5) (h23 : 23 ∈ T) (h31 : 31 ∈ T) :
-    let S := (T.erase 23).erase 31
-    (2^a+1)*2^29*(∏ p∈S,(p+1)) = 2^(a+1)*282007899*(∏ p∈S,p) ∧
-    partition S ∈ absentPatterns := by
-  obtain ⟨eq,sum⟩ := ElevenPartitionStart.absent_root bal budget h23 h31
-  exact ⟨eq,four ((partition_value _ (bounded_cost (sum.le.trans (by decide)))).trans sum)⟩
 
 /-- An actual positive cost is always admitted by its partition slot. -/
 theorem count_pos {S : Finset ℕ} {p : ℕ} (hp : p∈S) : 0 < count S (cost p) := by
@@ -529,7 +477,6 @@ theorem erase_balance {S : Finset ℕ} {p a z k D d : ℕ} (hp : p∈S)
     _ = 2^(a+1)*D*(p*(∏ q∈S.erase p,q)) := bal
     _ = 2^(a+1)*((D/d)*d)*(p*(∏ q∈S.erase p,q)) := by rw [D_eq]
     _ = d*(2^(a+1)*((D/d)*p)*(∏ q∈S.erase p,q)) := by ring
-
 
 end OMA.ElevenPartitionBridge
 
@@ -595,23 +542,6 @@ theorem candidate_shape {p : ℕ}
     _ = ∏ c∈insert 2 (insert 3 (used p)),f c := same
     _ = _ := by rw [prod_insert first,prod_insert second,unweighted]; simp [f,cost,mul_assoc]
 
-/-- Erasing a chosen supplier removes each simple factor it consumed from
-the open set. Unique supply prevents any remaining successor from using it. -/
-theorem remaining_children {O S : Finset ℕ} {p : ℕ} (hp : p∈S)
-    (children : ∀ q∈S, ∀ c, c.Prime → c≠2 → c≠3 → c∣q+1 → c∈O∪S)
-    (unique : ∀ q∈S, ∀ r∈S, ∀ c, c.Prime → c≠2 → c≠3 → c∣q+1 → c∣r+1 → q=r) :
-    ∀ q∈S.erase p, ∀ c, c.Prime → c≠2 → c≠3 → c∣q+1 →
-      c∈insert p (O \ used p) ∪ S.erase p := by
-  intro q hq c prime c2 c3 dv
-  obtain ⟨ne,hs⟩ := mem_erase.mp hq
-  rcases mem_union.mp (children q hs c prime c2 c3 dv) with old|future
-  · refine mem_union_left _ (mem_insert_of_mem (mem_sdiff.mpr ⟨old,?_⟩))
-    intro hu
-    exact ne (unique q hs p hp c prime c2 c3 dv (used_iff.mp hu).2.2.2)
-  · by_cases e : c=p
-    · exact mem_union_left _ (mem_insert.mpr (Or.inl e))
-    · exact mem_union_right _ (mem_erase.mpr ⟨e,future⟩)
-
 end OMA.ElevenPartitionBridge
 
 namespace OMA.ElevenPartitionBridge
@@ -664,8 +594,6 @@ theorem recipient_count (S : Finset ℕ) (small : ∀ p∈S,cost p ≤ 5) :
       rcases cases with h|h|h|h|h|h <;> simp [h] at * <;> omega
     · have zero : cost p=0 := by have hn := mt hd.mpr v; omega
       simp [v,zero,ih']
-
-theorem listed_once : presentPatterns.Nodup ∧ absentPatterns.Nodup := by decide
 
 end OMA.ElevenPartitionBridge
 
@@ -794,83 +722,6 @@ end OMA.ElevenPartitionBridge
 namespace OMA.ElevenPartitionBridge
 open Finset
 
-abbrev InitialPrime (T : Finset ℕ) :=
-  ∀ p∈T,p.Prime ∧ p≠2 ∧ p∉({3,5,7,11,17,19,43,67,83,257,331,661}:Finset ℕ)
-
-private theorem initial_prime {T : Finset ℕ} (h : InitialPrime T) {p : ℕ} (hp : p∈T) :
-    p.Prime ∧ 5 ≤ p := by
-  obtain ⟨pr,n2,excluded⟩ := h p hp
-  have n3 : p≠3 := fun he => excluded (by rw [he]; decide)
-  have n4 : p≠4 := fun he => (by have hh : (4:ℕ).Prime := he ▸ pr; norm_num at hh)
-  exact ⟨pr,by have := pr.two_le; omega⟩
-
-theorem present_state {a : ℕ} {T : Finset ℕ} (h : InitialPrime T)
-    (bal : ElevenPartitionStart.balance a T) (no257 : ∀ p∈T,¬257∣p+1)
-    (budget : ∑p∈T,cost p=5) (h37 : 37∈T) :
-    State a 22 5 {37} (T.erase 37) ∧ partition (T.erase 37) ∈ presentPatterns := by
-  obtain ⟨eq,sum⟩ := ElevenPartitionStart.present_root bal budget h37
-  refine ⟨⟨?_,fun p hp => initial_prime h (mem_of_mem_erase hp),?_,
-    fun p hp => no257 p (mem_of_mem_erase hp),sum,?_⟩,(present bal budget h37).2⟩
-  · intro p hp
-    have := mem_singleton.mp hp
-    subst p; decide
-  · simp
-  · simpa only [show denominator 5 {37}=2310687 by decide] using eq
-
-theorem absent_state {a : ℕ} {T : Finset ℕ} (h : InitialPrime T)
-    (bal : ElevenPartitionStart.balance a T) (no257 : ∀ p∈T,¬257∣p+1)
-    (budget : ∑p∈T,cost p=5) (h23 : 23∈T) (h31 : 31∈T) :
-    let S := (T.erase 23).erase 31
-    State a 29 4 {19,23,31} S ∧ partition S ∈ absentPatterns := by
-  obtain ⟨eq,sum⟩ := ElevenPartitionStart.absent_root bal budget h23 h31
-  let S := (T.erase 23).erase 31
-  have inc : S⊆T := fun _ hp => mem_of_mem_erase (mem_of_mem_erase hp)
-  refine ⟨⟨?_,fun _ hp => initial_prime h (inc hp),?_,fun p hp => no257 p (inc hp),sum,?_⟩,
-    (absent bal budget h23 h31).2⟩
-  · intro p hp
-    simp only [mem_insert,mem_singleton] at hp
-    rcases hp with rfl|rfl|rfl <;> decide
-  · apply Finset.disjoint_left.mpr
-    intro p ho hf
-    simp only [mem_insert,mem_singleton] at ho
-    rcases ho with rfl|rfl|rfl
-    · exact (h 19 (inc hf)).2.2 (by decide)
-    · exact (mem_erase.mp (mem_of_mem_erase hf)).1 rfl
-    · exact (mem_erase.mp hf).1 rfl
-  · simpa only [show denominator 4 {19,23,31}=282007899 by decide] using eq
-
-/-- An empty actual remainder necessarily triggers the recorded exact-terminal
-condition. The census requires the count of such terminal hits to be zero. -/
-theorem terminal {a z b : ℕ} {O : Finset ℕ} (ha : 0<a) (state : State a z b O ∅) :
-    b=0 ∧ z=a+1 ∧ denominator b O=2^a+1 ∧ 2*denominator b O-2^z=2 := by
-  have bzero : b=0 := by simpa using state.total.symm
-  have nodvd : ¬2 ∣ denominator b O := by
-    intro h
-    rcases Nat.prime_two.dvd_mul.mp h with v|v
-    · rcases Nat.prime_two.dvd_mul.mp v with w|w
-      · exact (by decide : ¬2∣257) w
-      · exact (by decide : ¬2∣3) (Nat.prime_two.dvd_of_dvd_pow w)
-    · obtain ⟨p,hp,dv⟩ := (Prime.dvd_finsetProd_iff Nat.prime_two.prime _).mp v
-      have eq := (Nat.prime_dvd_prime_iff_eq Nat.prime_two (state.old p hp).1).mp dv
-      have := (state.old p hp).2
-      omega
-  have E : (2^a+1)*2^z=2^(a+1)*denominator b O := by simpa using state.balance
-  have nodvd1 : ¬2∣2^a+1 := by
-    have even : 2∣(2:ℕ)^a := dvd_pow_self _ (by omega)
-    omega
-  have hd : denominator b O≠0 := fun he => nodvd (by simp [he])
-  have val := congrArg (fun n : ℕ => n.factorization 2) E
-  simp [Nat.factorization_mul (show 2^a+1≠0 by omega) (show (2:ℕ)^z≠0 by positivity),
-    Nat.factorization_mul (show (2:ℕ)^(a+1)≠0 by positivity) hd,
-    Nat.factorization_eq_zero_of_not_dvd nodvd1,Nat.factorization_eq_zero_of_not_dvd nodvd,
-    Nat.factorization_pow,Nat.prime_two.factorization] at val
-  have zeq : z=a+1 := val
-  rw [zeq,mul_comm (2^a+1)] at E
-  have deq : denominator b O = 2^a+1 := (Nat.eq_of_mul_eq_mul_left (by positivity) E).symm
-  refine ⟨bzero,zeq,deq,?_⟩
-  rw [zeq,deq,pow_succ]
-  omega
-
 end OMA.ElevenPartitionBridge
 
 namespace ElevenCensusState
@@ -917,7 +768,6 @@ theorem from_integer_balance (H V N D : ℕ) (T : Finset ℕ) (le : H≤V) (hd :
 end ElevenCensusState
 
 /- Candidate-specific path inequality for the exponent-eleven census. The underlying
-finite path argument is adapted from MatriX- (PR #42675), using @studer's path_bound.
 The open set need not be a prefix of the complete ordered support. -/
 namespace ElevenForest
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1 hiding H1 H2 H3 main
@@ -1167,7 +1017,6 @@ theorem rootCap_sound {floor : ℕ} (hf : 2 ≤ floor) (b : ℕ) (es : List ℕ)
       · have hr : R = ∅ := Finset.not_nonempty_iff_eq_empty.mp hnon
         rw [hr, Finset.prod_empty]
         exact rootCap_one hf _ _ fun p hp => (he p hp).1
-
 
 end ElevenForest
 
@@ -1575,30 +1424,6 @@ end OMA.ElevenPartitionBridge
 namespace OMA.ElevenPartitionBridge
 open Finset
 
-def fixedPresent : Finset ℕ := {5,7,11,17,19,37,43,67,83,257,331,661}
-def fixedAbsent : Finset ℕ := insert 23 (insert 31 fixedPresent)
-
-theorem present_exclusions {T : Finset ℕ} (h : InitialPrime T) :
-    Disjoint fixedPresent (T.erase 37) := by
-  apply Finset.disjoint_left.mpr
-  intro p fixed hs
-  have hx := (h p (mem_of_mem_erase hs)).2.2
-  have n37 := (mem_erase.mp hs).1
-  simp only [fixedPresent,mem_insert,mem_singleton,not_or] at fixed hx
-  tauto
-
-theorem absent_exclusions {T : Finset ℕ} (h : InitialPrime T) (no37 : 37∉T) :
-    Disjoint fixedAbsent ((T.erase 23).erase 31) := by
-  apply Finset.disjoint_left.mpr
-  intro p fixed hs
-  have ht := mem_of_mem_erase (mem_of_mem_erase hs)
-  have hx := (h p ht).2.2
-  have n31 := (mem_erase.mp hs).1
-  have n23 := (mem_erase.mp (mem_of_mem_erase hs)).1
-  have n37 : p≠37 := fun e => no37 (e ▸ ht)
-  simp only [fixedAbsent,fixedPresent,mem_insert,mem_singleton,not_or] at fixed hx
-  tauto
-
 /-- Every genuine state with positive gap has a genuine next choice. It passes the
 interval, fixed-prime, exact partition, factorization, and exact-division tests.
 The final conjunct preserves the lower endpoint for the recursive call. -/
@@ -1707,78 +1532,10 @@ structure Catalog (O S : Finset ℕ) (es : List Entry) (C : ℕ) : Prop where
   bounds : ∀ e∈es, 2≤e.p ∧ e.p≤C
   cover : ∀ p∈S, p≤C → used p ⊆ O → entry p ∈ es
 
-def supplier (es : List Entry) (r m C : ℕ) :=
-  let default := max (2*r-1) (C+1)
-  let found := ((es.find? (fun e => decide (r∈e.spent))).map Entry.p).getD default
-  min (2*r*m-1) (min default found)
-
 def smoothList (es : List Entry) (j : ℕ) :=
   (es.filter fun e => decide (e.spent=∅ ∧ e.j=j)).map Entry.p
 
 def smoothFloor (C j : ℕ) := max (C+1) (2*3^j-1)
-
-def remainingWeight (es : List Entry) (O : Finset ℕ) (n : ℕ → ℕ) (m C : ℕ) : ℚ :=
-  (∏r∈O, BW (supplier es r m C)) *
-    ((∏j∈Icc 1 5, rootCap (smoothFloor C j) (n j) (smoothList es j)) *
-      (Core243Large.mtDynamic (m-1)).val)
-
-private theorem first_match {es : List Entry} {pred : Entry → Bool} (ord : ordered es)
-    {e : Entry} (mem : e∈es) (yes : pred e = true) :
-    ∃ f, es.find? pred = some f ∧ f.p≤e.p := by
-  induction es with
-  | nil => simp at mem
-  | cons a es ih =>
-    obtain ⟨head,tail⟩ := List.pairwise_cons.mp ord
-    by_cases hit : pred a = true
-    · refine ⟨a,by simp [List.find?,hit],?_⟩
-      rcases List.mem_cons.mp mem with rfl|h
-      · exact le_rfl
-      · exact head _ h
-    · have af : pred a = false := Bool.eq_false_iff.mpr hit
-      have m : e∈es := (List.mem_cons.mp mem).resolve_left (fun he => hit (he ▸ yes))
-      obtain ⟨f,hf,bound⟩ := ih tail m
-      exact ⟨f,by simpa [List.find?,af] using hf,bound⟩
-
-theorem supplier_two {O S : Finset ℕ} {es : List Entry} {C r m : ℕ}
-    (cat : Catalog O S es C) (hr : 5 ≤ r) (hm : 2 ≤ m) : 2 ≤ supplier es r m C := by
-  have mul : 2*r*2≤2*r*m := Nat.mul_le_mul_left _ hm
-  have d : 2 ≤ max (2*r-1) (C+1) := (show 2≤2*r-1 by omega).trans (le_max_left _ _)
-  unfold supplier
-  apply le_min (by omega)
-  apply le_min d
-  cases he : es.find? (fun e => decide (r∈e.spent)) with
-  | none => exact d
-  | some e => exact (cat.bounds _ (List.mem_of_find?_eq_some he)).1
-
-private theorem supplier_le {a z b : ℕ} {O S : Finset ℕ} {es : List Entry} {C m : ℕ}
-    (st : State a z b O S) (cat : Catalog O S es C) (low : ∀ q∈S,m≤q)
-    {r p : ℕ} (hr : r∈O) (hp : p∈S) (dv : r∣p+1) : supplier es r m C ≤ p := by
-  obtain ⟨rpr,r5⟩ := st.old _ hr
-  obtain ⟨ppr,p5⟩ := st.future _ hp
-  have step := two_mul_le rpr (by omega) ppr (by omega) dv
-  unfold supplier
-  by_cases hi : p≤C
-  · by_cases old : used p⊆O
-    · have yes : (decide (r∈(entry p).spent)) = true :=
-        decide_eq_true (used_iff.mpr ⟨rpr,by omega,by omega,dv⟩)
-      obtain ⟨f,hf,le⟩ := first_match (pred:=fun e => decide (r∈e.spent)) cat.order
-        (cat.cover _ hp hi old) yes
-      rw [hf]
-      exact (min_le_right _ _).trans ((min_le_right _ _).trans le)
-    · obtain ⟨c,hc,hn⟩ := Finset.not_subset.mp old
-      obtain ⟨pr,c2,c3,dc⟩ := used_iff.mp hc
-      have cS := (mem_union.mp ((graph st).1 _ hp _ pr c2 c3 dc)).resolve_left hn
-      have rc : r≠c := fun e => hn (e ▸ hr)
-      have tr := (Nat.coprime_primes Nat.prime_two rpr).mpr (by omega)
-      have tc := (Nat.coprime_primes Nat.prime_two pr).mpr (by omega)
-      have rc' := (Nat.coprime_primes rpr pr).mpr rc
-      have odd := Nat.odd_iff.mp (ppr.odd_of_ne_two (by omega))
-      have even : 2∣p+1 := Nat.dvd_of_mod_eq_zero (by omega)
-      have both : 2*r*c ∣ p+1 := (Nat.coprime_mul_iff_left.mpr ⟨tc,rc'⟩).mul_dvd_of_dvd_of_dvd
-        (tr.mul_dvd_of_dvd_of_dvd even dv) dc
-      have size := (Nat.mul_le_mul_left (2*r) (low _ cS)).trans (Nat.le_of_dvd (by omega) both)
-      exact (min_le_left _ _).trans (by omega)
-  · exact (min_le_right _ _).trans ((min_le_left _ _).trans (max_le (by omega) (by omega)))
 
 private theorem smooth_empty {p k j : ℕ} (h : p+1=2^k*3^j) : used p=∅ := by
   apply Finset.eq_empty_iff_forall_notMem.mpr
@@ -1788,53 +1545,6 @@ private theorem smooth_empty {p k j : ℕ} (h : p+1=2^k*3^j) : used p=∅ := by
   rcases pr.dvd_mul.mp dv with d|d
   · exact c2 ((Nat.prime_dvd_prime_iff_eq pr Nat.prime_two).mp (pr.dvd_of_dvd_pow d))
   · exact c3 ((Nat.prime_dvd_prime_iff_eq pr Nat.prime_three).mp (pr.dvd_of_dvd_pow d))
-
-private theorem smooth_bound {a z b : ℕ} {O S R : Finset ℕ} {es : List Entry} {C : ℕ}
-    (st : State a z b O S) (cat : Catalog O S es C) (C1 : 1≤C)
-    (small : ∀p∈S,cost p≤5) (sub : R⊆S)
-    (smooth : ∀p∈R, 3∣p+1 ∧ ∃ k j : ℕ, p+1=2^k*3^j) :
-    (∏p∈R,BW p) ≤ ∏j∈Icc 1 5, rootCap (smoothFloor C j) (count S j) (smoothList es j) := by
-  classical
-  have maps (p : ℕ) (hp : p∈R) : cost p∈Icc 1 5 :=
-    mem_Icc.mpr ⟨Nat.prime_three.factorization_pos_of_dvd (by omega) (smooth _ hp).1,small _ (sub hp)⟩
-  rw [← Finset.prod_fiberwise_of_maps_to maps BW]
-  apply Finset.prod_le_prod
-  · intro j hj
-    apply Finset.prod_nonneg
-    intro p hp
-    obtain ⟨_,p5⟩ := st.future _ (sub (mem_filter.mp hp).1)
-    unfold BW
-    apply div_nonneg (by positivity)
-    exact sub_nonneg.mpr (by exact_mod_cast (show 1≤p by omega))
-  · intro j hj
-    apply rootCap_sound (floor:=smoothFloor C j) ((by omega : 2≤C+1).trans (le_max_left _ _))
-    · intro p hp
-      obtain ⟨e,he,rfl⟩ := List.mem_map.mp hp
-      have hh := cat.bounds _ (List.mem_filter.mp he).1
-      exact ⟨hh.1,hh.2.trans ((Nat.le_succ C).trans (le_max_left _ _))⟩
-    · exact List.pairwise_map.mpr (cat.order.filter _)
-    · apply Finset.card_le_card
-      intro p hp
-      obtain ⟨hr,eq⟩ := mem_filter.mp hp
-      exact mem_filter.mpr ⟨sub hr,eq⟩
-    · intro p hp
-      obtain ⟨hr,hj'⟩ := mem_filter.mp hp
-      obtain ⟨_,k,t,shape⟩ := smooth _ hr
-      have empty := smooth_empty shape
-      by_cases hi : p≤C
-      · left
-        apply List.mem_map.mpr
-        refine ⟨entry p,List.mem_filter.mpr ⟨cat.cover _ (sub hr) hi (by simp [empty]),?_⟩,rfl⟩
-        simp [entry,empty,hj']
-      · right
-        have odd := Nat.odd_iff.mp ((st.future p (sub hr)).1.odd_of_ne_two (by have := (st.future p (sub hr)).2; omega))
-        have even : 2∣p+1 := Nat.dvd_of_mod_eq_zero (by omega)
-        have twos := Nat.prime_two.factorization_pos_of_dvd (by omega : p+1≠0) even
-        have two : 2≤2^(p+1).factorization 2 := Nat.pow_le_pow_right (n:=2) (by decide) twos
-        have form := candidate_shape ((graph st).2.2 _ (sub hr))
-        rw [empty,Finset.prod_empty,mul_one,hj'] at form
-        have bound := Nat.mul_le_mul_right (3^j) two
-        exact max_le (by omega) (by omega)
 
 /-- The smallest retained entry is a lower bound for every future prime: the actual
 least prime has only old children and the global horizon places it in the catalog. -/
@@ -1852,29 +1562,6 @@ theorem first_lower {a z b : ℕ} {O S : Finset ℕ} {e : Entry} {es : List Entr
     · exact le_of_eq (congrArg Entry.p eq.symm)
     · exact (List.pairwise_cons.mp cat.order).1 _ mem
   exact fun q hq => eu.trans (least _ hq)
-
-/-- The exact three factors in the C++ per-node comparison, with the real multiplicities,
-including missing recipients and suppliers beyond the horizon. -/
-theorem remainingWeight_sound {a z b : ℕ} {O S : Finset ℕ} {e : Entry} {es : List Entry} {C : ℕ}
-    (st : State a z b O S) (cat : Catalog O S (e::es) C) (small : ∀q∈S,cost q≤5)
-    (within : ∃p∈S,p≤C) :
-    (∏p∈S, AW p) ≤ remainingWeight (e::es) O (count S) e.p C := by
-  classical
-  have low := first_lower st cat within
-  have bounds := cat.bounds e (by simp)
-  have g := graph st
-  apply weight_by_roots O S _ _ _ st.old st.future st.disjoint g.1 g.2.1
-  · intro r hr
-    exact supplier_two cat (st.old _ hr).2 bounds.1
-  · intro r hr p hp hv
-    exact supplier_le st cat low hr hp hv
-  · intro R sub h
-    exact smooth_bound st cat (by omega) small sub h
-  · intro R sub h
-    apply Core243Large.mersenne_dynamic (e.p-1) R (fun p hp => (st.future _ (sub hp)).1) h
-    intro p hp
-    have := low p (sub hp)
-    omega
 
 end OMA.ElevenRemainingWeight
 
@@ -1940,24 +1627,6 @@ private theorem smooth_tags (xs : List ℕ) (s : Node) (j : ℕ) :
   apply Bool.eq_iff_iff.mpr
   simp [List.any_eq_false, and_comm]
 
-private theorem slot_tags (xs : List ℕ) (s : Node) {r first hi : ℕ}
-    (hr : r∈s.openPrimes) (bounded : ∀p∈xs,p≤hi) :
-    ElevenRemainingWeight.supplier (xs.map (tag s)) r first hi = slotFloor xs first hi r := by
-  unfold ElevenRemainingWeight.supplier slotFloor
-  rw [List.find?_map]
-  have same : (fun e : E => decide (r∈e.spent)) ∘ tag s =
-      (fun p => (p+1)%r==0) := by
-    funext p
-    apply Bool.eq_iff_iff.mpr
-    simp [tag,hr]
-  rw [same]
-  cases h : xs.find? (fun p => (p+1)%r==0) with
-  | none => simp [min_comm]
-  | some p =>
-    have b := bounded _ (List.mem_of_find?_eq_some h)
-    have le : p ≤ max (2*r-1) (hi+1) := b.trans ((Nat.le_succ _).trans (le_max_right _ _))
-    simp [tag,min_eq_right le,min_comm]
-
 private theorem cap_take (f n : ℕ) (l : List ℕ) :
     ((l.take n).map BW).prod * BW f^(n-(l.take n).length)=rootCap f n l := by
   induction n generalizing l with
@@ -1968,7 +1637,7 @@ private theorem cap_take (f n : ℕ) (l : List ℕ) :
     | cons x l => simpa [rootCap,mul_assoc] using congrArg (BW x * ·) (ih l)
 
 private theorem smooth_value (xs : List ℕ) (s : Node) (hi j : ℕ) (v : Ratio)
-    (bounded : ∀p∈xs,2≤p) (C1 : 1≤hi) :
+    (bounded : ∀p∈xs,2≤p) (C1 : 1≤hi := by omega) :
     val (smoothCap xs s hi v j) = val v *
       rootCap (ElevenRemainingWeight.smoothFloor hi j) (s.parts.count j) (smoothList xs s.openPrimes j) := by
   let n := s.parts.count j
@@ -1990,56 +1659,6 @@ private theorem smooth_value (xs : List ℕ) (s : Node) (hi j : ℕ) (v : Ratio)
       have mem := List.mem_of_mem_take hp
       exact inc_val a ((by decide : 1≤2).trans (bounded _ (List.mem_filter.mp mem).1)))]
     rw [List.map_replicate,List.prod_replicate,mul_assoc,cap_take]
-
-private theorem cap_value {a z b : ℕ} {O S : Finset ℕ} {s : Node} {h : ℕ} {t : List ℕ} {C : ℕ}
-    (st : State a z b O S) (cat : Cata O S ((h::t).map (tag s)) C)
-    (nd : s.openPrimes.Nodup) (rep : s.openPrimes.toFinset=O)
-    (parts : ∀j∈Icc 1 5,s.parts.count j=count S j) :
-    val (cap (h::t) s h C)=ElevenRemainingWeight.remainingWeight
-      ((h::t).map (tag s)) O (count S) h C := by
-  let xs := h::t
-  let rs := xs.map (tag s)
-  have bounds (p : ℕ) (hp : p∈xs) : 2≤p ∧ p≤C :=
-    cat.bounds _ (List.mem_map_of_mem (f:=tag s) hp)
-  have hh := bounds h (by simp [xs])
-  have floors (r : ℕ) (hr : r∈s.openPrimes) :
-      2 ≤ ElevenRemainingWeight.supplier rs r h C := by
-    have ho : r∈O := rep ▸ List.mem_toFinset.mpr hr
-    exact ElevenRemainingWeight.supplier_two cat (st.old _ ho).2 hh.1
-  let slot := fun r => ElevenRemainingWeight.supplier rs r h C
-  let smooth := fun j => rootCap (ElevenRemainingWeight.smoothFloor C j) (count S j)
-      (ElevenRemainingWeight.smoothList rs j)
-  have jset : ([1,2,3,4,5]:List ℕ).toFinset = Icc 1 5 := by decide
-  have proveJ (j : ℕ) (hj : j∈([1,2,3,4,5]:List ℕ)) (v : Ratio) :
-      val (smoothCap xs s C v j) = val v * smooth j := by
-    have jmem : j∈Icc 1 5 := jset ▸ List.mem_toFinset.mpr hj
-    rw [smooth_value xs s C j v (fun p hp => (bounds _ hp).1) (by omega)]
-    simp only [smooth,rs,smooth_tags,parts j jmem]
-  have jint := List.prod_toFinset smooth (l:=[1,2,3,4,5]) (by decide)
-  rw [jset] at jint
-  have sint := List.prod_toFinset (fun r => BW (slot r)) nd
-  rw [rep] at sint
-  unfold cap
-  rw [fold_factor _ (smoothCap xs s C) smooth (fun v j hj => proveJ _ hj v),←jint]
-  rw [fold_factor _ _ (fun r => BW (slot r)) (by
-    intro v r hr
-    rw [←slot_tags xs s hr (fun p hp => (bounds _ hp).2)]
-    exact inc_val _ ((by decide : 1≤2).trans (floors _ hr))),←sint]
-  have mt := congrArg Core243Large.Frac.val (tail_frac h ((by decide : 1≤2).trans hh.1))
-  change val (mersenneTail h)=_ at mt
-  rw [mt]
-  unfold ElevenRemainingWeight.remainingWeight
-  change _ = (∏r∈O,BW (slot r))*((∏j∈Icc 1 5,smooth j)*_)
-  ring
-
-theorem cap_sound {a z b : ℕ} {O S : Finset ℕ} {s : Node} {h : ℕ} {t : List ℕ} {C : ℕ}
-    (st : State a z b O S) (cat : Cata O S ((h::t).map (tag s)) C)
-    (nd : s.openPrimes.Nodup) (rep : s.openPrimes.toFinset=O)
-    (parts : ∀j∈Icc 1 5,s.parts.count j=count S j)
-    (small : ∀p∈S,cost p≤5) (within : ∃p∈S,p≤C) :
-    (∏p∈S,AW p) ≤ val (cap (h::t) s h C) := by
-  rw [cap_value st cat nd rep parts]
-  exact ElevenRemainingWeight.remainingWeight_sound st cat small within
 
 end OMA.ElevenReplayCap
 
@@ -2106,26 +1725,6 @@ theorem choices_catalog {present : Bool} {a z lo hi : ℕ} {s : Node} {S : Finse
     have short : p+1<2^128 := by omega
     rw [←true_tag st short old]
     exact List.mem_map_of_mem (survives p hp (old_shape st nd hp old (lower _ hp) hhi limit) short)
-
-theorem choices_cap_cross {present : Bool} {a z lo hi : ℕ} {s : Node} {S : Finset ℕ}
-    {h : ℕ} {t : List ℕ} (st : State a z s.parts.sum s.openPrimes.toFinset S)
-    (nd : s.openPrimes.Nodup) (lo2 : 2≤lo) (lower : ∀p∈S,lo≤p)
-    (limit : hi+1<2^128) (within : ∃p∈S,p≤hi) (small : ∀p∈S,cost p≤5)
-    (parts : ∀j∈Icc 1 5,s.parts.count j=count S j)
-    (survives : ∀p∈S,p∈Core243Event.candidates 128 s.parts.sum (lo-1) hi s.openPrimes →
-      p+1<2^128 → p∈choices present s lo hi) (head : choices present s lo hi=h::t) :
-    let v := cap (h::t) s h hi
-    (v.denominator:ℚ)*(∏p∈S,AW p) ≤ v.numerator := by
-  let v := cap (h::t) s h hi
-  have cat := choices_catalog st nd lo2 lower limit survives
-  rw [head] at cat
-  have bound := cap_sound st cat nd rfl parts small within
-  change (∏p∈S,AW p) ≤ (v.numerator:ℚ)/v.denominator at bound
-  change (v.denominator:ℚ)*(∏p∈S,AW p) ≤ v.numerator
-  by_cases zero : v.denominator=0
-  · simp [zero]
-  · have pos : (0:ℚ)<v.denominator := by exact_mod_cast Nat.pos_of_ne_zero zero
-    simpa only [mul_comm] using (le_div_iff₀ pos).mp bound
 
 end OMA.ElevenReplayCap
 
@@ -2234,17 +1833,6 @@ end OMA.ElevenReplaySound
 namespace OMA.ElevenReplaySound
 open Finset ElevenCensusReplay ElevenPartitionBridge
 
-/-- The only analytic pruning input to the recursive soundness theorem.
-The cap ratio is cross-multiplied to allow a zero denominator. -/
-def CapSound : Prop :=
-  ∀ {present : Bool} {a : ℕ} {s : Node} {S : Finset ℕ} {first : ℕ} {rest : List ℕ},
-    Realizes present a s S → 262≤a →
-    2^s.twos<2*s.denominator → 2^s.twos<threshold*(2*s.denominator-2^s.twos) →
-    ceiling s+1<2^128 → floor s≤ceiling s →
-    choices present s (floor s) (ceiling s)=first::rest →
-    let v := cap (first::rest) s first (ceiling s)
-    (v.denominator:ℚ)*(∏p∈S,ElevenForest.AW p) ≤ v.numerator
-
 private theorem erase_sum {present a s S p} (r : Realizes present a s S) (hp : p∈S) :
     (s.parts.erase (cost p)).sum = s.parts.sum-cost p := by
   by_cases z : cost p=0
@@ -2347,15 +1935,6 @@ end OMA.ElevenReplaySound
 /-! A faster rational upper bound for each of the four remaining distributions. -/
 namespace OMA.ElevenRemainingWeight
 open Finset ElevenForest ElevenPartitionBridge
-private theorem rapid_smooth_empty {p k j : ℕ} (h : p+1=2^k*3^j) : used p=∅ := by
-  apply Finset.eq_empty_iff_forall_notMem.mpr
-  intro c hc
-  obtain ⟨pr,c2,c3,dv⟩ := used_iff.mp hc
-  rw [h] at dv
-  rcases pr.dvd_mul.mp dv with d|d
-  · exact c2 ((Nat.prime_dvd_prime_iff_eq pr Nat.prime_two).mp (pr.dvd_of_dvd_pow d))
-  · exact c3 ((Nat.prime_dvd_prime_iff_eq pr Nat.prime_three).mp (pr.dvd_of_dvd_pow d))
-
 private theorem rapid_smooth_bound {a z b : ℕ} {O S R : Finset ℕ} {es : List Entry} {C : ℕ}
     (st : State a z b O S) (cat : Catalog O S es C) (C1 : 1≤C)
     (small : ∀p∈S,cost p≤5) (sub : R⊆S)
@@ -2387,7 +1966,7 @@ private theorem rapid_smooth_bound {a z b : ℕ} {O S R : Finset ℕ} {es : List
     · intro p hp
       obtain ⟨hr,hj'⟩ := mem_filter.mp hp
       obtain ⟨_,k,t,shape⟩ := smooth _ hr
-      have empty := rapid_smooth_empty shape
+      have empty := smooth_empty shape
       by_cases hi : p≤C
       · left
         apply List.mem_map.mpr
@@ -2406,94 +1985,11 @@ private theorem rapid_smooth_bound {a z b : ℕ} {O S R : Finset ℕ} {es : List
 end OMA.ElevenRemainingWeight
 namespace OMA.ElevenReplayCap
 open Finset ElevenForest ElevenPartitionBridge ElevenCensusReplay
-private theorem rapid_inc_val (v : Ratio) {p : ℕ} (hp : 1≤p) :
-    val (includePath v p)=val v * BW p := by
-  simp [val,includePath,BW,Nat.cast_sub hp,div_mul_div_comm]
-
-private theorem rapid_fold_factor {α : Type} (xs : List α) (step : Ratio → α → Ratio) (f : α → ℚ)
-    (h : ∀v,∀x∈xs,val (step v x)=val v*f x) (v : Ratio) :
-    val (xs.foldl step v)=val v*(xs.map f).prod := by
-  induction xs generalizing v with
-  | nil => simp
-  | cons x xs ih =>
-    rw [List.foldl_cons,ih (fun v y hy => h v y (by simp [hy])),h v x (by simp)]
-    simp [mul_assoc]
-
-private theorem rapid_tail_frac (first : ℕ) (hfirst : 1≤first) :
-    frac (mersenneTail first)=Core243Large.mtDynamic (first-1) := by
-  let start : Ratio := ⟨2^60,2^60-1⟩
-  have same (l : List ℕ) (v : Ratio) :
-      frac ((l.filter (fun p => decide (first≤p))).foldl includePath v) =
-      l.foldl (fun acc p => acc.mul (if first-1<p then Core243Large.bWeight p else ⟨1,1⟩))
-        (frac v) := by
-    induction l generalizing v with
-    | nil => rfl
-    | cons p l ih =>
-      by_cases yes : first≤p
-      · have pos : first-1<p := by omega
-        simp only [List.filter_cons,decide_eq_true yes,ite_true,List.foldl_cons,if_pos pos]
-        exact ih (includePath v p)
-      · have neg : ¬first-1<p := by omega
-        simpa [List.filter_cons,yes,neg,Core243Large.Frac.mul,frac] using ih v
-  by_cases big : first>2305843009213693951
-  · have test : ¬first-1<2^61-1 := by norm_num; omega
-    rw [mersenneTail,if_pos big,Core243Large.mtDynamic,if_neg test]
-    simp [frac,Core243Large.dyadicCeiling,
-      show first-1+1=first by omega]
-  · have test : first-1<2^61-1 := by norm_num; omega
-    rw [mersenneTail,if_neg big,Core243Large.mtDynamic,if_pos test]
-    exact same mersennes start
-
-private theorem rapid_smooth_tags (xs : List ℕ) (s : Node) (j : ℕ) :
-    ElevenRemainingWeight.smoothList (xs.map (tag s)) j = smoothList xs s.openPrimes j := by
-  simp only [ElevenRemainingWeight.smoothList,List.filter_map,List.map_map]
-  change (List.map id _)=_
-  rw [List.map_id]
-  apply List.filter_congr
-  intro p hp
-  simp only [Function.comp_apply,tag,List.toFinset_eq_empty_iff,List.filter_eq_nil_iff,beq_iff_eq]
-  apply Bool.eq_iff_iff.mpr
-  simp [List.any_eq_false, and_comm]
-
-private theorem rapid_cap_take (f n : ℕ) (l : List ℕ) :
-    ((l.take n).map BW).prod * BW f^(n-(l.take n).length)=rootCap f n l := by
-  induction n generalizing l with
-  | zero => simp [rootCap]
-  | succ n ih =>
-    cases l with
-    | nil => simp [rootCap]
-    | cons x l => simpa [rootCap,mul_assoc] using congrArg (BW x * ·) (ih l)
-
-private theorem rapid_smooth_value (xs : List ℕ) (s : Node) (hi j : ℕ) (v : Ratio)
-    (bounded : ∀p∈xs,2≤p) (C1 : 1≤hi) :
-    val (smoothCap xs s hi v j) = val v *
-      rootCap (ElevenRemainingWeight.smoothFloor hi j) (s.parts.count j) (smoothList xs s.openPrimes j) := by
-  let n := s.parts.count j
-  let l := smoothList xs s.openPrimes j
-  let f := ElevenRemainingWeight.smoothFloor hi j
-  have fl : 1≤f := (show 1≤hi+1 by omega).trans (le_max_left _ _)
-  by_cases zero : n=0
-  · simp [smoothCap,show s.parts.count j=0 from zero,rootCap]
-  · have nn : (s.parts.count j==0)=false := by simpa [n] using zero
-    simp only [smoothCap,nn,Bool.false_eq_true,if_false]
-    change val ((List.replicate (n-(l.take n).length) f).foldl includePath
-      ((l.take n).foldl includePath v)) = val v * rootCap f n l
-    rw [rapid_fold_factor _ includePath BW (by
-      intro a p hp
-      have eq := (List.mem_replicate.mp hp).2
-      exact rapid_inc_val a (eq ▸ fl))]
-    rw [rapid_fold_factor _ includePath BW (by
-      intro a p hp
-      have mem := List.mem_of_mem_take hp
-      exact rapid_inc_val a ((by decide : 1≤2).trans (bounded _ (List.mem_filter.mp mem).1)))]
-    rw [List.map_replicate,List.prod_replicate,mul_assoc,rapid_cap_take]
-
 end OMA.ElevenReplayCap
 
 /- Adapted from the 23-and-47 estimate. Each minimal future prime is charged to one ordinary open child. When every
 ordinary prime is at least 23 and the ternary budget is spent, only the five
 dyadic multipliers below 23 can lead to another future prime. The exact
-integer effective floor applies @studer's Graham path bound to this restricted
 set of multipliers. The full forest decomposition uses the earlier path
 inequality and ordinary-prime uniqueness from the accepted reductions. -/
 namespace OMA.ElevenParentRapid
@@ -2525,8 +2021,8 @@ def valid : Memo → Bool
       (u==floorReference false p && v==floorReference true p) && valid left && valid right
 
 theorem valid_branch {p u v left right}
-    (values : (u==floorReference false p && v==floorReference true p)=true)
-    (hl : valid left=true) (hr : valid right=true) : valid (.branch p u v left right)=true := by
+    
+    (hl : valid left=true) (hr : valid right=true := by decide +kernel) (values : (u==floorReference false p && v==floorReference true p)=true := by decide +kernel) : valid (.branch p u v left right)=true := by
   simp only [valid,values,hl,hr,Bool.true_and]
 
 theorem find_valid (p : Nat) (t : Memo) (ok : valid t=true) {u v}
@@ -2671,387 +2167,260 @@ private def block15 : Memo := (.branch 206156853887 23 23 block30 block31)
 private def block7 : Memo := (.branch 37044092927 23 23 block14 block15)
 private def block3 : Memo := (.branch 6987202687 23 23 block6 block7)
 private def block1 : Memo := (.branch 438362003 23 18 block2 block3)
-set_option maxRecDepth 6000 in
 private theorem valid64 : valid block64=true := by
-  apply valid_branch (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 6000 in
+  apply valid_branch (by decide +kernel)
 private theorem valid65 : valid block65=true := by
-  apply valid_branch (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 6000 in
+  apply valid_branch (by decide +kernel)
 private theorem valid32 : valid block32=true := by
-  apply valid_branch (by decide +kernel) valid64 valid65
-set_option maxRecDepth 6000 in
+  apply valid_branch valid64 valid65
 private theorem valid66 : valid block66=true := by
-  apply valid_branch (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 6000 in
+  apply valid_branch (by decide +kernel)
 private theorem valid67 : valid block67=true := by
-  apply valid_branch (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 6000 in
+  apply valid_branch (by decide +kernel)
 private theorem valid33 : valid block33=true := by
-  apply valid_branch (by decide +kernel) valid66 valid67
-set_option maxRecDepth 6000 in
+  apply valid_branch valid66 valid67
 private theorem valid16 : valid block16=true := by
-  apply valid_branch (by decide +kernel) valid32 valid33
-set_option maxRecDepth 6000 in
+  apply valid_branch valid32 valid33
 private theorem valid68 : valid block68=true := by
-  apply valid_branch (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 6000 in
+  apply valid_branch (by decide +kernel)
 private theorem valid69 : valid block69=true := by
-  apply valid_branch (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 6000 in
+  apply valid_branch (by decide +kernel)
 private theorem valid34 : valid block34=true := by
-  apply valid_branch (by decide +kernel) valid68 valid69
-set_option maxRecDepth 6000 in
+  apply valid_branch valid68 valid69
 private theorem valid70 : valid block70=true := by
-  apply valid_branch (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 6000 in
+  apply valid_branch (by decide +kernel)
 private theorem valid71 : valid block71=true := by
-  apply valid_branch (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 6000 in
+  apply valid_branch (by decide +kernel)
 private theorem valid35 : valid block35=true := by
-  apply valid_branch (by decide +kernel) valid70 valid71
-set_option maxRecDepth 6000 in
+  apply valid_branch valid70 valid71
 private theorem valid17 : valid block17=true := by
-  apply valid_branch (by decide +kernel) valid34 valid35
-set_option maxRecDepth 6000 in
+  apply valid_branch valid34 valid35
 private theorem valid8 : valid block8=true := by
-  apply valid_branch (by decide +kernel) valid16 valid17
-set_option maxRecDepth 6000 in
+  apply valid_branch valid16 valid17
 private theorem valid72 : valid block72=true := by
-  apply valid_branch (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 6000 in
+  apply valid_branch (by decide +kernel)
 private theorem valid73 : valid block73=true := by
-  apply valid_branch (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 6000 in
+  apply valid_branch (by decide +kernel)
 private theorem valid36 : valid block36=true := by
-  apply valid_branch (by decide +kernel) valid72 valid73
-set_option maxRecDepth 6000 in
+  apply valid_branch valid72 valid73
 private theorem valid74 : valid block74=true := by
-  apply valid_branch (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 6000 in
+  apply valid_branch (by decide +kernel)
 private theorem valid75 : valid block75=true := by
-  apply valid_branch (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 6000 in
+  apply valid_branch (by decide +kernel)
 private theorem valid37 : valid block37=true := by
-  apply valid_branch (by decide +kernel) valid74 valid75
-set_option maxRecDepth 6000 in
+  apply valid_branch valid74 valid75
 private theorem valid18 : valid block18=true := by
-  apply valid_branch (by decide +kernel) valid36 valid37
-set_option maxRecDepth 6000 in
+  apply valid_branch valid36 valid37
 private theorem valid76 : valid block76=true := by
-  apply valid_branch (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 6000 in
+  apply valid_branch (by decide +kernel)
 private theorem valid77 : valid block77=true := by
-  apply valid_branch (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 6000 in
+  apply valid_branch (by decide +kernel)
 private theorem valid38 : valid block38=true := by
-  apply valid_branch (by decide +kernel) valid76 valid77
-set_option maxRecDepth 6000 in
+  apply valid_branch valid76 valid77
 private theorem valid78 : valid block78=true := by
-  apply valid_branch (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 6000 in
+  apply valid_branch (by decide +kernel)
 private theorem valid79 : valid block79=true := by
-  apply valid_branch (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 6000 in
+  apply valid_branch (by decide +kernel)
 private theorem valid39 : valid block39=true := by
-  apply valid_branch (by decide +kernel) valid78 valid79
-set_option maxRecDepth 6000 in
+  apply valid_branch valid78 valid79
 private theorem valid19 : valid block19=true := by
-  apply valid_branch (by decide +kernel) valid38 valid39
-set_option maxRecDepth 6000 in
+  apply valid_branch valid38 valid39
 private theorem valid9 : valid block9=true := by
-  apply valid_branch (by decide +kernel) valid18 valid19
-set_option maxRecDepth 6000 in
+  apply valid_branch valid18 valid19
 private theorem valid4 : valid block4=true := by
-  apply valid_branch (by decide +kernel) valid8 valid9
-set_option maxRecDepth 6000 in
+  apply valid_branch valid8 valid9
 private theorem valid80 : valid block80=true := by
-  apply valid_branch (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 6000 in
+  apply valid_branch (by decide +kernel)
 private theorem valid81 : valid block81=true := by
-  apply valid_branch (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 6000 in
+  apply valid_branch (by decide +kernel)
 private theorem valid40 : valid block40=true := by
-  apply valid_branch (by decide +kernel) valid80 valid81
-set_option maxRecDepth 6000 in
+  apply valid_branch valid80 valid81
 private theorem valid82 : valid block82=true := by
-  apply valid_branch (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 6000 in
+  apply valid_branch (by decide +kernel)
 private theorem valid83 : valid block83=true := by
-  apply valid_branch (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 6000 in
+  apply valid_branch (by decide +kernel)
 private theorem valid41 : valid block41=true := by
-  apply valid_branch (by decide +kernel) valid82 valid83
-set_option maxRecDepth 6000 in
+  apply valid_branch valid82 valid83
 private theorem valid20 : valid block20=true := by
-  apply valid_branch (by decide +kernel) valid40 valid41
-set_option maxRecDepth 6000 in
+  apply valid_branch valid40 valid41
 private theorem valid84 : valid block84=true := by
-  apply valid_branch (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 6000 in
+  apply valid_branch (by decide +kernel)
 private theorem valid85 : valid block85=true := by
-  apply valid_branch (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 6000 in
+  apply valid_branch (by decide +kernel)
 private theorem valid42 : valid block42=true := by
-  apply valid_branch (by decide +kernel) valid84 valid85
-set_option maxRecDepth 6000 in
+  apply valid_branch valid84 valid85
 private theorem valid86 : valid block86=true := by
-  apply valid_branch (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 6000 in
+  apply valid_branch (by decide +kernel)
 private theorem valid87 : valid block87=true := by
-  apply valid_branch (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 6000 in
+  apply valid_branch (by decide +kernel)
 private theorem valid43 : valid block43=true := by
-  apply valid_branch (by decide +kernel) valid86 valid87
-set_option maxRecDepth 6000 in
+  apply valid_branch valid86 valid87
 private theorem valid21 : valid block21=true := by
-  apply valid_branch (by decide +kernel) valid42 valid43
-set_option maxRecDepth 6000 in
+  apply valid_branch valid42 valid43
 private theorem valid10 : valid block10=true := by
-  apply valid_branch (by decide +kernel) valid20 valid21
-set_option maxRecDepth 6000 in
+  apply valid_branch valid20 valid21
 private theorem valid88 : valid block88=true := by
-  apply valid_branch (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 6000 in
+  apply valid_branch (by decide +kernel)
 private theorem valid89 : valid block89=true := by
-  apply valid_branch (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 6000 in
+  apply valid_branch (by decide +kernel)
 private theorem valid44 : valid block44=true := by
-  apply valid_branch (by decide +kernel) valid88 valid89
-set_option maxRecDepth 6000 in
+  apply valid_branch valid88 valid89
 private theorem valid90 : valid block90=true := by
-  apply valid_branch (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 6000 in
+  apply valid_branch (by decide +kernel)
 private theorem valid91 : valid block91=true := by
-  apply valid_branch (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 6000 in
+  apply valid_branch (by decide +kernel)
 private theorem valid45 : valid block45=true := by
-  apply valid_branch (by decide +kernel) valid90 valid91
-set_option maxRecDepth 6000 in
+  apply valid_branch valid90 valid91
 private theorem valid22 : valid block22=true := by
-  apply valid_branch (by decide +kernel) valid44 valid45
-set_option maxRecDepth 6000 in
+  apply valid_branch valid44 valid45
 private theorem valid92 : valid block92=true := by
-  apply valid_branch (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 6000 in
+  apply valid_branch (by decide +kernel)
 private theorem valid93 : valid block93=true := by
-  apply valid_branch (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 6000 in
+  apply valid_branch (by decide +kernel)
 private theorem valid46 : valid block46=true := by
-  apply valid_branch (by decide +kernel) valid92 valid93
-set_option maxRecDepth 6000 in
+  apply valid_branch valid92 valid93
 private theorem valid94 : valid block94=true := by
-  apply valid_branch (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 6000 in
+  apply valid_branch (by decide +kernel)
 private theorem valid95 : valid block95=true := by
-  apply valid_branch (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 6000 in
+  apply valid_branch (by decide +kernel)
 private theorem valid47 : valid block47=true := by
-  apply valid_branch (by decide +kernel) valid94 valid95
-set_option maxRecDepth 6000 in
+  apply valid_branch valid94 valid95
 private theorem valid23 : valid block23=true := by
-  apply valid_branch (by decide +kernel) valid46 valid47
-set_option maxRecDepth 6000 in
+  apply valid_branch valid46 valid47
 private theorem valid11 : valid block11=true := by
-  apply valid_branch (by decide +kernel) valid22 valid23
-set_option maxRecDepth 6000 in
+  apply valid_branch valid22 valid23
 private theorem valid5 : valid block5=true := by
-  apply valid_branch (by decide +kernel) valid10 valid11
-set_option maxRecDepth 6000 in
+  apply valid_branch valid10 valid11
 private theorem valid2 : valid block2=true := by
-  apply valid_branch (by decide +kernel) valid4 valid5
-set_option maxRecDepth 6000 in
+  apply valid_branch valid4 valid5
 private theorem valid96 : valid block96=true := by
-  apply valid_branch (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 6000 in
+  apply valid_branch (by decide +kernel)
 private theorem valid97 : valid block97=true := by
-  apply valid_branch (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 6000 in
+  apply valid_branch (by decide +kernel)
 private theorem valid48 : valid block48=true := by
-  apply valid_branch (by decide +kernel) valid96 valid97
-set_option maxRecDepth 6000 in
+  apply valid_branch valid96 valid97
 private theorem valid98 : valid block98=true := by
-  apply valid_branch (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 6000 in
+  apply valid_branch (by decide +kernel)
 private theorem valid99 : valid block99=true := by
-  apply valid_branch (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 6000 in
+  apply valid_branch (by decide +kernel)
 private theorem valid49 : valid block49=true := by
-  apply valid_branch (by decide +kernel) valid98 valid99
-set_option maxRecDepth 6000 in
+  apply valid_branch valid98 valid99
 private theorem valid24 : valid block24=true := by
-  apply valid_branch (by decide +kernel) valid48 valid49
-set_option maxRecDepth 6000 in
+  apply valid_branch valid48 valid49
 private theorem valid100 : valid block100=true := by
-  apply valid_branch (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 6000 in
+  apply valid_branch (by decide +kernel)
 private theorem valid101 : valid block101=true := by
-  apply valid_branch (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 6000 in
+  apply valid_branch (by decide +kernel)
 private theorem valid50 : valid block50=true := by
-  apply valid_branch (by decide +kernel) valid100 valid101
-set_option maxRecDepth 6000 in
+  apply valid_branch valid100 valid101
 private theorem valid102 : valid block102=true := by
-  apply valid_branch (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 6000 in
+  apply valid_branch (by decide +kernel)
 private theorem valid103 : valid block103=true := by
-  apply valid_branch (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 6000 in
+  apply valid_branch (by decide +kernel)
 private theorem valid51 : valid block51=true := by
-  apply valid_branch (by decide +kernel) valid102 valid103
-set_option maxRecDepth 6000 in
+  apply valid_branch valid102 valid103
 private theorem valid25 : valid block25=true := by
-  apply valid_branch (by decide +kernel) valid50 valid51
-set_option maxRecDepth 6000 in
+  apply valid_branch valid50 valid51
 private theorem valid12 : valid block12=true := by
-  apply valid_branch (by decide +kernel) valid24 valid25
-set_option maxRecDepth 6000 in
+  apply valid_branch valid24 valid25
 private theorem valid104 : valid block104=true := by
-  apply valid_branch (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 6000 in
+  apply valid_branch (by decide +kernel)
 private theorem valid105 : valid block105=true := by
-  apply valid_branch (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 6000 in
+  apply valid_branch (by decide +kernel)
 private theorem valid52 : valid block52=true := by
-  apply valid_branch (by decide +kernel) valid104 valid105
-set_option maxRecDepth 6000 in
+  apply valid_branch valid104 valid105
 private theorem valid106 : valid block106=true := by
-  apply valid_branch (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 6000 in
+  apply valid_branch (by decide +kernel)
 private theorem valid107 : valid block107=true := by
-  apply valid_branch (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 6000 in
+  apply valid_branch (by decide +kernel)
 private theorem valid53 : valid block53=true := by
-  apply valid_branch (by decide +kernel) valid106 valid107
-set_option maxRecDepth 6000 in
+  apply valid_branch valid106 valid107
 private theorem valid26 : valid block26=true := by
-  apply valid_branch (by decide +kernel) valid52 valid53
-set_option maxRecDepth 6000 in
+  apply valid_branch valid52 valid53
 private theorem valid108 : valid block108=true := by
-  apply valid_branch (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 6000 in
+  apply valid_branch (by decide +kernel)
 private theorem valid109 : valid block109=true := by
-  apply valid_branch (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 6000 in
+  apply valid_branch (by decide +kernel)
 private theorem valid54 : valid block54=true := by
-  apply valid_branch (by decide +kernel) valid108 valid109
-set_option maxRecDepth 6000 in
+  apply valid_branch valid108 valid109
 private theorem valid110 : valid block110=true := by
-  apply valid_branch (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 6000 in
+  apply valid_branch (by decide +kernel)
 private theorem valid111 : valid block111=true := by
-  apply valid_branch (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 6000 in
+  apply valid_branch (by decide +kernel)
 private theorem valid55 : valid block55=true := by
-  apply valid_branch (by decide +kernel) valid110 valid111
-set_option maxRecDepth 6000 in
+  apply valid_branch valid110 valid111
 private theorem valid27 : valid block27=true := by
-  apply valid_branch (by decide +kernel) valid54 valid55
-set_option maxRecDepth 6000 in
+  apply valid_branch valid54 valid55
 private theorem valid13 : valid block13=true := by
-  apply valid_branch (by decide +kernel) valid26 valid27
-set_option maxRecDepth 6000 in
+  apply valid_branch valid26 valid27
 private theorem valid6 : valid block6=true := by
-  apply valid_branch (by decide +kernel) valid12 valid13
-set_option maxRecDepth 6000 in
+  apply valid_branch valid12 valid13
 private theorem valid112 : valid block112=true := by
-  apply valid_branch (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 6000 in
+  apply valid_branch (by decide +kernel)
 private theorem valid113 : valid block113=true := by
-  apply valid_branch (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 6000 in
+  apply valid_branch (by decide +kernel)
 private theorem valid56 : valid block56=true := by
-  apply valid_branch (by decide +kernel) valid112 valid113
-set_option maxRecDepth 6000 in
+  apply valid_branch valid112 valid113
 private theorem valid114 : valid block114=true := by
-  apply valid_branch (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 6000 in
+  apply valid_branch (by decide +kernel)
 private theorem valid115 : valid block115=true := by
-  apply valid_branch (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 6000 in
+  apply valid_branch (by decide +kernel)
 private theorem valid57 : valid block57=true := by
-  apply valid_branch (by decide +kernel) valid114 valid115
-set_option maxRecDepth 6000 in
+  apply valid_branch valid114 valid115
 private theorem valid28 : valid block28=true := by
-  apply valid_branch (by decide +kernel) valid56 valid57
-set_option maxRecDepth 6000 in
+  apply valid_branch valid56 valid57
 private theorem valid116 : valid block116=true := by
-  apply valid_branch (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 6000 in
+  apply valid_branch (by decide +kernel)
 private theorem valid117 : valid block117=true := by
-  apply valid_branch (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 6000 in
+  apply valid_branch (by decide +kernel)
 private theorem valid58 : valid block58=true := by
-  apply valid_branch (by decide +kernel) valid116 valid117
-set_option maxRecDepth 6000 in
+  apply valid_branch valid116 valid117
 private theorem valid118 : valid block118=true := by
-  apply valid_branch (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 6000 in
+  apply valid_branch (by decide +kernel)
 private theorem valid119 : valid block119=true := by
-  apply valid_branch (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 6000 in
+  apply valid_branch (by decide +kernel)
 private theorem valid59 : valid block59=true := by
-  apply valid_branch (by decide +kernel) valid118 valid119
-set_option maxRecDepth 6000 in
+  apply valid_branch valid118 valid119
 private theorem valid29 : valid block29=true := by
-  apply valid_branch (by decide +kernel) valid58 valid59
-set_option maxRecDepth 6000 in
+  apply valid_branch valid58 valid59
 private theorem valid14 : valid block14=true := by
-  apply valid_branch (by decide +kernel) valid28 valid29
-set_option maxRecDepth 6000 in
+  apply valid_branch valid28 valid29
 private theorem valid120 : valid block120=true := by
-  apply valid_branch (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 6000 in
+  apply valid_branch (by decide +kernel)
 private theorem valid121 : valid block121=true := by
-  apply valid_branch (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 6000 in
+  apply valid_branch (by decide +kernel)
 private theorem valid60 : valid block60=true := by
-  apply valid_branch (by decide +kernel) valid120 valid121
-set_option maxRecDepth 6000 in
+  apply valid_branch valid120 valid121
 private theorem valid122 : valid block122=true := by
-  apply valid_branch (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 6000 in
+  apply valid_branch (by decide +kernel)
 private theorem valid123 : valid block123=true := by
-  apply valid_branch (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 6000 in
+  apply valid_branch (by decide +kernel)
 private theorem valid61 : valid block61=true := by
-  apply valid_branch (by decide +kernel) valid122 valid123
-set_option maxRecDepth 6000 in
+  apply valid_branch valid122 valid123
 private theorem valid30 : valid block30=true := by
-  apply valid_branch (by decide +kernel) valid60 valid61
-set_option maxRecDepth 6000 in
+  apply valid_branch valid60 valid61
 private theorem valid124 : valid block124=true := by
-  apply valid_branch (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 6000 in
+  apply valid_branch (by decide +kernel)
 private theorem valid125 : valid block125=true := by
-  apply valid_branch (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 6000 in
+  apply valid_branch (by decide +kernel)
 private theorem valid62 : valid block62=true := by
-  apply valid_branch (by decide +kernel) valid124 valid125
-set_option maxRecDepth 6000 in
+  apply valid_branch valid124 valid125
 private theorem valid126 : valid block126=true := by
-  apply valid_branch (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 6000 in
+  apply valid_branch (by decide +kernel)
 private theorem valid127 : valid block127=true := by
-  apply valid_branch (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 6000 in
+  apply valid_branch (by decide +kernel)
 private theorem valid63 : valid block63=true := by
-  apply valid_branch (by decide +kernel) valid126 valid127
-set_option maxRecDepth 6000 in
+  apply valid_branch valid126 valid127
 private theorem valid31 : valid block31=true := by
-  apply valid_branch (by decide +kernel) valid62 valid63
-set_option maxRecDepth 6000 in
+  apply valid_branch valid62 valid63
 private theorem valid15 : valid block15=true := by
-  apply valid_branch (by decide +kernel) valid30 valid31
-set_option maxRecDepth 6000 in
+  apply valid_branch valid30 valid31
 private theorem valid7 : valid block7=true := by
-  apply valid_branch (by decide +kernel) valid14 valid15
-set_option maxRecDepth 6000 in
+  apply valid_branch valid14 valid15
 private theorem valid3 : valid block3=true := by
-  apply valid_branch (by decide +kernel) valid6 valid7
-set_option maxRecDepth 6000 in
+  apply valid_branch valid6 valid7
 private theorem valid1 : valid block1=true := by
-  apply valid_branch (by decide +kernel) valid2 valid3
+  apply valid_branch valid2 valid3
 def table : Memo := block1
 theorem table_valid : valid table=true := valid1
 end MultiplierTable
@@ -3167,13 +2536,13 @@ theorem shifted_ge {p t : Nat} (hp : 2 ≤ p) (ht : 1 ≤ t) : p  ≤  shifted p
   unfold shifted
   omega
 
-theorem effect_ge (s : Node) {p : Nat} (hp : 2 ≤ p) : p  ≤  effect s p := by
+theorem effect_ge (s : Node) {p : Nat} (hp : 2 ≤ p := by omega) : p  ≤  effect s p := by
   unfold effect
   split
   · exact shifted_ge hp (multi_pos s _)
   · exact le_rfl
 
-theorem shifted_cap {p t : Nat} (hp : 2 ≤ p) (ht : 1 ≤ t) :
+theorem shifted_cap {p t : Nat} (ht : 1 ≤ t) (hp : 2 ≤ p := by omega) :
     AW p * BW (2*t*p-1)  ≤  BW (shifted p t) := by
   let E := shifted p t
   have e2 : 2 ≤ E := hp.trans (shifted_ge hp ht)
@@ -3212,7 +2581,6 @@ namespace ElevenMinimalRoots
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1 hiding H1 H2 H3 main
 
 def roots (T : Finset ℕ) := T.filter (fun p => ∀ c ∈ T, ¬ c ∣ p+1)
-def sockets (O : Finset ℕ) (p : ℕ) := O.filter (fun c => c ∣ p+1)
 def W (p : ℕ) : ℚ := 1+1/(p:ℚ)
 def B (p : ℕ) : ℚ := ((p:ℚ)+1)/((p:ℚ)-1)
 
@@ -3277,7 +2645,7 @@ theorem path_effect {a s S} (r : Realizes side a s S) :
     have p5 := (r.state.future _ hp).2
     by_cases en : enabled s=true
     · have mp := multi_pos s p
-      have step := shifted_cap (p:=p) (by omega) mp
+      have step := shifted_cap (p:=p) mp
       have h : 2  ≤  2*multFloor s p*p-1 := by rw [Nat.mul_assoc]; have h:=Nat.mul_le_mul_right p mp; omega
       change AW p  ≤  _
       rw [effect,if_pos en]
@@ -3287,7 +2655,7 @@ theorem path_effect {a s S} (r : Realizes side a s S) :
     obtain ⟨xp,x5⟩ := r.state.future _ hx
     obtain ⟨pp,p5⟩ := r.state.future _ hp
     have ordinary := two_mul_le xp (by omega) pp (by omega) dvd
-    have height := effect_ge s (p:=p) (by omega)
+    have height := effect_ge s (p:=p)
     have small := B_anti (a:=p) (by omega : 2 ≤ p) height
     change AW x * BW (effect s p)  ≤  BW (effect s x)
     apply (mul_le_mul_of_nonneg_left small (apos _).le).trans
@@ -3297,7 +2665,7 @@ theorem path_effect {a s S} (r : Realizes side a s S) :
       have h : 2  ≤  2*multFloor s x*x-1 := by rw [Nat.mul_assoc]; have h:=Nat.mul_le_mul_right x t; omega
       have hB := B_anti h (show 2*multFloor s x*x-1 ≤ p by omega)
       rw [effect,if_pos en]
-      exact (mul_le_mul_of_nonneg_left hB (apos _).le).trans (shifted_cap (by omega) t)
+      exact (mul_le_mul_of_nonneg_left hB (apos _).le).trans (shifted_cap t)
     · rw [effect,if_neg en]
       apply B_step (by omega) ordinary
 
@@ -3308,7 +2676,6 @@ theorem root_old {a s S} (st : Realizes side a s S) {p} (hp : p∈ElevenMinimalR
   obtain ⟨pr,c2,c3,dv⟩ := used_iff.mp hc
   exact (mem_union.mp ((graph st.state).1 p mem _ pr c2 c3 dv)).resolve_right fun hh => leaf _ hh dv
 
-set_option maxHeartbeats 1000000 in
 theorem owned_forest {a s S} (st : Realizes side a s S) (F : Nat→Nat) (smooth mers : ℚ)
     (hf : ∀r∈s.openPrimes.toFinset, 2 ≤ F r)
     (charge : ∀p∈ElevenMinimalRoots.roots S,(used p).Nonempty →
@@ -3343,10 +2710,10 @@ theorem owned_forest {a s S} (st : Realizes side a s S) (F : Nat→Nat) (smooth 
   have effnonneg {p} (h : p∈S) : 0  ≤  wt p := by
     have p5:=(st.state.future _ h).2
     apply (bpos _).le
-    exact (show 2 ≤ p by omega).trans (effect_ge s (by omega))
+    exact (show 2 ≤ p by omega).trans (effect_ge s)
   have effle {p} (h : p∈S) : wt p ≤ BW p := by
     have p5:=(st.state.future _ h).2
-    exact B_anti (by omega : 2 ≤ p) (effect_ge s (by omega))
+    exact B_anti (by omega : 2 ≤ p) (effect_ge s)
   have e_bound : (∏p∈E,wt p)  ≤  smooth*mers := by
     have decomp := (Finset.prod_filter_mul_prod_filter_not E (fun p=>3∣p+1) wt).symm
     change (∏p∈E,wt p)=(∏p∈E3,wt p)*(∏p∈EM,wt p) at decomp
@@ -3469,8 +2836,8 @@ theorem rapid_upper_value {a s S x xs C} (r : ElevenReplaySound.Realizes side a 
   have valJ (j : Nat) (hj : j∈([1,2,3,4,5]:List Nat)) (v : Ratio) :
       val (smoothCap vs s C v j)=val v*sm j := by
     have jmem : j∈Icc 1 5 := jset ▸ List.mem_toFinset.mpr hj
-    rw [rapid_smooth_value vs s C j v (fun p hp=>(bounds _ hp).1) (by omega)]
-    simp only [sm,rs,rapid_smooth_tags,r.counts j (mem_Icc.mp jmem).1]
+    rw [smooth_value vs s C j v (fun p hp=>(bounds _ hp).1)]
+    simp only [sm,rs,smooth_tags,r.counts j (mem_Icc.mp jmem).1]
   have jint:=List.prod_toFinset sm (l:=[1,2,3,4,5]) (by decide)
   rw [jset] at jint
   have ws : P.map (fun q=>BW q.2)=s.openPrimes.map (fun r=>BW (F r)) := by
@@ -3479,11 +2846,11 @@ theorem rapid_upper_value {a s S x xs C} (r : ElevenReplaySound.Realizes side a 
     intro q hq
     simp [hF q hq]
   have sint:=List.prod_toFinset (fun r=>BW (F r)) r.nodup
-  have mt:=congrArg Core243Large.Frac.val (rapid_tail_frac x (by omega))
+  have mt:=congrArg Core243Large.Frac.val (tail_frac x (by omega))
   change val (mersenneTail x)=_ at mt
   unfold upper
-  rw [rapid_fold_factor _ (smoothCap vs s C) sm (fun v j hj=>valJ j hj v),←jint]
-  rw [rapid_fold_factor _ _ (fun w : Nat×Nat => BW w.2) (fun v w hw=>rapid_inc_val v (by have h:=pos w hw; omega)),
+  rw [fold_factor _ (smoothCap vs s C) sm (fun v j hj=>valJ j hj v),←jint]
+  rw [fold_factor _ _ (fun w : Nat×Nat => BW w.2) (fun v w hw=>inc_val v (by have h:=pos w hw; omega)),
     ws,←sint,mt]
   change _ = (∏r∈s.openPrimes.toFinset,BW (F r))*((∏j∈Icc 1 5,sm j)*_)
   ring
@@ -3548,7 +2915,7 @@ theorem coverage_bound {a s S x xs C} (r : Realizes side a s S)
         (desc _ hu).trans_le ck.2⟩
     · have eq := desc _ hw
       have large:= (r.state.future _ mem).2
-      have ef:=effect_ge s (p:=p) (by omega)
+      have ef:=effect_ge s (p:=p)
       exact ⟨t,ht,by rw [←wt,desc _ hw]; have h:=(pos _ hw).2; omega⟩
   have hh:=cat.bounds (tag s x) (List.mem_map.mpr ⟨x,by simp,rfl⟩)
   have lo := ElevenRemainingWeight.first_lower r.state cat within
@@ -3572,7 +2939,6 @@ end OMA.ElevenParentRapid
 composites, and any rejected candidate must pass a sound compositeness check.
 The original cut uses the unshifted weight when the parent estimate is
 disabled, including states with an open 19. -/
-
 
 namespace OMA.ElevenParentRapid.GuidedFull
 open Finset ElevenCensusReplay ElevenReplayCap ElevenReplaySound
@@ -3968,13 +3334,7 @@ theorem join {side : Bool} (p : Point) (refs : List {q : Point // Closed side q}
     subst q
     simpa only [witness,e] using Classical.choose_spec r.property
 
-theorem atRoot {side : Bool} {p : Point} {fuel : Nat} {s : Node} (eq : p=(fuel,s)) (done : Closed side p) :
-    ∃t,ElevenParentRapid.GuidedFull.run side fuel s t=true := by
-  subst p
-  exact done
-
 end OMA.ElevenGuidedFullChunks
-
 
 namespace OMA.ElevenGuidedFullChunks
 open Finset ElevenCensusReplay ElevenReplaySound
@@ -4088,30 +3448,10 @@ private theorem take_covers {side : Bool} {a s S hi C p rich codes} (r : Realize
         omega
       exact List.mem_cons_of_mem _ (ih xs tail subcat ok)
 
-
-theorem next_in_prefix {s : Node} {a C n : Nat} {S : Finset Nat} {rich : Bool} {codes : List Nat}
-    (real : Realizes true a s S) (ha : 262≤a) (below : 2^s.twos<2*s.denominator)
-    (gap : 2^s.twos<threshold*(2*s.denominator-2^s.twos)) (wide : ceiling s≤C)
-    (lim : C+1<2^128)
-    (cut : (match (choices true s (floor s) C).drop n with
-            | []=>true | x::xs=>ceiling s<x || ElevenParentRapid.GuidedFull.failure s C rich codes x xs)=true) :
-    ∃p∈(choices true s (floor s) C).take n,p∈S ∧ (∀q∈S,p≤q) ∧ p+1<2^128 := by
-  obtain ⟨p,hm,hp,least,short⟩ := next_live real ha below gap (by omega)
-  obtain ⟨low,hi⟩ := choice_bounds hm
-  have raw := mem_candidates real.state hp least s.openPrimes real.nodup rfl low (hi.trans wide) lim.le
-  have mem := choice_mem real hp raw short
-  have cat := choices_catalog (present:=true) real.state real.nodup (real.first_two.trans (le_max_left _ _))
-    (fun q hq=>low.trans (least q hq)) lim (fun q hq rw bound=>choice_mem real hq rw bound)
-  exact ⟨p,take_covers real ha hp least hi wide n _ mem cat cut,hp,least,short⟩
-
 end OMA.Eleven283Prefix
 
 /- The complete dyadic row enumerator and its equivalence proof are from the merged two-and-two prime-forest certificate, PR 67114. Each row below has been recomputed for the new residual state. -/
 namespace OMA.ElevenCensusReplay
-def choicesReference (present : Bool) (s : Node) (lo hi : ℕ) : List ℕ :=
-  let ps := Core243Event.candidates 128 s.parts.sum (lo-1) hi s.openPrimes
-  (ps.filter (fun p => !(excluded present).contains p && validShape s.parts p && !excludesComposite p)).insertionSort (· ≤ ·)
-
 section
 open Core243Event
 
@@ -4142,8 +3482,8 @@ def baseline (present : Bool) (s : Node) (lo hi : ℕ) : List ℕ :=
   all.insertionSort (·≤·)
 
 theorem baseline_eq_reference (present : Bool) (s : Node) (lo hi : ℕ) :
-    baseline present s lo hi=choicesReference present s lo hi := by
-  simp only [baseline,choicesReference,candidates,shifts,List.filter_filter,List.map_flatMap,List.filter_flatMap,scan_eq,Bool.and_comm]
+    baseline present s lo hi=choices present s lo hi := by
+  simp only [baseline,choices,candidates,shifts,List.filter_filter,List.map_flatMap,List.filter_flatMap,scan_eq,Bool.and_comm]
 
 /- Check common finite rows of dyadic multiples once. The cached list equals the
 unmodified compositeness filter on its certified range. All other rows and
@@ -4370,518 +3710,264 @@ theorem cached_eq (valid : validate table=true) (present : Bool) (s : Node) (lo 
       · simp only [fit,if_false]
 
 private theorem checked_row {d k : Nat} {es : List Nat} {l r : Cache}
-    (ok : (0 < d && es.map (fun j => 2^j*d-1) ==
-      scan 0 (2^(k+1)*d-2) (fun p => !excludesComposite p) 128 (2*d)) = true)
-    (left : validate l = true) (right : validate r = true) : validate (row d k es l r) = true := by
+    
+    (left : validate l = true) (right : validate r = true := by decide +kernel) (ok : (0 < d && es.map (fun j => 2^j*d-1) ==
+      scan 0 (2^(k+1)*d-2) (fun p => !excludesComposite p) 128 (2*d)) = true := by decide +kernel) : validate (row d k es l r) = true := by
   simp only [row, validate, ok, left, right, Bool.true_and]
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
 private theorem verified64 : validate block64 = true :=
-  checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row (by decide +kernel)
 private theorem verified65 : validate block65 = true :=
-  checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row (by decide +kernel)
 private theorem verified32 : validate block32 = true :=
-  checked_row (by decide +kernel) verified64 verified65
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row verified64 verified65
 private theorem verified66 : validate block66 = true :=
-  checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row (by decide +kernel)
 private theorem verified67 : validate block67 = true :=
-  checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row (by decide +kernel)
 private theorem verified33 : validate block33 = true :=
-  checked_row (by decide +kernel) verified66 verified67
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row verified66 verified67
 private theorem verified16 : validate block16 = true :=
-  checked_row (by decide +kernel) verified32 verified33
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row verified32 verified33
 private theorem verified68 : validate block68 = true :=
-  checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row (by decide +kernel)
 private theorem verified69 : validate block69 = true :=
-  checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row (by decide +kernel)
 private theorem verified34 : validate block34 = true :=
-  checked_row (by decide +kernel) verified68 verified69
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row verified68 verified69
 private theorem verified70 : validate block70 = true :=
-  checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row (by decide +kernel)
 private theorem verified71 : validate block71 = true :=
-  checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row (by decide +kernel)
 private theorem verified35 : validate block35 = true :=
-  checked_row (by decide +kernel) verified70 verified71
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row verified70 verified71
 private theorem verified17 : validate block17 = true :=
-  checked_row (by decide +kernel) verified34 verified35
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row verified34 verified35
 private theorem verified8 : validate block8 = true :=
-  checked_row (by decide +kernel) verified16 verified17
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row verified16 verified17
 private theorem verified72 : validate block72 = true :=
-  checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row (by decide +kernel)
 private theorem verified73 : validate block73 = true :=
-  checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row (by decide +kernel)
 private theorem verified36 : validate block36 = true :=
-  checked_row (by decide +kernel) verified72 verified73
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row verified72 verified73
 private theorem verified74 : validate block74 = true :=
-  checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row (by decide +kernel)
 private theorem verified75 : validate block75 = true :=
-  checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row (by decide +kernel)
 private theorem verified37 : validate block37 = true :=
-  checked_row (by decide +kernel) verified74 verified75
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row verified74 verified75
 private theorem verified18 : validate block18 = true :=
-  checked_row (by decide +kernel) verified36 verified37
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row verified36 verified37
 private theorem verified76 : validate block76 = true :=
-  checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row (by decide +kernel)
 private theorem verified77 : validate block77 = true :=
-  checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row (by decide +kernel)
 private theorem verified38 : validate block38 = true :=
-  checked_row (by decide +kernel) verified76 verified77
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row verified76 verified77
 private theorem verified78 : validate block78 = true :=
-  checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row (by decide +kernel)
 private theorem verified79 : validate block79 = true :=
-  checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row (by decide +kernel)
 private theorem verified39 : validate block39 = true :=
-  checked_row (by decide +kernel) verified78 verified79
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row verified78 verified79
 private theorem verified19 : validate block19 = true :=
-  checked_row (by decide +kernel) verified38 verified39
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row verified38 verified39
 private theorem verified9 : validate block9 = true :=
-  checked_row (by decide +kernel) verified18 verified19
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row verified18 verified19
 private theorem verified4 : validate block4 = true :=
-  checked_row (by decide +kernel) verified8 verified9
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row verified8 verified9
 private theorem verified80 : validate block80 = true :=
-  checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row (by decide +kernel)
 private theorem verified81 : validate block81 = true :=
-  checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row (by decide +kernel)
 private theorem verified40 : validate block40 = true :=
-  checked_row (by decide +kernel) verified80 verified81
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row verified80 verified81
 private theorem verified82 : validate block82 = true :=
-  checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row (by decide +kernel)
 private theorem verified83 : validate block83 = true :=
-  checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row (by decide +kernel)
 private theorem verified41 : validate block41 = true :=
-  checked_row (by decide +kernel) verified82 verified83
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row verified82 verified83
 private theorem verified20 : validate block20 = true :=
-  checked_row (by decide +kernel) verified40 verified41
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row verified40 verified41
 private theorem verified84 : validate block84 = true :=
-  checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row (by decide +kernel)
 private theorem verified85 : validate block85 = true :=
-  checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row (by decide +kernel)
 private theorem verified42 : validate block42 = true :=
-  checked_row (by decide +kernel) verified84 verified85
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row verified84 verified85
 private theorem verified86 : validate block86 = true :=
-  checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row (by decide +kernel)
 private theorem verified87 : validate block87 = true :=
-  checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row (by decide +kernel)
 private theorem verified43 : validate block43 = true :=
-  checked_row (by decide +kernel) verified86 verified87
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row verified86 verified87
 private theorem verified21 : validate block21 = true :=
-  checked_row (by decide +kernel) verified42 verified43
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row verified42 verified43
 private theorem verified10 : validate block10 = true :=
-  checked_row (by decide +kernel) verified20 verified21
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row verified20 verified21
 private theorem verified88 : validate block88 = true :=
-  checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row (by decide +kernel)
 private theorem verified89 : validate block89 = true :=
-  checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row (by decide +kernel)
 private theorem verified44 : validate block44 = true :=
-  checked_row (by decide +kernel) verified88 verified89
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row verified88 verified89
 private theorem verified90 : validate block90 = true :=
-  checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row (by decide +kernel)
 private theorem verified91 : validate block91 = true :=
-  checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row (by decide +kernel)
 private theorem verified45 : validate block45 = true :=
-  checked_row (by decide +kernel) verified90 verified91
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row verified90 verified91
 private theorem verified22 : validate block22 = true :=
-  checked_row (by decide +kernel) verified44 verified45
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row verified44 verified45
 private theorem verified92 : validate block92 = true :=
-  checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row (by decide +kernel)
 private theorem verified93 : validate block93 = true :=
-  checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row (by decide +kernel)
 private theorem verified46 : validate block46 = true :=
-  checked_row (by decide +kernel) verified92 verified93
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row verified92 verified93
 private theorem verified94 : validate block94 = true :=
-  checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row (by decide +kernel)
 private theorem verified95 : validate block95 = true :=
-  checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row (by decide +kernel)
 private theorem verified47 : validate block47 = true :=
-  checked_row (by decide +kernel) verified94 verified95
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row verified94 verified95
 private theorem verified23 : validate block23 = true :=
-  checked_row (by decide +kernel) verified46 verified47
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row verified46 verified47
 private theorem verified11 : validate block11 = true :=
-  checked_row (by decide +kernel) verified22 verified23
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row verified22 verified23
 private theorem verified5 : validate block5 = true :=
-  checked_row (by decide +kernel) verified10 verified11
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row verified10 verified11
 private theorem verified2 : validate block2 = true :=
-  checked_row (by decide +kernel) verified4 verified5
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row verified4 verified5
 private theorem verified96 : validate block96 = true :=
-  checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row (by decide +kernel)
 private theorem verified97 : validate block97 = true :=
-  checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row (by decide +kernel)
 private theorem verified48 : validate block48 = true :=
-  checked_row (by decide +kernel) verified96 verified97
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row verified96 verified97
 private theorem verified98 : validate block98 = true :=
-  checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row (by decide +kernel)
 private theorem verified99 : validate block99 = true :=
-  checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row (by decide +kernel)
 private theorem verified49 : validate block49 = true :=
-  checked_row (by decide +kernel) verified98 verified99
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row verified98 verified99
 private theorem verified24 : validate block24 = true :=
-  checked_row (by decide +kernel) verified48 verified49
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row verified48 verified49
 private theorem verified100 : validate block100 = true :=
-  checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row (by decide +kernel)
 private theorem verified101 : validate block101 = true :=
-  checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row (by decide +kernel)
 private theorem verified50 : validate block50 = true :=
-  checked_row (by decide +kernel) verified100 verified101
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row verified100 verified101
 private theorem verified102 : validate block102 = true :=
-  checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row (by decide +kernel)
 private theorem verified103 : validate block103 = true :=
-  checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row (by decide +kernel)
 private theorem verified51 : validate block51 = true :=
-  checked_row (by decide +kernel) verified102 verified103
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row verified102 verified103
 private theorem verified25 : validate block25 = true :=
-  checked_row (by decide +kernel) verified50 verified51
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row verified50 verified51
 private theorem verified12 : validate block12 = true :=
-  checked_row (by decide +kernel) verified24 verified25
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row verified24 verified25
 private theorem verified104 : validate block104 = true :=
-  checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row (by decide +kernel)
 private theorem verified105 : validate block105 = true :=
-  checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row (by decide +kernel)
 private theorem verified52 : validate block52 = true :=
-  checked_row (by decide +kernel) verified104 verified105
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row verified104 verified105
 private theorem verified106 : validate block106 = true :=
-  checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row (by decide +kernel)
 private theorem verified107 : validate block107 = true :=
-  checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row (by decide +kernel)
 private theorem verified53 : validate block53 = true :=
-  checked_row (by decide +kernel) verified106 verified107
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row verified106 verified107
 private theorem verified26 : validate block26 = true :=
-  checked_row (by decide +kernel) verified52 verified53
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row verified52 verified53
 private theorem verified108 : validate block108 = true :=
-  checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row (by decide +kernel)
 private theorem verified109 : validate block109 = true :=
-  checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row (by decide +kernel)
 private theorem verified54 : validate block54 = true :=
-  checked_row (by decide +kernel) verified108 verified109
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row verified108 verified109
 private theorem verified110 : validate block110 = true :=
-  checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row (by decide +kernel)
 private theorem verified111 : validate block111 = true :=
-  checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row (by decide +kernel)
 private theorem verified55 : validate block55 = true :=
-  checked_row (by decide +kernel) verified110 verified111
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row verified110 verified111
 private theorem verified27 : validate block27 = true :=
-  checked_row (by decide +kernel) verified54 verified55
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row verified54 verified55
 private theorem verified13 : validate block13 = true :=
-  checked_row (by decide +kernel) verified26 verified27
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row verified26 verified27
 private theorem verified6 : validate block6 = true :=
-  checked_row (by decide +kernel) verified12 verified13
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row verified12 verified13
 private theorem verified112 : validate block112 = true :=
-  checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row (by decide +kernel)
 private theorem verified113 : validate block113 = true :=
-  checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row (by decide +kernel)
 private theorem verified56 : validate block56 = true :=
-  checked_row (by decide +kernel) verified112 verified113
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row verified112 verified113
 private theorem verified114 : validate block114 = true :=
-  checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row (by decide +kernel)
 private theorem verified115 : validate block115 = true :=
-  checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row (by decide +kernel)
 private theorem verified57 : validate block57 = true :=
-  checked_row (by decide +kernel) verified114 verified115
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row verified114 verified115
 private theorem verified28 : validate block28 = true :=
-  checked_row (by decide +kernel) verified56 verified57
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row verified56 verified57
 private theorem verified116 : validate block116 = true :=
-  checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row (by decide +kernel)
 private theorem verified117 : validate block117 = true :=
-  checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row (by decide +kernel)
 private theorem verified58 : validate block58 = true :=
-  checked_row (by decide +kernel) verified116 verified117
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row verified116 verified117
 private theorem verified118 : validate block118 = true :=
-  checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row (by decide +kernel)
 private theorem verified119 : validate block119 = true :=
-  checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row (by decide +kernel)
 private theorem verified59 : validate block59 = true :=
-  checked_row (by decide +kernel) verified118 verified119
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row verified118 verified119
 private theorem verified29 : validate block29 = true :=
-  checked_row (by decide +kernel) verified58 verified59
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row verified58 verified59
 private theorem verified14 : validate block14 = true :=
-  checked_row (by decide +kernel) verified28 verified29
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row verified28 verified29
 private theorem verified120 : validate block120 = true :=
-  checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row (by decide +kernel)
 private theorem verified121 : validate block121 = true :=
-  checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row (by decide +kernel)
 private theorem verified60 : validate block60 = true :=
-  checked_row (by decide +kernel) verified120 verified121
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row verified120 verified121
 private theorem verified122 : validate block122 = true :=
-  checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row (by decide +kernel)
 private theorem verified123 : validate block123 = true :=
-  checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row (by decide +kernel)
 private theorem verified61 : validate block61 = true :=
-  checked_row (by decide +kernel) verified122 verified123
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row verified122 verified123
 private theorem verified30 : validate block30 = true :=
-  checked_row (by decide +kernel) verified60 verified61
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row verified60 verified61
 private theorem verified124 : validate block124 = true :=
-  checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row (by decide +kernel)
 private theorem verified125 : validate block125 = true :=
-  checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row (by decide +kernel)
 private theorem verified62 : validate block62 = true :=
-  checked_row (by decide +kernel) verified124 verified125
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row verified124 verified125
 private theorem verified126 : validate block126 = true :=
-  checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row (by decide +kernel)
 private theorem verified127 : validate block127 = true :=
-  checked_row (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row (by decide +kernel)
 private theorem verified63 : validate block63 = true :=
-  checked_row (by decide +kernel) verified126 verified127
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row verified126 verified127
 private theorem verified31 : validate block31 = true :=
-  checked_row (by decide +kernel) verified62 verified63
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row verified62 verified63
 private theorem verified15 : validate block15 = true :=
-  checked_row (by decide +kernel) verified30 verified31
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row verified30 verified31
 private theorem verified7 : validate block7 = true :=
-  checked_row (by decide +kernel) verified14 verified15
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row verified14 verified15
 private theorem verified3 : validate block3 = true :=
-  checked_row (by decide +kernel) verified6 verified7
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 20000000 in
+  checked_row verified6 verified7
 private theorem verified1 : validate block1 = true :=
-  checked_row (by decide +kernel) verified2 verified3
+  checked_row verified2 verified3
 theorem all_checked : validate table = true := verified1
 namespace Fast
 open Core243Event
@@ -5141,13 +4227,12 @@ theorem choices_eq (present : Bool) (s : Node) (lo hi : Nat) :
 
 end Fast
 
-
 end RowCache
 def tableChoices (present : Bool) (s : Node) (lo hi : Nat) : List Nat :=
   RowCache.Fast.choices present s lo hi
 
 theorem tableChoices_correct (present : Bool) (s : Node) (lo hi : Nat) :
-    tableChoices present s lo hi=choicesReference present s lo hi := by
+    tableChoices present s lo hi=choices present s lo hi := by
   rw [←baseline_eq_reference]
   simp only [tableChoices,RowCache.Fast.choices_eq,RowCache.choicesRow,baseline,RowCache.cached_eq RowCache.all_checked]
 
@@ -5429,8 +4514,6 @@ private def box159 : Box := ((80,⟨[23, 73, 127, 991, 6143],[1, 2],900752496322
 private def box160 : Box := ((80,⟨[73, 127, 991, 8831],[1, 2],562998201914349,50,8832⟩),PP77Packing.unpack 204 0x11c8e60619224bd1f380905e64d87121cb7413925209017a524179090212012a712640c3e0041389c47c3e40f823e1a8d1944871c049c5298007f89c4e939947c92214866308610842111a64c3f9610990843e1249c4a207d4a5208)
 private def box161 : Box := ((81,⟨[23, 73, 127, 991],[1, 1, 2],4398921518751,43,992⟩),PP77Packing.unpack 251 0x4fc03fc07fcee05fe07fe09fe0bfe0dfe0ffe11fea387c3e27207c3e1d50210c92484143e803e612aa482749c82747c3d535411f2180422d1f00924c09092199984840851a2455254027fc2bfc2ffc3e939212054a02602701064aa033fc5e519ad1fc2865092101548837fc5e1dfe271787ccc3e7103061c1f210921050c9a304482328209d0182)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
 private theorem facts :
   (((((((rowGood true box0 [] ∧ rowGood true box1 [box0]) ∧ (rowGood true box2 [] ∧ (rowGood true box3 [] ∧ rowGood true box4 [box3]))) ∧ ((rowGood true box5 [box4] ∧ rowGood true box6 []) ∧ (rowGood true box7 [] ∧ (rowGood true box8 [box1,box2] ∧ rowGood true box9 [])))) ∧ (((rowGood true box10 [] ∧ rowGood true box11 []) ∧ (rowGood true box12 [box10] ∧ (rowGood true box13 [] ∧ rowGood true box14 []))) ∧ ((rowGood true box15 [] ∧ rowGood true box16 []) ∧ (rowGood true box17 [] ∧ (rowGood true box18 [] ∧ rowGood true box19 []))))) ∧ ((((rowGood true box20 [] ∧ rowGood true box21 []) ∧ (rowGood true box22 [] ∧ (rowGood true box23 [box22,box21,box19,box20] ∧ rowGood true box24 []))) ∧ ((rowGood true box25 [] ∧ rowGood true box26 [box25,box24]) ∧ (rowGood true box27 [] ∧ (rowGood true box28 [box26,box27] ∧ rowGood true box29 [])))) ∧ (((rowGood true box30 [] ∧ rowGood true box31 [box30]) ∧ (rowGood true box32 [box29] ∧ (rowGood true box33 [box32,box31] ∧ rowGood true box34 []))) ∧ ((rowGood true box35 [] ∧ rowGood true box36 [box18]) ∧ (rowGood true box37 [box35] ∧ (rowGood true box38 [] ∧ rowGood true box39 [box23])))))) ∧ (((((rowGood true box40 [box34,box33] ∧ rowGood true box41 []) ∧ (rowGood true box42 [box17,box15,box16] ∧ (rowGood true box43 [] ∧ rowGood true box44 [box36,box39,box28,box40,box37,box38,box41]))) ∧ ((rowGood true box45 [] ∧ rowGood true box46 []) ∧ (rowGood true box47 [] ∧ (rowGood true box48 [] ∧ rowGood true box49 [box48])))) ∧ (((rowGood true box50 [box49] ∧ rowGood true box51 []) ∧ (rowGood true box52 [] ∧ (rowGood true box53 [] ∧ rowGood true box54 []))) ∧ ((rowGood true box55 [box54,box52,box53] ∧ rowGood true box56 [box50]) ∧ (rowGood true box57 [] ∧ (rowGood true box58 [] ∧ rowGood true box59 [box51]))))) ∧ ((((rowGood true box60 [] ∧ rowGood true box61 []) ∧ (rowGood true box62 [box60] ∧ (rowGood true box63 [] ∧ rowGood true box64 []))) ∧ ((rowGood true box65 [] ∧ rowGood true box66 [box63,box64,box62,box61,box65]) ∧ (rowGood true box67 [] ∧ (rowGood true box68 [box66] ∧ rowGood true box69 [])))) ∧ (((rowGood true box70 [] ∧ rowGood true box71 []) ∧ (rowGood true box72 [box70] ∧ (rowGood true box73 [] ∧ rowGood true box74 [box72,box71,box73]))) ∧ ((rowGood true box75 [] ∧ (rowGood true box76 [box75,box74] ∧ rowGood true box77 [box68,box67])) ∧ (rowGood true box78 [] ∧ (rowGood true box79 [] ∧ rowGood true box80 []))))))) ∧ ((((((rowGood true box81 [] ∧ rowGood true box82 [box80,box78,box79]) ∧ (rowGood true box83 [] ∧ (rowGood true box84 [box81] ∧ rowGood true box85 []))) ∧ ((rowGood true box86 [box85] ∧ rowGood true box87 []) ∧ (rowGood true box88 [box87] ∧ (rowGood true box89 [] ∧ rowGood true box90 [])))) ∧ (((rowGood true box91 [] ∧ rowGood true box92 [box91]) ∧ (rowGood true box93 [box90,box88,box89] ∧ (rowGood true box94 [box92] ∧ rowGood true box95 []))) ∧ ((rowGood true box96 [] ∧ rowGood true box97 []) ∧ (rowGood true box98 [box95,box96] ∧ (rowGood true box99 [] ∧ rowGood true box100 []))))) ∧ ((((rowGood true box101 [box100] ∧ rowGood true box102 []) ∧ (rowGood true box103 [] ∧ (rowGood true box104 [box103] ∧ rowGood true box105 []))) ∧ ((rowGood true box106 [box101,box102] ∧ rowGood true box107 []) ∧ (rowGood true box108 [box107] ∧ (rowGood true box109 [] ∧ rowGood true box110 [box109,box108])))) ∧ (((rowGood true box111 [] ∧ rowGood true box112 [box106,box104,box105,box111,box110]) ∧ (rowGood true box113 [] ∧ (rowGood true box114 [box93,box94] ∧ rowGood true box115 [box98,box97,box99]))) ∧ ((rowGood true box116 [box113,box114,box115,box112] ∧ rowGood true box117 [box86]) ∧ (rowGood true box118 [] ∧ (rowGood true box119 [box117,box118,box116] ∧ rowGood true box120 [])))))) ∧ (((((rowGood true box121 [] ∧ rowGood true box122 []) ∧ (rowGood true box123 [] ∧ (rowGood true box124 [] ∧ rowGood true box125 [box124,box123]))) ∧ ((rowGood true box126 [] ∧ rowGood true box127 [box126,box122,box125]) ∧ (rowGood true box128 [] ∧ (rowGood true box129 [] ∧ rowGood true box130 [box128,box129])))) ∧ (((rowGood true box131 [] ∧ rowGood true box132 []) ∧ (rowGood true box133 [] ∧ (rowGood true box134 [] ∧ rowGood true box135 [box132,box130,box131]))) ∧ ((rowGood true box136 [box135,box134,box133] ∧ rowGood true box137 [box82,box83,box84]) ∧ (rowGood true box138 [] ∧ (rowGood true box139 [] ∧ rowGood true box140 [box139]))))) ∧ ((((rowGood true box141 [] ∧ rowGood true box142 []) ∧ (rowGood true box143 [box142] ∧ (rowGood true box144 [box141] ∧ rowGood true box145 [box143]))) ∧ ((rowGood true box146 [] ∧ rowGood true box147 []) ∧ (rowGood true box148 [box14,box45,box42,box44,box47,box46,box43] ∧ (rowGood true box149 [box137,box119,box121,box120,box127,box136] ∧ rowGood true box150 [])))) ∧ (((rowGood true box151 [box140] ∧ rowGood true box152 [box77,box69,box76]) ∧ (rowGood true box153 [box138] ∧ (rowGood true box154 [box57,box58,box56,box59,box55] ∧ rowGood true box155 [box147]))) ∧ ((rowGood true box156 [] ∧ (rowGood true box157 [] ∧ rowGood true box158 [box11,box12,box13])) ∧ (rowGood true box159 [box9,box6,box8,box5,box7] ∧ (rowGood true box160 [box156] ∧ rowGood true box161 [box159,box158,box148,box154,box152,box149,box153,box151,box150,box146,box144,box145,box155,box160,box157])))))))) :=
   ⟨⟨⟨⟨⟨⟨⟨(by decide +kernel),(by decide +kernel)⟩,⟨(by decide +kernel),⟨(by decide +kernel),(by decide +kernel)⟩⟩⟩,⟨⟨(by decide +kernel),(by decide +kernel)⟩,⟨(by decide +kernel),⟨(by decide +kernel),(by decide +kernel)⟩⟩⟩⟩,⟨⟨⟨(by decide +kernel),(by decide +kernel)⟩,⟨(by decide +kernel),⟨(by decide +kernel),(by decide +kernel)⟩⟩⟩,⟨⟨(by decide +kernel),(by decide +kernel)⟩,⟨(by decide +kernel),⟨(by decide +kernel),(by decide +kernel)⟩⟩⟩⟩⟩,⟨⟨⟨⟨(by decide +kernel),(by decide +kernel)⟩,⟨(by decide +kernel),⟨(by decide +kernel),(by decide +kernel)⟩⟩⟩,⟨⟨(by decide +kernel),(by decide +kernel)⟩,⟨(by decide +kernel),⟨(by decide +kernel),(by decide +kernel)⟩⟩⟩⟩,⟨⟨⟨(by decide +kernel),(by decide +kernel)⟩,⟨(by decide +kernel),⟨(by decide +kernel),(by decide +kernel)⟩⟩⟩,⟨⟨(by decide +kernel),(by decide +kernel)⟩,⟨(by decide +kernel),⟨(by decide +kernel),(by decide +kernel)⟩⟩⟩⟩⟩⟩,⟨⟨⟨⟨⟨(by decide +kernel),(by decide +kernel)⟩,⟨(by decide +kernel),⟨(by decide +kernel),(by decide +kernel)⟩⟩⟩,⟨⟨(by decide +kernel),(by decide +kernel)⟩,⟨(by decide +kernel),⟨(by decide +kernel),(by decide +kernel)⟩⟩⟩⟩,⟨⟨⟨(by decide +kernel),(by decide +kernel)⟩,⟨(by decide +kernel),⟨(by decide +kernel),(by decide +kernel)⟩⟩⟩,⟨⟨(by decide +kernel),(by decide +kernel)⟩,⟨(by decide +kernel),⟨(by decide +kernel),(by decide +kernel)⟩⟩⟩⟩⟩,⟨⟨⟨⟨(by decide +kernel),(by decide +kernel)⟩,⟨(by decide +kernel),⟨(by decide +kernel),(by decide +kernel)⟩⟩⟩,⟨⟨(by decide +kernel),(by decide +kernel)⟩,⟨(by decide +kernel),⟨(by decide +kernel),(by decide +kernel)⟩⟩⟩⟩,⟨⟨⟨(by decide +kernel),(by decide +kernel)⟩,⟨(by decide +kernel),⟨(by decide +kernel),(by decide +kernel)⟩⟩⟩,⟨⟨(by decide +kernel),⟨(by decide +kernel),(by decide +kernel)⟩⟩,⟨(by decide +kernel),⟨(by decide +kernel),(by decide +kernel)⟩⟩⟩⟩⟩⟩⟩,⟨⟨⟨⟨⟨⟨(by decide +kernel),(by decide +kernel)⟩,⟨(by decide +kernel),⟨(by decide +kernel),(by decide +kernel)⟩⟩⟩,⟨⟨(by decide +kernel),(by decide +kernel)⟩,⟨(by decide +kernel),⟨(by decide +kernel),(by decide +kernel)⟩⟩⟩⟩,⟨⟨⟨(by decide +kernel),(by decide +kernel)⟩,⟨(by decide +kernel),⟨(by decide +kernel),(by decide +kernel)⟩⟩⟩,⟨⟨(by decide +kernel),(by decide +kernel)⟩,⟨(by decide +kernel),⟨(by decide +kernel),(by decide +kernel)⟩⟩⟩⟩⟩,⟨⟨⟨⟨(by decide +kernel),(by decide +kernel)⟩,⟨(by decide +kernel),⟨(by decide +kernel),(by decide +kernel)⟩⟩⟩,⟨⟨(by decide +kernel),(by decide +kernel)⟩,⟨(by decide +kernel),⟨(by decide +kernel),(by decide +kernel)⟩⟩⟩⟩,⟨⟨⟨(by decide +kernel),(by decide +kernel)⟩,⟨(by decide +kernel),⟨(by decide +kernel),(by decide +kernel)⟩⟩⟩,⟨⟨(by decide +kernel),(by decide +kernel)⟩,⟨(by decide +kernel),⟨(by decide +kernel),(by decide +kernel)⟩⟩⟩⟩⟩⟩,⟨⟨⟨⟨⟨(by decide +kernel),(by decide +kernel)⟩,⟨(by decide +kernel),⟨(by decide +kernel),(by decide +kernel)⟩⟩⟩,⟨⟨(by decide +kernel),(by decide +kernel)⟩,⟨(by decide +kernel),⟨(by decide +kernel),(by decide +kernel)⟩⟩⟩⟩,⟨⟨⟨(by decide +kernel),(by decide +kernel)⟩,⟨(by decide +kernel),⟨(by decide +kernel),(by decide +kernel)⟩⟩⟩,⟨⟨(by decide +kernel),(by decide +kernel)⟩,⟨(by decide +kernel),⟨(by decide +kernel),(by decide +kernel)⟩⟩⟩⟩⟩,⟨⟨⟨⟨(by decide +kernel),(by decide +kernel)⟩,⟨(by decide +kernel),⟨(by decide +kernel),(by decide +kernel)⟩⟩⟩,⟨⟨(by decide +kernel),(by decide +kernel)⟩,⟨(by decide +kernel),⟨(by decide +kernel),(by decide +kernel)⟩⟩⟩⟩,⟨⟨⟨(by decide +kernel),(by decide +kernel)⟩,⟨(by decide +kernel),⟨(by decide +kernel),(by decide +kernel)⟩⟩⟩,⟨⟨(by decide +kernel),⟨(by decide +kernel),(by decide +kernel)⟩⟩,⟨(by decide +kernel),⟨(by decide +kernel),(by decide +kernel)⟩⟩⟩⟩⟩⟩⟩⟩
