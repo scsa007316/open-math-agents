@@ -60,34 +60,18 @@ theorem OMA.aux {n s : ℕ} (P : Set (Fin n → ℝ)) (a : Fin s → Fin n → �
     refine ⟨p + ∑ i, Int.fract (l i) • (fun j => (a i j : ℝ)), subset_convexHull ℝ _ ⟨?_, ?_⟩,
       ∑ i, ((⌊l i⌋ : ℤ) : ℝ) • (fun j => (a i j : ℝ)),
       ⟨fun i => ((⌊l i⌋ : ℤ) : ℝ), fun i => by
-        have h := Int.floor_nonneg.mpr (hl i)
         show (0 : ℝ) ≤ ((⌊l i⌋ : ℤ) : ℝ)
-        exact_mod_cast h, rfl⟩, ?_⟩
+        exact_mod_cast Int.floor_nonneg.mpr (hl i), rfl⟩, ?_⟩
     · exact ⟨p, hp, _, ⟨fun i => Int.fract (l i),
         fun i => ⟨Int.fract_nonneg _, (Int.fract_lt_one _).le⟩, rfl⟩, rfl⟩
-    · have hx' : p + ∑ i, l i • (fun j => (a i j : ℝ)) ∈ lattice n := hx
-      have := OMA.lattice_sub hx' hz
-      rw [hsplit] at this
-      convert this using 1
-      abel
-    · show p + ∑ i, Int.fract (l i) • (fun j => (a i j : ℝ)) +
-          ∑ i, ((⌊l i⌋ : ℤ) : ℝ) • (fun j => (a i j : ℝ)) = p + ∑ i, l i • (fun j => (a i j : ℝ))
-      rw [hsplit]; abel
+    · simpa only [hsplit, ← add_assoc, add_sub_cancel_right] using OMA.lattice_sub hx hz
+    · simp only [add_assoc, ← hsplit]
   · set K := convexHull ℝ ((P + cone a) ∩ lattice n) with hK
     have hKc : Convex ℝ K := convex_convexHull ℝ _
     -- translation by a single generator direction keeps K
     have hgen : ∀ (i : Fin s) (t : ℝ), 0 ≤ t → ∀ y ∈ K, y + t • (fun j => (a i j : ℝ)) ∈ K := by
-      intro i t ht
-      have hconv : Convex ℝ {y : Fin n → ℝ | y + t • (fun j => (a i j : ℝ)) ∈ K} := by
-        intro y hy y' hy' u v hu hv huv
-        have := hKc hy hy' hu hv huv
-        show u • y + v • y' + t • (fun j => (a i j : ℝ)) ∈ K
-        convert this using 1
-        ext j
-        simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
-        linear_combination (-(t * (a i j : ℝ))) * huv
-      intro y hy
-      refine convexHull_min ?_ hconv hy
+      intro i t ht y hy
+      refine convexHull_min ?_ (hKc.translate_preimage_left (t • (fun j => (a i j : ℝ)))) hy
       rintro w ⟨⟨p, hp, c, hc, rfl⟩, hw⟩
       have hmem : ∀ k : ℤ, 0 ≤ k → p + c + (k : ℝ) • (fun j => (a i j : ℝ)) ∈ K := by
         intro k hk

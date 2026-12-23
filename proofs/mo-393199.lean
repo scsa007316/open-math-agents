@@ -47,11 +47,8 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_393199.main) := by
       Polynomial.rootMultiplicity_eq_zero (by simp [Polynomial.IsRoot])]
   have hAstable (z : ℂ) (hz : Polynomial.aeval z A.charpoly = 0) (hz1 : z ≠ 1) :
       ‖z‖ < 1 := by
-    rw [hApoly] at hz
-    simp only [map_mul, map_sub, Polynomial.aeval_X, map_one] at hz
-    obtain hz | hz := mul_eq_zero.mp hz
-    · simp [hz]
-    · exact (hz1 (sub_eq_zero.mp hz)).elim
+    simp [hApoly, sub_ne_zero.mpr hz1] at hz
+    simp [hz]
   have hBstable : stable (0 : M₂) := by
     intro z hz
     rw [Matrix.charpoly_fin_two] at hz
@@ -68,19 +65,13 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_393199.main) := by
   have he₄ : e ≤ 1 / 4 := min_le_right _ _
   specialize hstable e ⟨he, heδ⟩
   let p := (block A 0 C₀ e).charpoly
-  have hp₁ : p.eval 1 < 0 := by
-    change (block A 0 C₀ e).charpoly.eval 1 < 0
-    rw [perturbation_eval e 1 one_ne_zero]
-    norm_num
-    nlinarith [mul_pos he (show 0 < 1 - 2 * e by linarith)]
-  have hp₂ : 0 < p.eval 2 := by
-    change 0 < (block A 0 C₀ e).charpoly.eval 2
-    rw [perturbation_eval e 2 (by norm_num)]
-    norm_num
-    nlinarith [sq_nonneg e]
   obtain ⟨t, ht, hp⟩ :=
     intermediate_value_Icc (by norm_num : (1 : ℝ) ≤ 2) p.continuous.continuousOn
-      (show 0 ∈ Set.Icc (p.eval 1) (p.eval 2) from ⟨hp₁.le, hp₂.le⟩)
+      (show 0 ∈ Set.Icc (p.eval 1) (p.eval 2) by
+        unfold p
+        rw [Set.mem_Icc, perturbation_eval e 1 one_ne_zero, perturbation_eval e 2 (by norm_num)]
+        norm_num
+        constructor <;> nlinarith [mul_pos he (show 0 < 1 - 2 * e by linarith)])
   have htt : 1 ≤ t := ht.1
   change p.eval t = 0 at hp
   have hroot : Polynomial.aeval (t : ℂ) p = 0 := by

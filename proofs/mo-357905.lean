@@ -21,21 +21,16 @@ lemma y₂_deriv (x : ℝ) : HasDerivAt y₂ (f x (y₂ x)) x := by
     apply (hasDerivAt_const x (0 : ℝ)).congr_of_eventuallyEq
     filter_upwards [Iio_mem_nhds hx] with z hz
     simp [y₂, not_lt.mpr (le_of_lt (Set.mem_Iio.mp hz))]
-  · rw [show y₂ 0 = 0 by simp [y₂], show f 0 0 = 0 by simp [f]]
-    have h1 : HasDerivWithinAt y₂ 0 (Set.Iic 0) 0 := by
-      apply (hasDerivAt_const (0 : ℝ) (0 : ℝ)).hasDerivWithinAt.congr
-      · intro z hz; simp [y₂, not_lt.mpr (show z ≤ 0 from hz)]
-      · simp [y₂]
-    have h2 : HasDerivWithinAt y₂ 0 (Set.Ici 0) 0 := by
-      have this : HasDerivWithinAt (fun x : ℝ => x ^ 3) 0 (Set.Ici 0) 0 := by
-        simpa using (hasDerivAt_pow 3 (0 : ℝ)).hasDerivWithinAt (s := Set.Ici 0)
-      apply this.congr
-      · intro z hz
-        rcases (show (0 : ℝ) ≤ z from hz).lt_or_eq with h | rfl <;> simp [y₂, *]
-      · simp [y₂]
-    have := h1.union h2
-    rw [Set.Iic_union_Ici] at this
-    exact this.hasDerivAt Filter.univ_mem
+  · have hs : slope y₂ 0 = fun t => (max t 0)^2 := by
+      funext t
+      rw [slope_def_field]
+      by_cases ht : 0 < t
+      · simp [y₂, ht, max_eq_left ht.le]
+        field_simp
+      · simp [y₂, ht, max_eq_right (le_of_not_gt ht)]
+    rw [hasDerivAt_iff_tendsto_slope, hs]
+    have hc : Continuous (fun t : ℝ => (max t 0)^2) := by fun_prop
+    simpa [f, y₂] using hc.continuousWithinAt (s := {0}ᶜ) (x := 0) |>.tendsto
   · have hy : y₂ x = x ^ 3 := by simp [y₂, hx]
     rw [hy, show f x (x ^ 3) = 3 * x ^ 2 by simp [f, hx, pow_ne_zero 3 hx.ne']]
     refine ((hasDerivAt_pow 3 x).congr_of_eventuallyEq ?_).congr_deriv (by norm_num)
@@ -52,8 +47,7 @@ lemma classify (y : ℝ → ℝ) (h0 : y 0 = 0) (hd : ∀ x, HasDerivAt y (f x (
       rw [f, if_neg bad.1, if_neg (fun h => bad.2 h.1 h.2)]
     have hz : f 0 (y 0) = 0 := by simp [f, h0]
     have middle : (-1/2 : ℝ) ∈ Set.Icc (f x (y x)) (f 0 (y 0)) := by
-      rw [hx,hz]
-      constructor <;> norm_num
+      norm_num [hx, hz]
     obtain ⟨z, -, h⟩ := connected.out ⟨x, Set.mem_univ _, rfl⟩ ⟨0, Set.mem_univ _, rfl⟩ middle
     change f z (y z) = -1/2 at h
     unfold f at h

@@ -12,17 +12,11 @@ theorem core {X Y E : Type*} [MeasurableSpace X] [MetricSpace Y] [MeasurableSpac
     (ι : Y → E) (hι : Isometry ι) :
     ∃ S : Set (X → Y), S.Countable ∧ S ⊆ LpSet μ p ∧
       ∀ f ∈ LpSet μ p, ∀ ε : ℝ, 0 < ε → ∃ g ∈ S, Dp μ p f g < ENNReal.ofReal ε := by
-  obtain ⟨P, hP⟩ : ∃ P : ENNReal, P = ENNReal.ofReal p := ⟨_, rfl⟩
-  have hP1 : 1 ≤ P := by
-    rw [hP, ← ENNReal.ofReal_one]
-    exact ENNReal.ofReal_le_ofReal hp
-  have hP0 : P ≠ 0 := (lt_of_lt_of_le one_pos hP1).ne'
-  have hPtop : P ≠ ⊤ := by
-    rw [hP]
-    exact ENNReal.ofReal_ne_top
-  have hPr : P.toReal = p := by
-    rw [hP]
-    exact ENNReal.toReal_ofReal (by linarith)
+  let P := ENNReal.ofReal p
+  have hP1 : 1 ≤ P := by simpa only [ENNReal.ofReal_one] using ENNReal.ofReal_le_ofReal hp
+  have hP0 : P ≠ 0 := (one_pos.trans_le hP1).ne'
+  have hPtop : P ≠ ⊤ := ENNReal.ofReal_ne_top
+  have hPr : P.toReal = p := ENNReal.toReal_ofReal (by linarith)
   have hp0 : 0 < p := by linarith
   have : Fact (1 ≤ P) := ⟨hP1⟩
   have : Fact (P ≠ ⊤) := ⟨hPtop⟩
@@ -39,13 +33,7 @@ theorem core {X Y E : Type*} [MeasurableSpace X] [MetricSpace Y] [MeasurableSpac
         lintegral_congr fun x => by rw [← edist_eq_enorm_sub, hι.edist_eq]
       rw [e]
       exact hy₀.ne
-    have h2 : MemLp (fun _ : X => ι y₀) P μ := memLp_const _
-    have h3 := h1.add h2
-    have e : ((fun x => ι (f x) - ι y₀) + fun _ : X => ι y₀) = fun x => ι (f x) := by
-      funext x
-      simp
-    rw [e] at h3
-    exact h3
+    simpa [Pi.add_def] using h1.add (memLp_const (ι y₀))
   have hdist : ∀ (f g : X → Y) (hf : f ∈ LpSet μ p) (hg : g ∈ LpSet μ p),
       edist ((hmem f hf).toLp _) ((hmem g hg).toLp _) = Dp μ p f g := by
     intro f g hf hg
@@ -55,23 +43,15 @@ theorem core {X Y E : Type*} [MeasurableSpace X] [MetricSpace Y] [MeasurableSpac
     exact lintegral_congr fun x => by
       rw [Pi.sub_apply, ← edist_eq_enorm_sub, hι.edist_eq]
   -- the image of L^p(X,Y) in the second-countable space `Lp E P μ`
-  obtain ⟨A, hA⟩ : ∃ A : Set (Lp E P μ),
-      A = {u | ∃ (f : X → Y) (hf : f ∈ LpSet μ p), u = (hmem f hf).toLp _} := ⟨_, rfl⟩
+  let A := {u : Lp E P μ | ∃ (f : X → Y) (hf : f ∈ LpSet μ p), u = (hmem f hf).toLp _}
   obtain ⟨t, htA, htc, hAt⟩ := (IsSeparable.of_separableSpace A).exists_countable_dense_subset
-  have hch : ∀ u : t, ∃ (f : X → Y) (hf : f ∈ LpSet μ p), (u : Lp E P μ) = (hmem f hf).toLp _ := by
-    intro u
-    have := htA u.2
-    rw [hA] at this
-    exact this
-  choose φ hφ hφeq using hch
+  choose φ hφ hφeq using fun u : t => htA u.2
   have : Countable t := htc.to_subtype
   refine ⟨Set.range φ, Set.countable_range φ, ?_, ?_⟩
   · rintro _ ⟨u, rfl⟩
     exact hφ u
   · intro f hf ε hε
-    have hfA : (hmem f hf).toLp _ ∈ A := by
-      rw [hA]
-      exact ⟨f, hf, rfl⟩
+    have hfA : (hmem f hf).toLp _ ∈ A := ⟨f, hf, rfl⟩
     obtain ⟨b, hb, hdb⟩ := Metric.mem_closure_iff.mp (hAt hfA) ε hε
     refine ⟨φ ⟨b, hb⟩, ⟨⟨b, hb⟩, rfl⟩, ?_⟩
     rw [← hdist f _ hf (hφ ⟨b, hb⟩), ← hφeq ⟨b, hb⟩]

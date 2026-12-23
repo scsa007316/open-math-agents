@@ -42,19 +42,19 @@ def H : Subgroup G where
   one_mem' _ := pA_one
   inv_mem' ha i := pA_inv _ (ha i)
 
-def P (n i : ℕ) (x : D) : Prop := (i < n → x = 1) ∧ (n ≤ i → pB x = true)
+def P (n i : ℕ) (x : D) : Prop := (i < n → x = 1) ∧ pB x = true
 
 def N (n : ℕ) : Subgroup G where
   carrier := {g | ∀ i, P n i (g i)}
   mul_mem' := by
     intro a b ha hb i
-    refine ⟨fun h => ?_, fun h => pB_mul _ _ ((ha i).2 h) ((hb i).2 h)⟩
+    refine ⟨fun h => ?_, pB_mul _ _ (ha i).2 (hb i).2⟩
     show a i * b i = 1
     rw [(ha i).1 h, (hb i).1 h, one_mul]
-  one_mem' := fun i => ⟨fun _ => rfl, fun _ => pB_one⟩
+  one_mem' := fun i => ⟨fun _ => rfl, pB_one⟩
   inv_mem' := by
     intro a ha i
-    refine ⟨fun h => ?_, fun h => pB_inv _ ((ha i).2 h)⟩
+    refine ⟨fun h => ?_, pB_inv _ (ha i).2⟩
     show (a i)⁻¹ = 1
     rw [(ha i).1 h, inv_one]
 
@@ -88,35 +88,16 @@ theorem OMA.solution : type_of% @OMA.S_mo_405877.main := by
   have hNcl : ∀ n, IsClosed ((N n : Subgroup G) : Set G) := fun n => isClosed_pi (P n)
   have hNnorm : ∀ n, (N n).Normal := by
     intro n
-    refine ⟨fun a ha g i => ⟨fun h => ?_, fun h => pB_conj _ _ ((ha i).2 h)⟩⟩
+    refine ⟨fun a ha g i => ⟨fun h => ?_, pB_conj _ _ (ha i).2⟩⟩
     show g i * a i * (g i)⁻¹ = 1
     rw [(ha i).1 h, mul_one, mul_inv_cancel]
   have hNcomm : ∀ n, ∀ x ∈ N n, ∀ y ∈ N n, x * y = y * x := by
     intro n x hx y hy
     funext i
-    show x i * y i = y i * x i
-    by_cases h : i < n
-    · rw [(hx i).1 h, (hy i).1 h]
-    · exact pB_comm _ _ ((hx i).2 (by omega)) ((hy i).2 (by omega))
-  have hinter : ∀ n m, N n ⊓ N m = N (max n m) := by
-    intro n m
-    ext g
-    simp only [Subgroup.mem_inf]
-    constructor
-    · rintro ⟨h1, h2⟩ i
-      refine ⟨fun h => ?_, fun h => (h1 i).2 (by omega)⟩
-      rcases le_total n m with hnm | hnm
-      · exact (h2 i).1 (by omega)
-      · exact (h1 i).1 (by omega)
-    · intro h
-      refine ⟨fun i => ⟨fun hi => (h i).1 (by omega), fun hi => ?_⟩,
-        fun i => ⟨fun hi => (h i).1 (by omega), fun hi => ?_⟩⟩
-      · by_cases hm : i < max n m
-        · rw [(h i).1 hm]; exact pB_one
-        · exact (h i).2 (by omega)
-      · by_cases hm : i < max n m
-        · rw [(h i).1 hm]; exact pB_one
-        · exact (h i).2 (by omega)
+    exact pB_comm _ _ (hx i).2 (hy i).2
+  have hanti : Antitone N := by
+    intro n m h g hg i
+    exact ⟨fun hi => (hg i).1 (hi.trans_le h), (hg i).2⟩
   have hbot : (⨅ M ∈ Set.range N, M) = ⊥ := by
     rw [eq_bot_iff]
     intro g hg
@@ -138,21 +119,20 @@ theorem OMA.solution : type_of% @OMA.S_mo_405877.main := by
       exact ⟨hNcl n, hNnorm n, comm_lcs _ (hNcomm n)⟩)
     (by
       rintro _ ⟨n, rfl⟩ _ ⟨m, rfl⟩
-      exact ⟨max n m, (hinter n m).symm⟩)
+      rcases le_total n m with h | h
+      · exact ⟨m, (inf_eq_right.mpr (hanti h)).symm⟩
+      · exact ⟨n, (inf_eq_left.mpr (hanti h)).symm⟩)
     hbot hHcl hHnorm hHcomm
   obtain ⟨wa, wb, wne⟩ := witness
-  let x : G := fun i => if i = n then DihedralGroup.r 1 else 1
+  let x : G := fun _ => DihedralGroup.r 1
   let y : G := fun i => if i = n then DihedralGroup.sr 0 else 1
-  have hx : x ∈ H ⊔ N n := Subgroup.mem_sup_left (fun i => by
-    by_cases h : i = n
-    · simp [x, h, wa]
-    · simp [x, h, pA_one])
+  have hx : x ∈ H ⊔ N n := Subgroup.mem_sup_left (fun _ => wa)
   have hy : y ∈ H ⊔ N n := Subgroup.mem_sup_right (fun i => by
-    refine ⟨fun hi => ?_, fun hi => ?_⟩
+    refine ⟨fun hi => ?_, ?_⟩
     · simp [y, show i ≠ n by omega]
     · by_cases h : i = n
       · simp [y, h, wb]
       · simp [y, h, pB_one])
   have hc := congrFun (lcs_comm _ hM x hx y hy) n
-  simp [x, y] at hc
-  exact absurd hc (by decide)
+  simp only [Pi.mul_apply, x, y] at hc
+  exact wne hc
