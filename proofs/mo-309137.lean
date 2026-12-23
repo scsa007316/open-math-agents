@@ -23,29 +23,14 @@ private def pairedCliques (m : ℕ) : SimpleGraph (Bool × Fin m) where
     exact h.1 rfl
 
 private theorem paired_connected {m : ℕ} (hm : 0 < m) : (pairedCliques m).Connected := by
-  have hPre : (pairedCliques m).Preconnected := by
-    intro x y
-    by_cases hxy : x = y
-    · subst y
-      exact SimpleGraph.Reachable.refl _
-    · by_cases hLeft : x.1 = y.1
-      · exact SimpleGraph.Adj.reachable ⟨hxy,Or.inl hLeft⟩
-      · by_cases hRight : x.2 = y.2
-        · exact SimpleGraph.Adj.reachable ⟨hxy,Or.inr hRight⟩
-        · let z := (x.1,y.2)
-          have hxz : (pairedCliques m).Adj x z := by
-            refine ⟨?_,Or.inl rfl⟩
-            intro h
-            have he : x.2 = z.2 := congrArg Prod.snd h
-            exact hRight he
-          have hzy : (pairedCliques m).Adj z y := by
-            refine ⟨?_,Or.inr rfl⟩
-            intro h
-            have he : z.1 = y.1 := congrArg Prod.fst h
-            exact hLeft he
-          exact hxz.reachable.trans hzy.reachable
   let _ : Nonempty (Bool × Fin m) := ⟨(false,⟨0,hm⟩)⟩
-  exact ⟨hPre⟩
+  have step (x y : Bool × Fin m) (h : x.1 = y.1 ∨ x.2 = y.2) :
+      (pairedCliques m).Reachable x y := by
+    by_cases e : x = y
+    · subst y; exact SimpleGraph.Reachable.refl _
+    exact SimpleGraph.Adj.reachable ⟨e, h⟩
+  refine ⟨fun x y => ?_⟩
+  exact (step x (x.1,y.2) (.inl rfl)).trans (step _ y (.inr rfl))
 
 private theorem paired_vees {m : ℕ} (hm : 2 ≤ m) : AllEdgesInVees (pairedCliques m) := by
   intro x y h
@@ -56,16 +41,9 @@ private theorem paired_vees {m : ℕ} (hm : 2 ≤ m) : AllEdgesInVees (pairedCli
     intro hyz
     exact hyz.2.elim (fun hh => hNe (he.trans hh))
       (fun hh => h.1 (Prod.ext he hh.symm))
-  · let i : Fin m := ⟨0,by omega⟩
-    let j : Fin m := ⟨1,by omega⟩
-    let k := if x.2 = i then j else i
-    have hk : x.2 ≠ k := by
-      by_cases hxi : x.2 = i
-      · simp [k,hxi]
-        intro heq
-        have h := congrArg Fin.val heq
-        contradiction
-      · simp [k,hxi]
+  · let _ : Nontrivial (Fin m) := Fin.nontrivial_iff_two_le.mpr hm
+    obtain ⟨k, hne⟩ := exists_ne x.2
+    have hk := hne.symm
     let z := (x.1,k)
     refine ⟨z,Or.inl ⟨⟨fun hh => hk (congrArg Prod.snd hh),Or.inl rfl⟩,?_⟩⟩
     intro hyz

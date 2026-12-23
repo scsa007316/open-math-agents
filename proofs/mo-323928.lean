@@ -6,9 +6,9 @@ open OMA.S_mo_323928 Module
 -- Yes, always: `K`-linearly independent solutions are `L`-linearly independent, so there are at
 -- most `n` of them. Induct on the family. If `v a = ∑ cᵢ vᵢ` over `L` with the `vᵢ` independent
 -- over `L`, applying `A` and `σ` gives `∑ (σ cᵢ - cᵢ) σ(vᵢ) = 0`. The vectors `σ(vᵢ)` are again
--- independent over `L` (a left inverse of the matrix of the `vᵢ`, made from coordinate
--- functionals of an extended basis, maps under `σ` to a left inverse of the matrix of the
--- `σ(vᵢ)`). Hence `σ cᵢ = cᵢ`, so all `cᵢ ∈ K`, contradicting independence over `K`.
+-- independent over L. A left inverse of the synthesis map supplies coordinate
+-- functionals, and mapping their entries by σ preserves the duality relations.
+-- Hence σ cᵢ = cᵢ, contradicting independence over the fixed field.
 
 namespace OMA.P_mo_323928
 
@@ -20,70 +20,27 @@ def sv (x : Fin n → L) : Fin n → L := fun k => σ (x k)
 theorem star {ι : Type} (v : ι → Fin n → L) (s : Set ι) (hv : LinearIndepOn L v s) :
     LinearIndepOn L (fun i => sv σ (v i)) s := by
   classical
-  rw [linearIndepOn_iff]
-  intro l hl hcomb
-  have hsupp : ∀ i ∈ l.support, i ∈ s := fun i hi => (Finsupp.mem_supported L l).1 hl hi
-  have hS : LinearIndepOn L id (v '' s) := hv.id_image
-  ext j
-  rw [Finsupp.coe_zero, Pi.zero_apply]
-  by_cases hj : j ∈ s
-  · have hjmem : v j ∈ hS.extend (Set.subset_univ _) :=
-      hS.subset_extend (Set.subset_univ _) (Set.mem_image_of_mem v hj)
-    let φ := (Basis.extend hS).coord ⟨v j, hjmem⟩
-    have hφ : ∀ i ∈ s, φ (v i) = if i = j then 1 else 0 := by
-      intro i hi
-      have himem : v i ∈ hS.extend (Set.subset_univ _) :=
-        hS.subset_extend (Set.subset_univ _) (Set.mem_image_of_mem v hi)
-      have hvi : v i = Basis.extend hS ⟨v i, himem⟩ := by
-        rw [Basis.extend_apply_self]
-      rw [hvi, Basis.coord_apply, Basis.repr_self, Finsupp.single_apply]
-      by_cases hij : i = j
-      · subst hij
-        simp
-      · have hne : (⟨v i, himem⟩ : hS.extend (Set.subset_univ _)) ≠ ⟨v j, hjmem⟩ := by
-          intro h
-          exact hij (hv.injOn hi hj (congrArg Subtype.val h))
-        rw [if_neg hne, if_neg hij]
-    let B : Fin n → L := fun k => φ (fun m => if k = m then 1 else 0)
-    have hφsum : ∀ x : Fin n → L, φ x = ∑ k, x k * B k := by
-      intro x
-      rw [LinearMap.pi_apply_eq_sum_univ φ x]
-      rfl
-    have key : ∀ i ∈ s, ∑ k, σ (v i k) * σ (B k) = if i = j then 1 else 0 := by
-      intro i hi
-      have h1 := hφ i hi
-      rw [hφsum] at h1
-      have h2 := congrArg σ h1
-      rw [map_sum] at h2
-      simp only [map_mul] at h2
-      rw [h2]
-      split_ifs <;> simp
-    have hk : ∀ k, ∑ i ∈ l.support, l i * σ (v i k) = 0 := by
-      intro k
-      have := congrFun hcomb k
-      rw [Finsupp.linearCombination_apply, Finsupp.sum] at this
-      simpa [sv, Finset.sum_apply] using this
-    calc l j = ∑ i ∈ l.support, l i * (if i = j then 1 else 0) := by
-          simp only [mul_ite, mul_one, mul_zero, Finset.sum_ite_eq', Finsupp.mem_support_iff]
-          split_ifs with h
-          · rfl
-          · push_neg at h
-            exact h
-      _ = ∑ i ∈ l.support, l i * ∑ k, σ (v i k) * σ (B k) := by
-          apply Finset.sum_congr rfl
-          intro i hi
-          rw [key i (hsupp i hi)]
-      _ = ∑ k, σ (B k) * ∑ i ∈ l.support, l i * σ (v i k) := by
-          simp only [Finset.mul_sum]
-          rw [Finset.sum_comm]
-          apply Finset.sum_congr rfl
-          intro k _
-          apply Finset.sum_congr rfl
-          intro i _
-          ring
-      _ = 0 := by simp [hk]
-  · by_contra h
-    exact hj (hsupp j (Finsupp.mem_support_iff.2 h))
+  let w : s → Fin n → L := fun i => v i
+  have hw : LinearIndependent L w := hv
+  obtain ⟨g, hg⟩ := LinearMap.exists_leftInverse_of_injective _
+    (linearIndependent_iff_ker.mp hw)
+  let φ (i : s) : Dual L (Fin n → L) := (Finsupp.lapply i).comp g
+  let ψ (i : s) : Dual L (Fin n → L) :=
+    ∑ k : Fin n, σ (φ i (fun j => if k = j then 1 else 0)) • LinearMap.proj k
+  have key (i j : s) : ψ i (sv σ (w j)) = σ (Finsupp.single j (1 : L) i) := by
+    have h := LinearMap.congr_fun hg (Finsupp.single j 1)
+    simp only [LinearMap.comp_apply, Finsupp.linearCombination_single, one_smul,
+      LinearMap.id_apply] at h
+    change g (w j) = _ at h
+    have e : φ i (w j) = Finsupp.single j (1 : L) i := by simp [φ, h]
+    rw [← e, LinearMap.pi_apply_eq_sum_univ (φ i)]
+    simp [ψ, sv, LinearMap.sum_apply, map_sum, mul_comm]
+  change LinearIndependent L (fun i : s => sv σ (w i))
+  refine LinearIndependent.of_pairwise_dual_eq_zero_one _ ψ ?_ ?_
+  · intro i j hij
+    simp [key, hij.symm]
+  · intro i
+    simp [key]
 
 theorem descent {ι : Type} (A : Matrix (Fin n) (Fin n) L) (v : ι → Fin n → L)
     (hsol : ∀ i, A.mulVec (v i) = sv σ (v i)) (s : Finset ι) :

@@ -16,12 +16,6 @@ lemma one_le_norm {z : ℂ} (hz : 0 ≤ z.re) : 1 ≤ ‖1 + z‖ := by
   have h2 := Complex.re_le_norm (1 + z)
   linarith
 
-lemma ne_zero' {z : ℂ} (hz : 0 ≤ z.re) : 1 + z ≠ 0 := by
-  intro h
-  have := one_le_norm hz
-  rw [h, norm_zero] at this
-  linarith
-
 lemma norm_g (n : ℕ) {z : ℂ} : ‖g n z‖ = ((n : ℝ) + 1)⁻¹ * ‖1 + z‖ ^ (-e n) := by
   unfold g
   rw [norm_mul, Complex.norm_cpow_real, norm_inv]
@@ -67,19 +61,6 @@ end OMA.P_mo_92680
 open OMA.P_mo_92680 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_92680.main) := by
   intro h
-  have hA : ∀ n, DifferentiableOn ℂ (g n) {z | 0 < z.re} ∧ ContinuousOn (g n) {z | 0 ≤ z.re} ∧
-      ∃ ε > (0 : ℝ), ∃ M > (0 : ℝ), ∀ z : ℂ, 0 ≤ z.re → ‖g n z‖ ≤ M * (1 + ‖z‖) ^ (-ε) := by
-    intro n
-    refine ⟨fun z hz => (diff_g n (le_of_lt hz)).differentiableWithinAt,
-      fun z hz => (diff_g n hz).continuousAt.continuousWithinAt,
-      e n, e_pos n, ((n : ℝ) + 1)⁻¹ * 3 ^ e n, by positivity, fun z hz => g_decay n hz⟩
-  have h0 : DifferentiableOn ℂ (fun _ : ℂ => (0 : ℂ)) {z | 0 < z.re} ∧
-      ContinuousOn (fun _ : ℂ => (0 : ℂ)) {z | 0 ≤ z.re} ∧
-      ∃ ε > (0 : ℝ), ∃ M > (0 : ℝ), ∀ z : ℂ, 0 ≤ z.re →
-        ‖(fun _ : ℂ => (0 : ℂ)) z‖ ≤ M * (1 + ‖z‖) ^ (-ε) := by
-    refine ⟨differentiableOn_const _, continuousOn_const, 1, one_pos, 1, one_pos, fun z _ => ?_⟩
-    simp only [norm_zero]
-    positivity
   have hT : TendstoUniformlyOn g (fun _ : ℂ => (0 : ℂ)) Filter.atTop {z | 0 < z.re} := by
     rw [Metric.tendstoUniformlyOn_iff]
     intro ε hε
@@ -87,15 +68,18 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_92680.main) := by
     rw [Filter.eventually_atTop]
     refine ⟨N, fun n hn z hz => ?_⟩
     rw [dist_comm, dist_zero_right]
-    have h1 := g_le n (le_of_lt hz)
-    have h2 : ((n : ℝ) + 1)⁻¹ ≤ 1 / ((N : ℝ) + 1) := by
-      rw [one_div]
-      gcongr
-    linarith
-  obtain ⟨ε, hε, M, hM, hb⟩ := h _ g h0 hA hT
+    refine lt_of_le_of_lt (g_le n (le_of_lt hz)) (lt_of_le_of_lt ?_ hN)
+    rw [one_div]
+    gcongr
+  obtain ⟨ε, hε, M, hM, hb⟩ := h (fun _ => 0) g
+    ⟨differentiableOn_const _, continuousOn_const, 1, one_pos, 1, one_pos,
+      fun z _ => by simp only [norm_zero]; positivity⟩
+    (fun n => ⟨fun z hz => (diff_g n (le_of_lt hz)).differentiableWithinAt,
+      fun z hz => (diff_g n hz).continuousAt.continuousWithinAt,
+      e n, e_pos n, ((n : ℝ) + 1)⁻¹ * 3 ^ e n, by positivity, fun z hz => g_decay n hz⟩) hT
   obtain ⟨n, hn⟩ := exists_nat_one_div_lt hε
   set δ := ε - e n with hδ
-  have hδpos : 0 < δ := by simp only [hδ, e]; linarith
+  have hδpos : 0 < δ := sub_pos.mpr hn
   set A : ℝ := M * ((n : ℝ) + 1) + 1 with hA'
   have hApos : 0 < A := by positivity
   set y : ℝ := A ^ δ⁻¹ with hy
@@ -115,13 +99,7 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_92680.main) := by
     congr 1
     simp only [hδ]
     ring
-  rw [hsplit, hyδ] at key
-  have hP : 0 < y ^ (-ε) := Real.rpow_pos_of_pos hypos _
-  have hc : 0 < ((n : ℝ) + 1)⁻¹ := by positivity
-  have hcA : ((n : ℝ) + 1)⁻¹ * A = M + ((n : ℝ) + 1)⁻¹ := by
-    simp only [hA']
-    field_simp
-  have : ((n : ℝ) + 1)⁻¹ * (A * y ^ (-ε)) = (M + ((n : ℝ) + 1)⁻¹) * y ^ (-ε) := by
-    rw [← hcA]; ring
-  rw [this] at key
-  nlinarith
+  rw [hsplit, hyδ, ← mul_assoc] at key
+  have bad := le_of_mul_le_mul_right key (Real.rpow_pos_of_pos hypos _)
+  rw [inv_mul_le_iff₀ (by positivity), hA'] at bad
+  linarith
