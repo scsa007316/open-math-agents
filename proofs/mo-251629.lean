@@ -77,17 +77,17 @@ theorem OMA.solution : type_of% @OMA.S_mo_251629.main := by
     simp [div_eq_mul_inv, mul_inv_rev, pow_two, ht0, mul_assoc, mul_left_comm, mul_comm]
     ring
   · intro x hx i
-    have line : ∃ b c d : ℝ, 0 ≤ b ∧ 0 ≤ c ∧ 0 ≤ d ∧
+    obtain ⟨b,c,d,hb,hc,hd,he⟩ : ∃ b c d : ℝ, 0 ≤ b ∧ 0 ≤ c ∧ 0 ≤ d ∧
         (fun t => F (Function.update x i t)) = fun t => phi t b c d := by
       fin_cases i
-      · exact ⟨x 1,x 2,x 3,hx 1,hx 2,hx 3,by funext t; simp [F, Function.update]⟩
-      · refine ⟨x 0,x 2,x 3,hx 0,hx 2,hx 3,?_⟩
-        funext t; simp [F, Function.update, phi]; ring
-      · refine ⟨x 3,x 0,x 1,hx 3,hx 0,hx 1,?_⟩
-        funext t; simp [F, Function.update, phi]; ring
-      · refine ⟨x 2,x 0,x 1,hx 2,hx 0,hx 1,?_⟩
-        funext t; simp [F, Function.update, phi]; ring
-    obtain ⟨b,c,d,hb,hc,hd,he⟩ := line
+      refine ⟨_,_,_,hx 1,hx 2,hx 3,?_⟩
+      rotate_left
+      refine ⟨_,_,_,hx 0,hx 2,hx 3,?_⟩
+      rotate_left
+      refine ⟨_,_,_,hx 3,hx 0,hx 1,?_⟩
+      rotate_left
+      refine ⟨_,_,_,hx 2,hx 0,hx 1,?_⟩
+      all_goals funext t; simp [F, Function.update, phi] <;> ring
     dsimp only
     rw [he]
     exact lineProps b c d hb hc hd
@@ -96,8 +96,5 @@ theorem OMA.solution : type_of% @OMA.S_mo_251629.main := by
     let y : Fin 4 → ℝ := ![0,0,2,2]
     have hx : x ∈ orthant := by intro i; fin_cases i <;> norm_num [x]
     have hy : y ∈ orthant := by intro i; fin_cases i <;> norm_num [y]
-    have hmid := (quasiconvexOn_iff_le_max.mp h).2
-    have hh := @hmid _ hx _ hy (1/2:ℝ) (1/2:ℝ) (by norm_num) (by norm_num) (by norm_num)
-    change phi (1/2*2+1/2*0) (1/2*2+1/2*0) (1/2*0+1/2*2) (1/2*0+1/2*2) ≤
-      max (phi 2 2 0 0) (phi 0 0 2 2) at hh
-    norm_num [phi] at hh
+    have hh := @(quasiconvexOn_iff_le_max.mp h).2 _ hx _ hy (1/2:ℝ) (1/2:ℝ) (by norm_num) (by norm_num) (by norm_num)
+    norm_num [F, x, y, phi, Matrix.cons_val_two, Matrix.cons_val_three] at hh

@@ -27,24 +27,10 @@ theorem null_level (u w : ℝ → ℝ)
   obtain ⟨⟨hp1, hp2, hp3⟩, hp4⟩ := hp
   obtain ⟨⟨hq1, hq2, hq3⟩, hq4⟩ := hq
   obtain ⟨⟨hr1, hr2, hr3⟩, hr4⟩ := hr
-  have e1 : w p + w q = 0 := by
-    rcases hpq with h | h | h | h
-    · exact absurd (by linarith) hp1
-    · exact absurd (by linarith) hq3
-    · exact absurd (by linarith) hp3
-    · exact h
-  have e2 : w p + w r = 0 := by
-    rcases hpr with h | h | h | h
-    · exact absurd (by linarith) hp1
-    · exact absurd (by linarith) hr3
-    · exact absurd (by linarith) hp3
-    · exact h
-  have e3 : w q + w r = 0 := by
-    rcases hqr with h | h | h | h
-    · exact absurd (by linarith) hq1
-    · exact absurd (by linarith) hr3
-    · exact absurd (by linarith) hq3
-    · exact h
+  -- Equal u-values exclude the first three alternatives on each edge.
+  have e1 : w p + w q = 0 := by grind
+  have e2 : w p + w r = 0 := by grind
+  have e3 : w q + w r = 0 := by grind
   exact hq2 (by linarith)
 
 theorem OMA.solution : type_of% @OMA.S_mo_332206.main := by
@@ -56,11 +42,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_332206.main := by
       (f x - g x) + (f y + g y) = 0 ∨ (f x - g x) + (f y - g y) = 0 := by
     filter_upwards [hA] with x hx
     filter_upwards [hx] with y hy
-    rcases hy with k | k | k | k
-    · exact Or.inl (by linarith)
-    · exact Or.inr (Or.inl (by linarith))
-    · exact Or.inr (Or.inr (Or.inl (by linarith)))
-    · exact Or.inr (Or.inr (Or.inr (by linarith)))
+    grind
   have hA2 : ∀ᵐ x ∂(volume : Measure ℝ), ∀ᵐ y ∂(volume : Measure ℝ),
       (f x - g x) + (f y - g y) = 0 ∨ (f x - g x) + (f y + g y) = 0 ∨
       (f x + g x) + (f y - g y) = 0 ∨ (f x + g x) + (f y + g y) = 0 := by
@@ -68,15 +50,14 @@ theorem OMA.solution : type_of% @OMA.S_mo_332206.main := by
     filter_upwards [hx] with y hy
     tauto
   obtain ⟨x0, hx0⟩ := hA1.exists
-  have k1 := measure_eq_zero_iff_ae_notMem.1
-    (null_level (fun x => f x + g x) (fun x => f x - g x) hA1 (-(f x0 + g x0)))
-  have k2 := measure_eq_zero_iff_ae_notMem.1
-    (null_level (fun x => f x + g x) (fun x => f x - g x) hA1 (-(f x0 - g x0)))
-  have k3 := measure_eq_zero_iff_ae_notMem.1
-    (null_level (fun x => f x - g x) (fun x => f x + g x) hA2 (-(f x0 + g x0)))
-  have k4 := measure_eq_zero_iff_ae_notMem.1
-    (null_level (fun x => f x - g x) (fun x => f x + g x) hA2 (-(f x0 - g x0)))
-  filter_upwards [hx0, k1, k2, k3, k4] with y hy m1 m2 m3 m4
+  have plus := null_level (fun x => f x + g x) (fun x => f x - g x) hA1
+  have minus := null_level (fun x => f x - g x) (fun x => f x + g x) hA2
+  let a := -(f x0 + g x0)
+  let b := -(f x0 - g x0)
+  filter_upwards [hx0, measure_eq_zero_iff_ae_notMem.1 (plus a),
+    measure_eq_zero_iff_ae_notMem.1 (plus b), measure_eq_zero_iff_ae_notMem.1 (minus a),
+    measure_eq_zero_iff_ae_notMem.1 (minus b)] with y hy m1 m2 m3 m4
+  dsimp [a, b] at m1 m2 m3 m4
   by_contra hbad
   push Not at hbad
   obtain ⟨b1, b2, b3⟩ := hbad

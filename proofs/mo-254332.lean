@@ -43,7 +43,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_254332.main := by
         positivity
   let P (n : ℕ) := (Q n).comp (C (-(L n)⁻¹) * X)
   let a (n k : ℕ) := (Q n).coeff k * ((L n)⁻¹) ^ k
-  let g (n k : ℕ) := if k = 0 then 0 else (a n k - a (n - 1) k) / a (n - 1) (k - 1)
+  let g (n k : ℕ) := (a n k - a (n - 1) k) / a (n - 1) (k - 1)
   refine ⟨P, a, g, fun _ => 1, ?_, ?_, ?_, ?_⟩
   · intro n
     have hscale : (C (-(L n)⁻¹) * X).natDegree = 1 := by
@@ -56,7 +56,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_254332.main := by
     rw [show -(L n)⁻¹ = (-1 : ℝ) * (L n)⁻¹ by ring, mul_pow]
     ring
   · intro n k
-    simp only [g, Nat.succ_ne_zero, if_false, Nat.add_sub_cancel, one_mul]
+    simp only [g, Nat.add_sub_cancel, one_mul]
     by_cases hk : k ≤ n
     · have hne : a n k ≠ 0 := by
         exact (mul_pos (hcoeff n k hk) (pow_pos (inv_pos.mpr (hL n)) k)).ne'
@@ -69,14 +69,12 @@ theorem OMA.solution : type_of% @OMA.S_mo_254332.main := by
       simp [a, ht, hn]
   · intro n
     let r (i : Fin (n + 1)) := L (n + 1) / ((i.val : ℝ) + 1)
-    refine ⟨r, ?_, fun i => div_pos (hL _) (by positivity), ?_, by simp [r], ?_⟩
-    · intro i j hij
-      have hd (k : Fin (n + 1)) : (k.val : ℝ) + 1 ≠ 0 := by positivity
-      have he := (div_eq_div_iff (hd i) (hd j)).mp hij
-      have hc : (i.val : ℝ) = j.val := by
-        apply add_right_cancel (b := (1 : ℝ))
-        exact (mul_left_cancel₀ (hL (n + 1)).ne' (by simpa [mul_comm] using he)).symm
-      exact Fin.ext (by exact_mod_cast hc)
+    have hr : StrictAnti r := by
+      intro i j hij
+      exact div_lt_div_of_pos_left (hL _) (by positivity)
+        (add_lt_add_left (Nat.cast_lt.mpr (show i.val < j.val from hij)) _)
+    refine ⟨r, hr.injective, fun i => div_pos (hL _) (by positivity), ?_,
+      by simp [r], fun i => hr.antitone (Fin.zero_le i)⟩
     · intro z
       dsimp only [P]
       rw [Polynomial.IsRoot, eval_map, eval₂_comp]
@@ -101,7 +99,3 @@ theorem OMA.solution : type_of% @OMA.S_mo_254332.main := by
         push_cast at hc ⊢
         field_simp [hL', hc]
         ring
-    · intro i
-      simp only [r, Fin.val_zero, Nat.cast_zero, zero_add, div_one]
-      apply div_le_self (hL _).le
-      linarith [Nat.cast_nonneg (α := ℝ) i.val]

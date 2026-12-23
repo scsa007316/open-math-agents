@@ -17,8 +17,7 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_300772.main) := by
     induction n with
     | zero =>
       intro s i j h
-      have hij : i ≠ j := by
-        intro e; subst e; simp at h
+      have hij : i ≠ j := by omega
       simp [I, Matrix.one_apply_ne hij]
     | succ n ih =>
       intro s i j h
@@ -27,21 +26,17 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_300772.main) := by
         rw [Matrix.mul_apply]
         refine Finset.sum_eq_zero fun k _ => ?_
         by_cases hk : k.val = i.val + 1
-        · have : j.val ≠ k.val + n := by omega
-          simp [ih x k j this]
+        · rw [ih x k j (by omega), mul_zero]
         · simp [m x i k hk]
       rw [l, hz, intervalIntegral.integral_zero]
   have J1 (s : ℝ) : I B₁ B₂ 1 2 1 s 2 3 = sin s := by
     rw [l]
-    have : (fun x : ℝ => (f B₁ B₂ 1 2 x * I B₁ B₂ 1 2 0 x) 2 3) = fun x => cos x := by
-      funext x; simp [I, f, B₁, B₂]
-    rw [this, integral_cos]; simp
+    simp [I, f, B₁, B₂, integral_cos]
   let g (u : ℝ) : ℝ := cos u / 2 - cos (3 * u) / 6 - 1 / 3
   have p (x : ℝ) : HasDerivAt g (cos (2 * x) * sin x) x := by
-    have h1 := (hasDerivAt_cos x).div_const 2
-    have h2 := ((hasDerivAt_cos (3 * x)).comp x ((hasDerivAt_id x).const_mul 3)).div_const 6
-    have h := (h1.sub h2).sub_const (1 / 3)
-    refine h.congr_deriv ?_
+    refine (((hasDerivAt_cos x).div_const 2).sub
+      (((hasDerivAt_cos (3 * x)).comp x ((hasDerivAt_id x).const_mul 3)).div_const 6)
+      |>.sub_const (1 / 3)).congr_deriv ?_
     · simp only [mul_one]
       rw [sin_three_mul, cos_two_mul]
       have := sin_sq_add_cos_sq x
@@ -58,13 +53,10 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_300772.main) := by
   let H (t : ℝ) : ℝ :=
     t / 4 + sin (2 * t) / 8 - (sin (4 * t) / 8 + sin (2 * t) / 4) / 6 - sin t / 3
   have q (x : ℝ) : HasDerivAt H (cos x * g x) x := by
-    have a := (hasDerivAt_id x).div_const 4
-    have b := ((hasDerivAt_sin (2 * x)).comp x ((hasDerivAt_id x).const_mul 2)).div_const 8
-    have c := ((hasDerivAt_sin (4 * x)).comp x ((hasDerivAt_id x).const_mul 4)).div_const 8
-    have d := ((hasDerivAt_sin (2 * x)).comp x ((hasDerivAt_id x).const_mul 2)).div_const 4
-    have e := (hasDerivAt_sin x).div_const 3
-    have h := ((a.add b).sub ((c.add d).div_const 6)).sub e
-    refine h.congr_deriv ?_
+    have d (k : ℝ) := (hasDerivAt_sin (k * x)).comp x ((hasDerivAt_id x).const_mul k)
+    refine ((((hasDerivAt_id x).div_const 4).add ((d 2).div_const 8)).sub
+      ((((d 4).div_const 8).add ((d 2).div_const 4)).div_const 6)
+      |>.sub ((hasDerivAt_sin x).div_const 3)).congr_deriv ?_
     · simp only [mul_one, g]
       have h4 : cos (4 * x) = 2 * cos (2 * x) ^ 2 - 1 := by
         rw [show 4 * x = 2 * (2 * x) by ring, cos_two_mul]
@@ -86,20 +78,12 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_300772.main) := by
     · intro n hn
       exact o (n + 1) t 0 3 (by simp; omega)
   have r : H (20 * π) = 5 * π := by
-    have s : ∀ k : ℕ, sin ((k : ℝ) * (20 * π)) = 0 := by
-      intro k
-      rw [show (k : ℝ) * (20 * π) = ((20 * k : ℕ) : ℝ) * π by push_cast; ring]
-      exact sin_nat_mul_pi _
-    have s1 := s 1
-    have s2 := s 2
-    have s4 := s 4
-    simp only [Nat.cast_one, one_mul, Nat.cast_ofNat] at s1 s2 s4
-    simp only [H, s1, s2, s4]
-    ring
+    norm_num [H, ← mul_assoc, show sin (20 * π) = 0 by norm_cast; exact sin_nat_mul_pi 20,
+      show sin (40 * π) = 0 by norm_cast; exact sin_nat_mul_pi 40,
+      show sin (80 * π) = 0 by norm_cast; exact sin_nat_mul_pi 80]; ring
   have w (A : Matrix (Fin 4) (Fin 4) ℝ) : |A 0 3| ≤ ‖A‖ := by
     have h := A.l2_opNorm_mulVec (EuclideanSpace.single 3 1)
-    have h1 : ‖EuclideanSpace.single (3 : Fin 4) (1 : ℝ)‖ = 1 := by simp
-    rw [h1, mul_one] at h
+    simp only [PiLp.norm_single, norm_one, mul_one] at h
     refine le_trans ?_ h
     have := PiLp.norm_apply_le ((EuclideanSpace.equiv (Fin 4) ℝ).symm
       (Matrix.mulVec A (EuclideanSpace.single (3 : Fin 4) (1 : ℝ)))) 0
@@ -126,13 +110,10 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_300772.main) := by
   have h := hmain 4 B₁ B₂ 1 2 one_pos two_pos (by norm_num) (20 * Real.pi)
     (by positivity)
   have hS : 5 * Real.pi ≤ ‖S B₁ B₂ 1 2 (20 * Real.pi)‖ := by
-    have := w (S B₁ B₂ 1 2 (20 * Real.pi))
-    rw [S03, r, abs_of_pos (by positivity)] at this
-    exact this
-  have hmin : min (1 : ℝ) 2 = 1 := by norm_num
+    simpa only [S03, r, abs_of_pos (show 0 < 5 * π by positivity)] using w (S B₁ B₂ 1 2 (20 * π))
   have hmax : max ‖B₁‖ ‖B₂‖ ≤ 1 := max_le z B
   have he : Real.exp (2 * max ‖B₁‖ ‖B₂‖ / min 1 2) ≤ Real.exp 1 ^ 2 := by
-    rw [hmin, div_one, ← Real.exp_nat_mul]
+    rw [min_eq_left (by norm_num : (1 : ℝ) ≤ 2), div_one, ← Real.exp_nat_mul]
     exact Real.exp_le_exp.mpr (by push_cast; linarith)
   have e3 := Real.exp_one_lt_d9
   have e0 := Real.exp_pos 1

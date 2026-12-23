@@ -57,19 +57,14 @@ theorem OMA.solution : type_of% @OMA.S_mo_178134.main := by
       have h_eq_term :
           (D : ℝ) / (k : ℝ) ^ ((1 : ℝ) / r) =
             (c : ℝ) * ((k : ℝ) ^ ((1 : ℝ) / r)) ^ (r - 1) := by
-        rw [div_eq_iff hkr_pos]
-        calc (D : ℝ) = (c : ℝ) * (k : ℝ) := by exact_mod_cast hc.trans (mul_comm k c)
-          _ = (c : ℝ) * (((k : ℝ) ^ ((1 : ℝ) / r)) ^ (r - 1) * (k : ℝ) ^ ((1 : ℝ) / r)) := by
-            rw [← pow_succ, Nat.sub_add_cancel (by omega), hrpow_pow k]
-          _ = (c : ℝ) * ((k : ℝ) ^ ((1 : ℝ) / r)) ^ (r - 1) * (k : ℝ) ^ ((1 : ℝ) / r) := by ring
+        rw [div_eq_iff hkr_pos, mul_assoc, ← pow_succ, Nat.sub_add_cancel hr_pos, hrpow_pow]
+        exact_mod_cast hc.trans (mul_comm k c)
       rw [h_eq_term]
       have hc_int : IsIntegral ℤ (c : ℝ) := by
         simpa using isIntegral_algebraMap (R := ℤ) (A := ℝ) (x := (c : ℤ))
       exact hc_int.mul ((h_int_rpow k).pow (r - 1))
-  have h_int_lhs : IsIntegral ℤ ((D : ℝ) / (p : ℝ) ^ ((1 : ℝ) / r)) := by
-    rw [h_eq]; exact h_int_rhs
-  have h_int_pow : IsIntegral ℤ (((D : ℝ) / (p : ℝ) ^ ((1 : ℝ) / r)) ^ r) :=
-    h_int_lhs.pow r
+  rw [← h_eq] at h_int_rhs
+  have h_int_pow := h_int_rhs.pow r
   have h_pow_eq :
       ((D : ℝ) / (p : ℝ) ^ ((1 : ℝ) / r)) ^ r =
         (((D ^ r : ℚ) / (p : ℚ) : ℚ) : ℝ) := by
@@ -83,12 +78,6 @@ theorem OMA.solution : type_of% @OMA.S_mo_178134.main := by
   let _ : IsIntegrallyClosed ℤ := GCDMonoid.toIsIntegrallyClosed
   obtain ⟨z, hz⟩ := IsIntegrallyClosed.isIntegral_iff.mp h_int_rat
   have hz' : (z : ℚ) = (D ^ r : ℚ) / (p : ℚ) := by simpa using hz
-  have hp_pos_q : (p : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hp.ne_zero
-  have hz_eq : (z : ℚ) * (p : ℚ) = (D ^ r : ℚ) := by
-    rw [hz', div_mul_cancel₀ _ hp_pos_q]
-  have hz_int : (p : ℤ) * z = ↑(D ^ r) := by
-    have : ((p : ℤ) * z : ℚ) = (↑(D ^ r) : ℚ) := by
-      push_cast
-      linarith [hz_eq]
-    exact_mod_cast this
+  rw [eq_div_iff (Nat.cast_ne_zero.mpr hp.ne_zero), mul_comm] at hz'
+  have hz_int : (p : ℤ) * z = ↑(D ^ r) := by exact_mod_cast hz'
   exact hp_ndvd_D (hp.dvd_of_dvd_pow (Int.natCast_dvd_natCast.mp ⟨z, hz_int.symm⟩))
