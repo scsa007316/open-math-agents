@@ -20,18 +20,8 @@ with at least two elements each. -/
 lemma not_decomp (X : Finset ℕ) (hX : ∀ y ∈ X, ∀ z ∈ X, y ≠ 0 → z ≠ 0 → y + z ∉ X) :
     ¬ ∃ Y Z : Finset ℕ, 0 ∈ Y ∧ 0 ∈ Z ∧ 2 ≤ Y.card ∧ 2 ≤ Z.card ∧ X = Y + Z := by
   rintro ⟨Y, Z, hY0, hZ0, hY2, hZ2, rfl⟩
-  obtain ⟨y, hy, hy0⟩ : ∃ y ∈ Y, y ≠ 0 := by
-    by_contra h
-    push Not at h
-    have : Y ⊆ {0} := fun a ha => Finset.mem_singleton.2 (h a ha)
-    have := Finset.card_le_card this
-    simp at this; omega
-  obtain ⟨z, hz, hz0⟩ : ∃ z ∈ Z, z ≠ 0 := by
-    by_contra h
-    push Not at h
-    have : Z ⊆ {0} := fun a ha => Finset.mem_singleton.2 (h a ha)
-    have := Finset.card_le_card this
-    simp at this; omega
+  obtain ⟨y, hy, hy0⟩ := Finset.exists_mem_ne hY2 0
+  obtain ⟨z, hz, hz0⟩ := Finset.exists_mem_ne hZ2 0
   have hyX : y ∈ Y + Z := Finset.mem_add.2 ⟨y, hy, 0, hZ0, by simp⟩
   have hzX : z ∈ Y + Z := Finset.mem_add.2 ⟨0, hY0, z, hz, by simp⟩
   exact hX y hyX z hzX hy0 hz0 (Finset.mem_add.2 ⟨y, hy, z, hz, rfl⟩)
@@ -45,13 +35,11 @@ lemma prim_of_sub (X : Finset ℕ) (s L : ℕ) (hL : L < s) (h0 : 0 ∈ X) (hs :
     simp at hs
     omega
   · intro y hy z hz hy0 hz0 hyz
-    rcases hsub y hy with h | h
-    · exact hy0 h
-    rcases hsub z hz with h' | h'
-    · exact hz0 h'
-    rcases hsub _ hyz with h'' | h''
-    · omega
-    · omega
+    have := hsub y hy
+    have := hsub z hz
+    have := hsub _ hyz
+    omega
+
 
 lemma part1 (A : Finset ℕ) (hA : IsPrimitive A) :
     ∃ B C : Finset ℕ, IsPrimitive B ∧ IsPrimitive C ∧ B ≠ C ∧ A + B = A + C := by

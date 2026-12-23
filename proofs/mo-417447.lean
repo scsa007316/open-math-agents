@@ -41,9 +41,8 @@ lemma mem_range_sr (i : ZMod 0) : sr i ∈ phi.range ↔ Even i := by
     exact ⟨sr a, by simp [phi, dbl]; ring⟩
 
 lemma even_xor (i : ℤ) : Xor (Even (i + 1)) (Even i) := by
-  rcases Int.even_or_odd i with h | h
-  · exact Or.inr ⟨h, by rw [Int.even_add_one]; exact not_not.2 h⟩
-  · exact Or.inl ⟨by rw [Int.even_add_one]; exact Int.not_even_iff_odd.2 h, Int.not_even_iff_odd.2 h⟩
+  rw [Int.even_add_one]
+  by_cases h : Even i <;> simp [Xor, h]
 
 lemma phi_index : phi.range.index = 2 := by
   rw [Subgroup.index_eq_two_iff]
@@ -53,21 +52,17 @@ lemma phi_index : phi.range.index = 2 := by
   · rw [sr_mul_r, mem_range_sr, mem_range_sr]; exact even_xor b
 
 lemma fg : Group.FG (DihedralGroup 0) := by
-  refine ⟨⟨{sr 0, sr 1}, ?_⟩⟩
+  let S : Finset (DihedralGroup 0) := {sr 0, sr 1}
+  refine ⟨⟨S, ?_⟩⟩
   rw [eq_top_iff]
   rintro g -
-  have h0 : sr (0 : ZMod 0) ∈ Subgroup.closure (({sr 0, sr 1} : Finset (DihedralGroup 0)) :
-      Set (DihedralGroup 0)) := Subgroup.subset_closure (by simp)
-  have h1 : sr (1 : ZMod 0) ∈ Subgroup.closure (({sr 0, sr 1} : Finset (DihedralGroup 0)) :
-      Set (DihedralGroup 0)) := Subgroup.subset_closure (by simp)
-  have hr : ∀ i : ZMod 0, r i ∈ Subgroup.closure (({sr 0, sr 1} : Finset (DihedralGroup 0)) :
-      Set (DihedralGroup 0)) := by
+  have h0 : sr (0 : ZMod 0) ∈ Subgroup.closure (S : Set (DihedralGroup 0)) := Subgroup.subset_closure (by simp [S])
+  have h1 : sr (1 : ZMod 0) ∈ Subgroup.closure (S : Set (DihedralGroup 0)) := Subgroup.subset_closure (by simp [S])
+  have hr : ∀ i : ZMod 0, r i ∈ Subgroup.closure (S : Set (DihedralGroup 0)) := by
     intro i
     obtain ⟨k, rfl⟩ := ZMod.intCast_surjective i
-    have e : r (k : ZMod 0) = (sr 0 * sr 1 : DihedralGroup 0) ^ k := by
-      rw [sr_mul_sr, sub_zero, r_one_zpow]
-    rw [e]
-    exact Subgroup.zpow_mem _ (Subgroup.mul_mem _ h0 h1) _
+    simpa only [sr_mul_sr, sub_zero, r_one_zpow] using
+      Subgroup.zpow_mem _ (Subgroup.mul_mem _ h0 h1) k
   rcases g with i | i
   · exact hr i
   · have e : sr i = sr 0 * r i := by rw [sr_mul_r, zero_add]

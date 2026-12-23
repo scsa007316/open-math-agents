@@ -54,10 +54,7 @@ lemma mo95244_smono : StrictMono mo95244Seq := by
 
 lemma mo95244_ge (n : ℕ) : 1 + (n : ℝ) ≤ mo95244Seq n := by
   unfold mo95244Seq
-  have : (n : ℝ) ≤ ∑ t ∈ range n, mo95244Gap t := by
-    have := card_nsmul_le_sum (range n) mo95244Gap 1 (fun t _ => mo95244Gap_ge_one t)
-    simpa using this
-  linarith
+  exact add_le_add le_rfl (by simpa using card_nsmul_le_sum (range n) mo95244Gap 1 (fun t _ => mo95244Gap_ge_one t))
 
 end OMA.Helpers
 
@@ -78,7 +75,7 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_95244.main) := by
     | zero => simp [hs]
     | succ j ih => have := hi (show j < j + 1 by omega); omega
   have hstep : ∀ j, j + 1 < 2 * P + 3 → i (j + 1) ≤ i j + M := by
-    intro j hj; have := hjump j hj; have := hi (show j < j + 1 by omega); omega
+    intro j hj; have := hjump j hj; omega
   have hPpos : 0 < P := by positivity
   set h1 := P * (s / P + 1) - 1 with hh1
   have hmod := Nat.div_add_mod s P
@@ -96,9 +93,7 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_95244.main) := by
     have : i (j1 + 2) ≤ i (j1 + 1) + M := hstep (j1 + 1) (by omega)
     omega
   have e12 : i (j1 + 1) < i (j1 + 2) := hi (by omega)
-  have hMP : 2 * M < P := by
-    have : 2 * M ≤ F := by rw [hF]; omega
-    omega
+  have hMP : 2 * M < P := by omega
   -- the block j1 + 1 has only small gaps
   have lowpos : ∀ t ∈ Ico (i (j1 + 1)) (i (j1 + 2)), ¬ 2 ^ (F + 1) ∣ t + 1 := by
     intro t ht hdt
@@ -117,7 +112,7 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_95244.main) := by
     have : i (j1 + 2) - i (j1 + 1) ≤ M := hjump (j1 + 1) (by omega)
     exact_mod_cast this
   have Glowpos : 0 < mo95244Seq (i (j1 + 2)) - mo95244Seq (i (j1 + 1)) := by
-    have := mo95244_smono e12; linarith
+    exact sub_pos.mpr (mo95244_smono e12)
   have Ghigh : ∀ j p, i j ≤ p → p < i (j + 1) → 2 ^ (F + 1) ∣ p + 1 →
       ((F + 1).factorial : ℝ) ≤ mo95244Seq (i (j + 1)) - mo95244Seq (i j) := by
     intro j p hp1 hp2 hpd
@@ -134,24 +129,15 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_95244.main) := by
     by_contra hc
     have : i (j2 + 1) ≤ i (j1 + 2) := hi.monotone (by omega)
     omega
-  have hfac : ((F + 1).factorial : ℝ) = ((F : ℝ) + 1) * F.factorial := by
-    rw [Nat.factorial_succ]; push_cast; ring
-  have hFpos : (0 : ℝ) < F.factorial := by exact_mod_cast Nat.factorial_pos F
-  have hFval : (F : ℝ) = N * M + 2 * M := by rw [hF]; push_cast; ring
-  have hMr : (1 : ℝ) ≤ M := by exact_mod_cast hM
-  have hNr : (1 : ℝ) ≤ N := by exact_mod_cast hN
   have key : ∀ G : ℝ, ((F + 1).factorial : ℝ) ≤ G →
       G / (mo95244Seq (i (j1 + 2)) - mo95244Seq (i (j1 + 1))) ≤ (N : ℝ) → False := by
     intro G hG hrat
-    rw [div_le_iff₀ Glowpos] at hrat
-    have h3 : ((F : ℝ) + 1) * F.factorial ≤ N * (M * F.factorial) := by
-      rw [← hfac]
-      exact hG.trans (hrat.trans (mul_le_mul_of_nonneg_left Glow (by positivity)))
-    have h4 : (F : ℝ) + 1 ≤ N * M := by
-      have : ((F : ℝ) + 1) * F.factorial ≤ (N * M) * F.factorial := by linarith
-      exact le_of_mul_le_mul_right this hFpos
-    rw [hFval] at h4
-    nlinarith
+    have h := hG.trans (((div_le_iff₀ Glowpos).mp hrat).trans
+      (mul_le_mul_of_nonneg_left Glow (Nat.cast_nonneg _)))
+    have hlt : N * (M * F.factorial) < (F + 1).factorial := by
+      rw [Nat.factorial_succ, ← mul_assoc]
+      exact Nat.mul_lt_mul_of_pos_right (by omega) (Nat.factorial_pos F)
+    exact h.not_gt (by exact_mod_cast hlt)
   rcases hcond with hD | hI
   · exact key _ (Ghigh j2 (h1 + P) hj2a hj2b hdiv2) (hD (j1 + 1) j2 (by omega) (by omega))
   · exact key _ (Ghigh j1 h1 hj1a hj1b hdiv1) (hI j1 (j1 + 1) (by omega) (by omega))
