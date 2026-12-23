@@ -23,19 +23,14 @@ private theorem graphExample.{u} : type_of% @OMA.S_mo_293723.main.{u} := by
   let : DiscreteTopology D := ⟨rfl⟩
   let : TopologicalSpace K := Pi.topologicalSpace
   let : TopologicalSpace G := instTopologicalSpaceProd
-  let H : Subgroup G :=
-    { carrier := {x | ∀ i, parity (x.1 i) = x.2 i}
-      one_mem' := fun _ => parity.map_one
-      mul_mem' := fun {x y} hx hy i => by
-        change parity (x.1 i*y.1 i) = x.2 i*y.2 i
-        rw [map_mul, hx i, hy i]
-      inv_mem' := fun {x} hx i => by
-        change parity (x.1 i)⁻¹ = (x.2 i)⁻¹
-        rw [map_inv, hx i] }
+  let F : K →* D := parity.compLeft I
+  let H : Subgroup G := F.graph
   have closed : IsClosed (H : Set G) := by
-    change IsClosed {x : G | ∀ i, parity (x.1 i) = x.2 i}
-    rw [show {x : G | ∀ i, parity (x.1 i) = x.2 i} =
-      ⋂ i : I, {x : G | parity (x.1 i) = x.2 i} by ext; simp]
+    change IsClosed {x : G | F x.1 = x.2}
+    rw [show {x : G | F x.1 = x.2} = ⋂ i : I, {x : G | parity (x.1 i) = x.2 i} by
+      ext x
+      simp only [mem_setOf_eq, mem_iInter]
+      exact funext_iff]
     apply isClosed_iInter
     intro i
     have hp : Continuous parity := continuous_of_discreteTopology
@@ -50,7 +45,7 @@ private theorem graphExample.{u} : type_of% @OMA.S_mo_293723.main.{u} := by
     · exact mul_comm _ _
   have sur (x : G) : ∃ h : H, ∃ z : Subgroup.center G, (h : G)*(z : G) = x := by
     let d : D := fun i => parity (x.1 i)
-    refine ⟨⟨(x.1,d), fun _ => rfl⟩, ⟨(1, d⁻¹*x.2), central _⟩, ?_⟩
+    refine ⟨⟨(x.1,d), rfl⟩, ⟨(1, d⁻¹*x.2), central _⟩, ?_⟩
     apply Prod.ext
     · exact mul_one _
     · exact mul_inv_cancel_left d x.2
@@ -78,16 +73,14 @@ private theorem graphExample.{u} : type_of% @OMA.S_mo_293723.main.{u} := by
       intro i
       apply tendsto_const_nhds.congr'
       filter_upwards [eventually_ne_atTop i.down] with n hn
-      change (1 : DihedralGroup 3) = if i.down = n then sr 0 else 1
-      rw [if_neg hn.symm]
+      exact (if_neg hn.symm).symm
     · exact tendsto_const_nhds
   obtain ⟨n, x, hx, he⟩ := (conv.eventually (hV.mem_nhds h1)).exists
   let i : I := ⟨n⟩
   have atI := congrArg (fun g : G => g.1 i) he
   change x.1.val.1 i * x.2.val.1 i = (if i.down = n then sr 0 else 1) at atI
   rw [centerFirst, mul_one, if_pos rfl] at atI
-  have color := x.1.property i
-  change parity (x.1.val.1 i) = x.1.val.2 i at color
+  have color : parity (x.1.val.1 i) = x.1.val.2 i := congrFun (MonoidHom.mem_graph.mp x.1.property) i
   change x.1.val.2 = 1 at hx
   rw [atI, hx] at color
   exact (by decide : (-1 : ℤˣ) ≠ 1) color

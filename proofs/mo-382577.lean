@@ -59,22 +59,11 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_382577.main) := by
   -- Take limits at the regular points on the two axes.
   have hy : ((0, 1) : ℝ × ℝ) ∈ U := by norm_num [U, P, Q]
   have hx : ((1, (0 : ℝ) ^ 2) : ℝ × ℝ) ∈ U := by norm_num [U, P, Q]
-  let f : ℝ → ℝ := fun a => ρ (a, 1)
-  let g : ℝ → ℝ := fun a => a * ρ (1, a ^ 2)
-  have hf : ContinuousAt f 0 :=
-    (hρ _ hy).continuousAt.comp (f := fun a : ℝ => (a, 1)) (x := 0)
-      (continuous_id.prodMk continuous_const).continuousAt
-  have hg : ContinuousAt g 0 :=
-    continuousAt_id.mul ((hρ _ hx).continuousAt.comp
-      (f := fun a : ℝ => (1, a ^ 2)) (x := 0)
-      (continuous_const.prodMk (continuous_id.pow 2)).continuousAt)
-  let _ : (𝓝[Ioi (0 : ℝ)] (0 : ℝ)).NeBot := nhdsWithin_Ioi_neBot le_rfl
-  have hmem : Ioi (0 : ℝ) ∈ 𝓝[Ioi (0 : ℝ)] (0 : ℝ) := self_mem_nhdsWithin
-  have heq : f =ᶠ[𝓝[Ioi (0 : ℝ)] 0] g :=
-    Filter.mem_of_superset hmem fun a ha => htransport a ha
-  have hzero := tendsto_nhds_unique (hf.tendsto.mono_left nhdsWithin_le_nhds)
-    ((hg.tendsto.mono_left nhdsWithin_le_nhds).congr' heq.symm)
-  have hpos : 0 < ρ (0, 1) := Real.sqrt_pos.2 (hmetric _ hy).2
-  simp [f, g] at hzero
-  exact hpos.ne' hzero
-
+  have hf : ContinuousAt (fun a : ℝ => ρ (a, 1)) 0 :=
+    (hρ _ hy).continuousAt.comp (f := fun a : ℝ => (a, 1)) (by fun_prop)
+  have hg : ContinuousAt (fun a : ℝ => a * ρ (1, a ^ 2)) 0 :=
+    continuousAt_id.mul ((hρ _ hx).continuousAt.comp (f := fun a : ℝ => (1, a ^ 2)) (by fun_prop))
+  have hzero := tendsto_nhds_unique_of_eventuallyEq (l := 𝓝[>] (0 : ℝ))
+    hf.continuousWithinAt hg.continuousWithinAt
+    (Filter.mem_of_superset self_mem_nhdsWithin fun a ha => htransport a ha)
+  exact (Real.sqrt_pos.2 (hmetric _ hy).2).ne' (by simpa [ρ] using hzero)

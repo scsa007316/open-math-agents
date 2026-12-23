@@ -22,9 +22,7 @@ private lemma stage {G : Type*} [Group G] [Fintype G] [DecidableEq G] {S : Finse
     have h2 : (if x ∈ A then sweep (histogram w) l (A.erase x) else 0) =
         ∑ p, if x ∈ A ∧ visited p ⊆ A.erase x ∧ A.erase x ⊆ visited p ∪ l.toFinset
           then w p else 0 := by
-      by_cases ha : x ∈ A
-      · simp only [ha,if_true,true_and,ih hl']
-      · simp only [ha,if_false,false_and,sum_const_zero]
+      by_cases ha : x ∈ A <;> simp [ha, ih hl']
     rw [h2,← sum_add_distrib,List.toFinset_cons]
     exact sum_congr rfl fun p _ => splitWeight _ _ _ _ (by simpa) _
 
@@ -48,16 +46,14 @@ theorem OMA.solution : type_of% @OMA.S_mo_472443.main := by
   have hv := hm.image (score w)
   let v := (masks.image (score w)).min' hv
   have hc : (0 : ℝ) < Fintype.card G := by exact_mod_cast Fintype.card_pos
-  have eqbest : best w N = masks.filter (fun B => score w B = v) := by unfold best; change (if h : (masks.image (score w)).Nonempty then _ else _) = _; rw [dif_pos hv]
+  have eqbest : best w N = masks.filter (fun B => score w B = v) := by
+    simp only [best, masks, v, dif_pos hv]
   obtain ⟨B₀,hB₀,he⟩ := mem_image.mp ((masks.image (score w)).min'_mem hv)
   have low {B : Finset G} (hb : B ∈ masks) : v ≤ score w B :=
     min'_le _ _ (mem_image_of_mem _ hb)
   have cmp (B T : Finset G) : hit w T ≤ hit w B ↔ score w B ≤ score w T := by
-    have h1 := total w B
-    have h2 := total w T
-    constructor
-    · intro h; nlinarith [mul_nonneg (sub_nonneg.mpr h) hc.le]
-    · intro h; by_contra! hh; nlinarith [mul_pos (sub_pos.mpr hh) hc]
+    rw [← mul_le_mul_iff_left₀ hc]
+    constructor <;> intro h <;> linarith [total w B, total w T]
   rw [eqbest]
   refine ⟨⟨B₀,mem_filter.mpr ⟨hB₀,he⟩⟩,?_⟩
   intro B
