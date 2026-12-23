@@ -14,13 +14,12 @@ private noncomputable def downSetMap (P : Type) [PartialOrder P] : P ↪o (P →
   have hle {a b : P} : f a ≤ f b ↔ a ≤ b := by
     constructor
     · intro h
-      by_contra hab
-      have h' : f a a ≤ f b a := h a
-      norm_num [f, hab] at h'
+      specialize h a
+      unfold f at h
+      split_ifs at h <;> grind
     · intro h x
-      by_cases hx : x ≤ a
-      · simp [f,hx,hx.trans h]
-      · by_cases hy : x ≤ b <;> norm_num [f,hx,hy]
+      unfold f
+      split_ifs <;> grind
   exact ⟨⟨f,fun _ _ h => le_antisymm (hle.mp h.le) (hle.mp h.ge)⟩,hle⟩
 
 private structure Blocks where
@@ -30,22 +29,8 @@ private structure Blocks where
 private instance blockOrder : PartialOrder Blocks where
   le a b := a = b ∨ (a.1.1 = b.1.1 ∧ a.2 = false ∧ b.2 = true ∧ a.1 ≠ b.1)
   le_refl a := Or.inl rfl
-  le_trans := by
-    intro a b c hab hbc
-    rcases hab with rfl | hab
-    · exact hbc
-    · rcases hbc with rfl | hbc
-      · exact Or.inr hab
-      · have h : true = false := hab.2.2.1.symm.trans hbc.2.1
-        cases h
-  le_antisymm := by
-    intro a b hab hba
-    rcases hab with hab | hab
-    · exact hab
-    · rcases hba with hba | hba
-      · exact hba.symm
-      · have h : true = false := hab.2.2.1.symm.trans hba.2.1
-        cases h
+  le_trans := by grind
+  le_antisymm := by grind
 
 private def lower {n : ℕ} (i : Fin n) : Blocks := ⟨⟨n,i⟩,false⟩
 private def upper {n : ℕ} (i : Fin n) : Blocks := ⟨⟨n,i⟩,true⟩
@@ -130,11 +115,8 @@ private theorem countable_mono_real (P : Type) [PartialOrder P] [Countable P] :
 
 theorem OMA.solution : type_of% @OMA.S_mo_275030.main := by
   have hInj : Injective (fun v : Blocks => (v.entry,v.side)) := by
-    intro a b h
-    cases a
-    cases b
-    cases h
-    rfl
+    rintro ⟨_,_⟩ ⟨_,_⟩
+    simp
   refine ⟨fun P _ => ⟨downSetMap P⟩, fun P _ _ => countable_mono_real P, ?_, ?_⟩
   · refine ⟨Blocks,blockOrder,hInj.countable,finite_principal,?_⟩
     intro d

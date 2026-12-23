@@ -10,39 +10,21 @@ lemma atom_perm {n : ℕ} (V : Fin n → Fin n → ℝ) (z : ℝ) (hz : 0≤z)
   classical
   rcases hz.eq_or_lt with rfl | hpos
   · refine ⟨Equiv.refl _, fun i j => ?_⟩
-    have h := Finset.single_le_sum (s := Finset.univ) (f := V i)
-      (fun k _ => hV i k) (Finset.mem_univ j)
-    split_ifs <;> exact le_antisymm (h.trans_eq (hr i)) (hV i j)
-  · have hrow (i : Fin n) : ∃ j, V i j ≠ 0 := by
-      by_contra! h
-      have hz0 := hr i
-      simp [h] at hz0
-      linarith
-    choose f hf using hrow
+    simp only [ite_self]
+    exact le_antisymm ((single_le_sum (fun k _ => hV i k) (mem_univ j)).trans_eq (hr i)) (hV i j)
+  · choose f _ hf using fun i => exists_ne_zero_of_sum_ne_zero ((hr i).trans_ne hpos.ne')
     have hoff (i j : Fin n) (h : f i ≠ j) : V i j = 0 :=
       (mul_eq_zero.mp (hdis i (f i) j h)).resolve_left (hf i)
-    have hon (i : Fin n) : V i (f i) = z := by
-      rw [← hr i, Finset.sum_eq_single (f i)]
-      · intro j _ hji
-        exact hoff i j hji.symm
-      · simp
     have hsur : Function.Surjective f := by
       intro j
-      by_contra! h
-      have hz0 := hc j
-      simp [fun i => hoff i j (h i)] at hz0
-      linarith
-    refine ⟨Equiv.ofBijective f ⟨Finite.injective_iff_surjective.mpr hsur, hsur⟩, ?_⟩
-    intro i j
+      obtain ⟨i, _, hi⟩ := exists_ne_zero_of_sum_ne_zero ((hc j).trans_ne hpos.ne')
+      exact ⟨i, by by_contra h; exact hi (hoff i j h)⟩
+    refine ⟨Equiv.ofBijective f hsur.bijective_of_finite, fun i j => ?_⟩
     change V i j = if f i = j then z else 0
     split_ifs with h
-    · simpa [← h] using hon i
+    · subst j
+      rw [← hr i, sum_eq_single_of_mem _ (mem_univ (f i)) (fun j _ hj => hoff i j hj.symm)]
     · exact hoff i j h
-
-end OMA.S_mo_223937
-
-namespace OMA.S_mo_223937
-open Finset
 
 private lemma cycleSums {B C D : Type} [Fintype B] [Fintype C] [Fintype D]
     (f : B → C → D → ℝ) : (∑ j,∑ k,∑ a, f j k a) = ∑ a,∑ j,∑ k, f j k a := by
@@ -72,11 +54,6 @@ lemma project_gram {n : ℕ} {A : Type} [Fintype A] (X : Mat n) (v : Idx n → A
   simp [hv,mul_ite,ite_mul,sq]
   ring
 
-end OMA.S_mo_223937
-
-namespace OMA.S_mo_223937
-open Finset
-
 lemma lift_of_mem {n : ℕ} (X Y : Mat n) (hY : Y ∈ convexHull ℝ (Set.range (orbit X))) :
     ∃ M : Lift n, feasible M ∧ Y=project X M := by
   classical
@@ -85,20 +62,13 @@ lemma lift_of_mem {n : ℕ} (X Y : Mat n) (hY : Y ∈ convexHull ℝ (Set.range 
   let v (u : Idx n) (a : A) : ℝ := match u with
     | none => Real.sqrt (w a)
     | some (i,j) => if s a i=j then Real.sqrt (w a) else 0
-  have h0 (u : Idx n) (a : A) : 0 ≤ v u a := by
-    cases u with
-    | none => exact Real.sqrt_nonneg _
-    | some p => dsimp [v]; split_ifs <;> positivity
   have hv (a : A) (i j : Fin n) : v (cell i j) a = if s a i=j then v none a else 0 := rfl
   have hsqr (a : A) : (v none a)^2 = w a := Real.sq_sqrt (hw a)
-  refine ⟨gram v,⟨⟨A,inst,v,h0,rfl⟩,?_,?_,?_,?_⟩,?_⟩
+  refine ⟨gram v,⟨⟨A,inst,v,?_,rfl⟩,?_,?_,?_,?_⟩,?_⟩
+  · rintro (_|⟨i,j⟩) a <;> simp [v] <;> split_ifs <;> positivity
   · simpa only [gram,←sq,hsqr] using hsum
-  · intro i
-    rw [defect_gram]
-    simp [hv]
-  · intro j
-    rw [defect_gram]
-    simp [hv,←Equiv.eq_symm_apply]
+  · simp [defect_gram,hv]
+  · simp [defect_gram,hv,←Equiv.eq_symm_apply]
   · intro i j k hjk
     apply sum_eq_zero
     intro a _
