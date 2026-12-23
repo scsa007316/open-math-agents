@@ -47,21 +47,15 @@ lemma comm_quot {G : Type} [Group G] (Q P R : Subgroup G) [Q.Normal]
       · rw [hq y hy]; exact Commute.one_right _
       · exact hc _ _ (hPR y hy x hx).symm
       · exact hc _ _ (hR x hx y hy)
-  have step : ∀ x ∈ T, ∀ y : G,
-      Commute (QuotientGroup.mk' Q x) (QuotientGroup.mk' Q y) := by
-    intro x hx y
+  have extend (x : G) (h : ∀ y ∈ T, Commute (QuotientGroup.mk' Q x) (QuotientGroup.mk' Q y))
+      (y : G) : Commute (QuotientGroup.mk' Q x) (QuotientGroup.mk' Q y) := by
     have hy : y ∈ Subgroup.closure T := by rw [hcl]; trivial
     induction hy using Subgroup.closure_induction with
-    | mem z hz => exact gen x hx z hz
+    | mem z hz => exact h z hz
     | one => simp
     | mul u v _ _ hu hv => simpa using hu.mul_right hv
     | inv u _ hu => simpa using hu.inv_right
-  have ha : a ∈ Subgroup.closure T := by rw [hcl]; trivial
-  induction ha using Subgroup.closure_induction with
-  | mem z hz => exact step z hz b
-  | one => simp
-  | mul u v _ _ hu hv => simpa using hu.mul_left hv
-  | inv u _ hu => simpa using hu.inv_left
+  exact extend a (fun y hy => (extend y (gen y hy) a).symm) b
 
 end OMA.P_mo_441997
 
@@ -92,11 +86,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_441997.main := by
   have hc := OMA.P_mo_441997.comm_quot (Q : Subgroup G) P R hPc hRc hPR htop g n
   have hmem : g * n * g⁻¹ * n⁻¹ ∈ (Q : Subgroup G) := by
     rw [← QuotientGroup.eq_one_iff]
-    have e : ((g * n * g⁻¹ * n⁻¹ : G) : G ⧸ (Q : Subgroup G)) =
-        QuotientGroup.mk' (Q : Subgroup G) g * QuotientGroup.mk' (Q : Subgroup G) n *
-        (QuotientGroup.mk' (Q : Subgroup G) g)⁻¹ * (QuotientGroup.mk' (Q : Subgroup G) n)⁻¹ := by
-      simp
-    rw [e, hc.eq]; group
-  have : g * n * g⁻¹ = (g * n * g⁻¹ * n⁻¹) * n := by group
-  rw [this]
-  exact M₁.mul_mem (hQM hmem) hn
+    change QuotientGroup.mk' (Q : Subgroup G) (g * n * g⁻¹ * n⁻¹) = 1
+    rw [map_mul, map_mul, map_mul, map_inv, map_inv, hc.eq]
+    group
+  simpa using M₁.mul_mem (hQM hmem) hn

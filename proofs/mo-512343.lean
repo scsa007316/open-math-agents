@@ -21,18 +21,8 @@ Step 4. This holds for every ε > 0 and the order is closed, so g ≤ 0.
 
 theorem inv_selfAdjoint {A : Type*} [CStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
     {s x : A} (hs : 0 ≤ s) (hsx : s * x = 1) (hxs : x * s = 1) : star x = x ∧ 0 ≤ x := by
-  have hsa : star s = s := (IsSelfAdjoint.of_nonneg hs).star_eq
-  have h1 : star x * s = 1 := by
-    have := congrArg star hsx
-    rwa [star_mul, hsa, star_one] at this
-  have hx : star x = x := by
-    calc star x = star x * (s * x) := by rw [hsx, mul_one]
-      _ = (star x * s) * x := by rw [mul_assoc]
-      _ = x := by rw [h1, one_mul]
-  refine ⟨hx, ?_⟩
-  have h2 : x = star x * s * x := by rw [hx, hxs, one_mul]
-  rw [h2]
-  exact star_left_conjugate_nonneg hs x
+  have hx : 0 ≤ x := CFC.inv_nonneg_of_nonneg (⟨s, x, hsx, hxs⟩ : Aˣ) hs
+  exact ⟨(IsSelfAdjoint.of_nonneg hx).star_eq, hx⟩
 
 theorem core {A : Type*} [CStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
     {k d V s x : A} (hs : s = k + d) (hsx : s * x = 1) (hxs : x * s = 1)
@@ -51,12 +41,10 @@ theorem core {A : Type*} [CStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
   have id1 : V + (1 - k * x - k * x) * V * (1 - x * k - x * k) =
       ((1 - k * x) * V * (1 - x * k) + (k * x) * V * (x * k)) +
       ((1 - k * x) * V * (1 - x * k) + (k * x) * V * (x * k)) := by noncomm_ring
-  have h2 : (1 - k * x) * V * (1 - x * k) ≤ (1 - k * x) * k * (1 - x * k) := by
-    have := star_left_conjugate_le_conjugate hVk (1 - x * k)
-    rwa [st1] at this
-  have h3 : (k * x) * V * (x * k) ≤ (k * x) * d * (x * k) := by
-    have := star_left_conjugate_le_conjugate hVd (x * k)
-    rwa [st2] at this
+  have h2 := star_left_conjugate_le_conjugate hVk (1 - x * k)
+  have h3 := star_left_conjugate_le_conjugate hVd (x * k)
+  rw [st1] at h2
+  rw [st2] at h3
   have hd' : d = s - k := by rw [hs]; abel
   have id2 : (1 - k * x) * k * (1 - x * k) + (k * x) * d * (x * k) = k - k * x * k := by
     have e1 : (k * x) * d * (x * k) = k * (x * s) * (x * k) - k * x * k * (x * k) := by

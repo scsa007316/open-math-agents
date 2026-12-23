@@ -45,19 +45,10 @@ theorem OMA.solution : type_of% @OMA.S_mo_295565.main := by
   obtain ⟨c,hc⟩ := inter b
   have lcm (x : R) : c ∣ x ↔ a ∣ x ∧ b ∣ x := by
     simp only [← Ideal.mem_span_singleton, ← Ideal.mem_inf, hc]
-  obtain ⟨v,hv⟩ := ((lcm c).mp dvd_rfl).1
-  obtain ⟨u,hu⟩ := ((lcm c).mp dvd_rfl).2
+  obtain ⟨⟨v,hv⟩, ⟨u,hu⟩⟩ := (lcm c).mp dvd_rfl
   obtain ⟨d,hd⟩ := (lcm (a*b)).mpr ⟨dvd_mul_right _ _,dvd_mul_left _ _⟩
-  have af : a = d*u := by
-    apply mul_right_cancel₀ hb
-    calc
-      a*b = c*d := hd
-      _ = d*u*b := by rw [hu]; ring
-  have bf : b = d*v := by
-    apply mul_left_cancel₀ ha
-    calc
-      a*b = c*d := hd
-      _ = a*(d*v) := by rw [hv]; ring
+  have af : a = d*u := mul_right_cancel₀ hb (by rw [hd, hu]; ring)
+  have bf : b = d*v := mul_left_cancel₀ ha (by rw [hd, hv]; ring)
   have cu := cancelFactor hb (fun x h k => (lcm x).mpr ⟨h,k⟩) af bf hu
   have cv := cancelFactor ha (fun x h k => (lcm x).mpr ⟨k,h⟩) bf af hv
   have cop : Ideal.span ({u} : Set R) ⊔ Ideal.span ({v} : Set R) = ⊤ := by
@@ -74,13 +65,15 @@ theorem OMA.solution : type_of% @OMA.S_mo_295565.main := by
       apply hM.eq_of_le (Ideal.comap_ne_top f (IsLocalRing.maximalIdeal.isMaximal V).ne_top)
       intro x hx
       exact V.coe_mem_nonunits_iff.mp (nonunits ⟨x,hx,rfl⟩)
-    obtain ⟨P',_,hp'⟩ := lift V.toSubring inc P M N hP hM.isPrime pm (IsLocalRing.maximalIdeal.isMaximal V).isPrime lies
-    obtain ⟨Q',_,hq'⟩ := lift V.toSubring inc Q M N hQ hM.isPrime qm (IsLocalRing.maximalIdeal.isMaximal V).isPrime lies
+    have down (I : Ideal R) (hi : I.IsPrime) (hm : I ≤ M) :=
+      lift V.toSubring inc I M N hi hM.isPrime hm (IsLocalRing.maximalIdeal.isMaximal V).isPrime lies
+    obtain ⟨P',_,hp'⟩ := down P hP pm
+    obtain ⟨Q',_,hq'⟩ := down Q hQ qm
+    rw [← hp'] at up vp
+    rw [← hq'] at vq uq
     rcases (ValuationRing.le_total_ideal V).total P' Q' with h | h
-    · have le : P ≤ Q := hp' ▸ hq' ▸ Ideal.comap_mono (f := f) h
-      exact uq (le up)
-    · have le : Q ≤ P := hq' ▸ hp' ▸ Ideal.comap_mono (f := f) h
-      exact vp (le vq)
+    · exact uq (h up)
+    · exact vp (h vq)
   refine ⟨d,?_⟩
   rw [af,bf,← Ideal.span_singleton_mul_span_singleton,← Ideal.span_singleton_mul_span_singleton,
     ← Ideal.mul_sup,cop,Ideal.mul_top]

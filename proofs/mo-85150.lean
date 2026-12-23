@@ -31,20 +31,13 @@ lemma stirling_bound (m : ℕ) (hm : 1 ≤ m) :
   have he : ((m : ℝ) / exp 1) ^ m = (m : ℝ) ^ m * exp (-(m : ℝ)) := by
     rw [div_pow, ← Real.exp_nat_mul, mul_one, Real.exp_neg, div_eq_mul_inv]
   rw [he] at hs
-  have hA : 0 < (m : ℝ) ^ m * exp (-(m : ℝ)) := by positivity
-  have hsq : 0 < √(2 * (m : ℝ)) := Real.sqrt_pos.mpr (by positivity)
-  rw [le_div_iff₀ (mul_pos hsq hA)] at hs
+  rw [le_div_iff₀ (by positivity)] at hs
   have hpi : 1 ≤ √π := by
     rw [Real.one_le_sqrt]; linarith [Real.pi_gt_three]
-  have hmono : √(m : ℝ) ≤ √(2 * (m : ℝ)) := Real.sqrt_le_sqrt (by linarith)
-  have hsm : 0 < √(m : ℝ) := Real.sqrt_pos.mpr hm'
-  rw [div_le_div_iff₀ hf hsm, one_mul]
-  calc (m : ℝ) ^ m * exp (-(m : ℝ)) * √(m : ℝ)
-      ≤ (m : ℝ) ^ m * exp (-(m : ℝ)) * √(2 * (m : ℝ)) :=
-        mul_le_mul_of_nonneg_left hmono hA.le
-    _ ≤ √π * (√(2 * (m : ℝ)) * ((m : ℝ) ^ m * exp (-(m : ℝ)))) := by
-        nlinarith [mul_pos hsq hA]
-    _ ≤ m.factorial := hs
+  rw [div_le_div_iff₀ hf (by positivity), one_mul, mul_comm]
+  refine le_trans ?_ hs
+  refine le_trans ?_ (le_mul_of_one_le_left (by positivity) hpi)
+  exact mul_le_mul_of_nonneg_right (Real.sqrt_le_sqrt (by linarith)) (by positivity)
 
 lemma term_bound (k : ℕ) (x : ℝ) :
     exp (-x ^ 2) * (x ^ (2 ^ (k + 1)) / ((2 ^ k).factorial : ℝ)) ≤ (√2)⁻¹ ^ k := by
@@ -61,10 +54,7 @@ lemma term_bound (k : ℕ) (x : ℝ) :
       rw [← pow_mul, mul_comm, pow_mul, Real.sq_sqrt (by norm_num)]]
     exact Real.sqrt_sq (by positivity)
   rw [heq, ← hsq]
-  calc (x ^ 2) ^ (2 ^ k) * exp (-(x ^ 2)) / ((2 ^ k).factorial : ℝ)
-      ≤ (((2 ^ k : ℕ) : ℝ)) ^ (2 ^ k) * exp (-(((2 ^ k : ℕ) : ℝ))) / ((2 ^ k).factorial : ℝ) :=
-        div_le_div_of_nonneg_right h1 hf.le
-    _ ≤ _ := h2
+  exact (div_le_div_of_nonneg_right h1 hf.le).trans h2
 
 lemma term_tendsto (k : ℕ) :
     Tendsto (fun x : ℝ => exp (-x ^ 2) * (x ^ (2 ^ (k + 1)) / ((2 ^ k).factorial : ℝ)))
@@ -79,18 +69,13 @@ lemma term_tendsto (k : ℕ) :
 lemma real_tendsto :
     Tendsto (fun x : ℝ => exp (-x ^ 2) *
         ∑' k : ℕ, x ^ (2 ^ (k + 1)) / ((2 ^ k).factorial : ℝ)) atTop (𝓝 0) := by
-  have hfun : (fun x : ℝ => exp (-x ^ 2) *
-        ∑' k : ℕ, x ^ (2 ^ (k + 1)) / ((2 ^ k).factorial : ℝ)) =
-      fun x : ℝ => ∑' k : ℕ, exp (-x ^ 2) * (x ^ (2 ^ (k + 1)) / ((2 ^ k).factorial : ℝ)) := by
-    funext x; rw [tsum_mul_left]
-  rw [hfun]
   have hs : Summable (fun k : ℕ => (√2)⁻¹ ^ k) := by
     apply summable_geometric_of_lt_one (by positivity)
     rw [inv_lt_one₀ (by positivity)]
     rw [Real.lt_sqrt (by norm_num)]; norm_num
   have h := tendsto_tsum_of_dominated_convergence (𝓕 := atTop) (g := fun _ : ℕ => (0 : ℝ))
     hs term_tendsto ?_
-  · simpa using h
+  · simpa only [tsum_mul_left, tsum_zero] using h
   · refine Eventually.of_forall fun x k => ?_
     rw [Real.norm_of_nonneg]
     · exact term_bound k x
