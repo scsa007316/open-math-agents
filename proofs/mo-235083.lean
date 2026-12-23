@@ -21,25 +21,20 @@ private theorem closed_patch {d : ℕ} {Ω : Set (EuclideanSpace ℝ (Fin d))} (
   let : CompactSpace K := isCompact_iff_compactSpace.mp (isCompact_closedBall _ _)
   let G : Set (Ω × K) := {z | good f k m z.1 z.2}
   have hG : IsClosed G := by
-    change IsClosed {z : Ω × K | ∀ y : Ω, dist y z.1 < step m →
-      f y ≤ f z.1 + inner ℝ z.2.val (y.val - z.1.val) + step k * dist y z.1}
+    unfold G good
     rw [Set.ofPred_forall]
     apply isClosed_iInter
     intro y
     simp only [imp_iff_not_or, not_lt]
     apply IsClosed.union
     · exact isClosed_le continuous_const (continuous_const.dist continuous_fst)
-    · have hi : Continuous (fun z : Ω × K => inner ℝ z.2.val (y.val - z.1.val)) := by fun_prop
-      have hd : Continuous (fun z : Ω × K => step k * dist y z.1) := by fun_prop
-      exact (((hf.comp continuous_fst).add hi.upperSemicontinuous).add
-        hd.upperSemicontinuous).isClosed_preimage (f y)
+    · simp only [add_assoc]
+      have hc : Continuous (fun z : Ω × K =>
+          inner ℝ z.2.val (y.val - z.1.val) + step k * dist y z.1) := by fun_prop
+      exact ((hf.comp continuous_fst).add hc.upperSemicontinuous).isClosed_preimage (f y)
   have heq : patch f R k m = Prod.fst '' G := by
     ext x
-    constructor
-    · rintro ⟨p, hp, hg⟩
-      exact ⟨(x, ⟨p, hp⟩), hg, rfl⟩
-    · rintro ⟨⟨x, p⟩, hg, rfl⟩
-      exact ⟨p, p.property, hg⟩
+    simp [patch, G, Set.image, K, Subtype.exists]
   rw [heq]
   exact isClosedMap_fst_of_compactSpace G hG
 
@@ -54,8 +49,7 @@ private theorem nonempty_iff {d : ℕ} {Ω : Set (EuclideanSpace ℝ (Fin d))}
     obtain ⟨m, hm⟩ := exists_nat_one_div_lt hδ
     exact ⟨m, p, by simpa using hR, fun y hy => h y (hy.trans hm)⟩
   · rintro ⟨R, h⟩
-    choose m hm using h
-    choose p hp hg using hm
+    choose m p hp hg using h
     obtain ⟨q, _, σ, hσ, hq⟩ := (isCompact_closedBall _ _).tendsto_subseq hp
     refine ⟨q, fun ε hε => ?_⟩
     have hs : Tendsto (fun i => step (σ i)) atTop (𝓝 0) :=

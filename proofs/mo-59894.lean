@@ -22,25 +22,26 @@ lemma lower (A : Matrix (Fin 3) (Fin 3) ℝ) : |A 0 0| ≤ ‖A‖ := by
     (EuclideanSpace.single 0 1)
   rw [PiLp.norm_single, norm_one, mul_one] at h
   refine le_trans ?_ h
-  refine (sq_le_sq₀ (abs_nonneg _) (norm_nonneg _)).mp ?_
-  rw [EuclideanSpace.norm_sq_eq]
-  simp only [Matrix.ofLp_toEuclideanCLM, Fin.sum_univ_three, Real.norm_eq_abs, sq_abs]
-  simp [Matrix.mulVec, dotProduct]
-  nlinarith [sq_nonneg (A 1 0), sq_nonneg (A 2 0)]
+  simpa [Matrix.ofLp_toEuclideanCLM, Matrix.mulVec, dotProduct] using
+    PiLp.norm_apply_le (Matrix.toEuclideanCLM (n := Fin 3) (𝕜 := ℝ) A
+      (EuclideanSpace.single 0 1)) 0
 
 /-- Bessel: the corner entry of the projector of a Stiefel matrix is at most one. -/
 lemma corner_le (Z : Matrix (Fin 3) (Fin 2) ℝ) (hZ : S_mo_59894.IsStiefel Z) :
     (Z * Z.transpose) 0 0 ≤ 1 := by
-  have h00 := congrFun (congrFun hZ 0) 0
-  have h01 := congrFun (congrFun hZ 0) 1
-  have h11 := congrFun (congrFun hZ 1) 1
-  simp [Matrix.mul_apply, Fin.sum_univ_three, Fin.sum_univ_two] at h00 h01 h11 ⊢
-  have key : (1 - Z 0 0 * Z 0 0 - Z 0 1 * Z 0 1) ^ 2 + (Z 0 0 * Z 1 0 + Z 0 1 * Z 1 1) ^ 2 +
-      (Z 0 0 * Z 2 0 + Z 0 1 * Z 2 1) ^ 2 = 1 - (Z 0 0 * Z 0 0 + Z 0 1 * Z 0 1) := by
-    linear_combination (Z 0 0 * Z 0 0) * h00 + (Z 0 1 * Z 0 1) * h11 +
-      (2 * Z 0 0 * Z 0 1) * h01
-  nlinarith [key, sq_nonneg (1 - Z 0 0 * Z 0 0 - Z 0 1 * Z 0 1),
-    sq_nonneg (Z 0 0 * Z 1 0 + Z 0 1 * Z 1 1), sq_nonneg (Z 0 0 * Z 2 0 + Z 0 1 * Z 2 1)]
+  let P := Z * Z.transpose
+  have hP : P * P.transpose = P := by
+    unfold P
+    unfold S_mo_59894.IsStiefel at hZ
+    rw [transpose_mul, transpose_transpose, Matrix.mul_assoc, ← Matrix.mul_assoc Z.transpose,
+      hZ, Matrix.one_mul]
+  have h : P 0 0 * P 0 0 ≤ P 0 0 := calc
+    _ ≤ ∑ i, P 0 i * P 0 i :=
+      Finset.single_le_sum (fun i _ => mul_self_nonneg (P 0 i)) (Finset.mem_univ 0)
+    _ = (P * P.transpose) 0 0 := rfl
+    _ = _ := by rw [hP]
+  change P 0 0 ≤ 1
+  nlinarith
 
 /-- The unperturbed point of the Stiefel manifold. -/
 def X : Matrix (Fin 3) (Fin 2) ℝ := !![1, 0; 0, 1; 0, 0]
@@ -74,29 +75,18 @@ lemma lower_all (Z : Matrix (Fin 3) (Fin 2) ℝ) (hZ : S_mo_59894.IsStiefel Z) :
   rw [this, abs_of_nonneg (by linarith)]
   linarith
 
+private lemma third (a : ℝ) (v : Fin 2 → ℝ) : vecCons a v (2 : Fin 3) = v 1 := rfl
+
 lemma upper_X : S_mo_59894.projDist (X + E) X ≤ 11 / 25 := by
   unfold S_mo_59894.projDist
-  have hM : (X + E) * (X + E).transpose - X * X.transpose =
-      !![11 / 25, 0, 0; 0, 0, 0; 0, 0, 0] := by
-    ext i j
-    fin_cases i <;> fin_cases j <;> simp [X, E, Matrix.vecMul, dotProduct, Fin.sum_univ_two, Fin.sum_univ_three] <;>
-      norm_num
-  rw [hM]
   refine upper _ _ (by norm_num) fun x => ?_
-  simp [Matrix.mulVec, dotProduct, Fin.sum_univ_three]
+  norm_num [X, E, Y, third, Matrix.vecMul, Matrix.mulVec, dotProduct, Matrix.mul_apply, Fin.sum_univ_three, Fin.sum_univ_two]
   nlinarith [sq_nonneg (x 1), sq_nonneg (x 2), sq_nonneg (x 0)]
 
 lemma upper_Y : S_mo_59894.projDist (X + E) Y ≤ 11 / 25 := by
   unfold S_mo_59894.projDist
-  have hM : (X + E) * (X + E).transpose - Y * Y.transpose =
-      !![11 / 25, 0, 0; 0, 25 / 169, -60 / 169; 0, -60 / 169, -25 / 169] := by
-    ext i j
-    fin_cases i <;> fin_cases j <;> simp [X, E, Y, Matrix.vecMul, dotProduct, Fin.sum_univ_two,
-      Fin.sum_univ_three] <;>
-      norm_num
-  rw [hM]
   refine upper _ _ (by norm_num) fun x => ?_
-  simp [Matrix.mulVec, dotProduct, Fin.sum_univ_three]
+  norm_num [X, E, Y, third, Matrix.vecMul, Matrix.mulVec, dotProduct, Matrix.mul_apply, Fin.sum_univ_three, Fin.sum_univ_two]
   nlinarith [sq_nonneg (x 1), sq_nonneg (x 2), sq_nonneg (x 0)]
 
 end OMA.P_mo_59894

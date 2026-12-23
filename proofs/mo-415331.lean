@@ -13,36 +13,26 @@ private lemma finite_quotient {k A M X J : Type} [Field k] [Ring A] [Algebra k A
     { carrier := {x | f x = 0 ∧ ∀ a : A, ∀ j, φ j (a • x) = 0}
       zero_mem' := by simp
       add_mem' := by
-        intro x y hx hy
-        change f x = 0 ∧ (∀ a : A, ∀ j, φ j (a • x) = 0) at hx
-        change f y = 0 ∧ (∀ a : A, ∀ j, φ j (a • y) = 0) at hy
-        exact ⟨by simp [hx.1, hy.1], fun a j => by simp [smul_add, hx.2 a j, hy.2 a j]⟩
+        rintro x y ⟨hx,hx'⟩ ⟨hy,hy'⟩
+        exact ⟨by simp [hx, hy], fun a j => by simp [smul_add, hx' a j, hy' a j]⟩
       smul_mem' := by
-        intro a x hx
-        change f x = 0 ∧ (∀ a : A, ∀ j, φ j (a • x) = 0) at hx
-        exact ⟨by simp [hx.1], fun b j => by simpa [mul_smul] using hx.2 (b*a) j⟩ }
+        rintro a x ⟨hx,hx'⟩
+        exact ⟨by simp [hx], fun b j => by simpa [mul_smul] using hx' (b*a) j⟩ }
   refine ⟨K, fun x hx => hx.1, ?_, fun j x hx => ?_⟩
-  · let ab := Module.finBasis k A
-    let E : M →ₗ[k] X × ((Fin (Module.finrank k A) × J) → k) :=
-      (f.restrictScalars k).prod (LinearMap.pi fun ij =>
-        (φ ij.2).comp (DistribSMul.toLinearMap k M (ab ij.1)))
+  · let E : M →ₗ[k] X × (J → A →ₗ[k] k) :=
+      (f.restrictScalars k).prod (LinearMap.pi fun j =>
+        (Algebra.lsmul k k M).toLinearMap.flip.compr₂ (φ j))
     have hker : K.restrictScalars k = E.ker := by
       ext x
       change (f x = 0 ∧ (∀ a : A, ∀ j, φ j (a • x) = 0)) ↔ E x = 0
       constructor
-      · intro hx
-        exact Prod.ext hx.1 (funext fun ij => hx.2 (ab ij.1) ij.2)
-      · intro he
-        refine ⟨congrArg Prod.fst he, fun a j => ?_⟩
-        let t : A →ₗ[k] k := (φ j).comp
-          ((LinearMap.applyₗ x).comp (Algebra.lsmul k k M).toLinearMap)
-        have ht : t = 0 := ab.ext fun i => congrFun (congrArg Prod.snd he) (i,j)
-        exact congrFun (congrArg DFunLike.coe ht) a
+      · exact fun h => Prod.ext h.1 (funext fun j => LinearMap.ext fun a => h.2 a j)
+      · exact fun h => ⟨congrArg Prod.fst h, fun a j =>
+          LinearMap.congr_fun (congrFun (congrArg Prod.snd h) j) a⟩
     change Module.Finite k (M ⧸ K.restrictScalars k)
     rw [hker]
     exact Submodule.CoFG.ker E
-  · have hx' : f x = 0 ∧ (∀ a : A, ∀ j, φ j (a • x) = 0) := hx
-    simpa using hx'.2 1 j
+  · simpa using hx.2 1 j
 
 theorem OMA.solution : type_of% @OMA.S_mo_415331.main := by
   classical
@@ -68,14 +58,14 @@ theorem OMA.solution : type_of% @OMA.S_mo_415331.main := by
       let L : A →ₗ[k] M :=
         (LinearMap.applyₗ (s x)).comp (Algebra.lsmul k k M).toLinearMap -
           s.comp ((LinearMap.applyₗ x).comp (Algebra.lsmul k k X).toLinearMap)
-      have hL : L = 0 := ab.ext fun j => congrFun (congrArg DFunLike.coe (hδ j)) x
+      have hL : L = 0 := ab.ext fun j => LinearMap.congr_fun (hδ j) x
       exact (sub_eq_zero.mp (show a • s x - s (a • x) = 0 from
-        congrFun (congrArg DFunLike.coe hL) a)).symm
+        LinearMap.congr_fun hL a)).symm
     let sectionA : X →ₗ[A] M := ⟨⟨s, s.map_add⟩, hsmul⟩
     refine hn ⟨sectionA, ?_⟩
     have hlinear : (f.restrictScalars k).comp s = LinearMap.id :=
       xb.ext fun i => congrFun (congrArg Prod.snd hs) i
-    exact LinearMap.ext fun x => congrFun (congrArg DFunLike.coe hlinear) x
+    exact LinearMap.ext fun x => LinearMap.congr_fun hlinear x
   obtain ⟨ℓ, hℓ, hzero⟩ := Submodule.exists_dual_map_eq_bot_of_notMem htarget inferInstance
   let φ : (J × I) → M →ₗ[k] k := fun ji =>
     ℓ.comp ((LinearMap.single k (fun _ : J × I => M) ji).prod (0 : M →ₗ[k] I → X))
@@ -86,7 +76,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_415331.main := by
   have hGsurj : Function.Surjective G := by
     intro x
     obtain ⟨m, rfl⟩ := hf x
-    exact ⟨K.mkQ m, congrFun (congrArg DFunLike.coe hG) m⟩
+    exact ⟨K.mkQ m, LinearMap.congr_fun hG m⟩
   obtain ⟨sectionQ, hsectionQ⟩ :=
     hsplit (M ⧸ K) K.mkQ G K.mkQ_surjective hGsurj hG
   choose lift hlift using fun i : I => K.mkQ_surjective (sectionQ (xb i))
@@ -98,14 +88,14 @@ theorem OMA.solution : type_of% @OMA.S_mo_415331.main := by
     rw [xb.constr_basis]
     exact hlift i
   have hL (x : X) : K.mkQ (s x) = sectionQ x :=
-    congrFun (congrArg DFunLike.coe hLift) x
+    LinearMap.congr_fun hLift x
   have hsecond : (D s).2 = target.2 := by
     funext i
     change f (s (xb i)) = xb i
     rw [← hG]
     change G (K.mkQ (s (xb i))) = xb i
     rw [hL]
-    exact congrFun (congrArg DFunLike.coe hsectionQ) (xb i)
+    exact LinearMap.congr_fun hsectionQ (xb i)
   have hdefect (ji : J × I) : (D s).1 ji ∈ K := by
     rw [← Submodule.Quotient.mk_eq_zero, ← Submodule.mkQ_apply]
     change K.mkQ (ab ji.1 • s (xb ji.2) - s (ab ji.1 • xb ji.2)) = 0
