@@ -28,7 +28,7 @@ lemma tail_succ (j : ℕ) (hj : j < n) :
   simp only [Nat.add_zero, pow_zero, add_sub_cancel_right]
   apply Finset.sum_congr rfl
   intro i _
-  simp [Matrix.mul_smul, pow_succ', Nat.add_assoc, Nat.add_comm, Nat.add_left_comm]
+  simp [pow_succ', Nat.add_comm, Nat.add_left_comm]
 
 noncomputable def observe (i : ℕ) : (Fin (n + 1) → ℝ) →ₗ[ℝ] ℝ :=
   (LinearMap.proj (Fin.last n)).comp (mulVecLin ((krylov A b)⁻¹ * A ^ i))
@@ -49,27 +49,16 @@ lemma observe_tail (h : IsUnit (krylov A b).det) (i j : ℕ)
   induction i generalizing j with
   | zero =>
     rw [tail, sum_mulVec, map_sum]
+    trans ∑ u ∈ range (n + 1 - j), if u = n then A.charpoly.coeff (j + 1 + u) else 0
+    · refine Finset.sum_congr rfl fun u hu => ?_
+      have := Finset.mem_range.mp hu
+      rw [smul_mulVec, map_smul, observe_moment A b h ⟨u, by omega⟩]
+      simp [mul_ite]
+    simp only [Finset.sum_ite_eq', Finset.mem_range]
     by_cases hj0 : j = 0
     · subst j
-      simp only [Nat.sub_zero, Nat.zero_add]
-      rw [Finset.sum_range_succ]
-      have hz : (∑ u ∈ range n,
-          observe A b 0 ((A.charpoly.coeff (1 + u) • A ^ u) *ᵥ b)) = 0 := by
-        apply Finset.sum_eq_zero
-        intro u hu
-        have hu' := Finset.mem_range.mp hu
-        rw [smul_mulVec, map_smul, observe_moment A b h ⟨u, by omega⟩]
-        simp [show u ≠ n by omega]
-      have hLast : observe A b 0 (A ^ n *ᵥ b) = 1 := by
-        simpa using observe_moment A b h (Fin.last n)
-      rw [hz, zero_add, smul_mulVec, map_smul, hLast]
       simp [leading, Nat.add_comm]
-    · rw [if_neg (Ne.symm hj0)]
-      apply Finset.sum_eq_zero
-      intro u hu
-      have hu' := Finset.mem_range.mp hu
-      rw [smul_mulVec, map_smul, observe_moment A b h ⟨u, by omega⟩]
-      simp [show u ≠ n by omega]
+    · rw [if_neg (by omega), if_neg (Ne.symm hj0)]
   | succ i ih =>
     have hb : observe A b i b = 0 := by
       simpa [tail_last, show i ≠ n by omega] using ih n (by omega) le_rfl

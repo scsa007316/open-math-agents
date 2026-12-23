@@ -17,10 +17,8 @@ lemma hz : IsPrimitiveRoot z 8 := IsCyclotomicExtension.zeta_spec 8 ℚ K8
 
 lemma z4 : z ^ 4 = -1 := by
   have h8 : (z ^ 4) ^ 2 = 1 := by rw [← pow_mul]; exact hz.pow_eq_one
-  have hne : z ^ 4 ≠ 1 := hz.pow_ne_one_of_pos_of_lt (by norm_num) (by norm_num)
-  rcases sq_eq_one_iff.mp h8 with h | h
-  · exact absurd h hne
-  · exact h
+  exact (sq_eq_one_iff.mp h8).resolve_left
+    (hz.pow_ne_one_of_pos_of_lt (by norm_num) (by norm_num))
 
 lemma z5 : z ^ 5 = -z := by
   rw [pow_succ, z4]; ring
@@ -38,15 +36,11 @@ lemma σσ : σ * σ = 1 := by
   apply (hz.powerBasis ℚ).algHom_ext
   simp [σz]
 
-lemma zne : z ≠ 0 := hz.ne_zero (by norm_num)
-
 lemma σne : σ ≠ 1 := by
   intro h
-  have := σz
-  rw [h] at this
-  simp only [AlgEquiv.one_apply] at this
-  have h2 : (2 : K8) * z = 0 := by linear_combination this
-  simp [zne] at h2
+  apply hz.ne_zero (by norm_num)
+  apply CharZero.eq_neg_self_iff.mp
+  simpa only [h, AlgEquiv.one_apply] using σz
 
 def H : Subgroup (K8 ≃ₐ[ℚ] K8) where
   carrier := {1, σ}
@@ -68,12 +62,9 @@ lemma memH (g : K8 ≃ₐ[ℚ] K8) : g ∈ ({1, σ} : Finset _) ↔ g ∈ H := b
 
 lemma adj : Algebra.adjoin ℚ {(1 + z : K8)} = ⊤ := by
   rw [eq_top_iff, ← IsCyclotomicExtension.adjoin_primitive_root_eq_top hz, Algebra.adjoin_le_iff]
-  intro x hx
-  rw [Set.mem_singleton_iff] at hx
-  subst hx
+  rw [Set.singleton_subset_iff]
   have h1 : (1 + z : K8) ∈ Algebra.adjoin ℚ {(1 + z : K8)} := Algebra.subset_adjoin rfl
-  have h2 := Subalgebra.sub_mem _ h1 (Subalgebra.one_mem (Algebra.adjoin ℚ {(1 + z : K8)}))
-  simpa using h2
+  simpa using (Algebra.adjoin ℚ {(1 + z : K8)}).sub_mem h1 (Subalgebra.one_mem _)
 
 lemma notRat : (1 - z ^ 2 : K8) ∉ (algebraMap ℚ K8).range := by
   rintro ⟨q, hq⟩
@@ -99,10 +90,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_268090.main := by
       Finset.prod_pair (Ne.symm σne)]
     simp [σz]; ring
   rw [hs, hp]
-  have e1 : (minpoly ℚ (2 : K8)).natDegree = 1 :=
-    minpoly.natDegree_eq_one_iff.mpr ⟨2, by simp⟩
-  have e2 : (minpoly ℚ (1 - z ^ 2 : K8)).natDegree ≠ 1 := fun h =>
-    notRat (minpoly.natDegree_eq_one_iff.mp h)
-  have e3 : 0 < (minpoly ℚ (1 - z ^ 2 : K8)).natDegree :=
-    minpoly.natDegree_pos (Algebra.IsIntegral.isIntegral _)
-  omega
+  rw [show (minpoly ℚ (2 : K8)).natDegree = 1 from
+    minpoly.natDegree_eq_one_iff.mpr ⟨2, by simp⟩]
+  exact lt_of_le_of_ne (minpoly.natDegree_pos (Algebra.IsIntegral.isIntegral _))
+    (fun h => notRat (minpoly.natDegree_eq_one_iff.mp h.symm))

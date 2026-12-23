@@ -45,10 +45,7 @@ theorem no_metric : ¬ ∃ (g : E2 → (E2 →L[ℝ] E2 →L[ℝ] ℝ)) (f : E2 
     intro p v w
     exact (ContDiffAt.isSymmSndFDerivAt hf.contDiffAt (by
       simp only [minSmoothness_of_isRCLikeNormedField]
-      first
-        | exact WithTop.coe_le_coe.mpr le_top
-        | exact_mod_cast le_top
-        | decide)) v w
+      exact WithTop.coe_le_coe.mpr le_top)) v w
   have hD : ∀ p v w, fderiv ℝ (fderiv ℝ f) p v w
       = g p (pr0 p • v + pr0 v • p) w + fderiv ℝ g p v (Xf p) w := by
     intro p v w
@@ -60,12 +57,7 @@ theorem no_metric : ¬ ∃ (g : E2 → (E2 →L[ℝ] E2 →L[ℝ] ℝ)) (f : E2 
     have h1 := hS (t • e1) e0 e1
     rw [hD, hD] at h1
     have hX : Xf (t • e1) = 0 := by simp [Xf, e1_0]
-    simp only [hX, map_zero, ContinuousLinearMap.zero_apply, add_zero, map_smul, pr0_e0,
-      pr0_e1, smul_zero, zero_smul, one_smul, zero_add, ContinuousLinearMap.smul_apply,
-      smul_eq_mul, mul_zero] at h1
-    rcases mul_eq_zero.mp h1 with h | h
-    · exact absurd h ht
-    · exact h
+    simpa [hX, e0_0, e1_0, ht] using h1
   have hc : g 0 e1 e1 = 0 := by
     have hcont : Continuous fun t : ℝ => g (t • e1) e1 e1 := by
       have := hg.continuous
@@ -81,15 +73,10 @@ theorem no_metric : ¬ ∃ (g : E2 → (E2 →L[ℝ] E2 →L[ℝ] ℝ)) (f : E2 
     rw [hD, hD] at h1
     have hX : Xf (s • e0) = (s * s) • e0 := by simp [Xf, e0_0, smul_smul]
     have hsy : g (s • e0) e1 e0 = g (s • e0) e0 e1 := hsym _ _ _
-    simp only [hX, map_add, map_smul, pr0_e0, pr0_e1, ContinuousLinearMap.add_apply,
-      ContinuousLinearMap.smul_apply, smul_eq_mul, mul_one, zero_smul, add_zero, one_smul,
-      zero_mul] at h1
-    rw [hsy] at h1
-    have h2 : s * (g (s • e0) e0 e1 - s * K s) = 0 := by
-      rw [hK]; simp only; linear_combination h1
-    rcases mul_eq_zero.mp h2 with h | h
-    · exact absurd h hs
-    · exact h
+    simp [hX, e0_0, e1_0, hsy] at h1
+    apply mul_left_cancel₀ hs
+    rw [mul_zero]
+    rw [hK]; simp only; linear_combination h1
   have hb : g 0 e0 e1 = 0 := by
     have hcont : Continuous fun s : ℝ => g (s • e0) e0 e1 - s * K s := by
       have h1 := hg.continuous

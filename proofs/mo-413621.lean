@@ -12,15 +12,9 @@ private theorem step_ne (n : ℕ) : step n ≠ 0 := by
   exact_mod_cast h.ne'
 
 private theorem step_lim : Tendsto step atTop (𝓝 0) := by
-  have hg : Tendsto (fun n : ℕ => (n : ℝ)+1) atTop atTop :=
-    tendsto_atTop_add_const_right _ _ tendsto_natCast_atTop_atTop
-  have h := tendsto_inv_atTop_zero.comp hg
-  have hcont : Tendsto (fun r : ℝ => (r : ℂ)) (𝓝 0) (𝓝 0) := by
-    simpa only [Complex.ofReal_zero] using
-      (Complex.continuous_ofReal.continuousAt (x := (0:ℝ))).tendsto
-  have hh := hcont.comp h
-  change Tendsto (fun n : ℕ => ((1 / ((n : ℝ)+1) : ℝ) : ℂ)) atTop (𝓝 0)
-  simpa only [one_div, Function.comp_def] using hh
+  unfold step
+  simpa only [Complex.ofReal_zero, Function.comp_def] using
+    (Complex.continuous_ofReal.tendsto 0).comp tendsto_one_div_add_atTop_nhds_zero_nat
 
 private def delta (b : Bool) : ℂ := if b then Complex.I else 2
 private def ratio (b : Bool) : ℂ := if b then Complex.I else 1
@@ -64,40 +58,27 @@ private theorem image (b : Bool) (n : ℕ) : ConjImage (A b n) (B b n) := by
       simp [A, P, d, t, u,v, Matrix.mul_apply, Matrix.diagonal, Fin.sum_univ_three] <;> ring
   · ext i j
     fin_cases i <;> fin_cases j <;>
-      simp [B, P, d, t, u, v, Matrix.mul_apply, Matrix.diagonal, Fin.sum_univ_three,
-        show star (step n) = step n from hs, star_mul] <;>
-      cases b <;> (try simp [delta, ratio, corner, hsr, htwo, star_mul, Complex.conj_I]) <;>
-      (try ring_nf) <;> (try simp [Complex.I_sq, ← pow_succ, Complex.I_mul_I]) <;> (try ring)
+      simp [B, P, d, t, u, v, Matrix.mul_apply, Matrix.diagonal, Fin.sum_univ_three] <;>
+      cases b <;> (try simp [delta, ratio, corner, hsr, htwo, Complex.conj_I]) <;>
+      (try ring_nf) <;> (try simp [Complex.I_sq])
 
-private theorem limitA (b : Bool) : Tendsto (A b) atTop (𝓝 0) := by
-  apply tendsto_pi_nhds.mpr
-  intro i
-  apply tendsto_pi_nhds.mpr
-  intro j
+private theorem limits (b : Bool) :
+    Tendsto (A b) atTop (𝓝 0) ∧ Tendsto (B b) atTop (𝓝 (L b)) := by
   have hp : Tendsto (fun n => step n ^ 2) atTop (𝓝 0) := by simpa using step_lim.pow 2
-  have hc := tendsto_const_nhds (x := delta b) (f := (atTop : Filter ℕ))
-  have hp' : Tendsto (fun n => delta b * step n ^ 2) atTop (𝓝 0) := by simpa using hc.mul hp
-  fin_cases i <;> fin_cases j <;>
-    simp [A] <;> first | exact step_lim | exact hp | exact hp' | exact tendsto_const_nhds
-
-private theorem limitB (b : Bool) : Tendsto (B b) atTop (𝓝 (L b)) := by
-  apply tendsto_pi_nhds.mpr
-  intro i
-  apply tendsto_pi_nhds.mpr
-  intro j
-  have hp : Tendsto (fun n => step n ^ 2) atTop (𝓝 0) := by simpa using step_lim.pow 2
-  have hc := tendsto_const_nhds (x := star (delta b)) (f := (atTop : Filter ℕ))
-  have hd := tendsto_const_nhds (x := ratio b) (f := (atTop : Filter ℕ))
-  have hp' : Tendsto (fun n => star (delta b) * step n ^ 2) atTop (𝓝 0) := by simpa using hc.mul hp
-  have hq : Tendsto (fun n => ratio b * step n) atTop (𝓝 0) := by simpa using hd.mul step_lim
-  fin_cases i <;> fin_cases j <;>
-    simp [B,L] <;> first | exact step_lim | exact hp | exact hp' | exact hq | exact tendsto_const_nhds
+  have hp' (c : ℂ) : Tendsto (fun n => c * step n ^ 2) atTop (𝓝 0) := by
+    simpa using hp.const_mul c
+  have hq : Tendsto (fun n => ratio b * step n) atTop (𝓝 0) := by
+    simpa using step_lim.const_mul (ratio b)
+  constructor <;> refine tendsto_pi_nhds.mpr fun i => tendsto_pi_nhds.mpr fun j => ?_
+  all_goals
+    fin_cases i <;> fin_cases j <;> simp [A, B, L] <;>
+      first | exact step_lim | exact hp | exact hp' _ | exact hq
 
 end OMA.S_mo_413621
 
 open OMA.S_mo_413621 in
 theorem OMA.solution : type_of% @OMA.S_mo_413621.main := by
-  refine ⟨A,B,L,?_,fun b => ⟨image b,limitA b,limitB b⟩⟩
+  refine ⟨A,B,L,?_,fun b => ⟨image b, limits b⟩⟩
   intro h
   have hh := congrArg (fun X : M => (X 0 2).re) h
   change (0:ℂ).re = (1 + Complex.I).re at hh
