@@ -41,14 +41,6 @@ theorem OMA.solution : type_of% @OMA.S_mo_434426.main := by
     have h1 := hspos m
     have h2 := hspos n
     positivity
-  have hTle : ∀ m n : ℕ, term a m n ≤ 1 / scale a m * (1 / scale a n) := by
-    intro m n
-    unfold term
-    have h1 := hspos m
-    have h2 := hspos n
-    rw [div_mul_div_comm, one_mul]
-    apply one_div_le_one_div_of_le (by positivity)
-    nlinarith
   have hsym : ∀ m n : ℕ, term a m n + term a n m = 1 / scale a m * (1 / scale a n) := by
     intro m n
     unfold term
@@ -62,26 +54,18 @@ theorem OMA.solution : type_of% @OMA.S_mo_434426.main := by
     Summable.mul_of_nonneg hU.summable hU.summable
       (fun m => (one_div_pos.mpr (hspos m)).le) (fun m => (one_div_pos.mpr (hspos m)).le)
   have hTsum : Summable (fun p : ℕ × ℕ => term a p.1 p.2) :=
-    Summable.of_nonneg_of_le (fun p => hTnonneg p.1 p.2) (fun p => hTle p.1 p.2) hprodsum
-  have hprodsum' : Summable (fun p : ℕ × ℕ => 1 / scale a p.2 * (1 / scale a p.1)) :=
-    hprodsum.congr (fun p => mul_comm _ _)
+    Summable.of_nonneg_of_le (fun p => hTnonneg p.1 p.2)
+      (fun p => (le_add_of_nonneg_right (hTnonneg p.2 p.1)).trans_eq (hsym p.1 p.2)) hprodsum
   have hTsum' : Summable (fun p : ℕ × ℕ => term a p.2 p.1) :=
-    Summable.of_nonneg_of_le (fun p => hTnonneg p.2 p.1) (fun p => hTle p.2 p.1) hprodsum'
-  have hA : ∑' p : ℕ × ℕ, term a p.1 p.2 = ∑' m : ℕ, ∑' n : ℕ, term a m n :=
-    hTsum.tsum_prod' (fun m => hTsum.prod_factor m)
-  have hswap : ∑' p : ℕ × ℕ, term a p.2 p.1 = ∑' p : ℕ × ℕ, term a p.1 p.2 := by
-    have h := (Equiv.prodComm ℕ ℕ).tsum_eq (fun p : ℕ × ℕ => term a p.1 p.2)
-    simpa using h
-  have hadd : ∑' p : ℕ × ℕ, (term a p.1 p.2 + term a p.2 p.1) =
-      ∑' p : ℕ × ℕ, term a p.1 p.2 + ∑' p : ℕ × ℕ, term a p.2 p.1 :=
-    hTsum.tsum_add hTsum'
-  have hcongr : ∑' p : ℕ × ℕ, (term a p.1 p.2 + term a p.2 p.1) =
-      ∑' p : ℕ × ℕ, 1 / scale a p.1 * (1 / scale a p.2) :=
-    tsum_congr (fun p => hsym p.1 p.2)
-  have hmul : (∑' m : ℕ, 1 / scale a m) * (∑' n : ℕ, 1 / scale a n) =
-      ∑' p : ℕ × ℕ, 1 / scale a p.1 * (1 / scale a p.2) :=
-    hU.summable.tsum_mul_tsum hU.summable hprodsum
+    Summable.of_nonneg_of_le (fun p => hTnonneg p.2 p.1)
+      (fun p => (le_add_of_nonneg_left (hTnonneg p.1 p.2)).trans_eq (hsym p.1 p.2)) hprodsum
+  have hA := hTsum.tsum_prod' (fun m => hTsum.prod_factor m)
+  have hswap := (Equiv.prodComm ℕ ℕ).tsum_eq (fun p : ℕ × ℕ => term a p.1 p.2)
+  have hadd := hTsum.tsum_add hTsum'
+  have hmul := hU.summable.tsum_mul_tsum hU.summable hprodsum
+  simp only [hsym] at hadd
   rw [hU.tsum_eq] at hmul
+  change (∑' p : ℕ × ℕ, term a p.2 p.1) = ∑' p : ℕ × ℕ, term a p.1 p.2 at hswap
   have hA2 : ∑' p : ℕ × ℕ, term a p.1 p.2 =
       a⁻¹ / (1 - a⁻¹) ^ 2 * (a⁻¹ / (1 - a⁻¹) ^ 2) / 2 := by
     linarith

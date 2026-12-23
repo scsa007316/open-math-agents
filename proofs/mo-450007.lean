@@ -40,32 +40,20 @@ lemma full_of_two {X} (h : Basic X) (h1 : 1 ∈ X) (h2 : 2 ∈ X) : X = Set.univ
 lemma trich {X Y : Set ℕ} (hx : Basic X) (hy : Basic Y) :
     X ⊆ Y ∨ Y ⊆ X ∨ (∃ n, X = leftArm ∧ Y = tail n) ∨ (∃ n, Y = leftArm ∧ X = tail n) := by
   cases hx <;> cases hy <;> first
-    | exact Or.inl (Set.empty_subset _)
-    | exact Or.inr (Or.inl (Set.empty_subset _))
-    | exact Or.inl (Set.subset_univ _)
-    | exact Or.inr (Or.inl (Set.subset_univ _))
-    | exact Or.inl Set.Subset.rfl
     | exact Or.inr (Or.inr (Or.inl ⟨_,rfl,rfl⟩))
     | exact Or.inr (Or.inr (Or.inr ⟨_,rfl,rfl⟩))
-    | solve | left; intro k hk; simp_all [point, leftArm, tail]
-    | solve | right; left; intro k hk; simp_all [point, leftArm, tail]
-    | skip
-  case arm.arm n m =>
-    rcases le_total n m with h | h
-    · right; left; intro k hk; simp_all [tail]; omega
-    · left; intro k hk; simp_all [tail]; omega
+    | simp [Set.subset_def, point, leftArm, tail] <;> grind
 
 lemma both (n : ℕ) : leftArm ∩ tail n = point ∧ c (leftArm ∪ tail n) = Set.univ := by
   constructor
   · ext k; simp [leftArm,tail,point]; omega
   · apply Set.eq_univ_of_forall
     intro x
-    change x ∈ hull (leftArm ∪ tail n)
-    apply Set.mem_sInter.mpr
-    rintro T ⟨ht, hu⟩
-    have h1 := hu (show 1 ∈ leftArm ∪ tail n from Or.inl (by decide : 1 ≤ 1))
-    have h2 := hu (show 2 ∈ leftArm ∪ tail n from Or.inr (Or.inr (Or.inl rfl)))
-    have hh := hu (show n+3 ∈ leftArm ∪ tail n from Or.inr (Or.inr (Or.inr le_rfl)))
+    apply member.mpr
+    intro T ht hu
+    have h1 := hu (show 1 ∈ leftArm ∪ tail n by simp [leftArm])
+    have h2 := hu (show 2 ∈ leftArm ∪ tail n by simp [tail])
+    have hh := hu (show n+3 ∈ leftArm ∪ tail n by simp [tail])
     rcases ht with hb | rfl
     · rw [full_of_two hb h1 h2]; trivial
     · simp [special] at hh
@@ -99,9 +87,9 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_450007.main) := by
     simp only [special,leftArm,tail,Set.mem_union,Set.mem_iInter,Set.mem_ofPred_eq]
     constructor
     · intro hk
-      rcases le_or_gt k 1 with hl | hl
-      · exact Or.inl hl
-      · exact Or.inr (fun _ => Or.inr (Or.inl (by omega)))
+      by_cases hl : k ≤ 1
+      · exact .inl hl
+      exact .inr (fun _ => by omega)
     · rintro (hl | hr)
       · omega
       · have := hr k; omega
