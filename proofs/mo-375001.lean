@@ -66,12 +66,13 @@ theorem OMA.solution : type_of% @OMA.S_mo_375001.main := by
   let topState : Fin (n+1) := Fin.last n
   let jump : Fin (n+1) → Fin (n+1) := fun _ => topState
   have jump_iter (k : ℕ) (hk : 0 < k) : jump^[k] 0 = topState := by
-    obtain ⟨j,rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk.ne'
-    rw [Function.iterate_succ_apply']
+    cases k with
+    | zero => omega
+    | succ k => rw [Function.iterate_succ_apply']
   have meet (k : ℕ) (hk : n ≤ k) :
       delta 0 ᵥ* (step w jump)^k = delta 0 ᵥ* (step w (tick n))^k := by
-    have ht : (tick n)^[k] 0 = topState := Fin.ext (by rw [ticks]; exact min_eq_right hk)
-    rw [orbit, orbit, jump_iter k (by omega), ht]
+    rw [orbit, orbit, jump_iter k (by omega), ticks]
+    simp [min_eq_right hk, topState, Fin.last]
   have survive (f : Fin (n+1) → Fin (n+1)) (k : ℕ) : (step w f)^k ≠ 0 := by
     intro h
     exact delta_ne _ _ (pow_ne_zero k hw.ne') (by rw [← orbit w f 0 k, h, Matrix.vecMul_zero])
@@ -87,13 +88,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_375001.main := by
   · rw [orbit]
     exact delta_ne _ _ (pow_ne_zero n hw.ne')
   · intro k hk hkn h
-    have ht : (tick n)^[k] 0 = (⟨k, by omega⟩ : Fin (n+1)) :=
-      Fin.ext (by rw [ticks]; exact min_eq_left hkn.le)
-    rw [orbit, orbit, jump_iter k hk, ht] at h
-    have hdiff : (⟨k, by omega⟩ : Fin (n+1)) ≠ topState := by
-      intro he
-      have := congrArg Fin.val he
-      change k = n at this
-      omega
-    have H := congrFun h topState
-    exact (pow_ne_zero k hw.ne') (by simpa [delta, Pi.single_apply, hdiff, Ne.symm hdiff] using H)
+    have hd : (tick n)^[k] 0 ≠ topState := by
+      simp [ticks, topState, Fin.ext_iff, min_eq_left hkn.le, hkn.ne]
+    rw [orbit, orbit, jump_iter k hk] at h
+    exact (pow_ne_zero k hw.ne') (by simpa [delta, Pi.single_apply, hd, hd.symm] using congrFun h topState)

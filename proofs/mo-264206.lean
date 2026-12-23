@@ -17,29 +17,16 @@ private lemma stretch_from_energy {m : ℕ} (A : Matrix (Fin m) (Fin 2) ℝ)
     (u v : ℝ) (hu : 0 ≤ u) (hv : 0 ≤ v)
     (h : ∀ x, normSq (A *ᵥ x) = u^2 * (x 0)^2 + v^2 * (x 1)^2) :
     HasStretch A (min u v) (max u v) := by
-  refine ⟨?_, ?_, ?_⟩
-  · intro x
-    have h₁ := pow_le_pow_left₀ (le_min hu hv) (min_le_left u v) 2
-    have h₂ := pow_le_pow_left₀ (le_min hu hv) (min_le_right u v) 2
-    have h₃ := pow_le_pow_left₀ hu (le_max_left u v) 2
-    have h₄ := pow_le_pow_left₀ hv (le_max_right u v) 2
-    rw [h]
-    simp only [normSq, Fin.sum_univ_two]
-    constructor
-    · nlinarith [mul_nonneg (sub_nonneg.mpr h₁) (sq_nonneg (x 0)),
-        mul_nonneg (sub_nonneg.mpr h₂) (sq_nonneg (x 1))]
-    · nlinarith [mul_nonneg (sub_nonneg.mpr h₃) (sq_nonneg (x 0)),
-        mul_nonneg (sub_nonneg.mpr h₄) (sq_nonneg (x 1))]
-  · by_cases huv : u ≤ v
-    · exact ⟨![1,0], by norm_num [normSq, Fin.sum_univ_two],
-        by norm_num [h, min_eq_left huv]⟩
-    · exact ⟨![0,1], by norm_num [normSq, Fin.sum_univ_two],
-        by norm_num [h, min_eq_right (le_of_not_ge huv)]⟩
-  · by_cases huv : u ≤ v
-    · exact ⟨![0,1], by norm_num [normSq, Fin.sum_univ_two],
-        by norm_num [h, max_eq_right huv]⟩
-    · exact ⟨![1,0], by norm_num [normSq, Fin.sum_univ_two],
-        by norm_num [h, max_eq_left (le_of_not_ge huv)]⟩
+  have axis (r : ℝ) (hr : r = u ∨ r = v) :
+      ∃ x, normSq x = 1 ∧ normSq (A *ᵥ x) = r ^ 2 := by
+    rcases hr with rfl | rfl
+    · exact ⟨![1,0], by norm_num [normSq, Fin.sum_univ_two], by norm_num [h]⟩
+    · exact ⟨![0,1], by norm_num [normSq, Fin.sum_univ_two], by norm_num [h]⟩
+  refine ⟨fun x => ?_, axis _ (min_choice u v), axis _ (max_choice u v)⟩
+  rw [h]
+  simp only [normSq, Fin.sum_univ_two, mul_add]
+  have hmin := le_min hu hv
+  constructor <;> gcongr <;> simp
 
 theorem OMA.solution : type_of% @OMA.S_mo_264206.main := by
   intro a b c
