@@ -17,13 +17,9 @@ abbrev y (i : ℕ) : R := MvPowerSeries.X i
 def project (i : ℕ) : R →+* R := MvPowerSeries.rescale (fun j => if i = j then 1 else 0)
 
 lemma proj_y (i j : ℕ) : project i (y j) = if i = j then y j else 0 := by
-  classical
-  apply MvPowerSeries.ext
-  intro d
-  by_cases hd : d = Finsupp.single j 1
-  · subst d
-    by_cases h : i = j <;> simp [project, y, MvPowerSeries.coeff_X, h]
-  · by_cases h : i = j <;> simp [project, y, MvPowerSeries.coeff_X, hd, h]
+  ext d
+  by_cases hd : d = Finsupp.single j 1 <;> by_cases h : i = j <;>
+    simp [project, y, MvPowerSeries.coeff_X, hd, h]
 
 lemma y_ne (i : ℕ) : y i ≠ 0 := by
   intro h
@@ -80,10 +76,8 @@ lemma unextended (J : Ideal R) : I ≠ J.map Polynomial.C := by
     simpa using hv
   have h := relation 0
   rw [he,hj,Ideal.map_bot,Ideal.mem_bot] at h
-  have hz : z 0 ≠ 0 := mul_ne_zero (Polynomial.C_ne_zero.mpr (y_ne _)) Polynomial.X_ne_zero
-  have h1 : z 0 = 1 := ((IsIdempotentElem.iff_eq_zero_or_one).mp (sub_eq_zero.mp h)).resolve_left hz
-  have := congrArg (Polynomial.eval (0 : R)) h1
-  simpa [z] using this
+  have := congrArg (Polynomial.coeff · 1) h
+  simp [z, mul_assoc, Polynomial.coeff_mul_X, y_ne] at this
 
 def e (i : ℕ) := Ideal.Quotient.mk I (z i)
 

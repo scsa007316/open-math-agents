@@ -16,28 +16,15 @@ private def reduced (r s : ℕ) : Matrix (Fin r) (Fin r) ℚ :=
 private theorem factor_matrix (r s : ℕ) : embed r s * toOtherParts r s = A r s := by
   ext u v
   rw [Matrix.mul_apply, A, SimpleGraph.adjMatrix_apply]
-  change (∑ i : Fin r, (if u.1 = i then (1 : ℚ) else 0) *
-    (if i ≠ v.1 then 1 else 0)) = (if u.1 ≠ v.1 then 1 else 0)
-  rw [Finset.sum_eq_single u.1]
-  · simp
-  · intro i _ hi
-    simp [hi.symm]
-  · simp
+  simp only [embed, ite_mul, one_mul, zero_mul, Finset.sum_ite_eq, Finset.mem_univ, if_true]
+  rfl
 
 private theorem factor_reversed (r s : ℕ) : toOtherParts r s * embed r s = reduced r s := by
   ext i j
   rw [Matrix.mul_apply, Fintype.sum_prod_type]
-  change (∑ k : Fin r, ∑ _ : Fin s, (if i ≠ k then (1 : ℚ) else 0) *
-    (if k = j then 1 else 0)) = _
-  rw [Finset.sum_eq_single j]
-  · rw [reduced, Matrix.sub_apply, Matrix.scalar_apply]
-    by_cases hij : i = j
-    · subst j
-      simp [Matrix.vecMulVec]
-    · simp [Matrix.vecMulVec, hij]
-  · intro k _ hk
-    simp [hk]
-  · simp
+  rw [reduced, Matrix.sub_apply, Matrix.scalar_apply]
+  by_cases hij : i = j <;>
+    simp [toOtherParts, embed, mul_ite, vecMulVec, hij]
 
 private theorem reduced_charpoly (r s : ℕ) (hr : 0 < r) :
     (reduced r s).charpoly = (X + C (s : ℚ)) ^ (r - 1) *
@@ -48,15 +35,9 @@ private theorem reduced_charpoly (r s : ℕ) (hr : 0 < r) :
   rw [hdot]
   simp only [Fintype.card_fin, Polynomial.smul_eq_C_mul, Polynomial.sub_comp,
     Polynomial.mul_comp, Polynomial.pow_comp, Polynomial.X_comp, Polynomial.C_comp]
-  let Z : ℚ[X] := X + C (s : ℚ)
-  change Z ^ r - C ((s : ℚ) * (r : ℚ)) * Z ^ (r - 1) =
-    Z ^ (r - 1) * (X - C ((s : ℚ) * ((r : ℚ) - 1)))
-  have hp : Z ^ r = Z ^ (r - 1) * Z := by
-    rw [← pow_succ]
-    congr 1
-    omega
-  rw [hp]
-  simp only [Z, map_mul, map_sub, map_one]
+  rw [show (X + C (s : ℚ)) ^ r = (X + C (s : ℚ)) ^ (r - 1) * (X + C (s : ℚ)) by
+    rw [← pow_succ, Nat.sub_add_cancel hr]]
+  simp only [map_mul, map_sub, map_one]
   ring
 
 private theorem factored_power {m n : Type} [Fintype m] [DecidableEq m]

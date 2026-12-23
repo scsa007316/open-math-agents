@@ -48,11 +48,7 @@ theorem lower (x : P) : ‖x‖ ≤ 1 * ‖T x‖ := by
 
 theorem inj : Function.Injective T := by
   intro x y h
-  have h1 : ∀ t : S, g t * (x : C(S, ℝ)) t = g t * (y : C(S, ℝ)) t := fun t =>
-    congrArg (fun z : P => (z : C(S, ℝ)) t) h
-  apply Subtype.ext
-  ext t
-  exact mul_left_cancel₀ (lt_of_lt_of_le one_pos (one_le_g t)).ne' (h1 t)
+  simpa [map_sub, h, sub_eq_zero] using lower (x - y)
 
 theorem not_surj : ¬ Function.Surjective T := by
   intro h
@@ -61,12 +57,8 @@ theorem not_surj : ¬ Function.Surjective T := by
   have key : ∀ t ∈ S, ((1 + X) * p - 1 : ℝ[X]).IsRoot t := by
     intro t ht
     have h1 := congrArg (fun y : P => (y : C(S, ℝ)) ⟨t, ht⟩) hx
-    simp only [T_coe, ContinuousMap.mul_apply, g_apply] at h1
-    have h2 : (x : C(S, ℝ)) ⟨t, ht⟩ = p.eval t := by
-      rw [← hp]; simp
-    simp only [IsRoot, eval_sub, eval_mul, eval_add, eval_one, eval_X]
-    rw [← h2]
-    simpa using sub_eq_zero.2 h1
+    rw [T_coe, ← hp] at h1
+    simpa [IsRoot, sub_eq_zero, g_apply] using h1
   have h0 : ((1 + X) * p - 1 : ℝ[X]) = 0 :=
     eq_zero_of_infinite_isRoot _ ((Set.Icc_infinite (zero_lt_one' ℝ)).mono key)
   have := congrArg (eval (-1 : ℝ)) h0
