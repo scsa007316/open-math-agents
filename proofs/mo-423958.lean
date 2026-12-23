@@ -50,10 +50,9 @@ theorem OMA.solution : type_of% @OMA.S_mo_423958.main := by
         exact Prod.ext (Subtype.ext (DyckWord.ext hl)) (Subtype.ext (DyckWord.ext hr))
   have hch (a b m : ℕ) :
       (∑ p ∈ antidiagonal m, a.choose (2 * p.1) * b.choose (2 * p.2)) ≤ (a + b).choose (2 * m) := by
-    let dbl : ℕ × ℕ ↪ ℕ × ℕ := ⟨fun p => (2 * p.1, 2 * p.2), fun p q h => by
-      have h1 : 2 * p.1 = 2 * q.1 := congrArg Prod.fst h
-      have h2 : 2 * p.2 = 2 * q.2 := congrArg Prod.snd h
-      exact Prod.ext (by omega) (by omega)⟩
+    let dbl : ℕ × ℕ ↪ ℕ × ℕ := ⟨fun p => (2 * p.1, 2 * p.2), by
+      rintro ⟨x,y⟩ ⟨u,v⟩
+      simp⟩
     rw [Nat.add_choose_eq, show (∑ p ∈ antidiagonal m, a.choose (2 * p.1) * b.choose (2 * p.2)) =
       ∑ p ∈ (antidiagonal m).map dbl, a.choose p.1 * b.choose p.2 by rw [sum_map]; rfl]
     refine sum_le_sum_of_subset fun p hp => ?_
@@ -64,14 +63,11 @@ theorem OMA.solution : type_of% @OMA.S_mo_423958.main := by
     rw [coeff_mul, coeff_pc]
     simp only [coeff_pc, ← Nat.cast_mul, ← Nat.cast_sum]
     norm_cast
-    calc ∑ p ∈ antidiagonal i, pc a p.1 * pc b p.2
-        ≤ ∑ p ∈ antidiagonal i, a.choose (2 * p.1) * b.choose (2 * p.2) * catalan i :=
-          sum_le_sum fun p hp => by
-            have hc := HasAntidiagonal.mem_antidiagonal.mp hp ▸ hcat p.1 p.2
-            calc pc a p.1 * pc b p.2
-                = a.choose (2 * p.1) * b.choose (2 * p.2) * (catalan p.1 * catalan p.2) := by
-                  dsimp [pc]; ring
-              _ ≤ _ := Nat.mul_le_mul_left _ hc
-      _ ≤ pc (a + b) i := by rw [← sum_mul, pc]; exact Nat.mul_le_mul_right _ (hch a b i)
+    refine le_trans ?_ (Nat.mul_le_mul_right (catalan i) (hch a b i))
+    rw [sum_mul]
+    refine sum_le_sum fun p hp => ?_
+    dsimp [pc]
+    rw [mul_mul_mul_comm]
+    exact Nat.mul_le_mul_left _ (HasAntidiagonal.mem_antidiagonal.mp hp ▸ hcat p.1 p.2)
   simpa only [show k - 1 + 1 = k by omega, show n - k - 1 + 1 = n - k by omega,
     show k - 1 + (n - k - 1) + 1 = n - 1 by omega] using hmul (k - 1) (n - k - 1)

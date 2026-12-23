@@ -54,7 +54,7 @@ lemma linearMap_injective : Function.Injective linearMap := by
   · simpa [matrix] using congrArg re (hget 1 2)
   · simpa [matrix] using congrArg im (hget 1 2)
 
-def space : Submodule ℝ (Matrix (Fin 3) (Fin 3) ℂ) := LinearMap.range linearMap
+noncomputable def space : Submodule ℝ (Matrix (Fin 3) (Fin 3) ℂ) := LinearMap.range linearMap
 
 lemma space_finrank : Module.finrank ℝ space = 5 := by
   rw [space, LinearMap.finrank_range_of_inj linearMap_injective]
@@ -92,29 +92,20 @@ theorem rank_one_principal_minor_zero
 
 theorem matrix_rank_ne_one (c : Fin 5 → ℝ) : (matrix c).rank ≠ 1 := by
   intro hr
-  have h01 := congrArg re
-    (rank_one_principal_minor_zero (matrix c) hr ![0, 1])
-  rw [det_fin_two] at h01
-  norm_num [matrix, submatrix_apply,
-    cons_val_two, vecHead, vecTail, Fin.succ,
-    mul_re] at h01
-  have h0 : c 0 = 0 := by nlinarith [sq_nonneg (c 0)]
-  have h02 := congrArg re
-    (rank_one_principal_minor_zero (matrix c) hr ![0, 2])
-  rw [det_fin_two] at h02
-  norm_num [matrix, submatrix_apply, h0,
-    cons_val_two, vecHead, vecTail, Fin.succ,
-    mul_re, mul_im] at h02
-  have h1 : c 1 = 0 := by nlinarith [sq_nonneg (c 1), sq_nonneg (c 2)]
-  have h2 : c 2 = 0 := by nlinarith [sq_nonneg (c 1), sq_nonneg (c 2)]
-  have h12 := congrArg re
-    (rank_one_principal_minor_zero (matrix c) hr ![1, 2])
-  rw [det_fin_two] at h12
-  norm_num [matrix, submatrix_apply, h0,
-    cons_val_two, vecHead, vecTail, Fin.succ,
-    mul_re, mul_im] at h12
-  have h3 : c 3 = 0 := by nlinarith [sq_nonneg (c 3), sq_nonneg (c 4)]
-  have h4 : c 4 = 0 := by nlinarith [sq_nonneg (c 3), sq_nonneg (c 4)]
+  have minor (i j : Fin 3) := congrArg re
+    (rank_one_principal_minor_zero (matrix c) hr ![i, j])
+  have h01 := minor 0 1
+  have h02 := minor 0 2
+  have h12 := minor 1 2
+  simp only [det_fin_two] at h01 h02 h12
+  norm_num [matrix, submatrix_apply, cons_val_two, vecHead, vecTail,
+    Fin.succ, mul_re, mul_im] at h01 h02 h12
+  have h0 : c 0 = 0 := by nlinarith
+  rw [h0] at h02 h12
+  have h1 : c 1 = 0 := by nlinarith [sq_nonneg (c 2)]
+  have h2 : c 2 = 0 := by nlinarith [sq_nonneg (c 1)]
+  have h3 : c 3 = 0 := by nlinarith [sq_nonneg (c 4)]
+  have h4 : c 4 = 0 := by nlinarith [sq_nonneg (c 3)]
   have hzero : matrix c = 0 := by
     ext i j
     fin_cases i <;> fin_cases j <;> simp [matrix, h0, h1, h2, h3, h4]

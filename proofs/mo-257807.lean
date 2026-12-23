@@ -79,42 +79,21 @@ private lemma necessity {d : ℕ} {N : (Fin d → ℝ) → ℝ} (hN : IsRealNorm
     [∀ i, Nontrivial (V i)] (hf : IsRealNorm (inducedNorm N V)) :
     CoordinateIncreasing N := by
   intro x y hx hxy
-  let w : ℕ → Fin d → ℝ := fun m i => if i.val < m then x i else y i
-  have hw_nonneg : ∀ m i, 0 ≤ w m i := by
-    intro m i
-    dsimp [w]
-    split_ifs
-    · exact hx i
-    · exact le_trans (hx i) (hxy i)
-  have hw_step : ∀ m (hm : m < d), N (w (m + 1)) ≤ N (w m) := by
-    intro m hm
-    let k : Fin d := ⟨m, hm⟩
-    have hupd : w (m + 1) = Function.update (w m) k (x k) := by
-      ext i
-      by_cases hi : i = k
-      · subst hi
-        simp [w, k]
-      · have hne : i.val ≠ m := fun h => hi (Fin.ext h)
-        have hiff : i.val < m + 1 ↔ i.val < m := by omega
-        simp [w, Function.update_of_ne hi, hiff]
-    rw [hupd]
-    have hwk : w m k = y k := by
-      simp [w, k]
-    exact single_coord_mono hN hf (w m) (hw_nonneg m) k (x k) (hx k) (hwk.symm ▸ hxy k)
-  have hw_le : ∀ m ≤ d, N (w m) ≤ N (w 0) := by
-    intro m
-    induction m with
-    | zero => intro _; exact le_rfl
-    | succ m ih =>
-      intro hm
-      exact le_trans (hw_step m (Nat.lt_of_succ_le hm)) (ih (Nat.le_of_succ_le hm))
-  have hw0 : w 0 = y := by
-    ext i
-    simp [w]
-  have hwd : w d = x := by
-    ext i
-    simp [w, i.isLt]
-  simpa [hw0, hwd] using hw_le d le_rfl
+  let w (S : Finset (Fin d)) (i : Fin d) := if i ∈ S then x i else y i
+  have bound (S : Finset (Fin d)) : N (w S) ≤ N y := by
+    induction S using Finset.induction_on with
+    | empty => simp [w]
+    | insert k S hk ih =>
+      have he : w (insert k S) = Function.update (w S) k (x k) := by
+        funext i
+        by_cases e : i = k <;> simp [w, e]
+      rw [he]
+      refine (single_coord_mono hN hf _ ?_ k (x k) (hx k) ?_).trans ih
+      · intro i
+        unfold w
+        split; exacts [hx i, (hx i).trans (hxy i)]
+      · simpa [w, hk] using hxy k
+  simpa [w] using bound Finset.univ
 
 /-- Sufficiency: if `N` is a coordinatewise increasing norm on `ℝ^d`, then `inducedNorm N V`
 is a norm on `∏_i V_i`. -/

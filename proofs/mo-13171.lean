@@ -37,15 +37,9 @@ private theorem tail_formula (n r t : ℕ) : tailProb n r t =
   rw [hcount]
   have groupBy : (∑ a : S.powerset.filter (·.Nonempty), f a.val.card) =
       ∑ k ∈ (range (n+1)).erase 0, (n.choose k : ℝ) * f k := by
-    calc
-      _ = ∑ a ∈ S.powerset.filter (·.Nonempty), f a.card :=
-        sum_coe_sort _ (fun a : Finset (Fin n) => f a.card)
-      _ = ∑ a ∈ S.powerset, if a.card ≠ 0 then f a.card else 0 := by
-        simp only [sum_filter, card_ne_zero]
-      _ = ∑ k ∈ range (n+1), (n.choose k : ℝ) * (if k ≠ 0 then f k else 0) := by
-        simpa [S, nsmul_eq_mul] using
-          (sum_powerset_apply_card (x := S) (fun k => if k ≠ 0 then f k else 0))
-      _ = _ := by rw [← filter_ne', sum_filter]; simp [mul_ite]
+    rw [sum_coe_sort _ (fun a : Finset (Fin n) => f a.card), ← filter_ne']
+    simpa [S, sum_filter, Finset.nonempty_iff_ne_empty, nsmul_eq_mul, mul_ite] using
+      (sum_powerset_apply_card (x := S) (fun k => if k ≠ 0 then f k else 0))
   rw [groupBy, sum_div]
   apply sum_congr rfl
   intro k _
@@ -63,11 +57,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_13171.main := by
   · subst r
     have : Nonempty (Fin n) := ⟨⟨0, Nat.pos_of_ne_zero hn⟩⟩
     have hone (t : ℕ) : tailProb n 0 t = 1 := by
-      have hUnion : (univ : Finset (Fin n)).biUnion (fun _ => ({fun _ : Fin t => (∅ : Finset (Fin n))} : Finset _)) =
-          {fun _ : Fin t => ∅} := by
-        ext x
-        simp
-      simp [tailProb, histories, hUnion]
+      simp [tailProb, histories, biUnion_singleton, image_const]
     simp [expectedDraws, hn, hone]
   simp only [hn, hzero, if_false]
   let ks := (range (n+1)).erase 0
@@ -78,8 +68,10 @@ theorem OMA.solution : type_of% @OMA.S_mo_13171.main := by
     have hk0 : k ≠ 0 := (mem_erase.mp hk).1
     apply (div_lt_one hpos).mpr
     exact_mod_cast (show (n-k).choose r < n.choose r by
-      obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
-      obtain ⟨s, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hzero
+      obtain _ | m := n
+      · contradiction
+      obtain _ | s := r
+      · contradiction
       have h1 := Nat.choose_le_choose (s+1) (show m+1-k ≤ m by omega)
       have h2 := Nat.choose_pos (show s ≤ m by omega)
       rw [Nat.choose_succ_succ]
