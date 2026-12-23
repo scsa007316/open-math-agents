@@ -28,14 +28,9 @@ def OMA.FSym422334 : Subgroup (Equiv.Perm ℝ) where
     refine (hσ.union hτ).subset ?_
     intro x hx
     by_contra h
-    have h1 : τ x = x := by
-      by_contra h1
-      exact h (Or.inr h1)
-    have h2 : σ x = x := by
-      by_contra h2
-      exact h (Or.inl h2)
     apply hx
-    rw [Equiv.Perm.mul_apply, h1, h2]
+    simp only [Set.mem_union, Set.mem_setOf_eq, not_or, not_not] at h
+    rw [Equiv.Perm.mul_apply, h.2, h.1]
   one_mem' := by
     show {x : ℝ | (1 : Equiv.Perm ℝ) x ≠ x}.Finite
     simp
@@ -93,13 +88,11 @@ theorem OMA.lf422334 : IsLocallyFinite OMA.FSym422334 := by
     by_contra h
     apply hx
     exact Set.mem_biUnion (Finset.mem_coe.mp hσ) h
-  have hfix : ∀ σ : OMA.K422334 S, ∀ x, x ∉ OMA.U422334 S →
-      ((σ : OMA.FSym422334) : Equiv.Perm ℝ) x = x := fun σ => σ.2
   have hmaps : ∀ σ : OMA.K422334 S, ∀ u : OMA.U422334 S,
       ((σ : OMA.FSym422334) : Equiv.Perm ℝ) u ∈ OMA.U422334 S := by
     intro σ u
     by_contra h
-    have h1 := hfix σ _ h
+    have h1 := σ.2 _ h
     have h2 := ((σ : OMA.FSym422334) : Equiv.Perm ℝ).injective h1
     rw [h2] at h
     exact h u.2
@@ -114,36 +107,25 @@ theorem OMA.lf422334 : IsLocallyFinite OMA.FSym422334 := by
     intro x
     by_cases hx : x ∈ OMA.U422334 S
     · exact congrArg Subtype.val (congrFun hστ ⟨x, hx⟩)
-    · rw [hfix σ x hx, hfix τ x hx]
+    · exact (σ.2 x hx).trans (τ.2 x hx).symm
   exact Finite.of_injective (Subgroup.inclusion hle) (Subgroup.inclusion_injective hle)
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_422334.main) := by
   intro h
   obtain ⟨N, hN, hNc, hNi⟩ := h OMA.FSym422334 OMA.unc422334 OMA.lf422334
   obtain ⟨g, hg⟩ := exists_ne (1 : N)
-  obtain ⟨p, hp⟩ : ∃ p : Equiv.Perm ℝ, p = ((g : OMA.FSym422334) : Equiv.Perm ℝ) := ⟨_, rfl⟩
-  have hp1 : p ≠ 1 := by
-    intro h1
-    apply hg
-    apply Subtype.ext
-    apply Subtype.ext
-    rw [← hp, h1]
-    rfl
+  let p : Equiv.Perm ℝ := g.1.1
+  have hp1 : p ≠ 1 := fun e => hg (Subtype.ext (Subtype.ext e))
   obtain ⟨x, hx⟩ : ∃ x, p x ≠ x := by
-    by_contra hall
-    apply hp1
-    apply Equiv.ext
-    intro x
-    by_contra hx
-    exact hall ⟨x, hx⟩
+    by_contra! hall
+    exact hp1 (Equiv.ext hall)
   have hf : ∀ z : ℝ, ∃ k : N, ∀ w : ℝ,
       ((k : OMA.FSym422334) : Equiv.Perm ℝ) w = Equiv.swap x z (p (Equiv.swap x z w)) := by
     intro z
     refine ⟨⟨(⟨Equiv.swap x z, OMA.sw422334 x z⟩ : OMA.FSym422334) * g.1 *
       (⟨Equiv.swap x z, OMA.sw422334 x z⟩ : OMA.FSym422334)⁻¹, hN.conj_mem g.1 g.2 _⟩, ?_⟩
     intro w
-    rw [hp]
-    simp [Equiv.Perm.mul_apply, Equiv.swap_inv]
+    simp [p, Equiv.Perm.mul_apply, Equiv.swap_inv]
   choose f hf using hf
   have hinj : Set.InjOn f {z | p z = z ∧ z ≠ x ∧ z ≠ p x} := by
     intro z hz z' hz' heq
@@ -158,25 +140,11 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_422334.main) := by
     exact hz.2.2 e1
   have hT : {z | p z = z ∧ z ≠ x ∧ z ≠ p x}.Countable :=
     Set.countable_of_injective_of_countable_image hinj (Set.to_countable _)
-  have hF : {z | p z ≠ z}.Finite := by
-    rw [hp]
-    exact g.1.2
+  have hF : {z | p z ≠ z}.Finite := g.1.2
   have huniv : (Set.univ : Set ℝ) ⊆
       {z | p z = z ∧ z ≠ x ∧ z ≠ p x} ∪ ({z | p z ≠ z} ∪ {x, p x}) := by
     intro z _
-    by_cases h1 : p z = z
-    · by_cases h2 : z = x
-      · right
-        right
-        simp [h2]
-      · by_cases h3 : z = p x
-        · right
-          right
-          simp [h3]
-        · left
-          exact ⟨h1, h2, h3⟩
-    · right
-      left
-      exact h1
+    simp only [Set.mem_union, Set.mem_setOf_eq, Set.mem_insert_iff, Set.mem_singleton_iff]
+    tauto
   exact Cardinal.not_countable_real
     ((hT.union (hF.countable.union ((Set.finite_singleton (p x)).insert x).countable)).mono huniv)

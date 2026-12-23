@@ -11,22 +11,17 @@ namespace OMA.P443469
 
 theorem smooth_fwd {g : ℝ → ℝ} (hg : ContDiff ℝ (⊤ : ℕ∞) g) (h : ℝ) :
     ContDiff ℝ (⊤ : ℕ∞) (fwdDiff h g) := by
-  have : fwdDiff h g = (fun z => g (z + h)) - g := by
-    funext z; simp [fwdDiff]
-  rw [this]
+  rw [show fwdDiff h g = (fun z => g (z + h)) - g from rfl]
   exact (hg.comp (contDiff_id.add contDiff_const)).sub hg
 
 theorem iter_fwd {g : ℝ → ℝ} (hg : ContDiff ℝ (⊤ : ℕ∞) g) (h : ℝ) (k : ℕ) :
     iteratedDeriv k (fwdDiff h g) = fwdDiff h (iteratedDeriv k g) := by
-  have : fwdDiff h g = (fun z => g (z + h)) - g := by
-    funext z; simp [fwdDiff]
-  rw [this]
+  rw [show fwdDiff h g = (fun z => g (z + h)) - g from rfl]
   funext x
-  have h1 : ContDiffAt ℝ k (fun z => g (z + h)) x :=
-    ((hg.comp (contDiff_id.add contDiff_const)).of_le (by exact_mod_cast le_top)).contDiffAt
-  have h2 : ContDiffAt ℝ k g x := (hg.of_le (by exact_mod_cast le_top)).contDiffAt
-  rw [iteratedDeriv_sub h1 h2, iteratedDeriv_comp_add_const]
-  simp [fwdDiff]
+  have hk : (k : WithTop ℕ∞) ≤ (⊤ : ℕ∞) := by exact_mod_cast le_top
+  rw [iteratedDeriv_sub (f := fun z => g (z + h)) ((hg.comp (contDiff_id.add (contDiff_const (c := h)))).of_le hk).contDiffAt
+    (hg.of_le hk).contDiffAt, iteratedDeriv_comp_add_const]
+  rfl
 
 theorem forward (h : ℝ) (hh : 0 ≤ h) : ∀ (n : ℕ) (g : ℝ → ℝ), ContDiff ℝ (⊤ : ℕ∞) g →
     (∀ x, 0 ≤ iteratedDeriv n g x) → ∀ x, 0 ≤ (fwdDiff h)^[n] g x := by
@@ -45,9 +40,7 @@ theorem forward (h : ℝ) (hh : 0 ≤ h) : ∀ (n : ℕ) (g : ℝ → ℝ), Cont
       · intro z
         have := hpos z
         rwa [iteratedDeriv_succ] at this
-    simp only [fwdDiff]
-    have := hmono (show y ≤ y + h by linarith)
-    linarith
+    exact sub_nonneg.mpr (hmono (le_add_of_nonneg_right hh))
 
 theorem strict_local (h : ℝ) (hh : 0 < h) : ∀ (n : ℕ) (g : ℝ → ℝ), ContDiff ℝ (⊤ : ℕ∞) g →
     ∀ x, (∀ y ∈ Set.Icc x (x + n * h), iteratedDeriv n g y < 0) →
@@ -73,9 +66,8 @@ theorem strict_local (h : ℝ) (hh : 0 < h) : ∀ (n : ℕ) (g : ℝ → ℝ), C
         have := hneg z ⟨by linarith [hy.1, hz.1], by
           have := hy.2; have := hz.2; push_cast at *; nlinarith⟩
         rwa [iteratedDeriv_succ] at this
-    have := hanti (Set.left_mem_Icc.2 (by linarith)) (Set.right_mem_Icc.2 (by linarith))
-      (show y < y + h by linarith)
-    linarith
+    have hyh := lt_add_of_pos_right y hh
+    exact sub_neg.mpr (hanti (Set.left_mem_Icc.2 hyh.le) (Set.right_mem_Icc.2 hyh.le) hyh)
 
 end OMA.P443469
 
@@ -86,21 +78,19 @@ theorem OMA.solution : type_of% @OMA.S_mo_443469.main := by
   · intro hpos h hh x
     exact forward h hh.le n f hf hpos x
   · intro hdiff x
-    by_contra hx
-    replace hx := not_le.1 hx
+    by_contra! hx
     have hcont : Continuous (iteratedDeriv n f) :=
       hf.continuous_iteratedDeriv n (by exact_mod_cast le_top)
-    obtain ⟨δ, hδ, hball⟩ := Metric.continuous_iff.1 hcont x (-(iteratedDeriv n f x)) (by linarith)
+    obtain ⟨δ, hδ, hball⟩ := Metric.eventually_nhds_iff.mp
+      (hcont.continuousAt.eventually (gt_mem_nhds hx))
     set h : ℝ := δ / (n + 1) with hdef
     have hh : 0 < h := by positivity
     have hnh : (n : ℝ) * h < δ := by
       rw [hdef, mul_div_assoc', div_lt_iff₀ (by positivity)]
       nlinarith
-    have := strict_local h hh n f hf x (by
-      intro y hy
-      have hd : dist y x < δ := by
-        rw [Real.dist_eq, abs_lt]; constructor <;> linarith [hy.1, hy.2]
-      have := hball y hd
-      rw [Real.dist_eq, abs_lt] at this
-      linarith [this.2])
-    linarith [hdiff h hh x]
+    apply (hdiff h hh x).not_gt
+    apply strict_local h hh n f hf x
+    intro y hy
+    apply hball
+    rw [Real.dist_eq, abs_lt]
+    constructor <;> linarith [hy.1, hy.2]

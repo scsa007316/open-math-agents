@@ -43,9 +43,7 @@ theorem OMA.liftMetric414748 (X : Type) (d : X → X → ℝ) (hd : IsOneMetric 
       ⟨fun ⟨g, hg, h⟩ => ⟨g, fun e => hg e.symm, h⟩, fun ⟨g, hg, h⟩ => ⟨g, fun e => hg e.symm, h⟩⟩
     unfold OMA.lift414748
     rw [hs x y]
-    by_cases h : OMA.sep414748 d x y
-    · rw [if_pos h, if_pos (hsep.mp h)]
-    · rw [if_neg h, if_neg (fun h' => h (hsep.mpr h'))]
+    split_ifs <;> tauto
   · have h1 := OMA.liftHalf414748 d x y
     have h2 := OMA.liftHalf414748 d y z
     have h3 := ht x y z
@@ -68,23 +66,11 @@ theorem OMA.liftMetric414748 (X : Type) (d : X → X → ℝ) (hd : IsOneMetric 
 theorem OMA.liftNonexp414748 (X Y : Type) (dX : X → X → ℝ) (dY : Y → Y → ℝ) (f : X → Y)
     (hX : IsOneMetric dX) (hf : Nonexp dX dY f) (x y : X) :
     OMA.lift414748 Y dY (f x) (f y) ≤ OMA.lift414748 X dX x y := by
-  have h1 := OMA.liftHalf414748 dX x y
-  have h2 := hf x y
-  by_cases h : OMA.sep414748 dY (f x) (f y)
-  · obtain ⟨g, hg, hall⟩ := h
-    have hs : OMA.sep414748 dX x y :=
-      ⟨fun u => g (f u), hg, fun u v huv => (hall _ _ huv).trans (hf u v)⟩
-    have h3 := OMA.liftGe414748 dX x y hs
-    have h4 : OMA.lift414748 Y dY (f x) (f y) ≤ 1 := by
-      unfold OMA.lift414748
-      refine max_le (by linarith [(hX.1 x y).2]) ?_
-      split_ifs <;> norm_num
-    linarith
-  · have e : OMA.lift414748 Y dY (f x) (f y) = max (dY (f x) (f y) / 2) 0 := by
-      unfold OMA.lift414748
-      rw [if_neg h]
-    rw [e]
-    exact max_le (by linarith) (by linarith [(hX.1 x y).1])
+  unfold OMA.lift414748
+  refine max_le_max (div_le_div_of_nonneg_right (hf x y) (by norm_num)) ?_
+  split_ifs with h h' h' <;> try norm_num
+  obtain ⟨g, hg, hall⟩ := h
+  exact (h' ⟨g ∘ f, hg, fun u v huv => (hall _ _ huv).trans (hf u v)⟩).elim
 
 /-- The discrete metric on a two-point set. -/
 noncomputable def OMA.dB414748 (a b : Bool) : ℝ := if a = b then 0 else 1
