@@ -21,17 +21,16 @@ private lemma zero_for_large_prime (A : Triple) (h : Vec) (p : ℕ)
     (hm : ∀ i j k l, (p : ℤ) ∣ minor (pencil A h) i j k l) : h = 0 := by
   let B := coeff A
   have hall (k : Fin 6) : (p : ℤ) ∣ (B *ᵥ monomials h) k := by
-    rw [show B = coeff A from rfl, expand_minor]
+    unfold B
+    rw [expand_minor]
     exact hm _ _ _ _
   have scal (k : Fin 6) : (p : ℤ) ∣ B.det * monomials h k := by
     have hd : (p : ℤ) ∣ (B.adjugate *ᵥ (B *ᵥ monomials h)) k := by
       change (p : ℤ) ∣ ∑ i, B.adjugate k i * (B *ᵥ monomials h) i
       exact Finset.dvd_sum fun i _ => dvd_mul_of_dvd_right (hall i) _
     simpa [Matrix.mulVec_mulVec, Matrix.adjugate_mul, Matrix.smul_mulVec] using hd
-  have bad : ¬ (p : ℤ) ∣ B.det := by
-    intro hd
-    have hn := Nat.le_of_dvd (Int.natAbs_pos.mpr hD) (Int.natCast_dvd.mp hd)
-    exact (Nat.not_le_of_lt hpD) hn
+  have bad : ¬ (p : ℤ) ∣ B.det :=
+    fun hd => hD (Int.eq_zero_of_dvd_of_natAbs_lt_natAbs hd hpD)
   have primeInt := Nat.prime_iff_prime_int.mp hp
   have factor (i : Fin 6) := (primeInt.dvd_mul.mp (scal i)).resolve_left bad
   funext i
@@ -40,18 +39,13 @@ private lemma zero_for_large_prime (A : Triple) (h : Vec) (p : ℕ)
     · exact factor 0
     · exact factor 1
     · exact factor 2
-  have hd := (primeInt.dvd_mul.mp sq).elim id id
-  by_contra hn
-  have hn' : h i ≠ 0 := hn
-  exact (Nat.not_le_of_lt (hh i)) (Nat.le_of_dvd (Int.natAbs_pos.mpr hn') (Int.natCast_dvd.mp hd))
+  exact Int.eq_zero_of_dvd_of_natAbs_lt_natAbs ((primeInt.dvd_mul.mp sq).elim id id) (hh i)
 
 theorem OMA.solution : type_of% @OMA.S_mo_431315.main := by
   classical
   constructor
   · refine ⟨alternating, ?_⟩
-    have h : coeff alternating = 1 := by
-      ext i j
-      fin_cases i <;> fin_cases j <;> decide
+    have h : coeff alternating = 1 := by decide
     simp [h]
   intro A hD ε hε
   refine ⟨3, (coeff A).det.natAbs + 1, by norm_num, ?_⟩
@@ -61,7 +55,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_431315.main := by
     rintro ⟨h,p⟩ ⟨hbox,hp,hpR,hpmax,hm⟩
     have hless : ((coeff A).det.natAbs : ℝ) < p := by linarith
     have hz := zero_for_large_prime A h p hD hp (by exact_mod_cast hless)
-      (fun i => by exact_mod_cast lt_of_le_of_lt (hbox i) (lt_of_lt_of_le hHR hpR)) hm
+      (fun i => by exact_mod_cast (hbox i).trans_lt (hHR.trans_le hpR)) hm
     subst h
     exact Finset.mem_image.mpr ⟨p, Finset.mem_range.mpr
       (Nat.lt_succ_of_le (Nat.le_floor hpmax)), rfl⟩

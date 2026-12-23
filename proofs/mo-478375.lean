@@ -45,9 +45,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_478375.main := by
     ((Nat.Prime.coprime_iff_not_dvd Nat.prime_two).mpr hlodd.not_two_dvd_nat)
   have hdeg (c : ℕ) : (generating q c).natDegree ≤ c :=
     (natDegree_prod_le _ _).trans_eq <| by
-      calc ∑ j ∈ Finset.range c, (X + C ((q ^ 2) ^ j) : ℂ[X]).natDegree
-          = ∑ _ ∈ Finset.range c, 1 := Finset.sum_congr rfl fun _ _ => natDegree_X_add_C _
-        _ = c := by simp
+      simp only [natDegree_X_add_C]; simp
   have hkey : generating q r = expand ℂ l ((X + 1) ^ (r / l)) * generating q (r % l) := by
     unfold generating
     conv_lhs => rw [show r = (r / l) * l + r % l by rw [mul_comm]; exact (Nat.div_add_mod r l).symm]
@@ -59,15 +57,9 @@ theorem OMA.solution : type_of% @OMA.S_mo_478375.main := by
       coeff_X_add_one_pow]
   unfold quantumBinom
   rw [hgc]
-  have hs : (s : ℤ) = l * ((s / l : ℕ) : ℤ) + ((s % l : ℕ) : ℤ) := by
-    exact_mod_cast (Nat.div_add_mod s l).symm
-  have hr : (r : ℤ) = l * ((r / l : ℕ) : ℤ) + ((r % l : ℕ) : ℤ) := by
-    exact_mod_cast (Nat.div_add_mod r l).symm
-  set A : ℤ := ((s / l : ℕ) : ℤ); set B : ℤ := ((r / l : ℕ) : ℤ)
-  set v : ℤ := ((s % l : ℕ) : ℤ); set c : ℤ := ((r % l : ℕ) : ℤ)
-  have hdvd : (l : ℤ) ∣ ((s : ℤ) - r) * ((r : ℤ) - 1) - (v - c) * (c - 1) :=
-    ⟨(A - B) * (l * B + c - 1) + (v - c) * B, by rw [hs, hr]; ring⟩
-  have he : q ^ (((s : ℤ) - r) * ((r : ℤ) - 1)) = q ^ ((v - c) * (c - 1)) := by
-    have h1 := (hq.zpow_eq_one_iff_dvd _).mpr hdvd
-    rwa [zpow_sub₀ hq0, div_eq_one_iff_eq (zpow_ne_zero _ hq0)] at h1
+  have hmod (x : ℕ) : (↑(x % l) : ℤ) ≡ x [ZMOD (l : ℤ)] :=
+    Int.natCast_modEq_iff.mpr (Nat.mod_modEq x l)
+  have hdvd := Int.modEq_iff_dvd.mp (((hmod s).sub (hmod r)).mul ((hmod r).sub_right 1))
+  have he := (hq.zpow_eq_one_iff_dvd _).mpr hdvd
+  rw [zpow_sub₀ hq0, div_eq_one_iff_eq (zpow_ne_zero _ hq0)] at he
   rw [he]; ring

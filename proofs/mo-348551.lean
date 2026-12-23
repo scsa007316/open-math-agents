@@ -72,24 +72,18 @@ lemma Q2 (k : ℕ) : Antitone (s k) := by
 
 lemma Q5 (k : ℕ) : IsOrderedSpectrum (normalizedGram A 1 k) (s k) := by
   refine ⟨Q2 k, ?_⟩
-  rcases k.even_or_odd' with ⟨m, rfl | rfl⟩
-  · have hg : normalizedGram A 1 (2*m) =
-        Matrix.diagonal ![1, (Q0 m)^2, (Q0 m)^2] := by
-      simp only [normalizedGram, one_pow, inv_one, one_smul, ← Matrix.transpose_pow, Q3]
+  have hg : normalizedGram A 1 k = Matrix.diagonal ![1, s k 2, s k 1] := by
+    simp only [normalizedGram, one_pow, inv_one, one_smul, ← Matrix.transpose_pow]
+    rcases k.even_or_odd' with ⟨m, rfl | rfl⟩
+    all_goals first | rw [Q3] | rw [Q4]
+    all_goals
       ext i j
       fin_cases i <;> fin_cases j <;>
-        norm_num [E, Matrix.mul_apply, Matrix.transpose_apply, Matrix.diagonal, Fin.sum_univ_three] <;> ring
-    rw [hg, Matrix.charpoly_diagonal]
-    simp [s, Fin.prod_univ_three]
-  · have hg : normalizedGram A 1 (2*m+1) =
-        Matrix.diagonal ![1, (Q0 m)^2/16, (Q0 m)^2] := by
-      simp only [normalizedGram, one_pow, inv_one, one_smul, ← Matrix.transpose_pow, Q4]
-      ext i j
-      fin_cases i <;> fin_cases j <;>
-        norm_num [O, Matrix.mul_apply, Matrix.transpose_apply, Matrix.diagonal, Fin.sum_univ_three] <;> ring
-    rw [hg, Matrix.charpoly_diagonal]
-    simp [s, Fin.prod_univ_three, show (2*m+1)/2 = m by omega]
-    ring
+        norm_num [s, E, O, Matrix.mul_apply, Matrix.diagonal, Fin.sum_univ_three,
+          show (2*m+1)/2 = m by omega] <;> ring
+  rw [hg, Matrix.charpoly_diagonal]
+  simp [s, Fin.prod_univ_three]
+  ring
 
 end OMA.BoundedGap
 
