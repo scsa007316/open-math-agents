@@ -18,20 +18,14 @@ theorem gridGood {E : Type*} [Fintype E] {N : ℕ}
     t e < u e ∧ (∀ d : E, d ≠ e → u d = t d) ∧ color e t = color e u
   change ∃ t : G, ∀ e : E, P t e
   by_contra hn
-  have bad (t : G) : ∃ e : E, ¬ P t e := by
-    by_contra! hall
-    exact hn ⟨t, hall⟩
-  let dir (t : G) : E := Classical.choose (bad t)
-  have fails (t : G) : ¬ P t (dir t) := Classical.choose_spec (bad t)
+  push Not at hn
+  choose dir fails using hn
   let enc : G × Fin N → (E × Fin 100) × G := fun q =>
     ((dir q.1, color (dir q.1) q.1), Function.update q.1 (dir q.1) q.2)
   have inj : Function.Injective enc := by
     rintro ⟨t, k⟩ ⟨s, l⟩ hab
-    have he : dir t = dir s := congrArg (fun q : (E × Fin 100) × G => q.1.1) hab
-    have hc : color (dir t) t = color (dir s) s :=
-      congrArg (fun q : (E × Fin 100) × G => q.1.2) hab
-    have hu : Function.update t (dir t) k = Function.update s (dir s) l :=
-      congrArg (fun q : (E × Fin 100) × G => q.2) hab
+    simp only [enc, Prod.mk.injEq] at hab
+    obtain ⟨⟨he,hc⟩,hu⟩ := hab
     rw [← he] at hc hu
     have outside (d : E) (hd : d ≠ dir t) : t d = s d := by
       simpa [Function.update, hd] using congrFun hu d
@@ -51,11 +45,8 @@ theorem gridGood {E : Type*} [Fintype E] {N : ℕ}
   have hcards := Fintype.card_le_of_injective enc inj
   simp only [Fintype.card_prod, Fintype.card_fin] at hcards
   have hpos : 0 < Fintype.card G := Fintype.card_pos_iff.mpr ⟨fun _ => ⟨0, by omega⟩⟩
-  have hlt : Fintype.card E * 100 * Fintype.card G < Fintype.card G * N :=
-    calc
-      _ < N * Fintype.card G := Nat.mul_lt_mul_of_pos_right large hpos
-      _ = _ := Nat.mul_comm _ _
-  exact (not_le_of_gt hlt) hcards
+  rw [Nat.mul_comm (Fintype.card G)] at hcards
+  exact (Nat.mul_lt_mul_of_pos_right large hpos).not_ge hcards
 
 abbrev Space (m : ℕ) := EuclideanSpace ℝ (Fin m)
 

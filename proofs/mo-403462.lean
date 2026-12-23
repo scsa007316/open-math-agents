@@ -56,10 +56,8 @@ private theorem column_mem {d : ℕ} (h : V d) (a : ℝ) :
 
 private theorem gram {I : Type*} [Fintype I] [DecidableEq I] {B : Matrix I I ℝ}
     (hB : B.PosSemidef) : ∃ C : Matrix I I ℝ, ∀ i j, B i j = ∑ k, C k i * C k j := by
-  let C := CFC.sqrt B
-  have hC : Cᴴ = C := (CFC.sqrt_nonneg B).posSemidef.isHermitian
-  have heq : Cᴴ * C = B := by rw [hC, ← sq]; exact CFC.sq_sqrt B hB.nonneg
-  exact ⟨C, fun i j => by simpa only [mul_apply, conjTranspose_apply, star_trivial] using congrFun (congrFun heq.symm i) j⟩
+  obtain ⟨C, rfl⟩ := CStarAlgebra.nonneg_iff_eq_star_mul_self.mp hB.nonneg
+  exact ⟨C, fun i j => by simp [star_eq_conjTranspose, mul_apply]⟩
 
 theorem OMA.solution : type_of% @OMA.S_mo_403462.main := by
   classical
@@ -84,14 +82,9 @@ theorem OMA.solution : type_of% @OMA.S_mo_403462.main := by
       obtain ⟨B,hB,hA,hv⟩ := lift_of_mem H
       obtain ⟨C,hC⟩ := gram hB
       funext i
-      have hz : ∑ k, C k (some i) * C k (some i) = 0 := (hC _ _).symm.trans (hA i i)
-      have hall := (Finset.sum_eq_zero_iff_of_nonneg (fun k _ => mul_self_nonneg (C k (some i)))).mp hz
-      change ∀ j, B (some j) none = v j at hv
-      change v i = 0
-      rw [← hv, hC]
-      exact Finset.sum_eq_zero (fun k hk => by
-        have hh := hall k hk
-        have hc : C k (some i) = 0 := by nlinarith
-        simp [hc])
+      have hz : (fun k => C k (some i)) = 0 :=
+        dotProduct_self_eq_zero.mp ((hC _ _).symm.trans (hA i i))
+      exact (hv i).symm.trans ((hC _ _).trans (Finset.sum_eq_zero fun k _ =>
+        mul_eq_zero_of_left (congrFun hz k) _))
     · rintro rfl
       exact (hull d).zero_mem

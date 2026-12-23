@@ -21,13 +21,9 @@ private theorem enough_subsets (p : ℕ) :
   have hlittle := isLittleO_pow_const_const_pow_of_one_lt (R := ℝ) (p + 2)
     (by norm_num : (1 : ℝ) < 2)
   have hbound := hlittle.bound (by norm_num : (0 : ℝ) < 1 / 8)
-  obtain ⟨N, hN⟩ := Filter.eventually_atTop.mp hbound
-  let n := max N 1
-  have hn : 1 ≤ n := le_max_right _ _
-  have h := hN n (le_max_left _ _)
-  have h₀ : 0 ≤ (n : ℝ) ^ (p + 2) := by positivity
-  have h₁ : 0 < (2 : ℝ) ^ n := by positivity
-  simp only [Real.norm_eq_abs, abs_of_nonneg h₀, abs_of_pos h₁] at h
+  obtain ⟨n, h, hn⟩ := (hbound.and (eventually_ge_atTop 1)).exists
+  simp only [Real.norm_eq_abs, abs_of_nonneg (by positivity : 0 ≤ (n : ℝ) ^ (p + 2)),
+    abs_of_nonneg (by positivity : 0 ≤ (2 : ℝ) ^ n)] at h
   have hn' : (1 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn
   have hp : (1 : ℝ) ≤ (n : ℝ) ^ (p + 1) := one_le_pow₀ hn'
   refine ⟨n, by omega, ?_⟩
@@ -36,7 +32,7 @@ private theorem enough_subsets (p : ℕ) :
       _ ≤ (2 * (n : ℝ)) * (2 * (n : ℝ) ^ (p + 1)) := by
         gcongr <;> linarith
       _ = 4 * (n : ℝ) ^ (p + 2) := by rw [pow_succ (n : ℝ) (p + 1)]; ring
-      _ < _ := by linarith
+      _ < _ := by linarith [show (0:ℝ) < 2 ^ n by positivity]
   exact_mod_cast inequality
 
 private theorem collision (p : ℕ) :
@@ -55,11 +51,8 @@ private theorem collision (p : ℕ) :
   let encode (s : Finset (Fin n)) : Fin (n + 1) × Fin (n ^ (p + 1) + 1) :=
     (⟨s.card, Nat.lt_succ_of_le (card_finset_fin_le s)⟩,
       ⟨total s, Nat.lt_succ_of_le (htotal s)⟩)
-  have hnot : ¬ Function.Injective encode := by
-    intro h
-    apply (not_le_of_gt hbound)
-    simpa [Fintype.card_finset] using Fintype.card_le_of_injective encode h
-  obtain ⟨s, t, hst, hne⟩ := Function.not_injective_iff.mp hnot
+  obtain ⟨s,t,hne,hst⟩ := Fintype.exists_ne_map_eq_of_card_lt encode
+    (by simpa [Fintype.card_finset] using hbound)
   exact ⟨n, hn, s, t, hne, congrArg (fun x => x.1.val) hst,
     congrArg (fun x => x.2.val) hst⟩
 
@@ -87,11 +80,10 @@ private theorem false_positive (p : ℕ) :
     rw [← heq]
     exact Finset.sum_sdiff (Finset.subset_univ s)
   · intro heq
-    have hnd : ((all \ s).val + t.val).Nodup := by rw [heq]; exact all.nodup
-    have hsub : ¬ t ⊆ s := fun ht => hne ((Finset.eq_of_subset_of_card_le ht hcard.le).symm)
-    obtain ⟨i, hit, his⟩ := Finset.not_subset.mp hsub
-    have hmem : i ∈ (all \ s).val := Finset.mem_sdiff.mpr ⟨Finset.mem_univ i, his⟩
-    exact (Multiset.disjoint_left.mp (Multiset.nodup_add.mp hnd).2.2) hmem hit
+    have hrestore : (all \ s).val + s.val = all.val := by
+      exact congrArg Finset.val (show (all \ s).disjUnion s Finset.sdiff_disjoint = all from
+        (Finset.disjUnion_eq_union _ _ _).trans (Finset.sdiff_union_of_subset (Finset.subset_univ s)))
+    exact hne (Finset.val_injective (add_left_cancel (hrestore.trans heq.symm)))
 
 end OMA.P_mo_68591
 
